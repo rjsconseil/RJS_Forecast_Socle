@@ -315,7 +315,7 @@ export class SgbdEngine {
     const params = user === null ? [] : [user];
     const client = await this.pool.connect();
     const schemas = this.#schemas;
-    let rev, objects, journal, scalars, tables, collections;
+    let rev, objects, journal, snaps, scalars, tables, collections;
     try {
       await client.query('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY');
       // La révision d'abord : l'instantané est pris à la première requête, toutes les suivantes le voient.
@@ -331,6 +331,11 @@ export class SgbdEngine {
         SELECT t.seq, ${payloadProjection(schemas.get('M_journal'))} FROM "M_journal" t WHERE ${where}
         AND seq > (SELECT COALESCE((SELECT journal_from FROM "M_partitions" WHERE user_id = ${user === null ? "''" : '$1'}), 0))
         ORDER BY seq DESC LIMIT ${JOURNAL_WINDOW}) j ORDER BY seq`, params);
+      snaps = user === null ? { rows: [] } : await client.query(`
+        SELECT s.id, s.user_id, s.scope, s.entity_id, s.frozen_at, s.payload,
+               coalesce((SELECT jsonb_agg(jsonb_build_object('kind', i.kind, 'item_key', i.item_key, 'rang', i.rang, 'payload', i.payload) ORDER BY i.rang, i.item_key)
+                         FROM "M_snapshot_items" i WHERE i.snapshot_id = s.id AND i.user_id = s.user_id), '[]'::jsonb) AS items
+        FROM "M_snapshots" s WHERE s.user_id = $1 ORDER BY s.id`, [user]);
       scalars = key === SYSTEM_PARTITION ? await client.query('SELECT key, value FROM "M_store"') : { rows: [] };
       await client.query('COMMIT');
     } catch (err) {
@@ -340,10 +345,14 @@ export class SgbdEngine {
       client.release();
     }
     for (const r of objects.rows) (collections[r.c] ??= {})[r.id] = decodePayload(r, schemas.get(tables.get(r.c)));
+    const snapshots = Object.fromEntries((snaps?.rows ?? []).map((r) => [r.id, {
+      id: r.id, userId: r.user_id, scope: r.scope, entityId: r.entity_id,
+      frozenAt: r.frozen_at, payload: r.payload ?? {}, items: r.items ?? [],
+    }]));
     const sc = {};
     for (const r of scalars.rows) if (!r.key.startsWith('@') && !PARTITION_SCALARS.has(r.key)) sc[r.key] = JSON.parse(r.value);
     const p = rev.rows[0];
-    return { key, revision: p ? Number(p.revision) : null, updatedAt: p?.updated_at ?? null, scalars: sc, collections, journal: journal.rows.map((r) => journalEntry(decodePayload(r, schemas.get('M_journal')), r.seq)) };
+    return { key, revision: p ? Number(p.revision) : null, updatedAt: p?.updated_at ?? null, scalars: sc, collections, snapshots, journal: journal.rows.map((r) => journalEntry(decodePayload(r, schemas.get('M_journal')), r.seq)) };
   }
 
   async #withPayload(table, fn) {
@@ -566,6 +575,12 @@ export class SgbdEngine {
               throw conflict('Un objet à supprimer a disparu ou changé de partition.', { partition: change.key, collection: g.collection });
             }
           }
+        }
+        for (const s of change.snapshots ?? []) {
+          await client.query(
+            'CALL "M_PROC_figer_instantane"($1, $2, $3, $4, $5::jsonb, $6::jsonb)',
+            [s.id, user ?? s.userId ?? '', s.scope, s.entityId, JSON.stringify(s.payload ?? {}), JSON.stringify(s.items ?? [])],
+          );
         }
         for (const derivee of this.ecrituresDerivees) {
           for (const { text, values } of derivee(change)) await client.query(text, values);

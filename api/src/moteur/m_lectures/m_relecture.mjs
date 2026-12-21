@@ -24,6 +24,10 @@ export function planRelecture({ changes, key, revision, jour, lots, engine }) {
     if (!tablesConnues.has(table) || table.startsWith('REG_')) return null;
     tables.add(table);
   }
+  if (change.snapshots?.length) {
+    if (tablesConnues.has('M_snapshots')) tables.add('M_snapshots');
+    if (tablesConnues.has('M_snapshot_items')) tables.add('M_snapshot_items');
+  }
   const relire = new Set();
   for (const table of tables) for (const nom of parTable.get(table) ?? []) relire.add(nom);
   if (relire.size === noms.length) return null;

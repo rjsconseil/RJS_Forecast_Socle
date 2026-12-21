@@ -194,7 +194,7 @@ CALL "M_PROC_declarer_traitement"(
     WITH l AS (
       SELECT l.id AS lien, m."budgetId" AS vie, b."savingsTargetCents" AS epargne,
              (b."surplusTargetCents" IS NOT NULL AND b."surplusPeriods" IS NOT NULL AND b."surplusStartKey" IS NOT NULL) AS excedent
-      FROM "CL_cycle_links" l
+      FROM "M_cycle_links" l
       JOIN "CL_bpm_compositions" m ON (m.user_id, m.id) = ($1, l."bpmCompositionId")
       JOIN "MB_budgets" b ON (b.user_id, b.id) = ($1, m."budgetId")
       WHERE l.user_id = $1
@@ -202,11 +202,11 @@ CALL "M_PROC_declarer_traitement"(
     k AS (
       SELECT k.id, l.lien, k."periodKey", k."resultCents" AS resultat,
              CASE WHEN l.excedent AND k."periodKey" >= p."startKey" THEN p."perPeriodCents"
-                  WHEN k."savingsTargetCents" IS NOT NULL OR "M_FUNC_champ_efface"('CL_closures', k.id, 'savingsTargetCents')
+                  WHEN k."savingsTargetCents" IS NOT NULL OR "M_FUNC_champ_efface"('M_closures', k.id, 'savingsTargetCents')
                     THEN k."savingsTargetCents"
                   ELSE l.epargne END AS cible
       FROM l
-      JOIN "CL_closures" k ON k.user_id = $1 AND k."cycleLinkId" = l.lien
+      JOIN "M_closures" k ON k.user_id = $1 AND k."cycleLinkId" = l.lien
       LEFT JOIN "FUNC_MB_progression_excedent"($1, $2) p ON p.id = l.vie || '|' || l.lien
     ),
     r AS (

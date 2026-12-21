@@ -55,7 +55,7 @@ const backoff = (attempt) => new Promise((r) => setTimeout(r, Math.random() * Ma
 const DATA_CONTEXT = new AsyncLocalStorage();
 
 export function emptyState(collections) {
-  const state = { schemaVersion: STORE_SCHEMA, revision: 0, updatedAt: null, journal: [], migrations: [] };
+  const state = { schemaVersion: STORE_SCHEMA, revision: 0, updatedAt: null, journal: [], migrations: [], m_snapshots: {} };
   for (const c of [...collections, ...SYSTEM_COLLECTIONS]) state[c] = {};
   return state;
 }
@@ -133,7 +133,8 @@ export class DataManager {
     }
     const part = {
       key: data.key, revision: data.revision ?? null, updatedAt: data.updatedAt ?? null,
-      scalars: deepFreeze(data.scalars ?? {}), collections, journal: deepFreeze(data.journal ?? []), view: null, viewSys: null,
+      scalars: deepFreeze(data.scalars ?? {}), collections, snapshots: deepFreeze(data.snapshots ?? {}),
+      journal: deepFreeze(data.journal ?? []), view: null, viewSys: null,
     };
     this.parts.delete(data.key);
     this.parts.set(data.key, part);

@@ -18,6 +18,7 @@
 // actions » avec son nom, pour que rien d'enregistré ne manque ; les commandes sans effet sur un cycle (préférences,
 // tâches sans argent, réglages techniques) sont écartées.
 import { objectById } from '../../moteur/m_stockage/m_index_memoire.mjs';
+import { m_jourLocal, m_reconstituerActions, m_regrouperActions } from '../../moteur/m_cycles/m_cloture.mjs';
 import {
   budgetOfEnvelope, CADENCE_LABEL, capsMapOf, costCenterIdOf, envelopeOf, occurrenceDates,
   operationAccountingDateOf, operationRealizedDateOf, OVERRUN_REASONS, standardCostCenterOf,
@@ -52,7 +53,7 @@ const COLLECTIONS = {
   costCenter: 'costCenters', coreProject: 'coreProjects', bpmComposition: 'bpmCompositions',
 };
 /** Jour local d'un horodatage. */
-const dayOf = (iso) => (iso ? new Date(iso).toLocaleDateString('sv-SE') : null);
+const dayOf = m_jourLocal;
 const humanize = (command) => command.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase().replace(/^./, (c) => c.toUpperCase());
 
 const isPlannedEntry = (o) => (o.entryStatus ? o.entryStatus === ETATS.statutSaisie.planned : !PREDICATS_ETATS.estMouvementRegle(o.status) || !!o.closedAt || o.lastChange?.command === 'realizeOperation');
@@ -233,46 +234,17 @@ export function cycleActions(state, userId, period, x) {
     return { category, command, verb: spec.verb(hit.o), at, source, objectId: hit.o.id, ...describe(hit.kind, hit.o) };
   }
 
-  // 1. Le journal, pour ce user.
-  const journal = state.journal ?? [];
-  const journalFrom = journal[0]?.at ?? null;
-  const raw = journal
-    .filter((e) => e.userId === userId && e.outcome !== 'failed' && dayOf(e.at) >= period.start)
-    .map((e) => ({ command: e.command, at: e.at, ids: [...(e.created ?? []), ...(e.updated ?? [])], source: 'journal' }));
-
-  // 2. Avant le début du journal : création et dernière modification de chaque objet du user.
-  const complete = !journalFrom || dayOf(journalFrom) <= period.start;
-  if (!complete) {
-    for (const col of Object.values(COLLECTIONS)) {
-      for (const o of Object.values(state[col] ?? {})) {
-        if (!owned(o)) continue;
-        for (const mark of [o.provenance, o.lastChange]) {
-          if (!mark?.command || !mark.at || mark.at >= journalFrom || dayOf(mark.at) < period.start) continue;
-          raw.push({ command: mark.command, at: mark.at, ids: [o.id], source: 'objects' });
-        }
-      }
-    }
-  }
-
-  // Une action par commande, objet et jour : les répétitions (plafonds réglés plusieurs fois) se comptent.
-  const items = regrouperLesActions(raw.map(actionOf).filter(Boolean));
+  const { items, journalFrom, complete } = m_reconstituerActions(state, {
+    userId,
+    since: period.start,
+    collections: Object.values(COLLECTIONS),
+    resolveAction: actionOf,
+  });
   return resumeDesActions(items, journalFrom, complete);
 }
 
 /** Une action par commande, objet et jour : les répétitions (plafonds réglés plusieurs fois) se comptent. */
-export function regrouperLesActions(actions) {
-  const grouped = new Map();
-  for (const a of actions) {
-    const key = `${a.command}|${a.objectId}|${dayOf(a.at)}`;
-    const g = grouped.get(key);
-    if (g) {
-      g.count += 1;
-      if (a.at > g.at) Object.assign(g, { ...a, count: g.count, firstAt: g.firstAt });
-      else g.firstAt = a.at < g.firstAt ? a.at : g.firstAt;
-    } else grouped.set(key, { ...a, count: 1, firstAt: a.at });
-  }
-  return [...grouped.values()].sort((a, z) => z.at.localeCompare(a.at));
-}
+export const regrouperLesActions = m_regrouperActions;
 
 /** Total des plafonds d'un réglage de plafonds (montants du réglage tels que journalisés). */
 export const totalDesPlafonds = (caps) => sum(caps, (c) => c);

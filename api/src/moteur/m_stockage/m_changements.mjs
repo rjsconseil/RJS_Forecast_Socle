@@ -10,7 +10,7 @@ import { avecIdentifiants } from './m_gestionnaire.mjs';
 
 export const EMPTY = Object.freeze({});
 /** Valeurs simples propres à chaque vue (calculées depuis les révisions des partitions). */
-export const VIEW_SCALARS = new Set(['revision', 'updatedAt', 'journal']);
+export const VIEW_SCALARS = new Set(['revision', 'updatedAt', 'journal', 'm_snapshots']);
 /** Au plus autant de points de relecture par commande. */
 export const MAX_RELECTURES = 24;
 
@@ -20,7 +20,7 @@ export const sameJson = (a, b) => a === b || JSON.stringify(a) === JSON.stringif
 
 /** Signature d'un état de brouillon (ses changements, sans l'horodatage de l'écriture). */
 export const signatureDe = (changes) => JSON.stringify(
-  changes.map((c) => [c.key, c.scalars, c.upserts, c.deletes, c.journal, c.journalReset ?? false]),
+  changes.map((c) => [c.key, c.scalars, c.upserts, c.deletes, c.snapshots ?? [], c.journal, c.journalReset ?? false]),
 );
 
 /**
@@ -64,6 +64,8 @@ export function composeView(sys, parts, journal, defaultSchema) {
     view[c] = pieces.length === 0 ? EMPTY : pieces.length === 1 ? pieces[0] : Object.freeze(Object.assign({}, ...pieces));
   }
   for (const p of parts) for (const c of Object.keys(p.collections)) if (!(c in view)) view[c] = p.collections[c];
+  const snapPieces = [sys.snapshots ?? EMPTY, ...parts.map((p) => p.snapshots ?? EMPTY)].filter(hasObjects);
+  view.m_snapshots = snapPieces.length === 0 ? EMPTY : snapPieces.length === 1 ? snapPieces[0] : Object.freeze(Object.assign({}, ...snapPieces));
   return Object.freeze(view);
 }
 
@@ -75,7 +77,7 @@ export function computeChanges(base, draft, all, { parts, keys }) {
     let c = byKey.get(key);
     if (!c) {
       const expected = parts.get(key)?.revision ?? null;
-      c = { key, expected, revision: (expected ?? 0) + 1, updatedAt: now, scalars: [], upserts: [], deletes: [], journal: [] };
+      c = { key, expected, revision: (expected ?? 0) + 1, updatedAt: now, scalars: [], upserts: [], deletes: [], snapshots: [], journal: [] };
       byKey.set(key, c);
     }
     return c;
@@ -109,6 +111,15 @@ export function computeChanges(base, draft, all, { parts, keys }) {
     for (const id of Object.keys(after)) upsert(c, id, before[id], after[id]);
     for (const id of Object.keys(before)) if (!(id in after)) change(partitionOf(before[id])).deletes.push([c, id]);
   }
+  if (touchedIn(draft, 'm_snapshots') || draft.m_snapshots !== base.m_snapshots) {
+    const beforeSnaps = base.m_snapshots ?? EMPTY;
+    const afterSnaps = draft.m_snapshots ?? EMPTY;
+    for (const id of Object.keys(afterSnaps)) {
+      if (beforeSnaps[id] !== undefined && sameJson(beforeSnaps[id], afterSnaps[id])) continue;
+      const snap = afterSnaps[id];
+      change(partitionOf(snap)).snapshots.push(snap);
+    }
+  }
   const known = new Set(base.journal ?? []);
   for (const entry of draft.journal ?? []) if (!known.has(entry)) change(partitionOf(entry)).journal.push(entry);
   if ((base.journal ?? []).length && !(draft.journal ?? []).length) {
@@ -124,17 +135,22 @@ export function applyChanges(changes, { parts, keys, store }) {
     if (change.key !== SYSTEM_PARTITION) keys?.add(change.key);
     const cached = parts.get(change.key);
     if (!cached && change.expected !== null) continue;
-    const part = cached ?? { key: change.key, scalars: {}, collections: {}, journal: [] };
+    const part = cached ?? { key: change.key, scalars: {}, collections: {}, snapshots: {}, journal: [] };
     const collections = { ...part.collections };
     const edited = new Map();
     const edit = (c) => edited.get(c) ?? edited.set(c, { ...(collections[c] ?? {}) }).get(c);
     for (const [c, id, object] of change.upserts) edit(c)[id] = deepFreeze(object);
     for (const [c, id] of change.deletes) delete edit(c)[id];
     for (const [c, objects] of edited) collections[c] = Object.freeze(objects);
+    let snapshots = part.snapshots ?? {};
+    if (change.snapshots?.length) {
+      snapshots = { ...snapshots };
+      for (const s of change.snapshots) snapshots[s.id] = deepFreeze(s);
+    }
     const scalars = { ...part.scalars };
     for (const [k, v] of change.scalars) { if (v === undefined) delete scalars[k]; else scalars[k] = v; }
     const journal = change.journalReset ? [...change.journal] : [...part.journal, ...change.journal].slice(-JOURNAL_WINDOW);
-    store({ key: change.key, revision: change.revision, updatedAt: change.updatedAt, scalars, collections, journal });
+    store({ key: change.key, revision: change.revision, updatedAt: change.updatedAt, scalars, collections, snapshots, journal });
   }
 }
 

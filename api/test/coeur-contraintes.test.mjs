@@ -21,7 +21,7 @@ test('cœur PG · 38 FK composites multi-tenant, uniques métier, CHECKs et hygi
     const { rows: garanties } = await c.query('SELECT "table", garantie, validee FROM "M_VIEW_garanties"');
     assert.deepEqual(garanties.filter((g) => !g.validee), [], '0 garantie non validée');
     const fks = garanties.filter((g) => g.garantie.startsWith('fk_')).map((g) => g.garantie).sort();
-    assert.equal(fks.length, 38, `38 FK composites attendues, observé ${fks.length}`);
+    assert.equal(fks.length, 36, `36 FK composites attendues, observé ${fks.length}`);
     for (const expected of [
       'fk_SY_credentials_userId',
       'fk_MQ_operations_budgetId',
@@ -44,12 +44,12 @@ test('cœur PG · 38 FK composites multi-tenant, uniques métier, CHECKs et hygi
       'fk_CL_bpm_compositions_budgetId',
       'fk_CL_bpm_compositions_patrimoineId',
       'fk_CL_bpm_compositions_coreProjectId',
-      'fk_CL_cycle_links_bpmCompositionId',
-      'fk_CL_cycles_cycleLinkId',
-      'fk_CL_closures_cycleLinkId',
-      'fk_CL_closures_budgetId',
-      'fk_CL_closures_patrimoineId',
-      'fk_CL_closures_capitalizationId',
+      'fk_M_cycle_links_bpmCompositionId',
+      'fk_M_cycles_cycleLinkId',
+      'fk_M_closures_cycleLinkId',
+      'fk_M_closures_budgetId',
+      'fk_M_closures_patrimoineId',
+      'fk_M_closures_capitalizationId',
     ]) assert.ok(fks.includes(expected), `${expected} présente`);
 
     // 2. Hygiène performance des index :
@@ -65,8 +65,8 @@ test('cœur PG · 38 FK composites multi-tenant, uniques métier, CHECKs et hygi
     for (const redundant of [
       'MP_core_projects_envelopeId',
       'MB_budgets_coreProjectId',
-      'CL_cycles_cycleLinkId',
-      'CL_closures_cycleLinkId',
+      'M_cycles_cycleLinkId',
+      'M_closures_cycleLinkId',
       'u_MQ_operations_user_id',
     ]) {
       assert.equal(idxByName.has(redundant), false, `${redundant} ne doit pas exister (zéro doublon / zéro bloat)`);
@@ -88,13 +88,13 @@ test('cœur PG · 38 FK composites multi-tenant, uniques métier, CHECKs et hygi
     // 3. Graphe complet valide inséré dans le désordre en une seule transaction (prouve DEFERRABLE INITIALLY DEFERRED).
     await c.query('BEGIN');
     await c.query(`
-      INSERT INTO "CL_closures" (id, user_id, revision, "cycleLinkId", "budgetId", "patrimoineId", "capitalizationId", "periodKey", "periodStart", "periodEnd", "deferredCount")
+      INSERT INTO "M_closures" (id, user_id, revision, "cycleLinkId", "budgetId", "patrimoineId", "capitalizationId", "periodKey", "periodStart", "periodEnd", "deferredCount")
       VALUES ('clo_1', 'usr_a', 1, 'cyc_1', 'bud_life', 'pat_1', 'cap_1', '2026-11', '2026-11-01', '2026-11-30', 0);
       INSERT INTO "PT_capitalizations" (id, user_id, revision, "patrimoineId", "amountCents", date, "sourceKind", "sourceId")
       VALUES ('cap_1', 'usr_a', 1, 'pat_1', 50000, '2026-11-30', 'closure', 'clo_1');
-      INSERT INTO "CL_cycles" (id, user_id, revision, "cycleLinkId", "periodKey", "periodStart", "periodEnd", rank)
+      INSERT INTO "M_cycles" (id, user_id, revision, "cycleLinkId", "periodKey", "periodStart", "periodEnd", rank)
       VALUES ('cyp_1', 'usr_a', 1, 'cyc_1', '2026-11', '2026-11-01', '2026-11-30', 1);
-      INSERT INTO "CL_cycle_links" (id, user_id, revision, "bpmCompositionId", state, frequency, "anchorDay")
+      INSERT INTO "M_cycle_links" (id, user_id, revision, "bpmCompositionId", state, frequency, "anchorDay")
       VALUES ('cyc_1', 'usr_a', 1, 'bpm_1', 'active', 'monthly', 1);
       INSERT INTO "CL_bpm_compositions" (id, user_id, revision, "budgetId", "patrimoineId", "coreProjectId")
       VALUES ('bpm_1', 'usr_a', 1, 'bud_life', 'pat_1', 'prj_life');
@@ -132,8 +132,8 @@ test('cœur PG · 38 FK composites multi-tenant, uniques métier, CHECKs et hygi
       (err) => err.code === '23503' && err.constraint === 'fk_PT_capitalizations_patrimoineId',
     );
     await assert.rejects(
-      c.query(`INSERT INTO "CL_cycles" (id, user_id, revision, "cycleLinkId", "periodKey") VALUES ('cyp_x', 'usr_b', 1, 'cyc_1', '2026-11')`),
-      (err) => err.code === '23503' && err.constraint === 'fk_CL_cycles_cycleLinkId',
+      c.query(`INSERT INTO "M_cycles" (id, user_id, revision, "cycleLinkId", "periodKey") VALUES ('cyp_x', 'usr_b', 1, 'cyc_1', '2026-11')`),
+      (err) => err.code === '23503' && err.constraint === 'fk_M_cycles_cycleLinkId',
     );
     await assert.rejects(
       c.query(`INSERT INTO "SY_credentials" (id, user_id, revision, login, role) VALUES ('crd_x', 'usr_inconnu', 1, 'x@example.com', 'member')`),
@@ -158,20 +158,20 @@ test('cœur PG · 38 FK composites multi-tenant, uniques métier, CHECKs et hygi
       (err) => err.code === '23505' && err.constraint === 'CL_bpm_compositions_user_uniq',
     );
     await assert.rejects(
-      c.query(`INSERT INTO "CL_cycles" (id, user_id, revision, "cycleLinkId", "periodKey") VALUES ('cyp_dup', 'usr_a', 1, 'cyc_1', '2026-11')`),
-      (err) => err.code === '23505' && err.constraint === 'CL_cycles_link_period_uniq',
+      c.query(`INSERT INTO "M_cycles" (id, user_id, revision, "cycleLinkId", "periodKey") VALUES ('cyp_dup', 'usr_a', 1, 'cyc_1', '2026-11')`),
+      (err) => err.code === '23505' && err.constraint === 'M_cycles_link_period_uniq',
     );
     await assert.rejects(
-      c.query(`INSERT INTO "CL_closures" (id, user_id, revision, "cycleLinkId", "periodKey") VALUES ('clo_dup', 'usr_a', 1, 'cyc_1', '2026-11')`),
-      (err) => err.code === '23505' && err.constraint === 'CL_closures_link_period_uniq',
+      c.query(`INSERT INTO "M_closures" (id, user_id, revision, "cycleLinkId", "periodKey") VALUES ('clo_dup', 'usr_a', 1, 'cyc_1', '2026-11')`),
+      (err) => err.code === '23505' && err.constraint === 'M_closures_link_period_uniq',
     );
 
     // 6. Contraintes CHECK sans I/O (23514) : listes fermées, plages, ordre de dates, montants positifs.
     for (const [sql, constraint] of [
-      [`UPDATE "CL_cycle_links" SET "anchorDay" = 32 WHERE id = 'cyc_1'`, 'g_CL_cycle_links_anchorDay_plage'],
-      [`UPDATE "CL_cycle_links" SET state = 'broken' WHERE id = 'cyc_1'`, 'g_CL_cycle_links_state_liste'],
-      [`UPDATE "CL_cycles" SET "periodStart" = '2026-12-01', "periodEnd" = '2026-11-30' WHERE id = 'cyp_1'`, 'g_CL_cycles_periodStart_periodEnd_ordre'],
-      [`UPDATE "CL_closures" SET "periodStart" = '2026-12-01', "periodEnd" = '2026-11-30' WHERE id = 'clo_1'`, 'g_CL_closures_periodStart_periodEnd_ordre'],
+      [`UPDATE "M_cycle_links" SET "anchorDay" = 32 WHERE id = 'cyc_1'`, 'g_M_cycle_links_anchorDay_plage'],
+      [`UPDATE "M_cycle_links" SET state = 'broken' WHERE id = 'cyc_1'`, 'g_M_cycle_links_state_liste'],
+      [`UPDATE "M_cycles" SET "periodStart" = '2026-12-01', "periodEnd" = '2026-11-30' WHERE id = 'cyp_1'`, 'g_M_cycles_periodStart_periodEnd_ordre'],
+      [`UPDATE "M_closures" SET "periodStart" = '2026-12-01', "periodEnd" = '2026-11-30' WHERE id = 'clo_1'`, 'g_M_closures_periodStart_periodEnd_ordre'],
       [`UPDATE "MB_recurrences" SET "endDate" = '2026-10-01' WHERE id = 'rec_1'`, 'g_MB_recurrences_firstDate_endDate_ordre'],
       [`UPDATE "MQ_operations" SET "entryStatus" = 'cancelled' WHERE id = 'op_1'`, 'g_MQ_operations_entryStatus_liste'],
       [`UPDATE "PT_life_goals" SET type = 'crypto' WHERE id = 'obj_1'`, 'g_PT_life_goals_type_liste'],

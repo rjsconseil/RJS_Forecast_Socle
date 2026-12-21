@@ -43,13 +43,18 @@ CALL "M_PROC_declarer_traitement"(
       WHERE c.regle <> 0 OR c.dote
     ),
     enregistres AS (
-      SELECT p."periodKey", cp.rang, coalesce(cp."fundingSource", 'cycle') AS source, cp."budgetId" AS id,
-             cp."coreProjectId", cp.name AS nom, cp."paidCents" AS regle,
-             cp."paymentCount" AS reglements, cp."allocationCents",
-             cp."allocationDate", coalesce(cp."allocatedInPeriod", false) AS dote,
-             cp."paidToDateCents" AS cumul
+      SELECT p."periodKey", si.rang, coalesce(si.payload ->> 'fundingSource', 'cycle') AS source,
+             si.payload ->> 'budgetId' AS id,
+             si.payload ->> 'coreProjectId' AS "coreProjectId",
+             si.payload ->> 'name' AS nom,
+             (si.payload ->> 'paidCents')::bigint AS regle,
+             (si.payload ->> 'paymentCount')::integer AS reglements,
+             (si.payload ->> 'allocationCents')::bigint AS "allocationCents",
+             NULLIF(si.payload ->> 'allocationDate', '')::date AS "allocationDate",
+             coalesce((si.payload ->> 'allocatedInPeriod')::boolean, false) AS dote,
+             (si.payload ->> 'paidToDateCents')::bigint AS cumul
       FROM p
-      JOIN "CL_closure_projects" cp ON (cp.user_id, cp."closureId") = ($1, p."closureId")
+      JOIN "M_snapshot_items" si ON (si.user_id, si.snapshot_id, si.kind) = ($1, p."closureId", 'project')
       WHERE p."bilanRecorded"
     )
     SELECT y."periodKey" || '|' || y.rang, y."periodKey", y.rang, y.source, y.id, y."coreProjectId", y.nom, y.regle, y.reglements,
@@ -112,13 +117,13 @@ CALL "M_PROC_declarer_traitement"(
     ),
     m AS (
       SELECT p."periodKey", k.ref, k.libelle, k.ordre,
-             CASE WHEN p."capsFrozen" THEN cc."capCents" ELSE bc."capCents" END AS plafond,
+             CASE WHEN p."capsFrozen" THEN (cc.payload ->> 'capCents')::bigint ELSE bc."capCents" END AS plafond,
              (@somme(budget.paye | montantRegle => o.cents, estEntree => 0))::bigint AS paye
       FROM p CROSS JOIN k
-      LEFT JOIN "CL_closure_caps" cc ON p."capsFrozen" AND (cc.user_id, cc."closureId", cc."costCenterRef") = ($1, p."closureId", k.ref)
+      LEFT JOIN "M_snapshot_items" cc ON p."capsFrozen" AND (cc.user_id, cc.snapshot_id, cc.kind, cc.item_key) = ($1, p."closureId", 'cap', k.ref)
       LEFT JOIN "MB_budget_caps" bc ON NOT p."capsFrozen" AND (bc.user_id, bc."budgetId", bc."costCenterRef") = ($1, p.vie, k.ref) AND "FUNC_MB_plafond_actif"(bc.state)
       LEFT JOIN o ON o."periodKey" = p."periodKey" AND o.ref = k.ref
-      GROUP BY p."periodKey", k.ref, k.libelle, k.ordre, p."capsFrozen", cc."capCents", bc."capCents"
+      GROUP BY p."periodKey", k.ref, k.libelle, k.ordre, p."capsFrozen", cc.payload, bc."capCents"
     ),
     d AS (
       SELECT m."periodKey", m.ref, m.libelle, m.ordre, m.plafond, m.paye,
@@ -243,7 +248,7 @@ CALL "M_PROC_declarer_traitement"(
     ),
     cl AS (
       SELECT p."periodKey", count(k.id)::integer AS autres, max(k."resultCents") AS meilleur, min(k."resultCents") AS pire
-      FROM p LEFT JOIN "CL_closures" k ON k.user_id = $1 AND k."cycleLinkId" = p."cycleLinkId" AND k."periodKey" <> p."periodKey"
+      FROM p LEFT JOIN "M_closures" k ON k.user_id = $1 AND k."cycleLinkId" = p."cycleLinkId" AND k."periodKey" <> p."periodKey"
       GROUP BY p."periodKey"
     )
     SELECT p."periodKey", p."cycleLinkId", p."periodKey", p."closureId", coalesce(r.recues, 0), coalesce(r.payees, 0),

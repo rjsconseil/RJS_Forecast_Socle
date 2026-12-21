@@ -23,8 +23,8 @@ test('format MMMAA_NNNNN : mois où le cycle commence, année sur deux chiffres,
   assert.equal(cycleIdOf(first, first.index + 1), null, 'aucun ID avant le premier cycle');
 });
 
-test('les cycles sont rangés dans la section Cycles (CL_cycles)', () => {
-  assert.equal(tableOf('cycles'), 'CL_cycles');
+test('les cycles sont rangés dans la zone Moteur (M_cycles)', () => {
+  assert.equal(tableOf('cycles'), 'M_cycles');
 });
 
 test('ouverture : le premier cycle reçoit son ID avec l\'utilisateur, les suivants à leur ouverture, une seule fois', async () => {

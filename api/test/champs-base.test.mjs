@@ -65,7 +65,7 @@ test('champs-base : docs/FORECAST-CHAMPS.csv et docs/FORECAST-CONTROLES.sql sont
     const { lignes, csv, resume } = await extraireChamps({ url: essai.url });
     assert.equal(resume.parCategorie.autre ?? 0, 0, 'Toute relation installée doit appartenir à une catégorie connue');
     const objets = new Set(lignes.map((l) => l.objet));
-    for (const attendu of ['M_envelopes', 'M_envelope_requests', 'M_envelope_overruns', 'M_envelope_returns', 'MB_budget_caps', 'CL_closure_caps', 'CL_closure_projects', 'CL_closing_decisions']) {
+    for (const attendu of ['M_envelopes', 'M_envelope_requests', 'M_envelope_overruns', 'M_envelope_returns', 'MB_budget_caps', 'M_snapshots', 'M_snapshot_items', 'M_closing_decisions', 'M_closures', 'M_cycles', 'M_cycle_links']) {
       assert.ok(objets.has(attendu), `Table attendue absente du dictionnaire : ${attendu}`);
     }
     for (const obsolete of ['MP_project_overruns', 'MP_task_budget_requests', 'SY_essai_dossiers']) {

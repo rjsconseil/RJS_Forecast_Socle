@@ -30,13 +30,13 @@
       "key": "cycles", "prefix": "CL", "order": 5, "label": "Cycles", "verb": "valider et clôturer", "tone": "astra-cycles",
       "promise": "Valider tout le cycle avant d'ouvrir le suivant, puis relire ses bilans.",
       "decides": "L'ancrage du cycle, la clôture, les reports vers un cycle suivant, le verrou.",
-      "collections": ["cycleLinks", "cycles", "closures", "closureCaps", "closureProjects", "closingDecisions", "bpmCompositions"]
+      "collections": ["bpmCompositions"]
     },
     {
       "key": "moteur", "prefix": "M", "order": 70, "label": "Moteur", "verb": "exécuter", "tone": null, "technique": true,
       "promise": "Porter les organes techniques réutilisables du moteur (calendrier, enveloppes, cycles, plafonds, instantanés) en toute indépendance des domaines métier.",
       "decides": "Les tables techniques et génériques du moteur partagées par toutes les couches.",
-      "collections": ["calendarPreferences", "envelopes", "envelopeRequests", "envelopeOverruns", "envelopeReturns"]
+      "collections": ["calendarPreferences", "envelopes", "envelopeRequests", "envelopeOverruns", "envelopeReturns", "cycleLinks", "cycles", "closures", "closingDecisions"]
     },
     {
       "key": "financement", "prefix": "FN", "order": 80, "label": "Financement", "verb": "financer", "tone": null, "technique": true,

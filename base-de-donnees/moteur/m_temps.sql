@@ -20,7 +20,8 @@ LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $$
 CREATE OR REPLACE FUNCTION "M_FUNC_occurrences"(premiere date, cadence text, fin date, debut date, jusqua date)
 RETURNS SETOF date LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $$
   SELECT x.jour
-  FROM (SELECT CASE WHEN cadence = 'yearly' THEN 12 ELSE 1 END AS pas, least(fin, jusqua) AS borne) p
+  FROM (SELECT CASE WHEN cadence = 'yearly' THEN 12 ELSE 1 END AS pas, least(fin, jusqua) AS borne
+        WHERE cadence IN ('daily', 'weekly', 'monthly', 'yearly')) p
   CROSS JOIN LATERAL generate_series(
     CASE WHEN cadence = 'daily'  THEN greatest(0, (debut - premiere) - 1)
          WHEN cadence = 'weekly' THEN greatest(0, (debut - premiere) / 7 - 1)
@@ -82,3 +83,31 @@ RETURNS TABLE (
 CREATE OR REPLACE VIEW "M_VIEW_calendrier" AS
 SELECT user_id, id, sorte, date_evt, libelle, statut, conteneur_id, element_id, montant
 FROM "M_EXT_0_evenements";
+
+-- Primitives pures d'arithmétique de périodes mensuelles ancrées (M6/M7, 100 % IMMUTABLE PARALLEL SAFE).
+CREATE OR REPLACE FUNCTION "M_FUNC_periode_rang"(jour date, ancrage integer) RETURNS integer
+LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $$
+  SELECT (extract(year FROM jour) * 12 + extract(month FROM jour) - 1)::integer
+       - CASE WHEN extract(day FROM jour) < ancrage THEN 1 ELSE 0 END $$;
+
+CREATE OR REPLACE FUNCTION "M_FUNC_periode_debut"(rang integer, ancrage integer) RETURNS date
+LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $$
+  SELECT make_date(floor(rang / 12.0)::integer, (rang - floor(rang / 12.0)::integer * 12) + 1, ancrage) $$;
+
+CREATE OR REPLACE FUNCTION "M_FUNC_periode_fin"(rang integer, ancrage integer) RETURNS date
+LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $$
+  SELECT "M_FUNC_periode_debut"(rang + 1, ancrage) - 1 $$;
+
+CREATE OR REPLACE FUNCTION "M_FUNC_periode_cle"(rang integer) RETURNS text
+LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $$
+  SELECT lpad(floor(rang / 12.0)::integer::text, 4, '0') || '-' || lpad(((rang - floor(rang / 12.0)::integer * 12) + 1)::text, 2, '0') $$;
+
+CREATE OR REPLACE FUNCTION "M_FUNC_cle_rang"(cle text) RETURNS integer
+LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $$
+  SELECT split_part(cle, '-', 1)::integer * 12 + split_part(cle, '-', 2)::integer - 1 $$;
+
+CREATE OR REPLACE FUNCTION "M_FUNC_id_cycle"(rang integer, premier_rang integer) RETURNS text
+LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $$
+  SELECT CASE WHEN rang - premier_rang + 1 >= 1 THEN
+    (ARRAY['JAN','FEV','MAR','AVR','MAI','JUN','JUL','AOU','SEP','OCT','NOV','DEC'])[(rang - floor(rang / 12.0)::integer * 12) + 1]
+    || lpad((floor(rang / 12.0)::integer % 100)::text, 2, '0') || '_' || lpad((rang - premier_rang + 1)::text, 5, '0') END $$;

@@ -12,7 +12,7 @@ CALL "M_PROC_declarer_traitement"(
     WITH v AS (
       SELECT DISTINCT m."budgetId" AS vie, l.id AS lien, "FUNC_CL_cycle_actif"(l.state) AS actif
       FROM "CL_bpm_compositions" m
-      LEFT JOIN "CL_cycle_links" l ON l.user_id = $1 AND l."bpmCompositionId" = m.id
+      LEFT JOIN "M_cycle_links" l ON l.user_id = $1 AND l."bpmCompositionId" = m.id
       WHERE m.user_id = $1
     ),
     p AS (

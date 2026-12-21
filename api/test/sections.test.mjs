@@ -36,7 +36,10 @@ test('les tables gardent leurs noms : le préfixe vient du catalogue', () => {
   assert.equal(tableOf('tasks'), 'MP_tasks');
   assert.equal(tableOf('recurrences'), 'MB_recurrences');
   assert.equal(tableOf('lifeGoals'), 'PT_life_goals');
-  assert.equal(tableOf('cycleLinks'), 'CL_cycle_links');
+  assert.equal(tableOf('cycleLinks'), 'M_cycle_links');
+  assert.equal(tableOf('cycles'), 'M_cycles');
+  assert.equal(tableOf('closures'), 'M_closures');
+  assert.equal(tableOf('closingDecisions'), 'M_closing_decisions');
   assert.equal(tableOf('envelopes'), 'M_envelopes');
   assert.equal(tableOf('envelopeRequests'), 'M_envelope_requests');
   assert.equal(tableOf('envelopeOverruns'), 'M_envelope_overruns');
@@ -76,7 +79,8 @@ test('un fait, une section propriétaire : chaque nature du site est rangée dan
   assert.equal(socle.registry.sectionOf('operation'), 'quotidien');
   assert.equal(socle.registry.sectionOf('recurrence'), 'budget');
   assert.equal(socle.registry.sectionOf('lifeGoal'), 'patrimoine');
-  assert.equal(socle.registry.sectionOf('closure'), 'cycles');
+  assert.equal(socle.registry.sectionOf('closure'), 'moteur');
+  assert.equal(socle.registry.sectionOf('bpmComposition'), 'cycles');
   assert.equal(socle.registry.sectionOf('envelope'), 'moteur');
   assert.equal(socle.registry.sectionOf('envelopeOverrun'), 'moteur');
   assert.equal(socle.registry.sectionOf('envelopeRequest'), 'moteur');
@@ -99,7 +103,7 @@ test('GET /api/navigation/sections : catalogue, natures de chaque section et flu
   const projets = r.sections.find((s) => s.key === 'projets');
   assert.deepEqual(projets.kinds.map((k) => k.kind).sort(), ['coreProject', 'task']);
   const moteur = r.sections.find((s) => s.key === 'moteur');
-  assert.deepEqual(moteur.kinds.map((k) => k.kind).sort(), ['calendarPreference', 'envelope', 'envelopeOverrun', 'envelopeRequest', 'envelopeReturn']);
+  assert.deepEqual(moteur.kinds.map((k) => k.kind).sort(), ['calendarPreference', 'closingDecision', 'closure', 'cycleLink', 'cyclePeriod', 'envelope', 'envelopeOverrun', 'envelopeRequest', 'envelopeReturn']);
   assert.ok(Array.isArray(projets.applicationKinds), 'les natures des applications autonomes sont listées à part');
   assert.equal(r.flows.length, 9);
   assert.equal(r.sections.at(-1).key, 'systeme');

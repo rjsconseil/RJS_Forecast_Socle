@@ -29,7 +29,7 @@ LANGUAGE sql STABLE AS $$
   cible AS (
     SELECT c.id AS lien, d."targetPeriodKey" AS cle, d."pointId" AS id
     FROM c
-    JOIN "CL_closing_decisions" d
+    JOIN "M_closing_decisions" d
       ON (d.user_id, d."cycleLinkId", d."periodKey") = (profil, c.id, c."periodKey")
      AND "FUNC_CL_decision_active"(d.state)
     WHERE c.phase = 'to_close'

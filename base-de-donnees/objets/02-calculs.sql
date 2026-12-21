@@ -60,7 +60,7 @@ SELECT c.user_id,c."cycleLinkId",count(*) AS periods,count(*) FILTER (WHERE c."r
        count(*) FILTER (WHERE c."resultCents"<0) AS "negativeCount",count(*) FILTER (WHERE c."resultCents">0) AS "positiveCount",
        min(c."resultCents") AS "worstCents",max(c."resultCents") AS "bestCents",
        floor(avg(c."resultCents")+0.5)::bigint AS "averageCents"
-FROM "CL_closures" c
+FROM "M_closures" c
 GROUP BY 1,2;
 
 -- Plafonds. Lecture relationnelle directe sur `MB_budget_caps` (`state = 'active'`, zéro jsonb_each_text). Le poste
@@ -106,7 +106,7 @@ CREATE OR REPLACE VIEW "VIEW_CL_flux_cycle" AS
 SELECT c.user_id,c.id AS "cycleId",c."cycleLinkId",c."periodKey",c."periodStart",c."periodEnd",b.id AS "budgetId",
        coalesce(sum(d.income_cents),0) AS "receivedCents",coalesce(sum(d.expense_cents),0) AS "spentCents",
        coalesce(sum(d.net_cents),0) AS "netCents"
-FROM "CL_cycles" c
+FROM "M_cycles" c
 JOIN "MB_budgets" b ON b.user_id=c.user_id
 LEFT JOIN "VIEW_MQ_flux_jour" d ON (d.user_id,d."budgetId")=(b.user_id,b.id)
  AND "M_FUNC_dans_periode"(d."realizedDate",c."periodStart",c."periodEnd")

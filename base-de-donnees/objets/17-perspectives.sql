@@ -43,14 +43,14 @@ CALL "M_PROC_declarer_traitement"(
            "dueUnrealizedCount" integer, "dueUnrealizedNetCents" bigint, "goalsTargetTodayCents" bigint)$$,
   $q$
     WITH v AS (SELECT DISTINCT m."budgetId" AS vie FROM "CL_bpm_compositions" m WHERE m.user_id = $1),
-    l AS (SELECT k.id FROM "CL_cycle_links" k WHERE k.user_id = $1 AND "FUNC_CL_cycle_actif"(k.state) ORDER BY k.id LIMIT 1),
+    l AS (SELECT k.id FROM "M_cycle_links" k WHERE k.user_id = $1 AND "FUNC_CL_cycle_actif"(k.state) ORDER BY k.id LIMIT 1),
     o AS (SELECT min(c."ouvertDepuis") AS ouvert FROM "FUNC_CL_liaisons_cadre"($1, $2) c JOIN l ON l.id = c."cycleLinkId"),
     f AS (
       SELECT greatest(least(coalesce(o.ouvert, $2 - 366), $2 - 366), $2 - 730) AS debut FROM o
     ),
     x AS (
       SELECT e.direction, e."plannedCents",
-             EXISTS (SELECT 1 FROM "CL_closures" k JOIN l ON l.id = k."cycleLinkId"
+             EXISTS (SELECT 1 FROM "M_closures" k JOIN l ON l.id = k."cycleLinkId"
                      WHERE k.user_id = $1 AND "M_FUNC_dans_periode"(e."plannedDate", k."periodStart", k."periodEnd")) AS non_realise
       FROM f CROSS JOIN LATERAL "FUNC_MB_echeances"($1, f.debut, $2, $2) e
       WHERE NOT e.settled

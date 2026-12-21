@@ -240,7 +240,7 @@ test('S5b · rechargerDepuis migre une base pré-S5b (data_revision, OM meta, 3 
         ADD COLUMN data_id text, ADD COLUMN data_revision bigint, ADD COLUMN "userId" text, ADD COLUMN kind text,
         ADD COLUMN provenance jsonb, ADD COLUMN "lastChange" jsonb, ADD COLUMN _forecast_json_nulls text[] NOT NULL DEFAULT '{}',
         ADD COLUMN corrections jsonb;
-      ALTER TABLE "CL_closures"
+      ALTER TABLE "M_closures"
         ADD COLUMN data_id text, ADD COLUMN data_revision bigint, ADD COLUMN "userId" text, ADD COLUMN kind text,
         ADD COLUMN provenance jsonb, ADD COLUMN "lastChange" jsonb, ADD COLUMN _forecast_json_nulls text[] NOT NULL DEFAULT '{}';
     `);
@@ -262,9 +262,9 @@ test('S5b · rechargerDepuis migre une base pré-S5b (data_revision, OM meta, 3 
       INSERT INTO "PT_patrimoines" (id, user_id, revision, data_id, data_revision, "userId", kind, _forecast_json_nulls, "openingStockCents", corrections)
       VALUES ('pat_1', 'usr_1', 99, 'pat_1', 5, 'usr_1', 'patrimoine', ARRAY['targetCents'], 20000, $1::jsonb)
     `, [JSON.stringify(corr)]);
-    await c.query(`INSERT INTO "CL_cycle_links" (id, user_id, revision, state) VALUES ('cyc_1', 'usr_1', 1, 'active')`);
+    await c.query(`INSERT INTO "M_cycle_links" (id, user_id, revision, state) VALUES ('cyc_1', 'usr_1', 1, 'active')`);
     await c.query(`
-      INSERT INTO "CL_closures" (id, user_id, revision, data_id, data_revision, "userId", kind, _forecast_json_nulls, "cycleLinkId", "periodKey")
+      INSERT INTO "M_closures" (id, user_id, revision, data_id, data_revision, "userId", kind, _forecast_json_nulls, "cycleLinkId", "periodKey")
       VALUES ('clo_1', 'usr_1', 99, 'clo_1', 2, 'usr_1', 'closure', ARRAY['savingsTargetCents'], 'cyc_1', '2026-11')
     `);
   });

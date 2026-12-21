@@ -129,7 +129,7 @@ LANGUAGE sql STABLE ROWS 50 AS $$
          "FUNC_MB_statut_echeance"(
            x.settled, x."plannedDate", jour,
            NOT (x.projet AND x.source_effective = 'patrimoine')
-             AND EXISTS (SELECT 1 FROM "CL_closures" k
+             AND EXISTS (SELECT 1 FROM "M_closures" k
                          WHERE k.user_id = profil AND k."cycleLinkId" = lien
                            AND "M_FUNC_dans_periode"(x."plannedDate", k."periodStart", k."periodEnd"))),
          x."carriedFromLineId" IS NOT NULL,
@@ -153,7 +153,7 @@ RETURNS TABLE (id text, "budgetId" text, "periodStart" date, "periodEnd" date,
 LANGUAGE sql STABLE SET jit = off AS $$
   WITH p AS (
     SELECT DISTINCT "FUNC_CL_periode_debut"(g.rang, l."anchorDay") AS debut, "FUNC_CL_periode_fin"(g.rang, l."anchorDay") AS fin
-    FROM "CL_cycle_links" l
+    FROM "M_cycle_links" l
     CROSS JOIN LATERAL generate_series("FUNC_CL_periode_rang"(l."startDate", l."anchorDay"),
                                        greatest("FUNC_CL_periode_rang"(l."startDate", l."anchorDay"),
                                                 "FUNC_CL_periode_rang"("FUNC_MB_fenetre_fin"(jour), l."anchorDay"))) AS g(rang)
@@ -242,12 +242,12 @@ CALL "M_PROC_declarer_traitement"(
         AND b."surplusPeriods" IS NOT NULL
         AND b."surplusStartKey" IS NOT NULL
     ),
-    c AS (SELECT l.id FROM "CL_cycle_links" l WHERE l.user_id = $1 UNION ALL SELECT ''),
+    c AS (SELECT l.id FROM "M_cycle_links" l WHERE l.user_id = $1 UNION ALL SELECT ''),
     x AS (
       SELECT s.id, c.id AS lien, s.objectif, s.periodes, s.depart,
              (@somme(budget.cumulResultats | montant => k."resultCents"))::bigint AS cumul, count(k.id)::integer AS clos
       FROM s CROSS JOIN c
-      LEFT JOIN "CL_closures" k ON k.user_id = $1 AND k."cycleLinkId" = c.id AND k."periodKey" >= s.depart
+      LEFT JOIN "M_closures" k ON k.user_id = $1 AND k."cycleLinkId" = c.id AND k."periodKey" >= s.depart
       GROUP BY s.id, c.id, s.objectif, s.periodes, s.depart
     ),
     y AS (

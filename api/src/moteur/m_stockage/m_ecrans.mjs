@@ -9,8 +9,8 @@ import { logEvent } from '../m_services/m_journal_log.mjs';
 // Clé générique d'une ligne SQL : `id` s'il est présent, sinon les colonnes d'identité texte/date en tête de projection.
 const KEY_OIDS = new Set([25, 1043, 1042, 1082]);
 
-function resolveKeyCols(fields) {
-  if (fields.some((f) => f.name === 'id')) return ['id'];
+function resolveKeyCols(fields, rows) {
+  if (fields.some((f) => f.name === 'id') || (rows.length > 0 && 'id' in rows[0])) return ['id'];
   const cols = [];
   for (const f of fields) {
     if (KEY_OIDS.has(f.dataTypeID)) cols.push(f.name);
@@ -42,7 +42,7 @@ export function typedRows({ rows, fields }) {
       row[name] = Number(raw);
     }
   }
-  const keyCols = resolveKeyCols(fields);
+  const keyCols = resolveKeyCols(fields, rows);
   const index = new Map();
   for (const row of rows) {
     const key = rowKey(row, keyCols);

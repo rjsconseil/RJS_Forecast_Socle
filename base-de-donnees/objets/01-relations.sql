@@ -68,8 +68,8 @@ CREATE OR REPLACE VIEW "VIEW_CL_cycles" AS
 SELECT c.user_id,c.id,c."cycleLinkId",c."idCycle",c."periodKey",c."periodStart",c."periodEnd",
        c."openedAt",c."closedAt",l."bpmCompositionId",m."coreProjectId",m."budgetId",m."patrimoineId",
        b.name AS "budgetName",p.label AS wealth_label
-FROM "CL_cycles" c
-LEFT JOIN "CL_cycle_links" l ON (l.user_id,l.id)=(c.user_id,c."cycleLinkId")
+FROM "M_cycles" c
+LEFT JOIN "M_cycle_links" l ON (l.user_id,l.id)=(c.user_id,c."cycleLinkId")
 LEFT JOIN "CL_bpm_compositions" m ON (m.user_id,m.id)=(l.user_id,l."bpmCompositionId")
 LEFT JOIN "MB_budgets" b ON (b.user_id,b.id)=(m.user_id,m."budgetId")
 LEFT JOIN "PT_patrimoines" p ON (p.user_id,p.id)=(m.user_id,m."patrimoineId");
@@ -77,20 +77,22 @@ LEFT JOIN "PT_patrimoines" p ON (p.user_id,p.id)=(m.user_id,m."patrimoineId");
 -- Clôtures. Une clôture verse le résultat du cycle au patrimoine par une capitalisation : on la rapproche de
 -- cette capitalisation (même patrimoine) pour vérifier que le montant versé égale le résultat. Une clôture sans
 -- versement (résultat nul, ancienne clôture) reste listée. Les projets dotés pendant la période sont lus dans
--- la table normalisée `CL_closure_projects` (zéro jsonb_array_elements).
+-- l'instantané figé `M_snapshot_items` (moteur M7 Live-or-Frozen).
 CREATE OR REPLACE VIEW "VIEW_CL_clotures" AS
 SELECT c.user_id,c.id,c."cycleLinkId",c."periodKey",c."periodStart",c."periodEnd",c."budgetId",
        c."patrimoineId",c."resultCents",c."capitalizationId",k."amountCents" AS transferred_cents,
        c."resultCents"-k."amountCents" AS transfer_gap_cents,
        allocation."allocatedNames",allocation."allocatedCount",allocation."allocatedCents"
-FROM "CL_closures" c
+FROM "M_closures" c
 LEFT JOIN "PT_capitalizations" k ON (k.user_id,k.id)=(c.user_id,c."capitalizationId") AND k."patrimoineId"=c."patrimoineId"
 CROSS JOIN LATERAL (
   SELECT count(*) AS "allocatedCount",string_agg(btrim(name),', ' ORDER BY pos) FILTER (WHERE pos<=3) AS "allocatedNames",
          coalesce(sum(amount),0) AS "allocatedCents"
-  FROM (SELECT p.name,p."allocationCents" AS amount,row_number() OVER (ORDER BY p.rang) AS pos
-        FROM "CL_closure_projects" p
-        WHERE (p.user_id,p."closureId")=(c.user_id,c.id) AND p."allocatedInPeriod") AS given
+  FROM (SELECT si.payload ->> 'name' AS name, (si.payload ->> 'allocationCents')::bigint AS amount,
+               row_number() OVER (ORDER BY si.rang) AS pos
+        FROM "M_snapshot_items" si
+        WHERE (si.user_id,si.snapshot_id,si.kind)=(c.user_id,c.id,'project')
+          AND coalesce((si.payload ->> 'allocatedInPeriod')::boolean, false)) AS given
 ) AS allocation;
 
 -- Demandes de budget sur une enveloppe (`M_envelope_requests`). Quand l'enveloppe porte un projet, on remonte son

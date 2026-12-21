@@ -1,4 +1,5 @@
 import { objectById } from '../../moteur/m_stockage/m_index_memoire.mjs';
+import { m_syntheseControlesCloture } from '../../moteur/m_cycles/m_cloture.mjs';
 import { frDate, plural, fmt } from './format.mjs';
 import { controlesClotureDuCatalogue, NIVEAUX_CONTROLE } from '../../../../shared/produit/diagnostics.mjs';
 import { ETATS } from '../../../../shared/produit/etats.mjs';
@@ -81,7 +82,7 @@ export function closingChecks(s, t) {
   let broken = [];
   let unavailable = false;
   const objectOf = (id) => {
-    for (const col of ['operations', 'recurrences', 'budgets', 'budgetCaps', 'envelopes', 'envelopeOverruns', 'envelopeRequests', 'envelopeReturns', 'lifeGoals', 'patrimoines', 'cycleLinks', 'closures', 'closureCaps', 'closureProjects', 'closingDecisions', 'capitalizations', 'bpmCompositions', 'coreProjects', 'tasks']) {
+    for (const col of ['operations', 'recurrences', 'budgets', 'budgetCaps', 'envelopes', 'envelopeOverruns', 'envelopeRequests', 'envelopeReturns', 'lifeGoals', 'patrimoines', 'cycleLinks', 'closures', 'closingDecisions', 'capitalizations', 'bpmCompositions', 'coreProjects', 'tasks']) {
       const o = state[col]?.[id];
       if (o) return o.userId === userId ? o : null;
     }
@@ -222,16 +223,5 @@ export function closingChecks(s, t) {
     more: surplus(late.length),
   });
 
-  checks.sort((a, z) => LEVEL[a.level] - LEVEL[z.level] || RANK[a.state] - RANK[z.state]);
-  const count = (st) => checks.filter((c) => c.state === st).length;
-  return {
-    items: checks,
-    ok: count('ok'),
-    warn: count('warn'),
-    fail: count('fail'),
-    later: count('later'),
-    total: checks.length,
-    /** Clôture permise : aucun contrôle bloquant en échec. */
-    blocking: checks.filter((c) => c.level === 'blocking' && c.state === 'fail').map((c) => c.label),
-  };
+  return m_syntheseControlesCloture(checks, { levelOrder: LEVEL, stateOrder: RANK });
 }

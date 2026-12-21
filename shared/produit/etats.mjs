@@ -137,7 +137,6 @@ const CATALOGUE_ETATS_PRODUIT = Object.freeze([
     tables: Object.freeze([
       { table: 'MQ_operations', champ: 'fundingSource' },
       { table: 'MQ_operations', champ: 'plannedFundingSource' },
-      { table: 'CL_closure_projects', champ: 'fundingSource' },
       { table: 'M_envelopes', champ: 'fundingSource' },
     ]),
     valeurs: Object.freeze([
@@ -237,7 +236,7 @@ const CATALOGUE_ETATS_PRODUIT = Object.freeze([
     cleListe: 'statutDecisionCloture',
     entite: 'closingDecision',
     listeSysteme: null,
-    tables: Object.freeze([{ table: 'CL_closing_decisions', champ: 'state' }]),
+    tables: Object.freeze([{ table: 'M_closing_decisions', champ: 'state' }]),
     valeurs: Object.freeze([
       etat('active', 'Active', { groupes: ['actif'], initial: true }),
       etat('cancelled', 'Annulée', { groupes: ['annule'] }),
@@ -262,7 +261,7 @@ const CATALOGUE_ETATS_PRODUIT = Object.freeze([
     cleListe: 'statutCycle',
     entite: 'cycleLink',
     listeSysteme: null,
-    tables: Object.freeze([{ table: 'CL_cycle_links', champ: 'state' }]),
+    tables: Object.freeze([{ table: 'M_cycle_links', champ: 'state' }]),
     valeurs: Object.freeze([
       etat('active', 'Actif', { groupes: ['actif'], initial: true }),
       etat('to_configure', 'À configurer', { groupes: ['a_configurer'], initial: true }),
@@ -272,7 +271,7 @@ const CATALOGUE_ETATS_PRODUIT = Object.freeze([
     cleListe: 'frequenceCycle',
     entite: 'cycleLink',
     listeSysteme: null,
-    tables: Object.freeze([{ table: 'CL_cycle_links', champ: 'frequency' }]),
+    tables: Object.freeze([{ table: 'M_cycle_links', champ: 'frequency' }]),
     valeurs: Object.freeze([
       etat('monthly', 'Mensuelle'),
     ]),
@@ -328,17 +327,17 @@ const CATALOGUE_TRANSITIONS_PRODUIT = Object.freeze([
   Object.freeze({ table: 'M_envelope_requests', champ: 'status', depuis: 'awaiting-life', vers: 'refused', condition: 'dépassement lié refusé ou demande refusée' }),
   Object.freeze({ table: 'M_envelope_requests', champ: 'status', depuis: 'awaiting-life', vers: 'cancelled', condition: 'demande ou dépassement annulé, ou abandon/clôture' }),
 
-  // Liaisons de cycle (CL_cycle_links.state)
-  Object.freeze({ table: 'CL_cycle_links', champ: 'state', depuis: 'to_configure', vers: 'active', condition: 'configuration du jour d’ancrage et de la date de début' }),
-  Object.freeze({ table: 'CL_cycle_links', champ: 'state', depuis: 'active', vers: 'to_configure', condition: 'remise en configuration du cycle' }),
+  // Liaisons de cycle (M_cycle_links.state)
+  Object.freeze({ table: 'M_cycle_links', champ: 'state', depuis: 'to_configure', vers: 'active', condition: 'configuration du jour d’ancrage et de la date de début' }),
+  Object.freeze({ table: 'M_cycle_links', champ: 'state', depuis: 'active', vers: 'to_configure', condition: 'remise en configuration du cycle' }),
 
   // Plafonds de postes (MB_budget_caps.state)
   ...transitionsLibres('MB_budget_caps', 'state', 'gestion du plafond de poste'),
 
-  // Décisions de clôture (CL_closing_decisions.state — `applied` est terminal)
-  Object.freeze({ table: 'CL_closing_decisions', champ: 'state', depuis: 'active', vers: 'cancelled', condition: 'retrait d’un report' }),
-  Object.freeze({ table: 'CL_closing_decisions', champ: 'state', depuis: 'active', vers: 'applied', condition: 'finalisation de la clôture du cycle' }),
-  Object.freeze({ table: 'CL_closing_decisions', champ: 'state', depuis: 'cancelled', vers: 'active', condition: 'nouveau report du même point' }),
+  // Décisions de clôture (M_closing_decisions.state — `applied` est terminal)
+  Object.freeze({ table: 'M_closing_decisions', champ: 'state', depuis: 'active', vers: 'cancelled', condition: 'retrait d’un report' }),
+  Object.freeze({ table: 'M_closing_decisions', champ: 'state', depuis: 'active', vers: 'applied', condition: 'finalisation de la clôture du cycle' }),
+  Object.freeze({ table: 'M_closing_decisions', champ: 'state', depuis: 'cancelled', vers: 'active', condition: 'nouveau report du même point' }),
 ]);
 
 
@@ -367,9 +366,9 @@ export const PREDICATS_ETATS = Object.freeze({
   estPlafondActif: predicatDeGroupe('MB_budget_caps', 'state', 'actif'),
   estPlafondEnAttente: predicatDeGroupe('MB_budget_caps', 'state', 'en_attente'),
   estPlafondRetire: predicatDeGroupe('MB_budget_caps', 'state', 'retire'),
-  estDecisionClotureActive: predicatDeGroupe('CL_closing_decisions', 'state', 'actif'),
-  estDecisionClotureAnnulee: predicatDeGroupe('CL_closing_decisions', 'state', 'annule'),
-  estDecisionClotureAppliquee: predicatDeGroupe('CL_closing_decisions', 'state', 'applique'),
-  estCycleActif: predicatDeGroupe('CL_cycle_links', 'state', 'actif'),
-  estCycleAConfigurer: predicatDeGroupe('CL_cycle_links', 'state', 'a_configurer'),
+  estDecisionClotureActive: predicatDeGroupe('M_closing_decisions', 'state', 'actif'),
+  estDecisionClotureAnnulee: predicatDeGroupe('M_closing_decisions', 'state', 'annule'),
+  estDecisionClotureAppliquee: predicatDeGroupe('M_closing_decisions', 'state', 'applique'),
+  estCycleActif: predicatDeGroupe('M_cycle_links', 'state', 'actif'),
+  estCycleAConfigurer: predicatDeGroupe('M_cycle_links', 'state', 'a_configurer'),
 });

@@ -353,27 +353,6 @@ const CORE_COLUMNS = Object.freeze({
     journey: 'jsonb',
     projectChargesCents: 'bigint',
   },
-  closureCaps: {
-    ...OM_BASE,
-    closureId: 'text',
-    costCenterRef: 'text',
-    capCents: 'bigint',
-  },
-  closureProjects: {
-    ...OM_BASE,
-    closureId: 'text',
-    rang: 'integer',
-    fundingSource: 'text',
-    budgetId: 'text',
-    coreProjectId: 'text',
-    name: 'text',
-    paidCents: 'bigint',
-    paymentCount: 'integer',
-    allocationCents: 'bigint',
-    allocationDate: 'date',
-    allocatedInPeriod: 'boolean',
-    paidToDateCents: 'bigint',
-  },
   bpmCompositions: {
     ...OM_BASE,
     label: 'text',
@@ -507,25 +486,19 @@ const CORE_BUSINESS_INDEXES = Object.freeze({
     { name: 'CL_bpm_compositions_user_uniq', columns: ['user_id'], unique: true, where: 'user_id IS NOT NULL' },
   ],
   cycleLinks: [
-    { name: 'CL_cycle_links_comp_uniq', columns: ['user_id', 'bpmCompositionId'], unique: true, where: '"bpmCompositionId" IS NOT NULL' },
+    { name: 'M_cycle_links_comp_uniq', columns: ['user_id', 'bpmCompositionId'], unique: true, where: '"bpmCompositionId" IS NOT NULL' },
   ],
   cycles: [
     // DEFERRABLE INITIALLY DEFERRED : autorise la renumérotation en bloc (ex. 2026-11/2026-12 → 2026-12/2027-01) dans
     // une même transaction avant toute clôture tout en garantissant l'unicité stricte au COMMIT.
-    { name: 'CL_cycles_link_period_uniq', columns: ['user_id', 'cycleLinkId', 'periodKey'], unique: true, deferrable: true },
+    { name: 'M_cycles_link_period_uniq', columns: ['user_id', 'cycleLinkId', 'periodKey'], unique: true, deferrable: true },
   ],
   closures: [
-    { name: 'CL_closures_link_period_uniq', columns: ['user_id', 'cycleLinkId', 'periodKey'], unique: true },
-    { name: 'CL_closures_capitalizationId_uniq', columns: ['user_id', 'capitalizationId'], unique: true, where: '"capitalizationId" IS NOT NULL' },
-  ],
-  closureCaps: [
-    { name: 'CL_closure_caps_closure_ref_uniq', columns: ['user_id', 'closureId', 'costCenterRef'], unique: true },
-  ],
-  closureProjects: [
-    { name: 'CL_closure_projects_closure_rang_uniq', columns: ['user_id', 'closureId', 'rang'], unique: true },
+    { name: 'M_closures_link_period_uniq', columns: ['user_id', 'cycleLinkId', 'periodKey'], unique: true },
+    { name: 'M_closures_capitalizationId_uniq', columns: ['user_id', 'capitalizationId'], unique: true, where: '"capitalizationId" IS NOT NULL' },
   ],
   closingDecisions: [
-    { name: 'CL_closing_decisions_link_period_point_uniq', columns: ['user_id', 'cycleLinkId', 'periodKey', 'pointId'], unique: true },
+    { name: 'M_closing_decisions_link_period_point_uniq', columns: ['user_id', 'cycleLinkId', 'periodKey', 'pointId'], unique: true },
   ],
   envelopeOverruns: [
     { name: 'M_envelope_overruns_pending_uniq', columns: ['user_id', 'envelopeId'], unique: true, where: `status = 'pending'` },
@@ -603,8 +576,6 @@ const CORE_GARANTIES = Object.freeze({
   cycleLinks: { liste: { state: L.statutCycle, frequency: L.frequenceCycle }, plage: { anchorDay: [1, 31] } },
   cycles: { positif: ['rank'], ordre: [['periodStart', 'periodEnd']] },
   closures: { positif: ['deferredCount'], ordre: [['periodStart', 'periodEnd']] },
-  closureCaps: { positif: ['capCents'] },
-  closureProjects: { liste: { fundingSource: L.source }, positif: ['allocationCents', 'paymentCount', 'rang'] },
   closingDecisions: { liste: { state: L.statutDecisionCloture } },
   envelopes: { liste: { fundingSource: L.source, taskCostMode: L.modeCoutTache, status: L.statutEnveloppe }, positif: ['amountCents', 'hourlyRateCents'] },
   envelopeOverruns: { liste: { status: L.statutDepassement, reason: L.raisonDepassement }, positif: ['amountCents'] },

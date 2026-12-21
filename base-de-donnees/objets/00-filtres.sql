@@ -12,7 +12,7 @@ CALL "M_PROC_synchroniser_filtre_etat"('FUNC_FN_depassement_accorde', 'statut', 
 CALL "M_PROC_synchroniser_filtre_etat"('FUNC_FN_depassement_facture', 'statut', 'M_envelope_overruns', 'status', 'facture');
 CALL "M_PROC_synchroniser_filtre_etat"('FUNC_MQ_mouvement_annule', 'statut', 'MQ_operations', 'status', 'annule');
 CALL "M_PROC_synchroniser_filtre_etat"('FUNC_MB_plafond_actif', 'etat', 'MB_budget_caps', 'state', 'actif');
-CALL "M_PROC_synchroniser_filtre_etat"('FUNC_CL_decision_active', 'etat', 'CL_closing_decisions', 'state', 'actif');
+CALL "M_PROC_synchroniser_filtre_etat"('FUNC_CL_decision_active', 'etat', 'M_closing_decisions', 'state', 'actif');
 CALL "M_PROC_synchroniser_filtre_etat"('FUNC_FN_depassement_engage', 'statut', 'M_envelope_overruns', 'status', 'engage');
 
 -- Récurrence annulée : elle ne produit plus aucune échéance.

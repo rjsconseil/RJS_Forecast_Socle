@@ -18,6 +18,8 @@ import { fail } from '../src/moteur/m_erreurs.mjs';
 import { parseFormula } from '../../shared/moteur/m_formules.mjs';
 import { versSql } from '../../shared/moteur/m_formules_sql.mjs';
 import { M_EXT_T_enveloppe, m_enveloppeEnRegime } from '../src/moteur/m_enveloppes/m_regles.mjs';
+import { M_EXT_L_figer, m_lignesInstantane, m_lireInstantane } from '../src/moteur/m_cycles/m_snapshots.mjs';
+import { m_idCycleDe, m_periodeContenant } from '../src/moteur/m_cycles/m_periodes.mjs';
 import { adresseDesEssais } from '../../base-de-donnees/moteur/m_base_essai.mjs';
 
 const moduleAtelier = {
@@ -114,6 +116,16 @@ const moduleAtelier = {
         },
       }),
       facturation: (ctx) => [...socle.lecture(socle.stateOf(ctx), 'facturation').toutes().values()],
+      figerFacture: (ctx, input) => om.command('atelier.figerFacture', ctx, input, (tx) => {
+        M_EXT_L_figer(tx, {
+          id: input.id,
+          scope: 'facture_mensuelle',
+          entityId: input.periode,
+          payload: { totalCents: input.totalCents },
+          items: [{ kind: 'ligne', item_key: 'l1', rang: 1, payload: { totalCents: input.totalCents } }],
+        });
+        return { snapshotId: input.id };
+      }),
     };
   },
   routes(socle) {
@@ -281,6 +293,26 @@ describe('S05 · Moteur M_ 100 % autonome (zéro module ni table RJS Forecast)',
       assert.equal(trad.versMoteurStatutDemande('awaiting-atelier'), 'awaiting-funder');
       assert.equal(trad.versMoteurMode('used'), 'spent');
       assert.equal(trad.versProduitMode('remaining'), 'left');
+
+      // 7. Vérifier M7 à nu : levier ACID M_EXT_L_figer + relecture mémoire/SQL + horloge périodes
+      await socle.modules.atelier.figerFacture({ userId: clientId }, { id: 'snap_acid_001', periode: '2026-11', totalCents: 12300 });
+      await socle.store.within(clientId, () => {
+        const st = socle.stateOf({ userId: clientId });
+        assert.equal(m_lireInstantane(st, 'facture_mensuelle', '2026-11')?.payload?.totalCents, 12300);
+        assert.equal(m_lignesInstantane(st, 'facture_mensuelle', '2026-11', 'ligne')[0]?.payload?.totalCents, 12300);
+      });
+      const { rows: snapItemsSql } = await socle.store.engine.pool.query(
+        `SELECT item_key, payload FROM "M_FUNC_instantane_lignes"($1, 'facture_mensuelle', '2026-11', 'ligne')`,
+        [clientId],
+      );
+      assert.equal(snapItemsSql.length, 1);
+      assert.equal(snapItemsSql[0].payload.totalCents, 12300);
+      const pNov = m_periodeContenant('2026-11-15', 1);
+      assert.equal(m_idCycleDe(pNov, pNov.index), 'NOV26_00001');
+      const { rows: [pSql] } = await socle.store.engine.pool.query(
+        `SELECT "M_FUNC_id_cycle"("M_FUNC_periode_rang"('2026-11-15', 1), "M_FUNC_periode_rang"('2026-11-15', 1)) AS id`,
+      );
+      assert.equal(pSql.id, 'NOV26_00001');
 
       await handler.close();
     } finally {

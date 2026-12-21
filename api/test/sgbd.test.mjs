@@ -615,7 +615,7 @@ test('sgbd · lectures nommées : chaque lot est calculé par la base, règles e
           throw error;
         } finally { c.release(); }
       };
-      const { rows: profils } = await pool.query(`SELECT DISTINCT user_id FROM "CL_cycle_links" WHERE state='active' ORDER BY 1 LIMIT 2`);
+      const { rows: profils } = await pool.query(`SELECT DISTINCT user_id FROM "M_cycle_links" WHERE state='active' ORDER BY 1 LIMIT 2`);
       assert.ok(profils.length > 0);
       for (const { user_id: profil } of profils) {
         await pool.query('DELETE FROM \"M_empreintes\" WHERE user_id=$1', [profil]);
@@ -641,7 +641,7 @@ test('sgbd · lectures nommées : chaque lot est calculé par la base, règles e
         const client = await pool.connect();
         try {
           await client.query('BEGIN');
-          await client.query(`UPDATE "CL_cycles" SET "idCycle"='XXX99_00001' WHERE user_id=$1 AND "periodKey"=(SELECT min("periodKey") FROM "CL_cycles" WHERE user_id=$1)`, [profil]);
+          await client.query(`UPDATE "M_cycles" SET "idCycle"='XXX99_00001' WHERE user_id=$1 AND "periodKey"=(SELECT min("periodKey") FROM "M_cycles" WHERE user_id=$1)`, [profil]);
           const { rows: [s] } = await client.query('CALL "PROC_CL_periodes"($1::text,$2::date,$3::text,NULL,NULL,NULL)', [profil, '2026-11-06', 'total']);
           assert.equal(s.issue, 'recalcule', 'une entrée changée invalide le résultat enregistré');
           await client.query('ROLLBACK');

@@ -51,12 +51,12 @@ CALL "M_PROC_declarer_traitement"(
              (@somme(budget.nonRealise | montantPrevu => x.prevu, estNonRealise => x.est_non_realise))::bigint AS non_realise,
              (@somme(budget.prevu | montantPrevu => x.prevu))::bigint AS prevu,
              CASE WHEN q.sens = 'charge' THEN bc."capCents" END AS plafond,
-             CASE WHEN q.sens = 'charge' THEN CASE WHEN q."capsFrozen" THEN cc."capCents" ELSE bc."capCents" END END AS plafond_periode
+             CASE WHEN q.sens = 'charge' THEN CASE WHEN q."capsFrozen" THEN (cc.payload ->> 'capCents')::bigint ELSE bc."capCents" END END AS plafond_periode
       FROM q
       LEFT JOIN "MB_budget_caps" bc ON q.sens = 'charge' AND (bc.user_id, bc."budgetId", bc."costCenterRef") = ($1, q.vie, q.ref) AND "FUNC_MB_plafond_actif"(bc.state)
-      LEFT JOIN "CL_closure_caps" cc ON q.sens = 'charge' AND q."capsFrozen" AND (cc.user_id, cc."closureId", cc."costCenterRef") = ($1, q.cloture, q.ref)
+      LEFT JOIN "M_snapshot_items" cc ON q.sens = 'charge' AND q."capsFrozen" AND (cc.user_id, cc.snapshot_id, cc.kind, cc.item_key) = ($1, q.cloture, 'cap', q.ref)
       LEFT JOIN x ON (x."periodKey", x.ref, x.direction) = (q."periodKey", q.ref, q.sens)
-      GROUP BY q."periodKey", q.ref, q.cle, q.sens, q.libelle, q.std, q.connu, q.ordre, q."capsFrozen", bc."capCents", cc."capCents"
+      GROUP BY q."periodKey", q.ref, q.cle, q.sens, q.libelle, q.std, q.connu, q.ordre, q."capsFrozen", bc."capCents", cc.payload
     ),
     b AS (
       SELECT m."periodKey",

@@ -24,6 +24,7 @@
 // contrôle bloquant en échec ; elle fige les actions et les contrôles du cycle dans sa clôture (historisation).
 import { evaluerDiagnostic, texteDiagnostic } from './diagnostic.mjs';
 import { fail } from '../../moteur/m_erreurs.mjs';
+import { M_EXT_L_cloturer, M_EXT_L_reporter } from '../../moteur/m_cycles/m_cloture.mjs';
 import { objectsWith } from '../../moteur/m_stockage/m_index_memoire.mjs';
 import { text } from '../../moteur/m_validation.mjs';
 import { addDays, costCenterIdOf, linkedProjectBudgets, OVERRUN_REASONS, periodByKey, standardCostCenterOf, today } from '../budget/api.mjs';
@@ -443,15 +444,22 @@ export function createClosing(socle, h, reads) {
           if (p.blocking) fail('FORBIDDEN_BY_RULE', `« ${p.label} » bloque la clôture : il se traite avant de clôturer.`, { pointId: p.id });
           if (p.state === ETAT_POINT.closed) fail('ALREADY_SETTLED', `« ${p.label} » est clos : rien à reporter.`, { pointId: p.id });
           const decision = existingByPoint.get(p.id);
-          if (request?.toPeriodKey == null) {
-            if (decision) om.update(tx, decision, { state: ETATS.statutDecisionCloture.cancelled, targetPeriodKey: null });
-          } else {
+          let targetKey = null;
+          if (request?.toPeriodKey != null) {
             const target = j.targets.find((t) => t.key === request.toPeriodKey);
             if (!target) fail('VALIDATION', 'Cycle de report inconnu : choisissez un cycle à venir, jusqu’à deux ans.', { field: 'defer.toPeriodKey' });
             if (p.kind === 'decision' && target.key !== j.targets[0].key) fail('VALIDATION', `Une décision en attente se revoit au premier cycle à venir (${j.targets[0].label}).`, { field: 'defer.toPeriodKey' });
-            if (decision) om.update(tx, decision, { state: ETATS.statutDecisionCloture.active, targetPeriodKey: target.key });
-            else om.create(tx, 'closingDecision', { cycleLinkId: cycle.id, periodKey: j.period.key, pointId: p.id, targetPeriodKey: target.key, state: ETATS.statutDecisionCloture.active });
+            targetKey = target.key;
           }
+          M_EXT_L_reporter(tx, om, {
+            cycleLinkId: cycle.id,
+            periodKey: j.period.key,
+            pointId: p.id,
+            targetPeriodKey: targetKey,
+            existingDecision: decision,
+            stateActive: ETATS.statutDecisionCloture.active,
+            stateCancelled: ETATS.statutDecisionCloture.cancelled,
+          });
         }
         om.update(tx, cycle, {});
         return { periodKey: j.period.key };
@@ -493,15 +501,17 @@ export function createClosing(socle, h, reads) {
             finalizedAt,
           };
           const out = h.recordClosure(tx, { periodKey: j.period.key, expectedResultCents: input.expectedResultCents }, { journey });
-          // La clôture est écrite : le cycle suivant est ouvert, les reports entrent au premier jour de leur cycle.
+          // La clôture est écrite : le levier M7 exécute les reports et applique les décisions actives.
           const lines = deferred.filter((p) => p.kind === 'line');
-          for (const p of lines) {
-            budget().carryOverLine(tx, p.id, { toDate: p.deferTo.start, periodKey: j.period.key, periodLabel: j.period.label, toPeriodKey: p.deferTo.key, toPeriodLabel: p.deferTo.label });
-          }
           const cycle = h.cycleOf(tx.draft, h.compositionOf(tx.draft, tx.userId).id);
-          for (const decision of objectsWith(tx.draft.closingDecisions, 'cycleLinkId', cycle.id)) {
-            if (decision.periodKey === j.period.key && PREDICATS_ETATS.estDecisionClotureActive(decision.state)) om.update(tx, decision, { state: ETATS.statutDecisionCloture.applied });
-          }
+          M_EXT_L_cloturer(tx, om, {
+            cycleLinkId: cycle.id,
+            periodKey: j.period.key,
+            carryItems: lines,
+            onCarry: (t, p) => budget().carryOverLine(t, p.id, { toDate: p.deferTo.start, periodKey: j.period.key, periodLabel: j.period.label, toPeriodKey: p.deferTo.key, toPeriodLabel: p.deferTo.label }),
+            isDecisionActive: (d) => PREDICATS_ETATS.estDecisionClotureActive(d.state),
+            stateApplied: ETATS.statutDecisionCloture.applied,
+          });
           om.update(tx, cycle, {});
           return { closureId: out.closureId, capitalizationId: out.capitalizationId, carriedCount: lines.length, deferredCount: deferred.length };
         },
