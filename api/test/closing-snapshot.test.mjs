@@ -1,7 +1,7 @@
 // La clôture est rejouable. Chaque tentative doit repartir de ses propres données, même à solde égal.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createSocle } from '../src/socle/index.mjs';
+import { createSocle } from '../src/moteur/m_index.mjs';
 import { SOCLE_MODULES } from '../src/modules/index.mjs';
 import { at, camille, key, makeSocle, operation, TODAY } from './helpers.mjs';
 

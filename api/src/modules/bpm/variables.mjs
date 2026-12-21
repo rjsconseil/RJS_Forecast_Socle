@@ -2,7 +2,7 @@
 // Chaque variable relit la même lecture que la page ; les chiffres affichés passent ensuite par le moteur
 // (métriques `bpm.*` de metrics.mjs), donc par Réglage du site › Calculs de base.
 
-import { ETATS } from '../../../../shared/etats.mjs';
+import { ETATS } from '../../../../shared/produit/etats.mjs';
 
 const euros = (cents) => (cents === null || cents === undefined ? null : cents / 100);
 const userCtx = (ctx) => ({ userId: ctx.userId });

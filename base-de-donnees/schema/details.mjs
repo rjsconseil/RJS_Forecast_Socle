@@ -1,7 +1,7 @@
 // Les détails appartiennent à leur parent. L'identifiant du parent est sa clé primaire globale, le profil
 // reste porté par le seul parent. Les JSON ne franchissent que la frontière de lecture et d'écriture.
 // Les mêmes procédures vérifient le retour à l'identique pendant la reprise et les opérations courantes.
-import { q } from '../../api/src/socle/data/engines/tables.mjs';
+import { q } from '../../api/src/moteur/m_stockage/m_tables_noms.mjs';
 
 // Deux formes d'aperçu coexistent (Budget et Financement). Une propriété nulle, par exemple un dépassement
 // non retaillé, doit rester distincte d'une propriété absente de la variante déclarée par l'appelant.
@@ -29,7 +29,7 @@ const details = [
     lignes: 'CROSS JOIN LATERAL jsonb_each_text(l.valeur) s',
   },
   {
-    parent: 'FN_envelopes', champ: 'abandonment', table: 'FN_abandons', type: 'object',
+    parent: 'M_envelopes', champ: 'abandonment', table: 'FN_abandons', type: 'object',
     colonnes: `
       PRIMARY KEY (parent_id),
       ${colonnes},
@@ -100,7 +100,7 @@ function scriptDetail({ parent, champ, table, type, colonnes, lecture, champs, v
       ${colonnes}
     );
 
-    INSERT INTO "PARAM_details" (table_name, field_key, detail_table, read_fn, write_proc, detail_type)
+    INSERT INTO "M_details" (table_name, field_key, detail_table, read_fn, write_proc, detail_type)
     VALUES (${litteral(parent)}, ${litteral(champ)}, ${litteral(table)}, ${litteral('FUNC_' + table)}, ${litteral('PROC_' + table)}, ${litteral(type)});
 
     CREATE FUNCTION ${fonction}(id text) RETURNS jsonb LANGUAGE sql STABLE AS $lecture$

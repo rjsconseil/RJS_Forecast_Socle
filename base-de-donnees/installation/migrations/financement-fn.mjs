@@ -3,8 +3,8 @@
 //   1. peuplerFinancement : enveloppes, descente projet, jauges tâches, dépassements, demandes, retours ;
 //   2. migrerRecusFinancement : réalignement des reçus SY_creation_requests (`dmt_` → `fnr_`, `ovr_` → `fno_`) ;
 //   3. migrerFormulesFinancement : déplacement pérenne `projets.*` → `financement.*` dans REG_*.
-import { q } from '../../../api/src/socle/data/engines/tables.mjs';
-import { CLES_FORMULES_MIGREES_DEPUIS_PROJETS } from '../../../api/src/socle/calc/catalogue/financement.mjs';
+import { q } from '../../../api/src/moteur/m_stockage/m_tables_noms.mjs';
+import { CLES_FORMULES_MIGREES_DEPUIS_PROJETS } from '../../../api/src/produit/calculs/financement.mjs';
 import { colonnes, existe } from './introspection.mjs';
 
 const TABLES_MIGREES_VERS_FN = new Set(['MP_project_overruns', 'MP_task_budget_requests']);
@@ -20,18 +20,18 @@ const COLONNES_MIGREES_VERS_FN = new Map([
 
 /**
  * Peuplement initial déterministe de la zone Financement (`FN_*`) lors du rechargement d'une base antérieure à
- * l'introduction de `FN_envelopes` (sauvegardes pre-F1) : lit directement depuis `ancienne` (où vivent encore les
+ * l'introduction de `M_envelopes` (sauvegardes pre-F1) : lit directement depuis `ancienne` (où vivent encore les
  * anciennes colonnes `MB_budgets` et tables `MP_project_overruns` / `MP_task_budget_requests`) et peuple la base neuve.
- * Idempotent : ne tourne que si `FN_envelopes` était absente de l'ancienne base.
+ * Idempotent : ne tourne que si `M_envelopes` était absente de l'ancienne base.
  */
 async function peuplerFinancement(ancienne, neuve, plan, releve) {
   const tablesDuPlan = new Set(plan.map((t) => t.table));
   const requisesNeuve = [
-    'FN_envelopes', 'FN_envelope_overruns', 'FN_envelope_requests', 'FN_envelope_returns',
+    'M_envelopes', 'M_envelope_overruns', 'M_envelope_requests', 'M_envelope_returns',
     'MP_core_projects', 'MP_tasks', 'MB_budgets', 'MQ_operations',
   ];
   if (!requisesNeuve.every((t) => tablesDuPlan.has(t))) return null;
-  const entreeEnveloppes = releve.tables.find((t) => t.table === 'FN_envelopes');
+  const entreeEnveloppes = releve.tables.find((t) => t.table === 'M_envelopes');
   if (!entreeEnveloppes?.absente) return null;
   if (!(await existe(ancienne, 'MP_core_projects')) || !(await existe(ancienne, 'MB_budgets'))) return null;
 
@@ -41,14 +41,14 @@ async function peuplerFinancement(ancienne, neuve, plan, releve) {
     const rows = lot.filter((r) => r.provenance != null).map((r) => ({ id: r.id, user_id: r.user_id, provenance: r.provenance }));
     if (!rows.length) return;
     await neuve.query(`
-      INSERT INTO "PARAM_objet_meta" (table_name, object_id, user_id, provenance)
+      INSERT INTO "M_objet_meta" (table_name, object_id, user_id, provenance)
       SELECT $1, x.id, x.user_id, x.provenance
       FROM jsonb_to_recordset($2::jsonb) AS x(id text, user_id text, provenance jsonb)
       ON CONFLICT (table_name, object_id) DO UPDATE SET user_id = excluded.user_id, provenance = excluded.provenance
     `, [tableName, JSON.stringify(rows)]);
   };
 
-  // 1. Enveloppes : une seule ligne dans FN_envelopes pour chaque projet hors racine « Projet de vie » (role = 'life').
+  // 1. Enveloppes : une seule ligne dans M_envelopes pour chaque projet hors racine « Projet de vie » (role = 'life').
   const { rows: [{ lot: envLot }] } = await ancienne.query(`
     SELECT coalesce(jsonb_agg(to_jsonb(t)), '[]'::jsonb) AS lot FROM (
       SELECT
@@ -91,10 +91,10 @@ async function peuplerFinancement(ancienne, neuve, plan, releve) {
     "taskFundingRequired", "taskCostMode", "hourlyRateCents", essential, status,
     "abandonedAt", "abandonReason"`;
   const envIns = envLot.length
-    ? await neuve.query(`INSERT INTO "FN_envelopes" (${envCols}) SELECT ${envCols} FROM jsonb_populate_recordset(NULL::"FN_envelopes", $1::jsonb)`, [JSON.stringify(envLot)])
+    ? await neuve.query(`INSERT INTO "M_envelopes" (${envCols}) SELECT ${envCols} FROM jsonb_populate_recordset(NULL::"M_envelopes", $1::jsonb)`, [JSON.stringify(envLot)])
     : { rowCount: 0 };
   if (envLot.length) {
-    await insererMeta('FN_envelopes', envLot);
+    await insererMeta('M_envelopes', envLot);
     const avecAbandon = envLot.filter((e) => e.abandonment != null);
     if (avecAbandon.length) {
       await neuve.query('CALL "PROC_FN_abandons"($1::text[], $2::jsonb)', [avecAbandon.map((e) => e.id), JSON.stringify(avecAbandon.map((e) => e.abandonment))]);
@@ -106,7 +106,7 @@ async function peuplerFinancement(ancienne, neuve, plan, releve) {
     UPDATE "MP_core_projects" p
     SET "envelopeId" = e.id,
         "envelopeAmountCents" = e."amountCents"
-    FROM "FN_envelopes" e
+    FROM "M_envelopes" e
     WHERE e.user_id = p.user_id
       AND e.id = 'env_' || regexp_replace(p.id, '^prj_', '')
       AND e."targetType" = 'coreProject'
@@ -168,7 +168,7 @@ async function peuplerFinancement(ancienne, neuve, plan, releve) {
     }
   }
 
-  // 4. Dépassements : MP_project_overruns (ancienne) → FN_envelope_overruns (neuve).
+  // 4. Dépassements : MP_project_overruns (ancienne) → M_envelope_overruns (neuve).
   let overrunsCount = 0;
   const hasOldOverruns = await existe(ancienne, 'MP_project_overruns');
   const hasOldRequests = await existe(ancienne, 'MP_task_budget_requests');
@@ -215,15 +215,15 @@ async function peuplerFinancement(ancienne, neuve, plan, releve) {
       "amountCents", status, reason, note, "requestedAt", "decidedAt", "billingDate", "billedAt", "cancelledAt"`;
     if (ovrLot.length) {
       const ovrIns = await neuve.query(
-        `INSERT INTO "FN_envelope_overruns" (${ovrCols}) SELECT ${ovrCols} FROM jsonb_populate_recordset(NULL::"FN_envelope_overruns", $1::jsonb)`,
+        `INSERT INTO "M_envelope_overruns" (${ovrCols}) SELECT ${ovrCols} FROM jsonb_populate_recordset(NULL::"M_envelope_overruns", $1::jsonb)`,
         [JSON.stringify(ovrLot)],
       );
-      await insererMeta('FN_envelope_overruns', ovrLot);
+      await insererMeta('M_envelope_overruns', ovrLot);
       overrunsCount = ovrIns.rowCount;
     }
   }
 
-  // 5. Demandes : MP_task_budget_requests (ancienne) → FN_envelope_requests (neuve).
+  // 5. Demandes : MP_task_budget_requests (ancienne) → M_envelope_requests (neuve).
   let requestsCount = 0;
   if (hasOldRequests) {
     const ovrCheck = hasOldOverruns
@@ -264,15 +264,15 @@ async function peuplerFinancement(ancienne, neuve, plan, releve) {
       "amountCents", status, reason, note, "requestedAt", "decidedAt"`;
     if (reqLot.length) {
       const reqIns = await neuve.query(
-        `INSERT INTO "FN_envelope_requests" (${reqCols}) SELECT ${reqCols} FROM jsonb_populate_recordset(NULL::"FN_envelope_requests", $1::jsonb)`,
+        `INSERT INTO "M_envelope_requests" (${reqCols}) SELECT ${reqCols} FROM jsonb_populate_recordset(NULL::"M_envelope_requests", $1::jsonb)`,
         [JSON.stringify(reqLot)],
       );
-      await insererMeta('FN_envelope_requests', reqLot);
+      await insererMeta('M_envelope_requests', reqLot);
       requestsCount = reqIns.rowCount;
     }
   }
 
-  // 6. Retours financés : JSONB MB_budgets.taskReturns (ancienne) → FN_envelope_returns (neuve).
+  // 6. Retours financés : JSONB MB_budgets.taskReturns (ancienne) → M_envelope_returns (neuve).
   let returnsCount = 0;
   if (colsBudget.has('taskReturns')) {
     const { rows: [{ lot: retLot }] } = await ancienne.query(`
@@ -308,10 +308,10 @@ async function peuplerFinancement(ancienne, neuve, plan, releve) {
       "createdEntryType", "createdEntryId", "triggeredAt"`;
     if (retLot.length) {
       const retIns = await neuve.query(
-        `INSERT INTO "FN_envelope_returns" (${retCols}) SELECT ${retCols} FROM jsonb_populate_recordset(NULL::"FN_envelope_returns", $1::jsonb)`,
+        `INSERT INTO "M_envelope_returns" (${retCols}) SELECT ${retCols} FROM jsonb_populate_recordset(NULL::"M_envelope_returns", $1::jsonb)`,
         [JSON.stringify(retLot)],
       );
-      await insererMeta('FN_envelope_returns', retLot);
+      await insererMeta('M_envelope_returns', retLot);
       returnsCount = retIns.rowCount;
     }
   }
@@ -333,7 +333,7 @@ async function peuplerFinancement(ancienne, neuve, plan, releve) {
  */
 async function migrerRecusFinancement(neuve, plan) {
   const tablesDuPlan = new Set(plan.map((t) => t.table));
-  if (!tablesDuPlan.has('SY_creation_requests') || !tablesDuPlan.has('FN_envelope_requests') || !tablesDuPlan.has('FN_envelope_overruns')) {
+  if (!tablesDuPlan.has('SY_creation_requests') || !tablesDuPlan.has('M_envelope_requests') || !tablesDuPlan.has('M_envelope_overruns')) {
     return null;
   }
   const { rows } = await neuve.query(`
@@ -448,7 +448,7 @@ async function migrerFormulesFinancement(neuve, plan) {
 
 export const MIGRATION_FINANCEMENT = {
   id: 'financement-fn',
-  estActive: (tablesDuPlan) => tablesDuPlan.has('FN_envelopes'),
+  estActive: (tablesDuPlan) => tablesDuPlan.has('M_envelopes'),
   tablesMigrees: TABLES_MIGREES_VERS_FN,
   colonnesMigrees: COLONNES_MIGREES_VERS_FN,
   async executer({ ancienne, neuve, plan, releve }) {

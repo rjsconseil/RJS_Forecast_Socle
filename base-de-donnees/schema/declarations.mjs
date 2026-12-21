@@ -1,11 +1,11 @@
 // CODE D'INSTALLATION DE LA BASE — déclaration du schéma : pour chaque collection, ses colonnes métier et leur type,
 // ses index de recherche, ses garanties (CHECK) et si elle est purement système. L'installateur
-// (../installation/installer.mjs) crée tout cela dans une base neuve ; le site (api/) ne fait jamais de DDL : il lit
+// (../moteur/m_installer.mjs) crée tout cela dans une base neuve ; le site (api/) ne fait jamais de DDL : il lit
 // le catalogue installé (PARAM_tables, PARAM_colonnes) et refuse une table ou une colonne qui n'y est pas.
 // Les collections des applications autonomes (tables AA_) viennent de leurs fichiers donnees.json.
-import { COMMON_FIELDS, readApplicationData } from '../../api/src/socle/applications.mjs';
-import { q, tableOf } from '../../api/src/socle/data/engines/tables.mjs';
-import { LISTES_ETATS } from '../../shared/etats.mjs';
+import { COMMON_FIELDS, readApplicationData } from '../../api/src/moteur/m_services/m_applications.mjs';
+import { q, tableOf } from '../../api/src/moteur/m_stockage/m_tables_noms.mjs';
+import { LISTES_ETATS } from '../../shared/produit/etats.mjs';
 
 const APP_TYPE_TO_PG = Object.freeze({
   texte: 'text',
@@ -353,27 +353,6 @@ const CORE_COLUMNS = Object.freeze({
     journey: 'jsonb',
     projectChargesCents: 'bigint',
   },
-  closureCaps: {
-    ...OM_BASE,
-    closureId: 'text',
-    costCenterRef: 'text',
-    capCents: 'bigint',
-  },
-  closureProjects: {
-    ...OM_BASE,
-    closureId: 'text',
-    rang: 'integer',
-    fundingSource: 'text',
-    budgetId: 'text',
-    coreProjectId: 'text',
-    name: 'text',
-    paidCents: 'bigint',
-    paymentCount: 'integer',
-    allocationCents: 'bigint',
-    allocationDate: 'date',
-    allocatedInPeriod: 'boolean',
-    paidToDateCents: 'bigint',
-  },
   bpmCompositions: {
     ...OM_BASE,
     label: 'text',
@@ -498,7 +477,7 @@ const CORE_BUSINESS_INDEXES = Object.freeze({
     { name: 'MB_budgets_coreProjectId_uniq', columns: ['user_id', 'coreProjectId'], unique: true, where: '"coreProjectId" IS NOT NULL' },
   ],
   budgetCaps: [
-    { name: 'MB_budget_caps_budget_ref_uniq', columns: ['user_id', 'budgetId', 'costCenterRef'], unique: true },
+    { name: 'M_budget_caps_budget_ref_uniq', columns: ['user_id', 'budgetId', 'costCenterRef'], unique: true },
   ],
   patrimoines: [
     { name: 'PT_patrimoines_user_uniq', columns: ['user_id'], unique: true, where: 'user_id IS NOT NULL' },
@@ -507,34 +486,28 @@ const CORE_BUSINESS_INDEXES = Object.freeze({
     { name: 'CL_bpm_compositions_user_uniq', columns: ['user_id'], unique: true, where: 'user_id IS NOT NULL' },
   ],
   cycleLinks: [
-    { name: 'CL_cycle_links_comp_uniq', columns: ['user_id', 'bpmCompositionId'], unique: true, where: '"bpmCompositionId" IS NOT NULL' },
+    { name: 'M_cycle_links_comp_uniq', columns: ['user_id', 'bpmCompositionId'], unique: true, where: '"bpmCompositionId" IS NOT NULL' },
   ],
   cycles: [
     // DEFERRABLE INITIALLY DEFERRED : autorise la renumérotation en bloc (ex. 2026-11/2026-12 → 2026-12/2027-01) dans
     // une même transaction avant toute clôture tout en garantissant l'unicité stricte au COMMIT.
-    { name: 'CL_cycles_link_period_uniq', columns: ['user_id', 'cycleLinkId', 'periodKey'], unique: true, deferrable: true },
+    { name: 'M_cycles_link_period_uniq', columns: ['user_id', 'cycleLinkId', 'periodKey'], unique: true, deferrable: true },
   ],
   closures: [
-    { name: 'CL_closures_link_period_uniq', columns: ['user_id', 'cycleLinkId', 'periodKey'], unique: true },
-    { name: 'CL_closures_capitalizationId_uniq', columns: ['user_id', 'capitalizationId'], unique: true, where: '"capitalizationId" IS NOT NULL' },
-  ],
-  closureCaps: [
-    { name: 'CL_closure_caps_closure_ref_uniq', columns: ['user_id', 'closureId', 'costCenterRef'], unique: true },
-  ],
-  closureProjects: [
-    { name: 'CL_closure_projects_closure_rang_uniq', columns: ['user_id', 'closureId', 'rang'], unique: true },
+    { name: 'M_closures_link_period_uniq', columns: ['user_id', 'cycleLinkId', 'periodKey'], unique: true },
+    { name: 'M_closures_capitalizationId_uniq', columns: ['user_id', 'capitalizationId'], unique: true, where: '"capitalizationId" IS NOT NULL' },
   ],
   closingDecisions: [
-    { name: 'CL_closing_decisions_link_period_point_uniq', columns: ['user_id', 'cycleLinkId', 'periodKey', 'pointId'], unique: true },
+    { name: 'M_closing_decisions_link_period_point_uniq', columns: ['user_id', 'cycleLinkId', 'periodKey', 'pointId'], unique: true },
   ],
   envelopeOverruns: [
-    { name: 'FN_envelope_overruns_pending_uniq', columns: ['user_id', 'envelopeId'], unique: true, where: `status = 'pending'` },
+    { name: 'M_envelope_overruns_pending_uniq', columns: ['user_id', 'envelopeId'], unique: true, where: `status = 'pending'` },
   ],
   envelopeRequests: [
-    { name: 'FN_envelope_requests_open_uniq', columns: ['user_id', 'envelopeId', 'requesterType', 'requesterId'], unique: true, where: `status IN ('pending', 'awaiting-life')` },
+    { name: 'M_envelope_requests_open_uniq', columns: ['user_id', 'envelopeId', 'requesterType', 'requesterId'], unique: true, where: `status IN ('pending', 'awaiting-life')` },
   ],
   envelopeReturns: [
-    { name: 'FN_envelope_returns_source_uniq', columns: ['user_id', 'envelopeId', 'sourceType', 'sourceId'], unique: true },
+    { name: 'M_envelope_returns_source_uniq', columns: ['user_id', 'envelopeId', 'sourceType', 'sourceId'], unique: true },
   ],
 });
 
@@ -603,8 +576,6 @@ const CORE_GARANTIES = Object.freeze({
   cycleLinks: { liste: { state: L.statutCycle, frequency: L.frequenceCycle }, plage: { anchorDay: [1, 31] } },
   cycles: { positif: ['rank'], ordre: [['periodStart', 'periodEnd']] },
   closures: { positif: ['deferredCount'], ordre: [['periodStart', 'periodEnd']] },
-  closureCaps: { positif: ['capCents'] },
-  closureProjects: { liste: { fundingSource: L.source }, positif: ['allocationCents', 'paymentCount', 'rang'] },
   closingDecisions: { liste: { state: L.statutDecisionCloture } },
   envelopes: { liste: { fundingSource: L.source, taskCostMode: L.modeCoutTache, status: L.statutEnveloppe }, positif: ['amountCents', 'hourlyRateCents'] },
   envelopeOverruns: { liste: { status: L.statutDepassement, reason: L.raisonDepassement }, positif: ['amountCents'] },

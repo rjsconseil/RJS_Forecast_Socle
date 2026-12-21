@@ -1,8 +1,10 @@
 // Noyau transverse : règles pures des tâches et des projets (états, complétude, temps).
 // Aucune donnée financière ici : ni montant, ni type de Budget.
-import { listeSysteme } from '../../socle/listes-systeme.mjs';
-import { agregat, calcul } from '../../socle/calc/catalogue/index.mjs';
-import { codesDe, ETATS, PREDICATS_ETATS } from '../../../../shared/etats.mjs';
+import { listeSysteme } from '../../moteur/m_reglages/m_listes_systeme.mjs';
+import { m_agregerUnites, m_deriverEtatParent, m_pourcentageCompletude } from '../../moteur/m_services/m_hierarchie.mjs';
+import { agregat, calcul } from '../../produit/calculs/index.mjs';
+import { codesDe, ETATS, PREDICATS_ETATS } from '../../../../shared/produit/etats.mjs';
+import '../../../../shared/produit/listes.mjs';
 
 export const TASK_STATUSES = codesDe('statutTache');
 const ST = ETATS.statutTache;
@@ -34,54 +36,38 @@ export const PRIORITIES = ['low', 'medium', 'high'];
  * @param {string[]} statuses états de toutes les tâches rattachées, sans filtre de lecture
  */
 export function deriveProjectStatus(statuses) {
-  const n = statuses.length;
-  const has = (s) => statuses.includes(s);
-  let etat;
-  if (has(ST.doing)) etat = 'active';
-  else if (n > 0 && statuses.every((s) => PREDICATS_ETATS.estTacheTerminee(s))) etat = 'done';
-  else if (n > 0 && statuses.every((s) => s === ST.todo)) etat = 'planned';
-  else if (has(ST.blocked)) etat = 'paused';
-  else etat = 'planned';
-
-  if (n > 1 && statuses.some((s) => PREDICATS_ETATS.estTacheTerminee(s))) {
-    if (etat === 'planned') etat = 'onHold';
-    else if (etat === 'paused') etat = 'toResume';
-    else if (etat === 'active') etat = 'toFinish';
-  }
-  return etat;
+  return m_deriverEtatParent(statuses, {
+    enCours: ST.doing,
+    bloque: ST.blocked,
+    aFaire: ST.todo,
+    estTermine: (s) => PREDICATS_ETATS.estTacheTerminee(s),
+    raffinementsPartiels: { planned: 'onHold', paused: 'toResume', active: 'toFinish' },
+  });
 }
 
 export function completionPercent(statuses) {
-  if (statuses.length === 0) return 0;
-  const done = statuses.filter((s) => PREDICATS_ETATS.estTacheTerminee(s)).length;
-  return calcul('projets.avancement', { terminees: done, taches: statuses.length });
+  return m_pourcentageCompletude(
+    statuses,
+    (s) => PREDICATS_ETATS.estTacheTerminee(s),
+    (terminees, taches) => calcul('projets.avancement', { terminees, taches }),
+  );
 }
 
-// Les heures sont manipulées en centièmes entiers pour des sommes exactes,
-// puis restituées en heures décimales (précision 0,01 h).
-const toCents = (h) => Math.round(h * 100);
-const fromCents = (c) => c / 100;
-
 export function timeAggregates(tasks, totals) {
-  let plannedCents = totals?.plannedHundredths ?? 0;
-  let estimated = totals?.estimatedTaskCount ?? 0;
-  if (!totals) for (const t of tasks) {
-    if (t.plannedHours !== null && t.plannedHours !== undefined) {
-      plannedCents += toCents(t.plannedHours);
-      estimated += 1;
-    }
-  }
-  const spentCents = agregat('projets.heuresPassees', tasks);
-  const total = totals?.taskCount ?? tasks.length;
+  const a = m_agregerUnites(tasks, {
+    totauxPrecalculs: totals,
+    sommerPasses: (items) => agregat('projets.heuresPassees', items),
+    calculerRapport: (args) => calcul('projets.tempsSurPrevu', args),
+  });
   return {
-    taskCount: total,
-    estimatedTaskCount: estimated,
-    missingEstimateCount: total - estimated,
-    plannedHoursKnown: fromCents(plannedCents),
-    plannedIsPartial: total - estimated > 0,
-    spentHoursTotal: fromCents(spentCents),
+    taskCount: a.total,
+    estimatedTaskCount: a.estimes,
+    missingEstimateCount: a.nonEstimes,
+    plannedHoursKnown: a.prevuConnu,
+    plannedIsPartial: a.prevuPartiel,
+    spentHoursTotal: a.passeTotal,
     // Rapport d'usage du temps prévu : information, jamais source d'un état.
-    spentToPlannedPercent: calcul('projets.tempsSurPrevu', { passees: spentCents, prevues: plannedCents, toutesEstimees: total > 0 && estimated === total ? 1 : 0 }),
+    spentToPlannedPercent: a.rapportPourcent,
   };
 }
 

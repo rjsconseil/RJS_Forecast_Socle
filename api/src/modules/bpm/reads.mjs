@@ -3,8 +3,8 @@
 // périmètre, période début incluse / fin exclue, date de calcul, révision du stockage).
 // Les sommes passent par `budgetLines` (middleware Budget) ou par les métriques administrées :
 // un même montant n'est jamais recalculé avec une autre formule. Aucune lecture n'écrit.
-import { fail } from '../../socle/errors.mjs';
-import { date } from '../../socle/validation.mjs';
+import { fail } from '../../moteur/m_erreurs.mjs';
+import { date } from '../../moteur/m_validation.mjs';
 import { addDays, today, periodContaining } from '../budget/api.mjs';
 import { GOAL_TYPES } from '../patrimoine/api.mjs';
 import { fundingSourceOf, linkedProjectBudgets, isValidatedMove, projectAccountingDate, projectFundingSource } from '../budget/api.mjs';
@@ -14,8 +14,8 @@ import { SUMMARY_KEYS, STATUS_LABEL, WITH_PROJECTS, SCOPE_LABELS } from './reads
 import { createRegisterReads } from './reads-register.mjs';
 import { createCenterReads } from './reads-centers.mjs';
 import { createOutlookReads } from './reads-outlook.mjs';
-import { ETATS, PREDICATS_ETATS } from '../../../../shared/etats.mjs';
-import { CODES_LISTES } from '../../../../shared/listes.mjs';
+import { ETATS, PREDICATS_ETATS } from '../../../../shared/produit/etats.mjs';
+import { CODES_LISTES } from '../../../../shared/produit/listes.mjs';
 
 /**
  * @param socle socle complet

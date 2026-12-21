@@ -1,11 +1,11 @@
 import { coreLectures } from './lectures.mjs';
-import { tous } from '../../socle/indexes.mjs';
+import { tous } from '../../moteur/m_stockage/m_index_memoire.mjs';
 // Noyau transverse (niveau 1) : projets et tâches, états dérivés, complétude et temps.
 // Le noyau ignore les niveaux supérieurs : ils l'enrichissent par extensions
 // (`coreProjectContext` pour l'enrichissement et les parcours, `taskContext` pour la qualification).
 import { CALENDAR_NOYAU } from './calendar-default.mjs';
-import { fail } from '../../socle/errors.mjs';
-import { date, dateOrder, expectedRevisionOf, hours, oneOf, pick, text } from '../../socle/validation.mjs';
+import { fail } from '../../moteur/m_erreurs.mjs';
+import { date, dateOrder, expectedRevisionOf, hours, oneOf, pick, text } from '../../moteur/m_validation.mjs';
 import { PRIORITIES, TASK_STATUSES, TASK_STATUS_LABEL, projectView } from './rules.mjs';
 
 const PROJECT_FIELDS = ['title', 'description', 'priority', 'startDate', 'dueDate'];
@@ -56,6 +56,16 @@ export default {
   extensions: {
     calendarDefaults: () => ({ noyau: { ordre: 10, configuration: CALENDAR_NOYAU } }),
   },
+  M_EXT_sql: [
+    {
+      bus: 'M_EXT_0_evenements',
+      tablesRequises: ['MP_tasks'],
+      sql: `SELECT t.user_id, t.id, 'task'::text AS sorte, t."dueDate" AS date_evt, t.title AS libelle,
+                   t.status AS statut, NULL::text AS conteneur_id, t.id AS element_id, NULL::bigint AS montant
+            FROM "MP_tasks" t
+            WHERE t."dueDate" IS NOT NULL`,
+    },
+  ],
 
   setup(socle) {
     const { om, registry } = socle;

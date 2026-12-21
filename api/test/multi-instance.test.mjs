@@ -9,11 +9,11 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { brotliDecompressSync } from 'node:zlib';
-import { createSocle } from '../src/socle/index.mjs';
-import { adresseDesEssais } from '../../base-de-donnees/installation/base-essai.mjs';
-import { installer } from '../../base-de-donnees/installation/installer.mjs';
+import { createSocle } from '../src/moteur/m_index.mjs';
+import { adresseDesEssais } from '../../base-de-donnees/moteur/m_base_essai.mjs';
+import { installer } from '../../base-de-donnees/moteur/m_installer.mjs';
 import { SOCLE_MODULES } from '../src/modules/index.mjs';
-import { createHttpHandler } from '../src/http.mjs';
+import { createHttpHandler } from '../src/moteur/m_services/m_http.mjs';
 import { createSiteServer, parseUpstreams } from '../../scripts/site-server.mjs';
 
 const schema = 'essai_multi_' + randomUUID().replaceAll('-', '');

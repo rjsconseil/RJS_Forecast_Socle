@@ -4,7 +4,7 @@ import { key, makeSocle, makeUser, sqlEssai } from './helpers.mjs';
 
 test('Cadres SQL unifiés (S3b) · présence des cadres uniques et disparition des cadres jumeaux dupliqués', async () => {
   const { pgUrl } = await makeSocle();
-  const rows = await sqlEssai(pgUrl, `SELECT nom, fichier FROM "PARAM_objets_sql" WHERE sorte = 'fonction'`);
+  const rows = await sqlEssai(pgUrl, `SELECT nom, fichier FROM \"M_objets_sql\" WHERE sorte = 'fonction'`);
   const parNom = new Map(rows.map((r) => [r.nom, r.fichier]));
 
   // Cadres uniques attendus

@@ -6,11 +6,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import pg from 'pg';
-import { ouvrirBaseEssai } from '../../base-de-donnees/installation/base-essai.mjs';
-import { installer } from '../../base-de-donnees/installation/installer.mjs';
-import { rechargerDepuis } from '../../base-de-donnees/installation/recharger.mjs';
+import { ouvrirBaseEssai } from '../../base-de-donnees/moteur/m_base_essai.mjs';
+import { installer } from '../../base-de-donnees/moteur/m_installer.mjs';
+import { rechargerDepuis } from '../../base-de-donnees/moteur/m_recharger.mjs';
 import { SOCLE_MODULES } from '../src/modules/index.mjs';
-import { createSocle } from '../src/socle/index.mjs';
+import { createSocle } from '../src/moteur/m_index.mjs';
 
 async function avecClient(url, fn) {
   const client = new pg.Client({ connectionString: url });
@@ -24,22 +24,20 @@ test('normalisation JSONB · contraintes natives (uniques, CHECK, FK composites,
 
   await avecClient(essai.url, async (c) => {
     // 1. Toutes les garanties validées et 4 nouvelles FK présentes.
-    const { rows: garanties } = await c.query('SELECT "table", garantie, validee FROM "VIEW_PARAM_garanties"');
+    const { rows: garanties } = await c.query('SELECT "table", garantie, validee FROM "M_VIEW_garanties"');
     assert.deepEqual(garanties.filter((g) => !g.validee), [], '0 garantie non validée');
     const fks = new Set(garanties.map((g) => g.garantie));
     for (const fk of [
-      'fk_MB_budget_caps_budgetId',
-      'fk_CL_closure_caps_closureId',
-      'fk_CL_closure_projects_closureId',
-      'fk_CL_closing_decisions_cycleLinkId',
+      'fk_M_budget_caps_budgetId',
+      'fk_M_closing_decisions_cycleLinkId',
     ]) assert.ok(fks.has(fk), `${fk} présente`);
 
-    // 2. Colonnes text[] natives sur CL_closures, MP_core_projects et MP_tasks.
+    // 2. Colonnes text[] natives sur M_closures, MP_core_projects et MP_tasks.
     const { rows: arrayCols } = await c.query(`
       SELECT table_name, column_name, data_type, udt_name
       FROM information_schema.columns
       WHERE table_schema = current_schema()
-        AND ((table_name = 'CL_closures' AND column_name = 'sourceOperationIds')
+        AND ((table_name = 'M_closures' AND column_name = 'sourceOperationIds')
           OR (table_name = 'MP_core_projects' AND column_name = 'tags')
           OR (table_name = 'MP_tasks' AND column_name = 'tags'))
       ORDER BY table_name
@@ -47,9 +45,9 @@ test('normalisation JSONB · contraintes natives (uniques, CHECK, FK composites,
     assert.deepEqual(
       arrayCols.map((r) => [r.table_name, r.column_name, r.udt_name]),
       [
-        ['CL_closures', 'sourceOperationIds', '_text'],
         ['MP_core_projects', 'tags', '_text'],
         ['MP_tasks', 'tags', '_text'],
+        ['M_closures', 'sourceOperationIds', '_text'],
       ],
     );
 
@@ -60,8 +58,8 @@ test('normalisation JSONB · contraintes natives (uniques, CHECK, FK composites,
       WHERE table_schema = current_schema()
         AND (
           (table_name = 'MB_budgets' AND column_name IN ('capsCents', 'pendingCapRefs', 'removedCapRefs', 'objectives', 'targetSavingsCents'))
-          OR (table_name = 'CL_closures' AND column_name IN ('capsCents', 'summary', 'highlights', 'targetSavingsCents'))
-          OR (table_name = 'CL_cycle_links' AND column_name = 'closingPlan')
+          OR (table_name = 'M_closures' AND column_name IN ('capsCents', 'summary', 'highlights', 'targetSavingsCents'))
+          OR (table_name = 'M_cycle_links' AND column_name = 'closingPlan')
           OR (table_name = 'MQ_operations' AND column_name IN ('carriedFrom', 'carriedTo', 'announcedPeriodKey', 'expectedAmountCents'))
           OR (table_name = 'PT_patrimoines' AND column_name IN ('projectionSettings', 'annualYieldPercent', 'annualInflationPercent', 'openingStockKnown'))
           OR (table_name = 'PT_capitalizations' AND column_name = 'source')
@@ -69,21 +67,19 @@ test('normalisation JSONB · contraintes natives (uniques, CHECK, FK composites,
     `);
     assert.deepEqual(deadCols, [], '0 ancienne colonne JSONB ou colonne morte');
 
-    // 4. Données valides : budget + plafond + clôture + plafonds/projets figés + décision + patrimoine à contribution négative.
+    // 4. Données valides : budget + plafond + clôture + instantané figé M_snapshots/M_snapshot_items + décision + patrimoine à contribution négative.
     await c.query(`
       INSERT INTO "MB_budgets" (id, user_id, revision, role, name, "savingsTargetCents", "surplusTargetCents", "surplusPeriods", "surplusStartKey")
       VALUES ('bud_1', 'usr_a', 1, 'life', 'Projet de vie', 50000, 120000, 6, '2026-11');
-      INSERT INTO "MB_budget_caps" (id, user_id, revision, "budgetId", "costCenterRef", "capCents", state)
+      INSERT INTO "M_budget_caps" (id, user_id, revision, "budgetId", "costCenterRef", "capCents", state)
       VALUES ('bcap_1', 'usr_a', 1, 'bud_1', 'std:logement', 85000, 'active');
-      INSERT INTO "CL_cycle_links" (id, user_id, revision, state)
+      INSERT INTO "M_cycle_links" (id, user_id, revision, state)
       VALUES ('cyc_1', 'usr_a', 1, 'active');
-      INSERT INTO "CL_closures" (id, user_id, revision, "cycleLinkId", "periodKey", "capsFrozen", "bilanRecorded", "sourceOperationIds")
+      INSERT INTO "M_closures" (id, user_id, revision, "cycleLinkId", "periodKey", "capsFrozen", "bilanRecorded", "sourceOperationIds")
       VALUES ('clo_1', 'usr_a', 1, 'cyc_1', '2026-11', true, true, ARRAY['op_1', 'op_2']);
-      INSERT INTO "CL_closure_caps" (id, user_id, revision, "closureId", "costCenterRef", "capCents")
-      VALUES ('clcp_1', 'usr_a', 1, 'clo_1', 'std:logement', 85000);
-      INSERT INTO "CL_closure_projects" (id, user_id, revision, "closureId", rang, "fundingSource", "budgetId", name, "paidCents", "paymentCount", "allocatedInPeriod", "paidToDateCents")
-      VALUES ('clpr_1', 'usr_a', 1, 'clo_1', 0, 'cycle', 'bud_p1', 'Travaux', 12000, 2, false, 12000);
-      INSERT INTO "CL_closing_decisions" (id, user_id, revision, "cycleLinkId", "periodKey", "pointId", "targetPeriodKey", state)
+      CALL "M_PROC_figer_instantane"('clo_1', 'usr_a', 'closure', 'clo_1', '{"periodKey":"2026-11"}'::jsonb,
+        '[{"kind":"cap","item_key":"std:logement","rang":1,"payload":{"capCents":85000}},{"kind":"project","item_key":"1:bud_p1","rang":1,"payload":{"fundingSource":"cycle","budgetId":"bud_p1","name":"Travaux","paidCents":12000,"paymentCount":2,"allocatedInPeriod":false,"paidToDateCents":12000}}]'::jsonb);
+      INSERT INTO "M_closing_decisions" (id, user_id, revision, "cycleLinkId", "periodKey", "pointId", "targetPeriodKey", state)
       VALUES ('cldc_1', 'usr_a', 1, 'cyc_1', '2026-11', 'op_9', '2026-12', 'active');
       INSERT INTO "PT_patrimoines" (id, user_id, revision, "horizonYears", "contributionCents", "contributionCadence")
       VALUES ('pat_1', 'usr_a', 1, 15, -25000, 'monthly');
@@ -91,46 +87,38 @@ test('normalisation JSONB · contraintes natives (uniques, CHECK, FK composites,
     const { rows: [pat] } = await c.query(`SELECT "contributionCents" FROM "PT_patrimoines" WHERE id = 'pat_1'`);
     assert.equal(pat.contributionCents, '-25000', 'contributionCents autorise les retraits négatifs');
 
-    // 5. Unicité composite (23505) sur chacune des 4 tables normalisées.
+    // 5. Unicité composite (23505) sur les tables normalisées + instantanés.
     await assert.rejects(
-      c.query(`INSERT INTO "MB_budget_caps" (id, user_id, revision, "budgetId", "costCenterRef", "capCents", state) VALUES ('bcap_dup', 'usr_a', 1, 'bud_1', 'std:logement', 90000, 'active')`),
-      (err) => err.code === '23505' && err.constraint === 'MB_budget_caps_budget_ref_uniq',
+      c.query(`INSERT INTO "M_budget_caps" (id, user_id, revision, "budgetId", "costCenterRef", "capCents", state) VALUES ('bcap_dup', 'usr_a', 1, 'bud_1', 'std:logement', 90000, 'active')`),
+      (err) => err.code === '23505' && err.constraint === 'M_budget_caps_budget_ref_uniq',
     );
     await assert.rejects(
-      c.query(`INSERT INTO "CL_closure_caps" (id, user_id, revision, "closureId", "costCenterRef", "capCents") VALUES ('clcp_dup', 'usr_a', 1, 'clo_1', 'std:logement', 90000)`),
-      (err) => err.code === '23505' && err.constraint === 'CL_closure_caps_closure_ref_uniq',
+      c.query(`INSERT INTO "M_snapshot_items" (snapshot_id, user_id, kind, item_key, rang, payload) VALUES ('clo_1', 'usr_a', 'cap', 'std:logement', 1, '{"capCents":90000}'::jsonb)`),
+      (err) => err.code === '23505',
     );
     await assert.rejects(
-      c.query(`INSERT INTO "CL_closure_projects" (id, user_id, revision, "closureId", rang, "fundingSource", "budgetId", name, "paidCents", "paymentCount") VALUES ('clpr_dup', 'usr_a', 1, 'clo_1', 0, 'cycle', 'bud_p2', 'Autre', 0, 0)`),
-      (err) => err.code === '23505' && err.constraint === 'CL_closure_projects_closure_rang_uniq',
-    );
-    await assert.rejects(
-      c.query(`INSERT INTO "CL_closing_decisions" (id, user_id, revision, "cycleLinkId", "periodKey", "pointId", "targetPeriodKey", state) VALUES ('cldc_dup', 'usr_a', 1, 'cyc_1', '2026-11', 'op_9', '2027-01', 'active')`),
-      (err) => err.code === '23505' && err.constraint === 'CL_closing_decisions_link_period_point_uniq',
+      c.query(`INSERT INTO "M_closing_decisions" (id, user_id, revision, "cycleLinkId", "periodKey", "pointId", "targetPeriodKey", state) VALUES ('cldc_dup', 'usr_a', 1, 'cyc_1', '2026-11', 'op_9', '2027-01', 'active')`),
+      (err) => err.code === '23505' && err.constraint === 'M_closing_decisions_link_period_point_uniq',
     );
 
     // 6. FK composites multi-tenant (23503) : interdit de pointer un parent d'un autre user.
     await assert.rejects(
-      c.query(`INSERT INTO "MB_budget_caps" (id, user_id, revision, "budgetId", "costCenterRef", "capCents", state) VALUES ('bcap_x', 'usr_b', 1, 'bud_1', 'std:logement', 50000, 'active')`),
-      (err) => err.code === '23503' && err.constraint === 'fk_MB_budget_caps_budgetId',
+      c.query(`INSERT INTO "M_budget_caps" (id, user_id, revision, "budgetId", "costCenterRef", "capCents", state) VALUES ('bcap_x', 'usr_b', 1, 'bud_1', 'std:logement', 50000, 'active')`),
+      (err) => err.code === '23503' && err.constraint === 'fk_M_budget_caps_budgetId',
     );
     await assert.rejects(
-      c.query(`INSERT INTO "CL_closing_decisions" (id, user_id, revision, "cycleLinkId", "periodKey", "pointId", "targetPeriodKey", state) VALUES ('cldc_x', 'usr_b', 1, 'cyc_1', '2026-11', 'op_9', '2026-12', 'active')`),
-      (err) => err.code === '23503' && err.constraint === 'fk_CL_closing_decisions_cycleLinkId',
+      c.query(`INSERT INTO "M_closing_decisions" (id, user_id, revision, "cycleLinkId", "periodKey", "pointId", "targetPeriodKey", state) VALUES ('cldc_x', 'usr_b', 1, 'cyc_1', '2026-11', 'op_9', '2026-12', 'active')`),
+      (err) => err.code === '23503' && err.constraint === 'fk_M_closing_decisions_cycleLinkId',
     );
 
     // 7. CHECK sur les listes fermées et montants positifs (23514).
     await assert.rejects(
-      c.query(`UPDATE "MB_budget_caps" SET state = 'inconnu' WHERE id = 'bcap_1'`),
-      (err) => err.code === '23514' && err.constraint === 'g_MB_budget_caps_state_liste',
+      c.query(`UPDATE "M_budget_caps" SET state = 'inconnu' WHERE id = 'bcap_1'`),
+      (err) => err.code === '23514' && err.constraint === 'g_M_budget_caps_state_liste',
     );
     await assert.rejects(
-      c.query(`UPDATE "CL_closure_caps" SET "capCents" = -1 WHERE id = 'clcp_1'`),
-      (err) => err.code === '23514' && err.constraint === 'g_CL_closure_caps_capCents_positif',
-    );
-    await assert.rejects(
-      c.query(`UPDATE "CL_closing_decisions" SET state = 'defer' WHERE id = 'cldc_1'`),
-      (err) => err.code === '23514' && err.constraint === 'g_CL_closing_decisions_state_liste',
+      c.query(`UPDATE "M_closing_decisions" SET state = 'defer' WHERE id = 'cldc_1'`),
+      (err) => err.code === '23514' && err.constraint === 'g_M_closing_decisions_state_liste',
     );
   });
 });
@@ -148,17 +136,17 @@ test('normalisation JSONB · rechargerDepuis migre sans perte une base F5 pré-n
   await installer(ancienne.url);
   await avecClient(ancienne.url, async (c) => {
     await c.query(`
-      DROP TABLE "MB_budget_caps", "CL_closure_caps", "CL_closure_projects", "CL_closing_decisions" CASCADE;
+      DROP TABLE "M_budget_caps", "M_closing_decisions" CASCADE;
       ALTER TABLE "MB_budgets"
         DROP COLUMN "savingsTargetCents", DROP COLUMN "surplusTargetCents", DROP COLUMN "surplusPeriods", DROP COLUMN "surplusStartKey",
         ADD COLUMN "capsCents" jsonb, ADD COLUMN "pendingCapRefs" jsonb, ADD COLUMN "removedCapRefs" jsonb, ADD COLUMN objectives jsonb;
-      ALTER TABLE "CL_closures"
+      ALTER TABLE "M_closures"
         DROP COLUMN "capsFrozen", DROP COLUMN "bilanRecorded", DROP COLUMN "capitalizedCents", DROP COLUMN "projectsCents",
         DROP COLUMN "withdrawnCents", DROP COLUMN "receivedCents", DROP COLUMN "spentCents", DROP COLUMN "stockAfterCents", DROP COLUMN "deferredCount",
         DROP COLUMN "sourceOperationIds",
         ADD COLUMN "sourceOperationIds" jsonb,
         ADD COLUMN "capsCents" jsonb;
-      ALTER TABLE "CL_cycle_links" ADD COLUMN "closingPlan" jsonb;
+      ALTER TABLE "M_cycle_links" ADD COLUMN "closingPlan" jsonb;
       ALTER TABLE "MQ_operations"
         DROP COLUMN "carriedFromLineId", DROP COLUMN "carriedFromDate", DROP COLUMN "carriedFromPeriodKey",
         DROP COLUMN "carriedFromToPeriodKey", DROP COLUMN "carriedToPeriodKey", DROP COLUMN "carriedToDate",
@@ -174,8 +162,8 @@ test('normalisation JSONB · rechargerDepuis migre sans perte une base F5 pré-n
       ALTER TABLE "MP_tasks" DROP COLUMN tags, ADD COLUMN tags jsonb;
     `);
     await c.query(`
-      INSERT INTO "PARAM_partitions" (user_id, revision, updated_at) VALUES ('', 1, '2026-11-01T00:00:00Z'), ('usr_1', 6, '2026-11-30T00:00:00Z');
-      INSERT INTO "PARAM_store" (key, value) VALUES ('schemaVersion', '"socle-store/0.6"'), ('migrations', '[]');
+      INSERT INTO \"M_partitions\" (user_id, revision, updated_at) VALUES ('', 1, '2026-11-01T00:00:00Z'), ('usr_1', 6, '2026-11-30T00:00:00Z');
+      INSERT INTO \"M_store\" (key, value) VALUES ('schemaVersion', '"socle-store/0.6"'), ('migrations', '[]');
       INSERT INTO "SY_users" (id, user_id, revision, label, "userType")
       VALUES ('usr_1', 'usr_1', 1, 'Camille', 'individuel');
       INSERT INTO "MP_core_projects" (id, user_id, revision, title, tags)
@@ -193,10 +181,10 @@ test('normalisation JSONB · rechargerDepuis migre sans perte une base F5 pré-n
               '{"horizonYears": 12, "annualReturnPct": 4.5, "inflationPct": 2, "inflationSource": "BCE", "contributionCents": -15000, "contributionCadence": "monthly"}'::jsonb);
       INSERT INTO "CL_bpm_compositions" (id, user_id, revision, "budgetId", "patrimoineId", "coreProjectId")
       VALUES ('bpm_1', 'usr_1', 1, 'bud_1', 'pat_1', 'prj_1');
-      INSERT INTO "CL_cycle_links" (id, user_id, revision, "bpmCompositionId", state, "anchorDay", "closingPlan")
+      INSERT INTO "M_cycle_links" (id, user_id, revision, "bpmCompositionId", state, "anchorDay", "closingPlan")
       VALUES ('cyc_1', 'usr_1', 2, 'bpm_1', 'active', 1,
               '{"periodKey": "2026-12", "defer": {"op_a": "2027-02"}, "carry": ["op_b"]}'::jsonb);
-      INSERT INTO "CL_closures" (id, user_id, revision, "cycleLinkId", "budgetId", "patrimoineId", "capitalizationId", "periodKey", "periodLabel", "periodStart", "periodEnd", "resultCents", "stockBeforeCents", "sourceOperationIds", "capsCents", bilan, journey)
+      INSERT INTO "M_closures" (id, user_id, revision, "cycleLinkId", "budgetId", "patrimoineId", "capitalizationId", "periodKey", "periodLabel", "periodStart", "periodEnd", "resultCents", "stockBeforeCents", "sourceOperationIds", "capsCents", bilan, journey)
       VALUES ('clo_1', 'usr_1', 1, 'cyc_1', 'bud_1', 'pat_1', 'cap_1', '2026-11', 'Novembre 2026', '2026-11-01', '2026-11-30', 55000, 100000,
               '["op_a", "op_b"]'::jsonb,
               '{"std:logement": 88000}'::jsonb,
@@ -230,7 +218,7 @@ test('normalisation JSONB · rechargerDepuis migre sans perte une base F5 pré-n
   });
 
   await avecClient(neuve.url, async (c) => {
-    const { rows: bcaps } = await c.query(`SELECT "costCenterRef", "capCents", state FROM "MB_budget_caps" ORDER BY "costCenterRef"`);
+    const { rows: bcaps } = await c.query(`SELECT "costCenterRef", "capCents", state FROM "M_budget_caps" ORDER BY "costCenterRef"`);
     assert.deepEqual(bcaps, [
       { costCenterRef: 'std:logement', capCents: '90000', state: 'active' },
       { costCenterRef: 'std:loisirs', capCents: '25000', state: 'active' },
@@ -241,20 +229,20 @@ test('normalisation JSONB · rechargerDepuis migre sans perte une base F5 pré-n
     const { rows: [b] } = await c.query(`SELECT "savingsTargetCents", "surplusTargetCents", "surplusPeriods", "surplusStartKey" FROM "MB_budgets" WHERE id = 'bud_1'`);
     assert.deepEqual(b, { savingsTargetCents: '40000', surplusTargetCents: '180000', surplusPeriods: 6, surplusStartKey: '2026-11' });
 
-    const { rows: [clo] } = await c.query(`SELECT "capsFrozen", "bilanRecorded", "capitalizedCents", "projectsCents", "withdrawnCents", "receivedCents", "spentCents", "stockAfterCents", "deferredCount", "savingsTargetCents", "sourceOperationIds" FROM "CL_closures" WHERE id = 'clo_1'`);
+    const { rows: [clo] } = await c.query(`SELECT "capsFrozen", "bilanRecorded", "capitalizedCents", "projectsCents", "withdrawnCents", "receivedCents", "spentCents", "stockAfterCents", "deferredCount", "savingsTargetCents", "sourceOperationIds" FROM "M_closures" WHERE id = 'clo_1'`);
     assert.deepEqual(clo, {
       capsFrozen: true, bilanRecorded: true, capitalizedCents: '55000', projectsCents: '12000', withdrawnCents: '3000',
       receivedCents: '250000', spentCents: '195000', stockAfterCents: '155000', deferredCount: 2, savingsTargetCents: '40000',
       sourceOperationIds: ['op_a', 'op_b'],
     });
 
-    const { rows: clcps } = await c.query(`SELECT "costCenterRef", "capCents" FROM "CL_closure_caps"`);
+    const { rows: clcps } = await c.query(`SELECT item_key AS "costCenterRef", (payload ->> 'capCents') AS "capCents" FROM "M_snapshot_items" WHERE snapshot_id = 'clo_1' AND kind = 'cap'`);
     assert.deepEqual(clcps, [{ costCenterRef: 'std:logement', capCents: '88000' }]);
 
-    const { rows: clprs } = await c.query(`SELECT rang, "fundingSource", "budgetId", name, "paidCents", "paymentCount", "allocationCents", "allocatedInPeriod", "paidToDateCents" FROM "CL_closure_projects"`);
+    const { rows: clprs } = await c.query(`SELECT rang, payload ->> 'fundingSource' AS "fundingSource", payload ->> 'budgetId' AS "budgetId", payload ->> 'name' AS name, (payload ->> 'paidCents') AS "paidCents", (payload ->> 'paymentCount')::int AS "paymentCount", (payload ->> 'allocationCents') AS "allocationCents", (payload ->> 'allocatedInPeriod')::boolean AS "allocatedInPeriod", (payload ->> 'paidToDateCents') AS "paidToDateCents" FROM "M_snapshot_items" WHERE snapshot_id = 'clo_1' AND kind = 'project'`);
     assert.deepEqual(clprs, [{ rang: 1, fundingSource: 'cycle', budgetId: 'bud_p1', name: 'Cuisine', paidCents: '12000', paymentCount: 2, allocationCents: '100000', allocatedInPeriod: true, paidToDateCents: '12000' }]);
 
-    const { rows: cldcs } = await c.query(`SELECT "periodKey", "pointId", "targetPeriodKey", state FROM "CL_closing_decisions" ORDER BY "pointId"`);
+    const { rows: cldcs } = await c.query(`SELECT "periodKey", "pointId", "targetPeriodKey", state FROM "M_closing_decisions" ORDER BY "pointId"`);
     assert.deepEqual(cldcs, [
       { periodKey: '2026-12', pointId: 'op_a', targetPeriodKey: '2027-02', state: 'active' },
       { periodKey: '2026-12', pointId: 'op_b', targetPeriodKey: '2027-01', state: 'active' },
@@ -277,7 +265,7 @@ test('normalisation JSONB · rechargerDepuis migre sans perte une base F5 pré-n
     const { rows: [tsk] } = await c.query(`SELECT tags FROM "MP_tasks" WHERE id = 'tsk_1'`);
     assert.deepEqual(tsk.tags, ['urgent']);
 
-    assert.deepEqual((await c.query('SELECT * FROM "VIEW_PARAM_orphelins"')).rows, []);
+    assert.deepEqual((await c.query('SELECT * FROM "M_VIEW_orphelins"')).rows, []);
   });
 
   // 2. Le socle s'ouvre sur la base migrée et les façades reconstruisent les vues additives.
@@ -302,16 +290,16 @@ test('normalisation JSONB · rechargerDepuis migre sans perte une base F5 pré-n
   const cr2 = await installer(seconde.url, { recharger: (client, plan) => rechargerDepuis(neuve.url, client, plan) });
   assert.equal(cr2.garantiesNonValidees, 0);
   assert.equal(cr2.recharge.normalisationJsonb, undefined, 'aucun backfill sur base déjà normalisée');
-  assert.equal(cr2.recharge.tables.find((x) => x.table === 'MB_budget_caps').lignes, 4);
-  assert.equal(cr2.recharge.tables.find((x) => x.table === 'CL_closing_decisions').lignes, 2);
+  assert.equal(cr2.recharge.tables.find((x) => x.table === 'M_budget_caps').lignes, 4);
+  assert.equal(cr2.recharge.tables.find((x) => x.table === 'M_closing_decisions').lignes, 2);
 
   // 4. Garde-fou maintenu : une colonne inconnue portant une valeur bloque toujours le rechargement.
   await avecClient(neuve.url, async (c) => {
-    await c.query('ALTER TABLE "CL_closures" ADD COLUMN "colonneInconnue" text');
-    await c.query(`UPDATE "CL_closures" SET "colonneInconnue" = 'ne-pas-perdre' WHERE id = 'clo_1'`);
+    await c.query('ALTER TABLE "M_closures" ADD COLUMN "colonneInconnue" text');
+    await c.query(`UPDATE "M_closures" SET "colonneInconnue" = 'ne-pas-perdre' WHERE id = 'clo_1'`);
   });
   await assert.rejects(
     installer(bloquee.url, { recharger: (client, plan) => rechargerDepuis(neuve.url, client, plan) }),
-    /CL_closures\.colonneInconnue porte 1 valeur/,
+    /M_closures\.colonneInconnue porte 1 valeur/,
   );
 });

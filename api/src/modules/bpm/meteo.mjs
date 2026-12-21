@@ -5,13 +5,14 @@
 // Chaque signal a un état (ok, watch, alert, unknown) ; la météo d'un ensemble de signaux suit une seule règle
 // (WEATHER_RULE). S'y ajoutent les prévisions (ce qui arrive dans les prochains jours, selon l'horizon réglé) et les tendances (la
 // météo de chaque cycle passé, d'après son bilan). Aucune lecture n'écrit ; aucun montant n'est recalculé.
-import { ETATS, PREDICATS_ETATS } from '../../../../shared/etats.mjs';
+import { ETATS, PREDICATS_ETATS } from '../../../../shared/produit/etats.mjs';
 import { calculDiagnostic, evaluerDiagnostic, texteDiagnostic } from './diagnostic.mjs';
 import { addDays } from '../budget/api.mjs';
 import { plural } from './format.mjs';
-import { listeSysteme } from '../../socle/listes-systeme.mjs';
-import { centsInsecables } from '../../socle/format-chiffres.mjs';
-import { agregat } from '../../socle/calc/catalogue/index.mjs';
+import { listeSysteme } from '../../moteur/m_reglages/m_listes_systeme.mjs';
+import { centsInsecables } from '../../moteur/m_reglages/m_format_chiffres.mjs';
+import { m_agregerSignaux, m_pireSante } from '../../moteur/m_services/m_signaux.mjs';
+import { agregat } from '../../produit/calculs/index.mjs';
 
 /** Montant signé d'un flux : une entrée en positif, une dépense en négatif. */
 const fluxSigne = (entree, c) => (c === null ? null : entree ? c : -c);
@@ -65,15 +66,11 @@ function meteoDuCycle({ receivedCents, spentCents, resultCents }, vise, seuil) {
 }
 
 /** La météo d'un ensemble de signaux, d'après la règle (`orage` : nombre d'alertes qui fait l'orage). */
-export function weatherOf(signals, orage = METEO_SEUILS.meteoOrage) {
-  const count = (h) => signals.filter((s) => s.health === h).length;
-  const counts = { ok: count('ok'), watch: count('watch'), alert: count('alert'), unknown: count('unknown') };
-  const key = counts.alert >= orage ? 'orage' : counts.alert > 0 ? 'nuages' : counts.watch + counts.unknown > 0 ? 'eclaircies' : 'soleil';
-  return { ...WEATHERS[key], counts };
-}
+export const weatherOf = (signals, orage = METEO_SEUILS.meteoOrage) =>
+  m_agregerSignaux(signals, { seuilCritique: orage, niveaux: WEATHERS });
 
 const signal = (key, label, health, figure, text, link, action, extra = {}) => ({ key, label, health, healthLabel: HEALTH_LABEL[health], figure, text, link, action, ...extra });
-const worst = (...hs) => ['alert', 'watch', 'unknown', 'ok'].find((h) => hs.includes(h)) ?? 'ok';
+const worst = (...hs) => m_pireSante(hs);
 
 /**
  * @param bpm les lectures du module BPM : life, projects, bilans, reads

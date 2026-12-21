@@ -21,15 +21,15 @@ CREATE OR REPLACE FUNCTION "FUNC_MQ_montant_affiche"(statut text, reel bigint, p
 LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $$
   SELECT CASE WHEN "FUNC_MQ_mouvement_regle"(statut) THEN coalesce(reel, prevu) ELSE prevu END $$;
 
--- Écart d'un mouvement réglé : réel moins prévu (rien tant qu'il n'est pas réglé).
+-- Écart d'un mouvement réglé : réel moins prévu (délègue à M9 `M_FUNC_ecart_prevu_realise`).
 CREATE OR REPLACE FUNCTION "FUNC_MQ_ecart"(statut text, reel bigint, prevu bigint) RETURNS bigint
 LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $$
-  SELECT CASE WHEN "FUNC_MQ_mouvement_regle"(statut) THEN reel - prevu END $$;
+  SELECT "M_FUNC_ecart_prevu_realise"("FUNC_MQ_mouvement_regle"(statut), reel, prevu) $$;
 
--- Effet sur la trésorerie d'un mouvement réglé : entrée positive, dépense négative.
+-- Effet sur la trésorerie d'un mouvement réglé : entrée positive, dépense négative (délègue à M9 `M_FUNC_flux_signe`).
 CREATE OR REPLACE FUNCTION "FUNC_MQ_tresorerie"(statut text, sens text, reel bigint) RETURNS bigint
 LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $$
-  SELECT CASE WHEN "FUNC_MQ_mouvement_regle"(statut) THEN CASE sens WHEN 'income' THEN reel WHEN 'charge' THEN -reel END END $$;
+  SELECT CASE WHEN "FUNC_MQ_mouvement_regle"(statut) THEN "M_FUNC_flux_signe"(sens, reel) END $$;
 
 -- Coût pour un projet : une dépense compte en positif, un remboursement (entrée) en négatif.
 CREATE OR REPLACE FUNCTION "FUNC_MP_cout_projet"(sens text, reel bigint) RETURNS bigint

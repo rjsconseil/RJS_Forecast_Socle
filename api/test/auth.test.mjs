@@ -4,8 +4,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
-import { createHttpHandler } from '../src/http.mjs';
-import { authSecret, clientAddress, createSessions, createThrottle, hashPassword, memoryThrottleStore, verifyPassword } from '../src/socle/auth.mjs';
+import { createHttpHandler } from '../src/moteur/m_services/m_http.mjs';
+import { authSecret, clientAddress, createSessions, createThrottle, hashPassword, memoryThrottleStore, verifyPassword } from '../src/moteur/m_services/m_auth.mjs';
 import { key, makeSocle } from './helpers.mjs';
 
 async function serve(authMode) {

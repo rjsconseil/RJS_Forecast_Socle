@@ -1,43 +1,26 @@
 // Budget Management — structure du budget : plafonds par poste, postes personnels, catégories de dépenses, et lectures
 // d'interface de test (Budgets, postes, définitions).
-import { fail } from '../../socle/errors.mjs';
-import { today } from '../../socle/clock.mjs';
-import { objectsWith } from '../../socle/indexes.mjs';
-import { expectedRevisionOf, money, oneOf, text } from '../../socle/validation.mjs';
+import { fail } from '../../moteur/m_erreurs.mjs';
+import { today } from '../../moteur/m_horloge.mjs';
+import { M_EXT_L_plafond, m_cartePlafondsActifs, m_indexPlafondsParRef } from '../../moteur/m_services/m_plafonds.mjs';
+import { expectedRevisionOf, money, oneOf, text } from '../../moteur/m_validation.mjs';
 import { costCenterRefOf } from './lines.mjs';
 import { DIRECTIONS } from './views.mjs';
-import { ETATS, PREDICATS_ETATS } from '../../../../shared/etats.mjs';
+import { ETATS, PREDICATS_ETATS } from '../../../../shared/produit/etats.mjs';
 
-/** Carte `{ [costCenterRef]: capCents }` des plafonds actifs d'un budget (depuis `MB_budget_caps`, zéro JSONB). */
+/** Carte `{ [costCenterRef]: capCents }` des plafonds actifs d'un budget (depuis `M_caps`, zéro JSONB). */
 export function capsMapOf(state, budgetId) {
-  if (!budgetId || !state?.budgetCaps) return {};
-  const out = {};
-  for (const row of objectsWith(state.budgetCaps, 'budgetId', budgetId)) {
-    if (PREDICATS_ETATS.estPlafondActif(row.state) && row.capCents != null) out[row.costCenterRef] = row.capCents;
-  }
-  return out;
+  return m_cartePlafondsActifs(state?.budgetCaps, budgetId, {
+    estActif: (row) => PREDICATS_ETATS.estPlafondActif(row.state),
+  });
 }
 
-/** Index des lignes `MB_budget_caps` d'un budget par référence de poste. */
-function capRowsByRef(state, budgetId) {
-  const byRef = new Map();
-  if (!budgetId || !state?.budgetCaps) return byRef;
-  for (const row of objectsWith(state.budgetCaps, 'budgetId', budgetId)) byRef.set(row.costCenterRef, row);
-  return byRef;
-}
+/** Index des lignes `M_caps` d'un budget par référence de poste. */
+const capRowsByRef = (state, budgetId) => m_indexPlafondsParRef(state?.budgetCaps, budgetId);
 
-/** Crée ou met à jour une ligne `MB_budget_caps` (sans suppression OM, état `active | pending | removed`). */
-function upsertBudgetCap(tx, om, byRef, budgetId, costCenterRef, { state, capCents }) {
-  const existing = byRef.get(costCenterRef);
-  if (existing) {
-    if (existing.state === state && (existing.capCents ?? null) === (capCents ?? null)) return false;
-    om.update(tx, existing, { state, capCents });
-    return true;
-  }
-  const created = om.create(tx, 'budgetCap', { budgetId, costCenterRef, state, capCents });
-  byRef.set(costCenterRef, created);
-  return true;
-}
+/** Crée ou met à jour une ligne `M_caps` via le levier moteur M9 `M_EXT_L_plafond`. */
+const upsertBudgetCap = (tx, om, byRef, budgetId, costCenterRef, { state, capCents }) =>
+  M_EXT_L_plafond(tx, om, byRef, { budgetId, costCenterRef, state, capCents });
 
 /** Commandes du middleware Budget ; `kit` : sa portée, ses vues et ses gardes (assemblés dans index.mjs). */
 export function structureCommands(socle, kit) {

@@ -5,7 +5,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
-import { createHttpHandler } from '../src/http.mjs';
+import { createHttpHandler } from '../src/moteur/m_services/m_http.mjs';
 import { SOCLE_MODULES } from '../src/modules/index.mjs';
 import { makeSocle, key, sqlEssai } from './helpers.mjs';
 
@@ -410,9 +410,9 @@ test('FN_ F3 · financement générique de bout en bout d’un objet hors projet
     assert.equal(fnFail.result, 'failed');
     assert.ok(fnFail.anomalies.length >= 1);
   });
-  const nonValidees = await sqlEssai(pgUrl, 'SELECT * FROM "VIEW_PARAM_garanties" WHERE NOT validee');
+  const nonValidees = await sqlEssai(pgUrl, 'SELECT * FROM "M_VIEW_garanties" WHERE NOT validee');
   assert.deepEqual(nonValidees, []);
-  const orphelins = await sqlEssai(pgUrl, 'SELECT * FROM "VIEW_PARAM_orphelins"');
+  const orphelins = await sqlEssai(pgUrl, 'SELECT * FROM "M_VIEW_orphelins"');
   assert.deepEqual(orphelins, []);
 });
 

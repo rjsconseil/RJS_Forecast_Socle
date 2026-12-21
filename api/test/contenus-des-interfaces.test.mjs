@@ -7,10 +7,10 @@ import { makeSocle } from './helpers.mjs';
 import {
   DICTIONNAIRE_ORIGINE, FORKS, INTERFACES_SPECIFIQUES, TEXTES_ORIGINE, dansLInterface, interfaceCourante,
   parametreDesMots, parametreDesTextes, texteDuSite, terme,
-} from '../src/socle/rjsf-texte/index.mjs';
-import { catalogueDuSite } from '../src/socle/rjsf-texte/catalogue-du-site.mjs';
+} from '../src/moteur/m_services/m_texte/m_index.mjs';
+import { catalogueDuSite } from '../src/moteur/m_services/m_texte/m_catalogue_du_site.mjs';
 
-const dossier = (id) => new URL(`../src/socle/rjsf-texte/contenus/${id}/`, import.meta.url);
+const dossier = (id) => new URL(`../src/produit/textes/contenus/${id}/`, import.meta.url);
 
 test('contenus : un dossier standard et un dossier par interface spécifique, mêmes fichiers', () => {
   for (const f of ['textes-du-site.json', 'ambiguites.json']) assert.ok(existsSync(new URL(f, dossier('standard'))), `standard/${f}`);
@@ -105,8 +105,8 @@ test('BPM (écrans du standard) : aucun message écrit en dur dans son code (tou
 });
 
 test('les libellés renommés conservent les personnalisations du site et de chaque interface sans réécrire les archives', async () => {
-  const { Parameters } = await import('../src/socle/parameters.mjs');
-  const { registerTextes, textesEnVigueur, forksEnVigueur, TEXTES_PARAMETER } = await import('../src/socle/rjsf-texte/catalogue.mjs');
+  const { Parameters } = await import('../src/moteur/m_reglages/m_parametres.mjs');
+  const { registerTextes, textesEnVigueur, forksEnVigueur, TEXTES_PARAMETER } = await import('../src/moteur/m_services/m_texte/m_catalogue.mjs');
   const params = new Parameters({});
   registerTextes(params);
   const id = 'mon-projet-de-vie';

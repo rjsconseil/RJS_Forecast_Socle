@@ -1,11 +1,11 @@
 // BPM — contrôles d'intégrité de l'application (préparation, liens de composition, clôtures) et vues de diagnostic
 // d'Object Management. Lus par l'inspecteur sur l'état qu'on lui donne (une partition ou la vue complète).
-import { check } from '../../socle/object-management/inspect.mjs';
-import { objectById, objectsWith, tous } from '../../socle/indexes.mjs';
+import { check } from '../../moteur/m_objets/m_inspecteur.mjs';
+import { objectById, objectsWith, tous } from '../../moteur/m_stockage/m_index_memoire.mjs';
 import { compositionOf, cycleOf } from './composition.mjs';
 import { preparationOf } from './cycle-state.mjs';
 import { euros } from './format.mjs';
-import { PREDICATS_ETATS } from '../../../../shared/etats.mjs';
+import { PREDICATS_ETATS } from '../../../../shared/produit/etats.mjs';
 
 export const bpmInspection = {
   checks(state) {

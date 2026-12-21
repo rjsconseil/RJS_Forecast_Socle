@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
-import { BODY_LIMIT, createHttpHandler, SECURITY_HEADERS } from '../src/http.mjs';
+import { BODY_LIMIT, createHttpHandler, SECURITY_HEADERS } from '../src/moteur/m_services/m_http.mjs';
 import { makeSocle } from './helpers.mjs';
 
 async function serve() {
@@ -188,8 +188,8 @@ test('http · SSE résiste à un client mort lors de announce() et applique les 
 });
 
 test('sécurité REV-01/02 · SEC-01 LRU préservé, SEC-02 navigation admin, SEC-03 RBAC historique, SEC-04 XFF hops, SEC-06 idempotence & 400', async () => {
-  const { clientAddress, cookieOf } = await import('../src/socle/auth.mjs');
-  const { familleDeLaRoute } = await import('../src/socle/droits-reglages.mjs');
+  const { clientAddress, cookieOf } = await import('../src/moteur/m_services/m_auth.mjs');
+  const { familleDeLaRoute } = await import('../src/moteur/m_reglages/m_droits.mjs');
   // SEC-04 : double proxy (Caddy/nginx → site-server.mjs → API)
   const fakeReq = (remote, xff) => ({ socket: { remoteAddress: remote }, headers: { 'x-forwarded-for': xff } });
   assert.equal(clientAddress(fakeReq('127.0.0.1', '203.0.113.42, 127.0.0.1'), { SOCLE_TRUST_PROXY: '1' }), '203.0.113.42');

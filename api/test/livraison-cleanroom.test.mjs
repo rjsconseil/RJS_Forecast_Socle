@@ -20,7 +20,7 @@ import {
 } from '../../scripts/livraison/certifier-installation.mjs';
 import { construirePlanPhases } from '../../scripts/livraison/certifier.mjs';
 import { collecterAutorisationsMigrations, MIGRATIONS } from '../../base-de-donnees/installation/migrations/index.mjs';
-import { ouvrirBaseEssai, purgerPoolEssais } from '../../base-de-donnees/installation/base-essai.mjs';
+import { ouvrirBaseEssai, purgerPoolEssais } from '../../base-de-donnees/moteur/m_base_essai.mjs';
 
 test('attestation · scellage canonique et vérification SHA-256 (archive, commit, altération)', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'rjs-attest-'));
@@ -121,7 +121,7 @@ test('migrations · registre déclaratif cohérent et agrégation des autorisati
   assert.equal(vide.tablesAutorisees.size, 0);
   assert.equal(vide.colonnesAutorisees.size, 0);
 
-  const complet = collecterAutorisationsMigrations(new Set(['FN_envelopes', 'MB_budget_caps']));
+  const complet = collecterAutorisationsMigrations(new Set(['M_envelopes', 'MB_budget_caps']));
   assert.ok(complet.tablesAutorisees.has('MP_project_overruns'));
   assert.ok(complet.colonnesAutorisees.get('MB_budgets')?.has('allocationCents'));
   assert.ok(complet.colonnesAutorisees.get('MB_budgets')?.has('capsCents'));
@@ -140,7 +140,7 @@ test('base-essai · réutilisation via pool SOCLE_ESSAI_POOL, réinitialisation 
     const c1 = new pg.Client({ connectionString: premier.url });
     await c1.connect();
     try {
-      await c1.query(`INSERT INTO "PARAM_store" (key, value) VALUES ('temoinPool', '"oui"')`);
+      await c1.query(`INSERT INTO \"M_store\" (key, value) VALUES ('temoinPool', '"oui"')`);
     } finally {
       await c1.end();
     }
@@ -152,7 +152,7 @@ test('base-essai · réutilisation via pool SOCLE_ESSAI_POOL, réinitialisation 
     const c2 = new pg.Client({ connectionString: second.url });
     await c2.connect();
     try {
-      const { rows } = await c2.query('SELECT key FROM "PARAM_store" ORDER BY key');
+      const { rows } = await c2.query('SELECT key FROM \"M_store\" ORDER BY key');
       assert.deepEqual(rows.map((r) => r.key), ['@installation']);
     } finally {
       await c2.end();

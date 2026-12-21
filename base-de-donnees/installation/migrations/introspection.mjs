@@ -1,5 +1,5 @@
 // CODE D'INSTALLATION DE LA BASE — introspection PostgreSQL partagée entre recharger.mjs et les migrations.
-import { q } from '../../../api/src/socle/data/engines/tables.mjs';
+import { q } from '../../../api/src/moteur/m_stockage/m_tables_noms.mjs';
 
 export async function colonnes(client, table) {
   const { rows } = await client.query(`SELECT a.attname AS col, format_type(a.atttypid, a.atttypmod) AS type
@@ -18,10 +18,13 @@ export async function clePrimaire(client, table) {
   return rows.map((r) => r.col);
 }
 
-/** Champ → colonne d'une table, d'après le catalogue PARAM_colonnes d'une base. */
+/** Champ → colonne d'une table, d'après le catalogue M_colonnes (ou PARAM_colonnes sur une ancienne base). */
 export async function catalogue(client, table) {
-  if (!(await existe(client, 'PARAM_colonnes'))) return new Map();
-  const { rows } = await client.query('SELECT field_key, column_name FROM "PARAM_colonnes" WHERE table_name = $1', [table]);
+  const cat = (await existe(client, 'M_colonnes'))
+    ? 'M_colonnes'
+    : ((await existe(client, 'PARAM_colonnes')) ? 'PARAM_colonnes' : null);
+  if (!cat) return new Map();
+  const { rows } = await client.query(`SELECT field_key, column_name FROM ${q(cat)} WHERE table_name = $1`, [table]);
   return new Map(rows.map((r) => [r.column_name, r.field_key]));
 }
 

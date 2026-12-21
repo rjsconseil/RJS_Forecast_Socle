@@ -3,7 +3,7 @@
 // Mesure : écritures en série sur une grosse partition, écritures en parallèle sur plusieurs partitions, lecture d'une
 // page (registre) dans la partition d'un user, mémoire et partitions en cache.
 import { performance } from 'node:perf_hooks';
-import { createSocle } from '../src/socle/index.mjs';
+import { createSocle } from '../src/moteur/m_index.mjs';
 import { SOCLE_MODULES } from '../src/modules/index.mjs';
 import { camille, key, makeSocle } from '../test/helpers.mjs';
 

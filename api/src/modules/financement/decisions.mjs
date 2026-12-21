@@ -1,8 +1,8 @@
 // Demandes de financement, arbitrage des dépassements et facturation à échéance.
-import { fail } from '../../socle/errors.mjs';
-import { today } from '../../socle/clock.mjs';
-import { centsTexte, date as formatDate } from '../../socle/format-chiffres.mjs';
-import { booleen, expectedRevisionOf, money, oneOf, text } from '../../socle/validation.mjs';
+import { fail } from '../../moteur/m_erreurs.mjs';
+import { today } from '../../moteur/m_horloge.mjs';
+import { centsTexte, date as formatDate } from '../../moteur/m_reglages/m_format_chiffres.mjs';
+import { booleen, expectedRevisionOf, money, oneOf, text } from '../../moteur/m_validation.mjs';
 import {
   OVERRUN_REASONS,
   inEnvelopeRegime,

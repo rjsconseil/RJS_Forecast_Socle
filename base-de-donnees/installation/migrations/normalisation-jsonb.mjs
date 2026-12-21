@@ -1,13 +1,17 @@
-// CODE D'INSTALLATION DE LA BASE — Migration Normalisation JSONB (tables relationnelles et scalaires typés).
-// Déclare ses colonnes JSONB/historiques remplacées et peuple les structures cibles de manière déterministe et idempotente.
+// CODE D'INSTALLATION DE LA BASE — Migration Normalisation JSONB + Instantanés M7 (`M_snapshots` / `M_snapshot_items`).
+// Déclare ses tables/colonnes historiques remplacées et peuple les structures cibles de manière déterministe et idempotente.
 import { colonnes, existe } from './introspection.mjs';
+import { q } from '../../../api/src/moteur/m_stockage/m_tables_noms.mjs';
 
 const COLONNES_NORMALISEES_JSONB = new Map([
   ['MB_budgets', new Set(['capsCents', 'pendingCapRefs', 'removedCapRefs', 'objectives', 'targetSavingsCents'])],
   ['CL_closures', new Set(['capsCents', 'summary', 'highlights', 'targetSavingsCents'])],
+  ['M_closures', new Set(['capsCents', 'summary', 'highlights', 'targetSavingsCents'])],
   ['CL_cycle_links', new Set(['closingPlan'])],
+  ['M_cycle_links', new Set(['closingPlan'])],
   ['CL_bpm_compositions', new Set(['projectLinks'])],
   ['CL_cycles', new Set(['timezone'])],
+  ['M_cycles', new Set(['timezone'])],
   ['MB_recurrences', new Set(['dayOfMonth'])],
   ['MQ_operations', new Set(['carriedFrom', 'carriedTo', 'announcedPeriodKey', 'expectedAmountCents', 'expectedDate', 'paidPeriodKey', 'paymentDate'])],
   ['PT_patrimoines', new Set(['projectionSettings', 'annualYieldPercent', 'annualInflationPercent', 'openingStockKnown'])],
@@ -15,27 +19,32 @@ const COLONNES_NORMALISEES_JSONB = new Map([
 ]);
 
 /**
- * Peuplement déterministe et idempotent des tables et colonnes scalaires issues de la normalisation des JSONB
- * structurés (`MB_budget_caps`, `CL_closure_caps`, `CL_closure_projects`, `CL_closing_decisions` et scalaires typés).
+ * Peuplement déterministe et idempotent des tables normalisées, instantanés figés M7 (`M_snapshots`,
+ * `M_snapshot_items`) et colonnes scalaires typées (`MB_budget_caps`, `M_closing_decisions`, `M_closures`, …).
  */
 async function peuplerNormalisationJsonb(ancienne, neuve, plan, releve) {
   const tablesDuPlan = new Set(plan.map((t) => t.table));
   const stats = {};
   const estAbsente = (table) => Boolean(releve.tables.find((t) => t.table === table)?.absente);
-  const colsDe = async (table) => ((await existe(ancienne, table)) ? new Set((await colonnes(ancienne, table)).map((c) => c.col)) : new Set());
+  const colsDe = async (table) => (table && (await existe(ancienne, table)) ? new Set((await colonnes(ancienne, table)).map((c) => c.col)) : new Set());
+  const sourceDe = async (...noms) => {
+    for (const n of noms) if (await existe(ancienne, n)) return n;
+    return null;
+  };
   const insererMeta = async (tableName, lot) => {
     const rows = lot.filter((r) => r.provenance != null).map((r) => ({ id: r.id, user_id: r.user_id, provenance: r.provenance }));
     if (!rows.length) return;
     await neuve.query(`
-      INSERT INTO "PARAM_objet_meta" (table_name, object_id, user_id, provenance)
+      INSERT INTO "M_objet_meta" (table_name, object_id, user_id, provenance)
       SELECT $1, x.id, x.user_id, x.provenance
       FROM jsonb_to_recordset($2::jsonb) AS x(id text, user_id text, provenance jsonb)
       ON CONFLICT (table_name, object_id) DO UPDATE SET user_id = excluded.user_id, provenance = excluded.provenance
     `, [tableName, JSON.stringify(rows)]);
   };
 
-  // 1. Plafonds de budget : MB_budgets.{capsCents, pendingCapRefs, removedCapRefs} → MB_budget_caps.
-  if (tablesDuPlan.has('MB_budget_caps') && estAbsente('MB_budget_caps')) {
+  // 1. Plafonds de budget : MB_budgets.{capsCents, pendingCapRefs, removedCapRefs} → MB_budget_caps / M_budget_caps.
+  const cibleCaps = tablesDuPlan.has('M_budget_caps') ? 'M_budget_caps' : (tablesDuPlan.has('MB_budget_caps') ? 'MB_budget_caps' : null);
+  if (cibleCaps && estAbsente(cibleCaps)) {
     const colsB = await colsDe('MB_budgets');
     if (colsB.has('capsCents') || colsB.has('pendingCapRefs') || colsB.has('removedCapRefs')) {
       const hasCaps = colsB.has('capsCents');
@@ -92,10 +101,10 @@ async function peuplerNormalisationJsonb(ancienne, neuve, plan, releve) {
         const cols = `id, user_id, revision, "createdAt", "updatedAt",
           "budgetId", "costCenterRef", "capCents", state`;
         const ins = await neuve.query(
-          `INSERT INTO "MB_budget_caps" (${cols}) SELECT ${cols} FROM jsonb_populate_recordset(NULL::"MB_budget_caps", $1::jsonb)`,
+          `INSERT INTO ${q(cibleCaps)} (${cols}) SELECT ${cols} FROM jsonb_populate_recordset(NULL::${q(cibleCaps)}, $1::jsonb)`,
           [JSON.stringify(lot)],
         );
-        await insererMeta('MB_budget_caps', lot);
+        await insererMeta(cibleCaps, lot);
         stats.budgetCaps = ins.rowCount;
       }
     }
@@ -131,86 +140,160 @@ async function peuplerNormalisationJsonb(ancienne, neuve, plan, releve) {
     }
   }
 
-  // 3. Plafonds figés à la clôture : CL_closures.capsCents → CL_closure_caps.
-  if (tablesDuPlan.has('CL_closure_caps') && estAbsente('CL_closure_caps')) {
-    const colsC = await colsDe('CL_closures');
-    if (colsC.has('capsCents')) {
-      const { rows: [{ lot }] } = await ancienne.query(`
-        SELECT coalesce(jsonb_agg(to_jsonb(t)), '[]'::jsonb) AS lot FROM (
-          SELECT
-            'clcp_' || md5(k.user_id || '|' || k.id || '|' || kv.key) AS id,
-            k.user_id,
-            coalesce(k.revision, 1) AS revision,
-            k."createdAt",
-            k."updatedAt",
-            jsonb_build_object('source', 'migration:norm-jsonb', 'originId', k.id) AS provenance,
-            k.id AS "closureId",
-            kv.key AS "costCenterRef",
-            (kv.value)::bigint AS "capCents"
-          FROM "CL_closures" k
-          CROSS JOIN LATERAL jsonb_each_text(k."capsCents") AS kv(key, value)
-          WHERE k.user_id IS NOT NULL AND jsonb_typeof(k."capsCents") = 'object' AND kv.value IS NOT NULL
-          ORDER BY k.ord, kv.key
-        ) t
+  // 3 & 4. Instantanés figés de clôture → M_snapshots + M_snapshot_items (depuis CL_closure_caps/CL_closure_projects ou pré-normalisation JSONB).
+  const srcClosures = await sourceDe('M_closures', 'CL_closures');
+  if (tablesDuPlan.has('M_closures') && srcClosures) {
+    const colsC = await colsDe(srcClosures);
+    const hasLegacyCapsTable = await existe(ancienne, 'CL_closure_caps');
+    const hasLegacyProjTable = await existe(ancienne, 'CL_closure_projects');
+
+    // Créer les en-têtes M_snapshots manquants pour toute clôture portant des plafonds/projets figés.
+    const { rows: closuresToSnap } = await neuve.query(`
+      SELECT k.id, k.user_id, k."cycleLinkId", k."periodKey", k."resultCents", k."createdAt"
+      FROM "M_closures" k
+      WHERE k.user_id IS NOT NULL
+        AND NOT EXISTS (SELECT 1 FROM "M_snapshots" s WHERE s.id = k.id)
+    `);
+    const existingSnapIds = new Set((await neuve.query('SELECT id FROM "M_snapshots"')).rows.map((r) => r.id));
+
+    const capItems = [];
+    if (hasLegacyCapsTable) {
+      const { rows } = await ancienne.query(`
+        SELECT c."closureId", c.user_id, c."costCenterRef", c."capCents",
+               row_number() OVER (PARTITION BY c."closureId" ORDER BY c."costCenterRef")::integer AS rang
+        FROM "CL_closure_caps" c
+        WHERE c.user_id IS NOT NULL AND c."capCents" IS NOT NULL
+        ORDER BY c."closureId", c."costCenterRef"
       `);
-      if (lot.length) {
-        const cols = `id, user_id, revision, "createdAt", "updatedAt",
-          "closureId", "costCenterRef", "capCents"`;
-        const ins = await neuve.query(
-          `INSERT INTO "CL_closure_caps" (${cols}) SELECT ${cols} FROM jsonb_populate_recordset(NULL::"CL_closure_caps", $1::jsonb)`,
-          [JSON.stringify(lot)],
-        );
-        await insererMeta('CL_closure_caps', lot);
-        stats.closureCaps = ins.rowCount;
+      for (const r of rows) {
+        if (existingSnapIds.has(r.closureId)) continue;
+        capItems.push({ snapshot_id: r.closureId, user_id: r.user_id, kind: 'cap', item_key: r.costCenterRef, rang: r.rang, payload: { capCents: Number(r.capCents) } });
+      }
+    } else if (colsC.has('capsCents')) {
+      const { rows } = await ancienne.query(`
+        SELECT k.id AS "closureId", k.user_id, kv.key AS "costCenterRef", (kv.value)::bigint AS "capCents",
+               row_number() OVER (PARTITION BY k.id ORDER BY kv.key)::integer AS rang
+        FROM ${q(srcClosures)} k
+        CROSS JOIN LATERAL jsonb_each_text(k."capsCents") AS kv(key, value)
+        WHERE k.user_id IS NOT NULL AND jsonb_typeof(k."capsCents") = 'object' AND kv.value IS NOT NULL
+        ORDER BY k.ord, kv.key
+      `);
+      for (const r of rows) {
+        if (existingSnapIds.has(r.closureId)) continue;
+        capItems.push({ snapshot_id: r.closureId, user_id: r.user_id, kind: 'cap', item_key: r.costCenterRef, rang: r.rang, payload: { capCents: Number(r.capCents) } });
       }
     }
-  }
 
-  // 4. Projets et synthèses figés à la clôture : CL_closures.bilan/journey → CL_closure_projects + scalaires CL_closures.
-  if (tablesDuPlan.has('CL_closure_projects') && estAbsente('CL_closure_projects') && (await existe(ancienne, 'CL_closures'))) {
-    const colsC = await colsDe('CL_closures');
-    if (colsC.has('bilan')) {
-      const { rows: [{ lot: projLot }] } = await ancienne.query(`
-        SELECT coalesce(jsonb_agg(to_jsonb(t)), '[]'::jsonb) AS lot FROM (
-          SELECT
-            'clpr_' || md5(k.user_id || '|' || k.id || '|' || x.n::text) AS id,
-            k.user_id,
-            coalesce(k.revision, 1) AS revision,
-            k."createdAt",
-            k."updatedAt",
-            jsonb_build_object('source', 'migration:norm-jsonb', 'originId', k.id) AS provenance,
-            k.id AS "closureId",
-            x.n::integer AS rang,
-            coalesce(x.v ->> 'fundingSource', 'cycle') AS "fundingSource",
-            x.v ->> 'budgetId' AS "budgetId",
-            x.v ->> 'coreProjectId' AS "coreProjectId",
-            x.v ->> 'name' AS name,
-            (x.v ->> 'paidCents')::bigint AS "paidCents",
-            (x.v ->> 'paymentCount')::integer AS "paymentCount",
-            (x.v ->> 'allocationCents')::bigint AS "allocationCents",
-            NULLIF(x.v ->> 'allocationDate', '')::date AS "allocationDate",
-            coalesce((x.v ->> 'allocatedInPeriod')::boolean, false) AS "allocatedInPeriod",
-            (x.v ->> 'paidToDateCents')::bigint AS "paidToDateCents"
-          FROM "CL_closures" k
-          CROSS JOIN LATERAL jsonb_array_elements(
-            CASE WHEN jsonb_typeof(k.bilan -> 'projects') = 'array' THEN k.bilan -> 'projects' ELSE '[]'::jsonb END
-          ) WITH ORDINALITY AS x(v, n)
-          WHERE k.user_id IS NOT NULL AND k.bilan IS NOT NULL
-          ORDER BY k.ord, x.n
-        ) t
+    const projItems = [];
+    if (hasLegacyProjTable) {
+      const { rows } = await ancienne.query(`
+        SELECT p."closureId", p.user_id, p.rang, coalesce(p."fundingSource", 'cycle') AS "fundingSource",
+               p."budgetId", p."coreProjectId", coalesce(p.name, '') AS name,
+               p."paidCents", p."paymentCount", p."allocationCents", to_char(p."allocationDate", 'YYYY-MM-DD') AS "allocationDate",
+               coalesce(p."allocatedInPeriod", false) AS "allocatedInPeriod", p."paidToDateCents"
+        FROM "CL_closure_projects" p
+        WHERE p.user_id IS NOT NULL
+        ORDER BY p."closureId", p.rang
       `);
-      if (projLot.length) {
-        const cols = `id, user_id, revision, "createdAt", "updatedAt",
-          "closureId", rang, "fundingSource", "budgetId", "coreProjectId", name, "paidCents", "paymentCount",
-          "allocationCents", "allocationDate", "allocatedInPeriod", "paidToDateCents"`;
-        const ins = await neuve.query(
-          `INSERT INTO "CL_closure_projects" (${cols}) SELECT ${cols} FROM jsonb_populate_recordset(NULL::"CL_closure_projects", $1::jsonb)`,
-          [JSON.stringify(projLot)],
-        );
-        await insererMeta('CL_closure_projects', projLot);
-        stats.closureProjects = ins.rowCount;
+      for (const r of rows) {
+        if (existingSnapIds.has(r.closureId)) continue;
+        projItems.push({
+          snapshot_id: r.closureId,
+          user_id: r.user_id,
+          kind: 'project',
+          item_key: `${r.rang}:${r.budgetId ?? ''}`,
+          rang: r.rang,
+          payload: {
+            fundingSource: r.fundingSource,
+            budgetId: r.budgetId,
+            coreProjectId: r.coreProjectId,
+            name: r.name,
+            paidCents: r.paidCents != null ? Number(r.paidCents) : 0,
+            paymentCount: r.paymentCount != null ? Number(r.paymentCount) : 0,
+            allocationCents: r.allocationCents != null ? Number(r.allocationCents) : null,
+            allocationDate: r.allocationDate ?? null,
+            allocatedInPeriod: Boolean(r.allocatedInPeriod),
+            paidToDateCents: r.paidToDateCents != null ? Number(r.paidToDateCents) : 0,
+          },
+        });
       }
+    } else if (colsC.has('bilan')) {
+      const { rows } = await ancienne.query(`
+        SELECT k.id AS "closureId", k.user_id, x.n::integer AS rang,
+               coalesce(x.v ->> 'fundingSource', 'cycle') AS "fundingSource",
+               x.v ->> 'budgetId' AS "budgetId",
+               x.v ->> 'coreProjectId' AS "coreProjectId",
+               coalesce(x.v ->> 'name', '') AS name,
+               (x.v ->> 'paidCents')::bigint AS "paidCents",
+               (x.v ->> 'paymentCount')::integer AS "paymentCount",
+               (x.v ->> 'allocationCents')::bigint AS "allocationCents",
+               NULLIF(x.v ->> 'allocationDate', '') AS "allocationDate",
+               coalesce((x.v ->> 'allocatedInPeriod')::boolean, false) AS "allocatedInPeriod",
+               (x.v ->> 'paidToDateCents')::bigint AS "paidToDateCents"
+        FROM ${q(srcClosures)} k
+        CROSS JOIN LATERAL jsonb_array_elements(
+          CASE WHEN jsonb_typeof(k.bilan -> 'projects') = 'array' THEN k.bilan -> 'projects' ELSE '[]'::jsonb END
+        ) WITH ORDINALITY AS x(v, n)
+        WHERE k.user_id IS NOT NULL AND k.bilan IS NOT NULL
+        ORDER BY k.ord, x.n
+      `);
+      for (const r of rows) {
+        if (existingSnapIds.has(r.closureId)) continue;
+        projItems.push({
+          snapshot_id: r.closureId,
+          user_id: r.user_id,
+          kind: 'project',
+          item_key: `${r.rang}:${r.budgetId ?? ''}`,
+          rang: r.rang,
+          payload: {
+            fundingSource: r.fundingSource,
+            budgetId: r.budgetId,
+            coreProjectId: r.coreProjectId,
+            name: r.name,
+            paidCents: r.paidCents != null ? Number(r.paidCents) : 0,
+            paymentCount: r.paymentCount != null ? Number(r.paymentCount) : 0,
+            allocationCents: r.allocationCents != null ? Number(r.allocationCents) : null,
+            allocationDate: r.allocationDate ?? null,
+            allocatedInPeriod: Boolean(r.allocatedInPeriod),
+            paidToDateCents: r.paidToDateCents != null ? Number(r.paidToDateCents) : 0,
+          },
+        });
+      }
+    }
 
+    const allItems = [...capItems, ...projItems];
+    if (allItems.length) {
+      const neededIds = new Set(allItems.map((it) => it.snapshot_id));
+      const headers = closuresToSnap
+        .filter((k) => neededIds.has(k.id))
+        .map((k) => ({
+          id: k.id,
+          user_id: k.user_id,
+          scope: 'closure',
+          entity_id: k.id,
+          frozen_at: k.createdAt ?? new Date().toISOString(),
+          payload: { cycleLinkId: k.cycleLinkId, periodKey: k.periodKey, resultCents: k.resultCents != null ? Number(k.resultCents) : null },
+        }));
+      if (headers.length) {
+        await neuve.query(`
+          INSERT INTO "M_snapshots" (id, user_id, scope, entity_id, frozen_at, payload)
+          SELECT x.id, x.user_id, x.scope, x.entity_id, x.frozen_at, x.payload
+          FROM jsonb_to_recordset($1::jsonb) AS x(id text, user_id text, scope text, entity_id text, frozen_at timestamptz, payload jsonb)
+          ON CONFLICT (user_id, scope, entity_id) DO NOTHING
+        `, [JSON.stringify(headers)]);
+      }
+      await neuve.query(`
+        INSERT INTO "M_snapshot_items" (snapshot_id, user_id, kind, item_key, rang, payload)
+        SELECT x.snapshot_id, x.user_id, x.kind, x.item_key, x.rang, x.payload
+        FROM jsonb_to_recordset($1::jsonb) AS x(snapshot_id text, user_id text, kind text, item_key text, rang integer, payload jsonb)
+        ON CONFLICT (snapshot_id, kind, item_key) DO NOTHING
+      `, [JSON.stringify(allItems)]);
+      if (capItems.length) stats.closureCaps = capItems.length;
+      if (projItems.length) stats.closureProjects = projItems.length;
+    }
+
+    // Backfill scalaires de synthèse sur M_closures depuis une base pré-normalisation (où bilanRecorded n'existait pas).
+    if (colsC.has('bilan') && !colsC.has('bilanRecorded')) {
       const hasJourney = colsC.has('journey');
       const hasCaps = colsC.has('capsCents');
       const { rows: [{ lot: sumLot }] } = await ancienne.query(`
@@ -237,11 +320,11 @@ async function peuplerNormalisationJsonb(ancienne, neuve, plan, releve) {
                  AND jsonb_typeof(k.bilan -> 'flows' -> 'savingsTargetCents') = 'null'
             THEN true ELSE false END
         )), '[]'::jsonb) AS lot
-        FROM "CL_closures" k
+        FROM ${q(srcClosures)} k
       `);
       if (sumLot.length) {
         const upd = await neuve.query(`
-          UPDATE "CL_closures" k
+          UPDATE "M_closures" k
           SET "capsFrozen" = x."capsFrozen",
               "bilanRecorded" = x."bilanRecorded",
               "capitalizedCents" = x."capitalizedCents",
@@ -253,7 +336,7 @@ async function peuplerNormalisationJsonb(ancienne, neuve, plan, releve) {
               "deferredCount" = x."deferredCount",
               "savingsTargetCents" = CASE
                 WHEN k."savingsTargetCents" IS NOT NULL
-                  OR EXISTS (SELECT 1 FROM "PARAM_objet_meta" km WHERE km.table_name = 'CL_closures' AND km.object_id = k.id AND 'savingsTargetCents' = ANY(km.null_fields))
+                  OR EXISTS (SELECT 1 FROM "M_objet_meta" km WHERE km.table_name = 'M_closures' AND km.object_id = k.id AND 'savingsTargetCents' = ANY(km.null_fields))
                 THEN k."savingsTargetCents"
                 ELSE x."bilanSavingsTarget" END
           FROM jsonb_to_recordset($1::jsonb) AS x(
@@ -266,14 +349,14 @@ async function peuplerNormalisationJsonb(ancienne, neuve, plan, releve) {
         const savingsNulls = sumLot.filter((r) => r.bilanSavingsNull);
         if (savingsNulls.length) {
           await neuve.query(`
-            INSERT INTO "PARAM_objet_meta" (table_name, object_id, user_id, null_fields)
-            SELECT 'CL_closures', x.id, x.user_id, ARRAY['savingsTargetCents']::text[]
+            INSERT INTO "M_objet_meta" (table_name, object_id, user_id, null_fields)
+            SELECT 'M_closures', x.id, x.user_id, ARRAY['savingsTargetCents']::text[]
             FROM jsonb_to_recordset($1::jsonb) AS x(id text, user_id text)
-            JOIN "CL_closures" k ON k.id = x.id AND k."savingsTargetCents" IS NULL
+            JOIN "M_closures" k ON k.id = x.id AND k."savingsTargetCents" IS NULL
             ON CONFLICT (table_name, object_id) DO UPDATE
               SET null_fields = CASE
-                WHEN 'savingsTargetCents' = ANY("PARAM_objet_meta".null_fields) THEN "PARAM_objet_meta".null_fields
-                ELSE array_append("PARAM_objet_meta".null_fields, 'savingsTargetCents') END
+                WHEN 'savingsTargetCents' = ANY("M_objet_meta".null_fields) THEN "M_objet_meta".null_fields
+                ELSE array_append("M_objet_meta".null_fields, 'savingsTargetCents') END
           `, [JSON.stringify(savingsNulls)]);
         }
         stats.closureSnapshots = upd.rowCount;
@@ -281,9 +364,10 @@ async function peuplerNormalisationJsonb(ancienne, neuve, plan, releve) {
     }
   }
 
-  // 5. Décisions de clôture en cours : CL_cycle_links.closingPlan → CL_closing_decisions.
-  if (tablesDuPlan.has('CL_closing_decisions') && estAbsente('CL_closing_decisions')) {
-    const colsL = await colsDe('CL_cycle_links');
+  // 5. Décisions de clôture en cours : M_cycle_links/CL_cycle_links.closingPlan → M_closing_decisions.
+  const srcCycleLinks = await sourceDe('M_cycle_links', 'CL_cycle_links');
+  if (tablesDuPlan.has('M_closing_decisions') && estAbsente('M_closing_decisions') && srcCycleLinks) {
+    const colsL = await colsDe(srcCycleLinks);
     if (colsL.has('closingPlan')) {
       const { rows: [{ lot }] } = await ancienne.query(`
         WITH plans AS (
@@ -291,7 +375,7 @@ async function peuplerNormalisationJsonb(ancienne, neuve, plan, releve) {
                  l."closingPlan" ->> 'periodKey' AS period_key,
                  l."closingPlan" -> 'defer' AS defer_map,
                  l."closingPlan" -> 'carry' AS carry_arr
-          FROM "CL_cycle_links" l
+          FROM ${q(srcCycleLinks)} l
           WHERE l.user_id IS NOT NULL
             AND jsonb_typeof(l."closingPlan") = 'object'
             AND (l."closingPlan" ->> 'periodKey') ~ '^[0-9]{4}-(0[1-9]|1[0-2])$'
@@ -338,10 +422,10 @@ async function peuplerNormalisationJsonb(ancienne, neuve, plan, releve) {
         const cols = `id, user_id, revision, "createdAt", "updatedAt",
           "cycleLinkId", "periodKey", "pointId", "targetPeriodKey", state`;
         const ins = await neuve.query(
-          `INSERT INTO "CL_closing_decisions" (${cols}) SELECT ${cols} FROM jsonb_populate_recordset(NULL::"CL_closing_decisions", $1::jsonb)`,
+          `INSERT INTO "M_closing_decisions" (${cols}) SELECT ${cols} FROM jsonb_populate_recordset(NULL::"M_closing_decisions", $1::jsonb)`,
           [JSON.stringify(lot)],
         );
-        await insererMeta('CL_closing_decisions', lot);
+        await insererMeta('M_closing_decisions', lot);
         stats.closingDecisions = ins.rowCount;
       }
     }
@@ -454,8 +538,8 @@ async function peuplerNormalisationJsonb(ancienne, neuve, plan, releve) {
 
 export const MIGRATION_NORMALISATION_JSONB = {
   id: 'normalisation-jsonb',
-  estActive: (tablesDuPlan) => tablesDuPlan.has('MB_budget_caps'),
-  tablesMigrees: new Set(),
+  estActive: (tablesDuPlan) => tablesDuPlan.has('MB_budget_caps') || tablesDuPlan.has('M_budget_caps') || tablesDuPlan.has('M_closures'),
+  tablesMigrees: new Set(['CL_closure_caps', 'CL_closure_projects']),
   colonnesMigrees: COLONNES_NORMALISEES_JSONB,
   async executer({ ancienne, neuve, plan, releve }) {
     const normalisation = await peuplerNormalisationJsonb(ancienne, neuve, plan, releve);

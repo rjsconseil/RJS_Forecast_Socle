@@ -1,22 +1,26 @@
 // Administration (transverse) : paramètres effectifs, formules des chiffres présentés,
 // journal des écritures et supervision des erreurs. Les invariants ne sont jamais des paramètres.
-import { fail } from '../../socle/errors.mjs';
-import { scan as scanEcrans } from '../../socle/calc/controle-ecrans.mjs';
-import { FORMULA_FUNCTIONS, parseFormula, referencesOf } from '../../socle/calc/formula.mjs';
-import { METRIC_LABEL_PREFIX, METRIC_PARAM_PREFIX } from '../../socle/calc/metrics.mjs';
-import '../../socle/calc/catalogue/index.mjs';
-import { CHAMP_LABEL_PREFIX, CHAMPS } from '../../socle/calc/champs.mjs';
-import { registreDesSaisies } from '../../socle/calc/champs-saisis.mjs';
-import { champFigeDe, champsFigesDe, patchDeCorrection, vueDuChampFige } from '../../socle/champs-figes.mjs';
-import { expectedRevisionOf, text } from '../../socle/validation.mjs';
-import { CALCUL_LABEL_PREFIX, CALCUL_PARAM_PREFIX, CALCUL_SOURCE_PREFIX, calculsDeclares, estCalculServeur, exempleDe, formulesDuSite, registerCalculsServeur, reinitialiserCalculs, sourceEnVigueur, sourcesPossibles, synchroniserCalculs } from '../../socle/calc/calculs-serveur.mjs';
-import { apparenceOf, choixDApparence, registerApparence } from '../../socle/apparence.mjs';
-import { choixDuFormat, formatsOf, registerFormats, reinitialiserFormats, synchroniserFormats } from '../../socle/formats.mjs';
-import { registerSeuils, seuilsOf, synchroniserSeuils } from '../../socle/seuils.mjs';
-import { registerVocabulaire, vocabulaireOf } from '../../socle/vocabulaire.mjs';
-import { declarerNoms, registerRjsfTexte, registerTextes, reinitialiserRjsfTexte, rjsfTexteOf, synchroniserRjsfTexte, textesEnVigueur, textesOf, dictionnaireEnVigueur, reglagesEnVigueur, forksEnVigueur, contenusDesInterfaces } from '../../socle/rjsf-texte/index.mjs';
-import { listesSystemeOf, registerListesSysteme, reinitialiserListes, synchroniserListes } from '../../socle/listes-systeme.mjs';
-import { droitsEffectifs, TOUTES_LES_FAMILLES, familleDuParametre, NIVEAUX_REGLAGES, validerDroits } from '../../socle/droits-reglages.mjs';
+import { fail } from '../../moteur/m_erreurs.mjs';
+import { scan as scanEcrans } from '../../moteur/m_services/m_introspection/m_controle_ecrans.mjs';
+import { FORMULA_FUNCTIONS, parseFormula, referencesOf } from '../../moteur/m_validation.mjs';
+import { METRIC_LABEL_PREFIX, METRIC_PARAM_PREFIX } from '../../moteur/m_reglages/m_metriques.mjs';
+import '../../../../shared/produit/etats.mjs';
+import '../../../../shared/produit/diagnostics.mjs';
+import '../../../../shared/produit/listes.mjs';
+import '../../produit/calculs/index.mjs';
+import '../../produit/champs.mjs';
+import { CHAMP_LABEL_PREFIX, CHAMPS } from '../../moteur/m_reglages/m_champs.mjs';
+import { registreDesSaisies } from '../../moteur/m_reglages/m_champs_saisis.mjs';
+import { champFigeDe, champsFigesDe, patchDeCorrection, vueDuChampFige } from '../../moteur/m_reglages/m_champs_figes.mjs';
+import { expectedRevisionOf, text } from '../../moteur/m_validation.mjs';
+import { CALCUL_LABEL_PREFIX, CALCUL_PARAM_PREFIX, CALCUL_SOURCE_PREFIX, calculsDeclares, estCalculServeur, exempleDe, formulesDuSite, registerCalculsServeur, reinitialiserCalculs, sourceEnVigueur, sourcesPossibles, synchroniserCalculs } from '../../moteur/m_reglages/m_calculs.mjs';
+import { apparenceOf, choixDApparence, registerApparence } from '../../moteur/m_reglages/m_apparence.mjs';
+import { choixDuFormat, formatsOf, registerFormats, reinitialiserFormats, synchroniserFormats } from '../../moteur/m_reglages/m_formats.mjs';
+import { registerSeuils, seuilsOf, synchroniserSeuils } from '../../moteur/m_reglages/m_seuils.mjs';
+import { registerVocabulaire, vocabulaireOf } from '../../moteur/m_reglages/m_vocabulaire.mjs';
+import { declarerNoms, registerRjsfTexte, registerTextes, reinitialiserRjsfTexte, rjsfTexteOf, synchroniserRjsfTexte, textesEnVigueur, textesOf, dictionnaireEnVigueur, reglagesEnVigueur, forksEnVigueur, contenusDesInterfaces } from '../../moteur/m_services/m_texte/m_index.mjs';
+import { listesSystemeOf, registerListesSysteme, reinitialiserListes, synchroniserListes } from '../../moteur/m_reglages/m_listes_systeme.mjs';
+import { droitsEffectifs, TOUTES_LES_FAMILLES, familleDuParametre, NIVEAUX_REGLAGES, validerDroits } from '../../moteur/m_reglages/m_droits.mjs';
 import { authorOf, createSnapshot, exportSettings, importSettings, restoreSnapshot, settingsJournal, snapshotList, staleAutoSnapshotIds } from './reglages.mjs';
 import { createIntrospection } from './introspection.mjs';
 
@@ -45,6 +49,7 @@ export default {
   id: 'administration',
   label: 'Administration',
   level: 0,
+  systemSettings: true,
   dependsOn: [],
 
   setup(socle) {

@@ -4,7 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { checkJournalOrder } from './helpers/journal-order.mjs';
-import { createSocle } from '../src/socle/index.mjs';
+import { createSocle } from '../src/moteur/m_index.mjs';
 import { SOCLE_MODULES } from '../src/modules/index.mjs';
 import { camille, key, makeSocle, makeUser, operation, rejects, vue } from './helpers.mjs';
 

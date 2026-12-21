@@ -43,6 +43,6 @@ if [ "${PG_NUM}" -lt 170000 ] || [ "${FORCE_PG16_COMPAT:-0}" = "1" ]; then
 else
   pg_restore --clean --if-exists --no-owner --no-privileges --single-transaction --dbname="${TARGET_PG_URL}" "${DUMP}"
 fi
-psql -X "${TARGET_PG_URL}" -v ON_ERROR_STOP=1 -c 'SELECT count(*) AS tables_catalogue FROM "PARAM_tables"; SELECT count(*) AS partitions FROM "PARAM_partitions";'
+psql -X "${TARGET_PG_URL}" -v ON_ERROR_STOP=1 -c 'SELECT count(*) AS tables_catalogue FROM "M_tables"; SELECT count(*) AS partitions FROM "M_partitions";'
 node "${RACINE}/base-de-donnees/scripts/base.mjs" verifier --url "${TARGET_PG_URL}" >/dev/null
 echo "Restauration vérifiée sur TARGET_PG_URL."

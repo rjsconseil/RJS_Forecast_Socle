@@ -1,9 +1,9 @@
 // Section Réglages : journal des réglages (qui a changé quoi, quand) et points de restauration (REG_settings_snapshots).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { tableOf } from '../src/socle/data/engines/tables.mjs';
+import { tableOf } from '../src/moteur/m_stockage/m_tables_noms.mjs';
 import { camille, makeSocle, rejects, sqlEssai } from './helpers.mjs';
-import { droitsEffectifs, FAMILLES_APPLICATIONS, familleDeLaRoute, familleDuParametre, permet, TOUTES_LES_FAMILLES, validerDroits } from '../src/socle/droits-reglages.mjs';
+import { droitsEffectifs, FAMILLES_APPLICATIONS, familleDeLaRoute, familleDuParametre, permet, TOUTES_LES_FAMILLES, validerDroits } from '../src/moteur/m_reglages/m_droits.mjs';
 
 const PCT = 'format.pourcentage.decimales';
 const TABLE = 'format.montant.tableau.decimales';

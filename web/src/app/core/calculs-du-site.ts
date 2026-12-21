@@ -7,8 +7,8 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
-import { evaluate, parseFormula, type FormulaNode } from '../../../../shared/calc/formula.mjs';
-export { evaluate as evaluer, parseFormula as analyserFormule } from '../../../../shared/calc/formula.mjs';
+import { evaluate, parseFormula, type FormulaNode } from '../../../../shared/moteur/m_formules.mjs';
+export { evaluate as evaluer, parseFormula as analyserFormule } from '../../../../shared/moteur/m_formules.mjs';
 
 /** Un calcul à formule du registre, tel que le site l'évalue. */
 export interface CalculDuSite { key: string; formule: string; decimales: number | null }

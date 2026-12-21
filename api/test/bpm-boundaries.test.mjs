@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile, readdir } from 'node:fs/promises';
 import { makeSocle, camille, key, firstTaskOf } from './helpers.mjs';
-import { createSocle } from '../src/socle/index.mjs';
+import { createSocle } from '../src/moteur/m_index.mjs';
 import { SOCLE_MODULES } from '../src/modules/index.mjs';
 
 const fails = (code) => (error) => error.code === code;
@@ -14,7 +14,7 @@ test('architecture : BPM écrit seulement ses objets de composition et de coordi
     const source = await readFile(new URL(file, directory), 'utf8');
     for (const match of source.matchAll(/\bom\.create\(tx,\s*'([^']+)'/g)) {
       assert.ok(
-        ['bpmComposition', 'cycleLink', 'cyclePeriod', 'closure', 'closureCap', 'closureProject', 'closingDecision'].includes(match[1]),
+        ['bpmComposition', 'cycleLink', 'cyclePeriod', 'closure', 'closingDecision'].includes(match[1]),
         `${file}: création hors domaine ${match[1]}`,
       );
     }
@@ -176,7 +176,7 @@ test('assistant BPM : plafonds invalides et modification de récurrence hors bud
 });
 
 test('Budget et Patrimoine fonctionnent sans charger le module BPM', async () => {
-  const { ouvrirBaseEssai } = await import('../../base-de-donnees/installation/base-essai.mjs');
+  const { ouvrirBaseEssai } = await import('../../base-de-donnees/moteur/m_base_essai.mjs');
   const modules = SOCLE_MODULES.filter((m) => m.id !== 'bpm');
   const socle = await createSocle({ pgUrl: (await ouvrirBaseEssai({ modules })).url, modules });
   try {

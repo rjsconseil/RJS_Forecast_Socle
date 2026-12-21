@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { promisify } from 'node:util';
-import { createSocle } from '../src/socle/index.mjs';
+import { createSocle } from '../src/moteur/m_index.mjs';
 import { SOCLE_MODULES } from '../src/modules/index.mjs';
 import { at, camille, key, makeSocle, makeUser, operation, rejects, sansPointDeDepart, sqlEssai, vue } from './helpers.mjs';
 
@@ -358,7 +358,7 @@ test('C11 partition modifiée par un autre écrivain : relue puis écriture rejo
   const { ctx } = await camille(socle);
   // Un autre écrivain change le user et la révision de sa partition, directement dans la base.
   await sqlEssai(pgUrl, 'UPDATE "SY_users" SET label = $1 WHERE id = $2', ['Modifié ailleurs', ctx.userId]);
-  await sqlEssai(pgUrl, 'UPDATE "PARAM_partitions" SET revision = revision + 1 WHERE user_id = $1', [ctx.userId]);
+  await sqlEssai(pgUrl, 'UPDATE \"M_partitions\" SET revision = revision + 1 WHERE user_id = $1', [ctx.userId]);
   await operation(socle, ctx, { direction: 'charge', amount: 1, date: '2026-11-01' });
   assert.equal((await sqlEssai(pgUrl, 'SELECT label FROM "SY_users" WHERE id = $1', [ctx.userId]))[0].label, 'Modifié ailleurs');
   assert.equal((await sqlEssai(pgUrl, 'SELECT count(*)::int AS n FROM "MQ_operations" WHERE user_id = $1', [ctx.userId]))[0].n, 1);

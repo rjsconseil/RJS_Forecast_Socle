@@ -76,7 +76,7 @@ test("un projet qui a dépassé son enveloppe garde seulement le dépassement qu
   const r = await P.abandonProject(ctx, p.budgetId, { expectedRevision: budget().revision });
   assert.equal(r.detail.budget.allocationCents, 50000, "l'enveloppe ne descend pas sous ce qui a été réglé dans son cadre");
   const envId = socle.state.coreProjects[p.coreProjectId].envelopeId;
-  assert.equal(socle.state.envelopes[envId].amountCents, 50000, "FN_envelopes reste alignée sur le réglé");
+  assert.equal(socle.state.envelopes[envId].amountCents, 50000, "M_envelopes reste alignée sur le réglé");
   assert.equal(socle.state.envelopeOverruns[overrun.id].status, "approved");
   assert.equal(socle.state.envelopeOverruns[overrun.id].amountCents, 20000, "le dépassement est ramené au réglé au-delà de l'enveloppe");
   assert.equal(r.abandonment.releasedCents, 10000);

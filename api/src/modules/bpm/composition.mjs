@@ -1,5 +1,5 @@
 // Accès de BPM à sa composition, à sa liaison de cycle et à ses clôtures (lectures de ses propres natures).
-import { objectsWith } from '../../socle/indexes.mjs';
+import { objectsWith } from '../../moteur/m_stockage/m_index_memoire.mjs';
 export const compositionOf = (state, userId) => objectsWith(state.bpmCompositions, 'userId', userId)[0] ?? null;
 export const cycleOf = (state, compositionId) => objectsWith(state.cycleLinks, 'bpmCompositionId', compositionId)[0] ?? null;
 /**

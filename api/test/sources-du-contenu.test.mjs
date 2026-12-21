@@ -5,7 +5,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { appelsDesTextes, entreesDeLObjet, rangerLaValeur, SOURCES, sourcesDesTextes } from '../src/socle/rjsf-texte/sources.mjs';
+import '../../shared/produit/diagnostics.mjs';
+import '../src/produit/champs.mjs';
+import { appelsDesTextes, entreesDeLObjet, rangerLaValeur, SOURCES, sourcesDesTextes } from '../src/moteur/m_services/m_texte/m_sources.mjs';
 
 test('sources du contenu : les entrées d’un objet de valeurs', () => {
   assert.deepEqual(entreesDeLObjet('{ nom: a.b, total: x | cents, n }'), [

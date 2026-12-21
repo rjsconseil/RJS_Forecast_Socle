@@ -1,0 +1,53 @@
+// CODE D'INSTALLATION DU MOTEUR — version de l'installation (empreinte SHA-256 des scripts du dépôt).
+// Écrite dans M_store (« @installation ») ; le site la vérifie à l'ouverture.
+import { createHash } from 'node:crypto';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { join, relative } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+export const CLE_VERSION = '@installation';
+const RACINE = fileURLToPath(new URL('..', import.meta.url));
+const DOSSIERS = ['moteur', 'objets', 'schema', 'installation'];
+const FICHIERS_PARTAGES = [
+  '../shared/moteur/m_etats.mjs',
+  '../shared/moteur/m_diagnostics.mjs',
+  '../shared/moteur/m_listes.mjs',
+  '../shared/produit/etats.mjs',
+  '../shared/produit/diagnostics.mjs',
+  '../shared/produit/listes.mjs',
+  '../api/src/produit/champs.mjs',
+  '../api/src/produit/calculs/budget.mjs',
+  '../api/src/produit/calculs/cycle.mjs',
+  '../api/src/produit/calculs/financement.mjs',
+  '../api/src/produit/calculs/patrimoine.mjs',
+  '../api/src/produit/calculs/projets.mjs',
+  '../api/src/modules/bpm/metrics.mjs',
+  '../api/src/moteur/m_reglages/m_seuils.mjs',
+  '../api/src/moteur/m_reglages/m_formats.mjs',
+  '../api/src/moteur/m_reglages/m_apparence.mjs',
+  '../api/src/moteur/m_reglages/m_vocabulaire.mjs',
+];
+
+function fichiers(dossier) {
+  if (!existsSync(dossier)) return [];
+  return readdirSync(dossier, { withFileTypes: true }).flatMap((e) => {
+    const chemin = join(dossier, e.name);
+    if (e.isDirectory()) return fichiers(chemin);
+    return /\.(sql|mjs)$/.test(e.name) ? [chemin] : [];
+  });
+}
+
+let memo = null;
+
+/** Version des scripts d'installation présents dans le dépôt. */
+export function versionInstallation() {
+  if (memo) return memo;
+  const hash = createHash('sha256');
+  const liste = [
+    ...DOSSIERS.flatMap((d) => fichiers(join(RACINE, d))).map((f) => relative(RACINE, f).split('\\').join('/')),
+    ...FICHIERS_PARTAGES.filter((f) => existsSync(join(RACINE, f))),
+  ].sort();
+  for (const f of liste) hash.update(f).update('\0').update(readFileSync(join(RACINE, f))).update('\0');
+  memo = hash.digest('hex');
+  return memo;
+}

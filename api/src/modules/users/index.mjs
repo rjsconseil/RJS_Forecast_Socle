@@ -1,10 +1,10 @@
 // Gestion des utilisateurs (transverse). Un user porte un type (individuel, famille…) qui
 // conditionne notamment les centres de coût standards du Budget. Sa création déclenche la
 // composition initiale enregistrée par le niveau applicatif (BPM) : tout ou rien.
-import { fail } from '../../socle/errors.mjs';
-import { tous } from '../../socle/indexes.mjs';
-import { expectedRevisionOf, text } from '../../socle/validation.mjs';
-import { hashPassword, normalizeLogin, verifyDecoy, verifyPassword } from '../../socle/auth.mjs';
+import { fail } from '../../moteur/m_erreurs.mjs';
+import { tous } from '../../moteur/m_stockage/m_index_memoire.mjs';
+import { expectedRevisionOf, text } from '../../moteur/m_validation.mjs';
+import { hashPassword, normalizeLogin, verifyDecoy, verifyPassword } from '../../moteur/m_services/m_auth.mjs';
 
 const userTypesOf = (socle, state) => socle.parameters.value(state, 'users.types');
 
@@ -14,7 +14,7 @@ export default {
   level: 0,
   dependsOn: [],
   kinds: {
-    user: { collection: 'users', prefix: 'usr', label: 'User' },
+    user: { collection: 'users', prefix: 'usr', label: 'User', selfOwned: true },
     // Identifiants de connexion : adresse e-mail (unique sur tout le site) et empreinte du mot de passe, jamais lus par
     // les autres modules ; rangés dans la partition de leur user.
     credential: { collection: 'credentials', prefix: 'crd', label: 'Identifiants de connexion', references: { userId: { kind: 'user', required: true } } },

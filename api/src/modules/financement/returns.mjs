@@ -1,7 +1,7 @@
 // Paramétrage des retours et rattachement de leur écriture au domaine cible.
-import { fail } from '../../socle/errors.mjs';
-import { today } from '../../socle/clock.mjs';
-import { date, expectedRevisionOf, money, oneOf, text } from '../../socle/validation.mjs';
+import { fail } from '../../moteur/m_erreurs.mjs';
+import { today } from '../../moteur/m_horloge.mjs';
+import { date, expectedRevisionOf, money, oneOf, text } from '../../moteur/m_validation.mjs';
 import { RETURN_CADENCES, isActiveReturn, isTriggeredReturn } from './api.mjs';
 import { targetAdapterOf } from './targets.mjs';
 import { returnView, returnsOfEnvelope } from './views.mjs';

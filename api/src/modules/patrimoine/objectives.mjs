@@ -1,5 +1,5 @@
 // Objectifs et hypothèses patrimoniales : services du middleware, utilisables sans BPM.
-import { fail } from '../../socle/errors.mjs';
+import { fail } from '../../moteur/m_erreurs.mjs';
 import {
   date,
   expectedRevisionOf,
@@ -8,12 +8,12 @@ import {
   oneOf,
   percent,
   text,
-} from '../../socle/validation.mjs';
-import { anneeDe, euros } from '../../socle/clock.mjs';
+} from '../../moteur/m_validation.mjs';
+import { anneeDe, euros } from '../../moteur/m_horloge.mjs';
 import { CADENCES } from '../cycle/api.mjs';
 import { GOAL_TYPES, project } from './projection.mjs';
-import { calcul } from '../../socle/calc/catalogue/index.mjs';
-import { seuilEnVigueur } from '../../socle/seuils.mjs';
+import { calcul } from '../../produit/calculs/index.mjs';
+import { seuilEnVigueur } from '../../moteur/m_reglages/m_seuils.mjs';
 // Horizon et inflation par défaut : réglés dans Réglages › Paramètres du site › Bornes de saisie (lus à chaque usage).
 export const DEFAULT_PROJECTION = {
   get horizonYears() { return seuilEnVigueur('defautHorizon'); },

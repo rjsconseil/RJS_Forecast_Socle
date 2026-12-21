@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { makeSocle, rejects } from './helpers.mjs';
-import { LISTES_SYSTEME, listeSysteme, reinitialiserListes } from '../src/socle/listes-systeme.mjs';
+import { LISTES_SYSTEME, listeSysteme, reinitialiserListes } from '../src/moteur/m_reglages/m_listes_systeme.mjs';
 import { TASK_STATUS_LABEL } from '../src/modules/core/rules.mjs';
 import { CADENCE_LABEL } from '../src/modules/cycle/cadences.mjs';
 
@@ -80,7 +80,7 @@ test('contrôle des listes : aucune table de libellés écrite en dur au-delà d
 });
 
 test('listes réglées alignées sur le code : une valeur retirée disparaît, une valeur ajoutée prend son libellé d’origine', async () => {
-  const { alignerSurLOrigine } = await import('../src/socle/listes-systeme.mjs');
+  const { alignerSurLOrigine } = await import('../src/moteur/m_reglages/m_listes_systeme.mjs');
   const origine = [{ cle: 'a', libelle: 'A' }, { cle: 'b', libelle: 'B' }, { cle: 'c', libelle: 'C' }];
   const regle = [{ cle: 'b', libelle: 'Bé' }, { cle: 'retiree', libelle: 'Ancienne' }, { cle: 'a', libelle: 'Ah' }];
   assert.deepEqual(alignerSurLOrigine(regle, origine), [{ cle: 'b', libelle: 'Bé' }, { cle: 'a', libelle: 'Ah' }, { cle: 'c', libelle: 'C' }]);

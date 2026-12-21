@@ -9,14 +9,14 @@
 import { evaluerDiagnostic } from './diagnostic.mjs';
 import { inRegime, linkedProjectBudgets } from '../budget/api.mjs';
 import { isNearCap } from '../budget/api.mjs';
-import { jaugesOf, seuilOf } from '../../socle/seuils.mjs';
+import { jaugesOf, seuilOf } from '../../moteur/m_reglages/m_seuils.mjs';
 import { centerRefOf, essentialRefsOf, ESSENTIALS_PARAMETER, NATURE_LABEL, natureOf } from './natures.mjs';
 import { addDays, today } from '../budget/api.mjs';
 import { isRequestPending } from '../financement/api.mjs';
 import { openingStockCentsOf } from '../patrimoine/api.mjs';
-import { ETATS } from '../../../../shared/etats.mjs';
+import { ETATS } from '../../../../shared/produit/etats.mjs';
 import { cents } from './format.mjs';
-import { calcul } from '../../socle/calc/catalogue/index.mjs';
+import { calcul } from '../../produit/calculs/index.mjs';
 import { parcoursOf } from './parcours.mjs';
 import {
   atteint, DUE_ELEMENTS, eur, health, HEALTH_LABEL, joursDeLaPeriode, KEYS, lineOf, manqueSurLeBudgetInitial, OPEN,

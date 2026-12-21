@@ -6,8 +6,8 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createSiteServer } from '../../scripts/site-server.mjs';
-import { createSessions } from '../src/socle/auth.mjs';
-import { createMetricsCollector, resolveTrace } from '../src/socle/metrics-prometheus.mjs';
+import { createSessions } from '../src/moteur/m_services/m_auth.mjs';
+import { createMetricsCollector, resolveTrace } from '../src/moteur/m_services/m_prometheus.mjs';
 
 test('site-server : Cache-Control immutable sur empreintes base64url Angular 22, nonce CSP, /healthz, 403/405/502', async () => {
   const dist = mkdtempSync(join(tmpdir(), 'site-server-test-'));

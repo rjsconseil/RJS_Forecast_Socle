@@ -1,6 +1,6 @@
 // Routes HTTP de BPM : chaque adresse appelle une lecture ou une commande du module, rien d'autre.
 import { projectFundingSource } from '../budget/api.mjs';
-import { ETATS, PREDICATS_ETATS } from '../../../../shared/etats.mjs';
+import { ETATS, PREDICATS_ETATS } from '../../../../shared/produit/etats.mjs';
 
 export function bpmRoutes(socle) {
   const s = socle.modules.bpm;

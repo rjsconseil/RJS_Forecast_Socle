@@ -2,12 +2,12 @@
 // aperçu avant écriture. Mêmes lignes que le registre (budgetLines, dépenses validées des tâches) ; aucune lecture n'écrit.
 // BPM ne lit pas les catégories de dépense du middleware Budget (abandonnées le 22 nov. 2026, à reprendre quand cette
 // classification sera mûre) : leurs données restent conservées, mais aucun plafond ni aucune alerte ne les compte.
-import { DomainError, fail } from '../../socle/errors.mjs';
-import { date, money, oneOf } from '../../socle/validation.mjs';
+import { DomainError, fail } from '../../moteur/m_erreurs.mjs';
+import { date, money, oneOf } from '../../moteur/m_validation.mjs';
 import { CADENCES, PER_YEAR, STD, monthlyAverageCents, occurrenceDates, operationAccountingDateOf, operationRealizedDateOf, periodContaining, projectFundingSource, today } from '../budget/api.mjs';
-import { ETATS, PREDICATS_ETATS } from '../../../../shared/etats.mjs';
+import { ETATS, PREDICATS_ETATS } from '../../../../shared/produit/etats.mjs';
 import { cents } from './format.mjs';
-import { jaugesOf } from '../../socle/seuils.mjs';
+import { jaugesOf } from '../../moteur/m_reglages/m_seuils.mjs';
 import { clePoste } from './lectures.mjs';
 
 /** Mois entiers écoulés entre deux dates (AAAA-MM-JJ), jamais négatif. */

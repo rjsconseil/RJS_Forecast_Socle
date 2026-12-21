@@ -8,12 +8,12 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export async function carteDuDepot() {
-  const { createSocle } = await import('../api/src/socle/index.mjs');
+  const { createSocle } = await import('../api/src/moteur/m_index.mjs');
   const { SOCLE_MODULES } = await import('../api/src/modules/index.mjs');
-  const { carteDesReglages, clesConnues } = await import('../api/src/socle/carte-des-reglages.mjs');
-  const { TEXTES_DE_TOUT_LE_SITE, texteDuSite } = await import('../api/src/socle/rjsf-texte/index.mjs');
-  const { trousDe } = await import('../api/src/socle/rjsf-texte/moteur.mjs');
-  const { SEUIL_PARAMETERS } = await import('../api/src/socle/seuils.mjs');
+  const { carteDesReglages, clesConnues } = await import('../api/src/moteur/m_services/m_introspection/m_carte_reglages.mjs');
+  const { TEXTES_DE_TOUT_LE_SITE, texteDuSite } = await import('../api/src/moteur/m_services/m_texte/m_index.mjs');
+  const { trousDe } = await import('../shared/moteur/m_texte.mjs');
+  const { SEUIL_PARAMETERS } = await import('../api/src/moteur/m_reglages/m_seuils.mjs');
   const socle = await createSocle({ modules: SOCLE_MODULES, sansBase: true });
   try {
     return carteDesReglages(clesConnues({ parametres: [...socle.parameters.defs.keys()], textes: TEXTES_DE_TOUT_LE_SITE, trousDe, seuils: SEUIL_PARAMETERS, libelle: (cle) => texteDuSite(cle) }));

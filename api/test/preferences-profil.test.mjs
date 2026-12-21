@@ -2,7 +2,7 @@
 // chaque profil peut remplacer pour lui seul (table REG_profile_parameters, dans la partition du profil).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { tableOf } from '../src/socle/data/engines/tables.mjs';
+import { tableOf } from '../src/moteur/m_stockage/m_tables_noms.mjs';
 import { camille, makeSocle, makeUser, rejects } from './helpers.mjs';
 
 const PCT = 'format.pourcentage.decimales';

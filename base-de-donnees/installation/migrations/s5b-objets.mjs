@@ -3,10 +3,10 @@
 //   1. Restaure `data_revision` → `revision` sur chaque table qui portait l'ancienne colonne dupliquée ;
 //   2. Migre `provenance`, `"lastChange"`, `_forecast_json_nulls` (et les marqueurs d'ensembles vides `=champ` pour les
 //      détails) vers la table technique unique `"PARAM_objet_meta"` ;
-//   3. Migre les 3 champs JSONB de détails (`SY_credentials.revokedSessions`, `FN_envelopes.abandonment`,
+//   3. Migre les 3 champs JSONB de détails (`SY_credentials.revokedSessions`, `M_envelopes.abandonment`,
 //      `PT_patrimoines.corrections`) vers leurs tables enfants via `CALL "PROC_<table>"` (vérification de fidélité incluse).
 // Idempotent : sur une base déjà en S5b (sans `data_revision`, avec `PARAM_objet_meta` et tables de détails), ne fait rien.
-import { q } from '../../../api/src/socle/data/engines/tables.mjs';
+import { q } from '../../../api/src/moteur/m_stockage/m_tables_noms.mjs';
 import { DETAILS, DETAILS_PAR_PARENT } from '../../schema/details.mjs';
 import { colonnes, existe } from './introspection.mjs';
 
@@ -31,9 +31,9 @@ export const MIGRATION_S5B_OBJETS = {
   tablesMigrees: new Set(),
   colonnesMigrees: colonnesMigreesS5b,
   async executer({ ancienne, neuve, plan }) {
-    if (!(await existe(neuve, 'PARAM_objet_meta'))) return {};
+    if (!(await existe(neuve, 'M_objet_meta'))) return {};
     const tablesDuPlan = new Set(plan.map((t) => t.table));
-    const hasMetaAncienne = await existe(ancienne, 'PARAM_objet_meta');
+    const hasMetaAncienne = (await existe(ancienne, 'M_objet_meta')) || (await existe(ancienne, 'PARAM_objet_meta'));
 
     let revisions = 0;
     let meta = 0;
@@ -93,7 +93,7 @@ export const MIGRATION_S5B_OBJETS = {
             `);
             if (!taille) break;
             const ins = await neuve.query(`
-              INSERT INTO "PARAM_objet_meta" (table_name, object_id, user_id, provenance, "lastChange", null_fields)
+              INSERT INTO "M_objet_meta" (table_name, object_id, user_id, provenance, "lastChange", null_fields)
               SELECT $1, x.object_id, x.user_id, x.provenance, x."lastChange", x.null_fields
               FROM jsonb_to_recordset($2::jsonb) AS x(object_id text, user_id text, provenance jsonb, "lastChange" jsonb, null_fields text[])
               ON CONFLICT (table_name, object_id) DO UPDATE

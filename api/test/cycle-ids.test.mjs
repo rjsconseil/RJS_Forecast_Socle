@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { at, key, makeSocle, makeUser } from './helpers.mjs';
 import { CYCLE_ID_PATTERN, cycleIdOf, periodByKey, periodContaining } from '../src/modules/cycle/api.mjs';
-import { tableOf } from '../src/socle/data/engines/tables.mjs';
+import { tableOf } from '../src/moteur/m_stockage/m_tables_noms.mjs';
 
 const opened = (socle, cycleLinkId) =>
   Object.values(socle.state.cycles).filter((c) => c.cycleLinkId === cycleLinkId).sort((a, b) => a.rank - b.rank).map((c) => c.idCycle);
@@ -23,8 +23,8 @@ test('format MMMAA_NNNNN : mois où le cycle commence, année sur deux chiffres,
   assert.equal(cycleIdOf(first, first.index + 1), null, 'aucun ID avant le premier cycle');
 });
 
-test('les cycles sont rangés dans la section Cycles (CL_cycles)', () => {
-  assert.equal(tableOf('cycles'), 'CL_cycles');
+test('les cycles sont rangés dans la zone Moteur (M_cycles)', () => {
+  assert.equal(tableOf('cycles'), 'M_cycles');
 });
 
 test('ouverture : le premier cycle reçoit son ID avec l\'utilisateur, les suivants à leur ouverture, une seule fois', async () => {

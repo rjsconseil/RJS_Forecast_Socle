@@ -2,13 +2,13 @@
 // Source de vérité unique (Jalon F5) : zone Financement (`FN_envelopes`, `FN_envelope_overruns`,
 // `FN_envelope_requests`, `FN_envelope_returns`), `MP_core_projects.envelopeId` et `MP_tasks.allocatedShareCents`.
 // Aucune écriture ici ; les commandes vivent dans funding-commands.mjs / funding-project.mjs.
-import { DomainError, fail } from '../../socle/errors.mjs';
-import { booleen } from '../../socle/validation.mjs';
-import { objectsWith } from '../../socle/indexes.mjs';
-import { lectureEnVigueur } from '../../socle/data/lectures.mjs';
-import { listeSysteme } from '../../socle/listes-systeme.mjs';
-import { centsTexte, date } from '../../socle/format-chiffres.mjs';
-import { codesDe, ETATS, PREDICATS_ETATS } from '../../../../shared/etats.mjs';
+import { DomainError, fail } from '../../moteur/m_erreurs.mjs';
+import { booleen } from '../../moteur/m_validation.mjs';
+import { objectsWith } from '../../moteur/m_stockage/m_index_memoire.mjs';
+import { lectureEnVigueur } from '../../moteur/m_lectures/m_lectures.mjs';
+import { listeSysteme } from '../../moteur/m_reglages/m_listes_systeme.mjs';
+import { centsTexte, date } from '../../moteur/m_reglages/m_format_chiffres.mjs';
+import { codesDe, ETATS, PREDICATS_ETATS } from '../../../../shared/produit/etats.mjs';
 import { projectEnvelopeIdOf, taskAllocatedShareCentsOf } from '../core/api.mjs';
 import { isOpenRequest, isOverrunPending } from '../financement/api.mjs';
 import { effectiveOperationFundingSourceOf, operationAccountingDateOf } from './lines.mjs';

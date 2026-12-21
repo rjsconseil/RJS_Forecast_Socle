@@ -1,6 +1,6 @@
 // Migrations des données BPM, de la plus ancienne à la plus récente. Aucun montant ni identifiant n'est changé.
 import { cycleFields } from '../budget/api.mjs';
-import { tous } from '../../socle/indexes.mjs';
+import { tous } from '../../moteur/m_stockage/m_index_memoire.mjs';
 import { cycleOf } from './composition.mjs';
 
 export const BPM_MIGRATIONS = [

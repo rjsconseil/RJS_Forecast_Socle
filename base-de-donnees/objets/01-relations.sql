@@ -11,11 +11,11 @@ SELECT b.user_id,b.id,b.name,b.role,b.status,b."coreProjectId",p.title AS "proje
        e."amountCents" AS "allocationCents",e."hourlyRateCents"
 FROM "MB_budgets" b
 LEFT JOIN "MP_core_projects" p ON (p.user_id,p.id)=(b.user_id,b."coreProjectId")
-LEFT JOIN "FN_envelopes" e ON (e.user_id,e.id)=(p.user_id,p."envelopeId")
+LEFT JOIN "M_envelopes" e ON (e.user_id,e.id)=(p.user_id,p."envelopeId")
 LEFT JOIN "MB_budgets" parent ON (parent.user_id,parent.id)=(b.user_id,b."parentBudgetId");
 
 -- Tâches. Une tâche est rattachée à son projet pour en afficher le titre et calculer le reste à faire.
--- Toute tâche reste listée, même si son projet n'est plus lisible (le contrôle "VIEW_PARAM_orphelins" le signale).
+-- Toute tâche reste listée, même si son projet n'est plus lisible (le contrôle "M_VIEW_orphelins" le signale).
 CREATE OR REPLACE VIEW "VIEW_MP_taches" AS
 SELECT t.user_id,t.id,t.title,t.status,t."projectId",p.title AS "projectTitle",
        t."startDate",t."dueDate",t."completedAt",t."plannedHours",t."spentHours",
@@ -68,8 +68,8 @@ CREATE OR REPLACE VIEW "VIEW_CL_cycles" AS
 SELECT c.user_id,c.id,c."cycleLinkId",c."idCycle",c."periodKey",c."periodStart",c."periodEnd",
        c."openedAt",c."closedAt",l."bpmCompositionId",m."coreProjectId",m."budgetId",m."patrimoineId",
        b.name AS "budgetName",p.label AS wealth_label
-FROM "CL_cycles" c
-LEFT JOIN "CL_cycle_links" l ON (l.user_id,l.id)=(c.user_id,c."cycleLinkId")
+FROM "M_cycles" c
+LEFT JOIN "M_cycle_links" l ON (l.user_id,l.id)=(c.user_id,c."cycleLinkId")
 LEFT JOIN "CL_bpm_compositions" m ON (m.user_id,m.id)=(l.user_id,l."bpmCompositionId")
 LEFT JOIN "MB_budgets" b ON (b.user_id,b.id)=(m.user_id,m."budgetId")
 LEFT JOIN "PT_patrimoines" p ON (p.user_id,p.id)=(m.user_id,m."patrimoineId");
@@ -77,31 +77,33 @@ LEFT JOIN "PT_patrimoines" p ON (p.user_id,p.id)=(m.user_id,m."patrimoineId");
 -- Clôtures. Une clôture verse le résultat du cycle au patrimoine par une capitalisation : on la rapproche de
 -- cette capitalisation (même patrimoine) pour vérifier que le montant versé égale le résultat. Une clôture sans
 -- versement (résultat nul, ancienne clôture) reste listée. Les projets dotés pendant la période sont lus dans
--- la table normalisée `CL_closure_projects` (zéro jsonb_array_elements).
+-- l'instantané figé `M_snapshot_items` (moteur M7 Live-or-Frozen).
 CREATE OR REPLACE VIEW "VIEW_CL_clotures" AS
 SELECT c.user_id,c.id,c."cycleLinkId",c."periodKey",c."periodStart",c."periodEnd",c."budgetId",
        c."patrimoineId",c."resultCents",c."capitalizationId",k."amountCents" AS transferred_cents,
        c."resultCents"-k."amountCents" AS transfer_gap_cents,
        allocation."allocatedNames",allocation."allocatedCount",allocation."allocatedCents"
-FROM "CL_closures" c
+FROM "M_closures" c
 LEFT JOIN "PT_capitalizations" k ON (k.user_id,k.id)=(c.user_id,c."capitalizationId") AND k."patrimoineId"=c."patrimoineId"
 CROSS JOIN LATERAL (
   SELECT count(*) AS "allocatedCount",string_agg(btrim(name),', ' ORDER BY pos) FILTER (WHERE pos<=3) AS "allocatedNames",
          coalesce(sum(amount),0) AS "allocatedCents"
-  FROM (SELECT p.name,p."allocationCents" AS amount,row_number() OVER (ORDER BY p.rang) AS pos
-        FROM "CL_closure_projects" p
-        WHERE (p.user_id,p."closureId")=(c.user_id,c.id) AND p."allocatedInPeriod") AS given
+  FROM (SELECT si.payload ->> 'name' AS name, (si.payload ->> 'allocationCents')::bigint AS amount,
+               row_number() OVER (ORDER BY si.rang) AS pos
+        FROM "M_snapshot_items" si
+        WHERE (si.user_id,si.snapshot_id,si.kind)=(c.user_id,c.id,'project')
+          AND coalesce((si.payload ->> 'allocatedInPeriod')::boolean, false)) AS given
 ) AS allocation;
 
--- Demandes de budget sur une enveloppe (`FN_envelope_requests`). Quand l'enveloppe porte un projet, on remonte son
--- budget et la tâche demandeuse ; quand la demande dépasse l'enveloppe, elle a ouvert un dépassement (`FN_envelope_overruns`)
+-- Demandes de budget sur une enveloppe (`M_envelope_requests`). Quand l'enveloppe porte un projet, on remonte son
+-- budget et la tâche demandeuse ; quand la demande dépasse l'enveloppe, elle a ouvert un dépassement (`M_envelope_overruns`)
 -- dont on montre l'état et le montant. Toute demande reste listée, avec ou sans dépassement.
 CREATE OR REPLACE VIEW "VIEW_MP_demandes" AS
 SELECT d.user_id,d.id,d."envelopeId",b.id AS "budgetId",b."projectTitle",
        CASE WHEN d."requesterType"='task' THEN d."requesterId" END AS "taskId",
        t.title AS "taskTitle",d.status,d."amountCents",d."requestedAt",d."decidedAt",
        o.id AS overrun_id,o.status AS overrun_status,o."amountCents" AS overrun_cents
-FROM "FN_envelope_requests" d
+FROM "M_envelope_requests" d
 LEFT JOIN "VIEW_MB_budgets" b ON (b.user_id,b."envelopeId")=(d.user_id,d."envelopeId") AND "FUNC_MB_budget_de_projet"(b.role)
 LEFT JOIN "MP_tasks" t ON (t.user_id,t.id)=(d.user_id,d."requesterId") AND d."requesterType"='task'
-LEFT JOIN "FN_envelope_overruns" o ON (o.user_id,o.id)=(d.user_id,d."overrunId") AND o."envelopeId"=d."envelopeId";
+LEFT JOIN "M_envelope_overruns" o ON (o.user_id,o.id)=(d.user_id,d."overrunId") AND o."envelopeId"=d."envelopeId";

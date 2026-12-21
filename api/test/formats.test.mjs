@@ -30,7 +30,7 @@ test('formats des chiffres : valeurs d’origine, réglage global, garde-fous et
 test('formats des chiffres : le serveur écrit ses montants et ses dates selon les mêmes réglages que le site', async () => {
   const { socle } = await makeSocle();
   const admin = socle.modules.administration;
-  const { centsTexte, date, eurosAbreges, pourcentage, formatsEnVigueur } = await import('../src/socle/format-chiffres.mjs');
+  const { centsTexte, date, eurosAbreges, pourcentage, formatsEnVigueur } = await import('../src/moteur/m_reglages/m_format_chiffres.mjs');
   const { fmt, frDate } = await import('../src/modules/bpm/format.mjs');
   // Formats d'origine : mêmes écritures qu'avant (espaces simples dans les phrases du serveur).
   assert.equal(fmt(123450), '1 234,50 €');
@@ -62,13 +62,13 @@ test('contrôle des formats : les écritures de chiffres hors des formats régl�
   const releve = releveFormats();
   assert.deepEqual(verifier(releve), []);
   assert.ok(releve.length <= plafond());
-  assert.ok(!releve.some((r) => r.fichier === 'web/src/app/core/format.ts' || r.fichier === 'api/src/socle/format-chiffres.mjs'), 'les deux formateurs réglés ne sont pas comptés');
+  assert.ok(!releve.some((r) => r.fichier === 'web/src/app/core/format.ts' || r.fichier === 'api/src/moteur/m_reglages/m_format_chiffres.mjs'), 'les deux formateurs réglés ne sont pas comptés');
   assert.ok(!releve.some((r) => r.fichier.startsWith('api/src/modules/bpm/')), 'le serveur BPM écrit ses montants par les formats réglés');
   assert.match(verifier([...releve, ...Array.from({ length: plafond() + 1 - releve.length }, () => ({}))])[0], /plus que le plafond/);
 });
 
 test('format des heures : « 14 h 05 » à l’origine, « 14:05 » au choix, refusé hors des deux styles', async () => {
-  const { heure, appliquerFormats, FORMATS_ORIGINE } = await import('../src/socle/format-chiffres.mjs');
+  const { heure, appliquerFormats, FORMATS_ORIGINE } = await import('../src/moteur/m_reglages/m_format_chiffres.mjs');
   const t = new Date(2026, 10, 3, 9, 5);
   appliquerFormats(FORMATS_ORIGINE);
   assert.equal(heure(t), '9 h 05');

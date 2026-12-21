@@ -48,14 +48,16 @@ export async function releverCible(adresse, archive = false) {
   if (!/^[a-zA-Z0-9_]+$/.test(base) || base.length > (archive ? 63 : 43) || /^(postgres|template[01])$/i.test(base)
     || ['options', 'database', 'dbname'].some(k => url.searchParams.has(k))) throw new Error('Cible de migration ambiguë.');
   return avecBase(adresse, async client => {
+    const { rows: [p] } = await client.query(`SELECT to_regclass('"M_store"') IS NOT NULL AS m`);
+    const prefix = p.m ? 'M' : 'PARAM';
     const { rows: [r] } = await client.query(`
       SELECT current_database() AS base, oid, current_user AS role,
         (SELECT count(*)::int FROM pg_stat_activity WHERE datname = current_database() AND pid <> pg_backend_pid() AND backend_type = 'client backend') AS sessions,
-        (SELECT value FROM "PARAM_store" WHERE key = '@installation') AS version,
-        (SELECT max(seq) FROM "PARAM_journal") AS seq,
-        (SELECT count(*) FROM "PARAM_journal") AS lignes,
+        (SELECT value FROM "${prefix}_store" WHERE key = '@installation') AS version,
+        (SELECT max(seq) FROM "${prefix}_journal") AS seq,
+        (SELECT count(*) FROM "${prefix}_journal") AS lignes,
         (SELECT json_agg(p ORDER BY p.user_id) FROM
-          (SELECT user_id, revision::text, updated_at FROM "PARAM_partitions") p) AS revisions,
+          (SELECT user_id, revision::text, updated_at FROM "${prefix}_partitions") p) AS revisions,
         (SELECT ARRAY[tup_inserted::text, tup_updated::text, tup_deleted::text, stats_reset::text]::text FROM pg_stat_database WHERE datname = current_database()) AS compteurs
       FROM pg_database WHERE datname = current_database()`);
     if (r.base !== base || r.sessions !== 0) throw new Error('Mauvaise base ou connexions encore actives.');

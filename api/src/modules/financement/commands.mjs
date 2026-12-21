@@ -3,9 +3,9 @@
 // - Aucune référence statique à un domaine consommateur : les effets côté cible passent par `financementTargets`
 //   et la période de facturation par `financementPeriod`.
 // - Toutes les écritures passent par Object Management (`om.create`, `om.update`, `om.completeReference`).
-import { fail } from '../../socle/errors.mjs';
-import { today } from '../../socle/clock.mjs';
-import { expectedRevisionOf, text } from '../../socle/validation.mjs';
+import { fail } from '../../moteur/m_erreurs.mjs';
+import { today } from '../../moteur/m_horloge.mjs';
+import { expectedRevisionOf, text } from '../../moteur/m_validation.mjs';
 import { isEnvelopeAbandoned, isEnvelopeClosed } from './api.mjs';
 import { targetAdapterOf } from './targets.mjs';
 import { abandonPlanOf, abandonPreviewOf, envelopeDetail } from './views.mjs';

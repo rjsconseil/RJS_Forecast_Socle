@@ -2,11 +2,11 @@
 // liens contrôlés vers le noyau, cloisonnement par user, instanciation idempotente (docs/ARCHITECTURE.md §20.2).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createSocle } from '../src/socle/index.mjs';
-import { ouvrirBaseEssai } from '../../base-de-donnees/installation/base-essai.mjs';
+import { createSocle } from '../src/moteur/m_index.mjs';
+import { ouvrirBaseEssai } from '../../base-de-donnees/moteur/m_base_essai.mjs';
 import { SOCLE_MODULES } from '../src/modules/index.mjs';
 import { createApplicationsModule } from '../src/modules/applications/index.mjs';
-import { tableOf } from '../src/socle/data/engines/tables.mjs';
+import { tableOf } from '../src/moteur/m_stockage/m_tables_noms.mjs';
 import { key, makeUser, vue } from './helpers.mjs';
 
 const ESSAI = {

@@ -5,11 +5,11 @@
 // - financé par le PATRIMOINE : le règlement réduit le patrimoine à date dès sa validation, hors résultat du cycle.
 // Les postes du quotidien n'y figurent jamais : ils sont toujours portés par le budget du cycle.
 // Aucune lecture n'écrit ; les montants viennent des mêmes règles que les bilans (règlements validés, date comptable).
-import { entierDAdresse } from '../../socle/validation.mjs';
-import { agregat } from '../../socle/calc/catalogue/index.mjs';
+import { entierDAdresse } from '../../moteur/m_validation.mjs';
+import { agregat } from '../../produit/calculs/index.mjs';
 import { periodByIndex, sum } from '../budget/api.mjs';
-import { ETATS } from '../../../../shared/etats.mjs';
-import { CODES_LISTES } from '../../../../shared/listes.mjs';
+import { ETATS } from '../../../../shared/produit/etats.mjs';
+import { CODES_LISTES } from '../../../../shared/produit/listes.mjs';
 
 export const SOURCES_DE_FINANCEMENT = [ETATS.source.cycle, ETATS.source.patrimoine];
 const CYCLES_PAR_DEFAUT = 3;

@@ -42,7 +42,7 @@ Le menu principal reste au-dessus des réglages et de RJSF TM. Il reprend la der
 
 La zone [Réglages](../web/src/app/reglages/reglages.routes.ts) est servie sous `/reglages`, avec les droits de l'utilisateur. Les liens historiques sous `/bpm-astra/reglages` restent utilisables. La [présentation commune](../web/src/app/presentation/styles) s'applique via `data-presentation="forecast"`. Les classes CSS internes compatibles avec Astra restent utilisables.
 
-Les clés de texte communes aux écrans ont été regroupées par fonction. Les [anciens préfixes](../api/src/socle/rjsf-texte/cles-historiques.mjs) sont convertis à la lecture des personnalisations, sans réécrire leur historique. La clé publique `libelle.bpm.bilans.enveloppe-attribuee` reste stable pour le contrat des enveloppes. Les textes partagés restent dans le standard. Les différences propres à l'interface sont dans le catalogue de Mon projet de vie.
+Les clés de texte communes aux écrans ont été regroupées par fonction. Les [anciens préfixes](../api/src/moteur/m_services/m_texte/m_cles_historiques.mjs) sont convertis à la lecture des personnalisations, sans réécrire leur historique. La clé publique `libelle.bpm.bilans.enveloppe-attribuee` reste stable pour le contrat des enveloppes. Les textes partagés restent dans le standard. Les différences propres à l'interface sont dans le catalogue de Mon projet de vie.
 
 Après modification des textes ou des déclarations de page, lancer `npm run textes:site`. Les libellés des déclarations sont disponibles dès le démarrage. L'API fournit le contenu en vigueur. Le catalogue d'origine complet est un module chargé à la demande par les réglages ou en secours, notamment si le serveur demande une authentification.
 

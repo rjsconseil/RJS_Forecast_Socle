@@ -4,16 +4,16 @@
 // administrée (`metric.<clé>`) et dont l'explication remonte jusqu'aux objets sources.
 import { BPM_VARIABLES } from './variables.mjs';
 import { bpmConsommationsLectures, bpmLectures } from './lectures.mjs';
-import { fail } from '../../socle/errors.mjs';
-import { objectsWith } from '../../socle/indexes.mjs';
+import { fail } from '../../moteur/m_erreurs.mjs';
+import { M_EXT_L_figer, m_lignesInstantane } from '../../moteur/m_cycles/m_snapshots.mjs';
 import { today } from '../budget/api.mjs';
-import { joursRestants } from '../../socle/clock.mjs';
+import { joursRestants } from '../../moteur/m_horloge.mjs';
 import { cents, euros } from './format.mjs';
 import { createReads } from './reads.mjs';
 import { createLife } from './life.mjs';
 import { createBilans } from './bilans.mjs';
 import { createMeteo } from './meteo.mjs';
-import { seuilOf } from '../../socle/seuils.mjs';
+import { seuilOf } from '../../moteur/m_reglages/m_seuils.mjs';
 import { createCalendarSources } from './calendar-sources.mjs';
 import { closuresOf, compositionOf, cycleOf, cyclePeriodsOf } from './composition.mjs';
 import { ensureCyclePeriods } from './cycle-ids.mjs';
@@ -28,8 +28,11 @@ import { preparationOf, cycleState as cycleStateCalcule, metricContext, closingC
 import { bpmCompositions, bpmExtensions } from './extensions.mjs';
 import { principalCommands } from './principal.mjs';
 import { bpmInspection } from './inspection.mjs';
-import { ETATS, PREDICATS_ETATS } from '../../../../shared/etats.mjs';
-import { CODES_LISTES } from '../../../../shared/listes.mjs';
+import { ETATS, PREDICATS_ETATS } from '../../../../shared/produit/etats.mjs';
+import { CODES_LISTES } from '../../../../shared/produit/listes.mjs';
+import { m_declarerParametreFamille } from '../../moteur/m_reglages/m_droits.mjs';
+
+m_declarerParametreFamille('bpm.chargesIndispensables', 'formats');
 
 export default {
   id: 'bpm',
@@ -61,18 +64,6 @@ export default {
         patrimoineId: { kind: 'patrimoine', required: true },
         capitalizationId: { kind: 'capitalization' },
       },
-    },
-    closureCap: {
-      collection: 'closureCaps',
-      prefix: 'clcp',
-      label: 'Plafond figé de clôture',
-      references: { closureId: { kind: 'closure', required: true } },
-    },
-    closureProject: {
-      collection: 'closureProjects',
-      prefix: 'clpr',
-      label: 'Projet figé de clôture',
-      references: { closureId: { kind: 'closure', required: true } },
     },
     closingDecision: {
       collection: 'closingDecisions',
@@ -145,12 +136,12 @@ export default {
         });
     }
 
-    /** Carte `{ [costCenterRef]: capCents }` des plafonds figés d'une clôture (table `CL_closure_caps`). */
+    /** Carte `{ [costCenterRef]: capCents }` des plafonds figés d'une clôture (instantané moteur M7 `M_snapshot_items`). */
     function closureCapsMapOf(state, closureId) {
-      if (!closureId || !state?.closureCaps) return {};
+      if (!closureId) return {};
       const out = {};
-      for (const row of objectsWith(state.closureCaps, 'closureId', closureId)) {
-        if (row.capCents != null) out[row.costCenterRef] = row.capCents;
+      for (const row of m_lignesInstantane(state, 'closure', closureId, 'cap')) {
+        if (row.payload?.capCents != null) out[row.item_key] = row.payload.capCents;
       }
       return out;
     }
@@ -282,25 +273,37 @@ export default {
         bilan,
         ...(journey ? { journey } : {}),
       });
-      for (const [costCenterRef, capCents] of Object.entries(frozenCaps)) {
-        om.create(tx, 'closureCap', { closureId: closure.id, costCenterRef, capCents });
-      }
-      for (const [idx, p] of (bilan.projects ?? []).entries()) {
-        om.create(tx, 'closureProject', {
-          closureId: closure.id,
-          rang: idx + 1,
-          fundingSource: p.fundingSource ?? ETATS.source.cycle,
-          budgetId: p.budgetId,
-          coreProjectId: p.coreProjectId ?? null,
-          name: p.name ?? '',
-          paidCents: p.paidCents ?? 0,
-          paymentCount: p.paymentCount ?? 0,
-          allocationCents: p.allocationCents ?? null,
-          allocationDate: p.allocationDate ?? null,
-          allocatedInPeriod: Boolean(p.allocatedInPeriod),
-          paidToDateCents: p.paidToDateCents ?? 0,
-        });
-      }
+      M_EXT_L_figer(tx, {
+        id: closure.id,
+        scope: 'closure',
+        entityId: closure.id,
+        payload: { cycleLinkId: cycle.id, periodKey: period.key, resultCents },
+        items: [
+          ...Object.entries(frozenCaps).map(([costCenterRef, capCents], idx) => ({
+            kind: 'cap',
+            item_key: costCenterRef,
+            rang: idx + 1,
+            payload: { capCents },
+          })),
+          ...(bilan.projects ?? []).map((p, idx) => ({
+            kind: 'project',
+            item_key: `${idx + 1}:${p.budgetId ?? ''}`,
+            rang: idx + 1,
+            payload: {
+              fundingSource: p.fundingSource ?? ETATS.source.cycle,
+              budgetId: p.budgetId,
+              coreProjectId: p.coreProjectId ?? null,
+              name: p.name ?? '',
+              paidCents: p.paidCents ?? 0,
+              paymentCount: p.paymentCount ?? 0,
+              allocationCents: p.allocationCents ?? null,
+              allocationDate: p.allocationDate ?? null,
+              allocatedInPeriod: Boolean(p.allocatedInPeriod),
+              paidToDateCents: p.paidToDateCents ?? 0,
+            },
+          })),
+        ],
+      });
       const cap = socle.modules.patrimoine.buildCapitalization(tx, {
         patrimoineId: comp.patrimoineId,
         amountCents: resultCents,

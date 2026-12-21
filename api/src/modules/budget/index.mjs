@@ -3,14 +3,14 @@
 // Il fournit les variables sources des calculs ; il ne présente aucun chiffre lui-même.
 // Ses interfaces sont des interfaces de test : la création métier passe par le niveau applicatif.
 import { projectVariables, fundingChecks } from './project-analysis.mjs';
-import { tous } from '../../socle/indexes.mjs';
+import { tous } from '../../moteur/m_stockage/m_index_memoire.mjs';
 import { budgetConsommationsLectures, budgetLectures } from './lectures.mjs';
-import { fail } from '../../socle/errors.mjs';
-import { check } from '../../socle/object-management/inspect.mjs';
-import { entierPositif, integer, money, oneOf, text } from '../../socle/validation.mjs';
+import { fail } from '../../moteur/m_erreurs.mjs';
+import { check } from '../../moteur/m_objets/m_inspecteur.mjs';
+import { entierPositif, integer, money, oneOf, text } from '../../moteur/m_validation.mjs';
 import { TASK_COST_MODES, essentielDe } from './funding-rules.mjs';
 import { budgetLines, CAP_LEVEL_PCT, capLevelOf, capReport, costCenterRefOf, isNearCap, NEAR_CAP_USED_PCT, periodSum } from './lines.mjs';
-import { ETATS, PREDICATS_ETATS } from '../../../../shared/etats.mjs';
+import { ETATS, PREDICATS_ETATS } from '../../../../shared/produit/etats.mjs';
 export { budgetLines, CAP_LEVEL_PCT, capLevelOf, capReport, isNearCap, NEAR_CAP_USED_PCT };
 import { createFunding } from './funding-commands.mjs';
 import { fundingExtensions } from './funding-extensions.mjs';
@@ -21,7 +21,10 @@ import { createBudgetGuards } from './guards.mjs';
 import { operationCommands } from './operations.mjs';
 import { recurrenceCommands } from './recurrence-commands.mjs';
 import { capsMapOf, structureCommands } from './structure.mjs';
-import { limiteDeStructure } from '../../socle/seuils.mjs';
+import { limiteDeStructure } from '../../moteur/m_reglages/m_seuils.mjs';
+import { m_declarerParametreFamille } from '../../moteur/m_reglages/m_droits.mjs';
+
+m_declarerParametreFamille('budget.centresStandards', 'formats');
 
 /** Limite de structure (montrée dans Réglages) : nombre de périodes d'un objectif de surplus. */
 const PERIODES_SURPLUS = limiteDeStructure('objectif.periodesSurplus');
@@ -45,9 +48,78 @@ const DEFAULT_STANDARD_CENTERS = [
 
 export default {
   id: 'budget',
-  // Lectures nommées : chaque lot calculé par la base, déclaré ici (socle/data/lectures.mjs).
+  // Lectures nommées : chaque lot calculé par la base, déclaré ici (m_lectures.mjs).
   lectures: budgetLectures,
   consommationsLectures: budgetConsommationsLectures,
+  // Pistons d'admission M_EXT_0_* vers les organes moteur M6→M9 (DAG étage 0).
+  M_EXT_sql: [
+    {
+      bus: 'M_EXT_0_mouvements',
+      tablesRequises: ['MQ_operations'],
+      sql: `SELECT o.user_id, o.id, o."budgetId" AS conteneur_id,
+                   CASE WHEN o."taskId" IS NOT NULL THEN 'task'::text END AS element_type,
+                   o."taskId" AS element_id,
+                   o.direction AS sens, o."realizedAmountCents" AS montant, o."amountCents" AS montant_prevu,
+                   o.date AS date_prevue, o."realizedDate" AS date_effective,
+                   coalesce(o."accountingDate", o."realizedDate") AS date_imputation,
+                   (o.status = 'realized') AS regle, (o.status IN ('planned', 'realized')) AS compte,
+                   (o.status = 'cancelled') AS annule, coalesce(o."fundingSource", o."plannedFundingSource") AS source_financement,
+                   coalesce(o."costCenterId", CASE WHEN o."standardCostCenter" IS NOT NULL THEN 'std:' || o."standardCostCenter" END) AS poste_ref,
+                   o.label AS libelle, o."recurrenceId" AS serie_id, o."occurrenceDate" AS occurrence_date,
+                   coalesce(o."independentIncome", false) AS gain_independant, 'MQ_operations'::text AS origin_table
+            FROM "MQ_operations" o`,
+    },
+    {
+      bus: 'M_EXT_0_series',
+      tablesRequises: ['MB_recurrences'],
+      sql: `SELECT r.user_id, r.id, r."budgetId" AS conteneur_id,
+                   CASE WHEN r."taskId" IS NOT NULL THEN 'task'::text END AS element_type,
+                   r."taskId" AS element_id,
+                   r.direction AS sens, r."amountCents" AS montant, r.cadence,
+                   r."firstDate" AS date_debut, r."endDate" AS date_fin, r."cancelledAt" AS annulee,
+                   NULL::text AS source_financement,
+                   coalesce(r."costCenterId", CASE WHEN r."standardCostCenter" IS NOT NULL THEN 'std:' || r."standardCostCenter" END) AS poste_ref,
+                   r.label AS libelle, 'MB_recurrences'::text AS origin_table
+            FROM "MB_recurrences" r`,
+    },
+    {
+      bus: 'M_EXT_0_evenements',
+      tablesRequises: ['MQ_operations'],
+      sql: `SELECT o.user_id, o.id, 'operation'::text AS sorte, o.date AS date_evt, o.label AS libelle,
+                   o.status AS statut, o."budgetId" AS conteneur_id, o."taskId" AS element_id,
+                   CASE WHEN o.status = 'realized' THEN coalesce(o."realizedAmountCents", o."amountCents") ELSE o."amountCents" END AS montant
+            FROM "MQ_operations" o
+            WHERE o.status IN ('planned', 'realized')`,
+    },
+    {
+      bus: 'M_EXT_0_liens_enveloppes',
+      tablesRequises: ['M_envelopes', 'MP_core_projects', 'MB_budgets'],
+      sql: `SELECT e.user_id, e.id AS enveloppe_id, b.id AS conteneur_id
+            FROM "M_envelopes" e
+            JOIN "MP_core_projects" p ON (p.user_id, p."envelopeId") = (e.user_id, e.id)
+            JOIN "MB_budgets" b ON (b.user_id, b."coreProjectId") = (p.user_id, p.id) AND b.role = 'standard'
+            WHERE e."targetType" = 'coreProject'`,
+    },
+    {
+      bus: 'M_EXT_0_elements',
+      tablesRequises: ['M_envelopes', 'MP_core_projects', 'MP_tasks'],
+      sql: `SELECT e.user_id, e.id AS enveloppe_id, 'task'::text AS element_type, t.id AS element_id,
+                   t."allocatedShareCents" AS part_allouee, t."plannedHours" AS unite_prevue,
+                   coalesce(t."spentHours", 0) AS unite_passee, (t.status = 'done') AS termine,
+                   t."budgetGaugeCents" AS jauge_stockee, t."effectiveSpentCents" AS depense_stockee
+            FROM "M_envelopes" e
+            JOIN "MP_core_projects" p ON (p.user_id, p."envelopeId") = (e.user_id, e.id)
+            JOIN "MP_tasks" t ON (t.user_id, t."projectId") = (p.user_id, p.id)
+            WHERE e."targetType" = 'coreProject'`,
+    },
+    {
+      bus: 'M_EXT_0_taxonomie',
+      tablesRequises: ['MB_cost_centers'],
+      sql: `SELECT c.user_id, c.id AS ref, c.id AS cle, c.label AS libelle, c.direction AS sens,
+                   (1000000 + c.ord)::integer AS ordre, 'MB_cost_centers'::text AS origin_table
+            FROM "MB_cost_centers" c`,
+    },
+  ],
   label: 'Budget Management',
   level: 2,
   role: 'metier',

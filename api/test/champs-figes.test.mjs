@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { camille, makeSocle, makeUser, rejects, sansPointDeDepart } from './helpers.mjs';
-import { champsFigesDe, garderFige } from '../src/socle/champs-figes.mjs';
+import { champsFigesDe, garderFige } from '../src/moteur/m_reglages/m_champs_figes.mjs';
 
 test('les modules déclarent leurs champs figés : le point de départ du patrimoine (montant et date)', async () => {
   const { socle } = await makeSocle();
@@ -90,7 +90,7 @@ test('l’administration corrige un champ figé avec un motif ; l’objet garde 
 });
 
 test('les routes des champs figés sont réservées à l’administration : aucune famille de réglages ne les ouvre', async () => {
-  const { familleDeLaRoute } = await import('../src/socle/droits-reglages.mjs');
+  const { familleDeLaRoute } = await import('../src/moteur/m_reglages/m_droits.mjs');
   assert.equal(familleDeLaRoute('GET', '/api/admin/champs-figes'), null);
   assert.equal(familleDeLaRoute('POST', '/api/admin/champs-figes/openingStock/corriger'), null);
 });

@@ -74,7 +74,7 @@ export function siteInterface() {
 
 /** Routes de l'API : celles des modules (déclarées), puis celles de la couche HTTP (santé, flux, connexion). */
 export async function apiRoutes() {
-  const { createSocle } = await import('../api/src/socle/index.mjs');
+  const { createSocle } = await import('../api/src/moteur/m_index.mjs');
   const { SOCLE_MODULES } = await import('../api/src/modules/index.mjs');
   const socle = await createSocle({ modules: SOCLE_MODULES, sansBase: true });
   try {
@@ -83,7 +83,7 @@ export async function apiRoutes() {
       const list = socle.routesOf(m).map(([method, path]) => `${method} ${path}`);
       if (list.length) routes[m.id] = list.sort();
     }
-    const http = readFileSync(join(root, 'api/src/http.mjs'), 'utf8');
+    const http = readFileSync(join(root, 'api/src/moteur/m_services/m_http.mjs'), 'utf8');
     routes['couche HTTP'] = [
       ...[...http.matchAll(/req\.method === '(\w+)' && url\.pathname === '(\/api\/[^']+)'/g)].map((m) => `${m[1]} ${m[2]}`),
       ...[...http.matchAll(/case '(\w+ \/api\/[^']+)'/g)].map((m) => m[1]),

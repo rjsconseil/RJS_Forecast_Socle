@@ -1,0 +1,150 @@
+// Tests unitaires et PostgreSQL du compilateur M_EXT_* (pistons + DAG j < k),
+// du micro-DSL M_EXT_C_schema (DDL + validation JS), de la recompilation @formule en direct,
+// et du rechargement transparent PARAM_* → M_*.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import pg from 'pg';
+import { m_compilerSchemaSql, m_parserChampSchema, m_validerParSchema } from '../../base-de-donnees/moteur/m_schema.mjs';
+import { m_compilerExtensionsSql, M_EXT_C_contratsEtage0 } from '../../base-de-donnees/moteur/m_extensions_sql.mjs';
+import { ouvrirBaseEssai } from '../../base-de-donnees/moteur/m_base_essai.mjs';
+import { installer } from '../../base-de-donnees/moteur/m_installer.mjs';
+import { rechargerDepuis } from '../../base-de-donnees/moteur/m_recharger.mjs';
+import { makeSocle, makeUser, sqlEssai } from './helpers.mjs';
+
+test('M_EXT_C_schema · micro-DSL génère DDL PostgreSQL et validation JS depuis une source unique', () => {
+  assert.equal(m_parserChampSchema('day', 'int:1..28').max, 28);
+  assert.equal(m_parserChampSchema('amount', 'bigint>=0').min, 0);
+  assert.equal(m_parserChampSchema('parentId', 'fk!:budgets').fk, 'budgets');
+
+  const schema = {
+    champs: {
+      title: 'text!',
+      amountCents: 'bigint>=0',
+      anchorDay: 'int:1..28',
+      periodKey: 'period',
+      status: 'enum:open|closed',
+      parentId: 'fk:budgets',
+    },
+  };
+  const compiled = m_compilerSchemaSql('XX_demo', schema, { tableOf: (c) => `XX_${c}` });
+  assert.deepEqual(compiled.obligatoires, ['title']);
+  assert.equal(compiled.colonnes.get('amountCents'), 'bigint');
+  assert.equal(compiled.colonnes.get('anchorDay'), 'integer');
+  assert.ok(compiled.checks.some((c) => c.name === 'g_XX_demo_anchorDay_plage' && c.condition.includes('BETWEEN 1 AND 28')));
+  assert.ok(compiled.checks.some((c) => c.name === 'g_XX_demo_status_liste' && c.condition.includes("'open', 'closed'")));
+  assert.ok(compiled.checks.some((c) => c.name === 'g_XX_demo_periodKey_periode'));
+  assert.equal(compiled.foreignKeys[0].targetTable, 'XX_budgets');
+
+  assert.deepEqual(m_validerParSchema(schema, { title: 'Test', amountCents: 100, anchorDay: 15, periodKey: '2026-11', status: 'open' }), []);
+  const errs = m_validerParSchema(schema, { title: '', amountCents: -5, anchorDay: 30, periodKey: 'bad', status: 'autre' });
+  assert.equal(errs.length, 5);
+});
+
+test('M_EXT_ · compilateur génère les vues vides typées, assemble les branches UNION ALL et bloque toute violation DAG j >= k', () => {
+  // Base vide sans branche active -> 5 vues M_EXT_0_* vides mais typées
+  const vide = m_compilerExtensionsSql([], new Set());
+  assert.equal(vide.objets.length, Object.keys(M_EXT_C_contratsEtage0).length);
+  assert.match(vide.sql, /CREATE OR REPLACE VIEW "M_EXT_0_mouvements" AS/);
+  assert.match(vide.sql, /WHERE false;/);
+
+  // Branches + étage 1 valide (référence étage 0)
+  const ok = m_compilerExtensionsSql([
+    { bus: 'M_EXT_0_mouvements', sql: 'SELECT * FROM "T_src"', tablesRequises: ['T_src'] },
+    { nom: 'M_EXT_1_flux', sql: 'CREATE OR REPLACE VIEW "M_EXT_1_flux" AS SELECT * FROM "M_EXT_0_mouvements"' },
+  ], new Set(['T_src']));
+  assert.match(ok.sql, /SELECT \* FROM "T_src"/);
+  assert.match(ok.sql, /CREATE OR REPLACE VIEW "M_EXT_1_flux"/);
+
+  // Violation DAG : étage 1 référence étage 2 -> refusé !
+  assert.throws(() => m_compilerExtensionsSql([
+    { nom: 'M_EXT_1_flux', sql: 'CREATE OR REPLACE VIEW "M_EXT_1_flux" AS SELECT * FROM "M_EXT_2_enveloppes"' },
+  ], new Set()), /Violation DAG M_EXT_/);
+
+  // Nom invalide -> refusé !
+  assert.throws(() => m_compilerExtensionsSql([
+    { nom: 'M_EXT_Z_mauvais', sql: 'CREATE OR REPLACE VIEW "M_EXT_Z_mauvais" AS SELECT 1' },
+  ], new Set()), /non conforme à la grammaire M_EXT_/);
+});
+
+test('@formule · édition d’une formule recompile automatiquement la fonction SQL native et invalide M_versions en O(1)', async () => {
+  const { socle, pgUrl } = await makeSocle();
+  try {
+    const { ctx } = await makeUser(socle, { label: 'Test Compile', openingStock: 5000, anchorDay: 1, cycleStartDate: '2026-10-01' });
+    const created = await socle.modules.financement.createEnvelope(ctx, {
+      requestKey: 'comp-env-1',
+      targetType: 'coreProject',
+      amount: 1000,
+      allocationDate: '2026-11-01',
+      fundingSource: 'cycle',
+    });
+    const envId = created.envelope.id;
+    const c = new pg.Client({ connectionString: pgUrl });
+    await c.connect();
+    try {
+      const lirePlafond = async () => {
+        await c.query('BEGIN');
+        const r = (await c.query(`CALL "PROC_FN_enveloppes"($1, '2026-11-15'::date, 'enregistrer', NULL, NULL, NULL)`, [ctx.userId])).rows[0];
+        const rows = (await c.query(`FETCH ALL FROM "${r.resultat}"`)).rows;
+        await c.query(`CLOSE "${r.resultat}"`);
+        await c.query('COMMIT');
+        return { issue: r.issue, row: rows.find((x) => x.id === envId) };
+      };
+      const avant = await lirePlafond();
+      assert.equal(avant.issue, 'enregistre');
+      assert.equal(avant.row.ceilingCents, '100000');
+
+      // Deuxième appel sans changement -> cache réutilisé
+      const chaud = await lirePlafond();
+      assert.equal(chaud.issue, 'deja_enregistre');
+
+      // Modifier la formule `calcul.financement.plafond` via Administration -> recompilation automatique + invalidation M_versions !
+      await socle.modules.administration.setParameter('calcul.financement.plafond', {
+        value: 'enveloppe + accordes + 5000',
+        expectedRevision: 0,
+      });
+      const apres = await lirePlafond();
+      assert.equal(apres.issue, 'enregistre', 'le changement de formule invalide M_empreintes via M_versions');
+      assert.equal(apres.row.ceilingCents, '105000', 'FUNC_FN_enveloppes recompilée en LANGUAGE sql natif applique la nouvelle formule');
+
+      // Vérifier que FUNC_FN_enveloppes est bien en LANGUAGE sql natif (zéro plpgsql EXECUTE)
+      const [meta] = await sqlEssai(pgUrl, `SELECT l.lanname FROM pg_proc p JOIN pg_language l ON l.oid = p.prolang WHERE p.proname = 'FUNC_FN_enveloppes' AND p.pronamespace = current_schema()::regnamespace`);
+      assert.equal(meta.lanname, 'sql');
+    } finally {
+      await c.end();
+    }
+  } finally {
+    await socle.close();
+  }
+});
+
+test('m_recharger · migration transparente d’une base historique PARAM_* vers M_* (zéro perte, MD5 vérifié)', async (t) => {
+  const ancienne = await ouvrirBaseEssai({ installer: false });
+  const neuve = await ouvrirBaseEssai({ installer: false });
+  t.after(async () => {
+    await Promise.allSettled([ancienne.supprimer(), neuve.supprimer()]);
+  });
+
+  // Simuler une ancienne base dont les tables techniques portaient encore le préfixe PARAM_*
+  await installer(ancienne.url);
+  const c = new pg.Client({ connectionString: ancienne.url });
+  await c.connect();
+  try {
+    await c.query(`
+      INSERT INTO "M_partitions" (user_id, revision, updated_at) VALUES ('', 3, '2026-11-10T00:00:00Z');
+      INSERT INTO "M_store" (key, value) VALUES ('schemaVersion', '"socle-store/0.6"');
+      ALTER TABLE "M_store" RENAME TO "PARAM_store";
+      ALTER TABLE "M_partitions" RENAME TO "PARAM_partitions";
+      ALTER TABLE "M_journal" RENAME TO "PARAM_journal";
+      ALTER TABLE "M_objet_meta" RENAME TO "PARAM_objet_meta";
+      ALTER TABLE "M_colonnes" RENAME TO "PARAM_colonnes";
+    `);
+  } finally {
+    await c.end();
+  }
+
+  const cr = await installer(neuve.url, { recharger: (client, plan) => rechargerDepuis(ancienne.url, client, plan) });
+  assert.equal(cr.recharge.tablesRenommees.PARAM_store, 'M_store');
+  assert.equal(cr.recharge.tablesRenommees.PARAM_partitions, 'M_partitions');
+  const [p] = await sqlEssai(neuve.url, `SELECT revision FROM "M_partitions" WHERE user_id = ''`);
+  assert.equal(Number(p.revision), 3);
+});

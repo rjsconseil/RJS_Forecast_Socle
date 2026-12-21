@@ -60,14 +60,14 @@ SELECT c.user_id,c."cycleLinkId",count(*) AS periods,count(*) FILTER (WHERE c."r
        count(*) FILTER (WHERE c."resultCents"<0) AS "negativeCount",count(*) FILTER (WHERE c."resultCents">0) AS "positiveCount",
        min(c."resultCents") AS "worstCents",max(c."resultCents") AS "bestCents",
        floor(avg(c."resultCents")+0.5)::bigint AS "averageCents"
-FROM "CL_closures" c
+FROM "M_closures" c
 GROUP BY 1,2;
 
--- Plafonds. Lecture relationnelle directe sur `MB_budget_caps` (`state = 'active'`, zéro jsonb_each_text). Le poste
+-- Plafonds. Lecture relationnelle directe sur `M_budget_caps` (`state = 'active'`, zéro jsonb_each_text). Le poste
 -- peut être une fiche personnelle (on en affiche le nom) ou un poste standard « std:… » sans fiche.
 CREATE OR REPLACE VIEW "VIEW_MB_plafonds" AS
 SELECT cap.user_id,cap."budgetId",cap."costCenterRef",c.label AS "costCenterLabel",cap."capCents"
-FROM "MB_budget_caps" cap
+FROM "M_budget_caps" cap
 LEFT JOIN "MB_cost_centers" c ON (c.user_id,c.id)=(cap.user_id,cap."costCenterRef")
 WHERE "FUNC_MB_plafond_actif"(cap.state) AND cap."capCents" IS NOT NULL;
 
@@ -80,7 +80,7 @@ FROM "MP_tasks" t
 JOIN "MB_budgets" b ON (b.user_id,b."coreProjectId")=(t.user_id,t."projectId") AND "FUNC_MB_budget_de_projet"(b.role)
 WHERE t."allocatedShareCents" IS NOT NULL;
 
--- Dépassements. Un budget et les dépassements demandés sur son enveloppe (`FN_envelope_overruns`), totalisés selon
+-- Dépassements. Un budget et les dépassements demandés sur son enveloppe (`M_envelope_overruns`), totalisés selon
 -- leur avancement : en attente de décision, accordés pas encore facturés, facturés. Un budget sans dépassement reste
 -- listé avec des zéros.
 CREATE OR REPLACE VIEW "VIEW_MP_depassements" AS
@@ -89,25 +89,14 @@ SELECT b.user_id,b.id AS "budgetId",b."coreProjectId",b."projectTitle",b."alloca
        coalesce(sum(o."amountCents") FILTER (WHERE "FUNC_FN_depassement_accorde"(o.status)),0) AS "approvedUnbilledCents",
        coalesce(sum(o."amountCents") FILTER (WHERE "FUNC_FN_depassement_facture"(o.status)),0) AS "billedOverrunCents"
 FROM "VIEW_MB_budgets" b
-LEFT JOIN "FN_envelope_overruns" o ON (o.user_id,o."envelopeId")=(b.user_id,b."envelopeId")
+LEFT JOIN "M_envelope_overruns" o ON (o.user_id,o."envelopeId")=(b.user_id,b."envelopeId")
 GROUP BY b.user_id,b.id,b."coreProjectId",b."projectTitle",b."allocationCents";
 
--- Calendrier. Tout ce qui est daté pour l'utilisateur, sur un même format : les mouvements qui comptent (à leur
--- date prévue), les tâches à échéance et les objectifs datés visibles. Trois listes mises bout à bout, sans lien
--- entre elles.
+-- Calendrier : délègue au moteur M6 (`M_VIEW_calendrier` sur le bus d'admission `M_EXT_0_evenements`).
 CREATE OR REPLACE VIEW "VIEW_MQ_calendrier" AS
-SELECT o.user_id,o.id,'operation'::text AS kind,o.date,o.label,o.status,o."budgetId",o."taskId",
-       "FUNC_MQ_montant_affiche"(o.status,o."realizedAmountCents",o."amountCents") AS "displayAmountCents"
-FROM "MQ_operations" o
-WHERE "FUNC_MQ_mouvement_compte"(o.status)
-UNION ALL
-SELECT t.user_id,t.id,'task',t."dueDate",t.title,t.status,NULL::text,t.id,NULL::bigint
-FROM "MP_tasks" t
-WHERE t."dueDate" IS NOT NULL
-UNION ALL
-SELECT g.user_id,g.id,'goal',g."targetDate",g.title,g.status,NULL::text,NULL::text,g."targetCents"
-FROM "PT_life_goals" g
-WHERE g."targetDate" IS NOT NULL AND "FUNC_PT_objectif_visible"(g.removed);
+SELECT user_id, id, sorte AS kind, date_evt AS date, libelle AS label, statut AS status,
+       conteneur_id AS "budgetId", element_id AS "taskId", montant AS "displayAmountCents"
+FROM "M_VIEW_calendrier";
 
 -- Flux du cycle. Chaque période de cycle croisée avec chaque budget du même utilisateur (jointure interne : une
 -- ligne n'a de sens qu'avec les deux), puis les flux du jour de ce budget tombés dans la période : reçu, dépensé,
@@ -117,10 +106,10 @@ CREATE OR REPLACE VIEW "VIEW_CL_flux_cycle" AS
 SELECT c.user_id,c.id AS "cycleId",c."cycleLinkId",c."periodKey",c."periodStart",c."periodEnd",b.id AS "budgetId",
        coalesce(sum(d.income_cents),0) AS "receivedCents",coalesce(sum(d.expense_cents),0) AS "spentCents",
        coalesce(sum(d.net_cents),0) AS "netCents"
-FROM "CL_cycles" c
+FROM "M_cycles" c
 JOIN "MB_budgets" b ON b.user_id=c.user_id
 LEFT JOIN "VIEW_MQ_flux_jour" d ON (d.user_id,d."budgetId")=(b.user_id,b.id)
- AND outils."FUNC_dans_periode"(d."realizedDate",c."periodStart",c."periodEnd")
+ AND "M_FUNC_dans_periode"(d."realizedDate",c."periodStart",c."periodEnd")
 GROUP BY c.user_id,c.id,c."cycleLinkId",c."periodKey",c."periodStart",c."periodEnd",b.id;
 
 -- Imputations des projets. Un mouvement validé d'un projet de la vie (réglé sur le budget du projet, après
