@@ -28,14 +28,13 @@ export const LEVELS = {
 import { SYSTEM_KEYS } from './m_stockage/m_schemas.mjs';
 import { inScope } from './m_portee.mjs';
 import { SECTION_FLOWS, SECTION_LIST, sectionByKey, sectionOfCollection } from './m_services/m_sections.mjs';
+import { RE_PREFIXE_MOTEUR, estNomMExtValide } from '../../../shared/moteur/m_grammaire.mjs';
 
 /** Le rôle d'un module de niveau 2 : `metier` (défaut), `technique` (sert les middlewares métier) ou `transverse` (sert métier et applications). */
 export const MIDDLEWARE_ROLES = { metier: 'Middleware métier', technique: 'Middleware technique', transverse: 'Middleware transverse' };
 export const middlewareRole = (mod) => (mod.level === 2 ? mod.role ?? 'metier' : null);
 
 /** Règle A1 (runtime) : le préfixe `M_` / `m_` est réservé au moteur hors `M_EXT_*`. */
-const RE_PREFIXE_MOTEUR = /^[Mm]_/;
-const RE_EXT_VALIDE = /^(?:M_EXT_[a-z][a-z0-9_]*|M_EXT_[0-9]_[a-z][a-z0-9_]*|M_EXT_(?:C|G|H|T|L)_[A-Za-z][A-Za-z0-9_]*)$/;
 
 function verifierNomHorsMoteur(estMoteur, nom, quoi) {
   if (estMoteur) return;
@@ -77,7 +76,7 @@ export class Registry {
     const extDeclarees = [];
     for (const [cle, valeur] of Object.entries(mod)) {
       if (!cle.startsWith('M_EXT_')) continue;
-      if (!RE_EXT_VALIDE.test(cle)) {
+      if (!estNomMExtValide(cle)) {
         throw new Error(`Extension invalide sur ${mod.id} : « ${cle} » ne respecte pas la grammaire M_EXT_.`);
       }
       extDeclarees.push([cle, valeur]);

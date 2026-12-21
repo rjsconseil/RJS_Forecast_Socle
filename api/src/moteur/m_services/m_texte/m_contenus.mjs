@@ -37,10 +37,12 @@ const lire = (id, fichier) => {
 export const lireStandard = (fichier) => lire(CONTENU_STANDARD, fichier);
 
 /** Les interfaces spécifiques : un dossier chacune, à côté du dossier standard (ordre alphabétique). */
-export const INTERFACES_SPECIFIQUES = Object.freeze(readdirSync(DOSSIER, { withFileTypes: true })
-  .filter((d) => d.isDirectory() && d.name !== CONTENU_STANDARD)
-  .map((d) => d.name)
-  .sort());
+export const INTERFACES_SPECIFIQUES = Object.freeze(existsSync(DOSSIER)
+  ? readdirSync(DOSSIER, { withFileTypes: true })
+    .filter((d) => d.isDirectory() && d.name !== CONTENU_STANDARD)
+    .map((d) => d.name)
+    .sort()
+  : []);
 
 /**
  * Le fork d'origine de chaque interface (tel que le dépôt le déclare) :

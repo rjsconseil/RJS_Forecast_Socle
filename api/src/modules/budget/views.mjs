@@ -52,13 +52,6 @@ export function createBudgetViews(socle) {
       .sort((a, b) => a.label.localeCompare(b.label, 'fr'));
   }
 
-  /** Libellé d'une catégorie active, unique dans son centre (sans tenir compte de la casse). */
-  function uniqueCategoryLabel(state, userId, ref, label, exceptId = null) {
-    const same = (k) => k.id !== exceptId && k.costCenterRef === ref && k.label.toLocaleLowerCase('fr') === label.toLocaleLowerCase('fr');
-    if (categoriesOf(state, userId).some(same)) fail('UNIQUENESS_VIOLATION', `La catégorie « ${label} » existe déjà dans ce centre.`, { field: 'label' });
-    return label;
-  }
-
   function categoryView(state, k) {
     const center = costCentersOf(state, k.userId).find((c) => c.ref === k.costCenterRef);
     return { ...k, capCents: k.capCents ?? null, costCenterLabel: center?.label ?? `${k.costCenterRef} (retiré)` };
@@ -196,7 +189,7 @@ export function createBudgetViews(socle) {
   };
 
   return {
-    lifeBudgetOf, costCentersOf, costCenterFields, costCenterLabel, categoryLabel, categoriesOf, uniqueCategoryLabel, categoryView,
+    lifeBudgetOf, costCentersOf, costCenterFields, costCenterLabel, categoryLabel, categoriesOf, categoryView,
     categoryFor, categoryPatch, operationView, operationsOf, budgetView, taskFor, note, recurrenceView, lineView,
   };
 }

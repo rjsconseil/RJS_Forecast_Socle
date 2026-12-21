@@ -167,6 +167,35 @@ et les 5 étages dérivés (`M_EXT_1_*` / `M_EXT_2_*`) forment un DAG strict vé
 | `M_EXT_0_points` | `bpm` (écartées, dépassements, demandes) | `m_cycles_clotures.sql` | `M_EXT_2_points` → `13-cloture.sql` |
 | `M_EXT_0_taxonomie` | `budget` (`MB_cost_centers`) | `m_plafonds.sql` | `M_EXT_1_taxonomie` → `11-budget.sql`, `M_EXT_2_plafonds` → `16-postes.sql` |
 
+### 4.1. Structure JS carrée : `M_EXT_L_muter`, gardes `M_EXT_G_*` et hooks `M_EXT_H_*` (D5)
+
+- **Levier unique de mutation mono-entité (`om.M_EXT_L_muter`)** ([m_om.mjs](../../api/src/moteur/m_objets/m_om.mjs)) :
+  orchestre dans une transaction ACID unique : vérification d'appartenance (`om.owned`), révision optimiste
+  (`expectedRevision: true | fn | number`), calcul du patch (ou retour `false` → `tx.unchanged = true`), validation
+  micro-DSL `M_EXT_C_schema`, exécution des gardes `M_EXT_G_*`, écriture `create`/`update` (+ transitions `M_transitions`),
+  exécution des hooks `M_EXT_H_*` (avec accès au tampon `tx.effects`), puis projection `apres`.
+- **Portée P1 garantie** : chaque garde `M_EXT_G_*` et hook `M_EXT_H_*` reçoit la portée P1 restreinte (`inScope`) de son
+  module déclarant ; un module N2 peut ainsi réagir proprement à une mutation N1 sans aucune dépendance inverse.
+- **Actifs dans RJS Forecast** :
+  - `M_EXT_G_DeplacementTacheFinancee` (`budget` sur `task:update`) ;
+  - `M_EXT_G_CategorieChargeValide` (`budget` sur `chargeCategory:*`) ;
+  - `M_EXT_G_PointDepartFige` (`patrimoine` sur `patrimoine:update`) ;
+  - `M_EXT_H_SyncNomBudgetSurProjet` (`budget` sur `coreProject:update`) ;
+  - `M_EXT_H_RetourTacheTerminee` (`budget` sur `task:update`) ;
+  - 15 commandes mono-entité sur `users`, `core`, `budget`, `patrimoine` et `financement` (les orchestrations multi-entités
+    restent explicitement dans `om.command`).
+
+### 4.2. Dégraissage des tables moteur `M_*` (Lot 2 · D3/D4)
+
+- **`M_closures`** (35 → **26 colonnes**, -9 colonnes) : suppression directe des 4 blobs JSONB redondants (`calculation`,
+  `figures`, `bilan`, `journey`) et des 5 agrégats patrimoniaux figés, désormais portés exclusivement par `M_snapshots.payload`
+  (`scope = 'closure'`).
+- **`M_cycle_links`** : suppression de `bpmCompositionId`, `patrimoineId` et `cycleId` mort ; clé canonique `budgetId` (D3),
+  zéro référence BPM dans `base-de-donnees/moteur/m_cycles_clotures.sql`.
+- **`M_envelope_abandonments`** : renommage de `FN_abandons` (table détail) + migration automatique dans `M_RENOMMAGES_TABLES`.
+- **Migration sans perte V2 → V3** : backfills déclaratifs dans [normalisation-jsonb.mjs](../../base-de-donnees/installation/migrations/normalisation-jsonb.mjs),
+  certifiés par la répétition générale live dans [normalisation-jsonb.test.mjs](../../api/test/normalisation-jsonb.test.mjs).
+
 ---
 
 ## 5. Instantanés figés (« Live-or-Frozen », `M_snapshots`)
@@ -233,6 +262,7 @@ DEALLOCATE test_proc;
 | `projects-cycles.test.mjs` (10 projets × 6 mois clos + en cours) | ~125 s | 62,16 s | **22,77 s** (**×2,73 vs V2 / ×5,5 vs V1**) |
 | `sgbd.test.mjs · lectures nommées` (39 lots complets + vérifications) | ~30 s | 21,89 s | **6,84 s** (**×3,20 vs V2**) |
 | `moteur-autonome.test.mjs` (moteur nu + HTTP + `@formule` + `M_snapshots`) | — | 239 ms | **169 ms** (**-29 %**) |
+| `moteur-extraction.test.mjs` (copie `/tmp` 3 dossiers moteur + processus Node isolé) | — | — | **~250 ms** (0 fichier RJS Forecast) |
 | Allers-retours PG pour ouvrir & lire 27 procédures | 83 RTT | 83 RTT | **2 RTT** (**-97,6 %**) |
 
 ---
@@ -274,3 +304,14 @@ DEALLOCATE test_proc;
 - **Nettoyage du journal et orphelins** : `npm run base:nettoyer-cache` (délègue à `M_PROC_nettoyer_cache(retentionJours)`).
 - **Autovacuum** : `M_empreintes`, `M_versions` et toutes les tables `<SEC>_res_*` sont réglées à
   `autovacuum_vacuum_scale_factor = 0.05, autovacuum_vacuum_threshold = 20` dès l'installation.
+
+### 7.5. Extraire et embarquer le moteur dans une autre application
+
+Pour intégrer le moteur Ferrari V3 (`M_ENGINE_VERSION = '3.0.0'`) dans un projet tiers :
+1. Copier uniquement les 3 dossiers `base-de-donnees/moteur/`, `shared/moteur/` et `api/src/moteur/` (dépendance npm unique : `pg`).
+2. Installer le schéma PostgreSQL vierge via `m_installerAutonome` ([m_autonome.mjs](../../base-de-donnees/moteur/m_autonome.mjs)) :
+   les organes SQL (`m_primitives`, `m_temps`, `m_enveloppes`, `m_cycles_clotures`, `m_plafonds`) s'activent automatiquement
+   selon les tables `M_*` déclarées dans vos modules `M_EXT_C_schema`.
+3. Importer le moteur depuis son point d'entrée officiel [m_manifeste_moteur.mjs](../../api/src/moteur/m_manifeste_moteur.mjs)
+   (`m_creerMoteur`, `createHttpHandler`, `M_EXT_L_*`, `M_EXT_T_*`).
+4. Exemple complet vérifié en continu : [moteur-extraction.test.mjs](../../api/test/moteur-extraction.test.mjs).

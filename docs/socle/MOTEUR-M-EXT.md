@@ -56,7 +56,7 @@ et applications N3 :
 | --- | --- | --- | --- |
 | **1. Bus racine** | `M_EXT_<bus>` | Point d'entrée SQL racine ou contrat de haut niveau | `M_EXT_sql` (déclaration de branche module) |
 | **2. Étages DAG** | `M_EXT_<0-9>_<nom>` | Pipeline SQL ordonné ; **règle DAG statique `j < k`** vérifiée par `m_extensions_sql.mjs` | **Étage 0 (admission)** : `M_EXT_0_mouvements`, `M_EXT_0_series`, `M_EXT_0_elements`, `M_EXT_0_liens_enveloppes`, `M_EXT_0_evenements`, `M_EXT_0_points`, `M_EXT_0_taxonomie`<br>**Étage 1 (projection)** : `M_EXT_1_flux`, `M_EXT_1_taxonomie`<br>**Étage 2 (agrégation)** : `M_EXT_2_enveloppes`, `M_EXT_2_points`, `M_EXT_2_plafonds` |
-| **3. Extensions typées JS** | `M_EXT_<C\|G\|H\|T\|L>_<Nom>` | Contrats, gardes, hooks, traducteurs et leviers d'écriture atomiques | **`C` (Contrat/Schéma)** : `M_EXT_C_schema`, `M_EXT_C_contratsEtage0`<br>**`G` (Garde)** : `M_EXT_G_*`<br>**`H` (Hook)** : `M_EXT_H_*`<br>**`T` (Traducteur N2)** : `M_EXT_T_enveloppe`, `M_EXT_T_enveloppeProjet`<br>**`L` (Levier atomique)** : `M_EXT_L_muter`, `M_EXT_L_figer`, `M_EXT_L_reporter`, `M_EXT_L_cloturer`, `M_EXT_L_plafond` |
+| **3. Extensions typées JS** | `M_EXT_<C\|G\|H\|T\|L>_<Nom>` | Contrats, gardes, hooks, traducteurs et leviers d'écriture atomiques | **`C` (Contrat/Schéma)** : `M_EXT_C_schema`, `M_EXT_C_contratsEtage0`<br>**`G` (Garde)** : `M_EXT_G_DeplacementTacheFinancee`, `M_EXT_G_CategorieChargeValide`, `M_EXT_G_PointDepartFige`<br>**`H` (Hook)** : `M_EXT_H_SyncNomBudgetSurProjet`, `M_EXT_H_RetourTacheTerminee`<br>**`T` (Traducteur N2)** : `M_EXT_T_enveloppe`, `M_EXT_T_enveloppeProjet`<br>**`L` (Levier atomique)** : `M_EXT_L_muter`, `M_EXT_L_figer`, `M_EXT_L_reporter`, `M_EXT_L_cloturer`, `M_EXT_L_plafond` |
 
 Lorsqu'aucun module métier ne branche d'admission sur un bus `M_EXT_0_*` (cas d'un moteur nu), `m_compilerExtensionsSql`
 compile automatiquement une vue vide correctement typée (`SELECT NULL::<type> AS <col>, ... WHERE false`), permettant à
@@ -68,8 +68,8 @@ tous les organes moteur de démarrer et répondre sans erreur.
 
 | Organe | Périmètre | SQL (`base-de-donnees/moteur/`) | JS partagé (`shared/moteur/`) | JS serveur (`api/src/moteur/`) |
 | --- | --- | --- | --- | --- |
-| **M1** | Noyau, registre, portée P1–P6, contexte, erreurs, validation, horloge | `m_tables.mjs`, `m_noyau.sql` | — | `m_index`, `m_registre`, `m_portee`, `m_contexte`, `m_principes`, `m_erreurs`, `m_validation`, `m_horloge` |
-| **M2** | Stockage partitionné PG, ACID, brouillons CoW, `M_versions` O(1), rechargement | `m_installer.mjs`, `m_recharger.mjs`, `m_schema.mjs`, `m_base_essai.mjs`, `m_version.mjs` | — | `m_stockage/*` (`m_sgbd`, `m_gestionnaire`, `m_changements`, `m_brouillon`, `m_payload`, `m_ecrans`, `m_catalogues`, `m_schemas`, `m_tables_noms`, `m_index_memoire`) |
+| **M1** | Noyau, registre, portée P1–P6, contexte, erreurs, validation, horloge | `m_tables.mjs`, `m_noyau.sql` | `m_grammaire.mjs` | `m_manifeste_moteur`, `m_index`, `m_registre`, `m_portee`, `m_contexte`, `m_principes`, `m_erreurs`, `m_validation`, `m_horloge` |
+| **M2** | Stockage partitionné PG, ACID, brouillons CoW, `M_versions` O(1), rechargement | `m_autonome.mjs`, `m_installer.mjs`, `m_recharger.mjs`, `m_schema.mjs`, `m_base_essai.mjs`, `m_version.mjs` | — | `m_stockage/*` (`m_sgbd`, `m_gestionnaire`, `m_changements`, `m_brouillon`, `m_payload`, `m_ecrans`, `m_catalogues`, `m_schemas`, `m_tables_noms`, `m_index_memoire`) |
 | **M3** | Object Management, commandes idempotentes, inspecteur, leviers `M_EXT_L_muter` | `M_objet_meta`, `M_details`, `M_VIEW_orphelins`, `M_VIEW_garanties` | `m_etats`, `m_diagnostics`, `m_listes`, `m_cibles`, `m_flux` | `m_objets/{m_om,m_inspecteur}.mjs` |
 | **M4** | Calculs, pré-compilateur `@formule`, procédures auto-générées, réglages & RBAC | `M_traitements`, `M_procedures`, `M_formules`, `M_reglages`, `M_PROC_declarer_*` | `m_formules`, `m_formules_sql` | `m_reglages/*`, `m_lectures/*` |
 | **M5** | HTTP, authentification, SSE, applications autonomes, RJSF Texte, introspection | `m_extensions_sql.mjs` | `m_texte` | `m_services/{m_http,m_auth,m_applications,m_manifeste,m_sections,m_journal_log,m_prometheus}.mjs`, `m_texte/*`, `m_introspection/*` |
@@ -102,9 +102,14 @@ tous les organes moteur de démarrer et répondre sans erreur.
    persiste atomiquement l'instantané au `COMMIT` (via `M_PROC_figer_instantane`), le rend immédiatement lisible en mémoire
    (`m_lireInstantane`, `m_lignesInstantane`) et en SQL (`M_FUNC_instantane_lignes`, `M_EXT_2_plafonds`), supprimant les
    tables redondantes `CL_closure_caps` et `CL_closure_projects`.
-6. **Preuve d'agnosticisme total** : `m_installerAutonome` + `m_creerMoteur` démarrent le moteur à nu sur une application
-   tierce (« Atelier de réparation ») sans aucune table ni module RJS Forecast, prouvé de bout en bout par
-   [moteur-autonome.test.mjs](../../api/test/moteur-autonome.test.mjs) sur les 10 organes `M1` → `M10`.
+6. **Preuve d'extractibilité boîte noire hors dépôt (V3.6)** : les 3 dossiers moteur (`base-de-donnees/moteur/`,
+   `shared/moteur/`, `api/src/moteur/`) sont 100 % autonomes via le point d'entrée officiel
+   [m_manifeste_moteur.mjs](../../api/src/moteur/m_manifeste_moteur.mjs) (`M_ENGINE_VERSION = '3.0.0'`) et l'installateur
+   autonome [m_autonome.mjs](../../base-de-donnees/moteur/m_autonome.mjs). Prouvé de bout en bout par :
+   - [moteur-autonome.test.mjs](../../api/test/moteur-autonome.test.mjs) (moteur nu sur les 10 organes `M1` → `M10`) ;
+   - [moteur-extraction.test.mjs](../../api/test/moteur-extraction.test.mjs) (copie physique des seuls 3 dossiers moteur
+     dans `/tmp`, zéro fichier produit ni `sections.json`, exécution dans un processus Node isolé d'une application
+     financière tierce activant `m_enveloppes`, `m_plafonds`, `m_temps`, `M_EXT_L_muter`, `M_EXT_G/H`, `@formule` et HTTP).
 
 ---
 

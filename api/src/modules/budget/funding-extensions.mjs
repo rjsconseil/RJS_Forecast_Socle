@@ -47,44 +47,48 @@ export function triggerReturn(tx, socle, b, task, fnRet) {
   return { module: 'budget', kind: 'projectReturn', message: `Retour au budget de vie enregistré : « ${fnRet.label} », ${fmt(fnRet.amountCents)} (${when}).`, ids: [entry.id] };
 }
 
-/** Extensions consommées par le noyau (rattachement, état d'une tâche) et par Budget lui-même (validation d'un règlement). */
+/** Garde M_EXT_G_ : une tâche qui porte des données du budget de son projet ne change pas de projet tant qu'elles existent. */
+export function verifierDeplacementTache(tx, donnees, courant) {
+  if (!courant || !('projectId' in donnees) || (donnees.projectId ?? null) === (courant.projectId ?? null)) return;
+  const state = tx.draft;
+  const fromProjectId = courant.projectId ?? null;
+  const b = fromProjectId ? standardOfProject(state, fromProjectId) : null;
+  if (!b) return;
+  const links = [];
+  if (courant.id in sharesOf(state, b)) links.push('une part de budget');
+  if (courant.id in returnsOf(state, b)) links.push('un retour au budget de vie');
+  if (requestsOf(state, b.id).some((x) => x.requesterId === courant.id && openRequest(x))) links.push('une demande de montant en attente (à annuler avant le rattachement)');
+  const entries = objectsWith(state.operations, 'taskId', courant.id).length + objectsWith(state.recurrences ?? {}, 'taskId', courant.id).length;
+  if (entries) links.push(entries > 1 ? `${entries} dépenses ou entrées` : 'une dépense ou entrée');
+  if (links.length) {
+    fail('FORBIDDEN_BY_RULE', `« ${courant.title} » porte des données de l’enveloppe du projet « ${b.name} » (${links.join(', ')}) : retirez-les avant de changer la tâche de projet.`, {
+      field: 'projectId',
+      taskId: courant.id,
+      budgetId: b.id,
+      links,
+    });
+  }
+}
+
+/** Hook M_EXT_H_ : une tâche terminée déclenche son retour au budget de vie (`M_envelope_returns`), une seule fois. */
+export function reagirStatutTache(tx, task, avant, socle) {
+  if (!avant || task.status === avant.status) return;
+  if (!estTacheTerminee(task.status) || !task.projectId) return;
+  const b = standardOfProject(tx.draft, task.projectId);
+  const envId = b ? envelopeIdOf(tx.draft, b) : null;
+  if (!envId) return;
+  const fnRet = objectsWith(tx.draft.envelopeReturns, 'envelopeId', envId)
+    .find((r) => r.sourceType === 'task' && r.sourceId === task.id && isActiveReturn(r) && !isTriggeredReturn(r));
+  if (!fnRet) return;
+  tx.effects.push(triggerReturn(tx, socle, b, task, fnRet));
+}
+
+/** Extensions consommées par Budget lui-même (garde sur projet abandonné, validation d'un règlement). */
 export const fundingExtensions = {
   /** Toute écriture datée sur le budget d'un projet abandonné est refusée : il se reprend d'abord. */
   operationGuard(state, { budgetId }) {
     const b = objectsWith(state.budgets, 'id', budgetId)[0];
     if (isAbandoned(b, state)) abandonedRefusal(b);
-  },
-
-  /** Une tâche qui porte des données du budget de son projet ne change pas de projet tant qu'elles existent. */
-  taskMoveGuard(state, { task, fromProjectId }) {
-    const b = fromProjectId ? standardOfProject(state, fromProjectId) : null;
-    if (!b) return;
-    const links = [];
-    if (task.id in sharesOf(state, b)) links.push('une part de budget');
-    if (task.id in returnsOf(state, b)) links.push('un retour au budget de vie');
-    if (requestsOf(state, b.id).some((x) => x.requesterId === task.id && openRequest(x))) links.push('une demande de montant en attente (à annuler avant le rattachement)');
-    const entries = objectsWith(state.operations, 'taskId', task.id).length + objectsWith(state.recurrences ?? {}, 'taskId', task.id).length;
-    if (entries) links.push(entries > 1 ? `${entries} dépenses ou entrées` : 'une dépense ou entrée');
-    if (links.length) {
-      fail('FORBIDDEN_BY_RULE', `« ${task.title} » porte des données de l’enveloppe du projet « ${b.name} » (${links.join(', ')}) : retirez-les avant de changer la tâche de projet.`, {
-        field: 'projectId',
-        taskId: task.id,
-        budgetId: b.id,
-        links,
-      });
-    }
-  },
-
-  /** Une tâche terminée déclenche son retour au budget de vie (`FN_envelope_returns`), une seule fois. */
-  onTaskStatusChange(tx, { task }, socle) {
-    if (!estTacheTerminee(task.status) || !task.projectId) return [];
-    const b = standardOfProject(tx.draft, task.projectId);
-    const envId = b ? envelopeIdOf(tx.draft, b) : null;
-    if (!envId) return [];
-    const fnRet = objectsWith(tx.draft.envelopeReturns, 'envelopeId', envId)
-      .find((r) => r.sourceType === 'task' && r.sourceId === task.id && isActiveReturn(r) && !isTriggeredReturn(r));
-    if (!fnRet) return [];
-    return [triggerReturn(tx, socle, b, task, fnRet)];
   },
 
   /**

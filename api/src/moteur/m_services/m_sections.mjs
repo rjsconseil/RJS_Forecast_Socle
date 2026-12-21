@@ -3,9 +3,35 @@
 // - la base range chaque collection dans la table préfixée de sa section (`engines/tables.mjs`) ;
 // - le registre en déduit la section propriétaire de chaque nature d'objet (un fait, une section propriétaire) ;
 // - le site lit le même catalogue (copie typée vérifiée par `web/src/app/platform/sections.spec.ts`).
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 
-const catalog = JSON.parse(readFileSync(new URL('../../../../shared/sections.json', import.meta.url), 'utf8'));
+/** Catalogue minimal intégré pour une exécution autonome du moteur extrait hors du dépôt RJS Forecast. */
+const M_CATALOGUE_SECTIONS_AUTONOME = {
+  sections: [
+    {
+      key: 'moteur', prefix: 'M', order: 70, label: 'Moteur', verb: 'exécuter', tone: null, technique: true,
+      promise: 'Porter les organes techniques réutilisables du moteur en toute indépendance des domaines métier.',
+      decides: 'Les tables techniques et génériques du moteur partagées par toutes les couches.',
+      collections: ['calendarPreferences', 'envelopes', 'envelopeRequests', 'envelopeOverruns', 'envelopeReturns', 'cycleLinks', 'cycles', 'closures', 'closingDecisions', 'budgetCaps'],
+    },
+    {
+      key: 'reglages', prefix: 'REG', order: 90, label: 'Réglages', verb: 'régler', tone: null, technique: true,
+      promise: 'Paramètres, formats et réglages.',
+      decides: 'Paramètres globaux et par profil.',
+      collections: ['parameters', 'settingsSnapshots', 'settingsJournal', 'settingsRights', 'profileParameters'],
+    },
+    {
+      key: 'systeme', prefix: 'SY', order: 99, label: 'Système', verb: null, tone: null,
+      promise: 'Socle technique système.',
+      decides: 'Reçus d’idempotence et collections système.',
+      collections: ['creationRequests'],
+    },
+  ],
+  flows: [],
+};
+
+const catalogUrl = new URL('../../../../shared/sections.json', import.meta.url);
+const catalog = existsSync(catalogUrl) ? JSON.parse(readFileSync(catalogUrl, 'utf8')) : M_CATALOGUE_SECTIONS_AUTONOME;
 
 /** Les sections, dans l'ordre du site ; `systeme` (le socle commun) en dernier. */
 export const SECTION_LIST = Object.freeze(catalog.sections.map((s) => Object.freeze({ ...s, collections: Object.freeze([...s.collections]) })));

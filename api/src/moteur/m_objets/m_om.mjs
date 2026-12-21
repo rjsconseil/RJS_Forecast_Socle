@@ -4,6 +4,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
 import { DomainError, fail } from '../m_erreurs.mjs';
+import { expectedRevisionOf } from '../m_validation.mjs';
 import { baseOf, deepFreeze, filterCollection } from '../m_stockage/m_gestionnaire.mjs';
 import { identifiant } from '../m_stockage/m_gestionnaire.mjs';
 import { MANAGED_FIELDS } from '../m_stockage/m_schemas.mjs';
@@ -32,11 +33,11 @@ function checkFields(tx, collection, id, fields) {
  * @param {string} action
  * @param {Input} input
  * @returns {{draft: Draft, before: ReturnType<typeof baseOf>, command: string, now: string,
- *   created: TraceObjet[], updated: TraceObjet[], unchanged: boolean, input: Input,
+ *   created: TraceObjet[], updated: TraceObjet[], effects: any[], unchanged: boolean, input: Input,
  *   userId?: string | null, requestKey?: string}}
  */
 function transaction(draft, action, input) {
-  return { draft, before: baseOf(draft), command: action, now: new Date().toISOString(), created: [], updated: [], unchanged: false, input };
+  return { draft, before: baseOf(draft), command: action, now: new Date().toISOString(), created: [], updated: [], effects: [], unchanged: false, input };
 }
 
 // Le gestionnaire peut rejouer la fonction après un conflit. Aucun travail différé ne doit
@@ -69,12 +70,14 @@ export class ObjectManager {
   // Le journal public de tx n'est pas une autorisation d'écrire. Ce registre privé appartient à la tentative.
   #writes = new WeakMap();
   #collections;
+  #socle;
 
-  constructor({ registry, store, faultInjection = false }) {
+  constructor({ registry, store, faultInjection = false, socle = null }) {
     this.registry = registry;
     this.#collections = new Set(registry.collections());
     this.store = store;
     this.faultInjection = faultInjection;
+    this.#socle = socle;
     this.recentErrors = []; // supervision : échecs non persistés (Administration)
   }
 
@@ -499,8 +502,8 @@ export class ObjectManager {
    *   mode?: 'create' | 'update',
    *   id?: string | null,
    *   schema?: Record<string, any> | null,
-   *   expectedRevision?: number,
-   *   fields: Record<string, any> | ((tx: any, obj: any) => Record<string, any>),
+   *   expectedRevision?: number | boolean | ((input: Record<string, any>) => number),
+   *   fields: Record<string, any> | false | ((tx: any, obj: any) => Record<string, any> | false),
    *   avant?: ((tx: any, payload: Record<string, any>, obj: any) => void) | null,
    *   apres?: ((tx: any, obj: any, avantObj: any) => any) | null,
    *   options?: { creation?: boolean, anonymous?: boolean, keepRevision?: boolean, userId?: string | null },
@@ -523,19 +526,28 @@ export class ObjectManager {
     const commandOpts = { creation: isCreate, ...options };
     return this.command(action, ctx, input, (tx) => {
       const courant = isCreate ? null : this.owned(tx.draft, kind, id ?? input?.id, tx.userId);
-      if (courant && expectedRevision !== undefined) this.checkRevision(courant, expectedRevision);
+      if (courant && expectedRevision !== undefined && expectedRevision !== false) {
+        const rev = expectedRevision === true
+          ? expectedRevisionOf(input)
+          : (typeof expectedRevision === 'function' ? expectedRevision(input) : expectedRevision);
+        this.checkRevision(courant, rev);
+      }
       const donnees = typeof fields === 'function' ? fields(tx, courant) : fields;
+      if (donnees === false) {
+        tx.unchanged = true;
+        return {};
+      }
       if (schemaCible) {
         const erreurs = m_validerParSchema(schemaCible, donnees, { partiel: !isCreate });
         if (erreurs.length) fail('VALIDATION', erreurs[0].message, { field: erreurs[0].field, errors: erreurs });
       }
       const avantSnapshot = courant ? structuredClone(courant) : null;
-      for (const garde of this.registry.m_gardes(kind, mode)) garde(tx, donnees, courant);
+      for (const garde of this.registry.m_gardes(kind, mode)) garde(tx, donnees, courant, this.#socle);
       if (avant) avant(tx, donnees, courant);
       const ecrit = isCreate
         ? this.create(tx, kind, donnees, options.userId !== undefined ? { userId: options.userId } : {})
         : this.update(tx, courant, donnees, { keepRevision: Boolean(options.keepRevision) });
-      for (const hook of this.registry.m_hooks(kind, mode)) hook(tx, ecrit, avantSnapshot);
+      for (const hook of this.registry.m_hooks(kind, mode)) hook(tx, ecrit, avantSnapshot, this.#socle);
       const retour = apres ? apres(tx, ecrit, avantSnapshot) : undefined;
       return retour !== undefined ? retour : { id: ecrit.id, revision: ecrit.revision, [kind]: ecrit };
     }, commandOpts);

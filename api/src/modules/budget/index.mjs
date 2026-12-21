@@ -13,7 +13,7 @@ import { budgetLines, CAP_LEVEL_PCT, capLevelOf, capReport, costCenterRefOf, isN
 import { ETATS, PREDICATS_ETATS } from '../../../../shared/produit/etats.mjs';
 export { budgetLines, CAP_LEVEL_PCT, capLevelOf, capReport, isNearCap, NEAR_CAP_USED_PCT };
 import { createFunding } from './funding-commands.mjs';
-import { fundingExtensions } from './funding-extensions.mjs';
+import { fundingExtensions, reagirStatutTache, verifierDeplacementTache } from './funding-extensions.mjs';
 import { financementBridgeExtensions, linkBudgetEnvelope } from './funding-fn-bridge.mjs';
 
 import { createBudgetViews, DIRECTIONS, toEuros } from './views.mjs';
@@ -120,6 +120,47 @@ export default {
             FROM "MB_cost_centers" c`,
     },
   ],
+  // Gardes M_EXT_G_* et hooks M_EXT_H_* déclaratifs exécutés automatiquement par M_EXT_L_muter dans la portée P1.
+  M_EXT_G_DeplacementTacheFinancee: {
+    kind: 'task',
+    mode: 'update',
+    verifier: verifierDeplacementTache,
+  },
+  M_EXT_H_RetourTacheTerminee: {
+    kind: 'task',
+    mode: 'update',
+    apres: reagirStatutTache,
+  },
+  M_EXT_H_SyncNomBudgetSurProjet: {
+    kind: 'coreProject',
+    mode: 'update',
+    apres(tx, project, _avant, socle) {
+      // Un projet renommé renomme le Budget dont il est la racine : listes, registre et alertes gardent le même nom.
+      for (const b of socle.om.list(tx.draft, 'budget', (x) => x.coreProjectId === project.id && PREDICATS_ETATS.estBudgetDeProjet(x.role) && x.name !== project.title)) {
+        socle.om.update(tx, b, { name: project.title });
+      }
+    },
+  },
+  M_EXT_G_CategorieChargeValide: {
+    kind: 'chargeCategory',
+    mode: '*',
+    verifier(tx, donnees, courant, socle) {
+      const ref = donnees.costCenterRef ?? courant?.costCenterRef;
+      if (!courant) {
+        const center = socle.modules.budget.costCentersOf(tx.draft, tx.userId).find((c) => c.ref === ref);
+        if (!center) fail('REFERENCE_NOT_FOUND', 'Poste inconnu pour ce user.', { field: 'costCenterRef', ref });
+        if (center.direction !== ETATS.sens.charge) fail('INCOMPATIBLE_REFERENCE', 'Une catégorie de dépense se range dans un centre de charges.', { field: 'costCenterRef' });
+      }
+      const archived = donnees.archived ?? courant?.archived ?? false;
+      const label = donnees.label ?? courant?.label;
+      if (!archived) {
+        const same = (k) => k.id !== (courant?.id ?? null) && k.costCenterRef === ref && k.label.toLocaleLowerCase('fr') === label.toLocaleLowerCase('fr');
+        if (socle.modules.budget.categoriesOf(tx.draft, tx.userId).some(same)) {
+          fail('UNIQUENESS_VIOLATION', `La catégorie « ${label} » existe déjà dans ce centre.`, { field: 'label' });
+        }
+      }
+    },
+  },
   label: 'Budget Management',
   level: 2,
   role: 'metier',
@@ -218,16 +259,9 @@ export default {
       const life = socle.om.list(state, 'budget', (b) => b.userId === userId && PREDICATS_ETATS.estBudgetDeVie(b.role))[0];
       return life ? { id: life.id, coreProjectId: life.coreProjectId } : null;
     },
-    // Financement des projets : garde de rattachement d'une tâche, retour à sa complétion, validation d'un règlement,
-    // et spécialisation `coreProject` sur le middleware transverse Financement (`FN_`).
+    // Financement des projets : garde de règlement et spécialisation `coreProject` sur le middleware Financement.
     ...fundingExtensions,
     ...financementBridgeExtensions,
-    /** Un projet renommé renomme le Budget dont il est la racine : listes, registre et alertes gardent le même nom. */
-    onCoreProjectChange(tx, { project }, socle) {
-      // Toute modification du projet réaligne le nom, ce qui rattrape aussi un renommage antérieur à cette règle.
-      for (const b of socle.om.list(tx.draft, 'budget', (x) => x.coreProjectId === project.id && PREDICATS_ETATS.estBudgetDeProjet(x.role) && x.name !== project.title))
-        socle.om.update(tx, b, { name: project.title });
-    },
     /** Enrichit les projets noyau qui servent de racine à un Budget. */
     coreProjectContext(state, projectId, socle) {
       const budgets = socle.om.list(state, 'budget', (b) => b.coreProjectId === projectId);

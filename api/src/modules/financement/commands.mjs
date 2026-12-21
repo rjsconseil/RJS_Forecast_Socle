@@ -96,19 +96,25 @@ export function createFinancementCommands(socle) {
   }
 
   async function resumeEnvelope(ctx, id, input = {}) {
-    await om.command('resumeEnvelope', ctx, input, (tx) => {
-      const env = ownedEnvelope(tx.draft, tx.userId, id, { allowInactive: true });
-      om.checkRevision(env, expectedRevisionOf(input));
-      if (!isEnvelopeAbandoned(env)) fail('FORBIDDEN_BY_RULE', 'Cette enveloppe n’est pas abandonnée.', { envelopeId: id });
-      const updated = om.update(tx, env, {
+    await om.M_EXT_L_muter('resumeEnvelope', ctx, input, {
+      kind: 'envelope',
+      mode: 'update',
+      id,
+      expectedRevision: true,
+      avant: (_tx, _donnees, env) => {
+        if (!isEnvelopeAbandoned(env)) fail('FORBIDDEN_BY_RULE', 'Cette enveloppe n’est pas abandonnée.', { envelopeId: id });
+      },
+      fields: {
         status: 'active',
         abandonedAt: null,
         abandonReason: null,
         abandonment: null,
-      });
-      const adapter = targetAdapterOf(socle, updated.targetType);
-      adapter?.syncEnvelope?.(tx, updated, socle);
-      return { envelopeId: id };
+      },
+      apres: (tx, updated) => {
+        const adapter = targetAdapterOf(socle, updated.targetType);
+        adapter?.syncEnvelope?.(tx, updated, socle);
+        return { envelopeId: id };
+      },
     });
     const state = socle.stateOf(ctx);
     return envelopeDetail(socle, state, om, om.owned(state, 'envelope', id, ctx.userId));

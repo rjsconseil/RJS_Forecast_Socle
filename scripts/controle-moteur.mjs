@@ -31,6 +31,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { RE_EXT_BUS, RE_EXT_ETAGE, RE_EXT_TYPED, estNomMExtValide } from '../shared/moteur/m_grammaire.mjs';
+
+export { RE_EXT_BUS, RE_EXT_ETAGE, RE_EXT_TYPED, estNomMExtValide };
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(here, '..');
@@ -48,17 +51,8 @@ const DOSSIERS_SCANNES = ['base-de-donnees', 'api/src', 'shared', 'scripts', 'we
 const EXTENSIONS_CODE = new Set(['.mjs', '.js', '.ts', '.sql']);
 const DOSSIERS_IGNORES = new Set(['node_modules', 'dist', '.angular', 'sauvegardes', 'contenus']);
 
-/** Grammaire officielle des identifiants M_EXT_*. */
-export const RE_EXT_BUS = /^M_EXT_[a-z][a-z0-9_]*$/;
-export const RE_EXT_ETAGE = /^M_EXT_([0-9])_[a-z][a-z0-9_]*$/;
-export const RE_EXT_TYPED = /^M_EXT_(C|G|H|T|L)_[A-Za-z][A-Za-z0-9_]*$/;
-
 /** Identifiants/tables/chemins strictement spécifiques au produit RJS Forecast, interdits dans le moteur (Règle 5). */
 export const RE_FUITE_PRODUIT_MOTEUR = /\b(?:CL_bpm_compositions|bpmCompositionId|MP_core_projects|MP_tasks|PT_patrimoines|PT_capitalizations|PT_life_goals|MQ_operations|MB_recurrences|MB_cost_centers|MB_budgets|FN_abandons)\b|\/bpm-astra\b|\/mon-projet-de-vie\b|astra\/astra-parts\.ts/;
-
-export function estNomMExtValide(nom) {
-  return RE_EXT_ETAGE.test(nom) || RE_EXT_TYPED.test(nom) || RE_EXT_BUS.test(nom);
-}
 
 export function estDansPerimetreMoteur(relPath) {
   const norm = relPath.split(path.sep).join('/');
@@ -193,13 +187,24 @@ export function analyserMoteur(rootDir = ROOT, {
       if (interdireOutils && rel !== 'scripts/controle-moteur.mjs' && rel !== 'scripts/controle-procedures.mjs' && /\boutils\."?(?:FUNC|PROC|PARAM)_/.test(sansCom)) {
         problemes.push(`${rel} : référence au schéma obsolète « outils. » (le moteur vit dans current_schema() sous M_*).`);
       }
-      // 4. Isolation stricte du moteur JS (`api/src/moteur/` et `shared/moteur/`) :
-      //    aucun import relatif vers `api/src/modules/`, `api/src/produit/` ou `shared/produit/`.
-      if (rel.startsWith('api/src/moteur/') || rel.startsWith('shared/moteur/')) {
+      // 4. Isolation stricte du moteur JS (`api/src/moteur/`, `shared/moteur/`, et noyau autonome `base-de-donnees/moteur/m_autonome.mjs` / `m_extensions_sql.mjs`) :
+      //    aucun import relatif vers `api/src/modules/`, `api/src/produit/`, `shared/produit/`, `base-de-donnees/schema/` ou `scripts/`.
+      if (
+        rel.startsWith('api/src/moteur/')
+        || rel.startsWith('shared/moteur/')
+        || rel === 'base-de-donnees/moteur/m_autonome.mjs'
+        || rel === 'base-de-donnees/moteur/m_extensions_sql.mjs'
+      ) {
         const reImp = /(?:from|import)\s*\(?\s*['"](\.\.?\/[^'"]+)['"]/g;
         for (const m of sansCom.matchAll(reImp)) {
           const cible = path.posix.normalize(path.posix.join(path.posix.dirname(rel), m[1]));
-          if (cible.startsWith('api/src/modules/') || cible.startsWith('api/src/produit/') || cible.startsWith('shared/produit/')) {
+          if (
+            cible.startsWith('api/src/modules/')
+            || cible.startsWith('api/src/produit/')
+            || cible.startsWith('shared/produit/')
+            || cible.startsWith('base-de-donnees/schema/')
+            || cible.startsWith('scripts/')
+          ) {
             problemes.push(`${rel} : violation d’isolation moteur — import interdit vers « ${cible} » (le moteur doit rester 100 % agnostique du métier).`);
           }
         }
