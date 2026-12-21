@@ -13,6 +13,7 @@ import { PRINCIPLES } from './m_principes.mjs';
 import { syncCatalogues } from './m_services/m_applications.mjs';
 import { createRuntimeContext, currentRuntime, releaseRuntime, runWithModuleScope, runWithRuntime } from './m_contexte.mjs';
 import { requetesDesFormulesReglees } from './m_reglages/m_calculs.mjs';
+import { requetesSyncChubInterface } from './m_reglages/m_chub.mjs';
 import { enregistrerSourceEtats } from '../../../shared/moteur/m_etats.mjs';
 import { enregistrerSourceDiagnostics } from '../../../shared/moteur/m_diagnostics.mjs';
 
@@ -66,6 +67,7 @@ export async function createSocle({ pgUrl, modules, faultInjection = false, part
   // destructeur à l'ouverture Node. Toute formule réglée (`calcul.*` ou `metric.*`) reste traduite en SQL dans la
   // transaction qui enregistre le réglage.
   socle.store.engine.ecrituresDerivees.push((change) => requetesDesFormulesReglees(change, socle.metrics.metrics));
+  socle.store.engine.ecrituresDerivees.push(requetesSyncChubInterface);
   // Lectures nommées : chaque module déclare celles qu'il possède (`lectures`) et les pages consommatrices de ses
   // dépendances (`consommationsLectures`, validées contre P1) ; la base calcule leurs lots.
   const lectures = createLectures(registry.collect('lectures'), registry.collect('consommationsLectures'), registry);

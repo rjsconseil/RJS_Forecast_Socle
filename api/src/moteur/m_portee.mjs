@@ -51,6 +51,7 @@ function moduleScope(socle, mod) {
       findBy: (collection, field, value, options) => socle.store.findBy(collection, field, value, options),
       receipt: (requestKey) => socle.store.receipt(requestKey),
       describe: () => socle.store.describe(),
+      readChubInterfaces: () => socle.store.engine?.readChubInterfaces?.() ?? Promise.resolve(null),
     }),
   });
   // Une lecture nommée se lit dans le module qui la déclare ou dans l'une de ses dépendances (sens unique).

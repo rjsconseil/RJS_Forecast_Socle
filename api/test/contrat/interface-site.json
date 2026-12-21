@@ -498,7 +498,7 @@
     "EffectiveParameter": {
       "type": [
         "choiceLabels?: Record<string, string> | undefined",
-        "choices?: string[] | undefined",
+        "choices?: (string | number)[] | undefined",
         "defaultValue: unknown",
         "description: string | null",
         "group: string",

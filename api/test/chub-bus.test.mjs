@@ -1,0 +1,159 @@
+// Tests du bus d'exécution CHUB (`GET /api/chub/catalogue` et `POST /api/chub/demande`) :
+// bijection 100 % avec les 82 routes BPM N3, projection Classe 1 / Classe 4, idempotence, sécurité et erreurs.
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { createServer } from 'node:http';
+import { ouvrirBaseEssai } from '../../base-de-donnees/moteur/m_base_essai.mjs';
+import { createSocle } from '../src/moteur/m_index.mjs';
+import { createHttpHandler } from '../src/moteur/m_services/m_http.mjs';
+import { SOCLE_MODULES } from '../src/modules/index.mjs';
+import { CHUB_CATALOGUE } from '../src/produit/chub-catalogue.mjs';
+import { auditerChub } from '../../scripts/controle-chub.mjs';
+
+async function startTestServer(t, { authMode = 'local' } = {}) {
+  const essai = await ouvrirBaseEssai();
+  const socle = await createSocle({ pgUrl: essai.url, modules: SOCLE_MODULES });
+  const handler = createHttpHandler(socle, { authMode });
+  const server = createServer(handler);
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  t.after(async () => {
+    await handler.close();
+    server.closeAllConnections?.();
+    await new Promise((r) => server.close(r));
+    await socle.close();
+    await essai.supprimer();
+  });
+  return { socle, base };
+}
+
+test('CHUB Bus · bijection complète catalogue (85 demandes = 3 CHUB.INTERFACE.* + 82 routes BPM N3)', async (t) => {
+  const { socle, base } = await startTestServer(t);
+  const bpmMod = socle.registry.modules.get('bpm');
+  const bpmRoutes = socle.routesOf(bpmMod).map(([m, p]) => `${m} ${p}`).sort();
+  const catalogueBpm = CHUB_CATALOGUE.filter((e) => e.acteur === 'bpm').map((e) => `${e.methode} ${e.route}`).sort();
+
+  assert.equal(bpmRoutes.length, 82, 'BPM N3 expose 82 routes');
+  assert.deepEqual(catalogueBpm, bpmRoutes, 'chaque route BPM N3 correspond à exactement une demande CHUB');
+  assert.equal(CHUB_CATALOGUE.length, 85);
+
+  const res = await fetch(`${base}/api/chub/catalogue`);
+  assert.equal(res.status, 200);
+  const body = await res.json();
+  assert.equal(body.protocole, '1.0.0');
+  assert.equal(body.total, 85);
+  assert.ok(body.demandes.every((d) => d.disponible === true), 'toutes les 85 demandes CHUB doivent être câblées');
+});
+
+test('CHUB Bus · exécution bout-en-bout via POST /api/chub/demande (interface, setup, écriture, lectures, séparation Classe 1 / Classe 4)', async (t) => {
+  const { base } = await startTestServer(t);
+  const call = (payload, userId = null) => fetch(`${base}/api/chub/demande`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', ...(userId ? { 'x-user-id': userId } : {}) },
+    body: JSON.stringify(payload),
+  });
+
+  // 1. Résolution & configuration d'interface via le bus CHUB.
+  const r1 = await call({ demande: 'CHUB.INTERFACE.RESOUDRE' });
+  assert.equal(r1.status, 200);
+  const b1 = await r1.json();
+  assert.equal(b1.demande, 'CHUB.INTERFACE.RESOUDRE');
+  assert.equal(b1.donnees.activeId, 1);
+
+  const rCfg = await call({ demande: 'CHUB.INTERFACE.CONFIGURER', entree: { value: 2 }, contexte: { expectedRevision: 0 } });
+  assert.equal(rCfg.status, 200);
+  const r1bis = await (await call({ demande: 'CHUB.INTERFACE.RESOUDRE' })).json();
+  assert.equal(r1bis.donnees.activeId, 2);
+  assert.equal(r1bis.donnees.active, 'mon-projet-de-vie');
+
+  // 2. Création d'un profil utilisateur avec composition BPM + cycle actif.
+  const userRes = await fetch(`${base}/api/users`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      label: 'Test CHUB',
+      userType: 'individuel',
+      openingStock: 5000,
+      objective: 25000,
+      anchorDay: 1,
+      cycleStartDate: '2026-12-01',
+      requestKey: 'chub-user-1',
+    }),
+  });
+  assert.equal(userRes.status, 201);
+  const { userId } = await userRes.json();
+
+  // 3. Lecture du tableau de bord BPM via CHUB.PILOTAGE.TABLEAU_BORD.LIRE (Classe 1 + Classe 4).
+  const rDash = await call({ demande: 'CHUB.PILOTAGE.TABLEAU_BORD.LIRE' }, userId);
+  assert.equal(rDash.status, 200);
+  const bDash = await rDash.json();
+  assert.equal(bDash.protocole, '1.0.0');
+  assert.equal(bDash.acteur, 'bpm');
+  assert.equal(bDash.demande, 'CHUB.PILOTAGE.TABLEAU_BORD.LIRE');
+  assert.ok(bDash.donnees.figures, 'dashboard renvoie les figures');
+  assert.ok(bDash.vueUtilisateur && typeof bDash.vueUtilisateur === 'object', 'flux Classe 1 présent');
+  assert.ok(bDash.pilotage && typeof bDash.pilotage === 'object', 'flux Classe 4 présent');
+
+  // 4. Création idempotente d'une opération via CHUB.ENTREE.CREER + rejeu idempotent + lecture détail par paramètre de chemin.
+  const opPayload = {
+    demande: 'CHUB.ENTREE.CREER',
+    entree: { direction: 'charge', label: 'Courses CHUB', amount: 42.5, date: '2026-12-10', costCenterRef: 'std:divers', status: 'realized' },
+    contexte: { requestKey: 'chub-op-1' },
+  };
+  const rOp = await call(opPayload, userId);
+  assert.equal(rOp.status, 201);
+  const bOp = await rOp.json();
+  const opId = bOp.donnees?.operation?.id ?? bOp.donnees?.id;
+  assert.ok(opId, 'identifiant de l’opération créée renvoyé');
+
+  // Rejeu idempotent avec même requestKey → 200.
+  const rOpReplay = await call(opPayload, userId);
+  assert.equal(rOpReplay.status, 200);
+
+  const rLine = await call({ demande: 'CHUB.MOUVEMENTS.LIGNE.DETAIL', entree: { id: opId } }, userId);
+  assert.equal(rLine.status, 200);
+  const bLine = await rLine.json();
+  assert.equal(bLine.donnees.line?.label ?? bLine.donnees.label, 'Courses CHUB');
+
+  // 5. Validation & erreurs : demande inconnue (404), paramètre de chemin manquant (400).
+  const r404 = await call({ demande: 'CHUB.INCONNUE.TEST' }, userId);
+  assert.equal(r404.status, 404);
+  const r400 = await call({ demande: 'CHUB.MOUVEMENTS.LIGNE.DETAIL', entree: {} }, userId);
+  assert.equal(r400.status, 400);
+});
+
+test('CHUB Bus · garde de sécurité identique aux routes directes en authMode=required', async (t) => {
+  const prevSecret = process.env.SOCLE_AUTH_SECRET;
+  process.env.SOCLE_AUTH_SECRET = 'test-secret-chub-bus-32-chars-ok';
+  t.after(() => {
+    if (prevSecret === undefined) delete process.env.SOCLE_AUTH_SECRET;
+    else process.env.SOCLE_AUTH_SECRET = prevSecret;
+  });
+  const { base } = await startTestServer(t, { authMode: 'required' });
+
+  // Demande publique CHUB.INTERFACE.RESOUDRE passe sans connexion.
+  const pub = await fetch(`${base}/api/chub/demande`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ demande: 'CHUB.INTERFACE.RESOUDRE' }),
+  });
+  assert.equal(pub.status, 200);
+
+  // Toute demande métier ou inconnue sans connexion est bloquée en 401 AUTH_REQUIRED.
+  for (const demande of ['CHUB.PILOTAGE.TABLEAU_BORD.LIRE', 'CHUB.INTERFACE.CONFIGURER', 'CHUB.INCONNUE']) {
+    const blocked = await fetch(`${base}/api/chub/demande`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ demande }),
+    });
+    assert.equal(blocked.status, 401, `${demande} doit exiger l'authentification`);
+  }
+});
+
+test('CHUB · garde-fou statique controle:chub sans anomalie', async () => {
+  const bilan = await auditerChub();
+  assert.equal(bilan.interfaces, 2);
+  assert.equal(bilan.catalogue, 85);
+  assert.equal(bilan.bpmRoutes, 82);
+  assert.deepEqual(bilan.anomalies, []);
+});

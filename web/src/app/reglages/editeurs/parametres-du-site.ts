@@ -44,7 +44,7 @@ export const PARAMETRES_DU_SITE: { famille: string; keys: string[]; colonne: 1 |
   { famille: 'Couleurs des signaux et des jauges', keys: ['couleur.signaux', 'couleur.jauges'], colonne: 1 },
   { famille: 'Couleurs des sections et du calendrier', keys: ['couleur.sections', 'couleur.calendrier'], colonne: 2 },
   { famille: 'Palette du site', keys: [PALETTE_PARAMETER], colonne: 1 },
-  { famille: 'Interface active (CHUB)', keys: ['chub.interfaceActive'], colonne: 2 },
+  { famille: 'Interface active (CHUB)', keys: ['chub.interfaceActive', 'chub.verrouillerInterfacesInactives', 'chub.exposerVuesMiddleware'], colonne: 2 },
   { famille: 'Apparence (chaque profil peut choisir la sienne)', keys: ['apparence.style', 'apparence.accueil'], colonne: 2 },
 ];
 
@@ -73,7 +73,8 @@ export const NIVEAUX_DES_JAUGES: { champ: 'mid' | 'high' | 'near'; libelle: stri
 /** Genre d'éditeur d'un réglage : chaque calendrier se règle de la même façon, chaque seuil entier aussi. */
 export function genreDuReglage(key: string): string {
   if (key.startsWith('aa.')) return 'application';
-  if (key.startsWith('chub.')) return 'choix-site';
+  if (key === 'chub.interfaceActive') return 'choix-site';
+  if (key.startsWith('chub.')) return 'booleen-site';
   if (key.startsWith('apparence.')) return 'choix';
   if (key.startsWith('calendrier.')) return 'calendrier';
   if (key === PALETTE_PARAMETER) return 'palette';
@@ -246,11 +247,18 @@ interface DashboardSection { id: string; title: string; metrics: string[] }
                 @case ('choix-site') {
                   <div class="astra-param-line">
                     <label [for]="'choix-' + key">{{ 'libelle.astra.parametres-du-site.valeur-du-site' | texte }}</label>
-                    <select [id]="'choix-' + key" (change)="setValue(key, inputValue($event))">
-                      @for (c of p.choices ?? []; track c) { <option [value]="c" [selected]="draft()[key] === c">{{ p.choiceLabels?.[c] ?? c }}</option> }
+                    <select [id]="'choix-' + key" (change)="setChoice(key, p, inputValue($event))">
+                      @for (c of p.choices ?? []; track c) { <option [value]="c" [selected]="isChoiceSelected(key, c)">{{ p.choiceLabels?.[c] ?? c }}</option> }
                     </select>
                   </div>
                   <small class="muted">{{ 'libelle.astra.parametres-du-site.valeur-dorigine' | texte: { valeur: $any(p.choiceLabels?.[$any(p.defaultValue)] ?? p.defaultValue ?? ''), unite: '' } }}</small>
+                }
+                @case ('booleen-site') {
+                  <div class="astra-param-line">
+                    <label [for]="'bool-' + key">{{ 'libelle.astra.parametres-du-site.valeur-du-site' | texte }}</label>
+                    <input [id]="'bool-' + key" type="checkbox" [checked]="!!draft()[key]" (change)="setValue(key, inputChecked($event))" />
+                  </div>
+                  <small class="muted">{{ 'libelle.astra.parametres-du-site.valeur-dorigine' | texte: { valeur: origineBooleen(p), unite: '' } }}</small>
                 }
                 @case ('choix') {
                   <div class="astra-param-line">
@@ -448,6 +456,19 @@ export class ParametresDuSiteSettings implements OnInit {
 
   protected setValue(key: string, value: unknown) {
     this.draft.update((d) => ({ ...d, [key]: value }));
+  }
+
+  protected setChoice(key: string, p: EffectiveParameter, raw: string) {
+    const val = p.type === 'integer' ? Number.parseInt(raw, 10) : raw;
+    this.setValue(key, val);
+  }
+
+  protected isChoiceSelected(key: string, choice: string | number): boolean {
+    return String(this.draft()[key]) === String(choice);
+  }
+
+  protected origineBooleen(p: EffectiveParameter): string {
+    return p.defaultValue ? 'Oui' : 'Non';
   }
 
   protected setField(key: string, field: string, value: unknown) {

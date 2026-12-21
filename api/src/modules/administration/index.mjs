@@ -16,7 +16,8 @@ import { expectedRevisionOf, text } from '../../moteur/m_validation.mjs';
 import { CALCUL_LABEL_PREFIX, CALCUL_PARAM_PREFIX, CALCUL_SOURCE_PREFIX, calculsDeclares, estCalculServeur, exempleDe, formulesDuSite, registerCalculsServeur, reinitialiserCalculs, sourceEnVigueur, sourcesPossibles, synchroniserCalculs } from '../../moteur/m_reglages/m_calculs.mjs';
 import { apparenceOf, choixDApparence, registerApparence } from '../../moteur/m_reglages/m_apparence.mjs';
 import { chubInterfaceOf, registerChubInterface } from '../../moteur/m_reglages/m_chub.mjs';
-import { CHUB_INTERFACES, CHUB_STANDARD_INTERFACE } from '../../produit/chub-interfaces.mjs';
+import { CHUB_CATALOGUE } from '../../produit/chub-catalogue.mjs';
+import { CHUB_INTERFACES, CHUB_STANDARD_INTERFACE_ID } from '../../produit/chub-interfaces.mjs';
 import { choixDuFormat, formatsOf, registerFormats, reinitialiserFormats, synchroniserFormats } from '../../moteur/m_reglages/m_formats.mjs';
 import { registerSeuils, seuilsOf, synchroniserSeuils } from '../../moteur/m_reglages/m_seuils.mjs';
 import { registerVocabulaire, vocabulaireOf } from '../../moteur/m_reglages/m_vocabulaire.mjs';
@@ -53,6 +54,9 @@ export default {
   level: 0,
   systemSettings: true,
   dependsOn: [],
+  extensions: {
+    chubCatalogue: () => CHUB_CATALOGUE,
+  },
 
   setup(socle) {
     const { om, parameters, metrics } = socle;
@@ -63,7 +67,7 @@ export default {
     };
     attacherTableVivante(reinitialiserFormats, registerFormats, synchroniserFormats);
     attacherTableVivante(null, registerApparence, null);
-    attacherTableVivante(null, (p) => registerChubInterface(p, { interfaces: CHUB_INTERFACES, defaut: CHUB_STANDARD_INTERFACE }), null);
+    attacherTableVivante(null, (p) => registerChubInterface(p, { interfaces: CHUB_INTERFACES, defautId: CHUB_STANDARD_INTERFACE_ID }), null);
     attacherTableVivante(null, registerSeuils, synchroniserSeuils);
     attacherTableVivante(null, registerVocabulaire, null);
     // RJSF Texte Management, listes système et calculs du serveur : tables vivantes alignées à chaque lecture.
@@ -400,13 +404,14 @@ export default {
 
       ...createIntrospection(socle),
 
-      /** Regroupe en une seule lecture les 7 réglages de démarrage du site (formats, apparence, seuils, listes, noms, calculs, textes). */
-      bootstrap(ctx) {
+      /** Regroupe en une seule lecture les réglages de démarrage du site (formats, apparence, CHUB, seuils, listes, noms, calculs, textes). */
+      async bootstrap(ctx) {
         const state = socle.stateOf(ctx);
+        const chub = await this.chubInterface(ctx);
         return {
           formats: formatsOf(parameters, state, ctx?.userId ?? null),
           apparence: apparenceOf(parameters, state, ctx?.userId ?? null),
-          chub: this.chubInterface(ctx),
+          chub,
           seuils: seuilsOf(parameters, state),
           listes: listesSystemeOf(parameters, state),
           nomsDesChiffres: this.metricLabels(ctx),
@@ -433,8 +438,17 @@ export default {
       formatsDuProfil: (ctx) => formatsOf(parameters, socle.stateOf(ctx), ctx?.userId ?? null),
       /** Apparence lue par le site (style de l'interface, page d'accueil) : celle du profil connecté, sinon celle du site. */
       apparence: (ctx) => apparenceOf(parameters, socle.stateOf(ctx), ctx?.userId ?? null),
-      /** Interface active CHUB résolue par le back-office (défaut garanti : interface standard bpm-astra). */
-      chubInterface: (ctx) => chubInterfaceOf(parameters, socle.stateOf(ctx), { interfaces: CHUB_INTERFACES, defaut: CHUB_STANDARD_INTERFACE }),
+      /** Interface active CHUB résolue en direct depuis la table SQL `M_interfaces` (défaut garanti : id = 1, bpm-astra). */
+      async chubInterface(ctx) {
+        const state = socle.stateOf(ctx);
+        const live = await socle.store.readChubInterfaces().catch(() => null);
+        return chubInterfaceOf(parameters, state, {
+          interfaces: CHUB_INTERFACES,
+          defautId: CHUB_STANDARD_INTERFACE_ID,
+          rowsBase: live?.interfaces ?? null,
+          paramBase: live ? live.paramValue : undefined,
+        });
+      },
 
       /** Préférences du profil : les paramètres de portée `profil`, avec la valeur du site et la sienne. */
       preferences(ctx) {

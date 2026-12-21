@@ -5,6 +5,7 @@ import { RouterLink } from '@angular/router';
 import { JourneyResume } from '../plan/journey-resume';
 import { PLAN_OVERVIEW_TONE, orderedZones, PlanSection, PlanZone, planZone, portalBands, sectionEntry, sectionMark, zoneHomeLink, zoneSections } from '../plan/site-plan';
 import { TextePipe } from '../core/textes';
+import { ChubInterfaceService } from '../core/chub-interface';
 
 type PortalRow = ReturnType<typeof portalBands>[number];
 
@@ -111,10 +112,14 @@ type PortalRow = ReturnType<typeof portalBands>[number];
   `,
 })
 export class HomePage {
+  private readonly chub = inject(ChubInterfaceService);
   protected readonly forecastMark = 'RF';
   protected readonly overviewTone = PLAN_OVERVIEW_TONE;
-  /** Une rangée par bande déclarée, dans l'ordre du plan. */
-  protected readonly rows = computed<PortalRow[]>(() => portalBands(orderedZones()));
+  /** Une rangée par bande déclarée, dans l'ordre du plan (les vues de test middleware se masquent si CHUB les débranche). */
+  protected readonly rows = computed<PortalRow[]>(() => {
+    const exposer = this.chub.exposerVuesMiddleware();
+    return portalBands(orderedZones()).filter((row) => exposer || row.band?.id !== 'assembled');
+  });
   /** Les bandes de l'écosystème (phare, modules réunis, socle) d'un côté, les modules techniques de l'autre. */
   protected readonly groups = computed(() => this.rows().reduce<{ ecosystem: boolean; items: { row: PortalRow; index: number }[] }[]>((groups, row, index) => {
     const ecosystem = ['flagship', 'assembled', 'core'].includes(row.band?.id ?? '');

@@ -10,6 +10,7 @@ import { createMetricsCollector, resolveTrace } from './m_prometheus.mjs';
 import { familleDeLaRoute, permet } from '../m_reglages/m_droits.mjs';
 import { dansLInterface } from './m_texte/m_contenus.mjs';
 import { AUTH_MODES, authSecret, clientAddress, cookieOf, createSessions, createThrottle, SESSION_COOKIE } from './m_auth.mjs';
+import { createChubBus } from './m_chub_bus.mjs';
 
 /** Adresses réservées à l'administration quand la connexion est exigée (et écriture navigation globale). */
 const ADMIN_PATHS = /^\/api\/(admin|om|_recette)(\/|$)/;
@@ -111,9 +112,11 @@ export function createHttpHandler(socle, {
     for (const [method, pattern, handler] of socle.routesOf(m)) {
       const keys = [];
       const re = new RegExp(`^${pattern.replace(/:(\w+)/g, (_, k) => (keys.push(k), '([^/]+)'))}$`);
-      routes.push({ method, re, keys, handler, module: m.id });
+      routes.push({ method, pattern, re, keys, handler, module: m.id });
     }
   }
+  const chubCatalogue = socle.registry.extensions('chubCatalogue').flatMap((fn) => fn());
+  const chubBus = createChubBus(routes, chubCatalogue);
 
   // ---------- identité ----------
 
@@ -142,6 +145,28 @@ export function createHttpHandler(socle, {
     // Les routes d'une famille de réglages passent : leurs droits (voir / régler) sont vérifiés ensuite.
     if (isAdminPath(method, path) && ctx.identity?.role !== 'admin' && !familleDeLaRoute(method, path)) fail('FORBIDDEN', 'Réservé à l’administration.');
     if (method === 'POST' && path === '/api/users') fail('FORBIDDEN', 'La création d’un profil passe par l’inscription.');
+  }
+
+  /** Vérifie les droits d'administration / famille de réglages pour une route cible (partagé routes directes et bus CHUB). */
+  async function checkAdminRights(method, path, ctxFull, ctx) {
+    let isAdminUser = ctxFull.identity?.role === 'admin';
+    const alreadyRefreshed = Boolean(ctxFull.identity);
+    if (isAdminPath(method, path) && ctx.userId && !isAdminUser && users) {
+      const besoin = familleDeLaRoute(method, path);
+      await socle.store.within(ctx.userId, () => {
+        const account = users.accountOf(ctx.userId);
+        if (!account || account.role === 'admin') { isAdminUser = true; return; }
+        if (!besoin) {
+          if (required || method !== 'GET') fail('FORBIDDEN', 'Réservé à l’administration.');
+          return;
+        }
+        const droits = socle.modules.administration?.droitsDe(ctx) ?? {};
+        if (!permet(droits, besoin.famille, besoin.niveau)) {
+          fail('FORBIDDEN', besoin.niveau === 'voir' ? 'Tu n’as pas accès à ces réglages.' : 'Tu peux voir ces réglages, pas les modifier.', { famille: besoin.famille, niveau: besoin.niveau });
+        }
+      }, { skipRefresh: alreadyRefreshed });
+    }
+    return { isAdminUser, alreadyRefreshed };
   }
 
   const secure = (req) => process.env.SOCLE_COOKIE_SECURE === '1' || req.headers['x-forwarded-proto'] === 'https';
@@ -447,28 +472,49 @@ export function createHttpHandler(socle, {
         res.end(body);
         return;
       }
+      // Bus CHUB (Central HUB) : catalogue exécutable et point d'entrée unifié des demandes normalisées.
+      if (req.method === 'GET' && url.pathname === '/api/chub/catalogue') {
+        guard(req.method, url.pathname, ctxFull);
+        return send(200, chubBus.cataloguePublic());
+      }
+      if (req.method === 'POST' && url.pathname === '/api/chub/demande') {
+        const rawPayload = await readBody(req);
+        if (required && !ctxFull.userId) {
+          const meta = chubBus.meta(rawPayload?.demande);
+          if (!meta || !PUBLIC_PATHS.has(`${meta.methode} ${meta.route}`)) fail('AUTH_REQUIRED', 'Connexion requise.');
+        }
+        const { entry, targetPath, params, query, body } = chubBus.resoudre(rawPayload);
+        guard(entry.methode, targetPath, ctxFull);
+        const { alreadyRefreshed } = await checkAdminRights(entry.methode, targetPath, ctxFull, ctx);
+        const systemOnly = !ctx.userId && PUBLIC_PATHS.has(`${entry.methode} ${targetPath}`);
+        const runInStore = (fn) => (systemOnly
+          ? socle.store.withinSystem(fn)
+          : socle.store.within(ctx.userId, fn, {
+            screens: entry.methode === 'GET' && targetPath,
+            skipRefresh: alreadyRefreshed && entry.methode === 'GET',
+          }));
+        const revision = () => (ctx.userId ? socle.store.viewOf(ctx.userId).revision : null);
+        const sysRevision = () => socle.store.viewOf(null).revision;
+        const { result, before, after, sysBefore, sysAfter } = await runInStore(async () => {
+          const before = revision();
+          const sysBefore = sysRevision();
+          const result = await dansLInterface(req.headers['x-interface'], () => entry.cible.handler({ ctx, params, body, query }));
+          return { result, before, after: revision(), sysBefore, sysAfter: sysRevision() };
+        });
+        const created = !ctx.userId && result?.userId && result?.replayed === false;
+        const systemChanged = sysBefore !== sysAfter;
+        if (entry.methode !== 'GET' && (before !== after || systemChanged || created)) {
+          const announcedUser = systemChanged ? null : (ctx.userId ?? (created ? result.userId : null));
+          announce({ revision: after, userId: announcedUser, clientId: req.headers['x-client-id'] || null, module: entry.cible.module });
+        }
+        return send(entry.methode === 'POST' && result?.replayed === false ? 201 : 200, chubBus.projeter(entry, result));
+      }
       const match = routes.filter((r) => r.method === req.method).map((r) => ({ r, m: r.re.exec(url.pathname) })).find((x) => x.m);
       if (!match) return send(404, { error: { code: 'NOT_FOUND', message: 'Route inconnue.' } });
       guard(req.method, url.pathname, ctxFull);
       // Compte non administrateur : une route de réglages demande son droit sur la famille (voir pour lire, régler pour
       // écrire) ; une autre route d'administration lui est fermée (en mode local, il garde la lecture).
-      let isAdminUser = ctxFull.identity?.role === 'admin';
-      const alreadyRefreshed = Boolean(ctxFull.identity);
-      if (isAdminPath(req.method, url.pathname) && ctx.userId && !isAdminUser && users) {
-        const besoin = familleDeLaRoute(req.method, url.pathname);
-        await socle.store.within(ctx.userId, () => {
-          const account = users.accountOf(ctx.userId);
-          if (!account || account.role === 'admin') { isAdminUser = true; return; }
-          if (!besoin) {
-            if (required || req.method !== 'GET') fail('FORBIDDEN', 'Réservé à l’administration.');
-            return;
-          }
-          const droits = socle.modules.administration?.droitsDe(ctx) ?? {};
-          if (!permet(droits, besoin.famille, besoin.niveau)) {
-            fail('FORBIDDEN', besoin.niveau === 'voir' ? 'Tu n’as pas accès à ces réglages.' : 'Tu peux voir ces réglages, pas les modifier.', { famille: besoin.famille, niveau: besoin.niveau });
-          }
-        }, { skipRefresh: alreadyRefreshed });
-      }
+      const { isAdminUser, alreadyRefreshed } = await checkAdminRights(req.method, url.pathname, ctxFull, ctx);
       // Connexion exigée : l'annuaire ne montre que son propre profil.
       if (required && req.method === 'GET' && url.pathname === '/api/users') {
         return send(200, [await socle.store.within(ctx.userId, () => users.userSummary(ctx.userId), { skipRefresh: alreadyRefreshed })].filter(Boolean));

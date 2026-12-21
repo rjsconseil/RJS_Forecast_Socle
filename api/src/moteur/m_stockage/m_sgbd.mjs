@@ -723,6 +723,31 @@ export class SgbdEngine {
     }
   }
 
+  /** Lit en direct la table statique `M_interfaces` et l'éventuel paramètre `chub.interfaceActive` (< 1 ms). */
+  async readChubInterfaces() {
+    if (!this.pool) return null;
+    const { rows: [r] } = await this.pool.query(`
+      SELECT
+        coalesce((SELECT jsonb_agg(jsonb_build_object(
+          'id', i.id, 'code', i.code, 'libelle', i.libelle, 'role', i.role,
+          'basePath', i."basePath", 'description', i.description,
+          'actif', i.actif, 'parametres', i.parametres
+        ) ORDER BY i.id) FROM "M_interfaces" i), '[]'::jsonb) AS interfaces,
+        (SELECT p.value FROM "REG_parameters" p WHERE p.key = 'chub.interfaceActive' AND NOT p."isDefault" LIMIT 1) AS param_value
+    `);
+    return {
+      interfaces: Array.isArray(r?.interfaces) ? r.interfaces : [],
+      paramValue: r?.param_value ?? undefined,
+    };
+  }
+
+  /** Synchronise `M_interfaces.actif` de façon atomique via `M_PROC_activer_interface(p_id)` (NULL = réinitialisation). */
+  async syncChubInterfaceActive(interfaceId) {
+    if (!this.pool) return;
+    const val = Number.isInteger(interfaceId) ? interfaceId : null;
+    await this.pool.query('CALL "M_PROC_activer_interface"($1::integer)', [val]);
+  }
+
   describe() {
     return {
       id: SgbdEngine.id, label: SgbdEngine.label, coded: true,

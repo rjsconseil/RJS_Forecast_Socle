@@ -3,9 +3,12 @@
 > **Statut** : V1 de référence — Contrat normatif entre **toute Interface RJS Forecast chargée dans la coquille neutre**, le goulet d'étranglement **`CHUB` (Central HUB)** et le **Back-Office** (actuellement borné aux capacités de l'unique application `N3` : **`BPM`**).
 >
 > **Documents liés** :
+> - **[Documentation complète `CHUB` (guide de référence fleuve + Annexe 1 avec exemples concrets)](./DOCUMENTATION-CHUB.md)**
 > - [Stratification des couches & cadrage CHUB](./ARCHITECTURE-COUCHES-ET-CHUB.md)
 > - [Manuel technique du Socle Moteur `M_`](./MANUEL-TECHNIQUE-MOTEUR.md)
 > - [Spécification des pistons `M_EXT_`](./MOTEUR-M-EXT.md)
+>
+> **Mise à jour v1.0** : la sélection d'interface repose désormais sur la table SQL statique `M_interfaces` (identifiant entier positif `1 = bpm-astra`, `2 = mon-projet-de-vie`, champ booléen `actif` à `false` par défaut avec index unique partiel), le bus unifié `POST /api/chub/demande` + `GET /api/chub/catalogue`, la coquille `/forecast/**` et le garde-fou `npm run controle:chub -- --verifier`. Consulter [`DOCUMENTATION-CHUB.md`](./DOCUMENTATION-CHUB.md) pour la référence complète par domaine et tous les exemples d'appel.
 
 ---
 
@@ -43,15 +46,15 @@
 | 1. Initialisation, Préparation & Composition | 4 | 1 | 0 | 3 |
 | 2. Cycle, Horloge & Périodes | 5 | 2 | 0 | 3 |
 | 3. Pilotage, Tableau de bord, Chiffres & Météo | 8 | 3 | 3 | 2 |
-| 4. Mouvements, Registre, Échéances & Budget type | 10 | 6 | 0 | 4 |
+| 4. Mouvements, Registre, Échéances & Budget type | 10 | 7 | 0 | 3 |
 | 5. Saisie & Cycle de vie Opérations / Récurrences | 10 | 10 | 0 | 0 |
 | 6. Postes & Plafonds de dépenses | 8 | 7 | 0 | 1 |
 | 7. Clôture de cycle & Bilans historiques | 9 | 7 | 0 | 2 |
 | 8. Patrimoine, Vision, Projection & Objectifs datés | 8 | 5 | 2 | 1 |
 | 9. Projets de la vie, Tâches & Financement | 20 | 18 | 0 | 2 |
-| **Total appels `BPM` (`N3`)** | **82** | **59** | **5** | **18** |
+| **Total appels `BPM` (`N3`)** | **82** | **60** | **5** | **17** |
 
-> **Constat clé** : **23 capacités back-office `BPM`** (`5` dans Astra seul + `18` BO-BPM seul) sont déjà opérationnelles côté serveur et prêtes à être exposées par toute interface branchée sur `CHUB` sans aucun développement back-office supplémentaire.
+> **Constat clé** : **22 capacités back-office `BPM`** (`5` dans Astra seul + `17` BO-BPM seul) sont déjà opérationnelles côté serveur et prêtes à être exposées par toute interface branchée sur `CHUB` sans aucun développement back-office supplémentaire.
 
 ---
 
@@ -228,7 +231,7 @@ En complément des 82 appels `BPM` (`N3`), toute interface Forecast chargée dan
 
 ## 14. Annexe B — Capacités Back-Office `BPM` prêtes mais pas encore exposées dans « Mon projet de vie »
 
-Ces **23 capacités** existent déjà côté back-office `BPM` (`N3`) et sont immédiatement activables dans « Mon projet de vie » ou dans toute nouvelle interface via `CHUB` :
+Ces **22 capacités** existent déjà côté back-office `BPM` (`N3`) et sont immédiatement activables dans « Mon projet de vie » ou dans toute nouvelle interface via `CHUB` :
 
 1. **Déjà câblées dans Astra (`5`)** :
    - `CHUB.PILOTAGE.METEO.LIRE` (`GET /api/bpm/meteo`) — bulletin météo global quotidien/projets/patrimoine.
@@ -236,7 +239,7 @@ Ces **23 capacités** existent déjà côté back-office `BPM` (`N3`) et sont im
    - `CHUB.PILOTAGE.PERSPECTIVE_TRESORERIE.LIRE` (`GET /api/bpm/financial-outlook`) — trésorerie glissante multi-cycles.
    - `CHUB.VISION.MODIFIER` (`PUT /api/bpm/vision`) — réglages complets de projection (rendement, inflation, apport, excédent) au-delà du cap simplifié.
    - `CHUB.PATRIMOINE.MODIFIER` (`PUT /api/bpm/patrimoine`) — réglage direct du patrimoine initial / objectif.
-2. **Disponibles côté Back-Office BPM seul (`18`)** :
+2. **Disponibles côté Back-Office BPM seul (`17`)** :
    - **Composition & démarrage** : `CHUB.COMPOSITION.PREPARATION.LIRE`, `CHUB.COMPOSITION.PREPARER`, `CHUB.DEMARRAGE.EXECUTER` (assistant multi-étapes atomique `principal` / `branch`).
    - **Cycle & temps** : `CHUB.CYCLE.HORLOGE.LIRE`, `CHUB.CYCLE.PERIODES.LISTER`, `CHUB.CYCLE.PERIODE_PAR_DATE.LIRE`.
    - **Indicateurs & analyses** : `CHUB.PILOTAGE.CHIFFRE.LIRE` (inspection unitaire d'une formule), `CHUB.PILOTAGE.IMPACT_BUDGETS.LIRE`, `CHUB.MOUVEMENTS.REVENUS.LIRE`, `CHUB.MOUVEMENTS.ECHEANCES_DUES.LIRE`, `CHUB.BUDGET.RECURRENCES.LISTER`, `CHUB.PLAFONDS.REVUE.LIRE`, `CHUB.OBJECTIFS.PROVISIONS.LIRE`.
