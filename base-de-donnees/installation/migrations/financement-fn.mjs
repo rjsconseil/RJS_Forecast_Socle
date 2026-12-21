@@ -97,7 +97,7 @@ async function peuplerFinancement(ancienne, neuve, plan, releve) {
     await insererMeta('M_envelopes', envLot);
     const avecAbandon = envLot.filter((e) => e.abandonment != null);
     if (avecAbandon.length) {
-      await neuve.query('CALL "PROC_FN_abandons"($1::text[], $2::jsonb)', [avecAbandon.map((e) => e.id), JSON.stringify(avecAbandon.map((e) => e.abandonment))]);
+      await neuve.query('CALL "M_PROC_envelope_abandonments"($1::text[], $2::jsonb)', [avecAbandon.map((e) => e.id), JSON.stringify(avecAbandon.map((e) => e.abandonment))]);
     }
   }
 

@@ -123,7 +123,7 @@ export async function apiWriteContracts() {
 
     // --- 3. BPM (cycle, opérations, postes, plafonds, patrimoine, cap combiné, objectifs, projets de la vie, clôture) ---
     const comp = await socle.store.within(userId, () => Object.values(socle.stateOf({ userId }).bpmCompositions).find((c) => c.userId === userId));
-    const cycleLink = await socle.store.within(userId, () => Object.values(socle.stateOf({ userId }).cycleLinks).find((c) => c.bpmCompositionId === comp.id));
+    const cycleLink = await socle.store.within(userId, () => Object.values(socle.stateOf({ userId }).cycleLinks).find((c) => c.budgetId === comp.budgetId));
     const cycleBody = { expectedRevision: cycleLink.revision, anchorDay: 1, startDate: '2026-10-01' };
     record('PUT /api/bpm/cycle', cycleBody, await call(base, 'PUT', '/api/bpm/cycle', cycleBody, cookie));
 

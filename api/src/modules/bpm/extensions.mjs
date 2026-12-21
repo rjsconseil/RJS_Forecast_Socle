@@ -134,7 +134,7 @@ export const bpmCompositions = {
         objective: input.objective,
       });
       const comp = socle.om.create(tx, 'bpmComposition', { label: `BPM de ${user.label}`, budgetId: life.id, patrimoineId: pat.id, coreProjectId: root.id });
-      const cycle = socle.om.create(tx, 'cycleLink', { bpmCompositionId: comp.id, ...cycleFields({ anchorDay: input.anchorDay, startDate: input.cycleStartDate }) });
+      const cycle = socle.om.create(tx, 'cycleLink', { budgetId: life.id, ...cycleFields({ anchorDay: input.anchorDay, startDate: input.cycleStartDate }) });
       // Le premier cycle s'ouvre avec l'utilisateur : il reçoit son ID_CYCLE (CL_cycles).
       ensureCyclePeriods(tx, socle, cycle);
       return { userId: user.id, coreProjectId: root.id, budgetId: life.id, patrimoineId: pat.id, bpmCompositionId: comp.id, cycleLinkId: cycle.id };

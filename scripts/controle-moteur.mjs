@@ -54,7 +54,7 @@ export const RE_EXT_ETAGE = /^M_EXT_([0-9])_[a-z][a-z0-9_]*$/;
 export const RE_EXT_TYPED = /^M_EXT_(C|G|H|T|L)_[A-Za-z][A-Za-z0-9_]*$/;
 
 /** Identifiants/tables/chemins strictement spécifiques au produit RJS Forecast, interdits dans le moteur (Règle 5). */
-export const RE_FUITE_PRODUIT_MOTEUR = /\b(?:CL_bpm_compositions|MP_core_projects|MP_tasks|PT_patrimoines|PT_capitalizations|PT_life_goals|MQ_operations|MB_recurrences|MB_cost_centers|MB_budgets|FN_abandons)\b|\/bpm-astra\b|\/mon-projet-de-vie\b|astra\/astra-parts\.ts/;
+export const RE_FUITE_PRODUIT_MOTEUR = /\b(?:CL_bpm_compositions|bpmCompositionId|MP_core_projects|MP_tasks|PT_patrimoines|PT_capitalizations|PT_life_goals|MQ_operations|MB_recurrences|MB_cost_centers|MB_budgets|FN_abandons)\b|\/bpm-astra\b|\/mon-projet-de-vie\b|astra\/astra-parts\.ts/;
 
 export function estNomMExtValide(nom) {
   return RE_EXT_ETAGE.test(nom) || RE_EXT_TYPED.test(nom) || RE_EXT_BUS.test(nom);

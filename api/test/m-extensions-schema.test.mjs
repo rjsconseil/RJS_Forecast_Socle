@@ -106,9 +106,11 @@ test('@formule · édition d’une formule recompile automatiquement la fonction
       assert.equal(apres.issue, 'enregistre', 'le changement de formule invalide M_empreintes via M_versions');
       assert.equal(apres.row.ceilingCents, '105000', 'FUNC_FN_enveloppes recompilée en LANGUAGE sql natif applique la nouvelle formule');
 
-      // Vérifier que FUNC_FN_enveloppes est bien en LANGUAGE sql natif (zéro plpgsql EXECUTE)
-      const [meta] = await sqlEssai(pgUrl, `SELECT l.lanname FROM pg_proc p JOIN pg_language l ON l.oid = p.prolang WHERE p.proname = 'FUNC_FN_enveloppes' AND p.pronamespace = current_schema()::regnamespace`);
-      assert.equal(meta.lanname, 'sql');
+      // Vérifier que FUNC_FN_enveloppes est bien pré-compilée en PL/pgSQL statique avec plan_cache_mode=force_generic_plan (V3)
+      const [meta] = await sqlEssai(pgUrl, `SELECT l.lanname, p.proconfig FROM pg_proc p JOIN pg_language l ON l.oid = p.prolang WHERE p.proname = 'FUNC_FN_enveloppes' AND p.pronamespace = current_schema()::regnamespace`);
+      assert.equal(meta.lanname, 'plpgsql');
+      assert.ok(meta.proconfig?.includes('plan_cache_mode=force_generic_plan'));
+      assert.ok(meta.proconfig?.includes('jit=off'));
     } finally {
       await c.end();
     }

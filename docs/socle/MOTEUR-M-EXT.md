@@ -16,8 +16,8 @@ ou par expression régulière dans le code) :
   constantes et leviers/extensions `M_EXT_*`). **Ce préfixe surpasse les préfixes de sorte (`FUNC_`, `PROC_`, `VIEW_`,
   `TRIG_`)** :
   - Tables moteur : `M_tables`, `M_versions`, `M_traitements`, `M_procedures`, `M_snapshots`, `M_snapshot_items`,
-    `M_envelopes`, `M_envelope_requests`, `M_envelope_overruns`, `M_envelope_returns`, `M_cycle_links`, `M_cycles`,
-    `M_closures`, `M_closing_decisions`, `M_budget_caps`, `M_calendar_preferences` ;
+    `M_envelopes`, `M_envelope_requests`, `M_envelope_overruns`, `M_envelope_returns`, `M_envelope_abandonments`,
+    `M_cycle_links`, `M_cycles`, `M_closures`, `M_closing_decisions`, `M_budget_caps`, `M_calendar_preferences` ;
   - Fonctions / procédures / vues / triggers moteur : `M_FUNC_*`, `M_PROC_*`, `M_VIEW_*`, `M_TRIG_*` ;
   - Pistons & leviers de transmission : `M_EXT_*`.
 - **Préfixe `m_`** en JavaScript : fichiers, fonctions et variables propres au moteur dans `api/src/moteur/`,
@@ -28,8 +28,8 @@ ou par expression régulière dans le code) :
 - **Isolation stricte (Règles 4, 5 et 6)** :
   - **Règle 4** : `api/src/moteur/` et `shared/moteur/` n'importent **jamais** `api/src/modules/`, `api/src/produit/` ni
     `shared/produit/`.
-  - **Règle 5** : aucune référence aux tables métier RJS Forecast (`CL_bpm_compositions`, `MP_*`, `PT_*`, `MQ_operations`,
-    `MB_recurrences`, `MB_cost_centers`, `MB_budgets`, `FN_abandons`) ni aux routes produit (`/bpm-astra`,
+  - **Règle 5** : aucune référence aux tables métier RJS Forecast (`CL_bpm_compositions`, `bpmCompositionId`, `MP_*`, `PT_*`,
+    `MQ_operations`, `MB_recurrences`, `MB_cost_centers`, `MB_budgets`, `FN_abandons`) ni aux routes produit (`/bpm-astra`,
     `/mon-projet-de-vie`, `astra-parts.ts`) dans le moteur. L'outillage Angular (D1) et le vocabulaire financier/forecast
     (`M_envelopes`, `M_budget_caps`, `budgetId`, D3) sont pleinement légitimes dans le moteur.
   - **Règle 6 (zéro piston mort)** : chaque bus `M_EXT_0_*` est alimenté par au moins un module et consommé par le moteur,
@@ -115,5 +115,7 @@ tous les organes moteur de démarrer et répondre sans erreur.
 [financement-fn.mjs](../../base-de-donnees/installation/migrations/financement-fn.mjs),
 [s5b-objets.mjs](../../base-de-donnees/installation/migrations/s5b-objets.mjs)) assurent la mise à jour atomique et
 vérifiée (compte + empreinte MD5 + réécriture `M_objet_meta.table_name`) depuis toute base antérieure :
-`PARAM_* → M_*`, `MQ_calendar_preferences → M_calendar_preferences`, `FN_* → M_*`, `CL_{cycle_links,cycles,closures,closing_decisions} → M_*`,
-`CL_closure_{caps,projects} → M_snapshots / M_snapshot_items`, `MB_budget_caps → M_budget_caps`.
+`PARAM_* → M_*`, `MQ_calendar_preferences → M_calendar_preferences`, `FN_* → M_*` (dont `FN_abandons → M_envelope_abandonments`),
+`CL_{cycle_links,cycles,closures,closing_decisions} → M_*` (`bpmCompositionId → budgetId`), `CL_closure_{caps,projects}` et
+les anciens blobs/colonnes de clôture (`calculation`, `figures`, `bilan`, `journey`, patrimoine) `→ M_snapshots / M_snapshot_items`,
+`MB_budget_caps → M_budget_caps`.

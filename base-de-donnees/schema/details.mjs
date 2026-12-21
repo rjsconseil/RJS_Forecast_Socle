@@ -29,7 +29,7 @@ const details = [
     lignes: 'CROSS JOIN LATERAL jsonb_each_text(l.valeur) s',
   },
   {
-    parent: 'M_envelopes', champ: 'abandonment', table: 'FN_abandons', type: 'object',
+    parent: 'M_envelopes', champ: 'abandonment', table: 'M_envelope_abandonments', type: 'object',
     colonnes: `
       PRIMARY KEY (parent_id),
       ${colonnes},
@@ -74,13 +74,16 @@ const details = [
 
 const litteral = (s) => "'" + String(s).replaceAll("'", "''") + "'";
 
+const nomFonctionDetail = (table) => (table.startsWith('M_') ? 'M_FUNC_' + table.slice(2) : 'FUNC_' + table);
+const nomProcedureDetail = (table) => (table.startsWith('M_') ? 'M_PROC_' + table.slice(2) : 'PROC_' + table);
+
 export const DETAILS = Object.freeze(details.map((d) => Object.freeze({
   parent: d.parent,
   champ: d.champ,
   table: d.table,
   type: d.type,
-  readFn: 'FUNC_' + d.table,
-  writeProc: 'PROC_' + d.table,
+  readFn: nomFonctionDetail(d.table),
+  writeProc: nomProcedureDetail(d.table),
 })));
 
 export const DETAILS_PAR_PARENT = new Map();
@@ -90,8 +93,10 @@ for (const d of DETAILS) {
 }
 
 function scriptDetail({ parent, champ, table, type, colonnes, lecture, champs, valeurs, lignes }) {
-  const fonction = q('FUNC_' + table);
-  const procedure = q('PROC_' + table);
+  const readFn = nomFonctionDetail(table);
+  const writeProc = nomProcedureDetail(table);
+  const fonction = q(readFn);
+  const procedure = q(writeProc);
   const source = 'ROWS FROM (unnest(ids), jsonb_array_elements(valeurs)) AS lot(cle, contenu)';
   const vide = type === 'array' ? '[]' : '{}';
   return `
@@ -101,7 +106,7 @@ function scriptDetail({ parent, champ, table, type, colonnes, lecture, champs, v
     );
 
     INSERT INTO "M_details" (table_name, field_key, detail_table, read_fn, write_proc, detail_type)
-    VALUES (${litteral(parent)}, ${litteral(champ)}, ${litteral(table)}, ${litteral('FUNC_' + table)}, ${litteral('PROC_' + table)}, ${litteral(type)});
+    VALUES (${litteral(parent)}, ${litteral(champ)}, ${litteral(table)}, ${litteral(readFn)}, ${litteral(writeProc)}, ${litteral(type)});
 
     CREATE FUNCTION ${fonction}(id text) RETURNS jsonb LANGUAGE sql STABLE AS $lecture$
       SELECT ${lecture} FROM ${q(table)} d WHERE d.parent_id = $1

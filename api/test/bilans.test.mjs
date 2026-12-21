@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { at, camille, key, makeSocle, operation, TODAY } from './helpers.mjs';
-import { frozenSavingsTargetOf } from '../src/modules/bpm/composition.mjs';
+import { closureSnapshotOf, frozenSavingsTargetOf } from '../src/modules/bpm/composition.mjs';
 
 const P = (s) => s.modules.bpm.projects;
 const B = (s) => s.modules.budget;
@@ -23,8 +23,9 @@ test('bilan : à la clôture, les faits et les faits marquants sont enregistrés
   const { s, ctx } = await fixture();
   for (const periodKey of ['2026-08', '2026-09']) await s.modules.bpm.closePeriod(ctx, { requestKey: key(), periodKey });
   const closure = Object.values(s.state.closures).find((c) => c.periodKey === '2026-09');
-  const bilan = closure.bilan;
-  assert.ok(bilan, 'le bilan est figé dans la clôture');
+  assert.equal(closure.bilan, undefined, 'aucun blob JSONB bilan sur M_closures (figé dans M_snapshots)');
+  const bilan = closureSnapshotOf(s.state, closure)?.bilan;
+  assert.ok(bilan, 'le bilan est figé dans M_snapshots');
   assert.deepEqual([bilan.flows.receivedCents, bilan.flows.spentCents, bilan.patrimoine.capitalizedCents], [200000, 75000, 125000]);
   assert.equal(bilan.natures.find((n) => n.key === 'projet').paidCents, 45000);
   assert.deepEqual(bilan.projects.map((x) => [x.name, x.paidCents, x.allocatedInPeriod]), [['Cuisine', 45000, true]]);
@@ -78,6 +79,6 @@ test('épargne visée figée : un cycle clos se juge partout sur l’épargne vi
   // Une clôture ancienne sans épargne visée gardée retombe sur son bilan enregistré.
   const { savingsTargetCents, ...old } = sep;
   assert.equal(savingsTargetCents, 50000);
-  assert.equal(frozenSavingsTargetOf(old), 50000);
-  assert.equal(frozenSavingsTargetOf({ ...old, bilan: null }), undefined, 'sans rien de gardé : l’épargne visée actuelle');
+  assert.equal(frozenSavingsTargetOf(old, s.state), 50000);
+  assert.equal(frozenSavingsTargetOf({ ...old, bilan: null }, s.state), undefined, 'sans rien de gardé : l’épargne visée actuelle');
 });

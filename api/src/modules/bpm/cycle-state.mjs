@@ -25,7 +25,7 @@ export function preparationOf(state, userId) {
   const lifes = objectsWith(state.budgets, 'userId', userId).filter((b) => PREDICATS_ETATS.estBudgetDeVie(b.role));
   const pats = objectsWith(state.patrimoines, 'userId', userId);
   const comps = objectsWith(state.bpmCompositions, 'userId', userId);
-  const cycles = comps.length === 1 ? objectsWith(state.cycleLinks, 'bpmCompositionId', comps[0].id) : [];
+  const cycles = comps.length === 1 ? objectsWith(state.cycleLinks, 'budgetId', comps[0].budgetId) : [];
   const parts = [
     ['lifeBudget', 'Budget « Projet de vie »', lifes],
     ['patrimoine', 'Patrimoine', pats],
@@ -156,8 +156,8 @@ export function closingContract(state, userId, socle, periodKey) {
 
 
 /** Clôture antérieure à l'instantané des chiffres : seul le résultat capitalisé est enregistré. */
-export function legacyResultFigure(closure, current) {
-  const c = closure.calculation ?? {};
+export function legacyResultFigure(closure, current, calculation = closure.calculation) {
+  const c = calculation ?? {};
   return { key: RESULT_METRIC, label: current.label, unit: current.unit, status: 'ok', value: closure.resultCents / 100, formula: c.formula ?? null, parameter: c.parameter ?? null, explanation: c.explanation ?? null, inputs: c.inputs ?? [] };
 }
 

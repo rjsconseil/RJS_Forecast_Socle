@@ -108,7 +108,10 @@ const SOURCES_CARTE = {
   fichierReglages: 'platform/reglage-du-site.ts',
 };
 
-/** Enregistre les points d'entrée d'interfaces Angular d'un produit pour le scanner moteur de carte des réglages (D1). */
+/**
+ * Enregistre les points d'entrée d'interfaces Angular d'un produit pour le scanner moteur de carte des réglages (D1).
+ * @param {{ basePrincipale?: string, fichierParties?: string | null, parcoursInterfaces?: Array<{ base: string, section: string, parcours: string }>, fichierReglages?: string }} [config]
+ */
 export function m_enregistrerSourcesCarte(config = {}) {
   if (config.basePrincipale !== undefined) SOURCES_CARTE.basePrincipale = config.basePrincipale;
   if (config.fichierParties !== undefined) SOURCES_CARTE.fichierParties = config.fichierParties;

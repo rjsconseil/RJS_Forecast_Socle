@@ -191,11 +191,11 @@ CALL "M_PROC_declarer_traitement"(
            count integer, "metCount" integer, "totalCents" bigint, "averageCents" bigint)$$,
   $q$
     WITH l AS (
-      SELECT l.id AS lien, m."budgetId" AS vie, b."savingsTargetCents" AS epargne,
+      SELECT l.id AS lien, l."budgetId" AS vie, b."savingsTargetCents" AS epargne,
              (b."surplusTargetCents" IS NOT NULL AND b."surplusPeriods" IS NOT NULL AND b."surplusStartKey" IS NOT NULL) AS excedent
       FROM "M_cycle_links" l
-      JOIN "CL_bpm_compositions" m ON (m.user_id, m.id) = ($1, l."bpmCompositionId")
-      JOIN "MB_budgets" b ON (b.user_id, b.id) = ($1, m."budgetId")
+      JOIN "CL_bpm_compositions" m ON (m.user_id, m."budgetId") = ($1, l."budgetId")
+      JOIN "MB_budgets" b ON (b.user_id, b.id) = ($1, l."budgetId")
       WHERE l.user_id = $1
     ),
     k AS (

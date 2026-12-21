@@ -21,12 +21,12 @@ LANGUAGE sql STABLE PARALLEL SAFE ROWS 24 AS $$
 
 -- Cadre générique des liaisons de cycle actives (bornes, phase running|to_close, rang de clôture, retards, fenêtre ouverte).
 CREATE OR REPLACE FUNCTION "M_FUNC_cycle_cadre"(profil text, jour date)
-RETURNS TABLE ("cycleLinkId" text, "bpmCompositionId" text, ancrage integer, premier integer, courant integer,
+RETURNS TABLE ("cycleLinkId" text, "budgetId" text, ancrage integer, premier integer, courant integer,
                ouvert integer, phase text, "clotureRang" integer, retard integer, "aCloturer" integer,
                "ouvertDepuis" date, "ouvertJusqua" date)
 LANGUAGE sql STABLE PARALLEL SAFE ROWS 2 AS $$
   WITH base AS (
-    SELECT l.id AS lien, l."bpmCompositionId", l."anchorDay" AS ancrage,
+    SELECT l.id AS lien, l."budgetId", l."anchorDay" AS ancrage,
            "M_FUNC_periode_rang"(l."startDate", l."anchorDay") AS premier,
            greatest("M_FUNC_periode_rang"(l."startDate", l."anchorDay"), "M_FUNC_periode_rang"(jour, l."anchorDay")) AS courant
     FROM "M_cycle_links" l
@@ -43,7 +43,7 @@ LANGUAGE sql STABLE PARALLEL SAFE ROWS 2 AS $$
                     b.premier) AS ouvert_cycle
     FROM base b
   )
-  SELECT cl.lien, cl."bpmCompositionId", cl.ancrage, cl.premier, cl.courant, cl.ouvert,
+  SELECT cl.lien, cl."budgetId", cl.ancrage, cl.premier, cl.courant, cl.ouvert,
          CASE WHEN "M_FUNC_periode_fin"(cl.ouvert, cl.ancrage) < jour THEN 'to_close' ELSE 'running' END,
          CASE WHEN "M_FUNC_periode_fin"(cl.ouvert, cl.ancrage) < jour THEN cl.ouvert ELSE cl.courant END,
          greatest(0, cl.courant - cl.ouvert),
