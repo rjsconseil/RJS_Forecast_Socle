@@ -2,147 +2,173 @@
 
 > **Statut** : Référence d'exploitation et de diagnostic (Série B · Tome 6/9) — Complément de [DOCUMENTATION-CHUB.md](./DOCUMENTATION-CHUB.md) (Socle `00`, §2.6–2.7 et §X.4 par domaine).
 > **Strates couvertes** : boucle complète **`S6` Symptôme écran → `S5` Tampon → `S4` CHUB → `S3` N3/N2/N1/N0 → `S2` N-1 → `S1` SQL**.
-> **Objet** : partir **de ce qui se produit côté utilisateur à l'écran** pour remonter sans tâtonner jusqu'à la strate fautive, puis cartographier les **18 garde-fous automatisés** qui verrouillent l'intégrité du socle.
+> **Principe de lecture** : ce tome fournit une méthodologie opérationnelle rédigée par étages et par grandes familles d'incidents pour remonter d'un symptôme vu à l'écran jusqu'à sa cause exacte, puis explique le rôle des **18 garde-fous automatisés**. Toutes les tables synthétiques de consultation rapide figurent en **Annexes**.
 
 ---
 
-## 1. Arbre de diagnostic maître en 6 étages (méthode < 60 secondes)
+## 1. Méthode d'isolation maître en 6 étages (en moins de 60 secondes)
+
+Lorsqu'un comportement anormal apparaît à l'écran, la pire erreur consiste à chercher au hasard dans le SQL ou dans le code Angular. Parce que l'architecture de RJS Forecast est strictement stratifiée, il suffit d'appliquer **une élimination descendante en 6 tests binaires** pour localiser la strate responsable sans jamais tâtonner.
 
 ```mermaid
 flowchart TD
-  SYM["Symptôme observé à l'écran (S6)"] --> Q1{"1. Le texte / écran / lien est-il mauvais\nmalgré une réponse HTTP 200 correcte ?"}
-  Q1 -->|Oui| S6["STRATE 6 · Présentation / RJSF TM\nVérifier x-interface, fork textes, clé manquante, ?reperes=textes"]
-  Q1 -->|Non| Q2{"2. L'appel HTTP part-il avec les bons\nparamètres, requestKey, expectedRevision ?"}
-  Q2 -->|Non| S5["STRATE 5 · Coquille / Zone Tampon\nVérifier URL/bpmQueryState, ChubClient vs BpmApi,\ndataChangesInterceptor, révision conservée (4a)"]
-  Q2 -->|Oui| Q3{"3. Statut HTTP 400 / 401 / 403 / 404 / 415 ?"}
-  Q3 -->|Oui| S4["STRATE 4 · CHUB / Sécurité HTTP / RBAC\nVérifier Host/Origin/Content-Type, session, droit famille,\nnom demande CHUB, séparation 4a–4f"]
-  Q3 -->|Non| Q4{"4. Statut HTTP 409 / 422 (erreur métier) ?"}
+  SYM["Symptôme observé à l'écran (S6)"] --> Q1{"1. Le texte / rendu / lien est-il faux\nmalgré un JSON HTTP 200 correct ?"}
+  Q1 -->|Oui| S6["STRATE 6 · Présentation / RJSF TM\nContrôler x-interface, fork textes, clé manquante, ?reperes=textes"]
+  Q1 -->|Non| Q2{"2. La requête HTTP part-elle avec les bons\nparamètres, requestKey, expectedRevision ?"}
+  Q2 -->|Non| S5["STRATE 5 · Coquille / Zone Tampon\nContrôler URL/bpmQueryState, ChubClient vs BpmApi,\ndataChangesInterceptor, révision retenue (4a)"]
+  Q2 -->|Oui| Q3{"3. Code HTTP 400 / 401 / 403 / 404 / 415 ?"}
+  Q3 -->|Oui| S4["STRATE 4 · CHUB / Sécurité HTTP / RBAC\nContrôler Host/Origin/Content-Type, session, droit famille,\nnom demande CHUB, projection 4a–4f"]
+  Q3 -->|Non| Q4{"4. Code HTTP 409 / 422 (refus métier) ?"}
   Q4 -->|Oui| S3["STRATE 3 · Règle métier N3 / N2 / N1\nLire error.code + error.details :\nverrou cycle, STALE_VERSION, FROZEN_FIELD, OVERRUN, task-share"]
   Q4 -->|Non| Q5{"5. Données périmées entre onglets ou 500/503 ?"}
-  Q5 -->|Oui| S2["STRATE 2 · Moteur N-1 / Cache RAM / SSE\nVérifier GET /api/changes, buildId, x-client-id,\nM_partitions.revision, LOTS_ABSENTS, PG joignable"]
-  Q5 -->|Non| S1["STRATE 1 · Cœur SQL M_\nVérifier M_versions, M_empreintes, M_snapshots (Live-or-Frozen),\nM_interfaces, M_VIEW_garanties & M_VIEW_orphelins"]
+  Q5 -->|Oui| S2["STRATE 2 · Moteur N-1 / Cache RAM / SSE\nContrôler /api/changes, buildId, x-client-id,\nM_partitions.revision, LOTS_ABSENTS, connexion PG"]
+  Q5 -->|Non| S1["STRATE 1 · Cœur SQL M_\nContrôler M_versions, M_empreintes, M_snapshots (Live-or-Frozen),\nM_interfaces, M_VIEW_garanties & M_VIEW_orphelins"]
 ```
 
-### Les 4 commandes réflexes d'isolation (sans modifier la base)
-1. **Vérifier l'interface active & le serveur (`S4/S1`)** : `curl -fsS http://127.0.0.1:3410/api/chub/interface` + `GET /healthz`.
-2. **Comparer API vs Écran (`S6` vs `S3`)** : interroger la route cible (ou `POST /api/chub/demande`) avec `x-request-id` ; si le JSON est juste, le défaut est purement `S6`/`S5`.
-3. **Vérifier l'intégrité SQL & le cache (`S1`)** :
-   - `SELECT * FROM "M_VIEW_garanties";` et `SELECT * FROM "M_VIEW_orphelins";` (doivent être vides).
-   - `SELECT table_name, version FROM "M_versions" WHERE user_id IN ('*', '<usr_id>') ORDER BY table_name;`
-   - `SELECT procedure, empreinte, "calculeLe" FROM "M_empreintes" WHERE user_id = '<usr_id>' ORDER BY procedure;`
-4. **Vérifier le figé vs le direct (`M7`)** : `SELECT "periodKey", kind, "createdAt" FROM "M_snapshots" WHERE user_id = '<usr_id>' ORDER BY "periodKey" DESC;`.
+### 1.1 Les quatre contrôles réflexes non destructifs
+Avant toute hypothèse, quatre vérifications rapides en lecture seule posent un diagnostic factuel immédiat :
+1. **Santé HTTP et résolution d'interface (`S4/S1`)** : interroger `GET /healthz` et `GET /api/chub/interface` (confirme `activeId`, `origin`, et l'état des verrous `chub.*`).
+2. **Séparation Front vs Back (`S6` vs `S3`)** : rejouer la lecture concernée (avec son `x-request-id`) et inspecter le JSON brut. Si le chiffre ou l'objet est exact dans la réponse serveur, le défaut est purement dans `S6` ou `S5`.
+3. **Intégrité relationnelle et fraîcheur du cache SQL (`S1`)** : interroger `M_VIEW_garanties` et `M_VIEW_orphelins` (qui doivent toujours retourner 0 ligne), puis comparer les compteurs de `M_versions` (`user_id IN ('*', '<usr_id>')`) avec les empreintes de `M_empreintes`.
+4. **Distinction direct vs figé (`M7`)** : sur tout écart portant sur une période passée, vérifier l'existence d'un instantané dans `M_snapshots` et la présence éventuelle d'entrées dans `comparison[]`.
 
 ---
 
-## 2. Matrices exhaustives de diagnostics par symptôme écran
+## 2. Diagnostic par grande famille de symptômes observés à l'écran
 
-### 2.1 Coquille `/forecast`, interface active, textes RJSF TM et navigation (`S6` / `S5` / `N0`)
+### 2.1 Coquille `/forecast`, bascule d'interface et textes `RJSF TM` (`S6` / `S5` / `N0`)
 
-| Symptôme vu à l'écran (`S6`) | Émetteur / Canal | Strate coupable | Cause exacte vérifiée | Contrôle / Résolution |
-| --- | --- | :-: | --- | --- |
-| `/forecast` ouvre BPM-Astra au lieu de Mon projet de vie | `declencheur-cadre` (`ForecastHostPage`) | `S1` / `N0` | `M_interfaces.actif` est à `false` partout (repli garanti `id = 1`) ou `chub.interfaceActive = 1` | `SELECT id, code, actif FROM "M_interfaces";` → `CALL "M_PROC_activer_interface"(2);` ou Administration › Paramètres |
-| Redirection immédiate vers `/forecast` en ouvrant `/bpm-astra` ou `/socle/budget` | Navigation URL | `S5` (`chubInterfaceGuard` / `chubMiddlewareGuard`) | `chub.verrouillerInterfacesInactives = true` ou `chub.exposerVuesMiddleware = false` | Comportement nominal du débranchement ; ajuster dans Réglages › Paramètres |
-| Un texte affiche la clé brute `libelle.mpv....` ou un ancien titre « BPM-Astra » | Rendu `TextePipe` | `S6` / `N0` | Clé absente de `textes-du-site.site.json` (ex. 3 clés MPV connues) ou composant MPV pointant sur une clé Astra (`profile-picker`) | Vérifier avec `?reperes=textes` (admin) et `npm run controle:textes` |
-| Boucle de rechargement après bascule d'une lecture vers `ChubClient.lire()` | `declencheur-cadre` (`ChubClient`) | `S5` (`dataChangesInterceptor`) | Piège **U1** : `isApiWrite()` traite `POST /api/chub/demande` comme écriture et incrémente `DataChanges.version` | Appliquer l'uniformisation **U1** ([Tome 3](./DOCUMENTATION-CHUB-CANAL-ET-SERVICES-SOCLE.md)) avant migration des lectures vers `ChubClient` |
-| `CHUB.INTERFACE.RESOUDRE` lu via `vueUtilisateur` ne contient pas `interfaces[i].code` | Bus `POST /api/chub/demande` | `S4` (`separerFluxReponse`) | Piège **U2** : la clé `code` est classée `4f`, donc déplacée dans `pilotage['4f']` | Lire `donnees.interfaces[i].code` (ou uniformiser **U2**) |
+#### 2.1.1 Mauvaise interface chargée ou redirection inattendue
+- **Symptôme** : ouvrir `/forecast` charge *BPM-Astra* au lieu de *Mon projet de vie*.
+  - **Analyse** : la table statique `M_interfaces` a toutes ses lignes à `actif = false` (repli automatique garanti vers `id = 1`) ou `chub.interfaceActive` vaut `1`.
+  - **Résolution** : contrôler `M_interfaces` et activer `id = 2` via Administration › Paramètres ou en SQL direct (`CALL "M_PROC_activer_interface"(2)` — effet immédiat, zéro redémarrage).
+- **Symptôme** : accéder directement à `/bpm-astra` ou `/socle/budget` renvoie immédiatement sur `/forecast`.
+  - **Analyse** : c'est le comportement nominal des gardes `chubInterfaceGuard` et `chubMiddlewareGuard` lorsque `chub.verrouillerInterfacesInactives = true` ou `chub.exposerVuesMiddleware = false`.
 
-### 2.2 Saisies, aperçus temps réel, pointages et récurrences (`S6` / `S5` / `N2`)
+#### 2.1.2 Clés de texte brutes, anciens libellés ou boucle de rechargement `ChubClient`
+- **Clé brute (`libelle.mpv.*`) ou marque héritée (« BPM-Astra »)** : une clé est absente de `textes-du-site.site.json` (comme les 3 clés MPV repérées à l'audit) ou un composant du fork pointe encore vers une clé Astra (`profile-picker`). Activer `?reperes=textes` (mode admin) et lancer `npm run controle:textes`.
+- **Boucle de rechargement après bascule vers `ChubClient.lire()`** : cause directe du point d'uniformisation `U1` ([Tome 3](./DOCUMENTATION-CHUB-CANAL-ET-SERVICES-SOCLE.md)) — `dataChangesInterceptor` traite `POST /api/chub/demande` comme une écriture.
+- **Champ `interfaces[i].code` absent de `vueUtilisateur`** : effet du comportement en bloc de `separerFluxReponse()` (`U2`), qui range toute clé `code` dans `pilotage['4f']`. Lire `donnees` ou appliquer `U2`.
 
-| Symptôme vu à l'écran (`S6`) | Émetteur / Canal | Strate coupable | Cause exacte vérifiée | Contrôle / Résolution |
-| --- | --- | :-: | --- | --- |
-| Clic « Payé » sur une échéance future échoue en erreur rouge (`422 FUTURE_REALIZATION`) | `geste-rapide-1clic` / `formulaire-modal` | `S5` / `N2` | `realizedDate` omis sur une ligne dont `date > today()` : le serveur reprend `o.date` qui est futur | Toujours injecter `realizedDate = today()` lors d'un pointage anticipé |
-| Modifier le montant d'une dépense déjà payée ne change pas « Dépensé » | `formulaire-modal` (`OPERATION.MODIFIER`) | `S5` / `N2` | Le champ `amount` modifie uniquement `amountCents` (prévu), jamais `realizedAmountCents` | Envoyer `realizedAmount`, ou appeler `ANNULER_REGLEMENT` puis `REGLER` |
-| Impossible d'enregistrer une modification sur une récurrence (`422 FORBIDDEN_BY_RULE`) alors que cadence et 1re date n'ont pas changé | `formulaire-modal` / `edition-lot-inline` (`RECURRENCE.MODIFIER`) | `S5` / `N2` | Le serveur teste `'cadence' in input \|\| 'firstDate' in input` (présence de clé) dès qu'au moins 1 opération liée existe (même écartée) | Omettre `cadence` et `firstDate` du payload dès qu'il y a un historique |
-| Impossible de rétablir une échéance écartée (`409 STALE_VERSION` systématique) | `formulaire-modal` (`RETABLIR_ECHEANCE`) | `S5` / `S4` | Piège **U4** : le client a transmis `recurrence.revision` au lieu de `skipped[i].revision` (révision de l'opération écartée) | Récupérer `skipped[i].revision` depuis `CHUB.MOUVEMENTS.LIGNE.DETAIL` |
-| Impossible de régler une échéance écartée directement (`422 FORBIDDEN_BY_RULE`) | `geste-rapide-1clic` (`REGLER_ECHEANCE`) | `N2` / `M3` | Transition OM `cancelled → realized` strictement interdite | Appeler `RETABLIR_ECHEANCE` (`cancelled → planned`) puis `OPERATION.REGLER` |
-| Enchaîner création de récurrence + réglage de plafond renvoie `409 STALE_VERSION` | `edition-lot-inline` | `N2` (`initRecurringCaps`) | La création de la 1re récurrence de charge auto-initialise un plafond et incrémente `MB_budgets.revision` | Relire `lifeBudget.revision` après `ENTREE.CREER` (récurrente) avant `PLAFONDS.DEFINIR` |
-| Dépense visible dans Mouvements mais absente du total affiché en haut | `selecteur-contexte` (`REGISTRE.LIRE`) | `N3` / `N2` | Ligne classée en `paymentTrace[]` ou `announcementTrace[]` (payée ou prévue ici, imputée ailleurs par `accountingDate`) | Comportement anti double-comptage normal ; vérifier `timing` dans `LIGNE.DETAIL` |
+### 2.2 Saisies quotidiennes, pointages et pièges des récurrences (`S5` / `N2` / `M3`)
 
-### 2.3 Chiffres à `—`, écarts de formules, bilans & Live-or-Frozen (`N3` / `M4` / `M7`)
+#### 2.2.1 Refus sur pointage anticipé et montants réels inchangés
+- **Pointage anticipé rejeté en `422 FUTURE_REALIZATION`** : lorsqu'une opération a une date prévue `date > today()` et que l'émetteur omet `realizedDate`, le back-office reprend `o.date` par défaut, violant le contrat `C03`. Le Tampon doit toujours injecter `realizedDate = today()` lors d'un pointage anticipé.
+- **Modification du montant d'une dépense déjà payée sans effet sur « Dépensé »** : `OPERATION.MODIFIER` avec le seul champ `amount` ne modifie que le montant prévu (`amountCents`), jamais le montant réglé (`realizedAmountCents`). Il faut envoyer `realizedAmount`, ou annuler le règlement puis re-régler.
 
-| Symptôme vu à l'écran (`S6`) | Émetteur / Canal | Strate coupable | Cause exacte vérifiée | Contrôle / Résolution |
-| --- | --- | :-: | --- | --- |
-| Un chiffre s'affiche `—` au lieu de `0 €` ou `0 %` | `declencheur-cadre` | `M4` (nominal) | Contrat **`null ≠ 0`** : variable source inconnue (`patrimoine.objectif = null`, division par `revenus = 0`, `annualReturnPct = null`) | Lire `unavailableReason` (`4f`) ; renseigner la donnée source manquante |
-| `CHIFFRE.LIRE` renvoie `unavailable` sur `bpm.enveloppes` / `partsAccordees` / `aRepartir` / `regleEnveloppes` | `BO-BPM` (`GET /api/bpm/figures/:key`) | `N3` (`lectures.mjs`) | Les lots `projects` et `overruns` ne sont pas déclarés pour `/api/bpm/figures` : `guarded()` avale `LOTS_ABSENTS` | Lire via `TABLEAU_BORD.LIRE` / `PROJETS.VUE_ENSEMBLE.LIRE`, ou compléter `lectures.mjs` |
-| Les écrans ouverts sans filtre affichent le mois précédent au lieu du mois courant | `declencheur-cadre` | `N3` / `M7` (nominal) | Le mois précédent n'est pas clôturé (`phase = 'to_close'`) : la période implicite devient `firstOpen` | Clôturer `firstOpen` ou choisir explicitement `period = current` dans le sélecteur |
-| Un bilan clos affiche un chiffre différent de la somme recomputée ou affiche un badge d'écart | `declencheur-cadre` (`SYNTHESE` / `BILANS`) | `M7` (`M_snapshots`, C01) | Mode **Live-or-Frozen** : la valeur figée fait foi (`recorded: true`) ; une formule a changé depuis la clôture (`comparison[]`) | Consulter `comparison[]` ; comportement comptable intact |
-| La liste des Bilans est vide alors que des cycles sont clos | `declencheur-cadre` (`BILANS.LISTER`) | `S1` / `M7` | Désynchronisation `M_closures` / `M_snapshots` / `M_cycles` ou `M_versions` après migration | Vérifier `M_closures` + `M_snapshots` + `SELECT * FROM "M_VIEW_garanties";` |
+#### 2.2.2 Les quatre pièges classiques sur les récurrences
+1. **`RECURRENCE.MODIFIER` rejeté en `422 FORBIDDEN_BY_RULE` sans changement de cadence ni de 1re date** : le back-office vérifie la **présence de clé** (`'cadence' in input || 'firstDate' in input`) dès qu'au moins une opération liée existe (y compris une échéance écartée). L'émetteur doit retirer ces deux clés du payload dès que la récurrence a un historique.
+2. **`RECURRENCE.RETABLIR_ECHEANCE` rejeté systématiquement en `409 STALE_VERSION`** : piège `U4` — la révision attendue est celle de **l'opération écartée (`skipped[i].revision`)** et non celle de la récurrence.
+3. **Règlement direct d'une échéance écartée rejeté en `422 FORBIDDEN_BY_RULE`** : la machine à états OM interdit la transition `cancelled → realized`. Il faut rétablir l'occurrence (`cancelled → planned`) puis la régler.
+4. **Conflit `409 STALE_VERSION` en réglant un plafond juste après la création d'une récurrence** : `initRecurringCaps` a auto-initialisé un plafond et incrémenté `MB_budgets.revision` du budget de vie. Il faut relire `lifeBudget.revision` avant `PLAFONDS.DEFINIR`.
 
-### 2.4 Plafonds, projets, parts de tâches, dépassements & retours (`N2` / `N1` / `M8`)
+#### 2.2.3 Lignes visibles dans le Registre mais absentes des totaux
+Lorsqu'une dépense de projet est réglée dans une période mais imputée à une autre via `accountingDate`, elle apparaît dans `paymentTrace[]` ou `announcementTrace[]` pour la transparence mais est volontairement exclue de `totauxDuRegistre` afin d'interdire tout double comptage. L'onglet `timing` de `MOUVEMENTS.LIGNE.DETAIL` confirme immédiatement la période d'imputation.
 
-| Symptôme vu à l'écran (`S6`) | Émetteur / Canal | Strate coupable | Cause exacte vérifiée | Contrôle / Résolution |
-| --- | --- | :-: | --- | --- |
-| Le reste budgétaire d'une tâche ne diminue pas après un achat réglé | `ecran` Fiche projet / Tâche | `N2` (`FN_envelope_rules`) | Par contrat, le reste budgétaire dépend **uniquement du temps (`plannedHours`/`spentHours`)** ; les achats font baisser `budgetGaugeCents` (trésorerie) | Distinguer la jauge temps et la jauge achats (`cashRemainingCents`) |
-| Impossible de basculer un projet de `cycle` vers `patrimoine` (`422 FORBIDDEN_BY_RULE`) | `jauge-interactive` (`ENVELOPPE.ALLOUER`) | `N2` / `M8` | `fundingSourceLocked = true` dès la 1re dépense réglée en régime d'enveloppe | Verrou comptable irrévocable ; créer un projet distinct sur l'autre source |
-| Approbation d'une demande de tâche renvoie `409 STALE_VERSION` malgré une demande à jour | `formulaire-modal` (`TACHE.BUDGET.DECIDER`) | `S5` / `N2` | Piège **U5** : `decision = 'approve'` vérifie aussi `expectedBudgetRevision` sur `MB_budgets` | Fournir les 2 révisions (demande + budget projet) |
-| Impossible d'autoriser un dépassement (`409 UNIQUENESS_VIOLATION`) | `formulaire-modal` / `jauge-interactive` | `M8` | Un dépassement `'pending'` existe déjà sur cette enveloppe (max 1 `pending` par projet) | Arbitrer d'abord le dépassement en attente via `DEPASSEMENT.DECIDER` |
-| Un dépassement approuvé refuse de se facturer (`422 FORBIDDEN_BY_RULE`) | `geste-rapide-1clic` (`DEPASSEMENTS.FACTURER`) | `M8` / `N2` | `billingDate > today()` (fin du cycle non atteinte) | Afficher `error.details.nextBillingDate` |
-| Impossible de déplacer une tâche vers un autre projet (`422`) | `geste-rapide-1clic` (`N1 core`) | `M_EXT_G_DeplacementTacheFinancee` | La tâche porte une part, une demande ouverte ou des dépenses financées | Retirer la part (`amount: null`) / clore la demande avant déplacement (impossible si achats réglés) |
-| Configurer un retour crée immédiatement un revenu dans le budget de vie | `edition-lot-inline` (`TACHE.RETOUR.CONFIGURER`) | `M_EXT_H_RetourTacheTerminee` | La tâche était déjà `status = 'done'` : déclenchement immédiat dans la même transaction (`effects[]`) | Comportement nominal ; vérifier `donnees.effects` |
+### 2.3 Chiffres à `—`, écarts de formules et bilans Live-or-Frozen (`N3` / `M4` / `M7`)
 
-### 2.5 Clôture, verrou, patrimoine, concurrence & temps réel (`M7` / `M10b` / `S2`)
+#### 2.3.1 Affichage `—` (`null ≠ 0`) et particularité de `CHIFFRE.LIRE`
+- Un tiret `—` n'est pas un bug : c'est l'application stricte de `null ≠ 0` lorsque une variable source est absente (`patrimoine.objectif = null`, `annualReturnPct = null`, ou dénominateur nul dans `pourcentage`). Le motif exact figure toujours dans `unavailableReason` (`4f`).
+- **Exception technique connue à connaître sur `GET /api/bpm/figures/:key`** : sur une partition froide, les 4 métriques de projets (`bpm.enveloppes`, `bpm.partsAccordees`, `bpm.aRepartir`, `bpm.regleEnveloppes`) renvoient `status: 'unavailable'` car les lots `projects` et `overruns` ne sont pas pré-chargés pour `/api/bpm/figures` dans `lectures.mjs` (`guarded()` absorbe `LOTS_ABSENTS`). Ces mêmes chiffres sont exacts dans `TABLEAU_BORD.LIRE` et `PROJETS.VUE_ENSEMBLE.LIRE`.
 
-| Symptôme vu à l'écran (`S6`) | Émetteur / Canal | Strate coupable | Cause exacte vérifiée | Contrôle / Résolution |
-| --- | --- | :-: | --- | --- |
-| Toute saisie dans le mois courant échoue en `409 CYCLE_AWAITING_CLOSURE` (ou `CYCLE_IN_CLOSING`) | Tous formulaires saisie | `N3` / `M7` | Mois précédent terminé non clos (`bpm.verrouCycleSuivant = true`) ; seule une opération `realized` dans le cycle terminé est autorisée | Finaliser la clôture de `details.periodKey` (ou désactiver temporairement le verrou en Réglages) |
-| « Clôturer et lancer le suivant » échoue en `409 CLOSING_PREVIEW_STALE` | `arbitrage-cloture` (`CLOTURE.FINALISER`) | `S5` / `N3` | Mutation concurrente ayant modifié le résultat depuis le chargement du parcours | Relire `PARCOURS.LIRE` (ou `details.preview`), réafficher le résultat et soumettre avec nouvelle `requestKey` |
-| Modification du patrimoine de départ refusée (`409 FROZEN_FIELD`) | `edition-lot-inline` (`PATRIMOINE.MODIFIER`) | `M_EXT_G_PointDepartFige` | `openingStock` / `openingDate` figés dès la 1re saisie | Passer par l'administration Réglages › Calculs › Champs figés (`PT_corrections`) |
-| Un objectif `retraite` ou `securite` apparaît marqué « révisé » dans la projection | `apercu-temps-reel` (`PROJECTION.CALCULER`) | `M10b` (`recheckReservations`) | Un objectif consommateur ultérieur fait passer le capital sous la réserve : révision LIFO nominale | Simuler un effort `extra` ou ajuster la date/montant de l'objectif consommateur |
-| Un second onglet ne se rafraîchit pas après une modification | `SSE` (`GET /api/changes`) | `S2` / `S5` | Flux SSE coupé (plafond 10/user ou 1000 global `503 TOO_MANY_STREAMS`) ou onglet caché en attente de `visibilitychange` | Vérifier l'onglet Réseau (`/api/changes`), événement `resync`, ou `buildId` |
+#### 2.3.2 Décalage de période par défaut et écarts sur cycles clos
+- **Les écrans s'ouvrent sur le mois précédent** : en phase `to_close` (mois précédent terminé non clos), la période implicite de lecture bascule sur `firstOpen`. Pour consulter le mois courant, il faut soit passer `period` explicitement, soit clôturer le mois terminé.
+- **Un bilan clos diverge de la somme actuelle ou affiche `comparison[]`** : comportement Live-or-Frozen nominal (Contrat C01) — les chiffres figés dans `M_snapshots` font foi, et `comparison[]` documente l'écart provoqué par une formule modifiée après la clôture.
 
----
+### 2.4 Projets, tâches, parts, dépassements et retours (`N2` / `N1` / `M8`)
+- **Le reste budgétaire d'une tâche ne baisse pas après un achat réglé** : par conception, le reste budgétaire (`FN_envelope_rules`) dépend **uniquement du temps** (`plannedHours` / `spentHours`), tandis que les achats font évoluer la jauge de trésorerie `MP_tasks.budgetGaugeCents` (non bornée).
+- **Changement `cycle ↔ patrimoine` refusé (`422`)** : `fundingSourceLocked` devient irrévocable dès le premier règlement en régime d'enveloppe.
+- **Approbation d'une demande de tâche rejetée en `409 STALE_VERSION`** : piège `U5` — `decision = 'approve'` contrôle à la fois `M_envelope_requests.revision` et `expectedBudgetRevision` sur `MB_budgets`.
+- **Demande de dépassement rejetée en `409 UNIQUENESS_VIOLATION`** : un dépassement `pending` existe déjà sur cette enveloppe (limite stricte : 1 seul `pending` à la fois).
+- **Facturation de dépassements refusée en `422`** : `billingDate` (fin de cycle) est encore future ; la date d'éligibilité est fournie dans `error.details.nextBillingDate`.
+- **Déplacement d'une tâche bloqué en `422`** : le garde `M_EXT_G_DeplacementTacheFinancee` protège toute tâche portant une part, une demande ouverte ou des dépenses réglées.
+- **Configuration d'un retour générant immédiatement un revenu** : si la tâche est déjà `done`, le déclenchement est immédiat dans la même transaction (`donnees.effects`).
 
-## 3. Cartographie des 18 garde-fous automatisés du socle
-
-Ces contrôles forment la **ceinture de sécurité mécanique** empêchant toute régression silencieuse ou dérive « usine à gaz » :
-
-| Famille | Commande / Test | Ce qu'il garantit fonctionnellement & techniquement |
-| --- | --- | --- |
-| **1. Cloisonnement & Architecture (`6`)** | `controle:moteur -- --verifier` | Exclusivité `M_`/`m_`, grammaire `M_EXT_`, DAG `j < k`, 0 import moteur → produit, **0 piston mort**. |
-| | `controle:chub -- --verifier` | Intégrité `M_interfaces` (`id >= 1`, 1 standard), **bijection 100 % 82 routes BPM**, neutralité totale `/forecast` et `chub/`. |
-| | `frontiere-presentation.test.mjs` | AST TypeScript : 0 import réseau/`BpmApi`/`DataChanges`/types invisibles dans les `@Component` de Présentation pure. |
-| | `principles.test.mjs` & `application-isolation.test.mjs` | Respect statique & runtime de `P1`–`P6` et isolement des 3 étages / applications autonomes. |
-| | `moteur-autonome` & `moteur-extraction` | Preuve boîte noire d'exécution autonome du moteur pur hors dépôt. |
-| | `scripts/mode-pr.mjs` (CI) | Interdit de mélanger modifications `socle` et `application autonome` dans une même PR. |
-| **2. Vérité unique SQL & OM (`5`)** | `controle:calculs-js` | **0 calcul métier sur données en JS** (6 familles à `0`, `1` toléré `cycle`), 0 contrôle de type JS redondant. |
-| | `controle:calculs` | 0 calcul à l'écran, 0 champ sans nom, 0 champ serveur hors registre, 0 chiffre sans format. |
-| | `controle:procedures` | Cadre unique `M_PROC_executer_traitement`, lots complets, **0 DDL dans `api/src`**, plafonds vues/SELECT. |
-| | `controle:acces` & `controle:etats` | 0 accès direct hors OM ; 0 comparaison d'état en dur (`ETATS.*` / `M_transitions` obligatoires). |
-| | `base:champs -- --verifier` & `garanties.test.mjs` | Exactitude octet pour octet de `FORECAST-CHAMPS.csv`, 36 FK composites, 56 `CHECK`, `M_VIEW_garanties` / `orphelins` vides. |
-| **3. Zéro constante UI (`4`)** | `controle:textes` & `vocabulaire` | `textesEnDur: 0`, `phrasesCoupees: 0`, contrôle des verbes écartés et du vocabulaire standard. |
-| | `controle:{formats,couleurs,listes,noms,seuils}` | Tous les plafonds à `0` : toute présentation visuelle ou seuil est gouverné par Réglages. |
-| | `controle:pilotage` & `controle:carte` | Couverture complète de la carte des réglages et du pilotage des écrans. |
-| | `styles:audit` & `styles:extract -- --check` | Zéro dérive CSS hors système de jetons/thèmes. |
-| **4. Contrats & Livraison (`3`)** | `npm run contrat` | Non-régression additive des **217 routes API**, des contrats d'écriture `POST`/`PUT` et des 343 exports site. |
-| | `api:check` & `seeds:check` | Typage JS strict (0 erreur TS2339/TS2345 sur 182 fichiers API/shared) + validité des jeux de données. |
-| | `livrer:certifier` (sécurité + installation) | **0 lien Markdown cassé**, 0 secret suivi, 0 vulnérabilité high/critical, installation propre clean-room vérifiée en CI. |
-
+### 2.5 Clôture, verrou, patrimoine et concurrence (`M7` / `M10b` / `S2`)
+- **Blocage de toute saisie sur le mois courant (`409 CYCLE_AWAITING_CLOSURE` / `CYCLE_IN_CLOSING`)** : le verrou `bpm.verrouCycleSuivant` protège la cohérence du cycle terminé en attente de clôture ; seules les saisies `realized` dans le cycle terminé restent permises jusqu'à finalisation.
+- **Échec de `FINALISER` en `409 CLOSING_PREVIEW_STALE`** : une écriture concurrente a modifié le résultat depuis le chargement de l'écran ; relire le parcours (ou `details.preview`) et reconfirmer avec une nouvelle `requestKey`.
+- **Modification du stock initial refusée (`409 FROZEN_FIELD`)** : garde `M_EXT_G_PointDepartFige` ; seule l'administration peut enregistrer une correction auditée (`PT_corrections`).
+- **Objectif `retraite` ou `securite` marqué « révisé »** : la passe LIFO `recheckReservations()` du simulateur `M10b` indique qu'un objectif consommateur postérieur entame la réserve verrouillée.
 
 ---
 
-## 4. Protocole d'isolation d'une divergence de cache (`RAM` vs `SQL` vs `Figé`)
+## 3. Protocole d'isolation d'une divergence de cache (`RAM` vs `SQL` vs `Figé`)
 
-Lorsqu'un chiffre affiché ne correspond pas à la valeur attendue après une écriture ou une modification de formule, vérifier les **3 étages de mémoire dans l'ordre** :
+Lorsqu'une valeur affichée semble ne pas refléter une écriture récente, il faut toujours inspecter les **trois étages de mémoire du plus permanent au plus volatile** :
+1. **Étage 3 — Instantané figé (`M7` `M_snapshots`)** : vérifier si `recorded: true`. Sur un cycle clos, l'instantané prime volontairement sur tout recalcul vivant (un changement de plafond aujourd'hui ne réécrit jamais un cycle passé).
+2. **Étage 2 — Cache SQL persisté (`M2` `<SEC>_res_*` + `M_versions` + `M_empreintes`)** : vérifier que les triggers `M_TRIG_ver_*` sont bien attachés à la table écrite (une modification manuelle SQL qui contourne les triggers ne bump pas `M_versions`) et que le lot est bien déclaré pour la route dans `lectures.mjs`.
+3. **Étage 1 — Cache RAM serveur et signaux Angular (`S2` / `S5`)** : comparer `M_partitions.revision` en base avec `context.revision` retourné par l'API. Si un second onglet ne se met pas à jour, contrôler la connexion SSE `/api/changes` (plafond 10 flux/utilisateur ou 1 000 global → `503 TOO_MANY_STREAMS`, attente de `visibilitychange` sur onglet caché, ou événement `resync` après coupure `LISTEN`).
 
-| Étage | Où se trouve la donnée | Comment vérifier instantanément | Cause typique de décalage |
-| :-: | --- | --- | --- |
-| **Étage 3 · Figé (`M7`)** | `M_snapshots` / `M_snapshot_items` | Vérifier `recorded: true` dans la réponse JSON et `SELECT "periodKey", kind FROM "M_snapshots" WHERE user_id = '<usr_id>';` | Le cycle est **clos** : le système sert volontairement l'instantané figé (voir `comparison[]` si une formule a changé depuis la clôture). |
-| **Étage 2 · Cache SQL (`M2`)** | `<SEC>_res_*` + `M_empreintes` + `M_versions` | Comparer `M_versions` (`user_id IN ('*', '<usr_id>')`) et `M_empreintes.calculeLe` ; tester la procédure en mode `'total'` | Une table modifiée hors trigger `M_TRIG_ver_*` (ex. requête SQL manuelle hors `M_PROC_attacher_triggers_versions`) ou un lot non déclaré dans `lectures.mjs`. |
-| **Étage 1 · RAM & Client (`S2`/`S5`)** | Cache LRU `DataManager` + état signal Angular | Comparer `M_partitions.revision` en base vs `context.revision` renvoyé par l'API ; tester en navigation privée / onglet neuf | Flux SSE `/api/changes` interrompu (`resync` manqué), onglet caché avant `visibilitychange`, ou lecture `ChubClient` sans `U1`. |
+---
 
-## 5. Lecture rapide des 12 codes d'erreur majeurs en production (`S4` → `S6`)
+## 4. Rôle architectural des 18 garde-fous automatisés du socle
 
-| Code `DomainError` | HTTP | Strate émettrice | Signification fonctionnelle côté écran (`S6`) |
+La stabilité à haute vitesse du socle ne repose pas sur la discipline humaine mais sur **18 contrôles automatisés** répartis en quatre lignes de défense (inventaire détaillé en **Annexe C**) :
+- **Ligne 1 — Cloisonnement des strates (`6` garde-fous)** : empêche toute fuite produit dans le moteur (`controle:moteur`), garantit la bijection 100 % `CHUB ↔ BPM` et la neutralité de `/forecast` (`controle:chub`), verrouille la Frontière #1 par analyse AST TypeScript (`frontiere-presentation`), applique `P1`–`P6` (`principles`, `application-isolation`), prouve l'extractibilité boîte noire hors dépôt (`moteur-autonome`, `moteur-extraction`) et sépare strictement les PR socle vs applications autonomes (`mode-pr`).
+- **Ligne 2 — Vérité unique SQL et OM (`5` garde-fous)** : interdit tout calcul métier dupliqué en JS (`controle:calculs-js`) ou à l'écran (`controle:calculs`), impose le cadre unique de procédures sans DDL dans l'API (`controle:procedures`), interdit les accès hors OM et les comparaisons d'état en dur (`controle:acces`, `controle:etats`), et certifie octet pour octet le schéma PostgreSQL (`base:champs`, `garanties`).
+- **Ligne 3 — Gouvernance par Réglages (`4` garde-fous)** : ramène à zéro les textes en dur, phrases coupées, verbes écartés, formats, couleurs, listes, noms et seuils codés dans les écrans (`controle:textes`, `vocabulaire`, `controle:{formats,couleurs,listes,noms,seuils}`, `controle:pilotage`, `controle:carte`, `styles:audit`).
+- **Ligne 4 — Contrats additifs et livraison (`3` garde-fous)** : garantit la non-régression additive des 217 routes API et des 343 exports site (`contrat`), le typage strict des 182 fichiers JS (`api:check`, `seeds:check`), et la propreté documentaire & sécurité (`livrer:certifier` : 0 lien Markdown cassé, 0 secret, clean-room CI).
+
+---
+
+# Annexes
+
+## Annexe A — Matrice synthétique des principaux symptômes écran → résolution
+
+| Symptôme écran (`S6`) | Strate | Cause exacte | Contrôle / Résolution |
+| --- | :-: | --- | --- |
+| `/forecast` ouvre Astra au lieu de MPV | `S1`/`N0` | `M_interfaces.actif = false` partout ou `chub.interfaceActive = 1` | `CALL "M_PROC_activer_interface"(2);` ou Administration |
+| Redirection vers `/forecast` sur `/bpm-astra` ou `/socle/budget` | `S5` | `verrouillerInterfacesInactives = true` / `exposerVuesMiddleware = false` | Comportement nominal des gardes CHUB |
+| Pointage futur en `422 FUTURE_REALIZATION` | `S5`/`N2` | `realizedDate` omis alors que `o.date > today()` | Envoyer `realizedDate = today()` |
+| Montant payé inchangé après `OPERATION.MODIFIER` | `S5`/`N2` | `amount` modifie `amountCents` (prévu), jamais `realizedAmountCents` | Passer `realizedAmount` ou annuler règlement puis re-régler |
+| `RECURRENCE.MODIFIER` en `422` sans modif cadence/date | `S5`/`N2` | Présence de clé `cadence`/`firstDate` avec historique lié | Omettre ces 2 clés dès qu'une opération liée existe |
+| `RETABLIR_ECHEANCE` en `409 STALE_VERSION` | `S5`/`S4` | `recurrence.revision` passée au lieu de `skipped[i].revision` (`U4`) | Lire `skipped[i].revision` depuis `LIGNE.DETAIL` |
+| `PLAFONDS.DEFINIR` en `409` après création récurrence | `N2` | `initRecurringCaps` a incrémenté `MB_budgets.revision` | Relire `lifeBudget.revision` avant d'enregistrer les plafonds |
+| Chiffre à `—` (`unavailable`) | `M4` | Règle `null ≠ 0` (ou `CHIFFRE.LIRE` sur les 4 métriques projets) | Lire `unavailableReason` (`4f`) |
+| Mois précédent affiché par défaut | `N3`/`M7` | Phase `to_close` : `firstOpen` prime sur `current` | Passer `period` ou clôturer le mois terminé |
+| Reste budgétaire tâche inchangé après achat | `N2` | Valorisation temps seul (`FN_envelope_rules`) ≠ jauge trésorerie | Distinguer jauge temps et `budgetGaugeCents` |
+| `TACHE.BUDGET.DECIDER (approve)` en `409` | `S5`/`N2` | `expectedBudgetRevision` manquant/obsolète (`U5`) | Envoyer révision demande + révision budget projet |
+| Déplacement tâche en `422` | `M_EXT_G_` | `M_EXT_G_DeplacementTacheFinancee` actif | Retirer part / clore demande avant déplacement |
+| Saisie bloquée `409 CYCLE_AWAITING_CLOSURE` | `N3`/`M7` | Verrou `bpm.verrouCycleSuivant = true` | Clôturer `details.periodKey` |
+| Point de départ refusé `409 FROZEN_FIELD` | `M_EXT_G_` | `M_EXT_G_PointDepartFige` | Correction admin tracée (`PT_corrections`) |
+| 2e onglet non rafraîchi | `S2`/`S5` | SSE coupé (`503 TOO_MANY_STREAMS`) ou onglet caché | Contrôler `/api/changes` et `visibilitychange` |
+
+## Annexe B — Lecture rapide des 12 codes `DomainError` majeurs
+
+| Code `DomainError` | HTTP | Strate | Conduite côté interface (`S6`) |
 | --- | :-: | :-: | --- |
-| `VALIDATION` | `400` | `S4`/`S3` | Saisie incomplète ou impossible (`error.details.field` désigne le champ exact). |
-| `AUTH_REQUIRED` / `CONTEXT_REQUIRED` | `401` | `S4`/`N0` | Session expirée ou profil non sélectionné → redirection connexion / sélecteur profil. |
-| `FORBIDDEN` | `403` | `S4`/`N0` | Droit RBAC manquant (`details.famille`, `details.niveau`) ou origine HTTP refusée. |
-| `STALE_VERSION` | `409` | `M3` | L'objet (`details.id`) a changé ailleurs depuis son chargement → relire et reproposer. |
-| `PERIOD_CLOSED` | `409` | `M7`/`N3` | Tentative d'écriture sur un cycle clos → impossible, dater dans un cycle ouvert. |
-| `CYCLE_AWAITING_CLOSURE` / `CYCLE_IN_CLOSING` | `409` | `N3` | Verrou de clôture actif (`details.periodKey`) → clôturer le cycle terminé (ou saisir en `realized` dedans). |
-| `CLOSING_PREVIEW_STALE` | `409` | `N3` | Le résultat du cycle a bougé avant validation de clôture → réafficher `details.preview`. |
-| `FROZEN_FIELD` | `409` | `M_EXT_G_` | Point de départ patrimonial figé → passer par Administration › Champs figés (`PT_corrections`). |
-| `FUTURE_REALIZATION` | `422` | `N2` | Date de règlement ou d'imputation postérieure à aujourd'hui (`C03`). |
-| `OVERRUN_AUTHORIZATION_REQUIRED` | `422` | `N2`/`M8` | Plafond d'enveloppe dépassé → proposer l'autorisation atomique (`fund: true` / `authorizeOverrun: true`). |
-| `CLOSING_INCOMPLETE` / `CLOSING_INCOHERENT` | `422` | `N3` | Points ouverts restants (`percent < 100`) ou contrôle bloquant en échec (`details.blocking`). |
-| `LOTS_ABSENTS` / `BASE_NON_INSTALLEE` | `500`/`503` | `S2`/`S1` | Lot SQL manquant dans `lectures.mjs` ou migration SQL non passée (`base:mettre-a-jour`). |
+| `VALIDATION` | `400` | `S4`/`S3` | Afficher l'erreur sur `error.details.field`. |
+| `AUTH_REQUIRED` / `CONTEXT_REQUIRED` | `401` | `S4`/`N0` | Rediriger vers connexion ou sélecteur de profil. |
+| `FORBIDDEN` | `403` | `S4`/`N0` | Vérifier droit RBAC (`details.famille`, `niveau`) ou origine HTTP. |
+| `STALE_VERSION` | `409` | `M3` | Relire l'entité `details.id` et reproposer la sauvegarde. |
+| `PERIOD_CLOSED` | `409` | `M7`/`N3` | Dater dans un cycle ouvert (historique clos immuable). |
+| `CYCLE_AWAITING_CLOSURE` / `CYCLE_IN_CLOSING` | `409` | `N3` | Clôturer `details.periodKey` (ou saisir en `realized` dedans). |
+| `CLOSING_PREVIEW_STALE` | `409` | `N3` | Réafficher `details.preview` et soumettre avec nouvelle `requestKey`. |
+| `FROZEN_FIELD` | `409` | `M_EXT_G_` | Orienter vers Administration › Champs figés (`PT_corrections`). |
+| `FUTURE_REALIZATION` | `422` | `N2` | Ramener `realizedDate` / `accountingDate` à aujourd'hui au plus tard. |
+| `OVERRUN_AUTHORIZATION_REQUIRED` | `422` | `N2`/`M8` | Proposer l'autorisation atomique (`fund: true` / `authorizeOverrun: true`). |
+| `CLOSING_INCOMPLETE` / `CLOSING_INCOHERENT` | `422` | `N3` | Arbitrer les points restants ou corriger `details.blocking`. |
+| `LOTS_ABSENTS` / `BASE_NON_INSTALLEE` | `500`/`503` | `S2`/`S1` | Déclarer le lot dans `lectures.mjs` ou exécuter `base:mettre-a-jour`. |
+
+## Annexe C — Inventaire des 18 garde-fous automatisés du socle
+
+| Ligne de défense | Contrôle / Commande | Garantie exacte |
+| --- | --- | --- |
+| Cloisonnement (`6`) | `controle:moteur -- --verifier` | Exclusivité `M_`/`m_`, DAG `M_EXT_`, 0 fuite produit, 0 piston mort |
+| | `controle:chub -- --verifier` | Intégrité `M_interfaces`, bijection 82 routes BPM, neutralité `/forecast` |
+| | `frontiere-presentation.test.mjs` | AST : 0 import réseau / types invisibles en Présentation pure |
+| | `principles` & `application-isolation` | Respect statique et runtime de `P1`–`P6` et des 3 étages |
+| | `moteur-autonome` & `moteur-extraction` | Preuve boîte noire d'exécution autonome hors dépôt |
+| | `scripts/mode-pr.mjs` (CI) | Séparation stricte PR `socle` vs `application autonome` |
+| Vérité SQL/OM (`5`) | `controle:calculs-js` | 0 calcul métier JS sur 6 familles (1 toléré `cycle`), 0 contrôle type JS |
+| | `controle:calculs` | 0 calcul écran, 0 champ sans nom, 0 chiffre sans format |
+| | `controle:procedures` | Cadre `M_PROC_executer_traitement`, 0 DDL en `api/src`, plafonds vues/SELECT |
+| | `controle:acces` & `controle:etats` | 0 accès hors OM ; 0 comparaison d'état en dur |
+| | `base:champs` & `garanties.test.mjs` | `FORECAST-CHAMPS.csv` exact, 36 FK, 56 `CHECK`, vues garanties/orphelins vides |
+| Zéro constante (`4`) | `controle:textes` & `vocabulaire` | `textesEnDur: 0`, `phrasesCoupees: 0`, verbes écartés |
+| | `controle:{formats,couleurs,listes,noms,seuils}` | Plafonds à `0` sur toutes les constantes de présentation/seuils |
+| | `controle:pilotage` & `controle:carte` | Couverture complète de la carte des réglages et du pilotage |
+| | `styles:audit` & `styles:extract` | Zéro dérive CSS hors système de jetons |
+| Contrats & Livraison (`3`) | `npm run contrat` | Non-régression additive des 217 routes API et 343 exports site |
+| | `api:check` & `seeds:check` | Typage strict sur 182 fichiers JS + validité des jeux d'essai |
+| | `livrer:certifier` | 0 lien Markdown cassé, 0 secret, 0 vulnérabilité high/critical, clean-room CI |
