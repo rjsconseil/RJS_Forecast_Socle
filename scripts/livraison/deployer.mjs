@@ -337,7 +337,7 @@ export function genererScriptServeurLinux(opts, source) {
     'curl -fsS --max-time 5 "http://127.0.0.1:${SITE_PORT}/api/health" >/dev/null',
     'curl -fsS --max-time 5 "http://127.0.0.1:${SITE_PORT}/" >/dev/null',
     ...opts.instancesApi.map(port => `curl -fsS --max-time 5 "http://127.0.0.1:${port}/api/health" >/dev/null`),
-    'test "$(psql -X "$SOCLE_PG_URL" -Atc \'SELECT count(*)::int FROM "M_FUNC_graphe_sql"()\')" -gt 0',
+    'test "$(psql -X "$SOCLE_PG_URL" -Atc \'SELECT CASE WHEN (SELECT count(*) FROM "M_procedures") > 0 AND (SELECT count(*) FROM "M_lectures") > 0 AND (SELECT coalesce(array_length(tables_lues, 1), 0) FROM "M_FUNC_graphe_sql"($$SELECT * FROM "FUNC_CL_periodes"($1, $2)$$)) > 0 AND (SELECT count(*) FROM "M_VIEW_garanties" WHERE NOT validee) = 0 AND (SELECT count(*) FROM "M_VIEW_orphelins") = 0 THEN 1 ELSE 0 END\')" = "1"',
     blocUrlPublique,
     'trap - ERR',
     'echo "✓ Déploiement serveur Linux réussi : $RELEASE_DIR"',
@@ -401,24 +401,24 @@ async function arreterServeurMac(ports, dossier) {
   throw new Error(`Impossible de libérer les ports ${ports.join(', ')} sans arrêt forcé.`);
 }
 
-function sonderBasePostDemarrage(pgUrl) {
+export function sonderBasePostDemarrage(pgUrl) {
   const debut = Date.now();
   const res = spawnSync(
     'psql',
     [
       '-X', pgUrl, '-Atc',
-      `SELECT (SELECT count(*)::int FROM "M_FUNC_graphe_sql"()) || '|' || (SELECT count(*)::int FROM "M_procedures") || '|' || (SELECT count(*)::int FROM "M_versions")`,
+      `SELECT (SELECT count(*)::int FROM "M_procedures") || '|' || (SELECT count(*)::int FROM "M_lectures") || '|' || (SELECT coalesce(array_length(tables_lues, 1), 0) FROM "M_FUNC_graphe_sql"($$SELECT * FROM "FUNC_CL_periodes"($1, $2)$$)) || '|' || (SELECT count(*)::int FROM "M_VIEW_garanties" WHERE NOT validee) || '|' || (SELECT count(*)::int FROM "M_VIEW_orphelins")`,
     ],
     { encoding: 'utf8', timeout: 5000 },
   );
   if (res.status !== 0) {
     throw new Error(`Sonde SQL post-démarrage en échec : ${(res.stderr || res.stdout || '').trim()}`);
   }
-  const [grapheNoeuds, procedures, versions] = (res.stdout ?? '').trim().split('|').map((v) => Number.parseInt(v, 10));
-  if (!(grapheNoeuds > 0) || !(procedures > 0)) {
-    throw new Error(`Sonde SQL post-démarrage invalide : graphe=${grapheNoeuds}, procedures=${procedures}.`);
+  const [procedures, lectures, grapheTables, garantiesKo, orphelins] = (res.stdout ?? '').trim().split('|').map((v) => Number.parseInt(v, 10));
+  if (!(procedures > 0) || !(lectures > 0) || !(grapheTables > 0) || garantiesKo !== 0 || orphelins !== 0) {
+    throw new Error(`Sonde SQL post-démarrage invalide : procedures=${procedures}, lectures=${lectures}, grapheTables=${grapheTables}, garantiesKo=${garantiesKo}, orphelins=${orphelins}.`);
   }
-  return { sqlProbeMs: Date.now() - debut, grapheNoeuds, procedures, versions };
+  return { sqlProbeMs: Date.now() - debut, procedures, lectures, grapheTables, garantiesKo, orphelins };
 }
 
 async function demarrerServeurMacDetache(dossier, envProd, ports) {

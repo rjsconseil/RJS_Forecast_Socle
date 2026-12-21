@@ -15,6 +15,7 @@ import {
   lireSiteEnv,
   preparerSource,
   RACINE,
+  sonderBasePostDemarrage,
 } from '../../scripts/livraison/deployer.mjs';
 import { ETAPES_REQUISES, scellerAttestation, sha256Fichier } from '../../scripts/livraison/attestation.mjs';
 import { createHttpHandler } from '../src/moteur/m_services/m_http.mjs';
@@ -305,4 +306,31 @@ test('deploy/backup-pg.sh + restore-pg.sh · cycle complet sauvegarde/empreinte/
     await admin.end().catch(() => {});
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test('livraison · sonde SQL post-démarrage (Mac et script Linux) vérifie réellement le Cœur SQL M_ installé', async (t) => {
+  const essai = await ouvrirBaseEssai();
+  t.after(() => essai.supprimer());
+
+  const pgUrl = essai.url.replace(/\+/g, '%20');
+  const sonde = sonderBasePostDemarrage(pgUrl);
+  assert.ok(sonde.sqlProbeMs >= 0);
+  assert.ok(sonde.procedures >= 27, `procédures attendues >= 27 (reçu ${sonde.procedures})`);
+  assert.ok(sonde.lectures >= 39, `lectures attendues >= 39 (reçu ${sonde.lectures})`);
+  assert.ok(sonde.grapheTables > 0, `tables du graphe SQL attendues > 0 (reçu ${sonde.grapheTables})`);
+  assert.equal(sonde.garantiesKo, 0);
+  assert.equal(sonde.orphelins, 0);
+
+  // Exécute aussi la ligne exacte de sonde SQL générée pour serveur Linux.
+  const scriptLinux = genererScriptServeurLinux(
+    analyserArgumentsDeploiement(['--source', 'github', '--cible', 'serveur', '--a-blanc']),
+    { mode: 'github', repoUrl: 'https://github.com/rjsconseil/RJS_Forecast_Socle.git', commit: 'abcdef1234567890' },
+  );
+  const ligneSonde = scriptLinux.split('\n').find((l) => l.includes('M_FUNC_graphe_sql'));
+  assert.ok(ligneSonde, 'le script Linux doit contenir la sonde SQL M_FUNC_graphe_sql');
+  const resBash = spawnSync('bash', ['-ec', ligneSonde], {
+    env: { ...process.env, SOCLE_PG_URL: pgUrl },
+    encoding: 'utf8',
+  });
+  assert.equal(resBash.status, 0, `Sonde SQL Linux en échec : ${resBash.stderr || resBash.stdout}`);
 });
