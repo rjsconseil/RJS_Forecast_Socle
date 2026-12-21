@@ -50,13 +50,13 @@ CALL "M_PROC_declarer_traitement"(
              coalesce(sum(x.prevu) FILTER (WHERE x.est_ouvert = 1), 0)::bigint AS reste,
              (@somme(budget.nonRealise | montantPrevu => x.prevu, estNonRealise => x.est_non_realise))::bigint AS non_realise,
              (@somme(budget.prevu | montantPrevu => x.prevu))::bigint AS prevu,
-             CASE WHEN q.sens = 'charge' THEN bc."capCents" END AS plafond,
-             CASE WHEN q.sens = 'charge' THEN CASE WHEN q."capsFrozen" THEN (cc.payload ->> 'capCents')::bigint ELSE bc."capCents" END END AS plafond_periode
+             CASE WHEN q.sens = 'charge' THEN live."capCents" END AS plafond,
+             CASE WHEN q.sens = 'charge' THEN pf."capCents" END AS plafond_periode
       FROM q
-      LEFT JOIN "MB_budget_caps" bc ON q.sens = 'charge' AND (bc.user_id, bc."budgetId", bc."costCenterRef") = ($1, q.vie, q.ref) AND "FUNC_MB_plafond_actif"(bc.state)
-      LEFT JOIN "M_snapshot_items" cc ON q.sens = 'charge' AND q."capsFrozen" AND (cc.user_id, cc.snapshot_id, cc.kind, cc.item_key) = ($1, q.cloture, 'cap', q.ref)
+      LEFT JOIN LATERAL "M_EXT_2_plafonds"($1, q.vie, NULL) live ON q.sens = 'charge' AND live.ref = q.ref
+      LEFT JOIN LATERAL "M_EXT_2_plafonds"($1, q.vie, CASE WHEN q."capsFrozen" THEN q.cloture END) pf ON q.sens = 'charge' AND pf.ref = q.ref
       LEFT JOIN x ON (x."periodKey", x.ref, x.direction) = (q."periodKey", q.ref, q.sens)
-      GROUP BY q."periodKey", q.ref, q.cle, q.sens, q.libelle, q.std, q.connu, q.ordre, q."capsFrozen", bc."capCents", cc.payload
+      GROUP BY q."periodKey", q.ref, q.cle, q.sens, q.libelle, q.std, q.connu, q.ordre, live."capCents", pf."capCents"
     ),
     b AS (
       SELECT m."periodKey",

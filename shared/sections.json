@@ -18,7 +18,7 @@
       "key": "budget", "prefix": "MB", "order": 3, "label": "Mon budget", "verb": "prévoir", "tone": "astra-budget",
       "promise": "Poser le budget de chaque cycle avant de le vivre : échéances récurrentes, postes et plafonds.",
       "decides": "Les échéances récurrentes, les postes et revenus, les plafonds, l'épargne visée du cycle.",
-      "collections": ["budgets", "budgetCaps", "recurrences", "costCenters", "chargeCategories"]
+      "collections": ["budgets", "recurrences", "costCenters", "chargeCategories"]
     },
     {
       "key": "patrimoine", "prefix": "PT", "order": 4, "label": "Patrimoine", "verb": "accumuler et fixer le cap", "tone": "astra-patrimoine",
@@ -36,7 +36,7 @@
       "key": "moteur", "prefix": "M", "order": 70, "label": "Moteur", "verb": "exécuter", "tone": null, "technique": true,
       "promise": "Porter les organes techniques réutilisables du moteur (calendrier, enveloppes, cycles, plafonds, instantanés) en toute indépendance des domaines métier.",
       "decides": "Les tables techniques et génériques du moteur partagées par toutes les couches.",
-      "collections": ["calendarPreferences", "envelopes", "envelopeRequests", "envelopeOverruns", "envelopeReturns", "cycleLinks", "cycles", "closures", "closingDecisions"]
+      "collections": ["calendarPreferences", "envelopes", "envelopeRequests", "envelopeOverruns", "envelopeReturns", "cycleLinks", "cycles", "closures", "closingDecisions", "budgetCaps"]
     },
     {
       "key": "financement", "prefix": "FN", "order": 80, "label": "Financement", "verb": "financer", "tone": null, "technique": true,

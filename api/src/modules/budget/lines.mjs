@@ -3,6 +3,7 @@
 import { occurrenceDates, occurrenceKey } from './recurrence.mjs';
 import { fenetreEcheances, occurrencesReglees, sommesDe } from './lectures.mjs';
 import { indexBy, positions } from '../../moteur/m_stockage/m_index_memoire.mjs';
+import { M_SEUILS_JAUGE, m_estProchePlafond, m_niveauPlafond } from '../../moteur/m_services/m_plafonds.mjs';
 import { agregat, calcul } from '../../produit/calculs/index.mjs';
 import { ETATS, PREDICATS_ETATS } from '../../../../shared/produit/etats.mjs';
 
@@ -139,17 +140,12 @@ export function budgetLines(state, budgetIds, { from, to, by = 'planned', echean
  * 100 % orange, au-delà rouge). Les lectures passent les niveaux réglés ; ces valeurs ne servent qu'à défaut.
  * Au-delà de 100 %, le plafond est dépassé : ce n'est pas un seuil, c'est la définition du dépassement.
  */
-export const CAP_LEVEL_PCT = Object.freeze({ mid: 50, high: 75, near: 90 });
+export const CAP_LEVEL_PCT = M_SEUILS_JAUGE;
 /** Seuil d'approche d'un plafond [P] d'origine : à partir de 90 % engagés (zone orange), « proche du plafond ». */
 export const NEAR_CAP_USED_PCT = CAP_LEVEL_PCT.near;
-export const isNearCap = (capCents, engagedCents, levels = CAP_LEVEL_PCT) => capCents !== null && capCents > 0 && engagedCents <= capCents && (engagedCents / capCents) * 100 >= levels.near;
+export const isNearCap = m_estProchePlafond;
 /** Niveau d'un plafond : none (sans plafond), low, mid, high, near (100 % compris) ou over (dépassé). */
-export function capLevelOf(capCents, engagedCents, levels = CAP_LEVEL_PCT) {
-  if (capCents === null || capCents === undefined || capCents <= 0) return 'none';
-  if (engagedCents > capCents) return 'over';
-  const used = (engagedCents / capCents) * 100;
-  return used >= levels.near ? 'near' : used >= levels.high ? 'high' : used >= levels.mid ? 'mid' : 'low';
-}
+export const capLevelOf = m_niveauPlafond;
 
 export function capReport({ centers, caps = {}, categories = [], realized, planned, withLines = false, levels = CAP_LEVEL_PCT }) {
   const charges = (ls) => ls.filter((l) => l.direction === ETATS.sens.charge);

@@ -13,15 +13,13 @@ LANGUAGE sql STABLE AS $$
 CREATE OR REPLACE FUNCTION "FUNC_MB_postes_profil"(profil text, sens text DEFAULT NULL)
 RETURNS TABLE (ref text, key text, label text, direction text, standard boolean, ordre integer)
 LANGUAGE sql STABLE ROWS 30 AS $$
-  SELECT 'std:' || (s.v ->> 'key'), s.v ->> 'key', s.v ->> 'label', s.v ->> 'direction', true, s.n::integer
-  FROM jsonb_array_elements(coalesce("M_FUNC_reglage"('budget.centresStandards'), '[]'::jsonb)) WITH ORDINALITY AS s(v, n)
-  WHERE (sens IS NULL OR s.v ->> 'direction' = sens)
-    AND (s.v -> 'userTypes' IS NULL OR jsonb_typeof(s.v -> 'userTypes') = 'null'
-         OR (s.v -> 'userTypes') ? (SELECT u."userType" FROM "SY_users" u WHERE u.id = profil))
-  UNION ALL
-  SELECT c.id, c.id, c.label, c.direction, false, (1000000 + c.ord)::integer
-  FROM "MB_cost_centers" c
-  WHERE c.user_id = profil AND (sens IS NULL OR c.direction = sens) $$;
+  SELECT t.ref, t.cle, t.libelle, t.sens, t.standard, t.ordre
+  FROM "M_EXT_1_taxonomie"(
+    profil,
+    'budget.centresStandards',
+    (SELECT u."userType" FROM "SY_users" u WHERE u.id = profil),
+    sens
+  ) t $$;
 
 CREATE OR REPLACE FUNCTION "FUNC_MB_nature_charge"(
   sens text, ref text, est_projet boolean DEFAULT false, marquer_projet boolean DEFAULT true)

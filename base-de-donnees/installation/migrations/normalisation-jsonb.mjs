@@ -42,8 +42,8 @@ async function peuplerNormalisationJsonb(ancienne, neuve, plan, releve) {
     `, [tableName, JSON.stringify(rows)]);
   };
 
-  // 1. Plafonds de budget : MB_budgets.{capsCents, pendingCapRefs, removedCapRefs} → MB_budget_caps / M_caps.
-  const cibleCaps = tablesDuPlan.has('M_caps') ? 'M_caps' : (tablesDuPlan.has('MB_budget_caps') ? 'MB_budget_caps' : null);
+  // 1. Plafonds de budget : MB_budgets.{capsCents, pendingCapRefs, removedCapRefs} → MB_budget_caps / M_budget_caps.
+  const cibleCaps = tablesDuPlan.has('M_budget_caps') ? 'M_budget_caps' : (tablesDuPlan.has('MB_budget_caps') ? 'MB_budget_caps' : null);
   if (cibleCaps && estAbsente(cibleCaps)) {
     const colsB = await colsDe('MB_budgets');
     if (colsB.has('capsCents') || colsB.has('pendingCapRefs') || colsB.has('removedCapRefs')) {
@@ -538,7 +538,7 @@ async function peuplerNormalisationJsonb(ancienne, neuve, plan, releve) {
 
 export const MIGRATION_NORMALISATION_JSONB = {
   id: 'normalisation-jsonb',
-  estActive: (tablesDuPlan) => tablesDuPlan.has('MB_budget_caps') || tablesDuPlan.has('M_caps') || tablesDuPlan.has('M_closures'),
+  estActive: (tablesDuPlan) => tablesDuPlan.has('MB_budget_caps') || tablesDuPlan.has('M_budget_caps') || tablesDuPlan.has('M_closures'),
   tablesMigrees: new Set(['CL_closure_caps', 'CL_closure_projects']),
   colonnesMigrees: COLONNES_NORMALISEES_JSONB,
   async executer({ ancienne, neuve, plan, releve }) {

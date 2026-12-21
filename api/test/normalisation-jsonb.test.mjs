@@ -28,7 +28,7 @@ test('normalisation JSONB · contraintes natives (uniques, CHECK, FK composites,
     assert.deepEqual(garanties.filter((g) => !g.validee), [], '0 garantie non validée');
     const fks = new Set(garanties.map((g) => g.garantie));
     for (const fk of [
-      'fk_MB_budget_caps_budgetId',
+      'fk_M_budget_caps_budgetId',
       'fk_M_closing_decisions_cycleLinkId',
     ]) assert.ok(fks.has(fk), `${fk} présente`);
 
@@ -71,7 +71,7 @@ test('normalisation JSONB · contraintes natives (uniques, CHECK, FK composites,
     await c.query(`
       INSERT INTO "MB_budgets" (id, user_id, revision, role, name, "savingsTargetCents", "surplusTargetCents", "surplusPeriods", "surplusStartKey")
       VALUES ('bud_1', 'usr_a', 1, 'life', 'Projet de vie', 50000, 120000, 6, '2026-11');
-      INSERT INTO "MB_budget_caps" (id, user_id, revision, "budgetId", "costCenterRef", "capCents", state)
+      INSERT INTO "M_budget_caps" (id, user_id, revision, "budgetId", "costCenterRef", "capCents", state)
       VALUES ('bcap_1', 'usr_a', 1, 'bud_1', 'std:logement', 85000, 'active');
       INSERT INTO "M_cycle_links" (id, user_id, revision, state)
       VALUES ('cyc_1', 'usr_a', 1, 'active');
@@ -89,8 +89,8 @@ test('normalisation JSONB · contraintes natives (uniques, CHECK, FK composites,
 
     // 5. Unicité composite (23505) sur les tables normalisées + instantanés.
     await assert.rejects(
-      c.query(`INSERT INTO "MB_budget_caps" (id, user_id, revision, "budgetId", "costCenterRef", "capCents", state) VALUES ('bcap_dup', 'usr_a', 1, 'bud_1', 'std:logement', 90000, 'active')`),
-      (err) => err.code === '23505' && err.constraint === 'MB_budget_caps_budget_ref_uniq',
+      c.query(`INSERT INTO "M_budget_caps" (id, user_id, revision, "budgetId", "costCenterRef", "capCents", state) VALUES ('bcap_dup', 'usr_a', 1, 'bud_1', 'std:logement', 90000, 'active')`),
+      (err) => err.code === '23505' && err.constraint === 'M_budget_caps_budget_ref_uniq',
     );
     await assert.rejects(
       c.query(`INSERT INTO "M_snapshot_items" (snapshot_id, user_id, kind, item_key, rang, payload) VALUES ('clo_1', 'usr_a', 'cap', 'std:logement', 1, '{"capCents":90000}'::jsonb)`),
@@ -103,8 +103,8 @@ test('normalisation JSONB · contraintes natives (uniques, CHECK, FK composites,
 
     // 6. FK composites multi-tenant (23503) : interdit de pointer un parent d'un autre user.
     await assert.rejects(
-      c.query(`INSERT INTO "MB_budget_caps" (id, user_id, revision, "budgetId", "costCenterRef", "capCents", state) VALUES ('bcap_x', 'usr_b', 1, 'bud_1', 'std:logement', 50000, 'active')`),
-      (err) => err.code === '23503' && err.constraint === 'fk_MB_budget_caps_budgetId',
+      c.query(`INSERT INTO "M_budget_caps" (id, user_id, revision, "budgetId", "costCenterRef", "capCents", state) VALUES ('bcap_x', 'usr_b', 1, 'bud_1', 'std:logement', 50000, 'active')`),
+      (err) => err.code === '23503' && err.constraint === 'fk_M_budget_caps_budgetId',
     );
     await assert.rejects(
       c.query(`INSERT INTO "M_closing_decisions" (id, user_id, revision, "cycleLinkId", "periodKey", "pointId", "targetPeriodKey", state) VALUES ('cldc_x', 'usr_b', 1, 'cyc_1', '2026-11', 'op_9', '2026-12', 'active')`),
@@ -113,8 +113,8 @@ test('normalisation JSONB · contraintes natives (uniques, CHECK, FK composites,
 
     // 7. CHECK sur les listes fermées et montants positifs (23514).
     await assert.rejects(
-      c.query(`UPDATE "MB_budget_caps" SET state = 'inconnu' WHERE id = 'bcap_1'`),
-      (err) => err.code === '23514' && err.constraint === 'g_MB_budget_caps_state_liste',
+      c.query(`UPDATE "M_budget_caps" SET state = 'inconnu' WHERE id = 'bcap_1'`),
+      (err) => err.code === '23514' && err.constraint === 'g_M_budget_caps_state_liste',
     );
     await assert.rejects(
       c.query(`UPDATE "M_closing_decisions" SET state = 'defer' WHERE id = 'cldc_1'`),
@@ -136,7 +136,7 @@ test('normalisation JSONB · rechargerDepuis migre sans perte une base F5 pré-n
   await installer(ancienne.url);
   await avecClient(ancienne.url, async (c) => {
     await c.query(`
-      DROP TABLE "MB_budget_caps", "M_closing_decisions" CASCADE;
+      DROP TABLE "M_budget_caps", "M_closing_decisions" CASCADE;
       ALTER TABLE "MB_budgets"
         DROP COLUMN "savingsTargetCents", DROP COLUMN "surplusTargetCents", DROP COLUMN "surplusPeriods", DROP COLUMN "surplusStartKey",
         ADD COLUMN "capsCents" jsonb, ADD COLUMN "pendingCapRefs" jsonb, ADD COLUMN "removedCapRefs" jsonb, ADD COLUMN objectives jsonb;
@@ -218,7 +218,7 @@ test('normalisation JSONB · rechargerDepuis migre sans perte une base F5 pré-n
   });
 
   await avecClient(neuve.url, async (c) => {
-    const { rows: bcaps } = await c.query(`SELECT "costCenterRef", "capCents", state FROM "MB_budget_caps" ORDER BY "costCenterRef"`);
+    const { rows: bcaps } = await c.query(`SELECT "costCenterRef", "capCents", state FROM "M_budget_caps" ORDER BY "costCenterRef"`);
     assert.deepEqual(bcaps, [
       { costCenterRef: 'std:logement', capCents: '90000', state: 'active' },
       { costCenterRef: 'std:loisirs', capCents: '25000', state: 'active' },
@@ -290,7 +290,7 @@ test('normalisation JSONB · rechargerDepuis migre sans perte une base F5 pré-n
   const cr2 = await installer(seconde.url, { recharger: (client, plan) => rechargerDepuis(neuve.url, client, plan) });
   assert.equal(cr2.garantiesNonValidees, 0);
   assert.equal(cr2.recharge.normalisationJsonb, undefined, 'aucun backfill sur base déjà normalisée');
-  assert.equal(cr2.recharge.tables.find((x) => x.table === 'MB_budget_caps').lignes, 4);
+  assert.equal(cr2.recharge.tables.find((x) => x.table === 'M_budget_caps').lignes, 4);
   assert.equal(cr2.recharge.tables.find((x) => x.table === 'M_closing_decisions').lignes, 2);
 
   // 4. Garde-fou maintenu : une colonne inconnue portant une valeur bloque toujours le rechargement.

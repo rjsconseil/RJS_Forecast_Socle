@@ -20,6 +20,7 @@ import { versSql } from '../../shared/moteur/m_formules_sql.mjs';
 import { M_EXT_T_enveloppe, m_enveloppeEnRegime } from '../src/moteur/m_enveloppes/m_regles.mjs';
 import { M_EXT_L_figer, m_lignesInstantane, m_lireInstantane } from '../src/moteur/m_cycles/m_snapshots.mjs';
 import { m_idCycleDe, m_periodeContenant } from '../src/moteur/m_cycles/m_periodes.mjs';
+import { m_niveauPlafond } from '../src/moteur/m_services/m_plafonds.mjs';
 import { adresseDesEssais } from '../../base-de-donnees/moteur/m_base_essai.mjs';
 
 const moduleAtelier = {
@@ -313,6 +314,17 @@ describe('S05 · Moteur M_ 100 % autonome (zéro module ni table RJS Forecast)',
         `SELECT "M_FUNC_id_cycle"("M_FUNC_periode_rang"('2026-11-15', 1), "M_FUNC_periode_rang"('2026-11-15', 1)) AS id`,
       );
       assert.equal(pSql.id, 'NOV26_00001');
+
+      // 8. Vérifier M9 à nu : primitives SQL (flux signé, écart, jauge, tendance) + jauges JS
+      assert.equal(m_niveauPlafond(10000, 9500), 'near');
+      assert.equal(m_niveauPlafond(10000, 12000), 'over');
+      const { rows: [m9Sql] } = await socle.store.engine.pool.query(`
+        SELECT "M_FUNC_flux_signe"('charge', 4500) AS signe,
+               "M_FUNC_ecart_prevu_realise"(true, 4500, 4000) AS ecart,
+               "M_FUNC_jauge_niveau"(10000, 9500) AS jauge,
+               "M_FUNC_tendance_glissante"(1200, 900) AS tendance
+      `);
+      assert.deepEqual(m9Sql, { signe: '-4500', ecart: '500', jauge: 'near', tendance: 'hausse' });
 
       await handler.close();
     } finally {

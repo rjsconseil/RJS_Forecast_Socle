@@ -63,11 +63,11 @@ SELECT c.user_id,c."cycleLinkId",count(*) AS periods,count(*) FILTER (WHERE c."r
 FROM "M_closures" c
 GROUP BY 1,2;
 
--- Plafonds. Lecture relationnelle directe sur `MB_budget_caps` (`state = 'active'`, zéro jsonb_each_text). Le poste
+-- Plafonds. Lecture relationnelle directe sur `M_budget_caps` (`state = 'active'`, zéro jsonb_each_text). Le poste
 -- peut être une fiche personnelle (on en affiche le nom) ou un poste standard « std:… » sans fiche.
 CREATE OR REPLACE VIEW "VIEW_MB_plafonds" AS
 SELECT cap.user_id,cap."budgetId",cap."costCenterRef",c.label AS "costCenterLabel",cap."capCents"
-FROM "MB_budget_caps" cap
+FROM "M_budget_caps" cap
 LEFT JOIN "MB_cost_centers" c ON (c.user_id,c.id)=(cap.user_id,cap."costCenterRef")
 WHERE "FUNC_MB_plafond_actif"(cap.state) AND cap."capCents" IS NOT NULL;
 

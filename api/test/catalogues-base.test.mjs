@@ -32,6 +32,8 @@ test('B.3 · installation modulaire fichier par fichier : un socle N1+N2 sans BP
     'm_enveloppes.sql',
     'm_extensions_sql.mjs',
     'm_noyau.sql',
+    'm_plafonds.sql',
+    'm_primitives.sql',
     'm_temps.sql',
   ]);
   const lectures = (await sqlEssai(base.url, 'SELECT nom FROM "M_lectures" ORDER BY nom')).map((r) => r.nom);

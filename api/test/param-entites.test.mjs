@@ -33,14 +33,14 @@ test('Présence progressive · une ancienne ligne incomplète est conservée, un
   const base = await ouvrirBaseEssai({ installer: false });
   t.after(() => base.supprimer());
   const resultat = await installer(base.url, { recharger: async c => {
-    await c.query(`INSERT INTO "MB_budget_caps" (id,user_id,revision) VALUES ('ancien','u',1)`);
+    await c.query(`INSERT INTO "M_budget_caps" (id,user_id,revision) VALUES ('ancien','u',1)`);
     return {};
   } });
   assert.equal(resultat.garantiesNonValidees, 1);
   const c = new pg.Client({ connectionString: base.url });
   await c.connect();
   try {
-    assert.equal((await c.query('SELECT id FROM "MB_budget_caps"')).rowCount, 1);
-    await assert.rejects(c.query(`INSERT INTO "MB_budget_caps" (id,user_id,revision) VALUES ('nouveau','u',1)`), { code: '23514' });
+    assert.equal((await c.query('SELECT id FROM "M_budget_caps"')).rowCount, 1);
+    await assert.rejects(c.query(`INSERT INTO "M_budget_caps" (id,user_id,revision) VALUES ('nouveau','u',1)`), { code: '23514' });
   } finally { await c.end(); }
 });

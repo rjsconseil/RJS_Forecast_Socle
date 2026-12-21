@@ -103,7 +103,7 @@ test('GET /api/navigation/sections : catalogue, natures de chaque section et flu
   const projets = r.sections.find((s) => s.key === 'projets');
   assert.deepEqual(projets.kinds.map((k) => k.kind).sort(), ['coreProject', 'task']);
   const moteur = r.sections.find((s) => s.key === 'moteur');
-  assert.deepEqual(moteur.kinds.map((k) => k.kind).sort(), ['calendarPreference', 'closingDecision', 'closure', 'cycleLink', 'cyclePeriod', 'envelope', 'envelopeOverrun', 'envelopeRequest', 'envelopeReturn']);
+  assert.deepEqual(moteur.kinds.map((k) => k.kind).sort(), ['budgetCap', 'calendarPreference', 'closingDecision', 'closure', 'cycleLink', 'cyclePeriod', 'envelope', 'envelopeOverrun', 'envelopeRequest', 'envelopeReturn']);
   assert.ok(Array.isArray(projets.applicationKinds), 'les natures des applications autonomes sont listées à part');
   assert.equal(r.flows.length, 9);
   assert.equal(r.sections.at(-1).key, 'systeme');

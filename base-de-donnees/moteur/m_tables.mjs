@@ -202,6 +202,7 @@ export const M_RENOMMAGES_TABLES = Object.freeze({
   CL_cycles: 'M_cycles',
   CL_closures: 'M_closures',
   CL_closing_decisions: 'M_closing_decisions',
+  MB_budget_caps: 'M_budget_caps',
 });
 
 /** Colonnes techniques de chaque table de collection (zéro plomberie OM dupliquée : les colonnes métier viennent après). */

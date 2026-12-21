@@ -117,13 +117,12 @@ CALL "M_PROC_declarer_traitement"(
     ),
     m AS (
       SELECT p."periodKey", k.ref, k.libelle, k.ordre,
-             CASE WHEN p."capsFrozen" THEN (cc.payload ->> 'capCents')::bigint ELSE bc."capCents" END AS plafond,
+             pf."capCents" AS plafond,
              (@somme(budget.paye | montantRegle => o.cents, estEntree => 0))::bigint AS paye
       FROM p CROSS JOIN k
-      LEFT JOIN "M_snapshot_items" cc ON p."capsFrozen" AND (cc.user_id, cc.snapshot_id, cc.kind, cc.item_key) = ($1, p."closureId", 'cap', k.ref)
-      LEFT JOIN "MB_budget_caps" bc ON NOT p."capsFrozen" AND (bc.user_id, bc."budgetId", bc."costCenterRef") = ($1, p.vie, k.ref) AND "FUNC_MB_plafond_actif"(bc.state)
+      LEFT JOIN LATERAL "M_EXT_2_plafonds"($1, p.vie, CASE WHEN p."capsFrozen" THEN p."closureId" END) pf ON pf.ref = k.ref
       LEFT JOIN o ON o."periodKey" = p."periodKey" AND o.ref = k.ref
-      GROUP BY p."periodKey", k.ref, k.libelle, k.ordre, p."capsFrozen", cc.payload, bc."capCents"
+      GROUP BY p."periodKey", k.ref, k.libelle, k.ordre, pf."capCents"
     ),
     d AS (
       SELECT m."periodKey", m.ref, m.libelle, m.ordre, m.plafond, m.paye,
@@ -327,8 +326,7 @@ CALL "M_PROC_declarer_traitement"(
     SELECT s."cycleLinkId", s.clos, s.verse, s.projets_clos, s.preleve,
            (@formule(patrimoine.retenuParLesProjets | projetsClos => s.projets_clos, preleve => s.preleve))::bigint,
            m.recents, m.precedents,
-           CASE WHEN m.recents IS NULL OR m.precedents IS NULL THEN NULL
-                WHEN m.recents > m.precedents THEN 'hausse' WHEN m.recents < m.precedents THEN 'baisse' ELSE 'stable' END
+           "M_FUNC_tendance_glissante"(m.recents, m.precedents)
     FROM s LEFT JOIN m ON m."cycleLinkId" = s."cycleLinkId"
     ORDER BY 1
   $q$,

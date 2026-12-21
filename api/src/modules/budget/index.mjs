@@ -112,6 +112,13 @@ export default {
             JOIN "MP_tasks" t ON (t.user_id, t."projectId") = (p.user_id, p.id)
             WHERE e."targetType" = 'coreProject'`,
     },
+    {
+      bus: 'M_EXT_0_taxonomie',
+      tablesRequises: ['MB_cost_centers'],
+      sql: `SELECT c.user_id, c.id AS ref, c.id AS cle, c.label AS libelle, c.direction AS sens,
+                   (1000000 + c.ord)::integer AS ordre, 'MB_cost_centers'::text AS origin_table
+            FROM "MB_cost_centers" c`,
+    },
   ],
   label: 'Budget Management',
   level: 2,

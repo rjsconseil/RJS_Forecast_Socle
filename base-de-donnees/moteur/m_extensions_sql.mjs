@@ -45,6 +45,10 @@ export const M_EXT_C_contratsEtage0 = Object.freeze({
     ['sorte', 'text'], ['groupe', 'text'], ['statut', 'text'], ['montant', 'bigint'],
     ['date_prevue', 'date'], ['decision_id', 'text'], ['payload', 'jsonb'],
   ],
+  M_EXT_0_taxonomie: [
+    ['user_id', 'text'], ['ref', 'text'], ['cle', 'text'], ['libelle', 'text'],
+    ['sens', 'text'], ['ordre', 'integer'], ['origin_table', 'text'],
+  ],
 });
 
 function selectVide(colonnes) {

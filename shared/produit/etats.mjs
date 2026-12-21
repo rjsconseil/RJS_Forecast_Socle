@@ -225,7 +225,7 @@ const CATALOGUE_ETATS_PRODUIT = Object.freeze([
     cleListe: 'statutPlafond',
     entite: 'budgetCap',
     listeSysteme: null,
-    tables: Object.freeze([{ table: 'MB_budget_caps', champ: 'state' }]),
+    tables: Object.freeze([{ table: 'M_budget_caps', champ: 'state' }]),
     valeurs: Object.freeze([
       etat('active', 'Actif', { groupes: ['actif'], initial: true }),
       etat('pending', 'En attente', { groupes: ['en_attente'], initial: true }),
@@ -331,8 +331,8 @@ const CATALOGUE_TRANSITIONS_PRODUIT = Object.freeze([
   Object.freeze({ table: 'M_cycle_links', champ: 'state', depuis: 'to_configure', vers: 'active', condition: 'configuration du jour d’ancrage et de la date de début' }),
   Object.freeze({ table: 'M_cycle_links', champ: 'state', depuis: 'active', vers: 'to_configure', condition: 'remise en configuration du cycle' }),
 
-  // Plafonds de postes (MB_budget_caps.state)
-  ...transitionsLibres('MB_budget_caps', 'state', 'gestion du plafond de poste'),
+  // Plafonds de postes (M_budget_caps.state)
+  ...transitionsLibres('M_budget_caps', 'state', 'gestion du plafond de poste'),
 
   // Décisions de clôture (M_closing_decisions.state — `applied` est terminal)
   Object.freeze({ table: 'M_closing_decisions', champ: 'state', depuis: 'active', vers: 'cancelled', condition: 'retrait d’un report' }),
@@ -363,9 +363,9 @@ export const PREDICATS_ETATS = Object.freeze({
   estDepassementClos: predicatDeGroupe('M_envelope_overruns', 'status', 'clos'),
   estDemandeOuverte: predicatDeGroupe('M_envelope_requests', 'status', 'ouverte'),
   estDemandeClose: predicatDeGroupe('M_envelope_requests', 'status', 'clos'),
-  estPlafondActif: predicatDeGroupe('MB_budget_caps', 'state', 'actif'),
-  estPlafondEnAttente: predicatDeGroupe('MB_budget_caps', 'state', 'en_attente'),
-  estPlafondRetire: predicatDeGroupe('MB_budget_caps', 'state', 'retire'),
+  estPlafondActif: predicatDeGroupe('M_budget_caps', 'state', 'actif'),
+  estPlafondEnAttente: predicatDeGroupe('M_budget_caps', 'state', 'en_attente'),
+  estPlafondRetire: predicatDeGroupe('M_budget_caps', 'state', 'retire'),
   estDecisionClotureActive: predicatDeGroupe('M_closing_decisions', 'state', 'actif'),
   estDecisionClotureAnnulee: predicatDeGroupe('M_closing_decisions', 'state', 'annule'),
   estDecisionClotureAppliquee: predicatDeGroupe('M_closing_decisions', 'state', 'applique'),

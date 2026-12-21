@@ -61,10 +61,9 @@ LANGUAGE sql STABLE AS $$
     FROM "FUNC_MB_postes_profil"(profil, 'charge') p
   ),
   plafonds AS (
-    SELECT cap."costCenterRef" AS ref, cap."capCents" AS cents
+    SELECT pf.ref, pf."capCents" AS cents
     FROM (SELECT DISTINCT vie FROM c) v
-    JOIN "MB_budget_caps" cap ON (cap.user_id, cap."budgetId") = (profil, v.vie)
-    WHERE "FUNC_MB_plafond_actif"(cap.state) AND cap."capCents" IS NOT NULL
+    CROSS JOIN LATERAL "M_EXT_2_plafonds"(profil, v.vie, NULL) pf
   ),
   prevues AS (SELECT x.* FROM "FUNC_CL_vie_lignes"(profil, jour) x WHERE NOT x.projet AND x.direction = 'charge'),
   avecNature AS (

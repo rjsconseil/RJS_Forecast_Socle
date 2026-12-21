@@ -477,7 +477,7 @@ const CORE_BUSINESS_INDEXES = Object.freeze({
     { name: 'MB_budgets_coreProjectId_uniq', columns: ['user_id', 'coreProjectId'], unique: true, where: '"coreProjectId" IS NOT NULL' },
   ],
   budgetCaps: [
-    { name: 'MB_budget_caps_budget_ref_uniq', columns: ['user_id', 'budgetId', 'costCenterRef'], unique: true },
+    { name: 'M_budget_caps_budget_ref_uniq', columns: ['user_id', 'budgetId', 'costCenterRef'], unique: true },
   ],
   patrimoines: [
     { name: 'PT_patrimoines_user_uniq', columns: ['user_id'], unique: true, where: 'user_id IS NOT NULL' },
