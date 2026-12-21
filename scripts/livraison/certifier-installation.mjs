@@ -301,8 +301,8 @@ export async function certifierInstallation(argv = process.argv.slice(2), { raci
       // Peupler la base vierge avec un jeu témoin réaliste en utilisant le code du sandbox.
       const { createSocle } = await import(pathToFileURL(join(dossierApp, 'api/src/socle/index.mjs')).href);
       const { SOCLE_MODULES } = await import(pathToFileURL(join(dossierApp, 'api/src/modules/index.mjs')).href);
-      const { installer } = await import(pathToFileURL(join(dossierApp, 'base-de-donnees/installation/installer.mjs')).href);
-      const { rechargerDepuis } = await import(pathToFileURL(join(dossierApp, 'base-de-donnees/installation/recharger.mjs')).href);
+      const { installer } = await import(pathToFileURL(join(dossierApp, 'base-de-donnees/moteur/m_installer.mjs')).href);
+      const { rechargerDepuis } = await import(pathToFileURL(join(dossierApp, 'base-de-donnees/moteur/m_recharger.mjs')).href);
 
       const socleTemoin = await createSocle({ pgUrl: urlVierge.href, modules: SOCLE_MODULES });
       try {

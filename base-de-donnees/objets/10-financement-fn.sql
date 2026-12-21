@@ -1,23 +1,15 @@
 -- Moteur SQL générique de la zone Financement (FN_) : calculs d'enveloppes, ventilations des sous-éléments,
--- plan d'abandon et gardes de règlement, bâtis sur les tables normalisées FN_* (zéro jsonb_each).
--- Séparation stricte des responsabilités :
---   1. Deux adaptateurs canoniques d'entrée par `targetType` (`FUNC_FN_flux_enveloppes`, `FUNC_FN_ventilations_enveloppes`)
---      traduise chaque domaine consommateur (aujourd'hui `coreProject` → `MP_core_projects` / `MP_tasks`) en format
---      canonique FN_. Tout futur objet éligible aux enveloppes se branche en ajoutant une branche UNION ALL ici.
---   2. Tout le moteur de calcul FN_ (`FUNC_FN_enveloppes`, `FUNC_FN_ventilations`, `FUNC_FN_abandon`, `FUNC_FN_reglements`)
---      travaille uniquement sur `FN_*`, les deux adaptateurs canoniques et les formules réglables `financement.*`.
--- Quatre procédures au mécanisme commun (08-procedures.sql) + lot complet `PROC_FN_lot`.
+-- plan d'abandon et gardes de règlement. Pré-compilé via M_PROC_declarer_traitement (@formule) et
+-- auto-enregistré via M_PROC_declarer_procedure (M_versions O(1)).
 
 -- ===================================================================================================================
 -- 1. Adaptateurs canoniques d'entrée par targetType (extensibles par UNION ALL)
 -- ===================================================================================================================
 
--- Flux (charges, remboursements, occurrences récurrentes) imputés aux enveloppes du profil.
 CREATE OR REPLACE FUNCTION "FUNC_FN_flux_enveloppes"(profil text, jour date)
 RETURNS TABLE ("envelopeId" text, "requesterType" text, "requesterId" text, cents bigint, paid boolean,
                before boolean, unbounded boolean, "operationId" text, is_charge boolean)
 LANGUAGE sql STABLE AS $$
-  -- Spécialisation targetType = 'coreProject' (Projets de la vie : MP_core_projects → MB_budgets → MQ_operations / MB_recurrences).
   WITH cibles AS (
     SELECT e.user_id, e.id AS envelope_id, b.id AS budget_id,
            "FUNC_FN_enveloppe_en_regime"(e."amountCents", e."allocationDate") AS regime,
@@ -63,18 +55,16 @@ LANGUAGE sql STABLE AS $$
   FROM "MB_recurrences" r
   JOIN cibles c ON (c.user_id, c.budget_id) = (r.user_id, r."budgetId")
   CROSS JOIN LATERAL "FUNC_MB_occurrences"(r."firstDate", r.cadence, r."endDate", greatest(r."firstDate", c.depuis),
-                     coalesce(r."endDate", jour + outils."FUNC_reglage_entier"('seuil.horizon.engage'))) AS d(jour)
+                     coalesce(r."endDate", jour + "M_FUNC_reglage_entier"('seuil.horizon.engage'))) AS d(jour)
   WHERE r.direction = 'charge' AND NOT "FUNC_MB_recurrence_annulee"(r."cancelledAt")
     AND NOT EXISTS (SELECT 1 FROM "MQ_operations" m
                     WHERE (m.user_id, m."budgetId", m."recurrenceId", m."occurrenceDate") = (r.user_id, r."budgetId", r.id, d.jour)) $$;
 
--- Sous-éléments ventilés rattachés aux enveloppes du profil (zéro jsonb_each : lecture relationnelle directe).
 CREATE OR REPLACE FUNCTION "FUNC_FN_ventilations_enveloppes"(profil text)
 RETURNS TABLE ("envelopeId" text, "requesterType" text, "requesterId" text, "shareCents" bigint,
                "plannedHours" numeric, "spentHours" numeric, done boolean,
                "budgetGaugeCents" bigint, "effectiveSpentCents" bigint)
 LANGUAGE sql STABLE AS $$
-  -- Spécialisation targetType = 'coreProject' (MP_core_projects → MP_tasks).
   SELECT e.id, 'task'::text, t.id, t."allocatedShareCents",
          t."plannedHours", coalesce(t."spentHours", 0), "FUNC_MP_tache_terminee"(t.status),
          t."budgetGaugeCents", t."effectiveSpentCents"
@@ -84,30 +74,25 @@ LANGUAGE sql STABLE AS $$
   WHERE e.user_id = profil AND e."targetType" = 'coreProject' $$;
 
 -- ===================================================================================================================
--- 2. Moteur générique FN_ (100 % sur FN_*, les deux adaptateurs canoniques et les formules financement.*)
+-- 2. Traitements pré-compilés FN_ (LANGUAGE sql STABLE natif)
 -- ===================================================================================================================
 
--- Chiffres d'une enveloppe (centimes), une ligne par enveloppe FN_envelopes.
-CREATE OR REPLACE FUNCTION "FUNC_FN_enveloppes"(profil text, jour date)
-RETURNS TABLE (id text, "targetType" text, "funderType" text, "funderId" text,
-               "fundingSource" text, "fundingSourceLocked" boolean, regime boolean, "allocationCents" bigint,
-               "allocationDate" date, "initialAllocationCents" bigint, "approvedOverrunCents" bigint,
-               "billedOverrunCents" bigint, "ceilingCents" bigint, "sharesCents" bigint, "availableCents" bigint,
-               "engagedCents" bigint, "paidCents" bigint, "remainingCents" bigint, "toPayCents" bigint,
-               "uncommittedCents" bigint, "pendingRequestsCents" bigint, "paidBeforeAllocationCents" bigint,
-               "unsharedChargesCents" bigint, state text, deficit boolean, "nextBillingDate" date,
-               "sharesOverCeilingCents" bigint, "paidOverCeilingCents" bigint, "minAllocationForSharesCents" bigint,
-               "minAllocationForPaidCents" bigint, "allocationAfterBillingCents" bigint,
-               "allocationAfterAbandonCents" bigint, "abandonNeedCents" bigint, "releasedByAbandonCents" bigint,
-               "gapCents" bigint, "keepCents" bigint, "giveBackCents" bigint,
-               "allSubItemsDone" boolean, "returnsCount" integer)
-LANGUAGE plpgsql STABLE AS $$
-DECLARE
-  depassement constant text[] := ARRAY['montant', 'estAccorde', 'estFacture'];
-  depassement_sql constant text[] := ARRAY['o."amountCents"', '"FUNC_FN_depassement_accorde"(o.status)::integer',
-                                           '"FUNC_FN_depassement_facture"(o.status)::integer'];
-BEGIN
-  RETURN QUERY EXECUTE format($q$
+CALL "M_PROC_declarer_traitement"(
+  'FUNC_FN_enveloppes',
+  'profil text, jour date',
+  $$TABLE (id text, "targetType" text, "funderType" text, "funderId" text,
+           "fundingSource" text, "fundingSourceLocked" boolean, regime boolean, "allocationCents" bigint,
+           "allocationDate" date, "initialAllocationCents" bigint, "approvedOverrunCents" bigint,
+           "billedOverrunCents" bigint, "ceilingCents" bigint, "sharesCents" bigint, "availableCents" bigint,
+           "engagedCents" bigint, "paidCents" bigint, "remainingCents" bigint, "toPayCents" bigint,
+           "uncommittedCents" bigint, "pendingRequestsCents" bigint, "paidBeforeAllocationCents" bigint,
+           "unsharedChargesCents" bigint, state text, deficit boolean, "nextBillingDate" date,
+           "sharesOverCeilingCents" bigint, "paidOverCeilingCents" bigint, "minAllocationForSharesCents" bigint,
+           "minAllocationForPaidCents" bigint, "allocationAfterBillingCents" bigint,
+           "allocationAfterAbandonCents" bigint, "abandonNeedCents" bigint, "releasedByAbandonCents" bigint,
+           "gapCents" bigint, "keepCents" bigint, "giveBackCents" bigint,
+           "allSubItemsDone" boolean, "returnsCount" integer)$$,
+  $q$
     WITH e AS (
       SELECT e.id, e."targetType", e."funderType", e."funderId",
              e."amountCents", e."allocationDate", e."fundingSource",
@@ -127,8 +112,8 @@ BEGIN
     ),
     d AS (
       SELECT o."envelopeId",
-             outils."FUNC_arrondi"(coalesce(sum(%1$s) FILTER (WHERE "FUNC_FN_depassement_accorde"(o.status)), 0), %3$s) AS accordes,
-             outils."FUNC_arrondi"(coalesce(sum(%2$s), 0), %4$s) AS factures,
+             @somme_filtre(financement.depassementsAccordes ; "FUNC_FN_depassement_accorde"(o.status) | montant => o."amountCents", estAccorde => "FUNC_FN_depassement_accorde"(o.status)::integer, estFacture => "FUNC_FN_depassement_facture"(o.status)::integer) AS accordes,
+             @somme(financement.depassementsFactures | montant => o."amountCents", estAccorde => "FUNC_FN_depassement_accorde"(o.status)::integer, estFacture => "FUNC_FN_depassement_facture"(o.status)::integer) AS factures,
              coalesce(sum(o."amountCents") FILTER (WHERE "FUNC_FN_depassement_accorde"(o.status)), 0) AS accordes_bruts,
              coalesce(sum(o."amountCents") FILTER (WHERE "FUNC_FN_depassement_accorde"(o.status)
                                                       AND coalesce(o."billingDate" <= $2, true)), 0) AS facturable,
@@ -142,13 +127,13 @@ BEGIN
       FROM "FUNC_FN_ventilations_enveloppes"($1) v
     ),
     p AS (
-      SELECT v."envelopeId", outils."FUNC_arrondi"(coalesce(sum(%5$s), 0), %6$s) AS parts
+      SELECT v."envelopeId", @somme(financement.parts | montant => v."shareCents") AS parts
       FROM v
       WHERE v."shareCents" IS NOT NULL
       GROUP BY v."envelopeId"
     ),
     r AS (
-      SELECT x."envelopeId", coalesce(sum(%7$s), 0) AS demandes
+      SELECT x."envelopeId", coalesce(sum(@formule(financement.complementDemande | demande => x."amountCents", part => v."shareCents")), 0) AS demandes
       FROM "FN_envelope_requests" x
       LEFT JOIN v ON (v."envelopeId", v."requesterType", v."requesterId") = (x."envelopeId", x."requesterType", x."requesterId")
       WHERE x.user_id = $1 AND "FUNC_FN_demande_ouverte"(x.status)
@@ -190,8 +175,8 @@ BEGIN
       SELECT f.id, f."targetType", f."funderType", f."funderId", f.regime, f.source, f.enveloppe, f.enveloppe_brute,
              f.attribution, f.accordes, f.factures, f.accordes_bruts, f.facturable, f.prochaine, f.parts, f.demandes,
              f.paye, f.engage, f.avant, f.hors_parts, f.regle, f.finies, f.nb_retours,
-             CASE WHEN f.regime THEN (%8$s)::bigint END AS plafond,
-             CASE WHEN f.regime THEN (%9$s)::bigint END AS apres_abandon
+             CASE WHEN f.regime THEN (@formule(financement.plafond | enveloppe => f.enveloppe, accordes => f.accordes))::bigint END AS plafond,
+             CASE WHEN f.regime THEN (@formule(financement.enveloppeApresAbandon | enveloppe => f.enveloppe, paye => f.paye, facture => f.factures))::bigint END AS apres_abandon
       FROM f
     ),
     h AS (
@@ -214,7 +199,8 @@ BEGIN
            h.regime AND h.accordes > 0, h.prochaine,
            CASE WHEN h.regime THEN h.parts - h.plafond END, CASE WHEN h.regime THEN h.paye - h.plafond END,
            h.parts - h.accordes, h.paye - h.accordes, h.enveloppe_brute + h.facturable,
-           h.apres_abandon, CASE WHEN h.regime THEN h.besoin END, (%10$s)::bigint,
+           h.apres_abandon, CASE WHEN h.regime THEN h.besoin END,
+           (@formule(financement.libereParAbandon | plafondAvant => h.plafond_avant, plafondApres => h.plafond_apres))::bigint,
            CASE WHEN h.regime THEN h.plafond - h.parts END,
            greatest(h.paye - h.accordes, h.parts - h.accordes, h.factures, 0)::bigint,
            coalesce(h.enveloppe_brute - greatest(h.paye - h.accordes, h.parts - h.accordes, h.factures, 0), 0)::bigint,
@@ -222,40 +208,23 @@ BEGIN
     FROM h
     ORDER BY h.id
   $q$,
-    outils."FUNC_formule_appliquee"('financement.depassementsAccordes', depassement, depassement_sql),
-    outils."FUNC_formule_appliquee"('financement.depassementsFactures', depassement, depassement_sql),
-    coalesce(outils."FUNC_formule_decimales"('financement.depassementsAccordes')::text, 'NULL'),
-    coalesce(outils."FUNC_formule_decimales"('financement.depassementsFactures')::text, 'NULL'),
-    outils."FUNC_formule_appliquee"('financement.parts', ARRAY['montant'], ARRAY['v."shareCents"']),
-    coalesce(outils."FUNC_formule_decimales"('financement.parts')::text, 'NULL'),
-    outils."FUNC_formule_arrondie"('financement.complementDemande', ARRAY['demande', 'part'],
-                                   ARRAY['x."amountCents"', 'v."shareCents"']),
-    outils."FUNC_formule_arrondie"('financement.plafond', ARRAY['enveloppe', 'accordes'], ARRAY['f.enveloppe', 'f.accordes']),
-    outils."FUNC_formule_arrondie"('financement.enveloppeApresAbandon', ARRAY['enveloppe', 'paye', 'facture'],
-                                   ARRAY['f.enveloppe', 'f.paye', 'f.factures']),
-    outils."FUNC_formule_arrondie"('financement.libereParAbandon', ARRAY['plafondAvant', 'plafondApres'],
-                                   ARRAY['h.plafond_avant', 'h.plafond_apres']))
-  USING profil, jour;
-END $$;
+  '10-financement-fn.sql'
+);
 
--- Chiffres par sous-élément ventilé d'une enveloppe (part, engagé, réglé, budget restant, temps, jauge).
-CREATE OR REPLACE FUNCTION "FUNC_FN_ventilations"(profil text, jour date)
-RETURNS TABLE (id text, "envelopeId" text, "requesterType" text, "requesterId" text,
-               "shareCents" bigint, "engagedCents" bigint, "paidCents" bigint,
-               "openCents" bigint, unbounded boolean, "paidBeforeCents" bigint, "restMode" text, "restCents" bigint,
-               "spentCostCents" bigint, "timeRemainingPct" double precision, "timeRemainingCents" bigint,
-               "timeConsumptionPercent" double precision, "timeConsumedCents" bigint, "workConsumptionPercent" double precision,
-               "purchaseConsumptionPercent" double precision, "purchaseEquivalentHours" double precision,
-               "cashRemainingCents" bigint, "remainingCents" bigint, over boolean, "unusedCents" bigint,
-               "requestCents" bigint, "requestOverCeilingCents" bigint, "requestTopUpOverCeilingCents" bigint,
-               "hasCharges" boolean, "hasPaidBefore" boolean, "notPlannedCents" bigint,
-               "budgetGaugeCents" bigint, "effectiveSpentCents" bigint, "computedGaugeCents" bigint)
-LANGUAGE plpgsql STABLE AS $$
-DECLARE
-  heures constant text[] := ARRAY['heuresPrevues', 'heuresPassees'];
-  heures_sql constant text[] := ARRAY['x.prevues', 'x.passees'];
-BEGIN
-  RETURN QUERY EXECUTE format($q$
+CALL "M_PROC_declarer_traitement"(
+  'FUNC_FN_ventilations',
+  'profil text, jour date',
+  $$TABLE (id text, "envelopeId" text, "requesterType" text, "requesterId" text,
+           "shareCents" bigint, "engagedCents" bigint, "paidCents" bigint,
+           "openCents" bigint, unbounded boolean, "paidBeforeCents" bigint, "restMode" text, "restCents" bigint,
+           "spentCostCents" bigint, "timeRemainingPct" double precision, "timeRemainingCents" bigint,
+           "timeConsumptionPercent" double precision, "timeConsumedCents" bigint, "workConsumptionPercent" double precision,
+           "purchaseConsumptionPercent" double precision, "purchaseEquivalentHours" double precision,
+           "cashRemainingCents" bigint, "remainingCents" bigint, over boolean, "unusedCents" bigint,
+           "requestCents" bigint, "requestOverCeilingCents" bigint, "requestTopUpOverCeilingCents" bigint,
+           "hasCharges" boolean, "hasPaidBefore" boolean, "notPlannedCents" bigint,
+           "budgetGaugeCents" bigint, "effectiveSpentCents" bigint, "computedGaugeCents" bigint)$$,
+  $q$
     WITH e AS (
       SELECT e.id, e."hourlyRateCents",
              CASE WHEN e."taskCostMode" IN ('time-left', 'time-spent') THEN e."taskCostMode" ELSE 'time-left' END AS mode
@@ -310,15 +279,19 @@ BEGIN
       SELECT x."envelopeId", x."requesterType", x."requesterId", x.mode, x.part, x.engage, x.paye, x.sans_fin,
              x.avant, x.prevues, x.terminee, x.demande, x.parts, x.plafond, x.avec_charges, x.avec_avant,
              x.jauge, x.depense_effective,
-             (%1$s)::bigint AS reste, (%2$s)::bigint AS cout_temps, (%3$s)::double precision AS temps_restant,
-             (%4$s)::double precision AS temps_consomme, (%5$s)::double precision AS achats, (%6$s)::bigint AS tresorerie,
-             (%7$s)::bigint AS inutilise
+             (@formule(financement.resteSelonLeTemps | part => x.part, heuresPrevues => x.prevues, heuresPassees => x.passees))::bigint AS reste,
+             (@formule(financement.coutDuTempsPasse | tauxHoraire => x.taux, heuresPassees => x.passees))::bigint AS cout_temps,
+             (@formule(financement.tempsRestant | heuresPrevues => x.prevues, heuresPassees => x.passees))::double precision AS temps_restant,
+             (@formule(financement.tempsConsomme | heuresPrevues => x.prevues, heuresPassees => x.passees))::double precision AS temps_consomme,
+             (@formule(financement.consommationAchats | paye => x.paye, part => x.part))::double precision AS achats,
+             (@formule(financement.tresorerieRestante | part => x.part, paye => x.paye))::bigint AS tresorerie,
+             (@formule(financement.partInutilisee | terminee => x.terminee::integer, ouvert => x.engage - x.paye, part => x.part, paye => x.paye))::bigint AS inutilise
       FROM x
     )
     SELECT y."envelopeId" || '|' || y."requesterId", y."envelopeId", y."requesterType", y."requesterId",
            y.part, y.engage::bigint, y.paye::bigint, (y.engage - y.paye)::bigint, y.sans_fin, y.avant::bigint, y.mode,
            CASE WHEN y.mode = 'time-spent' THEN y.cout_temps ELSE y.reste END, y.cout_temps, y.temps_restant, y.reste,
-           y.temps_consomme, (%8$s)::bigint, y.temps_consomme, y.achats,
+           y.temps_consomme, (@formule(financement.valeurDuTempsConsomme | part => y.part, reste => y.reste))::bigint, y.temps_consomme, y.achats,
            CASE WHEN y.prevues > 0 AND y.part > 0 THEN y.prevues::double precision * (y.paye::double precision / y.part::double precision) END,
            y.tresorerie, y.reste, coalesce(y.reste < 0, false) OR coalesce(y.paye > y.part, false), y.inutilise,
            y.demande, y.parts - coalesce(y.part, 0) + y.demande - y.plafond,
@@ -328,19 +301,9 @@ BEGIN
     FROM y
     ORDER BY 1
   $q$,
-    outils."FUNC_formule_arrondie"('financement.resteSelonLeTemps', ARRAY['part'] || heures, ARRAY['x.part'] || heures_sql),
-    outils."FUNC_formule_arrondie"('financement.coutDuTempsPasse', ARRAY['tauxHoraire', 'heuresPassees'], ARRAY['x.taux', 'x.passees']),
-    outils."FUNC_formule_arrondie"('financement.tempsRestant', heures, heures_sql),
-    outils."FUNC_formule_arrondie"('financement.tempsConsomme', heures, heures_sql),
-    outils."FUNC_formule_arrondie"('financement.consommationAchats', ARRAY['paye', 'part'], ARRAY['x.paye', 'x.part']),
-    outils."FUNC_formule_arrondie"('financement.tresorerieRestante', ARRAY['part', 'paye'], ARRAY['x.part', 'x.paye']),
-    outils."FUNC_formule_arrondie"('financement.partInutilisee', ARRAY['terminee', 'ouvert', 'part', 'paye'],
-                                   ARRAY['x.terminee::integer', 'x.engage - x.paye', 'x.part', 'x.paye']),
-    outils."FUNC_formule_arrondie"('financement.valeurDuTempsConsomme', ARRAY['part', 'reste'], ARRAY['y.part', 'y.reste']))
-  USING profil, jour;
-END $$;
+  '10-financement-fn.sql'
+);
 
--- Abandon d'une enveloppe : sort de chaque dépassement accordé (gardé, réduit ou annulé) — 100 % pur FN_.
 CREATE OR REPLACE FUNCTION "FUNC_FN_abandon"(profil text, jour date)
 RETURNS TABLE (id text, "envelopeId" text, kept boolean, trimmed boolean, cancelled boolean, "keptCents" bigint)
 LANGUAGE sql STABLE AS $$
@@ -358,15 +321,14 @@ LANGUAGE sql STABLE AS $$
   ) z
   ORDER BY z."envelopeId", z.rang $$;
 
--- Règlements validés sur enveloppes : poids de chaque charge validée sur son sous-élément et sur son enveloppe.
-CREATE OR REPLACE FUNCTION "FUNC_FN_reglements"(profil text, jour date)
-RETURNS TABLE (id text, "envelopeId" text, "requesterType" text, "requesterId" text, "amountCents" bigint,
-               "itemPaidCents" bigint, "itemPaidOthersCents" bigint, "neededShareCents" bigint, "shareCents" bigint,
-               "overShareCents" bigint, "grantOverrunCents" bigint, "availableCents" bigint,
-               "envelopePaidCents" bigint, "envelopePaidOthersCents" bigint, "ceilingCents" bigint, "overCeilingCents" bigint)
-LANGUAGE plpgsql STABLE AS $$
-BEGIN
-  RETURN QUERY EXECUTE format($q$
+CALL "M_PROC_declarer_traitement"(
+  'FUNC_FN_reglements',
+  'profil text, jour date',
+  $$TABLE (id text, "envelopeId" text, "requesterType" text, "requesterId" text, "amountCents" bigint,
+           "itemPaidCents" bigint, "itemPaidOthersCents" bigint, "neededShareCents" bigint, "shareCents" bigint,
+           "overShareCents" bigint, "grantOverrunCents" bigint, "availableCents" bigint,
+           "envelopePaidCents" bigint, "envelopePaidOthersCents" bigint, "ceilingCents" bigint, "overCeilingCents" bigint)$$,
+  $q$
     WITH l AS (
       SELECT l."operationId", l."envelopeId", l."requesterType", l."requesterId", l.cents, l.is_charge,
              sum(l.cents) OVER (PARTITION BY l."envelopeId", l."requesterType", l."requesterId") AS sous_element
@@ -389,176 +351,20 @@ BEGIN
     )
     SELECT x.id, x."envelopeId", x."requesterType", x."requesterId", x.montant, x.sous_element,
            (x.sous_element - x.montant)::bigint, greatest(x.montant, x.sous_element)::bigint,
-           x.part, (x.sous_element - x.part)::bigint, (%1$s)::bigint, x.disponible,
-           x.paye, (x.paye - x.montant)::bigint, x.plafond, (x.paye - x.plafond)::bigint
+           x.part, (x.sous_element - x.part)::bigint,
+           (@formule(financement.depassementDeLAccord | besoin => x.sous_element, part => x.part, disponible => x.disponible))::bigint,
+           x.disponible, x.paye, (x.paye - x.montant)::bigint, x.plafond, (x.paye - x.plafond)::bigint
     FROM x
     ORDER BY x.id
   $q$,
-    outils."FUNC_formule_arrondie"('financement.depassementDeLAccord', ARRAY['besoin', 'part', 'disponible'],
-                                   ARRAY['x.sous_element', 'x.part', 'x.disponible']))
-  USING profil, jour;
-END $$;
+  '10-financement-fn.sql'
+);
 
 -- ===================================================================================================================
--- 3. Procédures de la zone FN_ (mécanisme commun, 08-procedures.sql) + lot complet PROC_FN_lot
+-- 3. Déclaration des procédures FN_ (tables *_res_*, PROC_FN_*, PROC_FN_lot et M_lectures auto-générés)
 -- ===================================================================================================================
 
-CREATE OR REPLACE FUNCTION "FUNC_FN_enveloppes_entrees"(profil text)
-RETURNS TABLE (sorte text, id text, valeurs text)
-LANGUAGE sql STABLE AS $$
-  WITH e AS (
-    SELECT e.id, e."targetType",
-           row(e."targetType", e."funderType", e."funderId", e."fundingSource", e."amountCents", e."allocationDate",
-               e."taskFundingRequired", e."taskCostMode", e."hourlyRateCents", e.essential, e.status, e."abandonedAt")::text AS valeurs
-    FROM "FN_envelopes" e WHERE e.user_id = profil
-  ),
-  cibles AS (
-    SELECT p.id AS project_id, p."envelopeId", b.id AS budget_id
-    FROM "MP_core_projects" p
-    JOIN e ON e.id = p."envelopeId" AND e."targetType" = 'coreProject'
-    LEFT JOIN "MB_budgets" b ON (b.user_id, b."coreProjectId") = (p.user_id, p.id) AND "FUNC_MB_budget_de_projet"(b.role)
-    WHERE p.user_id = profil
-  )
-  SELECT x.sorte, x.id, x.valeurs FROM (
-    SELECT 'enveloppe' AS sorte, e.id, e.valeurs FROM e
-    UNION ALL
-    SELECT 'depassement', o.id, row(o."envelopeId", o."requestId", o."requesterType", o."requesterId", o.status,
-                                    o."amountCents", o."billingDate", o."decidedAt", o."requestedAt", o."createdAt", o."cancelledAt")::text
-    FROM "FN_envelope_overruns" o WHERE o.user_id = profil
-    UNION ALL
-    SELECT 'demande', r.id, row(r."envelopeId", r."overrunId", r."requesterType", r."requesterId", r.status, r."amountCents")::text
-    FROM "FN_envelope_requests" r WHERE r.user_id = profil
-    UNION ALL
-    SELECT 'retour', rt.id, row(rt."envelopeId", rt."sourceType", rt."sourceId", rt."amountCents", rt.cadence, rt."triggeredAt", rt."cancelledAt")::text
-    FROM "FN_envelope_returns" rt WHERE rt.user_id = profil
-    UNION ALL
-    SELECT 'cible', c.project_id, row(c."envelopeId", c.budget_id)::text FROM cibles c
-    UNION ALL
-    SELECT 'ventilation', t.id, row(t."projectId", t.status, t."plannedHours", t."spentHours",
-                                    t."allocatedShareCents", t."budgetGaugeCents", t."effectiveSpentCents")::text
-    FROM "MP_tasks" t WHERE t.user_id = profil
-    UNION ALL
-    SELECT 'mouvement', o.id, row(o."budgetId", o."taskId", o.status, o.direction, o."amountCents", o."realizedAmountCents",
-                                  o."accountingDate", o."realizedDate", o."recurrenceId", o."occurrenceDate")::text
-    FROM "MQ_operations" o JOIN cibles c ON c.budget_id = o."budgetId" WHERE o.user_id = profil
-    UNION ALL
-    SELECT 'recurrence', r.id, row(r."budgetId", r."taskId", r.direction, r."amountCents", r.cadence, r."firstDate",
-                                   r."endDate", r."cancelledAt")::text
-    FROM "MB_recurrences" r JOIN cibles c ON c.budget_id = r."budgetId" WHERE r.user_id = profil
-    UNION ALL
-    SELECT 'formule', k.cle, outils."FUNC_formule_sql"(k.cle)
-    FROM unnest(ARRAY['financement.depassementsAccordes', 'financement.depassementsFactures', 'financement.parts',
-                      'financement.complementDemande', 'financement.plafond', 'financement.enveloppeApresAbandon',
-                      'financement.libereParAbandon', 'financement.resteSelonLeTemps', 'financement.coutDuTempsPasse',
-                      'financement.tempsRestant', 'financement.tempsConsomme', 'financement.consommationAchats',
-                      'financement.tresorerieRestante', 'financement.partInutilisee', 'financement.valeurDuTempsConsomme',
-                      'financement.depassementDeLAccord']) AS k(cle)
-    UNION ALL
-    SELECT 'reglage', 'seuil.horizon.engage', outils."FUNC_reglage_entier"('seuil.horizon.engage')::text
-  ) x
-  ORDER BY x.sorte, x.id $$;
-
-CREATE OR REPLACE FUNCTION "FUNC_FN_ventilations_entrees"(profil text)
-RETURNS TABLE (sorte text, id text, valeurs text)
-LANGUAGE sql STABLE AS $$ SELECT e.sorte, e.id, e.valeurs FROM "FUNC_FN_enveloppes_entrees"(profil) e $$;
-
-CREATE OR REPLACE FUNCTION "FUNC_FN_abandon_entrees"(profil text)
-RETURNS TABLE (sorte text, id text, valeurs text)
-LANGUAGE sql STABLE AS $$ SELECT e.sorte, e.id, e.valeurs FROM "FUNC_FN_enveloppes_entrees"(profil) e $$;
-
-CREATE OR REPLACE FUNCTION "FUNC_FN_reglements_entrees"(profil text)
-RETURNS TABLE (sorte text, id text, valeurs text)
-LANGUAGE sql STABLE AS $$ SELECT e.sorte, e.id, e.valeurs FROM "FUNC_FN_enveloppes_entrees"(profil) e $$;
-
-CREATE TABLE IF NOT EXISTS "FN_ent_enveloppes" (
-  user_id text NOT NULL, sorte text NOT NULL, id text NOT NULL, valeurs text, PRIMARY KEY (user_id, sorte, id));
-CREATE TABLE IF NOT EXISTS "FN_ent_ventilations" (
-  user_id text NOT NULL, sorte text NOT NULL, id text NOT NULL, valeurs text, PRIMARY KEY (user_id, sorte, id));
-CREATE TABLE IF NOT EXISTS "FN_ent_abandon" (
-  user_id text NOT NULL, sorte text NOT NULL, id text NOT NULL, valeurs text, PRIMARY KEY (user_id, sorte, id));
-CREATE TABLE IF NOT EXISTS "FN_ent_reglements" (
-  user_id text NOT NULL, sorte text NOT NULL, id text NOT NULL, valeurs text, PRIMARY KEY (user_id, sorte, id));
-
-CREATE TABLE IF NOT EXISTS "FN_res_enveloppes" (
-  user_id text NOT NULL, id text NOT NULL, "targetType" text, "funderType" text, "funderId" text,
-  "fundingSource" text, "fundingSourceLocked" boolean, regime boolean, "allocationCents" bigint, "allocationDate" date,
-  "initialAllocationCents" bigint, "approvedOverrunCents" bigint, "billedOverrunCents" bigint, "ceilingCents" bigint,
-  "sharesCents" bigint, "availableCents" bigint, "engagedCents" bigint, "paidCents" bigint, "remainingCents" bigint,
-  "toPayCents" bigint, "uncommittedCents" bigint, "pendingRequestsCents" bigint, "paidBeforeAllocationCents" bigint,
-  "unsharedChargesCents" bigint, state text, deficit boolean, "nextBillingDate" date, "sharesOverCeilingCents" bigint,
-  "paidOverCeilingCents" bigint, "minAllocationForSharesCents" bigint, "minAllocationForPaidCents" bigint,
-  "allocationAfterBillingCents" bigint, "allocationAfterAbandonCents" bigint, "abandonNeedCents" bigint,
-  "releasedByAbandonCents" bigint, "gapCents" bigint, "keepCents" bigint, "giveBackCents" bigint,
-  "allSubItemsDone" boolean, "returnsCount" integer,
-  PRIMARY KEY (user_id, id));
-
-CREATE TABLE IF NOT EXISTS "FN_res_ventilations" (
-  user_id text NOT NULL, id text NOT NULL, "envelopeId" text, "requesterType" text, "requesterId" text,
-  "shareCents" bigint, "engagedCents" bigint, "paidCents" bigint, "openCents" bigint, unbounded boolean,
-  "paidBeforeCents" bigint, "restMode" text, "restCents" bigint, "spentCostCents" bigint,
-  "timeRemainingPct" double precision, "timeRemainingCents" bigint, "timeConsumptionPercent" double precision,
-  "timeConsumedCents" bigint, "workConsumptionPercent" double precision, "purchaseConsumptionPercent" double precision,
-  "purchaseEquivalentHours" double precision, "cashRemainingCents" bigint, "remainingCents" bigint, over boolean,
-  "unusedCents" bigint, "requestCents" bigint, "requestOverCeilingCents" bigint, "requestTopUpOverCeilingCents" bigint,
-  "hasCharges" boolean, "hasPaidBefore" boolean, "notPlannedCents" bigint,
-  "budgetGaugeCents" bigint, "effectiveSpentCents" bigint, "computedGaugeCents" bigint,
-  PRIMARY KEY (user_id, id));
-
-CREATE TABLE IF NOT EXISTS "FN_res_abandon" (
-  user_id text NOT NULL, id text NOT NULL, "envelopeId" text, kept boolean, trimmed boolean, cancelled boolean,
-  "keptCents" bigint,
-  PRIMARY KEY (user_id, id));
-
-CREATE TABLE IF NOT EXISTS "FN_res_reglements" (
-  user_id text NOT NULL, id text NOT NULL, "envelopeId" text, "requesterType" text, "requesterId" text,
-  "amountCents" bigint, "itemPaidCents" bigint, "itemPaidOthersCents" bigint, "neededShareCents" bigint,
-  "shareCents" bigint, "overShareCents" bigint, "grantOverrunCents" bigint, "availableCents" bigint,
-  "envelopePaidCents" bigint, "envelopePaidOthersCents" bigint, "ceilingCents" bigint, "overCeilingCents" bigint,
-  PRIMARY KEY (user_id, id));
-
-CALL outils."PROC_declarer_famille"('financement_fn',
-  $e$SELECT md5(coalesce(string_agg(e::text, '|' ORDER BY e.sorte, e.id), '')) FROM "FUNC_FN_enveloppes_entrees"($1) e$e$,
-  '10-financement-fn.sql');
-
-CALL outils."PROC_declarer_procedure"('PROC_FN_enveloppes', 'FN', 'enveloppes', 10, ARRAY['financement_fn'], '10-financement-fn.sql');
--- État calculé de chaque enveloppe FN_envelopes (calcul : "FUNC_FN_enveloppes").
-CREATE OR REPLACE PROCEDURE "PROC_FN_enveloppes"(profil text, jour date, mode text,
-  INOUT resultat refcursor DEFAULT NULL, INOUT issue text DEFAULT NULL, INOUT empreinte text DEFAULT NULL)
-LANGUAGE plpgsql AS $$
-BEGIN
-  CALL outils."PROC_executer_traitement"('PROC_FN_enveloppes', profil, jour, mode, resultat, issue, empreinte);
-END $$;
-
-CALL outils."PROC_declarer_procedure"('PROC_FN_ventilations', 'FN', 'ventilations', 20, ARRAY['financement_fn'], '10-financement-fn.sql');
--- Ventilation et jauge de chaque tâche/poste rattaché à une enveloppe (calcul : "FUNC_FN_ventilations").
-CREATE OR REPLACE PROCEDURE "PROC_FN_ventilations"(profil text, jour date, mode text,
-  INOUT resultat refcursor DEFAULT NULL, INOUT issue text DEFAULT NULL, INOUT empreinte text DEFAULT NULL)
-LANGUAGE plpgsql AS $$
-BEGIN
-  CALL outils."PROC_executer_traitement"('PROC_FN_ventilations', profil, jour, mode, resultat, issue, empreinte);
-END $$;
-
-CALL outils."PROC_declarer_procedure"('PROC_FN_abandon', 'FN', 'abandon', 30, ARRAY['financement_fn'], '10-financement-fn.sql');
--- Simulation d'abandon des enveloppes actives (calcul : "FUNC_FN_abandon").
-CREATE OR REPLACE PROCEDURE "PROC_FN_abandon"(profil text, jour date, mode text,
-  INOUT resultat refcursor DEFAULT NULL, INOUT issue text DEFAULT NULL, INOUT empreinte text DEFAULT NULL)
-LANGUAGE plpgsql AS $$
-BEGIN
-  CALL outils."PROC_executer_traitement"('PROC_FN_abandon', profil, jour, mode, resultat, issue, empreinte);
-END $$;
-
-CALL outils."PROC_declarer_procedure"('PROC_FN_reglements', 'FN', 'reglements', 40, ARRAY['financement_fn'], '10-financement-fn.sql');
--- Contrôle de règlement de chaque dépense sur une enveloppe (calcul : "FUNC_FN_reglements").
-CREATE OR REPLACE PROCEDURE "PROC_FN_reglements"(profil text, jour date, mode text,
-  INOUT resultat refcursor DEFAULT NULL, INOUT issue text DEFAULT NULL, INOUT empreinte text DEFAULT NULL)
-LANGUAGE plpgsql AS $$
-BEGIN
-  CALL outils."PROC_executer_traitement"('PROC_FN_reglements', profil, jour, mode, resultat, issue, empreinte);
-END $$;
-
--- Lot complet de la section Financement (FN_) : exécute dans l'ordre les procédures FN de PARAM_procedures.
-CREATE OR REPLACE PROCEDURE "PROC_FN_lot"(profil text, jour date, mode text)
-LANGUAGE plpgsql AS $$
-BEGIN
-  CALL outils."PROC_executer_lot"('FN', profil, jour, mode);
-END $$;
+CALL "M_PROC_declarer_procedure"('FN', 'enveloppes', 10, '10-financement-fn.sql', p_lecture => 'fnEnveloppes');
+CALL "M_PROC_declarer_procedure"('FN', 'ventilations', 20, '10-financement-fn.sql', p_lecture => 'fnVentilations');
+CALL "M_PROC_declarer_procedure"('FN', 'abandon', 30, '10-financement-fn.sql', p_lecture => 'fnAbandon');
+CALL "M_PROC_declarer_procedure"('FN', 'reglements', 40, '10-financement-fn.sql', p_lecture => 'fnReglements');

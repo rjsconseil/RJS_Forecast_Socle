@@ -120,7 +120,7 @@ SELECT c.user_id,c.id AS "cycleId",c."cycleLinkId",c."periodKey",c."periodStart"
 FROM "CL_cycles" c
 JOIN "MB_budgets" b ON b.user_id=c.user_id
 LEFT JOIN "VIEW_MQ_flux_jour" d ON (d.user_id,d."budgetId")=(b.user_id,b.id)
- AND outils."FUNC_dans_periode"(d."realizedDate",c."periodStart",c."periodEnd")
+ AND "M_FUNC_dans_periode"(d."realizedDate",c."periodStart",c."periodEnd")
 GROUP BY c.user_id,c.id,c."cycleLinkId",c."periodKey",c."periodStart",c."periodEnd",b.id;
 
 -- Imputations des projets. Un mouvement validé d'un projet de la vie (réglé sur le budget du projet, après

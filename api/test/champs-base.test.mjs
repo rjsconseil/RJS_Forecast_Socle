@@ -9,7 +9,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import pg from 'pg';
-import { ouvrirBaseEssai } from '../../base-de-donnees/installation/base-essai.mjs';
+import { ouvrirBaseEssai } from '../../base-de-donnees/moteur/m_base_essai.mjs';
 import {
   CHAMPS_CSV,
   ENTETE,

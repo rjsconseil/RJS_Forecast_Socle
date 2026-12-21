@@ -25,7 +25,7 @@ const columnValue = (expr, type) => type === 'timestamptz' ? `to_char(${expr} AT
 const creerSchema = (table, kind = null) => ({
   table,
   kind,
-  isJournal: table === 'PARAM_journal',
+  isJournal: table === 'M_journal',
   names: new Set(),
   fields: new Map(),
   physical: /** @type {[string, {col:string, type:string, stockage:string}][]} */ ([]),
@@ -41,15 +41,15 @@ export async function loadCatalogSchemas(client, tables = null) {
   const filtre = tables ? ' WHERE table_name = ANY($1::text[])' : '';
   const params = tables ? [tables] : [];
   const { rows: cols } = await client.query(
-    `SELECT table_name, field_key, column_name, column_type, stockage FROM "PARAM_colonnes"${filtre} ORDER BY table_name, field_key`,
+    `SELECT table_name, field_key, column_name, column_type, stockage FROM "M_colonnes"${filtre} ORDER BY table_name, field_key`,
     params,
   );
   const { rows: tableRows } = await client.query(
-    `SELECT table_name, kind FROM "PARAM_tables"${filtre}`,
+    `SELECT table_name, kind FROM "M_tables"${filtre}`,
     params,
   );
   const { rows: detailRows } = await client.query(
-    `SELECT table_name, field_key, detail_table, read_fn, write_proc, detail_type FROM "PARAM_details"${filtre} ORDER BY table_name, field_key`,
+    `SELECT table_name, field_key, detail_table, read_fn, write_proc, detail_type FROM "M_details"${filtre} ORDER BY table_name, field_key`,
     params,
   );
   const kindByTable = new Map(tableRows.map((r) => [r.table_name, r.kind ?? null]));
@@ -66,7 +66,7 @@ export async function loadCatalogSchemas(client, tables = null) {
     }
     const detail = stockage === 'detail' ? (detailsByKey.get(`${tbl}:${key}`) ?? null) : null;
     if (stockage === 'detail' && (!detail?.readFn || !detail.writeProc || !detail.table)) {
-      throw new Error(`Catalogue PARAM_details incomplet pour ${tbl}.${key}`);
+      throw new Error(`Catalogue M_details incomplet pour ${tbl}.${key}`);
     }
     const spec = { col, type, stockage, ...(detail ? { detail } : {}) };
     schema.names.add(col);

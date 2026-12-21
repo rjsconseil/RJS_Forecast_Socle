@@ -21,7 +21,7 @@ test('PARAM_diagnostics · table PostgreSQL alignée avec shared/diagnostics.mjs
   const rows = await sqlEssai(
     pgUrl,
     `SELECT cle, domaine, famille, titre, ou, priorite, ton, "cleTexte", cible, quand, formule, reglage, source, actif
-     FROM "PARAM_diagnostics" ORDER BY domaine, priorite`,
+     FROM \"M_diagnostics\" ORDER BY domaine, priorite`,
   );
   const attendues = [...lignesParamDiagnostics()].sort(
     (a, b) => a.domaine.localeCompare(b.domaine) || a.priorite - b.priorite,
@@ -37,7 +37,7 @@ test('PARAM_diagnostics · table PostgreSQL alignée avec shared/diagnostics.mjs
   }
 
   // Chaque reglage référencé existe dans le registre des paramètres ; chaque formule existe dans PARAM_formules.
-  const formulesDb = new Set((await sqlEssai(pgUrl, 'SELECT DISTINCT cle FROM "PARAM_formules"')).map((r) => r.cle));
+  const formulesDb = new Set((await sqlEssai(pgUrl, 'SELECT DISTINCT cle FROM \"M_formules\"')).map((r) => r.cle));
   for (const r of rows) {
     if (r.reglage) assert.ok(socle.parameters.defs.has(r.reglage), `${r.cle} : reglage inconnu « ${r.reglage} »`);
     if (r.formule) assert.ok(formulesDb.has(r.formule), `${r.cle} : formule inconnue « ${r.formule} »`);
@@ -45,12 +45,12 @@ test('PARAM_diagnostics · table PostgreSQL alignée avec shared/diagnostics.mjs
 
   // Contraintes PostgreSQL natives : priorité > 0, unicité (domaine, priorite), domaine de ton fermé.
   await assert.rejects(
-    () => sqlEssai(pgUrl, `INSERT INTO "PARAM_diagnostics" (cle, domaine, famille, titre, ou, priorite, ton, quand, source)
+    () => sqlEssai(pgUrl, `INSERT INTO \"M_diagnostics\" (cle, domaine, famille, titre, ou, priorite, ton, quand, source)
       VALUES ('test.dup', 'sante.cycle', 'f', 't', 'o', 1, 'ok', 'q', 's')`),
     /unique|duplicate/i,
   );
   await assert.rejects(
-    () => sqlEssai(pgUrl, `INSERT INTO "PARAM_diagnostics" (cle, domaine, famille, titre, ou, priorite, ton, quand, source)
+    () => sqlEssai(pgUrl, `INSERT INTO \"M_diagnostics\" (cle, domaine, famille, titre, ou, priorite, ton, quand, source)
       VALUES ('test.ton', 'sante.cycle', 'f', 't', 'o', 999, 'invalide', 'q', 's')`),
     /check/i,
   );

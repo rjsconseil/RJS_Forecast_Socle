@@ -100,7 +100,7 @@ function scriptDetail({ parent, champ, table, type, colonnes, lecture, champs, v
       ${colonnes}
     );
 
-    INSERT INTO "PARAM_details" (table_name, field_key, detail_table, read_fn, write_proc, detail_type)
+    INSERT INTO "M_details" (table_name, field_key, detail_table, read_fn, write_proc, detail_type)
     VALUES (${litteral(parent)}, ${litteral(champ)}, ${litteral(table)}, ${litteral('FUNC_' + table)}, ${litteral('PROC_' + table)}, ${litteral(type)});
 
     CREATE FUNCTION ${fonction}(id text) RETURNS jsonb LANGUAGE sql STABLE AS $lecture$

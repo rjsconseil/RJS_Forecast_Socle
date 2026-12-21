@@ -11,8 +11,8 @@
 //   base:installer / base:mettre-a-jour). À l'ouverture, le moteur vérifie que la base a été installée par les scripts
 //   du dépôt (version de l'installation), puis lit les catalogues installés (tables, colonnes, lectures nommées) ;
 //   une collection ou un champ absent de ces catalogues est une erreur, jamais une table ou une colonne créée à la volée.
-// Connexion : `SOCLE_PG_URL` (ex. postgres://user@host:5432/base), ou l'adresse d'une base d'essai (base-de-donnees/installation/base-essai.mjs).
-import { CLE_VERSION, versionInstallation } from '../../../../../base-de-donnees/installation/version.mjs';
+// Connexion : `SOCLE_PG_URL` (ex. postgres://user@host:5432/base), ou l'adresse d'une base d'essai (base-de-donnees/moteur/m_base_essai.mjs).
+import { CLE_VERSION, versionInstallation } from '../../../../../base-de-donnees/moteur/m_version.mjs';
 import { apresLecture, enArrierePlan, lireLots, readScreens } from './pg-screens.mjs';
 import { UniteSql } from './unite-sql.mjs';
 import { journalEntry } from '../journal.mjs';
@@ -75,18 +75,18 @@ export class SgbdEngine {
     };
   }
 
-  /** Compteurs d'exploitation du cache des procédures SQL (PARAM_empreintes, PARAM_lancements, MVCC et taille). */
+  /** Compteurs d'exploitation du cache des procédures SQL (M_empreintes, M_lancements, M_versions, MVCC et taille). */
   async cacheStats() {
     if (!this.pool) return null;
     try {
       const { rows: [r] } = await this.pool.query(`
         SELECT
-          (SELECT count(*)::int FROM "PARAM_empreintes") AS empreintes,
-          (SELECT count(*)::int FROM "PARAM_lancements") AS lancements,
+          (SELECT count(*)::int FROM "M_empreintes") AS empreintes,
+          (SELECT count(*)::int FROM "M_lancements") AS lancements,
           coalesce((SELECT sum(n_dead_tup)::bigint FROM pg_stat_user_tables
-            WHERE schemaname = current_schema() AND (relname ~ '^[A-Z]+_(ent|res)_' OR relname IN ('PARAM_empreintes', 'PARAM_lancements'))), 0) AS "tuplesMorts",
+            WHERE schemaname = current_schema() AND (relname ~ '^[A-Z]+_(ent|res)_' OR relname IN ('M_empreintes', 'M_lancements', 'M_versions'))), 0) AS "tuplesMorts",
           coalesce((SELECT sum(pg_total_relation_size(relid))::bigint FROM pg_stat_user_tables
-            WHERE schemaname = current_schema() AND (relname ~ '^[A-Z]+_(ent|res)_' OR relname IN ('PARAM_empreintes', 'PARAM_lancements'))), 0) AS "tailleOctets"`);
+            WHERE schemaname = current_schema() AND (relname ~ '^[A-Z]+_(ent|res)_' OR relname IN ('M_empreintes', 'M_lancements', 'M_versions'))), 0) AS "tailleOctets"`);
       return {
         empreintes: r.empreintes,
         lancements: r.lancements,
@@ -130,12 +130,12 @@ export class SgbdEngine {
   /** Compteurs d'échecs de connexion partagés par tous les serveurs (voir createThrottle, socle/auth.mjs). */
   throttleStore() {
     return {
-      count: async (key, since) => Number((await this.pool.query('SELECT COUNT(*) AS n FROM "PARAM_limites" WHERE key = $1 AND at > $2', [key, since])).rows[0].n),
+      count: async (key, since) => Number((await this.pool.query('SELECT COUNT(*) AS n FROM "M_limites" WHERE key = $1 AND at > $2', [key, since])).rows[0].n),
       add: async (keys, now, since) => {
-        await this.pool.query('INSERT INTO "PARAM_limites" (key, at) SELECT k, $2 FROM unnest($1::text[]) AS k', [keys, now]);
-        await this.pool.query('DELETE FROM "PARAM_limites" WHERE at <= $1', [since]);
+        await this.pool.query('INSERT INTO "M_limites" (key, at) SELECT k, $2 FROM unnest($1::text[]) AS k', [keys, now]);
+        await this.pool.query('DELETE FROM "M_limites" WHERE at <= $1', [since]);
       },
-      clear: async (keys) => { await this.pool.query('DELETE FROM "PARAM_limites" WHERE key = ANY($1::text[])', [keys]); },
+      clear: async (keys) => { await this.pool.query('DELETE FROM "M_limites" WHERE key = ANY($1::text[])', [keys]); },
     };
   }
 
@@ -169,11 +169,11 @@ export class SgbdEngine {
       await this.#verifierInstallation();
       const schema = (await this.pool.query('SELECT current_schema() AS schema')).rows[0]?.schema || 'public';
       this.#notifyChannel = `rjs_changes_${schema.replace(/[^a-zA-Z0-9_]/g, '_')}`.slice(0, 63);
-      const { rows } = await this.pool.query('SELECT collection, table_name, systeme FROM "PARAM_tables" ORDER BY ord');
+      const { rows } = await this.pool.query('SELECT collection, table_name, systeme FROM "M_tables" ORDER BY ord');
       this.tables = new Map(rows.map((r) => [r.collection, r.table_name]));
       this.#systeme = new Set(rows.filter((r) => r.systeme).map((r) => r.collection));
       this.#schemas = await loadCatalogSchemas(this.pool);
-      this.#lectures = (await this.pool.query('SELECT nom, texte FROM "PARAM_lectures" ORDER BY nom')).rows.map((r) => [r.nom, r.texte]);
+      this.#lectures = (await this.pool.query('SELECT nom, texte FROM "M_lectures" ORDER BY nom')).rows.map((r) => [r.nom, r.texte]);
       this.catalogues = await chargerCataloguesBase(this.pool);
     } catch (err) {
       if (err instanceof DomainError) { await this.close(); throw err; }
@@ -187,11 +187,11 @@ export class SgbdEngine {
    * lancer (installer une base vide, ou mettre à jour une base existante en la réinstallant puis en la rechargeant).
    */
   async #verifierInstallation() {
-    const { rows: [base] } = await this.pool.query(`SELECT to_regclass('"PARAM_store"') IS NOT NULL AS installee`);
+    const { rows: [base] } = await this.pool.query(`SELECT to_regclass('"M_store"') IS NOT NULL AS installee`);
     if (!base.installee) {
       throw nonInstallee('Base non installée : lancer « npm run base:installer » (base vide), ou « npm run base:mettre-a-jour » pour une base d’avant l’installateur.');
     }
-    const { rows: [v] } = await this.pool.query('SELECT value FROM "PARAM_store" WHERE key = $1', [CLE_VERSION]);
+    const { rows: [v] } = await this.pool.query('SELECT value FROM "M_store" WHERE key = $1', [CLE_VERSION]);
     const installee = v ? JSON.parse(v.value) : null;
     if (installee !== versionInstallation()) {
       throw nonInstallee('Base installée par d’autres scripts que ceux du dépôt : lancer « npm run base:mettre-a-jour » (sauvegarde, réinstallation, rechargement des données).',
@@ -221,21 +221,21 @@ export class SgbdEngine {
   async meta() {
     const { rows } = await this.pool.query(`
       SELECT
-        (SELECT value FROM "PARAM_store" WHERE key = 'schemaVersion') AS version,
-        NOT EXISTS (SELECT 1 FROM "PARAM_partitions" LIMIT 1) AS empty
+        (SELECT value FROM "M_store" WHERE key = 'schemaVersion') AS version,
+        NOT EXISTS (SELECT 1 FROM "M_partitions" LIMIT 1) AS empty
     `);
     const row = rows[0] ?? { version: null, empty: true };
     return { schemaVersion: row.version ? JSON.parse(row.version) : null, empty: Boolean(row.empty) };
   }
 
   async revisions(keys) {
-    const { rows } = await this.pool.query('SELECT user_id, revision, updated_at FROM "PARAM_partitions" WHERE user_id = ANY($1)', [keys]);
+    const { rows } = await this.pool.query('SELECT user_id, revision, updated_at FROM "M_partitions" WHERE user_id = ANY($1)', [keys]);
     const found = new Map(rows.map((r) => [r.user_id, { revision: Number(r.revision), updatedAt: r.updated_at }]));
     return new Map(keys.map((k) => [k, found.get(k) ?? null]));
   }
 
   async allRevisions() {
-    const { rows } = await this.pool.query('SELECT user_id, revision, updated_at FROM "PARAM_partitions" ORDER BY ord');
+    const { rows } = await this.pool.query('SELECT user_id, revision, updated_at FROM "M_partitions" ORDER BY ord');
     return new Map(rows.map((r) => [r.user_id, { revision: Number(r.revision), updatedAt: r.updated_at }]));
   }
 
@@ -255,19 +255,19 @@ export class SgbdEngine {
     try {
       await client.query('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY');
       // La révision d'abord : l'instantané est pris à la première requête, toutes les suivantes le voient.
-      rev = await client.query('SELECT revision, updated_at, journal_from FROM "PARAM_partitions" WHERE user_id = $1', [key]);
+      rev = await client.query('SELECT revision, updated_at, journal_from FROM "M_partitions" WHERE user_id = $1', [key]);
       if (this.afterRevisionRead) await this.afterRevisionRead(key);
       collections = Object.fromEntries([...this.tables.keys()].map((c) => [c, {}]));
       // Les tables catalogue (catalogue: true) et purement système (REG_*) ne portent jamais de lignes user.
       tables = new Map([...this.tables].filter(([c]) => user === null || !this.#systeme.has(c)));
       const union = [...tables].map(([c, t]) =>
-        `SELECT ${pgText(c)} AS c, t.id, t.ord, ${payloadProjection(schemas.get(t))} FROM ${q(t)} t LEFT JOIN "PARAM_objet_meta" m ON m.table_name = ${pgText(t)} AND m.object_id = t.id WHERE ${where}`).join(' UNION ALL ');
+        `SELECT ${pgText(c)} AS c, t.id, t.ord, ${payloadProjection(schemas.get(t))} FROM ${q(t)} t LEFT JOIN "M_objet_meta" m ON m.table_name = ${pgText(t)} AND m.object_id = t.id WHERE ${where}`).join(' UNION ALL ');
       objects = union ? await client.query(`SELECT c, id, fields, null_fields FROM (${union}) x ORDER BY c, ord`, params) : { rows: [] };
       journal = await client.query(`SELECT seq, fields, null_fields FROM (
-        SELECT t.seq, ${payloadProjection(schemas.get('PARAM_journal'))} FROM "PARAM_journal" t WHERE ${where}
-        AND seq > (SELECT COALESCE((SELECT journal_from FROM "PARAM_partitions" WHERE user_id = ${user === null ? "''" : '$1'}), 0))
+        SELECT t.seq, ${payloadProjection(schemas.get('M_journal'))} FROM "M_journal" t WHERE ${where}
+        AND seq > (SELECT COALESCE((SELECT journal_from FROM "M_partitions" WHERE user_id = ${user === null ? "''" : '$1'}), 0))
         ORDER BY seq DESC LIMIT ${JOURNAL_WINDOW}) j ORDER BY seq`, params);
-      scalars = key === SYSTEM_PARTITION ? await client.query('SELECT key, value FROM "PARAM_store"') : { rows: [] };
+      scalars = key === SYSTEM_PARTITION ? await client.query('SELECT key, value FROM "M_store"') : { rows: [] };
       await client.query('COMMIT');
     } catch (err) {
       await client.query('ROLLBACK').catch(() => {});
@@ -279,7 +279,7 @@ export class SgbdEngine {
     const sc = {};
     for (const r of scalars.rows) if (!r.key.startsWith('@') && !PARTITION_SCALARS.has(r.key)) sc[r.key] = JSON.parse(r.value);
     const p = rev.rows[0];
-    return { key, revision: p ? Number(p.revision) : null, updatedAt: p?.updated_at ?? null, scalars: sc, collections, journal: journal.rows.map((r) => journalEntry(decodePayload(r, schemas.get('PARAM_journal')), r.seq)) };
+    return { key, revision: p ? Number(p.revision) : null, updatedAt: p?.updated_at ?? null, scalars: sc, collections, journal: journal.rows.map((r) => journalEntry(decodePayload(r, schemas.get('M_journal')), r.seq)) };
   }
 
   async #withPayload(table, fn) {
@@ -295,7 +295,7 @@ export class SgbdEngine {
     const table = this.#tableDe(collection);
     return this.#withPayload(table, async (client, schema) => {
       const { rows } = await client.query(
-        `SELECT ${payloadProjection(schema)} FROM ${q(table)} t LEFT JOIN "PARAM_objet_meta" m ON m.table_name = ${pgText(table)} AND m.object_id = t.id WHERE t.id = $1`,
+        `SELECT ${payloadProjection(schema)} FROM ${q(table)} t LEFT JOIN "M_objet_meta" m ON m.table_name = ${pgText(table)} AND m.object_id = t.id WHERE t.id = $1`,
         [id],
       );
       return rows[0] ? decodePayload(rows[0], schema) : null;
@@ -308,7 +308,7 @@ export class SgbdEngine {
     return this.#withPayload(table, async (client, schema) => {
       const column = schema.fields.get(field);
       if (!column) return [];
-      const from = `${q(table)} t LEFT JOIN "PARAM_objet_meta" m ON m.table_name = ${pgText(table)} AND m.object_id = t.id`;
+      const from = `${q(table)} t LEFT JOIN "M_objet_meta" m ON m.table_name = ${pgText(table)} AND m.object_id = t.id`;
       if (column.stockage === 'constante') {
         if (value !== schema.kind) return [];
         const { rows } = await client.query(
@@ -329,7 +329,7 @@ export class SgbdEngine {
     const table = this.#tableDe(collection);
     return this.#withPayload(table, async (client, schema) => {
       const { rows } = await client.query(
-        `SELECT ${payloadProjection(schema)} FROM ${q(table)} t LEFT JOIN "PARAM_objet_meta" m ON m.table_name = ${pgText(table)} AND m.object_id = t.id ORDER BY t.ord`,
+        `SELECT ${payloadProjection(schema)} FROM ${q(table)} t LEFT JOIN "M_objet_meta" m ON m.table_name = ${pgText(table)} AND m.object_id = t.id ORDER BY t.ord`,
       );
       return rows.map((r) => decodePayload(r, schema));
     });
@@ -361,7 +361,7 @@ export class SgbdEngine {
     };
     for (const change of changes) {
       for (const [collection, , object] of change.upserts ?? []) add(this.#tableDe(collection), object);
-      for (const entry of change.journal ?? []) add('PARAM_journal', entry);
+      for (const entry of change.journal ?? []) add('M_journal', entry);
     }
     for (const [table, objects] of objectsByTable) {
       const manquants = missingColumns(this.#schemas.get(table), requiredFields(objects));
@@ -404,22 +404,22 @@ export class SgbdEngine {
       // L'écriture de la partition système contrôle déjà sa propre révision.
       // Sinon le verrou partagé interdit le changement des réglages en cours de publication.
       if (revisionSysteme != null && !ordered.some(c => c.key === SYSTEM_PARTITION)) {
-        const systeme = await client.query('SELECT 1 FROM "PARAM_partitions" WHERE user_id=$1 AND revision=$2 FOR SHARE',
+        const systeme = await client.query('SELECT 1 FROM "M_partitions" WHERE user_id=$1 AND revision=$2 FOR SHARE',
           [SYSTEM_PARTITION, revisionSysteme]);
         if (!systeme.rowCount) throw conflict('Les réglages ont changé pendant la commande.', { partition: SYSTEM_PARTITION });
       }
       for (const change of ordered) {
         const user = userParam(change.key);
         if (change.expected === null) {
-          const done = await client.query('INSERT INTO "PARAM_partitions" (user_id, revision, updated_at) VALUES ($1, $2, $3) ON CONFLICT (user_id) DO NOTHING', [change.key, change.revision, change.updatedAt]);
+          const done = await client.query('INSERT INTO "M_partitions" (user_id, revision, updated_at) VALUES ($1, $2, $3) ON CONFLICT (user_id) DO NOTHING', [change.key, change.revision, change.updatedAt]);
           if (done.rowCount !== 1) throw conflict('Une partition nouvelle existe déjà : écriture refusée.', { partition: change.key });
         } else {
-          const done = await client.query('UPDATE "PARAM_partitions" SET revision = $1, updated_at = $2 WHERE user_id = $3 AND revision = $4', [change.revision, change.updatedAt, change.key, change.expected]);
+          const done = await client.query('UPDATE "M_partitions" SET revision = $1, updated_at = $2 WHERE user_id = $3 AND revision = $4', [change.revision, change.updatedAt, change.key, change.expected]);
           if (done.rowCount !== 1) throw conflict('La partition a été modifiée par un autre écrivain : écriture refusée, rien n’est écrasé.', { partition: change.key });
         }
         for (const [k, value] of change.scalars ?? []) {
-          if (value === undefined) await client.query('DELETE FROM "PARAM_store" WHERE key = $1', [k]);
-          else await client.query('INSERT INTO "PARAM_store" (key, value) VALUES ($1, $2) ON CONFLICT (key) DO UPDATE SET value = excluded.value', [k, JSON.stringify(value)]);
+          if (value === undefined) await client.query('DELETE FROM "M_store" WHERE key = $1', [k]);
+          else await client.query('INSERT INTO "M_store" (key, value) VALUES ($1, $2) ON CONFLICT (key) DO UPDATE SET value = excluded.value', [k, JSON.stringify(value)]);
         }
         // Écritures groupées : une requête par table et par nature (création, mise à jour, suppression), et une pour
         // le journal, au lieu d'une par objet. Le nombre de lignes touchées est vérifié comme avant, objet par objet.
@@ -450,7 +450,7 @@ export class SgbdEngine {
               throw conflict(`L'identifiant ${id} existe déjà dans « ${g.collection} » : écriture refusée.`, { partition: change.key, collection: g.collection, id });
             }
             if (fields.metaUpserts.length) {
-              await client.query(`INSERT INTO "PARAM_objet_meta" (table_name, object_id, user_id, provenance, "lastChange", null_fields)
+              await client.query(`INSERT INTO "M_objet_meta" (table_name, object_id, user_id, provenance, "lastChange", null_fields)
                 SELECT $1, m.id, $2, m.provenance, m."lastChange", m.null_fields
                 FROM jsonb_to_recordset($3::jsonb) AS m(id text, provenance jsonb, "lastChange" jsonb, null_fields text[])
                 ON CONFLICT (table_name, object_id) DO UPDATE
@@ -476,7 +476,7 @@ export class SgbdEngine {
               throw conflict(`L'objet ${id} a disparu ou changé de partition : écriture refusée.`, { partition: change.key, collection: g.collection, id });
             }
             if (fields.metaUpserts.length) {
-              await client.query(`INSERT INTO "PARAM_objet_meta" (table_name, object_id, user_id, provenance, "lastChange", null_fields)
+              await client.query(`INSERT INTO "M_objet_meta" (table_name, object_id, user_id, provenance, "lastChange", null_fields)
                 SELECT $1, m.id, $2, m.provenance, m."lastChange", m.null_fields
                 FROM jsonb_to_recordset($3::jsonb) AS m(id text, provenance jsonb, "lastChange" jsonb, null_fields text[])
                 ON CONFLICT (table_name, object_id) DO UPDATE
@@ -484,7 +484,7 @@ export class SgbdEngine {
               [table, user, JSON.stringify(fields.metaUpserts)]);
             }
             if (fields.metaDeleteIds.length) {
-              await client.query('DELETE FROM "PARAM_objet_meta" WHERE table_name = $1 AND object_id = ANY($2::text[]) AND user_id IS NOT DISTINCT FROM $3', [table, fields.metaDeleteIds, user]);
+              await client.query('DELETE FROM "M_objet_meta" WHERE table_name = $1 AND object_id = ANY($2::text[]) AND user_id IS NOT DISTINCT FROM $3', [table, fields.metaDeleteIds, user]);
             }
             for (const batch of fields.detailBatches) {
               await client.query(`CALL ${q(batch.writeProc)}($1::text[], $2::jsonb)`, [batch.ids, JSON.stringify(batch.values)]);
@@ -495,7 +495,7 @@ export class SgbdEngine {
             const retrait = await client.query(`WITH supprimes AS (
               DELETE FROM ${q(table)} WHERE id = ANY($1::text[]) AND user_id IS NOT DISTINCT FROM $2 RETURNING id
             ), nettoyage AS (
-              DELETE FROM "PARAM_objet_meta" m USING supprimes s
+              DELETE FROM "M_objet_meta" m USING supprimes s
               WHERE m.table_name = $3 AND m.object_id = s.id AND m.user_id IS NOT DISTINCT FROM $2
             ) SELECT count(*)::int AS n FROM supprimes`, [g.deletes, user, table]);
             if (retrait.rows[0].n !== g.deletes.length) {
@@ -506,11 +506,11 @@ export class SgbdEngine {
         for (const derivee of this.ecrituresDerivees) {
           for (const { text, values } of derivee(change)) await client.query(text, values);
         }
-        if (change.journalReset) await client.query('UPDATE "PARAM_partitions" SET journal_from = (SELECT COALESCE(MAX(seq), 0) FROM "PARAM_journal") WHERE user_id = $1', [change.key]);
+        if (change.journalReset) await client.query('UPDATE "M_partitions" SET journal_from = (SELECT COALESCE(MAX(seq), 0) FROM "M_journal") WHERE user_id = $1', [change.key]);
         const journal = change.journal ?? [];
         if (journal.length) {
-          const fields = payloadWrite(schemas.get('PARAM_journal'), journal);
-          const inserted = await client.query(`INSERT INTO "PARAM_journal" (at, command, user_id, outcome, ${fields.names.join(', ')})
+          const fields = payloadWrite(schemas.get('M_journal'), journal);
+          const inserted = await client.query(`INSERT INTO "M_journal" (at, command, user_id, outcome, ${fields.names.join(', ')})
             SELECT v.at, v.command, $1, v.outcome, ${fields.select.join(', ')}
             FROM unnest($2::text[], $3::text[], $4::text[], ARRAY(SELECT jsonb_array_elements($5::jsonb))) WITH ORDINALITY AS v(at, command, outcome, payload, n)
             CROSS JOIN LATERAL ${fields.record} ORDER BY v.n RETURNING seq`,

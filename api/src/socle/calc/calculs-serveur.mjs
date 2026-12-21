@@ -332,9 +332,9 @@ export function exempleDe(key, formule = null) {
 // REG_parameters (`calcul.<clé>`, hors défaut), sinon l'origine (outils."FUNC_formule"). Le site écrit les
 // traductions : celles d'origine à l'ouverture, celle d'une formule réglée dans la transaction qui l'enregistre.
 
-const INSERER_FORMULE = `INSERT INTO "PARAM_formules" (cle, formule, "sql", origine, sorte, decimales, entrees)
+const INSERER_FORMULE = `INSERT INTO "M_formules" (cle, formule, "sql", origine, sorte, decimales, entrees)
   VALUES ($1::text, $2::text, $3::text, $4::boolean, $5::text, $6::integer, $7::text[])
-  ON CONFLICT (cle, formule) DO UPDATE SET "sql" = excluded."sql", origine = excluded.origine OR "PARAM_formules".origine,
+  ON CONFLICT (cle, formule) DO UPDATE SET "sql" = excluded."sql", origine = excluded.origine OR "M_formules".origine,
     sorte = excluded.sorte, decimales = excluded.decimales, entrees = excluded.entrees`;
 
 function objetDeFormule(d, formule, origine) {
@@ -405,14 +405,14 @@ export function requetesDesFormulesDOrigine(reglees = [], { calculs = calculsDec
   }
   const lignes = [...parCle.values()];
   /** @type {{text:string, values:string[]}[]} */
-  const requetes = [{ text: 'UPDATE "PARAM_formules" SET origine = false WHERE origine', values: [] }];
+  const requetes = [{ text: 'UPDATE "M_formules" SET origine = false WHERE origine', values: [] }];
   if (lignes.length) {
     requetes.push({
-      text: `INSERT INTO "PARAM_formules" (cle, formule, "sql", origine, sorte, decimales, entrees)
+      text: `INSERT INTO "M_formules" (cle, formule, "sql", origine, sorte, decimales, entrees)
         SELECT f.cle, f.formule, f."sql", f.origine, f.sorte, f.decimales, f.entrees
         FROM jsonb_to_recordset($1::jsonb)
           AS f(cle text, formule text, "sql" text, origine boolean, sorte text, decimales integer, entrees text[])
-        ON CONFLICT (cle, formule) DO UPDATE SET "sql" = excluded."sql", origine = excluded.origine OR "PARAM_formules".origine,
+        ON CONFLICT (cle, formule) DO UPDATE SET "sql" = excluded."sql", origine = excluded.origine OR "M_formules".origine,
           sorte = excluded.sorte, decimales = excluded.decimales, entrees = excluded.entrees`,
       values: [JSON.stringify(lignes)],
     });

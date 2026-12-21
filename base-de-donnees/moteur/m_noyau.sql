@@ -1,0 +1,1087 @@
+-- NOYAU SQL UNIFIÉ DU MOTEUR (schéma unique current_schema(), préfixe absolu M_, zéro schéma outils).
+-- Regroupe :
+--   A. Primitives temporelles, états/transitions (M_etats, M_transitions) et métadonnées (M_objet_meta)
+--   B. Versions O(1) (M_versions) et triggers statement-level (M_TRIG_ver_*)
+--   C. Réglages typés (M_reglages), formules (M_formules) et pré-compilateur @formule (M_traitements)
+--   D. Cadre unique des procédures auto-générées (M_procedures, M_empreintes, M_lancements, M_FUNC_graphe_sql)
+--   E. Moteur générique d'instantanés figés (« Live-or-Frozen » : M_snapshots, M_snapshot_items)
+--   F. Vues de contrôle moteur (M_VIEW_orphelins, M_VIEW_garanties)
+
+-- ===================================================================================================================
+-- A. Primitives temporelles, états/transitions et métadonnées
+-- ===================================================================================================================
+
+-- Jour compris dans une période, bornes incluses.
+CREATE OR REPLACE FUNCTION "M_FUNC_dans_periode"(jour date, debut date, fin date) RETURNS boolean
+LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $$ SELECT coalesce(jour BETWEEN debut AND fin, false) $$;
+
+-- Nombre de mois du calendrier entre deux jours (janvier -> mars = 2), sans tenir compte du jour dans le mois.
+CREATE OR REPLACE FUNCTION "M_FUNC_mois_ecoules"(depuis date, jusqua date) RETURNS integer
+LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $$
+  SELECT ((extract(year FROM jusqua) - extract(year FROM depuis)) * 12
+        + extract(month FROM jusqua) - extract(month FROM depuis))::integer $$;
+
+-- Vrai si `p_code` appartient au groupe logique `p_groupe` dans `M_etats` pour `(p_table, p_champ)`.
+CREATE OR REPLACE FUNCTION "M_FUNC_etat_dans_groupe"(p_table text, p_champ text, p_code text, p_groupe text)
+RETURNS boolean LANGUAGE sql STABLE PARALLEL SAFE AS $$
+  SELECT EXISTS (
+    SELECT 1 FROM "M_etats" e
+    WHERE e."table" = p_table AND e.champ = p_champ AND e.code = p_code AND p_groupe = ANY(e.groupes)
+  ) $$;
+
+-- Vrai si la transition `p_depuis -> p_vers` est autorisée dans `M_transitions` (absence de changement = vrai).
+CREATE OR REPLACE FUNCTION "M_FUNC_transition_permise"(p_table text, p_champ text, p_depuis text, p_vers text)
+RETURNS boolean LANGUAGE sql STABLE PARALLEL SAFE AS $$
+  SELECT p_depuis IS NOT DISTINCT FROM p_vers OR NOT EXISTS (
+    SELECT 1 FROM "M_transitions" t WHERE t."table" = p_table AND t.champ = p_champ
+  ) OR EXISTS (
+    SELECT 1 FROM "M_transitions" t
+    WHERE t."table" = p_table AND t.champ = p_champ AND t.depuis = p_depuis AND t.vers = p_vers
+  ) $$;
+
+-- Compile un filtre IMMUTABLE PARALLEL SAFE directement depuis `M_etats` : zéro coût à l'exécution.
+CREATE OR REPLACE PROCEDURE "M_PROC_synchroniser_filtre_etat"(
+  p_fonction text, p_param text, p_table text, p_champ text, p_groupe text)
+LANGUAGE plpgsql AS $$
+DECLARE
+  codes text[];
+  expr text;
+BEGIN
+  SELECT array_agg(e.code ORDER BY e.ordre) INTO codes
+  FROM "M_etats" e
+  WHERE e."table" = p_table AND e.champ = p_champ AND p_groupe = ANY(e.groupes);
+  IF coalesce(array_length(codes, 1), 0) = 0 THEN
+    RAISE EXCEPTION 'M_etats : aucun état dans le groupe %.%.%', p_table, p_champ, p_groupe;
+  END IF;
+  IF array_length(codes, 1) = 1 THEN
+    expr := format('coalesce(%I = %L, false)', p_param, codes[1]);
+  ELSE
+    expr := format('coalesce(%I = ANY(%L::text[]), false)', p_param, codes);
+  END IF;
+  EXECUTE format(
+    'CREATE OR REPLACE FUNCTION %I(%I text) RETURNS boolean LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $f$ SELECT %s $f$',
+    p_fonction, p_param, expr
+  );
+END $$;
+
+-- Vrai si `p_champ` a été explicitement mis à null sur `(p_table, p_id)` dans `M_objet_meta`.
+CREATE OR REPLACE FUNCTION "M_FUNC_champ_efface"(p_table text, p_id text, p_champ text) RETURNS boolean
+LANGUAGE sql STABLE AS $$
+  SELECT EXISTS (
+    SELECT 1 FROM "M_objet_meta" m
+    WHERE m.table_name = p_table AND m.object_id = p_id AND p_champ = ANY(coalesce(m.null_fields, '{}'::text[]))
+  ) $$;
+
+-- Dernière commande ayant modifié `(p_table, p_id)` d'après `M_objet_meta`.
+CREATE OR REPLACE FUNCTION "M_FUNC_derniere_commande"(p_table text, p_id text) RETURNS text
+LANGUAGE sql STABLE AS $$
+  SELECT m."lastChange" ->> 'command'
+  FROM "M_objet_meta" m
+  WHERE m.table_name = p_table AND m.object_id = p_id $$;
+
+-- ===================================================================================================================
+-- B. Versions O(1) (M_versions) et triggers statement-level
+-- ===================================================================================================================
+
+CREATE OR REPLACE FUNCTION "M_FUNC_trig_version_ins"() RETURNS trigger
+LANGUAGE plpgsql AS $$
+BEGIN
+  INSERT INTO "M_versions" (user_id, table_name, ver)
+  SELECT DISTINCT coalesce(user_id, '*'), TG_TABLE_NAME, 1 FROM _n
+  ON CONFLICT (user_id, table_name) DO UPDATE SET ver = "M_versions".ver + 1;
+  RETURN NULL;
+END $$;
+
+CREATE OR REPLACE FUNCTION "M_FUNC_trig_version_upd"() RETURNS trigger
+LANGUAGE plpgsql AS $$
+BEGIN
+  INSERT INTO "M_versions" (user_id, table_name, ver)
+  SELECT DISTINCT coalesce(u, '*'), TG_TABLE_NAME, 1
+  FROM (SELECT user_id AS u FROM _o UNION ALL SELECT user_id FROM _n) x
+  ON CONFLICT (user_id, table_name) DO UPDATE SET ver = "M_versions".ver + 1;
+  RETURN NULL;
+END $$;
+
+CREATE OR REPLACE FUNCTION "M_FUNC_trig_version_del"() RETURNS trigger
+LANGUAGE plpgsql AS $$
+BEGIN
+  INSERT INTO "M_versions" (user_id, table_name, ver)
+  SELECT DISTINCT coalesce(user_id, '*'), TG_TABLE_NAME, 1 FROM _o
+  ON CONFLICT (user_id, table_name) DO UPDATE SET ver = "M_versions".ver + 1;
+  RETURN NULL;
+END $$;
+
+CREATE OR REPLACE FUNCTION "M_FUNC_trig_version_global"() RETURNS trigger
+LANGUAGE plpgsql AS $$
+BEGIN
+  INSERT INTO "M_versions" (user_id, table_name, ver)
+  VALUES ('*', TG_TABLE_NAME, 1)
+  ON CONFLICT (user_id, table_name) DO UPDATE SET ver = "M_versions".ver + 1;
+  RETURN NULL;
+END $$;
+
+-- Invalidation explicite du cache (pour maintenance ou tests).
+CREATE OR REPLACE PROCEDURE "M_PROC_invalider_cache"(p_profil text DEFAULT NULL, p_table text DEFAULT NULL)
+LANGUAGE plpgsql AS $$
+BEGIN
+  IF p_table IS NOT NULL THEN
+    INSERT INTO "M_versions" (user_id, table_name, ver)
+    VALUES (coalesce(p_profil, '*'), p_table, 1)
+    ON CONFLICT (user_id, table_name) DO UPDATE SET ver = "M_versions".ver + 1;
+  ELSIF p_profil IS NOT NULL THEN
+    DELETE FROM "M_empreintes" WHERE user_id = p_profil;
+  ELSE
+    DELETE FROM "M_empreintes";
+  END IF;
+END $$;
+
+-- ===================================================================================================================
+-- C. Réglages typés, formules (M_formules) et pré-compilateur @formule (M_traitements)
+-- ===================================================================================================================
+
+-- M_FUNC_reglage et M_FUNC_formule_sql_opt s'adaptent au schéma installé (avec ou sans tables REG_*).
+DO $$
+BEGIN
+  IF to_regclass('"REG_parameters"') IS NOT NULL AND to_regclass('"REG_profile_parameters"') IS NOT NULL THEN
+    EXECUTE $f$
+      CREATE OR REPLACE FUNCTION "M_FUNC_reglage"(p_cle text, p_profil text DEFAULT NULL) RETURNS jsonb
+      LANGUAGE sql STABLE AS $b$
+        SELECT coalesce(
+          (SELECT pp.value FROM "REG_profile_parameters" pp
+            WHERE pp.id = p_profil || '~' || p_cle AND pp.value IS NOT NULL AND jsonb_typeof(pp.value) <> 'null'),
+          (SELECT r.value FROM "REG_parameters" r WHERE r.key = p_cle AND NOT r."isDefault"),
+          (SELECT o.origine FROM "M_reglages" o WHERE o.cle = p_cle)) $b$;
+
+      CREATE OR REPLACE FUNCTION "M_FUNC_formule_sql_opt"(p_cle text) RETURNS text
+      LANGUAGE plpgsql STABLE AS $b$
+      DECLARE
+        v_reglee text;
+        v_sql text;
+      BEGIN
+        SELECT r.value #>> '{}' INTO v_reglee
+        FROM "REG_parameters" r
+        WHERE r.key IN ('calcul.' || p_cle, 'metric.' || p_cle) AND NOT r."isDefault"
+        LIMIT 1;
+        IF v_reglee IS NOT NULL THEN
+          SELECT f."sql" INTO v_sql FROM "M_formules" f WHERE f.cle = p_cle AND f.formule = v_reglee;
+        ELSE
+          SELECT f."sql" INTO v_sql FROM "M_formules" f WHERE f.cle = p_cle AND f.origine;
+        END IF;
+        RETURN v_sql;
+      END $b$;
+    $f$;
+  ELSE
+    EXECUTE $f$
+      CREATE OR REPLACE FUNCTION "M_FUNC_reglage"(p_cle text, p_profil text DEFAULT NULL) RETURNS jsonb
+      LANGUAGE sql STABLE AS $b$
+        SELECT o.origine FROM "M_reglages" o WHERE o.cle = p_cle $b$;
+
+      CREATE OR REPLACE FUNCTION "M_FUNC_formule_sql_opt"(p_cle text) RETURNS text
+      LANGUAGE sql STABLE AS $b$
+        SELECT f."sql" FROM "M_formules" f WHERE f.cle = p_cle AND f.origine $b$;
+    $f$;
+  END IF;
+END $$;
+
+CREATE OR REPLACE FUNCTION "M_FUNC_reglage_nombre"(p_cle text, p_profil text DEFAULT NULL) RETURNS numeric
+LANGUAGE sql STABLE AS $$ SELECT ("M_FUNC_reglage"(p_cle, p_profil) #>> '{}')::numeric $$;
+
+CREATE OR REPLACE FUNCTION "M_FUNC_reglage_entier"(p_cle text, p_profil text DEFAULT NULL) RETURNS integer
+LANGUAGE sql STABLE AS $$ SELECT ("M_FUNC_reglage"(p_cle, p_profil) #>> '{}')::integer $$;
+
+CREATE OR REPLACE FUNCTION "M_FUNC_reglage_texte"(p_cle text, p_profil text DEFAULT NULL) RETURNS text
+LANGUAGE sql STABLE AS $$ SELECT "M_FUNC_reglage"(p_cle, p_profil) #>> '{}' $$;
+
+CREATE OR REPLACE FUNCTION "M_FUNC_reglage_booleen"(p_cle text, p_profil text DEFAULT NULL) RETURNS boolean
+LANGUAGE sql STABLE AS $$ SELECT ("M_FUNC_reglage"(p_cle, p_profil) #>> '{}')::boolean $$;
+
+-- Formule SQL en vigueur (lève P0002 si aucune traduction SQL).
+CREATE OR REPLACE FUNCTION "M_FUNC_formule_sql"(p_cle text) RETURNS text
+LANGUAGE plpgsql STABLE AS $$
+DECLARE
+  v_sql text := "M_FUNC_formule_sql_opt"(p_cle);
+BEGIN
+  IF v_sql IS NULL THEN
+    RAISE EXCEPTION 'Formule sans traduction SQL : %', p_cle USING ERRCODE = 'P0002';
+  END IF;
+  RETURN v_sql;
+END $$;
+
+-- Arrondi d'un résultat comme JavaScript (Math.round : demi vers le haut).
+CREATE OR REPLACE FUNCTION "M_FUNC_arrondi"(x numeric, decimales integer) RETURNS numeric
+LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $$
+  SELECT CASE WHEN decimales IS NULL THEN x
+    ELSE round(floor(x * power(10::numeric, decimales) + 0.5) / power(10::numeric, decimales), decimales) END $$;
+
+-- Décimales d'arrondi d'une formule (0 pour des centimes).
+CREATE OR REPLACE FUNCTION "M_FUNC_formule_decimales"(p_cle text) RETURNS integer
+LANGUAGE sql STABLE AS $$ SELECT f.decimales FROM "M_formules" f WHERE f.cle = p_cle AND f.origine $$;
+
+-- Formule en vigueur appliquée à des expressions SQL : chaque repère {nom} devient l'expression de même rang.
+CREATE OR REPLACE FUNCTION "M_FUNC_formule_appliquee"(p_cle text, p_noms text[], p_expressions text[])
+RETURNS text LANGUAGE plpgsql STABLE AS $$
+DECLARE
+  v_sql text := "M_FUNC_formule_sql"(p_cle);
+  i integer;
+BEGIN
+  FOR i IN 1 .. coalesce(array_length(p_noms, 1), 0) LOOP
+    v_sql := replace(v_sql, '{' || p_noms[i] || '}', '(' || p_expressions[i] || ')::numeric');
+  END LOOP;
+  RETURN regexp_replace(v_sql, '\{[^}]+\}', 'NULL::numeric', 'g');
+END $$;
+
+-- Formule en vigueur appliquée à des expressions SQL puis arrondie.
+CREATE OR REPLACE FUNCTION "M_FUNC_formule_arrondie"(p_cle text, p_noms text[], p_expressions text[])
+RETURNS text LANGUAGE sql STABLE AS $$
+  SELECT '"M_FUNC_arrondi"(' || "M_FUNC_formule_appliquee"(p_cle, p_noms, p_expressions) || ', '
+         || coalesce("M_FUNC_formule_decimales"(p_cle)::text, 'NULL') || ')' $$;
+
+-- Évalue un calcul à formule sur des valeurs nommées, résultat arrondi comme le site.
+CREATE OR REPLACE FUNCTION "M_FUNC_calcul"(p_cle text, p_noms text[], p_valeurs numeric[]) RETURNS numeric
+LANGUAGE plpgsql STABLE AS $$
+DECLARE
+  v_expressions text[];
+  v_resultat numeric;
+BEGIN
+  SELECT coalesce(array_agg('$1[' || n || ']' ORDER BY n), '{}') INTO v_expressions
+  FROM generate_subscripts(p_noms, 1) AS n;
+  EXECUTE 'SELECT ' || "M_FUNC_formule_appliquee"(p_cle, p_noms, v_expressions) INTO v_resultat USING p_valeurs;
+  RETURN "M_FUNC_arrondi"(v_resultat, "M_FUNC_formule_decimales"(p_cle));
+END $$;
+
+-- Extrait les clés de formules uniques référencées par les macros @formule/@formule_brute/@somme/@somme_brute/@somme_filtre.
+CREATE OR REPLACE FUNCTION "M_FUNC_extraire_formules_modele"(p_modele text) RETURNS text[]
+LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $$
+  SELECT coalesce(ARRAY(
+    SELECT DISTINCT trim(m[1])
+    FROM regexp_matches(coalesce(p_modele, ''), '@(?:formule_brute|formule|somme_filtre|somme_brute|somme)\(\s*([A-Za-z0-9_.-]+)', 'g') m
+    ORDER BY 1
+  ), '{}'::text[]) $$;
+
+-- Résout toutes les macros @formule/@formule_brute/@somme/@somme_brute/@somme_filtre d'un modèle SQL.
+-- Syntaxes :
+--   @formule(cle | k1 => expr1, k2 => expr2)
+--   @formule_brute(cle | k1 => expr1, k2 => expr2)
+--   @somme(cle | k1 => expr1, k2 => expr2)
+--   @somme_brute(cle | k1 => expr1, k2 => expr2)
+--   @somme_filtre(cle ; condition | k1 => expr1, k2 => expr2)
+CREATE OR REPLACE FUNCTION "M_FUNC_resoudre_macros_formule"(p_modele text) RETURNS text
+LANGUAGE plpgsql STABLE AS $$
+DECLARE
+  len constant integer := length(p_modele);
+  i integer := 1;
+  out_sql text := '';
+  ch text;
+  in_sq boolean := false;
+  m text[];
+  macro text;
+  j integer;
+  depth integer;
+  sub_sq boolean;
+  sub_dq boolean;
+  inner_txt text;
+  pipe_pos integer;
+  semi_pos integer;
+  header text;
+  bindings text;
+  cle text;
+  cond text;
+  k integer;
+  seg_start integer;
+  part text;
+  arrow_pos integer;
+  noms text[];
+  exprs text[];
+  v_brute text;
+  v_dec text;
+  v_rempl text;
+BEGIN
+  WHILE i <= len LOOP
+    ch := substr(p_modele, i, 1);
+    IF in_sq THEN
+      out_sql := out_sql || ch;
+      IF ch = '''' THEN
+        IF i < len AND substr(p_modele, i + 1, 1) = '''' THEN
+          out_sql := out_sql || '''';
+          i := i + 2;
+          CONTINUE;
+        END IF;
+        in_sq := false;
+      END IF;
+      i := i + 1;
+      CONTINUE;
+    END IF;
+    IF ch = '''' THEN
+      in_sq := true;
+      out_sql := out_sql || ch;
+      i := i + 1;
+      CONTINUE;
+    END IF;
+    IF ch = '@' THEN
+      m := regexp_match(substr(p_modele, i), '^@(formule_brute|formule|somme_filtre|somme_brute|somme)\(');
+      IF m IS NOT NULL THEN
+        macro := m[1];
+        j := i + length(macro) + 2; -- juste après '('
+        depth := 1;
+        sub_sq := false;
+        sub_dq := false;
+        WHILE j <= len AND depth > 0 LOOP
+          ch := substr(p_modele, j, 1);
+          IF sub_sq THEN
+            IF ch = '''' THEN
+              IF j < len AND substr(p_modele, j + 1, 1) = '''' THEN j := j + 2; CONTINUE; END IF;
+              sub_sq := false;
+            END IF;
+          ELSIF sub_dq THEN
+            IF ch = '"' THEN
+              IF j < len AND substr(p_modele, j + 1, 1) = '"' THEN j := j + 2; CONTINUE; END IF;
+              sub_dq := false;
+            END IF;
+          ELSE
+            IF ch = '''' THEN sub_sq := true;
+            ELSIF ch = '"' THEN sub_dq := true;
+            ELSIF ch = '(' THEN depth := depth + 1;
+            ELSIF ch = ')' THEN depth := depth - 1;
+            END IF;
+          END IF;
+          j := j + 1;
+        END LOOP;
+        IF depth <> 0 THEN
+          RAISE EXCEPTION 'Macro @% non fermée dans le modèle SQL', macro;
+        END IF;
+        inner_txt := substr(p_modele, i + length(macro) + 2, j - (i + length(macro) + 2) - 1);
+
+        -- Trouver le premier '|' au niveau 0.
+        pipe_pos := 0;
+        depth := 0; sub_sq := false; sub_dq := false;
+        FOR k IN 1 .. length(inner_txt) LOOP
+          ch := substr(inner_txt, k, 1);
+          IF sub_sq THEN
+            IF ch = '''' THEN sub_sq := false; END IF;
+          ELSIF sub_dq THEN
+            IF ch = '"' THEN sub_dq := false; END IF;
+          ELSIF ch = '''' THEN sub_sq := true;
+          ELSIF ch = '"' THEN sub_dq := true;
+          ELSIF ch = '(' THEN depth := depth + 1;
+          ELSIF ch = ')' THEN depth := depth - 1;
+          ELSIF ch = '|' AND depth = 0 AND substr(inner_txt, k, 2) <> '||' AND (k = 1 OR substr(inner_txt, k - 1, 1) <> '|') THEN
+            pipe_pos := k;
+            EXIT;
+          END IF;
+        END LOOP;
+        IF pipe_pos = 0 THEN
+          header := btrim(inner_txt);
+          bindings := '';
+        ELSE
+          header := btrim(substr(inner_txt, 1, pipe_pos - 1));
+          bindings := btrim(substr(inner_txt, pipe_pos + 1));
+        END IF;
+
+        cond := NULL;
+        IF macro = 'somme_filtre' THEN
+          semi_pos := strpos(header, ';');
+          IF semi_pos = 0 THEN
+            RAISE EXCEPTION 'Macro @somme_filtre : condition attendue après « ; » (%).', header;
+          END IF;
+          cle := btrim(substr(header, 1, semi_pos - 1));
+          cond := btrim(substr(header, semi_pos + 1));
+        ELSE
+          cle := header;
+        END IF;
+
+        -- Découper les liaisons `k => expr` sur les virgules au niveau 0.
+        noms := '{}'::text[];
+        exprs := '{}'::text[];
+        IF length(bindings) > 0 THEN
+          seg_start := 1;
+          depth := 0; sub_sq := false; sub_dq := false;
+          FOR k IN 1 .. length(bindings) + 1 LOOP
+            ch := CASE WHEN k <= length(bindings) THEN substr(bindings, k, 1) ELSE ',' END;
+            IF k <= length(bindings) THEN
+              IF sub_sq THEN
+                IF ch = '''' THEN sub_sq := false; END IF;
+                CONTINUE;
+              ELSIF sub_dq THEN
+                IF ch = '"' THEN sub_dq := false; END IF;
+                CONTINUE;
+              ELSIF ch = '''' THEN sub_sq := true; CONTINUE;
+              ELSIF ch = '"' THEN sub_dq := true; CONTINUE;
+              ELSIF ch = '(' THEN depth := depth + 1; CONTINUE;
+              ELSIF ch = ')' THEN depth := depth - 1; CONTINUE;
+              END IF;
+            END IF;
+            IF ch = ',' AND depth = 0 THEN
+              part := btrim(substr(bindings, seg_start, k - seg_start));
+              seg_start := k + 1;
+              IF length(part) > 0 THEN
+                arrow_pos := strpos(part, '=>');
+                IF arrow_pos = 0 THEN
+                  RAISE EXCEPTION 'Macro @%(%) : liaison attendue sous la forme nom => expr (reçu : %)', macro, cle, part;
+                END IF;
+                noms := array_append(noms, btrim(substr(part, 1, arrow_pos - 1)));
+                exprs := array_append(exprs, btrim(substr(part, arrow_pos + 2)));
+              END IF;
+            END IF;
+          END LOOP;
+        END IF;
+
+        v_brute := "M_FUNC_formule_appliquee"(cle, noms, exprs);
+        v_dec := coalesce("M_FUNC_formule_decimales"(cle)::text, 'NULL');
+        IF macro = 'formule_brute' THEN
+          v_rempl := '(' || v_brute || ')';
+        ELSIF macro = 'formule' THEN
+          v_rempl := '"M_FUNC_arrondi"(' || v_brute || ', ' || v_dec || ')';
+        ELSIF macro = 'somme' THEN
+          v_rempl := '"M_FUNC_arrondi"(coalesce(sum(' || v_brute || '), 0), ' || v_dec || ')';
+        ELSIF macro = 'somme_brute' THEN
+          v_rempl := '"M_FUNC_arrondi"(sum(' || v_brute || '), ' || v_dec || ')';
+        ELSIF macro = 'somme_filtre' THEN
+          v_rempl := '"M_FUNC_arrondi"(coalesce(sum(' || v_brute || ') FILTER (WHERE ' || cond || '), 0), ' || v_dec || ')';
+        END IF;
+        out_sql := out_sql || v_rempl;
+        i := j;
+        CONTINUE;
+      END IF;
+    END IF;
+    out_sql := out_sql || ch;
+    i := i + 1;
+  END LOOP;
+  RETURN out_sql;
+END $$;
+
+-- Pré-compile un traitement (ou tous les traitements dont une formule en vigueur a changé) en fonction LANGUAGE sql STABLE.
+CREATE OR REPLACE PROCEDURE "M_PROC_compiler_calculs"(
+  p_nom text DEFAULT NULL, p_tolerer_manquante boolean DEFAULT false)
+LANGUAGE plpgsql AS $$
+DECLARE
+  t record;
+  v_hash text;
+  v_manquante boolean;
+  v_corps text;
+  v_opts text;
+BEGIN
+  FOR t IN
+    SELECT nom, args, retour, modele, formules, options, "compileLe"
+    FROM "M_traitements"
+    WHERE p_nom IS NULL OR nom = p_nom
+    ORDER BY nom
+  LOOP
+    -- Vérifier si toutes les formules du traitement disposent de leur traduction SQL.
+    SELECT bool_or("M_FUNC_formule_sql_opt"(f) IS NULL),
+           md5(coalesce(string_agg(f || '=' || coalesce("M_FUNC_formule_sql_opt"(f), '') || ':' || coalesce("M_FUNC_formule_decimales"(f)::text, ''), '|' ORDER BY f), ''))
+      INTO v_manquante, v_hash
+    FROM unnest(t.formules) AS f;
+
+    IF coalesce(v_manquante, false) THEN
+      IF p_tolerer_manquante THEN CONTINUE; END IF;
+      -- Déclenche le message d'erreur P0002 standard.
+      PERFORM "M_FUNC_formule_sql"(f) FROM unnest(t.formules) AS f WHERE "M_FUNC_formule_sql_opt"(f) IS NULL LIMIT 1;
+    END IF;
+
+    IF p_nom IS NULL AND t."compileLe" IS NOT NULL THEN
+      -- Ne recompiler que si l'empreinte des formules en vigueur diffère de la fonction actuellement compilée.
+      IF EXISTS (
+        SELECT 1 FROM pg_proc p
+        WHERE p.proname = t.nom::name AND p.pronamespace = current_schema()::regnamespace
+          AND p.prosrc LIKE '/* m_hash:' || coalesce(v_hash, '') || ' */%'
+      ) THEN
+        CONTINUE;
+      END IF;
+    END IF;
+
+    v_corps := "M_FUNC_resoudre_macros_formule"(t.modele);
+    v_opts := CASE WHEN length(btrim(coalesce(t.options, ''))) > 0 THEN ' ' || btrim(t.options) ELSE '' END;
+    EXECUTE format(
+      'CREATE OR REPLACE FUNCTION %I(%s) RETURNS %s LANGUAGE sql STABLE%s AS $m_c$/* m_hash:%s */' || E'\n' || '%s $m_c$',
+      t.nom, t.args, t.retour, v_opts, coalesce(v_hash, ''), v_corps
+    );
+    UPDATE "M_traitements" SET "compileLe" = now() WHERE nom = t.nom;
+  END LOOP;
+END $$;
+
+-- Déclare un traitement paramétré par macros @formule(...) et le compile immédiatement en fonction SQL native.
+CREATE OR REPLACE PROCEDURE "M_PROC_declarer_traitement"(
+  p_nom text, p_args text, p_retour text, p_modele text, p_fichier text, p_options text DEFAULT '')
+LANGUAGE plpgsql AS $$
+DECLARE
+  v_formules text[] := "M_FUNC_extraire_formules_modele"(p_modele);
+BEGIN
+  INSERT INTO "M_traitements" (nom, args, retour, modele, formules, options, fichier, "compileLe")
+  VALUES (p_nom, p_args, p_retour, p_modele, v_formules, coalesce(p_options, ''), p_fichier, NULL)
+  ON CONFLICT (nom) DO UPDATE SET
+    args = EXCLUDED.args,
+    retour = EXCLUDED.retour,
+    modele = EXCLUDED.modele,
+    formules = EXCLUDED.formules,
+    options = EXCLUDED.options,
+    fichier = EXCLUDED.fichier,
+    "compileLe" = NULL;
+  CALL "M_PROC_compiler_calculs"(p_nom, false);
+END $$;
+
+-- Triggers de recompilation automatique dès qu'une formule change (M_formules ou REG_parameters).
+CREATE OR REPLACE FUNCTION "M_FUNC_trig_recompile_formules"() RETURNS trigger
+LANGUAGE plpgsql AS $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM "M_traitements" LIMIT 1) THEN
+    CALL "M_PROC_compiler_calculs"(NULL, true);
+  END IF;
+  RETURN NULL;
+END $$;
+
+-- Attache les triggers O(1) de versionnement à toutes les tables gérées + recompilation @formule.
+CREATE OR REPLACE PROCEDURE "M_PROC_attacher_triggers_versions"()
+LANGUAGE plpgsql AS $$
+DECLARE
+  t text;
+  a_user_id boolean;
+  sch constant text := current_schema();
+BEGIN
+  FOR t IN
+    SELECT DISTINCT x.nom FROM (
+      SELECT table_name AS nom FROM "M_tables"
+      UNION
+      SELECT detail_table AS nom FROM "M_details"
+      UNION
+      SELECT unnest(ARRAY['M_objet_meta', 'M_snapshots', 'M_snapshot_items', 'M_formules', 'M_reglages', 'M_etats', 'M_transitions', 'M_listes'])
+    ) x
+    WHERE to_regclass(format('%I.%I', sch, x.nom)) IS NOT NULL
+    ORDER BY 1
+  LOOP
+    SELECT EXISTS (
+      SELECT 1 FROM pg_attribute a
+      WHERE a.attrelid = to_regclass(format('%I.%I', sch, t))
+        AND a.attname = 'user_id' AND NOT a.attisdropped
+    ) INTO a_user_id;
+
+    EXECUTE format('DROP TRIGGER IF EXISTS "M_TRIG_ver_ins" ON %I.%I', sch, t);
+    EXECUTE format('DROP TRIGGER IF EXISTS "M_TRIG_ver_upd" ON %I.%I', sch, t);
+    EXECUTE format('DROP TRIGGER IF EXISTS "M_TRIG_ver_del" ON %I.%I', sch, t);
+    EXECUTE format('DROP TRIGGER IF EXISTS "M_TRIG_ver_trunc" ON %I.%I', sch, t);
+    EXECUTE format('DROP TRIGGER IF EXISTS "M_TRIG_ver_global" ON %I.%I', sch, t);
+
+    IF a_user_id THEN
+      EXECUTE format('CREATE TRIGGER "M_TRIG_ver_ins" AFTER INSERT ON %I.%I REFERENCING NEW TABLE AS _n FOR EACH STATEMENT EXECUTE FUNCTION "M_FUNC_trig_version_ins"()', sch, t);
+      EXECUTE format('CREATE TRIGGER "M_TRIG_ver_upd" AFTER UPDATE ON %I.%I REFERENCING OLD TABLE AS _o NEW TABLE AS _n FOR EACH STATEMENT EXECUTE FUNCTION "M_FUNC_trig_version_upd"()', sch, t);
+      EXECUTE format('CREATE TRIGGER "M_TRIG_ver_del" AFTER DELETE ON %I.%I REFERENCING OLD TABLE AS _o FOR EACH STATEMENT EXECUTE FUNCTION "M_FUNC_trig_version_del"()', sch, t);
+      EXECUTE format('CREATE TRIGGER "M_TRIG_ver_trunc" AFTER TRUNCATE ON %I.%I FOR EACH STATEMENT EXECUTE FUNCTION "M_FUNC_trig_version_global"()', sch, t);
+    ELSE
+      EXECUTE format('CREATE TRIGGER "M_TRIG_ver_global" AFTER INSERT OR UPDATE OR DELETE OR TRUNCATE ON %I.%I FOR EACH STATEMENT EXECUTE FUNCTION "M_FUNC_trig_version_global"()', sch, t);
+    END IF;
+  END LOOP;
+
+  -- Recompilation automatique des fonctions @formule sur modification de M_formules ou REG_parameters.
+  EXECUTE format('DROP TRIGGER IF EXISTS "M_TRIG_formules_recompile" ON %I."M_formules"', sch);
+  EXECUTE format('CREATE TRIGGER "M_TRIG_formules_recompile" AFTER INSERT OR UPDATE OR DELETE ON %I."M_formules" FOR EACH STATEMENT EXECUTE FUNCTION "M_FUNC_trig_recompile_formules"()', sch);
+  IF to_regclass(format('%I."REG_parameters"', sch)) IS NOT NULL THEN
+    EXECUTE format('DROP TRIGGER IF EXISTS "M_TRIG_reg_formules_recompile" ON %I."REG_parameters"', sch);
+    EXECUTE format('CREATE TRIGGER "M_TRIG_reg_formules_recompile" AFTER INSERT OR UPDATE OR DELETE ON %I."REG_parameters" FOR EACH STATEMENT EXECUTE FUNCTION "M_FUNC_trig_recompile_formules"()', sch);
+  END IF;
+END $$;
+
+-- ===================================================================================================================
+-- D. Cadre unique des procédures auto-générées, empreintes O(1) et graphe SQL
+-- ===================================================================================================================
+
+CREATE OR REPLACE FUNCTION "M_FUNC_empreinte"(parametres text, entrees text) RETURNS text
+LANGUAGE sql STABLE PARALLEL SAFE AS $$
+  SELECT md5("M_FUNC_version_code"() || '§' || coalesce(parametres, '') || '§' || coalesce(entrees, '')) $$;
+
+CREATE OR REPLACE FUNCTION "M_FUNC_mode_valide"(mode text) RETURNS boolean
+LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $$ SELECT coalesce(mode IN ('entrees', 'total', 'enregistrer'), false) $$;
+
+CREATE OR REPLACE FUNCTION "M_FUNC_peut_ecrire"() RETURNS boolean
+LANGUAGE sql STABLE AS $$ SELECT current_setting('transaction_read_only') = 'off' $$;
+
+CREATE OR REPLACE FUNCTION "M_FUNC_jeton_memoisation"() RETURNS text
+LANGUAGE sql STABLE AS $$
+  SELECT CASE
+    WHEN NOT "M_FUNC_peut_ecrire"() THEN 'ro'
+    WHEN coalesce(current_setting('rjs.entrees_figees', true), '') NOT IN ('', 'off')
+      THEN current_setting('rjs.entrees_figees', true)
+    ELSE NULL
+  END $$;
+
+CREATE OR REPLACE FUNCTION "M_FUNC_figer_entrees"() RETURNS text
+LANGUAGE plpgsql VOLATILE AS $$
+DECLARE
+  avant constant text := coalesce(current_setting('rjs.entrees_figees', true), '');
+  seq bigint;
+BEGIN
+  IF avant IN ('', 'off') THEN
+    seq := coalesce(nullif(current_setting('rjs.entrees_seq', true), ''), '0')::bigint + 1;
+    PERFORM set_config('rjs.entrees_seq', seq::text, true);
+    PERFORM set_config('rjs.entrees_figees', 'lot:' || seq::text, true);
+  END IF;
+  RETURN avant;
+END $$;
+
+-- Empreinte O(1) sur M_versions pour une liste de tables (mémoïsée par GUC le temps d'un lot figé ou RO).
+CREATE OR REPLACE FUNCTION "M_FUNC_empreinte_tables"(p_profil text, p_tables text[], p_cle_memo text DEFAULT NULL) RETURNS text
+LANGUAGE plpgsql VOLATILE AS $$
+DECLARE
+  jeton constant text := "M_FUNC_jeton_memoisation"();
+  guc_cle text;
+  entete text;
+  memo text;
+  valeur text;
+BEGIN
+  IF jeton IS NOT NULL AND p_cle_memo IS NOT NULL THEN
+    guc_cle := 'm_entrees.' || p_cle_memo;
+    entete := current_schema() || '|' || coalesce(p_profil, '') || '|' || jeton || '|';
+    memo := current_setting(guc_cle, true);
+    IF memo IS NOT NULL AND left(memo, length(entete)) = entete THEN
+      RETURN substr(memo, length(entete) + 1);
+    END IF;
+  END IF;
+  SELECT md5(coalesce(string_agg(t.nom || '=' || coalesce(v_u.ver, 0) || ':' || coalesce(v_g.ver, 0), '|' ORDER BY t.nom), ''))
+    INTO valeur
+  FROM unnest(p_tables) AS t(nom)
+  LEFT JOIN "M_versions" v_u ON v_u.user_id = p_profil AND v_u.table_name = t.nom
+  LEFT JOIN "M_versions" v_g ON v_g.user_id = '*' AND v_g.table_name = t.nom;
+  IF jeton IS NOT NULL AND p_cle_memo IS NOT NULL THEN
+    PERFORM set_config(guc_cle, entete || valeur, true);
+  END IF;
+  RETURN valeur;
+END $$;
+
+CREATE OR REPLACE FUNCTION "M_FUNC_resultat_a_jour"(nom text, profil text, empreinte text) RETURNS boolean
+LANGUAGE sql STABLE AS $$
+  SELECT EXISTS (SELECT 1 FROM "M_empreintes" e
+                 WHERE e.procedure = nom AND e.user_id = profil AND e."empreinteResultat" = empreinte) $$;
+
+CREATE OR REPLACE FUNCTION "M_FUNC_verrou"(nom text, profil text) RETURNS void
+LANGUAGE sql AS $$ SELECT pg_advisory_xact_lock(hashtext(current_schema() || ':' || nom || ':' || profil)) $$;
+
+CREATE OR REPLACE PROCEDURE "M_PROC_noter_entrees"(nom text, profil text, params text, empreinte text)
+LANGUAGE sql AS $$
+  INSERT INTO "M_empreintes" (procedure, user_id, parametres, "empreinteEntrees", "entreesLe")
+  VALUES (nom, profil, params, empreinte, now())
+  ON CONFLICT (procedure, user_id) DO UPDATE
+    SET parametres = EXCLUDED.parametres, "empreinteEntrees" = EXCLUDED."empreinteEntrees", "entreesLe" = EXCLUDED."entreesLe" $$;
+
+CREATE OR REPLACE PROCEDURE "M_PROC_noter_resultat"(nom text, profil text, params text, empreinte text, nb integer)
+LANGUAGE sql AS $$
+  INSERT INTO "M_empreintes" (procedure, user_id, parametres, "empreinteEntrees", "entreesLe", "empreinteResultat", "resultatLe", lignes)
+  VALUES (nom, profil, params, empreinte, now(), empreinte, now(), nb)
+  ON CONFLICT (procedure, user_id) DO UPDATE
+    SET parametres = EXCLUDED.parametres, "empreinteEntrees" = EXCLUDED."empreinteEntrees", "entreesLe" = EXCLUDED."entreesLe",
+        "empreinteResultat" = EXCLUDED."empreinteResultat", "resultatLe" = EXCLUDED."resultatLe", lignes = EXCLUDED.lignes $$;
+
+CREATE OR REPLACE PROCEDURE "M_PROC_journaliser"(nom text, profil text, mode text, params text, empreinte text, issue text,
+                                                 duree numeric, nb integer)
+LANGUAGE sql AS $$
+  INSERT INTO "M_lancements" (procedure, user_id, mode, parametres, empreinte, issue, "dureeMs", lignes)
+  VALUES (nom, profil, mode, params, empreinte, issue, duree, nb) $$;
+
+-- Nettoyage périodique du cache : journal M_lancements et lignes orphelines (profils absents de SY_users).
+CREATE OR REPLACE PROCEDURE "M_PROC_nettoyer_cache"(retention_jours integer DEFAULT 30,
+  INOUT lancements_supprimes bigint DEFAULT 0, INOUT orphelins_supprimes bigint DEFAULT 0)
+LANGUAGE plpgsql AS $$
+DECLARE
+  r record;
+  n bigint;
+BEGIN
+  lancements_supprimes := 0;
+  orphelins_supprimes := 0;
+  IF retention_jours IS NOT NULL AND retention_jours >= 0 THEN
+    DELETE FROM "M_lancements" WHERE "lanceLe" < now() - make_interval(days => retention_jours);
+    GET DIAGNOSTICS lancements_supprimes = ROW_COUNT;
+  END IF;
+  IF to_regclass('"SY_users"') IS NOT NULL THEN
+    DELETE FROM "M_empreintes" e WHERE NOT EXISTS (SELECT 1 FROM "SY_users" u WHERE u.id = e.user_id);
+    GET DIAGNOSTICS n = ROW_COUNT;
+    orphelins_supprimes := orphelins_supprimes + n;
+    DELETE FROM "M_versions" v WHERE v.user_id <> '*' AND NOT EXISTS (SELECT 1 FROM "SY_users" u WHERE u.id = v.user_id);
+    FOR r IN
+      SELECT tablename FROM pg_tables
+      WHERE schemaname = current_schema() AND tablename ~ '^[A-Z]+_(ent|res)_'
+      ORDER BY tablename
+    LOOP
+      EXECUTE format('DELETE FROM %I t WHERE NOT EXISTS (SELECT 1 FROM "SY_users" u WHERE u.id = t.user_id)', r.tablename);
+      GET DIAGNOSTICS n = ROW_COUNT;
+      orphelins_supprimes := orphelins_supprimes + n;
+    END LOOP;
+  END IF;
+END $$;
+
+-- Graphe transitif des objets SQL du schéma courant (y compris les fonctions compilées de M_traitements et les vues M_EXT_*).
+CREATE OR REPLACE FUNCTION "M_FUNC_graphe_sql"(p_sql text,
+  OUT tables_lues text[], OUT formules_lues text[], OUT reglages_lus text[])
+LANGUAGE plpgsql STABLE AS $$
+DECLARE
+  corps text;
+  noms_visites text[];
+BEGIN
+  WITH RECURSIVE objets(nom, source) AS (
+    SELECT ''::text COLLATE "C", coalesce(p_sql, '') COLLATE "C"
+    UNION
+    SELECT d.nom, d.source
+    FROM objets o
+    CROSS JOIN LATERAL regexp_matches(o.source, '"((?:M_)?(?:FUNC|VIEW|EXT)_\w+)"', 'g') m
+    CROSS JOIN LATERAL (
+      SELECT p.proname::text AS nom, p.prosrc AS source FROM pg_proc p
+      WHERE p.proname = m[1]::name AND p.pronamespace = current_schema()::regnamespace AND p.prokind = 'f'
+      UNION ALL
+      SELECT v.relname::text, pg_get_viewdef(v.oid) FROM pg_class v
+      WHERE v.relname = m[1]::name AND v.relnamespace = current_schema()::regnamespace AND v.relkind IN ('v','m')
+    ) d
+  )
+  SELECT string_agg(source, E'\n'), ARRAY(SELECT DISTINCT nom FROM objets WHERE nom <> '')
+    INTO corps, noms_visites
+  FROM objets;
+
+  -- Tables métier et tables de données (hors tables de cache *_res_* et catalogues internes du moteur).
+  SELECT coalesce(ARRAY(
+    SELECT DISTINCT m[1]
+    FROM regexp_matches(corps, '"([A-Z]+_\w+)"', 'g') m
+    JOIN pg_class t ON t.relname = m[1]::name AND t.relnamespace = current_schema()::regnamespace
+    WHERE t.relkind IN ('r','p')
+      AND m[1] !~ '^[A-Z]+_(ent|res)_'
+      AND m[1] <> ALL(ARRAY[
+        'M_store', 'M_tables', 'M_entites', 'M_relations', 'M_journal', 'M_limites', 'M_partitions',
+        'M_colonnes', 'M_objet_meta', 'M_details', 'M_objets_sql', 'M_lectures', 'M_formules',
+        'M_reglages', 'M_etats', 'M_transitions', 'M_diagnostics', 'M_listes', 'M_versions',
+        'M_traitements', 'M_procedures', 'M_empreintes', 'M_lancements'
+      ])
+    ORDER BY 1
+  ), '{}'::text[]) INTO tables_lues;
+
+  -- Formules (appels M_FUNC_formule/calcul + formules des traitements compilés M_traitements) et réglages.
+  WITH cles(sorte, cle) AS (
+    SELECT m[1], m[2] FROM regexp_matches(corps,
+      '"(?:M_)?FUNC_(formule|calcul|reglage)\w*"\s*\(\s*''([A-Za-z0-9_.-]+)''', 'g') m
+    UNION
+    SELECT m[1], k[1] FROM regexp_matches(corps,
+      '"(?:M_)?FUNC_(formule|reglage)\w*"\(\w+\.cle\)(?:::text)?\s+FROM\s+unnest\(ARRAY\[([^\]]+)\]', 'gi') m
+    CROSS JOIN LATERAL regexp_matches(m[2], '''([A-Za-z0-9_.-]+)''', 'g') k
+    UNION
+    SELECT 'formule'::text, unnest(tr.formules)
+    FROM "M_traitements" tr
+    WHERE tr.nom = ANY(noms_visites)
+  )
+  SELECT coalesce(ARRAY(SELECT DISTINCT cle FROM cles WHERE sorte IN ('formule','calcul') ORDER BY cle), '{}'::text[]),
+         coalesce(ARRAY(SELECT DISTINCT cle FROM cles WHERE sorte = 'reglage' ORDER BY cle), '{}'::text[])
+  INTO formules_lues, reglages_lus;
+END $$;
+
+-- Déclare une procédure de calcul dans M_procedures et auto-génère :
+--   1. la table de cache <SEC>_res_<traitement> (introspectée depuis pg_proc RETURNS TABLE) ;
+--   2. la procédure enveloppe PROC_<SEC>_<traitement> ;
+--   3. le lot complet de section PROC_<SEC>_lot ;
+--   4. la lecture nommée dans M_lectures (si p_lecture est fourni) ;
+--   5. l'inventaire dans M_objets_sql.
+CREATE OR REPLACE PROCEDURE "M_PROC_declarer_procedure"(
+  p_section text, p_traitement text, p_ordre integer, p_fichier text,
+  p_lecture text DEFAULT NULL, p_id_expr text DEFAULT NULL, p_ordre_resultat text DEFAULT NULL)
+LANGUAGE plpgsql AS $$
+DECLARE
+  p_nom constant text := format('PROC_%s_%s', p_section, p_traitement);
+  p_lot constant text := format('PROC_%s_lot', p_section);
+  fn_calc constant text := format('FUNC_%s_%s', p_section, p_traitement);
+  tab_res constant text := format('%s_res_%s', p_section, p_traitement);
+  fn_oid oid;
+  cols_res text[];
+  cols_ddl text;
+  res_cols_sql text;
+  res_sel_sql text;
+  calc_sel_sql text;
+  calc_ins_sql text;
+  ordre_res_sql text;
+  ordre_calc_sql text;
+  calc_dep record;
+  tables_ver text[];
+  corps_complet text;
+  ver text := "M_FUNC_version_code"();
+BEGIN
+  fn_oid := to_regprocedure(format('%I.%I(text,date)', current_schema(), fn_calc));
+  IF fn_oid IS NULL THEN
+    RAISE EXCEPTION 'M_procedures (%) : fonction de calcul %(text, date) introuvable', p_nom, fn_calc;
+  END IF;
+
+  -- Introspection des colonnes de sortie (RETURNS TABLE) depuis pg_proc.
+  WITH args AS (
+    SELECT u.nom, format_type(u.typ, NULL) AS typ, u.ord
+    FROM pg_proc p
+    CROSS JOIN LATERAL unnest(p.proargmodes, p.proargnames, p.proallargtypes) WITH ORDINALITY AS u(mode, nom, typ, ord)
+    WHERE p.oid = fn_oid AND u.mode = 't'
+  ),
+  colonnes AS (
+    SELECT 'id'::text AS nom, 'text'::text AS typ, 0::bigint AS ord
+    WHERE p_id_expr IS NOT NULL AND NOT EXISTS (SELECT 1 FROM args WHERE nom = 'id')
+    UNION ALL
+    SELECT nom, typ, ord FROM args
+  )
+  SELECT array_agg(nom ORDER BY ord),
+         string_agg(quote_ident(nom) || ' ' || typ || CASE WHEN nom = 'id' THEN ' NOT NULL' ELSE '' END, ', ' ORDER BY ord)
+    INTO cols_res, cols_ddl
+  FROM colonnes;
+
+  IF coalesce(array_length(cols_res, 1), 0) = 0 OR NOT ('id' = ANY(cols_res)) THEN
+    RAISE EXCEPTION 'M_procedures (%) : la fonction % doit retourner une table avec une colonne id (ou fournir p_id_expr)', p_nom, fn_calc;
+  END IF;
+
+  -- Auto-création de la table de cache <SEC>_res_<traitement> + tuning autovacuum MVCC.
+  EXECUTE format(
+    'CREATE TABLE IF NOT EXISTS %I (user_id text NOT NULL, %s, PRIMARY KEY (user_id, id))',
+    tab_res, cols_ddl
+  );
+  EXECUTE format('ALTER TABLE %I SET (autovacuum_vacuum_scale_factor = 0.05, autovacuum_vacuum_threshold = 20)', tab_res);
+
+  SELECT string_agg(quote_ident(c), ', ' ORDER BY ord),
+         string_agg('r.' || quote_ident(c), ', ' ORDER BY ord),
+         string_agg(CASE WHEN c = 'id' AND p_id_expr IS NOT NULL THEN p_id_expr || ' AS id' ELSE 'f.' || quote_ident(c) END, ', ' ORDER BY ord),
+         string_agg(CASE WHEN c = 'id' AND p_id_expr IS NOT NULL THEN p_id_expr ELSE 'f.' || quote_ident(c) END, ', ' ORDER BY ord)
+    INTO res_cols_sql, res_sel_sql, calc_sel_sql, calc_ins_sql
+  FROM unnest(cols_res) WITH ORDINALITY AS x(c, ord);
+
+  IF p_ordre_resultat IS NOT NULL AND NOT p_ordre_resultat = ANY(cols_res) THEN
+    RAISE EXCEPTION 'M_procedures (%) : colonne de tri inconnue %', p_nom, p_ordre_resultat;
+  END IF;
+  ordre_res_sql := CASE WHEN p_ordre_resultat IS NOT NULL THEN ' ORDER BY r.' || quote_ident(p_ordre_resultat) ELSE '' END;
+  ordre_calc_sql := CASE WHEN p_ordre_resultat IS NOT NULL THEN ' ORDER BY ' || quote_ident(p_ordre_resultat) ELSE '' END;
+
+  -- Extraction automatique du graphe de dépendances et des tables versionnées O(1).
+  SELECT tables_lues, formules_lues, reglages_lus INTO calc_dep
+  FROM "M_FUNC_graphe_sql"(format('SELECT * FROM %I($1, $2)', fn_calc));
+
+  -- Inclure M_objet_meta / M_snapshots / M_formules / M_reglages / REG_parameters dans tablesVersionnees si pertinents.
+  WITH RECURSIVE obj(source) AS (
+    SELECT format('SELECT * FROM %I($1, $2)', fn_calc) COLLATE "C"
+    UNION
+    SELECT d.source
+    FROM obj o
+    CROSS JOIN LATERAL regexp_matches(o.source, '"((?:M_)?(?:FUNC|VIEW|EXT)_\w+)"', 'g') m
+    CROSS JOIN LATERAL (
+      SELECT p.prosrc AS source FROM pg_proc p
+      WHERE p.proname = m[1]::name AND p.pronamespace = current_schema()::regnamespace AND p.prokind = 'f'
+      UNION ALL
+      SELECT pg_get_viewdef(v.oid) FROM pg_class v
+      WHERE v.relname = m[1]::name AND v.relnamespace = current_schema()::regnamespace AND v.relkind IN ('v','m')
+    ) d
+  )
+  SELECT string_agg(source, E'\n') INTO corps_complet FROM obj;
+
+  SELECT coalesce(ARRAY(
+    SELECT DISTINCT t FROM (
+      SELECT unnest(calc_dep.tables_lues) AS t
+      UNION ALL
+      SELECT 'M_objet_meta' WHERE corps_complet LIKE '%"M_objet_meta"%'
+      UNION ALL
+      SELECT 'M_snapshots' WHERE corps_complet LIKE '%"M_snapshots"%'
+      UNION ALL
+      SELECT 'M_snapshot_items' WHERE corps_complet LIKE '%"M_snapshot_items"%'
+      UNION ALL
+      SELECT unnest(ARRAY['M_formules', 'REG_parameters']) WHERE cardinality(calc_dep.formules_lues) > 0
+      UNION ALL
+      SELECT unnest(ARRAY['M_reglages', 'REG_parameters', 'REG_profile_parameters']) WHERE cardinality(calc_dep.reglages_lus) > 0
+    ) u
+    ORDER BY 1
+  ), '{}'::text[]) INTO tables_ver;
+
+  INSERT INTO "M_procedures" (
+    nom, section, traitement, ordre, "fonctionCalcul", "tableResultat", "colonnesResultat",
+    "idExpr", "ordreResultat", lecture, "tablesLues", "formulesLues", "reglagesLus", "tablesVersionnees",
+    "sqlResSelect", "sqlCalcSelect", "sqlResDelete", "sqlResInsert", fichier
+  ) VALUES (
+    p_nom, p_section, p_traitement, p_ordre, fn_calc, tab_res, cols_res,
+    p_id_expr, p_ordre_resultat, p_lecture, calc_dep.tables_lues, calc_dep.formules_lues, calc_dep.reglages_lus, tables_ver,
+    format('SELECT %s FROM %I r WHERE r.user_id = $1%s', res_sel_sql, tab_res, ordre_res_sql),
+    format('SELECT %s FROM %I($1, $2) f%s', calc_sel_sql, fn_calc, ordre_calc_sql),
+    format('DELETE FROM %I WHERE user_id = $1', tab_res),
+    format('INSERT INTO %I (user_id, %s) SELECT $1, %s FROM %I($1, $2) f', tab_res, res_cols_sql, calc_ins_sql, fn_calc),
+    p_fichier
+  )
+  ON CONFLICT (nom) DO UPDATE SET
+    section = EXCLUDED.section, traitement = EXCLUDED.traitement, ordre = EXCLUDED.ordre,
+    "fonctionCalcul" = EXCLUDED."fonctionCalcul", "tableResultat" = EXCLUDED."tableResultat",
+    "colonnesResultat" = EXCLUDED."colonnesResultat", "idExpr" = EXCLUDED."idExpr",
+    "ordreResultat" = EXCLUDED."ordreResultat", lecture = EXCLUDED.lecture,
+    "tablesLues" = EXCLUDED."tablesLues", "formulesLues" = EXCLUDED."formulesLues",
+    "reglagesLus" = EXCLUDED."reglagesLus", "tablesVersionnees" = EXCLUDED."tablesVersionnees",
+    "sqlResSelect" = EXCLUDED."sqlResSelect", "sqlCalcSelect" = EXCLUDED."sqlCalcSelect",
+    "sqlResDelete" = EXCLUDED."sqlResDelete", "sqlResInsert" = EXCLUDED."sqlResInsert",
+    fichier = EXCLUDED.fichier;
+
+  -- Auto-génération de la procédure enveloppe PROC_<SEC>_<traitement>.
+  EXECUTE format($p$
+    CREATE OR REPLACE PROCEDURE %I(profil text, jour date, mode text,
+      INOUT resultat refcursor DEFAULT NULL, INOUT issue text DEFAULT NULL, INOUT empreinte text DEFAULT NULL)
+    LANGUAGE plpgsql AS $b$
+    BEGIN
+      CALL "M_PROC_executer_traitement"(%L, profil, jour, mode, resultat, issue, empreinte);
+    END $b$
+  $p$, p_nom, p_nom);
+
+  -- Auto-génération du lot de section PROC_<SEC>_lot.
+  EXECUTE format($p$
+    CREATE OR REPLACE PROCEDURE %I(profil text, jour date, mode text)
+    LANGUAGE plpgsql AS $b$
+    BEGIN
+      CALL "M_PROC_executer_lot"(%L, profil, jour, mode);
+    END $b$
+  $p$, p_lot, p_section);
+
+  -- Auto-enregistrement de la lecture nommée dans M_lectures.
+  IF p_lecture IS NOT NULL THEN
+    INSERT INTO "M_lectures" (nom, procedure, parametres, texte, version, "installeLe")
+    VALUES (
+      p_lecture, p_nom, 'profil text, jour date, mode text',
+      format('CALL %I($1::text,$2::date,$3::text,NULL,NULL,NULL);', p_nom), ver, now()
+    )
+    ON CONFLICT (nom) DO UPDATE SET
+      procedure = EXCLUDED.procedure, parametres = EXCLUDED.parametres,
+      texte = EXCLUDED.texte, version = EXCLUDED.version, "installeLe" = EXCLUDED."installeLe";
+  END IF;
+
+  -- Inventaire dans M_objets_sql.
+  INSERT INTO "M_objets_sql" (nom, sorte, fichier, version, "installeLe")
+  VALUES
+    (tab_res, 'table', p_fichier, ver, now()),
+    (p_nom, 'procedure', p_fichier, ver, now()),
+    (p_lot, 'procedure', p_fichier, ver, now())
+  ON CONFLICT (sorte, nom) DO NOTHING;
+END $$;
+
+-- Cadre unique invariant d'exécution des procédures de calcul (piloté par M_procedures et M_versions O(1)).
+CREATE OR REPLACE PROCEDURE "M_PROC_executer_traitement"(
+  p_nom text, profil text, jour date, mode text,
+  INOUT resultat refcursor DEFAULT NULL, INOUT issue text DEFAULT NULL, INOUT empreinte text DEFAULT NULL)
+LANGUAGE plpgsql SET jit = off AS $$
+DECLARE
+  p record;
+  params constant text := format('jour=%s', jour);
+  agr_entrees text;
+  nb integer;
+BEGIN
+  IF NOT "M_FUNC_mode_valide"(mode) THEN RAISE EXCEPTION 'Mode de lancement inconnu : %', mode; END IF;
+
+  SELECT "tablesVersionnees", "formulesLues", "reglagesLus",
+         "sqlResSelect", "sqlCalcSelect", "sqlResDelete", "sqlResInsert"
+    INTO STRICT p FROM "M_procedures" WHERE nom = p_nom;
+
+  -- Partie 1 : empreinte O(1) via M_versions (mémoïsée en RO ou lot figé).
+  agr_entrees := "M_FUNC_empreinte_tables"(profil, p."tablesVersionnees", p_nom);
+  empreinte := "M_FUNC_empreinte"(params, agr_entrees);
+
+  IF mode = 'entrees' THEN
+    IF "M_FUNC_peut_ecrire"() THEN
+      PERFORM "M_FUNC_verrou"(p_nom, profil);
+      CALL "M_PROC_noter_entrees"(p_nom, profil, params, empreinte);
+    END IF;
+    OPEN resultat FOR
+      SELECT 'table'::text AS sorte, t.nom AS cle,
+             coalesce(v_u.ver, 0)::text || ':' || coalesce(v_g.ver, 0)::text AS valeur
+      FROM unnest(p."tablesVersionnees") AS t(nom)
+      LEFT JOIN "M_versions" v_u ON v_u.user_id = profil AND v_u.table_name = t.nom
+      LEFT JOIN "M_versions" v_g ON v_g.user_id = '*' AND v_g.table_name = t.nom
+      UNION ALL
+      SELECT 'formule', f.cle, coalesce("M_FUNC_formule_sql_opt"(f.cle), '')
+      FROM unnest(p."formulesLues") AS f(cle)
+      UNION ALL
+      SELECT 'reglage', r.cle, coalesce("M_FUNC_reglage"(r.cle, profil)::text, '')
+      FROM unnest(p."reglagesLus") AS r(cle)
+      ORDER BY 1, 2;
+    issue := 'entrees';
+    RETURN;
+  END IF;
+
+  -- Partie 2 : lecture (réutilisation du cache si versions identiques, sinon calcul SQL natif).
+  IF mode = 'total' THEN
+    IF "M_FUNC_resultat_a_jour"(p_nom, profil, empreinte) THEN
+      OPEN resultat FOR EXECUTE p."sqlResSelect" USING profil;
+      issue := 'reutilise';
+    ELSE
+      OPEN resultat FOR EXECUTE p."sqlCalcSelect" USING profil, jour;
+      issue := 'recalcule';
+    END IF;
+    RETURN;
+  END IF;
+
+  -- Mode 'enregistrer' : met à jour <SEC>_res_<traitement> et M_empreintes sous verrou consultatif.
+  PERFORM "M_FUNC_verrou"(p_nom, profil);
+  IF "M_FUNC_resultat_a_jour"(p_nom, profil, empreinte) THEN
+    issue := 'deja_enregistre';
+  ELSE
+    EXECUTE p."sqlResDelete" USING profil;
+    EXECUTE p."sqlResInsert" USING profil, jour;
+    GET DIAGNOSTICS nb = ROW_COUNT;
+    CALL "M_PROC_noter_resultat"(p_nom, profil, params, empreinte, nb);
+    issue := 'enregistre';
+  END IF;
+  OPEN resultat FOR EXECUTE p."sqlResSelect" USING profil;
+END $$;
+
+-- Cadre unique invariant d'exécution d'un lot de section (ordre alphabétique anti-deadlock).
+CREATE OR REPLACE PROCEDURE "M_PROC_executer_lot"(p_section text, profil text, jour date, mode text)
+LANGUAGE plpgsql AS $$
+DECLARE
+  r refcursor; i text; e text;
+  proc_nom text;
+  fige_avant constant text := "M_FUNC_figer_entrees"();
+BEGIN
+  FOR proc_nom IN
+    SELECT nom FROM "M_procedures" WHERE section = p_section ORDER BY nom
+  LOOP
+    CALL "M_PROC_executer_traitement"(proc_nom, profil, jour, mode, r, i, e);
+    CLOSE r;
+  END LOOP;
+  PERFORM set_config('rjs.entrees_figees', fige_avant, true);
+END $$;
+
+-- ===================================================================================================================
+-- E. Moteur générique d'instantanés figés (« Live-or-Frozen », A7)
+-- ===================================================================================================================
+
+CREATE OR REPLACE FUNCTION "M_FUNC_est_fige"(p_profil text, p_scope text, p_entity_id text) RETURNS boolean
+LANGUAGE sql STABLE AS $$
+  SELECT EXISTS (
+    SELECT 1 FROM "M_snapshots" s
+    WHERE s.user_id = p_profil AND s.scope = p_scope AND s.entity_id = p_entity_id
+  ) $$;
+
+CREATE OR REPLACE FUNCTION "M_FUNC_instantane_id"(p_profil text, p_scope text, p_entity_id text) RETURNS text
+LANGUAGE sql STABLE AS $$
+  SELECT s.id FROM "M_snapshots" s
+  WHERE s.user_id = p_profil AND s.scope = p_scope AND s.entity_id = p_entity_id $$;
+
+CREATE OR REPLACE FUNCTION "M_FUNC_instantane_lignes"(
+  p_profil text, p_scope text, p_entity_id text, p_kind text)
+RETURNS TABLE (item_key text, rang integer, payload jsonb)
+LANGUAGE sql STABLE AS $$
+  SELECT i.item_key, i.rang, i.payload
+  FROM "M_snapshots" s
+  JOIN "M_snapshot_items" i ON i.snapshot_id = s.id AND i.user_id = s.user_id
+  WHERE s.user_id = p_profil AND s.scope = p_scope AND s.entity_id = p_entity_id AND i.kind = p_kind
+  ORDER BY i.rang, i.item_key $$;
+
+CREATE OR REPLACE PROCEDURE "M_PROC_figer_instantane"(
+  p_id text, p_profil text, p_scope text, p_entity_id text,
+  p_payload jsonb DEFAULT '{}'::jsonb, p_items jsonb DEFAULT '[]'::jsonb)
+LANGUAGE plpgsql AS $$
+BEGIN
+  INSERT INTO "M_snapshots" (id, user_id, scope, entity_id, frozen_at, payload)
+  VALUES (p_id, p_profil, p_scope, p_entity_id, now(), coalesce(p_payload, '{}'::jsonb))
+  ON CONFLICT (user_id, scope, entity_id) DO UPDATE SET
+    frozen_at = now(),
+    payload = EXCLUDED.payload;
+
+  DELETE FROM "M_snapshot_items" WHERE snapshot_id = p_id;
+  IF jsonb_typeof(p_items) = 'array' AND jsonb_array_length(p_items) > 0 THEN
+    INSERT INTO "M_snapshot_items" (snapshot_id, user_id, kind, item_key, rang, payload)
+    SELECT p_id, p_profil, x.kind, x.item_key, coalesce(x.rang, 0), coalesce(x.payload, '{}'::jsonb)
+    FROM jsonb_to_recordset(p_items) AS x(kind text, item_key text, rang integer, payload jsonb);
+  END IF;
+END $$;
+
+-- ===================================================================================================================
+-- F. Vues de contrôle du moteur
+-- ===================================================================================================================
+
+CREATE OR REPLACE VIEW "M_VIEW_orphelins" AS
+/* liens du catalogue */;
+
+CREATE OR REPLACE VIEW "M_VIEW_garanties" AS
+SELECT t.relname::text AS "table", c.conname::text AS garantie, c.convalidated AS validee, pg_get_constraintdef(c.oid) AS regle
+FROM pg_constraint c JOIN pg_class t ON t.oid = c.conrelid JOIN pg_namespace n ON n.oid = t.relnamespace
+WHERE n.nspname = current_schema() AND ((c.contype = 'c' AND c.conname LIKE 'g\_%') OR (c.contype = 'f' AND c.conname LIKE 'fk\_%'));

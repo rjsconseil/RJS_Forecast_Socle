@@ -1,12 +1,5 @@
--- CODE D'INSTALLATION DE LA BASE — perspectives du budget (section Mon budget, MB_).
--- Pages Impact (chaque budget dans une période), Échéances (ce qui reste à régler) et Directives (somme des
--- plafonds) : sommes des lignes du registre faites par la base, avec les formules réglables (Réglages › Calculs
--- de base).
+-- Perspectives du budget (section Mon budget, MB_).
 
--- Impact de chaque budget du profil dans chaque période lisible du cycle actif (de la première à la courante) :
--- reçu et dépensé par les règlements de la période (date réelle, "VIEW_MQ_flux_jour"), leur solde, ce qui reste à
--- recevoir et à payer sur ses échéances non réglées de la période ("FUNC_MB_echeances") et le solde attendu.
--- Chaque budget est relié à chaque période : un budget sans mouvement garde sa ligne à zéro.
 CREATE OR REPLACE FUNCTION "FUNC_MB_impact"(profil text, jour date)
 RETURNS TABLE (id text, "periodKey" text, "budgetId" text, "receivedCents" bigint, "spentCents" bigint,
                "netCents" bigint, "toReceiveCents" bigint, "toPayCents" bigint, "expectedNetCents" bigint)
@@ -18,7 +11,7 @@ LANGUAGE sql STABLE AS $$
   r AS (
     SELECT p."periodKey", d."budgetId", sum(d.income_cents)::bigint AS recu, sum(d.expense_cents)::bigint AS depense,
            sum(d.net_cents)::bigint AS solde
-    FROM p JOIN "VIEW_MQ_flux_jour" d ON d.user_id = profil AND outils."FUNC_dans_periode"(d."realizedDate", p."periodStart", p."periodEnd")
+    FROM p JOIN "VIEW_MQ_flux_jour" d ON d.user_id = profil AND "M_FUNC_dans_periode"(d."realizedDate", p."periodStart", p."periodEnd")
     GROUP BY p."periodKey", d."budgetId"
   ),
   e AS (
@@ -43,21 +36,12 @@ LANGUAGE sql STABLE AS $$
   FROM t
   ORDER BY 1 $$;
 
--- Perspectives du budget de vie de chaque composition du profil :
---  - plafonds : nombre de postes plafonnés et somme de leurs plafonds (cycle.sommeDesPlafonds ; aucune somme sans
---    plafond) ;
---  - échéances : les lignes prévues non réglées de tous les budgets du profil, de la première période ouverte du cycle
---    actif (au plus tôt deux ans avant le jour, au plus tard un an avant) jusqu'au jour. Celles d'une période close sont
---    non réalisées : leur nombre et leur effet sur le résultat (budget.nonRealiseSigne) ; les autres font le solde à
---    traiter (budget.soldePrevu) ;
---  - objectifs datés du profil (non retirés) : somme de leurs montants visés en euros d'aujourd'hui
---    (patrimoine.ciblesDesObjectifs).
-CREATE OR REPLACE FUNCTION "FUNC_MB_perspectives"(profil text, jour date)
-RETURNS TABLE (id text, "capsCount" integer, "capsSumCents" bigint, "dueTotalCents" bigint,
-               "dueUnrealizedCount" integer, "dueUnrealizedNetCents" bigint, "goalsTargetTodayCents" bigint)
-LANGUAGE plpgsql STABLE AS $$
-BEGIN
-  RETURN QUERY EXECUTE format($q$
+CALL "M_PROC_declarer_traitement"(
+  'FUNC_MB_perspectives',
+  'profil text, jour date',
+  $$TABLE (id text, "capsCount" integer, "capsSumCents" bigint, "dueTotalCents" bigint,
+           "dueUnrealizedCount" integer, "dueUnrealizedNetCents" bigint, "goalsTargetTodayCents" bigint)$$,
+  $q$
     WITH v AS (SELECT DISTINCT m."budgetId" AS vie FROM "CL_bpm_compositions" m WHERE m.user_id = $1),
     l AS (SELECT k.id FROM "CL_cycle_links" k WHERE k.user_id = $1 AND "FUNC_CL_cycle_actif"(k.state) ORDER BY k.id LIMIT 1),
     o AS (SELECT min(c."ouvertDepuis") AS ouvert FROM "FUNC_CL_liaisons_cadre"($1, $2) c JOIN l ON l.id = c."cycleLinkId"),
@@ -67,135 +51,32 @@ BEGIN
     x AS (
       SELECT e.direction, e."plannedCents",
              EXISTS (SELECT 1 FROM "CL_closures" k JOIN l ON l.id = k."cycleLinkId"
-                     WHERE k.user_id = $1 AND outils."FUNC_dans_periode"(e."plannedDate", k."periodStart", k."periodEnd")) AS non_realise
+                     WHERE k.user_id = $1 AND "M_FUNC_dans_periode"(e."plannedDate", k."periodStart", k."periodEnd")) AS non_realise
       FROM f CROSS JOIN LATERAL "FUNC_MB_echeances"($1, f.debut, $2, $2) e
       WHERE NOT e.settled
     ),
     d AS (
-      SELECT outils."FUNC_arrondi"(coalesce(sum(%1$s) FILTER (WHERE NOT x.non_realise), 0), %2$s)::bigint AS solde,
+      SELECT (@somme_filtre(budget.soldePrevu ; NOT x.non_realise | montantPrevu => x."plannedCents", estEntree => (x.direction = 'income')::integer))::bigint AS solde,
              count(*) FILTER (WHERE x.non_realise)::integer AS nb,
-             outils."FUNC_arrondi"(coalesce(sum(%3$s), 0), %4$s)::bigint AS non_realise
+             (@somme(budget.nonRealiseSigne | montantPrevu => x."plannedCents", estEntree => (x.direction = 'income')::integer, estNonRealise => x.non_realise::integer))::bigint AS non_realise
       FROM x
     ),
     p AS (
       SELECT v.vie, count(c."capCents")::integer AS nb,
-             CASE WHEN count(c."capCents") > 0 THEN outils."FUNC_arrondi"(sum(%5$s), %6$s)::bigint END AS somme
+             CASE WHEN count(c."capCents") > 0 THEN (@somme_brute(cycle.sommeDesPlafonds | montant => c."capCents"))::bigint END AS somme
       FROM v LEFT JOIN "VIEW_MB_plafonds" c ON (c.user_id, c."budgetId") = ($1, v.vie)
       GROUP BY v.vie
     ),
     g AS (
-      SELECT outils."FUNC_arrondi"(coalesce(sum(%7$s), 0), %8$s)::bigint AS cibles
+      SELECT (@somme(patrimoine.ciblesDesObjectifs | montant => coalesce(o."targetTodayCents", 0)))::bigint AS cibles
       FROM "PT_life_goals" o WHERE o.user_id = $1 AND NOT coalesce(o.removed, false)
     )
     SELECT p.vie, p.nb, p.somme, d.solde, d.nb, d.non_realise, g.cibles
     FROM p CROSS JOIN d CROSS JOIN g
     ORDER BY 1
   $q$,
-    outils."FUNC_formule_appliquee"('budget.soldePrevu', ARRAY['montantPrevu', 'estEntree'], ARRAY['x."plannedCents"', '(x.direction = ''income'')::integer']),
-    coalesce(outils."FUNC_formule_decimales"('budget.soldePrevu')::text, 'NULL'),
-    outils."FUNC_formule_appliquee"('budget.nonRealiseSigne', ARRAY['montantPrevu', 'estEntree', 'estNonRealise'],
-      ARRAY['x."plannedCents"', '(x.direction = ''income'')::integer', 'x.non_realise::integer']),
-    coalesce(outils."FUNC_formule_decimales"('budget.nonRealiseSigne')::text, 'NULL'),
-    outils."FUNC_formule_appliquee"('cycle.sommeDesPlafonds', ARRAY['montant'], ARRAY['c."capCents"']),
-    coalesce(outils."FUNC_formule_decimales"('cycle.sommeDesPlafonds')::text, 'NULL'),
-    outils."FUNC_formule_appliquee"('patrimoine.ciblesDesObjectifs', ARRAY['montant'], ARRAY['coalesce(o."targetTodayCents", 0)']),
-    coalesce(outils."FUNC_formule_decimales"('patrimoine.ciblesDesObjectifs')::text, 'NULL'))
-  USING profil, jour;
-END $$;
+  '17-perspectives.sql'
+);
 
--- ===================================================================================================================
--- Procédures (mécanisme commun, voir 08-procedures.sql)
--- ===================================================================================================================
-
--- Entrées communes des perspectives : budgets (plafonds), mouvements et définitions récurrentes (poste, montants, dates),
--- postes du profil et son type d'utilisateur, compositions, liaisons, cycles et clôtures (plafonds figés),
--- imputations des mouvements de projet, le réglage des postes standards, puis les formules en vigueur.
-CREATE OR REPLACE FUNCTION "FUNC_MB_perspectives_entrees_communes"(profil text)
-RETURNS TABLE (sorte text, id text, valeurs text)
-LANGUAGE sql STABLE AS $$
-  SELECT x.sorte, x.id, x.valeurs FROM (
-    SELECT 'budget' AS sorte, b.id, row(b.role, b."parentBudgetId", b.name)::text AS valeurs
-    FROM "MB_budgets" b WHERE b.user_id = profil
-    UNION ALL
-    SELECT 'plafond', bc.id, row(bc."budgetId", bc."costCenterRef", bc."capCents", bc.state)::text
-    FROM "MB_budget_caps" bc WHERE bc.user_id = profil AND "FUNC_MB_plafond_actif"(bc.state)
-    UNION ALL
-    SELECT 'mouvement', o.id, row(o."budgetId", o.status, o.direction, o."amountCents", o."realizedAmountCents", o.date,
-                                  o."accountingDate", o."realizedDate", o."recurrenceId", o."occurrenceDate", o.label,
-                                  o."costCenterId", o."standardCostCenter", o."fundingSource")::text
-    FROM "MQ_operations" o WHERE o.user_id = profil
-    UNION ALL
-    SELECT 'recurrence', r.id, row(r."budgetId", r.direction, r."amountCents", r.cadence, r."firstDate", r."endDate",
-                                   r."cancelledAt", r.label, r."costCenterId", r."standardCostCenter")::text
-    FROM "MB_recurrences" r WHERE r.user_id = profil
-    UNION ALL
-    SELECT 'poste', c.id, row(c.label, c.direction, c.ord)::text FROM "MB_cost_centers" c WHERE c.user_id = profil
-    UNION ALL
-    SELECT 'utilisateur', u.id, row(u."userType")::text FROM "SY_users" u WHERE u.id = profil
-    UNION ALL
-    SELECT 'composition', m.id, row(m."budgetId")::text FROM "CL_bpm_compositions" m WHERE m.user_id = profil
-    UNION ALL
-    SELECT 'liaison', l.id, row(l."bpmCompositionId", l."anchorDay", l."startDate", l.state)::text
-    FROM "CL_cycle_links" l WHERE l.user_id = profil
-    UNION ALL
-    SELECT 'cycle', c.id, row(c."cycleLinkId", c."periodKey", c."idCycle")::text FROM "CL_cycles" c WHERE c.user_id = profil
-    UNION ALL
-    SELECT 'cloture', k.id, row(k."cycleLinkId", k."periodKey", k."capsFrozen")::text FROM "CL_closures" k WHERE k.user_id = profil
-    UNION ALL
-    SELECT 'plafond_cloture', cc.id, row(cc."closureId", cc."costCenterRef", cc."capCents")::text
-    FROM "CL_closure_caps" cc WHERE cc.user_id = profil
-    UNION ALL
-    SELECT 'imputation', i.id, row(i."budgetId", i."parentBudgetId", i."effectiveFundingSource", i."effectiveAccountingDate")::text
-    FROM "VIEW_MP_imputations" i WHERE i.user_id = profil
-    UNION ALL
-    SELECT 'objectif', o.id, row(o."targetTodayCents", o.removed)::text FROM "PT_life_goals" o WHERE o.user_id = profil
-    UNION ALL
-    SELECT 'reglage', r.cle, outils."FUNC_reglage"(r.cle)::text
-    FROM unnest(ARRAY['budget.centresStandards', 'bpm.chargesIndispensables']) AS r(cle)
-    UNION ALL
-    SELECT 'formule', f.cle, outils."FUNC_formule_sql"(f.cle)
-    FROM unnest(ARRAY['budget.soldePrevu', 'budget.nonRealiseSigne', 'cycle.sommeDesPlafonds', 'patrimoine.ciblesDesObjectifs']) AS f(cle)
-  ) x
-  ORDER BY x.sorte, x.id $$;
-
-CREATE OR REPLACE FUNCTION "FUNC_MB_impact_entrees"(profil text)
-RETURNS TABLE (sorte text, id text, valeurs text)
-LANGUAGE sql STABLE AS $$ SELECT e.sorte, e.id, e.valeurs FROM "FUNC_MB_perspectives_entrees_communes"(profil) e $$;
-
-CREATE OR REPLACE FUNCTION "FUNC_MB_perspectives_entrees"(profil text)
-RETURNS TABLE (sorte text, id text, valeurs text)
-LANGUAGE sql STABLE AS $$ SELECT e.sorte, e.id, e.valeurs FROM "FUNC_MB_perspectives_entrees_communes"(profil) e $$;
-
--- Tables des entrées enregistrées et des résultats enregistrés (mêmes colonnes que les fonctions de calcul).
-CREATE TABLE IF NOT EXISTS "MB_ent_impact" (
-  user_id text NOT NULL, sorte text NOT NULL, id text NOT NULL, valeurs text, PRIMARY KEY (user_id, sorte, id));
-CREATE TABLE IF NOT EXISTS "MB_res_impact" (
-  user_id text NOT NULL, id text NOT NULL, "periodKey" text, "budgetId" text, "receivedCents" bigint, "spentCents" bigint, "netCents" bigint, "toReceiveCents" bigint, "toPayCents" bigint, "expectedNetCents" bigint,
-  PRIMARY KEY (user_id, id));
-CREATE TABLE IF NOT EXISTS "MB_ent_perspectives" (
-  user_id text NOT NULL, sorte text NOT NULL, id text NOT NULL, valeurs text, PRIMARY KEY (user_id, sorte, id));
-CREATE TABLE IF NOT EXISTS "MB_res_perspectives" (
-  user_id text NOT NULL, id text NOT NULL, "capsCount" integer, "capsSumCents" bigint, "dueTotalCents" bigint, "dueUnrealizedCount" integer, "dueUnrealizedNetCents" bigint, "goalsTargetTodayCents" bigint,
-  PRIMARY KEY (user_id, id));
-
-CALL outils."PROC_declarer_famille"('perspectives',
-  $e$SELECT md5(coalesce(string_agg(e::text, '|' ORDER BY e.sorte, e.id), '')) FROM "FUNC_MB_perspectives_entrees_communes"($1) e$e$,
-  '17-perspectives.sql');
-
-CALL outils."PROC_declarer_procedure"('PROC_MB_impact', 'MB', 'impact', 50, ARRAY['perspectives'], '17-perspectives.sql');
--- Impact de chaque budget dans chaque période lisible du cycle (calcul : "FUNC_MB_impact").
-CREATE OR REPLACE PROCEDURE "PROC_MB_impact"(profil text, jour date, mode text,
-  INOUT resultat refcursor DEFAULT NULL, INOUT issue text DEFAULT NULL, INOUT empreinte text DEFAULT NULL)
-LANGUAGE plpgsql AS $$
-BEGIN
-  CALL outils."PROC_executer_traitement"('PROC_MB_impact', profil, jour, mode, resultat, issue, empreinte);
-END $$;
-
-CALL outils."PROC_declarer_procedure"('PROC_MB_perspectives', 'MB', 'perspectives', 60, ARRAY['perspectives'], '17-perspectives.sql');
--- Perspectives du budget de vie (plafonds, échéances à régler) (calcul : "FUNC_MB_perspectives").
-CREATE OR REPLACE PROCEDURE "PROC_MB_perspectives"(profil text, jour date, mode text,
-  INOUT resultat refcursor DEFAULT NULL, INOUT issue text DEFAULT NULL, INOUT empreinte text DEFAULT NULL)
-LANGUAGE plpgsql AS $$
-BEGIN
-  CALL outils."PROC_executer_traitement"('PROC_MB_perspectives', profil, jour, mode, resultat, issue, empreinte);
-END $$;
+CALL "M_PROC_declarer_procedure"('MB', 'impact', 50, '17-perspectives.sql', p_lecture => 'impactBudgets');
+CALL "M_PROC_declarer_procedure"('MB', 'perspectives', 60, '17-perspectives.sql', p_lecture => 'perspectives');

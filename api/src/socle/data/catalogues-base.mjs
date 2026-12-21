@@ -42,18 +42,18 @@ export async function chargerCataloguesBase(pool) {
   const client = await pool.connect();
   try {
     await client.query('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY');
-    const etatsRes = await client.query('SELECT entite, "table", champ, code, "cleListe", libelle, groupes, ordre, initial, terminal FROM "PARAM_etats" ORDER BY "table", champ, ordre');
-    const transitionsRes = await client.query('SELECT "table", champ, depuis, vers, condition FROM "PARAM_transitions" ORDER BY "table", champ, depuis, vers');
-    const diagnosticsRes = await client.query('SELECT cle, domaine, famille, titre, ou, priorite, ton, "cleTexte", cible, quand, formule, reglage, source, actif FROM "PARAM_diagnostics" ORDER BY domaine, priorite');
-    const formulesRes = await client.query('SELECT cle, formule, "sql", origine, sorte, decimales, entrees FROM "PARAM_formules" WHERE origine ORDER BY cle');
-    const reglagesRes = await client.query('SELECT cle, type, portee, origine FROM "PARAM_reglages" ORDER BY cle');
-    const listesRes = await client.query('SELECT cle, famille, libelle_liste, ordre_liste, code, libelle, ordre, table_etat, champ_etat, application FROM "PARAM_listes" ORDER BY ordre_liste, ordre');
-    const entitesRes = await client.query('SELECT table_name, obligatoires, parent FROM "PARAM_entites" ORDER BY table_name');
-    const relationsRes = await client.query('SELECT nom, table_name, field_key, column_name, target_table FROM "PARAM_relations" ORDER BY nom');
+    const etatsRes = await client.query('SELECT entite, "table", champ, code, "cleListe", libelle, groupes, ordre, initial, terminal FROM "M_etats" ORDER BY "table", champ, ordre');
+    const transitionsRes = await client.query('SELECT "table", champ, depuis, vers, condition FROM "M_transitions" ORDER BY "table", champ, depuis, vers');
+    const diagnosticsRes = await client.query('SELECT cle, domaine, famille, titre, ou, priorite, ton, "cleTexte", cible, quand, formule, reglage, source, actif FROM "M_diagnostics" ORDER BY domaine, priorite');
+    const formulesRes = await client.query('SELECT cle, formule, "sql", origine, sorte, decimales, entrees FROM "M_formules" WHERE origine ORDER BY cle');
+    const reglagesRes = await client.query('SELECT cle, type, portee, origine FROM "M_reglages" ORDER BY cle');
+    const listesRes = await client.query('SELECT cle, famille, libelle_liste, ordre_liste, code, libelle, ordre, table_etat, champ_etat, application FROM "M_listes" ORDER BY ordre_liste, ordre');
+    const entitesRes = await client.query('SELECT table_name, obligatoires, parent FROM "M_entites" ORDER BY table_name');
+    const relationsRes = await client.query('SELECT nom, table_name, field_key, column_name, target_table FROM "M_relations" ORDER BY nom');
     const grapheCapRes = await client.query(`SELECT
-      to_regprocedure('outils."FUNC_graphe_sql"(text)') IS NOT NULL AS has_graphe,
-      to_regclass('"PARAM_procedures"') IS NOT NULL AS has_procs,
-      EXISTS (SELECT 1 FROM "PARAM_lectures" LIMIT 1) AS has_lectures`);
+      to_regprocedure('"M_FUNC_graphe_sql"(text)') IS NOT NULL AS has_graphe,
+      to_regclass('"M_procedures"') IS NOT NULL AS has_procs,
+      EXISTS (SELECT 1 FROM "M_lectures" LIMIT 1) AS has_lectures`);
 
     let dependancesLectures = null;
     const cap = grapheCapRes.rows[0];
@@ -63,9 +63,9 @@ export async function chargerCataloguesBase(pool) {
                CASE WHEN l.procedure IS NULL THEN g.tables_lues ELSE p."tablesLues" END AS "tablesLues",
                CASE WHEN l.procedure IS NULL THEN g.formules_lues ELSE p."formulesLues" END AS "formulesLues",
                CASE WHEN l.procedure IS NULL THEN g.reglages_lus ELSE p."reglagesLus" END AS "reglagesLus"
-        FROM "PARAM_lectures" l
-        LEFT JOIN "PARAM_procedures" p ON p.nom = l.procedure
-        LEFT JOIN LATERAL outils."FUNC_graphe_sql"(l.texte) g ON l.procedure IS NULL
+        FROM "M_lectures" l
+        LEFT JOIN "M_procedures" p ON p.nom = l.procedure
+        LEFT JOIN LATERAL "M_FUNC_graphe_sql"(l.texte) g ON l.procedure IS NULL
         ORDER BY l.nom COLLATE "C"
       `);
       if (depRows.length && depRows.every((r) => r.tablesLues?.length)) {

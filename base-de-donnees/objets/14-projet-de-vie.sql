@@ -1,14 +1,5 @@
--- Gestion du projet de vie (page /api/bpm/life) : le cycle en cours, les charges indispensables et courantes, les
--- échéances à traiter, les résultats des cycles et les projets financés, calculés par la base. Le site présente les lignes et les chiffres rendus ici, sans calcul.
--- Mécanisme commun des procédures : voir 08-procedures.sql et docs/PROCEDURES.md.
+-- Gestion du projet de vie (page /api/bpm/life, section CL_).
 
--- ===================================================================================================================
--- Lignes prévues du cycle de vie (délégation au cadre unique FUNC_MB_lignes_prevues_cadre en portée 'cycle')
--- Le cadre des périodes est fourni par 07-cycles.sql (FUNC_CL_liaisons_cadre / FUNC_CL_cadre_periodes).
--- ===================================================================================================================
-
--- Lignes prévues du budget de vie et de tous ses budgets de projet, de la première période lisible (ou ouverture)
--- jusqu'à la fin des échéances à traiter (jour + 7).
 CREATE OR REPLACE FUNCTION "FUNC_CL_vie_lignes"(profil text, jour date)
 RETURNS TABLE (id text, "budgetId" text, projet boolean, direction text, "plannedDate" date, "plannedCents" bigint,
                "realizedDate" date, "realizedCents" bigint, settled boolean, status text, ref text, nature text,
@@ -23,14 +14,6 @@ LANGUAGE sql STABLE AS $$
     greatest("FUNC_CL_periode_fin"(c.courant, c.ancrage), c."ouvertJusqua"),
     jour, 'cycle') l $$;
 
--- ===================================================================================================================
--- Calculs de la page
--- ===================================================================================================================
-
--- Cycle en cours, pour chaque période lisible : les entrées prévues de la période (combien, combien reçues, l'écart
--- reçu − prévu des reçues, celles reçues d'avance dans un cycle antérieur), les échéances restées sans règlement à la
--- clôture (entrées et charges), les entrées en retard qui concernent la période (la courante reprend les retards des
--- périodes non closes qui la précèdent), et le nombre de périodes terminées à clore. Lignes du budget de vie seules.
 CREATE OR REPLACE FUNCTION "FUNC_CL_vie_cycle"(profil text, jour date)
 RETURNS TABLE (id text, "periodKey" text, "incomeCount" integer, "receivedCount" integer, "incomeGapCents" bigint,
                "advanceReceivedCount" integer, "unrealizedIncomeCents" bigint, "unrealizedIncomeCount" integer,
@@ -57,20 +40,12 @@ LANGUAGE sql STABLE AS $$
   FROM c
   LEFT JOIN l ON true
   CROSS JOIN LATERAL (
-    SELECT outils."FUNC_dans_periode"(l."plannedDate", c."periodStart", c."periodEnd") AS dedans,
-           l.status = 'late' AND outils."FUNC_dans_periode"(l."plannedDate", c."ouvertDepuis", c."ouvertJusqua")
+    SELECT "M_FUNC_dans_periode"(l."plannedDate", c."periodStart", c."periodEnd") AS dedans,
+           l.status = 'late' AND "M_FUNC_dans_periode"(l."plannedDate", c."ouvertDepuis", c."ouvertJusqua")
              AND l."plannedDate" <= c."periodEnd" AND (c.courante OR l."plannedDate" >= c."periodStart") AS retard
   ) p
   GROUP BY c."periodKey" $$;
 
--- Charges indispensables et courantes, pour chaque période lisible et chaque nature : une ligne par poste (réglé dans
--- la période à sa date réelle, reste à payer des échéances ouvertes de la période, prévu, plafond du budget de vie,
--- engagé = réglé + reste, marge, dépassement, retards qui concernent la période, échéances), puis une ligne de
--- total (poste vide) : sommes de la nature, plafonds et marges des seuls postes plafonnés, nombre de postes au-delà
--- du plafond, écart réglé − prévu des échéances réglées, réglé dans la période pour des échéances d'autres cycles ;
--- enfin, hors période (identifiant « moyenne|nature »), la moyenne mensuelle des charges récurrentes actives. Les postes de la nature (fiches personnelles et
--- postes standard du réglage budget.centresStandards ouverts au type du profil) sont listés même sans ligne ; un
--- poste sans montant ni plafond n'est pas rendu.
 CREATE OR REPLACE FUNCTION "FUNC_CL_vie_natures"(profil text, jour date)
 RETURNS TABLE (id text, "periodKey" text, nature text, ref text, "paidCents" bigint, "toPayCents" bigint, "plannedCents" bigint,
                "capCents" bigint, "engagedCents" bigint, "marginCents" bigint, over boolean, "overCount" integer,
@@ -81,7 +56,6 @@ LANGUAGE sql STABLE AS $$
   WITH c AS (SELECT x."periodKey", x."periodStart", x."periodEnd", x.courante, x."ouvertDepuis", x."ouvertJusqua", x.vie
              FROM "FUNC_CL_cadre_periodes"(profil, jour) x),
   natureDe AS (SELECT 'indispensable'::text AS nature UNION ALL SELECT 'courante'),
-  -- Postes de charge du profil, avec leur nature.
   postes AS (
     SELECT p.ref, "FUNC_MB_nature_charge"('charge', p.ref, false, false) AS nature
     FROM "FUNC_MB_postes_profil"(profil, 'charge') p
@@ -93,7 +67,6 @@ LANGUAGE sql STABLE AS $$
     WHERE "FUNC_MB_plafond_actif"(cap.state) AND cap."capCents" IS NOT NULL
   ),
   prevues AS (SELECT x.* FROM "FUNC_CL_vie_lignes"(profil, jour) x WHERE NOT x.projet AND x.direction = 'charge'),
-  -- Charges réglées du budget de vie, à leur date réelle (date prévue gardée pour les règlements d'autres cycles).
   avecNature AS (
     SELECT o.id, o.date AS prevue, o."realizedDate", o."realizedAmountCents" AS cents,
            "FUNC_MB_ref_poste"(o."costCenterId", o."standardCostCenter") AS ref,
@@ -102,12 +75,11 @@ LANGUAGE sql STABLE AS $$
     JOIN "MQ_operations" o ON o.user_id = profil AND o."budgetId" = v.vie
     WHERE o.direction = 'charge' AND "FUNC_MQ_mouvement_regle"(o.status)
   ),
-  -- Par période, nature et poste : les sommes des lignes.
   parPoste AS (
     SELECT c."periodKey", n.nature, x.ref,
            (SELECT coalesce(sum(a.cents), 0) FROM avecNature a
             WHERE a.nature = n.nature AND a.ref IS NOT DISTINCT FROM x.ref
-              AND outils."FUNC_dans_periode"(a."realizedDate", c."periodStart", c."periodEnd"))::bigint AS paye,
+              AND "M_FUNC_dans_periode"(a."realizedDate", c."periodStart", c."periodEnd"))::bigint AS paye,
            coalesce(sum(l."plannedCents") FILTER (WHERE l.dedans AND l.status IN ('late', 'due', 'pending')), 0)::bigint AS reste,
            coalesce(sum(l."plannedCents") FILTER (WHERE l.dedans), 0)::bigint AS prevu,
            count(*) FILTER (WHERE l.dedans)::integer AS lignes,
@@ -118,14 +90,14 @@ LANGUAGE sql STABLE AS $$
       SELECT p.ref FROM postes p WHERE p.nature = n.nature
       UNION
       SELECT a.ref FROM avecNature a
-      WHERE a.nature = n.nature AND outils."FUNC_dans_periode"(a."realizedDate", c."periodStart", c."periodEnd")
+      WHERE a.nature = n.nature AND "M_FUNC_dans_periode"(a."realizedDate", c."periodStart", c."periodEnd")
       UNION
       SELECT l.ref FROM prevues l
-      WHERE l.nature = n.nature AND outils."FUNC_dans_periode"(l."plannedDate", c."periodStart", c."periodEnd")
+      WHERE l.nature = n.nature AND "M_FUNC_dans_periode"(l."plannedDate", c."periodStart", c."periodEnd")
     ) x
     LEFT JOIN LATERAL (
-      SELECT l.*, outils."FUNC_dans_periode"(l."plannedDate", c."periodStart", c."periodEnd") AS dedans,
-             NOT l.settled AND outils."FUNC_dans_periode"(l."plannedDate", c."ouvertDepuis", c."ouvertJusqua")
+      SELECT l.*, "M_FUNC_dans_periode"(l."plannedDate", c."periodStart", c."periodEnd") AS dedans,
+             NOT l.settled AND "M_FUNC_dans_periode"(l."plannedDate", c."ouvertDepuis", c."ouvertJusqua")
                AND l."plannedDate" <= c."periodEnd" AND (c.courante OR l."plannedDate" >= c."periodStart") AS retard
       FROM prevues l WHERE l.nature = n.nature AND l.ref IS NOT DISTINCT FROM x.ref
     ) l ON true
@@ -139,14 +111,13 @@ LANGUAGE sql STABLE AS $$
     LEFT JOIN plafonds k ON k.ref = p.ref
     WHERE p.paye <> 0 OR p.reste <> 0 OR p.prevu <> 0 OR k.cents IS NOT NULL
   ),
-  -- Totaux de la nature : sur toutes ses lignes de la période (pas seulement les postes rendus).
   totaux AS (
     SELECT c."periodKey", n.nature,
            (SELECT coalesce(sum(a.cents), 0) FROM avecNature a
-            WHERE a.nature = n.nature AND outils."FUNC_dans_periode"(a."realizedDate", c."periodStart", c."periodEnd"))::bigint AS paye,
+            WHERE a.nature = n.nature AND "M_FUNC_dans_periode"(a."realizedDate", c."periodStart", c."periodEnd"))::bigint AS paye,
            (SELECT coalesce(sum(a.cents), 0) FROM avecNature a
-            WHERE a.nature = n.nature AND outils."FUNC_dans_periode"(a."realizedDate", c."periodStart", c."periodEnd")
-              AND NOT outils."FUNC_dans_periode"(a.prevue, c."periodStart", c."periodEnd"))::bigint AS autres,
+            WHERE a.nature = n.nature AND "M_FUNC_dans_periode"(a."realizedDate", c."periodStart", c."periodEnd")
+              AND NOT "M_FUNC_dans_periode"(a.prevue, c."periodStart", c."periodEnd"))::bigint AS autres,
            coalesce(sum(l."plannedCents") FILTER (WHERE l.dedans AND l.status IN ('late', 'due', 'pending')), 0)::bigint AS reste,
            coalesce(sum(l."plannedCents") FILTER (WHERE l.dedans), 0)::bigint AS prevu,
            count(*) FILTER (WHERE l.dedans)::integer AS lignes,
@@ -158,15 +129,13 @@ LANGUAGE sql STABLE AS $$
     FROM c
     CROSS JOIN natureDe n
     LEFT JOIN LATERAL (
-      SELECT l.*, outils."FUNC_dans_periode"(l."plannedDate", c."periodStart", c."periodEnd") AS dedans,
-             NOT l.settled AND outils."FUNC_dans_periode"(l."plannedDate", c."ouvertDepuis", c."ouvertJusqua")
+      SELECT l.*, "M_FUNC_dans_periode"(l."plannedDate", c."periodStart", c."periodEnd") AS dedans,
+             NOT l.settled AND "M_FUNC_dans_periode"(l."plannedDate", c."ouvertDepuis", c."ouvertJusqua")
                AND l."plannedDate" <= c."periodEnd" AND (c.courante OR l."plannedDate" >= c."periodStart") AS retard
       FROM prevues l WHERE l.nature = n.nature
     ) l ON true
     GROUP BY c."periodKey", c."periodStart", c."periodEnd", n.nature
   ),
-  -- Moyenne mensuelle des charges récurrentes actives du budget de vie de la composition, par nature (même sans
-  -- cycle configuré).
   moyennes AS (
     SELECT n.nature, coalesce(sum("FUNC_MB_moyenne_mensuelle"(r."amountCents", r.cadence)), 0)::bigint AS cents
     FROM natureDe n
@@ -196,9 +165,6 @@ LANGUAGE sql STABLE AS $$
          NULL, NULL, NULL, m.cents
   FROM moyennes m $$;
 
--- Échéances à traiter : les échéances non réglées du budget de vie et des budgets de projet qu'il finance, de la
--- première période non close (ou du jour) à sept jours après le jour, en retard, du jour ou à venir — combien
--- d'entrées et de charges, leurs montants prévus, combien en retard, combien viennent des projets.
 CREATE OR REPLACE FUNCTION "FUNC_CL_vie_a_traiter"(profil text, jour date)
 RETURNS TABLE (id text, "incomeCount" integer, "chargeCount" integer, "incomeCents" bigint, "chargeCents" bigint,
                "lateCount" integer, "projectCount" integer)
@@ -208,7 +174,7 @@ LANGUAGE sql STABLE AS $$
     SELECT x.direction, x."plannedCents", x.status, x.projet
     FROM c
     JOIN "FUNC_CL_vie_lignes"(profil, jour) x
-      ON outils."FUNC_dans_periode"(x."plannedDate", c."ouvertDepuis", c."ouvertJusqua")
+      ON "M_FUNC_dans_periode"(x."plannedDate", c."ouvertDepuis", c."ouvertJusqua")
     WHERE NOT x.settled AND x.status IN ('late', 'due', 'pending')
   )
   SELECT 'a-traiter'::text, count(*) FILTER (WHERE l.direction = 'income')::integer,
@@ -219,22 +185,12 @@ LANGUAGE sql STABLE AS $$
          count(*) FILTER (WHERE l.projet)::integer
   FROM l $$;
 
-
-
--- Résultats des cycles : chaque clôture de chaque liaison de cycle du profil, jugée sur son épargne visée — le montant
--- par période de l'objectif d'excédent pour une période à partir de son début ("FUNC_MB_progression_excedent"),
--- sinon l'épargne visée figée à la clôture (colonne de la clôture, ou à défaut celle de son bilan enregistré),
--- sinon l'épargne visée du budget de vie de la composition. Le cycle atteint son épargne visée quand son résultat
--- en atteint la part réglée (seuil.epargne.atteinte, en %). Une ligne de total par liaison : nombre de clôtures,
--- nombre qui atteignent l'épargne visée, total et moyenne des résultats (formules de Réglages).
--- La clôture est reliée à sa liaison puis à la composition qui donne le budget de vie ; l'objectif d'excédent n'existe
--- que pour un budget qui en a un, d'où la jointure ouverte.
-CREATE OR REPLACE FUNCTION "FUNC_CL_vie_resultats"(profil text, jour date)
-RETURNS TABLE (id text, "cycleLinkId" text, "periodKey" text, "targetCents" bigint, "meetsTarget" boolean,
-               count integer, "metCount" integer, "totalCents" bigint, "averageCents" bigint)
-LANGUAGE plpgsql STABLE AS $$
-BEGIN
-  RETURN QUERY EXECUTE format($q$
+CALL "M_PROC_declarer_traitement"(
+  'FUNC_CL_vie_resultats',
+  'profil text, jour date',
+  $$TABLE (id text, "cycleLinkId" text, "periodKey" text, "targetCents" bigint, "meetsTarget" boolean,
+           count integer, "metCount" integer, "totalCents" bigint, "averageCents" bigint)$$,
+  $q$
     WITH l AS (
       SELECT l.id AS lien, m."budgetId" AS vie, b."savingsTargetCents" AS epargne,
              (b."surplusTargetCents" IS NOT NULL AND b."surplusPeriods" IS NOT NULL AND b."surplusStartKey" IS NOT NULL) AS excedent
@@ -246,52 +202,41 @@ BEGIN
     k AS (
       SELECT k.id, l.lien, k."periodKey", k."resultCents" AS resultat,
              CASE WHEN l.excedent AND k."periodKey" >= p."startKey" THEN p."perPeriodCents"
-                  WHEN k."savingsTargetCents" IS NOT NULL OR 'savingsTargetCents' = ANY (coalesce(km.null_fields, '{}'::text[]))
+                  WHEN k."savingsTargetCents" IS NOT NULL OR "M_FUNC_champ_efface"('CL_closures', k.id, 'savingsTargetCents')
                     THEN k."savingsTargetCents"
                   ELSE l.epargne END AS cible
       FROM l
       JOIN "CL_closures" k ON k.user_id = $1 AND k."cycleLinkId" = l.lien
-      LEFT JOIN "PARAM_objet_meta" km ON km.table_name = 'CL_closures' AND km.object_id = k.id
       LEFT JOIN "FUNC_MB_progression_excedent"($1, $2) p ON p.id = l.vie || '|' || l.lien
     ),
     r AS (
       SELECT k.id, k.lien, k."periodKey", k.resultat, k.cible,
              CASE WHEN k.cible IS NOT NULL
-                  THEN k.resultat * 100 >= k.cible * outils."FUNC_reglage_entier"('seuil.epargne.atteinte', $1) END AS atteint
+                  THEN k.resultat * 100 >= k.cible * "M_FUNC_reglage_entier"('seuil.epargne.atteinte', $1) END AS atteint
       FROM k
     ),
     t AS (
       SELECT l.lien, count(r.id)::integer AS nombre, count(r.id) FILTER (WHERE r.atteint)::integer AS atteints,
-             outils."FUNC_arrondi"(coalesce(sum(%1$s), 0), %2$s)::bigint AS total
+             (@somme(cycle.totalDesResultats | montant => r.resultat))::bigint AS total
       FROM l LEFT JOIN r ON r.lien = l.lien
       GROUP BY l.lien
     )
     SELECT r.id, r.lien, r."periodKey", r.cible, r.atteint, NULL::integer, NULL::integer, NULL::bigint, NULL::bigint
     FROM r
     UNION ALL
-    SELECT 'total|' || t.lien, t.lien, NULL, NULL, NULL, t.nombre, t.atteints, t.total, (%3$s)::bigint
+    SELECT 'total|' || t.lien, t.lien, NULL, NULL, NULL, t.nombre, t.atteints, t.total,
+           (@formule(cycle.moyenneDesResultats | total => t.total, cycles => t.nombre))::bigint
     FROM t
     ORDER BY 1
   $q$,
-    outils."FUNC_formule_appliquee"('cycle.totalDesResultats', ARRAY['montant'], ARRAY['r.resultat']),
-    coalesce(outils."FUNC_formule_decimales"('cycle.totalDesResultats')::text, 'NULL'),
-    outils."FUNC_formule_arrondie"('cycle.moyenneDesResultats', ARRAY['total', 'cycles'], ARRAY['t.total', 't.nombre']))
-  USING profil, jour;
-END $$;
+  '14-projet-de-vie.sql'
+);
 
--- Projets financés par le budget de vie : ce que chaque projet a réglé dans chaque période lisible (dépenses validées
--- imputées au cycle, à leur date d'imputation, "FUNC_MB_lignes_reglees"), et une ligne pour ce que les projets
--- financés par le patrimoine ont réglé en tout (réglé du financement, "FUNC_FN_enveloppes", formule de Réglages).
--- Les projets sont les budgets de projet rattachés au budget de vie de la composition du profil.
-CREATE OR REPLACE FUNCTION "FUNC_CL_vie_projets"(profil text, jour date)
-RETURNS TABLE (id text, "periodKey" text, "budgetId" text, "periodPaidCents" bigint, "paidFromWealthCents" bigint)
-LANGUAGE plpgsql STABLE AS $$
-DECLARE
-  financee constant text[] := ARRAY['depense', 'financeParLeCycle', 'financeParLePatrimoine'];
-  financee_sql constant text[] := ARRAY['f."paidCents"', '(e."fundingSource" = ''cycle'')::integer',
-                                        '(e."fundingSource" = ''patrimoine'')::integer'];
-BEGIN
-  RETURN QUERY EXECUTE format($q$
+CALL "M_PROC_declarer_traitement"(
+  'FUNC_CL_vie_projets',
+  'profil text, jour date',
+  $$TABLE (id text, "periodKey" text, "budgetId" text, "periodPaidCents" bigint, "paidFromWealthCents" bigint)$$,
+  $q$
     WITH p AS (SELECT DISTINCT x."periodKey", x."periodStart", x."periodEnd", x.vie FROM "FUNC_CL_cadre_periodes"($1, $2) x),
     r AS (
       SELECT p."periodKey", l."budgetId", sum(l."realizedCents")::bigint AS regle
@@ -304,220 +249,18 @@ BEGIN
     FROM r
     UNION ALL
     SELECT 'patrimoine|' || v.vie, NULL, v.vie, NULL,
-           outils."FUNC_arrondi"(coalesce(sum(%1$s), 0), %2$s)::bigint
+           (@somme(financement.regleHorsCycle | depense => f."paidCents", financeParLeCycle => (e."fundingSource" = 'cycle')::integer, financeParLePatrimoine => (e."fundingSource" = 'patrimoine')::integer))::bigint
     FROM v
     LEFT JOIN LATERAL "FUNC_MB_budgets_cycle"($1, v.vie, false, false) e ON true
     LEFT JOIN "FUNC_FN_enveloppes"($1, $2) f ON f.id = e."envelopeId"
     GROUP BY v.vie
     ORDER BY 1
   $q$,
-    outils."FUNC_formule_appliquee"('financement.regleHorsCycle', financee, financee_sql),
-    coalesce(outils."FUNC_formule_decimales"('financement.regleHorsCycle')::text, 'NULL'))
-  USING profil, jour;
-END $$;
+  '14-projet-de-vie.sql'
+);
 
--- ===================================================================================================================
--- Procédures (mécanisme commun, voir 08-procedures.sql)
--- ===================================================================================================================
-
--- Entrées communes de la page projet de vie : tout ce qui change ses chiffres, une ligne par objet lu (sorte,
--- identifiant, valeurs), dans un ordre fixe — budgets (plafonds compris), mouvements, récurrences, liaisons de cycle,
--- compositions, clôtures, postes, type du profil —, puis les réglages en vigueur (charges indispensables, postes
--- standard).
-CREATE OR REPLACE FUNCTION "FUNC_CL_vie_entrees_communes"(profil text)
-RETURNS TABLE (sorte text, id text, valeurs text)
-LANGUAGE sql STABLE AS $$
-  SELECT x.sorte, x.id, x.valeurs FROM (
-    SELECT 'budget' AS sorte, b.id, row(b.role, b."parentBudgetId", b."coreProjectId")::text AS valeurs
-    FROM "MB_budgets" b WHERE b.user_id = profil
-    UNION ALL
-    SELECT 'plafond', bc.id, row(bc."budgetId", bc."costCenterRef", bc."capCents", bc.state)::text
-    FROM "MB_budget_caps" bc WHERE bc.user_id = profil AND "FUNC_MB_plafond_actif"(bc.state)
-    UNION ALL
-    SELECT 'projet', p.id, row(p."envelopeId")::text FROM "MP_core_projects" p WHERE p.user_id = profil
-    UNION ALL
-    SELECT 'enveloppe', e.id, row(e."fundingSource")::text FROM "FN_envelopes" e WHERE e.user_id = profil
-    UNION ALL
-    SELECT 'mouvement', o.id, row(o."budgetId", o.status, o.direction, o."amountCents", o."realizedAmountCents", o.date,
-                                  o."realizedDate", o."recurrenceId", o."occurrenceDate", o."fundingSource",
-                                  o."plannedFundingSource", o."costCenterId", o."standardCostCenter")::text
-    FROM "MQ_operations" o WHERE o.user_id = profil
-    UNION ALL
-    SELECT 'recurrence', r.id, row(r."budgetId", r.direction, r."amountCents", r.cadence, r."firstDate", r."endDate",
-                                   r."cancelledAt", r."plannedFundingSource", r."costCenterId", r."standardCostCenter")::text
-    FROM "MB_recurrences" r WHERE r.user_id = profil
-    UNION ALL
-    SELECT 'liaison', l.id, row(l."anchorDay", l."startDate", l.state, l."bpmCompositionId")::text
-    FROM "CL_cycle_links" l WHERE l.user_id = profil
-    UNION ALL
-    SELECT 'composition', m.id, row(m."budgetId")::text FROM "CL_bpm_compositions" m WHERE m.user_id = profil
-    UNION ALL
-    SELECT 'cloture', k.id, row(k."cycleLinkId", k."periodKey", k."periodStart", k."periodEnd")::text
-    FROM "CL_closures" k WHERE k.user_id = profil
-    UNION ALL
-    SELECT 'poste', c.id, row(c.direction)::text FROM "MB_cost_centers" c WHERE c.user_id = profil
-    UNION ALL
-    SELECT 'utilisateur', u.id, row(u."userType")::text FROM "SY_users" u WHERE u.id = profil
-    UNION ALL
-    SELECT 'reglage', g.cle, outils."FUNC_reglage"(g.cle)::text
-    FROM unnest(ARRAY['bpm.chargesIndispensables', 'budget.centresStandards']) AS g(cle)
-  ) x
-  ORDER BY x.sorte, x.id $$;
-
-CREATE OR REPLACE FUNCTION "FUNC_CL_vie_cycle_entrees"(profil text)
-RETURNS TABLE (sorte text, id text, valeurs text)
-LANGUAGE sql STABLE AS $$ SELECT e.sorte, e.id, e.valeurs FROM "FUNC_CL_vie_entrees_communes"(profil) e $$;
-
-CREATE OR REPLACE FUNCTION "FUNC_CL_vie_natures_entrees"(profil text)
-RETURNS TABLE (sorte text, id text, valeurs text)
-LANGUAGE sql STABLE AS $$ SELECT e.sorte, e.id, e.valeurs FROM "FUNC_CL_vie_entrees_communes"(profil) e $$;
-
-CREATE OR REPLACE FUNCTION "FUNC_CL_vie_a_traiter_entrees"(profil text)
-RETURNS TABLE (sorte text, id text, valeurs text)
-LANGUAGE sql STABLE AS $$ SELECT e.sorte, e.id, e.valeurs FROM "FUNC_CL_vie_entrees_communes"(profil) e $$;
-
-CREATE OR REPLACE FUNCTION "FUNC_CL_vie_resultats_entrees"(profil text)
-RETURNS TABLE (sorte text, id text, valeurs text)
-LANGUAGE sql STABLE AS $$
-  SELECT x.sorte, x.id, x.valeurs FROM (
-    SELECT 'budget' AS sorte, b.id, row(b.role, b."savingsTargetCents", b."surplusTargetCents", b."surplusPeriods", b."surplusStartKey")::text AS valeurs FROM "MB_budgets" b WHERE b.user_id = profil
-    UNION ALL
-    SELECT 'liaison', l.id, row(l."bpmCompositionId")::text FROM "CL_cycle_links" l WHERE l.user_id = profil
-    UNION ALL
-    SELECT 'composition', m.id, row(m."budgetId")::text FROM "CL_bpm_compositions" m WHERE m.user_id = profil
-    UNION ALL
-    SELECT 'cloture', k.id, row(k."cycleLinkId", k."periodKey", k."resultCents", k."savingsTargetCents",
-                                'savingsTargetCents' = ANY (coalesce(km.null_fields, '{}'::text[])))::text
-    FROM "CL_closures" k
-    LEFT JOIN "PARAM_objet_meta" km ON km.table_name = 'CL_closures' AND km.object_id = k.id
-    WHERE k.user_id = profil
-    UNION ALL
-    SELECT 'excedent:' || e.sorte, e.id, e.valeurs FROM "FUNC_MB_progression_excedent_entrees"(profil) e
-    UNION ALL
-    SELECT 'reglage', 'seuil.epargne.atteinte', outils."FUNC_reglage_entier"('seuil.epargne.atteinte', profil)::text
-    UNION ALL
-    SELECT 'formule', f.cle, outils."FUNC_formule_sql"(f.cle)
-    FROM unnest(ARRAY['cycle.totalDesResultats', 'cycle.moyenneDesResultats']) AS f(cle)
-  ) x
-  ORDER BY x.sorte, x.id $$;
-
-CREATE OR REPLACE FUNCTION "FUNC_CL_vie_projets_entrees"(profil text)
-RETURNS TABLE (sorte text, id text, valeurs text)
-LANGUAGE sql STABLE AS $$
-  SELECT x.sorte, x.id, x.valeurs FROM (
-    SELECT e.sorte, e.id, e.valeurs FROM "FUNC_CL_vie_entrees_communes"(profil) e
-    UNION ALL
-    SELECT 'financement:' || e.sorte, e.id, e.valeurs FROM "FUNC_FN_enveloppes_entrees"(profil) e
-    UNION ALL
-    SELECT 'imputation', i.id, row(i."budgetId", i."parentBudgetId", i."effectiveFundingSource", i."effectiveAccountingDate")::text
-    FROM "VIEW_MP_imputations" i WHERE i.user_id = profil
-    UNION ALL
-    SELECT 'formule', 'financement.regleHorsCycle', outils."FUNC_formule_sql"('financement.regleHorsCycle')
-  ) x
-  ORDER BY x.sorte, x.id $$;
-
--- Tables des entrées enregistrées et des résultats enregistrés (mêmes colonnes que les fonctions de calcul).
-CREATE TABLE IF NOT EXISTS "CL_ent_vie_cycle" (
-  user_id text NOT NULL, sorte text NOT NULL, id text NOT NULL, valeurs text, PRIMARY KEY (user_id, sorte, id));
-CREATE TABLE IF NOT EXISTS "CL_res_vie_cycle" (
-  user_id text NOT NULL, id text NOT NULL, "periodKey" text, "incomeCount" integer, "receivedCount" integer, "incomeGapCents" bigint, "advanceReceivedCount" integer, "unrealizedIncomeCents" bigint, "unrealizedIncomeCount" integer, "unrealizedChargeCents" bigint, "unrealizedChargeCount" integer, "lateIncomeCents" bigint, "lateIncomeCount" integer, "toCloseCount" integer,
-  PRIMARY KEY (user_id, id));
-CREATE TABLE IF NOT EXISTS "CL_ent_vie_natures" (
-  user_id text NOT NULL, sorte text NOT NULL, id text NOT NULL, valeurs text, PRIMARY KEY (user_id, sorte, id));
-CREATE TABLE IF NOT EXISTS "CL_res_vie_natures" (
-  user_id text NOT NULL, id text NOT NULL, "periodKey" text, nature text, ref text, "paidCents" bigint, "toPayCents" bigint, "plannedCents" bigint, "capCents" bigint, "engagedCents" bigint, "marginCents" bigint, over boolean, "overCount" integer, "lateCount" integer, "lateCents" bigint, "dueTodayCount" integer, "lineCount" integer, "settledCount" integer, "realizationGapCents" bigint, "otherCyclePaidCents" bigint, "monthlyAverageCents" bigint,
-  PRIMARY KEY (user_id, id));
-CREATE TABLE IF NOT EXISTS "CL_ent_vie_a_traiter" (
-  user_id text NOT NULL, sorte text NOT NULL, id text NOT NULL, valeurs text, PRIMARY KEY (user_id, sorte, id));
-CREATE TABLE IF NOT EXISTS "CL_res_vie_a_traiter" (
-  user_id text NOT NULL, id text NOT NULL, "incomeCount" integer, "chargeCount" integer, "incomeCents" bigint, "chargeCents" bigint, "lateCount" integer, "projectCount" integer,
-  PRIMARY KEY (user_id, id));
-CREATE TABLE IF NOT EXISTS "CL_ent_vie_resultats" (
-  user_id text NOT NULL, sorte text NOT NULL, id text NOT NULL, valeurs text, PRIMARY KEY (user_id, sorte, id));
-CREATE TABLE IF NOT EXISTS "CL_res_vie_resultats" (
-  user_id text NOT NULL, id text NOT NULL, "cycleLinkId" text, "periodKey" text, "targetCents" bigint, "meetsTarget" boolean, count integer, "metCount" integer, "totalCents" bigint, "averageCents" bigint,
-  PRIMARY KEY (user_id, id));
-CREATE TABLE IF NOT EXISTS "CL_ent_vie_projets" (
-  user_id text NOT NULL, sorte text NOT NULL, id text NOT NULL, valeurs text, PRIMARY KEY (user_id, sorte, id));
-CREATE TABLE IF NOT EXISTS "CL_res_vie_projets" (
-  user_id text NOT NULL, id text NOT NULL, "periodKey" text, "budgetId" text, "periodPaidCents" bigint, "paidFromWealthCents" bigint,
-  PRIMARY KEY (user_id, id));
-
-CALL outils."PROC_declarer_famille"('vie',
-  $e$SELECT md5(coalesce(string_agg(e::text, '|' ORDER BY e.sorte, e.id), '')) FROM "FUNC_CL_vie_entrees_communes"($1) e$e$,
-  '14-projet-de-vie.sql');
-
-CALL outils."PROC_declarer_famille"('vie_resultats',
-  $e$SELECT md5(coalesce(string_agg(x::text, '|' ORDER BY x.sorte, x.id), '')) FROM (
-    SELECT 'budget' AS sorte, b.id, row(b.role, b."savingsTargetCents", b."surplusTargetCents", b."surplusPeriods", b."surplusStartKey")::text AS valeurs FROM "MB_budgets" b WHERE b.user_id = $1
-    UNION ALL
-    SELECT 'liaison', l.id, row(l."bpmCompositionId")::text FROM "CL_cycle_links" l WHERE l.user_id = $1
-    UNION ALL
-    SELECT 'composition', m.id, row(m."budgetId")::text FROM "CL_bpm_compositions" m WHERE m.user_id = $1
-    UNION ALL
-    SELECT 'cloture', k.id, row(k."cycleLinkId", k."periodKey", k."resultCents", k."savingsTargetCents",
-                                'savingsTargetCents' = ANY (coalesce(km.null_fields, '{}'::text[])))::text
-    FROM "CL_closures" k
-    LEFT JOIN "PARAM_objet_meta" km ON km.table_name = 'CL_closures' AND km.object_id = k.id
-    WHERE k.user_id = $1
-    UNION ALL
-    SELECT 'reglage', 'seuil.epargne.atteinte', outils."FUNC_reglage_entier"('seuil.epargne.atteinte', $1)::text
-    UNION ALL
-    SELECT 'formule', f.cle, outils."FUNC_formule_sql"(f.cle)
-    FROM unnest(ARRAY['cycle.totalDesResultats', 'cycle.moyenneDesResultats']) AS f(cle)
-  ) x$e$,
-  '14-projet-de-vie.sql');
-
-CALL outils."PROC_declarer_famille"('vie_projets_delta',
-  $e$SELECT md5(coalesce(string_agg(x::text, '|' ORDER BY x.sorte, x.id), '')) FROM (
-    SELECT 'imputation' AS sorte, i.id, row(i."budgetId", i."parentBudgetId", i."effectiveFundingSource", i."effectiveAccountingDate")::text AS valeurs
-    FROM "VIEW_MP_imputations" i WHERE i.user_id = $1
-    UNION ALL
-    SELECT 'formule', 'financement.regleHorsCycle', outils."FUNC_formule_sql"('financement.regleHorsCycle')
-  ) x$e$,
-  '14-projet-de-vie.sql');
-
-CALL outils."PROC_declarer_procedure"('PROC_CL_vie_cycle', 'CL', 'vie_cycle', 40, ARRAY['vie'], '14-projet-de-vie.sql');
--- Cycle en cours de la page projet de vie, pour chaque période lisible du profil (calcul : "FUNC_CL_vie_cycle").
-CREATE OR REPLACE PROCEDURE "PROC_CL_vie_cycle"(profil text, jour date, mode text,
-  INOUT resultat refcursor DEFAULT NULL, INOUT issue text DEFAULT NULL, INOUT empreinte text DEFAULT NULL)
-LANGUAGE plpgsql AS $$
-BEGIN
-  CALL outils."PROC_executer_traitement"('PROC_CL_vie_cycle', profil, jour, mode, resultat, issue, empreinte);
-END $$;
-
-CALL outils."PROC_declarer_procedure"('PROC_CL_vie_natures', 'CL', 'vie_natures', 41, ARRAY['vie'], '14-projet-de-vie.sql');
--- Dépenses par nature de la page projet de vie (calcul : "FUNC_CL_vie_natures").
-CREATE OR REPLACE PROCEDURE "PROC_CL_vie_natures"(profil text, jour date, mode text,
-  INOUT resultat refcursor DEFAULT NULL, INOUT issue text DEFAULT NULL, INOUT empreinte text DEFAULT NULL)
-LANGUAGE plpgsql AS $$
-BEGIN
-  CALL outils."PROC_executer_traitement"('PROC_CL_vie_natures', profil, jour, mode, resultat, issue, empreinte);
-END $$;
-
-CALL outils."PROC_declarer_procedure"('PROC_CL_vie_a_traiter', 'CL', 'vie_a_traiter', 42, ARRAY['vie'], '14-projet-de-vie.sql');
--- Comptes « à traiter » de la page projet de vie (calcul : "FUNC_CL_vie_a_traiter").
-CREATE OR REPLACE PROCEDURE "PROC_CL_vie_a_traiter"(profil text, jour date, mode text,
-  INOUT resultat refcursor DEFAULT NULL, INOUT issue text DEFAULT NULL, INOUT empreinte text DEFAULT NULL)
-LANGUAGE plpgsql AS $$
-BEGIN
-  CALL outils."PROC_executer_traitement"('PROC_CL_vie_a_traiter', profil, jour, mode, resultat, issue, empreinte);
-END $$;
-
-CALL outils."PROC_declarer_procedure"('PROC_CL_vie_resultats', 'CL', 'vie_resultats', 43, ARRAY['sommes', 'vie_resultats'], '14-projet-de-vie.sql');
--- Résultats et objectifs des périodes du cycle (calcul : "FUNC_CL_vie_resultats").
-CREATE OR REPLACE PROCEDURE "PROC_CL_vie_resultats"(profil text, jour date, mode text,
-  INOUT resultat refcursor DEFAULT NULL, INOUT issue text DEFAULT NULL, INOUT empreinte text DEFAULT NULL)
-LANGUAGE plpgsql AS $$
-BEGIN
-  CALL outils."PROC_executer_traitement"('PROC_CL_vie_resultats', profil, jour, mode, resultat, issue, empreinte);
-END $$;
-
-CALL outils."PROC_declarer_procedure"('PROC_CL_vie_projets', 'CL', 'vie_projets', 44, ARRAY['vie', 'financement_fn', 'vie_projets_delta'], '14-projet-de-vie.sql');
--- Projets financés de la page projet de vie : réglé par période et pris sur le patrimoine (calcul : "FUNC_CL_vie_projets").
-CREATE OR REPLACE PROCEDURE "PROC_CL_vie_projets"(profil text, jour date, mode text,
-  INOUT resultat refcursor DEFAULT NULL, INOUT issue text DEFAULT NULL, INOUT empreinte text DEFAULT NULL)
-LANGUAGE plpgsql AS $$
-BEGIN
-  CALL outils."PROC_executer_traitement"('PROC_CL_vie_projets', profil, jour, mode, resultat, issue, empreinte);
-END $$;
+CALL "M_PROC_declarer_procedure"('CL', 'vie_cycle', 40, '14-projet-de-vie.sql', p_lecture => 'vieCycle');
+CALL "M_PROC_declarer_procedure"('CL', 'vie_natures', 41, '14-projet-de-vie.sql', p_lecture => 'vieNatures');
+CALL "M_PROC_declarer_procedure"('CL', 'vie_a_traiter', 42, '14-projet-de-vie.sql', p_lecture => 'vieATraiter');
+CALL "M_PROC_declarer_procedure"('CL', 'vie_resultats', 43, '14-projet-de-vie.sql', p_lecture => 'vieResultats');
+CALL "M_PROC_declarer_procedure"('CL', 'vie_projets', 44, '14-projet-de-vie.sql', p_lecture => 'vieProjets');

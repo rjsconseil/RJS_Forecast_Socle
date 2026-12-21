@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { evaluate, parseFormula, referencesOf } from '../../shared/calc/formula.mjs';
 import { avecReferences, versSql } from '../../shared/calc/formula-sql.mjs';
 import { calculsDeclares } from '../src/socle/calc/catalogue/index.mjs';
-import { adresseDesEssais } from '../../base-de-donnees/installation/base-essai.mjs';
+import { adresseDesEssais } from '../../base-de-donnees/moteur/m_base_essai.mjs';
 
 let client;
 before(async () => {

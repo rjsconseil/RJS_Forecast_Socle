@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { createSocle } from '../src/socle/index.mjs';
 import { SOCLE_MODULES } from '../src/modules/index.mjs';
-import { ouvrirBaseEssai } from '../../base-de-donnees/installation/base-essai.mjs';
+import { ouvrirBaseEssai } from '../../base-de-donnees/moteur/m_base_essai.mjs';
 import { camille, key, sqlEssai, vue } from './helpers.mjs';
 
 const fails = (code) => (error) => error.code === code;
@@ -54,7 +54,7 @@ test('deuxième application · serveur : un module de niveau 3 se branche à cô
   // Ses données ont leur propre schéma et leur propre espace de stockage, à côté de celui de BPM.
   const schema = (await socle.data.describe()).schemas.find((entry) => entry.module === 'sante');
   assert.deepEqual([schema.name, schema.space, schema.collections.map((collection) => collection.name)], ['application.sante', 'application.sante', ['healthRecords']]);
-  const spaces = await sqlEssai(pgUrl, 'SELECT collection, table_name, space FROM "PARAM_tables"');
+  const spaces = await sqlEssai(pgUrl, 'SELECT collection, table_name, space FROM \"M_tables\"');
   assert.ok(spaces.some((t) => t.space === 'application.bpm'));
   assert.deepEqual(spaces.filter((t) => t.space === 'application.sante').map((t) => [t.collection, t.table_name]), [['healthRecords', 'SY_health_records']], 'hors des cinq sections du site : table système');
 

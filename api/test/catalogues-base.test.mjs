@@ -3,9 +3,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import pg from 'pg';
-import { ouvrirBaseEssai } from '../../base-de-donnees/installation/base-essai.mjs';
-import { installer } from '../../base-de-donnees/installation/installer.mjs';
-import { rechargerDepuis } from '../../base-de-donnees/installation/recharger.mjs';
+import { ouvrirBaseEssai } from '../../base-de-donnees/moteur/m_base_essai.mjs';
+import { installer } from '../../base-de-donnees/moteur/m_installer.mjs';
+import { rechargerDepuis } from '../../base-de-donnees/moteur/m_recharger.mjs';
 import { createSocle } from '../src/socle/index.mjs';
 import { SOCLE_MODULES } from '../src/modules/index.mjs';
 import { calcul, calculsDeclares } from '../src/socle/calc/catalogue/index.mjs';
@@ -23,17 +23,16 @@ test('B.3 · installation modulaire fichier par fichier : un socle N1+N2 sans BP
   const base = await ouvrirBaseEssai({ modules });
   t.after(() => base.supprimer());
 
-  const fichiers = (await sqlEssai(base.url, 'SELECT DISTINCT fichier FROM "PARAM_objets_sql" ORDER BY fichier')).map((r) => r.fichier);
+  const fichiers = (await sqlEssai(base.url, 'SELECT DISTINCT fichier FROM "M_objets_sql" ORDER BY fichier')).map((r) => r.fichier);
   assert.deepEqual(fichiers, [
     '00-filtres.sql',
     '00-regles.sql',
-    '05-controles.sql',
     '06-echeances.sql',
-    '08-procedures.sql',
-    '09-reglages.sql',
     '10-financement-fn.sql',
+    'm_extensions_sql.mjs',
+    'm_noyau.sql',
   ]);
-  const lectures = (await sqlEssai(base.url, 'SELECT nom FROM "PARAM_lectures" ORDER BY nom')).map((r) => r.nom);
+  const lectures = (await sqlEssai(base.url, 'SELECT nom FROM "M_lectures" ORDER BY nom')).map((r) => r.nom);
   assert.deepEqual(lectures, ['echeances', 'fnAbandon', 'fnEnveloppes', 'fnReglements', 'fnVentilations']);
 
   // Les fonctions de la boîte à outils et les filtres PARAM_etats répondent immédiatement sans BPM.
@@ -48,12 +47,12 @@ test('B.5 · l’installateur peuple PARAM_formules (calculs + métriques), PARA
   // Sans avoir jamais appelé createSocle(), les trois catalogues sont déjà complets en PostgreSQL.
   const [counts] = await sqlEssai(base.url, `
     SELECT
-      (SELECT count(*)::int FROM "PARAM_formules" WHERE origine AND sorte IN ('formule', 'agregat')) AS calculs,
-      (SELECT count(*)::int FROM "PARAM_formules" WHERE origine AND sorte = 'metrique') AS metriques,
-      (SELECT count(*)::int FROM "PARAM_reglages") AS reglages,
-      (SELECT count(DISTINCT cle)::int FROM "PARAM_listes" WHERE application IS NULL) AS listes_socle,
-      (SELECT count(DISTINCT cle)::int FROM "PARAM_listes" WHERE application IS NOT NULL) AS listes_apps,
-      (SELECT count(DISTINCT cle)::int FROM "PARAM_listes" WHERE table_etat IS NOT NULL) AS listes_etats
+      (SELECT count(*)::int FROM \"M_formules\" WHERE origine AND sorte IN ('formule', 'agregat')) AS calculs,
+      (SELECT count(*)::int FROM \"M_formules\" WHERE origine AND sorte = 'metrique') AS metriques,
+      (SELECT count(*)::int FROM \"M_reglages\") AS reglages,
+      (SELECT count(DISTINCT cle)::int FROM \"M_listes\" WHERE application IS NULL) AS listes_socle,
+      (SELECT count(DISTINCT cle)::int FROM \"M_listes\" WHERE application IS NOT NULL) AS listes_apps,
+      (SELECT count(DISTINCT cle)::int FROM \"M_listes\" WHERE table_etat IS NOT NULL) AS listes_etats
   `);
   assert.equal(counts.calculs, calculsDeclares().length);
   assert.equal(counts.metriques, 36);
@@ -62,14 +61,14 @@ test('B.5 · l’installateur peuple PARAM_formules (calculs + métriques), PARA
   assert.ok(counts.listes_apps >= 0);
   assert.equal(counts.listes_etats, 4);
 
-  // Une métrique de MetricEngine est évaluable directement en SQL via outils."FUNC_calcul".
+  // Une métrique de MetricEngine est évaluable directement en SQL via "M_FUNC_calcul".
   const [{ v }] = await sqlEssai(base.url,
-    `SELECT outils."FUNC_calcul"('bpm.resultatPeriode', ARRAY['bpm.revenus', 'bpm.charges'], ARRAY[2500, 1800]::numeric[])::text AS v`);
+    `SELECT "M_FUNC_calcul"('bpm.resultatPeriode', ARRAY['bpm.revenus', 'bpm.charges'], ARRAY[2500, 1800]::numeric[])::text AS v`);
   assert.equal(Number(v), 700);
 
   // La contrainte FK native sur PARAM_listes refuse tout code hors PARAM_etats pour une liste adossée aux états.
   await assert.rejects(
-    sqlEssai(base.url, `INSERT INTO "PARAM_listes" (cle, famille, libelle_liste, ordre_liste, code, libelle, ordre, table_etat, champ_etat)
+    sqlEssai(base.url, `INSERT INTO \"M_listes\" (cle, famille, libelle_liste, ordre_liste, code, libelle, ordre, table_etat, champ_etat)
       VALUES ('taches.statut', 'Projets et tâches', 'Statuts', 1, 'fantome', 'Fantôme', 99, 'MP_tasks', 'status')`),
     { code: '23503' },
   );
@@ -82,10 +81,10 @@ test('B.5 · l’installateur peuple PARAM_formules (calculs + métriques), PARA
       expectedRevision: 0,
     });
     const [reglee] = await sqlEssai(base.url,
-      `SELECT origine, sorte FROM "PARAM_formules" WHERE cle = 'bpm.resultatPeriode' AND formule = 'bpm.revenus - bpm.charges + 10'`);
+      `SELECT origine, sorte FROM \"M_formules\" WHERE cle = 'bpm.resultatPeriode' AND formule = 'bpm.revenus - bpm.charges + 10'`);
     assert.deepEqual(reglee, { origine: false, sorte: 'metrique' });
     const [{ v: v2 }] = await sqlEssai(base.url,
-      `SELECT outils."FUNC_calcul"('bpm.resultatPeriode', ARRAY['bpm.revenus', 'bpm.charges'], ARRAY[2500, 1800]::numeric[])::text AS v`);
+      `SELECT "M_FUNC_calcul"('bpm.resultatPeriode', ARRAY['bpm.revenus', 'bpm.charges'], ARRAY[2500, 1800]::numeric[])::text AS v`);
     assert.equal(Number(v2), 710);
   } finally {
     await socle.close();
@@ -96,7 +95,7 @@ test('B.5 · l’installateur peuple PARAM_formules (calculs + métriques), PARA
   t.after(() => neuve.supprimer());
   await installer(neuve.url, { recharger: (client, plan) => rechargerDepuis(base.url, client, plan) });
   const [{ v: v3 }] = await sqlEssai(neuve.url,
-    `SELECT outils."FUNC_calcul"('bpm.resultatPeriode', ARRAY['bpm.revenus', 'bpm.charges'], ARRAY[2500, 1800]::numeric[])::text AS v`);
+    `SELECT "M_FUNC_calcul"('bpm.resultatPeriode', ARRAY['bpm.revenus', 'bpm.charges'], ARRAY[2500, 1800]::numeric[])::text AS v`);
   assert.equal(Number(v3), 710);
 });
 
@@ -108,13 +107,13 @@ test('B.6 · PostgreSQL pilote le runtime JS : modifier PARAM_* en base change d
   const c = new pg.Client({ connectionString: base.url });
   await c.connect();
   try {
-    await c.query(`UPDATE "PARAM_etats" SET groupes = array_append(groupes, 'active') WHERE "table" = 'FN_envelopes' AND champ = 'status' AND code = 'abandoned'`);
-    await c.query(`DELETE FROM "PARAM_transitions" WHERE "table" = 'FN_envelopes' AND champ = 'status' AND depuis = 'active' AND vers = 'abandoned'`);
-    await c.query(`UPDATE "PARAM_diagnostics" SET ton = 'alert' WHERE cle = 'sante.projets.sansBudget'`);
-    await c.query(`UPDATE "PARAM_formules" SET formule = 'plafond - paye', "sql" = '({plafond}::numeric - {paye}::numeric)' WHERE cle = 'budget.marge' AND origine`);
-    await c.query(`UPDATE "PARAM_formules" SET formule = 'bpm.revenus - bpm.charges + 42', "sql" = '(({bpm.revenus}::numeric - {bpm.charges}::numeric) + 42::numeric)' WHERE cle = 'bpm.resultatPeriode' AND origine`);
-    await c.query(`UPDATE "PARAM_reglages" SET origine = '420'::jsonb WHERE cle = 'seuil.horizon.engage'`);
-    await c.query(`UPDATE "PARAM_listes" SET libelle = 'Priorité critique DB' WHERE cle = 'projets.priorite' AND code = 'high'`);
+    await c.query(`UPDATE \"M_etats\" SET groupes = array_append(groupes, 'active') WHERE "table" = 'FN_envelopes' AND champ = 'status' AND code = 'abandoned'`);
+    await c.query(`DELETE FROM \"M_transitions\" WHERE "table" = 'FN_envelopes' AND champ = 'status' AND depuis = 'active' AND vers = 'abandoned'`);
+    await c.query(`UPDATE \"M_diagnostics\" SET ton = 'alert' WHERE cle = 'sante.projets.sansBudget'`);
+    await c.query(`UPDATE \"M_formules\" SET formule = 'plafond - paye', "sql" = '({plafond}::numeric - {paye}::numeric)' WHERE cle = 'budget.marge' AND origine`);
+    await c.query(`UPDATE \"M_formules\" SET formule = 'bpm.revenus - bpm.charges + 42', "sql" = '(({bpm.revenus}::numeric - {bpm.charges}::numeric) + 42::numeric)' WHERE cle = 'bpm.resultatPeriode' AND origine`);
+    await c.query(`UPDATE \"M_reglages\" SET origine = '420'::jsonb WHERE cle = 'seuil.horizon.engage'`);
+    await c.query(`UPDATE \"M_listes\" SET libelle = 'Priorité critique DB' WHERE cle = 'projets.priorite' AND code = 'high'`);
   } finally {
     await c.end();
   }

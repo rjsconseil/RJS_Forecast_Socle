@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { configurationEssais } from '../../scripts/essais-api.mjs';
-import { ouvrirBaseEssai, purgerPoolEssais } from '../../base-de-donnees/installation/base-essai.mjs';
+import { ouvrirBaseEssai, purgerPoolEssais } from '../../base-de-donnees/moteur/m_base_essai.mjs';
 
 test('les lanceurs purgent uniquement les pools dont ils sont propriétaires', () => {
   assert.equal(configurationEssais({ SOCLE_ESSAI_POOL: 'externe' }).aPurger, null);

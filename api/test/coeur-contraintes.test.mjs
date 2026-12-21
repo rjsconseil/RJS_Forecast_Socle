@@ -4,7 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import pg from 'pg';
-import { ouvrirBaseEssai } from '../../base-de-donnees/installation/base-essai.mjs';
+import { ouvrirBaseEssai } from '../../base-de-donnees/moteur/m_base_essai.mjs';
 
 async function avecClient(url, fn) {
   const client = new pg.Client({ connectionString: url });
@@ -18,7 +18,7 @@ test('cœur PG · 38 FK composites multi-tenant, uniques métier, CHECKs et hygi
 
   await avecClient(essai.url, async (c) => {
     // 1. Toutes les garanties validées : 38 FK composites + CHECKs.
-    const { rows: garanties } = await c.query('SELECT "table", garantie, validee FROM "VIEW_PARAM_garanties"');
+    const { rows: garanties } = await c.query('SELECT "table", garantie, validee FROM "M_VIEW_garanties"');
     assert.deepEqual(garanties.filter((g) => !g.validee), [], '0 garantie non validée');
     const fks = garanties.filter((g) => g.garantie.startsWith('fk_')).map((g) => g.garantie).sort();
     assert.equal(fks.length, 38, `38 FK composites attendues, observé ${fks.length}`);
@@ -185,6 +185,6 @@ test('cœur PG · 38 FK composites multi-tenant, uniques métier, CHECKs et hygi
       );
     }
 
-    assert.deepEqual((await c.query('SELECT * FROM "VIEW_PARAM_orphelins"')).rows, [], '0 orphelin');
+    assert.deepEqual((await c.query('SELECT * FROM "M_VIEW_orphelins"')).rows, [], '0 orphelin');
   });
 });

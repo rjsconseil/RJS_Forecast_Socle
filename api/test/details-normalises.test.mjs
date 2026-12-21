@@ -8,9 +8,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import pg from 'pg';
-import { ouvrirBaseEssai } from '../../base-de-donnees/installation/base-essai.mjs';
-import { installer } from '../../base-de-donnees/installation/installer.mjs';
-import { rechargerDepuis } from '../../base-de-donnees/installation/recharger.mjs';
+import { ouvrirBaseEssai } from '../../base-de-donnees/moteur/m_base_essai.mjs';
+import { installer } from '../../base-de-donnees/moteur/m_installer.mjs';
+import { rechargerDepuis } from '../../base-de-donnees/moteur/m_recharger.mjs';
 import { SOCLE_MODULES } from '../src/modules/index.mjs';
 import { loadCatalogSchemas } from '../src/socle/data/engines/pg-payload.mjs';
 import { createSocle } from '../src/socle/index.mjs';
@@ -29,7 +29,7 @@ test('S5b · zéro colonne de plomberie OM sur les tables métier et catalogue P
     const { rows: plomberie } = await c.query(`
       SELECT c.table_name, c.column_name
       FROM information_schema.columns c
-      JOIN "PARAM_tables" pt ON pt.table_name = c.table_name
+      JOIN \"M_tables\" pt ON pt.table_name = c.table_name
       WHERE c.table_schema = current_schema()
         AND c.column_name IN (
           'data_id', 'data_revision', 'userId', 'kind', 'provenance', 'lastChange', '_forecast_json_nulls',
@@ -38,14 +38,14 @@ test('S5b · zéro colonne de plomberie OM sur les tables métier et catalogue P
     `);
     assert.deepEqual(plomberie, [], 'aucune colonne de plomberie OM ni JSONB de détail sur les tables d’entités');
 
-    const { rows: details } = await c.query('SELECT table_name, field_key, detail_table, read_fn, write_proc, detail_type FROM "PARAM_details" ORDER BY detail_table');
+    const { rows: details } = await c.query('SELECT table_name, field_key, detail_table, read_fn, write_proc, detail_type FROM \"M_details\" ORDER BY detail_table');
     assert.deepEqual(details, [
       { table_name: 'FN_envelopes', field_key: 'abandonment', detail_table: 'FN_abandons', read_fn: 'FUNC_FN_abandons', write_proc: 'PROC_FN_abandons', detail_type: 'object' },
       { table_name: 'PT_patrimoines', field_key: 'corrections', detail_table: 'PT_corrections', read_fn: 'FUNC_PT_corrections', write_proc: 'PROC_PT_corrections', detail_type: 'array' },
       { table_name: 'SY_credentials', field_key: 'revokedSessions', detail_table: 'SY_revoked_sessions', read_fn: 'FUNC_SY_revoked_sessions', write_proc: 'PROC_SY_revoked_sessions', detail_type: 'object' },
     ]);
 
-    const { rows: stockages } = await c.query('SELECT stockage, count(*)::int AS n FROM "PARAM_colonnes" GROUP BY stockage ORDER BY stockage');
+    const { rows: stockages } = await c.query('SELECT stockage, count(*)::int AS n FROM \"M_colonnes\" GROUP BY stockage ORDER BY stockage');
     const parStockage = Object.fromEntries(stockages.map((r) => [r.stockage, r.n]));
     assert.equal(parStockage.detail, 3);
     assert.ok(parStockage.constante >= 40, 'natures constantes déclarées dans PARAM_tables.kind');
@@ -139,7 +139,7 @@ test('S5b · aller-retour fidèle des 3 détails (SY_revoked_sessions, FN_abando
       assert.equal((await c.query('SELECT count(*)::int AS n FROM "SY_revoked_sessions"')).rows[0].n, 2);
       assert.equal((await c.query('SELECT count(*)::int AS n FROM "FN_abandons"')).rows[0].n, 1);
       assert.equal((await c.query('SELECT count(*)::int AS n FROM "PT_corrections"')).rows[0].n, 2);
-      assert.equal((await c.query('SELECT count(*)::int AS n FROM "PARAM_objet_meta" WHERE user_id = $1', [u])).rows[0].n, 4);
+      assert.equal((await c.query('SELECT count(*)::int AS n FROM \"M_objet_meta\" WHERE user_id = $1', [u])).rows[0].n, 4);
 
       // Garde-fous des PROC_* : type invalide, attribut inconnu (perte), parent absent.
       await assert.rejects(
@@ -200,7 +200,7 @@ test('S5b · aller-retour fidèle des 3 détails (SY_revoked_sessions, FN_abando
     }]);
     await avecClient(essai.url, async (c) => {
       assert.equal((await c.query('SELECT count(*)::int AS n FROM "PT_corrections"')).rows[0].n, 0);
-      assert.equal((await c.query(`SELECT count(*)::int AS n FROM "PARAM_objet_meta" WHERE table_name = 'PT_patrimoines' AND object_id = 'pat_1'`)).rows[0].n, 0);
+      assert.equal((await c.query(`SELECT count(*)::int AS n FROM \"M_objet_meta\" WHERE table_name = 'PT_patrimoines' AND object_id = 'pat_1'`)).rows[0].n, 0);
     });
   } finally {
     await socle.close();
@@ -224,7 +224,7 @@ test('S5b · rechargerDepuis migre une base pré-S5b (data_revision, OM meta, 3 
 
   await avecClient(ancienne.url, async (c) => {
     await c.query(`
-      DROP TABLE "PARAM_objet_meta", "SY_revoked_sessions", "FN_abandons", "PT_corrections" CASCADE;
+      DROP TABLE \"M_objet_meta\", "SY_revoked_sessions", "FN_abandons", "PT_corrections" CASCADE;
       ALTER TABLE "SY_users"
         ADD COLUMN data_id text, ADD COLUMN data_revision bigint, ADD COLUMN "userId" text, ADD COLUMN kind text,
         ADD COLUMN provenance jsonb, ADD COLUMN "lastChange" jsonb, ADD COLUMN _forecast_json_nulls text[] NOT NULL DEFAULT '{}';
@@ -244,8 +244,8 @@ test('S5b · rechargerDepuis migre une base pré-S5b (data_revision, OM meta, 3 
         ADD COLUMN data_id text, ADD COLUMN data_revision bigint, ADD COLUMN "userId" text, ADD COLUMN kind text,
         ADD COLUMN provenance jsonb, ADD COLUMN "lastChange" jsonb, ADD COLUMN _forecast_json_nulls text[] NOT NULL DEFAULT '{}';
     `);
-    await c.query(`INSERT INTO "PARAM_partitions" (user_id, revision, updated_at) VALUES ('', 1, $1), ('usr_1', 99, $1)`, [now]);
-    await c.query(`INSERT INTO "PARAM_store" (key, value) VALUES ('schemaVersion', '"socle-store/0.6"'), ('migrations', '[]')`);
+    await c.query(`INSERT INTO \"M_partitions\" (user_id, revision, updated_at) VALUES ('', 1, $1), ('usr_1', 99, $1)`, [now]);
+    await c.query(`INSERT INTO \"M_store\" (key, value) VALUES ('schemaVersion', '"socle-store/0.6"'), ('migrations', '[]')`);
     await c.query(`
       INSERT INTO "SY_users" (id, user_id, revision, data_id, data_revision, "userId", kind, provenance, label, "userType")
       VALUES ('usr_1', 'usr_1', 99, 'usr_1', 1, 'usr_1', 'user', '{"source":"legacy"}'::jsonb, 'Camille', 'individuel')
@@ -306,9 +306,9 @@ test('S5b · rechargerDepuis migre une base pré-S5b (data_revision, OM meta, 3 
   assert.equal(cr2.recharge.tables.find((x) => x.table === 'SY_revoked_sessions').lignes, 1);
   assert.equal(cr2.recharge.tables.find((x) => x.table === 'FN_abandons').lignes, 1);
   assert.equal(cr2.recharge.tables.find((x) => x.table === 'PT_corrections').lignes, 1);
-  assert.ok(cr2.recharge.tables.find((x) => x.table === 'PARAM_objet_meta').lignes >= 4);
+  assert.ok(cr2.recharge.tables.find((x) => x.table === 'M_objet_meta').lignes >= 4);
   await avecClient(seconde.url, async (c) => {
-    const { rows: [{ n }] } = await c.query(`SELECT count(*)::int AS n FROM "PARAM_objet_meta" WHERE user_id = 'usr_1'`);
+    const { rows: [{ n }] } = await c.query(`SELECT count(*)::int AS n FROM \"M_objet_meta\" WHERE user_id = 'usr_1'`);
     assert.equal(n, 4);
   });
 });
@@ -319,8 +319,8 @@ test('S5b · le moteur refuse un champ de détail sans sa déclaration de lectur
   await avecClient(essai.url, async c => {
     await c.query('BEGIN');
     try {
-      await c.query(`DELETE FROM "PARAM_details" WHERE table_name = 'PT_patrimoines' AND field_key = 'corrections'`);
-      await assert.rejects(loadCatalogSchemas(c), /PARAM_details incomplet pour PT_patrimoines\.corrections/);
+      await c.query(`DELETE FROM \"M_details\" WHERE table_name = 'PT_patrimoines' AND field_key = 'corrections'`);
+      await assert.rejects(loadCatalogSchemas(c), /M_details incomplet pour PT_patrimoines\.corrections/);
     } finally { await c.query('ROLLBACK'); }
     assert.ok((await loadCatalogSchemas(c)).has('PT_patrimoines'));
   });

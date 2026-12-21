@@ -1,0 +1,162 @@
+// CODE D'INSTALLATION DU MOTEUR — rechargement fidèle d'une ancienne base dans une base neuve (même transaction).
+// Supporte les renommages de tables (PARAM_* → M_*, puis FN_*/CL_*/MB_budget_caps/MQ_calendar_preferences → M_*)
+// avec réécriture automatique de M_objet_meta.table_name et comparaison ligne à ligne (compte + md5).
+import pg from 'pg';
+import { q } from '../../api/src/socle/data/engines/tables.mjs';
+import { DETAILS } from '../schema/details.mjs';
+import { catalogue, clePrimaire, colonnes, empreinte, existe } from '../installation/migrations/introspection.mjs';
+import { collecterAutorisationsMigrations, MIGRATIONS } from '../installation/migrations/index.mjs';
+import { M_RENOMMAGES_TABLES, M_TABLES_NON_REPRISES } from './m_tables.mjs';
+
+const CLES_DE_L_INSTALLATEUR = ['@installation', '@payloadSchemaVersion'];
+const PAQUET = 2000;
+
+/** Résout la table source dans l'ancienne base pour une table cible `cible`, en tenant compte des renommages. */
+async function resoudreSource(ancienne, cible, renommages = M_RENOMMAGES_TABLES) {
+  if (await existe(ancienne, cible)) return cible;
+  for (const [ancienNom, nouveauNom] of Object.entries(renommages)) {
+    if (nouveauNom === cible && (await existe(ancienne, ancienNom))) return ancienNom;
+  }
+  return null;
+}
+
+/**
+ * Recharge dans `neuve` (connexion en transaction, base installée sans données) les données de l'ancienne base.
+ */
+export async function rechargerDepuis(ancienneUrl, neuve, plan, { renommages = M_RENOMMAGES_TABLES } = {}) {
+  const ancienne = new pg.Client({ connectionString: ancienneUrl });
+  await ancienne.connect();
+  const releve = { tables: [], laissees: [], colonnesVidesAbandonnees: [] };
+  const tablesMigrees = [];
+  const colonnesMigrees = [];
+  try {
+    await ancienne.query('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY');
+    const tablesDuPlan = new Set(plan.map((t) => t.table));
+    const { tablesAutorisees, colonnesAutorisees } = collecterAutorisationsMigrations(tablesDuPlan);
+    const detailsDuPlan = DETAILS.filter((d) => tablesDuPlan.has(d.parent)).map((d) => d.table);
+    const aReprendre = [
+      ...plan.map((t) => t.table),
+      ...detailsDuPlan,
+      'M_objet_meta',
+      'M_partitions',
+      'M_journal',
+      'M_store',
+      'M_snapshots',
+      'M_snapshot_items',
+    ];
+    const { rows: toutes } = await ancienne.query(`SELECT relname FROM pg_class
+      WHERE relnamespace = current_schema()::regnamespace AND relkind = 'r' ORDER BY 1`);
+    const anciensRepris = new Set(
+      Object.entries(renommages)
+        .filter(([, nouveau]) => aReprendre.includes(nouveau))
+        .map(([ancien]) => ancien),
+    );
+    const prevues = new Set([...aReprendre, ...anciensRepris, ...M_TABLES_NON_REPRISES]);
+    for (const { relname } of toutes) {
+      if (prevues.has(relname) || /^[A-Z]+_(ent|res)_/.test(relname)) continue;
+      const { rows: [{ n }] } = await ancienne.query(`SELECT count(*)::int AS n FROM ${q(relname)}`);
+      if (tablesAutorisees.has(relname)) {
+        tablesMigrees.push({ table: relname, lignes: n });
+      } else {
+        if (n > 0) throw new Error(`Rechargement arrêté : table non reprise ${relname} (${n} lignes). Déclarer sa migration.`);
+        releve.laissees.push({ table: relname, lignes: n });
+      }
+    }
+
+    const tablesRenommeesEffectives = new Map();
+    for (const table of aReprendre) {
+      const source = await resoudreSource(ancienne, table, renommages);
+      if (!source) {
+        releve.tables.push({ table, lignes: 0, absente: true });
+        continue;
+      }
+      if (source !== table) tablesRenommeesEffectives.set(source, table);
+      const avant = await colonnes(ancienne, source);
+      const avantTypes = new Map(avant.map((c) => [c.col, c.type]));
+      const apres = new Map((await colonnes(neuve, table)).map((c) => [c.col, c.type]));
+      const communes = avant.map((c) => c.col).filter((c) => apres.has(c));
+      const autoriseesTable = colonnesAutorisees.get(source) ?? colonnesAutorisees.get(table);
+      // Une colonne qui disparaît ne doit rien porter (sauf colonne revendiquée par une migration active).
+      for (const { col } of avant.filter((c) => !apres.has(c.col))) {
+        const { rows: [{ n }] } = await ancienne.query(`SELECT count(*)::int AS n FROM ${q(source)} WHERE ${q(col)} IS NOT NULL`);
+        if (n) {
+          if (autoriseesTable?.has(col)) {
+            colonnesMigrees.push(`${source}.${col}`);
+            continue;
+          }
+          throw new Error(`Rechargement arrêté : ${source}.${col} porte ${n} valeur(s) et n’existe plus dans la base neuve.`);
+        }
+        releve.colonnesVidesAbandonnees.push(`${source}.${col}`);
+      }
+      // Un même champ doit vivre dans la même colonne des deux côtés.
+      const [champsAvant, champsApres] = [await catalogue(ancienne, source), await catalogue(neuve, table)];
+      for (const col of communes) {
+        if (champsAvant.has(col) && champsApres.has(col) && champsAvant.get(col) !== champsApres.get(col)) {
+          throw new Error(`Rechargement arrêté : la colonne ${table}.${col} porte « ${champsAvant.get(col)} » dans l’ancienne base et « ${champsApres.get(col)} » dans la neuve.`);
+        }
+      }
+      const cle = await clePrimaire(neuve, table);
+      const liste = communes.map(q).join(', ');
+      const estStore = table === 'M_store';
+      const estMeta = table === 'M_objet_meta';
+      const filtre = estStore ? `WHERE key <> ALL($1::text[])` : '';
+      const params = estStore ? [CLES_DE_L_INSTALLATEUR] : [];
+      if (estStore) await neuve.query('DELETE FROM "M_store" WHERE key <> ALL($1::text[])', [CLES_DE_L_INSTALLATEUR]);
+
+      // Pour M_objet_meta, réécrire table_name si des tables du plan ont changé de nom (ex. FN_* → M_*).
+      const mapMeta = estMeta ? new Map(
+        Object.entries(renommages).filter(([, nouveau]) => tablesDuPlan.has(nouveau)),
+      ) : null;
+
+      let lignes = 0;
+      for (let depuis = 0; ; depuis += PAQUET) {
+        const { rows } = await ancienne.query(`SELECT count(*)::integer AS taille, jsonb_agg(to_jsonb(t))::text AS lot FROM (
+          SELECT ${liste} FROM ${q(source)} ${filtre} ORDER BY ${cle.map(q).join(', ')} LIMIT ${PAQUET} OFFSET ${depuis}) t`, params);
+        const { lot, taille } = rows[0];
+        if (!taille) break;
+        let payloadLot = lot;
+        if (estMeta && mapMeta?.size) {
+          const parsed = JSON.parse(lot).map((row) => (
+            mapMeta.has(row.table_name) ? { ...row, table_name: mapMeta.get(row.table_name) } : row
+          )).filter((row) => tablesDuPlan.has(row.table_name));
+          if (!parsed.length) {
+            if (taille < PAQUET) break;
+            continue;
+          }
+          payloadLot = JSON.stringify(parsed);
+          lignes += parsed.length;
+        } else {
+          lignes += taille;
+        }
+        await neuve.query(`INSERT INTO ${q(table)} (${liste}) SELECT ${liste} FROM jsonb_populate_recordset(NULL::${q(table)}, $1::jsonb)`, [payloadLot]);
+        if (taille < PAQUET) break;
+      }
+      // Compteurs (ord, seq…) : repartent après la plus grande valeur reprise.
+      const { rows: compteurs } = await neuve.query(
+        'SELECT col, pg_get_serial_sequence($1::text, col) AS seq FROM unnest($2::text[]) AS c(col)',
+        [q(table), communes],
+      );
+      for (const { col, seq } of compteurs) {
+        if (seq) await neuve.query(`SELECT setval($1, coalesce((SELECT max(${q(col)}) FROM ${q(table)}), 0) + 1, false)`, [seq]);
+      }
+      // Vérification : mêmes lignes, mêmes valeurs (hors M_store et hors M_objet_meta réécrit par renommage de tables).
+      if (!estStore && !(estMeta && mapMeta?.size)) {
+        const [a, b] = [await empreinte(ancienne, source, communes, cle, apres, avantTypes), await empreinte(neuve, table, communes, cle, apres)];
+        if (a.n !== b.n || a.md5 !== b.md5) throw new Error(`Rechargement arrêté : ${table} diffère après la copie (${a.n} → ${b.n} lignes).`);
+      }
+      releve.tables.push({ table, ...(source !== table ? { source } : {}), lignes });
+    }
+    if (tablesMigrees.length) releve.tablesMigrees = tablesMigrees;
+    if (colonnesMigrees.length) releve.colonnesMigrees = colonnesMigrees;
+    if (tablesRenommeesEffectives.size) releve.tablesRenommees = Object.fromEntries(tablesRenommeesEffectives);
+    for (const migration of MIGRATIONS) {
+      if (!migration.estActive(tablesDuPlan)) continue;
+      const bilan = await migration.executer({ ancienne, neuve, plan, releve });
+      if (bilan && typeof bilan === 'object') Object.assign(releve, bilan);
+    }
+    await ancienne.query('COMMIT');
+    return releve;
+  } finally {
+    await ancienne.end();
+  }
+}

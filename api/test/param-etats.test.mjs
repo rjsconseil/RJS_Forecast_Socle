@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { FICHIERS, filtresEtat } from '../../base-de-donnees/installation/installer.mjs';
+import { FICHIERS, filtresEtat } from '../../base-de-donnees/moteur/m_installer.mjs';
 import {
   CATALOGUE_ETATS, CATALOGUE_TRANSITIONS, estDansGroupe, indexerTransitions, lignesParamEtats, lignesParamTransitions,
   transitionPermise, valeursDeGroupe,
@@ -12,13 +12,13 @@ test('PARAM_etats & PARAM_transitions · source unique alignée sur CHECK, filtr
   const { pgUrl } = await makeSocle();
 
   // 1. Exhaustivité du peuplement PostgreSQL
-  const etatsDb = await sqlEssai(pgUrl, `SELECT entite, "table", champ, code, "cleListe", libelle, groupes, ordre, initial, terminal FROM "PARAM_etats" ORDER BY "table", champ, ordre`);
-  const transDb = await sqlEssai(pgUrl, `SELECT "table", champ, depuis, vers, condition FROM "PARAM_transitions" ORDER BY "table", champ, depuis, vers`);
+  const etatsDb = await sqlEssai(pgUrl, `SELECT entite, "table", champ, code, "cleListe", libelle, groupes, ordre, initial, terminal FROM \"M_etats\" ORDER BY "table", champ, ordre`);
+  const transDb = await sqlEssai(pgUrl, `SELECT "table", champ, depuis, vers, condition FROM \"M_transitions\" ORDER BY "table", champ, depuis, vers`);
   assert.equal(etatsDb.length, lignesParamEtats().length);
   assert.equal(transDb.length, lignesParamTransitions().length);
 
   // 2. Alignement strict avec toutes les contraintes CHECK `*_liste` de la base
-  const garanties = await sqlEssai(pgUrl, `SELECT "table", garantie, regle, validee FROM "VIEW_PARAM_garanties" WHERE garantie LIKE '%\\_liste'`);
+  const garanties = await sqlEssai(pgUrl, `SELECT "table", garantie, regle, validee FROM "M_VIEW_garanties" WHERE garantie LIKE '%\\_liste'`);
   const parTableChamp = new Map();
   for (const e of etatsDb) {
     const k = `${e.table}.${e.champ}`;
@@ -45,7 +45,7 @@ test('PARAM_etats & PARAM_transitions · source unique alignée sur CHECK, filtr
     for (const code of codes) {
       const [{ imm, dyn }] = await sqlEssai(
         pgUrl,
-        `SELECT "${fn}"($1::text) AS imm, outils."FUNC_etat_dans_groupe"($2, $3, $1::text, $4) AS dyn`,
+        `SELECT "${fn}"($1::text) AS imm, "M_FUNC_etat_dans_groupe"($2, $3, $1::text, $4) AS dyn`,
         [code, table, champ, groupe],
       );
       assert.equal(imm, dyn, `divergence ${fn}(${code}) vs PARAM_etats ${table}.${champ}.${groupe}`);
@@ -62,7 +62,7 @@ test('PARAM_etats & PARAM_transitions · source unique alignée sur CHECK, filtr
       for (const vers of codes) {
         const [{ ok }] = await sqlEssai(
           pgUrl,
-          `SELECT outils."FUNC_transition_permise"($1, $2, $3, $4) AS ok`,
+          `SELECT "M_FUNC_transition_permise"($1, $2, $3, $4) AS ok`,
           [table, champ, depuis, vers],
         );
         assert.equal(ok, transitionPermise(table, champ, depuis, vers), `transition ${tc} ${depuis} → ${vers}`);

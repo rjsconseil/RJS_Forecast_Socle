@@ -78,7 +78,7 @@ async function enregistrerLot(pool, userId, day, aEnregistrer) {
   const ordonnes = [...aEnregistrer].sort((a, b) => a.procedure.localeCompare(b.procedure));
   try {
     await client.query('BEGIN ISOLATION LEVEL REPEATABLE READ');
-    await client.query('SELECT outils."FUNC_figer_entrees"()');
+    await client.query('SELECT "M_FUNC_figer_entrees"()');
     for (const l of ordonnes) {
       const debut = performance.now();
       const { rows: [sortie] } = await client.query(l.statement, [userId, day, 'enregistrer']);
@@ -149,7 +149,7 @@ export function apresLecture(pool, userId, day, lancements) {
     if (journal.length) {
       try {
         await pool.query(
-          `INSERT INTO "PARAM_lancements" (procedure, user_id, mode, parametres, empreinte, issue, "dureeMs", lignes)
+          `INSERT INTO "M_lancements" (procedure, user_id, mode, parametres, empreinte, issue, "dureeMs", lignes)
            SELECT j.procedure, j.user_id, j.mode, j.parametres, j.empreinte, j.issue, j."dureeMs", j.lignes
            FROM jsonb_to_recordset($1::jsonb)
              AS j(procedure text, user_id text, mode text, parametres text, empreinte text, issue text, "dureeMs" numeric, lignes integer)`,
@@ -170,7 +170,7 @@ export async function readScreens(pool, lectures, userId, revision, day, names) 
   const client = await pool.connect();
   try {
     await client.query('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY');
-    const same = await client.query('SELECT 1 FROM "PARAM_partitions" WHERE user_id=$1 AND revision=$2', [userId, revision]);
+    const same = await client.query('SELECT 1 FROM "M_partitions" WHERE user_id=$1 AND revision=$2', [userId, revision]);
     const lu = same.rowCount ? await lireLots(client, lectures, userId, day, names) : null;
     await client.query('COMMIT');
     if (lu) apresLecture(pool, userId, day, lu.lancements);
@@ -196,7 +196,7 @@ export async function lireLots(client, lectures, userId, day, names) {
   // lot de lectures pures : aucune table métier ne change entre deux appels de la boucle.
   let figeAvant = null;
   if (nbAppels > 1) {
-    const { rows: [r] } = await client.query(`SELECT CASE WHEN current_setting('transaction_read_only') = 'off' THEN outils."FUNC_figer_entrees"() ELSE NULL END AS avant`);
+    const { rows: [r] } = await client.query(`SELECT CASE WHEN current_setting('transaction_read_only') = 'off' THEN "M_FUNC_figer_entrees"() ELSE NULL END AS avant`);
     if (r.avant !== null) figeAvant = r.avant;
   }
   for (const [name, statement] of aLire) {

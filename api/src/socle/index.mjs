@@ -22,7 +22,7 @@ enregistrerSourceEtats(() => currentRuntime()?.catalogues?.etats ?? null);
 enregistrerSourceDiagnostics(() => currentRuntime()?.catalogues?.diagnostics ?? null);
 
 /**
- * `pgUrl` : adresse de la base PostgreSQL (par défaut `SOCLE_PG_URL`) ; une base d'essai pour les tests (base-de-donnees/installation/base-essai.mjs).
+ * `pgUrl` : adresse de la base PostgreSQL (par défaut `SOCLE_PG_URL`) ; une base d'essai pour les tests (base-de-donnees/moteur/m_base_essai.mjs).
  * `sansBase` : le socle assemblé (modules, paramètres, routes) sans ouvrir la base, pour les scripts qui ne lisent que
  * ses déclarations (manifeste, contrat, carte des réglages, pilotage). Aucune donnée ne s'y lit ni ne s'y écrit.
  */
@@ -60,7 +60,7 @@ export async function createSocle({ pgUrl, modules, faultInjection = false, part
   // À l'ouverture : ce qu'un module doit écrire dans la base installée avant de servir (catalogues tenus par le site).
   socle.aLOuverture = [];
   // Formules de Réglages en base (PARAM_formules) : les origines (`calcul.*` et `metric.*`) ainsi que `PARAM_reglages`
-  // et `PARAM_listes` sont peuplés par l'installateur (`base-de-donnees/installation/installer.mjs`) — zéro DELETE/INSERT
+  // et `PARAM_listes` sont peuplés par l'installateur (`base-de-donnees/moteur/m_installer.mjs`) — zéro DELETE/INSERT
   // destructeur à l'ouverture Node. Toute formule réglée (`calcul.*` ou `metric.*`) reste traduite en SQL dans la
   // transaction qui enregistre le réglage.
   socle.store.engine.ecrituresDerivees.push((change) => requetesDesFormulesReglees(change, socle.metrics.metrics));

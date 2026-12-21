@@ -212,7 +212,7 @@ test('P5 · Données gérées : un schéma par module, une base PostgreSQL rang�
   assert.equal(schema('application.bpm').space, 'application.bpm');
   for (const name of ['technique.socle', 'technique.users', 'noyau.core', 'middleware.financement', 'middleware.budget', 'middleware.patrimoine']) assert.equal(schema(name).space, 'socle', name);
   // Une table par collection, préfixée par la section du site qui la porte ; l'espace de stockage reste noté.
-  const tables = Object.fromEntries((await sqlEssai(pgUrl, 'SELECT collection, table_name, section, space FROM "PARAM_tables"')).map((t) => [t.collection, [t.table_name, t.section, t.space]]));
+  const tables = Object.fromEntries((await sqlEssai(pgUrl, 'SELECT collection, table_name, section, space FROM \"M_tables\"')).map((t) => [t.collection, [t.table_name, t.section, t.space]]));
   assert.deepEqual(tables.operations, ['MQ_operations', 'MQ', 'socle']);
   assert.deepEqual(tables.tasks, ['MP_tasks', 'MP', 'socle']);
   assert.deepEqual(tables.recurrences, ['MB_recurrences', 'MB', 'socle']);
@@ -226,14 +226,14 @@ test('P5 · Données gérées : un schéma par module, une base PostgreSQL rang�
   const [row] = await sqlEssai(pgUrl, 'SELECT user_id, revision FROM "CL_bpm_compositions" WHERE id = $1', [bundle.bpmCompositionId]);
   assert.equal(row.user_id, ctx.userId);
   // Une écriture n'écrit que les objets qu'elle change ; le journal ne fait que s'allonger.
-  const journal = (await sqlEssai(pgUrl, 'SELECT count(*)::int AS n FROM "PARAM_journal"'))[0].n;
+  const journal = (await sqlEssai(pgUrl, 'SELECT count(*)::int AS n FROM \"M_journal\"'))[0].n;
   await socle.modules.budget.createOperation(ctx, { requestKey: key(), direction: 'charge', label: 'Courses', amount: 12, date: '2026-11-02', costCenterRef: 'std:alimentation' });
   assert.equal((await sqlEssai(pgUrl, 'SELECT revision FROM "CL_bpm_compositions" WHERE id = $1', [bundle.bpmCompositionId]))[0].revision, row.revision);
   // La ligne porte sa propre révision d'objet (1 à la création), distincte de la révision de la partition du user.
-  const [op] = await sqlEssai(pgUrl, `SELECT o.revision AS ligne, p.revision AS partition FROM "MQ_operations" o JOIN "PARAM_partitions" p ON p.user_id = o.user_id WHERE o.label = 'Courses'`);
+  const [op] = await sqlEssai(pgUrl, `SELECT o.revision AS ligne, p.revision AS partition FROM "MQ_operations" o JOIN \"M_partitions\" p ON p.user_id = o.user_id WHERE o.label = 'Courses'`);
   assert.equal(String(op.ligne), '1');
   assert.equal(String(op.partition), '2');
-  assert.equal((await sqlEssai(pgUrl, 'SELECT count(*)::int AS n FROM "PARAM_journal"'))[0].n, journal + 1);
+  assert.equal((await sqlEssai(pgUrl, 'SELECT count(*)::int AS n FROM \"M_journal\"'))[0].n, journal + 1);
   // Rechargement : l'état logique est reconstitué à l'identique.
   const before = structuredClone(await vue(socle));
   const again = await reload();

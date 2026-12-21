@@ -13,10 +13,10 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import pg from 'pg';
-import { installer, planDInstallation } from '../installation/installer.mjs';
-import { nettoyerCache, preparer } from '../installation/preparer.mjs';
-import { rechargerDepuis } from '../installation/recharger.mjs';
-import { CLE_VERSION, versionInstallation } from '../installation/version.mjs';
+import { installer, planDInstallation } from '../moteur/m_installer.mjs';
+import { nettoyerCache, preparer } from '../moteur/m_preparer.mjs';
+import { rechargerDepuis } from '../moteur/m_recharger.mjs';
+import { CLE_VERSION, versionInstallation } from '../moteur/m_version.mjs';
 
 const SAUVEGARDES = fileURLToPath(new URL('../sauvegardes/', import.meta.url));
 const SITE_ENV = fileURLToPath(new URL('../../api/data/site.env', import.meta.url));
@@ -52,32 +52,32 @@ async function verifier(url) {
   const attendu = versionInstallation();
   const plan = await planDInstallation();
   return avecClient(url, async (c) => {
-    const present = (await c.query(`SELECT to_regclass('"PARAM_store"') AS t`)).rows[0].t;
+    const present = (await c.query(`SELECT to_regclass('"M_store"') AS t`)).rows[0].t;
     if (!present) return { installee: false, message: 'Base non installée.' };
-    const version = (await c.query('SELECT value FROM "PARAM_store" WHERE key = $1', [CLE_VERSION])).rows[0]?.value;
-    const tables = new Set((await c.query('SELECT table_name FROM "PARAM_tables"')).rows.map((r) => r.table_name));
+    const version = (await c.query('SELECT value FROM "M_store" WHERE key = $1', [CLE_VERSION])).rows[0]?.value;
+    const tables = new Set((await c.query('SELECT table_name FROM "M_tables"')).rows.map((r) => r.table_name));
     const manquantes = plan.filter((t) => !tables.has(t.table)).map((t) => t.table);
     const compte = async (sql) => (await c.query(sql)).rows[0].n;
     const { rows: [cacheStat] } = await c.query(`
       SELECT
-        (SELECT count(*)::int FROM "PARAM_empreintes") AS empreintes,
-        (SELECT count(*)::int FROM "PARAM_lancements") AS lancements,
+        (SELECT count(*)::int FROM "M_empreintes") AS empreintes,
+        (SELECT count(*)::int FROM "M_lancements") AS lancements,
         coalesce((SELECT sum(n_dead_tup)::bigint FROM pg_stat_user_tables
-          WHERE schemaname = current_schema() AND (relname ~ '^[A-Z]+_(ent|res)_' OR relname IN ('PARAM_empreintes', 'PARAM_lancements'))), 0) AS "tuplesMorts",
+          WHERE schemaname = current_schema() AND (relname ~ '^[A-Z]+_(ent|res)_' OR relname IN ('M_empreintes', 'M_lancements', 'M_versions'))), 0) AS "tuplesMorts",
         coalesce((SELECT sum(pg_total_relation_size(relid))::bigint FROM pg_stat_user_tables
-          WHERE schemaname = current_schema() AND (relname ~ '^[A-Z]+_(ent|res)_' OR relname IN ('PARAM_empreintes', 'PARAM_lancements'))), 0) AS "tailleOctets"`);
+          WHERE schemaname = current_schema() AND (relname ~ '^[A-Z]+_(ent|res)_' OR relname IN ('M_empreintes', 'M_lancements', 'M_versions'))), 0) AS "tailleOctets"`);
     return {
       installee: true,
       aJour: version ? JSON.parse(version) === attendu : false,
       version: version ? JSON.parse(version) : null,
       versionDesScripts: attendu,
       tablesManquantes: manquantes,
-      colonnes: await compte('SELECT count(*)::int AS n FROM "PARAM_colonnes"'),
-      objetsSql: await compte('SELECT count(*)::int AS n FROM "PARAM_objets_sql"'),
-      lectures: await compte('SELECT count(*)::int AS n FROM "PARAM_lectures"'),
-      garanties: await compte('SELECT count(*)::int AS n FROM "VIEW_PARAM_garanties"'),
-      garantiesNonValidees: await compte('SELECT count(*)::int AS n FROM "VIEW_PARAM_garanties" WHERE NOT validee'),
-      liensCasses: await compte('SELECT count(*)::int AS n FROM "VIEW_PARAM_orphelins"'),
+      colonnes: await compte('SELECT count(*)::int AS n FROM "M_colonnes"'),
+      objetsSql: await compte('SELECT count(*)::int AS n FROM "M_objets_sql"'),
+      lectures: await compte('SELECT count(*)::int AS n FROM "M_lectures"'),
+      garanties: await compte('SELECT count(*)::int AS n FROM "M_VIEW_garanties"'),
+      garantiesNonValidees: await compte('SELECT count(*)::int AS n FROM "M_VIEW_garanties" WHERE NOT validee'),
+      liensCasses: await compte('SELECT count(*)::int AS n FROM "M_VIEW_orphelins"'),
       cache: {
         empreintes: cacheStat.empreintes,
         lancements: cacheStat.lancements,

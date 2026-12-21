@@ -1,17 +1,9 @@
-// CODE D'INSTALLATION DE LA BASE — BASES D'ESSAI : un schéma PostgreSQL jetable pour les tests, les jeux d'essai, les e2e et
-// les contrôles qui ouvrent un socle. Jamais la base du site réel (incident du 28/11/2026).
-//
-// Adresse : `SOCLE_PG_URL_ESSAIS`, sinon `SOCLE_PG_URL` posée par l'appelant (la CI fournit une base de test).
-// Chaque base d'essai est un schéma `essai_<hasard>` (ou `essai_pool_<run>_<n>` lorsqu'un lanceur active le pool
-// inter-processus `SOCLE_ESSAI_POOL` pour éviter de recompiler 350× les 242 objets SQL). Dans tous les cas :
-//   - le schéma est installé par le vrai installateur (`installer.mjs`) sur la version exacte `@installation` ;
-//   - la réinitialisation entre deux tests (`DELETE + reprise des séquences` + nettoyage `PARAM_store`)
-//     garantit un état strictement identique à une installation de zéro ;
-//   - tout appel non standard (`modules`, `collections`, `installer: false`, `frais: true`) crée toujours un schéma neuf.
-// Refus : si l'adresse désigne la même base (hôte, port, nom) que la configuration du site (api/data/site.env).
+// CODE D'INSTALLATION DU MOTEUR — BASES D'ESSAI : un schéma PostgreSQL jetable pour les tests, jeux d'essai et e2e.
+// Jamais la base du site réel (api/data/site.env). Pool inter-processus sur public."M_essais_pool" (zéro schéma outils).
 import { randomUUID } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
-import { CLE_VERSION, versionInstallation } from './version.mjs';
+import { CLE_VERSION, versionInstallation } from './m_version.mjs';
+import { M_TABLES_CATALOGUES } from './m_tables.mjs';
 
 const SITE_ENV = new URL('../../api/data/site.env', import.meta.url).pathname;
 const RUN_ID_RE = /^[a-z0-9_]{1,24}$/;
@@ -71,14 +63,12 @@ function identifiantPoolActif() {
   return brut && brut !== '0' && RUN_ID_RE.test(brut) ? brut : null;
 }
 
-
 async function assurerTablePool(client) {
-  const { rows: [table] } = await client.query(`SELECT to_regclass('outils."PARAM_essais_pool"') AS reg`);
+  const { rows: [table] } = await client.query(`SELECT to_regclass('public."M_essais_pool"') AS reg`);
   if (table.reg) return;
-  await client.query("SELECT pg_advisory_xact_lock(hashtext('base_essais_pool_ddl'))");
+  await client.query("SELECT pg_advisory_xact_lock(hashtext('m_essais_pool_ddl'))");
   await client.query(`
-    CREATE SCHEMA IF NOT EXISTS outils;
-    CREATE TABLE IF NOT EXISTS outils."PARAM_essais_pool" (
+    CREATE TABLE IF NOT EXISTS public."M_essais_pool" (
       run_id text NOT NULL,
       schema_name text PRIMARY KEY,
       version text NOT NULL,
@@ -88,16 +78,16 @@ async function assurerTablePool(client) {
   `);
 }
 
+const CATALOGUES_SQL_ARRAY = M_TABLES_CATALOGUES.map((t) => `'${t}'`).join(', ');
+
 async function reinitialiserSchema(url, version) {
   await avecClient(url, async (client) => {
     await client.query('BEGIN');
     try {
-      const { rows: [ver] } = await client.query('SELECT value FROM "PARAM_store" WHERE key = $1', [CLE_VERSION]);
+      const { rows: [ver] } = await client.query('SELECT value FROM "M_store" WHERE key = $1', [CLE_VERSION]);
       if (!ver || JSON.parse(ver.value) !== version) {
         throw new Error('Version du schéma pool incohérente');
       }
-      // Vide uniquement les tables non vides par DELETE (zéro création de nouveau relfilenode sur disque, zéro verrou
-      // ACCESS EXCLUSIVE, évite ~30 000 fichiers fsyncés au checkpoint en CI) puis réinitialise les séquences touchées.
       await client.query(`
         DO $$
         DECLARE
@@ -109,7 +99,7 @@ async function reinitialiserSchema(url, version) {
           FOR t IN
             SELECT tablename FROM pg_tables
             WHERE schemaname = sch
-              AND tablename <> ALL(ARRAY['PARAM_tables', 'PARAM_entites', 'PARAM_relations', 'PARAM_colonnes', 'PARAM_details', 'PARAM_objets_sql', 'PARAM_lectures', 'PARAM_store', 'PARAM_familles_entrees', 'PARAM_procedures', 'PARAM_etats', 'PARAM_transitions', 'PARAM_diagnostics', 'PARAM_formules', 'PARAM_reglages', 'PARAM_listes'])
+              AND tablename <> ALL(ARRAY[${CATALOGUES_SQL_ARRAY}])
             ORDER BY tablename
           LOOP
             EXECUTE format('SELECT EXISTS (SELECT 1 FROM %I.%I LIMIT 1)', sch, t.tablename) INTO non_vide;
@@ -117,7 +107,8 @@ async function reinitialiserSchema(url, version) {
               EXECUTE format('DELETE FROM %I.%I', sch, t.tablename);
             END IF;
           END LOOP;
-          DELETE FROM "PARAM_formules" WHERE NOT origine;
+          DELETE FROM "M_formules" WHERE NOT origine;
+          DELETE FROM "M_versions";
           FOR s IN
             SELECT sequencename FROM pg_sequences
             WHERE schemaname = sch AND last_value IS NOT NULL
@@ -126,7 +117,7 @@ async function reinitialiserSchema(url, version) {
           END LOOP;
         END $$;
       `);
-      await client.query('DELETE FROM "PARAM_store" WHERE key <> $1', [CLE_VERSION]);
+      await client.query('DELETE FROM "M_store" WHERE key <> $1', [CLE_VERSION]);
       await client.query('COMMIT');
     } catch (err) {
       await client.query('ROLLBACK').catch(() => {});
@@ -142,13 +133,13 @@ async function acquerirDuPool(racineHref, runId, version) {
       await assurerTablePool(client);
       const { rows } = await client.query(`
         WITH pris AS (
-          SELECT schema_name FROM outils."PARAM_essais_pool"
+          SELECT schema_name FROM public."M_essais_pool"
           WHERE run_id = $1 AND version = $2 AND libre = true
           ORDER BY claimed_at ASC
           LIMIT 1
           FOR UPDATE SKIP LOCKED
         )
-        UPDATE outils."PARAM_essais_pool" p
+        UPDATE public."M_essais_pool" p
         SET libre = false, claimed_at = now()
         FROM pris
         WHERE p.schema_name = pris.schema_name
@@ -161,7 +152,7 @@ async function acquerirDuPool(racineHref, runId, version) {
       if (schema) {
         const { rowCount } = await client.query('SELECT 1 FROM pg_namespace WHERE nspname = $1', [schema]);
         if (!rowCount) {
-          await client.query('DELETE FROM outils."PARAM_essais_pool" WHERE schema_name = $1', [schema]);
+          await client.query('DELETE FROM public."M_essais_pool" WHERE schema_name = $1', [schema]);
           schema = null;
         }
       }
@@ -180,7 +171,7 @@ async function enregistrerDansPool(racineHref, runId, schema, version) {
     try {
       await assurerTablePool(client);
       await client.query(
-        `INSERT INTO outils."PARAM_essais_pool" (run_id, schema_name, version, libre) VALUES ($1, $2, $3, false)
+        `INSERT INTO public."M_essais_pool" (run_id, schema_name, version, libre) VALUES ($1, $2, $3, false)
          ON CONFLICT (schema_name) DO UPDATE SET libre = false, claimed_at = now()`,
         [runId, schema, version],
       );
@@ -197,15 +188,14 @@ async function libererVersPool(racineHref, urlHref, schema, version) {
     await reinitialiserSchema(urlHref, version);
     await avecClient(racineHref, async (client) => {
       await client.query(
-        'UPDATE outils."PARAM_essais_pool" SET libre = true, claimed_at = now() WHERE schema_name = $1',
+        'UPDATE public."M_essais_pool" SET libre = true, claimed_at = now() WHERE schema_name = $1',
         [schema],
       );
     });
   } catch {
-    // Schéma altéré ou verrouillé : on le détruit plutôt que de polluer le pool.
     await avecClient(racineHref, async (client) => {
       await client.query(`DROP SCHEMA IF EXISTS "${schema}" CASCADE`).catch(() => {});
-      await client.query('DELETE FROM outils."PARAM_essais_pool" WHERE schema_name = $1', [schema]).catch(() => {});
+      await client.query('DELETE FROM public."M_essais_pool" WHERE schema_name = $1', [schema]).catch(() => {});
     }).catch(() => {});
   }
 }
@@ -218,8 +208,7 @@ export async function purgerPoolEssais(runId) {
   const racine = new URL(base);
   racine.searchParams.delete('options');
   return avecClient(racine.href, async (client) => {
-    const { rows: [t] } = await client.query(`SELECT to_regclass('outils."PARAM_essais_pool"') AS reg`);
-    // Un identifiant préfixe d’un autre ne doit jamais en purger les schémas.
+    const { rows: [t] } = await client.query(`SELECT to_regclass('public."M_essais_pool"') AS reg`);
     const { rows: ns } = await client.query(
       'SELECT nspname FROM pg_namespace WHERE nspname ~ $1',
       ['^essai_pool_' + runId + '_[a-f0-9]{12}$'],
@@ -227,7 +216,7 @@ export async function purgerPoolEssais(runId) {
     for (const { nspname } of ns) {
       await client.query(`DROP SCHEMA IF EXISTS "${nspname}" CASCADE`);
     }
-    if (t.reg) await client.query('DELETE FROM outils."PARAM_essais_pool" WHERE run_id = $1', [runId]);
+    if (t.reg) await client.query('DELETE FROM public."M_essais_pool" WHERE run_id = $1', [runId]);
     return ns.length;
   });
 }
@@ -242,9 +231,7 @@ function nettoyerALaSortie() {
 }
 
 /**
- * Ouvre un schéma d'essai neuf et l'installe pour les modules donnés (par défaut tous ceux du site), ou pour une
- * liste explicite de collections. `installer: false` : schéma laissé vide (essais de l'installateur lui-même).
- * `frais: true` : force une installation de zéro hors pool même lorsque `SOCLE_ESSAI_POOL` est actif.
+ * Ouvre un schéma d'essai neuf et l'installe pour les modules donnés (par défaut tous ceux du site).
  * @param {{ modules?: object[], collections?: string[], installer?: boolean, frais?: boolean }} [options]
  * @returns {Promise<{ url: string, schema: string, supprimer: () => Promise<void> }>}
  */
@@ -257,12 +244,12 @@ export async function ouvrirBaseEssai({ modules, collections, installer = true, 
   if (runId) {
     const version = versionInstallation();
     let schema = await acquerirDuPool(racine.href, runId, version);
-    let url = new URL(racine.href);
+    const url = new URL(racine.href);
     if (!schema) {
       schema = `essai_pool_${runId}_${randomUUID().replaceAll('-', '').slice(0, 12)}`;
       await executer(racine.href, `CREATE SCHEMA "${schema}"`);
       url.searchParams.set('options', `-c search_path=${schema}`);
-      const { installer: installerBase } = await import('./installer.mjs');
+      const { installer: installerBase } = await import('./m_installer.mjs');
       try {
         await installerBase(url.href);
         await enregistrerDansPool(racine.href, runId, schema, version);
@@ -301,7 +288,7 @@ export async function ouvrirBaseEssai({ modules, collections, installer = true, 
   OUVERTS.add(essai);
   nettoyerALaSortie();
   if (installer) {
-    const { installer: installerBase } = await import('./installer.mjs');
+    const { installer: installerBase } = await import('./m_installer.mjs');
     try {
       await installerBase(essai.url, { modules, collections });
     } catch (err) {
@@ -312,11 +299,7 @@ export async function ouvrirBaseEssai({ modules, collections, installer = true, 
   return essai;
 }
 
-/**
- * Reprend un schéma d'essai déjà ouvert par un autre processus (son adresse complète, `search_path` compris), par
- * exemple pour écrire un jeu d'essai dans la base d'une API de recette. Refusé si c'est la base du site réel.
- * `supprimer()` ne fait rien : le schéma appartient à celui qui l'a ouvert.
- */
+/** Reprend un schéma d'essai déjà ouvert par un autre processus. Refusé si c'est la base du site réel. */
 export function reprendreBaseEssai(url) {
   if (memeBase(url, adresseDuSite())) {
     throw new Error("Base d'essai refusée : c'est la base du site réel (api/data/site.env).");

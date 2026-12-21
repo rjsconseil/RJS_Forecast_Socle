@@ -410,9 +410,9 @@ test('FN_ F3 · financement générique de bout en bout d’un objet hors projet
     assert.equal(fnFail.result, 'failed');
     assert.ok(fnFail.anomalies.length >= 1);
   });
-  const nonValidees = await sqlEssai(pgUrl, 'SELECT * FROM "VIEW_PARAM_garanties" WHERE NOT validee');
+  const nonValidees = await sqlEssai(pgUrl, 'SELECT * FROM "M_VIEW_garanties" WHERE NOT validee');
   assert.deepEqual(nonValidees, []);
-  const orphelins = await sqlEssai(pgUrl, 'SELECT * FROM "VIEW_PARAM_orphelins"');
+  const orphelins = await sqlEssai(pgUrl, 'SELECT * FROM "M_VIEW_orphelins"');
   assert.deepEqual(orphelins, []);
 });
 

@@ -9,8 +9,8 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import pg from 'pg';
-import { ouvrirBaseEssai } from '../installation/base-essai.mjs';
-import { CLE_VERSION, versionInstallation } from '../installation/version.mjs';
+import { ouvrirBaseEssai } from '../moteur/m_base_essai.mjs';
+import { CLE_VERSION, versionInstallation } from '../moteur/m_version.mjs';
 
 export const CHAMPS_CSV = fileURLToPath(new URL('../../docs/FORECAST-CHAMPS.csv', import.meta.url));
 export const ENTETE = 'objet,categorie,nature,position,champ,type_sql,cle_stockage';
@@ -53,9 +53,9 @@ export async function extraireChampsDepuisClient(client) {
         WHEN c.relkind = 'v' THEN 'vue'
         WHEN pt.table_name IS NOT NULL THEN 'collection'
         WHEN pd.detail_table IS NOT NULL THEN 'detail'
-        WHEN c.relname LIKE 'PARAM_%' THEN 'technique'
         WHEN c.relname ~ '^[A-Z]+_ent_' THEN 'procedure_entree'
         WHEN c.relname ~ '^[A-Z]+_res_' THEN 'procedure_resultat'
+        WHEN c.relname LIKE 'M\_%' OR c.relname LIKE 'PARAM\_%' THEN 'technique'
         ELSE 'autre'
       END AS categorie,
       CASE c.relkind WHEN 'v' THEN 'VIEW' ELSE 'BASE TABLE' END AS nature,
@@ -66,9 +66,9 @@ export async function extraireChampsDepuisClient(client) {
     FROM pg_catalog.pg_class c
     JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
     JOIN pg_catalog.pg_attribute a ON a.attrelid = c.oid AND a.attnum > 0 AND NOT a.attisdropped
-    LEFT JOIN "PARAM_tables" pt ON pt.table_name = c.relname
-    LEFT JOIN "PARAM_details" pd ON pd.detail_table = c.relname
-    LEFT JOIN "PARAM_colonnes" pc ON pc.table_name = c.relname AND pc.column_name = a.attname AND pc.stockage IN ('colonne', 'technique')
+    LEFT JOIN "M_tables" pt ON pt.table_name = c.relname
+    LEFT JOIN "M_details" pd ON pd.detail_table = c.relname
+    LEFT JOIN "M_colonnes" pc ON pc.table_name = c.relname AND pc.column_name = a.attname AND pc.stockage IN ('colonne', 'technique')
     WHERE n.nspname = current_schema()
       AND c.relkind IN ('r', 'v')
   `);
@@ -136,9 +136,9 @@ export function comparerChamps(attenduCsv, enregistreCsv) {
 }
 
 async function verifierVersionInstallee(client) {
-  const { rows: [t] } = await client.query(`SELECT to_regclass('"PARAM_store"') IS NOT NULL AS ok`);
+  const { rows: [t] } = await client.query(`SELECT to_regclass('"M_store"') IS NOT NULL AS ok`);
   if (!t?.ok) throw new Error('Base non installée : lancer « npm run base:installer ».');
-  const { rows: [v] } = await client.query('SELECT value FROM "PARAM_store" WHERE key = $1', [CLE_VERSION]);
+  const { rows: [v] } = await client.query('SELECT value FROM "M_store" WHERE key = $1', [CLE_VERSION]);
   const installee = v ? JSON.parse(v.value) : null;
   if (installee !== versionInstallation()) {
     throw new Error('Base non alignée avec les scripts du dépôt : réinstaller ou utiliser une base d’essai.');

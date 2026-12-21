@@ -15,7 +15,7 @@ LEFT JOIN "FN_envelopes" e ON (e.user_id,e.id)=(p.user_id,p."envelopeId")
 LEFT JOIN "MB_budgets" parent ON (parent.user_id,parent.id)=(b.user_id,b."parentBudgetId");
 
 -- Tâches. Une tâche est rattachée à son projet pour en afficher le titre et calculer le reste à faire.
--- Toute tâche reste listée, même si son projet n'est plus lisible (le contrôle "VIEW_PARAM_orphelins" le signale).
+-- Toute tâche reste listée, même si son projet n'est plus lisible (le contrôle "M_VIEW_orphelins" le signale).
 CREATE OR REPLACE VIEW "VIEW_MP_taches" AS
 SELECT t.user_id,t.id,t.title,t.status,t."projectId",p.title AS "projectTitle",
        t."startDate",t."dueDate",t."completedAt",t."plannedHours",t."spentHours",

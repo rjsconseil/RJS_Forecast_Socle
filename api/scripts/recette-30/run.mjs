@@ -6,7 +6,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { resolve, dirname } from "node:path";
 import { createSocle } from "../../src/socle/index.mjs";
 import { SOCLE_MODULES } from "../../src/modules/index.mjs";
-import { ouvrirBaseEssai, reprendreBaseEssai } from "../../../base-de-donnees/installation/base-essai.mjs";
+import { ouvrirBaseEssai, reprendreBaseEssai } from "../../../base-de-donnees/moteur/m_base_essai.mjs";
 import { runCases, TODAY } from "./engine.mjs";
 import { GROUPS as A } from "./n01-n05.mjs";
 import { GROUPS as B } from "./n06-n10.mjs";

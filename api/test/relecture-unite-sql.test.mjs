@@ -4,7 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import pg from 'pg';
-import { ouvrirBaseEssai } from '../../base-de-donnees/installation/base-essai.mjs';
+import { ouvrirBaseEssai } from '../../base-de-donnees/moteur/m_base_essai.mjs';
 import { createSocle } from '../src/socle/index.mjs';
 import { SOCLE_MODULES } from '../src/modules/index.mjs';
 import { planRelecture, SELECT_DIRECTS } from '../src/socle/data/relecture.mjs';
@@ -19,7 +19,7 @@ test('S5c · SELECT_DIRECTS couvre exactement les 12 lectures nommées sans proc
   const c = new pg.Client({ connectionString: essai.url });
   await c.connect();
   try {
-    const { rows } = await c.query('SELECT nom FROM "PARAM_lectures" WHERE procedure IS NULL ORDER BY nom');
+    const { rows } = await c.query('SELECT nom FROM \"M_lectures\" WHERE procedure IS NULL ORDER BY nom');
     assert.deepEqual(
       Object.keys(SELECT_DIRECTS).sort(),
       rows.map((r) => r.nom).sort(),
@@ -58,7 +58,7 @@ test('S5c · relecture sélective épargne les lots indépendants et reste bit-�
   const enMemoire = await socle.store.within(ctx.userId, () => screenData(socle.stateOf(ctx)));
   const c = await socle.store.engine.pool.connect();
   try {
-    const { rows } = await c.query('SELECT nom, texte FROM "PARAM_lectures" ORDER BY nom');
+    const { rows } = await c.query('SELECT nom, texte FROM \"M_lectures\" ORDER BY nom');
     const lectures = rows.map((r) => [r.nom, r.texte]);
     await c.query('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY');
     const frais = await lireLots(c, lectures, ctx.userId, enMemoire.day, lectures.map(([n]) => n));
@@ -97,18 +97,18 @@ test('S5c · UniteSql : une seule transaction REPEATABLE READ, SAVEPOINT rjs_ape
     const u = new UniteSql(pool);
     const c1 = await u.ouvrir(true);
     const tx1 = (await c1.query('SELECT txid_current()::text AS tx, pg_backend_pid() AS pid')).rows[0];
-    await c1.query(`INSERT INTO "PARAM_store" (key, value) VALUES ('s5c_test_apercu', '"temporaire"')`);
+    await c1.query(`INSERT INTO \"M_store\" (key, value) VALUES ('s5c_test_apercu', '"temporaire"')`);
     await u.annulerApercu();
     const c2 = await u.ouvrir(false);
     const tx2 = (await c2.query('SELECT txid_current()::text AS tx, pg_backend_pid() AS pid')).rows[0];
     assert.equal(c2, c1, 'même connexion PG réutilisée');
     assert.deepEqual(tx2, tx1, 'même transaction REPEATABLE READ après ROLLBACK TO SAVEPOINT');
-    const { rows: checkApercu } = await c2.query(`SELECT 1 FROM "PARAM_store" WHERE key = 's5c_test_apercu'`);
+    const { rows: checkApercu } = await c2.query(`SELECT 1 FROM \"M_store\" WHERE key = 's5c_test_apercu'`);
     assert.equal(checkApercu.length, 0, 'l’écriture d’aperçu a été annulée par SAVEPOINT');
-    await c2.query(`INSERT INTO "PARAM_store" (key, value) VALUES ('s5c_test_final', '"persiste"')`);
+    await c2.query(`INSERT INTO \"M_store\" (key, value) VALUES ('s5c_test_final', '"persiste"')`);
     await u.valider();
     await u.fermer();
-    const { rows: persisted } = await pool.query(`SELECT value FROM "PARAM_store" WHERE key = 's5c_test_final'`);
+    const { rows: persisted } = await pool.query(`SELECT value FROM \"M_store\" WHERE key = 's5c_test_final'`);
     assert.equal(persisted.length, 1);
   } finally {
     await pool.end();

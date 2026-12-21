@@ -1,16 +1,13 @@
-// CODE D'INSTALLATION DE LA BASE — version de l'installation.
-// La version est l'empreinte (SHA-256) de tout ce qui installe la base : les objets SQL (objets/), la déclaration du
-// schéma (schema/) et l'installateur (installation/). L'installateur l'écrit dans PARAM_store (« @installation ») ;
-// le site la compare à celle de ses fichiers à l'ouverture et refuse une base installée par d'autres scripts.
-// Une base se met à jour en la réinstallant puis en rechargeant ses données (npm run base:mettre-a-jour).
+// CODE D'INSTALLATION DU MOTEUR — version de l'installation (empreinte SHA-256 des scripts du dépôt).
+// Écrite dans M_store (« @installation ») ; le site la vérifie à l'ouverture.
 import { createHash } from 'node:crypto';
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const CLE_VERSION = '@installation';
 const RACINE = fileURLToPath(new URL('..', import.meta.url));
-const DOSSIERS = ['objets', 'schema', 'installation'];
+const DOSSIERS = ['moteur', 'objets', 'schema', 'installation'];
 const FICHIERS_PARTAGES = [
   '../shared/etats.mjs',
   '../shared/diagnostics.mjs',
@@ -28,6 +25,7 @@ const FICHIERS_PARTAGES = [
 ];
 
 function fichiers(dossier) {
+  if (!existsSync(dossier)) return [];
   return readdirSync(dossier, { withFileTypes: true }).flatMap((e) => {
     const chemin = join(dossier, e.name);
     if (e.isDirectory()) return fichiers(chemin);
@@ -43,7 +41,7 @@ export function versionInstallation() {
   const hash = createHash('sha256');
   const liste = [
     ...DOSSIERS.flatMap((d) => fichiers(join(RACINE, d))).map((f) => relative(RACINE, f).split('\\').join('/')),
-    ...FICHIERS_PARTAGES,
+    ...FICHIERS_PARTAGES.filter((f) => existsSync(join(RACINE, f))),
   ].sort();
   for (const f of liste) hash.update(f).update('\0').update(readFileSync(join(RACINE, f))).update('\0');
   memo = hash.digest('hex');

@@ -31,9 +31,9 @@ export const MIGRATION_S5B_OBJETS = {
   tablesMigrees: new Set(),
   colonnesMigrees: colonnesMigreesS5b,
   async executer({ ancienne, neuve, plan }) {
-    if (!(await existe(neuve, 'PARAM_objet_meta'))) return {};
+    if (!(await existe(neuve, 'M_objet_meta'))) return {};
     const tablesDuPlan = new Set(plan.map((t) => t.table));
-    const hasMetaAncienne = await existe(ancienne, 'PARAM_objet_meta');
+    const hasMetaAncienne = (await existe(ancienne, 'M_objet_meta')) || (await existe(ancienne, 'PARAM_objet_meta'));
 
     let revisions = 0;
     let meta = 0;
@@ -93,7 +93,7 @@ export const MIGRATION_S5B_OBJETS = {
             `);
             if (!taille) break;
             const ins = await neuve.query(`
-              INSERT INTO "PARAM_objet_meta" (table_name, object_id, user_id, provenance, "lastChange", null_fields)
+              INSERT INTO "M_objet_meta" (table_name, object_id, user_id, provenance, "lastChange", null_fields)
               SELECT $1, x.object_id, x.user_id, x.provenance, x."lastChange", x.null_fields
               FROM jsonb_to_recordset($2::jsonb) AS x(object_id text, user_id text, provenance jsonb, "lastChange" jsonb, null_fields text[])
               ON CONFLICT (table_name, object_id) DO UPDATE

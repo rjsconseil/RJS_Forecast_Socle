@@ -4,9 +4,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import pg from 'pg';
-import { ouvrirBaseEssai } from '../../base-de-donnees/installation/base-essai.mjs';
-import { installer } from '../../base-de-donnees/installation/installer.mjs';
-import { rechargerDepuis } from '../../base-de-donnees/installation/recharger.mjs';
+import { ouvrirBaseEssai } from '../../base-de-donnees/moteur/m_base_essai.mjs';
+import { installer } from '../../base-de-donnees/moteur/m_installer.mjs';
+import { rechargerDepuis } from '../../base-de-donnees/moteur/m_recharger.mjs';
 import { SOCLE_MODULES } from '../src/modules/index.mjs';
 import { createSocle } from '../src/socle/index.mjs';
 
@@ -38,8 +38,8 @@ test('FN_ F2/F5 · moteur SQL PROC_FN_* (enveloppes, ventilations, abandon, règ
 
   await avecClient(cible.url, async (c) => {
     await c.query(`
-      INSERT INTO "PARAM_partitions" (user_id, revision, updated_at) VALUES ('', 1, '2026-11-01T00:00:00Z'), ('usr_1', 10, '2026-11-20T00:00:00Z');
-      INSERT INTO "PARAM_store" (key, value) VALUES ('schemaVersion', '"socle-store/0.6"'), ('migrations', '[]');
+      INSERT INTO \"M_partitions\" (user_id, revision, updated_at) VALUES ('', 1, '2026-11-01T00:00:00Z'), ('usr_1', 10, '2026-11-20T00:00:00Z');
+      INSERT INTO \"M_store\" (key, value) VALUES ('schemaVersion', '"socle-store/0.6"'), ('migrations', '[]');
       INSERT INTO "SY_users" (id, user_id, revision, label, "userType")
       VALUES ('usr_1', 'usr_1', 1, 'Camille', 'individuel');
 
@@ -193,11 +193,11 @@ test('FN_ F2/F5 · moteur SQL PROC_FN_* (enveloppes, ventilations, abandon, règ
 
       await c.query('BEGIN ISOLATION LEVEL REPEATABLE READ');
       await c.query('CALL "PROC_FN_lot"($1::text, $2::date, $3::text)', ['usr_1', '2026-11-15', 'enregistrer']);
-      const gucFn = (await c.query(`SELECT current_setting('rjs_entrees.financement_fn', true) AS v`)).rows[0].v;
-      assert.match(gucFn ?? '', /\|lot:1\|[0-9a-f]{32}$/, 'mémoïsation de la famille financement_fn active sur PROC_FN_lot');
+      const gucFn = (await c.query(`SELECT current_setting('m_entrees.PROC_FN_enveloppes', true) AS v`)).rows[0].v;
+      assert.match(gucFn ?? '', /\|lot:1\|[0-9a-f]{32}$/, 'mémoïsation O(1) active sur PROC_FN_lot');
       await c.query('CALL "PROC_MP_lot"($1::text, $2::date, $3::text)', ['usr_1', '2026-11-15', 'enregistrer']);
-      const gucMp = (await c.query(`SELECT current_setting('rjs_entrees.financement_fn', true) AS v`)).rows[0].v;
-      assert.match(gucMp ?? '', /\|lot:2\|[0-9a-f]{32}$/, 'mémoïsation de la famille financement_fn partagée avec PROC_MP_lot');
+      const gucMp = (await c.query(`SELECT current_setting('m_entrees.PROC_MP_vie_synthese', true) AS v`)).rows[0].v;
+      assert.match(gucMp ?? '', /\|lot:2\|[0-9a-f]{32}$/, 'mémoïsation O(1) active sur PROC_MP_lot');
       await c.query('COMMIT');
       for (const proc of ['PROC_FN_enveloppes', 'PROC_FN_ventilations', 'PROC_FN_abandon', 'PROC_FN_reglements']) {
         const check = await appelProc(c, proc, 'usr_1', '2026-11-15', 'total');
@@ -220,8 +220,8 @@ test('FN_ F2 · rechargerDepuis migre automatiquement les formules personnalisé
   await installer(ancienne.url);
   await avecClient(ancienne.url, async (c) => {
     await c.query(`
-      INSERT INTO "PARAM_partitions" (user_id, revision, updated_at) VALUES ('', 2, '2026-11-10T00:00:00Z');
-      INSERT INTO "PARAM_store" (key, value) VALUES ('schemaVersion', '"socle-store/0.6"'), ('migrations', '[]');
+      INSERT INTO \"M_partitions\" (user_id, revision, updated_at) VALUES ('', 2, '2026-11-10T00:00:00Z');
+      INSERT INTO \"M_store\" (key, value) VALUES ('schemaVersion', '"socle-store/0.6"'), ('migrations', '[]');
       INSERT INTO "REG_parameters" (id, user_id, revision, key, value, "isDefault", "updatedAt")
       VALUES
         ('calcul.projets.plafond', NULL, 1, 'calcul.projets.plafond', '"enveloppe + accordes * 2"'::jsonb, false, '2026-11-10T00:00:00Z'),
@@ -253,7 +253,7 @@ test('FN_ F2 · rechargerDepuis migre automatiquement les formules personnalisé
   const socle = await createSocle({ pgUrl: neuve.url, modules: SOCLE_MODULES });
   try {
     await avecClient(neuve.url, async (c) => {
-      const { rows: [r] } = await c.query(`SELECT outils."FUNC_calcul"('financement.plafond', ARRAY['enveloppe','accordes'], ARRAY[100000, 20000]::numeric[])::text AS v`);
+      const { rows: [r] } = await c.query(`SELECT "M_FUNC_calcul"('financement.plafond', ARRAY['enveloppe','accordes'], ARRAY[100000, 20000]::numeric[])::text AS v`);
       assert.equal(Number(r.v), 140000, 'formule personnalisée migrée projets.plafond → financement.plafond active en SQL');
     });
   } finally {

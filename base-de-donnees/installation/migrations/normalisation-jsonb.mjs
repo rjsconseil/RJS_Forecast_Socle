@@ -27,7 +27,7 @@ async function peuplerNormalisationJsonb(ancienne, neuve, plan, releve) {
     const rows = lot.filter((r) => r.provenance != null).map((r) => ({ id: r.id, user_id: r.user_id, provenance: r.provenance }));
     if (!rows.length) return;
     await neuve.query(`
-      INSERT INTO "PARAM_objet_meta" (table_name, object_id, user_id, provenance)
+      INSERT INTO "M_objet_meta" (table_name, object_id, user_id, provenance)
       SELECT $1, x.id, x.user_id, x.provenance
       FROM jsonb_to_recordset($2::jsonb) AS x(id text, user_id text, provenance jsonb)
       ON CONFLICT (table_name, object_id) DO UPDATE SET user_id = excluded.user_id, provenance = excluded.provenance
@@ -253,7 +253,7 @@ async function peuplerNormalisationJsonb(ancienne, neuve, plan, releve) {
               "deferredCount" = x."deferredCount",
               "savingsTargetCents" = CASE
                 WHEN k."savingsTargetCents" IS NOT NULL
-                  OR EXISTS (SELECT 1 FROM "PARAM_objet_meta" km WHERE km.table_name = 'CL_closures' AND km.object_id = k.id AND 'savingsTargetCents' = ANY(km.null_fields))
+                  OR EXISTS (SELECT 1 FROM "M_objet_meta" km WHERE km.table_name = 'CL_closures' AND km.object_id = k.id AND 'savingsTargetCents' = ANY(km.null_fields))
                 THEN k."savingsTargetCents"
                 ELSE x."bilanSavingsTarget" END
           FROM jsonb_to_recordset($1::jsonb) AS x(
@@ -266,14 +266,14 @@ async function peuplerNormalisationJsonb(ancienne, neuve, plan, releve) {
         const savingsNulls = sumLot.filter((r) => r.bilanSavingsNull);
         if (savingsNulls.length) {
           await neuve.query(`
-            INSERT INTO "PARAM_objet_meta" (table_name, object_id, user_id, null_fields)
+            INSERT INTO "M_objet_meta" (table_name, object_id, user_id, null_fields)
             SELECT 'CL_closures', x.id, x.user_id, ARRAY['savingsTargetCents']::text[]
             FROM jsonb_to_recordset($1::jsonb) AS x(id text, user_id text)
             JOIN "CL_closures" k ON k.id = x.id AND k."savingsTargetCents" IS NULL
             ON CONFLICT (table_name, object_id) DO UPDATE
               SET null_fields = CASE
-                WHEN 'savingsTargetCents' = ANY("PARAM_objet_meta".null_fields) THEN "PARAM_objet_meta".null_fields
-                ELSE array_append("PARAM_objet_meta".null_fields, 'savingsTargetCents') END
+                WHEN 'savingsTargetCents' = ANY("M_objet_meta".null_fields) THEN "M_objet_meta".null_fields
+                ELSE array_append("M_objet_meta".null_fields, 'savingsTargetCents') END
           `, [JSON.stringify(savingsNulls)]);
         }
         stats.closureSnapshots = upd.rowCount;

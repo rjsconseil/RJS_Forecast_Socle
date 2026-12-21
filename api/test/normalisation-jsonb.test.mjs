@@ -6,9 +6,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import pg from 'pg';
-import { ouvrirBaseEssai } from '../../base-de-donnees/installation/base-essai.mjs';
-import { installer } from '../../base-de-donnees/installation/installer.mjs';
-import { rechargerDepuis } from '../../base-de-donnees/installation/recharger.mjs';
+import { ouvrirBaseEssai } from '../../base-de-donnees/moteur/m_base_essai.mjs';
+import { installer } from '../../base-de-donnees/moteur/m_installer.mjs';
+import { rechargerDepuis } from '../../base-de-donnees/moteur/m_recharger.mjs';
 import { SOCLE_MODULES } from '../src/modules/index.mjs';
 import { createSocle } from '../src/socle/index.mjs';
 
@@ -24,7 +24,7 @@ test('normalisation JSONB · contraintes natives (uniques, CHECK, FK composites,
 
   await avecClient(essai.url, async (c) => {
     // 1. Toutes les garanties validées et 4 nouvelles FK présentes.
-    const { rows: garanties } = await c.query('SELECT "table", garantie, validee FROM "VIEW_PARAM_garanties"');
+    const { rows: garanties } = await c.query('SELECT "table", garantie, validee FROM "M_VIEW_garanties"');
     assert.deepEqual(garanties.filter((g) => !g.validee), [], '0 garantie non validée');
     const fks = new Set(garanties.map((g) => g.garantie));
     for (const fk of [
@@ -174,8 +174,8 @@ test('normalisation JSONB · rechargerDepuis migre sans perte une base F5 pré-n
       ALTER TABLE "MP_tasks" DROP COLUMN tags, ADD COLUMN tags jsonb;
     `);
     await c.query(`
-      INSERT INTO "PARAM_partitions" (user_id, revision, updated_at) VALUES ('', 1, '2026-11-01T00:00:00Z'), ('usr_1', 6, '2026-11-30T00:00:00Z');
-      INSERT INTO "PARAM_store" (key, value) VALUES ('schemaVersion', '"socle-store/0.6"'), ('migrations', '[]');
+      INSERT INTO \"M_partitions\" (user_id, revision, updated_at) VALUES ('', 1, '2026-11-01T00:00:00Z'), ('usr_1', 6, '2026-11-30T00:00:00Z');
+      INSERT INTO \"M_store\" (key, value) VALUES ('schemaVersion', '"socle-store/0.6"'), ('migrations', '[]');
       INSERT INTO "SY_users" (id, user_id, revision, label, "userType")
       VALUES ('usr_1', 'usr_1', 1, 'Camille', 'individuel');
       INSERT INTO "MP_core_projects" (id, user_id, revision, title, tags)
@@ -277,7 +277,7 @@ test('normalisation JSONB · rechargerDepuis migre sans perte une base F5 pré-n
     const { rows: [tsk] } = await c.query(`SELECT tags FROM "MP_tasks" WHERE id = 'tsk_1'`);
     assert.deepEqual(tsk.tags, ['urgent']);
 
-    assert.deepEqual((await c.query('SELECT * FROM "VIEW_PARAM_orphelins"')).rows, []);
+    assert.deepEqual((await c.query('SELECT * FROM "M_VIEW_orphelins"')).rows, []);
   });
 
   // 2. Le socle s'ouvre sur la base migrée et les façades reconstruisent les vues additives.

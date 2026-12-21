@@ -3,7 +3,7 @@
 // (periods.mjs lit SOCLE_TODAY à chaque appel).
 import { randomUUID } from 'node:crypto';
 import { createSocle } from '../src/socle/index.mjs';
-import { ouvrirBaseEssai } from '../../base-de-donnees/installation/base-essai.mjs';
+import { ouvrirBaseEssai } from '../../base-de-donnees/moteur/m_base_essai.mjs';
 import { SOCLE_MODULES } from '../src/modules/index.mjs';
 import { createApplicationsModule } from '../src/modules/applications/index.mjs';
 

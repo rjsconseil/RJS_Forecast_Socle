@@ -18,10 +18,10 @@ import {
 } from '../../scripts/livraison/deployer.mjs';
 import { ETAPES_REQUISES, scellerAttestation, sha256Fichier } from '../../scripts/livraison/attestation.mjs';
 import { createHttpHandler } from '../src/http.mjs';
-import { adresseDesEssais, ouvrirBaseEssai } from '../../base-de-donnees/installation/base-essai.mjs';
+import { adresseDesEssais, ouvrirBaseEssai } from '../../base-de-donnees/moteur/m_base_essai.mjs';
 import { createSocle } from '../src/socle/index.mjs';
 import { SOCLE_MODULES } from '../src/modules/index.mjs';
-import { installer } from '../../base-de-donnees/installation/installer.mjs';
+import { installer } from '../../base-de-donnees/moteur/m_installer.mjs';
 import { createServer } from 'node:http';
 import { releverCible, revenirAvantOuverture, verifierEtat } from '../../base-de-donnees/scripts/retour-livraison.mjs';
 
@@ -74,7 +74,7 @@ test('livraison · retour transactionnel sur deux bases jetables, refus de cible
     await active.connect();
     try {
       await assert.rejects(revenirAvantOuverture(url.href, avant, apres, ancienne), /connexions/);
-      await active.query(`INSERT INTO "PARAM_partitions"(user_id,revision) VALUES ('test-retour',1)`);
+      await active.query(`INSERT INTO \"M_partitions\"(user_id,revision) VALUES ('test-retour',1)`);
     } finally { await active.end(); }
     await assert.rejects(revenirAvantOuverture(url.href, avant, apres, ancienne), /modifiée/);
     assert.equal((await releverCible(url.href)).oid, apres.oid);

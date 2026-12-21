@@ -1,5 +1,5 @@
 // Poste de travail d'une application autonome : le site complet, sur une base d'essai PostgreSQL jetable
-// (SOCLE_PG_URL_ESSAIS, voir base-de-donnees/installation/base-essai.mjs) remplie des jeux d'essai
+// (SOCLE_PG_URL_ESSAIS, voir base-de-donnees/moteur/m_base_essai.mjs) remplie des jeux d'essai
 // (le jeu commun, puis ceux que l'application déclare dans son inscription). Tes vraies données ne sont jamais lues
 // ni écrites ; la base temporaire disparaît à l'arrêt (Ctrl+C).
 //
@@ -18,7 +18,7 @@ import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { inscriptionOf, root } from './inscriptions.mjs';
-import { ouvrirBaseEssai } from '../base-de-donnees/installation/base-essai.mjs';
+import { ouvrirBaseEssai } from '../base-de-donnees/moteur/m_base_essai.mjs';
 
 const app = await inscriptionOf(process.argv[2]);
 const ng = join(root, 'web/node_modules/@angular/cli/bin/ng.js');

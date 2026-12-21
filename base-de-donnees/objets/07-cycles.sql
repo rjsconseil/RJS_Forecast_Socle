@@ -36,8 +36,8 @@ LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $$
     (ARRAY['JAN','FEV','MAR','AVR','MAI','JUN','JUL','AOU','SEP','OCT','NOV','DEC'])[(rang - floor(rang / 12.0)::integer * 12) + 1]
     || lpad((floor(rang / 12.0)::integer % 100)::text, 2, '0') || '_' || lpad((rang - premier_rang + 1)::text, 5, '0') END $$;
 
--- Cycle actif : seul un lien de cycle à l'état « active » a des périodes (synchronisé depuis PARAM_etats).
-CALL outils."PROC_synchroniser_filtre_etat"('FUNC_CL_cycle_actif', 'etat', 'CL_cycle_links', 'state', 'actif');
+-- Cycle actif : seul un lien de cycle à l'état « active » a des périodes (synchronisé depuis M_etats).
+CALL "M_PROC_synchroniser_filtre_etat"('FUNC_CL_cycle_actif', 'etat', 'CL_cycle_links', 'state', 'actif');
 
 -- Périodes d'un cycle jusqu'au jour donné : de la première (celle de la date de début) à la courante (celle du jour,
 -- ou la première si le cycle commence plus tard). Une période enregistrée (ouverte) garde son identifiant ; une
@@ -121,3 +121,6 @@ LANGUAGE sql STABLE PARALLEL SAFE ROWS 24 AS $$
     c.courant) AS p(rang)
   LEFT JOIN "CL_closures" k
     ON (k.user_id, k."cycleLinkId", k."periodKey") = (profil, c."cycleLinkId", "FUNC_CL_periode_cle"(p.rang)) $$;
+
+CALL "M_PROC_declarer_procedure"('CL', 'periodes', 10, '07-cycles.sql',
+  p_lecture => 'periodes', p_id_expr => 'f."cycleLinkId" || ''@'' || f."periodKey"', p_ordre_resultat => 'id');

@@ -238,6 +238,6 @@ test('FN_ F4 · cycle 1-à-1 projet ↔ enveloppe, descente jauge négative en d
     const failed = socle.inspector.checks(socle.stateOf(null)).filter((c) => c.result === 'failed');
     assert.deepEqual(failed, [], JSON.stringify(failed));
   });
-  assert.deepEqual(await sqlEssai(pgUrl, 'SELECT * FROM "VIEW_PARAM_garanties" WHERE NOT validee'), []);
-  assert.deepEqual(await sqlEssai(pgUrl, 'SELECT * FROM "VIEW_PARAM_orphelins"'), []);
+  assert.deepEqual(await sqlEssai(pgUrl, 'SELECT * FROM "M_VIEW_garanties" WHERE NOT validee'), []);
+  assert.deepEqual(await sqlEssai(pgUrl, 'SELECT * FROM "M_VIEW_orphelins"'), []);
 });

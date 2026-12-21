@@ -17,7 +17,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { httpDriver, runScenario } from '../api/scripts/project-scenarios.mjs';
-import { ouvrirBaseEssai } from '../base-de-donnees/installation/base-essai.mjs';
+import { ouvrirBaseEssai } from '../base-de-donnees/moteur/m_base_essai.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const API_PORT = Number(process.env.E2E_API_PORT ?? 3491);

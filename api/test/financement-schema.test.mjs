@@ -4,9 +4,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import pg from 'pg';
-import { ouvrirBaseEssai } from '../../base-de-donnees/installation/base-essai.mjs';
-import { installer } from '../../base-de-donnees/installation/installer.mjs';
-import { rechargerDepuis } from '../../base-de-donnees/installation/recharger.mjs';
+import { ouvrirBaseEssai } from '../../base-de-donnees/moteur/m_base_essai.mjs';
+import { installer } from '../../base-de-donnees/moteur/m_installer.mjs';
+import { rechargerDepuis } from '../../base-de-donnees/moteur/m_recharger.mjs';
 import { SOCLE_MODULES } from '../src/modules/index.mjs';
 import { createSocle } from '../src/socle/index.mjs';
 
@@ -65,7 +65,7 @@ test('FN_ F1/F5 · contraintes natives PostgreSQL (FK composites multi-tenant DE
     `);
     assert.deepEqual(legacyTables, [], 'tables legacy retirées en F5');
 
-    const { rows: garanties } = await c.query('SELECT "table", garantie, validee FROM "VIEW_PARAM_garanties"');
+    const { rows: garanties } = await c.query('SELECT "table", garantie, validee FROM "M_VIEW_garanties"');
     assert.deepEqual(garanties.filter((g) => !g.validee), [], '0 garantie non validée sur base vierge');
     const fks = garanties.filter((g) => g.garantie.startsWith('fk_FN_') || g.garantie.startsWith('fk_MP_')).map((g) => g.garantie).sort();
     assert.deepEqual(fks, [
@@ -173,7 +173,7 @@ test('FN_ F1/F5 · contraintes natives PostgreSQL (FK composites multi-tenant DE
       (err) => err.code === '23505' && err.constraint === 'FN_envelope_returns_source_uniq',
     );
 
-    const { rows: orphelins } = await c.query('SELECT * FROM "VIEW_PARAM_orphelins"');
+    const { rows: orphelins } = await c.query('SELECT * FROM "M_VIEW_orphelins"');
     assert.deepEqual(orphelins, [], '0 lien orphelin');
   });
 });
@@ -201,14 +201,14 @@ test('FN_ F1/F5 · rechargerDepuis migre directement une sauvegarde pre-F1 vers 
     await c.query(`
       ALTER TABLE "MP_core_projects" DROP COLUMN IF EXISTS "envelopeId", DROP COLUMN IF EXISTS "envelopeAmountCents";
       ALTER TABLE "MP_tasks" DROP COLUMN IF EXISTS "allocatedShareCents", DROP COLUMN IF EXISTS "budgetGaugeCents", DROP COLUMN IF EXISTS "effectiveSpentCents";
-      DELETE FROM "PARAM_colonnes"
+      DELETE FROM \"M_colonnes\"
       WHERE (table_name = 'MP_core_projects' AND field_key IN ('envelopeId', 'envelopeAmountCents'))
          OR (table_name = 'MP_tasks' AND field_key IN ('allocatedShareCents', 'budgetGaugeCents', 'effectiveSpentCents'));
       ${DDL_LEGACY_FINANCEMENT}
     `);
     await c.query(`
-      INSERT INTO "PARAM_partitions" (user_id, revision, updated_at) VALUES ('', 1, '2026-11-01T00:00:00.000Z'), ('usr_1', 5, '2026-11-10T00:00:00.000Z');
-      INSERT INTO "PARAM_store" (key, value) VALUES ('schemaVersion', '"socle-store/0.6"'), ('migrations', '[]');
+      INSERT INTO \"M_partitions\" (user_id, revision, updated_at) VALUES ('', 1, '2026-11-01T00:00:00.000Z'), ('usr_1', 5, '2026-11-10T00:00:00.000Z');
+      INSERT INTO \"M_store\" (key, value) VALUES ('schemaVersion', '"socle-store/0.6"'), ('migrations', '[]');
       INSERT INTO "SY_users" (id, user_id, revision, label, "userType")
       VALUES ('usr_1', 'usr_1', 1, 'Camille', 'individuel');
 
@@ -300,7 +300,7 @@ test('FN_ F1/F5 · rechargerDepuis migre directement une sauvegarde pre-F1 vers 
       { id: 'req-ovr-1', createdObjects: [{ id: 'fno_1', kind: 'envelopeOverrun' }], result: { overrunId: 'fno_1' } },
     ]);
 
-    assert.deepEqual((await c.query('SELECT * FROM "VIEW_PARAM_orphelins"')).rows, []);
+    assert.deepEqual((await c.query('SELECT * FROM "M_VIEW_orphelins"')).rows, []);
   });
 
   // 3. Le socle s'ouvre sur la base rechargée et passe tous les contrôles d'intégrité Object Management.
@@ -340,8 +340,8 @@ test('FN_ F5 · rechargement F4 → F5 retire proprement les doublons tout en bl
   await avecClient(f4.url, async (c) => {
     await c.query(DDL_LEGACY_FINANCEMENT);
     await c.query(`
-      INSERT INTO "PARAM_partitions" (user_id, revision, updated_at) VALUES ('', 1, '2026-11-01T00:00:00Z'), ('usr_1', 3, '2026-11-10T00:00:00Z');
-      INSERT INTO "PARAM_store" (key, value) VALUES ('schemaVersion', '"socle-store/0.6"'), ('migrations', '[]');
+      INSERT INTO \"M_partitions\" (user_id, revision, updated_at) VALUES ('', 1, '2026-11-01T00:00:00Z'), ('usr_1', 3, '2026-11-10T00:00:00Z');
+      INSERT INTO \"M_store\" (key, value) VALUES ('schemaVersion', '"socle-store/0.6"'), ('migrations', '[]');
       INSERT INTO "SY_users" (id, user_id, revision, label, "userType")
       VALUES ('usr_1', 'usr_1', 1, 'Alex', 'individuel');
       INSERT INTO "FN_envelopes" (id, user_id, revision, "targetType", "fundingSource", "amountCents", "allocationDate", status)

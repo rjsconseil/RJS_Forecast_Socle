@@ -1,7 +1,7 @@
 // Même contrat d'exécution pour les tests interactifs et la mesure de couverture.
 import { spawnSync } from 'node:child_process';
 import { availableParallelism } from 'node:os';
-import { purgerPoolEssais } from '../base-de-donnees/installation/base-essai.mjs';
+import { purgerPoolEssais } from '../base-de-donnees/moteur/m_base_essai.mjs';
 
 export function configurationEssais(source = process.env) {
   const env = { ...source };

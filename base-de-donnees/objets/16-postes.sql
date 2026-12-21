@@ -1,34 +1,17 @@
--- CODE D'INSTALLATION DE LA BASE — postes et plafonds du budget de vie (section Mon budget, MB_).
--- Pages Postes, Entrées, détail d'un poste et Plafonds : pour chaque période lisible du cycle (de la première à la
--- courante), ce que chaque poste a payé ou reçu, ce qui reste à payer, son plafond et sa marge, et les totaux de la
--- période (base des parts, reste, postes plafonnés). Mêmes lignes que le registre : les règlements du budget de vie et
--- les charges de projet validées imputées au cycle ("FUNC_MB_lignes_reglees"), les échéances du budget de vie
--- ("FUNC_MB_echeances"). Les sommes et les marges passent par les formules réglables (Réglages › Calculs de base).
+-- Postes et plafonds du budget de vie (section Mon budget, MB_).
 
--- Postes de chaque période lue. Une ligne par période et par poste :
---  - les postes du profil (postes standards du réglage selon son type d'utilisateur, puis ses propres fiches) ;
---  - les postes retirés qu'une ligne de la période porte encore (connu = false), à la suite.
--- Payé : règlements de la période (date réelle ; charges de projet validées à leur date d'imputation).
--- Reste à payer : échéances du budget de vie non réglées, hors échéances non réalisées d'un cycle clos.
--- Non réalisé : échéances jamais réglées d'un cycle clos (budget.nonRealise). Prévu : montant prévu de toutes ces
--- lignes (budget.prevu). Plafond : celui du budget de vie (capCents) et celui qui vaut pour la période — figé par sa
--- clôture, sinon celui du budget (periodCapCents) ; marges budget.marge, engagé budget.engage, consommation
--- budget.consommationPlafond. Part du poste (budget.partDuPoste) : sur les entrées reçues si elles couvrent les
--- dépenses, sinon sur les dépenses.
-CREATE OR REPLACE FUNCTION "FUNC_MB_postes"(profil text, jour date)
-RETURNS TABLE (id text, "periodKey" text, ref text, key text, direction text, label text, standard boolean,
-               connu boolean, ordre integer, "paidCents" bigint, "remainingCents" bigint, "unrealizedCents" bigint,
-               "plannedCents" bigint, "engagedCents" bigint, "capCents" bigint, "marginCents" bigint,
-               "periodCapCents" bigint, "periodMarginCents" bigint, "usedPct" double precision, "sharePct" double precision)
-LANGUAGE plpgsql STABLE AS $$
-BEGIN
-  RETURN QUERY EXECUTE format($q$
+CALL "M_PROC_declarer_traitement"(
+  'FUNC_MB_postes',
+  'profil text, jour date',
+  $$TABLE (id text, "periodKey" text, ref text, key text, direction text, label text, standard boolean,
+           connu boolean, ordre integer, "paidCents" bigint, "remainingCents" bigint, "unrealizedCents" bigint,
+           "plannedCents" bigint, "engagedCents" bigint, "capCents" bigint, "marginCents" bigint,
+           "periodCapCents" bigint, "periodMarginCents" bigint, "usedPct" double precision, "sharePct" double precision)$$,
+  $q$
     WITH p AS (
       SELECT c."periodKey", c."periodStart", c."periodEnd", c.vie, c."closureId" AS cloture, c."capsFrozen"
       FROM "FUNC_CL_cadre_periodes"($1, $2) c
     ),
-    -- Lignes de la période, sur un même format : 0 règlement du budget de vie, 1 charge de projet validée,
-    -- 2 échéance du budget de vie non réglée (attendue, ou non réalisée si la période est close).
     x AS (
       SELECT p."periodKey", CASE WHEN r."projectCharge" THEN 1 ELSE 0 END AS groupe, r."realizedDate" AS d, r.label,
              r.direction, r."costCenterRef" AS ref, r."realizedCents" AS regle, o."amountCents" AS prevu,
@@ -42,12 +25,10 @@ BEGIN
       FROM p CROSS JOIN LATERAL "FUNC_MB_echeances"($1, p."periodStart", p."periodEnd", $2) e
       WHERE e."budgetId" = p.vie AND NOT e.settled
     ),
-    -- Postes du profil : standards du réglage (selon son type d'utilisateur), puis ses propres fiches.
     k AS (
       SELECT ref, key AS cle, label AS libelle, direction AS sens, standard AS std, ordre
       FROM "FUNC_MB_postes_profil"($1, NULL)
     ),
-    -- Postes retirés encore portés par une ligne de la période, dans l'ordre où les lignes les citent.
     r AS (
       SELECT x."periodKey", x.ref, x.direction,
              (2000000 + row_number() OVER (PARTITION BY x."periodKey", x.direction ORDER BY min(x.groupe), min(x.d), min(x.label)))::integer AS ordre
@@ -60,15 +41,15 @@ BEGIN
       FROM p CROSS JOIN k
       UNION ALL
       SELECT r."periodKey", r.ref, replace(r.ref, 'std:', ''), r.direction, replace(r.ref, 'std:', '') || ' (retiré)',
-             r.ref LIKE 'std:%%', false, r.ordre, p.vie, p.cloture, p."capsFrozen"
+             r.ref LIKE 'std:%', false, r.ordre, p.vie, p.cloture, p."capsFrozen"
       FROM r JOIN p ON p."periodKey" = r."periodKey"
     ),
     m AS (
       SELECT q."periodKey", q.ref, q.cle, q.sens, q.libelle, q.std, q.connu, q.ordre,
              coalesce(sum(x.regle) FILTER (WHERE x.est_regle = 1), 0)::bigint AS paye,
              coalesce(sum(x.prevu) FILTER (WHERE x.est_ouvert = 1), 0)::bigint AS reste,
-             outils."FUNC_arrondi"(coalesce(sum(%1$s), 0), %2$s)::bigint AS non_realise,
-             outils."FUNC_arrondi"(coalesce(sum(%3$s), 0), %4$s)::bigint AS prevu,
+             (@somme(budget.nonRealise | montantPrevu => x.prevu, estNonRealise => x.est_non_realise))::bigint AS non_realise,
+             (@somme(budget.prevu | montantPrevu => x.prevu))::bigint AS prevu,
              CASE WHEN q.sens = 'charge' THEN bc."capCents" END AS plafond,
              CASE WHEN q.sens = 'charge' THEN CASE WHEN q."capsFrozen" THEN cc."capCents" ELSE bc."capCents" END END AS plafond_periode
       FROM q
@@ -77,40 +58,29 @@ BEGIN
       LEFT JOIN x ON (x."periodKey", x.ref, x.direction) = (q."periodKey", q.ref, q.sens)
       GROUP BY q."periodKey", q.ref, q.cle, q.sens, q.libelle, q.std, q.connu, q.ordre, q."capsFrozen", bc."capCents", cc."capCents"
     ),
-    -- Base des parts de chaque période : les entrées reçues si elles sont positives et couvrent les dépenses.
     b AS (
       SELECT m."periodKey",
              sum(m.paye) FILTER (WHERE m.sens = 'income') AS recu, sum(m.paye) FILTER (WHERE m.sens = 'charge') AS depense
       FROM m GROUP BY m."periodKey"
     ),
     n AS (
-      SELECT m.*, (%5$s)::bigint AS engage,
+      SELECT m.*, (@formule(budget.engage | paye => m.paye, aPayer => m.reste))::bigint AS engage,
              CASE WHEN m.sens = 'income' OR (b.recu > 0 AND b.recu >= b.depense) THEN b.recu ELSE b.depense END AS base
       FROM m JOIN b ON b."periodKey" = m."periodKey"
     )
     SELECT n."periodKey" || '|' || n.ref || '|' || n.sens, n."periodKey", n.ref, n.cle, n.sens, n.libelle, n.std, n.connu,
-           n.ordre, n.paye, n.reste, n.non_realise, n.prevu, n.engage, n.plafond, (%6$s)::bigint, n.plafond_periode,
-           (%7$s)::bigint, (%8$s)::double precision, (%9$s)::double precision
+           n.ordre, n.paye, n.reste, n.non_realise, n.prevu, n.engage, n.plafond,
+           (@formule(budget.marge | plafond => n.plafond, paye => n.paye, aPayer => n.reste))::bigint,
+           n.plafond_periode,
+           (@formule(budget.marge | plafond => n.plafond_periode, paye => n.paye, aPayer => n.reste))::bigint,
+           (@formule(budget.consommationPlafond | engage => n.engage, plafond => n.plafond_periode))::double precision,
+           (@formule(budget.partDuPoste | paye => n.paye, base => n.base))::double precision
     FROM n
     ORDER BY n."periodKey", n.sens, n.ordre
   $q$,
-    outils."FUNC_formule_appliquee"('budget.nonRealise', ARRAY['montantPrevu', 'estNonRealise'], ARRAY['x.prevu', 'x.est_non_realise']),
-    coalesce(outils."FUNC_formule_decimales"('budget.nonRealise')::text, 'NULL'),
-    outils."FUNC_formule_appliquee"('budget.prevu', ARRAY['montantPrevu'], ARRAY['x.prevu']),
-    coalesce(outils."FUNC_formule_decimales"('budget.prevu')::text, 'NULL'),
-    outils."FUNC_formule_arrondie"('budget.engage', ARRAY['paye', 'aPayer'], ARRAY['m.paye', 'm.reste']),
-    outils."FUNC_formule_arrondie"('budget.marge', ARRAY['plafond', 'paye', 'aPayer'], ARRAY['n.plafond', 'n.paye', 'n.reste']),
-    outils."FUNC_formule_arrondie"('budget.marge', ARRAY['plafond', 'paye', 'aPayer'], ARRAY['n.plafond_periode', 'n.paye', 'n.reste']),
-    outils."FUNC_formule_arrondie"('budget.consommationPlafond', ARRAY['engage', 'plafond'], ARRAY['n.engage', 'n.plafond_periode']),
-    outils."FUNC_formule_arrondie"('budget.partDuPoste', ARRAY['paye', 'base'], ARRAY['n.paye', 'n.base']))
-  USING profil, jour;
-END $$;
+  '16-postes.sql'
+);
 
--- Totaux de chaque période lue ("FUNC_MB_postes") : entrées reçues et dépenses payées, base des parts (reçu si les
--- entrées sont positives et couvrent les dépenses, sinon dépensé) et reste non dépensé avec sa part de la base ;
--- par sens, payé, reste à payer, non réalisé et prévu de tous ses postes ; postes plafonnés de la période (plafond
--- figé par la clôture, sinon celui du budget) : nombre, total des plafonds et des engagés, ce qui est à compenser
--- (dépassements) et la marge restante sous les plafonds respectés.
 CREATE OR REPLACE FUNCTION "FUNC_MB_postes_totaux"(profil text, jour date)
 RETURNS TABLE (id text, "receivedCents" bigint, "spentCents" bigint, "baseKind" text, "baseCents" bigint,
                "restCents" bigint, "restSharePct" double precision, "incomePaidCents" bigint, "incomeRemainingCents" bigint,
@@ -148,98 +118,5 @@ LANGUAGE sql STABLE AS $$
   FROM u
   ORDER BY 1 $$;
 
--- ===================================================================================================================
--- Procédures (mécanisme commun, voir 08-procedures.sql)
--- ===================================================================================================================
-
--- Entrées communes des postes : budgets (plafonds), mouvements et définitions récurrentes (poste, montants, dates),
--- postes du profil et son type d'utilisateur, compositions, liaisons, cycles et clôtures (plafonds figés),
--- imputations des mouvements de projet, le réglage des postes standards, puis les formules en vigueur.
-CREATE OR REPLACE FUNCTION "FUNC_MB_postes_entrees_communes"(profil text)
-RETURNS TABLE (sorte text, id text, valeurs text)
-LANGUAGE sql STABLE AS $$
-  SELECT x.sorte, x.id, x.valeurs FROM (
-    SELECT 'budget' AS sorte, b.id, row(b.role, b."parentBudgetId", b.name)::text AS valeurs
-    FROM "MB_budgets" b WHERE b.user_id = profil
-    UNION ALL
-    SELECT 'plafond', bc.id, row(bc."budgetId", bc."costCenterRef", bc."capCents", bc.state)::text
-    FROM "MB_budget_caps" bc WHERE bc.user_id = profil AND "FUNC_MB_plafond_actif"(bc.state)
-    UNION ALL
-    SELECT 'mouvement', o.id, row(o."budgetId", o.status, o.direction, o."amountCents", o."realizedAmountCents", o.date,
-                                  o."accountingDate", o."realizedDate", o."recurrenceId", o."occurrenceDate", o.label,
-                                  o."costCenterId", o."standardCostCenter", o."fundingSource")::text
-    FROM "MQ_operations" o WHERE o.user_id = profil
-    UNION ALL
-    SELECT 'recurrence', r.id, row(r."budgetId", r.direction, r."amountCents", r.cadence, r."firstDate", r."endDate",
-                                   r."cancelledAt", r.label, r."costCenterId", r."standardCostCenter")::text
-    FROM "MB_recurrences" r WHERE r.user_id = profil
-    UNION ALL
-    SELECT 'poste', c.id, row(c.label, c.direction, c.ord)::text FROM "MB_cost_centers" c WHERE c.user_id = profil
-    UNION ALL
-    SELECT 'utilisateur', u.id, row(u."userType")::text FROM "SY_users" u WHERE u.id = profil
-    UNION ALL
-    SELECT 'composition', m.id, row(m."budgetId")::text FROM "CL_bpm_compositions" m WHERE m.user_id = profil
-    UNION ALL
-    SELECT 'liaison', l.id, row(l."bpmCompositionId", l."anchorDay", l."startDate", l.state)::text
-    FROM "CL_cycle_links" l WHERE l.user_id = profil
-    UNION ALL
-    SELECT 'cycle', c.id, row(c."cycleLinkId", c."periodKey", c."idCycle")::text FROM "CL_cycles" c WHERE c.user_id = profil
-    UNION ALL
-    SELECT 'cloture', k.id, row(k."cycleLinkId", k."periodKey", k."capsFrozen")::text FROM "CL_closures" k WHERE k.user_id = profil
-    UNION ALL
-    SELECT 'plafond_cloture', cc.id, row(cc."closureId", cc."costCenterRef", cc."capCents")::text
-    FROM "CL_closure_caps" cc WHERE cc.user_id = profil
-    UNION ALL
-    SELECT 'imputation', i.id, row(i."budgetId", i."parentBudgetId", i."effectiveFundingSource", i."effectiveAccountingDate")::text
-    FROM "VIEW_MP_imputations" i WHERE i.user_id = profil
-    UNION ALL
-    SELECT 'reglage', r.cle, outils."FUNC_reglage"(r.cle)::text
-    FROM unnest(ARRAY['budget.centresStandards', 'bpm.chargesIndispensables']) AS r(cle)
-    UNION ALL
-    SELECT 'formule', f.cle, outils."FUNC_formule_sql"(f.cle)
-    FROM unnest(ARRAY['budget.nonRealise', 'budget.prevu', 'budget.engage', 'budget.marge', 'budget.consommationPlafond',
-                      'budget.partDuPoste']) AS f(cle)
-  ) x
-  ORDER BY x.sorte, x.id $$;
-
-CREATE OR REPLACE FUNCTION "FUNC_MB_postes_entrees"(profil text)
-RETURNS TABLE (sorte text, id text, valeurs text)
-LANGUAGE sql STABLE AS $$ SELECT e.sorte, e.id, e.valeurs FROM "FUNC_MB_postes_entrees_communes"(profil) e $$;
-
-CREATE OR REPLACE FUNCTION "FUNC_MB_postes_totaux_entrees"(profil text)
-RETURNS TABLE (sorte text, id text, valeurs text)
-LANGUAGE sql STABLE AS $$ SELECT e.sorte, e.id, e.valeurs FROM "FUNC_MB_postes_entrees_communes"(profil) e $$;
-
--- Tables des entrées enregistrées et des résultats enregistrés (mêmes colonnes que les fonctions de calcul).
-CREATE TABLE IF NOT EXISTS "MB_ent_postes" (
-  user_id text NOT NULL, sorte text NOT NULL, id text NOT NULL, valeurs text, PRIMARY KEY (user_id, sorte, id));
-CREATE TABLE IF NOT EXISTS "MB_res_postes" (
-  user_id text NOT NULL, id text NOT NULL, "periodKey" text, ref text, key text, direction text, label text, standard boolean, connu boolean, ordre integer, "paidCents" bigint, "remainingCents" bigint, "unrealizedCents" bigint, "plannedCents" bigint, "engagedCents" bigint, "capCents" bigint, "marginCents" bigint, "periodCapCents" bigint, "periodMarginCents" bigint, "usedPct" double precision, "sharePct" double precision,
-  PRIMARY KEY (user_id, id));
-CREATE TABLE IF NOT EXISTS "MB_ent_postes_totaux" (
-  user_id text NOT NULL, sorte text NOT NULL, id text NOT NULL, valeurs text, PRIMARY KEY (user_id, sorte, id));
-CREATE TABLE IF NOT EXISTS "MB_res_postes_totaux" (
-  user_id text NOT NULL, id text NOT NULL, "receivedCents" bigint, "spentCents" bigint, "baseKind" text, "baseCents" bigint, "restCents" bigint, "restSharePct" double precision, "incomePaidCents" bigint, "incomeRemainingCents" bigint, "incomeUnrealizedCents" bigint, "incomePlannedCents" bigint, "chargePaidCents" bigint, "chargeRemainingCents" bigint, "chargeUnrealizedCents" bigint, "chargePlannedCents" bigint, "cappedCount" integer, "capTotalCents" bigint, "engagedTotalCents" bigint, "toCompensateCents" bigint, "headroomCents" bigint,
-  PRIMARY KEY (user_id, id));
-
-CALL outils."PROC_declarer_famille"('postes',
-  $e$SELECT md5(coalesce(string_agg(e::text, '|' ORDER BY e.sorte, e.id), '')) FROM "FUNC_MB_postes_entrees_communes"($1) e$e$,
-  '16-postes.sql');
-
-CALL outils."PROC_declarer_procedure"('PROC_MB_postes', 'MB', 'postes', 30, ARRAY['postes'], '16-postes.sql');
--- Postes du budget de vie de chaque période lisible du cycle (calcul : "FUNC_MB_postes").
-CREATE OR REPLACE PROCEDURE "PROC_MB_postes"(profil text, jour date, mode text,
-  INOUT resultat refcursor DEFAULT NULL, INOUT issue text DEFAULT NULL, INOUT empreinte text DEFAULT NULL)
-LANGUAGE plpgsql AS $$
-BEGIN
-  CALL outils."PROC_executer_traitement"('PROC_MB_postes', profil, jour, mode, resultat, issue, empreinte);
-END $$;
-
-CALL outils."PROC_declarer_procedure"('PROC_MB_postes_totaux', 'MB', 'postes_totaux', 40, ARRAY['postes'], '16-postes.sql');
--- Totaux des postes de chaque période lisible du cycle (calcul : "FUNC_MB_postes_totaux").
-CREATE OR REPLACE PROCEDURE "PROC_MB_postes_totaux"(profil text, jour date, mode text,
-  INOUT resultat refcursor DEFAULT NULL, INOUT issue text DEFAULT NULL, INOUT empreinte text DEFAULT NULL)
-LANGUAGE plpgsql AS $$
-BEGIN
-  CALL outils."PROC_executer_traitement"('PROC_MB_postes_totaux', profil, jour, mode, resultat, issue, empreinte);
-END $$;
+CALL "M_PROC_declarer_procedure"('MB', 'postes', 30, '16-postes.sql', p_lecture => 'postes');
+CALL "M_PROC_declarer_procedure"('MB', 'postes_totaux', 40, '16-postes.sql', p_lecture => 'postesTotaux');
