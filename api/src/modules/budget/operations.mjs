@@ -1,7 +1,7 @@
 // Budget Management — opérations ponctuelles : saisie (prévue ou réglée), règlement, modification, annulation, report.
 import { fail } from '../../moteur/m_erreurs.mjs';
 import { today } from '../../moteur/m_horloge.mjs';
-import { date, expectedRevisionOf, money, oneOf, text } from '../../moteur/m_validation.mjs';
+import { date, money, oneOf, text } from '../../moteur/m_validation.mjs';
 import { CADENCES } from './recurrence.mjs';
 import { costCenterRefOf, operationAccountingDateOf, operationRealizedDateOf } from './lines.mjs';
 import { DIRECTIONS, toEuros } from './views.mjs';
@@ -14,6 +14,7 @@ const STATUTS_SAISIE = codesDe('statutSaisie');
 /** Commandes du middleware Budget ; `kit` : sa portée, ses vues et ses gardes (assemblés dans index.mjs). */
 export function operationCommands(socle, kit) {
   const { om, lifeBudgetOf, costCenterFields, categoryFor, categoryPatch, operationView, taskFor, note, guard, postsProjectIncome, plannedFunding, projectAccounting, settlementDates, settlementGuard } = kit;
+  const readOp = (ctx, id) => ({ operation: operationView(socle.stateOf(ctx), om.get(socle.stateOf(ctx), 'operation', id)) });
   return {
 
     /** Opération ponctuelle (prévue ou réalisée) ; utilisable dans une commande composée. */
@@ -64,75 +65,80 @@ export function operationCommands(socle, kit) {
 
     async createOperation(ctx, input = {}) {
       const r = await om.command('createOperation', ctx, input, (tx) => ({ operationId: this.buildOperation(tx, input).id }), { creation: true });
-      return { replayed: r.replayed, operation: operationView(socle.stateOf(ctx), om.get(socle.stateOf(ctx), 'operation', r.operationId)) };
+      return { replayed: r.replayed, ...readOp(ctx, r.operationId) };
     },
 
     async updateOperation(ctx, id, input = {}) {
-      await om.command('updateOperation', ctx, input, (tx) => {
-        const o = om.owned(tx.draft, 'operation', id, tx.userId);
-        om.checkRevision(o, expectedRevisionOf(input));
-        if (PREDICATS_ETATS.estMouvementAnnule(o.status)) fail('FORBIDDEN_BY_RULE', 'Cette saisie est annulée : elle ne se modifie plus.', { operationId: id });
-        const direction = 'direction' in input ? oneOf('direction', input.direction, DIRECTIONS) : o.direction;
-        const patch = {
-          direction,
-          label: 'label' in input ? text('label', input.label, { required: true, max: 200 }) : o.label,
-          amountCents: 'amount' in input ? money('amount', input.amount, { positive: true }) : o.amountCents,
-          date: 'date' in input ? date('date', input.date, { required: true }) : o.date,
-        };
-        if ('costCenterRef' in input || direction !== o.direction) {
-          Object.assign(patch, costCenterFields(tx.draft, tx.userId, input.costCenterRef ?? costCenterRefOf(o), direction));
-        }
-        Object.assign(patch, categoryPatch(tx.draft, tx.userId, o, input, { direction, ...patch }));
-        if ('note' in input) patch.note = note(input.note);
-        const estRegle = PREDICATS_ETATS.estMouvementRegle(o.status);
-        if (!estRegle) Object.assign(patch, plannedFunding(tx.draft, o.budgetId, input));
-        if ('taskId' in input) patch.taskId = taskFor(tx.draft, tx.userId, om.get(tx.draft, 'budget', o.budgetId), input.taskId);
-        // Une occurrence garde son identité : sa date prévue reste celle de la définition.
-        if (o.recurrenceId && patch.date !== o.date) fail('FORBIDDEN_BY_RULE', "La date prévue d'une occurrence est fixée par sa définition récurrente.", { field: 'date' });
-        const changesSense = estRegle && patch.direction !== o.direction;
-        if (changesSense) patch.independentIncome = postsProjectIncome(tx.draft, o.budgetId, patch.direction);
-        const dates = o.independentIncome || patch.independentIncome
-          ? settlementDates(tx.draft, o.budgetId, o) : [o.date, operationAccountingDateOf(o), patch.date].filter(Boolean);
-        guard(tx.draft, { ...o, independentIncome: o.independentIncome || patch.independentIncome }, dates, PREDICATS_ETATS.estMouvementOuvert(o.status) && patch.date !== o.date ? [patch.date] : []);
-        // Changer la tâche ou le sens d'une charge déjà réglée ne contourne pas le financement de la tâche.
-        const previousTaskId = o.taskId ?? null;
-        const regarder = estRegle && (patch.direction !== o.direction || patch.taskId !== undefined && patch.taskId !== o.taskId);
-        om.update(tx, o, patch);
-        if (regarder) {
-          settlementGuard(tx, { userId: o.userId, budgetId: o.budgetId, direction: patch.direction, amountCents: o.realizedAmountCents, realizedDate: o.realizedDate, accountingDate: o.accountingDate, fundingSource: o.fundingSource, taskId: patch.taskId !== undefined ? patch.taskId : o.taskId, operationId: o.id, reglementId: o.id }, input.fund);
-        }
-        if (estRegle) {
-          syncTasksGauges(tx, socle, o.budgetId, [previousTaskId, patch.taskId !== undefined ? patch.taskId : previousTaskId]);
-        }
-        return { operationId: id };
+      await om.M_EXT_L_muter('updateOperation', ctx, input, {
+        kind: 'operation',
+        id,
+        expectedRevision: true,
+        fields: (tx, o) => {
+          if (PREDICATS_ETATS.estMouvementAnnule(o.status)) fail('FORBIDDEN_BY_RULE', 'Cette saisie est annulée : elle ne se modifie plus.', { operationId: id });
+          const direction = 'direction' in input ? oneOf('direction', input.direction, DIRECTIONS) : o.direction;
+          const patch = {
+            direction,
+            label: 'label' in input ? text('label', input.label, { required: true, max: 200 }) : o.label,
+            amountCents: 'amount' in input ? money('amount', input.amount, { positive: true }) : o.amountCents,
+            date: 'date' in input ? date('date', input.date, { required: true }) : o.date,
+          };
+          if ('costCenterRef' in input || direction !== o.direction) {
+            Object.assign(patch, costCenterFields(tx.draft, tx.userId, input.costCenterRef ?? costCenterRefOf(o), direction));
+          }
+          Object.assign(patch, categoryPatch(tx.draft, tx.userId, o, input, { direction, ...patch }));
+          if ('note' in input) patch.note = note(input.note);
+          const estRegle = PREDICATS_ETATS.estMouvementRegle(o.status);
+          if (!estRegle) Object.assign(patch, plannedFunding(tx.draft, o.budgetId, input));
+          if ('taskId' in input) patch.taskId = taskFor(tx.draft, tx.userId, om.get(tx.draft, 'budget', o.budgetId), input.taskId);
+          if (o.recurrenceId && patch.date !== o.date) fail('FORBIDDEN_BY_RULE', "La date prévue d'une occurrence est fixée par sa définition récurrente.", { field: 'date' });
+          if (estRegle && patch.direction !== o.direction) patch.independentIncome = postsProjectIncome(tx.draft, o.budgetId, patch.direction);
+          const dates = o.independentIncome || patch.independentIncome
+            ? settlementDates(tx.draft, o.budgetId, o) : [o.date, operationAccountingDateOf(o), patch.date].filter(Boolean);
+          guard(tx.draft, { ...o, independentIncome: o.independentIncome || patch.independentIncome }, dates, PREDICATS_ETATS.estMouvementOuvert(o.status) && patch.date !== o.date ? [patch.date] : []);
+          return patch;
+        },
+        apres: (tx, updated, avant) => {
+          if (PREDICATS_ETATS.estMouvementRegle(avant.status)) {
+            if (updated.direction !== avant.direction || (updated.taskId ?? null) !== (avant.taskId ?? null)) {
+              settlementGuard(tx, { userId: avant.userId, budgetId: avant.budgetId, direction: updated.direction, amountCents: avant.realizedAmountCents, realizedDate: avant.realizedDate, accountingDate: avant.accountingDate, fundingSource: avant.fundingSource, taskId: updated.taskId ?? null, operationId: avant.id, reglementId: avant.id }, input.fund);
+            }
+            syncTasksGauges(tx, socle, avant.budgetId, [avant.taskId ?? null, updated.taskId ?? null]);
+          }
+          return { operationId: id };
+        },
       });
-      return { operation: operationView(socle.stateOf(ctx), om.get(socle.stateOf(ctx), 'operation', id)) };
+      return readOp(ctx, id);
     },
 
     /** Réalisation manuelle [P] (C06 : la réalisation automatique reste ouverte). */
     async realizeOperation(ctx, id, input = {}) {
-      await om.command('realizeOperation', ctx, input, (tx) => {
-        const o = om.owned(tx.draft, 'operation', id, tx.userId);
-        om.checkRevision(o, expectedRevisionOf(input));
-        if (PREDICATS_ETATS.estMouvementRegle(o.status)) fail('ALREADY_SETTLED', 'Cette opération est déjà réglée.', { operationId: id, realizedDate: o.realizedDate });
-        if (PREDICATS_ETATS.estMouvementAnnule(o.status)) fail('FORBIDDEN_BY_RULE', 'Cette saisie est annulée : saisissez une nouvelle opération.', { operationId: id });
-        const patch = {
-          status: 'realized',
-          realizedAmountCents: money('realizedAmount', input.realizedAmount ?? toEuros(o.amountCents), { positive: true }),
-          realizedDate: realizedDateOf(input.realizedDate ?? o.date),
-          // Moment du règlement : le point à suivre de cette prévision se clôt à cet instant.
-          closedAt: tx.now, closedOn: today(),
-        };
-        Object.assign(patch, projectAccounting(tx.draft, o.budgetId, input, patch.realizedDate, o));
-        if (postsProjectIncome(tx.draft, o.budgetId, o.direction)) patch.independentIncome = true;
-        taskFor(tx.draft, tx.userId, om.get(tx.draft, 'budget', o.budgetId), o.taskId);
-        guard(tx.draft, { ...o, ...patch }, settlementDates(tx.draft, o.budgetId, patch));
-        om.update(tx, o, patch);
-        settlementGuard(tx, { userId: o.userId, budgetId: o.budgetId, direction: o.direction, amountCents: patch.realizedAmountCents, realizedDate: patch.realizedDate, accountingDate: patch.accountingDate, fundingSource: patch.fundingSource, taskId: o.taskId ?? null, operationId: o.id, reglementId: o.id }, input.fund);
-        if (o.taskId) syncTasksGauges(tx, socle, o.budgetId, [o.taskId]);
-        return { operationId: id };
+      await om.M_EXT_L_muter('realizeOperation', ctx, input, {
+        kind: 'operation',
+        id,
+        expectedRevision: true,
+        fields: (tx, o) => {
+          if (PREDICATS_ETATS.estMouvementRegle(o.status)) fail('ALREADY_SETTLED', 'Cette opération est déjà réglée.', { operationId: id, realizedDate: o.realizedDate });
+          if (PREDICATS_ETATS.estMouvementAnnule(o.status)) fail('FORBIDDEN_BY_RULE', 'Cette saisie est annulée : saisissez une nouvelle opération.', { operationId: id });
+          const patch = {
+            status: 'realized',
+            realizedAmountCents: money('realizedAmount', input.realizedAmount ?? toEuros(o.amountCents), { positive: true }),
+            realizedDate: realizedDateOf(input.realizedDate ?? o.date),
+            closedAt: tx.now,
+            closedOn: today(),
+          };
+          Object.assign(patch, projectAccounting(tx.draft, o.budgetId, input, patch.realizedDate, o));
+          if (postsProjectIncome(tx.draft, o.budgetId, o.direction)) patch.independentIncome = true;
+          taskFor(tx.draft, tx.userId, om.get(tx.draft, 'budget', o.budgetId), o.taskId);
+          guard(tx.draft, { ...o, ...patch }, settlementDates(tx.draft, o.budgetId, patch));
+          return patch;
+        },
+        apres: (tx, updated) => {
+          settlementGuard(tx, { userId: updated.userId, budgetId: updated.budgetId, direction: updated.direction, amountCents: updated.realizedAmountCents, realizedDate: updated.realizedDate, accountingDate: updated.accountingDate, fundingSource: updated.fundingSource, taskId: updated.taskId ?? null, operationId: updated.id, reglementId: updated.id }, input.fund);
+          if (updated.taskId) syncTasksGauges(tx, socle, updated.budgetId, [updated.taskId]);
+          return { operationId: id };
+        },
       });
-      return { operation: operationView(socle.stateOf(ctx), om.get(socle.stateOf(ctx), 'operation', id)) };
+      return readOp(ctx, id);
     },
 
     /**
@@ -140,16 +146,21 @@ export function operationCommands(socle, kit) {
      * L'opération garde son identité ; une occurrence redevient attendue avec la même clé.
      */
     async cancelRealization(ctx, id, input = {}) {
-      await om.command('cancelRealization', ctx, input, (tx) => {
-        const o = om.owned(tx.draft, 'operation', id, tx.userId);
-        om.checkRevision(o, expectedRevisionOf(input));
-        if (!PREDICATS_ETATS.estMouvementRegle(o.status)) fail('FORBIDDEN_BY_RULE', "Cette opération n'est pas réglée.", { operationId: id });
-        guard(tx.draft, o, settlementDates(tx.draft, o.budgetId, o));
-        om.update(tx, o, { status: 'planned', realizedAmountCents: null, realizedDate: null, closedAt: null, closedOn: null, accountingDate: null, fundingSource: null, ...(o.independentIncome ? { independentIncome: false } : {}) });
-        if (o.taskId) syncTasksGauges(tx, socle, o.budgetId, [o.taskId]);
-        return { operationId: id };
+      await om.M_EXT_L_muter('cancelRealization', ctx, input, {
+        kind: 'operation',
+        id,
+        expectedRevision: true,
+        fields: (tx, o) => {
+          if (!PREDICATS_ETATS.estMouvementRegle(o.status)) fail('FORBIDDEN_BY_RULE', "Cette opération n'est pas réglée.", { operationId: id });
+          guard(tx.draft, o, settlementDates(tx.draft, o.budgetId, o));
+          return { status: 'planned', realizedAmountCents: null, realizedDate: null, closedAt: null, closedOn: null, accountingDate: null, fundingSource: null, ...(o.independentIncome ? { independentIncome: false } : {}) };
+        },
+        apres: (tx, updated) => {
+          if (updated.taskId) syncTasksGauges(tx, socle, updated.budgetId, [updated.taskId]);
+          return { operationId: id };
+        },
       });
-      return { operation: operationView(socle.stateOf(ctx), om.get(socle.stateOf(ctx), 'operation', id)) };
+      return readOp(ctx, id);
     },
 
     /**
@@ -158,18 +169,23 @@ export function operationCommands(socle, kit) {
      * et pour une occurrence récurrente, qui s'annule par son règlement (`cancelRealization`).
      */
     async cancelOperation(ctx, id, input = {}) {
-      await om.command('cancelOperation', ctx, input, (tx) => {
-        const o = om.owned(tx.draft, 'operation', id, tx.userId);
-        om.checkRevision(o, expectedRevisionOf(input));
-        if (PREDICATS_ETATS.estMouvementAnnule(o.status)) fail('FORBIDDEN_BY_RULE', 'Cette saisie est déjà annulée.', { operationId: id });
-        if (o.recurrenceId) fail('FORBIDDEN_BY_RULE', "Une occurrence récurrente ne s'annule pas : annulez son règlement, ou modifiez sa définition.", { operationId: id, recurrenceId: o.recurrenceId });
-        const wasRealized = PREDICATS_ETATS.estMouvementRegle(o.status);
-        guard(tx.draft, o, (wasRealized && PREDICATS_ETATS.estBudgetDeProjet(om.get(tx.draft, 'budget', o.budgetId)?.role) ? settlementDates(tx.draft, o.budgetId, o) : [o.date, operationRealizedDateOf(o)].filter(Boolean)));
-        om.update(tx, o, { status: 'cancelled', cancelledFrom: o.status, cancelReason: 'reason' in input ? note(input.reason) : null, closedAt: tx.now, closedOn: today() });
-        if (wasRealized && o.taskId) syncTasksGauges(tx, socle, o.budgetId, [o.taskId]);
-        return { operationId: id };
+      await om.M_EXT_L_muter('cancelOperation', ctx, input, {
+        kind: 'operation',
+        id,
+        expectedRevision: true,
+        fields: (tx, o) => {
+          if (PREDICATS_ETATS.estMouvementAnnule(o.status)) fail('FORBIDDEN_BY_RULE', 'Cette saisie est déjà annulée.', { operationId: id });
+          if (o.recurrenceId) fail('FORBIDDEN_BY_RULE', "Une occurrence récurrente ne s'annule pas : annulez son règlement, ou modifiez sa définition.", { operationId: id, recurrenceId: o.recurrenceId });
+          const wasRealized = PREDICATS_ETATS.estMouvementRegle(o.status);
+          guard(tx.draft, o, (wasRealized && PREDICATS_ETATS.estBudgetDeProjet(om.get(tx.draft, 'budget', o.budgetId)?.role) ? settlementDates(tx.draft, o.budgetId, o) : [o.date, operationRealizedDateOf(o)].filter(Boolean)));
+          return { status: 'cancelled', cancelledFrom: o.status, cancelReason: 'reason' in input ? note(input.reason) : null, closedAt: tx.now, closedOn: today() };
+        },
+        apres: (tx, _updated, avant) => {
+          if (PREDICATS_ETATS.estMouvementRegle(avant.status) && avant.taskId) syncTasksGauges(tx, socle, avant.budgetId, [avant.taskId]);
+          return { operationId: id };
+        },
       });
-      return { operation: operationView(socle.stateOf(ctx), om.get(socle.stateOf(ctx), 'operation', id)) };
+      return readOp(ctx, id);
     },
 
     /** Saisie unique (éditeur partagé) : ponctuelle → opération ; cadence → définition récurrente, jamais ignorée. */

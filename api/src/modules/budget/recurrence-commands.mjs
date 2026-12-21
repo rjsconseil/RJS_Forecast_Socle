@@ -2,7 +2,7 @@
 // écart d'une occurrence, report d'une ligne par la clôture d'un cycle.
 import { fail } from '../../moteur/m_erreurs.mjs';
 import { today } from '../../moteur/m_horloge.mjs';
-import { date, expectedRevisionOf, money, oneOf, text } from '../../moteur/m_validation.mjs';
+import { date, money, oneOf, text } from '../../moteur/m_validation.mjs';
 import { CADENCES, isOccurrence, occurrenceDates, parseOccurrenceKey } from './recurrence.mjs';
 import { abandonedRefusal, isAbandoned } from './funding.mjs';
 import { DIRECTIONS, toEuros } from './views.mjs';
@@ -119,7 +119,7 @@ export function recurrenceCommands(socle, kit) {
       return { replayed: r.replayed, recurrence: recurrenceView(socle.stateOf(ctx), om.get(socle.stateOf(ctx), 'recurrence', r.recurrenceId)) };
     },
 
-    patchRecurrence(tx, id, input = {}, { budgetId, deferCaps = false } = {}) {
+    patchRecurrence(tx, id, input = {}, { budgetId, deferCaps = false, touch = true } = {}) {
         const r = om.owned(tx.draft, 'recurrence', id, tx.userId);
         if (budgetId && r.budgetId !== budgetId) fail('INCOMPATIBLE_REFERENCE', 'Cette récurrence appartient à un autre budget.', { field: 'recurrenceId', budgetId });
         const settlements = om.list(tx.draft, 'operation', (o) => o.recurrenceId === id);
@@ -151,20 +151,23 @@ export function recurrenceCommands(socle, kit) {
         definitionGuard(tx.draft, r, firstDate < r.firstDate ? firstDate : r.firstDate, endDate == null || r.endDate == null ? null : endDate > r.endDate ? endDate : r.endDate, true);
         // Échéances déjà réglées à corriger aussi (sur demande) : celles dont le règlement compte dans la fenêtre.
         const settledFix = settledToFix(tx, r, settlements, input, patch);
-        om.update(tx, r, patch);
-        if (!deferCaps && r.direction === ETATS.sens.income) this.initRecurringCaps(tx, r.budgetId);
-        for (const o of beyond) if (PREDICATS_ETATS.estMouvementOuvert(o.status)) om.update(tx, o, { status: 'cancelled', cancelledFrom: 'planned', cancelReason: 'Après la dernière échéance de la définition', closedAt: tx.now, closedOn: today() });
-        for (const [o, p] of settledFix) om.update(tx, o, p);
-        // Gardes des règlements corrigés, après leur écriture : la base relit les chiffres du projet avec eux.
-        for (const [o, p] of settledFix) {
-          if ('realizedAmountCents' in p) settlementGuard(tx, { userId: o.userId, budgetId: o.budgetId, direction: o.direction, amountCents: p.realizedAmountCents, realizedDate: o.realizedDate, accountingDate: o.accountingDate, fundingSource: o.fundingSource, taskId: o.taskId ?? null, operationId: o.id, reglementId: o.id, recurrenceId: r.id, occurrenceDate: o.occurrenceDate }, input.fund);
-        }
-        for (const o of removed) removeSettlement(tx, o);
-        const touchedTasks = [...settledFix.map(([o]) => o.taskId), ...removed.map((o) => o.taskId)].filter(Boolean);
-        if (touchedTasks.length) syncTasksGauges(tx, socle, r.budgetId, touchedTasks);
-        if (input.removeIn != null) dropOccurrencesIn(tx, om.get(tx.draft, 'recurrence', r.id), windowOption(input, 'removeIn'));
+        const post = () => {
+          if (!deferCaps && r.direction === ETATS.sens.income) this.initRecurringCaps(tx, r.budgetId);
+          for (const o of beyond) if (PREDICATS_ETATS.estMouvementOuvert(o.status)) om.update(tx, o, { status: 'cancelled', cancelledFrom: 'planned', cancelReason: 'Après la dernière échéance de la définition', closedAt: tx.now, closedOn: today() });
+          for (const [o, p] of settledFix) om.update(tx, o, p);
+          for (const [o, p] of settledFix) {
+            if ('realizedAmountCents' in p) settlementGuard(tx, { userId: o.userId, budgetId: o.budgetId, direction: o.direction, amountCents: p.realizedAmountCents, realizedDate: o.realizedDate, accountingDate: o.accountingDate, fundingSource: o.fundingSource, taskId: o.taskId ?? null, operationId: o.id, reglementId: o.id, recurrenceId: r.id, occurrenceDate: o.occurrenceDate }, input.fund);
+          }
+          for (const o of removed) removeSettlement(tx, o);
+          const touchedTasks = [...settledFix.map(([o]) => o.taskId), ...removed.map((o) => o.taskId)].filter(Boolean);
+          if (touchedTasks.length) syncTasksGauges(tx, socle, r.budgetId, touchedTasks);
+          if (input.removeIn != null) dropOccurrencesIn(tx, om.get(tx.draft, 'recurrence', r.id), windowOption(input, 'removeIn'));
+        };
+        if (touch) { om.update(tx, r, patch); post(); }
         return {
           recurrence: r,
+          patch,
+          post,
           scope: {
             appliesTo: settledFix.length ? 'occurrences encore attendues et échéances réglées de la fenêtre demandée' : 'occurrences encore attendues',
             settledUntouched: settlements.length - settledFix.length - removed.length,
@@ -180,167 +183,136 @@ export function recurrenceCommands(socle, kit) {
      */
     async updateRecurrence(ctx, id, input = {}) {
       let scope;
-      await om.command('updateRecurrence', ctx, input, (tx) => {
-        om.checkRevision(om.owned(tx.draft, 'recurrence', id, tx.userId), expectedRevisionOf(input));
-        scope = this.patchRecurrence(tx, id, input).scope;
-        return { recurrenceId: id };
+      let post;
+      await om.M_EXT_L_muter('updateRecurrence', ctx, input, {
+        kind: 'recurrence',
+        id,
+        expectedRevision: true,
+        fields: (tx) => {
+          const res = this.patchRecurrence(tx, id, input, { touch: false });
+          scope = res.scope;
+          post = res.post;
+          return res.patch;
+        },
+        apres: () => { post?.(); return { recurrenceId: id }; },
       });
       return { recurrence: recurrenceView(socle.stateOf(ctx), om.get(socle.stateOf(ctx), 'recurrence', id)), scope };
     },
 
-    /**
-     * Règlement d'une occurrence attendue : crée l'opération réglée (date et montant prévus de la
-     * définition, date et montant réels saisis). Un second règlement de la même occurrence est refusé.
-     * Règle retenue [P] : une échéance d'une période close peut être réglée plus tard ; le règlement
-     * compte dans le réalisé de sa date réelle, l'historique clos n'est pas modifié.
-     */
+    /** Règlement d'une occurrence attendue : crée ou met à jour l'opération réglée (upsert via M_EXT_L_muter). */
     async settleOccurrence(ctx, recurrenceId, input = {}) {
-      const r = await om.command(
-        'settleOccurrence',
-        ctx,
-        input,
-        (tx) => {
-          const rec = om.owned(tx.draft, 'recurrence', recurrenceId, tx.userId);
-          const occurrenceDate = date('occurrenceDate', input.occurrenceDate, { required: true });
+      let rec;
+      let occurrenceDate;
+      let taskId;
+      let direction;
+      let realizedDate;
+      let realizedAmountCents;
+      let accounting;
+      const r = await om.M_EXT_L_muter('settleOccurrence', ctx, input, {
+        kind: 'operation',
+        mode: 'upsert',
+        options: { creation: true },
+        target: (tx) => {
+          rec = om.owned(tx.draft, 'recurrence', recurrenceId, tx.userId);
+          occurrenceDate = date('occurrenceDate', input.occurrenceDate, { required: true });
           if (!isOccurrence(rec, occurrenceDate)) fail('VALIDATION', "Cette date n'est pas une occurrence de la définition.", { field: 'occurrenceDate' });
-          const existing = om.list(tx.draft, 'operation', (o) => o.recurrenceId === rec.id && o.occurrenceDate === occurrenceDate)[0];
+          return om.list(tx.draft, 'operation', (o) => o.recurrenceId === rec.id && o.occurrenceDate === occurrenceDate)[0] ?? null;
+        },
+        fields: (tx, existing) => {
           if (PREDICATS_ETATS.estMouvementRegle(existing?.status)) fail('ALREADY_SETTLED', 'Cette occurrence est déjà réglée.', { operationId: existing.id, realizedDate: existing.realizedDate });
-          // Une occurrence matérialisée conserve sa tâche et son sens, même après annulation.
-          // La garde contrôle les valeurs effectivement portées par l'opération qui sera réglée.
-          const taskId = existing ? existing.taskId ?? null : rec.taskId ?? null;
-          const direction = existing ? existing.direction : rec.direction;
-          const realizedDate = realizedDateOf(input.realizedDate ?? occurrenceDate);
-          const realizedAmountCents = money('realizedAmount', input.realizedAmount ?? toEuros(rec.amountCents), { positive: true });
-          const accounting = projectAccounting(tx.draft, rec.budgetId, input, realizedDate, {
-            ...existing, plannedFundingSource: rec.plannedFundingSource,
-          });
+          taskId = existing ? existing.taskId ?? null : rec.taskId ?? null;
+          direction = existing ? existing.direction : rec.direction;
+          realizedDate = realizedDateOf(input.realizedDate ?? occurrenceDate);
+          realizedAmountCents = money('realizedAmount', input.realizedAmount ?? toEuros(rec.amountCents), { positive: true });
+          accounting = projectAccounting(tx.draft, rec.budgetId, input, realizedDate, { ...existing, plannedFundingSource: rec.plannedFundingSource });
           if (postsProjectIncome(tx.draft, rec.budgetId, direction)) accounting.independentIncome = true;
           taskFor(tx.draft, tx.userId, om.get(tx.draft, 'budget', rec.budgetId), taskId);
           guard(tx.draft, { ...rec, ...accounting }, settlementDates(tx.draft, rec.budgetId, { realizedDate, ...accounting }));
-          // Gardes du règlement après son écriture : la base relit les chiffres du projet avec ce règlement.
-          const garder = (reglementId) => settlementGuard(tx, { userId: rec.userId, budgetId: rec.budgetId, direction, amountCents: realizedAmountCents, realizedDate, ...accounting, taskId, operationId: existing?.id ?? null, reglementId, recurrenceId: rec.id, occurrenceDate }, input.fund);
-          if (existing) {
-            om.update(tx, existing, { status: 'realized', realizedAmountCents, realizedDate, closedAt: tx.now, closedOn: today(), ...accounting });
-            garder(existing.id);
-            if (taskId) syncTasksGauges(tx, socle, rec.budgetId, [taskId]);
-            return { operationId: existing.id };
-          }
-          const op = om.create(tx, 'operation', {
-            budgetId: rec.budgetId,
-            direction,
-            label: rec.label,
-            amountCents: rec.amountCents,
-            date: occurrenceDate,
-            status: 'realized',
-            realizedAmountCents,
-            realizedDate,
-            closedAt: tx.now, closedOn: today(),
-            ...accounting,
-            recurrenceId: rec.id,
-            occurrenceDate,
-            note: note(input.note) ?? rec.note ?? null,
-            taskId,
-            standardCostCenter: rec.standardCostCenter,
-            costCenterId: rec.costCenterId,
-            categoryId: rec.categoryId ?? null,
-          });
-          garder(op.id);
+          const common = { status: 'realized', realizedAmountCents, realizedDate, closedAt: tx.now, closedOn: today(), ...accounting };
+          return existing ? common : {
+            budgetId: rec.budgetId, direction, label: rec.label, amountCents: rec.amountCents, date: occurrenceDate,
+            ...common, recurrenceId: rec.id, occurrenceDate, note: note(input.note) ?? rec.note ?? null,
+            taskId, standardCostCenter: rec.standardCostCenter, costCenterId: rec.costCenterId, categoryId: rec.categoryId ?? null,
+          };
+        },
+        apres: (tx, op, avant) => {
+          settlementGuard(tx, { userId: rec.userId, budgetId: rec.budgetId, direction, amountCents: realizedAmountCents, realizedDate, ...accounting, taskId, operationId: avant?.id ?? null, reglementId: op.id, recurrenceId: rec.id, occurrenceDate }, input.fund);
           if (taskId) syncTasksGauges(tx, socle, rec.budgetId, [taskId]);
           return { operationId: op.id };
         },
-        { creation: true },
-      );
+      });
       return { replayed: r.replayed, operation: operationView(socle.stateOf(ctx), om.get(socle.stateOf(ctx), 'operation', r.operationId)) };
     },
 
-    /**
-     * Écarte une échéance attendue qui n'aura pas lieu (abonnement suspendu, loyer offert, doublon) : elle
-     * sort de toutes les sommes et la définition continue. Comme un règlement tardif, c'est permis pour une
-     * échéance d'une période close : le résultat clos ne compte que le réalisé, il ne change pas.
-     * Une échéance réglée s'écarte après l'annulation de son règlement. `restoreOccurrence` la rétablit.
-     */
+    /** Écarte une échéance attendue qui n'aura pas lieu (upsert via M_EXT_L_muter). */
     async skipOccurrence(ctx, recurrenceId, input = {}) {
-      const r = await om.command(
-        'skipOccurrence',
-        ctx,
-        input,
-        (tx) => {
-          const rec = om.owned(tx.draft, 'recurrence', recurrenceId, tx.userId);
+      let rec;
+      let occurrenceDate;
+      const r = await om.M_EXT_L_muter('skipOccurrence', ctx, input, {
+        kind: 'operation',
+        mode: 'upsert',
+        options: { creation: true },
+        target: (tx) => {
+          rec = om.owned(tx.draft, 'recurrence', recurrenceId, tx.userId);
           if (rec.cancelledAt) fail('FORBIDDEN_BY_RULE', 'Cette définition est supprimée.', { recurrenceId });
-          const occurrenceDate = date('occurrenceDate', input.occurrenceDate, { required: true });
+          occurrenceDate = date('occurrenceDate', input.occurrenceDate, { required: true });
           if (!isOccurrence(rec, occurrenceDate)) fail('VALIDATION', "Cette date n'est pas une occurrence de la définition.", { field: 'occurrenceDate' });
-          const existing = om.list(tx.draft, 'operation', (o) => o.recurrenceId === rec.id && o.occurrenceDate === occurrenceDate)[0];
+          return om.list(tx.draft, 'operation', (o) => o.recurrenceId === rec.id && o.occurrenceDate === occurrenceDate)[0] ?? null;
+        },
+        fields: (tx, existing) => {
           if (PREDICATS_ETATS.estMouvementRegle(existing?.status)) fail('ALREADY_SETTLED', 'Cette échéance est réglée : annulez d’abord son règlement.', { operationId: existing.id });
           if (PREDICATS_ETATS.estMouvementAnnule(existing?.status)) fail('FORBIDDEN_BY_RULE', 'Cette échéance est déjà écartée.', { operationId: existing.id });
           const cancelReason = 'reason' in input ? note(input.reason) : null;
-          if (existing) {
-            om.update(tx, existing, { status: 'cancelled', cancelledFrom: existing.status, cancelReason, closedAt: tx.now, closedOn: today() });
-            return { operationId: existing.id };
-          }
-          const op = om.create(tx, 'operation', {
-            budgetId: rec.budgetId,
-            direction: rec.direction,
-            label: rec.label,
-            amountCents: rec.amountCents,
-            date: occurrenceDate,
-            status: 'cancelled',
-            cancelledFrom: 'planned',
-            cancelReason,
-            closedAt: tx.now, closedOn: today(),
-            realizedAmountCents: null,
-            realizedDate: null,
-            recurrenceId: rec.id,
-            occurrenceDate,
-            note: rec.note ?? null,
-            taskId: rec.taskId ?? null,
-            standardCostCenter: rec.standardCostCenter,
-            costCenterId: rec.costCenterId,
-            categoryId: rec.categoryId ?? null,
-          });
-          return { operationId: op.id };
+          const common = { status: 'cancelled', cancelledFrom: existing?.status ?? 'planned', cancelReason, closedAt: tx.now, closedOn: today() };
+          return existing ? common : {
+            budgetId: rec.budgetId, direction: rec.direction, label: rec.label, amountCents: rec.amountCents, date: occurrenceDate,
+            ...common, realizedAmountCents: null, realizedDate: null, recurrenceId: rec.id, occurrenceDate,
+            note: rec.note ?? null, taskId: rec.taskId ?? null, standardCostCenter: rec.standardCostCenter, costCenterId: rec.costCenterId, categoryId: rec.categoryId ?? null,
+          };
         },
-        { creation: true },
-      );
+        apres: (_tx, op) => ({ operationId: op.id }),
+      });
       return { replayed: r.replayed, operation: operationView(socle.stateOf(ctx), om.get(socle.stateOf(ctx), 'operation', r.operationId)) };
     },
 
     /** Rétablit une échéance écartée : elle redevient attendue, à sa date et à son montant prévus. */
     async restoreOccurrence(ctx, recurrenceId, input = {}) {
       let id;
-      await om.command('restoreOccurrence', ctx, input, (tx) => {
-        const rec = om.owned(tx.draft, 'recurrence', recurrenceId, tx.userId);
-        if (rec.cancelledAt) fail('FORBIDDEN_BY_RULE', 'Cette définition est supprimée.', { recurrenceId });
-        const occurrenceDate = date('occurrenceDate', input.occurrenceDate, { required: true });
-        const skipped = om.list(tx.draft, 'operation', (o) => o.recurrenceId === rec.id && o.occurrenceDate === occurrenceDate)[0];
-        if (!PREDICATS_ETATS.estMouvementAnnule(skipped?.status)) fail('FORBIDDEN_BY_RULE', "Cette échéance n'est pas écartée.", { occurrenceDate });
-        om.checkRevision(skipped, expectedRevisionOf(input));
-        om.update(tx, skipped, { status: 'planned', cancelledFrom: null, cancelReason: null, closedAt: null, closedOn: null });
-        id = skipped.id;
-        return { operationId: id };
+      await om.M_EXT_L_muter('restoreOccurrence', ctx, input, {
+        kind: 'operation',
+        target: (tx) => {
+          const rec = om.owned(tx.draft, 'recurrence', recurrenceId, tx.userId);
+          if (rec.cancelledAt) fail('FORBIDDEN_BY_RULE', 'Cette définition est supprimée.', { recurrenceId });
+          const occurrenceDate = date('occurrenceDate', input.occurrenceDate, { required: true });
+          const skipped = om.list(tx.draft, 'operation', (o) => o.recurrenceId === rec.id && o.occurrenceDate === occurrenceDate)[0];
+          if (!PREDICATS_ETATS.estMouvementAnnule(skipped?.status)) fail('FORBIDDEN_BY_RULE', "Cette échéance n'est pas écartée.", { occurrenceDate });
+          return skipped;
+        },
+        expectedRevision: true,
+        fields: { status: 'planned', cancelledFrom: null, cancelReason: null, closedAt: null, closedOn: null },
+        apres: (_tx, op) => { id = op.id; return { operationId: id }; },
       });
       return { operation: operationView(socle.stateOf(ctx), om.get(socle.stateOf(ctx), 'operation', id)) };
     },
 
-    /**
-     * Supprime une définition saisie par erreur, tant qu'aucune de ses échéances n'est réglée : toutes ses
-     * échéances sortent des sommes et des listes ; elle reste dans la base, datée de sa suppression.
-     * Une définition déjà réglée ne se supprime pas : on la termine (dernière échéance), l'historique reste juste.
-     */
+    /** Supprime une définition saisie par erreur, tant qu'aucune de ses échéances n'est réglée. */
     async cancelRecurrence(ctx, id, input = {}) {
-      await om.command('cancelRecurrence', ctx, input, (tx) => {
-        const rec = om.owned(tx.draft, 'recurrence', id, tx.userId);
-        om.checkRevision(rec, expectedRevisionOf(input));
-        if (rec.cancelledAt) fail('FORBIDDEN_BY_RULE', 'Cette définition est déjà supprimée.', { recurrenceId: id });
-        const materialized = om.list(tx.draft, 'operation', (o) => o.recurrenceId === id);
-        const removed = settledToRemove(tx, materialized, input);
-        const settled = materialized.filter((o) => PREDICATS_ETATS.estMouvementRegle(o.status) && !removed.includes(o));
-        if (settled.length)
-          fail('FORBIDDEN_BY_RULE', 'Des échéances sont déjà réglées : annulez leurs règlements, ou terminez la définition par une dernière échéance.', { recurrenceId: id, settled: settled.length });
-        definitionGuard(tx.draft, rec, rec.firstDate, rec.endDate);
-        for (const o of removed) removeSettlement(tx, o);
-        for (const o of materialized) if (PREDICATS_ETATS.estMouvementOuvert(o.status)) om.update(tx, o, { status: 'cancelled', cancelledFrom: 'planned', cancelReason: 'Définition supprimée', closedAt: tx.now, closedOn: today() });
-        om.update(tx, rec, { cancelledAt: today(), cancelReason: 'reason' in input ? note(input.reason) : null });
-        return { recurrenceId: id };
+      await om.M_EXT_L_muter('cancelRecurrence', ctx, input, {
+        kind: 'recurrence',
+        id,
+        expectedRevision: true,
+        fields: (tx, rec) => {
+          if (rec.cancelledAt) fail('FORBIDDEN_BY_RULE', 'Cette définition est déjà supprimée.', { recurrenceId: id });
+          const materialized = om.list(tx.draft, 'operation', (o) => o.recurrenceId === id);
+          const removed = settledToRemove(tx, materialized, input);
+          const settled = materialized.filter((o) => PREDICATS_ETATS.estMouvementRegle(o.status) && !removed.includes(o));
+          if (settled.length) fail('FORBIDDEN_BY_RULE', 'Des échéances sont déjà réglées : annulez leurs règlements, ou terminez la définition par une dernière échéance.', { recurrenceId: id, settled: settled.length });
+          definitionGuard(tx.draft, rec, rec.firstDate, rec.endDate);
+          for (const o of removed) removeSettlement(tx, o);
+          for (const o of materialized) if (PREDICATS_ETATS.estMouvementOuvert(o.status)) om.update(tx, o, { status: 'cancelled', cancelledFrom: 'planned', cancelReason: 'Définition supprimée', closedAt: tx.now, closedOn: today() });
+          return { cancelledAt: today(), cancelReason: 'reason' in input ? note(input.reason) : null };
+        },
+        apres: () => ({ recurrenceId: id }),
       });
       return { recurrence: recurrenceView(socle.stateOf(ctx), om.get(socle.stateOf(ctx), 'recurrence', id)) };
     },

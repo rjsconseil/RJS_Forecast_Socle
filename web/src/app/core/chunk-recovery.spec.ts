@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { isChunkLoadError, recoverFromChunkError } from './chunk-recovery';
+import { isChunkLoadError, recoverFromChunkError, reloadForNewBuild } from './chunk-recovery';
 
 function memStorage() {
   const map = new Map<string, string>();
@@ -45,5 +45,25 @@ describe('reprise sur erreur de chargement de chunk (après déploiement)', () =
     const reload = vi.fn();
     expect(recoverFromChunkError(new Error('404 route'), '/inconnu', { storage, reload })).toBe(false);
     expect(reload).not.toHaveBeenCalled();
+  });
+
+  it('reloadForNewBuild recharge une seule fois par buildId et respecte le délai anti-boucle', () => {
+    const storage = memStorage();
+    const reload = vi.fn();
+    let clock = 200_000;
+
+    expect(reloadForNewBuild('build-v2', { storage, reload, now: () => clock })).toBe(true);
+    expect(reload).toHaveBeenCalledTimes(1);
+
+    // Même buildId (même 60 s plus tard) : bloqué pour éviter toute boucle.
+    clock += 60_000;
+    expect(reloadForNewBuild('build-v2', { storage, reload, now: () => clock })).toBe(false);
+    expect(reload).toHaveBeenCalledTimes(1);
+
+    // BuildId différent dans les 30 s : bloqué par le cooldown.
+    expect(reloadForNewBuild('build-v3', { storage, reload, now: () => clock + 5_000 })).toBe(true);
+    expect(reload).toHaveBeenCalledTimes(2);
+    expect(reloadForNewBuild('build-v4', { storage, reload, now: () => clock + 10_000 })).toBe(false);
+    expect(reload).toHaveBeenCalledTimes(2);
   });
 });

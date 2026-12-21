@@ -682,9 +682,14 @@ test('sgbd · lectures nommées : chaque lot est calculé par la base, règles e
         await cMemo.query(`CLOSE "${rFin.resultat}"`);
         const guc = (await cMemo.query(`SELECT current_setting('m_entrees.PROC_FN_enveloppes', true) AS v`)).rows[0].v;
         assert.match(guc ?? '', /\|ro\|[0-9a-f]{32}$/, `GUC mémoïsé attendu en READ ONLY : ${guc}`);
+        const rAbandon = (await cMemo.query('CALL "PROC_FN_abandon"($1::text, $2::date, $3::text, NULL, NULL, NULL)', [profil, '2026-11-06', 'total'])).rows[0];
+        await cMemo.query(`CLOSE "${rAbandon.resultat}"`);
+        assert.equal(rAbandon.empreinte, rFin.empreinte, 'mêmes tables versionnées FN_ (enveloppes/abandon) : empreinte identique');
         const rTaches = (await cMemo.query('CALL "PROC_FN_ventilations"($1::text, $2::date, $3::text, NULL, NULL, NULL)', [profil, '2026-11-06', 'total'])).rows[0];
         await cMemo.query(`CLOSE "${rTaches.resultat}"`);
-        assert.equal(rTaches.empreinte, rFin.empreinte, 'mêmes tables versionnées FN_ : empreinte identique');
+        const gucVent = (await cMemo.query(`SELECT current_setting('m_entrees.PROC_FN_ventilations', true) AS v`)).rows[0].v;
+        assert.match(gucVent ?? '', /\|ro\|[0-9a-f]{32}$/, `GUC mémoïsé attendu sur PROC_FN_ventilations : ${gucVent}`);
+        assert.notEqual(rTaches.empreinte, rFin.empreinte, 'PROC_FN_ventilations versionne aussi FN_envelope_rules : empreinte distincte');
         await cMemo.query('COMMIT');
 
         await cMemo.query('BEGIN');

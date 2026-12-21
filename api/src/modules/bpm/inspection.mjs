@@ -2,7 +2,7 @@
 // d'Object Management. Lus par l'inspecteur sur l'état qu'on lui donne (une partition ou la vue complète).
 import { check } from '../../moteur/m_objets/m_inspecteur.mjs';
 import { objectById, objectsWith, tous } from '../../moteur/m_stockage/m_index_memoire.mjs';
-import { closureSnapshotOf, compositionOf, cycleOf } from './composition.mjs';
+import { closureCapitalizationOf, closureSnapshotOf, compositionOf, cycleOf } from './composition.mjs';
 import { preparationOf } from './cycle-state.mjs';
 import { euros } from './format.mjs';
 import { PREDICATS_ETATS } from '../../../../shared/produit/etats.mjs';
@@ -39,11 +39,12 @@ export const bpmInspection = {
     }
     const keys = new Set();
     for (const c of tous(state.closures)) {
-      const cap = objectById(state.capitalizations, c.capitalizationId);
+      const caps = objectsWith(state.capitalizations, 'sourceId', c.id).filter((k) => k.sourceKind === 'closure');
+      const cap = caps.length === 1 ? caps[0] : null;
       const unique = !keys.has(`${c.cycleLinkId}/${c.periodKey}`);
       keys.add(`${c.cycleLinkId}/${c.periodKey}`);
-      const ok = unique && cap && cap.amountCents === c.resultCents && cap.sourceId === c.id;
-      out.push(check('CLO-01', 'integrity', 'bpm', `Clôture ${c.periodLabel} : unique, résultat transféré une seule fois`, 'une capitalisation du même montant, une clôture par période', ok ? 'cohérent' : 'incohérent', ok ? 'passed' : 'failed', [c.id, c.capitalizationId].filter(Boolean)));
+      const ok = unique && cap && cap.amountCents === c.resultCents;
+      out.push(check('CLO-01', 'integrity', 'bpm', `Clôture ${c.periodLabel} : unique, résultat transféré une seule fois`, 'une capitalisation du même montant, une clôture par période', ok ? 'cohérent' : 'incohérent', ok ? 'passed' : 'failed', [c.id, cap?.id].filter(Boolean)));
     }
     // Reste ouvert : les projets de la vie sans montant attribué ne sont pas consolidés dans le budget de vie.
     out.push({ rule: 'C05', category: 'not-implemented', description: 'Consolidation des projets de la vie sans budget attribué par le budget de vie', expected: 'décision ouverte', observed: 'flux non consolidés (chaque Budget présenté séparément)', result: 'not-run', execution: 'not-run', ids: [] });
@@ -77,8 +78,10 @@ export const bpmInspection = {
         clotures: tous(state.closures)
           .filter(inScope)
           .map((c) => {
-            const calc = closureSnapshotOf(state, c)?.calculation ?? c.calculation ?? null;
-            return { closureId: c.id, userId: c.userId, periodKey: c.periodKey, periodStart: c.periodStart, periodEnd: c.periodEnd, result: euros(c.resultCents), formula: calc?.formula ?? null, parameterRevision: calc?.parameter?.revision ?? null, capitalizationId: c.capitalizationId, sourceOperationIds: c.sourceOperationIds };
+            const snap = closureSnapshotOf(state, c);
+            const calc = snap?.calculation ?? c.calculation ?? null;
+            const cap = closureCapitalizationOf(state, c);
+            return { closureId: c.id, userId: c.userId, periodKey: c.periodKey, periodStart: c.periodStart, periodEnd: c.periodEnd, result: euros(c.resultCents), formula: calc?.formula ?? null, parameterRevision: calc?.parameter?.revision ?? null, capitalizationId: cap?.id ?? snap?.capitalizationId ?? null, sourceOperationIds: c.sourceOperationIds };
           }),
       };
     },

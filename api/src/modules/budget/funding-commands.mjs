@@ -197,73 +197,65 @@ export function createFunding(socle, { lifeBudgetOf }) {
    * fixe la date à partir de laquelle les charges validées du projet comptent dans le budget de vie.
    */
   async function allocate(ctx, budgetId, input = {}) {
-    await om.command('allocateProjectBudget', ctx, input, (tx) => {
-      const b = standardOf(tx.draft, tx.userId, budgetId);
-      om.checkRevision(b, expectedRevisionOf(input));
-      const env = ensureEnvelopeOfBudget(tx, socle, b);
-      const cents = money('amount', input.amount);
-      const fig = fundingFigures(tx.draft, b);
-      const curSource = fundingSourceOf(b, tx.draft);
-      const source = input.fundingSource === undefined ? curSource : oneOf('fundingSource', input.fundingSource, FUNDING_SOURCES);
-      if (source !== curSource && fig.fundingSourceLocked) {
-        fail('FORBIDDEN_BY_RULE', `L’enveloppe du projet « ${b.name} » a déjà servi à des règlements. Choisissez la source directement sur chaque nouveau mouvement.`, { field: 'fundingSource' });
-      }
-      if (fig.regime) {
-        const billed = fig.billedOverrunCents;
-        if (cents < billed) fail('FORBIDDEN_BY_RULE', `L’enveloppe ne peut pas descendre sous les dépassements déjà facturés (${fmt(billed)}).`, { field: 'amount' });
-        const inchangee = cents === env.amountCents && source === curSource;
-        if (!inchangee) {
-          socle.modules.financement.patchEnvelope(tx, env.id, { amountCents: cents, fundingSource: source });
+    await om.M_EXT_L_muter('allocateProjectBudget', ctx, input, {
+      kind: 'budget',
+      target: (tx) => standardOf(tx.draft, tx.userId, budgetId),
+      expectedRevision: true,
+      fields: (tx, b) => {
+        const env = ensureEnvelopeOfBudget(tx, socle, b);
+        const cents = money('amount', input.amount);
+        const fig = fundingFigures(tx.draft, b);
+        const curSource = fundingSourceOf(b, tx.draft);
+        const source = input.fundingSource === undefined ? curSource : oneOf('fundingSource', input.fundingSource, FUNDING_SOURCES);
+        if (source !== curSource && fig.fundingSourceLocked) {
+          fail('FORBIDDEN_BY_RULE', `L’enveloppe du projet « ${b.name} » a déjà servi à des règlements. Choisissez la source directement sur chaque nouveau mouvement.`, { field: 'fundingSource' });
         }
-        const apres = inchangee ? fig : fundingFigures(tx.draft, b);
-        if (apres.guards.sharesOverCeilingCents > 0) fail('FORBIDDEN_BY_RULE', `Les parts des tâches (${fmt(apres.sharesCents)}) dépassent ${fmt(apres.ceilingCents)} : réduisez d’abord des parts, ou gardez une enveloppe d’au moins ${fmt(apres.guards.minAllocationForSharesCents)}.`, { field: 'amount', sharesCents: apres.sharesCents });
-        if (apres.guards.paidOverCeilingCents > 0) fail('FORBIDDEN_BY_RULE', `Les dépenses déjà réglées sur l’enveloppe (${fmt(apres.paidCents)}) dépassent ${fmt(apres.ceilingCents)} : gardez une enveloppe d’au moins ${fmt(apres.guards.minAllocationForPaidCents)}.`, { field: 'amount', paidCents: apres.paidCents });
-        if (inchangee) {
-          tx.unchanged = true;
-          return {};
+        if (fig.regime) {
+          const billed = fig.billedOverrunCents;
+          if (cents < billed) fail('FORBIDDEN_BY_RULE', `L’enveloppe ne peut pas descendre sous les dépassements déjà facturés (${fmt(billed)}).`, { field: 'amount' });
+          const inchangee = cents === env.amountCents && source === curSource;
+          if (!inchangee) socle.modules.financement.patchEnvelope(tx, env.id, { amountCents: cents, fundingSource: source });
+          const apres = inchangee ? fig : fundingFigures(tx.draft, b);
+          if (apres.guards.sharesOverCeilingCents > 0) fail('FORBIDDEN_BY_RULE', `Les parts des tâches (${fmt(apres.sharesCents)}) dépassent ${fmt(apres.ceilingCents)} : réduisez d’abord des parts, ou gardez une enveloppe d’au moins ${fmt(apres.guards.minAllocationForSharesCents)}.`, { field: 'amount', sharesCents: apres.sharesCents });
+          if (apres.guards.paidOverCeilingCents > 0) fail('FORBIDDEN_BY_RULE', `Les dépenses déjà réglées sur l’enveloppe (${fmt(apres.paidCents)}) dépassent ${fmt(apres.ceilingCents)} : gardez une enveloppe d’au moins ${fmt(apres.guards.minAllocationForPaidCents)}.`, { field: 'amount', paidCents: apres.paidCents });
+          if (inchangee) return false;
+        } else {
+          if (cents === 0) fail('FORBIDDEN_BY_RULE', `Une enveloppe de 0 € ne permettrait de régler aucune dépense du projet « ${b.name} » : indiquez le montant prévu, ou laissez le projet sans enveloppe tant qu’il n’a rien à payer.`, { field: 'amount' });
+          socle.modules.financement.patchEnvelope(tx, env.id, { amountCents: cents, allocationDate: today(), fundingSource: source });
+          syncTasksGauges(tx, socle, budgetId, om.by(tx.draft, 'task', 'projectId', b.coreProjectId).map((t) => t.id));
         }
-        om.update(tx, b, {});
-      } else {
-        if (cents === 0) fail('FORBIDDEN_BY_RULE', `Une enveloppe de 0 € ne permettrait de régler aucune dépense du projet « ${b.name} » : indiquez le montant prévu, ou laissez le projet sans enveloppe tant qu’il n’a rien à payer.`, { field: 'amount' });
-        socle.modules.financement.patchEnvelope(tx, env.id, { amountCents: cents, allocationDate: today(), fundingSource: source });
-        om.update(tx, b, {});
-        const taskIds = om.by(tx.draft, 'task', 'projectId', b.coreProjectId).map((t) => t.id);
-        syncTasksGauges(tx, socle, budgetId, taskIds);
-      }
-      return { budgetId };
+        return {};
+      },
+      apres: () => ({ budgetId }),
     });
     return { budgetId };
   }
 
-  /**
-   * Part du budget du projet réservée à une tâche ; `amount: null` la retire.
-   * `authorizeOverrun: true` : si la part dépasse l'enveloppe, le manque est autorisé en dépassement dans la même
-   * écriture (le user pilote à la fois le projet et le projet de vie) ; sinon la commande le refuse.
-   */
+  /** Part du budget du projet réservée à une tâche ; `amount: null` la retire. */
   async function setTaskShare(ctx, budgetId, taskId, input = {}) {
     let overrunCents = 0;
-    await om.command('setTaskShare', ctx, input, (tx) => {
-      const b = standardOf(tx.draft, tx.userId, budgetId);
-      om.checkRevision(b, expectedRevisionOf(input));
-      const cents = money('amount', input.amount, { nullable: true });
-      if (!inRegime(b, tx.draft) && cents !== null) fail('FORBIDDEN_BY_RULE', 'Attribuez d’abord une enveloppe à ce projet : les parts des tâches s’y répartissent.', { field: 'amount' });
-      const t = taskOf(tx.draft, tx.userId, b, taskId);
-      if (cents === taskAllocatedShareCentsOf(t)) {
-        tx.unchanged = true;
+    await om.M_EXT_L_muter('setTaskShare', ctx, input, {
+      kind: 'budget',
+      target: (tx) => standardOf(tx.draft, tx.userId, budgetId),
+      expectedRevision: true,
+      fields: (tx, b) => {
+        const cents = money('amount', input.amount, { nullable: true });
+        if (!inRegime(b, tx.draft) && cents !== null) fail('FORBIDDEN_BY_RULE', 'Attribuez d’abord une enveloppe à ce projet : les parts des tâches s’y répartissent.', { field: 'amount' });
+        const t = taskOf(tx.draft, tx.userId, b, taskId);
+        if (cents === taskAllocatedShareCentsOf(t)) return false;
+        const fig = fundingFigures(tx.draft, b);
+        if ((cents ?? 0) < (fig.byTask[taskId]?.paidCents ?? 0)) fail('FORBIDDEN_BY_RULE', 'La part ne peut pas être inférieure aux dépenses déjà réglées de la tâche.', { field: 'amount' });
+        socle.modules.core.setTaskFinancials(tx, taskId, { allocatedShareCents: cents });
+        const apres = fundingFigures(tx.draft, b);
+        if (cents !== null && apres.guards.sharesOverCeilingCents > 0 && apres.sharesCents > fig.sharesCents) {
+          if (input.authorizeOverrun !== true) overrunRefusal(b, fig, apres, taskId);
+          overrunCents = apres.guards.sharesOverCeilingCents;
+          newOverrun(tx, b, { taskId, reason: 'ventilation', amountCents: overrunCents, note: text('note', input.note, { max: 1000 }) || `Part de « ${t.title} » portée à ${fmt(cents)}.`, approve: true });
+        }
+        syncTaskShareAndGauge(tx, socle, b, taskId, cents);
         return {};
-      }
-      const fig = fundingFigures(tx.draft, b);
-      if ((cents ?? 0) < (fig.byTask[taskId]?.paidCents ?? 0)) fail('FORBIDDEN_BY_RULE', 'La part ne peut pas être inférieure aux dépenses déjà réglées de la tâche.', { field: 'amount' });
-      socle.modules.core.setTaskFinancials(tx, taskId, { allocatedShareCents: cents });
-      const apres = fundingFigures(tx.draft, b);
-      if (cents !== null && apres.guards.sharesOverCeilingCents > 0 && apres.sharesCents > fig.sharesCents) {
-        if (input.authorizeOverrun !== true) overrunRefusal(b, fig, apres, taskId);
-        overrunCents = apres.guards.sharesOverCeilingCents;
-        newOverrun(tx, b, { taskId, reason: 'ventilation', amountCents: overrunCents, note: text('note', input.note, { max: 1000 }) || `Part de « ${t.title} » portée à ${fmt(cents)}.`, approve: true });
-      }
-      syncTaskShareAndGauge(tx, socle, b, taskId, cents);
-      om.update(tx, b, {});
-      return { budgetId };
+      },
+      apres: () => ({ budgetId }),
     });
     return { budgetId, overrunCents };
   }
@@ -271,74 +263,76 @@ export function createFunding(socle, { lifeBudgetOf }) {
   /** Tâche terminée sans charge restant à régler : sa part non consommée revient à l'enveloppe. */
   async function releaseTaskShare(ctx, budgetId, taskId, input = {}) {
     let released = null;
-    await om.command('releaseTaskShare', ctx, input, (tx) => {
-      const b = standardOf(tx.draft, tx.userId, budgetId);
-      om.checkRevision(b, expectedRevisionOf(input));
-      const t = taskOf(tx.draft, tx.userId, b, taskId);
-      const f = taskFunding(tx.draft, fundingFigures(tx.draft, b), taskId);
-      if (!estTacheTerminee(t.status)) fail('FORBIDDEN_BY_RULE', `« ${t.title} » n’est pas terminée : sa part reste réservée à ses dépenses.`, { taskId });
-      if (f.openCents > 0) fail('FORBIDDEN_BY_RULE', `« ${t.title} » garde ${fmt(f.openCents)} de charges prévues non réglées : réglez-les ou retirez-les avant de rendre sa part.`, { taskId, openCents: f.openCents });
-      if (!f.unusedCents) fail('FORBIDDEN_BY_RULE', `La part de « ${t.title} » est entièrement consommée : rien à rendre à l’enveloppe.`, { taskId });
-      syncTaskShareAndGauge(tx, socle, b, taskId, f.paidCents || null);
-      om.update(tx, b, {});
-      released = { releasedCents: f.unusedCents, shareCents: f.paidCents || null, taskTitle: t.title };
-      return { budgetId };
+    await om.M_EXT_L_muter('releaseTaskShare', ctx, input, {
+      kind: 'budget',
+      target: (tx) => standardOf(tx.draft, tx.userId, budgetId),
+      expectedRevision: true,
+      fields: (tx, b) => {
+        const t = taskOf(tx.draft, tx.userId, b, taskId);
+        const f = taskFunding(tx.draft, fundingFigures(tx.draft, b), taskId);
+        if (!estTacheTerminee(t.status)) fail('FORBIDDEN_BY_RULE', `« ${t.title} » n’est pas terminée : sa part reste réservée à ses dépenses.`, { taskId });
+        if (f.openCents > 0) fail('FORBIDDEN_BY_RULE', `« ${t.title} » garde ${fmt(f.openCents)} de charges prévues non réglées : réglez-les ou retirez-les avant de rendre sa part.`, { taskId, openCents: f.openCents });
+        if (!f.unusedCents) fail('FORBIDDEN_BY_RULE', `La part de « ${t.title} » est entièrement consommée : rien à rendre à l’enveloppe.`, { taskId });
+        syncTaskShareAndGauge(tx, socle, b, taskId, f.paidCents || null);
+        released = { releasedCents: f.unusedCents, shareCents: f.paidCents || null, taskTitle: t.title };
+        return {};
+      },
+      apres: () => ({ budgetId }),
     });
     return { budgetId, ...released };
   }
 
-  /**
-   * Calcul du budget restant des tâches d'un projet [P] : `mode`, `hourlyRate` et `essential`.
-   * Aucun flux financier : réglages stockés sur l'enveloppe `FN_envelopes`.
-   */
+  /** Calcul du budget restant des tâches d'un projet [P] : `mode`, `hourlyRate` et `essential`. */
   async function setTaskCost(ctx, budgetId, input = {}) {
-    await om.command('setTaskCost', ctx, input, (tx) => {
-      const b = standardOf(tx.draft, tx.userId, budgetId);
-      om.checkRevision(b, expectedRevisionOf(input));
-      const env = ensureEnvelopeOfBudget(tx, socle, b);
-      const patch = {};
-      if ('mode' in input) patch.taskCostMode = oneOf('mode', input.mode, TASK_COST_MODES);
-      if ('hourlyRate' in input) patch.hourlyRateCents = money('hourlyRate', input.hourlyRate, { nullable: true, positive: input.hourlyRate !== null && input.hourlyRate !== undefined && input.hourlyRate !== '' });
-      if ('essential' in input) patch.essential = essentielDe(input.essential);
-      if (!Object.keys(patch).length) fail('VALIDATION', 'Rien à changer : donnez le mode, le taux horaire ou le choix essentiel.', { field: 'mode' });
-      socle.modules.financement.patchEnvelope(tx, env.id, patch);
-      om.update(tx, b, {});
-      return { budgetId };
+    await om.M_EXT_L_muter('setTaskCost', ctx, input, {
+      kind: 'budget',
+      target: (tx) => standardOf(tx.draft, tx.userId, budgetId),
+      expectedRevision: true,
+      fields: (tx, b) => {
+        const env = ensureEnvelopeOfBudget(tx, socle, b);
+        const patch = {};
+        if ('mode' in input) patch.taskCostMode = oneOf('mode', input.mode, TASK_COST_MODES);
+        if ('hourlyRate' in input) patch.hourlyRateCents = money('hourlyRate', input.hourlyRate, { nullable: true, positive: input.hourlyRate !== null && input.hourlyRate !== undefined && input.hourlyRate !== '' });
+        if ('essential' in input) patch.essential = essentielDe(input.essential);
+        if (!Object.keys(patch).length) fail('VALIDATION', 'Rien à changer : donnez le mode, le taux horaire ou le choix essentiel.', { field: 'mode' });
+        socle.modules.financement.patchEnvelope(tx, env.id, patch);
+        return {};
+      },
+      apres: () => ({ budgetId }),
     });
     return { budgetId };
   }
 
-  /** Retour d'une tâche vers le budget de vie (revenu ponctuel ou récurrent), porté par `FN_envelope_returns`. */
+  /** Retour d'une tâche vers le budget de vie (revenu ponctuel ou récurrent), porté par `M_envelope_returns`. */
   async function setTaskReturn(ctx, budgetId, taskId, input = {}) {
     const effects = [];
-    await om.command('setTaskReturn', ctx, input, (tx) => {
-      const b = standardOf(tx.draft, tx.userId, budgetId);
-      om.checkRevision(b, expectedRevisionOf(input));
-      const t = taskOf(tx.draft, tx.userId, b, taskId);
-      const env = ensureEnvelopeOfBudget(tx, socle, b);
-      const current = returnsOf(tx.draft, b)[taskId] ?? null;
-      const cents = money('amount', input.amount, { nullable: true, positive: input.amount !== null && input.amount !== undefined && input.amount !== '' });
-      if (current?.entryId) fail('FORBIDDEN_BY_RULE', 'Ce retour est déjà enregistré dans le budget de vie : modifiez ou annulez le revenu depuis les entrées du budget de vie. Sa trace reste liée à la tâche pour éviter de le créer une seconde fois.', { field: 'amount', entryId: current.entryId });
-      if (cents === null) {
-        if (!current) {
-          tx.unchanged = true;
+    await om.M_EXT_L_muter('setTaskReturn', ctx, input, {
+      kind: 'budget',
+      target: (tx) => standardOf(tx.draft, tx.userId, budgetId),
+      expectedRevision: true,
+      fields: (tx, b) => {
+        const t = taskOf(tx.draft, tx.userId, b, taskId);
+        const env = ensureEnvelopeOfBudget(tx, socle, b);
+        const current = returnsOf(tx.draft, b)[taskId] ?? null;
+        const cents = money('amount', input.amount, { nullable: true, positive: input.amount !== null && input.amount !== undefined && input.amount !== '' });
+        if (current?.entryId) fail('FORBIDDEN_BY_RULE', 'Ce retour est déjà enregistré dans le budget de vie : modifiez ou annulez le revenu depuis les entrées du budget de vie. Sa trace reste liée à la tâche pour éviter de le créer une seconde fois.', { field: 'amount', entryId: current.entryId });
+        if (cents === null) {
+          if (!current) return false;
+          const existing = om.by(tx.draft, 'envelopeReturn', 'envelopeId', env.id).find((x) => x.sourceType === 'task' && x.sourceId === taskId);
+          if (existing && isActiveReturn(existing)) socle.modules.financement.cancelReturn(tx, existing.id, today());
           return {};
         }
-        const existing = om.by(tx.draft, 'envelopeReturn', 'envelopeId', env.id).find((x) => x.sourceType === 'task' && x.sourceId === taskId);
-        if (existing && isActiveReturn(existing)) socle.modules.financement.cancelReturn(tx, existing.id, today());
-        om.update(tx, b, {});
-        return { budgetId };
-      }
-      const saved = socle.modules.financement.upsertReturn(tx, env, {
-        sourceType: 'task',
-        sourceId: taskId,
-        label: text('label', input.label, { max: 200 }) || `Retour · ${t.title}`,
-        amountCents: cents,
-        cadence: oneOf('cadence', input.cadence, RETURN_CADENCES, 'once'),
-      });
-      om.update(tx, b, {});
-      if (estTacheTerminee(t.status)) effects.push(triggerReturn(tx, socle, b, t, saved));
-      return { budgetId };
+        const saved = socle.modules.financement.upsertReturn(tx, env, {
+          sourceType: 'task',
+          sourceId: taskId,
+          label: text('label', input.label, { max: 200 }) || `Retour · ${t.title}`,
+          amountCents: cents,
+          cadence: oneOf('cadence', input.cadence, RETURN_CADENCES, 'once'),
+        });
+        if (estTacheTerminee(t.status)) effects.push(triggerReturn(tx, socle, b, t, saved));
+        return {};
+      },
+      apres: () => ({ budgetId }),
     });
     return { budgetId, effects };
   }

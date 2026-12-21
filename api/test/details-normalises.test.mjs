@@ -33,13 +33,14 @@ test('S5b · zéro colonne de plomberie OM sur les tables métier et catalogue P
       WHERE c.table_schema = current_schema()
         AND c.column_name IN (
           'data_id', 'data_revision', 'userId', 'kind', 'provenance', 'lastChange', '_forecast_json_nulls',
-          'revokedSessions', 'abandonment', 'corrections'
+          'revokedSessions', 'abandonment', 'rules', 'corrections'
         )
     `);
     assert.deepEqual(plomberie, [], 'aucune colonne de plomberie OM ni JSONB de détail sur les tables d’entités');
 
     const { rows: details } = await c.query('SELECT table_name, field_key, detail_table, read_fn, write_proc, detail_type FROM \"M_details\" ORDER BY detail_table');
     assert.deepEqual(details, [
+      { table_name: 'M_envelopes', field_key: 'rules', detail_table: 'FN_envelope_rules', read_fn: 'FUNC_FN_envelope_rules', write_proc: 'PROC_FN_envelope_rules', detail_type: 'object' },
       { table_name: 'M_envelopes', field_key: 'abandonment', detail_table: 'M_envelope_abandonments', read_fn: 'M_FUNC_envelope_abandonments', write_proc: 'M_PROC_envelope_abandonments', detail_type: 'object' },
       { table_name: 'PT_patrimoines', field_key: 'corrections', detail_table: 'PT_corrections', read_fn: 'FUNC_PT_corrections', write_proc: 'PROC_PT_corrections', detail_type: 'array' },
       { table_name: 'SY_credentials', field_key: 'revokedSessions', detail_table: 'SY_revoked_sessions', read_fn: 'FUNC_SY_revoked_sessions', write_proc: 'PROC_SY_revoked_sessions', detail_type: 'object' },
@@ -47,7 +48,7 @@ test('S5b · zéro colonne de plomberie OM sur les tables métier et catalogue P
 
     const { rows: stockages } = await c.query('SELECT stockage, count(*)::int AS n FROM \"M_colonnes\" GROUP BY stockage ORDER BY stockage');
     const parStockage = Object.fromEntries(stockages.map((r) => [r.stockage, r.n]));
-    assert.equal(parStockage.detail, 3);
+    assert.equal(parStockage.detail, 4);
     assert.ok(parStockage.constante >= 40, 'natures constantes déclarées dans PARAM_tables.kind');
     assert.ok(parStockage.meta >= 80, 'provenance + lastChange classés en meta');
     assert.ok(parStockage.technique >= 120, 'id + userId + revision classés en technique');

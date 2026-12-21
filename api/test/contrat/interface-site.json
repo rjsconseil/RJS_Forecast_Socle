@@ -446,9 +446,11 @@
         "lastWrite: WritableSignal<string | null>",
         "live: WritableSignal<boolean>",
         "localVersion: Signal<number>",
+        "onNewBuild: (buildId: string) => void",
         "receive: (change: ServerChange) => void",
-        "reconnected: (revision: number) => void",
+        "reconnected: (revision: number, buildId?: string | null) => void",
         "remoteVersion: WritableSignal<number>",
+        "staleBuild: WritableSignal<boolean>",
         "version: WritableSignal<number>"
       ],
       "statique": []

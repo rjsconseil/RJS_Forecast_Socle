@@ -141,9 +141,10 @@ CALL "M_PROC_declarer_traitement"(
            "budgetGaugeCents" bigint, "effectiveSpentCents" bigint, "computedGaugeCents" bigint)$$,
   $q$
     WITH e AS (
-      SELECT e.id, e."hourlyRateCents",
-             CASE WHEN e."taskCostMode" IN ('time-left', 'time-spent') THEN e."taskCostMode" ELSE 'time-left' END AS mode
+      SELECT e.id, er."hourlyRateCents",
+             CASE WHEN er."taskCostMode" IN ('time-left', 'time-spent') THEN er."taskCostMode" ELSE 'time-left' END AS mode
       FROM "M_envelopes" e
+      LEFT JOIN "FN_envelope_rules" er ON er.parent_id = e.id
       WHERE e.user_id = $1
     ),
     v AS (

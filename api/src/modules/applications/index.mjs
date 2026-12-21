@@ -8,7 +8,7 @@ import { fail } from '../../moteur/m_erreurs.mjs';
 import { COMMON_FIELDS, normalizeApplication, readApplicationData, TYPES_DE_PARAMETRE } from '../../moteur/m_services/m_applications.mjs';
 import { calcul } from '../../moteur/m_reglages/m_calculs.mjs';
 import { listeSysteme } from '../../moteur/m_reglages/m_listes_systeme.mjs';
-import { expectedRevisionOf, isCalendarDate } from '../../moteur/m_validation.mjs';
+import { isCalendarDate } from '../../moteur/m_validation.mjs';
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -168,24 +168,32 @@ export function createApplicationsModule(declarations = readApplicationData()) {
         async create(ctx, app, name, input = {}) {
           const { a, c } = collectionOf(app, name);
           writable(c);
-          const r = await om.command(`aa.${app}.${name}.create`, ctx, input, (tx) => {
-            const row = { application: a.application, ...fieldsOf(c, input) };
-            checkUnique(tx.draft, c, row, tx.userId);
-            return { id: om.create(tx, c.nature, row).id };
-          }, { creation: true });
+          const r = await om.M_EXT_L_muter(`aa.${app}.${name}.create`, ctx, input, {
+            kind: c.nature,
+            mode: 'create',
+            fields: (tx) => {
+              const row = { application: a.application, ...fieldsOf(c, input) };
+              checkUnique(tx.draft, c, row, tx.userId);
+              return row;
+            },
+            apres: (_tx, created) => ({ id: created.id }),
+          });
           return { replayed: r.replayed, item: this.get(ctx, app, name, r.id) };
         },
 
         async update(ctx, app, name, id, input = {}) {
           const { c } = collectionOf(app, name);
           writable(c);
-          await om.command(`aa.${app}.${name}.update`, ctx, input, (tx) => {
-            const row = om.owned(tx.draft, c.nature, id, tx.userId);
-            om.checkRevision(row, expectedRevisionOf(input));
-            const patch = fieldsOf(c, input, { partial: true });
-            checkUnique(tx.draft, c, { ...row, ...patch }, tx.userId);
-            om.update(tx, row, patch);
-            return {};
+          await om.M_EXT_L_muter(`aa.${app}.${name}.update`, ctx, input, {
+            kind: c.nature,
+            id,
+            expectedRevision: true,
+            fields: (tx, row) => {
+              const patch = fieldsOf(c, input, { partial: true });
+              checkUnique(tx.draft, c, { ...row, ...patch }, tx.userId);
+              return patch;
+            },
+            apres: () => ({}),
           });
           return { item: this.get(ctx, app, name, id) };
         },

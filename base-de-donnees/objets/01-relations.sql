@@ -8,10 +8,11 @@
 CREATE OR REPLACE VIEW "VIEW_MB_budgets" AS
 SELECT b.user_id,b.id,b.name,b.role,b.status,b."coreProjectId",p.title AS "projectTitle",
        p."envelopeId",b."parentBudgetId",parent.name AS parent_name,e."fundingSource",e."allocationDate",
-       e."amountCents" AS "allocationCents",e."hourlyRateCents"
+       e."amountCents" AS "allocationCents",er."hourlyRateCents"
 FROM "MB_budgets" b
 LEFT JOIN "MP_core_projects" p ON (p.user_id,p.id)=(b.user_id,b."coreProjectId")
 LEFT JOIN "M_envelopes" e ON (e.user_id,e.id)=(p.user_id,p."envelopeId")
+LEFT JOIN "FN_envelope_rules" er ON er.parent_id=e.id
 LEFT JOIN "MB_budgets" parent ON (parent.user_id,parent.id)=(b.user_id,b."parentBudgetId");
 
 -- Tâches. Une tâche est rattachée à son projet pour en afficher le titre et calculer le reste à faire.
@@ -80,11 +81,12 @@ LEFT JOIN "PT_patrimoines" p ON (p.user_id,p.id)=(m.user_id,m."patrimoineId");
 -- l'instantané figé `M_snapshot_items` (moteur M7 Live-or-Frozen).
 CREATE OR REPLACE VIEW "VIEW_CL_clotures" AS
 SELECT c.user_id,c.id,c."cycleLinkId",c."periodKey",c."periodStart",c."periodEnd",c."budgetId",
-       c."patrimoineId",c."resultCents",c."capitalizationId",k."amountCents" AS transferred_cents,
+       coalesce(k."patrimoineId", m."patrimoineId") AS "patrimoineId",c."resultCents",k.id AS "capitalizationId",k."amountCents" AS transferred_cents,
        c."resultCents"-k."amountCents" AS transfer_gap_cents,
        allocation."allocatedNames",allocation."allocatedCount",allocation."allocatedCents"
 FROM "M_closures" c
-LEFT JOIN "PT_capitalizations" k ON (k.user_id,k.id)=(c.user_id,c."capitalizationId") AND k."patrimoineId"=c."patrimoineId"
+LEFT JOIN "CL_bpm_compositions" m ON (m.user_id,m."budgetId")=(c.user_id,c."budgetId")
+LEFT JOIN "PT_capitalizations" k ON (k.user_id,k."sourceId")=(c.user_id,c.id) AND k."sourceKind"='closure'
 CROSS JOIN LATERAL (
   SELECT count(*) AS "allocatedCount",string_agg(btrim(name),', ' ORDER BY pos) FILTER (WHERE pos<=3) AS "allocatedNames",
          coalesce(sum(amount),0) AS "allocatedCents"

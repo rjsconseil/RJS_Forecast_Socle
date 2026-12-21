@@ -1,7 +1,9 @@
 # Architecture du Moteur Unifié (`M_`) et Transmission (`M_EXT_`)
 
 Ce document est la référence permanente des règles de nommage, d'isolation, de transmission et de compression du moteur
-technique de RJS Forecast (organes **`M1` à `M10`**, V2/V3). Pour le fonctionnement interne détaillé (cache de plans
+technique de RJS Forecast (organes **`M1` à `M10`**, V2/V3). Pour la stratification officielle complète
+(**Cœur SQL**, **Enveloppe JS Moteur `N-1`**, **Modules `N0`–`N3` dont BPM**, **`CHUB`** et **Interfaces actives**),
+voir **[ARCHITECTURE-COUCHES-ET-CHUB.md](./ARCHITECTURE-COUCHES-ET-CHUB.md)**. Pour le fonctionnement interne détaillé (cache de plans
 `plancache.c`, protocole 2-RTT `M_PROC_ouvrir_lots`, file coalescente, profilage `EXPLAIN ANALYZE` et runbook
 d'exploitation), voir le **[Manuel Technique du Moteur](./MANUEL-TECHNIQUE-MOTEUR.md)**.
 

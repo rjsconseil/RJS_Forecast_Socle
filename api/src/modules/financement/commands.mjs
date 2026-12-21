@@ -18,117 +18,89 @@ export function createFinancementCommands(socle) {
   const support = createBuilders(socle);
   const { ownedEnvelope, builders } = support;
   const { buildEnvelope, applyEnvelopeUpdate, applyCloseEnvelope } = builders;
+  const detailOf = (ctx, id) => {
+    const state = socle.stateOf(ctx);
+    return envelopeDetail(socle, state, om, om.owned(state, 'envelope', id, ctx.userId));
+  };
 
   async function createEnvelope(ctx, input = {}) {
-    const r = await om.command(
-      'createEnvelope',
-      ctx,
-      input,
-      (tx) => ({ envelopeId: buildEnvelope(tx, input).id }),
-      { creation: true },
-    );
-    const state = socle.stateOf(ctx);
-    return { replayed: r.replayed, ...envelopeDetail(socle, state, om, om.owned(state, 'envelope', r.envelopeId, ctx.userId)) };
+    const r = await om.command('createEnvelope', ctx, input, (tx) => ({ envelopeId: buildEnvelope(tx, input).id }), { creation: true });
+    return { replayed: r.replayed, ...detailOf(ctx, r.envelopeId) };
   }
 
   async function updateEnvelope(ctx, id, input = {}) {
     const r = await om.command('updateEnvelope', ctx, input, (tx) => {
       const env = ownedEnvelope(tx.draft, tx.userId, id);
       om.checkRevision(env, expectedRevisionOf(input));
-      const { changed } = applyEnvelopeUpdate(tx, env, input);
-      if (!changed) {
-        tx.unchanged = true;
-        return {};
-      }
+      if (!applyEnvelopeUpdate(tx, env, input).changed) { tx.unchanged = true; return {}; }
       return { envelopeId: id };
     });
-    const state = socle.stateOf(ctx);
-    return { written: r.written, ...envelopeDetail(socle, state, om, om.owned(state, 'envelope', id, ctx.userId)) };
+    return { written: r.written, ...detailOf(ctx, id) };
   }
 
   /** @param {{reason?: string, expectedRevision?: number}} [input] */
   async function abandonEnvelope(ctx, id, input = {}) {
     let preview = null;
-    await om.command('abandonEnvelope', ctx, input, (tx) => {
-      const env = ownedEnvelope(tx.draft, tx.userId, id, { allowInactive: true });
-      om.checkRevision(env, expectedRevisionOf(input));
-      if (isEnvelopeAbandoned(env)) fail('FORBIDDEN_BY_RULE', 'Cette enveloppe est déjà abandonnée.', { envelopeId: id });
-      if (isEnvelopeClosed(env)) fail('FORBIDDEN_BY_RULE', 'Une enveloppe clôturée ne peut pas être abandonnée.', { envelopeId: id });
-      const now = today();
-      const plan = abandonPlanOf(tx.draft, om, env);
-      const reason = text('reason', input.reason, { max: 1000 }) || null;
-
-      for (const reqId of plan.requestIds) {
-        om.update(tx, om.get(tx.draft, 'envelopeRequest', reqId), { status: 'cancelled', decidedAt: now });
-      }
-      for (const ovrId of plan.pendingOverrunIds) {
-        om.update(tx, om.get(tx.draft, 'envelopeOverrun', ovrId), { status: 'refused', decidedAt: now });
-      }
-      for (const ovrId of plan.cancelledOverrunIds) {
-        om.update(tx, om.get(tx.draft, 'envelopeOverrun', ovrId), { status: 'cancelled', cancelledAt: now });
-      }
-      if (plan.trimmedOverrun) {
-        om.update(tx, om.get(tx.draft, 'envelopeOverrun', plan.trimmedOverrun.id), { amountCents: plan.trimmedOverrun.amountCents });
-      }
-      for (const retId of plan.removableReturnIds) {
-        om.update(tx, om.get(tx.draft, 'envelopeReturn', retId), { cancelledAt: now });
-      }
-
-      preview = abandonPreviewOf(plan);
-      const updated = om.update(tx, om.get(tx.draft, 'envelope', id), {
-        ...(plan.regime ? { amountCents: plan.allocationAfterCents } : {}),
-        status: 'abandoned',
-        abandonedAt: now,
-        abandonReason: reason,
-        abandonment: preview,
-      });
-      const adapter = targetAdapterOf(socle, updated.targetType);
-      adapter?.syncEnvelope?.(tx, updated, socle);
-      adapter?.onEnvelopeAbandoned?.(tx, updated, preview, socle);
-      return { envelopeId: id };
+    await om.M_EXT_L_muter('abandonEnvelope', ctx, input, {
+      kind: 'envelope',
+      id,
+      expectedRevision: true,
+      fields: (tx, env) => {
+        if (isEnvelopeAbandoned(env)) fail('FORBIDDEN_BY_RULE', 'Cette enveloppe est déjà abandonnée.', { envelopeId: id });
+        if (isEnvelopeClosed(env)) fail('FORBIDDEN_BY_RULE', 'Une enveloppe clôturée ne peut pas être abandonnée.', { envelopeId: id });
+        const now = today();
+        const plan = abandonPlanOf(tx.draft, om, env);
+        const reason = text('reason', input.reason, { max: 1000 }) || null;
+        for (const reqId of plan.requestIds) om.update(tx, om.get(tx.draft, 'envelopeRequest', reqId), { status: 'cancelled', decidedAt: now });
+        for (const ovrId of plan.pendingOverrunIds) om.update(tx, om.get(tx.draft, 'envelopeOverrun', ovrId), { status: 'refused', decidedAt: now });
+        for (const ovrId of plan.cancelledOverrunIds) om.update(tx, om.get(tx.draft, 'envelopeOverrun', ovrId), { status: 'cancelled', cancelledAt: now });
+        if (plan.trimmedOverrun) om.update(tx, om.get(tx.draft, 'envelopeOverrun', plan.trimmedOverrun.id), { amountCents: plan.trimmedOverrun.amountCents });
+        for (const retId of plan.removableReturnIds) om.update(tx, om.get(tx.draft, 'envelopeReturn', retId), { cancelledAt: now });
+        preview = abandonPreviewOf(plan);
+        return { ...(plan.regime ? { amountCents: plan.allocationAfterCents } : {}), status: 'abandoned', abandonedAt: now, abandonReason: reason, abandonment: preview };
+      },
+      apres: (tx, updated) => {
+        const adapter = targetAdapterOf(socle, updated.targetType);
+        adapter?.syncEnvelope?.(tx, updated, socle);
+        adapter?.onEnvelopeAbandoned?.(tx, updated, preview, socle);
+        return { envelopeId: id };
+      },
     });
-    const state = socle.stateOf(ctx);
-    return {
-      envelopeId: id,
-      abandonment: preview,
-      ...envelopeDetail(socle, state, om, om.owned(state, 'envelope', id, ctx.userId)),
-    };
+    return { envelopeId: id, abandonment: preview, ...detailOf(ctx, id) };
   }
 
   async function resumeEnvelope(ctx, id, input = {}) {
     await om.M_EXT_L_muter('resumeEnvelope', ctx, input, {
       kind: 'envelope',
-      mode: 'update',
       id,
       expectedRevision: true,
       avant: (_tx, _donnees, env) => {
         if (!isEnvelopeAbandoned(env)) fail('FORBIDDEN_BY_RULE', 'Cette enveloppe n’est pas abandonnée.', { envelopeId: id });
       },
-      fields: {
-        status: 'active',
-        abandonedAt: null,
-        abandonReason: null,
-        abandonment: null,
-      },
+      fields: { status: 'active', abandonedAt: null, abandonReason: null, abandonment: null },
       apres: (tx, updated) => {
-        const adapter = targetAdapterOf(socle, updated.targetType);
-        adapter?.syncEnvelope?.(tx, updated, socle);
+        targetAdapterOf(socle, updated.targetType)?.syncEnvelope?.(tx, updated, socle);
         return { envelopeId: id };
       },
     });
-    const state = socle.stateOf(ctx);
-    return envelopeDetail(socle, state, om, om.owned(state, 'envelope', id, ctx.userId));
+    return detailOf(ctx, id);
   }
 
   async function closeEnvelope(ctx, id, input = {}) {
-    await om.command('closeEnvelope', ctx, input, (tx) => {
-      const env = ownedEnvelope(tx.draft, tx.userId, id, { allowInactive: true });
-      om.checkRevision(env, expectedRevisionOf(input));
-      applyCloseEnvelope(tx, env);
-      return { envelopeId: id };
+    await om.M_EXT_L_muter('closeEnvelope', ctx, input, {
+      kind: 'envelope',
+      id,
+      expectedRevision: true,
+      fields: (tx, env) => {
+        if (isEnvelopeClosed(env)) fail('FORBIDDEN_BY_RULE', 'Cette enveloppe est déjà clôturée.', { envelopeId: id });
+        return applyCloseEnvelope(tx, env, { touch: false });
+      },
+      apres: (tx, updated) => {
+        targetAdapterOf(socle, updated.targetType)?.onEnvelopeClosed?.(tx, updated, socle);
+        return { envelopeId: id };
+      },
     });
-    const state = socle.stateOf(ctx);
-    return envelopeDetail(socle, state, om, om.owned(state, 'envelope', id, ctx.userId));
+    return detailOf(ctx, id);
   }
 
   return {

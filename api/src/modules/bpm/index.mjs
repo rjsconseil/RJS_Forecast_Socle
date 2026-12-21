@@ -15,7 +15,7 @@ import { createBilans } from './bilans.mjs';
 import { createMeteo } from './meteo.mjs';
 import { seuilOf } from '../../moteur/m_reglages/m_seuils.mjs';
 import { createCalendarSources } from './calendar-sources.mjs';
-import { closureSnapshotOf, closuresOf, compositionOf, cycleOf, cyclePeriodsOf } from './composition.mjs';
+import { closureCapitalizationOf, closureSnapshotOf, closuresOf, compositionOf, cycleOf, cyclePeriodsOf } from './composition.mjs';
 import { ensureCyclePeriods } from './cycle-ids.mjs';
 import { DEFAULT_DASHBOARD, METRICS, RESULT_METRIC } from './metrics.mjs';
 import { BPM_MIGRATIONS } from './migrations.mjs';
@@ -141,8 +141,6 @@ export default {
       references: {
         cycleLinkId: { kind: 'cycleLink', required: true },
         budgetId: { kind: 'budget', required: true },
-        patrimoineId: { kind: 'patrimoine', required: true },
-        capitalizationId: { kind: 'capitalization' },
       },
     },
     closingDecision: {
@@ -226,13 +224,18 @@ export default {
       return out;
     }
 
-    /** Vue d'une clôture ; projette aussi l'instantané figé `M_snapshots` (`calculation`, `figures`, `bilan`, `journey`, patrimoine). */
+    /** Vue d'une clôture ; projette aussi l'instantané figé `M_snapshots` (`calculation`, `figures`, `bilan`, `journey`, patrimoine) et la capitalisation associée. */
     function closureView(c, state = null) {
       const idCycle = c.idCycle ?? (state ? cyclePeriodsOf(state, c.cycleLinkId).get(c.periodKey)?.idCycle : null) ?? null;
       const capsCents = c.capsFrozen ? closureCapsMapOf(state, c.id) : (c.capsCents ?? {});
       const snap = closureSnapshotOf(state, c);
+      const cap = state ? closureCapitalizationOf(state, c) : null;
+      const patrimoineId = cap?.patrimoineId ?? snap?.patrimoineId ?? (state ? compositionOf(state, c.userId)?.patrimoineId : null) ?? null;
+      const capitalizationId = cap?.id ?? snap?.capitalizationId ?? null;
       return {
         ...c,
+        patrimoineId,
+        capitalizationId,
         ...(snap?.stockBeforeCents !== undefined ? { stockBeforeCents: snap.stockBeforeCents } : {}),
         ...(snap?.stockAfterCents !== undefined ? { stockAfterCents: snap.stockAfterCents } : {}),
         ...(snap?.projectsCents !== undefined ? { projectsCents: snap.projectsCents } : {}),
@@ -346,8 +349,6 @@ export default {
         cycleLinkId: cycle.id,
         idCycle: cyclePeriodsOf(tx.draft, cycle.id).get(period.key)?.idCycle ?? null,
         budgetId: comp.budgetId,
-        patrimoineId: comp.patrimoineId,
-        capitalizationId: null,
         periodKey: period.key,
         periodLabel: period.label,
         periodStart: period.start,
@@ -366,6 +367,13 @@ export default {
         // Épargne visée figée à la clôture : le cycle se juge partout sur elle, même si elle change ensuite.
         savingsTargetCents: bilan.flows.savingsTargetCents,
       });
+      const cap = socle.modules.patrimoine.buildCapitalization(tx, {
+        patrimoineId: comp.patrimoineId,
+        amountCents: resultCents,
+        date: period.end,
+        label: `Résultat ${period.label}`,
+        source: { kind: 'closure', id: closure.id },
+      });
       M_EXT_L_figer(tx, {
         id: closure.id,
         scope: 'closure',
@@ -373,6 +381,8 @@ export default {
         payload: {
           cycleLinkId: cycle.id,
           periodKey: period.key,
+          patrimoineId: comp.patrimoineId,
+          capitalizationId: cap.id,
           resultCents,
           stockBeforeCents,
           stockAfterCents,
@@ -409,14 +419,6 @@ export default {
           })),
         ],
       });
-      const cap = socle.modules.patrimoine.buildCapitalization(tx, {
-        patrimoineId: comp.patrimoineId,
-        amountCents: resultCents,
-        date: period.end,
-        label: `Résultat ${period.label}`,
-        source: { kind: 'closure', id: closure.id },
-      });
-      om.completeReference(tx, closure, 'capitalizationId', cap.id);
       return { closureId: closure.id, capitalizationId: cap.id };
     }
 
@@ -437,10 +439,10 @@ export default {
 
     // Une écriture atomique compose les deux middlewares ; la révision de composition
     // protège le formulaire agrégé existant, sans stocker ses règles financières dans BPM.
-    function applyVision(tx, comp, input) {
+    function applyVision(tx, comp, input, { touch = true } = {}) {
       socle.modules.budget.patchObjectives(tx, comp.budgetId, input);
       socle.modules.patrimoine.patchProjectionSettings(tx, comp.patrimoineId, input);
-      om.update(tx, comp, {});
+      if (touch) om.update(tx, comp, {});
     }
 
     /**

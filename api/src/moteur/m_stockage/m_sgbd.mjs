@@ -355,6 +355,37 @@ export class SgbdEngine {
     return { key, revision: p ? Number(p.revision) : null, updatedAt: p?.updated_at ?? null, scalars: sc, collections, snapshots, journal: journal.rows.map((r) => journalEntry(decodePayload(r, schemas.get('M_journal')), r.seq)) };
   }
 
+  #fromAvecMeta(table) {
+    return `${q(table)} t LEFT JOIN "M_objet_meta" m ON m.table_name = ${pgText(table)} AND m.object_id = t.id`;
+  }
+
+  async #ecrireMetaEtDetails(client, table, user, fields) {
+    if (fields.metaUpserts.length) {
+      await client.query(`INSERT INTO "M_objet_meta" (table_name, object_id, user_id, provenance, "lastChange", null_fields)
+        SELECT $1, m.id, $2, m.provenance, m."lastChange", m.null_fields
+        FROM jsonb_to_recordset($3::jsonb) AS m(id text, provenance jsonb, "lastChange" jsonb, null_fields text[])
+        ON CONFLICT (table_name, object_id) DO UPDATE
+          SET user_id = excluded.user_id, provenance = excluded.provenance, "lastChange" = excluded."lastChange", null_fields = excluded.null_fields`,
+      [table, user, JSON.stringify(fields.metaUpserts)]);
+    }
+    if (fields.metaDeleteIds?.length) {
+      await client.query('DELETE FROM "M_objet_meta" WHERE table_name = $1 AND object_id = ANY($2::text[]) AND user_id IS NOT DISTINCT FROM $3', [table, fields.metaDeleteIds, user]);
+    }
+    for (const batch of fields.detailBatches) {
+      await client.query(`CALL ${q(batch.writeProc)}($1::text[], $2::jsonb)`, [batch.ids, JSON.stringify(batch.values)]);
+    }
+  }
+
+  async #fermerListener() {
+    this.#listenConnected = false;
+    if (this.#listenerTimer) { clearTimeout(this.#listenerTimer); this.#listenerTimer = null; }
+    if (this.#listener) {
+      const l = this.#listener;
+      this.#listener = null;
+      await l.end().catch(() => {});
+    }
+  }
+
   async #withPayload(table, fn) {
     const client = await this.pool.connect();
     try {
@@ -367,10 +398,7 @@ export class SgbdEngine {
   async findObject(collection, id) {
     const table = this.#tableDe(collection);
     return this.#withPayload(table, async (client, schema) => {
-      const { rows } = await client.query(
-        `SELECT ${payloadProjection(schema)} FROM ${q(table)} t LEFT JOIN "M_objet_meta" m ON m.table_name = ${pgText(table)} AND m.object_id = t.id WHERE t.id = $1`,
-        [id],
-      );
+      const { rows } = await client.query(`SELECT ${payloadProjection(schema)} FROM ${this.#fromAvecMeta(table)} WHERE t.id = $1`, [id]);
       return rows[0] ? decodePayload(rows[0], schema) : null;
     });
   }
@@ -381,7 +409,7 @@ export class SgbdEngine {
     return this.#withPayload(table, async (client, schema) => {
       const column = schema.fields.get(field);
       if (!column) return [];
-      const from = `${q(table)} t LEFT JOIN "M_objet_meta" m ON m.table_name = ${pgText(table)} AND m.object_id = t.id`;
+      const from = this.#fromAvecMeta(table);
       if (column.stockage === 'constante') {
         if (value !== schema.kind) return [];
         const { rows } = await client.query(
@@ -401,9 +429,7 @@ export class SgbdEngine {
   async findAll(collection) {
     const table = this.#tableDe(collection);
     return this.#withPayload(table, async (client, schema) => {
-      const { rows } = await client.query(
-        `SELECT ${payloadProjection(schema)} FROM ${q(table)} t LEFT JOIN "M_objet_meta" m ON m.table_name = ${pgText(table)} AND m.object_id = t.id ORDER BY t.ord`,
-      );
+      const { rows } = await client.query(`SELECT ${payloadProjection(schema)} FROM ${this.#fromAvecMeta(table)} ORDER BY t.ord`);
       return rows.map((r) => decodePayload(r, schema));
     });
   }
@@ -522,17 +548,7 @@ export class SgbdEngine {
               const id = g.inserts.find((x) => !written.has(x[0]))?.[0];
               throw conflict(`L'identifiant ${id} existe déjà dans « ${g.collection} » : écriture refusée.`, { partition: change.key, collection: g.collection, id });
             }
-            if (fields.metaUpserts.length) {
-              await client.query(`INSERT INTO "M_objet_meta" (table_name, object_id, user_id, provenance, "lastChange", null_fields)
-                SELECT $1, m.id, $2, m.provenance, m."lastChange", m.null_fields
-                FROM jsonb_to_recordset($3::jsonb) AS m(id text, provenance jsonb, "lastChange" jsonb, null_fields text[])
-                ON CONFLICT (table_name, object_id) DO UPDATE
-                  SET user_id = excluded.user_id, provenance = excluded.provenance, "lastChange" = excluded."lastChange", null_fields = excluded.null_fields`,
-              [table, user, JSON.stringify(fields.metaUpserts)]);
-            }
-            for (const batch of fields.detailBatches) {
-              await client.query(`CALL ${q(batch.writeProc)}($1::text[], $2::jsonb)`, [batch.ids, JSON.stringify(batch.values)]);
-            }
+            await this.#ecrireMetaEtDetails(client, table, user, fields);
           }
           if (g.updates.length) {
             const ids = g.updates.map((x) => x[0]);
@@ -548,20 +564,7 @@ export class SgbdEngine {
               const id = g.updates.find((x) => !written.has(x[0]))?.[0];
               throw conflict(`L'objet ${id} a disparu ou changé de partition : écriture refusée.`, { partition: change.key, collection: g.collection, id });
             }
-            if (fields.metaUpserts.length) {
-              await client.query(`INSERT INTO "M_objet_meta" (table_name, object_id, user_id, provenance, "lastChange", null_fields)
-                SELECT $1, m.id, $2, m.provenance, m."lastChange", m.null_fields
-                FROM jsonb_to_recordset($3::jsonb) AS m(id text, provenance jsonb, "lastChange" jsonb, null_fields text[])
-                ON CONFLICT (table_name, object_id) DO UPDATE
-                  SET user_id = excluded.user_id, provenance = excluded.provenance, "lastChange" = excluded."lastChange", null_fields = excluded.null_fields`,
-              [table, user, JSON.stringify(fields.metaUpserts)]);
-            }
-            if (fields.metaDeleteIds.length) {
-              await client.query('DELETE FROM "M_objet_meta" WHERE table_name = $1 AND object_id = ANY($2::text[]) AND user_id IS NOT DISTINCT FROM $3', [table, fields.metaDeleteIds, user]);
-            }
-            for (const batch of fields.detailBatches) {
-              await client.query(`CALL ${q(batch.writeProc)}($1::text[], $2::jsonb)`, [batch.ids, JSON.stringify(batch.values)]);
-            }
+            await this.#ecrireMetaEtDetails(client, table, user, fields);
           }
           if (g.deletes.length) {
             // Seules les lignes effectivement retirées de cette partition autorisent le retrait de leurs métadonnées.
@@ -652,13 +655,7 @@ export class SgbdEngine {
     const ready = this.#connectListener(false);
     const unsubscribe = async () => {
       if (this.#changeHandler === onChange) this.#changeHandler = null;
-      this.#listenConnected = false;
-      if (this.#listenerTimer) { clearTimeout(this.#listenerTimer); this.#listenerTimer = null; }
-      if (this.#listener) {
-        const l = this.#listener;
-        this.#listener = null;
-        await l.end().catch(() => {});
-      }
+      await this.#fermerListener();
     };
     unsubscribe.ready = ready;
     return unsubscribe;
@@ -717,13 +714,7 @@ export class SgbdEngine {
   async close() {
     this.#closing = true;
     this.#changeHandler = null;
-    this.#listenConnected = false;
-    if (this.#listenerTimer) { clearTimeout(this.#listenerTimer); this.#listenerTimer = null; }
-    if (this.#listener) {
-      const l = this.#listener;
-      this.#listener = null;
-      await l.end().catch(() => {});
-    }
+    await this.#fermerListener();
     if (this.pool) {
       // Enregistrements des procédures lancés après une lecture : terminés avant de fermer la connexion.
       await Promise.allSettled([...enArrierePlan]);

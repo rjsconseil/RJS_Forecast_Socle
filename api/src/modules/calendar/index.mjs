@@ -121,12 +121,14 @@ export default {
       om.list(state, 'calendarPreference', (p) => p.userId === userId && p.calendar === calendar)[0] ?? null;
     const ownFormatsOf = (state, userId) => preferenceOf(state, userId, '*')?.formats ?? [];
 
-    /** Écrit (ou crée) l'enregistrement de préférences : une commande d'Object Management, sans clé de demande. */
+    /** Écrit (ou crée) l'enregistrement de préférences via M_EXT_L_muter (`upsert`), sans clé de demande. */
     async function writePreference(ctx, calendar, patch, command) {
-      return om.command(command, ctx, patch, (tx) => {
-        const current = preferenceOf(tx.draft, tx.userId, calendar);
-        const record = current ? om.update(tx, current, patch) : om.create(tx, 'calendarPreference', { calendar, display: null, plugged: null, formats: [], ...patch });
-        return { calendar, revision: (record ?? preferenceOf(tx.draft, tx.userId, calendar))?.revision ?? null };
+      return om.M_EXT_L_muter(command, ctx, patch, {
+        kind: 'calendarPreference',
+        mode: 'upsert',
+        target: (tx) => preferenceOf(tx.draft, tx.userId, calendar),
+        fields: (_tx, current) => (current ? patch : { calendar, display: null, plugged: null, formats: [], ...patch }),
+        apres: (_tx, record) => ({ calendar, revision: record?.revision ?? null }),
       });
     }
 

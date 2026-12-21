@@ -491,16 +491,17 @@ export class ObjectManager {
 
   /**
    * Levier unifié de mutation d'objet (M3 / M_EXT_L_muter) :
-   * orchestre dans une seule transaction atomique validation micro-DSL, gardes `M_EXT_G_*`,
-   * `create`/`update` (+ `expectedRevision` + transitions `M_transitions`), et hooks `M_EXT_H_*`.
+   * orchestre dans une seule transaction atomique résolution cible (`id` ou `target`), validation micro-DSL,
+   * gardes `M_EXT_G_*`, `create`/`update`/`upsert` (+ `expectedRevision` + transitions `M_transitions`), et hooks `M_EXT_H_*`.
    *
    * @param {string} action
    * @param {{ userId?: string | null }} ctx
    * @param {Record<string, any>} input
    * @param {{
    *   kind: string,
-   *   mode?: 'create' | 'update',
+   *   mode?: 'create' | 'update' | 'upsert',
    *   id?: string | null,
+   *   target?: ((tx: any) => any) | null,
    *   schema?: Record<string, any> | null,
    *   expectedRevision?: number | boolean | ((input: Record<string, any>) => number),
    *   fields: Record<string, any> | false | ((tx: any, obj: any) => Record<string, any> | false),
@@ -513,6 +514,7 @@ export class ObjectManager {
     kind,
     mode = 'update',
     id = null,
+    target = null,
     schema = null,
     expectedRevision,
     fields,
@@ -522,10 +524,17 @@ export class ObjectManager {
   }) {
     const def = this.registry.kind(kind);
     const schemaCible = schema ?? this.registry.m_schemas()[def.collection] ?? null;
-    const isCreate = mode === 'create';
-    const commandOpts = { creation: isCreate, ...options };
+    const commandOpts = { creation: mode === 'create', ...options };
     return this.command(action, ctx, input, (tx) => {
-      const courant = isCreate ? null : this.owned(tx.draft, kind, id ?? input?.id, tx.userId);
+      let courant = null;
+      if (mode === 'upsert') {
+        courant = target ? target(tx) : (id ? this.owned(tx.draft, kind, id, tx.userId) : null);
+      } else if (mode !== 'create') {
+        courant = target ? target(tx) : this.owned(tx.draft, kind, id ?? input?.id, tx.userId);
+        if (!courant) fail('NOT_FOUND', `${def.label} introuvable.`, { kind, id: id ?? input?.id ?? null });
+      }
+      const isCreate = !courant;
+      const effectiveMode = isCreate ? 'create' : 'update';
       if (courant && expectedRevision !== undefined && expectedRevision !== false) {
         const rev = expectedRevision === true
           ? expectedRevisionOf(input)
@@ -542,12 +551,12 @@ export class ObjectManager {
         if (erreurs.length) fail('VALIDATION', erreurs[0].message, { field: erreurs[0].field, errors: erreurs });
       }
       const avantSnapshot = courant ? structuredClone(courant) : null;
-      for (const garde of this.registry.m_gardes(kind, mode)) garde(tx, donnees, courant, this.#socle);
+      for (const garde of this.registry.m_gardes(kind, effectiveMode)) garde(tx, donnees, courant, this.#socle);
       if (avant) avant(tx, donnees, courant);
       const ecrit = isCreate
         ? this.create(tx, kind, donnees, options.userId !== undefined ? { userId: options.userId } : {})
         : this.update(tx, courant, donnees, { keepRevision: Boolean(options.keepRevision) });
-      for (const hook of this.registry.m_hooks(kind, mode)) hook(tx, ecrit, avantSnapshot, this.#socle);
+      for (const hook of this.registry.m_hooks(kind, effectiveMode)) hook(tx, ecrit, avantSnapshot, this.#socle);
       const retour = apres ? apres(tx, ecrit, avantSnapshot) : undefined;
       return retour !== undefined ? retour : { id: ecrit.id, revision: ecrit.revision, [kind]: ecrit };
     }, commandOpts);

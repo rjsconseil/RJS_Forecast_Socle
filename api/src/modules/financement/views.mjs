@@ -7,6 +7,7 @@ import {
   OVERRUN_REASON_LABELS,
   OVERRUN_STATUS_LABELS,
   REQUEST_STATUS_LABELS,
+  envelopeRulesOf,
   isActiveReturn,
   isEnvelopeAbandoned,
   isOpenRequest,
@@ -99,6 +100,7 @@ export function envelopeFigures(state, om, envelope) {
       computedGaugeCents: v.computedGaugeCents,
     };
   }
+  const rules = envelopeRulesOf(envelope);
   const fig = {
     envelopeId: envelope.id,
     targetType: envelope.targetType,
@@ -110,8 +112,8 @@ export function envelopeFigures(state, om, envelope) {
     fundingSource: f.fundingSource,
     fundingSourceLocked: f.fundingSourceLocked,
     regime: f.regime,
-    taskFundingRequired: Boolean(envelope.taskFundingRequired),
-    essential: envelope.essential === true,
+    taskFundingRequired: rules.taskFundingRequired,
+    essential: rules.essential,
     allocationCents: f.allocationCents,
     allocationDate: f.allocationDate,
     initialAllocationCents: f.initialAllocationCents,
@@ -137,7 +139,7 @@ export function envelopeFigures(state, om, envelope) {
     byRequester,
     taskCost: {
       mode: taskCostModeOf(envelope),
-      hourlyRateCents: envelope.hourlyRateCents ?? null,
+      hourlyRateCents: rules.hourlyRateCents,
     },
     abandoned: isEnvelopeAbandoned(envelope)
       ? { at: envelope.abandonedAt ?? null, reason: envelope.abandonReason ?? null, ...(envelope.abandonment ?? {}) }
@@ -216,8 +218,9 @@ export function envelopeDetail(socle, state, om, envelope) {
   const adapter = targetAdapterOf(socle, envelope.targetType);
   const figures = envelopeFigures(state, om, envelope);
   const plan = abandonPlanOf(state, om, envelope);
+  const { rules: _rules, ...rawEnvelope } = envelope;
   return {
-    envelope,
+    envelope: { ...rawEnvelope, ...envelopeRulesOf(envelope) },
     figures,
     target: adapter?.resolveTarget ? adapter.resolveTarget(state, envelope.userId, envelope.id, socle) : null,
     overruns: overrunsOfEnvelope(state, om, envelope.id).map(overrunView),

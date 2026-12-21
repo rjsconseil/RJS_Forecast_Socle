@@ -22,99 +22,71 @@ export function createDecisions(socle, { ownedEnvelope, approvalPatch, builders:
 
   /** @param {{requesterType?: string, requesterId?: string, amount?: number|string, reason?: string, note?: string}} [input] */
   async function createRequest(ctx, envelopeId, input = {}) {
-    const r = await om.command(
-      'createEnvelopeRequest',
-      ctx,
-      input,
-      (tx) => {
+    const r = await om.M_EXT_L_muter('createEnvelopeRequest', ctx, input, {
+      kind: 'envelopeRequest',
+      mode: 'create',
+      fields: (tx) => {
         const env = ownedEnvelope(tx.draft, tx.userId, envelopeId);
         const requesterType = requiredIdentifier('requesterType', input.requesterType);
         const requesterId = requiredIdentifier('requesterId', input.requesterId);
-        const hasOpen = requestsOfEnvelope(tx.draft, om, env.id).some(
-          (x) => x.requesterType === requesterType && x.requesterId === requesterId && isOpenRequest(x),
-        );
-        if (hasOpen) {
-          fail('UNIQUENESS_VIOLATION', 'Ce sous-élément a déjà une demande en attente sur cette enveloppe.', {
-            envelopeId: env.id,
-            requesterType,
-            requesterId,
-          });
+        if (requestsOfEnvelope(tx.draft, om, env.id).some((x) => x.requesterType === requesterType && x.requesterId === requesterId && isOpenRequest(x))) {
+          fail('UNIQUENESS_VIOLATION', 'Ce sous-élément a déjà une demande en attente sur cette enveloppe.', { envelopeId: env.id, requesterType, requesterId });
         }
-        const amountCents = money('amount', input.amount, { positive: true });
-        const req = om.create(tx, 'envelopeRequest', {
+        return {
           envelopeId: env.id,
           overrunId: null,
           requesterType,
           requesterId,
-          amountCents,
+          amountCents: money('amount', input.amount, { positive: true }),
           status: 'pending',
           reason: text('reason', input.reason, { max: 200 }) || null,
           note: text('note', input.note, { max: 1000 }) || null,
           requestedAt: today(),
           decidedAt: null,
-        });
-        return { requestId: req.id, envelopeId: env.id };
+        };
       },
-      { creation: true },
-    );
+      apres: (_tx, req) => ({ requestId: req.id, envelopeId: req.envelopeId }),
+    });
     const state = socle.stateOf(ctx);
     return { ...r, request: requestView(om.owned(state, 'envelopeRequest', r.requestId, ctx.userId)) };
   }
 
   /** @param {{decision?: string, expectedEnvelopeRevision?: number, expectedRevision?: number}} [input] */
   async function decideRequest(ctx, id, input = {}) {
+    let env = null;
     let createdOverrunId = null;
-    await om.command('decideEnvelopeRequest', ctx, input, (tx) => {
-      const req = om.owned(tx.draft, 'envelopeRequest', id, tx.userId);
-      om.checkRevision(req, expectedRevisionOf(input));
-      const env = ownedEnvelope(tx.draft, tx.userId, req.envelopeId);
-      if (!isOpenRequest(req)) fail('FORBIDDEN_BY_RULE', 'Cette demande est déjà traitée.', { requestId: id, status: req.status });
-      const decision = oneOf('decision', input.decision, ['approve', 'refuse', 'cancel']);
-      const now = today();
-
-      if (decision !== 'approve') {
-        const linkedOverrun = req.overrunId ? om.get(tx.draft, 'envelopeOverrun', req.overrunId) : null;
-        if (isOverrunPending(linkedOverrun)) {
-          om.update(tx, linkedOverrun, { status: 'refused', decidedAt: now });
+    let approvedNow = false;
+    await om.M_EXT_L_muter('decideEnvelopeRequest', ctx, input, {
+      kind: 'envelopeRequest',
+      id,
+      expectedRevision: true,
+      fields: (tx, req) => {
+        env = ownedEnvelope(tx.draft, tx.userId, req.envelopeId);
+        if (!isOpenRequest(req)) fail('FORBIDDEN_BY_RULE', 'Cette demande est déjà traitée.', { requestId: id, status: req.status });
+        const decision = oneOf('decision', input.decision, ['approve', 'refuse', 'cancel']);
+        const now = today();
+        if (decision !== 'approve') {
+          const linkedOverrun = req.overrunId ? om.get(tx.draft, 'envelopeOverrun', req.overrunId) : null;
+          if (isOverrunPending(linkedOverrun)) om.update(tx, linkedOverrun, { status: 'refused', decidedAt: now });
+          return { status: decision === 'cancel' ? 'cancelled' : 'refused', decidedAt: now };
         }
-        om.update(tx, req, { status: decision === 'cancel' ? 'cancelled' : 'refused', decidedAt: now });
-        return { requestId: id };
-      }
-
-      if (!isRequestPending(req)) {
-        fail('FORBIDDEN_BY_RULE', 'Le dépassement lié doit d’abord recevoir une décision.', { requestId: id, overrunId: req.overrunId });
-      }
-      if ('expectedEnvelopeRevision' in input) {
-        om.checkRevision(env, expectedRevisionOf({ expectedRevision: input.expectedEnvelopeRevision }));
-      }
-      if (!inEnvelopeRegime(env)) {
-        fail('FORBIDDEN_BY_RULE', 'Attribuez d’abord un montant à cette enveloppe avant d’accorder une demande.', { envelopeId: env.id });
-      }
-      const vent = ventilationOf(tx.draft, env.id, req.requesterId);
-      const over = vent?.requestOverCeilingCents ?? 0;
-      if (over <= 0) {
-        const approved = om.update(tx, req, { status: 'approved', decidedAt: now });
-        const adapter = targetAdapterOf(socle, env.targetType);
-        adapter?.onRequestApproved?.(tx, env, approved, socle);
-      } else {
-        const overrun = buildOverrun(tx, env, {
-          requestId: req.id,
-          requesterType: req.requesterType,
-          requesterId: req.requesterId,
-          reason: 'ventilation',
-          amountCents: over,
-          note: req.note,
-          approve: false,
-        });
+        if (!isRequestPending(req)) fail('FORBIDDEN_BY_RULE', 'Le dépassement lié doit d’abord recevoir une décision.', { requestId: id, overrunId: req.overrunId });
+        if ('expectedEnvelopeRevision' in input) om.checkRevision(env, expectedRevisionOf({ expectedRevision: input.expectedEnvelopeRevision }));
+        if (!inEnvelopeRegime(env)) fail('FORBIDDEN_BY_RULE', 'Attribuez d’abord un montant à cette enveloppe avant d’accorder une demande.', { envelopeId: env.id });
+        const over = ventilationOf(tx.draft, env.id, req.requesterId)?.requestOverCeilingCents ?? 0;
+        if (over <= 0) { approvedNow = true; return { status: 'approved', decidedAt: now }; }
+        const overrun = buildOverrun(tx, env, { requestId: req.id, requesterType: req.requesterType, requesterId: req.requesterId, reason: 'ventilation', amountCents: over, note: req.note, approve: false });
         createdOverrunId = overrun.id;
-        om.update(tx, req, { status: 'awaiting-life', overrunId: overrun.id });
-      }
-      return { requestId: id, overrunId: createdOverrunId };
+        return { status: 'awaiting-life', overrunId: overrun.id };
+      },
+      apres: (tx, updated) => {
+        if (approvedNow) targetAdapterOf(socle, env.targetType)?.onRequestApproved?.(tx, env, updated, socle);
+        return { requestId: id, overrunId: createdOverrunId };
+      },
     });
     const state = socle.stateOf(ctx);
     const request = om.owned(state, 'envelopeRequest', id, ctx.userId);
-    const overrun = request.overrunId ? overrunView(om.get(state, 'envelopeOverrun', request.overrunId)) : null;
-    return { request: requestView(request), overrun };
+    return { request: requestView(request), overrun: request.overrunId ? overrunView(om.get(state, 'envelopeOverrun', request.overrunId)) : null };
   }
 
   /** @param {{requesterType?: string, requesterId?: string, amount?: number|string, reason?: string, note?: string, approve?: boolean}} [input] */
@@ -149,47 +121,43 @@ export function createDecisions(socle, { ownedEnvelope, approvalPatch, builders:
   /** @param {{decision?: string, expectedRevision?: number}} [input] */
   async function decideOverrun(ctx, id, input = {}) {
     let notice = null;
-    await om.command('decideEnvelopeOverrun', ctx, input, (tx) => {
-      const ovr = om.owned(tx.draft, 'envelopeOverrun', id, tx.userId);
-      om.checkRevision(ovr, expectedRevisionOf(input));
-      if (!isOverrunPending(ovr)) {
-        fail('FORBIDDEN_BY_RULE', 'Cette demande de dépassement a déjà reçu une décision.', { overrunId: id, status: ovr.status });
-      }
-      const env = ownedEnvelope(tx.draft, tx.userId, ovr.envelopeId);
-      const decision = oneOf('decision', input.decision, ['approve', 'refuse', 'cancel']);
-      const now = today();
-      if (decision === 'approve') {
-        om.update(tx, ovr, approvalPatch(tx.draft, tx.userId));
-      } else if (decision === 'cancel') {
-        om.update(tx, ovr, { status: 'cancelled', decidedAt: now, cancelledAt: now });
-      } else {
-        om.update(tx, ovr, { status: 'refused', decidedAt: now });
-      }
-
-      const linkedReq = ovr.requestId ? om.get(tx.draft, 'envelopeRequest', ovr.requestId) : null;
-      if (isRequestAwaitingLife(linkedReq)) {
-        if (decision !== 'approve') {
-          om.update(tx, linkedReq, { status: decision === 'cancel' ? 'cancelled' : 'refused', decidedAt: now });
-        } else {
-          const vent = ventilationOf(tx.draft, env.id, linkedReq.requesterId);
-          const over = vent?.requestTopUpOverCeilingCents ?? 0;
-          if (over <= 0) {
-            const approved = om.update(tx, linkedReq, { status: 'approved', decidedAt: now });
-            const adapter = targetAdapterOf(socle, env.targetType);
-            adapter?.onRequestApproved?.(tx, env, approved, socle);
+    let env = null;
+    let decision = null;
+    const now = today();
+    await om.M_EXT_L_muter('decideEnvelopeOverrun', ctx, input, {
+      kind: 'envelopeOverrun',
+      id,
+      expectedRevision: true,
+      fields: (tx, ovr) => {
+        if (!isOverrunPending(ovr)) fail('FORBIDDEN_BY_RULE', 'Cette demande de dépassement a déjà reçu une décision.', { overrunId: id, status: ovr.status });
+        env = ownedEnvelope(tx.draft, tx.userId, ovr.envelopeId);
+        decision = oneOf('decision', input.decision, ['approve', 'refuse', 'cancel']);
+        if (decision === 'approve') return approvalPatch(tx.draft, tx.userId);
+        return decision === 'cancel' ? { status: 'cancelled', decidedAt: now, cancelledAt: now } : { status: 'refused', decidedAt: now };
+      },
+      apres: (tx, ovr) => {
+        const linkedReq = ovr.requestId ? om.get(tx.draft, 'envelopeRequest', ovr.requestId) : null;
+        if (isRequestAwaitingLife(linkedReq)) {
+          if (decision !== 'approve') {
+            om.update(tx, linkedReq, { status: decision === 'cancel' ? 'cancelled' : 'refused', decidedAt: now });
           } else {
-            const fig = envelopeFigures(tx.draft, om, env);
-            om.update(tx, linkedReq, { status: 'pending', overrunId: null });
-            notice = `Dépassement de ${centsTexte(ovr.amountCents)} autorisé : le plafond passe à ${centsTexte(fig.ceilingCents)}. Mais la ventilation a changé entre-temps : il manque encore ${centsTexte(over)} ; la demande est à réexaminer.`;
+            const over = ventilationOf(tx.draft, env.id, linkedReq.requesterId)?.requestTopUpOverCeilingCents ?? 0;
+            if (over <= 0) {
+              const approved = om.update(tx, linkedReq, { status: 'approved', decidedAt: now });
+              targetAdapterOf(socle, env.targetType)?.onRequestApproved?.(tx, env, approved, socle);
+            } else {
+              const fig = envelopeFigures(tx.draft, om, env);
+              om.update(tx, linkedReq, { status: 'pending', overrunId: null });
+              notice = `Dépassement de ${centsTexte(ovr.amountCents)} autorisé : le plafond passe à ${centsTexte(fig.ceilingCents)}. Mais la ventilation a changé entre-temps : il manque encore ${centsTexte(over)} ; la demande est à réexaminer.`;
+            }
           }
         }
-      }
-      return { overrunId: id };
+        return { overrunId: id };
+      },
     });
     const state = socle.stateOf(ctx);
     const overrun = om.owned(state, 'envelopeOverrun', id, ctx.userId);
-    const request = overrun.requestId ? requestView(om.get(state, 'envelopeRequest', overrun.requestId)) : null;
-    return { overrun: overrunView(overrun), request, notice };
+    return { overrun: overrunView(overrun), request: overrun.requestId ? requestView(om.get(state, 'envelopeRequest', overrun.requestId)) : null, notice };
   }
 
   /** @param {{envelopeId?: string}} [input] */

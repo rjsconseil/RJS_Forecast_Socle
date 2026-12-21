@@ -10,7 +10,7 @@ import { listeSysteme } from '../../moteur/m_reglages/m_listes_systeme.mjs';
 import { centsTexte, date } from '../../moteur/m_reglages/m_format_chiffres.mjs';
 import { codesDe, ETATS, PREDICATS_ETATS } from '../../../../shared/produit/etats.mjs';
 import { projectEnvelopeIdOf, taskAllocatedShareCentsOf } from '../core/api.mjs';
-import { isOpenRequest, isOverrunPending } from '../financement/api.mjs';
+import { envelopeRulesOf, isOpenRequest, isOverrunPending } from '../financement/api.mjs';
 import { effectiveOperationFundingSourceOf, operationAccountingDateOf } from './lines.mjs';
 
 /** Centimes → « 1 234,50 € » et AAAA-MM-JJ → date, selon les formats réglés pour tout le site. */
@@ -61,11 +61,11 @@ export const budgetOfEnvelope = (state, envelopeId) => {
 /** Date d'attribution de l'enveloppe d'un budget standard, ou null. */
 export const allocationDateOf = (state, b) => envelopeOf(state, b)?.allocationDate ?? null;
 
-/** Projet en mode financement par tâche (`taskFundingRequired` sur son enveloppe `FN_envelopes`). */
-export const taskFundingRequiredOf = (state, b) => Boolean(envelopeOf(state, b)?.taskFundingRequired);
+/** Projet en mode financement par tâche (`FN_envelope_rules.taskFundingRequired`). */
+export const taskFundingRequiredOf = (state, b) => envelopeRulesOf(envelopeOf(state, b)).taskFundingRequired;
 
-/** Projet marqué essentiel (`essential` sur son enveloppe `FN_envelopes`). */
-export const essentialOf = (state, b) => envelopeOf(state, b)?.essential === true;
+/** Projet marqué essentiel (`FN_envelope_rules.essential`). */
+export const essentialOf = (state, b) => envelopeRulesOf(envelopeOf(state, b)).essential;
 
 /** Projet standard financé par le budget de vie : son enveloppe a reçu un montant et une date d'attribution. */
 export const inRegime = (b, state = null) => {
@@ -210,8 +210,8 @@ export function overrunView(state, x) {
 
 /** Réglage du projet pour le budget restant de ses tâches : mode et taux horaire (en centimes par heure, ou null). */
 export const taskCostOf = (b, state = null) => {
-  const e = state ? envelopeOf(state, b) : b;
-  return { mode: TASK_COST_MODES.includes(e?.taskCostMode) ? e.taskCostMode : 'time-left', hourlyRateCents: e?.hourlyRateCents ?? null };
+  const r = envelopeRulesOf(state ? envelopeOf(state, b) : b);
+  return { mode: r.taskCostMode, hourlyRateCents: r.hourlyRateCents };
 };
 
 /**
@@ -230,6 +230,7 @@ export function fundingFigures(state, b) {
     if (t.hasCharges) byTask[t.requesterId] = { engagedCents: t.engagedCents, paidCents: t.paidCents, unbounded: t.unbounded };
     if (t.hasPaidBefore) beforeByTask[t.requesterId] = t.paidBeforeCents;
   }
+  const rules = envelopeRulesOf(env);
   const fig = {
     fundingSource: f.fundingSource,
     fundingSourceLocked: f.fundingSourceLocked,
@@ -243,9 +244,9 @@ export function fundingFigures(state, b) {
     parentBudgetId: b.parentBudgetId,
     revision: b.revision,
     regime: f.regime,
-    taskFundingRequired: Boolean(env.taskFundingRequired),
+    taskFundingRequired: rules.taskFundingRequired,
     /** Projet essentiel (classement du budget : dépense essentielle ou non) ; non essentiel par défaut. */
-    essential: env.essential === true,
+    essential: rules.essential,
     allocationCents: f.allocationCents,
     allocationDate: f.allocationDate,
     /** Montant attribué hors dépassements déjà facturés (ligne « Budget attribué » du budget de vie). */

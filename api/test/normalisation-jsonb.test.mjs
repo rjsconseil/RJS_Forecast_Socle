@@ -136,7 +136,7 @@ test('normalisation JSONB · rechargerDepuis migre sans perte une base F5 pré-n
   await installer(ancienne.url);
   await avecClient(ancienne.url, async (c) => {
     await c.query(`
-      DROP VIEW IF EXISTS "M_EXT_0_points" CASCADE;
+      DROP VIEW IF EXISTS "M_EXT_0_points", "VIEW_CL_clotures" CASCADE;
       DROP TABLE "M_budget_caps", "M_closing_decisions" CASCADE;
       ALTER TABLE "MB_budgets"
         DROP COLUMN "savingsTargetCents", DROP COLUMN "surplusTargetCents", DROP COLUMN "surplusPeriods", DROP COLUMN "surplusStartKey",
@@ -145,6 +145,8 @@ test('normalisation JSONB · rechargerDepuis migre sans perte une base F5 pré-n
         DROP COLUMN "capsFrozen", DROP COLUMN "bilanRecorded", DROP COLUMN "capitalizedCents",
         DROP COLUMN "receivedCents", DROP COLUMN "spentCents", DROP COLUMN "deferredCount",
         DROP COLUMN "sourceOperationIds",
+        ADD COLUMN "patrimoineId" text,
+        ADD COLUMN "capitalizationId" text,
         ADD COLUMN "sourceOperationIds" jsonb,
         ADD COLUMN "stockBeforeCents" bigint,
         ADD COLUMN "capsCents" jsonb,
@@ -335,6 +337,7 @@ test('V3-L2 · répétition générale de migration V2 (M_closures 35 cols + bpm
     await c.query(`
       ALTER TABLE "M_cycle_links" ADD COLUMN "bpmCompositionId" text, ADD COLUMN "patrimoineId" text, ADD COLUMN "cycleId" text;
       ALTER TABLE "M_closures"
+        ADD COLUMN "patrimoineId" text, ADD COLUMN "capitalizationId" text,
         ADD COLUMN "stockBeforeCents" bigint, ADD COLUMN "stockAfterCents" bigint,
         ADD COLUMN "projectsCents" bigint, ADD COLUMN "withdrawnCents" bigint, ADD COLUMN "projectChargesCents" bigint,
         ADD COLUMN calculation jsonb, ADD COLUMN figures jsonb, ADD COLUMN bilan jsonb, ADD COLUMN journey jsonb;

@@ -59,6 +59,19 @@ describe('Lectures nommées à froid (zéro LOTS_ABSENTS sur cache partition vid
       routes.push(
         '/api/bpm/bilans/2026-08',
         '/api/bpm/bilans/current',
+        '/api/bpm/dashboard?period=2026-08',
+        '/api/bpm/dashboard?period=2026-11',
+        '/api/bpm/summary?period=2026-08',
+        '/api/bpm/register?period=2026-08',
+        '/api/bpm/register?period=2026-11',
+        '/api/bpm/events?period=2026-08',
+        '/api/bpm/directives?period=2026-08',
+        '/api/bpm/impact?period=2026-08',
+        '/api/bpm/closing?period=2026-09',
+        '/api/bpm/life-management?period=2026-08',
+        '/api/bpm/life-management?period=2026-11',
+        '/api/bpm/figures/bpm.resultatPeriode?period=2026-08',
+        '/api/bpm/centers/std%3Aalimentation?period=2026-11',
         `/api/bpm/projects/${prj.coreProjectId}`,
         '/api/calendar/budgetPatrimoine?from=2026-08-01&to=2026-11-30',
         '/api/calendar/noyau?from=2026-08-01&to=2026-11-30',
@@ -72,6 +85,73 @@ describe('Lectures nommées à froid (zéro LOTS_ABSENTS sur cache partition vid
         if (res.status >= 400) echecs.push(`${res.status} ${url} -> ${JSON.stringify(res.body)}`);
       }
       assert.deepEqual(echecs, [], `Routes en échec à froid :\n${echecs.join('\n')}`);
+
+      // Enchaînement mutation → lecture immédiate à froid sur les pages clés.
+      await operation(socle, ctx, { budgetId: bundle.budgetId, direction: 'charge', label: 'Achat post-mutation', amount: 42, date: '2026-11-03', costCenterRef: 'std:alimentation' });
+      for (const url of ['/api/bpm/dashboard', '/api/bpm/life-management', '/api/bpm/bilans', '/api/bpm/meteo']) {
+        socle.store.parts.clear();
+        const res = await httpGet(handler, bundle.userId, url);
+        assert.equal(res.status, 200, `Post-mutation à froid en échec sur ${url} : ${JSON.stringify(res.body)}`);
+      }
+    } finally {
+      await handler.close();
+    }
+  });
+
+  it('mode strict en test (LOTS_ABSENTS) vs rattrapage défensif en exploitation (SOCLE_LOTS_STRICT=0)', async () => {
+    const { socle } = await makeSocle();
+    const { ctx, bundle } = await camille(socle);
+    const prev = process.env.SOCLE_LOTS_STRICT;
+    try {
+      // En mode strict (défaut en test) : lire un lot non préparé pour un écran inconnu lève LOTS_ABSENTS.
+      process.env.SOCLE_LOTS_STRICT = '1';
+      socle.store.parts.clear();
+      await assert.rejects(
+        () => socle.store.within(bundle.userId, () => socle.lecture(socle.stateOf(ctx), 'tasks'), { screens: '/api/inconnu-strict' }),
+        (err) => err?.code === 'LOTS_ABSENTS' && err?.details?.lecture === 'tasks',
+      );
+
+      // En mode exploitation (SOCLE_LOTS_STRICT=0) : le lot manquant est rattrapé sans 500.
+      process.env.SOCLE_LOTS_STRICT = '0';
+      socle.store.parts.clear();
+      const lot = await socle.store.within(bundle.userId, () => socle.lecture(socle.stateOf(ctx), 'tasks'), { screens: '/api/inconnu-prod' });
+      assert.equal(lot.nom, 'tasks');
+    } finally {
+      if (prev === undefined) delete process.env.SOCLE_LOTS_STRICT;
+      else process.env.SOCLE_LOTS_STRICT = prev;
+    }
+  });
+
+  it('le flux SSE /api/changes annonce buildId dans l’évènement ready', async () => {
+    const { socle } = await makeSocle();
+    const { bundle } = await camille(socle);
+    const handler = createHttpHandler(socle, { authMode: 'local', buildId: 'build-test-v3plus' });
+    try {
+      const readyPayload = await new Promise((resolve, reject) => {
+        const listeners = new Map();
+        const req = {
+          method: 'GET',
+          url: `/api/changes?user=${encodeURIComponent(bundle.userId)}`,
+          headers: { host: 'localhost', 'x-user-id': bundle.userId },
+          on(ev, fn) { listeners.set(ev, fn); },
+          once(ev, fn) { listeners.set(ev, fn); },
+        };
+        const res = {
+          setHeader() {},
+          writeHead() {},
+          write(chunk) {
+            const m = /event: ready\ndata: (\{.*\})/.exec(String(chunk));
+            if (m) {
+              listeners.get('close')?.();
+              resolve(JSON.parse(m[1]));
+            }
+          },
+          end() {},
+        };
+        Promise.resolve(handler(req, res)).catch(reject);
+      });
+      assert.equal(readyPayload.buildId, 'build-test-v3plus');
+      assert.equal(typeof readyPayload.revision, 'number');
     } finally {
       await handler.close();
     }

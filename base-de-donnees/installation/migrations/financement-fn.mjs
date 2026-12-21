@@ -88,13 +88,19 @@ async function peuplerFinancement(ancienne, neuve, plan, releve) {
   `);
   const envCols = `id, user_id, revision, "createdAt", "updatedAt",
     "targetType", "funderType", "funderId", "fundingSource", "amountCents", "allocationDate",
-    "taskFundingRequired", "taskCostMode", "hourlyRateCents", essential, status,
-    "abandonedAt", "abandonReason"`;
+    status, "abandonedAt", "abandonReason"`;
   const envIns = envLot.length
     ? await neuve.query(`INSERT INTO "M_envelopes" (${envCols}) SELECT ${envCols} FROM jsonb_populate_recordset(NULL::"M_envelopes", $1::jsonb)`, [JSON.stringify(envLot)])
     : { rowCount: 0 };
   if (envLot.length) {
     await insererMeta('M_envelopes', envLot);
+    const regles = envLot.map((e) => ({
+      taskFundingRequired: Boolean(e.taskFundingRequired),
+      taskCostMode: e.taskCostMode === 'time-spent' ? 'time-spent' : 'time-left',
+      hourlyRateCents: e.hourlyRateCents ?? null,
+      essential: Boolean(e.essential),
+    }));
+    await neuve.query('CALL "PROC_FN_envelope_rules"($1::text[], $2::jsonb)', [envLot.map((e) => e.id), JSON.stringify(regles)]);
     const avecAbandon = envLot.filter((e) => e.abandonment != null);
     if (avecAbandon.length) {
       await neuve.query('CALL "M_PROC_envelope_abandonments"($1::text[], $2::jsonb)', [avecAbandon.map((e) => e.id), JSON.stringify(avecAbandon.map((e) => e.abandonment))]);

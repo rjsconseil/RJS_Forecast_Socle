@@ -323,8 +323,6 @@ const CORE_COLUMNS = Object.freeze({
     cycleLinkId: 'text',
     idCycle: 'text',
     budgetId: 'text',
-    patrimoineId: 'text',
-    capitalizationId: 'text',
     periodKey: 'text',
     periodLabel: 'text',
     periodStart: 'date',
@@ -358,10 +356,6 @@ const CORE_COLUMNS = Object.freeze({
     fundingSource: 'text',
     amountCents: 'bigint',
     allocationDate: 'date',
-    taskFundingRequired: 'boolean',
-    taskCostMode: 'text',
-    hourlyRateCents: 'bigint',
-    essential: 'boolean',
     status: 'text',
     abandonedAt: 'date',
     abandonReason: 'text',
@@ -470,6 +464,9 @@ const CORE_BUSINESS_INDEXES = Object.freeze({
   patrimoines: [
     { name: 'PT_patrimoines_user_uniq', columns: ['user_id'], unique: true, where: 'user_id IS NOT NULL' },
   ],
+  capitalizations: [
+    { name: 'PT_capitalizations_closure_uniq', columns: ['user_id', 'sourceId'], unique: true, where: `"sourceKind" = 'closure' AND "sourceId" IS NOT NULL` },
+  ],
   bpmCompositions: [
     { name: 'CL_bpm_compositions_user_uniq', columns: ['user_id'], unique: true, where: 'user_id IS NOT NULL' },
   ],
@@ -483,7 +480,6 @@ const CORE_BUSINESS_INDEXES = Object.freeze({
   ],
   closures: [
     { name: 'M_closures_link_period_uniq', columns: ['user_id', 'cycleLinkId', 'periodKey'], unique: true },
-    { name: 'M_closures_capitalizationId_uniq', columns: ['user_id', 'capitalizationId'], unique: true, where: '"capitalizationId" IS NOT NULL' },
   ],
   closingDecisions: [
     { name: 'M_closing_decisions_link_period_point_uniq', columns: ['user_id', 'cycleLinkId', 'periodKey', 'pointId'], unique: true },
@@ -565,7 +561,7 @@ const CORE_GARANTIES = Object.freeze({
   cycles: { positif: ['rank'], ordre: [['periodStart', 'periodEnd']] },
   closures: { positif: ['deferredCount'], ordre: [['periodStart', 'periodEnd']] },
   closingDecisions: { liste: { state: L.statutDecisionCloture } },
-  envelopes: { liste: { fundingSource: L.source, taskCostMode: L.modeCoutTache, status: L.statutEnveloppe }, positif: ['amountCents', 'hourlyRateCents'] },
+  envelopes: { liste: { fundingSource: L.source, status: L.statutEnveloppe }, positif: ['amountCents'] },
   envelopeOverruns: { liste: { status: L.statutDepassement, reason: L.raisonDepassement }, positif: ['amountCents'] },
   envelopeRequests: { liste: { status: L.statutDemande }, positif: ['amountCents'] },
   envelopeReturns: { liste: { cadence: L.cadenceRetour }, positif: ['amountCents'] },

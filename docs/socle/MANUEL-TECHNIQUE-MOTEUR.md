@@ -3,7 +3,8 @@
 > **Public cible** : ingénieurs backend / PostgreSQL / architecture chargés de faire évoluer, profiler, diagnostiquer ou
 > embarquer le moteur **`M_`** dans RJS Forecast ou dans une autre application financière / Angular.
 >
-> Ce manuel complète le cadre normatif [MOTEUR-M-EXT.md](./MOTEUR-M-EXT.md) en documentant le **fonctionnement interne**
+> Ce manuel complète le cadre normatif [MOTEUR-M-EXT.md](./MOTEUR-M-EXT.md) et la stratification des couches
+> [ARCHITECTURE-COUCHES-ET-CHUB.md](./ARCHITECTURE-COUCHES-ET-CHUB.md) en documentant le **fonctionnement interne**
 > de chaque sous-système haute performance, ses invariants de concurrence, ses outils de profilage et ses procédures de
 > maintenance.
 

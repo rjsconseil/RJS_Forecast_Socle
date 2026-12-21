@@ -2,6 +2,7 @@ import { HttpContextToken, HttpInterceptorFn, HttpResponse } from '@angular/comm
 import { DestroyRef, Injectable, computed, effect, inject, signal } from '@angular/core';
 import { tap } from 'rxjs';
 import { RecetteContext } from './api.service';
+import { reloadForNewBuild } from './chunk-recovery';
 
 /**
  * Changements de données du site. Une version avance :
@@ -40,8 +41,13 @@ export class DataChanges {
   readonly lastWrite = signal<string | null>(null);
   /** Le flux du serveur est ouvert (les écritures faites ailleurs arrivent sans attendre). */
   readonly live = signal(false);
+  /** Vrai si le serveur a annoncé un nouvel identifiant de build depuis l'ouverture de l'onglet. */
+  readonly staleBuild = signal(false);
   private source: EventSource | null = null;
   private knownRevision: number | null = null;
+  private knownBuildId: string | null = null;
+  /** Surchargeable en test pour observer le déclenchement sans recharger jsdom. */
+  onNewBuild: (buildId: string) => void = (buildId) => { reloadForNewBuild(buildId); };
 
   constructor() {
     const context = inject(RecetteContext, { optional: true });
@@ -68,8 +74,17 @@ export class DataChanges {
     if (change.clientId !== CLIENT_ID) this.bumpRemote(`flux:${change.module ?? 'serveur'}`);
   }
 
-  /** Reconnexion : si le stockage a avancé pendant la coupure, l'écran se relit. */
-  reconnected(revision: number) {
+  /** Reconnexion : si le stockage a avancé pendant la coupure, l'écran se relit ; si le build a changé, on recharge. */
+  reconnected(revision: number, buildId: string | null = null) {
+    if (buildId) {
+      if (this.knownBuildId !== null && buildId !== this.knownBuildId) {
+        this.staleBuild.set(true);
+        this.knownBuildId = buildId;
+        this.onNewBuild(buildId);
+        return;
+      }
+      this.knownBuildId = buildId;
+    }
     if (this.knownRevision !== null && revision !== this.knownRevision) this.bumpRemote('flux:reprise');
     this.knownRevision = revision;
   }
@@ -80,7 +95,10 @@ export class DataChanges {
     this.source = source;
     source.addEventListener('ready', (e) => {
       this.live.set(true);
-      try { this.reconnected(JSON.parse((e as MessageEvent).data).revision); } catch { /* annonce illisible : ignorée */ }
+      try {
+        const data = JSON.parse((e as MessageEvent).data) as { revision: number; buildId?: string | null };
+        this.reconnected(data.revision, data.buildId ?? null);
+      } catch { /* annonce illisible : ignorée */ }
     });
     source.addEventListener('change', (e) => {
       try { this.receive(JSON.parse((e as MessageEvent).data)); } catch { /* annonce illisible : ignorée */ }

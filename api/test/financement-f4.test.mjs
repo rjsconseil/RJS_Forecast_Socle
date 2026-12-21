@@ -65,9 +65,9 @@ test('FN_ F4 · cycle 1-à-1 projet ↔ enveloppe, descente jauge négative en d
   const envRow = socle.state.envelopes[envId];
   assert.equal(envRow.targetType, 'coreProject');
   assert.equal(envRow.amountCents, 120000);
-  assert.equal(envRow.taskCostMode, 'time-spent');
-  assert.equal(envRow.hourlyRateCents, 4000);
-  assert.equal(envRow.essential, true);
+  assert.equal(envRow.rules.taskCostMode, 'time-spent');
+  assert.equal(envRow.rules.hourlyRateCents, 4000);
+  assert.equal(envRow.rules.essential, true);
 
   // 5. Deux tâches : ventilation 500 € sur T1, dépenses effectives 300 € puis +450 € (jauge NÉGATIVE -250 € !),
   //    remboursement 100 € (-150 €), annulation puis transfert vers T2 → jauges synchronisées en direct.

@@ -21,7 +21,7 @@ test('cœur PG · 38 FK composites multi-tenant, uniques métier, CHECKs et hygi
     const { rows: garanties } = await c.query('SELECT "table", garantie, validee FROM "M_VIEW_garanties"');
     assert.deepEqual(garanties.filter((g) => !g.validee), [], '0 garantie non validée');
     const fks = garanties.filter((g) => g.garantie.startsWith('fk_')).map((g) => g.garantie).sort();
-    assert.equal(fks.length, 36, `36 FK composites attendues, observé ${fks.length}`);
+    assert.equal(fks.length, 34, `34 FK composites attendues, observé ${fks.length}`);
     for (const expected of [
       'fk_SY_credentials_userId',
       'fk_MQ_operations_budgetId',
@@ -48,8 +48,6 @@ test('cœur PG · 38 FK composites multi-tenant, uniques métier, CHECKs et hygi
       'fk_M_cycles_cycleLinkId',
       'fk_M_closures_cycleLinkId',
       'fk_M_closures_budgetId',
-      'fk_M_closures_patrimoineId',
-      'fk_M_closures_capitalizationId',
     ]) assert.ok(fks.includes(expected), `${expected} présente`);
 
     // 2. Hygiène performance des index :
@@ -88,8 +86,8 @@ test('cœur PG · 38 FK composites multi-tenant, uniques métier, CHECKs et hygi
     // 3. Graphe complet valide inséré dans le désordre en une seule transaction (prouve DEFERRABLE INITIALLY DEFERRED).
     await c.query('BEGIN');
     await c.query(`
-      INSERT INTO "M_closures" (id, user_id, revision, "cycleLinkId", "budgetId", "patrimoineId", "capitalizationId", "periodKey", "periodStart", "periodEnd", "deferredCount")
-      VALUES ('clo_1', 'usr_a', 1, 'cyc_1', 'bud_life', 'pat_1', 'cap_1', '2026-11', '2026-11-01', '2026-11-30', 0);
+      INSERT INTO "M_closures" (id, user_id, revision, "cycleLinkId", "budgetId", "periodKey", "periodStart", "periodEnd", "deferredCount")
+      VALUES ('clo_1', 'usr_a', 1, 'cyc_1', 'bud_life', '2026-11', '2026-11-01', '2026-11-30', 0);
       INSERT INTO "PT_capitalizations" (id, user_id, revision, "patrimoineId", "amountCents", date, "sourceKind", "sourceId")
       VALUES ('cap_1', 'usr_a', 1, 'pat_1', 50000, '2026-11-30', 'closure', 'clo_1');
       INSERT INTO "M_cycles" (id, user_id, revision, "cycleLinkId", "periodKey", "periodStart", "periodEnd", rank)

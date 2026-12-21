@@ -337,6 +337,7 @@ export function genererScriptServeurLinux(opts, source) {
     'curl -fsS --max-time 5 "http://127.0.0.1:${SITE_PORT}/api/health" >/dev/null',
     'curl -fsS --max-time 5 "http://127.0.0.1:${SITE_PORT}/" >/dev/null',
     ...opts.instancesApi.map(port => `curl -fsS --max-time 5 "http://127.0.0.1:${port}/api/health" >/dev/null`),
+    'test "$(psql -X "$SOCLE_PG_URL" -Atc \'SELECT count(*)::int FROM "M_FUNC_graphe_sql"()\')" -gt 0',
     blocUrlPublique,
     'trap - ERR',
     'echo "✓ Déploiement serveur Linux réussi : $RELEASE_DIR"',
@@ -400,6 +401,26 @@ async function arreterServeurMac(ports, dossier) {
   throw new Error(`Impossible de libérer les ports ${ports.join(', ')} sans arrêt forcé.`);
 }
 
+function sonderBasePostDemarrage(pgUrl) {
+  const debut = Date.now();
+  const res = spawnSync(
+    'psql',
+    [
+      '-X', pgUrl, '-Atc',
+      `SELECT (SELECT count(*)::int FROM "M_FUNC_graphe_sql"()) || '|' || (SELECT count(*)::int FROM "M_procedures") || '|' || (SELECT count(*)::int FROM "M_versions")`,
+    ],
+    { encoding: 'utf8', timeout: 5000 },
+  );
+  if (res.status !== 0) {
+    throw new Error(`Sonde SQL post-démarrage en échec : ${(res.stderr || res.stdout || '').trim()}`);
+  }
+  const [grapheNoeuds, procedures, versions] = (res.stdout ?? '').trim().split('|').map((v) => Number.parseInt(v, 10));
+  if (!(grapheNoeuds > 0) || !(procedures > 0)) {
+    throw new Error(`Sonde SQL post-démarrage invalide : graphe=${grapheNoeuds}, procedures=${procedures}.`);
+  }
+  return { sqlProbeMs: Date.now() - debut, grapheNoeuds, procedures, versions };
+}
+
 async function demarrerServeurMacDetache(dossier, envProd, ports) {
   const logPath = join(tmpdir(), 'rjs-forecast-prod.log');
   const fd = openSync(logPath, 'a');
@@ -425,7 +446,8 @@ async function demarrerServeurMacDetache(dossier, envProd, ports) {
       ]);
       if (rApi.status === 200 && rSite.status === 200 && rHz.status === 200) {
         const ecoute = pidsSurPorts(ports);
-        return { pidParent: child.pid, pidsEcoute: ecoute, logPath, apiHttp: 200, siteHttp: 200, healthzHttp: 200 };
+        const sondeSql = envProd.SOCLE_PG_URL ? sonderBasePostDemarrage(envProd.SOCLE_PG_URL) : null;
+        return { pidParent: child.pid, pidsEcoute: ecoute, logPath, apiHttp: 200, siteHttp: 200, healthzHttp: 200, sondeSql };
       }
       dernierErreur = `HTTP api=${rApi.status} site=${rSite.status} healthz=${rHz.status}`;
     } catch (err) {

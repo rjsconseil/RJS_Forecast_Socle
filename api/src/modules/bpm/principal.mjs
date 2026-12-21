@@ -2,7 +2,7 @@
 // (périodes, configuration, clôture comptable), projets de la vie de l'ensemble.
 import { cycleFields, assertCycleChange, periodContaining } from '../budget/api.mjs';
 import { fail } from '../../moteur/m_erreurs.mjs';
-import { date, entierBorne, expectedRevisionOf, nombreDAdresse, oneOf, text } from '../../moteur/m_validation.mjs';
+import { date, entierBorne, nombreDAdresse, oneOf, text } from '../../moteur/m_validation.mjs';
 import { euros } from './format.mjs';
 import { CADENCES } from '../budget/api.mjs';
 import { closuresOf, compositionOf, cycleOf } from './composition.mjs';
@@ -25,12 +25,12 @@ export function principalCommands(socle, kit) {
   const { om, parameters, requireComposition, lifeProjects, closureView, figuresFor, evaluateFigure, closingOf, reads, recordClosure, closing, applyVision } = kit;
   return {
     async updateVision(ctx, input = {}) {
-      await om.command('updateVision', ctx, input, (tx) => {
-        const comp = compositionOf(tx.draft, tx.userId);
-        if (!comp) fail('NOT_FOUND', 'Ce user n’a pas de composition BPM.');
-        om.checkRevision(comp, expectedRevisionOf(input));
-        applyVision(tx, comp, input);
-        return { bpmCompositionId: comp.id };
+      await om.M_EXT_L_muter('updateVision', ctx, input, {
+        kind: 'bpmComposition',
+        target: (tx) => compositionOf(tx.draft, tx.userId) ?? fail('NOT_FOUND', 'Ce user n’a pas de composition BPM.'),
+        expectedRevision: true,
+        fields: (tx, comp) => { applyVision(tx, comp, input, { touch: false }); return {}; },
+        apres: (_tx, comp) => ({ bpmCompositionId: comp.id }),
       });
       const state = socle.stateOf(ctx);
       const comp = compositionOf(state, ctx.userId);
@@ -304,17 +304,20 @@ export function principalCommands(socle, kit) {
     },
 
     async configureCycle(ctx, input = {}) {
-      await om.command('configureCycle', ctx, input, (tx) => {
-        const comp = compositionOf(tx.draft, tx.userId);
-        if (!comp) fail('NOT_FOUND', 'Ce user n’a pas de composition BPM.');
-        const cycle = cycleOf(tx.draft, comp.id);
-        om.checkRevision(cycle, expectedRevisionOf(input));
-        const next = cycleFields({ anchorDay: input.anchorDay, startDate: input.startDate ?? cycle.startDate }, 'startDate');
-        assertCycleChange(cycle, next, closuresOf(tx.draft, cycle.id));
-        om.update(tx, cycle, next);
-        // Les cycles ouverts par cette configuration reçoivent leur ID_CYCLE (CL_cycles).
-        ensureCyclePeriods(tx, socle, cycle);
-        return { cycleLinkId: cycle.id };
+      await om.M_EXT_L_muter('configureCycle', ctx, input, {
+        kind: 'cycleLink',
+        target: (tx) => {
+          const comp = compositionOf(tx.draft, tx.userId);
+          if (!comp) fail('NOT_FOUND', 'Ce user n’a pas de composition BPM.');
+          return cycleOf(tx.draft, comp.id);
+        },
+        expectedRevision: true,
+        fields: (tx, cycle) => {
+          const next = cycleFields({ anchorDay: input.anchorDay, startDate: input.startDate ?? cycle.startDate }, 'startDate');
+          assertCycleChange(cycle, next, closuresOf(tx.draft, cycle.id));
+          return next;
+        },
+        apres: (tx, cycle) => { ensureCyclePeriods(tx, socle, cycle); return { cycleLinkId: cycle.id }; },
       });
       return this.dashboard(ctx);
     },
