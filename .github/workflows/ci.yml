@@ -97,6 +97,9 @@ jobs:
       # Aucun calcul métier en JavaScript : par famille, le nombre de fonctions qui calculent encore ne peut que baisser.
       - name: Calculs métier en JavaScript (plafond par famille, objectif 0)
         run: npm run controle:calculs-js -- --verifier
+      # Préfixe absolu M_/m_, transmission M_EXT_ (DAG j < k) et isolation stricte du moteur.
+      - name: Moteur unifié (préfixe M_/m_, pistons M_EXT_, isolation 0 % métier)
+        run: npm run controle:moteur -- --verifier
       # Standard d'accès aux données : les modules lisent par Object Management, les index du socle ou socle.lecture.
       - name: Accès aux données (aucun parcours direct de l'état au-delà du plafond)
         run: npm run controle:acces -- --verifier
