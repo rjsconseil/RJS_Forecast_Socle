@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 export async function carteDuDepot() {
   const { createSocle } = await import('../api/src/moteur/m_index.mjs');
   const { SOCLE_MODULES } = await import('../api/src/modules/index.mjs');
+  await import('../api/src/produit/carte.mjs');
   const { carteDesReglages, clesConnues } = await import('../api/src/moteur/m_services/m_introspection/m_carte_reglages.mjs');
   const { TEXTES_DE_TOUT_LE_SITE, texteDuSite } = await import('../api/src/moteur/m_services/m_texte/m_index.mjs');
   const { trousDe } = await import('../shared/moteur/m_texte.mjs');

@@ -4,7 +4,7 @@
 // (`{montant}`) : le code les remplit ; un texte réglé ne peut employer que les valeurs de son texte d'origine. Elle peut
 // aussi porter des termes du dictionnaire du socle (`{terme:TS_Poste}`) et des accords au nombre (moteur.mjs).
 // Table vivante, comme les listes système : alignée sur le réglage à chaque lecture de l'état.
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { m_cacheParametre } from '../../m_contexte.mjs';
 import { fail } from '../../m_erreurs.mjs';
 import { composer, FORMATS_DE_VALEUR, migrerTrous, REGLAGES_DU_MOTEUR_ORIGINE, trousDe } from '../../../../../shared/moteur/m_texte.mjs';
@@ -16,7 +16,10 @@ import { FORKS, INTERFACES_SPECIFIQUES, interfaceCourante, parametreDesMots, par
 
 export const TEXTES_PARAMETER = 'vocabulaire.textes';
 
-const CATALOGUE = JSON.parse(readFileSync(new URL('../../../produit/textes/contenus/standard/textes-du-site.json', import.meta.url), 'utf8'));
+const CATALOGUE_URL = new URL('../../../produit/textes/contenus/standard/textes-du-site.json', import.meta.url);
+const CATALOGUE = existsSync(CATALOGUE_URL)
+  ? JSON.parse(readFileSync(CATALOGUE_URL, 'utf8'))
+  : { familles: [], textes: [] };
 
 /** Familles des textes, dans l'ordre de la page (météo écrite par le serveur, puis aides des écrans). */
 export const FAMILLES_DE_TEXTES = CATALOGUE.familles;

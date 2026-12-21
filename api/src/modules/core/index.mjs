@@ -5,7 +5,7 @@ import { tous } from '../../moteur/m_stockage/m_index_memoire.mjs';
 // (`coreProjectContext` pour l'enrichissement et les parcours, `taskContext` pour la qualification).
 import { CALENDAR_NOYAU } from './calendar-default.mjs';
 import { fail } from '../../moteur/m_erreurs.mjs';
-import { date, dateOrder, expectedRevisionOf, hours, oneOf, pick, text } from '../../moteur/m_validation.mjs';
+import { date, dateOrder, hours, oneOf, pick, text } from '../../moteur/m_validation.mjs';
 import { PRIORITIES, TASK_STATUSES, TASK_STATUS_LABEL, projectView } from './rules.mjs';
 
 const PROJECT_FIELDS = ['title', 'description', 'priority', 'startDate', 'dueDate'];
@@ -185,32 +185,22 @@ export default {
     // ---------- commandes ----------
 
     /**
-     * Mutation d'une tâche avec contrôle de version ; `apply` renvoie false si rien ne change.
-     * Les niveaux supérieurs interviennent par extensions, dans la même écriture atomique, sans que le
-     * noyau les connaisse : `taskMoveGuard` peut refuser un changement de projet (la tâche porte des
-     * données d'un module), `onTaskStatusChange` réagit à un changement d'état et décrit ses effets.
+     * Mutation d'une tâche via le levier unifié `M_EXT_L_muter` ; `apply` renvoie false si rien ne change.
+     * Les niveaux supérieurs interviennent dans la même écriture atomique par gardes `M_EXT_G_*` (ex. refus de
+     * déplacement d'une tâche financée) et hooks `M_EXT_H_*` (ex. retour financé à la complétion).
      */
     async function mutateTask(action, ctx, id, input, apply) {
       let before = null;
-      const r = await om.command(action, ctx, input, (tx) => {
-        const t = om.owned(tx.draft, 'task', id, tx.userId);
-        om.checkRevision(t, expectedRevisionOf(input));
-        before = t.projectId;
-        const previousStatus = t.status;
-        const patch = apply(tx, t);
-        if (patch === false) {
-          tx.unchanged = true;
-          return {};
-        }
-        if ('projectId' in patch && (patch.projectId ?? null) !== (t.projectId ?? null)) {
-          for (const guard of registry.extensions('taskMoveGuard')) guard(tx.draft, { task: t, fromProjectId: t.projectId ?? null, toProjectId: patch.projectId ?? null }, socle);
-        }
-        om.update(tx, t, patch);
-        const effects = [];
-        if (t.status !== previousStatus) {
-          for (const react of registry.extensions('onTaskStatusChange')) effects.push(...(react(tx, { task: t, previousStatus }, socle) ?? []));
-        }
-        return { taskId: t.id, effects };
+      const r = await om.M_EXT_L_muter(action, ctx, input, {
+        kind: 'task',
+        mode: 'update',
+        id,
+        expectedRevision: true,
+        fields: (tx, t) => {
+          before = t.projectId;
+          return apply(tx, t);
+        },
+        apres: (tx, t) => ({ taskId: t.id, effects: tx.effects }),
       });
       const view = readTask(ctx, id);
       const affected = [...new Set([before, view.task.projectId].filter(Boolean))];
@@ -220,10 +210,10 @@ export default {
     return {
       patchProject(tx, id, input) {
         const p = om.owned(tx.draft, 'coreProject', id, tx.userId);
-        const before = { title: p.title };
+        const before = structuredClone(p);
         const updated = om.update(tx, p, projectFields({ ...p, ...pick(input, PROJECT_FIELDS) }));
-        // Les niveaux supérieurs suivent le projet (le Budget dont il est la racine porte son nom).
-        for (const react of registry.extensions('onCoreProjectChange')) react(tx, { project: p, before }, socle);
+        // Les niveaux supérieurs suivent le projet via leurs hooks M_EXT_H_* (ex. renommage du Budget racine).
+        for (const hook of registry.m_hooks('coreProject', 'update')) hook(tx, updated, before, socle);
         return updated;
       },
       buildProject,
@@ -242,18 +232,25 @@ export default {
       },
 
       async updateCoreProject(ctx, id, input) {
-        await om.command('updateCoreProject', ctx, input, (tx) => {
-          const p = om.owned(tx.draft, 'coreProject', id, tx.userId);
-          om.checkRevision(p, expectedRevisionOf(input));
-          this.patchProject(tx, id, input);
-          return { projectId: id };
+        await om.M_EXT_L_muter('updateCoreProject', ctx, input, {
+          kind: 'coreProject',
+          mode: 'update',
+          id,
+          expectedRevision: true,
+          fields: (_tx, p) => projectFields({ ...p, ...pick(input, PROJECT_FIELDS) }),
+          apres: (_tx, p) => ({ projectId: p.id }),
         });
         return readProjectDetail(ctx, id);
       },
 
       async createTask(ctx, input) {
         // Les parcours guident le site ; ils n'interdisent jamais le stockage (contrat J1 §8).
-        const r = await om.command('createTask', ctx, input, (tx) => ({ taskId: buildTask(tx, input).id }), { creation: true });
+        const r = await om.M_EXT_L_muter('createTask', ctx, input, {
+          kind: 'task',
+          mode: 'create',
+          fields: () => ({ ...taskFields(input), projectId: input.projectId ?? null }),
+          apres: (_tx, t) => ({ taskId: t.id }),
+        });
         return { replayed: r.replayed, ...readTask(ctx, r.taskId) };
       },
 

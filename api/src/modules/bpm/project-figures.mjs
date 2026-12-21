@@ -14,6 +14,7 @@ import { projectChecks,
   countsInCycle,
   drawsOnPatrimoine } from '../budget/api.mjs';
 import { objectById, objectsWith } from '../../moteur/m_stockage/m_index_memoire.mjs';
+import { compositionOf, cycleOf } from './composition.mjs';
 import { cents } from './format.mjs';
 
 export const accorde = PREDICATS_ETATS.estDepassementAccorde;
@@ -21,8 +22,7 @@ export const enAttente = PREDICATS_ETATS.estDepassementEnAttente;
 export const facturable = (x, jour) => accorde(x.status) && (!x.billingDate || x.billingDate <= jour);
 const niveauxControle = Object.freeze({ watch: 'warning', alert: 'warning', unknown: 'info', ok: 'ok' });
 
-export const compositionOf = (state, userId) => objectsWith(state.bpmCompositions, 'userId', userId)[0] ?? null;
-export const cycleOf = (state, compositionId) => objectsWith(state.cycleLinks, 'bpmCompositionId', compositionId)[0] ?? null;
+export { compositionOf, cycleOf };
 
 /** Chiffres d'un projet standard : ceux du financement (middleware Budget), plus le réglé de la période du cycle. */
 export function projectBudget(state, b, now = today()) {

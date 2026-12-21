@@ -14,7 +14,7 @@
 import { DomainError, fail } from '../../moteur/m_erreurs.mjs';
 import { NATURES, NATURE_LABEL } from './natures.mjs';
 import { cents } from './format.mjs';
-import { frozenSavingsTargetOf } from './composition.mjs';
+import { closureSnapshotOf, frozenSavingsTargetOf } from './composition.mjs';
 import { centsInsecables, nombre } from '../../moteur/m_reglages/m_format_chiffres.mjs';
 import { calcul } from '../../produit/calculs/index.mjs';
 import { ETATS } from '../../../../shared/produit/etats.mjs';
@@ -111,7 +111,7 @@ export function createBilans(socle, h, reads) {
     // Patrimoine : stock avant la période, résultat versé (ou prévu), stock après, objectif.
     const pat = socle.om.get(state, 'patrimoine', comp.patrimoineId);
     const patrimoine = patrimoineDuBilan({
-      stockBeforeCents: closure?.stockBeforeCents ?? fig('bpm.patrimoineConstitue'),
+      stockBeforeCents: closureSnapshotOf(state, closure)?.stockBeforeCents ?? closure?.stockBeforeCents ?? fig('bpm.patrimoineConstitue'),
       capitalizedCents: closure ? closure.resultCents : null,
       flowCents: closure ? closure.resultCents : resultCents,
       objectiveCents: pat?.objectiveCents ?? null,
@@ -119,7 +119,7 @@ export function createBilans(socle, h, reads) {
       withdrawnCents: row.withdrawnCents,
     });
     // Cycle clos : l'épargne visée figée à sa clôture ; sinon celle en vigueur.
-    const frozenTarget = frozenSavingsTargetOf(closure);
+    const frozenTarget = frozenSavingsTargetOf(closure, state);
     const savingsTargetCents = frozenTarget !== undefined ? frozenTarget : socle.modules.budget.objectivesOf(state, comp.budgetId).savingsTargetCents ?? null;
 
     const facts = {
@@ -211,10 +211,12 @@ export function createBilans(socle, h, reads) {
     return out;
   }
 
-  /** Le bilan d'une période : enregistré à la clôture, recalculé pour une clôture ancienne, provisoire sinon. */
+  /** Le bilan d'une période : enregistré à la clôture (M_snapshots), recalculé pour une clôture ancienne, provisoire sinon. */
   function bilanOf(ctx, period) {
-    const closure = period.closureId ? socle.om.get(socle.stateOf(ctx), 'closure', period.closureId) : null;
-    if (closure?.bilan) return { ...closure.bilan, status: CODES_LISTES['bilans.statut'].closed, source: 'enregistré', closureId: closure.id, closedAt: closure.createdAt };
+    const state = socle.stateOf(ctx);
+    const closure = period.closureId ? socle.om.get(state, 'closure', period.closureId) : null;
+    const recorded = closureSnapshotOf(state, closure)?.bilan ?? closure?.bilan;
+    if (recorded) return { ...recorded, status: CODES_LISTES['bilans.statut'].closed, source: 'enregistré', closureId: closure.id, closedAt: closure.createdAt };
     return { ...build(ctx, period), status: period.status, source: closure ? 'recalculé' : 'provisoire', closureId: closure?.id ?? null, closedAt: closure?.createdAt ?? null };
   }
 

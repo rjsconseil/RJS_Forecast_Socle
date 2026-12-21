@@ -198,6 +198,7 @@ export const M_RENOMMAGES_TABLES = Object.freeze({
   FN_envelope_requests: 'M_envelope_requests',
   FN_envelope_overruns: 'M_envelope_overruns',
   FN_envelope_returns: 'M_envelope_returns',
+  FN_abandons: 'M_envelope_abandonments',
   CL_cycle_links: 'M_cycle_links',
   CL_cycles: 'M_cycles',
   CL_closures: 'M_closures',

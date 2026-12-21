@@ -9,7 +9,7 @@ import { createObjectives, objectiveCents } from './objectives.mjs';
 import { fail } from '../../moteur/m_erreurs.mjs';
 import { garderFige } from '../../moteur/m_reglages/m_champs_figes.mjs';
 import { check } from '../../moteur/m_objets/m_inspecteur.mjs';
-import { date, expectedRevisionOf, integer, money, text } from '../../moteur/m_validation.mjs';
+import { date, integer, money, text } from '../../moteur/m_validation.mjs';
 
 import { euros as toEuros } from '../../moteur/m_horloge.mjs';
 
@@ -42,6 +42,15 @@ export default {
             WHERE g."targetDate" IS NOT NULL AND NOT coalesce(g.removed, false)`,
     },
   ],
+  M_EXT_G_PointDepartFige: {
+    kind: 'patrimoine',
+    mode: 'update',
+    verifier(_tx, donnees, courant) {
+      // Le point de départ est une fondation : posé une fois, seul l'administrateur le corrige (Réglages › Champs saisis).
+      if ('openingStockCents' in donnees) garderFige(courant, 'openingStockCents', donnees.openingStockCents, 'openingStock');
+      if ('openingDate' in donnees) garderFige(courant, 'openingDate', donnees.openingDate, 'openingDate');
+    },
+  },
   kinds: {
     lifeGoal: { collection: 'lifeGoals', prefix: 'obj', label: 'Objectif de projection', references: { patrimoineId: { kind: 'patrimoine', required: true }, coreProjectId: { kind: 'coreProject', required: true } } },
     patrimoine: {
@@ -223,20 +232,26 @@ export default {
         const patch = {};
         if ('openingStock' in input) patch.openingStockCents = money('openingStock', input.openingStock, { nullable: true, signed: true });
         if ('openingDate' in input) patch.openingDate = date('openingDate', input.openingDate);
-        // Le point de départ est une fondation : posé une fois, seul l'administrateur le corrige (Réglages › Champs saisis).
-        if ('openingStockCents' in patch) garderFige(p, 'openingStockCents', patch.openingStockCents, 'openingStock');
-        if ('openingDate' in patch) garderFige(p, 'openingDate', patch.openingDate, 'openingDate');
         if ('objective' in input) patch.objectiveCents = objectiveCents(input.objective);
+        for (const garde of socle.registry.m_gardes('patrimoine', 'update')) garde(tx, patch, p, socle);
         om.update(tx, p, patch);
         return p;
       },
 
       async updatePatrimoine(ctx, id, input = {}) {
-        await om.command('updatePatrimoine', ctx, input, (tx) => {
-          const p = om.owned(tx.draft, 'patrimoine', id, tx.userId);
-          om.checkRevision(p, expectedRevisionOf(input));
-          this.patchPatrimoine(tx, id, input);
-          return { patrimoineId: id };
+        await om.M_EXT_L_muter('updatePatrimoine', ctx, input, {
+          kind: 'patrimoine',
+          mode: 'update',
+          id,
+          expectedRevision: true,
+          fields: () => {
+            const patch = {};
+            if ('openingStock' in input) patch.openingStockCents = money('openingStock', input.openingStock, { nullable: true, signed: true });
+            if ('openingDate' in input) patch.openingDate = date('openingDate', input.openingDate);
+            if ('objective' in input) patch.objectiveCents = objectiveCents(input.objective);
+            return patch;
+          },
+          apres: () => ({ patrimoineId: id }),
         });
         return view(socle.stateOf(ctx), om.get(socle.stateOf(ctx), 'patrimoine', id));
       },

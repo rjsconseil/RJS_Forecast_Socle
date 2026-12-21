@@ -1,6 +1,8 @@
 // Catalogue produit RJS Forecast des 169 champs affichés (Réglages › Calculs de base › Dictionnaire des champs).
 // S'enregistre dans le moteur pur `api/src/moteur/m_reglages/m_champs.mjs` + charge le catalogue des calculs serveur.
 import './calculs/index.mjs';
+import './saisies.mjs';
+import './carte.mjs';
 import { CHAMPS, m_enregistrerChamps, m_enregistrerConstantesRegistre } from '../moteur/m_reglages/m_champs.mjs';
 
 const n = (nom, nature = null) => ({ nom, nature });

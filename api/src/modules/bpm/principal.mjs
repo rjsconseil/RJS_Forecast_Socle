@@ -12,6 +12,12 @@ import { today } from '../budget/api.mjs';
 import { ETATS } from '../../../../shared/produit/etats.mjs';
 import { preparationOf, cycleState as cycleStateCalcule, metricContext, closingContract } from './cycle-state.mjs';
 
+const cycleView = (cycle, comp) => {
+  if (!cycle) return null;
+  const { budgetId: _budgetId, ...rest } = cycle;
+  return { ...rest, bpmCompositionId: comp.id };
+};
+
 /** Commandes et lectures de l'ensemble principal ; `kit` : la portée de BPM et ses services assemblés (index.mjs). */
 export function principalCommands(socle, kit) {
   // État du cycle : identifiants et ouverture des périodes lus dans la lecture `periodes` quand la base l'a préparée.
@@ -172,7 +178,7 @@ export function principalCommands(socle, kit) {
         user: { id: user.id, label: user.label, userType: user.userType, userTypeLabel },
         // Des périodes closes figent le jour d'ancrage et la date de début du cycle [P].
         cycleState: { closedPeriods, frozen: closedPeriods > 0 },
-        principal: { budgetId: comp.budgetId, coreProjectId: comp.coreProjectId, project: om.get(state, 'coreProject', comp.coreProjectId), patrimoine: om.get(state, 'patrimoine', comp.patrimoineId), cycle: cycleOf(state, comp.id), vision: reads.visionOf(state, comp), revision: comp.revision },
+        principal: { budgetId: comp.budgetId, coreProjectId: comp.coreProjectId, project: om.get(state, 'coreProject', comp.coreProjectId), patrimoine: om.get(state, 'patrimoine', comp.patrimoineId), cycle: cycleView(cycleOf(state, comp.id), comp), vision: reads.visionOf(state, comp), revision: comp.revision },
         budgetType: reads.budgetType(ctx),
         suggestions,
         goals: reads.goalsOf(state, userId),
@@ -199,7 +205,7 @@ export function principalCommands(socle, kit) {
       return {
         user: { id: user.id, label: user.label, userType: user.userType, userTypeLabel: user.userTypeLabel },
         composition: { id: comp.id, budgetId: comp.budgetId, patrimoineId: comp.patrimoineId, coreProjectId: comp.coreProjectId },
-        cycle: cycle ? { ...cycle, periods: page.periods, periodsTotal: page.total, nextBefore: page.nextBefore, currentKey: cs?.current.key ?? null, firstOpenKey: cs?.firstOpen.key ?? null } : null,
+        cycle: cycle ? { ...cycleView(cycle, comp), periods: page.periods, periodsTotal: page.total, nextBefore: page.nextBefore, currentKey: cs?.current.key ?? null, firstOpenKey: cs?.firstOpen.key ?? null } : null,
         period,
         closure: closure ? closureView(closure, state) : null,
         closing: closingOf(state, userId, period, cs),
@@ -286,7 +292,7 @@ export function principalCommands(socle, kit) {
             created.push('bpmComposition');
           }
           if (!cycleOf(tx.draft, comp.id)) {
-            const cycle = om.create(tx, 'cycleLink', { bpmCompositionId: comp.id, ...cycleFields({ anchorDay: input.anchorDay ?? null, startDate: input.cycleStartDate ?? null }) });
+            const cycle = om.create(tx, 'cycleLink', { budgetId: life.id, ...cycleFields({ anchorDay: input.anchorDay ?? null, startDate: input.cycleStartDate ?? null }) });
             created.push('cycleLink');
             ensureCyclePeriods(tx, socle, cycle);
           }

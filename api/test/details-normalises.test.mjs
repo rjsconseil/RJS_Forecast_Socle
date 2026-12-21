@@ -40,7 +40,7 @@ test('S5b · zéro colonne de plomberie OM sur les tables métier et catalogue P
 
     const { rows: details } = await c.query('SELECT table_name, field_key, detail_table, read_fn, write_proc, detail_type FROM \"M_details\" ORDER BY detail_table');
     assert.deepEqual(details, [
-      { table_name: 'M_envelopes', field_key: 'abandonment', detail_table: 'FN_abandons', read_fn: 'FUNC_FN_abandons', write_proc: 'PROC_FN_abandons', detail_type: 'object' },
+      { table_name: 'M_envelopes', field_key: 'abandonment', detail_table: 'M_envelope_abandonments', read_fn: 'M_FUNC_envelope_abandonments', write_proc: 'M_PROC_envelope_abandonments', detail_type: 'object' },
       { table_name: 'PT_patrimoines', field_key: 'corrections', detail_table: 'PT_corrections', read_fn: 'FUNC_PT_corrections', write_proc: 'PROC_PT_corrections', detail_type: 'array' },
       { table_name: 'SY_credentials', field_key: 'revokedSessions', detail_table: 'SY_revoked_sessions', read_fn: 'FUNC_SY_revoked_sessions', write_proc: 'PROC_SY_revoked_sessions', detail_type: 'object' },
     ]);
@@ -137,13 +137,13 @@ test('S5b · aller-retour fidèle des 3 détails (SY_revoked_sessions, FN_abando
     // 2. Vérifier le stockage normalisé réel dans les tables de détails et PARAM_objet_meta.
     await avecClient(essai.url, async (c) => {
       assert.equal((await c.query('SELECT count(*)::int AS n FROM "SY_revoked_sessions"')).rows[0].n, 2);
-      assert.equal((await c.query('SELECT count(*)::int AS n FROM "FN_abandons"')).rows[0].n, 1);
+      assert.equal((await c.query('SELECT count(*)::int AS n FROM "M_envelope_abandonments"')).rows[0].n, 1);
       assert.equal((await c.query('SELECT count(*)::int AS n FROM "PT_corrections"')).rows[0].n, 2);
       assert.equal((await c.query('SELECT count(*)::int AS n FROM \"M_objet_meta\" WHERE user_id = $1', [u])).rows[0].n, 4);
 
       // Garde-fous des PROC_* : type invalide, attribut inconnu (perte), parent absent.
       await assert.rejects(
-        c.query(`CALL "PROC_FN_abandons"($1::text[], $2::jsonb)`, [['env_1'], JSON.stringify([{ regime: true, inconnu: 42 }])]),
+        c.query(`CALL "M_PROC_envelope_abandonments"($1::text[], $2::jsonb)`, [['env_1'], JSON.stringify([{ regime: true, inconnu: 42 }])]),
         /relecture différente/,
       );
       await assert.rejects(
@@ -184,7 +184,7 @@ test('S5b · aller-retour fidèle des 3 détails (SY_revoked_sessions, FN_abando
     assert.deepEqual(part2.collections.credentials.crd_1.revokedSessions, {});
 
     await avecClient(essai.url, async (c) => {
-      assert.equal((await c.query('SELECT count(*)::int AS n FROM "FN_abandons"')).rows[0].n, 0);
+      assert.equal((await c.query('SELECT count(*)::int AS n FROM "M_envelope_abandonments"')).rows[0].n, 0);
       assert.equal((await c.query('SELECT count(*)::int AS n FROM "PT_corrections"')).rows[0].n, 0);
       assert.equal((await c.query('SELECT count(*)::int AS n FROM "SY_revoked_sessions"')).rows[0].n, 0);
     });
@@ -224,7 +224,7 @@ test('S5b · rechargerDepuis migre une base pré-S5b (data_revision, OM meta, 3 
 
   await avecClient(ancienne.url, async (c) => {
     await c.query(`
-      DROP TABLE \"M_objet_meta\", "SY_revoked_sessions", "FN_abandons", "PT_corrections" CASCADE;
+      DROP TABLE \"M_objet_meta\", "SY_revoked_sessions", "M_envelope_abandonments", "PT_corrections" CASCADE;
       ALTER TABLE "SY_users"
         ADD COLUMN data_id text, ADD COLUMN data_revision bigint, ADD COLUMN "userId" text, ADD COLUMN kind text,
         ADD COLUMN provenance jsonb, ADD COLUMN "lastChange" jsonb, ADD COLUMN _forecast_json_nulls text[] NOT NULL DEFAULT '{}';
@@ -276,7 +276,7 @@ test('S5b · rechargerDepuis migre une base pré-S5b (data_revision, OM meta, 3 
   assert.equal(cr.recharge.s5bObjets.meta, 4);
   assert.deepEqual(cr.recharge.s5bObjets.details, {
     SY_revoked_sessions: 1,
-    FN_abandons: 1,
+    M_envelope_abandonments: 1,
     PT_corrections: 1,
   });
 
@@ -304,7 +304,7 @@ test('S5b · rechargerDepuis migre une base pré-S5b (data_revision, OM meta, 3 
   assert.equal(cr2.garantiesNonValidees, 0);
   assert.equal(cr2.recharge.s5bObjets, undefined);
   assert.equal(cr2.recharge.tables.find((x) => x.table === 'SY_revoked_sessions').lignes, 1);
-  assert.equal(cr2.recharge.tables.find((x) => x.table === 'FN_abandons').lignes, 1);
+  assert.equal(cr2.recharge.tables.find((x) => x.table === 'M_envelope_abandonments').lignes, 1);
   assert.equal(cr2.recharge.tables.find((x) => x.table === 'PT_corrections').lignes, 1);
   assert.ok(cr2.recharge.tables.find((x) => x.table === 'M_objet_meta').lignes >= 4);
   await avecClient(seconde.url, async (c) => {

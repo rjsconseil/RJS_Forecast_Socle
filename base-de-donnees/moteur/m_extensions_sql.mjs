@@ -6,7 +6,7 @@
 //   - Si aucune branche n'est active pour un bus d'étage 0 (ex. moteur nu sans module métier), une vue vide
 //     correctement typée (`SELECT NULL::<type> AS <col>, ... WHERE false`) est compilée automatiquement :
 //     les organes moteur M6→M9 démarrent et répondent toujours, même sur base vierge !
-import { estNomMExtValide, RE_EXT_ETAGE } from '../../scripts/controle-moteur.mjs';
+import { estNomMExtValide, RE_EXT_ETAGE } from '../../shared/moteur/m_grammaire.mjs';
 import { q } from '../../api/src/moteur/m_stockage/m_tables_noms.mjs';
 
 /** Contrats canoniques des bus d'étage 0 (admission brute des modules vers le moteur). */

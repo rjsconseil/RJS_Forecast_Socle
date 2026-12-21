@@ -13,12 +13,27 @@
 //      - levier / hook typé : M_EXT_<C|G|H|T|L>_<Nom> (Catalogue, Garde, Hook, Transform, Levier)
 //   3. DAG STRICT M_EXT_{0-9}_ (j < k) :
 //      - un objet ou une branche d'étage k ne peut référencer aucun étage M_EXT_j_* avec j >= k.
+//   4. ISOLATION DES IMPORTS MOTEUR (`api/src/moteur/`, `shared/moteur/`) :
+//      - aucun import relatif vers `api/src/modules/`, `api/src/produit/` ou `shared/produit/`.
+//   5. ANTI-FUITES PRODUIT DANS LE MOTEUR (`api/src/moteur/`, `shared/moteur/`, `base-de-donnees/moteur/`) :
+//      - aucune référence aux tables métier RJS Forecast (`CL_bpm_compositions`, `MP_*`, `PT_*`, `MQ_operations`,
+//        `MB_recurrences`, `MB_cost_centers`, `MB_budgets`, `FN_abandons`) ni aux routes/chemins produit
+//        (`/bpm-astra`, `/mon-projet-de-vie`, `astra-parts.ts`). Le vocabulaire financier/forecast (`M_envelopes`,
+//        `M_budget_caps`, `budgetId`) et l'outillage Angular (D1/D3) restent pleinement légitimes.
+//   6. ZÉRO PISTON MORT `M_EXT_{0-9}_*` :
+//      - chaque bus d'étage 0 déclaré dans `M_EXT_C_contratsEtage0` doit être alimenté par au moins un module
+//        (`api/src/modules/`) ET consommé dans `base-de-donnees/moteur/` ;
+//      - chaque étage SQL `M_EXT_<k>_*` (k >= 1) défini dans `base-de-donnees/moteur/*.sql` doit être référencé
+//        hors de son fichier de définition (par `base-de-donnees/objets/` ou un étage supérieur).
 //
 // Usage :
 //   node scripts/controle-moteur.mjs --verifier
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { RE_EXT_BUS, RE_EXT_ETAGE, RE_EXT_TYPED, estNomMExtValide } from '../shared/moteur/m_grammaire.mjs';
+
+export { RE_EXT_BUS, RE_EXT_ETAGE, RE_EXT_TYPED, estNomMExtValide };
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(here, '..');
@@ -36,14 +51,8 @@ const DOSSIERS_SCANNES = ['base-de-donnees', 'api/src', 'shared', 'scripts', 'we
 const EXTENSIONS_CODE = new Set(['.mjs', '.js', '.ts', '.sql']);
 const DOSSIERS_IGNORES = new Set(['node_modules', 'dist', '.angular', 'sauvegardes', 'contenus']);
 
-/** Grammaire officielle des identifiants M_EXT_*. */
-export const RE_EXT_BUS = /^M_EXT_[a-z][a-z0-9_]*$/;
-export const RE_EXT_ETAGE = /^M_EXT_([0-9])_[a-z][a-z0-9_]*$/;
-export const RE_EXT_TYPED = /^M_EXT_(C|G|H|T|L)_[A-Za-z][A-Za-z0-9_]*$/;
-
-export function estNomMExtValide(nom) {
-  return RE_EXT_ETAGE.test(nom) || RE_EXT_TYPED.test(nom) || RE_EXT_BUS.test(nom);
-}
+/** Identifiants/tables/chemins strictement spécifiques au produit RJS Forecast, interdits dans le moteur (Règle 5). */
+export const RE_FUITE_PRODUIT_MOTEUR = /\b(?:CL_bpm_compositions|bpmCompositionId|MP_core_projects|MP_tasks|PT_patrimoines|PT_capitalizations|PT_life_goals|MQ_operations|MB_recurrences|MB_cost_centers|MB_budgets|FN_abandons)\b|\/bpm-astra\b|\/mon-projet-de-vie\b|astra\/astra-parts\.ts/;
 
 export function estDansPerimetreMoteur(relPath) {
   const norm = relPath.split(path.sep).join('/');
@@ -108,12 +117,21 @@ export function verifierDagMExt(texte, relPath) {
 /**
  * Analyse un répertoire racine selon les règles du moteur `M_` / `m_` / `M_EXT_`.
  * @param {string} [rootDir]
- * @param {{ sousDossiers?: string[], interdireOutils?: boolean }} [options]
+ * @param {{ sousDossiers?: string[], interdireOutils?: boolean, verifierPistonsMorts?: boolean }} [options]
  */
-export function analyserMoteur(rootDir = ROOT, { sousDossiers = DOSSIERS_SCANNES, interdireOutils = true } = {}) {
+export function analyserMoteur(rootDir = ROOT, {
+  sousDossiers = DOSSIERS_SCANNES,
+  interdireOutils = true,
+  verifierPistonsMorts = rootDir === ROOT,
+} = {}) {
   const fichiers = listerFichiers(rootDir, sousDossiers);
   const problemes = [];
   const extensions = new Set();
+  const busEtage0Declares = new Set();
+  const busEtage0Alimentes = new Set();
+  const busEtage0Consommes = new Set();
+  const etagesSqlDefinis = new Map(); // nom -> relPath
+  const etagesSqlReferences = new Map(); // nom -> Set<relPath>
 
   for (const full of fichiers) {
     const rel = path.relative(rootDir, full).split(path.sep).join('/');
@@ -169,16 +187,79 @@ export function analyserMoteur(rootDir = ROOT, { sousDossiers = DOSSIERS_SCANNES
       if (interdireOutils && rel !== 'scripts/controle-moteur.mjs' && rel !== 'scripts/controle-procedures.mjs' && /\boutils\."?(?:FUNC|PROC|PARAM)_/.test(sansCom)) {
         problemes.push(`${rel} : référence au schéma obsolète « outils. » (le moteur vit dans current_schema() sous M_*).`);
       }
-      // 4. Isolation stricte du moteur JS (`api/src/moteur/` et `shared/moteur/`) :
-      //    aucun import relatif vers `api/src/modules/`, `api/src/produit/` ou `shared/produit/`.
-      if (rel.startsWith('api/src/moteur/') || rel.startsWith('shared/moteur/')) {
+      // 4. Isolation stricte du moteur JS (`api/src/moteur/`, `shared/moteur/`, et noyau autonome `base-de-donnees/moteur/m_autonome.mjs` / `m_extensions_sql.mjs`) :
+      //    aucun import relatif vers `api/src/modules/`, `api/src/produit/`, `shared/produit/`, `base-de-donnees/schema/` ou `scripts/`.
+      if (
+        rel.startsWith('api/src/moteur/')
+        || rel.startsWith('shared/moteur/')
+        || rel === 'base-de-donnees/moteur/m_autonome.mjs'
+        || rel === 'base-de-donnees/moteur/m_extensions_sql.mjs'
+      ) {
         const reImp = /(?:from|import)\s*\(?\s*['"](\.\.?\/[^'"]+)['"]/g;
         for (const m of sansCom.matchAll(reImp)) {
           const cible = path.posix.normalize(path.posix.join(path.posix.dirname(rel), m[1]));
-          if (cible.startsWith('api/src/modules/') || cible.startsWith('api/src/produit/') || cible.startsWith('shared/produit/')) {
+          if (
+            cible.startsWith('api/src/modules/')
+            || cible.startsWith('api/src/produit/')
+            || cible.startsWith('shared/produit/')
+            || cible.startsWith('base-de-donnees/schema/')
+            || cible.startsWith('scripts/')
+          ) {
             problemes.push(`${rel} : violation d’isolation moteur — import interdit vers « ${cible} » (le moteur doit rester 100 % agnostique du métier).`);
           }
         }
+      }
+    }
+
+    // 5. Anti-fuites produit dans le moteur (tables métier RJS Forecast et routes produit interdites).
+    //    `base-de-donnees/moteur/m_tables.mjs` porte exclusivement la table historique `M_RENOMMAGES_TABLES`.
+    if (
+      (rel.startsWith('api/src/moteur/') || rel.startsWith('shared/moteur/') || rel.startsWith('base-de-donnees/moteur/'))
+      && rel !== 'base-de-donnees/moteur/m_tables.mjs'
+    ) {
+      const mFuite = RE_FUITE_PRODUIT_MOTEUR.exec(sansCom);
+      if (mFuite) {
+        problemes.push(`${rel} : fuite produit dans le moteur — référence interdite à « ${mFuite[0]} » (déplacer vers api/src/produit/ ou passer par M_EXT_).`);
+      }
+    }
+
+    // Collecte pour la règle 6 (zéro piston mort M_EXT_{0-9}_*).
+    if (verifierPistonsMorts) {
+      if (rel === 'base-de-donnees/moteur/m_extensions_sql.mjs') {
+        for (const m of sansCom.matchAll(/\b(M_EXT_0_[a-z][a-z0-9_]*)\s*:/g)) busEtage0Declares.add(m[1]);
+      }
+      if (rel.startsWith('api/src/modules/')) {
+        for (const m of sansCom.matchAll(/bus\s*:\s*['"](M_EXT_0_[a-z][a-z0-9_]*)['"]/g)) busEtage0Alimentes.add(m[1]);
+      }
+      if (rel.startsWith('base-de-donnees/moteur/') && ext === '.sql') {
+        for (const m of sansCom.matchAll(/\b(M_EXT_0_[a-z][a-z0-9_]*)\b/g)) busEtage0Consommes.add(m[1]);
+        const reDefEtage = /CREATE\s+(?:OR\s+REPLACE\s+)?(?:VIEW|MATERIALIZED\s+VIEW|FUNCTION|PROCEDURE)\s+"?(M_EXT_([1-9])_[a-z][a-z0-9_]*)"?\b/gi;
+        for (const m of sansCom.matchAll(reDefEtage)) etagesSqlDefinis.set(m[1], rel);
+      }
+      if (ext === '.sql') {
+        for (const m of sansCom.matchAll(/\b(M_EXT_[1-9]_[a-z][a-z0-9_]*)\b/g)) {
+          if (!etagesSqlReferences.has(m[1])) etagesSqlReferences.set(m[1], new Set());
+          etagesSqlReferences.get(m[1]).add(rel);
+        }
+      }
+    }
+  }
+
+  // 6. Zéro piston mort : chaque bus d'étage 0 est alimenté & consommé, et chaque étage k >= 1 est consommé hors de sa définition.
+  if (verifierPistonsMorts) {
+    for (const bus of busEtage0Declares) {
+      if (!busEtage0Alimentes.has(bus)) {
+        problemes.push(`base-de-donnees/moteur/m_extensions_sql.mjs : piston mort — le bus « ${bus} » n'est alimenté par aucun module (api/src/modules/).`);
+      }
+      if (!busEtage0Consommes.has(bus)) {
+        problemes.push(`base-de-donnees/moteur/m_extensions_sql.mjs : piston mort — le bus « ${bus} » n'est consommé par aucun organe SQL (base-de-donnees/moteur/).`);
+      }
+    }
+    for (const [nom, defRel] of etagesSqlDefinis) {
+      const refs = etagesSqlReferences.get(nom) ?? new Set();
+      const consommeHorsDef = [...refs].some((r) => r !== defRel);
+      if (!consommeHorsDef) {
+        problemes.push(`${defRel} : piston mort — l'étage « ${nom} » n'est consommé par aucun objet SQL externe.`);
       }
     }
   }

@@ -5,10 +5,18 @@ import { q } from '../../../api/src/moteur/m_stockage/m_tables_noms.mjs';
 
 const COLONNES_NORMALISEES_JSONB = new Map([
   ['MB_budgets', new Set(['capsCents', 'pendingCapRefs', 'removedCapRefs', 'objectives', 'targetSavingsCents'])],
-  ['CL_closures', new Set(['capsCents', 'summary', 'highlights', 'targetSavingsCents'])],
-  ['M_closures', new Set(['capsCents', 'summary', 'highlights', 'targetSavingsCents'])],
-  ['CL_cycle_links', new Set(['closingPlan'])],
-  ['M_cycle_links', new Set(['closingPlan'])],
+  ['CL_closures', new Set([
+    'capsCents', 'summary', 'highlights', 'targetSavingsCents',
+    'calculation', 'figures', 'bilan', 'journey', 'projectChargesCents',
+    'stockBeforeCents', 'stockAfterCents', 'projectsCents', 'withdrawnCents',
+  ])],
+  ['M_closures', new Set([
+    'capsCents', 'summary', 'highlights', 'targetSavingsCents',
+    'calculation', 'figures', 'bilan', 'journey', 'projectChargesCents',
+    'stockBeforeCents', 'stockAfterCents', 'projectsCents', 'withdrawnCents',
+  ])],
+  ['CL_cycle_links', new Set(['closingPlan', 'bpmCompositionId', 'patrimoineId', 'cycleId'])],
+  ['M_cycle_links', new Set(['closingPlan', 'bpmCompositionId', 'patrimoineId', 'cycleId'])],
   ['CL_bpm_compositions', new Set(['projectLinks'])],
   ['CL_cycles', new Set(['timezone'])],
   ['M_cycles', new Set(['timezone'])],
@@ -292,6 +300,53 @@ async function peuplerNormalisationJsonb(ancienne, neuve, plan, releve) {
       if (projItems.length) stats.closureProjects = projItems.length;
     }
 
+    // Transfert sans perte des anciens blobs/colonnes métier de M_closures/CL_closures vers M_snapshots.payload (V3-L2).
+    const colsPayloadV3 = ['calculation', 'figures', 'bilan', 'journey', 'stockBeforeCents', 'stockAfterCents', 'projectsCents', 'withdrawnCents'];
+    if (colsPayloadV3.some((c) => colsC.has(c))) {
+      const colExpr = (c, fallback) => (colsC.has(c) ? `k.${q(c)}` : fallback);
+      const projExpr = colsC.has('projectsCents')
+        ? `coalesce(k."projectsCents", ${colsC.has('bilan') ? `(k.bilan #>> '{patrimoine,projectsCents}')::bigint` : 'NULL::bigint'})`
+        : (colsC.has('bilan') ? `(k.bilan #>> '{patrimoine,projectsCents}')::bigint` : 'NULL::bigint');
+      const withdExpr = colsC.has('withdrawnCents')
+        ? `coalesce(k."withdrawnCents", ${colsC.has('bilan') ? `(k.bilan #>> '{patrimoine,withdrawnCents}')::bigint` : 'NULL::bigint'})`
+        : (colsC.has('bilan') ? `(k.bilan #>> '{patrimoine,withdrawnCents}')::bigint` : 'NULL::bigint');
+      const afterExpr = colsC.has('stockAfterCents')
+        ? `coalesce(k."stockAfterCents", ${colsC.has('bilan') ? `(k.bilan #>> '{patrimoine,stockAfterCents}')::bigint` : 'NULL::bigint'})`
+        : (colsC.has('bilan') ? `(k.bilan #>> '{patrimoine,stockAfterCents}')::bigint` : 'NULL::bigint');
+      const { rows: [{ lot: snapPayloads }] } = await ancienne.query(`
+        SELECT coalesce(jsonb_agg(jsonb_build_object(
+          'id', k.id,
+          'user_id', k.user_id,
+          'frozen_at', coalesce(k."createdAt", now()),
+          'payload', jsonb_strip_nulls(jsonb_build_object(
+            'cycleLinkId', k."cycleLinkId",
+            'periodKey', k."periodKey",
+            'resultCents', k."resultCents",
+            'calculation', ${colExpr('calculation', 'NULL::jsonb')},
+            'figures', ${colExpr('figures', 'NULL::jsonb')},
+            'bilan', ${colExpr('bilan', 'NULL::jsonb')},
+            'journey', ${colExpr('journey', 'NULL::jsonb')},
+            'stockBeforeCents', ${colExpr('stockBeforeCents', 'NULL::bigint')},
+            'stockAfterCents', ${afterExpr},
+            'projectsCents', ${projExpr},
+            'withdrawnCents', ${withdExpr}
+          ))
+        )), '[]'::jsonb) AS lot
+        FROM ${q(srcClosures)} k
+        WHERE k.user_id IS NOT NULL
+      `);
+      if (snapPayloads.length) {
+        const upSnap = await neuve.query(`
+          INSERT INTO "M_snapshots" (id, user_id, scope, entity_id, frozen_at, payload)
+          SELECT x.id, x.user_id, 'closure', x.id, x.frozen_at, x.payload
+          FROM jsonb_to_recordset($1::jsonb) AS x(id text, user_id text, frozen_at timestamptz, payload jsonb)
+          ON CONFLICT (user_id, scope, entity_id) DO UPDATE
+            SET payload = "M_snapshots".payload || EXCLUDED.payload
+        `, [JSON.stringify(snapPayloads)]);
+        if (upSnap.rowCount) stats.closurePayloads = upSnap.rowCount;
+      }
+    }
+
     // Backfill scalaires de synthèse sur M_closures depuis une base pré-normalisation (où bilanRecorded n'existait pas).
     if (colsC.has('bilan') && !colsC.has('bilanRecorded')) {
       const hasJourney = colsC.has('journey');
@@ -303,11 +358,8 @@ async function peuplerNormalisationJsonb(ancienne, neuve, plan, releve) {
           'capsFrozen', ${hasCaps ? `(k."capsCents" IS NOT NULL)` : 'true'},
           'bilanRecorded', (k.bilan IS NOT NULL),
           'capitalizedCents', (k.bilan #>> '{patrimoine,capitalizedCents}')::bigint,
-          'projectsCents', (k.bilan #>> '{patrimoine,projectsCents}')::bigint,
-          'withdrawnCents', (k.bilan #>> '{patrimoine,withdrawnCents}')::bigint,
           'receivedCents', (k.bilan #>> '{flows,receivedCents}')::bigint,
           'spentCents', (k.bilan #>> '{flows,spentCents}')::bigint,
-          'stockAfterCents', (k.bilan #>> '{patrimoine,stockAfterCents}')::bigint,
           'deferredCount', ${hasJourney ? `CASE
             WHEN jsonb_typeof(k.journey -> 'deferred') = 'array' THEN jsonb_array_length(k.journey -> 'deferred')
             WHEN jsonb_typeof(k.journey -> 'carried') = 'array' THEN jsonb_array_length(k.journey -> 'carried')
@@ -328,11 +380,8 @@ async function peuplerNormalisationJsonb(ancienne, neuve, plan, releve) {
           SET "capsFrozen" = x."capsFrozen",
               "bilanRecorded" = x."bilanRecorded",
               "capitalizedCents" = x."capitalizedCents",
-              "projectsCents" = x."projectsCents",
-              "withdrawnCents" = x."withdrawnCents",
               "receivedCents" = x."receivedCents",
               "spentCents" = x."spentCents",
-              "stockAfterCents" = x."stockAfterCents",
               "deferredCount" = x."deferredCount",
               "savingsTargetCents" = CASE
                 WHEN k."savingsTargetCents" IS NOT NULL
@@ -340,8 +389,8 @@ async function peuplerNormalisationJsonb(ancienne, neuve, plan, releve) {
                 THEN k."savingsTargetCents"
                 ELSE x."bilanSavingsTarget" END
           FROM jsonb_to_recordset($1::jsonb) AS x(
-            id text, user_id text, "capsFrozen" boolean, "bilanRecorded" boolean, "capitalizedCents" bigint, "projectsCents" bigint,
-            "withdrawnCents" bigint, "receivedCents" bigint, "spentCents" bigint, "stockAfterCents" bigint,
+            id text, user_id text, "capsFrozen" boolean, "bilanRecorded" boolean, "capitalizedCents" bigint,
+            "receivedCents" bigint, "spentCents" bigint,
             "deferredCount" integer, "bilanSavingsTarget" bigint, "bilanSavingsNull" boolean
           )
           WHERE k.id = x.id
@@ -364,8 +413,30 @@ async function peuplerNormalisationJsonb(ancienne, neuve, plan, releve) {
     }
   }
 
-  // 5. Décisions de clôture en cours : M_cycle_links/CL_cycle_links.closingPlan → M_closing_decisions.
+  // 4b. Rattachement M_cycle_links.budgetId depuis bpmCompositionId (V3-L2 : suppression de bpmCompositionId sur M_cycle_links).
   const srcCycleLinks = await sourceDe('M_cycle_links', 'CL_cycle_links');
+  if (tablesDuPlan.has('M_cycle_links') && srcCycleLinks) {
+    const colsL = await colsDe(srcCycleLinks);
+    if (colsL.has('bpmCompositionId') && (await existe(ancienne, 'CL_bpm_compositions'))) {
+      const { rows: [{ lot: linkLot }] } = await ancienne.query(`
+        SELECT coalesce(jsonb_agg(jsonb_build_object('id', l.id, 'budgetId', m."budgetId")), '[]'::jsonb) AS lot
+        FROM ${q(srcCycleLinks)} l
+        JOIN "CL_bpm_compositions" m ON (m.user_id, m.id) = (l.user_id, l."bpmCompositionId")
+        WHERE l."bpmCompositionId" IS NOT NULL AND m."budgetId" IS NOT NULL
+      `);
+      if (linkLot.length) {
+        const upd = await neuve.query(`
+          UPDATE "M_cycle_links" l
+          SET "budgetId" = x."budgetId"
+          FROM jsonb_to_recordset($1::jsonb) AS x(id text, "budgetId" text)
+          WHERE l.id = x.id AND l."budgetId" IS NULL
+        `, [JSON.stringify(linkLot)]);
+        if (upd.rowCount) stats.cycleLinksBudget = upd.rowCount;
+      }
+    }
+  }
+
+  // 5. Décisions de clôture en cours : M_cycle_links/CL_cycle_links.closingPlan → M_closing_decisions.
   if (tablesDuPlan.has('M_closing_decisions') && estAbsente('M_closing_decisions') && srcCycleLinks) {
     const colsL = await colsDe(srcCycleLinks);
     if (colsL.has('closingPlan')) {

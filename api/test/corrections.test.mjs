@@ -172,7 +172,7 @@ test('C05 références invalides : IDs et messages séparés, ligne de la tâche
   corrupted.tasks[t.task.id].projectId = 'prj_absent';
   corrupted.budgets[bundle.budgetId].coreProjectId = t.task.id; // nature incompatible
   corrupted.patrimoines[bundle.patrimoineId].principalBudgetId = other.bundle.budgetId; // autre user
-  corrupted.cycleLinks[bundle.cycleLinkId].bpmCompositionId = null; // obligatoire absente
+  corrupted.cycleLinks[bundle.cycleLinkId].budgetId = null; // obligatoire absente
   delete corrupted.operations[op.operation.id]; // objet d'une demande de création disparu
 
   const checks = socle.inspector.checks(corrupted);

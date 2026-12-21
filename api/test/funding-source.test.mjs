@@ -40,8 +40,9 @@ test('projet du patrimoine : hors cycle, la dépense est prélevée sur le patri
   assert.equal(value(s, ctx, 'bpm.patrimoineFinPeriode', '2026-09'), before + 1700 - 450);
   for (const periodKey of ['2026-08', '2026-09']) await s.modules.bpm.closePeriod(ctx, { requestKey: key(), periodKey });
   assert.equal(value(s, ctx, 'bpm.patrimoineConstitue', '2026-10'), before + 1700 - 450);
-  // Le bilan de septembre : résultat versé intact, prélèvement à part.
-  const bilan = Object.values(s.state.closures).find((c) => c.periodKey === '2026-09').bilan;
+  // Le bilan de septembre : résultat versé intact, prélèvement à part (figé dans M_snapshots).
+  const closure = Object.values(s.state.closures).find((c) => c.periodKey === '2026-09');
+  const bilan = s.state.m_snapshots[closure.id].payload.bilan;
   assert.deepEqual([bilan.patrimoine.capitalizedCents, bilan.patrimoine.projectsCents, bilan.patrimoine.withdrawnCents], [170000, 0, 45000]);
   assert.equal(bilan.patrimoine.stockAfterCents, bilan.patrimoine.stockBeforeCents + 170000 - 45000);
   assert.ok(bilan.highlights.some((h) => h.kind === 'withdrawal'));

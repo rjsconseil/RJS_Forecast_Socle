@@ -24,7 +24,7 @@ const upsertBudgetCap = (tx, om, byRef, budgetId, costCenterRef, { state, capCen
 
 /** Commandes du middleware Budget ; `kit` : sa portée, ses vues et ses gardes (assemblés dans index.mjs). */
 export function structureCommands(socle, kit) {
-  const { om, costCentersOf, categoriesOf, uniqueCategoryLabel, categoryView, operationsOf, budgetView, recurrenceView } = kit;
+  const { om, costCentersOf, categoriesOf, categoryView, operationsOf, budgetView, recurrenceView } = kit;
 
   /** Même assiette pour l'écran et pour une écriture en cours, sans recompter les règlements des échéances. */
   function recurringAveragesOf(state, userId, budgetId) {
@@ -124,13 +124,15 @@ export function structureCommands(socle, kit) {
     },
 
     async addCustomCostCenter(ctx, input = {}) {
-      const r = await om.command(
-        'addCustomCostCenter',
-        ctx,
-        input,
-        (tx) => ({ costCenterId: this.buildCostCenter(tx, input).id }),
-        { creation: true },
-      );
+      const r = await om.M_EXT_L_muter('addCustomCostCenter', ctx, input, {
+        kind: 'costCenter',
+        mode: 'create',
+        fields: () => ({
+          label: text('label', input.label, { required: true, max: 120 }),
+          direction: oneOf('direction', input.direction, DIRECTIONS),
+        }),
+        apres: (_tx, cc) => ({ costCenterId: cc.id }),
+      });
       return { replayed: r.replayed, costCenters: costCentersOf(socle.stateOf(ctx), ctx.userId), costCenterId: r.costCenterId };
     },
 
@@ -143,37 +145,35 @@ export function structureCommands(socle, kit) {
     },
 
     async createCategory(ctx, input = {}) {
-      const r = await om.command(
-        'createChargeCategory',
-        ctx,
-        input,
-        (tx) => {
-          const ref = text('costCenterRef', input.costCenterRef, { required: true, max: 120 });
-          const center = costCentersOf(tx.draft, tx.userId).find((c) => c.ref === ref);
-          if (!center) fail('REFERENCE_NOT_FOUND', 'Poste inconnu pour ce user.', { field: 'costCenterRef', ref });
-          if (center.direction !== ETATS.sens.charge) fail('INCOMPATIBLE_REFERENCE', 'Une catégorie de dépense se range dans un centre de charges.', { field: 'costCenterRef' });
-          const label = uniqueCategoryLabel(tx.draft, tx.userId, ref, text('label', input.label, { required: true, max: 120 }));
-          const capCents = input.cap === undefined || input.cap === null || input.cap === '' ? null : money('cap', input.cap, { positive: true });
-          return { categoryId: om.create(tx, 'chargeCategory', { label, costCenterRef: ref, capCents, archived: false }).id };
-        },
-        { creation: true },
-      );
+      const r = await om.M_EXT_L_muter('createChargeCategory', ctx, input, {
+        kind: 'chargeCategory',
+        mode: 'create',
+        fields: () => ({
+          costCenterRef: text('costCenterRef', input.costCenterRef, { required: true, max: 120 }),
+          label: text('label', input.label, { required: true, max: 120 }),
+          capCents: input.cap === undefined || input.cap === null || input.cap === '' ? null : money('cap', input.cap, { positive: true }),
+          archived: false,
+        }),
+        apres: (_tx, k) => ({ categoryId: k.id }),
+      });
       return { replayed: r.replayed, category: categoryView(socle.stateOf(ctx), om.get(socle.stateOf(ctx), 'chargeCategory', r.categoryId)) };
     },
 
     /** Libellé, plafond (vide = sans plafond) ; `archived: true` retire la catégorie des choix sans toucher aux dépenses. */
     async updateCategory(ctx, id, input = {}) {
-      await om.command('updateChargeCategory', ctx, input, (tx) => {
-        const k = om.owned(tx.draft, 'chargeCategory', id, tx.userId);
-        om.checkRevision(k, expectedRevisionOf(input));
-        const patch = {};
-        if ('label' in input) patch.label = text('label', input.label, { required: true, max: 120 });
-        if ('cap' in input) patch.capCents = input.cap === null || input.cap === '' ? null : money('cap', input.cap, { positive: true });
-        if ('archived' in input) patch.archived = !!input.archived;
-        // Libellé unique parmi les catégories actives du centre : au renommage comme au rétablissement.
-        if (!(patch.archived ?? k.archived)) uniqueCategoryLabel(tx.draft, tx.userId, k.costCenterRef, patch.label ?? k.label, k.id);
-        om.update(tx, k, patch);
-        return { categoryId: id };
+      await om.M_EXT_L_muter('updateChargeCategory', ctx, input, {
+        kind: 'chargeCategory',
+        mode: 'update',
+        id,
+        expectedRevision: true,
+        fields: () => {
+          const patch = {};
+          if ('label' in input) patch.label = text('label', input.label, { required: true, max: 120 });
+          if ('cap' in input) patch.capCents = input.cap === null || input.cap === '' ? null : money('cap', input.cap, { positive: true });
+          if ('archived' in input) patch.archived = !!input.archived;
+          return patch;
+        },
+        apres: () => ({ categoryId: id }),
       });
       return { category: categoryView(socle.stateOf(ctx), om.get(socle.stateOf(ctx), 'chargeCategory', id)) };
     },

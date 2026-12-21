@@ -304,14 +304,11 @@ const CORE_COLUMNS = Object.freeze({
   },
   cycleLinks: {
     ...OM_BASE,
-    bpmCompositionId: 'text',
+    budgetId: 'text',
     frequency: 'text',
     anchorDay: 'integer',
     startDate: 'date',
     state: 'text',
-    cycleId: 'text',
-    budgetId: 'text',
-    patrimoineId: 'text',
   },
   closingDecisions: {
     ...OM_BASE,
@@ -335,23 +332,14 @@ const CORE_COLUMNS = Object.freeze({
     closedAt: 'timestamptz',
     resultCents: 'bigint',
     budgetBalanceAfterCents: 'bigint',
-    stockBeforeCents: 'bigint',
     savingsTargetCents: 'bigint',
     capsFrozen: 'boolean',
     bilanRecorded: 'boolean',
     capitalizedCents: 'bigint',
-    projectsCents: 'bigint',
-    withdrawnCents: 'bigint',
     receivedCents: 'bigint',
     spentCents: 'bigint',
-    stockAfterCents: 'bigint',
     deferredCount: 'integer',
     sourceOperationIds: 'text[]',
-    calculation: 'jsonb',
-    figures: 'jsonb',
-    bilan: 'jsonb',
-    journey: 'jsonb',
-    projectChargesCents: 'bigint',
   },
   bpmCompositions: {
     ...OM_BASE,
@@ -486,7 +474,7 @@ const CORE_BUSINESS_INDEXES = Object.freeze({
     { name: 'CL_bpm_compositions_user_uniq', columns: ['user_id'], unique: true, where: 'user_id IS NOT NULL' },
   ],
   cycleLinks: [
-    { name: 'M_cycle_links_comp_uniq', columns: ['user_id', 'bpmCompositionId'], unique: true, where: '"bpmCompositionId" IS NOT NULL' },
+    { name: 'M_cycle_links_budget_uniq', columns: ['user_id', 'budgetId'], unique: true, where: '"budgetId" IS NOT NULL' },
   ],
   cycles: [
     // DEFERRABLE INITIALLY DEFERRED : autorise la renumérotation en bloc (ex. 2026-11/2026-12 → 2026-12/2027-01) dans

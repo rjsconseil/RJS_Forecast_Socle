@@ -43,37 +43,19 @@ CALL "M_PROC_declarer_traitement"(
            "gapCents" bigint, "keepCents" bigint, "giveBackCents" bigint,
            "allSubItemsDone" boolean, "returnsCount" integer)$$,
   $q$
-    WITH e AS (
-      SELECT e.id, e."targetType", e."funderType", e."funderId",
-             e."amountCents", e."allocationDate", e."fundingSource",
-             "FUNC_FN_enveloppe_en_regime"(e."amountCents", e."allocationDate") AS regime
-      FROM "M_envelopes" e
-      WHERE e.user_id = $1
-    ),
-    l AS (
-      SELECT l."envelopeId",
-             coalesce(sum(l.cents) FILTER (WHERE l.paid AND NOT l.before), 0) AS paye,
-             coalesce(sum(l.cents) FILTER (WHERE NOT l.before), 0) AS engage,
-             coalesce(sum(l.cents) FILTER (WHERE l.before), 0) AS avant,
-             coalesce(sum(l.cents) FILTER (WHERE NOT l.before AND l."requesterId" IS NULL), 0) AS hors_parts,
-             coalesce(bool_or(l.paid AND NOT l.before), false) AS regle
-      FROM "FUNC_FN_flux_enveloppes"($1, $2) l
-      GROUP BY l."envelopeId"
+    WITH m AS (
+      SELECT x.* FROM "M_EXT_2_enveloppes"($1, $2) x
     ),
     d AS (
       SELECT o."envelopeId",
              @somme_filtre(financement.depassementsAccordes ; "FUNC_FN_depassement_accorde"(o.status) | montant => o."amountCents", estAccorde => "FUNC_FN_depassement_accorde"(o.status)::integer, estFacture => "FUNC_FN_depassement_facture"(o.status)::integer) AS accordes,
-             @somme(financement.depassementsFactures | montant => o."amountCents", estAccorde => "FUNC_FN_depassement_accorde"(o.status)::integer, estFacture => "FUNC_FN_depassement_facture"(o.status)::integer) AS factures,
-             coalesce(sum(o."amountCents") FILTER (WHERE "FUNC_FN_depassement_accorde"(o.status)), 0) AS accordes_bruts,
-             coalesce(sum(o."amountCents") FILTER (WHERE "FUNC_FN_depassement_accorde"(o.status)
-                                                      AND coalesce(o."billingDate" <= $2, true)), 0) AS facturable,
-             min(o."billingDate") FILTER (WHERE "FUNC_FN_depassement_accorde"(o.status)) AS prochaine
+             @somme(financement.depassementsFactures | montant => o."amountCents", estAccorde => "FUNC_FN_depassement_accorde"(o.status)::integer, estFacture => "FUNC_FN_depassement_facture"(o.status)::integer) AS factures
       FROM "M_envelope_overruns" o
       WHERE o.user_id = $1
       GROUP BY o."envelopeId"
     ),
     v AS (
-      SELECT v."envelopeId", v."requesterType", v."requesterId", v."shareCents", v.done
+      SELECT v."envelopeId", v."requesterType", v."requesterId", v."shareCents"
       FROM "FUNC_FN_ventilations_enveloppes"($1) v
     ),
     p AS (
@@ -89,37 +71,20 @@ CALL "M_PROC_declarer_traitement"(
       WHERE x.user_id = $1 AND "FUNC_FN_demande_ouverte"(x.status)
       GROUP BY x."envelopeId"
     ),
-    ret AS (
-      SELECT rt."envelopeId", count(*)::integer AS nb_retours
-      FROM "M_envelope_returns" rt
-      WHERE rt.user_id = $1 AND rt."cancelledAt" IS NULL
-      GROUP BY rt."envelopeId"
-    ),
-    tt AS (
-      SELECT v."envelopeId", bool_and(v.done) AS finies
-      FROM v
-      GROUP BY v."envelopeId"
-    ),
     f AS (
-      SELECT e.id, e."targetType", e."funderType", e."funderId", e.regime, e."amountCents" AS enveloppe_brute,
-             CASE WHEN e."fundingSource" = 'patrimoine' THEN 'patrimoine' ELSE 'cycle' END AS source,
-             CASE WHEN e.regime THEN e."amountCents" END AS enveloppe,
-             CASE WHEN e.regime THEN e."allocationDate" END AS attribution,
+      SELECT m.id, m."targetType", m."funderType", m."funderId", m.regime, m."rawAmountCents" AS enveloppe_brute,
+             CASE WHEN m."fundingSource" = 'patrimoine' THEN 'patrimoine' ELSE 'cycle' END AS source,
+             m."allocationCents" AS enveloppe, m."allocationDate" AS attribution,
              coalesce(d.accordes, 0)::bigint AS accordes, coalesce(d.factures, 0)::bigint AS factures,
-             coalesce(d.accordes_bruts, 0)::bigint AS accordes_bruts, coalesce(d.facturable, 0)::bigint AS facturable,
-             d.prochaine, coalesce(p.parts, 0)::bigint AS parts, coalesce(r.demandes, 0)::bigint AS demandes,
-             coalesce(l.paye, 0)::bigint AS paye, coalesce(l.engage, 0)::bigint AS engage,
-             coalesce(l.avant, 0)::bigint AS avant, coalesce(l.hors_parts, 0)::bigint AS hors_parts,
-             coalesce(l.regle, false) AS regle,
-             coalesce(tt.finies, false) AS finies,
-             coalesce(ret.nb_retours, 0)::integer AS nb_retours
-      FROM e
-      LEFT JOIN l ON l."envelopeId" = e.id
-      LEFT JOIN d ON d."envelopeId" = e.id
-      LEFT JOIN p ON p."envelopeId" = e.id
-      LEFT JOIN r ON r."envelopeId" = e.id
-      LEFT JOIN tt ON tt."envelopeId" = e.id
-      LEFT JOIN ret ON ret."envelopeId" = e.id
+             m."approvedOverrunCents" AS accordes_bruts, m."billableOverrunCents" AS facturable,
+             m."nextBillingDate" AS prochaine, coalesce(p.parts, 0)::bigint AS parts, coalesce(r.demandes, 0)::bigint AS demandes,
+             m."paidCents" AS paye, m."engagedCents" AS engage,
+             m."paidBeforeAllocationCents" AS avant, m."unsharedChargesCents" AS hors_parts,
+             m."hasPaid" AS regle, m."allSubItemsDone" AS finies, m."returnsCount" AS nb_retours
+      FROM m
+      LEFT JOIN d ON d."envelopeId" = m.id
+      LEFT JOIN p ON p."envelopeId" = m.id
+      LEFT JOIN r ON r."envelopeId" = m.id
     ),
     g AS (
       SELECT f.id, f."targetType", f."funderType", f."funderId", f.regime, f.source, f.enveloppe, f.enveloppe_brute,

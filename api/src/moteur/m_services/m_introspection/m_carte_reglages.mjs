@@ -99,8 +99,25 @@ function objetsAvecSlug(src) {
   return out;
 }
 
-/** Interface Mon projet de vie : son adresse, et la section de ses pages dans la carte. */
-export const MPV_CARTE = Object.freeze({ base: '/mon-projet-de-vie', section: 'mon-projet-de-vie', parcours: 'mon-projet-de-vie/parcours' });
+/** Configuration déclarative des interfaces Angular scannées (enregistrée par le produit via `m_enregistrerSourcesCarte`). */
+const SOURCES_CARTE = {
+  basePrincipale: '',
+  fichierParties: null,
+  /** @type {Array<{ base: string, section: string, parcours: string }>} */
+  parcoursInterfaces: [],
+  fichierReglages: 'platform/reglage-du-site.ts',
+};
+
+/**
+ * Enregistre les points d'entrée d'interfaces Angular d'un produit pour le scanner moteur de carte des réglages (D1).
+ * @param {{ basePrincipale?: string, fichierParties?: string | null, parcoursInterfaces?: Array<{ base: string, section: string, parcours: string }>, fichierReglages?: string }} [config]
+ */
+export function m_enregistrerSourcesCarte(config = {}) {
+  if (config.basePrincipale !== undefined) SOURCES_CARTE.basePrincipale = config.basePrincipale;
+  if (config.fichierParties !== undefined) SOURCES_CARTE.fichierParties = config.fichierParties;
+  if (Array.isArray(config.parcoursInterfaces)) SOURCES_CARTE.parcoursInterfaces = [...config.parcoursInterfaces];
+  if (config.fichierReglages !== undefined) SOURCES_CARTE.fichierReglages = config.fichierReglages;
+}
 
 /**
  * Les pages du site, telles que le menu les nomme : adresse, nom, section, et l'écran qui les affiche.
@@ -108,60 +125,71 @@ export const MPV_CARTE = Object.freeze({ base: '/mon-projet-de-vie', section: 'm
  */
 export function pagesDuSite(routes, libelle = (cle) => cle) {
   const appDir = webAppDir();
-  const astraFile = path.join(appDir, 'astra/astra-parts.ts');
-  const astra = read(astraFile);
+  const basePrincipale = SOURCES_CARTE.basePrincipale || '';
   const pages = [];
-  const ecranDe = (source, own) => (own ? resolveImport(astraFile, own) : routes.get(source) ?? null);
-  // Parties : un bloc par section (key: '…'), puis ses pages.
-  for (const bloc of astra.split(/\n  \{\n    key: '/).slice(1)) {
-    const section = bloc.match(/^(\w+)'/)[1];
-    for (const m of bloc.matchAll(/\{ slug: '([^']*)', label: '([^']+)'(?:, source: '([^']+)')?(?:, own: \(\) => import\('([^']+)'\))?/g)) {
-      pages.push({ url: '/bpm-astra' + (m[1] ? '/' + m[1] : ''), label: m[2], section, ecran: ecranDe(m[3], m[4]), source: m[3] ?? null });
+  if (SOURCES_CARTE.fichierParties) {
+    const partiesFile = path.join(appDir, SOURCES_CARTE.fichierParties);
+    if (fs.existsSync(partiesFile)) {
+      const partiesSrc = read(partiesFile);
+      const ecranDe = (source, own) => (own ? resolveImport(partiesFile, own) : routes.get(source) ?? null);
+      for (const bloc of partiesSrc.split(/\n  \{\n    key: '/).slice(1)) {
+        const section = bloc.match(/^(\w+)'/)[1];
+        for (const m of bloc.matchAll(/\{ slug: '([^']*)', label: '([^']+)'(?:, source: '([^']+)')?(?:, own: \(\) => import\('([^']+)'\))?/g)) {
+          pages.push({ url: basePrincipale + (m[1] ? '/' + m[1] : ''), label: m[2], section, ecran: ecranDe(m[3], m[4]), source: m[3] ?? null });
+        }
+      }
+      const sectionOf = (slug) => pages.find((p) => p.url === basePrincipale + '/' + slug)?.section ?? null;
+      const labelOf = (slug) => pages.find((p) => p.url === basePrincipale + '/' + slug)?.label ?? slug;
+      for (const m of partiesSrc.matchAll(/\['([^']+)', '([^']+)', '([^']+)'\]/g)) {
+        const [, slug, parent, source] = m;
+        pages.push({ url: basePrincipale + '/' + slug, label: null, parentLabel: labelOf(parent), section: sectionOf(parent), ecran: routes.get(source) ?? null, source });
+      }
+      for (const m of partiesSrc.matchAll(/\['([^']+)', '([^']+)', '([^']+)', '([^']+)'\]/g)) {
+        const [, slug, label, source, parent] = m;
+        pages.push({ url: basePrincipale + '/' + slug, label, parentLabel: labelOf(parent), section: sectionOf(parent), ecran: routes.get(source) ?? null, source });
+      }
     }
-  }
-  const sectionOf = (slug) => pages.find((p) => p.url === '/bpm-astra/' + slug)?.section ?? null;
-  const labelOf = (slug) => pages.find((p) => p.url === '/bpm-astra/' + slug)?.label ?? slug;
-  for (const m of astra.matchAll(/\['([^']+)', '([^']+)', '([^']+)'\]/g)) {
-    const [, slug, parent, source] = m;
-    pages.push({ url: '/bpm-astra/' + slug, label: null, parentLabel: labelOf(parent), section: sectionOf(parent), ecran: routes.get(source) ?? null, source });
-  }
-  for (const m of astra.matchAll(/\['([^']+)', '([^']+)', '([^']+)', '([^']+)'\]/g)) {
-    const [, slug, label, source, parent] = m;
-    pages.push({ url: '/bpm-astra/' + slug, label, parentLabel: labelOf(parent), section: sectionOf(parent), ecran: routes.get(source) ?? null, source });
   }
   // Pages des applications autonomes inscrites.
-  for (const file of walk(path.join(appDir, 'sections')).filter((f) => f.endsWith('/application/inscription.ts'))) {
-    const src = read(file);
-    const section = src.match(/section: '(\w+)'/)?.[1] ?? null;
-    for (const m of src.matchAll(/\{ slug: '([^']+)', label: '([^']+)', ecran: \(\) => import\('([^']+)'\)/g)) {
-      pages.push({ url: '/bpm-astra/' + m[1], label: m[2], section, ecran: resolveImport(file, m[3]), source: null, application: true });
+  const sectionsDir = path.join(appDir, 'sections');
+  if (fs.existsSync(sectionsDir)) {
+    for (const file of walk(sectionsDir).filter((f) => f.endsWith('/application/inscription.ts'))) {
+      const src = read(file);
+      const section = src.match(/section: '(\w+)'/)?.[1] ?? null;
+      for (const m of src.matchAll(/\{ slug: '([^']+)', label: '([^']+)', ecran: \(\) => import\('([^']+)'\)/g)) {
+        pages.push({ url: basePrincipale + '/' + m[1], label: m[2], section, ecran: resolveImport(file, m[3]), source: null, application: true });
+      }
     }
   }
-  // Pages de l'interface Mon projet de vie : une déclaration par étape, lue dans l'ordre du parcours (`numero`). Chaque page,
-  // écran secondaire ou fiche est nommé par une clé de texte et déclare son écran, parfois via un chargeur commun.
-  const parcours = path.join(appDir, MPV_CARTE.parcours);
-  const etapes = fs.existsSync(parcours) ? fs.readdirSync(parcours).filter((f) => isSource(f)).map((f) => path.join(parcours, f)) : [];
-  const rang = (file) => Number(read(file).match(/numero: (\d+)/)?.[1] ?? 99);
-  for (const file of etapes.sort((a, b) => rang(a) - rang(b))) {
-    for (const objet of objetsAvecSlug(read(file))) {
-      const slug = objet.match(/slug: '([^']*)'/)[1];
-      const cle = objet.match(/label: '([^']+)'/)?.[1] ?? null;
-      const source = objet.match(/source: '([^']+)'/)?.[1] ?? null;
-      const chargeur = objet.match(/ecran: (\w+)[, }]/)?.[1];
-      const cible = chargeur ? read(file).split('const ' + chargeur + ' = ')[1]?.split(';')[0] : null;
-      const ecran = (cible ? 'ecran: ' + cible : objet).match(/ecran: \(\) => import\('([^']+)'\)/)?.[1];
-      pages.push({
-        url: MPV_CARTE.base + (slug ? '/' + slug : ''), label: cle ? libelle(cle) : slug, section: MPV_CARTE.section,
-        ecran: ecran ? resolveImport(file, ecran) : null, source,
-      });
+  // Pages des interfaces à parcours déclarées.
+  for (const iface of SOURCES_CARTE.parcoursInterfaces) {
+    const parcours = path.join(appDir, iface.parcours);
+    const etapes = fs.existsSync(parcours) ? fs.readdirSync(parcours).filter((f) => isSource(f)).map((f) => path.join(parcours, f)) : [];
+    const rang = (file) => Number(read(file).match(/numero: (\d+)/)?.[1] ?? 99);
+    for (const file of etapes.sort((a, b) => rang(a) - rang(b))) {
+      for (const objet of objetsAvecSlug(read(file))) {
+        const slug = objet.match(/slug: '([^']*)'/)[1];
+        const cle = objet.match(/label: '([^']+)'/)?.[1] ?? null;
+        const source = objet.match(/source: '([^']+)'/)?.[1] ?? null;
+        const chargeur = objet.match(/ecran: (\w+)[, }]/)?.[1];
+        const cible = chargeur ? read(file).split('const ' + chargeur + ' = ')[1]?.split(';')[0] : null;
+        const ecran = (cible ? 'ecran: ' + cible : objet).match(/ecran: \(\) => import\('([^']+)'\)/)?.[1];
+        pages.push({
+          url: iface.base + (slug ? '/' + slug : ''), label: cle ? libelle(cle) : slug, section: iface.section,
+          ecran: ecran ? resolveImport(file, ecran) : null, source,
+        });
+      }
     }
   }
   // Pages de la section Réglages : une page par slug, son écran `reglages/pages/<slug>.page.ts`.
-  const reglages = read(path.join(appDir, 'platform/reglage-du-site.ts'));
-  const bloc = reglages.match(/export const REGLAGES_PAGES[^=]*=\s*\[([\s\S]*?)\n\];/)?.[1] ?? '';
-  for (const m of bloc.matchAll(/\{ slug: '([^']+)', label: '([^']+)'/g)) {
-    const ecran = path.join(appDir, `reglages/pages/${m[1]}.page.ts`);
-    pages.push({ url: '/reglages/' + m[1], label: m[2], section: 'reglages', ecran: fs.existsSync(ecran) ? ecran : null, source: null });
+  const reglagesFile = SOURCES_CARTE.fichierReglages ? path.join(appDir, SOURCES_CARTE.fichierReglages) : null;
+  if (reglagesFile && fs.existsSync(reglagesFile)) {
+    const reglages = read(reglagesFile);
+    const bloc = reglages.match(/export const REGLAGES_PAGES[^=]*=\s*\[([\s\S]*?)\n\];/)?.[1] ?? '';
+    for (const m of bloc.matchAll(/\{ slug: '([^']+)', label: '([^']+)'/g)) {
+      const ecran = path.join(appDir, `reglages/pages/${m[1]}.page.ts`);
+      pages.push({ url: '/reglages/' + m[1], label: m[2], section: 'reglages', ecran: fs.existsSync(ecran) ? ecran : null, source: null });
+    }
   }
   for (const p of pages) if (!p.label) p.label = p.parentLabel;
   return pages;

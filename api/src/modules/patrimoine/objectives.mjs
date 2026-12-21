@@ -208,13 +208,20 @@ export function createObjectives(socle) {
 
     /** Objectif de projection : ne crée ni Budget, ni tâche, ni paiement. */
     async createGoal(ctx, input = {}) {
-      const r = await om.command(
-        'createGoal',
-        ctx,
-        input,
-        (tx) => ({ goalId: this.buildGoal(tx, input).id }),
-        { creation: true },
-      );
+      const r = await om.M_EXT_L_muter('createGoal', ctx, input, {
+        kind: 'lifeGoal',
+        mode: 'create',
+        fields: (tx) => {
+          const p = patrimoineFor(tx.draft, tx.userId);
+          return {
+            ...goalFields(input),
+            patrimoineId: p.id,
+            coreProjectId: p.coreProjectId,
+            removed: false,
+          };
+        },
+        apres: (_tx, g) => ({ goalId: g.id }),
+      });
       return {
         replayed: r.replayed,
         goal: om.get(socle.stateOf(ctx), 'lifeGoal', r.goalId),
@@ -222,22 +229,32 @@ export function createObjectives(socle) {
     },
 
     async updateGoal(ctx, id, input = {}) {
-      await om.command('updateGoal', ctx, input, (tx) => {
-        const g = om.owned(tx.draft, 'lifeGoal', id, tx.userId);
-        om.checkRevision(g, expectedRevisionOf(input));
-        this.patchGoal(tx, id, input);
-        return { goalId: id };
+      await om.M_EXT_L_muter('updateGoal', ctx, input, {
+        kind: 'lifeGoal',
+        mode: 'update',
+        id,
+        expectedRevision: true,
+        fields: (_tx, g) => goalFields({
+          label: g.label,
+          type: g.type,
+          date: g.date,
+          targetToday: euros(g.targetTodayCents),
+          ...input,
+        }),
+        apres: () => ({ goalId: id }),
       });
       return { goal: om.get(socle.stateOf(ctx), 'lifeGoal', id) };
     },
 
     /** Retrait d'un objectif : conservé dans l'historique (traçabilité), exclu des projections. */
     async removeGoal(ctx, id, input = {}) {
-      await om.command('removeGoal', ctx, input, (tx) => {
-        const g = om.owned(tx.draft, 'lifeGoal', id, tx.userId);
-        om.checkRevision(g, expectedRevisionOf(input));
-        om.update(tx, g, { removed: true });
-        return { goalId: id };
+      await om.M_EXT_L_muter('removeGoal', ctx, input, {
+        kind: 'lifeGoal',
+        mode: 'update',
+        id,
+        expectedRevision: true,
+        fields: { removed: true },
+        apres: () => ({ goalId: id }),
       });
       return { removed: true, goalId: id };
     },

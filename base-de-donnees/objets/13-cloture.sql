@@ -27,48 +27,13 @@ RETURNS TABLE (id text, "cycleLinkId" text, "lineId" text, kind text, groupe tex
 LANGUAGE sql STABLE AS $$
   WITH c AS (SELECT x.* FROM "FUNC_CL_cloture_cadre"(profil, jour) x),
   cible AS (
-    SELECT c.id AS lien, d."targetPeriodKey" AS cle, d."pointId" AS id
-    FROM c
-    JOIN "M_closing_decisions" d
-      ON (d.user_id, d."cycleLinkId", d."periodKey") = (profil, c.id, c."periodKey")
-     AND "FUNC_CL_decision_active"(d.state)
-    WHERE c.phase = 'to_close'
-      AND d."targetPeriodKey" IN (SELECT "FUNC_CL_periode_cle"(g.rang)
-                                  FROM generate_series(c."reportDebut", c."reportDebut" + c."reportNombre" - 1) AS g(rang))
+    SELECT t."cycleLinkId" AS lien, t."deferTo" AS cle, t."pointId" AS id
+    FROM "M_FUNC_cloture_reports"(profil, jour) t
   ),
   l AS (
     SELECT c.id AS lien, c."periodEnd" AS fin, x.*
     FROM c CROSS JOIN LATERAL "FUNC_MB_lignes_prevues_cadre"(profil, c.vie, c.id, c."periodStart", c."periodEnd", jour, 'cloture') x
     WHERE x.point
-  ),
-  ecarte AS (
-    SELECT c.id AS lien, o.*, b.projet
-    FROM c
-    CROSS JOIN LATERAL "FUNC_MB_budgets_cycle"(profil, c.vie, true, true) b
-    JOIN "MQ_operations" o ON o.user_id = profil AND o."budgetId" = b.id
-    WHERE "FUNC_MQ_mouvement_annule"(o.status) AND o."cancelledFrom" = 'planned' AND o."carriedToPeriodKey" IS NULL
-      AND coalesce(o."cancelReason", '') NOT LIKE 'Reportée%'
-      AND "M_FUNC_dans_periode"(o.date, c."periodStart", c."periodEnd")
-      AND (NOT b.projet OR "FUNC_MP_source_financement"(o."fundingSource", o."plannedFundingSource", b."fundingSource") <> 'patrimoine')
-  ),
-  bp AS (
-    SELECT c.id AS lien, c."periodStart" AS debut, c."periodEnd" AS fin, b.id AS "budgetId", b."envelopeId"
-    FROM c
-    CROSS JOIN LATERAL "FUNC_MB_budgets_cycle"(profil, c.vie, false, false) b
-    WHERE b."envelopeId" IS NOT NULL
-  ),
-  d AS (
-    SELECT bp.lien, bp.debut, bp.fin, 'overrun'::text AS sorte, x.id, bp."budgetId",
-           CASE WHEN x."requesterType" = 'task' THEN x."requesterId" END AS "taskId",
-           x."amountCents", x.status, x."requestedAt", x."decidedAt"
-    FROM bp
-    JOIN "M_envelope_overruns" x ON x.user_id = profil AND x."envelopeId" = bp."envelopeId"
-    UNION ALL
-    SELECT bp.lien, bp.debut, bp.fin, 'request', x.id, bp."budgetId",
-           x."requesterId", x."amountCents", x.status, x."requestedAt", x."decidedAt"
-    FROM bp
-    JOIN "M_envelope_requests" x ON x.user_id = profil AND x."envelopeId" = bp."envelopeId"
-     AND x."overrunId" IS NULL AND x."requesterType" = 'task'
   )
   SELECT l."pointId", l.lien, l.id, 'line', CASE WHEN l.projet THEN 'projects' WHEN l.direction = 'income' THEN 'income' ELSE 'charges' END,
          l.kind, l."operationId", l."recurrenceId", l."occurrenceDate", l."budgetId", l.direction, l.label, l."plannedDate",
@@ -81,22 +46,16 @@ LANGUAGE sql STABLE AS $$
          l.settled AND l."realizedDate" > l.fin
   FROM l LEFT JOIN cible t ON (t.lien, t.id) = (l.lien, l."pointId")
   UNION ALL
-  SELECT coalesce(e."recurrenceId" || '@' || to_char(e."occurrenceDate", 'YYYY-MM-DD'), e.id), e.lien, e.id, 'line',
-         CASE WHEN e.projet THEN 'projects' WHEN e.direction = 'income' THEN 'income' ELSE 'charges' END,
-         'operation', e.id, e."recurrenceId", e."occurrenceDate", e."budgetId", e.direction, e.label, e.date, e."amountCents",
-         NULL, NULL, e."costCenterId", e."standardCostCenter", e."categoryId", e."taskId", 'skipped', 'closed', 'skipped',
-         NULL, NULL, NULL, e."carriedFromLineId" IS NOT NULL, NULL, false
-  FROM ecarte e
-  UNION ALL
-  SELECT d.sorte || ':' || d.id, d.lien, NULL, 'decision', 'decisions', NULL, NULL, NULL, NULL, d."budgetId", 'charge', NULL,
-         d."requestedAt", d."amountCents", NULL, NULL, NULL, NULL, NULL, d."taskId",
-         CASE WHEN d.status = 'pending' THEN 'awaiting' ELSE d.status END,
-         CASE WHEN d.status <> 'pending' THEN 'closed' WHEN t.cle IS NOT NULL THEN 'deferred' ELSE 'open' END,
-         CASE WHEN d.status <> 'pending' THEN d.status END, CASE WHEN d.status = 'pending' THEN t.cle END,
-         d.sorte, d.id, d."requestedAt" < d.debut, NULL, false
-  FROM d LEFT JOIN cible t ON (t.lien, t.id) = (d.lien, d.sorte || ':' || d.id)
-  WHERE d."requestedAt" IS NOT NULL AND d."requestedAt" <= d.fin
-    AND (d.status = 'pending' OR "M_FUNC_dans_periode"(d."decidedAt", d.debut, d.fin)) $$;
+  SELECT pt."pointId", pt."cycleLinkId", pt.payload ->> 'lineId', pt.sorte, pt.groupe,
+         pt.payload ->> 'lineKind', pt.payload ->> 'operationId', pt.payload ->> 'recurrenceId',
+         (pt.payload ->> 'occurrenceDate')::date, pt.payload ->> 'budgetId',
+         coalesce(pt.payload ->> 'direction', 'charge'), pt.payload ->> 'label',
+         pt."datePrevue", pt.montant, NULL::date, NULL::bigint,
+         pt.payload ->> 'costCenterId', pt.payload ->> 'standardCostCenter',
+         pt.payload ->> 'categoryId', pt.payload ->> 'taskId', pt.statut, pt.etat,
+         CASE WHEN pt.etat = 'closed' THEN pt.statut END, pt."deferTo",
+         pt.payload ->> 'decisionKind', pt."decisionId", pt.herite, NULL::bigint, false
+  FROM "M_EXT_2_points"(profil, jour) pt $$;
 
 CREATE OR REPLACE FUNCTION "FUNC_CL_cloture"(profil text, jour date)
 RETURNS TABLE (id text, phase text, "periodKey" text, "nextKey" text, total integer, ouverts integer, clos integer,

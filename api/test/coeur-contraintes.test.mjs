@@ -44,7 +44,7 @@ test('cœur PG · 38 FK composites multi-tenant, uniques métier, CHECKs et hygi
       'fk_CL_bpm_compositions_budgetId',
       'fk_CL_bpm_compositions_patrimoineId',
       'fk_CL_bpm_compositions_coreProjectId',
-      'fk_M_cycle_links_bpmCompositionId',
+      'fk_M_cycle_links_budgetId',
       'fk_M_cycles_cycleLinkId',
       'fk_M_closures_cycleLinkId',
       'fk_M_closures_budgetId',
@@ -94,8 +94,8 @@ test('cœur PG · 38 FK composites multi-tenant, uniques métier, CHECKs et hygi
       VALUES ('cap_1', 'usr_a', 1, 'pat_1', 50000, '2026-11-30', 'closure', 'clo_1');
       INSERT INTO "M_cycles" (id, user_id, revision, "cycleLinkId", "periodKey", "periodStart", "periodEnd", rank)
       VALUES ('cyp_1', 'usr_a', 1, 'cyc_1', '2026-11', '2026-11-01', '2026-11-30', 1);
-      INSERT INTO "M_cycle_links" (id, user_id, revision, "bpmCompositionId", state, frequency, "anchorDay")
-      VALUES ('cyc_1', 'usr_a', 1, 'bpm_1', 'active', 'monthly', 1);
+      INSERT INTO "M_cycle_links" (id, user_id, revision, "budgetId", state, frequency, "anchorDay")
+      VALUES ('cyc_1', 'usr_a', 1, 'bud_life', 'active', 'monthly', 1);
       INSERT INTO "CL_bpm_compositions" (id, user_id, revision, "budgetId", "patrimoineId", "coreProjectId")
       VALUES ('bpm_1', 'usr_a', 1, 'bud_life', 'pat_1', 'prj_life');
       INSERT INTO "PT_life_goals" (id, user_id, revision, "patrimoineId", "coreProjectId", type, "targetTodayCents")

@@ -53,7 +53,7 @@ export async function createSocle({ pgUrl, modules, faultInjection = false, part
   socle.store.withinSystem = (fn) => runWithRuntime(socle.runtime, () => origWithinSystem(fn));
   socle.store.mutate = (fn, opts) => runWithRuntime(socle.runtime, () => origMutate(fn, opts));
   socle.data = socle.store;
-  socle.om = new ObjectManager({ registry, store: socle.store, faultInjection });
+  socle.om = new ObjectManager({ registry, store: socle.store, faultInjection, socle });
   socle.inspector = new Inspector(socle);
   // L'état se lit avec un contexte explicite : `socle.stateOf(ctx)` (vue du user de ctx, sinon vue complète).
   // `socle.state` reste la vue complète des scripts et des tests, refusée pendant une requête.

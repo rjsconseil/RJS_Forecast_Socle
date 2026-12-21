@@ -4,7 +4,7 @@
 // Les valeurs d'origine reprennent le lore (docs/LORE-BPM.md) et les règles validées par Roosevelt (1/12/2026).
 // Les mots refusés d'un mot (au singulier comme au pluriel) et les verbes écartés sont contrôlés dans les sources
 // par `npm run vocabulaire`.
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { fail } from '../m_erreurs.mjs';
 import { CLE_GENERIQUE, cleDeMot, cleEnVigueur, cleGenerique } from '../../../../shared/moteur/m_texte.mjs';
 
@@ -14,7 +14,10 @@ export const VERBES_PARAMETER = 'vocabulaire.verbes';
 // Le dictionnaire du socle d'origine (mots, clés stables, genres) est une donnée de RJSF Texte Management :
 // api/src/socle/rjsf-texte/contenus/standard/dictionnaire-du-socle.json, lu aussi par le site. Les valeurs d'origine reprennent le lore
 // (docs/LORE-BPM.md) et les règles validées par Roosevelt (1/12/2026).
-const DICTIONNAIRE = JSON.parse(readFileSync(new URL('../../../../shared/rjsf-texte/dictionnaire-du-socle.json', import.meta.url), 'utf8'));
+const DICTIONNAIRE_URL = new URL('../../../../shared/rjsf-texte/dictionnaire-du-socle.json', import.meta.url);
+const DICTIONNAIRE = existsSync(DICTIONNAIRE_URL)
+  ? JSON.parse(readFileSync(DICTIONNAIRE_URL, 'utf8'))
+  : { familles: [], mots: [], clesRenommees: {} };
 
 /** Familles des mots, dans l'ordre de la page (colonne de gauche). */
 export const FAMILLES_DE_MOTS = DICTIONNAIRE.familles;

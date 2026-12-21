@@ -15,7 +15,7 @@ import { createBilans } from './bilans.mjs';
 import { createMeteo } from './meteo.mjs';
 import { seuilOf } from '../../moteur/m_reglages/m_seuils.mjs';
 import { createCalendarSources } from './calendar-sources.mjs';
-import { closuresOf, compositionOf, cycleOf, cyclePeriodsOf } from './composition.mjs';
+import { closureSnapshotOf, closuresOf, compositionOf, cycleOf, cyclePeriodsOf } from './composition.mjs';
 import { ensureCyclePeriods } from './cycle-ids.mjs';
 import { DEFAULT_DASHBOARD, METRICS, RESULT_METRIC } from './metrics.mjs';
 import { BPM_MIGRATIONS } from './migrations.mjs';
@@ -39,6 +39,86 @@ export default {
   // Lectures nommées : chaque lot calculé par la base, déclaré ici (socle/data/lectures.mjs).
   lectures: bpmLectures,
   consommationsLectures: bpmConsommationsLectures,
+  // Pistons d'admission M_EXT_0_points vers l'organe moteur M7 (`M_EXT_2_points`, DAG étage 0).
+  M_EXT_sql: [
+    {
+      bus: 'M_EXT_0_points',
+      tablesRequises: ['M_cycle_links', 'CL_bpm_compositions', 'MB_budgets', 'MP_core_projects', 'M_envelopes', 'MQ_operations'],
+      sql: `SELECT l.user_id, l.id AS lien_id, NULL::text AS periode_cle,
+                   coalesce(o."recurrenceId" || '@' || to_char(o."occurrenceDate", 'YYYY-MM-DD'), o.id) AS point_id,
+                   'line'::text AS sorte,
+                   CASE WHEN (b.id <> m."budgetId") THEN 'projects' WHEN o.direction = 'income' THEN 'income' ELSE 'charges' END AS groupe,
+                   'skipped'::text AS statut,
+                   o."amountCents" AS montant,
+                   o.date AS date_prevue,
+                   NULL::text AS decision_id,
+                   jsonb_build_object(
+                     'lineId', o.id, 'lineKind', 'operation', 'operationId', o.id,
+                     'recurrenceId', o."recurrenceId", 'occurrenceDate', to_char(o."occurrenceDate", 'YYYY-MM-DD'),
+                     'budgetId', o."budgetId", 'direction', o.direction, 'label', o.label,
+                     'costCenterId', o."costCenterId", 'standardCostCenter', o."standardCostCenter",
+                     'categoryId', o."categoryId", 'taskId', o."taskId",
+                     'herite', (o."carriedFromLineId" IS NOT NULL)
+                   ) AS payload
+            FROM "M_cycle_links" l
+            JOIN "CL_bpm_compositions" m ON (m.user_id, m."budgetId") = (l.user_id, l."budgetId")
+            JOIN "MB_budgets" b ON b.user_id = l.user_id
+            LEFT JOIN "MP_core_projects" p ON (p.user_id, p.id) = (b.user_id, b."coreProjectId")
+            LEFT JOIN "M_envelopes" e ON (e.user_id, e.id) = (p.user_id, p."envelopeId")
+            JOIN "MQ_operations" o ON (o.user_id, o."budgetId") = (b.user_id, b.id)
+            WHERE l.state = 'active'
+              AND (b.id = m."budgetId"
+                   OR (b.role = 'standard' AND b."parentBudgetId" = m."budgetId"
+                       AND e."amountCents" IS NOT NULL AND e."allocationDate" IS NOT NULL))
+              AND o.status = 'cancelled' AND o."cancelledFrom" = 'planned' AND o."carriedToPeriodKey" IS NULL
+              AND coalesce(o."cancelReason", '') NOT LIKE 'Reportée%'
+              AND o.date IS NOT NULL
+              AND (b.id = m."budgetId" OR coalesce(o."fundingSource", o."plannedFundingSource", e."fundingSource", 'cycle') <> 'patrimoine')`,
+    },
+    {
+      bus: 'M_EXT_0_points',
+      tablesRequises: ['M_cycle_links', 'CL_bpm_compositions', 'MB_budgets', 'MP_core_projects', 'M_envelope_overruns'],
+      sql: `SELECT l.user_id, l.id AS lien_id, NULL::text AS periode_cle,
+                   'overrun:' || x.id AS point_id,
+                   'decision'::text AS sorte, 'decisions'::text AS groupe,
+                   CASE WHEN x.status = 'pending' THEN 'awaiting' ELSE x.status END AS statut,
+                   x."amountCents" AS montant, x."requestedAt" AS date_prevue, x.id AS decision_id,
+                   jsonb_build_object(
+                     'budgetId', b.id,
+                     'taskId', CASE WHEN x."requesterType" = 'task' THEN x."requesterId" END,
+                     'decisionKind', 'overrun',
+                     'decidedAt', to_char(x."decidedAt", 'YYYY-MM-DD')
+                   ) AS payload
+            FROM "M_cycle_links" l
+            JOIN "CL_bpm_compositions" m ON (m.user_id, m."budgetId") = (l.user_id, l."budgetId")
+            JOIN "MB_budgets" b ON b.user_id = l.user_id AND b.role = 'standard' AND b."parentBudgetId" = m."budgetId"
+            JOIN "MP_core_projects" p ON (p.user_id, p.id) = (b.user_id, b."coreProjectId") AND p."envelopeId" IS NOT NULL
+            JOIN "M_envelope_overruns" x ON (x.user_id, x."envelopeId") = (p.user_id, p."envelopeId")
+            WHERE l.state = 'active'`,
+    },
+    {
+      bus: 'M_EXT_0_points',
+      tablesRequises: ['M_cycle_links', 'CL_bpm_compositions', 'MB_budgets', 'MP_core_projects', 'M_envelope_requests'],
+      sql: `SELECT l.user_id, l.id AS lien_id, NULL::text AS periode_cle,
+                   'request:' || x.id AS point_id,
+                   'decision'::text AS sorte, 'decisions'::text AS groupe,
+                   CASE WHEN x.status = 'pending' THEN 'awaiting' ELSE x.status END AS statut,
+                   x."amountCents" AS montant, x."requestedAt" AS date_prevue, x.id AS decision_id,
+                   jsonb_build_object(
+                     'budgetId', b.id,
+                     'taskId', x."requesterId",
+                     'decisionKind', 'request',
+                     'decidedAt', to_char(x."decidedAt", 'YYYY-MM-DD')
+                   ) AS payload
+            FROM "M_cycle_links" l
+            JOIN "CL_bpm_compositions" m ON (m.user_id, m."budgetId") = (l.user_id, l."budgetId")
+            JOIN "MB_budgets" b ON b.user_id = l.user_id AND b.role = 'standard' AND b."parentBudgetId" = m."budgetId"
+            JOIN "MP_core_projects" p ON (p.user_id, p.id) = (b.user_id, b."coreProjectId") AND p."envelopeId" IS NOT NULL
+            JOIN "M_envelope_requests" x ON (x.user_id, x."envelopeId") = (p.user_id, p."envelopeId")
+             AND x."overrunId" IS NULL AND x."requesterType" = 'task'
+            WHERE l.state = 'active'`,
+    },
+  ],
   label: 'Budget/Patrimoine Management',
   level: 3,
   dependsOn: ['users', 'core', 'budget', 'patrimoine', 'calendar', 'financement'],
@@ -51,7 +131,7 @@ export default {
       label: 'Composition BPM',
       references: { budgetId: { kind: 'budget', required: true }, patrimoineId: { kind: 'patrimoine', required: true }, coreProjectId: { kind: 'coreProject', required: true } },
     },
-    cycleLink: { collection: 'cycleLinks', prefix: 'cyc', label: 'Liaison de cycle', references: { bpmCompositionId: { kind: 'bpmComposition', required: true } } },
+    cycleLink: { collection: 'cycleLinks', prefix: 'cyc', label: 'Liaison de cycle', references: { budgetId: { kind: 'budget', required: true } } },
     // Un cycle ouvert (table CL_cycles) : son identifiant ID_CYCLE (MMMAA_NNNNN), attribué une fois à l'ouverture.
     cyclePeriod: { collection: 'cycles', prefix: 'cyp', label: 'Cycle', references: { cycleLinkId: { kind: 'cycleLink', required: true } } },
     closure: {
@@ -146,11 +226,25 @@ export default {
       return out;
     }
 
-    /** Vue d'une clôture ; son ID_CYCLE est celui qu'elle a gardé, sinon celui du cycle enregistré (clôture antérieure à l'ID). */
+    /** Vue d'une clôture ; projette aussi l'instantané figé `M_snapshots` (`calculation`, `figures`, `bilan`, `journey`, patrimoine). */
     function closureView(c, state = null) {
       const idCycle = c.idCycle ?? (state ? cyclePeriodsOf(state, c.cycleLinkId).get(c.periodKey)?.idCycle : null) ?? null;
       const capsCents = c.capsFrozen ? closureCapsMapOf(state, c.id) : (c.capsCents ?? {});
-      return { ...c, idCycle, capsCents, result: euros(c.resultCents) };
+      const snap = closureSnapshotOf(state, c);
+      return {
+        ...c,
+        ...(snap?.stockBeforeCents !== undefined ? { stockBeforeCents: snap.stockBeforeCents } : {}),
+        ...(snap?.stockAfterCents !== undefined ? { stockAfterCents: snap.stockAfterCents } : {}),
+        ...(snap?.projectsCents !== undefined ? { projectsCents: snap.projectsCents } : {}),
+        ...(snap?.withdrawnCents !== undefined ? { withdrawnCents: snap.withdrawnCents } : {}),
+        ...(snap?.calculation !== undefined ? { calculation: snap.calculation } : {}),
+        ...(snap?.figures !== undefined ? { figures: snap.figures } : {}),
+        ...(snap?.bilan !== undefined ? { bilan: snap.bilan } : {}),
+        ...(snap?.journey !== undefined ? { journey: snap.journey } : {}),
+        idCycle,
+        capsCents,
+        result: euros(c.resultCents),
+      };
     }
 
     /**
@@ -162,11 +256,14 @@ export default {
       const mctx = metricContext(state, userId, socle, { periodKey });
       const closure = mctx.period?.closureId ? om.get(state, 'closure', mctx.period.closureId) : null;
       if (!closure) return { figures: metrics.evaluateMany(mctx, keys), comparison: [], recorded: false };
+      const snap = closureSnapshotOf(state, closure);
+      const snapFigures = snap?.figures ?? closure.figures;
+      const snapCalc = snap?.calculation ?? closure.calculation;
       const figures = {};
       const comparison = [];
       for (const k of keys) {
         const current = metrics.evaluate(mctx, k);
-        const stored = closure.figures?.[k] ?? (k === RESULT_METRIC ? legacyResultFigure(closure, current) : null);
+        const stored = snapFigures?.[k] ?? (k === RESULT_METRIC ? legacyResultFigure(closure, current, snapCalc) : null);
         if (stored) {
           figures[k] = { ...stored, recorded: true, recordedAt: closure.createdAt, closureId: closure.id };
           if (stored.value !== current.value || stored.formula !== current.formula) {
@@ -206,6 +303,7 @@ export default {
       cycleState,
       closuresOf,
       closureCapsMapOf,
+      closureSnapshotOf,
     });
 
     // Projets de la vie : budget attribué, ventilation, dépassements, retours (voir projects.mjs).
@@ -239,6 +337,11 @@ export default {
       // Le cycle clos et celui que sa clôture lance sont enregistrés avec leur ID_CYCLE (CL_cycles).
       ensureCyclePeriods(tx, socle, cycle, { upToIndex: period.index + 1 });
       const frozenCaps = socle.modules.budget.capsMapOf(tx.before, comp.budgetId);
+      const calculation = { metric: RESULT_METRIC, formula: result.formula, parameter: result.parameter, explanation: result.explanation, inputs: result.inputs.map((i) => ({ name: i.name, label: i.label, value: i.value })) };
+      const stockBeforeCents = cents(preview.stockBefore);
+      const stockAfterCents = bilan.patrimoine?.stockAfterCents ?? null;
+      const projectsCents = bilan.patrimoine?.projectsCents ?? 0;
+      const withdrawnCents = bilan.patrimoine?.withdrawnCents ?? 0;
       const closure = om.create(tx, 'closure', {
         cycleLinkId: cycle.id,
         idCycle: cyclePeriodsOf(tx.draft, cycle.id).get(period.key)?.idCycle ?? null,
@@ -251,33 +354,35 @@ export default {
         periodEnd: period.end,
         resultCents,
         budgetBalanceAfterCents: 0,
-        calculation: { metric: RESULT_METRIC, formula: result.formula, parameter: result.parameter, explanation: result.explanation, inputs: result.inputs.map((i) => ({ name: i.name, label: i.label, value: i.value })) },
-        // Instantané de tous les chiffres de la période à la clôture (C01) : formules, révisions, valeurs, sources.
-        figures,
-        stockBeforeCents: cents(preview.stockBefore),
         sourceOperationIds,
-        // Plafonds des postes figés à la clôture dans CL_closure_caps (indicateur booléen sur la clôture).
+        // Plafonds des postes figés à la clôture dans M_snapshot_items (indicateur booléen sur la clôture).
         capsFrozen: true,
-        // Colonnes scalaires du bilan figé (exploitées directement par le SQL sans parser le JSONB).
+        // Colonnes scalaires financières de la clôture ; les instantanés métier/patrimoine vivent dans M_snapshots.
         bilanRecorded: true,
         capitalizedCents: bilan.patrimoine?.capitalizedCents ?? resultCents,
-        projectsCents: bilan.patrimoine?.projectsCents ?? 0,
-        withdrawnCents: bilan.patrimoine?.withdrawnCents ?? 0,
         receivedCents: bilan.flows?.receivedCents ?? 0,
         spentCents: bilan.flows?.spentCents ?? 0,
-        stockAfterCents: bilan.patrimoine?.stockAfterCents ?? null,
         deferredCount: journey?.deferred?.length ?? 0,
         // Épargne visée figée à la clôture : le cycle se juge partout sur elle, même si elle change ensuite.
         savingsTargetCents: bilan.flows.savingsTargetCents,
-        // Bilan du cycle (faits et faits marquants), figé à la clôture.
-        bilan,
-        ...(journey ? { journey } : {}),
       });
       M_EXT_L_figer(tx, {
         id: closure.id,
         scope: 'closure',
         entityId: closure.id,
-        payload: { cycleLinkId: cycle.id, periodKey: period.key, resultCents },
+        payload: {
+          cycleLinkId: cycle.id,
+          periodKey: period.key,
+          resultCents,
+          stockBeforeCents,
+          stockAfterCents,
+          projectsCents,
+          withdrawnCents,
+          calculation,
+          figures,
+          bilan,
+          ...(journey ? { journey } : {}),
+        },
         items: [
           ...Object.entries(frozenCaps).map(([costCenterRef, capCents], idx) => ({
             kind: 'cap',

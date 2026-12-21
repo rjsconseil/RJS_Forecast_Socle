@@ -32,7 +32,7 @@ export const BPM_MIGRATIONS = [
             changes.push(`${c.id} : coreProjectId = ${c.coreProjectId}`);
           }
           if (!cycleOf(draft, c.id)) {
-            const cycle = socle.om.create(tx, 'cycleLink', { bpmCompositionId: c.id, ...cycleFields({ anchorDay: null, startDate: null }) }, { userId: c.userId });
+            const cycle = socle.om.create(tx, 'cycleLink', { budgetId: c.budgetId, ...cycleFields({ anchorDay: null, startDate: null }) }, { userId: c.userId });
             changes.push(`${cycle.id} : liaison de cycle à configurer pour ${c.id}`);
           }
         }

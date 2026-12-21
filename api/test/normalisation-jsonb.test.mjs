@@ -136,17 +136,21 @@ test('normalisation JSONB · rechargerDepuis migre sans perte une base F5 pré-n
   await installer(ancienne.url);
   await avecClient(ancienne.url, async (c) => {
     await c.query(`
+      DROP VIEW IF EXISTS "M_EXT_0_points" CASCADE;
       DROP TABLE "M_budget_caps", "M_closing_decisions" CASCADE;
       ALTER TABLE "MB_budgets"
         DROP COLUMN "savingsTargetCents", DROP COLUMN "surplusTargetCents", DROP COLUMN "surplusPeriods", DROP COLUMN "surplusStartKey",
         ADD COLUMN "capsCents" jsonb, ADD COLUMN "pendingCapRefs" jsonb, ADD COLUMN "removedCapRefs" jsonb, ADD COLUMN objectives jsonb;
       ALTER TABLE "M_closures"
-        DROP COLUMN "capsFrozen", DROP COLUMN "bilanRecorded", DROP COLUMN "capitalizedCents", DROP COLUMN "projectsCents",
-        DROP COLUMN "withdrawnCents", DROP COLUMN "receivedCents", DROP COLUMN "spentCents", DROP COLUMN "stockAfterCents", DROP COLUMN "deferredCount",
+        DROP COLUMN "capsFrozen", DROP COLUMN "bilanRecorded", DROP COLUMN "capitalizedCents",
+        DROP COLUMN "receivedCents", DROP COLUMN "spentCents", DROP COLUMN "deferredCount",
         DROP COLUMN "sourceOperationIds",
         ADD COLUMN "sourceOperationIds" jsonb,
-        ADD COLUMN "capsCents" jsonb;
-      ALTER TABLE "M_cycle_links" ADD COLUMN "closingPlan" jsonb;
+        ADD COLUMN "stockBeforeCents" bigint,
+        ADD COLUMN "capsCents" jsonb,
+        ADD COLUMN bilan jsonb,
+        ADD COLUMN journey jsonb;
+      ALTER TABLE "M_cycle_links" ADD COLUMN "bpmCompositionId" text, ADD COLUMN "closingPlan" jsonb;
       ALTER TABLE "MQ_operations"
         DROP COLUMN "carriedFromLineId", DROP COLUMN "carriedFromDate", DROP COLUMN "carriedFromPeriodKey",
         DROP COLUMN "carriedFromToPeriodKey", DROP COLUMN "carriedToPeriodKey", DROP COLUMN "carriedToDate",
@@ -210,7 +214,9 @@ test('normalisation JSONB · rechargerDepuis migre sans perte une base F5 pré-n
     budgetObjectives: 1,
     closureCaps: 1,
     closureProjects: 1,
+    closurePayloads: 1,
     closureSnapshots: 1,
+    cycleLinksBudget: 1,
     closingDecisions: 2,
     operationsCarried: 2,
     patrimoineProjection: 1,
@@ -229,12 +235,22 @@ test('normalisation JSONB · rechargerDepuis migre sans perte une base F5 pré-n
     const { rows: [b] } = await c.query(`SELECT "savingsTargetCents", "surplusTargetCents", "surplusPeriods", "surplusStartKey" FROM "MB_budgets" WHERE id = 'bud_1'`);
     assert.deepEqual(b, { savingsTargetCents: '40000', surplusTargetCents: '180000', surplusPeriods: 6, surplusStartKey: '2026-11' });
 
-    const { rows: [clo] } = await c.query(`SELECT "capsFrozen", "bilanRecorded", "capitalizedCents", "projectsCents", "withdrawnCents", "receivedCents", "spentCents", "stockAfterCents", "deferredCount", "savingsTargetCents", "sourceOperationIds" FROM "M_closures" WHERE id = 'clo_1'`);
+    const { rows: [clLink] } = await c.query(`SELECT "budgetId" FROM "M_cycle_links" WHERE id = 'cyc_1'`);
+    assert.equal(clLink.budgetId, 'bud_1', 'M_cycle_links.budgetId migré depuis bpmCompositionId');
+
+    const { rows: [clo] } = await c.query(`SELECT "capsFrozen", "bilanRecorded", "capitalizedCents", "receivedCents", "spentCents", "deferredCount", "savingsTargetCents", "sourceOperationIds" FROM "M_closures" WHERE id = 'clo_1'`);
     assert.deepEqual(clo, {
-      capsFrozen: true, bilanRecorded: true, capitalizedCents: '55000', projectsCents: '12000', withdrawnCents: '3000',
-      receivedCents: '250000', spentCents: '195000', stockAfterCents: '155000', deferredCount: 2, savingsTargetCents: '40000',
+      capsFrozen: true, bilanRecorded: true, capitalizedCents: '55000',
+      receivedCents: '250000', spentCents: '195000', deferredCount: 2, savingsTargetCents: '40000',
       sourceOperationIds: ['op_a', 'op_b'],
     });
+    const { rows: [snap] } = await c.query(`SELECT payload FROM "M_snapshots" WHERE id = 'clo_1'`);
+    assert.equal(snap.payload.stockBeforeCents, 100000);
+    assert.equal(snap.payload.stockAfterCents, 155000);
+    assert.equal(snap.payload.projectsCents, 12000);
+    assert.equal(snap.payload.withdrawnCents, 3000);
+    assert.equal(snap.payload.bilan.flows.receivedCents, 250000);
+    assert.equal(snap.payload.journey.deferred.length, 2);
 
     const { rows: clcps } = await c.query(`SELECT item_key AS "costCenterRef", (payload ->> 'capCents') AS "capCents" FROM "M_snapshot_items" WHERE snapshot_id = 'clo_1' AND kind = 'cap'`);
     assert.deepEqual(clcps, [{ costCenterRef: 'std:logement', capCents: '88000' }]);
@@ -302,4 +318,97 @@ test('normalisation JSONB · rechargerDepuis migre sans perte une base F5 pré-n
     installer(bloquee.url, { recharger: (client, plan) => rechargerDepuis(neuve.url, client, plan) }),
     /M_closures\.colonneInconnue porte 1 valeur/,
   );
+});
+
+test('V3-L2 · répétition générale de migration V2 (M_closures 35 cols + bpmCompositionId + FN_abandons) → V3-L2 sans perte', async (t) => {
+  const v2 = await ouvrirBaseEssai({ installer: false });
+  const v3 = await ouvrirBaseEssai({ installer: false });
+  t.after(async () => { await Promise.allSettled([v2.supprimer(), v3.supprimer()]); });
+
+  // Simule une base V2 vivante (état exact de `main` avant V3-L2) :
+  //   - M_cycle_links avec bpmCompositionId rempli et budgetId NULL ;
+  //   - M_closures avec les 9 colonnes retirées (calculation, figures, bilan, journey, stockBefore/After, projects/withdrawn, projectChargesCents) ;
+  //   - M_snapshots déjà présent avec payload minimal { cycleLinkId, periodKey, resultCents } + M_snapshot_items ;
+  //   - table de détail historique FN_abandons (au lieu de M_envelope_abandonments).
+  await installer(v2.url);
+  await avecClient(v2.url, async (c) => {
+    await c.query(`
+      ALTER TABLE "M_cycle_links" ADD COLUMN "bpmCompositionId" text, ADD COLUMN "patrimoineId" text, ADD COLUMN "cycleId" text;
+      ALTER TABLE "M_closures"
+        ADD COLUMN "stockBeforeCents" bigint, ADD COLUMN "stockAfterCents" bigint,
+        ADD COLUMN "projectsCents" bigint, ADD COLUMN "withdrawnCents" bigint, ADD COLUMN "projectChargesCents" bigint,
+        ADD COLUMN calculation jsonb, ADD COLUMN figures jsonb, ADD COLUMN bilan jsonb, ADD COLUMN journey jsonb;
+      ALTER TABLE "M_envelope_abandonments" RENAME TO "FN_abandons";
+      INSERT INTO "M_partitions" (user_id, revision, updated_at) VALUES ('', 1, '2026-12-01T00:00:00Z'), ('usr_v2', 4, '2026-12-01T00:00:00Z');
+      INSERT INTO "M_store" (key, value) VALUES ('schemaVersion', '"socle-store/0.6"'), ('migrations', '[]');
+      INSERT INTO "SY_users" (id, user_id, revision, label, "userType") VALUES ('usr_v2', 'usr_v2', 1, 'Roosevelt', 'individuel');
+      INSERT INTO "MP_core_projects" (id, user_id, revision, title) VALUES ('prj_v2', 'usr_v2', 1, 'Projet de vie');
+      INSERT INTO "MB_budgets" (id, user_id, revision, role, name, "coreProjectId") VALUES ('bud_v2', 'usr_v2', 1, 'life', 'Projet de vie', 'prj_v2');
+      INSERT INTO "PT_patrimoines" (id, user_id, revision, "coreProjectId", "principalBudgetId", "openingStockCents") VALUES ('pat_v2', 'usr_v2', 1, 'prj_v2', 'bud_v2', 100000);
+      INSERT INTO "CL_bpm_compositions" (id, user_id, revision, "budgetId", "patrimoineId", "coreProjectId") VALUES ('bpm_v2', 'usr_v2', 1, 'bud_v2', 'pat_v2', 'prj_v2');
+      INSERT INTO "M_cycle_links" (id, user_id, revision, "bpmCompositionId", "budgetId", state, frequency, "anchorDay", "startDate")
+      VALUES ('cyc_v2', 'usr_v2', 1, 'bpm_v2', NULL, 'active', 'monthly', 1, '2026-10-01');
+      INSERT INTO "PT_capitalizations" (id, user_id, revision, "patrimoineId", "amountCents", date, label, "sourceKind", "sourceId")
+      VALUES ('cap_v2', 'usr_v2', 1, 'pat_v2', 42000, '2026-10-31', 'Résultat Octobre 2026', 'closure', 'clo_v2');
+      INSERT INTO "M_closures" (
+        id, user_id, revision, "cycleLinkId", "budgetId", "patrimoineId", "capitalizationId",
+        "periodKey", "periodLabel", "periodStart", "periodEnd", "resultCents",
+        "capsFrozen", "bilanRecorded", "capitalizedCents", "receivedCents", "spentCents", "deferredCount",
+        "stockBeforeCents", "stockAfterCents", "projectsCents", "withdrawnCents",
+        calculation, figures, bilan, journey
+      ) VALUES (
+        'clo_v2', 'usr_v2', 1, 'cyc_v2', 'bud_v2', 'pat_v2', 'cap_v2',
+        '2026-10', 'Octobre 2026', '2026-10-01', '2026-10-31', 42000,
+        true, true, 42000, 200000, 158000, 1,
+        100000, 142000, 15000, 5000,
+        '{"formula":"bpm.revenus - bpm.charges"}'::jsonb,
+        '{"bpm.resultatPeriode":{"value":420,"formula":"bpm.revenus - bpm.charges"}}'::jsonb,
+        '{"flows":{"receivedCents":200000,"spentCents":158000},"patrimoine":{"capitalizedCents":42000,"projectsCents":15000,"withdrawnCents":5000,"stockAfterCents":142000}}'::jsonb,
+        '{"deferred":[{"pointId":"op_1"}],"finalizedAt":"2026-11-01"}'::jsonb
+      );
+      INSERT INTO "M_snapshots" (id, user_id, scope, entity_id, payload)
+      VALUES ('clo_v2', 'usr_v2', 'closure', 'clo_v2', '{"cycleLinkId":"cyc_v2","periodKey":"2026-10","resultCents":42000}'::jsonb);
+      INSERT INTO "M_snapshot_items" (snapshot_id, user_id, kind, item_key, rang, payload)
+      VALUES ('clo_v2', 'usr_v2', 'cap', 'std:logement', 1, '{"capCents":80000}'::jsonb);
+      INSERT INTO "M_envelopes" (id, user_id, revision, "targetType", "fundingSource", "amountCents", "allocationDate", status, "abandonedAt")
+      VALUES ('env_v2', 'usr_v2', 2, 'coreProject', 'cycle', 50000, '2026-10-01', 'abandoned', '2026-10-20');
+      INSERT INTO "FN_abandons" (parent_id, regime, "allocationBeforeCents", "allocationAfterCents", "releasedCents", nuls)
+      VALUES ('env_v2', true, 50000, 10000, 40000, ARRAY[]::text[]);
+    `);
+  });
+
+  const cr = await installer(v3.url, { recharger: (client, plan) => rechargerDepuis(v2.url, client, plan) });
+  assert.equal(cr.garantiesNonValidees, 0);
+  assert.deepEqual(cr.recharge.laissees, []);
+  assert.equal(cr.recharge.tablesRenommees?.FN_abandons, 'M_envelope_abandonments');
+  assert.equal(cr.recharge.normalisationJsonb?.cycleLinksBudget, 1);
+  assert.equal(cr.recharge.normalisationJsonb?.closurePayloads, 1);
+
+  const socle = await createSocle({ pgUrl: v3.url, modules: SOCLE_MODULES });
+  try {
+    await socle.store.within('usr_v2', () => {
+      const st = socle.stateOf({ userId: 'usr_v2' });
+      assert.equal(st.cycleLinks.cyc_v2.budgetId, 'bud_v2');
+      assert.equal(st.envelopes.env_v2.abandonment.releasedCents, 40000);
+      assert.equal(st.closures.clo_v2.bilan, undefined);
+      const snap = st.m_snapshots.clo_v2.payload;
+      assert.equal(snap.calculation.formula, 'bpm.revenus - bpm.charges');
+      assert.equal(snap.figures['bpm.resultatPeriode'].value, 420);
+      assert.equal(snap.bilan.flows.receivedCents, 200000);
+      assert.equal(snap.journey.finalizedAt, '2026-11-01');
+      assert.equal(snap.stockBeforeCents, 100000);
+      assert.equal(snap.stockAfterCents, 142000);
+      assert.equal(snap.projectsCents, 15000);
+      assert.equal(snap.withdrawnCents, 5000);
+      // Lecture BPM end-to-end sur la base migrée (bilan figé + figures figées dans M_snapshots)
+      const fig = socle.modules.bpm.figure({ userId: 'usr_v2' }, 'bpm.resultatPeriode', { periodKey: '2026-10' });
+      assert.equal(fig.recorded, true);
+      assert.equal(fig.value, 420);
+      const detail = socle.modules.bpm.bilans.detail({ userId: 'usr_v2' }, '2026-10').bilan;
+      assert.equal(detail.source, 'enregistré');
+      assert.equal(detail.flows.receivedCents, 200000);
+    });
+  } finally {
+    await socle.close();
+  }
 });

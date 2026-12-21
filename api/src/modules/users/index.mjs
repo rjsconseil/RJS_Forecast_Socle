@@ -3,7 +3,7 @@
 // composition initiale enregistrée par le niveau applicatif (BPM) : tout ou rien.
 import { fail } from '../../moteur/m_erreurs.mjs';
 import { tous } from '../../moteur/m_stockage/m_index_memoire.mjs';
-import { expectedRevisionOf, text } from '../../moteur/m_validation.mjs';
+import { text } from '../../moteur/m_validation.mjs';
 import { hashPassword, normalizeLogin, verifyDecoy, verifyPassword } from '../../moteur/m_services/m_auth.mjs';
 
 const userTypesOf = (socle, state) => socle.parameters.value(state, 'users.types');
@@ -115,17 +115,21 @@ export default {
       },
 
       updateUser(ctx, id, input) {
-        return om.command('updateUser', ctx, input, (tx) => {
-          const u = om.owned(tx.draft, 'user', id, tx.userId);
-          om.checkRevision(u, expectedRevisionOf(input));
-          const patch = {};
-          if ('label' in input) patch.label = text('label', input.label, { required: true, max: 120 });
-          if ('userType' in input) {
-            if (!userTypesOf(socle, tx.draft).some((t) => t.key === input.userType)) fail('VALIDATION', "Type d'utilisateur inconnu.", { field: 'userType' });
-            patch.userType = input.userType;
-          }
-          om.update(tx, u, patch);
-          return { userId: u.id };
+        return om.M_EXT_L_muter('updateUser', ctx, input, {
+          kind: 'user',
+          mode: 'update',
+          id,
+          expectedRevision: true,
+          fields: (tx) => {
+            const patch = {};
+            if ('label' in input) patch.label = text('label', input.label, { required: true, max: 120 });
+            if ('userType' in input) {
+              if (!userTypesOf(socle, tx.draft).some((t) => t.key === input.userType)) fail('VALIDATION', "Type d'utilisateur inconnu.", { field: 'userType' });
+              patch.userType = input.userType;
+            }
+            return patch;
+          },
+          apres: (_tx, u) => ({ userId: u.id }),
         });
       },
 

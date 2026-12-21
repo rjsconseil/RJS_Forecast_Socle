@@ -66,12 +66,12 @@ LEFT JOIN "MP_tasks" t ON (t.user_id,t.id)=(r.user_id,r."taskId");
 -- incomplète (cycle ouvert avant la composition, par exemple).
 CREATE OR REPLACE VIEW "VIEW_CL_cycles" AS
 SELECT c.user_id,c.id,c."cycleLinkId",c."idCycle",c."periodKey",c."periodStart",c."periodEnd",
-       c."openedAt",c."closedAt",l."bpmCompositionId",m."coreProjectId",m."budgetId",m."patrimoineId",
+       c."openedAt",c."closedAt",m.id AS "bpmCompositionId",m."coreProjectId",coalesce(l."budgetId",m."budgetId") AS "budgetId",m."patrimoineId",
        b.name AS "budgetName",p.label AS wealth_label
 FROM "M_cycles" c
 LEFT JOIN "M_cycle_links" l ON (l.user_id,l.id)=(c.user_id,c."cycleLinkId")
-LEFT JOIN "CL_bpm_compositions" m ON (m.user_id,m.id)=(l.user_id,l."bpmCompositionId")
-LEFT JOIN "MB_budgets" b ON (b.user_id,b.id)=(m.user_id,m."budgetId")
+LEFT JOIN "CL_bpm_compositions" m ON (m.user_id,m."budgetId")=(l.user_id,l."budgetId")
+LEFT JOIN "MB_budgets" b ON (b.user_id,b.id)=(l.user_id,coalesce(l."budgetId",m."budgetId"))
 LEFT JOIN "PT_patrimoines" p ON (p.user_id,p.id)=(m.user_id,m."patrimoineId");
 
 -- Clôtures. Une clôture verse le résultat du cycle au patrimoine par une capitalisation : on la rapproche de

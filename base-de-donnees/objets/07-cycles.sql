@@ -34,10 +34,10 @@ RETURNS TABLE ("cycleLinkId" text, vie text, "patrimoineId" text, ancrage intege
                ouvert integer, phase text, "clotureRang" integer, retard integer, "aCloturer" integer,
                "ouvertDepuis" date, "ouvertJusqua" date)
 LANGUAGE sql STABLE PARALLEL SAFE ROWS 2 AS $$
-  SELECT c."cycleLinkId", m."budgetId", m."patrimoineId", c.ancrage, c.premier, c.courant, c.ouvert,
+  SELECT c."cycleLinkId", c."budgetId", m."patrimoineId", c.ancrage, c.premier, c.courant, c.ouvert,
          c.phase, c."clotureRang", c.retard, c."aCloturer", c."ouvertDepuis", c."ouvertJusqua"
   FROM "M_FUNC_cycle_cadre"(profil, jour) c
-  JOIN "CL_bpm_compositions" m ON (m.user_id, m.id) = (profil, c."bpmCompositionId") $$;
+  JOIN "CL_bpm_compositions" m ON (m.user_id, m."budgetId") = (profil, c."budgetId") $$;
 
 -- Cadre unique des périodes lisibles du cycle actif (joint aux clôtures `M_closures`).
 CREATE OR REPLACE FUNCTION "FUNC_CL_cadre_periodes"(profil text, jour date, limite integer DEFAULT NULL)
@@ -55,13 +55,16 @@ LANGUAGE sql STABLE PARALLEL SAFE ROWS 24 AS $$
               ELSE 'current' END,
          c."ouvertDepuis", c."ouvertJusqua", c."aCloturer",
          k.id, k."resultCents", coalesce(k."capsFrozen", false), coalesce(k."bilanRecorded", false),
-         k."capitalizedCents", k."projectsCents", k."withdrawnCents", k."receivedCents", k."spentCents"
+         k."capitalizedCents", (s.payload ->> 'projectsCents')::bigint, (s.payload ->> 'withdrawnCents')::bigint,
+         k."receivedCents", k."spentCents"
   FROM "FUNC_CL_liaisons_cadre"(profil, jour) c
   CROSS JOIN LATERAL generate_series(
     greatest(c.premier, CASE WHEN limite IS NULL THEN c.premier ELSE c.courant - limite + 1 END),
     c.courant) AS p(rang)
   LEFT JOIN "M_closures" k
-    ON (k.user_id, k."cycleLinkId", k."periodKey") = (profil, c."cycleLinkId", "M_FUNC_periode_cle"(p.rang)) $$;
+    ON (k.user_id, k."cycleLinkId", k."periodKey") = (profil, c."cycleLinkId", "M_FUNC_periode_cle"(p.rang))
+  LEFT JOIN "M_snapshots" s
+    ON (s.user_id, s.scope, s.entity_id) = (profil, 'closure', k.id) $$;
 
 CALL "M_PROC_declarer_procedure"('CL', 'periodes', 10, '07-cycles.sql',
   p_lecture => 'periodes', p_id_expr => 'f."cycleLinkId" || ''@'' || f."periodKey"', p_ordre_resultat => 'id');
