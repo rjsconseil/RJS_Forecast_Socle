@@ -8,16 +8,20 @@ CALL "M_PROC_declarer_traitement"(
            "plannedCents" bigint, "engagedCents" bigint, "capCents" bigint, "marginCents" bigint,
            "periodCapCents" bigint, "periodMarginCents" bigint, "usedPct" double precision, "sharePct" double precision)$$,
   $q$
-    WITH p AS (
+    WITH p AS MATERIALIZED (
       SELECT c."periodKey", c."periodStart", c."periodEnd", c.vie, c."closureId" AS cloture, c."capsFrozen"
       FROM "FUNC_CL_cadre_periodes"($1, $2) c
     ),
-    x AS (
-      SELECT p."periodKey", CASE WHEN r."projectCharge" THEN 1 ELSE 0 END AS groupe, r."realizedDate" AS d, r.label,
-             r.direction, r."costCenterRef" AS ref, r."realizedCents" AS regle, o."amountCents" AS prevu,
-             1 AS est_regle, 0 AS est_ouvert, 0 AS est_non_realise
+    lr AS MATERIALIZED (
+      SELECT p."periodKey", r.id, r."projectCharge", r."realizedDate", r.label, r.direction, r."costCenterRef", r."realizedCents"
       FROM p CROSS JOIN LATERAL "FUNC_MB_lignes_reglees"($1, p.vie, p."periodStart", p."periodEnd") r
-      JOIN "MQ_operations" o ON (o.user_id, o.id) = ($1, r.id)
+    ),
+    x AS MATERIALIZED (
+      SELECT lr."periodKey", CASE WHEN lr."projectCharge" THEN 1 ELSE 0 END AS groupe, lr."realizedDate" AS d, lr.label,
+             lr.direction, lr."costCenterRef" AS ref, lr."realizedCents" AS regle, o."amountCents" AS prevu,
+             1 AS est_regle, 0 AS est_ouvert, 0 AS est_non_realise
+      FROM lr
+      JOIN "MQ_operations" o ON (o.user_id, o.id) = ($1, lr.id)
       UNION ALL
       SELECT p."periodKey", 2, e."plannedDate", e.label, e.direction,
              "FUNC_MB_ref_poste"(e."costCenterId", e."standardCostCenter"), NULL, e."plannedCents",
@@ -25,9 +29,19 @@ CALL "M_PROC_declarer_traitement"(
       FROM p CROSS JOIN LATERAL "FUNC_MB_echeances"($1, p."periodStart", p."periodEnd", $2) e
       WHERE e."budgetId" = p.vie AND NOT e.settled
     ),
-    k AS (
+    k AS MATERIALIZED (
       SELECT ref, key AS cle, label AS libelle, direction AS sens, standard AS std, ordre
       FROM "FUNC_MB_postes_profil"($1, NULL)
+    ),
+    live_pf AS MATERIALIZED (
+      SELECT v.vie, pf.ref, pf."capCents"
+      FROM (SELECT DISTINCT vie FROM p) v
+      CROSS JOIN LATERAL "M_EXT_2_plafonds"($1, v.vie, NULL) pf
+    ),
+    per_pf AS MATERIALIZED (
+      SELECT p."periodKey", pf.ref, pf."capCents"
+      FROM p
+      CROSS JOIN LATERAL "M_EXT_2_plafonds"($1, p.vie, CASE WHEN p."capsFrozen" THEN p.cloture END) pf
     ),
     r AS (
       SELECT x."periodKey", x.ref, x.direction,
@@ -37,11 +51,11 @@ CALL "M_PROC_declarer_traitement"(
       GROUP BY x."periodKey", x.ref, x.direction
     ),
     q AS (
-      SELECT p."periodKey", k.ref, k.cle, k.sens, k.libelle, k.std, true AS connu, k.ordre, p.vie, p.cloture, p."capsFrozen"
+      SELECT p."periodKey", k.ref, k.cle, k.sens, k.libelle, k.std, true AS connu, k.ordre, p.vie
       FROM p CROSS JOIN k
       UNION ALL
       SELECT r."periodKey", r.ref, replace(r.ref, 'std:', ''), r.direction, replace(r.ref, 'std:', '') || ' (retiré)',
-             r.ref LIKE 'std:%', false, r.ordre, p.vie, p.cloture, p."capsFrozen"
+             r.ref LIKE 'std:%', false, r.ordre, p.vie
       FROM r JOIN p ON p."periodKey" = r."periodKey"
     ),
     m AS (
@@ -53,8 +67,8 @@ CALL "M_PROC_declarer_traitement"(
              CASE WHEN q.sens = 'charge' THEN live."capCents" END AS plafond,
              CASE WHEN q.sens = 'charge' THEN pf."capCents" END AS plafond_periode
       FROM q
-      LEFT JOIN LATERAL "M_EXT_2_plafonds"($1, q.vie, NULL) live ON q.sens = 'charge' AND live.ref = q.ref
-      LEFT JOIN LATERAL "M_EXT_2_plafonds"($1, q.vie, CASE WHEN q."capsFrozen" THEN q.cloture END) pf ON q.sens = 'charge' AND pf.ref = q.ref
+      LEFT JOIN live_pf live ON q.sens = 'charge' AND live.vie = q.vie AND live.ref = q.ref
+      LEFT JOIN per_pf pf ON q.sens = 'charge' AND pf."periodKey" = q."periodKey" AND pf.ref = q.ref
       LEFT JOIN x ON (x."periodKey", x.ref, x.direction) = (q."periodKey", q.ref, q.sens)
       GROUP BY q."periodKey", q.ref, q.cle, q.sens, q.libelle, q.std, q.connu, q.ordre, live."capCents", pf."capCents"
     ),

@@ -6,7 +6,7 @@
 CREATE OR REPLACE FUNCTION "M_FUNC_cycle_periodes"(profil text, jour date)
 RETURNS TABLE ("cycleLinkId" text, "periodKey" text, "periodStart" date, "periodEnd" date, rank integer,
                "idCycle" text, "opened" boolean, "current" boolean)
-LANGUAGE sql STABLE PARALLEL SAFE AS $$
+LANGUAGE sql STABLE PARALLEL SAFE ROWS 24 AS $$
   SELECT l.id, "M_FUNC_periode_cle"(p.rang), "M_FUNC_periode_debut"(p.rang, l."anchorDay"),
          "M_FUNC_periode_fin"(p.rang, l."anchorDay"), p.rang - b.premier + 1,
          coalesce(c."idCycle", "M_FUNC_id_cycle"(p.rang, b.premier)), c.id IS NOT NULL, p.rang = b.courant

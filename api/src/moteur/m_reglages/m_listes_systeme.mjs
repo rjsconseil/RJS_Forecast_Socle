@@ -7,12 +7,12 @@
 // de code s'ajoute ici, sans autre écriture.
 import { fail } from '../m_erreurs.mjs';
 import { currentRuntime, m_cacheParametre } from '../m_contexte.mjs';
-import { CATALOGUE_LISTES } from '../../../../shared/moteur/m_listes.mjs';
+import { LISTES_PUBLIQUES } from '../../../../shared/moteur/m_listes.mjs';
 
 const v = (cle, libelle) => ({ cle, libelle });
 
 /** Référence vivante aux listes système enregistrées dans `shared/moteur/m_listes.mjs`. */
-export const LISTES_SYSTEME = CATALOGUE_LISTES;
+export const LISTES_SYSTEME = LISTES_PUBLIQUES;
 
 export const LISTE_PREFIX = 'liste.';
 const parametre = (key) => LISTE_PREFIX + key;

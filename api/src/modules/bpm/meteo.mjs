@@ -11,6 +11,7 @@ import { addDays } from '../budget/api.mjs';
 import { plural } from './format.mjs';
 import { listeSysteme } from '../../moteur/m_reglages/m_listes_systeme.mjs';
 import { centsInsecables } from '../../moteur/m_reglages/m_format_chiffres.mjs';
+import { m_agregerSignaux, m_pireSante } from '../../moteur/m_services/m_signaux.mjs';
 import { agregat } from '../../produit/calculs/index.mjs';
 
 /** Montant signé d'un flux : une entrée en positif, une dépense en négatif. */
@@ -65,15 +66,11 @@ function meteoDuCycle({ receivedCents, spentCents, resultCents }, vise, seuil) {
 }
 
 /** La météo d'un ensemble de signaux, d'après la règle (`orage` : nombre d'alertes qui fait l'orage). */
-export function weatherOf(signals, orage = METEO_SEUILS.meteoOrage) {
-  const count = (h) => signals.filter((s) => s.health === h).length;
-  const counts = { ok: count('ok'), watch: count('watch'), alert: count('alert'), unknown: count('unknown') };
-  const key = counts.alert >= orage ? 'orage' : counts.alert > 0 ? 'nuages' : counts.watch + counts.unknown > 0 ? 'eclaircies' : 'soleil';
-  return { ...WEATHERS[key], counts };
-}
+export const weatherOf = (signals, orage = METEO_SEUILS.meteoOrage) =>
+  m_agregerSignaux(signals, { seuilCritique: orage, niveaux: WEATHERS });
 
 const signal = (key, label, health, figure, text, link, action, extra = {}) => ({ key, label, health, healthLabel: HEALTH_LABEL[health], figure, text, link, action, ...extra });
-const worst = (...hs) => ['alert', 'watch', 'unknown', 'ok'].find((h) => hs.includes(h)) ?? 'ok';
+const worst = (...hs) => m_pireSante(hs);
 
 /**
  * @param bpm les lectures du module BPM : life, projects, bilans, reads

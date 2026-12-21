@@ -1,0 +1,105 @@
+# Architecture du Moteur Unifié (`M_`) et Transmission (`M_EXT_`)
+
+Ce document est la référence permanente des règles de nommage, d'isolation, de transmission et de compression du moteur
+technique de RJS Forecast (refonte V2 — organes **`M1` à `M10`**, décisions **A1 à A8**).
+
+---
+
+## 1. Règle de nommage absolue (`M_` / `m_`) — Décision A1
+
+Pour identifier mécaniquement tout organe appartenant au moteur technique (par simple tri alphabétique dans PostgreSQL
+ou par expression régulière dans le code) :
+
+- **Préfixe absolu `M_`** (en SQL : tables, vues, fonctions, procédures, déclencheurs, index moteur ; en JS : classes,
+  constantes et leviers/extensions `M_EXT_*`). **Ce préfixe surpasse les préfixes de sorte (`FUNC_`, `PROC_`, `VIEW_`,
+  `TRIG_`)** :
+  - Tables moteur : `M_tables`, `M_versions`, `M_traitements`, `M_procedures`, `M_snapshots`, `M_snapshot_items`,
+    `M_envelopes`, `M_envelope_requests`, `M_envelope_overruns`, `M_envelope_returns`, `M_cycle_links`, `M_cycles`,
+    `M_closures`, `M_closing_decisions`, `M_budget_caps`, `M_calendar_preferences` ;
+  - Fonctions / procédures / vues / triggers moteur : `M_FUNC_*`, `M_PROC_*`, `M_VIEW_*`, `M_TRIG_*` ;
+  - Pistons & leviers de transmission : `M_EXT_*`.
+- **Préfixe `m_`** en JavaScript : fichiers, fonctions et variables propres au moteur dans `api/src/moteur/`,
+  `shared/moteur/` et `base-de-donnees/moteur/`.
+- **Interdiction stricte hors périmètre moteur** : aucun objet SQL métier, aucun fichier, aucune variable ou identifiant
+  custom hors périmètre moteur ne peut commencer par `M_` ou `m_` (hormis les noms standards des langages et les
+  expressions autorisées `M_EXT_*`).
+- **Isolation stricte (Règle 4)** : `api/src/moteur/` et `shared/moteur/` n'importent **jamais** `api/src/modules/`,
+  `api/src/produit/` ni `shared/produit/`.
+- **Garde-fou statique & runtime** : `npm run controle:moteur -- --verifier` ([controle-moteur.mjs](../../scripts/controle-moteur.mjs))
+  et la garde runtime de `Registry` ([m_registre.mjs](../../api/src/moteur/m_registre.mjs)) bloquent toute violation.
+
+---
+
+## 2. Schéma PostgreSQL unique (`current_schema()`) — Décision A2
+
+Tous les objets du moteur (`M_*`, `M_FUNC_*`, `M_PROC_*`, `M_VIEW_*`, `M_EXT_*`) vivent dans le **même schéma courant**
+que les tables métier (`MQ_`, `MP_`, `MB_`, `PT_`, `CL_`, `REG_`, `SY_`, `AA_*`). Le schéma `outils` a été supprimé :
+l'isolation visuelle et logique du moteur est entièrement assurée par le préfixe `M_`.
+
+---
+
+## 3. Grammaire à 3 niveaux de la transmission (`M_EXT_`)
+
+Les extensions `M_EXT_` constituent les **pistons de transmission** qui relient le moteur agnostique aux middlewares N2
+et applications N3 :
+
+| Niveau | Syntaxe | Rôle | Exemples actifs |
+| --- | --- | --- | --- |
+| **1. Bus racine** | `M_EXT_<bus>` | Point d'entrée SQL racine ou contrat de haut niveau | `M_EXT_sql` (déclaration de branche module) |
+| **2. Étages DAG** | `M_EXT_<0-9>_<nom>` | Pipeline SQL ordonné ; **règle DAG statique `j < k`** vérifiée par `m_extensions_sql.mjs` | **Étage 0 (admission)** : `M_EXT_0_mouvements`, `M_EXT_0_series`, `M_EXT_0_elements`, `M_EXT_0_liens_enveloppes`, `M_EXT_0_evenements`, `M_EXT_0_points`, `M_EXT_0_taxonomie`<br>**Étage 1 (projection)** : `M_EXT_1_flux`, `M_EXT_1_taxonomie`<br>**Étage 2 (agrégation)** : `M_EXT_2_enveloppes`, `M_EXT_2_points`, `M_EXT_2_plafonds` |
+| **3. Extensions typées JS** | `M_EXT_<C\|G\|H\|T\|L>_<Nom>` | Contrats, gardes, hooks, traducteurs et leviers d'écriture atomiques | **`C` (Contrat/Schéma)** : `M_EXT_C_schema`, `M_EXT_C_contratsEtage0`<br>**`G` (Garde)** : `M_EXT_G_*`<br>**`H` (Hook)** : `M_EXT_H_*`<br>**`T` (Traducteur N2)** : `M_EXT_T_enveloppe`, `M_EXT_T_enveloppeProjet`<br>**`L` (Levier atomique)** : `M_EXT_L_muter`, `M_EXT_L_figer`, `M_EXT_L_reporter`, `M_EXT_L_cloturer`, `M_EXT_L_plafond` |
+
+Lorsqu'aucun module métier ne branche d'admission sur un bus `M_EXT_0_*` (cas d'un moteur nu), `m_compilerExtensionsSql`
+compile automatiquement une vue vide correctement typée (`SELECT NULL::<type> AS <col>, ... WHERE false`), permettant à
+tous les organes moteur de démarrer et répondre sans erreur.
+
+---
+
+## 4. Cartographie des 10 organes du moteur (`M1` → `M10`)
+
+| Organe | Périmètre | SQL (`base-de-donnees/moteur/`) | JS partagé (`shared/moteur/`) | JS serveur (`api/src/moteur/`) |
+| --- | --- | --- | --- | --- |
+| **M1** | Noyau, registre, portée P1–P6, contexte, erreurs, validation, horloge | `m_tables.mjs`, `m_noyau.sql` | — | `m_index`, `m_registre`, `m_portee`, `m_contexte`, `m_principes`, `m_erreurs`, `m_validation`, `m_horloge` |
+| **M2** | Stockage partitionné PG, ACID, brouillons CoW, `M_versions` O(1), rechargement | `m_installer.mjs`, `m_recharger.mjs`, `m_schema.mjs`, `m_base_essai.mjs`, `m_version.mjs` | — | `m_stockage/*` (`m_sgbd`, `m_gestionnaire`, `m_changements`, `m_brouillon`, `m_payload`, `m_ecrans`, `m_catalogues`, `m_schemas`, `m_tables_noms`, `m_index_memoire`) |
+| **M3** | Object Management, commandes idempotentes, inspecteur, leviers `M_EXT_L_muter` | `M_objet_meta`, `M_details`, `M_VIEW_orphelins`, `M_VIEW_garanties` | `m_etats`, `m_diagnostics`, `m_listes`, `m_cibles`, `m_flux` | `m_objets/{m_om,m_inspecteur}.mjs` |
+| **M4** | Calculs, pré-compilateur `@formule`, procédures auto-générées, réglages & RBAC | `M_traitements`, `M_procedures`, `M_formules`, `M_reglages`, `M_PROC_declarer_*` | `m_formules`, `m_formules_sql` | `m_reglages/*`, `m_lectures/*` |
+| **M5** | HTTP, authentification, SSE, applications autonomes, RJSF Texte, introspection | `m_extensions_sql.mjs` | `m_texte` | `m_services/{m_http,m_auth,m_applications,m_manifeste,m_sections,m_journal_log,m_prometheus}.mjs`, `m_texte/*`, `m_introspection/*` |
+| **M6** | Temps civil UTC, cadences, récurrences O(1) et calendrier paramétrable | `m_temps.sql` (`M_FUNC_occurrences`, `M_EXT_1_flux`, `M_VIEW_calendrier`) | `m_temps.mjs` | `m_services/m_calendrier/*` |
+| **M7** | Cycles ancrés, clôture atomique, reports, journal et instantanés figés (`M_snapshots`) | `m_cycles_clotures.sql` (`M_FUNC_cycle_*`, `M_EXT_2_points`), `M_snapshots` / `M_snapshot_items`, `M_PROC_figer_instantane` | — | `m_cycles/{m_periodes,m_snapshots,m_cloture}.mjs` |
+| **M8** | Enveloppes, demandes, dépassements, retours & traducteur `M_EXT_T_enveloppe` | `m_enveloppes.sql` (`M_FUNC_enveloppe_*`, `M_EXT_2_enveloppes`), `M_envelopes`, `M_envelope_*` | — | `m_enveloppes/m_regles.mjs` |
+| **M9** | Taxonomie hybride, plafonds Live-or-Frozen `M_budget_caps` et primitives grand-livre | `m_primitives.sql` (`M_FUNC_flux_signe`, `M_FUNC_ecart_prevu_realise`, `M_FUNC_jauge_niveau`, `M_FUNC_tendance_glissante`), `m_plafonds.sql` (`M_EXT_1_taxonomie`, `M_EXT_2_plafonds`) | — | `m_services/m_plafonds.mjs` |
+| **M10** | Hiérarchie parent ← enfants, simulateur de trajectoire composée, signaux & parcours | — | — | `m_services/{m_hierarchie,m_simulateur,m_signaux}.mjs` |
+
+---
+
+## 5. Innovations de performance et de compression (A3 à A7)
+
+1. **Invalidation O(1) par `M_versions`** : chaque table gérée reçoit des triggers statement-level (`M_TRIG_ver_ins/upd/del/trunc`)
+   incrémentant un compteur `(user_id, table_name)` dans `M_versions`. Le calcul d'empreinte d'une procédure lit uniquement
+   quelques lignes de `M_versions` (plus aucun scan `md5(string_agg(...))` ni aucune table `<SEC>_ent_*`).
+2. **Pré-compilateur `@formule` (`M_traitements`)** : les fonctions de calcul contenant `@formule(...)`, `@somme(...)` ou
+   `@somme_filtre(...)` sont compilées en fonctions natives `LANGUAGE sql STABLE` (planifiées directement par PostgreSQL
+   sans `EXECUTE format(...)` dynamique). Un trigger sur `M_formules` et `REG_parameters` recompile automatiquement les
+   seuls traitements impactés dès qu'une formule est modifiée en administration.
+3. **Auto-génération des procédures (`M_PROC_declarer_procedure`)** : un seul appel génère la table `<SEC>_res_<traitement>`,
+   la procédure enveloppe `PROC_<SEC>_<traitement>`, le lot `PROC_<SEC>_lot`, la lecture nommée `M_lectures` et le graphe
+   vivant `M_procedures.tablesVersionnees` (le fichier statique `shared/dependances-lectures.json` a été supprimé).
+4. **Instantanés figés Live-or-Frozen (`M_snapshots` / `M_snapshot_items`)** : le levier ACID `M_EXT_L_figer(tx, ...)`
+   persiste atomiquement l'instantané au `COMMIT` (via `M_PROC_figer_instantane`), le rend immédiatement lisible en mémoire
+   (`m_lireInstantane`, `m_lignesInstantane`) et en SQL (`M_FUNC_instantane_lignes`, `M_EXT_2_plafonds`), supprimant les
+   tables redondantes `CL_closure_caps` et `CL_closure_projects`.
+5. **Preuve d'agnosticisme total** : `m_installerAutonome` + `m_creerMoteur` démarrent le moteur à nu sur une application
+   tierce (« Atelier de réparation ») sans aucune table ni module RJS Forecast, prouvé de bout en bout par
+   [moteur-autonome.test.mjs](../../api/test/moteur-autonome.test.mjs) sur les 10 organes `M1` → `M10`.
+
+---
+
+## 6. Rechargement sans perte des bases vivantes (`m_recharger.mjs`)
+
+`M_RENOMMAGES_TABLES` dans [m_tables.mjs](../../base-de-donnees/moteur/m_tables.mjs) et les migrations déclaratives
+([normalisation-jsonb.mjs](../../base-de-donnees/installation/migrations/normalisation-jsonb.mjs),
+[financement-fn.mjs](../../base-de-donnees/installation/migrations/financement-fn.mjs),
+[s5b-objets.mjs](../../base-de-donnees/installation/migrations/s5b-objets.mjs)) assurent la mise à jour atomique et
+vérifiée (compte + empreinte MD5 + réécriture `M_objet_meta.table_name`) depuis toute base antérieure :
+`PARAM_* → M_*`, `MQ_calendar_preferences → M_calendar_preferences`, `FN_* → M_*`, `CL_{cycle_links,cycles,closures,closing_decisions} → M_*`,
+`CL_closure_{caps,projects} → M_snapshots / M_snapshot_items`, `MB_budget_caps → M_budget_caps`.

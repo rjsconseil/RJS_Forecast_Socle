@@ -491,6 +491,9 @@ BEGIN
 
     v_corps := "M_FUNC_resoudre_macros_formule"(t.modele);
     v_opts := CASE WHEN length(btrim(coalesce(t.options, ''))) > 0 THEN ' ' || btrim(t.options) ELSE '' END;
+    IF position('jit' IN lower(v_opts)) = 0 THEN
+      v_opts := v_opts || ' SET jit = off';
+    END IF;
     EXECUTE format(
       'CREATE OR REPLACE FUNCTION %I(%s) RETURNS %s LANGUAGE sql STABLE%s AS $m_c$/* m_hash:%s */' || E'\n' || '%s $m_c$',
       t.nom, t.args, t.retour, v_opts, coalesce(v_hash, ''), v_corps
@@ -1057,13 +1060,14 @@ LANGUAGE sql STABLE AS $$
 
 CREATE OR REPLACE PROCEDURE "M_PROC_figer_instantane"(
   p_id text, p_profil text, p_scope text, p_entity_id text,
-  p_payload jsonb DEFAULT '{}'::jsonb, p_items jsonb DEFAULT '[]'::jsonb)
+  p_payload jsonb DEFAULT '{}'::jsonb, p_items jsonb DEFAULT '[]'::jsonb,
+  p_frozen_at timestamptz DEFAULT now())
 LANGUAGE plpgsql AS $$
 BEGIN
   INSERT INTO "M_snapshots" (id, user_id, scope, entity_id, frozen_at, payload)
-  VALUES (p_id, p_profil, p_scope, p_entity_id, now(), coalesce(p_payload, '{}'::jsonb))
+  VALUES (p_id, p_profil, p_scope, p_entity_id, coalesce(p_frozen_at, now()), coalesce(p_payload, '{}'::jsonb))
   ON CONFLICT (user_id, scope, entity_id) DO UPDATE SET
-    frozen_at = now(),
+    frozen_at = EXCLUDED.frozen_at,
     payload = EXCLUDED.payload;
 
   DELETE FROM "M_snapshot_items" WHERE snapshot_id = p_id;

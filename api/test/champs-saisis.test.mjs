@@ -2,6 +2,7 @@
 // d'entrée du serveur, avec son nom, sa description, ses valeurs possibles et les écrans qui la demandent.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import '../src/produit/champs.mjs';
 import {
   argumentsDeLAppel, champDeLArgument, champDuDictionnaire, optionsDe, registreDesSaisies, SAISIES, valeursDuTableau, valeursPossibles,
 } from '../src/moteur/m_reglages/m_champs_saisis.mjs';

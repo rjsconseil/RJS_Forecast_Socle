@@ -1,5 +1,15 @@
 # RJS Forecast — Architecture de référence
 
+> **Refonte Moteur Unifié V2 (`M_` / `M_EXT_`, 21 décembre 2026)** : extraction et assemblage des **10 organes moteur
+> (`M1` à `M10`)** 100 % agnostiques des domaines produit sous le préfixe absolu **`M_`** / **`m_`** (schéma unique
+> `current_schema()`, zéro schéma `outils`), transmission 3 niveaux **`M_EXT_`** (`M_EXT_0_*` → `M_EXT_1_*` → `M_EXT_2_*`
+> + extensions typées `M_EXT_{C|G|H|T|L}_*`), invalidation O(1) via `M_versions`, pré-compilateur `@formule` (`M_traitements`
+> → `LANGUAGE sql STABLE`), auto-génération `M_PROC_declarer_procedure`, centralisation des instantanés figés Live-or-Frozen
+> sur `M_snapshots` / `M_snapshot_items` (suppression de `CL_closure_caps` et `CL_closure_projects` ; **36 FK** composites),
+> migration des organes techniques (`M_envelopes`, `M_envelope_*`, `M_cycle_links`, `M_cycles`, `M_closures`,
+> `M_closing_decisions`, `M_budget_caps`, `M_calendar_preferences`), garde-fou `npm run controle:moteur -- --verifier` et
+> preuve d'exécution autonome sur moteur nu (`api/test/moteur-autonome.test.mjs`). Voir [`socle/MOTEUR-M-EXT.md`](socle/MOTEUR-M-EXT.md).
+>
 > **Périmètre et date de vérification** : 19 décembre 2026, reflétant l'état exact du dépôt `RJS_Forecast_Socle` après
 > intégration de la série `3e0d3bc`, des décisions **DEC-01 à DEC-07**, de la remédiation **REV-01 à REV-12**
 > ([`REGISTRE-DECISIONS-ARCHITECTURE.md`](REGISTRE-DECISIONS-ARCHITECTURE.md)), de la bascule des calculs métier en
@@ -243,6 +253,7 @@ fonctions transverses partagées.
 
 ## 11. Documents complémentaires
 
+- [`socle/MOTEUR-M-EXT.md`](socle/MOTEUR-M-EXT.md) — architecture de référence du moteur unifié `M_`, transmission 3 niveaux `M_EXT_`, 10 organes `M1`→`M10` et règles d'isolation (décisions A1–A8).
 - [`ETUDE-ARCHITECTURE-COMPLETE-BASE-A-PRESENTATION.md`](ETUDE-ARCHITECTURE-COMPLETE-BASE-A-PRESENTATION.md) — étude d'architecture complète (v4.0) de la base PostgreSQL aux présentations, mesures et protocole de livraison.
 - [`PROCEDURES.md`](PROCEDURES.md) — règles et mécanisme commun des procédures de calcul en base.
 - [`FORECAST-SQL.md`](FORECAST-SQL.md) & [`FORECAST-CHAMPS.csv`](FORECAST-CHAMPS.csv) — guide SQL, contrôles DBeaver ([`FORECAST-CONTROLES.sql`](FORECAST-CONTROLES.sql)) et dictionnaire du schéma auto-généré (`npm run base:champs`).

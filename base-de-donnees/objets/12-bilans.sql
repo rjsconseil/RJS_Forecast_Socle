@@ -77,12 +77,12 @@ CALL "M_PROC_declarer_traitement"(
   $$TABLE (id text, "periodKey" text, sorte text, rang integer, ref text, label text, "paidCents" bigint,
            "capCents" bigint, "overCents" bigint, projects text[])$$,
   $q$
-    WITH p AS (
+    WITH p AS MATERIALIZED (
       SELECT x."periodKey", x."periodStart", x."periodEnd", x."closureId", x."capsFrozen", x.vie
       FROM "FUNC_CL_cadre_periodes"($1, $2, 36) x
       WHERE NOT x."bilanRecorded"
     ),
-    l AS (
+    l AS MATERIALIZED (
       SELECT p."periodKey", r.id, r."realizedCents" AS cents, r."selectedDate", r.label, r."costCenterRef" AS ref,
              r."costCenterLabel" AS poste, r."projectCharge" AS projet, r."budgetName", r.direction
       FROM p CROSS JOIN LATERAL "FUNC_MB_lignes_reglees"($1, p.vie, p."periodStart", p."periodEnd") r
@@ -112,15 +112,20 @@ CALL "M_PROC_declarer_traitement"(
              g.ref, g.libelle, g.paye, NULL::bigint, NULL::bigint, coalesce(nm.projets, '{}'::text[])
       FROM g LEFT JOIN nm ON (nm."periodKey", nm.ref) = (g."periodKey", g.ref) WHERE g.projet
     ),
-    k AS (
+    k AS MATERIALIZED (
       SELECT ref, label AS libelle, ordre FROM "FUNC_MB_postes_profil"($1, 'charge')
+    ),
+    per_pf AS MATERIALIZED (
+      SELECT p."periodKey", pf.ref, pf."capCents"
+      FROM p
+      CROSS JOIN LATERAL "M_EXT_2_plafonds"($1, p.vie, CASE WHEN p."capsFrozen" THEN p."closureId" END) pf
     ),
     m AS (
       SELECT p."periodKey", k.ref, k.libelle, k.ordre,
              pf."capCents" AS plafond,
              (@somme(budget.paye | montantRegle => o.cents, estEntree => 0))::bigint AS paye
       FROM p CROSS JOIN k
-      LEFT JOIN LATERAL "M_EXT_2_plafonds"($1, p.vie, CASE WHEN p."capsFrozen" THEN p."closureId" END) pf ON pf.ref = k.ref
+      LEFT JOIN per_pf pf ON pf."periodKey" = p."periodKey" AND pf.ref = k.ref
       LEFT JOIN o ON o."periodKey" = p."periodKey" AND o.ref = k.ref
       GROUP BY p."periodKey", k.ref, k.libelle, k.ordre, pf."capCents"
     ),

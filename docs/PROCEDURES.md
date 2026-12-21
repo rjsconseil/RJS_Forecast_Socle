@@ -3,23 +3,24 @@
 Règle de Roosevelt (17/12/2026), obligatoire pour tout nouveau calcul en base et pour chaque migration d'un calcul
 existant. Le garde-fou `npm run controle:procedures -- --verifier` (CI et `npm run check`) la fait respecter.
 
-## Noms des objets (règle permanente du 17/12/2026)
+## Noms des objets (règle permanente, révisée V2 moteur `M_`)
 
-Chaque objet de la base porte **sa sorte, puis sa section** (`MQ`, `MP`, `MB`, `PT`, `CL`, et `FN`, `REG`, `SY`, `PARAM`
-pour le Financement transverse, Réglages, le système et la technique du site) :
+1. **Objets du moteur technique** (schéma courant `current_schema()`, zéro schéma `outils`) : préfixe absolu **`M_`**
+   (`M_FUNC_<nom>`, `M_PROC_<nom>`, `M_VIEW_<nom>`, `M_TRIG_<nom>`, `M_EXT_<bus|etage>_<nom>` et tables `M_*`). Ce
+   préfixe surpasse la sorte ; voir [MOTEUR-M-EXT.md](socle/MOTEUR-M-EXT.md).
+2. **Objets métier de section** (`MQ`, `MP`, `MB`, `PT`, `CL`, `FN`, `REG`, `SY`) : **sa sorte, puis sa section** :
 
 | Sorte | Nom | Exemple |
 |---|---|---|
-| Procédure | `PROC_<SEC>_<traitement>` | `PROC_CL_periodes`, `PROC_CL_lot` |
-| Fonction | `FUNC_<SEC>_<nom>` | `FUNC_MB_moyenne_mensuelle`, `FUNC_CL_periodes_entrees` |
-| Vue | `VIEW_<SEC>_<nom>` | `VIEW_MB_budgets`, `VIEW_PARAM_garanties` |
-| Déclencheur avant écriture | `TRIG_PRE_<SEC>_<nom>` | |
-| Déclencheur après écriture | `TRIG_AFT_<SEC>_<nom>` | |
-| Déclencheur sur mise à jour | `TRIG_UPD_<SEC>_<nom>` | |
-| Boîte à outils commune | `outils."FUNC_<nom>"`, `outils."PROC_<nom>"` (sans section) | `outils."FUNC_empreinte"` |
+| Procédure métier | `PROC_<SEC>_<traitement>` | `PROC_CL_periodes`, `PROC_CL_lot` |
+| Fonction métier | `FUNC_<SEC>_<nom>` | `FUNC_MB_moyenne_mensuelle` |
+| Vue métier | `VIEW_<SEC>_<nom>` | `VIEW_MB_budgets` |
+| Déclencheur métier | `TRIG_{PRE\|AFT\|UPD}_<SEC>_<nom>` | |
+| Moteur technique | `M_{FUNC\|PROC\|VIEW\|TRIG\|EXT}_<nom>` | `M_FUNC_empreinte`, `M_PROC_declarer_procedure`, `M_EXT_2_enveloppes` |
 
 Les noms contiennent des majuscules : en SQL, ils s'écrivent **entre guillemets** (`SELECT … FROM "VIEW_MB_budgets"`).
-Les tables gardent leur nom de section (`MB_budgets`, `CL_ent_periodes`, `PARAM_lancements`).
+Les tables métier gardent leur nom de section (`MB_budgets`, `CL_res_periodes`) ; les tables techniques et organes
+moteur portent le préfixe `M_` (`M_versions`, `M_traitements`, `M_procedures`, `M_empreintes`, `M_lancements`, `M_snapshots`).
 
 ## Principe
 
@@ -53,67 +54,42 @@ FETCH ALL FROM "<unnamed portal 1>";
 COMMIT;
 ```
 
-## Mécanisme
+## Mécanisme (V2 moteur `M_`)
 
-1. **Récupération des entrées** : la fonction `FUNC_<SEC>_<traitement>_entrees(profil)` lit les tables. Les entrées et les
-   paramètres (dont la version du code SQL) donnent une empreinte (`outils."FUNC_empreinte"`). Lorsqu'une famille partage
-   les mêmes entrées entre plusieurs procédures, `outils."FUNC_entrees_famille"` mémoïse leur agrégat md5 dans un GUC
-   transactionnel (`rjs_entrees.<famille>`, isolé par schéma, profil et jeton de lot) en lecture seule ou sous
-   `outils."FUNC_figer_entrees"()`. En mode `'entrees'`, elles sont enregistrées dans `<SEC>_ent_<traitement>` quand la
-   transaction peut écrire.
-2. **Traitement** :
-   - entrées identiques à celles du résultat enregistré (`outils."FUNC_resultat_a_jour"`) : l'écran reçoit directement la
-     table `<SEC>_res_<traitement>` ;
-   - sinon : l'écran reçoit la sortie calculée tout de suite, puis le site relance les procédures recalculées du lot en
-     mode `'enregistrer'`, regroupées dans une transaction `REPEATABLE READ` en arrière-plan (dédupliquées par profil,
-     jour, procédure et empreinte). Entrées, résultat et empreinte sont enregistrés ensemble, sous un verrou
-     (`outils."FUNC_verrou"`) qui évite un double enregistrement.
-3. **Traces et entretien** : `PARAM_empreintes` (dernières entrées et entrées du résultat enregistré, par procédure et
-   profil) et `PARAM_lancements` (chaque lancement `'total'` et `'enregistrer'` : paramètres, mode, empreinte, issue,
-   durée, lignes). Les commandes `npm run base:preparer` et `npm run base:nettoyer`
-   (`outils."PROC_nettoyer_cache"`) permettent respectivement de préchauffer les lots de section à la demande et de
-   purger l'historique de `PARAM_lancements` ainsi que les caches orphelins.
+1. **Invalidation O(1) via `M_versions`** : chaque table gérée dispose de triggers statement-level (`M_TRIG_ver_*`) qui
+   incrémentent un compteur `(user_id, table_name)` dans `M_versions`. `M_FUNC_empreinte_tables` calcule l'empreinte en
+   O(1) à partir des seules tables versionnées découvertes automatiquement par `M_FUNC_graphe_sql` (mémoïsée en GUC
+   transactionnel `m_entrees.<proc>` en lecture seule ou sous `M_FUNC_figer_entrees()`). Aucune table `<SEC>_ent_*`
+   n'est nécessaire.
+2. **Traitement pré-compilé (`M_traitements`)** : les fonctions utilisant des formules administrées sont déclarées via
+   `CALL "M_PROC_declarer_traitement"(...)` avec des macros `@formule(...)`, `@somme(...)`, `@somme_filtre(...)` et
+   pré-compilées en fonctions natives `LANGUAGE sql STABLE`. Toute modification dans `M_formules` ou `REG_parameters`
+   déclenche leur recompilation sélective automatique (`M_TRIG_formules_recompile`).
+3. **Cache et verrouillage** :
+   - empreinte à jour (`M_FUNC_resultat_a_jour`) : l'écran lit directement `<SEC>_res_<traitement>` ;
+   - sinon : la fonction native calcule le résultat immédiatement, puis le site enregistre `<SEC>_res_<traitement>` en
+     arrière-plan (`mode = 'enregistrer'`, transaction `REPEATABLE READ`, verrou consultatif `M_FUNC_verrou`).
+4. **Traces et entretien** : `M_empreintes`, `M_lancements`, `npm run base:preparer` et `npm run base:nettoyer`
+   (`CALL "M_PROC_nettoyer_cache"(...)`).
 
 ## Réglages et formules dans une procédure
 
 Une procédure ne reçoit pas les réglages du site du JavaScript : elle les lit en base, typés
-([m_noyau.sql](../base-de-donnees/moteur/m_noyau.sql)).
+([m_noyau.sql](../base-de-donnees/moteur/m_noyau.sql)) :
 
-- **Réglages** : `outils."FUNC_reglage_entier"(clé, profil)`, `_nombre`, `_texte`, `_booleen` (et `outils."FUNC_reglage"`
-  en jsonb) : la valeur du profil (portée profil), sinon celle du site (`REG_parameters`), sinon l'origine du code, que le
-  site écrit à l'ouverture dans `PARAM_reglages`. Le type est forcé à la lecture : pas de contrôle de type en JavaScript.
-- **Formules de Réglages** (calculs du serveur, `calcul.<clé>`) : `outils."FUNC_formule_appliquee"(clé, noms, expressions)`
-  rend la formule en vigueur en SQL, chaque valeur nommée remplacée par une expression (colonne, paramètre) ; la
-  procédure l'exécute UNE fois sur toutes ses lignes (`EXECUTE format(…)`). `outils."FUNC_calcul"(clé, noms, valeurs)`
-  calcule une valeur seule (arrondi comme le site, `outils."FUNC_arrondi"`). Les traductions SQL sont dans
-  `PARAM_formules` : celles d'origine, écrites à l'ouverture, et celle d'une formule réglée, écrite dans la transaction
-  qui l'enregistre. Même résultat qu'en JavaScript (test de concordance sur toutes les formules).
-- La formule en vigueur (`outils."FUNC_formule_sql"`) et les réglages lus entrent dans les entrées de l'empreinte : un
-  réglage changé invalide le résultat enregistré.
+- **Réglages** : `"M_FUNC_reglage_entier"(clé, profil)`, `_nombre`, `_texte`, `_booleen` (et `"M_FUNC_reglage"` en jsonb),
+  résolus dans l'ordre `REG_profile_parameters` → `REG_parameters` → `M_reglages`.
+- **Formules de Réglages** : pré-compilées via les macros `@formule` / `@somme` / `@somme_filtre` dans `M_traitements`,
+  ou évaluées ponctuellement par `"M_FUNC_calcul"(clé, noms, valeurs)` depuis `M_formules`.
 
 ## Ajouter une procédure
 
-Dans [m_noyau.sql](../base-de-donnees/moteur/m_noyau.sql), sous sa section, ou dans un fichier propre
-à une famille de calculs quand il est gros (par exemple [10-financement-fn.sql](../base-de-donnees/objets/10-financement-fn.sql) ou
-[11-budget.sql](../base-de-donnees/objets/11-budget.sql) ou [12-bilans.sql](../base-de-donnees/objets/12-bilans.sql) ou [13-cloture.sql](../base-de-donnees/objets/13-cloture.sql) ou [14-projet-de-vie.sql](../base-de-donnees/objets/14-projet-de-vie.sql) ou [15-projets-finances.sql](../base-de-donnees/objets/15-projets-finances.sql) ou [16-postes.sql](../base-de-donnees/objets/16-postes.sql) ou [17-perspectives.sql](../base-de-donnees/objets/17-perspectives.sql) ou [18-reglements-cycles.sql](../base-de-donnees/objets/18-reglements-cycles.sql), ajouté à la liste `FICHIERS` de
-l'installateur) :
+Dans un fichier de `base-de-donnees/objets/` (listé dans `FICHIERS` de [m_installer.mjs](../base-de-donnees/moteur/m_installer.mjs)) :
 
-1. tables `<SEC>_ent_<traitement>` et `<SEC>_res_<traitement>` (clé primaire, toutes les colonnes typées) ;
-2. fonction `FUNC_<SEC>_<traitement>_entrees(profil)` (ordre fixe) ; quand plusieurs procédures lisent les mêmes
-   entrées, une fonction commune au nom distinct (ex. `FUNC_CL_bilans_entrees_communes`), que chaque
-   `FUNC_<SEC>_<traitement>_entrees` relit (jamais une fonction qui s'appelle elle-même) ;
-3. procédure `PROC_<SEC>_<traitement>` sur le modèle de `PROC_CL_periodes` (outils."FUNC_mode_valide", "FUNC_empreinte",
-   "FUNC_resultat_a_jour", "FUNC_verrou", "PROC_noter_resultat") ;
-4. l'ajouter au lot `PROC_<SEC>_lot` ;
-5. lecture nommée `CALL "PROC_<SEC>_<traitement>"($1::text,$2::date,$3::text,NULL,NULL,NULL);` dans 03-lectures.sql,
-   déclarée dans le module (nom, clé, pages) ; aucun calcul JavaScript : un brouillon de commande modifié et un
-   aperçu sont relus par la base dans une écriture annulée, au point de la commande où le chiffre est lu (la commande
-   est rejouée avec ces lots, mêmes identifiants) ; une règle lit une lecture sans recevoir le socle par
-   `lectureEnVigueur(state, nom)` ; colonnes lisibles par le site : entiers, décimaux, texte, liste de textes
-   (`text[]`), booléen, jour, horodatage ;
-6. relevés sur la copie (lignes, valeurs, EXPLAIN ANALYZE) ;
-7. la base change : réinstaller puis recharger (voir [base-de-donnees/README.md](../base-de-donnees/README.md)), et
-   retester toute l'installation (les tests installent chacun leur base avec les mêmes scripts).
+1. déclarer la fonction `FUNC_<SEC>_<traitement>(profil text, jour date)` (directement ou via `CALL "M_PROC_declarer_traitement"(...)` si elle utilise des formules) ;
+2. déclarer la procédure en une ligne : `CALL "M_PROC_declarer_procedure"('<SEC>', '<traitement>', <ordre>, '<fichier>.sql', p_lecture => '<nomLecture>')` — génère automatiquement `<SEC>_res_<traitement>`, `PROC_<SEC>_<traitement>`, `PROC_<SEC>_lot`, `M_lectures` et `M_procedures` ;
+3. déclarer la lecture dans le module (`lectures: [{ nom, cle, pages }]`) ;
+4. vérifier avec `npm run controle:procedures -- --verifier` et `npm run controle:moteur -- --verifier`.
 
 Quand un calcul existant (vue ou lecture en `SELECT`) passe en procédure, `npm run controle:procedures -- --abaisser`
 abaisse les plafonds : ils ne peuvent que diminuer.

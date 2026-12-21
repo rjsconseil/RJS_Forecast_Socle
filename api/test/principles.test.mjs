@@ -218,10 +218,10 @@ test('P5 · Données gérées : un schéma par module, une base PostgreSQL rang�
   assert.deepEqual(tables.tasks, ['MP_tasks', 'MP', 'socle']);
   assert.deepEqual(tables.recurrences, ['MB_recurrences', 'MB', 'socle']);
   assert.deepEqual(tables.patrimoines, ['PT_patrimoines', 'PT', 'socle']);
-  assert.deepEqual(tables.envelopes, ['M_envelopes', 'FN', 'socle']);
-  assert.deepEqual(tables.envelopeOverruns, ['M_envelope_overruns', 'FN', 'socle']);
-  assert.deepEqual(tables.envelopeRequests, ['M_envelope_requests', 'FN', 'socle']);
-  assert.deepEqual(tables.envelopeReturns, ['M_envelope_returns', 'FN', 'socle']);
+  assert.deepEqual(tables.envelopes, ['M_envelopes', 'M', 'socle']);
+  assert.deepEqual(tables.envelopeOverruns, ['M_envelope_overruns', 'M', 'socle']);
+  assert.deepEqual(tables.envelopeRequests, ['M_envelope_requests', 'M', 'socle']);
+  assert.deepEqual(tables.envelopeReturns, ['M_envelope_returns', 'M', 'socle']);
   assert.deepEqual(tables.bpmCompositions, ['CL_bpm_compositions', 'CL', 'application.bpm']);
   assert.deepEqual(tables.users, ['SY_users', 'SY', 'socle']);
   const [row] = await sqlEssai(pgUrl, 'SELECT user_id, revision FROM "CL_bpm_compositions" WHERE id = $1', [bundle.bpmCompositionId]);

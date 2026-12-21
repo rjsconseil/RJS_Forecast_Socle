@@ -578,8 +578,8 @@ export class SgbdEngine {
         }
         for (const s of change.snapshots ?? []) {
           await client.query(
-            'CALL "M_PROC_figer_instantane"($1, $2, $3, $4, $5::jsonb, $6::jsonb)',
-            [s.id, user ?? s.userId ?? '', s.scope, s.entityId, JSON.stringify(s.payload ?? {}), JSON.stringify(s.items ?? [])],
+            'CALL "M_PROC_figer_instantane"($1, $2, $3, $4, $5::jsonb, $6::jsonb, $7::timestamptz)',
+            [s.id, user ?? s.userId ?? '', s.scope, s.entityId, JSON.stringify(s.payload ?? {}), JSON.stringify(s.items ?? []), s.frozenAt ?? null],
           );
         }
         for (const derivee of this.ecrituresDerivees) {

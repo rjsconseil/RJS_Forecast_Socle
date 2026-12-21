@@ -28,7 +28,7 @@ le métier utilise `data_id`.
 | Quel flux dans le cycle ? | "VIEW_CL_flux_cycle", "VIEW_MP_imputations" | Les encaissements et dépenses suivent realizedDate. Pour l'imputation, effectiveAccountingDate privilégie accountingDate. |
 | Quel financement des projets ? | "VIEW_MP_projets", "VIEW_MP_taches", "VIEW_MP_depassements" | Les tâches sont agrégées par projet et les dépassements par budget avant rapprochement. |
 | Quelle trace dans le patrimoine ? | "VIEW_CL_clotures", "VIEW_PT_capitalisations", "VIEW_CL_bilans" | Le résultat moins la capitalisation donne transfer_gap_cents. Le cumul suit les capitalisations. Le bilan statistique porte sur le lien de cycle. |
-| Un lien pointe-t-il dans le vide ? | "VIEW_PARAM_orphelins" | Un lien cassé : collection, champ, identifiant de l'objet et identifiant visé introuvable chez le même utilisateur. Aucune ligne = modèle sain. |
+| Un lien pointe-t-il dans le vide ? | "M_VIEW_orphelins" | Un lien cassé : collection, champ, identifiant de l'objet et identifiant visé introuvable chez le même utilisateur. Aucune ligne = modèle sain. |
 
 ## Standard d'accès dans les modules
 
@@ -76,7 +76,7 @@ les fonctions l'appellent par ce nom : changer un filtre à cet endroit change t
 | `"FUNC_MQ_mouvement_compte"(statut)` | le mouvement n'est pas annulé |
 | `"FUNC_MQ_mouvement_regle"(statut)` | le mouvement est réglé |
 | `"FUNC_MB_budget_de_projet"(role)` | le budget est celui d'un projet de la vie |
-| `outils."FUNC_dans_periode"(jour, debut, fin)` | le jour est dans la période, bornes incluses |
+| `"M_FUNC_dans_periode"(jour, debut, fin)` | le jour est dans la période, bornes incluses |
 | `"FUNC_MB_recurrence_annulee"(annulee)` | la récurrence est annulée |
 | `"FUNC_MB_recurrence_active"(annulee, fin, jour)` | la récurrence n'est ni annulée ni terminée au jour donné |
 | `"FUNC_MB_echeance_depassee"(echeance, jour)` | l'échéance est passée au jour donné |
@@ -141,20 +141,23 @@ FROM "FUNC_CL_periodes"('usr_…', current_date) ORDER BY rank;
 Les écrans du cycle (tableau de bord, historique des périodes, horloge du cycle, clôture, bilans, règlements)
 lisent l'identifiant et l'ouverture des périodes par la lecture nommée `periodes`.
 
-## Domaine PARAM_ : le site lui-même
+## Domaine M_ : le moteur technique unifié
 
-Les tables techniques, que personne ne règle à la main, portent le préfixe `PARAM_` (`SY_` ne garde que les comptes,
-`REG_` les réglages) : `PARAM_tables` (tables par section), `PARAM_colonnes` (champs → colonnes), `PARAM_store`
-(versions et état), `PARAM_partitions`, `PARAM_journal` (journal des commandes), `PARAM_limites` (limites de débit),
-`PARAM_objets_sql` (vues, fonctions, procédures, tables et index installés par les fichiers SQL, avec leur fichier et
-la version du code), `PARAM_lectures` (lectures nommées : procédure, paramètres, texte), `PARAM_formules` (formules
-traduites en SQL), `PARAM_reglages` (valeurs d'origine des réglages lus en base), `PARAM_empreintes` et
-`PARAM_lancements` (procédures). Elles sont déclarées dans
-[m_tables.mjs](../base-de-donnees/moteur/m_tables.mjs) et
-[m_noyau.sql](../base-de-donnees/moteur/m_noyau.sql).
+Toutes les tables, fonctions, vues, procédures et pistons du moteur portent le préfixe absolu **`M_`** sur le schéma
+courant (zéro schéma `outils`, zéro table `PARAM_*`) :
+- **Catalogues et infrastructure (`M1`–`M5`)** : `M_tables`, `M_entites`, `M_relations`, `M_colonnes`, `M_details`,
+  `M_objet_meta`, `M_store`, `M_partitions`, `M_journal`, `M_limites`, `M_objets_sql`, `M_lectures`, `M_formules`,
+  `M_reglages`, `M_etats`, `M_transitions`, `M_diagnostics`, `M_listes`, `M_versions`, `M_traitements`, `M_procedures`,
+  `M_empreintes`, `M_lancements` ;
+- **Organes métier-agnostiques (`M6`–`M9`)** : `M_calendar_preferences` (M6), `M_cycle_links`, `M_cycles`, `M_closures`,
+  `M_closing_decisions`, `M_snapshots`, `M_snapshot_items` (M7), `M_envelopes`, `M_envelope_requests`, `M_envelope_overruns`,
+  `M_envelope_returns` (M8), `M_budget_caps` (M9) ;
+- **Transmission SQL (`M_EXT_*`)** : bus d'admission `M_EXT_0_*`, projections `M_EXT_1_*` et agrégations `M_EXT_2_*`.
+
+Voir le guide complet dans [MOTEUR-M-EXT.md](socle/MOTEUR-M-EXT.md).
 
 ```sql
-SELECT sorte, nom, fichier FROM "PARAM_objets_sql" ORDER BY fichier, sorte, nom;
+SELECT sorte, nom, fichier FROM "M_objets_sql" ORDER BY fichier, sorte, nom;
 ```
 
 ## Procédures de calcul

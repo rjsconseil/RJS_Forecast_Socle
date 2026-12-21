@@ -21,6 +21,9 @@ import { M_EXT_T_enveloppe, m_enveloppeEnRegime } from '../src/moteur/m_envelopp
 import { M_EXT_L_figer, m_lignesInstantane, m_lireInstantane } from '../src/moteur/m_cycles/m_snapshots.mjs';
 import { m_idCycleDe, m_periodeContenant } from '../src/moteur/m_cycles/m_periodes.mjs';
 import { m_niveauPlafond } from '../src/moteur/m_services/m_plafonds.mjs';
+import { m_agregerUnites, m_deriverEtatParent } from '../src/moteur/m_services/m_hierarchie.mjs';
+import { m_simulerTrajectoire } from '../src/moteur/m_services/m_simulateur.mjs';
+import { m_agregerSignaux, m_parcoursPriorise } from '../src/moteur/m_services/m_signaux.mjs';
 import { adresseDesEssais } from '../../base-de-donnees/moteur/m_base_essai.mjs';
 
 const moduleAtelier = {
@@ -325,6 +328,22 @@ describe('S05 · Moteur M_ 100 % autonome (zéro module ni table RJS Forecast)',
                "M_FUNC_tendance_glissante"(1200, 900) AS tendance
       `);
       assert.deepEqual(m9Sql, { signe: '-4500', ecart: '500', jauge: 'near', tendance: 'hausse' });
+
+      // 9. Vérifier M10 à nu : hiérarchie parent<-enfants, simulateur composé, agrégateur de signaux/parcours
+      assert.equal(m_deriverEtatParent(['done', 'doing'], {
+        enCours: 'doing', bloque: 'blocked', aFaire: 'todo', estTermine: (s) => s === 'done',
+        raffinementsPartiels: { active: 'toFinish' },
+      }), 'toFinish');
+      assert.equal(m_agregerUnites([{ plannedHours: 2.5, spentHours: 1.5 }]).prevuConnu, 2.5);
+      const sim = m_simulerTrajectoire({
+        startCents: 100000, startYear: 2026, horizonYears: 2, ratePct: 5, inflationPct: 2,
+        contributionCents: 1000, perYear: 12,
+        goals: [{ id: 'g1', label: 'Machine', type: 'achat', date: '2027-06-01', targetTodayCents: 50000 }],
+      });
+      assert.equal(sim.status, 'estimate');
+      assert.equal(sim.goals[0].status, 'funded');
+      assert.equal(m_agregerSignaux([{ health: 'alert' }, { health: 'alert' }]).key, 'orage');
+      assert.equal(m_parcoursPriorise([{ cle: 'a', etat: 'a-jour' }, { cle: 'b', etat: 'a-faire' }], ['b', 'a'], 'a').prochaine, 'b');
 
       await handler.close();
     } finally {

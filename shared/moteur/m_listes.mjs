@@ -1,6 +1,7 @@
 // Moteur pur des listes système (M5). Zéro donnée produit ici : enregistrées via `m_enregistrerCatalogueListes`.
 
 export const CATALOGUE_LISTES = [];
+export const LISTES_PUBLIQUES = [];
 export const CODES_LISTES = {};
 
 const cleCodeListe = (code) => code.replace(/[-.:]([a-zA-Z0-9])/g, (_, c) => c.toUpperCase());
@@ -11,6 +12,12 @@ export function m_enregistrerCatalogueListes(listes) {
   for (const l of listes) {
     if (vues.has(l.key)) continue;
     CATALOGUE_LISTES.push(l);
+    LISTES_PUBLIQUES.push({
+      key: l.key,
+      famille: l.famille,
+      label: l.label,
+      valeurs: l.valeurs.map((x) => ({ cle: x.cle, libelle: x.libelle })),
+    });
     vues.add(l.key);
     CODES_LISTES[l.key] = Object.freeze(Object.fromEntries(l.valeurs.map((x) => [cleCodeListe(x.cle), x.cle])));
   }
