@@ -103,6 +103,10 @@ export class Inspector {
     return checks;
   }
 
+  /**
+   * @param {object} state
+   * @param {{q?:string, kind?:string, scope?:string}} [options]
+   */
   inventory(state, { q, kind, scope } = {}) {
     const checks = this.checks(state);
     const touched = (c) => [...c.ids, ...(c.anomalies ?? []).map((a) => a.id)];

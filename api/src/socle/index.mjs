@@ -185,10 +185,10 @@ export function inPartition(store, services, runtime = null, scope = null) {
 export async function migrate(socle) {
   const from = socle.store.legacySchema;
   if (!from) return null;
-  const steps = socle.registry.collect('migrations').filter((s) => [].concat(s.from).includes(from));
+  const steps = socle.registry.collect('migrations').filter((s) => (Array.isArray(s.from) ? s.from : [s.from]).includes(from));
   return socle.store.mutate((draft) => {
     const now = new Date().toISOString();
-    const tx = { draft, command: `migration ${from} → ${STORE_SCHEMA}`, now, created: [], updated: [], unchanged: false, userId: null, requestKey: null };
+    const tx = { draft, command: `migration ${from} → ${STORE_SCHEMA}`, now, created: /** @type {{id:string}[]} */ ([]), updated: /** @type {{id:string}[]} */ ([]), unchanged: false, userId: null, requestKey: null };
     const applied = steps.map((s) => ({ module: s.module, id: s.id, description: s.description, changes: s.apply(draft, tx, socle) ?? [] }));
     draft.schemaVersion = STORE_SCHEMA;
     const record = { from, to: STORE_SCHEMA, at: now, steps: applied, created: tx.created.map((c) => c.id) };

@@ -49,7 +49,9 @@ export class SgbdEngine {
   static label = 'PostgreSQL (serveur de base de données, plusieurs serveurs, partitions par user)';
   static coded = true;
 
+  /** @type {typeof import('pg') | null} */
   #pg = null;
+  /** @type {import('pg').Client | null} */
   #listener = null;
   #listenerTimer = null;
   #closing = false;
@@ -161,7 +163,7 @@ export class SgbdEngine {
     // Empêche tout crash non géré du processus Node lorsqu'une connexion inactive du pool est coupée par PG/réseau.
     this.pool.on('error', (err) => {
       this.#poolErrors += 1;
-      if (!this.#closing) logEvent('error', 'pg.pool.error', { message: err?.message ?? String(err) });
+      if (!this.#closing) logEvent('error', 'pg.pool.error', { message: err instanceof Error ? err.message : String(err) });
     });
     try {
       await this.#verifierInstallation();
@@ -552,7 +554,7 @@ export class SgbdEngine {
         : JSON.stringify({ revision: change.revision ?? null, userId: change.userId ?? null, clientId: null, module: change.module ?? null, serverId: change.serverId ?? null });
       await this.pool.query('SELECT pg_notify($1, $2)', [this.#notifyChannel, safePayload]);
     } catch (err) {
-      if (!this.#closing) logEvent('warn', 'pg.notify.error', { channel: this.#notifyChannel, message: err?.message ?? String(err) });
+      if (!this.#closing) logEvent('warn', 'pg.notify.error', { channel: this.#notifyChannel, message: err instanceof Error ? err.message : String(err) });
     }
   }
 

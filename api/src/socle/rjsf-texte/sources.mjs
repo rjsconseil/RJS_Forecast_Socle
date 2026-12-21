@@ -159,6 +159,7 @@ const nomsDeTexteDuSite = (code) => ['texteDuSite', ...[...code.matchAll(/\b(?:c
  * Les appels d'un texte du catalogue avec des valeurs : gabarits du site (`'clé' | texte: {…}`, ou une clé choisie
  * `(cond ? 'a' : 'b') | texte: {…}`), code du site (`texteDuSite('clé', {…})` et ses alias) et serveur.
  */
+/** @param {{webDir?:string, apiDir?:string, fresh?:boolean}} [options] */
 export function appelsDesTextes({ webDir, apiDir, fresh = false } = {}) {
   if (webDir === undefined && apiDir === undefined) {
     const fromManifest = manifestSection('appelsTextes', { fresh });
