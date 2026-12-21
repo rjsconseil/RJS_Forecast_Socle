@@ -7,17 +7,17 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createSocle } from '../api/src/socle/index.mjs';
+import { createSocle } from '../api/src/moteur/m_index.mjs';
 import { SOCLE_MODULES } from '../api/src/modules/index.mjs';
-import { readApplicationData } from '../api/src/socle/applications.mjs';
-import { carteDesReglages, clesConnues } from '../api/src/socle/carte-des-reglages.mjs';
-import { ecransDeSaisie, relevesDesSaisies } from '../api/src/socle/calc/champs-saisis.mjs';
-import { scan as scanEcrans } from '../api/src/socle/calc/controle-ecrans.mjs';
-import { appelsDesTextes } from '../api/src/socle/rjsf-texte/sources.mjs';
-import { TEXTES_DE_TOUT_LE_SITE, texteDuSite } from '../api/src/socle/rjsf-texte/index.mjs';
-import { trousDe } from '../api/src/socle/rjsf-texte/moteur.mjs';
-import { SEUIL_PARAMETERS } from '../api/src/socle/seuils.mjs';
-import { DEFAULT_MANIFEST_PATH } from '../api/src/socle/manifest.mjs';
+import { readApplicationData } from '../api/src/moteur/m_services/m_applications.mjs';
+import { carteDesReglages, clesConnues } from '../api/src/moteur/m_services/m_introspection/m_carte_reglages.mjs';
+import { ecransDeSaisie, relevesDesSaisies } from '../api/src/moteur/m_reglages/m_champs_saisis.mjs';
+import { scan as scanEcrans } from '../api/src/moteur/m_services/m_introspection/m_controle_ecrans.mjs';
+import { appelsDesTextes } from '../api/src/moteur/m_services/m_texte/m_sources.mjs';
+import { TEXTES_DE_TOUT_LE_SITE, texteDuSite } from '../api/src/moteur/m_services/m_texte/m_index.mjs';
+import { trousDe } from '../shared/moteur/m_texte.mjs';
+import { SEUIL_PARAMETERS } from '../api/src/moteur/m_reglages/m_seuils.mjs';
+import { DEFAULT_MANIFEST_PATH } from '../api/src/moteur/m_services/m_manifeste.mjs';
 
 export async function generateSocleManifest(outPath = DEFAULT_MANIFEST_PATH) {
   const applications = readApplicationData(undefined, { fresh: true });

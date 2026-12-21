@@ -1,5 +1,5 @@
 // Calendrier : constantes de la configuration et petits contrôles de forme, partagés par la validation et le moteur.
-import { seuilEnVigueur } from '../../socle/seuils.mjs';
+import { seuilEnVigueur } from '../../moteur/m_reglages/m_seuils.mjs';
 
 export const TONES = ['bleu', 'indigo', 'violet', 'cyan', 'sarcelle', 'vert', 'ambre', 'orange', 'rouge', 'rose', 'ardoise'];
 export const MARKERS = { debut: 'start', echeance: 'due', ponctuel: 'point' };

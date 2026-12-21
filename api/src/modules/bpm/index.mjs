@@ -4,16 +4,16 @@
 // administrée (`metric.<clé>`) et dont l'explication remonte jusqu'aux objets sources.
 import { BPM_VARIABLES } from './variables.mjs';
 import { bpmConsommationsLectures, bpmLectures } from './lectures.mjs';
-import { fail } from '../../socle/errors.mjs';
-import { objectsWith } from '../../socle/indexes.mjs';
+import { fail } from '../../moteur/m_erreurs.mjs';
+import { objectsWith } from '../../moteur/m_stockage/m_index_memoire.mjs';
 import { today } from '../budget/api.mjs';
-import { joursRestants } from '../../socle/clock.mjs';
+import { joursRestants } from '../../moteur/m_horloge.mjs';
 import { cents, euros } from './format.mjs';
 import { createReads } from './reads.mjs';
 import { createLife } from './life.mjs';
 import { createBilans } from './bilans.mjs';
 import { createMeteo } from './meteo.mjs';
-import { seuilOf } from '../../socle/seuils.mjs';
+import { seuilOf } from '../../moteur/m_reglages/m_seuils.mjs';
 import { createCalendarSources } from './calendar-sources.mjs';
 import { closuresOf, compositionOf, cycleOf, cyclePeriodsOf } from './composition.mjs';
 import { ensureCyclePeriods } from './cycle-ids.mjs';
@@ -28,8 +28,8 @@ import { preparationOf, cycleState as cycleStateCalcule, metricContext, closingC
 import { bpmCompositions, bpmExtensions } from './extensions.mjs';
 import { principalCommands } from './principal.mjs';
 import { bpmInspection } from './inspection.mjs';
-import { ETATS, PREDICATS_ETATS } from '../../../../shared/etats.mjs';
-import { CODES_LISTES } from '../../../../shared/listes.mjs';
+import { ETATS, PREDICATS_ETATS } from '../../../../shared/moteur/m_etats.mjs';
+import { CODES_LISTES } from '../../../../shared/moteur/m_listes.mjs';
 
 export default {
   id: 'bpm',

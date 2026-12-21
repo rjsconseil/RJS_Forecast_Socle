@@ -1,11 +1,11 @@
 // Lectures BPM — postes (centres de coût) et entrées, détail d'un poste.
-import { fail } from '../../socle/errors.mjs';
-import { oneOf } from '../../socle/validation.mjs';
-import { jaugesOf } from '../../socle/seuils.mjs';
+import { fail } from '../../moteur/m_erreurs.mjs';
+import { oneOf } from '../../moteur/m_validation.mjs';
+import { jaugesOf } from '../../moteur/m_reglages/m_seuils.mjs';
 import { essentialRefsOf, natureOf } from './natures.mjs';
 import { posteDe, postesDe, totauxDe } from './reads-caps.mjs';
 import { costCenterRefOf, STD } from '../budget/api.mjs';
-import { ETATS } from '../../../../shared/etats.mjs';
+import { ETATS } from '../../../../shared/moteur/m_etats.mjs';
 
 /** `h` : outils du module BPM ; `kit` : contexte commun des lectures (reads.mjs). */
 export function createCenterReads(socle, h, kit) {

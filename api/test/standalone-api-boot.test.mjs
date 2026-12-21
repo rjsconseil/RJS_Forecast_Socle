@@ -9,8 +9,8 @@ import { createServer } from 'node:http';
 import { SOCLE_MODULES } from '../src/modules/index.mjs';
 import { socleEssai } from './helpers.mjs';
 import { createApplicationsModule } from '../src/modules/applications/index.mjs';
-import { createHttpHandler } from '../src/http.mjs';
-import { resetManifestCache } from '../src/socle/manifest.mjs';
+import { createHttpHandler } from '../src/moteur/m_services/m_http.mjs';
+import { resetManifestCache } from '../src/moteur/m_services/m_manifeste.mjs';
 import { generateSocleManifest } from '../../scripts/socle-manifest.mjs';
 
 test('standalone API · démarre avec le manifeste quand web/src/app est absent et sert toutes les routes', async () => {

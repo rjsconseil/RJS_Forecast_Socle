@@ -2,7 +2,7 @@
 // La date du jour est fixée pour que les périodes du cycle soient déterministes
 // (periods.mjs lit SOCLE_TODAY à chaque appel).
 import { randomUUID } from 'node:crypto';
-import { createSocle } from '../src/socle/index.mjs';
+import { createSocle } from '../src/moteur/m_index.mjs';
 import { ouvrirBaseEssai } from '../../base-de-donnees/moteur/m_base_essai.mjs';
 import { SOCLE_MODULES } from '../src/modules/index.mjs';
 import { createApplicationsModule } from '../src/modules/applications/index.mjs';

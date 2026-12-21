@@ -2,7 +2,7 @@
 // Sens unique (P1) : Financement n'a aucune connaissance statique des domaines consommateurs (Projets de la vie,
 // Projet de vie, ou futurs domaines). Chaque consommateur peut brancher un adaptateur via l'extension
 // `financementTargets` et une résolution de période via `financementPeriod`.
-import { fail } from '../../socle/errors.mjs';
+import { fail } from '../../moteur/m_erreurs.mjs';
 import { FINANCEMENT_PERIOD_EXTENSION, FINANCEMENT_TARGET_EXTENSION } from './api.mjs';
 
 const TARGET_TYPE_RE = /^[a-zA-Z][a-zA-Z0-9_-]{0,63}$/;

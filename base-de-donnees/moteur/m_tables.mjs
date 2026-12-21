@@ -5,8 +5,8 @@
 // M_reglages, M_etats, M_transitions, M_diagnostics, M_listes), moteur de versions O(1) et pré-compilateur @formule
 // (M_versions, M_traitements, M_procedures, M_empreintes, M_lancements) et instantanés figés (M_snapshots,
 // M_snapshot_items). Le site les lit et les écrit ; seul l'installateur les crée.
-import { NULL_FIELDS } from '../../api/src/socle/data/engines/pg-payload.mjs';
-import { q } from '../../api/src/socle/data/engines/tables.mjs';
+import { NULL_FIELDS } from '../../api/src/moteur/m_stockage/m_payload.mjs';
+import { q } from '../../api/src/moteur/m_stockage/m_tables_noms.mjs';
 
 export const M_TABLES_BASE = `
 CREATE TABLE "M_store" (key text PRIMARY KEY, value text NOT NULL);

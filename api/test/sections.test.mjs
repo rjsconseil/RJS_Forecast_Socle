@@ -4,9 +4,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { Registry } from '../src/socle/registry.mjs';
-import { applicationSectionOf, SECTION_FLOWS, SECTION_LIST, sectionOfCollection } from '../src/socle/sections.mjs';
-import { sectionPrefixOfTable, tableName, tableOf } from '../src/socle/data/engines/tables.mjs';
+import { Registry } from '../src/moteur/m_registre.mjs';
+import { applicationSectionOf, SECTION_FLOWS, SECTION_LIST, sectionOfCollection } from '../src/moteur/m_services/m_sections.mjs';
+import { sectionPrefixOfTable, tableName, tableOf } from '../src/moteur/m_stockage/m_tables_noms.mjs';
 import { at, makeSocle, makeUser } from './helpers.mjs';
 
 test('catalogue : cinq sections du site, les zones techniques Financement et Réglages, et le système, neuf flux entre sections', () => {

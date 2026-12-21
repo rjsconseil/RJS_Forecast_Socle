@@ -1,15 +1,15 @@
 // BPM — l'ensemble principal d'un user : vision et objectifs, préparation et profil de départ, tableau de bord, cycle
 // (périodes, configuration, clôture comptable), projets de la vie de l'ensemble.
 import { cycleFields, assertCycleChange, periodContaining } from '../budget/api.mjs';
-import { fail } from '../../socle/errors.mjs';
-import { date, entierBorne, expectedRevisionOf, nombreDAdresse, oneOf, text } from '../../socle/validation.mjs';
+import { fail } from '../../moteur/m_erreurs.mjs';
+import { date, entierBorne, expectedRevisionOf, nombreDAdresse, oneOf, text } from '../../moteur/m_validation.mjs';
 import { euros } from './format.mjs';
 import { CADENCES } from '../budget/api.mjs';
 import { closuresOf, compositionOf, cycleOf } from './composition.mjs';
 import { ensureCyclePeriods } from './cycle-ids.mjs';
 import { GOAL_TYPES, openingStockCentsOf } from '../patrimoine/api.mjs';
 import { today } from '../budget/api.mjs';
-import { ETATS } from '../../../../shared/etats.mjs';
+import { ETATS } from '../../../../shared/moteur/m_etats.mjs';
 import { preparationOf, cycleState as cycleStateCalcule, metricContext, closingContract } from './cycle-state.mjs';
 
 /** Commandes et lectures de l'ensemble principal ; `kit` : la portée de BPM et ses services assemblés (index.mjs). */

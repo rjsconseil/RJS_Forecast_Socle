@@ -1,8 +1,8 @@
 // Lectures nommées du middleware transverse Financement (zone FN_).
 // Chacune a son lot SQL du même nom dans base-de-donnees/objets/03-lectures.sql, adossé à une procédure
 // PROC_FN_* (10-financement-fn.sql). Aucun calcul en JavaScript : les chiffres viennent intégralement de PostgreSQL.
-import { DomainError } from '../../socle/errors.mjs';
-import { lectureEnVigueur } from '../../socle/data/lectures.mjs';
+import { DomainError } from '../../moteur/m_erreurs.mjs';
+import { lectureEnVigueur } from '../../moteur/m_lectures/m_lectures.mjs';
 
 // P1 : Financement ne déclare que sa propre route et les routes d'inspection N0 où il fournit ses contrôles/vues.
 // Les modules consommateurs (Budget N2, BPM N3…) déclarent leurs pages dans `consommationsLectures`.

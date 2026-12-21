@@ -4,11 +4,11 @@
 // mêmes identifiants, révisions, journal et cloisonnement par user que le grand noyau. Les liens vers le noyau
 // (projet, tâche) sont contrôlés à l'écriture. Une collection de catalogue est commune à tous (partition système),
 // remplie depuis la déclaration, et se lit seulement. Les règles d'instanciation créent les lignes d'un projet.
-import { fail } from '../../socle/errors.mjs';
-import { COMMON_FIELDS, normalizeApplication, readApplicationData, TYPES_DE_PARAMETRE } from '../../socle/applications.mjs';
-import { calcul } from '../../socle/calc/calculs-serveur.mjs';
-import { listeSysteme } from '../../socle/listes-systeme.mjs';
-import { expectedRevisionOf, isCalendarDate } from '../../socle/validation.mjs';
+import { fail } from '../../moteur/m_erreurs.mjs';
+import { COMMON_FIELDS, normalizeApplication, readApplicationData, TYPES_DE_PARAMETRE } from '../../moteur/m_services/m_applications.mjs';
+import { calcul } from '../../moteur/m_reglages/m_calculs.mjs';
+import { listeSysteme } from '../../moteur/m_reglages/m_listes_systeme.mjs';
+import { expectedRevisionOf, isCalendarDate } from '../../moteur/m_validation.mjs';
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 

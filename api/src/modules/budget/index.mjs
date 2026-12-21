@@ -3,14 +3,14 @@
 // Il fournit les variables sources des calculs ; il ne présente aucun chiffre lui-même.
 // Ses interfaces sont des interfaces de test : la création métier passe par le niveau applicatif.
 import { projectVariables, fundingChecks } from './project-analysis.mjs';
-import { tous } from '../../socle/indexes.mjs';
+import { tous } from '../../moteur/m_stockage/m_index_memoire.mjs';
 import { budgetConsommationsLectures, budgetLectures } from './lectures.mjs';
-import { fail } from '../../socle/errors.mjs';
-import { check } from '../../socle/object-management/inspect.mjs';
-import { entierPositif, integer, money, oneOf, text } from '../../socle/validation.mjs';
+import { fail } from '../../moteur/m_erreurs.mjs';
+import { check } from '../../moteur/m_objets/m_inspecteur.mjs';
+import { entierPositif, integer, money, oneOf, text } from '../../moteur/m_validation.mjs';
 import { TASK_COST_MODES, essentielDe } from './funding-rules.mjs';
 import { budgetLines, CAP_LEVEL_PCT, capLevelOf, capReport, costCenterRefOf, isNearCap, NEAR_CAP_USED_PCT, periodSum } from './lines.mjs';
-import { ETATS, PREDICATS_ETATS } from '../../../../shared/etats.mjs';
+import { ETATS, PREDICATS_ETATS } from '../../../../shared/moteur/m_etats.mjs';
 export { budgetLines, CAP_LEVEL_PCT, capLevelOf, capReport, isNearCap, NEAR_CAP_USED_PCT };
 import { createFunding } from './funding-commands.mjs';
 import { fundingExtensions } from './funding-extensions.mjs';
@@ -21,7 +21,7 @@ import { createBudgetGuards } from './guards.mjs';
 import { operationCommands } from './operations.mjs';
 import { recurrenceCommands } from './recurrence-commands.mjs';
 import { capsMapOf, structureCommands } from './structure.mjs';
-import { limiteDeStructure } from '../../socle/seuils.mjs';
+import { limiteDeStructure } from '../../moteur/m_reglages/m_seuils.mjs';
 
 /** Limite de structure (montrée dans Réglages) : nombre de périodes d'un objectif de surplus. */
 const PERIODES_SURPLUS = limiteDeStructure('objectif.periodesSurplus');

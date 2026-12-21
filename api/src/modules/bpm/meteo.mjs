@@ -5,13 +5,13 @@
 // Chaque signal a un état (ok, watch, alert, unknown) ; la météo d'un ensemble de signaux suit une seule règle
 // (WEATHER_RULE). S'y ajoutent les prévisions (ce qui arrive dans les prochains jours, selon l'horizon réglé) et les tendances (la
 // météo de chaque cycle passé, d'après son bilan). Aucune lecture n'écrit ; aucun montant n'est recalculé.
-import { ETATS, PREDICATS_ETATS } from '../../../../shared/etats.mjs';
+import { ETATS, PREDICATS_ETATS } from '../../../../shared/moteur/m_etats.mjs';
 import { calculDiagnostic, evaluerDiagnostic, texteDiagnostic } from './diagnostic.mjs';
 import { addDays } from '../budget/api.mjs';
 import { plural } from './format.mjs';
-import { listeSysteme } from '../../socle/listes-systeme.mjs';
-import { centsInsecables } from '../../socle/format-chiffres.mjs';
-import { agregat } from '../../socle/calc/catalogue/index.mjs';
+import { listeSysteme } from '../../moteur/m_reglages/m_listes_systeme.mjs';
+import { centsInsecables } from '../../moteur/m_reglages/m_format_chiffres.mjs';
+import { agregat } from '../../produit/calculs/index.mjs';
 
 /** Montant signé d'un flux : une entrée en positif, une dépense en négatif. */
 const fluxSigne = (entree, c) => (c === null ? null : entree ? c : -c);

@@ -3,8 +3,8 @@
 //   1. peuplerFinancement : enveloppes, descente projet, jauges tâches, dépassements, demandes, retours ;
 //   2. migrerRecusFinancement : réalignement des reçus SY_creation_requests (`dmt_` → `fnr_`, `ovr_` → `fno_`) ;
 //   3. migrerFormulesFinancement : déplacement pérenne `projets.*` → `financement.*` dans REG_*.
-import { q } from '../../../api/src/socle/data/engines/tables.mjs';
-import { CLES_FORMULES_MIGREES_DEPUIS_PROJETS } from '../../../api/src/socle/calc/catalogue/financement.mjs';
+import { q } from '../../../api/src/moteur/m_stockage/m_tables_noms.mjs';
+import { CLES_FORMULES_MIGREES_DEPUIS_PROJETS } from '../../../api/src/produit/calculs/financement.mjs';
 import { colonnes, existe } from './introspection.mjs';
 
 const TABLES_MIGREES_VERS_FN = new Set(['MP_project_overruns', 'MP_task_budget_requests']);

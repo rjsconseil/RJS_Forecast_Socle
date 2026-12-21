@@ -1,15 +1,15 @@
 // Introspection des réglages (Axe 4) : carte des réglages, sources du contenu RJSF TM, champs saisis et contrôle des écrans.
 // Extrait d'administration/index.mjs pour alléger setup().
-import { fail } from '../../socle/errors.mjs';
-import { scan as scanEcrans } from '../../socle/calc/controle-ecrans.mjs';
-import { carteDesReglages as buildCarte, clesConnues } from '../../socle/carte-des-reglages.mjs';
-import { TEXTES_DE_TOUT_LE_SITE } from '../../socle/rjsf-texte/catalogue.mjs';
-import { trousDe } from '../../socle/rjsf-texte/moteur.mjs';
-import { CHAMP_LABEL_PREFIX, CHAMPS } from '../../socle/calc/champs.mjs';
-import { registreDesSaisies } from '../../socle/calc/champs-saisis.mjs';
-import { sourcesDesTextes } from '../../socle/rjsf-texte/sources.mjs';
-import { SEUIL_PARAMETERS } from '../../socle/seuils.mjs';
-import { texteDuSite } from '../../socle/rjsf-texte/index.mjs';
+import { fail } from '../../moteur/m_erreurs.mjs';
+import { scan as scanEcrans } from '../../moteur/m_services/m_introspection/m_controle_ecrans.mjs';
+import { carteDesReglages as buildCarte, clesConnues } from '../../moteur/m_services/m_introspection/m_carte_reglages.mjs';
+import { TEXTES_DE_TOUT_LE_SITE } from '../../moteur/m_services/m_texte/m_catalogue.mjs';
+import { trousDe } from '../../../../shared/moteur/m_texte.mjs';
+import { CHAMP_LABEL_PREFIX, CHAMPS } from '../../moteur/m_reglages/m_champs.mjs';
+import { registreDesSaisies } from '../../moteur/m_reglages/m_champs_saisis.mjs';
+import { sourcesDesTextes } from '../../moteur/m_services/m_texte/m_sources.mjs';
+import { SEUIL_PARAMETERS } from '../../moteur/m_reglages/m_seuils.mjs';
+import { texteDuSite } from '../../moteur/m_services/m_texte/m_index.mjs';
 
 export function createIntrospection(socle) {
   const { parameters } = socle;

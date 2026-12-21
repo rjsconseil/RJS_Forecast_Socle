@@ -6,7 +6,7 @@
 // Générique : il sert toute interface bâtie sur BPM (BPM-Astra, Mon projet de vie…).
 
 import { evaluerDiagnostic } from './diagnostic.mjs';
-import { PREDICATS_ETATS } from '../../../../shared/etats.mjs';
+import { PREDICATS_ETATS } from '../../../../shared/moteur/m_etats.mjs';
 
 /** Les étapes, dans l'ordre du parcours. */
 export const ETAPES_DU_PARCOURS = Object.freeze(['preparer', 'vivre', 'projets', 'cloturer', 'patrimoine']);

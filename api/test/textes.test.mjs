@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { camille, makeSocle, rejects } from './helpers.mjs';
-import { TEXTES_ORIGINE, texteDuSite, validateTextes } from '../src/socle/rjsf-texte/index.mjs';
+import { TEXTES_ORIGINE, texteDuSite, validateTextes } from '../src/moteur/m_services/m_texte/m_index.mjs';
 
 const origine = () => TEXTES_ORIGINE.map(({ cle, texte }) => ({ cle, texte }));
 const avec = (cle, texte) => origine().map((x) => (x.cle === cle ? { cle, texte } : x));

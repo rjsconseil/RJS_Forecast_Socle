@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import pg from 'pg';
 import { ouvrirBaseEssai } from '../../base-de-donnees/moteur/m_base_essai.mjs';
-import { createSocle } from '../src/socle/index.mjs';
+import { createSocle } from '../src/moteur/m_index.mjs';
 import { SOCLE_MODULES } from '../src/modules/index.mjs';
 
 test('M_procedures · catalogue exhaustif des 27 procédures, 15 traitements @formule et dépendances O(1) M_versions', async () => {

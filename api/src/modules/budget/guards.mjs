@@ -1,11 +1,11 @@
 // Budget Management — gardes et imputations des écritures : gardes des niveaux supérieurs (périodes closes, cycle en
 // clôture, définitions récurrentes), imputation des règlements d'un projet de la vie, garde de validation d'un règlement.
-import { fail } from '../../socle/errors.mjs';
-import { today } from '../../socle/clock.mjs';
-import { date, oneOf } from '../../socle/validation.mjs';
+import { fail } from '../../moteur/m_erreurs.mjs';
+import { today } from '../../moteur/m_horloge.mjs';
+import { date, oneOf } from '../../moteur/m_validation.mjs';
 import { FUNDING_SOURCES, fundingSourceOf } from './funding-rules.mjs';
 import { effectiveOperationFundingSourceOf, operationAccountingDateOf, operationRealizedDateOf } from './lines.mjs';
-import { ETATS, PREDICATS_ETATS } from '../../../../shared/etats.mjs';
+import { ETATS, PREDICATS_ETATS } from '../../../../shared/moteur/m_etats.mjs';
 
 /** Une réalisation ne peut pas être datée dans le futur (C03) : refus explicite, aucun changement de statut. */
 export function realizedDateOf(value) {

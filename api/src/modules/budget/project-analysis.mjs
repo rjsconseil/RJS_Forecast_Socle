@@ -1,12 +1,12 @@
-import { check } from '../../socle/object-management/inspect.mjs';
-import { today } from '../../socle/clock.mjs';
-import { DomainError } from '../../socle/errors.mjs';
-import { objectById, tous } from '../../socle/indexes.mjs';
+import { check } from '../../moteur/m_objets/m_inspecteur.mjs';
+import { today } from '../../moteur/m_horloge.mjs';
+import { DomainError } from '../../moteur/m_erreurs.mjs';
+import { objectById, tous } from '../../moteur/m_stockage/m_index_memoire.mjs';
 import { sommesDe } from './lectures.mjs';
 import { toEuros } from './views.mjs';
 import { estTacheTerminee } from '../core/api.mjs';
 import { isOverrunApproved } from '../financement/api.mjs';
-import { ETATS } from '../../../../shared/etats.mjs';
+import { ETATS } from '../../../../shared/moteur/m_etats.mjs';
 // Contrôles financiers des projets. Le contexte de période est fourni par l'appelant ;
 // ce middleware ne dépend d'aucune composition ni d'aucun service BPM.
 import {

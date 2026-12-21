@@ -5,12 +5,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import pg from 'pg';
 import { ouvrirBaseEssai } from '../../base-de-donnees/moteur/m_base_essai.mjs';
-import { createSocle } from '../src/socle/index.mjs';
+import { createSocle } from '../src/moteur/m_index.mjs';
 import { SOCLE_MODULES } from '../src/modules/index.mjs';
-import { planRelecture, SELECT_DIRECTS } from '../src/socle/data/relecture.mjs';
-import { UniteSql } from '../src/socle/data/engines/unite-sql.mjs';
-import { screenData } from '../src/socle/data/screen-data.mjs';
-import { lireLots } from '../src/socle/data/engines/pg-screens.mjs';
+import { planRelecture, SELECT_DIRECTS } from '../src/moteur/m_lectures/m_relecture.mjs';
+import { UniteSql } from '../src/moteur/m_stockage/m_sgbd.mjs';
+import { screenData } from '../src/moteur/m_lectures/m_donnees_ecran.mjs';
+import { lireLots } from '../src/moteur/m_stockage/m_ecrans.mjs';
 import { camille, key, operation } from './helpers.mjs';
 
 test('S5c · SELECT_DIRECTS couvre exactement les 12 lectures nommées sans procédure de PARAM_lectures', async (t) => {

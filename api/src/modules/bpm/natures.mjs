@@ -4,10 +4,10 @@
 // - projets : charges des projets de la vie validées comme réglées (comptées dans le Dépensé à leur validation).
 // La liste des centres « indispensables » est un paramètre administrable (`bpm.chargesIndispensables`) :
 // toute autre charge du budget de vie est « courante ». Une entrée n'a pas de nature.
-import { fail } from '../../socle/errors.mjs';
-import { listeSysteme } from '../../socle/listes-systeme.mjs';
+import { fail } from '../../moteur/m_erreurs.mjs';
+import { listeSysteme } from '../../moteur/m_reglages/m_listes_systeme.mjs';
 import { costCenterRefOf, STD } from '../budget/api.mjs';
-import { ETATS, PREDICATS_ETATS } from '../../../../shared/etats.mjs';
+import { ETATS, PREDICATS_ETATS } from '../../../../shared/moteur/m_etats.mjs';
 
 export const NATURES = ['indispensable', 'courante', 'projet'];
 export const NATURE_LABEL = listeSysteme('charges.nature');

@@ -2,10 +2,10 @@
 // exécute les routes d'écriture critiques de tous les modules contre un socle éphémère afin de vérifier
 // qu'aucun champ accepté en entrée (`requestFields`) ni aucun champ renvoyé (`responseFields`) n'est retiré ou renommé.
 import { createServer } from 'node:http';
-import { createSocle } from '../src/socle/index.mjs';
+import { createSocle } from '../src/moteur/m_index.mjs';
 import { ouvrirBaseEssai } from '../../base-de-donnees/moteur/m_base_essai.mjs';
 import { SOCLE_MODULES } from '../src/modules/index.mjs';
-import { createHttpHandler } from '../src/http.mjs';
+import { createHttpHandler } from '../src/moteur/m_services/m_http.mjs';
 import { cheminsDesChamps } from './contrat-additif.mjs';
 
 const sorted = (set) => [...set].sort();

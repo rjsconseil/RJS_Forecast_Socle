@@ -5,7 +5,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
-import { createHttpHandler } from '../src/http.mjs';
+import { createHttpHandler } from '../src/moteur/m_services/m_http.mjs';
 import { SOCLE_MODULES } from '../src/modules/index.mjs';
 import { makeSocle, key, sqlEssai } from './helpers.mjs';
 

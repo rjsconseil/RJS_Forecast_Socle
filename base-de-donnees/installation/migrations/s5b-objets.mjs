@@ -6,7 +6,7 @@
 //   3. Migre les 3 champs JSONB de détails (`SY_credentials.revokedSessions`, `FN_envelopes.abandonment`,
 //      `PT_patrimoines.corrections`) vers leurs tables enfants via `CALL "PROC_<table>"` (vérification de fidélité incluse).
 // Idempotent : sur une base déjà en S5b (sans `data_revision`, avec `PARAM_objet_meta` et tables de détails), ne fait rien.
-import { q } from '../../../api/src/socle/data/engines/tables.mjs';
+import { q } from '../../../api/src/moteur/m_stockage/m_tables_noms.mjs';
 import { DETAILS, DETAILS_PAR_PARENT } from '../../schema/details.mjs';
 import { colonnes, existe } from './introspection.mjs';
 

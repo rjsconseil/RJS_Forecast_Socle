@@ -43,7 +43,7 @@ export function reglesDuSite() {
 
 /** Relevé : chaque paramètre déclaré, sa page dans Réglages, et ce qui lui manque. */
 export async function relevePilotage() {
-  const { createSocle } = await import('../api/src/socle/index.mjs');
+  const { createSocle } = await import('../api/src/moteur/m_index.mjs');
   const { SOCLE_MODULES } = await import('../api/src/modules/index.mjs');
   const socle = await createSocle({ modules: SOCLE_MODULES, sansBase: true });
   try {

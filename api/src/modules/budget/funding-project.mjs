@@ -1,12 +1,12 @@
 // Commandes de niveau projet du financement — middleware Budget (niveau 2) : dépassements demandés au budget de
 // vie (demande, décision, facturation) et abandon ou reprise d'un projet.
 // Source de vérité unique `FN_*` (`FN_envelopes`, `FN_envelope_overruns`, `FN_envelope_requests`, `FN_envelope_returns`).
-import { fail } from '../../socle/errors.mjs';
-import { today } from '../../socle/clock.mjs';
-import { expectedRevisionOf, money, oneOf, text } from '../../socle/validation.mjs';
+import { fail } from '../../moteur/m_erreurs.mjs';
+import { today } from '../../moteur/m_horloge.mjs';
+import { expectedRevisionOf, money, oneOf, text } from '../../moteur/m_validation.mjs';
 import { isActiveReturn, isOverrunApproved, isOverrunPending, isRequestAwaitingLife } from '../financement/api.mjs';
 import { taskAllocatedShareCentsOf } from '../core/api.mjs';
-import { PREDICATS_ETATS } from '../../../../shared/etats.mjs';
+import { PREDICATS_ETATS } from '../../../../shared/moteur/m_etats.mjs';
 import { occurrenceDates } from './recurrence.mjs';
 import {
   budgetOfEnvelope,

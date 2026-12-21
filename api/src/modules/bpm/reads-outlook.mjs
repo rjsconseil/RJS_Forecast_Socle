@@ -1,17 +1,17 @@
 // Lectures BPM — historique et impact, budget type, échéances, événements et directives, vision et projection,
 // aperçu d'une saisie (aucune mutation).
-import { fail } from '../../socle/errors.mjs';
-import { entierBorne, entierBorneArrondi, isCalendarDate, nombreDAdresse, oneOf } from '../../socle/validation.mjs';
-import { anneeDe, joursRestants } from '../../socle/clock.mjs';
+import { fail } from '../../moteur/m_erreurs.mjs';
+import { entierBorne, entierBorneArrondi, isCalendarDate, nombreDAdresse, oneOf } from '../../moteur/m_validation.mjs';
+import { anneeDe, joursRestants } from '../../moteur/m_horloge.mjs';
 import { CADENCES, PER_YEAR, monthlyAverageCents } from '../budget/api.mjs';
 import { addDays, today, periodContaining, periodByIndex } from '../budget/api.mjs';
 import { openingStockCentsOf, percent } from '../patrimoine/api.mjs';
 import { operationAccountingDateOf, operationRealizedDateOf, projectFundingSource } from '../budget/api.mjs';
-import { ETATS, PREDICATS_ETATS } from '../../../../shared/etats.mjs';
+import { ETATS, PREDICATS_ETATS } from '../../../../shared/moteur/m_etats.mjs';
 import { cents, euros } from './format.mjs';
 import { RESULT, queryMoney } from './reads-shared.mjs';
-import { agregat, calcul } from '../../socle/calc/catalogue/index.mjs';
-import { seuilEnVigueur } from '../../socle/seuils.mjs';
+import { agregat, calcul } from '../../produit/calculs/index.mjs';
+import { seuilEnVigueur } from '../../moteur/m_reglages/m_seuils.mjs';
 import { idCycleOf } from './cycle-ids.mjs';
 import { cleImpact } from './lectures.mjs';
 

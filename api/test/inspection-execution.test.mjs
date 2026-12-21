@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { check } from '../src/socle/object-management/inspect.mjs';
+import { check } from '../src/moteur/m_objets/m_inspecteur.mjs';
 
 test('Inspection · un contrôle sans chiffres ne compte jamais comme exécuté', () => {
   for (const result of ['not-run', 'passed', 'failed', 'info']) {

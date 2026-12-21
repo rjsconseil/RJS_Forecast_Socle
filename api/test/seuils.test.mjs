@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { makeSocle, makeUser, rejects } from './helpers.mjs';
 import { DEFAULT_PROJECTION } from '../src/modules/patrimoine/objectives.mjs';
-import { jaugesOf } from '../src/socle/seuils.mjs';
+import { jaugesOf } from '../src/moteur/m_reglages/m_seuils.mjs';
 import { capLevelOf, capReport, isNearCap } from '../src/modules/budget/lines.mjs';
 import { weatherOf, weatherRule } from '../src/modules/bpm/meteo.mjs';
 
@@ -138,7 +138,7 @@ test('bornes de saisie : rendement, inflation et horizon réglés pour tout le s
 });
 
 test('limites de structure : gardées dans le code, appliquées aux saisies et montrées avec les seuils', async () => {
-  const { LIMITES_DE_STRUCTURE, limiteDeStructure } = await import('../src/socle/seuils.mjs');
+  const { LIMITES_DE_STRUCTURE, limiteDeStructure } = await import('../src/moteur/m_reglages/m_seuils.mjs');
   const { cycleFields } = await import('../src/modules/cycle/cycle-policy.mjs');
   assert.deepEqual(LIMITES_DE_STRUCTURE.map((l) => [l.cle, l.min, l.max]), [['cycle.jourDAncrage', 1, 28], ['objectif.periodesSurplus', 1, 600]]);
   assert.throws(() => limiteDeStructure('inconnue'), /Limite de structure inconnue/);

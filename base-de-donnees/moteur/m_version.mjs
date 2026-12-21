@@ -9,19 +9,19 @@ export const CLE_VERSION = '@installation';
 const RACINE = fileURLToPath(new URL('..', import.meta.url));
 const DOSSIERS = ['moteur', 'objets', 'schema', 'installation'];
 const FICHIERS_PARTAGES = [
-  '../shared/etats.mjs',
-  '../shared/diagnostics.mjs',
-  '../shared/listes.mjs',
-  '../api/src/socle/calc/catalogue/budget.mjs',
-  '../api/src/socle/calc/catalogue/cycle.mjs',
-  '../api/src/socle/calc/catalogue/financement.mjs',
-  '../api/src/socle/calc/catalogue/patrimoine.mjs',
-  '../api/src/socle/calc/catalogue/projets.mjs',
+  '../shared/moteur/m_etats.mjs',
+  '../shared/moteur/m_diagnostics.mjs',
+  '../shared/moteur/m_listes.mjs',
+  '../api/src/produit/calculs/budget.mjs',
+  '../api/src/produit/calculs/cycle.mjs',
+  '../api/src/produit/calculs/financement.mjs',
+  '../api/src/produit/calculs/patrimoine.mjs',
+  '../api/src/produit/calculs/projets.mjs',
   '../api/src/modules/bpm/metrics.mjs',
-  '../api/src/socle/seuils.mjs',
-  '../api/src/socle/formats.mjs',
-  '../api/src/socle/apparence.mjs',
-  '../api/src/socle/vocabulaire.mjs',
+  '../api/src/moteur/m_reglages/m_seuils.mjs',
+  '../api/src/moteur/m_reglages/m_formats.mjs',
+  '../api/src/moteur/m_reglages/m_apparence.mjs',
+  '../api/src/moteur/m_reglages/m_vocabulaire.mjs',
 ];
 
 function fichiers(dossier) {

@@ -12,8 +12,8 @@ import { ouvrirBaseEssai } from '../../base-de-donnees/moteur/m_base_essai.mjs';
 import { installer } from '../../base-de-donnees/moteur/m_installer.mjs';
 import { rechargerDepuis } from '../../base-de-donnees/moteur/m_recharger.mjs';
 import { SOCLE_MODULES } from '../src/modules/index.mjs';
-import { loadCatalogSchemas } from '../src/socle/data/engines/pg-payload.mjs';
-import { createSocle } from '../src/socle/index.mjs';
+import { loadCatalogSchemas } from '../src/moteur/m_stockage/m_payload.mjs';
+import { createSocle } from '../src/moteur/m_index.mjs';
 
 async function avecClient(url, fn) {
   const client = new pg.Client({ connectionString: url });
@@ -327,7 +327,7 @@ test('S5b · le moteur refuse un champ de détail sans sa déclaration de lectur
 });
 
 test('Recherche unique · une ambiguïté empêche de choisir arbitrairement le premier objet', async () => {
-  const { DataManager } = await import('../src/socle/data/data-manager.mjs');
+  const { DataManager } = await import('../src/moteur/m_stockage/m_gestionnaire.mjs');
   const store = { engine: { findBy: async () => [{ id: 'a' }, { id: 'b' }] } };
   const chercher = options => DataManager.prototype.findBy.call(store, 'credentials', 'login', 'test', options);
   await assert.rejects(chercher({ unique: true }), { code: 'UNIQUENESS_VIOLATION' });

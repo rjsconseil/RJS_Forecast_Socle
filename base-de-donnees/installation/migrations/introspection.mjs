@@ -1,5 +1,5 @@
 // CODE D'INSTALLATION DE LA BASE — introspection PostgreSQL partagée entre recharger.mjs et les migrations.
-import { q } from '../../../api/src/socle/data/engines/tables.mjs';
+import { q } from '../../../api/src/moteur/m_stockage/m_tables_noms.mjs';
 
 export async function colonnes(client, table) {
   const { rows } = await client.query(`SELECT a.attname AS col, format_type(a.atttypid, a.atttypmod) AS type

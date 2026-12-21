@@ -3,13 +3,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { camille, makeSocle, rejects } from './helpers.mjs';
-import { composer, ecrireTerme, plurielDe, trousDe, cleDeMot, cleGenerique, cleEnVigueur, migrerTrous } from '../src/socle/rjsf-texte/moteur.mjs';
+import { composer, ecrireTerme, plurielDe, trousDe, cleDeMot, cleGenerique, cleEnVigueur, migrerTrous } from '../../shared/moteur/m_texte.mjs';
 import {
   accord, AMBIGUITES, declarerSituation, DICTIONNAIRE_ORIGINE, phrase, situation, SITUATIONS, terme, TEXTES_ORIGINE, validateTextes,
-} from '../src/socle/rjsf-texte/index.mjs';
+} from '../src/moteur/m_services/m_texte/m_index.mjs';
 import { formesDuDictionnaire, remplacerTermes, termesInconnus } from '../../scripts/rjsf-termes.mjs';
 import { readFileSync } from 'node:fs';
-import { CLES_RENOMMEES, declarerTermesEmployes, MOTS_ORIGINE, motsComplets, validateMots } from '../src/socle/vocabulaire.mjs';
+import { CLES_RENOMMEES, declarerTermesEmployes, MOTS_ORIGINE, motsComplets, validateMots } from '../src/moteur/m_reglages/m_vocabulaire.mjs';
 
 const T = {
   poste: { mot: 'Poste', genre: 'm' },

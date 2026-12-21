@@ -1,12 +1,12 @@
 // Budget Management — structure du budget : plafonds par poste, postes personnels, catégories de dépenses, et lectures
 // d'interface de test (Budgets, postes, définitions).
-import { fail } from '../../socle/errors.mjs';
-import { today } from '../../socle/clock.mjs';
-import { objectsWith } from '../../socle/indexes.mjs';
-import { expectedRevisionOf, money, oneOf, text } from '../../socle/validation.mjs';
+import { fail } from '../../moteur/m_erreurs.mjs';
+import { today } from '../../moteur/m_horloge.mjs';
+import { objectsWith } from '../../moteur/m_stockage/m_index_memoire.mjs';
+import { expectedRevisionOf, money, oneOf, text } from '../../moteur/m_validation.mjs';
 import { costCenterRefOf } from './lines.mjs';
 import { DIRECTIONS } from './views.mjs';
-import { ETATS, PREDICATS_ETATS } from '../../../../shared/etats.mjs';
+import { ETATS, PREDICATS_ETATS } from '../../../../shared/moteur/m_etats.mjs';
 
 /** Carte `{ [costCenterRef]: capCents }` des plafonds actifs d'un budget (depuis `MB_budget_caps`, zéro JSONB). */
 export function capsMapOf(state, budgetId) {

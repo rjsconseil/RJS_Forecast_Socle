@@ -1,15 +1,15 @@
 // BPM — état du cycle et préparation d'un user : périodes et clôtures, contexte des métriques, verrou du cycle
 // suivant, contrat de clôture, chiffres d'une clôture enregistrée. Fonctions pures sur l'état lu.
 import { assertClosable } from '../budget/api.mjs';
-import { objectsWith } from '../../socle/indexes.mjs';
-import { fail } from '../../socle/errors.mjs';
+import { objectsWith } from '../../moteur/m_stockage/m_index_memoire.mjs';
+import { fail } from '../../moteur/m_erreurs.mjs';
 import { closuresOf, compositionOf, cycleOf, cyclePeriodsOf } from './composition.mjs';
 import { RESULT_METRIC } from './metrics.mjs';
 import { cents, euros, stockApres } from './format.mjs';
 import { awaitingClosure, LOCK_PARAMETER, lockMessage } from './closing.mjs';
 import { clePeriode } from './lectures.mjs';
 import { cycleBounds, cycleIdOf, dayBefore, periodAfterKey, periodByKey, periodsPage, today } from '../budget/api.mjs';
-import { PREDICATS_ETATS } from '../../../../shared/etats.mjs';
+import { PREDICATS_ETATS } from '../../../../shared/moteur/m_etats.mjs';
 
 
 /**

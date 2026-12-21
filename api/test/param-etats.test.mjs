@@ -4,8 +4,8 @@ import { FICHIERS, filtresEtat } from '../../base-de-donnees/moteur/m_installer.
 import {
   CATALOGUE_ETATS, CATALOGUE_TRANSITIONS, estDansGroupe, indexerTransitions, lignesParamEtats, lignesParamTransitions,
   transitionPermise, valeursDeGroupe,
-} from '../../shared/etats.mjs';
-import { LISTES_SYSTEME } from '../src/socle/listes-systeme.mjs';
+} from '../../shared/moteur/m_etats.mjs';
+import { LISTES_SYSTEME } from '../src/moteur/m_reglages/m_listes_systeme.mjs';
 import { key, makeSocle, makeUser, rejects, sqlEssai } from './helpers.mjs';
 
 test('PARAM_etats & PARAM_transitions · source unique alignée sur CHECK, filtres IMMUTABLE, transitions SQL et listes système', async () => {

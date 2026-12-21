@@ -17,15 +17,15 @@
 // Une nouvelle action du site = une ligne du catalogue. Une commande absente du catalogue paraît dans « Autres
 // actions » avec son nom, pour que rien d'enregistré ne manque ; les commandes sans effet sur un cycle (préférences,
 // tâches sans argent, réglages techniques) sont écartées.
-import { objectById } from '../../socle/indexes.mjs';
+import { objectById } from '../../moteur/m_stockage/m_index_memoire.mjs';
 import {
   budgetOfEnvelope, CADENCE_LABEL, capsMapOf, costCenterIdOf, envelopeOf, occurrenceDates,
   operationAccountingDateOf, operationRealizedDateOf, OVERRUN_REASONS, standardCostCenterOf,
 } from '../budget/api.mjs';
 import { envelopeSourceOf } from '../financement/api.mjs';
-import { ETATS, PREDICATS_ETATS } from '../../../../shared/etats.mjs';
+import { ETATS, PREDICATS_ETATS } from '../../../../shared/moteur/m_etats.mjs';
 import { frDate, sum, fmt } from './format.mjs';
-import { listeSysteme } from '../../socle/listes-systeme.mjs';
+import { listeSysteme } from '../../moteur/m_reglages/m_listes_systeme.mjs';
 
 /** Catégories, de la plus proche de l'argent du cycle à la plus lointaine. */
 /** Noms des catégories : liste système « Catégories du suivi de clôture » (Réglages › Formats et listes). */

@@ -8,8 +8,8 @@
 //   capital réel[n]          = capital nominal[n] / indice des prix[n]
 //   rendement réel           = (1 + rendement / 100) / (1 + inflation / 100) − 1
 // Montants en centimes entiers ; arrondi au centime à chaque année.
-import { agregat, calcul } from '../../socle/calc/catalogue/index.mjs';
-import { anneeDe } from '../../socle/clock.mjs';
+import { agregat, calcul } from '../../produit/calculs/index.mjs';
+import { anneeDe } from '../../moteur/m_horloge.mjs';
 
 export const GOAL_TYPES = {
   etudes: { label: 'Études', consumes: true },

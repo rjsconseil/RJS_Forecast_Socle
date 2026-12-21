@@ -1,13 +1,13 @@
 // Budget Management — opérations ponctuelles : saisie (prévue ou réglée), règlement, modification, annulation, report.
-import { fail } from '../../socle/errors.mjs';
-import { today } from '../../socle/clock.mjs';
-import { date, expectedRevisionOf, money, oneOf, text } from '../../socle/validation.mjs';
+import { fail } from '../../moteur/m_erreurs.mjs';
+import { today } from '../../moteur/m_horloge.mjs';
+import { date, expectedRevisionOf, money, oneOf, text } from '../../moteur/m_validation.mjs';
 import { CADENCES } from './recurrence.mjs';
 import { costCenterRefOf, operationAccountingDateOf, operationRealizedDateOf } from './lines.mjs';
 import { DIRECTIONS, toEuros } from './views.mjs';
 import { realizedDateOf } from './guards.mjs';
 import { syncTasksGauges } from './funding-fn-bridge.mjs';
-import { codesDe, ETATS, PREDICATS_ETATS } from '../../../../shared/etats.mjs';
+import { codesDe, ETATS, PREDICATS_ETATS } from '../../../../shared/moteur/m_etats.mjs';
 
 const STATUTS_SAISIE = codesDe('statutSaisie');
 

@@ -3,12 +3,12 @@
 // registre, et produit des repères datés. Aucune règle propre à un module n'y figure : la configuration dit
 // quelle nature lire, quel champ sert de date, de titre, de montant, ce qui est terminé, ce qui se répète,
 // quelles entrées montrer au survol et quelle commande de l'API replanifie un repère.
-import { isCalendarDate } from '../../socle/validation.mjs';
-import { interpolateTarget } from '../../../../shared/targets.mjs';
+import { isCalendarDate } from '../../moteur/m_validation.mjs';
+import { interpolateTarget } from '../../../../shared/moteur/m_cibles.mjs';
 import { MARKERS, VIEWS, INDICATORS, asList } from './constants.mjs';
 import { dayNumber, alignToDay, repeatDates } from './dates.mjs';
 import { formatsOf } from './config-validation.mjs';
-import { date, euros, nombre } from '../../socle/format-chiffres.mjs';
+import { date, euros, nombre } from '../../moteur/m_reglages/m_format_chiffres.mjs';
 export * from './constants.mjs';
 export * from './dates.mjs';
 export * from './config-validation.mjs';

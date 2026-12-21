@@ -2,7 +2,7 @@
 // Le jeu s'écrit dans un schéma d'essai neuf, gardé à la fin (son nom est affiché), sauf --jetable.
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { resolve, dirname } from "node:path";
-import { createSocle } from "../src/socle/index.mjs";
+import { createSocle } from "../src/moteur/m_index.mjs";
 import { ouvrirBaseEssai, reprendreBaseEssai } from "../../base-de-donnees/moteur/m_base_essai.mjs";
 import { SOCLE_MODULES } from "../src/modules/index.mjs";
 import { runBpmFunctionalScenarios } from "./bpm-functional-scenarios.mjs";

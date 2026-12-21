@@ -1,9 +1,9 @@
 // Lectures nommées du middleware Budget (voir socle/data/lectures.mjs). Chacune a son lot SQL du même nom dans
 // base-de-donnees/objets/03-lectures.sql. Les lignes sont calculées par la base, jamais en JavaScript.
 import { occurrenceKey } from './recurrence.mjs';
-import { memo } from '../../socle/indexes.mjs';
-import { lectureEnVigueur } from '../../socle/data/lectures.mjs';
-import { DomainError } from '../../socle/errors.mjs';
+import { memo } from '../../moteur/m_stockage/m_index_memoire.mjs';
+import { lectureEnVigueur } from '../../moteur/m_lectures/m_lectures.mjs';
+import { DomainError } from '../../moteur/m_erreurs.mjs';
 
 // P1 : Budget ne déclare que ses propres routes, les routes du noyau (`core`, déclaré dans `dependsOn`) qu'il
 // enrichit via `extensions.coreProjectContext`, et les routes d'inspection N0 où il fournit ses contrôles/vues.

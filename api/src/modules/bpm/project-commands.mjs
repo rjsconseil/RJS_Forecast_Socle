@@ -1,9 +1,9 @@
 // Création, rattachement et financement des projets et tâches via les commandes de leurs modules.
-import { fail } from '../../socle/errors.mjs';
-import { money, text } from '../../socle/validation.mjs';
+import { fail } from '../../moteur/m_erreurs.mjs';
+import { money, text } from '../../moteur/m_validation.mjs';
 import { isAbandoned, standardOfProject } from '../budget/api.mjs';
 import { compositionOf, projectBudget, cycleChecks } from './project-figures.mjs';
-import { ETATS, PREDICATS_ETATS } from '../../../../shared/etats.mjs';
+import { ETATS, PREDICATS_ETATS } from '../../../../shared/moteur/m_etats.mjs';
 
 export function createProjectCommands(socle, projectDetail) {
   const { om } = socle;

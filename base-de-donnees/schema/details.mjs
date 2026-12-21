@@ -1,7 +1,7 @@
 // Les détails appartiennent à leur parent. L'identifiant du parent est sa clé primaire globale, le profil
 // reste porté par le seul parent. Les JSON ne franchissent que la frontière de lecture et d'écriture.
 // Les mêmes procédures vérifient le retour à l'identique pendant la reprise et les opérations courantes.
-import { q } from '../../api/src/socle/data/engines/tables.mjs';
+import { q } from '../../api/src/moteur/m_stockage/m_tables_noms.mjs';
 
 // Deux formes d'aperçu coexistent (Budget et Financement). Une propriété nulle, par exemple un dépassement
 // non retaillé, doit rester distincte d'une propriété absente de la variante déclarée par l'appelant.

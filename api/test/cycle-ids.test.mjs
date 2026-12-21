@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { at, key, makeSocle, makeUser } from './helpers.mjs';
 import { CYCLE_ID_PATTERN, cycleIdOf, periodByKey, periodContaining } from '../src/modules/cycle/api.mjs';
-import { tableOf } from '../src/socle/data/engines/tables.mjs';
+import { tableOf } from '../src/moteur/m_stockage/m_tables_noms.mjs';
 
 const opened = (socle, cycleLinkId) =>
   Object.values(socle.state.cycles).filter((c) => c.cycleLinkId === cycleLinkId).sort((a, b) => a.rank - b.rank).map((c) => c.idCycle);

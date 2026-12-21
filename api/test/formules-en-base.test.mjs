@@ -4,7 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { makeSocle, makeUser, sqlEssai, vue } from './helpers.mjs';
-import { calcul, calculsDeclares } from '../src/socle/calc/catalogue/index.mjs';
+import { calcul, calculsDeclares } from '../src/produit/calculs/index.mjs';
 
 const enBase = async (pgUrl, cle, valeurs) => {
   const noms = Object.keys(valeurs);

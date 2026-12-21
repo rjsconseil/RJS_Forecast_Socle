@@ -150,8 +150,8 @@ Les tables techniques, que personne ne règle à la main, portent le préfixe `P
 la version du code), `PARAM_lectures` (lectures nommées : procédure, paramètres, texte), `PARAM_formules` (formules
 traduites en SQL), `PARAM_reglages` (valeurs d'origine des réglages lus en base), `PARAM_empreintes` et
 `PARAM_lancements` (procédures). Elles sont déclarées dans
-[tables-de-base.mjs](../base-de-donnees/schema/tables-de-base.mjs) et
-[08-procedures.sql](../base-de-donnees/objets/08-procedures.sql).
+[m_tables.mjs](../base-de-donnees/moteur/m_tables.mjs) et
+[m_noyau.sql](../base-de-donnees/moteur/m_noyau.sql).
 
 ```sql
 SELECT sorte, nom, fichier FROM "PARAM_objets_sql" ORDER BY fichier, sorte, nom;
@@ -209,7 +209,7 @@ s'installent si les tables correspondantes sont présentes. Une vue peut servir 
 diagnostic sans être chargée par le site.
 
 Le site lit les données préparées par la base d'une seule façon : les **lectures nommées**
-([lectures.mjs](../api/src/socle/data/lectures.mjs)). Une lecture se déclare une fois, dans le
+([m_lectures.mjs](../api/src/moteur/m_lectures/m_lectures.mjs)). Une lecture se déclare une fois, dans le
 fichier `lectures.mjs` du module qui en possède les règles (`modules/<module>/lectures.mjs`) :
 son nom, sa clé et les pages de l'API qui en ont besoin. Elle n'a aucun calcul en JavaScript.
 Son lot SQL porte le même nom, sous l'en-tête `-- lecture <nom>`, dans les

@@ -1,8 +1,8 @@
 // Lectures BPM — constantes et conversions communes aux lectures (périmètres, statuts, natures, montants d'adresse).
-import { money, nombreSaisi } from '../../socle/validation.mjs';
+import { money, nombreSaisi } from '../../moteur/m_validation.mjs';
 import { NATURES } from './natures.mjs';
-import { listeSysteme } from '../../socle/listes-systeme.mjs';
-import { ETATS } from '../../../../shared/etats.mjs';
+import { listeSysteme } from '../../moteur/m_reglages/m_listes_systeme.mjs';
+import { ETATS } from '../../../../shared/moteur/m_etats.mjs';
 
 export const RESULT = 'bpm.resultatPeriode';
 export const SUMMARY_KEYS = ['bpm.revenus', 'bpm.charges', RESULT, 'bpm.resteARecevoir', 'bpm.resteAPayer', 'bpm.soldeAttendu', 'bpm.resultatPrevu', 'bpm.tauxEpargne', 'bpm.patrimoineConstitue', 'bpm.patrimoineDisponible', 'bpm.patrimoineFinPeriode', 'bpm.progressionObjectif', 'bpm.resteObjectif'];

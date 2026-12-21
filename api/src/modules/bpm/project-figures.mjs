@@ -1,5 +1,5 @@
 // Chiffres des projets, contrôles de cycle et synthèse du financement du budget de vie.
-import { ETATS, PREDICATS_ETATS } from '../../../../shared/etats.mjs';
+import { ETATS, PREDICATS_ETATS } from '../../../../shared/moteur/m_etats.mjs';
 import { openingStockCentsOf } from '../patrimoine/api.mjs';
 import { evaluerDiagnostic } from './diagnostic.mjs';
 import { projectChecks,
@@ -13,7 +13,7 @@ import { projectChecks,
   today,
   countsInCycle,
   drawsOnPatrimoine } from '../budget/api.mjs';
-import { objectById, objectsWith } from '../../socle/indexes.mjs';
+import { objectById, objectsWith } from '../../moteur/m_stockage/m_index_memoire.mjs';
 import { cents } from './format.mjs';
 
 export const accorde = PREDICATS_ETATS.estDepassementAccorde;

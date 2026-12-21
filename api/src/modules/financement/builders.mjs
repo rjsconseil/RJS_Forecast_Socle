@@ -1,8 +1,8 @@
 // Constructeurs synchrones composables dans une même transaction de financement.
-import { fail } from '../../socle/errors.mjs';
-import { today } from '../../socle/clock.mjs';
-import { centsTexte } from '../../socle/format-chiffres.mjs';
-import { booleen, date, money, oneOf, text } from '../../socle/validation.mjs';
+import { fail } from '../../moteur/m_erreurs.mjs';
+import { today } from '../../moteur/m_horloge.mjs';
+import { centsTexte } from '../../moteur/m_reglages/m_format_chiffres.mjs';
+import { booleen, date, money, oneOf, text } from '../../moteur/m_validation.mjs';
 import { FUNDING_SOURCES,
   TASK_COST_MODES,
   envelopeSourceOf,

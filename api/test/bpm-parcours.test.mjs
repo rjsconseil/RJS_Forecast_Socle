@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { at, camille, makeSocle, vue } from './helpers.mjs';
-import { texteDuSite } from '../src/socle/rjsf-texte/index.mjs';
+import { texteDuSite } from '../src/moteur/m_services/m_texte/m_index.mjs';
 import { ETAPES_DU_PARCOURS, PRIORITE_DU_PARCOURS, parcoursOf } from '../src/modules/bpm/parcours.mjs';
 
 const etatDe = (p, cle) => p.etapes.find((e) => e.cle === cle);

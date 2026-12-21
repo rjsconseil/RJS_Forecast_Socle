@@ -4,7 +4,7 @@
 // déjà ouvert (API arrêtée). Les profils déjà présents sont conservés tels quels.
 import { mkdir, writeFile } from "node:fs/promises";
 import { resolve, dirname } from "node:path";
-import { createSocle } from "../../src/socle/index.mjs";
+import { createSocle } from "../../src/moteur/m_index.mjs";
 import { SOCLE_MODULES } from "../../src/modules/index.mjs";
 import { ouvrirBaseEssai, reprendreBaseEssai } from "../../../base-de-donnees/moteur/m_base_essai.mjs";
 import { runCases, TODAY } from "./engine.mjs";

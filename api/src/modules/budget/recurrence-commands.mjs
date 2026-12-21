@@ -1,15 +1,15 @@
 // Budget Management — définitions récurrentes : création, modification (échéances attendues seulement), règlement et
 // écart d'une occurrence, report d'une ligne par la clôture d'un cycle.
-import { fail } from '../../socle/errors.mjs';
-import { today } from '../../socle/clock.mjs';
-import { date, expectedRevisionOf, money, oneOf, text } from '../../socle/validation.mjs';
+import { fail } from '../../moteur/m_erreurs.mjs';
+import { today } from '../../moteur/m_horloge.mjs';
+import { date, expectedRevisionOf, money, oneOf, text } from '../../moteur/m_validation.mjs';
 import { CADENCES, isOccurrence, occurrenceDates, parseOccurrenceKey } from './recurrence.mjs';
 import { abandonedRefusal, isAbandoned } from './funding.mjs';
 import { DIRECTIONS, toEuros } from './views.mjs';
 import { realizedDateOf } from './guards.mjs';
 import { syncTasksGauges } from './funding-fn-bridge.mjs';
 import { operationAccountingDateOf } from './lines.mjs';
-import { ETATS, PREDICATS_ETATS } from '../../../../shared/etats.mjs';
+import { ETATS, PREDICATS_ETATS } from '../../../../shared/moteur/m_etats.mjs';
 
 /** Commandes du middleware Budget ; `kit` : sa portée, ses vues et ses gardes (assemblés dans index.mjs). */
 export function recurrenceCommands(socle, kit) {

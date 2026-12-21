@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { carteDuDepot } from '../../scripts/controle-carte.mjs';
-import { routesDuSite } from '../src/socle/carte-des-reglages.mjs';
+import { routesDuSite } from '../src/moteur/m_services/m_introspection/m_carte_reglages.mjs';
 import { camille, makeSocle } from './helpers.mjs';
 import fs from 'node:fs';
 import path from 'node:path';

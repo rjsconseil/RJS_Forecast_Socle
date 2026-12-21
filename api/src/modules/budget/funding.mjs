@@ -1,13 +1,13 @@
 // Réservations de moyens des projets de la vie — middleware Budget (niveau 2).
 // Enveloppes, parts et autorisations ne créent aucun flux financier. Seuls les mouvements des tâches
 // validés sont imputés, sur leur date comptable et selon leur source cycle/patrimoine.
-import { today } from '../../socle/clock.mjs';
-import { objectsWith } from '../../socle/indexes.mjs';
-import { DomainError } from '../../socle/errors.mjs';
-import { lectureEnVigueur } from '../../socle/data/lectures.mjs';
+import { today } from '../../moteur/m_horloge.mjs';
+import { objectsWith } from '../../moteur/m_stockage/m_index_memoire.mjs';
+import { DomainError } from '../../moteur/m_erreurs.mjs';
+import { lectureEnVigueur } from '../../moteur/m_lectures/m_lectures.mjs';
 import { envelopeOf, fundingFigures, openRequest, overrunsOf, requestsOf, sharesOf } from './funding-rules.mjs';
 import { isOverrunPending } from '../financement/api.mjs';
-import { PREDICATS_ETATS } from '../../../../shared/etats.mjs';
+import { PREDICATS_ETATS } from '../../../../shared/moteur/m_etats.mjs';
 export * from './funding-rules.mjs';
 
 /**

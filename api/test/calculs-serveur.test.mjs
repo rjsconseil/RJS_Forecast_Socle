@@ -3,10 +3,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { makeSocle, makeUser, rejects } from './helpers.mjs';
-import { agregat, calcul } from '../src/socle/calc/catalogue/index.mjs';
-import { calculsDeclares, exempleDe, FAMILLES_CALCULS, reinitialiserCalculs } from '../src/socle/calc/calculs-serveur.mjs';
-import { CHAMPS } from '../src/socle/calc/champs.mjs';
-import { scan } from '../src/socle/calc/controle-ecrans.mjs';
+import { agregat, calcul } from '../src/produit/calculs/index.mjs';
+import { calculsDeclares, exempleDe, FAMILLES_CALCULS, reinitialiserCalculs } from '../src/moteur/m_reglages/m_calculs.mjs';
+import { CHAMPS } from '../src/moteur/m_reglages/m_champs.mjs';
+import { scan } from '../src/moteur/m_services/m_introspection/m_controle_ecrans.mjs';
 import { capReport } from '../src/modules/budget/lines.mjs';
 
 test('calculs du serveur : chacun a un nom unique, une famille, une description et des champs nommés', () => {

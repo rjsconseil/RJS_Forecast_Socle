@@ -1,13 +1,13 @@
 // Budget Management — vues et références partagées par les commandes et les lectures du middleware : Budget de vie,
 // centres de coût, catégories de dépenses, tâche d'une opération, et formes présentées (opération, définition, ligne).
 // Fonctions pures sur l'état lu (vue de la partition du user), sans écriture.
-import { fail } from '../../socle/errors.mjs';
-import { text } from '../../socle/validation.mjs';
+import { fail } from '../../moteur/m_erreurs.mjs';
+import { text } from '../../moteur/m_validation.mjs';
 import { CADENCE_LABEL } from './recurrence.mjs';
 import { costCenterRefOf, STD } from './lines.mjs';
 import { capsMapOf } from './structure.mjs';
-import { listeSysteme } from '../../socle/listes-systeme.mjs';
-import { codesDe, ETATS, PREDICATS_ETATS } from '../../../../shared/etats.mjs';
+import { listeSysteme } from '../../moteur/m_reglages/m_listes_systeme.mjs';
+import { codesDe, ETATS, PREDICATS_ETATS } from '../../../../shared/moteur/m_etats.mjs';
 
 export const DIRECTIONS = codesDe('sens');
 export const DIRECTION_LABEL = listeSysteme('postes.sens');

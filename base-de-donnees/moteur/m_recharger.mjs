@@ -2,7 +2,7 @@
 // Supporte les renommages de tables (PARAM_* → M_*, puis FN_*/CL_*/MB_budget_caps/MQ_calendar_preferences → M_*)
 // avec réécriture automatique de M_objet_meta.table_name et comparaison ligne à ligne (compte + md5).
 import pg from 'pg';
-import { q } from '../../api/src/socle/data/engines/tables.mjs';
+import { q } from '../../api/src/moteur/m_stockage/m_tables_noms.mjs';
 import { DETAILS } from '../schema/details.mjs';
 import { catalogue, clePrimaire, colonnes, empreinte, existe } from '../installation/migrations/introspection.mjs';
 import { collecterAutorisationsMigrations, MIGRATIONS } from '../installation/migrations/index.mjs';

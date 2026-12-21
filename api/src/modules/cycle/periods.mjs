@@ -8,8 +8,8 @@ const iso = (d) => `${String(d.getUTCFullYear()).padStart(4, '0')}-${pad(d.getUT
 const MONTHS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
 const MONTHS_LONG = ['Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'];
 
-import { today } from '../../socle/clock.mjs';
-import { PREDICATS_ETATS } from '../../../../shared/etats.mjs';
+import { today } from '../../moteur/m_horloge.mjs';
+import { PREDICATS_ETATS } from '../../../../shared/moteur/m_etats.mjs';
 
 export { today };
 

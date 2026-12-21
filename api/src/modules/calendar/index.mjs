@@ -5,9 +5,9 @@
 // Les données lues sont celles du user du contexte, en lecture seule. Chaque module déclare ses propres calendriers
 // livrés par l'extension `calendarDefaults` et ses natures calculées par l'extension `calendarSources` (sens unique :
 // le calendrier n'a aucune connaissance statique des autres modules).
-import { fail } from '../../socle/errors.mjs';
-import { today } from '../../socle/clock.mjs';
-import { date } from '../../socle/validation.mjs';
+import { fail } from '../../moteur/m_erreurs.mjs';
+import { today } from '../../moteur/m_horloge.mjs';
+import { date } from '../../moteur/m_validation.mjs';
 import { BUILT_IN_FORMATS, addDays, CADENCES, FIELD_TYPES, FORMAT_FIELDS, FORMATS, INDICATORS, LAYOUTS, MARKERS, MAX_PLUGGED, maxWindowDays, TONES, VIEWS, checkProvidedObjects, dayNumber, readCalendar, readerFor, validateConfiguration, validateDisplayPreferences, validateOwnFormats, validateProvidedNature } from './engine.mjs';
 
 const parameterKey = (id) => `calendrier.${id}`;

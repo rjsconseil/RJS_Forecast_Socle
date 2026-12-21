@@ -2,9 +2,9 @@
 // des plafonds. Fonctions pures sur l'état, sans écriture ; Budget et ses lecteurs les partagent.
 import { occurrenceDates, occurrenceKey } from './recurrence.mjs';
 import { fenetreEcheances, occurrencesReglees, sommesDe } from './lectures.mjs';
-import { indexBy, positions } from '../../socle/indexes.mjs';
-import { agregat, calcul } from '../../socle/calc/catalogue/index.mjs';
-import { ETATS, PREDICATS_ETATS } from '../../../../shared/etats.mjs';
+import { indexBy, positions } from '../../moteur/m_stockage/m_index_memoire.mjs';
+import { agregat, calcul } from '../../produit/calculs/index.mjs';
+import { ETATS, PREDICATS_ETATS } from '../../../../shared/moteur/m_etats.mjs';
 
 export const STD = 'std:';
 const toEuros = (cents) => (cents === null || cents === undefined ? null : cents / 100);

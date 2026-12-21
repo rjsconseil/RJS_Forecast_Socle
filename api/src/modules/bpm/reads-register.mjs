@@ -1,15 +1,15 @@
 // Lectures BPM — registre des flux : lignes du cycle, flux des projets, perspectives financières, détail d'une ligne.
-import { fail } from '../../socle/errors.mjs';
-import { date, entierDAdresse, oneOf } from '../../socle/validation.mjs';
+import { fail } from '../../moteur/m_erreurs.mjs';
+import { date, entierDAdresse, oneOf } from '../../moteur/m_validation.mjs';
 import { parseOccurrenceKey } from '../budget/api.mjs';
 import { addDays, today, periodContaining, periodByIndex } from '../budget/api.mjs';
 import { allocationDateOf, inRegime, linkedProjectBudgets, isValidatedMove, operationAccountingDateOf, operationRealizedDateOf, projectFundingSource, taskFundingRequiredOf } from '../budget/api.mjs';
-import { ETATS, PREDICATS_ETATS } from '../../../../shared/etats.mjs';
-import { CODES_LISTES } from '../../../../shared/listes.mjs';
+import { ETATS, PREDICATS_ETATS } from '../../../../shared/moteur/m_etats.mjs';
+import { CODES_LISTES } from '../../../../shared/moteur/m_listes.mjs';
 import { essentialRefsOf, NATURES, NATURE_LABEL, natureOf } from './natures.mjs';
 import { FAMILLES, FAMILLE_LABEL, familleOf } from './familles.mjs';
 import { RESULT, NATURE_ORDER, WITH_PROJECTS } from './reads-shared.mjs';
-import { agregat, calcul } from '../../socle/calc/catalogue/index.mjs';
+import { agregat, calcul } from '../../produit/calculs/index.mjs';
 
 // ---------- fonctions pures : totaux et assemblages des lignes déjà lues (échéances et figures viennent de la base) ----------
 

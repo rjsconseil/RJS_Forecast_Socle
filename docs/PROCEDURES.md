@@ -77,7 +77,7 @@ COMMIT;
 ## Réglages et formules dans une procédure
 
 Une procédure ne reçoit pas les réglages du site du JavaScript : elle les lit en base, typés
-([09-reglages.sql](../base-de-donnees/objets/09-reglages.sql)).
+([m_noyau.sql](../base-de-donnees/moteur/m_noyau.sql)).
 
 - **Réglages** : `outils."FUNC_reglage_entier"(clé, profil)`, `_nombre`, `_texte`, `_booleen` (et `outils."FUNC_reglage"`
   en jsonb) : la valeur du profil (portée profil), sinon celle du site (`REG_parameters`), sinon l'origine du code, que le
@@ -93,7 +93,7 @@ Une procédure ne reçoit pas les réglages du site du JavaScript : elle les lit
 
 ## Ajouter une procédure
 
-Dans [08-procedures.sql](../base-de-donnees/objets/08-procedures.sql), sous sa section, ou dans un fichier propre
+Dans [m_noyau.sql](../base-de-donnees/moteur/m_noyau.sql), sous sa section, ou dans un fichier propre
 à une famille de calculs quand il est gros (par exemple [10-financement-fn.sql](../base-de-donnees/objets/10-financement-fn.sql) ou
 [11-budget.sql](../base-de-donnees/objets/11-budget.sql) ou [12-bilans.sql](../base-de-donnees/objets/12-bilans.sql) ou [13-cloture.sql](../base-de-donnees/objets/13-cloture.sql) ou [14-projet-de-vie.sql](../base-de-donnees/objets/14-projet-de-vie.sql) ou [15-projets-finances.sql](../base-de-donnees/objets/15-projets-finances.sql) ou [16-postes.sql](../base-de-donnees/objets/16-postes.sql) ou [17-perspectives.sql](../base-de-donnees/objets/17-perspectives.sql) ou [18-reglements-cycles.sql](../base-de-donnees/objets/18-reglements-cycles.sql), ajouté à la liste `FICHIERS` de
 l'installateur) :

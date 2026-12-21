@@ -23,12 +23,12 @@
 // par catégorie) et les contrôles de cohérence (`closing-checks.mjs`) : la clôture n'est possible qu'à 100 % et sans
 // contrôle bloquant en échec ; elle fige les actions et les contrôles du cycle dans sa clôture (historisation).
 import { evaluerDiagnostic, texteDiagnostic } from './diagnostic.mjs';
-import { fail } from '../../socle/errors.mjs';
-import { objectsWith } from '../../socle/indexes.mjs';
-import { text } from '../../socle/validation.mjs';
+import { fail } from '../../moteur/m_erreurs.mjs';
+import { objectsWith } from '../../moteur/m_stockage/m_index_memoire.mjs';
+import { text } from '../../moteur/m_validation.mjs';
 import { addDays, costCenterIdOf, linkedProjectBudgets, OVERRUN_REASONS, periodByKey, standardCostCenterOf, today } from '../budget/api.mjs';
 import { isOverrunPending, isRequestPending } from '../financement/api.mjs';
-import { ETATS, PREDICATS_ETATS } from '../../../../shared/etats.mjs';
+import { ETATS, PREDICATS_ETATS } from '../../../../shared/moteur/m_etats.mjs';
 import { actionsSnapshot, cycleActions } from './cycle-actions.mjs';
 import { closingChecks, ETAT_POINT } from './closing-checks.mjs';
 import { frDate, cents, plural } from './format.mjs';

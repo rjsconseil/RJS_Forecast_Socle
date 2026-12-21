@@ -17,9 +17,9 @@ import {
   RACINE,
 } from '../../scripts/livraison/deployer.mjs';
 import { ETAPES_REQUISES, scellerAttestation, sha256Fichier } from '../../scripts/livraison/attestation.mjs';
-import { createHttpHandler } from '../src/http.mjs';
+import { createHttpHandler } from '../src/moteur/m_services/m_http.mjs';
 import { adresseDesEssais, ouvrirBaseEssai } from '../../base-de-donnees/moteur/m_base_essai.mjs';
-import { createSocle } from '../src/socle/index.mjs';
+import { createSocle } from '../src/moteur/m_index.mjs';
 import { SOCLE_MODULES } from '../src/modules/index.mjs';
 import { installer } from '../../base-de-donnees/moteur/m_installer.mjs';
 import { createServer } from 'node:http';

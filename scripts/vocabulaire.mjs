@@ -8,13 +8,13 @@
 import { readdir, readFile, stat } from 'node:fs/promises';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { MOTS_ORIGINE, VERBES_ORIGINE } from '../api/src/socle/vocabulaire.mjs';
+import { MOTS_ORIGINE, VERBES_ORIGINE } from '../api/src/moteur/m_reglages/m_vocabulaire.mjs';
 
 const repo = fileURLToPath(new URL('..', import.meta.url));
 const ROOTS = ['web/src/app', 'api/src/modules'];
 const CATALOGUES_TEXTES = [
-  'api/src/socle/rjsf-texte/contenus/standard/textes-du-site.json',
-  'api/src/socle/rjsf-texte/contenus/mon-projet-de-vie/textes-du-site.json',
+  'api/src/produit/textes/contenus/standard/textes-du-site.json',
+  'api/src/produit/textes/contenus/mon-projet-de-vie/textes-du-site.json',
 ];
 // Plafond cliquet sur les verbes écartés historiques présents dans les catalogues JSON (ne peut que baisser).
 export const VERBES_CATALOGUE_PLAFOND = 30;

@@ -9,10 +9,10 @@
 // - Un point peut aussi garder les préférences du profil qui le prend (paramètres de portée « profil » : formats,
 //   style, page d'accueil). Seul ce profil les retrouve en restaurant ; pour un autre, elles sont laissées de côté.
 import { randomUUID } from 'node:crypto';
-import { objectById, tous } from '../../socle/indexes.mjs';
+import { objectById, tous } from '../../moteur/m_stockage/m_index_memoire.mjs';
 import { isDeepStrictEqual } from 'node:util';
-import { fail } from '../../socle/errors.mjs';
-import { familleDuParametre, permet } from '../../socle/droits-reglages.mjs';
+import { fail } from '../../moteur/m_erreurs.mjs';
+import { familleDuParametre, permet } from '../../moteur/m_reglages/m_droits.mjs';
 
 export const SNAPSHOT_PREFIX = 'rst';
 const LABEL_MAX = 120;

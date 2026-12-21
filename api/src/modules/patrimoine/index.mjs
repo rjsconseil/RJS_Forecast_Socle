@@ -1,17 +1,17 @@
 import { patrimoineLectures } from './lectures.mjs';
-import { objectsWith, tous } from '../../socle/indexes.mjs';
+import { objectsWith, tous } from '../../moteur/m_stockage/m_index_memoire.mjs';
 // Patrimoine Management (niveau 2, middleware). Un Patrimoine unique par user (PAT-01), relié au
 // Budget « Projet de vie » et à la même racine noyau. Son stock évolue par capitalisations : le
 // résultat signé d'une période close y est transféré une seule fois. Le stock peut être négatif.
 // Ses interfaces sont des interfaces de test.
 import { CALENDAR_PATRIMOINE } from './calendar-default.mjs';
 import { createObjectives, objectiveCents } from './objectives.mjs';
-import { fail } from '../../socle/errors.mjs';
-import { garderFige } from '../../socle/champs-figes.mjs';
-import { check } from '../../socle/object-management/inspect.mjs';
-import { date, expectedRevisionOf, integer, money, text } from '../../socle/validation.mjs';
+import { fail } from '../../moteur/m_erreurs.mjs';
+import { garderFige } from '../../moteur/m_reglages/m_champs_figes.mjs';
+import { check } from '../../moteur/m_objets/m_inspecteur.mjs';
+import { date, expectedRevisionOf, integer, money, text } from '../../moteur/m_validation.mjs';
 
-import { euros as toEuros } from '../../socle/clock.mjs';
+import { euros as toEuros } from '../../moteur/m_horloge.mjs';
 
 const patrimoineOfCtx = (ctx, socle) => (ctx.patrimoineId ? socle.om.get(ctx.state, 'patrimoine', ctx.patrimoineId) : null);
 

@@ -23,10 +23,10 @@ if (process.env.J1_ENABLE_RECETTE_RESET === '1' && (!process.env.SOCLE_PG_URL ||
 }
 
 const [{ createSocle }, { SOCLE_MODULES }, { createHttpHandler }, { logEvent }] = await Promise.all([
-  import('./socle/index.mjs'),
+  import('./moteur/m_index.mjs'),
   import('./modules/index.mjs'),
-  import('./http.mjs'),
-  import('./socle/logger.mjs'),
+  import('./moteur/m_services/m_http.mjs'),
+  import('./moteur/m_services/m_journal_log.mjs'),
 ]);
 
 const PORT = Number(process.env.J1_API_PORT ?? 3410);

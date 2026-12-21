@@ -7,7 +7,7 @@
 //   'numeric' | 'numeric>=0' | 'boolean' | 'date' | 'date!' | 'timestamptz' | 'jsonb' | 'text[]'
 //   'period' (YYYY-MM) | 'enum:a|b|c' | 'etat:TABLE.champ' | 'fk:collection' | 'fk!:collection'
 //   Suffixe '!' = requis (NOT NULL / non vide). Suffixe '?' = facultatif explicite.
-import { q } from '../../api/src/socle/data/engines/tables.mjs';
+import { q } from '../../api/src/moteur/m_stockage/m_tables_noms.mjs';
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const PERIOD_RE = /^\d{4}-(0[1-9]|1[0-2])$/;

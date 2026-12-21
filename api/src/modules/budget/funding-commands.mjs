@@ -1,12 +1,12 @@
 // Commandes du financement des projets — middleware Budget (niveau 2) : enveloppes, parts des tâches, demandes de
 // montant, retours, règlements financés. Toutes les écritures financières passent par le middleware transverse
 // `financement` (`FN_*`) et le noyau `core` (`MP_core_projects`, `MP_tasks`) : zéro doublon sur `MB_budgets`.
-import { fail } from '../../socle/errors.mjs';
-import { today } from '../../socle/clock.mjs';
-import { expectedRevisionOf, money, oneOf, text } from '../../socle/validation.mjs';
+import { fail } from '../../moteur/m_erreurs.mjs';
+import { today } from '../../moteur/m_horloge.mjs';
+import { expectedRevisionOf, money, oneOf, text } from '../../moteur/m_validation.mjs';
 import { isActiveReturn, isOverrunPending, isRequestPending } from '../financement/api.mjs';
 import { estTacheTerminee, taskAllocatedShareCentsOf } from '../core/api.mjs';
-import { ETATS, PREDICATS_ETATS } from '../../../../shared/etats.mjs';
+import { ETATS, PREDICATS_ETATS } from '../../../../shared/moteur/m_etats.mjs';
 import {
   allocationDateOf,
   budgetOfEnvelope,

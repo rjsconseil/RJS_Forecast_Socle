@@ -1,6 +1,6 @@
 // P3 · Façade publique du middleware Patrimoine : la seule porte d'import pour les modules qui en dépendent.
 export { GOAL_TYPES } from './projection.mjs';
-export { percent } from '../../socle/validation.mjs';
+export { percent } from '../../moteur/m_validation.mjs';
 
 /** Stock d'ouverture d'un patrimoine en centimes (`PT_patrimoines.openingStockCents`), ou `null` si non renseigné. */
 export const openingStockCentsOf = (patrimoine) => patrimoine?.openingStockCents ?? null;

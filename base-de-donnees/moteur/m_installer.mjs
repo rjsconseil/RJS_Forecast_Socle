@@ -13,10 +13,10 @@ import { DETAILS_PAR_PARENT, installerDetails } from '../schema/details.mjs';
 import pg from 'pg';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { buildCatalog, SYSTEM_COLLECTIONS } from '../../api/src/socle/data/schemas.mjs';
-import { Registry } from '../../api/src/socle/registry.mjs';
-import { q, sectionPrefixOfTable, tableOf } from '../../api/src/socle/data/engines/tables.mjs';
-import { lookupExpression } from '../../api/src/socle/data/engines/pg-payload.mjs';
+import { buildCatalog, SYSTEM_COLLECTIONS } from '../../api/src/moteur/m_stockage/m_schemas.mjs';
+import { Registry } from '../../api/src/moteur/m_registre.mjs';
+import { q, sectionPrefixOfTable, tableOf } from '../../api/src/moteur/m_stockage/m_tables_noms.mjs';
+import { lookupExpression } from '../../api/src/moteur/m_stockage/m_payload.mjs';
 import {
   COLONNES_DU_JOURNAL, OM_BASE, declaredBusinessIndexesOf, declaredChecksOf, declaredColumnsOf, declaredForeignKeysOf,
   declaredIndexesOf, isSystemOnlyCollection, typeMetier, utiliserApplications,
@@ -25,10 +25,10 @@ import { M_COLONNES_TECHNIQUES, M_COLONNES_TECHNIQUES_JOURNAL, M_TABLES_BASE } f
 import { m_compilerExtensionsSql } from './m_extensions_sql.mjs';
 import { m_compilerSchemaSql } from './m_schema.mjs';
 import { CLE_VERSION, versionInstallation } from './m_version.mjs';
-import { lignesParamEtats, lignesParamTransitions } from '../../shared/etats.mjs';
-import { lignesParamDiagnostics } from '../../shared/diagnostics.mjs';
-import { lignesParamListes } from '../../shared/listes.mjs';
-import { TYPES_DE_PARAMETRE } from '../../api/src/socle/applications.mjs';
+import { lignesParamEtats, lignesParamTransitions } from '../../shared/moteur/m_etats.mjs';
+import { lignesParamDiagnostics } from '../../shared/moteur/m_diagnostics.mjs';
+import { lignesParamListes } from '../../shared/moteur/m_listes.mjs';
+import { TYPES_DE_PARAMETRE } from '../../api/src/moteur/m_services/m_applications.mjs';
 
 const COMMENTAIRE = 'RJS Forecast payload: ';
 const RESERVES = new Set(['data', 'ctid', 'tableoid', 'xmin', 'cmin', 'xmax', 'cmax']);
@@ -371,11 +371,11 @@ export function fichiersInstallables(tables) {
 async function installerCataloguesSocle(client, plan, { modules } = {}) {
   const installes = modules ?? (await import('../../api/src/modules/index.mjs')).SOCLE_MODULES;
   const [{ Parameters }, { MetricEngine }, { calculsDeclares }, { requetesDesFormulesDOrigine }, { createRuntimeContext, runIsolated }] = await Promise.all([
-    import('../../api/src/socle/parameters.mjs'),
-    import('../../api/src/socle/calc/metrics.mjs'),
-    import('../../api/src/socle/calc/catalogue/index.mjs'),
-    import('../../api/src/socle/calc/calculs-serveur.mjs'),
-    import('../../api/src/socle/runtime-context.mjs'),
+    import('../../api/src/moteur/m_reglages/m_parametres.mjs'),
+    import('../../api/src/moteur/m_reglages/m_metriques.mjs'),
+    import('../../api/src/produit/calculs/index.mjs'),
+    import('../../api/src/moteur/m_reglages/m_calculs.mjs'),
+    import('../../api/src/moteur/m_contexte.mjs'),
   ]);
   const registre = new Registry();
   for (const m of installes) registre.register(m);

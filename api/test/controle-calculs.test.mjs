@@ -2,7 +2,7 @@
 // registre, ou calculé par l'écran. Le nombre de calculs à l'écran ne peut que baisser (plafond).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { classifyOperand, hasAmountArithmetic, memberDefinition, pipedOperands, scan } from '../src/socle/calc/controle-ecrans.mjs';
+import { classifyOperand, hasAmountArithmetic, memberDefinition, pipedOperands, scan } from '../src/moteur/m_services/m_introspection/m_controle_ecrans.mjs';
 import { verify } from '../../scripts/controle-calculs.mjs';
 import { makeSocle } from './helpers.mjs';
 
@@ -125,7 +125,7 @@ test('contrôle des noms : titres des chiffres par le pipe chiffre, noms d’ori
   assert.equal(cleDuTitre({ champ: null, cles: ['budget.prevu', 'champ.plannedCents'] }), null);
   assert.match(verifier([...releve, ...Array.from({ length: plafond() + 1 - releve.length }, () => ({}))])[0], /plus que le plafond/);
   // Un calcul déclaré par une application autonome (chargée dans le même processus) ne change pas les noms du site.
-  const { declarerCalculDApplication } = await import('../src/socle/calc/calculs-serveur.mjs');
+  const { declarerCalculDApplication } = await import('../src/moteur/m_reglages/m_calculs.mjs');
   declarerCalculDApplication({ key: 'aa.essainoms.ecart', label: 'Écart d’essai', description: 'Essai.', formule: 'a - b', entrees: { a: { label: 'A' }, b: { label: 'B' } } });
   assert.equal(nomsDOrigine()['aa.essainoms.ecart'], undefined);
   assert.deepEqual(verifier(releve), []);
@@ -133,7 +133,7 @@ test('contrôle des noms : titres des chiffres par le pipe chiffre, noms d’ori
 
 test('calculs du site : le site évalue les formules en vigueur du registre, avec les mêmes formules d’origine', async () => {
   const { readFile } = await import('node:fs/promises');
-  const { calculsDeclares } = await import('../src/socle/calc/catalogue/index.mjs');
+  const { calculsDeclares } = await import('../src/produit/calculs/index.mjs');
   const source = await readFile(new URL('../../web/src/app/core/calculs-du-site.ts', import.meta.url), 'utf8');
   const site = [...source.matchAll(/\{ key: '([^']+)', formule: '([^']+)', decimales: (\w+) \}/g)].map(([, key, formule, d]) => ({ key, formule, decimales: d === 'null' ? null : Number(d) }));
   assert.ok(site.length >= 6);
@@ -149,6 +149,6 @@ test('calculs du site : le site évalue les formules en vigueur du registre, ave
   assert.deepEqual(lu(), { key: 'financement.enveloppeAugmentee', formule: 'siInconnu(enveloppe, 0) + ajout', decimales: 0, unite: 'EUR', entrees: ['enveloppe', 'ajout'] });
   await admin.setParameter('calcul.financement.enveloppeAugmentee', { value: 'enveloppe + ajout', expectedRevision: 0 });
   assert.equal(lu().formule, 'enveloppe + ajout', 'la formule réglée est servie au site');
-  const { reinitialiserCalculs } = await import('../src/socle/calc/calculs-serveur.mjs');
+  const { reinitialiserCalculs } = await import('../src/moteur/m_reglages/m_calculs.mjs');
   reinitialiserCalculs();
 });

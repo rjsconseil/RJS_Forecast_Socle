@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
-import { SEMANTIC_PAGES } from '../../../../shared/targets.mjs';
+import { SEMANTIC_PAGES } from '../../../../shared/moteur/m_cibles.mjs';
 import { ASTRA_APPLICATION } from '../astra/astra.application';
 import { MPV_APPLICATION } from '../mon-projet-de-vie/mpv.application';
 import { parseFallbackLink, resolveSemanticTarget, TargetNavigation, type SemanticTarget } from './target';

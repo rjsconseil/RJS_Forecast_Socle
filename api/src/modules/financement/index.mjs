@@ -3,11 +3,11 @@
 // 100 % indépendant des domaines consommateurs (MP_, MB_, PT_…) : aucune référence SQL ou OM
 // vers les projets ou les tâches ; chaque objet financé se branche vers `FN_envelopes` et le code
 // plus haut orchestre le lien via `targetType` et l'extension `financementTargets`.
-import { check } from '../../socle/object-management/inspect.mjs';
-import { euros as toEuros } from '../../socle/clock.mjs';
-import { oneOf } from '../../socle/validation.mjs';
+import { check } from '../../moteur/m_objets/m_inspecteur.mjs';
+import { euros as toEuros } from '../../moteur/m_horloge.mjs';
+import { oneOf } from '../../moteur/m_validation.mjs';
 import { ENVELOPE_STATUSES, isEnvelopeAbandoned, isOpenRequest, isOverrunPending } from './api.mjs';
-import { ETATS } from '../../../../shared/etats.mjs';
+import { ETATS } from '../../../../shared/moteur/m_etats.mjs';
 import { createFinancementCommands } from './commands.mjs';
 import { financementLectures } from './lectures.mjs';
 import { financementRoutes } from './routes.mjs';

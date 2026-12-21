@@ -31,14 +31,14 @@ try {
 }
 const lines = output.split('\n');
 const found = lines.filter((line) => Object.keys(RULES).some((code) => line.includes(`error ${code}:`)) && !NODE_GLOBALS.test(line));
-const socleTypeErrors = lines.filter((line) => line.startsWith('api/src/socle/') && SOCLE_TYPE_RULES.some((code) => line.includes(`error ${code}:`)));
+const socleTypeErrors = lines.filter((line) => line.startsWith('api/src/moteur/') && SOCLE_TYPE_RULES.some((code) => line.includes(`error ${code}:`)));
 const count = allFiles.length;
 if (found.length) {
   console.error(`✗ ${found.length} écart(s) dans ${count} fichiers de l'API et shared :\n- ${found.join('\n- ')}`);
   process.exit(1);
 }
 if (socleTypeErrors.length > SOCLE_TYPE_CEILING) {
-  console.error(`✗ Régression de typage dans api/src/socle/ (${socleTypeErrors.length} > plafond ${SOCLE_TYPE_CEILING}) :\n- ${socleTypeErrors.slice(0, 10).join('\n- ')}`);
+  console.error(`✗ Régression de typage dans api/src/moteur/ (${socleTypeErrors.length} > plafond ${SOCLE_TYPE_CEILING}) :\n- ${socleTypeErrors.slice(0, 10).join('\n- ')}`);
   process.exit(1);
 }
-console.log(`✓ API + shared : ${count} fichiers, aucun nom inconnu, aucune importation ni variable inutilisée (socle TS2339/TS2345 : ${socleTypeErrors.length}/${SOCLE_TYPE_CEILING}).`);
+console.log(`✓ API + shared : ${count} fichiers, aucun nom inconnu, aucune importation ni variable inutilisée (moteur TS2339/TS2345 : ${socleTypeErrors.length}/${SOCLE_TYPE_CEILING}).`);

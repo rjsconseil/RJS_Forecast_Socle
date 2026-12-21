@@ -1,8 +1,8 @@
 // Noyau transverse : règles pures des tâches et des projets (états, complétude, temps).
 // Aucune donnée financière ici : ni montant, ni type de Budget.
-import { listeSysteme } from '../../socle/listes-systeme.mjs';
-import { agregat, calcul } from '../../socle/calc/catalogue/index.mjs';
-import { codesDe, ETATS, PREDICATS_ETATS } from '../../../../shared/etats.mjs';
+import { listeSysteme } from '../../moteur/m_reglages/m_listes_systeme.mjs';
+import { agregat, calcul } from '../../produit/calculs/index.mjs';
+import { codesDe, ETATS, PREDICATS_ETATS } from '../../../../shared/moteur/m_etats.mjs';
 
 export const TASK_STATUSES = codesDe('statutTache');
 const ST = ETATS.statutTache;

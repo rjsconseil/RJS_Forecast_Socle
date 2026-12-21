@@ -3,9 +3,9 @@
 // (../moteur/m_installer.mjs) crée tout cela dans une base neuve ; le site (api/) ne fait jamais de DDL : il lit
 // le catalogue installé (PARAM_tables, PARAM_colonnes) et refuse une table ou une colonne qui n'y est pas.
 // Les collections des applications autonomes (tables AA_) viennent de leurs fichiers donnees.json.
-import { COMMON_FIELDS, readApplicationData } from '../../api/src/socle/applications.mjs';
-import { q, tableOf } from '../../api/src/socle/data/engines/tables.mjs';
-import { LISTES_ETATS } from '../../shared/etats.mjs';
+import { COMMON_FIELDS, readApplicationData } from '../../api/src/moteur/m_services/m_applications.mjs';
+import { q, tableOf } from '../../api/src/moteur/m_stockage/m_tables_noms.mjs';
+import { LISTES_ETATS } from '../../shared/moteur/m_etats.mjs';
 
 const APP_TYPE_TO_PG = Object.freeze({
   texte: 'text',

@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { makeSocle, makeUser, key, rejects, operation } from './helpers.mjs';
-import { Registry } from '../src/socle/registry.mjs';
+import { Registry } from '../src/moteur/m_registre.mjs';
 
 const project = (socle, ctx, title = 'Préparer mon installation', extra = {}) => socle.modules.core.createCoreProject(ctx, { requestKey: key('p'), title, ...extra });
 const task = (socle, ctx, extra = {}) => socle.modules.core.createTask(ctx, { requestKey: key('t'), title: 'Tâche', ...extra });

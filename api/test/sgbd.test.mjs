@@ -5,13 +5,13 @@ import test, { after } from 'node:test';
 import { randomUUID } from 'node:crypto';
 import assert from 'node:assert/strict';
 import { checkJournalOrder } from './helpers/journal-order.mjs';
-import { createSocle } from '../src/socle/index.mjs';
+import { createSocle } from '../src/moteur/m_index.mjs';
 import { SOCLE_MODULES } from '../src/modules/index.mjs';
 import { camille, key, operation, rejects } from './helpers.mjs';
 import { adresseDesEssais } from '../../base-de-donnees/moteur/m_base_essai.mjs';
 import { installer } from '../../base-de-donnees/moteur/m_installer.mjs';
 import { nettoyerCache, preparer } from '../../base-de-donnees/moteur/m_preparer.mjs';
-import { enArrierePlan } from '../src/socle/data/engines/pg-screens.mjs';
+import { enArrierePlan } from '../src/moteur/m_stockage/m_ecrans.mjs';
 
 // Un test ne doit jamais vider le schéma public, même si la variable pointe sur la mauvaise base.
 // Les connexions créées par le moteur et celles des vérifications ont le même search_path isolé.
@@ -183,7 +183,7 @@ test('sgbd · un service appelé hors requête entre de lui-même dans la partit
 
 test('sgbd · limitation des essais de connexion commune à tous les serveurs (table PARAM_limites)', async () => {
   await freshBase();
-  const { createThrottle } = await import('../src/socle/auth.mjs');
+  const { createThrottle } = await import('../src/moteur/m_services/m_auth.mjs');
   const one = await open();
   const two = await open();
   const a = createThrottle({ max: 3, windowMs: 60000, store: one.store.engine.throttleStore() });
@@ -258,7 +258,7 @@ test('sgbd · à date égale le journal suit la séquence SQL, même après réo
 test('sgbd · LISTEN/NOTIFY relaie les annonces SSE entre deux instances HTTP sur la même base', async () => {
   await freshBase();
   const { createServer } = await import('node:http');
-  const { createHttpHandler } = await import('../src/http.mjs');
+  const { createHttpHandler } = await import('../src/moteur/m_services/m_http.mjs');
   const one = await open();
   const two = await open();
   const h1 = createHttpHandler(one, { authMode: 'local' });
@@ -391,7 +391,7 @@ test('sgbd · schéma installé, table PARAM_colonnes, zéro DDL, champ non inst
 test('sgbd · vues métier scalaires, concordance avec le moteur, périmètre et changement de révision', async () => {
   await freshBase();
   const socle = await open();
-  const { screenData } = await import('../src/socle/data/screen-data.mjs');
+  const { screenData } = await import('../src/moteur/m_lectures/m_donnees_ecran.mjs');
   const { engine } = socle.store;
   try {
     await socle.modules.administration.setParameter('bpm.verrouCycleSuivant', { value: false, expectedRevision: 0, note: 'Tests' });
@@ -441,7 +441,7 @@ test('sgbd · vues métier scalaires, concordance avec le moteur, périmètre et
 });
 
 test('sgbd · aucune conversion silencieuse d’un entier hors plage ou fractionnaire', async () => {
-  const { typedRows } = await import('../src/socle/data/engines/pg-screens.mjs');
+  const { typedRows } = await import('../src/moteur/m_stockage/m_ecrans.mjs');
   const convert = amountCents => typedRows({ fields: [{ name: 'amountCents', dataTypeID: 1700 }], rows: [{ id: 'm', amountCents }] }).get('m').amountCents;
   assert.equal(convert('-1234.00'), -1234);
   assert.equal(convert(null), null);
@@ -452,7 +452,7 @@ test('sgbd · aucune conversion silencieuse d’un entier hors plage ou fraction
 test('sgbd · lectures nommées : chaque lot est calculé par la base, règles et filtres en base', { timeout: 600000 }, async () => {
   await freshBase();
   const socle = await open();
-  const { screenData } = await import('../src/socle/data/screen-data.mjs');
+  const { screenData } = await import('../src/moteur/m_lectures/m_donnees_ecran.mjs');
   const { runBpmFunctionalScenarios } = await import('../scripts/bpm-functional-scenarios.mjs');
   try {
     // Le catalogue et les lots SQL se correspondent un pour un.
@@ -484,7 +484,7 @@ test('sgbd · lectures nommées : chaque lot est calculé par la base, règles e
       amount: 100,
       approve: true,
     });
-    const { enArrierePlan: enCours } = await import('../src/socle/data/engines/pg-screens.mjs');
+    const { enArrierePlan: enCours } = await import('../src/moteur/m_stockage/m_ecrans.mjs');
     await Promise.allSettled([...enCours]);
     let compared = 0;
     const sizes = {};
@@ -650,7 +650,7 @@ test('sgbd · lectures nommées : chaque lot est calculé par la base, règles e
       await assert.rejects(appel(profils[0].user_id, '2026-11-06', 'nimporte'), /Mode de lancement inconnu/);
 
       // Lecture d'écran : la première recalcule et enregistre en arrière-plan, la suivante réutilise.
-      const { enArrierePlan } = await import('../src/socle/data/engines/pg-screens.mjs');
+      const { enArrierePlan } = await import('../src/moteur/m_stockage/m_ecrans.mjs');
       const profil = profils[0].user_id;
       // Écritures d'arrière-plan des lectures précédentes terminées avant de repartir d'un journal vide.
       await Promise.allSettled([...enArrierePlan]);

@@ -2,7 +2,7 @@
 // administrées (paramètre `metric.<clé>`, révision, aperçu, explication, objets sources).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { evaluate, parseFormula, referencesOf } from '../src/socle/calc/formula.mjs';
+import { evaluate, parseFormula, referencesOf } from '../src/moteur/m_validation.mjs';
 import { camille, key, makeSocle, operation, plain, rejects, throwsCode, sansPointDeDepart } from './helpers.mjs';
 
 const calc = (src, vars = {}) =>

@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { makeSocle, rejects } from './helpers.mjs';
-import { MOTS_ORIGINE, VERBES_ORIGINE } from '../src/socle/vocabulaire.mjs';
+import { MOTS_ORIGINE, VERBES_ORIGINE } from '../src/moteur/m_reglages/m_vocabulaire.mjs';
 import { releveVocabulaire } from '../../scripts/vocabulaire.mjs';
 
 test('vocabulaire : valeurs d’origine, réglage global, garde-fous et retour à l’origine', async () => {

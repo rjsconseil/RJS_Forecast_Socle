@@ -5,7 +5,7 @@
 
 // Les cadences appartiennent au middleware technique « Cycle et temps ».
 import { CADENCES, CADENCE_LABEL, PER_YEAR, monthlyAverageCents } from '../cycle/api.mjs';
-import { ETATS } from '../../../../shared/etats.mjs';
+import { ETATS } from '../../../../shared/moteur/m_etats.mjs';
 export { CADENCES, CADENCE_LABEL, PER_YEAR, monthlyAverageCents };
 
 const pad = (n) => String(n).padStart(2, '0');
