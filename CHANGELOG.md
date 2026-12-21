@@ -11,6 +11,10 @@ Les PR du socle, de la plus récente à la plus ancienne. La référence de l'ar
 - **B.5 · Unification des catalogues en base à l'installation** (`PARAM_formules`, `PARAM_reglages`, `PARAM_listes`, `shared/listes.mjs`, `09-reglages.sql`, `calculs-serveur.mjs`, `installer.mjs`) : bascule des 36 métriques `MetricEngine` dans `PARAM_formules` (140 origines : 104 calculs + 36 métriques, éditables en SQL via `outils."FUNC_formule_sql"`), création de la table `PARAM_listes` avec clé étrangère native vers `PARAM_etats`, peuplement complet à l'installation sans écriture au démarrage Node (`aLOuverture` supprimé).
 - **B.6 · Pilotage effectif `BDD → JS` à l'ouverture** (`catalogues-base.mjs`, `sgbd.mjs`, `shared/{etats,diagnostics}.mjs`, `parameters.mjs`, `listes-systeme.mjs`, `calculs-serveur.mjs`, `metrics.mjs`, `relecture.mjs`) : chargement transactionnel unique de tous les catalogues `PARAM_*` et du graphe vivant `PARAM_lectures` depuis PostgreSQL à `sgbd.open()`, pilotant les prédicats d'états, transitions, diagnostics, formules, métriques, réglages, listes système et la relecture sélective.
 
+## Application Mes cycles — 21 décembre 2026
+
+- Sur écran étroit, faire défiler le tableau dans sa carte au clavier ou au toucher en gardant la page alignée.
+
 ## Socle — S5a, entités et relations — 20 décembre 2026
 
 - Générer les clés étrangères et la vue des liens cassés à partir des mêmes entités et relations. Les tables parentes sont déduites du plan.
