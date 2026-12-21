@@ -3,14 +3,20 @@ import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { newRequestKey } from '../core/api.service';
 
-/** Enveloppe de pilotage CHUB (Classe 4 — 4a..4f) séparée des données métier affichées. */
+/** Enveloppe de pilotage CHUB (Classe 4 — sous-types normés `4a`..`4f` de `shared/moteur/m_flux.mjs`). */
 export interface ChubFluxPilotage {
-  navigation?: Record<string, unknown>;
-  contexteAction?: Record<string, unknown>;
-  garde?: Record<string, unknown>;
-  diagnostic?: Record<string, unknown>;
-  version?: Record<string, unknown>;
-  effetDeBord?: Record<string, unknown>;
+  /** 4a — Identité & concurrence (`id`, `revision`, `*Id`, `*Ids`, `*Revision`). */
+  '4a'?: Record<string, unknown> | unknown[];
+  /** 4b — Routage & cibles sémantiques (`target`, `homeTarget`, `sourceLink`, `link`, `query`, `fragment`, `path`). */
+  '4b'?: Record<string, unknown> | unknown[];
+  /** 4c — Capacités, droits & gardes (`droits`, `verrou`, `canClose`, `possible`, `blocking`, `funded`, …). */
+  '4c'?: Record<string, unknown> | unknown[];
+  /** 4d — Temps réel & fraîcheur (`remoteVersion`, `localVersion`, `resync`, `draining`, `replayed`, `snapshotId`). */
+  '4d'?: Record<string, unknown> | unknown[];
+  /** 4e — Paramétrage technique d'affichage (`levels`, `formats`, `reglages`, `termes`, `ton`, `cleTexte`, `provenance`, `health`). */
+  '4e'?: Record<string, unknown> | unknown[];
+  /** 4f — Erreurs structurées & diagnostic (`code`, `field`, `details`, `anomalies`, `capAlerts`, `error`, `unavailableReason`). */
+  '4f'?: Record<string, unknown> | unknown[];
 }
 
 /** Réponse normalisée renvoyée par le bus CHUB (`POST /api/chub/demande`). */
