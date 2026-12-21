@@ -8,7 +8,7 @@
 > sur `M_snapshots` / `M_snapshot_items` (suppression de `CL_closure_caps` et `CL_closure_projects` ; **36 FK** composites),
 > migration des organes techniques (`M_envelopes`, `M_envelope_*`, `M_cycle_links`, `M_cycles`, `M_closures`,
 > `M_closing_decisions`, `M_budget_caps`, `M_calendar_preferences`), garde-fou `npm run controle:moteur -- --verifier` et
-> preuve d'exécution autonome sur moteur nu (`api/test/moteur-autonome.test.mjs`). Voir [`socle/MOTEUR-M-EXT.md`](socle/MOTEUR-M-EXT.md), [`socle/MANUEL-TECHNIQUE-MOTEUR.md`](socle/MANUEL-TECHNIQUE-MOTEUR.md) et le document maître unifié [`socle/DOCUMENTATION-CHUB.md`](socle/DOCUMENTATION-CHUB.md) (stratification 6 strates, table `M_interfaces`, bus `CHUB` 85 demandes, 10 domaines fleuves, contrat complet Annexe 1, coquille neutre `/forecast/**`, garde-fou `controle:chub`).
+> preuve d'exécution autonome sur moteur nu (`api/test/moteur-autonome.test.mjs`). Voir [`socle/MOTEUR-M-EXT.md`](socle/MOTEUR-M-EXT.md), [`socle/MANUEL-TECHNIQUE-MOTEUR.md`](socle/MANUEL-TECHNIQUE-MOTEUR.md) et la **Bible `CHUB` (`1 socle + 9 tomes`)** : [`socle/DOCUMENTATION-CHUB.md`](socle/DOCUMENTATION-CHUB.md) (socle `00` : 85 demandes, 36 métriques, 37 erreurs) et [`socle/DOCUMENTATION-CHUB-GOUVERNANCE-BIBLE.md`](socle/DOCUMENTATION-CHUB-GOUVERNANCE-BIBLE.md) (index maître des 9 tomes — Séries A, B et C).
 >
 > **Périmètre et date de vérification** : 19 décembre 2026, reflétant l'état exact du dépôt `RJS_Forecast_Socle` après
 > intégration de la série `3e0d3bc`, des décisions **DEC-01 à DEC-07**, de la remédiation **REV-01 à REV-12**
