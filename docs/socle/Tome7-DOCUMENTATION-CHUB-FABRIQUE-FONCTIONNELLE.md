@@ -1,6 +1,6 @@
 # Bible `CHUB` — Tome 7 : Fabrique Fonctionnelle & Rails d'Architecture Anti-Usine-à-Gaz
 
-> **Statut** : Référence prescriptive (Série C · Tome 7/9) — Complément de [DOCUMENTATION-CHUB.md](./DOCUMENTATION-CHUB.md) (Socle `00`) et de la Série B ([Tomes 4](./DOCUMENTATION-CHUB-PROPAGATION-VERTICALE.md), [5](./DOCUMENTATION-CHUB-MOTEUR-ET-SECTIONS.md), [6](./DOCUMENTATION-CHUB-DIAGNOSTICS-BOUT-EN-BOUT.md)).
+> **Statut** : Référence prescriptive (Série C · Tome 7/9) — Complément de [Tome0-DOCUMENTATION-CHUB.md](./Tome0-DOCUMENTATION-CHUB.md) (Socle `00`) et de la Série B ([Tomes 4](./Tome4-DOCUMENTATION-CHUB-PROPAGATION-VERTICALE.md), [5](./Tome5-DOCUMENTATION-CHUB-MOTEUR-ET-SECTIONS.md), [6](./Tome6-DOCUMENTATION-CHUB-DIAGNOSTICS-BOUT-EN-BOUT.md)).
 > **Périmètre** : **100 % architecture fonctionnelle et architecture technique — zéro code**.
 > **Principe de lecture** : ce tome pose les rails normatifs qui permettent de concevoir toute nouvelle fonctionnalité de Forecast du besoin utilisateur jusqu'au cœur SQL `M_` sans jamais dériver en usine à gaz. Toutes les matrices de placement rapide et de synthèse des anti-patrons figurent en **Annexes**.
 
@@ -35,7 +35,7 @@ flowchart LR
 La conception ne commence jamais par une table SQL ou une route HTTP, mais par trois vérifications produit :
 - **La décision éclairée** : quelle décision concrète ou quelle tranquillité d'esprit l'utilisateur gagne-t-il grâce à cette fonctionnalité ? Si aucune décision réelle n'en découle, la fonctionnalité est un bruit visuel à écarter.
 - **L'ancrage de section unique** : quelle est la seule section propriétaire de la donnée parmi les 5 sections (`MQ_` Quotidien, `MP_` Projets, `MB_` Budget, `PT_` Patrimoine, `CL_` Cycles), ou s'agit-il d'une fonction transverse (`FN_`, `REG_`, `SY_`) ?
-- **L'audit du réservoir existant** : avant d'inventer une nouvelle capacité back-office, vérifier systématiquement si elle n'existe pas déjà parmi les **22 demandes `CHUB` prêtes hors MPV** ([Tome 1](./DOCUMENTATION-CHUB-INTERFACES-ET-EMETTEURS.md) §4.2).
+- **L'audit du réservoir existant** : avant d'inventer une nouvelle capacité back-office, vérifier systématiquement si elle n'existe pas déjà parmi les **22 demandes `CHUB` prêtes hors MPV** ([Tome 1](./Tome1-DOCUMENTATION-CHUB-INTERFACES-ET-EMETTEURS.md) §4.2).
 
 ### 2.2 Étage 2 — Surface et Émetteur UI standard (`S6` / `S5`)
 Une fois l'intention validée, elle reçoit une place exacte dans la géographie d'interface :
@@ -54,7 +54,7 @@ Chaque donnée échangée est affectée sans ambiguïté à sa classe normative 
 ### 2.4 Étage 4 — Contrat `CHUB` et sélection d'archétype (`S4`)
 La fonctionnalité s'inscrit dans `CHUB` selon deux exigences strictes :
 - **Unicité de demande** : `1 Donnée ou Jeu de données = 1 Demande unique` (`CHUB.<DOMAINE>.<ACTION>`, ou `CHUB.<APP>.<DOMAINE>.<ACTION>` en multi-applications), accompagnée de la liste exhaustive de toutes ses variations d'entrée.
-- **Classification dans les 8 archétypes finis (`A1`–`A8`)** : toute demande est rattachée à son archétype exact ([Tome 4](./DOCUMENTATION-CHUB-PROPAGATION-VERTICALE.md) §1), qui détermine immédiatement son protocole SQL (2-RTT ou direct), sa gestion de cache, sa stratégie `SAVEPOINT` et sa diffusion SSE.
+- **Classification dans les 8 archétypes finis (`A1`–`A8`)** : toute demande est rattachée à son archétype exact ([Tome 4](./Tome4-DOCUMENTATION-CHUB-PROPAGATION-VERTICALE.md) §1), qui détermine immédiatement son protocole SQL (2-RTT ou direct), sa gestion de cache, sa stratégie `SAVEPOINT` et sa diffusion SSE.
 
 ### 2.5 Étage 5 — Placement métier et respect de `P1`–`P6` (`S3`)
 La logique métier obéit à une **règle de gravité architecturale** — placer chaque règle au niveau le plus bas *qui reste cohérent avec sa nature*, jamais plus haut (pour éviter la duplication) et jamais dans le moteur (pour préserver son agnosticisme) :
@@ -72,7 +72,7 @@ Avant d'ajouter le moindre nouvel objet technique, la conception répond à quat
 4. **Quel est le comportement Live-or-Frozen ?** Si la nouvelle donnée apparaît dans un bilan historique, son figeage dans `M_snapshots` / `M_snapshot_items` via `M_EXT_L_figer` doit être spécifié dès le premier jour.
 
 ### 2.7 Étage 7 — Boucle d'alignement sur les 18 garde-fous
-Une spécification n'est jugée complète que lorsqu'elle satisfait par construction les 18 garde-fous du [Tome 6](./DOCUMENTATION-CHUB-DIAGNOSTICS-BOUT-EN-BOUT.md) : zéro texte, seuil, couleur, format ou état en dur ; zéro calcul JS ou écran ; zéro fuite de nom d'interface sous `S6` ; non-régression additive des contrats et de `FORECAST-CHAMPS.csv`.
+Une spécification n'est jugée complète que lorsqu'elle satisfait par construction les 18 garde-fous du [Tome 6](./Tome6-DOCUMENTATION-CHUB-DIAGNOSTICS-BOUT-EN-BOUT.md) : zéro texte, seuil, couleur, format ou état en dur ; zéro calcul JS ou écran ; zéro fuite de nom d'interface sous `S6` ; non-régression additive des contrats et de `FORECAST-CHAMPS.csv`.
 
 ---
 
@@ -145,4 +145,4 @@ Pour préparer n'importe quelle future fonctionnalité avant toute écriture de 
 | 9 | Écrire texte visible ou seuil chiffré en dur | `controle:textes`, `controle:seuils`, `vocabulaire` | Clé `RJSF TM` + paramètre `REG_parameters` |
 | 10 | Mutation sans `requestKey` ni `expectedRevision` | `integrite-des-commandes` | `requestKey` (création/irréversible) ou `expectedRevision(s)` (édition) |
 | 11 | Recalculer un cycle clos sur règles vivantes | Live-or-Frozen `M_snapshots` | Lire `M_snapshots` / `M_snapshot_items` si `closureId != null` |
-| 12 | Harmoniser une Application Autonome dans le socle | `application-isolation`, `mode-pr` | Garder les AA hors socle et brancher leur contrat E/S ([Tome 8](./DOCUMENTATION-CHUB-APPLICATIONS-ET-EVOLUTIONS.md)) |
+| 12 | Harmoniser une Application Autonome dans le socle | `application-isolation`, `mode-pr` | Garder les AA hors socle et brancher leur contrat E/S ([Tome 8](./Tome8-DOCUMENTATION-CHUB-APPLICATIONS-ET-EVOLUTIONS.md)) |

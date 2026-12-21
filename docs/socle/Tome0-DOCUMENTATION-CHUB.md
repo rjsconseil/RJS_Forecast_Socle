@@ -7,9 +7,9 @@
 > 4. **L'Annexe 1** (tableau normatif complet des 85 appels avec exemples concrets sur chaque ligne), **l'Annexe 2** (appels transverses Socle `N0`–`N2`) et **l'Annexe 3** (les 22 capacités `BPM` prêtes non encore exposées dans « Mon projet de vie »).
 >
 > **Bible complète `CHUB` (`1 socle + 9 tomes` — Symétrie `3 × 3`)** :
-> - **Série A (Ossature Utilisateur → Interface → CHUB)** : [Tome 1 · Interfaces & Émetteurs](./DOCUMENTATION-CHUB-INTERFACES-ET-EMETTEURS.md) · [Tome 2 · Données & Formulaires](./DOCUMENTATION-CHUB-DONNEES-ET-FORMULAIRES.md) · [Tome 3 · Canal & Services Socle](./DOCUMENTATION-CHUB-CANAL-ET-SERVICES-SOCLE.md)
-> - **Série B (Traversée Système CHUB → Cœur `M_`)** : [Tome 4 · Propagation verticale](./DOCUMENTATION-CHUB-PROPAGATION-VERTICALE.md) · [Tome 5 · Moteur & 5 Sections](./DOCUMENTATION-CHUB-MOTEUR-ET-SECTIONS.md) · [Tome 6 · Diagnostics bout-en-bout](./DOCUMENTATION-CHUB-DIAGNOSTICS-BOUT-EN-BOUT.md)
-> - **Série C (Construire, Étendre & Gouverner)** : [Tome 7 · Fabrique fonctionnelle](./DOCUMENTATION-CHUB-FABRIQUE-FONCTIONNELLE.md) · [Tome 8 · Applications & Évolutions](./DOCUMENTATION-CHUB-APPLICATIONS-ET-EVOLUTIONS.md) · [Tome 9 · Gouvernance de la Bible](./DOCUMENTATION-CHUB-GOUVERNANCE-BIBLE.md)
+> - **Série A (Ossature Utilisateur → Interface → CHUB)** : [Tome 1 · Interfaces & Émetteurs](./Tome1-DOCUMENTATION-CHUB-INTERFACES-ET-EMETTEURS.md) · [Tome 2 · Données & Formulaires](./Tome2-DOCUMENTATION-CHUB-DONNEES-ET-FORMULAIRES.md) · [Tome 3 · Canal & Services Socle](./Tome3-DOCUMENTATION-CHUB-CANAL-ET-SERVICES-SOCLE.md)
+> - **Série B (Traversée Système CHUB → Cœur `M_`)** : [Tome 4 · Propagation verticale](./Tome4-DOCUMENTATION-CHUB-PROPAGATION-VERTICALE.md) · [Tome 5 · Moteur & 5 Sections](./Tome5-DOCUMENTATION-CHUB-MOTEUR-ET-SECTIONS.md) · [Tome 6 · Diagnostics bout-en-bout](./Tome6-DOCUMENTATION-CHUB-DIAGNOSTICS-BOUT-EN-BOUT.md)
+> - **Série C (Construire, Étendre & Gouverner)** : [Tome 7 · Fabrique fonctionnelle](./Tome7-DOCUMENTATION-CHUB-FABRIQUE-FONCTIONNELLE.md) · [Tome 8 · Applications & Évolutions](./Tome8-DOCUMENTATION-CHUB-APPLICATIONS-ET-EVOLUTIONS.md) · [Tome 9 · Gouvernance de la Bible](./Tome9-DOCUMENTATION-CHUB-GOUVERNANCE-BIBLE.md)
 >
 > **Documents techniques complémentaires du dépôt** :
 > - [Architecture générale du dépôt](../ARCHITECTURE.md)

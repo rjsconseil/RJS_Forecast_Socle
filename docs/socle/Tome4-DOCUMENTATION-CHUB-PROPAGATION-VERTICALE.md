@@ -1,6 +1,6 @@
 # Bible `CHUB` — Tome 4 : Propagation Verticale & Graphe Fini des Conséquences (`S6 → S1 → SSE`)
 
-> **Statut** : Référence architecturale (Série B · Tome 4/9) — Complément de [DOCUMENTATION-CHUB.md](./DOCUMENTATION-CHUB.md) (Socle `00`).
+> **Statut** : Référence architecturale (Série B · Tome 4/9) — Complément de [Tome0-DOCUMENTATION-CHUB.md](./Tome0-DOCUMENTATION-CHUB.md) (Socle `00`).
 > **Strates couvertes** : traversée verticale intégrale **`S6` Interface → `S5` Tampon → `S4` CHUB → `S3` N3/N2/N1/N0 → `S2` Moteur N-1 → `S1` Cœur SQL `M_` → `SSE` → `S6`**.
 > **Principe de lecture** : ce tome démontre que toute la puissance fonctionnelle de RJS Forecast tient dans un **nombre fini et déterministe de propagations** à travers les 6 strates. Le corps est entièrement rédigé en sections et sous-sections exploitables ; toutes les matrices récapitulatives (attribution des 85 appels, matrice d'invalidation `M_versions`, tableau de comparaison des 8 archétypes) figurent en **Annexes**.
 
@@ -8,7 +8,7 @@
 
 ## 1. Principe fondateur : un univers fini de 8 archétypes de propagation
 
-Lorsqu'un utilisateur accomplit un geste sur l'interface, il ne déclenche pas une mécanique imprévisible ou spécifique à chaque écran. L'ensemble des **85 demandes `CHUB`** (`41 GET`, `32 POST`, `12 PUT`) se réduit rigoureusement à **8 archétypes finis de propagation (`A1` à `A8`)**. Aucun 9e chemin caché n'existe dans le back-office : toute demande existante — et toute future fonctionnalité conçue selon le [Tome 7](./DOCUMENTATION-CHUB-FABRIQUE-FONCTIONNELLE.md) — s'inscrit dans l'un de ces 8 schémas d'exécution.
+Lorsqu'un utilisateur accomplit un geste sur l'interface, il ne déclenche pas une mécanique imprévisible ou spécifique à chaque écran. L'ensemble des **85 demandes `CHUB`** (`41 GET`, `32 POST`, `12 PUT`) se réduit rigoureusement à **8 archétypes finis de propagation (`A1` à `A8`)**. Aucun 9e chemin caché n'existe dans le back-office : toute demande existante — et toute future fonctionnalité conçue selon le [Tome 7](./Tome7-DOCUMENTATION-CHUB-FABRIQUE-FONCTIONNELLE.md) — s'inscrit dans l'un de ces 8 schémas d'exécution.
 
 ### 1.1 Archétype `A1` — Lecture système live publique (`1` demande)
 Cet archétype correspond à l'unique point d'entrée de résolution de la coquille neutre (`CHUB.INTERFACE.RESOUDRE`). Sa particularité architecturale est quadruple :
@@ -53,7 +53,7 @@ Cet archétype porte les opérations structurelles irréversibles ou multi-domai
 
 ### 1.8 Archétype `A8` — Écritures d'état sans verrou (`3`) & Pilotage système global (`2`)
 Cet archétype réunit deux cas particuliers de gouvernance :
-- **Trois commandes d'état utilisateur sans `requestKey` ni `expectedRevision`** (`CYCLE.OUVRIR`, `CLOTURE.DECIDER`, `PROJET.DEPASSEMENTS.FACTURER`) : `CYCLE.OUVRIR` marque `tx.unchanged = true` (0 écriture, 0 SSE) lorsque rien n'est à ouvrir ; `CLOTURE.DECIDER` agit via `M_EXT_L_reporter` sur `M_closing_decisions` ; `DEPASSEMENTS.FACTURER` consolide les dépassements échus à zéro flux financier. *(Les deux dernières sont fléchées en uniformisation cible `U3` au [Tome 3](./DOCUMENTATION-CHUB-CANAL-ET-SERVICES-SOCLE.md).)*
+- **Trois commandes d'état utilisateur sans `requestKey` ni `expectedRevision`** (`CYCLE.OUVRIR`, `CLOTURE.DECIDER`, `PROJET.DEPASSEMENTS.FACTURER`) : `CYCLE.OUVRIR` marque `tx.unchanged = true` (0 écriture, 0 SSE) lorsque rien n'est à ouvrir ; `CLOTURE.DECIDER` agit via `M_EXT_L_reporter` sur `M_closing_decisions` ; `DEPASSEMENTS.FACTURER` consolide les dépassements échus à zéro flux financier. *(Les deux dernières sont fléchées en uniformisation cible `U3` au [Tome 3](./Tome3-DOCUMENTATION-CHUB-CANAL-ET-SERVICES-SOCLE.md).)*
 - **Deux commandes d'administration système globales** (`CHUB.INTERFACE.CONFIGURER` et `CHUB.INTERFACE.REINITIALISER`) : elles s'exécutent sur `SYSTEM_PARTITION ('')` avec `expectedRevision >= 0`, déclenchent l'écriture dérivée synchrone `CALL "M_PROC_activer_interface"($1)` dans la même transaction, incrémentent `M_versions('*', ...)`, et diffusent un **SSE global (`userId: null`)** qui rafraîchit toutes les sessions connectées.
 
 ---

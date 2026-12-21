@@ -1,6 +1,6 @@
 # Bible `CHUB` — Tome 1 : Interfaces, Emplacements & Émetteurs UI (`S6 → S5 → S4`)
 
-> **Statut** : Ossature normative (Série A · Tome 1/9) — Complément de [DOCUMENTATION-CHUB.md](./DOCUMENTATION-CHUB.md) (Socle `00`).
+> **Statut** : Ossature normative (Série A · Tome 1/9) — Complément de [Tome0-DOCUMENTATION-CHUB.md](./Tome0-DOCUMENTATION-CHUB.md) (Socle `00`).
 > **Strates couvertes** : **`S6` Interfaces actives** (`Mon projet de vie`, `BPM-Astra`) → **`S5` Coquille neutre & Zone Tampon** → **`S4` Goulet `CHUB`**.
 > **Principe de rédaction** : le corps de ce tome pose l'ossature conceptuelle en sections et sous-sections (positionnement des interfaces, géographie spatiale, grammaire d'émetteur UI, structuration des écrans et réservoir de capacités). Toutes les matrices synthétiques figurent en **Annexes**.
 
@@ -116,7 +116,7 @@ En parallèle des 60 demandes déjà exposées dans *Mon projet de vie*, le back
 | 0 · Mon quotidien | `home` | Mon quotidien *(Mon projet de vie)* | `declencheur-cadre`, `geste-rapide-1clic`, `formulaire-modal` | `PILOTAGE.GESTION_VIE.LIRE`, `OPERATION.REGLER`, `RECURRENCE.REGLER_ECHEANCE` |
 | 1 · Préparer | `budget` | Budget récurrent | `edition-lot-inline`, `formulaire-modal` | `BUDGET.TYPE.LIRE`, `ENTREE.CREER`, `RECURRENCE.{MODIFIER,ANNULER}` |
 | 2 · Vivre | `mouvements` | Mouvements : 3 volets *(Astra : pages séparées)* | `selecteur-contexte`, `geste-rapide-1clic`, `jauge-interactive`, `formulaire-modal`, `edition-lot-inline` | `MOUVEMENTS.{REGISTRE,LIGNE.DETAIL}`, `PLAFONDS.*`, `POSTES.*`, `OPERATION.*`, `RECURRENCE.*` |
-| 2 · Vivre | `calendrier` | Calendrier | `selecteur-contexte` | Service transverse `N2 calendar` ([Tome 3](./DOCUMENTATION-CHUB-CANAL-ET-SERVICES-SOCLE.md)) |
+| 2 · Vivre | `calendrier` | Calendrier | `selecteur-contexte` | Service transverse `N2 calendar` ([Tome 3](./Tome3-DOCUMENTATION-CHUB-CANAL-ET-SERVICES-SOCLE.md)) |
 | 2 · Vivre | `taches` | Tâches *(Astra : dans Mes projets)* | `geste-rapide-1clic`, `jauge-interactive`, `formulaire-modal` | `TACHES.*`, `TACHE.PART.*` + `N1 core` |
 | 3 · Projets | `projets`, `project`, `financement` | Projets de la vie, Fiche/Budget/Tâches, Règlements par cycle | `jauge-interactive`, `formulaire-modal`, `geste-rapide-1clic` | `PROJETS.*`, `PROJET.*`, `TACHE.*`, `MOUVEMENTS.{FLUX_PROJETS,REGLEMENTS_PAR_CYCLE}` |
 | 4 · Clôturer | `cloture`, `cloture-reglages`, `bilans` | Clôture du cycle, Réglages du cycle *(Ancrage)*, Bilans | `arbitrage-cloture`, `edition-lot-inline`, `formulaire-modal` | `CLOTURE.*`, `CLOTURES.LISTER`, `BILANS.*`, `CYCLE.CONFIGURER` |

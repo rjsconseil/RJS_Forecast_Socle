@@ -1,6 +1,6 @@
 # Bible `CHUB` — Tome 8 : Ouverture Multi-Applications `N3`, Jonction Applications Autonomes & Évolutions de Modélisation
 
-> **Statut** : Référence d'extension & propositions d'évolution (Série C · Tome 8/9) — Complément de [DOCUMENTATION-CHUB.md](./DOCUMENTATION-CHUB.md) (Socle `00`) et du [Tome 7](./DOCUMENTATION-CHUB-FABRIQUE-FONCTIONNELLE.md).
+> **Statut** : Référence d'extension & propositions d'évolution (Série C · Tome 8/9) — Complément de [Tome0-DOCUMENTATION-CHUB.md](./Tome0-DOCUMENTATION-CHUB.md) (Socle `00`) et du [Tome 7](./Tome7-DOCUMENTATION-CHUB-FABRIQUE-FONCTIONNELLE.md).
 > **Périmètre** : **100 % architecture fonctionnelle et technique — zéro code**. Distingue explicitement ce qui est **`[En place]`**, les évolutions simples prêtes pour accueillir d'autres applications `N3` et raccorder les 5 applications autonomes hors-socle, et les **`[Propositions d'évolution]`** là où la modélisation actuelle n'est pas encore au niveau. Toutes les matrices synthétiques figurent en **Annexes**.
 
 ---

@@ -1,6 +1,6 @@
 # Bible `CHUB` — Tome 2 : Données Utilisateur, Formulaires & Traçabilité (`S6 → S4 → S1`)
 
-> **Statut** : Ossature normative (Série A · Tome 2/9) — Complément de [DOCUMENTATION-CHUB.md](./DOCUMENTATION-CHUB.md) (Socle `00`) et du [Tome 1](./DOCUMENTATION-CHUB-INTERFACES-ET-EMETTEURS.md).
+> **Statut** : Ossature normative (Série A · Tome 2/9) — Complément de [Tome0-DOCUMENTATION-CHUB.md](./Tome0-DOCUMENTATION-CHUB.md) (Socle `00`) et du [Tome 1](./Tome1-DOCUMENTATION-CHUB-INTERFACES-ET-EMETTEURS.md).
 > **Strates couvertes** : **`S6` Saisie & Restitution** ↔ **`S4` Classes `1` & `2`** ↔ **`S1` Colonnes SQL (`FORECAST-CHAMPS.csv`)**.
 > **Principe de rédaction** : le corps expose la méthode de structuration retenue, les invariants de sens des données utilisateur, l'ossature des 4 grandes familles de gestes et le registre des points lexicaux ouverts. Les matrices complètes (16 formulaires et table de traçabilité `TS_* → SQL`) sont rangées en **Annexes**.
 
@@ -83,7 +83,7 @@ Conformément à l'arbitrage retenu, les choix purement éditoriaux et lexicaux 
 | 13 | Arbitrer et finaliser la clôture du cycle | `arbitrage-cloture` | `periodKey`, `defer: { pointId, toPeriodKey \| null }`, `expectedResultCents` | `impacts` + 6 `closingChecks` | `CLOTURE.{PARCOURS.LIRE,DECIDER,FINALISER}`, `BILANS.*` |
 | 14 | Fixer l'ancrage du cycle | `edition-lot-inline` | `anchorDay` (`1..28 \| null`), `startDate?` | Verrou dès 1re clôture | `CYCLE.CONFIGURER`, `CLOTURES.LISTER` |
 | 15 | Fixer le cap, projeter & gérer les objectifs datés | `apercu-temps-reel`, `edition-lot-inline`, `formulaire-modal` | `objective`, `savingsTarget`, `surplus`, `horizonYears`, `annualReturnPct`, `inflationPct`, `contribution`, `extra`, `label`, `type`, `date`, `targetToday` | `PROJECTION.CALCULER` en direct | `PROJECTION.CALCULER`, `VISION.MODIFIER`, `PATRIMOINE.MODIFIER`, `OBJECTIFS.*` |
-| 16 | Initialiser le profil & consulter le calendrier | `formulaire-modal` / `selecteur-contexte` | `label`, `userType`, `openingStock`, `openingDate`, `objective?`, `anchorDay?`, vue calendrier | — | Services `N0 users` + `N2 calendar` ([Tome 3](./DOCUMENTATION-CHUB-CANAL-ET-SERVICES-SOCLE.md)) |
+| 16 | Initialiser le profil & consulter le calendrier | `formulaire-modal` / `selecteur-contexte` | `label`, `userType`, `openingStock`, `openingDate`, `objective?`, `anchorDay?`, vue calendrier | — | Services `N0 users` + `N2 calendar` ([Tome 3](./Tome3-DOCUMENTATION-CHUB-CANAL-ET-SERVICES-SOCLE.md)) |
 
 ## Annexe B — Table unique de traçabilité (`TS_* ↔ Saisie ↔ Champ ↔ Flux ↔ CHUB ↔ SQL`)
 
