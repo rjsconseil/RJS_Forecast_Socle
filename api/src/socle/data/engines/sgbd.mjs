@@ -425,12 +425,12 @@ export class SgbdEngine {
         // le journal, au lieu d'une par objet. Le nombre de lignes touchées est vérifié comme avant, objet par objet.
         const byTable = new Map();
         const group = (collection) => {
-          const table = this.tables.get(collection);
+          const table = this.#tableDe(collection);
           if (!byTable.has(table)) byTable.set(table, { collection, inserts: [], updates: [], deletes: [] });
           return byTable.get(table);
         };
         for (const [collection, id, object, isNew] of change.upserts ?? []) group(collection)[isNew ? 'inserts' : 'updates'].push([id, object]);
-        for (const [collection, id] of change.deletes ?? []) if (this.tables.get(collection)) group(collection).deletes.push(id);
+        for (const [collection, id] of change.deletes ?? []) group(collection).deletes.push(id);
         for (const [table, g] of byTable) {
           const schema = schemas.get(table);
           if (g.inserts.length) {
@@ -484,15 +484,23 @@ export class SgbdEngine {
               [table, user, JSON.stringify(fields.metaUpserts)]);
             }
             if (fields.metaDeleteIds.length) {
-              await client.query('DELETE FROM "PARAM_objet_meta" WHERE table_name = $1 AND object_id = ANY($2::text[])', [table, fields.metaDeleteIds]);
+              await client.query('DELETE FROM "PARAM_objet_meta" WHERE table_name = $1 AND object_id = ANY($2::text[]) AND user_id IS NOT DISTINCT FROM $3', [table, fields.metaDeleteIds, user]);
             }
             for (const batch of fields.detailBatches) {
               await client.query(`CALL ${q(batch.writeProc)}($1::text[], $2::jsonb)`, [batch.ids, JSON.stringify(batch.values)]);
             }
           }
           if (g.deletes.length) {
-            await client.query(`DELETE FROM ${q(table)} WHERE id = ANY($1::text[]) AND user_id IS NOT DISTINCT FROM $2`, [g.deletes, user]);
-            await client.query('DELETE FROM "PARAM_objet_meta" WHERE table_name = $1 AND object_id = ANY($2::text[])', [table, g.deletes]);
+            // Seules les lignes effectivement retirées de cette partition autorisent le retrait de leurs métadonnées.
+            const retrait = await client.query(`WITH supprimes AS (
+              DELETE FROM ${q(table)} WHERE id = ANY($1::text[]) AND user_id IS NOT DISTINCT FROM $2 RETURNING id
+            ), nettoyage AS (
+              DELETE FROM "PARAM_objet_meta" m USING supprimes s
+              WHERE m.table_name = $3 AND m.object_id = s.id AND m.user_id IS NOT DISTINCT FROM $2
+            ) SELECT count(*)::int AS n FROM supprimes`, [g.deletes, user, table]);
+            if (retrait.rows[0].n !== g.deletes.length) {
+              throw conflict('Un objet à supprimer a disparu ou changé de partition.', { partition: change.key, collection: g.collection });
+            }
           }
         }
         for (const derivee of this.ecrituresDerivees) {

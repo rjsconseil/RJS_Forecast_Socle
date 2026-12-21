@@ -195,6 +195,24 @@ export async function checkMpv(site, chrome) {
     assert.doesNotMatch(await page.locator('body').innerText(), /libelle\.[a-z]+\./);
     assert.deepEqual(erreurs, []);
     console.log('✓ Mouvements · anciens liens, poste, charge récurrente, plafond initial, ajustement, relecture, retrait et écran étroit');
+    await page.unroute('**/api/reglages/textes');
+    for (const [route, zone] of [
+      ['droits', '.astra-historique-scroll'],
+      ['calculs-champs', '.astra-historique-scroll'],
+      ['calculs', '.astra-calculs-scroll'],
+      ['rjsf-zones', '.astra-calculs-scroll'],
+    ]) {
+      await page.goto(site + '/reglages/' + route, { waitUntil: 'networkidle' });
+      const tableau = page.locator(zone).first();
+      await tableau.locator('table').waitFor();
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, route);
+      assert.equal(await tableau.evaluate(el => {
+        el.scrollLeft = 100;
+        return el.scrollWidth <= el.clientWidth || el.scrollLeft > 0;
+      }), true, 'Défilement local indisponible sur ' + route);
+    }
+    assert.deepEqual(erreurs, []);
+    console.log('✓ Réglages · tableaux consultables sans élargir la page sur mobile');
   } finally {
     await browser.close();
   }

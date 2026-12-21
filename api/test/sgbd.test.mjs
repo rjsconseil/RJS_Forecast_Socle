@@ -799,3 +799,33 @@ test('sgbd · lectures nommées : chaque lot est calculé par la base, règles e
     }
   } finally { await socle.close(); }
 });
+
+test('sgbd · suppression atomique des objets et métadonnées dans la seule partition écrite', async () => {
+  await freshBase();
+  const socle = await open();
+  try {
+    const moteur = socle.store.engine;
+    const a = (await camille(socle, { cycleStartDate: '2026-11-01' })).ctx;
+    const b = (await camille(socle, { cycleStartDate: '2026-11-01', label: 'Second profil' })).ctx;
+    for (const ctx of [a, b]) await operation(socle, ctx, { direction: 'charge', amount: 15, date: '2026-11-02' });
+    const objets = await moteur.findAll('operations');
+    const premier = objets.find(o => o.userId === a.userId);
+    const second = objets.find(o => o.userId === b.userId);
+    assert.ok(premier.provenance && second.provenance);
+    const revision = async () => (await moteur.revisions([a.userId])).get(a.userId).revision;
+    const avant = await revision();
+    const supprimer = deletes => moteur.commit([{
+      key: a.userId, expected: avant, revision: avant + 1, updatedAt: '2026-11-06T00:00:00Z', deletes,
+    }]);
+    await assert.rejects(supprimer([['operations', premier.id], ['operations', second.id]]), { code: 'PERSISTENCE_CONFLICT' });
+    await assert.rejects(supprimer([['collectionInconnue', premier.id]]), { code: 'BASE_NON_INSTALLEE' });
+    assert.equal(await revision(), avant);
+    for (const objet of [premier, second]) assert.deepEqual(await moteur.findObject('operations', objet.id), objet);
+    await supprimer([['operations', premier.id]]);
+    assert.equal(await moteur.findObject('operations', premier.id), null);
+    assert.deepEqual(await moteur.findObject('operations', second.id), second);
+    const { rows } = await moteur.pool.query('SELECT object_id FROM "PARAM_objet_meta" WHERE table_name=$1 AND object_id=ANY($2::text[])',
+      ['MQ_operations', [premier.id, second.id]]);
+    assert.deepEqual(rows, [{ object_id: second.id }]);
+  } finally { await socle.close(); }
+});

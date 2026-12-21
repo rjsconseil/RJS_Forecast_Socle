@@ -3,6 +3,11 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Socle — Intégrité des suppressions et lisibilité des réglages — 21 décembre 2026
+
+- Limiter le retrait des métadonnées aux objets supprimés dans la partition demandée. Annuler tout le lot si un objet manque ou appartient à un autre profil. Couvrir le refus et la conservation des deux profils par un test PostgreSQL.
+- Contenir le défilement des tableaux dans leur cadre, tester quatre pages de réglages à 390 px et restituer les titres traduits dans le dictionnaire des champs et le contrôle des écrans.
+
 ## Socle — Contrôle après S5 et alignement de Mon projet de vie — 20 décembre 2026
 
 - Rétablir les espacements des pages imbriquées, aligner le bandeau de clôture et séparer les dates des barres de versement. Adapter les bilans à la largeur disponible et les commandes de tâches et de calendrier aux écrans étroits.

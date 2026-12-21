@@ -2,9 +2,13 @@
 @use '../../presentation/styles/tokens' as *;
 
 #{$main} astra-reglages {
+  // Les étapes du catalogue et les grandes matrices ont leur propre zone de défilement.
+  .astra-part-band { grid-template-columns: minmax(110px, 1fr) minmax(0, auto); }
+  .astra-part-steps { position: relative; min-width: 0; overflow-x: auto; }
+  .astra-reglages-lecture > :not(legend) { display: block; min-width: 0; max-width: 100%; }
   .astra-tabs a [data-astra-icon] { margin-right: 6px; font-size: 14px; color: var(--astra-iris); }
   .astra-reglages-page { display: flex; flex-direction: column; gap: var(--a-gap); padding-top: var(--a-start-gap); min-width: 0; }
-  .astra-reglages-page > * { margin: 0; }
+  .astra-reglages-page > * { margin: 0; min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
   // Bande de chiffres de la page (comme la synthèse de Projets de la vie) : un groupe principal, puis le détail.
   .astra-kpis {
     display: flex; flex-wrap: wrap; gap: 14px 24px; align-items: flex-start;
@@ -43,7 +47,7 @@
   .astra-historique-changes { display: grid; gap: 4px; margin: 0; padding-left: 18px; font-size: 13px; color: var(--bpm-text); }
   .astra-historique-actions { display: flex; flex-wrap: wrap; gap: 8px; }
   .astra-historique-plus { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 12px; }
-  .astra-historique-scroll { overflow-x: auto; border: 1px solid var(--bpm-line); border-radius: var(--a-radius); background: var(--bpm-surface); }
+  .astra-historique-scroll { position: relative; overflow-x: auto; border: 1px solid var(--bpm-line); border-radius: var(--a-radius); background: var(--bpm-surface); }
   .astra-historique-table {
     width: 100%; border-collapse: collapse; font-size: 13px;
     th, td { padding: 8px 12px; border-bottom: 1px solid var(--bpm-line); text-align: left; vertical-align: top; }
@@ -64,10 +68,10 @@
   }
   .astra-droit[data-niveau='regler'] { color: var(--bpm-muted); font-size: 12px; font-weight: 600; }
   // Lecture seule (droit « voir ») : la page se lit, ses commandes sont désactivées.
-  .astra-reglages-lecture { min-width: 0; margin: 0; padding: 0; border: 0; }
+  .astra-reglages-lecture { width: 100%; min-width: 0; margin: 0; padding: 0; border: 0; }
   .astra-reglages-lecture-note { margin: 0 0 12px; padding: 10px 14px; border-radius: var(--a-radius); background: var(--astra-wash); color: var(--bpm-text); font-size: 13px; }
   // Calculs de base, bas de page : dictionnaire des champs et contrôle des écrans.
-  .astra-controle { display: grid; gap: 12px; min-width: 0; margin-top: 12px; }
+  .astra-controle { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; min-width: 0; margin-top: 12px; }
   astra-controle-ecrans { display: grid; gap: 12px; min-width: 0; }
   .astra-controle-lead { margin: 0; max-width: 860px; color: var(--bpm-muted); font-size: 13px; line-height: 1.5; }
   .astra-controle-table {
