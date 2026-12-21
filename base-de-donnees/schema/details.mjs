@@ -43,6 +43,24 @@ const details = [
       + Object.entries(abandon).map(([n, t]) => q(n) + ' ' + t).join(', ') + ')',
   },
   {
+    parent: 'M_envelopes', champ: 'rules', table: 'FN_envelope_rules', type: 'object',
+    colonnes: `
+      PRIMARY KEY (parent_id),
+      "taskFundingRequired" boolean NOT NULL DEFAULT false,
+      "taskCostMode" text NOT NULL DEFAULT 'time-left' CHECK ("taskCostMode" IN ('time-left', 'time-spent')),
+      "hourlyRateCents" bigint CHECK ("hourlyRateCents" IS NULL OR "hourlyRateCents" >= 0),
+      essential boolean NOT NULL DEFAULT false`,
+    lecture: `jsonb_build_object(
+      'taskFundingRequired', d."taskFundingRequired",
+      'taskCostMode', d."taskCostMode",
+      'hourlyRateCents', d."hourlyRateCents",
+      'essential', d.essential
+    )`,
+    champs: '"taskFundingRequired", "taskCostMode", "hourlyRateCents", essential',
+    valeurs: `coalesce(a."taskFundingRequired", false), coalesce(a."taskCostMode", 'time-left'), a."hourlyRateCents", coalesce(a.essential, false)`,
+    lignes: 'CROSS JOIN LATERAL jsonb_to_record(l.valeur) AS a("taskFundingRequired" boolean, "taskCostMode" text, "hourlyRateCents" bigint, essential boolean)',
+  },
+  {
     parent: 'PT_patrimoines', champ: 'corrections', table: 'PT_corrections', type: 'array',
     colonnes: `
       rang bigint NOT NULL CHECK (rang > 0),

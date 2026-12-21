@@ -1,7 +1,8 @@
 // Couche HTTP du socle : expose en JSON les routes déclarées par chaque module, établit l'identité de chaque requête
 // (authentification), la fait travailler dans la partition de son user et annonce les changements aux pages ouvertes.
 // Aucune règle métier ici : les comptes et leurs règles sont dans le module users, les outils dans socle/auth.mjs.
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
+import { existsSync, readFileSync } from 'node:fs';
 import { hostname } from 'node:os';
 import { DomainError, ERROR_HTTP, fail } from '../m_erreurs.mjs';
 import { logEvent } from './m_journal_log.mjs';
@@ -75,12 +76,27 @@ export function createRequestGuard({ required, env = process.env } = {}) {
   };
 }
 
+const DEFAULT_INDEX_HTML = new URL('../../../../web/dist/web/index.html', import.meta.url).pathname;
+
+function resolveBuildId(explicit) {
+  if (explicit !== undefined) return explicit || null;
+  if (process.env.SOCLE_BUILD_ID) return String(process.env.SOCLE_BUILD_ID).trim() || null;
+  try {
+    if (existsSync(DEFAULT_INDEX_HTML)) {
+      return createHash('sha256').update(readFileSync(DEFAULT_INDEX_HTML)).digest('hex').slice(0, 16);
+    }
+  } catch { /* pas de dist local (dev ou test) */ }
+  return null;
+}
+
 export function createHttpHandler(socle, {
   authMode = process.env.SOCLE_AUTH || 'local',
   maxSse = Number(process.env.SOCLE_MAX_SSE) || 1000,
   maxSsePerUser = Number(process.env.SOCLE_MAX_SSE_PER_USER) || 10,
   bodyLimit = Number(process.env.SOCLE_BODY_LIMIT) || BODY_LIMIT,
+  buildId = undefined,
 } = {}) {
+  const activeBuildId = resolveBuildId(buildId);
   if (!AUTH_MODES.includes(authMode)) throw new Error(`SOCLE_AUTH inconnu : ${authMode} (attendu : ${AUTH_MODES.join(', ')})`);
   const required = authMode === 'required';
   const engine = socle.store.engine;
@@ -290,7 +306,7 @@ export function createHttpHandler(socle, {
     };
     listeners.add(listener);
     try {
-      res.write(`event: ready\ndata: ${JSON.stringify({ revision })}\n\n`);
+      res.write(`event: ready\ndata: ${JSON.stringify({ revision, ...(activeBuildId ? { buildId: activeBuildId } : {}) })}\n\n`);
     } catch {
       listener.close(false);
       return;

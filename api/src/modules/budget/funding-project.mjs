@@ -133,85 +133,80 @@ export function createProjectCommands(socle, { lifeBudgetOf, standardOf, taskOf,
     return { budgetIds: [...touched] };
   }
 
-  /**
-   * Abandon d'un projet de la vie (voir `abandonPlan`) : une seule écriture. Le projet garde son historique (règlements,
-   * dépassements facturés, tâches) et ne reçoit plus d'écriture tant qu'il n'est pas repris.
-   */
+  /** Abandon d'un projet de la vie (voir `abandonPlan`) : une seule écriture atomique via M_EXT_L_muter. */
   async function abandonProject(ctx, budgetId, input = {}) {
     let preview = null;
-    await om.command('abandonProject', ctx, input, (tx) => {
-      const b = standardOf(tx.draft, tx.userId, budgetId, { allowAbandoned: true });
-      om.checkRevision(b, expectedRevisionOf(input));
-      if (isAbandoned(b, tx.draft)) fail('FORBIDDEN_BY_RULE', `Le projet « ${b.name} » est déjà abandonné.`, { budgetId });
-      const now = today();
-      const plan = abandonPlan(tx.draft, b, now);
-      const reason = text('reason', input.reason, { max: 1000 }) || null;
-      const why = `Projet « ${b.name} » abandonné`;
-      const env = ensureEnvelopeOfBudget(tx, socle, b);
+    await om.M_EXT_L_muter('abandonProject', ctx, input, {
+      kind: 'budget',
+      target: (tx) => standardOf(tx.draft, tx.userId, budgetId, { allowAbandoned: true }),
+      expectedRevision: true,
+      fields: (tx, b) => {
+        if (isAbandoned(b, tx.draft)) fail('FORBIDDEN_BY_RULE', `Le projet « ${b.name} » est déjà abandonné.`, { budgetId });
+        const now = today();
+        const plan = abandonPlan(tx.draft, b, now);
+        const reason = text('reason', input.reason, { max: 1000 }) || null;
+        const why = `Projet « ${b.name} » abandonné`;
+        const env = ensureEnvelopeOfBudget(tx, socle, b);
 
-      for (const reqId of plan.requestIds) socle.modules.financement.updateRequest(tx, reqId, { status: 'cancelled', decidedAt: now });
-      for (const ovrId of plan.pendingOverrunIds) socle.modules.financement.updateOverrun(tx, ovrId, { status: 'refused', decidedAt: now });
-      for (const ovrId of plan.cancelledOverrunIds) socle.modules.financement.updateOverrun(tx, ovrId, { status: 'cancelled', cancelledAt: now });
-      if (plan.trimmedOverrun) socle.modules.financement.updateOverrun(tx, plan.trimmedOverrun.id, { amountCents: plan.trimmedOverrun.amountCents });
-      for (const ret of om.by(tx.draft, 'envelopeReturn', 'envelopeId', env.id).filter((x) => isActiveReturn(x) && !x.createdEntryId)) {
-        socle.modules.financement.cancelReturn(tx, ret.id, now);
-      }
-
-      for (const opId of plan.plannedIds) om.update(tx, om.get(tx.draft, 'operation', opId), { status: 'cancelled', cancelledFrom: 'planned', cancelReason: why });
-      for (const recId of plan.recurrenceIds) {
-        const r = om.get(tx.draft, 'recurrence', recId);
-        const ops = om.list(tx.draft, 'operation', (o) => o.recurrenceId === recId);
-        const settled = ops.filter((o) => PREDICATS_ETATS.estMouvementRegle(o.status)).map((o) => o.occurrenceDate).sort();
-        if (!settled.length) {
-          om.update(tx, r, { cancelledAt: now, cancelReason: why });
-          continue;
+        for (const reqId of plan.requestIds) socle.modules.financement.updateRequest(tx, reqId, { status: 'cancelled', decidedAt: now });
+        for (const ovrId of plan.pendingOverrunIds) socle.modules.financement.updateOverrun(tx, ovrId, { status: 'refused', decidedAt: now });
+        for (const ovrId of plan.cancelledOverrunIds) socle.modules.financement.updateOverrun(tx, ovrId, { status: 'cancelled', cancelledAt: now });
+        if (plan.trimmedOverrun) socle.modules.financement.updateOverrun(tx, plan.trimmedOverrun.id, { amountCents: plan.trimmedOverrun.amountCents });
+        for (const ret of om.by(tx.draft, 'envelopeReturn', 'envelopeId', env.id).filter((x) => isActiveReturn(x) && !x.createdEntryId)) {
+          socle.modules.financement.cancelReturn(tx, ret.id, now);
         }
-        const endDate = settled.at(-1);
-        const known = new Set(ops.map((o) => o.occurrenceDate));
-        for (const d of occurrenceDates(r, r.firstDate, endDate)) {
-          if (known.has(d)) continue;
-          om.create(tx, 'operation', {
-            budgetId: r.budgetId, direction: r.direction, label: r.label, amountCents: r.amountCents, date: d, status: 'cancelled', cancelledFrom: 'planned', cancelReason: why,
-            realizedAmountCents: null, realizedDate: null, recurrenceId: r.id, occurrenceDate: d, note: r.note ?? null, taskId: r.taskId ?? null,
-            standardCostCenter: r.standardCostCenter, costCenterId: r.costCenterId, categoryId: r.categoryId ?? null,
-          });
-        }
-        om.update(tx, r, { endDate });
-      }
 
-      preview = abandonPreview(plan);
-      socle.modules.financement.patchEnvelope(tx, env.id, {
-        ...(plan.regime ? { amountCents: plan.allocationAfterCents } : {}),
-        status: 'abandoned',
-        abandonedAt: now,
-        abandonReason: reason,
-        abandonment: preview,
-      });
-      for (const t of om.by(tx.draft, 'task', 'projectId', b.coreProjectId)) {
-        const nextShare = Object.hasOwn(plan.sharesAfter, t.id) ? plan.sharesAfter[t.id] : null;
-        if (taskAllocatedShareCentsOf(t) !== nextShare) syncTaskShareAndGauge(tx, socle, b, t.id, nextShare);
-      }
-      om.update(tx, b, {});
-      return { budgetId };
+        for (const opId of plan.plannedIds) om.update(tx, om.get(tx.draft, 'operation', opId), { status: 'cancelled', cancelledFrom: 'planned', cancelReason: why });
+        for (const recId of plan.recurrenceIds) {
+          const r = om.get(tx.draft, 'recurrence', recId);
+          const ops = om.list(tx.draft, 'operation', (o) => o.recurrenceId === recId);
+          const settled = ops.filter((o) => PREDICATS_ETATS.estMouvementRegle(o.status)).map((o) => o.occurrenceDate).sort();
+          if (!settled.length) { om.update(tx, r, { cancelledAt: now, cancelReason: why }); continue; }
+          const endDate = settled.at(-1);
+          const known = new Set(ops.map((o) => o.occurrenceDate));
+          for (const d of occurrenceDates(r, r.firstDate, endDate)) {
+            if (known.has(d)) continue;
+            om.create(tx, 'operation', {
+              budgetId: r.budgetId, direction: r.direction, label: r.label, amountCents: r.amountCents, date: d, status: 'cancelled', cancelledFrom: 'planned', cancelReason: why,
+              realizedAmountCents: null, realizedDate: null, recurrenceId: r.id, occurrenceDate: d, note: r.note ?? null, taskId: r.taskId ?? null,
+              standardCostCenter: r.standardCostCenter, costCenterId: r.costCenterId, categoryId: r.categoryId ?? null,
+            });
+          }
+          om.update(tx, r, { endDate });
+        }
+
+        preview = abandonPreview(plan);
+        socle.modules.financement.patchEnvelope(tx, env.id, {
+          ...(plan.regime ? { amountCents: plan.allocationAfterCents } : {}),
+          status: 'abandoned',
+          abandonedAt: now,
+          abandonReason: reason,
+          abandonment: preview,
+        });
+        for (const t of om.by(tx.draft, 'task', 'projectId', b.coreProjectId)) {
+          const nextShare = Object.hasOwn(plan.sharesAfter, t.id) ? plan.sharesAfter[t.id] : null;
+          if (taskAllocatedShareCentsOf(t) !== nextShare) syncTaskShareAndGauge(tx, socle, b, t.id, nextShare);
+        }
+        return {};
+      },
+      apres: () => ({ budgetId }),
     });
     return { budgetId, abandonment: preview };
   }
 
-  /** Reprise d'un projet abandonné : il reçoit de nouveau des écritures ; son enveloppe se réattribue au besoin. */
+  /** Reprise d'un projet abandonné via M_EXT_L_muter. */
   async function resumeProject(ctx, budgetId, input = {}) {
-    await om.command('resumeProject', ctx, input, (tx) => {
-      const b = standardOf(tx.draft, tx.userId, budgetId, { allowAbandoned: true });
-      om.checkRevision(b, expectedRevisionOf(input));
-      if (!isAbandoned(b, tx.draft)) fail('FORBIDDEN_BY_RULE', `Le projet « ${b.name} » n’est pas abandonné.`, { budgetId });
-      const env = ensureEnvelopeOfBudget(tx, socle, b);
-      socle.modules.financement.patchEnvelope(tx, env.id, {
-        status: 'active',
-        abandonedAt: null,
-        abandonReason: null,
-        abandonment: null,
-      });
-      om.update(tx, b, {});
-      return { budgetId };
+    await om.M_EXT_L_muter('resumeProject', ctx, input, {
+      kind: 'budget',
+      target: (tx) => standardOf(tx.draft, tx.userId, budgetId, { allowAbandoned: true }),
+      expectedRevision: true,
+      fields: (tx, b) => {
+        if (!isAbandoned(b, tx.draft)) fail('FORBIDDEN_BY_RULE', `Le projet « ${b.name} » n’est pas abandonné.`, { budgetId });
+        const env = ensureEnvelopeOfBudget(tx, socle, b);
+        socle.modules.financement.patchEnvelope(tx, env.id, { status: 'active', abandonedAt: null, abandonReason: null, abandonment: null });
+        return {};
+      },
+      apres: () => ({ budgetId }),
     });
     return { budgetId };
   }

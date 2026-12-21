@@ -6,6 +6,7 @@
 // COMMIT est sélective (planRelecture) sur les seuls lots dépendant des tables effectivement écrites.
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { DomainError, fail } from '../m_erreurs.mjs';
+import { logEvent } from '../m_services/m_journal_log.mjs';
 import { compareJournalEntries } from './m_sgbd.mjs';
 import { buildCatalog, SYSTEM_COLLECTIONS } from './m_schemas.mjs';
 import { attacherLots, prepareScreens, reprendreLots, screenData } from '../m_lectures/m_donnees_ecran.mjs';
@@ -278,7 +279,23 @@ export class DataManager {
       if (this.engine.readScreens && this.lotsDe && this.parts.has(userId)) {
         await prepareScreens(this.engine, this.viewOf(userId), userId, this.#part(userId).revision, screens ? this.lotsDe(screens) : null);
       }
-      return DATA_CONTEXT.run({ userId }, fn);
+      const modeStrict = process.env.SOCLE_LOTS_STRICT === '1'
+        || (process.env.SOCLE_LOTS_STRICT !== '0'
+          && (Boolean(process.env.NODE_TEST_CONTEXT) || process.argv.some((a) => a.endsWith('.test.mjs'))));
+      const rattrapes = new Set();
+      while (true) {
+        try {
+          return await DATA_CONTEXT.run({ userId }, fn);
+        } catch (err) {
+          const lot = err instanceof DomainError && err.code === 'LOTS_ABSENTS' ? /** @type {{ lecture?: string }} */ (err.details)?.lecture : null;
+          if (modeStrict || !lot || !screens || !this.engine.readScreens || !this.parts.has(userId) || rattrapes.has(lot) || rattrapes.size >= 4) {
+            throw err;
+          }
+          rattrapes.add(lot);
+          logEvent('warn', 'lectures.lot_manquant_rattrape', { screen: screens, lecture: lot, userId });
+          await prepareScreens(this.engine, this.viewOf(userId), userId, this.#part(userId).revision, [lot]);
+        }
+      }
     }
     this.#fullDepth += 1;
     try {

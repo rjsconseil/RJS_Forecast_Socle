@@ -266,7 +266,13 @@ test('FN_ F1/F5 · rechargerDepuis migre directement une sauvegarde pre-F1 vers 
   });
 
   await avecClient(neuve.url, async (c) => {
-    const { rows: envs } = await c.query('SELECT id, "targetType", "funderId", "amountCents", "fundingSource", "taskCostMode", "hourlyRateCents", essential, status FROM "M_envelopes" ORDER BY id');
+    const { rows: envs } = await c.query(`
+      SELECT e.id, e."targetType", e."funderId", e."amountCents", e."fundingSource",
+             r."taskCostMode", r."hourlyRateCents", r.essential, e.status
+      FROM "M_envelopes" e
+      LEFT JOIN "FN_envelope_rules" r ON r.parent_id = e.id
+      ORDER BY e.id
+    `);
     assert.deepEqual(envs, [
       { id: 'env_fin', targetType: 'coreProject', funderId: 'bud_life', amountCents: '200000', fundingSource: 'cycle', taskCostMode: 'time-spent', hourlyRateCents: '3500', essential: true, status: 'active' },
       { id: 'env_solo', targetType: 'coreProject', funderId: null, amountCents: null, fundingSource: 'cycle', taskCostMode: 'time-left', hourlyRateCents: null, essential: false, status: 'active' },

@@ -5,6 +5,7 @@ import { centsTexte } from '../../moteur/m_reglages/m_format_chiffres.mjs';
 import { booleen, date, money, oneOf, text } from '../../moteur/m_validation.mjs';
 import { FUNDING_SOURCES,
   TASK_COST_MODES,
+  envelopeRulesOf,
   envelopeSourceOf,
   isActiveReturn,
   isEnvelopeAbandoned,
@@ -123,14 +124,16 @@ export function createBuilders(socle) {
       fundingSource,
       amountCents,
       allocationDate,
-      taskFundingRequired: booleen('taskFundingRequired', input.taskFundingRequired, { fallback: false }),
-      taskCostMode,
-      hourlyRateCents,
-      essential: booleen('essential', input.essential, { fallback: false, message: 'Le choix « essentiel » est oui ou non.' }),
       status: 'active',
       abandonedAt: null,
       abandonReason: null,
       abandonment: null,
+      rules: {
+        taskFundingRequired: booleen('taskFundingRequired', input.taskFundingRequired, { fallback: false }),
+        taskCostMode,
+        hourlyRateCents,
+        essential: booleen('essential', input.essential, { fallback: false, message: 'Le choix « essentiel » est oui ou non.' }),
+      },
     });
     const adapter = targetAdapterOf(socle, envelope.targetType);
     adapter?.syncEnvelope?.(tx, envelope, socle);
@@ -170,25 +173,29 @@ export function createBuilders(socle) {
       const nextFunderId = optionalIdentifier('funderId', input.funderId);
       if (nextFunderId !== (envelope.funderId ?? null)) patch.funderId = nextFunderId;
     }
+    const curRules = envelopeRulesOf(envelope);
+    const nextRules = { ...curRules };
+    let rulesChanged = false;
     if ('taskFundingRequired' in input) {
       const nextReq = booleen('taskFundingRequired', input.taskFundingRequired);
-      if (nextReq !== Boolean(envelope.taskFundingRequired)) patch.taskFundingRequired = nextReq;
+      if (nextReq !== curRules.taskFundingRequired) { nextRules.taskFundingRequired = nextReq; rulesChanged = true; }
     }
     if ('taskCostMode' in input) {
       const nextMode = oneOf('taskCostMode', input.taskCostMode, TASK_COST_MODES);
-      if (nextMode !== envelope.taskCostMode) patch.taskCostMode = nextMode;
+      if (nextMode !== curRules.taskCostMode) { nextRules.taskCostMode = nextMode; rulesChanged = true; }
     }
     if ('hourlyRate' in input) {
       const nextRate = money('hourlyRate', input.hourlyRate, {
         nullable: true,
         positive: input.hourlyRate !== null && input.hourlyRate !== undefined && input.hourlyRate !== '',
       });
-      if (nextRate !== (envelope.hourlyRateCents ?? null)) patch.hourlyRateCents = nextRate;
+      if (nextRate !== curRules.hourlyRateCents) { nextRules.hourlyRateCents = nextRate; rulesChanged = true; }
     }
     if ('essential' in input) {
       const nextEss = booleen('essential', input.essential, { message: 'Le choix « essentiel » est oui ou non.' });
-      if (nextEss !== (envelope.essential === true)) patch.essential = nextEss;
+      if (nextEss !== curRules.essential) { nextRules.essential = nextEss; rulesChanged = true; }
     }
+    if (rulesChanged) patch.rules = nextRules;
 
     const amountProvided = 'amount' in input;
     if (amountProvided) {
@@ -245,7 +252,7 @@ export function createBuilders(socle) {
    * Clôture une enveloppe dans la transaction (ex. suppression logique / fin de vie 1-à-1 de l'objet cible).
    * Refuse si un dépassement accordé reste non facturé ; annule demandes ouvertes, dépassement pending et retours non déclenchés.
    */
-  function applyCloseEnvelope(tx, envelope) {
+  function applyCloseEnvelope(tx, envelope, { touch = true } = {}) {
     if (isEnvelopeClosed(envelope)) {
       fail('FORBIDDEN_BY_RULE', 'Cette enveloppe est déjà clôturée.', { envelopeId: envelope.id });
     }
@@ -267,6 +274,7 @@ export function createBuilders(socle) {
     for (const ret of returnsOfEnvelope(tx.draft, om, envelope.id).filter((x) => isActiveReturn(x) && !isTriggeredReturn(x))) {
       om.update(tx, ret, { cancelledAt: now });
     }
+    if (!touch) return { status: 'closed' };
     const updated = om.update(tx, om.get(tx.draft, 'envelope', envelope.id), { status: 'closed' });
     const adapter = targetAdapterOf(socle, updated.targetType);
     adapter?.onEnvelopeClosed?.(tx, updated, socle);
@@ -312,12 +320,24 @@ export function createBuilders(socle) {
    * Synchronisation d'enveloppe par un domaine consommateur dans sa propre transaction OM (P2 : seul `financement`
    * écrit `FN_envelopes`). N'incrémente pas la révision si rien ne change, et notifie l'adaptateur `syncEnvelope`.
    */
+  const RULE_KEYS = new Set(['taskFundingRequired', 'taskCostMode', 'hourlyRateCents', 'essential']);
+
   function patchEnvelope(tx, envelopeId, patch, { notifyTarget = true, keepRevision = false } = {}) {
     const env = om.owned(tx.draft, 'envelope', envelopeId, tx.userId);
     const diff = {};
+    const curRules = envelopeRulesOf(env);
+    const nextRules = { ...curRules };
+    let rulesChanged = false;
     for (const [k, v] of Object.entries(patch ?? {})) {
-      if (v !== undefined && (env[k] ?? null) !== (v ?? null)) diff[k] = v;
+      if (v === undefined) continue;
+      if (RULE_KEYS.has(k)) {
+        const norm = k === 'hourlyRateCents' ? (v ?? null) : (k === 'taskCostMode' ? v : Boolean(v));
+        if ((curRules[k] ?? null) !== (norm ?? null)) { nextRules[k] = norm; rulesChanged = true; }
+      } else if ((env[k] ?? null) !== (v ?? null)) {
+        diff[k] = v;
+      }
     }
+    if (rulesChanged) diff.rules = nextRules;
     if (!Object.keys(diff).length) return env;
     const updated = om.update(tx, env, diff, { keepRevision });
     if (notifyTarget) {

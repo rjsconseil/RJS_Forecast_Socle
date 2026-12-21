@@ -31,9 +31,19 @@ export const inEnvelopeRegime = (envelope) => envelope?.amountCents != null && e
 export const envelopeSourceOf = (envelope) =>
   (envelope?.fundingSource === ETATS.source.patrimoine ? ETATS.source.patrimoine : ETATS.source.cycle);
 
+/** Règles tâches/projets d'une enveloppe (table détail N2 `FN_envelope_rules`, champ `envelope.rules`). */
+export function envelopeRulesOf(envelope) {
+  const src = envelope?.rules ?? envelope ?? {};
+  return {
+    taskFundingRequired: Boolean(src.taskFundingRequired),
+    taskCostMode: TASK_COST_MODES.includes(src.taskCostMode) ? src.taskCostMode : ETATS.modeCoutTache.timeLeft,
+    hourlyRateCents: src.hourlyRateCents ?? null,
+    essential: src.essential === true,
+  };
+}
+
 /** Mode de coût des sous-éléments (`'time-spent'` ou `'time-left'` par défaut). */
-export const taskCostModeOf = (envelope) =>
-  (TASK_COST_MODES.includes(envelope?.taskCostMode) ? envelope.taskCostMode : ETATS.modeCoutTache.timeLeft);
+export const taskCostModeOf = (envelope) => envelopeRulesOf(envelope).taskCostMode;
 
 export const isEnvelopeActive = (envelope) => PREDICATS_ETATS.estEnveloppeActive(envelope?.status) && !envelope?.abandonedAt;
 export const isEnvelopeAbandoned = (envelope) => envelope?.status === ETATS.statutEnveloppe.abandoned || Boolean(envelope?.abandonedAt);

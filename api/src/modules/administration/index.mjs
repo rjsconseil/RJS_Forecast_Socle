@@ -54,34 +54,26 @@ export default {
 
   setup(socle) {
     const { om, parameters, metrics } = socle;
-    reinitialiserFormats();
-    registerFormats(parameters);
-    registerApparence(parameters);
-    socle.lecteurs.push((state) => synchroniserFormats(parameters, state));
-    registerSeuils(parameters);
-    socle.lecteurs.push((state) => synchroniserSeuils(parameters, state));
-    registerVocabulaire(parameters);
-    // RJSF Texte Management : textes de l'interface, dictionnaire du socle et réglages du moteur, tables vivantes
-    // alignées à chaque lecture de l'état (les phrases écrites par le serveur emploient les termes en vigueur).
-    reinitialiserRjsfTexte();
-    registerTextes(parameters);
-    registerRjsfTexte(parameters);
-    socle.lecteurs.push((state) => synchroniserRjsfTexte(parameters, state));
-    // Listes système : tables vivantes remises à l'origine, puis alignées sur les réglages à chaque lecture de l'état.
-    reinitialiserListes();
-    registerListesSysteme(parameters);
-    socle.lecteurs.push((state) => synchroniserListes(parameters, state));
-    // Calculs du serveur (ligne à ligne) : formules administrées, relues quand le réglage change.
+    const attacherTableVivante = (reinit, reg, sync) => {
+      reinit?.();
+      reg(parameters);
+      if (sync) socle.lecteurs.push((state) => sync(parameters, state));
+    };
+    attacherTableVivante(reinitialiserFormats, registerFormats, synchroniserFormats);
+    attacherTableVivante(null, registerApparence, null);
+    attacherTableVivante(null, registerSeuils, synchroniserSeuils);
+    attacherTableVivante(null, registerVocabulaire, null);
+    // RJSF Texte Management, listes système et calculs du serveur : tables vivantes alignées à chaque lecture.
+    attacherTableVivante(reinitialiserRjsfTexte, (p) => { registerTextes(p); registerRjsfTexte(p); }, synchroniserRjsfTexte);
+    attacherTableVivante(reinitialiserListes, registerListesSysteme, synchroniserListes);
     reinitialiserCalculs();
     for (const d of calculsDeclares()) if (metrics.metrics.has(d.key) || metrics.variables.has(d.key)) throw new Error(`Calcul du serveur ${d.key} : nom déjà pris par le moteur des chiffres.`);
-    registerCalculsServeur(parameters);
-    // Nom de chaque champ du dictionnaire (Réglages › Calculs de base › Dictionnaire des champs), réglable : le site
-    // l'affiche par le pipe `chiffre` (clé `champ.<champ>`).
+    attacherTableVivante(null, registerCalculsServeur, synchroniserCalculs);
+    // Nom de chaque champ du dictionnaire (Réglages › Calculs de base › Dictionnaire des champs), réglable.
     for (const [champ, c] of Object.entries(CHAMPS)) {
       parameters.register({ key: CHAMP_LABEL_PREFIX + champ, module: 'administration', group: 'Libellé · Champs', label: `Libellé : ${c.nom}`,
         description: `Nom affiché du champ ${champ}, partout où le site le montre.`, type: 'text', default: c.nom });
     }
-    socle.lecteurs.push((state) => synchroniserCalculs(parameters, state));
     // Champs saisis (Réglages › Calculs › Champs saisis) : nom et description de chaque entrée demandée à l'utilisateur.
     // Un nombre saisi qui sert de source à un calcul garde le nom du dictionnaire des champs (un seul nom, déjà réglable).
     const saisies = registreDesSaisies();

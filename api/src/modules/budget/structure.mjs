@@ -3,7 +3,7 @@
 import { fail } from '../../moteur/m_erreurs.mjs';
 import { today } from '../../moteur/m_horloge.mjs';
 import { M_EXT_L_plafond, m_cartePlafondsActifs, m_indexPlafondsParRef } from '../../moteur/m_services/m_plafonds.mjs';
-import { expectedRevisionOf, money, oneOf, text } from '../../moteur/m_validation.mjs';
+import { money, oneOf, text } from '../../moteur/m_validation.mjs';
 import { costCenterRefOf } from './lines.mjs';
 import { DIRECTIONS } from './views.mjs';
 import { ETATS, PREDICATS_ETATS } from '../../../../shared/produit/etats.mjs';
@@ -74,17 +74,14 @@ export function structureCommands(socle, kit) {
       if (changed) om.update(tx, b, {});
     },
 
-    patchCaps(tx, budgetId, input = {}) {
+    patchCaps(tx, budgetId, input = {}, { touch = true } = {}) {
       const b = om.owned(tx.draft, 'budget', budgetId, tx.userId);
       const byRef = capRowsByRef(tx.draft, budgetId);
       const currentActive = capsMapOf(tx.draft, budgetId);
       // `merge` : seuls les centres fournis changent (null retire leur plafond) ; sinon la liste remplace tout.
       const caps = input.merge === true ? { ...currentActive } : {};
       for (const [ref, amount] of Object.entries(input.caps ?? {})) {
-        if (amount === null || amount === '') {
-          delete caps[ref];
-          continue;
-        }
+        if (amount === null || amount === '') { delete caps[ref]; continue; }
         if (!costCentersOf(tx.draft, tx.userId).some((c) => c.ref === ref && c.direction === ETATS.sens.charge)) fail('REFERENCE_NOT_FOUND', 'Plafond sur un centre de charges inconnu.', { field: `caps.${ref}` });
         caps[ref] = money(`caps.${ref}`, amount, { positive: true });
       }
@@ -96,16 +93,18 @@ export function structureCommands(socle, kit) {
       for (const [ref, capCents] of Object.entries(caps)) {
         upsertBudgetCap(tx, om, byRef, budgetId, ref, { state: 'active', capCents });
       }
-      om.update(tx, b, {});
+      if (touch) om.update(tx, b, {});
       return b;
     },
 
     /** Plafonds facultatifs par centre et par période (centimes), sur un Budget du user. */
     async setCaps(ctx, budgetId, input = {}) {
-      await om.command('setCaps', ctx, input, (tx) => {
-        om.checkRevision(om.owned(tx.draft, 'budget', budgetId, tx.userId), expectedRevisionOf(input));
-        this.patchCaps(tx, budgetId, input);
-        return { budgetId };
+      await om.M_EXT_L_muter('setCaps', ctx, input, {
+        kind: 'budget',
+        id: budgetId,
+        expectedRevision: true,
+        fields: (tx) => { this.patchCaps(tx, budgetId, input, { touch: false }); return {}; },
+        apres: () => ({ budgetId }),
       });
       return budgetView(socle.stateOf(ctx), om.get(socle.stateOf(ctx), 'budget', budgetId));
     },

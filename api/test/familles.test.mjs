@@ -71,8 +71,8 @@ test('projet de la vie : non essentiel par défaut, essentiel s’il est choisi,
   const autre = await P(socle).createProject(ctx, { requestKey: key('prj'), title: 'Voyage', amount: 1000 });
   const envCreated = socle.state.envelopes[socle.state.coreProjects[created.coreProjectId].envelopeId];
   const envAutre = socle.state.envelopes[socle.state.coreProjects[autre.coreProjectId].envelopeId];
-  assert.equal(envCreated.essential, true);
-  assert.equal(envAutre.essential, false, 'non essentiel par défaut');
+  assert.equal(envCreated.rules.essential, true);
+  assert.equal(envAutre.rules.essential, false, 'non essentiel par défaut');
   assert.equal(socle.state.budgets[autre.budgetId].essential, undefined, 'aucune colonne financement dupliquée sur MB_budgets');
   assert.equal(created.detail.budget.essential, true);
   assert.equal(autre.detail.budget.essential, false);

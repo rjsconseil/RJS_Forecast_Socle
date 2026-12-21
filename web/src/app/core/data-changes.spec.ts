@@ -35,4 +35,24 @@ describe('DataChanges', () => {
     expect(changes.remoteVersion()).toBe(1);
     expect(changes.lastWrite()).toBe('flux:reprise');
   });
+
+  it('détecte un nouveau buildId serveur à la reconnexion SSE et déclenche onNewBuild une seule fois', () => {
+    const changes = TestBed.inject(DataChanges);
+    const detected: string[] = [];
+    changes.onNewBuild = (id) => detected.push(id);
+
+    changes.reconnected(10, 'build-a');
+    expect(changes.staleBuild()).toBe(false);
+    expect(detected).toEqual([]);
+
+    // Reconnexion sur le même build : aucune alerte.
+    changes.reconnected(10, 'build-a');
+    expect(changes.staleBuild()).toBe(false);
+    expect(detected).toEqual([]);
+
+    // Nouveau build annoncé par le serveur après déploiement.
+    changes.reconnected(10, 'build-b');
+    expect(changes.staleBuild()).toBe(true);
+    expect(detected).toEqual(['build-b']);
+  });
 });

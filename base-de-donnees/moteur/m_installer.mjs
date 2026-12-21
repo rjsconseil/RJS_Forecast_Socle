@@ -213,37 +213,35 @@ export function scriptDesTables(plan) {
   return lignes.join('\n');
 }
 
+async function validerContrainte(client, table, nom, sqlAjout, codeIgnore) {
+  await client.query(`ALTER TABLE ${q(table)} ADD CONSTRAINT ${q(nom)} ${sqlAjout} NOT VALID`);
+  await client.query('SAVEPOINT garantie');
+  try {
+    await client.query(`ALTER TABLE ${q(table)} VALIDATE CONSTRAINT ${q(nom)}`);
+    await client.query('RELEASE SAVEPOINT garantie');
+    return 0;
+  } catch (err) {
+    if (err.code !== codeIgnore) throw err;
+    await client.query('ROLLBACK TO SAVEPOINT garantie');
+    return 1;
+  }
+}
+
 export async function poserGaranties(client, plan) {
   let nonValidees = 0;
   const tablesDuPlan = new Set(plan.map((t) => t.table));
   for (const t of plan) {
     for (const col of t.obligatoires) nonValidees += await imposerPresence(client, t, col);
     for (const g of [...declaredChecksOf(t.collection, t.table, t.champs), ...(t.dslChecks ?? [])]) {
-      await client.query(`ALTER TABLE ${q(t.table)} ADD CONSTRAINT ${q(g.name)} CHECK (${g.condition}) NOT VALID`);
-      await client.query('SAVEPOINT garantie');
-      try {
-        await client.query(`ALTER TABLE ${q(t.table)} VALIDATE CONSTRAINT ${q(g.name)}`);
-        await client.query('RELEASE SAVEPOINT garantie');
-      } catch (err) {
-        if (err.code !== '23514') throw err;
-        await client.query('ROLLBACK TO SAVEPOINT garantie');
-        nonValidees += 1;
-      }
+      nonValidees += await validerContrainte(client, t.table, g.name, `CHECK (${g.condition})`, '23514');
     }
     for (const fk of t.foreignKeys ?? []) {
       if (!tablesDuPlan.has(fk.targetTable)) continue;
-      await client.query(
-        `ALTER TABLE ${q(t.table)} ADD CONSTRAINT ${q(fk.name)} FOREIGN KEY (user_id, ${q(fk.column)}) REFERENCES ${q(fk.targetTable)} (user_id, id) DEFERRABLE INITIALLY DEFERRED NOT VALID`,
+      nonValidees += await validerContrainte(
+        client, t.table, fk.name,
+        `FOREIGN KEY (user_id, ${q(fk.column)}) REFERENCES ${q(fk.targetTable)} (user_id, id) DEFERRABLE INITIALLY DEFERRED`,
+        '23503',
       );
-      await client.query('SAVEPOINT garantie');
-      try {
-        await client.query(`ALTER TABLE ${q(t.table)} VALIDATE CONSTRAINT ${q(fk.name)}`);
-        await client.query('RELEASE SAVEPOINT garantie');
-      } catch (err) {
-        if (err.code !== '23503') throw err;
-        await client.query('ROLLBACK TO SAVEPOINT garantie');
-        nonValidees += 1;
-      }
     }
   }
   return nonValidees;
@@ -350,6 +348,7 @@ function objetsRequisPar(script, propres = new Set()) {
 export function fichiersInstallables(tables) {
   const disponibles = new Set([
     ...tables,
+    ...[...tables].flatMap((t) => (DETAILS_PAR_PARENT.get(t) ?? []).map((d) => d.table)),
     ...Array.from(M_TABLES_BASE.matchAll(/CREATE TABLE "(\w+)"/g), (m) => m[1]),
     ...Object.keys(M_EXT_C_contratsEtage0),
     'M_FUNC_version_code',

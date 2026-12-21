@@ -52,7 +52,7 @@ const EXTENSIONS_CODE = new Set(['.mjs', '.js', '.ts', '.sql']);
 const DOSSIERS_IGNORES = new Set(['node_modules', 'dist', '.angular', 'sauvegardes', 'contenus']);
 
 /** Identifiants/tables/chemins strictement spécifiques au produit RJS Forecast, interdits dans le moteur (Règle 5). */
-export const RE_FUITE_PRODUIT_MOTEUR = /\b(?:CL_bpm_compositions|bpmCompositionId|MP_core_projects|MP_tasks|PT_patrimoines|PT_capitalizations|PT_life_goals|MQ_operations|MB_recurrences|MB_cost_centers|MB_budgets|FN_abandons)\b|\/bpm-astra\b|\/mon-projet-de-vie\b|astra\/astra-parts\.ts/;
+export const RE_FUITE_PRODUIT_MOTEUR = /\b(?:CL_bpm_compositions|bpmCompositionId|MP_core_projects|MP_tasks|PT_patrimoines|PT_capitalizations|PT_life_goals|MQ_operations|MB_recurrences|MB_cost_centers|MB_budgets|FN_abandons|FN_envelope_rules)\b|\/bpm-astra\b|\/mon-projet-de-vie\b|astra\/astra-parts\.ts/;
 
 export function estDansPerimetreMoteur(relPath) {
   const norm = relPath.split(path.sep).join('/');

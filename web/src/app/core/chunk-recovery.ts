@@ -58,3 +58,37 @@ export function recoverFromChunkError(error: unknown, targetUrl?: string, deps: 
   reload(targetUrl);
   return true;
 }
+
+const BUILD_RELOAD_KEY = 'rjs:build-reload';
+
+/**
+ * Rechargement contrôlé lorsqu'un nouvel identifiant de build serveur (`buildId`) est annoncé
+ * via SSE (`event: ready`) : garantit qu'un onglet laissé ouvert pendant un déploiement charge
+ * le bundle à jour sans jamais boucler (garde par `buildId` + fenêtre de 30 s dans sessionStorage).
+ */
+export function reloadForNewBuild(buildId: string, deps: ChunkRecoveryDeps = {}): boolean {
+  if (!buildId) return false;
+  const now = deps.now ? deps.now() : Date.now();
+  const storage = deps.storage !== undefined
+    ? deps.storage
+    : (typeof sessionStorage !== 'undefined' ? sessionStorage : null);
+
+  try {
+    const raw = storage?.getItem(BUILD_RELOAD_KEY);
+    if (raw) {
+      const [prevId, prevAt] = raw.split('@');
+      const last = Number(prevAt ?? 0);
+      if (prevId === buildId || (Number.isFinite(last) && last > 0 && now - last < COOLDOWN_MS)) return false;
+    }
+    storage?.setItem(BUILD_RELOAD_KEY, `${buildId}@${now}`);
+  } catch {
+    // Stockage bloqué : on tente tout de même un rechargement si possible.
+  }
+
+  const reload = deps.reload ?? (() => {
+    if (typeof window === 'undefined') return;
+    window.location.reload();
+  });
+  reload();
+  return true;
+}

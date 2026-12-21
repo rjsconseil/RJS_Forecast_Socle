@@ -44,15 +44,20 @@ test('FN_ F2/F5 · moteur SQL PROC_FN_* (enveloppes, ventilations, abandon, règ
       VALUES ('usr_1', 'usr_1', 1, 'Camille', 'individuel');
 
       INSERT INTO "M_envelopes" (id, user_id, revision, "createdAt", "updatedAt",
-        "targetType", "funderType", "funderId", "fundingSource", "amountCents", "allocationDate",
-        "taskFundingRequired", "taskCostMode", "hourlyRateCents", essential, status)
+        "targetType", "funderType", "funderId", "fundingSource", "amountCents", "allocationDate", status)
       VALUES
         ('env_cyc',  'usr_1', 5, '2026-10-01T00:00:00Z', '2026-11-15T00:00:00Z',
-         'coreProject', 'budget', 'bud_life', 'cycle',      200000, '2026-10-01', true,  'time-left',  4000, true,  'active'),
+         'coreProject', 'budget', 'bud_life', 'cycle',      200000, '2026-10-01', 'active'),
         ('env_pat',  'usr_1', 3, '2026-10-05T00:00:00Z', '2026-11-10T00:00:00Z',
-         'coreProject', 'budget', 'bud_life', 'patrimoine', 500000, '2026-10-05', true,  'time-spent', 5000, false, 'active'),
+         'coreProject', 'budget', 'bud_life', 'patrimoine', 500000, '2026-10-05', 'active'),
         ('env_null', 'usr_1', 1, '2026-10-10T00:00:00Z', '2026-10-10T00:00:00Z',
-         'coreProject', 'budget', 'bud_life', 'cycle',      NULL,   NULL,         false, 'time-left',  NULL, false, 'active');
+         'coreProject', 'budget', 'bud_life', 'cycle',      NULL,   NULL,         'active');
+
+      INSERT INTO "FN_envelope_rules" (parent_id, "taskFundingRequired", "taskCostMode", "hourlyRateCents", essential)
+      VALUES
+        ('env_cyc',  true,  'time-left',  4000, true),
+        ('env_pat',  true,  'time-spent', 5000, false),
+        ('env_null', false, 'time-left',  NULL, false);
 
       INSERT INTO "MP_core_projects" (id, user_id, revision, "createdAt", "updatedAt", title, "envelopeId", "envelopeAmountCents")
       VALUES

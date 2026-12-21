@@ -183,13 +183,15 @@ export default {
         // identifiants ont changé entre-temps, pour ne jamais valider un changement sur une empreinte périmée.
         const [before] = ctx?.userId ? await socle.store.findBy('credentials', 'userId', ctx.userId) : [];
         if (before && !(await verifyPassword(input.currentPassword, before.auth))) fail('AUTH_INVALID', 'Mot de passe actuel incorrect.', { field: 'currentPassword' });
-        return om.command('setCredentials', ctx, { email: login }, (tx) => {
-          const current = om.list(tx.draft, 'credential', (c) => c.userId === tx.userId)[0];
-          if (current) {
-            if (current.auth?.hash !== before?.auth?.hash) fail('STALE_VERSION', 'Les identifiants ont changé entre-temps. Réessayez.');
-            om.update(tx, current, { login, auth, sessionsFrom: Date.now() });
-          } else om.create(tx, 'credential', { login, auth, role: 'member', sessionsFrom: 0 }, { userId: tx.userId });
-          return { userId: tx.userId, email: login };
+        return om.M_EXT_L_muter('setCredentials', ctx, { email: login }, {
+          kind: 'credential',
+          mode: 'upsert',
+          target: (tx) => om.list(tx.draft, 'credential', (c) => c.userId === tx.userId)[0] ?? null,
+          fields: (_tx, current) => {
+            if (current && current.auth?.hash !== before?.auth?.hash) fail('STALE_VERSION', 'Les identifiants ont changé entre-temps. Réessayez.');
+            return current ? { login, auth, sessionsFrom: Date.now() } : { login, auth, role: 'member', sessionsFrom: 0 };
+          },
+          apres: (tx) => ({ userId: tx.userId, email: login }),
         });
       },
 
@@ -208,23 +210,31 @@ export default {
        * refusé de toute façon ; les révocations échues sont retirées à chaque nouvelle révocation).
        */
       revokeSession(ctx, sessionId, expiresAt) {
-        return om.command('revokeSession', ctx, {}, (tx) => {
-          const c = om.list(tx.draft, 'credential', (x) => x.userId === tx.userId)[0];
-          if (!c) return { userId: tx.userId };
-          const now = Date.now();
-          const kept = Object.fromEntries(Object.entries(c.revokedSessions ?? {}).filter(([, exp]) => exp > now));
-          om.update(tx, c, { revokedSessions: { ...kept, [sessionId]: Number(expiresAt) || now } });
-          return { userId: tx.userId };
+        return om.M_EXT_L_muter('revokeSession', ctx, {}, {
+          kind: 'credential',
+          mode: 'upsert',
+          target: (tx) => om.list(tx.draft, 'credential', (x) => x.userId === tx.userId)[0] ?? null,
+          fields: (_tx, c) => {
+            if (!c) return false;
+            const now = Date.now();
+            const kept = Object.fromEntries(Object.entries(c.revokedSessions ?? {}).filter(([, exp]) => exp > now));
+            return { revokedSessions: { ...kept, [sessionId]: Number(expiresAt) || now } };
+          },
+          apres: (tx) => ({ userId: tx.userId }),
         });
       },
 
       /** Se déconnecter partout : tout jeton émis avant maintenant est refusé. */
       revokeSessions(ctx) {
-        return om.command('revokeSessions', ctx, {}, (tx) => {
-          const c = om.list(tx.draft, 'credential', (x) => x.userId === tx.userId)[0];
-          if (!c) fail('NOT_FOUND', 'Ce profil n’a pas de compte de connexion.');
-          om.update(tx, c, { sessionsFrom: Date.now() });
-          return { userId: tx.userId };
+        return om.M_EXT_L_muter('revokeSessions', ctx, {}, {
+          kind: 'credential',
+          target: (tx) => {
+            const c = om.list(tx.draft, 'credential', (x) => x.userId === tx.userId)[0];
+            if (!c) fail('NOT_FOUND', 'Ce profil n’a pas de compte de connexion.');
+            return c;
+          },
+          fields: () => ({ sessionsFrom: Date.now() }),
+          apres: (tx) => ({ userId: tx.userId }),
         });
       },
 
