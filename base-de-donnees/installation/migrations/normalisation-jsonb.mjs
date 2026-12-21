@@ -189,7 +189,7 @@ async function peuplerNormalisationJsonb(ancienne, neuve, plan, releve) {
       const { rows } = await ancienne.query(`
         SELECT p."closureId", p.user_id, p.rang, coalesce(p."fundingSource", 'cycle') AS "fundingSource",
                p."budgetId", p."coreProjectId", coalesce(p.name, '') AS name,
-               p."paidCents", p."paymentCount", p."allocationCents", p."allocationDate",
+               p."paidCents", p."paymentCount", p."allocationCents", to_char(p."allocationDate", 'YYYY-MM-DD') AS "allocationDate",
                coalesce(p."allocatedInPeriod", false) AS "allocatedInPeriod", p."paidToDateCents"
         FROM "CL_closure_projects" p
         WHERE p.user_id IS NOT NULL
