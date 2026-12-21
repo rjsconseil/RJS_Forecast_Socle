@@ -60,6 +60,21 @@ export async function checkMpv(site, chrome) {
       assert.deepEqual(await menu.locator('a').evaluateAll(links => links.map(a => new URL(a.href).pathname)), visibles.map(chemin));
       assert.equal(await menu.locator('a.nav-enfant > [data-astra-icon]:first-child:visible').count(), visibles.length - groupes.length);
     };
+    // Vérifier la projection renseignée et les versements, y compris dans le composant de présentation imbriqué.
+    async function verifierCadres(haut, bas) {
+      for (const width of [390, 1024, 1440]) {
+        await page.setViewportSize({ width, height: 1000 });
+        const cadre = await page.locator(haut).boundingBox();
+        const detail = await page.locator(bas).boundingBox();
+        assert.ok(cadre && detail && detail.y >= cadre.y + cadre.height + 8, haut + ' : séparation des cadres à ' + width);
+        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Débordement à ' + width);
+        if (width === 1440) {
+          const rail = await page.locator('.astra-rail').boundingBox();
+          assert.ok(rail && Math.abs(cadre.y - rail.y) < 2, 'Alignement du panneau et du contenu');
+        }
+      }
+    }
+    await verifierCadres('.astra-cap', '.astra-goal-grid');
     await verifierMenu('objectif');
     await page.goto(site + base, { waitUntil: 'networkidle' });
     await verifierMenu('');
@@ -76,6 +91,14 @@ export async function checkMpv(site, chrome) {
     for (const slug of slugs) {
       await ouvrir(slug);
       await verifierMenu(slug);
+      if (slug === 'patrimoine') {
+        await verifierCadres('.astra-wealth-hero', '.astra-wealth-grid');
+        const lignes = page.locator('.astra-closure-list a');
+        assert.ok(await lignes.count());
+        assert.ok(await lignes.evaluateAll(liens => liens.every(lien =>
+          lien.querySelector('.astra-closure-bar').getBoundingClientRect().top >=
+          lien.querySelector('.astra-closure-name').getBoundingClientRect().bottom)), 'La barre doit rester sous la date');
+      }
       if (process.env.MPV_CAPTURE && (!slug || slug === 'mouvements')) {
         await page.mouse.move(0, 0);
         await page.screenshot({ animations: 'disabled', path: process.env.MPV_CAPTURE + '/' + (slug || 'accueil') + '.png' });

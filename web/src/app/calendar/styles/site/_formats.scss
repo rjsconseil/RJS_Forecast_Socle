@@ -33,6 +33,7 @@
 
 // ---------- Panneau : sources branchées, sources à brancher, formats ----------
 .cal-personalization {
+  .cal-preference-grid > fieldset { min-inline-size: 0; overflow-wrap: anywhere; }
   .cal-source-row, .cal-format-row { display: flex; align-items: center; gap: 6px; > .cal-choice { flex: 1 1 auto; min-width: 0; } }
   .cal-source-origin, .cal-format-own { font-style: normal; color: var(--host-muted, var(--palette-ardoise-42-b)); }
   .cal-source-unplug {

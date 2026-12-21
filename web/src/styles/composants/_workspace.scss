@@ -375,8 +375,10 @@
 .task-card-meta span {
   flex: var(--flex-0) var(--flex-1) auto;
 }
-.task-card-edit {
+.task-card-edit.text-link {
   display: block;
+  max-width: 100%;
+  white-space: normal;
   width: fit-content;
   margin: var(--ecart-12) 0 0 auto;
   padding: var(--ecart-8) var(--ecart-10);
