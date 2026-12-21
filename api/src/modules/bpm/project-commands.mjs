@@ -3,6 +3,7 @@ import { fail } from '../../socle/errors.mjs';
 import { money, text } from '../../socle/validation.mjs';
 import { isAbandoned, standardOfProject } from '../budget/api.mjs';
 import { compositionOf, projectBudget, cycleChecks } from './project-figures.mjs';
+import { ETATS, PREDICATS_ETATS } from '../../../../shared/etats.mjs';
 
 export function createProjectCommands(socle, projectDetail) {
   const { om } = socle;
@@ -14,8 +15,8 @@ export function createProjectCommands(socle, projectDetail) {
   function standardOf(state, userId, budgetId) {
     const b = om.owned(state, 'budget', budgetId, userId);
     const comp = compositionOf(state, userId);
-    if (b.role === 'life' && b.id === comp?.budgetId) fail('FORBIDDEN_BY_RULE', 'Le budget de vie est non standard : ses ressources sont les entrées du cycle et il finance ses projets fils ; il ne reçoit ni enveloppe, ni part de tâche, ni dépassement.', { field: 'budgetId', budgetId, kind: 'life' });
-    if (b.role !== 'standard' || b.parentBudgetId !== comp?.budgetId) fail('INCOMPATIBLE_REFERENCE', 'Ce Budget n’est pas un projet standard de votre budget de vie.', { field: 'budgetId', budgetId });
+    if (PREDICATS_ETATS.estBudgetDeVie(b.role) && b.id === comp?.budgetId) fail('FORBIDDEN_BY_RULE', 'Le budget de vie est non standard : ses ressources sont les entrées du cycle et il finance ses projets fils ; il ne reçoit ni enveloppe, ni part de tâche, ni dépassement.', { field: 'budgetId', budgetId, kind: 'life' });
+    if (!PREDICATS_ETATS.estBudgetDeProjet(b.role) || b.parentBudgetId !== comp?.budgetId) fail('INCOMPATIBLE_REFERENCE', 'Ce Budget n’est pas un projet standard de votre budget de vie.', { field: 'budgetId', budgetId });
     return b;
   }
 
@@ -31,9 +32,9 @@ export function createProjectCommands(socle, projectDetail) {
         envelope: {
           funderType: 'budget',
           funderId: comp.budgetId,
-          fundingSource: input.fundingSource ?? 'cycle',
+          fundingSource: input.fundingSource ?? ETATS.source.cycle,
           taskFundingRequired: true,
-          taskCostMode: input.taskCostMode ?? 'time-left',
+          taskCostMode: input.taskCostMode ?? ETATS.modeCoutTache.timeLeft,
           hourlyRate: input.hourlyRate,
           essential: input.essential ?? false,
         },
@@ -42,7 +43,7 @@ export function createProjectCommands(socle, projectDetail) {
       const hourlyRateCents = money('hourlyRate', input.hourlyRate, { nullable: true, positive: input.hourlyRate !== null && input.hourlyRate !== undefined && input.hourlyRate !== '' });
       const b = budgetModule().buildStandardBudget(tx, { coreProjectId: p.id, parentBudgetId: comp.budgetId, name: p.title, hourlyRateCents, taskCostMode: input.taskCostMode ?? null, essential: input.essential ?? false });
       // Les projets historiques restent lisibles ; les nouveaux parcours financent leurs dépenses par tâche.
-      funding().startTaskFunding(tx, b, money('amount', input.amount, { nullable: true }), input.fundingSource ?? 'cycle');
+      funding().startTaskFunding(tx, b, money('amount', input.amount, { nullable: true }), input.fundingSource ?? ETATS.source.cycle);
       return { coreProjectId: p.id, budgetId: b.id };
     }, { creation: true });
     return { ...r, detail: projectDetail(ctx, r.coreProjectId) };

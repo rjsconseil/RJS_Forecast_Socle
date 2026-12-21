@@ -6,6 +6,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { fail } from './errors.mjs';
 import { parseFormula } from './calc/formula.mjs';
 import { familleDuParametre } from './droits-reglages.mjs';
+import { currentRuntime } from './runtime-context.mjs';
 
 /** Portées d'un paramètre : commun au site, ou réglable par chaque profil pour lui-même. */
 export const PORTEES = ['global', 'profil'];
@@ -33,8 +34,27 @@ export class Parameters {
     return def;
   }
 
+  /** Valeur d'origine lue dans les catalogues PostgreSQL (`PARAM_listes`, `PARAM_formules`, `PARAM_reglages`), sinon code. */
+  #defaultOf(key, def) {
+    const catalogues = currentRuntime()?.catalogues;
+    if (!catalogues) return def.default;
+    if (key.startsWith('liste.')) {
+      const liste = catalogues.listesParCle?.get(key.slice('liste.'.length));
+      if (liste) return liste.valeurs;
+    }
+    if (key.startsWith('calcul.') || key.startsWith('metric.')) {
+      const cleFormule = key.slice(key.indexOf('.') + 1);
+      const f = catalogues.formulesOrigine?.get(cleFormule);
+      if (f) return f.formule;
+    }
+    const reg = catalogues.reglages?.get(key);
+    if (reg) return reg.origine === null && def.default === undefined ? undefined : reg.origine;
+    return def.default;
+  }
+
   effective(state, key) {
     const def = this.definition(key);
+    const defaultValue = this.#defaultOf(key, def);
     const stored = state.parameters[key];
     return {
       key,
@@ -49,8 +69,8 @@ export class Parameters {
       max: def.max ?? null,
       ...(def.choices ? { choices: def.choices } : {}),
       ...(def.choiceLabels ? { choiceLabels: def.choiceLabels } : {}),
-      value: stored && !stored.isDefault ? (def.readStored?.(stored.value) ?? stored.value) : def.default,
-      defaultValue: def.default,
+      value: stored && !stored.isDefault ? (def.readStored?.(stored.value) ?? stored.value) : defaultValue,
+      defaultValue,
       origin: stored && !stored.isDefault ? 'administration' : 'défaut du code',
       revision: stored?.revision ?? 0,
       updatedAt: stored?.updatedAt ?? null,

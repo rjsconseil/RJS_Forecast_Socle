@@ -13,12 +13,17 @@ const enBase = async (pgUrl, cle, valeurs) => {
   return r.v === null ? null : Number(r.v);
 };
 
-test('formules en base : origines à l’ouverture, formule réglée enregistrée avec sa traduction, même résultat', async () => {
+test('formules en base : origines à l’installation (calculs + métriques), formule réglée enregistrée avec sa traduction, même résultat', async () => {
   const { socle, pgUrl } = await makeSocle();
   try {
-    const origines = await sqlEssai(pgUrl, 'SELECT cle, formule FROM "PARAM_formules" WHERE origine');
-    assert.equal(origines.length, calculsDeclares().length);
-    for (const o of origines) assert.equal(o.formule, calculsDeclares().find((d) => d.key === o.cle).formule);
+    const origines = await sqlEssai(pgUrl, 'SELECT cle, formule, sorte FROM "PARAM_formules" WHERE origine');
+    const originesCalculs = origines.filter((o) => o.sorte !== 'metrique');
+    const originesMetriques = origines.filter((o) => o.sorte === 'metrique');
+    assert.equal(originesCalculs.length, calculsDeclares().length);
+    assert.equal(originesMetriques.length, socle.metrics.metrics.size);
+    assert.equal(origines.length, calculsDeclares().length + socle.metrics.metrics.size);
+    for (const o of originesCalculs) assert.equal(o.formule, calculsDeclares().find((d) => d.key === o.cle).formule);
+    for (const o of originesMetriques) assert.equal(o.formule, socle.metrics.metrics.get(o.cle).formula);
 
     // Chaque calcul à formule, sur ses valeurs d'exemple (en centimes) : même résultat arrondi qu'en JavaScript.
     for (const d of calculsDeclares().filter((x) => x.sorte === 'formule')) {

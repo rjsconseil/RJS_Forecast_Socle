@@ -2,7 +2,7 @@
 // Constantes canoniques, prédicats purs et noms d'extensions partagés avec la base (schema/declarations.mjs)
 // et les spécialisations consommatrices (Projets de la vie, Projet de vie, et tout futur domaine financé).
 import { listeSysteme } from '../../socle/listes-systeme.mjs';
-import { codesDe, estDansGroupe, libellesDe } from '../../../../shared/etats.mjs';
+import { codesDe, ETATS, libellesDe, PREDICATS_ETATS } from '../../../../shared/etats.mjs';
 
 export const ENVELOPE_STATUSES = codesDe('statutEnveloppe');
 export const ENVELOPE_TARGET_TYPES = Object.freeze(['coreProject']);
@@ -27,15 +27,23 @@ export const FINANCEMENT_PERIOD_EXTENSION = 'financementPeriod';
 /** Enveloppe en régime : montant attribué et date d'attribution présents (miroir exact de FUNC_FN_enveloppe_en_regime). */
 export const inEnvelopeRegime = (envelope) => envelope?.amountCents != null && envelope?.allocationDate != null;
 
-/** Source de financement normalisée d'une enveloppe (`'patrimoine'` ou `'cycle'` par défaut). */
-export const envelopeSourceOf = (envelope) => (envelope?.fundingSource === 'patrimoine' ? 'patrimoine' : 'cycle');
+/** Source de financement normalisée d'une enveloppe (`ETATS.source.patrimoine` ou `ETATS.source.cycle` par défaut). */
+export const envelopeSourceOf = (envelope) =>
+  (envelope?.fundingSource === ETATS.source.patrimoine ? ETATS.source.patrimoine : ETATS.source.cycle);
 
 /** Mode de coût des sous-éléments (`'time-spent'` ou `'time-left'` par défaut). */
-export const taskCostModeOf = (envelope) => (TASK_COST_MODES.includes(envelope?.taskCostMode) ? envelope.taskCostMode : 'time-left');
+export const taskCostModeOf = (envelope) =>
+  (TASK_COST_MODES.includes(envelope?.taskCostMode) ? envelope.taskCostMode : ETATS.modeCoutTache.timeLeft);
 
-export const isEnvelopeActive = (envelope) => envelope?.status === 'active' && !envelope?.abandonedAt;
-export const isEnvelopeAbandoned = (envelope) => envelope?.status === 'abandoned' || Boolean(envelope?.abandonedAt);
-export const isEnvelopeClosed = (envelope) => envelope?.status === 'closed';
-export const isOpenRequest = (request) => estDansGroupe('FN_envelope_requests', 'status', request?.status, 'ouverte');
+export const isEnvelopeActive = (envelope) => PREDICATS_ETATS.estEnveloppeActive(envelope?.status) && !envelope?.abandonedAt;
+export const isEnvelopeAbandoned = (envelope) => envelope?.status === ETATS.statutEnveloppe.abandoned || Boolean(envelope?.abandonedAt);
+export const isEnvelopeClosed = (envelope) => PREDICATS_ETATS.estEnveloppeTerminee(envelope?.status);
+export const isOpenRequest = (request) => PREDICATS_ETATS.estDemandeOuverte(request?.status);
+export const isRequestPending = (request) => request?.status === ETATS.statutDemande.pending;
+export const isRequestAwaitingLife = (request) => request?.status === ETATS.statutDemande.awaitingLife;
+export const isOverrunPending = (overrun) => PREDICATS_ETATS.estDepassementEnAttente(overrun?.status);
+export const isOverrunApproved = (overrun) => PREDICATS_ETATS.estDepassementAccorde(overrun?.status);
+export const isOverrunBilled = (overrun) => PREDICATS_ETATS.estDepassementFacture(overrun?.status);
+export const isOverrunEngaged = (overrun) => PREDICATS_ETATS.estDepassementEngage(overrun?.status);
 export const isActiveReturn = (ret) => Boolean(ret) && !ret.cancelledAt;
 export const isTriggeredReturn = (ret) => Boolean(ret?.createdEntryId);

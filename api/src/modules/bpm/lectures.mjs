@@ -189,3 +189,51 @@ export const cleImpact = (periodKey, budgetId) => `${periodKey}|${budgetId}`;
 
 /** Clé d'une ligne de la lecture `postes` : la période, le poste et son sens. */
 export const clePoste = (periodKey, ref, direction) => `${periodKey}|${ref}|${direction}`;
+
+// Consommations BPM des lectures déclarées par ses dépendances (core, financement, budget, patrimoine) :
+// P1 sens unique — les couches N1/N2 ignorent totalement les routes `/api/bpm/*`, `/api/calendar` et `/api/admin/*`.
+const PAGES_BPM_MOUVEMENTS = [
+  '/api/bpm/register', '/api/bpm/lines', '/api/bpm/centers', '/api/bpm/incomes', '/api/bpm/due',
+  '/api/bpm/project-flows', '/api/bpm/spending-caps', '/api/bpm/caps-review',
+];
+const PAGES_BPM_PROJETS = ['/api/bpm/projects', '/api/bpm/life-projects', '/api/bpm/tasks'];
+const PAGES_BPM_CYCLE = [
+  '/api/bpm/projection', '/api/bpm/history', '/api/bpm/financial-outlook', '/api/bpm/summary',
+  '/api/bpm/closing', '/api/bpm/closures', '/api/bpm/dashboard', '/api/bpm/figures',
+];
+const PAGES_BPM_BILANS = ['/api/bpm/bilans'];
+const PAGES_BPM_PILOTAGE = ['/api/bpm/life-management'];
+const PAGES_BPM_ECHEANCES = [
+  ...PAGES_BPM_MOUVEMENTS, ...PAGES_BPM_PROJETS, ...PAGES_BPM_BILANS, ...PAGES_BPM_CYCLE, ...PAGES_BPM_PILOTAGE,
+  '/api/bpm/impact', '/api/bpm/budget-type', '/api/bpm/recurrences',
+];
+const PAGES_BPM_FINANCEMENT = [
+  ...PAGES_BPM_PROJETS, ...PAGES_BPM_PILOTAGE, ...PAGES_BPM_BILANS, ...PAGES_BPM_CYCLE,
+  '/api/bpm/register', '/api/bpm/lines', '/api/bpm/due', '/api/bpm/project-flows', '/api/bpm/reglements-par-cycle',
+  '/api/bpm/directives', '/api/bpm/meteo',
+  '/api/calendar', '/api/admin/metrics', '/api/admin/calculs-de-base',
+];
+const PAGES_BPM_SOMMES = [
+  ...PAGES_BPM_FINANCEMENT, '/api/bpm/centers', '/api/bpm/incomes', '/api/bpm/spending-caps', '/api/bpm/caps-review',
+  '/api/bpm/impact', '/api/bpm/events',
+];
+
+export const bpmConsommationsLectures = [
+  // core (N1)
+  { nom: 'projects', pages: [...PAGES_BPM_PROJETS, ...PAGES_BPM_PILOTAGE] },
+  { nom: 'tasks', pages: PAGES_BPM_PROJETS },
+  // financement (N2 transverse)
+  { nom: 'fnEnveloppes', pages: PAGES_BPM_FINANCEMENT },
+  { nom: 'fnVentilations', pages: PAGES_BPM_FINANCEMENT },
+  { nom: 'fnAbandon', pages: ['/api/bpm/projects'] },
+  // budget (N2 métier)
+  { nom: 'operations', pages: [...PAGES_BPM_MOUVEMENTS, ...PAGES_BPM_PROJETS, ...PAGES_BPM_BILANS, ...PAGES_BPM_CYCLE, ...PAGES_BPM_PILOTAGE] },
+  { nom: 'postings', pages: [...PAGES_BPM_MOUVEMENTS, ...PAGES_BPM_PROJETS, ...PAGES_BPM_BILANS, ...PAGES_BPM_CYCLE, ...PAGES_BPM_PILOTAGE] },
+  { nom: 'monthly', pages: ['/api/bpm/budget-type', '/api/bpm/recurrences', ...PAGES_BPM_CYCLE, ...PAGES_BPM_PILOTAGE] },
+  { nom: 'overruns', pages: [...PAGES_BPM_PROJETS, ...PAGES_BPM_PILOTAGE] },
+  { nom: 'echeances', pages: PAGES_BPM_ECHEANCES },
+  { nom: 'sommesPeriodes', pages: PAGES_BPM_SOMMES },
+  { nom: 'progressionExcedent', pages: ['/api/bpm/directives', '/api/bpm/life-management', '/api/bpm/meteo'] },
+  // patrimoine (N2 métier)
+  { nom: 'running', pages: [...PAGES_BPM_BILANS, ...PAGES_BPM_CYCLE, ...PAGES_BPM_PILOTAGE] },
+];

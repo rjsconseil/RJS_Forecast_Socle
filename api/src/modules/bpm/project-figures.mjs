@@ -1,5 +1,6 @@
 // Chiffres des projets, contrôles de cycle et synthèse du financement du budget de vie.
-import { predicatDeGroupe } from '../../../../shared/etats.mjs';
+import { ETATS, PREDICATS_ETATS } from '../../../../shared/etats.mjs';
+import { openingStockCentsOf } from '../patrimoine/api.mjs';
 import { evaluerDiagnostic } from './diagnostic.mjs';
 import { projectChecks,
   periodPaidCents,
@@ -15,8 +16,8 @@ import { projectChecks,
 import { objectById, objectsWith } from '../../socle/indexes.mjs';
 import { cents } from './format.mjs';
 
-export const accorde = predicatDeGroupe('FN_envelope_overruns', 'status', 'accorde');
-export const enAttente = predicatDeGroupe('FN_envelope_overruns', 'status', 'en_attente');
+export const accorde = PREDICATS_ETATS.estDepassementAccorde;
+export const enAttente = PREDICATS_ETATS.estDepassementEnAttente;
 export const facturable = (x, jour) => accorde(x.status) && (!x.billingDate || x.billingDate <= jour);
 const niveauxControle = Object.freeze({ watch: 'warning', alert: 'warning', unknown: 'info', ok: 'ok' });
 
@@ -28,7 +29,7 @@ export function projectBudget(state, b, now = today()) {
   const fig = fundingFigures(state, b);
   const comp = compositionOf(state, b.userId);
   const cycle = comp ? cycleOf(state, comp.id) : null;
-  const period = cycle?.state === 'active' ? periodContaining(now, cycle.anchorDay) : null;
+  const period = PREDICATS_ETATS.estCycleActif(cycle?.state) ? periodContaining(now, cycle.anchorDay) : null;
   return Object.assign(fig, { periodPaidCents: periodPaidCents(state, b, period) });
 }
 
@@ -37,12 +38,12 @@ export const projectExtensions = {
   fundingPeriod(state, userId, ymd) {
     const comp = compositionOf(state, userId);
     const cycle = comp ? cycleOf(state, comp.id) : null;
-    return cycle?.state === 'active' ? periodContaining(ymd, cycle.anchorDay) : null;
+    return PREDICATS_ETATS.estCycleActif(cycle?.state) ? periodContaining(ymd, cycle.anchorDay) : null;
   },
   financementPeriod(state, userId, ymd) {
     const comp = compositionOf(state, userId);
     const cycle = comp ? cycleOf(state, comp.id) : null;
-    return cycle?.state === 'active' ? periodContaining(ymd, cycle.anchorDay) : null;
+    return PREDICATS_ETATS.estCycleActif(cycle?.state) ? periodContaining(ymd, cycle.anchorDay) : null;
   },
 };
 
@@ -89,7 +90,7 @@ export function lifeProjectBudget(state, comp, { figures, period, children, over
     envelopeId: null,
     kind: 'life',
     // Le budget de vie est le cycle lui-même : ses ressources et ses dépenses sont celles des cycles.
-    fundingSource: 'cycle',
+    fundingSource: ETATS.source.cycle,
     fundingSourceLocked: true,
     nonStandard: true,
     name: 'Budget du projet de vie',
@@ -128,13 +129,13 @@ export function lifeProjectBudget(state, comp, { figures, period, children, over
     // Le projet de vie ne s'abandonne pas : il porte le cycle et le patrimoine.
     abandoned: null,
     // Ses tâches suivent le calcul par défaut du budget restant (selon le temps restant) : pas de taux horaire.
-    taskCost: { mode: 'time-left', hourlyRateCents: null },
+    taskCost: { mode: ETATS.modeCoutTache.timeLeft, hourlyRateCents: null },
     life: {
       unique: true,
       compositionId: comp.id,
       lifeProjectId: comp.coreProjectId,
       patrimoineId: comp.patrimoineId,
-      patrimoine: { stockCents: c('bpm.patrimoineDisponible'), objectiveCents: pat?.objectiveCents ?? null, openingStockCents: pat?.openingStockCents ?? null },
+      patrimoine: { stockCents: c('bpm.patrimoineDisponible'), objectiveCents: pat?.objectiveCents ?? null, openingStockCents: openingStockCentsOf(pat) },
       period: period ? { key: period.key, label: period.label, start: period.start, end: period.end } : null,
       expectedCents: expected,
       projectsPaidCents: regime ? projectsPaid : null,
@@ -230,7 +231,7 @@ export function lifeFunding(state, children, cs, { lecture, vie = null }) {
   const rows = children.map((c) => {
     const byPeriod = Object.fromEntries(periods.map((p) => [p.key, parPeriode.get(`${c.budgetId}|${p.key}`)?.cents ?? 0]));
     const overruns = overrunsOf(state, c.budgetId)
-      .filter((x) => x.status !== 'refused')
+      .filter((x) => x.status !== ETATS.statutDepassement.refused)
       .map((x) => ({ id: x.id, status: x.status, statusLabel: OVERRUN_STATUS[x.status], amountCents: x.amountCents, periodKey: x.periodKey ?? keyOf(x.decidedAt ?? x.requestedAt), billingDate: x.billingDate }));
     return {
       budgetId: c.budgetId,

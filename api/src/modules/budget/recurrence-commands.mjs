@@ -8,6 +8,8 @@ import { abandonedRefusal, isAbandoned } from './funding.mjs';
 import { DIRECTIONS, toEuros } from './views.mjs';
 import { realizedDateOf } from './guards.mjs';
 import { syncTasksGauges } from './funding-fn-bridge.mjs';
+import { operationAccountingDateOf } from './lines.mjs';
+import { ETATS, PREDICATS_ETATS } from '../../../../shared/etats.mjs';
 
 /** Commandes du middleware Budget ; `kit` : sa portée, ses vues et ses gardes (assemblés dans index.mjs). */
 export function recurrenceCommands(socle, kit) {
@@ -28,7 +30,7 @@ export function recurrenceCommands(socle, kit) {
   }
   /** Règlements de la définition qui comptent dans la fenêtre (date comptable, à défaut date de règlement). */
   const settledIn = (settlements, { from, to }) => settlements.filter((o) => {
-    const counted = o.status === 'realized' ? o.accountingDate ?? o.realizedDate : null;
+    const counted = PREDICATS_ETATS.estMouvementRegle(o.status) ? operationAccountingDateOf(o) : null;
     return counted && counted >= from && counted <= to;
   });
 
@@ -49,7 +51,7 @@ export function recurrenceCommands(socle, kit) {
     for (const d of occurrenceDates(rec, from, to)) {
       const existing = om.list(tx.draft, 'operation', (o) => o.recurrenceId === rec.id && o.occurrenceDate === d)[0];
       if (existing) {
-        if (existing.status === 'planned') om.update(tx, existing, { status: 'cancelled', cancelledFrom: 'planned', cancelReason: REMOVED, closedAt: tx.now, closedOn: today() });
+        if (PREDICATS_ETATS.estMouvementOuvert(existing.status)) om.update(tx, existing, { status: 'cancelled', cancelledFrom: 'planned', cancelReason: REMOVED, closedAt: tx.now, closedOn: today() });
         continue;
       }
       om.create(tx, 'operation', {
@@ -108,7 +110,7 @@ export function recurrenceCommands(socle, kit) {
         categoryId: cat?.id ?? null,
         enteredOn: today(),
       });
-      if (!deferCaps) this.initRecurringCaps(tx, budgetId, direction === 'charge' ? [recurrence] : []);
+      if (!deferCaps) this.initRecurringCaps(tx, budgetId, direction === ETATS.sens.charge ? [recurrence] : []);
       return recurrence;
     },
 
@@ -139,7 +141,7 @@ export function recurrenceCommands(socle, kit) {
         // Les échéances encore attendues au-delà (prévisions modifiées, matérialisées) tombent avec la définition.
         const removed = settledToRemove(tx, settlements, input);
         const beyond = patch.endDate ? settlements.filter((o) => o.occurrenceDate && o.occurrenceDate > patch.endDate && !removed.includes(o)) : [];
-        const settledBeyond = beyond.filter((o) => o.status === 'realized').map((o) => o.occurrenceDate).sort();
+        const settledBeyond = beyond.filter((o) => PREDICATS_ETATS.estMouvementRegle(o.status)).map((o) => o.occurrenceDate).sort();
         if (settledBeyond.length)
           fail('VALIDATION', `Une échéance du ${settledBeyond.at(-1)} est déjà réglée : la dernière échéance ne peut pas la précéder.`, { field: 'endDate', lastSettled: settledBeyond.at(-1) });
         if ('costCenterRef' in input) Object.assign(patch, costCenterFields(tx.draft, tx.userId, input.costCenterRef, r.direction));
@@ -150,8 +152,8 @@ export function recurrenceCommands(socle, kit) {
         // Échéances déjà réglées à corriger aussi (sur demande) : celles dont le règlement compte dans la fenêtre.
         const settledFix = settledToFix(tx, r, settlements, input, patch);
         om.update(tx, r, patch);
-        if (!deferCaps && r.direction === 'income') this.initRecurringCaps(tx, r.budgetId);
-        for (const o of beyond) if (o.status === 'planned') om.update(tx, o, { status: 'cancelled', cancelledFrom: 'planned', cancelReason: 'Après la dernière échéance de la définition', closedAt: tx.now, closedOn: today() });
+        if (!deferCaps && r.direction === ETATS.sens.income) this.initRecurringCaps(tx, r.budgetId);
+        for (const o of beyond) if (PREDICATS_ETATS.estMouvementOuvert(o.status)) om.update(tx, o, { status: 'cancelled', cancelledFrom: 'planned', cancelReason: 'Après la dernière échéance de la définition', closedAt: tx.now, closedOn: today() });
         for (const [o, p] of settledFix) om.update(tx, o, p);
         // Gardes des règlements corrigés, après leur écriture : la base relit les chiffres du projet avec eux.
         for (const [o, p] of settledFix) {
@@ -202,7 +204,7 @@ export function recurrenceCommands(socle, kit) {
           const occurrenceDate = date('occurrenceDate', input.occurrenceDate, { required: true });
           if (!isOccurrence(rec, occurrenceDate)) fail('VALIDATION', "Cette date n'est pas une occurrence de la définition.", { field: 'occurrenceDate' });
           const existing = om.list(tx.draft, 'operation', (o) => o.recurrenceId === rec.id && o.occurrenceDate === occurrenceDate)[0];
-          if (existing?.status === 'realized') fail('ALREADY_SETTLED', 'Cette occurrence est déjà réglée.', { operationId: existing.id, realizedDate: existing.realizedDate });
+          if (PREDICATS_ETATS.estMouvementRegle(existing?.status)) fail('ALREADY_SETTLED', 'Cette occurrence est déjà réglée.', { operationId: existing.id, realizedDate: existing.realizedDate });
           // Une occurrence matérialisée conserve sa tâche et son sens, même après annulation.
           // La garde contrôle les valeurs effectivement portées par l'opération qui sera réglée.
           const taskId = existing ? existing.taskId ?? null : rec.taskId ?? null;
@@ -268,8 +270,8 @@ export function recurrenceCommands(socle, kit) {
           const occurrenceDate = date('occurrenceDate', input.occurrenceDate, { required: true });
           if (!isOccurrence(rec, occurrenceDate)) fail('VALIDATION', "Cette date n'est pas une occurrence de la définition.", { field: 'occurrenceDate' });
           const existing = om.list(tx.draft, 'operation', (o) => o.recurrenceId === rec.id && o.occurrenceDate === occurrenceDate)[0];
-          if (existing?.status === 'realized') fail('ALREADY_SETTLED', 'Cette échéance est réglée : annulez d’abord son règlement.', { operationId: existing.id });
-          if (existing?.status === 'cancelled') fail('FORBIDDEN_BY_RULE', 'Cette échéance est déjà écartée.', { operationId: existing.id });
+          if (PREDICATS_ETATS.estMouvementRegle(existing?.status)) fail('ALREADY_SETTLED', 'Cette échéance est réglée : annulez d’abord son règlement.', { operationId: existing.id });
+          if (PREDICATS_ETATS.estMouvementAnnule(existing?.status)) fail('FORBIDDEN_BY_RULE', 'Cette échéance est déjà écartée.', { operationId: existing.id });
           const cancelReason = 'reason' in input ? note(input.reason) : null;
           if (existing) {
             om.update(tx, existing, { status: 'cancelled', cancelledFrom: existing.status, cancelReason, closedAt: tx.now, closedOn: today() });
@@ -310,7 +312,7 @@ export function recurrenceCommands(socle, kit) {
         if (rec.cancelledAt) fail('FORBIDDEN_BY_RULE', 'Cette définition est supprimée.', { recurrenceId });
         const occurrenceDate = date('occurrenceDate', input.occurrenceDate, { required: true });
         const skipped = om.list(tx.draft, 'operation', (o) => o.recurrenceId === rec.id && o.occurrenceDate === occurrenceDate)[0];
-        if (skipped?.status !== 'cancelled') fail('FORBIDDEN_BY_RULE', "Cette échéance n'est pas écartée.", { occurrenceDate });
+        if (!PREDICATS_ETATS.estMouvementAnnule(skipped?.status)) fail('FORBIDDEN_BY_RULE', "Cette échéance n'est pas écartée.", { occurrenceDate });
         om.checkRevision(skipped, expectedRevisionOf(input));
         om.update(tx, skipped, { status: 'planned', cancelledFrom: null, cancelReason: null, closedAt: null, closedOn: null });
         id = skipped.id;
@@ -331,12 +333,12 @@ export function recurrenceCommands(socle, kit) {
         if (rec.cancelledAt) fail('FORBIDDEN_BY_RULE', 'Cette définition est déjà supprimée.', { recurrenceId: id });
         const materialized = om.list(tx.draft, 'operation', (o) => o.recurrenceId === id);
         const removed = settledToRemove(tx, materialized, input);
-        const settled = materialized.filter((o) => o.status === 'realized' && !removed.includes(o));
+        const settled = materialized.filter((o) => PREDICATS_ETATS.estMouvementRegle(o.status) && !removed.includes(o));
         if (settled.length)
           fail('FORBIDDEN_BY_RULE', 'Des échéances sont déjà réglées : annulez leurs règlements, ou terminez la définition par une dernière échéance.', { recurrenceId: id, settled: settled.length });
         definitionGuard(tx.draft, rec, rec.firstDate, rec.endDate);
         for (const o of removed) removeSettlement(tx, o);
-        for (const o of materialized) if (o.status === 'planned') om.update(tx, o, { status: 'cancelled', cancelledFrom: 'planned', cancelReason: 'Définition supprimée', closedAt: tx.now, closedOn: today() });
+        for (const o of materialized) if (PREDICATS_ETATS.estMouvementOuvert(o.status)) om.update(tx, o, { status: 'cancelled', cancelledFrom: 'planned', cancelReason: 'Définition supprimée', closedAt: tx.now, closedOn: today() });
         om.update(tx, rec, { cancelledAt: today(), cancelReason: 'reason' in input ? note(input.reason) : null });
         return { recurrenceId: id };
       });
@@ -357,8 +359,8 @@ export function recurrenceCommands(socle, kit) {
         ? om.list(tx.draft, 'operation', (o) => o.recurrenceId === occurrence.recurrenceId && o.occurrenceDate === occurrence.date)[0] ?? null
         : om.owned(tx.draft, 'operation', lineId, tx.userId);
       const rec = occurrence ? om.owned(tx.draft, 'recurrence', occurrence.recurrenceId, tx.userId) : existing?.recurrenceId ? om.get(tx.draft, 'recurrence', existing.recurrenceId) : null;
-      if (existing?.status === 'realized') fail('ALREADY_SETTLED', 'Cette échéance est réglée : elle ne se reporte plus.', { lineId });
-      if (existing?.status === 'cancelled') fail('FORBIDDEN_BY_RULE', 'Cette échéance est écartée : elle ne se reporte plus.', { lineId });
+      if (PREDICATS_ETATS.estMouvementRegle(existing?.status)) fail('ALREADY_SETTLED', 'Cette échéance est réglée : elle ne se reporte plus.', { lineId });
+      if (PREDICATS_ETATS.estMouvementAnnule(existing?.status)) fail('FORBIDDEN_BY_RULE', 'Cette échéance est écartée : elle ne se reporte plus.', { lineId });
       const source = existing ?? rec;
       const plannedDate = existing?.date ?? occurrence.date;
       const carriedFromFields = {

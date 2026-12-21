@@ -32,8 +32,9 @@ LANGUAGE sql STABLE AS $$ SELECT (outils."FUNC_reglage"(p_cle, p_profil) #>> '{}
 -- rencontré : celle d'origine (code du site) et celles réglées par l'administrateur, écrites par le site dans la
 -- transaction qui enregistre le réglage. Une traduction est une expression numeric avec des repères {nom}.
 
--- Formule en vigueur d'un calcul, traduite : la formule réglée dans REG_parameters (paramètre calcul.<clé> hors
--- défaut) si elle existe, sinon celle d'origine. Le réglage et le catalogue se relient par le texte de la formule.
+-- Formule en vigueur d'un calcul ou d'une métrique, traduite : la formule réglée dans REG_parameters (paramètre
+-- calcul.<clé> ou metric.<clé> hors défaut) si elle existe, sinon celle d'origine. Le réglage et le catalogue se
+-- relient par le texte de la formule.
 CREATE OR REPLACE FUNCTION outils."FUNC_formule_sql"(p_cle text) RETURNS text
 LANGUAGE plpgsql STABLE AS $$
 DECLARE
@@ -42,7 +43,8 @@ DECLARE
 BEGIN
   SELECT r.value #>> '{}' INTO v_reglee
   FROM "REG_parameters" r
-  WHERE r.key = 'calcul.' || p_cle AND NOT r."isDefault";
+  WHERE r.key IN ('calcul.' || p_cle, 'metric.' || p_cle) AND NOT r."isDefault"
+  LIMIT 1;
   IF v_reglee IS NOT NULL THEN
     SELECT f."sql" INTO v_sql FROM "PARAM_formules" f WHERE f.cle = p_cle AND f.formule = v_reglee;
   ELSE

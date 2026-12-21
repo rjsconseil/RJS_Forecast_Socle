@@ -20,6 +20,7 @@ import { DomainError, fail } from '../../errors.mjs';
 import { logEvent } from '../../logger.mjs';
 import { JOURNAL_WINDOW, q, SECTIONS, SYSTEM_PARTITION } from './tables.mjs';
 import { decodePayload, loadCatalogSchemas, lookupExpression, missingColumns, payloadProjection, payloadWrite, requiredFields } from './pg-payload.mjs';
+import { chargerCataloguesBase } from '../catalogues-base.mjs';
 
 const PARTITION_SCALARS = new Set(['revision', 'updatedAt']);
 const conflict = (message, details) => new DomainError('PERSISTENCE_CONFLICT', message, details);
@@ -99,6 +100,8 @@ export class SgbdEngine {
     this.url = url;
     this.pool = null;
     this.tables = new Map();
+    /** Catalogues `PARAM_*` chargés en une passe lecture seule à l'ouverture (`chargerCataloguesBase`). */
+    this.catalogues = null;
     /** Tests seulement : appelé entre la lecture de la révision et celle des objets d'une partition. */
     this.afterRevisionRead = /** @type {null | ((key: string) => Promise<void>)} */ (null);
     /**
@@ -169,6 +172,7 @@ export class SgbdEngine {
       this.#systeme = new Set(rows.filter((r) => r.systeme).map((r) => r.collection));
       this.#schemas = await loadCatalogSchemas(this.pool);
       this.#lectures = (await this.pool.query('SELECT nom, texte FROM "PARAM_lectures" ORDER BY nom')).rows.map((r) => [r.nom, r.texte]);
+      this.catalogues = await chargerCataloguesBase(this.pool);
     } catch (err) {
       if (err instanceof DomainError) { await this.close(); throw err; }
       await this.close();

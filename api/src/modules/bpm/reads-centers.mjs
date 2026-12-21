@@ -4,6 +4,8 @@ import { oneOf } from '../../socle/validation.mjs';
 import { jaugesOf } from '../../socle/seuils.mjs';
 import { essentialRefsOf, natureOf } from './natures.mjs';
 import { posteDe, postesDe, totauxDe } from './reads-caps.mjs';
+import { costCenterRefOf, STD } from '../budget/api.mjs';
+import { ETATS } from '../../../../shared/etats.mjs';
 
 /** `h` : outils du module BPM ; `kit` : contexte commun des lectures (reads.mjs). */
 export function createCenterReads(socle, h, kit) {
@@ -28,7 +30,7 @@ export function createCenterReads(socle, h, kit) {
       marginCents: r.marginCents,
       sharePct: r.sharePct,
     }));
-    return direction === 'income'
+    return direction === ETATS.sens.income
       ? { rows, receivedCents: t.receivedCents, spentCents: t.spentCents, baseKind: 'received', baseCents: t.receivedCents, restCents: null, restSharePct: null }
       : { rows, receivedCents: t.receivedCents, spentCents: t.spentCents, baseKind: t.baseKind, baseCents: t.baseCents, restCents: t.restCents, restSharePct: t.restSharePct };
   }
@@ -36,7 +38,7 @@ export function createCenterReads(socle, h, kit) {
   function centers(ctx, q = {}) {
     const b = base(ctx, { periodKey: q.period });
     if (!b.period) fail('FORBIDDEN_BY_RULE', 'Cycle à configurer : aucune période à lire.', { field: 'period' });
-    const direction = oneOf('direction', q.direction, ['charge', 'income'], 'charge');
+    const direction = oneOf('direction', q.direction, [ETATS.sens.charge, ETATS.sens.income], ETATS.sens.charge);
     const r = centersRead(b, direction);
     const rows = r.rows.filter((x) => x.paidCents || x.remainingCents || x.capCents !== null || q.all === 'true');
     const restCents = r.restCents;
@@ -61,7 +63,7 @@ export function createCenterReads(socle, h, kit) {
   /** `sens` : sens du poste lu (`center`), pour prendre ses totaux. */
   function periodFlow(b, { direction, center, sens } = {}) {
     const { start, end } = b.period;
-    const keep = (l) => (!direction || l.direction === direction) && (!center || (l.costCenterId ?? `std:${l.standardCostCenter}`) === center);
+    const keep = (l) => (!direction || l.direction === direction) && (!center || costCenterRefOf(l) === center);
     const paid = budget().budgetLines(b.state, [b.comp.budgetId], { from: start, to: end, by: 'realized' }).map((l) => decorate(b, l));
     paid.push(...validatedProjectLines(b, { from: start, to: end, by: 'realized' }).map((l) => ({ ...decorate(b, l), projectCharge: true })));
     const unsettled = budget().budgetLines(b.state, [b.comp.budgetId], { from: start, to: end, by: 'planned' }).filter((l) => !l.settled).map((l) => decorate(b, l));
@@ -93,14 +95,14 @@ export function createCenterReads(socle, h, kit) {
 
   function centerDetail(ctx, ref, q = {}) {
     const b = base(ctx, { periodKey: q.period });
-    const c = budget().costCentersOf(b.state, b.userId).find((x) => x.ref === ref || x.ref === `std:${ref}`);
+    const c = budget().costCentersOf(b.state, b.userId).find((x) => x.ref === ref || x.ref === `${STD}${ref}`);
     if (!c) fail('NOT_FOUND', 'Centre inconnu pour ce user.', { ref });
     const read = centers(ctx, { period: q.period, direction: c.direction, all: 'true' });
     const row = read.rows.find((x) => x.ref === c.ref);
     // Périmètre du budget de vie, avec ses charges de projet validées (mêmes lignes que le dépensé du poste).
     const flow = periodFlow(b, { center: c.ref, sens: c.direction });
     // Plafond du poste (jamais bloquant).
-    const report = c.direction === 'charge' ? capsRead(b) : null;
+    const report = c.direction === ETATS.sens.charge ? capsRead(b) : null;
     const life = socle.om.get(b.state, 'budget', b.comp.budgetId);
     // Branches (budget de vie et projets rattachés) présentes sur ce poste dans la période lue (zéro calcul JS).
     const parBudget = new Map();
@@ -129,8 +131,8 @@ export function createCenterReads(socle, h, kit) {
 
   function incomes(ctx, q = {}) {
     const b = base(ctx, { periodKey: q.period });
-    const read = centers(ctx, { period: q.period, direction: 'income' });
-    const flow = periodFlow(b, { direction: 'income' });
+    const read = centers(ctx, { period: q.period, direction: ETATS.sens.income });
+    const flow = periodFlow(b, { direction: ETATS.sens.income });
     return {
       context: read.context,
       receivedCents: read.basis.receivedCents,

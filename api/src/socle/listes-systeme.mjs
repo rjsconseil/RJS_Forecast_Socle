@@ -7,57 +7,19 @@
 // de code s'ajoute ici, sans autre écriture.
 import { fail } from './errors.mjs';
 import { currentRuntime } from './runtime-context.mjs';
-import { valeursListeSysteme } from '../../../shared/etats.mjs';
+import { CATALOGUE_LISTES } from '../../../shared/listes.mjs';
 
 const v = (cle, libelle) => ({ cle, libelle });
 
-/** Les listes système, dans l'ordre de la page, par famille. */
-export const LISTES_SYSTEME = [
-  { key: 'taches.statut', famille: 'Projets et tâches', label: 'Statuts des tâches',
-    valeurs: valeursListeSysteme('statutTache') },
-  { key: 'projets.priorite', famille: 'Projets et tâches', label: 'Priorités des projets',
-    valeurs: [v('low', 'Basse'), v('medium', 'Moyenne'), v('high', 'Élevée')] },
-  { key: 'demandes.statut', famille: 'Projets et tâches', label: 'Statuts des demandes de part et de dépassement',
-    valeurs: valeursListeSysteme('statutDemande') },
-  { key: 'projets.etatBudget', famille: 'Projets et tâches', label: 'États du budget des projets',
-    valeurs: [v('unallocated', 'Sans budget attribué'), v('ok', 'Dans son budget'), v('at-risk', 'Engagé au-delà du budget'), v('deficit', 'En dépassement')] },
-  { key: 'echeances.statut', famille: 'Budget et cycles', label: 'Statuts des échéances',
-    valeurs: [v('settled', 'Réglé'), v('due', 'Du jour'), v('late', 'En retard'), v('pending', 'À venir'), v('unrealized', 'Non réalisé')] },
-  { key: 'recurrences.cadence', famille: 'Budget et cycles', label: 'Cadences',
-    valeurs: valeursListeSysteme('cadenceRetour') },
-  { key: 'charges.nature', famille: 'Budget et cycles', label: 'Natures des charges',
-    valeurs: [v('indispensable', 'Charges indispensables'), v('courante', 'Charges courantes'), v('projet', 'Charges des projets de la vie')] },
-  { key: 'budget.famille', famille: 'Budget et cycles', label: 'Cases du budget',
-    valeurs: [v('revenu.recurrent', 'Revenus : base récurrente'), v('revenu.ponctuel', 'Revenus ponctuels'), v('depense.recurrente.essentielle', 'Dépenses récurrentes essentielles'), v('depense.recurrente.non-essentielle', 'Dépenses récurrentes non essentielles'), v('depense.ponctuelle.essentielle', 'Dépenses non récurrentes essentielles'), v('depense.ponctuelle.non-essentielle', 'Dépenses non récurrentes non essentielles')] },
-  { key: 'postes.sens', famille: 'Budget et cycles', label: 'Sens des postes',
-    valeurs: valeursListeSysteme('sens') },
-  { key: 'bilans.statut', famille: 'Budget et cycles', label: 'États des cycles',
-    valeurs: [v('closed', 'Clos'), v('ended', 'Terminé, à clôturer'), v('current', 'En cours')] },
-  { key: 'depenses.regroupement', famille: 'Budget et cycles', label: 'Regroupements des dépenses',
-    valeurs: [v('center', 'Par poste'), v('nature', 'Par nature'), v('project', 'Par projet'), v('date', 'Par date prévue'), v('famille', 'Par case du budget')] },
-  { key: 'cloture.etapes', famille: 'Budget et cycles', label: 'Étapes de la clôture',
-    valeurs: [v('income', 'Entrées reçues'), v('charges', 'Charges réglées'), v('projects', 'Flux des projets'), v('decisions', 'Décisions de financement')] },
-  { key: 'cloture.categories', famille: 'Budget et cycles', label: 'Catégories du suivi de clôture',
-    valeurs: [v('daily', 'Argent du quotidien'), v('projects', 'Projets de la vie'), v('recurring', 'Budget récurrent'), v('caps', 'Plafonds et postes'), v('wealth', 'Cap et patrimoine'), v('cycle', 'Cycle et clôture'), v('other', 'Autres actions')] },
-  { key: 'signaux.sante', famille: 'Météo et signaux', label: 'États des signaux',
-    valeurs: [v('ok', 'En règle'), v('watch', 'À surveiller'), v('alert', 'En alerte'), v('unknown', 'À renseigner')] },
-  { key: 'meteo.temps', famille: 'Météo et signaux', label: 'Temps de la météo',
-    valeurs: [v('soleil', 'Ensoleillé'), v('eclaircies', 'Éclaircies'), v('nuages', 'Nuageux'), v('orage', 'Orageux')] },
-  { key: 'previsions.nature', famille: 'Météo et signaux', label: 'Natures des prévisions',
-    valeurs: [v('entree', 'Entrée'), v('depense', 'Dépense'), v('tache', 'Tâche'), v('cycle', 'Cycle'), v('facturation', 'Décision'), v('decision', 'Décision')] },
-  { key: 'objectifs.couverture', famille: 'Patrimoine', label: 'Couverture des objectifs datés',
-    valeurs: [v('funded', 'Finançable'), v('partial', 'Partiel'), v('unfunded', 'Non financé'), v('outOfHorizon', 'Hors horizon'), v('unknown', 'Non calculable')] },
-  { key: 'calendrier.reperes', famille: 'Calendrier et graphiques', label: 'Repères du calendrier',
-    valeurs: [v('start', 'Début ou date prévue'), v('due', 'Échéance'), v('point', 'Repère ponctuel')] },
-  { key: 'calendrier.dispositions', famille: 'Calendrier et graphiques', label: 'Dispositions des événements',
-    valeurs: [v('ligne', 'Une ligne'), v('deux-lignes', 'Deux lignes'), v('pastille', 'Pastille')] },
-  { key: 'graphiques.forme', famille: 'Calendrier et graphiques', label: 'Formes des graphiques',
-    valeurs: [v('combined', 'Combiné'), v('lines', 'Courbes'), v('bars', 'Barres'), v('area', 'Aire'), v('pie', 'Camembert'), v('donut', 'Anneau'), v('bar', 'Barre 100 %')] },
-  { key: 'navigation.onglets', famille: 'Navigation', label: 'Onglets de BPM-Astra (barre de titre)',
-    valeurs: [v('accueil', 'Mon projet de vie'), v('mouvements', 'Mouvements'), v('calendrier', 'Calendrier'), v('projets', 'Projets de la vie'), v('projets/:id', 'Fiche'), v('projets/:id/budget', 'Budget du projet'), v('projets/:id/taches', 'Tâches du projet'), v('financement/enveloppes', 'Règlements par cycle'), v('taches', 'Tâches'), v('budget', 'Budget récurrent'), v('plafonds', 'Plafonds'), v('plafonds/:poste', 'Poste'), v('plafonds/postes', 'Postes et revenus'), v('objectif', 'Objectif et projection'), v('objectif/echeances', 'Objectifs datés'), v('patrimoine', 'Patrimoine'), v('cloture', 'Clôture du cycle'), v('cloture/reglages', 'Ancrage du cycle'), v('bilans', 'Bilans')] },
-  { key: 'navigation.groupesRecherche', famille: 'Navigation', label: 'Groupes de la recherche rapide',
-    valeurs: [v('context', 'Dans ce contexte'), v('action', 'Actions'), v('pinned', 'Épinglés'), v('recent', 'Récents'), v('site', 'Tout le site')] },
-];
+/** Les 22 listes système du socle (source unique : `shared/listes.mjs` → table PostgreSQL `PARAM_listes`). */
+export const LISTES_SYSTEME = Object.freeze(
+  CATALOGUE_LISTES.map(({ key, famille, label, valeurs }) => ({
+    key,
+    famille,
+    label,
+    valeurs: valeurs.map((x) => ({ cle: x.cle, libelle: x.libelle })),
+  })),
+);
 
 export const LISTE_PREFIX = 'liste.';
 const parametre = (key) => LISTE_PREFIX + key;
@@ -66,9 +28,11 @@ const parametre = (key) => LISTE_PREFIX + key;
  * même mécanisme que les listes du socle (paramètre `liste.aa.<appli>.<clé>`, table vivante, page Formats et listes).
  */
 const DES_APPLICATIONS = new Map();
-/** Toutes les listes : celles du socle, puis celles des applications autonomes. */
-export const toutesLesListes = () => [...LISTES_SYSTEME, ...DES_APPLICATIONS.values()];
+/** Toutes les listes : lues depuis `PARAM_listes` en base à l'exécution, sinon catalogue statique (`sansBase`). */
+export const toutesLesListes = () => currentRuntime()?.catalogues?.listes ?? [...LISTES_SYSTEME, ...DES_APPLICATIONS.values()];
 const definition = (key) => {
+  const fromDb = currentRuntime()?.catalogues?.listesParCle?.get(key);
+  if (fromDb) return fromDb;
   const d = toutesLesListes().find((l) => l.key === key);
   if (!d) throw new Error(`Liste système inconnue : ${key}`);
   return d;
@@ -78,7 +42,10 @@ const definition = (key) => {
 const TABLES = new Map(LISTES_SYSTEME.map((l) => [l.key, Object.fromEntries(l.valeurs.map((x) => [x.cle, x.libelle]))]));
 const PROXIES = new Map();
 
-const tableActive = (key) => currentRuntime()?.listes.get(key) ?? TABLES.get(key);
+const tableActive = (key) =>
+  currentRuntime()?.listes.get(key)
+  ?? currentRuntime()?.catalogues?.tablesListesOrigine?.get(key)
+  ?? TABLES.get(key);
 
 function proxyDe(key) {
   if (!PROXIES.has(key)) {
@@ -133,8 +100,8 @@ export function alignerSurLOrigine(valeurs, origine) {
 }
 
 function validateur(key) {
-  const cles = definition(key).valeurs.map((x) => x.cle);
   return (value) => {
+    const cles = definition(key).valeurs.map((x) => x.cle);
     const ok = Array.isArray(value) && value.length === cles.length
       && value.every((x) => x && typeof x === 'object' && typeof x.cle === 'string' && typeof x.libelle === 'string' && x.libelle.trim() && x.libelle.length <= 80)
       && new Set(value.map((x) => x.cle)).size === cles.length && cles.every((c) => value.some((x) => x.cle === c));

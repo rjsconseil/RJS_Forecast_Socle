@@ -4,7 +4,9 @@
 import { fail } from '../../socle/errors.mjs';
 import { today } from '../../socle/clock.mjs';
 import { expectedRevisionOf, money, oneOf, text } from '../../socle/validation.mjs';
-import { isActiveReturn } from '../financement/api.mjs';
+import { isActiveReturn, isOverrunPending, isRequestPending } from '../financement/api.mjs';
+import { estTacheTerminee, taskAllocatedShareCentsOf } from '../core/api.mjs';
+import { ETATS, PREDICATS_ETATS } from '../../../../shared/etats.mjs';
 import {
   allocationDateOf,
   budgetOfEnvelope,
@@ -46,8 +48,8 @@ export function createFunding(socle, { lifeBudgetOf }) {
   function standardOf(state, userId, budgetId, { allowAbandoned = false } = {}) {
     const b = om.owned(state, 'budget', budgetId, userId);
     const life = lifeBudgetOf(state, userId);
-    if (b.role === 'life' && b.id === life?.id) fail('FORBIDDEN_BY_RULE', 'Le budget de vie est non standard : ses ressources sont les entrées du cycle et il finance ses projets fils ; il ne reçoit ni enveloppe, ni part de tâche, ni dépassement.', { field: 'budgetId', budgetId, kind: 'life' });
-    if (b.role !== 'standard' || b.parentBudgetId !== life?.id) fail('INCOMPATIBLE_REFERENCE', 'Ce Budget n’est pas un projet standard de votre budget de vie.', { field: 'budgetId', budgetId });
+    if (PREDICATS_ETATS.estBudgetDeVie(b.role) && b.id === life?.id) fail('FORBIDDEN_BY_RULE', 'Le budget de vie est non standard : ses ressources sont les entrées du cycle et il finance ses projets fils ; il ne reçoit ni enveloppe, ni part de tâche, ni dépassement.', { field: 'budgetId', budgetId, kind: 'life' });
+    if (!PREDICATS_ETATS.estBudgetDeProjet(b.role) || b.parentBudgetId !== life?.id) fail('INCOMPATIBLE_REFERENCE', 'Ce Budget n’est pas un projet standard de votre budget de vie.', { field: 'budgetId', budgetId });
     if (!allowAbandoned && isAbandoned(b, state)) abandonedRefusal(b);
     return b;
   }
@@ -89,7 +91,7 @@ export function createFunding(socle, { lifeBudgetOf }) {
 
   /** Une seule demande de dépassement en attente par projet. */
   function noPendingOverrun(state, b) {
-    const x = overrunsOf(state, b.id).find((o) => o.status === 'pending');
+    const x = overrunsOf(state, b.id).find(isOverrunPending);
     if (!x) return;
     const pending = pendingOf(state, { pendingOverrun: overrunView(state, x) });
     fail('UNIQUENESS_VIOLATION', `Une demande de dépassement de ${fmt(pending.amountCents)}${pending.taskTitle ? ` pour « ${pending.taskTitle} »` : ''} attend déjà la décision du projet de vie : décidez-la d’abord.`, { budgetId: b.id, pendingOverrun: pending, target: { kind: 'decisions' } });
@@ -156,13 +158,13 @@ export function createFunding(socle, { lifeBudgetOf }) {
       if (decision !== 'approve') {
         const overrun = x.overrunId ? om.get(tx.draft, 'envelopeOverrun', x.overrunId) : null;
         const now = today();
-        if (overrun?.status === 'pending') {
+        if (isOverrunPending(overrun)) {
           socle.modules.financement.updateOverrun(tx, overrun.id, { status: 'refused', decidedAt: now });
         }
         socle.modules.financement.updateRequest(tx, x.id, { status: decision === 'cancel' ? 'cancelled' : 'refused', decidedAt: now });
         return { requestId: id };
       }
-      if (x.status !== 'pending') fail('FORBIDDEN_BY_RULE', 'Le budget du projet de vie doit d’abord décider du dépassement.');
+      if (!isRequestPending(x)) fail('FORBIDDEN_BY_RULE', 'Le budget du projet de vie doit d’abord décider du dépassement.');
       om.checkRevision(b, expectedRevisionOf({ expectedRevision: input.expectedBudgetRevision }));
       if (!inRegime(b, tx.draft)) fail('FORBIDDEN_BY_RULE', 'Attribuez d’abord une enveloppe au projet : les parts des tâches s’y répartissent.');
       const fig = fundingFigures(tx.draft, b);
@@ -246,7 +248,7 @@ export function createFunding(socle, { lifeBudgetOf }) {
       const cents = money('amount', input.amount, { nullable: true });
       if (!inRegime(b, tx.draft) && cents !== null) fail('FORBIDDEN_BY_RULE', 'Attribuez d’abord une enveloppe à ce projet : les parts des tâches s’y répartissent.', { field: 'amount' });
       const t = taskOf(tx.draft, tx.userId, b, taskId);
-      if (cents === (t.allocatedShareCents ?? null)) {
+      if (cents === taskAllocatedShareCentsOf(t)) {
         tx.unchanged = true;
         return {};
       }
@@ -274,7 +276,7 @@ export function createFunding(socle, { lifeBudgetOf }) {
       om.checkRevision(b, expectedRevisionOf(input));
       const t = taskOf(tx.draft, tx.userId, b, taskId);
       const f = taskFunding(tx.draft, fundingFigures(tx.draft, b), taskId);
-      if (t.status !== 'done') fail('FORBIDDEN_BY_RULE', `« ${t.title} » n’est pas terminée : sa part reste réservée à ses dépenses.`, { taskId });
+      if (!estTacheTerminee(t.status)) fail('FORBIDDEN_BY_RULE', `« ${t.title} » n’est pas terminée : sa part reste réservée à ses dépenses.`, { taskId });
       if (f.openCents > 0) fail('FORBIDDEN_BY_RULE', `« ${t.title} » garde ${fmt(f.openCents)} de charges prévues non réglées : réglez-les ou retirez-les avant de rendre sa part.`, { taskId, openCents: f.openCents });
       if (!f.unusedCents) fail('FORBIDDEN_BY_RULE', `La part de « ${t.title} » est entièrement consommée : rien à rendre à l’enveloppe.`, { taskId });
       syncTaskShareAndGauge(tx, socle, b, taskId, f.paidCents || null);
@@ -335,7 +337,7 @@ export function createFunding(socle, { lifeBudgetOf }) {
         cadence: oneOf('cadence', input.cadence, RETURN_CADENCES, 'once'),
       });
       om.update(tx, b, {});
-      if (t.status === 'done') effects.push(triggerReturn(tx, socle, b, t, saved));
+      if (estTacheTerminee(t.status)) effects.push(triggerReturn(tx, socle, b, t, saved));
       return { budgetId };
     });
     return { budgetId, effects };
@@ -348,10 +350,10 @@ export function createFunding(socle, { lifeBudgetOf }) {
   function fundSettlement(tx, { budgetId, direction, realizedDate, accountingDate, taskId, reglementId }) {
     const b = om.get(tx.draft, 'budget', budgetId);
     const allocDate = allocationDateOf(tx.draft, b);
-    if (direction !== 'charge' || b?.role !== 'standard' || !inRegime(b, tx.draft) || (accountingDate ?? realizedDate) < allocDate) return;
+    if (direction !== ETATS.sens.charge || !PREDICATS_ETATS.estBudgetDeProjet(b?.role) || !inRegime(b, tx.draft) || (accountingDate ?? realizedDate) < allocDate) return;
     standardOf(tx.draft, tx.userId, budgetId);
     const task = taskId ? om.get(tx.draft, 'task', taskId) : null;
-    if (taskFundingRequiredOf(tx.draft, b) && !(task?.allocatedShareCents > 0) && task?.projectId === b.coreProjectId) {
+    if (taskFundingRequiredOf(tx.draft, b) && !(taskAllocatedShareCentsOf(task) > 0) && task?.projectId === b.coreProjectId) {
       const needed = reglementDe(tx.draft, reglementId).neededShareCents;
       socle.modules.core.setTaskFinancials(tx, taskId, { allocatedShareCents: needed });
       const depasse = fundingFigures(tx.draft, b).guards.sharesOverCeilingCents;

@@ -6,6 +6,8 @@ import { objectsWith } from '../../socle/indexes.mjs';
 import { DomainError } from '../../socle/errors.mjs';
 import { lectureEnVigueur } from '../../socle/data/lectures.mjs';
 import { envelopeOf, fundingFigures, openRequest, overrunsOf, requestsOf, sharesOf } from './funding-rules.mjs';
+import { isOverrunPending } from '../financement/api.mjs';
+import { PREDICATS_ETATS } from '../../../../shared/etats.mjs';
 export * from './funding-rules.mjs';
 
 /**
@@ -58,10 +60,10 @@ export function abandonPlan(state, b, now = today()) {
       .map((taskId) => [taskId, fig.byTask[taskId]?.paidCents ?? 0])
       .filter(([, cents]) => cents > 0),
   );
-  const plannedIds = objectsWith(state.operations, 'budgetId', b.id).filter((o) => o.status === 'planned').map((o) => o.id);
+  const plannedIds = objectsWith(state.operations, 'budgetId', b.id).filter((o) => PREDICATS_ETATS.estMouvementOuvert(o.status)).map((o) => o.id);
   const recurrenceIds = objectsWith(state.recurrences, 'budgetId', b.id).filter((r) => !r.cancelledAt && (!r.endDate || r.endDate >= now)).map((r) => r.id);
   const requestIds = requestsOf(state, b.id).filter(openRequest).map((x) => x.id);
-  const pendingOverrunIds = overrunsOf(state, b.id).filter((x) => x.status === 'pending').map((x) => x.id);
+  const pendingOverrunIds = overrunsOf(state, b.id).filter(isOverrunPending).map((x) => x.id);
   return {
     regime: fig.regime,
     paidCents: fig.paidCents,

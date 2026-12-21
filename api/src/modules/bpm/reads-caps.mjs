@@ -4,7 +4,8 @@
 // classification sera mûre) : leurs données restent conservées, mais aucun plafond ni aucune alerte ne les compte.
 import { DomainError, fail } from '../../socle/errors.mjs';
 import { date, money, oneOf } from '../../socle/validation.mjs';
-import { CADENCES, PER_YEAR, monthlyAverageCents, occurrenceDates, periodContaining, projectFundingSource, today } from '../budget/api.mjs';
+import { CADENCES, PER_YEAR, STD, monthlyAverageCents, occurrenceDates, operationAccountingDateOf, operationRealizedDateOf, periodContaining, projectFundingSource, today } from '../budget/api.mjs';
+import { ETATS, PREDICATS_ETATS } from '../../../../shared/etats.mjs';
 import { cents } from './format.mjs';
 import { jaugesOf } from '../../socle/seuils.mjs';
 import { clePoste } from './lectures.mjs';
@@ -178,7 +179,7 @@ export function createCapsReads(socle, h, { budget, base, contextOf, statusOf, d
    * Les périodes futures sont calculées directement ; aucune limite de pagination historique.
    */
   function capAlertsFor(ctx, { date: d, costCenterRef, direction }) {
-    if (direction !== 'charge' || !d) return [];
+    if (direction !== ETATS.sens.charge || !d) return [];
     const b = base(ctx);
     if (!b.cs) return [];
     const period = periodContaining(d, b.cycle.anchorDay);
@@ -194,50 +195,52 @@ export function createCapsReads(socle, h, { budget, base, contextOf, statusOf, d
   async function previewCaps(ctx, input = {}) {
     const b = base(ctx);
     if (!b.cs) fail('FORBIDDEN_BY_RULE', 'Configurez le cycle avant de consulter les plafonds.');
-    const direction = oneOf('direction', input.direction, ['income', 'charge']);
-    const cadence = oneOf('cadence', input.cadence, ['once', ...CADENCES], 'once');
-    const recurring = cadence !== 'once';
+    const direction = oneOf('direction', input.direction, [ETATS.sens.income, ETATS.sens.charge]);
+    const ponctuelle = ETATS.cadenceRetour.once;
+    const cadence = oneOf('cadence', input.cadence, [ponctuelle, ...CADENCES], ponctuelle);
+    const recurring = cadence !== ponctuelle;
     const kind = recurring ? 'recurrence' : 'operation';
     const original = input.replaceId ? om.owned(b.state, kind, input.replaceId, b.userId) : null;
     const recurrence = input.settle && input.recurrenceId ? om.owned(b.state, 'recurrence', input.recurrenceId, b.userId) : null;
     const budgetId = original?.budgetId ?? recurrence?.budgetId ?? input.budgetId ?? b.comp.budgetId;
     om.owned(b.state, 'budget', budgetId, b.userId);
-    const ref = input.costCenterRef ?? 'std:divers';
+    const ref = input.costCenterRef ?? `${STD}divers`;
     const amountCents = money('amount', input.amount, { positive: true });
     const d = date(recurring ? 'firstDate' : 'date', recurring ? input.firstDate : input.date, { required: true });
     const item = {
       ...recurrence, ...original, id: original?.id ?? om.newId(kind), kind, userId: b.userId, budgetId,
       direction, label: input.label || 'Aperçu', amountCents,
-      costCenterId: ref.startsWith('std:') ? null : ref,
-      standardCostCenter: ref.startsWith('std:') ? ref.slice(4) : null,
+      costCenterId: ref.startsWith(STD) ? null : ref,
+      standardCostCenter: ref.startsWith(STD) ? ref.slice(STD.length) : null,
       taskId: input.taskId ?? original?.taskId ?? recurrence?.taskId ?? null,
       fundingSource: input.fundingSource ?? original?.fundingSource ?? recurrence?.fundingSource,
-      accountingDate: input.accountingDate ?? original?.accountingDate,
     };
     if (recurring) Object.assign(item, { cadence, firstDate: d, endDate: date('endDate', input.endDate) });
     else {
       // Règlement d'une échéance : l'opération reprend la définition sans ses champs propres de récurrence.
       for (const champ of ['cadence', 'firstDate', 'endDate', 'cancelledAt']) delete item[champ];
+      const estRegle = PREDICATS_ETATS.estMouvementRegle(input.status);
       Object.assign(item, {
-        date: d, status: original?.status ?? input.status ?? 'planned',
-        realizedDate: original?.realizedDate ?? (input.status === 'realized' ? date('realizedDate', input.realizedDate ?? d, { required: true }) : null),
-        realizedAmountCents: original?.realizedAmountCents ?? (input.status === 'realized' ? money('realizedAmount', input.realizedAmount ?? input.amount, { positive: true }) : null),
+        date: d, status: original?.status ?? input.status ?? ETATS.statutMouvement.planned,
+        accountingDate: input.accountingDate ?? operationAccountingDateOf(original),
+        realizedDate: operationRealizedDateOf(original) ?? (estRegle ? date('realizedDate', input.realizedDate ?? d, { required: true }) : null),
+        realizedAmountCents: original?.realizedAmountCents ?? (estRegle ? money('realizedAmount', input.realizedAmount ?? input.amount, { positive: true }) : null),
       });
     }
     if (input.settle) {
-      item.status = 'realized';
+      item.status = ETATS.statutMouvement.realized;
       item.realizedDate = date('realizedDate', input.realizedDate ?? d, { required: true });
       item.realizedAmountCents = money('realizedAmount', input.realizedAmount ?? input.amount, { positive: true });
       if (recurrence) Object.assign(item, { recurrenceId: recurrence.id, occurrenceDate: date('occurrenceDate', input.occurrenceDate, { required: true }) });
     }
     // Une définition récurrente passée est évaluée sur la période actuelle ; une saisie future sur sa première période.
-    const effectiveDate = recurring ? (d > b.cs.current.start ? d : b.cs.current.start) : item.accountingDate ?? item.realizedDate ?? d;
+    const effectiveDate = recurring ? (d > b.cs.current.start ? d : b.cs.current.start) : operationAccountingDateOf(item) ?? operationRealizedDateOf(item) ?? d;
     const period = periodContaining(effectiveDate, b.cycle.anchorDay);
     const table = recurring ? 'recurrences' : 'operations';
     const { draft: state } = await om.simulate('previewCaps', ctx, input, (tx) => { tx.draft[table][item.id] = item; });
     const before = capsRead({ ...b, period });
     const relevant = (r) => ({ center: r.centers.find((c) => c.ref === ref) ?? null });
-    if (budgetId !== b.comp.budgetId && projectFundingSource(item, om.get(b.state, 'budget', budgetId), b.state) === 'patrimoine') return { mutation: false, period, before: relevant(before), after: relevant(before), alerts: [], note: 'Ce flux sera imputé au patrimoine après validation, hors plafonds du cycle.' };
+    if (budgetId !== b.comp.budgetId && projectFundingSource(item, om.get(b.state, 'budget', budgetId), b.state) === ETATS.source.patrimoine) return { mutation: false, period, before: relevant(before), after: relevant(before), alerts: [], note: 'Ce flux sera imputé au patrimoine après validation, hors plafonds du cycle.' };
     let after = capsRead({ ...b, state, period });
     // Pour un projet, anticiper la charge avant sa validation dans le budget de vie.
     if (budgetId !== b.comp.budgetId) {
@@ -249,7 +252,7 @@ export function createCapsReads(socle, h, { budget, base, contextOf, statusOf, d
       after = budget().capReport({ centers: budget().costCentersOf(state, b.userId), caps: budget().capsMapOf(state, b.comp.budgetId), realized, planned, levels: jaugesOf(socle, state) });
     }
     return { mutation: false, period, before: relevant(before), after: relevant(after),
-      alerts: direction === 'charge' ? after.alerts.filter((a) => a.ref === ref) : [],
+      alerts: direction === ETATS.sens.charge ? after.alerts.filter((a) => a.ref === ref) : [],
       note: budgetId !== b.comp.budgetId ? 'Impact estimé après validation de la charge du projet.' : null };
   }
 

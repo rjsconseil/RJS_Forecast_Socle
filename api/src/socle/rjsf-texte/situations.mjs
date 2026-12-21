@@ -9,9 +9,9 @@ import { situationsDuCatalogue, TONS } from '../../../../shared/diagnostics.mjs'
 export { TONS };
 export const SITUATIONS = situationsDuCatalogue();
 
-/** Inventaire lisible des situations : chaque cas avec sa phrase en clair (catalogue en vigueur). */
+/** Inventaire lisible des situations : chaque cas avec sa phrase en clair (catalogue en vigueur, lu depuis PARAM_diagnostics). */
 export function situationsDeclarees(texteEnVigueur) {
-  return SITUATIONS.map((s) => {
+  return situationsDuCatalogue().map((s) => {
     const lignes = (s.inventaire ?? []).map((c) => ({
       quand: c.quand,
       ton: c.ton,

@@ -316,60 +316,20 @@ export const LISTES_ETATS = Object.freeze(
   Object.fromEntries(CATALOGUE_ETATS.map((e) => [e.cleListe, Object.freeze(e.valeurs.map((v) => v.code))])),
 );
 
-/** Tableau figé des codes admis pour une clé de liste du catalogue (`'statutTache'`, `'source'`, etc.). */
-export function codesDe(cleListe) {
-  const codes = LISTES_ETATS[cleListe];
-  if (!codes) throw new Error(`Liste d’états inconnue : ${cleListe}`);
-  return codes;
-}
+const cleCode = (code) => code.replace(/-([a-z])/g, (_, c) => c.toUpperCase());
 
-/** Libellés `{ code: libelle }` pour une clé de liste du catalogue. */
-export function libellesDe(cleListe) {
-  const def = PAR_CLE.get(cleListe);
-  if (!def) throw new Error(`Liste d’états inconnue : ${cleListe}`);
-  return Object.freeze(Object.fromEntries(def.valeurs.map((v) => [v.code, v.libelle])));
-}
-
-/** Valeurs `{ cle, libelle }[]` prêtes pour `LISTES_SYSTEME` (`api/src/socle/listes-systeme.mjs`). */
-export function valeursListeSysteme(cleListe) {
-  const def = PAR_CLE.get(cleListe);
-  if (!def) throw new Error(`Liste d’états inconnue : ${cleListe}`);
-  return def.valeurs.map((v) => ({ cle: v.code, libelle: v.libelle }));
-}
-
-const GROUPES_PAR_CHAMP = new Map();
-for (const def of CATALOGUE_ETATS) {
-  for (const { table, champ } of def.tables) {
-    const cle = `${table}.${champ}`;
-    const parGroupe = new Map();
-    for (const v of def.valeurs) {
-      for (const g of v.groupes) {
-        if (!parGroupe.has(g)) parGroupe.set(g, new Set());
-        parGroupe.get(g).add(v.code);
-      }
-    }
-    GROUPES_PAR_CHAMP.set(cle, parGroupe);
-  }
-}
-
-/** Codes d'un groupe logique (ex. `valeursDeGroupe('FN_envelope_requests', 'status', 'ouverte')`). */
-export function valeursDeGroupe(table, champ, groupe) {
-  const set = GROUPES_PAR_CHAMP.get(`${table}.${champ}`)?.get(groupe);
-  return set ? Object.freeze([...set]) : Object.freeze([]);
-}
-
-/** Vrai si `code` appartient au groupe logique `groupe` sur `(table, champ)`. */
-export function estDansGroupe(table, champ, code, groupe) {
-  return Boolean(code && GROUPES_PAR_CHAMP.get(`${table}.${champ}`)?.get(groupe)?.has(code));
-}
-
-// Même contrat que PROC_synchroniser_filtre_etat pour les prédicats JavaScript. Une faute dans la clé
-// d'un groupe déclaré doit être visible dès le chargement du module, jamais assimilée à une liste vide.
-export function predicatDeGroupe(table, champ, groupe) {
-  const codes = GROUPES_PAR_CHAMP.get(table + '.' + champ)?.get(groupe);
-  if (!codes) throw new Error('PARAM_etats : groupe inconnu ' + [table, champ, groupe].join('.'));
-  return (code) => codes.has(code);
-}
+/**
+ * Constantes canoniques des codes d'états et listes fermées du socle, dérivées de `CATALOGUE_ETATS`
+ * (ex. `ETATS.statutMouvement.realized`, `ETATS.sens.charge`, `ETATS.source.patrimoine`, `ETATS.statutDemande.awaitingLife`).
+ */
+export const ETATS = Object.freeze(
+  Object.fromEntries(
+    CATALOGUE_ETATS.map((def) => [
+      def.cleListe,
+      Object.freeze(Object.fromEntries(def.valeurs.map((v) => [cleCode(v.code), v.code]))),
+    ]),
+  ),
+);
 
 // Validation à la compilation du catalogue. Une machine incomplète ne doit jamais protéger les écritures
 // d'un côté de l'interface seulement, ni autoriser un retour depuis un état terminal.
@@ -411,24 +371,50 @@ export function indexerTransitions(etats, transitions) {
   return index;
 }
 
-const TRANSITIONS_PAR_CHAMP = indexerTransitions(CATALOGUE_ETATS, CATALOGUE_TRANSITIONS);
-
-/** Liste des champs d'une table gouvernés par une machine à états dans `CATALOGUE_TRANSITIONS`. */
-export function champsTransitionDe(table) {
-  const out = [];
-  for (const cle of TRANSITIONS_PAR_CHAMP.keys()) {
-    if (cle.startsWith(`${table}.`)) out.push(cle.slice(table.length + 1));
+/**
+ * Construit les index en mémoire figés à partir des lignes PostgreSQL `PARAM_etats` et `PARAM_transitions`.
+ * Utilisé au chargement de la base (`catalogues-base.mjs`) et pour l'index statique de repli (`sansBase`).
+ */
+export function construireIndexEtats(lignesEtats, lignesTransitions) {
+  const ordonnees = [...lignesEtats].sort(
+    (a, b) => a.table.localeCompare(b.table) || a.champ.localeCompare(b.champ) || (a.ordre - b.ordre),
+  );
+  const valeursParCle = new Map();
+  const groupesParChamp = new Map();
+  for (const e of ordonnees) {
+    const tc = `${e.table}.${e.champ}`;
+    if (!groupesParChamp.has(tc)) groupesParChamp.set(tc, new Map());
+    const parGroupe = groupesParChamp.get(tc);
+    for (const g of e.groupes ?? []) {
+      if (!parGroupe.has(g)) parGroupe.set(g, new Set());
+      parGroupe.get(g).add(e.code);
+    }
+    if (!valeursParCle.has(e.cleListe)) valeursParCle.set(e.cleListe, new Map());
+    const parCode = valeursParCle.get(e.cleListe);
+    if (!parCode.has(e.code)) parCode.set(e.code, Object.freeze({ code: e.code, libelle: e.libelle, ordre: e.ordre }));
   }
-  return out;
+  const codesParCle = new Map();
+  const libellesParCle = new Map();
+  const valeursListeParCle = new Map();
+  for (const [cleListe, parCode] of valeursParCle) {
+    const vals = [...parCode.values()].sort((a, b) => a.ordre - b.ordre);
+    codesParCle.set(cleListe, Object.freeze(vals.map((v) => v.code)));
+    libellesParCle.set(cleListe, Object.freeze(Object.fromEntries(vals.map((v) => [v.code, v.libelle]))));
+    valeursListeParCle.set(cleListe, Object.freeze(vals.map((v) => Object.freeze({ cle: v.code, libelle: v.libelle }))));
+  }
+  const transitionsParChamp = new Map();
+  for (const t of lignesTransitions) {
+    const tc = `${t.table}.${t.champ}`;
+    if (!transitionsParChamp.has(tc)) transitionsParChamp.set(tc, new Map());
+    const sorties = transitionsParChamp.get(tc);
+    if (!sorties.has(t.depuis)) sorties.set(t.depuis, new Set());
+    sorties.get(t.depuis).add(t.vers);
+  }
+  return Object.freeze({ codesParCle, libellesParCle, valeursListeParCle, groupesParChamp, transitionsParChamp });
 }
 
-/** Vrai si le passage `depuis → vers` est autorisé sur `(table, champ)` (une absence de changement est toujours permise). */
-export function transitionPermise(table, champ, depuis, vers) {
-  if (depuis === vers) return true;
-  const parDepuis = TRANSITIONS_PAR_CHAMP.get(`${table}.${champ}`);
-  if (!parDepuis) return true;
-  return Boolean(parDepuis.get(depuis)?.has(vers));
-}
+// Validation stricte du catalogue statique au chargement du module.
+indexerTransitions(CATALOGUE_ETATS, CATALOGUE_TRANSITIONS);
 
 /** Lignes prêtes à insérer dans la table PostgreSQL `PARAM_etats`. */
 export function lignesParamEtats() {
@@ -458,3 +444,107 @@ export function lignesParamEtats() {
 export function lignesParamTransitions() {
   return CATALOGUE_TRANSITIONS.map((t) => ({ ...t }));
 }
+
+const INDEX_STATIQUE = construireIndexEtats(lignesParamEtats(), lignesParamTransitions());
+let sourceEtatsRuntime = null;
+
+/** Enregistre le fournisseur d'index `PARAM_etats` / `PARAM_transitions` lus depuis PostgreSQL à l'ouverture. */
+export function enregistrerSourceEtats(fn) {
+  sourceEtatsRuntime = typeof fn === 'function' ? fn : null;
+}
+
+const etatActif = () => sourceEtatsRuntime?.() ?? INDEX_STATIQUE;
+
+/** Tableau figé des codes admis pour une clé de liste du catalogue (`'statutTache'`, `'source'`, etc.). */
+export function codesDe(cleListe) {
+  const codes = etatActif().codesParCle.get(cleListe);
+  if (!codes) throw new Error(`Liste d’états inconnue : ${cleListe}`);
+  return codes;
+}
+
+/** Libellés `{ code: libelle }` pour une clé de liste du catalogue. */
+export function libellesDe(cleListe) {
+  const libelles = etatActif().libellesParCle.get(cleListe);
+  if (!libelles) throw new Error(`Liste d’états inconnue : ${cleListe}`);
+  return libelles;
+}
+
+/** Valeurs `{ cle, libelle }[]` prêtes pour `LISTES_SYSTEME` (`api/src/socle/listes-systeme.mjs`). */
+export function valeursListeSysteme(cleListe) {
+  const vals = etatActif().valeursListeParCle.get(cleListe);
+  if (!vals) throw new Error(`Liste d’états inconnue : ${cleListe}`);
+  return vals.map((v) => ({ cle: v.cle, libelle: v.libelle }));
+}
+
+/** Codes d'un groupe logique (ex. `valeursDeGroupe('FN_envelope_requests', 'status', 'ouverte')`). */
+export function valeursDeGroupe(table, champ, groupe) {
+  const set = etatActif().groupesParChamp.get(`${table}.${champ}`)?.get(groupe);
+  return set ? Object.freeze([...set]) : Object.freeze([]);
+}
+
+/** Vrai si `code` appartient au groupe logique `groupe` sur `(table, champ)`. */
+export function estDansGroupe(table, champ, code, groupe) {
+  return Boolean(code && etatActif().groupesParChamp.get(`${table}.${champ}`)?.get(groupe)?.has(code));
+}
+
+// Même contrat que PROC_synchroniser_filtre_etat pour les prédicats JavaScript. Une faute dans la clé
+// d'un groupe déclaré doit être visible dès le chargement du module, jamais assimilée à une liste vide.
+// À l'exécution, le prédicat lit l'index PostgreSQL actif (PARAM_etats).
+export function predicatDeGroupe(table, champ, groupe) {
+  const cle = `${table}.${champ}`;
+  if (!etatActif().groupesParChamp.get(cle)?.get(groupe)) {
+    throw new Error('PARAM_etats : groupe inconnu ' + [table, champ, groupe].join('.'));
+  }
+  return (code) => Boolean(code && etatActif().groupesParChamp.get(cle)?.get(groupe)?.has(code));
+}
+
+/** Liste des champs d'une table gouvernés par une machine à états dans `PARAM_transitions`. */
+export function champsTransitionDe(table) {
+  const out = [];
+  for (const cle of etatActif().transitionsParChamp.keys()) {
+    if (cle.startsWith(`${table}.`)) out.push(cle.slice(table.length + 1));
+  }
+  return out;
+}
+
+/** Vrai si le passage `depuis → vers` est autorisé sur `(table, champ)` (une absence de changement est toujours permise). */
+export function transitionPermise(table, champ, depuis, vers) {
+  if (depuis === vers) return true;
+  const parDepuis = etatActif().transitionsParChamp.get(`${table}.${champ}`);
+  if (!parDepuis) return true;
+  return Boolean(parDepuis.get(depuis)?.has(vers));
+}
+
+/**
+ * Prédicats canoniques de groupes d'états, compilés via `predicatDeGroupe` et pilotés à l'exécution
+ * par `PARAM_etats` en PostgreSQL (Lot B.4 / B.6).
+ */
+export const PREDICATS_ETATS = Object.freeze({
+  estMouvementCompte: predicatDeGroupe('MQ_operations', 'status', 'compte'),
+  estMouvementOuvert: predicatDeGroupe('MQ_operations', 'status', 'ouvert'),
+  estMouvementRegle: predicatDeGroupe('MQ_operations', 'status', 'regle'),
+  estMouvementAnnule: predicatDeGroupe('MQ_operations', 'status', 'annule'),
+  estBudgetDeVie: predicatDeGroupe('MB_budgets', 'role', 'vie'),
+  estBudgetDeProjet: predicatDeGroupe('MB_budgets', 'role', 'projet'),
+  estTacheOuverte: predicatDeGroupe('MP_tasks', 'status', 'ouverte'),
+  estTacheBloquee: predicatDeGroupe('MP_tasks', 'status', 'bloquee'),
+  estTacheTerminee: predicatDeGroupe('MP_tasks', 'status', 'terminee'),
+  estEnveloppeActive: predicatDeGroupe('FN_envelopes', 'status', 'active'),
+  estEnveloppeInactive: predicatDeGroupe('FN_envelopes', 'status', 'inactive'),
+  estEnveloppeTerminee: predicatDeGroupe('FN_envelopes', 'status', 'terminee'),
+  estDepassementEnAttente: predicatDeGroupe('FN_envelope_overruns', 'status', 'en_attente'),
+  estDepassementAccorde: predicatDeGroupe('FN_envelope_overruns', 'status', 'accorde'),
+  estDepassementFacture: predicatDeGroupe('FN_envelope_overruns', 'status', 'facture'),
+  estDepassementEngage: predicatDeGroupe('FN_envelope_overruns', 'status', 'engage'),
+  estDepassementClos: predicatDeGroupe('FN_envelope_overruns', 'status', 'clos'),
+  estDemandeOuverte: predicatDeGroupe('FN_envelope_requests', 'status', 'ouverte'),
+  estDemandeClose: predicatDeGroupe('FN_envelope_requests', 'status', 'clos'),
+  estPlafondActif: predicatDeGroupe('MB_budget_caps', 'state', 'actif'),
+  estPlafondEnAttente: predicatDeGroupe('MB_budget_caps', 'state', 'en_attente'),
+  estPlafondRetire: predicatDeGroupe('MB_budget_caps', 'state', 'retire'),
+  estDecisionClotureActive: predicatDeGroupe('CL_closing_decisions', 'state', 'actif'),
+  estDecisionClotureAnnulee: predicatDeGroupe('CL_closing_decisions', 'state', 'annule'),
+  estDecisionClotureAppliquee: predicatDeGroupe('CL_closing_decisions', 'state', 'applique'),
+  estCycleActif: predicatDeGroupe('CL_cycle_links', 'state', 'actif'),
+  estCycleAConfigurer: predicatDeGroupe('CL_cycle_links', 'state', 'a_configurer'),
+});

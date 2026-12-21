@@ -1,5 +1,6 @@
 // Routes HTTP de BPM : chaque adresse appelle une lecture ou une commande du module, rien d'autre.
 import { projectFundingSource } from '../budget/api.mjs';
+import { ETATS, PREDICATS_ETATS } from '../../../../shared/etats.mjs';
 
 export function bpmRoutes(socle) {
   const s = socle.modules.bpm;
@@ -11,7 +12,7 @@ export function bpmRoutes(socle) {
     if (!x) return r;
     const st = socle.stateOf(ctx);
     const project = socle.om.get(st, 'budget', x.budgetId);
-    if (project?.role === 'standard' && projectFundingSource(x, project, st) === 'patrimoine') return { ...r, capAlerts: [] };
+    if (PREDICATS_ETATS.estBudgetDeProjet(project?.role) && projectFundingSource(x, project, st) === ETATS.source.patrimoine) return { ...r, capAlerts: [] };
     try {
       const alerts = s.reads.capAlertsFor(ctx, { date: x.accountingDate ?? x.realizedDate ?? x.date ?? x.firstDate, costCenterRef: x.costCenterRef, direction: x.direction });
       return { ...r, capAlerts: alerts };

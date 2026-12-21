@@ -3,7 +3,15 @@ import { fail } from '../../socle/errors.mjs';
 import { today } from '../../socle/clock.mjs';
 import { centsTexte, date as formatDate } from '../../socle/format-chiffres.mjs';
 import { booleen, expectedRevisionOf, money, oneOf, text } from '../../socle/validation.mjs';
-import { OVERRUN_REASONS, inEnvelopeRegime, isOpenRequest } from './api.mjs';
+import {
+  OVERRUN_REASONS,
+  inEnvelopeRegime,
+  isOpenRequest,
+  isOverrunApproved,
+  isOverrunPending,
+  isRequestAwaitingLife,
+  isRequestPending,
+} from './api.mjs';
 import { ventilationOf } from './lectures.mjs';
 import { targetAdapterOf } from './targets.mjs';
 import { envelopeFigures, overrunView, requestView, requestsOfEnvelope } from './views.mjs';
@@ -66,14 +74,14 @@ export function createDecisions(socle, { ownedEnvelope, approvalPatch, builders:
 
       if (decision !== 'approve') {
         const linkedOverrun = req.overrunId ? om.get(tx.draft, 'envelopeOverrun', req.overrunId) : null;
-        if (linkedOverrun?.status === 'pending') {
+        if (isOverrunPending(linkedOverrun)) {
           om.update(tx, linkedOverrun, { status: 'refused', decidedAt: now });
         }
         om.update(tx, req, { status: decision === 'cancel' ? 'cancelled' : 'refused', decidedAt: now });
         return { requestId: id };
       }
 
-      if (req.status !== 'pending') {
+      if (!isRequestPending(req)) {
         fail('FORBIDDEN_BY_RULE', 'Le dépassement lié doit d’abord recevoir une décision.', { requestId: id, overrunId: req.overrunId });
       }
       if ('expectedEnvelopeRevision' in input) {
@@ -144,7 +152,7 @@ export function createDecisions(socle, { ownedEnvelope, approvalPatch, builders:
     await om.command('decideEnvelopeOverrun', ctx, input, (tx) => {
       const ovr = om.owned(tx.draft, 'envelopeOverrun', id, tx.userId);
       om.checkRevision(ovr, expectedRevisionOf(input));
-      if (ovr.status !== 'pending') {
+      if (!isOverrunPending(ovr)) {
         fail('FORBIDDEN_BY_RULE', 'Cette demande de dépassement a déjà reçu une décision.', { overrunId: id, status: ovr.status });
       }
       const env = ownedEnvelope(tx.draft, tx.userId, ovr.envelopeId);
@@ -159,7 +167,7 @@ export function createDecisions(socle, { ownedEnvelope, approvalPatch, builders:
       }
 
       const linkedReq = ovr.requestId ? om.get(tx.draft, 'envelopeRequest', ovr.requestId) : null;
-      if (linkedReq?.status === 'awaiting-life') {
+      if (isRequestAwaitingLife(linkedReq)) {
         if (decision !== 'approve') {
           om.update(tx, linkedReq, { status: decision === 'cancel' ? 'cancelled' : 'refused', decidedAt: now });
         } else {
@@ -195,7 +203,7 @@ export function createDecisions(socle, { ownedEnvelope, approvalPatch, builders:
       const approved = om.list(
         tx.draft,
         'envelopeOverrun',
-        (o) => o.userId === tx.userId && o.status === 'approved' && (!targetEnvelopeId || o.envelopeId === targetEnvelopeId),
+        (o) => o.userId === tx.userId && isOverrunApproved(o) && (!targetEnvelopeId || o.envelopeId === targetEnvelopeId),
       );
       const billable = approved.filter((o) => !o.billingDate || o.billingDate <= now);
       if (!billable.length) {

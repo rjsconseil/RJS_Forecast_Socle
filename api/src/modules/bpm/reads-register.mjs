@@ -3,7 +3,9 @@ import { fail } from '../../socle/errors.mjs';
 import { date, entierDAdresse, oneOf } from '../../socle/validation.mjs';
 import { parseOccurrenceKey } from '../budget/api.mjs';
 import { addDays, today, periodContaining, periodByIndex } from '../budget/api.mjs';
-import { allocationDateOf, inRegime, linkedProjectBudgets, isValidatedMove, projectFundingSource, taskFundingRequiredOf } from '../budget/api.mjs';
+import { allocationDateOf, inRegime, linkedProjectBudgets, isValidatedMove, operationAccountingDateOf, operationRealizedDateOf, projectFundingSource, taskFundingRequiredOf } from '../budget/api.mjs';
+import { ETATS, PREDICATS_ETATS } from '../../../../shared/etats.mjs';
+import { CODES_LISTES } from '../../../../shared/listes.mjs';
 import { essentialRefsOf, NATURES, NATURE_LABEL, natureOf } from './natures.mjs';
 import { FAMILLES, FAMILLE_LABEL, familleOf } from './familles.mjs';
 import { RESULT, NATURE_ORDER, WITH_PROJECTS } from './reads-shared.mjs';
@@ -75,7 +77,7 @@ export function totauxDuRegistre(lines, unfilteredCount) {
     specialCents: agregat('budget.exceptionnel', lines),
     // Vue « Tout » : entrées et charges séparées, et net signé (reçu − payé ; prévu entrées − prévu charges).
     byDirection: Object.fromEntries(
-      ['income', 'charge'].map((d) => {
+      [ETATS.sens.income, ETATS.sens.charge].map((d) => {
         const ls = counted.filter((l) => l.direction === d);
         return [d, { settledCents: agregat('budget.regle', ls), openCents: agregat('budget.ouvert', ls), plannedCents: agregat('budget.prevu', ls), lineCount: ls.length }];
       }),
@@ -99,12 +101,13 @@ export function createRegisterReads(socle, h, kit) {
    * Les prévisions restent séparées du réalisé, les enveloppes et parts ne sont jamais des flux.
    */
   function projectFlows(ctx, q = {}) {
-    const source = oneOf('source', q.source, ['cycle', 'patrimoine', 'all'], 'cycle');
+    const source = oneOf('source', q.source, [ETATS.source.cycle, ETATS.source.patrimoine, 'all'], ETATS.source.cycle);
     const b = base(ctx, { periodKey: q.period || undefined });
     const now = today();
-    const from = source === 'cycle' ? b.period?.start ?? null : null;
+    const isCycle = source === ETATS.source.cycle;
+    const from = isCycle ? b.period?.start ?? null : null;
     const to = q.period && b.period ? (b.period.end < now ? b.period.end : now) : now;
-    const until = q.until ? date('until', q.until, { required: true }) : source === 'cycle' ? b.period?.end ?? now : addDays(to, 30);
+    const until = q.until ? date('until', q.until, { required: true }) : isCycle ? b.period?.end ?? now : addDays(to, 30);
     const matches = (s) => source === 'all' || s === source;
     const rows = [], pending = [], paymentTraces = [], announcementTrace = [];
     for (const pb of linkedProjectBudgets(b.state, b.comp.budgetId).filter(x => !q.projectId || x.coreProjectId === q.projectId)) {
@@ -119,16 +122,17 @@ export function createRegisterReads(socle, h, kit) {
           if (!op) continue;
           const accountingDate = postings.get(op.id).effectiveAccountingDate;
           const line = { ...decorateProject(raw), accountingDate };
-          if ((source !== 'cycle' || b.period) && (!from || accountingDate >= from) && accountingDate <= (source === 'cycle' ? b.period?.end ?? to : to)) rows.push(line);
-          else if (source === 'cycle' && b.period) {
-            if (op.realizedDate >= b.period.start && op.realizedDate <= b.period.end) paymentTraces.push(line);
+          if ((!isCycle || b.period) && (!from || accountingDate >= from) && accountingDate <= (isCycle ? b.period?.end ?? to : to)) rows.push(line);
+          else if (isCycle && b.period) {
+            const realizedDate = operationRealizedDateOf(op);
+            if (realizedDate >= b.period.start && realizedDate <= b.period.end) paymentTraces.push(line);
             if (op.date >= b.period.start && op.date <= b.period.end) announcementTrace.push(line);
           }
         }
       }
       const starts = [b.cycle?.startDate, pb.allocationDate, ...Object.values(b.state.operations).filter(o => o.budgetId === pb.id).map(o => o.date), ...Object.values(b.state.recurrences ?? {}).filter(r => r.budgetId === pb.id).map(r => r.firstDate)].filter(Boolean).sort();
       const pendingFrom = from ?? starts[0] ?? to;
-      if (source === 'cycle' && !b.period) continue;
+      if (isCycle && !b.period) continue;
       for (const raw of budget().budgetLines(b.state, [pb.id], { from: pendingFrom, to: until, by: 'planned' })) {
         if (raw.settled) continue;
         const line = decorateProject(raw);
@@ -140,9 +144,9 @@ export function createRegisterReads(socle, h, kit) {
     pending.sort((x, y) => x.plannedDate.localeCompare(y.plannedDate) || x.label.localeCompare(y.label));
     const totalsOf = totauxDesFlux;
     const ids = [...new Set([...rows, ...pending].map(l => l.budgetId))];
-    return { context: contextOf(b), source, from, to: source === 'cycle' ? b.period?.end ?? to : to, pendingUntil: until,
+    return { context: contextOf(b), source, from, to: isCycle ? b.period?.end ?? to : to, pendingUntil: until,
       totals: totalsOf(rows, pending),
-      bySource: Object.fromEntries(['cycle', 'patrimoine'].map(s => [s, totalsOf(rows.filter(l => l.fundingSource === s), pending.filter(l => l.fundingSource === s))])),
+      bySource: Object.fromEntries([ETATS.source.cycle, ETATS.source.patrimoine].map(s => [s, totalsOf(rows.filter(l => l.fundingSource === s), pending.filter(l => l.fundingSource === s))])),
       projects: ids.map(id => ({ ...b.budgets.find(x => x.id === id), ...totalsOf(rows.filter(l => l.budgetId === id), pending.filter(l => l.budgetId === id)) })),
       lines: rows, pending, paymentTrace: paymentTraces, announcementTrace };
   }
@@ -170,8 +174,8 @@ export function createRegisterReads(socle, h, kit) {
     let stock = depart.stock;
     const cycles = periods.map((p, index) => {
       const planned = budget().budgetLines(b.state, [b.comp.budgetId], { from: p.start, to: p.end, by: 'planned' }).filter(l => !l.settled);
-      const projects = movements.pending.filter(l => l.fundingSource === 'cycle' && l.plannedDate >= p.start && l.plannedDate <= p.end);
-      const wealth = movements.pending.filter(l => l.fundingSource === 'patrimoine' && (index === 0 || l.plannedDate >= p.start) && l.plannedDate <= p.end);
+      const projects = movements.pending.filter(l => l.fundingSource === ETATS.source.cycle && l.plannedDate >= p.start && l.plannedDate <= p.end);
+      const wealth = movements.pending.filter(l => l.fundingSource === ETATS.source.patrimoine && (index === 0 || l.plannedDate >= p.start) && l.plannedDate <= p.end);
       const actualCents = index === 0 ? summary(ctx).figures[RESULT].valueCents : 0;
       const c = cycleDeTresorerie({ stock, actualCents, planned, projects, wealth });
       stock = c.stockAfterCents;
@@ -222,7 +226,7 @@ export function createRegisterReads(socle, h, kit) {
     const groupBy = oneOf('groupBy', q.groupBy, ['center', 'project', 'nature', 'famille', 'date', 'none'], 'center');
     const keyOf = {
       center: (l) => [l.costCenterRef, l.costCenterLabel ?? 'Centre à préciser'],
-      project: (l) => [l.budgetId, l.budgetRole === 'life' ? 'Budget du projet de vie' : l.budgetName],
+      project: (l) => [l.budgetId, PREDICATS_ETATS.estBudgetDeVie(l.budgetRole) ? 'Budget du projet de vie' : l.budgetName],
       nature: (l) => (l.nature ? [l.nature, NATURE_LABEL[l.nature]] : ['entrees', 'Entrées']),
       famille: (l) => [l.famille, FAMILLE_LABEL[l.famille]],
       date: (l) => [selectedDate(l), selectedDate(l)],
@@ -263,11 +267,11 @@ export function createRegisterReads(socle, h, kit) {
   /** Projet de la vie qui porte une échéance (null pour le budget de vie) : de quoi prévenir avant un règlement hors enveloppe. */
   function projectOfLine(state, view) {
     const pb = om.get(state, 'budget', view.budgetId);
-    if (pb?.role !== 'standard') return null;
+    if (!PREDICATS_ETATS.estBudgetDeProjet(pb?.role)) return null;
     const funded = inRegime(pb, state);
     const allocDate = allocationDateOf(state, pb);
     const operation = view.operationId ? om.get(state, 'operation', view.operationId) : null;
-    const inclusion = view.direction === 'income' && (!view.settled || operation && isValidatedMove(operation, pb, state))
+    const inclusion = view.direction === ETATS.sens.income && (!view.settled || operation && isValidatedMove(operation, pb, state))
       ? 'income' : !funded ? 'unfunded' : !view.settled ? 'pending' : operation && isValidatedMove(operation, pb, state) ? 'included' : 'before-allocation';
     return { fundingSource: projectFundingSource(operation ?? view, pb, state), budgetId: pb.id, coreProjectId: pb.coreProjectId, name: pb.name, funded, taskFundingRequired: taskFundingRequiredOf(state, pb), allocationDate: funded ? allocDate : null, taskTitle: view.taskId ? om.get(state, 'task', view.taskId)?.title ?? null : null, inclusion };
   }
@@ -292,15 +296,18 @@ export function createRegisterReads(socle, h, kit) {
     // Échéances écartées de la définition : elles se rétablissent depuis n'importe quelle échéance de la série.
     const skipped = rec
       ? om
-          .list(state, 'operation', (o) => o.recurrenceId === rec.id && o.status === 'cancelled' && o.cancelReason !== 'Définition supprimée')
+          .list(state, 'operation', (o) => o.recurrenceId === rec.id && PREDICATS_ETATS.estMouvementAnnule(o.status) && o.cancelReason !== 'Définition supprimée')
           .sort((x, y) => x.occurrenceDate.localeCompare(y.occurrenceDate))
           .map((o) => ({ operationId: o.id, occurrenceDate: o.occurrenceDate, plannedCents: o.amountCents, reason: o.cancelReason ?? null, revision: o.revision }))
       : [];
     const settlements = rec
       ? om
-          .list(state, 'operation', (o) => o.recurrenceId === rec.id && o.status === 'realized')
-          .sort((x, y) => y.realizedDate.localeCompare(x.realizedDate))
-          .map((o) => ({ operationId: o.id, occurrenceDate: o.occurrenceDate, plannedCents: o.amountCents, realizedCents: o.realizedAmountCents, realizedDate: o.realizedDate, outsidePeriod: !b.period || o.realizedDate < b.period.start || o.realizedDate > b.period.end }))
+          .list(state, 'operation', (o) => o.recurrenceId === rec.id && PREDICATS_ETATS.estMouvementRegle(o.status))
+          .sort((x, y) => operationRealizedDateOf(y).localeCompare(operationRealizedDateOf(x)))
+          .map((o) => {
+            const realizedDate = operationRealizedDateOf(o);
+            return { operationId: o.id, occurrenceDate: o.occurrenceDate, plannedCents: o.amountCents, realizedCents: o.realizedAmountCents, realizedDate, outsidePeriod: !b.period || realizedDate < b.period.start || realizedDate > b.period.end };
+          })
       : view.settled
         ? [{ operationId: view.operationId, occurrenceDate: null, plannedCents: view.plannedCents, realizedCents: view.realizedCents, realizedDate: view.realizedDate, outsidePeriod: !b.period || view.realizedDate < b.period.start || view.realizedDate > b.period.end }]
         : [];
@@ -311,12 +318,12 @@ export function createRegisterReads(socle, h, kit) {
     const pbAllocDate = pbFunded ? allocationDateOf(state, pb) : null;
     const independentIncome = line.operationId && om.get(state, 'operation', line.operationId)?.independentIncome;
     const protectedClosure = (ymd) => ymd && (view.budgetId === b.comp.budgetId || independentIncome || pbAllocDate && ymd >= pbAllocDate) ? closedPeriodOf(state, b.cycle, ymd) : null;
-    const editClosure = pb?.role === 'standard' ? protectedClosure(view.accountingDate ?? view.realizedDate) : protectedClosure(view.plannedDate) ?? protectedClosure(view.realizedDate);
+    const editClosure = PREDICATS_ETATS.estBudgetDeProjet(pb?.role) ? protectedClosure(operationAccountingDateOf(view) ?? operationRealizedDateOf(view)) : protectedClosure(view.plannedDate) ?? protectedClosure(operationRealizedDateOf(view));
     const canEdit = view.kind === 'occurrence' || !editClosure;
     const timingPeriod = (ymd) => {
-      if (!ymd || b.cycle?.state !== 'active') return null;
+      if (!ymd || !PREDICATS_ETATS.estCycleActif(b.cycle?.state)) return null;
       const p = periodContaining(ymd, b.cycle.anchorDay);
-      const status = closedPeriodOf(state, b.cycle, ymd) ? 'closed' : p.end < today() ? 'ended' : p.start > today() ? 'future' : 'current';
+      const status = closedPeriodOf(state, b.cycle, ymd) ? CODES_LISTES['bilans.statut'].closed : p.end < today() ? 'ended' : p.start > today() ? 'future' : 'current';
       return { key: p.key, label: p.label, start: p.start, end: p.end, status };
     };
     return {
@@ -327,18 +334,18 @@ export function createRegisterReads(socle, h, kit) {
       skipped,
       ids: { lineId, operationId: view.operationId, recurrenceId: view.recurrenceId, budgetId: view.budgetId, taskId: view.taskId },
       project: projectOfLine(state, view),
-      timing: { plannedPeriod: timingPeriod(view.plannedDate), realizedPeriod: timingPeriod(view.realizedDate), accountingPeriod: timingPeriod(view.accountingDate ?? view.realizedDate) },
+      timing: { plannedPeriod: timingPeriod(view.plannedDate), realizedPeriod: timingPeriod(operationRealizedDateOf(view)), accountingPeriod: timingPeriod(operationAccountingDateOf(view) ?? operationRealizedDateOf(view)) },
       actions: {
-        canSettle: !view.settled && !(view.direction === 'charge' && taskFundingRequiredOf(state, pb) && !pbFunded),
-        canCancelSettlement: view.settled && !protectedClosure(view.accountingDate ?? view.realizedDate),
+        canSettle: !view.settled && !(view.direction === ETATS.sens.charge && taskFundingRequiredOf(state, pb) && !pbFunded),
+        canCancelSettlement: view.settled && !protectedClosure(operationAccountingDateOf(view) ?? operationRealizedDateOf(view)),
         canEdit,
         // Doublon ou erreur de saisie : une opération ponctuelle s'annule tant que ses dates ne sont pas closes.
         canCancelEntry: view.kind === 'operation' && !view.recurrenceId && !editClosure,
         // Échéance d'une définition : elle s'écarte tant qu'elle n'est pas réglée ; la définition se supprime tant qu'aucune n'est réglée.
         canSkipOccurrence: !!rec && !view.settled,
-        canDeleteDefinition: !!rec && !om.by(state, 'operation', 'recurrenceId', rec.id).some((o) => o.status === 'realized'),
+        canDeleteDefinition: !!rec && !om.by(state, 'operation', 'recurrenceId', rec.id).some((o) => PREDICATS_ETATS.estMouvementRegle(o.status)),
         editReason: canEdit ? null : `La période ${editClosure.periodLabel ?? editClosure.periodKey} est close : cette opération est conservée dans son historique.`,
-        settlementPolicy: pb?.role === 'standard' ? 'La date du paiement garde la trace bancaire. Seule la date d’imputation validée affecte le cycle choisi ; le patrimoine est traité hors cycle.' : 'Une échéance d’une période close peut être réglée plus tard, à sa date réelle, sans modifier l’historique clos.',
+        settlementPolicy: PREDICATS_ETATS.estBudgetDeProjet(pb?.role) ? 'La date du paiement garde la trace bancaire. Seule la date d’imputation validée affecte le cycle choisi ; le patrimoine est traité hors cycle.' : 'Une échéance d’une période close peut être réglée plus tard, à sa date réelle, sans modifier l’historique clos.',
       },
     };
   }

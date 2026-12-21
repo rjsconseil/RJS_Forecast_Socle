@@ -4,10 +4,10 @@
 import { fail } from '../../socle/errors.mjs';
 import { text } from '../../socle/validation.mjs';
 import { CADENCE_LABEL } from './recurrence.mjs';
-import { STD } from './lines.mjs';
+import { costCenterRefOf, STD } from './lines.mjs';
 import { capsMapOf } from './structure.mjs';
 import { listeSysteme } from '../../socle/listes-systeme.mjs';
-import { codesDe } from '../../../../shared/etats.mjs';
+import { codesDe, ETATS, PREDICATS_ETATS } from '../../../../shared/etats.mjs';
 
 export const DIRECTIONS = codesDe('sens');
 export const DIRECTION_LABEL = listeSysteme('postes.sens');
@@ -17,7 +17,7 @@ export function createBudgetViews(socle) {
   const { om, parameters } = socle;
 
 
-  const lifeBudgetOf = (state, userId) => om.list(state, 'budget', (b) => b.userId === userId && b.role === 'life')[0] ?? null;
+  const lifeBudgetOf = (state, userId) => om.list(state, 'budget', (b) => b.userId === userId && PREDICATS_ETATS.estBudgetDeVie(b.role))[0] ?? null;
 
   function costCentersOf(state, userId) {
     const user = om.get(state, 'user', userId);
@@ -35,7 +35,7 @@ export function createBudgetViews(socle) {
   function costCenterFields(state, userId, ref, direction) {
     const center = costCentersOf(state, userId).find((c) => c.ref === ref);
     if (!center) fail('REFERENCE_NOT_FOUND', 'Poste inconnu pour ce user.', { field: 'costCenterRef', ref });
-    if (center.direction !== direction) fail('INCOMPATIBLE_REFERENCE', `Ce poste concerne les ${center.direction === 'income' ? 'revenus' : 'charges'}.`, { field: 'costCenterRef' });
+    if (center.direction !== direction) fail('INCOMPATIBLE_REFERENCE', `Ce poste concerne les ${center.direction === ETATS.sens.income ? 'revenus' : 'charges'}.`, { field: 'costCenterRef' });
     return center.standard ? { standardCostCenter: center.key, costCenterId: null } : { standardCostCenter: null, costCenterId: center.id };
   }
 
@@ -72,7 +72,7 @@ export function createBudgetViews(socle) {
     if (categoryId === undefined || categoryId === null || categoryId === '') return null;
     const k = om.owned(state, 'chargeCategory', categoryId, userId);
     if (k.archived) fail('FORBIDDEN_BY_RULE', `La catégorie « ${k.label} » est retirée : choisissez-en une autre.`, { field: 'categoryId' });
-    if (direction !== 'charge') fail('INCOMPATIBLE_REFERENCE', 'Une catégorie de dépense ne concerne que les charges.', { field: 'categoryId' });
+    if (direction !== ETATS.sens.charge) fail('INCOMPATIBLE_REFERENCE', 'Une catégorie de dépense ne concerne que les charges.', { field: 'categoryId' });
     if (costCenterRef && costCenterRef !== k.costCenterRef) fail('INCOMPATIBLE_REFERENCE', `La catégorie « ${k.label} » appartient à un autre poste.`, { field: 'categoryId' });
     return k;
   }
@@ -82,12 +82,12 @@ export function createBudgetViews(socle) {
    * centre de la dépense ; un changement de centre ou de sens détache une catégorie devenue incohérente.
    */
   function categoryPatch(state, userId, current, input, next) {
-    const ref = next.costCenterId ?? (next.standardCostCenter ? STD + next.standardCostCenter : null) ?? current.costCenterId ?? STD + current.standardCostCenter;
+    const ref = costCenterRefOf(next) ?? costCenterRefOf(current);
     // Catégorie inchangée : elle reste sur la dépense (même retirée) tant qu'elle reste cohérente avec son centre.
     const same = 'categoryId' in input && (input.categoryId || null) === (current.categoryId ?? null);
     if ('categoryId' in input && !same) return { categoryId: categoryFor(state, userId, input.categoryId, { direction: next.direction, costCenterRef: ref })?.id ?? null };
     const k = current.categoryId ? om.get(state, 'chargeCategory', current.categoryId) : null;
-    return k && (next.direction !== 'charge' || k.costCenterRef !== ref) ? { categoryId: null } : {};
+    return k && (next.direction !== ETATS.sens.charge || k.costCenterRef !== ref) ? { categoryId: null } : {};
   }
 
   const operationView = (state, o) => ({
@@ -108,7 +108,7 @@ export function createBudgetViews(socle) {
     amount: toEuros(o.amountCents),
     realizedAmount: toEuros(o.realizedAmountCents),
     directionLabel: DIRECTION_LABEL[o.direction],
-    costCenterRef: o.costCenterId ?? STD + o.standardCostCenter,
+    costCenterRef: costCenterRefOf(o),
     costCenterLabel: costCenterLabel(state, o),
     categoryId: o.categoryId ?? null,
     categoryLabel: categoryLabel(state, o),
@@ -139,8 +139,8 @@ export function createBudgetViews(socle) {
       projectTitle: om.get(state, 'coreProject', b.coreProjectId)?.title ?? null,
       parentBudgetName: b.parentBudgetId ? om.get(state, 'budget', b.parentBudgetId)?.name ?? null : null,
       operationCount: ops.length,
-      realizedCount: ops.filter((o) => o.status === 'realized').length,
-      cancelledCount: ops.filter((o) => o.status === 'cancelled').length,
+      realizedCount: ops.filter((o) => PREDICATS_ETATS.estMouvementRegle(o.status)).length,
+      cancelledCount: ops.filter((o) => PREDICATS_ETATS.estMouvementAnnule(o.status)).length,
     };
   }
 
@@ -148,11 +148,11 @@ export function createBudgetViews(socle) {
   function taskFor(state, userId, budget, taskId) {
     if (taskId === undefined || taskId === null || taskId === '') {
       // Un projet de la vie n'a de dépenses et de gains qu'au niveau de ses tâches (docs/COMPTABILITE-PROJET-DE-VIE.md).
-      if (budget.role === 'standard') fail('VALIDATION', 'Une dépense ou un gain d’un projet de la vie se saisit sur l’une de ses tâches.', { field: 'taskId' });
+      if (PREDICATS_ETATS.estBudgetDeProjet(budget.role)) fail('VALIDATION', 'Une dépense ou un gain d’un projet de la vie se saisit sur l’une de ses tâches.', { field: 'taskId' });
       return null;
     }
     const t = om.owned(state, 'task', taskId, userId);
-    if (budget.role !== 'standard' || t.projectId !== budget.coreProjectId) {
+    if (!PREDICATS_ETATS.estBudgetDeProjet(budget.role) || t.projectId !== budget.coreProjectId) {
       fail('INCOMPATIBLE_REFERENCE', 'La tâche doit appartenir au projet de la vie de ce Budget.', { field: 'taskId' });
     }
     return t.id;
@@ -165,7 +165,7 @@ export function createBudgetViews(socle) {
     amount: toEuros(r.amountCents),
     cadenceLabel: CADENCE_LABEL[r.cadence],
     directionLabel: DIRECTION_LABEL[r.direction],
-    costCenterRef: r.costCenterId ?? STD + r.standardCostCenter,
+    costCenterRef: costCenterRefOf(r),
     costCenterLabel: costCenterLabel(state, r),
     categoryId: r.categoryId ?? null,
     categoryLabel: categoryLabel(state, r),
@@ -180,7 +180,7 @@ export function createBudgetViews(socle) {
     return {
       ...l,
       label: row?.displayLabel ?? l.label,
-      costCenterRef: row ? row.costCenterRef : l.costCenterId ?? STD + l.standardCostCenter,
+      costCenterRef: row ? row.costCenterRef : costCenterRefOf(l),
       costCenterLabel: row && l.costCenterId ? row.costCenterLabel : costCenterLabel(state, l),
       categoryLabel: row ? row.categoryLabel : categoryLabel(state, l),
       budgetName: row ? row.budgetName : om.get(state, 'budget', l.budgetId)?.name ?? null,

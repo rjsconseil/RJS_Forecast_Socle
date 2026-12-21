@@ -10,6 +10,8 @@ import { FUNDING_SOURCES,
   isEnvelopeAbandoned,
   isEnvelopeClosed,
   isOpenRequest,
+  isOverrunApproved,
+  isOverrunPending,
   isTriggeredReturn } from './api.mjs';
 import { periodOf, targetAdapterOf, validateTargetType } from './targets.mjs';
 import { envelopeFigures, overrunView, overrunsOfEnvelope, requestsOfEnvelope, returnsOfEnvelope } from './views.mjs';
@@ -75,7 +77,7 @@ export function createBuilders(socle) {
   }
 
   function assertNoPendingOverrun(state, envelope) {
-    const pending = overrunsOfEnvelope(state, om, envelope.id).find((o) => o.status === 'pending');
+    const pending = overrunsOfEnvelope(state, om, envelope.id).find(isOverrunPending);
     if (!pending) return;
     fail(
       'UNIQUENESS_VIOLATION',
@@ -248,7 +250,7 @@ export function createBuilders(socle) {
       fail('FORBIDDEN_BY_RULE', 'Cette enveloppe est déjà clôturée.', { envelopeId: envelope.id });
     }
     const overruns = overrunsOfEnvelope(tx.draft, om, envelope.id);
-    if (overruns.some((o) => o.status === 'approved')) {
+    if (overruns.some(isOverrunApproved)) {
       fail(
         'FORBIDDEN_BY_RULE',
         'Cette enveloppe garde au moins un dépassement autorisé non facturé : facturez-le ou abandonnez d’abord l’enveloppe.',
@@ -259,7 +261,7 @@ export function createBuilders(socle) {
     for (const r of requestsOfEnvelope(tx.draft, om, envelope.id).filter(isOpenRequest)) {
       om.update(tx, r, { status: 'cancelled', decidedAt: now });
     }
-    for (const o of overruns.filter((x) => x.status === 'pending')) {
+    for (const o of overruns.filter(isOverrunPending)) {
       om.update(tx, o, { status: 'refused', decidedAt: now });
     }
     for (const ret of returnsOfEnvelope(tx.draft, om, envelope.id).filter((x) => isActiveReturn(x) && !isTriggeredReturn(x))) {

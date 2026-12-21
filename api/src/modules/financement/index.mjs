@@ -6,7 +6,8 @@
 import { check } from '../../socle/object-management/inspect.mjs';
 import { euros as toEuros } from '../../socle/clock.mjs';
 import { oneOf } from '../../socle/validation.mjs';
-import { ENVELOPE_STATUSES, isEnvelopeAbandoned, isOpenRequest } from './api.mjs';
+import { ENVELOPE_STATUSES, isEnvelopeAbandoned, isOpenRequest, isOverrunPending } from './api.mjs';
+import { ETATS } from '../../../../shared/etats.mjs';
 import { createFinancementCommands } from './commands.mjs';
 import { financementLectures } from './lectures.mjs';
 import { financementRoutes } from './routes.mjs';
@@ -130,13 +131,13 @@ export default {
     const anomalies = [];
     const envelopes = om.list(state, 'envelope');
     for (const env of envelopes) {
-      if ((env.status === 'abandoned') !== Boolean(env.abandonedAt)) {
+      if ((env.status === ETATS.statutEnveloppe.abandoned) !== Boolean(env.abandonedAt)) {
         anomalies.push({
           id: env.id,
           message: `Statut « ${env.status} » incohérent avec abandonedAt (${env.abandonedAt ?? 'null'}).`,
         });
       }
-      const pendingOverruns = overrunsOfEnvelope(state, om, env.id).filter((o) => o.status === 'pending');
+      const pendingOverruns = overrunsOfEnvelope(state, om, env.id).filter(isOverrunPending);
       if (pendingOverruns.length > 1) {
         anomalies.push({
           id: env.id,

@@ -5,6 +5,7 @@
 
 // Les cadences appartiennent au middleware technique « Cycle et temps ».
 import { CADENCES, CADENCE_LABEL, PER_YEAR, monthlyAverageCents } from '../cycle/api.mjs';
+import { ETATS } from '../../../../shared/etats.mjs';
 export { CADENCES, CADENCE_LABEL, PER_YEAR, monthlyAverageCents };
 
 const pad = (n) => String(n).padStart(2, '0');
@@ -34,8 +35,8 @@ export function parseOccurrenceKey(key) {
  */
 export function nthOccurrence(rec, n) {
   const [y, m, d] = parts(rec.firstDate);
-  if (rec.cadence === 'weekly') return iso(utc(y, m - 1, d + 7 * n));
-  const months = (m - 1) + n * (rec.cadence === 'yearly' ? 12 : 1);
+  if (rec.cadence === ETATS.cadence.weekly) return iso(utc(y, m - 1, d + 7 * n));
+  const months = (m - 1) + n * (rec.cadence === ETATS.cadence.yearly ? 12 : 1);
   const year = y + Math.floor(months / 12);
   const month = months - Math.floor(months / 12) * 12;
   return iso(utc(year, month, Math.min(d, daysInMonth(year, month))));
@@ -47,12 +48,12 @@ export function occurrenceDates(rec, from, to) {
   if (last < rec.firstDate || last < from) return [];
   let n = 0;
   if (from > rec.firstDate) {
-    if (rec.cadence === 'weekly') n = Math.max(0, Math.floor((dayNumber(from) - dayNumber(rec.firstDate)) / 7) - 1);
+    if (rec.cadence === ETATS.cadence.weekly) n = Math.max(0, Math.floor((dayNumber(from) - dayNumber(rec.firstDate)) / 7) - 1);
     else {
       const [fy, fm] = parts(rec.firstDate);
       const [y, m] = parts(from);
       const months = (y - fy) * 12 + (m - fm);
-      n = Math.max(0, Math.floor(months / (rec.cadence === 'yearly' ? 12 : 1)) - 1);
+      n = Math.max(0, Math.floor(months / (rec.cadence === ETATS.cadence.yearly ? 12 : 1)) - 1);
     }
   }
   const out = [];

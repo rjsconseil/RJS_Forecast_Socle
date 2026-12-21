@@ -9,6 +9,7 @@ import { objectById } from '../../socle/indexes.mjs';
 import { essentialOf } from '../budget/api.mjs';
 import { listeSysteme } from '../../socle/listes-systeme.mjs';
 import { natureOf } from './natures.mjs';
+import { ETATS } from '../../../../shared/etats.mjs';
 
 export const FAMILLES_DEPENSES = ['depense.recurrente.essentielle', 'depense.recurrente.non-essentielle', 'depense.ponctuelle.essentielle', 'depense.ponctuelle.non-essentielle'];
 export const FAMILLES_REVENUS = ['revenu.recurrent', 'revenu.ponctuel'];
@@ -29,7 +30,7 @@ export function estEssentielle(line, essentials, state) {
 /** La case d'un élément du budget : toujours une, et une seule, parmi FAMILLES. */
 export function familleOf(line, essentials, state) {
   const recurrente = estRecurrente(line);
-  if (line.direction !== 'charge') return recurrente ? 'revenu.recurrent' : 'revenu.ponctuel';
+  if (line.direction !== ETATS.sens.charge) return recurrente ? 'revenu.recurrent' : 'revenu.ponctuel';
   const essentielle = estEssentielle(line, essentials, state);
   return `depense.${recurrente ? 'recurrente' : 'ponctuelle'}.${essentielle ? 'essentielle' : 'non-essentielle'}`;
 }

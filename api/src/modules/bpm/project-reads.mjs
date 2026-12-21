@@ -14,7 +14,10 @@ import {
   requestView,
   taskFunding,
   addDays,
+  operationAccountingDateOf,
+  operationRealizedDateOf,
   today } from '../budget/api.mjs';
+import { ETATS, PREDICATS_ETATS } from '../../../../shared/etats.mjs';
 import { objectsWith, tous } from '../../socle/indexes.mjs';
 import { fail } from '../../socle/errors.mjs';
 import {
@@ -44,7 +47,7 @@ export function createProjectReads(socle, h) {
   /** Projets du budget de vie : le projet de vie (racine) et ses projets standards, seulement ceux du user. */
   function budgetedProjects(state, comp) {
     const standards = om
-      .list(state, 'budget', (b) => b.role === 'standard' && b.parentBudgetId === comp.budgetId)
+      .list(state, 'budget', (b) => PREDICATS_ETATS.estBudgetDeProjet(b.role) && b.parentBudgetId === comp.budgetId)
       .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
     return { standards, projectIds: new Set([comp.coreProjectId, ...standards.map((b) => b.coreProjectId)]) };
   }
@@ -97,9 +100,9 @@ export function createProjectReads(socle, h) {
     const roots = new Set([...tous(state.budgets).map((b) => b.coreProjectId), ...tous(state.patrimoines).map((p) => p.coreProjectId)]);
     return {
       context: contextOf(state, userId, comp),
-      lifeProject: projectCard(state, comp.coreProjectId, 'life', lifeFigures(state, comp, standards, now).fig),
+      lifeProject: projectCard(state, comp.coreProjectId, ETATS.roleBudget.life, lifeFigures(state, comp, standards, now).fig),
       life: lifeSummary(state, comp, standards, now),
-      projects: standards.map((b) => projectCard(state, b.coreProjectId, 'standard', projectBudget(state, b, now))),
+      projects: standards.map((b) => projectCard(state, b.coreProjectId, ETATS.roleBudget.standard, projectBudget(state, b, now))),
       // Projets du noyau que le budget de vie peut financer : ni racine d'un Budget ou d'un Patrimoine, ni déjà budgétés.
       candidates: om
         .list(state, 'coreProject', (p) => p.userId === userId && !roots.has(p.id) && !projectIds.has(p.id))
@@ -116,7 +119,7 @@ export function createProjectReads(socle, h) {
     const ret = fig?.returns[t.id] ?? null;
     return {
       ...view,
-      projectRole: fig ? 'standard' : t.projectId && figsByProject.lifeRoot === t.projectId ? 'life' : null,
+      projectRole: fig ? ETATS.roleBudget.standard : t.projectId && figsByProject.lifeRoot === t.projectId ? ETATS.roleBudget.life : null,
       budgetId: fig?.budgetId ?? null,
       budget: fig
         ? {
@@ -144,8 +147,8 @@ export function createProjectReads(socle, h) {
     return {
       context: contextOf(state, userId, comp),
       projects: [
-        { projectId: comp.coreProjectId, title: om.get(state, 'coreProject', comp.coreProjectId)?.title ?? 'Projet de vie', role: 'life', budgetId: comp.budgetId },
-        ...standards.map((b) => ({ projectId: b.coreProjectId, title: om.get(state, 'coreProject', b.coreProjectId)?.title ?? b.name, role: 'standard', budgetId: b.id })),
+        { projectId: comp.coreProjectId, title: om.get(state, 'coreProject', comp.coreProjectId)?.title ?? 'Projet de vie', role: ETATS.roleBudget.life, budgetId: comp.budgetId },
+        ...standards.map((b) => ({ projectId: b.coreProjectId, title: om.get(state, 'coreProject', b.coreProjectId)?.title ?? b.name, role: ETATS.roleBudget.standard, budgetId: b.id })),
       ],
       tasks: mine.filter((t) => projectIds.has(t.projectId)).map((t) => taskCard(state, t, figs)),
       attachable: mine.filter((t) => !projectIds.has(t.projectId)).map((t) => taskCard(state, t, figs)),
@@ -168,7 +171,7 @@ export function createProjectReads(socle, h) {
     const tasks = om.list(state, 'task', (t) => t.projectId === coreProjectId).sort((a, c) => a.createdAt.localeCompare(c.createdAt));
     const out = {
       context: contextOf(state, userId, comp),
-      role: b ? 'standard' : 'life',
+      role: b ? ETATS.roleBudget.standard : ETATS.roleBudget.life,
       project: core().projectSummary(state, coreProjectId),
       budget: fig,
       tasks: tasks.map((t) => taskCard(state, t, figs)),
@@ -191,16 +194,16 @@ export function createProjectReads(socle, h) {
       const bInRegime = inRegime(b, state);
       // Les remboursements reçus figurent avec les dépenses de leur tâche : ils s'en déduisent (`refund`).
       out.charges = lines
-        .filter((l) => l.direction === 'charge' || (l.direction === 'income' && l.kind === 'operation'))
+        .filter((l) => l.direction === ETATS.sens.charge || (l.direction === ETATS.sens.income && l.kind === 'operation'))
         .map((l) => {
           const v = budgetModule().lineView(state, l);
           const validated = l.operationId ? isValidatedMove(om.get(state, 'operation', l.operationId), b, state) : false;
-          return { ...v, refund: l.direction === 'income', validated, beforeAllocation: l.settled && !validated && bInRegime && allocDate != null && (l.accountingDate ?? l.realizedDate) < allocDate };
+          return { ...v, refund: l.direction === ETATS.sens.income, validated, beforeAllocation: l.settled && !validated && bInRegime && allocDate != null && (operationAccountingDateOf(l) ?? operationRealizedDateOf(l)) < allocDate };
         });
     } else {
       // Charges propres du budget de vie sur le cycle en cours (les projets fils gardent les leurs).
       const p = lf.cs?.current;
-      if (p) out.charges = budgetModule().budgetLines(state, [comp.budgetId], { from: p.start, to: p.end, by: 'planned' }).filter((l) => l.direction === 'charge').map((l) => ({ ...budgetModule().lineView(state, l), validated: l.settled, beforeAllocation: false }));
+      if (p) out.charges = budgetModule().budgetLines(state, [comp.budgetId], { from: p.start, to: p.end, by: 'planned' }).filter((l) => l.direction === ETATS.sens.charge).map((l) => ({ ...budgetModule().lineView(state, l), validated: l.settled, beforeAllocation: false }));
       out.life = {
         ...lifeSummary(state, comp, standards, now),
         projects: standards.map((x) => ({ projectId: x.coreProjectId, title: om.get(state, 'coreProject', x.coreProjectId)?.title ?? x.name, budget: figs.byProject.get(x.coreProjectId) })),

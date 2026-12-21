@@ -539,90 +539,12 @@ const CORE_BUSINESS_INDEXES = Object.freeze({
 });
 
 /**
- * Clés étrangères composites multi-tenant `(user_id, champ) → cible (user_id, id)`, posées
- * `DEFERRABLE INITIALLY DEFERRED` : chaque transaction est contrôlée au COMMIT quel que soit l'ordre
- * d'écriture ou de suppression, y compris pour les références croisées (`envelopeRequests` ↔ `envelopeOverruns`,
- * `closures` ↔ `capitalizations`).
+ * Compléments de clés étrangères inter-couches impossibles à déclarer dans `kinds.references` sous P1
+ * (une nature de niveau inférieur ne référence jamais une nature de niveau supérieur : ici N1 `core` → N2 `financement`).
+ * Toutes les autres clés étrangères composites du cœur (37/38) sont déduites directement de `kinds.references`.
  */
-const CORE_FOREIGN_KEYS = Object.freeze({
-  credentials: [
-    { field: 'userId', targetCollection: 'users' },
-  ],
-  operations: [
-    { field: 'budgetId', targetCollection: 'budgets' },
-    { field: 'taskId', targetCollection: 'tasks' },
-    { field: 'recurrenceId', targetCollection: 'recurrences' },
-    { field: 'costCenterId', targetCollection: 'costCenters' },
-    { field: 'categoryId', targetCollection: 'chargeCategories' },
-  ],
+const CROSS_LAYER_FOREIGN_KEYS = Object.freeze({
   coreProjects: [
-    { field: 'envelopeId', targetCollection: 'envelopes' },
-  ],
-  tasks: [
-    { field: 'projectId', targetCollection: 'coreProjects' },
-  ],
-  budgets: [
-    { field: 'coreProjectId', targetCollection: 'coreProjects' },
-    { field: 'parentBudgetId', targetCollection: 'budgets' },
-  ],
-  recurrences: [
-    { field: 'budgetId', targetCollection: 'budgets' },
-    { field: 'costCenterId', targetCollection: 'costCenters' },
-    { field: 'categoryId', targetCollection: 'chargeCategories' },
-    { field: 'taskId', targetCollection: 'tasks' },
-  ],
-  costCenters: [
-    { field: 'budgetId', targetCollection: 'budgets' },
-  ],
-  budgetCaps: [
-    { field: 'budgetId', targetCollection: 'budgets' },
-  ],
-  patrimoines: [
-    { field: 'coreProjectId', targetCollection: 'coreProjects' },
-    { field: 'principalBudgetId', targetCollection: 'budgets' },
-  ],
-  capitalizations: [
-    { field: 'patrimoineId', targetCollection: 'patrimoines' },
-  ],
-  lifeGoals: [
-    { field: 'patrimoineId', targetCollection: 'patrimoines' },
-    { field: 'coreProjectId', targetCollection: 'coreProjects' },
-  ],
-  bpmCompositions: [
-    { field: 'budgetId', targetCollection: 'budgets' },
-    { field: 'patrimoineId', targetCollection: 'patrimoines' },
-    { field: 'coreProjectId', targetCollection: 'coreProjects' },
-  ],
-  cycleLinks: [
-    { field: 'bpmCompositionId', targetCollection: 'bpmCompositions' },
-  ],
-  cycles: [
-    { field: 'cycleLinkId', targetCollection: 'cycleLinks' },
-  ],
-  closures: [
-    { field: 'cycleLinkId', targetCollection: 'cycleLinks' },
-    { field: 'budgetId', targetCollection: 'budgets' },
-    { field: 'patrimoineId', targetCollection: 'patrimoines' },
-    { field: 'capitalizationId', targetCollection: 'capitalizations' },
-  ],
-  closureCaps: [
-    { field: 'closureId', targetCollection: 'closures' },
-  ],
-  closureProjects: [
-    { field: 'closureId', targetCollection: 'closures' },
-  ],
-  closingDecisions: [
-    { field: 'cycleLinkId', targetCollection: 'cycleLinks' },
-  ],
-  envelopeOverruns: [
-    { field: 'envelopeId', targetCollection: 'envelopes' },
-    { field: 'requestId', targetCollection: 'envelopeRequests' },
-  ],
-  envelopeRequests: [
-    { field: 'envelopeId', targetCollection: 'envelopes' },
-    { field: 'overrunId', targetCollection: 'envelopeOverruns' },
-  ],
-  envelopeReturns: [
     { field: 'envelopeId', targetCollection: 'envelopes' },
   ],
 });
@@ -844,17 +766,34 @@ export function declaredBusinessIndexesOf(collection) {
   return Object.hasOwn(CORE_BUSINESS_INDEXES, collection) ? [...CORE_BUSINESS_INDEXES[collection]] : [];
 }
 
-/** Clés étrangères composites `(user_id, col) → targetTable (user_id, id)` déclarées pour une collection. */
-export function declaredForeignKeysOf(collection, table, fields) {
-  if (!Object.hasOwn(CORE_FOREIGN_KEYS, collection)) return [];
-  return CORE_FOREIGN_KEYS[collection]
-    .map(({ field, targetCollection }) => ({
-      name: `fk_${table}_${field}`,
-      field,
-      column: fields.get(field).col,
-      targetCollection,
-      targetTable: tableOf(targetCollection),
-    }));
+/**
+ * Clés étrangères composites `(user_id, col) → targetTable (user_id, id)` d'une collection du cœur.
+ * Source unique : les `references` de la nature déclarée dans son module (`kindDef`), complétées
+ * uniquement par `CROSS_LAYER_FOREIGN_KEYS` pour les liaisons inter-couches (ex. N1 → N2).
+ */
+export function declaredForeignKeysOf(collection, table, fields, kindDef = null, kindToCollection = null) {
+  if (!Object.hasOwn(CORE_COLUMNS, collection) || PURE_SYSTEM_COLLECTIONS.has(collection)) return [];
+  const list = [];
+  const seen = new Set();
+  for (const [field, ref] of Object.entries(kindDef?.references ?? {})) {
+    const targetKind = Array.isArray(ref?.kind) ? null : ref?.kind;
+    const targetCollection = targetKind ? kindToCollection?.get(targetKind) : null;
+    if (!targetCollection || !fields.has(field) || seen.has(field)) continue;
+    seen.add(field);
+    list.push({ field, targetCollection });
+  }
+  for (const extra of CROSS_LAYER_FOREIGN_KEYS[collection] ?? []) {
+    if (!fields.has(extra.field) || seen.has(extra.field)) continue;
+    seen.add(extra.field);
+    list.push(extra);
+  }
+  return list.map(({ field, targetCollection }) => ({
+    name: `fk_${table}_${field}`,
+    field,
+    column: fields.get(field).col,
+    targetCollection,
+    targetTable: tableOf(targetCollection),
+  }));
 }
 
 /** Collection de catalogue système (lecture seule, user_id IS NULL) : inutile dans les lectures de partition user. */

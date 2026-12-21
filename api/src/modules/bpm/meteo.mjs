@@ -5,7 +5,7 @@
 // Chaque signal a un état (ok, watch, alert, unknown) ; la météo d'un ensemble de signaux suit une seule règle
 // (WEATHER_RULE). S'y ajoutent les prévisions (ce qui arrive dans les prochains jours, selon l'horizon réglé) et les tendances (la
 // météo de chaque cycle passé, d'après son bilan). Aucune lecture n'écrit ; aucun montant n'est recalculé.
-import { predicatDeGroupe } from '../../../../shared/etats.mjs';
+import { ETATS, PREDICATS_ETATS } from '../../../../shared/etats.mjs';
 import { calculDiagnostic, evaluerDiagnostic, texteDiagnostic } from './diagnostic.mjs';
 import { addDays } from '../budget/api.mjs';
 import { plural } from './format.mjs';
@@ -47,9 +47,9 @@ export function weatherRule(orage = METEO_SEUILS.meteoOrage) {
   ];
 }
 export const WEATHER_RULE = weatherRule();
-const tacheOuverte = predicatDeGroupe('MP_tasks', 'status', 'ouverte');
-const tacheBloquee = predicatDeGroupe('MP_tasks', 'status', 'bloquee');
-const tacheTerminee = predicatDeGroupe('MP_tasks', 'status', 'terminee');
+const tacheOuverte = PREDICATS_ETATS.estTacheOuverte;
+const tacheBloquee = PREDICATS_ETATS.estTacheBloquee;
+const tacheTerminee = PREDICATS_ETATS.estTacheTerminee;
 const HEALTH_LABEL = listeSysteme('signaux.sante');
 
 const eur = (c) => (c === null || c === undefined ? '—' : centsInsecables(c));
@@ -183,7 +183,7 @@ export function createMeteo({ life, projects, bilans, reads, calendar, seuils = 
       statusLabel: entry.view.statusLabel,
       completionPercent: entry.view.completionPercent,
       taskCount: mine.length,
-      fundingSource: b.fundingSource ?? 'cycle',
+      fundingSource: b.fundingSource ?? ETATS.source.cycle,
       allocationCents: b.allocationCents ?? null,
       remainingCents: b.remainingCents ?? null,
       weather: weatherOf(signals, orage),
@@ -193,8 +193,8 @@ export function createMeteo({ life, projects, bilans, reads, calendar, seuils = 
 
   /** Section 02 : la gestion de projet, d'après le tableau des projets et celui des tâches. */
   function projectSignals(ov, tv, now, orage) {
-    const list = ov.projects.filter((x) => x.role !== 'life' && !x.budget?.abandoned);
-    const tasks = tv.tasks.filter((t) => t.projectRole !== 'life');
+    const list = ov.projects.filter((x) => !PREDICATS_ETATS.estBudgetDeVie(x.role) && !x.budget?.abandoned);
+    const tasks = tv.tasks.filter((t) => !PREDICATS_ETATS.estBudgetDeVie(t.projectRole));
     const open = tasks.filter((t) => tacheOuverte(t.task.status));
     const deficits = list.filter((x) => x.budget?.deficit);
     const overruns = list.filter((x) => x.budget?.pendingOverrun);
@@ -269,7 +269,7 @@ export function createMeteo({ life, projects, bilans, reads, calendar, seuils = 
         items.push({ id: e.objectId, date: e.date, kind: incoming ? 'entree' : 'depense', label: e.title,
           detail: project ? detailOf(e, 'Projet', 'Tâche', 'Financement') : (detailOf(e, 'Poste') ?? detailOf(e, 'Centre de coût')), // vocabulaire: ancien libellé (calendrier réglé avant le 3/12/2026)
           amountCents: fluxSigne(incoming, e.amountCents), late, link, query, target,
-          fundingSource: project && detailOf(e, 'Financement') === 'Patrimoine' ? 'patrimoine' : 'cycle' });
+          fundingSource: project && detailOf(e, 'Financement') === 'Patrimoine' ? ETATS.source.patrimoine : ETATS.source.cycle });
       } else if (genre === 'tache') {
         items.push({ date: e.date, kind: 'tache', label: e.title, detail: e.groupLabel ? `Projet « ${e.groupLabel} »` : null, amountCents: null, late, link, query, target });
       } else if (genre === 'cycle') {

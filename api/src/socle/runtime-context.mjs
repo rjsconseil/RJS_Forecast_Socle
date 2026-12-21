@@ -5,6 +5,7 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 
 const SOCLE_RUNTIME = new AsyncLocalStorage();
+const MODULE_SCOPE = new AsyncLocalStorage();
 let lastActiveRuntime = null;
 
 export function createRuntimeContext() {
@@ -28,6 +29,8 @@ export function createRuntimeContext() {
     },
     /** Lecture nommée de l'instance (socle.lecture), posée à l'ouverture : les règles pures la lisent sans recevoir le socle. */
     lecture: null,
+    /** Catalogues `PARAM_*` figés chargés depuis PostgreSQL à l'ouverture (null en mode `sansBase`). */
+    catalogues: null,
   };
 }
 
@@ -44,4 +47,18 @@ export function runWithRuntime(runtime, fn) {
   if (!runtime) return fn();
   lastActiveRuntime = runtime;
   return SOCLE_RUNTIME.getStore() === runtime ? fn() : SOCLE_RUNTIME.run(runtime, fn);
+}
+
+/** Exécute `fn` dans un contexte runtime strictement isolé sans modifier `lastActiveRuntime` (installateur). */
+export function runIsolated(runtime, fn) {
+  return SOCLE_RUNTIME.run(runtime, fn);
+}
+
+/** Portée P1 du module actuellement en cours d'exécution (AsyncLocalStorage), ou `null` hors appel de module. */
+export const currentModuleScope = () => MODULE_SCOPE.getStore() ?? null;
+
+/** Exécute `fn` dans la portée P1 du module `scope` (propage le contrôle de sens unique à `lectureEnVigueur`). */
+export function runWithModuleScope(scope, fn) {
+  if (!scope) return fn();
+  return MODULE_SCOPE.getStore() === scope ? fn() : MODULE_SCOPE.run(scope, fn);
 }

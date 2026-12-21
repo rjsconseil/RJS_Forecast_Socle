@@ -2,9 +2,10 @@
 // Aucune donnée financière ici : ni montant, ni type de Budget.
 import { listeSysteme } from '../../socle/listes-systeme.mjs';
 import { agregat, calcul } from '../../socle/calc/catalogue/index.mjs';
-import { codesDe } from '../../../../shared/etats.mjs';
+import { codesDe, ETATS, PREDICATS_ETATS } from '../../../../shared/etats.mjs';
 
 export const TASK_STATUSES = codesDe('statutTache');
+const ST = ETATS.statutTache;
 
 export const COLUMNS = [
   { id: 'todo', label: 'À faire' },
@@ -35,24 +36,24 @@ export const PRIORITIES = ['low', 'medium', 'high'];
 export function deriveProjectStatus(statuses) {
   const n = statuses.length;
   const has = (s) => statuses.includes(s);
-  let status;
-  if (has('doing')) status = 'active';
-  else if (n > 0 && statuses.every((s) => s === 'done')) status = 'done';
-  else if (n > 0 && statuses.every((s) => s === 'todo')) status = 'planned';
-  else if (has('blocked')) status = 'paused';
-  else status = 'planned';
+  let etat;
+  if (has(ST.doing)) etat = 'active';
+  else if (n > 0 && statuses.every((s) => PREDICATS_ETATS.estTacheTerminee(s))) etat = 'done';
+  else if (n > 0 && statuses.every((s) => s === ST.todo)) etat = 'planned';
+  else if (has(ST.blocked)) etat = 'paused';
+  else etat = 'planned';
 
-  if (n > 1 && has('done')) {
-    if (status === 'planned') status = 'onHold';
-    else if (status === 'paused') status = 'toResume';
-    else if (status === 'active') status = 'toFinish';
+  if (n > 1 && statuses.some((s) => PREDICATS_ETATS.estTacheTerminee(s))) {
+    if (etat === 'planned') etat = 'onHold';
+    else if (etat === 'paused') etat = 'toResume';
+    else if (etat === 'active') etat = 'toFinish';
   }
-  return status;
+  return etat;
 }
 
 export function completionPercent(statuses) {
   if (statuses.length === 0) return 0;
-  const done = statuses.filter((s) => s === 'done').length;
+  const done = statuses.filter((s) => PREDICATS_ETATS.estTacheTerminee(s)).length;
   return calcul('projets.avancement', { terminees: done, taches: statuses.length });
 }
 

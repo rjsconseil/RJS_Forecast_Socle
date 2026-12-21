@@ -4,17 +4,16 @@ import { fail } from '../../socle/errors.mjs';
 import { today } from '../../socle/clock.mjs';
 import { objectsWith } from '../../socle/indexes.mjs';
 import { expectedRevisionOf, money, oneOf, text } from '../../socle/validation.mjs';
-import { STD } from './lines.mjs';
+import { costCenterRefOf } from './lines.mjs';
 import { DIRECTIONS } from './views.mjs';
-
-const centerRef = (r) => r.costCenterId ?? STD + r.standardCostCenter;
+import { ETATS, PREDICATS_ETATS } from '../../../../shared/etats.mjs';
 
 /** Carte `{ [costCenterRef]: capCents }` des plafonds actifs d'un budget (depuis `MB_budget_caps`, zéro JSONB). */
 export function capsMapOf(state, budgetId) {
   if (!budgetId || !state?.budgetCaps) return {};
   const out = {};
   for (const row of objectsWith(state.budgetCaps, 'budgetId', budgetId)) {
-    if (row.state === 'active' && row.capCents != null) out[row.costCenterRef] = row.capCents;
+    if (PREDICATS_ETATS.estPlafondActif(row.state) && row.capCents != null) out[row.costCenterRef] = row.capCents;
   }
   return out;
 }
@@ -63,17 +62,17 @@ export function structureCommands(socle, kit) {
      */
     initRecurringCaps(tx, budgetId, newCharges = []) {
       const b = om.owned(tx.draft, 'budget', budgetId, tx.userId);
-      if (b.role !== 'life') return;
+      if (!PREDICATS_ETATS.estBudgetDeVie(b.role)) return;
       const byRef = capRowsByRef(tx.draft, budgetId);
       const pending = new Set();
-      for (const [ref, row] of byRef) if (row.state === 'pending') pending.add(ref);
+      for (const [ref, row] of byRef) if (PREDICATS_ETATS.estPlafondEnAttente(row.state)) pending.add(ref);
       for (const charge of newCharges) {
-        const ref = centerRef(charge);
+        const ref = costCenterRefOf(charge);
         if (!byRef.has(ref)) pending.add(ref);
       }
       if (!pending.size) return;
       const { recs, incomeCents } = recurringAveragesOf(tx.draft, tx.userId, budgetId);
-      const active = new Set(recs.filter((r) => r.direction === 'charge').map(centerRef));
+      const active = new Set(recs.filter((r) => r.direction === ETATS.sens.charge).map(costCenterRefOf));
       const refs = [...pending].filter((ref) => active.has(ref));
       // L'application peut régler la formule des entrées types du mois.
       const total = socle.registry.extensions('recurringIncomeCents')[0]?.(tx.draft, b, socle) ?? incomeCents;
@@ -81,7 +80,7 @@ export function structureCommands(socle, kit) {
       if (total > 0 && refs.length) {
         for (const ref of refs) {
           const existing = byRef.get(ref);
-          if (existing?.state === 'active') continue;
+          if (PREDICATS_ETATS.estPlafondActif(existing?.state)) continue;
           if (upsertBudgetCap(tx, om, byRef, budgetId, ref, { state: 'active', capCents: total })) changed = true;
         }
       } else {
@@ -103,11 +102,11 @@ export function structureCommands(socle, kit) {
           delete caps[ref];
           continue;
         }
-        if (!costCentersOf(tx.draft, tx.userId).some((c) => c.ref === ref && c.direction === 'charge')) fail('REFERENCE_NOT_FOUND', 'Plafond sur un centre de charges inconnu.', { field: `caps.${ref}` });
+        if (!costCentersOf(tx.draft, tx.userId).some((c) => c.ref === ref && c.direction === ETATS.sens.charge)) fail('REFERENCE_NOT_FOUND', 'Plafond sur un centre de charges inconnu.', { field: `caps.${ref}` });
         caps[ref] = money(`caps.${ref}`, amount, { positive: true });
       }
       for (const [ref, row] of byRef) {
-        if (row.state !== 'active' && row.state !== 'pending') continue;
+        if (!PREDICATS_ETATS.estPlafondActif(row.state) && !PREDICATS_ETATS.estPlafondEnAttente(row.state)) continue;
         if (ref in caps || (input.merge && !Object.hasOwn(input.caps ?? {}, ref))) continue;
         upsertBudgetCap(tx, om, byRef, budgetId, ref, { state: 'removed', capCents: null });
       }
@@ -169,7 +168,7 @@ export function structureCommands(socle, kit) {
           const ref = text('costCenterRef', input.costCenterRef, { required: true, max: 120 });
           const center = costCentersOf(tx.draft, tx.userId).find((c) => c.ref === ref);
           if (!center) fail('REFERENCE_NOT_FOUND', 'Poste inconnu pour ce user.', { field: 'costCenterRef', ref });
-          if (center.direction !== 'charge') fail('INCOMPATIBLE_REFERENCE', 'Une catégorie de dépense se range dans un centre de charges.', { field: 'costCenterRef' });
+          if (center.direction !== ETATS.sens.charge) fail('INCOMPATIBLE_REFERENCE', 'Une catégorie de dépense se range dans un centre de charges.', { field: 'costCenterRef' });
           const label = uniqueCategoryLabel(tx.draft, tx.userId, ref, text('label', input.label, { required: true, max: 120 }));
           const capCents = input.cap === undefined || input.cap === null || input.cap === '' ? null : money('cap', input.cap, { positive: true });
           return { categoryId: om.create(tx, 'chargeCategory', { label, costCenterRef: ref, capCents, archived: false }).id };
@@ -203,7 +202,7 @@ export function structureCommands(socle, kit) {
       const userId = om.requireUser(state, ctx);
       return om
         .list(state, 'budget', (b) => b.userId === userId)
-        .sort((a, b) => (a.role === b.role ? a.createdAt.localeCompare(b.createdAt) : a.role === 'life' ? -1 : 1))
+        .sort((a, b) => (a.role === b.role ? a.createdAt.localeCompare(b.createdAt) : PREDICATS_ETATS.estBudgetDeVie(a.role) ? -1 : 1))
         .map((b) => budgetView(state, b));
     },
 

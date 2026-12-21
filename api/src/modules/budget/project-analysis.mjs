@@ -4,6 +4,9 @@ import { DomainError } from '../../socle/errors.mjs';
 import { objectById, tous } from '../../socle/indexes.mjs';
 import { sommesDe } from './lectures.mjs';
 import { toEuros } from './views.mjs';
+import { estTacheTerminee } from '../core/api.mjs';
+import { isOverrunApproved } from '../financement/api.mjs';
+import { ETATS } from '../../../../shared/etats.mjs';
 // Contrôles financiers des projets. Le contexte de période est fourni par l'appelant ;
 // ce middleware ne dépend d'aucune composition ni d'aucun service BPM.
 import {
@@ -94,7 +97,7 @@ export function projectChecks(
         taskId,
         message: `« ${title} » : une charge récurrente n'a pas de date de fin ; son engagé est compté sur 12 mois.`,
       });
-    if (objectById(state.tasks, taskId)?.status === 'done') {
+    if (estTacheTerminee(objectById(state.tasks, taskId)?.status)) {
       // Tâche terminée : ce qui reste prévu est à régler ou retirer ; la part non utilisée peut revenir à l'enveloppe.
       const f = taskFunding(state, fig, taskId);
       if (f.openCents > 0)
@@ -169,11 +172,11 @@ function patrimoineMoves(ctx, from, to, champ) {
   const lines = [];
   for (const b of linkedProjectBudgets(ctx.state, ctx.budgetId))
     for (const o of Object.values(ctx.state.operations))
-      if (isValidatedMove(o, b, ctx.state) && projectFundingSource(o, b, ctx.state) === 'patrimoine' && (!from || projectAccountingDate(o) >= from) && projectAccountingDate(o) <= to) lines.push({ o, b });
+      if (isValidatedMove(o, b, ctx.state) && projectFundingSource(o, b, ctx.state) === ETATS.source.patrimoine && (!from || projectAccountingDate(o) >= from) && projectAccountingDate(o) <= to) lines.push({ o, b });
   lines.sort((x, y) => projectAccountingDate(x.o).localeCompare(projectAccountingDate(y.o)));
   return {
     value: toEuros(sommesDe(ctx.state, ctx.budgetId, ctx.period)[champ]),
-    sources: lines.map(({ o, b }) => ({ id: o.id, kind: 'operation', label: `${o.label} · ${b.name}${o.direction === 'income' ? ' (remboursement)' : ''}`, amount: toEuros(projectMoveCents(o, b, ctx.state)), date: projectAccountingDate(o), status: 'realized' })),
+    sources: lines.map(({ o, b }) => ({ id: o.id, kind: 'operation', label: `${o.label} · ${b.name}${o.direction === ETATS.sens.income ? ' (remboursement)' : ''}`, amount: toEuros(projectMoveCents(o, b, ctx.state)), date: projectAccountingDate(o), status: ETATS.statutMouvement.realized })),
     note: lines.length ? null : 'Aucune dépense de projet financé par le patrimoine',
   };
 }
@@ -186,14 +189,14 @@ function cycleMoves(ctx, direction) {
   for (const b of linkedProjectBudgets(ctx.state, ctx.budgetId)) {
     for (const o of Object.values(ctx.state.operations)) {
       const date = projectAccountingDate(o);
-      if (isValidatedMove(o, b, ctx.state) && o.direction === direction && projectFundingSource(o, b, ctx.state) === 'cycle' && date >= ctx.period.start && date <= ctx.period.end) lines.push({ o, b });
+      if (isValidatedMove(o, b, ctx.state) && o.direction === direction && projectFundingSource(o, b, ctx.state) === ETATS.source.cycle && date >= ctx.period.start && date <= ctx.period.end) lines.push({ o, b });
     }
   }
   lines.sort((x, y) => projectAccountingDate(x.o).localeCompare(projectAccountingDate(y.o)));
   const s = sommesDe(ctx.state, ctx.budgetId, ctx.period);
   return {
-    value: toEuros(direction === 'income' ? s.projectIncomesCents : s.projectChargesCents),
-    sources: lines.map(({o,b}) => ({ id: o.id, kind: 'operation', label: o.label + ' · ' + b.name, amount: toEuros(o.realizedAmountCents), date: projectAccountingDate(o), status: 'realized' })),
+    value: toEuros(direction === ETATS.sens.income ? s.projectIncomesCents : s.projectChargesCents),
+    sources: lines.map(({o,b}) => ({ id: o.id, kind: 'operation', label: o.label + ' · ' + b.name, amount: toEuros(o.realizedAmountCents), date: projectAccountingDate(o), status: ETATS.statutMouvement.realized })),
     note: lines.length ? null : 'Aucun flux de projet validé dans la période',
   };
 }
@@ -261,7 +264,7 @@ export function fundingChecks(state, periodOf = () => null) {
     ));
     const late = overrunsOf(state, b.id).filter(
       (x) =>
-        x.status === 'approved' &&
+        isOverrunApproved(x) &&
         x.billingDate &&
         x.billingDate < now,
     );

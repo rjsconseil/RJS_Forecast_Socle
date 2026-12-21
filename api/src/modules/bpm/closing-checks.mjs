@@ -1,6 +1,7 @@
 import { objectById } from '../../socle/indexes.mjs';
 import { frDate, plural, fmt } from './format.mjs';
 import { controlesClotureDuCatalogue, NIVEAUX_CONTROLE } from '../../../../shared/diagnostics.mjs';
+import { ETATS } from '../../../../shared/etats.mjs';
 // Contrôles de cohérence d'un cycle (page « Clôture du cycle ») : avant de figer le cycle, la clôture vérifie que
 // tout ce qui a été fait se tient. Trois niveaux, du plus important au moins crucial :
 // - bloquant (`blocking`) : la clôture est refusée tant qu'il n'est pas bon (points traités,
@@ -15,8 +16,9 @@ import { controlesClotureDuCatalogue, NIVEAUX_CONTROLE } from '../../../../share
 // au moins une étape. Un nouveau contrôle = une entrée de la liste rendue ; la page la présente sans autre code.
 const signed = (c) => `${c > 0 ? '+' : c < 0 ? '−' : ''}${fmt(Math.abs(c))}`;
 const RANK = { fail: 0, warn: 1, later: 2, ok: 3 };
+export const ETAT_POINT = Object.freeze({ open: 'open', closed: 'closed', deferred: 'deferred', later: 'later' });
 /** Montant signé selon le sens : une charge en négatif, une entrée en positif. */
-const flowOf = (direction, c) => (c === null || c === undefined ? null : direction === 'income' ? c : -c);
+const flowOf = (direction, c) => (c === null || c === undefined ? null : direction === ETATS.sens.income ? c : -c);
 const CONTROLES = controlesClotureDuCatalogue();
 const LEVEL = NIVEAUX_CONTROLE;
 const ITEMS = 12;
@@ -43,7 +45,7 @@ export function closingChecks(s, t) {
   const lineTarget = (id, coreProjectId, page = 'mouvements') => ({ kind: 'line', id, coreProjectId: coreProjectId ?? null, page });
 
   // 1. Points du cycle : chacun clos, ou reporté par décision.
-  const open = points.filter((p) => p.state === 'open');
+  const open = points.filter((p) => p.state === ETAT_POINT.open);
   const pointsTotal = counts.total;
   const pointsDone = s.done;
   add('points', {
@@ -181,7 +183,7 @@ export function closingChecks(s, t) {
   // clôture « Faits marquants »), jamais une incohérence à corriger ni un frein à la clôture (28 nov. 2026).
 
   // 5. Règlements différents du prévu, et règlements faits après le dernier jour (pour information).
-  const settled = points.filter((p) => p.kind === 'line' && p.state === 'closed' && p.outcome === 'settled');
+  const settled = points.filter((p) => p.kind === 'line' && p.state === ETAT_POINT.closed && p.outcome === 'settled');
   // Écart de chaque règlement au prévu, et leur somme : calculés par la base (effet sur le résultat).
   const gapCents = (p) => rows.get(p.id)?.ecartCents ?? null;
   const differ = settled.filter((p) => gapCents(p) !== null);

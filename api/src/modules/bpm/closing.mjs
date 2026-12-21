@@ -26,9 +26,11 @@ import { evaluerDiagnostic, texteDiagnostic } from './diagnostic.mjs';
 import { fail } from '../../socle/errors.mjs';
 import { objectsWith } from '../../socle/indexes.mjs';
 import { text } from '../../socle/validation.mjs';
-import { addDays, linkedProjectBudgets, OVERRUN_REASONS, periodByKey, today } from '../budget/api.mjs';
+import { addDays, costCenterIdOf, linkedProjectBudgets, OVERRUN_REASONS, periodByKey, standardCostCenterOf, today } from '../budget/api.mjs';
+import { isOverrunPending, isRequestPending } from '../financement/api.mjs';
+import { ETATS, PREDICATS_ETATS } from '../../../../shared/etats.mjs';
 import { actionsSnapshot, cycleActions } from './cycle-actions.mjs';
-import { closingChecks } from './closing-checks.mjs';
+import { closingChecks, ETAT_POINT } from './closing-checks.mjs';
 import { frDate, cents, plural } from './format.mjs';
 
 export const LOCK_PARAMETER = 'bpm.verrouCycleSuivant';
@@ -96,14 +98,14 @@ export function createClosing(socle, h, reads) {
     const defer = {};
     if (!cycle?.id || !state?.closingDecisions) return { defer };
     for (const d of objectsWith(state.closingDecisions, 'cycleLinkId', cycle.id)) {
-      if (d.periodKey === periodKey && d.state === 'active' && d.targetPeriodKey) defer[d.pointId] = d.targetPeriodKey;
+      if (d.periodKey === periodKey && PREDICATS_ETATS.estDecisionClotureActive(d.state) && d.targetPeriodKey) defer[d.pointId] = d.targetPeriodKey;
     }
     return { defer };
   };
 
   const projectOf = (state, budgetId) => {
     const pb = om.get(state, 'budget', budgetId);
-    return pb?.role === 'standard' ? { budgetId: pb.id, coreProjectId: pb.coreProjectId, name: om.get(state, 'coreProject', pb.coreProjectId)?.title ?? pb.name } : null;
+    return PREDICATS_ETATS.estBudgetDeProjet(pb?.role) ? { budgetId: pb.id, coreProjectId: pb.coreProjectId, name: om.get(state, 'coreProject', pb.coreProjectId)?.title ?? pb.name } : null;
   };
 
   /**
@@ -127,7 +129,7 @@ export function createClosing(socle, h, reads) {
       const id = l.occurrenceKey ?? l.id;
       const closedAt = l.settled && o ? settledAt(o) : null;
       const project = group === 'projects' ? l.project ?? null : null;
-      const validated = group === 'projects' ? 'Validé' : l.direction === 'income' ? 'Reçue' : 'Payée';
+      const validated = group === 'projects' ? 'Validé' : l.direction === ETATS.sens.income ? 'Reçue' : 'Payée';
       return {
         id,
         lineId: l.id,
@@ -165,13 +167,13 @@ export function createClosing(socle, h, reads) {
     function skippedPoint(r) {
       const o = om.get(state, 'operation', r.operationId);
       const project = o.budgetId === comp.budgetId ? null : projectOf(state, o.budgetId);
-      const view = budget().lineView(state, { id: o.id, budgetId: o.budgetId, recurrenceId: o.recurrenceId ?? null, costCenterId: o.costCenterId, standardCostCenter: o.standardCostCenter, categoryId: o.categoryId ?? null, taskId: o.taskId ?? null, settled: false });
+      const view = budget().lineView(state, { id: o.id, budgetId: o.budgetId, recurrenceId: o.recurrenceId ?? null, costCenterId: costCenterIdOf(o), standardCostCenter: standardCostCenterOf(o), categoryId: o.categoryId ?? null, taskId: o.taskId ?? null, settled: false });
       const at = skippedAt(o);
       return {
         id: occurrenceIdOf(o),
         lineId: o.id,
         kind: 'line',
-        group: project ? 'projects' : o.direction === 'income' ? 'income' : 'charges',
+        group: project ? 'projects' : o.direction === ETATS.sens.income ? 'income' : 'charges',
         blocking: false,
         lineKind: 'operation',
         operationId: o.id,
@@ -190,7 +192,7 @@ export function createClosing(socle, h, reads) {
         project,
         status: 'skipped',
         statusLabel: o.recurrenceId ? 'Écartée' : 'Annulée',
-        state: 'closed',
+        state: ETAT_POINT.closed,
         openedOn: openedOf(enteredOf(o.recurrenceId ? om.get(state, 'recurrence', o.recurrenceId) : o)),
         closedAt: at,
         closedOn: o.closedOn ?? dayOf(at),
@@ -205,7 +207,7 @@ export function createClosing(socle, h, reads) {
     function decisionPoint(r) {
       const kind = r.decisionKind;
       const x = objectsWith(kind === 'overrun' ? state.envelopeOverruns : state.envelopeRequests, 'id', r.decisionId)[0];
-      const pending = x.status === 'pending';
+      const pending = kind === 'overrun' ? isOverrunPending(x) : isRequestPending(x);
       const decidedHere = !pending;
       const id = r.id;
       const taskId = x.requesterType === 'task' ? x.requesterId : null;
@@ -221,7 +223,7 @@ export function createClosing(socle, h, reads) {
         decisionId: x.id,
         label: `${kind === 'overrun' ? 'Dépassement à autoriser' : 'Part de budget demandée'}${task ? ` · ${task}` : ''}`,
         detail: [project?.name, kind === 'overrun' ? OVERRUN_REASONS[x.reason] : null].filter(Boolean).join(' · ') || null,
-        direction: 'charge',
+        direction: ETATS.sens.charge,
         plannedDate: x.requestedAt,
         plannedCents: x.amountCents,
         realizedDate: null,
@@ -295,7 +297,7 @@ export function createClosing(socle, h, reads) {
       const ps = deferred.filter((p) => p.deferTo.key === key);
       return { key, label: ps[0].deferTo.label, start: ps[0].deferTo.start, ...flows(part('cycle', key)), points: ps.map((p) => ({ id: p.id, label: p.label, group: p.group, direction: p.direction, plannedCents: p.plannedCents, project: p.project?.name ?? null })) };
     });
-    const decisions = points.filter((p) => p.kind === 'decision' && p.state !== 'closed');
+    const decisions = points.filter((p) => p.kind === 'decision' && p.state !== ETAT_POINT.closed);
     const preview = closing?.preview ?? null;
     return {
       next: { key: next.key, label: next.label, start: next.start, end: next.end },
@@ -439,16 +441,16 @@ export function createClosing(socle, h, reads) {
           const p = j.points.find((x) => x.id === pointId || x.lineId === pointId);
           if (!p) fail('NOT_FOUND', 'Point inconnu pour ce cycle.', { field: 'defer.pointId', pointId });
           if (p.blocking) fail('FORBIDDEN_BY_RULE', `« ${p.label} » bloque la clôture : il se traite avant de clôturer.`, { pointId: p.id });
-          if (p.state === 'closed') fail('ALREADY_SETTLED', `« ${p.label} » est clos : rien à reporter.`, { pointId: p.id });
+          if (p.state === ETAT_POINT.closed) fail('ALREADY_SETTLED', `« ${p.label} » est clos : rien à reporter.`, { pointId: p.id });
           const decision = existingByPoint.get(p.id);
           if (request?.toPeriodKey == null) {
-            if (decision) om.update(tx, decision, { state: 'cancelled', targetPeriodKey: null });
+            if (decision) om.update(tx, decision, { state: ETATS.statutDecisionCloture.cancelled, targetPeriodKey: null });
           } else {
             const target = j.targets.find((t) => t.key === request.toPeriodKey);
             if (!target) fail('VALIDATION', 'Cycle de report inconnu : choisissez un cycle à venir, jusqu’à deux ans.', { field: 'defer.toPeriodKey' });
             if (p.kind === 'decision' && target.key !== j.targets[0].key) fail('VALIDATION', `Une décision en attente se revoit au premier cycle à venir (${j.targets[0].label}).`, { field: 'defer.toPeriodKey' });
-            if (decision) om.update(tx, decision, { state: 'active', targetPeriodKey: target.key });
-            else om.create(tx, 'closingDecision', { cycleLinkId: cycle.id, periodKey: j.period.key, pointId: p.id, targetPeriodKey: target.key, state: 'active' });
+            if (decision) om.update(tx, decision, { state: ETATS.statutDecisionCloture.active, targetPeriodKey: target.key });
+            else om.create(tx, 'closingDecision', { cycleLinkId: cycle.id, periodKey: j.period.key, pointId: p.id, targetPeriodKey: target.key, state: ETATS.statutDecisionCloture.active });
           }
         }
         om.update(tx, cycle, {});
@@ -498,7 +500,7 @@ export function createClosing(socle, h, reads) {
           }
           const cycle = h.cycleOf(tx.draft, h.compositionOf(tx.draft, tx.userId).id);
           for (const decision of objectsWith(tx.draft.closingDecisions, 'cycleLinkId', cycle.id)) {
-            if (decision.periodKey === j.period.key && decision.state === 'active') om.update(tx, decision, { state: 'applied' });
+            if (decision.periodKey === j.period.key && PREDICATS_ETATS.estDecisionClotureActive(decision.state)) om.update(tx, decision, { state: ETATS.statutDecisionCloture.applied });
           }
           om.update(tx, cycle, {});
           return { closureId: out.closureId, capitalizationId: out.capitalizationId, carriedCount: lines.length, deferredCount: deferred.length };

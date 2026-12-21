@@ -51,6 +51,55 @@ test('P1 · Sens unique : aucune dépendance déclarée ne monte', async () => {
   }
 });
 
+test('P1 · Sens unique sur les lectures : aucune route N3 dans N1/N2, consommations validées et lectureEnVigueur cloisonnée', async () => {
+  const { createLectures, lectureEnVigueur } = await import('../src/socle/data/lectures.mjs');
+  const { runWithModuleScope } = await import('../src/socle/runtime-context.mjs');
+  // 1. Aucun module de niveau 1 ou 2 ne doit citer une route d'application (/api/bpm) dans ses lectures ou consommations.
+  for (const mod of SOCLE_MODULES.filter((m) => m.level === 1 || m.level === 2)) {
+    const pages = [
+      ...(mod.lectures ?? []).flatMap((l) => l.pages ?? []),
+      ...(mod.consommationsLectures ?? []).flatMap((l) => l.pages ?? []),
+    ];
+    for (const page of pages) {
+      assert.ok(!page.startsWith('/api/bpm'), `${mod.id} (N${mod.level}) cite la route applicative ${page} dans ses lectures`);
+    }
+  }
+
+  // 2. Une consommation de lecture hors dépendances est refusée à l'assemblage (P1).
+  const { socle } = await makeSocle();
+  try {
+    assert.throws(
+      () => createLectures(
+        socle.registry.collect('lectures'),
+        [{ module: 'patrimoine', nom: 'sommesPeriodes', pages: ['/api/patrimoine'] }],
+        socle.registry,
+      ),
+      fails('LAYER_VIOLATION'),
+    );
+
+    // 3. lectureEnVigueur applique la portée P1 du module actif : aucun contournement possible depuis N1 ou N2.
+    const state = socle.state;
+    await socle.withRuntime(() => {
+      const coreScope = socle.scopeOf('core');
+      const patrimoineScope = socle.scopeOf('patrimoine');
+      assert.throws(
+        () => runWithModuleScope(coreScope, () => lectureEnVigueur(state, 'sommesPeriodes')),
+        (err) => err.code === 'LAYER_VIOLATION' && err.details?.principle === 'P1',
+      );
+      assert.throws(
+        () => runWithModuleScope(coreScope, () => lectureEnVigueur(state, 'fnEnveloppes')),
+        (err) => err.code === 'LAYER_VIOLATION' && err.details?.principle === 'P1',
+      );
+      assert.throws(
+        () => runWithModuleScope(patrimoineScope, () => lectureEnVigueur(state, 'periodes')),
+        (err) => err.code === 'LAYER_VIOLATION' && err.details?.principle === 'P1',
+      );
+    });
+  } finally {
+    await socle.close();
+  }
+});
+
 test('P2 · Écriture unique : l’état publié est gelé, hors transaction rien ne s’écrit', async () => {
   const { socle } = await makeSocle();
   const { ctx, bundle } = await camille(socle);
