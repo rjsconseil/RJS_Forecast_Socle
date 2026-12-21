@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { makeSocle, camille, makeUser, operation, key, rejects, throwsCode } from './helpers.mjs';
-import { alignToDay, nthDate, repeatDates } from '../src/modules/calendar/engine.mjs';
+import { alignToDay, nthDate, repeatDates } from '../src/moteur/m_services/m_calendrier/m_moteur.mjs';
 
 const WINDOW = { from: '2026-08-01', to: '2026-12-06' };
 const recurrence = (socle, ctx, input) => socle.modules.budget.createRecurrence(ctx, { requestKey: key('rec'), costCenterRef: input.direction === 'income' ? 'std:salaires' : 'std:logement', label: 'Récurrence', ...input });

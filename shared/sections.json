@@ -6,7 +6,7 @@
       "key": "quotidien", "prefix": "MQ", "order": 1, "label": "Mon quotidien", "verb": "vivre le cycle", "tone": "astra-quotidien",
       "promise": "Savoir ce qui se passe aujourd'hui et agir dessus : régler, saisir, reporter, replanifier.",
       "decides": "Ce qui s'est réellement passé : règlements, montants et dates réels, mouvements imprévus, évènements.",
-      "collections": ["operations", "imports", "calendarPreferences"]
+      "collections": ["operations", "imports"]
     },
     {
       "key": "projets", "prefix": "MP", "order": 2, "label": "Mes projets", "verb": "réaliser", "tone": "astra-projets",
@@ -31,6 +31,12 @@
       "promise": "Valider tout le cycle avant d'ouvrir le suivant, puis relire ses bilans.",
       "decides": "L'ancrage du cycle, la clôture, les reports vers un cycle suivant, le verrou.",
       "collections": ["cycleLinks", "cycles", "closures", "closureCaps", "closureProjects", "closingDecisions", "bpmCompositions"]
+    },
+    {
+      "key": "moteur", "prefix": "M", "order": 70, "label": "Moteur", "verb": "exécuter", "tone": null, "technique": true,
+      "promise": "Porter les organes techniques réutilisables du moteur (calendrier, enveloppes, cycles, plafonds, instantanés) en toute indépendance des domaines métier.",
+      "decides": "Les tables techniques et génériques du moteur partagées par toutes les couches.",
+      "collections": ["calendarPreferences"]
     },
     {
       "key": "financement", "prefix": "FN", "order": 80, "label": "Financement", "verb": "financer", "tone": null, "technique": true,

@@ -32,6 +32,16 @@ export default {
   dependsOn: ['users', 'core', 'cycle'],
   // P4 · Lecture déclarée.
   reads: ['user'],
+  M_EXT_sql: [
+    {
+      bus: 'M_EXT_0_evenements',
+      tablesRequises: ['PT_life_goals'],
+      sql: `SELECT g.user_id, g.id, 'goal'::text AS sorte, g."targetDate" AS date_evt, g.title AS libelle,
+                   g.status AS statut, NULL::text AS conteneur_id, NULL::text AS element_id, g."targetCents" AS montant
+            FROM "PT_life_goals" g
+            WHERE g."targetDate" IS NOT NULL AND NOT coalesce(g.removed, false)`,
+    },
+  ],
   kinds: {
     lifeGoal: { collection: 'lifeGoals', prefix: 'obj', label: 'Objectif de projection', references: { patrimoineId: { kind: 'patrimoine', required: true }, coreProjectId: { kind: 'coreProject', required: true } } },
     patrimoine: {

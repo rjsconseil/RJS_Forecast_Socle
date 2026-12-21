@@ -117,7 +117,7 @@ test('contrat des natures fournies : champs déclarés, configuration et objets 
   const config = structuredClone(socle.parameters.value(socle.state, 'calendrier.budgetPatrimoine'));
   config.elements.find((e) => e.id === 'tache-echeance').titre = '{title} · {secret}';
   assert.throws(() => socle.parameters.validate(socle.state, 'calendrier.budgetPatrimoine', config), /champ\(s\) non fourni\(s\) par « bpmTache » : secret/);
-  const { validateProvidedNature, checkProvidedObjects } = await import('../src/modules/calendar/engine.mjs');
+  const { validateProvidedNature, checkProvidedObjects } = await import('../src/moteur/m_services/m_calendrier/m_moteur.mjs');
   assert.throws(() => validateProvidedNature('x', { label: 'X', read: () => [] }), /fields/);
   assert.throws(() => validateProvidedNature('x', { label: 'X', read: () => [], fields: { id: 'texte' } }), /identifiant/);
   assert.throws(() => checkProvidedObjects('x', { fields: { id: 'identifiant', d: 'date' } }, [{ id: 'a', d: '20/11/2026' }]), /AAAA-MM-JJ/);

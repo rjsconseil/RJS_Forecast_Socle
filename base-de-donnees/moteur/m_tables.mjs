@@ -193,6 +193,7 @@ export const M_RENOMMAGES_TABLES = Object.freeze({
   PARAM_partitions: 'M_partitions',
   PARAM_journal: 'M_journal',
   PARAM_store: 'M_store',
+  MQ_calendar_preferences: 'M_calendar_preferences',
 });
 
 /** Colonnes techniques de chaque table de collection (zéro plomberie OM dupliquée : les colonnes métier viennent après). */

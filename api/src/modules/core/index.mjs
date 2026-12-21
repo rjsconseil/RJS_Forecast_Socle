@@ -56,6 +56,16 @@ export default {
   extensions: {
     calendarDefaults: () => ({ noyau: { ordre: 10, configuration: CALENDAR_NOYAU } }),
   },
+  M_EXT_sql: [
+    {
+      bus: 'M_EXT_0_evenements',
+      tablesRequises: ['MP_tasks'],
+      sql: `SELECT t.user_id, t.id, 'task'::text AS sorte, t."dueDate" AS date_evt, t.title AS libelle,
+                   t.status AS statut, NULL::text AS conteneur_id, t.id AS element_id, NULL::bigint AS montant
+            FROM "MP_tasks" t
+            WHERE t."dueDate" IS NOT NULL`,
+    },
+  ],
 
   setup(socle) {
     const { om, registry } = socle;

@@ -48,9 +48,46 @@ const DEFAULT_STANDARD_CENTERS = [
 
 export default {
   id: 'budget',
-  // Lectures nommées : chaque lot calculé par la base, déclaré ici (socle/data/lectures.mjs).
+  // Lectures nommées : chaque lot calculé par la base, déclaré ici (m_lectures.mjs).
   lectures: budgetLectures,
   consommationsLectures: budgetConsommationsLectures,
+  // Pistons d'admission M_EXT_0_* vers les organes moteur M6→M9 (DAG étage 0).
+  M_EXT_sql: [
+    {
+      bus: 'M_EXT_0_mouvements',
+      tablesRequises: ['MQ_operations'],
+      sql: `SELECT o.user_id, o.id, o."budgetId" AS conteneur_id, o."taskId" AS element_id,
+                   o.direction AS sens, o."realizedAmountCents" AS montant, o."amountCents" AS montant_prevu,
+                   o.date AS date_prevue, o."realizedDate" AS date_effective,
+                   coalesce(o."accountingDate", o."realizedDate") AS date_imputation,
+                   (o.status = 'realized') AS regle, (o.status IN ('planned', 'realized')) AS compte,
+                   (o.status = 'cancelled') AS annule, coalesce(o."fundingSource", o."plannedFundingSource") AS source_financement,
+                   coalesce(o."costCenterId", CASE WHEN o."standardCostCenter" IS NOT NULL THEN 'std:' || o."standardCostCenter" END) AS poste_ref,
+                   o.label AS libelle, o."recurrenceId" AS serie_id, o."occurrenceDate" AS occurrence_date,
+                   coalesce(o."independentIncome", false) AS gain_independant, 'MQ_operations'::text AS origin_table
+            FROM "MQ_operations" o`,
+    },
+    {
+      bus: 'M_EXT_0_series',
+      tablesRequises: ['MB_recurrences'],
+      sql: `SELECT r.user_id, r.id, r."budgetId" AS conteneur_id, r."taskId" AS element_id,
+                   r.direction AS sens, r."amountCents" AS montant, r.cadence,
+                   r."firstDate" AS date_debut, r."endDate" AS date_fin, r."cancelledAt" AS annulee,
+                   NULL::text AS source_financement,
+                   coalesce(r."costCenterId", CASE WHEN r."standardCostCenter" IS NOT NULL THEN 'std:' || r."standardCostCenter" END) AS poste_ref,
+                   r.label AS libelle, 'MB_recurrences'::text AS origin_table
+            FROM "MB_recurrences" r`,
+    },
+    {
+      bus: 'M_EXT_0_evenements',
+      tablesRequises: ['MQ_operations'],
+      sql: `SELECT o.user_id, o.id, 'operation'::text AS sorte, o.date AS date_evt, o.label AS libelle,
+                   o.status AS statut, o."budgetId" AS conteneur_id, o."taskId" AS element_id,
+                   CASE WHEN o.status = 'realized' THEN coalesce(o."realizedAmountCents", o."amountCents") ELSE o."amountCents" END AS montant
+            FROM "MQ_operations" o
+            WHERE o.status IN ('planned', 'realized')`,
+    },
+  ],
   label: 'Budget Management',
   level: 2,
   role: 'metier',

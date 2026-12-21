@@ -255,6 +255,8 @@ const sqlMoteur = (nom) => readFileSync(new URL(nom + '.sql', MOTEUR_DIR), 'utf8
 const sql = (nom) => (nom.startsWith('m_') ? sqlMoteur(nom) : readFileSync(new URL(nom + '.sql', OBJETS), 'utf8'));
 
 export const M_FICHIERS_NOYAU = ['m_noyau'];
+/** Fichiers SQL des organes moteur M6→M9 (compilés après les bus M_EXT_0_* et avant les scripts métier). */
+export const M_FICHIERS_ORGANES = ['m_temps'];
 export const FICHIERS = [
   '00-filtres', '00-regles', '01-relations', '02-calculs', '06-echeances', '07-cycles',
   '10-financement-fn', '11-budget', '12-bilans', '13-cloture', '14-projet-de-vie',
@@ -285,7 +287,7 @@ export function filtresEtat(fichier) {
 }
 
 /** Objets SQL déclarés dans une liste de fichiers (y compris macros M_PROC_*). */
-export function objetsSql(fichiers = [...M_FICHIERS_NOYAU, ...FICHIERS, EXTENSION]) {
+export function objetsSql(fichiers = [...M_FICHIERS_NOYAU, ...M_FICHIERS_ORGANES, ...FICHIERS, EXTENSION]) {
   const sortes = { VIEW: 'vue', FUNCTION: 'fonction', PROCEDURE: 'procedure', TRIGGER: 'trigger', TABLE: 'table', INDEX: 'index' };
   const objets = [];
   for (const fichier of fichiers) {
@@ -351,7 +353,7 @@ export function fichiersInstallables(tables) {
     'M_FUNC_version_code',
   ]);
   const retenus = [];
-  for (const fichier of M_FICHIERS_NOYAU) {
+  for (const fichier of [...M_FICHIERS_NOYAU, ...M_FICHIERS_ORGANES]) {
     const script = sql(fichier);
     retenus.push(fichier);
     for (const nom of objetsCreesPar(script)) disponibles.add(nom);
@@ -458,11 +460,13 @@ export async function installerObjets(client, tables, version, { extensionsSql =
   const ext = m_compilerExtensionsSql(extensionsSql, disponibles);
   for (const o of ext.objets) disponibles.add(o.nom);
   const noyauSql = fichiers.filter((f) => M_FICHIERS_NOYAU.includes(f)).map(sql).join('\n');
-  const metierSql = fichiers.filter((f) => !M_FICHIERS_NOYAU.includes(f)).map(sql).join('\n');
+  const organesSql = fichiers.filter((f) => M_FICHIERS_ORGANES.includes(f)).map(sql).join('\n');
+  const metierSql = fichiers.filter((f) => !M_FICHIERS_NOYAU.includes(f) && !M_FICHIERS_ORGANES.includes(f)).map(sql).join('\n');
   await client.query(`
 CREATE OR REPLACE FUNCTION "M_FUNC_version_code"() RETURNS text LANGUAGE sql IMMUTABLE AS $$ SELECT ${litteral(version)}::text $$;
 ${noyauSql.replace('/* liens du catalogue */', () => controlesRelations(relations, litteral))}
 ${ext.sql}
+${organesSql}
 ${metierSql}`);
   await client.query('CALL "M_PROC_attacher_triggers_versions"()');
   // Autovacuum plus fréquent sur M_empreintes et M_versions (tables à fort renouvellement).
@@ -643,11 +647,13 @@ export async function m_installerAutonome(url, {
       ...Array.from(M_TABLES_BASE.matchAll(/CREATE TABLE "(\w+)"/g), (m) => m[1]),
     ]);
     const noyauSql = sqlMoteur('m_noyau');
+    const organesSql = M_FICHIERS_ORGANES.map(sqlMoteur).join('\n');
     const ext = m_compilerExtensionsSql(extModules, tablesDispo);
     await client.query(`
 CREATE OR REPLACE FUNCTION "M_FUNC_version_code"() RETURNS text LANGUAGE sql IMMUTABLE AS $$ SELECT ${litteral(version)}::text $$;
 ${noyauSql.replace('/* liens du catalogue */', () => controlesRelations(relations, litteral))}
 ${ext.sql}
+${organesSql}
 ${sqlScripts.join('\n')}`);
     await client.query('CALL "M_PROC_attacher_triggers_versions"()');
     if (lectures.length) {

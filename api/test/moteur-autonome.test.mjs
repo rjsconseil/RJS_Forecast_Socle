@@ -43,10 +43,36 @@ const moduleAtelier = {
         statut: 'enum:ouvert|clos!',
         heures: 'numeric>=0!',
         tauxCents: 'bigint>=0!',
+        datePrevue: 'date?',
         note: 'text?',
       },
     },
   },
+  M_EXT_sql: [
+    {
+      bus: 'M_EXT_0_mouvements',
+      tablesRequises: ['SY_tickets'],
+      sql: `SELECT t.user_id, t.id, t.user_id AS conteneur_id, NULL::text AS element_id,
+                   'charge'::text AS sens, (t.heures * t."tauxCents")::bigint AS montant,
+                   (t.heures * t."tauxCents")::bigint AS montant_prevu,
+                   coalesce(t."datePrevue", CURRENT_DATE) AS date_prevue,
+                   CASE WHEN t.statut = 'clos' THEN t."datePrevue" END AS date_effective,
+                   CASE WHEN t.statut = 'clos' THEN t."datePrevue" END AS date_imputation,
+                   (t.statut = 'clos') AS regle, true AS compte, false AS annule,
+                   NULL::text AS source_financement, NULL::text AS poste_ref,
+                   t.objet AS libelle, NULL::text AS serie_id, NULL::date AS occurrence_date,
+                   false AS gain_independant, 'SY_tickets'::text AS origin_table
+            FROM "SY_tickets" t`,
+    },
+    {
+      bus: 'M_EXT_0_evenements',
+      tablesRequises: ['SY_tickets'],
+      sql: `SELECT t.user_id, t.id, 'ticket'::text AS sorte, t."datePrevue" AS date_evt, t.objet AS libelle,
+                   t.statut, t.user_id AS conteneur_id, NULL::text AS element_id,
+                   (t.heures * t."tauxCents")::bigint AS montant
+            FROM "SY_tickets" t WHERE t."datePrevue" IS NOT NULL`,
+    },
+  ],
   M_EXT_G_ObjetInterdit: {
     kind: 'ticket',
     mode: 'create',
@@ -82,6 +108,7 @@ const moduleAtelier = {
           statut: input.statut ?? 'ouvert',
           heures: input.heures,
           tauxCents: input.tauxCents,
+          datePrevue: input.datePrevue ?? null,
           note: input.note ?? null,
         },
       }),
@@ -197,7 +224,7 @@ describe('S05 · Moteur M_ 100 % autonome (zéro module ni table RJS Forecast)',
         method: 'POST',
         url: '/api/atelier/tickets',
         headers: { 'x-user-id': clientId },
-        body: { requestKey: 'nu-ticket-001', objet: 'Révision freins', heures: 3, tauxCents: 6500 },
+        body: { requestKey: 'nu-ticket-001', objet: 'Révision freins', heures: 3, tauxCents: 6500, datePrevue: '2026-12-15' },
       });
       assert.equal(resOk.status, 201);
 
@@ -226,6 +253,24 @@ describe('S05 · Moteur M_ 100 % autonome (zéro module ni table RJS Forecast)',
         `SELECT payload FROM "M_snapshots" WHERE id = 'snap_fact_001'`,
       );
       assert.equal(snap.payload.totalCents, 19500);
+
+      // 5. Vérifier M6 à nu : M_EXT_1_flux + M_VIEW_calendrier + M_FUNC_occurrences
+      const { rows: fluxM6 } = await socle.store.engine.pool.query(
+        `SELECT id, sorte, libelle, montant_prevu FROM "M_EXT_1_flux"($1, '2026-12-01', '2026-12-31', '2026-12-10')`,
+        [clientId],
+      );
+      assert.equal(fluxM6.length, 1);
+      assert.equal(Number(fluxM6[0].montant_prevu), 19500);
+      const { rows: calM6 } = await socle.store.engine.pool.query(
+        `SELECT sorte, libelle FROM "M_VIEW_calendrier" WHERE user_id = $1`,
+        [clientId],
+      );
+      assert.equal(calM6.length, 1);
+      assert.equal(calM6[0].sorte, 'ticket');
+      const { rows: occs } = await socle.store.engine.pool.query(
+        `SELECT * FROM "M_FUNC_occurrences"('2026-01-31', 'monthly', '2026-04-30', '2026-01-01', '2026-04-30')`,
+      );
+      assert.equal(occs.length, 4);
 
       await handler.close();
     } finally {

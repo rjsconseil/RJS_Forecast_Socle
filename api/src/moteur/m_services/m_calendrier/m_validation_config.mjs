@@ -1,9 +1,9 @@
 // Calendrier : contrat des natures fournies par un module et validation de la configuration (formats, préférences
 // d'affichage, entrées, conditions). Aucune lecture de données ici.
-import { fail } from '../../moteur/m_erreurs.mjs';
-import { isCalendarDate } from '../../moteur/m_validation.mjs';
-import { isValidTargetTemplate } from '../../../../shared/moteur/m_cibles.mjs';
-import { TONES, MARKERS, VIEWS, FORMATS, CADENCES, INDICATORS, LAYOUTS, FORMAT_FIELDS, BUILT_IN_FORMATS, FORMAT_ID, MAX_OWN_FORMATS, OWN_FORMAT_ID, isObj, isText, asList } from './constants.mjs';
+import { fail } from '../../m_erreurs.mjs';
+import { isCalendarDate } from '../../m_validation.mjs';
+import { isValidTargetTemplate } from '../../../../../shared/moteur/m_cibles.mjs';
+import { TONES, MARKERS, VIEWS, FORMATS, CADENCES, INDICATORS, LAYOUTS, FORMAT_FIELDS, BUILT_IN_FORMATS, FORMAT_ID, MAX_OWN_FORMATS, OWN_FORMAT_ID, isObj, isText, asList } from './m_constantes.mjs';
 
 // ---------- contrat des natures fournies par un module ----------
 /** Types de champ qu'une nature fournie déclare : le moteur contrôle que la configuration n'en utilise pas d'autres. */

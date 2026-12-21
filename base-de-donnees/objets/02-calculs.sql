@@ -92,22 +92,11 @@ FROM "VIEW_MB_budgets" b
 LEFT JOIN "FN_envelope_overruns" o ON (o.user_id,o."envelopeId")=(b.user_id,b."envelopeId")
 GROUP BY b.user_id,b.id,b."coreProjectId",b."projectTitle",b."allocationCents";
 
--- Calendrier. Tout ce qui est daté pour l'utilisateur, sur un même format : les mouvements qui comptent (à leur
--- date prévue), les tâches à échéance et les objectifs datés visibles. Trois listes mises bout à bout, sans lien
--- entre elles.
+-- Calendrier : délègue au moteur M6 (`M_VIEW_calendrier` sur le bus d'admission `M_EXT_0_evenements`).
 CREATE OR REPLACE VIEW "VIEW_MQ_calendrier" AS
-SELECT o.user_id,o.id,'operation'::text AS kind,o.date,o.label,o.status,o."budgetId",o."taskId",
-       "FUNC_MQ_montant_affiche"(o.status,o."realizedAmountCents",o."amountCents") AS "displayAmountCents"
-FROM "MQ_operations" o
-WHERE "FUNC_MQ_mouvement_compte"(o.status)
-UNION ALL
-SELECT t.user_id,t.id,'task',t."dueDate",t.title,t.status,NULL::text,t.id,NULL::bigint
-FROM "MP_tasks" t
-WHERE t."dueDate" IS NOT NULL
-UNION ALL
-SELECT g.user_id,g.id,'goal',g."targetDate",g.title,g.status,NULL::text,NULL::text,g."targetCents"
-FROM "PT_life_goals" g
-WHERE g."targetDate" IS NOT NULL AND "FUNC_PT_objectif_visible"(g.removed);
+SELECT user_id, id, sorte AS kind, date_evt AS date, libelle AS label, statut AS status,
+       conteneur_id AS "budgetId", element_id AS "taskId", montant AS "displayAmountCents"
+FROM "M_VIEW_calendrier";
 
 -- Flux du cycle. Chaque période de cycle croisée avec chaque budget du même utilisateur (jointure interne : une
 -- ligne n'a de sens qu'avec les deux), puis les flux du jour de ce budget tombés dans la période : reçu, dépensé,

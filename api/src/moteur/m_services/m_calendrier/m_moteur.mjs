@@ -3,15 +3,20 @@
 // registre, et produit des repères datés. Aucune règle propre à un module n'y figure : la configuration dit
 // quelle nature lire, quel champ sert de date, de titre, de montant, ce qui est terminé, ce qui se répète,
 // quelles entrées montrer au survol et quelle commande de l'API replanifie un repère.
-import { isCalendarDate } from '../../moteur/m_validation.mjs';
-import { interpolateTarget } from '../../../../shared/moteur/m_cibles.mjs';
-import { MARKERS, VIEWS, INDICATORS, asList } from './constants.mjs';
-import { dayNumber, alignToDay, repeatDates } from './dates.mjs';
-import { formatsOf } from './config-validation.mjs';
-import { date, euros, nombre } from '../../moteur/m_reglages/m_format_chiffres.mjs';
-export * from './constants.mjs';
-export * from './dates.mjs';
-export * from './config-validation.mjs';
+import { isCalendarDate } from '../../m_validation.mjs';
+import { interpolateTarget } from '../../../../../shared/moteur/m_cibles.mjs';
+import { MARKERS, VIEWS, INDICATORS, asList } from './m_constantes.mjs';
+import {
+  m_pad as pad, m_iso as iso, m_utc as utc, m_parts as parts,
+  m_dayNumber as dayNumber, m_addDays as addDays, m_daysInMonth as daysInMonth,
+  m_niemeDate as nthDate, m_alignToDay as alignToDay, m_rangDepart as startRank,
+  m_datesOccurrences as repeatDates,
+} from '../../../../../shared/moteur/m_temps.mjs';
+import { formatsOf } from './m_validation_config.mjs';
+import { date, euros, nombre } from '../../m_reglages/m_format_chiffres.mjs';
+export * from './m_constantes.mjs';
+export { pad, iso, utc, parts, dayNumber, addDays, daysInMonth, nthDate, alignToDay, startRank, repeatDates };
+export * from './m_validation_config.mjs';
 
 
 // Formats réglés pour tout le site (Réglages › Formats et listes).
@@ -218,7 +223,13 @@ export function eventsOf(el, reader, { from, to }) {
   return out;
 }
 
-/** Lecture complète d'une configuration : éléments résolus, repères triés, réglages d'affichage. */
+/**
+ * Lecture complète d'une configuration : éléments résolus, repères triés, réglages d'affichage.
+ * @param {any} config
+ * @param {any} reader
+ * @param {{ from: string, to: string }} win
+ * @param {{ plugged?: Set<string> | null, foreign?: any[], ownFormats?: any[] }} [options]
+ */
 export function readCalendar(config, reader, win, { plugged = null, foreign = [], ownFormats = [] } = {}) {
   const offered = [
     ...config.elements.filter((el) => el.disponible !== false).map((el) => ({ el, origin: null })),
