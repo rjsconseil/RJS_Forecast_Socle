@@ -15,6 +15,8 @@
   [data-reglage].is-cible { outline: 2px solid var(--astra-link); outline-offset: 3px; border-radius: 6px; scroll-margin: 120px; }
 
   // Calculs : une ligne par calcul ; sa fiche s'ouvre sous la ligne.
+  .astra-calculs-scroll { position: relative; overflow-x: auto; margin-bottom: 16px; }
+  .astra-calculs-scroll > .astra-calculs-table { min-width: 720px; margin-bottom: 0; }
   .astra-calculs-table {
     table-layout: fixed;
     width: 100%;

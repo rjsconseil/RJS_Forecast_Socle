@@ -131,6 +131,7 @@ export function argumentsDeLAppel(src, ouvrante) {
 
 /** Les options d'un contrôle (`{ required: true, max: 200 }`) : seules les valeurs écrites en clair sont lues. */
 export function optionsDe(texte = '') {
+  /** @type {Record<string, boolean|number>} */
   const o = {};
   for (const m of texte.matchAll(/\b(required|nullable|signed|positive)\s*:\s*(true|false)/g)) o[m[1]] = m[2] === 'true';
   for (const m of texte.matchAll(/\b(min|max)\s*:\s*(-?[\d_]+)/g)) o[m[1]] = Number(m[2].replace(/_/g, ''));

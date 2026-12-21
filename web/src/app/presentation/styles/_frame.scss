@@ -119,7 +119,7 @@
   .astra-screen > * { display: block; min-width: 0; }
   .astra-screen :is(.page, [data-ui-pattern~='page'], .astra-page) { max-width: none; margin-inline: 0; padding-inline: 0; }
   .astra-screen > * > :is(.page, [data-ui-pattern~='page'], .astra-page),
-  .astra-screen > * > * > :is(.page, [data-ui-pattern~='page']) { padding-top: var(--a-start-gap); padding-bottom: 0; }
+  .astra-screen > * > * > :is(.page, [data-ui-pattern~='page'], .astra-page) { padding-top: var(--a-start-gap); padding-bottom: 0; }
 
   // Écrans métier : la page est une colonne, un seul écart de 16px entre deux blocs, et son dernier cadre
   // descend jusqu'au bas de l'écran (aligné sur le panneau) quand la page est courte.
@@ -134,9 +134,17 @@
   }
   // Pages propres : elles remplissent l'écran jusqu'en bas.
   .astra-screen > :is(astra-overview, astra-goal, astra-wealth, astra-reglements) { flex: 1; display: flex; flex-direction: column; }
-  .astra-screen > * > .astra-page { flex: 1; display: flex; flex-direction: column; gap: var(--a-gap); }
-  .astra-screen > * > .astra-page > * { margin: 0; }
-  .astra-screen > * > .astra-page > :last-child { flex: 1; }
+  // MPV peut intercaler un composant de présentation entre la page routée et son contenu.
+  .astra-screen > * > :has(> .astra-page) {
+    display: flex; flex-direction: column; flex: 1; min-width: 0;
+  }
+  .astra-screen > * > .astra-page,
+  .astra-screen > * > * > .astra-page {
+    flex: 1; display: flex; flex-direction: column; gap: var(--a-gap);
+    > * { margin: 0; }
+    > bpm-state:empty { display: none; }
+    > :last-child { flex: 1; }
+  }
 
   .astra-rail {
     position: sticky; top: var(--a-sticky-top); align-self: start;

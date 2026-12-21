@@ -91,7 +91,8 @@
 
   // Mode clôture : le cycle terminé attend sa clôture ; toutes les pages l'annoncent sous la barre de titre.
   .astra-closing-banner {
-    display: flex; align-items: center; gap: 10px 14px; flex-wrap: wrap; margin: 0 0 var(--a-gap, 16px); padding: 10px 14px;
+    display: flex; align-items: center; gap: 10px 14px; flex-wrap: wrap; margin: var(--a-start-gap) auto 0; padding: 10px 14px;
+    width: calc(100% - 2 * var(--page-gutter)); max-width: calc(var(--page-max-width) - 2 * var(--page-gutter));
     border: 1px solid color-mix(in srgb, var(--status-warning, var(--palette-orange-31)) 30%, transparent); border-radius: 11px;
     background: var(--status-warning-surface, var(--palette-orange-95)); color: var(--ink, var(--palette-ardoise-17)); font-size: 13px; line-height: 1.5;
     > [data-astra-icon] { flex: none; color: var(--status-warning, var(--palette-orange-31)); }

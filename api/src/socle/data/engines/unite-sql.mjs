@@ -3,6 +3,7 @@
 // reprise et annulés AVANT la passe suivante, y compris pour un aperçu autonome.
 export class UniteSql {
   #pool;
+  /** @type {import('pg').PoolClient | null} */
   #client = null;
   #terminee = false;
   #apercu = false;

@@ -63,6 +63,7 @@ function proxyDe(key) {
  * Déclare (ou redéclare) la liste d'une application autonome. Sa table vivante est créée aux valeurs d'origine ; le
  * paramètre qui la porte est enregistré par `registerListesSysteme` (ou tout de suite si `parameters` est donné).
  */
+/** @param {import("./parameters.mjs").Parameters|null} [parameters] */
 export function declarerListeDApplication(def, parameters = null) {
   if (!/^aa\.[a-z][a-z0-9-]*\.[a-z][A-Za-z0-9]*$/.test(def.key ?? '')) throw new Error(`Liste d'application : clé invalide (${def.key}).`);
   if (LISTES_SYSTEME.some((l) => l.key === def.key)) throw new Error(`Liste d'application : la clé ${def.key} est prise par le socle.`);

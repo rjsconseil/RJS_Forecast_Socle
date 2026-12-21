@@ -28,6 +28,7 @@ export const MOUVEMENT_SIGNE = formeDeLigne({ montant: e('Montant signé (+ entr
  * Une ligne réduite à un seul montant, lu par `lire`. `meta` { cle, objet } : nommée, elle devient une source possible
  * des autres agrégats qui lisent le même objet (par exemple les trois montants d'un bilan de cycle).
  */
+/** @param {{cle?:string, label?:string, objet?:string}} [meta] */
 export const montantSeul = (label, lire, exemple = 100, meta = {}) => formeDeLigne({ montant: e(label, exemple) }, (x) => ({ montant: lire(x) }), meta.cle ? { label, ...meta } : {});
 
 /** Une dépense de projet selon sa source de financement : { paidCents, fundingSource }. */

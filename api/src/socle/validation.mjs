@@ -70,6 +70,11 @@ export function money(field, value, { nullable = false, signed = false, positive
   return cents;
 }
 
+/**
+ * @param {string} field
+ * @param {unknown} value
+ * @param {{min?:number, max?:number, nullable?:boolean}} [options]
+ */
 export function integer(field, value, { min, max, nullable = false } = {}) {
   if (value === undefined || value === null || value === '') {
     if (nullable) return null;

@@ -3,10 +3,11 @@ import { Api, toApiError } from '../../core/api.service';
 import { FigureLabels } from '../../core/figure-labels';
 import { PercentPipe } from '../../core/format';
 import { ChampBrut, ControleEcrans, EcranControle } from '../../core/models';
-import { TextePipe } from '../../core/textes';
+import { TextePipe, texteDuSite } from '../../core/textes';
 
 /** Nom lisible d'un écran : le titre de sa page (ou de la page qui le contient), sinon le nom de son composant. */
-export const nomDeLEcran = (e: Pick<EcranControle, 'titre' | 'composant'>) => e.titre ?? e.composant;
+export const nomDeLEcran = (e: Pick<EcranControle, 'titre' | 'composant'>) =>
+  e.titre?.replace(/\blibelle\.[\w.-]+/g, cle => texteDuSite(cle)) ?? e.composant;
 
 const plie = (t: string) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 

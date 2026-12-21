@@ -101,6 +101,12 @@ export function normalizeApplication(decl) {
  *     → calcul du serveur `aa.<appli>.<clé>` (Calculs de base, famille « Applications autonomes »), évalué par
  *     POST /api/aa/<appli>/calculs.
  */
+/**
+ * @typedef {{cle:string, libelle:string}} LibelleApplication
+ * @typedef {LibelleApplication & {type:string, description:string, defaut:unknown, valeurs?:unknown[], min?:number, max?:number, unite?:string}} ParametreApplication
+ * @typedef {LibelleApplication & {description:string, formule:string, entrees:Record<string,{libelle?:string, exemple?:number}>, decimales?:number, unite?:string}} CalculApplication
+ * @param {{parametres?:ParametreApplication[], listes?:(LibelleApplication & {valeurs:LibelleApplication[]})[], calculs?:CalculApplication[]}} [r]
+ */
 function normalizeReglages(app, libelle, r = {}) {
   const famille = `Application ${libelle}`;
   const cles = new Set();
@@ -148,7 +154,7 @@ export async function syncCatalogues(socle) {
   if (!mod?.applications?.some((a) => Object.keys(a.catalogue.lignes).length)) return null;
   return socle.store.mutate((draft) => {
     const now = new Date().toISOString();
-    const tx = { draft, command: 'aa.catalogue.sync', now, created: [], updated: [], unchanged: false, userId: null, requestKey: null };
+    const tx = { draft, command: 'aa.catalogue.sync', now, created: /** @type {{id:string}[]} */ ([]), updated: /** @type {{id:string}[]} */ ([]), unchanged: false, userId: null, requestKey: null };
     for (const a of mod.applications) {
       for (const [name, rows] of Object.entries(a.catalogue.lignes)) {
         const c = a.collections[name];

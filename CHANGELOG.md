@@ -3,6 +3,17 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Socle — Intégrité des suppressions et lisibilité des réglages — 21 décembre 2026
+
+- Limiter le retrait des métadonnées aux objets supprimés dans la partition demandée. Annuler tout le lot si un objet manque ou appartient à un autre profil. Couvrir le refus et la conservation des deux profils par un test PostgreSQL.
+- Contenir le défilement des tableaux dans leur cadre, tester quatre pages de réglages à 390 px et restituer les titres traduits dans le dictionnaire des champs et le contrôle des écrans.
+
+## Socle — Contrôle après S5 et alignement de Mon projet de vie — 20 décembre 2026
+
+- Rétablir les espacements des pages imbriquées, aligner le bandeau de clôture et séparer les dates des barres de versement. Adapter les bilans à la largeur disponible et les commandes de tâches et de calendrier aux écrans étroits.
+- Vérifier sous Chromium la séparation des cadres Patrimoine et Objectif et projection à 390, 1 024 et 1 440 px.
+- Refuser les recherches uniques ambiguës et les descriptions de détail incomplètes. Préciser les types du socle et ramener à zéro le seuil des diagnostics TS2339 et TS2345.
+
 ## Socle — Direction assistée du cœur BDD ↔ JS (Points B.1, B.3, B.4, B.5, B.6) — 21 décembre 2026
 
 - **B.1 · Sens unique P1 sur les lectures nommées** (`lectures.mjs`, `runtime-context.mjs`, `scope.mjs`, `inspect.mjs`, `socle/index.mjs`) : suppression des 62 routes montantes `/api/bpm/*` dans les déclarations `lectures.mjs` des couches N1/N2 (`core`, `financement`, `budget`, `patrimoine`), remplacées par des `consommationsLectures` déclarées par les couches consommatrices (`budget`, `bpm`) et validées contre P1 ; fermeture du contournement P1 dans `lectureEnVigueur` via `AsyncLocalStorage` (`MODULE_SCOPE`).

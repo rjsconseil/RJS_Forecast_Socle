@@ -1,5 +1,5 @@
 /* Bilans : historique à gauche ; à droite le cycle lu en trois sections (résultat, dépenses, projets) ; dessous, tous les cycles.*/
-:host { display: block; }
+:host { display: block; container-type: inline-size; }
 .bl-layout {
   display: grid;
   grid-template-columns: minmax(220px, 280px) minmax(0, 1fr);
@@ -112,7 +112,7 @@ p.bl-over { margin-top: 6px; }
 .bl-stats {
   display: grid; grid-template-columns: repeat(var(--bl-cols, 5), minmax(0, 1fr)); gap: 8px; margin: 0;
   > div { display: grid; gap: 2px; align-content: start; min-width: 0; padding: 8px 10px; border: 1px solid var(--bpm-line, var(--palette-ardoise-91)); border-radius: 6px; }
-  dt { color: var(--muted); font-size: 11.5px; font-weight: 600; line-height: 1.3; }
+  dt { overflow-wrap: anywhere; color: var(--muted); font-size: 11.5px; font-weight: 600; line-height: 1.3; }
   dd { margin: 0; font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; small { display: block; color: var(--muted); font-size: 11px; font-weight: 500; white-space: normal; } }
   &.is-six { --bl-cols: 6; }
 }
@@ -139,7 +139,13 @@ p.bl-over { margin-top: 6px; }
   li { display: flex; justify-content: space-between; gap: 12px; padding: 5px 0; border-bottom: 1px solid var(--bpm-line, var(--palette-ardoise-91)); strong { white-space: nowrap; } }
 }
 .bl-all { margin-top: 16px; }
-@media (max-width: 1280px) { .bl-stats.is-six { --bl-cols: 3; } }
+// La colonne du bilan partage la largeur disponible avec l’historique et les outils.
+@container (max-width: 1100px) {
+  .bl-stats, .bl-stats.is-six { --bl-cols: 3; }
+}
+@container (max-width: 800px) {
+  .bl-equation { grid-template-columns: minmax(0, 1fr); > b { display: none; } }
+}
 @media (max-width: 900px) {
   .bl-layout, .bl-duo, .bl-gauges { grid-template-columns: minmax(0, 1fr); }
   .bl-stats, .bl-stats.is-six { --bl-cols: 2; }

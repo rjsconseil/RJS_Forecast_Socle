@@ -96,6 +96,7 @@ export function declarerCalculDApplication(def) {
  * objet } : une forme nommée est déclarée une fois ; les formes du même `objet` sont les sources possibles des
  * agrégats qui lisent cet objet. Sans nom, la forme est nommée par l'agrégat qui la déclare (seule source possible).
  */
+/** @param {{cle?:string, label?:string, objet?:string}} [meta] */
 export function formeDeLigne(entrees, lire, meta = {}) {
   const f = { entrees, lire, cle: meta.cle ?? null, label: meta.label ?? null, objet: meta.objet ?? null };
   if (f.cle) enregistrerForme(f);
@@ -180,6 +181,7 @@ export const calculsDeclares = () => [...CALCULS.values()];
 export const estCalculServeur = (key) => CALCULS.has(key);
 
 /** Les entrées admises dans la formule : celles du calcul, ou celles de la source des lignes en vigueur. */
+/** @param {{entrees:object}|null} [forme] */
 const entreesDe = (d, forme = null) => (d.sorte === 'agregat' ? (forme ?? sourceEnVigueur(d.key)).entrees : d.entrees);
 
 function verifierReferences(formule, entrees, autre = '') {
@@ -189,6 +191,7 @@ function verifierReferences(formule, entrees, autre = '') {
 }
 
 /** `formeDe(state)` : la source des lignes réglée dans l'état écrit (null : celle en vigueur). */
+/** @param {(state:object) => {entrees:object}|null} [formeDe] */
 function validateur(d, formeDe = () => null) {
   return (value, state) => verifierReferences(value, entreesDe(d, state ? formeDe(state) : null));
 }
@@ -401,6 +404,7 @@ export function requetesDesFormulesDOrigine(reglees = [], { calculs = calculsDec
     } catch { /* formule devenue invalide : l'origine s'applique */ }
   }
   const lignes = [...parCle.values()];
+  /** @type {{text:string, values:string[]}[]} */
   const requetes = [{ text: 'UPDATE "PARAM_formules" SET origine = false WHERE origine', values: [] }];
   if (lignes.length) {
     requetes.push({
@@ -417,6 +421,7 @@ export function requetesDesFormulesDOrigine(reglees = [], { calculs = calculsDec
 }
 
 /** Écriture dérivée (sgbd.ecrituresDerivees) : toute formule réglée (`calcul.*` ou `metric.*`) s'enregistre avec sa traduction SQL. */
+/** @param {ReadonlyMap<string,object> | null} [metricDefs] */
 export function requetesDesFormulesReglees(change, metricDefs = null) {
   const requetes = [];
   for (const [collection, id, objet] of change.upserts ?? []) {
