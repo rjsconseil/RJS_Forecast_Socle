@@ -359,7 +359,7 @@ export async function certifierInstallation(argv = process.argv.slice(2), { raci
             (SELECT count(*)::int FROM "SY_users") AS users,
             (SELECT count(*)::int FROM "MQ_operations") AS operations,
             (SELECT count(*)::int FROM "MP_core_projects") AS projects,
-            (SELECT count(*)::int FROM "FN_envelopes") AS envelopes
+            (SELECT count(*)::int FROM "M_envelopes") AS envelopes
         `);
         comptes = c;
       } finally {

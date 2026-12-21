@@ -22,7 +22,7 @@ import {
   declaredIndexesOf, isSystemOnlyCollection, typeMetier, utiliserApplications,
 } from '../schema/declarations.mjs';
 import { M_COLONNES_TECHNIQUES, M_COLONNES_TECHNIQUES_JOURNAL, M_TABLES_BASE } from './m_tables.mjs';
-import { m_compilerExtensionsSql } from './m_extensions_sql.mjs';
+import { M_EXT_C_contratsEtage0, m_compilerExtensionsSql } from './m_extensions_sql.mjs';
 import { m_compilerSchemaSql } from './m_schema.mjs';
 import { CLE_VERSION, versionInstallation } from './m_version.mjs';
 import { lignesParamEtats, lignesParamTransitions } from '../../shared/produit/etats.mjs';
@@ -255,8 +255,8 @@ const sqlMoteur = (nom) => readFileSync(new URL(nom + '.sql', MOTEUR_DIR), 'utf8
 const sql = (nom) => (nom.startsWith('m_') ? sqlMoteur(nom) : readFileSync(new URL(nom + '.sql', OBJETS), 'utf8'));
 
 export const M_FICHIERS_NOYAU = ['m_noyau'];
-/** Fichiers SQL des organes moteur M6→M9 (compilés après les bus M_EXT_0_* et avant les scripts métier). */
-export const M_FICHIERS_ORGANES = ['m_temps'];
+/** Fichiers SQL des organes moteur M6→M9 (installés si leurs tables requises sont présentes, après les bus M_EXT_0_*). */
+export const M_FICHIERS_ORGANES = ['m_temps', 'm_enveloppes'];
 export const FICHIERS = [
   '00-filtres', '00-regles', '01-relations', '02-calculs', '06-echeances', '07-cycles',
   '10-financement-fn', '11-budget', '12-bilans', '13-cloture', '14-projet-de-vie',
@@ -350,15 +350,16 @@ export function fichiersInstallables(tables) {
   const disponibles = new Set([
     ...tables,
     ...Array.from(M_TABLES_BASE.matchAll(/CREATE TABLE "(\w+)"/g), (m) => m[1]),
+    ...Object.keys(M_EXT_C_contratsEtage0),
     'M_FUNC_version_code',
   ]);
   const retenus = [];
-  for (const fichier of [...M_FICHIERS_NOYAU, ...M_FICHIERS_ORGANES]) {
+  for (const fichier of M_FICHIERS_NOYAU) {
     const script = sql(fichier);
     retenus.push(fichier);
     for (const nom of objetsCreesPar(script)) disponibles.add(nom);
   }
-  for (const fichier of [...FICHIERS, EXTENSION]) {
+  for (const fichier of [...M_FICHIERS_ORGANES, ...FICHIERS, EXTENSION]) {
     const script = sql(fichier);
     const propres = objetsCreesPar(script);
     const requis = objetsRequisPar(script, propres);
@@ -645,9 +646,20 @@ export async function m_installerAutonome(url, {
     const tablesDispo = new Set([
       ...entites.map((t) => t.table),
       ...Array.from(M_TABLES_BASE.matchAll(/CREATE TABLE "(\w+)"/g), (m) => m[1]),
+      ...Object.keys(M_EXT_C_contratsEtage0),
     ]);
     const noyauSql = sqlMoteur('m_noyau');
-    const organesSql = M_FICHIERS_ORGANES.map(sqlMoteur).join('\n');
+    for (const nom of objetsCreesPar(noyauSql)) tablesDispo.add(nom);
+    const organesRetenus = [];
+    for (const f of M_FICHIERS_ORGANES) {
+      const s = sqlMoteur(f);
+      const propres = objetsCreesPar(s);
+      if ([...objetsRequisPar(s, propres)].every((nom) => tablesDispo.has(nom))) {
+        organesRetenus.push(s);
+        for (const nom of propres) tablesDispo.add(nom);
+      }
+    }
+    const organesSql = organesRetenus.join('\n');
     const ext = m_compilerExtensionsSql(extModules, tablesDispo);
     await client.query(`
 CREATE OR REPLACE FUNCTION "M_FUNC_version_code"() RETURNS text LANGUAGE sql IMMUTABLE AS $$ SELECT ${litteral(version)}::text $$;

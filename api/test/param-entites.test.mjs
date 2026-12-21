@@ -22,7 +22,7 @@ test('Entités · mêmes relations dans le catalogue, les clés et le contrôle 
       LEFT JOIN pg_attribute a ON a.attrelid = to_regclass(quote_ident(e.table_name)) AND a.attname = f.nom`);
     assert.ok(champs.length > 20 && champs.every(r => r.attnotnull));
     await c.query('BEGIN');
-    await c.query(`INSERT INTO "FN_envelope_returns" (id,user_id,revision,"envelopeId") VALUES ('r','u',1,'introuvable')`);
+    await c.query(`INSERT INTO "M_envelope_returns" (id,user_id,revision,"envelopeId") VALUES ('r','u',1,'introuvable')`);
     assert.deepEqual((await c.query('SELECT collection, champ, cible FROM "M_VIEW_orphelins"')).rows,
       [{ collection: 'envelopeReturns', champ: 'envelopeId', cible: 'introuvable' }]);
     await c.query('ROLLBACK');

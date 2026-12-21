@@ -16,7 +16,7 @@ import { evaluerDiagnostic } from '../../shared/produit/diagnostics.mjs';
 import { CATALOGUE_LISTES } from '../../shared/produit/listes.mjs';
 import { key, makeUser, rejects, sqlEssai, vue } from './helpers.mjs';
 
-const estEnveloppeActive = predicatDeGroupe('FN_envelopes', 'status', 'active');
+const estEnveloppeActive = predicatDeGroupe('M_envelopes', 'status', 'active');
 
 test('B.3 · installation modulaire fichier par fichier : un socle N1+N2 sans BPM installe tout le cœur SQL et Financement', async (t) => {
   const modules = SOCLE_MODULES.filter((m) => m.id !== 'bpm' && m.id !== 'applications');
@@ -29,8 +29,10 @@ test('B.3 · installation modulaire fichier par fichier : un socle N1+N2 sans BP
     '00-regles.sql',
     '06-echeances.sql',
     '10-financement-fn.sql',
+    'm_enveloppes.sql',
     'm_extensions_sql.mjs',
     'm_noyau.sql',
+    'm_temps.sql',
   ]);
   const lectures = (await sqlEssai(base.url, 'SELECT nom FROM "M_lectures" ORDER BY nom')).map((r) => r.nom);
   assert.deepEqual(lectures, ['echeances', 'fnAbandon', 'fnEnveloppes', 'fnReglements', 'fnVentilations']);
@@ -107,8 +109,8 @@ test('B.6 · PostgreSQL pilote le runtime JS : modifier PARAM_* en base change d
   const c = new pg.Client({ connectionString: base.url });
   await c.connect();
   try {
-    await c.query(`UPDATE \"M_etats\" SET groupes = array_append(groupes, 'active') WHERE "table" = 'FN_envelopes' AND champ = 'status' AND code = 'abandoned'`);
-    await c.query(`DELETE FROM \"M_transitions\" WHERE "table" = 'FN_envelopes' AND champ = 'status' AND depuis = 'active' AND vers = 'abandoned'`);
+    await c.query(`UPDATE \"M_etats\" SET groupes = array_append(groupes, 'active') WHERE "table" = 'M_envelopes' AND champ = 'status' AND code = 'abandoned'`);
+    await c.query(`DELETE FROM \"M_transitions\" WHERE "table" = 'M_envelopes' AND champ = 'status' AND depuis = 'active' AND vers = 'abandoned'`);
     await c.query(`UPDATE \"M_diagnostics\" SET ton = 'alert' WHERE cle = 'sante.projets.sansBudget'`);
     await c.query(`UPDATE \"M_formules\" SET formule = 'plafond - paye', "sql" = '({plafond}::numeric - {paye}::numeric)' WHERE cle = 'budget.marge' AND origine`);
     await c.query(`UPDATE \"M_formules\" SET formule = 'bpm.revenus - bpm.charges + 42', "sql" = '(({bpm.revenus}::numeric - {bpm.charges}::numeric) + 42::numeric)' WHERE cle = 'bpm.resultatPeriode' AND origine`);
@@ -127,9 +129,9 @@ test('B.6 · PostgreSQL pilote le runtime JS : modifier PARAM_* en base change d
 
     // PARAM_etats (y compris prédicat compilé au chargement du module) et PARAM_transitions.
     socle.withRuntime(() => {
-      assert.equal(estDansGroupe('FN_envelopes', 'status', 'abandoned', 'active'), true);
+      assert.equal(estDansGroupe('M_envelopes', 'status', 'abandoned', 'active'), true);
       assert.equal(estEnveloppeActive('abandoned'), true);
-      assert.equal(transitionPermise('FN_envelopes', 'status', 'active', 'abandoned'), false);
+      assert.equal(transitionPermise('M_envelopes', 'status', 'active', 'abandoned'), false);
 
       // PARAM_diagnostics : ton modifié en base lu par evaluerDiagnostic et situationsDeclarees.
       const diag = evaluerDiagnostic('sante.projets', [{ cle: 'sante.projets.sansBudget', si: true }]);

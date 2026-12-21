@@ -29,7 +29,7 @@ test('FN_ F4 · cycle 1-à-1 projet ↔ enveloppe, descente jauge négative en d
   // 3. Un projet libre créé dans le noyau reçoit son enveloppe dès la révision 1, puis l'adoption la rattache au financeur.
   const freePrj = await socle.modules.core.createCoreProject(ctx, { requestKey: key(), title: 'Projet libre' });
   assert.equal(freePrj.project.revision, 1);
-  assert.ok(freePrj.project.envelopeId, 'un projet libre reçoit automatiquement son enveloppe FN_envelopes');
+  assert.ok(freePrj.project.envelopeId, 'un projet libre reçoit automatiquement son enveloppe M_envelopes');
   assert.equal(freePrj.project.envelopeAmountCents, null);
   const freeEnvBefore = await socle.store.within(ctx.userId, () => socle.modules.financement.readEnvelope(ctx, freePrj.project.envelopeId), { screens: '/api/financement' });
   assert.equal(freeEnvBefore.target.projectId, freePrj.project.id);

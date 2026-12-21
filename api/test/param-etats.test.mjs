@@ -112,7 +112,7 @@ test('Une machine à états incohérente est rejetée avant toute installation',
   const origine = CATALOGUE_TRANSITIONS[0];
   assert.throws(() => verifier([...CATALOGUE_TRANSITIONS, origine]), /redondante/);
   assert.throws(() => verifier([{ ...origine, vers: 'hors-catalogue' }]), /état inconnu/);
-  assert.throws(() => verifier([{ table: 'FN_envelopes', champ: 'status', depuis: 'closed', vers: 'active' }]), /terminal/);
+  assert.throws(() => verifier([{ table: 'M_envelopes', champ: 'status', depuis: 'closed', vers: 'active' }]), /terminal/);
   assert.throws(() => verifier(CATALOGUE_TRANSITIONS.filter((t) => t.table !== 'MP_tasks' || t.vers !== 'doing')), /inaccessible/);
   assert.throws(() => verifier(CATALOGUE_TRANSITIONS.filter((t) => t.table !== 'MP_tasks' || t.depuis !== 'doing')), /sans issue/);
 });

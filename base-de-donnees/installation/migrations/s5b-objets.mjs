@@ -3,7 +3,7 @@
 //   1. Restaure `data_revision` → `revision` sur chaque table qui portait l'ancienne colonne dupliquée ;
 //   2. Migre `provenance`, `"lastChange"`, `_forecast_json_nulls` (et les marqueurs d'ensembles vides `=champ` pour les
 //      détails) vers la table technique unique `"PARAM_objet_meta"` ;
-//   3. Migre les 3 champs JSONB de détails (`SY_credentials.revokedSessions`, `FN_envelopes.abandonment`,
+//   3. Migre les 3 champs JSONB de détails (`SY_credentials.revokedSessions`, `M_envelopes.abandonment`,
 //      `PT_patrimoines.corrections`) vers leurs tables enfants via `CALL "PROC_<table>"` (vérification de fidélité incluse).
 // Idempotent : sur une base déjà en S5b (sans `data_revision`, avec `PARAM_objet_meta` et tables de détails), ne fait rien.
 import { q } from '../../../api/src/moteur/m_stockage/m_tables_noms.mjs';

@@ -122,7 +122,7 @@ const CATALOGUE_ETATS_PRODUIT = Object.freeze([
     cleListe: 'cadenceRetour',
     entite: 'envelopeReturn',
     listeSysteme: 'recurrences.cadence',
-    tables: Object.freeze([{ table: 'FN_envelope_returns', champ: 'cadence' }]),
+    tables: Object.freeze([{ table: 'M_envelope_returns', champ: 'cadence' }]),
     valeurs: Object.freeze([
       etat('once', 'Ponctuelle'),
       etat('weekly', 'Hebdomadaire'),
@@ -138,7 +138,7 @@ const CATALOGUE_ETATS_PRODUIT = Object.freeze([
       { table: 'MQ_operations', champ: 'fundingSource' },
       { table: 'MQ_operations', champ: 'plannedFundingSource' },
       { table: 'CL_closure_projects', champ: 'fundingSource' },
-      { table: 'FN_envelopes', champ: 'fundingSource' },
+      { table: 'M_envelopes', champ: 'fundingSource' },
     ]),
     valeurs: Object.freeze([
       etat('cycle', 'Cycle'),
@@ -169,7 +169,7 @@ const CATALOGUE_ETATS_PRODUIT = Object.freeze([
     cleListe: 'statutEnveloppe',
     entite: 'envelope',
     listeSysteme: null,
-    tables: Object.freeze([{ table: 'FN_envelopes', champ: 'status' }]),
+    tables: Object.freeze([{ table: 'M_envelopes', champ: 'status' }]),
     valeurs: Object.freeze([
       etat('active', 'Active', { groupes: ['active'], initial: true }),
       etat('abandoned', 'Abandonnée', { groupes: ['inactive'] }),
@@ -180,7 +180,7 @@ const CATALOGUE_ETATS_PRODUIT = Object.freeze([
     cleListe: 'modeCoutTache',
     entite: 'envelope',
     listeSysteme: null,
-    tables: Object.freeze([{ table: 'FN_envelopes', champ: 'taskCostMode' }]),
+    tables: Object.freeze([{ table: 'M_envelopes', champ: 'taskCostMode' }]),
     valeurs: Object.freeze([
       etat('time-left', 'Temps restant'),
       etat('time-spent', 'Temps passé'),
@@ -190,7 +190,7 @@ const CATALOGUE_ETATS_PRODUIT = Object.freeze([
     cleListe: 'statutDepassement',
     entite: 'envelopeOverrun',
     listeSysteme: null,
-    tables: Object.freeze([{ table: 'FN_envelope_overruns', champ: 'status' }]),
+    tables: Object.freeze([{ table: 'M_envelope_overruns', champ: 'status' }]),
     valeurs: Object.freeze([
       etat('pending', 'En attente de décision', { groupes: ['en_attente', 'ouverte'], initial: true }),
       etat('approved', 'Autorisé · moyens réservés, sans dépense', { groupes: ['accorde', 'engage'] }),
@@ -203,7 +203,7 @@ const CATALOGUE_ETATS_PRODUIT = Object.freeze([
     cleListe: 'raisonDepassement',
     entite: 'envelopeOverrun',
     listeSysteme: null,
-    tables: Object.freeze([{ table: 'FN_envelope_overruns', champ: 'reason' }]),
+    tables: Object.freeze([{ table: 'M_envelope_overruns', champ: 'reason' }]),
     valeurs: Object.freeze([
       etat('ventilation', 'Part de budget d’un sous-élément'),
       etat('reglement', 'Règlement d’une dépense'),
@@ -213,7 +213,7 @@ const CATALOGUE_ETATS_PRODUIT = Object.freeze([
     cleListe: 'statutDemande',
     entite: 'envelopeRequest',
     listeSysteme: 'demandes.statut',
-    tables: Object.freeze([{ table: 'FN_envelope_requests', champ: 'status' }]),
+    tables: Object.freeze([{ table: 'M_envelope_requests', champ: 'status' }]),
     valeurs: Object.freeze([
       etat('pending', 'À valider par le projet', { groupes: ['ouverte'], initial: true }),
       etat('awaiting-life', 'Autorisation du budget du projet de vie attendue', { groupes: ['ouverte'] }),
@@ -305,28 +305,28 @@ const CATALOGUE_TRANSITIONS_PRODUIT = Object.freeze([
   // Tâches (MP_tasks.status — transitions libres entre les 4 colonnes d'avancement)
   ...transitionsLibres('MP_tasks', 'status', 'changement d’avancement de la tâche'),
 
-  // Enveloppes Financement (FN_envelopes.status — `closed` est terminal)
-  Object.freeze({ table: 'FN_envelopes', champ: 'status', depuis: 'active', vers: 'abandoned', condition: 'abandon de l’enveloppe' }),
-  Object.freeze({ table: 'FN_envelopes', champ: 'status', depuis: 'active', vers: 'closed', condition: 'clôture définitive sans dépassement accordé non facturé' }),
-  Object.freeze({ table: 'FN_envelopes', champ: 'status', depuis: 'abandoned', vers: 'active', condition: 'reprise d’une enveloppe abandonnée' }),
-  Object.freeze({ table: 'FN_envelopes', champ: 'status', depuis: 'abandoned', vers: 'closed', condition: 'clôture définitive d’une enveloppe abandonnée' }),
+  // Enveloppes Financement (M_envelopes.status — `closed` est terminal)
+  Object.freeze({ table: 'M_envelopes', champ: 'status', depuis: 'active', vers: 'abandoned', condition: 'abandon de l’enveloppe' }),
+  Object.freeze({ table: 'M_envelopes', champ: 'status', depuis: 'active', vers: 'closed', condition: 'clôture définitive sans dépassement accordé non facturé' }),
+  Object.freeze({ table: 'M_envelopes', champ: 'status', depuis: 'abandoned', vers: 'active', condition: 'reprise d’une enveloppe abandonnée' }),
+  Object.freeze({ table: 'M_envelopes', champ: 'status', depuis: 'abandoned', vers: 'closed', condition: 'clôture définitive d’une enveloppe abandonnée' }),
 
-  // Dépassements Financement (FN_envelope_overruns.status — `refused`, `billed`, `cancelled` sont terminaux)
-  Object.freeze({ table: 'FN_envelope_overruns', champ: 'status', depuis: 'pending', vers: 'approved', condition: 'autorisation du dépassement' }),
-  Object.freeze({ table: 'FN_envelope_overruns', champ: 'status', depuis: 'pending', vers: 'refused', condition: 'refus du dépassement ou abandon/clôture' }),
-  Object.freeze({ table: 'FN_envelope_overruns', champ: 'status', depuis: 'pending', vers: 'cancelled', condition: 'annulation directe de la demande de dépassement' }),
-  Object.freeze({ table: 'FN_envelope_overruns', champ: 'status', depuis: 'approved', vers: 'billed', condition: 'consolidation/facturation dans l’enveloppe' }),
-  Object.freeze({ table: 'FN_envelope_overruns', champ: 'status', depuis: 'approved', vers: 'cancelled', condition: 'abandon de l’enveloppe' }),
+  // Dépassements Financement (M_envelope_overruns.status — `refused`, `billed`, `cancelled` sont terminaux)
+  Object.freeze({ table: 'M_envelope_overruns', champ: 'status', depuis: 'pending', vers: 'approved', condition: 'autorisation du dépassement' }),
+  Object.freeze({ table: 'M_envelope_overruns', champ: 'status', depuis: 'pending', vers: 'refused', condition: 'refus du dépassement ou abandon/clôture' }),
+  Object.freeze({ table: 'M_envelope_overruns', champ: 'status', depuis: 'pending', vers: 'cancelled', condition: 'annulation directe de la demande de dépassement' }),
+  Object.freeze({ table: 'M_envelope_overruns', champ: 'status', depuis: 'approved', vers: 'billed', condition: 'consolidation/facturation dans l’enveloppe' }),
+  Object.freeze({ table: 'M_envelope_overruns', champ: 'status', depuis: 'approved', vers: 'cancelled', condition: 'abandon de l’enveloppe' }),
 
-  // Demandes de part Financement (FN_envelope_requests.status — `approved`, `refused`, `cancelled` sont terminaux)
-  Object.freeze({ table: 'FN_envelope_requests', champ: 'status', depuis: 'pending', vers: 'approved', condition: 'part accordée dans le plafond' }),
-  Object.freeze({ table: 'FN_envelope_requests', champ: 'status', depuis: 'pending', vers: 'awaiting-life', condition: 'dépassement ouvert en attente du budget de vie' }),
-  Object.freeze({ table: 'FN_envelope_requests', champ: 'status', depuis: 'pending', vers: 'refused', condition: 'demande refusée' }),
-  Object.freeze({ table: 'FN_envelope_requests', champ: 'status', depuis: 'pending', vers: 'cancelled', condition: 'demande annulée ou abandon/clôture' }),
-  Object.freeze({ table: 'FN_envelope_requests', champ: 'status', depuis: 'awaiting-life', vers: 'approved', condition: 'dépassement lié autorisé et plafond suffisant' }),
-  Object.freeze({ table: 'FN_envelope_requests', champ: 'status', depuis: 'awaiting-life', vers: 'pending', condition: 'ventilation modifiée après autorisation : à réexaminer' }),
-  Object.freeze({ table: 'FN_envelope_requests', champ: 'status', depuis: 'awaiting-life', vers: 'refused', condition: 'dépassement lié refusé ou demande refusée' }),
-  Object.freeze({ table: 'FN_envelope_requests', champ: 'status', depuis: 'awaiting-life', vers: 'cancelled', condition: 'demande ou dépassement annulé, ou abandon/clôture' }),
+  // Demandes de part Financement (M_envelope_requests.status — `approved`, `refused`, `cancelled` sont terminaux)
+  Object.freeze({ table: 'M_envelope_requests', champ: 'status', depuis: 'pending', vers: 'approved', condition: 'part accordée dans le plafond' }),
+  Object.freeze({ table: 'M_envelope_requests', champ: 'status', depuis: 'pending', vers: 'awaiting-life', condition: 'dépassement ouvert en attente du budget de vie' }),
+  Object.freeze({ table: 'M_envelope_requests', champ: 'status', depuis: 'pending', vers: 'refused', condition: 'demande refusée' }),
+  Object.freeze({ table: 'M_envelope_requests', champ: 'status', depuis: 'pending', vers: 'cancelled', condition: 'demande annulée ou abandon/clôture' }),
+  Object.freeze({ table: 'M_envelope_requests', champ: 'status', depuis: 'awaiting-life', vers: 'approved', condition: 'dépassement lié autorisé et plafond suffisant' }),
+  Object.freeze({ table: 'M_envelope_requests', champ: 'status', depuis: 'awaiting-life', vers: 'pending', condition: 'ventilation modifiée après autorisation : à réexaminer' }),
+  Object.freeze({ table: 'M_envelope_requests', champ: 'status', depuis: 'awaiting-life', vers: 'refused', condition: 'dépassement lié refusé ou demande refusée' }),
+  Object.freeze({ table: 'M_envelope_requests', champ: 'status', depuis: 'awaiting-life', vers: 'cancelled', condition: 'demande ou dépassement annulé, ou abandon/clôture' }),
 
   // Liaisons de cycle (CL_cycle_links.state)
   Object.freeze({ table: 'CL_cycle_links', champ: 'state', depuis: 'to_configure', vers: 'active', condition: 'configuration du jour d’ancrage et de la date de début' }),
@@ -354,16 +354,16 @@ export const PREDICATS_ETATS = Object.freeze({
   estTacheOuverte: predicatDeGroupe('MP_tasks', 'status', 'ouverte'),
   estTacheBloquee: predicatDeGroupe('MP_tasks', 'status', 'bloquee'),
   estTacheTerminee: predicatDeGroupe('MP_tasks', 'status', 'terminee'),
-  estEnveloppeActive: predicatDeGroupe('FN_envelopes', 'status', 'active'),
-  estEnveloppeInactive: predicatDeGroupe('FN_envelopes', 'status', 'inactive'),
-  estEnveloppeTerminee: predicatDeGroupe('FN_envelopes', 'status', 'terminee'),
-  estDepassementEnAttente: predicatDeGroupe('FN_envelope_overruns', 'status', 'en_attente'),
-  estDepassementAccorde: predicatDeGroupe('FN_envelope_overruns', 'status', 'accorde'),
-  estDepassementFacture: predicatDeGroupe('FN_envelope_overruns', 'status', 'facture'),
-  estDepassementEngage: predicatDeGroupe('FN_envelope_overruns', 'status', 'engage'),
-  estDepassementClos: predicatDeGroupe('FN_envelope_overruns', 'status', 'clos'),
-  estDemandeOuverte: predicatDeGroupe('FN_envelope_requests', 'status', 'ouverte'),
-  estDemandeClose: predicatDeGroupe('FN_envelope_requests', 'status', 'clos'),
+  estEnveloppeActive: predicatDeGroupe('M_envelopes', 'status', 'active'),
+  estEnveloppeInactive: predicatDeGroupe('M_envelopes', 'status', 'inactive'),
+  estEnveloppeTerminee: predicatDeGroupe('M_envelopes', 'status', 'terminee'),
+  estDepassementEnAttente: predicatDeGroupe('M_envelope_overruns', 'status', 'en_attente'),
+  estDepassementAccorde: predicatDeGroupe('M_envelope_overruns', 'status', 'accorde'),
+  estDepassementFacture: predicatDeGroupe('M_envelope_overruns', 'status', 'facture'),
+  estDepassementEngage: predicatDeGroupe('M_envelope_overruns', 'status', 'engage'),
+  estDepassementClos: predicatDeGroupe('M_envelope_overruns', 'status', 'clos'),
+  estDemandeOuverte: predicatDeGroupe('M_envelope_requests', 'status', 'ouverte'),
+  estDemandeClose: predicatDeGroupe('M_envelope_requests', 'status', 'clos'),
   estPlafondActif: predicatDeGroupe('MB_budget_caps', 'state', 'actif'),
   estPlafondEnAttente: predicatDeGroupe('MB_budget_caps', 'state', 'en_attente'),
   estPlafondRetire: predicatDeGroupe('MB_budget_caps', 'state', 'retire'),

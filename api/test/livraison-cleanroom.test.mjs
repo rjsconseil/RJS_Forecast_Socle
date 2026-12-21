@@ -121,7 +121,7 @@ test('migrations · registre déclaratif cohérent et agrégation des autorisati
   assert.equal(vide.tablesAutorisees.size, 0);
   assert.equal(vide.colonnesAutorisees.size, 0);
 
-  const complet = collecterAutorisationsMigrations(new Set(['FN_envelopes', 'MB_budget_caps']));
+  const complet = collecterAutorisationsMigrations(new Set(['M_envelopes', 'MB_budget_caps']));
   assert.ok(complet.tablesAutorisees.has('MP_project_overruns'));
   assert.ok(complet.colonnesAutorisees.get('MB_budgets')?.has('allocationCents'));
   assert.ok(complet.colonnesAutorisees.get('MB_budgets')?.has('capsCents'));

@@ -43,7 +43,7 @@ test('FN_ F2/F5 · moteur SQL PROC_FN_* (enveloppes, ventilations, abandon, règ
       INSERT INTO "SY_users" (id, user_id, revision, label, "userType")
       VALUES ('usr_1', 'usr_1', 1, 'Camille', 'individuel');
 
-      INSERT INTO "FN_envelopes" (id, user_id, revision, "createdAt", "updatedAt",
+      INSERT INTO "M_envelopes" (id, user_id, revision, "createdAt", "updatedAt",
         "targetType", "funderType", "funderId", "fundingSource", "amountCents", "allocationDate",
         "taskFundingRequired", "taskCostMode", "hourlyRateCents", essential, status)
       VALUES
@@ -90,18 +90,18 @@ test('FN_ F2/F5 · moteur SQL PROC_FN_* (enveloppes, ventilations, abandon, règ
       INSERT INTO "MB_recurrences" (id, user_id, revision, "budgetId", "taskId", direction, label, "amountCents", cadence, "firstDate", "endDate")
       VALUES ('rec_1', 'usr_1', 3, 'bud_cyc', 'tsk_c1', 'charge', 'Location benne', 5000, 'monthly', '2026-11-01', NULL);
 
-      INSERT INTO "FN_envelope_returns" (id, user_id, revision, "envelopeId", "sourceType", "sourceId", label, "amountCents", cadence)
+      INSERT INTO "M_envelope_returns" (id, user_id, revision, "envelopeId", "sourceType", "sourceId", label, "amountCents", cadence)
       VALUES ('fnx_c1', 'usr_1', 1, 'env_cyc', 'task', 'tsk_c1', 'Revente four', 15000, 'once');
 
       BEGIN;
-      INSERT INTO "FN_envelope_overruns" (id, user_id, revision, "createdAt", "envelopeId", "requestId", "requesterType", "requesterId", "amountCents", status, reason, "requestedAt", "decidedAt", "billingDate", "billedAt")
+      INSERT INTO "M_envelope_overruns" (id, user_id, revision, "createdAt", "envelopeId", "requestId", "requesterType", "requesterId", "amountCents", status, reason, "requestedAt", "decidedAt", "billingDate", "billedAt")
       VALUES
         ('fno_billed', 'usr_1', 3, '2026-10-05T00:00:00Z', 'env_cyc', NULL,       'task', 'tsk_c1', 20000, 'billed',   'reglement',   '2026-10-05', '2026-10-05', '2026-11-01', '2026-11-01'),
         ('fno_app1',   'usr_1', 4, '2026-10-16T00:00:00Z', 'env_cyc', NULL,       'task', 'tsk_c1', 15000, 'approved', 'reglement',   '2026-10-16', '2026-10-16', '2026-12-01', NULL),
         ('fno_app2',   'usr_1', 4, '2026-10-25T00:00:00Z', 'env_cyc', NULL,       'task', 'tsk_c1', 30000, 'approved', 'ventilation', '2026-10-25', '2026-10-25', '2026-12-01', NULL),
         ('fno_pend',   'usr_1', 5, '2026-11-05T00:00:00Z', 'env_cyc', 'fnr_wait', 'task', 'tsk_c1', 12000, 'pending',  'ventilation', '2026-11-05', NULL,         NULL,         NULL);
 
-      INSERT INTO "FN_envelope_requests" (id, user_id, revision, "envelopeId", "overrunId", "requesterType", "requesterId", "amountCents", status, "requestedAt", "decidedAt")
+      INSERT INTO "M_envelope_requests" (id, user_id, revision, "envelopeId", "overrunId", "requesterType", "requesterId", "amountCents", status, "requestedAt", "decidedAt")
       VALUES
         ('fnr_wait', 'usr_1', 5, 'env_cyc', 'fno_pend', 'task', 'tsk_c1', 150000, 'awaiting-life', '2026-11-05', NULL),
         ('fnr_done', 'usr_1', 3, 'env_cyc', NULL,       'task', 'tsk_c2',  80000, 'approved',      '2026-10-02', '2026-10-02');

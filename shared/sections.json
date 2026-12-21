@@ -36,13 +36,13 @@
       "key": "moteur", "prefix": "M", "order": 70, "label": "Moteur", "verb": "exécuter", "tone": null, "technique": true,
       "promise": "Porter les organes techniques réutilisables du moteur (calendrier, enveloppes, cycles, plafonds, instantanés) en toute indépendance des domaines métier.",
       "decides": "Les tables techniques et génériques du moteur partagées par toutes les couches.",
-      "collections": ["calendarPreferences"]
+      "collections": ["calendarPreferences", "envelopes", "envelopeRequests", "envelopeOverruns", "envelopeReturns"]
     },
     {
       "key": "financement", "prefix": "FN", "order": 80, "label": "Financement", "verb": "financer", "tone": null, "technique": true,
       "promise": "Porter les mécanismes de financement (enveloppes, demandes, dépassements, retours) au service de tous les objets éligibles, sans jamais les mêler aux domaines consommateurs.",
       "decides": "Les enveloppes de financement, leurs demandes de part, leurs autorisations et facturations de dépassement, et leurs retours financés.",
-      "collections": ["envelopes", "envelopeRequests", "envelopeOverruns", "envelopeReturns"]
+      "collections": []
     },
     {
       "key": "reglages", "prefix": "REG", "order": 90, "label": "Réglages", "verb": "régler", "tone": null, "technique": true,

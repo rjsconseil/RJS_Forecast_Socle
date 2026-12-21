@@ -80,7 +80,7 @@ FROM "MP_tasks" t
 JOIN "MB_budgets" b ON (b.user_id,b."coreProjectId")=(t.user_id,t."projectId") AND "FUNC_MB_budget_de_projet"(b.role)
 WHERE t."allocatedShareCents" IS NOT NULL;
 
--- Dépassements. Un budget et les dépassements demandés sur son enveloppe (`FN_envelope_overruns`), totalisés selon
+-- Dépassements. Un budget et les dépassements demandés sur son enveloppe (`M_envelope_overruns`), totalisés selon
 -- leur avancement : en attente de décision, accordés pas encore facturés, facturés. Un budget sans dépassement reste
 -- listé avec des zéros.
 CREATE OR REPLACE VIEW "VIEW_MP_depassements" AS
@@ -89,7 +89,7 @@ SELECT b.user_id,b.id AS "budgetId",b."coreProjectId",b."projectTitle",b."alloca
        coalesce(sum(o."amountCents") FILTER (WHERE "FUNC_FN_depassement_accorde"(o.status)),0) AS "approvedUnbilledCents",
        coalesce(sum(o."amountCents") FILTER (WHERE "FUNC_FN_depassement_facture"(o.status)),0) AS "billedOverrunCents"
 FROM "VIEW_MB_budgets" b
-LEFT JOIN "FN_envelope_overruns" o ON (o.user_id,o."envelopeId")=(b.user_id,b."envelopeId")
+LEFT JOIN "M_envelope_overruns" o ON (o.user_id,o."envelopeId")=(b.user_id,b."envelopeId")
 GROUP BY b.user_id,b.id,b."coreProjectId",b."projectTitle",b."allocationCents";
 
 -- Calendrier : délègue au moteur M6 (`M_VIEW_calendrier` sur le bus d'admission `M_EXT_0_evenements`).

@@ -49,7 +49,7 @@ LANGUAGE sql STABLE ROWS 10 AS $$
          e."amountCents", e."allocationDate", b.ord, coalesce(p.title, b.name)
   FROM "MB_budgets" b
   LEFT JOIN "MP_core_projects" p ON (p.user_id, p.id) = (b.user_id, b."coreProjectId")
-  LEFT JOIN "FN_envelopes" e ON (e.user_id, e.id) = (p.user_id, p."envelopeId")
+  LEFT JOIN "M_envelopes" e ON (e.user_id, e.id) = (p.user_id, p."envelopeId")
   WHERE b.user_id = profil
     AND ((inclure_vie AND b.id = vie)
          OR ("FUNC_MB_budget_de_projet"(b.role)

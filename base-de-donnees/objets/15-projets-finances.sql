@@ -52,13 +52,13 @@ CALL "M_PROC_declarer_traitement"(
              (@somme(financement.depassementsAccordes | montant => o."amountCents", estAccorde => ("FUNC_FN_depassement_accorde"(o.status))::integer, estFacture => ("FUNC_FN_depassement_facture"(o.status))::integer))::bigint AS accordes,
              (@somme(financement.depassementsFactures | montant => o."amountCents", estAccorde => ("FUNC_FN_depassement_accorde"(o.status))::integer, estFacture => ("FUNC_FN_depassement_facture"(o.status))::integer))::bigint AS factures,
              (@somme_filtre(financement.facturable ; "FUNC_FN_depassement_accorde"(o.status) AND (o."billingDate" IS NULL OR o."billingDate" <= $2) | montant => o."amountCents", estAccorde => ("FUNC_FN_depassement_accorde"(o.status))::integer, estFacture => ("FUNC_FN_depassement_facture"(o.status))::integer))::bigint AS facturable
-      FROM f JOIN "FN_envelope_overruns" o ON o.user_id = $1 AND o."envelopeId" = f."envelopeId"
+      FROM f JOIN "M_envelope_overruns" o ON o.user_id = $1 AND o."envelopeId" = f."envelopeId"
       GROUP BY f.vie
     ),
     d AS (
       SELECT f.vie,
              (@somme(financement.demandesEnAttente | montant => d."amountCents", estAccorde => (d.status = 'approved')::integer, estFacture => (d.status = 'billed')::integer))::bigint AS attente
-      FROM f JOIN "FN_envelope_requests" d ON d.user_id = $1 AND d."envelopeId" = f."envelopeId" AND d.status = 'awaiting-life'
+      FROM f JOIN "M_envelope_requests" d ON d.user_id = $1 AND d."envelopeId" = f."envelopeId" AND d.status = 'awaiting-life'
       GROUP BY f.vie
     )
     SELECT v.vie, coalesce(t.projets, 0), coalesce(t.finances, 0), coalesce(t.deficits, 0), coalesce(t.enveloppes, 0),

@@ -11,7 +11,7 @@ SELECT b.user_id,b.id,b.name,b.role,b.status,b."coreProjectId",p.title AS "proje
        e."amountCents" AS "allocationCents",e."hourlyRateCents"
 FROM "MB_budgets" b
 LEFT JOIN "MP_core_projects" p ON (p.user_id,p.id)=(b.user_id,b."coreProjectId")
-LEFT JOIN "FN_envelopes" e ON (e.user_id,e.id)=(p.user_id,p."envelopeId")
+LEFT JOIN "M_envelopes" e ON (e.user_id,e.id)=(p.user_id,p."envelopeId")
 LEFT JOIN "MB_budgets" parent ON (parent.user_id,parent.id)=(b.user_id,b."parentBudgetId");
 
 -- Tâches. Une tâche est rattachée à son projet pour en afficher le titre et calculer le reste à faire.
@@ -93,15 +93,15 @@ CROSS JOIN LATERAL (
         WHERE (p.user_id,p."closureId")=(c.user_id,c.id) AND p."allocatedInPeriod") AS given
 ) AS allocation;
 
--- Demandes de budget sur une enveloppe (`FN_envelope_requests`). Quand l'enveloppe porte un projet, on remonte son
--- budget et la tâche demandeuse ; quand la demande dépasse l'enveloppe, elle a ouvert un dépassement (`FN_envelope_overruns`)
+-- Demandes de budget sur une enveloppe (`M_envelope_requests`). Quand l'enveloppe porte un projet, on remonte son
+-- budget et la tâche demandeuse ; quand la demande dépasse l'enveloppe, elle a ouvert un dépassement (`M_envelope_overruns`)
 -- dont on montre l'état et le montant. Toute demande reste listée, avec ou sans dépassement.
 CREATE OR REPLACE VIEW "VIEW_MP_demandes" AS
 SELECT d.user_id,d.id,d."envelopeId",b.id AS "budgetId",b."projectTitle",
        CASE WHEN d."requesterType"='task' THEN d."requesterId" END AS "taskId",
        t.title AS "taskTitle",d.status,d."amountCents",d."requestedAt",d."decidedAt",
        o.id AS overrun_id,o.status AS overrun_status,o."amountCents" AS overrun_cents
-FROM "FN_envelope_requests" d
+FROM "M_envelope_requests" d
 LEFT JOIN "VIEW_MB_budgets" b ON (b.user_id,b."envelopeId")=(d.user_id,d."envelopeId") AND "FUNC_MB_budget_de_projet"(b.role)
 LEFT JOIN "MP_tasks" t ON (t.user_id,t.id)=(d.user_id,d."requesterId") AND d."requesterType"='task'
-LEFT JOIN "FN_envelope_overruns" o ON (o.user_id,o.id)=(d.user_id,d."overrunId") AND o."envelopeId"=d."envelopeId";
+LEFT JOIN "M_envelope_overruns" o ON (o.user_id,o.id)=(d.user_id,d."overrunId") AND o."envelopeId"=d."envelopeId";

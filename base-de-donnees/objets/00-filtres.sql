@@ -5,15 +5,15 @@ CALL "M_PROC_synchroniser_filtre_etat"('FUNC_MQ_mouvement_compte', 'statut', 'MQ
 CALL "M_PROC_synchroniser_filtre_etat"('FUNC_MQ_mouvement_regle', 'statut', 'MQ_operations', 'status', 'regle');
 CALL "M_PROC_synchroniser_filtre_etat"('FUNC_MB_budget_de_projet', 'role', 'MB_budgets', 'role', 'projet');
 CALL "M_PROC_synchroniser_filtre_etat"('FUNC_MP_tache_terminee', 'statut', 'MP_tasks', 'status', 'terminee');
-CALL "M_PROC_synchroniser_filtre_etat"('FUNC_FN_enveloppe_active', 'statut', 'FN_envelopes', 'status', 'active');
-CALL "M_PROC_synchroniser_filtre_etat"('FUNC_FN_demande_ouverte', 'statut', 'FN_envelope_requests', 'status', 'ouverte');
-CALL "M_PROC_synchroniser_filtre_etat"('FUNC_FN_depassement_en_attente', 'statut', 'FN_envelope_overruns', 'status', 'en_attente');
-CALL "M_PROC_synchroniser_filtre_etat"('FUNC_FN_depassement_accorde', 'statut', 'FN_envelope_overruns', 'status', 'accorde');
-CALL "M_PROC_synchroniser_filtre_etat"('FUNC_FN_depassement_facture', 'statut', 'FN_envelope_overruns', 'status', 'facture');
+CALL "M_PROC_synchroniser_filtre_etat"('FUNC_FN_enveloppe_active', 'statut', 'M_envelopes', 'status', 'active');
+CALL "M_PROC_synchroniser_filtre_etat"('FUNC_FN_demande_ouverte', 'statut', 'M_envelope_requests', 'status', 'ouverte');
+CALL "M_PROC_synchroniser_filtre_etat"('FUNC_FN_depassement_en_attente', 'statut', 'M_envelope_overruns', 'status', 'en_attente');
+CALL "M_PROC_synchroniser_filtre_etat"('FUNC_FN_depassement_accorde', 'statut', 'M_envelope_overruns', 'status', 'accorde');
+CALL "M_PROC_synchroniser_filtre_etat"('FUNC_FN_depassement_facture', 'statut', 'M_envelope_overruns', 'status', 'facture');
 CALL "M_PROC_synchroniser_filtre_etat"('FUNC_MQ_mouvement_annule', 'statut', 'MQ_operations', 'status', 'annule');
 CALL "M_PROC_synchroniser_filtre_etat"('FUNC_MB_plafond_actif', 'etat', 'MB_budget_caps', 'state', 'actif');
 CALL "M_PROC_synchroniser_filtre_etat"('FUNC_CL_decision_active', 'etat', 'CL_closing_decisions', 'state', 'actif');
-CALL "M_PROC_synchroniser_filtre_etat"('FUNC_FN_depassement_engage', 'statut', 'FN_envelope_overruns', 'status', 'engage');
+CALL "M_PROC_synchroniser_filtre_etat"('FUNC_FN_depassement_engage', 'statut', 'M_envelope_overruns', 'status', 'engage');
 
 -- Récurrence annulée : elle ne produit plus aucune échéance.
 CREATE OR REPLACE FUNCTION "FUNC_MB_recurrence_annulee"(annulee date) RETURNS boolean

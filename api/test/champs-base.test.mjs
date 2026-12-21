@@ -36,24 +36,24 @@ test('champs-base : formatage CSV, types SQL et comparaison d’écarts', () => 
   assert.equal(formaterTypeSql('text[]'), 'text[]');
 
   const csv = formaterCsv([
-    { objet: 'FN_envelopes', categorie: 'collection', nature: 'BASE TABLE', position: 1, champ: 'id', type_sql: 'text', cle_stockage: '' },
+    { objet: 'M_envelopes', categorie: 'collection', nature: 'BASE TABLE', position: 1, champ: 'id', type_sql: 'text', cle_stockage: '' },
     { objet: 'PARAM_lancements', categorie: 'technique', nature: 'BASE TABLE', position: 1, champ: 'dureeMs', type_sql: 'numeric(12,3)', cle_stockage: '' },
   ]);
-  assert.equal(csv, `${ENTETE}\nFN_envelopes,collection,BASE TABLE,1,id,text,\nPARAM_lancements,technique,BASE TABLE,1,dureeMs,"numeric(12,3)",\n`);
+  assert.equal(csv, `${ENTETE}\nM_envelopes,collection,BASE TABLE,1,id,text,\nPARAM_lancements,technique,BASE TABLE,1,dureeMs,"numeric(12,3)",\n`);
   assert.deepEqual(resumerChamps([
-    { objet: 'FN_envelopes', categorie: 'collection' },
-    { objet: 'FN_envelopes', categorie: 'collection' },
+    { objet: 'M_envelopes', categorie: 'collection' },
+    { objet: 'M_envelopes', categorie: 'collection' },
     { objet: 'VIEW_CL_bilans', categorie: 'vue' },
   ]), { objets: 2, champs: 3, parCategorie: { collection: 1, vue: 1 } });
 
   assert.deepEqual(comparerChamps(csv, csv), []);
   assert.match(comparerChamps(csv, '')[0], /absent/);
   assert.ok(comparerChamps(csv, 'autre_entete\n').some((e) => e.includes('en-tête')));
-  assert.ok(comparerChamps(csv, `${ENTETE}\nOLD_table,collection,BASE TABLE,1,id,text,\n`).some((e) => e.includes('+ objet FN_envelopes')));
+  assert.ok(comparerChamps(csv, `${ENTETE}\nOLD_table,collection,BASE TABLE,1,id,text,\n`).some((e) => e.includes('+ objet M_envelopes')));
   assert.ok(comparerChamps(csv, `${ENTETE}\nOLD_table,collection,BASE TABLE,1,id,text,\n`).some((e) => e.includes('− objet OLD_table')));
-  assert.ok(comparerChamps(csv, `${ENTETE}\nFN_envelopes,collection,BASE TABLE,1,id,bigint,\nPARAM_lancements,technique,BASE TABLE,1,dureeMs,"numeric(12,3)",\n`).some((e) => e.includes('~ objet FN_envelopes')));
+  assert.ok(comparerChamps(csv, `${ENTETE}\nM_envelopes,collection,BASE TABLE,1,id,bigint,\nPARAM_lancements,technique,BASE TABLE,1,dureeMs,"numeric(12,3)",\n`).some((e) => e.includes('~ objet M_envelopes')));
   // Même ensemble de lignes mais ordre différent : détecté aussi
-  const permute = `${ENTETE}\nPARAM_lancements,technique,BASE TABLE,1,dureeMs,"numeric(12,3)",\nFN_envelopes,collection,BASE TABLE,1,id,text,\n`;
+  const permute = `${ENTETE}\nPARAM_lancements,technique,BASE TABLE,1,dureeMs,"numeric(12,3)",\nM_envelopes,collection,BASE TABLE,1,id,text,\n`;
   assert.deepEqual(comparerChamps(csv, permute), ['ordre ou formatage des lignes différent']);
 });
 
@@ -65,7 +65,7 @@ test('champs-base : docs/FORECAST-CHAMPS.csv et docs/FORECAST-CONTROLES.sql sont
     const { lignes, csv, resume } = await extraireChamps({ url: essai.url });
     assert.equal(resume.parCategorie.autre ?? 0, 0, 'Toute relation installée doit appartenir à une catégorie connue');
     const objets = new Set(lignes.map((l) => l.objet));
-    for (const attendu of ['FN_envelopes', 'FN_envelope_requests', 'FN_envelope_overruns', 'FN_envelope_returns', 'MB_budget_caps', 'CL_closure_caps', 'CL_closure_projects', 'CL_closing_decisions']) {
+    for (const attendu of ['M_envelopes', 'M_envelope_requests', 'M_envelope_overruns', 'M_envelope_returns', 'MB_budget_caps', 'CL_closure_caps', 'CL_closure_projects', 'CL_closing_decisions']) {
       assert.ok(objets.has(attendu), `Table attendue absente du dictionnaire : ${attendu}`);
     }
     for (const obsolete of ['MP_project_overruns', 'MP_task_budget_requests', 'SY_essai_dossiers']) {
@@ -80,7 +80,7 @@ test('champs-base : docs/FORECAST-CHAMPS.csv et docs/FORECAST-CONTROLES.sql sont
     const gen = await executerCli(['--url', essai.url], { sortie: copie });
     assert.equal(gen.ok, true);
     assert.equal(readFileSync(copie, 'utf8'), csv);
-    writeFileSync(copie, csv.replace('FN_envelopes', 'FN_obsolete'), 'utf8');
+    writeFileSync(copie, csv.replace('M_envelopes', 'FN_obsolete'), 'utf8');
     const derive = await executerCli(['--verifier', '--url', essai.url], { sortie: copie });
     assert.equal(derive.ok, false);
     assert.match(derive.message, /npm run base:champs/);

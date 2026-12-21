@@ -197,7 +197,7 @@ CALL "M_PROC_declarer_traitement"(
     pa AS (
       SELECT DISTINCT p."periodKey", s.id AS "budgetId", d."requesterId" AS "taskId", t."allocatedShareCents" AS part
       FROM p
-      JOIN "FN_envelope_requests" d ON d.user_id = $1 AND d.status = 'approved' AND d."requesterType" = 'task'
+      JOIN "M_envelope_requests" d ON d.user_id = $1 AND d.status = 'approved' AND d."requesterType" = 'task'
        AND "M_FUNC_dans_periode"(d."decidedAt", p."periodStart", p."periodEnd")
       JOIN s ON s."envelopeId" = d."envelopeId"
       JOIN "MP_tasks" t ON (t.user_id, t.id) = ($1, d."requesterId")
@@ -211,7 +211,7 @@ CALL "M_PROC_declarer_traitement"(
     refus AS (
       SELECT p."periodKey", count(*)::integer AS refusees
       FROM p
-      JOIN "FN_envelope_requests" d ON d.user_id = $1 AND d.status = 'refused' AND d."requesterType" = 'task'
+      JOIN "M_envelope_requests" d ON d.user_id = $1 AND d.status = 'refused' AND d."requesterType" = 'task'
        AND "M_FUNC_dans_periode"(d."decidedAt", p."periodStart", p."periodEnd")
       JOIN s ON s."envelopeId" = d."envelopeId"
       GROUP BY p."periodKey"
@@ -222,7 +222,7 @@ CALL "M_PROC_declarer_traitement"(
              coalesce(sum(x."amountCents") FILTER (WHERE "FUNC_FN_depassement_engage"(x.status) AND "M_FUNC_dans_periode"(x."decidedAt", p."periodStart", p."periodEnd")), 0)::bigint AS accordes_cents,
              coalesce(sum(x."amountCents") FILTER (WHERE "FUNC_FN_depassement_facture"(x.status) AND "M_FUNC_dans_periode"(x."billedAt", p."periodStart", p."periodEnd")), 0)::bigint AS factures_cents
       FROM p
-      JOIN "FN_envelope_overruns" x ON x.user_id = $1
+      JOIN "M_envelope_overruns" x ON x.user_id = $1
       JOIN s ON s."envelopeId" = x."envelopeId"
       GROUP BY p."periodKey"
     ),

@@ -17,6 +17,7 @@ import { createHttpHandler } from '../src/moteur/m_services/m_http.mjs';
 import { fail } from '../src/moteur/m_erreurs.mjs';
 import { parseFormula } from '../../shared/moteur/m_formules.mjs';
 import { versSql } from '../../shared/moteur/m_formules_sql.mjs';
+import { M_EXT_T_enveloppe, m_enveloppeEnRegime } from '../src/moteur/m_enveloppes/m_regles.mjs';
 import { adresseDesEssais } from '../../base-de-donnees/moteur/m_base_essai.mjs';
 
 const moduleAtelier = {
@@ -52,7 +53,7 @@ const moduleAtelier = {
     {
       bus: 'M_EXT_0_mouvements',
       tablesRequises: ['SY_tickets'],
-      sql: `SELECT t.user_id, t.id, t.user_id AS conteneur_id, NULL::text AS element_id,
+      sql: `SELECT t.user_id, t.id, t.user_id AS conteneur_id, NULL::text AS element_type, NULL::text AS element_id,
                    'charge'::text AS sens, (t.heures * t."tauxCents")::bigint AS montant,
                    (t.heures * t."tauxCents")::bigint AS montant_prevu,
                    coalesce(t."datePrevue", CURRENT_DATE) AS date_prevue,
@@ -271,6 +272,15 @@ describe('S05 · Moteur M_ 100 % autonome (zéro module ni table RJS Forecast)',
         `SELECT * FROM "M_FUNC_occurrences"('2026-01-31', 'monthly', '2026-04-30', '2026-01-01', '2026-04-30')`,
       );
       assert.equal(occs.length, 4);
+
+      // 6. Vérifier M8 à nu : règles génériques + traducteur M_EXT_T_enveloppe
+      assert.equal(m_enveloppeEnRegime({ amountCents: 10000, allocationDate: '2026-12-01' }), true);
+      assert.equal(m_enveloppeEnRegime({ amountCents: null, allocationDate: '2026-12-01' }), false);
+      const trad = M_EXT_T_enveloppe({ statutAttenteFinanceur: 'awaiting-atelier', modeRestant: 'left', modeConsomme: 'used' });
+      assert.equal(trad.versProduitStatutDemande('awaiting-funder'), 'awaiting-atelier');
+      assert.equal(trad.versMoteurStatutDemande('awaiting-atelier'), 'awaiting-funder');
+      assert.equal(trad.versMoteurMode('used'), 'spent');
+      assert.equal(trad.versProduitMode('remaining'), 'left');
 
       await handler.close();
     } finally {

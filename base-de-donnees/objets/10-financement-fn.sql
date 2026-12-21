@@ -3,75 +3,25 @@
 -- auto-enregistré via M_PROC_declarer_procedure (M_versions O(1)).
 
 -- ===================================================================================================================
--- 1. Adaptateurs canoniques d'entrée par targetType (extensibles par UNION ALL)
+-- 1. Délégation vers les pistons moteur M8 (`M_FUNC_enveloppe_flux` + `M_EXT_0_elements`) — zéro table MP_/MB_/MQ_ !
 -- ===================================================================================================================
 
 CREATE OR REPLACE FUNCTION "FUNC_FN_flux_enveloppes"(profil text, jour date)
 RETURNS TABLE ("envelopeId" text, "requesterType" text, "requesterId" text, cents bigint, paid boolean,
                before boolean, unbounded boolean, "operationId" text, is_charge boolean)
 LANGUAGE sql STABLE AS $$
-  WITH cibles AS (
-    SELECT e.user_id, e.id AS envelope_id, b.id AS budget_id,
-           "FUNC_FN_enveloppe_en_regime"(e."amountCents", e."allocationDate") AS regime,
-           e."amountCents" AS montant,
-           e."allocationDate" AS attribution,
-           CASE WHEN "FUNC_FN_enveloppe_en_regime"(e."amountCents", e."allocationDate") THEN e."allocationDate" END AS depuis
-    FROM "FN_envelopes" e
-    JOIN "MP_core_projects" p ON (p.user_id, p."envelopeId") = (e.user_id, e.id)
-    JOIN "MB_budgets" b ON (b.user_id, b."coreProjectId") = (p.user_id, p.id) AND "FUNC_MB_budget_de_projet"(b.role)
-    WHERE e.user_id = profil AND e."targetType" = 'coreProject'
-  )
-  SELECT c.envelope_id,
-         CASE WHEN o."taskId" IS NOT NULL THEN 'task' END,
-         o."taskId",
-         CASE WHEN o.direction = 'income' THEN -o."realizedAmountCents"
-              WHEN "FUNC_MQ_mouvement_regle"(o.status) THEN o."realizedAmountCents"
-              ELSE o."amountCents" END,
-         o.direction = 'income' OR ("FUNC_MQ_mouvement_regle"(o.status)
-                                    AND NOT coalesce("FUNC_MQ_date_imputation"(o."accountingDate", o."realizedDate") < c.depuis, false)),
-         o.direction = 'charge' AND "FUNC_MQ_mouvement_regle"(o.status)
-           AND coalesce("FUNC_MQ_date_imputation"(o."accountingDate", o."realizedDate") < c.depuis, false),
-         false,
-         o.id,
-         o.direction = 'charge'
-  FROM "MQ_operations" o
-  JOIN cibles c ON (c.user_id, c.budget_id) = (o.user_id, o."budgetId")
-  WHERE "FUNC_MQ_mouvement_compte"(o.status)
-    AND (o.direction = 'charge'
-         OR (o.direction = 'income'
-             AND "FUNC_MQ_mouvement_regle"(o.status)
-             AND c.regime
-             AND coalesce("FUNC_MQ_date_imputation"(o."accountingDate", o."realizedDate") >= c.attribution, false)))
-  UNION ALL
-  SELECT c.envelope_id,
-         CASE WHEN r."taskId" IS NOT NULL THEN 'task' END,
-         r."taskId",
-         r."amountCents",
-         false,
-         false,
-         r."endDate" IS NULL,
-         NULL::text,
-         true
-  FROM "MB_recurrences" r
-  JOIN cibles c ON (c.user_id, c.budget_id) = (r.user_id, r."budgetId")
-  CROSS JOIN LATERAL "FUNC_MB_occurrences"(r."firstDate", r.cadence, r."endDate", greatest(r."firstDate", c.depuis),
-                     coalesce(r."endDate", jour + "M_FUNC_reglage_entier"('seuil.horizon.engage'))) AS d(jour)
-  WHERE r.direction = 'charge' AND NOT "FUNC_MB_recurrence_annulee"(r."cancelledAt")
-    AND NOT EXISTS (SELECT 1 FROM "MQ_operations" m
-                    WHERE (m.user_id, m."budgetId", m."recurrenceId", m."occurrenceDate") = (r.user_id, r."budgetId", r.id, d.jour)) $$;
+  SELECT "envelopeId", "requesterType", "requesterId", cents, paid, before, unbounded, "operationId", is_charge
+  FROM "M_FUNC_enveloppe_flux"(profil, jour) $$;
 
 CREATE OR REPLACE FUNCTION "FUNC_FN_ventilations_enveloppes"(profil text)
 RETURNS TABLE ("envelopeId" text, "requesterType" text, "requesterId" text, "shareCents" bigint,
                "plannedHours" numeric, "spentHours" numeric, done boolean,
                "budgetGaugeCents" bigint, "effectiveSpentCents" bigint)
 LANGUAGE sql STABLE AS $$
-  SELECT e.id, 'task'::text, t.id, t."allocatedShareCents",
-         t."plannedHours", coalesce(t."spentHours", 0), "FUNC_MP_tache_terminee"(t.status),
-         t."budgetGaugeCents", t."effectiveSpentCents"
-  FROM "FN_envelopes" e
-  JOIN "MP_core_projects" p ON (p.user_id, p."envelopeId") = (e.user_id, e.id)
-  JOIN "MP_tasks" t ON (t.user_id, t."projectId") = (p.user_id, p.id)
-  WHERE e.user_id = profil AND e."targetType" = 'coreProject' $$;
+  SELECT el.enveloppe_id, el.element_type, el.element_id, el.part_allouee,
+         el.unite_prevue, el.unite_passee, el.termine, el.jauge_stockee, el.depense_stockee
+  FROM "M_EXT_0_elements" el
+  WHERE el.user_id = profil $$;
 
 -- ===================================================================================================================
 -- 2. Traitements pré-compilés FN_ (LANGUAGE sql STABLE natif)
@@ -97,7 +47,7 @@ CALL "M_PROC_declarer_traitement"(
       SELECT e.id, e."targetType", e."funderType", e."funderId",
              e."amountCents", e."allocationDate", e."fundingSource",
              "FUNC_FN_enveloppe_en_regime"(e."amountCents", e."allocationDate") AS regime
-      FROM "FN_envelopes" e
+      FROM "M_envelopes" e
       WHERE e.user_id = $1
     ),
     l AS (
@@ -118,7 +68,7 @@ CALL "M_PROC_declarer_traitement"(
              coalesce(sum(o."amountCents") FILTER (WHERE "FUNC_FN_depassement_accorde"(o.status)
                                                       AND coalesce(o."billingDate" <= $2, true)), 0) AS facturable,
              min(o."billingDate") FILTER (WHERE "FUNC_FN_depassement_accorde"(o.status)) AS prochaine
-      FROM "FN_envelope_overruns" o
+      FROM "M_envelope_overruns" o
       WHERE o.user_id = $1
       GROUP BY o."envelopeId"
     ),
@@ -134,14 +84,14 @@ CALL "M_PROC_declarer_traitement"(
     ),
     r AS (
       SELECT x."envelopeId", coalesce(sum(@formule(financement.complementDemande | demande => x."amountCents", part => v."shareCents")), 0) AS demandes
-      FROM "FN_envelope_requests" x
+      FROM "M_envelope_requests" x
       LEFT JOIN v ON (v."envelopeId", v."requesterType", v."requesterId") = (x."envelopeId", x."requesterType", x."requesterId")
       WHERE x.user_id = $1 AND "FUNC_FN_demande_ouverte"(x.status)
       GROUP BY x."envelopeId"
     ),
     ret AS (
       SELECT rt."envelopeId", count(*)::integer AS nb_retours
-      FROM "FN_envelope_returns" rt
+      FROM "M_envelope_returns" rt
       WHERE rt.user_id = $1 AND rt."cancelledAt" IS NULL
       GROUP BY rt."envelopeId"
     ),
@@ -228,7 +178,7 @@ CALL "M_PROC_declarer_traitement"(
     WITH e AS (
       SELECT e.id, e."hourlyRateCents",
              CASE WHEN e."taskCostMode" IN ('time-left', 'time-spent') THEN e."taskCostMode" ELSE 'time-left' END AS mode
-      FROM "FN_envelopes" e
+      FROM "M_envelopes" e
       WHERE e.user_id = $1
     ),
     v AS (
@@ -249,7 +199,7 @@ CALL "M_PROC_declarer_traitement"(
     ),
     q AS (
       SELECT x."envelopeId", x."requesterType", x."requesterId", max(x."amountCents") AS demande
-      FROM "FN_envelope_requests" x
+      FROM "M_envelope_requests" x
       WHERE x.user_id = $1 AND "FUNC_FN_demande_ouverte"(x.status) AND x."requesterId" IS NOT NULL
       GROUP BY x."envelopeId", x."requesterType", x."requesterId"
     ),
@@ -315,7 +265,7 @@ LANGUAGE sql STABLE AS $$
              PARTITION BY o."envelopeId" ORDER BY coalesce(o."decidedAt", o."requestedAt") NULLS FIRST, o."createdAt"
              ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING), 0) AS reste,
            row_number() OVER (PARTITION BY o."envelopeId" ORDER BY coalesce(o."decidedAt", o."requestedAt") NULLS FIRST, o."createdAt") AS rang
-    FROM "FN_envelope_overruns" o
+    FROM "M_envelope_overruns" o
     JOIN "FUNC_FN_enveloppes"(profil, jour) f ON f.id = o."envelopeId" AND f.regime
     WHERE o.user_id = profil AND "FUNC_FN_depassement_accorde"(o.status)
   ) z

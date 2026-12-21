@@ -528,13 +528,13 @@ const CORE_BUSINESS_INDEXES = Object.freeze({
     { name: 'CL_closing_decisions_link_period_point_uniq', columns: ['user_id', 'cycleLinkId', 'periodKey', 'pointId'], unique: true },
   ],
   envelopeOverruns: [
-    { name: 'FN_envelope_overruns_pending_uniq', columns: ['user_id', 'envelopeId'], unique: true, where: `status = 'pending'` },
+    { name: 'M_envelope_overruns_pending_uniq', columns: ['user_id', 'envelopeId'], unique: true, where: `status = 'pending'` },
   ],
   envelopeRequests: [
-    { name: 'FN_envelope_requests_open_uniq', columns: ['user_id', 'envelopeId', 'requesterType', 'requesterId'], unique: true, where: `status IN ('pending', 'awaiting-life')` },
+    { name: 'M_envelope_requests_open_uniq', columns: ['user_id', 'envelopeId', 'requesterType', 'requesterId'], unique: true, where: `status IN ('pending', 'awaiting-life')` },
   ],
   envelopeReturns: [
-    { name: 'FN_envelope_returns_source_uniq', columns: ['user_id', 'envelopeId', 'sourceType', 'sourceId'], unique: true },
+    { name: 'M_envelope_returns_source_uniq', columns: ['user_id', 'envelopeId', 'sourceType', 'sourceId'], unique: true },
   ],
 });
 

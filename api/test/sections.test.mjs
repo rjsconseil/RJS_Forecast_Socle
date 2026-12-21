@@ -37,17 +37,18 @@ test('les tables gardent leurs noms : le préfixe vient du catalogue', () => {
   assert.equal(tableOf('recurrences'), 'MB_recurrences');
   assert.equal(tableOf('lifeGoals'), 'PT_life_goals');
   assert.equal(tableOf('cycleLinks'), 'CL_cycle_links');
-  assert.equal(tableOf('envelopes'), 'FN_envelopes');
-  assert.equal(tableOf('envelopeRequests'), 'FN_envelope_requests');
-  assert.equal(tableOf('envelopeOverruns'), 'FN_envelope_overruns');
-  assert.equal(tableOf('envelopeReturns'), 'FN_envelope_returns');
+  assert.equal(tableOf('envelopes'), 'M_envelopes');
+  assert.equal(tableOf('envelopeRequests'), 'M_envelope_requests');
+  assert.equal(tableOf('envelopeOverruns'), 'M_envelope_overruns');
+  assert.equal(tableOf('envelopeReturns'), 'M_envelope_returns');
   assert.equal(tableOf('credentials'), 'SY_credentials');
   assert.equal(tableOf('inconnue'), 'SY_inconnue');
   // Un préfixe de trois lettres (Réglages) se lit jusqu'au premier « _ ».
   assert.equal(tableName('REG', 'settingsJournal'), 'REG_settings_journal');
   assert.equal(sectionPrefixOfTable('REG_settings_journal'), 'REG');
   assert.equal(sectionPrefixOfTable('AA_REG_snapshots'), 'REG');
-  assert.equal(sectionPrefixOfTable('FN_envelope_requests'), 'FN');
+  assert.equal(sectionPrefixOfTable('M_envelope_requests'), 'M');
+  assert.equal(sectionPrefixOfTable('FN_enveloppes'), 'FN');
 });
 
 test('applications autonomes : leurs tables prennent « AA_ » devant le préfixe de la section (AA_MP_, AA_SY_)', () => {
@@ -76,10 +77,10 @@ test('un fait, une section propriétaire : chaque nature du site est rangée dan
   assert.equal(socle.registry.sectionOf('recurrence'), 'budget');
   assert.equal(socle.registry.sectionOf('lifeGoal'), 'patrimoine');
   assert.equal(socle.registry.sectionOf('closure'), 'cycles');
-  assert.equal(socle.registry.sectionOf('envelope'), 'financement');
-  assert.equal(socle.registry.sectionOf('envelopeOverrun'), 'financement');
-  assert.equal(socle.registry.sectionOf('envelopeRequest'), 'financement');
-  assert.equal(socle.registry.sectionOf('envelopeReturn'), 'financement');
+  assert.equal(socle.registry.sectionOf('envelope'), 'moteur');
+  assert.equal(socle.registry.sectionOf('envelopeOverrun'), 'moteur');
+  assert.equal(socle.registry.sectionOf('envelopeRequest'), 'moteur');
+  assert.equal(socle.registry.sectionOf('envelopeReturn'), 'moteur');
   assert.equal(socle.registry.sectionOf('user'), 'systeme');
 });
 
@@ -97,8 +98,8 @@ test('GET /api/navigation/sections : catalogue, natures de chaque section et flu
   const r = await route[2]({});
   const projets = r.sections.find((s) => s.key === 'projets');
   assert.deepEqual(projets.kinds.map((k) => k.kind).sort(), ['coreProject', 'task']);
-  const financement = r.sections.find((s) => s.key === 'financement');
-  assert.deepEqual(financement.kinds.map((k) => k.kind).sort(), ['envelope', 'envelopeOverrun', 'envelopeRequest', 'envelopeReturn']);
+  const moteur = r.sections.find((s) => s.key === 'moteur');
+  assert.deepEqual(moteur.kinds.map((k) => k.kind).sort(), ['calendarPreference', 'envelope', 'envelopeOverrun', 'envelopeRequest', 'envelopeReturn']);
   assert.ok(Array.isArray(projets.applicationKinds), 'les natures des applications autonomes sont listées à part');
   assert.equal(r.flows.length, 9);
   assert.equal(r.sections.at(-1).key, 'systeme');

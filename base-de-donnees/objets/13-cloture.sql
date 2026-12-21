@@ -62,12 +62,12 @@ LANGUAGE sql STABLE AS $$
            CASE WHEN x."requesterType" = 'task' THEN x."requesterId" END AS "taskId",
            x."amountCents", x.status, x."requestedAt", x."decidedAt"
     FROM bp
-    JOIN "FN_envelope_overruns" x ON x.user_id = profil AND x."envelopeId" = bp."envelopeId"
+    JOIN "M_envelope_overruns" x ON x.user_id = profil AND x."envelopeId" = bp."envelopeId"
     UNION ALL
     SELECT bp.lien, bp.debut, bp.fin, 'request', x.id, bp."budgetId",
            x."requesterId", x."amountCents", x.status, x."requestedAt", x."decidedAt"
     FROM bp
-    JOIN "FN_envelope_requests" x ON x.user_id = profil AND x."envelopeId" = bp."envelopeId"
+    JOIN "M_envelope_requests" x ON x.user_id = profil AND x."envelopeId" = bp."envelopeId"
      AND x."overrunId" IS NULL AND x."requesterType" = 'task'
   )
   SELECT l."pointId", l.lien, l.id, 'line', CASE WHEN l.projet THEN 'projects' WHEN l.direction = 'income' THEN 'income' ELSE 'charges' END,

@@ -56,7 +56,9 @@ export default {
     {
       bus: 'M_EXT_0_mouvements',
       tablesRequises: ['MQ_operations'],
-      sql: `SELECT o.user_id, o.id, o."budgetId" AS conteneur_id, o."taskId" AS element_id,
+      sql: `SELECT o.user_id, o.id, o."budgetId" AS conteneur_id,
+                   CASE WHEN o."taskId" IS NOT NULL THEN 'task'::text END AS element_type,
+                   o."taskId" AS element_id,
                    o.direction AS sens, o."realizedAmountCents" AS montant, o."amountCents" AS montant_prevu,
                    o.date AS date_prevue, o."realizedDate" AS date_effective,
                    coalesce(o."accountingDate", o."realizedDate") AS date_imputation,
@@ -70,7 +72,9 @@ export default {
     {
       bus: 'M_EXT_0_series',
       tablesRequises: ['MB_recurrences'],
-      sql: `SELECT r.user_id, r.id, r."budgetId" AS conteneur_id, r."taskId" AS element_id,
+      sql: `SELECT r.user_id, r.id, r."budgetId" AS conteneur_id,
+                   CASE WHEN r."taskId" IS NOT NULL THEN 'task'::text END AS element_type,
+                   r."taskId" AS element_id,
                    r.direction AS sens, r."amountCents" AS montant, r.cadence,
                    r."firstDate" AS date_debut, r."endDate" AS date_fin, r."cancelledAt" AS annulee,
                    NULL::text AS source_financement,
@@ -86,6 +90,27 @@ export default {
                    CASE WHEN o.status = 'realized' THEN coalesce(o."realizedAmountCents", o."amountCents") ELSE o."amountCents" END AS montant
             FROM "MQ_operations" o
             WHERE o.status IN ('planned', 'realized')`,
+    },
+    {
+      bus: 'M_EXT_0_liens_enveloppes',
+      tablesRequises: ['M_envelopes', 'MP_core_projects', 'MB_budgets'],
+      sql: `SELECT e.user_id, e.id AS enveloppe_id, b.id AS conteneur_id
+            FROM "M_envelopes" e
+            JOIN "MP_core_projects" p ON (p.user_id, p."envelopeId") = (e.user_id, e.id)
+            JOIN "MB_budgets" b ON (b.user_id, b."coreProjectId") = (p.user_id, p.id) AND b.role = 'standard'
+            WHERE e."targetType" = 'coreProject'`,
+    },
+    {
+      bus: 'M_EXT_0_elements',
+      tablesRequises: ['M_envelopes', 'MP_core_projects', 'MP_tasks'],
+      sql: `SELECT e.user_id, e.id AS enveloppe_id, 'task'::text AS element_type, t.id AS element_id,
+                   t."allocatedShareCents" AS part_allouee, t."plannedHours" AS unite_prevue,
+                   coalesce(t."spentHours", 0) AS unite_passee, (t.status = 'done') AS termine,
+                   t."budgetGaugeCents" AS jauge_stockee, t."effectiveSpentCents" AS depense_stockee
+            FROM "M_envelopes" e
+            JOIN "MP_core_projects" p ON (p.user_id, p."envelopeId") = (e.user_id, e.id)
+            JOIN "MP_tasks" t ON (t.user_id, t."projectId") = (p.user_id, p.id)
+            WHERE e."targetType" = 'coreProject'`,
     },
   ],
   label: 'Budget Management',

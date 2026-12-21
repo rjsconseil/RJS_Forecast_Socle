@@ -12,7 +12,7 @@ import { q } from '../../api/src/moteur/m_stockage/m_tables_noms.mjs';
 /** Contrats canoniques des bus d'étage 0 (admission brute des modules vers le moteur). */
 export const M_EXT_C_contratsEtage0 = Object.freeze({
   M_EXT_0_mouvements: [
-    ['user_id', 'text'], ['id', 'text'], ['conteneur_id', 'text'], ['element_id', 'text'],
+    ['user_id', 'text'], ['id', 'text'], ['conteneur_id', 'text'], ['element_type', 'text'], ['element_id', 'text'],
     ['sens', 'text'], ['montant', 'bigint'], ['montant_prevu', 'bigint'],
     ['date_prevue', 'date'], ['date_effective', 'date'], ['date_imputation', 'date'],
     ['regle', 'boolean'], ['compte', 'boolean'], ['annule', 'boolean'],
@@ -21,7 +21,7 @@ export const M_EXT_C_contratsEtage0 = Object.freeze({
     ['origin_table', 'text'],
   ],
   M_EXT_0_series: [
-    ['user_id', 'text'], ['id', 'text'], ['conteneur_id', 'text'], ['element_id', 'text'],
+    ['user_id', 'text'], ['id', 'text'], ['conteneur_id', 'text'], ['element_type', 'text'], ['element_id', 'text'],
     ['sens', 'text'], ['montant', 'bigint'], ['cadence', 'text'],
     ['date_debut', 'date'], ['date_fin', 'date'], ['annulee', 'date'],
     ['source_financement', 'text'], ['poste_ref', 'text'], ['libelle', 'text'],
@@ -31,6 +31,9 @@ export const M_EXT_C_contratsEtage0 = Object.freeze({
     ['user_id', 'text'], ['enveloppe_id', 'text'], ['element_type', 'text'], ['element_id', 'text'],
     ['part_allouee', 'bigint'], ['unite_prevue', 'numeric'], ['unite_passee', 'numeric'],
     ['termine', 'boolean'], ['jauge_stockee', 'bigint'], ['depense_stockee', 'bigint'],
+  ],
+  M_EXT_0_liens_enveloppes: [
+    ['user_id', 'text'], ['enveloppe_id', 'text'], ['conteneur_id', 'text'],
   ],
   M_EXT_0_evenements: [
     ['user_id', 'text'], ['id', 'text'], ['sorte', 'text'], ['date_evt', 'date'],

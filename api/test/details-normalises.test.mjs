@@ -40,7 +40,7 @@ test('S5b · zéro colonne de plomberie OM sur les tables métier et catalogue P
 
     const { rows: details } = await c.query('SELECT table_name, field_key, detail_table, read_fn, write_proc, detail_type FROM \"M_details\" ORDER BY detail_table');
     assert.deepEqual(details, [
-      { table_name: 'FN_envelopes', field_key: 'abandonment', detail_table: 'FN_abandons', read_fn: 'FUNC_FN_abandons', write_proc: 'PROC_FN_abandons', detail_type: 'object' },
+      { table_name: 'M_envelopes', field_key: 'abandonment', detail_table: 'FN_abandons', read_fn: 'FUNC_FN_abandons', write_proc: 'PROC_FN_abandons', detail_type: 'object' },
       { table_name: 'PT_patrimoines', field_key: 'corrections', detail_table: 'PT_corrections', read_fn: 'FUNC_PT_corrections', write_proc: 'PROC_PT_corrections', detail_type: 'array' },
       { table_name: 'SY_credentials', field_key: 'revokedSessions', detail_table: 'SY_revoked_sessions', read_fn: 'FUNC_SY_revoked_sessions', write_proc: 'PROC_SY_revoked_sessions', detail_type: 'object' },
     ]);
@@ -232,7 +232,7 @@ test('S5b · rechargerDepuis migre une base pré-S5b (data_revision, OM meta, 3 
         ADD COLUMN data_id text, ADD COLUMN data_revision bigint, ADD COLUMN "userId" text, ADD COLUMN kind text,
         ADD COLUMN provenance jsonb, ADD COLUMN "lastChange" jsonb, ADD COLUMN _forecast_json_nulls text[] NOT NULL DEFAULT '{}',
         ADD COLUMN "revokedSessions" jsonb;
-      ALTER TABLE "FN_envelopes"
+      ALTER TABLE "M_envelopes"
         ADD COLUMN data_id text, ADD COLUMN data_revision bigint, ADD COLUMN "userId" text, ADD COLUMN kind text,
         ADD COLUMN provenance jsonb, ADD COLUMN "lastChange" jsonb, ADD COLUMN _forecast_json_nulls text[] NOT NULL DEFAULT '{}',
         ADD COLUMN abandonment jsonb;
@@ -255,7 +255,7 @@ test('S5b · rechargerDepuis migre une base pré-S5b (data_revision, OM meta, 3 
       VALUES ('crd_1', 'usr_1', 99, 'crd_1', 3, 'usr_1', 'credential', '{"command":"revoke"}'::jsonb, 'c@example.test', 'member', $1::jsonb)
     `, [JSON.stringify(rev)]);
     await c.query(`
-      INSERT INTO "FN_envelopes" (id, user_id, revision, data_id, data_revision, "userId", kind, "targetType", "fundingSource", "amountCents", "allocationDate", status, "abandonedAt", abandonment)
+      INSERT INTO "M_envelopes" (id, user_id, revision, data_id, data_revision, "userId", kind, "targetType", "fundingSource", "amountCents", "allocationDate", status, "abandonedAt", abandonment)
       VALUES ('env_1', 'usr_1', 99, 'env_1', 7, 'usr_1', 'envelope', 'coreProject', 'cycle', 50000, '2026-11-01', 'abandoned', '2026-11-15', $1::jsonb)
     `, [JSON.stringify(ab)]);
     await c.query(`

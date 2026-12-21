@@ -67,20 +67,20 @@ test('FN_ F1/F5 · contraintes natives PostgreSQL (FK composites multi-tenant DE
 
     const { rows: garanties } = await c.query('SELECT "table", garantie, validee FROM "M_VIEW_garanties"');
     assert.deepEqual(garanties.filter((g) => !g.validee), [], '0 garantie non validée sur base vierge');
-    const fks = garanties.filter((g) => g.garantie.startsWith('fk_FN_') || g.garantie.startsWith('fk_MP_')).map((g) => g.garantie).sort();
+    const fks = garanties.filter((g) => g.garantie.startsWith('fk_M_envelope') || g.garantie.startsWith('fk_MP_')).map((g) => g.garantie).sort();
     assert.deepEqual(fks, [
-      'fk_FN_envelope_overruns_envelopeId',
-      'fk_FN_envelope_overruns_requestId',
-      'fk_FN_envelope_requests_envelopeId',
-      'fk_FN_envelope_requests_overrunId',
-      'fk_FN_envelope_returns_envelopeId',
       'fk_MP_core_projects_envelopeId',
       'fk_MP_tasks_projectId',
+      'fk_M_envelope_overruns_envelopeId',
+      'fk_M_envelope_overruns_requestId',
+      'fk_M_envelope_requests_envelopeId',
+      'fk_M_envelope_requests_overrunId',
+      'fk_M_envelope_returns_envelopeId',
     ]);
 
     // 2. Insertion valide : 2 utilisateurs, 1 enveloppe, 1 projet lié, 1 tâche avec jauge NÉGATIVE sans limite.
     await c.query(`
-      INSERT INTO "FN_envelopes" (id, user_id, revision, "targetType", "fundingSource", "amountCents", "allocationDate", status)
+      INSERT INTO "M_envelopes" (id, user_id, revision, "targetType", "fundingSource", "amountCents", "allocationDate", status)
       VALUES ('env_p1', 'usr_a', 1, 'coreProject', 'cycle', 100000, '2026-11-01', 'active')
     `);
     await c.query(`
@@ -130,11 +130,11 @@ test('FN_ F1/F5 · contraintes natives PostgreSQL (FK composites multi-tenant DE
     // 6. FK croisée DEFERRABLE INITIALLY DEFERRED : demande ↔ dépassement créés dans la même transaction.
     await c.query('BEGIN');
     await c.query(`
-      INSERT INTO "FN_envelope_requests" (id, user_id, revision, "envelopeId", "overrunId", "requesterType", "requesterId", "amountCents", status)
+      INSERT INTO "M_envelope_requests" (id, user_id, revision, "envelopeId", "overrunId", "requesterType", "requesterId", "amountCents", status)
       VALUES ('fnr_1', 'usr_a', 1, 'env_p1', 'fno_1', 'task', 'tsk_1', 30000, 'awaiting-life')
     `);
     await c.query(`
-      INSERT INTO "FN_envelope_overruns" (id, user_id, revision, "envelopeId", "requestId", "requesterType", "requesterId", "amountCents", status, reason)
+      INSERT INTO "M_envelope_overruns" (id, user_id, revision, "envelopeId", "requestId", "requesterType", "requesterId", "amountCents", status, reason)
       VALUES ('fno_1', 'usr_a', 1, 'env_p1', 'fnr_1', 'task', 'tsk_1', 10000, 'pending', 'ventilation')
     `);
     await c.query('COMMIT');
@@ -142,35 +142,35 @@ test('FN_ F1/F5 · contraintes natives PostgreSQL (FK composites multi-tenant DE
     // 7. Index uniques partiels métier : au plus 1 dépassement pending par enveloppe et 1 demande ouverte par demandeur.
     await assert.rejects(
       c.query(`
-        INSERT INTO "FN_envelope_overruns" (id, user_id, revision, "envelopeId", "amountCents", status, reason)
+        INSERT INTO "M_envelope_overruns" (id, user_id, revision, "envelopeId", "amountCents", status, reason)
         VALUES ('fno_2', 'usr_a', 1, 'env_p1', 5000, 'pending', 'reglement')
       `),
-      (err) => err.code === '23505' && err.constraint === 'FN_envelope_overruns_pending_uniq',
+      (err) => err.code === '23505' && err.constraint === 'M_envelope_overruns_pending_uniq',
     );
     await assert.rejects(
       c.query(`
-        INSERT INTO "FN_envelope_requests" (id, user_id, revision, "envelopeId", "requesterType", "requesterId", "amountCents", status)
+        INSERT INTO "M_envelope_requests" (id, user_id, revision, "envelopeId", "requesterType", "requesterId", "amountCents", status)
         VALUES ('fnr_2', 'usr_a', 1, 'env_p1', 'task', 'tsk_1', 10000, 'pending')
       `),
-      (err) => err.code === '23505' && err.constraint === 'FN_envelope_requests_open_uniq',
+      (err) => err.code === '23505' && err.constraint === 'M_envelope_requests_open_uniq',
     );
     await c.query(`
-      INSERT INTO "FN_envelope_requests" (id, user_id, revision, "envelopeId", "requesterType", "requesterId", "amountCents", status)
+      INSERT INTO "M_envelope_requests" (id, user_id, revision, "envelopeId", "requesterType", "requesterId", "amountCents", status)
       VALUES ('fnr_h1', 'usr_a', 1, 'env_p1', 'task', 'tsk_1', 5000, 'approved'),
              ('fnr_h2', 'usr_a', 1, 'env_p1', 'task', 'tsk_1', 8000, 'approved')
     `);
 
     // 8. Retour unique par (envelopeId, sourceType, sourceId).
     await c.query(`
-      INSERT INTO "FN_envelope_returns" (id, user_id, revision, "envelopeId", "sourceType", "sourceId", label, "amountCents", cadence)
+      INSERT INTO "M_envelope_returns" (id, user_id, revision, "envelopeId", "sourceType", "sourceId", label, "amountCents", cadence)
       VALUES ('fnx_1', 'usr_a', 1, 'env_p1', 'task', 'tsk_1', 'Revente', 15000, 'once')
     `);
     await assert.rejects(
       c.query(`
-        INSERT INTO "FN_envelope_returns" (id, user_id, revision, "envelopeId", "sourceType", "sourceId", label, "amountCents", cadence)
+        INSERT INTO "M_envelope_returns" (id, user_id, revision, "envelopeId", "sourceType", "sourceId", label, "amountCents", cadence)
         VALUES ('fnx_2', 'usr_a', 1, 'env_p1', 'task', 'tsk_1', 'Doublon', 5000, 'once')
       `),
-      (err) => err.code === '23505' && err.constraint === 'FN_envelope_returns_source_uniq',
+      (err) => err.code === '23505' && err.constraint === 'M_envelope_returns_source_uniq',
     );
 
     const { rows: orphelins } = await c.query('SELECT * FROM "M_VIEW_orphelins"');
@@ -266,7 +266,7 @@ test('FN_ F1/F5 · rechargerDepuis migre directement une sauvegarde pre-F1 vers 
   });
 
   await avecClient(neuve.url, async (c) => {
-    const { rows: envs } = await c.query('SELECT id, "targetType", "funderId", "amountCents", "fundingSource", "taskCostMode", "hourlyRateCents", essential, status FROM "FN_envelopes" ORDER BY id');
+    const { rows: envs } = await c.query('SELECT id, "targetType", "funderId", "amountCents", "fundingSource", "taskCostMode", "hourlyRateCents", essential, status FROM "M_envelopes" ORDER BY id');
     assert.deepEqual(envs, [
       { id: 'env_fin', targetType: 'coreProject', funderId: 'bud_life', amountCents: '200000', fundingSource: 'cycle', taskCostMode: 'time-spent', hourlyRateCents: '3500', essential: true, status: 'active' },
       { id: 'env_solo', targetType: 'coreProject', funderId: null, amountCents: null, fundingSource: 'cycle', taskCostMode: 'time-left', hourlyRateCents: null, essential: false, status: 'active' },
@@ -285,13 +285,13 @@ test('FN_ F1/F5 · rechargerDepuis migre directement une sauvegarde pre-F1 vers 
       { id: 'tsk_b', allocatedShareCents: '30000', effectiveSpentCents: '7500', budgetGaugeCents: '22500' },
     ]);
 
-    const { rows: [ovr] } = await c.query('SELECT id, "envelopeId", "requestId", "requesterType", "requesterId", "amountCents", status, reason FROM "FN_envelope_overruns"');
+    const { rows: [ovr] } = await c.query('SELECT id, "envelopeId", "requestId", "requesterType", "requesterId", "amountCents", status, reason FROM "M_envelope_overruns"');
     assert.deepEqual(ovr, { id: 'fno_1', envelopeId: 'env_fin', requestId: 'fnr_1', requesterType: 'task', requesterId: 'tsk_a', amountCents: '25000', status: 'pending', reason: 'ventilation' });
 
-    const { rows: [req] } = await c.query('SELECT id, "envelopeId", "overrunId", "requesterType", "requesterId", "amountCents", status FROM "FN_envelope_requests"');
+    const { rows: [req] } = await c.query('SELECT id, "envelopeId", "overrunId", "requesterType", "requesterId", "amountCents", status FROM "M_envelope_requests"');
     assert.deepEqual(req, { id: 'fnr_1', envelopeId: 'env_fin', overrunId: 'fno_1', requesterType: 'task', requesterId: 'tsk_a', amountCents: '80000', status: 'awaiting-life' });
 
-    const { rows: [ret] } = await c.query('SELECT "envelopeId", "sourceType", "sourceId", label, "amountCents", cadence FROM "FN_envelope_returns"');
+    const { rows: [ret] } = await c.query('SELECT "envelopeId", "sourceType", "sourceId", label, "amountCents", cadence FROM "M_envelope_returns"');
     assert.deepEqual(ret, { envelopeId: 'env_fin', sourceType: 'task', sourceId: 'tsk_a', label: 'Prime énergie', amountCents: '40000', cadence: 'once' });
 
     const { rows: recus } = await c.query('SELECT id, "createdObjects", result FROM "SY_creation_requests" ORDER BY id');
@@ -321,10 +321,10 @@ test('FN_ F1/F5 · rechargerDepuis migre directement une sauvegarde pre-F1 vers 
   // 4. Idempotence : un second rechargement (F5 → F5) copie les tables FN_* à l'identique sans relancer le backfill.
   const cr2 = await installer(seconde.url, { recharger: (client, plan) => rechargerDepuis(neuve.url, client, plan) });
   assert.equal(cr2.garantiesNonValidees, 0);
-  assert.equal(cr2.recharge.financement, undefined, 'pas de second backfill quand FN_envelopes existe déjà');
+  assert.equal(cr2.recharge.financement, undefined, 'pas de second backfill quand M_envelopes existe déjà');
   assert.equal(cr2.recharge.tablesMigrees, undefined);
   assert.equal(cr2.recharge.colonnesMigrees, undefined);
-  assert.equal(cr2.recharge.tables.find((x) => x.table === 'FN_envelopes').lignes, 2);
+  assert.equal(cr2.recharge.tables.find((x) => x.table === 'M_envelopes').lignes, 2);
 });
 
 test('FN_ F5 · rechargement F4 → F5 retire proprement les doublons tout en bloquant toute autre perte de colonne', async (t) => {
@@ -344,7 +344,7 @@ test('FN_ F5 · rechargement F4 → F5 retire proprement les doublons tout en bl
       INSERT INTO \"M_store\" (key, value) VALUES ('schemaVersion', '"socle-store/0.6"'), ('migrations', '[]');
       INSERT INTO "SY_users" (id, user_id, revision, label, "userType")
       VALUES ('usr_1', 'usr_1', 1, 'Alex', 'individuel');
-      INSERT INTO "FN_envelopes" (id, user_id, revision, "targetType", "fundingSource", "amountCents", "allocationDate", status)
+      INSERT INTO "M_envelopes" (id, user_id, revision, "targetType", "fundingSource", "amountCents", "allocationDate", status)
       VALUES ('env_1', 'usr_1', 2, 'coreProject', 'cycle', 120000, '2026-11-01', 'active');
       INSERT INTO "MP_core_projects" (id, user_id, revision, title, "envelopeId", "envelopeAmountCents")
       VALUES ('prj_1', 'usr_1', 2, 'Terrasse', 'env_1', 120000);
@@ -352,7 +352,7 @@ test('FN_ F5 · rechargement F4 → F5 retire proprement les doublons tout en bl
       VALUES ('bud_1', 'usr_1', 2, 'standard', 'Terrasse', 'prj_1', 120000, '2026-11-01', 'cycle');
       INSERT INTO "MP_project_overruns" (id, user_id, revision, data_id, kind, "userId", data_revision, "budgetId", "amountCents", status, reason)
       VALUES ('ovr_old', 'usr_1', 1, 'ovr_old', 'projectOverrun', 'usr_1', 1, 'bud_1', 10000, 'billed', 'reglement');
-      INSERT INTO "FN_envelope_overruns" (id, user_id, revision, "envelopeId", "amountCents", status, reason)
+      INSERT INTO "M_envelope_overruns" (id, user_id, revision, "envelopeId", "amountCents", status, reason)
       VALUES ('fno_old', 'usr_1', 1, 'env_1', 10000, 'billed', 'reglement');
     `);
   });
@@ -363,8 +363,8 @@ test('FN_ F5 · rechargement F4 → F5 retire proprement les doublons tout en bl
   assert.deepEqual(cr.recharge.laissees, []);
   assert.deepEqual(cr.recharge.tablesMigrees.map((x) => x.table).sort(), ['MP_project_overruns', 'MP_task_budget_requests']);
   assert.ok(cr.recharge.colonnesMigrees.includes('MB_budgets.allocationCents'));
-  assert.equal(cr.recharge.tables.find((x) => x.table === 'FN_envelopes').lignes, 1);
-  assert.equal(cr.recharge.tables.find((x) => x.table === 'FN_envelope_overruns').lignes, 1);
+  assert.equal(cr.recharge.tables.find((x) => x.table === 'M_envelopes').lignes, 1);
+  assert.equal(cr.recharge.tables.find((x) => x.table === 'M_envelope_overruns').lignes, 1);
 
   // 2. Garde-fou maintenu : une colonne non listée dans la migration qui porte une valeur arrête toujours le rechargement.
   await avecClient(f4.url, async (c) => {

@@ -29,7 +29,7 @@ const details = [
     lignes: 'CROSS JOIN LATERAL jsonb_each_text(l.valeur) s',
   },
   {
-    parent: 'FN_envelopes', champ: 'abandonment', table: 'FN_abandons', type: 'object',
+    parent: 'M_envelopes', champ: 'abandonment', table: 'FN_abandons', type: 'object',
     colonnes: `
       PRIMARY KEY (parent_id),
       ${colonnes},
