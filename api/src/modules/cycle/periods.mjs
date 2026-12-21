@@ -9,6 +9,7 @@ const MONTHS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'aoû
 const MONTHS_LONG = ['Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'];
 
 import { today } from '../../socle/clock.mjs';
+import { PREDICATS_ETATS } from '../../../../shared/etats.mjs';
 
 export { today };
 
@@ -94,7 +95,7 @@ export function periodByKey(key, anchorDay) {
  * (celle d'aujourd'hui, ou la première si le cycle commence plus tard).
  */
 export function cycleBounds(cycle, now = today()) {
-  if (cycle?.state !== 'active') return null;
+  if (!PREDICATS_ETATS.estCycleActif(cycle?.state)) return null;
   const first = periodContaining(cycle.startDate, cycle.anchorDay);
   const current = now < cycle.startDate ? first : periodContaining(now, cycle.anchorDay);
   return { first, current, count: cycleRankOf(current, first.index) };

@@ -17,6 +17,8 @@ import { cents } from './format.mjs';
 import { frozenSavingsTargetOf } from './composition.mjs';
 import { centsInsecables, nombre } from '../../socle/format-chiffres.mjs';
 import { calcul } from '../../socle/calc/catalogue/index.mjs';
+import { ETATS } from '../../../../shared/etats.mjs';
+import { CODES_LISTES } from '../../../../shared/listes.mjs';
 
 export const BILAN_VERSION = 1;
 const RESULT = 'bpm.resultatPeriode';
@@ -190,7 +192,7 @@ export function createBilans(socle, h, reads) {
       add('projects', 'neutral', 'Ce que les projets ont coûté au cycle', `${eur(p.projectsCents)} réglés pour vos projets de la vie${share !== null && share !== undefined ? ` (${num(share)} % du dépensé)` : ''}${top ? `, dont ${eur(top.paidCents)} pour « ${top.name} »` : ''}. Sans eux, le patrimoine aurait reçu ${eur(p.projectsCents)} de plus.`);
     }
     if (p.withdrawnCents) {
-      const top = f.projects.filter((x) => x.fundingSource === 'patrimoine').sort((x, y) => y.paidCents - x.paidCents)[0];
+      const top = f.projects.filter((x) => x.fundingSource === ETATS.source.patrimoine).sort((x, y) => y.paidCents - x.paidCents)[0];
       add('withdrawal', 'neutral', 'Prélevé sur le patrimoine', `${eur(p.withdrawnCents)} réglés par vos projets hors cycle${top ? `, dont ${eur(top.paidCents)} pour « ${top.name} »` : ''} : ils ne touchent pas au résultat du cycle.`);
     }
     for (const x of f.projects.filter((x) => x.allocatedInPeriod)) add('allocation', 'neutral', 'Enveloppe attribuée', `${x.allocationCents !== null ? eur(x.allocationCents) : 'Une enveloppe'} réservés pour « ${x.name} »${x.allocationDate ? ` le ${x.allocationDate.split('-').reverse().join('/')}` : ''}.`);
@@ -205,14 +207,14 @@ export function createBilans(socle, h, reads) {
     if (f.decisions.sharesGranted || f.decisions.overrunsApproved) add('decisions', 'neutral', 'Décisions de financement', [f.decisions.sharesGranted ? `${f.decisions.sharesGranted} part(s) accordée(s) pour ${eur(f.decisions.sharesGrantedCents)}` : '', f.decisions.overrunsApproved ? `${f.decisions.overrunsApproved} dépassement(s) accordé(s) pour ${eur(f.decisions.overrunsApprovedCents)}` : ''].filter(Boolean).join(' · ') + '.');
     if (f.biggest) add('biggest', 'neutral', 'Plus grosse dépense', `« ${f.biggest.label} », ${eur(f.biggest.cents)}${f.biggest.project ? ` pour le projet « ${f.biggest.project} »` : ''}.`);
     if (final && f.deadlines.unrealizedCount) add('unrealized', 'warning', 'Échéances jamais réglées', `${f.deadlines.unrealizedCount} échéance(s) prévue(s) n’ont pas eu lieu (${signed(f.deadlines.unrealizedCents)} au net).`);
-    if (!final && status !== 'closed' && f.deadlines.openCount) add('open', 'warning', 'Échéances encore ouvertes', `${f.deadlines.openCount} échéance(s) à régler avant la clôture (${signed(f.deadlines.openCents)} au net).`);
+    if (!final && status !== CODES_LISTES['bilans.statut'].closed && f.deadlines.openCount) add('open', 'warning', 'Échéances encore ouvertes', `${f.deadlines.openCount} échéance(s) à régler avant la clôture (${signed(f.deadlines.openCents)} au net).`);
     return out;
   }
 
   /** Le bilan d'une période : enregistré à la clôture, recalculé pour une clôture ancienne, provisoire sinon. */
   function bilanOf(ctx, period) {
     const closure = period.closureId ? socle.om.get(socle.stateOf(ctx), 'closure', period.closureId) : null;
-    if (closure?.bilan) return { ...closure.bilan, status: 'closed', source: 'enregistré', closureId: closure.id, closedAt: closure.createdAt };
+    if (closure?.bilan) return { ...closure.bilan, status: CODES_LISTES['bilans.statut'].closed, source: 'enregistré', closureId: closure.id, closedAt: closure.createdAt };
     return { ...build(ctx, period), status: period.status, source: closure ? 'recalculé' : 'provisoire', closureId: closure?.id ?? null, closedAt: closure?.createdAt ?? null };
   }
 

@@ -5,6 +5,11 @@ export { addDays, today, periodContaining, cycleBounds, dayBefore, indexOfKey, p
 export { cycleFields, assertCycleChange, assertOpenDates, assertClosable } from '../cycle/api.mjs';
 export { projectChecks, periodPaidCents } from './project-analysis.mjs';
 export { CAP_LEVEL_PCT, capLevelOf, isNearCap } from './index.mjs';
+export {
+  STD, costCenterIdOf, standardCostCenterOf, costCenterRefOf,
+  operationRealizedDateOf, operationAccountingDateOf, operationEffectiveDateOf,
+  operationFundingSourceOf, operationPlannedFundingSourceOf, effectiveOperationFundingSourceOf,
+} from './lines.mjs';
 export { capsMapOf } from './structure.mjs';
 // Financement des projets de la vie : chiffres purs et vues, lus par l'application pour ses pages.
 export {

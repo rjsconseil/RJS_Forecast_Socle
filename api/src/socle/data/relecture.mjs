@@ -32,19 +32,30 @@ export function planRelecture({ changes, key, revision, jour, lots, engine }) {
   const [change] = changes;
   if (change.key !== key || revision == null || change.expected !== revision ||
       change.revision !== revision + 1 || change.scalars?.length || change.journalReset) return null;
+  // Privilégie le graphe vivant calculé par PostgreSQL à l'ouverture (`PARAM_procedures` + `outils."FUNC_graphe_sql"`),
+  // avec repli sur le cliché statique (`DEPENDANCES_LECTURES`) pour les tests unitaires sans moteur PG.
+  const depLive = engine.catalogues?.dependancesLectures ?? null;
+  const graphe = depLive?.graphe ?? DEPENDANCES_LECTURES;
+  const connus = depLive?.tablesConnues ?? tablesConnues;
   const noms = engine.screenNames;
-  if (noms?.length !== catalogue.length || new Set(noms).size !== catalogue.length ||
-      !noms.every(n => Object.hasOwn(DEPENDANCES_LECTURES, n) && lots[n] instanceof Map)) return null;
+  const tailleAttendue = depLive ? Object.keys(graphe).length : catalogue.length;
+  if (noms?.length !== tailleAttendue || new Set(noms).size !== tailleAttendue ||
+      !noms.every(n => Object.hasOwn(graphe, n) && lots[n] instanceof Map)) return null;
 
   const tables = new Set();
   for (const [collection] of [...change.upserts, ...change.deletes]) {
     const table = engine.tables.get(collection);
     // Les reçus et le journal sont techniques. Aucune lecture métier ne les consulte.
-    if (collection === 'creationRequests' && table && !tablesConnues.has(table)) continue;
-    if (!tablesConnues.has(table) || table.startsWith('REG_')) return null;
+    if (collection === 'creationRequests' && table && !connus.has(table)) continue;
+    if (!connus.has(table) || table.startsWith('REG_')) return null;
     tables.add(table);
   }
-  const relire = new Set(lecturesAffectees(tables));
+  const relire = new Set();
+  if (depLive) {
+    for (const table of tables) for (const nom of depLive.parTable.get(table) ?? []) relire.add(nom);
+  } else {
+    for (const nom of lecturesAffectees(tables)) relire.add(nom);
+  }
   if (relire.size === noms.length) return null;
   const conserves = Object.fromEntries(noms.filter(n => !relire.has(n)).map(n => [n, lots[n]]));
   return { noms: noms.filter(n => relire.has(n)), conserves };

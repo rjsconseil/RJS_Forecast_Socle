@@ -7,8 +7,9 @@ import { euros } from './format.mjs';
 import { CADENCES } from '../budget/api.mjs';
 import { closuresOf, compositionOf, cycleOf } from './composition.mjs';
 import { ensureCyclePeriods } from './cycle-ids.mjs';
-import { GOAL_TYPES } from '../patrimoine/api.mjs';
+import { GOAL_TYPES, openingStockCentsOf } from '../patrimoine/api.mjs';
 import { today } from '../budget/api.mjs';
+import { ETATS } from '../../../../shared/etats.mjs';
 import { preparationOf, cycleState as cycleStateCalcule, metricContext, closingContract } from './cycle-state.mjs';
 
 /** Commandes et lectures de l'ensemble principal ; `kit` : la portée de BPM et ses services assemblés (index.mjs). */
@@ -121,11 +122,12 @@ export function principalCommands(socle, kit) {
               out.updated.push(rec.id);
               continue;
             }
-            const cadence = oneOf(`entries[${i}].cadence`, e.cadence, ['once', ...CADENCES], 'once');
+            const ponctuelle = ETATS.cadenceRetour.once;
+            const cadence = oneOf(`entries[${i}].cadence`, e.cadence, [ponctuelle, ...CADENCES], ponctuelle);
             let made;
             try {
-              made = cadence === 'once' ? budget.buildOperation(tx, entry) : budget.buildRecurrence(tx, entry, { deferCaps: true });
-              if (cadence !== 'once' && made.direction === 'charge') newCharges.push(made);
+              made = cadence === ponctuelle ? budget.buildOperation(tx, entry) : budget.buildRecurrence(tx, entry, { deferCaps: true });
+              if (cadence !== ponctuelle && made.direction === ETATS.sens.charge) newCharges.push(made);
             } catch (err) {
               // Les champs d'erreur désignent la ligne de l'assistant : entries[i].amount, entries[i].date…
               if (err?.details?.field && !String(err.details.field).startsWith('entries[')) err.details = { ...err.details, field: `entries[${i}].${err.details.field}`, entryIndex: i };
@@ -162,7 +164,7 @@ export function principalCommands(socle, kit) {
       const { userId, comp } = requireComposition(state, ctx);
       const user = om.get(state, 'user', userId);
       const centers = socle.modules.budget.costCentersOf(state, userId);
-      const suggestions = centers.filter((c) => c.standard).map((c) => ({ direction: c.direction, label: c.label, costCenterRef: c.ref, amount: null, cadence: 'monthly' }));
+      const suggestions = centers.filter((c) => c.standard).map((c) => ({ direction: c.direction, label: c.label, costCenterRef: c.ref, amount: null, cadence: ETATS.cadence.monthly }));
       const cycle = cycleOf(state, comp.id);
       const closedPeriods = cycle ? closuresOf(state, cycle.id).length : 0;
       const userTypeLabel = socle.modules.users.userSummary(userId)?.userTypeLabel ?? user.userType;
@@ -206,7 +208,7 @@ export function principalCommands(socle, kit) {
         comparison,
         operations: period ? socle.modules.budget.operationsOf(state, comp.budgetId, { from: period.start, to: period.end }) : [],
         lifeProjects: lifeProjects(state, comp),
-        patrimoine: { id: pat.id, revision: pat.revision, openingStock: euros(pat.openingStockCents), openingDate: pat.openingDate, objective: euros(pat.objectiveCents) },
+        patrimoine: { id: pat.id, revision: pat.revision, openingStock: euros(openingStockCentsOf(pat)), openingDate: pat.openingDate, objective: euros(pat.objectiveCents) },
       };
     },
 

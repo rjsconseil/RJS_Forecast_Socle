@@ -9,6 +9,7 @@ import { cents, euros, stockApres } from './format.mjs';
 import { awaitingClosure, LOCK_PARAMETER, lockMessage } from './closing.mjs';
 import { clePeriode } from './lectures.mjs';
 import { cycleBounds, cycleIdOf, dayBefore, periodAfterKey, periodByKey, periodsPage, today } from '../budget/api.mjs';
+import { PREDICATS_ETATS } from '../../../../shared/etats.mjs';
 
 
 /**
@@ -21,7 +22,7 @@ import { cycleBounds, cycleIdOf, dayBefore, periodAfterKey, periodByKey, periods
  * un Patrimoine, une composition et une liaison de cycle. Rien n'est créé pendant un diagnostic.
  */
 export function preparationOf(state, userId) {
-  const lifes = objectsWith(state.budgets, 'userId', userId).filter((b) => b.role === 'life');
+  const lifes = objectsWith(state.budgets, 'userId', userId).filter((b) => PREDICATS_ETATS.estBudgetDeVie(b.role));
   const pats = objectsWith(state.patrimoines, 'userId', userId);
   const comps = objectsWith(state.bpmCompositions, 'userId', userId);
   const cycles = comps.length === 1 ? objectsWith(state.cycleLinks, 'bpmCompositionId', comps[0].id) : [];

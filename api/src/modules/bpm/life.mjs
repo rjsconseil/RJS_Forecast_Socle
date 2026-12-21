@@ -12,6 +12,9 @@ import { isNearCap } from '../budget/api.mjs';
 import { jaugesOf, seuilOf } from '../../socle/seuils.mjs';
 import { centerRefOf, essentialRefsOf, ESSENTIALS_PARAMETER, NATURE_LABEL, natureOf } from './natures.mjs';
 import { addDays, today } from '../budget/api.mjs';
+import { isRequestPending } from '../financement/api.mjs';
+import { openingStockCentsOf } from '../patrimoine/api.mjs';
+import { ETATS } from '../../../../shared/etats.mjs';
 import { cents } from './format.mjs';
 import { calcul } from '../../socle/calc/catalogue/index.mjs';
 import { parcoursOf } from './parcours.mjs';
@@ -84,7 +87,7 @@ export function createLife(socle, h, reads, projects, calendar = () => socle.mod
     // ---------- volet 1 : cycle en cours ----------
     const expected = f('bpm.soldeAttendu');
     const initialBudgetCents = f('bpm.resultatPrevu');
-    const incomes = planned.filter((l) => l.direction === 'income');
+    const incomes = planned.filter((l) => l.direction === ETATS.sens.income);
     const closure = period ? closures.find((c) => c.periodKey === period.key) ?? null : null;
     const unrealized = planned.filter((l) => !l.settled && l.status === 'unrealized');
     const toCloseCount = cs ? cy?.toCloseCount ?? 0 : 0;
@@ -166,13 +169,13 @@ export function createLife(socle, h, reads, projects, calendar = () => socle.mod
     );
 
     // ---------- volets 2 et 3 : charges indispensables et courantes ----------
-    const chargeCenters = budget().costCentersOf(state, userId).filter((c) => c.direction === 'charge');
+    const chargeCenters = budget().costCentersOf(state, userId).filter((c) => c.direction === ETATS.sens.charge);
     const bt = reads.budgetType(ctx);
     const directives = Object.fromEntries(reads.directives(ctx).items.map((i) => [i.key, i]));
     const totalPaid = f('bpm.charges');
 
     function natureBlock(n) {
-      const isN = (l) => l.direction === 'charge' && natureOf(l, essentials) === n;
+      const isN = (l) => l.direction === ETATS.sens.charge && natureOf(l, essentials) === n;
       const centers = chargeCenters.filter((c) => essentials.has(c.ref) === (n === 'indispensable'));
       const plannedLines = planned.filter(isN);
       const openLines = plannedLines.filter((l) => OPEN.includes(l.status));
@@ -295,7 +298,7 @@ export function createLife(socle, h, reads, projects, calendar = () => socle.mod
     }));
     const life = ov.life;
     // Une demande de part « en attente du projet de vie » est déjà présente comme dépassement à autoriser : comptée une fois.
-    const taskRequests = life.taskRequests.filter((x) => x.status === 'pending');
+    const taskRequests = life.taskRequests.filter(isRequestPending);
     const unfundedCount = list.filter((p) => !p.regime).length;
     const projectsBlock = {
       key: 'projets',
@@ -399,7 +402,7 @@ export function createLife(socle, h, reads, projects, calendar = () => socle.mod
       objectiveCents: pat.objectiveCents ?? null,
       progressPct: figures['bpm.progressionObjectif']?.value ?? null,
       remainingCents: pat.objectiveCents === null || pat.objectiveCents === undefined ? null : f('bpm.resteObjectif'),
-      openingStockCents: pat.openingStockCents ?? null,
+      openingStockCents: openingStockCentsOf(pat),
       openingDate: pat.openingDate ?? null,
       capitalizedCents: totals?.cumulativeCents ?? 0,
       capitalizationCount: closures.length,

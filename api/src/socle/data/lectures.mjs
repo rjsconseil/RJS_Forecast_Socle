@@ -18,7 +18,7 @@
 //   socle.lecture(state, 'monthly').toutes()                toutes les lignes (Map clé → ligne)
 import { DomainError } from '../errors.mjs';
 import { lotsDe as lotsDeLEtat } from './screen-data.mjs';
-import { currentRuntime } from '../runtime-context.mjs';
+import { currentModuleScope, currentRuntime } from '../runtime-context.mjs';
 
 const VIDE = Object.freeze([]);
 
@@ -33,16 +33,41 @@ function grouper(lignes, champ) {
 }
 
 /**
- * Catalogue des lectures déclarées par les modules.
+ * Catalogue des lectures déclarées par les modules, enrichi des consommations déclarées par les modules consommateurs
+ * (`consommationsLectures`). Contrôle P1 : un module ne peut consommer que ses propres lectures ou celles d'une
+ * dépendance déclarée dans `dependsOn`.
  * @param {Array<{ module: string, nom: string, cle: string, pages?: string[] }>} declarations
+ * @param {Array<{ module: string, nom: string, pages?: string[] }>} [consommations]
+ * @param {import('../registry.mjs').Registry | null} [registry]
  */
-export function createLectures(declarations) {
-  const catalogue = new Map();
+export function createLectures(declarations, consommations = [], registry = null) {
+  const pagesParNom = new Map();
+  const defs = new Map();
   for (const d of declarations) {
     if (!/^[a-zA-Z]+$/.test(d.nom ?? '')) throw new Error(`Lecture nommée invalide : ${d.nom}`);
-    if (catalogue.has(d.nom)) throw new Error(`Lecture nommée déclarée deux fois : ${d.nom} (${catalogue.get(d.nom).module}, ${d.module})`);
+    if (defs.has(d.nom)) throw new Error(`Lecture nommée déclarée deux fois : ${d.nom} (${defs.get(d.nom).module}, ${d.module})`);
     if (typeof d.cle !== 'string') throw new Error(`Lecture ${d.nom} : la clé est obligatoire.`);
-    catalogue.set(d.nom, Object.freeze({ ...d, pages: Object.freeze([...(d.pages ?? [])]) }));
+    defs.set(d.nom, d);
+    pagesParNom.set(d.nom, new Set(d.pages ?? []));
+  }
+  for (const c of consommations ?? []) {
+    const def = defs.get(c.nom);
+    if (!def) throw new Error(`Consommation de lecture inconnue par ${c.module} : ${c.nom}`);
+    if (registry && c.module !== def.module) {
+      const mod = registry.modules.get(c.module);
+      const deps = mod?.dependsOn ?? [];
+      if (!deps.includes(def.module)) {
+        throw new DomainError('LAYER_VIOLATION', `Sens unique : ${c.module} déclare consommer la lecture « ${c.nom} » (${def.module}) sans dépendre de ${def.module}.`, {
+          principle: 'P1', module: c.module, target: def.module, lecture: c.nom,
+        });
+      }
+    }
+    const pages = pagesParNom.get(c.nom);
+    for (const p of c.pages ?? []) pages.add(p);
+  }
+  const catalogue = new Map();
+  for (const [nom, d] of defs) {
+    catalogue.set(nom, Object.freeze({ ...d, pages: Object.freeze([...pagesParNom.get(nom)]) }));
   }
 
   function lecture(state, nom) {
@@ -83,9 +108,12 @@ export function createLectures(declarations) {
 
 /**
  * La lecture nommée du socle en cours, pour les règles qui ne reçoivent que l'état (ex. financement des projets) :
- * même chose que `socle.lecture(state, nom)`.
+ * applique la portée P1 du module actif (`currentModuleScope().lecture`) lorsque l'appel provient d'un service,
+ * d'une route, d'une extension ou d'un contrôle de module ; sinon `socle.lecture` (tests directs hors portée).
  */
 export function lectureEnVigueur(state, nom) {
+  const scope = currentModuleScope();
+  if (scope) return scope.lecture(state, nom);
   const lire = currentRuntime()?.lecture;
   if (!lire) throw new Error(`Lecture ${nom} hors du contexte d'un socle.`);
   return lire(state, nom);

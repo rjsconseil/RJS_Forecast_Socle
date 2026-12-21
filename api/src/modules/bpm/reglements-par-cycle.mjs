@@ -8,8 +8,10 @@
 import { entierDAdresse } from '../../socle/validation.mjs';
 import { agregat } from '../../socle/calc/catalogue/index.mjs';
 import { periodByIndex, sum } from '../budget/api.mjs';
+import { ETATS } from '../../../../shared/etats.mjs';
+import { CODES_LISTES } from '../../../../shared/listes.mjs';
 
-export const SOURCES_DE_FINANCEMENT = ['cycle', 'patrimoine'];
+export const SOURCES_DE_FINANCEMENT = [ETATS.source.cycle, ETATS.source.patrimoine];
 const CYCLES_PAR_DEFAUT = 3;
 const CYCLES_MAX = 12;
 
@@ -50,8 +52,8 @@ export function totauxDesReglements(sources, enCours) {
     allocationCents: agregat('financement.sommeDesEnveloppes', lignes),
     remainingCents: sum(lignes, (r) => r.remainingCents ?? 0),
     // Réglé au cycle en cours : sur le budget (compte dans le résultat du cycle) ou prélevé sur le patrimoine.
-    periodPaidCents: regleEnCours('cycle'),
-    wealthChargeCents: regleEnCours('patrimoine'),
+    periodPaidCents: regleEnCours(ETATS.source.cycle),
+    wealthChargeCents: regleEnCours(ETATS.source.patrimoine),
     depassementCents: sum(lignes.filter((r) => r.depassement), (r) => -r.remainingCents),
   };
 }
@@ -76,12 +78,12 @@ export function createReglementsParCycle(socle, h, reads, projects) {
     const affiches = rangsAffiches(cs.first.index, cs.current.index, n);
     const cycles = affiches.rangs.map((i) => {
       const p = cs.decorate(periodByIndex(i, cycle.anchorDay));
-      return vue(p, i === cs.current.index ? 'en-cours' : p.status === 'closed' ? 'clos' : 'a-cloturer');
+      return vue(p, i === cs.current.index ? 'en-cours' : p.status === CODES_LISTES['bilans.statut'].closed ? 'clos' : 'a-cloturer');
     });
     const prochain = vue(cs.decorate(periodByIndex(affiches.suivant, cycle.anchorDay)), 'prevu');
     // Échéances des projets pas encore réglées, prévues au cycle suivant.
     const aVenir = reads.projectFlows(ctx, { source: 'all', until: prochain.end }).pending
-      .filter((l) => l.direction === 'charge' && l.plannedDate >= prochain.start && l.plannedDate <= prochain.end);
+      .filter((l) => l.direction === ETATS.sens.charge && l.plannedDate >= prochain.start && l.plannedDate <= prochain.end);
 
     const reglements = socle.lecture(state, 'reglementsCycles');
     const ov = projects.overview(ctx);
@@ -92,7 +94,7 @@ export function createReglementsParCycle(socle, h, reads, projects) {
       if (!b) continue;
       // Règlements validés du projet par source et par cycle (date d'imputation) : calculés par la base.
       const regle = (s, k) => reglements.get(`${b.id}|${s}|${k}`)?.paidCents ?? 0;
-      const source = fig.fundingSource ?? 'cycle';
+      const source = fig.fundingSource ?? ETATS.source.cycle;
       for (const s of SOURCES_DE_FINANCEMENT) {
         const prevu = aVenir.filter((l) => l.budgetId === b.id && l.fundingSource === s);
         const colonnes = [

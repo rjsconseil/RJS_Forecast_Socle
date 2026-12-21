@@ -1,6 +1,7 @@
 // Calendrier : dates en texte AAAA-MM-JJ (UTC) et répétitions (n-ième date, alignement, dates d'une répétition).
 import { isCalendarDate } from '../../socle/validation.mjs';
 import { CADENCES } from './constants.mjs';
+import { ETATS } from '../../../../shared/etats.mjs';
 
 // ---------- dates ----------
 
@@ -26,8 +27,8 @@ export const daysInMonth = (y, m) => utc(y, m + 1, 0).getUTCDate();
 export function nthDate(first, cadence, n) {
   const [y, m, d] = parts(first);
   if (cadence === 'daily') return iso(utc(y, m - 1, d + n));
-  if (cadence === 'weekly') return iso(utc(y, m - 1, d + 7 * n));
-  const months = m - 1 + n * (cadence === 'yearly' ? 12 : 1);
+  if (cadence === ETATS.cadence.weekly) return iso(utc(y, m - 1, d + 7 * n));
+  const months = m - 1 + n * (cadence === ETATS.cadence.yearly ? 12 : 1);
   const year = y + Math.floor(months / 12);
   const month = months - Math.floor(months / 12) * 12;
   return iso(utc(year, month, Math.min(d, daysInMonth(year, month))));
@@ -48,10 +49,10 @@ export function startRank(first, cadence, from) {
   if (from <= first) return 0;
   const days = dayNumber(from) - dayNumber(first);
   if (cadence === 'daily') return Math.max(0, days - 1);
-  if (cadence === 'weekly') return Math.max(0, Math.floor(days / 7) - 1);
+  if (cadence === ETATS.cadence.weekly) return Math.max(0, Math.floor(days / 7) - 1);
   const [fy, fm] = parts(first);
   const [y, m] = parts(from);
-  return Math.max(0, Math.floor(((y - fy) * 12 + (m - fm)) / (cadence === 'yearly' ? 12 : 1)) - 1);
+  return Math.max(0, Math.floor(((y - fy) * 12 + (m - fm)) / (cadence === ETATS.cadence.yearly ? 12 : 1)) - 1);
 }
 
 /**

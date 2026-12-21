@@ -2,6 +2,7 @@
 import { money, nombreSaisi } from '../../socle/validation.mjs';
 import { NATURES } from './natures.mjs';
 import { listeSysteme } from '../../socle/listes-systeme.mjs';
+import { ETATS } from '../../../../shared/etats.mjs';
 
 export const RESULT = 'bpm.resultatPeriode';
 export const SUMMARY_KEYS = ['bpm.revenus', 'bpm.charges', RESULT, 'bpm.resteARecevoir', 'bpm.resteAPayer', 'bpm.soldeAttendu', 'bpm.resultatPrevu', 'bpm.tauxEpargne', 'bpm.patrimoineConstitue', 'bpm.patrimoineDisponible', 'bpm.patrimoineFinPeriode', 'bpm.progressionObjectif', 'bpm.resteObjectif'];
@@ -15,7 +16,7 @@ export const SCOPE_LABELS = {
   [WITH_PROJECTS]: 'Quotidien et projets de la vie',
 };
 
-export const sign = (direction) => (direction === 'income' ? 1 : -1);
+export const sign = (direction) => (direction === ETATS.sens.income ? 1 : -1);
 
 /** Montant venant d'une adresse (texte « 12,50 » ou « 12.50 ») : converti à la frontière, puis validé en centimes. */
 export const queryMoney = (field, value, opts) => money(field, nombreSaisi(value), opts);

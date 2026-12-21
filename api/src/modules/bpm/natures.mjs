@@ -6,6 +6,8 @@
 // toute autre charge du budget de vie est « courante ». Une entrée n'a pas de nature.
 import { fail } from '../../socle/errors.mjs';
 import { listeSysteme } from '../../socle/listes-systeme.mjs';
+import { costCenterRefOf, STD } from '../budget/api.mjs';
+import { ETATS, PREDICATS_ETATS } from '../../../../shared/etats.mjs';
 
 export const NATURES = ['indispensable', 'courante', 'projet'];
 export const NATURE_LABEL = listeSysteme('charges.nature');
@@ -15,11 +17,11 @@ export const DEFAULT_ESSENTIALS = ['std:logement', 'std:alimentation', 'std:tran
 export const essentialRefsOf = (socle, state) => new Set(socle.parameters.value(state, ESSENTIALS_PARAMETER));
 
 /** Référence du centre d'une ligne : centre personnalisé (ID) ou centre standard (`std:<clé>`). */
-export const centerRefOf = (l) => l.costCenterRef ?? l.costCenterId ?? (l.standardCostCenter ? `std:${l.standardCostCenter}` : null);
+export const centerRefOf = (l) => l.costCenterRef ?? costCenterRefOf(l);
 
 export function natureOf(line, essentials) {
-  if (line.direction !== 'charge') return null;
-  if (line.special || line.projectCharge || line.budgetRole === 'standard') return 'projet';
+  if (line.direction !== ETATS.sens.charge) return null;
+  if (line.special || line.projectCharge || PREDICATS_ETATS.estBudgetDeProjet(line.budgetRole)) return 'projet';
   return essentials.has(centerRefOf(line)) ? 'indispensable' : 'courante';
 }
 
@@ -37,9 +39,9 @@ export const essentialsParameter = {
     if (new Set(value).size !== value.length) fail('VALIDATION', 'Chaque centre n’apparaît qu’une fois.');
     for (const ref of value) {
       if (typeof ref !== 'string') fail('VALIDATION', 'Chaque centre est une référence texte (std:<clé> ou ID).', { ref });
-      const center = ref.startsWith('std:') ? standards.find((c) => `std:${c.key}` === ref) : socle.om.get(state, 'costCenter', ref);
+      const center = ref.startsWith(STD) ? standards.find((c) => `${STD}${c.key}` === ref) : socle.om.get(state, 'costCenter', ref);
       if (!center) fail('VALIDATION', `Centre inconnu : ${ref}.`, { ref });
-      if (center.direction !== 'charge') fail('VALIDATION', `Le centre ${ref} concerne les revenus : seule une charge peut être indispensable.`, { ref });
+      if (center.direction !== ETATS.sens.charge) fail('VALIDATION', `Le centre ${ref} concerne les revenus : seule une charge peut être indispensable.`, { ref });
     }
   },
 };

@@ -5,6 +5,7 @@
 import { fail } from '../errors.mjs';
 import { evaluate, parseFormula, referencesOf, substitute } from './formula.mjs';
 import { nombre } from '../format-chiffres.mjs';
+import { currentRuntime } from '../runtime-context.mjs';
 
 export const METRIC_PARAM_PREFIX = 'metric.';
 /** Nom affiché d'une métrique : paramètre administré `metric-label.<clé>` (Réglage du site › Calculs de base). */
@@ -121,13 +122,14 @@ export class MetricEngine {
       return inputs.get(name).value;
     };
     const raw = evaluate(ast, resolve);
-    const value = raw === null ? null : roundTo(raw, def.decimals);
+    const decimals = currentRuntime()?.catalogues?.formulesOrigine?.get(key)?.decimales ?? def.decimals;
+    const value = raw === null ? null : roundTo(raw, decimals);
     const fmt = (v) => (v === null ? 'inconnu' : fmtNumber.format(v));
     const result = {
       key,
       label: this.labelOf(ctx.state, key),
       unit: def.unit,
-      decimals: def.decimals,
+      decimals,
       description: def.description ?? null,
       module: def.module,
       value,

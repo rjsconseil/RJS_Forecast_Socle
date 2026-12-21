@@ -4,9 +4,24 @@ import { occurrenceDates, occurrenceKey } from './recurrence.mjs';
 import { fenetreEcheances, occurrencesReglees, sommesDe } from './lectures.mjs';
 import { indexBy, positions } from '../../socle/indexes.mjs';
 import { agregat, calcul } from '../../socle/calc/catalogue/index.mjs';
+import { ETATS, PREDICATS_ETATS } from '../../../../shared/etats.mjs';
 
 export const STD = 'std:';
 const toEuros = (cents) => (cents === null || cents === undefined ? null : cents / 100);
+
+// Accesseurs canoniques des champs transverses de `MQ_operations` / `MB_recurrences` / `MB_budget_caps` (Lot B.4).
+export const costCenterIdOf = (entry) => entry?.costCenterId ?? null;
+export const standardCostCenterOf = (entry) => entry?.standardCostCenter ?? null;
+export const costCenterRefOf = (entry) =>
+  entry?.costCenterRef ?? entry?.costCenterId ?? (entry?.standardCostCenter ? STD + entry.standardCostCenter : null);
+export const operationRealizedDateOf = (op) => op?.realizedDate ?? null;
+export const operationAccountingDateOf = (op) => op?.accountingDate ?? op?.realizedDate ?? null;
+export const operationEffectiveDateOf = (op) =>
+  (PREDICATS_ETATS.estMouvementRegle(op?.status) ? (operationAccountingDateOf(op) ?? op?.date ?? null) : (op?.date ?? null));
+export const operationFundingSourceOf = (op) => op?.fundingSource ?? null;
+export const operationPlannedFundingSourceOf = (op) => op?.plannedFundingSource ?? null;
+export const effectiveOperationFundingSourceOf = (op, fallback = null) =>
+  op?.fundingSource ?? op?.plannedFundingSource ?? fallback;
 
 export const lineOfOperation = (o) => ({
   id: o.id,
@@ -21,13 +36,13 @@ export const lineOfOperation = (o) => ({
   label: o.label,
   plannedDate: o.date,
   plannedCents: o.amountCents,
-  realizedDate: o.realizedDate,
-  accountingDate: o.accountingDate ?? o.realizedDate,
-  fundingSource: o.fundingSource ?? o.plannedFundingSource ?? null,
+  realizedDate: operationRealizedDateOf(o),
+  accountingDate: operationAccountingDateOf(o),
+  fundingSource: effectiveOperationFundingSourceOf(o),
   realizedCents: o.realizedAmountCents,
-  settled: o.status === 'realized',
-  standardCostCenter: o.standardCostCenter,
-  costCenterId: o.costCenterId,
+  settled: PREDICATS_ETATS.estMouvementRegle(o.status),
+  standardCostCenter: standardCostCenterOf(o),
+  costCenterId: costCenterIdOf(o),
   categoryId: o.categoryId ?? null,
   note: o.note ?? null,
   taskId: o.taskId ?? null,
@@ -59,11 +74,11 @@ export const lineOfOccurrence = (r, date) => ({
   plannedDate: date,
   plannedCents: r.amountCents,
   realizedDate: null,
-  fundingSource: r.plannedFundingSource ?? null,
+  fundingSource: operationPlannedFundingSourceOf(r),
   realizedCents: null,
   settled: false,
-  standardCostCenter: r.standardCostCenter,
-  costCenterId: r.costCenterId,
+  standardCostCenter: standardCostCenterOf(r),
+  costCenterId: costCenterIdOf(r),
   categoryId: r.categoryId ?? null,
   note: r.note ?? null,
   taskId: r.taskId ?? null,
@@ -90,8 +105,8 @@ export function budgetLines(state, budgetIds, { from, to, by = 'planned', echean
   };
   const materialized = occurrencesReglees(state);
   for (const o of ofBudgets(state.operations)) {
-    if (o.status === 'cancelled') continue;
-    const d = by === 'planned' ? o.date : o.status === 'realized' ? o.realizedDate : null;
+    if (PREDICATS_ETATS.estMouvementAnnule(o.status)) continue;
+    const d = by === 'planned' ? o.date : PREDICATS_ETATS.estMouvementRegle(o.status) ? operationRealizedDateOf(o) : null;
     if (d && d >= from && d <= to) out.push(lineOfOperation(o));
   }
   if (by === 'planned') {
@@ -137,8 +152,7 @@ export function capLevelOf(capCents, engagedCents, levels = CAP_LEVEL_PCT) {
 }
 
 export function capReport({ centers, caps = {}, categories = [], realized, planned, withLines = false, levels = CAP_LEVEL_PCT }) {
-  const refOf = (l) => l.costCenterId ?? STD + l.standardCostCenter;
-  const charges = (ls) => ls.filter((l) => l.direction === 'charge');
+  const charges = (ls) => ls.filter((l) => l.direction === ETATS.sens.charge);
   const measure = (match, capCents) => {
     const paid = charges(realized).filter(match);
     const toPay = charges(planned).filter((l) => !l.settled && match(l));
@@ -171,8 +185,8 @@ export function capReport({ centers, caps = {}, categories = [], realized, plann
     };
   };
   const centerRows = centers
-    .filter((c) => c.direction === 'charge')
-    .map((c) => ({ ref: c.ref, label: c.label, standard: c.standard, ...measure((l) => refOf(l) === c.ref, caps[c.ref]) }));
+    .filter((c) => c.direction === ETATS.sens.charge)
+    .map((c) => ({ ref: c.ref, label: c.label, standard: c.standard, ...measure((l) => costCenterRefOf(l) === c.ref, caps[c.ref]) }));
   const categoryRows = categories.map((k) => ({
     id: k.id,
     label: k.label,

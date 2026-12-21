@@ -27,6 +27,8 @@ import { COLONNES_TECHNIQUES, COLONNES_TECHNIQUES_DU_JOURNAL, TABLES_DE_BASE } f
 import { CLE_VERSION, versionInstallation } from './version.mjs';
 import { lignesParamEtats, lignesParamTransitions } from '../../shared/etats.mjs';
 import { lignesParamDiagnostics } from '../../shared/diagnostics.mjs';
+import { lignesParamListes } from '../../shared/listes.mjs';
+import { TYPES_DE_PARAMETRE } from '../../api/src/socle/applications.mjs';
 
 const COMMENTAIRE = 'RJS Forecast payload: ';
 const RESERVES = new Set(['data', 'ctid', 'tableoid', 'xmin', 'cmin', 'xmax', 'cmax']);
@@ -88,12 +90,18 @@ export async function planDInstallation({ modules, collections } = {}) {
   let espaceDe = () => null;
   const desModules = new Map();
   const kindDe = new Map();
+  const kindDefDe = new Map();
+  const kindToCollection = new Map();
   utiliserApplications(null);
   const installes = modules ?? (await import('../../api/src/modules/index.mjs')).SOCLE_MODULES;
   const registre = new Registry();
   for (const m of installes) registre.register(m);
   for (const [k, def] of registre.kinds) {
-    if (!kindDe.has(def.collection)) kindDe.set(def.collection, k);
+    kindToCollection.set(k, def.collection);
+    if (!kindDe.has(def.collection)) {
+      kindDe.set(def.collection, k);
+      kindDefDe.set(def.collection, def);
+    }
   }
   if (!liste) {
     utiliserApplications(installes.find((m) => m.id === 'applications')?.applications ?? []);
@@ -108,6 +116,10 @@ export async function planDInstallation({ modules, collections } = {}) {
   const plan = [...new Set([...SYSTEM_COLLECTIONS, ...liste])].map((collection) => {
     const table = tableOf(collection);
     const kind = kindDe.get(collection) ?? null;
+    const kindDef = kindDefDe.get(collection) ?? null;
+    const requiredReferences = kindDef
+      ? new Set(Object.entries(kindDef.references ?? {}).filter(([, ref]) => ref?.required).map(([f]) => f))
+      : null;
     const declarees = declaredColumnsOf(collection);
     for (const [champ, type] of Object.entries(desModules.get(collection) ?? {})) if (!declarees.has(champ)) declarees.set(champ, type);
     const index = declaredIndexesOf(collection);
@@ -115,9 +127,9 @@ export async function planDInstallation({ modules, collections } = {}) {
     const champs = colonnesDe(table, declarees, COLONNES_TECHNIQUES, { kind, entite: true });
     return {
       collection, table, kind, espace: espaceDe(collection), systeme: isSystemOnlyCollection(collection),
-      champs, index,
+      champs, index, requiredReferences,
       businessIndexes: declaredBusinessIndexesOf(collection),
-      foreignKeys: declaredForeignKeysOf(collection, table, champs),
+      foreignKeys: declaredForeignKeysOf(collection, table, champs, kindDef, kindToCollection),
     };
   });
   return decrireEntites(plan);
@@ -240,8 +252,8 @@ export async function poserGaranties(client, plan) {
 const OBJETS = new URL('../objets/', import.meta.url);
 const sql = (nom) => readFileSync(new URL(nom + '.sql', OBJETS), 'utf8');
 // Filtres et règles (fonctions SQL), relations, calculs, contrôles puis échéances : les vues s'appuient sur les
-// filtres et les règles. Les procédures de calcul (08) viennent en dernier : elles s'appuient sur tout le reste.
-export const FICHIERS = ['00-filtres', '00-regles', '01-relations', '02-calculs', '05-controles', '06-echeances', '07-cycles', '08-procedures', '09-reglages', '10-financement-fn', '11-budget', '12-bilans', '13-cloture', '14-projet-de-vie', '15-projets-finances', '16-postes', '17-perspectives', '18-reglements-cycles'];
+// filtres et les règles. Le cadre technique pur (08-procedures) est indépendant des sections métier (08b+).
+export const FICHIERS = ['00-filtres', '00-regles', '01-relations', '02-calculs', '05-controles', '06-echeances', '07-cycles', '08-procedures', '08b-cycles-procedures', '09-reglages', '10-financement-fn', '11-budget', '12-bilans', '13-cloture', '14-projet-de-vie', '15-projets-finances', '16-postes', '17-perspectives', '18-reglements-cycles'];
 // Extension installée seulement quand les tables de l'application autonome Mes projets existent.
 const EXTENSION = '04-application-projets';
 
@@ -282,15 +294,152 @@ export function objetsSql(fichiers = [...FICHIERS, EXTENSION]) {
   return [...new Map(objets.map((o) => [`${o.sorte}:${o.nom}`, o])).values()];
 }
 
-/** Un script ne s'installe que si toutes les tables qu'il lit existent (tables du plan ou créées par les objets). */
-function fichiersInstallables(tables) {
-  const base = FICHIERS.map(sql).join('\n');
-  const disponibles = new Set([...tables, ...Array.from(TABLES_DE_BASE.matchAll(/CREATE TABLE "(\w+)"/g), (m) => m[1]),
-    ...Array.from(base.matchAll(/CREATE (?:TABLE IF NOT EXISTS|OR REPLACE (?:FUNCTION|VIEW|PROCEDURE)) (?:outils\.)?"(\w+)"/g), (m) => m[1])]);
-  const lisible = (script) => [...script.matchAll(/(?:FROM|JOIN|INTO) "(\w+)"/g)].every((m) => disponibles.has(m[1]));
-  // Un site sans les modules dont les objets lisent les tables (ex. sans BPM) : aucun objet, aucune lecture nommée.
-  if (!lisible(base)) return [];
-  return lisible(sql(EXTENSION)) ? [...FICHIERS, EXTENSION] : FICHIERS;
+/** Types de réglages simples peuplés dans `PARAM_reglages` (lus par `outils."FUNC_reglage_…"`). */
+const TYPES_LUS_EN_BASE = ['integer', 'number', 'boolean', 'text', 'list'];
+
+const sansCommentaires = (script) => script.replace(/--[^\n]*/g, '');
+
+function objetsCreesPar(script) {
+  const propre = sansCommentaires(script);
+  const crees = new Set();
+  for (const [, nom] of propre.matchAll(/CREATE (?:TABLE IF NOT EXISTS|OR REPLACE (?:FUNCTION|VIEW|PROCEDURE)) ((?:outils\.)?"?\w+"?)/g)) {
+    crees.add(nom.replace(/"/g, ''));
+  }
+  for (const [, nom] of propre.matchAll(/PROC_synchroniser_filtre_etat"\(\s*'(\w+)'/g)) {
+    crees.add(nom);
+  }
+  return crees;
+}
+
+function objetsRequisPar(script, propres = new Set()) {
+  const propre = sansCommentaires(script);
+  const requis = new Set();
+  for (const [, nom] of propre.matchAll(/(?:FROM|JOIN|INTO)\s+"(\w+)"/g)) requis.add(nom);
+  for (const [, nom] of propre.matchAll(/CALL\s+"(\w+)"/g)) requis.add(nom);
+  for (const [, nom] of propre.matchAll(/(?<!outils\.)"((?:FUNC|VIEW|PROC)_[A-Z]+_\w+)"/g)) requis.add(nom);
+  for (const [, nom] of propre.matchAll(/(outils\."\w+")/g)) requis.add(nom.replace(/"/g, ''));
+  for (const [, sec, tr] of propre.matchAll(/PROC_declarer_procedure"\(\s*'PROC_\w+'\s*,\s*'(\w+)'\s*,\s*'(\w+)'/g)) {
+    requis.add(`FUNC_${sec}_${tr}`);
+    requis.add(`FUNC_${sec}_${tr}_entrees`);
+  }
+  for (const nom of propres) requis.delete(nom);
+  return requis;
+}
+
+/**
+ * Installation modulaire fichier par fichier : chaque script SQL ne s'installe que si toutes les tables, vues,
+ * fonctions et procédures qu'il lit existent déjà (dans le plan ou dans un script précédent). Ainsi un site
+ * sans BPM (ex. N1 + N2 uniquement) installe tout le socle technique (`00-*`, `05-controles`, `06-echeances`,
+ * `08-procedures`, `09-reglages`, `10-financement-fn`) sans blocage tout-ou-rien.
+ */
+export function fichiersInstallables(tables) {
+  const disponibles = new Set([
+    ...tables,
+    ...Array.from(TABLES_DE_BASE.matchAll(/CREATE TABLE "(\w+)"/g), (m) => m[1]),
+    'outils.FUNC_version_code',
+  ]);
+  const retenus = [];
+  for (const fichier of [...FICHIERS, EXTENSION]) {
+    const script = sql(fichier);
+    const propres = objetsCreesPar(script);
+    const requis = objetsRequisPar(script, propres);
+    if ([...requis].every((nom) => disponibles.has(nom))) {
+      retenus.push(fichier);
+      for (const nom of propres) disponibles.add(nom);
+    }
+  }
+  return { fichiers: retenus, disponibles };
+}
+
+/**
+ * Peuple les catalogues applicatifs du socle directement à l'installation (`PARAM_formules`, `PARAM_reglages`,
+ * `PARAM_listes`), après l'éventuel rechargement des données (`recharger`) afin de traduire aussi les formules
+ * réglées (`calcul.*` et `metric.*`) présentes dans `REG_parameters`.
+ */
+async function installerCataloguesSocle(client, plan, { modules } = {}) {
+  const installes = modules ?? (await import('../../api/src/modules/index.mjs')).SOCLE_MODULES;
+  const [{ Parameters }, { MetricEngine }, { calculsDeclares }, { requetesDesFormulesDOrigine }, { createRuntimeContext, runIsolated }] = await Promise.all([
+    import('../../api/src/socle/parameters.mjs'),
+    import('../../api/src/socle/calc/metrics.mjs'),
+    import('../../api/src/socle/calc/catalogue/index.mjs'),
+    import('../../api/src/socle/calc/calculs-serveur.mjs'),
+    import('../../api/src/socle/runtime-context.mjs'),
+  ]);
+  const registre = new Registry();
+  for (const m of installes) registre.register(m);
+  const fakeSocle = { registry: registre, lecteurs: [] };
+  const parameters = new Parameters(fakeSocle);
+  const metrics = new MetricEngine(fakeSocle);
+  fakeSocle.parameters = parameters;
+  fakeSocle.metrics = metrics;
+  for (const p of registre.collect('parameters')) parameters.register(p);
+  for (const v of registre.collect('variables')) metrics.registerVariable(v);
+  for (const m of registre.collect('metrics')) metrics.registerMetric(m);
+
+  // Enregistre les paramètres portés par les modules transverses de réglages (`administration`, `applications`),
+  // dans un contexte runtime isolé (sans jamais lire ni altérer un socle déjà ouvert dans le processus).
+  const adminMod = registre.modules.get('administration');
+  if (adminMod?.setup) runIsolated(createRuntimeContext(), () => adminMod.setup(fakeSocle));
+  const appsMod = registre.modules.get('applications');
+  const appListes = [];
+  const appCalculKeys = new Set();
+  for (const a of appsMod?.applications ?? []) {
+    for (const p of a.reglages.parametres) {
+      if (parameters.defs.has(p.key)) continue;
+      parameters.register({
+        key: p.key, module: 'applications', group: p.famille, label: p.label, description: p.description,
+        type: TYPES_DE_PARAMETRE[p.type], default: p.defaut, unit: p.unite ?? undefined,
+        ...(p.min !== undefined ? { min: p.min } : {}), ...(p.max !== undefined ? { max: p.max } : {}),
+        ...(p.type === 'choix' ? { choices: p.valeurs } : {}),
+      });
+    }
+    for (const l of a.reglages.listes) appListes.push(l);
+    for (const c of a.reglages.calculs) appCalculKeys.add(c.key);
+  }
+
+  // 1. PARAM_listes (22 listes du socle + listes d'applications autonomes du plan).
+  const listes = lignesParamListes(appListes);
+  if (listes.length) {
+    await client.query(`INSERT INTO "PARAM_listes" (cle, famille, libelle_liste, ordre_liste, code, libelle, ordre, table_etat, champ_etat, application)
+      SELECT l.cle, l.famille, l.libelle_liste, l.ordre_liste, l.code, l.libelle, l.ordre, l.table_etat, l.champ_etat, l.application
+      FROM jsonb_to_recordset($1::jsonb)
+        AS l(cle text, famille text, libelle_liste text, ordre_liste integer, code text, libelle text, ordre integer, table_etat text, champ_etat text, application text)`,
+    [JSON.stringify(listes)]);
+  }
+
+  // 2. PARAM_reglages (toutes les valeurs simples d'origine, y compris `liste.*` et `aa.*`).
+  const simples = [...parameters.defs.values()]
+    .filter((d) => TYPES_LUS_EN_BASE.includes(d.type))
+    .filter((d) => {
+      const m = /^(?:liste\.)?(aa\.[^.]+\.[^.]+)$/.exec(d.key);
+      if (!m) return true;
+      const appKey = m[1];
+      return (appsMod?.applications ?? []).some((a) =>
+        a.reglages.parametres.some((p) => p.key === appKey) || a.reglages.listes.some((l) => l.key === appKey));
+    });
+  if (simples.length) {
+    await client.query(`INSERT INTO "PARAM_reglages" (cle, type, portee, origine)
+      SELECT r.cle, r.type, r.portee, r.origine
+      FROM jsonb_to_recordset($1::jsonb) AS r(cle text, type text, portee text, origine jsonb)`,
+    [JSON.stringify(simples.map((d) => ({ cle: d.key, type: d.type, portee: d.scope, origine: d.default ?? null })))]);
+  }
+
+  // 3. PARAM_formules (104 calculs serveur + 36 métriques MetricEngine + calculs aa.* + surcharges REG_parameters).
+  const calculsActifs = calculsDeclares().filter((d) => !d.key.startsWith('aa.') || appCalculKeys.has(d.key));
+  const metriquesActives = [...metrics.metrics.values()];
+  const hasRegParams = plan.some((t) => t.table === 'REG_parameters');
+  const reglees = [];
+  if (hasRegParams) {
+    const { rows } = await client.query(`SELECT key, value #>> '{}' AS formule FROM "REG_parameters"
+      WHERE (key LIKE 'calcul.%' OR key LIKE 'metric.%') AND NOT "isDefault"`);
+    for (const r of rows) {
+      const cle = r.key.startsWith('calcul.') ? r.key.slice('calcul.'.length) : r.key.slice('metric.'.length);
+      reglees.push([cle, r.formule]);
+    }
+  }
+  for (const { text, values } of requetesDesFormulesDOrigine(reglees, { calculs: calculsActifs, metriques: metriquesActives })) {
+    await client.query(text, values);
+  }
 }
 
 /**
@@ -298,7 +447,7 @@ function fichiersInstallables(tables) {
  * la base : un seul installateur à la fois la remplace (verrou consultatif jusqu'à la fin de la transaction).
  */
 export async function installerObjets(client, tables, version) {
-  const fichiers = fichiersInstallables(tables);
+  const { fichiers, disponibles } = fichiersInstallables(tables);
   if (!fichiers.length) return;
   await client.query("SELECT pg_advisory_xact_lock(hashtext('base_outils'))");
   const { rows: relations } = await client.query(`SELECT t.collection, r.table_name, r.field_key, r.column_name, r.target_table
@@ -317,10 +466,13 @@ ${fichiers.map(sql).join('\n').replace('/* liens du catalogue */', () => control
   await client.query(`INSERT INTO "PARAM_objets_sql" (nom, sorte, fichier, version, "installeLe")
     SELECT o.nom, o.sorte, o.fichier, $2::text, now() FROM jsonb_to_recordset($1::jsonb) AS o(nom text, sorte text, fichier text)`,
   [JSON.stringify(objetsSql(fichiers)), version]);
-  await client.query(`INSERT INTO "PARAM_lectures" (nom, procedure, parametres, texte, version, "installeLe")
-    SELECT l.nom, l.procedure, l.parametres, l.texte, $2::text, now()
-    FROM jsonb_to_recordset($1::jsonb) AS l(nom text, procedure text, parametres text, texte text)`,
-  [JSON.stringify(lecturesSql()), version]);
+  const lectures = lecturesSql().filter((l) => [...objetsRequisPar(l.texte)].every((nom) => disponibles.has(nom)));
+  if (lectures.length) {
+    await client.query(`INSERT INTO "PARAM_lectures" (nom, procedure, parametres, texte, version, "installeLe")
+      SELECT l.nom, l.procedure, l.parametres, l.texte, $2::text, now()
+      FROM jsonb_to_recordset($1::jsonb) AS l(nom text, procedure text, parametres text, texte text)`,
+    [JSON.stringify(lectures), version]);
+  }
 }
 
 /** Le schéma courant est-il vide (aucune table, vue, séquence) ? */
@@ -352,6 +504,7 @@ export async function installer(url, { modules, collections, recharger } = {}) {
     await installerDetails(client, plan);
     const recharge = recharger ? await recharger(client, plan) : null;
     const garantiesNonValidees = await poserGaranties(client, plan);
+    await installerCataloguesSocle(client, plan, { modules });
     await installerObjets(client, plan.map((t) => t.table), version);
     await client.query('INSERT INTO "PARAM_store" (key, value) VALUES ($1, $2)', [CLE_VERSION, JSON.stringify(version)]);
     await client.query('COMMIT');

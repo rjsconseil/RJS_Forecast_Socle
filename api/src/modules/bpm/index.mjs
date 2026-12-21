@@ -3,7 +3,7 @@
 // clôtures, parcours métier. Chaque chiffre présenté est une métrique dont la formule est
 // administrée (`metric.<clé>`) et dont l'explication remonte jusqu'aux objets sources.
 import { BPM_VARIABLES } from './variables.mjs';
-import { bpmLectures } from './lectures.mjs';
+import { bpmConsommationsLectures, bpmLectures } from './lectures.mjs';
 import { fail } from '../../socle/errors.mjs';
 import { objectsWith } from '../../socle/indexes.mjs';
 import { today } from '../budget/api.mjs';
@@ -28,11 +28,14 @@ import { preparationOf, cycleState as cycleStateCalcule, metricContext, closingC
 import { bpmCompositions, bpmExtensions } from './extensions.mjs';
 import { principalCommands } from './principal.mjs';
 import { bpmInspection } from './inspection.mjs';
+import { ETATS, PREDICATS_ETATS } from '../../../../shared/etats.mjs';
+import { CODES_LISTES } from '../../../../shared/listes.mjs';
 
 export default {
   id: 'bpm',
   // Lectures nommées : chaque lot calculé par la base, déclaré ici (socle/data/lectures.mjs).
   lectures: bpmLectures,
+  consommationsLectures: bpmConsommationsLectures,
   label: 'Budget/Patrimoine Management',
   level: 3,
   dependsOn: ['users', 'core', 'budget', 'patrimoine', 'calendar', 'financement'],
@@ -134,7 +137,7 @@ export default {
     function lifeProjects(state, comp) {
       const core = socle.modules.core;
       return om
-        .list(state, 'budget', (b) => b.role === 'standard' && b.parentBudgetId === comp.budgetId)
+        .list(state, 'budget', (b) => PREDICATS_ETATS.estBudgetDeProjet(b.role) && b.parentBudgetId === comp.budgetId)
         .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
         .map((b) => {
           const s = core.projectSummary(state, b.coreProjectId);
@@ -195,7 +198,7 @@ export default {
 
     function closingOf(state, userId, period, cs) {
       if (!period) return { possible: false, reason: 'Cycle à configurer', preview: null };
-      if (period.status === 'closed') return { possible: false, reason: 'Période déjà close', preview: null };
+      if (period.status === CODES_LISTES['bilans.statut'].closed) return { possible: false, reason: 'Période déjà close', preview: null };
       if (period.status !== 'ended') return { possible: false, reason: `La période n’est pas terminée (fin le ${period.end})`, preview: null };
       try {
         return { possible: true, reason: null, preview: closingContract(state, userId, socle, period.key).preview };
@@ -286,7 +289,7 @@ export default {
         om.create(tx, 'closureProject', {
           closureId: closure.id,
           rang: idx + 1,
-          fundingSource: p.fundingSource ?? 'cycle',
+          fundingSource: p.fundingSource ?? ETATS.source.cycle,
           budgetId: p.budgetId,
           coreProjectId: p.coreProjectId ?? null,
           name: p.name ?? '',
@@ -343,7 +346,7 @@ export default {
       const userId = om.requireUser(state, ctx);
       const comp = compositionOf(state, userId);
       const cycle = comp ? cycleOf(state, comp.id) : null;
-      const cs = cycle?.state === 'active' ? cycleState(state, cycle) : null;
+      const cs = PREDICATS_ETATS.estCycleActif(cycle?.state) ? cycleState(state, cycle) : null;
       if (!cs) return { phase: 'to_configure', period: null, current: null, daysLeft: null, lock: { enabled: parameters.value(state, LOCK_PARAMETER) !== false, active: false, from: null, periodKey: null } };
       const pending = awaitingClosure(cs);
       const lockEnabled = parameters.value(state, LOCK_PARAMETER) !== false;

@@ -100,6 +100,9 @@ jobs:
       # Standard d'accès aux données : les modules lisent par Object Management, les index du socle ou socle.lecture.
       - name: Accès aux données (aucun parcours direct de l'état au-delà du plafond)
         run: npm run controle:acces -- --verifier
+      # États pilotés par PARAM_etats : aucune comparaison d'état écrite en dur dans les modules (plafond 0).
+      - name: États des modules (aucune comparaison en dur hors ETATS.* / PREDICATS_ETATS.*)
+        run: npm run controle:etats -- --verifier
       # Calculs en base : procédures de section au mécanisme commun (entrées, empreinte, résultat enregistré).
       - name: Procédures de calcul (mécanisme commun, plafonds des vues et lectures en SELECT)
         run: npm run controle:procedures -- --verifier

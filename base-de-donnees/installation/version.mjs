@@ -11,7 +11,21 @@ import { fileURLToPath } from 'node:url';
 export const CLE_VERSION = '@installation';
 const RACINE = fileURLToPath(new URL('..', import.meta.url));
 const DOSSIERS = ['objets', 'schema', 'installation'];
-const FICHIERS_PARTAGES = ['../shared/etats.mjs', '../shared/diagnostics.mjs'];
+const FICHIERS_PARTAGES = [
+  '../shared/etats.mjs',
+  '../shared/diagnostics.mjs',
+  '../shared/listes.mjs',
+  '../api/src/socle/calc/catalogue/budget.mjs',
+  '../api/src/socle/calc/catalogue/cycle.mjs',
+  '../api/src/socle/calc/catalogue/financement.mjs',
+  '../api/src/socle/calc/catalogue/patrimoine.mjs',
+  '../api/src/socle/calc/catalogue/projets.mjs',
+  '../api/src/modules/bpm/metrics.mjs',
+  '../api/src/socle/seuils.mjs',
+  '../api/src/socle/formats.mjs',
+  '../api/src/socle/apparence.mjs',
+  '../api/src/socle/vocabulaire.mjs',
+];
 
 function fichiers(dossier) {
   return readdirSync(dossier, { withFileTypes: true }).flatMap((e) => {

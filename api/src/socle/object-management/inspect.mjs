@@ -3,6 +3,7 @@
 // Les modules contribuent leurs vues (`debug.views`), leurs CSV (`debug.csv`) et leurs contrôles (`checks`).
 import { createHash } from 'node:crypto';
 import { LEVELS } from '../registry.mjs';
+import { runWithModuleScope } from '../runtime-context.mjs';
 
 export const DEBUG_SCHEMA = 'socle-debug/0.3';
 
@@ -38,7 +39,9 @@ export class Inspector {
       }
     }
     for (const m of this.registry.modules.values()) {
-      for (const r of m.debug?.derivedRelations?.(state, this.#socle.scopeOf(m.id)) ?? []) {
+      const scope = this.#socle.scopeOf(m.id);
+      const derived = m.debug?.derivedRelations ? runWithModuleScope(scope, () => m.debug.derivedRelations(state, scope)) : [];
+      for (const r of derived ?? []) {
         rels.push({ ...r, targetKind: byId.get(r.targetId)?.kind ?? 'absent', derived: true });
       }
     }
@@ -93,7 +96,9 @@ export class Inspector {
     });
 
     for (const m of this.registry.modules.values()) {
-      for (const c of m.checks?.(state, this.#socle.scopeOf(m.id)) ?? []) checks.push({ module: m.id, execution: c.result === 'not-run' ? 'not-run' : 'executed', ids: [], anomalies: [], ...c });
+      const scope = this.#socle.scopeOf(m.id);
+      const list = m.checks ? runWithModuleScope(scope, () => m.checks(state, scope)) : [];
+      for (const c of list ?? []) checks.push({ module: m.id, execution: c.result === 'not-run' ? 'not-run' : 'executed', ids: [], anomalies: [], ...c });
     }
     return checks;
   }
@@ -147,7 +152,10 @@ export class Inspector {
     const rels = this.relations(state);
     const request = Object.values(state.creationRequests).find((r) => r.createdObjects.some((c) => c.id === id));
     const extra = {};
-    for (const m of this.registry.modules.values()) Object.assign(extra, m.debug?.inspect?.(state, obj, this.#socle.scopeOf(m.id)) ?? {});
+    for (const m of this.registry.modules.values()) {
+      const scope = this.#socle.scopeOf(m.id);
+      if (m.debug?.inspect) Object.assign(extra, runWithModuleScope(scope, () => m.debug.inspect(state, obj, scope)) ?? {});
+    }
     return {
       object: this.#redact(obj),
       nature: { kind: obj.kind, label: def.label, module: def.module, domain: def.domain, level: def.level, levelLabel: LEVELS[def.level] },
@@ -174,7 +182,10 @@ export class Inspector {
     const objects = {};
     for (const def of this.registry.kinds.values()) objects[def.collection] = Object.values(state[def.collection]).filter((o) => inScope(o, scope)).map((o) => this.#redact(o));
     const views = {};
-    for (const m of this.registry.modules.values()) Object.assign(views, m.debug?.views?.(state, scope, this.#socle.scopeOf(m.id)) ?? {});
+    for (const m of this.registry.modules.values()) {
+      const modScope = this.#socle.scopeOf(m.id);
+      if (m.debug?.views) Object.assign(views, runWithModuleScope(modScope, () => m.debug.views(state, scope, modScope)) ?? {});
+    }
     return {
       schemaVersion: DEBUG_SCHEMA,
       mode: 'executed-from-persistence',

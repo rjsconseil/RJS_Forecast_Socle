@@ -3,7 +3,9 @@
 import { fail } from '../../socle/errors.mjs';
 import { today } from '../../socle/clock.mjs';
 import { date, oneOf } from '../../socle/validation.mjs';
-import { fundingSourceOf } from './funding-rules.mjs';
+import { FUNDING_SOURCES, fundingSourceOf } from './funding-rules.mjs';
+import { effectiveOperationFundingSourceOf, operationAccountingDateOf, operationRealizedDateOf } from './lines.mjs';
+import { ETATS, PREDICATS_ETATS } from '../../../../shared/etats.mjs';
 
 /** Une réalisation ne peut pas être datée dans le futur (C03) : refus explicite, aucun changement de statut. */
 export function realizedDateOf(value) {
@@ -33,24 +35,26 @@ export function createBudgetGuards(socle, funding) {
     for (const ext of socle.registry.extensions('recurrenceGuard')) ext(state, { userId, budgetId, from, to, opens }, socle);
   }
 
-  const postsProjectIncome = (state, budgetId, direction) => socle.om.get(state, 'budget', budgetId)?.role === 'standard' && direction === 'income';
+  const postsProjectIncome = (state, budgetId, direction) => PREDICATS_ETATS.estBudgetDeProjet(socle.om.get(state, 'budget', budgetId)?.role) && direction === ETATS.sens.income;
   const plannedFunding = (state, budgetId, input) => {
-    if (socle.om.get(state, 'budget', budgetId)?.role !== 'standard' || !('fundingSource' in input)) return {};
-    return { plannedFundingSource: input.fundingSource == null ? null : oneOf('fundingSource', input.fundingSource, ['cycle', 'patrimoine']) };
+    if (!PREDICATS_ETATS.estBudgetDeProjet(socle.om.get(state, 'budget', budgetId)?.role) || !('fundingSource' in input)) return {};
+    return { plannedFundingSource: input.fundingSource == null ? null : oneOf('fundingSource', input.fundingSource, FUNDING_SOURCES) };
   };
 
   // Un règlement de tâche conserve son paiement et choisit séparément son imputation.
   function projectAccounting(state, budgetId, input, realizedDate, previous = {}) {
     const b = socle.om.get(state, 'budget', budgetId);
-    if (b?.role !== 'standard') return {};
-    const fundingSource = oneOf('fundingSource', input.fundingSource ?? previous.fundingSource ?? previous.plannedFundingSource ?? fundingSourceOf(b, state), ['cycle', 'patrimoine']);
+    if (!PREDICATS_ETATS.estBudgetDeProjet(b?.role)) return {};
+    const fundingSource = oneOf('fundingSource', input.fundingSource ?? effectiveOperationFundingSourceOf(previous) ?? fundingSourceOf(b, state), FUNDING_SOURCES);
     const accountingDate = date('accountingDate', input.accountingDate ?? realizedDate, { required: true });
     if (accountingDate < realizedDate) fail('VALIDATION', 'La validation ne peut pas précéder le paiement ou la réception.', { field: 'accountingDate' });
     if (accountingDate > today()) fail('FUTURE_REALIZATION', 'La validation ne peut pas être imputée dans le futur.', { field: 'accountingDate' });
     return { fundingSource, accountingDate };
   }
   function settlementDates(state, budgetId, values) {
-    return socle.om.get(state, 'budget', budgetId)?.role === 'standard' ? [values.accountingDate ?? values.realizedDate].filter(Boolean) : [values.realizedDate].filter(Boolean);
+    return PREDICATS_ETATS.estBudgetDeProjet(socle.om.get(state, 'budget', budgetId)?.role)
+      ? [operationAccountingDateOf(values)].filter(Boolean)
+      : [operationRealizedDateOf(values)].filter(Boolean);
   }
 
 

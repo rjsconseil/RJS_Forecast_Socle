@@ -11,17 +11,21 @@ import { installScopes } from './scope.mjs';
 import { createLectures } from './data/lectures.mjs';
 import { PRINCIPLES } from './principles.mjs';
 import { syncCatalogues } from './applications.mjs';
-import { createRuntimeContext, releaseRuntime, runWithRuntime } from './runtime-context.mjs';
-import { requetesDesFormulesDOrigine, requetesDesFormulesReglees } from './calc/calculs-serveur.mjs';
+import { createRuntimeContext, currentRuntime, releaseRuntime, runWithModuleScope, runWithRuntime } from './runtime-context.mjs';
+import { requetesDesFormulesReglees } from './calc/calculs-serveur.mjs';
+import { enregistrerSourceEtats } from '../../../shared/etats.mjs';
+import { enregistrerSourceDiagnostics } from '../../../shared/diagnostics.mjs';
+
+// Branchement BDD → JS (Lot B.6) : les prédicats/transitions d'états et les diagnostics lisent les catalogues
+// PostgreSQL (`PARAM_etats`, `PARAM_transitions`, `PARAM_diagnostics`) chargés dans le contexte de l'instance active.
+enregistrerSourceEtats(() => currentRuntime()?.catalogues?.etats ?? null);
+enregistrerSourceDiagnostics(() => currentRuntime()?.catalogues?.diagnostics ?? null);
 
 /**
  * `pgUrl` : adresse de la base PostgreSQL (par défaut `SOCLE_PG_URL`) ; une base d'essai pour les tests (base-de-donnees/installation/base-essai.mjs).
  * `sansBase` : le socle assemblé (modules, paramètres, routes) sans ouvrir la base, pour les scripts qui ne lisent que
  * ses déclarations (manifeste, contrat, carte des réglages, pilotage). Aucune donnée ne s'y lit ni ne s'y écrit.
  */
-/** Types de réglages dont l'origine est écrite en base (valeurs simples) ; listes et objets restent au site. */
-const TYPES_LUS_EN_BASE = ['integer', 'number', 'boolean', 'text', 'list'];
-
 export async function createSocle({ pgUrl, modules, faultInjection = false, partitionCache, sansBase = false }) {
   const registry = new Registry();
   for (const m of modules) registry.register(m);
@@ -39,6 +43,7 @@ export async function createSocle({ pgUrl, modules, faultInjection = false, part
   // Données partitionnées par user : une requête ne charge que la partition de son user (voir data-manager.mjs).
   const store = new DataManager({ url: pgUrl, registry, cacheSize: partitionCache });
   socle.store = sansBase ? store : await store.load();
+  socle.runtime.catalogues = socle.store.engine.catalogues ?? null;
   const origWithin = socle.store.within.bind(socle.store);
   const origWithinSystem = socle.store.withinSystem.bind(socle.store);
   const origMutate = socle.store.mutate.bind(socle.store);
@@ -54,33 +59,14 @@ export async function createSocle({ pgUrl, modules, faultInjection = false, part
   socle.lecteurs = [];
   // À l'ouverture : ce qu'un module doit écrire dans la base installée avant de servir (catalogues tenus par le site).
   socle.aLOuverture = [];
-  // Formules de Réglages en base (PARAM_formules) : une formule réglée s'enregistre avec sa traduction SQL, dans la
-  // même transaction ; à l'ouverture, les traductions d'origine et celles des formules réglées (après réinstallation).
-  socle.store.engine.ecrituresDerivees.push(requetesDesFormulesReglees);
-  socle.aLOuverture.push(async () => {
-    const { engine } = socle.store;
-    const table = engine.tables.get('parameters');
-    // Formules réglées par l'administrateur : paramètres calcul.<clé> hors défaut (valeur jsonb texte).
-    const { rows } = table ? await engine.pool.query(`SELECT key, value #>> '{}' AS formule FROM "${table}"
-      WHERE key LIKE 'calcul.%' AND NOT "isDefault"`) : { rows: [] };
-    await engine.enUneTransaction([
-      { text: `SELECT pg_advisory_xact_lock(hashtext(current_schema() || ':param_formules'))`, values: [] },
-      ...requetesDesFormulesDOrigine(rows.map((r) => [r.key.slice('calcul.'.length), r.formule])),
-    ]);
-  });
-  // Réglages lus en base (outils."FUNC_reglage_…") : valeurs d'origine des réglages simples, réécrites à l'ouverture.
-  socle.aLOuverture.push(() => {
-    const simples = [...socle.parameters.defs.values()].filter((d) => TYPES_LUS_EN_BASE.includes(d.type));
-    return socle.store.engine.enUneTransaction([
-      { text: `SELECT pg_advisory_xact_lock(hashtext(current_schema() || ':param_reglages'))`, values: [] },
-      { text: 'DELETE FROM "PARAM_reglages"', values: [] },
-      { text: `INSERT INTO "PARAM_reglages" (cle, type, portee, origine)
-        SELECT r.cle, r.type, r.portee, r.origine FROM jsonb_to_recordset($1::jsonb) AS r(cle text, type text, portee text, origine jsonb)`,
-      values: [JSON.stringify(simples.map((d) => ({ cle: d.key, type: d.type, portee: d.scope, origine: d.default ?? null })))] },
-    ]);
-  });
-  // Lectures nommées : chaque module déclare les siennes (nom, clé, pages) ; la base calcule leurs lots.
-  const lectures = createLectures(registry.collect('lectures'));
+  // Formules de Réglages en base (PARAM_formules) : les origines (`calcul.*` et `metric.*`) ainsi que `PARAM_reglages`
+  // et `PARAM_listes` sont peuplés par l'installateur (`base-de-donnees/installation/installer.mjs`) — zéro DELETE/INSERT
+  // destructeur à l'ouverture Node. Toute formule réglée (`calcul.*` ou `metric.*`) reste traduite en SQL dans la
+  // transaction qui enregistre le réglage.
+  socle.store.engine.ecrituresDerivees.push((change) => requetesDesFormulesReglees(change, socle.metrics.metrics));
+  // Lectures nommées : chaque module déclare celles qu'il possède (`lectures`) et les pages consommatrices de ses
+  // dépendances (`consommationsLectures`, validées contre P1) ; la base calcule leurs lots.
+  const lectures = createLectures(registry.collect('lectures'), registry.collect('consommationsLectures'), registry);
   socle.lecture = lectures.lecture;
   socle.runtime.lecture = lectures.lecture;
   socle.lectures = lectures.catalogue;
@@ -106,11 +92,21 @@ export async function createSocle({ pgUrl, modules, faultInjection = false, part
   // P1 · Sens unique : chaque module travaille dans sa portée, jamais avec le socle entier.
   socle.scopeOf = installScopes(socle);
   for (const m of registry.modules.values()) {
-    const built = runWithRuntime(socle.runtime, () => m.setup?.(socle.scopeOf(m.id)) ?? {});
-    socle.modules[m.id] = inPartition(socle.store, built, socle.runtime);
+    const scope = socle.scopeOf(m.id);
+    const built = runWithRuntime(socle.runtime, () => runWithModuleScope(scope, () => m.setup?.(scope) ?? {}));
+    socle.modules[m.id] = inPartition(socle.store, built, socle.runtime, scope);
   }
-  /** Les routes d'un module, construites dans sa portée. */
-  socle.routesOf = (m) => runWithRuntime(socle.runtime, () => m.routes?.(socle.scopeOf(m.id)) ?? []);
+  /** Les routes d'un module, construites et exécutées dans sa portée P1. */
+  socle.routesOf = (m) => {
+    const scope = socle.scopeOf(m.id);
+    const routes = runWithRuntime(socle.runtime, () => runWithModuleScope(scope, () => m.routes?.(scope) ?? []));
+    return routes.map(([method, path, handler, ...rest]) => [
+      method,
+      path,
+      typeof handler === 'function' ? (...args) => runWithModuleScope(scope, () => handler(...args)) : handler,
+      ...rest,
+    ]);
+  };
   if (sansBase) {
     socle.close = async () => releaseRuntime(socle.runtime);
     return socle;
@@ -141,7 +137,7 @@ function contexteDesArguments(args) {
   return args.length > 1 && typeof dernier?.userId === 'string' ? dernier.userId : null;
 }
 
-export function inPartition(store, services, runtime = null) {
+export function inPartition(store, services, runtime = null, scope = null) {
   const needsPartition = true;
   const cache = new WeakMap();
   const wrap = (target) => {
@@ -151,19 +147,24 @@ export function inPartition(store, services, runtime = null) {
       get(obj, prop, receiver) {
         const value = Reflect.get(obj, prop, receiver);
         if (typeof value === 'function') {
+          const invoke = (ctxObj, args) => {
+            const call = () => value.apply(ctxObj === proxy ? obj : ctxObj, args);
+            return scope ? runWithModuleScope(scope, call) : call();
+          };
           if (needsPartition && value.constructor?.name === 'AsyncFunction') {
             return function partitioned(...args) {
               const run = () => {
-                if (store.inContext()) return value.apply(this === proxy ? obj : this, args);
+                if (store.inContext()) return invoke(this, args);
                 const userId = contexteDesArguments(args);
-                return store.within(userId, () => value.apply(this === proxy ? obj : this, args));
+                return store.within(userId, () => invoke(this, args));
               };
               return runtime ? runWithRuntime(runtime, run) : run();
             };
           }
-          if (!runtime) return value;
+          if (!runtime && !scope) return value;
           return function scoped(...args) {
-            return runWithRuntime(runtime, () => value.apply(this === proxy ? obj : this, args));
+            const run = () => invoke(this, args);
+            return runtime ? runWithRuntime(runtime, run) : run();
           };
         }
         return wrap(value);

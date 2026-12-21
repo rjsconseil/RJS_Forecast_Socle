@@ -10,6 +10,7 @@ import {
   isActiveReturn,
   isEnvelopeAbandoned,
   isOpenRequest,
+  isOverrunPending,
   taskCostModeOf,
 } from './api.mjs';
 import { abandonRowsOf, envelopeRowOf, ventilationsOfEnvelope } from './lectures.mjs';
@@ -69,7 +70,7 @@ export function returnsOfEnvelope(state, om, envelopeId) {
 export function envelopeFigures(state, om, envelope) {
   const f = envelopeRowOf(state, envelope.id);
   const overruns = overrunsOfEnvelope(state, om, envelope.id);
-  const pending = overruns.find((o) => o.status === 'pending') ?? null;
+  const pending = overruns.find(isOverrunPending) ?? null;
   const ventilations = ventilationsOfEnvelope(state, envelope.id);
   const byRequester = {};
   for (const v of ventilations) {
@@ -175,7 +176,7 @@ export function abandonPlanOf(state, om, envelope) {
   const keptOverrunIds = rows.filter((r) => r.kept && !r.trimmed).map((r) => r.id);
   const trimmedRow = rows.find((r) => r.trimmed) ?? null;
   const cancelledOverrunIds = rows.filter((r) => r.cancelled).map((r) => r.id);
-  const pendingOverrunIds = overruns.filter((o) => o.status === 'pending').map((o) => o.id);
+  const pendingOverrunIds = overruns.filter(isOverrunPending).map((o) => o.id);
   const requestIds = requests.filter(isOpenRequest).map((r) => r.id);
   const removableReturnIds = returns.filter((r) => isActiveReturn(r) && !r.createdEntryId).map((r) => r.id);
 

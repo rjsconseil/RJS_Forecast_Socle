@@ -3,6 +3,7 @@
 // compositions et résolveurs s'exécutent dedans. Elle lui rend : ses dépendances déclarées, un Object
 // Management limité à ses propres natures (P2) et un stockage en lecture seule.
 import { DomainError } from './errors.mjs';
+import { runWithModuleScope } from './runtime-context.mjs';
 
 // Les modules peuvent consulter le registre des déclarations. Les portées elles-mêmes restent privées.
 const scopesByRegistry = new WeakMap();
@@ -72,10 +73,13 @@ function moduleScope(socle, mod) {
 export function inScope(registry, moduleId, fn) {
   if (typeof fn !== 'function') return fn;
   // Les résolveurs peuvent être inscrits avant l'assemblage des services. Résoudre à l'appel.
-  return (...args) => fn(...args.map((arg) => {
-    if (!arg || typeof arg !== 'object' || arg.registry !== registry || !arg.modules) return arg;
+  return (...args) => {
     const scope = scopesByRegistry.get(registry)?.get(moduleId);
-    if (!scope) throw new DomainError('LAYER_VIOLATION', `Portée indisponible pour ${moduleId}.`, { principle: 'P1', module: moduleId });
-    return scope;
-  }));
+    const mapped = args.map((arg) => {
+      if (!arg || typeof arg !== 'object' || arg.registry !== registry || !arg.modules) return arg;
+      if (!scope) throw new DomainError('LAYER_VIOLATION', `Portée indisponible pour ${moduleId}.`, { principle: 'P1', module: moduleId });
+      return scope;
+    });
+    return scope ? runWithModuleScope(scope, () => fn(...mapped)) : fn(...mapped);
+  };
 }

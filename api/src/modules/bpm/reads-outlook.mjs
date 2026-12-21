@@ -5,8 +5,9 @@ import { entierBorne, entierBorneArrondi, isCalendarDate, nombreDAdresse, oneOf 
 import { anneeDe, joursRestants } from '../../socle/clock.mjs';
 import { CADENCES, PER_YEAR, monthlyAverageCents } from '../budget/api.mjs';
 import { addDays, today, periodContaining, periodByIndex } from '../budget/api.mjs';
-import { percent } from '../patrimoine/api.mjs';
-import { projectFundingSource } from '../budget/api.mjs';
+import { openingStockCentsOf, percent } from '../patrimoine/api.mjs';
+import { operationAccountingDateOf, operationRealizedDateOf, projectFundingSource } from '../budget/api.mjs';
+import { ETATS, PREDICATS_ETATS } from '../../../../shared/etats.mjs';
 import { cents, euros } from './format.mjs';
 import { RESULT, queryMoney } from './reads-shared.mjs';
 import { agregat, calcul } from '../../socle/calc/catalogue/index.mjs';
@@ -166,8 +167,11 @@ export function createOutlookReads(socle, h, kit) {
     const { start, end } = b.period;
     return (r.settlementIds ?? [])
       .map((id) => om.get(b.state, 'operation', id))
-      .filter((o) => o?.status === 'realized' && (o.accountingDate ?? o.realizedDate) >= start && (o.accountingDate ?? o.realizedDate) <= end)
-      .map((o) => ({ operationId: o.id, label: o.label, occurrenceDate: o.occurrenceDate, realizedDate: o.realizedDate, realizedCents: o.realizedAmountCents }))
+      .filter((o) => {
+        const d = operationAccountingDateOf(o) ?? operationRealizedDateOf(o);
+        return PREDICATS_ETATS.estMouvementRegle(o?.status) && d >= start && d <= end;
+      })
+      .map((o) => ({ operationId: o.id, label: o.label, occurrenceDate: o.occurrenceDate, realizedDate: operationRealizedDateOf(o), realizedCents: o.realizedAmountCents }))
       .sort((x, y) => x.occurrenceDate.localeCompare(y.occurrenceDate));
   }
 
@@ -273,7 +277,7 @@ export function createOutlookReads(socle, h, kit) {
     const last = h.closuresOf(b.state, b.cycle?.id).at(-1);
     const patrimoine = om.get(b.state, 'patrimoine', b.comp.patrimoineId);
     const startDate = last?.periodEnd ?? patrimoine.openingDate ?? today();
-    let startCents = patrimoine.openingStockCents ?? null;
+    let startCents = openingStockCentsOf(patrimoine);
     const anchor = b.cycle?.anchorDay ?? 1;
     // Le cycle d'où part la projection : celui qui suit le dernier cycle clos (sinon le premier). Son point de départ est
     // le chiffre « Point de départ du cycle » (bpm.patrimoineConstitue), le même que partout ailleurs.
@@ -357,18 +361,19 @@ export function createOutlookReads(socle, h, kit) {
   /** Même constructeur Budget que l'écriture, sur une copie de l'état, puis mêmes métriques que la synthèse (audit ARCH-01). */
   async function previewEntry(ctx, input = {}) {
     let b = base(ctx);
-    const cadence = oneOf('cadence', input.cadence, ['once', ...CADENCES], 'once');
+    const ponctuelle = ETATS.cadenceRetour.once;
+    const cadence = oneOf('cadence', input.cadence, [ponctuelle, ...CADENCES], ponctuelle);
     const entry = { ...input, label: input.label || 'Aperçu', budgetId: input.budgetId || b.comp.budgetId };
-    const { draft } = await om.simulate('previewEntry', ctx, entry, (tx) => (cadence === 'once' ? budget().buildOperation(tx, entry) : budget().buildRecurrence(tx, entry)));
+    const { draft } = await om.simulate('previewEntry', ctx, entry, (tx) => (cadence === ponctuelle ? budget().buildOperation(tx, entry) : budget().buildRecurrence(tx, entry)));
     const project = om.get(b.state, 'budget', entry.budgetId);
-    const source = project?.role === 'standard' ? projectFundingSource(entry, project, b.state) : 'cycle';
+    const source = PREDICATS_ETATS.estBudgetDeProjet(project?.role) ? projectFundingSource(entry, project, b.state) : ETATS.source.cycle;
     const accountingDate = input.accountingDate || input.realizedDate || input.date || input.firstDate;
     // Une validation d'octobre doit montrer octobre, même si le formulaire est ouvert en novembre.
-    if (cadence === 'once' && source === 'cycle' && b.cycle?.state === 'active' && accountingDate && accountingDate <= today()) {
+    if (cadence === ponctuelle && source === ETATS.source.cycle && PREDICATS_ETATS.estCycleActif(b.cycle?.state) && accountingDate && accountingDate <= today()) {
       const target = periodContaining(accountingDate, b.cycle.anchorDay);
       if (b.cs.find(target.key)) b = base(ctx, { periodKey: target.key });
     }
-    if (!b.period && source !== 'patrimoine') fail('FORBIDDEN_BY_RULE', 'Cycle à configurer : aucune période pour l’aperçu.');
+    if (!b.period && source !== ETATS.source.patrimoine) fail('FORBIDDEN_BY_RULE', 'Cycle à configurer : aucune période pour l’aperçu.');
     const keys = ['bpm.soldeAttendu', RESULT, 'bpm.patrimoineDisponible'];
     const read = (state) => {
       const { figures } = h.figuresFor(state, b.userId, keys, { periodKey: b.period?.key });

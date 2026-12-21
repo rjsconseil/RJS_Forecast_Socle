@@ -23,6 +23,9 @@ export function decrireEntites(plan) {
     }
     t.obligatoires = (requis[t.collection] ?? []).map(champ => {
       if (!t.champs.has(champ)) throw new Error('Champ obligatoire inconnu : ' + champ);
+      if (t.requiredReferences && !t.requiredReferences.has(champ)) {
+        throw new Error(`Champ obligatoire en base non marqué required dans le module : ${t.collection}.${champ}`);
+      }
       return t.champs.get(champ).col;
     });
     // Sur les entités du cœur, un lien ne peut pas contourner la FK composite par un profil NULL.

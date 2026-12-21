@@ -6,6 +6,7 @@
 // Générique : il sert toute interface bâtie sur BPM (BPM-Astra, Mon projet de vie…).
 
 import { evaluerDiagnostic } from './diagnostic.mjs';
+import { PREDICATS_ETATS } from '../../../../shared/etats.mjs';
 
 /** Les étapes, dans l'ordre du parcours. */
 export const ETAPES_DU_PARCOURS = Object.freeze(['preparer', 'vivre', 'projets', 'cloturer', 'patrimoine']);
@@ -36,7 +37,7 @@ function evaluerEtape(cle, propositions) {
 function preparer({ cycle, natures, budgetType }) {
   const nombre = (natures.indispensable.overCount ?? 0) + (natures.courante.overCount ?? 0);
   return evaluerEtape('preparer', [
-    { cle: 'parcours.preparer.cycle', si: cycle.status !== 'active' || !cycle.period },
+    { cle: 'parcours.preparer.cycle', si: !PREDICATS_ETATS.estCycleActif(cycle.status) || !cycle.period },
     { cle: 'parcours.preparer.budget', si: Boolean(budgetType.empty) },
     { cle: 'parcours.preparer.plafonds', si: Boolean(nombre), nombre, parametres: () => ({ nombre }) },
     { cle: 'parcours.preparer.pret', si: true },

@@ -4,7 +4,9 @@
 import { fail } from '../../socle/errors.mjs';
 import { today } from '../../socle/clock.mjs';
 import { expectedRevisionOf, money, oneOf, text } from '../../socle/validation.mjs';
-import { isActiveReturn } from '../financement/api.mjs';
+import { isActiveReturn, isOverrunApproved, isOverrunPending, isRequestAwaitingLife } from '../financement/api.mjs';
+import { taskAllocatedShareCentsOf } from '../core/api.mjs';
+import { PREDICATS_ETATS } from '../../../../shared/etats.mjs';
 import { occurrenceDates } from './recurrence.mjs';
 import {
   budgetOfEnvelope,
@@ -62,13 +64,13 @@ export function createProjectCommands(socle, { lifeBudgetOf, standardOf, taskOf,
     await om.command('decideProjectOverrun', ctx, input, (tx) => {
       const x = om.owned(tx.draft, 'envelopeOverrun', id, tx.userId);
       om.checkRevision(x, expectedRevisionOf(input));
-      if (x.status !== 'pending') fail('FORBIDDEN_BY_RULE', 'Cette demande a déjà reçu une décision.', { status: x.status });
+      if (!isOverrunPending(x)) fail('FORBIDDEN_BY_RULE', 'Cette demande a déjà reçu une décision.', { status: x.status });
       const decision = oneOf('decision', input.decision, ['approve', 'refuse']);
       const now = today();
       const ovrPatch = decision === 'refuse' ? { status: 'refused', decidedAt: now } : approval(tx.draft, tx.userId);
       socle.modules.financement.updateOverrun(tx, x.id, ovrPatch);
       const request = x.requestId ? om.get(tx.draft, 'envelopeRequest', x.requestId) : null;
-      if (request?.status === 'awaiting-life') {
+      if (isRequestAwaitingLife(request)) {
         const bRef = budgetOfEnvelope(tx.draft, x.envelopeId);
         const b = standardOf(tx.draft, tx.userId, bRef?.id);
         const taskId = request.requesterId;
@@ -105,7 +107,7 @@ export function createProjectCommands(socle, { lifeBudgetOf, standardOf, taskOf,
       const now = today();
       const targetEnvId = input.budgetId ? envelopeIdOf(tx.draft, om.owned(tx.draft, 'budget', input.budgetId, tx.userId)) : null;
       const due = om
-        .list(tx.draft, 'envelopeOverrun', (x) => x.userId === tx.userId && x.status === 'approved' && (!targetEnvId || x.envelopeId === targetEnvId))
+        .list(tx.draft, 'envelopeOverrun', (x) => x.userId === tx.userId && isOverrunApproved(x) && (!targetEnvId || x.envelopeId === targetEnvId))
         .filter((x) => Boolean(budgetOfEnvelope(tx.draft, x.envelopeId)));
       const billable = due.filter((x) => !x.billingDate || x.billingDate <= now);
       if (!billable.length) {
@@ -159,7 +161,7 @@ export function createProjectCommands(socle, { lifeBudgetOf, standardOf, taskOf,
       for (const recId of plan.recurrenceIds) {
         const r = om.get(tx.draft, 'recurrence', recId);
         const ops = om.list(tx.draft, 'operation', (o) => o.recurrenceId === recId);
-        const settled = ops.filter((o) => o.status === 'realized').map((o) => o.occurrenceDate).sort();
+        const settled = ops.filter((o) => PREDICATS_ETATS.estMouvementRegle(o.status)).map((o) => o.occurrenceDate).sort();
         if (!settled.length) {
           om.update(tx, r, { cancelledAt: now, cancelReason: why });
           continue;
@@ -187,7 +189,7 @@ export function createProjectCommands(socle, { lifeBudgetOf, standardOf, taskOf,
       });
       for (const t of om.by(tx.draft, 'task', 'projectId', b.coreProjectId)) {
         const nextShare = Object.hasOwn(plan.sharesAfter, t.id) ? plan.sharesAfter[t.id] : null;
-        if ((t.allocatedShareCents ?? null) !== nextShare) syncTaskShareAndGauge(tx, socle, b, t.id, nextShare);
+        if (taskAllocatedShareCentsOf(t) !== nextShare) syncTaskShareAndGauge(tx, socle, b, t.id, nextShare);
       }
       om.update(tx, b, {});
       return { budgetId };

@@ -27,6 +27,8 @@ import { currentRuntime } from '../runtime-context.mjs';
 import { versSql } from '../../../../shared/calc/formula-sql.mjs';
 
 export const CALCUL_PARAM_PREFIX = 'calcul.';
+/** Préfixe des paramètres administrés des métriques (MetricEngine), unifiées dans `PARAM_formules`. */
+const METRIC_PARAM_PREFIX = 'metric.';
 /** Source des lignes d'un agrégat (forme de ligne choisie parmi celles qui lisent le même objet). */
 export const CALCUL_SOURCE_PREFIX = 'calcul-source.';
 
@@ -38,7 +40,20 @@ const CALCULS = new Map();
 const FORMES = new Map();
 /** Formule en vigueur et son arbre par défaut (hors instance `socle`), surchargés par `currentRuntime().calculs`. */
 const EN_VIGUEUR = new Map();
-const enVigueurDe = (key) => currentRuntime()?.calculs.get(key) ?? EN_VIGUEUR.get(key);
+
+function origineEnBaseDe(key) {
+  const row = currentRuntime()?.catalogues?.formulesOrigine?.get(key);
+  if (!row) return null;
+  const d = CALCULS.get(key);
+  return {
+    formule: row.formule,
+    ast: row.ast,
+    ...(d?.sorte === 'agregat' ? { forme: d.forme } : {}),
+  };
+}
+
+const enVigueurDe = (key) => currentRuntime()?.calculs.get(key) ?? origineEnBaseDe(key) ?? EN_VIGUEUR.get(key);
+const decimalesDe = (d) => currentRuntime()?.catalogues?.formulesOrigine?.get(d.key)?.decimales ?? d.decimales;
 
 const KEY_RE = /^(?:[a-z]+|aa\.[a-z][a-z0-9-]*)\.[A-Za-z]+$/;
 
@@ -144,7 +159,7 @@ export function calcul(key, valeurs = {}) {
   const d = definition(key, 'formule');
   const { ast } = enVigueurDe(key);
   const v = evaluate(ast, (name) => nombreOuNull(valeurs[name]));
-  return v === null ? null : arrondir(v, d.decimales);
+  return v === null ? null : arrondir(v, decimalesDe(d));
 }
 
 /** Évalue un agrégat déclaré sur des lignes. */
@@ -158,7 +173,7 @@ export function agregat(key, lignes) {
     const v = evaluate(ast, (name) => nombreDeLigne(valeurs[name]));
     total += v ?? 0;
   }
-  return arrondir(total, d.decimales);
+  return arrondir(total, decimalesDe(d));
 }
 
 export const calculsDeclares = () => [...CALCULS.values()];
@@ -320,7 +335,7 @@ const INSERER_FORMULE = `INSERT INTO "PARAM_formules" (cle, formule, "sql", orig
     sorte = excluded.sorte, decimales = excluded.decimales, entrees = excluded.entrees`;
 
 function objetDeFormule(d, formule, origine) {
-  const entrees = Object.keys(d.sorte === 'agregat' ? sourceEnVigueur(d.key).entrees : d.entrees);
+  const entrees = Object.keys(d.sorte === 'agregat' ? (FORMES.get(d.forme)?.entrees ?? d.entrees) : d.entrees);
   return {
     cle: d.key,
     formule,
@@ -332,26 +347,55 @@ function objetDeFormule(d, formule, origine) {
   };
 }
 
+/** Ligne `PARAM_formules` pour une métrique déclarée dans `MetricEngine` (`sorte = 'metrique'`). */
+export function objetDeMetrique(def, formule, origine) {
+  const ast = parseFormula(formule);
+  return {
+    cle: def.key,
+    formule,
+    sql: versSql(ast),
+    origine,
+    sorte: 'metrique',
+    decimales: def.decimals ?? 2,
+    entrees: [...new Set(referencesOf(ast))],
+  };
+}
+
 function ligneDeFormule(d, formule, origine) {
   const f = objetDeFormule(d, formule, origine);
   return { text: INSERER_FORMULE, values: [f.cle, f.formule, f.sql, f.origine, f.sorte, f.decimales, f.entrees] };
 }
 
+function ligneDeMetrique(def, formule, origine) {
+  const f = objetDeMetrique(def, formule, origine);
+  return { text: INSERER_FORMULE, values: [f.cle, f.formule, f.sql, f.origine, f.sorte, f.decimales, f.entrees] };
+}
+
 /**
- * À l'ouverture : les traductions des formules d'origine (l'ancienne origine d'un calcul cesse de l'être) et celles
- * des formules réglées `reglees` [[clé, formule]] (après une réinstallation, le catalogue repart des réglages).
+ * Traductions SQL des formules d'origine (`calcul.*` + `metric.*`) et des formules réglées `reglees`
+ * (`[[clé, formule]]`) pour peupler `PARAM_formules` à l'installation / mise à jour.
  */
-export function requetesDesFormulesDOrigine(reglees = []) {
+export function requetesDesFormulesDOrigine(reglees = [], { calculs = calculsDeclares(), metriques = [] } = {}) {
   const parCle = new Map();
-  for (const d of calculsDeclares()) {
+  const calculsParCle = new Map();
+  for (const d of calculs) {
+    calculsParCle.set(d.key, d);
     const f = objetDeFormule(d, d.formule, true);
     parCle.set(`${f.cle}\0${f.formule}`, f);
   }
+  const metriquesParCle = new Map();
+  for (const m of metriques) {
+    metriquesParCle.set(m.key, m);
+    const f = objetDeMetrique(m, m.formula, true);
+    parCle.set(`${f.cle}\0${f.formule}`, f);
+  }
   for (const [cle, formule] of reglees) {
-    const d = CALCULS.get(cle);
-    if (!d || typeof formule !== 'string') continue;
+    if (typeof formule !== 'string') continue;
+    const d = calculsParCle.get(cle) ?? CALCULS.get(cle);
+    const m = !d ? metriquesParCle.get(cle) : null;
+    if (!d && !m) continue;
     try {
-      const f = objetDeFormule(d, formule, false);
+      const f = d ? objetDeFormule(d, formule, false) : objetDeMetrique(m, formule, false);
       const id = `${f.cle}\0${f.formule}`;
       if (!parCle.has(id)) parCle.set(id, f);
     } catch { /* formule devenue invalide : l'origine s'applique */ }
@@ -372,13 +416,18 @@ export function requetesDesFormulesDOrigine(reglees = []) {
   return requetes;
 }
 
-/** Écriture dérivée (sgbd.ecrituresDerivees) : une formule réglée s'enregistre avec sa traduction SQL. */
-export function requetesDesFormulesReglees(change) {
+/** Écriture dérivée (sgbd.ecrituresDerivees) : toute formule réglée (`calcul.*` ou `metric.*`) s'enregistre avec sa traduction SQL. */
+export function requetesDesFormulesReglees(change, metricDefs = null) {
   const requetes = [];
   for (const [collection, id, objet] of change.upserts ?? []) {
-    if (collection !== 'parameters' || !id.startsWith(CALCUL_PARAM_PREFIX) || objet?.isDefault) continue;
-    const d = CALCULS.get(id.slice(CALCUL_PARAM_PREFIX.length));
-    if (d && typeof objet.value === 'string') requetes.push(ligneDeFormule(d, objet.value, false));
+    if (collection !== 'parameters' || objet?.isDefault || typeof objet?.value !== 'string') continue;
+    if (id.startsWith(CALCUL_PARAM_PREFIX)) {
+      const d = CALCULS.get(id.slice(CALCUL_PARAM_PREFIX.length));
+      if (d) requetes.push(ligneDeFormule(d, objet.value, false));
+    } else if (metricDefs && id.startsWith(METRIC_PARAM_PREFIX)) {
+      const m = metricDefs.get(id.slice(METRIC_PARAM_PREFIX.length));
+      if (m) requetes.push(ligneDeMetrique(m, objet.value, false));
+    }
   }
   return requetes;
 }

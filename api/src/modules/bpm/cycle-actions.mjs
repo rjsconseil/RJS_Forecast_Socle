@@ -18,7 +18,12 @@
 // actions » avec son nom, pour que rien d'enregistré ne manque ; les commandes sans effet sur un cycle (préférences,
 // tâches sans argent, réglages techniques) sont écartées.
 import { objectById } from '../../socle/indexes.mjs';
-import { budgetOfEnvelope, CADENCE_LABEL, capsMapOf, envelopeOf, occurrenceDates, OVERRUN_REASONS } from '../budget/api.mjs';
+import {
+  budgetOfEnvelope, CADENCE_LABEL, capsMapOf, costCenterIdOf, envelopeOf, occurrenceDates,
+  operationAccountingDateOf, operationRealizedDateOf, OVERRUN_REASONS, standardCostCenterOf,
+} from '../budget/api.mjs';
+import { envelopeSourceOf } from '../financement/api.mjs';
+import { ETATS, PREDICATS_ETATS } from '../../../../shared/etats.mjs';
 import { frDate, sum, fmt } from './format.mjs';
 import { listeSysteme } from '../../socle/listes-systeme.mjs';
 
@@ -50,7 +55,7 @@ const COLLECTIONS = {
 const dayOf = (iso) => (iso ? new Date(iso).toLocaleDateString('sv-SE') : null);
 const humanize = (command) => command.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase().replace(/^./, (c) => c.toUpperCase());
 
-const isPlannedEntry = (o) => (o.entryStatus ? o.entryStatus === 'planned' : o.status !== 'realized' || !!o.closedAt || o.lastChange?.command === 'realizeOperation');
+const isPlannedEntry = (o) => (o.entryStatus ? o.entryStatus === ETATS.statutSaisie.planned : !PREDICATS_ETATS.estMouvementRegle(o.status) || !!o.closedAt || o.lastChange?.command === 'realizeOperation');
 const DECIDED = {
   overrun: { approved: 'autorisé', refused: 'refusé', cancelled: 'annulé', billed: 'autorisé et consolidé', pending: 'en attente' },
   request: { approved: 'accordée', refused: 'refusée', cancelled: 'annulée', pending: 'en attente', 'awaiting-life': 'transmise au budget de vie' },
@@ -62,20 +67,20 @@ const DECIDED = {
  */
 const opCategory = (o, x) => (o.budgetId === x.lifeBudgetId ? 'daily' : 'projects');
 const recCategory = (r, x) => (r.budgetId === x.lifeBudgetId ? 'recurring' : 'projects');
-const budgetCategory = (b) => (b.role === 'life' ? 'caps' : 'projects');
+const budgetCategory = (b) => (PREDICATS_ETATS.estBudgetDeVie(b.role) ? 'caps' : 'projects');
 const CATALOG = {
-  createOperation: { kind: 'operation', dated: true, category: opCategory, verb: (o) => (isPlannedEntry(o) ? (o.direction === 'income' ? 'Entrée prévue saisie' : 'Dépense prévue saisie') : o.direction === 'income' ? 'Entrée reçue saisie' : 'Dépense payée saisie') },
+  createOperation: { kind: 'operation', dated: true, category: opCategory, verb: (o) => (isPlannedEntry(o) ? (o.direction === ETATS.sens.income ? 'Entrée prévue saisie' : 'Dépense prévue saisie') : o.direction === ETATS.sens.income ? 'Entrée reçue saisie' : 'Dépense payée saisie') },
   updateOperation: { kind: 'operation', dated: true, category: opCategory, verb: () => 'Saisie modifiée' },
-  realizeOperation: { kind: 'operation', dated: true, category: opCategory, verb: (o) => (o.direction === 'income' ? 'Prévision reçue' : 'Prévision réglée') },
+  realizeOperation: { kind: 'operation', dated: true, category: opCategory, verb: (o) => (o.direction === ETATS.sens.income ? 'Prévision reçue' : 'Prévision réglée') },
   cancelRealization: { kind: 'operation', dated: true, category: opCategory, verb: () => 'Règlement annulé' },
   cancelOperation: { kind: 'operation', dated: true, category: opCategory, verb: () => 'Saisie annulée' },
-  settleOccurrence: { kind: 'operation', dated: true, category: opCategory, verb: (o) => (o.direction === 'income' ? 'Échéance reçue' : 'Échéance réglée') },
+  settleOccurrence: { kind: 'operation', dated: true, category: opCategory, verb: (o) => (o.direction === ETATS.sens.income ? 'Échéance reçue' : 'Échéance réglée') },
   skipOccurrence: { kind: 'operation', dated: true, category: opCategory, verb: () => 'Échéance écartée' },
   restoreOccurrence: { kind: 'operation', dated: true, category: opCategory, verb: () => 'Échéance rétablie' },
   createRecurrence: { kind: 'recurrence', dated: true, category: recCategory, verb: () => 'Échéance récurrente définie' },
   updateRecurrence: { kind: 'recurrence', dated: true, category: recCategory, verb: () => 'Définition récurrente modifiée' },
   cancelRecurrence: { kind: 'recurrence', dated: true, category: recCategory, verb: () => 'Définition récurrente supprimée' },
-  setCaps: { kind: 'budget', category: budgetCategory, verb: (b) => (b.role === 'life' ? 'Plafonds des postes fixés' : 'Plafonds du projet fixés') },
+  setCaps: { kind: 'budget', category: budgetCategory, verb: (b) => (PREDICATS_ETATS.estBudgetDeVie(b.role) ? 'Plafonds des postes fixés' : 'Plafonds du projet fixés') },
   createChargeCategory: { kind: 'chargeCategory', category: 'caps', verb: () => 'Catégorie de charges créée' },
   updateChargeCategory: { kind: 'chargeCategory', category: 'caps', verb: () => 'Catégorie de charges modifiée' },
   addCustomCostCenter: { kind: 'costCenter', category: 'caps', verb: () => 'Poste personnel ajouté' },
@@ -124,13 +129,13 @@ export function cycleActions(state, userId, period, x) {
   };
   const projectName = (budgetId) => {
     const b = objectById(state.budgets, budgetId);
-    return b?.role === 'standard' ? objectById(state.coreProjects, b.coreProjectId)?.title ?? b.name : null;
+    return PREDICATS_ETATS.estBudgetDeProjet(b?.role) ? objectById(state.coreProjects, b.coreProjectId)?.title ?? b.name : null;
   };
   const inPeriod = (d) => !!d && d >= period.start && d <= period.end;
 
   /** L'objet relève-t-il du budget de vie de l'utilisateur et de ses projets, et touche-t-il le cycle ? */
   function touches(spec, kind, o, actionDay) {
-    if (kind === 'operation') return scopeBudgets.has(o.budgetId) && (inPeriod(o.date) || inPeriod(o.realizedDate) || inPeriod(o.accountingDate));
+    if (kind === 'operation') return scopeBudgets.has(o.budgetId) && (inPeriod(o.date) || inPeriod(operationRealizedDateOf(o)) || inPeriod(operationAccountingDateOf(o)));
     if (kind === 'recurrence') return scopeBudgets.has(o.budgetId) && occurrenceDates(o, period.start, period.end).length > 0 && actionDay >= period.start;
     if (kind === 'budget' && !scopeBudgets.has(o.id)) return false;
     return actionDay >= period.start && actionDay <= period.end;
@@ -140,21 +145,21 @@ export function cycleActions(state, userId, period, x) {
   function describe(kind, o) {
     switch (kind) {
       case 'operation': {
-        const view = x.lineView(state, { id: o.id, budgetId: o.budgetId, recurrenceId: o.recurrenceId ?? null, costCenterId: o.costCenterId, standardCostCenter: o.standardCostCenter, categoryId: o.categoryId ?? null, taskId: o.taskId ?? null, settled: o.status === 'realized' });
+        const settled = PREDICATS_ETATS.estMouvementRegle(o.status);
+        const view = x.lineView(state, { id: o.id, budgetId: o.budgetId, recurrenceId: o.recurrenceId ?? null, costCenterId: costCenterIdOf(o), standardCostCenter: standardCostCenterOf(o), categoryId: o.categoryId ?? null, taskId: o.taskId ?? null, settled });
         const project = o.budgetId === x.lifeBudgetId ? null : projectName(o.budgetId);
-        const when = o.status === 'realized' ? `${o.direction === 'income' ? 'reçue' : 'payée'} le ${frDate(o.realizedDate)}` : o.status === 'cancelled' ? `prévue le ${frDate(o.date)}, ${o.recurrenceId ? 'écartée' : 'annulée'}` : `prévue le ${frDate(o.date)}`;
-        const settled = o.status === 'realized';
+        const when = settled ? `${o.direction === ETATS.sens.income ? 'reçue' : 'payée'} le ${frDate(operationRealizedDateOf(o))}` : PREDICATS_ETATS.estMouvementAnnule(o.status) ? `prévue le ${frDate(o.date)}, ${o.recurrenceId ? 'écartée' : 'annulée'}` : `prévue le ${frDate(o.date)}`;
         return {
           label: o.label,
           detail: [project, view.costCenterLabel, when, o.carriedFromDate ? `reportée du ${frDate(o.carriedFromDate)}` : null].filter(Boolean).join(' · '),
           amountCents: settled ? o.realizedAmountCents : o.amountCents,
           direction: o.direction,
-          effect: o.status === 'cancelled' ? 'none' : settled ? 'realized' : 'planned',
+          effect: PREDICATS_ETATS.estMouvementAnnule(o.status) ? 'none' : settled ? 'realized' : 'planned',
           target: { kind: 'line', id: o.id, coreProjectId: project ? objectById(state.budgets, o.budgetId)?.coreProjectId ?? null : null },
         };
       }
       case 'recurrence': {
-        const view = x.lineView(state, { id: o.id, budgetId: o.budgetId, recurrenceId: null, costCenterId: o.costCenterId, standardCostCenter: o.standardCostCenter, categoryId: o.categoryId ?? null, taskId: o.taskId ?? null, settled: false });
+        const view = x.lineView(state, { id: o.id, budgetId: o.budgetId, recurrenceId: null, costCenterId: costCenterIdOf(o), standardCostCenter: standardCostCenterOf(o), categoryId: o.categoryId ?? null, taskId: o.taskId ?? null, settled: false });
         const n = occurrenceDates(o, period.start, period.end).length;
         const project = o.budgetId === x.lifeBudgetId ? null : projectName(o.budgetId);
         return {
@@ -167,14 +172,14 @@ export function cycleActions(state, userId, period, x) {
         };
       }
       case 'budget': {
-        if (o.role === 'life') {
+        if (PREDICATS_ETATS.estBudgetDeVie(o.role)) {
           const caps = Object.values(capsMapOf(state, o.id));
           return { label: 'Plafonds des postes', detail: `${caps.length} poste${caps.length > 1 ? 's' : ''} plafonné${caps.length > 1 ? 's' : ''}${caps.length ? ` · ${fmt(totalDesPlafonds(caps))} au total` : ''}`, amountCents: null, direction: null, effect: 'setting', target: { kind: 'caps' } };
         }
         const name = projectName(o.id) ?? o.name;
         const env = envelopeOf(state, o);
         const allocated = env?.amountCents != null ? `enveloppe ${fmt(env.amountCents)} attribuée le ${frDate(env.allocationDate)}` : 'sans enveloppe';
-        return { label: name, detail: [allocated, env?.fundingSource === 'patrimoine' ? 'financé par le patrimoine' : 'financé par le cycle', env?.abandonedAt ? 'abandonné' : null].filter(Boolean).join(' · '), amountCents: env?.amountCents ?? null, direction: 'charge', effect: 'setting', target: { kind: 'project', coreProjectId: o.coreProjectId } };
+        return { label: name, detail: [allocated, envelopeSourceOf(env) === ETATS.source.patrimoine ? 'financé par le patrimoine' : 'financé par le cycle', env?.abandonedAt ? 'abandonné' : null].filter(Boolean).join(' · '), amountCents: env?.amountCents ?? null, direction: ETATS.sens.charge, effect: 'setting', target: { kind: 'project', coreProjectId: o.coreProjectId } };
       }
       case 'envelopeRequest':
       case 'envelopeOverrun': {
@@ -187,7 +192,7 @@ export function cycleActions(state, userId, period, x) {
           label: task ?? (isOverrun ? 'Dépassement du projet' : 'Part de budget'),
           detail: [b ? projectName(b.id) : null, isOverrun ? OVERRUN_REASONS[o.reason] : null, `demandé${isOverrun ? '' : 'e'} le ${frDate(o.requestedAt)}`, status].filter(Boolean).join(' · '),
           amountCents: o.amountCents,
-          direction: 'charge',
+          direction: ETATS.sens.charge,
           effect: 'decision',
           target: { kind: 'project', coreProjectId: b?.coreProjectId ?? null },
         };
@@ -201,12 +206,12 @@ export function cycleActions(state, userId, period, x) {
       case 'cycleLink':
         return { label: 'Cycle budgétaire', detail: `Cycle mensuel ancré au ${x.anchorDay ?? 1}`, amountCents: null, direction: null, effect: 'setting', target: { kind: 'cycle' } };
       case 'chargeCategory':
-        return { label: o.label ?? 'Catégorie de charges', detail: 'Catégorie d’un poste de charges', amountCents: null, direction: 'charge', effect: 'setting', target: { kind: 'caps' } };
+        return { label: o.label ?? 'Catégorie de charges', detail: 'Catégorie d’un poste de charges', amountCents: null, direction: ETATS.sens.charge, effect: 'setting', target: { kind: 'caps' } };
       case 'costCenter':
-        return { label: o.label ?? 'Poste personnel', detail: o.direction === 'income' ? 'Poste d’entrées' : 'Poste de charges', amountCents: null, direction: o.direction ?? null, effect: 'setting', target: { kind: 'caps' } };
+        return { label: o.label ?? 'Poste personnel', detail: o.direction === ETATS.sens.income ? 'Poste d’entrées' : 'Poste de charges', amountCents: null, direction: o.direction ?? null, effect: 'setting', target: { kind: 'caps' } };
       case 'closure': {
         const deferred = o.deferredCount ?? o.journey?.deferred?.length ?? 0;
-        return { label: `Clôture ${de(o.periodLabel)}`, detail: `résultat capitalisé dans le patrimoine${deferred ? ` · ${deferred} point${deferred > 1 ? 's' : ''} reporté${deferred > 1 ? 's' : ''}` : ''}`, amountCents: o.resultCents ?? null, direction: (o.resultCents ?? 0) < 0 ? 'charge' : 'income', effect: 'closure', target: { kind: 'bilan', periodKey: o.periodKey } };
+        return { label: `Clôture ${de(o.periodLabel)}`, detail: `résultat capitalisé dans le patrimoine${deferred ? ` · ${deferred} point${deferred > 1 ? 's' : ''} reporté${deferred > 1 ? 's' : ''}` : ''}`, amountCents: o.resultCents ?? null, direction: (o.resultCents ?? 0) < 0 ? ETATS.sens.charge : ETATS.sens.income, effect: 'closure', target: { kind: 'bilan', periodKey: o.periodKey } };
       }
       default:
         return { label: kind, detail: null, amountCents: null, direction: null, effect: 'setting', target: null };
@@ -280,7 +285,7 @@ export function resumeDesActions(items, journalFrom, complete) {
       ...c,
       count: sum(its, (i) => i.count),
       entries: its.length,
-      realizedCents: sum(its.filter((i) => i.effect === 'realized'), (i) => (i.direction === 'income' ? i.amountCents : -(i.amountCents ?? 0))),
+      realizedCents: sum(its.filter((i) => i.effect === 'realized'), (i) => (i.direction === ETATS.sens.income ? i.amountCents : -(i.amountCents ?? 0))),
       lastAt: its[0]?.at ?? null,
       items: its,
     };

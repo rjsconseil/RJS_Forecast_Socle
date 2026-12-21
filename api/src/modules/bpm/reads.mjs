@@ -14,6 +14,8 @@ import { SUMMARY_KEYS, STATUS_LABEL, WITH_PROJECTS, SCOPE_LABELS } from './reads
 import { createRegisterReads } from './reads-register.mjs';
 import { createCenterReads } from './reads-centers.mjs';
 import { createOutlookReads } from './reads-outlook.mjs';
+import { ETATS, PREDICATS_ETATS } from '../../../../shared/etats.mjs';
+import { CODES_LISTES } from '../../../../shared/listes.mjs';
 
 /**
  * @param socle socle complet
@@ -32,8 +34,8 @@ export function createReads(socle, h) {
     const cs = h.cycleState(state, cycle);
     const budgets = om
       .list(state, 'budget', (b) => b.userId === userId)
-      .sort((a, b) => (a.role === b.role ? a.createdAt.localeCompare(b.createdAt) : a.role === 'life' ? -1 : 1))
-      .map((b) => ({ id: b.id, name: b.role === 'life' ? 'Budget du projet de vie' : b.name, role: b.role, coreProjectId: b.coreProjectId, fundingSource: fundingSourceOf(b, state), capsCents: budget().capsMapOf(state, b.id), revision: b.revision }));
+      .sort((a, b) => (a.role === b.role ? a.createdAt.localeCompare(b.createdAt) : PREDICATS_ETATS.estBudgetDeVie(a.role) ? -1 : 1))
+      .map((b) => ({ id: b.id, name: PREDICATS_ETATS.estBudgetDeVie(b.role) ? 'Budget du projet de vie' : b.name, role: b.role, coreProjectId: b.coreProjectId, fundingSource: fundingSourceOf(b, state), capsCents: budget().capsMapOf(state, b.id), revision: b.revision }));
     return { state, userId, comp, cycle, cs, mctx, period: mctx.period, budgets };
   }
 
@@ -73,12 +75,12 @@ export function createReads(socle, h) {
   function decorateProjectLine(b, line) {
     const view = decorate(b, line);
     const pb = om.get(b.state, 'budget', line.budgetId);
-    if (pb?.role !== 'standard') return view;
+    if (!PREDICATS_ETATS.estBudgetDeProjet(pb?.role)) return view;
     const operation = om.get(b.state, 'operation', line.operationId);
     const fundingSource = projectFundingSource(operation ?? line, pb, b.state);
     const posted = operation && isValidatedMove(operation, pb, b.state);
     // Une échéance imputable au patrimoine reste ouverte même après la fin du cycle de sa date prévue.
-    const status = !line.settled && fundingSource === 'patrimoine' ? statusOf(b.state, null, line) : view.status;
+    const status = !line.settled && fundingSource === ETATS.source.patrimoine ? statusOf(b.state, null, line) : view.status;
     return {
       ...view, status, statusLabel: STATUS_LABEL[status], fundingSource,
       project: { budgetId: pb.id, coreProjectId: pb.coreProjectId, name: om.get(b.state, 'coreProject', pb.coreProjectId)?.title ?? pb.name },
@@ -120,16 +122,16 @@ export function createReads(socle, h) {
         .map(l => ({ ...l, accountingDate: accounting(om.get(b.state, 'operation', l.operationId)), fundingSource: source }));
     });
   }
-  const validatedProjectLines = projectLinesOf('cycle');
-  const patrimoineProjectLines = projectLinesOf('patrimoine');
+  const validatedProjectLines = projectLinesOf(ETATS.source.cycle);
+  const patrimoineProjectLines = projectLinesOf(ETATS.source.patrimoine);
   /** Paiements notifiés dans cette période, imputés ailleurs : mémoire bancaire sans seconde charge. */
   function paymentTrace(b, { from, to }, by = 'realized') {
     return linkedProjectBudgets(b.state, b.comp.budgetId).flatMap(sb => budget().budgetLines(b.state, [sb.id], { from, to, by })
       .filter(l => {
         const o = om.get(b.state, 'operation', l.operationId);
         const accounting = o && projectAccountingDate(o);
-        return o && isValidatedMove(o, sb, b.state) && projectFundingSource(o, sb, b.state) === 'cycle' && (accounting < from || accounting > to);
-      }).map(l => ({ ...decorate(b, l), projectCharge: true, fundingSource: 'cycle', accountingDate: projectAccountingDate(om.get(b.state, 'operation', l.operationId)) })));
+        return o && isValidatedMove(o, sb, b.state) && projectFundingSource(o, sb, b.state) === ETATS.source.cycle && (accounting < from || accounting > to);
+      }).map(l => ({ ...decorate(b, l), projectCharge: true, fundingSource: ETATS.source.cycle, accountingDate: projectAccountingDate(om.get(b.state, 'operation', l.operationId)) })));
   }
 
   const budgetIdsOf = (b, q) => {
@@ -153,7 +155,7 @@ export function createReads(socle, h) {
       const unit = figures[c.key]?.unit ?? null;
       return { ...c, unit, ...(unit === 'EUR' ? { recordedCents: cents(c.recorded), recomputedCents: cents(c.recomputed) } : {}) };
     });
-    return { context: contextOf(b), figures: out, comparison: compared, closed: b.period?.status === 'closed' };
+    return { context: contextOf(b), figures: out, comparison: compared, closed: b.period?.status === CODES_LISTES['bilans.statut'].closed };
   }
 
   // ---------- plafonds de dépenses : centres de coût et catégories ----------

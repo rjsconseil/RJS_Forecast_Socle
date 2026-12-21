@@ -5,6 +5,7 @@ import { objectById, objectsWith, tous } from '../../socle/indexes.mjs';
 import { compositionOf, cycleOf } from './composition.mjs';
 import { preparationOf } from './cycle-state.mjs';
 import { euros } from './format.mjs';
+import { PREDICATS_ETATS } from '../../../../shared/etats.mjs';
 
 export const bpmInspection = {
   checks(state) {
@@ -23,7 +24,7 @@ export const bpmInspection = {
         preparation: prep.status,
       });
     }
-    for (const b of tous(state.budgets).filter((x) => x.role === 'standard')) {
+    for (const b of tous(state.budgets).filter((x) => PREDICATS_ETATS.estBudgetDeProjet(x.role))) {
       const comp = compositionOf(state, b.userId);
       const parent = objectById(state.budgets, b.parentBudgetId);
       const linked = comp && parent?.id === comp.budgetId && parent.userId === b.userId && b.coreProjectId !== comp.coreProjectId;
@@ -32,7 +33,7 @@ export const bpmInspection = {
       const n = objectsWith(state.tasks, 'projectId', b.coreProjectId).length;
       if (!n) out.push(check('A-PARC-01', 'pathway', 'bpm', `Projet de la vie ${b.name} sans tâche`, 'au moins une tâche dans le parcours métier', '0 tâche', 'warning', [b.id]));
     }
-    const lifeRoots = new Set(tous(state.budgets).filter((b) => b.role === 'life').map((b) => b.coreProjectId));
+    const lifeRoots = new Set(tous(state.budgets).filter((b) => PREDICATS_ETATS.estBudgetDeVie(b.role)).map((b) => b.coreProjectId));
     for (const t of tous(state.tasks)) {
       if (lifeRoots.has(t.projectId)) out.push(check('P-IHM-01', 'pathway', 'bpm', 'Tâche reliée directement à la racine principale', 'création métier via un projet de la vie', `tâche ${t.title}`, 'warning', [t.id, t.projectId]));
     }

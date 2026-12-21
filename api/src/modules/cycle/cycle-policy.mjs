@@ -3,6 +3,10 @@ import { fail } from '../../socle/errors.mjs';
 import { date, integer } from '../../socle/validation.mjs';
 import { today } from './periods.mjs';
 import { limiteDeStructure } from '../../socle/seuils.mjs';
+import { CODES_LISTES } from '../../../../shared/listes.mjs';
+import { ETATS } from '../../../../shared/etats.mjs';
+
+const STATUTS_BILAN = CODES_LISTES['bilans.statut'];
 
 const ANCRAGE = limiteDeStructure('cycle.jourDAncrage');
 
@@ -18,10 +22,10 @@ export function cycleFields(
   });
   const start = date(startField, startDate);
   return {
-    frequency: 'monthly',
+    frequency: ETATS.frequenceCycle.monthly,
     anchorDay: day,
     startDate: day === null ? start : (start ?? today()),
-    state: day === null ? 'to_configure' : 'active',
+    state: day === null ? ETATS.statutCycle.to_configure : ETATS.statutCycle.active,
   };
 }
 
@@ -73,12 +77,12 @@ export function assertOpenDates({
 }
 
 export function assertClosable(period, firstOpen) {
-  if (period.status === 'closed')
+  if (period.status === STATUTS_BILAN.closed)
     fail('UNIQUENESS_VIOLATION', 'Cette période est déjà close.', {
       periodKey: period.key,
       closureId: period.closureId,
     });
-  if (period.status !== 'ended')
+  if (period.status !== STATUTS_BILAN.ended)
     fail('FORBIDDEN_BY_RULE', 'Seule une période terminée peut être close.', {
       periodKey: period.key,
       end: period.end,

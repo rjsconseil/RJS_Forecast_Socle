@@ -66,6 +66,12 @@ CREATE TABLE "PARAM_diagnostics" (cle text PRIMARY KEY, domaine text NOT NULL, f
   ton text NOT NULL CHECK (ton IN ('alert', 'watch', 'unknown', 'ok', 'blocking', 'warning', 'info')),
   "cleTexte" text, cible text, quand text NOT NULL, formule text, reglage text, source text NOT NULL,
   actif boolean NOT NULL DEFAULT true, UNIQUE (domaine, priorite));
+CREATE TABLE "PARAM_listes" (cle text NOT NULL, famille text NOT NULL, libelle_liste text NOT NULL,
+  ordre_liste integer NOT NULL CHECK (ordre_liste > 0), code text NOT NULL, libelle text NOT NULL,
+  ordre integer NOT NULL CHECK (ordre > 0), table_etat text, champ_etat text, application text,
+  PRIMARY KEY (cle, code), UNIQUE (cle, ordre),
+  CHECK ((table_etat IS NULL) = (champ_etat IS NULL)),
+  FOREIGN KEY (table_etat, champ_etat, code) REFERENCES "PARAM_etats" ("table", champ, code));
 `;
 
 /** Colonnes techniques de chaque table de collection (zéro plomberie OM dupliquée : les colonnes métier viennent après). */

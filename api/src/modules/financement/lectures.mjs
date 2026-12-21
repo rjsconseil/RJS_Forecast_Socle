@@ -4,16 +4,10 @@
 import { DomainError } from '../../socle/errors.mjs';
 import { lectureEnVigueur } from '../../socle/data/lectures.mjs';
 
+// P1 : Financement ne déclare que sa propre route et les routes d'inspection N0 où il fournit ses contrôles/vues.
+// Les modules consommateurs (Budget N2, BPM N3…) déclarent leurs pages dans `consommationsLectures`.
 const PAGES_FINANCEMENT = [
   '/api/financement',
-  '/api/bpm/projects', '/api/bpm/life-projects', '/api/bpm/tasks',
-  '/api/bpm/life-management', '/api/bpm/bilans',
-  '/api/bpm/projection', '/api/bpm/history', '/api/bpm/financial-outlook', '/api/bpm/summary',
-  '/api/bpm/closing', '/api/bpm/closures', '/api/bpm/dashboard', '/api/bpm/figures',
-  '/api/bpm/register', '/api/bpm/lines', '/api/bpm/due', '/api/bpm/project-flows', '/api/bpm/reglements-par-cycle',
-  '/api/bpm/directives', '/api/bpm/meteo',
-  '/api/budget', '/api/projects', '/api/tasks', '/api/aa', '/api/calendar',
-  '/api/admin/metrics', '/api/admin/calculs-de-base',
   '/api/om/checks', '/api/om/objects', '/api/om/debug', '/api/om/export.zip',
 ];
 
@@ -34,7 +28,7 @@ export const financementLectures = [
     // Plan d'abandon d'une enveloppe : sort de chaque dépassement accordé (gardé, réduit ou annulé).
     nom: 'fnAbandon',
     cle: 'id',
-    pages: ['/api/financement', '/api/bpm/projects'],
+    pages: ['/api/financement'],
   },
   {
     // Règlements validés sur enveloppes : poids de chaque charge sur son sous-élément et sur son enveloppe (gardes).

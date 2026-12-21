@@ -12,55 +12,18 @@ import { CLE_VERSION, versionInstallation } from './version.mjs';
 
 // Ordre alphabétique canonique des sections (CL, FN, MB, MP) cohérent avec `PROC_executer_lot` et `enregistrerLot`.
 const LOTS = ['PROC_CL_lot', 'PROC_FN_lot', 'PROC_MB_lot', 'PROC_MP_lot'];
-const TYPES_LUS_EN_BASE = ['integer', 'number', 'boolean', 'text', 'list'];
 
 function jourLocal(date = new Date()) {
   return date.toLocaleDateString('sv-SE');
 }
 
-/**
- * Après une installation ou une mise à jour (`base:mettre-a-jour`), `PARAM_formules` et `PARAM_reglages` ne sont
- * remplis qu'à la première ouverture du site. Si `base:preparer` est lancé juste avant de redémarrer le site, on les
- * alimente ici une seule fois (aucune écriture quand ils sont déjà remplis pendant que le site tourne).
- */
-async function assurerCataloguesCalculs(client) {
+/** Contrôle que les catalogues installés (`PARAM_formules`, `PARAM_reglages`) sont bien présents. */
+async function verifierCataloguesCalculs(client) {
   const { rows: [c] } = await client.query(
-    'SELECT (SELECT count(*)::int FROM "PARAM_formules") AS f, (SELECT count(*)::int FROM "PARAM_reglages") AS r',
+    'SELECT (SELECT count(*)::int FROM "PARAM_formules" WHERE origine) AS f, (SELECT count(*)::int FROM "PARAM_reglages") AS r',
   );
-  if (c.f > 0 && c.r > 0) return;
-  const [{ createSocle }, { SOCLE_MODULES }, { requetesDesFormulesDOrigine }] = await Promise.all([
-    import('../../api/src/socle/index.mjs'),
-    import('../../api/src/modules/index.mjs'),
-    import('../../api/src/socle/calc/calculs-serveur.mjs'),
-  ]);
-  const socle = await createSocle({ modules: SOCLE_MODULES, sansBase: true });
-  try {
-    const { rows: paramsRegles } = await client.query(
-      `SELECT key, value #>> '{}' AS formule FROM "REG_parameters" WHERE key LIKE 'calcul.%' AND NOT "isDefault"`,
-    );
-    const simples = [...socle.parameters.defs.values()].filter((d) => TYPES_LUS_EN_BASE.includes(d.type));
-    await client.query('BEGIN');
-    try {
-      if (c.f === 0) {
-        for (const { text, values } of requetesDesFormulesDOrigine(paramsRegles.map((r) => [r.key.slice('calcul.'.length), r.formule]))) {
-          await client.query(text, values);
-        }
-      }
-      if (c.r === 0) {
-        await client.query('DELETE FROM "PARAM_reglages"');
-        await client.query(
-          `INSERT INTO "PARAM_reglages" (cle, type, portee, origine)
-           SELECT r.cle, r.type, r.portee, r.origine FROM jsonb_to_recordset($1::jsonb) AS r(cle text, type text, portee text, origine jsonb)`,
-          [JSON.stringify(simples.map((d) => ({ cle: d.key, type: d.type, portee: d.scope, origine: d.default ?? null })))],
-        );
-      }
-      await client.query('COMMIT');
-    } catch (err) {
-      await client.query('ROLLBACK').catch(() => {});
-      throw err;
-    }
-  } finally {
-    await socle.close();
+  if (c.f === 0 || c.r === 0) {
+    throw new Error('Catalogues PARAM_formules / PARAM_reglages incomplets : réinstaller ou mettre à jour la base (« npm run base:mettre-a-jour »).');
   }
 }
 
@@ -86,7 +49,7 @@ export async function preparer(url, { jour = jourLocal(), profil = null } = {}) 
   const debutTotal = performance.now();
   try {
     await verifierVersion(client);
-    await assurerCataloguesCalculs(client);
+    await verifierCataloguesCalculs(client);
     const { rows: profils } = profil
       ? await client.query('SELECT id FROM "SY_users" WHERE id = $1', [profil])
       : await client.query('SELECT id FROM "SY_users" ORDER BY id');

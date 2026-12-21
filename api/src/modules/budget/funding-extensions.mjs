@@ -4,6 +4,8 @@ import { fail } from '../../socle/errors.mjs';
 import { today } from '../../socle/clock.mjs';
 import { objectsWith } from '../../socle/indexes.mjs';
 import { isActiveReturn, isTriggeredReturn } from '../financement/api.mjs';
+import { estTacheTerminee, taskAllocatedShareCentsOf } from '../core/api.mjs';
+import { ETATS } from '../../../../shared/etats.mjs';
 import { CADENCE_LABEL } from './recurrence.mjs';
 import { toEuros } from './views.mjs';
 import {
@@ -27,21 +29,21 @@ import { pendingFor } from './funding.mjs';
 /** Crée le revenu de retour d'une tâche dans le budget de vie (ponctuel ou récurrent), dans la transaction. */
 export function triggerReturn(tx, socle, b, task, fnRet) {
   const { budget } = socle.modules;
-  const centers = budget.costCentersOf(tx.draft, tx.userId).filter((c) => c.direction === 'income');
+  const centers = budget.costCentersOf(tx.draft, tx.userId).filter((c) => c.direction === ETATS.sens.income);
   const center = centers.find((c) => c.ref === 'std:autresRevenus') ?? centers[0];
   if (!center) return { module: 'budget', kind: 'projectReturn', message: `Retour de « ${task.title} » non créé : aucun centre de revenus pour ce user.`, ids: [] };
   const now = today();
   const input = {
     budgetId: b.parentBudgetId,
-    direction: 'income',
+    direction: ETATS.sens.income,
     label: fnRet.label,
     amount: toEuros(fnRet.amountCents),
     costCenterRef: center.ref,
     note: `Retour du projet « ${b.name} » à la complétion de « ${task.title} ».`,
   };
-  const entry = fnRet.cadence === 'once' ? budget.buildOperation(tx, { ...input, date: now, status: 'planned' }) : budget.buildRecurrence(tx, { ...input, cadence: fnRet.cadence, firstDate: now });
+  const entry = fnRet.cadence === ETATS.cadenceRetour.once ? budget.buildOperation(tx, { ...input, date: now, status: ETATS.statutMouvement.planned }) : budget.buildRecurrence(tx, { ...input, cadence: fnRet.cadence, firstDate: now });
   socle.modules.financement.markReturnTriggered(tx, fnRet, { createdEntryType: entry.kind, createdEntryId: entry.id, triggeredAt: now });
-  const when = fnRet.cadence === 'once' ? `prévu le ${now}` : `${CADENCE_LABEL[fnRet.cadence].toLowerCase()}, dès le ${now}`;
+  const when = fnRet.cadence === ETATS.cadenceRetour.once ? `prévu le ${now}` : `${CADENCE_LABEL[fnRet.cadence].toLowerCase()}, dès le ${now}`;
   return { module: 'budget', kind: 'projectReturn', message: `Retour au budget de vie enregistré : « ${fnRet.label} », ${fmt(fnRet.amountCents)} (${when}).`, ids: [entry.id] };
 }
 
@@ -75,7 +77,7 @@ export const fundingExtensions = {
 
   /** Une tâche terminée déclenche son retour au budget de vie (`FN_envelope_returns`), une seule fois. */
   onTaskStatusChange(tx, { task }, socle) {
-    if (task.status !== 'done' || !task.projectId) return [];
+    if (!estTacheTerminee(task.status) || !task.projectId) return [];
     const b = standardOfProject(tx.draft, task.projectId);
     const envId = b ? envelopeIdOf(tx.draft, b) : null;
     if (!envId) return [];
@@ -98,14 +100,14 @@ export const fundingExtensions = {
     if (regime && allocDate && (accountingDate ?? realizedDate) < allocDate) return;
     const task = taskId ? objectsWith(state.tasks, 'id', taskId)[0] ?? null : null;
     const strict = taskFundingRequiredOf(state, b);
-    if (direction === 'charge' && strict) {
+    if (direction === ETATS.sens.charge && strict) {
       if (!regime) fail('FORBIDDEN_BY_RULE', `Attribuez d’abord une enveloppe au projet « ${b.name} » : ses dépenses se règlent sur les parts de ses tâches.`, { field: 'budgetId', budgetId });
       if (!task || task.projectId !== b.coreProjectId) fail('FORBIDDEN_BY_RULE', `Reliez cette dépense à une tâche du projet « ${b.name} » avant de la régler : chaque règlement consomme la part d’une tâche.`, { field: 'taskId', budgetId });
     }
-    if (direction !== 'charge' || !regime) return;
+    if (direction !== ETATS.sens.charge || !regime) return;
     const r = reglementDe(state, reglementId);
     if (strict) {
-      const share = task?.allocatedShareCents ?? null;
+      const share = taskAllocatedShareCentsOf(task);
       if (!(share > 0) || (r.overShareCents > 0 && !authorizeTaskOverrun)) {
         const title = task?.title ?? 'la tâche';
         const needed = r.taskPaidCents;

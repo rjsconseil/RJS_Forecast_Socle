@@ -8,7 +8,10 @@ import { objectsWith } from '../../socle/indexes.mjs';
 import { lectureEnVigueur } from '../../socle/data/lectures.mjs';
 import { listeSysteme } from '../../socle/listes-systeme.mjs';
 import { centsTexte, date } from '../../socle/format-chiffres.mjs';
-import { codesDe } from '../../../../shared/etats.mjs';
+import { codesDe, ETATS, PREDICATS_ETATS } from '../../../../shared/etats.mjs';
+import { projectEnvelopeIdOf, taskAllocatedShareCentsOf } from '../core/api.mjs';
+import { isOpenRequest, isOverrunPending } from '../financement/api.mjs';
+import { effectiveOperationFundingSourceOf, operationAccountingDateOf } from './lines.mjs';
 
 /** Centimes → « 1 234,50 € » et AAAA-MM-JJ → date, selon les formats réglés pour tout le site. */
 export const fmt = (cents) => centsTexte(cents);
@@ -31,16 +34,16 @@ export const TASK_COST_MODES = codesDe('modeCoutTache');
 export const REQUEST_STATUS = listeSysteme('demandes.statut');
 
 /** Budget standard rattaché à un projet du noyau, ou null. */
-export const standardOfProject = (state, coreProjectId) => objectsWith(state.budgets, 'coreProjectId', coreProjectId).find((b) => b.role === 'standard') ?? null;
+export const standardOfProject = (state, coreProjectId) => objectsWith(state.budgets, 'coreProjectId', coreProjectId).find((b) => PREDICATS_ETATS.estBudgetDeProjet(b.role)) ?? null;
 
 /** Budgets standards rattachés à un budget de vie. */
 export const linkedProjectBudgets = (state, lifeBudgetId) => {
   const life = objectsWith(state.budgets, 'id', lifeBudgetId)[0];
-  return objectsWith(state.budgets, 'parentBudgetId', lifeBudgetId).filter((b) => b.role === 'standard' && b.userId === life?.userId);
+  return objectsWith(state.budgets, 'parentBudgetId', lifeBudgetId).filter((b) => PREDICATS_ETATS.estBudgetDeProjet(b.role) && b.userId === life?.userId);
 };
 
 /** Identifiant de l'enveloppe `FN_envelopes` rattachée au projet noyau d'un budget standard, ou null. */
-export const envelopeIdOf = (state, b) => (b?.coreProjectId ? objectsWith(state.coreProjects, 'id', b.coreProjectId)[0]?.envelopeId ?? null : null);
+export const envelopeIdOf = (state, b) => (b?.coreProjectId ? projectEnvelopeIdOf(objectsWith(state.coreProjects, 'id', b.coreProjectId)[0]) : null);
 
 /** Enveloppe `FN_envelopes` rattachée au projet noyau d'un budget standard, ou null. */
 export const envelopeOf = (state, b) => {
@@ -66,7 +69,7 @@ export const essentialOf = (state, b) => envelopeOf(state, b)?.essential === tru
 
 /** Projet standard financé par le budget de vie : son enveloppe a reçu un montant et une date d'attribution. */
 export const inRegime = (b, state = null) => {
-  if (b?.role !== 'standard') return false;
+  if (!PREDICATS_ETATS.estBudgetDeProjet(b?.role)) return false;
   const e = state ? envelopeOf(state, b) : b;
   const cents = e && 'amountCents' in e ? e.amountCents : e?.allocationCents;
   return cents != null && e?.allocationDate != null;
@@ -79,24 +82,25 @@ export const inRegime = (b, state = null) => {
  */
 export const fundingSourceOf = (b, state = null) => {
   const src = state ? envelopeOf(state, b)?.fundingSource : b?.fundingSource;
-  return src === 'patrimoine' ? 'patrimoine' : 'cycle';
+  return src === ETATS.source.patrimoine ? ETATS.source.patrimoine : ETATS.source.cycle;
 };
 
 /** Source et date d'imputation figées sur le flux ; repli sur l'enveloppe du projet. */
 export const projectFundingSource = (o, b, state = null) => {
-  const source = o?.fundingSource ?? o?.plannedFundingSource;
+  const source = effectiveOperationFundingSourceOf(o);
   return FUNDING_SOURCES.includes(source) ? source : fundingSourceOf(b, state);
 };
-export const projectAccountingDate = (o) => o.accountingDate ?? o.realizedDate;
-export const countsInCycle = (b, state = null) => inRegime(b, state) && fundingSourceOf(b, state) === 'cycle';
-export const drawsOnPatrimoine = (b, state = null) => inRegime(b, state) && fundingSourceOf(b, state) === 'patrimoine';
+export const projectAccountingDate = (o) => operationAccountingDateOf(o);
+export const countsInCycle = (b, state = null) => inRegime(b, state) && fundingSourceOf(b, state) === ETATS.source.cycle;
+export const drawsOnPatrimoine = (b, state = null) => inRegime(b, state) && fundingSourceOf(b, state) === ETATS.source.patrimoine;
 
 /** Carte `{ [taskId]: allocatedShareCents }` lue relationnellement depuis `MP_tasks` (zéro JSONB). */
 export function sharesOf(state, b) {
   if (!b?.coreProjectId) return {};
   const out = {};
   for (const t of objectsWith(state.tasks, 'projectId', b.coreProjectId)) {
-    if (t.allocatedShareCents != null) out[t.id] = t.allocatedShareCents;
+    const share = taskAllocatedShareCentsOf(t);
+    if (share != null) out[t.id] = share;
   }
   return out;
 }
@@ -135,7 +139,7 @@ export function requestsOf(state, budgetId) {
   return envId ? objectsWith(state.envelopeRequests, 'envelopeId', envId).filter((r) => r.requesterType === 'task') : [];
 }
 
-export const openRequest = (x) => ['pending', 'awaiting-life'].includes(x.status);
+export const openRequest = (x) => isOpenRequest(x);
 
 /** Projet abandonné : son enveloppe est ramenée à ce qu'il a réglé, il ne reçoit plus d'écriture tant qu'il n'est pas repris. */
 export const isAbandoned = (b, state = null) => Boolean(state ? envelopeOf(state, b)?.abandonedAt : b?.abandonedAt);
@@ -156,13 +160,13 @@ export function requestView(state, x) {
     taskTitle: task?.title ?? '',
     budgetName: b?.name ?? '',
     coreProjectId: b?.coreProjectId ?? null,
-    grantedCents: task?.allocatedShareCents ?? null,
+    grantedCents: taskAllocatedShareCentsOf(task),
   };
 }
 
 /** Charge d'un projet validée comme réglée pour ses besoins, depuis l'attribution : comptée dans le budget de vie. */
 export const isValidatedCharge = (o, b, state = null) => {
-  if (!inRegime(b, state) || o.budgetId !== b.id || o.direction !== 'charge' || o.status !== 'realized') return false;
+  if (!inRegime(b, state) || o.budgetId !== b.id || o.direction !== ETATS.sens.charge || !PREDICATS_ETATS.estMouvementRegle(o.status)) return false;
   const alloc = state ? allocationDateOf(state, b) : b.allocationDate;
   return alloc != null && projectAccountingDate(o) >= alloc;
 };
@@ -172,17 +176,17 @@ export const isValidatedCharge = (o, b, state = null) => {
  * avoir…). Il se déduit des charges réglées du projet, de sa tâche et de ce que le projet coûte au budget de vie, à sa date réelle.
  */
 export const isValidatedRefund = (o, b, state = null) => {
-  if (!inRegime(b, state) || o.budgetId !== b.id || o.direction !== 'income' || o.status !== 'realized') return false;
+  if (!inRegime(b, state) || o.budgetId !== b.id || o.direction !== ETATS.sens.income || !PREDICATS_ETATS.estMouvementRegle(o.status)) return false;
   const alloc = state ? allocationDateOf(state, b) : b.allocationDate;
   return alloc != null && projectAccountingDate(o) >= alloc;
 };
 
 /** Un gain peut être validé avant l'enveloppe. Le marqueur est posé à l'écriture, sans reprendre l'historique. */
 export const isValidatedMove = (o, b, state = null) => isValidatedCharge(o, b, state) || isValidatedRefund(o, b, state) ||
-  (b?.role === 'standard' && o.budgetId === b.id && o.status === 'realized' && o.direction === 'income' && o.independentIncome === true);
+  (PREDICATS_ETATS.estBudgetDeProjet(b?.role) && o.budgetId === b.id && PREDICATS_ETATS.estMouvementRegle(o.status) && o.direction === ETATS.sens.income && o.independentIncome === true);
 
 /** Coût signé pur (dépense positive, remboursement négatif). */
-const signedMoveCents = (direction, cents) => (direction === 'income' ? -cents : cents);
+const signedMoveCents = (direction, cents) => (direction === ETATS.sens.income ? -cents : cents);
 
 /** Dépenses moins entrées pour les agrégats de coût des projets. */
 export const projectMoveCents = (o, b, state = null) => (isValidatedMove(o, b, state) ? signedMoveCents(o.direction, o.realizedAmountCents) : 0);
@@ -219,7 +223,7 @@ export function fundingFigures(state, b) {
   const envId = env?.id ?? null;
   const f = envId ? lectureEnVigueur(state, 'fnEnveloppes').get(envId) : null;
   if (!f) throw new DomainError('LOTS_ABSENTS', `Le financement du projet ${b.id} n'a pas été calculé par la base pour cet état.`, { lecture: 'fnEnveloppes', budgetId: b.id, envelopeId: envId });
-  const pending = overrunsOf(state, b.id).find((x) => x.status === 'pending') ?? null;
+  const pending = overrunsOf(state, b.id).find(isOverrunPending) ?? null;
   const byTask = {};
   const beforeByTask = {};
   for (const t of lectureEnVigueur(state, 'fnVentilations').par('envelopeId', envId)) {

@@ -4,12 +4,13 @@
 // Ses interfaces sont des interfaces de test : la création métier passe par le niveau applicatif.
 import { projectVariables, fundingChecks } from './project-analysis.mjs';
 import { tous } from '../../socle/indexes.mjs';
-import { budgetLectures } from './lectures.mjs';
+import { budgetConsommationsLectures, budgetLectures } from './lectures.mjs';
 import { fail } from '../../socle/errors.mjs';
 import { check } from '../../socle/object-management/inspect.mjs';
 import { entierPositif, integer, money, oneOf, text } from '../../socle/validation.mjs';
 import { TASK_COST_MODES, essentielDe } from './funding-rules.mjs';
-import { budgetLines, CAP_LEVEL_PCT, capLevelOf, capReport, isNearCap, NEAR_CAP_USED_PCT, periodSum, STD } from './lines.mjs';
+import { budgetLines, CAP_LEVEL_PCT, capLevelOf, capReport, costCenterRefOf, isNearCap, NEAR_CAP_USED_PCT, periodSum } from './lines.mjs';
+import { ETATS, PREDICATS_ETATS } from '../../../../shared/etats.mjs';
 export { budgetLines, CAP_LEVEL_PCT, capLevelOf, capReport, isNearCap, NEAR_CAP_USED_PCT };
 import { createFunding } from './funding-commands.mjs';
 import { fundingExtensions } from './funding-extensions.mjs';
@@ -46,6 +47,7 @@ export default {
   id: 'budget',
   // Lectures nommées : chaque lot calculé par la base, déclaré ici (socle/data/lectures.mjs).
   lectures: budgetLectures,
+  consommationsLectures: budgetConsommationsLectures,
   label: 'Budget Management',
   level: 2,
   role: 'metier',
@@ -65,7 +67,12 @@ export default {
       label: 'Plafond de poste',
       references: { budgetId: { kind: 'budget', required: true } },
     },
-    costCenter: { collection: 'costCenters', prefix: 'cc', label: 'Poste personnalisé' },
+    costCenter: {
+      collection: 'costCenters',
+      prefix: 'cc',
+      label: 'Poste personnalisé',
+      references: { budgetId: { kind: 'budget' } },
+    },
     /** Catégorie personnalisée d'un centre de charges : regroupe des dépenses précises, avec un plafond facultatif. */
     chargeCategory: { collection: 'chargeCategories', prefix: 'cat', label: 'Catégorie de dépense' },
     operation: {
@@ -136,7 +143,7 @@ export default {
   extensions: {
     /** L'ancre de vie d'un user : le Budget « Projet de vie » et sa racine noyau (consommé par Patrimoine, sans dépendance). */
     lifeAnchor(state, userId, socle) {
-      const life = socle.om.list(state, 'budget', (b) => b.userId === userId && b.role === 'life')[0];
+      const life = socle.om.list(state, 'budget', (b) => b.userId === userId && PREDICATS_ETATS.estBudgetDeVie(b.role))[0];
       return life ? { id: life.id, coreProjectId: life.coreProjectId } : null;
     },
     // Financement des projets : garde de rattachement d'une tâche, retour à sa complétion, validation d'un règlement,
@@ -146,18 +153,18 @@ export default {
     /** Un projet renommé renomme le Budget dont il est la racine : listes, registre et alertes gardent le même nom. */
     onCoreProjectChange(tx, { project }, socle) {
       // Toute modification du projet réaligne le nom, ce qui rattrape aussi un renommage antérieur à cette règle.
-      for (const b of socle.om.list(tx.draft, "budget", (x) => x.coreProjectId === project.id && x.role === "standard" && x.name !== project.title))
+      for (const b of socle.om.list(tx.draft, 'budget', (x) => x.coreProjectId === project.id && PREDICATS_ETATS.estBudgetDeProjet(x.role) && x.name !== project.title))
         socle.om.update(tx, b, { name: project.title });
     },
     /** Enrichit les projets noyau qui servent de racine à un Budget. */
     coreProjectContext(state, projectId, socle) {
       const budgets = socle.om.list(state, 'budget', (b) => b.coreProjectId === projectId);
-      const life = budgets.find((b) => b.role === 'life');
-      const standard = budgets.find((b) => b.role === 'standard');
+      const life = budgets.find((b) => PREDICATS_ETATS.estBudgetDeVie(b.role));
+      const standard = budgets.find((b) => PREDICATS_ETATS.estBudgetDeProjet(b.role));
       const financial = { status: 'not-implemented', note: 'Provision et consommation monétaires des projets : contexte C05 ouvert.' };
       if (life) {
         const branches = socle.om
-          .list(state, 'budget', (b) => b.role === 'standard' && b.parentBudgetId === life.id)
+          .list(state, 'budget', (b) => PREDICATS_ETATS.estBudgetDeProjet(b.role) && b.parentBudgetId === life.id)
           .map((b) => ({ budgetId: b.id, budgetName: b.name, coreProjectId: b.coreProjectId, projectTitle: socle.om.get(state, 'coreProject', b.coreProjectId)?.title ?? null }));
         return { enrichment: { kind: 'life', label: 'Racine principale (projet de vie)', budgetId: life.id, budgetName: life.name, parentBudgetId: null, branches, financial } };
       }
@@ -268,7 +275,7 @@ export default {
         const mode = taskCostMode === null || taskCostMode === undefined ? null : oneOf('taskCostMode', taskCostMode, TASK_COST_MODES);
         const ess = essentielDe(essential);
         const parent = om.owned(tx.draft, 'budget', parentBudgetId, tx.userId);
-        if (parent.role !== 'life') fail('INCOMPATIBLE_REFERENCE', 'Le père doit être le Budget « Projet de vie ».', { parentBudgetId });
+        if (!PREDICATS_ETATS.estBudgetDeVie(parent.role)) fail('INCOMPATIBLE_REFERENCE', 'Le père doit être le Budget « Projet de vie ».', { parentBudgetId });
         if (om.list(tx.draft, 'budget', (b) => b.coreProjectId === coreProjectId).length) {
           fail('UNIQUENESS_VIOLATION', 'Ce projet noyau sert déjà de racine à un Budget.', { coreProjectId });
         }
@@ -292,13 +299,13 @@ export default {
     const out = [];
     const budgets = tous(state.budgets);
     for (const u of tous(state.users)) {
-      const lives = budgets.filter((b) => b.userId === u.id && b.role === 'life');
+      const lives = budgets.filter((b) => b.userId === u.id && PREDICATS_ETATS.estBudgetDeVie(b.role));
       out.push(check('VIE-01', 'integrity', 'budget', `Budget « Projet de vie » unique pour ${u.label}`, '≤ 1', `${lives.length}`, lives.length <= 1 ? 'passed' : 'failed', lives.map((b) => b.id)));
     }
-    for (const b of budgets.filter((x) => x.role === 'standard')) {
+    for (const b of budgets.filter((x) => PREDICATS_ETATS.estBudgetDeProjet(x.role))) {
       const parent = socle.om.get(state, 'budget', b.parentBudgetId);
       const shared = budgets.some((o) => o.id !== b.id && o.coreProjectId === b.coreProjectId) || socle.registry.extensions('rootHolders').some((holders) => holders(state, b.coreProjectId, socle).length > 0); // P1 : Budget ignore qui d'autre tient une racine
-      const ok = parent?.role === 'life' && parent.userId === b.userId && !shared;
+      const ok = PREDICATS_ETATS.estBudgetDeVie(parent?.role) && parent.userId === b.userId && !shared;
       out.push(check('BUD-BR-01', 'integrity', 'budget', `Budget standard ${b.name} : père « Projet de vie », racine propre`, 'père = Budget « Projet de vie » du même user ; racine non partagée', `père ${parent ? parent.role : 'absent'} ; racine ${shared ? 'partagée' : 'propre'}`, ok ? 'passed' : 'failed', [b.id, b.coreProjectId, b.parentBudgetId]));
     }
     const stdKeys = new Set(socle.parameters.value(state, 'budget.centresStandards').map((c) => c.key));
@@ -306,15 +313,14 @@ export default {
     out.push(check('BUD-CC-01', 'pathway', 'budget', 'Les opérations désignent un centre standard encore paramétré', '0 centre retiré', `${orphans.length} opération(s)`, orphans.length ? 'warning' : 'passed', orphans.map((o) => o.id)));
     // Catégories de dépenses : rangées dans un centre de charges du user ; une dépense catégorisée est une charge
     // du même user, dans le centre de sa catégorie (le plafond n'est jamais bloquant, la cohérence l'est).
-    const centerRefs = new Map(tous(state.users).map((u) => [u.id, new Set(socle.modules.budget.costCentersOf(state, u.id).filter((c) => c.direction === 'charge').map((c) => c.ref))]));
+    const centerRefs = new Map(tous(state.users).map((u) => [u.id, new Set(socle.modules.budget.costCentersOf(state, u.id).filter((c) => c.direction === ETATS.sens.charge).map((c) => c.ref))]));
     const categories = tous(state.chargeCategories);
     const badCategories = categories.filter((k) => !centerRefs.get(k.userId)?.has(k.costCenterRef));
     out.push(check('BUD-CAT-01', 'integrity', 'budget', 'Chaque catégorie de dépense est rangée dans un centre de charges de son user', '0 catégorie hors centre', `${badCategories.length} catégorie(s)`, badCategories.length ? 'warning' : 'passed', badCategories.map((k) => k.id)));
-    const refOf = (o) => o.costCenterId ?? STD + o.standardCostCenter;
     const entries = [...tous(state.operations), ...tous(state.recurrences)].filter((o) => o.categoryId);
     const badEntries = entries.filter((o) => {
       const k = socle.om.get(state, 'chargeCategory', o.categoryId);
-      return !k || k.userId !== o.userId || o.direction !== 'charge' || k.costCenterRef !== refOf(o);
+      return !k || k.userId !== o.userId || o.direction !== ETATS.sens.charge || k.costCenterRef !== costCenterRefOf(o);
     });
     out.push(check('BUD-CAT-02', 'integrity', 'budget', 'Une dépense catégorisée est une charge du même user, dans le centre de sa catégorie', '0 dépense incohérente', `${badEntries.length} sur ${entries.length}`, badEntries.length ? 'failed' : 'passed', badEntries.map((o) => o.id)));
     out.push(...fundingChecks(state, (userId, on) => {
@@ -340,7 +346,7 @@ export default {
           .map((k) => ({ categoryId: k.id, userId: k.userId, label: k.label, costCenterRef: k.costCenterRef, cap: toEuros(k.capCents), archived: !!k.archived })),
         recurrences: tous(state.recurrences)
           .filter(inScope)
-          .map((r) => ({ recurrenceId: r.id, userId: r.userId, budgetId: r.budgetId, direction: r.direction, label: r.label, amount: toEuros(r.amountCents), cadence: r.cadence, firstDate: r.firstDate, endDate: r.endDate, costCenterRef: r.costCenterId ?? STD + r.standardCostCenter, categoryId: r.categoryId ?? null, settlementCount: tous(state.operations).filter((o) => o.recurrenceId === r.id).length })),
+          .map((r) => ({ recurrenceId: r.id, userId: r.userId, budgetId: r.budgetId, direction: r.direction, label: r.label, amount: toEuros(r.amountCents), cadence: r.cadence, firstDate: r.firstDate, endDate: r.endDate, costCenterRef: costCenterRefOf(r), categoryId: r.categoryId ?? null, settlementCount: tous(state.operations).filter((o) => o.recurrenceId === r.id).length })),
         operations: tous(state.operations)
           .filter(inScope)
           .map((o) => {

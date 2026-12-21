@@ -351,16 +351,134 @@ for (const d of CATALOGUE_DIAGNOSTICS) {
   }
 }
 
+function construireSituations(domaines) {
+  return Object.freeze(
+    domaines.filter((d) => d.dansSituations).map((d) =>
+      Object.freeze({
+        cle: d.domaine,
+        famille: d.famille,
+        titre: d.titre,
+        ou: d.ou,
+        source: d.source,
+        inventaire: Object.freeze(
+          d.regles.map((regle) =>
+            Object.freeze({
+              cle: regle.cle,
+              quand: regle.quand,
+              ton: regle.ton,
+              ...(regle.cleTexte ? { texte: regle.cleTexte } : {}),
+            }),
+          ),
+        ),
+      }),
+    ),
+  );
+}
+
+function construireControlesCloture(parDomaine) {
+  const d = parDomaine.get('cloture.controles');
+  if (!d) return Object.freeze({});
+  return Object.freeze(
+    Object.fromEntries(
+      d.regles.map((regle) => [
+        regle.code ?? regle.cle.split('.').at(-1),
+        Object.freeze({
+          cle: regle.cle,
+          key: regle.code ?? regle.cle.split('.').at(-1),
+          priorite: regle.priorite,
+          level: regle.ton,
+          label: regle.libelle ?? regle.titre,
+          target: regle.cible,
+        }),
+      ]),
+    ),
+  );
+}
+
+/**
+ * Construit les index en mémoire figés des diagnostics à partir des lignes PostgreSQL `PARAM_diagnostics`.
+ * Les champs de décision (`priorite`, `ton`, `cleTexte`, `cible`, `quand`, `formule`, `reglage`, `actif`) viennent
+ * directement de la base.
+ */
+export function construireIndexDiagnostics(rows) {
+  const ordonnees = [...rows].sort((a, b) => a.domaine.localeCompare(b.domaine) || (a.priorite - b.priorite));
+  const groupes = new Map();
+  const parCle = new Map();
+  for (const row of ordonnees) {
+    const statique = PAR_CLE.get(row.cle);
+    const domStatique = PAR_DOMAINE.get(row.domaine);
+    const regle = Object.freeze({
+      cle: row.cle,
+      domaine: row.domaine,
+      priorite: Number(row.priorite),
+      ton: row.ton,
+      cleTexte: row.cleTexte ?? null,
+      cible: row.cible ?? null,
+      quand: row.quand,
+      formule: row.formule ?? null,
+      reglage: row.reglage ?? null,
+      ...(statique?.code ? { code: statique.code } : {}),
+      ...(statique?.libelle ? { libelle: statique.libelle } : {}),
+      actif: Boolean(row.actif),
+    });
+    parCle.set(regle.cle, regle);
+    let dom = groupes.get(row.domaine);
+    if (!dom) {
+      dom = {
+        domaine: row.domaine,
+        famille: row.famille,
+        titre: row.titre,
+        ou: row.ou,
+        source: row.source,
+        dansSituations: domStatique ? domStatique.dansSituations : row.domaine !== 'cloture.controles',
+        regles: [],
+      };
+      groupes.set(row.domaine, dom);
+    }
+    dom.regles.push(regle);
+  }
+  // Conserver l'ordre de présentation canonique des domaines du socle, suivi des éventuels domaines ajoutés en base.
+  const ordreDomaines = CATALOGUE_DIAGNOSTICS.map((d) => d.domaine).filter((id) => groupes.has(id));
+  for (const id of groupes.keys()) if (!ordreDomaines.includes(id)) ordreDomaines.push(id);
+  const domaines = Object.freeze(ordreDomaines.map((id) => {
+    const dom = groupes.get(id);
+    return Object.freeze({ ...dom, regles: Object.freeze(dom.regles) });
+  }));
+  const parDomaine = new Map(domaines.map((d) => [d.domaine, d]));
+  return Object.freeze({
+    parDomaine,
+    parCle,
+    situations: construireSituations(domaines),
+    controlesCloture: construireControlesCloture(parDomaine),
+  });
+}
+
+const INDEX_STATIQUE = Object.freeze({
+  parDomaine: PAR_DOMAINE,
+  parCle: PAR_CLE,
+  situations: construireSituations(CATALOGUE_DIAGNOSTICS),
+  controlesCloture: construireControlesCloture(PAR_DOMAINE),
+});
+
+let sourceDiagnosticsRuntime = null;
+
+/** Enregistre le fournisseur d'index `PARAM_diagnostics` lu depuis PostgreSQL à l'ouverture. */
+export function enregistrerSourceDiagnostics(fn) {
+  sourceDiagnosticsRuntime = typeof fn === 'function' ? fn : null;
+}
+
+const diagActif = () => sourceDiagnosticsRuntime?.() ?? INDEX_STATIQUE;
+
 /** Règles déclarées d'un domaine, dans leur ordre de priorité. */
 export function reglesDuDomaine(idDomaine) {
-  const d = PAR_DOMAINE.get(idDomaine);
+  const d = diagActif().parDomaine.get(idDomaine);
   if (!d) throw new Error(`PARAM_diagnostics : domaine inconnu « ${idDomaine} ».`);
   return d.regles;
 }
 
 /** Métadonnées d'une règle de diagnostic par sa clé primaire. */
 export function regleDeDiagnostic(cle) {
-  const regle = PAR_CLE.get(cle);
+  const regle = diagActif().parCle.get(cle);
   if (!regle) throw new Error(`PARAM_diagnostics : règle inconnue « ${cle} ».`);
   return regle;
 }
@@ -369,17 +487,18 @@ export function regleDeDiagnostic(cle) {
  * Cadre unique invariant d'évaluation d'un diagnostic par priorité.
  *
  * Prend le domaine déclaré et un tableau de propositions `{ cle, si, parametres?, texte?, ...extra }` :
- *   - vérifie que chaque `cle` appartient au domaine déclaré dans `CATALOGUE_DIAGNOSTICS` ;
+ *   - vérifie que chaque `cle` appartient au domaine déclaré dans `PARAM_diagnostics` ;
  *   - ordonne les propositions selon la `priorite` officielle du catalogue (jamais dupliquée) ;
  *   - retient la première règle active dont la condition `si` (booléen ou fonction paresseuse) est vraie ;
  *   - n'évalue `texte` (fonction paresseuse ou chaîne) que pour la règle gagnante ;
  *   - rend `{ cle, domaine, priorite, ton, cleTexte, cible, texte, ...extra }` ou `null`.
  */
 export function evaluerDiagnostic(idDomaine, propositions, traduire) {
+  const actif = diagActif();
   const regles = reglesDuDomaine(idDomaine);
   const parCle = new Map();
   for (const p of propositions) {
-    if (PAR_CLE.get(p.cle)?.domaine !== idDomaine) {
+    if (actif.parCle.get(p.cle)?.domaine !== idDomaine) {
       throw new Error('PARAM_diagnostics : règle « ' + p.cle + ' » absente du domaine « ' + idDomaine + ' ».');
     }
     if (parCle.has(p.cle)) throw new Error('PARAM_diagnostics : proposition dupliquée ' + p.cle);
@@ -406,49 +525,14 @@ export function evaluerDiagnostic(idDomaine, propositions, traduire) {
   return null;
 }
 
-/** Inventaire RJSF TM (`SITUATIONS`) dérivé directement du catalogue unique (zéro duplication, zéro `enDur`). */
+/** Inventaire RJSF TM (`SITUATIONS`) dérivé directement du catalogue en vigueur (`PARAM_diagnostics`). */
 export function situationsDuCatalogue() {
-  return Object.freeze(
-    CATALOGUE_DIAGNOSTICS.filter((d) => d.dansSituations).map((d) =>
-      Object.freeze({
-        cle: d.domaine,
-        famille: d.famille,
-        titre: d.titre,
-        ou: d.ou,
-        source: d.source,
-        inventaire: Object.freeze(
-          d.regles.map((regle) =>
-            Object.freeze({
-              cle: regle.cle,
-              quand: regle.quand,
-              ton: regle.ton,
-              ...(regle.cleTexte ? { texte: regle.cleTexte } : {}),
-            }),
-          ),
-        ),
-      }),
-    ),
-  );
+  return diagActif().situations;
 }
 
 /** Métadonnées des contrôles de clôture indexées par leur code (`points`, `integrity`, `result`, `centers`, `variances`, `late`). */
 export function controlesClotureDuCatalogue() {
-  const d = PAR_DOMAINE.get('cloture.controles');
-  return Object.freeze(
-    Object.fromEntries(
-      d.regles.map((regle) => [
-        regle.code,
-        Object.freeze({
-          cle: regle.cle,
-          key: regle.code,
-          priorite: regle.priorite,
-          level: regle.ton,
-          label: regle.libelle,
-          target: regle.cible,
-        }),
-      ]),
-    ),
-  );
+  return diagActif().controlesCloture;
 }
 
 /** Lignes normalisées destinées à peupler la table PostgreSQL `PARAM_diagnostics` à l'installation. */
