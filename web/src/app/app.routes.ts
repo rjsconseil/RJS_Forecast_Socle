@@ -1,4 +1,5 @@
 import { ApparenceService, adresseDAccueil } from './core/apparence';
+import { ChubInterfaceService } from './core/chub-interface';
 import { navigationSettingsGuard } from './navigation/navigation-settings.guard';
 import { inject } from '@angular/core';
 import { ResolveFn, Router, Routes } from '@angular/router';
@@ -18,9 +19,22 @@ const mainRoutes: Routes = [
   // Mon compte : adresse e-mail et mot de passe du profil actif (et déconnexion de toutes les sessions).
   { path: 'compte', title: 'Mon compte · RJS Forecast', loadComponent: () => import('./core/account.page').then(m => m.AccountPage) },
   { path: 'navigation', canDeactivate: [navigationSettingsGuard], title: 'Navigation system — RJS Forecast', loadComponent: () => import('./navigation/navigation-settings.page').then(m => m.NavigationSettingsPage) },
-  // L'application par défaut (la première du registre) s'ouvre à la racine, en gardant la lecture.
-  // La page d'accueil choisie (Réglages, ou préférence du profil) prime.
-  { path: '', pathMatch: 'full', redirectTo: ({ queryParams }) => inject(Router).createUrlTree([adresseDAccueil(inject(ApparenceService).accueil()) ?? defaultApplicationHome()], { queryParams }) },
+  // Porte d'entrée neutre (coquille vide CHUB) : consulte le back-office pour charger l'interface active configurée
+  // en administration (repli back-office automatique sur l'interface standard bpm-astra si non configuré).
+  { path: 'forecast', pathMatch: 'full', title: 'RJS Forecast', loadComponent: () => import('./chub/forecast-host.page').then((m) => m.ForecastHostPage) },
+  // Racine du site : ouvre l'interface active résolue via CHUB (défaut back-office : interface standard) en gardant la lecture.
+  {
+    path: '',
+    pathMatch: 'full',
+    redirectTo: ({ queryParams }) => {
+      const chub = inject(ChubInterfaceService);
+      const accueil = inject(ApparenceService).accueil();
+      const target = chub.loaded()
+        ? chub.resolveTargetUrl(accueil)
+        : (adresseDAccueil(accueil) ?? defaultApplicationHome());
+      return inject(Router).createUrlTree([target], { queryParams });
+    },
+  },
   // Tous les modules : le portail des zones (applications, Budget, Patrimoine, Noyau transverse, Administration).
   { path: 'modules', pathMatch: 'full', title: 'Tous les modules · RJS Forecast', loadComponent: () => import('./home/home').then((m) => m.HomePage) },
   // ---------- Utilisateurs (distinct de l'Administration) ----------

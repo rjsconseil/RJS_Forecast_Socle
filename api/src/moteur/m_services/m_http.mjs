@@ -25,7 +25,7 @@ export const SECURITY_HEADERS = {
   'content-security-policy': "default-src 'none'; frame-ancestors 'none'",
 };
 /** Adresses ouvertes sans connexion quand la connexion est exigée. */
-const PUBLIC_PATHS = new Set(['GET /api/users/types']);
+const PUBLIC_PATHS = new Set(['GET /api/users/types', 'GET /api/chub/interface']);
 /** Méthodes sans effet : seules à échapper au contrôle de l'origine et du type de contenu. */
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 /** Noms d'hôte du poste : seuls acceptés en mode local, sauf liste explicite (`SOCLE_ALLOWED_HOSTS`). */
