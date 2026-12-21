@@ -28,14 +28,15 @@ const creerSchema = (table, kind = null) => ({
   isJournal: table === 'PARAM_journal',
   names: new Set(),
   fields: new Map(),
-  physical: [],
-  details: [],
+  physical: /** @type {[string, {col:string, type:string, stockage:string}][]} */ ([]),
+  details: /** @type {[string, {table:string, readFn:string, writeProc:string, type:string}][]} */ ([]),
 });
 
 /**
  * Lecture rapide des catalogues ("PARAM_colonnes", "PARAM_tables", "PARAM_details"), sans accès à pg_class / pg_attribute.
  * Lue une fois à l’ouverture du moteur « sgbd » : le schéma ne change pas tant que le site tourne.
  */
+/** @param {string[]|null} [tables] */
 export async function loadCatalogSchemas(client, tables = null) {
   const filtre = tables ? ' WHERE table_name = ANY($1::text[])' : '';
   const params = tables ? [tables] : [];
@@ -58,9 +59,15 @@ export async function loadCatalogSchemas(client, tables = null) {
   ]));
   const schemas = new Map((tables ?? []).map((table) => [table, creerSchema(table, kindByTable.get(table) ?? null)]));
   for (const { table_name: tbl, field_key: key, column_name: col, column_type: type, stockage } of cols) {
-    if (!schemas.has(tbl)) schemas.set(tbl, creerSchema(tbl, kindByTable.get(tbl) ?? null));
-    const schema = schemas.get(tbl);
+    let schema = schemas.get(tbl);
+    if (!schema) {
+      schema = creerSchema(tbl, kindByTable.get(tbl) ?? null);
+      schemas.set(tbl, schema);
+    }
     const detail = stockage === 'detail' ? (detailsByKey.get(`${tbl}:${key}`) ?? null) : null;
+    if (stockage === 'detail' && (!detail?.readFn || !detail.writeProc || !detail.table)) {
+      throw new Error(`Catalogue PARAM_details incomplet pour ${tbl}.${key}`);
+    }
     const spec = { col, type, stockage, ...(detail ? { detail } : {}) };
     schema.names.add(col);
     schema.fields.set(key, spec);
@@ -218,6 +225,10 @@ export function payloadWrite(schema, objects, ids = null, defaultRevision = null
   };
 }
 
+/**
+ * @param {{col:string,type:string}} column
+ * @param {string|null} [alias]
+ */
 export const lookupExpression = ({ col, type }, alias = null) => {
   const ref = alias ? `${alias}.${q(col)}` : q(col);
   return type === 'text' ? ref : (type === 'jsonb' ? `(${ref} #>> '{}')` : `(${columnValue(ref, type)}::text)`);

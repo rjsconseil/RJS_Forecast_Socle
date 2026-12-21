@@ -36,6 +36,7 @@ export class DataManager {
   #fullDepth = 0;
 
   /** `url` : adresse de la base PostgreSQL (par défaut `SOCLE_PG_URL`). */
+  /** @param {{url?:string, registry?:import("../registry.mjs").Registry, cacheSize?:number}} [options] */
   constructor({ url, registry, cacheSize } = {}) {
     this.catalog = buildCatalog(registry);
     this.collections = this.catalog.collections;
@@ -74,7 +75,7 @@ export class DataManager {
       } else if (meta.schemaVersion !== STORE_SCHEMA && !LEGACY_SCHEMAS.includes(meta.schemaVersion)) {
         throw new Error(`Schéma de persistance inattendu : ${meta.schemaVersion}`);
       }
-      await this.engine.ensureTables?.([...new Set([...SYSTEM_COLLECTIONS, ...this.collections])], this.catalog);
+      await this.engine.ensureTables?.([...new Set([...SYSTEM_COLLECTIONS, ...this.collections])]);
       this.#store(await this.engine.readPartition(SYSTEM_PARTITION));
     } catch (err) {
       await this.close();
@@ -279,7 +280,11 @@ export class DataManager {
 
   async directory() { return deepFreeze(await this.engine.directory()); }
   async allOf(collection) { return deepFreeze(await this.engine.findAll(collection)); }
-  async findBy(collection, field, value, options) { return deepFreeze(await this.engine.findBy(collection, field, value, options)); }
+  async findBy(collection, field, value, { unique = false } = {}) {
+    const rows = await this.engine.findBy(collection, field, value);
+    if (unique && rows.length > 1) throw new DomainError('UNIQUENESS_VIOLATION', 'Plusieurs objets correspondent à une clé unique.', { collection, field });
+    return deepFreeze(rows);
+  }
   async receipt(requestKey) { return (await this.engine.findObject('creationRequests', requestKey)) ?? null; }
 
   // ---------- écritures ----------
@@ -300,6 +305,10 @@ export class DataManager {
     return next;
   }
 
+  /**
+   * @param {Function} fn
+   * @param {{partition?:string, beforeCommit?:Function}} [options]
+   */
   mutate(fn, { partition, beforeCommit } = {}) {
     const all = partition === undefined;
     const key = all ? null : partition || SYSTEM_PARTITION;

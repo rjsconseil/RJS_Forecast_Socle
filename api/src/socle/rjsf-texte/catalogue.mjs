@@ -46,10 +46,12 @@ const FORMATEURS = {
 };
 
 /** Le paramètre qui porte le nom réglé d'une clé `{nom:…}` (déclaré par Réglages › Calculs), null si la clé est inconnue. */
+/** @type {(cle:string) => string|null} */
 let parametreDuNom = () => null;
 /** Déclare comment trouver le paramètre du nom d'une clé (`bpm.revenus`, `champ.paidCents`, `saisie.label`…). */
 export function declarerNoms(fn) { parametreDuNom = fn; }
 export const parametreDuNomDe = (cle) => parametreDuNom(cle);
+/** @type {(cle:string) => string|undefined} */
 let nomLu = () => undefined;
 /** Branche la lecture des noms réglés sur l'état lu (appelé à chaque lecture de l'état). */
 export function appliquerNoms(lire) { nomLu = lire ?? (() => undefined); }

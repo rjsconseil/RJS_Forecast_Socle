@@ -18,14 +18,16 @@ const RULES = {
 };
 const NODE_GLOBALS = /Cannot find name '(process|Buffer)'/;
 const SOCLE_TYPE_RULES = ['TS2339', 'TS2345'];
-const SOCLE_TYPE_CEILING = 75;
+const SOCLE_TYPE_CEILING = 0;
 const allFiles = [...files(join(root, 'api/src')), ...files(join(root, 'shared'))];
 let output = '';
 try {
   execFileSync(join(root, 'web/node_modules/.bin/tsc'), ['--allowJs', '--checkJs', '--noEmit', '--noUnusedLocals', '--target', 'es2022',
     '--module', 'nodenext', '--moduleResolution', 'nodenext', '--skipLibCheck', ...allFiles], { cwd: root, encoding: 'utf8' });
 } catch (err) {
-  output = String(err.stdout ?? '');
+  // Un outil absent, interrompu ou à sortie tronquée ne fournit aucun diagnostic fiable.
+  if (err.code || err.signal || !err.stdout || !/error TS\d+:/.test(err.stdout)) throw err;
+  output = String(err.stdout);
 }
 const lines = output.split('\n');
 const found = lines.filter((line) => Object.keys(RULES).some((code) => line.includes(`error ${code}:`)) && !NODE_GLOBALS.test(line));

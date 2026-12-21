@@ -109,6 +109,11 @@ export class MetricEngine {
     return ast;
   }
 
+  /**
+   * @param {{state:object, userId:string, period?:{key:string, start:string, end:string}|null, memo?:Map<string, object>}} ctx
+   * @param {string} key
+   * @param {{formulaOverride?:string}} [options]
+   */
   evaluate(ctx, key, { formulaOverride } = {}) {
     const memo = (ctx.memo ??= new Map());
     if (!formulaOverride && memo.has(key)) return memo.get(key);

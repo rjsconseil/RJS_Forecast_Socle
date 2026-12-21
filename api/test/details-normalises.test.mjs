@@ -12,6 +12,7 @@ import { ouvrirBaseEssai } from '../../base-de-donnees/installation/base-essai.m
 import { installer } from '../../base-de-donnees/installation/installer.mjs';
 import { rechargerDepuis } from '../../base-de-donnees/installation/recharger.mjs';
 import { SOCLE_MODULES } from '../src/modules/index.mjs';
+import { loadCatalogSchemas } from '../src/socle/data/engines/pg-payload.mjs';
 import { createSocle } from '../src/socle/index.mjs';
 
 async function avecClient(url, fn) {
@@ -310,4 +311,25 @@ test('S5b · rechargerDepuis migre une base pré-S5b (data_revision, OM meta, 3 
     const { rows: [{ n }] } = await c.query(`SELECT count(*)::int AS n FROM "PARAM_objet_meta" WHERE user_id = 'usr_1'`);
     assert.equal(n, 4);
   });
+});
+
+test('S5b · le moteur refuse un champ de détail sans sa déclaration de lecture et écriture', async t => {
+  const essai = await ouvrirBaseEssai();
+  t.after(() => essai.supprimer());
+  await avecClient(essai.url, async c => {
+    await c.query('BEGIN');
+    try {
+      await c.query(`DELETE FROM "PARAM_details" WHERE table_name = 'PT_patrimoines' AND field_key = 'corrections'`);
+      await assert.rejects(loadCatalogSchemas(c), /PARAM_details incomplet pour PT_patrimoines\.corrections/);
+    } finally { await c.query('ROLLBACK'); }
+    assert.ok((await loadCatalogSchemas(c)).has('PT_patrimoines'));
+  });
+});
+
+test('Recherche unique · une ambiguïté empêche de choisir arbitrairement le premier objet', async () => {
+  const { DataManager } = await import('../src/socle/data/data-manager.mjs');
+  const store = { engine: { findBy: async () => [{ id: 'a' }, { id: 'b' }] } };
+  const chercher = options => DataManager.prototype.findBy.call(store, 'credentials', 'login', 'test', options);
+  await assert.rejects(chercher({ unique: true }), { code: 'UNIQUENESS_VIOLATION' });
+  assert.equal((await chercher({})).length, 2);
 });

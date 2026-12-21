@@ -52,6 +52,7 @@ export function reunirRelus(base, relus) {
 
 /** Compose une vue gelée à partir de la partition système, d'une liste de partitions utilisateur et du journal. */
 export function composeView(sys, parts, journal, defaultSchema) {
+  /** @type {Record<string, unknown>} */
   const view = { schemaVersion: sys.scalars.schemaVersion ?? defaultSchema };
   view.revision = parts.reduce((n, p) => n + (p.revision ?? 0), sys.revision ?? 0);
   view.updatedAt = [sys, ...parts].map((p) => p.updatedAt).filter(Boolean).sort().at(-1) ?? null;
