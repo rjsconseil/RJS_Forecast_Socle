@@ -25,9 +25,9 @@ import { M_COLONNES_TECHNIQUES, M_COLONNES_TECHNIQUES_JOURNAL, M_TABLES_BASE } f
 import { m_compilerExtensionsSql } from './m_extensions_sql.mjs';
 import { m_compilerSchemaSql } from './m_schema.mjs';
 import { CLE_VERSION, versionInstallation } from './m_version.mjs';
-import { lignesParamEtats, lignesParamTransitions } from '../../shared/moteur/m_etats.mjs';
-import { lignesParamDiagnostics } from '../../shared/moteur/m_diagnostics.mjs';
-import { lignesParamListes } from '../../shared/moteur/m_listes.mjs';
+import { lignesParamEtats, lignesParamTransitions } from '../../shared/produit/etats.mjs';
+import { lignesParamDiagnostics } from '../../shared/produit/diagnostics.mjs';
+import { lignesParamListes } from '../../shared/produit/listes.mjs';
 import { TYPES_DE_PARAMETRE } from '../../api/src/moteur/m_services/m_applications.mjs';
 
 const COMMENTAIRE = 'RJS Forecast payload: ';
@@ -519,10 +519,147 @@ export async function installer(url, { modules, collections, recharger, extensio
     await client.query('INSERT INTO "M_store" (key, value) VALUES ($1, $2)', [CLE_VERSION, JSON.stringify(version)]);
     await client.query('COMMIT');
     const { rows: [objets] } = await client.query('SELECT count(*)::int AS n FROM "M_objets_sql"');
+      return {
+        version, tables: plan.length, colonnes: plan.reduce((n, t) => n + t.champs.size, 0),
+        garantiesNonValidees, objets: objets.n, recharge,
+      };
+  } catch (err) {
+    await client.query('ROLLBACK').catch(() => {});
+    throw err;
+  } finally {
+    await client.end();
+  }
+}
+
+/**
+ * Installe le moteur M_ à nu sur un schéma PostgreSQL vide, SANS aucun module ni catalogue RJS Forecast :
+ *   - tables techniques M_* + collections système (SY_creation_requests, REG_parameters, …) ;
+ *   - collections déclarées par `modules` via `M_EXT_C_schema` (avec colonnes OM_BASE automatiques) ;
+ *   - noyau SQL `m_noyau.sql` + extensions `M_EXT_sql` + scripts `sqlScripts` + triggers O(1) `M_versions` ;
+ *   - formules optionnelles dans `M_formules` (pré-compilées par `@formule`!).
+ * Preuve d'agnosticisme total : permet d'embarquer le moteur dans n'importe quelle application tierce.
+ */
+export async function m_installerAutonome(url, {
+  modules = [],
+  sqlScripts = [],
+  lectures = [],
+  formules = [],
+  extensionsSql = [],
+  version = versionInstallation(),
+} = {}) {
+  const registre = new Registry();
+  const schemasModules = new Map();
+  const kindDe = new Map();
+  const kindDefDe = new Map();
+  const kindToCollection = new Map();
+  for (const m of modules) {
+    registre.register(m);
+    for (const [colName, schemaDsl] of Object.entries(m.M_EXT_C_schema ?? {})) schemasModules.set(colName, schemaDsl);
+  }
+  for (const [k, def] of registre.kinds) {
+    kindToCollection.set(k, def.collection);
+    if (!kindDe.has(def.collection)) { kindDe.set(def.collection, k); kindDefDe.set(def.collection, def); }
+  }
+  const catalogue = buildCatalog(registre);
+  const plan = [...new Set([...SYSTEM_COLLECTIONS, ...catalogue.collections])].map((collection) => {
+    const table = tableOf(collection);
+    const kind = kindDe.get(collection) ?? null;
+    const kindDef = kindDefDe.get(collection) ?? null;
+    const isSys = SYSTEM_COLLECTIONS.includes(collection);
+    const declarees = isSys ? declaredColumnsOf(collection) : new Map(Object.entries(OM_BASE));
+    const dsl = schemasModules.get(collection) ? m_compilerSchemaSql(table, schemasModules.get(collection), { tableOf }) : null;
+    if (dsl) for (const [champ, type] of dsl.colonnes) if (!declarees.has(champ)) declarees.set(champ, type);
+    const index = dsl?.index ?? [];
+    for (const idx of index) if (!declarees.has(idx.field)) declarees.set(idx.field, idx.type ?? 'text');
+    const champs = colonnesDe(table, declarees, M_COLONNES_TECHNIQUES, { kind, entite: true });
     return {
-      version, tables: plan.length, colonnes: plan.reduce((n, t) => n + t.champs.size, 0),
-      garantiesNonValidees, objets: objets.n, recharge,
+      collection, table, kind, espace: catalogue.spaceOf(collection),
+      systeme: isSystemOnlyCollection(collection) || Boolean(dsl?.systeme),
+      champs, index,
+      requiredReferences: kindDef ? new Set(Object.entries(kindDef.references ?? {}).filter(([, ref]) => ref?.required).map(([f]) => f)) : null,
+      dslChecks: dsl?.checks ?? [],
+      businessIndexes: dsl?.businessIndexes ?? [],
+      foreignKeys: [
+        ...declaredForeignKeysOf(collection, table, champs, kindDef, kindToCollection),
+        ...(dsl?.foreignKeys ?? []),
+      ],
     };
+  });
+  const entites = decrireEntites(plan);
+  const extModules = [...modules.flatMap((m) => m.M_EXT_sql ?? []), ...extensionsSql];
+
+  const client = new pg.Client({ connectionString: url });
+  await client.connect();
+  try {
+    await client.query('BEGIN');
+    if (!(await schemaVide(client))) throw new Error('Installation autonome refusée : le schéma cible n’est pas vide.');
+    await client.query(M_TABLES_BASE);
+    // Tables + catalogues techniques (sans états/diagnostics produit RJS Forecast)
+    const lignes = [];
+    const catCols = [];
+    for (const t of entites) {
+      const physiques = [...t.champs.values()].filter((c) => c.stockage === 'colonne');
+      const colonnes = physiques.map(({ col, type }) => `, ${q(col)} ${type}`).join('');
+      lignes.push(`CREATE TABLE ${q(t.table)} (id text PRIMARY KEY, user_id text, revision bigint, ord bigserial${colonnes});`);
+      lignes.push(`CREATE INDEX ${q(t.table + '_user')} ON ${q(t.table)} (user_id, ord);`);
+      if (t.uniqueTenant) lignes.push(`ALTER TABLE ${q(t.table)} ADD CONSTRAINT ${q(`u_${t.table}_user_id`)} UNIQUE (user_id, id);`);
+      for (const idx of t.index) {
+        const col = t.champs.get(idx.field);
+        lignes.push(`CREATE ${idx.unique ? 'UNIQUE ' : ''}INDEX ${q(`${t.table}_${idx.field}`)} ON ${q(t.table)} (${idx.parUtilisateur ? 'user_id, ' : ''}${lookupExpression(col)})${idx.where ? ` WHERE ${idx.where}` : ''};`);
+      }
+      lignes.push(`INSERT INTO "M_tables" (collection, table_name, section, space, systeme, kind) VALUES (${litteral(t.collection)}, ${litteral(t.table)}, ${litteral(sectionPrefixOfTable(t.table))}, ${t.espace ? litteral(t.espace) : 'NULL'}, ${t.systeme}, ${t.kind ? litteral(t.kind) : 'NULL'});`);
+      for (const [champ, { col, type, stockage }] of t.champs) catCols.push([t.table, champ, col, type, stockage]);
+    }
+    for (const t of entites) {
+      const requis = t.obligatoires.map(litteral).join(', ');
+      lignes.push(`INSERT INTO "M_entites" (table_name, obligatoires, parent) VALUES (${litteral(t.table)}, ARRAY[${requis}]::text[], ${t.uniqueTenant});`);
+    }
+    for (const t of entites) for (const fk of t.foreignKeys) {
+      const vals = [fk.name, t.table, fk.field, fk.column, fk.targetTable].map(litteral).join(', ');
+      lignes.push(`INSERT INTO "M_relations" (nom, table_name, field_key, column_name, target_table) VALUES (${vals});`);
+    }
+    const journal = colonnesDe('M_journal', new Map(Object.entries(COLONNES_DU_JOURNAL)), M_COLONNES_TECHNIQUES_JOURNAL, { entite: false });
+    for (const [champ, { col, type }] of journal) {
+      lignes.push(`ALTER TABLE "M_journal" ADD COLUMN ${q(col)} ${type};`);
+      catCols.push(['M_journal', champ, col, type, 'colonne']);
+    }
+    if (catCols.length) {
+      lignes.push(`INSERT INTO "M_colonnes" (table_name, field_key, column_name, column_type, stockage) VALUES\n${catCols.map((c) => `(${c.map(litteral).join(', ')})`).join(',\n')};`);
+    }
+    await client.query(lignes.join('\n'));
+    await poserGaranties(client, entites);
+    if (formules.length) {
+      await client.query(`INSERT INTO "M_formules" (cle, formule, "sql", origine, sorte, decimales, entrees)
+        SELECT f.cle, f.formule, f."sql", f.origine, f.sorte, f.decimales, f.entrees
+        FROM jsonb_to_recordset($1::jsonb)
+          AS f(cle text, formule text, "sql" text, origine boolean, sorte text, decimales integer, entrees text[])
+        ON CONFLICT (cle, formule) DO UPDATE SET "sql" = excluded."sql", origine = excluded.origine`,
+      [JSON.stringify(formules)]);
+    }
+    const { rows: relations } = await client.query(`SELECT t.collection, r.table_name, r.field_key, r.column_name, r.target_table
+      FROM "M_relations" r JOIN "M_tables" t USING (table_name) ORDER BY r.nom`);
+    const tablesDispo = new Set([
+      ...entites.map((t) => t.table),
+      ...Array.from(M_TABLES_BASE.matchAll(/CREATE TABLE "(\w+)"/g), (m) => m[1]),
+    ]);
+    const noyauSql = sqlMoteur('m_noyau');
+    const ext = m_compilerExtensionsSql(extModules, tablesDispo);
+    await client.query(`
+CREATE OR REPLACE FUNCTION "M_FUNC_version_code"() RETURNS text LANGUAGE sql IMMUTABLE AS $$ SELECT ${litteral(version)}::text $$;
+${noyauSql.replace('/* liens du catalogue */', () => controlesRelations(relations, litteral))}
+${ext.sql}
+${sqlScripts.join('\n')}`);
+    await client.query('CALL "M_PROC_attacher_triggers_versions"()');
+    if (lectures.length) {
+      await client.query(`INSERT INTO "M_lectures" (nom, procedure, parametres, texte, version, "installeLe")
+        SELECT l.nom, l.procedure, l.parametres, l.texte, $2::text, now()
+        FROM jsonb_to_recordset($1::jsonb) AS l(nom text, procedure text, parametres text, texte text)
+        ON CONFLICT (nom) DO UPDATE SET texte = EXCLUDED.texte`,
+      [JSON.stringify(lectures), version]);
+    }
+    await client.query('INSERT INTO "M_store" (key, value) VALUES ($1, $2)', [CLE_VERSION, JSON.stringify(version)]);
+    await client.query('COMMIT');
+    return { version, tables: entites.length };
   } catch (err) {
     await client.query('ROLLBACK').catch(() => {});
     throw err;

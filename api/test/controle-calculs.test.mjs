@@ -2,6 +2,7 @@
 // registre, ou calculé par l'écran. Le nombre de calculs à l'écran ne peut que baisser (plafond).
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import '../src/produit/champs.mjs';
 import { classifyOperand, hasAmountArithmetic, memberDefinition, pipedOperands, scan } from '../src/moteur/m_services/m_introspection/m_controle_ecrans.mjs';
 import { verify } from '../../scripts/controle-calculs.mjs';
 import { makeSocle } from './helpers.mjs';

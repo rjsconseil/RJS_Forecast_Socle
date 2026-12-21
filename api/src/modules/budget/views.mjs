@@ -7,7 +7,7 @@ import { CADENCE_LABEL } from './recurrence.mjs';
 import { costCenterRefOf, STD } from './lines.mjs';
 import { capsMapOf } from './structure.mjs';
 import { listeSysteme } from '../../moteur/m_reglages/m_listes_systeme.mjs';
-import { codesDe, ETATS, PREDICATS_ETATS } from '../../../../shared/moteur/m_etats.mjs';
+import { codesDe, ETATS, PREDICATS_ETATS } from '../../../../shared/produit/etats.mjs';
 
 export const DIRECTIONS = codesDe('sens');
 export const DIRECTION_LABEL = listeSysteme('postes.sens');

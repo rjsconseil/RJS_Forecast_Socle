@@ -6,7 +6,7 @@ import { sommesDe } from './lectures.mjs';
 import { toEuros } from './views.mjs';
 import { estTacheTerminee } from '../core/api.mjs';
 import { isOverrunApproved } from '../financement/api.mjs';
-import { ETATS } from '../../../../shared/moteur/m_etats.mjs';
+import { ETATS } from '../../../../shared/produit/etats.mjs';
 // Contrôles financiers des projets. Le contexte de période est fourni par l'appelant ;
 // ce middleware ne dépend d'aucune composition ni d'aucun service BPM.
 import {

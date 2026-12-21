@@ -28,8 +28,11 @@ import { preparationOf, cycleState as cycleStateCalcule, metricContext, closingC
 import { bpmCompositions, bpmExtensions } from './extensions.mjs';
 import { principalCommands } from './principal.mjs';
 import { bpmInspection } from './inspection.mjs';
-import { ETATS, PREDICATS_ETATS } from '../../../../shared/moteur/m_etats.mjs';
-import { CODES_LISTES } from '../../../../shared/moteur/m_listes.mjs';
+import { ETATS, PREDICATS_ETATS } from '../../../../shared/produit/etats.mjs';
+import { CODES_LISTES } from '../../../../shared/produit/listes.mjs';
+import { m_declarerParametreFamille } from '../../moteur/m_reglages/m_droits.mjs';
+
+m_declarerParametreFamille('bpm.chargesIndispensables', 'formats');
 
 export default {
   id: 'bpm',

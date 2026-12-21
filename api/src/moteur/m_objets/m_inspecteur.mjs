@@ -341,6 +341,7 @@ export const m_moduleObjectManagement = {
   label: 'Object Management',
   level: 0,
   moteur: true,
+  canResetData: true,
   dependsOn: [],
 
   routes(socle) {

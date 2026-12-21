@@ -169,6 +169,17 @@ export function analyserMoteur(rootDir = ROOT, { sousDossiers = DOSSIERS_SCANNES
       if (interdireOutils && rel !== 'scripts/controle-moteur.mjs' && rel !== 'scripts/controle-procedures.mjs' && /\boutils\."?(?:FUNC|PROC|PARAM)_/.test(sansCom)) {
         problemes.push(`${rel} : référence au schéma obsolète « outils. » (le moteur vit dans current_schema() sous M_*).`);
       }
+      // 4. Isolation stricte du moteur JS (`api/src/moteur/` et `shared/moteur/`) :
+      //    aucun import relatif vers `api/src/modules/`, `api/src/produit/` ou `shared/produit/`.
+      if (rel.startsWith('api/src/moteur/') || rel.startsWith('shared/moteur/')) {
+        const reImp = /(?:from|import)\s*\(?\s*['"](\.\.?\/[^'"]+)['"]/g;
+        for (const m of sansCom.matchAll(reImp)) {
+          const cible = path.posix.normalize(path.posix.join(path.posix.dirname(rel), m[1]));
+          if (cible.startsWith('api/src/modules/') || cible.startsWith('api/src/produit/') || cible.startsWith('shared/produit/')) {
+            problemes.push(`${rel} : violation d’isolation moteur — import interdit vers « ${cible} » (le moteur doit rester 100 % agnostique du métier).`);
+          }
+        }
+      }
     }
   }
 

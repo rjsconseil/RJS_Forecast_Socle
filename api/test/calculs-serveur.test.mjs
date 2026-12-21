@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { makeSocle, makeUser, rejects } from './helpers.mjs';
 import { agregat, calcul } from '../src/produit/calculs/index.mjs';
 import { calculsDeclares, exempleDe, FAMILLES_CALCULS, reinitialiserCalculs } from '../src/moteur/m_reglages/m_calculs.mjs';
-import { CHAMPS } from '../src/moteur/m_reglages/m_champs.mjs';
+import { CHAMPS } from '../src/produit/champs.mjs';
 import { scan } from '../src/moteur/m_services/m_introspection/m_controle_ecrans.mjs';
 import { capReport } from '../src/modules/budget/lines.mjs';
 

@@ -1,5 +1,5 @@
 // Chiffres des projets, contrôles de cycle et synthèse du financement du budget de vie.
-import { ETATS, PREDICATS_ETATS } from '../../../../shared/moteur/m_etats.mjs';
+import { ETATS, PREDICATS_ETATS } from '../../../../shared/produit/etats.mjs';
 import { openingStockCentsOf } from '../patrimoine/api.mjs';
 import { evaluerDiagnostic } from './diagnostic.mjs';
 import { projectChecks,

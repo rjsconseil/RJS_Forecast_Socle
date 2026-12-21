@@ -10,7 +10,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { CATALOGUE_ETATS } from '../shared/moteur/m_etats.mjs';
+import { CATALOGUE_ETATS } from '../shared/produit/etats.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const MODULES = path.join(here, '..', 'api', 'src', 'modules');

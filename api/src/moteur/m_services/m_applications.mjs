@@ -150,12 +150,12 @@ function normalizeReglages(app, libelle, r = {}) {
  * met à jour celles qui ont changé. Rejoué à chaque démarrage ; sans changement, rien n'est écrit.
  */
 export async function syncCatalogues(socle) {
-  const mod = socle.registry.modules.get('applications');
-  if (!mod?.applications?.some((a) => Object.keys(a.catalogue.lignes).length)) return null;
+  const apps = [...socle.registry.modules.values()].flatMap((m) => m.applications ?? []);
+  if (!apps.some((a) => Object.keys(a.catalogue.lignes).length)) return null;
   return socle.store.mutate((draft) => {
     const now = new Date().toISOString();
     const tx = { draft, command: 'aa.catalogue.sync', now, created: /** @type {{id:string}[]} */ ([]), updated: /** @type {{id:string}[]} */ ([]), unchanged: false, userId: null, requestKey: null };
-    for (const a of mod.applications) {
+    for (const a of apps) {
       for (const [name, rows] of Object.entries(a.catalogue.lignes)) {
         const c = a.collections[name];
         const existing = new Map(socle.om.list(draft, c.nature, (r) => !r.userId).map((r) => [r.code, r]));

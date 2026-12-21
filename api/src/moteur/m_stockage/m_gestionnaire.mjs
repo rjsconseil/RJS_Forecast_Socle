@@ -64,7 +64,7 @@ export class DataManager {
   #fullDepth = 0;
 
   /** `url` : adresse de la base PostgreSQL (par défaut `SOCLE_PG_URL`). */
-  /** @param {{url?:string, registry?:import("../../socle/m_registre.mjs").Registry, cacheSize?:number}} [options] */
+  /** @param {{url?:string, registry?:import("../m_registre.mjs").Registry, cacheSize?:number}} [options] */
   constructor({ url, registry, cacheSize } = {}) {
     this.catalog = buildCatalog(registry);
     this.collections = this.catalog.collections;

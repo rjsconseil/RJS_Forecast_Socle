@@ -9,7 +9,7 @@ const MONTHS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'aoû
 const MONTHS_LONG = ['Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'];
 
 import { today } from '../../moteur/m_horloge.mjs';
-import { PREDICATS_ETATS } from '../../../../shared/moteur/m_etats.mjs';
+import { PREDICATS_ETATS } from '../../../../shared/produit/etats.mjs';
 
 export { today };
 

@@ -9,7 +9,7 @@ import { closuresOf, compositionOf, cycleOf } from './composition.mjs';
 import { ensureCyclePeriods } from './cycle-ids.mjs';
 import { GOAL_TYPES, openingStockCentsOf } from '../patrimoine/api.mjs';
 import { today } from '../budget/api.mjs';
-import { ETATS } from '../../../../shared/moteur/m_etats.mjs';
+import { ETATS } from '../../../../shared/produit/etats.mjs';
 import { preparationOf, cycleState as cycleStateCalcule, metricContext, closingContract } from './cycle-state.mjs';
 
 /** Commandes et lectures de l'ensemble principal ; `kit` : la portée de BPM et ses services assemblés (index.mjs). */

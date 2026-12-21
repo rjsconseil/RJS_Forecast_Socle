@@ -149,6 +149,12 @@ export class Registry {
     return [...this.kinds.values()].map((k) => k.collection);
   }
 
+  /** Nature racine d'identité / locataire (`selfOwned: true`), ou `null` si aucun module n'en déclare. */
+  tenantKind() {
+    for (const def of this.kinds.values()) if (def.selfOwned) return def.kind;
+    return null;
+  }
+
   /** Éléments déclarés par l'ensemble des modules (paramètres, variables, métriques…). */
   collect(field) {
     // P1 : les fonctions déclarées (résolveurs, migrations, validations) s'exécutent dans la portée de leur module.

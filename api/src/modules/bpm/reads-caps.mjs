@@ -5,7 +5,7 @@
 import { DomainError, fail } from '../../moteur/m_erreurs.mjs';
 import { date, money, oneOf } from '../../moteur/m_validation.mjs';
 import { CADENCES, PER_YEAR, STD, monthlyAverageCents, occurrenceDates, operationAccountingDateOf, operationRealizedDateOf, periodContaining, projectFundingSource, today } from '../budget/api.mjs';
-import { ETATS, PREDICATS_ETATS } from '../../../../shared/moteur/m_etats.mjs';
+import { ETATS, PREDICATS_ETATS } from '../../../../shared/produit/etats.mjs';
 import { cents } from './format.mjs';
 import { jaugesOf } from '../../moteur/m_reglages/m_seuils.mjs';
 import { clePoste } from './lectures.mjs';

@@ -3,7 +3,7 @@ import { fail } from '../../moteur/m_erreurs.mjs';
 import { money, text } from '../../moteur/m_validation.mjs';
 import { isAbandoned, standardOfProject } from '../budget/api.mjs';
 import { compositionOf, projectBudget, cycleChecks } from './project-figures.mjs';
-import { ETATS, PREDICATS_ETATS } from '../../../../shared/moteur/m_etats.mjs';
+import { ETATS, PREDICATS_ETATS } from '../../../../shared/produit/etats.mjs';
 
 export function createProjectCommands(socle, projectDetail) {
   const { om } = socle;

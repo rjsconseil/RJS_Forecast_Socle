@@ -9,7 +9,7 @@ import {
   lignesParamDiagnostics,
   regleDeDiagnostic,
   reglesDuDomaine,
-} from '../../shared/moteur/m_diagnostics.mjs';
+} from '../../shared/produit/diagnostics.mjs';
 import { SITUATIONS, situationsDeclarees, TEXTES_ORIGINE, texteDuSite } from '../src/moteur/m_services/m_texte/m_index.mjs';
 import { weatherRule } from '../src/modules/bpm/meteo.mjs';
 import { camille, key, makeSocle, makeUser, operation, sqlEssai, TODAY } from './helpers.mjs';

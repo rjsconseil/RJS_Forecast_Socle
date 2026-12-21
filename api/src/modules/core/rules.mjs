@@ -2,7 +2,7 @@
 // Aucune donnée financière ici : ni montant, ni type de Budget.
 import { listeSysteme } from '../../moteur/m_reglages/m_listes_systeme.mjs';
 import { agregat, calcul } from '../../produit/calculs/index.mjs';
-import { codesDe, ETATS, PREDICATS_ETATS } from '../../../../shared/moteur/m_etats.mjs';
+import { codesDe, ETATS, PREDICATS_ETATS } from '../../../../shared/produit/etats.mjs';
 
 export const TASK_STATUSES = codesDe('statutTache');
 const ST = ETATS.statutTache;

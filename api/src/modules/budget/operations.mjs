@@ -7,7 +7,7 @@ import { costCenterRefOf, operationAccountingDateOf, operationRealizedDateOf } f
 import { DIRECTIONS, toEuros } from './views.mjs';
 import { realizedDateOf } from './guards.mjs';
 import { syncTasksGauges } from './funding-fn-bridge.mjs';
-import { codesDe, ETATS, PREDICATS_ETATS } from '../../../../shared/moteur/m_etats.mjs';
+import { codesDe, ETATS, PREDICATS_ETATS } from '../../../../shared/produit/etats.mjs';
 
 const STATUTS_SAISIE = codesDe('statutSaisie');
 

@@ -38,7 +38,7 @@ function grouper(lignes, champ) {
  * dépendance déclarée dans `dependsOn`.
  * @param {Array<{ module: string, nom: string, cle: string, pages?: string[] }>} declarations
  * @param {Array<{ module: string, nom: string, pages?: string[] }>} [consommations]
- * @param {import('../../socle/m_registre.mjs').Registry | null} [registry]
+ * @param {import('../m_registre.mjs').Registry | null} [registry]
  */
 export function createLectures(declarations, consommations = [], registry = null) {
   const pagesParNom = new Map();

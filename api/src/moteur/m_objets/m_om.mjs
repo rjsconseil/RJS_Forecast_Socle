@@ -145,7 +145,7 @@ export class ObjectManager {
         owns(spec.kind, spec.mode === 'create' ? 'créer' : 'modifier');
         return this.M_EXT_L_muter(action, ctx, input, spec);
       },
-      ...(moduleId === 'administration' ? { recentErrors: this.recentErrors, systeme: this.#reglagesAdministration() } : {}),
+      ...(mod.systemSettings ? { recentErrors: this.recentErrors, systeme: this.#reglagesAdministration() } : {}),
     });
   }
 
@@ -244,7 +244,8 @@ export class ObjectManager {
   requireUser(state, ctx) {
     const userId = ctx?.userId;
     if (!userId) fail('CONTEXT_REQUIRED', 'Contexte absent : choisir un user.');
-    if (!this.get(state, 'user', userId)) fail('CONTEXT_REQUIRED', 'User inconnu dans ce contexte.', { userId });
+    const tenant = this.registry.tenantKind();
+    if (tenant && !this.get(state, tenant, userId)) fail('CONTEXT_REQUIRED', 'User inconnu dans ce contexte.', { userId });
     return userId;
   }
 
@@ -285,7 +286,7 @@ export class ObjectManager {
     const obj = {
       id,
       kind,
-      userId: kind === 'user' ? id : userId,
+      userId: def.selfOwned ? id : userId,
       revision: 1,
       createdAt: at,
       updatedAt: at,

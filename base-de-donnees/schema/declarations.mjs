@@ -5,7 +5,7 @@
 // Les collections des applications autonomes (tables AA_) viennent de leurs fichiers donnees.json.
 import { COMMON_FIELDS, readApplicationData } from '../../api/src/moteur/m_services/m_applications.mjs';
 import { q, tableOf } from '../../api/src/moteur/m_stockage/m_tables_noms.mjs';
-import { LISTES_ETATS } from '../../shared/moteur/m_etats.mjs';
+import { LISTES_ETATS } from '../../shared/produit/etats.mjs';
 
 const APP_TYPE_TO_PG = Object.freeze({
   texte: 'text',

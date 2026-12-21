@@ -8,7 +8,7 @@ import { objectsWith } from '../../moteur/m_stockage/m_index_memoire.mjs';
 import { lectureEnVigueur } from '../../moteur/m_lectures/m_lectures.mjs';
 import { listeSysteme } from '../../moteur/m_reglages/m_listes_systeme.mjs';
 import { centsTexte, date } from '../../moteur/m_reglages/m_format_chiffres.mjs';
-import { codesDe, ETATS, PREDICATS_ETATS } from '../../../../shared/moteur/m_etats.mjs';
+import { codesDe, ETATS, PREDICATS_ETATS } from '../../../../shared/produit/etats.mjs';
 import { projectEnvelopeIdOf, taskAllocatedShareCentsOf } from '../core/api.mjs';
 import { isOpenRequest, isOverrunPending } from '../financement/api.mjs';
 import { effectiveOperationFundingSourceOf, operationAccountingDateOf } from './lines.mjs';

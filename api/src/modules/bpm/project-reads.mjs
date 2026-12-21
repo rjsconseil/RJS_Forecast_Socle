@@ -17,7 +17,7 @@ import {
   operationAccountingDateOf,
   operationRealizedDateOf,
   today } from '../budget/api.mjs';
-import { ETATS, PREDICATS_ETATS } from '../../../../shared/moteur/m_etats.mjs';
+import { ETATS, PREDICATS_ETATS } from '../../../../shared/produit/etats.mjs';
 import { objectsWith, tous } from '../../moteur/m_stockage/m_index_memoire.mjs';
 import { fail } from '../../moteur/m_erreurs.mjs';
 import {

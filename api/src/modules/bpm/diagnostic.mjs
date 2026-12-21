@@ -1,6 +1,6 @@
 // Un seul branchement du moteur métier au moteur de textes de l'interface courante.
 // Les domaines et les clés de texte restent dans le catalogue partagé, jamais dans les pages.
-import { evaluerDiagnostic as evaluer, regleDeDiagnostic } from '../../../../shared/moteur/m_diagnostics.mjs';
+import { evaluerDiagnostic as evaluer, regleDeDiagnostic } from '../../../../shared/produit/diagnostics.mjs';
 import { calcul } from '../../produit/calculs/index.mjs';
 import { texteDuSite } from '../../moteur/m_services/m_texte/m_index.mjs';
 

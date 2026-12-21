@@ -4,7 +4,11 @@ import { fail } from '../../moteur/m_erreurs.mjs';
 import { scan as scanEcrans } from '../../moteur/m_services/m_introspection/m_controle_ecrans.mjs';
 import { FORMULA_FUNCTIONS, parseFormula, referencesOf } from '../../moteur/m_validation.mjs';
 import { METRIC_LABEL_PREFIX, METRIC_PARAM_PREFIX } from '../../moteur/m_reglages/m_metriques.mjs';
+import '../../../../shared/produit/etats.mjs';
+import '../../../../shared/produit/diagnostics.mjs';
+import '../../../../shared/produit/listes.mjs';
 import '../../produit/calculs/index.mjs';
+import '../../produit/champs.mjs';
 import { CHAMP_LABEL_PREFIX, CHAMPS } from '../../moteur/m_reglages/m_champs.mjs';
 import { registreDesSaisies } from '../../moteur/m_reglages/m_champs_saisis.mjs';
 import { champFigeDe, champsFigesDe, patchDeCorrection, vueDuChampFige } from '../../moteur/m_reglages/m_champs_figes.mjs';
@@ -45,6 +49,7 @@ export default {
   id: 'administration',
   label: 'Administration',
   level: 0,
+  systemSettings: true,
   dependsOn: [],
 
   setup(socle) {

@@ -32,17 +32,23 @@ export const TOUTES_LES_FAMILLES = [...FAMILLES_REGLAGES, ...FAMILLES_APPLICATIO
 const FAMILLES = new Set(TOUTES_LES_FAMILLES.map((f) => f.key));
 const APPLICATIONS = new Set(FAMILLES_APPLICATIONS.map((f) => f.application));
 
-/** Paramètres des listes standard, réglés sur la page Formats et listes. */
-const LISTES_STANDARD = new Set(['budget.centresStandards', 'bpm.chargesIndispensables']);
+/** Affectations de paramètres déclarées par les modules (clé → famille de réglages). */
+const FAMILLES_PAR_PARAMETRE = new Map();
+
+/** Associe une clé de paramètre à une famille de réglages (ex. `'formats'`). */
+export function m_declarerParametreFamille(key, famille) {
+  FAMILLES_PAR_PARAMETRE.set(key, famille);
+}
 
 /** Famille d'un paramètre, d'après sa clé. */
 export function familleDuParametre(key) {
   const k = String(key ?? '');
+  if (FAMILLES_PAR_PARAMETRE.has(k)) return FAMILLES_PAR_PARAMETRE.get(k);
   // Réglages d'une application autonome : `aa.<appli>.*`, et ses calculs, noms et listes (`calcul.aa.<appli>.*`…).
   const app = /^(?:[a-z-]+\.)?aa\.([a-z][a-z0-9-]*)\./.exec(k)?.[1];
   if (app && APPLICATIONS.has(app)) return `${FAMILLE_APPLICATION_PREFIX}${app}`;
   if (k.startsWith('metric.') || k.startsWith('metric-label.') || k.startsWith('calcul.') || k.startsWith('calcul-source.') || k.startsWith('saisie-')) return 'calculs';
-  if (k.startsWith('format.') || k.startsWith('liste.') || LISTES_STANDARD.has(k)) return 'formats';
+  if (k.startsWith('format.') || k.startsWith('liste.')) return 'formats';
   if (k.startsWith('vocabulaire.') || k.startsWith('rjsf.')) return 'vocabulaire';
   return 'parametres';
 }

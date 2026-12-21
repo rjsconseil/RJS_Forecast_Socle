@@ -1,7 +1,7 @@
 import { objectById } from '../../moteur/m_stockage/m_index_memoire.mjs';
 import { frDate, plural, fmt } from './format.mjs';
-import { controlesClotureDuCatalogue, NIVEAUX_CONTROLE } from '../../../../shared/moteur/m_diagnostics.mjs';
-import { ETATS } from '../../../../shared/moteur/m_etats.mjs';
+import { controlesClotureDuCatalogue, NIVEAUX_CONTROLE } from '../../../../shared/produit/diagnostics.mjs';
+import { ETATS } from '../../../../shared/produit/etats.mjs';
 // Contrôles de cohérence d'un cycle (page « Clôture du cycle ») : avant de figer le cycle, la clôture vérifie que
 // tout ce qui a été fait se tient. Trois niveaux, du plus important au moins crucial :
 // - bloquant (`blocking`) : la clôture est refusée tant qu'il n'est pas bon (points traités,

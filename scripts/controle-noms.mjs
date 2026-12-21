@@ -10,7 +10,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { CHAMPS } from '../api/src/moteur/m_reglages/m_champs.mjs';
+import { CHAMPS } from '../api/src/produit/champs.mjs';
 import { calculsDeclares } from '../api/src/produit/calculs/index.mjs';
 import { METRICS } from '../api/src/modules/bpm/metrics.mjs';
 

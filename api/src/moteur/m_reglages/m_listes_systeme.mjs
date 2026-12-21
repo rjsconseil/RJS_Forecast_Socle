@@ -11,15 +11,8 @@ import { CATALOGUE_LISTES } from '../../../../shared/moteur/m_listes.mjs';
 
 const v = (cle, libelle) => ({ cle, libelle });
 
-/** Les 22 listes système du socle (source unique : `shared/listes.mjs` → table PostgreSQL `PARAM_listes`). */
-export const LISTES_SYSTEME = Object.freeze(
-  CATALOGUE_LISTES.map(({ key, famille, label, valeurs }) => ({
-    key,
-    famille,
-    label,
-    valeurs: valeurs.map((x) => ({ cle: x.cle, libelle: x.libelle })),
-  })),
-);
+/** Référence vivante aux listes système enregistrées dans `shared/moteur/m_listes.mjs`. */
+export const LISTES_SYSTEME = CATALOGUE_LISTES;
 
 export const LISTE_PREFIX = 'liste.';
 const parametre = (key) => LISTE_PREFIX + key;
@@ -28,7 +21,7 @@ const parametre = (key) => LISTE_PREFIX + key;
  * même mécanisme que les listes du socle (paramètre `liste.aa.<appli>.<clé>`, table vivante, page Formats et listes).
  */
 const DES_APPLICATIONS = new Map();
-/** Toutes les listes : lues depuis `PARAM_listes` en base à l'exécution, sinon catalogue statique (`sansBase`). */
+/** Toutes les listes : lues depuis `M_listes` en base à l'exécution, sinon catalogue statique (`sansBase`). */
 export const toutesLesListes = () => currentRuntime()?.catalogues?.listes ?? [...LISTES_SYSTEME, ...DES_APPLICATIONS.values()];
 const definition = (key) => {
   const fromDb = currentRuntime()?.catalogues?.listesParCle?.get(key);
@@ -39,14 +32,25 @@ const definition = (key) => {
 };
 
 /** Tables vivantes par défaut (fallback hors instance `socle`) et façades Proxy scopées à `currentRuntime()`. */
-const TABLES = new Map(LISTES_SYSTEME.map((l) => [l.key, Object.fromEntries(l.valeurs.map((x) => [x.cle, x.libelle]))]));
+const TABLES = new Map();
 const PROXIES = new Map();
 const m_cache = m_cacheParametre('m_listes', { creer: () => new Map(), reinitialiser: (m) => m.clear() });
+
+function tableParDefaut(key) {
+  let table = TABLES.get(key);
+  if (!table) {
+    const def = toutesLesListes().find((l) => l.key === key);
+    if (!def) return undefined;
+    table = Object.fromEntries(def.valeurs.map((x) => [x.cle, x.libelle]));
+    TABLES.set(key, table);
+  }
+  return table;
+}
 
 const tableActive = (key) =>
   m_cache.get().get(key)
   ?? currentRuntime()?.catalogues?.tablesListesOrigine?.get(key)
-  ?? TABLES.get(key);
+  ?? tableParDefaut(key);
 
 function proxyDe(key) {
   if (!PROXIES.has(key)) {
@@ -64,7 +68,7 @@ function proxyDe(key) {
  * Déclare (ou redéclare) la liste d'une application autonome. Sa table vivante est créée aux valeurs d'origine ; le
  * paramètre qui la porte est enregistré par `registerListesSysteme` (ou tout de suite si `parameters` est donné).
  */
-/** @param {import("../../socle/m_parametres.mjs").Parameters|null} [parameters] */
+/** @param {import("./m_parametres.mjs").Parameters|null} [parameters] */
 export function declarerListeDApplication(def, parameters = null) {
   if (!/^aa\.[a-z][a-z0-9-]*\.[a-z][A-Za-z0-9]*$/.test(def.key ?? '')) throw new Error(`Liste d'application : clé invalide (${def.key}).`);
   if (LISTES_SYSTEME.some((l) => l.key === def.key)) throw new Error(`Liste d'application : la clé ${def.key} est prise par le socle.`);
@@ -122,8 +126,8 @@ export function registerListesSysteme(parameters) {
 
 /** Aligne les tables vivantes sur les réglages de l'état lu (scopées à l'instance active). */
 export function synchroniserListes(parameters, state) {
-  if (!parameters.defs.has(parametre(LISTES_SYSTEME[0].key))) return;
   const listes = toutesLesListes().filter((l) => parameters.defs.has(parametre(l.key)));
+  if (!listes.length) return;
   const sig = listes.map((l) => `${l.key}:${state.parameters?.[parametre(l.key)]?.revision ?? 0}`).join('|');
   m_cache.synchroniser(sig, (map) => {
     for (const l of listes) remplirDans(map, l.key, alignerSurLOrigine(parameters.value(state, parametre(l.key)), l.valeurs));

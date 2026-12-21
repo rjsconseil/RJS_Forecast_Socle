@@ -9,7 +9,7 @@ import { cents, euros, stockApres } from './format.mjs';
 import { awaitingClosure, LOCK_PARAMETER, lockMessage } from './closing.mjs';
 import { clePeriode } from './lectures.mjs';
 import { cycleBounds, cycleIdOf, dayBefore, periodAfterKey, periodByKey, periodsPage, today } from '../budget/api.mjs';
-import { PREDICATS_ETATS } from '../../../../shared/moteur/m_etats.mjs';
+import { PREDICATS_ETATS } from '../../../../shared/produit/etats.mjs';
 
 
 /**

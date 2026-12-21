@@ -4,7 +4,7 @@ import { FICHIERS, filtresEtat } from '../../base-de-donnees/moteur/m_installer.
 import {
   CATALOGUE_ETATS, CATALOGUE_TRANSITIONS, estDansGroupe, indexerTransitions, lignesParamEtats, lignesParamTransitions,
   transitionPermise, valeursDeGroupe,
-} from '../../shared/moteur/m_etats.mjs';
+} from '../../shared/produit/etats.mjs';
 import { LISTES_SYSTEME } from '../src/moteur/m_reglages/m_listes_systeme.mjs';
 import { key, makeSocle, makeUser, rejects, sqlEssai } from './helpers.mjs';
 

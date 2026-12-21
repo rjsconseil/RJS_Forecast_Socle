@@ -14,7 +14,7 @@ export default {
   level: 0,
   dependsOn: [],
   kinds: {
-    user: { collection: 'users', prefix: 'usr', label: 'User' },
+    user: { collection: 'users', prefix: 'usr', label: 'User', selfOwned: true },
     // Identifiants de connexion : adresse e-mail (unique sur tout le site) et empreinte du mot de passe, jamais lus par
     // les autres modules ; rangés dans la partition de leur user.
     credential: { collection: 'credentials', prefix: 'crd', label: 'Identifiants de connexion', references: { userId: { kind: 'user', required: true } } },

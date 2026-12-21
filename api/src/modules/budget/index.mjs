@@ -10,7 +10,7 @@ import { check } from '../../moteur/m_objets/m_inspecteur.mjs';
 import { entierPositif, integer, money, oneOf, text } from '../../moteur/m_validation.mjs';
 import { TASK_COST_MODES, essentielDe } from './funding-rules.mjs';
 import { budgetLines, CAP_LEVEL_PCT, capLevelOf, capReport, costCenterRefOf, isNearCap, NEAR_CAP_USED_PCT, periodSum } from './lines.mjs';
-import { ETATS, PREDICATS_ETATS } from '../../../../shared/moteur/m_etats.mjs';
+import { ETATS, PREDICATS_ETATS } from '../../../../shared/produit/etats.mjs';
 export { budgetLines, CAP_LEVEL_PCT, capLevelOf, capReport, isNearCap, NEAR_CAP_USED_PCT };
 import { createFunding } from './funding-commands.mjs';
 import { fundingExtensions } from './funding-extensions.mjs';
@@ -22,6 +22,9 @@ import { operationCommands } from './operations.mjs';
 import { recurrenceCommands } from './recurrence-commands.mjs';
 import { capsMapOf, structureCommands } from './structure.mjs';
 import { limiteDeStructure } from '../../moteur/m_reglages/m_seuils.mjs';
+import { m_declarerParametreFamille } from '../../moteur/m_reglages/m_droits.mjs';
+
+m_declarerParametreFamille('budget.centresStandards', 'formats');
 
 /** Limite de structure (montrée dans Réglages) : nombre de périodes d'un objectif de surplus. */
 const PERIODES_SURPLUS = limiteDeStructure('objectif.periodesSurplus');

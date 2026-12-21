@@ -14,7 +14,7 @@ import { centerRefOf, essentialRefsOf, ESSENTIALS_PARAMETER, NATURE_LABEL, natur
 import { addDays, today } from '../budget/api.mjs';
 import { isRequestPending } from '../financement/api.mjs';
 import { openingStockCentsOf } from '../patrimoine/api.mjs';
-import { ETATS } from '../../../../shared/moteur/m_etats.mjs';
+import { ETATS } from '../../../../shared/produit/etats.mjs';
 import { cents } from './format.mjs';
 import { calcul } from '../../produit/calculs/index.mjs';
 import { parcoursOf } from './parcours.mjs';

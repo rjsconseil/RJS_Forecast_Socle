@@ -6,7 +6,7 @@ import { objectsWith } from '../../moteur/m_stockage/m_index_memoire.mjs';
 import { expectedRevisionOf, money, oneOf, text } from '../../moteur/m_validation.mjs';
 import { costCenterRefOf } from './lines.mjs';
 import { DIRECTIONS } from './views.mjs';
-import { ETATS, PREDICATS_ETATS } from '../../../../shared/moteur/m_etats.mjs';
+import { ETATS, PREDICATS_ETATS } from '../../../../shared/produit/etats.mjs';
 
 /** Carte `{ [costCenterRef]: capCents }` des plafonds actifs d'un budget (depuis `MB_budget_caps`, zéro JSONB). */
 export function capsMapOf(state, budgetId) {

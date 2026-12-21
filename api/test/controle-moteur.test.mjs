@@ -47,8 +47,9 @@ test('controle:moteur · bloque M_/m_ hors moteur, M_EXT_ malformé et violation
       'export const M_EXT_T_adaptateur = (x) => x;',
       'export const M_EXT_Z_invalide = 3;',
     ].join('\n'));
-    // Fichier moteur légitime
+    // Fichier moteur légitime + violation d'isolation moteur vers modules/
     fs.writeFileSync(path.join(tmp, 'api/src/moteur/m_core.mjs'), 'export class M_Core {}\nexport function m_run() {}\n');
+    fs.writeFileSync(path.join(tmp, 'api/src/moteur/m_fuite.mjs'), "import '../modules/demo/service.mjs';\n");
     // Objet SQL M_* déclaré hors base-de-donnees/moteur/
     fs.writeFileSync(path.join(tmp, 'base-de-donnees/objets/99-test.sql'), 'CREATE TABLE "M_pirate" (id text);\n');
     // DAG M_EXT_ : un étage valide (2 -> 1, 0) et deux étages invalides (1 -> 2, 1 -> 1)
@@ -66,6 +67,7 @@ test('controle:moteur · bloque M_/m_ hors moteur, M_EXT_ malformé et violation
     assert.match(txt, /identifiant « M_Clandestin » interdit/);
     assert.doesNotMatch(txt, /M_EXT_T_adaptateur/);
     assert.doesNotMatch(txt, /m_core\.mjs/);
+    assert.match(txt, /m_fuite\.mjs : violation d’isolation moteur/);
     assert.match(txt, /identifiant « M_EXT_Z_invalide » non conforme/);
     assert.match(txt, /déclaration SQL « M_pirate » interdite/);
     assert.match(txt, /violation DAG M_EXT_ — l'étage M_EXT_1_flux \(k=1\) ne peut pas référencer M_EXT_2_enveloppes \(j=2 >= 1\)/);

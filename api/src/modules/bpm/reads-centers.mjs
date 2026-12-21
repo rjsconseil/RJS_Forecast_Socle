@@ -5,7 +5,7 @@ import { jaugesOf } from '../../moteur/m_reglages/m_seuils.mjs';
 import { essentialRefsOf, natureOf } from './natures.mjs';
 import { posteDe, postesDe, totauxDe } from './reads-caps.mjs';
 import { costCenterRefOf, STD } from '../budget/api.mjs';
-import { ETATS } from '../../../../shared/moteur/m_etats.mjs';
+import { ETATS } from '../../../../shared/produit/etats.mjs';
 
 /** `h` : outils du module BPM ; `kit` : contexte commun des lectures (reads.mjs). */
 export function createCenterReads(socle, h, kit) {

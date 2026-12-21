@@ -9,7 +9,7 @@ import { objectById } from '../../moteur/m_stockage/m_index_memoire.mjs';
 import { essentialOf } from '../budget/api.mjs';
 import { listeSysteme } from '../../moteur/m_reglages/m_listes_systeme.mjs';
 import { natureOf } from './natures.mjs';
-import { ETATS } from '../../../../shared/moteur/m_etats.mjs';
+import { ETATS } from '../../../../shared/produit/etats.mjs';
 
 export const FAMILLES_DEPENSES = ['depense.recurrente.essentielle', 'depense.recurrente.non-essentielle', 'depense.ponctuelle.essentielle', 'depense.ponctuelle.non-essentielle'];
 export const FAMILLES_REVENUS = ['revenu.recurrent', 'revenu.ponctuel'];

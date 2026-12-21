@@ -6,7 +6,7 @@ import { today } from '../../moteur/m_horloge.mjs';
 import { expectedRevisionOf, money, oneOf, text } from '../../moteur/m_validation.mjs';
 import { isActiveReturn, isOverrunPending, isRequestPending } from '../financement/api.mjs';
 import { estTacheTerminee, taskAllocatedShareCentsOf } from '../core/api.mjs';
-import { ETATS, PREDICATS_ETATS } from '../../../../shared/moteur/m_etats.mjs';
+import { ETATS, PREDICATS_ETATS } from '../../../../shared/produit/etats.mjs';
 import {
   allocationDateOf,
   budgetOfEnvelope,

@@ -11,9 +11,9 @@ import { SOCLE_MODULES } from '../src/modules/index.mjs';
 import { calcul, calculsDeclares } from '../src/produit/calculs/index.mjs';
 import { listeSysteme } from '../src/moteur/m_reglages/m_listes_systeme.mjs';
 import { situationsDeclarees } from '../src/moteur/m_services/m_texte/m_situations.mjs';
-import { estDansGroupe, predicatDeGroupe, transitionPermise } from '../../shared/moteur/m_etats.mjs';
-import { evaluerDiagnostic } from '../../shared/moteur/m_diagnostics.mjs';
-import { CATALOGUE_LISTES } from '../../shared/moteur/m_listes.mjs';
+import { estDansGroupe, predicatDeGroupe, transitionPermise } from '../../shared/produit/etats.mjs';
+import { evaluerDiagnostic } from '../../shared/produit/diagnostics.mjs';
+import { CATALOGUE_LISTES } from '../../shared/produit/listes.mjs';
 import { key, makeUser, rejects, sqlEssai, vue } from './helpers.mjs';
 
 const estEnveloppeActive = predicatDeGroupe('FN_envelopes', 'status', 'active');

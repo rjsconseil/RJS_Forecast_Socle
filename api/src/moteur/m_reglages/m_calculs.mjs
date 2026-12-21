@@ -32,8 +32,20 @@ const METRIC_PARAM_PREFIX = 'metric.';
 /** Source des lignes d'un agrégat (forme de ligne choisie parmi celles qui lisent le même objet). */
 export const CALCUL_SOURCE_PREFIX = 'calcul-source.';
 
-/** Familles des calculs du serveur, dans l'ordre de la page. */
-export const FAMILLES_CALCULS = ['Budget', 'Patrimoine', 'Financement', 'Mes projets', 'Cycle', 'Applications autonomes'];
+/** Familles des calculs du serveur (extensible par le produit et les modules via `m_declarerFamillesCalculs`). */
+export const FAMILLES_CALCULS = ['Applications autonomes'];
+
+export function m_declarerFamillesCalculs(familles) {
+  const aut = FAMILLES_CALCULS.indexOf('Applications autonomes');
+  const pos = aut === -1 ? FAMILLES_CALCULS.length : aut;
+  let offset = 0;
+  for (const f of familles) {
+    if (!FAMILLES_CALCULS.includes(f)) {
+      FAMILLES_CALCULS.splice(pos + offset, 0, f);
+      offset += 1;
+    }
+  }
+}
 
 const CALCULS = new Map();
 /** Formes de ligne déclarées, par nom (`cle`). */
@@ -61,7 +73,8 @@ const KEY_RE = /^(?:[a-z]+|aa\.[a-z][a-z0-9-]*)\.[A-Za-z]+$/;
 function verifierCommun(def) {
   if (!KEY_RE.test(def.key ?? '')) throw new Error(`Calcul du serveur : nom technique invalide (${def.key}).`);
   if (CALCULS.has(def.key)) throw new Error(`Calcul du serveur déjà déclaré : ${def.key}`);
-  if (!FAMILLES_CALCULS.includes(def.famille)) throw new Error(`Calcul du serveur ${def.key} : famille inconnue (${def.famille}).`);
+  if (typeof def.famille !== 'string' || !def.famille.trim()) throw new Error(`Calcul du serveur ${def.key} : famille attendue.`);
+  if (!FAMILLES_CALCULS.includes(def.famille)) m_declarerFamillesCalculs([def.famille]);
   if (!def.label || !def.description) throw new Error(`Calcul du serveur ${def.key} : nom et description attendus.`);
 }
 

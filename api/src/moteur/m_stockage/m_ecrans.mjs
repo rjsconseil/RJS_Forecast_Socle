@@ -6,11 +6,22 @@ import { logEvent } from '../m_services/m_journal_log.mjs';
 // Le pilote retourne int8, numeric et double precision comme chaînes. Les requêtes ne sélectionnent que des entiers
 // (centimes, décomptes : int8 ou numeric, exacts, sinon erreur), des décimaux arrondis par la base (pourcentages,
 // heures : double precision, lus tels quels), du texte, des listes de textes, des booléens, des jours et des horodatages.
-// Clé d'une ligne lue : son champ `id` quand la lecture en a un, sinon la clé composée des règlements par période.
-function rowKey(row) {
-  if (row.id !== undefined) return row.id;
-  if (row.periodStart !== undefined) return [row.cycleLinkId, row.budgetId, row.periodStart, row.periodEnd].join('\0');
-  return row.id ?? row.cycleLinkId ?? row.budgetId;
+// Clé générique d'une ligne SQL : `id` s'il est présent, sinon les colonnes d'identité texte/date en tête de projection.
+const KEY_OIDS = new Set([25, 1043, 1042, 1082]);
+
+function resolveKeyCols(fields) {
+  if (fields.some((f) => f.name === 'id')) return ['id'];
+  const cols = [];
+  for (const f of fields) {
+    if (KEY_OIDS.has(f.dataTypeID)) cols.push(f.name);
+    else if (cols.length) break;
+  }
+  return cols.length ? cols : [fields[0]?.name].filter(Boolean);
+}
+
+function rowKey(row, keyCols) {
+  if (keyCols.length === 1) return row[keyCols[0]];
+  return keyCols.map((c) => row[c]).join('\0');
 }
 
 export function typedRows({ rows, fields }) {
@@ -31,9 +42,10 @@ export function typedRows({ rows, fields }) {
       row[name] = Number(raw);
     }
   }
+  const keyCols = resolveKeyCols(fields);
   const index = new Map();
   for (const row of rows) {
-    const key = rowKey(row);
+    const key = rowKey(row, keyCols);
     if (key == null || index.has(key)) throw new Error('Clé absente ou dupliquée dans une lecture SQL');
     index.set(key, row);
   }

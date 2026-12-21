@@ -5,7 +5,7 @@ import { today } from '../../moteur/m_horloge.mjs';
 import { date, oneOf } from '../../moteur/m_validation.mjs';
 import { FUNDING_SOURCES, fundingSourceOf } from './funding-rules.mjs';
 import { effectiveOperationFundingSourceOf, operationAccountingDateOf, operationRealizedDateOf } from './lines.mjs';
-import { ETATS, PREDICATS_ETATS } from '../../../../shared/moteur/m_etats.mjs';
+import { ETATS, PREDICATS_ETATS } from '../../../../shared/produit/etats.mjs';
 
 /** Une réalisation ne peut pas être datée dans le futur (C03) : refus explicite, aucun changement de statut. */
 export function realizedDateOf(value) {

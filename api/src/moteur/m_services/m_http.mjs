@@ -87,7 +87,7 @@ export function createHttpHandler(socle, {
   const sessions = createSessions({ secret: authSecret({ shared: required }) });
   const throttle = createThrottle(engine.throttleStore ? { store: engine.throttleStore() } : {});
   const registerThrottle = createThrottle({ max: 20, windowMs: 15 * 60 * 1000, ...(engine.throttleStore ? { store: engine.throttleStore() } : {}) });
-  const users = socle.modules.users;
+  const users = socle.modules.users ?? null;
   const checkRequest = createRequestGuard({ required });
 
   const routes = [];
@@ -106,7 +106,7 @@ export function createHttpHandler(socle, {
     const bearer = /^Bearer (.+)$/.exec(req.headers.authorization ?? '')?.[1];
     const token = bearer ?? cookieOf(req.headers.cookie, SESSION_COOKIE);
     const session = sessions.verify(token);
-    if (!session) return null;
+    if (!session || !users) return null;
     const account = await socle.store.within(session.userId, () => users.accountOf(session.userId));
     if (!account || session.issuedAt < account.sessionsFrom) return null;
     if (session.sessionId && account.revokedSessions.includes(session.sessionId)) return null;
@@ -374,6 +374,7 @@ export function createHttpHandler(socle, {
       const ctx = { userId: ctxFull.userId };
       if (req.method === 'GET' && url.pathname === '/api/changes') return await openChanges(req, res, url, ctxFull);
       if (url.pathname.startsWith('/api/auth/')) {
+        if (!users) return send(404, { error: { code: 'NOT_FOUND', message: 'Route inconnue.' } });
         const body = req.method === 'GET' ? {} : await readBody(req);
         const out = await authRoute(req, url.pathname, body, ctxFull);
         if (!out) return send(404, { error: { code: 'NOT_FOUND', message: 'Route inconnue.' } });
@@ -437,7 +438,7 @@ export function createHttpHandler(socle, {
       // écrire) ; une autre route d'administration lui est fermée (en mode local, il garde la lecture).
       let isAdminUser = ctxFull.identity?.role === 'admin';
       const alreadyRefreshed = Boolean(ctxFull.identity);
-      if (isAdminPath(req.method, url.pathname) && ctx.userId && !isAdminUser) {
+      if (isAdminPath(req.method, url.pathname) && ctx.userId && !isAdminUser && users) {
         const besoin = familleDeLaRoute(req.method, url.pathname);
         await socle.store.within(ctx.userId, () => {
           const account = users.accountOf(ctx.userId);
@@ -446,7 +447,7 @@ export function createHttpHandler(socle, {
             if (required || req.method !== 'GET') fail('FORBIDDEN', 'Réservé à l’administration.');
             return;
           }
-          const droits = socle.modules.administration.droitsDe(ctx);
+          const droits = socle.modules.administration?.droitsDe(ctx) ?? {};
           if (!permet(droits, besoin.famille, besoin.niveau)) {
             fail('FORBIDDEN', besoin.niveau === 'voir' ? 'Tu n’as pas accès à ces réglages.' : 'Tu peux voir ces réglages, pas les modifier.', { famille: besoin.famille, niveau: besoin.niveau });
           }

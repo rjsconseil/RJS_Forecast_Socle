@@ -15,7 +15,7 @@ import { CADENCE_LABEL } from './recurrence.mjs';
 import { toEuros } from './views.mjs';
 import { fmt } from './funding-rules.mjs';
 import { projectEnvelopeIdOf, taskAllocatedShareCentsOf } from '../core/api.mjs';
-import { ETATS, PREDICATS_ETATS } from '../../../../shared/moteur/m_etats.mjs';
+import { ETATS, PREDICATS_ETATS } from '../../../../shared/produit/etats.mjs';
 
 const TARGET_TYPE = 'coreProject';
 

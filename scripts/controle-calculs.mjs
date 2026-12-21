@@ -8,6 +8,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import '../api/src/produit/champs.mjs';
 import { scan } from '../api/src/moteur/m_services/m_introspection/m_controle_ecrans.mjs';
 
 export const CEILING_PATH = path.join(path.dirname(fileURLToPath(import.meta.url)), 'controle-calculs-plafond.json');

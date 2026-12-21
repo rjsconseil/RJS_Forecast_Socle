@@ -2,7 +2,7 @@
 // Constantes canoniques, prédicats purs et noms d'extensions partagés avec la base (schema/declarations.mjs)
 // et les spécialisations consommatrices (Projets de la vie, Projet de vie, et tout futur domaine financé).
 import { listeSysteme } from '../../moteur/m_reglages/m_listes_systeme.mjs';
-import { codesDe, ETATS, libellesDe, PREDICATS_ETATS } from '../../../../shared/moteur/m_etats.mjs';
+import { codesDe, ETATS, libellesDe, PREDICATS_ETATS } from '../../../../shared/produit/etats.mjs';
 
 export const ENVELOPE_STATUSES = codesDe('statutEnveloppe');
 export const ENVELOPE_TARGET_TYPES = Object.freeze(['coreProject']);

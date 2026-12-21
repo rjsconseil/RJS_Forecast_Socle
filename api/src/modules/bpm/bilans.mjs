@@ -17,8 +17,8 @@ import { cents } from './format.mjs';
 import { frozenSavingsTargetOf } from './composition.mjs';
 import { centsInsecables, nombre } from '../../moteur/m_reglages/m_format_chiffres.mjs';
 import { calcul } from '../../produit/calculs/index.mjs';
-import { ETATS } from '../../../../shared/moteur/m_etats.mjs';
-import { CODES_LISTES } from '../../../../shared/moteur/m_listes.mjs';
+import { ETATS } from '../../../../shared/produit/etats.mjs';
+import { CODES_LISTES } from '../../../../shared/produit/listes.mjs';
 
 export const BILAN_VERSION = 1;
 const RESULT = 'bpm.resultatPeriode';

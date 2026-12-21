@@ -1,7 +1,7 @@
 // P3 · Façade publique du noyau Projets & Tâches (`core`, niveau 1).
 // Centralise les accesseurs des colonnes miroir de financement portées sur `MP_core_projects` et `MP_tasks`
 // afin que toute évolution de leur stockage soit localisée en un point unique (Lot B.4).
-import { codesDe, ETATS, PREDICATS_ETATS } from '../../../../shared/moteur/m_etats.mjs';
+import { codesDe, ETATS, PREDICATS_ETATS } from '../../../../shared/produit/etats.mjs';
 
 export const TASK_STATUSES = codesDe('statutTache');
 export const { estTacheOuverte, estTacheBloquee, estTacheTerminee } = PREDICATS_ETATS;

@@ -65,7 +65,7 @@ function moduleScope(socle, mod) {
     inspector: socle.inspector, principles: socle.principles, stateOf: socle.stateOf,
     get state() { return socle.state; },
     get config() { return socle.config; },
-    ...(mod.id === 'object-management' && { resetData: socle.resetData }),
+    ...(mod.canResetData && { resetData: socle.resetData }),
   });
 }
 

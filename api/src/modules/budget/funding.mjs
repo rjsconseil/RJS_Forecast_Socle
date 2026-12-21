@@ -7,7 +7,7 @@ import { DomainError } from '../../moteur/m_erreurs.mjs';
 import { lectureEnVigueur } from '../../moteur/m_lectures/m_lectures.mjs';
 import { envelopeOf, fundingFigures, openRequest, overrunsOf, requestsOf, sharesOf } from './funding-rules.mjs';
 import { isOverrunPending } from '../financement/api.mjs';
-import { PREDICATS_ETATS } from '../../../../shared/moteur/m_etats.mjs';
+import { PREDICATS_ETATS } from '../../../../shared/produit/etats.mjs';
 export * from './funding-rules.mjs';
 
 /**

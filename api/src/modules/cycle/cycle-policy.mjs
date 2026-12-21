@@ -3,8 +3,8 @@ import { fail } from '../../moteur/m_erreurs.mjs';
 import { date, integer } from '../../moteur/m_validation.mjs';
 import { today } from './periods.mjs';
 import { limiteDeStructure } from '../../moteur/m_reglages/m_seuils.mjs';
-import { CODES_LISTES } from '../../../../shared/moteur/m_listes.mjs';
-import { ETATS } from '../../../../shared/moteur/m_etats.mjs';
+import { CODES_LISTES } from '../../../../shared/produit/listes.mjs';
+import { ETATS } from '../../../../shared/produit/etats.mjs';
 
 const STATUTS_BILAN = CODES_LISTES['bilans.statut'];
 

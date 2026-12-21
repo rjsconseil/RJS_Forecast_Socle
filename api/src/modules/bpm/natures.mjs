@@ -7,7 +7,7 @@
 import { fail } from '../../moteur/m_erreurs.mjs';
 import { listeSysteme } from '../../moteur/m_reglages/m_listes_systeme.mjs';
 import { costCenterRefOf, STD } from '../budget/api.mjs';
-import { ETATS, PREDICATS_ETATS } from '../../../../shared/moteur/m_etats.mjs';
+import { ETATS, PREDICATS_ETATS } from '../../../../shared/produit/etats.mjs';
 
 export const NATURES = ['indispensable', 'courante', 'projet'];
 export const NATURE_LABEL = listeSysteme('charges.nature');

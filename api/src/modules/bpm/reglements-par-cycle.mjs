@@ -8,8 +8,8 @@
 import { entierDAdresse } from '../../moteur/m_validation.mjs';
 import { agregat } from '../../produit/calculs/index.mjs';
 import { periodByIndex, sum } from '../budget/api.mjs';
-import { ETATS } from '../../../../shared/moteur/m_etats.mjs';
-import { CODES_LISTES } from '../../../../shared/moteur/m_listes.mjs';
+import { ETATS } from '../../../../shared/produit/etats.mjs';
+import { CODES_LISTES } from '../../../../shared/produit/listes.mjs';
 
 export const SOURCES_DE_FINANCEMENT = [ETATS.source.cycle, ETATS.source.patrimoine];
 const CYCLES_PAR_DEFAUT = 3;

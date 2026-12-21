@@ -5,7 +5,7 @@ import { objectById, objectsWith, tous } from '../../moteur/m_stockage/m_index_m
 import { compositionOf, cycleOf } from './composition.mjs';
 import { preparationOf } from './cycle-state.mjs';
 import { euros } from './format.mjs';
-import { PREDICATS_ETATS } from '../../../../shared/moteur/m_etats.mjs';
+import { PREDICATS_ETATS } from '../../../../shared/produit/etats.mjs';
 
 export const bpmInspection = {
   checks(state) {

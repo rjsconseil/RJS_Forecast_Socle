@@ -7,7 +7,7 @@ import { check } from '../../moteur/m_objets/m_inspecteur.mjs';
 import { euros as toEuros } from '../../moteur/m_horloge.mjs';
 import { oneOf } from '../../moteur/m_validation.mjs';
 import { ENVELOPE_STATUSES, isEnvelopeAbandoned, isOpenRequest, isOverrunPending } from './api.mjs';
-import { ETATS } from '../../../../shared/moteur/m_etats.mjs';
+import { ETATS } from '../../../../shared/produit/etats.mjs';
 import { createFinancementCommands } from './commands.mjs';
 import { financementLectures } from './lectures.mjs';
 import { financementRoutes } from './routes.mjs';

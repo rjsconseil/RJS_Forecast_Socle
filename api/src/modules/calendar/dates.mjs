@@ -1,7 +1,7 @@
 // Calendrier : dates en texte AAAA-MM-JJ (UTC) et répétitions (n-ième date, alignement, dates d'une répétition).
 import { isCalendarDate } from '../../moteur/m_validation.mjs';
 import { CADENCES } from './constants.mjs';
-import { ETATS } from '../../../../shared/moteur/m_etats.mjs';
+import { ETATS } from '../../../../shared/produit/etats.mjs';
 
 // ---------- dates ----------
 

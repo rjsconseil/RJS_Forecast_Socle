@@ -1,26 +1,7 @@
 // Relecture sélective après écriture : pilotée à 100 % par le graphe vivant PostgreSQL
 // (`M_lectures` + `M_procedures` + `M_FUNC_graphe_sql`, chargé à l'ouverture dans `engine.catalogues.dependancesLectures`).
-// Zéro fichier JSON généré hors ligne (shared/dependances-lectures.json supprimé).
+// Zéro couplage produit : aucune lecture métier nommée ici.
 import { SYSTEM_PARTITION } from '../m_stockage/m_tables_noms.mjs';
-
-/**
- * Les SELECT simples restent des projections sans curseur supplémentaire.
- * Chaque décision est contrôlée contre les lectures effectivement installées.
- */
-export const SELECT_DIRECTS = Object.freeze({
-  allocations: 'Projets dotés par clôture, vue historique déjà agrégée.',
-  cycles: 'Statistiques de clôture par liaison, agrégat de la vue des bilans.',
-  echeances: 'Occurrences non réglées, fonction SQL déjà bornée autour du jour.',
-  monthly: 'Récurrences actives et totaux mensuels, une fenêtre par budget au jour lu.',
-  operations: 'Projection des libellés et montants de mouvements comptabilisés.',
-  overruns: 'Dépassements en attente uniquement, vue agrégée par budget.',
-  payments: 'Flux agrégés par liaison, budget et période, clé composée.',
-  postings: 'Mouvements des projets validés, date et source déjà résolues.',
-  projects: 'Volumes et estimations par projet, vue de regroupement des tâches.',
-  running: 'Cumul historique ordonné par capitalisation dans la vue.',
-  tasks: 'Rattachement de la tâche et titre du projet, simple jointure.',
-  wealth: 'Capitalisations agrégées par patrimoine, une ligne par stock.',
-});
 
 /** null signifie « relire intégralement ». Seul un delta local prouvé autorise une reprise. */
 export function planRelecture({ changes, key, revision, jour, lots, engine }) {

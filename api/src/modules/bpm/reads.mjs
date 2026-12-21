@@ -14,8 +14,8 @@ import { SUMMARY_KEYS, STATUS_LABEL, WITH_PROJECTS, SCOPE_LABELS } from './reads
 import { createRegisterReads } from './reads-register.mjs';
 import { createCenterReads } from './reads-centers.mjs';
 import { createOutlookReads } from './reads-outlook.mjs';
-import { ETATS, PREDICATS_ETATS } from '../../../../shared/moteur/m_etats.mjs';
-import { CODES_LISTES } from '../../../../shared/moteur/m_listes.mjs';
+import { ETATS, PREDICATS_ETATS } from '../../../../shared/produit/etats.mjs';
+import { CODES_LISTES } from '../../../../shared/produit/listes.mjs';
 
 /**
  * @param socle socle complet
