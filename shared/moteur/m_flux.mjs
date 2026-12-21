@@ -49,7 +49,7 @@ export const SOUS_TYPES_PILOTAGE = Object.freeze({
     champs: Object.freeze([
       'id', 'revision', 'partitionRevision', 'userId', 'budgetId', 'parentBudgetId', 'envelopeId',
       'coreProjectId', 'cycleLinkId', 'patrimoineId', 'closureId', 'taskId', 'operationId',
-      'recurrenceId', 'requestId', 'overrunId', 'bpmCompositionId', 'categoryId', 'costCenterId',
+      'recurrenceId', 'requestId', 'overrunId', 'categoryId', 'costCenterId',
       'goalId', 'idCycle', 'objectId', 'lineId', 'funderId', 'requesterId', 'sourceId',
     ]),
   }),

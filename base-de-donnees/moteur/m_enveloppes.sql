@@ -88,10 +88,13 @@ RETURNS TABLE (
   "funderId" text,
   "fundingSource" text,
   regime boolean,
+  "rawAmountCents" bigint,
   "allocationCents" bigint,
   "allocationDate" date,
   "approvedOverrunCents" bigint,
   "billedOverrunCents" bigint,
+  "billableOverrunCents" bigint,
+  "nextBillingDate" date,
   "ceilingCents" bigint,
   "sharesCents" bigint,
   "availableCents" bigint,
@@ -99,6 +102,11 @@ RETURNS TABLE (
   "paidCents" bigint,
   "remainingCents" bigint,
   "pendingRequestsCents" bigint,
+  "paidBeforeAllocationCents" bigint,
+  "unsharedChargesCents" bigint,
+  "hasPaid" boolean,
+  "allSubItemsDone" boolean,
+  "returnsCount" integer,
   state text
 ) LANGUAGE sql STABLE AS $$
   WITH e AS (
@@ -111,38 +119,58 @@ RETURNS TABLE (
   l AS (
     SELECT fl."envelopeId",
            coalesce(sum(fl.cents) FILTER (WHERE fl.paid AND NOT fl.before), 0)::bigint AS paye,
-           coalesce(sum(fl.cents) FILTER (WHERE NOT fl.before), 0)::bigint AS engage
+           coalesce(sum(fl.cents) FILTER (WHERE NOT fl.before), 0)::bigint AS engage,
+           coalesce(sum(fl.cents) FILTER (WHERE fl.before), 0)::bigint AS avant,
+           coalesce(sum(fl.cents) FILTER (WHERE NOT fl.before AND fl."requesterId" IS NULL), 0)::bigint AS hors_parts,
+           coalesce(bool_or(fl.paid AND NOT fl.before), false) AS regle
     FROM "M_FUNC_enveloppe_flux"(profil, jour) fl
     GROUP BY fl."envelopeId"
   ),
   d AS (
     SELECT o."envelopeId",
            coalesce(sum(o."amountCents") FILTER (WHERE o.status = 'approved'), 0)::bigint AS accordes,
-           coalesce(sum(o."amountCents") FILTER (WHERE o.status = 'billed'), 0)::bigint AS factures
+           coalesce(sum(o."amountCents") FILTER (WHERE o.status = 'billed'), 0)::bigint AS factures,
+           coalesce(sum(o."amountCents") FILTER (WHERE o.status = 'approved' AND coalesce(o."billingDate" <= jour, true)), 0)::bigint AS facturable,
+           min(o."billingDate") FILTER (WHERE o.status = 'approved') AS prochaine
     FROM "M_envelope_overruns" o
     WHERE o.user_id = profil
     GROUP BY o."envelopeId"
   ),
+  el AS (
+    SELECT x.enveloppe_id AS "envelopeId", x.element_type, x.element_id, x.part_allouee, x.termine
+    FROM "M_EXT_0_elements" x
+    WHERE x.user_id = profil
+  ),
   p AS (
-    SELECT el.enveloppe_id AS "envelopeId", coalesce(sum(el.part_allouee), 0)::bigint AS parts
-    FROM "M_EXT_0_elements" el
-    WHERE el.user_id = profil AND el.part_allouee IS NOT NULL
-    GROUP BY el.enveloppe_id
+    SELECT el."envelopeId",
+           coalesce(sum(el.part_allouee) FILTER (WHERE el.part_allouee IS NOT NULL), 0)::bigint AS parts,
+           coalesce(bool_and(el.termine), false) AS finies
+    FROM el
+    GROUP BY el."envelopeId"
   ),
   r AS (
     SELECT x."envelopeId",
            coalesce(sum(greatest(0, x."amountCents" - coalesce(el.part_allouee, 0))), 0)::bigint AS demandes
     FROM "M_envelope_requests" x
-    LEFT JOIN "M_EXT_0_elements" el
-      ON (el.user_id, el.enveloppe_id, el.element_type, el.element_id) = (x.user_id, x."envelopeId", x."requesterType", x."requesterId")
+    LEFT JOIN el
+      ON (el."envelopeId", el.element_type, el.element_id) = (x."envelopeId", x."requesterType", x."requesterId")
     WHERE x.user_id = profil AND x.status IN ('pending', 'awaiting-life', 'awaiting-funder')
     GROUP BY x."envelopeId"
+  ),
+  ret AS (
+    SELECT rt."envelopeId", count(*)::integer AS nb_retours
+    FROM "M_envelope_returns" rt
+    WHERE rt.user_id = profil AND rt."cancelledAt" IS NULL
+    GROUP BY rt."envelopeId"
   )
   SELECT e.id, e."targetType", e."funderType", e."funderId", e."fundingSource", e.regime,
+         e."amountCents",
          CASE WHEN e.regime THEN e."amountCents" END,
          CASE WHEN e.regime THEN e."allocationDate" END,
          coalesce(d.accordes, 0),
          coalesce(d.factures, 0),
+         coalesce(d.facturable, 0),
+         d.prochaine,
          CASE WHEN e.regime THEN e."amountCents" + coalesce(d.accordes, 0) END AS plafond,
          coalesce(p.parts, 0),
          CASE WHEN e.regime THEN e."amountCents" + coalesce(d.accordes, 0) - coalesce(p.parts, 0) END,
@@ -150,6 +178,11 @@ RETURNS TABLE (
          coalesce(l.paye, 0),
          CASE WHEN e.regime THEN e."amountCents" + coalesce(d.accordes, 0) - coalesce(l.paye, 0) END,
          coalesce(r.demandes, 0),
+         coalesce(l.avant, 0),
+         coalesce(l.hors_parts, 0),
+         coalesce(l.regle, false),
+         coalesce(p.finies, false),
+         coalesce(ret.nb_retours, 0),
          CASE WHEN NOT e.regime THEN 'unallocated'
               WHEN coalesce(d.accordes, 0) > 0 THEN 'deficit'
               WHEN coalesce(l.engage, 0) > (e."amountCents" + coalesce(d.accordes, 0)) THEN 'at-risk'
@@ -159,4 +192,5 @@ RETURNS TABLE (
   LEFT JOIN d ON d."envelopeId" = e.id
   LEFT JOIN p ON p."envelopeId" = e.id
   LEFT JOIN r ON r."envelopeId" = e.id
+  LEFT JOIN ret ON ret."envelopeId" = e.id
   ORDER BY e.id $$;

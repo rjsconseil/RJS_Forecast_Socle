@@ -40,8 +40,8 @@ export async function preparer(url, { jour = jourLocal(), profil = null } = {}) 
   try {
     await verifierVersion(client);
     await verifierCataloguesCalculs(client);
-    const { rows: sections } = await client.query('SELECT DISTINCT section FROM "M_procedures" ORDER BY section');
-    const lots = sections.map((s) => `PROC_${s.section}_lot`);
+    const { rows: procs } = await client.query('SELECT nom FROM "M_procedures" ORDER BY nom');
+    const nomsProcs = procs.map((p) => p.nom);
     const { rows: profils } = profil
       ? await client.query('SELECT id FROM "SY_users" WHERE id = $1', [profil])
       : await client.query('SELECT id FROM "SY_users" ORDER BY id');
@@ -50,9 +50,11 @@ export async function preparer(url, { jour = jourLocal(), profil = null } = {}) 
       const debut = performance.now();
       await client.query('BEGIN ISOLATION LEVEL REPEATABLE READ');
       try {
-        await client.query('SELECT "M_FUNC_figer_entrees"()');
-        for (const lot of lots) {
-          await client.query(`CALL "${lot}"($1::text, $2::date, 'enregistrer')`, [id, jour]);
+        if (nomsProcs.length) {
+          await client.query(
+            'CALL "M_PROC_ouvrir_lots"($1::text, $2::date, $3::text[], $4::text, true, NULL, NULL, NULL, NULL, NULL)',
+            [id, jour, nomsProcs, 'enregistrer'],
+          );
         }
         await client.query('COMMIT');
       } catch (err) {

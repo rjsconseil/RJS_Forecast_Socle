@@ -76,3 +76,30 @@ test('controle:moteur · bloque M_/m_ hors moteur, M_EXT_ malformé et violation
     fs.rmSync(tmp, { recursive: true, force: true });
   }
 });
+
+test('controle:moteur · bloque les fuites produit dans moteur/ (règle 5) et les pistons morts M_EXT_ (règle 6)', () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ctrl-moteur-v3-'));
+  try {
+    fs.mkdirSync(path.join(tmp, 'api/src/moteur'), { recursive: true });
+    fs.mkdirSync(path.join(tmp, 'api/src/modules/demo'), { recursive: true });
+    fs.mkdirSync(path.join(tmp, 'base-de-donnees/moteur'), { recursive: true });
+    fs.mkdirSync(path.join(tmp, 'base-de-donnees/objets'), { recursive: true });
+
+    // Fuite produit dans moteur JS et SQL (règle 5)
+    fs.writeFileSync(path.join(tmp, 'api/src/moteur/m_fuite_route.mjs'), "export const r = '/bpm-astra/home';\n");
+    fs.writeFileSync(path.join(tmp, 'base-de-donnees/moteur/m_fuite_sql.sql'), 'CREATE OR REPLACE VIEW "M_VIEW_bad" AS SELECT * FROM "MQ_operations";\n');
+    // Pistons morts (règle 6) : bus étage 0 non alimenté et étage 2 non consommé hors définition
+    fs.writeFileSync(path.join(tmp, 'base-de-donnees/moteur/m_extensions_sql.mjs'), 'export const M_EXT_C_contratsEtage0 = { M_EXT_0_orphelin: [] };\n');
+    fs.writeFileSync(path.join(tmp, 'base-de-donnees/moteur/m_piston_mort.sql'), 'CREATE OR REPLACE VIEW "M_EXT_2_mort" AS SELECT 1;\n');
+
+    const r = analyserMoteur(tmp, { sousDossiers: ['api/src', 'base-de-donnees'], verifierPistonsMorts: true });
+    const txt = r.problemes.join('\n');
+    assert.match(txt, /m_fuite_route\.mjs : fuite produit dans le moteur — référence interdite à « \/bpm-astra »/);
+    assert.match(txt, /m_fuite_sql\.sql : fuite produit dans le moteur — référence interdite à « MQ_operations »/);
+    assert.match(txt, /piston mort — le bus « M_EXT_0_orphelin » n'est alimenté par aucun module/);
+    assert.match(txt, /piston mort — le bus « M_EXT_0_orphelin » n'est consommé par aucun organe SQL/);
+    assert.match(txt, /m_piston_mort\.sql : piston mort — l'étage « M_EXT_2_mort » n'est consommé par aucun objet SQL externe/);
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});

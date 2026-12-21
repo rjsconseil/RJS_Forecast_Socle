@@ -1,0 +1,276 @@
+# Manuel Technique du Moteur `M_` (Ferrari V3)
+
+> **Public cible** : ingénieurs backend / PostgreSQL / architecture chargés de faire évoluer, profiler, diagnostiquer ou
+> embarquer le moteur **`M_`** dans RJS Forecast ou dans une autre application financière / Angular.
+>
+> Ce manuel complète le cadre normatif [MOTEUR-M-EXT.md](./MOTEUR-M-EXT.md) en documentant le **fonctionnement interne**
+> de chaque sous-système haute performance, ses invariants de concurrence, ses outils de profilage et ses procédures de
+> maintenance.
+
+---
+
+## 1. Philosophie d'ingénierie et arbitrages structurants (V3)
+
+Le moteur `M_` est conçu comme un **moteur de prévision financière et de gestion partitionnée** prêt à s'intégrer dans
+une application Angular :
+
+1. **Autonomie Angular embarquée (D1)** : l'outillage d'introspection front (`api/src/moteur/m_services/m_introspection/`)
+   et les contrats de Frontière #1 (`shared/moteur/m_flux.mjs`) font partie intégrante du moteur. Seules les données
+   spécifiques au produit (routes particulières dans `api/src/produit/carte.mjs`, catalogue de saisies dans
+   `api/src/produit/saisies.mjs`) sont enregistrées depuis l'extérieur via `m_enregistrerSourcesCarte` et
+   `m_enregistrerSaisies`.
+2. **Performance d'abord, documentée (D2)** : la mécanique interne exploite pleinement PostgreSQL (cache de plans
+   génériques, triggers statement-level O(1), batching 2-RTT, file coalescente). Chaque mécanisme est documenté ci-dessous
+   pour garantir une maintenance rigoureuse.
+3. **Spécialisation Forecast / Finance assumée (D3)** : les concepts d'enveloppes (`M_envelopes`), de plafonds budgétaires
+   (`M_budget_caps`, `budgetId`, `capCents`), de cycles ancrés (`M_cycles`, `M_closures`) et d'instantanés figés
+   (`M_snapshots`) appartiennent au domaine du moteur. Seul le vocabulaire propre à une application particulière (BPM,
+   patrimoine, projets/tâches) en est exclu et branché par `M_EXT_*`.
+4. **Direction assistée préservée** : les 6 règles du garde-fou [controle-moteur.mjs](../../scripts/controle-moteur.mjs)
+   vérifient statiquement l'exclusivité `M_`/`m_`, la grammaire `M_EXT_`, le DAG `j < k`, l'isolation d'imports,
+   l'absence de fuites produit (règle 5) et l'absence de pistons morts (règle 6).
+
+---
+
+## 2. Architecture interne des 10 organes (`M1` → `M10`)
+
+```mermaid
+flowchart TB
+  subgraph N2["Middlewares N2 & Applications N3 (RJS Forecast ou autre produit)"]
+    MOD["Modules métier (M_EXT_sql, M_EXT_C_schema, M_EXT_G/H/T/L)"]
+    OBJ["Objets SQL métier (FUNC_*, PROC_*, VIEW_*)"]
+  end
+
+  subgraph EXT["Transmission M_EXT_ (DAG strict j < k)"]
+    E0["Étage 0 : M_EXT_0_{mouvements,series,elements,liens_enveloppes,evenements,points,taxonomie}"]
+    E1["Étage 1 : M_EXT_1_flux · M_EXT_1_taxonomie"]
+    E2["Étage 2 : M_EXT_2_enveloppes · M_EXT_2_points · M_EXT_2_plafonds"]
+    E0 --> E1 --> E2
+  end
+
+  subgraph CORE["Moteur M_ (schéma unique current_schema())"]
+    M13["M1-M3 : Registre P1-P6 · DataManager · SgbdEngine · OM"]
+    M4["M4 : @formule PL/pgSQL · M_procedures · M_versions O(1) · M_PROC_ouvrir_lots"]
+    M5["M5 : HTTP · Auth · SSE · Introspection Angular · RJSF Texte"]
+    M69["M6-M9 : Temps/Récurrences · Cycles/Snapshots · Enveloppes · Plafonds"]
+    M10["M10 : Hiérarchie · Simulateur composé · Signaux/Parcours"]
+  end
+
+  MOD -->|branchement| E0
+  E2 --> OBJ
+  OBJ -->|M_PROC_declarer_*| M4
+  MOD -->|M_EXT_L_muter / M_EXT_L_figer| M13
+  M13 --> M4
+  M69 --> E1
+  M69 --> E2
+```
+
+---
+
+## 3. Chaîne d'exécution SQL haute performance (Turbo V3)
+
+### 3.1. Invalidation O(1) via `M_versions`
+
+- **Tables & triggers** : `M_PROC_attacher_triggers_versions()` (`base-de-donnees/moteur/m_noyau.sql`) pose 4 triggers
+  statement-level (`M_TRIG_ver_ins`, `M_TRIG_ver_upd`, `M_TRIG_ver_del`, `M_TRIG_ver_trunc`) sur chaque table gérée,
+  chaque table de détail et les catalogues (`M_objet_meta`, `M_snapshots`, `M_snapshot_items`, `M_formules`, `M_reglages`).
+- **Coût en écriture** : 1 seul `INSERT ... ON CONFLICT DO UPDATE` par `(user_id, table_name)` et par ordre SQL, grâce aux
+  transition tables PostgreSQL (`REFERENCING NEW/OLD TABLE AS ...`).
+- **Coût en lecture d'empreinte** : `M_FUNC_empreinte_tables(profil, tablesVersionnees, p_nom)` agrège uniquement les
+  compteurs entiers de `M_versions` pour le profil et la partition globale `'*'` — **zéro scan de table métier**.
+- **Mémoïsation intra-lot** : en transaction `READ ONLY` ou sous jeton `M_FUNC_figer_entrees()` (posé automatiquement par
+  `M_PROC_ouvrir_lots` et `M_PROC_executer_lot`), le hash MD5 est mémorisé en GUC transactionnelle (`m_entrees.<proc>`),
+  isolé par numéro de lot (`lot:1`, `lot:2`…) afin qu'un `UPDATE` intercalé dans la même transaction invalide toujours
+  le lot suivant.
+
+### 3.2. Pré-compilateur `@formule` et cache de plans génériques (`plancache.c`)
+
+C'est le principal levier de performance de la V3 (gain mesuré **×2,7 à ×3,2** sur les charges réelles) :
+
+1. **Pourquoi `LANGUAGE sql` + `EXECUTE` dynamique plafonnaient** :
+   - Un `OPEN resultat FOR EXECUTE <string>` dynamique en PL/pgSQL ne réutilise jamais `plancache.c` : PostgreSQL
+     re-parse et re-planifie l'arbre SQL à chaque appel.
+   - Une fonction `LANGUAGE sql` complexe inlinée dans un appel dynamique consommait jusqu'à **3 à 8 ms de `Planning Time`**
+     pour seulement **0,08 à 1,5 ms d'`Execution Time`** (ex. `FUNC_CL_cloture_points` : 3,72 ms de planning pour 0,08 ms
+     d'exécution réelle).
+2. **Solution V3 — double pré-planification statique** :
+   - **`M_PROC_compiler_calculs`** compile chaque traitement `@formule` de `M_traitements` en fonction
+     **`LANGUAGE plpgsql STABLE SET jit = off SET plan_cache_mode = force_generic_plan`** avec
+     `#variable_conflict use_column` et `RETURN QUERY <sql_compilé>;`.
+   - **`M_PROC_declarer_procedure`** auto-génère chaque procédure `PROC_<SEC>_<traitement>` avec des instructions
+     **100 % statiques** (`OPEN resultat FOR SELECT ...`, `DELETE FROM ...`, `INSERT INTO ... SELECT ...`), le tableau
+     `tablesVersionnees` injecté comme littéral de compilation (zéro lecture de `M_procedures` à l'exécution) et
+     `SET jit = off SET plan_cache_mode = force_generic_plan`.
+3. **Invalidation automatique des plans** :
+   - Dès qu'un administrateur modifie une formule dans `REG_parameters` ou `M_formules`, le trigger
+     `M_FUNC_trig_recompile_formules()` compare l'empreinte `/* m_hash:... */` et recompile par `CREATE OR REPLACE FUNCTION`
+     uniquement les traitements impactés. PostgreSQL invalide instantanément l'ancien `SPIPlan` en cache.
+4. **Attention maintenance — `#variable_conflict use_column`** :
+   - Dans tout traitement `M_traitements`, les paramètres d'entrée s'écrivent préférentiellement en positionnel (`$1`, `$2`)
+     ou avec un préfixe distinct des colonnes retournées (`p_user`, `p_jour`), afin d'éviter toute collision avec les
+     colonnes de `RETURNS TABLE(...)`.
+   - **`SET jit = off`** reste indispensable sur les petites tables OLTP partitionnées par utilisateur (le JIT LLVM coûte
+     10 à 30 ms par requête pour 50 lignes).
+
+### 3.3. Protocole 2-RTT (`M_PROC_ouvrir_lots` + multi-fetch) et file coalescente
+
+Lorsqu'une lecture d'écran ou une relecture sélective (`planRelecture`) réclame $N$ procédures (jusqu'à 27) :
+
+| Étape | Avant V3 (boucle unitaire) | V3 (protocole 2-RTT) |
+| --- | --- | --- |
+| Figement des empreintes | 1 RTT (`M_FUNC_figer_entrees`) | Interne à `M_PROC_ouvrir_lots` |
+| Ouverture des $N$ curseurs | $N$ RTT (`CALL "PROC_..."`) | **1 RTT** (`CALL "M_PROC_ouvrir_lots"`) |
+| Récupération + fermeture | $2N$ RTT (`FETCH ALL` + `CLOSE`) | **1 RTT** (`FETCH ALL; CLOSE; ...` en simple-query) |
+| Restauration GUC | 1 RTT (`set_config`) | Interne à `M_PROC_ouvrir_lots` |
+| **Total pour $N = 27$** | **83 RTT séquentiels** | **2 RTT (-97,6 %)** |
+
+- **Ordre anti-deadlock** : `M_PROC_ouvrir_lots` trie systématiquement `p_procs` par ordre alphabétique (`ORDER BY x`)
+  avant d'appeler les procédures. Les verrous consultatifs `M_FUNC_verrou(proc, userId)` sont donc toujours acquis dans le
+  même ordre canonique que `M_PROC_executer_lot` et `base:preparer` (`m_preparer.mjs`).
+- **Zéro avertissement `pg@9`** : le multi-fetch utilise une unique requête simple (`client.query(batchSql)` sans
+  paramètres liés), ce qui retourne un tableau de `Result` typés (OID natifs préservés pour `typedRows`) sans jamais
+  appeler `client.query()` en parallèle sur une même connexion.
+- **File coalescente (`apresLecture` dans `api/src/moteur/m_stockage/m_ecrans.mjs`)** :
+  - Chaque lancement observé est poussé dans un tampon de journal inséré en lot dans `M_lancements`.
+  - Les procédures recalculées (`issue === 'recalcule'`) sont indexées par `(userId, day, procedure)` : en cas de rafale
+    d'écritures sur un même utilisateur, seul l'état le plus récent est enregistré en 1 seul appel
+    `M_PROC_ouvrir_lots(..., p_fermer => true)` (aucun empilement de transactions obsolètes en arrière-plan).
+
+### 3.4. Unité de Travail SQL (`UniteSql`) et relecture sélective (`planRelecture`)
+
+1. **Une tentative = 1 connexion, 1 transaction `REPEATABLE READ`** (`api/src/moteur/m_stockage/m_sgbd.mjs`) :
+   - Les brouillons/aperçus posent un `SAVEPOINT rjs_apercu` puis font `ROLLBACK TO SAVEPOINT` ; la publication finale
+     réutilise exactement la même transaction jusqu'au `COMMIT`.
+   - Un verrou `SELECT 1 FROM "M_partitions" WHERE user_id = '' AND revision = $2 FOR SHARE` garantit qu'aucun réglage
+     système n'a changé entre le calcul du brouillon et le `COMMIT`.
+2. **Relecture sélective (`api/src/moteur/m_lectures/m_relecture.mjs`)** :
+   - S'appuie sur le graphe vivant `engine.catalogues.dependancesLectures` extrait de PostgreSQL (`M_FUNC_graphe_sql`) à
+     l'ouverture.
+   - Sur écriture mono-partition, seules les lectures dépendant des tables effectivement modifiées sont relues ; les autres
+     sont conservées depuis la vue précédente en mémoire (`stats.lotsEpargnes`).
+
+---
+
+## 4. Transmission SQL `M_EXT_` et règle « zéro piston mort »
+
+Les 7 bus d'étage 0 (`M_EXT_C_contratsEtage0` dans [m_extensions_sql.mjs](../../base-de-donnees/moteur/m_extensions_sql.mjs))
+et les 5 étages dérivés (`M_EXT_1_*` / `M_EXT_2_*`) forment un DAG strict vérifié à la fois statiquement
+(`controle-moteur.mjs`) et à l'installation (`m_compilerExtensionsSql`) :
+
+| Bus étage 0 | Alimenté par (RJS Forecast) | Consommé par (Moteur) | Étage dérivé consommé par `objets/` |
+| --- | --- | --- | --- |
+| `M_EXT_0_mouvements` | `budget` (`MQ_operations`) | `m_temps.sql`, `m_enveloppes.sql` | `M_EXT_1_flux` → `08-echeances.sql` |
+| `M_EXT_0_series` | `budget` (`MB_recurrences`) | `m_temps.sql`, `m_enveloppes.sql` | `M_EXT_1_flux` → `08-echeances.sql` |
+| `M_EXT_0_evenements` | `budget` (`MQ_operations`) | `m_temps.sql` (`M_VIEW_calendrier`) | `09-calendrier.sql` |
+| `M_EXT_0_liens_enveloppes` | `budget` (`M_envelopes`↔`MB_budgets`) | `m_enveloppes.sql` (`M_FUNC_enveloppe_flux`) | `M_EXT_2_enveloppes` → `10-financement-fn.sql` |
+| `M_EXT_0_elements` | `budget` (`MP_tasks`) | `m_enveloppes.sql` | `M_EXT_2_enveloppes` → `10-financement-fn.sql` |
+| `M_EXT_0_points` | `bpm` (écartées, dépassements, demandes) | `m_cycles_clotures.sql` | `M_EXT_2_points` → `13-cloture.sql` |
+| `M_EXT_0_taxonomie` | `budget` (`MB_cost_centers`) | `m_plafonds.sql` | `M_EXT_1_taxonomie` → `11-budget.sql`, `M_EXT_2_plafonds` → `16-postes.sql` |
+
+---
+
+## 5. Instantanés figés (« Live-or-Frozen », `M_snapshots`)
+
+- **Écriture ACID** : `M_EXT_L_figer(tx, { id, scope, entityId, payload, items, frozenAt })`
+  ([m_snapshots.mjs](../../api/src/moteur/m_cycles/m_snapshots.mjs)) enregistre l'instantané dans `draft.m_snapshots`. Au
+  `COMMIT`, `SgbdEngine.commit()` appelle `CALL "M_PROC_figer_instantane"(...)` dans la **même transaction** que les
+  tables métier.
+- **Lecture mémoire** : `m_lireInstantane(state, scope, entityId)` et `m_lignesInstantane(state, scope, entityId, kind)`.
+- **Lecture SQL** : `M_FUNC_est_fige(...)`, `M_FUNC_instantane_lignes(...)` et `M_EXT_2_plafonds(profil, conteneur, snapshot_id)`.
+- **Bascule automatique** : dès qu'une entité possède un instantané (`p_snapshot_id IS NOT NULL`), le moteur lit
+  `M_snapshot_items` au lieu des tables vivantes ; les révisions ultérieures des données vivantes n'altèrent jamais le passé.
+
+---
+
+## 6. Profilage, observabilité et diagnostic
+
+### 6.1. Requêtes SQL de télémétrie en exploitation
+
+**Top procédures lentes dans `M_lancements` (sur les 24 dernières heures) :**
+```sql
+SELECT procedure, mode, issue, count(*) AS appels,
+       round(avg("dureeMs"), 2) AS moy_ms,
+       round(percentile_cont(0.95) WITHIN GROUP (ORDER BY "dureeMs")::numeric, 2) AS p95_ms,
+       round(sum("dureeMs"), 1) AS total_ms
+FROM "M_lancements"
+WHERE "lanceLe" > now() - interval '24 hours'
+GROUP BY 1, 2, 3
+ORDER BY total_ms DESC
+LIMIT 20;
+```
+
+**Santé du cache et tuples morts MVCC (`SgbdEngine.cacheStats()`) :**
+```sql
+SELECT relname, n_live_tup, n_dead_tup, last_autovacuum,
+       pg_size_pretty(pg_total_relation_size(relid)) AS taille
+FROM pg_stat_user_tables
+WHERE schemaname = current_schema()
+  AND (relname ~ '^[A-Z]+_(ent|res)_' OR relname IN ('M_empreintes', 'M_lancements', 'M_versions'))
+ORDER BY n_dead_tup DESC;
+```
+
+**Vérifier qu'un traitement utilise bien son plan générique en cache :**
+```sql
+SET jit = off;
+PREPARE test_proc(text, date) AS SELECT * FROM "FUNC_CL_bilans"($1, $2);
+-- 1er appel : compilation + mise en cache
+EXPLAIN (ANALYZE, BUFFERS) EXECUTE test_proc('<user_id>', CURRENT_DATE);
+-- 2e appel : vérifier Planning Time < 0.1 ms
+EXPLAIN (ANALYZE, BUFFERS) EXECUTE test_proc('<user_id>', CURRENT_DATE);
+DEALLOCATE test_proc;
+```
+
+### 6.2. Métriques Prometheus & santé HTTP
+
+- `GET /healthz` : latence PG + état du pool.
+- `GET /metrics` (si activé) : histogrammes HTTP, `poolStats()` (`total`, `idle`, `waiting`, `errors`, `listenConnected`,
+  `enArrierePlan`) et compteurs `DataManager.stats` (`commits`, `retries`, `relecturesSelectives`, `lotsEpargnes`).
+
+### 6.3. Benchmarks de référence V3 (sur Mac local, PostgreSQL 17)
+
+| Banc d'essai | Avant V2 | V2 (`M_versions` + `@formule`) | V3 (`plancache` + 2-RTT + coalescing) |
+| --- | --- | --- | --- |
+| `projects-cycles.test.mjs` (10 projets × 6 mois clos + en cours) | ~125 s | 62,16 s | **22,77 s** (**×2,73 vs V2 / ×5,5 vs V1**) |
+| `sgbd.test.mjs · lectures nommées` (39 lots complets + vérifications) | ~30 s | 21,89 s | **6,84 s** (**×3,20 vs V2**) |
+| `moteur-autonome.test.mjs` (moteur nu + HTTP + `@formule` + `M_snapshots`) | — | 239 ms | **169 ms** (**-29 %**) |
+| Allers-retours PG pour ouvrir & lire 27 procédures | 83 RTT | 83 RTT | **2 RTT** (**-97,6 %**) |
+
+---
+
+## 7. Runbook de maintenance et procédures opérationnelles
+
+### 7.1. Ajouter une nouvelle procédure de calcul SQL
+1. Écrire `FUNC_<SEC>_<nom>(profil text, jour date)` dans `base-de-donnees/objets/` (via `M_PROC_declarer_traitement` si
+   elle consomme des `@formule(...)`, ou en fonction `LANGUAGE sql STABLE` sinon).
+2. Ajouter `CALL "M_PROC_declarer_procedure"('<SEC>', '<nom>', <ordre>, '<fichier>', p_lecture => '<nomLecture>');`.
+3. Déclarer la lecture nommée dans `api/src/modules/<module>/lectures.mjs` (avec ses pages consommatrices).
+4. Vérifier :
+   ```bash
+   npm run controle:procedures -- --verifier
+   npm run controle:moteur -- --verifier
+   npm run base:champs
+   ```
+
+### 7.2. Ajouter un piston SQL `M_EXT_0_*` dans un module
+1. Déclarer l'entrée dans `M_EXT_sql: [{ bus: 'M_EXT_0_...', tablesRequises: [...], sql: '...' }]` du module.
+2. Respecter strictement la signature typée de `M_EXT_C_contratsEtage0` ([m_extensions_sql.mjs](../../base-de-donnees/moteur/m_extensions_sql.mjs)).
+3. Ne jamais appeler d'objet SQL défini dans `organesSql` (`m_temps.sql`, `m_enveloppes.sql`…) depuis une branche d'étage 0
+   (les vues `M_EXT_0_*` sont compilées juste après `m_noyau.sql` et avant `organesSql`).
+
+### 7.3. Mettre à jour une base vivante (zéro perte)
+1. Toujours prendre une sauvegarde vérifiée avant bascule : `npm run base:sauvegarder`.
+2. Exécuter `npm run base:mettre-a-jour` (ou `npm run livrer:deployer` sur le poste cible) :
+   - Installe un schéma neuf temporaire ;
+   - Exécute `rechargerDepuis` (`m_recharger.mjs`) avec table à table : comptage + empreinte MD5 + réécriture
+     `M_objet_meta.table_name` via `M_RENOMMAGES_TABLES` + migrations déclaratives (`base-de-donnees/installation/migrations/`) ;
+   - Valide toutes les contraintes CHECK/FK (`M_VIEW_garanties`) et l'absence d'orphelins (`M_VIEW_orphelins`) ;
+   - Bascule atomiquement puis exécute `base:preparer` (préchauffage 1-RTT de toutes les procédures actives).
+3. En cas de doute : `npm run base:verifier` contrôle l'empreinte `@installation`, le nombre de colonnes, d'objets SQL, de
+   contraintes non validées (doit être `0`) et de liens cassés (doit être `0`).
+
+### 7.4. Maintenance périodique du cache
+- **Préchauffage matinal** : `npm run base:preparer` chauffe les 27 procédures par profil en 1 seul aller-retour
+  `M_PROC_ouvrir_lots(..., 'enregistrer', true)`.
+- **Nettoyage du journal et orphelins** : `npm run base:nettoyer-cache` (délègue à `M_PROC_nettoyer_cache(retentionJours)`).
+- **Autovacuum** : `M_empreintes`, `M_versions` et toutes les tables `<SEC>_res_*` sont réglées à
+  `autovacuum_vacuum_scale_factor = 0.05, autovacuum_vacuum_threshold = 20` dès l'installation.

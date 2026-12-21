@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { createSocle } from '../api/src/moteur/m_index.mjs';
 import { SOCLE_MODULES } from '../api/src/modules/index.mjs';
 import { readApplicationData } from '../api/src/moteur/m_services/m_applications.mjs';
+import '../api/src/produit/carte.mjs';
 import { carteDesReglages, clesConnues } from '../api/src/moteur/m_services/m_introspection/m_carte_reglages.mjs';
 import { ecransDeSaisie, relevesDesSaisies } from '../api/src/moteur/m_reglages/m_champs_saisis.mjs';
 import { scan as scanEcrans } from '../api/src/moteur/m_services/m_introspection/m_controle_ecrans.mjs';

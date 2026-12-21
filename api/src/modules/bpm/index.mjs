@@ -39,6 +39,86 @@ export default {
   // Lectures nommées : chaque lot calculé par la base, déclaré ici (socle/data/lectures.mjs).
   lectures: bpmLectures,
   consommationsLectures: bpmConsommationsLectures,
+  // Pistons d'admission M_EXT_0_points vers l'organe moteur M7 (`M_EXT_2_points`, DAG étage 0).
+  M_EXT_sql: [
+    {
+      bus: 'M_EXT_0_points',
+      tablesRequises: ['M_cycle_links', 'CL_bpm_compositions', 'MB_budgets', 'MP_core_projects', 'M_envelopes', 'MQ_operations'],
+      sql: `SELECT l.user_id, l.id AS lien_id, NULL::text AS periode_cle,
+                   coalesce(o."recurrenceId" || '@' || to_char(o."occurrenceDate", 'YYYY-MM-DD'), o.id) AS point_id,
+                   'line'::text AS sorte,
+                   CASE WHEN (b.id <> m."budgetId") THEN 'projects' WHEN o.direction = 'income' THEN 'income' ELSE 'charges' END AS groupe,
+                   'skipped'::text AS statut,
+                   o."amountCents" AS montant,
+                   o.date AS date_prevue,
+                   NULL::text AS decision_id,
+                   jsonb_build_object(
+                     'lineId', o.id, 'lineKind', 'operation', 'operationId', o.id,
+                     'recurrenceId', o."recurrenceId", 'occurrenceDate', to_char(o."occurrenceDate", 'YYYY-MM-DD'),
+                     'budgetId', o."budgetId", 'direction', o.direction, 'label', o.label,
+                     'costCenterId', o."costCenterId", 'standardCostCenter', o."standardCostCenter",
+                     'categoryId', o."categoryId", 'taskId', o."taskId",
+                     'herite', (o."carriedFromLineId" IS NOT NULL)
+                   ) AS payload
+            FROM "M_cycle_links" l
+            JOIN "CL_bpm_compositions" m ON (m.user_id, m.id) = (l.user_id, l."bpmCompositionId")
+            JOIN "MB_budgets" b ON b.user_id = l.user_id
+            LEFT JOIN "MP_core_projects" p ON (p.user_id, p.id) = (b.user_id, b."coreProjectId")
+            LEFT JOIN "M_envelopes" e ON (e.user_id, e.id) = (p.user_id, p."envelopeId")
+            JOIN "MQ_operations" o ON (o.user_id, o."budgetId") = (b.user_id, b.id)
+            WHERE l.state = 'active'
+              AND (b.id = m."budgetId"
+                   OR (b.role = 'standard' AND b."parentBudgetId" = m."budgetId"
+                       AND e."amountCents" IS NOT NULL AND e."allocationDate" IS NOT NULL))
+              AND o.status = 'cancelled' AND o."cancelledFrom" = 'planned' AND o."carriedToPeriodKey" IS NULL
+              AND coalesce(o."cancelReason", '') NOT LIKE 'Reportée%'
+              AND o.date IS NOT NULL
+              AND (b.id = m."budgetId" OR coalesce(o."fundingSource", o."plannedFundingSource", e."fundingSource", 'cycle') <> 'patrimoine')`,
+    },
+    {
+      bus: 'M_EXT_0_points',
+      tablesRequises: ['M_cycle_links', 'CL_bpm_compositions', 'MB_budgets', 'MP_core_projects', 'M_envelope_overruns'],
+      sql: `SELECT l.user_id, l.id AS lien_id, NULL::text AS periode_cle,
+                   'overrun:' || x.id AS point_id,
+                   'decision'::text AS sorte, 'decisions'::text AS groupe,
+                   CASE WHEN x.status = 'pending' THEN 'awaiting' ELSE x.status END AS statut,
+                   x."amountCents" AS montant, x."requestedAt" AS date_prevue, x.id AS decision_id,
+                   jsonb_build_object(
+                     'budgetId', b.id,
+                     'taskId', CASE WHEN x."requesterType" = 'task' THEN x."requesterId" END,
+                     'decisionKind', 'overrun',
+                     'decidedAt', to_char(x."decidedAt", 'YYYY-MM-DD')
+                   ) AS payload
+            FROM "M_cycle_links" l
+            JOIN "CL_bpm_compositions" m ON (m.user_id, m.id) = (l.user_id, l."bpmCompositionId")
+            JOIN "MB_budgets" b ON b.user_id = l.user_id AND b.role = 'standard' AND b."parentBudgetId" = m."budgetId"
+            JOIN "MP_core_projects" p ON (p.user_id, p.id) = (b.user_id, b."coreProjectId") AND p."envelopeId" IS NOT NULL
+            JOIN "M_envelope_overruns" x ON (x.user_id, x."envelopeId") = (p.user_id, p."envelopeId")
+            WHERE l.state = 'active'`,
+    },
+    {
+      bus: 'M_EXT_0_points',
+      tablesRequises: ['M_cycle_links', 'CL_bpm_compositions', 'MB_budgets', 'MP_core_projects', 'M_envelope_requests'],
+      sql: `SELECT l.user_id, l.id AS lien_id, NULL::text AS periode_cle,
+                   'request:' || x.id AS point_id,
+                   'decision'::text AS sorte, 'decisions'::text AS groupe,
+                   CASE WHEN x.status = 'pending' THEN 'awaiting' ELSE x.status END AS statut,
+                   x."amountCents" AS montant, x."requestedAt" AS date_prevue, x.id AS decision_id,
+                   jsonb_build_object(
+                     'budgetId', b.id,
+                     'taskId', x."requesterId",
+                     'decisionKind', 'request',
+                     'decidedAt', to_char(x."decidedAt", 'YYYY-MM-DD')
+                   ) AS payload
+            FROM "M_cycle_links" l
+            JOIN "CL_bpm_compositions" m ON (m.user_id, m.id) = (l.user_id, l."bpmCompositionId")
+            JOIN "MB_budgets" b ON b.user_id = l.user_id AND b.role = 'standard' AND b."parentBudgetId" = m."budgetId"
+            JOIN "MP_core_projects" p ON (p.user_id, p.id) = (b.user_id, b."coreProjectId") AND p."envelopeId" IS NOT NULL
+            JOIN "M_envelope_requests" x ON (x.user_id, x."envelopeId") = (p.user_id, p."envelopeId")
+             AND x."overrunId" IS NULL AND x."requesterType" = 'task'
+            WHERE l.state = 'active'`,
+    },
+  ],
   label: 'Budget/Patrimoine Management',
   level: 3,
   dependsOn: ['users', 'core', 'budget', 'patrimoine', 'calendar', 'financement'],

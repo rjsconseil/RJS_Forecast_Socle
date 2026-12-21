@@ -20,7 +20,9 @@
   seulement pour garder des lignes sans correspondance, un bloc de commentaire fonctionnel au-dessus de chaque requête,
   clé primaire sur chaque table, vrais types (date, timestamptz, bigint, integer).
 - **Calculs en base : toujours une procédure de section au mécanisme commun** (`M_PROC_declarer_traitement` avec macros
-  `@formule` pré-compilées en `LANGUAGE sql STABLE`, `M_PROC_declarer_procedure` auto-générant `<SEC>_res_*`,
-  `PROC_<SEC>_*`, `PROC_<SEC>_lot` et `M_lectures`, invalidation O(1) via `M_versions`). Voir
-  [docs/PROCEDURES.md](docs/PROCEDURES.md). Garde-fou : `npm run controle:procedures` (procédures, noms, aucune DDL dans le site).
+  `@formule` pré-compilées en `LANGUAGE plpgsql STABLE SET jit = off SET plan_cache_mode = force_generic_plan`,
+  `M_PROC_declarer_procedure` auto-générant `<SEC>_res_*`, `PROC_<SEC>_*` statique pré-planifiée, `PROC_<SEC>_lot` et
+  `M_lectures`, invalidation O(1) via `M_versions`, ouverture 2-RTT `M_PROC_ouvrir_lots`). Voir
+  [docs/PROCEDURES.md](docs/PROCEDURES.md) et [docs/socle/MANUEL-TECHNIQUE-MOTEUR.md](docs/socle/MANUEL-TECHNIQUE-MOTEUR.md).
+  Garde-fou : `npm run controle:procedures` (procédures, noms, aucune DDL dans le site).
 - Chaque PR qui touche au SQL joint ses relevés sur la copie : lignes et valeurs avant/après, EXPLAIN ANALYZE.

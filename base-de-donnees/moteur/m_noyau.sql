@@ -494,10 +494,28 @@ BEGIN
     IF position('jit' IN lower(v_opts)) = 0 THEN
       v_opts := v_opts || ' SET jit = off';
     END IF;
-    EXECUTE format(
-      'CREATE OR REPLACE FUNCTION %I(%s) RETURNS %s LANGUAGE sql STABLE%s AS $m_c$/* m_hash:%s */' || E'\n' || '%s $m_c$',
-      t.nom, t.args, t.retour, v_opts, coalesce(v_hash, ''), v_corps
-    );
+    IF position('plan_cache_mode' IN lower(v_opts)) = 0 THEN
+      v_opts := v_opts || ' SET plan_cache_mode = force_generic_plan';
+    END IF;
+    IF upper(ltrim(t.retour)) LIKE 'TABLE%' OR upper(ltrim(t.retour)) LIKE 'SETOF%' THEN
+      EXECUTE format(
+        'CREATE OR REPLACE FUNCTION %I(%s) RETURNS %s LANGUAGE plpgsql STABLE%s AS $m_c$/* m_hash:%s */' || E'\n'
+        || '#variable_conflict use_column' || E'\n'
+        || 'BEGIN' || E'\n'
+        || '  RETURN QUERY %s;' || E'\n'
+        || 'END $m_c$',
+        t.nom, t.args, t.retour, v_opts, coalesce(v_hash, ''), v_corps
+      );
+    ELSE
+      EXECUTE format(
+        'CREATE OR REPLACE FUNCTION %I(%s) RETURNS %s LANGUAGE plpgsql STABLE%s AS $m_c$/* m_hash:%s */' || E'\n'
+        || '#variable_conflict use_column' || E'\n'
+        || 'BEGIN' || E'\n'
+        || '  RETURN (%s);' || E'\n'
+        || 'END $m_c$',
+        t.nom, t.args, t.retour, v_opts, coalesce(v_hash, ''), v_corps
+      );
+    END IF;
     UPDATE "M_traitements" SET "compileLe" = now() WHERE nom = t.nom;
   END LOOP;
 END $$;
@@ -906,15 +924,52 @@ BEGIN
     "sqlResDelete" = EXCLUDED."sqlResDelete", "sqlResInsert" = EXCLUDED."sqlResInsert",
     fichier = EXCLUDED.fichier;
 
-  -- Auto-génération de la procédure enveloppe PROC_<SEC>_<traitement>.
+  -- Auto-génération de la procédure enveloppe PROC_<SEC>_<traitement> en SQL statique pré-planifié
+  -- (plancache.c + plan_cache_mode = force_generic_plan + jit = off, zéro EXECUTE dynamique ni lecture M_procedures).
   EXECUTE format($p$
     CREATE OR REPLACE PROCEDURE %I(profil text, jour date, mode text,
       INOUT resultat refcursor DEFAULT NULL, INOUT issue text DEFAULT NULL, INOUT empreinte text DEFAULT NULL)
-    LANGUAGE plpgsql AS $b$
+    LANGUAGE plpgsql SET jit = off SET plan_cache_mode = force_generic_plan AS $b$
+    DECLARE
+      v_params constant text := format('jour=%%s', jour);
+      v_nb integer;
     BEGIN
-      CALL "M_PROC_executer_traitement"(%L, profil, jour, mode, resultat, issue, empreinte);
+      IF NOT "M_FUNC_mode_valide"(mode) THEN RAISE EXCEPTION 'Mode de lancement inconnu : %%', mode; END IF;
+      IF mode = 'entrees' THEN
+        CALL "M_PROC_executer_traitement"(%L, profil, jour, mode, resultat, issue, empreinte);
+        RETURN;
+      END IF;
+      empreinte := "M_FUNC_empreinte"(v_params, "M_FUNC_empreinte_tables"(profil, %L::text[], %L));
+      IF mode = 'total' THEN
+        IF "M_FUNC_resultat_a_jour"(%L, profil, empreinte) THEN
+          OPEN resultat FOR SELECT %s FROM %I r WHERE r.user_id = profil%s;
+          issue := 'reutilise';
+        ELSE
+          OPEN resultat FOR SELECT %s FROM %I(profil, jour) f%s;
+          issue := 'recalcule';
+        END IF;
+        RETURN;
+      END IF;
+      PERFORM "M_FUNC_verrou"(%L, profil);
+      IF "M_FUNC_resultat_a_jour"(%L, profil, empreinte) THEN
+        issue := 'deja_enregistre';
+      ELSE
+        DELETE FROM %I WHERE user_id = profil;
+        INSERT INTO %I (user_id, %s) SELECT profil, %s FROM %I(profil, jour) f;
+        GET DIAGNOSTICS v_nb = ROW_COUNT;
+        CALL "M_PROC_noter_resultat"(%L, profil, v_params, empreinte, v_nb);
+        issue := 'enregistre';
+      END IF;
+      OPEN resultat FOR SELECT %s FROM %I r WHERE r.user_id = profil%s;
     END $b$
-  $p$, p_nom, p_nom);
+  $p$,
+    p_nom, p_nom, tables_ver, p_nom,
+    p_nom, res_sel_sql, tab_res, ordre_res_sql,
+    calc_sel_sql, fn_calc, ordre_calc_sql,
+    p_nom, p_nom,
+    tab_res, tab_res, res_cols_sql, calc_ins_sql, fn_calc, p_nom,
+    res_sel_sql, tab_res, ordre_res_sql
+  );
 
   -- Auto-génération du lot de section PROC_<SEC>_lot.
   EXECUTE format($p$
@@ -1026,10 +1081,72 @@ BEGIN
   FOR proc_nom IN
     SELECT nom FROM "M_procedures" WHERE section = p_section ORDER BY nom
   LOOP
-    CALL "M_PROC_executer_traitement"(proc_nom, profil, jour, mode, r, i, e);
+    r := NULL;
+    EXECUTE format('CALL %I($1, $2, $3, $4, $5, $6)', proc_nom)
+      INTO r, i, e USING profil, jour, mode, r, i, e;
     CLOSE r;
   END LOOP;
   PERFORM set_config('rjs.entrees_figees', fige_avant, true);
+END $$;
+
+-- Ouverture groupée en 1 seul aller-retour (ordre alphabétique canonique anti-deadlock, mémoïsation des entrées
+-- figée une seule fois pour tout le lot, mesure serveur précise en ms). Si p_fermer = true, les curseurs sont
+-- fermés côté serveur (enregistrement pur / préchauffage) ; sinon ils restent ouverts pour FETCH ALL groupé.
+CREATE OR REPLACE PROCEDURE "M_PROC_ouvrir_lots"(
+  p_profil text, p_jour date, p_procs text[], p_mode text, p_fermer boolean DEFAULT false,
+  INOUT procedures text[] DEFAULT NULL,
+  INOUT curseurs text[] DEFAULT NULL,
+  INOUT issues text[] DEFAULT NULL,
+  INOUT empreintes text[] DEFAULT NULL,
+  INOUT durees numeric[] DEFAULT NULL)
+LANGUAGE plpgsql SET jit = off AS $$
+DECLARE
+  v_proc text;
+  v_cur refcursor;
+  v_issue text;
+  v_emp text;
+  v_t0 timestamptz;
+  v_fige_avant text := NULL;
+  v_ro boolean := (current_setting('transaction_read_only') = 'on');
+BEGIN
+  IF NOT "M_FUNC_mode_valide"(p_mode) THEN
+    RAISE EXCEPTION 'Mode de lancement inconnu : %', p_mode;
+  END IF;
+  SELECT coalesce(array_agg(DISTINCT x ORDER BY x), '{}'::text[]) INTO procedures FROM unnest(p_procs) AS x;
+  curseurs := '{}'::text[];
+  issues := '{}'::text[];
+  empreintes := '{}'::text[];
+  durees := '{}'::numeric[];
+  IF coalesce(array_length(procedures, 1), 0) = 0 THEN RETURN; END IF;
+
+  IF NOT v_ro THEN
+    v_fige_avant := "M_FUNC_figer_entrees"();
+  END IF;
+  BEGIN
+    FOREACH v_proc IN ARRAY procedures LOOP
+      v_cur := NULL;
+      v_t0 := clock_timestamp();
+      EXECUTE format('CALL %I($1, $2, $3, $4, $5, $6)', v_proc)
+        INTO v_cur, v_issue, v_emp USING p_profil, p_jour, p_mode, v_cur, v_issue, v_emp;
+      IF p_fermer THEN
+        CLOSE v_cur;
+        curseurs := array_append(curseurs, NULL::text);
+      ELSE
+        curseurs := array_append(curseurs, v_cur::text);
+      END IF;
+      issues := array_append(issues, v_issue);
+      empreintes := array_append(empreintes, v_emp);
+      durees := array_append(durees, round((EXTRACT(EPOCH FROM (clock_timestamp() - v_t0)) * 1000)::numeric, 3));
+    END LOOP;
+  EXCEPTION WHEN OTHERS THEN
+    IF v_fige_avant IS NOT NULL THEN
+      PERFORM set_config('rjs.entrees_figees', v_fige_avant, true);
+    END IF;
+    RAISE;
+  END;
+  IF v_fige_avant IS NOT NULL THEN
+    PERFORM set_config('rjs.entrees_figees', v_fige_avant, true);
+  END IF;
 END $$;
 
 -- ===================================================================================================================

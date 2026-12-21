@@ -68,44 +68,55 @@ async function lireProcedure(client, statement, params) {
 }
 
 /**
- * Après la réponse à l'écran : une procédure qui a recalculé enregistre ses entrées et son résultat (mode
- * 'enregistrer', sur sa propre connexion), et chaque lancement (mode 'total' et mode 'enregistrer') est noté dans le
- * journal PARAM_lancements. Les tâches d'arrière-plan d'un même pool passent l'une après l'autre (une seule connexion
- * dédiée), les enregistrements d'un même lot partagent UNE transaction REPEATABLE READ (et les empreintes de famille
- * mémoïsées), et une même `(userId, day, procedure, empreinte)` déjà en file n'est jamais enregistrée deux fois.
+ * Après la réponse à l'écran : file coalescente par pool.
+ * - Chaque lancement observé (`total` ou `enregistrer`) est journalisé fidèlement dans `M_lancements` par lots.
+ * - En cas de rafale d'écritures sur un même `(userId, day)`, les procédures à enregistrer (`issue === 'recalcule'`)
+ *   sont coalescées par `(userId, day, procedure)` : seul l'état le plus récent est recalculé et stocké dans
+ *   `<SEC>_res_*` / `M_empreintes` en 1 seul aller-retour (`M_PROC_ouvrir_lots(..., p_fermer => true)`), évitant
+ *   d'empiler N enregistrements obsolètes en arrière-plan.
  */
-const fileDuPool = new WeakMap();
-const enAttenteParPool = new WeakMap();
+const etatParPool = new WeakMap();
+
+function obtenirEtatPool(pool) {
+  let etat = etatParPool.get(pool);
+  if (!etat) {
+    etat = {
+      /** Map<`${userId}\0${day}`, { userId, day, procs: Map<string, object> }> */
+      aEnregistrer: new Map(),
+      journal: [],
+      draineur: null,
+    };
+    etatParPool.set(pool, etat);
+  }
+  return etat;
+}
 
 /**
  * Mode 'enregistrer' dans UNE photo de la base (REPEATABLE READ) : l'empreinte des entrées et le résultat enregistré
- * sont lus dans le même état. En READ COMMITTED, chaque requête de la procédure voit le dernier état validé : une
- * écriture validée entre la lecture des entrées et le calcul du résultat rangeait un résultat sous l'empreinte d'un
- * autre état, réutilisé ensuite à tort quand cet état revenait (ex. tâche terminée, rouverte, puis terminée).
+ * sont lus dans le même état. Exécuté en 1 seul aller-retour via `M_PROC_ouvrir_lots(..., p_fermer => true)` dans
+ * l'ordre alphabétique canonique anti-deadlock.
  */
 async function enregistrerLot(pool, userId, day, aEnregistrer) {
   const client = await pool.connect();
-  const traces = [];
-  // Ordre alphabétique canonique des verrous `FUNC_verrou(procedure, userId)` (identique à `PROC_executer_lot`).
-  const ordonnes = [...aEnregistrer].sort((a, b) => a.procedure.localeCompare(b.procedure));
+  const parProc = new Map(aEnregistrer.map((l) => [l.procedure, l]));
+  const procs = [...parProc.keys()].sort((a, b) => a.localeCompare(b));
   try {
     await client.query('BEGIN ISOLATION LEVEL REPEATABLE READ');
-    await client.query('SELECT "M_FUNC_figer_entrees"()');
-    for (const l of ordonnes) {
-      const debut = performance.now();
-      const { rows: [sortie] } = await client.query(l.statement, [userId, day, 'enregistrer']);
-      if (sortie?.resultat) await client.query(`CLOSE "${String(sortie.resultat).replace(/"/g, '""')}"`);
-      const dureeMs = performance.now() - debut;
-      traces.push({
-        procedure: l.procedure,
-        empreinte: sortie?.empreinte ?? l.empreinte,
-        issue: sortie?.issue ?? 'enregistre',
-        dureeMs,
-        lignes: l.lignes,
-      });
-    }
+    const { rows: [lot] } = await client.query(
+      'CALL "M_PROC_ouvrir_lots"($1::text, $2::date, $3::text[], $4::text, true, NULL, NULL, NULL, NULL, NULL)',
+      [userId, day, procs, 'enregistrer'],
+    );
     await client.query('COMMIT');
-    return traces;
+    return (lot.procedures ?? []).map((procedure, i) => {
+      const l = parProc.get(procedure);
+      return {
+        procedure,
+        empreinte: lot.empreintes?.[i] ?? l?.empreinte ?? null,
+        issue: lot.issues?.[i] ?? 'enregistre',
+        dureeMs: Number(lot.durees?.[i] ?? 0),
+        lignes: l?.lignes ?? 0,
+      };
+    });
   } catch (error) {
     await client.query('ROLLBACK').catch(() => {});
     throw error;
@@ -114,67 +125,79 @@ async function enregistrerLot(pool, userId, day, aEnregistrer) {
   }
 }
 
+async function viderJournal(pool, entrees) {
+  if (!entrees.length) return;
+  try {
+    await pool.query(
+      `INSERT INTO "M_lancements" (procedure, user_id, mode, parametres, empreinte, issue, "dureeMs", lignes)
+       SELECT j.procedure, j.user_id, j.mode, j.parametres, j.empreinte, j.issue, j."dureeMs", j.lignes
+       FROM jsonb_to_recordset($1::jsonb)
+         AS j(procedure text, user_id text, mode text, parametres text, empreinte text, issue text, "dureeMs" numeric, lignes integer)`,
+      [JSON.stringify(entrees)],
+    );
+  } catch (error) {
+    logEvent('warn', 'procedure.journal', { count: entrees.length, message: error.message });
+  }
+}
+
 export function apresLecture(pool, userId, day, lancements) {
   if (!lancements.length) return;
-  let enAttente = enAttenteParPool.get(pool);
-  if (!enAttente) { enAttente = new Set(); enAttenteParPool.set(pool, enAttente); }
-  const aEnregistrer = [];
-  const clesRetenues = [];
+  const etat = obtenirEtatPool(pool);
   for (const l of lancements) {
-    if (l.issue !== 'recalcule') continue;
-    const cle = `${userId}\0${day}\0${l.procedure}\0${l.empreinte ?? ''}`;
-    if (enAttente.has(cle)) continue;
-    enAttente.add(cle);
-    clesRetenues.push(cle);
-    aEnregistrer.push(l);
+    etat.journal.push({
+      procedure: l.procedure, user_id: userId, mode: l.mode ?? 'total', parametres: `jour=${day}`,
+      empreinte: l.empreinte ?? null, issue: l.issue, dureeMs: Number(l.dureeMs.toFixed(3)), lignes: l.lignes,
+    });
+    if (l.issue === 'recalcule') {
+      const cleLot = `${userId}\0${day}`;
+      let cible = etat.aEnregistrer.get(cleLot);
+      if (!cible) { cible = { userId, day, procs: new Map() }; etat.aEnregistrer.set(cleLot, cible); }
+      cible.procs.set(l.procedure, l);
+    }
   }
-  const precedente = fileDuPool.get(pool) ?? Promise.resolve();
-  const tache = precedente.then(async () => {
-    let tracesEnregistrement = [];
-    if (aEnregistrer.length) {
-      try {
-        tracesEnregistrement = await enregistrerLot(pool, userId, day, aEnregistrer);
-      } catch (error) {
-        // Repli procédure par procédure si le lot entier a échoué (ex. concurrence ponctuelle).
-        for (const l of aEnregistrer) {
+  if (etat.draineur) return;
+
+  const tache = (async () => {
+    try {
+      while (etat.journal.length > 0 || etat.aEnregistrer.size > 0) {
+        const journalLot = etat.journal.splice(0, etat.journal.length);
+        const lots = [...etat.aEnregistrer.values()];
+        etat.aEnregistrer.clear();
+        const tracesJournal = [...journalLot];
+
+        for (const lot of lots) {
+          const liste = [...lot.procs.values()];
+          if (!liste.length) continue;
+          let traces = [];
           try {
-            tracesEnregistrement.push(...await enregistrerLot(pool, userId, day, [l]));
-          } catch (err) {
-            logEvent('warn', 'procedure.enregistrement', { procedure: l.procedure, message: err.message });
+            traces = await enregistrerLot(pool, lot.userId, lot.day, liste);
+          } catch (error) {
+            for (const l of liste) {
+              try {
+                traces.push(...await enregistrerLot(pool, lot.userId, lot.day, [l]));
+              } catch (err) {
+                logEvent('warn', 'procedure.enregistrement', { procedure: l.procedure, message: err.message });
+              }
+            }
+            if (!traces.length) logEvent('warn', 'procedure.enregistrement', { message: error.message });
+          }
+          for (const t of traces) {
+            tracesJournal.push({
+              procedure: t.procedure, user_id: lot.userId, mode: 'enregistrer', parametres: `jour=${lot.day}`,
+              empreinte: t.empreinte ?? null, issue: t.issue, dureeMs: Number(t.dureeMs.toFixed(3)), lignes: t.lignes,
+            });
           }
         }
-        if (!tracesEnregistrement.length) logEvent('warn', 'procedure.enregistrement', { message: error.message });
-      } finally {
-        for (const cle of clesRetenues) enAttente.delete(cle);
+        await viderJournal(pool, tracesJournal);
       }
+    } finally {
+      etat.draineur = null;
+      enArrierePlan.delete(tache);
     }
-    const journal = [
-      ...lancements.map((l) => ({
-        procedure: l.procedure, user_id: userId, mode: 'total', parametres: `jour=${day}`,
-        empreinte: l.empreinte ?? null, issue: l.issue, dureeMs: Number(l.dureeMs.toFixed(3)), lignes: l.lignes,
-      })),
-      ...tracesEnregistrement.map((t) => ({
-        procedure: t.procedure, user_id: userId, mode: 'enregistrer', parametres: `jour=${day}`,
-        empreinte: t.empreinte ?? null, issue: t.issue, dureeMs: Number(t.dureeMs.toFixed(3)), lignes: t.lignes,
-      })),
-    ];
-    if (journal.length) {
-      try {
-        await pool.query(
-          `INSERT INTO "M_lancements" (procedure, user_id, mode, parametres, empreinte, issue, "dureeMs", lignes)
-           SELECT j.procedure, j.user_id, j.mode, j.parametres, j.empreinte, j.issue, j."dureeMs", j.lignes
-           FROM jsonb_to_recordset($1::jsonb)
-             AS j(procedure text, user_id text, mode text, parametres text, empreinte text, issue text, "dureeMs" numeric, lignes integer)`,
-          [JSON.stringify(journal)],
-        );
-      } catch (error) {
-        logEvent('warn', 'procedure.journal', { count: journal.length, message: error.message });
-      }
-    }
-  });
-  fileDuPool.set(pool, tache);
+  })();
+
+  etat.draineur = tache;
   enArrierePlan.add(tache);
-  tache.finally(() => enArrierePlan.delete(tache));
 }
 
 /** `lectures` : les lectures nommées installées, `[nom, texte SQL]`. */
@@ -183,7 +206,7 @@ export async function readScreens(pool, lectures, userId, revision, day, names) 
   try {
     await client.query('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY');
     const same = await client.query('SELECT 1 FROM "M_partitions" WHERE user_id=$1 AND revision=$2', [userId, revision]);
-    const lu = same.rowCount ? await lireLots(client, lectures, userId, day, names) : null;
+    const lu = same.rowCount ? await lireLots(client, lectures, userId, day, names, { mode: 'total' }) : null;
     await client.query('COMMIT');
     if (lu) apresLecture(pool, userId, day, lu.lancements);
     return lu ? lu.lots : null;
@@ -193,37 +216,92 @@ export async function readScreens(pool, lectures, userId, revision, day, names) 
   } finally { client.release(); }
 }
 
+const RE_PROC_CADRE = /^CALL\s+"?(PROC_\w+)"?\s*\(\$1::text,\s*\$2::date,\s*\$3::text/i;
+
 /**
  * Les lots demandés d'un profil, lus sur une connexion déjà en transaction : celle d'une lecture d'écran
- * (readScreens) ou celle d'une écriture, juste après ses changements (lots relus avant le COMMIT, voir sgbd.commit).
- * Rend les lots et les lancements de procédures à noter après coup (apresLecture).
+ * (`readScreens`, mode `'total'`) ou celle d'une écriture définitive avant `COMMIT` (mode `'enregistrer'`
+ * write-through en une passe unique, ou `'total'` pour un aperçu `SAVEPOINT`).
+ * Les procédures du cadre `M_procedures` sont ouvertes en 1 seul aller-retour via `M_PROC_ouvrir_lots`, puis
+ * toutes les lectures (`FETCH ALL`, `CLOSE`, vues `SELECT`) sont pipelinées en rafale sur le socket PG.
  */
-export async function lireLots(client, lectures, userId, day, names) {
+export async function lireLots(client, lectures, userId, day, names, { mode = 'total' } = {}) {
   const lots = {};
   const lancements = [];
   const aLire = names ? lectures.filter(([name]) => names.includes(name)) : lectures;
   if (!aLire.length) return { lots, lancements };
-  const nbAppels = aLire.filter(([, s]) => /^CALL\b/im.test(s)).length;
-  // Dans une transaction d'écriture (relecture avant COMMIT), figer la mémoïsation des entrées de famille pendant ce
-  // lot de lectures pures : aucune table métier ne change entre deux appels de la boucle.
-  let figeAvant = null;
-  if (nbAppels > 1) {
-    const { rows: [r] } = await client.query(`SELECT CASE WHEN current_setting('transaction_read_only') = 'off' THEN "M_FUNC_figer_entrees"() ELSE NULL END AS avant`);
-    if (r.avant !== null) figeAvant = r.avant;
-  }
+
+  const procParNom = new Map();
+  const selects = [];
+  const appelsLibres = [];
   for (const [name, statement] of aLire) {
-    // $1 = profil ; $2 = jour de la lecture ; $3 = mode de lancement d'une procédure ('total').
-    const params = /\$3\b/.test(statement) ? [userId, day, 'total'] : /\$2\b/.test(statement) ? [userId, day] : [userId];
-    if (/^CALL\b/im.test(statement)) {
-      const lu = await lireProcedure(client, statement, params);
-      lots[name] = typedRows(lu.lignes);
-      lancements.push({ procedure: statement.match(/CALL\s+"?(\w+)"?/i)[1], statement, issue: lu.issue, empreinte: lu.empreinte, dureeMs: lu.dureeMs, lignes: lu.lignes.rowCount });
+    const m = RE_PROC_CADRE.exec(statement);
+    if (m) {
+      const procedure = m[1];
+      if (!procParNom.has(procedure)) procParNom.set(procedure, []);
+      procParNom.get(procedure).push({ name, statement });
+    } else if (/^CALL\b/im.test(statement)) {
+      appelsLibres.push([name, statement]);
     } else {
-      lots[name] = typedRows(await client.query(statement, params));
+      selects.push([name, statement]);
     }
   }
-  if (figeAvant !== null) {
-    await client.query(`SELECT set_config('rjs.entrees_figees', $1, true)`, [figeAvant]);
+
+  let lotOuvert = null;
+  if (procParNom.size > 0) {
+    const { rows: [lot] } = await client.query(
+      'CALL "M_PROC_ouvrir_lots"($1::text, $2::date, $3::text[], $4::text, false, NULL, NULL, NULL, NULL, NULL)',
+      [userId, day, [...procParNom.keys()], mode],
+    );
+    lotOuvert = lot;
   }
+
+  // Un seul aller-retour simple-query pour récupérer et fermer tous les curseurs ouverts (zéro warning pg@9).
+  const procsOuvertes = lotOuvert?.procedures ?? [];
+  if (procsOuvertes.length > 0) {
+    const batchSql = procsOuvertes.map((_, i) => {
+      const cur = String(lotOuvert.curseurs[i]).replace(/"/g, '""');
+      return `FETCH ALL FROM "${cur}"; CLOSE "${cur}"`;
+    }).join('; ');
+    const bruts = await client.query(batchSql);
+    const resultats = Array.isArray(bruts) ? bruts : [bruts];
+    for (let i = 0; i < procsOuvertes.length; i += 1) {
+      const procedure = procsOuvertes[i];
+      const lignes = resultats[i * 2];
+      const index = typedRows(lignes);
+      const entrees = procParNom.get(procedure) ?? [];
+      for (const { name } of entrees) lots[name] = index;
+      lancements.push({
+        procedure,
+        statement: entrees[0]?.statement,
+        mode,
+        issue: lotOuvert.issues[i],
+        empreinte: lotOuvert.empreintes[i],
+        dureeMs: Number(lotOuvert.durees?.[i] ?? 0),
+        lignes: lignes.rowCount,
+      });
+    }
+  }
+
+  for (const [name, statement] of selects) {
+    const params = /\$3\b/.test(statement) ? [userId, day, mode] : /\$2\b/.test(statement) ? [userId, day] : [userId];
+    lots[name] = typedRows(await client.query(statement, params));
+  }
+
+  for (const [name, statement] of appelsLibres) {
+    const params = /\$3\b/.test(statement) ? [userId, day, mode] : /\$2\b/.test(statement) ? [userId, day] : [userId];
+    const lu = await lireProcedure(client, statement, params);
+    lots[name] = typedRows(lu.lignes);
+    lancements.push({
+      procedure: statement.match(/CALL\s+"?(\w+)"?/i)[1],
+      statement,
+      mode,
+      issue: lu.issue,
+      empreinte: lu.empreinte,
+      dureeMs: lu.dureeMs,
+      lignes: lu.lignes.rowCount,
+    });
+  }
+
   return { lots, lancements };
 }

@@ -1,7 +1,9 @@
 # Architecture du Moteur Unifié (`M_`) et Transmission (`M_EXT_`)
 
 Ce document est la référence permanente des règles de nommage, d'isolation, de transmission et de compression du moteur
-technique de RJS Forecast (refonte V2 — organes **`M1` à `M10`**, décisions **A1 à A8**).
+technique de RJS Forecast (organes **`M1` à `M10`**, V2/V3). Pour le fonctionnement interne détaillé (cache de plans
+`plancache.c`, protocole 2-RTT `M_PROC_ouvrir_lots`, file coalescente, profilage `EXPLAIN ANALYZE` et runbook
+d'exploitation), voir le **[Manuel Technique du Moteur](./MANUEL-TECHNIQUE-MOTEUR.md)**.
 
 ---
 
@@ -23,8 +25,15 @@ ou par expression régulière dans le code) :
 - **Interdiction stricte hors périmètre moteur** : aucun objet SQL métier, aucun fichier, aucune variable ou identifiant
   custom hors périmètre moteur ne peut commencer par `M_` ou `m_` (hormis les noms standards des langages et les
   expressions autorisées `M_EXT_*`).
-- **Isolation stricte (Règle 4)** : `api/src/moteur/` et `shared/moteur/` n'importent **jamais** `api/src/modules/`,
-  `api/src/produit/` ni `shared/produit/`.
+- **Isolation stricte (Règles 4, 5 et 6)** :
+  - **Règle 4** : `api/src/moteur/` et `shared/moteur/` n'importent **jamais** `api/src/modules/`, `api/src/produit/` ni
+    `shared/produit/`.
+  - **Règle 5** : aucune référence aux tables métier RJS Forecast (`CL_bpm_compositions`, `MP_*`, `PT_*`, `MQ_operations`,
+    `MB_recurrences`, `MB_cost_centers`, `MB_budgets`, `FN_abandons`) ni aux routes produit (`/bpm-astra`,
+    `/mon-projet-de-vie`, `astra-parts.ts`) dans le moteur. L'outillage Angular (D1) et le vocabulaire financier/forecast
+    (`M_envelopes`, `M_budget_caps`, `budgetId`, D3) sont pleinement légitimes dans le moteur.
+  - **Règle 6 (zéro piston mort)** : chaque bus `M_EXT_0_*` est alimenté par au moins un module et consommé par le moteur,
+    et chaque étage `M_EXT_{1-9}_*` est consommé hors de son fichier de définition.
 - **Garde-fou statique & runtime** : `npm run controle:moteur -- --verifier` ([controle-moteur.mjs](../../scripts/controle-moteur.mjs))
   et la garde runtime de `Registry` ([m_registre.mjs](../../api/src/moteur/m_registre.mjs)) bloquent toute violation.
 
@@ -77,18 +86,23 @@ tous les organes moteur de démarrer et répondre sans erreur.
 1. **Invalidation O(1) par `M_versions`** : chaque table gérée reçoit des triggers statement-level (`M_TRIG_ver_ins/upd/del/trunc`)
    incrémentant un compteur `(user_id, table_name)` dans `M_versions`. Le calcul d'empreinte d'une procédure lit uniquement
    quelques lignes de `M_versions` (plus aucun scan `md5(string_agg(...))` ni aucune table `<SEC>_ent_*`).
-2. **Pré-compilateur `@formule` (`M_traitements`)** : les fonctions de calcul contenant `@formule(...)`, `@somme(...)` ou
-   `@somme_filtre(...)` sont compilées en fonctions natives `LANGUAGE sql STABLE` (planifiées directement par PostgreSQL
-   sans `EXECUTE format(...)` dynamique). Un trigger sur `M_formules` et `REG_parameters` recompile automatiquement les
-   seuls traitements impactés dès qu'une formule est modifiée en administration.
-3. **Auto-génération des procédures (`M_PROC_declarer_procedure`)** : un seul appel génère la table `<SEC>_res_<traitement>`,
-   la procédure enveloppe `PROC_<SEC>_<traitement>`, le lot `PROC_<SEC>_lot`, la lecture nommée `M_lectures` et le graphe
-   vivant `M_procedures.tablesVersionnees` (le fichier statique `shared/dependances-lectures.json` a été supprimé).
-4. **Instantanés figés Live-or-Frozen (`M_snapshots` / `M_snapshot_items`)** : le levier ACID `M_EXT_L_figer(tx, ...)`
+2. **Pré-compilateur `@formule` et cache de plans génériques (`M_traitements`, V3)** : les fonctions de calcul contenant
+   `@formule(...)`, `@somme(...)` ou `@somme_filtre(...)` sont compilées en fonctions **`LANGUAGE plpgsql STABLE SET jit = off
+   SET plan_cache_mode = force_generic_plan`** (`#variable_conflict use_column`), et chaque procédure `PROC_<SEC>_*`
+   auto-générée exécute des requêtes statiques pré-planifiées (cache `plancache.c` sans `EXECUTE` dynamique). Un trigger
+   sur `M_formules` et `REG_parameters` recompile automatiquement les seuls traitements impactés dès qu'une formule change.
+3. **Protocole 2-RTT (`M_PROC_ouvrir_lots`) et file coalescente (V3)** : l'ouverture de $N$ procédures passe en **1 seul
+   aller-retour** serveur (`M_PROC_ouvrir_lots`, ordre alphabétique anti-deadlock), suivie d'**1 seul aller-retour**
+   multi-instructions (`FETCH ALL; CLOSE;`), ramenant 27 procédures de 83 à **2 RTT (-97,6 %)** ; `apresLecture` coalesce
+   les rafales d'écritures par `(userId, day, procedure)`.
+4. **Auto-génération des procédures (`M_PROC_declarer_procedure`)** : un seul appel génère la table `<SEC>_res_<traitement>`,
+   la procédure enveloppe statique `PROC_<SEC>_<traitement>`, le lot `PROC_<SEC>_lot`, la lecture nommée `M_lectures` et
+   le graphe vivant `M_procedures.tablesVersionnees` (le fichier statique `shared/dependances-lectures.json` a été supprimé).
+5. **Instantanés figés Live-or-Frozen (`M_snapshots` / `M_snapshot_items`)** : le levier ACID `M_EXT_L_figer(tx, ...)`
    persiste atomiquement l'instantané au `COMMIT` (via `M_PROC_figer_instantane`), le rend immédiatement lisible en mémoire
    (`m_lireInstantane`, `m_lignesInstantane`) et en SQL (`M_FUNC_instantane_lignes`, `M_EXT_2_plafonds`), supprimant les
    tables redondantes `CL_closure_caps` et `CL_closure_projects`.
-5. **Preuve d'agnosticisme total** : `m_installerAutonome` + `m_creerMoteur` démarrent le moteur à nu sur une application
+6. **Preuve d'agnosticisme total** : `m_installerAutonome` + `m_creerMoteur` démarrent le moteur à nu sur une application
    tierce (« Atelier de réparation ») sans aucune table ni module RJS Forecast, prouvé de bout en bout par
    [moteur-autonome.test.mjs](../../api/test/moteur-autonome.test.mjs) sur les 10 organes `M1` → `M10`.
 
