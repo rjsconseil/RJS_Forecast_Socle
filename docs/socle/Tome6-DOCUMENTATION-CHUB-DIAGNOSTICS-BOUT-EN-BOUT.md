@@ -1,6 +1,6 @@
 # Bible `CHUB` — Tome 6 : Diagnostics Bout-en-Bout (`S6 → S1`) & Cartographie des Garde-fous
 
-> **Statut** : Référence d'exploitation et de diagnostic (Série B · Tome 6/9) — Complément de [DOCUMENTATION-CHUB.md](./DOCUMENTATION-CHUB.md) (Socle `00`, §2.6–2.7 et §X.4 par domaine).
+> **Statut** : Référence d'exploitation et de diagnostic (Série B · Tome 6/9) — Complément de [Tome0-DOCUMENTATION-CHUB.md](./Tome0-DOCUMENTATION-CHUB.md) (Socle `00`, §2.6–2.7 et §X.4 par domaine).
 > **Strates couvertes** : boucle complète **`S6` Symptôme écran → `S5` Tampon → `S4` CHUB → `S3` N3/N2/N1/N0 → `S2` N-1 → `S1` SQL**.
 > **Principe de lecture** : ce tome fournit une méthodologie opérationnelle rédigée par étages et par grandes familles d'incidents pour remonter d'un symptôme vu à l'écran jusqu'à sa cause exacte, puis explique le rôle des **18 garde-fous automatisés**. Toutes les tables synthétiques de consultation rapide figurent en **Annexes**.
 
@@ -47,7 +47,7 @@ Avant toute hypothèse, quatre vérifications rapides en lecture seule posent un
 
 #### 2.1.2 Clés de texte brutes, anciens libellés ou boucle de rechargement `ChubClient`
 - **Clé brute (`libelle.mpv.*`) ou marque héritée (« BPM-Astra »)** : une clé est absente de `textes-du-site.site.json` (comme les 3 clés MPV repérées à l'audit) ou un composant du fork pointe encore vers une clé Astra (`profile-picker`). Activer `?reperes=textes` (mode admin) et lancer `npm run controle:textes`.
-- **Boucle de rechargement après bascule vers `ChubClient.lire()`** : cause directe du point d'uniformisation `U1` ([Tome 3](./DOCUMENTATION-CHUB-CANAL-ET-SERVICES-SOCLE.md)) — `dataChangesInterceptor` traite `POST /api/chub/demande` comme une écriture.
+- **Boucle de rechargement après bascule vers `ChubClient.lire()`** : cause directe du point d'uniformisation `U1` ([Tome 3](./Tome3-DOCUMENTATION-CHUB-CANAL-ET-SERVICES-SOCLE.md)) — `dataChangesInterceptor` traite `POST /api/chub/demande` comme une écriture.
 - **Champ `interfaces[i].code` absent de `vueUtilisateur`** : effet du comportement en bloc de `separerFluxReponse()` (`U2`), qui range toute clé `code` dans `pilotage['4f']`. Lire `donnees` ou appliquer `U2`.
 
 ### 2.2 Saisies quotidiennes, pointages et pièges des récurrences (`S5` / `N2` / `M3`)

@@ -1,6 +1,6 @@
 # Bible `CHUB` — Tome 3 : Canal Complet, Services Socle (`N0`–`N2`) & Uniformisations (`S5 ↔ S4 ↔ S3`)
 
-> **Statut** : Ossature normative (Série A · Tome 3/9) — Complément de [DOCUMENTATION-CHUB.md](./DOCUMENTATION-CHUB.md) (Socle `00`).
+> **Statut** : Ossature normative (Série A · Tome 3/9) — Complément de [Tome0-DOCUMENTATION-CHUB.md](./Tome0-DOCUMENTATION-CHUB.md) (Socle `00`).
 > **Strates couvertes** : **`S5` Coquille & Zone Tampon** ↔ **`S4` Goulet `CHUB`** ↔ **`S3` Services transverses `N0`–`N2`** & **`S2` SSE (`N-1`)**.
 > **Principe de rédaction** : ce tome pose l'architecture complète des échanges entre l'interface et le back-office (les deux canaux, le rôle de la Zone Tampon, les services transverses étiquetés par niveau et les 6 points d'uniformisation cible). Les matrices synthétiques sont regroupées en **Annexes**.
 

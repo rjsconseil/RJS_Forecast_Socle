@@ -1,6 +1,6 @@
 # Bible `CHUB` — Tome 5 : Délimitation Moteur (`M_`), Transmission `M_EXT_` & Symétrie des 5 Sections
 
-> **Statut** : Référence architecturale (Série B · Tome 5/9) — Complément de [DOCUMENTATION-CHUB.md](./DOCUMENTATION-CHUB.md) (Socle `00`), de [MOTEUR-M-EXT.md](./MOTEUR-M-EXT.md) et du [Tome 4](./DOCUMENTATION-CHUB-PROPAGATION-VERTICALE.md).
+> **Statut** : Référence architecturale (Série B · Tome 5/9) — Complément de [Tome0-DOCUMENTATION-CHUB.md](./Tome0-DOCUMENTATION-CHUB.md) (Socle `00`), de [MOTEUR-M-EXT.md](./MOTEUR-M-EXT.md) et du [Tome 4](./Tome4-DOCUMENTATION-CHUB-PROPAGATION-VERTICALE.md).
 > **Strates couvertes** : découpe horizontale stricte **`S1` Cœur SQL `M_` · `S2` Enveloppe `N-1` · `S3` Modules `N0`–`N3` · les 5 sections fonctionnelles (`MQ_`, `MP_`, `MB_`, `PT_`, `CL_`) + `FN_`**.
 > **Principe de lecture** : ce tome renverse la lecture du Socle `00` (organisé par domaine `BPM`) pour tracer au scalpel la frontière entre la **technologie agnostique du moteur** et le **métier produit**. Toutes les matrices de référence (organes `M1`–`M10`, 12 pistons SQL, 14 extensions JS, 9 zones, 9 flux inter-sections et table de préfixes) figurent en **Annexes**.
 
@@ -83,7 +83,7 @@ Côté Enveloppe JS (`S2 N-1`), 14 extensions typées encadrent toute interactio
 
 ## 3. Symétrie des 5 sections fonctionnelles et des 4 zones techniques
 
-Le catalogue `shared/sections.json` divise le périmètre du socle en **5 sections métier souveraines** (chacune avec son préfixe SQL, son verbe directeur, sa promesse et son domaine de décision exclusif) et **4 zones techniques** (`M_`, `FN_`, `REG_`, `SY_`). Les **5 applications autonomes** (`AA_<SEC>_*`) se construisent *à l'extérieur* du socle sur cette même géographie en 5 sections (voir [Tome 8](./DOCUMENTATION-CHUB-APPLICATIONS-ET-EVOLUTIONS.md)).
+Le catalogue `shared/sections.json` divise le périmètre du socle en **5 sections métier souveraines** (chacune avec son préfixe SQL, son verbe directeur, sa promesse et son domaine de décision exclusif) et **4 zones techniques** (`M_`, `FN_`, `REG_`, `SY_`). Les **5 applications autonomes** (`AA_<SEC>_*`) se construisent *à l'extérieur* du socle sur cette même géographie en 5 sections (voir [Tome 8](./Tome8-DOCUMENTATION-CHUB-APPLICATIONS-ET-EVOLUTIONS.md)).
 
 ### 3.1 Souveraineté des 5 sections métier (`MQ_`, `MP_`, `MB_`, `PT_`, `CL_`)
 1. **Mon quotidien (`MQ_` — *« vivre le cycle »*)** : décide de **ce qui s'est réellement passé** (règlements, montants et dates réels, mouvements imprévus) dans `MQ_operations`. Elle délègue au moteur le temps civil (`M6`), le calendrier et la mécanique OM (`M3`).
@@ -191,7 +191,7 @@ Lorsqu'on lit ou conçoit une règle dans RJS Forecast, son emplacement est univ
 | 7 · Moteur | `M_` | Technique `S1/S2` | `M_interfaces`, `M_envelopes*`, `M_cycle*`, `M_closures`, `M_closing_decisions`, `M_budget_caps`, `M_snapshots*`, `M_versions`, `M_formules`, `M_traitements`, … | — *(est le moteur)* |
 | 8 · Réglages | `REG_` | Technique `N0` | `REG_parameters`, `REG_profile_parameters`, `REG_settings_{journal,rights,snapshots}` | Pré-compilateur `M4`, sync `M_interfaces` |
 | 9 · Système | `SY_` | Technique `N0` | `SY_users`, `SY_credentials`, `SY_creation_requests` | Auth `M5`, idempotence `M3` |
-| *(Hors-socle)* 5 AA | `AA_<SEC>_` | Hors-socle | Stockage isolé par application autonome (ex. 18 tables `AA_MP_*`) | Jonction E/S encadrée ([Tome 8](./DOCUMENTATION-CHUB-APPLICATIONS-ET-EVOLUTIONS.md)) |
+| *(Hors-socle)* 5 AA | `AA_<SEC>_` | Hors-socle | Stockage isolé par application autonome (ex. 18 tables `AA_MP_*`) | Jonction E/S encadrée ([Tome 8](./Tome8-DOCUMENTATION-CHUB-APPLICATIONS-ET-EVOLUTIONS.md)) |
 
 ## Annexe E — Les 9 flux inter-sections officiels (`shared/sections.json`)
 
