@@ -34,12 +34,21 @@ export declare const SYMBOLES_INTERDITS_PRESENTATION_PURE: readonly string[];
 export declare function estChampTechniqueEntrant(nomChamp: string): boolean;
 export declare function estSousTypePilotage(code: string): code is CodeSousTypePilotage;
 export declare function classerChampReponse(nomChamp: string): ClasseChampReponse;
-export declare function separerFluxReponse(objet: readonly unknown[]): {
+export interface DescripteurProjectionFlux {
+  readonly conserverClasse1?: readonly string[];
+  readonly dupliquerClasse1?: readonly string[];
+}
+
+export declare function separerFluxReponse(
+  objet: readonly unknown[],
+  descripteur?: DescripteurProjectionFlux | null,
+): {
   vueUtilisateur: unknown[];
   pilotage: Record<CodeSousTypePilotage, unknown[]>;
 };
 export declare function separerFluxReponse<T extends Record<string, unknown>>(
   objet: T | null | undefined,
+  descripteur?: DescripteurProjectionFlux | null,
 ): {
   vueUtilisateur: Record<string, unknown>;
   pilotage: Record<CodeSousTypePilotage, Record<string, unknown>>;

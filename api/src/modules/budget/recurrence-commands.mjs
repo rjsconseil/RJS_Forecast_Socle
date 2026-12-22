@@ -2,7 +2,7 @@
 // écart d'une occurrence, report d'une ligne par la clôture d'un cycle.
 import { fail } from '../../moteur/m_erreurs.mjs';
 import { today } from '../../moteur/m_horloge.mjs';
-import { date, money, oneOf, text } from '../../moteur/m_validation.mjs';
+import { date, expectedRevisionOf, money, oneOf, text } from '../../moteur/m_validation.mjs';
 import { CADENCES, isOccurrence, occurrenceDates, parseOccurrenceKey } from './recurrence.mjs';
 import { abandonedRefusal, isAbandoned } from './funding.mjs';
 import { DIRECTIONS, toEuros } from './views.mjs';
@@ -275,9 +275,10 @@ export function recurrenceCommands(socle, kit) {
       return { replayed: r.replayed, operation: operationView(socle.stateOf(ctx), om.get(socle.stateOf(ctx), 'operation', r.operationId)) };
     },
 
-    /** Rétablit une échéance écartée : elle redevient attendue, à sa date et à son montant prévus. */
+    /** Rétablit une échéance écartée : elle redevient attendue, à sa date et à son montant prévus (U4 : jeton explicite). */
     async restoreOccurrence(ctx, recurrenceId, input = {}) {
       let id;
+      let targetOpId = null;
       await om.M_EXT_L_muter('restoreOccurrence', ctx, input, {
         kind: 'operation',
         target: (tx) => {
@@ -286,9 +287,22 @@ export function recurrenceCommands(socle, kit) {
           const occurrenceDate = date('occurrenceDate', input.occurrenceDate, { required: true });
           const skipped = om.list(tx.draft, 'operation', (o) => o.recurrenceId === rec.id && o.occurrenceDate === occurrenceDate)[0];
           if (!PREDICATS_ETATS.estMouvementAnnule(skipped?.status)) fail('FORBIDDEN_BY_RULE', "Cette échéance n'est pas écartée.", { occurrenceDate });
+          if (input.operationId !== undefined && input.operationId !== null && input.operationId !== skipped.id) {
+            fail('STALE_VERSION', 'L’échéance écartée a changé depuis votre lecture : rechargez avant de la rétablir.', {
+              field: 'operationId',
+              expectedOperationId: input.operationId,
+              currentOperationId: skipped.id,
+            });
+          }
+          targetOpId = skipped.id;
           return skipped;
         },
-        expectedRevision: true,
+        expectedRevision: (inp) => {
+          const raw = inp.expectedRevision !== undefined
+            ? inp.expectedRevision
+            : (inp.operationRevision !== undefined ? inp.operationRevision : inp.expectedRevisions?.[targetOpId]);
+          return expectedRevisionOf({ expectedRevision: raw });
+        },
         fields: { status: 'planned', cancelledFrom: null, cancelReason: null, closedAt: null, closedOn: null },
         apres: (_tx, op) => { id = op.id; return { operationId: id }; },
       });

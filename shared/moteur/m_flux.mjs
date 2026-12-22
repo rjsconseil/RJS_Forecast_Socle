@@ -167,9 +167,25 @@ export function classerChampReponse(nomChamp) {
   return '1';
 }
 
-// Parcours des valeurs JSON. Chaque branche technique conserve son chemin et les
-// indices de la réponse. Une collection sans donnée de ce type ne crée aucune branche.
-function repartir(valeur) {
+// Parcours des valeurs JSON avec conscience du chemin (Tome 10 §16 U2).
+// Chaque branche technique conserve son chemin et les indices de la réponse. Une collection sans donnée
+// de ce type ne crée aucune branche. Un descripteur de projection optionnel par intention permet de :
+// - `conserverClasse1`: chemins qui restent en Classe 1 malgré un nom homonyme (ex. `interfaces[].code`, `items[].code`);
+// - `dupliquerClasse1`: chemins exposés à la fois en Classe 1 (affichage) et en Classe 4 (pilotage/diagnostic, ex. `capAlerts`).
+function normaliserChemin(chemin, cle, dansListe) {
+  if (dansListe) return chemin ? `${chemin}[]` : '[]';
+  return chemin ? `${chemin}.${cle}` : cle;
+}
+
+function compilerDescripteur(descripteur) {
+  if (!descripteur || typeof descripteur !== 'object') return null;
+  const conserver = new Set(Array.isArray(descripteur.conserverClasse1) ? descripteur.conserverClasse1 : []);
+  const dupliquer = new Set(Array.isArray(descripteur.dupliquerClasse1) ? descripteur.dupliquerClasse1 : []);
+  if (!conserver.size && !dupliquer.size) return null;
+  return { conserver, dupliquer };
+}
+
+function repartir(valeur, chemin = '', desc = null) {
   if (valeur === null || typeof valeur !== 'object') return { '1': valeur };
   const liste = Array.isArray(valeur);
   const branches = new Map([['1', []]]);
@@ -178,13 +194,24 @@ function repartir(valeur) {
     branches.get(code).push([cle, contenu]);
   }
   for (const [cle, enfant] of Object.entries(valeur)) {
-    const classe = classerChampReponse(cle);
-    if (classe === '3') continue;
-    if (classe !== '1') {
-      ajouter(classe, cle, enfant);
+    const cheminChamp = normaliserChemin(chemin, cle, liste);
+    if (liste) {
+      for (const [code, contenu] of Object.entries(repartir(enfant, cheminChamp, desc))) ajouter(code, cle, contenu);
       continue;
     }
-    for (const [code, contenu] of Object.entries(repartir(enfant))) ajouter(code, cle, contenu);
+    let classe = classerChampReponse(cle);
+    if (classe === '3') continue;
+    if (classe !== '1' && desc?.conserver.has(cheminChamp)) {
+      classe = '1';
+    }
+    if (classe !== '1') {
+      ajouter(classe, cle, enfant);
+      if (desc?.dupliquer.has(cheminChamp)) {
+        ajouter('1', cle, enfant);
+      }
+      continue;
+    }
+    for (const [code, contenu] of Object.entries(repartir(enfant, cheminChamp, desc))) ajouter(code, cle, contenu);
   }
   return Object.fromEntries([...branches].map(([code, entrees]) => [
     code, liste ? Object.assign(Array(valeur.length).fill(null), Object.fromEntries(entrees)) : Object.fromEntries(entrees),
@@ -192,8 +219,9 @@ function repartir(valeur) {
 }
 
 /** Sépare une réponse JSON en vue métier et sous-types de pilotage, sans modifier la réponse. */
-export function separerFluxReponse(objet) {
-  const flux = repartir(objet && typeof objet === 'object' ? objet : {});
+export function separerFluxReponse(objet, descripteur = null) {
+  const desc = compilerDescripteur(descripteur);
+  const flux = repartir(objet && typeof objet === 'object' ? objet : {}, '', desc);
   const vide = () => Array.isArray(objet) ? [] : {};
   return {
     vueUtilisateur: flux['1'],

@@ -233,6 +233,7 @@
     "GET /api/auth/status",
     "GET /api/changes",
     "GET /api/chub/catalogue",
+    "GET /api/chub/flux",
     "GET /api/health",
     "GET /api/users",
     "POST /api/auth/credentials",
@@ -240,6 +241,7 @@
     "POST /api/auth/logout",
     "POST /api/auth/logout-all",
     "POST /api/auth/register",
-    "POST /api/chub/demande"
+    "POST /api/chub/demande",
+    "POST /api/chub/telecharger"
   ]
 }

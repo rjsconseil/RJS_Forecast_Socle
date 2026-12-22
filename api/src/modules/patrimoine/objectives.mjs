@@ -134,7 +134,9 @@ export function createObjectives(socle) {
         if (!target || typeof target !== 'object' || !Object.hasOwn(target, 'objective')) {
           fail('VALIDATION', 'Indiquez le patrimoine visé ou null pour le retirer.', { field: 'wealthTarget.objective' });
         }
-        om.checkRevision(p, expectedRevisionOf(target));
+        // U5 : accepte le jeton unifié expectedRevisions[patrimoineId] tout en conservant wealthTarget.expectedRevision.
+        const rawPatRev = target.expectedRevision !== undefined ? target.expectedRevision : input.expectedRevisions?.[p.id];
+        om.checkRevision(p, expectedRevisionOf({ expectedRevision: rawPatRev }));
         patch.objectiveCents = objectiveCents(target.objective);
       }
       if (PROJECTION_KEYS.some((k) => k in input) || 'contribution' in input) {

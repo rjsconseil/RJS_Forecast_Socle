@@ -27,7 +27,7 @@ async function startTestServer(t, { authMode = 'local' } = {}) {
   return { socle, base };
 }
 
-test('CHUB Bus · bijection complète catalogue (85 demandes = 3 CHUB.INTERFACE.* + 82 routes BPM N3)', async (t) => {
+test('CHUB Bus · bijection intégrale catalogue (216 demandes = 205 routes modules N0–N3 + 9 routes HTTP + 2 spécialisations)', async (t) => {
   const { socle, base } = await startTestServer(t);
   const bpmMod = socle.registry.modules.get('bpm');
   const bpmRoutes = socle.routesOf(bpmMod).map(([m, p]) => `${m} ${p}`).sort();
@@ -35,14 +35,17 @@ test('CHUB Bus · bijection complète catalogue (85 demandes = 3 CHUB.INTERFACE.
 
   assert.equal(bpmRoutes.length, 82, 'BPM N3 expose 82 routes');
   assert.deepEqual(catalogueBpm, bpmRoutes, 'chaque route BPM N3 correspond à exactement une demande CHUB');
-  assert.equal(CHUB_CATALOGUE.length, 85);
+  assert.equal(CHUB_CATALOGUE.length, 216);
 
   const res = await fetch(`${base}/api/chub/catalogue`);
   assert.equal(res.status, 200);
   const body = await res.json();
   assert.equal(body.protocole, '1.0.0');
-  assert.equal(body.total, 85);
-  assert.ok(body.demandes.every((d) => d.disponible === true), 'toutes les 85 demandes CHUB doivent être câblées');
+  assert.equal(body.total, 216);
+  assert.equal(body.parTransport.json, 213);
+  assert.equal(body.parTransport.flux, 1);
+  assert.equal(body.parTransport.telechargement, 2);
+  assert.ok(body.demandes.every((d) => d.disponible === true), 'toutes les 216 demandes CHUB doivent être câblées');
 });
 
 test('CHUB Bus · exécution bout-en-bout via POST /api/chub/demande (interface, setup, écriture, lectures, séparation Classe 1 / Classe 4)', async (t) => {
@@ -176,7 +179,9 @@ test('CHUB Bus · garde de sécurité identique aux routes directes en authMode=
 test('CHUB · garde-fou statique controle:chub sans anomalie', async () => {
   const bilan = await auditerChub();
   assert.equal(bilan.interfaces, 2);
-  assert.equal(bilan.catalogue, 85);
+  assert.equal(bilan.catalogue, 216);
+  assert.equal(bilan.moduleRoutes, 205);
+  assert.equal(bilan.httpRoutes, 9);
   assert.equal(bilan.bpmRoutes, 82);
   assert.deepEqual(bilan.anomalies, []);
 });

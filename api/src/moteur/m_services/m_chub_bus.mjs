@@ -7,9 +7,24 @@ import { separerFluxReponse } from '../../../../shared/moteur/m_flux.mjs';
 
 export const CHUB_PROTOCOL_VERSION = '1.0.0';
 
+/** Liste fermée des clés techniques (Classe 3) autorisées dans `contexte` (Tome 10 §16 U2). */
+export const CHUB_CONTEXTE_CLES_AUTORISEES = Object.freeze(new Set([
+  'requestKey',
+  'expectedRevision',
+  'expectedRevisions',
+  'expectedBudgetRevision',
+  'expectedEnvelopeRevision',
+  'expectedResultCents',
+  'targetUserId',
+  'preview',
+]));
+
+/** Clés de `contexte` qui pilotent le transport / la partition et ne sont jamais recopiées dans le corps métier. */
+const CONTEXTE_HORS_BODY = new Set(['targetUserId']);
+
 /**
- * Construit le bus CHUB à partir des routes déclarées sur `socle` et du catalogue produit fourni par extension.
- * @param {Array<{ method: string, pattern: string, re: RegExp, keys: string[], handler: Function, module: string }>} routes
+ * Construit le bus CHUB à partir des routes déclarées sur `socle` (et des routes spéciales HTTP) et du catalogue produit.
+ * @param {Array<{ method: string, pattern: string, re?: RegExp, keys?: string[], handler?: Function, module: string, httpSpecial?: string }>} routes
  * @param {readonly any[]} catalogue
  */
 export function createChubBus(routes, catalogue = []) {
@@ -22,7 +37,13 @@ export function createChubBus(routes, catalogue = []) {
       throw new Error(`CHUB : demande dupliquée dans le catalogue (${entry.demande}).`);
     }
     const cible = routeParCle.get(`${entry.methode} ${entry.route}`) ?? null;
-    parDemande.set(entry.demande, { ...entry, cible });
+    parDemande.set(entry.demande, {
+      ...entry,
+      transport: entry.transport ?? 'json',
+      publique: Boolean(entry.publique),
+      idempotenceEtat: Boolean(entry.idempotenceEtat),
+      cible,
+    });
   }
 
   /** Résout une requête CHUB `{ demande, entree, contexte }` en cible back-office exécutable. */
@@ -36,8 +57,29 @@ export function createChubBus(routes, catalogue = []) {
     if (!entry) fail('NOT_FOUND', `Demande CHUB inconnue : ${code}.`, { demande: code });
     if (!entry.cible) fail('NOT_FOUND', `Acteur back-office indisponible pour ${code}.`, { demande: code, route: entry.route });
 
-    const entree = payload.entree && typeof payload.entree === 'object' && !Array.isArray(payload.entree) ? { ...payload.entree } : {};
-    const contexte = payload.contexte && typeof payload.contexte === 'object' && !Array.isArray(payload.contexte) ? { ...payload.contexte } : {};
+    if (payload.entree !== undefined && payload.entree !== null && (typeof payload.entree !== 'object' || Array.isArray(payload.entree))) {
+      fail('VALIDATION', 'Le champ « entree » doit être un objet JSON.', { field: 'entree', demande: code });
+    }
+    if (payload.contexte !== undefined && payload.contexte !== null && (typeof payload.contexte !== 'object' || Array.isArray(payload.contexte))) {
+      fail('VALIDATION', 'Le champ « contexte » doit être un objet JSON.', { field: 'contexte', demande: code });
+    }
+    const entree = payload.entree ? { ...payload.entree } : {};
+    const contexte = payload.contexte ? { ...payload.contexte } : {};
+
+    // U2 : séparation stricte Classe 2 (entree) / Classe 3 (contexte) — liste fermée + rejet immédiat des doublons.
+    for (const [k, v] of Object.entries(contexte)) {
+      if (v === undefined) continue;
+      if (!CHUB_CONTEXTE_CLES_AUTORISEES.has(k)) {
+        fail('VALIDATION', `Clé technique non autorisée dans « contexte » : ${k}.`, { field: k, demande: code });
+      }
+      if (Object.hasOwn(entree, k) && entree[k] !== undefined) {
+        fail('VALIDATION', `Le champ « ${k} » ne peut pas figurer à la fois dans « entree » et dans « contexte ».`, {
+          field: k,
+          demande: code,
+          conflict: 'entree_contexte',
+        });
+      }
+    }
 
     const params = {};
     const consommes = new Set();
@@ -63,6 +105,7 @@ export function createChubBus(routes, catalogue = []) {
     }
 
     const query = new URLSearchParams();
+    /** @type {Record<string, any>} */
     const body = {};
     for (const [k, v] of Object.entries(entree)) {
       if (consommes.has(k) || v === undefined) continue;
@@ -74,16 +117,33 @@ export function createChubBus(routes, catalogue = []) {
     }
     if (entry.methode !== 'GET') {
       for (const [k, v] of Object.entries(contexte)) {
-        if (v !== undefined && !(k in body)) body[k] = v;
+        if (v !== undefined && !CONTEXTE_HORS_BODY.has(k)) body[k] = v;
       }
     }
 
-    return { entry, targetPath, params, query, body };
+    // U3 : garde-fous explicites sur les mutations CHUB critiques (idempotence / concurrence).
+    if (entry.exigerCleChub) {
+      const rk = body.requestKey;
+      if (typeof rk !== 'string' || rk.length < 8 || rk.length > 200) {
+        fail('VALIDATION', `Une clé de demande stable (requestKey) est requise pour ${code}.`, { field: 'requestKey', demande: code });
+      }
+    }
+    if (entry.exigerRevisionChub) {
+      const hasRev = body.expectedRevision !== undefined || (body.expectedRevisions && typeof body.expectedRevisions === 'object' && Object.keys(body.expectedRevisions).length > 0);
+      if (!hasRev) {
+        fail('VALIDATION', `Une révision attendue (expectedRevision ou expectedRevisions) est requise pour ${code}.`, { field: 'expectedRevision', demande: code });
+      }
+    }
+
+    return { entry, targetPath, params, query, body, contexte };
   }
 
   /** Enveloppe une réponse back-office brute dans le format normalisé CHUB (Classe 1 + Classe 4). */
   function projeter(entry, donnees, { ecritureEffective = null } = {}) {
-    const flux = separerFluxReponse(donnees && typeof donnees === 'object' ? donnees : { valeur: donnees });
+    const flux = separerFluxReponse(
+      donnees && typeof donnees === 'object' ? donnees : { valeur: donnees },
+      entry.projection ?? null,
+    );
     const effet = entry.effet ?? (entry.methode === 'GET' ? 'lecture' : 'mutation');
     const pilotage = { ...flux.pilotage };
     if (ecritureEffective !== null) {
@@ -97,6 +157,7 @@ export function createChubBus(routes, catalogue = []) {
       acteur: entry.acteur,
       exposition: entry.exposition,
       effet,
+      transport: entry.transport ?? 'json',
       vueUtilisateur: flux.vueUtilisateur,
       pilotage,
       donnees,
@@ -107,10 +168,13 @@ export function createChubBus(routes, catalogue = []) {
   function cataloguePublic() {
     const parDomaine = {};
     const parExposition = {};
+    const parTransport = {};
     const demandes = [];
     for (const entry of parDemande.values()) {
+      const transport = entry.transport ?? 'json';
       parDomaine[entry.domaine] = (parDomaine[entry.domaine] ?? 0) + 1;
       parExposition[entry.exposition] = (parExposition[entry.exposition] ?? 0) + 1;
+      parTransport[transport] = (parTransport[transport] ?? 0) + 1;
       demandes.push({
         demande: entry.demande,
         domaine: entry.domaine,
@@ -119,8 +183,11 @@ export function createChubBus(routes, catalogue = []) {
         route: entry.route,
         exposition: entry.exposition,
         effet: entry.effet ?? (entry.methode === 'GET' ? 'lecture' : 'mutation'),
+        transport,
+        publique: Boolean(entry.publique),
         paramsChemin: entry.paramsChemin,
         idempotence: entry.idempotence,
+        idempotenceEtat: Boolean(entry.idempotenceEtat),
         revision: entry.revision,
         disponible: Boolean(entry.cible),
       });
@@ -130,6 +197,7 @@ export function createChubBus(routes, catalogue = []) {
       total: demandes.length,
       parDomaine,
       parExposition,
+      parTransport,
       demandes,
     };
   }

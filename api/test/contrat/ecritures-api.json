@@ -2433,6 +2433,8 @@
       "journey.criteria[].remaining",
       "journey.criteria[].state",
       "journey.criteria[].total",
+      "journey.cycleLinkId",
+      "journey.cycleRevision",
       "journey.days",
       "journey.days.elapsed",
       "journey.days.left",

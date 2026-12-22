@@ -2,7 +2,7 @@
 // (périodes, configuration, clôture comptable), projets de la vie de l'ensemble.
 import { cycleFields, assertCycleChange, periodContaining } from '../budget/api.mjs';
 import { fail } from '../../moteur/m_erreurs.mjs';
-import { date, entierBorne, nombreDAdresse, oneOf, text } from '../../moteur/m_validation.mjs';
+import { date, entierBorne, expectedRevisionOf, nombreDAdresse, oneOf, text } from '../../moteur/m_validation.mjs';
 import { euros } from './format.mjs';
 import { CADENCES } from '../budget/api.mjs';
 import { closuresOf, compositionOf, cycleOf } from './composition.mjs';
@@ -25,11 +25,29 @@ export function principalCommands(socle, kit) {
   const { om, parameters, requireComposition, lifeProjects, closureView, figuresFor, evaluateFigure, closingOf, reads, recordClosure, closing, applyVision } = kit;
   return {
     async updateVision(ctx, input = {}) {
+      let compId = null;
       await om.M_EXT_L_muter('updateVision', ctx, input, {
         kind: 'bpmComposition',
-        target: (tx) => compositionOf(tx.draft, tx.userId) ?? fail('NOT_FOUND', 'Ce user n’a pas de composition BPM.'),
-        expectedRevision: true,
-        fields: (tx, comp) => { applyVision(tx, comp, input, { touch: false }); return {}; },
+        target: (tx) => {
+          const comp = compositionOf(tx.draft, tx.userId) ?? fail('NOT_FOUND', 'Ce user n’a pas de composition BPM.');
+          compId = comp.id;
+          return comp;
+        },
+        expectedRevision: (inp) => {
+          const raw = inp.expectedRevision !== undefined ? inp.expectedRevision : inp.expectedRevisions?.[compId];
+          return expectedRevisionOf({ expectedRevision: raw });
+        },
+        fields: (tx, comp) => {
+          // U5 : vérification homogène de toutes les révisions multi-objets déclarées dans expectedRevisions.
+          if (input.expectedRevisions && typeof input.expectedRevisions === 'object') {
+            for (const [id, rev] of Object.entries(input.expectedRevisions)) {
+              if (id === comp.id) continue;
+              om.checkRevision(om.owned(tx.draft, socle.registry.kindOfId(id), id, tx.userId), rev);
+            }
+          }
+          applyVision(tx, comp, input, { touch: false });
+          return {};
+        },
         apres: (_tx, comp) => ({ bpmCompositionId: comp.id }),
       });
       const state = socle.stateOf(ctx);

@@ -27,6 +27,19 @@ export const SECURITY_HEADERS = {
 };
 /** Adresses ouvertes sans connexion quand la connexion est exigée. */
 const PUBLIC_PATHS = new Set(['GET /api/users/types', 'GET /api/chub/interface']);
+
+/** Routes spéciales portées par la couche HTTP (auth, observabilité runtime, introspection & SSE CHUB) exposées en bijection par CHUB. */
+export const CHUB_ROUTES_HTTP = Object.freeze([
+  Object.freeze({ method: 'GET', pattern: '/api/auth/status', module: 'auth', httpSpecial: 'auth' }),
+  Object.freeze({ method: 'POST', pattern: '/api/auth/register', module: 'auth', httpSpecial: 'auth' }),
+  Object.freeze({ method: 'POST', pattern: '/api/auth/login', module: 'auth', httpSpecial: 'auth' }),
+  Object.freeze({ method: 'POST', pattern: '/api/auth/logout', module: 'auth', httpSpecial: 'auth' }),
+  Object.freeze({ method: 'POST', pattern: '/api/auth/logout-all', module: 'auth', httpSpecial: 'auth' }),
+  Object.freeze({ method: 'POST', pattern: '/api/auth/credentials', module: 'auth', httpSpecial: 'auth' }),
+  Object.freeze({ method: 'GET', pattern: '/api/admin/runtime', module: 'administration', httpSpecial: 'runtime' }),
+  Object.freeze({ method: 'GET', pattern: '/api/chub/catalogue', module: 'chub', httpSpecial: 'catalogue' }),
+  Object.freeze({ method: 'GET', pattern: '/api/chub/flux', module: 'chub', httpSpecial: 'flux' }),
+]);
 /** Méthodes sans effet : seules à échapper au contrôle de l'origine et du type de contenu. */
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 /** Noms d'hôte du poste : seuls acceptés en mode local, sauf liste explicite (`SOCLE_ALLOWED_HOSTS`). */
@@ -116,7 +129,7 @@ export function createHttpHandler(socle, {
     }
   }
   const chubCatalogue = socle.registry.extensions('chubCatalogue').flatMap((fn) => fn());
-  const chubBus = createChubBus(routes, chubCatalogue);
+  const chubBus = createChubBus([...routes, ...CHUB_ROUTES_HTTP], chubCatalogue);
 
   // ---------- identité ----------
 
@@ -366,6 +379,128 @@ export function createHttpHandler(socle, {
     fail('PAYLOAD_TOO_LARGE', `Requête trop volumineuse : ${Math.round(bodyLimit / 1024)} Ko au plus.`, { limit: bodyLimit });
   }
 
+  /** Charge utile d'observabilité opérationnelle réservée à l'administration (REV-11). */
+  async function readRuntime(ctxFull, ctx) {
+    guard('GET', '/api/admin/runtime', ctxFull);
+    if (ctxFull.identity) {
+      if (ctxFull.identity.role !== 'admin') fail('FORBIDDEN', 'Réservé à l’administration.');
+    } else if (ctx.userId && users) {
+      await socle.store.within(ctx.userId, () => {
+        const account = users.accountOf(ctx.userId);
+        if (account && account.role !== 'admin') fail('FORBIDDEN', 'Réservé à l’administration.');
+      });
+    }
+    return {
+      status: draining ? 'draining' : 'ok',
+      instanceId,
+      draining,
+      engine: engine.constructor.id,
+      auth: authMode,
+      uptimeSeconds: Math.floor((Date.now() - startedAt) / 1000),
+      requests: runtimeStats.requests,
+      errors4xx: runtimeStats.errors4xx,
+      errors5xx: runtimeStats.errors5xx,
+      sse: { active: listeners.size, max: maxSse, maxPerUser: maxSsePerUser },
+      store: socle.store.metrics(),
+      pg: typeof engine.poolStats === 'function' ? engine.poolStats() : null,
+      cacheSql: typeof engine.cacheStats === 'function' ? await engine.cacheStats() : null,
+    };
+  }
+
+  /**
+   * Pipeline unique d'exécution d'une route de module (Tome 10 §15 P1.1) — partagé à l'identique entre :
+   *   - `POST /api/chub/demande` (transport JSON),
+   *   - `POST /api/chub/telecharger` (transport binaire),
+   *   - les routes directes historiques (maintenues jusqu'au Lot 4).
+   * Garantit la stricte parité : `guard`, `checkAdminRights`, restriction `GET /api/users` en mode exigé,
+   * ciblage de partition admin (`SEC-07`), `withinSystem` / `within`, `dansLInterface`, révision & diffusion SSE.
+   */
+  async function executeModuleRoute({
+    req,
+    method,
+    targetPath,
+    routeDef,
+    params,
+    query,
+    body,
+    ctxFull,
+    ctx,
+    requestedTargetUserId = null,
+    explicitTargetUserId = false,
+    effet = null,
+    publique = false,
+  }) {
+    guard(method, targetPath, ctxFull);
+    const { isAdminUser, alreadyRefreshed } = await checkAdminRights(method, targetPath, ctxFull, ctx);
+
+    // Parité authMode=required : l'annuaire ne retourne que son propre profil, même appelé par CHUB.
+    if (required && method === 'GET' && targetPath === '/api/users') {
+      const own = [await socle.store.within(ctx.userId, () => users.userSummary(ctx.userId), { skipRefresh: alreadyRefreshed })].filter(Boolean);
+      return { result: own, ecritureEffective: false, status: 200 };
+    }
+
+    // SEC-07 : ciblage de partition admin (`contexte.targetUserId` ou `?userId=`) sur /api/om/* et /api/admin/journal.
+    let targetUserId = ctx.userId;
+    const isPartitionTargetRoute = method === 'GET' && (targetPath.startsWith('/api/om/') || targetPath === '/api/admin/journal');
+    if (explicitTargetUserId && requestedTargetUserId !== null && requestedTargetUserId !== '') {
+      if (!isPartitionTargetRoute) {
+        fail('FORBIDDEN', 'Le ciblage de partition (targetUserId) n’est autorisé que sur les lectures d’inspection et de journal.');
+      }
+      if (!isAdminUser && requestedTargetUserId !== ctx.userId) {
+        fail('FORBIDDEN', 'Le ciblage d’une autre partition est réservé à l’administration.');
+      }
+    }
+    if (isAdminUser && isPartitionTargetRoute && requestedTargetUserId) {
+      const known = (await socle.store.directory()).some((u) => u.id === requestedTargetUserId);
+      if (!known) fail('NOT_FOUND', 'Utilisateur inconnu.', { userId: requestedTargetUserId });
+      targetUserId = requestedTargetUserId;
+    }
+
+    const routeCtx = { userId: targetUserId };
+    // SEC-01 : les routes publiques sans user lisent uniquement la partition système.
+    const systemOnly = !targetUserId && (publique || PUBLIC_PATHS.has(`${method} ${targetPath}`));
+    const runInStore = (fn) => (systemOnly
+      ? socle.store.withinSystem(fn)
+      : socle.store.within(targetUserId, fn, {
+        screens: method === 'GET' && targetPath,
+        skipRefresh: alreadyRefreshed && method === 'GET' && targetUserId === ctx.userId,
+      }));
+    const revision = () => (targetUserId ? socle.store.viewOf(targetUserId).revision : null);
+    const sysRevision = () => socle.store.viewOf(null).revision;
+    const { result, before, after, sysBefore, sysAfter } = await runInStore(async () => {
+      const before = revision();
+      const sysBefore = sysRevision();
+      const result = await dansLInterface(req.headers['x-interface'], () => routeDef.handler({ ctx: routeCtx, params, body, query }));
+      return { result, before, after: revision(), sysBefore, sysAfter: sysRevision() };
+    });
+
+    const created = Boolean(!ctx.userId && result?.userId && result?.replayed === false);
+    const systemChanged = sysBefore !== sysAfter;
+    const resolvedEffet = effet ?? (method === 'GET' ? 'lecture' : 'mutation');
+    const ecritureEffective = Boolean(
+      resolvedEffet !== 'lecture' && resolvedEffet !== 'apercu' && resolvedEffet !== 'telechargement' && resolvedEffet !== 'flux'
+      && (before !== after || systemChanged || created),
+    );
+    if (ecritureEffective) {
+      const announcedUser = systemChanged ? null : (ctx.userId ?? (created ? result.userId : null));
+      announce({ revision: after, userId: announcedUser, clientId: req.headers['x-client-id'] || null, module: routeDef.module });
+    }
+    return {
+      result,
+      ecritureEffective,
+      status: method === 'POST' && result?.replayed === false ? 201 : 200,
+    };
+  }
+
+  /** Vérifie qu'une demande CHUB est accessible sans authentification en mode exigé. */
+  function guardChubAuthGate(rawPayload, ctxFull) {
+    if (!required || ctxFull.userId) return;
+    const meta = chubBus.meta(rawPayload?.demande);
+    if (!meta || (!meta.publique && !PUBLIC_PATHS.has(`${meta.methode} ${meta.route}`))) {
+      fail('AUTH_REQUIRED', 'Connexion requise.');
+    }
+  }
+
   // ---------- requêtes ----------
 
   async function handle(req, res) {
@@ -414,6 +549,8 @@ export function createHttpHandler(socle, {
       const ctxFull = await contextOf(req);
       const ctx = { userId: ctxFull.userId };
       if (req.method === 'GET' && url.pathname === '/api/changes') return await openChanges(req, res, url, ctxFull);
+      // Transport CHUB #2 — Flux temps réel SSE (`CHUB.TEMPS_REEL.ABONNER`).
+      if (req.method === 'GET' && url.pathname === '/api/chub/flux') return await openChanges(req, res, url, ctxFull);
       if (url.pathname.startsWith('/api/auth/')) {
         if (!users) return send(404, { error: { code: 'NOT_FOUND', message: 'Route inconnue.' } });
         const body = req.method === 'GET' ? {} : await readBody(req);
@@ -424,30 +561,7 @@ export function createHttpHandler(socle, {
       }
       // Route d'observabilité opérationnelle réservée à l'administration (REV-11) : pool PG, LISTEN, SSE, LRU, compteurs.
       if (req.method === 'GET' && url.pathname === '/api/admin/runtime') {
-        guard(req.method, url.pathname, ctxFull);
-        if (ctxFull.identity) {
-          if (ctxFull.identity.role !== 'admin') fail('FORBIDDEN', 'Réservé à l’administration.');
-        } else if (ctx.userId) {
-          await socle.store.within(ctx.userId, () => {
-            const account = users.accountOf(ctx.userId);
-            if (account && account.role !== 'admin') fail('FORBIDDEN', 'Réservé à l’administration.');
-          });
-        }
-        return send(200, {
-          status: draining ? 'draining' : 'ok',
-          instanceId,
-          draining,
-          engine: engine.constructor.id,
-          auth: authMode,
-          uptimeSeconds: Math.floor((Date.now() - startedAt) / 1000),
-          requests: runtimeStats.requests,
-          errors4xx: runtimeStats.errors4xx,
-          errors5xx: runtimeStats.errors5xx,
-          sse: { active: listeners.size, max: maxSse, maxPerUser: maxSsePerUser },
-          store: socle.store.metrics(),
-          pg: typeof engine.poolStats === 'function' ? engine.poolStats() : null,
-          cacheSql: typeof engine.cacheStats === 'function' ? await engine.cacheStats() : null,
-        });
+        return send(200, await readRuntime(ctxFull, ctx));
       }
       // Exposition Prometheus (`GET /metrics`) : autorisée par jeton Bearer SOCLE_METRICS_TOKEN, ou par session admin.
       if (req.method === 'GET' && url.pathname === '/metrics') {
@@ -472,57 +586,127 @@ export function createHttpHandler(socle, {
         res.end(body);
         return;
       }
-      // Bus CHUB (Central HUB) : catalogue exécutable et point d'entrée unifié des demandes normalisées.
+      // Bus CHUB (Central HUB) : catalogue exécutable et les 3 transports unifiés (JSON, SSE /flux, binaire /telecharger).
       if (req.method === 'GET' && url.pathname === '/api/chub/catalogue') {
         guard(req.method, url.pathname, ctxFull);
         return send(200, chubBus.cataloguePublic());
       }
+      // Transport CHUB #3 — Téléchargements binaires (CSV / ZIP) avec authentification, droits et ciblage SEC-07.
+      if (req.method === 'POST' && url.pathname === '/api/chub/telecharger') {
+        const rawPayload = await readBody(req);
+        guardChubAuthGate(rawPayload, ctxFull);
+        const { entry, targetPath, params, query, body, contexte } = chubBus.resoudre(rawPayload);
+        if (entry.transport !== 'telechargement') {
+          fail('VALIDATION', `La demande ${entry.demande} n'est pas un téléchargement binaire CHUB.`, { demande: entry.demande, transport: entry.transport });
+        }
+        const { result } = await executeModuleRoute({
+          req,
+          method: entry.methode,
+          targetPath,
+          routeDef: entry.cible,
+          params,
+          query,
+          body,
+          ctxFull,
+          ctx,
+          requestedTargetUserId: contexte.targetUserId ?? query.get('userId') ?? null,
+          explicitTargetUserId: contexte.targetUserId !== undefined,
+          effet: 'telechargement',
+          publique: entry.publique,
+        });
+        if (!result?.__download) {
+          fail('INTERNAL', `Réponse binaire attendue pour ${entry.demande}.`);
+        }
+        res.writeHead(200, {
+          'content-type': result.__type,
+          'content-disposition': `attachment; filename="${result.__download}"`,
+          'cache-control': 'no-store',
+          'x-chub-demande': entry.demande,
+          'x-chub-effect': 'telechargement',
+          'x-chub-written': '0',
+        });
+        return res.end(result.__body);
+      }
+      // Transport CHUB #1 — Demandes JSON (lectures, aperçus, mutations, session/auth, runtime, catalogue).
       if (req.method === 'POST' && url.pathname === '/api/chub/demande') {
         const rawPayload = await readBody(req);
-        if (required && !ctxFull.userId) {
-          const meta = chubBus.meta(rawPayload?.demande);
-          if (!meta || !PUBLIC_PATHS.has(`${meta.methode} ${meta.route}`)) fail('AUTH_REQUIRED', 'Connexion requise.');
+        guardChubAuthGate(rawPayload, ctxFull);
+        const { entry, targetPath, params, query, body, contexte } = chubBus.resoudre(rawPayload);
+        if (entry.transport === 'flux') {
+          fail('VALIDATION', `La demande ${entry.demande} utilise le transport temps réel GET /api/chub/flux.`, { demande: entry.demande, transport: 'flux' });
         }
-        const { entry, targetPath, params, query, body } = chubBus.resoudre(rawPayload);
-        guard(entry.methode, targetPath, ctxFull);
-        const { alreadyRefreshed } = await checkAdminRights(entry.methode, targetPath, ctxFull, ctx);
-        const systemOnly = !ctx.userId && PUBLIC_PATHS.has(`${entry.methode} ${targetPath}`);
-        const runInStore = (fn) => (systemOnly
-          ? socle.store.withinSystem(fn)
-          : socle.store.within(ctx.userId, fn, {
-            screens: entry.methode === 'GET' && targetPath,
-            skipRefresh: alreadyRefreshed && entry.methode === 'GET',
-          }));
-        const revision = () => (ctx.userId ? socle.store.viewOf(ctx.userId).revision : null);
-        const sysRevision = () => socle.store.viewOf(null).revision;
-        const { result, before, after, sysBefore, sysAfter } = await runInStore(async () => {
-          const before = revision();
-          const sysBefore = sysRevision();
-          const result = await dansLInterface(req.headers['x-interface'], () => entry.cible.handler({ ctx, params, body, query }));
-          return { result, before, after: revision(), sysBefore, sysAfter: sysRevision() };
-        });
-        const created = Boolean(!ctx.userId && result?.userId && result?.replayed === false);
-        const systemChanged = sysBefore !== sysAfter;
+        if (entry.transport === 'telechargement') {
+          fail('VALIDATION', `La demande ${entry.demande} utilise le transport binaire POST /api/chub/telecharger.`, { demande: entry.demande, transport: 'telechargement' });
+        }
         const effet = entry.effet ?? (entry.methode === 'GET' ? 'lecture' : 'mutation');
-        const ecritureEffective = Boolean(effet !== 'lecture' && effet !== 'apercu' && (before !== after || systemChanged || created));
-        if (ecritureEffective) {
-          const announcedUser = systemChanged ? null : (ctx.userId ?? (created ? result.userId : null));
-          announce({ revision: after, userId: announcedUser, clientId: req.headers['x-client-id'] || null, module: entry.cible.module });
+
+        // Cibles spéciales HTTP (session/auth avec Set-Cookie, runtime admin, introspection catalogue).
+        if (entry.cible.httpSpecial === 'auth') {
+          if (!users) return send(404, { error: { code: 'NOT_FOUND', message: 'Acteur authentification indisponible.' } });
+          const authReq = { ...req, method: entry.methode, headers: req.headers, socket: req.socket };
+          const out = await authRoute(authReq, targetPath, body, ctxFull);
+          if (!out) return send(404, { error: { code: 'NOT_FOUND', message: 'Route inconnue.' } });
+          if (out.created?.replayed === false) {
+            announce({ revision: null, userId: out.created.userId, clientId: req.headers['x-client-id'] || null, module: 'users' });
+          }
+          const ecritureEffective = Boolean(
+            effet !== 'lecture'
+            && (out.created ? out.created.replayed === false : entry.methode !== 'GET'),
+          );
+          return send(
+            out.status ?? 200,
+            chubBus.projeter(entry, out.payload, { ecritureEffective }),
+            {
+              'x-chub-effect': effet,
+              'x-chub-written': ecritureEffective ? '1' : '0',
+              ...(out.cookie ? { 'set-cookie': out.cookie } : {}),
+            },
+          );
         }
+        if (entry.cible.httpSpecial === 'runtime') {
+          const runtimeData = await readRuntime(ctxFull, ctx);
+          return send(
+            200,
+            chubBus.projeter(entry, runtimeData, { ecritureEffective: false }),
+            { 'x-chub-effect': 'lecture', 'x-chub-written': '0' },
+          );
+        }
+        if (entry.cible.httpSpecial === 'catalogue') {
+          guard('GET', '/api/chub/catalogue', ctxFull);
+          return send(
+            200,
+            chubBus.projeter(entry, chubBus.cataloguePublic(), { ecritureEffective: false }),
+            { 'x-chub-effect': 'lecture', 'x-chub-written': '0' },
+          );
+        }
+
+        const { result, ecritureEffective, status } = await executeModuleRoute({
+          req,
+          method: entry.methode,
+          targetPath,
+          routeDef: entry.cible,
+          params,
+          query,
+          body,
+          ctxFull,
+          ctx,
+          requestedTargetUserId: contexte.targetUserId ?? query.get('userId') ?? null,
+          explicitTargetUserId: contexte.targetUserId !== undefined,
+          effet,
+          publique: entry.publique,
+        });
         return send(
-          entry.methode === 'POST' && result?.replayed === false ? 201 : 200,
+          status,
           chubBus.projeter(entry, result, { ecritureEffective }),
           { 'x-chub-effect': effet, 'x-chub-written': ecritureEffective ? '1' : '0' },
         );
       }
       const match = routes.filter((r) => r.method === req.method).map((r) => ({ r, m: r.re.exec(url.pathname) })).find((x) => x.m);
       if (!match) return send(404, { error: { code: 'NOT_FOUND', message: 'Route inconnue.' } });
-      guard(req.method, url.pathname, ctxFull);
-      // Compte non administrateur : une route de réglages demande son droit sur la famille (voir pour lire, régler pour
-      // écrire) ; une autre route d'administration lui est fermée (en mode local, il garde la lecture).
-      const { isAdminUser, alreadyRefreshed } = await checkAdminRights(req.method, url.pathname, ctxFull, ctx);
-      // Connexion exigée : l'annuaire ne montre que son propre profil.
+      // Connexion exigée : l'annuaire ne montre que son propre profil (gardé explicite pour le contrat HTTP additif).
       if (required && req.method === 'GET' && url.pathname === '/api/users') {
+        guard(req.method, url.pathname, ctxFull);
+        const { alreadyRefreshed } = await checkAdminRights(req.method, url.pathname, ctxFull, ctx);
         return send(200, [await socle.store.within(ctx.userId, () => users.userSummary(ctx.userId), { skipRefresh: alreadyRefreshed })].filter(Boolean));
       }
       let params;
@@ -532,47 +716,23 @@ export function createHttpHandler(socle, {
         fail('VALIDATION', 'Paramètre d’adresse invalide.');
       }
       const body = req.method === 'GET' ? {} : await readBody(req);
-      // SEC-07 : un administrateur peut cibler une partition précise via ?userId= sur /api/om/* et /api/admin/journal.
-      let targetUserId = ctx.userId;
-      if (isAdminUser && req.method === 'GET' && (url.pathname.startsWith('/api/om/') || url.pathname === '/api/admin/journal') && url.searchParams.has('userId')) {
-        const requested = url.searchParams.get('userId');
-        if (requested) {
-          const known = (await socle.store.directory()).some((u) => u.id === requested);
-          if (!known) fail('NOT_FOUND', 'Utilisateur inconnu.', { userId: requested });
-          targetUserId = requested;
-        }
-      }
-      const routeCtx = { userId: targetUserId };
-      // SEC-01 : les routes publiques sans user (ex. GET /api/users/types) lisent uniquement la partition système
-      // sans jamais charger toutes les partitions ni désactiver le cache LRU.
-      const systemOnly = !targetUserId && PUBLIC_PATHS.has(`${req.method} ${url.pathname}`);
-      const runInStore = (fn) => (systemOnly
-        ? socle.store.withinSystem(fn)
-        : socle.store.within(targetUserId, fn, {
-          screens: req.method === 'GET' && url.pathname,
-          skipRefresh: alreadyRefreshed && req.method === 'GET' && targetUserId === ctx.userId }));
-      // La requête travaille dans la partition de son user : l'état lu par les modules est sa vue, revalidée contre la base.
-      const revision = () => (targetUserId ? socle.store.viewOf(targetUserId).revision : null);
-      const sysRevision = () => socle.store.viewOf(null).revision;
-      const { result, before, after, sysBefore, sysAfter } = await runInStore(async () => {
-        const before = revision();
-        const sysBefore = sysRevision();
-        // Le contenu de l'interface qui appelle (en-tête x-interface) : les phrases écrites par le serveur prennent son fork.
-        const result = await dansLInterface(req.headers['x-interface'], () => match.r.handler({ ctx: routeCtx, params, body, query: url.searchParams }));
-        return { result, before, after: revision(), sysBefore, sysAfter: sysRevision() };
+      const { result, status } = await executeModuleRoute({
+        req,
+        method: req.method,
+        targetPath: url.pathname,
+        routeDef: match.r,
+        params,
+        query: url.searchParams,
+        body,
+        ctxFull,
+        ctx,
+        requestedTargetUserId: url.searchParams.has('userId') ? url.searchParams.get('userId') : null,
       });
-      const created = !ctx.userId && result?.userId && result?.replayed === false;
-      const systemChanged = sysBefore !== sysAfter;
-      if (req.method !== 'GET' && (before !== after || systemChanged || created)) {
-        // Une écriture sur SYSTEM_PARTITION (réglages globaux, navigation, textes) est diffusée à tous les flux (userId: null).
-        const announcedUser = systemChanged ? null : (ctx.userId ?? (created ? result.userId : null));
-        announce({ revision: after, userId: announcedUser, clientId: req.headers['x-client-id'] || null, module: match.r.module });
-      }
       if (result?.__download) {
         res.writeHead(200, { 'content-type': result.__type, 'content-disposition': `attachment; filename="${result.__download}"`, 'cache-control': 'no-store' });
         return res.end(result.__body);
       }
-      send(req.method === 'POST' && result?.replayed === false ? 201 : 200, result ?? null);
+      send(status, result ?? null);
     } catch (err) {
       if (err instanceof DomainError) return send(ERROR_HTTP[err.code] ?? 400, { error: err.toJSON() });
       logEvent('error', 'http.unhandled_error', { reqId, method: req.method, url: req.url, message: err instanceof Error ? err.message : String(err) });
