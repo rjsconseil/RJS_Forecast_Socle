@@ -134,6 +134,9 @@ jobs:
         run: npm run styles:audit
       - name: Feuilles tirées des hôtes à jour
         run: npm run styles:extract -- --check
+      # Poids des réponses, durée des lectures et coût d'une écriture avec 20 puis 300 mouvements dans le mois.
+      - name: Banc de mesure CHUB (jeu d'essai accepté en entier, limites de poids et de durée)
+        run: npm run chub:bench -- --verifier
       # Les quatre jeux d'essai, de bout en bout, sur des bases d'essai (API de recette lancée par le script).
       - name: Jeux d'essai
         run: npm run seeds:check

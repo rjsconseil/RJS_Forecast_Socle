@@ -57,7 +57,7 @@ LANGUAGE sql STABLE AS $$
              FROM "FUNC_CL_cadre_periodes"(profil, jour) x),
   natureDe AS (SELECT 'indispensable'::text AS nature UNION ALL SELECT 'courante'),
   postes AS (
-    SELECT p.ref, "FUNC_MB_nature_charge"('charge', p.ref, false, false) AS nature
+    SELECT p.ref, "FUNC_MB_nature_charge"('charge', p.ref, false, false, (SELECT "FUNC_MB_charges_indispensables"())) AS nature
     FROM "FUNC_MB_postes_profil"(profil, 'charge') p
   ),
   plafonds AS (
@@ -69,7 +69,8 @@ LANGUAGE sql STABLE AS $$
   avecNature AS (
     SELECT o.id, o.date AS prevue, o."realizedDate", o."realizedAmountCents" AS cents,
            "FUNC_MB_ref_poste"(o."costCenterId", o."standardCostCenter") AS ref,
-           "FUNC_MB_nature_charge"('charge', "FUNC_MB_ref_poste"(o."costCenterId", o."standardCostCenter"), false, false) AS nature
+           "FUNC_MB_nature_charge"('charge', "FUNC_MB_ref_poste"(o."costCenterId", o."standardCostCenter"), false, false,
+                                   (SELECT "FUNC_MB_charges_indispensables"())) AS nature
     FROM (SELECT DISTINCT x.vie FROM c x) v
     JOIN "MQ_operations" o ON o.user_id = profil AND o."budgetId" = v.vie
     WHERE o.direction = 'charge' AND "FUNC_MQ_mouvement_regle"(o.status)
@@ -144,7 +145,8 @@ LANGUAGE sql STABLE AS $$
      AND r.direction = 'charge'
      AND "FUNC_MB_recurrence_active"(r."cancelledAt", r."endDate", jour)
      AND "FUNC_MB_ref_poste"(r."costCenterId", r."standardCostCenter") IS NOT NULL
-     AND "FUNC_MB_nature_charge"('charge', "FUNC_MB_ref_poste"(r."costCenterId", r."standardCostCenter"), false, false) = n.nature
+     AND "FUNC_MB_nature_charge"('charge', "FUNC_MB_ref_poste"(r."costCenterId", r."standardCostCenter"), false, false,
+                                 (SELECT "FUNC_MB_charges_indispensables"())) = n.nature
     GROUP BY n.nature
   )
   SELECT x."periodKey" || '|' || x.nature || '|' || x.ref, x."periodKey", x.nature, x.ref, x.paye, x.reste, x.prevu, x.plafond, x.engage, x.marge, x.depasse, NULL::integer,

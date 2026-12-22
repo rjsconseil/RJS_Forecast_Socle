@@ -362,6 +362,8 @@ sequenceDiagram
     - **`201 Created`** uniquement si `entry.methode === 'POST' && result?.replayed === false`.
     - **`200 OK`** dans tous les autres cas (`GET`, `PUT`, `POST` sans `replayed`, ou rejeu idempotent `replayed === true`).
     - Enveloppe retournée : `{ protocole: "1.0.0", demande, domaine, acteur, exposition, vueUtilisateur, pilotage: { "4a", "4b", "4c", "4d", "4e", "4f" }, donnees }`.
+    - **Enveloppe compacte** : avec l'en-tête `x-chub-enveloppe: compacte` (posé par `ChubClient`), `vueUtilisateur` est absente et `pilotage` ne garde que `4d.ecritureEffective` ; les deux redisent `donnees`. Sans cet en-tête, l'enveloppe est complète.
+    - **Compression** : une réponse d'au moins 1 Ko part en brotli ou gzip selon `accept-encoding` ([`m_compression.mjs`](../../api/src/moteur/m_services/m_compression.mjs)).
 
 ---
 
