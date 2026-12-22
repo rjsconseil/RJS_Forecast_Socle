@@ -1,18 +1,21 @@
 // Contrat figé du grand noyau (socle) : une photo de ce qu'il offre aux fonctionnalités par section et aux
-// applications autonomes. Deux parties :
+// applications autonomes. Trois parties :
 //   - l'interface côté site : chaque export de web/src/app/platform/grand-noyau.ts, du cadre BPM-Astra
 //     (web/src/app/astra/cadre.ts) et du contrat d'interface que l'interface standard donne aux interfaces
 //     spécifiques (dossier web/src/app/bpm/contrat-interface/), avec sa forme (propriétés, signatures), lue par le vérificateur TypeScript ;
-//   - les routes de l'API : chaque « MÉTHODE /api/… » déclarée par un module ou par la couche HTTP.
+//   - les routes de l'API : chaque « MÉTHODE /api/… » déclarée par un module ou par la couche HTTP ;
+//   - les champs des demandes CHUB : pour chaque demande du catalogue, ce qui s'envoie et ce qui se reçoit
+//     (champs-chub.json, relevé en appelant toutes les demandes ; version lisible : docs/socle/CHAMPS-DES-DEMANDES.md).
 // La photo est rangée dans api/test/contrat/ ; le test api/test/contrat-socle.test.mjs échoue dès qu'elle ne
 // correspond plus au code. On ne la met à jour qu'en mode socle, dans une PR du socle :
 //
 //   npm run contrat            vérifie (comme le test)
-//   npm run contrat -- --maj   réécrit la photo après une évolution voulue du socle ; refuse un retrait de route
+//   npm run contrat -- --maj   réécrit la photo après une évolution voulue du socle ; refuse un retrait de route ou de champ
 //                              (l'API ne fait qu'ajouter : api/scripts/contrat-additif.mjs)
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
-import { contratsEcritureRetires, routesRetirees } from '../api/scripts/contrat-additif.mjs';
-import { apiWriteContracts } from '../api/scripts/ecritures-contrat.mjs';
+import { champsChubRetires, contratsEcritureRetires, routesRetirees } from '../api/scripts/contrat-additif.mjs';
+import { photoDesChampsChub } from '../api/scripts/champs-chub.mjs';
+import { CHUB_CATALOGUE } from '../api/src/produit/chub-catalogue.mjs';
 import { join, resolve } from 'node:path';
 import { createRequire } from 'node:module';
 
@@ -21,8 +24,10 @@ export const SNAPSHOTS = {
   interface: join(root, 'api/test/contrat/interface-site.json'),
   routes: join(root, 'api/test/contrat/routes-api.json'),
   ecritures: join(root, 'api/test/contrat/ecritures-api.json'),
+  champs: join(root, 'api/test/contrat/champs-chub.json'),
+  documentation: join(root, 'docs/socle/CHAMPS-DES-DEMANDES.md'),
 };
-export { apiWriteContracts };
+export { photoDesChampsChub };
 const ENTRIES = { 'platform/grand-noyau.ts': 'Grand noyau', 'platform/cadre.ts': 'Cadre autonome', 'astra/cadre.ts': 'Cadre BPM-Astra', 'bpm/contrat-interface/declaration.ts': 'Contrat d’interface : déclaration (interface standard)', 'bpm/contrat-interface/ecrans.ts': 'Contrat d’interface : écrans, lectures et commandes (interface standard)' };
 
 /** Forme de l'interface côté site : { fichier: { export: description } }. Exige les dépendances du site (typescript). */
@@ -97,6 +102,42 @@ export async function apiRoutes() {
 const json = (value) => JSON.stringify(value, null, 2) + '\n';
 const read = (path) => (existsSync(path) ? readFileSync(path, 'utf8') : '');
 
+/** La description lisible des demandes : ce qui s'envoie, ce qui se reçoit au premier niveau, domaine par domaine. */
+export function documentationDesChamps(champs) {
+  const cellule = (liste) => liste.join('<br>') || '—';
+  const type = (t) => t.split(' | ').filter((x) => x !== 'vide').join(' ou ') || 'vide';
+  const lignes = [
+    '# Champs envoyés et reçus par chaque demande CHUB',
+    '',
+    `Les ${Object.keys(champs).length} demandes du catalogue, avec les champs à envoyer et les champs reçus au premier niveau.`,
+    'Le détail complet, sous-champs compris, est dans [`champs-chub.json`](../../api/test/contrat/champs-chub.json).',
+    '',
+    '- *facultatif* : le service lit ce champ, le scénario de relevé ne l\'envoie pas. Son type n\'est donc pas relevé.',
+    '- Un champ typé n\'est pas forcément obligatoire : il est seulement envoyé par le scénario de relevé.',
+    '- `{id}`, `{date}`, `{cycle}`, `{cle}` : la clé est une donnée, pas un nom de champ.',
+    '',
+    'Fichier généré par `npm run contrat -- --maj` : ne pas le modifier à la main.',
+  ];
+  let domaine = null;
+  for (const e of CHUB_CATALOGUE) {
+    if (e.domaine !== domaine) {
+      domaine = e.domaine;
+      lignes.push('', `## ${domaine}`, '', '| Demande | Effet | Champs envoyés | Champs reçus |', '|---|---|---|---|');
+    }
+    const { entree, sortie } = champs[e.demande];
+    const envoyes = Object.entries(entree).map(([c, t]) => (t === 'facultatif' ? `\`${c}\` *facultatif*` : `\`${c}\` ${type(t)}`));
+    const recus = Object.entries(sortie).filter(([c]) => !/[.]/.test(c.replace(/^\[\]\./, ''))).map(([c, t]) => `\`${c}\` ${type(t)}`);
+    lignes.push(`| \`${e.demande}\` | ${e.effet} | ${cellule(envoyes)} | ${cellule(recus)} |`);
+  }
+  return lignes.join('\n') + '\n';
+}
+
+/** Écarts entre les champs relevés et leur photo, demande par demande. */
+export function differencesDesChamps(champs, saved) {
+  const plat = (photo) => Object.fromEntries(Object.entries(photo).flatMap(([demande, d]) => [[`${demande} [envoyé]`, d.entree], [`${demande} [reçu]`, d.sortie]]));
+  return differences('Champs des demandes CHUB', plat(champs), saved && JSON.stringify(plat(JSON.parse(saved))));
+}
+
 /** Écarts entre le code et la photo : liste lisible (vide si conforme). */
 export function differences(name, current, saved) {
   if (!saved) return [`${name} : aucune photo (lancer npm run contrat -- --maj, en mode socle)`];
@@ -121,7 +162,7 @@ export function differences(name, current, saved) {
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const update = process.argv.includes('--maj');
-  const current = { interface: siteInterface(), routes: await apiRoutes(), ecritures: await apiWriteContracts() };
+  const current = { interface: siteInterface(), routes: await apiRoutes(), ...await photoDesChampsChub() };
   const retirees = existsSync(SNAPSHOTS.routes) ? routesRetirees(JSON.parse(read(SNAPSHOTS.routes)), current.routes) : [];
   if (retirees.length) {
     console.error(`✗ L'API ne fait qu'ajouter : ${retirees.length} route(s) retirée(s) ou renommée(s) :\n- ${retirees.join('\n- ')}\n\nToutes les interfaces (et l'archive BPM-Astra) parlent au même back office : garder la route, en ajouter une nouvelle à côté.`);
@@ -132,24 +173,33 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     console.error(`✗ L'API ne fait qu'ajouter : ${ecrituresRetirees.length} champ(s) d'écriture (POST/PUT) retiré(s) ou renommé(s) :\n- ${ecrituresRetirees.join('\n- ')}`);
     process.exit(1);
   }
+  const champsRetires = existsSync(SNAPSHOTS.champs) ? champsChubRetires(JSON.parse(read(SNAPSHOTS.champs)), current.champs) : [];
+  if (champsRetires.length) {
+    console.error(`✗ L'API ne fait qu'ajouter : ${champsRetires.length} champ(s) de demande CHUB retiré(s) ou renommé(s) :\n- ${champsRetires.join('\n- ')}`);
+    process.exit(1);
+  }
   if (update) {
     writeFileSync(SNAPSHOTS.interface, json(current.interface));
     writeFileSync(SNAPSHOTS.routes, json(current.routes));
     writeFileSync(SNAPSHOTS.ecritures, json(current.ecritures));
+    writeFileSync(SNAPSHOTS.champs, json(current.champs));
+    writeFileSync(SNAPSHOTS.documentation, documentationDesChamps(current.champs));
     const n = Object.values(current.interface).reduce((s, g) => s + Object.keys(g).length, 0);
     const r = Object.values(current.routes).reduce((s, g) => s + g.length, 0);
     const w = Object.keys(current.ecritures).length;
-    console.log(`✓ Photo du contrat réécrite : ${n} exports côté site, ${r} routes de l'API, ${w} contrats d'écriture POST/PUT (api/test/contrat/). À faire en mode socle seulement.`);
+    console.log(`✓ Photo du contrat réécrite : ${n} exports côté site, ${r} routes de l'API, ${w} contrats d'écriture POST/PUT, ${Object.keys(current.champs).length} demandes CHUB décrites (api/test/contrat/). À faire en mode socle seulement.`);
   } else {
     const found = [
       ...differences('Interface du site', current.interface, read(SNAPSHOTS.interface)),
       ...differences('Routes de l’API', current.routes, read(SNAPSHOTS.routes)),
       ...differences('Contrats d’écriture POST/PUT', current.ecritures, read(SNAPSHOTS.ecritures)),
+      ...differencesDesChamps(current.champs, read(SNAPSHOTS.champs)),
+      ...(read(SNAPSHOTS.documentation) === documentationDesChamps(current.champs) ? [] : ['docs/socle/CHAMPS-DES-DEMANDES.md ne suit plus la photo des champs']),
     ];
     if (found.length) {
       console.error(`✗ Le contrat du grand noyau a changé (${found.length} écart(s)) :\n- ${found.join('\n- ')}\n\nSi c'est voulu, c'est une évolution du socle : PR en mode socle, puis npm run contrat -- --maj.`);
       process.exit(1);
     }
-    console.log('✓ Contrat du grand noyau conforme à la photo (interface du site, routes et écritures POST/PUT de l’API).');
+    console.log('✓ Contrat du grand noyau conforme à la photo (interface du site, routes, écritures POST/PUT et champs des demandes CHUB).');
   }
 }

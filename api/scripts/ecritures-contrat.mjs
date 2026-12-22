@@ -12,22 +12,34 @@ import { cheminsDesChamps } from './contrat-additif.mjs';
 
 const sorted = (set) => [...set].sort();
 
-async function call(base, method, path, body, cookie) {
+async function appeler(base, method, path, body, cookie) {
   const chub = createChubClient({ base, catalogue: CHUB_CATALOGUE });
   const r = await chub.appelerRoute(method, path, { body, cookie });
   return { status: r.status, cookie: r.cookie, body: r.body };
 }
 
-/** Exécute les routes POST/PUT critiques de l'API et capture `{ status, requestFields, responseFields }`. */
-export async function apiWriteContracts() {
+/**
+ * Exécute les routes POST/PUT critiques de l'API et capture `{ status, requestFields, responseFields }`.
+ * `crochets` (facultatif) laisse la photo des 216 demandes (champs-chub.mjs) suivre et prolonger ce scénario :
+ * `socle(socle)` avant l'ouverture du serveur, `appel(route, entrée, réponse)` après chaque appel,
+ * `suite(outils)` avant la fin de session, `fin(outils)` après elle.
+ */
+export async function apiWriteContracts(crochets = {}) {
   const essai = await ouvrirBaseEssai();
   const socle = await createSocle({ pgUrl: essai.url, modules: SOCLE_MODULES });
   // Connexion exigée : un secret de jetons propre à cette photo s'il n'y en a pas.
   process.env.SOCLE_AUTH_SECRET ??= 'secret-de-la-photo-des-ecritures-'.padEnd(48, 'x');
+  crochets.socle?.(socle);
   const handler = createHttpHandler(socle, { authMode: 'required' });
   const server = createServer(handler);
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   const base = `http://127.0.0.1:${server.address().port}`;
+
+  const call = async (adresse, method, path, body, cookie) => {
+    const r = await appeler(adresse, method, path, body, cookie);
+    crochets.appel?.(method, path, body, r);
+    return r;
+  };
 
   const out = {};
   const record = (route, requestBody, response) => {
@@ -266,6 +278,8 @@ export async function apiWriteContracts() {
     const fnCloseBody = { expectedRevision: fnResumed.body.envelope.revision };
     record('POST /api/financement/envelopes/:id/close', fnCloseBody, await call(base, 'POST', `/api/financement/envelopes/${fnEnvId}/close`, fnCloseBody, cookie));
 
+    await crochets.suite?.({ socle, base, cookie, userId, memberId, projectId, taskId, fnEnvId, aaApp, call });
+
     // --- 8. Auth credentials & logout (sur session dédiée) ---
     const credsBody = { email: 'contrat@example.test', currentPassword: 'PasswordContrat123!', password: 'PasswordContrat456!' };
     const credsRes = record('POST /api/auth/credentials', credsBody, await call(base, 'POST', '/api/auth/credentials', credsBody, cookie));
@@ -273,6 +287,8 @@ export async function apiWriteContracts() {
 
     const logoutBody = {};
     record('POST /api/auth/logout', logoutBody, await call(base, 'POST', '/api/auth/logout', logoutBody, cookie));
+
+    await crochets.fin?.({ socle, base, userId, call, identifiants: { email: credsBody.email, password: credsBody.password } });
 
     return Object.fromEntries(Object.entries(out).sort(([a], [b]) => a.localeCompare(b)));
   } finally {

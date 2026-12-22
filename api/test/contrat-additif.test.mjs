@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { champsRetires, cheminsDesChamps, contratsEcritureRetires, routesRetirees } from '../scripts/contrat-additif.mjs';
+import { champsChubRetires, champsRetires, cheminsDesChamps, contratsEcritureRetires, routesRetirees } from '../scripts/contrat-additif.mjs';
 
 test('l’API ne fait qu’ajouter : un retrait de route ou de champ est repéré, un ajout jamais', () => {
   const avant = { bpm: ['GET /api/bpm/a', 'POST /api/bpm/b'], 'couche HTTP': ['GET /api/health'] };
@@ -20,6 +20,12 @@ test('l’API ne fait qu’ajouter : un retrait de route ou de champ est repér�
   assert.deepEqual(contratsEcritureRetires(ecrAvant, {
     'POST /api/projects': { status: 201, requestFields: ['title'], responseFields: ['project'] },
   }), ['POST /api/projects [request] : priority', 'POST /api/projects [response] : project.id']);
+});
+
+test('demandes CHUB : une demande ou un champ retiré est repéré, un ajout jamais', () => {
+  const avant = { 'CHUB.A': { entree: { id: 'texte' }, sortie: { total: 'nombre', 'liste[].x': 'date' } }, 'CHUB.B': { entree: {}, sortie: {} } };
+  assert.deepEqual(champsChubRetires(avant, { ...avant, 'CHUB.C': { entree: {}, sortie: {} }, 'CHUB.A': { entree: { id: 'texte', note: 'facultatif' }, sortie: { total: 'nombre | vide', 'liste[].x': 'date' } } }), []);
+  assert.deepEqual(champsChubRetires(avant, { 'CHUB.A': { entree: {}, sortie: { total: 'nombre' } } }), ['CHUB.A [envoyé] : id', 'CHUB.A [reçu] : liste[].x', 'CHUB.B (demande retirée)']);
 });
 
 test('la photo des routes, des écritures POST/PUT et les réponses de recette se lisent comme contrat additif', () => {

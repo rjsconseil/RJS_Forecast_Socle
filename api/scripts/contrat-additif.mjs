@@ -25,6 +25,19 @@ export function champsRetires(avant, maintenant) {
   return [...cheminsDesChamps(avant)].filter((p) => !apres.has(p)).sort();
 }
 
+/** Les champs des demandes CHUB présents avant et absents maintenant (`champs-chub.json`), demandes retirées comprises. */
+export function champsChubRetires(avant, maintenant) {
+  const retires = [];
+  for (const [demande, description] of Object.entries(avant ?? {})) {
+    const apres = maintenant?.[demande];
+    if (!apres) { retires.push(`${demande} (demande retirée)`); continue; }
+    for (const [sens, nom] of [['entree', 'envoyé'], ['sortie', 'reçu']]) {
+      for (const champ of Object.keys(description[sens])) if (!Object.hasOwn(apres[sens], champ)) retires.push(`${demande} [${nom}] : ${champ}`);
+    }
+  }
+  return retires.sort();
+}
+
 /**
  * Contrôle additif des contrats d'écriture (POST/PUT) : repère tout champ retiré dans les corps acceptés
  * (`requestFields`) ou dans les réponses renvoyées (`responseFields`) par rapport à la photo figée.
