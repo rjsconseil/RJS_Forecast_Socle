@@ -104,7 +104,7 @@ LANGUAGE sql STABLE AS $$
            count(*) FILTER (WHERE NOT m.connu)::integer AS sans_poste,
            count(*) FILTER (WHERE m.connu)::integer AS rattaches
     FROM (SELECT m.id, coalesce(CASE WHEN m."costCenterId" IS NOT NULL THEN k.label
-                                     ELSE "FUNC_MB_poste_standard"(m."standardCostCenter") END NOT LIKE '%(retiré)', false) AS connu
+                                     ELSE "FUNC_MB_poste_standard"(m."standardCostCenter", (SELECT "FUNC_MB_libelles_standards"())) END NOT LIKE '%(retiré)', false) AS connu
           FROM m LEFT JOIN "MB_cost_centers" k ON (k.user_id, k.id) = (profil, m."costCenterId")) m
     GROUP BY m.id
   )

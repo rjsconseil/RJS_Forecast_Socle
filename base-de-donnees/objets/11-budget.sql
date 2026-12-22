@@ -1,14 +1,25 @@
 -- Sommes et cadres communs du budget (section Budget, MB_).
 
-CREATE OR REPLACE FUNCTION "FUNC_MB_poste_standard"(cle text) RETURNS text
+-- Réglages lus UNE fois par requête. Une fonction qui relit un réglage à chaque ligne coûte aussi cher que le reste du
+-- calcul dès quelques centaines de mouvements : un traitement qui parcourt des lignes passe donc le réglage déjà lu,
+-- par « (SELECT "FUNC_MB_libelles_standards"()) » ou « (SELECT "FUNC_MB_charges_indispensables"()) », que PostgreSQL
+-- n'évalue qu'une fois.
+
+-- Libellés des postes standard, par clé ; une clé en double garde son premier libellé.
+CREATE OR REPLACE FUNCTION "FUNC_MB_libelles_standards"() RETURNS jsonb
 LANGUAGE sql STABLE AS $$
-  SELECT coalesce(
-    (SELECT s.valeur ->> 'label'
-     FROM jsonb_array_elements(coalesce("M_FUNC_reglage"('budget.centresStandards'), '[]'::jsonb)) WITH ORDINALITY AS s(valeur, n)
-     WHERE s.valeur ->> 'key' = cle
-     ORDER BY s.n
-     LIMIT 1),
-    coalesce(cle, 'null') || ' (retiré)') $$;
+  SELECT coalesce(jsonb_object_agg(s.valeur ->> 'key', s.valeur ->> 'label' ORDER BY s.n DESC), '{}'::jsonb)
+  FROM jsonb_array_elements(coalesce("M_FUNC_reglage"('budget.centresStandards'), '[]'::jsonb)) WITH ORDINALITY AS s(valeur, n)
+  WHERE s.valeur ->> 'key' IS NOT NULL $$;
+
+-- Références des postes dont la charge est indispensable.
+CREATE OR REPLACE FUNCTION "FUNC_MB_charges_indispensables"() RETURNS jsonb
+LANGUAGE sql STABLE AS $$ SELECT coalesce("M_FUNC_reglage"('bpm.chargesIndispensables'), '[]'::jsonb) $$;
+
+-- Libellé d'un poste standard : un poste absent du réglage est signalé « (retiré) ».
+CREATE OR REPLACE FUNCTION "FUNC_MB_poste_standard"(cle text, libelles jsonb) RETURNS text
+LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $$
+  SELECT coalesce(libelles ->> cle, coalesce(cle, 'null') || ' (retiré)') $$;
 
 CREATE OR REPLACE FUNCTION "FUNC_MB_postes_profil"(profil text, sens text DEFAULT NULL)
 RETURNS TABLE (ref text, key text, label text, direction text, standard boolean, ordre integer)
@@ -21,12 +32,13 @@ LANGUAGE sql STABLE ROWS 30 AS $$
     sens
   ) t $$;
 
+-- Nature d'une charge : projet, indispensable (selon le réglage passé en paramètre) ou courante.
 CREATE OR REPLACE FUNCTION "FUNC_MB_nature_charge"(
-  sens text, ref text, est_projet boolean DEFAULT false, marquer_projet boolean DEFAULT true)
-RETURNS text LANGUAGE sql STABLE AS $$
+  sens text, ref text, est_projet boolean, marquer_projet boolean, indispensables jsonb)
+RETURNS text LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $$
   SELECT CASE WHEN sens <> 'charge' THEN NULL
               WHEN est_projet THEN CASE WHEN marquer_projet THEN 'projet' ELSE NULL END
-              WHEN coalesce("M_FUNC_reglage"('bpm.chargesIndispensables'), '[]'::jsonb) ? ref THEN 'indispensable'
+              WHEN indispensables ? ref THEN 'indispensable'
               ELSE 'courante' END $$;
 
 CREATE OR REPLACE FUNCTION "FUNC_MB_statut_echeance"(
@@ -76,10 +88,11 @@ LANGUAGE sql STABLE ROWS 50 AS $$
   )
   SELECT l.id, l."budgetId", l.direction, l.cents, l.reelle, l.choisie, btrim(l.label),
          "FUNC_MB_ref_poste"(l."costCenterId", l."standardCostCenter"),
-         CASE WHEN l."costCenterId" IS NOT NULL THEN c.label ELSE "FUNC_MB_poste_standard"(l."standardCostCenter") END,
+         CASE WHEN l."costCenterId" IS NOT NULL THEN c.label ELSE "FUNC_MB_poste_standard"(l."standardCostCenter", (SELECT "FUNC_MB_libelles_standards"())) END,
          l.projet, b.name,
          "FUNC_MB_nature_charge"(l.direction, "FUNC_MB_ref_poste"(l."costCenterId", l."standardCostCenter"),
-                                 l.projet OR "FUNC_MB_budget_de_projet"(b.role), true)
+                                 l.projet OR "FUNC_MB_budget_de_projet"(b.role), true,
+                                 (SELECT "FUNC_MB_charges_indispensables"()))
   FROM l
   JOIN "MB_budgets" b ON (b.user_id, b.id) = (profil, l."budgetId")
   LEFT JOIN "MB_cost_centers" c ON (c.user_id, c.id) = (profil, l."costCenterId") $$;
@@ -119,7 +132,8 @@ LANGUAGE sql STABLE ROWS 50 AS $$
          x.direction, x.label, x."plannedDate", x."plannedCents", x."realizedDate", x."realizedCents",
          x.settled, x."costCenterId", x."standardCostCenter", x."categoryId", x."taskId",
          x.ref,
-         CASE WHEN portee = 'cycle' THEN "FUNC_MB_nature_charge"(x.direction, x.ref, x.projet, false) END,
+         CASE WHEN portee = 'cycle' THEN "FUNC_MB_nature_charge"(x.direction, x.ref, x.projet, false,
+                                                             (SELECT "FUNC_MB_charges_indispensables"())) END,
          x.kind = 'occurrence' OR x."recurrenceId" IS NOT NULL
            OR CASE WHEN x."entryStatus" IS NOT NULL THEN x."entryStatus" = 'planned'
                    ELSE x.op_status <> 'realized' OR x."carriedFromLineId" IS NOT NULL OR x."closedAt" IS NOT NULL

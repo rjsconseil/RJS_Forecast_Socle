@@ -7,6 +7,12 @@ import { separerFluxReponse } from '../../../../shared/moteur/m_flux.mjs';
 
 export const CHUB_PROTOCOL_VERSION = '1.0.0';
 
+/**
+ * En-tête par lequel un client demande l'enveloppe `compacte` : `donnees` et les métadonnées, sans `vueUtilisateur` ni les
+ * blocs de pilotage qui en sont tirés (seul reste `pilotage['4d'].ecritureEffective`). Sans lui, l'enveloppe est complète.
+ */
+export const CHUB_ENTETE_ENVELOPPE = 'x-chub-enveloppe';
+
 /** Liste fermée des clés techniques (Classe 3) autorisées dans `contexte` (Tome 10 §16 U2). */
 export const CHUB_CONTEXTE_CLES_AUTORISEES = Object.freeze(new Set([
   'requestKey',
@@ -139,13 +145,14 @@ export function createChubBus(routes, catalogue = []) {
   }
 
   /** Enveloppe une réponse back-office brute dans le format normalisé CHUB (Classe 1 + Classe 4). */
-  function projeter(entry, donnees, { ecritureEffective = null } = {}) {
-    const flux = separerFluxReponse(
+  function projeter(entry, donnees, { ecritureEffective = null, compacte = false } = {}) {
+    // Enveloppe compacte : `vueUtilisateur` et les blocs de pilotage redisent `donnees`, ils ne partent pas deux fois.
+    const flux = compacte ? null : separerFluxReponse(
       donnees && typeof donnees === 'object' ? donnees : { valeur: donnees },
       entry.projection ?? null,
     );
     const effet = entry.effet ?? (entry.methode === 'GET' ? 'lecture' : 'mutation');
-    const pilotage = { ...flux.pilotage };
+    const pilotage = { ...flux?.pilotage };
     if (ecritureEffective !== null) {
       const bloc4d = pilotage['4d'] && typeof pilotage['4d'] === 'object' && !Array.isArray(pilotage['4d']) ? pilotage['4d'] : {};
       pilotage['4d'] = { ...bloc4d, ecritureEffective: Boolean(ecritureEffective) };
@@ -158,7 +165,7 @@ export function createChubBus(routes, catalogue = []) {
       exposition: entry.exposition,
       effet,
       transport: entry.transport ?? 'json',
-      vueUtilisateur: flux.vueUtilisateur,
+      ...(flux ? { vueUtilisateur: flux.vueUtilisateur } : {}),
       pilotage,
       donnees,
     };

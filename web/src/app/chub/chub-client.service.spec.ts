@@ -30,6 +30,7 @@ describe('ChubClient et gardes de routage CHUB', () => {
     const req = http.expectOne('/api/chub/demande');
     expect(req.request.method).toBe('POST');
     expect(req.request.context.get(SILENT_WRITE)).toBe(true);
+    expect(req.request.headers.get('x-chub-enveloppe')).toBe('compacte');
     expect(req.request.body).toEqual({ demande: 'CHUB.INTERFACE.RESOUDRE' });
     req.flush({
       protocole: '1.0.0',

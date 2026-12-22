@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import pg from 'pg';
 import { key, makeSocle, makeUser, sqlEssai } from './helpers.mjs';
 
 test('Cadres SQL unifiés (S3b) · présence des cadres uniques et disparition des cadres jumeaux dupliqués', async () => {
@@ -23,6 +24,44 @@ test('Cadres SQL unifiés (S3b) · présence des cadres uniques et disparition d
   for (const supprime of ['FUNC_CL_periodes_bilans', 'FUNC_CL_vie_cadre', 'FUNC_MB_lignes_prevues', 'FUNC_CL_lignes_cloture']) {
     assert.equal(parNom.has(supprime), false, `${supprime} ne doit plus exister (remplacé par le cadre unique)`);
   }
+});
+
+test('Réglages lus une fois par requête · le poste et la nature d’une ligne ne relisent aucun réglage', async () => {
+  const { pgUrl } = await makeSocle();
+
+  // IMMUTABLE : PostgreSQL garantit qu'elles ne dépendent que de leurs paramètres. Relire un réglage à chaque ligne
+  // faisait passer une écriture de 69 à 169 ms avec 300 mouvements dans le mois.
+  const pures = await sqlEssai(pgUrl, `
+    SELECT p.proname AS nom, p.provolatile AS volatilite FROM pg_proc p
+    WHERE p.pronamespace = current_schema()::regnamespace AND p.proname IN ('FUNC_MB_poste_standard', 'FUNC_MB_nature_charge')
+    ORDER BY p.proname`);
+  assert.deepEqual(pures, [{ nom: 'FUNC_MB_nature_charge', volatilite: 'i' }, { nom: 'FUNC_MB_poste_standard', volatilite: 'i' }]);
+
+  // Clé en double : le premier libellé gagne. Libellé manquant ou clé absente : « (retiré) ». Réglage changé dans une
+  // transaction annulée : la base d'essai est reprise par les autres tests.
+  const client = new pg.Client({ connectionString: pgUrl });
+  await client.connect();
+  try {
+    await client.query('BEGIN');
+    await client.query(`UPDATE "M_reglages" SET origine = $1::jsonb WHERE cle = 'budget.centresStandards'`,
+      [JSON.stringify([{ key: 'a', label: 'Premier' }, { key: 'a', label: 'Second' }, { key: 'b' }, { label: 'Sans clé' }])]);
+    await client.query(`DELETE FROM "REG_parameters" WHERE key = 'budget.centresStandards'`);
+    const { rows: [l] } = await client.query(`
+      SELECT "FUNC_MB_poste_standard"('a', r.x) AS a, "FUNC_MB_poste_standard"('b', r.x) AS b,
+             "FUNC_MB_poste_standard"('c', r.x) AS c, "FUNC_MB_poste_standard"(NULL, r.x) AS nul
+      FROM (SELECT "FUNC_MB_libelles_standards"() AS x) r`);
+    assert.deepEqual(l, { a: 'Premier', b: 'b (retiré)', c: 'c (retiré)', nul: 'null (retiré)' });
+  } finally {
+    await client.query('ROLLBACK');
+    await client.end();
+  }
+
+  const [n] = await sqlEssai(pgUrl, `
+    SELECT "FUNC_MB_nature_charge"('charge', 'std:x', false, true, '["std:x"]') AS indispensable,
+           "FUNC_MB_nature_charge"('charge', NULL, false, true, '["std:x"]') AS courante,
+           "FUNC_MB_nature_charge"('charge', 'std:x', true, true, '["std:x"]') AS projet,
+           "FUNC_MB_nature_charge"('income', 'std:x', false, true, '["std:x"]') AS entree`);
+  assert.deepEqual(n, { indispensable: 'indispensable', courante: 'courante', projet: 'projet', entree: null });
 });
 
 test('Cadres SQL unifiés (S3b) · FUNC_CL_cadre_periodes (limites), FUNC_MB_statut_echeance et FUNC_MB_lignes_prevues_cadre (3 portées)', async () => {

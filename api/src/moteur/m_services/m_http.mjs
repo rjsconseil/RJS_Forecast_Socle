@@ -10,7 +10,8 @@ import { createMetricsCollector, resolveTrace } from './m_prometheus.mjs';
 import { familleDeLaRoute, permet } from '../m_reglages/m_droits.mjs';
 import { dansLInterface } from './m_texte/m_contenus.mjs';
 import { AUTH_MODES, authSecret, clientAddress, cookieOf, createSessions, createThrottle, SESSION_COOKIE } from './m_auth.mjs';
-import { createChubBus } from './m_chub_bus.mjs';
+import { CHUB_ENTETE_ENVELOPPE, createChubBus } from './m_chub_bus.mjs';
+import { envoyerJson } from './m_compression.mjs';
 
 /** Adresses réservées à l'administration quand la connexion est exigée (et écriture navigation globale). */
 const ADMIN_PATHS = /^\/api\/(admin|om|_recette)(\/|$)/;
@@ -571,8 +572,7 @@ export function createHttpHandler(socle, {
           instanceId, reqId, traceId: trace.traceId, method: req.method, path: req.url?.split('?')[0], status, durationMs,
         });
       }
-      res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...headers });
-      res.end(JSON.stringify(payload));
+      return envoyerJson(res, status, JSON.stringify(payload), { acceptEncoding: req.headers['accept-encoding'], headers });
     };
     try {
       checkRequest(req);
@@ -670,6 +670,7 @@ export function createHttpHandler(socle, {
       // Transport CHUB #1 — Demandes JSON (lectures, aperçus, mutations, session/auth, runtime, catalogue).
       if (req.method === 'POST' && url.pathname === '/api/chub/demande') {
         chubObs = { transport: 'json', ecritureEffective: false };
+        const compacte = req.headers[CHUB_ENTETE_ENVELOPPE] === 'compacte';
         const rawPayload = await readBody(req);
         if (typeof rawPayload?.demande === 'string') chubObs.demande = rawPayload.demande.trim();
         guardChubAuthGate(rawPayload, ctxFull);
@@ -699,7 +700,7 @@ export function createHttpHandler(socle, {
           chubObs.ecritureEffective = ecritureEffective;
           return send(
             out.status ?? 200,
-            chubBus.projeter(entry, out.payload, { ecritureEffective }),
+            chubBus.projeter(entry, out.payload, { ecritureEffective, compacte }),
             {
               'x-chub-effect': effet,
               'x-chub-written': ecritureEffective ? '1' : '0',
@@ -711,7 +712,7 @@ export function createHttpHandler(socle, {
           const runtimeData = await readRuntime(ctxFull, ctx);
           return send(
             200,
-            chubBus.projeter(entry, runtimeData, { ecritureEffective: false }),
+            chubBus.projeter(entry, runtimeData, { ecritureEffective: false, compacte }),
             { 'x-chub-effect': 'lecture', 'x-chub-written': '0' },
           );
         }
@@ -719,7 +720,7 @@ export function createHttpHandler(socle, {
           guard('GET', '/api/chub/catalogue', ctxFull);
           return send(
             200,
-            chubBus.projeter(entry, chubBus.cataloguePublic(), { ecritureEffective: false }),
+            chubBus.projeter(entry, chubBus.cataloguePublic(), { ecritureEffective: false, compacte }),
             { 'x-chub-effect': 'lecture', 'x-chub-written': '0' },
           );
         }
@@ -742,7 +743,7 @@ export function createHttpHandler(socle, {
         chubObs.ecritureEffective = ecritureEffective;
         return send(
           status,
-          chubBus.projeter(entry, result, { ecritureEffective }),
+          chubBus.projeter(entry, result, { ecritureEffective, compacte }),
           { 'x-chub-effect': effet, 'x-chub-written': ecritureEffective ? '1' : '0' },
         );
       }
@@ -809,11 +810,11 @@ export function createHttpHandler(socle, {
         res.writeHead(200, { 'content-type': result.__type, 'content-disposition': `attachment; filename="${result.__download}"`, 'cache-control': 'no-store' });
         return res.end(result.__body);
       }
-      send(status, result ?? null);
+      return send(status, result ?? null);
     } catch (err) {
       if (err instanceof DomainError) return send(ERROR_HTTP[err.code] ?? 400, { error: err.toJSON() });
       logEvent('error', 'http.unhandled_error', { reqId, method: req.method, url: req.url, message: err instanceof Error ? err.message : String(err) });
-      send(500, { error: { code: 'INTERNAL', message: 'Erreur interne inattendue.' } });
+      return send(500, { error: { code: 'INTERNAL', message: 'Erreur interne inattendue.' } });
     }
   }
 

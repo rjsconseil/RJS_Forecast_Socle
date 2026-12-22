@@ -8,6 +8,8 @@ export const SILENT_WRITE = new HttpContextToken<boolean>(() => false);
 /** Préfixe canonique unique des transports CHUB côté navigateur (seul fichier autorisé à porter `/api/chub/*`). */
 export const CHUB_URL_PREFIX = '/api/chub/';
 export const CHUB_DEMANDE_URL = '/api/chub/demande';
+/** Le site ne lit que `donnees` : il demande l'enveloppe sans la copie des mêmes données en `vueUtilisateur` et `pilotage`. */
+export const CHUB_ENTETES = { 'x-chub-enveloppe': 'compacte' } as const;
 export const estUrlChub = (url: string): boolean => url.startsWith(CHUB_URL_PREFIX);
 import {
   CHUB_CONTRATS,
@@ -64,7 +66,8 @@ export interface ChubReponse<T = unknown> {
   exposition: string;
   effet?: ChubEffet;
   transport?: ChubTransport;
-  vueUtilisateur: Record<string, unknown>;
+  /** Absente de l'enveloppe compacte, que le site demande : lire `donnees`. */
+  vueUtilisateur?: Record<string, unknown>;
   pilotage: ChubFluxPilotage;
   donnees: T;
 }
@@ -197,7 +200,7 @@ export class ChubClient {
     const cleanContexte = nettoyerEntree(contexte) as ChubContexte | undefined;
     const effetConnu = this.effetsConnus.get(demande);
     const silent = options?.silent ?? (effetConnu === 'lecture' || effetConnu === 'apercu' || estDemandeSansEcriture(demande));
-    const httpOptions = silent ? { context: new HttpContext().set(SILENT_WRITE, true) } : {};
+    const httpOptions = { headers: CHUB_ENTETES, ...(silent ? { context: new HttpContext().set(SILENT_WRITE, true) } : {}) };
     try {
       const res = await firstValueFrom(
         this.http.post<ChubReponse<T>>(

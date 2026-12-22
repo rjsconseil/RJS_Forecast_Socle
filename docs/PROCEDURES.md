@@ -79,6 +79,9 @@ Une procédure ne reçoit pas les réglages du site du JavaScript : elle les lit
 
 - **Réglages** : `"M_FUNC_reglage_entier"(clé, profil)`, `_nombre`, `_texte`, `_booleen` (et `"M_FUNC_reglage"` en jsonb),
   résolus dans l'ordre `REG_profile_parameters` → `REG_parameters` → `M_reglages`.
+- **Un réglage se lit une fois par requête, jamais une fois par ligne** : la fonction appelée sur chaque ligne est
+  `IMMUTABLE` et reçoit le réglage déjà lu, écrit `(SELECT "FUNC_…_reglage"())` dans l'appel. PostgreSQL ne l'évalue
+  alors qu'une fois. Exemple : `"FUNC_MB_nature_charge"(…, (SELECT "FUNC_MB_charges_indispensables"()))`.
 - **Formules de Réglages** : pré-compilées via les macros `@formule` / `@somme` / `@somme_filtre` dans `M_traitements`,
   ou évaluées ponctuellement par `"M_FUNC_calcul"(clé, noms, valeurs)` depuis `M_formules`.
 

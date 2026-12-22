@@ -1365,19 +1365,20 @@ Je recommande que « Revenir à l’interface standard » lève explicitement le
 
 ### 19.4 Garder des lectures rapides avec un seul point d’entrée (`[Vérifié]` · Lot 5 P6)
 
-**Mesures réelles p50 / p95 par intention CHUB (`npm run chub:bench` · 30 itérations à chaud via `POST /api/chub/demande` sur PostgreSQL isolé).** Les cinq lectures les plus larges ainsi que les deux lectures UX de détail et de traçabilité restent toutes sous **8 ms à la médiane (p50)** et sous **11 ms au 95ᵉ centile (p95)** :
+**Mesures réelles p50 / p95 par intention CHUB (`npm run chub:bench` · 30 itérations à chaud via `POST /api/chub/demande` sur PostgreSQL isolé, conteneur de 4 cœurs, 22 décembre 2026).** Les mesures d'avant cette date portaient sur un jeu d'essai refusé en grande partie ; le banc s'arrête désormais à la première demande refusée.
 
-| Intention CHUB | Lots SQL | Lecture à froid | **p50 (chaud)** | **p95 (chaud)** | Volume JSON |
-|---|---:|---:|---:|---:|---:|
-| `CHUB.PILOTAGE.METEO.LIRE` | 29 | 87,6 ms | **7,8 ms** | **10,5 ms** | 11,9 Ko |
-| `CHUB.PILOTAGE.GESTION_VIE.LIRE` | 24 | 45,9 ms | **4,4 ms** | **5,3 ms** | 13,6 Ko |
-| `CHUB.PILOTAGE.TABLEAU_BORD.LIRE` | 14 | 34,8 ms | **2,2 ms** | **3,0 ms** | 49,5 Ko |
-| `CHUB.MOUVEMENTS.REGLEMENTS_PAR_CYCLE.LIRE` | 13 | 40,3 ms | **1,3 ms** | **1,7 ms** | 3,7 Ko |
-| `CHUB.CLOTURE.PARCOURS.LIRE` | 12 | 64,6 ms | **1,6 ms** | **2,2 ms** | 12,5 Ko |
-| `CHUB.PILOTAGE.CHIFFRE.LIRE` | 13 | 18,8 ms | **0,7 ms** | **1,0 ms** | 4,4 Ko |
-| `CHUB.MOUVEMENTS.LIGNE.DETAIL` | 7 | 15,9 ms | **0,5 ms** | **0,8 ms** | 3,7 Ko |
+| Intention CHUB | Lots SQL | Lecture à froid | **p50 (chaud)** | **p95 (chaud)** | Enveloppe compacte | Compressée |
+|---|---:|---:|---:|---:|---:|---:|
+| `CHUB.REGLAGES.BOOTSTRAP.LIRE` | 0 | 60,1 ms | **24,2 ms** | **28,7 ms** | 481,4 Ko | 125,1 Ko |
+| `CHUB.PILOTAGE.METEO.LIRE` | 29 | 139,0 ms | **36,4 ms** | **50,3 ms** | 14,0 Ko | 3,9 Ko |
+| `CHUB.PILOTAGE.GESTION_VIE.LIRE` | 24 | 68,9 ms | **14,3 ms** | **18,0 ms** | 18,3 Ko | 4,4 Ko |
+| `CHUB.PILOTAGE.TABLEAU_BORD.LIRE` | 14 | 57,4 ms | **5,3 ms** | **8,9 ms** | 65,7 Ko | 8,2 Ko |
+| `CHUB.MOUVEMENTS.REGLEMENTS_PAR_CYCLE.LIRE` | 13 | 52,3 ms | **5,0 ms** | **7,0 ms** | 3,8 Ko | 1,2 Ko |
+| `CHUB.CLOTURE.PARCOURS.LIRE` | 12 | 58,9 ms | **5,4 ms** | **8,1 ms** | 16,2 Ko | 4,5 Ko |
+| `CHUB.PILOTAGE.CHIFFRE.LIRE` | 13 | 50,3 ms | **3,7 ms** | **4,4 ms** | 7,3 Ko | 2,0 Ko |
+| `CHUB.MOUVEMENTS.LIGNE.DETAIL` | 7 | 36,5 ms | **2,4 ms** | **4,7 ms** | 3,8 Ko | 1,5 Ko |
 
-Sur la campagne de peuplement du banc (`19 commits`), `planRelecture` a exécuté **17 relectures sélectives**, épargnant **236 lots SQL** sans recalcul inutile.
+Une écriture prend 78 ms (médiane) quand le mois compte 20 mouvements et 102 ms quand il en compte 300, soit 1,3 fois plus. `npm run chub:bench -- --verifier`, lancé par les contrôles GitHub, échoue si cette croissance dépasse 2,5, si le démarrage dépasse 550 000 octets avant compression ou si une durée sort des limites écrites dans [`bench-chub.mjs`](../../scripts/bench-chub.mjs).
 
 **Contrôle de justesse automatisé (`[En place]` · [`plan-relecture-equivalence.test.mjs`](../../api/test/plan-relecture-equivalence.test.mjs)).** La suite compare bit-à-bit 10 lectures CHUB complètes (`dashboard`, `summary`, `life-management`, `meteo`, `register`, `bilans`, `closing`, `projects`, `patrimoine`, `goals`) entre un serveur vivant (relecture sélective active) et une instance froide ouverte sur la même base PostgreSQL, sur les **5 scénarios exigés** : mutation locale, changement de jour (`SOCLE_TODAY`), modification d’un paramètre global (`REG_parameters`), clôture de période (`M_snapshots`/`M_snapshot_items` figé + ouvert) et changement de profil (`User A ↔ User B`). **70 comparaisons complètes concordantes, 0 divergence.**
 

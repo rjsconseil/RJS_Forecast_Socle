@@ -3,6 +3,13 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Socle — Réponses allégées et écritures plus rapides — 22 décembre 2026
+
+- Une écriture ne ralentit presque plus avec le nombre de mouvements du mois : 189 → 87 ms avec 300 mouvements. Deux réglages (libellés des postes standard et charges indispensables) étaient relus et décodés à chaque ligne des bilans et de la clôture ; ils sont lus une fois par requête. Aucune valeur ne change.
+- Le site ne reçoit plus les mêmes données deux fois : il demande une enveloppe CHUB compacte (`x-chub-enveloppe: compacte`). Les réglages de démarrage passent de 963 à 481 Ko. Un client qui n'envoie pas cet en-tête reçoit l'enveloppe complète, inchangée.
+- Les réponses JSON d'au moins 1 Ko sont compressées en brotli ou gzip selon ce que le navigateur accepte : 125 Ko pour les réglages de démarrage.
+- `chub:bench` s'arrête quand une demande de son jeu d'essai est refusée (il mesurait une base presque vide), mesure aussi le poids compressé et le coût d'une écriture, et vérifie des limites dans les contrôles GitHub.
+
 ## Socle — Achats de projet dans le solde prévu à la clôture — 22 décembre 2026
 
 - Le solde prévu compte les achats et entrées de projet déjà saisis, financés par le cycle et pas encore réglés, dans le cycle de leur date prévue. Avant, un achat saisi n'y entrait qu'une fois payé. Les achats financés par le patrimoine, ceux d'un projet sans enveloppe et les enveloppes n'y entrent pas.
