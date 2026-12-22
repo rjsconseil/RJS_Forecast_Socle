@@ -4,3 +4,8 @@
 .posting-title { display: grid; gap: 6px; }.posting-title > span { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }.posting-title strong { font-size: 16px; font-variant-numeric: tabular-nums; }
 ol { list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 12px 0; margin: 6px 0; border-block: 1px solid var(--line); } li { display: grid; align-content: start; gap: 4px; min-width: 0; overflow-wrap: anywhere; font-size: 12px; } small, li > span { color: var(--muted); font-size: 11px; }.posting-destination { border-left: 1px solid var(--line); padding-left: 8px; } p { font-size: 12px; line-height: 1.6; color: var(--muted); margin: 8px 0 0; }.posting-origin { color: var(--c-text, var(--ink)); }
 @container (max-width: 400px) { ol { grid-template-columns: minmax(0, 1fr); gap: 12px; } li { grid-template-columns: 1fr 1fr; } li > span { grid-column: 1 / -1; } .posting-destination { border-left: none; padding-left: 0; } }
+.posting-axes { display: grid; gap: 6px; margin: 10px 0 0; padding: 0; font-size: 12px; }
+.posting-axes > div { display: grid; grid-template-columns: minmax(90px, auto) minmax(0, 1fr); gap: 8px; align-items: baseline; }
+.posting-axes dt { color: var(--muted); font-weight: 600; }
+.posting-axes dd { margin: 0; display: grid; gap: 2px; color: var(--c-text, var(--ink)); font-variant-numeric: tabular-nums; }
+.posting-anchor { font-size: 11px; color: var(--muted); }

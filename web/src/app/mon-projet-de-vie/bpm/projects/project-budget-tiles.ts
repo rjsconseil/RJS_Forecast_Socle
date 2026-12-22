@@ -79,11 +79,25 @@ export function projectBudgetTiles(b: NonNullable<BpmProjectDetail['budget']>): 
       label: FUNDING.remaining,
       value: b.regime ? cents(b.remainingCents) : '—',
       amountCents: b.remainingCents,
+      valueState: !b.regime ? 'unknown' : b.remainingCents === 0 ? 'zero' : 'ok',
       tone: b.remainingCents === null ? null : b.remainingCents < 0 ? 'danger' : 'success',
       note: b.regime
         ? texteDuSite('libelle.bpm.project-budget-tiles.enveloppe-regle-sur-lenveloppe')
         : texteDuSite('libelle.bpm.project-budget-tiles.attribuez-une-enveloppe-pour-suivre-le'),
     },
+    ...(b.regime
+      ? [
+          {
+            id: 'available',
+            label: FUNDING.toShare,
+            value: cents(b.availableCents),
+            amountCents: b.availableCents,
+            valueState: (b.availableCents === null ? 'unknown' : b.availableCents === 0 ? 'zero' : 'ok') as 'unknown' | 'zero' | 'ok',
+            tone: (b.availableCents === null ? null : b.availableCents < 0 ? 'danger' : 'accent') as 'danger' | 'accent' | null,
+            note: texteDuSite('libelle.bpm.project-budget-tiles.disponible-a-repartir-aide'),
+          },
+        ]
+      : []),
     {
       id: 'toPay',
       label: FUNDING.toPay,

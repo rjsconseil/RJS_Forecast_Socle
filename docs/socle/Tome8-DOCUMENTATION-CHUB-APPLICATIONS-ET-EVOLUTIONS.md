@@ -49,7 +49,9 @@ L'audit du dépôt a identifié exactement **7 points encore centrés sur une se
 ### 2.1 Règle de frontière souveraine
 Les **5 applications autonomes** attachées aux 5 sections (*Mon quotidien* `/mon-quotidien`, *Mes projets PRINCE2* `/mes-projets`, *Mon budget* `/mon-budget`, *Mon patrimoine* `/mon-patrimoine`, *Mes cycles* `/mes-cycles`) sont **strictement hors périmètre du socle**. Leurs modèles internes, leurs 18+ tables `AA_<SEC>_*`, leurs réglages `aa.<app>.*` et même leur vocabulaire spécialisé (tel que PRINCE2 en anglais pour `/mes-projets`) ne doivent **jamais** être harmonisés de force pour ressembler au socle ou à `BPM`.
 
-En revanche, **le socle constitue leur rampe de démarrage officielle** : la responsabilité du socle s'arrête à offrir un **contrat propre d'Entrées** (ce que chaque application autonome peut consommer en sécurité pour démarrer) et un **contrat encadré de Sorties** (ce qu'elle peut restituer au socle sans briser l'isolation `P1`–`P6`).
+En revanche, **le socle constitue leur rampe de démarrage officielle** : la responsabilité du socle s'arrête à offrir un **contrat propre d'Entrées** (ce que chaque application autonome peut consommer en sécurité pour démarrer) et un **contrat encadré de Sorties** (ce qu'elle peut restituer au socle sans briser l'isolation `P1`–`P6`). **Règle d'alignement Tome 10 (§19.1 & §20.2 · `[En place]`)** : l'ensemble des lectures et commandes réseau des applications autonomes, y compris celles portant sur leurs propres collections `AA_<SEC>_*`, transite désormais par le bus unique **`CHUB`** (`CHUB.AA.*`), sans modifier leur isolation propriétaire interne (`application-isolation.test.mjs`).
+
+> **Statut qualifié des capacités `53/55` et `70/71` (§17.2)** : la clôture directe (`53/55`, `CHUB.CLOTURE.DIRECTE.EXECUTER`) est protégée par la garde de cohérence serveur `closing.assertDirectClosureCoherence` (Lot 1) tout en gardant la clôture guidée comme parcours de référence dans *Mon projet de vie* ; les branches de vie (`70/71`, `CHUB.PROJETS.BRANCHES_VIE.*`) demeurent rattachées à l'unique composition active `CL_bpm_compositions` afin d'écarter toute double prise en compte. Les 5 propositions métier **`A`–`E`** ci-dessous restent volontairement distinctes et en attente d'arbitrage produit (`P7.2`).
 
 ```mermaid
 flowchart LR
@@ -143,7 +145,7 @@ Sur cinq sujets précis, la modélisation actuelle de `BPM` / `Financement` / `P
 | --- | --- | --- | --- |
 | Cas d'usage | Même métier `BPM`, nouvel habitacle / parcours | Nouveau métier capitalisant sur `N2` + `M_` | Métier spécialisé/pro prolongeant une section |
 | Stockage SQL | 0 nouvelle table | Tables propres `<APP>_*` + `M_*` | Tables isolées `AA_<SEC>_*` |
-| Passage par `CHUB` | 100 % des 85 demandes existantes | Demandes `CHUB.<APP>.*` | Hors `CHUB` (jonction E/S §2.2) |
+| Passage par `CHUB` | 100 % des 216 demandes existantes | Demandes `CHUB.<APP>.*` | 100 % via `CHUB.AA.*` (isolation propriétaire conservée, §2.1) |
 | Impact sur le socle | Nul (1 SQL `M_PROC_activer_interface`) | Additif après desserrage des 7 couplages §1.3 | Nul (code interne non harmonisé) |
 
 ## Annexe D — Synthèse comparée des 5 Propositions d'Évolution (`A` → `E`)

@@ -407,3 +407,45 @@ a.metric-tile:focus-visible {
 .metric-tile[data-symbol='expense'] .metric-arrow {
   transform: rotate(180deg);
 }
+
+/* Distinction visuelle des 3 états (inconnu, zéro, calcul impossible) et accès à la traçabilité du chiffre. */
+.metric-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ecart-8);
+}
+.metric-trace-btn {
+  display: inline-grid;
+  place-items: center;
+  inline-size: var(--dim-24);
+  block-size: var(--dim-24);
+  padding: 0;
+  border: var(--trait-1) solid var(--card-border);
+  border-radius: var(--rayon-999);
+  background: transparent;
+  color: var(--muted);
+  font-size: scaled(var(--fs-xs));
+  font-weight: var(--fw-bold);
+  cursor: pointer;
+}
+.metric-trace-btn:hover {
+  border-color: var(--app-accent);
+  color: var(--app-accent);
+}
+.metric-trace-btn:focus-visible {
+  outline: var(--trait-3) solid var(--app-accent);
+  outline-offset: var(--decalage-2);
+}
+.metric-value[data-value-state='unknown'] {
+  color: var(--muted);
+  font-style: italic;
+}
+.metric-value[data-value-state='unavailable'] {
+  color: var(--status-warning);
+  font-style: italic;
+}
+.metric-value[data-value-state='zero'] {
+  color: var(--ink);
+  font-style: normal;
+}

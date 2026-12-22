@@ -135,7 +135,33 @@
               <label>{{ 'libelle.budget.operation.date-de-validation-et-dimputation' | texte }}<input type="date" name="accountingDate" [(ngModel)]="accountingDate" [min]="realDate()" /></label>
             </div>
             <p class="bpm-help">{{ 'aide.ligne.imputation' | texte }}</p>
-            <bpm-posting-impact [source]="fundingSource() || v.project.fundingSource || 'cycle'" [direction]="v.line.direction" [amountCents]="postingAmount(v.line)" [announced]="v.line.plannedDate" [paid]="realDate()" [accounting]="accountingDate()" [anchorDay]="v.context.cycleAnchorDay" [validated]="true" [project]="v.project.name" [task]="v.project.taskTitle ?? ''" />
+            <bpm-posting-impact
+              [source]="fundingSource() || v.project.fundingSource || 'cycle'"
+              [direction]="v.line.direction"
+              [amountCents]="postingAmount(v.line)"
+              [announced]="v.line.plannedDate"
+              [paid]="realDate()"
+              [accounting]="accountingDate()"
+              [anchorDay]="v.context.cycleAnchorDay"
+              [validated]="true"
+              [project]="v.project.name"
+              [task]="v.project.taskTitle ?? ''"
+              [taskShareCents]="v.project.taskShareCents ?? null"
+              [taskRemainingCents]="v.project.taskRemainingCents ?? null"
+              [envelopeRemainingCents]="v.project.envelopeRemainingCents ?? null"
+              [envelopeAvailableCents]="v.project.envelopeAvailableCents ?? null"
+            />
+          } @else {
+            <bpm-posting-impact
+              source="cycle"
+              [direction]="v.line.direction"
+              [amountCents]="postingAmount(v.line)"
+              [announced]="v.line.plannedDate"
+              [paid]="realDate()"
+              [accounting]="realDate()"
+              [anchorDay]="v.context.cycleAnchorDay"
+              [validated]="true"
+            />
           }
           @for (w of settleWarnings(v); track w) {
             <p class="bpm-feedback is-warning" role="status">{{ w }}</p>

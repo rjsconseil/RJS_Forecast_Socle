@@ -21799,6 +21799,146 @@
       "cle": "libelle.site.account-chip.type-et-changer",
       "famille": "Libellés : autres écrans",
       "texte": "{prefixe}Changer d’utilisateur"
+    },
+    {
+      "cle": "libelle.bpm.posting-impact.resume-trois-axes",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Conséquences à la validation"
+    },
+    {
+      "cle": "libelle.bpm.posting-impact.axe-cycle",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Cycle"
+    },
+    {
+      "cle": "libelle.bpm.posting-impact.axe-cycle-hors",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Hors cycle · aucun montant imputé sur le cycle"
+    },
+    {
+      "cle": "libelle.bpm.posting-impact.axe-cycle-impute",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Cycle {cycle} · {effet}"
+    },
+    {
+      "cle": "libelle.bpm.posting-impact.axe-cycle-trace",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Trace du paiement sur {trace} (sans imputation) · imputation sur {cycle}"
+    },
+    {
+      "cle": "libelle.bpm.posting-impact.axe-cycle-date",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Imputation sur le cycle de cette date"
+    },
+    {
+      "cle": "libelle.bpm.posting-impact.axe-tache",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Tâche et enveloppe"
+    },
+    {
+      "cle": "libelle.bpm.posting-impact.axe-tache-detail",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Part de la tâche : {part} · disponible sur la tâche : {disponible}"
+    },
+    {
+      "cle": "libelle.bpm.posting-impact.axe-enveloppe-reste",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Non réglé de l’enveloppe : {reste}"
+    },
+    {
+      "cle": "libelle.bpm.posting-impact.axe-patrimoine",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Patrimoine"
+    },
+    {
+      "cle": "libelle.bpm.posting-impact.axe-patrimoine-direct",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Imputation directe sur le stock de patrimoine."
+    },
+    {
+      "cle": "libelle.bpm.posting-impact.axe-patrimoine-cloture",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Aucun prélèvement direct · le résultat entrera au patrimoine à la clôture du cycle."
+    },
+    {
+      "cle": "libelle.bpm.posting-impact.cycle-decale",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Cycle ancré le {jour} : chaque date est rattachée à son cycle réel."
+    },
+    {
+      "cle": "libelle.bpm.project-budget-tiles.disponible-a-repartir-aide",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Part de l’enveloppe libre à répartir sur les tâches (distincte du non réglé et de la trésorerie de tâche)."
+    },
+    {
+      "cle": "libelle.site.metric-tiles.comprendre-ce-chiffre",
+      "famille": "Libellés : communs",
+      "texte": "Comprendre ce chiffre"
+    },
+    {
+      "cle": "libelle.bpm.figure-trace.titre",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Origine du chiffre"
+    },
+    {
+      "cle": "libelle.bpm.figure-trace.statut-fige",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Valeur figée à la clôture du {date} (non recalculée)."
+    },
+    {
+      "cle": "libelle.bpm.figure-trace.statut-vivant",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Calcul vivant depuis les faits enregistrés."
+    },
+    {
+      "cle": "libelle.bpm.figure-trace.etat-calcul-impossible",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Calcul impossible pour ce contexte"
+    },
+    {
+      "cle": "libelle.bpm.figure-trace.etat-zero",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Valeur constatée égale à zéro"
+    },
+    {
+      "cle": "libelle.bpm.figure-trace.voir-les-faits",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Ouvrir les faits sources"
+    },
+    {
+      "cle": "libelle.bpm.figure-trace.contexte-conserve",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "La période et vos filtres sont conservés au retour."
+    },
+    {
+      "cle": "libelle.mpv.quotidien.comprendre-chiffre",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Comprendre le chiffre {nom}"
+    },
+    {
+      "cle": "libelle.mpv.quotidien.acces-rapides",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Accès rapides"
+    },
+    {
+      "cle": "libelle.mpv.quotidien.voir-revenus",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Entrées du cycle"
+    },
+    {
+      "cle": "libelle.mpv.quotidien.voir-echeances-dues",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Échéances à régler"
+    },
+    {
+      "cle": "libelle.mpv.quotidien.voir-plafonds",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Plafonds"
+    },
+    {
+      "cle": "libelle.mpv.quotidien.voir-budget-recurrent",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Séries récurrentes"
     }
   ]
 }

@@ -1,6 +1,8 @@
 # Forecast · Le moteur et CHUB, de la base de données au geste utilisateur
 
-**Tome 10 · Édition de synthèse GPT** · 22 décembre 2026 · Référence locale `5710634` · Moteur `3.0.0` · Protocole CHUB `1.0.0`
+**Tome 10 · Édition 2.0 (Alignement intégral 100 % CHUB livré — Lots 1 à 5)** · 22 décembre 2026 · Moteur `3.0.0` · Protocole CHUB `1.0.0` · **216 demandes CHUB (100 %)** · **7 portes CI bloquantes actives**
+
+> **Suivi d'alignement livré (Lots 1–5 · PR #259 → #263)** : **100 % des lectures ET commandes applicatives de Forecast** (205 routes modules `N0`–`N3` + 9 cibles HTTP spéciales + 2 alias à clé fixe = **216 demandes**) passent désormais exclusivement par **CHUB** (`POST /api/chub/demande`, `GET /api/chub/flux`, `POST /api/chub/telecharger`). Les routes HTTP directes historiques sont **fermées en exploitation (`404 horsChub: true`)** ; les uniformisations **U1–U6**, l'unification `PT_life_goals`, la numérotation `M1`–`M5`, le drapeau `SY_` `technique: true`, les ouvertures UX MPV (§17), le banc de mesure p50/p95 et la preuve d'équivalence `planRelecture` (§19.4) sont **en place et certifiés**. Les 5 arbitrages métier `A`–`E` (§20.3) restent volontairement distincts.
 
 > **Comment un achat de 60 € peut-il produire un résultat de cycle de −60 € dans un cas, de 0 € dans l’autre, et conduire au même patrimoine après clôture ?** Parce que Forecast distingue la date du paiement, la décision d’imputation, la source de financement et le moment où un résultat devient du patrimoine. On peut suivre ces quatre informations depuis un bouton jusqu’à PostgreSQL, puis les retrouver dans les chiffres affichés.
 
@@ -539,7 +541,7 @@ Les numéros reproduisent `flows` du catalogue commun. Chaque ligne indique auss
 
 **`M_`** garde les capacités générales, leurs catalogues, les enveloppes, les cycles et les instantanés. **`SY_`** porte l’identité, les justificatifs et les reçus. **`REG_`** porte les surcharges, les droits, les captures et le journal des réglages. **`FN_`** porte les règles et résultats spécialisés du financement. Parmi les objets de ce dernier ensemble figurent `FN_envelope_rules` et les tables `FN_res_*`. Les enveloppes elles-mêmes résident dans `M_envelopes`.
 
-Une zone peut donc avoir un rôle essentiel sans posséder une liste de collections métier dans `sections.json`. FN en est l’exemple. Dans cette révision, SY a un ton nul et un rôle système sans porter explicitement le même indicateur `technique: true` que M, REG et FN. Déduire toute la carte d’un seul indicateur ferait perdre une partie du modèle.
+Une zone peut donc avoir un rôle essentiel sans posséder une liste de collections métier dans `sections.json`. FN en est l’exemple. Depuis l'alignement Lot 1, les quatre zones techniques (`M`, `SY`, `REG`, `FN`) portent toutes explicitement `technique: true` dans `shared/sections.json`, garantissant une lecture uniforme de la carte technique.
 
 **Convention de lecture.** Les objets moteur commencent par `M_`, y compris `M_FUNC_*`, `M_PROC_*`, `M_VIEW_*` et `M_TRIG_*`. Les fichiers du moteur portent `m_`. Les objets spécialisés commencent par la sorte puis le domaine, par exemple `FUNC_FN_reglements`, `PROC_MP_reglements_cycles` et `VIEW_PT_objectifs`. Les tables de faits commencent par leur préfixe. Le schéma PostgreSQL courant porte ces noms.
 
@@ -652,7 +654,7 @@ L’écran doit pouvoir expliquer ce qui a changé entre deux projections. A-t-o
 4. L’interface résout la cible sémantique « bilans » avec le [registre du site](../../web/src/app/platform/applications.ts). Un lien projet peut transporter `coreProjectId` et un lien mouvement l’identité de la ligne. Sans résolution, la coque retombe sur l’accueil prévu. Les paramètres explicitement présents dans le lien prévalent sur ceux de la cible résolue.
 5. Les [gardes de routage](../../web/src/app/chub/chub-route.guard.ts) peuvent rediriger un accès à une interface inactive ou à une vue de recette désactivée. L’API garde le dernier mot sur les droits de lire et de modifier.
 
-**Piège de nommage.** Dans la réponse HTTP, `activeId` est entier et `active` est le code texte. Dans le service Angular, `activeId()` contient le code et `activeNumericId()` le nombre. Comparer le premier à `2` peut donner une fausse conclusion. Un contrat stable devrait nommer séparément `interfaceId` et `interfaceCode` côté client.
+**Nommage stabilisé (U6 · `[En place]`).** Dans la réponse HTTP et dans le service Angular [`ChubInterfaceService`](../../web/src/app/core/chub-interface.ts), les deux identités sont explicitement séparées : `interfaceId()` porte l'identifiant entier (`1`, `2`, …) et `interfaceCode()` porte le code texte (`'bpm-astra'`, `'mon-projet-de-vie'`), en plus des accesseurs rétrocompatibles.
 
 **Bascule contrôlée.** `CHUB.INTERFACE.CONFIGURER` et `CHUB.INTERFACE.REINITIALISER` visent le paramètre fixe `chub.interfaceActive`. Le changement de paramètre peut générer dans la même transaction un appel à `M_PROC_activer_interface`. Le champ `origin` explique la source retenue. Pour vérifier une bascule, observer le résultat de la commande, relire la résolution et ouvrir une adresse neutre. Un simple succès HTTP ne démontre pas qu’un ancien choix en base a disparu.
 
@@ -662,7 +664,7 @@ L’écran doit pouvoir expliquer ce qui a changé entre deux projections. A-t-o
 
 **Circuit métier.** Le serveur dispose de `POST /api/chub/demande`, de `GET /api/chub/catalogue` et de la résolution d’interface. Le catalogue lie exactement 82 demandes BPM aux 82 routes correspondantes et ajoute trois demandes d’administration. Une demande logique de lecture peut donc voyager dans un POST.
 
-**État de l’intégration.** La [connexion BPM](../../web/src/app/platform/connexion/api.service.ts) utilise encore les routes `/api/bpm/*`. Le [client CHUB](../../web/src/app/chub/chub-client.service.ts) est défini et testé. La recherche d’utilisations de `ChubClient` dans les sources Angular hors tests n’a trouvé que sa déclaration. En revanche, `ChubInterfaceService` intervient bien dans la sélection de l’interface. La bascule intégrale des lectures reste à réaliser. Une transition partielle laisserait la règle d’architecture non satisfaite. La logique de traitement derrière les deux accès peut déjà être comparée.
+**État de l’intégration (`[En place]` · 100 % CHUB).** L’intégralité du navigateur (`Mon projet de vie`, `BPM-Astra`, les 5 applications autonomes, les réglages, l’administration, le calendrier, le noyau, l’authentification, les téléchargements OM et les abonnements SSE) transite désormais exclusivement par [`ChubClient`](../../web/src/app/chub/chub-client.service.ts) et ses 5 primitives (`lire`, `apercevoir`, `executer`, `abonnerFlux`, `telecharger`), typées depuis [`chub-contrats.gen.ts`](../../web/src/app/chub/chub-contrats.gen.ts) (**216 demandes**). Les routes HTTP directes historiques sont **fermées côté serveur** (`404 NOT_FOUND`, `horsChub: true`) et **0 appel direct** (`HttpClient`, `EventSource`, `fetch`, `XMLHttpRequest`, littéral `/api/`) n’est toléré hors `web/src/app/chub/` (Porte CI #2 bloquante sur 553 fichiers front).
 
 **Circuit des services communs.** Le noyau d’identité, les réglages, les projets et tâches, le calendrier, la navigation et le temps réel répondent à des besoins partagés par les applications. Ils ne passent pas tous par la liste des 85 demandes. D’autres routes d’administration, d’inspection, de financement et d’applications autonomes existent également.
 
@@ -1131,7 +1133,11 @@ Le catalogue étiquette **60** demandes communes à MPV et Astra, **5** Astra, *
 | 58, 59, 61 · cap et provisions | Expliquer le passage d’une ambition à l’effort requis, puis la différence avec un mouvement réellement enregistré |
 | 70, 71 · branches de vie | Établir d’abord la relation à l’unique composition active. Expliciter le résultat d’une création et écarter toute double prise en compte |
 
-**Preuve d’ouverture.** Pour chaque fonction, consigner l’adresse utilisable, le profil autorisé, le geste de départ, la demande CHUB capturée, les conséquences visibles et le test de retour. Une route enregistrée, une méthode de service et un bouton accessible sont trois preuves différentes.
+**Preuve d’ouverture (`[En place]` · Lot 5 P5).**
+- **Fiche de confirmation 3 axes avant validation (`P5.1a`)** : [`BpmPostingImpact`](../../web/src/app/mon-projet-de-vie/bpm/ui/posting-impact.ts) est rendu dans [`line-detail.html`](../../web/src/app/mon-projet-de-vie/bpm/ui/line-detail.html) pour **toutes les lignes réglables** (budget de vie comme projets), avec synthèse serveur sans calcul client sur les 3 axes (**Cycle** + trace de paiement si cycle décalé ou reporté `8, 11, 12`, **Tâche & enveloppe** via `reads-register.mjs`, **Patrimoine** direct vs clôture). Vérifié par [`posting-impact.spec.ts`](../../web/src/app/mon-projet-de-vie/bpm/ui/posting-impact.spec.ts).
+- **Distinction des 3 soldes & 3 états (`P5.1b`)** : [`projectBudgetTiles`](../../web/src/app/mon-projet-de-vie/bpm/projects/project-budget-tiles.ts) expose désormais une tuile dédiée `available` (*À répartir entre les tâches* = `availableCents`) distincte du *Non réglé de l'enveloppe* (`remainingCents`) et de la trésorerie de tâche ; [`MetricTilesComponent`](../../web/src/app/shared/metric-tiles.component.ts) distingue visuellement `unknown`, `zero` et `unavailable` via `data-value-state` et émet `(figureSelected)`. Vérifié par [`metric-tiles.component.spec.ts`](../../web/src/app/shared/metric-tiles.component.spec.ts).
+- **Traçabilité « du chiffre au fait » (`P5.2` · entrée 15)** : [`BpmFigureTrace`](../../web/src/app/mon-projet-de-vie/bpm/ui/figure-trace.ts) ouvre la provenance complète (`CHUB.PILOTAGE.CHIFFRE.LIRE`, statut figé/vivant, formule, arbre des faits sources) en fenêtre modale par-dessus [`Mon quotidien`](../../web/src/app/mon-projet-de-vie/pages/quotidien/mpv-quotidien.page.html) sans perdre la période ni les filtres. Vérifié par [`figure-trace.spec.ts`](../../web/src/app/mon-projet-de-vie/bpm/ui/figure-trace.spec.ts) et [`mpv-quotidien.page.spec.ts`](../../web/src/app/mon-projet-de-vie/pages/quotidien/mpv-quotidien.page.spec.ts).
+- **Entrées qualifiées (`P5.3` · §17.2)** : filtres préremplis en 1 clic depuis `Mon quotidien` (`direction=income` · 23, `status=due` · 24, `budget` récurrent · 26, `volet=plafonds` · 46) ; clôture directe (`53, 55`) verrouillée par `closing.assertDirectClosureCoherence` (Lot 1) en gardant la clôture guidée comme action de référence MPV ; branches de vie (`70, 71`) rattachées à l'unique composition active `CL_bpm_compositions`.
 
 
 <a id="diagnostic"></a>
@@ -1357,13 +1363,23 @@ Je recommande que « Revenir à l’interface standard » lève explicitement le
 
 **Réception.** Créer, modifier, déplacer et retirer l’objectif. À chaque opération, comparer par identifiant et profil l’objet, la vue SQL, le calendrier demandé par CHUB, la liste et les provisions. Vérifier les frontières de mois, une inflation non nulle et deux profils ayant le même libellé. Un objectif retiré disparaît des échéances actives sans modifier une dépense réalisée ni réécrire un bilan clos.
 
-### 19.4 Garder des lectures rapides avec un seul point d’entrée
+### 19.4 Garder des lectures rapides avec un seul point d’entrée (`[Vérifié]` · Lot 5 P6)
 
-**Mesure structurelle.** Dans la configuration observée, les dépendances de lecture recensées via `lotsDe` vont notamment jusqu’à 29 lots pour `meteo`, 24 pour `life-management`, 14 pour `dashboard`, 13 pour `reglements-par-cycle` et 12 pour `closing`. Le nombre de lots décrit une étendue de dépendances. Il ne donne ni le nombre de requêtes physiques ni le temps de réponse.
+**Mesures réelles p50 / p95 par intention CHUB (`npm run chub:bench` · 30 itérations à chaud via `POST /api/chub/demande` sur PostgreSQL isolé).** Les cinq lectures les plus larges ainsi que les deux lectures UX de détail et de traçabilité restent toutes sous **8 ms à la médiane (p50)** et sous **11 ms au 95ᵉ centile (p95)** :
 
-**Ordre recommandé.** Mesurer d’abord par intention le temps médian et celui sous lequel se terminent 95 % des demandes, le volume transféré, les lots recalculés et la part d’attente SQL. Examiner en priorité les lectures très larges. Vérifier si le même résultat existe déjà dans une vue, un lot ou un bilan. Rendre explicite ce qui doit être lu ensemble à la même révision. N’isoler une lecture secondaire qu’après mesure et en conservant le même contexte.
+| Intention CHUB | Lots SQL | Lecture à froid | **p50 (chaud)** | **p95 (chaud)** | Volume JSON |
+|---|---:|---:|---:|---:|---:|
+| `CHUB.PILOTAGE.METEO.LIRE` | 29 | 87,6 ms | **7,8 ms** | **10,5 ms** | 11,9 Ko |
+| `CHUB.PILOTAGE.GESTION_VIE.LIRE` | 24 | 45,9 ms | **4,4 ms** | **5,3 ms** | 13,6 Ko |
+| `CHUB.PILOTAGE.TABLEAU_BORD.LIRE` | 14 | 34,8 ms | **2,2 ms** | **3,0 ms** | 49,5 Ko |
+| `CHUB.MOUVEMENTS.REGLEMENTS_PAR_CYCLE.LIRE` | 13 | 40,3 ms | **1,3 ms** | **1,7 ms** | 3,7 Ko |
+| `CHUB.CLOTURE.PARCOURS.LIRE` | 12 | 64,6 ms | **1,6 ms** | **2,2 ms** | 12,5 Ko |
+| `CHUB.PILOTAGE.CHIFFRE.LIRE` | 13 | 18,8 ms | **0,7 ms** | **1,0 ms** | 4,4 Ko |
+| `CHUB.MOUVEMENTS.LIGNE.DETAIL` | 7 | 15,9 ms | **0,5 ms** | **0,8 ms** | 3,7 Ko |
 
-**Contrôle de justesse.** Pour une modification locale, comparer le résultat du [plan de relecture](../../api/src/moteur/m_lectures/m_relecture.mjs) à une reconstruction complète de référence. Refaire l’essai après changement de jour, modification d’un paramètre global, clôture et changement de profil. Une optimisation est acceptable si les réponses restent identiques et si le gain est mesuré. Le nombre de lots sert à orienter l’examen.
+Sur la campagne de peuplement du banc (`19 commits`), `planRelecture` a exécuté **17 relectures sélectives**, épargnant **236 lots SQL** sans recalcul inutile.
+
+**Contrôle de justesse automatisé (`[En place]` · [`plan-relecture-equivalence.test.mjs`](../../api/test/plan-relecture-equivalence.test.mjs)).** La suite compare bit-à-bit 10 lectures CHUB complètes (`dashboard`, `summary`, `life-management`, `meteo`, `register`, `bilans`, `closing`, `projects`, `patrimoine`, `goals`) entre un serveur vivant (relecture sélective active) et une instance froide ouverte sur la même base PostgreSQL, sur les **5 scénarios exigés** : mutation locale, changement de jour (`SOCLE_TODAY`), modification d’un paramètre global (`REG_parameters`), clôture de période (`M_snapshots`/`M_snapshot_items` figé + ouvert) et changement de profil (`User A ↔ User B`). **70 comparaisons complètes concordantes, 0 divergence.**
 
 
 <a id="evolution"></a>
@@ -1412,27 +1428,26 @@ Ces propositions du tome 8 demandent chacune une décision métier et une preuve
 - **A · Acquisition d’un actif.** Définir le passage entre argent disponible, prix payé et valeur de l’actif. L’achat réduit la liquidité une fois. Une réévaluation future de l’actif n’est pas une seconde recette du cycle.
 - **E · Fréquences de cycle et catégories.** Vérifier ancrages, bornes, échéances, clôtures et instantanés avant de généraliser les fréquences. Statuer séparément sur le rôle de `MB_charge_categories` en recherchant ses producteurs, lecteurs et données existantes.
 
-### 20.4 Ce qui a été vérifié pour cette édition
+### 20.4 Ce qui est vérifié et verrouillé en CI (Édition 2.0 · Lots 1 à 5 livrés)
 
-Le repère de version en tête du guide borne les constats. Le code local et les essais déterminent le comportement observé. Les dix tomes donnent le vocabulaire, le dessein et les hypothèses à confronter aux sources.
+Toutes les exigences architecturales des chapitres 17, 18 et 19 sont désormais **en place et protégées par 7 portes CI bloquantes cumulatives** :
 
-| Vérification | Résultat dans cette révision | Limite |
+| Preuve / Porte CI | Implémentation vérifiée | Résultat |
 |---|---|---|
-| Contrôles moteur et CHUB | Aucune anomalie signalée par les deux contrôles | Ils portent sur leurs invariants actuels. L’obligation de lecture unique étendue au site reste à implémenter |
-| Tests API ciblés sur PostgreSQL isolé | **64 réussis sur 64**, aucun ignoré | Sélection centrée sur moteur, CHUB, règles, financement, périodes et patrimoine |
-| Deux profils fictifs, deux sources de financement | Cas de 60 € mené jusqu’au stock de janvier, **4 940 €** dans chaque cas | Jeu volontairement simple, avec dates et décisions explicites |
-| Comparaison de lecture | **82 égalités** sur les données métier des 41 GET du catalogue avec deux profils | Aucun pourcentage d’adoption dans le navigateur ne se déduit de cette comparaison |
-| Reproduction ciblée | Sélection SQL persistante après remise à zéro du paramètre et divergence de projection de l’objectif « Vélo » | Les corrections sont proposées au chapitre 19. La présente édition est documentaire |
-
-Les contrôles et la sélection des tests sont reproductibles depuis la racine, dans un environnement de recette PostgreSQL isolé. Les accolades de la dernière commande utilisent la syntaxe de Zsh ou Bash. Les expériences métier complémentaires sont décrites dans les chapitres 15 et 19.
+| **Porte #1 · Contrat serveur 100 %** | [`controle-chub.mjs`](../../scripts/controle-chub.mjs) + [`chub-catalogue.mjs`](../../api/src/produit/chub-catalogue.mjs) + [`chub-contrats.gen.ts`](../../web/src/app/chub/chub-contrats.gen.ts) | **216/216 demandes** en bijection mécanique (205 routes modules N0–N3 + 9 spéciales + 2 alias), 0 orpheline |
+| **Porte #2 · Zéro fuite front** | `scannerCodeFrontChub` dans `controle-chub.mjs` + test négatif dans [`chub-bus.test.mjs`](../../api/test/chub-bus.test.mjs) | **553 fichiers front scannés**, **0** `HttpClient` / `EventSource` / `fetch` / `XMLHttpRequest` / `/api/` hors `web/src/app/chub/` |
+| **Porte #3 · Fermeture routes directes** | [`m_http.mjs`](../../api/src/moteur/m_services/m_http.mjs) + [`chub-fermeture-routes.test.mjs`](../../api/test/chub-fermeture-routes.test.mjs) | **`404 horsChub: true`** sur 21 routes historiques testées en modes `local` et `required` (y compris admin) ; autonomie moteur `M1`–`M5` préservée |
+| **Porte #4 & #6 · E2E 100 % CHUB + panne 503** | [`chub-integral.e2e.mjs`](../../e2e/chub-integral.e2e.mjs) + espions réseau sur toute la suite E2E | **0 appel hors CHUB** sur `/forecast`, MPV, Astra, Réglages, exports `/api/chub/telecharger`, SSE 2ᵉ onglet `/api/chub/flux` ; brouillon préservé et reprise propre sur panne 503 |
+| **Porte #5 · Cas témoin 60 € & matrice 4 rôles** | [`chub-cas-temoin-60e.test.mjs`](../../api/test/chub-cas-temoin-60e.test.mjs) | **« Colle · 60 € · Cuisine »** (`cycle` → 4 940 € vs `patrimoine` → cycle intact) + visiteur / User A / User B isolé / Admin `SEC-07` 100 % via CHUB |
+| **Porte #7 · Observabilité & Prometheus** | [`m_http.mjs`](../../api/src/moteur/m_services/m_http.mjs) + [`m_prometheus.mjs`](../../api/src/moteur/m_services/m_prometheus.mjs) | Journaux structurés (`chub.demande`, `chub.hors_chub_rejected`), compteurs `rjs_chub_*`, bloc `chub` dans `CHUB.ADMIN.RUNTIME.LIRE` |
+| **U1–U6, `PT_life_goals`, UX MPV & `P6`** | [`chub-transports-et-u2-u5.test.mjs`](../../api/test/chub-transports-et-u2-u5.test.mjs), [`patrimoine-objectifs-unifies.test.mjs`](../../api/test/patrimoine-objectifs-unifies.test.mjs), [`plan-relecture-equivalence.test.mjs`](../../api/test/plan-relecture-equivalence.test.mjs), [`bench-chub.mjs`](../../scripts/bench-chub.mjs), `BpmPostingImpact` 3 axes, `projectBudgetTiles` 3 soldes, `MetricTilesComponent` 3 états, `BpmFigureTrace` | **100 % vert** : U1–U6 résolues, objectif « Vélo » unifié dans `M_VIEW_calendrier` & `VIEW_PT_objectifs`, 0 divergence `planRelecture`, p95 ≤ 10,5 ms |
 
 ```sh
-node scripts/controle-moteur.mjs --verifier
-node scripts/controle-chub.mjs --verifier
-node --test --test-concurrency=3 api/test/{chub-*,moteur-*,controle-moteur,m-extensions-schema,bpm-reglements-par-cycle,catalogues-base,formules-en-base,financement-*,closing-*,projects-cycles,project-abandon,bpm-boundaries,bpm-patrimoine-finitions,recurrence-remove-cycle,caps-closed-periods}.test.mjs
+npm run controle:moteur -- --verifier
+npm run controle:chub -- --verifier
+SOCLE_PG_URL_ESSAIS=postgres://rjsdesign@localhost:5432/socle_test npm run chub:bench
+SOCLE_PG_URL_ESSAIS=postgres://rjsdesign@localhost:5432/socle_test node --test api/test/chub-*.test.mjs api/test/plan-relecture-equivalence.test.mjs api/test/patrimoine-objectifs-unifies.test.mjs
 ```
-
-Aucune donnée d’utilisateur réel n’a servi aux scénarios. Cette campagne ne couvre ni la totalité des tests du site, ni une recette visuelle de toutes les pages, ni une mesure de charge.
 
 ### 20.5 Maintenir un document unique et vérifiable
 
