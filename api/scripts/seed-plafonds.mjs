@@ -2,18 +2,17 @@
 // npm run seed:plafonds — une nouvelle exécution conserve le jeu existant.
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
+import { createChubClient } from '../src/moteur/m_services/m_chub_client.mjs';
+import { CHUB_CATALOGUE } from '../src/produit/chub-catalogue.mjs';
 
 const base = process.env.J1_API_URL ?? `http://localhost:${process.env.J1_API_PORT ?? 3410}`;
+const chub = createChubClient({ base, catalogue: CHUB_CATALOGUE });
 const label = 'TEST PLAFONDS · Dépassements';
 const key = () => `seed-plafonds-${randomUUID()}`;
 async function call(method, path, body, userId) {
-  const response = await fetch(`${base}${path}`, {
-    method, headers: { 'content-type': 'application/json', ...(userId ? { 'x-user-id': userId } : {}) },
-    ...(body ? { body: JSON.stringify(body) } : {}),
-  });
-  const result = await response.json();
-  if (!response.ok) throw new Error(`${method} ${path}: ${JSON.stringify(result.error)}`);
-  return result;
+  const res = await chub.appelerRoute(method, path, { body: body ?? undefined, userId });
+  if (!res.ok) throw new Error(`${method} ${path}: ${JSON.stringify(res.body?.error ?? res.body)}`);
+  return res.body;
 }
 
 const users = await call('GET', '/api/users');

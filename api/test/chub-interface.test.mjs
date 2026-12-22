@@ -6,7 +6,9 @@ import { createServer } from 'node:http';
 import { ouvrirBaseEssai } from '../../base-de-donnees/moteur/m_base_essai.mjs';
 import { createSocle } from '../src/moteur/m_index.mjs';
 import { createHttpHandler } from '../src/moteur/m_services/m_http.mjs';
+import { createChubClient } from '../src/moteur/m_services/m_chub_client.mjs';
 import { SOCLE_MODULES } from '../src/modules/index.mjs';
+import { CHUB_CATALOGUE } from '../src/produit/chub-catalogue.mjs';
 
 async function startTestServer(t, { authMode = 'local' } = {}) {
   const essai = await ouvrirBaseEssai();
@@ -15,6 +17,7 @@ async function startTestServer(t, { authMode = 'local' } = {}) {
   const server = createServer(handler);
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   const base = `http://127.0.0.1:${server.address().port}`;
+  const chub = createChubClient({ base, catalogue: CHUB_CATALOGUE });
   t.after(async () => {
     await handler.close();
     server.closeAllConnections?.();
@@ -22,11 +25,11 @@ async function startTestServer(t, { authMode = 'local' } = {}) {
     await socle.close();
     await essai.supprimer();
   });
-  return { socle, base };
+  return { socle, base, chub };
 }
 
 test('CHUB · table SQL M_interfaces : id entier >= 1, actif défaut false, unicité 1 seul actif, M_PROC_activer_interface et bascule SQL directe', async (t) => {
-  const { socle, base } = await startTestServer(t, { authMode: 'local' });
+  const { socle, chub } = await startTestServer(t, { authMode: 'local' });
   const pool = socle.store.engine.pool;
 
   // 1. État initial : 2 interfaces seedées (1 = bpm-astra, 2 = mon-projet-de-vie), toutes à actif = false.
@@ -58,7 +61,7 @@ test('CHUB · table SQL M_interfaces : id entier >= 1, actif défaut false, unic
   const { rows: [fnAfter] } = await pool.query('SELECT id, code, actif FROM "M_FUNC_interface_active"()');
   assert.deepEqual(fnAfter, { id: 2, code: 'mon-projet-de-vie', actif: true });
 
-  const liveRes = await (await fetch(`${base}/api/chub/interface`)).json();
+  const liveRes = (await chub.demande('CHUB.INTERFACE.RESOUDRE')).donnees;
   assert.equal(liveRes.activeId, 2);
   assert.equal(liveRes.active, 'mon-projet-de-vie');
   assert.equal(liveRes.defaultId, 1);
@@ -70,20 +73,20 @@ test('CHUB · table SQL M_interfaces : id entier >= 1, actif défaut false, unic
 
   // 7. Remise à zéro SQL (NULL) → toutes les lignes à actif = false → repli immédiat sur id = 1 (bpm-astra).
   await pool.query('CALL "M_PROC_activer_interface"(NULL)');
-  const fallbackRes = await (await fetch(`${base}/api/chub/interface`)).json();
+  const fallbackRes = (await chub.demande('CHUB.INTERFACE.RESOUDRE')).donnees;
   assert.equal(fallbackRes.activeId, 1);
   assert.equal(fallbackRes.active, 'bpm-astra');
   assert.equal(fallbackRes.origin, 'défaut du code');
 });
 
 test('CHUB · défaut back-office id=1, bascule administrée par ID entier (2), verrous et reset synchronisé avec M_interfaces', async (t) => {
-  const { socle, base } = await startTestServer(t, { authMode: 'local' });
+  const { socle, chub } = await startTestServer(t, { authMode: 'local' });
   const pool = socle.store.engine.pool;
 
   // 1. Par défaut sans réglage : le back-office renvoie toujours l'interface standard (id = 1, bpm-astra).
-  const defRes = await fetch(`${base}/api/chub/interface`);
+  const defRes = await chub.demande('CHUB.INTERFACE.RESOUDRE');
   assert.equal(defRes.status, 200);
-  const defBody = await defRes.json();
+  const defBody = defRes.donnees;
   assert.equal(defBody.activeId, 1);
   assert.equal(defBody.active, 'bpm-astra');
   assert.equal(defBody.defaultId, 1);
@@ -96,82 +99,62 @@ test('CHUB · défaut back-office id=1, bascule administrée par ID entier (2), 
     { id: 2, code: 'mon-projet-de-vie' },
   ]);
 
-  // 2. Inclus également dans /api/reglages/bootstrap (zéro aller-retour supplémentaire au boot).
-  const boot = await (await fetch(`${base}/api/reglages/bootstrap`)).json();
+  // 2. Inclus également dans CHUB.REGLAGES.BOOTSTRAP.LIRE (zéro aller-retour supplémentaire au boot).
+  const boot = (await chub.demande('CHUB.REGLAGES.BOOTSTRAP.LIRE')).donnees;
   assert.equal(boot.chub.activeId, 1);
   assert.equal(boot.chub.active, 'bpm-astra');
 
   // 3. Rejet d'un identifiant inconnu ou non entier.
   for (const invalid of [0, 99, 'interface-inconnue']) {
-    const bad = await fetch(`${base}/api/admin/parameters/chub.interfaceActive`, {
-      method: 'PUT',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ value: invalid, expectedRevision: 0 }),
-    });
+    const bad = await chub.demande('CHUB.INTERFACE.CONFIGURER', { entree: { value: invalid }, contexte: { expectedRevision: 0 } });
     assert.equal(bad.status, 400);
   }
 
   // 4. Configuration administrée vers id = 2 (`mon-projet-de-vie`) → synchronise M_interfaces.actif en base.
-  const put = await fetch(`${base}/api/admin/parameters/chub.interfaceActive`, {
-    method: 'PUT',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ value: 2, expectedRevision: 0 }),
-  });
+  const put = await chub.demande('CHUB.INTERFACE.CONFIGURER', { entree: { value: 2 }, contexte: { expectedRevision: 0 } });
   assert.equal(put.status, 200);
-  const putBody = await put.json();
+  const putBody = put.donnees;
   assert.equal(putBody.parameter.value, 2);
 
   const { rows: activeDb } = await pool.query('SELECT id, actif FROM "M_interfaces" ORDER BY id');
   assert.deepEqual(activeDb, [{ id: 1, actif: false }, { id: 2, actif: true }]);
 
-  const updated = await (await fetch(`${base}/api/chub/interface`)).json();
+  const updated = (await chub.demande('CHUB.INTERFACE.RESOUDRE')).donnees;
   assert.equal(updated.activeId, 2);
   assert.equal(updated.active, 'mon-projet-de-vie');
   assert.equal(updated.origin, 'administration');
 
   // 5. Réglages booléens de débranchement (verrouiller interfaces inactives + masquer vues middleware).
-  const lockRes = await fetch(`${base}/api/admin/parameters/chub.verrouillerInterfacesInactives`, {
-    method: 'PUT',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ value: true, expectedRevision: 0 }),
-  });
+  const lockRes = await chub.demande('CHUB.ADMIN.PARAMETRE.MODIFIER', { entree: { key: 'chub.verrouillerInterfacesInactives', value: true }, contexte: { expectedRevision: 0 } });
   assert.equal(lockRes.status, 200);
-  const mwRes = await fetch(`${base}/api/admin/parameters/chub.exposerVuesMiddleware`, {
-    method: 'PUT',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ value: false, expectedRevision: 0 }),
-  });
+  const mwRes = await chub.demande('CHUB.ADMIN.PARAMETRE.MODIFIER', { entree: { key: 'chub.exposerVuesMiddleware', value: false }, contexte: { expectedRevision: 0 } });
   assert.equal(mwRes.status, 200);
-  const toggles = await (await fetch(`${base}/api/chub/interface`)).json();
+  const toggles = (await chub.demande('CHUB.INTERFACE.RESOUDRE')).donnees;
   assert.equal(toggles.verrouillerInterfacesInactives, true);
   assert.equal(toggles.exposerVuesMiddleware, false);
 
   // 6. Réinitialisation → remet M_interfaces.actif à false et revient immédiatement au standard (id = 1).
-  const rst = await fetch(`${base}/api/admin/parameters/chub.interfaceActive/reset`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ expectedRevision: putBody.parameter.revision }),
-  });
+  const rst = await chub.demande('CHUB.INTERFACE.REINITIALISER', { contexte: { expectedRevision: putBody.parameter.revision } });
   assert.equal(rst.status, 200);
   const { rows: resetDb } = await pool.query('SELECT id, actif FROM "M_interfaces" ORDER BY id');
   assert.deepEqual(resetDb, [{ id: 1, actif: false }, { id: 2, actif: false }]);
-  const afterReset = await (await fetch(`${base}/api/chub/interface`)).json();
+  const afterReset = (await chub.demande('CHUB.INTERFACE.RESOUDRE')).donnees;
   assert.equal(afterReset.activeId, 1);
   assert.equal(afterReset.active, 'bpm-astra');
   assert.equal(afterReset.origin, 'défaut du code');
 });
 
-test('CHUB · GET /api/chub/interface reste accessible sans connexion (authMode=required) sans déclencher fullMode (SEC-01)', async (t) => {
+test('CHUB · CHUB.INTERFACE.RESOUDRE reste accessible sans connexion (authMode=required) sans déclencher fullMode (SEC-01)', async (t) => {
   const prevSecret = process.env.SOCLE_AUTH_SECRET;
   process.env.SOCLE_AUTH_SECRET = 'test-secret-chub-32-chars-minimum-ok';
   t.after(() => {
     if (prevSecret === undefined) delete process.env.SOCLE_AUTH_SECRET;
     else process.env.SOCLE_AUTH_SECRET = prevSecret;
   });
-  const { socle, base } = await startTestServer(t, { authMode: 'required' });
-  const res = await fetch(`${base}/api/chub/interface`);
+  const { socle, chub } = await startTestServer(t, { authMode: 'required' });
+  const res = await chub.demande('CHUB.INTERFACE.RESOUDRE');
   assert.equal(res.status, 200);
-  const body = await res.json();
+  const body = res.donnees;
   assert.equal(body.activeId, 1);
   assert.equal(body.active, 'bpm-astra');
   assert.equal(socle.store.fullMode, false, 'route publique système ne doit pas activer fullMode');

@@ -1,15 +1,17 @@
 // Seul le serveur temporaire de scripts/e2e-ci.mjs appelle ce scénario d'écriture.
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright-core';
+import { createChubClient } from '../api/src/moteur/m_services/m_chub_client.mjs';
 import { CHUB_CATALOGUE } from '../api/src/produit/chub-catalogue.mjs';
 
 const EFFET_PAR_DEMANDE = new Map(CHUB_CATALOGUE.map((c) => [c.demande, c.effet]));
 
 export async function checkMpv(site, chrome) {
+  const chub = createChubClient({ base: site, catalogue: CHUB_CATALOGUE });
   const health = await fetch(site + '/api/health').then((r) => r.json());
   assert.equal(health.engine, 'sgbd');
   assert.equal(health.auth, 'local');
-  const users = await fetch(site + '/api/users').then((r) => r.json());
+  const users = (await chub.demande('CHUB.PROFILS.LISTER')).donnees;
   const camille = users.find((u) => u.label === 'Camille Martin');
   assert.ok(camille, 'Profil de recette absent');
 
@@ -150,10 +152,12 @@ export async function checkMpv(site, chrome) {
     await page.locator('.bc-table th a', { hasText: poste }).waitFor();
 
     // Le jeu de Camille laisse volontairement le dernier cycle en attente. Respecter le verrou avant la saisie.
-    const cloture = await page.request.post(site + '/api/bpm/closures', {
-      headers: { 'x-user-id': camille.id }, data: { requestKey: 'mpv-cloture-recette', periodKey: month(-1) },
+    const cloture = await chub.demande('CHUB.CLOTURE.DIRECTE.EXECUTER', {
+      entree: { periodKey: month(-1) },
+      contexte: { requestKey: 'mpv-cloture-recette' },
+      userId: camille.id,
     });
-    assert.ok(cloture.ok(), await cloture.text());
+    assert.ok(cloture.ok, JSON.stringify(cloture.body));
     await page.goto(site + base + '/budget', { waitUntil: 'networkidle' });
     await page.locator('.bt-edit').click();
     await page.locator('.bm-add', { hasText: 'Entrée récurrente' }).first().click();
@@ -162,8 +166,7 @@ export async function checkMpv(site, chrome) {
     await entree.locator('input.num').fill('2350');
     await entree.locator('.bt-row-actions button').click();
     await entree.waitFor({ state: 'detached' });
-    const reponseBudget = await page.request.get(site + '/api/bpm/budget-type', { headers: { 'x-user-id': camille.id } });
-    const { averageIncomeCents } = await reponseBudget.json();
+    const { averageIncomeCents } = (await chub.demande('CHUB.BUDGET.TYPE.LIRE', { userId: camille.id })).donnees;
     assert.equal(averageIncomeCents, 235000);
     await page.reload({ waitUntil: 'networkidle' });
     if (await page.locator('.bt-edit').isVisible()) await page.locator('.bt-edit').click();
@@ -232,6 +235,7 @@ export async function checkMpv(site, chrome) {
     }
     assert.deepEqual(erreurs, []);
     console.log('✓ Réglages · tableaux consultables sans élargir la page sur mobile');
+    assert.deepEqual(horsChub, [], `Appels navigateur hors CHUB détectés sur MPV/Réglages : ${horsChub.join(', ')}`);
   } finally {
     await browser.close();
   }

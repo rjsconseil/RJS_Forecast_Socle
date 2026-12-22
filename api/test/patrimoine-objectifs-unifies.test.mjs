@@ -37,13 +37,13 @@ test('PT_life_goals · parité intégrale objet, VIEW_PT_objectifs, M_VIEW_calen
 
   // Deux profils distincts portant le même libellé « Vélo » (vérification de l'étanchéité P5).
   const creerProfil = async (label, rk, openingStock) => {
-    const r = await fetch(`${base}/api/users`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ label, userType: 'individuel', openingStock, objective: 20000, anchorDay: 1, cycleStartDate: '2026-11-01', requestKey: rk }),
+    const r = await chub({
+      demande: 'CHUB.PROFILS.CREER',
+      entree: { label, userType: 'individuel', openingStock, objective: 20000, anchorDay: 1, cycleStartDate: '2026-11-01' },
+      contexte: { requestKey: rk },
     });
     assert.equal(r.status, 201);
-    return (await r.json()).userId;
+    return (await r.json()).donnees.userId;
   };
   const userA = await creerProfil('Alice', 'velo-user-a', 5000);
   const userB = await creerProfil('Bob', 'velo-user-b', 1000);
@@ -114,9 +114,10 @@ test('PT_life_goals · parité intégrale objet, VIEW_PT_objectifs, M_VIEW_calen
   assert.equal(provGoalA.targetTodayCents, 120000);
   assert.equal(provGoalA.futureCostCents, Number(vueA[0].futureCostCents));
 
-  const calApi = await (await fetch(`${base}/api/calendar/patrimoine?from=2027-09-01&to=2027-09-30`, {
-    headers: { 'x-user-id': userA },
-  })).json();
+  const calApi = (await (await chub({
+    demande: 'CHUB.CALENDRIER.LIRE',
+    entree: { id: 'patrimoine', from: '2027-09-01', to: '2027-09-30' },
+  }, userA)).json()).donnees;
   assert.ok(
     calApi.events.some((e) => e.element === 'objectif' && e.title === 'Vélo' && e.date === '2027-09-01' && e.target?.id === goalA.id),
     'présent dans le calendrier patrimoine avec la même identité',

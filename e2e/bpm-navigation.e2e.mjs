@@ -8,6 +8,8 @@
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { chromium } from 'playwright-core';
+import { createChubClient } from '../api/src/moteur/m_services/m_chub_client.mjs';
+import { CHUB_CATALOGUE } from '../api/src/produit/chub-catalogue.mjs';
 
 const base = process.env.BPM_BASE_URL ?? 'http://localhost:4300';
 const chrome = process.env.CHROME_PATH ?? ['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/opt/pw-browsers/chromium', '/usr/bin/chromium'].find(existsSync)
@@ -20,16 +22,25 @@ page.setDefaultTimeout(10000);
 const errors = [];
 const checks = [];
 page.on('pageerror', e => errors.push(`${page.url()} : ${e.message}`));
+page.on('request', (r) => {
+  const p = new URL(r.url()).pathname;
+  if (p.startsWith('/api/') && !p.startsWith('/api/chub/')) errors.push(`Hors CHUB : ${r.method()} ${p}`);
+});
 const astra = (slug = '') => '/bpm-astra' + (slug ? '/' + slug : '');
 const open = async (path) => { await page.goto(base + path, { waitUntil: 'networkidle' }); };
 const url = () => new URL(page.url());
 const check = (name) => { checks.push(name); console.log(`✓ ${name}`); };
 
 try {
+  const chub = createChubClient({
+    base,
+    catalogue: CHUB_CATALOGUE,
+    headers: process.env.BPM_SESSION_TOKEN ? { cookie: `rjs_session=${process.env.BPM_SESSION_TOKEN}` } : {},
+  });
   const get = async (path, userId) => {
-    const r = await context.request.get(base + path, { headers: userId ? { 'x-user-id': userId } : {} });
-    assert(r.ok(), `${path} : ${await r.text()}`);
-    return r.json();
+    const r = await chub.appelerRoute('GET', path, { userId });
+    assert(r.ok, `${path} : ${JSON.stringify(r.body)}`);
+    return r.body;
   };
   // Le profil : BPM_USER_ID, sinon le premier qui a un projet avec enveloppe (npm run seed:projets en crée un).
   const funded = (overview) => overview.projects.find(p => p.budget?.role !== 'life' && p.budget?.regime);

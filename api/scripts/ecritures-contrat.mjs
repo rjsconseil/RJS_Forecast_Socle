@@ -6,25 +6,16 @@ import { createSocle } from '../src/moteur/m_index.mjs';
 import { ouvrirBaseEssai } from '../../base-de-donnees/moteur/m_base_essai.mjs';
 import { SOCLE_MODULES } from '../src/modules/index.mjs';
 import { createHttpHandler } from '../src/moteur/m_services/m_http.mjs';
+import { createChubClient } from '../src/moteur/m_services/m_chub_client.mjs';
+import { CHUB_CATALOGUE } from '../src/produit/chub-catalogue.mjs';
 import { cheminsDesChamps } from './contrat-additif.mjs';
 
 const sorted = (set) => [...set].sort();
 
 async function call(base, method, path, body, cookie) {
-  const res = await fetch(`${base}${path}`, {
-    method,
-    headers: {
-      ...(cookie ? { cookie } : {}),
-      ...(body !== undefined ? { 'content-type': 'application/json' } : {}),
-    },
-    ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
-  });
-  const text = await res.text();
-  return {
-    status: res.status,
-    cookie: res.headers.get('set-cookie')?.split(';')[0] ?? null,
-    body: text ? JSON.parse(text) : null,
-  };
+  const chub = createChubClient({ base, catalogue: CHUB_CATALOGUE });
+  const r = await chub.appelerRoute(method, path, { body, cookie });
+  return { status: r.status, cookie: r.cookie, body: r.body };
 }
 
 /** Exécute les routes POST/PUT critiques de l'API et capture `{ status, requestFields, responseFields }`. */
@@ -248,7 +239,7 @@ export async function apiWriteContracts() {
     const fnDecOvrBody = { expectedRevision: fnOvr.body.overrun.revision, decision: 'approve' };
     record('POST /api/financement/overruns/:id/decide', fnDecOvrBody, await call(base, 'POST', `/api/financement/overruns/${fnOvr.body.overrun.id}/decide`, fnDecOvrBody, cookie));
 
-    const fnBillBody = { envelopeId: fnEnvId };
+    const fnBillBody = { envelopeId: fnEnvId, requestKey: 'contrat-fn-bill-1' };
     const prevToday = process.env.SOCLE_TODAY;
     process.env.SOCLE_TODAY = '2099-01-15';
     try {

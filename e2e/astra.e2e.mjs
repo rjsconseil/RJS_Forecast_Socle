@@ -10,6 +10,8 @@
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { chromium } from 'playwright-core';
+import { createChubClient } from '../api/src/moteur/m_services/m_chub_client.mjs';
+import { CHUB_CATALOGUE } from '../api/src/produit/chub-catalogue.mjs';
 import { inscriptions } from '../scripts/inscriptions.mjs';
 
 const base = process.env.BPM_BASE_URL ?? 'http://localhost:4300';
@@ -46,7 +48,12 @@ try {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   // Connexion exigée (SOCLE_AUTH=required) : un jeton de session fourni par BPM_SESSION_TOKEN.
   if (process.env.BPM_SESSION_TOKEN) await context.addCookies([{ name: 'rjs_session', value: process.env.BPM_SESSION_TOKEN, url: base }]);
-  const users = await (await context.request.get(base + '/api/users')).json();
+  const chub = createChubClient({
+    base,
+    catalogue: CHUB_CATALOGUE,
+    headers: process.env.BPM_SESSION_TOKEN ? { cookie: `rjs_session=${process.env.BPM_SESSION_TOKEN}` } : {},
+  });
+  const users = (await chub.demande('CHUB.PROFILS.LISTER')).donnees;
   const userId = process.env.BPM_USER_ID ?? (users.find(u => u.entryCount > 0) ?? users[0])?.id;
   assert(userId, 'Aucun profil sur ce site.');
   await context.addInitScript(id => localStorage.setItem('rjs.activeUserId', id), userId);
@@ -54,6 +61,10 @@ try {
   page.setDefaultTimeout(10000);
   const errors = [];
   page.on('pageerror', e => errors.push(`${page.url()} : ${e.message}`));
+  page.on('request', (r) => {
+    const p = new URL(r.url()).pathname;
+    if (p.startsWith('/api/') && !p.startsWith('/api/chub/')) errors.push(`Hors CHUB : ${r.method()} ${p}`);
+  });
 
   const open = async (slug) => {
     await page.goto(base + '/bpm-astra' + (slug ? '/' + slug : ''), { waitUntil: 'networkidle' });

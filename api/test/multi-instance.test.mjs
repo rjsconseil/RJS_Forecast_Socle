@@ -14,6 +14,8 @@ import { adresseDesEssais } from '../../base-de-donnees/moteur/m_base_essai.mjs'
 import { installer } from '../../base-de-donnees/moteur/m_installer.mjs';
 import { SOCLE_MODULES } from '../src/modules/index.mjs';
 import { createHttpHandler } from '../src/moteur/m_services/m_http.mjs';
+import { createChubClient } from '../src/moteur/m_services/m_chub_client.mjs';
+import { CHUB_CATALOGUE } from '../src/produit/chub-catalogue.mjs';
 import { createSiteServer, parseUpstreams } from '../../scripts/site-server.mjs';
 
 const schema = 'essai_multi_' + randomUUID().replaceAll('-', '');
@@ -49,27 +51,22 @@ async function closeServer(server) {
 }
 
 async function apiJson(base, path, { method = 'GET', body, cookie, headers = {} } = {}) {
-  const reqHeaders = { ...headers };
-  if (cookie) reqHeaders.cookie = cookie;
-  if (body !== undefined) reqHeaders['content-type'] = 'application/json';
-  const res = await fetch(`${base}${path}`, {
-    method,
-    headers: reqHeaders,
-    body: body === undefined ? undefined : JSON.stringify(body),
-  });
-  const text = await res.text();
-  return {
-    status: res.status,
-    headers: res.headers,
-    cookie: res.headers.get('set-cookie')?.split(';')[0] ?? null,
-    body: text ? JSON.parse(text) : null,
-  };
+  if (path === '/api/health' || path === '/healthz') {
+    const reqHeaders = { ...headers };
+    if (cookie) reqHeaders.cookie = cookie;
+    const res = await fetch(`${base}${path}`, { method, headers: reqHeaders });
+    const text = await res.text();
+    return { status: res.status, headers: res.headers, cookie: null, body: text ? JSON.parse(text) : null };
+  }
+  const chub = createChubClient({ base, catalogue: CHUB_CATALOGUE });
+  const r = await chub.appelerRoute(method, path, { body, cookie, headers });
+  return { status: r.status, headers: r.headers, cookie: r.cookie, body: r.body };
 }
 
-/** Ouvre un flux SSE `/api/changes` et expose `waitFor(predicate, timeoutMs)` + `close()`. */
+/** Ouvre un flux SSE CHUB `/api/chub/flux` et expose `waitFor(predicate, timeoutMs)` + `close()`. */
 async function openSse(base, { cookie } = {}) {
   const controller = new AbortController();
-  const res = await fetch(`${base}/api/changes`, {
+  const res = await fetch(`${base}/api/chub/flux`, {
     headers: cookie ? { cookie } : {},
     signal: controller.signal,
   });

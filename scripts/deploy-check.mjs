@@ -60,13 +60,26 @@ if (url) {
     }
     check((await get('/healthz')).status === 200, '/healthz du serveur de site ne rend pas 200.');
     check((await get('/api/health')).status === 200, '/api/health ne rend pas 200.');
-    check((await get('/api/users/types')).status === 200, '/api/users/types (route publique) doit répondre 200.');
-    check((await get('/api/bpm/summary')).status === 401, '/api/bpm/summary doit exiger la connexion (401).');
-    check((await get('/api/changes')).status === 401, '/api/changes (SSE) doit exiger la connexion (401).');
-    check((await get('/api/admin/runtime')).status === 401, '/api/admin/runtime doit exiger l’authentification (401).');
-    const navPut = await get('/api/navigation/settings', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: '{}' });
-    check(navPut.status === 401 || navPut.status === 403, 'PUT /api/navigation/settings doit être protégé (401/403).');
-    const foreign = await get('/api/auth/logout', { method: 'POST', headers: { origin: 'https://autre.exemple' } });
+    const chub = (demande, entree) => get('/api/chub/demande', {
+      method: 'POST',
+      headers: { origin: base, 'content-type': 'application/json' },
+      body: JSON.stringify({ demande, ...(entree ? { entree } : {}) }),
+    });
+    check((await chub('CHUB.PROFILS.TYPES.LIRE')).status === 200, 'CHUB.PROFILS.TYPES.LIRE (publique) doit répondre 200.');
+    check((await chub('CHUB.INTERFACE.RESOUDRE')).status === 200, 'CHUB.INTERFACE.RESOUDRE (publique) doit répondre 200.');
+    check((await chub('CHUB.PILOTAGE.SYNTHESE.LIRE')).status === 401, 'CHUB.PILOTAGE.SYNTHESE.LIRE doit exiger la connexion (401).');
+    check((await get('/api/chub/flux')).status === 401, '/api/chub/flux (SSE CHUB) doit exiger la connexion (401).');
+    check((await chub('CHUB.ADMIN.RUNTIME.LIRE')).status === 401, 'CHUB.ADMIN.RUNTIME.LIRE doit exiger l’authentification (401).');
+    const navPut = await chub('CHUB.NAVIGATION.REGLAGES.MODIFIER', {});
+    check(navPut.status === 401 || navPut.status === 403, 'CHUB.NAVIGATION.REGLAGES.MODIFIER doit être protégé (401/403).');
+    for (const directe of ['/api/bpm/summary', '/api/changes', '/api/admin/runtime', '/api/users/types']) {
+      check((await get(directe)).status === 404, `Route directe ${directe} doit être fermée (404 hors CHUB).`);
+    }
+    const foreign = await get('/api/chub/demande', {
+      method: 'POST',
+      headers: { origin: 'https://autre.exemple', 'content-type': 'application/json' },
+      body: JSON.stringify({ demande: 'CHUB.SESSION.DECONNECTER' }),
+    });
     check(foreign.status === 403, 'Une écriture venue d’un autre site doit être refusée (403).');
     check((await get('/api/_recette/reset', { method: 'POST' })).status !== 200, 'La remise à zéro de recette répond en ligne.');
   } catch (error) {

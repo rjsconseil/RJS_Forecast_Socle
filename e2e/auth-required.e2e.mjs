@@ -1,5 +1,6 @@
-// Parcours E2E navigateur sous SOCLE_AUTH=required + SOCLE_USE_MANIFEST=1 (Axe 5) :
-// vérifie redirection /connexion, refus 401 anonyme, inscription/connexion, accès protégé, déconnexion.
+// Parcours E2E navigateur sous SOCLE_AUTH=required + SOCLE_USE_MANIFEST=1 (Axe 5 + Portes CHUB #3/#4) :
+// vérifie fermeture 404 des routes directes, refus 401 CHUB anonyme, redirection /connexion, inscription/connexion
+// via CHUB, accès protégé avec 0 appel navigateur hors CHUB, déconnexion.
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { existsSync } from 'node:fs';
@@ -36,44 +37,57 @@ try {
   const context = await browser.newContext();
   const page = await context.newPage();
   const consoleErrors = [];
+  const horsChub = [];
   page.on('console', (m) => { if (m.type() === 'error') consoleErrors.push(m.text()); });
+  page.on('request', (r) => {
+    const p = new URL(r.url()).pathname;
+    if (p.startsWith('/api/') && !p.startsWith('/api/chub/')) horsChub.push(`${r.method()} ${p}`);
+  });
 
-  // 1. Requête API protégée sans session → 401
-  const anonApi = await page.request.get(`${base}/api/bpm/summary`);
-  assert.equal(anonApi.status(), 401, '/api/bpm/summary doit renvoyer 401 sans session');
+  const chubPost = (demande, entree, contexte) => page.request.post(`${base}/api/chub/demande`, {
+    headers: { origin: base, 'content-type': 'application/json' },
+    data: { demande, ...(entree ? { entree } : {}), ...(contexte ? { contexte } : {}) },
+  });
+
+  // 1. Route directe historique fermée (404) et demande CHUB protégée sans session → 401
+  assert.equal((await page.request.get(`${base}/api/bpm/summary`)).status(), 404, 'Route directe /api/bpm/summary doit être fermée en 404');
+  const anonApi = await chubPost('CHUB.PILOTAGE.SYNTHESE.LIRE');
+  assert.equal(anonApi.status(), 401, 'CHUB.PILOTAGE.SYNTHESE.LIRE doit renvoyer 401 sans session');
 
   // 2. Navigation sur une page protégée sans session → redirection automatique vers /connexion
   await page.goto(`${base}/bpm-astra/tableau-de-bord`, { waitUntil: 'domcontentloaded' });
   await page.waitForURL((u) => u.pathname.startsWith('/connexion'), { timeout: 10000 });
 
-  // 3. Inscription via POST /api/auth/register depuis le contexte navigateur (pose le cookie HttpOnly)
-  const reg = await page.request.post(`${base}/api/auth/register`, {
-    headers: { origin: base, 'content-type': 'application/json' },
-    data: {
-      requestKey: 'e2e-auth-reg-1',
+  // 3. Inscription via CHUB.SESSION.INSCRIRE depuis le contexte navigateur (pose le cookie HttpOnly)
+  const reg = await chubPost(
+    'CHUB.SESSION.INSCRIRE',
+    {
       label: 'Camille Auth',
       userType: 'individuel',
       openingStock: 50000,
       email: 'camille.auth@example.test',
       password: 'PasswordAuth123!',
     },
-  });
+    { requestKey: 'e2e-auth-reg-1' },
+  );
   assert.equal(reg.status(), 201);
 
-  // 4. Accès à une page protégée avec la session → reste sur /bpm-astra et /api/bpm/summary répond 200
-  const authApi = await page.request.get(`${base}/api/bpm/summary`);
+  // 4. Accès à une page protégée avec la session → reste sur /bpm-astra et CHUB.PILOTAGE.SYNTHESE.LIRE répond 200
+  const authApi = await chubPost('CHUB.PILOTAGE.SYNTHESE.LIRE');
   assert.equal(authApi.status(), 200);
   await page.goto(`${base}/bpm-astra/tableau-de-bord`, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => !window.location.pathname.startsWith('/connexion'), { timeout: 10000 });
+  await page.waitForLoadState('networkidle');
 
-  // 5. Déconnexion → /api/bpm/summary repasse à 401 et redirection vers /connexion
-  const out = await page.request.post(`${base}/api/auth/logout`, { headers: { origin: base } });
+  // 5. Déconnexion via CHUB.SESSION.DECONNECTER → CHUB.PILOTAGE.SYNTHESE.LIRE repasse à 401 et redirection vers /connexion
+  const out = await chubPost('CHUB.SESSION.DECONNECTER');
   assert.equal(out.status(), 200);
-  assert.equal((await page.request.get(`${base}/api/bpm/summary`)).status(), 401);
+  assert.equal((await chubPost('CHUB.PILOTAGE.SYNTHESE.LIRE')).status(), 401);
   await page.goto(`${base}/bpm-astra/tableau-de-bord`, { waitUntil: 'domcontentloaded' });
   await page.waitForURL((u) => u.pathname.startsWith('/connexion'), { timeout: 10000 });
 
-  console.log('✓ e2e:auth (SOCLE_AUTH=required + SOCLE_USE_MANIFEST=1) : 5/5 étapes validées.');
+  assert.deepEqual(horsChub, [], `Appels navigateur hors CHUB détectés : ${horsChub.join(', ')}`);
+  console.log('✓ e2e:auth (SOCLE_AUTH=required + SOCLE_USE_MANIFEST=1 + 100 % CHUB) : 5/5 étapes validées.');
 } finally {
   await browser.close();
   await new Promise((r) => siteServer.close(r));

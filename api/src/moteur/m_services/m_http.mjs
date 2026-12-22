@@ -130,6 +130,10 @@ export function createHttpHandler(socle, {
   }
   const chubCatalogue = socle.registry.extensions('chubCatalogue').flatMap((fn) => fn());
   const chubBus = createChubBus([...routes, ...CHUB_ROUTES_HTTP], chubCatalogue);
+  // Tome 10 §19 (P4.1) : dès qu'un catalogue CHUB est installé (Forecast), toutes les routes HTTP directes
+  // historiques sont fermées sans dérogation ; seuls les 3 transports CHUB + /api/health + /metrics restent ouverts.
+  // Un moteur générique tiers (M1–M5 sans catalogue CHUB) conserve son exposition HTTP directe.
+  const fermerRoutesDirectes = chubCatalogue.length > 0;
 
   // ---------- identité ----------
 
@@ -265,7 +269,19 @@ export function createHttpHandler(socle, {
   const startedAt = Date.now();
   const instanceId = process.env.SOCLE_INSTANCE_ID || `${hostname()}:${process.pid}`;
   let draining = false;
-  const runtimeStats = { requests: 0, errors4xx: 0, errors5xx: 0 };
+  const runtimeStats = {
+    requests: 0,
+    errors4xx: 0,
+    errors5xx: 0,
+    chub: {
+      demandes: 0,
+      erreurs: 0,
+      horsChubRejected: 0,
+      fermetureRoutesDirectes: fermerRoutesDirectes,
+      parActeur: /** @type {Record<string, number>} */ ({}),
+      parIssue: { ok: 0, clientError: 0, serverError: 0 },
+    },
+  };
   const promMetrics = createMetricsCollector();
   const SERVER_ID = randomUUID();
   const cleanClientId = (raw) => {
@@ -400,6 +416,11 @@ export function createHttpHandler(socle, {
       requests: runtimeStats.requests,
       errors4xx: runtimeStats.errors4xx,
       errors5xx: runtimeStats.errors5xx,
+      chub: {
+        ...runtimeStats.chub,
+        parActeur: { ...runtimeStats.chub.parActeur },
+        parIssue: { ...runtimeStats.chub.parIssue },
+      },
       sse: { active: listeners.size, max: maxSse, maxPerUser: maxSsePerUser },
       store: socle.store.metrics(),
       pg: typeof engine.poolStats === 'function' ? engine.poolStats() : null,
@@ -511,11 +532,40 @@ export function createHttpHandler(socle, {
     res.setHeader('x-request-id', reqId);
     res.setHeader('traceparent', trace.traceparent);
     for (const [name, value] of Object.entries(SECURITY_HEADERS)) res.setHeader(name, value);
+    /** @type {Record<string, any> | null} */
+    let chubObs = null;
+    const observeChub = (status, durationMs) => {
+      if (!chubObs) return;
+      const issue = status >= 500 ? 'serverError' : (status >= 400 ? 'clientError' : 'ok');
+      runtimeStats.chub.demandes += 1;
+      if (status >= 400) runtimeStats.chub.erreurs += 1;
+      runtimeStats.chub.parIssue[issue] += 1;
+      if (chubObs.acteur) {
+        runtimeStats.chub.parActeur[chubObs.acteur] = (runtimeStats.chub.parActeur[chubObs.acteur] ?? 0) + 1;
+      }
+      if (status >= 500 || process.env.SOCLE_LOG_JSON === '1' || process.env.SOCLE_LOG === '1') {
+        logEvent(status >= 500 ? 'error' : (status >= 400 ? 'warn' : 'info'), 'chub.demande', {
+          instanceId,
+          reqId,
+          traceId: trace.traceId,
+          demande: chubObs.demande ?? null,
+          domaine: chubObs.domaine ?? null,
+          acteur: chubObs.acteur ?? null,
+          effet: chubObs.effet ?? null,
+          transport: chubObs.transport ?? 'json',
+          status,
+          issue,
+          durationMs,
+          ecritureEffective: Boolean(chubObs.ecritureEffective),
+        });
+      }
+    };
     const send = (status, payload, headers = {}) => {
       const durationMs = Date.now() - reqStart;
       promMetrics.observe(durationMs);
       if (status >= 500) runtimeStats.errors5xx += 1;
       else if (status >= 400) runtimeStats.errors4xx += 1;
+      observeChub(status, durationMs);
       if (req.url !== '/api/health' && req.url !== '/metrics' && (status >= 500 || process.env.SOCLE_LOG_JSON === '1' || process.env.SOCLE_LOG === '1')) {
         logEvent(status >= 500 ? 'error' : (status >= 400 ? 'warn' : 'info'), 'http.request', {
           instanceId, reqId, traceId: trace.traceId, method: req.method, path: req.url?.split('?')[0], status, durationMs,
@@ -548,20 +598,11 @@ export function createHttpHandler(socle, {
       }
       const ctxFull = await contextOf(req);
       const ctx = { userId: ctxFull.userId };
-      if (req.method === 'GET' && url.pathname === '/api/changes') return await openChanges(req, res, url, ctxFull);
       // Transport CHUB #2 — Flux temps réel SSE (`CHUB.TEMPS_REEL.ABONNER`).
-      if (req.method === 'GET' && url.pathname === '/api/chub/flux') return await openChanges(req, res, url, ctxFull);
-      if (url.pathname.startsWith('/api/auth/')) {
-        if (!users) return send(404, { error: { code: 'NOT_FOUND', message: 'Route inconnue.' } });
-        const body = req.method === 'GET' ? {} : await readBody(req);
-        const out = await authRoute(req, url.pathname, body, ctxFull);
-        if (!out) return send(404, { error: { code: 'NOT_FOUND', message: 'Route inconnue.' } });
-        if (out.created?.replayed === false) announce({ revision: null, userId: out.created.userId, clientId: req.headers['x-client-id'] || null, module: 'users' });
-        return send(out.status ?? 200, out.payload, out.cookie ? { 'set-cookie': out.cookie } : {});
-      }
-      // Route d'observabilité opérationnelle réservée à l'administration (REV-11) : pool PG, LISTEN, SSE, LRU, compteurs.
-      if (req.method === 'GET' && url.pathname === '/api/admin/runtime') {
-        return send(200, await readRuntime(ctxFull, ctx));
+      if (req.method === 'GET' && url.pathname === '/api/chub/flux') {
+        runtimeStats.chub.demandes += 1;
+        runtimeStats.chub.parActeur.chub = (runtimeStats.chub.parActeur.chub ?? 0) + 1;
+        return await openChanges(req, res, url, ctxFull);
       }
       // Exposition Prometheus (`GET /metrics`) : autorisée par jeton Bearer SOCLE_METRICS_TOKEN, ou par session admin.
       if (req.method === 'GET' && url.pathname === '/metrics') {
@@ -586,16 +627,14 @@ export function createHttpHandler(socle, {
         res.end(body);
         return;
       }
-      // Bus CHUB (Central HUB) : catalogue exécutable et les 3 transports unifiés (JSON, SSE /flux, binaire /telecharger).
-      if (req.method === 'GET' && url.pathname === '/api/chub/catalogue') {
-        guard(req.method, url.pathname, ctxFull);
-        return send(200, chubBus.cataloguePublic());
-      }
       // Transport CHUB #3 — Téléchargements binaires (CSV / ZIP) avec authentification, droits et ciblage SEC-07.
       if (req.method === 'POST' && url.pathname === '/api/chub/telecharger') {
+        chubObs = { transport: 'telechargement', effet: 'telechargement', ecritureEffective: false };
         const rawPayload = await readBody(req);
+        if (typeof rawPayload?.demande === 'string') chubObs.demande = rawPayload.demande.trim();
         guardChubAuthGate(rawPayload, ctxFull);
         const { entry, targetPath, params, query, body, contexte } = chubBus.resoudre(rawPayload);
+        chubObs = { demande: entry.demande, domaine: entry.domaine, acteur: entry.acteur, effet: 'telechargement', transport: 'telechargement', ecritureEffective: false };
         if (entry.transport !== 'telechargement') {
           fail('VALIDATION', `La demande ${entry.demande} n'est pas un téléchargement binaire CHUB.`, { demande: entry.demande, transport: entry.transport });
         }
@@ -617,6 +656,7 @@ export function createHttpHandler(socle, {
         if (!result?.__download) {
           fail('INTERNAL', `Réponse binaire attendue pour ${entry.demande}.`);
         }
+        observeChub(200, Date.now() - reqStart);
         res.writeHead(200, {
           'content-type': result.__type,
           'content-disposition': `attachment; filename="${result.__download}"`,
@@ -629,16 +669,19 @@ export function createHttpHandler(socle, {
       }
       // Transport CHUB #1 — Demandes JSON (lectures, aperçus, mutations, session/auth, runtime, catalogue).
       if (req.method === 'POST' && url.pathname === '/api/chub/demande') {
+        chubObs = { transport: 'json', ecritureEffective: false };
         const rawPayload = await readBody(req);
+        if (typeof rawPayload?.demande === 'string') chubObs.demande = rawPayload.demande.trim();
         guardChubAuthGate(rawPayload, ctxFull);
         const { entry, targetPath, params, query, body, contexte } = chubBus.resoudre(rawPayload);
+        const effet = entry.effet ?? (entry.methode === 'GET' ? 'lecture' : 'mutation');
+        chubObs = { demande: entry.demande, domaine: entry.domaine, acteur: entry.acteur, effet, transport: entry.transport ?? 'json', ecritureEffective: false };
         if (entry.transport === 'flux') {
           fail('VALIDATION', `La demande ${entry.demande} utilise le transport temps réel GET /api/chub/flux.`, { demande: entry.demande, transport: 'flux' });
         }
         if (entry.transport === 'telechargement') {
           fail('VALIDATION', `La demande ${entry.demande} utilise le transport binaire POST /api/chub/telecharger.`, { demande: entry.demande, transport: 'telechargement' });
         }
-        const effet = entry.effet ?? (entry.methode === 'GET' ? 'lecture' : 'mutation');
 
         // Cibles spéciales HTTP (session/auth avec Set-Cookie, runtime admin, introspection catalogue).
         if (entry.cible.httpSpecial === 'auth') {
@@ -653,6 +696,7 @@ export function createHttpHandler(socle, {
             effet !== 'lecture'
             && (out.created ? out.created.replayed === false : entry.methode !== 'GET'),
           );
+          chubObs.ecritureEffective = ecritureEffective;
           return send(
             out.status ?? 200,
             chubBus.projeter(entry, out.payload, { ecritureEffective }),
@@ -695,15 +739,48 @@ export function createHttpHandler(socle, {
           effet,
           publique: entry.publique,
         });
+        chubObs.ecritureEffective = ecritureEffective;
         return send(
           status,
           chubBus.projeter(entry, result, { ecritureEffective }),
           { 'x-chub-effect': effet, 'x-chub-written': ecritureEffective ? '1' : '0' },
         );
       }
+      // Tome 10 §19 (P4.1) : fermeture stricte de toutes les routes HTTP directes quand CHUB est actif.
+      if (fermerRoutesDirectes) {
+        runtimeStats.chub.horsChubRejected += 1;
+        if (process.env.SOCLE_LOG_JSON === '1' || process.env.SOCLE_LOG === '1') {
+          logEvent('warn', 'chub.hors_chub_rejected', {
+            instanceId, reqId, traceId: trace.traceId, method: req.method, path: url.pathname,
+          });
+        }
+        return send(404, {
+          error: {
+            code: 'NOT_FOUND',
+            horsChub: true,
+            message: 'Route directe fermée : utiliser le bus CHUB (/api/chub/demande, /api/chub/flux, /api/chub/telecharger).',
+          },
+        });
+      }
+      // Mode moteur générique sans catalogue CHUB (applications tierces M1–M5 uniquement).
+      if (req.method === 'GET' && url.pathname === '/api/changes') return await openChanges(req, res, url, ctxFull);
+      if (url.pathname.startsWith('/api/auth/')) {
+        if (!users) return send(404, { error: { code: 'NOT_FOUND', message: 'Route inconnue.' } });
+        const body = req.method === 'GET' ? {} : await readBody(req);
+        const out = await authRoute(req, url.pathname, body, ctxFull);
+        if (!out) return send(404, { error: { code: 'NOT_FOUND', message: 'Route inconnue.' } });
+        if (out.created?.replayed === false) announce({ revision: null, userId: out.created.userId, clientId: req.headers['x-client-id'] || null, module: 'users' });
+        return send(out.status ?? 200, out.payload, out.cookie ? { 'set-cookie': out.cookie } : {});
+      }
+      if (req.method === 'GET' && url.pathname === '/api/admin/runtime') {
+        return send(200, await readRuntime(ctxFull, ctx));
+      }
+      if (req.method === 'GET' && url.pathname === '/api/chub/catalogue') {
+        guard(req.method, url.pathname, ctxFull);
+        return send(200, chubBus.cataloguePublic());
+      }
       const match = routes.filter((r) => r.method === req.method).map((r) => ({ r, m: r.re.exec(url.pathname) })).find((x) => x.m);
       if (!match) return send(404, { error: { code: 'NOT_FOUND', message: 'Route inconnue.' } });
-      // Connexion exigée : l'annuaire ne montre que son propre profil (gardé explicite pour le contrat HTTP additif).
       if (required && req.method === 'GET' && url.pathname === '/api/users') {
         guard(req.method, url.pathname, ctxFull);
         const { alreadyRefreshed } = await checkAdminRights(req.method, url.pathname, ctxFull, ctx);

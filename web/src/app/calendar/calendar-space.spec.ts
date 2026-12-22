@@ -89,9 +89,9 @@ describe('espace calendrier · relecture, offre de la page et préférences enre
     fixture.detectChanges();
     await fixture.whenStable();
     expect(count()).toBe(before + 1);
-    expect(isApiWrite('POST', '/api/bpm/operations/preview')).toBe(false);
-    expect(isApiWrite('GET', '/api/calendar/noyau')).toBe(false);
-    expect(isApiWrite('PUT', '/api/tasks/t1')).toBe(true);
+    expect(isApiWrite('GET', '/api/chub/flux')).toBe(false);
+    expect(isApiWrite('POST', '/api/chub/telecharger')).toBe(false);
+    expect(isApiWrite('POST', '/api/chub/demande')).toBe(true);
   });
 
   it('enregistre sur le serveur les sources branchées (puis se relit), l’affichage et les formats', async () => {
@@ -109,15 +109,20 @@ describe('espace calendrier · relecture, offre de la page et préférences enre
     expect(saved.at(-1)).toEqual({ formats: [{ id: 'perso-x' }] });
   });
 
-  it('l’intercepteur marque l’onglet et n’avance la version qu’après une écriture réussie et non silencieuse', async () => {
+  it('l’intercepteur marque l’onglet et n’avance la version qu’après une écriture CHUB effective et non silencieuse', async () => {
     const changes = TestBed.inject(DataChanges);
     const start = changes.version();
     const seen: string[] = [];
-    const next = (req: HttpRequest<unknown>) => { seen.push(req.headers.get('x-client-id') ?? ''); return of(new HttpResponse({ status: 200 })); };
-    await TestBed.runInInjectionContext(() => firstValueFrom(dataChangesInterceptor(new HttpRequest('PUT', '/api/tasks/t1', {}), next)));
+    const next = (req: HttpRequest<unknown>) => {
+      seen.push(req.headers.get('x-client-id') ?? '');
+      const body = req.body as { demande?: string } | null;
+      const effet = body?.demande === 'CHUB.OPERATIONS.APERCU' ? 'apercu' : 'mutation';
+      return of(new HttpResponse({ status: 200, body: { demande: body?.demande, effet, pilotage: { '4d': { ecritureEffective: effet === 'mutation' } } } }));
+    };
+    await TestBed.runInInjectionContext(() => firstValueFrom(dataChangesInterceptor(new HttpRequest('POST', '/api/chub/demande', { demande: 'CHUB.TACHE.MODIFIER' }), next)));
     expect(changes.version()).toBe(start + 1);
-    await TestBed.runInInjectionContext(() => firstValueFrom(dataChangesInterceptor(new HttpRequest('POST', '/api/calendar/preview', {}), next)));
-    await TestBed.runInInjectionContext(() => firstValueFrom(dataChangesInterceptor(new HttpRequest('PUT', '/api/calendar/x/preferences', {}, { context: new HttpContext().set(SILENT_WRITE, true) }), next)));
+    await TestBed.runInInjectionContext(() => firstValueFrom(dataChangesInterceptor(new HttpRequest('POST', '/api/chub/demande', { demande: 'CHUB.OPERATIONS.APERCU' }), next)));
+    await TestBed.runInInjectionContext(() => firstValueFrom(dataChangesInterceptor(new HttpRequest('POST', '/api/chub/demande', { demande: 'CHUB.CALENDRIER.PREFERENCES.MODIFIER' }, { context: new HttpContext().set(SILENT_WRITE, true) }), next)));
     expect(changes.version()).toBe(start + 1);
     expect(seen).toEqual([CLIENT_ID, CLIENT_ID, CLIENT_ID]);
   });

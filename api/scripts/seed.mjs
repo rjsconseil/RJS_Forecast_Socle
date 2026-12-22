@@ -3,19 +3,17 @@
 // Port : J1_API_PORT (défaut 3410) ou URL complète J1_API_URL.
 // Les dates sont relatives à la date réelle du jour (locale), pas à SOCLE_TODAY.
 import { randomUUID } from 'node:crypto';
+import { createChubClient } from '../src/moteur/m_services/m_chub_client.mjs';
+import { CHUB_CATALOGUE } from '../src/produit/chub-catalogue.mjs';
 
 const BASE = process.env.J1_API_URL ?? `http://localhost:${process.env.J1_API_PORT ?? 3410}`;
+const chub = createChubClient({ base: BASE, catalogue: CHUB_CATALOGUE });
 const key = (label) => `seed-${label}-${randomUUID()}`;
 
 async function call(method, path, body, userId) {
-  const res = await fetch(`${BASE}${path}`, {
-    method,
-    headers: { 'content-type': 'application/json', ...(userId ? { 'x-user-id': userId } : {}) },
-    body: body ? JSON.stringify(body) : undefined,
-  });
-  const json = await res.json();
-  if (!res.ok) throw new Error(`${method} ${path} → ${res.status} ${JSON.stringify(json.error)}`);
-  return json;
+  const res = await chub.appelerRoute(method, path, { body, userId });
+  if (!res.ok) throw new Error(`${method} ${path} → ${res.status} ${JSON.stringify(res.body?.error ?? res.body)}`);
+  return res.body;
 }
 
 // ---------- dates relatives au jour ----------
@@ -39,7 +37,7 @@ const dayOf = (mo, day) => `${mo.key}-${pad(Math.min(Math.max(day, 1), mo.last))
 // Les jeux d'essai passent par l'API locale du poste (profils choisis par `x-user-id`) : en connexion exigée, la
 // création directe de profils et la remise à zéro sont refusées, le script s'arrête donc tout de suite, clairement.
 {
-  const status = await fetch(`${BASE}/api/auth/status`).then((r) => r.json()).catch(() => null);
+  const status = await chub.demande('CHUB.SESSION.ETAT.LIRE').then((r) => (r.ok ? r.body : null)).catch(() => null);
   if (!status) throw new Error(`API injoignable sur ${BASE} : lancer d'abord \`npm run api:recette\`.`);
   if (status.mode === 'required') throw new Error('Jeux d’essai : API en connexion exigée (SOCLE_AUTH=required). Lancer une API de recette en mode local (`npm run api:recette`).');
 }

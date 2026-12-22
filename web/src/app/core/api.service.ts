@@ -1,7 +1,7 @@
 import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { throwError } from 'rxjs';
-import { ChubClient, separerEntreeContexte } from '../chub/chub-client.service';
+import { ChubClient, CHUB_DEMANDE_URL, estUrlChub, separerEntreeContexte } from '../chub/chub-client.service';
 import { estDemandeLectureUtilisateur } from '../chub/chub-contrats.gen';
 import { ApiError, newRequestKey, toApiError } from './api-error';
 import {
@@ -70,32 +70,19 @@ function readStored(): string | null {
   }
 }
 
-/**
- * Les lectures qui exigent un utilisateur côté serveur (refus CONTEXT_REQUIRED). Un test de l'API vérifie
- * que cette liste reste alignée sur le serveur (`api/test/anonymous-reads.test.mjs`).
- */
-export const USER_BOUND_READS = ['/api/bpm/', '/api/budget/', '/api/financement/envelopes', '/api/patrimoine', '/api/projects', '/api/tasks', '/api/admin/calculs-de-base'];
-/** Les lectures du calendrier ouvertes à tous ; une instance de calendrier (`/api/calendar/<id>`) exige un utilisateur. */
-export const OPEN_CALENDAR_READS = ['/api/calendar', '/api/calendar/catalog'];
-export function needsUser(url: string): boolean {
-  const path = url.split(/[?#]/)[0];
-  if (path.startsWith('/api/calendar')) return !OPEN_CALENDAR_READS.includes(path);
-  return USER_BOUND_READS.some((prefix) => path === prefix || path.startsWith(prefix.endsWith('/') ? prefix : prefix + '/'));
-}
-
 export const userContextInterceptor: HttpInterceptorFn = (req, next) => {
   const userId = inject(RecetteContext).userId();
   const isChubUserRead =
-    req.url.startsWith('/api/chub/demande')
+    req.url.startsWith(CHUB_DEMANDE_URL)
     && estDemandeLectureUtilisateur((req.body as { demande?: string } | null)?.demande);
-  // Sans utilisateur choisi, une lecture qui en exige un n'est pas envoyée : le site répond lui-même
+  // Sans utilisateur choisi, une lecture CHUB qui en exige un n'est pas envoyée : le site répond lui-même
   // comme le ferait le serveur, sans appel refusé. Les pages affichent leur invitation à se connecter.
-  if (!userId && (isChubUserRead || (req.method === 'GET' && needsUser(req.url))))
+  if (!userId && isChubUserRead)
     return throwError(() => new HttpErrorResponse({
       status: 401, statusText: 'Unauthorized', url: req.url,
       error: { error: { code: 'CONTEXT_REQUIRED', action: null, message: 'Contexte absent : choisir un user.' } },
     }));
-  return next(userId && req.url.startsWith('/api/') ? req.clone({ setHeaders: { 'x-user-id': userId } }) : req);
+  return next(userId && estUrlChub(req.url) ? req.clone({ setHeaders: { 'x-user-id': userId } }) : req);
 };
 
 /** Annuaire des users (sélecteur du shell) ; rafraîchi après la création d'un user. */

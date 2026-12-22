@@ -275,7 +275,7 @@ test('sgbd · LISTEN/NOTIFY relaie les annonces SSE entre deux instances HTTP su
   const base2 = `http://127.0.0.1:${s2.address().port}`;
   const ac = new AbortController();
   try {
-    const stream = await fetch(`${base2}/api/changes`, { signal: ac.signal });
+    const stream = await fetch(`${base2}/api/chub/flux`, { signal: ac.signal });
     assert.equal(stream.status, 200);
     const reader = stream.body.getReader();
     const decoder = new TextDecoder();
@@ -298,13 +298,17 @@ test('sgbd · LISTEN/NOTIFY relaie les annonces SSE entre deux instances HTTP su
     const ready = await nextEvent();
     assert.match(ready, /^event: ready/m);
 
-    const post = await fetch(`${base1}/api/users`, {
+    const post = await fetch(`${base1}/api/chub/demande`, {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'x-client-id': 'cli_instance_1' },
-      body: JSON.stringify({ requestKey: 'sse-pg-1', label: 'Relayé', userType: 'individuel', openingStock: 0 }),
+      body: JSON.stringify({
+        demande: 'CHUB.PROFILS.CREER',
+        entree: { label: 'Relayé', userType: 'individuel', openingStock: 0 },
+        contexte: { requestKey: 'sse-pg-1' },
+      }),
     });
     assert.equal(post.status, 201);
-    const created = await post.json();
+    const created = (await post.json()).donnees;
 
     const changeBlock = await nextEvent();
     assert.match(changeBlock, /^event: change/m);

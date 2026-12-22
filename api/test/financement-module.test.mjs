@@ -6,7 +6,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import { createHttpHandler } from '../src/moteur/m_services/m_http.mjs';
+import { createChubClient } from '../src/moteur/m_services/m_chub_client.mjs';
 import { SOCLE_MODULES } from '../src/modules/index.mjs';
+import { CHUB_CATALOGUE } from '../src/produit/chub-catalogue.mjs';
 import { makeSocle, key, sqlEssai } from './helpers.mjs';
 
 async function withClock(ymd, fn) {
@@ -26,23 +28,12 @@ async function startServer(socle, options = {}) {
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   const { port } = server.address();
   const base = `http://127.0.0.1:${port}`;
+  const chub = createChubClient({ base, catalogue: CHUB_CATALOGUE });
   return {
     base,
     async request(method, path, { body, cookie, headers = {} } = {}) {
-      const h = { ...headers };
-      if (cookie) h.cookie = cookie;
-      if (body !== undefined) h['content-type'] = 'application/json';
-      const res = await fetch(`${base}${path}`, {
-        method,
-        headers: h,
-        body: body !== undefined ? JSON.stringify(body) : undefined,
-      });
-      const raw = await res.text();
-      return {
-        status: res.status,
-        cookie: res.headers.get('set-cookie')?.split(';')[0] ?? null,
-        body: raw ? JSON.parse(raw) : null,
-      };
+      const r = await chub.appelerRoute(method, path, { body, cookie, headers });
+      return { status: r.status, cookie: r.cookie, body: r.body };
     },
     async close() {
       await handler.close();
