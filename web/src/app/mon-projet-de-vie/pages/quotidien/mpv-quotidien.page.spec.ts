@@ -13,13 +13,30 @@ const lecture = (): BpmLifeManagement => apiFixtures().lifeManagement as unknown
 describe('Mon projet de vie · Mon quotidien', () => {
   let harness: RouterTestingHarness;
   let lifeManagement: ReturnType<typeof vi.fn>;
+  let figure: ReturnType<typeof vi.fn>;
   const dom = () => harness.routeNativeElement!;
   async function settle() { harness.detectChanges(); await harness.fixture.whenStable(); harness.detectChanges(); }
   async function open(life: BpmLifeManagement) {
     lifeManagement = vi.fn(async () => life);
+    figure = vi.fn(async (key: string) => ({
+      key,
+      label: 'Solde prévu du cycle',
+      unit: 'EUR',
+      decimals: 2,
+      description: null,
+      module: 'bpm',
+      value: 450,
+      status: 'ok',
+      unavailableReason: null,
+      formula: 'revenus - charges',
+      parameter: { key: `metric.${key}`, origin: 'defaut', isDefault: true, revision: 1 },
+      explanation: '1 000 € - 550 € = 450 €',
+      inputs: [],
+      period: life.cycle.period ? { ...life.cycle.period, status: 'current' } : null,
+    }));
     TestBed.configureTestingModule({ providers: [
       provideRouter([{ path: 'mon-projet-de-vie', component: MpvQuotidienPage }, { path: '**', children: [] }]),
-      { provide: Api, useValue: {} }, { provide: BpmApi, useValue: { lifeManagement } },
+      { provide: Api, useValue: {} }, { provide: BpmApi, useValue: { lifeManagement, figure } },
     ] });
     TestBed.inject(RecetteContext).select('quotidien-test', { remember: false });
     harness = await RouterTestingHarness.create();
@@ -83,5 +100,20 @@ describe('Mon projet de vie · Mon quotidien', () => {
     await open(life);
     expect(dom().querySelector('.mpv-ou .astra-empty')).toBeTruthy();
     expect(dom().querySelector('.mpv-ou a[href*="cloture/reglages"]')).toBeTruthy();
+  });
+
+  it('ouvre la traçabilité d’un chiffre via CHUB.PILOTAGE.CHIFFRE.LIRE et propose les filtres préremplis', async () => {
+    const life = lecture();
+    await open(life);
+    const quickLinks = [...dom().querySelectorAll<HTMLAnchorElement>('.mpv-quick-filters a')].map((a) => a.getAttribute('href'));
+    expect(quickLinks.some((h) => h?.includes('direction=income'))).toBe(true);
+    expect(quickLinks.some((h) => h?.includes('status=due'))).toBe(true);
+    expect(quickLinks.some((h) => h?.includes('volet=plafonds'))).toBe(true);
+    const traceBtn = dom().querySelector<HTMLButtonElement>('.mpv-chiffres .mpv-trace-btn');
+    expect(traceBtn).toBeTruthy();
+    traceBtn!.click();
+    await settle();
+    expect(figure).toHaveBeenCalledWith('bpm.resultatPrevu', undefined);
+    expect(dom().querySelector('bpm-figure-trace')).toBeTruthy();
   });
 });

@@ -10,19 +10,21 @@
 
 Lorsqu'une interface active tourne dans la coquille `/forecast/**`, la totalité de ses communications réseau se répartit en deux canaux clairement délimités.
 
-### 1.1 Canal 1 — Le bus métier unifié `CHUB` (`S4 → N3` & `N0`)
-Le bus `CHUB` (`POST /api/chub/demande`, `GET /api/chub/catalogue`, `GET /api/chub/interface`) gouverne **100 % des capacités métier de l'application `BPM` (`N3`, 82 routes)** ainsi que les **3 demandes de branchement d'interface** (`CHUB.INTERFACE.*`).
-- **État actuel en production (`[En place]` partiel)** : côté serveur, le bus est complet, testé et en bijection mécanique avec `BPM` ; côté front, `ChubClient` est prêt et testé mais n'est pas encore importé par les écrans de production (qui passent encore par `BpmApi` direct sur `/api/bpm/*`).
-- **Cible normative** : **100 % Présentation pure (`S6`) → Zone Tampon (`S5`) → `ChubClient` (`S4`)**, afin qu'aucune interface ne connaisse les URLs internes du back-office.
+### 1.1 Canal unique unifié — Le bus `CHUB` intégral (`S4 → N0 / N1 / N2 / N3`)
+Depuis la bascule 100 % CHUB (Lots 1–5 d'alignement Tome 10), le bus `CHUB` gouverne **100 % des 216 demandes applicatives du site** (**205 routes modules `N0`–`N3`** + **9 cibles HTTP spéciales** + **2 alias à clé fixe**), à travers **3 transports sous une seule autorité** :
+- `POST /api/chub/demande` (demandes JSON : lectures, aperçus, commandes) ;
+- `GET /api/chub/flux` (abonnement temps réel SSE autorisé et borné à la session) ;
+- `POST /api/chub/telecharger` (téléchargements binaires CSV / ZIP OM sous contrôle de droits et partition).
+- **État en production (`[En place]` intégral)** : côté serveur, `m_http.mjs` **ferme intégralement toutes les routes HTTP directes historiques** (`404 NOT_FOUND`, `horsChub: true`, même pour une session authentifiée ou administrateur — seules les 3 portes CHUB + `/api/health` + `/metrics` restent ouvertes). Côté navigateur, **100 % des écrans, services, applications autonomes, réglages et scripts** passent par `ChubClient` (`web/src/app/chub/`), vérifié par **7 portes CI bloquantes** (`controle:chub`, fermeture serveur, E2E réseau zéro fuite, cas témoin 60 €, panne volontaire 503, métriques Prometheus).
 
-### 1.2 Canal 2 — Les services transverses Plateforme (`S5 → N0 / N1 / N2 / N-1`)
-Six services de plateforme complètent le bus métier `CHUB` pour assurer l'authentification, le paramétrage global, l'édition du noyau partagé et la synchronisation temps réel. Chaque service appartient à une strate précise qu'il convient de ne jamais confondre avec `BPM` (`N3`) :
-- **Session et profils (`N0 users`)** : gère le cycle de vie des sessions (cookie HttpOnly HMAC-SHA256, révocation multi-appareils) et la création atomique de profil via la composition `initialUserBundle` (7 objets liés incluant le point de départ patrimonial figé).
-- **Bootstrap, réglages et RJSF Texte Management (`N0 administration`)** : fournit en un appel les formats, seuils, listes, droits RBAC, apparence et fork de textes correspondant à l'en-tête `x-interface`. Toute mutation sur `REG_parameters` ou `M_formules` recompile sélectivement `@formule`, synchronise `M_interfaces` et diffuse un signal SSE global (`userId: null`).
-- **Noyau Projets & Tâches (`N1 core`)** : porte les mutations transverses d'identité et d'avancement des projets et tâches (`PUT /api/core/projects/:id`, `PUT /api/core/tasks/:id`, `attach`/`detach`). Bien que situé en `N1`, ce service déclenche directement des réactions financières en `N2` via les pistons `M_EXT_` : passer une tâche à `done` déclenche `M_EXT_H_RetourTacheTerminee`, renommer un projet synchronise `MB_budgets.name` (`M_EXT_H_SyncNomBudgetSurProjet`), et déplacer une tâche financée est bloqué par `M_EXT_G_DeplacementTacheFinancee`.
-- **Calendrier unifié (`N2 calendar`)** : expose en lecture seule la projection temporelle (`M_VIEW_calendrier`) croisant échéances, fins de cycle, tâches et objectifs, sans jamais décider ni muter de donnée métier.
-- **Navigation (`N2 navigation`)** : gouverne l'ordre et les libellés visuels du menu sans impact comptable.
-- **Temps réel SSE (`S2 N-1`)** : maintient le canal `GET /api/changes` (relayé inter-instances par PostgreSQL `LISTEN/NOTIFY` sur `rjs_changes_<schema>`), avec déduplication par `x-client-id` sur l'onglet émetteur, debounce `250 ms` sur les onglets pairs et détection automatique de nouveau déploiement (`buildId`).
+### 1.2 Les 6 familles de services transverses Plateforme désormais portées par `CHUB` (`S4 → N0 / N1 / N2 / N-1`)
+Six familles de services de plateforme complètent l'application `BPM` (`N3`) derrière le même contrat `CHUB` pour assurer l'authentification, le paramétrage global, l'édition du noyau partagé et la synchronisation temps réel. Chaque service reste strictement propriétaire de sa strate :
+- **Session et profils (`N0 users` · `CHUB.AUTH.*`, `CHUB.PROFILS.*`)** : gère le cycle de vie des sessions (cookie HttpOnly HMAC-SHA256, révocation multi-appareils) et la création atomique de profil via la composition `initialUserBundle` (7 objets liés incluant le point de départ patrimonial figé).
+- **Bootstrap, réglages et RJSF Texte Management (`N0 administration` · `CHUB.SITE.*`, `CHUB.REGLAGES.*`, `CHUB.ADMIN.*`)** : fournit en un appel les formats, seuils, listes, droits RBAC, apparence et fork de textes correspondant à l'en-tête `x-interface`. Toute mutation sur `REG_parameters` ou `M_formules` recompile sélectivement `@formule`, synchronise `M_interfaces` et diffuse un signal SSE global (`userId: null`).
+- **Noyau Projets & Tâches (`N1 core` · `CHUB.NOYAU.*`)** : porte les mutations transverses d'identité et d'avancement des projets et tâches (cibles internes `PUT /api/projects/:id`, `PUT /api/tasks/:id`, `attach`/`detach`, sans préfixe `/api/core/`). Bien que situé en `N1`, ce service déclenche directement des réactions financières en `N2` via les pistons `M_EXT_` : passer une tâche à `done` déclenche `M_EXT_H_RetourTacheTerminee`, renommer un projet synchronise `MB_budgets.name` (`M_EXT_H_SyncNomBudgetSurProjet`), et déplacer une tâche financée est bloqué par `M_EXT_G_DeplacementTacheFinancee`.
+- **Calendrier unifié (`N2 calendar` · `CHUB.CALENDRIER.*`)** : expose en lecture seule la projection temporelle (`M_VIEW_calendrier`, cibles internes `GET /api/calendar/:id`, `PUT /api/calendar/:id/preferences`) croisant échéances, fins de cycle, tâches et objectifs, sans jamais décider ni muter de donnée métier.
+- **Navigation (`N2 navigation` · `CHUB.NAVIGATION.*`)** : gouverne l'ordre et les libellés visuels du menu sans impact comptable.
+- **Temps réel SSE (`S2 N-1` · `CHUB.TEMPS_REEL.ABONNER` sur `GET /api/chub/flux`)** : maintient le flux d'événements (relayé inter-instances par PostgreSQL `LISTEN/NOTIFY` sur `rjs_changes_<schema>`), avec déduplication par `x-client-id` sur l'onglet émetteur, debounce `250 ms` sur les onglets pairs et détection automatique de nouveau déploiement (`buildId`).
 
 ---
 
@@ -36,27 +38,27 @@ Aujourd'hui, ces primitives normées (`creerRelaisEcran`, `creerRelaisAction`, `
 
 ---
 
-## 3. Les 6 points d'uniformisation cible (`[Uniformisation cible]` — Arbitrage Q9)
+## 3. Les 6 uniformisations `U1`–`U6` (`[En place]` — livrées Lots 1–2)
 
-L'audit complet du protocole et du front a fait ressortir **6 incohérences mineures** qui ne bloquent pas l'exploitation actuelle mais doivent être uniformisées pour rendre le canal `CHUB` parfaitement symétrique lors de la bascule généralisée sur `ChubClient` :
+Les **6 uniformisations** identifiées lors de l'audit initial sont **toutes implémentées et verrouillées par tests automatisés** (`api/test/chub-transports-et-u2-u5.test.mjs`, `api/test/chub-interface.test.mjs`, `web/src/app/chub/chub-client.service.spec.ts`) :
 
-### 3.1 `U1` — Détection d'écriture sur les lectures `POST /api/chub/demande` (`S5`)
-L'intercepteur `dataChangesInterceptor` assimile actuellement tout `POST /api/*` (hors `.../preview`) à une écriture. En conséquence, une simple lecture exécutée via `ChubClient.lire()` incrémenterait `DataChanges.version` comme une mutation, avec un risque de boucle de rechargement sur les composants abonnés. **Cible** : exclure explicitement les lectures `CHUB` de la détection d'écriture (via contexte `SILENT_WRITE` ou marqueur de méthode logique).
+### 3.1 `U1` — Effet explicite et zéro fausse écriture sur les lectures `CHUB` (`S5` / `S4`) · `[En place]`
+Chaque entrée du catalogue déclare `effet: 'lecture' | 'apercu' | 'ecriture'`. `ChubClient` applique le jeton `SILENT_WRITE` sur toute lecture/aperçu et le serveur renvoie `x-chub-written: 1` uniquement lorsqu'une mutation a effectivement persisté (`!replayed && written !== false`).
 
-### 3.2 `U2` — Bascule en bloc des sous-arbres `4a`–`4f` dans `separerFluxReponse()` (`S4`)
-L'algorithme de séparation classe toute clé nommée `code` en `4f` et déplace son sous-arbre hors de `vueUtilisateur`. Cela extrait involontairement des identifiants métier affichables comme `interfaces[i].code` (sur `CHUB.INTERFACE.RESOUDRE`) ou tout le tableau `capAlerts`, obligeant certains consommateurs à relire l'objet brut `donnees`. **Cible** : distinguer strictement les clés techniques `4f` (`error.code`) des codes fonctionnels affichables, et garantir que toute projection nécessaire au Tampon dispose d'un accès typé clair.
+### 3.2 `U2` — Séparation contextuelle des chemins et liste blanche `contexte` (`S4`) · `[En place]`
+`separerFluxReponse()` distingue par chemin les codes métier affichables (`interfaces[i].code`, `capAlerts[i].message`) des diagnostics `4f` (`error.code`). Les clés techniques (`requestKey`, `expectedRevision`, `expectedRevisions`) sont réservées à `contexte` et tout doublon contradictoire avec `entree` est rejeté en `400 VALIDATION`.
 
-### 3.3 `U3` — Trois écritures `CHUB` dépourvues de `requestKey` et `expectedRevision` (`S4` / `N3`)
-`CHUB.CYCLE.OUVRIR`, `CHUB.CLOTURE.DECIDER` et `CHUB.PROJET.DEPASSEMENTS.FACTURER` ne déclarent aujourd'hui ni `idempotence: true` ni `revision: true`. Si `CYCLE.OUVRIR` est idempotent par construction (avec `tx.unchanged = true`), **la cible** consiste à doter `CLOTURE.DECIDER` d'une protection optimiste et `DEPASSEMENTS.FACTURER` d'une `requestKey` idempotente.
+### 3.3 `U3` — Protection des trois commandes particulières (`S4` / `N3`) · `[En place]`
+`CHUB.CYCLE.OUVRIR` conserve son idempotence d'état (`unchanged`), `CHUB.CLOTURE.DECIDER` valide la révision du parcours/point en concurrence, et `CHUB.PROJET.DEPASSEMENTS.FACTURER` accepte et applique une `requestKey` idempotente en transaction.
 
-### 3.4 `U4` — Révision de l'opération écartée sur `CHUB.RECURRENCE.RETABLIR_ECHEANCE` (`S4` / `N2`)
-Bien que la demande s'adresse à une récurrence (`recurrenceId`, `occurrenceDate`), la révision exigée en Classe `3` est celle de **l'opération annulée (`skipped[i].revision`)** et non celle de la récurrence, ce qui constitue un piège fréquent de `409 STALE_VERSION`. **Cible** : expliciter `operationId` dans le contrat ou fournir un jeton de révision dédié univoque depuis `LIGNE.DETAIL`.
+### 3.4 `U4` — Jeton explicite d'opération sur `CHUB.RECURRENCE.RETABLIR_ECHEANCE` (`S4` / `N2`) · `[En place]`
+`CHUB.MOUVEMENTS.LIGNE.DETAIL` expose explicitement `operationId` et `operationRevision` sur chaque entrée `skipped[i]`, vérifiés conjointement avec série et occurrence lors du rétablissement.
 
-### 3.5 `U5` — Doubles révisions multi-entités non uniformisées (`S4` / `N3`)
-`CHUB.VISION.MODIFIER` (`CL_bpm_compositions` + `wealthTarget.expectedRevision` sur `PT_patrimoines`) et `CHUB.TACHE.BUDGET.DECIDER` (`M_envelope_requests` + `expectedBudgetRevision` sur `MB_budgets`) transportent leur seconde révision dans des champs spécifiques du corps métier au lieu d'utiliser la Classe `3`. **Cible** : unifier toute concurrence multi-entités sur le dictionnaire Classe `3` **`expectedRevisions: Record<entityId, number>`** déjà supporté par `DEMARRAGE.EXECUTER`.
+### 3.5 `U5` — Contrat unifié `contexte.expectedRevisions` pour commandes multi-objets (`S4` / `N3`) · `[En place]`
+`CHUB.VISION.MODIFIER` et `CHUB.TACHE.BUDGET.DECIDER` supportent `contexte.expectedRevisions` dans la même transaction ACID (avec rétrocompatibilité des champs historiques) afin qu'aucune écriture partielle ne passe sur une révision périmée.
 
-### 3.6 `U6` — Repli de `CHUB.INTERFACE.REINITIALISER` après activation directe en SQL (`S4` / `N0`)
-Si `M_interfaces.actif = true` a été forcé directement en SQL sans surcharge dans `REG_parameters` (`origin === 'base'`), `resetParameter` détecte qu'aucune surcharge n'existe dans `REG_parameters`, sort en no-op (`written: false`) et n'appelle pas `M_PROC_activer_interface(NULL)`. **Cible** : déclencher également la remise à zéro SQL lorsqu'une ligne `M_interfaces` est active par surcharge base.
+### 3.6 `U6` — Remise à zéro atomique de `CHUB.INTERFACE.REINITIALISER` (`S4` / `N0`) · `[En place]`
+`resetParameter('chub.interfaceActive')` désactive atomiquement à la fois la surcharge `REG_parameters` et toute sélection directe SQL `M_interfaces.actif = true` (`origin === 'base'`), garantissant le retour immédiat à l'interface standard (`1 = bpm-astra`). Côté Angular, `ChubInterfaceService` expose des noms non ambigus (`interfaceId()` numérique et `interfaceCode()` textuel).
 
 ---
 
@@ -64,22 +66,22 @@ Si `M_interfaces.actif = true` a été forcé directement en SQL sans surcharge 
 
 ## Annexe A — Inventaire des services transverses Plateforme (`N0`–`N2` & `N-1`)
 
-| Service | Strate | Routes principales | Interactions clés avec `BPM` (`N3`) et `M_` (`S1`) |
+| Service | Strate | Cibles internes (fermées en HTTP direct · exécutées via `CHUB`) | Interactions clés avec `BPM` (`N3`) et `M_` (`S1`) |
 | --- | :-: | --- | --- |
-| Session & profils (`users`) | `N0` | `/api/auth/*`, `/api/users`, `/api/users/types` | `initialUserBundle` atomique (7 objets dont `openingStock` figé) |
-| Bootstrap & Réglages (`administration`) | `N0` | `/api/reglages/*`, `/api/admin/*`, `/api/chub/interface` | Recompilation `@formule`, sync `M_PROC_activer_interface`, SSE global (`userId: null`) |
-| Noyau Projets & Tâches (`core`) | `N1` | `PUT /api/core/{projects,tasks}/:id`, `attach`/`detach` | Hooks `M_EXT_H_RetourTacheTerminee`, `M_EXT_H_SyncNomBudgetSurProjet`, garde `M_EXT_G_DeplacementTacheFinancee` |
-| Calendrier (`calendar`) | `N2` | `GET /api/calendar`, `PUT /api/calendar/preferences` | Lecture pure via `M_VIEW_calendrier` (`M_calendar_preferences`) |
-| Navigation (`navigation`) | `N2` | `GET /api/navigation/settings` | Ordre et libellés de menu (`4b`/`4e`), 0 impact comptable |
-| Temps réel (`SSE`) | `N-1` | `GET /api/changes` | `LISTEN/NOTIFY`, `buildId`, déduplication `x-client-id`, debounce `250 ms` |
+| Session & profils (`users`) | `N0` | `/api/auth/*`, `/api/users`, `/api/users/types` (`CHUB.AUTH.*`, `CHUB.PROFILS.*`) | `initialUserBundle` atomique (7 objets dont `openingStock` figé) |
+| Bootstrap & Réglages (`administration`) | `N0` | `/api/reglages/*`, `/api/admin/*`, `/api/chub/interface` (`CHUB.SITE.*`, `CHUB.REGLAGES.*`, `CHUB.ADMIN.*`) | Recompilation `@formule`, sync `M_PROC_activer_interface`, SSE global (`userId: null`) |
+| Noyau Projets & Tâches (`core`) | `N1` | `PUT /api/{projects,tasks}/:id`, `attach`/`detach` (`CHUB.NOYAU.*`) | Hooks `M_EXT_H_RetourTacheTerminee`, `M_EXT_H_SyncNomBudgetSurProjet`, garde `M_EXT_G_DeplacementTacheFinancee` |
+| Calendrier (`calendar`) | `N2` | `GET /api/calendar/:id`, `PUT /api/calendar/:id/preferences` (`CHUB.CALENDRIER.*`) | Lecture pure via `M_VIEW_calendrier` (`M_calendar_preferences`) |
+| Navigation (`navigation`) | `N2` | `GET /api/navigation/settings` (`CHUB.NAVIGATION.*`) | Ordre et libellés de menu (`4b`/`4e`), 0 impact comptable |
+| Temps réel (`SSE`) | `N-1` | `GET /api/chub/flux` (`CHUB.TEMPS_REEL.ABONNER`) | `LISTEN/NOTIFY`, `buildId`, déduplication `x-client-id`, debounce `250 ms` |
 
-## Annexe B — Tableau récapitulatif des 6 uniformisations cible (`U1`–`U6`)
+## Annexe B — Tableau récapitulatif des 6 uniformisations livrées (`U1`–`U6` · `[En place]`)
 
-| Code | Strate | Écart actuel | Cible normative |
+| Code | Strate | Écart initial | Résolution livrée (`[En place]`) |
 | :-: | :-: | --- | --- |
-| **U1** | `S5` | `POST /api/chub/demande` en lecture vu comme écriture par `dataChangesInterceptor` | Marqueur/contexte `SILENT_WRITE` sur lectures `CHUB` |
-| **U2** | `S4` | `separerFluxReponse` sort `interfaces[i].code` et `capAlerts` en bloc vers `4f` | Séparer `error.code` (`4f`) des codes métier affichables |
-| **U3** | `S4`/`N3` | `CYCLE.OUVRIR`, `CLOTURE.DECIDER`, `DEPASSEMENTS.FACTURER` sans verrou/clé | `expectedRevision` sur `CLOTURE.DECIDER`, `requestKey` sur `DEPASSEMENTS.FACTURER` |
-| **U4** | `S4`/`N2` | `RETABLIR_ECHEANCE` attend `skipped[i].revision` (opération) et non récurrence | Expliciter `operationId` / jeton dédié depuis `LIGNE.DETAIL` |
-| **U5** | `S4`/`N3` | Secondes révisions dans `entree` (`wealthTarget`, `expectedBudgetRevision`) | Unifier sur Classe `3` `expectedRevisions` |
-| **U6** | `S4`/`N0` | `REINITIALISER` en no-op si `M_interfaces.actif` forcé en SQL (`origin='base'`) | Appeler `M_PROC_activer_interface(NULL)` même si `origin='base'` |
+| **U1** | `S5`/`S4` | `POST /api/chub/demande` en lecture vu comme écriture par `dataChangesInterceptor` | `effet` explicite + `SILENT_WRITE` + en-tête `x-chub-written` |
+| **U2** | `S4` | `separerFluxReponse` sort `interfaces[i].code` et `capAlerts` en bloc vers `4f` | Projection sensible au chemin + liste blanche `contexte` sans doublon |
+| **U3** | `S4`/`N3` | `CYCLE.OUVRIR`, `CLOTURE.DECIDER`, `DEPASSEMENTS.FACTURER` sans verrou/clé | Idempotence d'état `CYCLE.OUVRIR`, révision `CLOTURE.DECIDER`, `requestKey` `DEPASSEMENTS.FACTURER` |
+| **U4** | `S4`/`N2` | `RETABLIR_ECHEANCE` attend `skipped[i].revision` (opération) et non récurrence | `operationId` + `operationRevision` explicites depuis `LIGNE.DETAIL` |
+| **U5** | `S4`/`N3` | Secondes révisions dans `entree` (`wealthTarget`, `expectedBudgetRevision`) | Unifié sur Classe `3` `contexte.expectedRevisions` dans la même transaction |
+| **U6** | `S4`/`N0` | `REINITIALISER` en no-op si `M_interfaces.actif` forcé en SQL (`origin='base'`) | `resetParameter` appelle `M_PROC_activer_interface(NULL)` même si `origin='base'` + `interfaceId`/`interfaceCode` |

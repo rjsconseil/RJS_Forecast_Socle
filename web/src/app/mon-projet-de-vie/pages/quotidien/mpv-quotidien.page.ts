@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { CentsPipe, ShortDatePipe, SignedCentsPipe } from '../../../core/format';
 import { BpmPageContext } from '../../bpm/contrat-interface/connexion';
-import { BpmQuickSettle, BpmState, BpmAmount } from '../../bpm/contrat-interface/quotidien';
+import { BpmQuickSettle, BpmState, BpmAmount, BpmFigureTrace } from '../../bpm/contrat-interface/quotidien';
 import { PageToolbar } from '../../../shared/page-toolbar.component';
 import { FigureLabelPipe } from '../../../core/figure-labels';
 import { TextePipe } from '../../../core/textes';
@@ -11,7 +11,7 @@ import { MpvQuotidienController } from './mpv-quotidien.controller';
 @Component({
   selector: 'mpv-quotidien',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TextePipe, FigureLabelPipe, RouterLink, PageToolbar, BpmState, BpmQuickSettle, BpmAmount, CentsPipe, SignedCentsPipe, ShortDatePipe],
+  imports: [TextePipe, FigureLabelPipe, RouterLink, PageToolbar, BpmState, BpmQuickSettle, BpmAmount, BpmFigureTrace, CentsPipe, SignedCentsPipe, ShortDatePipe],
   providers: [BpmPageContext],
   templateUrl: './mpv-quotidien.page.html',
   styleUrl: './mpv-quotidien.page.scss',

@@ -1,4 +1,4 @@
-import { computed, inject, linkedSignal, Directive } from '@angular/core';
+import { computed, inject, linkedSignal, signal, Directive } from '@angular/core';
 import { Router } from '@angular/router';
 import { BpmApi, BpmPageContext, bpmLoader } from '../../bpm/contrat-interface/connexion';
 import type { EtatDEtape, LifeEtape } from '../../bpm/contrat-interface/connexion';
@@ -65,8 +65,19 @@ export abstract class MpvQuotidienController {
     return this.dueView().lateOnly ? all.filter(line => line.status === 'late') : all;
   });
 
+  protected readonly tracedFigure = signal<{ key: string; link: string | null; query: Record<string, string | null> | null } | null>(null);
+
   protected showLateOnly(lateOnly: boolean): void {
     this.dueView.set({ lateOnly });
+  }
+
+  protected openFigureTrace(key: string, slug: string | null = null, extraQuery: Record<string, string | null> | null = null): void {
+    const query = extraQuery ? { ...this.ctx.carry(), ...extraQuery } : this.ctx.carry();
+    this.tracedFigure.set({ key, link: slug ? mpvUrl(slug) : null, query });
+  }
+
+  protected closeFigureTrace(): void {
+    this.tracedFigure.set(null);
   }
 
   protected openLine(id: string): void {

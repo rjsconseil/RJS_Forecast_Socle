@@ -2299,12 +2299,14 @@ flowchart LR
 | 5 | `CHUB.TACHE.BUDGET.DEMANDER` renvoie `422 FORBIDDEN_BY_RULE` (`ONE_ACCORD_PER_TASK`) | La tâche possède déjà une part allouée (`allocatedShareCents > 0`). | Utiliser `CHUB.TACHE.PART.DEFINIR` pour ajuster la part (ou la retirer à `null` avant une nouvelle demande). |
 | 6 | `CHUB.PROJET.DEPASSEMENTS.FACTURER` renvoie `422 FORBIDDEN_BY_RULE` alors qu'un dépassement est `'approved'` | Sa `billingDate` (fin du cycle en cours) est encore dans le futur (`billingDate > today()`). | Lire `error.details.nextBillingDate` et afficher la date à laquelle la facturation sera possible. |
 | 7 | `CHUB.TACHE.RETOUR.CONFIGURER` déclenche immédiatement un revenu dans le budget de vie | La tâche ciblée était déjà en statut `'done'` : le back-office applique le retour dans la même transaction (`effects[]`). | Comportement nominal ; vérifier `donnees.effects` pour informer l'utilisateur que le revenu a déjà été inscrit. |
-| 8 | Impossible de déplacer une tâche vers un autre projet (`PUT /api/core/tasks/:id` → `422`) | Le garde moteur `M_EXT_G_DeplacementTacheFinancee` bloque tout changement de `projectId` tant que la tâche porte une part, une demande ouverte ou des dépenses réglées. | Retirer la part (`PART.DEFINIR` à `null`) et/ou clore la demande avant de déplacer la tâche (impossible si des achats sont déjà réglés). |
+| 8 | Impossible de déplacer une tâche vers un autre projet (`CHUB.NOYAU.TACHE.MODIFIER` → cible interne `PUT /api/tasks/:id` → `422`) | Le garde moteur `M_EXT_G_DeplacementTacheFinancee` bloque tout changement de `projectId` tant que la tâche porte une part, une demande ouverte ou des dépenses réglées. | Retirer la part (`PART.DEFINIR` à `null`) et/ou clore la demande avant de déplacer la tâche (impossible si des achats sont déjà réglés). |
 
 
 ---
 
-# Annexe 1 — Tableau Synthétique Complet du Contrat d'Interface `CHUB` (85 appels & exemples concrets)
+> **Note de synchronisation (Alignement Tome 10 · Lots 1–5)** : le catalogue exécutable `CHUB_CATALOGUE` (`api/src/produit/chub-catalogue.mjs`) couvre désormais **216 demandes uniques** (100 % des **205 routes modules `N0`–`N3`** + **9 cibles HTTP spéciales** + **2 alias à clé fixe**) sur 3 transports (`POST /api/chub/demande`, `GET /api/chub/flux`, `POST /api/chub/telecharger`), avec **fermeture complète des routes HTTP directes historiques en exploitation (`404 horsChub: true`)**. Les **85 fiches ci-dessous** conservent l'inventaire détaillé du cœur `BPM` (`N3`) et de la sélection d'interface (`Domaine 0`). Les **131 demandes `N0`–`N2` & transverses** complètes sont générées mécaniquement dans `web/src/app/chub/chub-contrats.gen.ts` (`npm run chub:contrats`) et vérifiées par la porte CI bloquante `npm run controle:chub -- --verifier`.
+
+# Annexe 1 — Tableau Synthétique Complet du Contrat d'Interface `CHUB` (85 appels cœur BPM & exemples concrets)
 
 > **Règle de lecture** : cette annexe absorbe et enrichit l'ancien document `CONTRAT-INTERFACE-CHUB.md`. Elle présente en un seul endroit les **85 demandes uniques** (`3 CHUB.INTERFACE.*` + **82 routes `BPM` N3**) réparties par domaine. Pour chaque ligne, la **colonne 2** donne à la fois l'**appel générique** (`CHUB → Back-Office`) **et un ou plusieurs exemples concrets significatifs** d'invocation via `POST /api/chub/demande` (ou route directe). Pour le détail intégral des entrées/sorties, validations, effets de bord et diagnostics d'incident, se reporter au chapitre correspondant (Chapitres 3 à 12).
 
@@ -2482,17 +2484,17 @@ flowchart LR
 
 ---
 
-# Annexe 2 — Appels transverses Socle (`N0`–`N2`) consommés par une Interface active
+# Annexe 2 — Services transverses Socle (`N0`–`N2`) intégrés dans `CHUB` (131 demandes complémentaires)
 
-En complément des **85 demandes `CHUB`** (`3 CHUB.INTERFACE.*` + `82 BPM N3`), toute interface active chargée dans la coquille neutre consomme 5 familles de services transverses du socle (`N0` à `N2` + SSE `N-1`) :
+En complément des **85 demandes cœur `BPM` + Interface**, toutes les familles de services transverses du socle (`N0` à `N2`, `AA_*`, OM binaires et SSE `N-1`) passent désormais **exclusivement par `CHUB`** (les routes internes ci-dessous sont fermées en accès HTTP direct en exploitation, `404 horsChub: true`) :
 
-| Groupe Socle | Niveau | Routes HTTP principales | Rôle technique & fonctionnel |
+| Groupe Socle | Niveau | Cibles internes (exécutées via `CHUB`) | Rôle technique & fonctionnel |
 | --- | :---: | --- | --- |
 | **Session & Comptes (`users`)** | `N0` | `GET /api/auth/status`, `POST /api/auth/login`, `POST /api/auth/register`, `POST /api/auth/logout`, `POST /api/auth/logout-all`, `POST /api/auth/credentials`, `GET /api/users`, `GET /api/users/types` | Authentification cookie HttpOnly HMAC-SHA256, gestion de session, révocation multi-appareils, création de profil (`initialUserBundle`) et sélection de profil en mode local. |
 | **Bootstrap, Réglages & Droits (`administration`)** | `N0` | `GET /api/reglages/bootstrap`, `GET /api/chub/interface`, `GET /api/reglages/apparence`, `GET /api/reglages/mes-droits`, `GET/PUT /api/reglages/preferences*`, `GET/PUT /api/admin/parameters*`, `GET/PUT /api/admin/metrics*`, `GET/PUT /api/admin/texts*`, `GET/PUT /api/admin/rights*` | Chargement en 1 aller-retour des formats, seuils, listes, textes RJSF TM (fork d'interface), apparence, droits RBAC et état `CHUB` ; administration en direct des formules, paramètres et champs figés (`PT_corrections`). |
-| **Noyau Projets & Tâches (`core`)** | `N1` | `PUT /api/core/projects/:id`, `PUT /api/core/tasks/:id`, `POST /api/core/tasks/:id/attach`, `POST /api/core/tasks/:id/detach` | Édition des attributs transverses noyau (titre, dates, priorité, statut `done` déclenchant `M_EXT_H_RetourTacheTerminee`, heures prévues/passées, rattachement protégé par `M_EXT_G_DeplacementTacheFinancee`). |
-| **Calendrier (`calendar`)** | `N2` | `GET /api/calendar`, `PUT /api/calendar/preferences` | Projection lecture seule unifiée (semaine/mois/année) des échéances budgétaires, fins de cycle, tâches et objectifs datés (`M_calendar_preferences`). |
-| **Navigation & Temps réel (`navigation` + `N-1`)** | `N2` / `N-1` | `GET /api/navigation/settings`, `GET /api/changes` (SSE) | Personnalisation des libellés/ordres de menu et flux temps réel multi-onglets / multi-instances (`LISTEN/NOTIFY`, `revision`, `buildId`, `resync`). |
+| **Noyau Projets & Tâches (`core`)** | `N1` | `GET/PUT /api/projects/:id`, `GET/PUT /api/tasks/:id`, `POST /api/tasks/:id/attach`, `POST /api/tasks/:id/detach` | Édition des attributs transverses noyau (titre, dates, priorité, statut `done` déclenchant `M_EXT_H_RetourTacheTerminee`, heures prévues/passées, rattachement protégé par `M_EXT_G_DeplacementTacheFinancee`). |
+| **Calendrier (`calendar`)** | `N2` | `GET /api/calendar`, `GET /api/calendar/:id`, `PUT /api/calendar/:id/preferences`, `POST /api/calendar/preview` | Projection lecture seule unifiée (semaine/mois/année) des échéances budgétaires, fins de cycle, tâches et objectifs datés (`M_calendar_preferences`). |
+| **Navigation, Exports OM & Temps réel (`navigation`, `object-management`, `N-1`)** | `N0`–`N2` / `N-1` | `GET /api/navigation/settings`, `GET /api/om/csv/:file` & `GET /api/om/export.zip` (via `POST /api/chub/telecharger`), `GET /api/changes` (via `GET /api/chub/flux`) | Personnalisation des libellés/ordres de menu, exports binaires CSV/ZIP authentifiés par CHUB et flux temps réel multi-onglets / multi-instances (`LISTEN/NOTIFY`, `revision`, `buildId`, `resync`). |
 
 ---
 

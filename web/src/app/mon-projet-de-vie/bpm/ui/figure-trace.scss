@@ -1,0 +1,50 @@
+.figure-trace {
+  display: grid;
+  gap: var(--ecart-12);
+}
+.figure-trace-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ecart-8);
+  padding: var(--ecart-10) var(--ecart-12);
+  border: var(--trait-1) solid var(--card-border, var(--line));
+  border-radius: var(--rayon-8);
+  background: var(--soft, var(--raised-surface));
+  font-size: var(--fs-sm);
+}
+.figure-trace-mode {
+  margin: 0;
+  color: var(--ink);
+  font-weight: var(--fw-semibold);
+}
+.figure-trace-chip {
+  margin: 0;
+  padding: var(--ecart-4) var(--ecart-8);
+  border-radius: var(--rayon-999);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-semibold);
+}
+.figure-trace-chip[data-kind='unavailable'] {
+  color: var(--status-warning);
+  background: var(--status-warning-surface);
+}
+.figure-trace-chip[data-kind='zero'] {
+  color: var(--ink);
+  background: var(--raised-surface);
+  border: var(--trait-1) solid var(--line);
+}
+.figure-trace-context {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
+.figure-trace-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--ecart-8);
+  padding-top: var(--ecart-8);
+  border-top: var(--trait-1) solid var(--line);
+}

@@ -1,8 +1,10 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { TextePipe } from '../core/textes';
 
 export type MetricTone = 'success' | 'danger' | 'warning' | 'accent' | 'neutral';
+export type MetricValueState = 'ok' | 'unknown' | 'zero' | 'unavailable';
 export interface MetricDetail {
   label: string;
   value: string;
@@ -16,6 +18,10 @@ export interface MetricTile {
   value: string;
   /** Valeur source facultative : la présentation du signe ne se déduit jamais d'un texte formaté. */
   amountCents?: number | null;
+  /** État explicite de la valeur : distingue « inconnu », « zéro » et « calcul impossible » (Tome 10 §14.2). */
+  valueState?: MetricValueState | null;
+  /** Clé de métrique serveur (`bpm.*`) ouvrant la traçabilité « du chiffre au fait » (CHUB.PILOTAGE.CHIFFRE.LIRE). */
+  figureKey?: string | null;
   suffix?: string;
   note?: string;
   tone?: MetricTone | null;
@@ -43,7 +49,7 @@ export interface MetricTile {
  */
 @Component({
   selector: 'rjs-metric-tiles',
-  imports: [NgTemplateOutlet, RouterLink],
+  imports: [NgTemplateOutlet, RouterLink, TextePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './metric-tiles.component.scss',
   template: `
@@ -145,8 +151,19 @@ export interface MetricTile {
       }
     </ng-template>
     <ng-template #headline let-tile>
-      <small class="metric-label">{{ tile.label }}</small>
-      <strong class="metric-value" [attr.data-value-tone]="valueTone(tile)"
+      <div class="metric-head">
+        <small class="metric-label">{{ tile.label }}</small>
+        @if (tile.figureKey) {
+          <button
+            type="button"
+            class="metric-trace-btn"
+            [attr.aria-label]="'libelle.site.metric-tiles.comprendre-ce-chiffre' | texte"
+            [attr.title]="'libelle.site.metric-tiles.comprendre-ce-chiffre' | texte"
+            (click)="selectFigure($event, tile.figureKey)"
+          >?</button>
+        }
+      </div>
+      <strong class="metric-value" [attr.data-value-tone]="valueTone(tile)" [attr.data-value-state]="valueState(tile)"
         >{{ tile.value }}
         @if (tile.suffix) {
           <span>{{ tile.suffix }}</span>
@@ -191,9 +208,21 @@ export class MetricTilesComponent {
     const value = tile.amountCents * (tile.symbol === 'expense' ? -1 : 1);
     return value > 0 ? 'success' : value < 0 ? 'danger' : 'neutral';
   }
+  protected valueState(tile: MetricTile): MetricValueState | null {
+    if (tile.valueState) return tile.valueState;
+    if (tile.amountCents === null) return 'unknown';
+    if (tile.amountCents === 0) return 'zero';
+    return null;
+  }
   readonly fragmentSelected = output<string>();
+  readonly figureSelected = output<string>();
   protected selectFragment(fragment?: string) {
     if (fragment) this.fragmentSelected.emit(fragment);
+  }
+  protected selectFigure(event: Event, figureKey?: string | null) {
+    event.preventDefault();
+    event.stopPropagation();
+    if (figureKey) this.figureSelected.emit(figureKey);
   }
   /** « instrument » : la lecture d'un tableau de bord de cockpit (étiquettes techniques, liseré lumineux). */
   readonly layout = input<'auto' | 'first-wide' | 'last-wide' | 'stacked'>('auto');

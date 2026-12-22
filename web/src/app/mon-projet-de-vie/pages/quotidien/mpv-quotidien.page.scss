@@ -42,9 +42,28 @@
 .mpv-chiffres-liste {
   display: grid; gap: 10px; margin: 12px 0 0;
   > div { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; padding-top: 10px; border-top: 1px solid var(--bpm-line); }
+  dt { display: inline-flex; align-items: center; gap: 6px; }
   dt a { color: var(--astra-link); font-size: 13px; font-weight: 560; }
   dd { margin: 0; font-size: 17px; font-weight: 660; text-align: right; }
   small { display: block; color: var(--bpm-muted); font-size: 11px; font-weight: 500; }
+}
+.mpv-figure-head {
+  display: inline-flex; align-items: center; gap: 6px; margin-top: 6px;
+  h3 { margin: 0; }
+}
+.mpv-trace-btn {
+  display: inline-grid; place-items: center; width: 20px; height: 20px; padding: 0;
+  border: 1px solid var(--bpm-line); border-radius: 999px; background: transparent;
+  color: var(--bpm-muted); font-size: 11px; font-weight: 700; cursor: pointer;
+}
+.mpv-trace-btn:hover { border-color: var(--astra-link); color: var(--astra-link); }
+.mpv-quick-filters {
+  display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--bpm-line);
+  a {
+    padding: 4px 8px; border: 1px solid var(--bpm-line); border-radius: 999px;
+    color: var(--astra-link); font-size: 12px; font-weight: 560; text-decoration: none;
+  }
+  a:hover { border-color: var(--astra-keyline); background: var(--astra-wash); }
 }
 
 @media (max-width: 900px) {

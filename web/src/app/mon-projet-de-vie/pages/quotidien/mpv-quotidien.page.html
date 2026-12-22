@@ -23,7 +23,17 @@
               @if (d.context.period?.idCycle; as id) { <small class="mpv-id">{{ id }}</small> }
             </div>
             <p class="mpv-dates">{{ 'libelle.mpv.quotidien.du-au' | texte: { debut: period.start, fin: period.end } }}</p>
-            <h3>{{ (closed ? 'bpm.resultatPeriode' : 'bpm.soldeAttendu') | chiffre }}</h3>
+            @let balanceKey = closed ? 'bpm.resultatPeriode' : 'bpm.soldeAttendu';
+            <div class="mpv-figure-head">
+              <h3>{{ balanceKey | chiffre }}</h3>
+              <button
+                type="button"
+                class="mpv-trace-btn"
+                [attr.aria-label]="'libelle.mpv.quotidien.comprendre-chiffre' | texte: { nom: (balanceKey | chiffre) }"
+                [attr.title]="'libelle.site.metric-tiles.comprendre-ce-chiffre' | texte"
+                (click)="openFigureTrace(balanceKey, 'mouvements')"
+              >?</button>
+            </div>
             <strong class="astra-balance" [bpmAmount]="balance">{{ balance | signedCents:'carte' }}</strong>
           } @else {
             <p class="astra-empty">{{ 'libelle.mpv.quotidien.cycle-a-configurer' | texte }}</p>
@@ -69,20 +79,35 @@
         </div>
         <dl class="mpv-chiffres-liste">
           <div>
-            <dt><a [routerLink]="url('budget')" [queryParams]="ctx.carry()">{{ 'bpm.resultatPrevu' | chiffre }}</a></dt>
+            <dt>
+              <a [routerLink]="url('budget')" [queryParams]="ctx.carry()">{{ 'bpm.resultatPrevu' | chiffre }}</a>
+              <button type="button" class="mpv-trace-btn" [attr.aria-label]="'libelle.mpv.quotidien.comprendre-chiffre' | texte: { nom: ('bpm.resultatPrevu' | chiffre) }" [attr.title]="'libelle.site.metric-tiles.comprendre-ce-chiffre' | texte" (click)="openFigureTrace('bpm.resultatPrevu', 'budget')">?</button>
+            </dt>
             <dd [bpmAmount]="d.cycle.flows?.initialBudgetCents ?? null">{{ d.cycle.flows?.initialBudgetCents ?? null | signedCents:'carte' }}</dd>
           </div>
           <div>
-            <dt><a [routerLink]="url('patrimoine')">{{ 'bpm.patrimoineDisponible' | chiffre }}</a></dt>
+            <dt>
+              <a [routerLink]="url('patrimoine')">{{ 'bpm.patrimoineDisponible' | chiffre }}</a>
+              <button type="button" class="mpv-trace-btn" [attr.aria-label]="'libelle.mpv.quotidien.comprendre-chiffre' | texte: { nom: ('bpm.patrimoineDisponible' | chiffre) }" [attr.title]="'libelle.site.metric-tiles.comprendre-ce-chiffre' | texte" (click)="openFigureTrace('bpm.patrimoineDisponible', 'patrimoine')">?</button>
+            </dt>
             <dd [bpmAmount]="d.patrimoine.stockCents">{{ d.patrimoine.stockCents | signedCents:'carte' }}</dd>
           </div>
           <div>
-            <dt><a [routerLink]="url('objectif')">{{ 'bpm.resteObjectif' | chiffre }}</a></dt>
+            <dt>
+              <a [routerLink]="url('objectif')">{{ 'bpm.resteObjectif' | chiffre }}</a>
+              <button type="button" class="mpv-trace-btn" [attr.aria-label]="'libelle.mpv.quotidien.comprendre-chiffre' | texte: { nom: ('bpm.resteObjectif' | chiffre) }" [attr.title]="'libelle.site.metric-tiles.comprendre-ce-chiffre' | texte" (click)="openFigureTrace('bpm.resteObjectif', 'objectif')">?</button>
+            </dt>
             <dd>{{ d.patrimoine.remainingCents | cents:'carte' }}
               @if (d.patrimoine.progressPct !== null) { <small>{{ 'libelle.mpv.quotidien.part-du-vise' | texte: { part: d.patrimoine.progressPct } }}</small> }
             </dd>
           </div>
         </dl>
+        <nav class="mpv-quick-filters" [attr.aria-label]="'libelle.mpv.quotidien.acces-rapides' | texte">
+          <a [routerLink]="url('mouvements')" [queryParams]="{ period: ctx.period(), direction: 'income' }">{{ 'libelle.mpv.quotidien.voir-revenus' | texte }}</a>
+          <a [routerLink]="url('mouvements')" [queryParams]="{ period: ctx.period(), status: 'due' }">{{ 'libelle.mpv.quotidien.voir-echeances-dues' | texte }}</a>
+          <a [routerLink]="url('budget')" [queryParams]="ctx.carry()">{{ 'libelle.mpv.quotidien.voir-budget-recurrent' | texte }}</a>
+          <a [routerLink]="url('mouvements')" [queryParams]="{ period: ctx.period(), volet: 'plafonds' }">{{ 'libelle.mpv.quotidien.voir-plafonds' | texte }}</a>
+        </nav>
       </section>
 
       <!-- 4. Les règlements à traiter -->
@@ -123,5 +148,14 @@
         }
       </section>
     </div>
+    @if (tracedFigure(); as tf) {
+      <bpm-figure-trace
+        [figureKey]="tf.key"
+        [period]="ctx.period()"
+        [sourceLink]="tf.link"
+        [sourceQuery]="tf.query"
+        (closed)="closeFigureTrace()"
+      />
+    }
   }
 </div>

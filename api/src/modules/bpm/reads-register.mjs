@@ -3,7 +3,7 @@ import { fail } from '../../moteur/m_erreurs.mjs';
 import { date, entierDAdresse, oneOf } from '../../moteur/m_validation.mjs';
 import { parseOccurrenceKey } from '../budget/api.mjs';
 import { addDays, today, periodContaining, periodByIndex } from '../budget/api.mjs';
-import { allocationDateOf, inRegime, linkedProjectBudgets, isValidatedMove, operationAccountingDateOf, operationRealizedDateOf, projectFundingSource, taskFundingRequiredOf } from '../budget/api.mjs';
+import { allocationDateOf, fundingFigures, inRegime, linkedProjectBudgets, isValidatedMove, operationAccountingDateOf, operationRealizedDateOf, projectFundingSource, taskFunding, taskFundingRequiredOf } from '../budget/api.mjs';
 import { ETATS, PREDICATS_ETATS } from '../../../../shared/produit/etats.mjs';
 import { CODES_LISTES } from '../../../../shared/produit/listes.mjs';
 import { essentialRefsOf, NATURES, NATURE_LABEL, natureOf } from './natures.mjs';
@@ -273,7 +273,25 @@ export function createRegisterReads(socle, h, kit) {
     const operation = view.operationId ? om.get(state, 'operation', view.operationId) : null;
     const inclusion = view.direction === ETATS.sens.income && (!view.settled || operation && isValidatedMove(operation, pb, state))
       ? 'income' : !funded ? 'unfunded' : !view.settled ? 'pending' : operation && isValidatedMove(operation, pb, state) ? 'included' : 'before-allocation';
-    return { fundingSource: projectFundingSource(operation ?? view, pb, state), budgetId: pb.id, coreProjectId: pb.coreProjectId, name: pb.name, funded, taskFundingRequired: taskFundingRequiredOf(state, pb), allocationDate: funded ? allocDate : null, taskTitle: view.taskId ? om.get(state, 'task', view.taskId)?.title ?? null : null, inclusion };
+    const fig = funded ? fundingFigures(state, pb) : null;
+    const tf = fig && view.taskId && fig.envelopeId && socle.lecture(state, 'fnVentilations').get(`${fig.envelopeId}|${view.taskId}`)
+      ? taskFunding(state, fig, view.taskId)
+      : null;
+    return {
+      fundingSource: projectFundingSource(operation ?? view, pb, state),
+      budgetId: pb.id,
+      coreProjectId: pb.coreProjectId,
+      name: pb.name,
+      funded,
+      taskFundingRequired: taskFundingRequiredOf(state, pb),
+      allocationDate: funded ? allocDate : null,
+      taskTitle: view.taskId ? om.get(state, 'task', view.taskId)?.title ?? null : null,
+      inclusion,
+      envelopeRemainingCents: fig?.remainingCents ?? null,
+      envelopeAvailableCents: fig?.availableCents ?? null,
+      taskShareCents: tf?.shareCents ?? null,
+      taskRemainingCents: tf?.cashRemainingCents ?? tf?.remainingCents ?? null,
+    };
   }
 
   function lineDetail(ctx, lineId, { periodKey } = {}) {
