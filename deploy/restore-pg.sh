@@ -12,6 +12,10 @@ if [ ! -f "${DUMP}" ]; then
   exit 1
 fi
 
+case "${DUMP}" in
+  *.sql) echo "Ancienne sauvegarde .sql : la relire avec psql --single-transaction -v ON_ERROR_STOP=1 -f \"${DUMP}\" sur une base vide." >&2; exit 1 ;;
+esac
+
 if [ ! -f "${DUMP}.sha256" ]; then
   echo "Empreinte SHA-256 absente pour $DUMP" >&2
   exit 1

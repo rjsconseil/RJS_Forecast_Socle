@@ -12,7 +12,7 @@ peut toujours la reconstruire avec ces scripts, puis y recharger les données.
 | `schema/` | La déclaration du schéma : tables techniques `PARAM_`, et pour chaque collection du site ses colonnes typées, ses index, ses garanties (CHECK). |
 | `installation/` | L'installateur (une transaction, tout ou rien), le cadre de rechargement `recharger.mjs` + registre déclaratif `migrations/`, la version de l'installation, les bases d'essai (`base-essai.mjs`). |
 | `scripts/` | Les commandes `npm run base:…`. |
-| `sauvegardes/` | Les sauvegardes des données (`pg_dump`). **Hors Git** : elles restent sur le poste. |
+| `sauvegardes/` | Les sauvegardes des données (`.dump` + empreinte `.sha256`). **Hors Git**, copiées sur un disque externe chiffré. |
 
 ## Règles
 
@@ -33,17 +33,30 @@ L'adresse de la base vient de `--url`, sinon de `SOCLE_PG_URL`, sinon de `api/da
 ```sh
 npm run base:installer        # installe une base vide
 npm run base:verifier         # base installée par les scripts à jour ? tables, colonnes, garanties, objets, liens, cache
-npm run base:sauvegarder      # pg_dump dans base-de-donnees/sauvegardes/
+npm run base:sauvegarder      # .dump + empreinte dans base-de-donnees/sauvegardes/, puis copie hors du poste
+npm run base:copier           # copie hors du poste les sauvegardes qui n'y sont pas encore
+npm run base:eprouver         # restaure la copie dans une base jetable et compare chaque table à l'original
 npm run base:mettre-a-jour    # le site arrêté : sauvegarde, base neuve installée, données rechargées, vérifiées, échange
 npm run base:preparer         # prépare à chaud les 4 lots (CL, FN, MB, MP) pour le jour courant ou --jour AAAA-MM-JJ
 npm run base:nettoyer         # purge PARAM_lancements (> --retention-jours 30) et lignes de cache orphelines
 npm run base:champs           # régénère docs/FORECAST-CHAMPS.csv depuis une base vierge (--verifier contrôle en CI)
 ```
 
+### Copie hors du poste et restauration
+
+`SOCLE_SAUVEGARDE_EXTERNE` (dans `api/data/site.env`) désigne un dossier **existant** d'un disque externe **chiffré**,
+par exemple `/Volumes/Sauvegardes/Forecast`. Chaque sauvegarde y est copiée, puis relue pour contrôler son empreinte.
+Disque débranché : la sauvegarde se fait quand même sur le poste, avec un avertissement, et la copie suivante rattrape
+le retard. La copie est refusée sur le disque du poste ou sur un disque non chiffré.
+
+`base:eprouver` prouve que la copie est utilisable, sans toucher à la base du site : il la restaure avec
+`deploy/restore-pg.sh` dans une base jetable et compare toutes les tables. Les anciennes sauvegardes `.sql` se relisent
+avec `psql` sur une base vide.
+
 `base:mettre-a-jour` :
 
 1. refuse si une autre connexion est ouverte sur la base (le site doit être arrêté) ;
-2. sauvegarde la base (`sauvegardes/<base>-avant-mise-a-jour-<date>.sql`) ;
+2. sauvegarde la base (`sauvegardes/<base>-avant-mise-a-jour-<date>.dump`) ;
 3. crée `<base>_neuve`, l'installe avec les scripts à jour et y recharge, **dans la même transaction**, les données
    de l'ancienne : chaque table de collection, les partitions, le journal des commandes et les valeurs du site.
    Une colonne qui disparaît et qui porte une valeur **arrête tout** ; chaque table est comparée ligne à ligne après

@@ -14,6 +14,8 @@
     "base:installer": "node base-de-donnees/scripts/base.mjs installer",
     "base:mettre-a-jour": "node base-de-donnees/scripts/base.mjs mettre-a-jour",
     "base:sauvegarder": "node base-de-donnees/scripts/base.mjs sauvegarder",
+    "base:copier": "node base-de-donnees/scripts/base.mjs copier",
+    "base:eprouver": "node base-de-donnees/scripts/base.mjs eprouver",
     "base:verifier": "node base-de-donnees/scripts/base.mjs verifier",
     "base:preparer": "node base-de-donnees/scripts/base.mjs preparer",
     "base:nettoyer": "node base-de-donnees/scripts/base.mjs nettoyer",

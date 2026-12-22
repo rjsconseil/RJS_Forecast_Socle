@@ -5,47 +5,46 @@
 //                  puis échange les deux bases : la neuve prend le nom de l'ancienne, l'ancienne est gardée sous le nom
 //                  « <nom>_avant_<AAAAMMJJ_HHMM> ». Le site doit être arrêté (aucune autre connexion). --sans-bascule :
 //                  tout sauf l'échange (la base neuve reste sous le nom « <nom>_neuve ») ;
-//   sauvegarder    pg_dump de la base dans base-de-donnees/sauvegardes/ (hors Git) ;
+//   sauvegarder    sauvegarde (.dump + empreinte) dans base-de-donnees/sauvegardes/ (hors Git), puis copie hors du poste ;
+//   copier         copie hors du poste les sauvegardes qui n'y sont pas encore (SOCLE_SAUVEGARDE_EXTERNE) ;
+//   eprouver       sauvegarde, copie, restaure la copie dans une base jetable et compare chaque table à l'original ;
 //   verifier       la base est-elle installée par les scripts à jour ? tables, colonnes, garanties, objets, liens, cache ;
 //   preparer       prépare les résultats des lots CL/MB/MP en mode 'enregistrer' pour un jour (défaut : aujourd'hui) ;
 //   nettoyer       purge PARAM_lancements (> --retention-jours, défaut 30) et les lignes de cache des profils disparus.
-import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import pg from 'pg';
+import { adresseDuSite, memeBase } from '../moteur/m_base_essai.mjs';
 import { installer, planDInstallation } from '../moteur/m_installer.mjs';
 import { nettoyerCache, preparer } from '../moteur/m_preparer.mjs';
 import { rechargerDepuis } from '../moteur/m_recharger.mjs';
 import { CLE_VERSION, versionInstallation } from '../moteur/m_version.mjs';
+import { avecBase, avecClient, copierHorsDuPoste, eprouver, horodatage, nomDeBase, sauvegarder } from './sauvegarde.mjs';
 
-const SAUVEGARDES = fileURLToPath(new URL('../sauvegardes/', import.meta.url));
 const SITE_ENV = fileURLToPath(new URL('../../api/data/site.env', import.meta.url));
 const [commande, ...args] = process.argv.slice(2);
 const option = (nom) => { const i = args.indexOf(`--${nom}`); return i >= 0 ? (args[i + 1] ?? true) : null; };
 
 function adresse() {
-  const url = option('url') || process.env.SOCLE_PG_URL
-    || (existsSync(SITE_ENV) && /^\s*SOCLE_PG_URL\s*=\s*(.*?)\s*$/m.exec(readFileSync(SITE_ENV, 'utf8'))?.[1]);
+  const url = option('url') || process.env.SOCLE_PG_URL || adresseDuSite();
   if (!url) throw new Error('Adresse de la base inconnue : --url, SOCLE_PG_URL ou api/data/site.env.');
   return url;
 }
-const nomDeBase = (url) => decodeURIComponent(new URL(url).pathname.slice(1));
-const avecBase = (url, nom) => { const u = new URL(url); u.pathname = '/' + encodeURIComponent(nom); return u.href; };
 const masquer = (url) => url.replace(/\/\/[^@/]*@/, '//***@');
-const horodatage = () => new Date().toISOString().replace(/[-:]/g, '').replace('T', '_').slice(0, 13);
 const qi = (s) => `"${s.replace(/"/g, '""')}"`;
 
-async function avecClient(url, fn) {
-  const client = new pg.Client({ connectionString: url });
-  await client.connect();
-  try { return await fn(client); } finally { await client.end(); }
+/** Dossier du disque externe : l'environnement, sinon api/data/site.env, celui-ci pour la seule base du site. */
+function dossierExterne(url) {
+  if (process.env.SOCLE_SAUVEGARDE_EXTERNE) return process.env.SOCLE_SAUVEGARDE_EXTERNE;
+  if (!existsSync(SITE_ENV) || !memeBase(url, adresseDuSite())) return null;
+  return /^\s*SOCLE_SAUVEGARDE_EXTERNE\s*=\s*(.*?)\s*$/m.exec(readFileSync(SITE_ENV, 'utf8'))?.[1] || null;
 }
 
-function sauvegarder(url, etiquette = 'sauvegarde') {
-  mkdirSync(SAUVEGARDES, { recursive: true });
-  const fichier = `${SAUVEGARDES}${nomDeBase(url)}-${etiquette}-${horodatage()}.sql`;
-  execFileSync(process.env.PG_DUMP || 'pg_dump', ['--no-owner', '--file', fichier, '--dbname', url], { stdio: 'inherit' });
-  return { fichier, octets: statSync(fichier).size };
+/** Sauvegarde, puis copie hors du poste. Une copie impossible est signalée sans faire échouer la sauvegarde. */
+async function sauvegarderEtCopier(url, etiquette) {
+  const sauvegarde = await sauvegarder(url, etiquette);
+  const copieExterne = await copierHorsDuPoste(dossierExterne(url));
+  if (copieExterne.etat !== 'a-jour') console.warn(`⚠ Sauvegarde seulement sur ce poste. ${copieExterne.message}`);
+  return { ...sauvegarde, copieExterne };
 }
 
 async function verifier(url) {
@@ -100,7 +99,7 @@ async function mettreAJour(url) {
   const autres = await avecClient(url, async (c) => (await c.query(
     'SELECT count(*)::int AS n FROM pg_stat_activity WHERE datname = current_database() AND pid <> pg_backend_pid()')).rows[0].n);
   if (autres) throw new Error(`${autres} autre(s) connexion(s) à « ${nom} » : arrête le site avant la mise à jour.`);
-  const sauvegarde = sauvegarder(url, 'avant-mise-a-jour');
+  const sauvegarde = await sauvegarderEtCopier(url, 'avant-mise-a-jour');
   console.log(`Sauvegarde : ${sauvegarde.fichier} (${sauvegarde.octets} octets)`);
   await avecClient(maintenance, async (c) => {
     if ((await c.query('SELECT 1 FROM pg_database WHERE datname = $1', [neuve])).rowCount) {
@@ -119,13 +118,13 @@ async function mettreAJour(url) {
   if (!controle.aJour || controle.tablesManquantes.length) throw new Error(`Base neuve incomplète : ${JSON.stringify(controle)}`);
   let gardee = null;
   if (!option('sans-bascule')) {
-    gardee = `${nom}_avant_${horodatage()}`;
+    gardee = `${nom}_avant_${horodatage().slice(0, 13)}`;
     await avecClient(maintenance, async (c) => {
       await c.query(`ALTER DATABASE ${qi(nom)} RENAME TO ${qi(gardee)}`);
       await c.query(`ALTER DATABASE ${qi(neuve)} RENAME TO ${qi(nom)}`);
     });
   }
-  return { base: nom, neuve: gardee ? nom : neuve, ancienneGardeeSous: gardee, sauvegarde: sauvegarde.fichier, ...compteRendu, controle };
+  return { base: nom, neuve: gardee ? nom : neuve, ancienneGardeeSous: gardee, sauvegarde: sauvegarde.fichier, copieExterne: sauvegarde.copieExterne, ...compteRendu, controle };
 }
 
 try {
@@ -133,7 +132,11 @@ try {
   let resultat;
   if (commande === 'installer') resultat = await installer(url);
   else if (commande === 'mettre-a-jour') resultat = await mettreAJour(url);
-  else if (commande === 'sauvegarder') resultat = sauvegarder(url);
+  else if (commande === 'sauvegarder') resultat = await sauvegarderEtCopier(url);
+  else if (commande === 'copier') {
+    resultat = await copierHorsDuPoste(dossierExterne(url));
+    if (resultat.etat !== 'a-jour') process.exitCode = 1;
+  } else if (commande === 'eprouver') resultat = await eprouver(url, { externe: dossierExterne(url) });
   else if (commande === 'verifier') {
     resultat = await verifier(url);
     if (!resultat.aJour || resultat.tablesManquantes?.length) process.exitCode = 1;
@@ -142,7 +145,7 @@ try {
   } else if (commande === 'nettoyer') {
     resultat = await nettoyerCache(url, { retentionJours: option('retention-jours') ?? 30 });
   } else {
-    console.error('Commandes : installer | mettre-a-jour [--sans-bascule] | sauvegarder | verifier | preparer [--jour AAAA-MM-JJ] [--profil id] | nettoyer [--retention-jours 30]  (option --url <adresse>)');
+    console.error('Commandes : installer | mettre-a-jour [--sans-bascule] | sauvegarder | copier | eprouver | verifier | preparer [--jour AAAA-MM-JJ] [--profil id] | nettoyer [--retention-jours 30]  (option --url <adresse>)');
     process.exit(2);
   }
   console.log(`Base : ${masquer(url)}`);
