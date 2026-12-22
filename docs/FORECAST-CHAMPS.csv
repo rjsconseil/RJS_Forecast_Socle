@@ -1364,6 +1364,8 @@ MB_res_sommes_periodes,procedure_resultat,BASE TABLE,18,patrimoineDrawnBeforeCen
 MB_res_sommes_periodes,procedure_resultat,BASE TABLE,19,projectPaidCents,bigint,
 MB_res_sommes_periodes,procedure_resultat,BASE TABLE,20,unlinkedCount,integer,
 MB_res_sommes_periodes,procedure_resultat,BASE TABLE,21,unlinkedCents,bigint,
+MB_res_sommes_periodes,procedure_resultat,BASE TABLE,22,projectIncomeRemainingCents,bigint,
+MB_res_sommes_periodes,procedure_resultat,BASE TABLE,23,projectChargeRemainingCents,bigint,
 MP_res_reglements_cycles,procedure_resultat,BASE TABLE,1,user_id,text,
 MP_res_reglements_cycles,procedure_resultat,BASE TABLE,2,id,text,
 MP_res_reglements_cycles,procedure_resultat,BASE TABLE,3,budgetId,text,

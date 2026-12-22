@@ -91,7 +91,7 @@ Sur cinq sujets précis, la modélisation actuelle de `BPM` / `Financement` / `P
   - **En `S4 CHUB`** : ouvrir le sous-domaine `CHUB.PATRIMOINE.ACTIFS.{LISTER,CREER,EVALUER,CEDER}` (`A2`/`A5`).
 
 ### 3.2 Évolution B — Réservation immédiate de l'enveloppe sur le solde prévu dès l'attribution
-- **Limite actuelle** : doter un projet financé sur le cycle d'une enveloppe de 3 000 € ne modifie pas le solde prévu (`bpm.soldeAttendu`) tant qu'aucune dépense n'est saisie sur une tâche. L'utilisateur peut donc surestimer sa marge réellement libre sur le cycle.
+- **Limite actuelle** : doter un projet financé sur le cycle d'une enveloppe de 3 000 € ne modifie pas le solde prévu (`bpm.soldeAttendu`) tant qu'aucune dépense n'est saisie sur une tâche. Dès qu'un achat est saisi, même pas encore payé, il compte dans le solde prévu (`projets.resteAPayer`). L'utilisateur peut donc surestimer sa marge réellement libre sur le cycle.
 - **Architecture fonctionnelle & technique proposée** :
   - **En `N0 réglages`** : gouverner ce comportement par un paramètre opt-in (`financement.reserverEnveloppeSurPrevu = false` par défaut pour préserver l'existant).
   - **En `S1 / M4 formules`** : introduire une variable source dédiée **`projets.enveloppesReserveesCycle`** égale au seul **reliquat non encore dépensé** (`max(enveloppe - depensesTachesCycle, 0)`), garantissant zéro double comptage au fur et à mesure que les dépenses réelles tombent.
