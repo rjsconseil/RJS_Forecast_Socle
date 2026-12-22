@@ -422,7 +422,7 @@
                 <div class="cfg-actions">
                   <button class="btn btn-primary" type="button" (click)="downloadJson()">{{ 'libelle.object-management.object-management.socle-debug-json' | texte }}</button>
                   @for (f of csvFiles(); track f) {
-                    <a class="btn btn-secondary" [href]="csvHref(f)" download>{{ f }}</a>
+                    <button class="btn btn-secondary" type="button" (click)="downloadCsv(f)">{{ f }}</button>
                   }
                 </div>
               </section>

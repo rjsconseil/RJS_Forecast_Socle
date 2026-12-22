@@ -1,6 +1,6 @@
 import { Injectable, Pipe, PipeTransform, inject, signal } from '@angular/core';
-import { HttpClient, type HttpInterceptorFn } from '@angular/common/http';
-import { firstValueFrom } from 'rxjs';
+import { type HttpInterceptorFn } from '@angular/common/http';
+import { ChubClient } from '../../chub/chub-client.service';
 // Clé → texte d'origine, tiré de api/src/socle/rjsf-texte/contenus/standard/textes-du-site.json par « npm run textes:site » (sans les familles).
 import catalogue from './textes-initiaux.site.json';
 import dictionnaire from '../../../../../shared/rjsf-texte/dictionnaire-du-socle.json';
@@ -195,7 +195,7 @@ export class TextePipe implements PipeTransform {
 
 @Injectable({ providedIn: 'root' })
 export class TextesDuSiteService {
-  private readonly http = inject(HttpClient);
+  private readonly chub = inject(ChubClient);
 
   async apply(r: { textes: Record<string, string>; termes?: Termes; reglages?: ReglagesDuMoteur; interfaces?: ForksDuSite }): Promise<void> {
     if (Object.keys(r.textes ?? {}).length < catalogue.nombre || !r.interfaces) {
@@ -208,10 +208,10 @@ export class TextesDuSiteService {
     appliquerForks(r.interfaces);
   }
 
-  /** Lit les textes en vigueur ; sans réponse, les textes d'origine restent en place. */
+  /** Lit les textes en vigueur via CHUB ; sans réponse, les textes d'origine restent en place. */
   async load(): Promise<void> {
     try {
-      const r = await firstValueFrom(this.http.get<{ textes: Record<string, string>; termes?: Termes; reglages?: ReglagesDuMoteur; interfaces?: ForksDuSite }>('/api/reglages/textes'));
+      const r = await this.chub.lire<{ textes: Record<string, string>; termes?: Termes; reglages?: ReglagesDuMoteur; interfaces?: ForksDuSite }>('CHUB.REGLAGES.TEXTES.LIRE');
       await this.apply(r);
     } catch {
       await chargerOriginaux();

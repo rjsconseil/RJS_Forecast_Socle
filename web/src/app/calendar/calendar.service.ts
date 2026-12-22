@@ -1,62 +1,66 @@
-import { HttpClient, HttpContext } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { firstValueFrom } from 'rxjs';
-import { toApiError } from '../core/api.service';
-import { SILENT_WRITE } from '../core/data-changes';
+import { ChubClient, resoudreDemandeDepuisRoute } from '../chub/chub-client.service';
 import { CalendarData, CalendarDisplayChoice, CalendarEvent, CalendarFormat, CalendarSummary } from './calendar.models';
 
-/** Les préférences sont déjà appliquées à l'écran : leur enregistrement ne relit pas cet onglet. */
-const silent = () => new HttpContext().set(SILENT_WRITE, true);
-
 /**
- * Service Calendrier du site : lit un calendrier nommé (paramètre `calendrier.<id>`) ou une configuration
- * fournie à l'appel, replanifie un repère par la commande que sa configuration désigne (méthode, route,
- * champ), et enregistre les préférences de la personne (sources branchées, affichage, formats) sur le
- * serveur, pour qu'elles la suivent d'un appareil à l'autre. Le même code sert tous les modules.
+ * Service Calendrier du site (100 % CHUB — Tome 10 P3.2) : lit un calendrier nommé (`CHUB.CALENDRIER.LIRE`),
+ * simule une configuration (`CHUB.CALENDRIER.APERCU.SIMULER`), replanifie un repère par résolution déclarative
+ * vers sa demande CHUB propriétaire et enregistre les préférences de la personne en écriture silencieuse.
  */
 @Injectable({ providedIn: 'root' })
 export class CalendarService {
-  private http = inject(HttpClient);
-
-  private async run<T>(request: Promise<T>): Promise<T> {
-    try {
-      return await request;
-    } catch (err) {
-      throw toApiError(err);
-    }
-  }
+  private readonly chub = inject(ChubClient);
 
   list() {
-    return this.run(firstValueFrom(this.http.get<CalendarSummary[]>('/api/calendar')));
+    return this.chub.lireDonnees<CalendarSummary[]>('CHUB.CALENDRIER.LISTER');
   }
 
   /** `offer` : calendriers dont la page hôte propose les sources au branchement. */
   read(id: string, from: string, to: string, offer: readonly string[] = []) {
-    const params: Record<string, string> = { from, to };
-    if (offer.length) params['offre'] = offer.join(',');
-    return this.run(firstValueFrom(this.http.get<CalendarData>(`/api/calendar/${encodeURIComponent(id)}`, { params })));
+    return this.chub.lireDonnees<CalendarData>('CHUB.CALENDRIER.LIRE', {
+      id,
+      from,
+      to,
+      ...(offer.length ? { offre: offer.join(',') } : {}),
+    });
   }
 
   preview(configuration: unknown, from: string, to: string) {
-    return this.run(firstValueFrom(this.http.post<CalendarData>('/api/calendar/preview', { configuration, from, to })));
+    return this.chub.apercevoirDonnees<CalendarData>('CHUB.CALENDRIER.APERCU.SIMULER', { configuration, from, to });
   }
 
   /** Enregistre l'affichage et/ou les sources branchées de la personne (nul : revenir au défaut). */
   savePreferences(id: string, change: { display?: CalendarDisplayChoice | null; plugged?: readonly string[] | null }) {
-    return this.run(firstValueFrom(this.http.put(`/api/calendar/${encodeURIComponent(id)}/preferences`, change, { context: silent() })));
+    return this.chub.executerDonnees(
+      'CHUB.CALENDRIER.PREFERENCES.MODIFIER',
+      { id, ...change },
+      undefined,
+      { silent: true, autoKey: false },
+    );
   }
 
   /** Enregistre les formats créés par la personne (tous ses calendriers). */
   saveFormats(formats: CalendarFormat[]) {
-    const body = { formats: formats.map(({ id, label, layout, fields, perCell }) => ({ id, label, layout, fields, perCell })) };
-    return this.run(firstValueFrom(this.http.put('/api/calendar/formats', body, { context: silent() })));
+    const clean = formats.map(({ id, label, layout, fields, perCell }) => ({ id, label, layout, fields, perCell }));
+    return this.chub.executerDonnees(
+      'CHUB.CALENDRIER.FORMATS.MODIFIER',
+      { formats: clean },
+      undefined,
+      { silent: true, autoKey: false },
+    );
   }
 
-  /** Replanifie l'objet source d'un repère à `date`, avec la version lue (refus et conflits du module propriétaire). */
+  /** Replanifie l'objet source d'un repère à `date`, avec la version lue (100 % via CHUB). */
   reschedule(event: CalendarEvent, date: string) {
     const r = event.reschedule;
     if (!r) return Promise.reject(new Error('Ce repère ne se déplace pas.'));
-    const body = { [r.field]: date, expectedRevision: event.revision };
-    return this.run(firstValueFrom(this.http.request(r.method, r.url, { body })));
+    const cible = resoudreDemandeDepuisRoute(r.method, r.url);
+    if (!cible) return Promise.reject(new Error(`Commande CHUB inconnue pour la replanification (${r.method} ${r.url}).`));
+    return this.chub.executerDonnees(
+      cible.demande,
+      { ...cible.entree, [r.field]: date },
+      event.revision != null ? { expectedRevision: event.revision } : undefined,
+      { autoKey: false },
+    );
   }
 }

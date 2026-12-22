@@ -113,12 +113,57 @@ describe('ChubClient et gardes de routage CHUB', () => {
     expect(changes.version()).toBe(1);
   });
 
-  it('consulte GET /api/chub/catalogue', async () => {
+  it('consulte le catalogue via CHUB.CATALOGUE.LIRE', async () => {
     const promise = client.catalogue();
-    const req = http.expectOne('/api/chub/catalogue');
-    expect(req.request.method).toBe('GET');
-    req.flush({ protocole: '1.0.0', total: 85, parDomaine: {}, parExposition: {}, demandes: [] });
-    expect((await promise).total).toBe(85);
+    const req = http.expectOne('/api/chub/demande');
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual({ demande: 'CHUB.CATALOGUE.LIRE' });
+    req.flush({
+      protocole: '1.0.0', demande: 'CHUB.CATALOGUE.LIRE', domaine: 'interface', acteur: 'chub', exposition: 'chub',
+      effet: 'lecture', vueUtilisateur: {}, pilotage: { '4d': { ecritureEffective: false } },
+      donnees: { protocole: '1.0.0', total: 216, parDomaine: {}, parExposition: {}, demandes: [] },
+    });
+    expect((await promise).total).toBe(216);
+  });
+
+  it('déduplique les lectures simultanées identiques et suit l’état d’indisponibilité sans aucun repli', async () => {
+    const p1 = client.lire<{ v: number }>('CHUB.PILOTAGE.SYNTHESE.LIRE', { period: '2026-12' });
+    const p2 = client.lire<{ v: number }>('CHUB.PILOTAGE.SYNTHESE.LIRE', { period: '2026-12' });
+    const req = http.expectOne('/api/chub/demande');
+    req.flush({
+      protocole: '1.0.0', demande: 'CHUB.PILOTAGE.SYNTHESE.LIRE', domaine: 'pilotage', acteur: 'bpm', exposition: 'mpv+astra',
+      effet: 'lecture', vueUtilisateur: {}, pilotage: { '4d': { ecritureEffective: false } }, donnees: { v: 42 },
+    });
+    expect(await Promise.all([p1, p2])).toEqual([{ v: 42 }, { v: 42 }]);
+
+    // Panne CHUB : marque indisponible = true, zéro repli vers une autre URL.
+    const pFail = client.lire('CHUB.PILOTAGE.SYNTHESE.LIRE', { period: '2026-11' });
+    http.expectOne('/api/chub/demande').flush({}, { status: 503, statusText: 'Unavailable' });
+    await expect(pFail).rejects.toBeTruthy();
+    expect(client.indisponible()).toBe(true);
+
+    // Reprise CHUB : remet indisponible à false.
+    const pOk = client.lire('CHUB.PILOTAGE.SYNTHESE.LIRE', { period: '2026-11' });
+    http.expectOne('/api/chub/demande').flush({
+      protocole: '1.0.0', demande: 'CHUB.PILOTAGE.SYNTHESE.LIRE', domaine: 'pilotage', acteur: 'bpm', exposition: 'mpv+astra',
+      effet: 'lecture', vueUtilisateur: {}, pilotage: { '4d': { ecritureEffective: false } }, donnees: { ok: true },
+    });
+    await pOk;
+    expect(client.indisponible()).toBe(false);
+  });
+
+  it('télécharge un binaire via POST /api/chub/telecharger avec extraction du nom de fichier', async () => {
+    const p = client.telecharger('CHUB.OM.EXPORT.ZIP', { scope: 'all' });
+    const req = http.expectOne('/api/chub/telecharger');
+    expect(req.request.method).toBe('POST');
+    expect(req.request.responseType).toBe('blob');
+    expect(req.request.body).toEqual({ demande: 'CHUB.OM.EXPORT.ZIP', entree: { scope: 'all' } });
+    req.flush(new Blob(['PK'], { type: 'application/zip' }), {
+      headers: { 'content-type': 'application/zip', 'content-disposition': 'attachment; filename="preuve-om-1.zip"' },
+    });
+    const out = await p;
+    expect(out.filename).toBe('preuve-om-1.zip');
+    expect(out.contentType).toBe('application/zip');
   });
 
   it('expose les signaux canoniques interfaceId (entier) et interfaceCode (texte) dans ChubInterfaceService', () => {

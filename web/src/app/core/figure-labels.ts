@@ -1,6 +1,5 @@
 import { Injectable, Pipe, PipeTransform, inject, signal } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
-import { firstValueFrom } from 'rxjs';
+import { ChubClient } from '../chub/chub-client.service';
 import { NOMS_D_ORIGINE } from './noms-des-chiffres';
 import { appliquerNoms } from './rjsf-texte/textes';
 
@@ -37,7 +36,7 @@ export const LIBELLES_CHIFFRES: Record<string, string> = {
 /** Noms des chiffres, chargés une fois pour tout le site (lecture ouverte, sans utilisateur). */
 @Injectable({ providedIn: 'root' })
 export class FigureLabels {
-  private readonly http = inject(HttpClient, { optional: true });
+  private readonly chub = inject(ChubClient, { optional: true });
   private readonly labels = signal<Record<string, string>>(LIBELLES_CHIFFRES);
   private loading: Promise<void> | null = null;
 
@@ -72,8 +71,8 @@ export class FigureLabels {
   /** Lit les noms réglés (au démarrage du site, avant le premier affichage). */
   load(): Promise<void> {
     if (!this.loading) {
-      this.loading = this.http
-        ? firstValueFrom(this.http.get<Record<string, string>>('/api/reglages/noms-des-chiffres'))
+      this.loading = this.chub
+        ? this.chub.lire<Record<string, string>>('CHUB.REGLAGES.NOMS_CHIFFRES.LIRE')
             .then((l) => {
               this.labels.set({ ...LIBELLES_CHIFFRES, ...l });
               appliquerNoms({ ...LIBELLES_CHIFFRES, ...l });

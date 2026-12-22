@@ -1,6 +1,9 @@
 // Seul le serveur temporaire de scripts/e2e-ci.mjs appelle ce scénario d'écriture.
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright-core';
+import { CHUB_CATALOGUE } from '../api/src/produit/chub-catalogue.mjs';
+
+const EFFET_PAR_DEMANDE = new Map(CHUB_CATALOGUE.map((c) => [c.demande, c.effet]));
 
 export async function checkMpv(site, chrome) {
   const health = await fetch(site + '/api/health').then((r) => r.json());
@@ -16,9 +19,17 @@ export async function checkMpv(site, chrome) {
     page.setDefaultTimeout(10000);
     await page.addInitScript((id) => localStorage.setItem('rjs.activeUserId', id), camille.id);
     const writes = [];
+    const horsChub = [];
     page.on('request', (r) => {
       const path = new URL(r.url()).pathname;
-      if (path.startsWith('/api/bpm/') && r.method() !== 'GET') writes.push(r.method() + ' ' + path);
+      if (path === '/api/chub/demande' && r.method() === 'POST') {
+        const body = r.postDataJSON?.();
+        if (body?.demande && EFFET_PAR_DEMANDE.get(body.demande) === 'mutation') {
+          writes.push(body.demande);
+        }
+      } else if (path.startsWith('/api/') && !path.startsWith('/api/chub/')) {
+        horsChub.push(`${r.method()} ${path}`);
+      }
     });
 
     await page.goto(site + '/mon-projet-de-vie/objectif', { waitUntil: 'networkidle' });
@@ -39,7 +50,8 @@ export async function checkMpv(site, chrome) {
     assert.equal(await wealth.inputValue(), '65000');
     assert.equal(await savings.inputValue(), '250');
     assert.equal(await horizon.inputValue(), years);
-    assert.deepEqual(writes, ['PUT /api/bpm/vision']);
+    assert.deepEqual(writes, ['CHUB.VISION.MODIFIER']);
+    assert.deepEqual(horsChub, [], `Appels navigateur hors CHUB détectés : ${horsChub.join(', ')}`);
     console.log('✓ Mon projet de vie · une commande pour le patrimoine visé, l’épargne et l’horizon, relus après rechargement');
     writes.length = 0;
     const erreurs = [];
@@ -187,15 +199,22 @@ export async function checkMpv(site, chrome) {
       await page.locator('mpv-' + volet).waitFor({ state: 'attached' });
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), volet);
     }
-    // Une première ouverture sans catalogue HTTP (par exemple avant authentification) utilise les originaux.
-    await page.route('**/api/reglages/textes', route => route.fulfill({ status: 503, json: {} }));
+    // Une première ouverture sans catalogue HTTP de textes (par exemple avant authentification) utilise les originaux.
+    const blockTextes = (route) => {
+      const body = route.request().postDataJSON?.() ?? null;
+      if (body?.demande === 'CHUB.REGLAGES.TEXTES.LIRE' || body?.demande === 'CHUB.REGLAGES.BOOTSTRAP.LIRE') {
+        return route.fulfill({ status: 503, json: {} });
+      }
+      return route.continue();
+    };
+    await page.route('**/api/chub/demande', blockTextes);
     await page.reload({ waitUntil: 'networkidle' });
     await page.locator('mpv-registre').waitFor({ state: 'attached' });
     assert.equal(await page.locator('[data-volet="postes"]').innerText(), 'Postes et sources');
     assert.doesNotMatch(await page.locator('body').innerText(), /libelle\.[a-z]+\./);
     assert.deepEqual(erreurs, []);
     console.log('✓ Mouvements · anciens liens, poste, charge récurrente, plafond initial, ajustement, relecture, retrait et écran étroit');
-    await page.unroute('**/api/reglages/textes');
+    await page.unroute('**/api/chub/demande', blockTextes);
     for (const [route, zone] of [
       ['droits', '.astra-historique-scroll'],
       ['calculs-champs', '.astra-historique-scroll'],

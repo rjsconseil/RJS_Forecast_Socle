@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { expectChub, flushChub } from '../../../chub/chub-testing';
 import { BpmBudgetRef, BpmRefresh } from '../../../platform/connexion';
 import { BpmOperationEditor } from './operation-editor';
 
@@ -13,7 +14,7 @@ const centers = [
   { ref: 'std:loisirs', label: 'Loisirs', direction: 'charge', directionLabel: 'Charge', standard: true },
 ];
 
-describe('éditeur d’opération partagé', () => {
+describe('éditeur d’opération partagé (MPV · 100 % CHUB)', () => {
   let http: HttpTestingController;
 
   beforeEach(() => {
@@ -21,20 +22,24 @@ describe('éditeur d’opération partagé', () => {
     http = TestBed.inject(HttpTestingController);
   });
 
+  function expectNoWrite() {
+    http.expectNone((r) => r.method === 'POST' && r.url === '/api/chub/demande' && (r.body as { demande?: string })?.demande === 'CHUB.ENTREE.CREER');
+  }
+
   async function open() {
     const f = TestBed.createComponent(BpmOperationEditor);
     f.componentRef.setInput('budgets', budgets);
     f.detectChanges();
-    http.expectOne('/api/bpm/cost-centers').flush(centers);
-    http.expectOne('/api/tasks').flush([]);
+    flushChub(expectChub(http, 'CHUB.POSTES.CATALOGUE.LIRE'), centers);
+    flushChub(expectChub(http, 'CHUB.NOYAU.TACHES.LISTER'), []);
     await new Promise((r) => setTimeout(r));
     await f.whenStable();
     return f;
   }
 
   async function verifyCaps(result: object = capPreview) {
-    http.expectOne('/api/bpm/caps/preview').flush(result);
-    await new Promise(r => setTimeout(r, 0));
+    flushChub(expectChub(http, 'CHUB.PLAFONDS.APERCU.SIMULER'), result);
+    await new Promise((r) => setTimeout(r, 0));
   }
 
   async function openProjectExpense() {
@@ -53,7 +58,7 @@ describe('éditeur d’opération partagé', () => {
   }
 
   function refuseFunding() {
-    http.expectOne('/api/bpm/operations').flush({ error: { code: 'FORBIDDEN_BY_RULE', message: 'Part à accorder', details: { reason: 'task-share', budgetId: 'bud_project', taskId: 'tsk_project', neededCents: 9000, grantOverrunCents: 1000 } } }, { status: 409, statusText: 'Conflict' });
+    expectChub(http, 'CHUB.ENTREE.CREER').flush({ error: { code: 'FORBIDDEN_BY_RULE', message: 'Part à accorder', details: { reason: 'task-share', budgetId: 'bud_project', taskId: 'tsk_project', neededCents: 9000, grantOverrunCents: 1000 } } }, { status: 409, statusText: 'Conflict' });
   }
 
   it('ouvre une saisie déjà réglée quand on le demande (mouvement manquant relevé au rapprochement)', async () => {
@@ -61,14 +66,13 @@ describe('éditeur d’opération partagé', () => {
     f.componentRef.setInput('budgets', budgets);
     f.componentRef.setInput('defaults', { direction: 'charge', status: 'realized' });
     f.detectChanges();
-    http.expectOne('/api/bpm/cost-centers').flush(centers);
-    http.expectOne('/api/tasks').flush([]);
+    flushChub(expectChub(http, 'CHUB.POSTES.CATALOGUE.LIRE'), centers);
+    flushChub(expectChub(http, 'CHUB.NOYAU.TACHES.LISTER'), []);
     await new Promise((r) => setTimeout(r));
     await f.whenStable();
     const ed = f.componentInstance as any;
     expect(ed.realized()).toBe(true);
     expect(ed.realizedDate()).toBe(ed.date());
-    // Sans demande, la saisie reste une prévision.
     const g = await open();
     expect((g.componentInstance as any).realized()).toBe(false);
   });
@@ -81,24 +85,24 @@ describe('éditeur d’opération partagé', () => {
     ed.date.set('2026-11-05');
     const first = ed.save();
     await verifyCaps();
-    const req1 = http.expectOne((r) => r.method === 'POST' && r.url === '/api/bpm/operations');
-    expect(req1.request.body).toMatchObject({ label: 'Loyer', amount: 800, costCenterRef: 'std:logement', cadence: 'once', budgetId: 'bud_life' });
+    const req1 = expectChub(http, 'CHUB.ENTREE.CREER');
+    expect(req1.request.body.entree).toMatchObject({ label: 'Loyer', amount: 800, costCenterRef: 'std:logement', cadence: 'once', budgetId: 'bud_life' });
     req1.flush({ error: { code: 'NETWORK', message: 'Réponse perdue' } }, { status: 504, statusText: 'Gateway Timeout' });
     await first;
-    const key = req1.request.body.requestKey;
+    const key = req1.request.body.contexte.requestKey;
     expect(key).toBeTruthy();
 
     const refresh = TestBed.inject(BpmRefresh);
     const before = refresh.version();
     const second = ed.save();
     await verifyCaps();
-    const req2 = http.expectOne((r) => r.method === 'POST' && r.url === '/api/bpm/operations');
-    expect(req2.request.body.requestKey).toBe(key);
-    expect(req2.request.body.label).toBe('Loyer');
-    req2.flush({ replayed: true, operation: { label: 'Loyer' } });
+    const req2 = expectChub(http, 'CHUB.ENTREE.CREER');
+    expect(req2.request.body.contexte.requestKey).toBe(key);
+    expect(req2.request.body.entree.label).toBe('Loyer');
+    flushChub(req2, { replayed: true, operation: { label: 'Loyer' } });
     await second;
     expect(refresh.version()).toBe(before + 1);
-    http.match(() => true); // aperçus éventuels
+    http.match(() => true);
   });
 
   it('propose de financer et payer ensemble après un refus de part, avec la même clé de commande', async () => {
@@ -112,17 +116,18 @@ describe('éditeur d’opération partagé', () => {
     f.detectChanges();
     const first = ed.save();
     await verifyCaps();
-    const req1 = http.expectOne('/api/bpm/operations');
-    expect(req1.request.body.fund).toBeUndefined();
+    const req1 = expectChub(http, 'CHUB.ENTREE.CREER');
+    expect(req1.request.body.entree.fund).toBeUndefined();
     req1.flush({ error: { code: 'FORBIDDEN_BY_RULE', message: 'Part à accorder', details: { reason: 'task-share', budgetId: 'bud_project', taskId: 'tsk_project', neededCents: 9000, grantOverrunCents: 1000 } } }, { status: 409, statusText: 'Conflict' });
     await first; f.detectChanges();
     expect(f.nativeElement.textContent).toContain('Financer cette dépense ici');
     expect(f.nativeElement.textContent).toContain('Dépassement à autoriser');
     const second = ed.save(true);
     await verifyCaps();
-    const req2 = http.expectOne('/api/bpm/operations');
-    expect(req2.request.body).toMatchObject({ fund: true, requestKey: req1.request.body.requestKey, amount: 90, taskId: 'tsk_project', status: 'realized' });
-    req2.flush({ operation: { label: 'Achat UI' } });
+    const req2 = expectChub(http, 'CHUB.ENTREE.CREER');
+    expect(req2.request.body.entree).toMatchObject({ fund: true, amount: 90, taskId: 'tsk_project', status: 'realized' });
+    expect(req2.request.body.contexte.requestKey).toBe(req1.request.body.contexte.requestKey);
+    flushChub(req2, { operation: { label: 'Achat UI' } });
     await second;
     http.match(() => true); f.destroy();
   });
@@ -132,9 +137,9 @@ describe('éditeur d’opération partagé', () => {
     ed.realizedDate.set('2026-10-29'); ed.accountingDate.set('2026-11-06'); ed.fundingSource.set('patrimoine');
     const done = ed.save();
     await verifyCaps();
-    const req = http.expectOne('/api/bpm/operations');
-    expect(req.request.body).toMatchObject({ taskId: 'tsk_project', realizedDate: '2026-10-29', accountingDate: '2026-11-06', fundingSource: 'patrimoine', status: 'realized' });
-    req.flush({ operation: { label: 'Achat UI' } });
+    const req = expectChub(http, 'CHUB.ENTREE.CREER');
+    expect(req.request.body.entree).toMatchObject({ taskId: 'tsk_project', realizedDate: '2026-10-29', accountingDate: '2026-11-06', fundingSource: 'patrimoine', status: 'realized' });
+    flushChub(req, { operation: { label: 'Achat UI' } });
     await done; http.match(() => true); f.destroy();
   });
 
@@ -161,7 +166,7 @@ describe('éditeur d’opération partagé', () => {
     f.detectChanges();
     expect(f.nativeElement.textContent).not.toContain('Financer cette dépense ici');
     await ed.save(true);
-    http.expectNone('/api/bpm/operations');
+    expectNoWrite();
     f.detectChanges();
     expect(f.nativeElement.textContent).toContain('Enregistrez à nouveau pour vérifier le financement nécessaire');
     http.match(() => true); f.destroy();
@@ -175,21 +180,21 @@ describe('éditeur d’opération partagé', () => {
     await first;
 
     const confirming = ed.save(true);
-    const preview = http.expectOne('/api/bpm/caps/preview');
-    expect(preview.request.body.amount).toBe(90);
+    const preview = expectChub(http, 'CHUB.PLAFONDS.APERCU.SIMULER');
+    expect(preview.request.body.entree.amount).toBe(90);
     ed.amount.set('900');
-    preview.flush(capPreview);
+    flushChub(preview, capPreview);
     await confirming;
-    http.expectNone('/api/bpm/operations');
+    expectNoWrite();
     f.detectChanges();
     expect(f.nativeElement.textContent).toContain('La saisie a changé pendant la vérification');
     expect(f.nativeElement.textContent).not.toContain('Financer cette dépense ici');
 
     const retry = ed.save();
     await verifyCaps();
-    const request = http.expectOne('/api/bpm/operations');
-    expect(request.request.body).toMatchObject({ amount: 900, taskId: 'tsk_project' });
-    expect(request.request.body.fund).toBeUndefined();
+    const request = expectChub(http, 'CHUB.ENTREE.CREER');
+    expect(request.request.body.entree).toMatchObject({ amount: 900, taskId: 'tsk_project' });
+    expect(request.request.body.entree.fund).toBeUndefined();
     request.flush({ error: { code: 'OVERRUN_AUTHORIZATION_REQUIRED', message: 'Nouveau dépassement à confirmer', details: { overrunCents: 82000 } } }, { status: 409, statusText: 'Conflict' });
     await retry;
     f.detectChanges();
@@ -207,7 +212,7 @@ describe('éditeur d’opération partagé', () => {
     f.detectChanges();
     expect(f.nativeElement.textContent).not.toContain('Financer cette dépense ici');
     await ed.save(true);
-    http.expectNone('/api/bpm/operations');
+    expectNoWrite();
     http.match(() => true); f.destroy();
   });
 
@@ -218,7 +223,7 @@ describe('éditeur d’opération partagé', () => {
     ed.amount.set('-3');
     await ed.save();
     f.detectChanges();
-    http.expectNone((r) => r.method === 'POST' && r.url === '/api/bpm/operations');
+    expectNoWrite();
     expect((f.nativeElement as HTMLElement).textContent).toContain('Montant positif attendu');
   });
 
@@ -237,11 +242,10 @@ describe('éditeur d’opération partagé', () => {
     f.componentInstance.saved.subscribe((m: string) => (saved = m));
     const first = ed.save();
     await verifyCaps();
-    const req = http.expectOne((r) => r.method === 'POST' && r.url === '/api/bpm/operations');
-    expect(req.request.body).toMatchObject({ costCenterRef: 'std:logement' });
-    expect('categoryId' in req.request.body).toBe(false);
-    // Plafond dépassé : signalé dans le message, la dépense est enregistrée.
-    req.flush({ replayed: false, operation: { label: 'Assurance' }, capAlerts: [{ level: 'center', ref: 'std:logement', id: null, label: 'Logement', capCents: 3000, engagedCents: 3500, overCents: 500 }] });
+    const req = expectChub(http, 'CHUB.ENTREE.CREER');
+    expect(req.request.body.entree).toMatchObject({ costCenterRef: 'std:logement' });
+    expect('categoryId' in req.request.body.entree).toBe(false);
+    flushChub(req, { replayed: false, operation: { label: 'Assurance' }, capAlerts: [{ level: 'center', ref: 'std:logement', id: null, label: 'Logement', capCents: 3000, engagedCents: 3500, overCents: 500 }] });
     await first;
     expect(saved).toContain('Attention, plafond dépassé');
     expect(saved).toContain('poste « Logement »');
@@ -254,26 +258,27 @@ describe('éditeur d’opération partagé', () => {
     f.detectChanges();
     await f.componentInstance.save();
     f.detectChanges();
-    http.expectNone((r) => r.method === 'POST' && r.url === '/api/bpm/operations');
+    expectNoWrite();
     expect((f.nativeElement as HTMLElement).textContent).toContain('Choisissez la tâche qui porte cette dépense');
     expect((f.nativeElement as HTMLElement).textContent).toContain('Choisir une tâche');
   });
+
   it('avertit avant écriture et permet de confirmer un dépassement sans le bloquer', async () => {
     const f = await open();
     const ed = f.componentInstance as any;
     ed.label.set('Achat'); ed.amount.set('50'); ed.date.set('2026-11-05');
-    f.detectChanges(); // synchronise le brouillon avant la demande de confirmation
+    f.detectChanges();
     const alert = { level: 'center', ref: 'std:logement', id: null, label: 'Logement', capCents: 3000, engagedCents: 5000, overCents: 2000 };
     const first = ed.save();
     await verifyCaps({ ...capPreview, alerts: [alert] });
     await first;
-    http.expectNone('/api/bpm/operations');
+    expectNoWrite();
     f.detectChanges();
     expect(f.nativeElement.textContent).toContain('Enregistrer malgré le dépassement');
     expect(f.nativeElement.textContent).toContain('La dépense reste autorisée');
     const second = ed.save();
     await verifyCaps({ ...capPreview, alerts: [alert] });
-    http.expectOne('/api/bpm/operations').flush({ operation: { label: 'Achat' }, capAlerts: [alert] });
+    flushChub(expectChub(http, 'CHUB.ENTREE.CREER'), { operation: { label: 'Achat' }, capAlerts: [alert] });
     await second;
     f.destroy();
   });
@@ -290,7 +295,7 @@ describe('éditeur d’opération partagé', () => {
     f.detectChanges();
     saving = ed.save();
     await verifyCaps({ ...capPreview, alerts }); await saving;
-    http.expectNone('/api/bpm/operations');
+    expectNoWrite();
     expect(ed.capConfirmation()).toBeTruthy();
     f.destroy();
   });
@@ -301,15 +306,15 @@ describe('éditeur d’opération partagé', () => {
     ed.label.set('Achat'); ed.amount.set('50'); ed.date.set('2026-11-05');
     f.detectChanges();
     const first = ed.save();
-    http.expectOne('/api/bpm/caps/preview').flush({}, { status: 503, statusText: 'Unavailable' });
+    expectChub(http, 'CHUB.PLAFONDS.APERCU.SIMULER').flush({}, { status: 503, statusText: 'Unavailable' });
     await first;
-    http.expectNone('/api/bpm/operations');
+    expectNoWrite();
     f.detectChanges();
     expect(f.nativeElement.textContent).toContain('Enregistrer sans vérification');
     const second = ed.save();
-    http.expectOne('/api/bpm/caps/preview').flush({}, { status: 503, statusText: 'Unavailable' });
-    await new Promise(r => setTimeout(r, 0));
-    http.expectOne('/api/bpm/operations').flush({ operation: { label: 'Achat' } });
+    expectChub(http, 'CHUB.PLAFONDS.APERCU.SIMULER').flush({}, { status: 503, statusText: 'Unavailable' });
+    await new Promise((r) => setTimeout(r, 0));
+    flushChub(expectChub(http, 'CHUB.ENTREE.CREER'), { operation: { label: 'Achat' } });
     await second;
     f.destroy();
   });
@@ -319,14 +324,13 @@ describe('éditeur d’opération partagé', () => {
     const ed = f.componentInstance as any;
     ed.label.set('Courses'); ed.amount.set('75'); ed.date.set('2026-11-08');
     f.detectChanges();
-    await new Promise(resolve => setTimeout(resolve, 400));
-    const request = http.expectOne('/api/bpm/operations/preview');
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    const request = expectChub(http, 'CHUB.MOUVEMENTS.APERCU.SIMULER');
     ed.label.set(''); f.detectChanges();
-    request.flush({ before: { netCents: 10000 }, after: { netCents: 2500 } });
-    await new Promise(resolve => setTimeout(resolve));
+    flushChub(request, { before: { netCents: 10000 }, after: { netCents: 2500 } });
+    await new Promise((resolve) => setTimeout(resolve));
     expect(ed.preview()).toBeNull();
     expect(ed.previewLoading()).toBe(false);
     http.match(() => true); f.destroy();
   });
-
 });

@@ -1,8 +1,8 @@
 import { Injectable, InjectionToken, inject, signal } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
 import { NavigationEnd, Router } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { filter, firstValueFrom, map } from 'rxjs';
+import { filter, map } from 'rxjs';
+import { ChubClient } from '../chub/chub-client.service';
 import {
   NavigationConfiguration,
   NavigationContext,
@@ -41,7 +41,7 @@ interface Parameter {
 @Injectable({ providedIn: 'root' })
 export class NavigationSystem {
   readonly catalog = inject(NAVIGATION_CATALOG);
-  private readonly http = inject(HttpClient);
+  private readonly chub = inject(ChubClient);
   private readonly router = inject(Router);
   /** Adresse courante, partagée : libellés et styles se recalculent à chaque navigation aboutie. */
   readonly url = toSignal(
@@ -55,7 +55,6 @@ export class NavigationSystem {
   readonly error = signal('');
   readonly ready = signal(false);
   private revision = 0;
-  private readonly endpoint = '/api/navigation/settings';
   constructor() { void this.reload(); }
   /** La navigation de l'interface `id` (sections, pages, sous-pages), telle que le moteur la sert ; null si inconnue. */
   navigationOf(id: string, connected = true): AppNavigation | null {
@@ -63,7 +62,7 @@ export class NavigationSystem {
   }
   async reload() {
     try {
-      const result = await firstValueFrom(this.http.get<Parameter>(this.endpoint));
+      const result = await this.chub.lire<Parameter>('CHUB.NAVIGATION.REGLAGES.LIRE');
       this.configuration.set(result.value);
       this.revision = result.revision;
       this.error.set('');
@@ -75,11 +74,11 @@ export class NavigationSystem {
     }
   }
   async save(value: NavigationConfiguration) {
-    const result = await firstValueFrom(
-      this.http.put<{ parameter: Parameter }>(this.endpoint, {
-        value,
-        expectedRevision: this.revision,
-      }),
+    const result = await this.chub.executerDonnees<{ parameter: Parameter }>(
+      'CHUB.NAVIGATION.REGLAGES.MODIFIER',
+      { value },
+      { expectedRevision: this.revision },
+      { autoKey: false },
     );
     this.configuration.set(result.parameter.value);
     this.revision = result.parameter.revision;

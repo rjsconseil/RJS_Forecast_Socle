@@ -1,6 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { expectChub, flushChub } from '../chub/chub-testing';
 import { SiteBootstrapService } from './site-bootstrap';
 import { ApparenceService } from './apparence';
 import { ChubInterfaceService } from './chub-interface';
@@ -36,7 +37,7 @@ describe('SiteBootstrapService', () => {
     const textesSpy = vi.spyOn(TestBed.inject(TextesDuSiteService), 'apply').mockResolvedValue();
 
     const p = service.load();
-    http.expectOne('/api/reglages/bootstrap').flush({
+    flushChub(expectChub(http, 'CHUB.REGLAGES.BOOTSTRAP.LIRE'), {
       apparence: { style: 'clair' },
       chub: { active: 'mon-projet-de-vie', default: 'bpm-astra' },
       nomsDesChiffres: { 'bpm.solde': 'Solde test' },
@@ -61,7 +62,7 @@ describe('SiteBootstrapService', () => {
     const t = vi.spyOn(TestBed.inject(TextesDuSiteService), 'load').mockResolvedValue(undefined as never);
 
     const p = service.load();
-    http.expectOne('/api/reglages/bootstrap').flush('err', { status: 500, statusText: 'Err' });
+    expectChub(http, 'CHUB.REGLAGES.BOOTSTRAP.LIRE').flush('err', { status: 500, statusText: 'Err' });
     await p;
 
     expect(f).toHaveBeenCalled();

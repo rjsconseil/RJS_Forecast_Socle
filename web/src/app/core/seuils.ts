@@ -1,6 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
-import { firstValueFrom } from 'rxjs';
+import { ChubClient } from '../chub/chub-client.service';
 
 /** Seuils et règles de décision réglés côté grand noyau (Réglages › Paramètres du site › Seuils et règles). */
 export interface Seuils {
@@ -201,11 +200,11 @@ export function toneDeConsommation(usedPct: number): 'n1' | 'n2' | 'n3' | 'n4' {
  */
 @Injectable({ providedIn: 'root' })
 export class SeuilsService {
-  private readonly http = inject(HttpClient);
+  private readonly chub = inject(ChubClient);
 
   async load(): Promise<SeuilsResponse | null> {
     try {
-      const r = await firstValueFrom(this.http.get<SeuilsResponse>('/api/reglages/seuils'));
+      const r = await this.chub.lire<SeuilsResponse>('CHUB.REGLAGES.SEUILS.LIRE');
       applySeuils(r.seuils);
       return r;
     } catch {

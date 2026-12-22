@@ -185,6 +185,8 @@ export interface ClosingChecks {
 export interface ClosingJourney {
   context?: BpmContextInfo;
   phase: ClosingPhase;
+  cycleLinkId?: string | null;
+  cycleRevision?: number | null;
   period: ClosingPeriod | null;
   next: ClosingPeriod | null;
   opensOn?: string;
@@ -230,6 +232,8 @@ export interface ClosingDecision {
   defer?: { pointId: string; toPeriodKey: string | null };
   /** Ancienne forme : report au cycle suivant. */
   carry?: { lineId: string; value?: boolean };
+  /** Révision optimiste de la liaison de cycle (U3). */
+  expectedRevision?: number;
 }
 
 export interface ClosingFinalized { replayed: boolean; closure: Closure; carriedCount: number; deferredCount: number; journey: ClosingJourney }

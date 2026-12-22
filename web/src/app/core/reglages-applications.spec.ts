@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { expectChub, flushChub } from '../chub/chub-testing';
 import { applyListes, listeDApplication } from './listes';
 import { ReglagesApplicationsService } from './reglages-applications';
 import { famillesDesApplications, genreDuReglage } from '../reglages/editeurs/parametres-du-site';
@@ -37,18 +38,18 @@ describe('Réglages des applications autonomes', () => {
     const http = TestBed.inject(HttpTestingController);
     expect(service.parametre('essai', 'joursDAlerte', 7)).toBe(7);
     const lu = service.charger();
-    http.expectOne('/api/reglages/applications').flush({ applications: [{ application: 'essai', libelle: 'Essai', parametres: { joursDAlerte: 10 }, listes: {}, calculs: [] }] });
+    flushChub(expectChub(http, 'CHUB.AA.REGLAGES.LIRE'), { applications: [{ application: 'essai', libelle: 'Essai', parametres: { joursDAlerte: 10 }, listes: {}, calculs: [] }] });
     await lu;
     expect(service.parametre('essai', 'joursDAlerte', 7)).toBe(10);
     expect(service.parametre('essai', 'absent', 'x')).toBe('x');
     const calcul = service.calculer('essai', [{ cle: 'avancement', entrees: { approuves: 1, total: 4 } }]);
-    const req = http.expectOne('/api/aa/essai/calculs');
-    expect(req.request.body).toEqual({ calculs: [{ cle: 'avancement', entrees: { approuves: 1, total: 4 } }] });
-    req.flush({ resultats: [{ cle: 'avancement', valeur: 25 }] });
+    const req = expectChub(http, 'CHUB.AA.CALCULS.SIMULER');
+    expect(req.request.body.entree).toEqual({ app: 'essai', calculs: [{ cle: 'avancement', entrees: { approuves: 1, total: 4 } }] });
+    flushChub(req, { resultats: [{ cle: 'avancement', valeur: 25 }] });
     expect(await calcul).toEqual([25]);
     // Sans réponse du serveur, les valeurs d'origine restent servies.
     const echec = service.charger();
-    http.expectOne('/api/reglages/applications').flush('non', { status: 500, statusText: 'Erreur' });
+    expectChub(http, 'CHUB.AA.REGLAGES.LIRE').flush('non', { status: 500, statusText: 'Erreur' });
     await echec;
     expect(service.parametre('essai', 'joursDAlerte', 7)).toBe(10);
     http.verify();

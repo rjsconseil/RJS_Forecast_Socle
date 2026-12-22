@@ -289,4 +289,24 @@ describe('Zone Tampon · platform/tampon/ (contrats 4 flux et cadre relais uniqu
     expect(action.enCours()).toBe(false);
     expect(refresh.version()).toBe(1);
   });
+
+  it('classe les 11 familles d’erreurs normatives CHUB (§18.2) dans traduireErreurTampon', () => {
+    const cas: Array<[string, number, string]> = [
+      ['VALIDATION', 400, 'validation'],
+      ['AUTH_REQUIRED', 401, 'authentification'],
+      ['NOT_FOUND', 404, 'introuvable'],
+      ['STALE_VERSION', 409, 'concurrence'],
+      ['IDEMPOTENCY_CONFLICT', 409, 'doublon'],
+      ['PERIOD_CLOSED', 409, 'periode_figee'],
+      ['FROZEN_FIELD', 409, 'champ_fige'],
+      ['OVERRUN_AUTHORIZATION_REQUIRED', 409, 'autorisation_metier'],
+      ['CLOSING_INCOMPLETE', 409, 'cloture_bloquee'],
+      ['PERSISTENCE_UNAVAILABLE', 503, 'indisponibilite'],
+      ['INTERNAL', 500, 'interne'],
+    ];
+    for (const [code, status, famille] of cas) {
+      const t = traduireErreurTampon(new ApiError(status, { code, action: null, message: `Err ${code}` }));
+      expect(t.famille).toBe(famille);
+    }
+  });
 });

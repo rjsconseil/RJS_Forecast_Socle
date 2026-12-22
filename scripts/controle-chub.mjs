@@ -17,6 +17,7 @@ import { CHUB_ROUTES_HTTP } from '../api/src/moteur/m_services/m_http.mjs';
 import { SOCLE_MODULES } from '../api/src/modules/index.mjs';
 import { CHUB_CATALOGUE } from '../api/src/produit/chub-catalogue.mjs';
 import { CHUB_INTERFACES, CHUB_STANDARD_INTERFACE_ID } from '../api/src/produit/chub-interfaces.mjs';
+import { construireContratsTs } from './generer-contrats-chub.mjs';
 
 const ROOT = resolve(import.meta.dirname, '..');
 const VERIFIER = process.argv.includes('--verifier');
@@ -149,6 +150,12 @@ export async function auditerChub() {
     if (forbiddenImportRe.test(src)) {
       anomalies.push(`Neutralité CHUB : import direct d'une interface/module métier dans ${rel}.`);
     }
+  }
+
+  // 4. Synchronisation du contrat TypeScript généré `web/src/app/chub/chub-contrats.gen.ts`.
+  const contratsPath = join(ROOT, 'web/src/app/chub/chub-contrats.gen.ts');
+  if (readFileSync(contratsPath, 'utf8') !== construireContratsTs()) {
+    anomalies.push('Contrats CHUB : web/src/app/chub/chub-contrats.gen.ts est désynchronisé (relancer npm run chub:contrats).');
   }
 
   return {

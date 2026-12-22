@@ -1,11 +1,12 @@
-import { HttpClient, HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
+import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
-import { firstValueFrom, tap } from 'rxjs';
+import { tap } from 'rxjs';
+import { ChubClient, separerEntreeContexte } from '../chub/chub-client.service';
 import { RecetteContext } from './api.service';
 
 /**
- * Session de connexion. Le serveur dit son mode (`/api/auth/status`) :
+ * Session de connexion. Le serveur dit son mode via `CHUB.SESSION.ETAT.LIRE` :
  * - `local` (poste de travail) : rien ne change, le profil se choisit sur le poste ;
  * - `required` (site en ligne) : le profil est celui du compte connecté (cookie de session HttpOnly, posé par le
  *   serveur, que le site ne lit jamais) ; sans session, le site mène à la page de connexion.
@@ -15,6 +16,7 @@ export interface AuthStatus {
   user: { id: string; label: string } | null;
   account: { email: string; role: string } | null;
 }
+
 /**
  * Inscription : les identifiants, puis la composition initiale du profil (mêmes champs que la création d'un utilisateur
  * en mode local : stock d'ouverture, objectif, cycle). Le serveur crée tout en une seule écriture.
@@ -36,7 +38,7 @@ export const LOGIN_PATH = '/connexion';
 
 @Injectable({ providedIn: 'root' })
 export class AuthSession {
-  private readonly http = inject(HttpClient);
+  private readonly chub = inject(ChubClient);
   private readonly context = inject(RecetteContext);
   readonly status = signal<AuthStatus | null>(null);
   readonly required = computed(() => this.status()?.mode === 'required');
@@ -53,19 +55,31 @@ export class AuthSession {
 
   async refresh(): Promise<AuthStatus | null> {
     try {
-      return this.apply(await firstValueFrom(this.http.get<AuthStatus>('/api/auth/status')));
+      return this.apply(await this.chub.lire<AuthStatus>('CHUB.SESSION.ETAT.LIRE'));
     } catch {
       return this.status(); // serveur injoignable : l'état reste celui connu
     }
   }
-  login(email: string, password: string) {
-    return firstValueFrom(this.http.post<AuthStatus>('/api/auth/login', { email, password })).then(() => this.refresh());
+  async login(email: string, password: string) {
+    await this.chub.executer('CHUB.SESSION.CONNECTER', { email, password }, undefined, { autoKey: false });
+    return this.refresh();
   }
-  register(input: RegisterInput) {
-    return firstValueFrom(this.http.post('/api/auth/register', input)).then(() => this.refresh());
+  async register(input: RegisterInput) {
+    const { entree, contexte } = separerEntreeContexte(input);
+    await this.chub.executer('CHUB.SESSION.INSCRIRE', entree, contexte);
+    return this.refresh();
   }
-  logout(everywhere = false) {
-    return firstValueFrom(this.http.post(everywhere ? '/api/auth/logout-all' : '/api/auth/logout', {})).then(() => this.refresh());
+  async logout(everywhere = false) {
+    await this.chub.executer(
+      everywhere ? 'CHUB.SESSION.DECONNECTER_PARTOUT' : 'CHUB.SESSION.DECONNECTER',
+      undefined,
+      undefined,
+      { autoKey: false },
+    );
+    return this.refresh();
+  }
+  async setCredentials(body: { email: string; password: string; currentPassword?: string }) {
+    await this.chub.executer('CHUB.SESSION.IDENTIFIANTS.MODIFIER', body, undefined, { autoKey: false });
   }
 
   /** Connexion exigée : le profil actif est celui du compte (jamais un profil choisi dans le navigateur). */

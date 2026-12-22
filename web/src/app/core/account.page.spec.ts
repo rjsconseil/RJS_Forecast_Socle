@@ -6,18 +6,20 @@ import { RecetteContext } from './api.service';
 import { AuthSession } from './auth-session';
 import { AccountPage } from './account.page';
 
-describe('AccountPage', () => {
+describe('AccountPage (100 % CHUB)', () => {
   let http: HttpTestingController;
   const auth = {
     status: signal<any>({ mode: 'required', user: { id: 'u1', label: 'Alice' }, account: { email: 'alice@example.test', role: 'member' } }),
     refresh: vi.fn(),
     logout: vi.fn(),
+    setCredentials: vi.fn(),
   };
   const ctx = { userId: signal<string | null>('u1') };
 
   beforeEach(() => {
     auth.refresh.mockReset().mockResolvedValue(auth.status());
     auth.logout.mockReset().mockResolvedValue(undefined);
+    auth.setCredentials.mockReset().mockResolvedValue(undefined);
     TestBed.configureTestingModule({
       imports: [AccountPage],
       providers: [
@@ -32,19 +34,20 @@ describe('AccountPage', () => {
 
   afterEach(() => http.verify());
 
-  it('enregistre les identifiants sur POST /api/auth/credentials et efface les mots de passe', async () => {
+  it('enregistre les identifiants via AuthSession.setCredentials (CHUB) et efface les mots de passe', async () => {
     const fixture = TestBed.createComponent(AccountPage);
     const comp = fixture.componentInstance;
     comp.email = 'alice@example.test';
     comp.currentPassword = 'OldPassword123!';
     comp.password = 'NewPassword123!';
 
-    const p = comp.save();
-    const req = http.expectOne('/api/auth/credentials');
-    expect(req.request.method).toBe('POST');
-    req.flush({ ok: true });
-    await p;
+    await comp.save();
 
+    expect(auth.setCredentials).toHaveBeenCalledWith({
+      email: 'alice@example.test',
+      password: 'NewPassword123!',
+      currentPassword: 'OldPassword123!',
+    });
     expect(comp.password).toBe('');
     expect(comp.currentPassword).toBe('');
     expect(comp.message()).toContain('Identifiants enregistrés');

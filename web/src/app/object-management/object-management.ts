@@ -260,8 +260,12 @@ export class ObjectManagement implements OnInit {
     return s.length > 140 ? s.slice(0, 140) + '…' : s;
   }
 
-  protected csvHref(file: string) {
-    return this.api.omCsvHref(file, this.scope());
+  protected async downloadCsv(file: string) {
+    try {
+      await this.api.downloadOmCsv(file, this.scope());
+    } catch (err) {
+      this.error.set(toApiError(err).message);
+    }
   }
 
   /** Télécharge l'export de débogage du périmètre courant (relu à l'instant du clic). */

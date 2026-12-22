@@ -1,7 +1,6 @@
-import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { firstValueFrom } from 'rxjs';
+import { toApiError } from './api-error';
 import { RecetteContext } from './api.service';
 import { AuthSession } from './auth-session';
 import { PreferencesDuProfil } from './preferences-du-profil';
@@ -70,7 +69,6 @@ import { TextePipe } from './textes';
 export class AccountPage {
   protected readonly auth = inject(AuthSession);
   protected readonly context = inject(RecetteContext);
-  private readonly http = inject(HttpClient);
   readonly busy = signal(false);
   readonly error = signal<string | null>(null);
   readonly message = signal<string | null>(null);
@@ -84,7 +82,7 @@ export class AccountPage {
 
   async save() {
     await this.run(async () => {
-      await firstValueFrom(this.http.post('/api/auth/credentials', { email: this.email, password: this.password, currentPassword: this.currentPassword || undefined }));
+      await this.auth.setCredentials({ email: this.email, password: this.password, currentPassword: this.currentPassword || undefined });
       this.password = '';
       this.currentPassword = '';
       await this.auth.refresh();
@@ -106,7 +104,7 @@ export class AccountPage {
     try {
       await fn();
     } catch (err) {
-      this.error.set(err instanceof HttpErrorResponse ? err.error?.error?.message ?? 'Enregistrement impossible pour le moment.' : 'Enregistrement impossible pour le moment.');
+      this.error.set(toApiError(err).message || 'Enregistrement impossible pour le moment.');
     } finally {
       this.busy.set(false);
     }
