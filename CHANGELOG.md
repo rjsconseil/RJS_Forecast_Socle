@@ -3,6 +3,12 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Socle — Sauvegardes hors du poste et restauration éprouvée — 22 décembre 2026
+
+- Un seul format de sauvegarde : `base:sauvegarder` et `base:mettre-a-jour` écrivent un `.dump` compressé avec son empreinte SHA-256, relu par `deploy/restore-pg.sh` (qui refusait les anciens `.sql`).
+- Copier chaque sauvegarde sur un disque externe chiffré (`SOCLE_SAUVEGARDE_EXTERNE`), contrôler l'empreinte de la copie et rattraper les copies manquées (`base:copier`). Refuser le disque du poste ou un disque non chiffré ; un disque débranché ne bloque pas la sauvegarde.
+- `base:eprouver` : restaurer la copie dans une base jetable et comparer toutes les tables à l'original.
+
 ## Socle — Intégrité des suppressions et lisibilité des réglages — 21 décembre 2026
 
 - Limiter le retrait des métadonnées aux objets supprimés dans la partition demandée. Annuler tout le lot si un objet manque ou appartient à un autre profil. Couvrir le refus et la conservation des deux profils par un test PostgreSQL.
