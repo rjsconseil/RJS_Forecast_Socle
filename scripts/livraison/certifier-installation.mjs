@@ -195,7 +195,7 @@ async function executerSondesProduction(base) {
   const cookie = (reg.headers.get('set-cookie') ?? '').split(';')[0];
   if (!cookie.startsWith('rjs_session=')) throw new Error('Cookie rjs_session absent après inscription');
 
-  for (const demande of ['CHUB.PILOTAGE.SYNTHESE.LIRE', 'CHUB.FINANCEMENT.ENVELOPPES.LIRE']) {
+  for (const demande of ['CHUB.PILOTAGE.SYNTHESE.LIRE', 'CHUB.FINANCEMENT.ENVELOPPES.LISTER']) {
     const r = await fetch(`${base}/api/chub/demande`, {
       method: 'POST',
       headers: { origin: base, 'content-type': 'application/json', cookie },
