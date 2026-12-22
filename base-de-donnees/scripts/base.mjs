@@ -7,11 +7,13 @@
 //                  tout sauf l'échange (la base neuve reste sous le nom « <nom>_neuve ») ;
 //   sauvegarder    sauvegarde (.dump + empreinte) dans base-de-donnees/sauvegardes/ (hors Git), puis copie hors du poste ;
 //   copier         copie hors du poste les sauvegardes qui n'y sont pas encore (SOCLE_SAUVEGARDE_EXTERNE) ;
+//                  --dossier <chemin> : celles d'un autre dossier, rangées à part dans le sous-dossier « anciennes » ;
 //   eprouver       sauvegarde, copie, restaure la copie dans une base jetable et compare chaque table à l'original ;
 //   verifier       la base est-elle installée par les scripts à jour ? tables, colonnes, garanties, objets, liens, cache ;
 //   preparer       prépare les résultats des lots CL/MB/MP en mode 'enregistrer' pour un jour (défaut : aujourd'hui) ;
 //   nettoyer       purge PARAM_lancements (> --retention-jours, défaut 30) et les lignes de cache des profils disparus.
 import { existsSync, readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { adresseDuSite, memeBase } from '../moteur/m_base_essai.mjs';
 import { installer, planDInstallation } from '../moteur/m_installer.mjs';
@@ -134,7 +136,8 @@ try {
   else if (commande === 'mettre-a-jour') resultat = await mettreAJour(url);
   else if (commande === 'sauvegarder') resultat = await sauvegarderEtCopier(url);
   else if (commande === 'copier') {
-    resultat = await copierHorsDuPoste(dossierExterne(url));
+    const dossier = option('dossier');
+    resultat = await copierHorsDuPoste(dossierExterne(url), dossier ? { dossier: resolve(dossier), sousDossier: 'anciennes' } : {});
     if (resultat.etat !== 'a-jour') process.exitCode = 1;
   } else if (commande === 'eprouver') resultat = await eprouver(url, { externe: dossierExterne(url) });
   else if (commande === 'verifier') {
@@ -145,7 +148,7 @@ try {
   } else if (commande === 'nettoyer') {
     resultat = await nettoyerCache(url, { retentionJours: option('retention-jours') ?? 30 });
   } else {
-    console.error('Commandes : installer | mettre-a-jour [--sans-bascule] | sauvegarder | copier | eprouver | verifier | preparer [--jour AAAA-MM-JJ] [--profil id] | nettoyer [--retention-jours 30]  (option --url <adresse>)');
+    console.error('Commandes : installer | mettre-a-jour [--sans-bascule] | sauvegarder | copier [--dossier <chemin>] | eprouver | verifier | preparer [--jour AAAA-MM-JJ] [--profil id] | nettoyer [--retention-jours 30]  (option --url <adresse>)');
     process.exit(2);
   }
   console.log(`Base : ${masquer(url)}`);

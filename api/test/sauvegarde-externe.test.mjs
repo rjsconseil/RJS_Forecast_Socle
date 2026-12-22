@@ -35,9 +35,10 @@ test('copie hors du poste · refus explicites, sans jamais créer le dossier d�
 }));
 
 test('copie hors du poste · fiche macOS du volume : externe et chiffré', () => {
-  const fiche = (interne, chiffre) => `<dict>\n\t<key>FileVault</key>\n\t<${chiffre}/>\n\t<key>Internal</key>\n\t<${interne}/>\n</dict>`;
+  const fiche = (interne, chiffre, bus = 'USB') => `<dict>\n\t<key>BusProtocol</key>\n\t<string>${bus}</string>\n\t<key>Encryption</key>\n\t<true/>\n\t<key>FileVault</key>\n\t<${chiffre}/>\n\t<key>Internal</key>\n\t<${interne}/>\n</dict>`;
   assert.equal(ficheDitExterne(fiche(false, true)), true);
   assert.equal(ficheDitExterne(fiche(true, true)), false);
+  assert.equal(ficheDitExterne(fiche(false, true, 'Disk Image')), false);
   assert.equal(ficheDitChiffre(fiche(false, true)), true);
   assert.equal(ficheDitChiffre(fiche(false, false)), false);
   assert.equal(ficheDitChiffre('') || ficheDitExterne(''), false);
@@ -55,6 +56,8 @@ test('copie hors du poste · rattrapage, relecture et refus d’une sauvegarde a
   // Une copie tronquée (disque retiré trop tôt) est refaite.
   writeFileSync(join(externe, 'a.dump'), 'pre');
   assert.deepEqual((await copierHorsDuPoste(externe, options)).copiees, ['a.dump']);
+  assert.equal((await copierHorsDuPoste(externe, { ...options, sousDossier: 'anciennes' })).dossier, join(externe, 'anciennes'));
+  assert.equal(readFileSync(join(externe, 'anciennes', 'a.dump'), 'utf8'), 'premier');
   writeFileSync(join(dossier, 'b.dump'), 'altéré');
   writeFileSync(join(dossier, 'b.dump.sha256'), `${'0'.repeat(64)}  b.dump\n`);
   const bilan = await copierHorsDuPoste(externe, options);

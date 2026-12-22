@@ -67,8 +67,11 @@ function ficheDuVolume(chemin) {
   const r = spawnSync('diskutil', ['info', '-plist', montage], { encoding: 'utf8' });
   return r.status === 0 ? r.stdout : '';
 }
-export const ficheDitChiffre = (fiche) => /<key>(?:FileVault|Encryption)<\/key>\s*<true\/>/.test(fiche);
-export const ficheDitExterne = (fiche) => /<key>Internal<\/key>\s*<false\/>/.test(fiche);
+// Seule la clé FileVault prouve un mot de passe : Encryption vaut aussi true sur un volume interne sans FileVault.
+export const ficheDitChiffre = (fiche) => /<key>FileVault<\/key>\s*<true\/>/.test(fiche);
+// Une image disque montée se dit externe, mais son fichier est sur le poste.
+export const ficheDitExterne = (fiche) => /<key>Internal<\/key>\s*<false\/>/.test(fiche)
+  && !/<key>BusProtocol<\/key>\s*<string>Disk Image<\/string>/.test(fiche);
 
 /** Sur Mac, le système dit si le volume est chiffré. Ailleurs, l'exploitant l'affirme (SOCLE_SAUVEGARDE_EXTERNE_CHIFFREE=1). */
 const volumeChiffre = (chemin) => (process.platform === 'darwin'
@@ -83,7 +86,7 @@ const surUnAutreDisque = (chemin, reference) => statSync(chemin).dev !== statSyn
  * l'empreinte. Rend { etat, … } : non-configuree | disque-absent | refusee | echec | a-jour.
  */
 export async function copierHorsDuPoste(externe, {
-  dossier = SAUVEGARDES, chiffre = volumeChiffre, autreDisque = surUnAutreDisque,
+  dossier = SAUVEGARDES, sousDossier = null, chiffre = volumeChiffre, autreDisque = surUnAutreDisque,
 } = {}) {
   if (!externe) return { etat: 'non-configuree', message: 'SOCLE_SAUVEGARDE_EXTERNE est absente : aucune copie hors du poste.' };
   try {
@@ -92,12 +95,14 @@ export async function copierHorsDuPoste(externe, {
     if (!existsSync(externe)) return { etat: 'disque-absent', message: `Dossier introuvable : ${externe}. Brancher le disque, puis npm run base:copier.` };
     if (!autreDisque(externe, dossier)) return { etat: 'refusee', message: `${externe} n'est pas sur un disque externe : même disque que les sauvegardes.` };
     if (!chiffre(externe)) return { etat: 'refusee', message: `Le disque de ${externe} n'est pas chiffré, ou son chiffrement n'a pas pu être constaté.` };
+    const destination = sousDossier ? join(externe, sousDossier) : externe;
+    mkdirSync(destination, { recursive: true });
     const copiees = [];
     const alterees = [];
     const noms = readdirSync(dossier).filter((n) => /\.(?:dump|sql)$/.test(n)).sort();
     for (const nom of noms) {
       const source = join(dossier, nom);
-      const cible = join(externe, nom);
+      const cible = join(destination, nom);
       const attendue = empreinteNotee(source);
       if (existsSync(cible) && empreinteNotee(cible) && (!attendue || attendue === empreinteNotee(cible))
         && statSync(cible).size === statSync(source).size) continue;
@@ -112,7 +117,7 @@ export async function copierHorsDuPoste(externe, {
       copiees.push(nom);
     }
     if (alterees.length) return { etat: 'echec', message: `Sauvegardes altérées sur le poste, non copiées : ${alterees.join(', ')}`, copiees };
-    return { etat: 'a-jour', dossier: externe, sauvegardes: noms.length, copiees };
+    return { etat: 'a-jour', dossier: destination, sauvegardes: noms.length, copiees };
   } catch (err) {
     return { etat: 'echec', message: err.message };
   }

@@ -47,7 +47,8 @@ npm run base:champs           # régénère docs/FORECAST-CHAMPS.csv depuis une 
 `SOCLE_SAUVEGARDE_EXTERNE` (dans `api/data/site.env`) désigne un dossier **existant** d'un disque externe **chiffré**,
 par exemple `/Volumes/Sauvegardes/Forecast`. Chaque sauvegarde y est copiée, puis relue pour contrôler son empreinte.
 Disque débranché : la sauvegarde se fait quand même sur le poste, avec un avertissement, et la copie suivante rattrape
-le retard. La copie est refusée sur le disque du poste ou sur un disque non chiffré.
+le retard. La copie est refusée sur le disque du poste, sur une image disque ou sur un
+disque non chiffré. `base:copier -- --dossier <chemin>` copie aussi les sauvegardes d'un autre dossier.
 
 `base:eprouver` prouve que la copie est utilisable, sans toucher à la base du site : il la restaure avec
 `deploy/restore-pg.sh` dans une base jetable et compare toutes les tables. Les anciennes sauvegardes `.sql` se relisent
