@@ -122,5 +122,14 @@ export const dataChangesInterceptor: HttpInterceptorFn = (req, next) => {
   const tagged = req.clone({ setHeaders: { 'x-client-id': CLIENT_ID } });
   if (!isApiWrite(req.method, req.url) || req.context.get(SILENT_WRITE)) return next(tagged);
   const changes = inject(DataChanges);
-  return next(tagged).pipe(tap((event) => { if (event instanceof HttpResponse && event.ok) changes.bump(req.url); }));
+  return next(tagged).pipe(tap((event) => {
+    if (!(event instanceof HttpResponse) || !event.ok) return;
+    // U1 : sur le bus CHUB, une lecture, un aperçu ou une commande sans écriture effective ne fait jamais avancer DataChanges.
+    if (req.url.startsWith('/api/chub/demande')) {
+      if (event.headers.get('x-chub-written') === '0') return;
+      const body = event.body as { effet?: string; pilotage?: { '4d'?: { ecritureEffective?: boolean } } } | null;
+      if (body?.effet === 'lecture' || body?.effet === 'apercu' || body?.pilotage?.['4d']?.ecritureEffective === false) return;
+    }
+    changes.bump(req.url);
+  }));
 };

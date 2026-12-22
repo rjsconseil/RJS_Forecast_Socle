@@ -10,6 +10,7 @@ const d = (demande, domaine, acteur, methode, route, exposition, options = {}) =
   methode,
   route,
   exposition,
+  effet: options.effet ?? (methode === 'GET' ? 'lecture' : 'mutation'),
   paramsChemin: Object.freeze([...route.matchAll(/:(\w+)/g)].map((m) => m[1])),
   idempotence: Boolean(options.idempotence),
   revision: Boolean(options.revision),
@@ -56,7 +57,7 @@ export const CHUB_CATALOGUE = Object.freeze([
   d('CHUB.MOUVEMENTS.FLUX_PROJETS.LIRE', 'mouvements', 'bpm', 'GET', '/api/bpm/project-flows', 'mpv+astra'),
   d('CHUB.MOUVEMENTS.REGLEMENTS_PAR_CYCLE.LIRE', 'mouvements', 'bpm', 'GET', '/api/bpm/reglements-par-cycle', 'mpv+astra'),
   d('CHUB.MOUVEMENTS.HISTORIQUE.LIRE', 'mouvements', 'bpm', 'GET', '/api/bpm/history', 'mpv+astra'),
-  d('CHUB.MOUVEMENTS.APERCU.SIMULER', 'mouvements', 'bpm', 'POST', '/api/bpm/operations/preview', 'mpv+astra'),
+  d('CHUB.MOUVEMENTS.APERCU.SIMULER', 'mouvements', 'bpm', 'POST', '/api/bpm/operations/preview', 'mpv+astra', { effet: 'apercu' }),
 
   // Domaine 5 — Saisie & Cycle de vie des Opérations et Récurrences (10)
   d('CHUB.ENTREE.CREER', 'operations', 'bpm', 'POST', '/api/bpm/operations', 'mpv+astra', { idempotence: true }),
@@ -77,7 +78,7 @@ export const CHUB_CATALOGUE = Object.freeze([
   d('CHUB.POSTES.DETAIL.LIRE', 'postes', 'bpm', 'GET', '/api/bpm/centers/:ref', 'mpv+astra'),
   d('CHUB.PLAFONDS.LIRE', 'postes', 'bpm', 'GET', '/api/bpm/spending-caps', 'mpv+astra'),
   d('CHUB.PLAFONDS.REVUE.LIRE', 'postes', 'bpm', 'GET', '/api/bpm/caps-review', 'bo-bpm'),
-  d('CHUB.PLAFONDS.APERCU.SIMULER', 'postes', 'bpm', 'POST', '/api/bpm/caps/preview', 'mpv+astra'),
+  d('CHUB.PLAFONDS.APERCU.SIMULER', 'postes', 'bpm', 'POST', '/api/bpm/caps/preview', 'mpv+astra', { effet: 'apercu' }),
   d('CHUB.PLAFONDS.DEFINIR', 'postes', 'bpm', 'PUT', '/api/bpm/caps', 'mpv+astra', { revision: true }),
 
   // Domaine 7 — Clôture de cycle & Bilans historiques (9)

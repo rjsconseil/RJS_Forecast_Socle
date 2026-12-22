@@ -1,31 +1,35 @@
-import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, UrlTree } from '@angular/router';
 import { ChubClient } from './chub-client.service';
 import { chubInterfaceGuard, chubMiddlewareGuard } from './chub-route.guard';
 import { ChubInterfaceService } from '../core/chub-interface';
+import { DataChanges, dataChangesInterceptor, SILENT_WRITE } from '../core/data-changes';
 
 describe('ChubClient et gardes de routage CHUB', () => {
   let http: HttpTestingController;
   let client: ChubClient;
   let chub: ChubInterfaceService;
+  let changes: DataChanges;
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
+      providers: [provideHttpClient(withInterceptors([dataChangesInterceptor])), provideHttpClientTesting(), provideRouter([])],
     });
     http = TestBed.inject(HttpTestingController);
     client = TestBed.inject(ChubClient);
     chub = TestBed.inject(ChubInterfaceService);
+    changes = TestBed.inject(DataChanges);
   });
 
   afterEach(() => http.verify());
 
-  it('envoie une lecture normalisée sur POST /api/chub/demande et projette donnees', async () => {
+  it('envoie une lecture normalisée sur POST /api/chub/demande avec SILENT_WRITE et projette donnees', async () => {
     const promise = client.lire<{ activeId: number }>('CHUB.INTERFACE.RESOUDRE');
     const req = http.expectOne('/api/chub/demande');
     expect(req.request.method).toBe('POST');
+    expect(req.request.context.get(SILENT_WRITE)).toBe(true);
     expect(req.request.body).toEqual({ demande: 'CHUB.INTERFACE.RESOUDRE' });
     req.flush({
       protocole: '1.0.0',
@@ -33,11 +37,68 @@ describe('ChubClient et gardes de routage CHUB', () => {
       domaine: 'interface',
       acteur: 'administration',
       exposition: 'chub',
+      effet: 'lecture',
       vueUtilisateur: { activeId: 2 },
-      pilotage: {},
+      pilotage: { '4d': { ecritureEffective: false } },
       donnees: { activeId: 2 },
     });
     expect(await promise).toEqual({ activeId: 2 });
+    expect(changes.version()).toBe(0);
+  });
+
+  it('U1 · 100 lectures, 2 aperçus, 1 mutation effective et 1 rejeu ne produisent exactement qu’un seul incrément DataChanges', async () => {
+    for (let i = 0; i < 100; i++) {
+      const p = client.lire('CHUB.PILOTAGE.TABLEAU_BORD.LIRE', { period: '2026-12' });
+      const req = http.expectOne('/api/chub/demande');
+      expect(req.request.context.get(SILENT_WRITE)).toBe(true);
+      req.flush({
+        protocole: '1.0.0', demande: 'CHUB.PILOTAGE.TABLEAU_BORD.LIRE', domaine: 'pilotage', acteur: 'bpm', exposition: 'mpv+astra',
+        effet: 'lecture', vueUtilisateur: {}, pilotage: { '4d': { ecritureEffective: false } }, donnees: { i },
+      }, { headers: { 'x-chub-effect': 'lecture', 'x-chub-written': '0' } });
+      await p;
+    }
+    for (const d of ['CHUB.MOUVEMENTS.APERCU.SIMULER', 'CHUB.PLAFONDS.APERCU.SIMULER']) {
+      const p = client.apercevoir(d, { amount: 60 });
+      const req = http.expectOne('/api/chub/demande');
+      expect(req.request.context.get(SILENT_WRITE)).toBe(true);
+      req.flush({
+        protocole: '1.0.0', demande: d, domaine: 'mouvements', acteur: 'bpm', exposition: 'mpv+astra',
+        effet: 'apercu', vueUtilisateur: {}, pilotage: { '4d': { ecritureEffective: false } }, donnees: { ok: true },
+      }, { headers: { 'x-chub-effect': 'apercu', 'x-chub-written': '0' } });
+      await p;
+    }
+    expect(changes.version()).toBe(0);
+
+    // Même un appel direct demander() sur une lecture ne doit jamais incrémenter DataChanges.
+    const pDirect = client.demander('CHUB.PILOTAGE.SYNTHESE.LIRE');
+    const reqDirect = http.expectOne('/api/chub/demande');
+    reqDirect.flush({
+      protocole: '1.0.0', demande: 'CHUB.PILOTAGE.SYNTHESE.LIRE', domaine: 'pilotage', acteur: 'bpm', exposition: 'mpv+astra',
+      effet: 'lecture', vueUtilisateur: {}, pilotage: { '4d': { ecritureEffective: false } }, donnees: {},
+    }, { headers: { 'x-chub-effect': 'lecture', 'x-chub-written': '0' } });
+    await pDirect;
+    expect(changes.version()).toBe(0);
+
+    // 1 mutation effective → incrémente DataChanges une seule fois.
+    const pMut = client.executer('CHUB.ENTREE.CREER', { label: 'Colle', amount: 60 }, { requestKey: 'k-u1-1' });
+    const reqMut = http.expectOne('/api/chub/demande');
+    expect(reqMut.request.context.get(SILENT_WRITE)).toBe(false);
+    reqMut.flush({
+      protocole: '1.0.0', demande: 'CHUB.ENTREE.CREER', domaine: 'operations', acteur: 'bpm', exposition: 'mpv+astra',
+      effet: 'mutation', vueUtilisateur: {}, pilotage: { '4d': { ecritureEffective: true } }, donnees: { replayed: false },
+    }, { headers: { 'x-chub-effect': 'mutation', 'x-chub-written': '1' } });
+    await pMut;
+    expect(changes.version()).toBe(1);
+
+    // 1 rejeu idempotent (x-chub-written: 0 / ecritureEffective: false) → zéro second incrément.
+    const pReplay = client.executer('CHUB.ENTREE.CREER', { label: 'Colle', amount: 60 }, { requestKey: 'k-u1-1' });
+    const reqReplay = http.expectOne('/api/chub/demande');
+    reqReplay.flush({
+      protocole: '1.0.0', demande: 'CHUB.ENTREE.CREER', domaine: 'operations', acteur: 'bpm', exposition: 'mpv+astra',
+      effet: 'mutation', vueUtilisateur: {}, pilotage: { '4d': { ecritureEffective: false, replayed: true } }, donnees: { replayed: true },
+    }, { headers: { 'x-chub-effect': 'mutation', 'x-chub-written': '0' } });
+    await pReplay;
+    expect(changes.version()).toBe(1);
   });
 
   it('injecte automatiquement une clé d’idempotence requestKey (Classe 3) lors de executer()', async () => {
@@ -46,9 +107,10 @@ describe('ChubClient et gardes de routage CHUB', () => {
     expect(req.request.body.demande).toBe('CHUB.ENTREE.CREER');
     expect(req.request.body.entree).toEqual({ label: 'Test', amount: 12 });
     expect(typeof req.request.body.contexte.requestKey).toBe('string');
-    req.flush({ protocole: '1.0.0', demande: 'CHUB.ENTREE.CREER', domaine: 'operations', acteur: 'bpm', exposition: 'mpv+astra', vueUtilisateur: {}, pilotage: {}, donnees: { ok: true } });
+    req.flush({ protocole: '1.0.0', demande: 'CHUB.ENTREE.CREER', domaine: 'operations', acteur: 'bpm', exposition: 'mpv+astra', effet: 'mutation', vueUtilisateur: {}, pilotage: { '4d': { ecritureEffective: true } }, donnees: { ok: true } });
     const res = await promise;
     expect(res.donnees).toEqual({ ok: true });
+    expect(changes.version()).toBe(1);
   });
 
   it('consulte GET /api/chub/catalogue', async () => {
@@ -57,6 +119,17 @@ describe('ChubClient et gardes de routage CHUB', () => {
     expect(req.request.method).toBe('GET');
     req.flush({ protocole: '1.0.0', total: 85, parDomaine: {}, parExposition: {}, demandes: [] });
     expect((await promise).total).toBe(85);
+  });
+
+  it('expose les signaux canoniques interfaceId (entier) et interfaceCode (texte) dans ChubInterfaceService', () => {
+    chub.apply({ activeId: 2, active: 'mon-projet-de-vie', defaultId: 1, default: 'bpm-astra', origin: 'base', interfaces: [] });
+    expect(chub.interfaceId()).toBe(2);
+    expect(chub.interfaceCode()).toBe('mon-projet-de-vie');
+    expect(chub.defaultInterfaceId()).toBe(1);
+    expect(chub.defaultInterfaceCode()).toBe('bpm-astra');
+    // Alias conservés pour compatibilité ascendante.
+    expect(chub.activeNumericId()).toBe(2);
+    expect(chub.activeId()).toBe('mon-projet-de-vie');
   });
 
   it('chubInterfaceGuard redirige vers /forecast uniquement si le verrou est actif et que l’interface diffère', () => {

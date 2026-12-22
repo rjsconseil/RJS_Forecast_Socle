@@ -84,6 +84,7 @@ Plusieurs documents antérieurs à la refonte Moteur V2/V3 et à la création de
 | **`7`** | [Tome7-DOCUMENTATION-CHUB-FABRIQUE-FONCTIONNELLE.md](./Tome7-DOCUMENTATION-CHUB-FABRIQUE-FONCTIONNELLE.md) | **C** | `S6 → S1` | **Rail Canonique en 7 étages** (0 code, anti-usine-à-gaz), 5 budgets de simplicité, **12 anti-patrons interdits**, arbre de placement & gabarit de Fiche de Conception. |
 | **`8`** | [Tome8-DOCUMENTATION-CHUB-APPLICATIONS-ET-EVOLUTIONS.md](./Tome8-DOCUMENTATION-CHUB-APPLICATIONS-ET-EVOLUTIONS.md) | **C** | `N3` / AA | Ouverture **multi-applications `N3`** (8 rubriques + 7 couplages résiduels), **jonction E/S des 5 AA hors-socle**, **5 propositions d'évolution de modélisation (`A`–`E`)**. |
 | **`9`** | [Tome9-DOCUMENTATION-CHUB-GOUVERNANCE-BIBLE.md](./Tome9-DOCUMENTATION-CHUB-GOUVERNANCE-BIBLE.md) | **C** | Méta | Carte `1 + 9`, autorité unique, protocole des **ateliers intermédiaires** & rebouclage, conventions d'écriture, plan d'alignement des archives. |
+| **`10`** | [Tome10-DOCUMENTATION-CHUB-MOTEUR-ET-ARCHITECTURE-FORECAST-GPT.md](./Tome10-DOCUMENTATION-CHUB-MOTEUR-ET-ARCHITECTURE-FORECAST-GPT.md) | **Synthèse** | `S1`–`S6` | Synthèse transversale vérifiée contre le code réel (Moteur + CHUB, cas témoin des 60 €, exigence 100 % CHUB et feuille de route d'alignement). |
 
 ## Annexe B — État d'alignement des anciennes documentations du dépôt
 

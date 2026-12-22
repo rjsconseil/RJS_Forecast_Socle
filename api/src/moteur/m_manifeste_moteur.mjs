@@ -4,16 +4,16 @@
 export const M_ENGINE_VERSION = '3.0.0';
 
 export const M_ENGINE_ORGANS = Object.freeze([
-  Object.freeze({ code: 'M1', nom: 'Noyau SQL, versions O(1), pré-compilateur @formule & procédures 2-RTT', dossier: 'base-de-donnees/moteur/m_noyau.sql' }),
-  Object.freeze({ code: 'M2', nom: 'Stockage PostgreSQL, partitions, cache LRU et lecteur 2-RTT', dossier: 'api/src/moteur/m_stockage/' }),
-  Object.freeze({ code: 'M3', nom: 'Object Management, identité, transitions, M_EXT_L_muter / G / H', dossier: 'api/src/moteur/m_objets/' }),
-  Object.freeze({ code: 'M4', nom: 'Registre de modules, portée P1, paramètres, métriques et formules', dossier: 'api/src/moteur/m_registre.mjs' }),
-  Object.freeze({ code: 'M5', nom: 'Services transverses (HTTP, auth, calendrier, textes, introspection Angular)', dossier: 'api/src/moteur/m_services/' }),
-  Object.freeze({ code: 'M6', nom: 'Temps, occurrences récurrentes, flux M_EXT_1_flux & vue calendrier', dossier: 'base-de-donnees/moteur/m_temps.sql' }),
+  Object.freeze({ code: 'M1', nom: 'Registre de modules, portée d’isolation P1–P6, erreurs, validation & horloge', dossier: 'api/src/moteur/m_registre.mjs' }),
+  Object.freeze({ code: 'M2', nom: 'Stockage PostgreSQL partitionné, cache LRU, M_versions O(1) & protocole 2-RTT', dossier: 'api/src/moteur/m_stockage/' }),
+  Object.freeze({ code: 'M3', nom: 'Object Management, identité, transitions, M_EXT_L_muter / G / H, flux & cibles', dossier: 'api/src/moteur/m_objets/' }),
+  Object.freeze({ code: 'M4', nom: 'Noyau SQL, pré-compilateur @formule, procédures auto-générées, réglages & RBAC', dossier: 'base-de-donnees/moteur/m_noyau.sql' }),
+  Object.freeze({ code: 'M5', nom: 'Services transverses (HTTP, auth, SSE, CHUB générique, RJSF Texte & introspection Angular)', dossier: 'api/src/moteur/m_services/' }),
+  Object.freeze({ code: 'M6', nom: 'Temps civil UTC, occurrences récurrentes, flux M_EXT_1_flux & vue calendrier', dossier: 'base-de-donnees/moteur/m_temps.sql' }),
   Object.freeze({ code: 'M7', nom: 'Cycles, clôtures, checklist M_EXT_2_points & instantanés figés M_snapshots', dossier: 'api/src/moteur/m_cycles/' }),
   Object.freeze({ code: 'M8', nom: 'Enveloppes financières M_EXT_2_enveloppes & adaptateur M_EXT_T_enveloppe', dossier: 'api/src/moteur/m_enveloppes/' }),
-  Object.freeze({ code: 'M9', nom: 'Primitives de calcul SQL & moteur de plafonds M_EXT_L_plafond', dossier: 'api/src/moteur/m_services/m_plafonds.mjs' }),
-  Object.freeze({ code: 'M10', nom: 'Hiérarchie parent←enfants, simulateur composé & agrégateur de signaux', dossier: 'api/src/moteur/m_services/' }),
+  Object.freeze({ code: 'M9', nom: 'Primitives de calcul SQL, taxonomie M_EXT_1_taxonomie & moteur de plafonds M_EXT_L_plafond', dossier: 'api/src/moteur/m_services/m_plafonds.mjs' }),
+  Object.freeze({ code: 'M10', nom: 'Hiérarchie parent←enfants, simulateur composé M10b & agrégateur de signaux', dossier: 'api/src/moteur/m_services/' }),
 ]);
 
 // Assemblage & HTTP

@@ -176,3 +176,50 @@ test('CHUB · GET /api/chub/interface reste accessible sans connexion (authMode=
   assert.equal(body.active, 'bpm-astra');
   assert.equal(socle.store.fullMode, false, 'route publique système ne doit pas activer fullMode');
 });
+
+test('CHUB · U6 : réinitialiser l’interface désactive aussi une activation SQL directe (sans surcharge paramètre), résiste au double clic et à la concurrence', async (t) => {
+  const { socle, base } = await startTestServer(t, { authMode: 'local' });
+  const pool = socle.store.engine.pool;
+  const callChub = (payload) => fetch(`${base}/api/chub/demande`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+
+  // 1. Activation SQL directe de l'interface 2, sans aucune surcharge dans REG_parameters (origin = 'base', revision = 0).
+  await pool.query('CALL "M_PROC_activer_interface"(2)');
+  const before = await (await callChub({ demande: 'CHUB.INTERFACE.RESOUDRE' })).json();
+  assert.equal(before.donnees.activeId, 2);
+  assert.equal(before.donnees.active, 'mon-projet-de-vie');
+  assert.equal(before.donnees.origin, 'base');
+
+  // 2. CHUB.INTERFACE.REINITIALISER (expectedRevision = 0) doit réellement remettre M_interfaces.actif = false en base.
+  const rst1 = await callChub({ demande: 'CHUB.INTERFACE.REINITIALISER', contexte: { expectedRevision: 0 } });
+  assert.equal(rst1.status, 200);
+  assert.equal(rst1.headers.get('x-chub-written'), '1');
+  const b1 = await rst1.json();
+  assert.equal(b1.donnees.written, true);
+  assert.equal(b1.pilotage['4d'].ecritureEffective, true);
+  const newRev = b1.donnees.parameter.revision;
+  assert.equal(newRev, 1);
+
+  const { rows: afterRows } = await pool.query('SELECT id, actif FROM "M_interfaces" ORDER BY id');
+  assert.deepEqual(afterRows, [{ id: 1, actif: false }, { id: 2, actif: false }]);
+
+  const resolved = await (await callChub({ demande: 'CHUB.INTERFACE.RESOUDRE' })).json();
+  assert.equal(resolved.donnees.activeId, 1);
+  assert.equal(resolved.donnees.active, 'bpm-astra');
+  assert.equal(resolved.donnees.origin, 'défaut du code');
+
+  // 3. Concurrence : un reset avec l'ancienne révision (0) est refusé en 409 STALE_VERSION.
+  const stale = await callChub({ demande: 'CHUB.INTERFACE.REINITIALISER', contexte: { expectedRevision: 0 } });
+  assert.equal(stale.status, 409);
+
+  // 4. Second clic avec la bonne révision alors que tout est déjà au standard → written: false, x-chub-written: 0.
+  const rst2 = await callChub({ demande: 'CHUB.INTERFACE.REINITIALISER', contexte: { expectedRevision: newRev } });
+  assert.equal(rst2.status, 200);
+  assert.equal(rst2.headers.get('x-chub-written'), '0');
+  const b2 = await rst2.json();
+  assert.equal(b2.donnees.written, false);
+  assert.equal(b2.pilotage['4d'].ecritureEffective, false);
+});

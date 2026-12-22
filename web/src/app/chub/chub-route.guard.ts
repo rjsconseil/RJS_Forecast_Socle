@@ -19,7 +19,7 @@ export function chubInterfaceGuard(interfaceCode: string): CanActivateFn {
   return () => {
     const chub = inject(ChubInterfaceService);
     if (!chub.verrouillerInterfacesInactives()) return true;
-    const active = chub.activeId();
+    const active = chub.interfaceCode();
     if (!active || active === interfaceCode) return true;
     return inject(Router).createUrlTree(['/forecast']);
   };

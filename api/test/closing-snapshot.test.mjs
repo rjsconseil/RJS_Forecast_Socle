@@ -81,6 +81,7 @@ test('clôture · sans contrôle d’intégrité, l’utilisateur voit le blocag
   assert.equal(integrity.state, 'fail');
   assert.match(integrity.value, /indisponible/);
   await assert.rejects(bpm.finalizeClosing(ctx, input()), { code: 'CLOSING_INCOHERENT' });
+  await assert.rejects(bpm.closePeriod(ctx, input()), { code: 'CLOSING_INCOHERENT' });
   assert.equal(count(s, 'closures'), 0);
   assert.equal(count(s, 'capitalizations'), 0);
 });

@@ -275,13 +275,13 @@ export class Parameters {
   }
 
   /** Revient au défaut du code, en conservant l'historique et une révision croissante. */
-  reset(tx, key, { expectedRevision, by = null }) {
+  reset(tx, key, { expectedRevision, by = null, forceWrite = false, note = null }) {
     const current = this.effective(tx.draft, key);
     if (current.revision !== expectedRevision) fail('STALE_VERSION', 'Ce paramètre a été modifié entre-temps.', { key, current });
-    if (current.origin !== 'administration') {
+    if (current.origin !== 'administration' && !forceWrite) {
       tx.unchanged = true;
       return current;
     }
-    return this.write(tx, key, current.defaultValue, { expectedRevision, note: 'Retour au défaut du code', isDefault: true, by });
+    return this.write(tx, key, current.defaultValue, { expectedRevision, note: note ?? 'Retour au défaut du code', isDefault: true, by });
   }
 }

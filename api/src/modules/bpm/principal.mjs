@@ -329,7 +329,10 @@ export function principalCommands(socle, kit) {
      * `expectedResultCents` (montant affiché à la confirmation) protège d'une donnée périmée.
      */
     async closePeriod(ctx, input = {}) {
-      const r = await om.command('closePeriod', ctx, input, (tx) => recordClosure(tx, input), { creation: true });
+      const r = await om.command('closePeriod', ctx, input, (tx) => {
+        closing.assertDirectClosureCoherence(tx.before, tx.userId, input.periodKey);
+        return recordClosure(tx, input);
+      }, { creation: true });
       return { replayed: r.replayed, closure: closureView(om.get(socle.stateOf(ctx), 'closure', r.closureId), socle.stateOf(ctx)) };
     },
 
