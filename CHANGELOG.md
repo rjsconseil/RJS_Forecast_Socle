@@ -5,9 +5,9 @@ Les PR du socle, de la plus récente à la plus ancienne. La référence de l'ar
 
 ## Socle — Achats de projet dans le solde prévu à la clôture — 22 décembre 2026
 
-- Le solde prévu compte les achats et entrées de projet déjà saisis, financés par le cycle et pas encore réglés, dans le cycle de leur date prévue. Avant, un achat saisi n'y entrait qu'une fois payé. Les achats financés par le patrimoine et les enveloppes n'y entrent pas.
+- Le solde prévu compte les achats et entrées de projet déjà saisis, financés par le cycle et pas encore réglés, dans le cycle de leur date prévue. Avant, un achat saisi n'y entrait qu'une fois payé. Les achats financés par le patrimoine, ceux d'un projet sans enveloppe et les enveloppes n'y entrent pas.
 - Deux chiffres nouveaux, « Projets de la vie · à payer » et « Projets de la vie · à recevoir », calculés par `PROC_MB_sommes_periodes` et détaillés dans l'explication du solde. « À payer » et « À recevoir » restent ceux du budget de vie.
-- Le résultat du cycle, la clôture et les bilans enregistrés ne changent pas. Le solde du cycle est désormais le même que dans les perspectives de trésorerie.
+- Le résultat du cycle, la clôture et les bilans enregistrés ne changent pas. Le solde du cycle est désormais le même que dans les perspectives de trésorerie, qui ne projettent plus les achats d'un projet sans enveloppe (ils restent listés).
 
 ## Socle — Sauvegardes hors du poste et restauration éprouvée — 22 décembre 2026
 

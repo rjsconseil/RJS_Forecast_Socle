@@ -933,7 +933,7 @@ Le Domaine 3 rassemble **toutes les vues de synthèse, de décision et de diagno
 | 21 | `projets.enveloppes` | `bpm` (`variables.mjs`) | EUR | Somme des enveloppes attribuées aux projets de la vie (`projects.overview().life.allocatedCents`). |
 | 22 | `projets.partsAccordees` | `bpm` (`variables.mjs`) | EUR | Somme des parts d'enveloppe accordées aux tâches (`life.sharesCents`). |
 | 23 | `projets.regleEnveloppes` | `bpm` (`variables.mjs`) | EUR | Somme des dépenses réglées sur les enveloppes des projets de la vie (`life.paidCents`). |
-| 24 | `projets.resteAPayer` | `budget` (`project-analysis`) | EUR | Achats de projet saisis, financés par le cycle et pas encore payés, dont la date prévue est dans la période (`PROC_MB_sommes_periodes`). |
+| 24 | `projets.resteAPayer` | `budget` (`project-analysis`) | EUR | Achats de projet saisis (projets avec enveloppe), financés par le cycle et pas encore payés, dont la date prévue est dans la période (`PROC_MB_sommes_periodes`). |
 | 25 | `projets.resteARecevoir` | `budget` (`project-analysis`) | EUR | Entrées de projet saisies, imputées au cycle et pas encore reçues, dont la date prévue est dans la période. |
 
 ### Catalogue complet des 38 métriques administrées `bpm.*` (`api/src/modules/bpm/metrics.mjs`)

@@ -115,15 +115,27 @@ test('solde prévu à la clôture : achats de projet saisis comptés avant le pa
   assert.deepEqual(chiffres(), [89000, 0, 0, 3000, 92000]);
   assert.equal(reads.financialOutlook(ctx).cycles[0].expectedCents, 92000);
 
+  // Un projet sans enveloppe reste hors du budget de vie : son achat prévu ne compte ni ici ni dans les perspectives.
+  const cabane = await s.modules.bpm.projects.createProject(ctx, { requestKey: key(), title: 'Cabane' });
+  const plans = await s.modules.bpm.projects.createTask(ctx, { requestKey: key(), title: 'Plans', projectId: cabane.coreProjectId });
+  await create({ budgetId: cabane.budgetId, taskId: plans.task.id, date: '2026-11-25', realizedDate: undefined, accountingDate: undefined, status: 'planned', amount: 800 });
+  assert.deepEqual(chiffres(), [89000, 0, 0, 3000, 92000]);
+  assert.equal(reads.financialOutlook(ctx).cycles[0].expectedCents, 92000);
+  // Ses entrées comptent toujours à leur réception : prévues puis reçues, elles donnent le même solde.
+  const don = await create({ budgetId: cabane.budgetId, taskId: plans.task.id, date: '2026-11-03', realizedDate: undefined, accountingDate: undefined, status: 'planned', direction: 'income', costCenterRef: 'std:autresRevenus', label: 'Don', amount: 20 });
+  assert.deepEqual(chiffres(), [89000, 0, 0, 5000, 94000]);
+  await s.modules.budget.realizeOperation(ctx, don.operation.id, { expectedRevision: don.operation.revision, realizedDate: '2026-11-03', accountingDate: '2026-11-03' });
+  assert.deepEqual(chiffres(), [91000, 0, 0, 3000, 94000]);
+
   // Une échéance récurrente d'un projet compte à chacune de ses dates.
   await s.modules.budget.createRecurrence(ctx, { requestKey: key(), budgetId: p.budgetId, taskId: task.task.id, direction: 'charge', label: 'Location', costCenterRef: 'std:logement', amount: 10, cadence: 'weekly', firstDate: '2026-11-16', endDate: '2026-12-02' });
-  assert.deepEqual(chiffres(), [89000, 0, 3000, 3000, 89000]);
+  assert.deepEqual(chiffres(), [91000, 0, 3000, 3000, 91000]);
 
   // À la clôture : seul le réalisé est capitalisé, ce qui restait prévu n'y entre pas.
   for (const periodKey of ['2026-08', '2026-09', '2026-10']) await s.modules.bpm.closePeriod(ctx, { requestKey: key(), periodKey });
   await at('2026-12-01', async () => {
     const { closure } = await s.modules.bpm.closePeriod(ctx, { requestKey: key(), periodKey: '2026-11' });
-    assert.equal(closure.resultCents, 89000);
+    assert.equal(closure.resultCents, 91000);
     assert.deepEqual(chiffres('2026-12'), [0, 0, 4000, 0, -4000], 'chaque achat compte dans le cycle de sa date prévue');
   });
 });

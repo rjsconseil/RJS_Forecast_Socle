@@ -189,7 +189,9 @@ LANGUAGE sql STABLE SET jit = off AS $$
   -- Achats et entrées de projet saisis mais pas encore réglés, financés par le cycle : portés par le budget de vie
   -- parent, à leur date prévue. Dès le règlement, la ligne sort d'ici et entre dans les mouvements validés (v).
   -- La source vient du mouvement saisi, sinon de la récurrence, sinon de l'enveloppe du projet : les lignes sans
-  -- mouvement (occurrences à venir) ou sans récurrence sont gardées.
+  -- mouvement (occurrences à venir) ou sans récurrence sont gardées. Un projet sans enveloppe reste hors du budget de
+  -- vie, avant comme après le paiement (même règle que "FUNC_MP_mouvement_valide") ; une entrée
+  -- de projet, elle, compte toujours à sa réception, donc aussi avant.
   a AS (
     SELECT b."parentBudgetId" AS "budgetId", p.debut, p.fin,
            sum(f."plannedCents") FILTER (WHERE f.direction = 'income') AS recu_reste,
@@ -200,6 +202,8 @@ LANGUAGE sql STABLE SET jit = off AS $$
     LEFT JOIN "MQ_operations" o ON (o.user_id, o.id) = (profil, f."operationId")
     LEFT JOIN "MB_recurrences" r ON (r.user_id, r.id) = (profil, f."recurrenceId")
     WHERE NOT f.settled AND b."parentBudgetId" IS NOT NULL AND "FUNC_MB_budget_de_projet"(b.role)
+      AND ("FUNC_FN_enveloppe_en_regime"(b."allocationCents", b."allocationDate")
+           OR f.direction = 'income')
       AND "FUNC_MP_source_financement"(o."fundingSource",
                                        CASE WHEN o.id IS NOT NULL THEN o."plannedFundingSource" ELSE r."plannedFundingSource" END,
                                        b."fundingSource") = 'cycle'

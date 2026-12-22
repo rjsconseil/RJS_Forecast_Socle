@@ -204,6 +204,7 @@ function cycleMoves(ctx, direction) {
 
 /**
  * Achats ou entrées de projet saisis, financés par le cycle et pas encore réglés, à leur date prévue dans la période.
+ * Les achats d'un projet sans enveloppe restent hors du budget de vie, avant comme après le paiement.
  * La somme vient de la base (`sommesPeriodes`) ; la liste des échéances sert de détail.
  */
 function cycleRemaining(ctx, direction) {
@@ -211,7 +212,7 @@ function cycleRemaining(ctx, direction) {
   if (!ctx.period) return { value: null, sources: [], note: 'Aucune période : cycle à configurer' };
   const { state, period } = ctx;
   const sources = [];
-  for (const b of linkedProjectBudgets(state, ctx.budgetId)) {
+  for (const b of linkedProjectBudgets(state, ctx.budgetId).filter((x) => direction === ETATS.sens.income || inRegime(x, state))) {
     for (const l of budgetLines(state, [b.id], { from: period.start, to: period.end, by: 'planned' })) {
       const origine = objectById(state.operations, l.operationId) ?? objectById(state.recurrences, l.recurrenceId) ?? {};
       if (l.settled || l.direction !== direction || projectFundingSource(origine, b, state) !== ETATS.source.cycle) continue;
