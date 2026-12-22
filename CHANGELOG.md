@@ -9,6 +9,10 @@ Les PR du socle, de la plus récente à la plus ancienne. La référence de l'ar
 - Copier chaque sauvegarde sur un disque externe chiffré (`SOCLE_SAUVEGARDE_EXTERNE`), contrôler l'empreinte de la copie et rattraper les copies manquées (`base:copier`). Refuser le disque du poste ou un disque non chiffré ; un disque débranché ne bloque pas la sauvegarde.
 - `base:eprouver` : restaurer la copie dans une base jetable et comparer toutes les tables à l'original.
 
+## Socle — Outils de développement sans alerte de sécurité — 22 décembre 2026
+
+- Mettre à jour les outils de construction du site (Vite 8.3.8, Angular CLI et build 22.3.2 et leurs dépendances) : `npm audit` passe de 8 alertes, dont 3 critiques, à 0. Aucune dépendance de production n'était touchée.
+
 ## Socle — Intégrité des suppressions et lisibilité des réglages — 21 décembre 2026
 
 - Limiter le retrait des métadonnées aux objets supprimés dans la partition demandée. Annuler tout le lot si un objet manque ou appartient à un autre profil. Couvrir le refus et la conservation des deux profils par un test PostgreSQL.
