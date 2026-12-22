@@ -15,6 +15,7 @@
 | **1.0** | 2026-12-21 | Création initiale du tome dans la Bible `1 + 9` (frontière `M_` vs métier, organes `M1`–`M10`, pistons `M_EXT_`, 5 sections et 9 flux). |
 | **1.1** | 2026-12-21 | Refonte éditoriale : corps intégralement rédigé en sections/sous-sections, déplacement de toutes les matrices techniques en Annexes, préfixage `Tome5-`. |
 | **2.0** | 2026-12-22 | **Refonte conceptuelle et didactique majeure** : séparation explicite en **Deux Moteurs** (*Moteur Général* `M1`–`M5` + *Moteur Orienté Forecast* `M6`–`M10`), définition de la **Transmission Générale (`M_EXT_`)** comme technologie autonome à frontière hermétique, distinction entre principes génériques et implémentation Forecast, standardisation des principes d'intégration des sections (nombre accessoire), éclairage stratégique sur les **4 zones techniques** et la trajectoire d'extraction de **`FN_`** (financement → futur moteur de facturation), ajout de **7 schémas didactiques**. |
+| **2.1** | 2026-12-22 | **Ajout de 3 nouveaux chapitres autonomes et approfondis (sans modification des chapitres 1 à 4)** : **Chapitre 5** (*Les Sections métier* — origine historique `BPM-Astra`, symétrie de nommage `MQ_`/`MP_`/`MB_`/`PT_`/`CL_` de l'écran aux tables et aux 27 procédures SQL, anatomie complète de chaque section), **Chapitre 6** (*Les 4 Zones techniques* — typologie radicalement différenciée de `M_`, `SY_`, `REG_`, `FN_`, 6 critères communs d'éligibilité, arbre de décision et processus d'homologation en 7 étapes pour créer une nouvelle zone technique), **Chapitre 7** (*Le Module Moteur de Financement `FN_`* — anatomie complète de bout en bout : modèle relationnel `M8` + `FN_`, naissance et régime des enveloppes, parts & modes de coût, workflow croisé demandes ↔ `awaiting-life` ↔ dépassements ↔ facturation, retours automatiques `M_EXT_H_RetourTacheTerminee`, protocole d'abandon `FUNC_FN_abandon`, 4 procédures `PROC_FN_*` et trajectoire vers un moteur autonome de facturation) + **14 nouveaux schémas Mermaid** (21 au total) et **Annexes F & G**. |
 
 ---
 
@@ -24,6 +25,9 @@
 - [2. La Transmission Générale (`M_EXT_`) : une technologie autonome et neutre](#2-la-transmission-générale-m_ext_--une-technologie-autonome-et-neutre)
 - [3. Sections métier et 4 Zones techniques : comment la puissance irrigue l'application](#3-sections-métier-et-4-zones-techniques--comment-la-puissance-irrigue-lapplication)
 - [4. Chaîne complète de puissance, localisation d'une règle & Principes d'isolation (`P1`–`P6`)](#4-chaîne-complète-de-puissance-localisation-dune-règle--principes-disolation-p1p6)
+- [5. Les Sections métier (`MQ_`, `MP_`, `MB_`, `PT_`, `CL_`) : genèse Astra, symétrie de nommage et anatomie complète](#5-les-sections-métier-mq_-mp_-mb_-pt_-cl_--genèse-astra-symétrie-de-nommage-et-anatomie-complète)
+- [6. Les 4 Zones techniques (`M_`, `SY_`, `REG_`, `FN_`) : typologie, critères d'éligibilité et création d'une nouvelle zone](#6-les-4-zones-techniques-m_-sy_-reg_-fn_--typologie-critères-déligibilité-et-création-dune-nouvelle-zone)
+- [7. Le Module Moteur de Financement (`FN_`) : anatomie complète de bout en bout](#7-le-module-moteur-de-financement-fn_--anatomie-complète-de-bout-en-bout)
 - [Annexes](#annexes)
 
 ---
@@ -381,6 +385,732 @@ Pour que cette architecture tienne dans la durée sans jamais se fissurer, le **
 
 ---
 
+# 5. Les Sections métier (`MQ_`, `MP_`, `MB_`, `PT_`, `CL_`) : genèse Astra, symétrie de nommage et anatomie complète
+
+> **Note de lecture autonome** : ce chapitre a été conçu pour se lire intégralement de manière indépendante. Il reprend et développe en profondeur la notion de section métier, son héritage historique issu de l'interface `BPM-Astra`, sa mécanique exacte de symétrie entre l'écran et le code (modèle de données, vues, fonctions, procédures et modules), puis l'anatomie complète de chacune des cinq sections.
+
+## 5.1 Qu'est-ce qu'une section métier ? Périmètre, souveraineté et héritage de l'interface `BPM-Astra`
+
+Dans l'architecture de RJS Forecast, une **section métier** est un grand domaine fonctionnel de la vie financière de l'utilisateur qui possède **trois attributions indissociables** : une **promesse utilisateur claire** (résumée par un verbe d'action unique), une **souveraineté exclusive d'écriture sur un ensemble de faits** (ce qu'elle seule a le droit de décider et d'écrire), et une **zone de nommage dédiée** qui traverse toute la plateforme de la base PostgreSQL jusqu'aux écrans.
+
+Le terme même de **« section métier »** ne vient pas d'une abstraction théorique : il est directement hérité de **l'ancienne interface historique `BPM-Astra`** (`web/src/app/astra/astra-parts.ts`, constante `ASTRA_PARTS`). À l'origine du projet, `BPM-Astra` avait une vocation très précise : **montrer clairement et exhaustivement les 5 grandes familles de ce que RJS Forecast sait faire** — sans rien cacher derrière des parcours trop spécialisés. Chaque partie d'Astra possédait son entrée de menu, son rôle affiché, ses onglets de travail et sa **teinte visuelle propre** (`astra-quotidien`, `astra-projets`, `astra-budget`, `astra-patrimoine`, `astra-cycles`).
+
+Avec la maturation du socle, cette découpe en cinq parties issues d'Astra a été hissée au rang de **contrat architectural unique dans `shared/sections.json`** (vérifié identique côté Angular par le test `web/src/app/platform/sections.spec.ts`). Même si l'interface active aujourd'hui est **« Mon projet de vie »** (`id = 2` dans `M_interfaces`, qui réorganise les écrans autour d'un parcours quotidien plus fluide), **les 5 sections d'origine Astra restent la grille de lecture directe de tout le back-office**.
+
+Pour situer exactement leur périmètre dans la plateforme :
+- **En dessous d'elles** vit le **Moteur** (`M_` : Moteur Général `M1`–`M5` + Moteur Orienté Forecast `M6`–`M10`) relié par la **Transmission Générale (`M_EXT_`)**, qui est 100 % agnostique du découpage en cinq sections.
+- **À côté d'elles** vivent les **4 Zones techniques** (`M_`, `SY_`, `REG_`, `FN_`, détaillées au Chapitre 6), qui portent les fondations transverses sans appartenir à aucune section métier particulière.
+- **Au-dessus d'elles** (en `S4`–`S6`) vivent le **goulet `CHUB`** (qui traduit les demandes d'interface vers le back-office), la **coquille neutre `/forecast`** et **l'interface active** (`Mon projet de vie` ou `BPM-Astra`).
+- **En prolongement hors-socle** peuvent se greffer jusqu'à **5 Applications Autonomes** (`AA_<SEC>_*`, une par section, comme *Mes projets PRINCE2* sur `MP_`), qui consomment le socle comme rampe de démarrage sans jamais le contaminer.
+
+```mermaid
+flowchart LR
+  subgraph ASTRA["1 · INTERFACE HISTORIQUE BPM-ASTRA (Origine fonctionnelle)"]
+    AP1["Mon quotidien\n(tone: astra-quotidien)"]
+    AP2["Mes projets\n(tone: astra-projets)"]
+    AP3["Mon budget\n(tone: astra-budget)"]
+    AP4["Patrimoine\n(tone: astra-patrimoine)"]
+    AP5["Cycles\n(tone: astra-cycles)"]
+  end
+
+  subgraph CAT["2 · CATALOGUE SOUVERAIN"]
+    SJ["shared/sections.json\n(+ miroir vérifié Angular sections.ts)\nClé · Préfixe · Verbe · Promesse · Collections · 9 Flux"]
+  end
+
+  subgraph CODE["3 · PROJECTION DIRECTE DANS TOUT LE CODE (Direction assistée)"]
+    DB["Modèle de données PostgreSQL\nMQ_* · MP_* · MB_* · PT_* · CL_*\n(calculé par m_tables_noms.mjs)"]
+    SQL["Traitements SQL dédiés\nFUNC_{SEC}_* · VIEW_{SEC}_*\nPROC_{SEC}_* · {SEC}_res_*"]
+    API["Couche serveur N1–N3\nModules core / budget / patrimoine / cycle / bpm\n+ 11 branches M_EXT_sql"]
+    MPV["Interface active (S6)\nMon projet de vie (id=2)\nou BPM-Astra (id=1) via CHUB"]
+  end
+
+  AP1 & AP2 & AP3 & AP4 & AP5 --> SJ
+  SJ --> DB
+  SJ --> SQL
+  SJ --> API
+  API --> MPV
+```
+
+## 5.2 Les zones de nommage des 5 sections : un lien direct et symétrique entre écrans, modèle de données et traitements
+
+La grande force de l'architecture RJS Forecast — ce que nous appelons la **« direction assistée »** du socle — tient dans un fait simple : **les cinq préfixes de section (`MQ_`, `MP_`, `MB_`, `PT_`, `CL_`) ne sont pas de simples étiquettes documentaires ; ils gouvernent mécaniquement le nommage de tout le code et de toute la base de données**.
+
+À la seconde où l'on ouvre PostgreSQL ou le dossier `base-de-donnees/objets/`, le préfixe indique immédiatement quelle partie de l'application Astra / Forecast est concernée, et réciproquement, modifier une fonctionnalité dans une partie du site pointe sans ambiguïté vers son territoire en base :
+
+1. **Modèle de données — Tables de collections (`<SEC>_<collection_snake>`)** : le moteur de nommage (`api/src/moteur/m_stockage/m_tables_noms.mjs`) lit `shared/sections.json` et dérive automatiquement le nom physique de chaque table en combinant le préfixe de la section et le nom de la collection en `snake_case` (`operations` → `MQ_operations`, `coreProjects` → `MP_core_projects`, `costCenters` → `MB_cost_centers`, `lifeGoals` → `PT_life_goals`, `bpmCompositions` → `CL_bpm_compositions`). Lorsque l'une des collections possède une table détail normalisée (`base-de-donnees/schema/details.mjs`), elle conserve exactement le même préfixe (ex. `PT_corrections` sur `PT_patrimoines`).
+2. **Modèle de données — Tables de résultats pré-calculés (`<SEC>_res_<traitement>`)** : chaque traitement lourd enregistré par `M_PROC_declarer_procedure('<SEC>', '<traitement>', ...)` génère automatiquement une table de cache résultat préfixée par sa section (`MP_res_vie_financement`, `MB_res_postes`, `CL_res_bilans`, etc.), invalidée en O(1) via `M_versions`.
+3. **Traitements SQL — Fonctions, Vues et Procédures (`FUNC_<SEC>_*`, `VIEW_<SEC>_*`, `PROC_<SEC>_*`)** :
+   - Les règles de calcul unitaires et filtres portent `FUNC_<SEC>_*` (ex. `FUNC_MQ_tresorerie`, `FUNC_MP_cout_projet`, `FUNC_MB_echeances`, `FUNC_PT_objectif_visible`, `FUNC_CL_cloture`) ;
+   - Les projections relationnelles portent `VIEW_<SEC>_*` (ex. `VIEW_MQ_flux_jour`, `VIEW_MP_imputations`, `VIEW_MB_plafonds`, `VIEW_PT_patrimoine`, `VIEW_CL_bilans`) ;
+   - Les procédures de recalcul et leur lot groupé portent `PROC_<SEC>_<traitement>` et `PROC_<SEC>_lot` (soit **23 procédures sur les 5 sections**, auxquelles s'ajoutent les **4 procédures de la zone `FN_`** pour former les **27 procédures** actives de la base).
+4. **Prolongement hors-socle (`AA_<SEC>_*`)** : lorsqu'une application autonome externe se branche sur une section (ex. *Mes projets PRINCE2* sur la section `MP`), le moteur préfixe automatiquement ses propres tables par `AA_` suivi du préfixe de section (`AA_MP_*`, 18 tables isolées). On reconnaît en un coup d'œil la section d'attache tout en gardant une étanchéité totale vis-à-vis du socle.
+
+```mermaid
+flowchart TB
+  subgraph S6["STRATE 6 · ÉCRANS UTILISATEUR (Astra / Mon projet de vie)"]
+    ECR["Partie Astra (ex. Mon budget · astra-budget)\nPages : Budget récurrent · Plafonds · Postes"]
+  end
+
+  subgraph S45["STRATES 4–5 · GOULET CHUB & COQUILLE /forecast"]
+    CH["Demandes CHUB normalisées\n(ex. BUDGET_TYPE.LIRE · PLAFONDS.DEFINIR · POSTES.CREER)"]
+  end
+
+  subgraph S3["STRATE 3 · COUCHE SERVEUR (N1 Core · N2 Middlewares · N3 BPM)"]
+    JS["Module JS propriétaire (ex. api/src/modules/budget/)\nCommandes OM · Lectures nommées · 6 branches M_EXT_sql"]
+  end
+
+  subgraph EXT["TRANSMISSION GÉNÉRALE (M_EXT_)"]
+    BUS["Admission M_EXT_0_{series,taxonomie,...}\nProjection M_EXT_1_{flux,taxonomie} · Agrégation M_EXT_2_plafonds"]
+  end
+
+  subgraph S1["STRATE 1 · BASE DE DONNÉES POSTGRESQL (Zone de nommage MB_)"]
+    T_FAIT["Tables de faits (souveraineté P2)\nMB_budgets · MB_recurrences · MB_cost_centers · MB_charge_categories"]
+    T_OBJ["Objets SQL de traitement\nFUNC_MB_* · VIEW_MB_* · PROC_MB_* (6 procédures) · PROC_MB_lot"]
+    T_RES["Tables de cache résultat O(1)\nMB_res_sommes_periodes · MB_res_postes · MB_res_perspectives ..."]
+    T_FAIT --> T_OBJ --> T_RES
+  end
+
+  ECR <--> CH <--> JS
+  JS <--> T_FAIT
+  JS --> BUS --> T_OBJ
+  T_RES --> JS
+```
+
+## 5.3 Anatomie détaillée de chacune des 5 sections métier
+
+### 5.3.1 Section 1 — `MQ_` : Mon quotidien (*« vivre le cycle »*)
+- **Promesse et périmètre de décision** : savoir ce qui se passe aujourd'hui et agir dessus (régler, saisir, reporter, replanifier). `MQ_` est la seule section qui décide **ce qui s'est réellement passé** : les règlements effectifs, les montants et dates réels, les mouvements imprévus et les événements du jour.
+- **Origine Astra et écrans** : teinte `astra-quotidien` ; regroupe les pages `Mon projet de vie` (accueil quotidien), `Mouvements` (`/mouvements`) et `Calendrier` (`/calendrier`).
+- **Modèle de données (`MQ_*`)** :
+  - **`MQ_operations`** : table centrale des mouvements financiers (`planned`, `realized`, `cancelled`), portant la date prévue, la date effective (`realizedDate`), la date d'imputation comptable (`accountingDate`), le montant prévu/réalisé, le lien éventuel à une récurrence (`recurrenceId` + `occurrenceDate`), à une tâche (`taskId`), à un poste (`costCenterId` / `standardCostCenter`), et toute la traçabilité de report (`carriedFrom*` / `carriedTo*`).
+  - **`MQ_imports`** : collection dédiée aux imports de mouvements.
+- **Traitements SQL et branchements Moteur** :
+  - Fonctions unitaires (`00-regles.sql`) : `FUNC_MQ_date_imputation`, `FUNC_MQ_montant_affiche`, `FUNC_MQ_ecart`, `FUNC_MQ_tresorerie`.
+  - Vues relationnelles (`01-relations.sql`, `02-calculs.sql`) : `VIEW_MQ_mouvements`, `VIEW_MQ_flux_jour`, `VIEW_MQ_calendrier` (qui délègue au calendrier moteur `M6` `M_VIEW_calendrier`).
+  - Branchement Transmission Générale : `MQ_operations` alimente directement deux bus d'étage 0 — **`M_EXT_0_mouvements`** (vers `M_EXT_1_flux` et `M_FUNC_enveloppe_flux`) et **`M_EXT_0_evenements`** (sorte `'operation'` vers `M_VIEW_calendrier`). `MQ_` n'a pas besoin de table `MQ_res_*` propre car ses agrégations de cycle sont portées par `CL_` (`CL_res_vie_*`) et `MB_` (`MB_res_sommes_periodes`).
+
+### 5.3.2 Section 2 — `MP_` : Mes projets (*« réaliser »*)
+- **Promesse et périmètre de décision** : sortir de la routine pour mener ses projets de bout en bout — les structurer, suivre l'avancement de leurs tâches et, quand on choisit de les financer, répartir leur enveloppe sur leurs tâches (en s'appuyant sur la zone technique `FN_`).
+- **Origine Astra et écrans** : teinte `astra-projets` ; regroupe `Projets de la vie` (`/projets`), `Tâches` (`/taches`), les fiches détaillées (`/projets/:id`, `/projets/:id/budget`, `/projets/:id/taches`) ainsi que l'écran transverse de règlement d'enveloppes (`/financement/enveloppes`).
+- **Modèle de données (`MP_*`)** :
+  - **`MP_core_projects`** (porté par le noyau `N1 core`) : identité partagée d'un projet dans tout le site (`title`, `description`, `status`, dates, priorité, tags) + les deux colonnes de lien descendant vers le financement (`envelopeId` unique, `envelopeAmountCents`).
+  - **`MP_tasks`** (porté par `N1 core`) : tâches rattachées à un projet (`projectId`, `status` dans `todo`/`blocked`/`doing`/`done`, `dueDate`, `completedAt`, `plannedHours`, `spentHours`) + les trois colonnes financières synchronisées depuis PostgreSQL (`allocatedShareCents`, `budgetGaugeCents`, `effectiveSpentCents`).
+- **Traitements SQL et branchements Moteur** :
+  - Fonctions & vues (`00-filtres.sql`, `00-regles.sql`, `01-relations.sql`, `02-calculs.sql`, `04-application-projets.sql`) : `FUNC_MP_mouvement_valide`, `FUNC_MP_cout_projet`, `FUNC_MP_source_financement` ; `VIEW_MP_taches`, `VIEW_MP_demandes`, `VIEW_MP_projets`, `VIEW_MP_depassements`, `VIEW_MP_imputations`, et les 3 vues de pont vers l'application autonome PRINCE2 (`VIEW_MP_dossiers`, `VIEW_MP_qualite`, `VIEW_MP_livrables`).
+  - **3 procédures auto-générées & caches `MP_res_*`** (`15-projets-finances.sql`, `18-reglements-cycles.sql`) : `PROC_MP_vie_synthese` (`MP_res_vie_synthese`), `PROC_MP_vie_financement` (`MP_res_vie_financement`) et `PROC_MP_reglements_cycles` (`MP_res_reglements_cycles`), groupées par `PROC_MP_lot`.
+  - Branchement Transmission Générale : `MP_tasks` alimente `M_EXT_0_evenements` (échéances `dueDate` via `core`) et `M_EXT_0_elements` (parts et heures vers `M_EXT_2_enveloppes` et `PROC_FN_ventilations`) ; protégé par la garde `M_EXT_G_DeplacementTacheFinancee` et animé par les deux hooks `M_EXT_H_SyncNomBudgetSurProjet` et `M_EXT_H_RetourTacheTerminee`.
+
+### 5.3.3 Section 3 — `MB_` : Mon budget (*« prévoir »*)
+- **Promesse et périmètre de décision** : poser le cadre budgétaire de chaque cycle avant de le vivre — définir les budgets (budget de vie et budgets de projets), les échéances récurrentes, les postes de dépenses/revenus, les catégories de charge, les plafonds mensuels et l'épargne ou l'excédent visé.
+- **Origine Astra et écrans** : teinte `astra-budget` ; regroupe `Budget récurrent` (`/budget`), `Plafonds` (`/plafonds`), la fiche par poste (`/plafonds/:poste`) et la gestion des postes (`/plafonds/postes`).
+- **Modèle de données (`MB_*`)** :
+  - **`MB_budgets`** : budget racine du projet de vie (`role = 'life'`) et budgets associés à chaque projet (`role = 'standard'`, liés 1-à-1 à `coreProjectId` et rattachés à `parentBudgetId`), portant `savingsTargetCents` et les objectifs d'excédent (`surplusTargetCents`, `surplusPeriods`, `surplusStartKey`).
+  - **`MB_recurrences`** : règles répétitives (`weekly`, `monthly`, `yearly`, `firstDate`, `endDate`, `cancelledAt`, `essential`) dépliées à la volée en O(1) par `M6` (`M_FUNC_occurrences`).
+  - **`MB_cost_centers`** : postes personnalisés créés par l'utilisateur (`direction`, `archived`, `essential`, `order`) qui fusionnent avec les postes standard du `userType` dans `M_EXT_1_taxonomie`.
+  - **`MB_charge_categories`** : sous-catégories de charges rattachées à un poste (`costCenterRef`, validées par `M_EXT_G_CategorieChargeValide`).
+  - *(Les plafonds eux-mêmes vivent désormais dans la table moteur générique `M_budget_caps` de `M9`, accessibles via `M_EXT_2_plafonds`.)*
+- **Traitements SQL et branchements Moteur** :
+  - Fonctions & vues (`00-filtres.sql`, `00-regles.sql`, `01-relations.sql`, `02-calculs.sql`, `06-echeances.sql`, `11-budget.sql`, `16-postes.sql`, `17-perspectives.sql`) : `FUNC_MB_echeances`, `FUNC_MB_postes_profil`, `FUNC_MB_budgets_cycle`, `FUNC_MB_lignes_reglees`, `FUNC_MB_lignes_prevues_cadre`, `FUNC_MB_sommes_periodes`, `FUNC_MB_postes_totaux`, `FUNC_MB_impact` ; `VIEW_MB_budgets`, `VIEW_MB_recurrences`, `VIEW_MB_plafonds`, `VIEW_MB_parts`.
+  - **6 procédures auto-générées & caches `MB_res_*`** : `PROC_MB_sommes_periodes`, `PROC_MB_progression_excedent`, `PROC_MB_postes`, `PROC_MB_postes_totaux`, `PROC_MB_impact`, `PROC_MB_perspectives` (groupées par `PROC_MB_lot`).
+  - Branchement Transmission Générale : le module `budget` est le premier producteur de la Transmission Générale avec **6 branches `M_EXT_sql`** alimentant `mouvements`, `series`, `evenements`, `liens_enveloppes`, `elements` et `taxonomie`.
+
+### 5.3.4 Section 4 — `PT_` : Patrimoine (*« accumuler et fixer le cap »*)
+- **Promesse et périmètre de décision** : incarner la finalité de long terme de Forecast — poser le point de départ patrimonial, capitaliser l'épargne issue des cycles clos, fixer des objectifs de vie datés (`etudes`, `retraite`, `achat`, `securite`, `transmission`, `autre`) et projeter la trajectoire sur plusieurs décennies.
+- **Origine Astra et écrans** : teinte `astra-patrimoine` ; regroupe `Patrimoine` (`/patrimoine`), `Objectif et projection` (`/objectif`) et `Objectifs datés` (`/objectif/echeances`).
+- **Modèle de données (`PT_*`)** :
+  - **`PT_patrimoines`** : stock initial (`openingStockCents`, `openingDate` — champs figés protégés après pose initiale par `M_EXT_G_PointDepartFige`), hypothèses de simulation (`horizonYears`, `annualReturnPct`, `inflationPct`, `contributionCents`, `contributionCadence`) et objectif global (`objectiveCents`).
+  - **`PT_corrections`** (table détail 1-à-N déclarée dans `details.mjs`) : journal immuable et horodaté de toute correction exceptionnelle apportée à `openingStock` ou `openingDate` (ancienne valeur, nouvelle valeur, motif obligatoire, auteur).
+  - **`PT_capitalizations`** : mouvements de capitalisation réels alimentant le stock (notamment à chaque clôture de cycle depuis `CL_`).
+  - **`PT_life_goals`** : objectifs datés de vie (`targetCents`, `targetTodayCents`, `targetDate`, `type`, `priority`, `coreProjectId` quand un objectif est transformé en projet financé hors cycle).
+- **Traitements SQL et branchements Moteur** :
+  - Fonctions & vues (`00-filtres.sql`, `02-calculs.sql`) : `FUNC_PT_objectif_visible` ; `VIEW_PT_capitalisations`, `VIEW_PT_patrimoine`, `VIEW_PT_objectifs`.
+  - Branchement Moteur : alimente `M_EXT_0_evenements` (jalons datés), s'appuie sur le garde `M_EXT_G_PointDepartFige` et exécute sa projection pluriannuelle composée (inflation, rendement, consommation vs réservation LIFO) sur l'organe moteur **`M10b` (`m_simulateur`)**.
+
+### 5.3.5 Section 5 — `CL_` : Cycles (*« valider et clôturer »*)
+- **Promesse et périmètre de décision** : rythmer et sceller la vie financière — ancrer le cycle périodique (jour 1 à 28), vérifier l'exhaustivité des règlements et des décisions de financement avant de passer au cycle suivant, exécuter les reports glissants, verrouiller la période et produire des bilans historiques immuables.
+- **Origine Astra et écrans** : teinte `astra-cycles` ; regroupe `Clôture du cycle` (`/cloture`), `Bilans` (`/bilans`) et `Réglages du cycle` (`/cloture/reglages`).
+- **Modèle de données (`CL_*` + délégation `M7`)** :
+  - **`CL_bpm_compositions`** : table pivot qui relie en un seul nœud le projet de vie complet d'un utilisateur (`budgetId`, `patrimoineId`, `coreProjectId`, `principalBudgetId`, `cycleId`).
+  - Toute la mécanique générique de périodes, décisions et photographies figées a été hissée dans le **Moteur Orienté Forecast `M7`** (`M_cycle_links`, `M_cycles`, `M_closures`, `M_closing_decisions`, `M_snapshots`, `M_snapshot_items`), pilotée par les leviers atomiques `M_EXT_L_reporter`, `M_EXT_L_cloturer` et `M_EXT_L_figer`.
+- **Traitements SQL et branchements Moteur** :
+  - **`CL_` concentre à elle seule 14 des 27 procédures SQL pré-compilées du socle** (avec leurs 14 caches `CL_res_*` et `PROC_CL_lot`) :
+    - Périodes (`07-cycles.sql`) : `PROC_CL_periodes` ;
+    - Bilans Live-or-Frozen (`12-bilans.sql`) : `PROC_CL_bilans`, `PROC_CL_bilans_projets`, `PROC_CL_bilans_postes`, `PROC_CL_bilans_totaux`, `PROC_CL_bilans_registre` ;
+    - Clôture (`13-cloture.sql`) : `PROC_CL_cloture_points`, `PROC_CL_cloture`, `PROC_CL_cloture_impacts` ;
+    - Consolidation Projet de vie (`14-projet-de-vie.sql`) : `PROC_CL_vie_cycle`, `PROC_CL_vie_natures`, `PROC_CL_vie_a_traiter`, `PROC_CL_vie_resultats`, `PROC_CL_vie_projets`.
+  - Branchement Transmission Générale : `bpm` alimente **`M_EXT_0_points`** par **3 branches `UNION ALL`** (mouvements ouverts/écartés, dépassements ouverts, demandes de tâches non liées à un dépassement), agrégées par `M_EXT_2_points`.
+
+```mermaid
+flowchart TB
+  subgraph S_MQ["1 · MON QUOTIDIEN (MQ_)"]
+    MQ_T["Tables : MQ_operations · MQ_imports"]
+    MQ_P["SQL : FUNC_MQ_* · VIEW_MQ_{mouvements,flux_jour,calendrier}"]
+  end
+
+  subgraph S_MP["2 · MES PROJETS (MP_)"]
+    MP_T["Tables : MP_core_projects · MP_tasks\n(+ hors-socle : 18 tables AA_MP_*)"]
+    MP_P["SQL : 3 PROC_MP_* (vie_synthese, vie_financement,\nreglements_cycles) · VIEW_MP_* · MP_res_*"]
+  end
+
+  subgraph S_MB["3 · MON BUDGET (MB_)"]
+    MB_T["Tables : MB_budgets · MB_recurrences\nMB_cost_centers · MB_charge_categories"]
+    MB_P["SQL : 6 PROC_MB_* (sommes_periodes, progression_excedent,\npostes, postes_totaux, impact, perspectives) · MB_res_*"]
+  end
+
+  subgraph S_PT["4 · PATRIMOINE (PT_)"]
+    PT_T["Tables : PT_patrimoines · PT_corrections\nPT_capitalizations · PT_life_goals"]
+    PT_P["SQL : FUNC_PT_objectif_visible · VIEW_PT_*\n(+ Simulateur pluriannuel moteur M10b)"]
+  end
+
+  subgraph S_CL["5 · CYCLES (CL_)"]
+    CL_T["Table : CL_bpm_compositions\n(+ délégation M7 : M_cycles, M_closures, M_snapshots*)"]
+    CL_P["SQL : 14 PROC_CL_* (periodes · 5 bilans*\n3 cloture* · 5 vie_*) · CL_res_*"]
+  end
+
+  S_MB -->|"Flux 1 & 2"| S_MQ
+  S_MB -->|"Flux 2"| S_MP
+  S_MP -->|"Flux 3"| S_MQ
+  S_MQ & S_MB & S_MP -->|"Flux 4, 5, 6"| S_CL
+  S_CL -->|"Flux 7"| S_PT
+  S_PT -->|"Flux 8 & 9"| S_MB
+  S_PT -->|"Flux 9"| S_MP
+```
+
+## 5.4 Illustration concrète : suivre une donnée réelle à travers les 5 sections
+
+Pour rendre palpable l'orchestration des 5 zones de nommage, suivons un parcours utilisateur complet : *« Préparer un voyage d'été de 1 200 €, payer un billet de 400 €, clôturer le mois et observer l'impact sur le patrimoine »*.
+
+```mermaid
+sequenceDiagram
+  actor U as Utilisateur (MPV / Astra)
+  participant MB as Mon budget (MB_)
+  participant MP as Mes projets (MP_ + FN_)
+  participant MQ as Mon quotidien (MQ_)
+  participant CL as Cycles (CL_ + M7)
+  participant PT as Patrimoine (PT_ + M10b)
+
+  U->>MP: 1. Crée le projet « Voyage d'été » (enveloppe 1 200 €)
+  MP->>MB: Crée MB_budgets (standard) + M_envelopes (FN_)
+  Note over MP,MB: MP_core_projects.envelopeId lié 1-à-1 à M_envelopes
+
+  U->>MQ: 2. Règle un billet d'avion de 400 € sur le projet
+  MQ->>MP: M_EXT_0_mouvements → PROC_FN_enveloppes met à jour payé=400 €, reste=800 €
+  MQ->>MB: M_EXT_1_flux & PROC_MB_postes mettent à jour la jauge de poste
+
+  U->>CL: 3. Ouvre la clôture du mois
+  CL->>MQ: Lit les points non réglés (M_EXT_0_points branche 1)
+  CL->>MB: Lit l'état Live des plafonds (M_EXT_2_plafonds)
+  CL->>MP: Vérifie les dépassements / demandes ouverts (M_EXT_0_points branches 2 & 3)
+  U->>CL: 4. Finalise la clôture du cycle
+  CL->>CL: M_EXT_L_figer scelle M_snapshots & M_snapshot_items (Live → Frozen)
+
+  CL->>PT: 5. Verse l'excédent réel du mois dans PT_capitalizations (Flux 7)
+  PT->>PT: Recalcule la trajectoire long terme via M10b (m_simulateur)
+  PT-->>MB: Recalibre l'épargne visée des prochains cycles (Flux 8)
+```
+
+À chaque étape, **aucune section ne viole le territoire d'une autre** : `MP_` crée le projet, `FN_` gouverne l'enveloppe, `MQ_` constate le paiement réel de 400 €, `CL_` fige l'instantané du cycle et `PT_` capitalise le résultat pour éclairer l'avenir.
+
+## 5.5 Règles de frontière : ce qu'une section métier fait vs ce qu'elle n'a jamais le droit de faire
+
+Une section métier reste propre et maintenable parce qu'elle respecte quatre interdits absolus :
+1. **Jamais d'écriture dans la table d'une autre section** (`P2`) : `Mon quotidien` ne modifie jamais `MB_recurrences` ; `Cycles` n'édite jamais directement `PT_patrimoines` — il déclenche une capitalisation encadrée.
+2. **Jamais de logique transverse enfouie dans une section** : un mécanisme qui sert plusieurs sections (comme l'authentification, les paramètres globaux ou le financement par enveloppes) doit sortir dans une **Zone technique** (Chapitre 6) ou dans le **Moteur**.
+3. **Jamais de calcul métier dupliqué en JavaScript ou en Angular** (`P6`) : tout chiffre affiché provient d'une vue `VIEW_<SEC>_*`, d'une procédure `PROC_<SEC>_*` ou d'un organe moteur (`M10b`).
+4. **Jamais de dépendance vers une application autonome hors-socle (`AA_<SEC>_*`)** : une section du socle doit continuer à tourner à 100 % même si les 5 applications autonomes sont désactivées.
+
+---
+
+# 6. Les 4 Zones techniques (`M_`, `SY_`, `REG_`, `FN_`) : typologie, critères d'éligibilité et création d'une nouvelle zone
+
+> **Note de lecture autonome** : ce chapitre se lit indépendamment du reste du document. Il définit ce qu'est une zone technique, montre pourquoi les 4 zones actuelles (`M_`, `SY_`, `REG_`, `FN_`) appartiennent à des familles fondamentalement différentes, pose les 6 critères communs qui rendent un périmètre éligible, puis fournit l'arbre de décision et le processus complet en 7 étapes pour créer une nouvelle zone technique.
+
+## 6.1 Qu'est-ce qu'une zone technique — et pourquoi existe-t-elle ?
+
+Dans `shared/sections.json`, quatre territoires portent l'attribut explicite **`"technique": true`** et **`"tone": null`** (rangés volontairement en fin d'ordre, aux positions `70`, `80`, `90` et `99`, loin des 5 sections métier `1` à `5`) : **`M_` (Moteur)**, **`FN_` (Financement)**, **`REG_` (Réglages)** et **`SY_` (Système)**.
+
+Une **zone technique** est un domaine souverain du socle qui **n'est pas une section métier présentée comme telle à l'utilisateur final**, mais qui porte un **service structurel, une gouvernance transverse ou un moteur spécialisé partagé** dont plusieurs sections métier — voire l'ensemble de la plateforme — dépendent simultanément.
+
+Pourquoi les zones techniques sont-elles indispensables ? Sans elles, une architecture finit toujours par dériver vers l'un de ces deux défauts mortels :
+- **La contamination d'une section métier** : par exemple, ranger les enveloppes de financement dans `MB_` (Budget) ou `MP_` (Projets) couplerait définitivement le financement à une seule section et empêcherait de financer demain d'autres objets métier (chantiers, contrats, entités).
+- **La dispersion anarchique** : éparpiller les comptes, les réglages ou les compteurs techniques dans des tables non préfixées ferait perdre immédiatement la lisibilité globale de la base PostgreSQL et casserait la « direction assistée ».
+
+```mermaid
+flowchart TB
+  subgraph SEC["5 SECTIONS MÉTIER (Colonnes fonctionnelles · order 1..5 · tone Astra)"]
+    direction LR
+    MQ["MQ_\nMon quotidien"]
+    MP["MP_\nMes projets"]
+    MB["MB_\nMon budget"]
+    PT["PT_\nPatrimoine"]
+    CL["CL_\nCycles"]
+  end
+
+  subgraph Z_N2["ZONE TECHNIQUE N2 · Moteur métier transverse (order 80)"]
+    FN["FN_ · Financement\nRègles tâches/enveloppes · 4 PROC_FN_* · 15 routes\nSert MP_, MB_, MQ_, PT_, CL_ sans dépendre d'eux"]
+  end
+
+  subgraph Z_N0["ZONES TECHNIQUES N0 · Socle plateforme (order 90 & 99)"]
+    direction LR
+    REG["REG_ · Réglages (order 90)\nGouvernance à chaud · Formules · Listes · Textes · RBAC"]
+    SY["SY_ · Système (order 99)\nIdentité · Authentification · Sessions · Idempotence"]
+  end
+
+  subgraph Z_MOT["ZONE TECHNIQUE S1/S2 (N-1) · Le Moteur pur (order 70)"]
+    MOT["M_ · Le Moteur (M1–M5 Général + M6–M10 Forecast + M_EXT_)\n26 tables infra + 10 collections génériques · Extractible boîte noire"]
+  end
+
+  SEC --> FN
+  SEC --> REG
+  SEC --> SY
+  FN --> MOT
+  REG --> MOT
+  SY --> MOT
+```
+
+## 6.2 Différenciation rigoureuse : 4 zones techniques, 4 natures radicalement différentes
+
+Un piège fréquent consiste à croire que toutes les zones techniques se ressemblent sous prétexte qu'elles portent toutes `"technique": true`. En réalité, **`M_`, `SY_`, `REG_` et `FN_` représentent quatre familles architecturales totalement distinctes** :
+
+### 6.2.1 `M_` — Zone technique de type « Cœur Moteur extractible » (`S1/S2`, `N-1`, `order: 70`)
+- **Nature profonde** : ce n'est pas un module applicatif, c'est **la technologie centrale** qui fait tourner l'application (Moteur Général `M1`–`M5` + Moteur Orienté Forecast `M6`–`M10` + Transmission Générale `M_EXT_`).
+- **Spécificités uniques** :
+  - Seule zone autorisée à porter un **préfixe d'une seule lettre (`M_`)** qui surpasse tous les préfixes de sorte (`M_FUNC_*`, `M_PROC_*`, `M_VIEW_*`, `M_TRIG_*`, `M_EXT_*`) ;
+  - Regroupe **26 tables d'infrastructure** (`M_tables`, `M_colonnes`, `M_versions`, `M_traitements`, `M_procedures`, `M_formules`, `M_reglages`, `M_listes`, `M_lectures`, `M_etats`, `M_transitions`, `M_snapshots`, `M_snapshot_items`, `M_interfaces`, `M_journal`, `M_limites`, …) et **10 collections génériques** (`M_envelopes*`, `M_cycle*`, `M_closures`, `M_closing_decisions`, `M_budget_caps`, `M_calendar_preferences`) ;
+  - **Zéro dépendance vers le produit** : ses trois dossiers (`base-de-donnees/moteur/`, `shared/moteur/`, `api/src/moteur/`) s'extraient physiquement dans un autre dépôt et démarrent à vide.
+
+### 6.2.2 `SY_` — Zone technique de type « Infrastructure système & Identité » (`N0`, `order: 99`)
+- **Nature profonde** : les fondations vitales sans lesquelles personne ne peut se connecter ni créer une donnée de façon fiable — **strictement zéro logique métier financière ni règle de pilotage**.
+- **Tables souveraines** :
+  - `SY_users` : existence de chaque profil (`label`, `userType`, `fictitious`) ;
+  - `SY_credentials` : identifiants de connexion (`login` unique global, empreinte mot de passe `auth`, rôle `admin`/`member`, horodatage `sessionsFrom`), complétée par la table détail `SY_revoked_sessions` ;
+  - `SY_creation_requests` : mémoire technique d'idempotence (`requestKey`, `fingerprint`, résultat mémorisé) empêchant tout doublon réseau.
+- **Spécificités uniques** : `SY_` est la **zone de repli par défaut** du résolveur de noms (`m_tables_noms.mjs` : toute collection non déclarée ailleurs tombe dans `SY_`). Elle est quasi invisible du métier : les autres modules ne lisent jamais `SY_credentials` (qui n'expose qu'une extension contrôlée `compteDuUser` pour les droits RBAC).
+
+### 6.2.3 `REG_` — Zone technique de type « Gouvernance & Pilotage transverse à chaud » (`N0`, `order: 90`)
+- **Nature profonde** : le **poste de commande vivant** du site entier — rien à voir avec `SY_` (qui gère les comptes) ni avec `FN_` (qui gère de l'argent). `REG_` gouverne *comment* l'application calcule, formate, nomme, affiche et autorise ses réglages, **une seule fois pour toutes les pages**.
+- **Tables souveraines** :
+  - **4 tables purement système (`PURE_SYSTEM_COLLECTIONS`, `user_id IS NULL`)** : `REG_parameters` (valeurs réglées du site : formats, seuils, listes, textes RJSF TM, formules, interface `CHUB`), `REG_settings_snapshots` (instantanés de sauvegarde/restauration de configuration), `REG_settings_journal` (journal d'audit immuable de chaque changement avec `previous`/`value`/`author`), `REG_settings_rights` (droits RBAC par membre et famille de réglages) ;
+  - **1 table partitionnée par profil (`user_id` non nul)** : `REG_profile_parameters` (préférences personnelles qui surchargent le défaut du site pour un profil donné).
+- **Spécificités uniques** : chaque écriture dans `REG_` a un **rayon d'action global instantané** — elle peut déclencher la recompilation PostgreSQL de formules (`M4`), mettre à jour l'interface active dans `M_interfaces`, enregistrer un cliché d'audit et notifier en SSE tous les navigateurs connectés (`userId: null`).
+
+### 6.2.4 `FN_` — Zone technique de type « Middleware moteur transverse / Proto-moteur extractible » (`N2`, `order: 80`)
+- **Nature profonde** : totalement différente de `SY_` et `REG_`, `FN_` est un **véritable moteur métier transverse** vivant au niveau `N2` (`role: 'transverse'`, `dependsOn: ['users']`). Il porte des règles économiques lourdes (enveloppes, parts, valorisation horaire, demandes, dépassements, facturation, retours, abandons) qui irriguent les 5 sections métier tout en restant **aveugles à ces sections** grâce à l'inversion de contrôle (`financementTargets`, `financementPeriod`).
+- **Spécificités uniques** : `FN_` ne duplique pas le stockage générique — il **s'appuie sur `M8` (`M_envelopes*`)** et y ajoute sa table détail 1-à-1 **`FN_envelope_rules`**, ses **4 procédures SQL pré-compilées (`PROC_FN_*` / `FN_res_*`)**, ses **15 routes HTTP** et sa sonde d'intégrité **`FN-01`**. C'est la seule zone technique `N2` ayant vocation à s'autonomiser un jour en moteur externe (financement → facturation) — tout son fonctionnement interne fait l'objet du **Chapitre 7**.
+
+```mermaid
+flowchart LR
+  subgraph T1["TYPE 1 · CŒUR MOTEUR (M_ · N-1)"]
+    ZM["M_ (M1..M10 + M_EXT_)\nAgnostique produit · 26 tables infra\n+ 10 collections · Extractible boîte noire"]
+  end
+
+  subgraph T2["TYPE 2 · INFRASTRUCTURE SYSTÈME (SY_ · N0)"]
+    ZSY["SY_ (users)\nComptes, auth, sessions révoquées,\nidempotence · Zone de repli par défaut"]
+  end
+
+  subgraph T3["TYPE 3 · GOUVERNANCE À CHAUD (REG_ · N0)"]
+    ZREG["REG_ (administration)\nParamètres globaux/profil, audit,\nsnapshots, RBAC · Effet SSE global"]
+  end
+
+  subgraph T4["TYPE 4 · PROTO-MOTEUR TRANSVERSAL (FN_ · N2)"]
+    ZFN["FN_ (financement)\nRègles tâches/enveloppes · 4 PROC_FN_*\n15 routes · Futur moteur facturation"]
+  end
+
+  ZREG -->|"Pilote formules M4 &\nM_interfaces"| ZM
+  ZSY -->|"Fournit user_id (P5) &\nauth HTTP (M5)"| ZM
+  ZSY -.->|"compteDuUser (rôle RBAC)"| ZREG
+  ZFN -->|"S'appuie sur M8 (M_envelopes*)\n& M_EXT_2_enveloppes"| ZM
+  ZREG -.->|"Seuils (ex. seuil.horizon.engage)\n& formules financement.*"| ZFN
+```
+
+## 6.3 Ce que toutes les zones techniques ont en commun : les 6 critères d'éligibilité
+
+Malgré leurs quatre natures très différentes, `M_`, `SY_`, `REG_` et `FN_` partagent exactement **six propriétés structurelles**. Un futur besoin n'est éligible au statut de **zone technique** que s'il satisfait **simultanément ces 6 critères** :
+
+1. **Transversalité prouvée (`≥ 2` sections ou toute la plateforme)** : son service est consommé par au moins deux sections métier distinctes, ou par l'infrastructure globale du site. Un besoin propre à une seule section reste dans cette section.
+2. **Absence d'identité de section utilisateur (`technique: true`, `tone: null`)** : elle ne correspond pas à une grande promesse utilisateur autonome de type Astra ; ses effets apparaissent *à travers* les sections métier ou dans l'espace d'administration.
+3. **Inversion de dépendance stricte (`P3`)** : les sections métier peuvent dépendre de la zone technique (ou s'y enregistrer par extension), mais **la zone technique n'importe jamais de code d'une section métier consommatrice**.
+4. **Souveraineté propre en données et/ou en traitements (`P2`)** : elle dispose de son propre préfixe de nommage réservé (`<ZONE>_*`, et le cas échéant `PROC_<ZONE>_*` / `<ZONE>_res_*`), dans lequel elle seule écrit.
+5. **Contrat d'interface explicite et découplé** : les consommateurs dialoguent avec elle par des contrats nommés stables (extensions déclaratives comme `financementTargets`, bus `M_EXT_`, lectures nommées `M_lectures` ou routes dédiées).
+6. **Gouvernance et auditabilité autonomes** : son intégrité est vérifiable indépendamment des écrans (ex. `controle:moteur` pour `M_`, `FN-01` pour `FN_`, `REG_settings_journal` pour `REG_`, vérifications de session et d'idempotence pour `SY_`).
+
+## 6.4 Détecter très tôt si une évolution exige une nouvelle zone technique
+
+Dans la vie future de Forecast, de grands chantiers vont apparaître : gestion documentaire/pièces justificatives (`DOC_`), moteur de notifications multi-canal (`NT_`), connecteur d'agrégation bancaire (`BK_`), moteur de facturation externe (`FAC_`), etc. Pour décider **dès la phase de conception** — avant d'écrire la première table — s'il faut créer une nouvelle zone technique ou ranger le besoin ailleurs, on suit cet arbre de décision :
+
+```mermaid
+flowchart TD
+  Q0["Nouvelle capacité à introduire dans la plateforme"] --> Q1{"1. Est-ce une brique 100 % générique\nréutilisable hors Forecast (ou brique de\nprévision financière universelle) ?"}
+  Q1 -->|Oui| R_MOT["RANGER DANS LE MOTEUR (M_)\nM1–M5 (Moteur Général) ou M6–M10 (Moteur Forecast)\n+ raccordement via M_EXT_"]
+  Q1 -->|Non| Q2{"2. Est-ce un métier spécialisé hors du\ncœur du socle (ex. PRINCE2, outil expert) ?"}
+  Q2 -->|Oui| R_AA["APPLICATION AUTONOME HORS-SOCLE (AA_{SEC}_)\nStockage isolé · Jonction E/S encadrée (Tome 8)"]
+  Q2 -->|Non| Q3{"3. Sert-elle une seule section métier\nexistante (MQ_, MP_, MB_, PT_, CL_) ?"}
+  Q3 -->|Oui| R_SEC["INTÉGRER DANS LA SECTION EXISTANTE\nNouvelle table / vue / PROC_{SEC}_*"]
+  Q3 -->|Non| Q4{"4. Porte-t-elle une nouvelle grande\npromesse utilisateur de premier plan ?"}
+  Q4 -->|Oui| R_NSEC["CRÉER UNE NOUVELLE SECTION MÉTIER\nPréfixe 2 lettres · order 6..69 · tone & flux déclarés"]
+  Q4 -->|Non| Q5{"5. Sert-elle ≥ 2 sections (ou tout le site),\navec inversion de dépendance et données/\ncalculs souverains ?"}
+  Q5 -->|Oui| R_ZTEC["CRÉER UNE NOUVELLE ZONE TECHNIQUE (XX_)\ntechnique: true · tone: null · order 71..98\nSuivre le processus d'homologation en 7 étapes"]
+  Q5 -->|Non| R_REV["REQUALIFIER LE BESOIN\nProbablement un simple réglage (REG_)\nou une composition N3 (BPM)"]
+```
+
+Deux signaux d'alerte permettent de repérer très tôt une future zone technique :
+- **Signal 1 — Deux sections veulent créer chacune leur propre copie d'un même mécanisme** (par exemple, `MQ_` veut attacher des justificatifs PDF aux dépenses *et* `MP_` veut attacher des devis PDF aux projets → naissance d'une zone technique documentaire transverse `DOC_` plutôt que deux tables parallèles).
+- **Signal 2 — Un module transverse grossit au point de porter ses propres objets, états et procédures SQL** (exactement ce qui s'est produit pour le financement `FN_`, et ce qui pourrait se produire demain pour une facturation légale ou une synchronisation bancaire).
+
+## 6.5 Règles et processus complet en 7 étapes pour créer une nouvelle zone technique
+
+Créer une nouvelle zone technique est un acte structurant d'architecture. Pour préserver la symétrie du socle et tous les garde-fous automatisés, la mise en place suit obligatoirement **7 étapes ordonnées** :
+
+1. **Étape 1 — Qualification, choix du type et réservation du préfixe** :
+   - Valider les 6 critères d'éligibilité (§6.3) et identifier la strate exacte : **`N0`** (infrastructure système ou gouvernance, comme `SY_` / `REG_`) ou **`N2`** (middleware moteur transverse, comme `FN_`).
+   - Choisir un préfixe court de **2 à 3 lettres majuscules** (`XX_` ou `XXX_`). **Interdictions absolues** : jamais `M_` (réservé au Moteur), jamais `AA_` (réservé aux applications autonomes), jamais un préfixe déjà pris (`MQ_`, `MP_`, `MB_`, `PT_`, `CL_`, `FN_`, `REG_`, `SY_`).
+   - Attribuer un numéro `order` libre dans la plage technique **`71` à `98`** (entre `M_` en `70` et `SY_` en `99`).
+2. **Étape 2 — Déclaration dans le catalogue souverain (`shared/sections.json`)** :
+   - Ajouter l'entrée officielle avec `technique: true`, `tone: null`, `promise`, `decides` et `collections`.
+   - Mettre à jour le miroir typé côté Angular (`web/src/app/platform/sections.ts`) pour maintenir le test de bijection `sections.spec.ts` au vert.
+3. **Étape 3 — Création du module serveur et des contrats d'inversion de contrôle** :
+   - Créer `api/src/modules/<nom>/` avec son niveau (`0` ou `2`), `role: 'transverse'` si `N2`, et une liste `dependsOn` **strictement descendante** (aucune dépendance vers une section métier consommatrice).
+   - Définir les points d'extension par lesquels les sections consommatrices viendront se brancher (à l'image de `financementTargets` et `financementPeriod`), ainsi que les kinds Object Management (`prefix` de 3 lettres unique).
+4. **Étape 4 — Modélisation physique dans PostgreSQL** :
+   - Déclarer les collections et colonnes typées dans `base-de-donnees/schema/declarations.mjs` (et les éventuelles tables détail 1-à-1 / 1-à-N dans `details.mjs`).
+   - Trancher explicitement le partitionnement : **partitionné par `user_id`** (cas standard multi-utilisateur, `P5`) ou **système pur (`PURE_SYSTEM_COLLECTIONS`, `user_id IS NULL`)** si la donnée gouverne tout le site.
+   - Déclarer les listes d'états fermées et transitions légales dans `shared/produit/etats.mjs` (qui génère automatiquement les `CHECK` PostgreSQL et `M_transitions`).
+5. **Étape 5 — Branchement au Moteur et à la Transmission Générale (`M_EXT_`)** :
+   - Si la zone effectue des calculs SQL : créer son fichier numéroté dans `base-de-donnees/objets/`, écrire les traitements pré-compilés via `M_PROC_declarer_traitement` (`@formule`), et déclarer chaque procédure via `M_PROC_declarer_procedure('<ZONE>', '<nom>', ...)` — ce qui génère automatiquement `PROC_<ZONE>_<nom>`, `<ZONE>_res_<nom>`, `PROC_<ZONE>_lot` et l'entrée `M_lectures` (invalidation O(1) via `M_versions`).
+   - Si la zone consomme ou enrichit un organe moteur : passer exclusivement par les bus `M_EXT_0_*` / étages `M_EXT_1..2_*` et extensions `M_EXT_<C|G|H|T|L>_*` (jamais de SQL métier dans `base-de-donnees/moteur/`).
+6. **Étape 6 — Sonde d'intégrité, garde-fous et certification complète** :
+   - Écrire une sonde `checks()` dédiée dans le module (ex. `XX-01`) vérifiant ses invariants de cohérence.
+   - Vérifier la compatibilité de `controle:moteur`, `controle:chub`, `controle:calculs-js`, `base:verifier`, et passer `livrer:certifier` (incluant test d'isolation `P1`–`P6` et rechargement sans perte d'une base existante).
+7. **Étape 7 — Homologation dans la Bible `CHUB`** :
+   - Inscrire la nouvelle zone dans le **Tome 5** (Chapitre 6 + Annexe D & F), référencer ses éventuelles demandes dans le **Tome 0**, et ajouter ses symptômes/sondes au **Tome 6**.
+
+```mermaid
+flowchart LR
+  E1["1 · Qualification\n6 critères · Strate N0/N2\nPréfixe XX_ (order 71..98)"]
+  E2["2 · Catalogue\nshared/sections.json\n+ sections.ts (spec verte)"]
+  E3["3 · Module API\napi/src/modules/{nom}/\nInversion de contrôle P3"]
+  E4["4 · Schéma PG\ndeclarations.mjs / details.mjs\nPartitionné vs PURE_SYSTEM"]
+  E5["5 · Moteur & M_EXT_\nPROC_XX_* + XX_res_*\nPistons & leviers M_EXT_"]
+  E6["6 · Garde-fous\nSonde XX-01 · P1..P6\ncontrole:moteur & certifier"]
+  E7["7 · Bible CHUB\nTome 5 · Tome 0 · Tome 6"]
+
+  E1 --> E2 --> E3 --> E4 --> E5 --> E6 --> E7
+```
+
+---
+
+# 7. Le Module Moteur de Financement (`FN_`) : anatomie complète de bout en bout
+
+> **Note de lecture autonome** : ce chapitre constitue la monographie complète et autonome du moteur de financement **`FN_`**. Il couvre tout son périmètre : son architecture bicouche (`M8` + `FN_`), son modèle de données relationnel, la naissance et le régime des enveloppes, la ventilation sur les tâches et la valorisation horaire, le workflow croisé demandes ↔ `awaiting-life` ↔ dépassements ↔ facturation, les retours automatiques sur tâche terminée, le protocole d'abandon déterministe, les 4 procédures SQL `PROC_FN_*` et sa trajectoire vers un futur moteur autonome de facturation.
+
+## 7.1 Identité, rôle central et architecture bicouche (`M8` + `FN_`)
+
+Le financement est l'un des mécanismes les plus puissants et les plus originaux de RJS Forecast : il permet de **donner un cadre financier vivant et gouverné à n'importe quel objet éligible** (aujourd'hui chaque *Projet de la vie*, demain potentiellement d'autres cibles), sans jamais mélanger les comptes du projet avec la trésorerie quotidienne ni perdre la maîtrise du budget global.
+
+Pour obtenir à la fois une **puissance maximale** et un **découplage total**, le financement est bâti sur une **architecture bicouche** :
+- **Couche basse — L'organe `M8` dans le Moteur Orienté Forecast (`M_`)** : fournit le stockage générique réutilisable (`M_envelopes`, `M_envelope_requests`, `M_envelope_overruns`, `M_envelope_returns`, `M_envelope_abandonments`), les primitives SQL pures (`M_FUNC_enveloppe_active`, `M_FUNC_enveloppe_flux`, étage 2 **`M_EXT_2_enveloppes`**) et l'adaptateur terminologique **`M_EXT_T_enveloppe`**. À cet étage, il n'existe aucun mot produit : ni « projet », ni « tâche », ni `'cycle'`, ni `'patrimoine'`, ni `'awaiting-life'`.
+- **Couche haute — Le middleware transverse `FN_` (`api/src/modules/financement/`, niveau `N2`, `role: 'transverse'`)** : spécialise `M8` pour l'univers Forecast. Il ajoute la table détail 1-à-1 **`FN_envelope_rules`**, les **4 procédures SQL pré-compilées** (`10-financement-fn.sql` → `PROC_FN_enveloppes`, `PROC_FN_ventilations`, `PROC_FN_abandon`, `PROC_FN_reglements` et leurs caches `FN_res_*`), **15 routes HTTP** propres (`/api/financement/*`) et la sonde d'intégrité permanente **`FN-01`**.
+
+Fait architectural capital : **`financement` ne dépend que d'un seul module : `users` (`dependsOn: ['users']`)**. Il n'importe ni `core`, ni `budget`, ni `patrimoine`, ni `cycle`, ni `bpm`. Tout dialogue avec les projets et les périodes passe par **deux points d'extension par inversion de contrôle** :
+- **`financementTargets`** : chaque consommateur déclare son adaptateur de cible. Pour les *Projets de la vie*, c'est `api/src/modules/budget/funding-fn-bridge.mjs` qui enregistre la cible **`targetType: 'coreProject'`** avec ses 6 callbacks (`resolveTarget`, `syncEnvelope`, `onRequestApproved`, `onReturnTriggered`, `onEnvelopeAbandoned`, `onEnvelopeClosed`), ainsi que l'extension `provisionProjectEnvelope` appelée par `core.buildProject`.
+- **`financementPeriod`** : fourni par `bpm/project-figures.mjs` pour résoudre la période active d'un utilisateur et fixer automatiquement la date de facturation (`billingDate = period.end`) d'un dépassement autorisé.
+- **`M_EXT_T_enveloppeProjet`** : instanciation du traducteur moteur `M_EXT_T_enveloppe` qui traduit en continu le vocabulaire neutre de `M8` (`'awaiting-funder'`, `'remaining'`, `'spent'`) vers le vocabulaire Forecast (`'awaiting-life'`, `'time-left'`, `'time-spent'`).
+
+## 7.2 Modèle de données complet du financement (`M8` + `FN_` + ancrage métier)
+
+Toute la mécanique de financement repose sur **six tables physiques coordonnées** (cinq en `M_` + une table détail `FN_`), reliées proprement aux objets consommateurs (`MP_core_projects`, `MP_tasks`, `MB_budgets`, `MQ_operations`) :
+
+- **`M_envelopes`** *(préfixe ID `env`)* : l'entité reine. Porte `targetType` (`'coreProject'`), `funderType`/`funderId` (le budget parent financeur), `fundingSource` (`'cycle'` ou `'patrimoine'`), `amountCents` (null tant que hors régime), `allocationDate`, `status` (`'active'`, `'abandoned'`, `'closed'`), `abandonedAt`, `abandonReason`.
+- **`FN_envelope_rules`** *(table détail 1-à-1 sur `M_envelopes`, `ON DELETE CASCADE`)* : porte les **4 réglages métier projets/tâches** de l'enveloppe : `taskFundingRequired` (booléen : financement de tâche requis), `taskCostMode` (`'time-left'` ou `'time-spent'`), `hourlyRateCents` (taux horaire optionnel) et `essential` (projet essentiel).
+- **`M_envelope_abandonments`** *(table détail 1-à-1 sur `M_envelopes`, `ON DELETE CASCADE`)* : conserve la photographie exacte et auditable du dernier abandon exécuté (dotation avant/après, montant libéré, nombre de demandes/dépassements/retours annulés, dépassement éventuellement retaillé).
+- **`M_envelope_requests`** *(préfixe ID `fnr`)* : demandes de part de budget formulées par un sous-élément (`requesterType: 'task'`, `requesterId`, `amountCents`, `status`, `overrunId` optionnel pointant vers un dépassement déclenché).
+- **`M_envelope_overruns`** *(préfixe ID `fno`)* : dépassements de plafond (`amountCents`, `reason`: `'ventilation'` ou `'reglement'`, `status`, `requestId` optionnel, `periodKey`, `billingDate`, `billedAt`, `cancelledAt`).
+- **`M_envelope_returns`** *(préfixe ID `fnx`)* : promesses de retour financier attachées à un élément source (`sourceType: 'task'`, `sourceId`, `label`, `amountCents`, `cadence`, et trace scellée de déclenchement `createdEntryType`, `createdEntryId`, `triggeredAt`, `cancelledAt`).
+
+```mermaid
+erDiagram
+  M_envelopes ||--|| FN_envelope_rules : "regles metier 1-a-1 (CASCADE)"
+  M_envelopes ||--o| M_envelope_abandonments : "trace abandon 1-a-1 (CASCADE)"
+  M_envelopes ||--o{ M_envelope_requests : "demandes de part (fnr)"
+  M_envelopes ||--o{ M_envelope_overruns : "depassements (fno)"
+  M_envelopes ||--o{ M_envelope_returns : "retours promis (fnx)"
+  M_envelope_requests |o..o| M_envelope_overruns : "lien croise awaiting-life"
+  MP_core_projects ||--|| M_envelopes : "envelopeId unique 1-a-1"
+  MP_core_projects ||--o{ MP_tasks : "sous-elements (requesterId)"
+  MP_core_projects ||--o| MB_budgets : "budget standard associe"
+  MB_budgets ||--o{ MQ_operations : "flux reels & prevus"
+
+  M_envelopes {
+    text id PK
+    text targetType
+    text funderId
+    text fundingSource
+    bigint amountCents
+    date allocationDate
+    text status
+  }
+  FN_envelope_rules {
+    text parent_id PK
+    boolean taskFundingRequired
+    text taskCostMode
+    bigint hourlyRateCents
+    boolean essential
+  }
+  M_envelope_requests {
+    text id PK
+    text envelopeId FK
+    text overrunId FK
+    text requesterType
+    text requesterId
+    bigint amountCents
+    text status
+  }
+  M_envelope_overruns {
+    text id PK
+    text envelopeId FK
+    text requestId FK
+    bigint amountCents
+    text reason
+    text status
+    date billingDate
+  }
+  M_envelope_returns {
+    text id PK
+    text envelopeId FK
+    text sourceType
+    text sourceId
+    bigint amountCents
+    text cadence
+    text createdEntryId
+  }
+```
+
+## 7.3 Mécanismes de création, dotation, régime et cycle de vie d'une enveloppe
+
+### 7.3.1 Naissance d'une enveloppe : provisionnement automatique 1-à-1 vs création directe
+Une enveloppe peut naître selon deux chemins strictement encadrés par Object Management (`P2` : seul le module `financement` écrit dans `M_envelopes`) :
+1. **Provisionnement automatique 1-à-1 à la création d'un projet** (cas nominal dans RJS Forecast) : dès que `core.buildProject` crée un nouveau projet (hors racine du projet de vie), il appelle l'extension **`provisionProjectEnvelope`** déclarée par `budget/funding-fn-bridge.mjs`. Dans la **même transaction PostgreSQL atomique**, `financement.buildEnvelope` crée l'enveloppe (`status: 'active'`, `targetType: 'coreProject'`, `FN_envelope_rules` initialisé) et retourne `envelopeId` + `envelopeAmountCents` que `core` enregistre immédiatement sur `MP_core_projects`. Un projet et son enveloppe naissent donc ensemble, tout ou rien.
+2. **Création directe générique (`POST /api/financement/envelopes`)** : commande idempotente (`requestKey`) permettant de créer une enveloppe pour n'importe quel `targetType` enregistré dans `financementTargets` — préparant nativement l'ouverture à de futurs objets financés.
+
+```mermaid
+sequenceDiagram
+  actor U as Utilisateur
+  participant CH as Goulet CHUB / BPM (N3)
+  participant CR as Module core (N1)
+  participant BR as Pont budget/funding-fn-bridge (N2)
+  participant FN as Module financement FN_ (N2)
+  participant PG as PostgreSQL (M8 + FN_ + MP_ + MB_)
+
+  U->>CH: Crée un projet financé (titre, montant 1 200 €, source cycle)
+  CH->>CR: buildProject(tx, input, options) — Transaction unique BEGIN
+  CR->>BR: Extension provisionProjectEnvelope(tx, options)
+  BR->>FN: buildEnvelope(tx, targetType='coreProject', amount=1200, source='cycle')
+  FN->>PG: INSERT M_envelopes (env_...) + INSERT FN_envelope_rules (1-à-1)
+  FN->>BR: Callback syncEnvelope(tx, env)
+  BR-->>CR: Retourne envelopeId + envelopeAmountCents
+  CR->>PG: INSERT MP_core_projects (avec envelopeId & envelopeAmountCents)
+  CH->>PG: INSERT MB_budgets (role='standard', coreProjectId, parentBudgetId)
+  PG-->>U: COMMIT atomique · Projet, budget et enveloppe prêts ensemble
+```
+
+### 7.3.2 Hors régime vs En régime (`M_FUNC_enveloppe_active`) et états de santé
+Une distinction fondamentale structure tout le module `FN_` :
+- **Enveloppe hors régime (`regime = false`, `state = 'unallocated'`)** : créée sans montant attribué (`amountCents IS NULL` ou `allocationDate IS NULL`). Un projet peut ainsi exister et s'organiser librement avant d'être financé. **Règle d'or** : il est strictement interdit de poser une enveloppe à **`0 €`** (`409 FORBIDDEN_BY_RULE`) — soit l'enveloppe reste hors régime (`null`), soit elle reçoit un montant strictement positif.
+- **Enveloppe en régime (`regime = true`)** : dès qu'un montant `> 0` et une `allocationDate` sont posés (à la création ou plus tard via `updateEnvelope`), l'enveloppe active tous ses contrôles et calcule son **plafond effectif** : `ceilingCents = allocationCents + approvedOverrunCents`. PostgreSQL classe alors en permanence sa santé dans l'un de ces trois états :
+  - **`'ok'`** : aucun dépassement accordé en cours et dépenses engagées `<= ceilingCents` ;
+  - **`'at-risk'`** : les dépenses engagées (`engagedCents`, incluant les occurrences récurrentes de charges sur l'horizon réglé `seuil.horizon.engage` de 365 jours par défaut) dépassent le plafond ;
+  - **`'deficit'`** : au moins un dépassement autorisé (`approvedOverrunCents > 0`) n'est pas encore consolidé/facturé.
+
+### 7.3.3 Verrou de source de financement et 3 gardes plancher à la modification (`applyEnvelopeUpdate`)
+Lorsqu'une enveloppe active est modifiée, PostgreSQL (`PROC_FN_enveloppes`) protège quatre invariants inviolables avant le `COMMIT` :
+1. **Verrouillage irréversible de `fundingSource`** : une enveloppe peut basculer librement entre `'cycle'` et `'patrimoine'` tant qu'elle n'a réglé aucune charge. Dès que `regime = true` et `hasPaid = true` (premier règlement postérieur à `allocationDate`), `fundingSourceLocked` passe à `true` : la source est verrouillée définitivement (`409 FORBIDDEN_BY_RULE`).
+2. **Plancher des dépassements déjà facturés (`billedOverrunCents`)** : impossible de réduire `amountCents` sous la somme des dépassements déjà consolidés dans l'enveloppe.
+3. **Plancher des parts ventilées (`minAllocationForSharesCents`)** : après simulation sur le brouillon SQL, si `sharesOverCeilingCents > 0`, la baisse est refusée tant que les parts de tâches n'ont pas été réduites d'abord.
+4. **Plancher des dépenses réglées (`minAllocationForPaidCents`)** : si `paidOverCeilingCents > 0`, la baisse est refusée car l'argent a déjà été effectivement payé.
+
+### 7.3.4 Cycle d'état d'une enveloppe (`active` ↔ `abandoned` → `closed`)
+Toute enveloppe obéit à un graphe de transitions verrouillé dans `M_transitions` (`shared/produit/etats.mjs`) :
+- **`active` → `abandoned`** : déclenche le protocole chirurgical d'abandon (§7.7). L'enveloppe n'accepte plus d'écriture métier tant qu'elle reste abandonnée.
+- **`abandoned` → `active`** (`resumeEnvelope`) : **reprise réversible** qui réactive l'enveloppe, efface `abandonedAt`/`abandonReason`/`abandonment` et resynchronise la cible.
+- **`active` ou `abandoned` → `closed`** (`closeEnvelope`) : **transition terminale irréversible** (ex. fin de vie 1-à-1 d'un projet). Elle est **refusée** s'il subsiste le moindre dépassement `'approved'` non facturé ; sinon, elle annule automatiquement les demandes ouvertes, refuse l'éventuel dépassement `'pending'`, annule les retours non déclenchés et notifie `onEnvelopeClosed`.
+
+## 7.4 Ventilation sur les tâches, modes de coût et jauges (`PROC_FN_ventilations`)
+
+Une fois l'enveloppe en régime, son montant peut être **ventilé en parts** sur des sous-éléments (les tâches `MP_tasks.allocatedShareCents`). La somme des parts ne peut jamais dépasser le plafond effectif (`availableCents = ceilingCents - sharesCents`), et toute modification de part passe par `syncTaskShareAndGauge` qui relit directement `PROC_FN_ventilations` (lecture `fnVentilations`) pour maintenir à jour les **3 colonnes financières** de chaque tâche : `allocatedShareCents`, `effectiveSpentCents` et `budgetGaugeCents` (jauge signée non bornée : `part - payé`).
+
+De plus, `FN_envelope_rules` gouverne finement la manière dont le temps de travail se traduit en consommation budgétaire via deux modes traduits par `M_EXT_T_enveloppeProjet` :
+- **Mode `'time-left'` (*Temps restant* — moteur `'remaining'`, mode par défaut)** : valorise la part restante à proportion des heures restantes par rapport aux heures prévues (`@formule(financement.resteSelonLeTemps)`), et calcule la valeur du temps consommé ainsi que l'équivalent heures des achats réels.
+- **Mode `'time-spent'` (*Temps passé* — moteur `'spent'`)** : calcule le coût du temps passé directement en multipliant `spentHours` par `FN_envelope_rules.hourlyRateCents` (`@formule(financement.coutDuTempsPasse)`).
+
+Enfin, pour empêcher qu'une tâche financée ne quitte son enveloppe en cassant la comptabilité, la garde déclarative **`M_EXT_G_DeplacementTacheFinancee`** bloque toute tentative de changer le `projectId` d'une tâche qui porte un financement.
+
+## 7.5 Demandes de part, Dépassements, bascule `awaiting-life` et Facturation
+
+C'est ici que réside le cœur décisionnel de `FN_` : la séparation rigoureuse entre **le niveau projet** (qui arbitre ses parts dans son plafond) et **le niveau projet de vie** (qui seul a le pouvoir d'accorder un dépassement de plafond).
+
+### 7.5.1 Création et arbitrage d'une demande de part (`M_envelope_requests`)
+- **Règle d'unicité** : un sous-élément `(requesterType, requesterId)` ne peut avoir **qu'une seule demande ouverte à la fois** sur une enveloppe (`UNIQUENESS_VIOLATION`, contrôlé aussi par la sonde `FN-01`).
+- **Création (`createRequest`)** : la demande naît au statut **`'pending'`** (*À valider par le projet*).
+- **Décision (`decideRequest`)** :
+  - Si **`refuse`** ou **`cancel`** : la demande passe à `'refused'` ou `'cancelled'` (terminaux) ; si elle était déjà liée à un dépassement `'pending'`, celui-ci est refusé dans la même transaction.
+  - Si **`approve`** : `FN_` interroge PostgreSQL (`PROC_FN_ventilations.requestOverCeilingCents`) pour mesurer si la demande tient dans le plafond effectif :
+    - **Cas A — Ça tient (`requestOverCeilingCents <= 0`)** : la demande passe immédiatement à **`'approved'`**, et le callback **`onRequestApproved`** attribue la part et recalcule la jauge de la tâche dans la même transaction.
+    - **Cas B — Ça déborde (`requestOverCeilingCents > 0`)** : la demande **ne peut pas être accordée seule par le projet**. `FN_` crée automatiquement un dépassement lié dans `M_envelope_overruns` (`reason: 'ventilation'`, `amountCents = requestOverCeilingCents`, `status: 'pending'`), renseigne `request.overrunId`, et bascule la demande au statut **`'awaiting-life'`** (*Autorisation du budget du projet de vie attendue*).
+
+### 7.5.2 Arbitrage d'un dépassement (`M_envelope_overruns`) et réexamen automatique
+Un dépassement peut naître soit automatiquement depuis une demande qui déborde (`reason: 'ventilation'`), soit directement lors d'une dépense ou d'une demande explicite (`createOverrun`, `reason: 'reglement'` ou `'ventilation'`, impossible hors régime). **Règle d'unicité absolue** : une enveloppe ne peut avoir **qu'un seul dépassement `'pending'` à la fois** (`assertNoPendingOverrun`).
+
+Lors de l'arbitrage par le budget de vie (`decideOverrun`) :
+- **Si refusé (`'refused'`) ou annulé (`'cancelled'`)** : toute demande liée en `'awaiting-life'` prend immédiatement le même statut terminal.
+- **Si autorisé (`'approved'`)** :
+  1. `approvalPatch` interroge l'extension **`financementPeriod`** pour fixer `billingDate = period.end` et `periodKey = period.key`. Le plafond effectif de l'enveloppe augmente immédiatement (`ceilingCents = allocationCents + approvedOverrunCents`) et son état passe à `'deficit'` (moyens réservés, pas encore facturés).
+  2. Si une demande attendait en `'awaiting-life'`, PostgreSQL réévalue instantanément `requestTopUpOverCeilingCents` :
+     - Si **`<= 0`** : la demande passe automatiquement à **`'approved'`** et `onRequestApproved` met à jour la tâche !
+     - Si **`> 0`** (cas rare où la ventilation d'autres tâches a bougé entre la création du dépassement et son approbation) : `FN_` protège le plafond en repassant proprement la demande à **`'pending'`** (`overrunId = null`) et retourne un message `notice` expliquant exactement combien il manque encore.
+
+### 7.5.3 Consolidation / Facturation à échéance (`billOverruns`)
+Un dépassement `'approved'` est une autorisation temporaire rattachée à une échéance (`billingDate`, fin du cycle courant). Tant qu'il n'est pas facturé, il remonte dans `M_EXT_0_points` (branche 2) lors de la clôture du cycle.
+
+Dès que `billingDate <= today` (ou sans date de blocage), **`billOverruns`** exécute la consolidation atomique :
+1. Relit depuis PostgreSQL `allocationAfterBillingCents = rawAmountCents + billableOverrunCents` ;
+2. Met à jour `M_envelopes.amountCents` avec ce nouveau montant consolidé et notifie `syncEnvelope` ;
+3. Passe chaque dépassement concerné au statut terminal **`'billed'`** (`billedAt = today`).
+
+```mermaid
+flowchart TB
+  START(["Demande de part créée\nM_envelope_requests · status = pending"]) --> DEC_R{"Décision sur la demande\n(decideRequest)"}
+
+  DEC_R -->|"refuse / cancel"| R_END["Demande : refused ou cancelled\n(si overrun pending lié → refused)"]
+  DEC_R -->|"approve"| CHK_PLAF{"SQL PROC_FN_ventilations :\nrequestOverCeilingCents ≤ 0 ?"}
+
+  CHK_PLAF -->|"Oui (tient dans le plafond)"| R_OK["Demande : approved\n→ Callback onRequestApproved\n→ MAJ MP_tasks (part + jauge)"]
+  CHK_PLAF -->|"Non (déborde de X €)"| WAIT["Création auto M_envelope_overruns\n(reason=ventilation, status=pending, amount=X €)\nDemande passe à : awaiting-life"]
+
+  OVR_DIR(["Ou dépassement direct\n(reason=reglement / ventilation)\nstatus = pending"]) --> DEC_O
+  WAIT --> DEC_O{"Arbitrage Projet de vie\n(decideOverrun)"}
+
+  DEC_O -->|"refuse / cancel"| O_NO["Overrun : refused / cancelled\n→ Demande awaiting-life liée :\nrefused / cancelled"]
+  DEC_O -->|"approve"| O_OK["Overrun : approved\nbillingDate = fin du cycle (financementPeriod)\nPlafond grimpe : allocation + approvedOverrun"]
+
+  O_OK --> RECHK{"Si demande awaiting-life liée :\nrequestTopUpOverCeilingCents ≤ 0 ?"}
+  RECHK -->|"Oui"| R_OK2["Demande → approved\n→ Callback onRequestApproved"]
+  RECHK -->|"Non (ventilation modifiée)"| R_BACK["Demande → retour à pending (overrunId=null)\n+ notice explicative"]
+
+  O_OK --> BILL{"Échéance atteinte :\nbillingDate ≤ today\n(billOverruns / Clôture)"}
+  BILL --> BILLED["Overrun → billed (terminal)\nM_envelopes.amountCents += billableOverrunCents\n→ Callback syncEnvelope"]
+```
+
+## 7.6 Retours programmés (`M_envelope_returns`) et déclenchement automatique sur tâche terminée
+
+Un projet financé ne consomme pas seulement de l'argent : l'achèvement d'une tâche peut aussi **générer un retour financier au profit du budget de vie parent** (vente d'un bien, subvention reçue à la livraison, loyer mensuel démarrant à la fin des travaux).
+
+Le cycle complet d'un retour programmé comporte trois temps :
+1. **Paramétrage (`setReturn`)** : une promesse de retour par `(envelopeId, sourceType, sourceId)` dans `M_envelope_returns`, avec son `label`, son `amountCents > 0` et sa **`cadence`** (`'once'` ponctuel, ou `'weekly'` / `'monthly'` / `'yearly'`). Passer `amount: null` annule proprement le retour (`cancelledAt = today`) tant qu'il n'a pas encore été déclenché.
+2. **Déclenchement automatique dans la même transaction** : dès qu'une tâche passe au statut **`'done'`**, le hook déclaratif **`M_EXT_H_RetourTacheTerminee`** (ou un appel explicite `POST /api/financement/returns/:id/trigger`) invoque le callback **`onReturnTriggered`** de l'adaptateur `coreProject` :
+   - Si `cadence === 'once'` : crée un mouvement de revenu planifié (`MQ_operations`, `direction: 'income'`) dans le budget parent (`parentBudgetId`), classé sur `std:autresRevenus` ;
+   - Si `cadence` est récurrente : crée une récurrence de revenu (`MB_recurrences`) démarrant à la date du jour dans le budget parent.
+3. **Scellement anti-doublon définitif** : `FN_` inscrit `createdEntryType`, `createdEntryId` et `triggeredAt` sur `M_envelope_returns`. Une fois déclenché (`isTriggeredReturn`), le retour devient **strictement immuable** : impossible de le modifier, de le supprimer ou de le déclencher une seconde fois.
+
+```mermaid
+sequenceDiagram
+  actor U as Utilisateur
+  participant CR as Module core (MP_tasks)
+  participant HK as Hook M_EXT_H_RetourTacheTerminee
+  participant FN as Module financement (M_envelope_returns)
+  participant BR as Adaptateur budget (onReturnTriggered)
+  participant PG as PostgreSQL (MQ_ / MB_ / M8)
+
+  U->>CR: Passe la tâche à status = 'done' (Transaction unique BEGIN)
+  CR->>HK: OM déclenche le hook post-mutation dans la portée P1
+  HK->>FN: Vérifie l'existence d'un retour actif non déclenché pour (envelopeId, taskId)
+  FN->>BR: Appelle adapter.onReturnTriggered(tx, envelope, ret)
+  alt cadence = 'once' (ponctuel)
+    BR->>PG: INSERT MQ_operations (income, planned, budgetId=parentBudgetId)
+  else cadence = 'weekly' | 'monthly' | 'yearly'
+    BR->>PG: INSERT MB_recurrences (income, firstDate=today, budgetId=parentBudgetId)
+  end
+  BR-->>FN: Retourne createdEntryType + createdEntryId + effet utilisateur
+  FN->>PG: UPDATE M_envelope_returns (createdEntryType, createdEntryId, triggeredAt)
+  Note over FN,PG: Retour désormais scellé (immuable · 0 risque de doublon)
+  PG-->>U: COMMIT atomique · Tâche terminée + Revenu créé au budget de vie
+```
+
+## 7.7 Le protocole d'abandon d'enveloppe (`FUNC_FN_abandon` & `abandonEnvelope`)
+
+Abandonner un projet en cours de route est l'une des opérations comptables les plus délicates d'un outil de prévision : le projet a peut-être déjà dépensé 350 € sur une enveloppe de 1 000 €, accumulé deux dépassements autorisés de 100 € et 200 €, ouvert une demande de part et programmé un retour. Comment rendre au budget de vie **exactement l'argent non consommé** sans jamais casser ce qui a déjà été payé ni ce qui a déjà été facturé ?
+
+`FN_` résout ce problème de manière **100 % déterministe en base de données** avant toute écriture :
+1. **Planification SQL exacte (`PROC_FN_enveloppes` + `FUNC_FN_abandon`)** :
+   - Calcule la dotation minimale conservée après abandon (`allocationAfterAbandonCents`, via `@formule(financement.enveloppeApresAbandon)`) ;
+   - Calcule le besoin résiduel éventuel à couvrir par des dépassements (`abandonNeedCents = greatest(0, paidCents - allocationAfterAbandonCents)`) et le montant total libéré (`releasedByAbandonCents`) ;
+   - Trie tous les dépassements `'approved'` par ordre chronologique strict (`coalesce(decidedAt, requestedAt), createdAt`) et attribue à chacun l'une de ces **3 décisions mathématiques** :
+     - **`kept`** : conservé intégralement car nécessaire pour couvrir les paiements déjà effectués ;
+     - **`trimmed`** : retaillé exactement au centime près (`keptCents`) s'il chevauche la frontière de `abandonNeedCents` ;
+     - **`cancelled`** : annulé intégralement car devenu inutile après arrêt du projet.
+2. **Exécution atomique en 7 gestes synchronisés (`abandonEnvelope` via `M_EXT_L_muter`)** : dans une seule transaction `REPEATABLE READ`, `FN_` annule les demandes ouvertes (`cancelled`), refuse les dépassements `'pending'` (`refused`), annule les dépassements excédentaires (`cancelled`), retaille l'éventuel dépassement pivot (`amountCents = trimmed.amountCents`), annule les retours non encore déclenchés (`cancelledAt = today`), ramène `M_envelopes.amountCents` à `allocationAfterCents` avec `status = 'abandoned'` et sauvegarde l'aperçu complet dans `M_envelope_abandonments`, puis notifie `syncEnvelope` et `onEnvelopeAbandoned`.
+
+```mermaid
+flowchart LR
+  IN["Demande d'abandon\n(abandonEnvelope)"] --> SQL["1 · Calcul SQL déterministe\nPROC_FN_enveloppes + FUNC_FN_abandon\n(tri chronologique des overruns approved)"]
+  SQL --> PLAN["Plan d'abandon exact :\n• allocationAfterCents & releasedCents\n• Overruns : kept / trimmed / cancelled\n• Demandes ouvertes & retours à annuler"]
+  PLAN --> TX1["2 · Nettoyage enfants FN_\n• Demandes ouvertes → cancelled\n• Overrun pending → refused\n• Overruns excédentaires → cancelled\n• Overrun pivot → retaillé (keptCents)\n• Retours non déclenchés → cancelledAt"]
+  TX1 --> TX2["3 · Bascule enveloppe\nM_envelopes : status='abandoned'\namountCents = allocationAfterCents\n+ trace dans M_envelope_abandonments"]
+  TX2 --> TX3["4 · Callbacks cible (P2)\nsyncEnvelope + onEnvelopeAbandoned\n→ COMMIT atomique (tout ou rien)"]
+```
+
+## 7.8 Les 4 moteurs de calcul SQL `PROC_FN_*`, caches `FN_res_*` et sonde `FN-01`
+
+Le fichier `base-de-donnees/objets/10-financement-fn.sql` illustre parfaitement la pureté de la Transmission Générale : **il ne contient aucune mention directe des tables `MP_`, `MB_` ou `MQ_`**. Il consomme exclusivement les primitives moteur `M8` (`M_EXT_2_enveloppes`, `M_FUNC_enveloppe_flux`), le bus d'admission `M_EXT_0_elements`, la table détail `FN_envelope_rules`, les tables `M_envelope_*` et les formules pré-compilées `@formule(financement.*)` de `M4`.
+
+Quatre procédures auto-générées (enregistrées par `M_PROC_declarer_procedure`, ouvertes en un seul lot 2-RTT `PROC_FN_lot` et invalidées en O(1) via `M_versions`) fournissent 100 % des chiffres de financement du site :
+1. **`PROC_FN_enveloppes` → `FN_res_enveloppes` (lecture `fnEnveloppes`)** : **39 colonnes** par enveloppe (régime, source, `fundingSourceLocked`, dotation initiale, dépassements accordés/facturés, plafond, parts, disponible, engagé, payé, reste, à payer, non engagé, demandes en attente, état `'unallocated'|'ok'|'at-risk'|'deficit'`, et les **12 gardes de commande** utilisées par `builders.mjs`, `decisions.mjs` et `abandonPlanOf`).
+2. **`PROC_FN_ventilations` → `FN_res_ventilations` (lecture `fnVentilations`)** : **33 colonnes** par couple `(envelopeId, requesterId)` — part, engagé, payé, ouvert, sans fin, mode de coût `'time-left'`/`'time-spent'`, coût du temps passé, pourcentages temps/achats, équivalent heures achats, jauge calculée (`computedGaugeCents`), et les deux gardes de sur-plafond (`requestOverCeilingCents`, `requestTopUpOverCeilingCents`).
+3. **`PROC_FN_abandon` → `FN_res_abandon` (lecture `fnAbandon`)** : plan chronologique `kept / trimmed / cancelled / keptCents` pour chaque dépassement autorisé de chaque enveloppe en régime.
+4. **`PROC_FN_reglements` → `FN_res_reglements` (lecture `fnReglements`)** : vue au niveau de chaque règlement réel (`operationId`) pour contrôler en direct si un paiement dépasse la part de sa tâche (`overShareCents`), nécessite un dépassement (`grantOverrunCents`) ou franchit le plafond de l'enveloppe (`overCeilingCents`).
+
+En complément, la **sonde d'intégrité permanente `FN-01`** (`api/src/modules/financement/index.mjs`) vérifie en continu quatre invariants sur toutes les enveloppes d'une base : cohérence exacte entre `status = 'abandoned'` et `abandonedAt`, unicité d'au plus un dépassement `'pending'` par enveloppe, unicité d'au plus une demande ouverte par `(requesterType, requesterId)`, et cohérence bidirectionnelle de chaque lien croisé `request.overrunId ↔ overrun.requestId`.
+
+```mermaid
+flowchart LR
+  subgraph ENT["ENTRÉES NEUTRES (Étage 0 · 0 fuite MP_/MB_/MQ_)"]
+    E0["M_EXT_0_mouvements\nM_EXT_0_series\nM_EXT_0_liens_enveloppes\nM_EXT_0_elements"]
+    MT["Tables M8 + FN_\nM_envelopes* + FN_envelope_rules"]
+  end
+
+  subgraph M8["MOTEUR FORECAST M8"]
+    MF["M_FUNC_enveloppe_flux\nM_EXT_2_enveloppes"]
+  end
+
+  subgraph PFN["4 PROCÉDURES PRÉ-COMPILÉES FN_ (10-financement-fn.sql · @formule)"]
+    P1["PROC_FN_enveloppes\n→ FN_res_enveloppes (39 col.)"]
+    P2["PROC_FN_ventilations\n→ FN_res_ventilations (33 col.)"]
+    P3["PROC_FN_abandon\n→ FN_res_abandon (6 col.)"]
+    P4["PROC_FN_reglements\n→ FN_res_reglements (16 col.)"]
+  end
+
+  subgraph OUT["CONSOMMATEURS & GARDE-FOUS"]
+    API["15 routes /api/financement/*\nCommandes & gardes JS (0 calcul JS)"]
+    CONS["Projets (MP_), Budget (MB_),\nClôture (CL_) & BPM (N3)"]
+    CHK["Sonde d'intégrité FN-01\n+ Invalidation O(1) M_versions"]
+  end
+
+  E0 & MT --> MF
+  MF & MT --> P1
+  P1 & E0 & MT --> P2
+  P1 & MT --> P3
+  P1 & E0 --> P4
+  P1 & P2 & P3 & P4 --> API --> CONS
+  API -.-> CHK
+```
+
+## 7.9 Trajectoire d'évolution : de `FN_` middleware de financement vers un futur moteur autonome (financement → facturation)
+
+Parce que `FN_` est déjà rigoureusement isolé en deux étages (`M8` générique en bas, `FN_` spécialisé au-dessus), qu'il ne possède aucune dépendance vers `MP_`/`MB_`/`MQ_`/`PT_`/`CL_` et qu'il expose ses propres 15 routes `/api/financement/*`, son avenir est totalement ouvert :
+- **Aujourd'hui** : vivre dans le socle en middleware `N2` offre la performance absolue (0 latence réseau, même transaction `REPEATABLE READ` entre une dépense, sa jauge de tâche et son contrôle de dépassement).
+- **Demain (si `FN_` grandit vers la facturation complète)** : devis, bons de commande, factures légales numérotées séquentiellement, TVA, tiers/clients externes ou multi-consommateurs indépendants pourront amener à **extraire `FN_` dans son propre environnement autonome**. Grâce aux contrats déjà en place (`M_EXT_2_enveloppes`, `financementTargets`, `financementPeriod`, `M_EXT_T_enveloppe`), le Moteur Orienté Forecast conservera sa primitive `M8` intacte, tandis que le futur **Moteur de Financement / Facturation `FN_`** pourra déployer son propre cycle de vie sans remettre en cause le reste de RJS Forecast.
+
+---
+
 # Annexes
 
 ## Annexe A — Cartographie des Deux Moteurs (`Moteur Général M1–M5` & `Moteur Orienté Forecast M6–M10`)
@@ -462,3 +1192,22 @@ Pour que cette architecture tienne dans la durée sans jamais se fissurer, le **
 | 7 | Cycles → Patrimoine | Résultat capitalisé | `CLOTURE.FINALISER` → `PT_capitalizations` |
 | 8 | Patrimoine → Budget | Épargne visée | `VISION.MODIFIER`, `PILOTAGE.DIRECTIVES.LIRE`, `OBJECTIFS.PROVISIONS.LIRE` |
 | 9 | Patrimoine → Projets | Financement hors cycle | `PROJETS.CREER` (`fundingSource:'patrimoine'`), `projets.prelevementsPatrimoine` |
+
+## Annexe F — Typologie comparée des 4 Zones techniques & Grille d'homologation d'une nouvelle zone
+
+| Zone | Préfixe | Ordre | Type architectural | Strate | Tables souveraines | Partitionnement | Extraction / Évolution |
+| --- | :-: | :-: | --- | :-: | --- | --- | --- |
+| **Moteur** | `M_` | 70 | Cœur Moteur (Général + Forecast) | `S1/S2` (`N-1`) | 26 tables infra + 10 collections génériques (`M_*`) | Mixte (catalogue global + `user_id`) | Déjà extractible boîte noire (`M_ENGINE_VERSION = 3.0.0`) |
+| **Financement** | `FN_` | 80 | Proto-moteur métier transverse | `N2` | `FN_envelope_rules` + 4 caches `FN_res_*` (adossé à `M8`) | Par `user_id` (`P5`) | Candidat naturel à extraction (financement → facturation) |
+| **Réglages** | `REG_` | 90 | Gouvernance & pilotage à chaud | `N0` | 4 système pur (`REG_parameters`, `REG_settings_*`) + `REG_profile_parameters` | 4 `PURE_SYSTEM` (`NULL`) + 1 profil | Reste au cœur du poste de commande du socle |
+| **Système** | `SY_` | 99 | Infrastructure identité & fiabilité | `N0` | `SY_users`, `SY_credentials`, `SY_revoked_sessions`, `SY_creation_requests` | Par `user_id` + sécurité globale | Socle vital minimal (zone de repli par défaut) |
+
+## Annexe G — Référentiel synthétique du module Moteur de Financement (`FN_`)
+
+| Dimension | Identifiants exacts dans le socle | Rôle / Règle clé |
+| --- | --- | --- |
+| **Tables `M8` + `FN_`** | `M_envelopes` (`env`), `FN_envelope_rules` (1-à-1), `M_envelope_abandonments` (1-à-1), `M_envelope_requests` (`fnr`), `M_envelope_overruns` (`fno`), `M_envelope_returns` (`fnx`) | Stockage générique dans `M8`, règles tâches/horaires dans `FN_` (`ON DELETE CASCADE`) |
+| **4 Procédures & Caches SQL** | `PROC_FN_enveloppes` (`FN_res_enveloppes`, 39 col.), `PROC_FN_ventilations` (`FN_res_ventilations`, 33 col.), `PROC_FN_abandon` (`FN_res_abandon`, 6 col.), `PROC_FN_reglements` (`FN_res_reglements`, 16 col.) + `PROC_FN_lot` | 0 référence `MP_`/`MB_`/`MQ_` ; pré-compilées `@formule(financement.*)` ; invalidation O(1) `M_versions` |
+| **États & Transitions (`M_transitions`)** | Enveloppe : `active ↔ abandoned → closed` · Demande : `pending → approved / awaiting-life / refused / cancelled` ; `awaiting-life → approved / pending / refused / cancelled` · Dépassement : `pending → approved / refused / cancelled` ; `approved → billed / cancelled` | `closed`, `approved` (demande), `billed`, `refused`, `cancelled` sont terminaux |
+| **Inversion de contrôle & Extensions** | `financementTargets` (`coreProject` : `resolveTarget`, `syncEnvelope`, `onRequestApproved`, `onReturnTriggered`, `onEnvelopeAbandoned`, `onEnvelopeClosed`), `financementPeriod`, `provisionProjectEnvelope`, `M_EXT_T_enveloppeProjet`, `M_EXT_H_RetourTacheTerminee`, `M_EXT_G_DeplacementTacheFinancee` | `dependsOn: ['users']` uniquement — 0 dépendance statique vers les consommateurs |
+| **15 Routes HTTP `/api/financement/*`** | `GET /targets` · `GET/POST /envelopes` · `GET/PUT /envelopes/:id` · `POST /envelopes/:id/{abandon,resume,close}` · `POST /envelopes/:id/requests` · `POST /requests/:id/decide` · `POST /envelopes/:id/overruns` · `POST /overruns/:id/decide` · `POST /overruns/bill` · `PUT /envelopes/:id/returns` · `POST /returns/:id/trigger` | Façade additive générique pour tout `targetType` + sonde d'intégrité permanente **`FN-01`** |
