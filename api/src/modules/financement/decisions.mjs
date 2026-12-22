@@ -59,7 +59,9 @@ export function createDecisions(socle, { ownedEnvelope, approvalPatch, builders:
     await om.M_EXT_L_muter('decideEnvelopeRequest', ctx, input, {
       kind: 'envelopeRequest',
       id,
-      expectedRevision: true,
+      expectedRevision: (inp) => expectedRevisionOf(
+        inp.expectedRevision !== undefined ? inp : { expectedRevision: inp.expectedRevisions?.[id] },
+      ),
       fields: (tx, req) => {
         env = ownedEnvelope(tx.draft, tx.userId, req.envelopeId);
         if (!isOpenRequest(req)) fail('FORBIDDEN_BY_RULE', 'Cette demande est déjà traitée.', { requestId: id, status: req.status });
@@ -71,7 +73,8 @@ export function createDecisions(socle, { ownedEnvelope, approvalPatch, builders:
           return { status: decision === 'cancel' ? 'cancelled' : 'refused', decidedAt: now };
         }
         if (!isRequestPending(req)) fail('FORBIDDEN_BY_RULE', 'Le dépassement lié doit d’abord recevoir une décision.', { requestId: id, overrunId: req.overrunId });
-        if ('expectedEnvelopeRevision' in input) om.checkRevision(env, expectedRevisionOf({ expectedRevision: input.expectedEnvelopeRevision }));
+        const envRev = 'expectedEnvelopeRevision' in input ? input.expectedEnvelopeRevision : input.expectedRevisions?.[env.id];
+        if (envRev !== undefined) om.checkRevision(env, expectedRevisionOf({ expectedRevision: envRev }));
         if (!inEnvelopeRegime(env)) fail('FORBIDDEN_BY_RULE', 'Attribuez d’abord un montant à cette enveloppe avant d’accorder une demande.', { envelopeId: env.id });
         const over = ventilationOf(tx.draft, env.id, req.requesterId)?.requestOverCeilingCents ?? 0;
         if (over <= 0) { approvedNow = true; return { status: 'approved', decidedAt: now }; }
@@ -164,44 +167,50 @@ export function createDecisions(socle, { ownedEnvelope, approvalPatch, builders:
   async function billOverruns(ctx, input = {}) {
     const touched = new Set();
     let billedIds = [];
-    await om.command('billEnvelopeOverruns', ctx, input, (tx) => {
-      const now = today();
-      const targetEnvelopeId = optionalIdentifier('envelopeId', input.envelopeId);
-      if (targetEnvelopeId) ownedEnvelope(tx.draft, tx.userId, targetEnvelopeId, { allowInactive: true });
-      const approved = om.list(
-        tx.draft,
-        'envelopeOverrun',
-        (o) => o.userId === tx.userId && isOverrunApproved(o) && (!targetEnvelopeId || o.envelopeId === targetEnvelopeId),
-      );
-      const billable = approved.filter((o) => !o.billingDate || o.billingDate <= now);
-      if (!billable.length) {
-        const next = approved.map((o) => o.billingDate).filter(Boolean).sort()[0] ?? null;
-        fail(
-          'FORBIDDEN_BY_RULE',
-          next
-            ? `Les dépassements autorisés seront facturables le ${formatDate(next)} : rien à facturer avant.`
-            : 'Aucun dépassement autorisé à facturer.',
-          { nextBillingDate: next },
+    const r = await om.command(
+      'billEnvelopeOverruns',
+      ctx,
+      input,
+      (tx) => {
+        const now = today();
+        const targetEnvelopeId = optionalIdentifier('envelopeId', input.envelopeId);
+        if (targetEnvelopeId) ownedEnvelope(tx.draft, tx.userId, targetEnvelopeId, { allowInactive: true });
+        const approved = om.list(
+          tx.draft,
+          'envelopeOverrun',
+          (o) => o.userId === tx.userId && isOverrunApproved(o) && (!targetEnvelopeId || o.envelopeId === targetEnvelopeId),
         );
-      }
-      // Nouveau montant de chaque enveloppe (montant + dépassements facturables) : calculé par PostgreSQL.
-      const nextAmounts = new Map(
-        [...new Set(billable.map((o) => o.envelopeId))].map((envId) => [
-          envId,
-          envelopeFigures(tx.draft, om, om.get(tx.draft, 'envelope', envId)).guards.allocationAfterBillingCents,
-        ]),
-      );
-      for (const [envId, amountCents] of nextAmounts) {
-        const updated = om.update(tx, om.get(tx.draft, 'envelope', envId), { amountCents });
-        const adapter = targetAdapterOf(socle, updated.targetType);
-        adapter?.syncEnvelope?.(tx, updated, socle);
-        touched.add(envId);
-      }
-      for (const o of billable) om.update(tx, o, { status: 'billed', billedAt: now });
-      billedIds = billable.map((o) => o.id);
-      return { billed: billedIds, envelopeIds: [...touched] };
-    });
-    return { envelopeIds: [...touched], billedIds };
+        const billable = approved.filter((o) => !o.billingDate || o.billingDate <= now);
+        if (!billable.length) {
+          const next = approved.map((o) => o.billingDate).filter(Boolean).sort()[0] ?? null;
+          fail(
+            'FORBIDDEN_BY_RULE',
+            next
+              ? `Les dépassements autorisés seront facturables le ${formatDate(next)} : rien à facturer avant.`
+              : 'Aucun dépassement autorisé à facturer.',
+            { nextBillingDate: next },
+          );
+        }
+        // Nouveau montant de chaque enveloppe (montant + dépassements facturables) : calculé par PostgreSQL.
+        const nextAmounts = new Map(
+          [...new Set(billable.map((o) => o.envelopeId))].map((envId) => [
+            envId,
+            envelopeFigures(tx.draft, om, om.get(tx.draft, 'envelope', envId)).guards.allocationAfterBillingCents,
+          ]),
+        );
+        for (const [envId, amountCents] of nextAmounts) {
+          const updated = om.update(tx, om.get(tx.draft, 'envelope', envId), { amountCents });
+          const adapter = targetAdapterOf(socle, updated.targetType);
+          adapter?.syncEnvelope?.(tx, updated, socle);
+          touched.add(envId);
+        }
+        for (const o of billable) om.update(tx, o, { status: 'billed', billedAt: now });
+        billedIds = billable.map((o) => o.id);
+        return { billed: billedIds, envelopeIds: [...touched] };
+      },
+      { creation: Boolean(input?.requestKey) },
+    );
+    return { ...(r?.replayed !== undefined ? { replayed: r.replayed } : {}), envelopeIds: r?.envelopeIds ?? [...touched], billedIds: r?.billed ?? billedIds };
   }
 
   return { createRequest, decideRequest, createOverrun, decideOverrun, billOverruns };

@@ -2326,6 +2326,8 @@
    "unit": "centimes (EUR)"
   },
   "phase": "to_close",
+  "cycleLinkId": "cyc_017",
+  "cycleRevision": 1,
   "period": {
    "key": "2026-10",
    "label": "Octobre 2026",
@@ -2698,7 +2700,7 @@
        "verb": "Dépense payée saisie",
        "at": "2026-11-20T09:00:00.000Z",
        "source": "journal",
-       "objectId": "op_017",
+       "objectId": "op_018",
        "label": "Courses",
        "detail": "Alimentation · payée le 9 oct. 2026",
        "amountCents": 24000,
@@ -2706,7 +2708,7 @@
        "effect": "realized",
        "target": {
         "kind": "line",
-        "id": "op_017",
+        "id": "op_018",
         "coreProjectId": null
        },
        "count": 1,

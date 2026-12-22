@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 // Garde-fou statique CHUB (Central HUB) — vérifie sans ouvrir la base :
 //   1. Table statique `CHUB_INTERFACES` : IDs entiers strictement positifs (1..N), 1 seul 'standard', actif=false par défaut.
-//   2. Bijection 100 % entre `CHUB_CATALOGUE` et l'intégralité des routes de l'application BPM (N3), 0 doublon, 0 route morte.
+//   2. Bijection 100 % entre `CHUB_CATALOGUE` et l'intégralité des routes de TOUS les modules (N0→N3, 205 routes)
+//      + toutes les routes spéciales HTTP (`CHUB_ROUTES_HTTP`, 9 routes) : 0 doublon, 0 route non couverte, 0 cible morte,
+//      effet & transport explicites sur 100 % des entrées.
 //   3. Neutralité absolue de la coquille front (`web/src/app/chub/`, `web/src/app/core/chub-interface.ts`) :
 //      aucun nom d'interface codé en dur ni import direct depuis une interface métier.
 //
@@ -11,12 +13,15 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { createSocle } from '../api/src/moteur/m_index.mjs';
+import { CHUB_ROUTES_HTTP } from '../api/src/moteur/m_services/m_http.mjs';
 import { SOCLE_MODULES } from '../api/src/modules/index.mjs';
 import { CHUB_CATALOGUE } from '../api/src/produit/chub-catalogue.mjs';
 import { CHUB_INTERFACES, CHUB_STANDARD_INTERFACE_ID } from '../api/src/produit/chub-interfaces.mjs';
 
 const ROOT = resolve(import.meta.dirname, '..');
 const VERIFIER = process.argv.includes('--verifier');
+const EFFETS_VALIDES = new Set(['lecture', 'apercu', 'mutation', 'flux', 'telechargement']);
+const TRANSPORTS_VALIDES = new Set(['json', 'flux', 'telechargement']);
 
 function collectTsFiles(dir, out = []) {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
@@ -56,35 +61,64 @@ export async function auditerChub() {
     anomalies.push(`CHUB_INTERFACES : CHUB_STANDARD_INTERFACE_ID (${CHUB_STANDARD_INTERFACE_ID}) ≠ id standard (${standards[0].id}).`);
   }
 
-  // 2. Bijection 100 % entre CHUB_CATALOGUE et les routes déclarées sur le socle (dont 100 % des routes BPM N3).
+  // 2. Bijection 100 % entre CHUB_CATALOGUE et l'intégralité des routes de tous les modules + routes spéciales HTTP.
   const socle = await createSocle({ modules: SOCLE_MODULES, sansBase: true });
   let bpmRoutesCount = 0;
+  let moduleRoutesCount = 0;
+  const httpRoutesCount = CHUB_ROUTES_HTTP.length;
   try {
-    const allRoutes = new Set();
+    const allTargets = new Map();
     const bpmRoutes = new Set();
     for (const m of socle.registry.modules.values()) {
       for (const [method, path] of socle.routesOf(m)) {
         const key = `${method} ${path}`;
-        allRoutes.add(key);
+        allTargets.set(key, m.id);
+        moduleRoutesCount += 1;
         if (m.id === 'bpm') bpmRoutes.add(key);
       }
+    }
+    for (const r of CHUB_ROUTES_HTTP) {
+      allTargets.set(`${r.method} ${r.pattern}`, r.module);
     }
     bpmRoutesCount = bpmRoutes.size;
 
     const seenDemandes = new Set();
+    const coveredTargets = new Set();
+    const nonFixedRoutes = new Set();
     const catalogBpm = new Set();
+
     for (const entry of CHUB_CATALOGUE) {
       if (seenDemandes.has(entry.demande)) {
         anomalies.push(`CHUB_CATALOGUE : demande dupliquée (${entry.demande}).`);
       }
       seenDemandes.add(entry.demande);
+      if (!EFFETS_VALIDES.has(entry.effet)) {
+        anomalies.push(`CHUB_CATALOGUE : effet invalide pour ${entry.demande} (${entry.effet}).`);
+      }
+      if (!TRANSPORTS_VALIDES.has(entry.transport ?? 'json')) {
+        anomalies.push(`CHUB_CATALOGUE : transport invalide pour ${entry.demande} (${entry.transport}).`);
+      }
       const key = `${entry.methode} ${entry.route}`;
-      if (!allRoutes.has(key)) {
+      if (!allTargets.has(key)) {
         anomalies.push(`CHUB_CATALOGUE : route cible inexistante pour ${entry.demande} (${key}).`);
+      } else {
+        coveredTargets.add(key);
+      }
+      if (!entry.parametresFixes) {
+        if (nonFixedRoutes.has(key)) {
+          anomalies.push(`CHUB_CATALOGUE : route non spécialisée doublonnée (${key} pour ${entry.demande}).`);
+        }
+        nonFixedRoutes.add(key);
       }
       if (entry.acteur === 'bpm') {
         if (catalogBpm.has(key)) anomalies.push(`CHUB_CATALOGUE : route BPM doublonnée (${key}).`);
         catalogBpm.add(key);
+      }
+    }
+
+    for (const [key, mod] of allTargets) {
+      if (!coveredTargets.has(key)) {
+        anomalies.push(`CHUB_CATALOGUE : route non couverte [${mod}] (${key}).`);
       }
     }
     for (const key of bpmRoutes) {
@@ -120,6 +154,8 @@ export async function auditerChub() {
   return {
     interfaces: CHUB_INTERFACES.length,
     catalogue: CHUB_CATALOGUE.length,
+    moduleRoutes: moduleRoutesCount,
+    httpRoutes: httpRoutesCount,
     bpmRoutes: bpmRoutesCount,
     fichiersNeutres: neutralFiles.length,
     anomalies,
@@ -129,7 +165,7 @@ export async function auditerChub() {
 if (import.meta.url === `file://${process.argv[1]}`) {
   const bilan = await auditerChub();
   console.log(
-    `Contrôle CHUB : ${bilan.interfaces} interfaces (id 1..${bilan.interfaces}), ${bilan.catalogue} demandes catalogue (${bilan.bpmRoutes} routes BPM N3 en bijection), ${bilan.fichiersNeutres} fichiers neutres, ${bilan.anomalies.length} anomalie(s).`,
+    `Contrôle CHUB : ${bilan.interfaces} interfaces (id 1..${bilan.interfaces}), ${bilan.catalogue} demandes catalogue (${bilan.moduleRoutes} routes modules N0–N3 + ${bilan.httpRoutes} routes HTTP spéciales = 100 % couverts, dont ${bilan.bpmRoutes} BPM N3), ${bilan.fichiersNeutres} fichiers neutres, ${bilan.anomalies.length} anomalie(s).`,
   );
   if (bilan.anomalies.length) {
     for (const a of bilan.anomalies) console.error(`  - ${a}`);

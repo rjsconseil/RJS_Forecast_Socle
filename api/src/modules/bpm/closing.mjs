@@ -26,7 +26,7 @@ import { evaluerDiagnostic, texteDiagnostic } from './diagnostic.mjs';
 import { fail } from '../../moteur/m_erreurs.mjs';
 import { M_EXT_L_cloturer, M_EXT_L_reporter } from '../../moteur/m_cycles/m_cloture.mjs';
 import { objectsWith } from '../../moteur/m_stockage/m_index_memoire.mjs';
-import { text } from '../../moteur/m_validation.mjs';
+import { expectedRevisionOf, text } from '../../moteur/m_validation.mjs';
 import { addDays, costCenterIdOf, linkedProjectBudgets, OVERRUN_REASONS, periodByKey, standardCostCenterOf, today } from '../budget/api.mjs';
 import { isOverrunPending, isRequestPending } from '../financement/api.mjs';
 import { ETATS, PREDICATS_ETATS } from '../../../../shared/produit/etats.mjs';
@@ -178,6 +178,7 @@ export function createClosing(socle, h, reads) {
         blocking: false,
         lineKind: 'operation',
         operationId: o.id,
+        operationRevision: o.revision,
         recurrenceId: o.recurrenceId ?? null,
         occurrenceDate: o.occurrenceDate ?? null,
         revision: o.revision,
@@ -324,7 +325,7 @@ export function createClosing(socle, h, reads) {
   function journeyOf(state, userId, { full = true } = {}) {
     const s = pointsState(state, userId);
     if (s.phase === 'to_configure') {
-      return { phase: 'to_configure', period: null, next: null, percent: 0, done: 0, total: 0, counts: null, criteria: [], points: [], targets: [], lock: { enabled: s.lockEnabled, active: false, from: null, message: null }, closingMode: { active: false, message: null }, canClose: false, closing: null, impacts: null, actions: null, checks: null };
+      return { phase: 'to_configure', cycleLinkId: null, cycleRevision: null, period: null, next: null, percent: 0, done: 0, total: 0, counts: null, criteria: [], points: [], targets: [], lock: { enabled: s.lockEnabled, active: false, from: null, message: null }, closingMode: { active: false, message: null }, canClose: false, closing: null, impacts: null, actions: null, checks: null };
     }
     const { phase, period, next, points, cs, cycle } = s;
     const criteria = GROUPS.map((g) => {
@@ -353,6 +354,8 @@ export function createClosing(socle, h, reads) {
     const blocking = (checks?.items ?? []).filter((c) => c.level === 'blocking' && c.state === 'fail' && c.key !== 'points');
     return {
       phase,
+      cycleLinkId: cycle.id,
+      cycleRevision: cycle.revision,
       period: { key: period.key, label: period.label, start: period.start, end: period.end, status: period.status },
       next: { key: next.key, label: next.label, start: next.start, end: next.end },
       opensOn: addDays(period.end, 1),
@@ -449,6 +452,11 @@ export function createClosing(socle, h, reads) {
         kind: 'cycleLink',
         target: (tx) => h.cycleOf(tx.draft, h.compositionOf(tx.draft, tx.userId).id),
         fields: (tx, cycle) => {
+          // U3 : contrôle de concurrence explicite sur la liaison de cycle dès que expectedRevision / expectedRevisions est fourni.
+          if (input.expectedRevision !== undefined || input.expectedRevisions !== undefined) {
+            const rawRev = input.expectedRevision !== undefined ? input.expectedRevision : input.expectedRevisions?.[cycle.id];
+            om.checkRevision(cycle, expectedRevisionOf({ expectedRevision: rawRev }));
+          }
           const j = journeyOf(tx.draft, tx.userId, { full: false });
           openOnly(j);
           samePeriod(j, input.periodKey);

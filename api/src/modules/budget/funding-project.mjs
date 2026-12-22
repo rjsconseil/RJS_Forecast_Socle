@@ -102,35 +102,41 @@ export function createProjectCommands(socle, { lifeBudgetOf, standardOf, taskOf,
    */
   async function billOverruns(ctx, input = {}) {
     const touched = new Set();
-    await om.command('billProjectOverruns', ctx, input, (tx) => {
-      if (!lifeBudgetOf(tx.draft, tx.userId)) fail('NOT_FOUND', 'Budget « Projet de vie » à préparer.');
-      const now = today();
-      const targetEnvId = input.budgetId ? envelopeIdOf(tx.draft, om.owned(tx.draft, 'budget', input.budgetId, tx.userId)) : null;
-      const due = om
-        .list(tx.draft, 'envelopeOverrun', (x) => x.userId === tx.userId && isOverrunApproved(x) && (!targetEnvId || x.envelopeId === targetEnvId))
-        .filter((x) => Boolean(budgetOfEnvelope(tx.draft, x.envelopeId)));
-      const billable = due.filter((x) => !x.billingDate || x.billingDate <= now);
-      if (!billable.length) {
-        const next = due.map((x) => x.billingDate).filter(Boolean).sort()[0];
-        fail('FORBIDDEN_BY_RULE', next ? `Les dépassements autorisés seront facturables à la fin du cycle, le ${frDate(next)} : rien à facturer avant.` : 'Aucun dépassement autorisé à facturer.', { nextBillingDate: next ?? null });
-      }
-      // Enveloppe de chaque projet augmentée de ses dépassements facturables : calculée par PostgreSQL (fnEnveloppes).
-      const byBudget = new Map();
-      for (const x of billable) {
-        const b = budgetOfEnvelope(tx.draft, x.envelopeId);
-        if (b && !byBudget.has(b.id)) {
-          byBudget.set(b.id, { b, envId: x.envelopeId, amountCents: fundingFigures(tx.draft, b).guards.allocationAfterBillingCents });
+    const r = await om.command(
+      'billProjectOverruns',
+      ctx,
+      input,
+      (tx) => {
+        if (!lifeBudgetOf(tx.draft, tx.userId)) fail('NOT_FOUND', 'Budget « Projet de vie » à préparer.');
+        const now = today();
+        const targetEnvId = input.budgetId ? envelopeIdOf(tx.draft, om.owned(tx.draft, 'budget', input.budgetId, tx.userId)) : null;
+        const due = om
+          .list(tx.draft, 'envelopeOverrun', (x) => x.userId === tx.userId && isOverrunApproved(x) && (!targetEnvId || x.envelopeId === targetEnvId))
+          .filter((x) => Boolean(budgetOfEnvelope(tx.draft, x.envelopeId)));
+        const billable = due.filter((x) => !x.billingDate || x.billingDate <= now);
+        if (!billable.length) {
+          const next = due.map((x) => x.billingDate).filter(Boolean).sort()[0];
+          fail('FORBIDDEN_BY_RULE', next ? `Les dépassements autorisés seront facturables à la fin du cycle, le ${frDate(next)} : rien à facturer avant.` : 'Aucun dépassement autorisé à facturer.', { nextBillingDate: next ?? null });
         }
-      }
-      for (const { b, envId, amountCents } of byBudget.values()) {
-        socle.modules.financement.patchEnvelope(tx, envId, { amountCents });
-        om.update(tx, b, {});
-        touched.add(b.id);
-      }
-      for (const x of billable) socle.modules.financement.updateOverrun(tx, x.id, { status: 'billed', billedAt: now });
-      return { billed: billable.map((x) => x.id) };
-    });
-    return { budgetIds: [...touched] };
+        // Enveloppe de chaque projet augmentée de ses dépassements facturables : calculée par PostgreSQL (fnEnveloppes).
+        const byBudget = new Map();
+        for (const x of billable) {
+          const b = budgetOfEnvelope(tx.draft, x.envelopeId);
+          if (b && !byBudget.has(b.id)) {
+            byBudget.set(b.id, { b, envId: x.envelopeId, amountCents: fundingFigures(tx.draft, b).guards.allocationAfterBillingCents });
+          }
+        }
+        for (const { b, envId, amountCents } of byBudget.values()) {
+          socle.modules.financement.patchEnvelope(tx, envId, { amountCents });
+          om.update(tx, b, {});
+          touched.add(b.id);
+        }
+        for (const x of billable) socle.modules.financement.updateOverrun(tx, x.id, { status: 'billed', billedAt: now });
+        return { billed: billable.map((x) => x.id), budgetIds: [...touched] };
+      },
+      { creation: Boolean(input?.requestKey) },
+    );
+    return { ...(r?.replayed !== undefined ? { replayed: r.replayed } : {}), budgetIds: r?.budgetIds ?? [...touched], billedIds: r?.billed ?? [] };
   }
 
   /** Abandon d'un projet de la vie (voir `abandonPlan`) : une seule écriture atomique via M_EXT_L_muter. */

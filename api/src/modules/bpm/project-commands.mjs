@@ -142,6 +142,7 @@ export function createProjectCommands(socle, projectDetail) {
     const r = await funding().billOverruns(ctx, input);
     const state = socle.stateOf(ctx);
     return {
+      ...(r.replayed !== undefined ? { replayed: r.replayed } : {}),
       projects: r.budgetIds.map((id) => {
         const b = om.get(state, 'budget', id);
         const fig = projectBudget(state, b);

@@ -298,7 +298,15 @@ export function createRegisterReads(socle, h, kit) {
       ? om
           .list(state, 'operation', (o) => o.recurrenceId === rec.id && PREDICATS_ETATS.estMouvementAnnule(o.status) && o.cancelReason !== 'Définition supprimée')
           .sort((x, y) => x.occurrenceDate.localeCompare(y.occurrenceDate))
-          .map((o) => ({ operationId: o.id, occurrenceDate: o.occurrenceDate, plannedCents: o.amountCents, reason: o.cancelReason ?? null, revision: o.revision }))
+          .map((o) => ({
+            recurrenceId: rec.id,
+            operationId: o.id,
+            operationRevision: o.revision,
+            occurrenceDate: o.occurrenceDate,
+            plannedCents: o.amountCents,
+            reason: o.cancelReason ?? null,
+            revision: o.revision,
+          }))
       : [];
     const settlements = rec
       ? om

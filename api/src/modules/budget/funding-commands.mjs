@@ -147,7 +147,9 @@ export function createFunding(socle, { lifeBudgetOf }) {
   async function decideTaskBudget(ctx, id, input = {}) {
     await om.command('decideTaskBudget', ctx, input, (tx) => {
       const x = om.owned(tx.draft, 'envelopeRequest', id, tx.userId);
-      om.checkRevision(x, expectedRevisionOf(input));
+      // U5 : accepte la carte homogène expectedRevisions tout en conservant expectedRevision / expectedBudgetRevision.
+      const reqRev = input.expectedRevision !== undefined ? input.expectedRevision : input.expectedRevisions?.[x.id];
+      om.checkRevision(x, expectedRevisionOf({ expectedRevision: reqRev }));
       const bRef = budgetOfEnvelope(tx.draft, x.envelopeId);
       if (!bRef) fail('INCOMPATIBLE_REFERENCE', 'Cette demande n’est reliée à aucun projet de votre budget de vie.');
       const b = standardOf(tx.draft, tx.userId, bRef.id);
@@ -165,7 +167,8 @@ export function createFunding(socle, { lifeBudgetOf }) {
         return { requestId: id };
       }
       if (!isRequestPending(x)) fail('FORBIDDEN_BY_RULE', 'Le budget du projet de vie doit d’abord décider du dépassement.');
-      om.checkRevision(b, expectedRevisionOf({ expectedRevision: input.expectedBudgetRevision }));
+      const budgetRev = input.expectedBudgetRevision !== undefined ? input.expectedBudgetRevision : input.expectedRevisions?.[b.id];
+      om.checkRevision(b, expectedRevisionOf({ expectedRevision: budgetRev }));
       if (!inRegime(b, tx.draft)) fail('FORBIDDEN_BY_RULE', 'Attribuez d’abord une enveloppe au projet : les parts des tâches s’y répartissent.');
       const fig = fundingFigures(tx.draft, b);
       // Parts après accord de la demande, au-delà du plafond : calculé par la base (fnVentilations).
