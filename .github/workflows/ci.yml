@@ -100,6 +100,9 @@ jobs:
       # Préfixe absolu M_/m_, transmission M_EXT_ (DAG j < k) et isolation stricte du moteur.
       - name: Moteur unifié (préfixe M_/m_, pistons M_EXT_, isolation 0 % métier)
         run: npm run controle:moteur -- --verifier
+      # Bus CHUB intégral (Tome 10 §19.1 Portes 1 & 2) : bijection 100 %, contrats TS synchronisés, 0 appel front hors CHUB.
+      - name: Bus CHUB intégral (bijection 100 %, contrats TS, 0 appel front hors CHUB)
+        run: npm run controle:chub -- --verifier
       # Standard d'accès aux données : les modules lisent par Object Management, les index du socle ou socle.lecture.
       - name: Accès aux données (aucun parcours direct de l'état au-delà du plafond)
         run: npm run controle:acces -- --verifier

@@ -3,15 +3,31 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHttpHandler } from '../src/moteur/m_services/m_http.mjs';
+import { createChubClient } from '../src/moteur/m_services/m_chub_client.mjs';
+import { CHUB_CATALOGUE } from '../src/produit/chub-catalogue.mjs';
 import { camille, key, makeSocle, operation } from './helpers.mjs';
 
+const chubResolver = createChubClient({ base: 'http://localhost', catalogue: CHUB_CATALOGUE });
+
 function httpGet(handler, userId, url) {
+  const { entry, entree, contexte } = chubResolver.resoudreRoute('GET', url);
+  const rawBody = JSON.stringify({
+    demande: entry.demande,
+    ...(Object.keys(entree).length ? { entree } : {}),
+    ...(Object.keys(contexte).length ? { contexte } : {}),
+  });
+  const chunk = Buffer.from(rawBody, 'utf8');
   return new Promise((resolve) => {
     const req = {
-      method: 'GET',
-      url,
-      headers: { host: 'localhost', ...(userId ? { 'x-user-id': userId } : {}) },
-      [Symbol.asyncIterator]: async function* () {},
+      method: 'POST',
+      url: '/api/chub/demande',
+      headers: {
+        host: 'localhost',
+        'content-type': 'application/json',
+        'content-length': String(chunk.length),
+        ...(userId ? { 'x-user-id': userId } : {}),
+      },
+      [Symbol.asyncIterator]: async function* () { yield chunk; },
       on() {},
     };
     let status = 200;
@@ -122,7 +138,7 @@ describe('Lectures nommées à froid (zéro LOTS_ABSENTS sur cache partition vid
     }
   });
 
-  it('le flux SSE /api/changes annonce buildId dans l’évènement ready', async () => {
+  it('le flux SSE CHUB /api/chub/flux annonce buildId dans l’évènement ready', async () => {
     const { socle } = await makeSocle();
     const { bundle } = await camille(socle);
     const handler = createHttpHandler(socle, { authMode: 'local', buildId: 'build-test-v3plus' });
@@ -131,7 +147,7 @@ describe('Lectures nommées à froid (zéro LOTS_ABSENTS sur cache partition vid
         const listeners = new Map();
         const req = {
           method: 'GET',
-          url: `/api/changes?user=${encodeURIComponent(bundle.userId)}`,
+          url: `/api/chub/flux?user=${encodeURIComponent(bundle.userId)}`,
           headers: { host: 'localhost', 'x-user-id': bundle.userId },
           on(ev, fn) { listeners.set(ev, fn); },
           once(ev, fn) { listeners.set(ev, fn); },

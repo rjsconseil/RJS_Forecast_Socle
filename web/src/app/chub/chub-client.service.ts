@@ -5,6 +5,10 @@ import { ApiError, newRequestKey, toApiError } from '../core/api-error';
 
 /** Écriture qui ne change pas les données lues (lecture, aperçu, préférences déjà appliquées) : n'avance pas DataChanges. */
 export const SILENT_WRITE = new HttpContextToken<boolean>(() => false);
+/** Préfixe canonique unique des transports CHUB côté navigateur (seul fichier autorisé à porter `/api/chub/*`). */
+export const CHUB_URL_PREFIX = '/api/chub/';
+export const CHUB_DEMANDE_URL = '/api/chub/demande';
+export const estUrlChub = (url: string): boolean => url.startsWith(CHUB_URL_PREFIX);
 import {
   CHUB_CONTRATS,
   estDemandeSansEcritureContrat,

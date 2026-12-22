@@ -19,6 +19,9 @@
 //   P9 Week-end à Lyon        700   m5-m6  dépassement (50) autorisé en m6 : en rouge jusqu'à la fin du cycle
 //   P10 Noël en famille     1 200   m6     part en dépassement autorisée (60), règlement en dépassement refusé (90)
 
+import { createChubClient } from '../src/moteur/m_services/m_chub_client.mjs';
+import { CHUB_CATALOGUE } from '../src/produit/chub-catalogue.mjs';
+
 const pad = (n) => String(n).padStart(2, '0');
 export const addMonths = (key, n) => {
   const [y, m] = key.split('-').map(Number);
@@ -129,17 +132,18 @@ export function serviceDriver(socle) {
   };
 }
 
-/** Pilote HTTP : mêmes commandes par l'API (horloge de recette `PUT /api/_recette/today`). */
+/** Pilote HTTP : mêmes commandes par le bus CHUB (horloge de recette `CHUB.RECETTE.DATE.FIXER`). */
 export function httpDriver(base) {
+  const chub = createChubClient({ base, catalogue: CHUB_CATALOGUE });
   let userId = null;
   let n = 0;
   const key = (k) => `e2e-${k}-${Date.now()}-${++n}`;
   async function call(method, path, body) {
-    const res = await fetch(base + path, { method, headers: { 'content-type': 'application/json', ...(userId ? { 'x-user-id': userId } : {}) }, body: body === undefined ? undefined : JSON.stringify(body) });
-    const json = await res.json();
+    const res = await chub.appelerRoute(method, path, { body, userId });
+    const json = res.body;
     if (!res.ok) {
-      const e = new Error(`${method} ${path} → ${res.status} ${json.error?.message}`);
-      Object.assign(e, { code: json.error?.code, details: json.error?.details ?? {} });
+      const e = new Error(`${method} ${path} → ${res.status} ${json?.error?.message}`);
+      Object.assign(e, { code: json?.error?.code, details: json?.error?.details ?? {} });
       throw e;
     }
     return json;
@@ -222,7 +226,7 @@ export function httpDriver(base) {
       return (r.effects ?? []).map((e) => e.message);
     },
     async bill() {
-      return (await call('POST', '/api/bpm/overruns/bill', {})).projects;
+      return (await call('POST', '/api/bpm/overruns/bill', { requestKey: key('bill') })).projects;
     },
     closures: () => call('GET', '/api/bpm/closures'),
     figure: async (k, periodKey) => (await call('GET', `/api/bpm/figures/${k}${periodKey ? `?period=${periodKey}` : ''}`)).value,

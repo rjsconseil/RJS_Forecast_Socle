@@ -191,10 +191,14 @@ test('admin/runtime · expose les compteurs d’exploitation du cache SQL (cache
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   const base = `http://127.0.0.1:${server.address().port}`;
   try {
-    const res = await fetch(`${base}/api/admin/runtime`);
+    const res = await fetch(`${base}/api/chub/demande`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ demande: 'CHUB.ADMIN.RUNTIME.LIRE' }),
+    });
     assert.equal(res.status, 200);
-    const body = await res.json();
-    assert.ok(body.cacheSql && typeof body.cacheSql === 'object', 'cacheSql doit être exposé sur /api/admin/runtime');
+    const body = (await res.json()).donnees;
+    assert.ok(body.cacheSql && typeof body.cacheSql === 'object', 'cacheSql doit être exposé sur CHUB.ADMIN.RUNTIME.LIRE');
     assert.equal(typeof body.cacheSql.empreintes, 'number');
     assert.equal(typeof body.cacheSql.lancements, 'number');
     assert.equal(typeof body.cacheSql.tuplesMorts, 'number');

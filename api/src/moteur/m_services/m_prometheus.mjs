@@ -60,6 +60,19 @@ export function createMetricsCollector() {
         '# TYPE rjs_process_resident_memory_bytes gauge',
         `rjs_process_resident_memory_bytes{${inst}} ${process.memoryUsage().rss}`,
       ];
+      if (runtimeStats.chub) {
+        lines.push(
+          '# HELP rjs_chub_demandes_total Total CHUB requests handled via /api/chub/*.',
+          '# TYPE rjs_chub_demandes_total counter',
+          `rjs_chub_demandes_total{${inst}} ${runtimeStats.chub.demandes ?? 0}`,
+          '# HELP rjs_chub_erreurs_total Total CHUB requests resulting in 4xx or 5xx.',
+          '# TYPE rjs_chub_erreurs_total counter',
+          `rjs_chub_erreurs_total{${inst}} ${runtimeStats.chub.erreurs ?? 0}`,
+          '# HELP rjs_chub_hors_chub_rejected_total Total direct legacy /api/* requests rejected (404) outside CHUB.',
+          '# TYPE rjs_chub_hors_chub_rejected_total counter',
+          `rjs_chub_hors_chub_rejected_total{${inst}} ${runtimeStats.chub.horsChubRejected ?? 0}`,
+        );
+      }
       if (store) {
         lines.push(
           '# HELP rjs_store_partitions_loaded Partitions currently cached in LRU.',

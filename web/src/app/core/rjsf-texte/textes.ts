@@ -1,6 +1,6 @@
 import { Injectable, Pipe, PipeTransform, inject, signal } from '@angular/core';
 import { type HttpInterceptorFn } from '@angular/common/http';
-import { ChubClient } from '../../chub/chub-client.service';
+import { ChubClient, estUrlChub } from '../../chub/chub-client.service';
 // Clé → texte d'origine, tiré de api/src/socle/rjsf-texte/contenus/standard/textes-du-site.json par « npm run textes:site » (sans les familles).
 import catalogue from './textes-initiaux.site.json';
 import dictionnaire from '../../../../../shared/rjsf-texte/dictionnaire-du-socle.json';
@@ -103,7 +103,7 @@ export const dictionnaireDeLInterface = (): Termes => termesDe(interfaceActive);
  * messages) prennent le contenu de son fork. Sans interface spécifique, rien n'est ajouté (contenu standard).
  */
 export const interfaceInterceptor: HttpInterceptorFn = (req, next) =>
-  next(interfaceActive && req.url.startsWith('/api/') ? req.clone({ setHeaders: { 'x-interface': interfaceActive } }) : req);
+  next(interfaceActive && estUrlChub(req.url) ? req.clone({ setHeaders: { 'x-interface': interfaceActive } }) : req);
 
 /** Remplace les forks en vigueur (lus au démarrage) ; une interface absente garde son fork d'origine. */
 export function appliquerForks(lus: ForksDuSite | null | undefined) {

@@ -148,44 +148,78 @@ async function executerSondesProduction(base) {
     throw new Error('En-tête X-Frame-Options: DENY manquant sur /');
   }
 
-  for (const protege of ['/api/bpm/summary', '/api/admin/runtime', '/api/changes']) {
-    const r = await fetch(`${base}${protege}`);
-    if (r.status !== 401) throw new Error(`${protege} anonyme a répondu ${r.status} au lieu de 401`);
+  // 1. Routes directes historiques fermées (404 hors CHUB).
+  for (const directe of ['/api/bpm/summary', '/api/admin/runtime', '/api/changes', '/api/financement/envelopes', '/api/auth/status']) {
+    const r = await fetch(`${base}${directe}`);
+    if (r.status !== 404) throw new Error(`Route directe ${directe} a répondu ${r.status} au lieu de 404 (fermeture CHUB)`);
   }
+
+  // 2. Demandes CHUB protégées sans session → 401.
+  for (const demande of ['CHUB.PILOTAGE.SYNTHESE.LIRE', 'CHUB.ADMIN.RUNTIME.LIRE']) {
+    const r = await fetch(`${base}/api/chub/demande`, {
+      method: 'POST',
+      headers: { origin: base, 'content-type': 'application/json' },
+      body: JSON.stringify({ demande }),
+    });
+    if (r.status !== 401) throw new Error(`CHUB ${demande} anonyme a répondu ${r.status} au lieu de 401`);
+  }
+  const fluxAnon = await fetch(`${base}/api/chub/flux`);
+  if (fluxAnon.status !== 401) throw new Error(`/api/chub/flux anonyme a répondu ${fluxAnon.status} au lieu de 401`);
 
   const reset = await fetch(`${base}/api/_recette/reset`, { method: 'POST', headers: { origin: base } });
   if (![401, 403, 404].includes(reset.status)) throw new Error(`/api/_recette/reset a répondu ${reset.status}`);
 
-  const csrf = await fetch(`${base}/api/auth/logout`, { method: 'POST', headers: { origin: 'https://autre.exemple' } });
+  const csrf = await fetch(`${base}/api/chub/demande`, {
+    method: 'POST',
+    headers: { origin: 'https://autre.exemple', 'content-type': 'application/json' },
+    body: JSON.stringify({ demande: 'CHUB.SESSION.DECONNECTER' }),
+  });
   if (csrf.status !== 403) throw new Error(`Requête cross-origin a répondu ${csrf.status} au lieu de 403`);
 
-  const reg = await fetch(`${base}/api/auth/register`, {
+  const reg = await fetch(`${base}/api/chub/demande`, {
     method: 'POST',
     headers: { origin: base, 'content-type': 'application/json' },
     body: JSON.stringify({
-      requestKey: `cleanroom-reg-${Date.now()}`,
-      label: 'CleanRoom Prod',
-      userType: 'individuel',
-      openingStock: 10000,
-      email: 'cleanroom.prod@example.test',
-      password: 'PasswordCleanRoom123!',
+      demande: 'CHUB.SESSION.INSCRIRE',
+      entree: {
+        label: 'CleanRoom Prod',
+        userType: 'individuel',
+        openingStock: 10000,
+        email: 'cleanroom.prod@example.test',
+        password: 'PasswordCleanRoom123!',
+      },
+      contexte: { requestKey: `cleanroom-reg-${Date.now()}` },
     }),
   });
-  if (reg.status !== 201) throw new Error(`POST /api/auth/register a répondu ${reg.status}`);
+  if (reg.status !== 201) throw new Error(`CHUB.SESSION.INSCRIRE a répondu ${reg.status}`);
   const cookie = (reg.headers.get('set-cookie') ?? '').split(';')[0];
   if (!cookie.startsWith('rjs_session=')) throw new Error('Cookie rjs_session absent après inscription');
 
-  for (const route of ['/api/bpm/summary', '/api/financement/envelopes']) {
-    const r = await fetch(`${base}${route}`, { headers: { cookie } });
-    if (r.status !== 200) throw new Error(`${route} authentifié a répondu ${r.status}`);
+  for (const demande of ['CHUB.PILOTAGE.SYNTHESE.LIRE', 'CHUB.FINANCEMENT.ENVELOPPES.LIRE']) {
+    const r = await fetch(`${base}/api/chub/demande`, {
+      method: 'POST',
+      headers: { origin: base, 'content-type': 'application/json', cookie },
+      body: JSON.stringify({ demande }),
+    });
+    if (r.status !== 200) throw new Error(`CHUB ${demande} authentifié a répondu ${r.status}`);
   }
+  const directAuth = await fetch(`${base}/api/bpm/summary`, { headers: { cookie } });
+  if (directAuth.status !== 404) throw new Error(`Route directe /api/bpm/summary même authentifiée doit répondre 404 (reçu ${directAuth.status})`);
 
-  const out = await fetch(`${base}/api/auth/logout`, { method: 'POST', headers: { origin: base, cookie } });
-  if (out.status !== 200) throw new Error(`POST /api/auth/logout a répondu ${out.status}`);
-  const apres = await fetch(`${base}/api/bpm/summary`, { headers: { cookie } });
-  if (apres.status !== 401) throw new Error(`/api/bpm/summary après logout a répondu ${apres.status} au lieu de 401`);
+  const out = await fetch(`${base}/api/chub/demande`, {
+    method: 'POST',
+    headers: { origin: base, 'content-type': 'application/json', cookie },
+    body: JSON.stringify({ demande: 'CHUB.SESSION.DECONNECTER' }),
+  });
+  if (out.status !== 200) throw new Error(`CHUB.SESSION.DECONNECTER a répondu ${out.status}`);
+  const apres = await fetch(`${base}/api/chub/demande`, {
+    method: 'POST',
+    headers: { origin: base, 'content-type': 'application/json', cookie },
+    body: JSON.stringify({ demande: 'CHUB.PILOTAGE.SYNTHESE.LIRE' }),
+  });
+  if (apres.status !== 401) throw new Error(`CHUB.PILOTAGE.SYNTHESE.LIRE après logout a répondu ${apres.status} au lieu de 401`);
 
-  return { controles: 12 };
+  return { controles: 16 };
 }
 
 /**

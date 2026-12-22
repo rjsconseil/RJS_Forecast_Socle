@@ -27,7 +27,8 @@ const estStyle = (v: unknown): v is StyleDInterface => STYLES_D_INTERFACE.includ
 
 /** Adresse de la page d'accueil choisie (un onglet de BPM-Astra), ou null pour l'accueil par défaut du site. */
 export function adresseDAccueil(accueil: string | null | undefined): string | null {
-  return accueil && /^[a-z][a-z0-9/-]*$/.test(accueil) ? `/bpm-astra/${accueil}` : null;
+  if (!accueil || accueil === 'accueil') return null;
+  return /^[a-z][a-z0-9/-]*$/.test(accueil) ? `/bpm-astra/${accueil}` : null;
 }
 
 /**

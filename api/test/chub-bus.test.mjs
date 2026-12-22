@@ -8,7 +8,7 @@ import { createSocle } from '../src/moteur/m_index.mjs';
 import { createHttpHandler } from '../src/moteur/m_services/m_http.mjs';
 import { SOCLE_MODULES } from '../src/modules/index.mjs';
 import { CHUB_CATALOGUE } from '../src/produit/chub-catalogue.mjs';
-import { auditerChub } from '../../scripts/controle-chub.mjs';
+import { auditerChub, scannerCodeFrontChub } from '../../scripts/controle-chub.mjs';
 
 async function startTestServer(t, { authMode = 'local' } = {}) {
   const essai = await ouvrirBaseEssai();
@@ -37,9 +37,13 @@ test('CHUB Bus · bijection intégrale catalogue (216 demandes = 205 routes modu
   assert.deepEqual(catalogueBpm, bpmRoutes, 'chaque route BPM N3 correspond à exactement une demande CHUB');
   assert.equal(CHUB_CATALOGUE.length, 216);
 
-  const res = await fetch(`${base}/api/chub/catalogue`);
+  const res = await fetch(`${base}/api/chub/demande`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ demande: 'CHUB.CATALOGUE.LIRE' }),
+  });
   assert.equal(res.status, 200);
-  const body = await res.json();
+  const body = (await res.json()).donnees;
   assert.equal(body.protocole, '1.0.0');
   assert.equal(body.total, 216);
   assert.equal(body.parTransport.json, 213);
@@ -69,22 +73,21 @@ test('CHUB Bus · exécution bout-en-bout via POST /api/chub/demande (interface,
   assert.equal(r1bis.donnees.activeId, 2);
   assert.equal(r1bis.donnees.active, 'mon-projet-de-vie');
 
-  // 2. Création d'un profil utilisateur avec composition BPM + cycle actif.
-  const userRes = await fetch(`${base}/api/users`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({
+  // 2. Création d'un profil utilisateur avec composition BPM + cycle actif via CHUB.PROFILS.CREER.
+  const userRes = await call({
+    demande: 'CHUB.PROFILS.CREER',
+    entree: {
       label: 'Test CHUB',
       userType: 'individuel',
       openingStock: 5000,
       objective: 25000,
       anchorDay: 1,
       cycleStartDate: '2026-12-01',
-      requestKey: 'chub-user-1',
-    }),
+    },
+    contexte: { requestKey: 'chub-user-1' },
   });
   assert.equal(userRes.status, 201);
-  const { userId } = await userRes.json();
+  const { userId } = (await userRes.json()).donnees;
 
   // 3. Lecture du tableau de bord BPM via CHUB.PILOTAGE.TABLEAU_BORD.LIRE (Classe 1 + Classe 4 + U1 effet=lecture).
   const rDash = await call({ demande: 'CHUB.PILOTAGE.TABLEAU_BORD.LIRE' }, userId);
@@ -176,12 +179,32 @@ test('CHUB Bus · garde de sécurité identique aux routes directes en authMode=
   }
 });
 
-test('CHUB · garde-fou statique controle:chub sans anomalie', async () => {
+test('CHUB · garde-fou statique controle:chub sans anomalie et test négatif Porte #2', async () => {
   const bilan = await auditerChub();
   assert.equal(bilan.interfaces, 2);
   assert.equal(bilan.catalogue, 216);
   assert.equal(bilan.moduleRoutes, 205);
   assert.equal(bilan.httpRoutes, 9);
   assert.equal(bilan.bpmRoutes, 82);
+  assert.ok(bilan.fichiersFrontScannes > 500);
   assert.deepEqual(bilan.anomalies, []);
+
+  // Test négatif Porte #2 : toute réintroduction d'un appel hors CHUB dans web/src/app/** est immédiatement bloquée.
+  const violations = scannerCodeFrontChub([
+    { path: 'web/src/app/mon-projet-de-vie/fuite-http.ts', content: `import { HttpClient } from '@angular/common/http';\nconst url = '/api/bpm/summary';` },
+    { path: 'web/src/app/mon-projet-de-vie/fuite-fetch.ts', content: `export const x = () => fetch('/api/bpm/meteo');` },
+    { path: 'web/src/app/mon-projet-de-vie/fuite-sse.ts', content: `const s = new EventSource('/api/changes');` },
+    { path: 'web/src/app/mon-projet-de-vie/fuite-xhr.ts', content: `const r = new XMLHttpRequest();` },
+    { path: 'web/src/app/mon-projet-de-vie/fuite-template.html', content: `<a href="/api/om/csv/test.csv">Exporter</a>` },
+    // Les commentaires et les fichiers à l'intérieur de web/src/app/chub/ ne doivent pas déclencher de faux positif.
+    { path: 'web/src/app/mon-projet-de-vie/propre.ts', content: `// Exemple historique : GET /api/bpm/summary\nexport const ok = 42;` },
+    { path: 'web/src/app/chub/interne.ts', content: `import { HttpClient } from '@angular/common/http';\nconst u = '/api/chub/demande';` },
+  ]);
+  assert.ok(violations.some((v) => v.includes('fuite-http.ts') && v.includes('HttpClient')));
+  assert.ok(violations.some((v) => v.includes('fuite-http.ts') && v.includes('/api/')));
+  assert.ok(violations.some((v) => v.includes('fuite-fetch.ts') && v.includes('fetch()')));
+  assert.ok(violations.some((v) => v.includes('fuite-sse.ts') && v.includes('EventSource')));
+  assert.ok(violations.some((v) => v.includes('fuite-xhr.ts') && v.includes('XMLHttpRequest')));
+  assert.ok(violations.some((v) => v.includes('fuite-template.html') && v.includes('/api/')));
+  assert.ok(!violations.some((v) => v.includes('propre.ts') || v.includes('chub/interne.ts')));
 });

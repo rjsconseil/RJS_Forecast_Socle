@@ -122,7 +122,7 @@ export function createSiteServer({
   }
 
   function proxyApi(req, res) {
-    const isSse = req.url.startsWith('/api/changes');
+    const isSse = req.url.startsWith('/api/chub/flux') || req.url.startsWith('/api/changes');
     const isSafe = req.method === 'GET' || req.method === 'HEAD';
     if (isSse) {
       req.setTimeout?.(0);

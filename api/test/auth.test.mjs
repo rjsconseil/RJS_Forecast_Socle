@@ -5,6 +5,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { createHttpHandler } from '../src/moteur/m_services/m_http.mjs';
+import { createChubClient } from '../src/moteur/m_services/m_chub_client.mjs';
+import { CHUB_CATALOGUE } from '../src/produit/chub-catalogue.mjs';
 import { authSecret, clientAddress, createSessions, createThrottle, hashPassword, memoryThrottleStore, verifyPassword } from '../src/moteur/m_services/m_auth.mjs';
 import { key, makeSocle } from './helpers.mjs';
 
@@ -13,14 +15,14 @@ async function serve(authMode) {
   const server = createServer(createHttpHandler(socle, { authMode }));
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   const base = `http://127.0.0.1:${server.address().port}`;
-  /** Un navigateur minimal : garde son cookie de session. */
+  /** Un navigateur minimal : garde son cookie de session et passe intégralement par le bus CHUB. */
+  const chub = createChubClient({ base, catalogue: CHUB_CATALOGUE });
   const browser = () => {
     let cookie = '';
     return async (method, path, body, headers = {}) => {
-      const res = await fetch(base + path, { method, headers: { 'content-type': 'application/json', ...(cookie ? { cookie } : {}), ...headers }, body: body ? JSON.stringify(body) : undefined });
-      const set = res.headers.get('set-cookie');
-      if (set) cookie = set.split(';')[0].endsWith('=') ? '' : set.split(';')[0];
-      return { status: res.status, body: await res.json().catch(() => null), setCookie: set };
+      const res = await chub.appelerRoute(method, path, { body: body ?? undefined, cookie: cookie || null, headers });
+      if (res.setCookie) cookie = res.setCookie.split(';')[0].endsWith('=') ? '' : res.setCookie.split(';')[0];
+      return { status: res.status, body: res.body, setCookie: res.setCookie };
     };
   };
   return { socle, base, browser, close: async () => { server.close(); await socle.close(); } };

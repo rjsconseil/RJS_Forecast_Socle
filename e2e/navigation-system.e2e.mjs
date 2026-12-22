@@ -7,6 +7,8 @@
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { chromium } from 'playwright-core';
+import { createChubClient } from '../api/src/moteur/m_services/m_chub_client.mjs';
+import { CHUB_CATALOGUE } from '../api/src/produit/chub-catalogue.mjs';
 
 const base = process.env.BPM_BASE_URL ?? 'http://localhost:4300';
 const chrome = process.env.CHROME_PATH ?? ['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/opt/pw-browsers/chromium', '/usr/bin/chromium'].find(existsSync)
@@ -17,18 +19,27 @@ if (process.env.BPM_SESSION_TOKEN) await context.addCookies([{ name: 'rjs_sessio
 const page = await context.newPage();
 page.setDefaultTimeout(10000);
 const errors = [];
+const horsChub = [];
 page.on('pageerror', e => errors.push(`${page.url()} : ${e.message}`));
+page.on('request', (r) => {
+  const p = new URL(r.url()).pathname;
+  if (p.startsWith('/api/') && !p.startsWith('/api/chub/')) horsChub.push(`${r.method()} ${p}`);
+});
 // Toute violation de la CSP (script ou feuille refusés), dans la page ou dans le cadre de l'aperçu, est une erreur.
 page.on('console', m => { if (m.type() === 'error' && /Content Security Policy/i.test(m.text())) errors.push(`CSP : ${m.text()}`); });
-const endpoint = base + '/api/navigation/settings';
-const original = await (await context.request.get(endpoint)).json();
+const chub = createChubClient({
+  base,
+  catalogue: CHUB_CATALOGUE,
+  headers: process.env.BPM_SESSION_TOKEN ? { cookie: `rjs_session=${process.env.BPM_SESSION_TOKEN}` } : {},
+});
+const original = (await chub.demande('CHUB.NAVIGATION.REGLAGES.LIRE')).donnees;
 let wrote = false;
 const open = async (path) => { await page.goto(base + path, { waitUntil: 'networkidle' }); };
 const check = (name) => console.log(`✓ ${name}`);
 const LABEL = 'Mes mouvements (essai)';
 
 try {
-  const users = await (await context.request.get(base + '/api/users')).json();
+  const users = (await chub.demande('CHUB.PROFILS.LISTER')).donnees;
   const userId = process.env.BPM_USER_ID ?? (users.find(u => u.entryCount > 0) ?? users[0])?.id;
   assert(userId, 'Aucun profil sur ce site.');
   // L'aperçu de la navigation tourne dans un cadre isolé, sans stockage : le profil n'y est pas posé.
@@ -57,7 +68,7 @@ try {
   await label.fill(LABEL);
   await page.getByRole('button', { name: 'Enregistrer la configuration' }).click(); wrote = true;
   await page.getByRole('status').filter({ hasText: /enregistr/i }).first().waitFor();
-  const saved = await (await context.request.get(endpoint)).json();
+  const saved = (await chub.demande('CHUB.NAVIGATION.REGLAGES.LIRE')).donnees;
   assert(JSON.stringify(saved.value).includes(LABEL), 'Le libellé n’est pas enregistré');
   await open('/bpm-astra');
   const menu = await page.getByRole('navigation', { name: 'Navigation BPM-Astra' }).innerText();
@@ -85,15 +96,19 @@ try {
   check('Écran étroit : aucun débordement à 390 px');
 
   assert.deepEqual(errors, [], `Erreurs dans la page :\n  ${errors.join('\n  ')}`);
-  console.log('\n✓ Réglages de la navigation conformes ; réglages d’origine rétablis.');
+  assert.deepEqual(horsChub, [], `Appels navigateur hors CHUB détectés sur /navigation :\n  ${horsChub.join('\n  ')}`);
+  console.log('\n✓ Réglages de la navigation conformes (0 appel hors CHUB) ; réglages d’origine rétablis.');
 } catch (error) {
   console.error(`\n✖ ${error.message}\n  page : ${page.url()}`);
   process.exitCode = 1;
 } finally {
   if (wrote) {
-    const latest = await (await context.request.get(endpoint)).json();
-    const restored = await context.request.put(endpoint, { data: { expectedRevision: latest.revision, value: original.value } });
-    if (!restored.ok()) { console.error('✖ Réglages d’origine NON rétablis : ' + await restored.text()); process.exitCode = 1; }
+    const latest = (await chub.demande('CHUB.NAVIGATION.REGLAGES.LIRE')).donnees;
+    const restored = await chub.demande('CHUB.NAVIGATION.REGLAGES.MODIFIER', {
+      entree: { value: original.value },
+      contexte: { expectedRevision: latest.revision },
+    });
+    if (!restored.ok) { console.error('✖ Réglages d’origine NON rétablis : ' + JSON.stringify(restored.body)); process.exitCode = 1; }
   }
   await browser.close();
 }

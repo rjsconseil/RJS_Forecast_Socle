@@ -3,6 +3,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { BODY_LIMIT, createHttpHandler, SECURITY_HEADERS } from '../src/moteur/m_services/m_http.mjs';
+import { createChubClient } from '../src/moteur/m_services/m_chub_client.mjs';
+import { CHUB_CATALOGUE } from '../src/produit/chub-catalogue.mjs';
 import { makeSocle } from './helpers.mjs';
 
 async function serve() {
@@ -29,11 +31,11 @@ test('http · en-têtes de sécurité sur une réponse, une erreur et une route 
 test('http · un corps au-delà de la limite est refusé (413) sans être lu en entier', async () => {
   const { base, close } = await serve();
   try {
-    const big = JSON.stringify({ label: 'x'.repeat(BODY_LIMIT + 10) });
-    const res = await fetch(base + '/api/users', { method: 'POST', headers: { 'content-type': 'application/json' }, body: big });
+    const big = JSON.stringify({ demande: 'CHUB.PROFILS.CREER', entree: { label: 'x'.repeat(BODY_LIMIT + 10) } });
+    const res = await fetch(base + '/api/chub/demande', { method: 'POST', headers: { 'content-type': 'application/json' }, body: big });
     assert.equal(res.status, 413);
     assert.equal((await res.json()).error.code, 'PAYLOAD_TOO_LARGE');
-    const ok = await fetch(base + '/api/users', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
+    const ok = await fetch(base + '/api/chub/demande', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
     assert.notEqual(ok.status, 413, 'un petit corps passe toujours');
     await ok.arrayBuffer();
   } finally {
@@ -69,20 +71,21 @@ test('http · une page d’un autre site ne peut ni remettre la recette à zéro
   const { port, close } = await serveRecette();
   try {
     const host = `127.0.0.1:${port}`;
-    const evil = await raw(port, 'POST', '/api/_recette/reset', { host, origin: 'https://evil.example', 'content-type': 'text/plain' });
+    const resetBody = JSON.stringify({ demande: 'CHUB.RECETTE.REINITIALISER' });
+    const evil = await raw(port, 'POST', '/api/chub/demande', { host, origin: 'https://evil.example', 'content-type': 'text/plain' }, resetBody);
     assert.equal(evil.status, 403);
-    const cross = await raw(port, 'POST', '/api/_recette/reset', { host, 'sec-fetch-site': 'cross-site' });
+    const cross = await raw(port, 'POST', '/api/chub/demande', { host, 'sec-fetch-site': 'cross-site' }, resetBody);
     assert.equal(cross.status, 403);
-    const opaque = await raw(port, 'POST', '/api/_recette/reset', { host, origin: 'null' });
+    const opaque = await raw(port, 'POST', '/api/chub/demande', { host, origin: 'null' }, resetBody);
     assert.equal(opaque.status, 403);
-    const plain = await raw(port, 'POST', '/api/users', { host, 'content-type': 'text/plain' }, '{"label":"x"}');
+    const plain = await raw(port, 'POST', '/api/chub/demande', { host, 'content-type': 'text/plain' }, resetBody);
     assert.equal(plain.status, 415);
-    const form = await raw(port, 'POST', '/api/users', { host, 'content-type': 'application/x-www-form-urlencoded' }, 'label=x');
+    const form = await raw(port, 'POST', '/api/chub/demande', { host, 'content-type': 'application/x-www-form-urlencoded' }, 'label=x');
     assert.equal(form.status, 415);
     // Le site lui-même (même origine) et les scripts du poste (sans Origin) passent.
-    const same = await raw(port, 'POST', '/api/_recette/reset', { host, origin: `http://${host}`, 'content-type': 'application/json' });
+    const same = await raw(port, 'POST', '/api/chub/demande', { host, origin: `http://${host}`, 'content-type': 'application/json' }, resetBody);
     assert.equal(same.status, 200);
-    const script = await raw(port, 'POST', '/api/_recette/reset', { host, 'content-type': 'application/json' });
+    const script = await raw(port, 'POST', '/api/chub/demande', { host, 'content-type': 'application/json' }, resetBody);
     assert.equal(script.status, 200);
   } finally {
     await close();
@@ -92,8 +95,11 @@ test('http · une page d’un autre site ne peut ni remettre la recette à zéro
 test('http · mode local : un nom d’hôte étranger (DNS rebinding) est refusé, même en lecture', async () => {
   const { port, close } = await serveRecette();
   try {
-    assert.equal((await raw(port, 'GET', '/api/users', { host: `evil.example:${port}` })).status, 403);
-    assert.equal((await raw(port, 'GET', '/api/users', { host: `localhost:${port}` })).status, 200);
+    assert.equal((await raw(port, 'GET', '/api/health', { host: `evil.example:${port}` })).status, 403);
+    assert.equal((await raw(port, 'GET', '/api/health', { host: `localhost:${port}` })).status, 200);
+    const listBody = JSON.stringify({ demande: 'CHUB.PROFILS.LISTER' });
+    assert.equal((await raw(port, 'POST', '/api/chub/demande', { host: `evil.example:${port}`, 'content-type': 'application/json' }, listBody)).status, 403);
+    assert.equal((await raw(port, 'POST', '/api/chub/demande', { host: `localhost:${port}`, 'content-type': 'application/json' }, listBody)).status, 200);
   } finally {
     await close();
   }
@@ -121,9 +127,10 @@ test('http · annuaire paginé : une page de users et le total, sans charger les
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   try {
     const base = `http://127.0.0.1:${server.address().port}`;
-    const page = await (await fetch(`${base}/api/users?limit=2&offset=1`)).json();
+    const chub = createChubClient({ base, catalogue: CHUB_CATALOGUE });
+    const page = (await chub.demande('CHUB.PROFILS.LISTER', { entree: { limit: 2, offset: 1 } })).donnees;
     assert.deepEqual([page.total, page.offset, page.limit, page.users.map((u) => u.label)], [5, 1, 2, ['User 1', 'User 2']]);
-    assert.equal((await (await fetch(`${base}/api/users`)).json()).length, 5, 'sans paramètre : tout l’annuaire, comme avant');
+    assert.equal((await chub.demande('CHUB.PROFILS.LISTER')).donnees.length, 5, 'sans paramètre : tout l’annuaire, comme avant');
   } finally {
     server.close();
     await socle.close();
@@ -140,7 +147,7 @@ test('http · SSE résiste à un client mort lors de announce() et applique les 
   const openStream = async (query = '') => {
     const ac = new AbortController();
     aborts.push(ac);
-    const res = await fetch(`${base}/api/changes${query}`, { signal: ac.signal });
+    const res = await fetch(`${base}/api/chub/flux${query}`, { signal: ac.signal });
     const reader = res.status === 200 ? res.body.getReader() : null;
     if (reader) await reader.read(); // event: ready
     return { res, reader, ac };
@@ -148,7 +155,7 @@ test('http · SSE résiste à un client mort lors de announce() et applique les 
   try {
     // 1. Socket mort simulé via appel direct au handler
     let writes = 0;
-    const fakeReq = { method: 'GET', url: '/api/changes', headers: { host: '127.0.0.1' }, on() {} };
+    const fakeReq = { method: 'GET', url: '/api/chub/flux', headers: { host: '127.0.0.1' }, on() {} };
     const fakeRes = {
       setHeader() {},
       writeHead() {},
@@ -156,10 +163,14 @@ test('http · SSE résiste à un client mort lors de announce() et applique les 
       end() {},
     };
     await handler(fakeReq, fakeRes);
-    const created = await fetch(`${base}/api/users`, {
+    const created = await fetch(`${base}/api/chub/demande`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ requestKey: 'sse-dead-1', label: 'Alice', userType: 'individuel', openingStock: 0 }),
+      body: JSON.stringify({
+        demande: 'CHUB.PROFILS.CREER',
+        entree: { label: 'Alice', userType: 'individuel', openingStock: 0 },
+        contexte: { requestKey: 'sse-dead-1' },
+      }),
     });
     assert.equal(created.status, 201, 'une socket SSE morte ne doit jamais faire échouer une écriture en 500');
     await created.arrayBuffer();
@@ -175,7 +186,7 @@ test('http · SSE résiste à un client mort lors de announce() et applique les 
     // 3. Plafond global (3) : 2 flux usr_a + 1 flux usr_b = 3 → le 4e (usr_c) est refusé en 503
     const s4 = await openStream('?user=usr_b');
     assert.equal(s4.res.status, 200);
-    const over = await fetch(`${base}/api/changes?user=usr_c`);
+    const over = await fetch(`${base}/api/chub/flux?user=usr_c`);
     assert.equal(over.status, 503);
     assert.equal((await over.json()).error.code, 'TOO_MANY_STREAMS');
     void s2;
@@ -205,17 +216,10 @@ test('sécurité REV-01/02 · SEC-01 LRU préservé, SEC-02 navigation admin, SE
   const server = createServer(handler);
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   const base = `http://127.0.0.1:${server.address().port}`;
+  const chub = createChubClient({ base, catalogue: CHUB_CATALOGUE });
   const reqJson = async (method, path, body, cookie) => {
-    const res = await fetch(base + path, {
-      method,
-      headers: {
-        ...(body !== undefined ? { 'content-type': 'application/json' } : {}),
-        ...(cookie ? { cookie } : {}),
-      },
-      ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
-    });
-    const text = await res.text();
-    return { status: res.status, cookie: res.headers.get('set-cookie')?.split(';')[0] ?? null, body: text ? JSON.parse(text) : null };
+    const r = await chub.appelerRoute(method, path, { body, cookie });
+    return { status: r.status, cookie: r.cookie, body: r.body };
   };
   try {
     // SEC-01 : GET /api/users/types (anonyme) ne bascule pas le store en fullMode
@@ -288,9 +292,13 @@ test('sécurité REV-01/02 · SEC-01 LRU préservé, SEC-02 navigation admin, SE
     assert.equal(omObj.body.object?.auth?.redacted, true);
     assert.equal(omObj.body.object?.auth?.hash, undefined);
 
-    // SEC-06 : paramètre URL mal encodé → 400 (pas 500)
-    const badPct = await reqJson('GET', '/api/admin/parameters/%E0%A4%A', undefined, adminCookie);
-    assert.equal(badPct.status, 400);
+    // SEC-06 : corps JSON invalide sur le bus CHUB → 400 (pas 500)
+    const badJson = await fetch(`${base}/api/chub/demande`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', cookie: adminCookie },
+      body: '{not-valid-json',
+    });
+    assert.equal(badJson.status, 400);
 
     // REV-11 : /api/admin/runtime réservé à l'admin + /api/reglages/bootstrap ouvert au membre
     const bobRuntime = await reqJson('GET', '/api/admin/runtime', undefined, bobCookie);

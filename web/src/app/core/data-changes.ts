@@ -1,7 +1,7 @@
 import { HttpInterceptorFn, HttpResponse } from '@angular/common/http';
 import { DestroyRef, Injectable, computed, effect, inject, signal } from '@angular/core';
 import { tap } from 'rxjs';
-import { ChubClient, SILENT_WRITE, type ChubFluxEvenement } from '../chub/chub-client.service';
+import { ChubClient, CHUB_DEMANDE_URL, SILENT_WRITE, estUrlChub, type ChubFluxEvenement } from '../chub/chub-client.service';
 import { RecetteContext } from './api.service';
 import { reloadForNewBuild } from './chunk-recovery';
 
@@ -113,25 +113,21 @@ export class DataChanges {
   }
 }
 
-/** Une commande « aperçu » (`…/preview`) calcule sans écrire : elle ne compte pas comme un changement. */
+/** Seules les demandes POST sur le bus CHUB (hors lectures/aperçus/téléchargements) peuvent écrire. */
 export const isApiWrite = (method: string, url: string) =>
-  method !== 'GET' && method !== 'HEAD' && method !== 'OPTIONS' && url.startsWith('/api/') && !/\/preview(?:$|\?)/.test(url);
+  method === 'POST' && url.startsWith(CHUB_DEMANDE_URL);
 
 export const dataChangesInterceptor: HttpInterceptorFn = (req, next) => {
-  if (!req.url.startsWith('/api/')) return next(req);
+  if (!estUrlChub(req.url)) return next(req);
   const tagged = req.clone({ setHeaders: { 'x-client-id': CLIENT_ID } });
   if (!isApiWrite(req.method, req.url) || req.context.get(SILENT_WRITE)) return next(tagged);
   const changes = inject(DataChanges);
   return next(tagged).pipe(tap((event) => {
     if (!(event instanceof HttpResponse) || !event.ok) return;
     // U1 : sur le bus CHUB, une lecture, un aperçu ou une commande sans écriture effective ne fait jamais avancer DataChanges.
-    if (req.url.startsWith('/api/chub/demande')) {
-      if (event.headers.get('x-chub-written') === '0') return;
-      const body = event.body as { demande?: string; effet?: string; pilotage?: { '4d'?: { ecritureEffective?: boolean } } } | null;
-      if (body?.effet === 'lecture' || body?.effet === 'apercu' || body?.pilotage?.['4d']?.ecritureEffective === false) return;
-      changes.bump(body?.demande ?? req.url);
-      return;
-    }
-    changes.bump(req.url);
+    if (event.headers.get('x-chub-written') === '0') return;
+    const body = event.body as { demande?: string; effet?: string; pilotage?: { '4d'?: { ecritureEffective?: boolean } } } | null;
+    if (body?.effet === 'lecture' || body?.effet === 'apercu' || body?.pilotage?.['4d']?.ecritureEffective === false) return;
+    changes.bump(body?.demande ?? req.url);
   }));
 };

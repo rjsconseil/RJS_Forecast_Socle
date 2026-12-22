@@ -14,6 +14,7 @@ import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { checkMpv } from '../e2e/mon-projet-de-vie.e2e.mjs';
+import { checkChubIntegral } from '../e2e/chub-integral.e2e.mjs';
 import { ouvrirBaseEssai } from '../base-de-donnees/moteur/m_base_essai.mjs';
 
 const root = resolve(import.meta.dirname, '..');
@@ -70,8 +71,13 @@ try {
   assert.ok((await page.text()).includes(`ngcspnonce="${nonce}"`), 'nonce absent de la page');
   const again = (await fetch(site + '/')).headers.get('content-security-policy') ?? '';
   assert.ok(!again.includes(nonce), 'le nonce doit changer à chaque envoi');
-  const evil = await fetch(site + '/api/_recette/reset', { method: 'POST', headers: { origin: 'https://evil.example', 'content-type': 'text/plain' } });
+  const evil = await fetch(site + '/api/chub/demande', {
+    method: 'POST',
+    headers: { origin: 'https://evil.example', 'content-type': 'text/plain' },
+    body: JSON.stringify({ demande: 'CHUB.RECETTE.REINITIALISER' }),
+  });
   assert.equal(evil.status, 403, 'une écriture d’un autre site doit être refusée');
+  assert.equal((await fetch(site + '/api/bpm/summary')).status, 404, 'route directe /api/bpm/summary doit être fermée en 404');
   console.log('✓ En-têtes du site (nonce des styles) et refus des écritures d’un autre site');
   const browserEnv = { BPM_BASE_URL: site, CHROME_PATH: chrome };
   // npm run e2e:app -- <clé> : la seule application autonome demandée (E2E_APP), sans les autres parcours du socle.
@@ -83,6 +89,7 @@ try {
     // BPM-Astra est une archive (docs/ARCHITECTURE.md § 9, fronts spécialisés) : ses parcours (astra.e2e, bpm-navigation.e2e) ne tournent plus.
     await run('Réglages de la navigation', ['e2e/navigation-system.e2e.mjs'], browserEnv);
     await checkMpv(site, chrome);
+    await checkChubIntegral(site, chrome);
     // Scénario des projets de mai à novembre : sa propre API et son propre site, sur d'autres ports.
     await run('Projets de la vie, de bout en bout', ['e2e/projets.e2e.mjs'], { CHROME_PATH: chrome, E2E_API_PORT: String(await freePort()), E2E_WEB_PORT: String(await freePort()) });
   }

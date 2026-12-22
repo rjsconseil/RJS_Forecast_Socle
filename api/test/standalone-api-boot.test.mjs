@@ -10,6 +10,8 @@ import { SOCLE_MODULES } from '../src/modules/index.mjs';
 import { socleEssai } from './helpers.mjs';
 import { createApplicationsModule } from '../src/modules/applications/index.mjs';
 import { createHttpHandler } from '../src/moteur/m_services/m_http.mjs';
+import { createChubClient } from '../src/moteur/m_services/m_chub_client.mjs';
+import { CHUB_CATALOGUE } from '../src/produit/chub-catalogue.mjs';
 import { resetManifestCache } from '../src/moteur/m_services/m_manifeste.mjs';
 import { generateSocleManifest } from '../../scripts/socle-manifest.mjs';
 
@@ -35,10 +37,11 @@ test('standalone API · démarre avec le manifeste quand web/src/app est absent 
     await new Promise((r) => server.listen(0, '127.0.0.1', r));
     const base = `http://127.0.0.1:${server.address().port}`;
     try {
+      const chub = createChubClient({ base, catalogue: CHUB_CATALOGUE });
       const get = async (p) => {
-        const res = await fetch(base + p);
-        assert.equal(res.status, 200, `${p} doit répondre 200 sans web/src/app`);
-        return res.json();
+        const res = await chub.appelerRoute('GET', p);
+        assert.equal(res.status, 200, `${p} (via CHUB) doit répondre 200 sans web/src/app`);
+        return res.body;
       };
       const aa = await get('/api/aa');
       const apps = Array.isArray(aa) ? aa : aa.applications;

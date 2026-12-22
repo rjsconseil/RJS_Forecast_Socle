@@ -1,11 +1,15 @@
 #!/usr/bin/env node
-// Garde-fou statique CHUB (Central HUB) — vérifie sans ouvrir la base :
+// Garde-fou statique CHUB (Central HUB) — Portes CI #1 et #2 (Tome 10 §19.1) — vérifie sans ouvrir la base :
 //   1. Table statique `CHUB_INTERFACES` : IDs entiers strictement positifs (1..N), 1 seul 'standard', actif=false par défaut.
 //   2. Bijection 100 % entre `CHUB_CATALOGUE` et l'intégralité des routes de TOUS les modules (N0→N3, 205 routes)
 //      + toutes les routes spéciales HTTP (`CHUB_ROUTES_HTTP`, 9 routes) : 0 doublon, 0 route non couverte, 0 cible morte,
 //      effet & transport explicites sur 100 % des entrées.
 //   3. Neutralité absolue de la coquille front (`web/src/app/chub/`, `web/src/app/core/chub-interface.ts`) :
 //      aucun nom d'interface codé en dur ni import direct depuis une interface métier.
+//   4. Synchronisation stricte du contrat TypeScript généré `web/src/app/chub/chub-contrats.gen.ts`.
+//   5. Porte #2 — Analyse statique navigateur : 0 `HttpClient`, 0 `EventSource`, 0 `XMLHttpRequest`,
+//      0 `fetch(` (hors chargement local de police `navigation-preview-fonts.ts`) et 0 chaîne `/api/`
+//      dans tout `web/src/app/**` (`.ts` et `.html`, hors tests `*.spec.ts`) en dehors de `web/src/app/chub/`.
 //
 // Usage :
 //   node scripts/controle-chub.mjs             affiche le bilan
@@ -24,13 +28,64 @@ const VERIFIER = process.argv.includes('--verifier');
 const EFFETS_VALIDES = new Set(['lecture', 'apercu', 'mutation', 'flux', 'telechargement']);
 const TRANSPORTS_VALIDES = new Set(['json', 'flux', 'telechargement']);
 
-function collectTsFiles(dir, out = []) {
+/** Unique exception statique admise pour `fetch(` : chargement d'actifs locaux CSS de polices (pas d'appel `/api/`). */
+const FETCH_ASSET_ALLOWLIST = new Set(['web/src/app/navigation/navigation-preview-fonts.ts']);
+
+function collectFiles(dir, predicate, out = []) {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     const p = join(dir, entry.name);
-    if (entry.isDirectory()) collectTsFiles(p, out);
-    else if (entry.name.endsWith('.ts') && !entry.name.endsWith('.spec.ts')) out.push(p);
+    if (entry.isDirectory()) collectFiles(p, predicate, out);
+    else if (predicate(entry.name)) out.push(p);
   }
   return out;
+}
+
+const collectTsFiles = (dir) => collectFiles(dir, (n) => n.endsWith('.ts') && !n.endsWith('.spec.ts'));
+const collectFrontSourceFiles = (dir) => collectFiles(dir, (n) => (n.endsWith('.ts') || n.endsWith('.html')) && !n.endsWith('.spec.ts'));
+
+/** Retire les commentaires TS/HTML sans altérer les chaînes littérales afin de scanner uniquement le code exécutable. */
+function retirerCommentaires(source, isHtml) {
+  if (isHtml) return source.replace(/<!--[\s\S]*?-->/g, '');
+  // Préserve les littéraux chaîne ('...', "...", `...`) et efface /* ... */ et // ...
+  return source.replace(/(['"`])(?:\\.|(?!\1)[^\\])*\1|\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, (match, quote) => (quote ? match : ''));
+}
+
+/**
+ * Porte CI #2 (Tome 10 §19.1) — Scanne un ensemble de fichiers `{ path, content }` et renvoie les violations hors CHUB.
+ * Exporté pour permettre un test unitaire négatif prouvant que toute réintroduction d'appel direct est immédiatement bloquée.
+ */
+export function scannerCodeFrontChub(fichiers) {
+  const violations = [];
+  for (const { path: relPath, content } of fichiers) {
+    const norm = relPath.split('\\').join('/');
+    if (norm.startsWith('web/src/app/chub/')) continue;
+    const isHtml = norm.endsWith('.html');
+    const code = retirerCommentaires(content, isHtml);
+
+    if (!isHtml && /\bHttpClient\b/.test(code)) {
+      violations.push(`Porte #2 (hors CHUB) : utilisation directe de HttpClient interdite dans ${norm}.`);
+    }
+    if (!isHtml && /\bEventSource\b/.test(code)) {
+      violations.push(`Porte #2 (hors CHUB) : utilisation directe de EventSource interdite dans ${norm}.`);
+    }
+    if (!isHtml && /\bXMLHttpRequest\b/.test(code)) {
+      violations.push(`Porte #2 (hors CHUB) : utilisation directe de XMLHttpRequest interdite dans ${norm}.`);
+    }
+    if (!isHtml && !FETCH_ASSET_ALLOWLIST.has(norm)) {
+      const hasGlobalFetch = /\b(?:window|globalThis|self)\s*\.\s*fetch\s*\(/.test(code);
+      const codeSansMethodeFetch = code.replace(/\b(?:private|public|protected|override|async)\s+(?:async\s+)?fetch\s*\(/g, 'method_decl(');
+      const isCallbackParamFile = norm === 'web/src/app/platform/page-context.ts' && /\bfetch\s*:\s*\(/.test(code);
+      const hasBareFetch = /(?<![.\w$])fetch\s*\(/.test(codeSansMethodeFetch)
+        && (!isCallbackParamFile || /(?<![.\w$])fetch\s*\(\s*['"`]/.test(codeSansMethodeFetch));
+      if (hasGlobalFetch || hasBareFetch) {
+        violations.push(`Porte #2 (hors CHUB) : appel direct fetch() interdit dans ${norm}.`);
+      }
+    }
+    if (/['"`][^'"`]*\/api\/[^'"`]*['"`]/.test(code) || (isHtml && /\/api\//.test(code))) {
+      violations.push(`Porte #2 (hors CHUB) : littéral de route '/api/...' interdit hors web/src/app/chub/ dans ${norm}.`);
+    }
+  }
+  return violations;
 }
 
 export async function auditerChub() {
@@ -62,7 +117,7 @@ export async function auditerChub() {
     anomalies.push(`CHUB_INTERFACES : CHUB_STANDARD_INTERFACE_ID (${CHUB_STANDARD_INTERFACE_ID}) ≠ id standard (${standards[0].id}).`);
   }
 
-  // 2. Bijection 100 % entre CHUB_CATALOGUE et l'intégralité des routes de tous les modules + routes spéciales HTTP.
+  // 2. Porte #1 : Bijection 100 % entre CHUB_CATALOGUE et l'intégralité des routes de tous les modules + routes spéciales HTTP.
   const socle = await createSocle({ modules: SOCLE_MODULES, sansBase: true });
   let bpmRoutesCount = 0;
   let moduleRoutesCount = 0;
@@ -158,6 +213,13 @@ export async function auditerChub() {
     anomalies.push('Contrats CHUB : web/src/app/chub/chub-contrats.gen.ts est désynchronisé (relancer npm run chub:contrats).');
   }
 
+  // 5. Porte #2 : analyse statique navigateur (0 HttpClient / EventSource / XMLHttpRequest / fetch / '/api/' hors chub/).
+  const frontFiles = collectFrontSourceFiles(join(ROOT, 'web/src/app')).map((file) => ({
+    path: relative(ROOT, file).split('\\').join('/'),
+    content: readFileSync(file, 'utf8'),
+  }));
+  anomalies.push(...scannerCodeFrontChub(frontFiles));
+
   return {
     interfaces: CHUB_INTERFACES.length,
     catalogue: CHUB_CATALOGUE.length,
@@ -165,6 +227,7 @@ export async function auditerChub() {
     httpRoutes: httpRoutesCount,
     bpmRoutes: bpmRoutesCount,
     fichiersNeutres: neutralFiles.length,
+    fichiersFrontScannes: frontFiles.length,
     anomalies,
   };
 }
@@ -172,7 +235,7 @@ export async function auditerChub() {
 if (import.meta.url === `file://${process.argv[1]}`) {
   const bilan = await auditerChub();
   console.log(
-    `Contrôle CHUB : ${bilan.interfaces} interfaces (id 1..${bilan.interfaces}), ${bilan.catalogue} demandes catalogue (${bilan.moduleRoutes} routes modules N0–N3 + ${bilan.httpRoutes} routes HTTP spéciales = 100 % couverts, dont ${bilan.bpmRoutes} BPM N3), ${bilan.fichiersNeutres} fichiers neutres, ${bilan.anomalies.length} anomalie(s).`,
+    `Contrôle CHUB : ${bilan.interfaces} interfaces (id 1..${bilan.interfaces}), ${bilan.catalogue} demandes catalogue (${bilan.moduleRoutes} routes modules N0–N3 + ${bilan.httpRoutes} routes HTTP spéciales = 100 % couverts, dont ${bilan.bpmRoutes} BPM N3), ${bilan.fichiersNeutres} fichiers neutres, ${bilan.fichiersFrontScannes} fichiers front scannés (Porte #2), ${bilan.anomalies.length} anomalie(s).`,
   );
   if (bilan.anomalies.length) {
     for (const a of bilan.anomalies) console.error(`  - ${a}`);

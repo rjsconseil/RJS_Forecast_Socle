@@ -69,6 +69,10 @@ page.setDefaultTimeout(10000);
 const consoleErrors = [];
 page.on('console', (m) => m.type() === 'error' && !/Failed to load resource/.test(m.text()) && consoleErrors.push(`${page.url()} : ${m.text().slice(0, 200)}`));
 page.on('pageerror', (e) => consoleErrors.push(`${page.url()} : ${e.message.slice(0, 200)}`));
+page.on('request', (r) => {
+  const p = new URL(r.url()).pathname;
+  if (p.startsWith('/api/') && !p.startsWith('/api/chub/')) consoleErrors.push(`Hors CHUB : ${r.method()} ${p}`);
+});
 const gestures = { ui: 0, dragged: 0, dragFallback: 0 };
 
 const http = httpDriver(API);
