@@ -3,6 +3,11 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Socle — Champs envoyés et reçus décrits pour les 216 demandes — 22 décembre 2026
+
+- Chaque demande CHUB a sa description : champs à envoyer et champs reçus, avec leur type. Elle est relevée en appelant réellement les 216 demandes sur une base d'essai, à une date fixe (`api/scripts/champs-chub.mjs`), et se lit dans `docs/socle/CHAMPS-DES-DEMANDES.md`. Avant, 51 écritures seulement étaient décrites, sans types.
+- `npm run contrat` refuse désormais tout champ retiré ou renommé dans une demande, lecture comprise. `controle:chub` signale une demande ajoutée au catalogue sans description.
+
 ## Socle — Réponses allégées et écritures plus rapides — 22 décembre 2026
 
 - Une écriture ne ralentit presque plus avec le nombre de mouvements du mois : 189 → 87 ms avec 300 mouvements. Deux réglages (libellés des postes standard et charges indispensables) étaient relus et décodés à chaque ligne des bilans et de la clôture ; ils sont lus une fois par requête. Aucune valeur ne change.

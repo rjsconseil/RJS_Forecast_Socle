@@ -1312,6 +1312,12 @@ Le [contrôle CHUB actuel](../../scripts/controle-chub.mjs) constitue une base p
 **Seuil final.** La couverture du contrat doit atteindre 100 % des lectures applicatives recensées. La part des lectures effectivement servies sous contrôle CHUB doit atteindre 100 % sur les parcours exécutés. Le nombre d’appels directs, de replis et de scénarios obligatoires non exécutés doit être nul. Ces trois mesures sont complémentaires. Les 82 comparaisons du [chapitre 15](#propagation) constituent une première preuve de fidélité des réponses existantes, sans valoir réception de cette cible.
 
 
+#### Ajouter ou modifier une demande
+
+1. Déclarer la demande au catalogue, puis l'appeler dans le scénario [`champs-chub.mjs`](../../api/scripts/champs-chub.mjs) : le relevé échoue si une demande n'est jamais appelée avec succès.
+2. Lancer `npm run contrat -- --maj`. La commande réécrit [`champs-chub.json`](../../api/test/contrat/champs-chub.json) et [`CHAMPS-DES-DEMANDES.md`](CHAMPS-DES-DEMANDES.md), et refuse un champ retiré ou renommé.
+3. Relire la différence : elle montre les champs ajoutés, envoyés ou reçus.
+
 ### 19.2 Les six corrections du tome 3 et leurs preuves de réussite
 
 **U1 · Une lecture ne déclenche aucune écriture apparente.** Priorité bloquante pour la bascule. [L’intercepteur](../../web/src/app/core/data-changes.ts) considère actuellement comme écriture un POST vers l’API hors chemin terminé par `/preview`. Toutes les demandes CHUB ordinaires empruntent le même POST. Une lecture réussie peut donc avancer le compteur de modification local et provoquer une autre lecture. Le risque de boucle dépend de l’écran abonné.

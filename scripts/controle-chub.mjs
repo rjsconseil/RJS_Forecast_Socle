@@ -213,6 +213,13 @@ export async function auditerChub() {
     anomalies.push('Contrats CHUB : web/src/app/chub/chub-contrats.gen.ts est désynchronisé (relancer npm run chub:contrats).');
   }
 
+  // 4 bis. Chaque demande a sa description (champs envoyés et reçus), et aucune description n'est orpheline.
+  const decrites = new Set(Object.keys(JSON.parse(readFileSync(join(ROOT, 'api/test/contrat/champs-chub.json'), 'utf8'))));
+  for (const e of CHUB_CATALOGUE) {
+    if (!decrites.delete(e.demande)) anomalies.push(`Champs CHUB : ${e.demande} n'est pas décrite dans api/test/contrat/champs-chub.json (npm run contrat -- --maj).`);
+  }
+  for (const demande of decrites) anomalies.push(`Champs CHUB : ${demande} est décrite mais n'est plus au catalogue.`);
+
   // 5. Porte #2 : analyse statique navigateur (0 HttpClient / EventSource / XMLHttpRequest / fetch / '/api/' hors chub/).
   const frontFiles = collectFrontSourceFiles(join(ROOT, 'web/src/app')).map((file) => ({
     path: relative(ROOT, file).split('\\').join('/'),
