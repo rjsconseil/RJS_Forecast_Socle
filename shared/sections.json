@@ -51,7 +51,7 @@
       "collections": ["parameters", "settingsSnapshots", "settingsJournal", "settingsRights", "profileParameters"]
     },
     {
-      "key": "systeme", "prefix": "SY", "order": 99, "label": "Système", "verb": null, "tone": null,
+      "key": "systeme", "prefix": "SY", "order": 99, "label": "Système", "verb": null, "tone": null, "technique": true,
       "promise": "Le socle commun : utilisateurs et comptes.",
       "decides": "Les utilisateurs, leurs comptes et les reçus de création.",
       "collections": ["users", "credentials", "creationRequests"]

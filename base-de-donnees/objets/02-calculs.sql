@@ -42,15 +42,60 @@ FROM "PT_patrimoines" p
 LEFT JOIN "PT_capitalizations" k ON (k.user_id,k."patrimoineId")=(p.user_id,p.id)
 GROUP BY p.user_id,p.id,p.label,p."coreProjectId",p."principalBudgetId",p."openingStockCents";
 
--- Objectifs datés. Un objectif se mesure au stock courant du patrimoine qu'il vise (écart restant) et peut être
--- rattaché à un projet de la vie (pour en afficher le titre). Tout objectif reste listé, même sans patrimoine
--- ni projet.
+-- Objectifs datés. Un objectif se mesure au stock courant du patrimoine qu'il vise (écart en valeur d'aujourd'hui
+-- et au coût futur ajusté de l'inflation) et peut être rattaché à un projet de la vie (pour en afficher le titre).
+-- Unification Tome 10 §19.3 : lit en priorité les colonnes canoniques (`label`, `date`, `targetTodayCents`, `type`)
+-- avec repli sur les anciennes colonnes héritées (`title`, `targetDate`, `targetCents`, `status`), et conserve les
+-- alias historiques pour compatibilité ascendante.
 CREATE OR REPLACE VIEW "VIEW_PT_objectifs" AS
-SELECT g.user_id,g.id,g."patrimoineId",g.title,g."targetDate",g."targetCents",g.removed,
-       p.stock_cents,g."targetCents"-p.stock_cents AS "differenceCents",pr.title AS "projectTitle",g.status
-FROM "PT_life_goals" g
-LEFT JOIN "VIEW_PT_patrimoine" p ON (p.user_id,p.id)=(g.user_id,g."patrimoineId")
-LEFT JOIN "MP_core_projects" pr ON (pr.user_id,pr.id)=(g.user_id,g."coreProjectId");
+WITH g AS (
+  SELECT g.user_id, g.id, g."patrimoineId", g."coreProjectId",
+         coalesce(g.label, g.title) AS label,
+         coalesce(g.date, g."targetDate") AS date,
+         coalesce(g."targetTodayCents", g."targetCents") AS "targetTodayCents",
+         coalesce(g.type, g.status) AS type,
+         g.removed,
+         coalesce(
+           pat."inflationPct",
+           (SELECT (coalesce(r.value, reg.origine) #>> '{}')::numeric
+            FROM "M_reglages" reg
+            LEFT JOIN "REG_parameters" r ON r.key = reg.cle AND NOT r."isDefault"
+            WHERE reg.cle = 'defaut.projection.inflation'),
+           2.0
+         )::double precision AS inflation_pct
+  FROM "PT_life_goals" g
+  LEFT JOIN "PT_patrimoines" pat ON (pat.user_id, pat.id) = (g.user_id, g."patrimoineId")
+),
+c AS (
+  SELECT g.*,
+         CASE
+           WHEN g."targetTodayCents" IS NULL THEN NULL::bigint
+           WHEN g.date IS NULL THEN g."targetTodayCents"
+           ELSE round(
+             g."targetTodayCents"::double precision
+             * power(1.0 + g.inflation_pct / 100.0, greatest(0, extract(year FROM g.date)::integer - extract(year FROM current_date)::integer))
+           )::bigint
+         END AS "futureCostCents"
+  FROM g
+)
+SELECT c.user_id, c.id, c."patrimoineId",
+       c.label AS title,
+       c.date AS "targetDate",
+       c."targetTodayCents" AS "targetCents",
+       c.removed,
+       p.stock_cents,
+       (coalesce(c."futureCostCents", c."targetTodayCents") - p.stock_cents)::bigint AS "differenceCents",
+       pr.title AS "projectTitle",
+       c.type AS status,
+       c.label,
+       c.date,
+       c.type,
+       c."targetTodayCents",
+       c."futureCostCents",
+       (c."targetTodayCents" - p.stock_cents)::bigint AS "differenceTodayCents"
+FROM c
+LEFT JOIN "VIEW_PT_patrimoine" p ON (p.user_id, p.id) = (c.user_id, c."patrimoineId")
+LEFT JOIN "MP_core_projects" pr ON (pr.user_id, pr.id) = (c.user_id, c."coreProjectId");
 
 -- Bilans. Les clôtures d'une même liaison de cycle : nombre de périodes closes, cumul des résultats, nombre de
 -- résultats positifs, négatifs et nuls, pire et meilleur résultat, résultat moyen (arrondi au centime, demi vers le haut).

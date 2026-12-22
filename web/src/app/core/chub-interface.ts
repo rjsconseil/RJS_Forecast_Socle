@@ -58,12 +58,22 @@ export function semanticTargetFromSubPath(subPath: string): SemanticTarget | nul
 @Injectable({ providedIn: 'root' })
 export class ChubInterfaceService {
   private readonly http = inject(HttpClient, { optional: true });
-  /** Code d'interface actif (ex. identifiant dans `APPLICATIONS`). */
-  readonly activeId = signal<string | null>(null);
-  /** Identifiant entier positif (`M_interfaces.id`, >= 1) de l'interface active. */
-  readonly activeNumericId = signal<number | null>(null);
-  readonly defaultId = signal<string | null>(null);
-  readonly defaultNumericId = signal<number | null>(null);
+  /** Identifiant entier positif (`M_interfaces.id`, >= 1) de l'interface active (nommage canonique Tome 10). */
+  readonly interfaceId = signal<number | null>(null);
+  /** Code texte canonique de l'interface active (tel que déclaré dans `APPLICATIONS`). */
+  readonly interfaceCode = signal<string | null>(null);
+  /** Identifiant entier positif de l'interface standard de repli. */
+  readonly defaultInterfaceId = signal<number | null>(null);
+  /** Code texte de l'interface standard de repli. */
+  readonly defaultInterfaceCode = signal<string | null>(null);
+  /** @deprecated Préférer `interfaceCode` (alias conservé pour compatibilité). */
+  readonly activeId = this.interfaceCode;
+  /** @deprecated Préférer `interfaceId` (alias conservé pour compatibilité). */
+  readonly activeNumericId = this.interfaceId;
+  /** @deprecated Préférer `defaultInterfaceCode`. */
+  readonly defaultId = this.defaultInterfaceCode;
+  /** @deprecated Préférer `defaultInterfaceId`. */
+  readonly defaultNumericId = this.defaultInterfaceId;
   readonly origin = signal<string | null>(null);
   readonly verrouillerInterfacesInactives = signal(false);
   readonly exposerVuesMiddleware = signal(true);
@@ -71,10 +81,10 @@ export class ChubInterfaceService {
   readonly loaded = signal(false);
 
   apply(data: Partial<ChubInterfaceState> | null | undefined): void {
-    this.activeId.set(typeof data?.active === 'string' && data.active ? data.active : null);
-    this.activeNumericId.set(typeof data?.activeId === 'number' && Number.isInteger(data.activeId) ? data.activeId : null);
-    this.defaultId.set(typeof data?.default === 'string' && data.default ? data.default : null);
-    this.defaultNumericId.set(typeof data?.defaultId === 'number' && Number.isInteger(data.defaultId) ? data.defaultId : null);
+    this.interfaceCode.set(typeof data?.active === 'string' && data.active ? data.active : null);
+    this.interfaceId.set(typeof data?.activeId === 'number' && Number.isInteger(data.activeId) ? data.activeId : null);
+    this.defaultInterfaceCode.set(typeof data?.default === 'string' && data.default ? data.default : null);
+    this.defaultInterfaceId.set(typeof data?.defaultId === 'number' && Number.isInteger(data.defaultId) ? data.defaultId : null);
     this.origin.set(typeof data?.origin === 'string' ? data.origin : null);
     if (typeof data?.verrouillerInterfacesInactives === 'boolean') {
       this.verrouillerInterfacesInactives.set(data.verrouillerInterfacesInactives);
@@ -99,7 +109,7 @@ export class ChubInterfaceService {
 
   /** Déclaration d'application de l'interface active (repli sur le rôle `'standard'` si non chargée). */
   activeApplication() {
-    const code = this.activeId() ?? this.defaultId();
+    const code = this.interfaceCode() ?? this.defaultInterfaceCode();
     return applicationOf(code) ?? APPLICATIONS.find((a) => a.role === 'standard') ?? APPLICATIONS[0] ?? null;
   }
 

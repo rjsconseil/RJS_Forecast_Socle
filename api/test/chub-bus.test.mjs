@@ -83,16 +83,32 @@ test('CHUB Bus · exécution bout-en-bout via POST /api/chub/demande (interface,
   assert.equal(userRes.status, 201);
   const { userId } = await userRes.json();
 
-  // 3. Lecture du tableau de bord BPM via CHUB.PILOTAGE.TABLEAU_BORD.LIRE (Classe 1 + Classe 4).
+  // 3. Lecture du tableau de bord BPM via CHUB.PILOTAGE.TABLEAU_BORD.LIRE (Classe 1 + Classe 4 + U1 effet=lecture).
   const rDash = await call({ demande: 'CHUB.PILOTAGE.TABLEAU_BORD.LIRE' }, userId);
   assert.equal(rDash.status, 200);
+  assert.equal(rDash.headers.get('x-chub-effect'), 'lecture');
+  assert.equal(rDash.headers.get('x-chub-written'), '0');
   const bDash = await rDash.json();
   assert.equal(bDash.protocole, '1.0.0');
   assert.equal(bDash.acteur, 'bpm');
+  assert.equal(bDash.effet, 'lecture');
+  assert.equal(bDash.pilotage['4d'].ecritureEffective, false);
   assert.equal(bDash.demande, 'CHUB.PILOTAGE.TABLEAU_BORD.LIRE');
   assert.ok(bDash.donnees.figures, 'dashboard renvoie les figures');
   assert.ok(bDash.vueUtilisateur && typeof bDash.vueUtilisateur === 'object', 'flux Classe 1 présent');
   assert.ok(bDash.pilotage && typeof bDash.pilotage === 'object', 'flux Classe 4 présent');
+
+  // 3b. Aperçu sans écriture (U1 effet=apercu, x-chub-written=0).
+  const rPrev = await call({
+    demande: 'CHUB.MOUVEMENTS.APERCU.SIMULER',
+    entree: { direction: 'charge', label: 'Aperçu CHUB', amount: 60, date: '2026-12-10', costCenterRef: 'std:divers', status: 'planned' },
+  }, userId);
+  assert.equal(rPrev.status, 200);
+  assert.equal(rPrev.headers.get('x-chub-effect'), 'apercu');
+  assert.equal(rPrev.headers.get('x-chub-written'), '0');
+  const bPrev = await rPrev.json();
+  assert.equal(bPrev.effet, 'apercu');
+  assert.equal(bPrev.pilotage['4d'].ecritureEffective, false);
 
   // 4. Création idempotente d'une opération via CHUB.ENTREE.CREER + rejeu idempotent + lecture détail par paramètre de chemin.
   const opPayload = {
@@ -102,13 +118,20 @@ test('CHUB Bus · exécution bout-en-bout via POST /api/chub/demande (interface,
   };
   const rOp = await call(opPayload, userId);
   assert.equal(rOp.status, 201);
+  assert.equal(rOp.headers.get('x-chub-effect'), 'mutation');
+  assert.equal(rOp.headers.get('x-chub-written'), '1');
   const bOp = await rOp.json();
+  assert.equal(bOp.effet, 'mutation');
+  assert.equal(bOp.pilotage['4d'].ecritureEffective, true);
   const opId = bOp.donnees?.operation?.id ?? bOp.donnees?.id;
   assert.ok(opId, 'identifiant de l’opération créée renvoyé');
 
-  // Rejeu idempotent avec même requestKey → 200.
+  // Rejeu idempotent avec même requestKey → 200 et x-chub-written=0 (aucune seconde écriture).
   const rOpReplay = await call(opPayload, userId);
   assert.equal(rOpReplay.status, 200);
+  assert.equal(rOpReplay.headers.get('x-chub-written'), '0');
+  const bOpReplay = await rOpReplay.json();
+  assert.equal(bOpReplay.pilotage['4d'].ecritureEffective, false);
 
   const rLine = await call({ demande: 'CHUB.MOUVEMENTS.LIGNE.DETAIL', entree: { id: opId } }, userId);
   assert.equal(rLine.status, 200);

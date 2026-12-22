@@ -9,12 +9,14 @@ import { MIGRATION_S5B_OBJETS } from './s5b-objets.mjs';
 import { MIGRATION_FINANCEMENT } from './financement-fn.mjs';
 import { MIGRATION_NORMALISATION_JSONB } from './normalisation-jsonb.mjs';
 import { MIGRATION_V3_PURETE_MOTEUR } from './v3-purete-moteur.mjs';
+import { MIGRATION_OBJECTIFS_PT } from './objectifs-pt.mjs';
 
 export const MIGRATIONS = [
   MIGRATION_S5B_OBJETS,
   MIGRATION_FINANCEMENT,
   MIGRATION_NORMALISATION_JSONB,
   MIGRATION_V3_PURETE_MOTEUR,
+  MIGRATION_OBJECTIFS_PT,
 ];
 
 /**

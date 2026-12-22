@@ -36,10 +36,14 @@ export default {
     {
       bus: 'M_EXT_0_evenements',
       tablesRequises: ['PT_life_goals'],
-      sql: `SELECT g.user_id, g.id, 'goal'::text AS sorte, g."targetDate" AS date_evt, g.title AS libelle,
-                   g.status AS statut, NULL::text AS conteneur_id, NULL::text AS element_id, g."targetCents" AS montant
+      sql: `SELECT g.user_id, g.id, 'goal'::text AS sorte,
+                   coalesce(g.date, g."targetDate") AS date_evt,
+                   coalesce(g.label, g.title) AS libelle,
+                   coalesce(g.type, g.status) AS statut,
+                   NULL::text AS conteneur_id, NULL::text AS element_id,
+                   coalesce(g."targetTodayCents", g."targetCents") AS montant
             FROM "PT_life_goals" g
-            WHERE g."targetDate" IS NOT NULL AND NOT coalesce(g.removed, false)`,
+            WHERE coalesce(g.date, g."targetDate") IS NOT NULL AND NOT coalesce(g.removed, false)`,
     },
   ],
   M_EXT_G_PointDepartFige: {

@@ -82,16 +82,23 @@ export function createChubBus(routes, catalogue = []) {
   }
 
   /** Enveloppe une réponse back-office brute dans le format normalisé CHUB (Classe 1 + Classe 4). */
-  function projeter(entry, donnees) {
+  function projeter(entry, donnees, { ecritureEffective = null } = {}) {
     const flux = separerFluxReponse(donnees && typeof donnees === 'object' ? donnees : { valeur: donnees });
+    const effet = entry.effet ?? (entry.methode === 'GET' ? 'lecture' : 'mutation');
+    const pilotage = { ...flux.pilotage };
+    if (ecritureEffective !== null) {
+      const bloc4d = pilotage['4d'] && typeof pilotage['4d'] === 'object' && !Array.isArray(pilotage['4d']) ? pilotage['4d'] : {};
+      pilotage['4d'] = { ...bloc4d, ecritureEffective: Boolean(ecritureEffective) };
+    }
     return {
       protocole: CHUB_PROTOCOL_VERSION,
       demande: entry.demande,
       domaine: entry.domaine,
       acteur: entry.acteur,
       exposition: entry.exposition,
+      effet,
       vueUtilisateur: flux.vueUtilisateur,
-      pilotage: flux.pilotage,
+      pilotage,
       donnees,
     };
   }
@@ -111,6 +118,7 @@ export function createChubBus(routes, catalogue = []) {
         methode: entry.methode,
         route: entry.route,
         exposition: entry.exposition,
+        effet: entry.effet ?? (entry.methode === 'GET' ? 'lecture' : 'mutation'),
         paramsChemin: entry.paramsChemin,
         idempotence: entry.idempotence,
         revision: entry.revision,

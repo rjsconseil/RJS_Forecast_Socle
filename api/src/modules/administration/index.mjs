@@ -15,7 +15,7 @@ import { champFigeDe, champsFigesDe, patchDeCorrection, vueDuChampFige } from '.
 import { expectedRevisionOf, text } from '../../moteur/m_validation.mjs';
 import { CALCUL_LABEL_PREFIX, CALCUL_PARAM_PREFIX, CALCUL_SOURCE_PREFIX, calculsDeclares, estCalculServeur, exempleDe, formulesDuSite, registerCalculsServeur, reinitialiserCalculs, sourceEnVigueur, sourcesPossibles, synchroniserCalculs } from '../../moteur/m_reglages/m_calculs.mjs';
 import { apparenceOf, choixDApparence, registerApparence } from '../../moteur/m_reglages/m_apparence.mjs';
-import { chubInterfaceOf, registerChubInterface } from '../../moteur/m_reglages/m_chub.mjs';
+import { CHUB_INTERFACE_PARAM, chubInterfaceOf, registerChubInterface } from '../../moteur/m_reglages/m_chub.mjs';
 import { CHUB_CATALOGUE } from '../../produit/chub-catalogue.mjs';
 import { CHUB_INTERFACES, CHUB_STANDARD_INTERFACE_ID } from '../../produit/chub-interfaces.mjs';
 import { choixDuFormat, formatsOf, registerFormats, reinitialiserFormats, synchroniserFormats } from '../../moteur/m_reglages/m_formats.mjs';
@@ -257,7 +257,27 @@ export default {
       async resetParameter(key, input, ctx = null) {
         parameters.definition(key);
         const by = authorOf(socle.stateOf, ctx);
-        return om.command('resetParameter', null, input, (tx) => ({ parameter: parameters.reset(tx, key, { expectedRevision: parameterRevisionOf(input), by }) }), { anonymous: true });
+        // U6 : si une sélection SQL directe existe dans M_interfaces sans surcharge du paramètre, forcer l'écriture
+        // isDefault=true pour réinitialiser atomiquement M_interfaces.actif via M_PROC_activer_interface(NULL) et tracer le geste.
+        let forceWrite = false;
+        if (key === CHUB_INTERFACE_PARAM) {
+          const live = await socle.store.readChubInterfaces().catch(() => null);
+          forceWrite = Boolean(live?.interfaces?.some((r) => r.actif));
+        }
+        return om.command(
+          'resetParameter',
+          null,
+          input,
+          (tx) => ({
+            parameter: parameters.reset(tx, key, {
+              expectedRevision: parameterRevisionOf(input),
+              by,
+              forceWrite,
+              ...(forceWrite ? { note: 'Retour à l’interface standard (base et réglage)' } : {}),
+            }),
+          }),
+          { anonymous: true },
+        );
       },
 
       /** Journal des réglages : chaque valeur prise par chaque paramètre, la plus récente d'abord. */

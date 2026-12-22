@@ -391,6 +391,23 @@ export function createClosing(socle, h, reads) {
   return {
     journeyOf,
 
+    /**
+     * Contrôles bloquants de cohérence (intégrité & recalcul exact du résultat) partagés avec la clôture directe
+     * (`closePeriod` / `CHUB.CLOTURE.DIRECTE.EXECUTER`, Tome 10 §11.2) : aucune période corrompue ou incohérente
+     * ne peut être figée, même hors parcours guidé.
+     */
+    assertDirectClosureCoherence(state, userId, periodKey) {
+      const s = pointsState(state, userId);
+      if (s.phase === 'to_configure' || !s.period || s.period.key !== periodKey) return;
+      const closing = h.closingOf(state, userId, s.period, s.cs);
+      const checks = closingChecks({ ...s, closing }, { budget: budget(), reads, inspector: socle.inspector });
+      const blocking = checks.items.filter((c) => c.level === 'blocking' && c.state === 'fail' && c.key !== 'points');
+      if (blocking.length) {
+        const labels = blocking.map((c) => `${c.label.toLowerCase()} à rétablir`);
+        fail('CLOSING_INCOHERENT', `Cohérence à rétablir avant de clôturer : ${labels.join(', ')}.`, { blocking: labels });
+      }
+    },
+
     /** Lecture de la page : phase, complétude, points ouverts et clos, aperçu de la clôture, impacts, verrou. */
     journey(ctx) {
       const state = socle.stateOf(ctx);

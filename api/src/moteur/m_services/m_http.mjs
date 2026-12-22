@@ -501,13 +501,19 @@ export function createHttpHandler(socle, {
           const result = await dansLInterface(req.headers['x-interface'], () => entry.cible.handler({ ctx, params, body, query }));
           return { result, before, after: revision(), sysBefore, sysAfter: sysRevision() };
         });
-        const created = !ctx.userId && result?.userId && result?.replayed === false;
+        const created = Boolean(!ctx.userId && result?.userId && result?.replayed === false);
         const systemChanged = sysBefore !== sysAfter;
-        if (entry.methode !== 'GET' && (before !== after || systemChanged || created)) {
+        const effet = entry.effet ?? (entry.methode === 'GET' ? 'lecture' : 'mutation');
+        const ecritureEffective = Boolean(effet !== 'lecture' && effet !== 'apercu' && (before !== after || systemChanged || created));
+        if (ecritureEffective) {
           const announcedUser = systemChanged ? null : (ctx.userId ?? (created ? result.userId : null));
           announce({ revision: after, userId: announcedUser, clientId: req.headers['x-client-id'] || null, module: entry.cible.module });
         }
-        return send(entry.methode === 'POST' && result?.replayed === false ? 201 : 200, chubBus.projeter(entry, result));
+        return send(
+          entry.methode === 'POST' && result?.replayed === false ? 201 : 200,
+          chubBus.projeter(entry, result, { ecritureEffective }),
+          { 'x-chub-effect': effet, 'x-chub-written': ecritureEffective ? '1' : '0' },
+        );
       }
       const match = routes.filter((r) => r.method === req.method).map((r) => ({ r, m: r.re.exec(url.pathname) })).find((x) => x.m);
       if (!match) return send(404, { error: { code: 'NOT_FOUND', message: 'Route inconnue.' } });
