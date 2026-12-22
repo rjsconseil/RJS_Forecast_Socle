@@ -216,7 +216,7 @@ flowchart TB
   P["Présentations Angular<br/>Mon projet de vie (active) · BPM-Astra (archive) · applications autonomes"]
   CX["Connecteur partagé platform/connexion/<br/>BpmApi contrôlé contre le contrat des routes"]
   H["Couche HTTP et temps réel<br/>213 routes (110 GET, 103 écritures) · SSE /api/changes"]
-  B["N3 · module applicatif BPM<br/>7 natures · 36 métriques · 24 lectures · 12 commandes · 81 routes"]
+  B["N3 · module applicatif BPM<br/>7 natures · 38 métriques · 24 lectures · 12 commandes · 81 routes"]
   M["N2 · middlewares<br/>métier : budget, patrimoine · technique : cycle<br/>transverses : financement, calendar, navigation, applications"]
   C["N1 · noyau transverse core<br/>projets et tâches"]
   S["N0 · socle : Object Management, gestion des données, réglages, textes<br/>users · administration · object-management"]
@@ -233,7 +233,7 @@ flowchart TB
 | Code d’installation | `base-de-donnees/{schema,installation,scripts}/` | **2 951 lignes** : `installation/recharger.mjs` 1 061, `schema/declarations.mjs` 929, `installation/installer.mjs` 293, `scripts/champs.mjs` 198, `scripts/base.mjs` 149, `installation/preparer.mjs` 142, `installation/base-essai.mjs` 112, `schema/tables-de-base.mjs` 34, `installation/version.mjs` 33 |
 | Contrats partagés | `shared/` | formules (`shared/calc/`), textes (`shared/rjsf-texte/`), sections, cibles sémantiques, contrat TypeScript `shared/api/contracts.d.mts` |
 | Socle N0 | `api/src/socle/` | Object Management, gestion des données (`api/src/socle/data/`), paramètres, calculs, textes, authentification |
-| Modules | `api/src/modules/` | **12 modules**, 84 fichiers, 15 679 lignes ; **21 extensions** (26 fournisseurs) ; 1 composition ; 23 variables ; 36 métriques ; 80 commandes nommées |
+| Modules | `api/src/modules/` | **12 modules**, 84 fichiers, 15 679 lignes ; **21 extensions** (26 fournisseurs) ; 1 composition ; 25 variables ; 38 métriques ; 80 commandes nommées |
 | HTTP | `api/src/http.mjs` (521 lignes) | **213 routes**, dont 203 de modules et 10 de la couche HTTP ; 39 écritures sous contrat exécutable |
 | Site | `web/src/app/` | voir § 1.9 ; 343 exports sous contrat (`api/test/contrat/interface-site.json`) |
 | Tests | `api/test/`, `web/src/`, `e2e/` | **99 fichiers** de tests API ; 172 fichiers de tests Angular, dont 39 de l’archive exclus (**133 exécutés**) ; 4 parcours de bout en bout lancés en CI ; 35 scripts `scripts/*.mjs` |
@@ -439,28 +439,28 @@ Fournisseurs : `calendarDefaults` (3), `coreProjectContext` (3), `operationGuard
 
 `api/src/modules/bpm/` : 33 fichiers, 6 469 lignes ; dépend de users, core, budget, patrimoine, calendar et financement ;
 possède **7 natures** (`bpmComposition`, `cycleLink`, `cyclePeriod`, `closure`, et depuis la PR #221 `closureCap`,
-`closureProject`, `closingDecision`) ; déclare **24 lectures**, **7 variables**, les **36 métriques**, **11 extensions**
+`closureProject`, `closingDecision`) ; déclare **24 lectures**, **7 variables**, les **38 métriques**, **11 extensions**
 et la composition ; expose **81 routes** (38 % de l’API).
 
 **Commandes (12)** : `setupProject` (assistant de départ en une écriture rejouable), `prepareComposition`,
 `configureCycle`, `openCycles`, `closePeriod`, `closingDecision`, `finalizeClosing`, `updateVision`,
 `createLifeProject`, `createBpmProject`, `createBpmTask`, `adoptProject`.
 
-**Les 36 métriques** (`api/src/modules/bpm/metrics.mjs`), toutes évaluées par le moteur de formules sur les 23 variables :
+**Les 38 métriques** (`api/src/modules/bpm/metrics.mjs`), toutes évaluées par le moteur de formules sur les 25 variables :
 
 | Groupe | Nombre | Métriques |
 |---|---:|---|
-| Période | 12 | `bpm.revenus`, `bpm.charges`, `bpm.revenusProjets`, `bpm.chargesProjets`, `bpm.resultatPeriode`, `bpm.resteARecevoir`, `bpm.resteAPayer`, `bpm.soldeAttendu`, `bpm.recuAvance`, `bpm.payeAvance`, `bpm.soldeAvecAvances`, `bpm.tauxEpargne` |
+| Période | 14 | `bpm.revenus`, `bpm.charges`, `bpm.revenusProjets`, `bpm.chargesProjets`, `bpm.resultatPeriode`, `bpm.resteARecevoir`, `bpm.resteAPayer`, `bpm.resteARecevoirProjets`, `bpm.resteAPayerProjets`, `bpm.soldeAttendu`, `bpm.recuAvance`, `bpm.payeAvance`, `bpm.soldeAvecAvances`, `bpm.tauxEpargne` |
 | Budget initial | 9 | `bpm.revenusPrevus`, `bpm.chargesPrevues`, `bpm.resultatPrevu`, `bpm.ecartResultat`, `bpm.engageBudgetVie`, `bpm.resteBudgetVie`, `bpm.nonEngageBudgetVie`, `bpm.chargesHorsParts`, `bpm.consommationCharges` |
 | Budget récurrent | 3 | `bpm.entreesType`, `bpm.chargesType`, `bpm.soldeType` |
 | Plafonds | 2 | `bpm.plafondsTotal`, `bpm.plafondsEngage` |
 | Projets de la vie | 4 | `bpm.enveloppes`, `bpm.partsAccordees`, `bpm.aRepartir`, `bpm.regleEnveloppes` |
 | Patrimoine | 6 | `bpm.patrimoineConstitue`, `bpm.patrimoineDisponible`, `bpm.patrimoineFinPeriode`, `bpm.prelevementsProjets`, `bpm.progressionObjectif`, `bpm.resteObjectif` |
 
-**Les 23 variables** : 13 de `budget` (`budget.revenusRealises`, `budget.chargesRealisees`, `budget.revenusPrevus`,
+**Les 25 variables** : 15 de `budget` (`budget.revenusRealises`, `budget.chargesRealisees`, `budget.revenusPrevus`,
 `budget.chargesPrevues`, `budget.resteARecevoir`, `budget.resteAPayer`, `budget.revenusAnticipes`,
 `budget.chargesAnticipees`, `projets.chargesReglees`, `projets.revenusRegles`, `projets.prelevementsCumules`,
-`projets.prelevementsPatrimoine`, `projets.prelevementsAvant`), 3 de `patrimoine` (`patrimoine.stockOuverture`,
+`projets.prelevementsPatrimoine`, `projets.prelevementsAvant`, `projets.resteAPayer`, `projets.resteARecevoir`), 3 de `patrimoine` (`patrimoine.stockOuverture`,
 `patrimoine.resultatsCapitalises`, `patrimoine.objectif`), 7 de `bpm` (`budget.entreesMensuelles`,
 `budget.chargesMensuelles`, `plafonds.total`, `plafonds.engage`, `projets.enveloppes`, `projets.partsAccordees`,
 `projets.regleEnveloppes`). Chaque variable relit une lecture nommée ; elle ne recalcule rien.
@@ -1202,7 +1202,7 @@ Cheminement réalisé (chaque jalon par une PR socle séparée, sans toucher à 
 | Connecté | Mode | Sert |
 |---|---|---|
 | `api/src/socle/data/engines/sgbd.mjs` | exécution | tout le site : écritures, partitions, journal, limites de connexion, `LISTEN` / `pg_notify` |
-| `api/src/socle/data/engines/pg-screens.mjs` | exécution (pool de `sgbd.mjs`) | `socle.lecture` et donc toutes les lectures calculées : 39 lectures, 23 variables, 36 métriques, gardes sur brouillon |
+| `api/src/socle/data/engines/pg-screens.mjs` | exécution (pool de `sgbd.mjs`) | `socle.lecture` et donc toutes les lectures calculées : 39 lectures, 25 variables, 38 métriques, gardes sur brouillon |
 | `api/src/socle/index.mjs` (écritures d’ouverture via le moteur) | exécution | `PARAM_formules`, `PARAM_reglages` réécrits à l’ouverture |
 | `base-de-donnees/installation/installer.mjs`, `recharger.mjs`, `preparer.mjs`, `base-essai.mjs`, `base-de-donnees/scripts/{base,champs}.mjs` | hors exécution (ligne de commande, tests, CI) | installation, mise à jour du Mac, préparation/nettoyage du cache, dictionnaire SQL (`FORECAST-CHAMPS.csv`), bases d’essai |
 | `scripts/e2e-ci.mjs`, `api/scripts/seed*.mjs`, `scripts/seeds-check.mjs` | hors exécution, **bases d’essai seulement** | parcours de bout en bout, jeux d’essai |

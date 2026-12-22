@@ -3,6 +3,7 @@ import { today } from '../../moteur/m_horloge.mjs';
 import { DomainError } from '../../moteur/m_erreurs.mjs';
 import { objectById, tous } from '../../moteur/m_stockage/m_index_memoire.mjs';
 import { sommesDe } from './lectures.mjs';
+import { budgetLines, sourceOf } from './lines.mjs';
 import { toEuros } from './views.mjs';
 import { estTacheTerminee } from '../core/api.mjs';
 import { isOverrunApproved } from '../financement/api.mjs';
@@ -201,6 +202,32 @@ function cycleMoves(ctx, direction) {
   };
 }
 
+/**
+ * Achats ou entrées de projet saisis, financés par le cycle et pas encore réglés, à leur date prévue dans la période.
+ * Les achats d'un projet sans enveloppe restent hors du budget de vie, avant comme après le paiement.
+ * La somme vient de la base (`sommesPeriodes`) ; la liste des échéances sert de détail.
+ */
+function cycleRemaining(ctx, direction) {
+  if (!ctx.budgetId) return { value: null, sources: [], note: 'Aucun Budget dans le contexte' };
+  if (!ctx.period) return { value: null, sources: [], note: 'Aucune période : cycle à configurer' };
+  const { state, period } = ctx;
+  const sources = [];
+  for (const b of linkedProjectBudgets(state, ctx.budgetId).filter((x) => direction === ETATS.sens.income || inRegime(x, state))) {
+    for (const l of budgetLines(state, [b.id], { from: period.start, to: period.end, by: 'planned' })) {
+      const origine = objectById(state.operations, l.operationId) ?? objectById(state.recurrences, l.recurrenceId) ?? {};
+      if (l.settled || l.direction !== direction || projectFundingSource(origine, b, state) !== ETATS.source.cycle) continue;
+      sources.push({ ...sourceOf(l, false), label: `${l.label} · ${b.name}` });
+    }
+  }
+  sources.sort((x, y) => x.date.localeCompare(y.date));
+  const s = sommesDe(state, ctx.budgetId, period);
+  return {
+    value: toEuros(direction === ETATS.sens.income ? s.projectIncomeRemainingCents : s.projectChargeRemainingCents),
+    sources,
+    note: sources.length ? null : 'Aucune échéance de projet en attente sur la période',
+  };
+}
+
 export const projectVariables = [
   {
     name: 'projets.prelevementsCumules', label: 'Prélevé au total sur le patrimoine par les projets', unit: 'EUR',
@@ -236,6 +263,16 @@ export const projectVariables = [
     name: 'projets.revenusRegles', label: 'Entrées des tâches validées', unit: 'EUR',
     description: 'Revenus et remboursements de tâches validés et imputés au cycle de leur date de validation.',
     resolve: ctx => cycleMoves(ctx, 'income'),
+  },
+  {
+    name: 'projets.resteAPayer', label: 'Achats de projet restant à payer', unit: 'EUR',
+    description: 'Montants prévus des achats de projet déjà saisis, financés par le cycle et pas encore payés, dont la date prévue est dans la période. Les enveloppes et parts ne sont jamais comptées.',
+    resolve: ctx => cycleRemaining(ctx, 'charge'),
+  },
+  {
+    name: 'projets.resteARecevoir', label: 'Entrées de projet restant à recevoir', unit: 'EUR',
+    description: 'Montants prévus des entrées de projet déjà saisies, imputées au cycle et pas encore reçues, dont la date prévue est dans la période.',
+    resolve: ctx => cycleRemaining(ctx, 'income'),
   },
 ];
 

@@ -84,5 +84,10 @@ et revenus séparément pour le cycle (`projets.chargesReglees`, `projets.revenu
 mouvements nets pour le patrimoine (`projets.prelevementsPatrimoine`, `projets.prelevementsAvant`,
 `projets.prelevementsCumules`).
 
+Le solde prévu à la clôture compte aussi les achats et entrées de projet déjà saisis, financés par le cycle et pas
+encore réglés (`projets.resteAPayer`, `projets.resteARecevoir`), dans le cycle de leur date prévue. Dès le règlement, ils
+quittent le prévu et entrent dans le réalisé. Les achats financés par le patrimoine, ceux d’un projet
+sans enveloppe, les enveloppes et les parts n’y sont jamais comptés. Le résultat du cycle et la clôture ne changent pas : seul le réalisé est capitalisé.
+
 Les lectures BPM utilisent les mêmes opérations et les mêmes dates. Les tests se font sur un stockage
 temporaire, notamment `api/test/funding-semantics.test.mjs` et `api/test/funding-source.test.mjs`.

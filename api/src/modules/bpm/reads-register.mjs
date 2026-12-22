@@ -169,13 +169,16 @@ export function createRegisterReads(socle, h, kit) {
       const result = summary(ctx, { periodKey: p.key }).figures[RESULT].valueCents;
       waiting.push({ period: p, resultCents: result });
     }
+    // Les achats d'un projet sans enveloppe restent hors du budget de vie, avant comme après le paiement : ils sont
+    // listés, jamais projetés. Une entrée de projet compte toujours à sa réception.
+    const projetees = movements.pending.filter(l => l.direction === ETATS.sens.income || inRegime(om.get(b.state, 'budget', l.budgetId), b.state));
     const depart = departDeTresorerie(stockCents, waiting);
     const waitingCents = depart.waitingCents;
     let stock = depart.stock;
     const cycles = periods.map((p, index) => {
       const planned = budget().budgetLines(b.state, [b.comp.budgetId], { from: p.start, to: p.end, by: 'planned' }).filter(l => !l.settled);
-      const projects = movements.pending.filter(l => l.fundingSource === ETATS.source.cycle && l.plannedDate >= p.start && l.plannedDate <= p.end);
-      const wealth = movements.pending.filter(l => l.fundingSource === ETATS.source.patrimoine && (index === 0 || l.plannedDate >= p.start) && l.plannedDate <= p.end);
+      const projects = projetees.filter(l => l.fundingSource === ETATS.source.cycle && l.plannedDate >= p.start && l.plannedDate <= p.end);
+      const wealth = projetees.filter(l => l.fundingSource === ETATS.source.patrimoine && (index === 0 || l.plannedDate >= p.start) && l.plannedDate <= p.end);
       const actualCents = index === 0 ? summary(ctx).figures[RESULT].valueCents : 0;
       const c = cycleDeTresorerie({ stock, actualCents, planned, projects, wealth });
       stock = c.stockAfterCents;

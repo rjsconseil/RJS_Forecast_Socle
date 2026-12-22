@@ -147,7 +147,7 @@ RETURNS TABLE (id text, "budgetId" text, "periodStart" date, "periodEnd" date,
                "incomeAdvanceCents" bigint, "chargeAdvanceCents" bigint, "projectChargesCents" bigint,
                "projectIncomesCents" bigint, "patrimoineDrawnCents" bigint, "patrimoineDrawnToEndCents" bigint,
                "patrimoineDrawnBeforeCents" bigint, "projectPaidCents" bigint, "unlinkedCount" integer,
-               "unlinkedCents" bigint)
+               "unlinkedCents" bigint, "projectIncomeRemainingCents" bigint, "projectChargeRemainingCents" bigint)
 LANGUAGE sql STABLE SET jit = off AS $$
   WITH p AS (
     SELECT DISTINCT "FUNC_CL_periode_debut"(g.rang, l."anchorDay") AS debut, "FUNC_CL_periode_fin"(g.rang, l."anchorDay") AS fin
@@ -169,6 +169,11 @@ LANGUAGE sql STABLE SET jit = off AS $$
     WHERE o.user_id = profil AND "FUNC_MQ_mouvement_regle"(o.status)
     GROUP BY o."budgetId", p.debut, p.fin
   ),
+  f AS (
+    SELECT e."budgetId", e."operationId", e."recurrenceId", e.direction, e."plannedDate", e."plannedCents",
+           e."realizedDate", e."realizedCents", e.settled
+    FROM "FUNC_MB_echeances"(profil, (SELECT min(p.debut) FROM p), (SELECT max(p.fin) FROM p WHERE p.debut IS NOT NULL), jour) e
+  ),
   e AS (
     SELECT e."budgetId", p.debut, p.fin,
            sum(e."plannedCents") FILTER (WHERE e.direction = 'income') AS recu_prevu,
@@ -177,9 +182,32 @@ LANGUAGE sql STABLE SET jit = off AS $$
            sum(e."plannedCents") FILTER (WHERE e.direction = 'charge' AND NOT e.settled) AS paye_reste,
            sum(e."realizedCents") FILTER (WHERE e.direction = 'income' AND e.settled AND e."realizedDate" < p.debut) AS recu_avance,
            sum(e."realizedCents") FILTER (WHERE e.direction = 'charge' AND e.settled AND e."realizedDate" < p.debut) AS paye_avance
-    FROM "FUNC_MB_echeances"(profil, (SELECT min(p.debut) FROM p), (SELECT max(p.fin) FROM p WHERE p.debut IS NOT NULL), jour) e
+    FROM f e
     JOIN p ON p.debut IS NOT NULL AND "M_FUNC_dans_periode"(e."plannedDate", p.debut, p.fin)
     GROUP BY e."budgetId", p.debut, p.fin
+  ),
+  -- Achats et entrées de projet saisis mais pas encore réglés, financés par le cycle : portés par le budget de vie
+  -- parent, à leur date prévue. Dès le règlement, la ligne sort d'ici et entre dans les mouvements validés (v).
+  -- La source vient du mouvement saisi, sinon de la récurrence, sinon de l'enveloppe du projet : les lignes sans
+  -- mouvement (occurrences à venir) ou sans récurrence sont gardées. Un projet sans enveloppe reste hors du budget de
+  -- vie, avant comme après le paiement (même règle que "FUNC_MP_mouvement_valide") ; une entrée
+  -- de projet, elle, compte toujours à sa réception, donc aussi avant.
+  a AS (
+    SELECT b."parentBudgetId" AS "budgetId", p.debut, p.fin,
+           sum(f."plannedCents") FILTER (WHERE f.direction = 'income') AS recu_reste,
+           sum(f."plannedCents") FILTER (WHERE f.direction = 'charge') AS paye_reste
+    FROM f
+    JOIN "VIEW_MB_budgets" b ON (b.user_id, b.id) = (profil, f."budgetId")
+    JOIN p ON p.debut IS NOT NULL AND "M_FUNC_dans_periode"(f."plannedDate", p.debut, p.fin)
+    LEFT JOIN "MQ_operations" o ON (o.user_id, o.id) = (profil, f."operationId")
+    LEFT JOIN "MB_recurrences" r ON (r.user_id, r.id) = (profil, f."recurrenceId")
+    WHERE NOT f.settled AND b."parentBudgetId" IS NOT NULL AND "FUNC_MB_budget_de_projet"(b.role)
+      AND ("FUNC_FN_enveloppe_en_regime"(b."allocationCents", b."allocationDate")
+           OR f.direction = 'income')
+      AND "FUNC_MP_source_financement"(o."fundingSource",
+                                       CASE WHEN o.id IS NOT NULL THEN o."plannedFundingSource" ELSE r."plannedFundingSource" END,
+                                       b."fundingSource") = 'cycle'
+    GROUP BY b."parentBudgetId", p.debut, p.fin
   ),
   v AS (
     SELECT i."parentBudgetId" AS "budgetId", p.debut, p.fin,
@@ -214,11 +242,12 @@ LANGUAGE sql STABLE SET jit = off AS $$
          coalesce(e.recu_avance, 0)::bigint, coalesce(e.paye_avance, 0)::bigint, coalesce(v.charges_projets, 0)::bigint,
          coalesce(v.revenus_projets, 0)::bigint, coalesce(v.preleve, 0)::bigint, coalesce(v.preleve_fin, 0)::bigint,
          coalesce(v.preleve_avant, 0)::bigint, coalesce(m.regle, 0)::bigint, coalesce(m.sans_tache, 0),
-         coalesce(m.sans_tache_cents, 0)::bigint
+         coalesce(m.sans_tache_cents, 0)::bigint, coalesce(a.recu_reste, 0)::bigint, coalesce(a.paye_reste, 0)::bigint
   FROM b
   CROSS JOIN p
   LEFT JOIN r ON (r."budgetId", r.debut, r.fin) IS NOT DISTINCT FROM (b.id, p.debut, p.fin)
   LEFT JOIN e ON (e."budgetId", e.debut, e.fin) IS NOT DISTINCT FROM (b.id, p.debut, p.fin)
+  LEFT JOIN a ON (a."budgetId", a.debut, a.fin) IS NOT DISTINCT FROM (b.id, p.debut, p.fin)
   LEFT JOIN v ON (v."budgetId", v.debut, v.fin) IS NOT DISTINCT FROM (b.id, p.debut, p.fin)
   LEFT JOIN m ON (m."budgetId", m.debut, m.fin) IS NOT DISTINCT FROM (b.id, p.debut, p.fin)
   ORDER BY 1 $$;
