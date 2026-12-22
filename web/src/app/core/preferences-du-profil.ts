@@ -1,7 +1,6 @@
-import { HttpClient } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, inject, OnInit, signal } from '@angular/core';
-import { firstValueFrom } from 'rxjs';
-import { toApiError } from './api.service';
+import { ChubClient } from '../chub/chub-client.service';
+import { toApiError } from './api-error';
 import { dateHeure } from './format';
 import { NumberFormatsService } from './number-formats';
 import { ApparenceService } from './apparence';
@@ -96,7 +95,7 @@ export interface ChangementDePreference {
 })
 export class PreferencesDuProfil implements OnInit {
   protected readonly inputValue = inputValue;
-  private readonly http = inject(HttpClient);
+  private readonly chub = inject(ChubClient);
   private readonly formats = inject(NumberFormatsService);
   private readonly apparence = inject(ApparenceService);
   readonly preferences = signal<PreferenceDuProfil[]>([]);
@@ -114,13 +113,13 @@ export class PreferencesDuProfil implements OnInit {
   }
 
   private async relire() {
-    const r = await firstValueFrom(this.http.get<{ preferences: PreferenceDuProfil[] }>('/api/reglages/preferences'));
+    const r = await this.chub.lire<{ preferences: PreferenceDuProfil[] }>('CHUB.REGLAGES.PREFERENCES.LIRE');
     this.preferences.set(r.preferences.filter((p) => p.choix?.length));
     await this.relireJournal();
   }
 
   private async relireJournal() {
-    const j = await firstValueFrom(this.http.get<{ entries: ChangementDePreference[] }>('/api/reglages/preferences/journal'));
+    const j = await this.chub.lire<{ entries: ChangementDePreference[] }>('CHUB.REGLAGES.PREFERENCES.JOURNAL.LIRE');
     this.journal.set(j.entries);
   }
 
@@ -134,7 +133,7 @@ export class PreferencesDuProfil implements OnInit {
     this.error.set(null);
     this.message.set(null);
     try {
-      const r = await firstValueFrom(this.http.post<{ restored: string[] }>('/api/reglages/preferences/restaurer', { at: j.at }));
+      const r = await this.chub.executerDonnees<{ restored: string[] }>('CHUB.REGLAGES.PREFERENCES.RESTAURER', { at: j.at }, undefined, { autoKey: false });
       await this.relire();
       await Promise.all([this.formats.load(), this.apparence.load()]);
       this.message.set(r.restored?.length ? `Préférences remises comme après « ${j.label} » (${r.restored.length} changée${r.restored.length > 1 ? 's' : ''}).` : 'Vos préférences étaient déjà dans cet état.');
@@ -160,7 +159,7 @@ export class PreferencesDuProfil implements OnInit {
     this.error.set(null);
     this.message.set(null);
     try {
-      const r = await firstValueFrom(this.http.put<{ preference: PreferenceDuProfil }>(`/api/reglages/preferences/${encodeURIComponent(p.key)}`, { value, expectedRevision: p.revision }));
+      const r = await this.chub.executerDonnees<{ preference: PreferenceDuProfil }>('CHUB.REGLAGES.PREFERENCES.MODIFIER', { key: p.key, value }, { expectedRevision: p.revision }, { autoKey: false });
       this.preferences.update((list) => list.map((x) => (x.key === p.key ? { ...r.preference, choix: x.choix } : x)));
       // Les formats du site sont relus : les chiffres affichés ensuite suivent la préférence.
       await Promise.all([this.formats.load(), this.apparence.load()]);

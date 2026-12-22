@@ -1,6 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
-import { firstValueFrom } from 'rxjs';
+import { ChubClient } from '../chub/chub-client.service';
 import { applyFormats, NumberFormats } from './format';
 
 /** Formats réglés côté grand noyau (GET /api/reglages/formats, lecture ouverte à tout profil connecté), avec les paramètres qui les portent. */
@@ -15,11 +14,11 @@ export interface FormatsResponse {
  */
 @Injectable({ providedIn: 'root' })
 export class NumberFormatsService {
-  private readonly http = inject(HttpClient);
+  private readonly chub = inject(ChubClient);
 
   async load(): Promise<FormatsResponse | null> {
     try {
-      const r = await firstValueFrom(this.http.get<FormatsResponse>('/api/reglages/formats'));
+      const r = await this.chub.lire<FormatsResponse>('CHUB.REGLAGES.FORMATS.LIRE');
       applyFormats(r.formats);
       return r;
     } catch {
@@ -28,12 +27,12 @@ export class NumberFormatsService {
   }
 
   /**
-   * Les formats du site, sans les préférences du profil (GET /api/admin/formats) : ce que Réglages montre et règle.
+   * Les formats du site, sans les préférences du profil (`CHUB.ADMIN.FORMATS.LIRE`) : ce que Réglages montre et règle.
    * Rien n'est appliqué : le site garde les formats du profil.
    */
   async duSite(): Promise<FormatsResponse | null> {
     try {
-      return await firstValueFrom(this.http.get<FormatsResponse>('/api/admin/formats'));
+      return await this.chub.lire<FormatsResponse>('CHUB.ADMIN.FORMATS.LIRE');
     } catch {
       return null;
     }

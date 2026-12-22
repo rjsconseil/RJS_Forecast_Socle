@@ -5,6 +5,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { ForecastHostPage } from './forecast-host.page';
 import { forecastMatcher } from './chub-route.guard';
+import { expectChub, flushChub } from './chub-testing';
 import { ChubInterfaceService } from '../core/chub-interface';
 
 @Component({ template: '' })
@@ -47,7 +48,7 @@ describe('Coquille neutre CHUB (ForecastHostPage /forecast et /forecast/**)', ()
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('[data-chub-host="neutral"]')).toBeTruthy();
 
-    http.expectOne('/api/chub/interface').flush({
+    flushChub(expectChub(http, 'CHUB.INTERFACE.RESOUDRE'), {
       activeId: 1,
       active: 'bpm-astra',
       defaultId: 1,
@@ -69,7 +70,7 @@ describe('Coquille neutre CHUB (ForecastHostPage /forecast et /forecast/**)', ()
     const fixture = TestBed.createComponent(ForecastHostPage);
     fixture.detectChanges();
 
-    http.expectOne('/api/chub/interface').flush({
+    flushChub(expectChub(http, 'CHUB.INTERFACE.RESOUDRE'), {
       activeId: 2,
       active: 'mon-projet-de-vie',
       defaultId: 1,
@@ -90,7 +91,7 @@ describe('Coquille neutre CHUB (ForecastHostPage /forecast et /forecast/**)', ()
     const fixture = TestBed.createComponent(ForecastHostPage);
     fixture.detectChanges();
 
-    http.expectOne('/api/chub/interface').flush({
+    flushChub(expectChub(http, 'CHUB.INTERFACE.RESOUDRE'), {
       activeId: 2,
       active: 'mon-projet-de-vie',
       defaultId: 1,
@@ -107,7 +108,7 @@ describe('Coquille neutre CHUB (ForecastHostPage /forecast et /forecast/**)', ()
     await router.navigateByUrl('/forecast/projets/prj_42');
     const fixture2 = TestBed.createComponent(ForecastHostPage);
     fixture2.detectChanges();
-    http.expectOne('/api/chub/interface').flush({
+    flushChub(expectChub(http, 'CHUB.INTERFACE.RESOUDRE'), {
       activeId: 2,
       active: 'mon-projet-de-vie',
       defaultId: 1,
@@ -125,7 +126,7 @@ describe('Coquille neutre CHUB (ForecastHostPage /forecast et /forecast/**)', ()
     const fixture = TestBed.createComponent(ForecastHostPage);
     fixture.detectChanges();
 
-    http.expectOne('/api/chub/interface').flush('err', { status: 503, statusText: 'Down' });
+    expectChub(http, 'CHUB.INTERFACE.RESOUDRE').flush('err', { status: 503, statusText: 'Down' });
     await fixture.whenStable();
     await new Promise((r) => setTimeout(r, 0));
 

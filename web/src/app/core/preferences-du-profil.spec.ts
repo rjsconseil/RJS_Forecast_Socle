@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { expectChub, flushChub } from '../chub/chub-testing';
 import { PreferenceDuProfil, PreferencesDuProfil } from './preferences-du-profil';
 import { applyFormats, currentFormats, FORMATS_ORIGINE } from './format';
 
@@ -21,9 +22,9 @@ describe('Mes préférences (paramètres par profil)', () => {
     const http = TestBed.inject(HttpTestingController);
     const fixture = TestBed.createComponent(PreferencesDuProfil);
     fixture.detectChanges();
-    http.expectOne('/api/reglages/preferences').flush({ preferences: [pct(), { ...pct({ key: 'autre', choix: null }) }] });
+    flushChub(expectChub(http, 'CHUB.REGLAGES.PREFERENCES.LIRE'), { preferences: [pct(), { ...pct({ key: 'autre', choix: null }) }] });
     await flush();
-    http.expectOne('/api/reglages/preferences/journal').flush({ entries: [] });
+    flushChub(expectChub(http, 'CHUB.REGLAGES.PREFERENCES.JOURNAL.LIRE'), { entries: [] });
     await flush();
     fixture.detectChanges();
     const select = fixture.nativeElement.querySelector('select') as HTMLSelectElement;
@@ -32,14 +33,15 @@ describe('Mes préférences (paramètres par profil)', () => {
 
     select.value = '2';
     select.dispatchEvent(new Event('change'));
-    const put = http.expectOne('/api/reglages/preferences/format.pourcentage.decimales');
-    expect(put.request.body).toEqual({ value: 2, expectedRevision: 0 });
-    put.flush({ preference: pct({ value: 2, propre: true, revision: 1, choix: null }) });
+    const put = expectChub(http, 'CHUB.REGLAGES.PREFERENCES.MODIFIER');
+    expect(put.request.body.entree).toEqual({ key: 'format.pourcentage.decimales', value: 2 });
+    expect(put.request.body.contexte).toEqual({ expectedRevision: 0 });
+    flushChub(put, { preference: pct({ value: 2, propre: true, revision: 1, choix: null }) });
     await flush();
-    http.expectOne('/api/reglages/formats').flush({ formats: { ...FORMATS_ORIGINE, pourcentageDecimales: 2 }, parameters: [] });
-    http.expectOne('/api/reglages/apparence').flush({ style: 'classic', accueil: 'accueil' });
+    flushChub(expectChub(http, 'CHUB.REGLAGES.FORMATS.LIRE'), { formats: { ...FORMATS_ORIGINE, pourcentageDecimales: 2 }, parameters: [] });
+    flushChub(expectChub(http, 'CHUB.REGLAGES.APPARENCE.LIRE'), { style: 'classic', accueil: 'accueil' });
     await flush();
-    http.expectOne('/api/reglages/preferences/journal').flush({ entries: [changement()] });
+    flushChub(expectChub(http, 'CHUB.REGLAGES.PREFERENCES.JOURNAL.LIRE'), { entries: [changement()] });
     await flush();
     fixture.detectChanges();
     expect(currentFormats().pourcentageDecimales).toBe(2);
@@ -47,14 +49,15 @@ describe('Mes préférences (paramètres par profil)', () => {
 
     select.value = '';
     select.dispatchEvent(new Event('change'));
-    const reset = http.expectOne('/api/reglages/preferences/format.pourcentage.decimales');
-    expect(reset.request.body).toEqual({ value: null, expectedRevision: 1 });
-    reset.flush({ preference: pct() });
+    const reset = expectChub(http, 'CHUB.REGLAGES.PREFERENCES.MODIFIER');
+    expect(reset.request.body.entree).toEqual({ key: 'format.pourcentage.decimales', value: null });
+    expect(reset.request.body.contexte).toEqual({ expectedRevision: 1 });
+    flushChub(reset, { preference: pct() });
     await flush();
-    http.expectOne('/api/reglages/formats').flush({ formats: { ...FORMATS_ORIGINE, pourcentageDecimales: 1 }, parameters: [] });
-    http.expectOne('/api/reglages/apparence').flush({ style: 'classic', accueil: 'accueil' });
+    flushChub(expectChub(http, 'CHUB.REGLAGES.FORMATS.LIRE'), { formats: { ...FORMATS_ORIGINE, pourcentageDecimales: 1 }, parameters: [] });
+    flushChub(expectChub(http, 'CHUB.REGLAGES.APPARENCE.LIRE'), { style: 'classic', accueil: 'accueil' });
     await flush();
-    http.expectOne('/api/reglages/preferences/journal').flush({ entries: [changement({ revision: 2, previousLabel: '2', valueLabel: 'Valeur du site' }), changement()] });
+    flushChub(expectChub(http, 'CHUB.REGLAGES.PREFERENCES.JOURNAL.LIRE'), { entries: [changement({ revision: 2, previousLabel: '2', valueLabel: 'Valeur du site' }), changement()] });
     await flush();
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('suit de nouveau la valeur du site');
@@ -63,16 +66,16 @@ describe('Mes préférences (paramètres par profil)', () => {
     // Revenir à l'état juste après le premier changement.
     const retour = fixture.nativeElement.querySelectorAll('.prefs-back')[1] as HTMLButtonElement;
     retour.click();
-    const post = http.expectOne('/api/reglages/preferences/restaurer');
-    expect(post.request.body).toEqual({ at: '2026-12-04T06:00:00.000Z' });
-    post.flush({ restored: ['format.pourcentage.decimales'] });
+    const post = expectChub(http, 'CHUB.REGLAGES.PREFERENCES.RESTAURER');
+    expect(post.request.body.entree).toEqual({ at: '2026-12-04T06:00:00.000Z' });
+    flushChub(post, { restored: ['format.pourcentage.decimales'] });
     await flush();
-    http.expectOne('/api/reglages/preferences').flush({ preferences: [pct({ value: 2, propre: true, revision: 3 })] });
+    flushChub(expectChub(http, 'CHUB.REGLAGES.PREFERENCES.LIRE'), { preferences: [pct({ value: 2, propre: true, revision: 3 })] });
     await flush();
-    http.expectOne('/api/reglages/preferences/journal').flush({ entries: [] });
+    flushChub(expectChub(http, 'CHUB.REGLAGES.PREFERENCES.JOURNAL.LIRE'), { entries: [] });
     await flush();
-    http.expectOne('/api/reglages/formats').flush({ formats: { ...FORMATS_ORIGINE, pourcentageDecimales: 2 }, parameters: [] });
-    http.expectOne('/api/reglages/apparence').flush({ style: 'classic', accueil: 'accueil' });
+    flushChub(expectChub(http, 'CHUB.REGLAGES.FORMATS.LIRE'), { formats: { ...FORMATS_ORIGINE, pourcentageDecimales: 2 }, parameters: [] });
+    flushChub(expectChub(http, 'CHUB.REGLAGES.APPARENCE.LIRE'), { style: 'classic', accueil: 'accueil' });
     await flush();
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('Préférences remises comme après');

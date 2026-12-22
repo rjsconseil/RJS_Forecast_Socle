@@ -1,7 +1,6 @@
-import { HttpClient } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
-import { firstValueFrom } from 'rxjs';
 import { SEMANTIC_PAGES } from '../../../../shared/moteur/m_cibles.mjs';
+import { ChubClient } from '../chub/chub-client.service';
 import { adresseDAccueil } from './apparence';
 import { APPLICATIONS, applicationOf, defaultApplicationHome } from '../platform/applications';
 import type { ResolvedTarget, SemanticPage, SemanticTarget } from '../platform/target';
@@ -50,14 +49,14 @@ export function semanticTargetFromSubPath(subPath: string): SemanticTarget | nul
 }
 
 /**
- * Service front CHUB : interroge le back-office (`GET /api/chub/interface`, également servi dans `/api/reglages/bootstrap`)
+ * Service front CHUB : interroge le back-office (`CHUB.INTERFACE.RESOUDRE`, également servi dans `CHUB.REGLAGES.BOOTSTRAP.LIRE`)
  * pour connaître l'interface active configurée en base (`M_interfaces`) ou en administration, ainsi que les réglages
  * de verrouillage/débranchement (`chub.verrouillerInterfacesInactives`, `chub.exposerVuesMiddleware`).
  * Aucun nom d'interface n'est codé en dur ici : la résolution s'appuie uniquement sur le registre `APPLICATIONS`.
  */
 @Injectable({ providedIn: 'root' })
 export class ChubInterfaceService {
-  private readonly http = inject(HttpClient, { optional: true });
+  private readonly chub = inject(ChubClient, { optional: true });
   /** Identifiant entier positif (`M_interfaces.id`, >= 1) de l'interface active (nommage canonique Tome 10). */
   readonly interfaceId = signal<number | null>(null);
   /** Code texte canonique de l'interface active (tel que déclaré dans `APPLICATIONS`). */
@@ -97,9 +96,9 @@ export class ChubInterfaceService {
   }
 
   async load(): Promise<ChubInterfaceState | null> {
-    if (!this.http) return null;
+    if (!this.chub) return null;
     try {
-      const data = await firstValueFrom(this.http.get<ChubInterfaceState>('/api/chub/interface'));
+      const data = await this.chub.lire<ChubInterfaceState>('CHUB.INTERFACE.RESOUDRE');
       this.apply(data);
       return data;
     } catch {
@@ -136,7 +135,7 @@ export class ChubInterfaceService {
     return resolved ?? { link: this.resolveTargetUrl(accueil) };
   }
 
-  /** Relit en direct le paramètre back-office (`GET /api/chub/interface`) puis résout l'interface à charger. */
+  /** Relit en direct le paramètre back-office (`CHUB.INTERFACE.RESOUDRE`) puis résout l'interface à charger. */
   async loadAndResolveUrl(accueil?: string | null): Promise<string> {
     await this.load();
     return this.resolveTargetUrl(accueil);

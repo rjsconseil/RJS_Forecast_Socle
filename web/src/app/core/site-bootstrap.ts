@@ -1,6 +1,5 @@
-import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { firstValueFrom } from 'rxjs';
+import { ChubClient } from '../chub/chub-client.service';
 import { applyFormats, type NumberFormats } from './format';
 import { ApparenceService, type Apparence } from './apparence';
 import { ChubInterfaceService, type ChubInterfaceState } from './chub-interface';
@@ -23,15 +22,15 @@ export interface SiteBootstrapPayload {
 }
 
 /**
- * Démarrage consolidé du site (REV-07) : remplace 7 requêtes GET bloquantes au boot par un unique appel
- * `GET /api/reglages/bootstrap`, avec repli transparent vers les lectures individuelles si l'endpoint n'est pas servi.
+ * Démarrage consolidé du site (REV-07 · CHUB) : charge en un unique appel `CHUB.REGLAGES.BOOTSTRAP.LIRE`
+ * les 8 blocs de réglage, avec repli vers les lectures CHUB unitaires si indisponible.
  */
 @Injectable({ providedIn: 'root' })
 export class SiteBootstrapService {
-  private readonly http = inject(HttpClient);
+  private readonly chub = inject(ChubClient);
   private readonly formats = inject(NumberFormatsService);
   private readonly apparence = inject(ApparenceService);
-  private readonly chub = inject(ChubInterfaceService);
+  private readonly chubInterface = inject(ChubInterfaceService);
   private readonly seuils = inject(SeuilsService);
   private readonly listes = inject(ListesSystemeService);
   private readonly labels = inject(FigureLabels);
@@ -40,10 +39,10 @@ export class SiteBootstrapService {
 
   async load(): Promise<void> {
     try {
-      const data = await firstValueFrom(this.http.get<SiteBootstrapPayload>('/api/reglages/bootstrap'));
+      const data = await this.chub.lire<SiteBootstrapPayload>('CHUB.REGLAGES.BOOTSTRAP.LIRE');
       if (data?.formats?.formats) applyFormats(data.formats.formats);
       if (data?.apparence) this.apparence.apply(data.apparence);
-      if (data?.chub) this.chub.apply(data.chub);
+      if (data?.chub) this.chubInterface.apply(data.chub);
       if (data?.seuils?.seuils) applySeuils(data.seuils.seuils);
       if (data?.listes?.listes) applyListes(data.listes.listes);
       if (data?.nomsDesChiffres) this.labels.apply(data.nomsDesChiffres);
@@ -53,7 +52,7 @@ export class SiteBootstrapService {
       await Promise.all([
         this.formats.load(),
         this.apparence.load(),
-        this.chub.load(),
+        this.chubInterface.load(),
         this.seuils.load(),
         this.listes.load(),
         this.labels.load(),

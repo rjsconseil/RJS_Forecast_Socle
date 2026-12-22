@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { expectChub, flushChub } from '../chub/chub-testing';
 import { appliquerNoms, appliquerTextes, composerEnVigueur, TEXTES_D_ORIGINE, texteDuSite, TextePipe, TextesDuSiteService } from './textes';
 import { applyFormats } from './format';
 
@@ -21,11 +22,11 @@ describe('textes de l’interface', () => {
     const service = TestBed.inject(TextesDuSiteService);
     const http = TestBed.inject(HttpTestingController);
     const lu = service.load();
-    http.expectOne('/api/reglages/textes').flush({ textes: { 'aide.reglageOuvert': 'Ouvert à droite.' } });
+    flushChub(expectChub(http, 'CHUB.REGLAGES.TEXTES.LIRE'), { textes: { 'aide.reglageOuvert': 'Ouvert à droite.' } });
     await lu;
     expect(texteDuSite('aide.reglageOuvert')).toBe('Ouvert à droite.');
     const rate = service.load();
-    http.expectOne('/api/reglages/textes').flush('non', { status: 500, statusText: 'Erreur' });
+    expectChub(http, 'CHUB.REGLAGES.TEXTES.LIRE').flush('non', { status: 500, statusText: 'Erreur' });
     await rate;
     expect(texteDuSite('aide.reglageOuvert')).toBe('Ouvert à droite.');
   });

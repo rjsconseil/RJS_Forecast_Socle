@@ -1,6 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
-import { firstValueFrom } from 'rxjs';
+import { ChubClient } from '../chub/chub-client.service';
 
 /**
  * Listes système du site (Réglages › Formats et listes) : les listes de valeurs dont le code dépend (statuts,
@@ -111,11 +110,11 @@ export interface ListesSystemeResponse {
 /** Listes système lues au démarrage, avant le premier affichage ; sans réponse, les valeurs d'origine restent. */
 @Injectable({ providedIn: 'root' })
 export class ListesSystemeService {
-  private readonly http = inject(HttpClient);
+  private readonly chub = inject(ChubClient);
 
   async load(): Promise<ListesSystemeResponse | null> {
     try {
-      const r = await firstValueFrom(this.http.get<ListesSystemeResponse>('/api/reglages/listes'));
+      const r = await this.chub.lire<ListesSystemeResponse>('CHUB.REGLAGES.LISTES.LIRE');
       applyListes(r.listes);
       return r;
     } catch {

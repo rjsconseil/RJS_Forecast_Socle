@@ -40,6 +40,8 @@
         "createUser: (body: { requestKey: string; label: string; userType: string; openingStock?: number | null; openingDate?: string | null; objective?: number | null; anchorDay?: number | null; cycleStartDate?: string | null; }) => Promise<UserBundleResult>",
         "deleteSettingsSnapshot: (id: string) => Promise<{ written: boolean; deleted: string; }>",
         "detachTask: (id: string, expectedRevision: number) => Promise<TaskMutationResult>",
+        "downloadOmCsv: (file: string, scope: string) => Promise<void>",
+        "downloadOmZip: (scope: string) => Promise<void>",
         "droitsDesComptes: () => Promise<DroitsDesComptes>",
         "exportSettings: () => Promise<SettingsExport>",
         "importSettings: (body: { fichier: unknown; label?: string; }) => Promise<{ written: boolean; snapshot: { id: string; }; parameters: number; ignored: string[]; }>",
@@ -50,7 +52,6 @@
         "metricPeriods: () => Promise<{ periods: Period[]; }>",
         "omChecks: () => Promise<OmCheck[]>",
         "omCsvFiles: () => Promise<string[]>",
-        "omCsvHref: (file: string, scope: string) => string",
         "omDebug: (scope: string) => Promise<OmDebug>",
         "omKinds: () => Promise<OmKind[]>",
         "omObject: (id: string) => Promise<Record<string, unknown>>",
@@ -794,7 +795,7 @@
       ]
     },
     "newRequestKey": {
-      "valeur": "() => string"
+      "valeur": "(prefix?: string) => string"
     },
     "NiveauReglages": {
       "type": "NiveauReglages"
@@ -1755,7 +1756,7 @@
         "removeGoal: (id: string, expectedRevision: number) => Promise<{ removed: true; }>",
         "requestOverrun: (budgetId: string, body: { requestKey: string; taskId?: string | null; reason: \"ventilation\" | \"reglement\"; amount: number; note?: string; approve?: boolean; }) => Promise<{ overrunId: string; overrun: ProjectOverrun; detail: BpmProjectDetail; }>",
         "requestTaskBudget: (budgetId: string, taskId: string, input: { requestKey: string; amount: number; note?: string; }) => Promise<{ request: TaskBudgetRequest; }>",
-        "restoreOccurrence: (recurrenceId: string, body: { occurrenceDate: string; expectedRevision: number; }) => Promise<{ operation: Operation; }>",
+        "restoreOccurrence: (recurrenceId: string, body: { occurrenceDate: string; expectedRevision: number; operationId?: string; }) => Promise<{ operation: Operation; }>",
         "resumeProject: (budgetId: string, expectedRevision: number) => Promise<{ detail: BpmProjectDetail; }>",
         "saveCap: (principal: SetupProfile[\"principal\"], changes: { savingsTarget?: number | null; objective?: number | null; horizonYears?: number; annualReturnPct?: number | null; inflationPct?: number; }) => Promise<void>",
         "setCaps: (body: { expectedRevision: number; caps: Record<string, number | null>; merge?: boolean; }) => Promise<unknown>",
@@ -3714,7 +3715,7 @@
         "count: number",
         "detail: string | null",
         "direction: \"income\" | \"charge\" | null",
-        "effect: \"planned\" | \"realized\" | \"none\" | \"decision\" | \"setting\" | \"closure\"",
+        "effect: \"planned\" | \"realized\" | \"decision\" | \"none\" | \"setting\" | \"closure\"",
         "firstAt: string",
         "label: string",
         "objectId: string | null",
@@ -3754,6 +3755,8 @@
         "context?: BpmContextInfo | undefined",
         "counts: ClosingCounts | null",
         "criteria: ClosingCriterion[]",
+        "cycleLinkId?: string | null | undefined",
+        "cycleRevision?: number | null | undefined",
         "days?: { total: number; elapsed: number; left: number; } | undefined",
         "done: number",
         "impacts: ClosingImpacts | null",

@@ -5,8 +5,7 @@
 //
 // Usage : `calcul('financement.enveloppeAugmentee', { enveloppe, ajout })` → nombre arrondi, ou null si une entrée manque.
 import { Injectable, inject } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
-import { firstValueFrom } from 'rxjs';
+import { ChubClient } from '../chub/chub-client.service';
 import { evaluate, parseFormula, type FormulaNode } from '../../../../shared/moteur/m_formules.mjs';
 export { evaluate as evaluer, parseFormula as analyserFormule } from '../../../../shared/moteur/m_formules.mjs';
 
@@ -66,11 +65,11 @@ export function calcul(key: string, entrees: Record<string, number | null | unde
 /** Formules en vigueur, lues au démarrage avant le premier affichage ; sans réponse, celles d'origine restent. */
 @Injectable({ providedIn: 'root' })
 export class CalculsDuSiteService {
-  private readonly http = inject(HttpClient);
+  private readonly chub = inject(ChubClient);
 
   async load(): Promise<CalculDuSite[] | null> {
     try {
-      const r = await firstValueFrom(this.http.get<{ calculs: CalculDuSite[] }>('/api/reglages/calculs'));
+      const r = await this.chub.lire<{ calculs: CalculDuSite[] }>('CHUB.REGLAGES.CALCULS.LIRE');
       appliquerCalculsDuSite(r.calculs);
       return r.calculs;
     } catch {

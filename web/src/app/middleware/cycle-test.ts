@@ -1,7 +1,7 @@
-import { HttpClient } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { firstValueFrom } from 'rxjs';
+import { ChubClient } from '../chub/chub-client.service';
+import { toApiError } from '../core/api-error';
 import { AppHeroComponent } from '../shared/app-hero.component';
 import { MetricTile, MetricTilesComponent } from '../shared/metric-tiles.component';
 import { cents as centsText, shortDate } from '../core/format';
@@ -87,7 +87,7 @@ const fr = (ymd: string) => shortDate(ymd);
   `,
 })
 export class CycleTest {
-  private readonly http = inject(HttpClient);
+  private readonly chub = inject(ChubClient);
   protected readonly anchorDay = signal(25);
   protected readonly date = signal(new Date().toISOString().slice(0, 10));
   protected readonly amount = signal(100);
@@ -115,10 +115,10 @@ export class CycleTest {
   async load() {
     try {
       const params = { anchorDay: String(this.anchorDay()), date: this.date(), amount: String(this.amount() || 0) };
-      this.data.set(await firstValueFrom(this.http.get<CycleProbe>('/api/cycle', { params })));
+      this.data.set(await this.chub.lire<CycleProbe>('CHUB.CYCLE.MW.LIRE', params));
       this.error.set(null);
     } catch (e) {
-      this.error.set((e as { error?: { error?: { message?: string } } }).error?.error?.message ?? 'Lecture impossible.');
+      this.error.set(toApiError(e).message || 'Lecture impossible.');
     }
   }
 }

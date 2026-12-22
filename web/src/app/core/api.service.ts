@@ -1,8 +1,10 @@
-import { HttpClient, HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
+import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { firstValueFrom, throwError } from 'rxjs';
+import { throwError } from 'rxjs';
+import { ChubClient, separerEntreeContexte } from '../chub/chub-client.service';
+import { estDemandeLectureUtilisateur } from '../chub/chub-contrats.gen';
+import { ApiError, newRequestKey, toApiError } from './api-error';
 import {
-  ApiErrorBody,
   BudgetObject,
   CostCenter,
   EffectiveParameter,
@@ -34,6 +36,8 @@ import {
   TestUser,
   RjsfTexte,
 } from './models';
+
+export { ApiError, newRequestKey, toApiError };
 
 // Clé renouvelée après l'import des données de référence : l'ancien choix automatique (user sans données) est oublié.
 const USER_KEY = 'rjs.activeUserId';
@@ -81,44 +85,18 @@ export function needsUser(url: string): boolean {
 
 export const userContextInterceptor: HttpInterceptorFn = (req, next) => {
   const userId = inject(RecetteContext).userId();
+  const isChubUserRead =
+    req.url.startsWith('/api/chub/demande')
+    && estDemandeLectureUtilisateur((req.body as { demande?: string } | null)?.demande);
   // Sans utilisateur choisi, une lecture qui en exige un n'est pas envoyée : le site répond lui-même
   // comme le ferait le serveur, sans appel refusé. Les pages affichent leur invitation à se connecter.
-  if (!userId && req.method === 'GET' && needsUser(req.url))
+  if (!userId && (isChubUserRead || (req.method === 'GET' && needsUser(req.url))))
     return throwError(() => new HttpErrorResponse({
       status: 401, statusText: 'Unauthorized', url: req.url,
       error: { error: { code: 'CONTEXT_REQUIRED', action: null, message: 'Contexte absent : choisir un user.' } },
     }));
   return next(userId && req.url.startsWith('/api/') ? req.clone({ setHeaders: { 'x-user-id': userId } }) : req);
 };
-
-export class ApiError extends Error {
-  constructor(
-    readonly status: number,
-    readonly body: ApiErrorBody,
-  ) {
-    super(body.message);
-  }
-  get isConflict() {
-    return this.body.code === 'STALE_VERSION';
-  }
-  get isNetwork() {
-    return this.status === 0 || this.status === 503 || this.status === 504;
-  }
-}
-
-export function toApiError(err: unknown): ApiError {
-  if (err instanceof ApiError) return err;
-  if (err instanceof HttpErrorResponse) {
-    const body = err.error?.error as ApiErrorBody | undefined;
-    if (body?.code) return new ApiError(err.status, body);
-    return new ApiError(err.status, {
-      code: err.status === 0 ? 'NETWORK' : 'HTTP_' + err.status,
-      action: null,
-      message: err.status === 0 ? "L'API locale ne répond pas. Vérifier qu'elle est lancée." : `Erreur HTTP ${err.status}.`,
-    });
-  }
-  return new ApiError(0, { code: 'UNKNOWN', action: null, message: String(err) });
-}
 
 /** Annuaire des users (sélecteur du shell) ; rafraîchi après la création d'un user. */
 @Injectable({ providedIn: 'root' })
@@ -131,9 +109,6 @@ export class UserDirectory {
     return this.users();
   }
 }
-
-/** Clé de demande stable, à conserver pour toute nouvelle tentative de la même création. */
-export const newRequestKey = () => `web-${crypto.randomUUID()}`;
 
 /** Une ligne de données d'application autonome : champs communs posés par le socle, puis les champs déclarés. */
 export interface LigneApplication {
@@ -151,38 +126,18 @@ export interface LigneApplication {
   [champ: string]: unknown;
 }
 
+/** Façade technique du socle (N0, N1, N2, AA, Administration, Object Management) — 100 % routée par `ChubClient`. */
 @Injectable({ providedIn: 'root' })
 export class Api {
-  private http = inject(HttpClient);
-
-  private async run<T>(obs: Promise<T>): Promise<T> {
-    try {
-      return await obs;
-    } catch (err) {
-      throw toApiError(err);
-    }
-  }
-
-  private get<T>(url: string) {
-    return this.run(firstValueFrom(this.http.get<T>(url)));
-  }
-  private post<T>(url: string, body: unknown) {
-    return this.run(firstValueFrom(this.http.post<T>(url, body)));
-  }
-  private put<T>(url: string, body: unknown) {
-    return this.run(firstValueFrom(this.http.put<T>(url, body)));
-  }
-  private csvUrl(file: string, scope: string) {
-    return `/api/om/csv/${encodeURIComponent(file)}?scope=${encodeURIComponent(scope)}`;
-  }
+  private readonly chub = inject(ChubClient);
 
   // ---------- transverse : utilisateurs ----------
 
   users() {
-    return this.get<TestUser[]>('/api/users');
+    return this.chub.lireDonnees<TestUser[]>('CHUB.PROFILS.LISTER');
   }
   userTypes() {
-    return this.get<UserType[]>('/api/users/types');
+    return this.chub.lireDonnees<UserType[]>('CHUB.PROFILS.TYPES.LIRE');
   }
   /** Crée le user et, dans la même écriture, sa composition BPM (triplet + cycle). */
   createUser(body: {
@@ -195,224 +150,289 @@ export class Api {
     anchorDay?: number | null;
     cycleStartDate?: string | null;
   }) {
-    return this.post<UserBundleResult>('/api/users', body);
+    const { entree, contexte } = separerEntreeContexte(body);
+    return this.chub.executerDonnees<UserBundleResult>('CHUB.PROFILS.CREER', entree, contexte);
   }
 
   projects() {
-    return this.get<ProjectSummary[]>('/api/projects');
+    return this.chub.lireDonnees<ProjectSummary[]>('CHUB.NOYAU.PROJETS.LISTER');
   }
 
-  // ---------- données des applications autonomes (base commune, /api/aa) ----------
+  // ---------- données des applications autonomes (base commune, CHUB.AA.*) ----------
   /** Les lignes d'une collection d'application autonome (catalogue commun, ou lignes du user), filtrées par champ. */
   aaList<T = LigneApplication>(app: string, collection: string, filters: Record<string, string> = {}) {
-    const q = new URLSearchParams(filters).toString();
-    return this.get<{ collection: string; items: T[] }>(`/api/aa/${encodeURIComponent(app)}/${encodeURIComponent(collection)}${q ? `?${q}` : ''}`);
+    return this.chub.lireDonnees<{ collection: string; items: T[] }>('CHUB.AA.COLLECTION.LISTER', { app, collection, ...filters });
   }
   aaCreate<T = LigneApplication>(app: string, collection: string, body: Record<string, unknown>) {
-    return this.post<{ replayed: boolean; item: T }>(`/api/aa/${encodeURIComponent(app)}/${encodeURIComponent(collection)}`, { requestKey: newRequestKey(), ...body });
+    const { entree, contexte } = separerEntreeContexte(body);
+    return this.chub.executerDonnees<{ replayed: boolean; item: T }>(
+      'CHUB.AA.COLLECTION.CREER',
+      { app, collection, ...(entree ?? {}) },
+      { requestKey: newRequestKey(), ...(contexte ?? {}) },
+    );
   }
   aaUpdate<T = LigneApplication>(app: string, collection: string, id: string, body: Record<string, unknown>) {
-    return this.put<{ item: T }>(`/api/aa/${encodeURIComponent(app)}/${encodeURIComponent(collection)}/${encodeURIComponent(id)}`, body);
+    const { entree, contexte } = separerEntreeContexte(body);
+    return this.chub.executerDonnees<{ item: T }>(
+      'CHUB.AA.COLLECTION.MODIFIER',
+      { app, collection, id, ...(entree ?? {}) },
+      contexte,
+      { autoKey: false },
+    );
   }
   /** Instanciation : applique les règles du catalogue de ce déclencheur (sans doublon). */
   aaInstancier(app: string, body: { declencheur: string; projectId?: string; etapeId?: string }) {
-    return this.post<{ declencheur: string; created: { collection: string; id: string; regle: string }[] }>(`/api/aa/${encodeURIComponent(app)}/instanciation`, body);
+    return this.chub.executerDonnees<{ declencheur: string; created: { collection: string; id: string; regle: string }[] }>(
+      'CHUB.AA.INSTANCIER',
+      { app, ...body },
+      undefined,
+      { autoKey: false },
+    );
   }
+
   project(id: string) {
-    return this.get<ProjectDetail>(`/api/projects/${encodeURIComponent(id)}`);
+    return this.chub.lireDonnees<ProjectDetail>('CHUB.NOYAU.PROJETS.DETAIL.LIRE', { id });
   }
   createProject(body: object) {
-    return this.post<ProjectDetail>('/api/projects', body);
+    const { entree, contexte } = separerEntreeContexte(body);
+    return this.chub.executerDonnees<ProjectDetail>('CHUB.NOYAU.PROJETS.CREER', entree, contexte);
   }
   updateProject(id: string, body: object) {
-    return this.put<ProjectDetail>(`/api/projects/${encodeURIComponent(id)}`, body);
+    const { entree, contexte } = separerEntreeContexte(body);
+    return this.chub.executerDonnees<ProjectDetail>('CHUB.NOYAU.PROJETS.MODIFIER', { id, ...(entree ?? {}) }, contexte, { autoKey: false });
   }
 
   tasks() {
-    return this.get<TaskView[]>('/api/tasks');
+    return this.chub.lireDonnees<TaskView[]>('CHUB.NOYAU.TACHES.LISTER');
   }
   task(id: string) {
-    return this.get<TaskView>(`/api/tasks/${encodeURIComponent(id)}`);
+    return this.chub.lireDonnees<TaskView>('CHUB.NOYAU.TACHES.DETAIL.LIRE', { id });
   }
   createTask(body: object) {
-    return this.post<TaskMutationResult>('/api/tasks', body);
+    const { entree, contexte } = separerEntreeContexte(body);
+    return this.chub.executerDonnees<TaskMutationResult>('CHUB.NOYAU.TACHES.CREER', entree, contexte);
   }
   updateTask(id: string, body: object) {
-    return this.put<TaskMutationResult>(`/api/tasks/${encodeURIComponent(id)}`, body);
+    const { entree, contexte } = separerEntreeContexte(body);
+    return this.chub.executerDonnees<TaskMutationResult>('CHUB.NOYAU.TACHES.MODIFIER', { id, ...(entree ?? {}) }, contexte, { autoKey: false });
   }
   changeTaskStatus(id: string, status: TaskStatus, expectedRevision: number) {
-    return this.post<TaskMutationResult>(`/api/tasks/${encodeURIComponent(id)}/status`, { status, expectedRevision });
+    return this.chub.executerDonnees<TaskMutationResult>('CHUB.NOYAU.TACHES.STATUT.MODIFIER', { id, status }, { expectedRevision }, { autoKey: false });
   }
   /** Rattachement d'une tâche à un projet : commande du noyau, quelle que soit l'interface qui l'appelle. */
   attachTask(id: string, projectId: string, expectedRevision: number) {
-    return this.post<TaskMutationResult>(`/api/tasks/${encodeURIComponent(id)}/attach`, { projectId, expectedRevision });
+    return this.chub.executerDonnees<TaskMutationResult>('CHUB.NOYAU.TACHES.RATTACHER', { id, projectId }, { expectedRevision }, { autoKey: false });
   }
   detachTask(id: string, expectedRevision: number) {
-    return this.post<TaskMutationResult>(`/api/tasks/${encodeURIComponent(id)}/detach`, { expectedRevision });
+    return this.chub.executerDonnees<TaskMutationResult>('CHUB.NOYAU.TACHES.DETACHER', { id }, { expectedRevision }, { autoKey: false });
   }
 
   // ---------- niveau 2 : middlewares (interfaces de test) ----------
 
   budgets() {
-    return this.get<BudgetObject[]>('/api/budget/budgets');
+    return this.chub.lireDonnees<BudgetObject[]>('CHUB.BUDGET.MW.BUDGETS.LISTER');
   }
   budget(id: string) {
-    return this.get<{ budget: BudgetObject; operations: Operation[] }>(`/api/budget/budgets/${encodeURIComponent(id)}`);
+    return this.chub.lireDonnees<{ budget: BudgetObject; operations: Operation[] }>('CHUB.BUDGET.MW.BUDGETS.DETAIL.LIRE', { id });
   }
   budgetCostCenters() {
-    return this.get<CostCenter[]>('/api/budget/cost-centers');
+    return this.chub.lireDonnees<CostCenter[]>('CHUB.BUDGET.MW.POSTES.LISTER');
   }
   createBudgetOperation(body: { requestKey: string; budgetId: string; direction: 'income' | 'charge'; label: string; amount: number; date: string; status: 'planned' | 'realized'; costCenterRef: string; realizedAmount?: number; realizedDate?: string }) {
-    return this.post<{ replayed: boolean; operation: Operation }>('/api/budget/operations', body);
+    const { entree, contexte } = separerEntreeContexte(body);
+    return this.chub.executerDonnees<{ replayed: boolean; operation: Operation }>('CHUB.BUDGET.MW.OPERATIONS.CREER', entree, contexte);
   }
   updateBudgetOperation(id: string, body: object) {
-    return this.put<{ operation: Operation }>(`/api/budget/operations/${encodeURIComponent(id)}`, body);
+    const { entree, contexte } = separerEntreeContexte(body);
+    return this.chub.executerDonnees<{ operation: Operation }>('CHUB.BUDGET.MW.OPERATIONS.MODIFIER', { id, ...(entree ?? {}) }, contexte, { autoKey: false });
   }
   realizeBudgetOperation(id: string, body: { expectedRevision: number; realizedAmount?: number; realizedDate?: string }) {
-    return this.post<{ operation: Operation }>(`/api/budget/operations/${encodeURIComponent(id)}/realize`, body);
+    const { entree, contexte } = separerEntreeContexte(body);
+    return this.chub.executerDonnees<{ operation: Operation }>('CHUB.BUDGET.MW.OPERATIONS.REGLER', { id, ...(entree ?? {}) }, contexte, { autoKey: false });
   }
   patrimoine() {
-    return this.get<PatrimoineRead>('/api/patrimoine');
+    return this.chub.lireDonnees<PatrimoineRead>('CHUB.PATRIMOINE.MW.LISTER');
   }
   updatePatrimoine(id: string, body: { expectedRevision: number; openingStock?: number | null; openingDate?: string | null; objective?: number | null }) {
-    return this.put<PatrimoineRead>(`/api/patrimoine/${encodeURIComponent(id)}`, body);
+    const { entree, contexte } = separerEntreeContexte(body);
+    return this.chub.executerDonnees<PatrimoineRead>('CHUB.PATRIMOINE.MW.MODIFIER', { id, ...(entree ?? {}) }, contexte, { autoKey: false });
   }
 
   // ---------- transverse : administration ----------
 
   adminModules() {
-    return this.get<ModuleDescription[]>('/api/admin/modules');
+    return this.chub.lireDonnees<ModuleDescription[]>('CHUB.ADMIN.MODULES.LISTER');
   }
   /** Paramètres hors formules (les formules sont servies par le catalogue des métriques). */
   adminParameters() {
-    return this.get<EffectiveParameter[]>('/api/admin/parameters');
+    return this.chub.lireDonnees<EffectiveParameter[]>('CHUB.ADMIN.PARAMETRES.LISTER');
   }
   adminParameter(key: string) {
-    return this.get<EffectiveParameter>(`/api/admin/parameters/${encodeURIComponent(key)}`);
+    return this.chub.lireDonnees<EffectiveParameter>('CHUB.ADMIN.PARAMETRE.LIRE', { key });
   }
   /** `expectedRevision` vaut 0 pour un paramètre jamais administré. */
   setParameter(key: string, body: { value: unknown; expectedRevision: number; note?: string }) {
-    return this.put<{ written: boolean; parameter: EffectiveParameter }>(`/api/admin/parameters/${encodeURIComponent(key)}`, body);
+    const { entree, contexte } = separerEntreeContexte(body);
+    return this.chub.executerDonnees<{ written: boolean; parameter: EffectiveParameter }>(
+      'CHUB.ADMIN.PARAMETRE.MODIFIER',
+      { key, ...(entree ?? {}) },
+      contexte,
+      { autoKey: false },
+    );
   }
   resetParameter(key: string, expectedRevision: number) {
-    return this.post<{ written: boolean; parameter: EffectiveParameter }>(`/api/admin/parameters/${encodeURIComponent(key)}/reset`, { expectedRevision });
+    return this.chub.executerDonnees<{ written: boolean; parameter: EffectiveParameter }>(
+      'CHUB.ADMIN.PARAMETRE.REINITIALISER',
+      { key },
+      { expectedRevision },
+      { autoKey: false },
+    );
   }
   /** Mes droits sur chaque famille de réglages (aucun, voir, régler). */
   mesDroitsReglages() {
-    return this.get<MesDroitsReglages>('/api/reglages/mes-droits');
+    return this.chub.lireDonnees<MesDroitsReglages>('CHUB.REGLAGES.MES_DROITS.LIRE');
   }
   /** Réglages › Droits (administration) : les comptes et leurs droits par famille. */
   droitsDesComptes() {
-    return this.get<DroitsDesComptes>('/api/admin/reglages/droits');
+    return this.chub.lireDonnees<DroitsDesComptes>('CHUB.ADMIN.DROITS.LISTER');
   }
   setDroitsReglages(userId: string, familles: DroitsReglages, expectedRevision: number) {
-    return this.put<{ written: boolean }>(`/api/admin/reglages/droits/${encodeURIComponent(userId)}`, { familles, expectedRevision });
+    return this.chub.executerDonnees<{ written: boolean }>(
+      'CHUB.ADMIN.DROITS.MODIFIER',
+      { userId, familles },
+      { expectedRevision },
+      { autoKey: false },
+    );
   }
   /** Réglages › Historique : chaque valeur prise par chaque paramètre, la plus récente d'abord. */
   settingsJournal(limit = 300) {
-    return this.get<SettingsJournal>(`/api/admin/reglages/journal?limit=${limit}`);
+    return this.chub.lireDonnees<SettingsJournal>('CHUB.ADMIN.REGLAGES.JOURNAL.LIRE', { limit });
   }
   /** Points de restauration des réglages, avec ce que changerait chacun. */
   settingsSnapshots() {
-    return this.get<{ snapshots: SettingsSnapshot[] }>('/api/admin/reglages/points');
+    return this.chub.lireDonnees<{ snapshots: SettingsSnapshot[] }>('CHUB.ADMIN.REGLAGES.POINTS.LISTER');
   }
   createSettingsSnapshot(body: { label: string; note?: string; avecPreferences?: boolean }) {
-    return this.post<{ written: boolean; snapshot: { id: string } }>('/api/admin/reglages/points', body);
+    return this.chub.executerDonnees<{ written: boolean; snapshot: { id: string } }>('CHUB.ADMIN.REGLAGES.POINTS.CREER', body, undefined, { autoKey: false });
   }
   /** Restaure un point (tout ou rien) ; un point « avant restauration » est pris d'abord. */
   restoreSettingsSnapshot(id: string) {
-    return this.post<{ written: boolean; restored: string[]; preferences?: string[]; preferencesAutreProfil?: boolean; ignored: string[]; before: string | null }>(`/api/admin/reglages/points/${encodeURIComponent(id)}/restore`, {});
+    return this.chub.executerDonnees<{ written: boolean; restored: string[]; preferences?: string[]; preferencesAutreProfil?: boolean; ignored: string[]; before: string | null }>(
+      'CHUB.ADMIN.REGLAGES.POINTS.RESTAURER',
+      { id },
+      undefined,
+      { autoKey: false },
+    );
   }
   /** Les réglages du site dans un fichier (valeur de chaque paramètre). */
   exportSettings() {
-    return this.get<SettingsExport>('/api/admin/reglages/export');
+    return this.chub.lireDonnees<SettingsExport>('CHUB.ADMIN.REGLAGES.EXPORTER');
   }
   /** Importe un fichier de réglages comme point de restauration : rien n'est appliqué avant la restauration. */
   importSettings(body: { fichier: unknown; label?: string }) {
-    return this.post<{ written: boolean; snapshot: { id: string }; parameters: number; ignored: string[] }>('/api/admin/reglages/import', body);
+    return this.chub.executerDonnees<{ written: boolean; snapshot: { id: string }; parameters: number; ignored: string[] }>(
+      'CHUB.ADMIN.REGLAGES.IMPORTER',
+      body,
+      undefined,
+      { autoKey: false },
+    );
   }
   deleteSettingsSnapshot(id: string) {
-    return this.post<{ written: boolean; deleted: string }>(`/api/admin/reglages/points/${encodeURIComponent(id)}/delete`, {});
+    return this.chub.executerDonnees<{ written: boolean; deleted: string }>('CHUB.ADMIN.REGLAGES.POINTS.SUPPRIMER', { id }, undefined, { autoKey: false });
   }
   /** Calculs repris plus d'une fois dans le site, évalués sur la période (par défaut : la période en cours). */
   calculsDeBase(periodKey?: string) {
-    return this.get<CalculsDeBase>('/api/admin/calculs-de-base' + (periodKey ? `?period=${encodeURIComponent(periodKey)}` : ''));
+    return this.chub.lireDonnees<CalculsDeBase>('CHUB.ADMIN.CALCULS_DE_BASE.LIRE', periodKey ? { period: periodKey } : undefined);
   }
-  /** Provenance des chiffres de chaque écran : registre, lus tels quels, calculés à l'écran ; champs bruts affichés. */
   /** Vocabulaire de RJS_Forecast : mots du site et verbes des boutons (lecture ouverte à tout compte connecté). */
   vocabulaire() {
-    return this.get<Vocabulaire>('/api/reglages/vocabulaire');
+    return this.chub.lireDonnees<Vocabulaire>('CHUB.REGLAGES.VOCABULAIRE.LIRE');
   }
   /** RJSF Texte Management : dictionnaire en vigueur, chiffres des phrases à trous, situations et réglages du moteur. */
   rjsfTexte() {
-    return this.get<RjsfTexte>('/api/reglages/rjsf-texte');
+    return this.chub.lireDonnees<RjsfTexte>('CHUB.REGLAGES.RJSF_TEXTE.LIRE');
   }
   /** Carte des réglages : chaque page du site et les réglages qui la pilotent (Réglages › Vue d'ensemble). */
   carteDesReglages() {
-    return this.get<CarteDesReglages>('/api/admin/reglages/carte');
+    return this.chub.lireDonnees<CarteDesReglages>('CHUB.ADMIN.REGLAGES.CARTE.LIRE');
   }
   sourcesDuContenu() {
-    return this.get<SourcesDuContenu>('/api/admin/reglages/sources');
+    return this.chub.lireDonnees<SourcesDuContenu>('CHUB.ADMIN.REGLAGES.SOURCES.LIRE');
   }
   champsSaisis() {
-    return this.get<ChampsSaisis>('/api/admin/reglages/saisies');
+    return this.chub.lireDonnees<ChampsSaisis>('CHUB.ADMIN.REGLAGES.SAISIES.LIRE');
   }
   /** Champs figés et leur valeur chez chaque compte (administration seule). */
   champsFiges() {
-    return this.get<ChampsFiges>('/api/admin/champs-figes');
+    return this.chub.lireDonnees<ChampsFiges>('CHUB.ADMIN.CHAMPS_FIGES.LIRE');
   }
   /** Correction d'un champ figé par l'administration : nouvelle valeur, motif obligatoire, version attendue. */
   corrigerChampFige(champ: string, body: { userId: string; valeur: number | string; motif: string; expectedRevision: number }) {
-    return this.post<ChampFigeDUnCompte & { champ: string }>(`/api/admin/champs-figes/${encodeURIComponent(champ)}/corriger`, body);
+    const { entree, contexte } = separerEntreeContexte(body);
+    return this.chub.executerDonnees<ChampFigeDUnCompte & { champ: string }>(
+      'CHUB.ADMIN.CHAMPS_FIGES.CORRIGER',
+      { champ, ...(entree ?? {}) },
+      contexte,
+      { autoKey: false },
+    );
   }
   controleEcrans() {
-    return this.get<ControleEcrans>('/api/admin/controle-ecrans');
+    return this.chub.lireDonnees<ControleEcrans>('CHUB.ADMIN.CONTROLE_ECRANS.LIRE');
   }
   metricCatalog() {
-    return this.get<MetricCatalog>('/api/admin/metrics');
+    return this.chub.lireDonnees<MetricCatalog>('CHUB.ADMIN.METRIQUES.LISTER');
   }
   /** Périodes du cycle du user actif, pour l'aperçu d'une métrique administrée (aucune donnée d'application). */
   metricPeriods() {
-    return this.get<{ periods: import('./models').Period[] }>('/api/bpm/periods?limit=240');
+    return this.chub.lireDonnees<{ periods: import('./models').Period[] }>('CHUB.CYCLE.PERIODES.LISTER', { limit: 240 });
   }
   metric(key: string) {
-    return this.get<MetricDefinitionRow>(`/api/admin/metrics/${encodeURIComponent(key)}`);
+    return this.chub.lireDonnees<MetricDefinitionRow>('CHUB.ADMIN.METRIQUES.DETAIL.LIRE', { key });
   }
   /** Évalue une formule proposée sur les données du user actif, sans l'enregistrer. */
   previewMetric(key: string, body: { formula: string; periodKey?: string }) {
-    return this.post<{ current: FigureEvaluation; preview: FigureEvaluation }>(`/api/admin/metrics/${encodeURIComponent(key)}/preview`, body);
+    return this.chub.apercevoirDonnees<{ current: FigureEvaluation; preview: FigureEvaluation }>('CHUB.ADMIN.METRIQUES.APERCU.SIMULER', { key, ...body });
   }
   journal(limit = 100) {
-    return this.get<JournalEntry[]>(`/api/admin/journal?limit=${limit}`);
+    return this.chub.lireDonnees<JournalEntry[]>('CHUB.ADMIN.JOURNAL.LIRE', { limit });
   }
   recentErrors() {
-    return this.get<RecentError[]>('/api/admin/errors');
+    return this.chub.lireDonnees<RecentError[]>('CHUB.ADMIN.ERREURS.LIRE');
   }
 
   // ---------- transverse : Object Management ----------
 
   omKinds() {
-    return this.get<OmKind[]>('/api/om/kinds');
+    return this.chub.lireDonnees<OmKind[]>('CHUB.OM.NATURES.LISTER');
   }
   omChecks() {
-    return this.get<OmCheck[]>('/api/om/checks');
+    return this.chub.lireDonnees<OmCheck[]>('CHUB.OM.CONTROLES.LIRE');
   }
   omCsvFiles() {
-    return this.get<string[]>('/api/om/csv');
+    return this.chub.lireDonnees<string[]>('CHUB.OM.CSV.LISTER');
   }
-  omCsvHref(file: string, scope: string) {
-    return this.csvUrl(file, scope);
+  /** Télécharge un fichier CSV d'inspection via le transport binaire CHUB (`POST /api/chub/telecharger`). */
+  async downloadOmCsv(file: string, scope: string) {
+    const res = await this.chub.telecharger('CHUB.OM.EXPORT.CSV', { file, scope });
+    this.chub.declencherTelechargement(res);
   }
-
+  /** Télécharge l'archive ZIP d'inspection via le transport binaire CHUB (`POST /api/chub/telecharger`). */
+  async downloadOmZip(scope: string) {
+    const res = await this.chub.telecharger('CHUB.OM.EXPORT.ZIP', { scope });
+    this.chub.declencherTelechargement(res);
+  }
   omObjects(params: { q?: string; kind?: string; scope?: string }) {
-    const qs = new URLSearchParams(Object.entries(params).filter(([, v]) => !!v) as [string, string][]);
-    return this.get<OmInventoryRow[]>(`/api/om/objects?${qs}`);
+    const entree: Record<string, unknown> = {};
+    if (params.q) entree['q'] = params.q;
+    if (params.kind) entree['kind'] = params.kind;
+    if (params.scope) entree['scope'] = params.scope;
+    return this.chub.lireDonnees<OmInventoryRow[]>('CHUB.OM.OBJETS.LISTER', entree);
   }
   omObject(id: string) {
-    return this.get<Record<string, unknown>>(`/api/om/objects/${encodeURIComponent(id)}`);
+    return this.chub.lireDonnees<Record<string, unknown>>('CHUB.OM.OBJETS.DETAIL.LIRE', { id });
   }
   omDebug(scope: string) {
-    return this.get<OmDebug>(`/api/om/debug?scope=${encodeURIComponent(scope)}`);
+    return this.chub.lireDonnees<OmDebug>('CHUB.OM.DIAGNOSTIC.LIRE', { scope });
   }
 }
 

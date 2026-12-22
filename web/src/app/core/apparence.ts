@@ -1,6 +1,5 @@
-import { HttpClient } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
-import { firstValueFrom } from 'rxjs';
+import { ChubClient } from '../chub/chub-client.service';
 
 /** Styles de l'interface réglables (paramètre `apparence.style` du grand noyau, portée profil). */
 export type StyleDInterface = 'classic' | 'editorial' | 'contraste' | 'auto';
@@ -38,7 +37,7 @@ export function adresseDAccueil(accueil: string | null | undefined): string | nu
  */
 @Injectable({ providedIn: 'root' })
 export class ApparenceService {
-  private readonly http = inject(HttpClient);
+  private readonly chub = inject(ChubClient);
   /** null : rien de lu (pas de profil, serveur absent) ; le site garde alors le choix du navigateur. */
   readonly style = signal<StyleDInterface | null>(null);
   readonly accueil = signal<string | null>(null);
@@ -49,9 +48,9 @@ export class ApparenceService {
    */
   async choisirStyle(style: StyleDInterface): Promise<void> {
     this.style.set(style);
-    const r = await firstValueFrom(this.http.get<{ preferences: { key: string; revision: number }[] }>('/api/reglages/preferences'));
+    const r = await this.chub.lire<{ preferences: { key: string; revision: number }[] }>('CHUB.REGLAGES.PREFERENCES.LIRE');
     const revision = r.preferences.find((p) => p.key === 'apparence.style')?.revision ?? 0;
-    await firstValueFrom(this.http.put('/api/reglages/preferences/apparence.style', { value: style, expectedRevision: revision }));
+    await this.chub.executer('CHUB.REGLAGES.PREFERENCES.MODIFIER', { key: 'apparence.style', value: style }, { expectedRevision: revision });
     await this.load();
   }
 
@@ -62,7 +61,7 @@ export class ApparenceService {
 
   async load(): Promise<void> {
     try {
-      const r = await firstValueFrom(this.http.get<Partial<Apparence>>('/api/reglages/apparence'));
+      const r = await this.chub.lire<Partial<Apparence>>('CHUB.REGLAGES.APPARENCE.LIRE');
       this.apply(r);
     } catch {
       this.apply(null);

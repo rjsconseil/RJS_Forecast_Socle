@@ -1,0 +1,164 @@
+#!/usr/bin/env node
+// Génère le contrat TypeScript strict côté navigateur (`web/src/app/chub/chub-contrats.gen.ts`)
+// directement depuis la source de vérité serveur `CHUB_CATALOGUE` (`api/src/produit/chub-catalogue.mjs`).
+// Garantit 0 divergence entre les 216 intentions serveur et le client Angular `ChubClient`.
+//
+// Usage :
+//   node scripts/generer-contrats-chub.mjs            génère le fichier
+//   node scripts/generer-contrats-chub.mjs --verifier vérifie sans écrire (code 1 si dérive)
+import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { CHUB_CATALOGUE } from '../api/src/produit/chub-catalogue.mjs';
+
+const ROOT = resolve(import.meta.dirname, '..');
+const TARGET = join(ROOT, 'web/src/app/chub/chub-contrats.gen.ts');
+const VERIFIER = process.argv.includes('--verifier');
+
+/** Même règle que `api/test/anonymous-reads.test.mjs` : lectures GET qui exigent un utilisateur actif. */
+const USER_BOUND_PREFIXES = [
+  '/api/bpm/',
+  '/api/budget/',
+  '/api/financement/envelopes',
+  '/api/patrimoine',
+  '/api/projects',
+  '/api/tasks',
+  '/api/admin/calculs-de-base',
+];
+const OPEN_CALENDAR_PATHS = new Set(['/api/calendar', '/api/calendar/catalog']);
+
+function exigeUtilisateurLecture(methode, route) {
+  if (methode !== 'GET') return false;
+  if (route.startsWith('/api/calendar')) return !OPEN_CALENDAR_PATHS.has(route);
+  return USER_BOUND_PREFIXES.some((prefix) => route === prefix || route.startsWith(prefix.endsWith('/') ? prefix : `${prefix}/`));
+}
+
+export function construireContratsTs() {
+  const entries = CHUB_CATALOGUE.map((e) => ({
+    demande: e.demande,
+    domaine: e.domaine,
+    acteur: e.acteur,
+    effet: e.effet,
+    transport: e.transport ?? 'json',
+    publique: Boolean(e.publique),
+    idempotence: Boolean(e.idempotence),
+    idempotenceEtat: Boolean(e.idempotenceEtat),
+    revision: Boolean(e.revision),
+    exigeUtilisateur: exigeUtilisateurLecture(e.methode, e.route),
+    methode: e.methode,
+    route: e.route,
+    paramsChemin: [...e.paramsChemin],
+    parametresFixes: e.parametresFixes ? { ...e.parametresFixes } : null,
+  }));
+
+  const union = entries.map((e) => `  | '${e.demande}'`).join('\n');
+  const mapRows = entries
+    .map((e) => `  '${e.demande}': ${JSON.stringify(e)},`)
+    .join('\n');
+
+  return `// Fichier généré automatiquement par \`scripts/generer-contrats-chub.mjs\` depuis \`api/src/produit/chub-catalogue.mjs\`.
+// Ne pas éditer à la main : relancer \`npm run chub:contrats\`.
+// Neutralité CHUB garantie : aucun code d'interface métier, uniquement des intentions canoniques \`CHUB.*\`.
+
+export type ChubEffet = 'lecture' | 'apercu' | 'mutation' | 'flux' | 'telechargement';
+export type ChubTransport = 'json' | 'flux' | 'telechargement';
+
+export type ChubDemande =
+${union};
+
+export interface ChubContratMeta {
+  readonly demande: ChubDemande;
+  readonly domaine: string;
+  readonly acteur: string;
+  readonly effet: ChubEffet;
+  readonly transport: ChubTransport;
+  readonly publique: boolean;
+  readonly idempotence: boolean;
+  readonly idempotenceEtat: boolean;
+  readonly revision: boolean;
+  readonly exigeUtilisateur: boolean;
+  readonly methode: string;
+  readonly route: string;
+  readonly paramsChemin: readonly string[];
+  readonly parametresFixes: Readonly<Record<string, string>> | null;
+}
+
+export const CHUB_CONTRATS: Readonly<Record<ChubDemande, ChubContratMeta>> = Object.freeze({
+${mapRows}
+});
+
+/** Retourne vrai si la demande CHUB est une lecture qui exige un profil utilisateur actif. */
+export function estDemandeLectureUtilisateur(demande: string | undefined | null): boolean {
+  if (!demande) return false;
+  const meta = (CHUB_CONTRATS as Record<string, ChubContratMeta | undefined>)[demande];
+  return Boolean(meta?.exigeUtilisateur);
+}
+
+/** Retourne vrai si la demande CHUB est garantie sans écriture (lecture, aperçu, flux, téléchargement). */
+export function estDemandeSansEcritureContrat(demande: string): boolean {
+  const meta = (CHUB_CONTRATS as Record<string, ChubContratMeta | undefined>)[demande];
+  if (meta) return meta.effet === 'lecture' || meta.effet === 'apercu' || meta.effet === 'flux' || meta.effet === 'telechargement';
+  return /\\.(LIRE|LISTER|DETAIL|RESOUDRE|CALCULER|SIMULER)$/.test(demande.trim());
+}
+
+interface RouteCompilee {
+  readonly demande: ChubDemande;
+  readonly methode: string;
+  readonly params: readonly string[];
+  readonly regex: RegExp;
+}
+
+const ROUTES_RESOLUBLES: readonly RouteCompilee[] = Object.values(CHUB_CONTRATS)
+  .filter((c) => !c.parametresFixes && c.transport === 'json')
+  .map((c) => {
+    const params: string[] = [];
+    const motif = c.route.replace(/:([a-zA-Z0-9_]+)/g, (_m, nom: string) => {
+      params.push(nom);
+      return '([^/]+)';
+    });
+    return { demande: c.demande, methode: c.methode, params, regex: new RegExp(\`^\${motif}$\`) };
+  });
+
+/**
+ * Traduit une cible dynamique \`{ method, url }\` (ex. replanification déclarative du Calendrier)
+ * en demande CHUB canonique + paramètres de chemin/requête, afin que 100 % des appels passent par CHUB.
+ */
+export function resoudreDemandeDepuisRoute(
+  methode: string,
+  url: string,
+): { demande: ChubDemande; entree: Record<string, string> } | null {
+  const m = methode.toUpperCase();
+  const [pathname, search = ''] = url.split('?');
+  for (const r of ROUTES_RESOLUBLES) {
+    if (r.methode !== m) continue;
+    const match = r.regex.exec(pathname);
+    if (!match) continue;
+    const entree: Record<string, string> = {};
+    r.params.forEach((nom, i) => {
+      entree[nom] = decodeURIComponent(match[i + 1]);
+    });
+    if (search) {
+      for (const [k, v] of new URLSearchParams(search).entries()) {
+        if (!(k in entree)) entree[k] = v;
+      }
+    }
+    return { demande: r.demande, entree };
+  }
+  return null;
+}
+`;
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  const contenu = construireContratsTs();
+  if (VERIFIER) {
+    const actuel = existsSync(TARGET) ? readFileSync(TARGET, 'utf8') : '';
+    if (actuel !== contenu) {
+      console.error('✗ web/src/app/chub/chub-contrats.gen.ts est désynchronisé avec CHUB_CATALOGUE. Relancer : npm run chub:contrats');
+      process.exit(1);
+    }
+    console.log(`✓ Contrats TypeScript CHUB synchronisés (${CHUB_CATALOGUE.length} demandes).`);
+  } else {
+    writeFileSync(TARGET, contenu, 'utf8');
+    console.log(`✓ Contrats TypeScript CHUB écrits : ${TARGET} (${CHUB_CATALOGUE.length} demandes).`);
+  }
+}

@@ -1,6 +1,7 @@
 import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { expectChub, flushChub } from '../chub/chub-testing';
 import { Api, RecetteContext, newRequestKey, toApiError } from './api.service';
 
 describe('Api & helpers', () => {
@@ -50,21 +51,21 @@ describe('Api & helpers', () => {
     expect(ctx.userId()).toBeNull();
   });
 
-  it('interroge les routes noyau (users, projects, tasks, health)', async () => {
+  it('interroge les demandes CHUB noyau (profils, types, projets, tâches)', async () => {
     const pUsers = api.users();
-    http.expectOne('/api/users').flush([]);
+    flushChub(expectChub(http, 'CHUB.PROFILS.LISTER'), []);
     expect(await pUsers).toEqual([]);
 
     const pTypes = api.userTypes();
-    http.expectOne('/api/users/types').flush({ types: [] });
+    flushChub(expectChub(http, 'CHUB.PROFILS.TYPES.LIRE'), { types: [] });
     expect(await pTypes).toEqual({ types: [] });
 
     const pProjects = api.projects();
-    http.expectOne('/api/projects').flush([]);
+    flushChub(expectChub(http, 'CHUB.NOYAU.PROJETS.LISTER'), []);
     expect(await pProjects).toEqual([]);
 
     const pTasks = api.tasks();
-    http.expectOne('/api/tasks').flush([]);
+    flushChub(expectChub(http, 'CHUB.NOYAU.TACHES.LISTER'), []);
     expect(await pTasks).toEqual([]);
   });
 });

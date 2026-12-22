@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { expectChub, flushChub } from '../chub/chub-testing';
 import { adresseDAccueil, appareilEnModeSombre, ApparenceService, styleApplique } from './apparence';
 
 describe('Apparence du site (style de l’interface, page d’accueil)', () => {
@@ -24,26 +25,27 @@ describe('Apparence du site (style de l’interface, page d’accueil)', () => {
     const http = TestBed.inject(HttpTestingController);
 
     let p = service.load();
-    http.expectOne('/api/reglages/apparence').flush({ style: 'contraste', accueil: 'mouvements' });
+    flushChub(expectChub(http, 'CHUB.REGLAGES.APPARENCE.LIRE'), { style: 'contraste', accueil: 'mouvements' });
     await p;
     expect(service.style()).toBe('contraste');
     expect(service.accueil()).toBe('mouvements');
 
     p = service.load();
-    http.expectOne('/api/reglages/apparence').flush({ error: 'x' }, { status: 500, statusText: 'Erreur' });
+    expectChub(http, 'CHUB.REGLAGES.APPARENCE.LIRE').flush({ error: 'x' }, { status: 500, statusText: 'Erreur' });
     await p;
     expect(service.style()).toBeNull();
 
     p = service.choisirStyle('editorial');
     expect(service.style()).toBe('editorial');
-    http.expectOne('/api/reglages/preferences').flush({ preferences: [{ key: 'apparence.style', revision: 2 }] });
+    flushChub(expectChub(http, 'CHUB.REGLAGES.PREFERENCES.LIRE'), { preferences: [{ key: 'apparence.style', revision: 2 }] });
     await Promise.resolve();
     await new Promise((r) => setTimeout(r, 0));
-    const put = http.expectOne('/api/reglages/preferences/apparence.style');
-    expect(put.request.body).toEqual({ value: 'editorial', expectedRevision: 2 });
-    put.flush({});
+    const put = expectChub(http, 'CHUB.REGLAGES.PREFERENCES.MODIFIER');
+    expect(put.request.body.entree).toEqual({ key: 'apparence.style', value: 'editorial' });
+    expect(put.request.body.contexte).toEqual({ expectedRevision: 2 });
+    flushChub(put, {});
     await new Promise((r) => setTimeout(r, 0));
-    http.expectOne('/api/reglages/apparence').flush({ style: 'editorial', accueil: 'accueil' });
+    flushChub(expectChub(http, 'CHUB.REGLAGES.APPARENCE.LIRE'), { style: 'editorial', accueil: 'accueil' });
     await p;
     expect(service.style()).toBe('editorial');
     http.verify();

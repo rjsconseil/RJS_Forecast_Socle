@@ -264,8 +264,15 @@ export class BpmClosingController {
   defer(p: ClosingPoint, toPeriodKey: string | null) {
     const j = this.j()!;
     const target = j.targets.find((t) => t.key === toPeriodKey);
-    return this.act(p.id, () => this.bpm.closingDecision({ periodKey: j.period!.key, defer: { pointId: p.id, toPeriodKey } }),
-      this.deferNotice(p.label, j.period!.label, target?.label ?? null));
+    return this.act(
+      p.id,
+      () => this.bpm.closingDecision({
+        periodKey: j.period!.key,
+        defer: { pointId: p.id, toPeriodKey },
+        ...(j.cycleRevision != null ? { expectedRevision: j.cycleRevision } : {}),
+      }),
+      this.deferNotice(p.label, j.period!.label, target?.label ?? null),
+    );
   }
   finalize() {
     const j = this.j();

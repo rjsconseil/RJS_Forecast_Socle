@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideHttpClient, HttpErrorResponse } from '@angular/common/http';
 import { expectTypeOf } from 'vitest';
+import { expectChub } from '../../chub/chub-testing';
 import type { ApiErrorBody, ApiErrorEnvelope } from '../../../../../shared/api/contracts.mjs';
 import { toApiError } from '../../core/api.service';
 import { BpmApi, BpmRefresh, BpmPageContext } from './index';
@@ -20,11 +21,12 @@ describe('Connecteur BPM · contrat partagé', () => {
     expect(error.isConflict).toBe(true);
   });
 
-  it('transmet la période et convertit une erreur HTTP reçue par le connecteur', async () => {
+  it('transmet la période via CHUB et convertit une erreur HTTP reçue par le connecteur', async () => {
     TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
     const http = TestBed.inject(HttpTestingController);
     const lecture = TestBed.inject(BpmApi).summary('2026-11');
-    const req = http.expectOne({ method: 'GET', url: '/api/bpm/summary?period=2026-11' });
+    const req = expectChub(http, 'CHUB.PILOTAGE.SYNTHESE.LIRE');
+    expect(req.request.body.entree).toEqual({ period: '2026-11' });
     const payload: ApiErrorEnvelope = {
       error: { code: 'INVALID_PERIOD', action: null, message: 'Période invalide' },
     };
