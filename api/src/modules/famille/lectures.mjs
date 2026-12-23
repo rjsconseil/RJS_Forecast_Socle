@@ -1,8 +1,11 @@
-// Lectures nommées de Budget Famille : une procédure `PROC_FB_*` par lecture (base-de-donnees/objets/20 et 21).
-// Tous les montants, soldes, parts et résultats de vote viennent de là ; le module choisit les lignes et les droits.
+// Lectures nommées de Budget Famille : une procédure `PROC_FB_*` par lecture (base-de-donnees/objets/20-famille.sql) pour ce
+// qui lui est propre (projets, votes, alertes, calendrier) ; le cycle, les comptes et l'épargne viennent des middlewares.
 const PAGES = ['/api/famille'];
 
 export const familleLectures = [
-  'familleEcheances', 'familleCycles', 'famillePostes', 'familleMembres', 'familleEquilibre', 'familleAnnees', 'familleLots', 'familleProjets',
-  'familleOptions', 'familleSujets', 'familleAttentes', 'famillePatrimoine', 'familleObjectifs', 'familleAlertes', 'familleCalendrier',
-].map((nom) => ({ nom, cle: 'id', pages: PAGES }));
+  'familleLots', 'familleProjets', 'familleOptions', 'familleSujets', 'familleAttentes', 'famillePatrimoine', 'familleAlertes', 'familleCalendrier',
+].map((nom) => ({ nom, cle: 'id', pages: PAGES, reserve: 'seules' }));
+
+export const familleConsommationsLectures = [
+  'partageEcheances', 'partageCycles', 'partagePostes', 'partageMembres', 'partageEquilibre', 'partageAnnees', 'partageEpargne', 'partageObjectifs',
+].map((nom) => ({ nom, pages: PAGES }));

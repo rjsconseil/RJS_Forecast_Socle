@@ -1,7 +1,7 @@
 // Exports du récapitulatif à date : une page HTML à imprimer (ou à enregistrer en PDF), un texte Markdown et un tableau
 // CSV de tous les mouvements. Mêmes chiffres et mêmes droits que l'écran.
 import { centsTexte, date as jourTexte } from '../../moteur/m_reglages/m_format_chiffres.mjs';
-import { libellesDe } from '../../../../shared/produit/etats.mjs';
+import { listePartage } from '../../../../shared/produit/etats-partage.mjs';
 
 const euro = (cents) => (cents === null || cents === undefined ? '' : centsTexte(cents, 'tableau'));
 const jour = (valeur) => (valeur ? jourTexte(valeur) : '');
@@ -52,7 +52,7 @@ const cellule = (valeur) => {
 const nombreCsv = (cents) => (cents === null || cents === undefined ? '' : `${cents < 0 ? '-' : ''}${String(Math.abs(cents)).padStart(3, '0').replace(/(\d{2})$/, ',$1')}`);
 
 function enCsv(r) {
-  const natures = libellesDe('familleNature');
+  const natures = Object.fromEntries(listePartage('partageNature').map(({ code, libelle }) => [code, libelle]));
   const entete = ['Date prévue', 'Date de paiement', 'Libellé', 'Nature', 'État', 'Montant', 'Poste', 'Payé par', 'Projet', 'Lot'];
   const lignes = r.mouvements.map((m) => [m.datePrevue, m.datePaiement, m.libelle, natures[m.nature], ETATS_DU_FLUX[m.etat], nombreCsv(m.montantCents), m.posteNom, m.payeur ?? 'Pot commun', m.projetTitre, m.lotNom]);
   return `\ufeff${[entete, ...lignes].map((l) => l.map(cellule).join(';')).join('\r\n')}\r\n`;

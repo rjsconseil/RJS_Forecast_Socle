@@ -1,17 +1,15 @@
-// Budget Famille : l'application du foyer (niveau 3). Le budget commun, ce que chacun doit et a payé, les projets, les
-// décisions prises ensemble et le suivi des cycles. Ses données restent dans ses tables FB_ ; elle ne lit ni n'écrit celles
-// des autres modules. Les calculs sont dans base-de-donnees/objets/20-famille.sql et 21-famille-projets.sql.
-import { createAcces } from './acces.mjs';
-import { createBudget } from './budget.mjs';
-import { createCycles } from './cycles.mjs';
+// Budget Famille : l'application du foyer (niveau 3). Qui en fait partie et avec quels droits, les projets, les décisions prises
+// ensemble, les photos et le suivi. Le budget commun (postes, échéances, mouvements, comptes entre membres, clôture) est un
+// budget partagé du middleware Budget, et l'épargne du foyer celle du middleware Patrimoine : l'application les ouvre avec
+// ses droits et ses projets, et n'en garde ni table ni règle. Ses calculs sont dans base-de-donnees/objets/20-famille.sql.
 import { createDecisions } from './decisions.mjs';
 import { createDroits } from './droits.mjs';
 import { createExports } from './exports.mjs';
 import { createFoyer } from './foyer.mjs';
-import { familleLectures } from './lectures.mjs';
-import { createMouvements } from './mouvements.mjs';
-import { createPatrimoine } from './patrimoine.mjs';
+import { familleConsommationsLectures, familleLectures } from './lectures.mjs';
+import { createPhotos } from './photos.mjs';
 import { createProjets } from './projets.mjs';
+import { createProjetsLies } from './projets-lies.mjs';
 import { familleRoutes } from './routes.mjs';
 import { familleNatures, familleSchema } from './schema.mjs';
 import { createVues } from './vues.mjs';
@@ -22,25 +20,39 @@ export default {
   id: 'famille',
   label: 'Budget Famille',
   level: 3,
-  dependsOn: ['users'],
+  dependsOn: ['users', 'budget', 'patrimoine'],
   reads: ['user'],
   kinds: familleNatures,
   M_EXT_C_schema: familleSchema,
   lectures: familleLectures,
+  consommationsLectures: familleConsommationsLectures,
   partage: {
-    collection: 'membres', compte: 'compteId', statut: 'statut', actif: 'actif',
-    invitation: { method: 'POST', path: '/api/famille/membres/rejoindre', entree: 'code', champ: 'codeInvitation' },
+    collection: 'budgetParticipants', compte: 'accountId', statut: 'status', actif: 'actif',
+    invitation: { method: 'POST', path: '/api/famille/membres/rejoindre', entree: 'code', champ: 'invitationCode' },
   },
   setup(socle) {
-    const droits = createDroits(socle);
-    const acces = createAcces(socle);
-    const cycles = createCycles(socle, droits, acces);
+    const nom = 'famille';
+    const droits = createDroits(socle, () => partage);
+    const liens = createProjetsLies(socle);
+    // Le budget rend la main à l'application (sa photo) et au patrimoine (le résultat du cycle) quand un cycle se ferme.
+    const partage = socle.modules.budget.ouvrirPartage({
+      nom, droits, projets: liens, garderTrace: (...clos) => photos.garderTrace(...clos), verser: (...clos) => epargne.verser(...clos),
+    });
+    // Les lignes calculées se lisent au nom de l'application : les siennes, et celles du budget et de l'épargne partagés.
+    const acces = {
+      ...partage.acces,
+      lignes: (etat, nomDeLecture) => [...socle.lecture(etat, nomDeLecture).toutes().values()],
+      ligne: (etat, nomDeLecture, id) => socle.lecture(etat, nomDeLecture).get(id) ?? null,
+    };
+    const epargne = socle.modules.patrimoine.ouvrirPartage({ nom, droits, projets: liens, cycleOuvert: acces.cycleOuvert, disponible: liens.epargne });
+    const photos = createPhotos(socle, droits, acces);
     const vues = createVues(socle, droits, acces);
     const projetsVus = createVuesProjets(socle, droits, acces, vues);
-    const suivi = createVuesSuivi(socle, droits, acces, vues, projetsVus, cycles);
+    const suivi = createVuesSuivi(socle, { acces, vues, projets: projetsVus, photos, clotures: partage.clotures, epargne });
     return {
-      foyer: createFoyer(socle, droits), budget: createBudget(socle, droits), mouvements: createMouvements(socle, droits, acces), projets: createProjets(socle, droits, acces),
-      decisions: createDecisions(socle, droits, acces), patrimoine: createPatrimoine(socle, droits, acces), clotures: cycles, vues, projetsVus, suivi, exporter: createExports(suivi, vues),
+      partage: partage.foyer, budget: partage.structure, mouvements: partage.mouvements, clotures: partage.clotures, patrimoine: epargne,
+      foyer: createFoyer(socle, droits, partage, epargne), projets: createProjets(socle, droits, liens, partage), decisions: createDecisions(socle, droits, liens, acces),
+      photos, vues, projetsVus, suivi, exporter: createExports(suivi, vues),
     };
   },
   routes: familleRoutes,

@@ -14,7 +14,7 @@ export const heure = (champ, valeur) => {
   return valeur;
 };
 
-export function createProjets(socle, droits, acces) {
+export function createProjets(socle, droits, liens, partage) {
   const { om } = socle;
   const reference = (etat, ctx, field, id, kinds, nullable = true) => om.reference(etat, { field, id, kinds, userId: ctx.userId, nullable });
 
@@ -25,7 +25,7 @@ export function createProjets(socle, droits, acces) {
     if (veut('description')) lus.description = text('description', input.description, { max: 4000 });
     if (veut('gabarit')) lus.gabarit = oneOf('gabarit', input.gabarit, LISTES_ETATS.familleGabarit, ETATS.familleGabarit.autre);
     for (const champ of ['debut', 'fin']) if (veut(champ)) lus[champ] = date(champ, input[champ]);
-    if (veut('responsableId')) lus.responsableId = reference(etat, ctx, 'responsableId', input.responsableId, 'membre');
+    if (veut('responsableId')) lus.responsableId = reference(etat, ctx, 'responsableId', input.responsableId, 'budgetParticipant');
     for (const [champ, colonne] of [['enveloppeCycle', 'enveloppeCycleCents'], ['enveloppePatrimoine', 'enveloppePatrimoineCents'], ['enveloppeCagnotte', 'enveloppeCagnotteCents']]) {
       if (veut(champ)) lus[colonne] = money(champ, input[champ] ?? 0);
     }
@@ -40,7 +40,7 @@ export function createProjets(socle, droits, acces) {
     if (!Array.isArray(voulus)) fail('VALIDATION', 'Donne la liste des participants.', { field: 'participants' });
     const existants = om.by(tx.draft, 'participant', 'projetId', projetId);
     const lus = voulus.map((v) => ({
-      membreId: reference(tx.draft, ctx, 'participants', typeof v === 'string' ? v : v?.membreId, 'membre', false),
+      membreId: reference(tx.draft, ctx, 'participants', typeof v === 'string' ? v : v?.membreId, 'budgetParticipant', false),
       cagnotteViseeCents: money('cagnotteVisee', typeof v === 'string' ? null : v?.cagnotteVisee, { nullable: true }),
     }));
     for (const { membreId, cagnotteViseeCents } of lus) {
@@ -65,7 +65,7 @@ export function createProjets(socle, droits, acces) {
     om.checkRevision(projet, expectedRevisionOf(input));
     const lus = champsDuProjet(tx.draft, ctx, input, false);
     verifierDates({ ...projet, ...lus });
-    const garde = acces.gardeProjet(tx.draft, projetId);
+    const garde = liens.garde(tx.draft, projetId);
     om.update(tx, projet, lus);
     if (donne(input, 'participants')) enregistrerParticipants(tx, ctx, projetId, input.participants);
     garde(tx.draft);
@@ -79,11 +79,7 @@ export function createProjets(socle, droits, acces) {
     om.checkRevision(projet, expectedRevisionOf(input));
     const statut = oneOf('statut', input.statut, LISTES_ETATS.familleStatutProjet);
     om.update(tx, projet, { statut });
-    if (statut === P.abandonne) {
-      for (const m of om.by(tx.draft, 'mouvement', 'projetId', projetId).filter((x) => estDansGroupe('FB_mouvements', 'statut', x.statut, 'ouvert'))) {
-        om.update(tx, m, { statut: ETATS.familleStatutMouvement.ecarte, motif: 'Projet abandonné' });
-      }
-    }
+    if (statut === P.abandonne) partage.mouvements.ecarterDuProjet(tx, projetId, 'Projet abandonné');
     return { projetId, revision: projet.revision };
   });
 
@@ -92,7 +88,7 @@ export function createProjets(socle, droits, acces) {
   const creerLot = (ctx, projetId, input) => om.command('familleCreerLot', ctx, { ...input, projetId }, (tx) => {
     droits.exiger(tx.draft, ctx, 'gerer');
     om.owned(tx.draft, 'projet', projetId, ctx.userId);
-    const garde = acces.gardeProjet(tx.draft, projetId);
+    const garde = liens.garde(tx.draft, projetId);
     const lot = om.create(tx, 'lot', {
       projetId, nom: text('nom', input.nom, { required: true, max: 80 }), categorie: text('categorie', input.categorie, { max: 60 }),
       montantCents: money('montant', input.montant ?? 0), statut: ETATS.familleStatutLot.actif, ordre: om.by(tx.draft, 'lot', 'projetId', projetId).length + 1,
@@ -110,7 +106,7 @@ export function createProjets(socle, droits, acces) {
     if (donne(input, 'categorie')) lus.categorie = text('categorie', input.categorie, { max: 60 });
     if (donne(input, 'montant')) lus.montantCents = money('montant', input.montant);
     if (donne(input, 'statut')) lus.statut = oneOf('statut', input.statut, LISTES_ETATS.familleStatutLot);
-    const garde = acces.gardeProjet(tx.draft, lot.projetId);
+    const garde = liens.garde(tx.draft, lot.projetId);
     om.update(tx, lot, lus);
     garde(tx.draft);
     return { lotId, revision: lot.revision };
@@ -128,7 +124,7 @@ export function createProjets(socle, droits, acces) {
     // limite de structure : la durée tient dans un entier.
     if (veut('dureeMinutes')) lus.dureeMinutes = input.dureeMinutes == null ? null : integer('dureeMinutes', input.dureeMinutes, { min: 0, max: 100000 });
     if (veut('note')) lus.note = text('note', input.note, { max: 2000 });
-    if (veut('responsableId')) lus.responsableId = reference(etat, ctx, 'responsableId', input.responsableId, 'membre');
+    if (veut('responsableId')) lus.responsableId = reference(etat, ctx, 'responsableId', input.responsableId, 'budgetParticipant');
     if (veut('lotId')) {
       lus.lotId = reference(etat, ctx, 'lotId', input.lotId, 'lot');
       if (lus.lotId && om.get(etat, 'lot', lus.lotId).projetId !== projetId) fail('INCOMPATIBLE_REFERENCE', 'Ce lot appartient à un autre projet.', { field: 'lotId' });

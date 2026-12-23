@@ -25,6 +25,16 @@ export function champsRetires(avant, maintenant) {
   return [...cheminsDesChamps(avant)].filter((p) => !apres.has(p)).sort();
 }
 
+/**
+ * Trois demandes d'administration font l'inventaire de la base : le nom d'une table ou d'une nature y est une clé. Ces clés
+ * suivent la base ; seul le reste de leur réponse est un contrat.
+ */
+const INVENTAIRES = Object.freeze({
+  'CHUB.OM.ARCHITECTURE.LIRE': /^data\.engine\.files\./,
+  'CHUB.OM.DIAGNOSTIC.LIRE': /^objects\./,
+  'CHUB.OM.NATURES.LISTER': /^\[\]\.references\./,
+});
+
 /** Les champs des demandes CHUB présents avant et absents maintenant (`champs-chub.json`), demandes retirées comprises. */
 export function champsChubRetires(avant, maintenant) {
   const retires = [];
@@ -32,7 +42,7 @@ export function champsChubRetires(avant, maintenant) {
     const apres = maintenant?.[demande];
     if (!apres) { retires.push(`${demande} (demande retirée)`); continue; }
     for (const [sens, nom] of [['entree', 'envoyé'], ['sortie', 'reçu']]) {
-      for (const champ of Object.keys(description[sens])) if (!Object.hasOwn(apres[sens], champ)) retires.push(`${demande} [${nom}] : ${champ}`);
+      for (const champ of Object.keys(description[sens])) if (!Object.hasOwn(apres[sens], champ) && !INVENTAIRES[demande]?.test(champ)) retires.push(`${demande} [${nom}] : ${champ}`);
     }
   }
   return retires.sort();

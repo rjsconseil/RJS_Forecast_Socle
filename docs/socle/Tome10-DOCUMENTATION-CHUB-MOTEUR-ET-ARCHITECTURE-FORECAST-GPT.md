@@ -249,15 +249,15 @@ Prenons « reste de trésorerie d’une tâche ». Dans la [procédure de ventil
 
 | Répertoire observé | Nombre | Portée |
 |---|---:|---|
-| `M_tables` | 72 | Collections enregistrées, dont 18 `AA_MP_*`. Ce nombre ne dénombre pas toutes les tables physiques. |
+| `M_tables` | 64 | Collections enregistrées, dont 18 `AA_MP_*`. Ce nombre ne dénombre pas toutes les tables physiques. |
 | `M_interfaces` | 3 | Deux interfaces de référence enregistrées |
-| `M_formules` | 194 | Expressions déclarées dans cette installation |
-| `M_reglages` | 689 | Définitions de réglages |
+| `M_formules` | 176 | Expressions déclarées dans cette installation |
+| `M_reglages` | 671 | Définitions de réglages |
 | `M_listes` | 135 | Lignes de listes, plusieurs codes possibles par liste |
 | `M_etats` et `M_transitions` | 71 et 45 | Valeurs et transitions déclarées |
 | `M_diagnostics` | 111 | Entrées du catalogue de diagnostics |
-| `M_traitements` | 28 | Modèles de traitement enregistrés |
-| `M_lectures` | 62 | toutes rattachées à une procédure : 27 gardent leur résultat, 12 relisent leurs lignes |
+| `M_traitements` | 24 | Modèles de traitement enregistrés |
+| `M_lectures` | 55 | toutes rattachées à une procédure : 27 gardent leur résultat, 12 relisent leurs lignes |
 
 On peut vérifier les deux derniers chemins avec cette requête de lecture, sur un schéma de recette déjà sélectionné. Les guillemets conservent la casse des noms PostgreSQL.
 
