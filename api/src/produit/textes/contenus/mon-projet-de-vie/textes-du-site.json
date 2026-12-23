@@ -267,19 +267,9 @@
       "texte": "{nombre} {accord:nombre|cycle passé attend sa clôture|cycles passés attendent leur clôture} :"
     },
     {
-      "cle": "libelle.mpv.previsions.cycle",
-      "famille": "Textes des écrans : Mon projet de vie",
-      "texte": "{Terme:TS_Cycle}"
-    },
-    {
       "cle": "libelle.mpv.previsions.resultat-prevu",
       "famille": "Textes des écrans : Mon projet de vie",
       "texte": "Résultat prévu"
-    },
-    {
-      "cle": "libelle.mpv.previsions.patrimoine-estime",
-      "famille": "Textes des écrans : Mon projet de vie",
-      "texte": "{Terme:TS_Patrimoine} estimé"
     },
     {
       "cle": "libelle.mpv.previsions.deja-valide",

@@ -51,13 +51,13 @@
         <p class="mpv-attente">{{ 'libelle.mpv.previsions.cycles-a-cloturer' | texte: { nombre: t.waiting.length } }} <strong [bpmAmount]="t.waitingCents">{{ t.waitingCents | signedCents }}</strong> <a [routerLink]="url('cloture')">{{ 'libelle.mpv.actions.cloturer-le-cycle' | texte }}</a></p>
       }
       <div class="mpv-cycles">
-        <p class="mpv-cycle-ligne mpv-cycle-titres" aria-hidden="true"><span>{{ 'libelle.mpv.previsions.cycle' | texte }}</span><span>{{ 'libelle.mpv.previsions.resultat-prevu' | texte }}</span><span>{{ 'libelle.mpv.previsions.patrimoine-estime' | texte }}</span></p>
+        <p class="mpv-cycle-ligne mpv-cycle-titres" aria-hidden="true"><span>{{ 'libelle.bpm.financial-outlook.cycle' | texte }}</span><span>{{ 'libelle.mpv.previsions.resultat-prevu' | texte }}</span><span>{{ 'libelle.patrimoine.objectifs.patrimoine-estime' | texte }}</span></p>
         @for (c of t.cycles; track c.period.key) {
           <details>
             <summary class="mpv-cycle-ligne">
               <span>{{ c.period.label }}</span>
               <strong [bpmAmount]="c.expectedCents"><span class="visually-hidden">{{ 'libelle.mpv.previsions.resultat-prevu' | texte }}</span> {{ c.expectedCents | signedCents }}</strong>
-              <strong [bpmAmount]="c.stockAfterCents"><span class="visually-hidden">{{ 'libelle.mpv.previsions.patrimoine-estime' | texte }}</span> {{ c.stockAfterCents | signedCents }}</strong>
+              <strong [bpmAmount]="c.stockAfterCents"><span class="visually-hidden">{{ 'libelle.patrimoine.objectifs.patrimoine-estime' | texte }}</span> {{ c.stockAfterCents | signedCents }}</strong>
             </summary>
             <dl>
               <div><dt>{{ 'libelle.mpv.previsions.deja-valide' | texte }}</dt><dd [bpmAmount]="c.actualCents">{{ c.actualCents | signedCents }}</dd></div>
