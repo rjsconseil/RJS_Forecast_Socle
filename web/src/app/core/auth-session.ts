@@ -90,8 +90,8 @@ export class AuthSession {
   }
 }
 
-/** Garde des pages de réglage du site : un compte qui n'est pas administrateur revient à l'accueil de BPM-Astra. */
-export const administrateurSeulement: CanActivateFn = () => inject(AuthSession).administrateur() || inject(Router).createUrlTree(['/bpm-astra']);
+/** Garde des pages de réglage du site : un compte qui n'est pas administrateur revient à l'accueil du site. */
+export const administrateurSeulement: CanActivateFn = () => inject(AuthSession).administrateur() || inject(Router).createUrlTree(['/']);
 
 /** Connexion exigée et session absente ou expirée : la réponse 401 mène à la page de connexion. */
 export const authRequiredInterceptor: HttpInterceptorFn = (req, next) => {
@@ -100,7 +100,9 @@ export const authRequiredInterceptor: HttpInterceptorFn = (req, next) => {
   return next(req).pipe(tap({
     error: (err: unknown) => {
       if (err instanceof HttpErrorResponse && err.status === 401 && err.error?.error?.code === 'AUTH_REQUIRED' && !router.url.startsWith(LOGIN_PATH)) {
-        void auth.refresh().then(() => router.navigate([LOGIN_PATH], { queryParams: { retour: router.url } }));
+        // Avant la première navigation, l'adresse demandée est celle du navigateur (le routeur dit encore « / »).
+        const retour = router.navigated ? router.url : globalThis.location.pathname + globalThis.location.search;
+        void auth.refresh().then(() => router.navigate([LOGIN_PATH], { queryParams: { retour } }));
       }
     },
   }));

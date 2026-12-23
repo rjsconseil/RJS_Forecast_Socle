@@ -54,6 +54,7 @@ const REGLEMENT_PROJET = {
   urgence: true,
   termine: { settled: [true] },
   statut: { champ: 'status', valeurs: STATUTS_LIGNE },
+  horsTotaux: { awaitingEnvelope: [true] },
   montant: { champ: MONTANT_LIGNE, sens: { champ: 'direction', valeurs: { income: 'entree', charge: 'sortie' } } },
   groupe: { champ: 'coreProjectId', texte: '{projectTitle}' },
   lien: '/bpm-astra/projets/{coreProjectId}/budget?ligne={id}',
@@ -65,6 +66,7 @@ const REGLEMENT_PROJET = {
     { libelle: 'Projet', champ: 'projectTitle', vide: 'Projet' },
     { libelle: 'Tâche', champ: 'taskTitle', vide: 'Sans tâche' },
     { libelle: 'Financement', champ: 'fundingSource', valeurs: FINANCEMENT, vide: 'Cycle' },
+    { libelle: 'Enveloppe', champ: 'awaitingEnvelope', valeurs: { true: 'Attendue, montant non compté', false: '' } },
   ],
 };
 

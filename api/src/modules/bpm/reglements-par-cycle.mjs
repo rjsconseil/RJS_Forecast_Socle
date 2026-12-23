@@ -83,7 +83,7 @@ export function createReglementsParCycle(socle, h, reads, projects) {
     const prochain = vue(cs.decorate(periodByIndex(affiches.suivant, cycle.anchorDay)), 'prevu');
     // Échéances des projets pas encore réglées, prévues au cycle suivant.
     const aVenir = reads.projectFlows(ctx, { source: 'all', until: prochain.end }).pending
-      .filter((l) => l.direction === ETATS.sens.charge && l.plannedDate >= prochain.start && l.plannedDate <= prochain.end);
+      .filter((l) => l.direction === ETATS.sens.charge && !l.awaitingEnvelope && l.plannedDate >= prochain.start && l.plannedDate <= prochain.end);
 
     const reglements = socle.lecture(state, 'reglementsCycles');
     const ov = projects.overview(ctx);

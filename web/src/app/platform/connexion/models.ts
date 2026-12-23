@@ -82,6 +82,8 @@ export interface RegisterLine {
   statusLabel: string;
   /** Charge spéciale d'un projet de la vie (budget attribué, dépassement) : hors totaux. */
   special?: boolean;
+  /** Dépense pas encore payée d'un projet sans enveloppe : listée, hors totaux. */
+  awaitingEnvelope?: boolean;
   /** Charge d'un projet de la vie validée comme réglée : comptée dans le budget de vie. */
   projectCharge?: boolean;
   projectPosting?: 'validated' | 'historical' | 'planned';
@@ -137,13 +139,13 @@ export interface BpmRegister {
   selection: string;
   filters: Record<string, string | null>;
   totals: {
-    followsFilters: true; paidCents: number; toPayCents: number; unrealizedCents: number; plannedCents: number; lineCount: number; unfilteredCount: number;
+    followsFilters: true; paidCents: number; toPayCents: number; unrealizedCents: number; plannedCents: number; awaitingEnvelopeCents?: number; lineCount: number; unfilteredCount: number;
     /** Vue « Tout » : entrées et charges séparées, net signé (entrées − charges). */
     byDirection?: Record<Direction, { settledCents: number; openCents: number; plannedCents: number; lineCount: number }>;
     netSettledCents?: number;
     netPlannedCents?: number;
   };
-  groups: { key: string; label: string; plannedCents: number; paidCents: number; toPayCents: number; specialCents?: number; unrealizedCents: number; lineIds: string[] }[];
+  groups: { key: string; label: string; plannedCents: number; paidCents: number; toPayCents: number; specialCents?: number; awaitingEnvelopeCents?: number; unrealizedCents: number; lineIds: string[] }[];
   /** État des plafonds de la période (budget du projet de vie, période du cycle) ; null sinon. */
   caps?: RegisterCaps | null;
   lines: RegisterLine[];

@@ -75,6 +75,7 @@
                 </div>
                 <strong class="expense-overview-value" [bpmAmount]="r.totals.toPayCents" [bpmFlow]="ctrl.direction() === 'all' ? null : ctrl.direction() === 'income' ? 'income' : 'charge'" bpmTone="warning">{{ r.totals.toPayCents | cents }}</strong>
                 <p>{{ ctrl.notes().toPay }}</p>
+                @if (r.totals.awaitingEnvelopeCents) { <p>{{ 'libelle.mpv.vivre.mouvements.hors-enveloppe-total' | texte: { montant: (r.totals.awaitingEnvelopeCents | cents) } }}</p> }
               </article>
               <article class="expense-overview-card" data-status="unrealized">
                 <div class="expense-overview-label">
@@ -283,6 +284,9 @@
                       </strong>
                     </span>
                   }
+                  @if (g.awaitingEnvelopeCents) {
+                    <span class="expense-unrealized-total">{{ 'budget.enAttenteDEnveloppe' | chiffre }} <strong [bpmAmount]="g.awaitingEnvelopeCents" bpmTone="info">{{ g.awaitingEnvelopeCents | cents }}</strong></span>
+                  }
                   @if (g.unrealizedCents; as u) {
                     <span class="expense-unrealized-total">{{ 'budget.nonRealise' | chiffre }} <strong [bpmAmount]="u" bpmTone="info">{{ u | cents }}</strong></span>
                   }
@@ -320,6 +324,7 @@
                             · <span class="expense-posting">{{ l.fundingSource === 'patrimoine' ? 'Patrimoine' : 'Cycle' }}{{ l.projectPosting === 'planned' ? ' prévu' : '' }}</span>
                             @if (l.accountingDate && l.accountingDate !== l.realizedDate) { {{ 'libelle.budget.mouvements.impute-le-2' | texte }} {{ l.accountingDate | shortDate }} }
                           } @else if (l.projectCharge) { {{ 'libelle.budget.mouvements.projet-de-la-vie-impute-au-cycle' | texte }} }
+                          @if (l.awaitingEnvelope) { <span class="chip warn">{{ 'libelle.mpv.vivre.mouvements.attend-son-enveloppe' | texte }}</span> }
                         </small>
                       </span>
                       <span class="expense-amount" [attr.data-flow]="l.direction === 'income' ? 'income' : 'expense'">

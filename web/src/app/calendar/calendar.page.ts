@@ -19,7 +19,7 @@ import { PageBanner } from '../shared/page-banner.component';
 import type { PageFocus } from '../shared/page-toolbar.component';
 import { CalendarSpaceComponent } from './calendar-space.component';
 import { CalendarData, CalendarEvent, CalendarPeriod } from './calendar.models';
-import { formatAmount, groupsOf, periodSummary } from './calendar-model';
+import { countedFlows, formatAmount, groupsOf, periodSummary } from './calendar-model';
 import { inPeriod, periodBounds } from './calendar-dates';
 import { dateEnClair } from '../core/format';
 import { TextePipe } from '../core/textes';
@@ -281,7 +281,7 @@ export class CalendarPage {
     return events.filter((e) => !e.done).length;
   }
   protected groupNet(events: CalendarEvent[]) {
-    const flows = events.filter((e) => e.direction && e.amountCents !== null);
+    const flows = countedFlows(events);
     if (!flows.length) return null;
     const net = flows.reduce(
       (s, e) => s + (e.direction === 'entree' ? 1 : -1) * (e.amountCents ?? 0),

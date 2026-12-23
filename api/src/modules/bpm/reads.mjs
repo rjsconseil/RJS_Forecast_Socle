@@ -7,7 +7,7 @@ import { fail } from '../../moteur/m_erreurs.mjs';
 import { date } from '../../moteur/m_validation.mjs';
 import { addDays, today, periodContaining } from '../budget/api.mjs';
 import { GOAL_TYPES } from '../patrimoine/api.mjs';
-import { fundingSourceOf, linkedProjectBudgets, isValidatedMove, projectAccountingDate, projectFundingSource } from '../budget/api.mjs';
+import { fundingSourceOf, inRegime, linkedProjectBudgets, isValidatedMove, projectAccountingDate, projectFundingSource } from '../budget/api.mjs';
 import { createCapsReads } from './reads-caps.mjs';
 import { cents } from './format.mjs';
 import { SUMMARY_KEYS, STATUS_LABEL, WITH_PROJECTS, SCOPE_LABELS } from './reads-shared.mjs';
@@ -85,6 +85,8 @@ export function createReads(socle, h) {
       ...view, status, statusLabel: STATUS_LABEL[status], fundingSource,
       project: { budgetId: pb.id, coreProjectId: pb.coreProjectId, name: om.get(b.state, 'coreProject', pb.coreProjectId)?.title ?? pb.name },
       projectPosting: posted ? 'validated' : line.settled ? 'historical' : 'planned',
+      // Une dépense pas encore payée d'un projet sans enveloppe attend cette enveloppe : elle est listée, jamais totalisée.
+      awaitingEnvelope: !line.settled && line.direction === ETATS.sens.charge && !inRegime(pb, b.state),
     };
   }
 

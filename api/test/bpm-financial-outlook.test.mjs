@@ -139,3 +139,43 @@ test('solde prévu à la clôture : achats de projet saisis comptés avant le pa
     assert.deepEqual(chiffres('2026-12'), [0, 0, 4000, 0, -4000], 'chaque achat compte dans le cycle de sa date prévue');
   });
 });
+
+test('projet sans enveloppe : ses dépenses à payer sont listées, jamais totalisées (Mouvements, flux de projets, Calendrier, Météo, Règlements)', async t => {
+  const { s, ctx, reads, create, p } = await fixture(t);
+  await create({ label: 'Carrelage', date: '2026-11-20', amount: 100, status: 'planned' });
+  const sans = await s.modules.bpm.projects.createProject(ctx, { requestKey: key(), title: 'Jardin' });
+  const tache = await s.modules.bpm.projects.createTask(ctx, { requestKey: key(), title: 'Planter', projectId: sans.coreProjectId });
+  const jardin = { budgetId: sans.budgetId, taskId: tache.task.id, status: 'planned' };
+  await create({ ...jardin, label: 'Arbres', date: '2026-11-20', amount: 70 });
+  await create({ ...jardin, label: 'Revente', direction: 'income', costCenterRef: 'std:autresRevenus', date: '2026-11-21', amount: 5 });
+
+  const r = reads.register(ctx, { scope: 'life-with-projects', period: '2026-11', groupBy: 'project' });
+  const arbres = r.lines.find(l => l.label === 'Arbres');
+  assert.deepEqual(r.lines.map(l => [l.label, l.awaitingEnvelope]).sort(), [['Arbres', true], ['Carrelage', false], ['Revente', false]]);
+  assert.equal(r.totals.byDirection.charge.openCents, 10000);
+  assert.equal(r.totals.byDirection.charge.plannedCents, 10000);
+  assert.equal(r.totals.byDirection.income.openCents, 500, 'une entrée de projet compte toujours');
+  assert.equal(r.totals.awaitingEnvelopeCents, 7000);
+  const groupe = r.groups.find(g => g.key === sans.budgetId);
+  assert.deepEqual([groupe.toPayCents, groupe.awaitingEnvelopeCents, groupe.lineIds.length], [500, 7000, 2]);
+  assert.equal(r.groups.find(g => g.key === p.budgetId).awaitingEnvelopeCents, 0);
+
+  const flux = reads.projectFlows(ctx, { source: 'all', until: '2026-11-30' });
+  assert.deepEqual([flux.totals.pendingPaidCents, flux.totals.pendingReceivedCents, flux.totals.pendingCount], [10000, 500, 3]);
+
+  const evenements = s.modules.calendar.read(ctx, 'budgetPatrimoine', { from: '2026-11-01', to: '2026-11-30' }).events;
+  const lu = titre => evenements.find(e => e.title === titre);
+  assert.deepEqual([lu('Arbres').outOfTotals, lu('Arbres').amountCents, lu('Carrelage').outOfTotals, lu('Revente').outOfTotals], [true, 7000, false, false]);
+  assert.ok(lu('Arbres').details.some(d => d.label === 'Enveloppe'));
+  assert.ok(!lu('Carrelage').details.some(d => d.label === 'Enveloppe'));
+
+  const prevision = s.modules.bpm.meteo.report(ctx).forecast;
+  assert.equal(prevision.items.find(x => x.label === 'Arbres').awaitingEnvelope, true);
+  assert.equal(prevision.horizons.at(-1).outgoingCents, 10000);
+
+  // L'enveloppe attribuée, la dépense compte.
+  await s.modules.bpm.projects.allocate(ctx, sans.budgetId, { amount: 200, expectedRevision: s.state.budgets[sans.budgetId].revision });
+  const apres = reads.register(ctx, { scope: 'life-with-projects', period: '2026-11' });
+  assert.equal(apres.lines.find(l => l.id === arbres.id).awaitingEnvelope, false);
+  assert.deepEqual([apres.totals.byDirection.charge.openCents, apres.totals.awaitingEnvelopeCents], [17000, 0]);
+});

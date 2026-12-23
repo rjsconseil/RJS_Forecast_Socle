@@ -25,6 +25,10 @@ export const MARKER_LABEL = listeDuSite<'start' | 'due' | 'point'>('calendrier.r
 const MONEY = { format: (v: number) => euros(v) };
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
+/** Flux d'une liste de repères qui comptent dans un total : un montant et un sens, sans ceux que leur source met hors totaux. */
+export const countedFlows = (events: readonly CalendarEvent[]): CalendarEvent[] =>
+  events.filter((e) => e.direction && e.amountCents !== null && !e.outOfTotals);
+
 /** Montant signé selon le sens : + entrée, − sortie ; sans sens, montant simple. */
 export function formatAmount(cents: number, direction: CalendarDirection | null = null): string {
   const text = MONEY.format(Math.abs(cents) / 100);
@@ -97,7 +101,7 @@ export function dayStats(events: CalendarEvent[], elements: CalendarElement[], i
         { text: plural(done, 'terminé', 'terminés'), tone: done && done >= open ? 'success' : done ? undefined : 'zero' },
       ];
     } else if (key === 'flux') {
-      const sum = (d: CalendarDirection) => events.filter((e) => e.direction === d && e.amountCents !== null).reduce((s, e) => s + (e.amountCents ?? 0), 0);
+      const sum = (d: CalendarDirection) => countedFlows(events).filter((e) => e.direction === d).reduce((s, e) => s + (e.amountCents ?? 0), 0);
       const inflow = sum('entree');
       const outflow = sum('sortie');
       lines = [
@@ -105,7 +109,7 @@ export function dayStats(events: CalendarEvent[], elements: CalendarElement[], i
         { text: `${formatAmount(outflow, 'sortie')} sorties`, tone: outflow ? 'alert' : 'zero' },
       ];
     } else if (key === 'solde') {
-      const flows = events.filter((e) => e.direction && e.amountCents !== null);
+      const flows = countedFlows(events);
       const net = flows.reduce((s, e) => s + (e.direction === 'entree' ? 1 : -1) * (e.amountCents ?? 0), 0);
       const settled = flows.filter((e) => e.done).length;
       lines = [
@@ -140,7 +144,7 @@ export function periodSummary(events: CalendarEvent[], elements: CalendarElement
     const n = items.filter((e) => e.nature === nature).length;
     return { nature, count: n, label: n === 1 ? names.one : names.many };
   });
-  const flows = events.filter((e) => e.direction && e.amountCents !== null);
+  const flows = countedFlows(events);
   const inCents = flows.filter((e) => e.direction === 'entree').reduce((s, e) => s + (e.amountCents ?? 0), 0);
   const outCents = flows.filter((e) => e.direction === 'sortie').reduce((s, e) => s + (e.amountCents ?? 0), 0);
   return {

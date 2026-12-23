@@ -7,7 +7,7 @@ const e = (label, exemple, unite) => ({ label, exemple, ...(unite ? { unite } : 
 const oui = (label) => e(label, 1, 'indicateur');
 const OUVERTS = ['late', 'due', 'pending'];
 
-/** Une ligne de budget : { direction, plannedCents, realizedCents, settled, status, special }. */
+/** Une ligne de budget : { direction, plannedCents, realizedCents, settled, status, special, awaitingEnvelope }. */
 export const LIGNE_DE_BUDGET = formeDeLigne({
   montantPrevu: e('Montant prévu', 120),
   montantRegle: e('Montant réglé', 100),
@@ -16,9 +16,11 @@ export const LIGNE_DE_BUDGET = formeDeLigne({
   estOuvert: oui('Ligne en retard, du jour ou à venir'),
   estNonRealise: oui('Ligne non réalisée (cycle clos)'),
   estSpeciale: oui('Ligne spéciale (opération exceptionnelle)'),
+  attendEnveloppe: oui('Dépense d’un projet qui attend son enveloppe'),
 }, (l) => ({
   montantPrevu: l.plannedCents, montantRegle: l.realizedCents, estEntree: l.direction === 'income', estRegle: !!l.settled,
   estOuvert: OUVERTS.includes(l.status), estNonRealise: l.status === 'unrealized', estSpeciale: !!l.special,
+  attendEnveloppe: !!l.awaitingEnvelope,
 }), { cle: 'ligneDeBudget', label: 'Ligne de budget (prévu, réglé, état)', objet: 'ligne de budget' });
 
 /** Un mouvement attendu : { amountCents } signé (positif : entrée, négatif : sortie). */

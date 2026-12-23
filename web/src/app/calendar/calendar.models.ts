@@ -79,6 +79,8 @@ export interface CalendarEvent {
   groupLabel: string | null;
   amountCents: number | null;
   direction: CalendarDirection | null;
+  /** Montant montré mais jamais totalisé (condition `horsTotaux` de l'élément). */
+  outOfTotals?: boolean;
   link: string | null;
   target?: SemanticTarget | null;
   /** Entrées de survol paramétrées, déjà mises en forme. */

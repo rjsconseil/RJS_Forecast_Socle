@@ -17,7 +17,7 @@ export function summarizeGroups(groups: BpmRegister['groups'], lines: ReadonlyMa
     };
     for (const id of group.lineIds) {
       const line = lines.get(id);
-      if (!line || line.special) continue;
+      if (!line || line.special || line.awaitingEnvelope) continue;
       const flow = totals[line.direction];
       flow.plannedCents += line.plannedCents;
       if (line.settled) {

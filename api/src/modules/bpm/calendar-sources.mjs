@@ -29,6 +29,7 @@ export function createCalendarSources({ reads, projects }) {
           ...line,
           special: !!line.special,
           projectCharge: !!line.projectCharge,
+          awaitingEnvelope: !!line.awaitingEnvelope,
           coreProjectId: line.project?.coreProjectId ?? null,
           projectTitle: line.project?.name ?? line.budgetName ?? null,
         });
@@ -70,7 +71,7 @@ export const PROVIDED_FIELDS = {
     ...T('texte', 'label', 'kind', 'direction', 'fundingSource', 'status', 'statusLabel', 'projectTitle', 'taskTitle', 'costCenterLabel', 'budgetName', 'nature', 'note', 'standardCostCenter', 'cadenceLabel', 'projectPosting'),
     ...T('date', 'plannedDate', 'realizedDate', 'accountingDate', 'occurrenceDate'),
     ...T('montant', 'plannedCents', 'realizedCents'),
-    ...T('booleen', 'settled', 'special', 'projectCharge', 'centerKnown'),
+    ...T('booleen', 'settled', 'special', 'projectCharge', 'centerKnown', 'awaitingEnvelope'),
     ...T('nombre', 'revision'),
     ...T('objet', 'project'),
   },

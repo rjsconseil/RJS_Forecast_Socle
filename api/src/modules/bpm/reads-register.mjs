@@ -13,12 +13,16 @@ import { agregat, calcul } from '../../produit/calculs/index.mjs';
 
 // ---------- fonctions pures : totaux et assemblages des lignes déjà lues (échéances et figures viennent de la base) ----------
 
-/** Totaux de flux affichés : réglé, reçu, net, et ce qui reste prévu. */
-export function totauxDesFlux(lines, planned = []) {
+/** Lignes qui comptent dans un total : ni charge spéciale, ni dépense d'un projet qui attend son enveloppe. */
+export const lignesComptees = (lines) => lines.filter((l) => !l.special && !l.awaitingEnvelope);
+
+/** Totaux de flux affichés : réglé, reçu, net, et ce qui reste prévu (`pendingCount` compte toutes les lignes annoncées). */
+export function totauxDesFlux(lines, pending = []) {
+  const planned = lignesComptees(pending);
   const paidCents = agregat('budget.paye', lines);
   const receivedCents = agregat('budget.recu', lines);
   return { paidCents, receivedCents, netCents: calcul('budget.solde', { entrees: receivedCents, charges: paidCents }), count: lines.length,
-    pendingPaidCents: agregat('budget.chargesDesLignes', planned), pendingReceivedCents: agregat('budget.entreesDesLignes', planned), pendingCount: planned.length };
+    pendingPaidCents: agregat('budget.chargesDesLignes', planned), pendingReceivedCents: agregat('budget.entreesDesLignes', planned), pendingCount: pending.length };
 }
 
 /** Résultats en attente de clôture et patrimoine de départ de la projection. */
@@ -48,7 +52,7 @@ export function groupesDuRegistre(lines, keyOf, montantAffiche) {
   const groups = new Map();
   for (const l of lines) {
     const [k, label] = keyOf(l);
-    if (!groups.has(k)) groups.set(k, { key: k, label, plannedCents: 0, paidCents: 0, toPayCents: 0, specialCents: 0, unrealizedCents: 0, lineIds: [] });
+    if (!groups.has(k)) groups.set(k, { key: k, label, plannedCents: 0, paidCents: 0, toPayCents: 0, specialCents: 0, awaitingEnvelopeCents: 0, unrealizedCents: 0, lineIds: [] });
     const g = groups.get(k);
     g.lineIds.push(l.id);
     l.displayAmountCents = montantAffiche(l);
@@ -56,6 +60,10 @@ export function groupesDuRegistre(lines, keyOf, montantAffiche) {
     // Charges spéciales des projets : présentées, jamais totalisées (comptées à la validation de leurs dépenses).
     if (l.special) {
       g.specialCents += l.plannedCents;
+      continue;
+    }
+    if (l.awaitingEnvelope) {
+      g.awaitingEnvelopeCents += l.plannedCents;
       continue;
     }
     g.plannedCents += l.plannedCents;
@@ -67,7 +75,7 @@ export function groupesDuRegistre(lines, keyOf, montantAffiche) {
 
 /** Totaux du registre : ils suivent les filtres (lignes affichées), entrées et charges séparées. */
 export function totauxDuRegistre(lines, unfilteredCount) {
-  const counted = lines.filter((l) => !l.special);
+  const counted = lignesComptees(lines);
   return {
     followsFilters: true,
     paidCents: agregat('budget.regle', counted),
@@ -75,6 +83,7 @@ export function totauxDuRegistre(lines, unfilteredCount) {
     unrealizedCents: agregat('budget.nonRealise', counted),
     plannedCents: agregat('budget.prevu', counted),
     specialCents: agregat('budget.exceptionnel', lines),
+    awaitingEnvelopeCents: agregat('budget.enAttenteDEnveloppe', lines),
     // Vue « Tout » : entrées et charges séparées, et net signé (reçu − payé ; prévu entrées − prévu charges).
     byDirection: Object.fromEntries(
       [ETATS.sens.income, ETATS.sens.charge].map((d) => {
@@ -171,7 +180,7 @@ export function createRegisterReads(socle, h, kit) {
     }
     // Les achats d'un projet sans enveloppe restent hors du budget de vie, avant comme après le paiement : ils sont
     // listés, jamais projetés. Une entrée de projet compte toujours à sa réception.
-    const projetees = movements.pending.filter(l => l.direction === ETATS.sens.income || inRegime(om.get(b.state, 'budget', l.budgetId), b.state));
+    const projetees = lignesComptees(movements.pending);
     const depart = departDeTresorerie(stockCents, waiting);
     const waitingCents = depart.waitingCents;
     let stock = depart.stock;
