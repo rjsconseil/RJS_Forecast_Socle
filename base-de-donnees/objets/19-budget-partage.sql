@@ -30,7 +30,7 @@ LANGUAGE sql STABLE ROWS 1 AS $$
   JOIN "MB_budgets" b ON (b.user_id, b.id) = (profil, c."budgetId") $$;
 
 -- Les flux du budget, du premier au dernier cycle regardé : les mouvements saisis (ni écartés, ni annulés) et les
--- occurrences des échéances régulières qui n'ont pas encore de mouvement. Trois états, jamais deux à la fois :
+-- occurrences des échéances régulières qui n'ont pas encore de mouvement, calculées par le moteur comme pour tout budget. Trois états, jamais deux à la fois :
 -- « regle » (payé à la date lue), « engage » (saisi, pas encore payé), « prevu » (attendu d'une échéance régulière).
 -- Le cycle d'un flux réglé est celui de son imputation ; sinon, celui de sa date prévue.
 CREATE OR REPLACE FUNCTION "FUNC_MB_partage_flux"(profil text, jour date)
@@ -55,19 +55,16 @@ LANGUAGE sql STABLE AS $$
            s.projet, s.lot, s.source
     FROM saisis s
     UNION ALL
-    SELECT r.id || '@' || to_char(o.du, 'YYYY-MM-DD'), NULL, r.id, "FUNC_MB_partage_sens"(r.direction), r.label, 'prevu', r."amountCents",
-           r."amountCents", o.du, NULL, o.du, r."costCenterId", r."payerId", CASE WHEN r.direction = 'income' THEN r."participantId" END,
-           r."participantId", NULL, false, NULL, NULL, 'cycle'
-    FROM "MB_recurrences" r
-    CROSS JOIN "FUNC_MB_partage_cadre"(profil, jour) c
-    CROSS JOIN LATERAL "M_FUNC_occurrences"(r."firstDate", r.cadence, r."endDate", "M_FUNC_periode_debut"(c.ouvert, c.ancrage),
-                                            "M_FUNC_periode_fin"(c.dernier, c.ancrage)) AS o(du)
-    WHERE r.user_id = profil AND r.shared AND r."cancelledAt" IS NULL
-      AND NOT EXISTS (SELECT 1 FROM "MQ_operations" m
-                      WHERE (m.user_id, m."recurrenceId", m."occurrenceDate") = (profil, r.id, o.du) AND m.shared)
+    SELECT e.id, NULL, e.serie_id, "FUNC_MB_partage_sens"(e.sens), e.libelle, 'prevu', e.montant_prevu, e.montant_prevu, e.date_prevue, NULL,
+           e.date_prevue, r."costCenterId", r."payerId", CASE WHEN e.sens = 'income' THEN r."participantId" END, r."participantId", NULL,
+           false, NULL, NULL, 'cycle'
+    FROM "FUNC_MB_partage_cadre"(profil, jour) c
+    CROSS JOIN LATERAL "M_EXT_1_flux"(profil, "M_FUNC_periode_debut"(c.ouvert, c.ancrage), "M_FUNC_periode_fin"(c.dernier, c.ancrage), jour, true) e
+    JOIN "MB_recurrences" r ON (r.user_id, r.id) = (profil, e.serie_id)
+    WHERE e.sorte = 'occurrence'
   )
   SELECT f.id, f.mouvement, f.serie, f.nature, f.libelle, f.etat, f.montant, f.prevu, f.du, f.paiement, f.compte,
-         "M_FUNC_periode_rang"(f.compte, c.ancrage), f.poste, f.payeur, f.beneficiaire, f.membre, f.regle, f.prive, f.projet, f.lot, f.source, (f.etat <> 'regle' AND f.du < jour)
+         "M_FUNC_periode_rang"(f.compte, c.ancrage), f.poste, f.payeur, f.beneficiaire, f.membre, f.regle, f.prive, f.projet, f.lot, f.source, (f.etat <> 'regle' AND "FUNC_MB_echeance_depassee"(f.du, jour))
   FROM flux f
   CROSS JOIN "FUNC_MB_partage_cadre"(profil, jour) c $$;
 
@@ -209,10 +206,10 @@ CALL "M_PROC_declarer_traitement"('FUNC_MB_partage_cycles', 'profil text, jour d
          s.fin - s.debut + 1, greatest(0, least(jour, s.fin) - s.debut + 1), greatest(0, s.fin - greatest(jour, s.debut - 1)),
          EXISTS (SELECT 1 FROM clos WHERE clos.cle = "M_FUNC_periode_cle"(s.rang)),
          s.recus, s.attendus, s.reglees, s.engagees, s.prevues, t.depenses,
-         (@formule(partage.soldeRealise | recus => s.recus, reglees => s.reglees))::bigint,
-         (@formule(partage.soldeProjete | attendus => s.attendus, depenses => t.depenses))::bigint, s.retards, s.en_retard, s.projets
+         (@formule(budget.solde | entrees => s.recus, charges => s.reglees))::bigint,
+         (@formule(budget.solde | entrees => s.attendus, charges => t.depenses))::bigint, s.retards, s.en_retard, s.projets
   FROM sommes s
-  CROSS JOIN LATERAL (SELECT (@formule(partage.depensesTotal | reglees => s.reglees, engagees => s.engagees, prevues => s.prevues))::bigint AS depenses) t
+  CROSS JOIN LATERAL (SELECT (@formule(budget.engage | paye => s.reglees, aPayer => s.engagees + s.prevues))::bigint AS depenses) t
   ORDER BY s.code, s.rang
   $q$, '19-budget-partage.sql');
 
@@ -229,7 +226,7 @@ CALL "M_PROC_declarer_traitement"('FUNC_MB_partage_postes', 'profil text, jour d
   postes AS (
     SELECT k.id, k.label AS nom, "FUNC_MB_partage_sens"(k.direction) AS sens, k."group" AS groupe, k."order" AS ordre, p."capCents" AS plafond
     FROM "MB_cost_centers" k
-    LEFT JOIN "M_budget_caps" p ON (p.user_id, p."budgetId", p."costCenterRef") = (profil, k."budgetId", k.id) AND "FUNC_MB_plafond_actif"(p.state)
+    LEFT JOIN LATERAL "M_EXT_2_plafonds"(profil, k."budgetId") p ON p.ref = k.id
     WHERE k.user_id = profil AND k.shared
     UNION ALL SELECT 'sans-poste', NULL, 'depense', NULL, 999, NULL
   ),
@@ -255,12 +252,12 @@ CALL "M_PROC_declarer_traitement"('FUNC_MB_partage_postes', 'profil text, jour d
     SELECT s.rang, s.id, s.nom, s.sens, s.groupe, s.ordre, s.plafond, s.prevu, s.engage, s.regle, t.total, s.nombre,
            lag(t.total) OVER (PARTITION BY s.id ORDER BY s.rang) AS precedent
     FROM sommes s
-    CROSS JOIN LATERAL (SELECT (@formule(partage.depensesTotal | reglees => s.regle, engagees => s.engage, prevues => s.prevu))::bigint AS total) t
+    CROSS JOIN LATERAL (SELECT (@formule(budget.engage | paye => s.regle, aPayer => s.engage + s.prevu))::bigint AS total) t
   )
   SELECT "M_FUNC_periode_cle"(s.rang) || '|' || s.id, "M_FUNC_periode_cle"(s.rang), nullif(s.id, 'sans-poste'), s.nom, s.sens, s.groupe, s.ordre,
          s.prevu, s.engage, s.regle, s.total, s.plafond,
-         (@formule(partage.margeDuPoste | plafond => s.plafond, total => s.total))::bigint,
-         (@formule(partage.depassement | limite => s.plafond, total => s.total))::bigint,
+         (@formule(budget.marge | plafond => s.plafond, paye => s.regle, aPayer => s.engage + s.prevu))::bigint,
+         (@formule(budget.depassementPaye | plafond => s.plafond, paye => s.total))::bigint,
          "M_FUNC_jauge_niveau"(s.plafond, s.total), s.nombre, s.precedent
   FROM suivis s
   WHERE s.total > 0 OR coalesce(s.precedent, 0) > 0 OR s.plafond IS NOT NULL

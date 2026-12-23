@@ -18,14 +18,14 @@ export const M_EXT_C_contratsEtage0 = Object.freeze({
     ['regle', 'boolean'], ['compte', 'boolean'], ['annule', 'boolean'],
     ['source_financement', 'text'], ['poste_ref', 'text'], ['libelle', 'text'],
     ['serie_id', 'text'], ['occurrence_date', 'date'], ['gain_independant', 'boolean'],
-    ['origin_table', 'text'],
+    ['origin_table', 'text'], ['partage', 'boolean'],
   ],
   M_EXT_0_series: [
     ['user_id', 'text'], ['id', 'text'], ['conteneur_id', 'text'], ['element_type', 'text'], ['element_id', 'text'],
     ['sens', 'text'], ['montant', 'bigint'], ['cadence', 'text'],
     ['date_debut', 'date'], ['date_fin', 'date'], ['annulee', 'date'],
     ['source_financement', 'text'], ['poste_ref', 'text'], ['libelle', 'text'],
-    ['origin_table', 'text'],
+    ['origin_table', 'text'], ['partage', 'boolean'],
   ],
   M_EXT_0_elements: [
     ['user_id', 'text'], ['enveloppe_id', 'text'], ['element_type', 'text'], ['element_id', 'text'],

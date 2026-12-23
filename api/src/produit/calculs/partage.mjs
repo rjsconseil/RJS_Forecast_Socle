@@ -20,16 +20,8 @@ somme('depensesReglees', 'Dépenses réglées', ['depensesRegleesCents', 'depens
 somme('depensesEngagees', 'Dépenses engagées', ['depensesEngageesCents', 'engageCents'], 'Dépenses saisies, pas encore payées.', 'des dépenses engagées');
 somme('depensesPrevues', 'Dépenses prévues', ['depensesPrevuesCents', 'prevuCents'], 'Dépenses attendues des échéances régulières.', 'des dépenses prévues');
 somme('projetsRegles', 'Payé pour les projets', ['projetsReglesCents', 'projetsCents'], 'Dépenses de projets payées pendant le cycle.', 'des dépenses de projets réglées');
-formule('depensesTotal', 'Dépenses du cycle', ['depensesTotalCents', 'totalCents', 'precedentCents'], 'Ce qui est réglé, engagé et prévu, compté une seule fois.',
-  { reglees: e('Dépenses réglées', 900), engagees: e('Dépenses engagées', 200), prevues: e('Dépenses prévues', 300) }, 'reglees + engagees + prevues');
-formule('soldeRealise', 'Solde à ce jour', ['soldeRealiseCents', 'soldeCents'], 'Revenus reçus moins dépenses réglées.',
-  { recus: e('Revenus reçus', 3000), reglees: e('Dépenses réglées', 900) }, 'recus - reglees');
-formule('soldeProjete', 'Solde prévu en fin de cycle', ['soldeProjeteCents'], 'Revenus attendus moins toutes les dépenses du cycle.',
-  { attendus: e('Revenus attendus', 3200), depenses: e('Dépenses du cycle', 1400) }, 'attendus - depenses');
-formule('margeDuPoste', 'Marge du poste', ['margeCents'], 'Ce qui reste sous le plafond du poste. Inconnue sans plafond.',
-  { plafond: e('Plafond', 300), total: e('Dépenses du poste', 250) }, 'plafond - total');
-formule('depassement', 'Dépassement', ['depassementCents', 'depassementLotCents'], 'Ce qui dépasse un plafond ou le budget d’un lot. Zéro sans limite.',
-  { limite: e('Plafond ou budget', 300), total: e('Dépenses', 350) }, 'max(0, total - siInconnu(limite, total))');
+// Le total des dépenses, le solde, la marge d'un poste et son dépassement suivent la règle de tous les budgets : `budget.engage`,
+// `budget.solde`, `budget.marge` et `budget.depassementPaye` (budget.mjs).
 
 // ---------- les comptes entre membres ----------
 

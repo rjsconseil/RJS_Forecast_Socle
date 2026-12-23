@@ -63,16 +63,16 @@ declarerAgregat({ key: 'budget.cumulResultats', famille: F, label: 'Cumul des r�
 
 // ---------- calculs à formule ----------
 
-declarerCalcul({ key: 'budget.engage', famille: F, label: 'Consommé (payé + à payer)', champs: ['engagedCents'],
+declarerCalcul({ key: 'budget.engage', famille: F, label: 'Consommé (payé + à payer)', champs: ['engagedCents', 'depensesTotalCents', 'totalCents', 'precedentCents'],
   description: 'Ce qu’un poste plafonné a déjà consommé : payé et encore à payer sur la période.',
   entrees: { paye: e('Payé', 320), aPayer: e('À payer', 80) }, formule: 'paye + aPayer' });
-declarerCalcul({ key: 'budget.marge', famille: F, label: 'Marge', champs: ['marginCents'],
+declarerCalcul({ key: 'budget.marge', famille: F, label: 'Marge', champs: ['marginCents', 'margeCents'],
   description: 'Ce qui reste sous le plafond d’un poste : plafond moins payé et moins à payer. Inconnue sans plafond.',
   entrees: { plafond: e('Plafond', 500), paye: e('Payé', 320), aPayer: e('À payer', 80) }, formule: 'plafond - paye - aPayer' });
 declarerCalcul({ key: 'budget.depassement', famille: F, label: 'Dépassement du plafond', champs: ['overCents'],
   description: 'Montant au-delà du plafond d’un poste dépassé.',
   entrees: { marge: e('Marge', -40) }, formule: 'max(-marge, 0)' });
-declarerCalcul({ key: 'budget.depassementPaye', famille: F, label: 'Dépassement constaté', champs: ['overCents', 'paidOverCents'],
+declarerCalcul({ key: 'budget.depassementPaye', famille: F, label: 'Dépassement constaté', champs: ['overCents', 'paidOverCents', 'depassementCents', 'depassementLotCents'],
   description: 'Part des charges déjà payées au-delà du plafond d’un poste (fait du cycle, jamais bloquant). Zéro sans plafond.',
   entrees: { paye: e('Payé', 540), plafond: e('Plafond', 500) }, formule: 'siInconnu(max(0, paye - plafond), 0)' });
 declarerCalcul({ key: 'budget.consommationPlafond', famille: F, label: 'Part du plafond consommée', unite: '%', decimales: 1, champs: ['usedPct'],
@@ -81,7 +81,7 @@ declarerCalcul({ key: 'budget.consommationPlafond', famille: F, label: 'Part du 
 declarerCalcul({ key: 'budget.partDuPoste', famille: F, label: 'Part du poste', unite: '%', decimales: 1, champs: ['sharePct'],
   description: 'Payé (ou reçu) d’un poste rapporté au total de la période. Inconnue quand le total n’est pas positif.',
   entrees: { paye: e('Payé du poste', 300), base: e('Total de la période', 1200) }, formule: 'si(base > 0, pourcentage(paye, base), inconnu())' });
-declarerCalcul({ key: 'budget.solde', famille: F, label: 'Solde', champs: ['balanceCents', 'netCents'],
+declarerCalcul({ key: 'budget.solde', famille: F, label: 'Solde', champs: ['balanceCents', 'netCents', 'soldeRealiseCents', 'soldeProjeteCents', 'soldeCents'],
   description: 'Entrées moins charges.',
   entrees: { entrees: e('Entrées', 2500), charges: e('Charges', 2100) }, formule: 'entrees - charges' });
 declarerCalcul({ key: 'budget.provisionParPeriode', famille: F, label: 'Par période', champs: ['perPeriodCents'],

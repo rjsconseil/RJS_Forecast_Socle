@@ -72,9 +72,9 @@ export default {
                    (o.status = 'cancelled') AS annule, coalesce(o."fundingSource", o."plannedFundingSource") AS source_financement,
                    coalesce(o."costCenterId", CASE WHEN o."standardCostCenter" IS NOT NULL THEN 'std:' || o."standardCostCenter" END) AS poste_ref,
                    o.label AS libelle, o."recurrenceId" AS serie_id, o."occurrenceDate" AS occurrence_date,
-                   coalesce(o."independentIncome", false) AS gain_independant, 'MQ_operations'::text AS origin_table
-            FROM "MQ_operations" o
-            WHERE o.shared IS NOT TRUE`,
+                   coalesce(o."independentIncome", false) AS gain_independant, 'MQ_operations'::text AS origin_table,
+                   coalesce(o.shared, false) AS partage
+            FROM "MQ_operations" o`,
     },
     {
       bus: 'M_EXT_0_series',
@@ -86,9 +86,9 @@ export default {
                    r."firstDate" AS date_debut, r."endDate" AS date_fin, r."cancelledAt" AS annulee,
                    NULL::text AS source_financement,
                    coalesce(r."costCenterId", CASE WHEN r."standardCostCenter" IS NOT NULL THEN 'std:' || r."standardCostCenter" END) AS poste_ref,
-                   r.label AS libelle, 'MB_recurrences'::text AS origin_table
-            FROM "MB_recurrences" r
-            WHERE r.shared IS NOT TRUE`,
+                   r.label AS libelle, 'MB_recurrences'::text AS origin_table,
+                   coalesce(r.shared, false) AS partage
+            FROM "MB_recurrences" r`,
     },
     {
       bus: 'M_EXT_0_evenements',
