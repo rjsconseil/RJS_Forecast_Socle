@@ -5,15 +5,16 @@
         [lead]="'libelle.calendrier.taches.vision-taches-toutes-les-taches-de-votre' | texte"
         [focus]="ctrl.pageFocus()"
         [scope]="ctrl.toolbarScope()"
-        [result]="ctrl.toolbarResult()"
         [toolsLabel]="'libelle.calendrier.taches.outils-des-taches' | texte"
       >
         <div primary>
           @if (ctrl.nextTask(); as next) {
             @if (next.kind === 'funding') {
-              <a class="btn btn-primary" [routerLink]="['/app/gestion-projet', next.task.task.projectId]" [queryParams]="{ task: next.task.task.id }">{{ 'libelle.projets.commun.ouvrir-le-financement' | texte: { titre: next.task.task.title } }}</a>
+              @let action = 'libelle.projets.commun.ouvrir-le-financement' | texte: { titre: next.task.task.title };
+              <a class="btn btn-primary" [routerLink]="['/app/gestion-projet', next.task.task.projectId]" [queryParams]="{ task: next.task.task.id }" [title]="action">{{ action }}</a>
             } @else {
-              <button type="button" class="btn btn-primary" (click)="ctrl.openEditor(next.task)">{{ (next.kind === 'blocked' ? 'libelle.projets.commun.revoir-tache-bloquee' : next.kind === 'late' ? 'libelle.projets.commun.revoir-tache-en-retard' : 'libelle.projets.commun.poursuivre-la-tache') | texte: { titre: next.task.task.title } }}</button>
+              @let action = (next.kind === 'blocked' ? 'libelle.projets.commun.revoir-tache-bloquee' : next.kind === 'late' ? 'libelle.projets.commun.revoir-tache-en-retard' : 'libelle.projets.commun.poursuivre-la-tache') | texte: { titre: next.task.task.title };
+              <button type="button" class="btn btn-primary" (click)="ctrl.openEditor(next.task)" [title]="action">{{ action }}</button>
             }
           } @else {
             <button type="button" class="btn btn-primary" [disabled]="!ctrl.data()" (click)="ctrl.openEditor()">{{ 'libelle.calendrier.taches.creer-une-tache' | texte }}</button>

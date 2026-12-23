@@ -1,15 +1,20 @@
-/* Projets et tâches par statut : une colonne vide se réduit à son titre, les autres se partagent la largeur. */
+/* Projets et tâches par statut : quatre colonnes de même largeur quand la place le permet ;
+   sur un écran plus étroit, une colonne vide se réduit à son titre et les autres se partagent la largeur. */
+.section-home-board {
+  container: tableau-par-statut / inline-size;
+}
 .board {
   display: flex;
-  align-items: stretch;
   overflow-x: auto;
 }
 .board-column {
   flex: 1 1 0;
   min-width: 11.4rem;
+  min-height: 0;
 }
 .board-column-content {
   padding-inline: 0;
+  padding-bottom: 0;
 }
 .board-column.is-empty {
   flex: 0 0 7.5rem;
@@ -24,45 +29,109 @@
 .is-empty .count-badge {
   display: none;
 }
+@container tableau-par-statut (min-width: 1200px) {
+  .board-column.is-empty {
+    flex: 1 1 0;
+  }
+  .is-empty .board-column-head {
+    padding-inline: var(--ecart-16);
+  }
+}
 
 .board-more {
   justify-self: center;
 }
+.board-move-help,
+.board-move-feedback {
+  font-size: 12.5px;
+}
 
-/* La poignée reste sur la ligne du titre. */
-.task-card h4 {
+/* Une carte se range sur des lignes : ce qui va ensemble tient côte à côte, le reste prend toute la largeur. */
+.task-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ecart-6) var(--ecart-10);
+}
+.task-card > * {
+  flex: 1 1 100%;
+  margin: 0;
+}
+.task-card > h4 {
   display: flex;
   align-items: baseline;
 }
 .task-card h4 .task-title-link {
   flex: 1;
 }
-
-/* La carte se lit d'un coup d'œil : pas de place gardée pour un texte absent. */
-.task-card .status-change {
-  flex-wrap: wrap;
-  gap: var(--ecart-4) var(--ecart-8);
-  min-height: 0;
-  margin-top: var(--ecart-10);
-  padding-top: var(--ecart-10);
-}
-.task-card .status-change select {
-  flex: 1 1 8rem;
-  max-width: 100%;
-}
 .task-card > .task-card-description {
   height: auto;
   min-height: 0;
 }
-.task-card .task-card-edit {
-  margin-top: var(--ecart-8);
+.task-card > .task-card-meta {
+  padding-bottom: var(--ecart-10);
+  border-bottom: var(--trait-1) solid var(--line);
 }
 
-.task-card .project-task-links {
-  min-height: 0;
+/* Tâche : le statut et « Modifier la tâche » sur une ligne, le projet dessous. */
+.task-card > label.status-change {
+  flex: 1 1 11rem;
+  flex-wrap: wrap;
+  min-width: 0;
+  gap: var(--ecart-6) var(--ecart-8);
+  padding: 0;
+  border: 0;
+  white-space: nowrap;
 }
-.task-card .pc-card-action {
-  margin-top: var(--ecart-10);
+.task-card .status-change select {
+  flex: 1 1 6.5rem;
+  max-width: 16rem;
+  margin-right: auto;
+}
+.task-card > .task-card-edit.text-link {
+  align-self: flex-end;
+  flex: 0 0 auto;
+  order: 1;
+  margin: 0;
+  padding-block: 0;
+  min-height: 34px;
+}
+.task-card > :is(.task-attach, .bpm-card-move) {
+  flex-basis: 100%;
+  order: 2;
+}
+.task-card > small {
+  order: 3;
+}
+
+/* Projet : son état à côté de son nom, l'action et les liens sur la même ligne. */
+.task-card:has(> .pc-card-action) {
+  > * {
+    order: 2;
+  }
+  > h4 {
+    flex: 1 1 9rem;
+    order: 0;
+  }
+  > p.status-change {
+    display: flex;
+    flex: 0 0 auto;
+    order: 1;
+    min-height: 0;
+    padding: 0;
+    border: 0;
+  }
+  > .pc-card-action {
+    flex: 0 1 auto;
+    padding: 0;
+    border: 0;
+  }
+  > .project-task-links {
+    display: flex;
+    flex: 1 1 auto;
+    justify-content: flex-end;
+    min-height: 0;
+  }
 }
 
 @media (max-width: 700px) {

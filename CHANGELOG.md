@@ -3,6 +3,13 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Socle — Mise en page des Tâches et des Projets de la vie — 23 décembre 2026
+
+- Tableaux par statut : sur grand écran, quatre colonnes de même largeur, chacune à la hauteur de ses cartes. Sur un écran plus étroit, une colonne vide reste réduite à son titre.
+- Carte de tâche : « Déplacer vers » et « Modifier la tâche » tiennent sur une ligne. Carte de projet : l'état est à côté du nom. Les listes de choix ont la même hauteur que les autres champs.
+- Barre du haut : un nom de tâche trop long finit par « … » au lieu d'être coupé des deux côtés ; le nom entier se lit au survol.
+- Le message de confirmation ne s'affiche plus qu'une fois, au-dessus du tableau. La synthèse des tâches est plus basse et alignée.
+
 ## Socle — Réglages, choix du profil et contrôle visuel des écrans — 23 décembre 2026
 
 - Choix du profil : la page a retrouvé sa mise en forme (sa feuille de style n'était pas chargée) et tient sur une colonne sur téléphone.

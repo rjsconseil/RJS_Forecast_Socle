@@ -12,6 +12,27 @@
 
   .mpv-volets { margin-top: 10px; }
 
+  // Un libellé d’action trop long finit par « … », sans perdre son début.
+  .astra-bar-primary :is(a, button):not(:has(> *)) { display: block; max-width: min(460px, 27vw); line-height: 32px; text-align: center; }
+
+  // Les listes de choix ont la hauteur et la taille de texte des autres champs, quel que soit le navigateur.
+  :is(.board, .astra-rail) select {
+    appearance: none; height: 34px; min-height: 0; padding: 0 28px 0 10px; font-size: 12.5px; line-height: 1.3; text-overflow: ellipsis;
+    background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%);
+    background-position: right 15px center, right 10px center; background-size: 5px 5px; background-repeat: no-repeat;
+  }
+  .astra-rail div[actions] { display: grid; gap: 6px; }
+  @media (min-width: 701px) { .astra-screen section.board { align-items: flex-start; } }
+  .astra-rail :is(input[type='search'], input[type='text']) { height: 34px; min-height: 0; font-size: 12.5px; }
+
+  // Synthèse des tâches : une seule ligne de base, sans hauteur perdue.
+  .bpm-tasks-page .summary-band {
+    min-height: 0; padding: 14px 20px;
+    .summary-band-total { flex-wrap: wrap; column-gap: 6px; row-gap: 0; }
+    .summary-band-total .eyebrow { position: static; flex: 1 0 100%; margin: 0; }
+    .summary-band-meter { gap: 6px 10px; }
+  }
+
   // Un montant et son signe « € » restent sur la même ligne.
   .expense-center-breakdown strong { white-space: nowrap; }
 

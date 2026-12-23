@@ -65,10 +65,6 @@ export class BpmProjectsController {
   error = signal<string | null>(null);
   busy = signal(false);
   notice = signal<{ text: string; error: boolean } | null>(null);
-  toolbarResult = computed(() => {
-    const notice = this.notice();
-    return notice ? { message: notice.text, tone: notice.error ? 'danger' as const : 'success' as const } : null;
-  });
   candidate = signal('');
   /** « Autorisations et fin de cycle » : s'ouvre aussi depuis un lien (`?cycle=open`). */
   cycleOpen = signal(this.route.snapshot.queryParamMap.get('cycle') === 'open');
