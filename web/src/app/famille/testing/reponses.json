@@ -1,0 +1,4599 @@
+{
+ "CHUB.FAMILLE.FOYER.LIRE": {
+  "foyer": {
+   "id": "fof_001",
+   "revision": 2,
+   "nom": "Les Martin",
+   "devise": "EUR",
+   "ancrage": 1,
+   "demarrage": "2026-10-01",
+   "cle": "pourcentages",
+   "argentDePoche": true
+  },
+  "moi": {
+   "id": "fme_002",
+   "revision": 1,
+   "nom": "Alice",
+   "role": "parent_pilote",
+   "statut": "actif",
+   "contribue": true,
+   "vueBudget": "synthese",
+   "poidsVote": 1,
+   "moi": true,
+   "revenuMensuelCents": 300000,
+   "contributionFixeCents": null,
+   "argentDePocheCents": null,
+   "codeInvitation": null
+  },
+  "droits": {
+   "configurer": true,
+   "gerer": true,
+   "voirBudget": true,
+   "contribuer": true
+  },
+  "membres": [
+   {
+    "id": "fme_002",
+    "nom": "Alice",
+    "role": "parent_pilote"
+   },
+   {
+    "id": "fme_003",
+    "nom": "Bruno",
+    "role": "parent_pilote"
+   },
+   {
+    "id": "fme_004",
+    "nom": "Chloé",
+    "role": "membre_contributeur"
+   },
+   {
+    "id": "fme_005",
+    "nom": "Dany",
+    "role": "membre_contributeur"
+   }
+  ],
+  "listes": {
+   "familleRole": [
+    {
+     "code": "parent_pilote",
+     "libelle": "Parent pilote"
+    },
+    {
+     "code": "co_pilote",
+     "libelle": "Co-pilote"
+    },
+    {
+     "code": "membre_contributeur",
+     "libelle": "Membre contributeur"
+    },
+    {
+     "code": "observateur",
+     "libelle": "Observateur"
+    }
+   ],
+   "familleStatutMembre": [
+    {
+     "code": "invite",
+     "libelle": "Invitation envoyée"
+    },
+    {
+     "code": "actif",
+     "libelle": "Membre du foyer"
+    },
+    {
+     "code": "retire",
+     "libelle": "A quitté le foyer"
+    }
+   ],
+   "familleVueBudget": [
+    {
+     "code": "synthese",
+     "libelle": "Synthèse"
+    },
+    {
+     "code": "complete",
+     "libelle": "Budget complet"
+    }
+   ],
+   "familleCle": [
+    {
+     "code": "parts_egales",
+     "libelle": "Parts égales"
+    },
+    {
+     "code": "prorata",
+     "libelle": "Selon les revenus déclarés"
+    },
+    {
+     "code": "montant_fixe",
+     "libelle": "Montant fixe chaque mois"
+    },
+    {
+     "code": "pourcentages",
+     "libelle": "Pourcentages choisis"
+    },
+    {
+     "code": "personnel",
+     "libelle": "À la charge d’un seul membre"
+    }
+   ],
+   "familleSens": [
+    {
+     "code": "recette",
+     "libelle": "Revenu"
+    },
+    {
+     "code": "depense",
+     "libelle": "Dépense"
+    }
+   ],
+   "familleCadence": [
+    {
+     "code": "weekly",
+     "libelle": "Chaque semaine"
+    },
+    {
+     "code": "monthly",
+     "libelle": "Chaque mois"
+    },
+    {
+     "code": "quarterly",
+     "libelle": "Chaque trimestre"
+    },
+    {
+     "code": "yearly",
+     "libelle": "Chaque année"
+    }
+   ],
+   "familleNature": [
+    {
+     "code": "recette",
+     "libelle": "Revenu"
+    },
+    {
+     "code": "depense",
+     "libelle": "Dépense"
+    },
+    {
+     "code": "versement",
+     "libelle": "Versement au pot commun"
+    },
+    {
+     "code": "remboursement",
+     "libelle": "Remboursement entre membres"
+    }
+   ],
+   "familleStatutMouvement": [
+    {
+     "code": "prevu",
+     "libelle": "Prévu"
+    },
+    {
+     "code": "regle",
+     "libelle": "Réglé"
+    },
+    {
+     "code": "ecarte",
+     "libelle": "Écarté"
+    },
+    {
+     "code": "annule",
+     "libelle": "Annulé"
+    }
+   ],
+   "familleSource": [
+    {
+     "code": "cycle",
+     "libelle": "Budget du cycle"
+    },
+    {
+     "code": "patrimoine",
+     "libelle": "Patrimoine familial"
+    },
+    {
+     "code": "cagnotte",
+     "libelle": "Cagnotte du projet"
+    }
+   ],
+   "familleTypePiece": [
+    {
+     "code": "note",
+     "libelle": "Note"
+    },
+    {
+     "code": "lien",
+     "libelle": "Lien"
+    }
+   ],
+   "familleGabarit": [
+    {
+     "code": "voyage",
+     "libelle": "Voyage"
+    },
+    {
+     "code": "travaux",
+     "libelle": "Travaux"
+    },
+    {
+     "code": "evenement",
+     "libelle": "Événement"
+    },
+    {
+     "code": "achat",
+     "libelle": "Achat important"
+    },
+    {
+     "code": "autre",
+     "libelle": "Autre"
+    }
+   ],
+   "familleStatutProjet": [
+    {
+     "code": "ideation",
+     "libelle": "Idées"
+    },
+    {
+     "code": "preparation",
+     "libelle": "En préparation"
+    },
+    {
+     "code": "en_cours",
+     "libelle": "En cours"
+    },
+    {
+     "code": "termine",
+     "libelle": "Terminé"
+    },
+    {
+     "code": "abandonne",
+     "libelle": "Abandonné"
+    }
+   ],
+   "familleStatutLot": [
+    {
+     "code": "actif",
+     "libelle": "En cours"
+    },
+    {
+     "code": "clos",
+     "libelle": "Terminé"
+    }
+   ],
+   "familleTypeJalon": [
+    {
+     "code": "tache",
+     "libelle": "Tâche"
+    },
+    {
+     "code": "jalon",
+     "libelle": "Étape"
+    },
+    {
+     "code": "activite",
+     "libelle": "Activité"
+    }
+   ],
+   "familleStatutJalon": [
+    {
+     "code": "a_faire",
+     "libelle": "À faire"
+    },
+    {
+     "code": "en_cours",
+     "libelle": "En cours"
+    },
+    {
+     "code": "fait",
+     "libelle": "Fait"
+    }
+   ],
+   "familleMode": [
+    {
+     "code": "unique",
+     "libelle": "Un seul choix"
+    },
+    {
+     "code": "approbation",
+     "libelle": "Plusieurs choix possibles"
+    },
+    {
+     "code": "notes",
+     "libelle": "Note de 1 à 5"
+    },
+    {
+     "code": "classement",
+     "libelle": "Classement par préférence"
+    }
+   ],
+   "familleStatutSujet": [
+    {
+     "code": "ouvert",
+     "libelle": "Vote ouvert"
+    },
+    {
+     "code": "clos",
+     "libelle": "Décision prise"
+    },
+    {
+     "code": "annule",
+     "libelle": "Vote annulé"
+    }
+   ],
+   "familleStatutOption": [
+    {
+     "code": "proposee",
+     "libelle": "Proposée"
+    },
+    {
+     "code": "retenue",
+     "libelle": "Retenue"
+    },
+    {
+     "code": "ecartee",
+     "libelle": "Écartée"
+    }
+   ],
+   "famillePosition": [
+    {
+     "code": "coup_de_coeur",
+     "libelle": "Coup de cœur"
+    },
+    {
+     "code": "pour",
+     "libelle": "Pour"
+    },
+    {
+     "code": "neutre",
+     "libelle": "Neutre"
+    },
+    {
+     "code": "reserve",
+     "libelle": "Réserve"
+    },
+    {
+     "code": "veto_motive",
+     "libelle": "Veto motivé"
+    }
+   ],
+   "familleStatutDepassement": [
+    {
+     "code": "demande",
+     "libelle": "En attente de décision"
+    },
+    {
+     "code": "accorde",
+     "libelle": "Accordé"
+    },
+    {
+     "code": "refuse",
+     "libelle": "Refusé"
+    }
+   ],
+   "familleOrigine": [
+    {
+     "code": "depart",
+     "libelle": "Épargne de départ"
+    },
+    {
+     "code": "cloture",
+     "libelle": "Résultat d’un cycle clos"
+    },
+    {
+     "code": "apport",
+     "libelle": "Apport"
+    },
+    {
+     "code": "retrait",
+     "libelle": "Retrait"
+    }
+   ],
+   "familleStatutObjectif": [
+    {
+     "code": "actif",
+     "libelle": "En cours"
+    },
+    {
+     "code": "atteint",
+     "libelle": "Atteint"
+    },
+    {
+     "code": "abandonne",
+     "libelle": "Abandonné"
+    }
+   ],
+   "familleTypePhoto": [
+    {
+     "code": "photo",
+     "libelle": "Photo à date"
+    },
+    {
+     "code": "cloture",
+     "libelle": "Clôture du cycle"
+    }
+   ]
+  }
+ },
+ "CHUB.FAMILLE.MEMBRES.LIRE": {
+  "cycle": {
+   "id": "2026-11|tout",
+   "cle": "2026-11",
+   "perimetre": "tout",
+   "projetId": null,
+   "debut": "2026-11-01",
+   "fin": "2026-11-30",
+   "phase": "courant",
+   "joursTotal": 30,
+   "joursEcoules": 20,
+   "joursRestants": 10,
+   "clos": false,
+   "revenusRecusCents": 500000,
+   "revenusAttendusCents": 500000,
+   "depensesRegleesCents": 35000,
+   "depensesEngageesCents": 0,
+   "depensesPrevuesCents": 90000,
+   "depensesTotalCents": 125000,
+   "soldeRealiseCents": 465000,
+   "soldeProjeteCents": 375000,
+   "retards": 1,
+   "retardsCents": 90000,
+   "projetsReglesCents": 0
+  },
+  "membres": [
+   {
+    "id": "fme_002",
+    "revision": 1,
+    "nom": "Alice",
+    "role": "parent_pilote",
+    "statut": "actif",
+    "contribue": true,
+    "vueBudget": "synthese",
+    "poidsVote": 1,
+    "moi": true,
+    "revenuMensuelCents": 300000,
+    "contributionFixeCents": null,
+    "argentDePocheCents": null,
+    "codeInvitation": null
+   },
+   {
+    "id": "fme_003",
+    "revision": 2,
+    "nom": "Bruno",
+    "role": "parent_pilote",
+    "statut": "actif",
+    "contribue": true,
+    "vueBudget": "synthese",
+    "poidsVote": 1,
+    "moi": false,
+    "revenuMensuelCents": 200000,
+    "contributionFixeCents": null,
+    "argentDePocheCents": null,
+    "codeInvitation": null
+   },
+   {
+    "id": "fme_004",
+    "revision": 2,
+    "nom": "Chloé",
+    "role": "membre_contributeur",
+    "statut": "actif",
+    "contribue": false,
+    "vueBudget": "synthese",
+    "poidsVote": 1,
+    "moi": false,
+    "revenuMensuelCents": null,
+    "contributionFixeCents": null,
+    "argentDePocheCents": 4000,
+    "codeInvitation": null
+   },
+   {
+    "id": "fme_005",
+    "revision": 2,
+    "nom": "Dany",
+    "role": "membre_contributeur",
+    "statut": "actif",
+    "contribue": false,
+    "vueBudget": "synthese",
+    "poidsVote": 1,
+    "moi": false,
+    "revenuMensuelCents": null,
+    "contributionFixeCents": null,
+    "argentDePocheCents": null,
+    "codeInvitation": null
+   }
+  ],
+  "comptes": [
+   {
+    "id": "2026-11|fme_002",
+    "cycle": "2026-11",
+    "membreId": "fme_002",
+    "attenduCents": 75000,
+    "attenduRegleCents": 21000,
+    "verseCents": 0,
+    "payeCents": 0,
+    "rembourseCents": 0,
+    "apporteCents": 0,
+    "ecartCents": -75000,
+    "soldeCents": -21000,
+    "cumulCents": -21000,
+    "revenusCents": 300000,
+    "nom": "Alice",
+    "pocheCents": 0,
+    "pocheDepenseCents": 0,
+    "pocheResteCents": 0
+   },
+   {
+    "id": "2026-11|fme_003",
+    "cycle": "2026-11",
+    "membreId": "fme_003",
+    "attenduCents": 50000,
+    "attenduRegleCents": 14000,
+    "verseCents": 10000,
+    "payeCents": 35000,
+    "rembourseCents": 0,
+    "apporteCents": 45000,
+    "ecartCents": -5000,
+    "soldeCents": 31000,
+    "cumulCents": 31000,
+    "revenusCents": 200000,
+    "nom": "Bruno"
+   },
+   {
+    "id": "2026-11|fme_004",
+    "cycle": "2026-11",
+    "membreId": "fme_004",
+    "attenduCents": 0,
+    "attenduRegleCents": 0,
+    "verseCents": 0,
+    "payeCents": 0,
+    "rembourseCents": 0,
+    "apporteCents": 0,
+    "ecartCents": 0,
+    "soldeCents": 0,
+    "cumulCents": 0,
+    "revenusCents": 0,
+    "nom": "Chloé"
+   },
+   {
+    "id": "2026-11|fme_005",
+    "cycle": "2026-11",
+    "membreId": "fme_005",
+    "attenduCents": 0,
+    "attenduRegleCents": 0,
+    "verseCents": 0,
+    "payeCents": 0,
+    "rembourseCents": 0,
+    "apporteCents": 0,
+    "ecartCents": 0,
+    "soldeCents": 0,
+    "cumulCents": 0,
+    "revenusCents": 0,
+    "nom": "Dany"
+   }
+  ],
+  "equilibre": [
+   {
+    "id": "2026-11|fme_002>fme_003",
+    "deId": "fme_002",
+    "de": "Alice",
+    "versId": "fme_003",
+    "vers": "Bruno",
+    "montantCents": 21000
+   },
+   {
+    "id": "2026-11|pot>fme_003",
+    "deId": null,
+    "de": null,
+    "versId": "fme_003",
+    "vers": "Bruno",
+    "montantCents": 10000
+   }
+  ],
+  "parts": [
+   {
+    "posteId": null,
+    "membreId": "fme_002",
+    "part": 60
+   },
+   {
+    "posteId": null,
+    "membreId": "fme_003",
+    "part": 40
+   }
+  ]
+ },
+ "CHUB.FAMILLE.COCKPIT.LIRE": {
+  "aujourdhui": "2026-11-20",
+  "cycle": {
+   "id": "2026-11|tout",
+   "cle": "2026-11",
+   "perimetre": "tout",
+   "projetId": null,
+   "debut": "2026-11-01",
+   "fin": "2026-11-30",
+   "phase": "courant",
+   "joursTotal": 30,
+   "joursEcoules": 20,
+   "joursRestants": 10,
+   "clos": false,
+   "revenusRecusCents": 500000,
+   "revenusAttendusCents": 500000,
+   "depensesRegleesCents": 35000,
+   "depensesEngageesCents": 0,
+   "depensesPrevuesCents": 90000,
+   "depensesTotalCents": 125000,
+   "soldeRealiseCents": 465000,
+   "soldeProjeteCents": 375000,
+   "retards": 1,
+   "retardsCents": 90000,
+   "projetsReglesCents": 0
+  },
+  "detail": true,
+  "attentes": [
+   {
+    "id": "fsu_006|fme_002|avis",
+    "membreId": "fme_002",
+    "type": "avis",
+    "sujetId": "fsu_006",
+    "projetId": "fpr_007",
+    "nombre": 2,
+    "dateLimite": "2026-11-24",
+    "relance": false,
+    "sujet": "Quel hôtel à Kyoto ?",
+    "projet": "Voyage au Japon en famille"
+   },
+   {
+    "id": "fsu_006|fme_002|vote",
+    "membreId": "fme_002",
+    "type": "vote",
+    "sujetId": "fsu_006",
+    "projetId": "fpr_007",
+    "nombre": 1,
+    "dateLimite": "2026-11-24",
+    "relance": false,
+    "sujet": "Quel hôtel à Kyoto ?",
+    "projet": "Voyage au Japon en famille"
+   },
+   {
+    "id": "fsu_008|fme_002|avis",
+    "membreId": "fme_002",
+    "type": "avis",
+    "sujetId": "fsu_008",
+    "projetId": "fpr_007",
+    "nombre": 2,
+    "dateLimite": "2026-11-29",
+    "relance": false,
+    "sujet": "Quelles activités ?",
+    "projet": "Voyage au Japon en famille"
+   },
+   {
+    "id": "fsu_008|fme_002|vote",
+    "membreId": "fme_002",
+    "type": "vote",
+    "sujetId": "fsu_008",
+    "projetId": "fpr_007",
+    "nombre": 1,
+    "dateLimite": "2026-11-29",
+    "relance": false,
+    "sujet": "Quelles activités ?",
+    "projet": "Voyage au Japon en famille"
+   }
+  ],
+  "taches": [
+   {
+    "id": "fja_009",
+    "revision": 1,
+    "titre": "Oui, en avril",
+    "jour": null,
+    "statut": "a_faire",
+    "projetId": "fpr_007",
+    "projet": "Voyage au Japon en famille"
+   }
+  ],
+  "alertes": [
+   {
+    "id": "retard:fse_010@2026-11-05",
+    "type": "retard",
+    "niveau": "rouge",
+    "priorite": 1,
+    "date": "2026-11-05",
+    "montantCents": 90000,
+    "libelle": "Loyer",
+    "cibleType": "mouvement",
+    "cibleId": "fse_010@2026-11-05",
+    "projetId": null
+   },
+   {
+    "id": "plafond:2026-11|fpo_011",
+    "type": "plafond",
+    "niveau": "rouge",
+    "priorite": 2,
+    "date": null,
+    "montantCents": 5000,
+    "libelle": "Courses",
+    "cibleType": "poste",
+    "cibleId": "fpo_011",
+    "projetId": null
+   },
+   {
+    "id": "vote:fsu_006",
+    "type": "vote",
+    "niveau": "jaune",
+    "priorite": 3,
+    "date": "2026-11-24",
+    "montantCents": null,
+    "libelle": "Quel hôtel à Kyoto ?",
+    "cibleType": "sujet",
+    "cibleId": "fsu_006",
+    "projetId": "fpr_007"
+   },
+   {
+    "id": "depassement:fde_012",
+    "type": "depassement",
+    "niveau": "orange",
+    "priorite": 3,
+    "date": null,
+    "montantCents": 15000,
+    "libelle": "Voyage au Japon en famille",
+    "cibleType": "projet",
+    "cibleId": "fpr_007",
+    "projetId": "fpr_007"
+   },
+   {
+    "id": "echeance:fmo_013",
+    "type": "echeance7",
+    "niveau": "info",
+    "priorite": 5,
+    "date": "2026-11-25",
+    "montantCents": 80000,
+    "libelle": "Acompte des vols",
+    "cibleType": "mouvement",
+    "cibleId": "fmo_013",
+    "projetId": "fpr_007"
+   },
+   {
+    "id": "echeance:fse_010@2026-12-05",
+    "type": "echeance30",
+    "niveau": "info",
+    "priorite": 7,
+    "date": "2026-12-05",
+    "montantCents": 90000,
+    "libelle": "Loyer",
+    "cibleType": "mouvement",
+    "cibleId": "fse_010@2026-12-05",
+    "projetId": null
+   }
+  ],
+  "nombreAlertes": 6,
+  "projets": [
+   {
+    "id": "fpr_007",
+    "revision": 1,
+    "titre": "Voyage au Japon en famille",
+    "description": "Tokyo, Kyoto et Osaka.",
+    "gabarit": "voyage",
+    "statut": "ideation",
+    "debut": "2027-04-05",
+    "fin": "2027-04-19",
+    "responsableId": "fme_002",
+    "responsable": "Alice",
+    "enveloppeCycleCents": 200000,
+    "enveloppePatrimoineCents": 400000,
+    "enveloppeCagnotteCents": 0,
+    "chiffres": {
+     "id": "fpr_007",
+     "enveloppeCents": 600000,
+     "accordeCents": 0,
+     "demandeCents": 15000,
+     "repartiCents": 440000,
+     "horsLotCents": 80000,
+     "regleCents": 0,
+     "engageCents": 80000,
+     "nonRegleCents": 600000,
+     "disponibleCents": 80000,
+     "depassementCents": 0,
+     "regleCycleCents": 0,
+     "reglePatrimoineCents": 0,
+     "regleCagnotteCents": 0,
+     "resteCycleCents": 200000,
+     "restePatrimoineCents": 400000,
+     "cagnotteVerseeCents": 0,
+     "cagnotteSoldeCents": 0,
+     "etapesTotal": 3,
+     "etapesFaites": 0,
+     "avancement": 0,
+     "sujetsOuverts": 2,
+     "participants": 4,
+     "prochaineDate": "2026-11-25",
+     "prochaineCents": 80000,
+     "joursAvantDepart": 136
+    }
+   }
+  ],
+  "comptes": [
+   {
+    "id": "2026-11|fme_002",
+    "cycle": "2026-11",
+    "membreId": "fme_002",
+    "attenduCents": 75000,
+    "attenduRegleCents": 21000,
+    "verseCents": 0,
+    "payeCents": 0,
+    "rembourseCents": 0,
+    "apporteCents": 0,
+    "ecartCents": -75000,
+    "soldeCents": -21000,
+    "cumulCents": -21000,
+    "revenusCents": 300000,
+    "nom": "Alice",
+    "pocheCents": 0,
+    "pocheDepenseCents": 0,
+    "pocheResteCents": 0
+   },
+   {
+    "id": "2026-11|fme_003",
+    "cycle": "2026-11",
+    "membreId": "fme_003",
+    "attenduCents": 50000,
+    "attenduRegleCents": 14000,
+    "verseCents": 10000,
+    "payeCents": 35000,
+    "rembourseCents": 0,
+    "apporteCents": 45000,
+    "ecartCents": -5000,
+    "soldeCents": 31000,
+    "cumulCents": 31000,
+    "revenusCents": 200000,
+    "nom": "Bruno"
+   },
+   {
+    "id": "2026-11|fme_004",
+    "cycle": "2026-11",
+    "membreId": "fme_004",
+    "attenduCents": 0,
+    "attenduRegleCents": 0,
+    "verseCents": 0,
+    "payeCents": 0,
+    "rembourseCents": 0,
+    "apporteCents": 0,
+    "ecartCents": 0,
+    "soldeCents": 0,
+    "cumulCents": 0,
+    "revenusCents": 0,
+    "nom": "Chloé"
+   },
+   {
+    "id": "2026-11|fme_005",
+    "cycle": "2026-11",
+    "membreId": "fme_005",
+    "attenduCents": 0,
+    "attenduRegleCents": 0,
+    "verseCents": 0,
+    "payeCents": 0,
+    "rembourseCents": 0,
+    "apporteCents": 0,
+    "ecartCents": 0,
+    "soldeCents": 0,
+    "cumulCents": 0,
+    "revenusCents": 0,
+    "nom": "Dany"
+   }
+  ],
+  "equilibre": [
+   {
+    "id": "2026-11|fme_002>fme_003",
+    "deId": "fme_002",
+    "de": "Alice",
+    "versId": "fme_003",
+    "vers": "Bruno",
+    "montantCents": 21000
+   },
+   {
+    "id": "2026-11|pot>fme_003",
+    "deId": null,
+    "de": null,
+    "versId": "fme_003",
+    "vers": "Bruno",
+    "montantCents": 10000
+   }
+  ],
+  "patrimoine": {
+   "id": "2026-11",
+   "courant": true,
+   "stockCents": 1000000,
+   "variationCents": 0,
+   "epargneCents": 0,
+   "projetsCents": 0,
+   "reserveCents": 400000,
+   "affecteCents": 0,
+   "libreCents": 600000
+  },
+  "prochaines": [
+   {
+    "id": "fmo_013",
+    "mouvementId": "fmo_013",
+    "serieId": null,
+    "nature": "depense",
+    "libelle": "Acompte des vols",
+    "etat": "engage",
+    "montantCents": 80000,
+    "montantPrevuCents": 80000,
+    "datePrevue": "2026-11-25",
+    "datePaiement": null,
+    "dateCompte": "2026-11-25",
+    "cycle": "2026-11",
+    "posteId": null,
+    "posteNom": null,
+    "payeurId": "fme_003",
+    "beneficiaireId": null,
+    "membreId": null,
+    "prive": false,
+    "projetId": "fpr_007",
+    "projetTitre": "Voyage au Japon en famille",
+    "lotId": null,
+    "lotNom": null,
+    "source": "patrimoine",
+    "retard": false,
+    "payeur": "Bruno",
+    "beneficiaire": null,
+    "membre": null,
+    "revision": 1
+   },
+   {
+    "id": "fse_010@2026-12-05",
+    "mouvementId": null,
+    "serieId": "fse_010",
+    "nature": "depense",
+    "libelle": "Loyer",
+    "etat": "prevu",
+    "montantCents": 90000,
+    "montantPrevuCents": 90000,
+    "datePrevue": "2026-12-05",
+    "datePaiement": null,
+    "dateCompte": "2026-12-05",
+    "cycle": "2026-12",
+    "posteId": "fpo_014",
+    "posteNom": "Logement",
+    "payeurId": "fme_002",
+    "beneficiaireId": null,
+    "membreId": null,
+    "prive": false,
+    "projetId": null,
+    "projetTitre": null,
+    "lotId": null,
+    "lotNom": null,
+    "source": "cycle",
+    "retard": false,
+    "payeur": "Alice",
+    "beneficiaire": null,
+    "membre": null,
+    "revision": null
+   },
+   {
+    "id": "fse_010@2027-01-05",
+    "mouvementId": null,
+    "serieId": "fse_010",
+    "nature": "depense",
+    "libelle": "Loyer",
+    "etat": "prevu",
+    "montantCents": 90000,
+    "montantPrevuCents": 90000,
+    "datePrevue": "2027-01-05",
+    "datePaiement": null,
+    "dateCompte": "2027-01-05",
+    "cycle": "2027-01",
+    "posteId": "fpo_014",
+    "posteNom": "Logement",
+    "payeurId": "fme_002",
+    "beneficiaireId": null,
+    "membreId": null,
+    "prive": false,
+    "projetId": null,
+    "projetTitre": null,
+    "lotId": null,
+    "lotNom": null,
+    "source": "cycle",
+    "retard": false,
+    "payeur": "Alice",
+    "beneficiaire": null,
+    "membre": null,
+    "revision": null
+   },
+   {
+    "id": "fse_010@2027-02-05",
+    "mouvementId": null,
+    "serieId": "fse_010",
+    "nature": "depense",
+    "libelle": "Loyer",
+    "etat": "prevu",
+    "montantCents": 90000,
+    "montantPrevuCents": 90000,
+    "datePrevue": "2027-02-05",
+    "datePaiement": null,
+    "dateCompte": "2027-02-05",
+    "cycle": "2027-02",
+    "posteId": "fpo_014",
+    "posteNom": "Logement",
+    "payeurId": "fme_002",
+    "beneficiaireId": null,
+    "membreId": null,
+    "prive": false,
+    "projetId": null,
+    "projetTitre": null,
+    "lotId": null,
+    "lotNom": null,
+    "source": "cycle",
+    "retard": false,
+    "payeur": "Alice",
+    "beneficiaire": null,
+    "membre": null,
+    "revision": null
+   },
+   {
+    "id": "fse_010@2027-03-05",
+    "mouvementId": null,
+    "serieId": "fse_010",
+    "nature": "depense",
+    "libelle": "Loyer",
+    "etat": "prevu",
+    "montantCents": 90000,
+    "montantPrevuCents": 90000,
+    "datePrevue": "2027-03-05",
+    "datePaiement": null,
+    "dateCompte": "2027-03-05",
+    "cycle": "2027-03",
+    "posteId": "fpo_014",
+    "posteNom": "Logement",
+    "payeurId": "fme_002",
+    "beneficiaireId": null,
+    "membreId": null,
+    "prive": false,
+    "projetId": null,
+    "projetTitre": null,
+    "lotId": null,
+    "lotNom": null,
+    "source": "cycle",
+    "retard": false,
+    "payeur": "Alice",
+    "beneficiaire": null,
+    "membre": null,
+    "revision": null
+   },
+   {
+    "id": "fse_010@2027-04-05",
+    "mouvementId": null,
+    "serieId": "fse_010",
+    "nature": "depense",
+    "libelle": "Loyer",
+    "etat": "prevu",
+    "montantCents": 90000,
+    "montantPrevuCents": 90000,
+    "datePrevue": "2027-04-05",
+    "datePaiement": null,
+    "dateCompte": "2027-04-05",
+    "cycle": "2027-04",
+    "posteId": "fpo_014",
+    "posteNom": "Logement",
+    "payeurId": "fme_002",
+    "beneficiaireId": null,
+    "membreId": null,
+    "prive": false,
+    "projetId": null,
+    "projetTitre": null,
+    "lotId": null,
+    "lotNom": null,
+    "source": "cycle",
+    "retard": false,
+    "payeur": "Alice",
+    "beneficiaire": null,
+    "membre": null,
+    "revision": null
+   }
+  ]
+ },
+ "CHUB.FAMILLE.BUDGET.LIRE": {
+  "cycle": {
+   "id": "2026-11|tout",
+   "cle": "2026-11",
+   "perimetre": "tout",
+   "projetId": null,
+   "debut": "2026-11-01",
+   "fin": "2026-11-30",
+   "phase": "courant",
+   "joursTotal": 30,
+   "joursEcoules": 20,
+   "joursRestants": 10,
+   "clos": false,
+   "revenusRecusCents": 500000,
+   "revenusAttendusCents": 500000,
+   "depensesRegleesCents": 35000,
+   "depensesEngageesCents": 0,
+   "depensesPrevuesCents": 90000,
+   "depensesTotalCents": 125000,
+   "soldeRealiseCents": 465000,
+   "soldeProjeteCents": 375000,
+   "retards": 1,
+   "retardsCents": 90000,
+   "projetsReglesCents": 0
+  },
+  "cycles": [
+   {
+    "cle": "2026-10",
+    "debut": "2026-10-01",
+    "fin": "2026-10-31",
+    "phase": "passe",
+    "clos": true
+   },
+   {
+    "cle": "2026-11",
+    "debut": "2026-11-01",
+    "fin": "2026-11-30",
+    "phase": "courant",
+    "clos": false
+   }
+  ],
+  "postes": [
+   {
+    "id": "fpo_015",
+    "revision": 1,
+    "nom": "Salaires",
+    "sens": "recette",
+    "groupe": "revenus",
+    "standard": true,
+    "archive": false,
+    "regle": null,
+    "plafondCents": null,
+    "niveau": "none",
+    "chiffres": {
+     "id": "2026-11|fpo_015",
+     "cycle": "2026-11",
+     "posteId": "fpo_015",
+     "nom": "Salaires",
+     "sens": "recette",
+     "groupe": "revenus",
+     "ordre": 1,
+     "prevuCents": 0,
+     "engageCents": 0,
+     "regleCents": 500000,
+     "totalCents": 500000,
+     "plafondCents": null,
+     "margeCents": null,
+     "depassementCents": 0,
+     "niveau": "none",
+     "nombre": 2,
+     "precedentCents": 500000
+    }
+   },
+   {
+    "id": "fpo_016",
+    "revision": 1,
+    "nom": "Allocations et aides",
+    "sens": "recette",
+    "groupe": "revenus",
+    "standard": true,
+    "archive": false,
+    "regle": null,
+    "plafondCents": null,
+    "niveau": null,
+    "chiffres": null
+   },
+   {
+    "id": "fpo_017",
+    "revision": 1,
+    "nom": "Autres revenus",
+    "sens": "recette",
+    "groupe": "revenus",
+    "standard": true,
+    "archive": false,
+    "regle": null,
+    "plafondCents": null,
+    "niveau": null,
+    "chiffres": null
+   },
+   {
+    "id": "fpo_014",
+    "revision": 1,
+    "nom": "Logement",
+    "sens": "depense",
+    "groupe": "logement",
+    "standard": true,
+    "archive": false,
+    "regle": null,
+    "plafondCents": null,
+    "niveau": "none",
+    "chiffres": {
+     "id": "2026-11|fpo_014",
+     "cycle": "2026-11",
+     "posteId": "fpo_014",
+     "nom": "Logement",
+     "sens": "depense",
+     "groupe": "logement",
+     "ordre": 4,
+     "prevuCents": 90000,
+     "engageCents": 0,
+     "regleCents": 0,
+     "totalCents": 90000,
+     "plafondCents": null,
+     "margeCents": null,
+     "depassementCents": 0,
+     "niveau": "none",
+     "nombre": 1,
+     "precedentCents": 0
+    }
+   },
+   {
+    "id": "fpo_018",
+    "revision": 1,
+    "nom": "Énergie et eau",
+    "sens": "depense",
+    "groupe": "logement",
+    "standard": true,
+    "archive": false,
+    "regle": null,
+    "plafondCents": null,
+    "niveau": null,
+    "chiffres": null
+   },
+   {
+    "id": "fpo_019",
+    "revision": 1,
+    "nom": "Assurances",
+    "sens": "depense",
+    "groupe": "logement",
+    "standard": true,
+    "archive": false,
+    "regle": null,
+    "plafondCents": null,
+    "niveau": null,
+    "chiffres": null
+   },
+   {
+    "id": "fpo_011",
+    "revision": 2,
+    "nom": "Courses",
+    "sens": "depense",
+    "groupe": "quotidien",
+    "standard": true,
+    "archive": false,
+    "regle": null,
+    "plafondCents": 30000,
+    "niveau": "over",
+    "chiffres": {
+     "id": "2026-11|fpo_011",
+     "cycle": "2026-11",
+     "posteId": "fpo_011",
+     "nom": "Courses",
+     "sens": "depense",
+     "groupe": "quotidien",
+     "ordre": 7,
+     "prevuCents": 0,
+     "engageCents": 0,
+     "regleCents": 35000,
+     "totalCents": 35000,
+     "plafondCents": 30000,
+     "margeCents": -5000,
+     "depassementCents": 5000,
+     "niveau": "over",
+     "nombre": 1,
+     "precedentCents": 0
+    }
+   },
+   {
+    "id": "fpo_020",
+    "revision": 1,
+    "nom": "Restaurants et sorties",
+    "sens": "depense",
+    "groupe": "quotidien",
+    "standard": true,
+    "archive": false,
+    "regle": null,
+    "plafondCents": null,
+    "niveau": null,
+    "chiffres": null
+   },
+   {
+    "id": "fpo_021",
+    "revision": 1,
+    "nom": "Transports",
+    "sens": "depense",
+    "groupe": "quotidien",
+    "standard": true,
+    "archive": false,
+    "regle": null,
+    "plafondCents": null,
+    "niveau": null,
+    "chiffres": null
+   },
+   {
+    "id": "fpo_022",
+    "revision": 1,
+    "nom": "Abonnements et téléphone",
+    "sens": "depense",
+    "groupe": "quotidien",
+    "standard": true,
+    "archive": false,
+    "regle": null,
+    "plafondCents": null,
+    "niveau": null,
+    "chiffres": null
+   },
+   {
+    "id": "fpo_023",
+    "revision": 1,
+    "nom": "École et crèche",
+    "sens": "depense",
+    "groupe": "enfants",
+    "standard": true,
+    "archive": false,
+    "regle": null,
+    "plafondCents": null,
+    "niveau": null,
+    "chiffres": null
+   },
+   {
+    "id": "fpo_024",
+    "revision": 1,
+    "nom": "Activités des enfants",
+    "sens": "depense",
+    "groupe": "enfants",
+    "standard": true,
+    "archive": false,
+    "regle": null,
+    "plafondCents": null,
+    "niveau": null,
+    "chiffres": null
+   },
+   {
+    "id": "fpo_025",
+    "revision": 1,
+    "nom": "Argent de poche",
+    "sens": "depense",
+    "groupe": "enfants",
+    "standard": true,
+    "archive": false,
+    "regle": null,
+    "plafondCents": null,
+    "niveau": null,
+    "chiffres": null
+   },
+   {
+    "id": "fpo_026",
+    "revision": 1,
+    "nom": "Santé",
+    "sens": "depense",
+    "groupe": "sante",
+    "standard": true,
+    "archive": false,
+    "regle": null,
+    "plafondCents": null,
+    "niveau": null,
+    "chiffres": null
+   },
+   {
+    "id": "fpo_027",
+    "revision": 1,
+    "nom": "Vêtements",
+    "sens": "depense",
+    "groupe": "quotidien",
+    "standard": true,
+    "archive": false,
+    "regle": null,
+    "plafondCents": null,
+    "niveau": null,
+    "chiffres": null
+   },
+   {
+    "id": "fpo_028",
+    "revision": 1,
+    "nom": "Cadeaux et fêtes",
+    "sens": "depense",
+    "groupe": "loisirs",
+    "standard": true,
+    "archive": false,
+    "regle": null,
+    "plafondCents": null,
+    "niveau": null,
+    "chiffres": null
+   },
+   {
+    "id": "fpo_029",
+    "revision": 1,
+    "nom": "Vacances et loisirs",
+    "sens": "depense",
+    "groupe": "loisirs",
+    "standard": true,
+    "archive": false,
+    "regle": null,
+    "plafondCents": null,
+    "niveau": null,
+    "chiffres": null
+   },
+   {
+    "id": "fpo_030",
+    "revision": 1,
+    "nom": "Imprévus",
+    "sens": "depense",
+    "groupe": "imprevus",
+    "standard": true,
+    "archive": false,
+    "regle": null,
+    "plafondCents": null,
+    "niveau": null,
+    "chiffres": null
+   }
+  ],
+  "sansPoste": null,
+  "series": [
+   {
+    "id": "fse_010",
+    "revision": 1,
+    "libelle": "Loyer",
+    "sens": "depense",
+    "montantCents": 90000,
+    "cadence": "monthly",
+    "debut": "2026-11-05",
+    "fin": null,
+    "posteId": "fpo_014",
+    "poste": "Logement",
+    "payeurId": "fme_002",
+    "payeur": "Alice",
+    "membreId": null,
+    "membre": null
+   }
+  ],
+  "detail": true
+ },
+ "CHUB.FAMILLE.POSTES.EXPLIQUER": {
+  "cycle": {
+   "id": "2026-11|tout",
+   "cle": "2026-11",
+   "perimetre": "tout",
+   "projetId": null,
+   "debut": "2026-11-01",
+   "fin": "2026-11-30",
+   "phase": "courant",
+   "joursTotal": 30,
+   "joursEcoules": 20,
+   "joursRestants": 10,
+   "clos": false,
+   "revenusRecusCents": 500000,
+   "revenusAttendusCents": 500000,
+   "depensesRegleesCents": 35000,
+   "depensesEngageesCents": 0,
+   "depensesPrevuesCents": 90000,
+   "depensesTotalCents": 125000,
+   "soldeRealiseCents": 465000,
+   "soldeProjeteCents": 375000,
+   "retards": 1,
+   "retardsCents": 90000,
+   "projetsReglesCents": 0
+  },
+  "poste": {
+   "id": "fpo_011",
+   "nom": "Courses",
+   "plafondCents": 30000
+  },
+  "chiffres": {
+   "id": "2026-11|fpo_011",
+   "cycle": "2026-11",
+   "posteId": "fpo_011",
+   "nom": "Courses",
+   "sens": "depense",
+   "groupe": "quotidien",
+   "ordre": 7,
+   "prevuCents": 0,
+   "engageCents": 0,
+   "regleCents": 35000,
+   "totalCents": 35000,
+   "plafondCents": 30000,
+   "margeCents": -5000,
+   "depassementCents": 5000,
+   "niveau": "over",
+   "nombre": 1,
+   "precedentCents": 0
+  },
+  "causes": [
+   {
+    "id": "fmo_031",
+    "mouvementId": "fmo_031",
+    "serieId": null,
+    "nature": "depense",
+    "libelle": "Courses de la semaine",
+    "etat": "regle",
+    "montantCents": 35000,
+    "montantPrevuCents": 35000,
+    "datePrevue": "2026-11-14",
+    "datePaiement": "2026-11-14",
+    "dateCompte": "2026-11-14",
+    "cycle": "2026-11",
+    "posteId": "fpo_011",
+    "posteNom": "Courses",
+    "payeurId": "fme_003",
+    "beneficiaireId": null,
+    "membreId": null,
+    "prive": false,
+    "projetId": null,
+    "projetTitre": null,
+    "lotId": null,
+    "lotNom": null,
+    "source": "cycle",
+    "retard": false,
+    "payeur": "Bruno",
+    "beneficiaire": null,
+    "membre": null,
+    "revision": 1
+   }
+  ]
+ },
+ "CHUB.FAMILLE.MOUVEMENTS.LISTER": {
+  "cycle": {
+   "id": "2026-11|tout",
+   "cle": "2026-11",
+   "perimetre": "tout",
+   "projetId": null,
+   "debut": "2026-11-01",
+   "fin": "2026-11-30",
+   "phase": "courant",
+   "joursTotal": 30,
+   "joursEcoules": 20,
+   "joursRestants": 10,
+   "clos": false,
+   "revenusRecusCents": 500000,
+   "revenusAttendusCents": 500000,
+   "depensesRegleesCents": 35000,
+   "depensesEngageesCents": 0,
+   "depensesPrevuesCents": 90000,
+   "depensesTotalCents": 125000,
+   "soldeRealiseCents": 465000,
+   "soldeProjeteCents": 375000,
+   "retards": 1,
+   "retardsCents": 90000,
+   "projetsReglesCents": 0
+  },
+  "cycles": [
+   {
+    "cle": "2026-10",
+    "debut": "2026-10-01",
+    "fin": "2026-10-31",
+    "phase": "passe",
+    "clos": true
+   },
+   {
+    "cle": "2026-11",
+    "debut": "2026-11-01",
+    "fin": "2026-11-30",
+    "phase": "courant",
+    "clos": false
+   }
+  ],
+  "mouvements": [
+   {
+    "id": "fmo_032",
+    "mouvementId": "fmo_032",
+    "serieId": null,
+    "nature": "recette",
+    "libelle": "Salaire de Bruno",
+    "etat": "regle",
+    "montantCents": 200000,
+    "montantPrevuCents": 200000,
+    "datePrevue": "2026-11-01",
+    "datePaiement": "2026-11-01",
+    "dateCompte": "2026-11-01",
+    "cycle": "2026-11",
+    "posteId": "fpo_015",
+    "posteNom": "Salaires",
+    "payeurId": null,
+    "beneficiaireId": "fme_003",
+    "membreId": null,
+    "prive": false,
+    "projetId": null,
+    "projetTitre": null,
+    "lotId": null,
+    "lotNom": null,
+    "source": "cycle",
+    "retard": false,
+    "payeur": null,
+    "beneficiaire": "Bruno",
+    "membre": null,
+    "revision": 1
+   },
+   {
+    "id": "fmo_033",
+    "mouvementId": "fmo_033",
+    "serieId": null,
+    "nature": "recette",
+    "libelle": "Salaire de Alice",
+    "etat": "regle",
+    "montantCents": 300000,
+    "montantPrevuCents": 300000,
+    "datePrevue": "2026-11-01",
+    "datePaiement": "2026-11-01",
+    "dateCompte": "2026-11-01",
+    "cycle": "2026-11",
+    "posteId": "fpo_015",
+    "posteNom": "Salaires",
+    "payeurId": null,
+    "beneficiaireId": "fme_002",
+    "membreId": null,
+    "prive": false,
+    "projetId": null,
+    "projetTitre": null,
+    "lotId": null,
+    "lotNom": null,
+    "source": "cycle",
+    "retard": false,
+    "payeur": null,
+    "beneficiaire": "Alice",
+    "membre": null,
+    "revision": 1
+   },
+   {
+    "id": "fse_010@2026-11-05",
+    "mouvementId": null,
+    "serieId": "fse_010",
+    "nature": "depense",
+    "libelle": "Loyer",
+    "etat": "prevu",
+    "montantCents": 90000,
+    "montantPrevuCents": 90000,
+    "datePrevue": "2026-11-05",
+    "datePaiement": null,
+    "dateCompte": "2026-11-05",
+    "cycle": "2026-11",
+    "posteId": "fpo_014",
+    "posteNom": "Logement",
+    "payeurId": "fme_002",
+    "beneficiaireId": null,
+    "membreId": null,
+    "prive": false,
+    "projetId": null,
+    "projetTitre": null,
+    "lotId": null,
+    "lotNom": null,
+    "source": "cycle",
+    "retard": true,
+    "payeur": "Alice",
+    "beneficiaire": null,
+    "membre": null,
+    "revision": null
+   },
+   {
+    "id": "fmo_031",
+    "mouvementId": "fmo_031",
+    "serieId": null,
+    "nature": "depense",
+    "libelle": "Courses de la semaine",
+    "etat": "regle",
+    "montantCents": 35000,
+    "montantPrevuCents": 35000,
+    "datePrevue": "2026-11-14",
+    "datePaiement": "2026-11-14",
+    "dateCompte": "2026-11-14",
+    "cycle": "2026-11",
+    "posteId": "fpo_011",
+    "posteNom": "Courses",
+    "payeurId": "fme_003",
+    "beneficiaireId": null,
+    "membreId": null,
+    "prive": false,
+    "projetId": null,
+    "projetTitre": null,
+    "lotId": null,
+    "lotNom": null,
+    "source": "cycle",
+    "retard": false,
+    "payeur": "Bruno",
+    "beneficiaire": null,
+    "membre": null,
+    "revision": 1
+   },
+   {
+    "id": "fmo_034",
+    "mouvementId": "fmo_034",
+    "serieId": null,
+    "nature": "versement",
+    "libelle": "Virement au pot",
+    "etat": "regle",
+    "montantCents": 10000,
+    "montantPrevuCents": 10000,
+    "datePrevue": "2026-11-15",
+    "datePaiement": "2026-11-15",
+    "dateCompte": "2026-11-15",
+    "cycle": "2026-11",
+    "posteId": null,
+    "posteNom": null,
+    "payeurId": "fme_003",
+    "beneficiaireId": null,
+    "membreId": null,
+    "prive": false,
+    "projetId": null,
+    "projetTitre": null,
+    "lotId": null,
+    "lotNom": null,
+    "source": "cycle",
+    "retard": false,
+    "payeur": "Bruno",
+    "beneficiaire": null,
+    "membre": null,
+    "revision": 1
+   },
+   {
+    "id": "fmo_013",
+    "mouvementId": "fmo_013",
+    "serieId": null,
+    "nature": "depense",
+    "libelle": "Acompte des vols",
+    "etat": "engage",
+    "montantCents": 80000,
+    "montantPrevuCents": 80000,
+    "datePrevue": "2026-11-25",
+    "datePaiement": null,
+    "dateCompte": "2026-11-25",
+    "cycle": "2026-11",
+    "posteId": null,
+    "posteNom": null,
+    "payeurId": "fme_003",
+    "beneficiaireId": null,
+    "membreId": null,
+    "prive": false,
+    "projetId": "fpr_007",
+    "projetTitre": "Voyage au Japon en famille",
+    "lotId": null,
+    "lotNom": null,
+    "source": "patrimoine",
+    "retard": false,
+    "payeur": "Bruno",
+    "beneficiaire": null,
+    "membre": null,
+    "revision": 1
+   }
+  ],
+  "total": 6,
+  "ecartes": [
+   {
+    "id": "fmo_035",
+    "revision": 2,
+    "libelle": "Abonnement au théâtre",
+    "montantCents": 6000,
+    "datePrevue": "2026-11-25",
+    "motif": "À revoir"
+   }
+  ],
+  "postes": [
+   {
+    "id": "fpo_015",
+    "nom": "Salaires",
+    "sens": "recette",
+    "groupe": "revenus"
+   },
+   {
+    "id": "fpo_016",
+    "nom": "Allocations et aides",
+    "sens": "recette",
+    "groupe": "revenus"
+   },
+   {
+    "id": "fpo_017",
+    "nom": "Autres revenus",
+    "sens": "recette",
+    "groupe": "revenus"
+   },
+   {
+    "id": "fpo_014",
+    "nom": "Logement",
+    "sens": "depense",
+    "groupe": "logement"
+   },
+   {
+    "id": "fpo_018",
+    "nom": "Énergie et eau",
+    "sens": "depense",
+    "groupe": "logement"
+   },
+   {
+    "id": "fpo_019",
+    "nom": "Assurances",
+    "sens": "depense",
+    "groupe": "logement"
+   },
+   {
+    "id": "fpo_011",
+    "nom": "Courses",
+    "sens": "depense",
+    "groupe": "quotidien"
+   },
+   {
+    "id": "fpo_020",
+    "nom": "Restaurants et sorties",
+    "sens": "depense",
+    "groupe": "quotidien"
+   },
+   {
+    "id": "fpo_021",
+    "nom": "Transports",
+    "sens": "depense",
+    "groupe": "quotidien"
+   },
+   {
+    "id": "fpo_022",
+    "nom": "Abonnements et téléphone",
+    "sens": "depense",
+    "groupe": "quotidien"
+   },
+   {
+    "id": "fpo_023",
+    "nom": "École et crèche",
+    "sens": "depense",
+    "groupe": "enfants"
+   },
+   {
+    "id": "fpo_024",
+    "nom": "Activités des enfants",
+    "sens": "depense",
+    "groupe": "enfants"
+   },
+   {
+    "id": "fpo_025",
+    "nom": "Argent de poche",
+    "sens": "depense",
+    "groupe": "enfants"
+   },
+   {
+    "id": "fpo_026",
+    "nom": "Santé",
+    "sens": "depense",
+    "groupe": "sante"
+   },
+   {
+    "id": "fpo_027",
+    "nom": "Vêtements",
+    "sens": "depense",
+    "groupe": "quotidien"
+   },
+   {
+    "id": "fpo_028",
+    "nom": "Cadeaux et fêtes",
+    "sens": "depense",
+    "groupe": "loisirs"
+   },
+   {
+    "id": "fpo_029",
+    "nom": "Vacances et loisirs",
+    "sens": "depense",
+    "groupe": "loisirs"
+   },
+   {
+    "id": "fpo_030",
+    "nom": "Imprévus",
+    "sens": "depense",
+    "groupe": "imprevus"
+   }
+  ],
+  "projets": [
+   {
+    "id": "fpr_007",
+    "titre": "Voyage au Japon en famille",
+    "lots": [
+     {
+      "id": "flo_036",
+      "nom": "Hébergement Kyoto"
+     },
+     {
+      "id": "flo_037",
+      "nom": "Vols"
+     }
+    ]
+   }
+  ]
+ },
+ "CHUB.FAMILLE.MOUVEMENTS.FICHE.LIRE": {
+  "mouvement": {
+   "id": "fmo_013",
+   "mouvementId": "fmo_013",
+   "serieId": null,
+   "nature": "depense",
+   "libelle": "Acompte des vols",
+   "etat": "engage",
+   "montantCents": 80000,
+   "montantPrevuCents": 80000,
+   "datePrevue": "2026-11-25",
+   "datePaiement": null,
+   "dateCompte": "2026-11-25",
+   "cycle": "2026-11",
+   "posteId": null,
+   "posteNom": null,
+   "payeurId": "fme_003",
+   "beneficiaireId": null,
+   "membreId": null,
+   "prive": false,
+   "projetId": "fpr_007",
+   "projetTitre": "Voyage au Japon en famille",
+   "lotId": null,
+   "lotNom": null,
+   "source": "patrimoine",
+   "retard": false,
+   "payeur": "Bruno",
+   "beneficiaire": null,
+   "membre": null,
+   "revision": 1,
+   "regle": null,
+   "note": "",
+   "dateImputation": null,
+   "auteur": "Bruno"
+  },
+  "pieces": [
+   {
+    "id": "fpi_038",
+    "type": "lien",
+    "libelle": "Devis",
+    "contenu": "https://exemple.test/devis",
+    "auteur": "Alice",
+    "creeLe": "2026-11-20T09:00:00.000Z"
+   }
+  ]
+ },
+ "CHUB.FAMILLE.RECAPITULATIF.LIRE": {
+  "jour": "2026-11-20",
+  "fige": false,
+  "perimetre": "tout",
+  "synthese": {
+   "id": "2026-11|tout",
+   "cle": "2026-11",
+   "perimetre": "tout",
+   "projetId": null,
+   "debut": "2026-11-01",
+   "fin": "2026-11-30",
+   "phase": "courant",
+   "joursTotal": 30,
+   "joursEcoules": 20,
+   "joursRestants": 10,
+   "clos": false,
+   "revenusRecusCents": 500000,
+   "revenusAttendusCents": 500000,
+   "depensesRegleesCents": 35000,
+   "depensesEngageesCents": 0,
+   "depensesPrevuesCents": 90000,
+   "depensesTotalCents": 125000,
+   "soldeRealiseCents": 465000,
+   "soldeProjeteCents": 375000,
+   "retards": 1,
+   "retardsCents": 90000,
+   "projetsReglesCents": 0
+  },
+  "cycles": [
+   {
+    "cle": "2026-10",
+    "debut": "2026-10-01",
+    "fin": "2026-10-31",
+    "phase": "passe",
+    "clos": true
+   },
+   {
+    "cle": "2026-11",
+    "debut": "2026-11-01",
+    "fin": "2026-11-30",
+    "phase": "courant",
+    "clos": false
+   }
+  ],
+  "projetsProposes": [
+   {
+    "id": "fpr_007",
+    "titre": "Voyage au Japon en famille"
+   }
+  ],
+  "postes": [
+   {
+    "id": "2026-11|fpo_015",
+    "cycle": "2026-11",
+    "posteId": "fpo_015",
+    "nom": "Salaires",
+    "sens": "recette",
+    "groupe": "revenus",
+    "ordre": 1,
+    "prevuCents": 0,
+    "engageCents": 0,
+    "regleCents": 500000,
+    "totalCents": 500000,
+    "plafondCents": null,
+    "margeCents": null,
+    "depassementCents": 0,
+    "niveau": "none",
+    "nombre": 2,
+    "precedentCents": 500000
+   },
+   {
+    "id": "2026-11|fpo_014",
+    "cycle": "2026-11",
+    "posteId": "fpo_014",
+    "nom": "Logement",
+    "sens": "depense",
+    "groupe": "logement",
+    "ordre": 4,
+    "prevuCents": 90000,
+    "engageCents": 0,
+    "regleCents": 0,
+    "totalCents": 90000,
+    "plafondCents": null,
+    "margeCents": null,
+    "depassementCents": 0,
+    "niveau": "none",
+    "nombre": 1,
+    "precedentCents": 0
+   },
+   {
+    "id": "2026-11|fpo_011",
+    "cycle": "2026-11",
+    "posteId": "fpo_011",
+    "nom": "Courses",
+    "sens": "depense",
+    "groupe": "quotidien",
+    "ordre": 7,
+    "prevuCents": 0,
+    "engageCents": 0,
+    "regleCents": 35000,
+    "totalCents": 35000,
+    "plafondCents": 30000,
+    "margeCents": -5000,
+    "depassementCents": 5000,
+    "niveau": "over",
+    "nombre": 1,
+    "precedentCents": 0
+   }
+  ],
+  "principales": [
+   {
+    "id": "fse_010@2026-11-05",
+    "mouvementId": null,
+    "serieId": "fse_010",
+    "nature": "depense",
+    "libelle": "Loyer",
+    "etat": "prevu",
+    "montantCents": 90000,
+    "montantPrevuCents": 90000,
+    "datePrevue": "2026-11-05",
+    "datePaiement": null,
+    "dateCompte": "2026-11-05",
+    "cycle": "2026-11",
+    "posteId": "fpo_014",
+    "posteNom": "Logement",
+    "payeurId": "fme_002",
+    "beneficiaireId": null,
+    "membreId": null,
+    "prive": false,
+    "projetId": null,
+    "projetTitre": null,
+    "lotId": null,
+    "lotNom": null,
+    "source": "cycle",
+    "retard": true,
+    "payeur": "Alice",
+    "membre": null
+   },
+   {
+    "id": "fmo_013",
+    "mouvementId": "fmo_013",
+    "serieId": null,
+    "nature": "depense",
+    "libelle": "Acompte des vols",
+    "etat": "engage",
+    "montantCents": 80000,
+    "montantPrevuCents": 80000,
+    "datePrevue": "2026-11-25",
+    "datePaiement": null,
+    "dateCompte": "2026-11-25",
+    "cycle": "2026-11",
+    "posteId": null,
+    "posteNom": null,
+    "payeurId": "fme_003",
+    "beneficiaireId": null,
+    "membreId": null,
+    "prive": false,
+    "projetId": "fpr_007",
+    "projetTitre": "Voyage au Japon en famille",
+    "lotId": null,
+    "lotNom": null,
+    "source": "patrimoine",
+    "retard": false,
+    "payeur": "Bruno",
+    "membre": null
+   },
+   {
+    "id": "fmo_031",
+    "mouvementId": "fmo_031",
+    "serieId": null,
+    "nature": "depense",
+    "libelle": "Courses de la semaine",
+    "etat": "regle",
+    "montantCents": 35000,
+    "montantPrevuCents": 35000,
+    "datePrevue": "2026-11-14",
+    "datePaiement": "2026-11-14",
+    "dateCompte": "2026-11-14",
+    "cycle": "2026-11",
+    "posteId": "fpo_011",
+    "posteNom": "Courses",
+    "payeurId": "fme_003",
+    "beneficiaireId": null,
+    "membreId": null,
+    "prive": false,
+    "projetId": null,
+    "projetTitre": null,
+    "lotId": null,
+    "lotNom": null,
+    "source": "cycle",
+    "retard": false,
+    "payeur": "Bruno",
+    "membre": null
+   }
+  ],
+  "membres": [
+   {
+    "id": "2026-11|fme_002",
+    "cycle": "2026-11",
+    "membreId": "fme_002",
+    "attenduCents": 75000,
+    "attenduRegleCents": 21000,
+    "verseCents": 0,
+    "payeCents": 0,
+    "rembourseCents": 0,
+    "apporteCents": 0,
+    "ecartCents": -75000,
+    "soldeCents": -21000,
+    "cumulCents": -21000,
+    "revenusCents": 300000,
+    "pocheCents": 0,
+    "pocheDepenseCents": 0,
+    "pocheResteCents": 0,
+    "nom": "Alice",
+    "depenses": []
+   },
+   {
+    "id": "2026-11|fme_003",
+    "cycle": "2026-11",
+    "membreId": "fme_003",
+    "attenduCents": 50000,
+    "attenduRegleCents": 14000,
+    "verseCents": 10000,
+    "payeCents": 35000,
+    "rembourseCents": 0,
+    "apporteCents": 45000,
+    "ecartCents": -5000,
+    "soldeCents": 31000,
+    "cumulCents": 31000,
+    "revenusCents": 200000,
+    "pocheCents": 0,
+    "pocheDepenseCents": 0,
+    "pocheResteCents": 0,
+    "nom": "Bruno",
+    "depenses": [
+     {
+      "id": "fmo_031",
+      "mouvementId": "fmo_031",
+      "serieId": null,
+      "nature": "depense",
+      "libelle": "Courses de la semaine",
+      "etat": "regle",
+      "montantCents": 35000,
+      "montantPrevuCents": 35000,
+      "datePrevue": "2026-11-14",
+      "datePaiement": "2026-11-14",
+      "dateCompte": "2026-11-14",
+      "cycle": "2026-11",
+      "posteId": "fpo_011",
+      "posteNom": "Courses",
+      "payeurId": "fme_003",
+      "beneficiaireId": null,
+      "membreId": null,
+      "prive": false,
+      "projetId": null,
+      "projetTitre": null,
+      "lotId": null,
+      "lotNom": null,
+      "source": "cycle",
+      "retard": false,
+      "payeur": "Bruno",
+      "membre": null
+     }
+    ]
+   },
+   {
+    "id": "2026-11|fme_004",
+    "cycle": "2026-11",
+    "membreId": "fme_004",
+    "attenduCents": 0,
+    "attenduRegleCents": 0,
+    "verseCents": 0,
+    "payeCents": 0,
+    "rembourseCents": 0,
+    "apporteCents": 0,
+    "ecartCents": 0,
+    "soldeCents": 0,
+    "cumulCents": 0,
+    "revenusCents": 0,
+    "pocheCents": 4000,
+    "pocheDepenseCents": 0,
+    "pocheResteCents": 4000,
+    "nom": "Chloé",
+    "depenses": []
+   },
+   {
+    "id": "2026-11|fme_005",
+    "cycle": "2026-11",
+    "membreId": "fme_005",
+    "attenduCents": 0,
+    "attenduRegleCents": 0,
+    "verseCents": 0,
+    "payeCents": 0,
+    "rembourseCents": 0,
+    "apporteCents": 0,
+    "ecartCents": 0,
+    "soldeCents": 0,
+    "cumulCents": 0,
+    "revenusCents": 0,
+    "pocheCents": 0,
+    "pocheDepenseCents": 0,
+    "pocheResteCents": 0,
+    "nom": "Dany",
+    "depenses": []
+   }
+  ],
+  "equilibre": [
+   {
+    "id": "2026-11|fme_002>fme_003",
+    "cycle": "2026-11",
+    "deId": "fme_002",
+    "versId": "fme_003",
+    "montantCents": 21000,
+    "de": "Alice",
+    "vers": "Bruno"
+   },
+   {
+    "id": "2026-11|pot>fme_003",
+    "cycle": "2026-11",
+    "deId": null,
+    "versId": "fme_003",
+    "montantCents": 10000,
+    "de": null,
+    "vers": "Bruno"
+   }
+  ],
+  "projets": [
+   {
+    "id": "fpr_007",
+    "enveloppeCents": 600000,
+    "accordeCents": 0,
+    "demandeCents": 15000,
+    "repartiCents": 440000,
+    "horsLotCents": 80000,
+    "regleCents": 0,
+    "engageCents": 80000,
+    "nonRegleCents": 600000,
+    "disponibleCents": 80000,
+    "depassementCents": 0,
+    "regleCycleCents": 0,
+    "reglePatrimoineCents": 0,
+    "regleCagnotteCents": 0,
+    "resteCycleCents": 200000,
+    "restePatrimoineCents": 400000,
+    "cagnotteVerseeCents": 0,
+    "cagnotteSoldeCents": 0,
+    "etapesTotal": 3,
+    "etapesFaites": 0,
+    "avancement": 0,
+    "sujetsOuverts": 2,
+    "participants": 4,
+    "prochaineDate": "2026-11-25",
+    "prochaineCents": 80000,
+    "joursAvantDepart": 136,
+    "titre": "Voyage au Japon en famille",
+    "statut": "ideation",
+    "votes": [
+     {
+      "id": "fsu_006",
+      "titre": "Quel hôtel à Kyoto ?",
+      "votants": 4,
+      "ontVote": 1,
+      "joursRestants": 4
+     },
+     {
+      "id": "fsu_008",
+      "titre": "Quelles activités ?",
+      "votants": 4,
+      "ontVote": 0,
+      "joursRestants": 9
+     }
+    ]
+   }
+  ],
+  "patrimoine": {
+   "id": "2026-11",
+   "courant": true,
+   "stockCents": 1000000,
+   "variationCents": 0,
+   "epargneCents": 0,
+   "projetsCents": 0,
+   "reserveCents": 400000,
+   "affecteCents": 0,
+   "libreCents": 600000
+  },
+  "objectifs": [
+   {
+    "id": "fob_039",
+    "placeCents": 0,
+    "resteCents": 800000,
+    "avancement": 0,
+    "moisRestants": 13,
+    "effortMensuelCents": 61539,
+    "delaiPasse": false,
+    "nom": "Fonds de sécurité",
+    "cibleCents": 800000,
+    "echeance": "2027-12-31"
+   }
+  ],
+  "alertes": [
+   {
+    "id": "retard:fse_010@2026-11-05",
+    "type": "retard",
+    "niveau": "rouge",
+    "priorite": 1,
+    "date": "2026-11-05",
+    "montantCents": 90000,
+    "libelle": "Loyer",
+    "cibleType": "mouvement",
+    "cibleId": "fse_010@2026-11-05",
+    "projetId": null
+   },
+   {
+    "id": "plafond:2026-11|fpo_011",
+    "type": "plafond",
+    "niveau": "rouge",
+    "priorite": 2,
+    "date": null,
+    "montantCents": 5000,
+    "libelle": "Courses",
+    "cibleType": "poste",
+    "cibleId": "fpo_011",
+    "projetId": null
+   },
+   {
+    "id": "vote:fsu_006",
+    "type": "vote",
+    "niveau": "jaune",
+    "priorite": 3,
+    "date": "2026-11-24",
+    "montantCents": null,
+    "libelle": "Quel hôtel à Kyoto ?",
+    "cibleType": "sujet",
+    "cibleId": "fsu_006",
+    "projetId": "fpr_007"
+   },
+   {
+    "id": "depassement:fde_012",
+    "type": "depassement",
+    "niveau": "orange",
+    "priorite": 3,
+    "date": null,
+    "montantCents": 15000,
+    "libelle": "Voyage au Japon en famille",
+    "cibleType": "projet",
+    "cibleId": "fpr_007",
+    "projetId": "fpr_007"
+   },
+   {
+    "id": "echeance:fmo_013",
+    "type": "echeance7",
+    "niveau": "info",
+    "priorite": 5,
+    "date": "2026-11-25",
+    "montantCents": 80000,
+    "libelle": "Acompte des vols",
+    "cibleType": "mouvement",
+    "cibleId": "fmo_013",
+    "projetId": "fpr_007"
+   },
+   {
+    "id": "echeance:fse_010@2026-12-05",
+    "type": "echeance30",
+    "niveau": "info",
+    "priorite": 7,
+    "date": "2026-12-05",
+    "montantCents": 90000,
+    "libelle": "Loyer",
+    "cibleType": "mouvement",
+    "cibleId": "fse_010@2026-12-05",
+    "projetId": null
+   }
+  ],
+  "mouvements": [
+   {
+    "id": "fmo_032",
+    "mouvementId": "fmo_032",
+    "serieId": null,
+    "nature": "recette",
+    "libelle": "Salaire de Bruno",
+    "etat": "regle",
+    "montantCents": 200000,
+    "montantPrevuCents": 200000,
+    "datePrevue": "2026-11-01",
+    "datePaiement": "2026-11-01",
+    "dateCompte": "2026-11-01",
+    "cycle": "2026-11",
+    "posteId": "fpo_015",
+    "posteNom": "Salaires",
+    "payeurId": null,
+    "beneficiaireId": "fme_003",
+    "membreId": null,
+    "prive": false,
+    "projetId": null,
+    "projetTitre": null,
+    "lotId": null,
+    "lotNom": null,
+    "source": "cycle",
+    "retard": false,
+    "payeur": null,
+    "membre": null
+   },
+   {
+    "id": "fmo_033",
+    "mouvementId": "fmo_033",
+    "serieId": null,
+    "nature": "recette",
+    "libelle": "Salaire de Alice",
+    "etat": "regle",
+    "montantCents": 300000,
+    "montantPrevuCents": 300000,
+    "datePrevue": "2026-11-01",
+    "datePaiement": "2026-11-01",
+    "dateCompte": "2026-11-01",
+    "cycle": "2026-11",
+    "posteId": "fpo_015",
+    "posteNom": "Salaires",
+    "payeurId": null,
+    "beneficiaireId": "fme_002",
+    "membreId": null,
+    "prive": false,
+    "projetId": null,
+    "projetTitre": null,
+    "lotId": null,
+    "lotNom": null,
+    "source": "cycle",
+    "retard": false,
+    "payeur": null,
+    "membre": null
+   },
+   {
+    "id": "fse_010@2026-11-05",
+    "mouvementId": null,
+    "serieId": "fse_010",
+    "nature": "depense",
+    "libelle": "Loyer",
+    "etat": "prevu",
+    "montantCents": 90000,
+    "montantPrevuCents": 90000,
+    "datePrevue": "2026-11-05",
+    "datePaiement": null,
+    "dateCompte": "2026-11-05",
+    "cycle": "2026-11",
+    "posteId": "fpo_014",
+    "posteNom": "Logement",
+    "payeurId": "fme_002",
+    "beneficiaireId": null,
+    "membreId": null,
+    "prive": false,
+    "projetId": null,
+    "projetTitre": null,
+    "lotId": null,
+    "lotNom": null,
+    "source": "cycle",
+    "retard": true,
+    "payeur": "Alice",
+    "membre": null
+   },
+   {
+    "id": "fmo_031",
+    "mouvementId": "fmo_031",
+    "serieId": null,
+    "nature": "depense",
+    "libelle": "Courses de la semaine",
+    "etat": "regle",
+    "montantCents": 35000,
+    "montantPrevuCents": 35000,
+    "datePrevue": "2026-11-14",
+    "datePaiement": "2026-11-14",
+    "dateCompte": "2026-11-14",
+    "cycle": "2026-11",
+    "posteId": "fpo_011",
+    "posteNom": "Courses",
+    "payeurId": "fme_003",
+    "beneficiaireId": null,
+    "membreId": null,
+    "prive": false,
+    "projetId": null,
+    "projetTitre": null,
+    "lotId": null,
+    "lotNom": null,
+    "source": "cycle",
+    "retard": false,
+    "payeur": "Bruno",
+    "membre": null
+   },
+   {
+    "id": "fmo_034",
+    "mouvementId": "fmo_034",
+    "serieId": null,
+    "nature": "versement",
+    "libelle": "Virement au pot",
+    "etat": "regle",
+    "montantCents": 10000,
+    "montantPrevuCents": 10000,
+    "datePrevue": "2026-11-15",
+    "datePaiement": "2026-11-15",
+    "dateCompte": "2026-11-15",
+    "cycle": "2026-11",
+    "posteId": null,
+    "posteNom": null,
+    "payeurId": "fme_003",
+    "beneficiaireId": null,
+    "membreId": null,
+    "prive": false,
+    "projetId": null,
+    "projetTitre": null,
+    "lotId": null,
+    "lotNom": null,
+    "source": "cycle",
+    "retard": false,
+    "payeur": "Bruno",
+    "membre": null
+   },
+   {
+    "id": "fmo_013",
+    "mouvementId": "fmo_013",
+    "serieId": null,
+    "nature": "depense",
+    "libelle": "Acompte des vols",
+    "etat": "engage",
+    "montantCents": 80000,
+    "montantPrevuCents": 80000,
+    "datePrevue": "2026-11-25",
+    "datePaiement": null,
+    "dateCompte": "2026-11-25",
+    "cycle": "2026-11",
+    "posteId": null,
+    "posteNom": null,
+    "payeurId": "fme_003",
+    "beneficiaireId": null,
+    "membreId": null,
+    "prive": false,
+    "projetId": "fpr_007",
+    "projetTitre": "Voyage au Japon en famille",
+    "lotId": null,
+    "lotNom": null,
+    "source": "patrimoine",
+    "retard": false,
+    "payeur": "Bruno",
+    "membre": null
+   }
+  ]
+ },
+ "CHUB.FAMILLE.PHOTOS.LISTER": {
+  "photos": [
+   {
+    "id": "fph_040",
+    "type": "photo",
+    "titre": "Aujourd’hui",
+    "jour": "2026-11-20",
+    "cycleCle": "2026-11",
+    "cycleDebut": "2026-11-01",
+    "cycleFin": "2026-11-30",
+    "resultatCents": 465000,
+    "note": "Avant le vote",
+    "auteur": "Alice",
+    "creeLe": "2026-11-20T09:00:00.000Z"
+   },
+   {
+    "id": "fph_041",
+    "type": "photo",
+    "titre": "Début novembre",
+    "jour": "2026-11-02",
+    "cycleCle": "2026-11",
+    "cycleDebut": "2026-11-01",
+    "cycleFin": "2026-11-30",
+    "resultatCents": 500000,
+    "note": "",
+    "auteur": "Alice",
+    "creeLe": "2026-11-20T09:00:00.000Z"
+   },
+   {
+    "id": "fph_042",
+    "type": "cloture",
+    "titre": "2026-10",
+    "jour": "2026-10-31",
+    "cycleCle": "2026-10",
+    "cycleDebut": "2026-10-01",
+    "cycleFin": "2026-10-31",
+    "resultatCents": 500000,
+    "note": "Relu ensemble",
+    "auteur": "Alice",
+    "creeLe": "2026-11-20T09:00:00.000Z"
+   }
+  ]
+ },
+ "CHUB.FAMILLE.PHOTOS.COMPARER": {
+  "a": {
+   "id": "fph_041",
+   "type": "photo",
+   "titre": "Début novembre",
+   "jour": "2026-11-02",
+   "cycleCle": "2026-11",
+   "cycleDebut": "2026-11-01",
+   "cycleFin": "2026-11-30",
+   "resultatCents": 500000,
+   "note": "",
+   "auteur": "Alice",
+   "creeLe": "2026-11-20T09:00:00.000Z"
+  },
+  "b": {
+   "id": "fph_040",
+   "type": "photo",
+   "titre": "Aujourd’hui",
+   "jour": "2026-11-20",
+   "cycleCle": "2026-11",
+   "cycleDebut": "2026-11-01",
+   "cycleFin": "2026-11-30",
+   "resultatCents": 465000,
+   "note": "Avant le vote",
+   "auteur": "Alice",
+   "creeLe": "2026-11-20T09:00:00.000Z"
+  },
+  "lignes": [
+   {
+    "bloc": "revenus",
+    "cle": "hors_projets",
+    "libelle": null,
+    "avantCents": 500000,
+    "apresCents": 500000,
+    "tendance": "stable"
+   },
+   {
+    "bloc": "depenses",
+    "cle": "hors_projets",
+    "libelle": null,
+    "avantCents": 0,
+    "apresCents": 35000,
+    "tendance": "hausse"
+   },
+   {
+    "bloc": "solde",
+    "cle": "hors_projets",
+    "libelle": null,
+    "avantCents": 500000,
+    "apresCents": 465000,
+    "tendance": "baisse"
+   },
+   {
+    "bloc": "projets_cycle",
+    "cle": "hors_projets",
+    "libelle": null,
+    "avantCents": 0,
+    "apresCents": 0,
+    "tendance": "stable"
+   },
+   {
+    "bloc": "revenus",
+    "cle": "tout",
+    "libelle": null,
+    "avantCents": 500000,
+    "apresCents": 500000,
+    "tendance": "stable"
+   },
+   {
+    "bloc": "depenses",
+    "cle": "tout",
+    "libelle": null,
+    "avantCents": 0,
+    "apresCents": 35000,
+    "tendance": "hausse"
+   },
+   {
+    "bloc": "solde",
+    "cle": "tout",
+    "libelle": null,
+    "avantCents": 500000,
+    "apresCents": 465000,
+    "tendance": "baisse"
+   },
+   {
+    "bloc": "projets_cycle",
+    "cle": "tout",
+    "libelle": null,
+    "avantCents": 0,
+    "apresCents": 0,
+    "tendance": "stable"
+   },
+   {
+    "bloc": "poste",
+    "cle": "fpo_011",
+    "libelle": "Courses",
+    "avantCents": 0,
+    "apresCents": 35000,
+    "tendance": "hausse"
+   },
+   {
+    "bloc": "poste",
+    "cle": "fpo_015",
+    "libelle": "Salaires",
+    "avantCents": 500000,
+    "apresCents": 500000,
+    "tendance": "stable"
+   },
+   {
+    "bloc": "poste",
+    "cle": "fpo_014",
+    "libelle": "Logement",
+    "avantCents": 0,
+    "apresCents": 0,
+    "tendance": "stable"
+   },
+   {
+    "bloc": "membre",
+    "cle": "fme_004",
+    "libelle": "Chloé",
+    "avantCents": 0,
+    "apresCents": 0,
+    "tendance": "stable"
+   },
+   {
+    "bloc": "membre",
+    "cle": "fme_005",
+    "libelle": "Dany",
+    "avantCents": 0,
+    "apresCents": 0,
+    "tendance": "stable"
+   },
+   {
+    "bloc": "membre",
+    "cle": "fme_003",
+    "libelle": "Bruno",
+    "avantCents": 0,
+    "apresCents": 45000,
+    "tendance": "hausse"
+   },
+   {
+    "bloc": "membre",
+    "cle": "fme_002",
+    "libelle": "Alice",
+    "avantCents": 0,
+    "apresCents": 0,
+    "tendance": "stable"
+   },
+   {
+    "bloc": "equilibre",
+    "cle": "fme_002>fme_003",
+    "libelle": "Alice",
+    "avantCents": null,
+    "apresCents": 21000,
+    "tendance": "stable"
+   },
+   {
+    "bloc": "equilibre",
+    "cle": "pot>fme_003",
+    "libelle": null,
+    "avantCents": null,
+    "apresCents": 10000,
+    "tendance": "stable"
+   },
+   {
+    "bloc": "projet",
+    "cle": "fpr_007",
+    "libelle": "Voyage au Japon en famille",
+    "avantCents": 0,
+    "apresCents": 0,
+    "tendance": "stable"
+   },
+   {
+    "bloc": "patrimoine",
+    "cle": "foyer",
+    "libelle": null,
+    "avantCents": 1000000,
+    "apresCents": 1000000,
+    "tendance": "stable"
+   }
+  ]
+ },
+ "CHUB.FAMILLE.PROJETS.LISTER": {
+  "projets": [
+   {
+    "id": "fpr_007",
+    "revision": 1,
+    "titre": "Voyage au Japon en famille",
+    "description": "Tokyo, Kyoto et Osaka.",
+    "gabarit": "voyage",
+    "statut": "ideation",
+    "debut": "2027-04-05",
+    "fin": "2027-04-19",
+    "responsableId": "fme_002",
+    "responsable": "Alice",
+    "enveloppeCycleCents": 200000,
+    "enveloppePatrimoineCents": 400000,
+    "enveloppeCagnotteCents": 0,
+    "chiffres": {
+     "id": "fpr_007",
+     "enveloppeCents": 600000,
+     "accordeCents": 0,
+     "demandeCents": 15000,
+     "repartiCents": 440000,
+     "horsLotCents": 80000,
+     "regleCents": 0,
+     "engageCents": 80000,
+     "nonRegleCents": 600000,
+     "disponibleCents": 80000,
+     "depassementCents": 0,
+     "regleCycleCents": 0,
+     "reglePatrimoineCents": 0,
+     "regleCagnotteCents": 0,
+     "resteCycleCents": 200000,
+     "restePatrimoineCents": 400000,
+     "cagnotteVerseeCents": 0,
+     "cagnotteSoldeCents": 0,
+     "etapesTotal": 3,
+     "etapesFaites": 0,
+     "avancement": 0,
+     "sujetsOuverts": 2,
+     "participants": 4,
+     "prochaineDate": "2026-11-25",
+     "prochaineCents": 80000,
+     "joursAvantDepart": 136
+    }
+   }
+  ],
+  "membres": [
+   {
+    "id": "fme_002",
+    "nom": "Alice"
+   },
+   {
+    "id": "fme_003",
+    "nom": "Bruno"
+   },
+   {
+    "id": "fme_004",
+    "nom": "Chloé"
+   },
+   {
+    "id": "fme_005",
+    "nom": "Dany"
+   }
+  ]
+ },
+ "CHUB.FAMILLE.PROJETS.LIRE": {
+  "projet": {
+   "id": "fpr_007",
+   "revision": 1,
+   "titre": "Voyage au Japon en famille",
+   "description": "Tokyo, Kyoto et Osaka.",
+   "gabarit": "voyage",
+   "statut": "ideation",
+   "debut": "2027-04-05",
+   "fin": "2027-04-19",
+   "responsableId": "fme_002",
+   "responsable": "Alice",
+   "enveloppeCycleCents": 200000,
+   "enveloppePatrimoineCents": 400000,
+   "enveloppeCagnotteCents": 0,
+   "chiffres": {
+    "id": "fpr_007",
+    "enveloppeCents": 600000,
+    "accordeCents": 0,
+    "demandeCents": 15000,
+    "repartiCents": 440000,
+    "horsLotCents": 80000,
+    "regleCents": 0,
+    "engageCents": 80000,
+    "nonRegleCents": 600000,
+    "disponibleCents": 80000,
+    "depassementCents": 0,
+    "regleCycleCents": 0,
+    "reglePatrimoineCents": 0,
+    "regleCagnotteCents": 0,
+    "resteCycleCents": 200000,
+    "restePatrimoineCents": 400000,
+    "cagnotteVerseeCents": 0,
+    "cagnotteSoldeCents": 0,
+    "etapesTotal": 3,
+    "etapesFaites": 0,
+    "avancement": 0,
+    "sujetsOuverts": 2,
+    "participants": 4,
+    "prochaineDate": "2026-11-25",
+    "prochaineCents": 80000,
+    "joursAvantDepart": 136
+   }
+  },
+  "participe": true,
+  "participants": [
+   {
+    "membreId": "fme_002",
+    "nom": "Alice",
+    "cagnotteViseeCents": null
+   },
+   {
+    "membreId": "fme_003",
+    "nom": "Bruno",
+    "cagnotteViseeCents": null
+   },
+   {
+    "membreId": "fme_004",
+    "nom": "Chloé",
+    "cagnotteViseeCents": null
+   },
+   {
+    "membreId": "fme_005",
+    "nom": "Dany",
+    "cagnotteViseeCents": null
+   }
+  ],
+  "lots": [
+   {
+    "id": "flo_036",
+    "revision": 1,
+    "nom": "Hébergement Kyoto",
+    "categorie": "Hébergements",
+    "statut": "actif",
+    "chiffres": {
+     "id": "flo_036",
+     "projetId": "fpr_007",
+     "nom": "Hébergement Kyoto",
+     "categorie": "Hébergements",
+     "ordre": 1,
+     "clos": false,
+     "montantCents": 120000,
+     "reserveCents": 120000,
+     "regleCents": 0,
+     "engageCents": 0,
+     "nonRegleCents": 120000,
+     "libreCents": 120000,
+     "depassementCents": 0
+    }
+   },
+   {
+    "id": "flo_037",
+    "revision": 1,
+    "nom": "Vols",
+    "categorie": "Vols",
+    "statut": "actif",
+    "chiffres": {
+     "id": "flo_037",
+     "projetId": "fpr_007",
+     "nom": "Vols",
+     "categorie": "Vols",
+     "ordre": 2,
+     "clos": false,
+     "montantCents": 320000,
+     "reserveCents": 320000,
+     "regleCents": 0,
+     "engageCents": 0,
+     "nonRegleCents": 320000,
+     "libreCents": 320000,
+     "depassementCents": 0
+    }
+   }
+  ],
+  "jalons": [
+   {
+    "id": "fja_043",
+    "revision": 1,
+    "type": "tache",
+    "titre": "Refaire les passeports",
+    "jour": "2026-12-01",
+    "heure": null,
+    "dureeMinutes": null,
+    "responsableId": "fme_005",
+    "responsable": "Dany",
+    "statut": "a_faire",
+    "lotId": null,
+    "lot": null,
+    "optionId": null,
+    "note": "",
+    "modifiable": true
+   },
+   {
+    "id": "fja_044",
+    "revision": 1,
+    "type": "activite",
+    "titre": "Temple d’or",
+    "jour": "2027-04-09",
+    "heure": "10:00",
+    "dureeMinutes": 120,
+    "responsableId": null,
+    "responsable": null,
+    "statut": "a_faire",
+    "lotId": null,
+    "lot": null,
+    "optionId": null,
+    "note": "",
+    "modifiable": true
+   },
+   {
+    "id": "fja_009",
+    "revision": 1,
+    "type": "tache",
+    "titre": "Oui, en avril",
+    "jour": null,
+    "heure": null,
+    "dureeMinutes": null,
+    "responsableId": "fme_002",
+    "responsable": "Alice",
+    "statut": "a_faire",
+    "lotId": null,
+    "lot": null,
+    "optionId": "fop_045",
+    "note": null,
+    "modifiable": true
+   }
+  ],
+  "sujets": [
+   {
+    "id": "fsu_006",
+    "revision": 1,
+    "projetId": "fpr_007",
+    "lotId": "flo_036",
+    "lot": "Hébergement Kyoto",
+    "titre": "Quel hôtel à Kyoto ?",
+    "description": "",
+    "mode": "unique",
+    "statut": "ouvert",
+    "dateLimite": "2026-11-24",
+    "quorum": 3,
+    "secret": false,
+    "consultatif": false,
+    "relanceLe": null,
+    "closLe": null,
+    "conclusion": null,
+    "auteurId": "fme_003",
+    "auteur": "Bruno",
+    "cache": false,
+    "votants": 4,
+    "ontVote": 1,
+    "quorumAtteint": false,
+    "joursRestants": 4,
+    "delaiPasse": false,
+    "sansVote": [
+     {
+      "id": "fme_004",
+      "nom": "Chloé"
+     },
+     {
+      "id": "fme_005",
+      "nom": "Dany"
+     },
+     {
+      "id": "fme_002",
+      "nom": "Alice"
+     }
+    ],
+    "gagnantId": "fop_046",
+    "exAequo": false,
+    "monBulletin": [],
+    "options": [
+     {
+      "id": "fop_046",
+      "revision": 1,
+      "titre": "Hôtel de la gare",
+      "description": "",
+      "coutCents": 98000,
+      "parPersonneCents": 24500,
+      "lien": "",
+      "jour": null,
+      "heure": null,
+      "dureeMinutes": null,
+      "etiquettes": "",
+      "avantages": "",
+      "inconvenients": "",
+      "statut": "proposee",
+      "auteurId": "fme_003",
+      "auteur": "Bruno",
+      "contrePropositionDeId": null,
+      "contrePropositionDe": null,
+      "resteApresCents": 102000,
+      "depassementLotCents": 0,
+      "voix": 1,
+      "scoreCentiemes": 100,
+      "scoreConsulteCentiemes": 0,
+      "rang": 1,
+      "votes": [
+       {
+        "membreId": "fme_003",
+        "membre": "Bruno",
+        "valeur": 1
+       }
+      ],
+      "avis": [],
+      "synthese": {
+       "coupsDeCoeur": 0,
+       "pour": 0,
+       "neutres": 0,
+       "reserves": 0,
+       "vetos": 0
+      },
+      "sansAvis": [
+       {
+        "id": "fme_004",
+        "nom": "Chloé"
+       },
+       {
+        "id": "fme_005",
+        "nom": "Dany"
+       },
+       {
+        "id": "fme_003",
+        "nom": "Bruno"
+       },
+       {
+        "id": "fme_002",
+        "nom": "Alice"
+       }
+      ]
+     },
+     {
+      "id": "fop_047",
+      "revision": 1,
+      "titre": "Ryokan de Gion",
+      "description": "",
+      "coutCents": 145000,
+      "parPersonneCents": 36250,
+      "lien": "https://exemple.test/ryokan",
+      "jour": "2027-04-08",
+      "heure": "15:00",
+      "dureeMinutes": 60,
+      "etiquettes": "calme",
+      "avantages": "Bain chaud",
+      "inconvenients": "Un peu cher",
+      "statut": "proposee",
+      "auteurId": "fme_002",
+      "auteur": "Alice",
+      "contrePropositionDeId": null,
+      "contrePropositionDe": null,
+      "resteApresCents": 55000,
+      "depassementLotCents": 25000,
+      "voix": 0,
+      "scoreCentiemes": 0,
+      "scoreConsulteCentiemes": 0,
+      "rang": 2,
+      "votes": [],
+      "avis": [
+       {
+        "id": "fav_048",
+        "membreId": "fme_004",
+        "membre": "Chloé",
+        "position": "coup_de_coeur",
+        "reaction": "❤️",
+        "commentaire": "On dormirait sur des futons !",
+        "moi": false
+       },
+       {
+        "id": "fav_049",
+        "membreId": "fme_003",
+        "membre": "Bruno",
+        "position": "veto_motive",
+        "reaction": null,
+        "commentaire": "Trop cher",
+        "moi": false
+       }
+      ],
+      "synthese": {
+       "coupsDeCoeur": 1,
+       "pour": 0,
+       "neutres": 0,
+       "reserves": 0,
+       "vetos": 1
+      },
+      "sansAvis": [
+       {
+        "id": "fme_005",
+        "nom": "Dany"
+       },
+       {
+        "id": "fme_002",
+        "nom": "Alice"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "fsu_008",
+    "revision": 1,
+    "projetId": "fpr_007",
+    "lotId": null,
+    "lot": null,
+    "titre": "Quelles activités ?",
+    "description": "",
+    "mode": "notes",
+    "statut": "ouvert",
+    "dateLimite": "2026-11-29",
+    "quorum": 0,
+    "secret": false,
+    "consultatif": false,
+    "relanceLe": null,
+    "closLe": null,
+    "conclusion": null,
+    "auteurId": "fme_004",
+    "auteur": "Chloé",
+    "cache": false,
+    "votants": 4,
+    "ontVote": 0,
+    "quorumAtteint": false,
+    "joursRestants": 9,
+    "delaiPasse": false,
+    "sansVote": [
+     {
+      "id": "fme_004",
+      "nom": "Chloé"
+     },
+     {
+      "id": "fme_005",
+      "nom": "Dany"
+     },
+     {
+      "id": "fme_003",
+      "nom": "Bruno"
+     },
+     {
+      "id": "fme_002",
+      "nom": "Alice"
+     }
+    ],
+    "gagnantId": null,
+    "exAequo": false,
+    "monBulletin": [],
+    "options": [
+     {
+      "id": "fop_050",
+      "revision": 1,
+      "titre": "Musée du manga",
+      "description": "",
+      "coutCents": 4500,
+      "parPersonneCents": 1125,
+      "lien": "",
+      "jour": null,
+      "heure": null,
+      "dureeMinutes": null,
+      "etiquettes": "",
+      "avantages": "",
+      "inconvenients": "",
+      "statut": "proposee",
+      "auteurId": "fme_005",
+      "auteur": "Dany",
+      "contrePropositionDeId": null,
+      "contrePropositionDe": null,
+      "resteApresCents": 75500,
+      "depassementLotCents": 0,
+      "voix": 0,
+      "scoreCentiemes": 0,
+      "scoreConsulteCentiemes": 0,
+      "rang": 1,
+      "votes": [],
+      "avis": [],
+      "synthese": {
+       "coupsDeCoeur": 0,
+       "pour": 0,
+       "neutres": 0,
+       "reserves": 0,
+       "vetos": 0
+      },
+      "sansAvis": [
+       {
+        "id": "fme_004",
+        "nom": "Chloé"
+       },
+       {
+        "id": "fme_005",
+        "nom": "Dany"
+       },
+       {
+        "id": "fme_003",
+        "nom": "Bruno"
+       },
+       {
+        "id": "fme_002",
+        "nom": "Alice"
+       }
+      ]
+     },
+     {
+      "id": "fop_051",
+      "revision": 1,
+      "titre": "Parc des cerfs de Nara",
+      "description": "",
+      "coutCents": 6000,
+      "parPersonneCents": 1500,
+      "lien": "",
+      "jour": null,
+      "heure": null,
+      "dureeMinutes": null,
+      "etiquettes": "",
+      "avantages": "",
+      "inconvenients": "",
+      "statut": "proposee",
+      "auteurId": "fme_005",
+      "auteur": "Dany",
+      "contrePropositionDeId": null,
+      "contrePropositionDe": null,
+      "resteApresCents": 74000,
+      "depassementLotCents": 0,
+      "voix": 0,
+      "scoreCentiemes": 0,
+      "scoreConsulteCentiemes": 0,
+      "rang": 1,
+      "votes": [],
+      "avis": [],
+      "synthese": {
+       "coupsDeCoeur": 0,
+       "pour": 0,
+       "neutres": 0,
+       "reserves": 0,
+       "vetos": 0
+      },
+      "sansAvis": [
+       {
+        "id": "fme_004",
+        "nom": "Chloé"
+       },
+       {
+        "id": "fme_005",
+        "nom": "Dany"
+       },
+       {
+        "id": "fme_003",
+        "nom": "Bruno"
+       },
+       {
+        "id": "fme_002",
+        "nom": "Alice"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "fsu_052",
+    "revision": 2,
+    "projetId": "fpr_007",
+    "lotId": null,
+    "lot": null,
+    "titre": "Partir en avril ?",
+    "description": "",
+    "mode": "approbation",
+    "statut": "clos",
+    "dateLimite": null,
+    "quorum": 0,
+    "secret": false,
+    "consultatif": false,
+    "relanceLe": null,
+    "closLe": "2026-11-20",
+    "conclusion": "Avril, pour les cerisiers",
+    "auteurId": "fme_002",
+    "auteur": "Alice",
+    "cache": false,
+    "votants": 4,
+    "ontVote": 1,
+    "quorumAtteint": true,
+    "joursRestants": null,
+    "delaiPasse": false,
+    "sansVote": [
+     {
+      "id": "fme_004",
+      "nom": "Chloé"
+     },
+     {
+      "id": "fme_005",
+      "nom": "Dany"
+     },
+     {
+      "id": "fme_003",
+      "nom": "Bruno"
+     }
+    ],
+    "gagnantId": "fop_045",
+    "exAequo": false,
+    "monBulletin": [
+     {
+      "optionId": "fop_045",
+      "valeur": 1
+     }
+    ],
+    "options": [
+     {
+      "id": "fop_045",
+      "revision": 2,
+      "titre": "Oui, en avril",
+      "description": "",
+      "coutCents": 0,
+      "parPersonneCents": 0,
+      "lien": "",
+      "jour": null,
+      "heure": null,
+      "dureeMinutes": null,
+      "etiquettes": "",
+      "avantages": "",
+      "inconvenients": "",
+      "statut": "retenue",
+      "auteurId": "fme_002",
+      "auteur": "Alice",
+      "contrePropositionDeId": null,
+      "contrePropositionDe": null,
+      "resteApresCents": 80000,
+      "depassementLotCents": 0,
+      "voix": 1,
+      "scoreCentiemes": 100,
+      "scoreConsulteCentiemes": 0,
+      "rang": 1,
+      "votes": [
+       {
+        "membreId": "fme_002",
+        "membre": "Alice",
+        "valeur": 1
+       }
+      ],
+      "avis": [],
+      "synthese": {
+       "coupsDeCoeur": 0,
+       "pour": 0,
+       "neutres": 0,
+       "reserves": 0,
+       "vetos": 0
+      },
+      "sansAvis": [
+       {
+        "id": "fme_004",
+        "nom": "Chloé"
+       },
+       {
+        "id": "fme_005",
+        "nom": "Dany"
+       },
+       {
+        "id": "fme_003",
+        "nom": "Bruno"
+       },
+       {
+        "id": "fme_002",
+        "nom": "Alice"
+       }
+      ]
+     },
+     {
+      "id": "fop_053",
+      "revision": 2,
+      "titre": "Plutôt en juillet",
+      "description": "",
+      "coutCents": 30000,
+      "parPersonneCents": 7500,
+      "lien": "",
+      "jour": null,
+      "heure": null,
+      "dureeMinutes": null,
+      "etiquettes": "",
+      "avantages": "",
+      "inconvenients": "",
+      "statut": "ecartee",
+      "auteurId": "fme_003",
+      "auteur": "Bruno",
+      "contrePropositionDeId": null,
+      "contrePropositionDe": null,
+      "resteApresCents": 50000,
+      "depassementLotCents": 0,
+      "voix": 0,
+      "scoreCentiemes": 0,
+      "scoreConsulteCentiemes": 0,
+      "rang": null,
+      "votes": [],
+      "avis": [],
+      "synthese": {
+       "coupsDeCoeur": 0,
+       "pour": 0,
+       "neutres": 0,
+       "reserves": 0,
+       "vetos": 0
+      },
+      "sansAvis": [
+       {
+        "id": "fme_004",
+        "nom": "Chloé"
+       },
+       {
+        "id": "fme_005",
+        "nom": "Dany"
+       },
+       {
+        "id": "fme_003",
+        "nom": "Bruno"
+       },
+       {
+        "id": "fme_002",
+        "nom": "Alice"
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "depassements": [
+   {
+    "id": "fde_012",
+    "revision": 1,
+    "montantCents": 15000,
+    "motif": "Le ryokan plutôt que la gare",
+    "statut": "demande",
+    "demandeur": "Bruno",
+    "decideur": null,
+    "decideLe": null,
+    "reponse": null
+   }
+  ],
+  "mouvements": [
+   {
+    "id": "fmo_013",
+    "mouvementId": "fmo_013",
+    "serieId": null,
+    "nature": "depense",
+    "libelle": "Acompte des vols",
+    "etat": "engage",
+    "montantCents": 80000,
+    "montantPrevuCents": 80000,
+    "datePrevue": "2026-11-25",
+    "datePaiement": null,
+    "dateCompte": "2026-11-25",
+    "cycle": "2026-11",
+    "posteId": null,
+    "posteNom": null,
+    "payeurId": "fme_003",
+    "beneficiaireId": null,
+    "membreId": null,
+    "prive": false,
+    "projetId": "fpr_007",
+    "projetTitre": "Voyage au Japon en famille",
+    "lotId": null,
+    "lotNom": null,
+    "source": "patrimoine",
+    "retard": false,
+    "payeur": "Bruno",
+    "beneficiaire": null,
+    "membre": null,
+    "revision": 1
+   }
+  ]
+ },
+ "CHUB.FAMILLE.CLOTURE.LIRE": {
+  "cycle": {
+   "id": "2026-11|tout",
+   "cle": "2026-11",
+   "perimetre": "tout",
+   "projetId": null,
+   "debut": "2026-11-01",
+   "fin": "2026-11-30",
+   "phase": "courant",
+   "joursTotal": 30,
+   "joursEcoules": 20,
+   "joursRestants": 10,
+   "clos": false,
+   "revenusRecusCents": 500000,
+   "revenusAttendusCents": 500000,
+   "depensesRegleesCents": 35000,
+   "depensesEngageesCents": 0,
+   "depensesPrevuesCents": 90000,
+   "depensesTotalCents": 125000,
+   "soldeRealiseCents": 465000,
+   "soldeProjeteCents": 375000,
+   "retards": 1,
+   "retardsCents": 90000,
+   "projetsReglesCents": 0
+  },
+  "aFermer": [],
+  "points": [
+   {
+    "id": "fse_010@2026-11-05",
+    "mouvementId": null,
+    "serieId": "fse_010",
+    "nature": "depense",
+    "libelle": "Loyer",
+    "etat": "prevu",
+    "montantCents": 90000,
+    "montantPrevuCents": 90000,
+    "datePrevue": "2026-11-05",
+    "datePaiement": null,
+    "dateCompte": "2026-11-05",
+    "cycle": "2026-11",
+    "posteId": "fpo_014",
+    "posteNom": "Logement",
+    "payeurId": "fme_002",
+    "beneficiaireId": null,
+    "membreId": null,
+    "prive": false,
+    "projetId": null,
+    "projetTitre": null,
+    "lotId": null,
+    "lotNom": null,
+    "source": "cycle",
+    "retard": true,
+    "payeur": "Alice",
+    "beneficiaire": null,
+    "membre": null,
+    "revision": null
+   },
+   {
+    "id": "fmo_013",
+    "mouvementId": "fmo_013",
+    "serieId": null,
+    "nature": "depense",
+    "libelle": "Acompte des vols",
+    "etat": "engage",
+    "montantCents": 80000,
+    "montantPrevuCents": 80000,
+    "datePrevue": "2026-11-25",
+    "datePaiement": null,
+    "dateCompte": "2026-11-25",
+    "cycle": "2026-11",
+    "posteId": null,
+    "posteNom": null,
+    "payeurId": "fme_003",
+    "beneficiaireId": null,
+    "membreId": null,
+    "prive": false,
+    "projetId": "fpr_007",
+    "projetTitre": "Voyage au Japon en famille",
+    "lotId": null,
+    "lotNom": null,
+    "source": "patrimoine",
+    "retard": false,
+    "payeur": "Bruno",
+    "beneficiaire": null,
+    "membre": null,
+    "revision": 1
+   }
+  ],
+  "postes": [
+   {
+    "id": "2026-11|fpo_011",
+    "cycle": "2026-11",
+    "posteId": "fpo_011",
+    "nom": "Courses",
+    "sens": "depense",
+    "groupe": "quotidien",
+    "ordre": 7,
+    "prevuCents": 0,
+    "engageCents": 0,
+    "regleCents": 35000,
+    "totalCents": 35000,
+    "plafondCents": 30000,
+    "margeCents": -5000,
+    "depassementCents": 5000,
+    "niveau": "over",
+    "nombre": 1,
+    "precedentCents": 0
+   }
+  ],
+  "membres": [
+   {
+    "id": "2026-11|fme_002",
+    "cycle": "2026-11",
+    "membreId": "fme_002",
+    "attenduCents": 75000,
+    "attenduRegleCents": 21000,
+    "verseCents": 0,
+    "payeCents": 0,
+    "rembourseCents": 0,
+    "apporteCents": 0,
+    "ecartCents": -75000,
+    "soldeCents": -21000,
+    "cumulCents": -21000,
+    "revenusCents": 300000,
+    "nom": "Alice",
+    "pocheCents": 0,
+    "pocheDepenseCents": 0,
+    "pocheResteCents": 0
+   },
+   {
+    "id": "2026-11|fme_003",
+    "cycle": "2026-11",
+    "membreId": "fme_003",
+    "attenduCents": 50000,
+    "attenduRegleCents": 14000,
+    "verseCents": 10000,
+    "payeCents": 35000,
+    "rembourseCents": 0,
+    "apporteCents": 45000,
+    "ecartCents": -5000,
+    "soldeCents": 31000,
+    "cumulCents": 31000,
+    "revenusCents": 200000,
+    "nom": "Bruno"
+   },
+   {
+    "id": "2026-11|fme_004",
+    "cycle": "2026-11",
+    "membreId": "fme_004",
+    "attenduCents": 0,
+    "attenduRegleCents": 0,
+    "verseCents": 0,
+    "payeCents": 0,
+    "rembourseCents": 0,
+    "apporteCents": 0,
+    "ecartCents": 0,
+    "soldeCents": 0,
+    "cumulCents": 0,
+    "revenusCents": 0,
+    "nom": "Chloé"
+   },
+   {
+    "id": "2026-11|fme_005",
+    "cycle": "2026-11",
+    "membreId": "fme_005",
+    "attenduCents": 0,
+    "attenduRegleCents": 0,
+    "verseCents": 0,
+    "payeCents": 0,
+    "rembourseCents": 0,
+    "apporteCents": 0,
+    "ecartCents": 0,
+    "soldeCents": 0,
+    "cumulCents": 0,
+    "revenusCents": 0,
+    "nom": "Dany"
+   }
+  ],
+  "equilibre": [
+   {
+    "id": "2026-11|fme_002>fme_003",
+    "deId": "fme_002",
+    "de": "Alice",
+    "versId": "fme_003",
+    "vers": "Bruno",
+    "montantCents": 21000
+   },
+   {
+    "id": "2026-11|pot>fme_003",
+    "deId": null,
+    "de": null,
+    "versId": "fme_003",
+    "vers": "Bruno",
+    "montantCents": 10000
+   }
+  ],
+  "pret": false,
+  "resultatCents": 465000,
+  "patrimoine": {
+   "id": "2026-11",
+   "courant": true,
+   "stockCents": 1000000,
+   "variationCents": 0,
+   "epargneCents": 0,
+   "projetsCents": 0,
+   "reserveCents": 400000,
+   "affecteCents": 0,
+   "libreCents": 600000
+  }
+ },
+ "CHUB.FAMILLE.BILANS.LIRE": {
+  "cycles": [
+   {
+    "cle": "2026-11",
+    "annee": "2026",
+    "debut": "2026-11-01",
+    "fin": "2026-11-30",
+    "phase": "courant",
+    "clos": false,
+    "photoId": null,
+    "revenusCents": 500000,
+    "depensesCents": 35000,
+    "projetsCents": 0,
+    "soldeCents": 465000,
+    "note": null
+   },
+   {
+    "cle": "2026-10",
+    "annee": "2026",
+    "debut": "2026-10-01",
+    "fin": "2026-10-31",
+    "phase": "passe",
+    "clos": true,
+    "photoId": "fph_042",
+    "revenusCents": 500000,
+    "depensesCents": 0,
+    "projetsCents": 0,
+    "soldeCents": 500000,
+    "note": "Relu ensemble"
+   }
+  ],
+  "annees": [
+   {
+    "id": "2026",
+    "cycles": 2,
+    "cyclesClos": 1,
+    "revenusCents": 1000000,
+    "depensesCents": 35000,
+    "projetsCents": 0,
+    "soldeCents": 965000
+   }
+  ]
+ },
+ "CHUB.FAMILLE.PATRIMOINE.LIRE": {
+  "courant": {
+   "id": "2026-11",
+   "courant": true,
+   "stockCents": 1000000,
+   "variationCents": 0,
+   "epargneCents": 0,
+   "projetsCents": 0,
+   "reserveCents": 400000,
+   "affecteCents": 0,
+   "libreCents": 600000
+  },
+  "historique": [
+   {
+    "id": "2026-10",
+    "courant": false,
+    "stockCents": 1000000,
+    "variationCents": 1000000,
+    "epargneCents": 500000,
+    "projetsCents": 0,
+    "reserveCents": 0,
+    "affecteCents": 0,
+    "libreCents": 1000000
+   },
+   {
+    "id": "2026-11",
+    "courant": true,
+    "stockCents": 1000000,
+    "variationCents": 0,
+    "epargneCents": 0,
+    "projetsCents": 0,
+    "reserveCents": 400000,
+    "affecteCents": 0,
+    "libreCents": 600000
+   }
+  ],
+  "ecritures": [
+   {
+    "id": "fep_054",
+    "origine": "cloture",
+    "libelle": "2026-10",
+    "montantCents": 500000,
+    "jour": "2026-10-31",
+    "objectifId": null,
+    "objectif": null,
+    "auteur": "Alice"
+   },
+   {
+    "id": "fep_055",
+    "origine": "depart",
+    "libelle": "Livret de la famille",
+    "montantCents": 500000,
+    "jour": "2026-10-01",
+    "objectifId": null,
+    "objectif": null,
+    "auteur": "Alice"
+   }
+  ],
+  "objectifs": [
+   {
+    "id": "fob_039",
+    "revision": 1,
+    "nom": "Fonds de sécurité",
+    "cibleCents": 800000,
+    "echeance": "2027-12-31",
+    "statut": "actif",
+    "projetId": null,
+    "projet": null,
+    "chiffres": {
+     "id": "fob_039",
+     "placeCents": 0,
+     "resteCents": 800000,
+     "avancement": 0,
+     "moisRestants": 13,
+     "effortMensuelCents": 61539,
+     "delaiPasse": false
+    }
+   }
+  ],
+  "projets": [
+   {
+    "id": "fpr_007",
+    "titre": "Voyage au Japon en famille",
+    "restePatrimoineCents": 400000,
+    "reglePatrimoineCents": 0
+   }
+  ]
+ },
+ "CHUB.FAMILLE.CALENDRIER.LIRE": {
+  "debut": "2026-10-26",
+  "fin": "2026-12-06",
+  "aujourdhui": "2026-11-20",
+  "evenements": [
+   {
+    "id": "cycle:2026-10",
+    "type": "fin_cycle",
+    "date": "2026-10-31",
+    "heure": null,
+    "libelle": "2026-10",
+    "montantCents": 500000,
+    "etat": "clos",
+    "cibleId": "2026-10",
+    "projetId": null,
+    "membreId": null,
+    "prive": false,
+    "membre": null,
+    "projet": null
+   },
+   {
+    "id": "fmo_032",
+    "type": "recette",
+    "date": "2026-11-01",
+    "heure": null,
+    "libelle": "Salaire de Bruno",
+    "montantCents": 200000,
+    "etat": "regle",
+    "cibleId": "fmo_032",
+    "projetId": null,
+    "membreId": null,
+    "prive": false,
+    "membre": null,
+    "projet": null
+   },
+   {
+    "id": "fmo_033",
+    "type": "recette",
+    "date": "2026-11-01",
+    "heure": null,
+    "libelle": "Salaire de Alice",
+    "montantCents": 300000,
+    "etat": "regle",
+    "cibleId": "fmo_033",
+    "projetId": null,
+    "membreId": null,
+    "prive": false,
+    "membre": null,
+    "projet": null
+   },
+   {
+    "id": "fse_010@2026-11-05",
+    "type": "depense",
+    "date": "2026-11-05",
+    "heure": null,
+    "libelle": "Loyer",
+    "montantCents": 90000,
+    "etat": "retard",
+    "cibleId": "fse_010@2026-11-05",
+    "projetId": null,
+    "membreId": null,
+    "prive": false,
+    "membre": null,
+    "projet": null
+   },
+   {
+    "id": "fmo_031",
+    "type": "depense",
+    "date": "2026-11-14",
+    "heure": null,
+    "libelle": "Courses de la semaine",
+    "montantCents": 35000,
+    "etat": "regle",
+    "cibleId": "fmo_031",
+    "projetId": null,
+    "membreId": null,
+    "prive": false,
+    "membre": null,
+    "projet": null
+   },
+   {
+    "id": "fmo_034",
+    "type": "versement",
+    "date": "2026-11-15",
+    "heure": null,
+    "libelle": "Virement au pot",
+    "montantCents": 10000,
+    "etat": "regle",
+    "cibleId": "fmo_034",
+    "projetId": null,
+    "membreId": null,
+    "prive": false,
+    "membre": null,
+    "projet": null
+   },
+   {
+    "id": "fsu_006",
+    "type": "vote",
+    "date": "2026-11-24",
+    "heure": null,
+    "libelle": "Quel hôtel à Kyoto ?",
+    "montantCents": null,
+    "etat": "ouvert",
+    "cibleId": "fsu_006",
+    "projetId": "fpr_007",
+    "membreId": null,
+    "prive": false,
+    "membre": null,
+    "projet": "Voyage au Japon en famille"
+   },
+   {
+    "id": "fmo_013",
+    "type": "depense",
+    "date": "2026-11-25",
+    "heure": null,
+    "libelle": "Acompte des vols",
+    "montantCents": 80000,
+    "etat": "engage",
+    "cibleId": "fmo_013",
+    "projetId": "fpr_007",
+    "membreId": null,
+    "prive": false,
+    "membre": null,
+    "projet": "Voyage au Japon en famille"
+   },
+   {
+    "id": "fsu_008",
+    "type": "vote",
+    "date": "2026-11-29",
+    "heure": null,
+    "libelle": "Quelles activités ?",
+    "montantCents": null,
+    "etat": "ouvert",
+    "cibleId": "fsu_008",
+    "projetId": "fpr_007",
+    "membreId": null,
+    "prive": false,
+    "membre": null,
+    "projet": "Voyage au Japon en famille"
+   },
+   {
+    "id": "cycle:2026-11",
+    "type": "fin_cycle",
+    "date": "2026-11-30",
+    "heure": null,
+    "libelle": "2026-11",
+    "montantCents": 375000,
+    "etat": "courant",
+    "cibleId": "2026-11",
+    "projetId": null,
+    "membreId": null,
+    "prive": false,
+    "membre": null,
+    "projet": null
+   },
+   {
+    "id": "fja_043",
+    "type": "tache",
+    "date": "2026-12-01",
+    "heure": null,
+    "libelle": "Refaire les passeports",
+    "montantCents": null,
+    "etat": "a_faire",
+    "cibleId": "fja_043",
+    "projetId": "fpr_007",
+    "membreId": "fme_005",
+    "prive": false,
+    "membre": "Dany",
+    "projet": "Voyage au Japon en famille"
+   },
+   {
+    "id": "fse_010@2026-12-05",
+    "type": "depense",
+    "date": "2026-12-05",
+    "heure": null,
+    "libelle": "Loyer",
+    "montantCents": 90000,
+    "etat": "prevu",
+    "cibleId": "fse_010@2026-12-05",
+    "projetId": null,
+    "membreId": null,
+    "prive": false,
+    "membre": null,
+    "projet": null
+   }
+  ]
+ },
+ "CHUB.FAMILLE.MOUVEMENTS.APERCEVOIR": {
+  "mouvement": {
+   "nature": "depense",
+   "libelle": "Traiteur",
+   "montantCents": 9000,
+   "datePrevue": "2026-11-28",
+   "datePaiement": null,
+   "dateImputation": null,
+   "payeurId": "fme_003",
+   "source": "cycle"
+  },
+  "decale": false,
+  "avant": {
+   "cycle": {
+    "id": "2026-11|tout",
+    "cle": "2026-11",
+    "perimetre": "tout",
+    "projetId": null,
+    "debut": "2026-11-01",
+    "fin": "2026-11-30",
+    "phase": "courant",
+    "joursTotal": 30,
+    "joursEcoules": 20,
+    "joursRestants": 10,
+    "clos": false,
+    "revenusRecusCents": 500000,
+    "revenusAttendusCents": 500000,
+    "depensesRegleesCents": 35000,
+    "depensesEngageesCents": 0,
+    "depensesPrevuesCents": 90000,
+    "depensesTotalCents": 125000,
+    "soldeRealiseCents": 465000,
+    "soldeProjeteCents": 375000,
+    "retards": 1,
+    "retardsCents": 90000,
+    "projetsReglesCents": 0
+   },
+   "poste": {
+    "id": "2026-11|fpo_011",
+    "cycle": "2026-11",
+    "posteId": "fpo_011",
+    "nom": "Courses",
+    "sens": "depense",
+    "groupe": "quotidien",
+    "ordre": 7,
+    "prevuCents": 0,
+    "engageCents": 0,
+    "regleCents": 35000,
+    "totalCents": 35000,
+    "plafondCents": 30000,
+    "margeCents": -5000,
+    "depassementCents": 5000,
+    "niveau": "over",
+    "nombre": 1,
+    "precedentCents": 0
+   },
+   "membres": [
+    {
+     "id": "2026-11|fme_004",
+     "cycle": "2026-11",
+     "membreId": "fme_004",
+     "attenduCents": 0,
+     "attenduRegleCents": 0,
+     "verseCents": 0,
+     "payeCents": 0,
+     "rembourseCents": 0,
+     "apporteCents": 0,
+     "ecartCents": 0,
+     "soldeCents": 0,
+     "cumulCents": 0,
+     "revenusCents": 0,
+     "pocheCents": 4000,
+     "pocheDepenseCents": 0,
+     "pocheResteCents": 4000
+    },
+    {
+     "id": "2026-11|fme_005",
+     "cycle": "2026-11",
+     "membreId": "fme_005",
+     "attenduCents": 0,
+     "attenduRegleCents": 0,
+     "verseCents": 0,
+     "payeCents": 0,
+     "rembourseCents": 0,
+     "apporteCents": 0,
+     "ecartCents": 0,
+     "soldeCents": 0,
+     "cumulCents": 0,
+     "revenusCents": 0,
+     "pocheCents": 0,
+     "pocheDepenseCents": 0,
+     "pocheResteCents": 0
+    },
+    {
+     "id": "2026-11|fme_003",
+     "cycle": "2026-11",
+     "membreId": "fme_003",
+     "attenduCents": 50000,
+     "attenduRegleCents": 14000,
+     "verseCents": 10000,
+     "payeCents": 35000,
+     "rembourseCents": 0,
+     "apporteCents": 45000,
+     "ecartCents": -5000,
+     "soldeCents": 31000,
+     "cumulCents": 31000,
+     "revenusCents": 200000,
+     "pocheCents": 0,
+     "pocheDepenseCents": 0,
+     "pocheResteCents": 0
+    },
+    {
+     "id": "2026-11|fme_002",
+     "cycle": "2026-11",
+     "membreId": "fme_002",
+     "attenduCents": 75000,
+     "attenduRegleCents": 21000,
+     "verseCents": 0,
+     "payeCents": 0,
+     "rembourseCents": 0,
+     "apporteCents": 0,
+     "ecartCents": -75000,
+     "soldeCents": -21000,
+     "cumulCents": -21000,
+     "revenusCents": 300000,
+     "pocheCents": 0,
+     "pocheDepenseCents": 0,
+     "pocheResteCents": 0
+    }
+   ],
+   "projet": {
+    "id": "fpr_007",
+    "enveloppeCents": 600000,
+    "accordeCents": 0,
+    "demandeCents": 15000,
+    "repartiCents": 440000,
+    "horsLotCents": 80000,
+    "regleCents": 0,
+    "engageCents": 80000,
+    "nonRegleCents": 600000,
+    "disponibleCents": 80000,
+    "depassementCents": 0,
+    "regleCycleCents": 0,
+    "reglePatrimoineCents": 0,
+    "regleCagnotteCents": 0,
+    "resteCycleCents": 200000,
+    "restePatrimoineCents": 400000,
+    "cagnotteVerseeCents": 0,
+    "cagnotteSoldeCents": 0,
+    "etapesTotal": 3,
+    "etapesFaites": 0,
+    "avancement": 0,
+    "sujetsOuverts": 2,
+    "participants": 4,
+    "prochaineDate": "2026-11-25",
+    "prochaineCents": 80000,
+    "joursAvantDepart": 136
+   },
+   "lot": {
+    "id": "flo_036",
+    "projetId": "fpr_007",
+    "nom": "Hébergement Kyoto",
+    "categorie": "Hébergements",
+    "ordre": 1,
+    "clos": false,
+    "montantCents": 120000,
+    "reserveCents": 120000,
+    "regleCents": 0,
+    "engageCents": 0,
+    "nonRegleCents": 120000,
+    "libreCents": 120000,
+    "depassementCents": 0
+   },
+   "patrimoine": {
+    "id": "2026-11",
+    "courant": true,
+    "stockCents": 1000000,
+    "variationCents": 0,
+    "epargneCents": 0,
+    "projetsCents": 0,
+    "reserveCents": 400000,
+    "affecteCents": 0,
+    "libreCents": 600000
+   }
+  },
+  "apres": {
+   "cycle": {
+    "id": "2026-11|tout",
+    "cle": "2026-11",
+    "perimetre": "tout",
+    "projetId": null,
+    "debut": "2026-11-01",
+    "fin": "2026-11-30",
+    "phase": "courant",
+    "joursTotal": 30,
+    "joursEcoules": 20,
+    "joursRestants": 10,
+    "clos": false,
+    "revenusRecusCents": 500000,
+    "revenusAttendusCents": 500000,
+    "depensesRegleesCents": 35000,
+    "depensesEngageesCents": 9000,
+    "depensesPrevuesCents": 90000,
+    "depensesTotalCents": 134000,
+    "soldeRealiseCents": 465000,
+    "soldeProjeteCents": 366000,
+    "retards": 1,
+    "retardsCents": 90000,
+    "projetsReglesCents": 0
+   },
+   "poste": {
+    "id": "2026-11|fpo_011",
+    "cycle": "2026-11",
+    "posteId": "fpo_011",
+    "nom": "Courses",
+    "sens": "depense",
+    "groupe": "quotidien",
+    "ordre": 7,
+    "prevuCents": 0,
+    "engageCents": 9000,
+    "regleCents": 35000,
+    "totalCents": 44000,
+    "plafondCents": 30000,
+    "margeCents": -14000,
+    "depassementCents": 14000,
+    "niveau": "over",
+    "nombre": 2,
+    "precedentCents": 0
+   },
+   "membres": [
+    {
+     "id": "2026-11|fme_004",
+     "cycle": "2026-11",
+     "membreId": "fme_004",
+     "attenduCents": 0,
+     "attenduRegleCents": 0,
+     "verseCents": 0,
+     "payeCents": 0,
+     "rembourseCents": 0,
+     "apporteCents": 0,
+     "ecartCents": 0,
+     "soldeCents": 0,
+     "cumulCents": 0,
+     "revenusCents": 0,
+     "pocheCents": 4000,
+     "pocheDepenseCents": 0,
+     "pocheResteCents": 4000
+    },
+    {
+     "id": "2026-11|fme_005",
+     "cycle": "2026-11",
+     "membreId": "fme_005",
+     "attenduCents": 0,
+     "attenduRegleCents": 0,
+     "verseCents": 0,
+     "payeCents": 0,
+     "rembourseCents": 0,
+     "apporteCents": 0,
+     "ecartCents": 0,
+     "soldeCents": 0,
+     "cumulCents": 0,
+     "revenusCents": 0,
+     "pocheCents": 0,
+     "pocheDepenseCents": 0,
+     "pocheResteCents": 0
+    },
+    {
+     "id": "2026-11|fme_003",
+     "cycle": "2026-11",
+     "membreId": "fme_003",
+     "attenduCents": 53600,
+     "attenduRegleCents": 14000,
+     "verseCents": 10000,
+     "payeCents": 35000,
+     "rembourseCents": 0,
+     "apporteCents": 45000,
+     "ecartCents": -8600,
+     "soldeCents": 31000,
+     "cumulCents": 31000,
+     "revenusCents": 200000,
+     "pocheCents": 0,
+     "pocheDepenseCents": 0,
+     "pocheResteCents": 0
+    },
+    {
+     "id": "2026-11|fme_002",
+     "cycle": "2026-11",
+     "membreId": "fme_002",
+     "attenduCents": 80400,
+     "attenduRegleCents": 21000,
+     "verseCents": 0,
+     "payeCents": 0,
+     "rembourseCents": 0,
+     "apporteCents": 0,
+     "ecartCents": -80400,
+     "soldeCents": -21000,
+     "cumulCents": -21000,
+     "revenusCents": 300000,
+     "pocheCents": 0,
+     "pocheDepenseCents": 0,
+     "pocheResteCents": 0
+    }
+   ],
+   "projet": {
+    "id": "fpr_007",
+    "enveloppeCents": 600000,
+    "accordeCents": 0,
+    "demandeCents": 15000,
+    "repartiCents": 440000,
+    "horsLotCents": 80000,
+    "regleCents": 0,
+    "engageCents": 89000,
+    "nonRegleCents": 600000,
+    "disponibleCents": 80000,
+    "depassementCents": 0,
+    "regleCycleCents": 0,
+    "reglePatrimoineCents": 0,
+    "regleCagnotteCents": 0,
+    "resteCycleCents": 200000,
+    "restePatrimoineCents": 400000,
+    "cagnotteVerseeCents": 0,
+    "cagnotteSoldeCents": 0,
+    "etapesTotal": 3,
+    "etapesFaites": 0,
+    "avancement": 0,
+    "sujetsOuverts": 2,
+    "participants": 4,
+    "prochaineDate": "2026-11-25",
+    "prochaineCents": 80000,
+    "joursAvantDepart": 136
+   },
+   "lot": {
+    "id": "flo_036",
+    "projetId": "fpr_007",
+    "nom": "Hébergement Kyoto",
+    "categorie": "Hébergements",
+    "ordre": 1,
+    "clos": false,
+    "montantCents": 120000,
+    "reserveCents": 120000,
+    "regleCents": 0,
+    "engageCents": 9000,
+    "nonRegleCents": 120000,
+    "libreCents": 111000,
+    "depassementCents": 0
+   },
+   "patrimoine": {
+    "id": "2026-11",
+    "courant": true,
+    "stockCents": 1000000,
+    "variationCents": 0,
+    "epargneCents": 0,
+    "projetsCents": 0,
+    "reserveCents": 400000,
+    "affecteCents": 0,
+    "libreCents": 600000
+   }
+  }
+ },
+ "CHUB.FAMILLE.SUJETS.APERCEVOIR": {
+  "sujetId": "fsu_006",
+  "optionIds": [
+   "fop_047"
+  ],
+  "avant": {
+   "projet": {
+    "id": "fpr_007",
+    "enveloppeCents": 600000,
+    "accordeCents": 0,
+    "demandeCents": 15000,
+    "repartiCents": 440000,
+    "horsLotCents": 80000,
+    "regleCents": 0,
+    "engageCents": 80000,
+    "nonRegleCents": 600000,
+    "disponibleCents": 80000,
+    "depassementCents": 0,
+    "regleCycleCents": 0,
+    "reglePatrimoineCents": 0,
+    "regleCagnotteCents": 0,
+    "resteCycleCents": 200000,
+    "restePatrimoineCents": 400000,
+    "cagnotteVerseeCents": 0,
+    "cagnotteSoldeCents": 0,
+    "etapesTotal": 3,
+    "etapesFaites": 0,
+    "avancement": 0,
+    "sujetsOuverts": 2,
+    "participants": 4,
+    "prochaineDate": "2026-11-25",
+    "prochaineCents": 80000,
+    "joursAvantDepart": 136
+   },
+   "lot": {
+    "id": "flo_036",
+    "projetId": "fpr_007",
+    "nom": "Hébergement Kyoto",
+    "categorie": "Hébergements",
+    "ordre": 1,
+    "clos": false,
+    "montantCents": 120000,
+    "reserveCents": 120000,
+    "regleCents": 0,
+    "engageCents": 0,
+    "nonRegleCents": 120000,
+    "libreCents": 120000,
+    "depassementCents": 0
+   }
+  },
+  "apres": {
+   "projet": {
+    "id": "fpr_007",
+    "enveloppeCents": 600000,
+    "accordeCents": 0,
+    "demandeCents": 15000,
+    "repartiCents": 465000,
+    "horsLotCents": 80000,
+    "regleCents": 0,
+    "engageCents": 80000,
+    "nonRegleCents": 600000,
+    "disponibleCents": 55000,
+    "depassementCents": 0,
+    "regleCycleCents": 0,
+    "reglePatrimoineCents": 0,
+    "regleCagnotteCents": 0,
+    "resteCycleCents": 200000,
+    "restePatrimoineCents": 400000,
+    "cagnotteVerseeCents": 0,
+    "cagnotteSoldeCents": 0,
+    "etapesTotal": 4,
+    "etapesFaites": 0,
+    "avancement": 0,
+    "sujetsOuverts": 1,
+    "participants": 4,
+    "prochaineDate": "2026-11-25",
+    "prochaineCents": 80000,
+    "joursAvantDepart": 136
+   },
+   "lot": {
+    "id": "flo_036",
+    "projetId": "fpr_007",
+    "nom": "Hébergement Kyoto",
+    "categorie": "Hébergements",
+    "ordre": 1,
+    "clos": false,
+    "montantCents": 145000,
+    "reserveCents": 145000,
+    "regleCents": 0,
+    "engageCents": 0,
+    "nonRegleCents": 145000,
+    "libreCents": 145000,
+    "depassementCents": 0
+   }
+  }
+ },
+ "CHUB.FAMILLE.PATRIMOINE.SIMULER": {
+  "possible": true,
+  "avant": {
+   "patrimoine": {
+    "id": "2026-11",
+    "courant": true,
+    "stockCents": 1000000,
+    "variationCents": 0,
+    "epargneCents": 0,
+    "projetsCents": 0,
+    "reserveCents": 400000,
+    "affecteCents": 0,
+    "libreCents": 600000
+   },
+   "projet": null,
+   "objectif": {
+    "id": "fob_039",
+    "placeCents": 0,
+    "resteCents": 800000,
+    "avancement": 0,
+    "moisRestants": 13,
+    "effortMensuelCents": 61539,
+    "delaiPasse": false
+   }
+  },
+  "apres": {
+   "patrimoine": {
+    "id": "2026-11",
+    "courant": true,
+    "stockCents": 1030000,
+    "variationCents": 30000,
+    "epargneCents": 30000,
+    "projetsCents": 0,
+    "reserveCents": 400000,
+    "affecteCents": 30000,
+    "libreCents": 600000
+   },
+   "projet": null,
+   "objectif": {
+    "id": "fob_039",
+    "placeCents": 30000,
+    "resteCents": 770000,
+    "avancement": 3,
+    "moisRestants": 13,
+    "effortMensuelCents": 59231,
+    "delaiPasse": false
+   }
+  }
+ }
+}

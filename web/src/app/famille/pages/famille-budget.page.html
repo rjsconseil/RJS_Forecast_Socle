@@ -1,0 +1,74 @@
+<div class="astra-page fam-page">
+  <famille-lecture [vue]="relais.vue()" (reprendre)="relais.rafraichir()" />
+  @if (relais.vue().donnees; as d) {
+    <div class="fam-barre"><famille-cycles [cycles]="d.cycles" [actuel]="d.cycle.cle" /></div>
+    @if (d.detail) {
+      <dl class="fam-chiffres astra-card">
+        <div><dt>{{ 'libelle.famille.chiffre.revenus-attendus' | texte }}</dt><dd>{{ d.cycle.revenusAttendusCents | cents }}</dd></div>
+        <div><dt>{{ 'libelle.bpm.bpm-screens.depenses-du-cycle' | texte }}</dt><dd>{{ d.cycle.depensesTotalCents | cents }}</dd></div>
+        <div class="fam-chiffre-fort"><dt>{{ 'libelle.famille.chiffre.solde-prevu' | texte }}</dt><dd [attr.data-ton]="d.cycle.soldeProjeteCents < 0 ? 'danger' : 'succes'">{{ d.cycle.soldeProjeteCents | cents }}</dd></div>
+      </dl>
+    } @else {
+      <p class="fam-message" data-ton="info">{{ 'libelle.famille.budget.vue-synthetique' | texte }}</p>
+      <dl class="fam-chiffres astra-card"><div class="fam-chiffre-fort"><dt>{{ 'libelle.famille.chiffre.solde-prevu' | texte }}</dt><dd>{{ d.cycle.soldeProjeteCents | cents }}</dd></div></dl>
+    }
+
+    <section class="astra-card" aria-labelledby="fam-postes-titre">
+      <h2 id="fam-postes-titre">{{ 'libelle.famille.budget.postes' | texte }}</h2>
+      <p class="fam-note">{{ 'libelle.famille.budget.postes-aide' | texte }}</p>
+      @for (g of d.groupesDeDepenses; track g.groupe) {
+        <h3>{{ g.groupe | familleTexte: 'groupe' }}</h3>
+        <ul class="fam-postes">
+          @for (p of g.postes; track p.id) {
+            <li [attr.data-niveau]="p.niveau">
+              <b>{{ p.nom }}</b>
+              @if (p.chiffres; as c) {
+                <progress class="fam-jauge" [value]="c.totalCents" [max]="p.plafondCents || c.totalCents || 1" [attr.aria-label]="'libelle.famille.budget.jauge' | texte: { poste: p.nom }"></progress>
+                <strong>{{ c.totalCents | cents }}</strong>
+                <small>@if (p.plafondCents !== null) { {{ 'libelle.famille.budget.sur-plafond' | texte: { montant: p.plafondCents } }} } @else { {{ 'libelle.bpm.charts.sans-plafond' | texte }} }</small>
+                @if (c.depassementCents > 0) { <button type="button" class="fam-lien" (click)="expliquer(p.id)">{{ 'libelle.famille.budget.pourquoi' | texte }}</button> }
+                @else if (c.nombre) { <button type="button" class="fam-lien" (click)="expliquer(p.id)">{{ 'libelle.famille.budget.detail' | texte }}</button> }
+              } @else if (p.niveau) { <span class="fam-etat" [attr.data-ton]="p.niveau === 'over' ? 'danger' : p.niveau === 'near' ? 'attente' : 'succes'">{{ (p.niveau === 'over' ? 'libelle.famille.budget.niveau-depasse' : p.niveau === 'near' ? 'libelle.famille.budget.niveau-proche' : 'libelle.famille.budget.niveau-tenu') | texte }}</span> }
+            </li>
+          }
+        </ul>
+      }
+      @if (d.sansPoste; as c) { @if (c.nombre) { <p class="fam-note">{{ 'libelle.famille.budget.non-classe' | texte: { nombre: c.nombre, montant: c.totalCents } }}</p> } }
+    </section>
+
+    @if (d.detail) {
+      <section class="astra-card" aria-labelledby="fam-type-titre">
+        <div class="astra-card-head"><h2 id="fam-type-titre">{{ 'libelle.famille.budget.regulier' | texte }}</h2>
+          @if (droits().gerer) { <button type="button" class="btn btn-primary" (click)="gestes.creerSerie(d.postes, d.cycle)">{{ 'libelle.famille.geste.ajouter-une-echeance-reguliere' | texte }}</button> }</div>
+        <p class="fam-note">{{ 'libelle.famille.budget.regulier-aide' | texte }}</p>
+        @for (bloc of [{ titre: 'libelle.famille.budget.revenus-reguliers', series: d.revenus }, { titre: 'libelle.famille.budget.charges-regulieres', series: d.charges }]; track bloc.titre) {
+          <h3>{{ bloc.titre | texte }}</h3>
+          <ul class="fam-series">
+            @for (s of bloc.series; track s.id) {
+              <li><div><b>{{ s.libelle }}</b><small>{{ s.cadence | familleCode: 'familleCadence' }} · {{ s.poste }} · {{ s.payeur ?? s.membre ?? ('libelle.famille.vide.pot-commun' | texte) }}@if (s.fin) { · {{ 'libelle.famille.budget.jusqu-au' | texte: { date: s.fin | shortDate } }} }</small></div>
+                <strong>{{ s.montantCents | cents }}</strong>
+                @if (droits().gerer) { <button type="button" class="fam-lien" (click)="gestes.modifierSerie(s, d.postes)">{{ 'libelle.commun.modifier' | texte }}</button><button type="button" class="fam-lien" (click)="gestes.arreterSerie(s, d.cycle)">{{ 'libelle.famille.action.arreter' | texte }}</button> }</li>
+            } @empty { <li class="fam-vide">{{ 'libelle.famille.vide.aucune-echeance-reguliere' | texte }}</li> }
+          </ul>
+        }
+      </section>
+    }
+  }
+</div>
+
+@if (explication.vue().donnees; as e) {
+  <rjs-modal [open]="true" [headed]="true" [wide]="true" [title]="'libelle.famille.budget.explication' | texte: { poste: e.poste.nom }" (closed)="expliquer(null)">
+    <div class="fam-page fam-explication">
+      @if (e.chiffres; as c) {
+        <dl class="fam-chiffres">
+          <div><dt>{{ 'libelle.famille.champ.plafond' | texte }}</dt><dd>{{ c.plafondCents === null ? ('libelle.bpm.charts.sans-plafond' | texte) : (c.plafondCents | cents) }}</dd></div>
+          <div><dt>{{ 'libelle.famille.chiffre.total-du-poste' | texte }}</dt><dd>{{ c.totalCents | cents }}</dd></div>
+          @if (c.depassementCents > 0) { <div><dt>{{ 'libelle.famille.chiffre.depassement' | texte }}</dt><dd data-ton="danger">{{ c.depassementCents | cents }}</dd></div> }
+          @if (c.precedentCents !== null) { <div><dt>{{ 'libelle.famille.chiffre.cycle-precedent' | texte }}</dt><dd>{{ c.precedentCents | cents }}</dd></div> }
+        </dl>
+      }
+      <h3>{{ 'libelle.famille.budget.causes' | texte }}</h3>
+      <famille-mouvements [mouvements]="e.causes" />
+    </div>
+  </rjs-modal>
+}

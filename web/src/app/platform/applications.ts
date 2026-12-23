@@ -1,4 +1,5 @@
 import { ASTRA_APPLICATION } from "../astra/astra.application";
+import { FAMILLE_APPLICATION } from "../famille/famille.application";
 import { MPV_APPLICATION } from "../mon-projet-de-vie/mpv.application";
 /**
  * Les applications du site. Ajouter une application = écrire sa déclaration (`platform/application.ts`)
@@ -30,8 +31,9 @@ const MPV_AVEC_ESPACES_APPLICATION: ApplicationDeclaration = {
 
 // BPM-Astra est l'application BPM du site : elle présente les écrans métier de `bpm/` (catalogue `bpm.screens.ts`).
 // Mon projet de vie est une autre interface des mêmes écrans et fonctions, organisée en parcours autour de « Mon quotidien ».
+// Budget Famille est une autre application métier, avec son propre module serveur (`CHUB.FAMILLE.*`) et ses propres écrans.
 // La première application reste celle qui s'ouvre par défaut.
-export const APPLICATIONS: ApplicationDeclaration[] = [ASTRA_APPLICATION, MPV_AVEC_ESPACES_APPLICATION];
+export const APPLICATIONS: ApplicationDeclaration[] = [ASTRA_APPLICATION, MPV_AVEC_ESPACES_APPLICATION, FAMILLE_APPLICATION];
 
 export const applicationOf = (id: string | null | undefined): ApplicationDeclaration | null => APPLICATIONS.find((application) => application.id === id) ?? null;
 /** Un lien direct vers la zone partagée garde un menu même dans un nouvel onglet. */

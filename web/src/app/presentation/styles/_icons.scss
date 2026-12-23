@@ -27,7 +27,7 @@
 [data-astra-icon='taches']::before { content: '\e1cf'; }
 [data-astra-icon='pilotage']::before { content: '\e1bf'; }
 [data-astra-icon='cloture']::before { content: '\e225'; }
-[data-astra-icon='bilans']::before { content: '\e2a2'; }
+[data-astra-icon='bilans']::before, [data-astra-icon='recapitulatif']::before { content: '\e2a2'; }
 [data-astra-icon='patrimoine']::before { content: '\e52d'; }
 // Section Réglages : calculatrice, pourcentage, liste cochée, curseurs, historique (Lucide calculator, percent, list-checks, sliders-horizontal, history).
 [data-astra-icon='calculs']::before { content: '\e1bc'; }
@@ -46,11 +46,11 @@
 [data-astra-icon='continuer']::before { content: '\e04d'; }
 [data-astra-icon='plus']::before { content: '\e140'; }
 [data-astra-icon='echeance']::before { content: '\e5b0'; }
-[data-astra-icon='profil']::before { content: '\e46c'; }
+[data-astra-icon='profil']::before, [data-astra-icon='membres']::before { content: '\e46c'; }
 [data-astra-icon='cycle']::before { content: '\e2bc'; }
 [data-astra-icon='entree']::before { content: '\e047'; }
 [data-astra-icon='depense']::before { content: '\e051'; }
-[data-astra-icon='maison']::before { content: '\e0f8'; }
+[data-astra-icon='maison']::before, [data-astra-icon='famille']::before { content: '\e0f8'; }
 // Mon projet de vie : sa page principale (Mon quotidien) au menu, avec le pictogramme du quotidien.
 [data-astra-icon='quotidien']::before, [data-astra-icon='mon-projet-de-vie']::before { content: '\e15e'; }
 [data-astra-icon='reglages']::before { content: '\e244'; }

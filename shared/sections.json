@@ -45,6 +45,12 @@
       "collections": []
     },
     {
+      "key": "famille", "prefix": "FB", "order": 85, "label": "Budget Famille", "verb": "partager", "tone": null, "technique": true,
+      "promise": "Tenir le budget d'un foyer à plusieurs : qui paie quoi, ce qui reste, et les projets décidés ensemble.",
+      "decides": "Le foyer et ses membres, leur budget partagé, leurs projets, leurs votes et leur patrimoine commun.",
+      "collections": ["foyers", "membres", "postes", "parts", "series", "mouvements", "pieces", "projets", "participants", "lots", "jalons", "sujets", "options", "avis", "votes", "depassements", "ecrituresPatrimoine", "objectifs", "photos", "photoLignes"]
+    },
+    {
       "key": "reglages", "prefix": "REG", "order": 90, "label": "Réglages", "verb": "régler", "tone": null, "technique": true,
       "promise": "Le point de contrôle du site entier : ses calculs, leurs formats, ses listes et ses paramètres, réglés une fois pour toutes les pages.",
       "decides": "Les calculs de base (noms et formules), les formats des chiffres, les listes du site, les paramètres communs, et qui peut voir ou régler chaque famille.",

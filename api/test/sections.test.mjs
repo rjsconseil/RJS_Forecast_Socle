@@ -9,9 +9,9 @@ import { applicationSectionOf, SECTION_FLOWS, SECTION_LIST, sectionOfCollection 
 import { sectionPrefixOfTable, tableName, tableOf } from '../src/moteur/m_stockage/m_tables_noms.mjs';
 import { at, makeSocle, makeUser } from './helpers.mjs';
 
-test('catalogue : cinq sections du site, les zones techniques Financement et Réglages, et le système, neuf flux entre sections', () => {
-  assert.deepEqual(SECTION_LIST.map((s) => s.key), ['quotidien', 'projets', 'budget', 'patrimoine', 'cycles', 'moteur', 'financement', 'reglages', 'systeme']);
-  assert.deepEqual(SECTION_LIST.map((s) => s.prefix), ['MQ', 'MP', 'MB', 'PT', 'CL', 'M', 'FN', 'REG', 'SY']);
+test('catalogue : cinq sections du site, les zones techniques Financement, Budget Famille et Réglages, et le système, neuf flux entre sections', () => {
+  assert.deepEqual(SECTION_LIST.map((s) => s.key), ['quotidien', 'projets', 'budget', 'patrimoine', 'cycles', 'moteur', 'financement', 'famille', 'reglages', 'systeme']);
+  assert.deepEqual(SECTION_LIST.map((s) => s.prefix), ['MQ', 'MP', 'MB', 'PT', 'CL', 'M', 'FN', 'FB', 'REG', 'SY']);
   const financement = SECTION_LIST.find((s) => s.key === 'financement');
   assert.ok(financement.technique && financement.promise && financement.decides, 'Financement : zone transverse technique, avec promesse et responsabilité');
   assert.ok(!SECTION_FLOWS.some((f) => f.from === 'financement' || f.to === 'financement'), 'Financement reste hors des cinq sections du menu');

@@ -1,0 +1,78 @@
+// Budget Famille · les projets, leurs votes et le calendrier.
+@use '../../presentation/styles/tokens' as *;
+
+#{$main} famille-cadre[data-interface-frame] {
+  // ---------- projets et votes ----------
+  .fam-carte-projet {
+    display: grid; gap: 8px; height: 100%; padding: 14px 16px; border: 1px solid var(--bpm-line); border-radius: 12px; background: var(--bpm-surface); color: var(--bpm-text); text-decoration: none;
+    &:hover { border-color: var(--astra-iris); }
+    > small { color: var(--bpm-muted); font-size: 12.5px; }
+  }
+  .fam-carte-tete { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; font-size: 15px; }
+  .fam-parts { margin-top: 8px; font-size: 14px; }
+  .fam-participants { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 6px; span { padding: 3px 10px; border-radius: 14px; background: var(--astra-wash); font-size: 13px; } }
+  .fam-onglets {
+    display: flex; flex-wrap: wrap; gap: 6px;
+    button { padding: 8px 14px; border: 1px solid var(--bpm-line); border-radius: 9px; background: var(--bpm-surface); color: var(--bpm-text); font: 600 14px/1.3 var(--font-sans); cursor: pointer; }
+    [aria-selected='true'] { border-color: var(--astra-iris); background: var(--astra-wash); color: var(--astra-link); }
+  }
+  .fam-compte { margin-left: 8px; padding: 1px 7px; border-radius: 10px; background: var(--astra-iris); color: var(--white); font-size: 12px; }
+  .fam-sujet.is-vise { border-color: var(--astra-iris); }
+  .fam-vote-etat { display: flex; flex-wrap: wrap; gap: 4px 18px; color: var(--bpm-muted); }
+  .fam-options {
+    margin-top: 10px;
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 12px;
+    > li:not(.fam-vide) { display: flex; flex-direction: column; gap: 6px; padding: 14px; border: 1px solid var(--bpm-line); border-radius: 12px; }
+    > :is(.is-gagnant, [data-statut='retenue']) { border-color: var(--status-success); }
+    small { color: var(--bpm-muted); font-size: 12.5px; }
+    p { margin: 0; font-size: 13.5px; }
+    .fam-outils { justify-content: flex-start; }
+  }
+  .fam-option-tete { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; font-size: 15px; }
+  .fam-plus::before { content: '+ '; color: var(--status-success); font-weight: 700; }
+  .fam-moins::before { content: '− '; color: var(--status-danger); font-weight: 700; }
+  .fam-avis { padding-left: 10px; border-left: 2px solid var(--bpm-line); span { display: block; color: var(--bpm-muted); } }
+  .fam-avis[data-position='veto_motive'] { border-left-color: var(--status-danger); }
+  .fam-avis:is([data-position='pour'], [data-position='coup_de_coeur']) { border-left-color: var(--status-success); }
+  .fam-mon-avis {
+    display: flex; flex-wrap: wrap; gap: 5px;
+    button { min-height: 30px; padding: 3px 9px; border: 1px solid var(--bpm-line); border-radius: 15px; background: var(--bpm-surface); color: var(--bpm-text); font: 500 12.5px/1.3 var(--font-sans); cursor: pointer; &:hover { border-color: var(--astra-iris); } }
+    [aria-pressed='true'] { border-color: var(--astra-iris); background: var(--astra-iris); color: var(--white); }
+  }
+  .fam-bulletin { margin-top: auto; padding-top: 8px; border-top: 1px solid var(--bpm-line); label:not(.fam-case) { display: flex; align-items: center; gap: 10px; font-size: 13.5px; } select { width: auto; } .fam-case { font-weight: 600; } }
+  .fam-programme time { width: 52px; color: var(--bpm-muted); font-variant-numeric: tabular-nums; }
+  .fam-programme [data-statut='fait'] b { color: var(--bpm-muted); text-decoration: line-through; }
+  .fam-programme select { width: auto; }
+  .fam-etapes { display: grid; gap: 16px; .is-fait h3 { color: var(--status-success); } }
+  .fam-page .fam-etapes h3 { margin-top: 0; font-size: 15px; }
+  .fam-recap-projet + .fam-recap-projet { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--bpm-line); }
+  .fam-explication { gap: 12px; padding: 16px 20px; }
+  .fam-pieces li { padding: 8px 0; border-top: 1px solid var(--bpm-line); font-size: 14px; p { margin: 2px 0; } small { display: block; color: var(--bpm-muted); } }
+  .fam-bienvenue { margin-top: 24px; padding: 28px; h2 { margin: 0; font-size: 22px; } h3 { margin: 12px 0 4px; font-size: 16px; } }
+
+  // ---------- calendrier ----------
+  .fam-calendrier {
+    display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 1px; border: 1px solid var(--bpm-line); border-radius: 10px; overflow: hidden; background: var(--bpm-line);
+    > li { display: flex; flex-direction: column; gap: 4px; min-height: 104px; padding: 6px; background: var(--bpm-surface); }
+    time { color: var(--bpm-muted); font-size: 12px; font-weight: 600; }
+    .is-hors { background: var(--bpm-canvas); }
+    .is-aujourdhui time span { padding: 2px 7px; border-radius: 9px; background: var(--astra-iris); color: var(--white); }
+  }
+  .fam-calendrier[data-vue='semaine'] { grid-template-columns: minmax(0, 1fr); > li { min-height: 60px; } }
+  .fam-evenement {
+    display: block; padding: 4px 7px; border-left: 3px solid var(--astra-iris); border-radius: 5px; background: var(--bpm-soft); color: var(--bpm-text); font-size: 12px; line-height: 1.3; text-decoration: none; overflow-wrap: anywhere;
+    small { display: block; color: var(--bpm-muted); font-size: 11px; }
+    b { font-weight: 600; }
+    span { display: block; font-variant-numeric: tabular-nums; }
+    &:hover b { text-decoration: underline; }
+    &[data-type='recette'] { border-left-color: var(--status-success); }
+    &[data-type='vote'] { border-left-color: var(--status-warning); }
+    &[data-etat='retard'] { border-left-color: var(--status-danger); }
+  }
+  .fam-agenda li { display: grid; grid-template-columns: 80px minmax(0, 1fr); gap: 10px; padding: 4px 0; time { color: var(--bpm-muted); font-size: 13px; } }
+
+  @media (max-width: 760px) {
+    .fam-onglets { flex-wrap: nowrap; overflow-x: auto; button { flex: none; padding: 7px 10px; font-size: 13px; } }
+    .fam-calendrier[data-vue='mois'] { grid-template-columns: minmax(0, 1fr); > li { min-height: 0; } > :is(.is-vide, .is-hors) { display: none; } }
+  }
+}

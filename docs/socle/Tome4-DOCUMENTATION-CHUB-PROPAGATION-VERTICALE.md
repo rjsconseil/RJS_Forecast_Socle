@@ -87,7 +87,7 @@ sequenceDiagram
     S2->>S3: Rejeu déterministe (mêmes IDs) · si fund:true → part/overrun + MP_tasks.budgetGaugeCents
   end
   S2->>S1: BEGIN REPEATABLE READ → INSERT MQ_operations (1000) / MB_recurrences + M_journal + SY_creation_requests
-  S1->>S1: Triggers M_TRIG_ver_* → M_versions O(1) + planRelecture sélectif 2-RTT + CHECK & 34 FK DEFERRABLE → COMMIT
+  S1->>S1: Triggers M_TRIG_ver_* → M_versions O(1) + planRelecture sélectif 2-RTT + CHECK & 79 FK DEFERRABLE → COMMIT
   S3->>S4: Post-commit : withCapAlerts → Classe 4f (jamais bloquant)
   S4-->>S5: 201 Created { vueUtilisateur (1), pilotage (4a/4d/4f) }
   S2-->>S5: SSE event:change (userId, revision, clientId) + pg_notify inter-instances
@@ -202,7 +202,7 @@ Toute demande mutante (`A5`–`A8`) traverse **exactement 7 barrières dans cet 
 3. **Barrière idempotence (`S2` `M3`)** : contrôle `requestKey` (`8..200`) et empreinte SHA-256 dans `SY_creation_requests` (`200 replayed: true` sur rejeu identique, `409 IDEMPOTENCY_CONFLICT` sur collision).
 4. **Barrière partition & concurrence optimiste (`S2` `M3`)** : isolation stricte `user_id` (`404 NOT_FOUND`) et comparaison `expectedRevision(s)` (`409 STALE_VERSION`).
 5. **Barrière gardes métier & transitions (`S3` / `M_EXT_G_*` / `M_transitions`)** : dates en période ouverte (`409 PERIOD_CLOSED`), verrou de clôture (`409 CYCLE_AWAITING_CLOSURE` / `CYCLE_IN_CLOSING`), non-futur (`422 FUTURE_REALIZATION`), champs figés (`409 FROZEN_FIELD`), déplacement de tâche financée (`422`), transitions légales OM (`422`), gardes financement multi-passes `SAVEPOINT` (`422 task-share` / `OVERRUN_AUTHORIZATION_REQUIRED`).
-6. **Barrière audit & intégrité relationnelle (`S2`/`S1`)** : vérification anti-mutation furtive `UNTRACKED_WRITE` (`500`), contrôle `P2`/`P5` (`500`), puis au `COMMIT` validation des **75 `CHECK`**, des index uniques partiels (`409 UNIQUENESS_VIOLATION`) et des **34 FK composites `DEFERRABLE INITIALLY DEFERRED`**.
+6. **Barrière audit & intégrité relationnelle (`S2`/`S1`)** : vérification anti-mutation furtive `UNTRACKED_WRITE` (`500`), contrôle `P2`/`P5` (`500`), puis au `COMMIT` validation des **196 `CHECK`**, des index uniques partiels (`409 UNIQUENESS_VIOLATION`) et des **79 FK composites `DEFERRABLE INITIALLY DEFERRED`**.
 7. **Post-commit non bloquant (`S3`/`S4`/`S2`)** : évaluation des alertes `withCapAlerts` (`4f`), file coalescente `apresLecture` (écriture différée de `<SEC>_res_*` / `M_empreintes` / `M_lancements`), et diffusion SSE + `pg_notify`.
 
 ### 4.2 Résilience transactionnelle (`UniteSql` & concurrence)

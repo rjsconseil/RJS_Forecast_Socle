@@ -1,0 +1,99 @@
+// Écrans des projets : la liste, puis une fiche avec ses finances, ses décisions et son programme.
+import { ETATS, estDansGroupe } from '../../../../shared/produit/etats.mjs';
+import { fail } from '../../moteur/m_erreurs.mjs';
+import { today } from '../../moteur/m_horloge.mjs';
+
+export function createVuesProjets(socle, droits, acces, vues) {
+  const { om } = socle;
+  const { nomDe, parDate } = vues;
+  const accessible = ({ etat, membre, parent }, projetId) => parent || droits.participe(etat, membre, projetId);
+
+  const enTete = (etat, p) => ({
+    id: p.id, revision: p.revision, titre: p.titre, description: p.description, gabarit: p.gabarit, statut: p.statut, debut: p.debut, fin: p.fin, responsableId: p.responsableId, responsable: nomDe(etat, p.responsableId),
+    enveloppeCycleCents: p.enveloppeCycleCents, enveloppePatrimoineCents: p.enveloppePatrimoineCents, enveloppeCagnotteCents: p.enveloppeCagnotteCents, chiffres: acces.ligne(etat, 'familleProjets', p.id),
+  });
+
+  function lister(ctx) {
+    const vue = vues.ouvrir(ctx);
+    const projets = om.by(vue.etat, 'projet', 'userId', ctx.userId).filter((p) => accessible(vue, p.id)).sort(parDate('debut'));
+    return { projets: projets.map((p) => enTete(vue.etat, p)), membres: droits.membresDe(vue.etat, ctx).filter((m) => estDansGroupe('FB_membres', 'statut', m.statut, 'actif')).map((m) => ({ id: m.id, nom: m.nom })) };
+  }
+
+  /** Un vote secret ne montre, tant qu'il est ouvert, que la participation et le bulletin de la personne. */
+  function sujetVu(vue, s) {
+    const { etat, membre } = vue;
+    const ouvert = estDansGroupe('FB_sujets', 'statut', s.statut, 'ouvert');
+    const cache = s.secret && ouvert;
+    const calcul = acces.ligne(etat, 'familleSujets', s.id);
+    const votes = om.by(etat, 'vote', 'sujetId', s.id).filter((v) => v.valeur > 0);
+    const options = om.by(etat, 'option', 'sujetId', s.id).map((o) => optionVue(etat, o, { cache, membre, votes }))
+      .sort((a, b) => (a.rang ?? 999) - (b.rang ?? 999) || a.titre.localeCompare(b.titre));
+    return {
+      id: s.id, revision: s.revision, projetId: s.projetId, lotId: s.lotId, lot: s.lotId ? om.get(etat, 'lot', s.lotId).nom : null, titre: s.titre, description: s.description, mode: s.mode, statut: s.statut, dateLimite: s.dateLimite,
+      quorum: s.quorum, secret: s.secret, consultatif: s.consultatif, relanceLe: s.relanceLe, closLe: s.closLe, conclusion: s.conclusion, auteurId: s.auteurId, auteur: nomDe(etat, s.auteurId), cache,
+      votants: calcul.votants, ontVote: calcul.ontVote, quorumAtteint: calcul.quorumAtteint, joursRestants: calcul.joursRestants, delaiPasse: calcul.delaiPasse,
+      sansVote: calcul.sansVote.map((id) => ({ id, nom: nomDe(etat, id) })), gagnantId: cache ? null : calcul.gagnantId, exAequo: cache ? false : calcul.exAequo,
+      monBulletin: votes.filter((v) => v.membreId === membre.id).map((v) => ({ optionId: v.optionId, valeur: v.valeur })), options,
+    };
+  }
+
+  function optionVue(etat, o, { cache, membre, votes }) {
+    const calcul = acces.ligne(etat, 'familleOptions', o.id);
+    const avis = om.by(etat, 'avis', 'optionId', o.id).map((a) => ({ id: a.id, membreId: a.membreId, membre: nomDe(etat, a.membreId), position: a.position, reaction: a.reaction, commentaire: a.commentaire, moi: a.membreId === membre.id }));
+    return {
+      id: o.id, revision: o.revision, titre: o.titre, description: o.description, coutCents: o.coutCents, parPersonneCents: calcul.parPersonneCents, lien: o.lien, jour: o.jour, heure: o.heure, dureeMinutes: o.dureeMinutes,
+      etiquettes: o.etiquettes, avantages: o.avantages, inconvenients: o.inconvenients, statut: o.statut, auteurId: o.auteurId, auteur: nomDe(etat, o.auteurId), contrePropositionDeId: o.contrePropositionDeId,
+      contrePropositionDe: o.contrePropositionDeId ? om.get(etat, 'option', o.contrePropositionDeId)?.titre ?? null : null, resteApresCents: calcul.resteApresCents, depassementLotCents: calcul.depassementLotCents,
+      voix: cache ? null : calcul.voix, scoreCentiemes: cache ? null : calcul.scoreCentiemes, scoreConsulteCentiemes: cache ? null : calcul.scoreConsulteCentiemes, rang: cache ? null : calcul.rang,
+      votes: cache ? [] : votes.filter((v) => v.optionId === o.id).map((v) => ({ membreId: v.membreId, membre: nomDe(etat, v.membreId), valeur: v.valeur })), avis,
+      synthese: { coupsDeCoeur: calcul.coupsDeCoeur, pour: calcul.pour, neutres: calcul.neutres, reserves: calcul.reserves, vetos: calcul.vetos }, sansAvis: calcul.sansAvis.map((id) => ({ id, nom: nomDe(etat, id) })),
+    };
+  }
+
+  function lire(ctx, projetId) {
+    const vue = vues.ouvrir(ctx);
+    const { etat, membre, parent } = vue;
+    const p = om.owned(etat, 'projet', projetId, ctx.userId);
+    if (!accessible(vue, p.id)) fail('FORBIDDEN', 'Tu ne participes pas à ce projet.', { projetId });
+    const de = (kind) => om.by(etat, kind, 'projetId', projetId);
+    return {
+      projet: enTete(etat, p), participe: droits.participe(etat, membre, projetId),
+      participants: de('participant').filter((x) => x.actif).map((x) => ({ membreId: x.membreId, nom: nomDe(etat, x.membreId), cagnotteViseeCents: x.cagnotteViseeCents })),
+      lots: de('lot').sort((a, b) => a.ordre - b.ordre).map((l) => ({ id: l.id, revision: l.revision, nom: l.nom, categorie: l.categorie, statut: l.statut, chiffres: acces.ligne(etat, 'familleLots', l.id) })),
+      jalons: de('jalon').sort((a, b) => parDate('jour')(a, b)).map((j) => ({
+        id: j.id, revision: j.revision, type: j.type, titre: j.titre, jour: j.jour, heure: j.heure, dureeMinutes: j.dureeMinutes, responsableId: j.responsableId, responsable: nomDe(etat, j.responsableId), statut: j.statut,
+        lotId: j.lotId, lot: j.lotId ? om.get(etat, 'lot', j.lotId).nom : null, optionId: j.optionId, note: j.note, modifiable: parent || j.responsableId === membre.id,
+      })),
+      sujets: de('sujet').filter((s) => s.statut !== ETATS.familleStatutSujet.annule).map((s) => sujetVu(vue, s)),
+      depassements: de('depassement').map((d) => ({ id: d.id, revision: d.revision, montantCents: d.montantCents, motif: d.motif, statut: d.statut, demandeur: nomDe(etat, d.demandeurId), decideur: nomDe(etat, d.decideurId), decideLe: d.decideLe, reponse: d.reponse })),
+      mouvements: vues.echeances(vue, (e) => e.projetId === projetId),
+    };
+  }
+
+  // ---------- accueil ----------
+
+  /** L'accueil : où en est le cycle, ce que la famille attend de moi, et ce qui presse. */
+  function cockpit(ctx) {
+    const vue = vues.ouvrir(ctx);
+    const { etat, membre, tout, parent } = vue;
+    const cycle = acces.cycleCourant(etat);
+    const titre = (kind, id, champ = 'titre') => (id ? om.get(etat, kind, id)?.[champ] ?? null : null);
+    const attentes = acces.lignes(etat, 'familleAttentes').filter((a) => a.membreId === membre.id).sort((a, b) => Number(b.relance) - Number(a.relance) || parDate('dateLimite')(a, b))
+      .map((a) => ({ ...a, sujet: titre('sujet', a.sujetId), projet: titre('projet', a.projetId) }));
+    const taches = om.by(etat, 'jalon', 'userId', ctx.userId).filter((j) => j.responsableId === membre.id && estDansGroupe('FB_jalons', 'statut', j.statut, 'ouvert')).sort(parDate('jour')).slice(0, 8)
+      .map((j) => ({ id: j.id, revision: j.revision, titre: j.titre, jour: j.jour, statut: j.statut, projetId: j.projetId, projet: titre('projet', j.projetId) }));
+    const alertes = alertesVues(vue);
+    return {
+      aujourdhui: today(), cycle: tout ? cycle : vues.resume(cycle), detail: tout, attentes, taches, alertes: alertes.slice(0, 6), nombreAlertes: alertes.length,
+      projets: lister(ctx).projets.filter((p) => !estDansGroupe('FB_projets', 'statut', p.statut, 'libere')), comptes: vues.comptesDesMembres(etat, cycle.cle, vue), equilibre: tout ? vues.equilibre(etat, cycle.cle) : [],
+      patrimoine: parent ? acces.lignes(etat, 'famillePatrimoine').find((p) => p.courant) ?? null : null,
+      prochaines: vues.echeances(vue, (e) => e.etat !== 'regle' && e.datePrevue >= today()).slice(0, 6),
+    };
+  }
+
+  /** Les points d'attention que la personne peut voir : tous avec le budget complet, sinon ceux de ses projets. */
+  const alertesVues = (vue) => acces.lignes(vue.etat, 'familleAlertes').filter((a) => (a.projetId ? accessible(vue, a.projetId) : vue.tout))
+    .sort((a, b) => a.priorite - b.priorite || parDate('date')(a, b));
+
+  return { lister, lire, cockpit, alertesVues, accessible };
+}

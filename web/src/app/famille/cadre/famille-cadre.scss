@@ -1,0 +1,59 @@
+// Budget Famille · le cadre et la fenêtre des gestes. Les couleurs viennent des jetons de la présentation commune.
+@use '../../presentation/styles/tokens' as *;
+
+#{$main} famille-cadre[data-interface-frame] {
+  .astra-titlebar-commands { display: flex; align-items: center; gap: 8px; }
+  .fam-bandeau .astra-part-steps { gap: 10px; }
+  .fam-bandeau .astra-step-label { position: static; width: auto; height: auto; clip-path: none; }
+  .fam-corps { grid-template-columns: minmax(0, 1fr); }
+
+  .fam-geste { display: grid; gap: 14px; }
+  .fam-geste-large { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); align-items: start; }
+  .fam-geste-large > :not(.fam-champs, .fam-effets) { grid-column: 1 / -1; }
+  .fam-geste p { margin: 0; }
+  .fam-geste-sujet { font-weight: 600; color: var(--astra-link); }
+  .fam-champs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 14px; align-items: start; }
+  .fam-champ {
+    display: grid; gap: 4px;
+    label { font-size: 13px; font-weight: 600; }
+    small { color: var(--bpm-muted); font-size: 12px; line-height: 1.35; }
+    [aria-invalid='true'] { border-color: var(--status-danger); }
+  }
+  .fam-champ :is(input, select, textarea), .fam-barre :is(input, select), .fam-programme select, .fam-bulletin select {
+    width: 100%; min-width: 0; min-height: 38px; padding: 7px 10px; border: 1px solid var(--bpm-line); border-radius: 8px;
+    background: var(--bpm-surface); color: var(--bpm-text); font: 400 14px/1.4 var(--font-sans);
+  }
+  :is(.fam-champ-large, .fam-case, .fam-plusieurs) { grid-column: 1 / -1; }
+  .fam-plusieurs { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0; padding: 10px 12px; border: 1px solid var(--bpm-line); border-radius: 8px; }
+  .fam-plusieurs legend { padding: 0 4px; font-size: 13px; font-weight: 600; }
+  .fam-plusieurs > small { flex-basis: 100%; color: var(--bpm-muted); font-size: 12px; }
+  .fam-case {
+    display: flex; align-items: center; gap: 8px; font-size: 14px; cursor: pointer;
+    input { flex: none; width: 18px; height: 18px; min-height: 0; margin: 0; accent-color: var(--astra-iris); }
+    small { display: block; color: var(--bpm-muted); font-size: 12px; }
+  }
+  .fam-champ .fam-faute, .fam-plusieurs .fam-faute { color: var(--status-danger); }
+  .fam-geste-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px; margin-top: 4px; }
+
+  .fam-effets {
+    padding: 12px 14px; border-radius: 10px; background: var(--astra-wash); font-size: 13px;
+    h3 { margin: 0 0 8px; font-size: 14px; }
+    table { width: 100%; border-collapse: collapse; }
+    :is(th, td) { padding: 5px 0 5px 8px; border: 0; background: none; text-align: right; font-weight: 400; font-variant-numeric: tabular-nums; }
+    tbody td { white-space: nowrap; }
+    th:first-child { padding-left: 0; text-align: left; }
+    thead th { color: var(--bpm-muted); font-size: 12px; }
+    tbody tr { border-top: 1px solid var(--astra-keyline); }
+    .is-change td:last-child { font-weight: 700; color: var(--astra-link); }
+    p { margin: 0 0 8px; }
+  }
+
+  @media (max-width: 760px) {
+    .fam-geste-large { grid-template-columns: minmax(0, 1fr); }
+    .fam-bandeau .astra-part-id small { display: none; }
+    .fam-bandeau { grid-template-columns: minmax(0, 1fr); }
+    .fam-bandeau .astra-part-steps { justify-content: space-between; gap: 4px; }
+    .fam-bandeau .astra-step-dot { display: none; }
+  }
+  @media (max-width: 480px) { .fam-champs { grid-template-columns: minmax(0, 1fr); } }
+}

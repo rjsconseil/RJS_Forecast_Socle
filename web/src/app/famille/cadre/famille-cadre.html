@@ -1,0 +1,57 @@
+<rjs-forecast-styles />
+@let r = rubrique();
+@let droits = foyer.droits();
+<div class="astra-part-band fam-bandeau">
+  <a class="astra-part-id" [routerLink]="url('')">
+    <span class="astra-part-mark" data-astra-icon="famille" aria-hidden="true"></span>
+    <span><b>{{ foyer.foyer()?.nom ?? ('libelle.famille.marque' | texte) }}</b>
+      @if (foyer.moi(); as moi) { <small>{{ moi.nom }} · {{ moi.role | familleCode: 'familleRole' }}</small> }</span>
+  </a>
+  <ol class="astra-part-steps" [attr.aria-label]="'libelle.famille.cadre.rubriques' | texte">
+    @for (autre of rubriques; track autre.cle) {
+      <li [class.is-current]="autre.cle === r.cle">
+        <a [routerLink]="url(autre.pages[0].slug)" [attr.aria-current]="autre.cle === r.cle ? 'true' : null" [attr.title]="autre.role | texte"><span class="astra-step-dot" aria-hidden="true"></span><span class="astra-step-label">{{ autre.label | texte }}</span></a>
+      </li>
+    }
+  </ol>
+</div>
+
+<header class="astra-titlebar" role="toolbar" [attr.aria-label]="'libelle.famille.cadre.outils' | texte: { page: titre() }">
+  <div class="astra-titlebar-head">
+    <div class="astra-titlebar-title"><h1>{{ titre() }}</h1><p>{{ page().aide | texte }}</p></div>
+    <div class="astra-tools"><div class="astra-titlebar-commands">
+      @if (droits.gerer || (droits.contribuer && foyer.foyer()?.argentDePoche)) {
+        <div class="astra-new">
+          <button type="button" class="astra-new-button" aria-haspopup="menu" [attr.aria-expanded]="menu()" (click)="menu.set(!menu()); $event.stopPropagation()"><span data-astra-icon="plus" aria-hidden="true"></span>{{ 'libelle.navigation.cadre.nouveau' | texte }}</button>
+          @if (menu()) {
+            <ul class="astra-new-menu" role="menu" [attr.aria-label]="'libelle.navigation.cadre.creer' | texte">
+              <li role="none"><button type="button" role="menuitem" data-to="budget" (click)="mouvements.saisir()"><span class="astra-new-icon" data-astra-icon="depense" aria-hidden="true"></span>{{ 'libelle.famille.nouveau.depense' | texte }}</button></li>
+              @if (droits.gerer) {
+                <li role="none"><button type="button" role="menuitem" data-to="quotidien" (click)="mouvements.saisir({ nature: 'recette' })"><span class="astra-new-icon" data-astra-icon="entree" aria-hidden="true"></span>{{ 'libelle.famille.nouveau.revenu' | texte }}</button></li>
+                <li role="none"><button type="button" role="menuitem" data-to="patrimoine" (click)="mouvements.saisir({ nature: 'versement', payeurId: foyer.moi()?.id ?? '' })"><span class="astra-new-icon" data-astra-icon="membres" aria-hidden="true"></span>{{ 'libelle.famille.nouveau.versement' | texte }}</button></li>
+                <li role="none"><button type="button" role="menuitem" data-to="projets" (click)="nouveauProjet()"><span class="astra-new-icon" data-astra-icon="projets" aria-hidden="true"></span>{{ 'libelle.commun.projet' | texte }}</button></li>
+              }
+            </ul>
+          }
+        </div>
+      }
+    </div></div>
+  </div>
+  <nav class="astra-tabs" [attr.aria-label]="'libelle.famille.cadre.pages' | texte: { rubrique: r.label | texte }">
+    @for (onglet of r.pages; track onglet.slug) {
+      <a [routerLink]="url(onglet.slug)" [class.is-current]="estOuverte(onglet.slug)" [attr.aria-current]="estOuverte(onglet.slug) ? 'page' : null">{{ onglet.label | texte }}</a>
+    }
+  </nav>
+</header>
+
+<div class="astra-body fam-corps">
+  <div class="astra-screen">
+    <famille-lecture [vue]="foyer.relais.vue()" (reprendre)="foyer.relais.rafraichir()" />
+    @if (foyer.relais.vue().donnees; as lu) {
+      @if (!lu.foyer) { <famille-bienvenue /> }
+      @else if (ecran(); as affiche) { <ng-container *ngComponentOutlet="affiche" /> }
+    }
+  </div>
+</div>
+<famille-dialogue />
+@if (!gestes.ouvert()) { <famille-annonce /> }

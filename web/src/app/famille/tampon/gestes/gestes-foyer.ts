@@ -1,0 +1,146 @@
+import { Injectable, inject } from '@angular/core';
+import { texteDuSite } from '../../../core/textes';
+import { FamilleFoyer } from '../famille-foyer';
+import type { Champ, Saisie } from '../famille-formulaire';
+import { FamilleGestes } from '../famille-gestes';
+import type { Cycle, Membre, PartMembre, Poste, Serie } from '../famille-modeles';
+import { groupesAuChoix } from '../famille-textes';
+import { champ, depuisListe, depuisNoms, detacher, enSaisie, enTexte } from './champs';
+
+/** Le foyer, ses membres, ses clés de partage, ses postes et ses échéances régulières. */
+@Injectable({ providedIn: 'root' })
+export class GestesFoyer {
+  private readonly gestes = inject(FamilleGestes);
+  private readonly foyer = inject(FamilleFoyer);
+
+  private readonly nom = champ('nom', 'texte', 'libelle.site.calendar-settings-editor.nom', { requis: true });
+  private readonly membres = () => depuisNoms(this.foyer.membres());
+  private readonly cles = (sauf: string[] = []) => () => depuisListe(this.foyer.liste('familleCle'), ['personnel', ...sauf]);
+
+  configurerFoyer(): void {
+    const f = this.foyer.foyer();
+    if (!f) return;
+    this.gestes.ouvrir({
+      cle: 'foyer', titre: 'libelle.famille.geste.regler-le-foyer', demande: 'CHUB.FAMILLE.FOYER.CONFIGURER', revision: f.revision,
+      champs: [
+        this.nom,
+        champ('ancrage', 'nombre', 'libelle.famille.champ.ancrage', { requis: true, aide: 'libelle.famille.aide.ancrage' }),
+        champ('demarrage', 'date', 'libelle.famille.champ.demarrage', { requis: true }),
+        champ('argentDePoche', 'case', 'libelle.famille.champ.argent-de-poche-active', { aide: 'libelle.famille.aide.argent-de-poche' }),
+      ],
+      valeurs: { nom: f.nom, ancrage: String(f.ancrage), demarrage: f.demarrage, argentDePoche: f.argentDePoche },
+    });
+  }
+
+  private profil(moi: boolean): Champ[] {
+    const complet = this.foyer.droits().configurer;
+    const revenu = champ('revenuMensuel', 'montant', 'libelle.famille.champ.revenu-mensuel', { aide: 'libelle.famille.aide.revenu-mensuel' });
+    if (!complet) return moi ? [this.nom, revenu] : [];
+    return [
+      this.nom,
+      champ('role', 'choix', 'libelle.site.budget-test.role', { requis: true, choix: () => depuisListe(this.foyer.liste('familleRole')) }),
+      champ('vueBudget', 'choix', 'libelle.famille.champ.vue-budget', { requis: true, aide: 'libelle.famille.aide.vue-budget', choix: () => depuisListe(this.foyer.liste('familleVueBudget')), visible: (s) => !['parent_pilote', 'co_pilote'].includes(String(s['role'])) }),
+      champ('contribue', 'case', 'libelle.famille.champ.contribue'),
+      { ...revenu, visible: (s) => s['contribue'] === true },
+      champ('contributionFixe', 'montant', 'libelle.famille.champ.contribution-fixe', { aide: 'libelle.famille.aide.contribution-fixe', visible: (s) => s['contribue'] === true }),
+      champ('argentDePoche', 'montant', 'libelle.famille.champ.argent-de-poche', { visible: () => this.foyer.foyer()?.argentDePoche ?? false }),
+      champ('poidsVote', 'nombre', 'libelle.famille.champ.poids-vote', { requis: true, aide: 'libelle.famille.aide.poids-vote' }),
+    ];
+  }
+
+  inviter(): void {
+    this.gestes.ouvrir({
+      cle: 'inviter', titre: 'libelle.famille.geste.inviter-un-membre', demande: 'CHUB.FAMILLE.MEMBRES.INVITER', champs: this.profil(false), valider: 'libelle.famille.action.creer-l-invitation',
+      message: 'libelle.famille.message.invitation-creee', valeurs: { role: 'membre_contributeur', vueBudget: 'synthese', poidsVote: '1' },
+    });
+  }
+
+  modifierMembre(m: Membre): void {
+    this.gestes.ouvrir({
+      cle: 'membre', titre: 'libelle.famille.geste.modifier-un-membre', sujet: m.nom, demande: 'CHUB.FAMILLE.MEMBRES.MODIFIER', fixe: { id: m.id }, revision: m.revision, champs: this.profil(m.moi),
+      valeurs: {
+        nom: m.nom, role: m.role, vueBudget: m.vueBudget, contribue: m.contribue, poidsVote: String(m.poidsVote),
+        revenuMensuel: enSaisie(m.revenuMensuelCents), contributionFixe: enSaisie(m.contributionFixeCents), argentDePoche: enSaisie(m.argentDePocheCents),
+      },
+    });
+  }
+
+  retirerMembre(m: Membre): void {
+    this.gestes.ouvrir({
+      cle: 'retirer', titre: 'libelle.famille.geste.retirer-un-membre', sujet: m.nom, demande: 'CHUB.FAMILLE.MEMBRES.MODIFIER', fixe: { id: m.id, statut: 'retire' }, revision: m.revision, champs: [],
+      valider: 'libelle.famille.action.retirer-du-foyer', danger: true,
+    });
+  }
+  reinviter(m: Membre): void { void this.gestes.faire('CHUB.FAMILLE.MEMBRES.MODIFIER', { id: m.id, statut: 'invite' }, m.revision, 'libelle.famille.message.invitation-creee'); }
+
+  /** La clé du foyer, ou la règle propre d'un poste ; les pourcentages se donnent membre par membre. */
+  configurerCle(parts: readonly PartMembre[], contributeurs: readonly Membre[], poste?: Poste): void {
+    const f = this.foyer.foyer();
+    if (!f) return;
+    const posteId = poste?.id ?? null;
+    const part = (id: string) => enTexte(parts.find((p) => p.posteId === posteId && p.membreId === id)?.part);
+    this.gestes.ouvrir({
+      cle: 'cle', titre: poste ? 'libelle.famille.geste.regle-du-poste' : 'libelle.famille.geste.cle-du-foyer', sujet: poste?.nom, demande: 'CHUB.FAMILLE.CLES.CONFIGURER',
+      revision: (poste ?? f).revision, complet: true, fixe: poste ? { posteId: poste.id } : {},
+      champs: [
+        champ('cle', 'choix', 'libelle.famille.champ.cle', { requis: !poste, vide: poste ? 'libelle.famille.vide.cle-du-foyer' : undefined, choix: this.cles(poste ? ['montant_fixe'] : []) }),
+        ...contributeurs.map((m) => champ('part:' + m.id, 'nombre', 'libelle.famille.champ.part', { intitule: texteDuSite('libelle.famille.champ.part', { nom: m.nom }), requis: true, visible: (s) => s['cle'] === 'pourcentages' })),
+      ],
+      valeurs: { cle: poste ? poste.regle ?? '' : f.cle, ...Object.fromEntries(contributeurs.map((m) => ['part:' + m.id, part(m.id)])) },
+      composer: (entree) => {
+        const { reste, groupe } = detacher(entree, 'part');
+        return groupe.length ? { ...reste, parts: groupe.map(([membreId, valeur]) => ({ membreId, part: valeur })) } : reste;
+      },
+    });
+  }
+
+  // ---------- postes et échéances régulières ----------
+
+  private readonly plafond = champ('plafond', 'montant', 'libelle.famille.champ.plafond', { aide: 'libelle.famille.aide.plafond' });
+  private readonly groupe = champ('groupe', 'choix', 'libelle.famille.champ.groupe', { requis: true, choix: groupesAuChoix });
+
+  creerPoste(): void {
+    this.gestes.ouvrir({
+      cle: 'poste', titre: 'libelle.famille.geste.ajouter-un-poste', demande: 'CHUB.FAMILLE.POSTES.CREER', valeurs: { sens: 'depense', groupe: 'autre' },
+      champs: [this.nom, champ('sens', 'choix', 'libelle.famille.champ.sens', { requis: true, choix: () => depuisListe(this.foyer.liste('familleSens')) }), this.groupe,
+        ...(this.foyer.droits().configurer ? [{ ...this.plafond, visible: (s: Saisie) => s['sens'] === 'depense' }] : [])],
+    });
+  }
+  modifierPoste(p: Poste): void {
+    this.gestes.ouvrir({
+      cle: 'poste', titre: 'libelle.famille.geste.modifier-un-poste', sujet: p.nom, demande: 'CHUB.FAMILLE.POSTES.MODIFIER', fixe: { id: p.id }, revision: p.revision,
+      champs: [this.nom, this.groupe, ...(p.sens === 'depense' && this.foyer.droits().configurer ? [this.plafond] : []), champ('archive', 'case', 'libelle.famille.champ.archive', { aide: 'libelle.famille.aide.archive' })],
+      valeurs: { nom: p.nom, groupe: p.groupe, plafond: enSaisie(p.plafondCents), archive: p.archive },
+    });
+  }
+
+  private champsDeSerie(postes: readonly Poste[]): Champ[] {
+    return [
+      champ('libelle', 'texte', 'libelle.commun.libelle', { requis: true }),
+      champ('montant', 'montant', 'libelle.commun.montant', { requis: true }),
+      champ('posteId', 'choix', 'libelle.famille.champ.poste', { requis: true, choix: () => depuisNoms(postes.filter((p) => !p.archive)) }),
+      champ('cadence', 'choix', 'libelle.famille.champ.cadence', { requis: true, choix: () => depuisListe(this.foyer.liste('familleCadence')) }),
+      champ('debut', 'date', 'libelle.famille.champ.premiere-date', { requis: true }),
+      champ('fin', 'date', 'libelle.famille.champ.derniere-date'),
+      champ('payeurId', 'choix', 'libelle.famille.champ.payeur', { vide: 'libelle.famille.vide.pot-commun', choix: this.membres }),
+      champ('membreId', 'choix', 'libelle.famille.champ.membre-concerne', { vide: 'libelle.famille.vide.tout-le-foyer', choix: this.membres }),
+    ];
+  }
+  creerSerie(postes: readonly Poste[], cycle: Cycle): void {
+    this.gestes.ouvrir({
+      cle: 'serie', titre: 'libelle.famille.geste.ajouter-une-echeance-reguliere', demande: 'CHUB.FAMILLE.SERIES.CREER', champs: this.champsDeSerie(postes), valeurs: { cadence: 'monthly', debut: cycle.debut },
+    });
+  }
+  modifierSerie(s: Serie, postes: readonly Poste[]): void {
+    this.gestes.ouvrir({
+      cle: 'serie', titre: 'libelle.famille.geste.modifier-une-echeance-reguliere', sujet: s.libelle, demande: 'CHUB.FAMILLE.SERIES.MODIFIER', fixe: { id: s.id }, revision: s.revision, champs: this.champsDeSerie(postes),
+      valeurs: { libelle: s.libelle, montant: enSaisie(s.montantCents), posteId: enTexte(s.posteId), cadence: s.cadence, debut: s.debut, fin: enTexte(s.fin), payeurId: enTexte(s.payeurId), membreId: enTexte(s.membreId) },
+    });
+  }
+  arreterSerie(s: Serie, cycle: Cycle): void {
+    this.gestes.ouvrir({
+      cle: 'arreter', titre: 'libelle.famille.geste.arreter-une-echeance', sujet: s.libelle, demande: 'CHUB.FAMILLE.SERIES.ARRETER', fixe: { id: s.id }, revision: s.revision, complet: true,
+      champs: [champ('fin', 'date', 'libelle.famille.champ.derniere-date', { requis: true, aide: 'libelle.famille.aide.arret' })], valeurs: { fin: cycle.fin }, valider: 'libelle.famille.action.arreter',
+    });
+  }
+}

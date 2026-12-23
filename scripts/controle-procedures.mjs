@@ -17,7 +17,7 @@ const MOTEUR_SQL_DIR = path.join(here, '..', 'base-de-donnees', 'moteur');
 const SITE_DIR = path.join(here, '..', 'api', 'src');
 export const CEILING_PATH = path.join(here, 'controle-procedures-plafond.json');
 /** Préfixes de section admis. */
-export const SECTIONS = ['MQ', 'MP', 'MB', 'PT', 'CL', 'FN', 'REG', 'SY', 'PARAM'];
+export const SECTIONS = ['MQ', 'MP', 'MB', 'PT', 'CL', 'FN', 'FB', 'REG', 'SY', 'PARAM'];
 /** Préfixe de sorte de chaque objet (section métier et moteur M_). */
 export const SORTES = { VIEW: ['VIEW'], FUNCTION: ['FUNC'], PROCEDURE: ['PROC'], TRIGGER: ['TRIG_PRE', 'TRIG_AFT', 'TRIG_UPD'] };
 const SORTES_MOTEUR = { VIEW: ['M_VIEW', 'M_EXT'], FUNCTION: ['M_FUNC', 'M_EXT'], PROCEDURE: ['M_PROC'], TRIGGER: ['M_TRIG'] };

@@ -1,4 +1,4 @@
-// Photo exécutable des champs des 218 demandes CHUB : pour chacune, les champs envoyés et les champs reçus, avec leur
+// Photo exécutable des champs de toutes les demandes CHUB : pour chacune, les champs envoyés et les champs reçus, avec leur
 // type. Elle prolonge le scénario des écritures (ecritures-contrat.mjs) jusqu'à appeler TOUTES les demandes du
 // catalogue sur une base d'essai jetable, à une date fixe. Une demande que le scénario n'appelle pas est une erreur :
 // ajouter une demande au catalogue oblige à l'exercer ici.
@@ -11,6 +11,7 @@ import { join } from 'node:path';
 import { apiWriteContracts } from './ecritures-contrat.mjs';
 import { CHUB_CATALOGUE } from '../src/produit/chub-catalogue.mjs';
 import { occurrenceKey } from '../src/modules/budget/recurrence.mjs';
+import { scenarioFamille } from './champs-chub-famille.mjs';
 import { createChubClient } from '../src/moteur/m_services/m_chub_client.mjs';
 
 /** Jour du scénario : fixe, pour que la photo ne dépende pas du jour où elle est prise. */
@@ -98,7 +99,7 @@ function avecFiltresSuivis(query, noter, faire) {
 }
 
 /**
- * Prend la photo : `{ ecritures, champs }`, les contrats d'écriture et les champs des 218 demandes en un seul passage.
+ * Prend la photo : `{ ecritures, champs }`, les contrats d'écriture et les champs de toutes les demandes en un seul passage.
  * `essayer(méthode, adresse, corps, appeler)` (facultatif) passe avant chaque appel du scénario, pour essayer des variantes
  * de la même demande sans rien enregistrer (`_fault` interrompt l'écriture après les contrôles).
  */
@@ -309,6 +310,15 @@ async function suiteDuScenario({ socle, base, cookie, userId, memberId, projectI
   await demander('CHUB.INTERFACE.REINITIALISER', { expectedRevision: configuree.parameter.revision, note: 'Photo' });
 
   await applicationAutonome({ appeler, requestKey, projectId, aaApp });
+
+  // Budget Famille : le foyer du compte principal, rejoint par le second.
+  const { cookie: cookieInvite } = await call(base, 'POST', '/api/auth/login', { email: 'membre@example.test', password: 'PasswordMembre123!' });
+  const parler = (qui) => async (methode, adresse, corps) => {
+    const r = await call(base, methode, adresse, corps, qui);
+    if (r.status >= 400) throw new Error(`Photo des champs CHUB : ${methode} ${adresse} en échec (HTTP ${r.status}) : ${JSON.stringify(r.body)}`);
+    return r.body;
+  };
+  await scenarioFamille({ parler, cookie, cookieInvite, requestKey });
   await lectures();
 }
 
@@ -371,7 +381,7 @@ async function lireTout({ appeler, base, cookie, etat, noter, userId, projectId,
     '/api/aa/:app/:collection/:id': [`/api/aa/${aaApp}/refThemes/${aa.id}`],
   };
   for (const e of CHUB_CATALOGUE) {
-    if (e.methode !== 'GET' || e.transport === 'flux') continue;
+    if (e.methode !== 'GET' || e.transport === 'flux' || e.acteur === 'famille') continue; // Budget Famille a son propre scénario
     for (const variante of avecFiltres[e.route] ?? ['']) await appeler('GET', variante.startsWith('/') ? variante : e.route + variante);
   }
 
