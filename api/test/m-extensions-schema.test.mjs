@@ -55,6 +55,11 @@ test('M_EXT_ · compilateur génère les vues vides typées, assemble les branch
   assert.match(ok.sql, /SELECT \* FROM "T_src"/);
   assert.match(ok.sql, /CREATE OR REPLACE VIEW "M_EXT_1_flux"/);
 
+  // Une colonne facultative du contrat (`partage`) : complétée quand la branche ne la fournit pas, laissée telle quelle sinon.
+  const branche = (sql) => m_compilerExtensionsSql([{ bus: 'M_EXT_0_series', sql }], new Set()).sql;
+  assert.match(branche('SELECT s.user_id FROM "T_src" s'), /b\."origin_table", false::boolean AS "partage" FROM \(\nSELECT s\.user_id FROM "T_src" s\n\) b/);
+  assert.match(branche('SELECT s.user_id, s.shared AS partage FROM "T_src" s'), /AS\nSELECT s\.user_id, s\.shared AS partage FROM "T_src" s;/);
+
   // Violation DAG : étage 1 référence étage 2 -> refusé !
   assert.throws(() => m_compilerExtensionsSql([
     { nom: 'M_EXT_1_flux', sql: 'CREATE OR REPLACE VIEW "M_EXT_1_flux" AS SELECT * FROM "M_EXT_2_enveloppes"' },

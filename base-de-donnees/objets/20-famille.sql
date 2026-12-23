@@ -31,7 +31,7 @@ CALL "M_PROC_declarer_traitement"('FUNC_FB_lots', 'profil text, jour date',
          x.regle, x.engage,
          CASE WHEN x.clos THEN 0 ELSE (@formule(famille.nonRegle | budget => l."montantCents", regle => x.regle))::bigint END,
          CASE WHEN x.clos THEN 0 ELSE (@formule(famille.libreDuLot | budget => l."montantCents", regle => x.regle, engage => x.engage))::bigint END,
-         (@formule(partage.depassement | limite => l."montantCents", total => x.regle + x.engage))::bigint
+         (@formule(budget.depassementPaye | plafond => l."montantCents", paye => x.regle + x.engage))::bigint
   FROM "FB_lots" l
   JOIN "FB_projets" p ON (p.user_id, p.id) = (profil, l."projetId")
   LEFT JOIN flux f ON f.lot = l.id
@@ -107,7 +107,7 @@ CALL "M_PROC_declarer_traitement"('FUNC_FB_projets', 'profil text, jour date',
   SELECT c.id, s.enveloppe, c.accorde, c.demande, c.reserve, c.hors_lot, c.regle, c.engage,
          (@formule(famille.nonRegle | budget => s.enveloppe, regle => c.regle))::bigint,
          CASE WHEN c.libere THEN 0 ELSE (@formule(famille.disponible | enveloppe => s.enveloppe, reserve => c.reserve, horsLot => c.hors_lot))::bigint END,
-         CASE WHEN c.libere THEN 0 ELSE (@formule(partage.depassement | limite => s.enveloppe, total => greatest(c.reserve + c.hors_lot, c.regle + c.engage)))::bigint END,
+         CASE WHEN c.libere THEN 0 ELSE (@formule(budget.depassementPaye | plafond => s.enveloppe, paye => greatest(c.reserve + c.hors_lot, c.regle + c.engage)))::bigint END,
          c.cycle, c.patrimoine, c.cagnotte, CASE WHEN c.libere THEN 0 
               ELSE (@formule(famille.resteDeLaSource | prevu => c.env_cycle + c.accorde, regle => c.cycle))::bigint END,
          CASE WHEN c.libere THEN 0 ELSE (@formule(famille.resteDeLaSource | prevu => c.env_patrimoine, regle => c.patrimoine))::bigint END, c.verse, c.verse - c.cagnotte,
@@ -176,7 +176,7 @@ CALL "M_PROC_declarer_traitement"('FUNC_FB_options', 'profil text, jour date',
          ARRAY(SELECT t."membreId" FROM "FUNC_FB_votants"(profil) t
                WHERE t."sujetId" = o.sujet AND NOT EXISTS (SELECT 1 FROM "FB_avis" x WHERE (x.user_id, x."optionId", x."membreId") = (profil, o.id, t."membreId") AND x.position IS NOT NULL)
                ORDER BY t."membreId"),
-         (@formule(partage.depassement | limite => l."montantCents", total => o.cout))::bigint,
+         (@formule(budget.depassementPaye | plafond => l."montantCents", paye => o.cout))::bigint,
          (@formule(famille.resteApresOption | disponible => p."disponibleCents", reserve => coalesce(l."reserveCents", 0), cout => coalesce(o.cout, 0)))::bigint
   FROM options o
   LEFT JOIN voix v ON v.id = o.id

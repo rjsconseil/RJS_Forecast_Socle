@@ -29,24 +29,25 @@ export function cycleFields(
   };
 }
 
+/** Le cadre d'un cycle ne change plus dès qu'une de ses périodes est close ; une application peut dire ce refus avec ses mots. */
 export function assertCycleChange(
   current,
   next,
   closures,
   field = 'anchorDay',
+  message = 'Des périodes sont déjà closes : le jour d’ancrage et la date de début sont figés [P].',
 ) {
   if (
     closures.length &&
     (next.anchorDay !== current.anchorDay ||
       next.startDate !== current.startDate)
   ) {
-    fail(
-      'FORBIDDEN_BY_RULE',
-      'Des périodes sont déjà closes : le jour d’ancrage et la date de début sont figés [P].',
-      { field },
-    );
+    fail('FORBIDDEN_BY_RULE', message, { field });
   }
 }
+
+/** La clôture dont la période contient ce jour, ou `null` : plus rien ne s'écrit dans une période close. */
+export const periodeClose = (closures, jour) => closures.find((c) => jour >= c.periodStart && jour <= c.periodEnd) ?? null;
 
 /**
  * Vérifie qu'aucune date de `dates` ne tombe dans une période close (`closures`).
@@ -60,12 +61,7 @@ export function assertOpenDates({
   subjectLabel = 'opération refusée',
 }) {
   for (const c of closures) {
-    const d = dates.find(
-      (x) =>
-        x >= c.periodStart &&
-        x <= c.periodEnd &&
-        (!sinceDate || x >= sinceDate),
-    );
+    const d = dates.find((x) => periodeClose([c], x) && (!sinceDate || x >= sinceDate));
     if (d) {
       fail(
         'PERIOD_CLOSED',
@@ -76,21 +72,21 @@ export function assertOpenDates({
   }
 }
 
-export function assertClosable(period, firstOpen) {
-  if (period.status === STATUTS_BILAN.closed)
-    fail('UNIQUENESS_VIOLATION', 'Cette période est déjà close.', {
-      periodKey: period.key,
-      closureId: period.closureId,
-    });
-  if (period.status !== STATUTS_BILAN.ended)
-    fail('FORBIDDEN_BY_RULE', 'Seule une période terminée peut être close.', {
-      periodKey: period.key,
-      end: period.end,
-    });
-  if (firstOpen.key !== period.key)
-    fail(
-      'FORBIDDEN_BY_RULE',
-      `Les périodes se clôturent dans l'ordre : clôturer d'abord ${firstOpen.label} [P].`,
-      { periodKey: firstOpen.key },
-    );
+/** Ce que dit un refus de clôture ; une application peut le dire avec ses mots. */
+const REFUS_DE_CLOTURE = Object.freeze({
+  close: (period) => fail('UNIQUENESS_VIOLATION', 'Cette période est déjà close.', { periodKey: period.key, closureId: period.closureId }),
+  enCours: (period) => fail('FORBIDDEN_BY_RULE', 'Seule une période terminée peut être close.', { periodKey: period.key, end: period.end }),
+  avant: (_period, firstOpen) => fail('FORBIDDEN_BY_RULE', `Les périodes se clôturent dans l'ordre : clôturer d'abord ${firstOpen.label} [P].`, { periodKey: firstOpen.key }),
+});
+
+/** Une période se clôture une seule fois, une fois terminée, et après toutes celles qui la précèdent. */
+export function assertClosable(period, firstOpen, refus = REFUS_DE_CLOTURE) {
+  if (period.status === STATUTS_BILAN.closed) refus.close(period);
+  if (period.status !== STATUTS_BILAN.ended) refus.enCours(period);
+  if (firstOpen.key !== period.key) refus.avant(period, firstOpen);
+}
+
+/** Le montant que la personne a confirmé est encore celui que la base calcule ; sinon `perime` refuse et rien ne s'écrit. */
+export function exigerRelecture(confirme, calcule, perime) {
+  if (confirme !== undefined && confirme !== calcule) perime();
 }

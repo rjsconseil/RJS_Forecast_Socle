@@ -30,7 +30,7 @@ export const FAMILLES = [
   ['technique', /^modules\/(administration|users)\//],
   ['financement', /^modules\/(financement\/|budget\/funding)/],
   ['budget', /^modules\/budget\//],
-  ['cycle', /^modules\/(cycle\/|bpm\/(closing|bilans|meteo|cycle-state|cycle-ids|parcours|composition))/],
+  ['cycle', /^modules\/(cycle\/|bpm\/(closing|bilans|meteo|cycle-state|parcours|composition))/],
   // Le calendrier est un module d'affichage des flux (Roosevelt, 18/12) : hors du programme, compté à part.
   ['affichage', /^modules\/calendar\//],
   ['patrimoine', /^modules\/patrimoine\//],

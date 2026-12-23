@@ -30,7 +30,8 @@ RETURNS SETOF date LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $$
 
 -- Étage 1 DAG (`M_EXT_1_flux`, consomme uniquement `M_EXT_0_mouvements` + `M_EXT_0_series`) :
 -- Flux temporel unifié (mouvements effectifs + occurrences projetées non matérialisées) pour un profil et une fenêtre.
-CREATE OR REPLACE FUNCTION "M_EXT_1_flux"(profil text, debut date, jusqua date, aujourdhui date)
+-- `partages` choisit les lignes d'une personne (par défaut) ou celles d'un budget tenu à plusieurs dans le même compte.
+CREATE OR REPLACE FUNCTION "M_EXT_1_flux"(profil text, debut date, jusqua date, aujourdhui date, partages boolean DEFAULT false)
 RETURNS TABLE (
   id text,
   sorte text,
@@ -58,14 +59,14 @@ RETURNS TABLE (
          m.date_imputation, m.regle, m.source_financement, m.poste_ref, m.gain_independant,
          (NOT coalesce(m.regle, false) AND m.date_prevue < aujourdhui), m.origin_table
   FROM "M_EXT_0_mouvements" m
-  WHERE m.user_id = profil AND coalesce(m.compte, false) AND "M_FUNC_dans_periode"(m.date_prevue, debut, jusqua)
+  WHERE m.user_id = profil AND (m.partage IS TRUE) = partages AND coalesce(m.compte, false) AND "M_FUNC_dans_periode"(m.date_prevue, debut, jusqua)
   UNION ALL
   SELECT s.id || '@' || to_char(d.jour, 'YYYY-MM-DD'), 'occurrence'::text, NULL::text, s.id, d.jour,
          s.conteneur_id, s.element_id, s.sens, s.libelle, d.jour, s.montant, NULL::date, NULL::bigint,
          NULL::date, false, s.source_financement, s.poste_ref, false, (d.jour < aujourdhui), s.origin_table
   FROM "M_EXT_0_series" s
   CROSS JOIN LATERAL "M_FUNC_occurrences"(s.date_debut, s.cadence, s.date_fin, debut, jusqua) AS d(jour)
-  WHERE s.user_id = profil AND s.annulee IS NULL
+  WHERE s.user_id = profil AND (s.partage IS TRUE) = partages AND s.annulee IS NULL
     AND NOT EXISTS (
       SELECT 1 FROM "M_EXT_0_mouvements" m
       WHERE m.user_id = s.user_id AND m.serie_id = s.id AND m.occurrence_date = d.jour

@@ -5,7 +5,7 @@ import { fail } from '../../moteur/m_erreurs.mjs';
 import { text } from '../../moteur/m_validation.mjs';
 import { CADENCE_LABEL } from './recurrence.mjs';
 import { costCenterRefOf, STD } from './lines.mjs';
-import { capsMapOf } from './structure.mjs';
+import { capsMapOf } from './plafonds.mjs';
 import { listeSysteme } from '../../moteur/m_reglages/m_listes_systeme.mjs';
 import { codesDe, ETATS, PREDICATS_ETATS } from '../../../../shared/produit/etats.mjs';
 

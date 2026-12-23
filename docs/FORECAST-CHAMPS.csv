@@ -470,19 +470,6 @@ MB_budget_closure_dues,collection,BASE TABLE,7,dueCents,bigint,dueCents
 MB_budget_closure_dues,collection,BASE TABLE,8,dueRealizedCents,bigint,dueRealizedCents
 MB_budget_closure_dues,collection,BASE TABLE,9,createdAt,timestamptz,createdAt
 MB_budget_closure_dues,collection,BASE TABLE,10,updatedAt,timestamptz,updatedAt
-MB_budget_closures,collection,BASE TABLE,1,id,text,id
-MB_budget_closures,collection,BASE TABLE,2,user_id,text,userId
-MB_budget_closures,collection,BASE TABLE,3,revision,bigint,revision
-MB_budget_closures,collection,BASE TABLE,4,ord,bigint,
-MB_budget_closures,collection,BASE TABLE,5,budgetId,text,budgetId
-MB_budget_closures,collection,BASE TABLE,6,periodKey,text,periodKey
-MB_budget_closures,collection,BASE TABLE,7,startDate,date,startDate
-MB_budget_closures,collection,BASE TABLE,8,endDate,date,endDate
-MB_budget_closures,collection,BASE TABLE,9,resultCents,bigint,resultCents
-MB_budget_closures,collection,BASE TABLE,10,note,text,note
-MB_budget_closures,collection,BASE TABLE,11,authorId,text,authorId
-MB_budget_closures,collection,BASE TABLE,12,createdAt,timestamptz,createdAt
-MB_budget_closures,collection,BASE TABLE,13,updatedAt,timestamptz,updatedAt
 MB_budget_participants,collection,BASE TABLE,1,id,text,id
 MB_budget_participants,collection,BASE TABLE,2,user_id,text,userId
 MB_budget_participants,collection,BASE TABLE,3,revision,bigint,revision
@@ -524,11 +511,9 @@ MB_budgets,collection,BASE TABLE,13,surplusTargetCents,bigint,surplusTargetCents
 MB_budgets,collection,BASE TABLE,14,surplusPeriods,integer,surplusPeriods
 MB_budgets,collection,BASE TABLE,15,surplusStartKey,text,surplusStartKey
 MB_budgets,collection,BASE TABLE,16,shared,boolean,shared
-MB_budgets,collection,BASE TABLE,17,anchorDay,integer,anchorDay
-MB_budgets,collection,BASE TABLE,18,startDate,date,startDate
-MB_budgets,collection,BASE TABLE,19,sharingRule,text,sharingRule
-MB_budgets,collection,BASE TABLE,20,pocketMoney,boolean,pocketMoney
-MB_budgets,collection,BASE TABLE,21,currency,text,currency
+MB_budgets,collection,BASE TABLE,17,sharingRule,text,sharingRule
+MB_budgets,collection,BASE TABLE,18,pocketMoney,boolean,pocketMoney
+MB_budgets,collection,BASE TABLE,19,currency,text,currency
 MB_charge_categories,collection,BASE TABLE,1,id,text,id
 MB_charge_categories,collection,BASE TABLE,2,user_id,text,userId
 MB_charge_categories,collection,BASE TABLE,3,revision,bigint,revision
@@ -554,13 +539,12 @@ MB_cost_centers,collection,BASE TABLE,8,direction,text,direction
 MB_cost_centers,collection,BASE TABLE,9,archived,boolean,archived
 MB_cost_centers,collection,BASE TABLE,10,budgetId,text,budgetId
 MB_cost_centers,collection,BASE TABLE,11,name,text,name
-MB_cost_centers,collection,BASE TABLE,12,capCents,bigint,capCents
-MB_cost_centers,collection,BASE TABLE,13,essential,boolean,essential
-MB_cost_centers,collection,BASE TABLE,14,order,integer,order
-MB_cost_centers,collection,BASE TABLE,15,shared,boolean,shared
-MB_cost_centers,collection,BASE TABLE,16,group,text,group
-MB_cost_centers,collection,BASE TABLE,17,standard,boolean,standard
-MB_cost_centers,collection,BASE TABLE,18,sharingRule,text,sharingRule
+MB_cost_centers,collection,BASE TABLE,12,essential,boolean,essential
+MB_cost_centers,collection,BASE TABLE,13,order,integer,order
+MB_cost_centers,collection,BASE TABLE,14,shared,boolean,shared
+MB_cost_centers,collection,BASE TABLE,15,group,text,group
+MB_cost_centers,collection,BASE TABLE,16,standard,boolean,standard
+MB_cost_centers,collection,BASE TABLE,17,sharingRule,text,sharingRule
 MB_operation_attachments,collection,BASE TABLE,1,id,text,id
 MB_operation_attachments,collection,BASE TABLE,2,user_id,text,userId
 MB_operation_attachments,collection,BASE TABLE,3,revision,bigint,revision
@@ -683,9 +667,8 @@ MQ_operations,collection,BASE TABLE,44,authorId,text,authorId
 MQ_operations,collection,BASE TABLE,45,sharingRule,text,sharingRule
 MQ_operations,collection,BASE TABLE,46,private,boolean,private
 MQ_operations,collection,BASE TABLE,47,skipped,boolean,skipped
-MQ_operations,collection,BASE TABLE,48,paymentSource,text,paymentSource
-MQ_operations,collection,BASE TABLE,49,projectRef,text,projectRef
-MQ_operations,collection,BASE TABLE,50,lineRef,text,lineRef
+MQ_operations,collection,BASE TABLE,48,projectRef,text,projectRef
+MQ_operations,collection,BASE TABLE,49,lineRef,text,lineRef
 M_budget_caps,collection,BASE TABLE,1,id,text,id
 M_budget_caps,collection,BASE TABLE,2,user_id,text,userId
 M_budget_caps,collection,BASE TABLE,3,revision,bigint,revision
@@ -744,6 +727,9 @@ M_closures,collection,BASE TABLE,21,receivedCents,bigint,receivedCents
 M_closures,collection,BASE TABLE,22,spentCents,bigint,spentCents
 M_closures,collection,BASE TABLE,23,deferredCount,integer,deferredCount
 M_closures,collection,BASE TABLE,24,sourceOperationIds,text[],sourceOperationIds
+M_closures,collection,BASE TABLE,25,shared,boolean,shared
+M_closures,collection,BASE TABLE,26,note,text,note
+M_closures,collection,BASE TABLE,27,authorId,text,authorId
 M_cycle_links,collection,BASE TABLE,1,id,text,id
 M_cycle_links,collection,BASE TABLE,2,user_id,text,userId
 M_cycle_links,collection,BASE TABLE,3,revision,bigint,revision
@@ -755,6 +741,7 @@ M_cycle_links,collection,BASE TABLE,8,frequency,text,frequency
 M_cycle_links,collection,BASE TABLE,9,anchorDay,integer,anchorDay
 M_cycle_links,collection,BASE TABLE,10,startDate,date,startDate
 M_cycle_links,collection,BASE TABLE,11,state,text,state
+M_cycle_links,collection,BASE TABLE,12,shared,boolean,shared
 M_cycles,collection,BASE TABLE,1,id,text,id
 M_cycles,collection,BASE TABLE,2,user_id,text,userId
 M_cycles,collection,BASE TABLE,3,revision,bigint,revision
@@ -1703,6 +1690,7 @@ M_EXT_0_mouvements,vue,VIEW,18,serie_id,text,
 M_EXT_0_mouvements,vue,VIEW,19,occurrence_date,date,
 M_EXT_0_mouvements,vue,VIEW,20,gain_independant,boolean,
 M_EXT_0_mouvements,vue,VIEW,21,origin_table,text,
+M_EXT_0_mouvements,vue,VIEW,22,partage,boolean,
 M_EXT_0_points,vue,VIEW,1,user_id,text,
 M_EXT_0_points,vue,VIEW,2,lien_id,text,
 M_EXT_0_points,vue,VIEW,3,periode_cle,text,
@@ -1729,6 +1717,7 @@ M_EXT_0_series,vue,VIEW,12,source_financement,text,
 M_EXT_0_series,vue,VIEW,13,poste_ref,text,
 M_EXT_0_series,vue,VIEW,14,libelle,text,
 M_EXT_0_series,vue,VIEW,15,origin_table,text,
+M_EXT_0_series,vue,VIEW,16,partage,boolean,
 M_EXT_0_taxonomie,vue,VIEW,1,user_id,text,
 M_EXT_0_taxonomie,vue,VIEW,2,ref,text,
 M_EXT_0_taxonomie,vue,VIEW,3,cle,text,

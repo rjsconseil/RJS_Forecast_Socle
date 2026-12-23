@@ -288,6 +288,7 @@ DEALLOCATE test_proc;
 ### 7.2. Ajouter un piston SQL `M_EXT_0_*` dans un module
 1. Déclarer l'entrée dans `M_EXT_sql: [{ bus: 'M_EXT_0_...', tablesRequises: [...], sql: '...' }]` du module.
 2. Respecter strictement la signature typée de `M_EXT_C_contratsEtage0` ([m_extensions_sql.mjs](../../base-de-donnees/moteur/m_extensions_sql.mjs)).
+   Une colonne qui y porte une valeur par défaut (`partage`, `false`) est facultative : la branche qui ne la fournit pas la reçoit.
 3. Ne jamais appeler d'objet SQL défini dans `organesSql` (`m_temps.sql`, `m_enveloppes.sql`…) depuis une branche d'étage 0
    (les vues `M_EXT_0_*` sont compilées juste après `m_noyau.sql` et avant `organesSql`).
 
@@ -314,7 +315,7 @@ DEALLOCATE test_proc;
 Pour intégrer le moteur Ferrari V3 (`M_ENGINE_VERSION = '3.0.0'`) dans un projet tiers :
 1. Copier uniquement les 3 dossiers `base-de-donnees/moteur/`, `shared/moteur/` et `api/src/moteur/` (dépendance npm unique : `pg`).
 2. Installer le schéma PostgreSQL vierge via `m_installerAutonome` ([m_autonome.mjs](../../base-de-donnees/moteur/m_autonome.mjs)) :
-   les organes SQL (`m_primitives`, `m_temps`, `m_enveloppes`, `m_cycles_clotures`, `m_plafonds`) s'activent automatiquement
+   les organes SQL (`m_primitives`, `m_temps`, `m_enveloppes`, `m_cycles`, `m_cycles_clotures`, `m_plafonds`) s'activent automatiquement
    selon les tables `M_*` déclarées dans vos modules `M_EXT_C_schema`.
 3. Importer le moteur depuis son point d'entrée officiel [m_manifeste_moteur.mjs](../../api/src/moteur/m_manifeste_moteur.mjs)
    (`m_creerMoteur`, `createHttpHandler`, `M_EXT_L_*`, `M_EXT_T_*`).

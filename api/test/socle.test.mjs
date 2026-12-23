@@ -462,8 +462,8 @@ test('Object Management : inventaire par niveau, inspection d’un objet et rela
   assert.deepEqual(levelOf('patrimoine'), [2]);
   assert.deepEqual(levelOf('capitalization'), [2]);
   assert.deepEqual(levelOf('bpmComposition'), [3]);
-  assert.deepEqual(levelOf('closure'), [3]);
-  assert.equal(inv.find((r) => r.kind === 'closure').levelLabel, 'Niveau 3 · Application');
+  assert.deepEqual(levelOf('closure'), [2]);
+  assert.equal(inv.find((r) => r.kind === 'closure').levelLabel, inv.find((r) => r.kind === 'budget').levelLabel);
   const scoped = socle.inspector.inventory(socle.state, { scope: bundle.userId });
   assert.ok(scoped.length > 0 && scoped.every((r) => r.userId === bundle.userId));
   assert.ok(scoped.length < inv.length);

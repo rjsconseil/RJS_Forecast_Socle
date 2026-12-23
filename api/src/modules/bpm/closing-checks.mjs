@@ -78,13 +78,13 @@ export function closingChecks(s, t) {
     more: surplus(open.length),
   });
 
-  // 2. Données intègres : aucun contrôle du socle en échec sur un objet de ce user.
+  // 2. Données intègres : aucun contrôle du socle en échec sur un objet de ce user (un budget tenu à plusieurs a sa propre clôture).
   let broken = [];
   let unavailable = false;
   const objectOf = (id) => {
     for (const col of ['operations', 'recurrences', 'budgets', 'budgetCaps', 'envelopes', 'envelopeOverruns', 'envelopeRequests', 'envelopeReturns', 'lifeGoals', 'patrimoines', 'cycleLinks', 'closures', 'closingDecisions', 'capitalizations', 'bpmCompositions', 'coreProjects', 'tasks']) {
       const o = state[col]?.[id];
-      if (o) return o.userId === userId ? o : null;
+      if (o) return o.userId === userId && !o.shared ? o : null;
     }
     return null;
   };

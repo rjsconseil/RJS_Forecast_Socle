@@ -6,17 +6,22 @@ import { existe } from './introspection.mjs';
 import { q } from '../../../api/src/moteur/m_stockage/m_tables_noms.mjs';
 
 /** L'identifiant repris d'une ligne : même numéro, préfixe de sa nouvelle nature. */
-const PREFIXES = { bud: 'fof', bpa: 'fme', cc: 'fpo', bps: 'fpa', rec: 'fse', op: 'fmo', opa: 'fpi', cap: 'fep', obj: 'fob', bcl: 'fph', bcd: 'fpl' };
+const PREFIXES = { bud: 'fof', bpa: 'fme', cc: 'fpo', bps: 'fpa', rec: 'fse', op: 'fmo', opa: 'fpi', cap: 'fep', obj: 'fob', clo: 'fph', bcd: 'fpl' };
 const repris = (vers, expression) => `regexp_replace(${expression}, '^${PREFIXES[vers]}_', '${vers}_')`;
 const membre = (colonne) => repris('bpa', `a.${q(colonne)}`);
 const FOYER = `(SELECT ${repris('bud', 'f.id')} FROM "FB_foyers" f WHERE f.user_id = a.user_id)`;
+/** Le cadre des cycles du foyer et le plafond d'un poste portent le numéro de ce qu'ils règlent. */
+const CADRE = `(SELECT regexp_replace(f.id, '^fof_', 'cyc_') FROM "FB_foyers" f WHERE f.user_id = a.user_id)`;
 const PATRIMOINE = `(SELECT regexp_replace(f.id, '^fof_', 'pat_') FROM "FB_foyers" f WHERE f.user_id = a.user_id)`;
 const SENS = (recette) => `CASE WHEN ${recette} THEN 'income' ELSE 'charge' END`;
 
 /** Chaque reprise : la table d'arrivée, celle de départ, l'identifiant et la valeur de chaque colonne. */
 const REPRISES = [
   { vers: 'MB_budgets', de: 'FB_foyers', id: repris('bud', 'a.id'), valeurs: {
-    shared: 'true', role: `'shared'`, name: 'a.nom', currency: 'a.devise', anchorDay: 'a.ancrage', startDate: 'a.demarrage', sharingRule: 'a.cle', pocketMoney: 'a."argentDePoche"',
+    shared: 'true', role: `'shared'`, name: 'a.nom', currency: 'a.devise', sharingRule: 'a.cle', pocketMoney: 'a."argentDePoche"',
+  } },
+  { vers: 'M_cycle_links', de: 'FB_foyers', id: `regexp_replace(a.id, '^fof_', 'cyc_')`, valeurs: {
+    shared: 'true', budgetId: repris('bud', 'a.id'), frequency: `'monthly'`, anchorDay: 'a.ancrage', startDate: 'a.demarrage', state: `'active'`,
   } },
   { vers: 'PT_patrimoines', de: 'FB_foyers', id: `regexp_replace(a.id, '^fof_', 'pat_')`, valeurs: {
     shared: 'true', label: `'Épargne partagée'`, principalBudgetId: repris('bud', 'a.id'),
@@ -27,8 +32,11 @@ const REPRISES = [
   } },
   { vers: 'FB_membres', de: 'FB_membres', id: 'a.id', valeurs: { participantId: repris('bpa', 'a.id'), role: 'a.role', vueBudget: 'a."vueBudget"', poidsVote: 'a."poidsVote"' } },
   { vers: 'MB_cost_centers', de: 'FB_postes', id: repris('cc', 'a.id'), valeurs: {
-    shared: 'true', budgetId: FOYER, label: 'a.nom', direction: SENS(`a.sens = 'recette'`), group: 'a.groupe', standard: 'a.standard', capCents: 'a."plafondCents"',
+    shared: 'true', budgetId: FOYER, label: 'a.nom', direction: SENS(`a.sens = 'recette'`), group: 'a.groupe', standard: 'a.standard',
     sharingRule: 'a.regle', archived: 'a.archive', order: 'a.ordre',
+  } },
+  { vers: 'M_budget_caps', de: 'FB_postes', id: `regexp_replace(a.id, '^fpo_', 'bcap_')`, filtre: 'a."plafondCents" IS NOT NULL', valeurs: {
+    budgetId: FOYER, costCenterRef: repris('cc', 'a.id'), capCents: 'a."plafondCents"', state: `'active'`,
   } },
   { vers: 'MB_budget_shares', de: 'FB_parts', id: repris('bps', 'a.id'), valeurs: {
     budgetId: FOYER, costCenterId: repris('cc', 'a."posteId"'), participantId: membre('membreId'), pct: 'a.part',
@@ -44,25 +52,26 @@ const REPRISES = [
     realizedAmountCents: 'a."montantRegleCents"', status: `CASE a.statut WHEN 'regle' THEN 'realized' WHEN 'prevu' THEN 'planned' ELSE 'cancelled' END`, skipped: `a.statut = 'ecarte'`,
     date: 'a."datePrevue"', realizedDate: 'a."datePaiement"', accountingDate: 'a."dateImputation"', costCenterId: repris('cc', 'a."posteId"'), payerId: membre('payeurId'),
     beneficiaryId: membre('beneficiaireId'), participantId: membre('membreId'), sharingRule: 'a.regle', private: 'a.prive', recurrenceId: repris('rec', 'a."serieId"'),
-    occurrenceDate: 'a.occurrence', projectRef: 'a."projetId"', lineRef: 'a."lotId"', paymentSource: 'a.source', note: 'a.note', cancelReason: 'a.motif', authorId: membre('auteurId'),
+    occurrenceDate: 'a.occurrence', projectRef: 'a."projetId"', lineRef: 'a."lotId"', plannedFundingSource: 'a.source',
+    fundingSource: `CASE WHEN a.statut = 'regle' THEN a.source END`, note: 'a.note', cancelReason: 'a.motif', authorId: membre('auteurId'),
   } },
   { vers: 'MB_operation_attachments', de: 'FB_pieces', id: repris('opa', 'a.id'), valeurs: {
     operationId: repris('op', 'a."mouvementId"'), type: 'a.type', label: 'a.libelle', content: 'a.contenu', authorId: membre('auteurId'),
   } },
   // Un cycle clos était une photo de type « clôture » : la photo reste à l'application, la clôture passe au budget.
-  { vers: 'MB_budget_closures', de: 'FB_photos', id: repris('bcl', 'a.id'), filtre: `a.type = 'cloture'`, valeurs: {
-    budgetId: FOYER, periodKey: 'a."cycleCle"', startDate: 'a."cycleDebut"', endDate: 'a."cycleFin"', resultCents: 'a."resultatCents"', note: 'a.note', authorId: membre('auteurId'),
+  { vers: 'M_closures', de: 'FB_photos', id: repris('clo', 'a.id'), filtre: `a.type = 'cloture'`, valeurs: {
+    shared: 'true', cycleLinkId: CADRE, budgetId: FOYER, periodKey: 'a."cycleCle"', periodStart: 'a."cycleDebut"', periodEnd: 'a."cycleFin"', resultCents: 'a."resultatCents"', note: 'a.note', authorId: membre('auteurId'),
   } },
   { vers: 'MB_budget_closure_dues', de: 'FB_photo_lignes', id: repris('bcd', 'a.id'),
     filtre: `a.bloc = 'membre' AND EXISTS (SELECT 1 FROM "FB_photos" p WHERE (p.user_id, p.id) = (a.user_id, a."photoId") AND p.type = 'cloture')`, valeurs: {
-      closureId: repris('bcl', 'a."photoId"'), participantId: membre('cle'), dueCents: 'coalesce(a."prevuCents", 0)', dueRealizedCents: 'coalesce(a."engageCents", 0)',
+      closureId: repris('clo', 'a."photoId"'), participantId: membre('cle'), dueCents: 'coalesce(a."prevuCents", 0)', dueRealizedCents: 'coalesce(a."engageCents", 0)',
     } },
   { vers: 'PT_life_goals', de: 'FB_objectifs', id: repris('obj', 'a.id'), valeurs: {
     shared: 'true', removed: 'false', patrimoineId: PATRIMOINE, label: 'a.nom', targetTodayCents: 'a."cibleCents"', date: 'a.echeance', projectRef: 'a."projetId"', status: 'a.statut',
   } },
   { vers: 'PT_capitalizations', de: 'FB_ecritures_patrimoine', id: repris('cap', 'a.id'), valeurs: {
     shared: 'true', patrimoineId: PATRIMOINE, origin: 'a.origine', label: 'a.libelle', amountCents: 'a."montantCents"', date: 'a.jour', goalId: repris('obj', 'a."objectifId"'),
-    sourceKind: `CASE WHEN a."photoId" IS NOT NULL THEN 'closure' END`, sourceId: repris('bcl', 'a."photoId"'), authorId: membre('auteurId'),
+    sourceKind: `CASE WHEN a."photoId" IS NOT NULL THEN 'closure' END`, sourceId: repris('clo', 'a."photoId"'), authorId: membre('auteurId'),
   } },
 ];
 
@@ -80,7 +89,7 @@ const NATURES = [
 ];
 
 /** Reprend une table : lit les lignes traduites dans l'ancienne base, les écrit dans la neuve avec leur provenance. */
-async function reprendre(ancienne, neuve, { vers, de, id, filtre = 'true', valeurs }) {
+export async function reprendre(ancienne, neuve, { vers, de, id, filtre = 'true', valeurs }) {
   const champs = { id, user_id: 'a.user_id', revision: 'a.revision', createdAt: 'a."createdAt"', updatedAt: 'a."updatedAt"', ...valeurs };
   const { rows: [{ lignes, lot }] } = await ancienne.query(`
     SELECT count(*)::integer AS lignes, jsonb_agg(to_jsonb(x) ORDER BY x."@ord")::text AS lot

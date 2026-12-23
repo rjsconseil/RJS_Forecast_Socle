@@ -11,6 +11,7 @@ import {
 } from '../../moteur/m_validation.mjs';
 import { anneeDe, euros } from '../../moteur/m_horloge.mjs';
 import { CADENCES } from '../cycle/api.mjs';
+import { patrimoineDe } from './gestes.mjs';
 import { GOAL_TYPES, project } from './projection.mjs';
 import { calcul } from '../../produit/calculs/index.mjs';
 import { seuilEnVigueur } from '../../moteur/m_reglages/m_seuils.mjs';
@@ -105,20 +106,27 @@ function readProjectionFromRecord(p) {
   return out;
 }
 
-export function createObjectives(socle) {
+export function createObjectives(socle, gestes) {
   const { om } = socle;
   const goalsOf = (state, userId) =>
     om
       .list(state, 'lifeGoal', (g) => g.userId === userId && !g.removed && !g.shared)
       .sort((a, b) => a.date.localeCompare(b.date));
   const patrimoineFor = (state, userId) => {
-    const p = om.list(state, 'patrimoine', (p) => p.userId === userId && !p.shared)[0];
+    const p = patrimoineDe(om, state, userId);
     if (!p)
       fail(
         'NOT_FOUND',
         'Préparez votre patrimoine avant de définir un objectif.',
       );
     return p;
+  };
+  /** Portée des gestes communs : l'objectif d'une personne porte toujours une date et une nature ; une saisie partielle garde le reste. */
+  const portee = {
+    patrimoine: (tx) => patrimoineFor(tx.draft, tx.userId),
+    lire: {
+      objectif: (_tx, g, input) => goalFields(g ? { label: g.label, type: g.type, date: g.date, targetToday: euros(g.targetTodayCents), ...input } : input),
+    },
   };
   return {
     project,
@@ -176,28 +184,10 @@ export function createObjectives(socle) {
           });
       }
     },
-    buildGoal(tx, input) {
-      const p = patrimoineFor(tx.draft, tx.userId);
-      return om.create(tx, 'lifeGoal', {
-        ...goalFields(input),
-        patrimoineId: p.id,
-        coreProjectId: p.coreProjectId,
-        removed: false,
-      });
-    },
+    buildGoal: (tx, input = {}) => gestes.saisirObjectif(tx, portee, input),
     patchGoal(tx, id, input) {
       const g = om.owned(tx.draft, 'lifeGoal', id, tx.userId);
-      return om.update(
-        tx,
-        g,
-        goalFields({
-          label: g.label,
-          type: g.type,
-          date: g.date,
-          targetToday: euros(g.targetTodayCents),
-          ...input,
-        }),
-      );
+      return om.update(tx, g, gestes.modifierObjectif(tx, portee, g, input));
     },
     goals(ctx) {
       const state = socle.stateOf(ctx);
@@ -210,20 +200,7 @@ export function createObjectives(socle) {
 
     /** Objectif de projection : ne crée ni Budget, ni tâche, ni paiement. */
     async createGoal(ctx, input = {}) {
-      const r = await om.M_EXT_L_muter('createGoal', ctx, input, {
-        kind: 'lifeGoal',
-        mode: 'create',
-        fields: (tx) => {
-          const p = patrimoineFor(tx.draft, tx.userId);
-          return {
-            ...goalFields(input),
-            patrimoineId: p.id,
-            coreProjectId: p.coreProjectId,
-            removed: false,
-          };
-        },
-        apres: (_tx, g) => ({ goalId: g.id }),
-      });
+      const r = await om.command('createGoal', ctx, input, (tx) => ({ goalId: this.buildGoal(tx, input).id }), { creation: true });
       return {
         replayed: r.replayed,
         goal: om.get(socle.stateOf(ctx), 'lifeGoal', r.goalId),
@@ -236,13 +213,7 @@ export function createObjectives(socle) {
         mode: 'update',
         id,
         expectedRevision: true,
-        fields: (_tx, g) => goalFields({
-          label: g.label,
-          type: g.type,
-          date: g.date,
-          targetToday: euros(g.targetTodayCents),
-          ...input,
-        }),
+        fields: (tx, g) => gestes.modifierObjectif(tx, portee, g, input),
         apres: () => ({ goalId: id }),
       });
       return { goal: om.get(socle.stateOf(ctx), 'lifeGoal', id) };

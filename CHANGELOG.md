@@ -3,6 +3,14 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est
 [la Bible du socle](docs/socle/README.md).
 
+## Socle — Un geste, une donnée, pour BPM et Budget Famille — 23 décembre 2026
+
+- Budget et Patrimoine n'ont plus deux versions du même geste. Saisir, modifier, régler, annuler, écarter, rétablir, plafonner, capitaliser ou clore passe par le même code pour les deux applications ; ce qui les distingue est une option du geste.
+- Une information n'a plus qu'une place. Cadre des cycles, clôtures, plafonds et source d'un paiement du foyer rejoignent les tables et les colonnes communes : une table de moins, 17 colonnes retirées et 4 ajoutées.
+- Échéances attendues, retards, plafonds, cadre du cycle, solde, marge et dépassement sont calculés par les mêmes fonctions.
+- Un budget à plusieurs s'installe et se clôt sans BPM. Une anomalie sur un budget à plusieurs ne bloque plus la clôture d'une personne.
+- Écrans et chiffres identiques : 6 294 réponses du foyer, 1 212 de BPM et 354 après reprise d'une base 1.2 ou 1.3, aucun écart ([relevés](docs/releves/socle-gestes-uniques-2026-12-23.md)). Mise à jour de la base nécessaire (`npm run base:mettre-a-jour`).
+
 ## Version 1.3.0 — Budget Famille sur les briques communes — 23 décembre 2026
 
 - Budget Famille tient son budget et son épargne avec les middlewares Budget et Patrimoine, comme BPM. Ses copies sont supprimées : 8 tables `FB_`, 7 procédures et cinq fichiers de code.

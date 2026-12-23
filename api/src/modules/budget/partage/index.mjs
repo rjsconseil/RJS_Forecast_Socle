@@ -13,6 +13,7 @@ import { createAccesPartage } from './acces.mjs';
 import { createCloture } from './cloture.mjs';
 import { createMouvements } from './mouvements.mjs';
 import { createParticipants } from './participants.mjs';
+import { porteePartagee } from './portee.mjs';
 import { createStructure } from './structure.mjs';
 
 /** Une application sans projets : aucune désignation n'est admise, aucun solde n'est gardé. */
@@ -23,9 +24,10 @@ const SANS_PROJETS = Object.freeze({
   effets: () => ({}),
 });
 
-export const ouvrirBudgetPartage = (socle) => ({ nom, droits, projets = SANS_PROJETS, garderTrace = () => ({}), verser = () => null }) => {
+/** `communs` : ce que le module fait de la même façon pour tous ses budgets. */
+export const ouvrirBudgetPartage = (socle, communs) => ({ nom, droits, projets = SANS_PROJETS, garderTrace = () => ({}), verser = () => null }) => {
   const acces = createAccesPartage(socle);
-  const kit = { nom, droits, projets, garderTrace, verser };
+  const kit = { ...communs, nom, droits, projets, garderTrace, verser, portees: porteePartagee(socle, acces, { droits, projets }) };
   return {
     acces,
     foyer: createParticipants(socle, acces, kit),

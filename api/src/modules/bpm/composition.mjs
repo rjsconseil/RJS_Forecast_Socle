@@ -1,5 +1,6 @@
-// Accès de BPM à sa composition, à sa liaison de cycle et à ses clôtures (lectures de ses propres natures).
+// Accès de BPM à sa composition, et au cadre de cycle que tient le middleware Budget (liaison, cycles ouverts, clôtures).
 import { objectById, objectsWith } from '../../moteur/m_stockage/m_index_memoire.mjs';
+import { cycleLinkOf } from '../budget/api.mjs';
 import { m_lireInstantane } from '../../moteur/m_cycles/m_snapshots.mjs';
 
 export const compositionOf = (state, userId) => objectsWith(state.bpmCompositions, 'userId', userId)[0] ?? null;
@@ -8,8 +9,7 @@ export const compositionOf = (state, userId) => objectsWith(state.bpmComposition
 export function cycleOf(state, compositionOrBudgetId) {
   if (!compositionOrBudgetId) return null;
   const comp = objectById(state.bpmCompositions, compositionOrBudgetId);
-  const budgetId = comp?.budgetId ?? compositionOrBudgetId;
-  return objectsWith(state.cycleLinks, 'budgetId', budgetId)[0] ?? null;
+  return cycleLinkOf(state, comp?.budgetId ?? compositionOrBudgetId);
 }
 
 /** Charge utile de l'instantané figé `M_snapshots` d'une clôture (`calculation`, `figures`, `bilan`, `journey`, patrimoine). */
@@ -32,6 +32,3 @@ export function frozenSavingsTargetOf(closure, state = null) {
   if (bilan?.flows && 'savingsTargetCents' in bilan.flows) return bilan.flows.savingsTargetCents ?? null;
   return undefined;
 }
-export const closuresOf = (state, cycleId) => [...objectsWith(state.closures, 'cycleLinkId', cycleId)].sort((a, b) => a.periodStart.localeCompare(b.periodStart));
-/** Cycles ouverts et enregistrés (table M_cycles) d'une liaison de cycle, par clé de période (AAAA-MM). */
-export const cyclePeriodsOf = (state, cycleLinkId) => new Map(objectsWith(state.cycles, 'cycleLinkId', cycleLinkId).map((c) => [c.periodKey, c]));

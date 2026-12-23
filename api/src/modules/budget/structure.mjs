@@ -2,29 +2,14 @@
 // d'interface de test (Budgets, postes, définitions).
 import { fail } from '../../moteur/m_erreurs.mjs';
 import { today } from '../../moteur/m_horloge.mjs';
-import { M_EXT_L_plafond, m_cartePlafondsActifs, m_indexPlafondsParRef } from '../../moteur/m_services/m_plafonds.mjs';
-import { money, oneOf, text } from '../../moteur/m_validation.mjs';
+import { money, text } from '../../moteur/m_validation.mjs';
 import { costCenterRefOf } from './lines.mjs';
-import { DIRECTIONS } from './views.mjs';
+import { capRowsByRef, capsMapOf } from './plafonds.mjs';
 import { ETATS, PREDICATS_ETATS } from '../../../../shared/produit/etats.mjs';
-
-/** Carte `{ [costCenterRef]: capCents }` des plafonds actifs d'un budget (depuis `M_caps`, zéro JSONB). */
-export function capsMapOf(state, budgetId) {
-  return m_cartePlafondsActifs(state?.budgetCaps, budgetId, {
-    estActif: (row) => PREDICATS_ETATS.estPlafondActif(row.state),
-  });
-}
-
-/** Index des lignes `M_caps` d'un budget par référence de poste. */
-const capRowsByRef = (state, budgetId) => m_indexPlafondsParRef(state?.budgetCaps, budgetId);
-
-/** Crée ou met à jour une ligne `M_caps` via le levier moteur M9 `M_EXT_L_plafond`. */
-const upsertBudgetCap = (tx, om, byRef, budgetId, costCenterRef, { state, capCents }) =>
-  M_EXT_L_plafond(tx, om, byRef, { budgetId, costCenterRef, state, capCents });
 
 /** Commandes du middleware Budget ; `kit` : sa portée, ses vues et ses gardes (assemblés dans index.mjs). */
 export function structureCommands(socle, kit) {
-  const { om, costCentersOf, categoriesOf, categoryView, operationsOf, budgetView, recurrenceView } = kit;
+  const { om, costCentersOf, categoriesOf, categoryView, operationsOf, budgetView, recurrenceView, plafonds, gestes, personnel: { portee } } = kit;
 
   /** Même assiette pour l'écran et pour une écriture en cours, sans recompter les règlements des échéances. */
   function recurringAveragesOf(state, userId, budgetId) {
@@ -64,11 +49,11 @@ export function structureCommands(socle, kit) {
         for (const ref of refs) {
           const existing = byRef.get(ref);
           if (PREDICATS_ETATS.estPlafondActif(existing?.state)) continue;
-          if (upsertBudgetCap(tx, om, byRef, budgetId, ref, { state: 'active', capCents: total })) changed = true;
+          if (plafonds.poser(tx, budgetId, ref, total, byRef)) changed = true;
         }
       } else {
         for (const ref of refs) {
-          if (upsertBudgetCap(tx, om, byRef, budgetId, ref, { state: 'pending', capCents: null })) changed = true;
+          if (plafonds.attendre(tx, budgetId, ref, byRef)) changed = true;
         }
       }
       if (changed) om.update(tx, b, {});
@@ -88,10 +73,10 @@ export function structureCommands(socle, kit) {
       for (const [ref, row] of byRef) {
         if (!PREDICATS_ETATS.estPlafondActif(row.state) && !PREDICATS_ETATS.estPlafondEnAttente(row.state)) continue;
         if (ref in caps || (input.merge && !Object.hasOwn(input.caps ?? {}, ref))) continue;
-        upsertBudgetCap(tx, om, byRef, budgetId, ref, { state: 'removed', capCents: null });
+        plafonds.retirer(tx, budgetId, ref, byRef);
       }
       for (const [ref, capCents] of Object.entries(caps)) {
-        upsertBudgetCap(tx, om, byRef, budgetId, ref, { state: 'active', capCents });
+        plafonds.poser(tx, budgetId, ref, capCents, byRef);
       }
       if (touch) om.update(tx, b, {});
       return b;
@@ -118,20 +103,10 @@ export function structureCommands(socle, kit) {
         .map((r) => recurrenceView(state, r));
     },
 
-    buildCostCenter(tx, input) {
-      return om.create(tx, 'costCenter', { label: text('label', input.label, { required: true, max: 120 }), direction: oneOf('direction', input.direction, DIRECTIONS) });
-    },
+    buildCostCenter: (tx, input = {}) => gestes.saisirPoste(tx, portee, input),
 
     async addCustomCostCenter(ctx, input = {}) {
-      const r = await om.M_EXT_L_muter('addCustomCostCenter', ctx, input, {
-        kind: 'costCenter',
-        mode: 'create',
-        fields: () => ({
-          label: text('label', input.label, { required: true, max: 120 }),
-          direction: oneOf('direction', input.direction, DIRECTIONS),
-        }),
-        apres: (_tx, cc) => ({ costCenterId: cc.id }),
-      });
+      const r = await om.command('addCustomCostCenter', ctx, input, (tx) => ({ costCenterId: this.buildCostCenter(tx, input).id }), { creation: true });
       return { replayed: r.replayed, costCenters: costCentersOf(socle.stateOf(ctx), ctx.userId), costCenterId: r.costCenterId };
     },
 

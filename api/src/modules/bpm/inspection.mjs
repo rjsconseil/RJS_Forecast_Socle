@@ -7,6 +7,9 @@ import { preparationOf } from './cycle-state.mjs';
 import { euros } from './format.mjs';
 import { PREDICATS_ETATS } from '../../../../shared/produit/etats.mjs';
 
+/** Les clôtures des cycles d'une personne : celles d'un budget tenu à plusieurs suivent leurs propres règles. */
+const cloturesDuProfil = (state) => tous(state.closures).filter((c) => !c.shared);
+
 export const bpmInspection = {
   checks(state) {
     const out = [];
@@ -38,7 +41,7 @@ export const bpmInspection = {
       if (lifeRoots.has(t.projectId)) out.push(check('P-IHM-01', 'pathway', 'bpm', 'Tâche reliée directement à la racine principale', 'création métier via un projet de la vie', `tâche ${t.title}`, 'warning', [t.id, t.projectId]));
     }
     const keys = new Set();
-    for (const c of tous(state.closures)) {
+    for (const c of cloturesDuProfil(state)) {
       const caps = objectsWith(state.capitalizations, 'sourceId', c.id).filter((k) => k.sourceKind === 'closure');
       const cap = caps.length === 1 ? caps[0] : null;
       const unique = !keys.has(`${c.cycleLinkId}/${c.periodKey}`);
@@ -75,7 +78,7 @@ export const bpmInspection = {
               lifeProjectBudgetIds: objectsWith(state.budgets, 'parentBudgetId', b?.id).map((x) => x.id),
             };
           }),
-        clotures: tous(state.closures)
+        clotures: cloturesDuProfil(state)
           .filter(inScope)
           .map((c) => {
             const snap = closureSnapshotOf(state, c);
@@ -98,7 +101,7 @@ export const bpmInspection = {
       for (const c of tous(state.capitalizations).filter((x) => !x.shared)) {
         if (c.sourceId) rels.push({ sourceId: c.id, sourceKind: 'capitalization', relation: `source (${c.sourceKind})`, targetId: c.sourceId, userId: c.userId });
       }
-      for (const c of tous(state.closures)) {
+      for (const c of cloturesDuProfil(state)) {
         for (const id of c.sourceOperationIds) rels.push({ sourceId: c.id, sourceKind: 'closure', relation: 'opération source du résultat', targetId: id, userId: c.userId });
       }
       return rels;

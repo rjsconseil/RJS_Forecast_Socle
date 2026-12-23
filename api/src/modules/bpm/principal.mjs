@@ -1,12 +1,11 @@
 // BPM — l'ensemble principal d'un user : vision et objectifs, préparation et profil de départ, tableau de bord, cycle
 // (périodes, configuration, clôture comptable), projets de la vie de l'ensemble.
-import { cycleFields, assertCycleChange, periodContaining } from '../budget/api.mjs';
+import { closuresOf, cycleFields, periodContaining } from '../budget/api.mjs';
 import { fail } from '../../moteur/m_erreurs.mjs';
 import { date, entierBorne, expectedRevisionOf, nombreDAdresse, oneOf, text } from '../../moteur/m_validation.mjs';
 import { euros } from './format.mjs';
 import { CADENCES } from '../budget/api.mjs';
-import { closuresOf, compositionOf, cycleOf } from './composition.mjs';
-import { ensureCyclePeriods } from './cycle-ids.mjs';
+import { compositionOf, cycleOf } from './composition.mjs';
 import { GOAL_TYPES, openingStockCentsOf } from '../patrimoine/api.mjs';
 import { today } from '../budget/api.mjs';
 import { ETATS } from '../../../../shared/produit/etats.mjs';
@@ -99,9 +98,8 @@ export function principalCommands(socle, kit) {
             if (input.cycle) {
               const cycle = cycleOf(tx.draft, comp.id);
               const next = cycleFields({ anchorDay: input.cycle.anchorDay, startDate: input.cycle.startDate ?? cycle.startDate }, 'cycle.startDate');
-              assertCycleChange(cycle, next, closuresOf(tx.draft, cycle.id), 'cycle.anchorDay');
-              om.update(tx, cycle, next);
-              ensureCyclePeriods(tx, socle, cycle);
+              budget.cycles.regler(tx, cycle, next, 'cycle.anchorDay');
+              budget.cycles.ouvrirPeriodes(tx, cycle);
             }
           } else {
             const tasks = input.tasks;
@@ -310,9 +308,9 @@ export function principalCommands(socle, kit) {
             created.push('bpmComposition');
           }
           if (!cycleOf(tx.draft, comp.id)) {
-            const cycle = om.create(tx, 'cycleLink', { budgetId: life.id, ...cycleFields({ anchorDay: input.anchorDay ?? null, startDate: input.cycleStartDate ?? null }) });
+            const cycle = budget.cycles.lier(tx, life.id, cycleFields({ anchorDay: input.anchorDay ?? null, startDate: input.cycleStartDate ?? null }));
             created.push('cycleLink');
-            ensureCyclePeriods(tx, socle, cycle);
+            budget.cycles.ouvrirPeriodes(tx, cycle);
           }
           return { bpmCompositionId: comp.id, created };
         },
@@ -322,20 +320,16 @@ export function principalCommands(socle, kit) {
     },
 
     async configureCycle(ctx, input = {}) {
-      await om.M_EXT_L_muter('configureCycle', ctx, input, {
-        kind: 'cycleLink',
-        target: (tx) => {
-          const comp = compositionOf(tx.draft, tx.userId);
-          if (!comp) fail('NOT_FOUND', 'Ce user n’a pas de composition BPM.');
-          return cycleOf(tx.draft, comp.id);
-        },
-        expectedRevision: true,
-        fields: (tx, cycle) => {
-          const next = cycleFields({ anchorDay: input.anchorDay, startDate: input.startDate ?? cycle.startDate }, 'startDate');
-          assertCycleChange(cycle, next, closuresOf(tx.draft, cycle.id));
-          return next;
-        },
-        apres: (tx, cycle) => { ensureCyclePeriods(tx, socle, cycle); return { cycleLinkId: cycle.id }; },
+      const { cycles } = socle.modules.budget;
+      await om.command('configureCycle', ctx, input, (tx) => {
+        const comp = compositionOf(tx.draft, tx.userId);
+        if (!comp) fail('NOT_FOUND', 'Ce user n’a pas de composition BPM.');
+        const cycle = cycleOf(tx.draft, comp.id);
+        if (!cycle) fail('NOT_FOUND', 'Liaison de cycle introuvable.', { kind: 'cycleLink', id: null });
+        om.checkRevision(cycle, expectedRevisionOf(input));
+        cycles.regler(tx, cycle, cycleFields({ anchorDay: input.anchorDay, startDate: input.startDate ?? cycle.startDate }, 'startDate'));
+        cycles.ouvrirPeriodes(tx, cycle);
+        return { cycleLinkId: cycle.id };
       });
       return this.dashboard(ctx);
     },
@@ -374,7 +368,7 @@ export function principalCommands(socle, kit) {
       const r = await om.command('openCycles', ctx, input, (tx) => {
         const comp = compositionOf(tx.draft, tx.userId);
         const cycle = comp ? cycleOf(tx.draft, comp.id) : null;
-        const opened = ensureCyclePeriods(tx, socle, cycle);
+        const opened = socle.modules.budget.cycles.ouvrirPeriodes(tx, cycle);
         if (!opened) tx.unchanged = true;
         return { opened };
       });

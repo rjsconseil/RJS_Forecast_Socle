@@ -1,4 +1,4 @@
--- Cycles : façades produit adossées aux organes moteur M6/M7 (`m_temps.sql`, `m_cycles_clotures.sql`).
+-- Cycles : façades produit adossées aux organes moteur M6/M7 (`m_temps.sql`, `m_cycles.sql`, `m_cycles_clotures.sql`).
 
 CREATE OR REPLACE FUNCTION "FUNC_CL_periode_rang"(jour date, ancrage integer) RETURNS integer
 LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $$ SELECT "M_FUNC_periode_rang"(jour, ancrage) $$;

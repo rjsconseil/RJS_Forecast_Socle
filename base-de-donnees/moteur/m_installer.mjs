@@ -256,7 +256,7 @@ const sql = (nom) => (nom.startsWith('m_') ? sqlMoteur(nom) : readFileSync(new U
 
 export const M_FICHIERS_NOYAU = ['m_noyau'];
 /** Fichiers SQL des organes moteur M6→M9 (installés si leurs tables requises sont présentes, après les bus M_EXT_0_*). */
-export const M_FICHIERS_ORGANES = ['m_primitives', 'm_temps', 'm_enveloppes', 'm_cycles_clotures', 'm_plafonds'];
+export const M_FICHIERS_ORGANES = ['m_primitives', 'm_temps', 'm_enveloppes', 'm_cycles', 'm_cycles_clotures', 'm_plafonds'];
 export const FICHIERS = [
   '00-filtres', '00-regles', '01-relations', '02-lectures', '06-echeances', '07-cycles',
   '10-financement-fn', '11-budget', '12-bilans', '13-cloture', '14-projet-de-vie',

@@ -1,98 +1,34 @@
 // Budget partagé : ses postes, leurs plafonds, et ses échéances régulières.
-import { fail } from '../../../moteur/m_erreurs.mjs';
 import { today } from '../../../moteur/m_horloge.mjs';
-import { booleen, date, money, oneOf, text } from '../../../moteur/m_validation.mjs';
+import { date } from '../../../moteur/m_validation.mjs';
 import { verifierVersion } from '../../../produit/traduction.mjs';
-import { ETATS, LISTES_ETATS } from '../../../../../shared/produit/etats.mjs';
-import { GROUPES_POSTES } from './postes-standard.mjs';
-import { POSTE, SERIE } from './vocabulaire.mjs';
+import { arreterSerie } from '../gestes.mjs';
+import { SERIE } from './vocabulaire.mjs';
 
-const donne = (input, champ) => Object.hasOwn(input ?? {}, champ);
-
-export function createStructure(socle, acces, { nom, droits }) {
+export function createStructure(socle, acces, { nom, droits, gestes, portees: { porteeStructure } }) {
   const { om } = socle;
-
-  function champsDuPoste(etat, ctx, input) {
-    const lus = {};
-    if (donne(input, 'nom')) lus.nom = text('nom', input.nom, { required: true, max: 60 });
-    if (donne(input, 'groupe')) lus.groupe = oneOf('groupe', input.groupe, GROUPES_POSTES);
-    if (donne(input, 'archive')) lus.archive = booleen('archive', input.archive);
-    if (donne(input, 'plafond')) {
-      droits.exiger(etat, ctx, 'configurer');
-      lus.plafondCents = money('plafond', input.plafond, { nullable: true, positive: true });
-    }
-    return lus;
-  }
+  /** Applique un geste à un poste ou à une échéance régulière ; `mot` lit l'objet dans les mots du contrat quand sa version est vérifiée. */
+  const surLObjet = (action, kind, cle, mot, geste) => (ctx, id, input) => om.command(`${nom}${action}`, ctx, { ...input, [cle]: id }, (tx) => {
+    droits.exiger(tx.draft, ctx, 'gerer');
+    const objet = acces.exiger(tx.draft, ctx, kind, id);
+    verifierVersion(om, mot(tx.draft), objet, input);
+    geste(tx, ctx, objet, input);
+    return { [cle]: id, revision: objet.revision };
+  });
 
   const creerPoste = (ctx, input) => om.command(`${nom}CreerPoste`, ctx, input, (tx) => {
     droits.exiger(tx.draft, ctx, 'gerer');
-    const lus = champsDuPoste(tx.draft, ctx, { ...input, nom: input.nom });
-    const poste = om.create(tx, 'costCenter', {
-      shared: true, budgetId: acces.budgetDe(tx.draft, ctx).id,
-      ...POSTE.ecrire({
-        groupe: 'autre', plafondCents: null, ...lus, sens: oneOf('sens', input.sens, LISTES_ETATS.partageSens, ETATS.partageSens.depense),
-        standard: false, regle: null, archive: false, ordre: acces.postes(tx.draft, ctx).length + 1,
-      }),
-    });
-    return { posteId: poste.id };
+    return { posteId: gestes.saisirPoste(tx, porteeStructure(ctx), input).id };
   }, { creation: true });
-
-  const modifierPoste = (ctx, posteId, input) => om.command(`${nom}ModifierPoste`, ctx, { ...input, posteId }, (tx) => {
-    droits.exiger(tx.draft, ctx, 'gerer');
-    const poste = acces.exiger(tx.draft, ctx, 'costCenter', posteId);
-    verifierVersion(om, POSTE, poste, input);
-    om.update(tx, poste, POSTE.ecrire(champsDuPoste(tx.draft, ctx, input)));
-    return { posteId, revision: poste.revision };
-  });
-
-  /** Champs d'une échéance régulière ; à la création, tous ceux qu'elle exige sont demandés. */
-  function champsDeSerie(etat, ctx, input, creation) {
-    const lus = {};
-    const veut = (champ) => creation || donne(input, champ);
-    const membre = (champ) => om.reference(etat, { field: champ, id: input[champ], kinds: 'budgetParticipant', userId: ctx.userId });
-    if (veut('libelle')) lus.libelle = text('libelle', input.libelle, { required: true, max: 120 });
-    if (veut('montant')) lus.montantCents = money('montant', input.montant, { positive: true });
-    if (veut('cadence')) lus.cadence = oneOf('cadence', input.cadence, LISTES_ETATS.partageCadence);
-    if (veut('debut')) lus.debut = date('debut', input.debut, { required: true });
-    if (veut('fin')) lus.fin = date('fin', input.fin);
-    if (veut('posteId')) lus.posteId = acces.posteDesigne(etat, ctx, input.posteId, false);
-    for (const champ of ['payeurId', 'membreId']) if (veut(champ)) lus[champ] = membre(champ);
-    return lus;
-  }
-  const verifierDates = (serie) => {
-    if (serie.fin && serie.fin < serie.debut) fail('VALIDATION', 'La fin ne peut pas venir avant le début.', { field: 'fin' });
-  };
+  const modifierPoste = surLObjet('ModifierPoste', 'costCenter', 'posteId', (etat) => ({ lire: (p) => acces.lirePoste(etat, p) }), (tx, ctx, poste, input) => gestes.modifierPoste(tx, porteeStructure(ctx), poste, input));
 
   const creerSerie = (ctx, input) => om.command(`${nom}CreerSerie`, ctx, input, (tx) => {
     droits.exiger(tx.draft, ctx, 'gerer');
-    const lus = champsDeSerie(tx.draft, ctx, input, true);
-    verifierDates(lus);
-    const serie = om.create(tx, 'recurrence', {
-      shared: true, budgetId: acces.budgetDe(tx.draft, ctx).id, ...SERIE.ecrire({ ...lus, sens: acces.poste(tx.draft, lus.posteId).sens, arreteeLe: null }),
-    });
-    return { serieId: serie.id };
+    return { serieId: gestes.saisirSerie(tx, porteeStructure(ctx), input).id };
   }, { creation: true });
-
-  const modifierSerie = (ctx, serieId, input) => om.command(`${nom}ModifierSerie`, ctx, { ...input, serieId }, (tx) => {
-    droits.exiger(tx.draft, ctx, 'gerer');
-    const serie = acces.exiger(tx.draft, ctx, 'recurrence', serieId);
-    verifierVersion(om, SERIE, serie, input);
-    const lus = champsDeSerie(tx.draft, ctx, input, false);
-    if (lus.posteId) lus.sens = acces.poste(tx.draft, lus.posteId).sens;
-    verifierDates({ ...SERIE.lire(serie), ...lus });
-    om.update(tx, serie, SERIE.ecrire(lus));
-    return { serieId, revision: serie.revision };
-  });
-
+  const modifierSerie = surLObjet('ModifierSerie', 'recurrence', 'serieId', () => SERIE, (tx, ctx, serie, input) => om.update(tx, serie, gestes.modifierSerie(tx, porteeStructure(ctx), serie, input).patch));
   /** Une échéance arrêtée garde ses paiements passés et n'attend plus rien après sa fin. */
-  const arreterSerie = (ctx, serieId, input) => om.command(`${nom}ArreterSerie`, ctx, { ...input, serieId }, (tx) => {
-    droits.exiger(tx.draft, ctx, 'gerer');
-    const serie = acces.exiger(tx.draft, ctx, 'recurrence', serieId);
-    verifierVersion(om, SERIE, serie, input);
-    const fin = date('fin', input.fin) ?? today();
-    om.update(tx, serie, SERIE.ecrire(fin < serie.firstDate ? { arreteeLe: today() } : { fin }));
-    return { serieId, revision: serie.revision };
-  });
+  const arreter = surLObjet('ArreterSerie', 'recurrence', 'serieId', () => SERIE, (tx, _ctx, serie, input) => om.update(tx, serie, arreterSerie(serie, { fin: date('fin', input.fin) ?? today() })));
 
-  return { creerPoste, modifierPoste, creerSerie, modifierSerie, arreterSerie };
+  return { creerPoste, modifierPoste, creerSerie, modifierSerie, arreterSerie: arreter };
 }

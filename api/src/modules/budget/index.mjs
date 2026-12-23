@@ -20,7 +20,11 @@ import { createBudgetViews, DIRECTIONS, toEuros } from './views.mjs';
 import { createBudgetGuards } from './guards.mjs';
 import { operationCommands } from './operations.mjs';
 import { recurrenceCommands } from './recurrence-commands.mjs';
-import { capsMapOf, structureCommands } from './structure.mjs';
+import { capsMapOf, plafondCommands } from './plafonds.mjs';
+import { structureCommands } from './structure.mjs';
+import { cycleCommands } from './cycles.mjs';
+import { gestesDuBudget } from './gestes.mjs';
+import { porteePersonnelle } from './personnel.mjs';
 import { ouvrirBudgetPartage } from './partage/index.mjs';
 import { LIENS_PARTAGES, partageNatures, partageSchema } from './partage/schema.mjs';
 import { limiteDeStructure } from '../../moteur/m_reglages/m_seuils.mjs';
@@ -68,9 +72,9 @@ export default {
                    (o.status = 'cancelled') AS annule, coalesce(o."fundingSource", o."plannedFundingSource") AS source_financement,
                    coalesce(o."costCenterId", CASE WHEN o."standardCostCenter" IS NOT NULL THEN 'std:' || o."standardCostCenter" END) AS poste_ref,
                    o.label AS libelle, o."recurrenceId" AS serie_id, o."occurrenceDate" AS occurrence_date,
-                   coalesce(o."independentIncome", false) AS gain_independant, 'MQ_operations'::text AS origin_table
-            FROM "MQ_operations" o
-            WHERE o.shared IS NOT TRUE`,
+                   coalesce(o."independentIncome", false) AS gain_independant, 'MQ_operations'::text AS origin_table,
+                   o.shared AS partage
+            FROM "MQ_operations" o`,
     },
     {
       bus: 'M_EXT_0_series',
@@ -82,9 +86,9 @@ export default {
                    r."firstDate" AS date_debut, r."endDate" AS date_fin, r."cancelledAt" AS annulee,
                    NULL::text AS source_financement,
                    coalesce(r."costCenterId", CASE WHEN r."standardCostCenter" IS NOT NULL THEN 'std:' || r."standardCostCenter" END) AS poste_ref,
-                   r.label AS libelle, 'MB_recurrences'::text AS origin_table
-            FROM "MB_recurrences" r
-            WHERE r.shared IS NOT TRUE`,
+                   r.label AS libelle, 'MB_recurrences'::text AS origin_table,
+                   r.shared AS partage
+            FROM "MB_recurrences" r`,
     },
     {
       bus: 'M_EXT_0_evenements',
@@ -187,6 +191,16 @@ export default {
       prefix: 'bcap',
       label: 'Plafond de poste',
       references: { budgetId: { kind: 'budget', required: true } },
+    },
+    // Le cadre du cycle d'un budget (cycles.mjs) : sa liaison, ses cycles ouverts avec leur ID_CYCLE, ses clôtures.
+    cycleLink: { collection: 'cycleLinks', prefix: 'cyc', reserve: 'shared', label: 'Liaison de cycle', references: { budgetId: { kind: 'budget', required: true } } },
+    cyclePeriod: { collection: 'cycles', prefix: 'cyp', label: 'Cycle', references: { cycleLinkId: { kind: 'cycleLink', required: true } } },
+    closure: {
+      collection: 'closures',
+      prefix: 'clo',
+      reserve: 'shared',
+      label: 'Clôture de période',
+      references: { cycleLinkId: { kind: 'cycleLink', required: true }, budgetId: { kind: 'budget', required: true }, ...LIENS_PARTAGES.closure },
     },
     costCenter: {
       collection: 'costCenters',
@@ -305,12 +319,19 @@ export default {
     const views = createBudgetViews(socle);
     const { lifeBudgetOf, costCentersOf, categoriesOf, categoryView, operationsOf, operationView, recurrenceView, lineView } = views;
     const funding = createFunding(socle, { lifeBudgetOf });
-    const kit = { om, funding, ...views, ...createBudgetGuards(socle, funding) };
+    /** Cadre du cycle d'un budget : liaison, cycles ouverts, clôtures. */
+    const cycles = cycleCommands(om);
+    const plafonds = plafondCommands(om);
+    /** Les gestes sur un mouvement ou une échéance, communs à tous les budgets. */
+    const gestes = gestesDuBudget(om, plafonds);
+    const base = { om, funding, plafonds, gestes, ...views, ...createBudgetGuards(socle, funding) };
+    const kit = { ...base, personnel: porteePersonnelle(socle, base) };
 
     return {
       DIRECTIONS,
+      cycles,
       /** Budget tenu à plusieurs, ouvert par une application (partage/index.mjs). */
-      ouvrirPartage: ouvrirBudgetPartage(socle),
+      ouvrirPartage: ouvrirBudgetPartage(socle, { cycles, plafonds, gestes }),
       /** Financement des projets de la vie : règles et commandes (enveloppe, parts, retours, demandes, dépassements). */
       funding,
       /** Lignes de budget d'une fenêtre ; par date prévue, les occurrences attendues viennent de la base quand elle les a préparées. */

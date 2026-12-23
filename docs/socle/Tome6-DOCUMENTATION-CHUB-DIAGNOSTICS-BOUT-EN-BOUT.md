@@ -165,7 +165,7 @@ La stabilité à haute vitesse du socle ne repose pas sur la discipline humaine 
 | | `controle:calculs` | 0 calcul écran, 0 champ sans nom, 0 chiffre sans format |
 | | `controle:procedures` | Cadre `M_PROC_executer_traitement`, 0 DDL en `api/src`, plafonds vues/SELECT |
 | | `controle:acces` & `controle:etats` | 0 accès hors OM ; 0 comparaison d'état en dur |
-| | `base:champs` & `garanties.test.mjs` | `FORECAST-CHAMPS.csv` exact, 76 FK composites `DEFERRABLE`, 189 `CHECK`, vues garanties/orphelins vides |
+| | `base:champs` & `garanties.test.mjs` | `FORECAST-CHAMPS.csv` exact, 75 FK composites `DEFERRABLE`, 183 `CHECK`, vues garanties/orphelins vides |
 | Zéro constante (`4`) | `controle:textes` & `vocabulaire` | `textesEnDur: 0`, `phrasesCoupees: 0`, verbes écartés |
 | | `controle:{formats,couleurs,listes,noms,seuils}` | Plafonds à `0` sur toutes les constantes de présentation/seuils |
 | | `controle:pilotage` & `controle:carte` | Couverture complète de la carte des réglages et du pilotage |

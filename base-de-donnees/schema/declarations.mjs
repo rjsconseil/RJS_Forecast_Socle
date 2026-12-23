@@ -173,7 +173,6 @@ const CORE_COLUMNS = Object.freeze({
     archived: 'boolean',
     budgetId: 'text',
     name: 'text',
-    capCents: 'bigint',
     essential: 'boolean',
     order: 'integer',
   },
@@ -309,6 +308,8 @@ const CORE_COLUMNS = Object.freeze({
     anchorDay: 'integer',
     startDate: 'date',
     state: 'text',
+    // Ligne d'un budget tenu à plusieurs : les cycles d'une personne ne la lisent pas.
+    shared: 'boolean',
   },
   closingDecisions: {
     ...OM_BASE,
@@ -338,6 +339,7 @@ const CORE_COLUMNS = Object.freeze({
     spentCents: 'bigint',
     deferredCount: 'integer',
     sourceOperationIds: 'text[]',
+    shared: 'boolean',
   },
   bpmCompositions: {
     ...OM_BASE,
@@ -541,7 +543,8 @@ export const LISTES_GARANTIES = LISTES_ETATS;
 const L = LISTES_GARANTIES;
 const CORE_GARANTIES = Object.freeze({
   credentials: { liste: { role: L.roleCompte } },
-  operations: { liste: { direction: L.sens, status: L.statutMouvement, entryStatus: L.statutSaisie, cancelledFrom: L.statutSaisie, fundingSource: L.source, plannedFundingSource: L.source },
+  // Une cagnotte ne paie que dans un budget partagé (contrôle g_MQ_operations_partage_cagnotte du module Budget).
+  operations: { liste: { direction: L.sens, status: L.statutMouvement, entryStatus: L.statutSaisie, cancelledFrom: L.statutSaisie, fundingSource: L.partageSource, plannedFundingSource: L.partageSource },
     positif: ['amountCents', 'realizedAmountCents'] },
   // `quarterly` n'existe que dans un budget partagé (contrôle g_MB_recurrences_trimestre du module Budget).
   recurrences: { liste: { direction: L.sens, cadence: L.partageCadence }, positif: ['amountCents'],

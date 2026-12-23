@@ -4,7 +4,7 @@
 //   - tables techniques M_* (`M_TABLES_BASE`) + collections système (SY_creation_requests, REG_parameters, …) ;
 //   - collections applicatives déclarées par `modules` via `M_EXT_C_schema` (+ colonnes OM_BASE, index, CHECK, FK) ;
 //   - noyau SQL `m_noyau.sql` + bus d'extensions `M_EXT_sql` + organes SQL M6→M9 installables (`m_primitives`,
-//     `m_temps`, `m_enveloppes`, `m_cycles_clotures`, `m_plafonds`) + scripts `sqlScripts` + triggers O(1) `M_versions` ;
+//     `m_temps`, `m_enveloppes`, `m_cycles`, `m_cycles_clotures`, `m_plafonds`) + scripts `sqlScripts` + triggers O(1) `M_versions` ;
 //   - formules `@formule` pré-compilées (`M_formules`) et lectures nommées (`M_lectures`).
 import pg from 'pg';
 import { createHash } from 'node:crypto';
@@ -26,7 +26,7 @@ const RESERVES = new Set(['data', 'ctid', 'tableoid', 'xmin', 'cmin', 'xmax', 'c
 
 /** Fichiers SQL du noyau et des organes moteur M6→M9. */
 export const M_FICHIERS_NOYAU = ['m_noyau'];
-export const M_FICHIERS_ORGANES = ['m_primitives', 'm_temps', 'm_enveloppes', 'm_cycles_clotures', 'm_plafonds'];
+export const M_FICHIERS_ORGANES = ['m_primitives', 'm_temps', 'm_enveloppes', 'm_cycles', 'm_cycles_clotures', 'm_plafonds'];
 
 /** Colonnes Object Management communes à toutes les entités gérées par le moteur. */
 export const M_OM_BASE = Object.freeze({

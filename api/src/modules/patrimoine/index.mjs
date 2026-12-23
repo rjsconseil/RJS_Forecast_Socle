@@ -6,11 +6,12 @@ import { objectsWith, tous } from '../../moteur/m_stockage/m_index_memoire.mjs';
 // Ses interfaces sont des interfaces de test.
 import { CALENDAR_PATRIMOINE } from './calendar-default.mjs';
 import { ouvrirEpargnePartagee, partageSchema } from './partage.mjs';
+import { gestesDuPatrimoine, patrimoineDe } from './gestes.mjs';
 import { createObjectives, objectiveCents } from './objectives.mjs';
 import { fail } from '../../moteur/m_erreurs.mjs';
 import { garderFige } from '../../moteur/m_reglages/m_champs_figes.mjs';
 import { check } from '../../moteur/m_objets/m_inspecteur.mjs';
-import { date, integer, money, text } from '../../moteur/m_validation.mjs';
+import { date, money } from '../../moteur/m_validation.mjs';
 
 import { euros as toEuros } from '../../moteur/m_horloge.mjs';
 
@@ -172,9 +173,10 @@ export default {
 
   setup(socle) {
     const { om } = socle;
-    const patrimoineOf = (state, userId) => om.list(state, 'patrimoine', (p) => p.userId === userId && !p.shared)[0] ?? null;
+    const patrimoineOf = (state, userId) => patrimoineDe(om, state, userId);
+    const gestes = gestesDuPatrimoine(om);
 
-    const objectives = createObjectives(socle);
+    const objectives = createObjectives(socle, gestes);
     const view = (state, p) => {
       const caps = capitalizationsOf(state, socle, p.id);
       const capitalizedCents = socle.lecture(state, 'wealth').get(p.id)?.capitalizedCents ?? 0;
@@ -195,11 +197,18 @@ export default {
       };
     };
 
+    /** Point de départ et cible d'un patrimoine, tels qu'une saisie les donne. */
+    const champsDuPatrimoine = (input) => ({
+      ...('openingStock' in input ? { openingStockCents: money('openingStock', input.openingStock, { nullable: true, signed: true }) } : {}),
+      ...('openingDate' in input ? { openingDate: date('openingDate', input.openingDate) } : {}),
+      ...('objective' in input ? { objectiveCents: objectiveCents(input.objective) } : {}),
+    });
+
     return {
       ...objectives,
       patrimoineOf,
       /** Épargne d'un budget tenu à plusieurs, ouverte par une application (partage.mjs). */
-      ouvrirPartage: ouvrirEpargnePartagee(socle),
+      ouvrirPartage: ouvrirEpargnePartagee(socle, gestes),
 
       /** Patrimoine unique du user (PAT-01) : même racine noyau que le Budget « Projet de vie ». */
       buildPatrimoine(tx, { coreProjectId, principalBudgetId, openingStock, openingDate, objective }) {
@@ -209,28 +218,12 @@ export default {
         if (!anchor || anchor.id !== principalBudgetId || anchor.coreProjectId !== coreProjectId) {
           fail('INCOMPATIBLE_REFERENCE', 'Le Patrimoine partage la racine noyau du Budget « Projet de vie ».', { principalBudgetId });
         }
-        return om.create(tx, 'patrimoine', {
-          label: 'Patrimoine',
-          coreProjectId,
-          principalBudgetId,
-          openingStockCents: money('openingStock', openingStock, { nullable: true, signed: true }),
-          openingDate: date('openingDate', openingDate),
-          objectiveCents: objectiveCents(objective),
-        });
+        return gestes.ouvrir(tx, { label: 'Patrimoine', coreProjectId, principalBudgetId, ...champsDuPatrimoine({ openingStock, openingDate, objective }) });
       },
 
       /** Capitalisation d'un résultat signé (peut être nul ou négatif) ; `source` désigne l'objet d'origine. */
-      buildCapitalization(tx, { patrimoineId, amountCents, date: on, label, source }) {
-        om.owned(tx.draft, 'patrimoine', patrimoineId, tx.userId);
-        integer('amountCents', amountCents);
-        return om.create(tx, 'capitalization', {
-          patrimoineId,
-          amountCents,
-          date: date('date', on, { required: true }),
-          label: text('label', label, { required: true }),
-          sourceKind: source?.kind ?? null,
-          sourceId: source?.id ?? null,
-        });
+      buildCapitalization(tx, { patrimoineId, source, ...ligne }) {
+        return gestes.capitaliser(tx, om.owned(tx.draft, 'patrimoine', patrimoineId, tx.userId), { ...ligne, sourceKind: source?.kind ?? null, sourceId: source?.id ?? null });
       },
 
       /** Correction d'un champ figé par l'administration (socle/champs-figes.mjs) : l'écriture reste celle de Patrimoine. */
@@ -240,10 +233,7 @@ export default {
 
       patchPatrimoine(tx, id, input = {}) {
         const p = om.owned(tx.draft, 'patrimoine', id, tx.userId);
-        const patch = {};
-        if ('openingStock' in input) patch.openingStockCents = money('openingStock', input.openingStock, { nullable: true, signed: true });
-        if ('openingDate' in input) patch.openingDate = date('openingDate', input.openingDate);
-        if ('objective' in input) patch.objectiveCents = objectiveCents(input.objective);
+        const patch = champsDuPatrimoine(input);
         for (const garde of socle.registry.m_gardes('patrimoine', 'update')) garde(tx, patch, p, socle);
         om.update(tx, p, patch);
         return p;
@@ -255,13 +245,7 @@ export default {
           mode: 'update',
           id,
           expectedRevision: true,
-          fields: () => {
-            const patch = {};
-            if ('openingStock' in input) patch.openingStockCents = money('openingStock', input.openingStock, { nullable: true, signed: true });
-            if ('openingDate' in input) patch.openingDate = date('openingDate', input.openingDate);
-            if ('objective' in input) patch.objectiveCents = objectiveCents(input.objective);
-            return patch;
-          },
+          fields: () => champsDuPatrimoine(input),
           apres: () => ({ patrimoineId: id }),
         });
         return view(socle.stateOf(ctx), om.get(socle.stateOf(ctx), 'patrimoine', id));
