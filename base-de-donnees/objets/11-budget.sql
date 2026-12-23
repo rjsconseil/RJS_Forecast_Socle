@@ -81,9 +81,9 @@ LANGUAGE sql STABLE ROWS 50 AS $$
     UNION ALL
     SELECT o.id, o."budgetId", o.direction, o."realizedAmountCents", o."realizedDate", i."effectiveAccountingDate",
            o.label, o."costCenterId", o."standardCostCenter", true
-    FROM "VIEW_MP_imputations" i
-    JOIN "MQ_operations" o ON (o.user_id, o.id) = (i.user_id, i.id)
-    WHERE i.user_id = profil AND i."parentBudgetId" = vie AND i."effectiveFundingSource" = 'cycle'
+    FROM "FUNC_MP_imputations"(profil) i
+    JOIN "MQ_operations" o ON (o.user_id, o.id) = (profil, i.id)
+    WHERE i."parentBudgetId" = vie AND i."effectiveFundingSource" = 'cycle'
       AND "M_FUNC_dans_periode"(i."effectiveAccountingDate", debut, fin)
   )
   SELECT l.id, l."budgetId", l.direction, l.cents, l.reelle, l.choisie, btrim(l.label),
@@ -211,7 +211,7 @@ LANGUAGE sql STABLE SET jit = off AS $$
            sum(f."plannedCents") FILTER (WHERE f.direction = 'income') AS recu_reste,
            sum(f."plannedCents") FILTER (WHERE f.direction = 'charge') AS paye_reste
     FROM f
-    JOIN "VIEW_MB_budgets" b ON (b.user_id, b.id) = (profil, f."budgetId")
+    JOIN "FUNC_MB_budgets"(profil) b ON b.id = f."budgetId"
     JOIN p ON p.debut IS NOT NULL AND "M_FUNC_dans_periode"(f."plannedDate", p.debut, p.fin)
     LEFT JOIN "MQ_operations" o ON (o.user_id, o.id) = (profil, f."operationId")
     LEFT JOIN "MB_recurrences" r ON (r.user_id, r.id) = (profil, f."recurrenceId")
@@ -235,19 +235,18 @@ LANGUAGE sql STABLE SET jit = off AS $$
              AND i."effectiveAccountingDate" <= p.fin) AS preleve_fin,
            sum(i."projectMoveCents") FILTER (WHERE i."effectiveFundingSource" = 'patrimoine'
              AND i."effectiveAccountingDate" <= coalesce(p.debut - 1, p.fin)) AS preleve_avant
-    FROM "VIEW_MP_imputations" i
+    FROM "FUNC_MP_imputations"(profil) i
     CROSS JOIN p
-    WHERE i.user_id = profil AND i."parentBudgetId" IS NOT NULL
+    WHERE i."parentBudgetId" IS NOT NULL
     GROUP BY i."parentBudgetId", p.debut, p.fin
   ),
   m AS (
     SELECT i."budgetId", p.debut, p.fin, sum(i."projectMoveCents") AS regle,
            count(*) FILTER (WHERE t.id IS NULL)::integer AS sans_tache,
            sum(abs(i."projectMoveCents")) FILTER (WHERE t.id IS NULL) AS sans_tache_cents
-    FROM "VIEW_MP_imputations" i
+    FROM "FUNC_MP_imputations"(profil) i
     JOIN p ON "M_FUNC_dans_periode"(i."effectiveAccountingDate", p.debut, p.fin)
-    LEFT JOIN "MP_tasks" t ON t.user_id = i.user_id AND t.id = i."taskId" AND t."projectId" = i."coreProjectId"
-    WHERE i.user_id = profil
+    LEFT JOIN "MP_tasks" t ON t.user_id = profil AND t.id = i."taskId" AND t."projectId" = i."coreProjectId"
     GROUP BY i."budgetId", p.debut, p.fin
   )
   SELECT b.id || '|' || coalesce(p.debut::text, '') || '|' || p.fin::text, b.id, p.debut, p.fin,

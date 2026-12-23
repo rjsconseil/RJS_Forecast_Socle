@@ -12,11 +12,12 @@ test('controle:procedures : le dépôt suit le mécanisme commun M_', () => {
   assert.deepEqual(r.problemes, []);
   assert.ok(r.procedures.includes('PROC_CL_periodes') && r.procedures.includes('PROC_CL_lot'));
   assert.deepEqual(r.ddl, [], 'aucune DDL dans le code du site');
+  assert.deepEqual(r.totaux, { lecturesSansProcedure: 0, vues: 0 }, 'chaque lecture passe par une procédure, aucune vue métier');
 });
 
 test('controle:procedures : une procédure hors mécanisme est refusée', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'procs-'));
-  fs.writeFileSync(path.join(dir, '03-lectures.sql'), '-- lecture a\nSELECT 1;\n');
+  fs.writeFileSync(path.join(dir, '03-lectures.sql'), `INSERT INTO "M_lectures" (nom, parametres, texte, version, "installeLe") VALUES ('a', '', 'SELECT 1', '1', now());\n`);
   fs.writeFileSync(path.join(dir, '08-test.sql'), `
 CREATE OR REPLACE PROCEDURE "PROC_MB_plafonds"(profil text, jour date, mode text, seuil bigint,
   INOUT resultat refcursor DEFAULT NULL, INOUT issue text DEFAULT NULL, INOUT empreinte text DEFAULT NULL)

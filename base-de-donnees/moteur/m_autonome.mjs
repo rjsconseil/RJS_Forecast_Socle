@@ -15,6 +15,7 @@ import { q, sectionPrefixOfTable, tableOf } from '../../api/src/moteur/m_stockag
 import { lookupExpression } from '../../api/src/moteur/m_stockage/m_payload.mjs';
 import { M_COLONNES_TECHNIQUES, M_COLONNES_TECHNIQUES_JOURNAL, M_TABLES_BASE } from './m_tables.mjs';
 import { M_EXT_C_contratsEtage0, m_compilerExtensionsSql } from './m_extensions_sql.mjs';
+import { proceduresDeclarees } from './m_procedures_declarees.mjs';
 import { m_compilerSchemaSql } from './m_schema.mjs';
 import { CLE_VERSION, versionInstallation } from './m_version.mjs';
 
@@ -172,8 +173,8 @@ function objetsCreesPar(script) {
   }
   for (const [, nom] of propre.matchAll(/M_PROC_synchroniser_filtre_etat"\(\s*'(\w+)'/g)) crees.add(nom);
   for (const [, nom] of propre.matchAll(/M_PROC_declarer_traitement"\(\s*'(\w+)'/g)) crees.add(nom);
-  for (const [, sec, tr] of propre.matchAll(/M_PROC_declarer_procedure"\(\s*'([A-Z]+)'\s*,\s*'(\w+)'/g)) {
-    crees.add(`${sec}_res_${tr}`);
+  for (const { section: sec, traitement: tr, enregistree } of proceduresDeclarees(propre)) {
+    if (enregistree) crees.add(`${sec}_res_${tr}`);
     crees.add(`PROC_${sec}_${tr}`);
     crees.add(`PROC_${sec}_lot`);
   }
@@ -186,7 +187,7 @@ function objetsRequisPar(script, propres = new Set()) {
   for (const [, nom] of propre.matchAll(/(?:FROM|JOIN|INTO)\s+"(\w+)"/g)) requis.add(nom);
   for (const [, nom] of propre.matchAll(/CALL\s+"(\w+)"/g)) requis.add(nom);
   for (const [, nom] of propre.matchAll(/"((?:M_)?(?:FUNC|VIEW|PROC|EXT)_\w+)"/g)) requis.add(nom);
-  for (const [, sec, tr] of propre.matchAll(/M_PROC_declarer_procedure"\(\s*'([A-Z]+)'\s*,\s*'(\w+)'/g)) {
+  for (const { section: sec, traitement: tr } of proceduresDeclarees(propre)) {
     requis.add(`FUNC_${sec}_${tr}`);
   }
   for (const nom of propres) requis.delete(nom);

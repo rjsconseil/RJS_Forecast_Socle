@@ -8,13 +8,13 @@ ses objets et conserver ses noms historiques. Par exemple, le registre présente
 
 ## Retrouver une valeur dans DBeaver
 
-Actualiser le schéma public, développer Vues et ouvrir [les contrôles](FORECAST-CONTROLES.sql).
-Saisir l'identifiant du profil dans le paramètre `:profil`. Les vues sont multi-profils.
+Ouvrir [les contrôles](FORECAST-CONTROLES.sql) et saisir l'identifiant du profil (`:profil`) et le jour de lecture (`:jour`).
+Les fonctions des sections prennent ces deux paramètres : `SELECT … FROM "FUNC_MQ_mouvements"(:profil, :jour)`.
 Une jointure métier inclut toujours user_id en plus de la clé de l'objet.
 Le rôle SQL de consultation doit être autorisé à lire les profils consultés.
 Le [dictionnaire](FORECAST-CHAMPS.csv) recense l'intégralité du schéma installé par
 `base-de-donnees/` (collections, tables techniques `PARAM_`, tables d'entrées/résultats des
-procédures et vues `VIEW_`), sans valeurs utilisateur. Il est régénéré automatiquement depuis
+procédures et vues du moteur), sans valeurs utilisateur. Il est régénéré automatiquement depuis
 une base vierge par `npm run base:champs` et vérifié à chaque exécution de la CI
 (`npm run base:champs -- --verifier` et `api/test/champs-base.test.mjs`). La clé de stockage
 historique peut différer du nom physique quand le champ technique `id` est déjà occupé et que
@@ -22,12 +22,12 @@ le métier utilise `data_id`.
 
 | Question | Point de contrôle | Unité de lecture |
 |---|---|---|
-| Quel montant apparaît sur la ligne ? | "VIEW_MQ_mouvements" | Un mouvement. displayAmountCents prend le réalisé si disponible sur une ligne réalisée, sinon le prévu. differenceCents vaut réalisé moins prévu sur une ligne réalisée. |
-| D'où vient le libellé ? | "VIEW_MQ_mouvements" | label reste brut, displayLabel retire les espaces de bord, projectTaskLabel assemble les titres disponibles. |
-| Quel budget récurrent ? | "VIEW_MB_recurrences" | Une récurrence. La moyenne mensuelle est arrondie par ligne avant cumul. Le lot monthly applique la date de référence. |
-| Quel flux dans le cycle ? | "VIEW_CL_flux_cycle", "VIEW_MP_imputations" | Les encaissements et dépenses suivent realizedDate. Pour l'imputation, effectiveAccountingDate privilégie accountingDate. |
-| Quel financement des projets ? | "VIEW_MP_projets", "VIEW_MP_taches", "VIEW_MP_depassements" | Les tâches sont agrégées par projet et les dépassements par budget avant rapprochement. |
-| Quelle trace dans le patrimoine ? | "VIEW_CL_clotures", "VIEW_PT_capitalisations", "VIEW_CL_bilans" | Le résultat moins la capitalisation donne transfer_gap_cents. Le cumul suit les capitalisations. Le bilan statistique porte sur le lien de cycle. |
+| Quel montant apparaît sur la ligne ? | "FUNC_MQ_mouvements" | Un mouvement. displayAmountCents prend le réalisé si disponible sur une ligne réalisée, sinon le prévu. differenceCents vaut réalisé moins prévu sur une ligne réalisée. |
+| D'où vient le libellé ? | "FUNC_MQ_mouvements" | displayLabel retire les espaces de bord du libellé brut de MQ_operations ; costCenterLabel, categoryLabel, budgetName et taskTitle donnent les noms liés. |
+| Quel budget récurrent ? | "FUNC_MB_recurrences" | Une récurrence active au jour lu. La moyenne mensuelle est arrondie par ligne avant cumul par budget. |
+| Quel flux dans le cycle ? | "FUNC_CL_flux_cycle", "FUNC_MP_imputations" (profil seul) | Les encaissements et dépenses suivent realizedDate. Pour l'imputation, effectiveAccountingDate privilégie accountingDate. |
+| Quel financement des projets ? | "FUNC_MP_projets", "FUNC_MP_taches", "FUNC_MP_depassements" | Les tâches sont agrégées par projet et les dépassements par budget avant rapprochement. |
+| Quelle trace dans le patrimoine ? | "FUNC_CL_clotures", "FUNC_PT_capitalisations", "FUNC_CL_resultats" | Le résultat moins la capitalisation donne transferGapCents. Le cumul suit les capitalisations. Le bilan statistique porte sur le lien de cycle. |
 | Un lien pointe-t-il dans le vide ? | "M_VIEW_orphelins" | Un lien cassé : collection, champ, identifiant de l'objet et identifiant visé introuvable chez le même utilisateur. Aucune ligne = modèle sain. |
 
 ## Standard d'accès dans les modules
@@ -200,24 +200,23 @@ L'installateur pose les contrôles `CHECK` (`declaredChecksOf`), les clés étra
   un seul cycle par `(cycleLinkId, periodKey)` différable, une seule demande ouverte par `(envelopeId, taskId)`).
 
 Chaque garantie (`CHECK` et `FOREIGN KEY`) est posée `NOT VALID`, puis validée sur les lignes rechargées. Si une ligne
-ancienne déroge, elle reste `NOT VALID` sans bloquer le rechargement et apparaît dans `"VIEW_PARAM_garanties"`
+ancienne déroge, elle reste `NOT VALID` sans bloquer le rechargement et apparaît dans `"M_VIEW_garanties"`
 (`validee = false`) jusqu'à correction. Une nouvelle écriture refusée remonte comme une erreur de validation.
 
 ## Étendre les lectures
 
-Les [relations](../base-de-donnees/objets/01-relations.sql) et les
-[calculs](../base-de-donnees/objets/02-calculs.sql) forment le socle.
-Les [vues des dossiers](../base-de-donnees/objets/04-application-projets.sql)
-s'installent si les tables correspondantes sont présentes. Une vue peut servir au
-diagnostic sans être chargée par le site.
+Les [relations communes](../base-de-donnees/objets/01-relations.sql) et les
+[lectures simples](../base-de-donnees/objets/02-lectures.sql) forment le socle.
+Les [lectures des dossiers](../base-de-donnees/objets/04-application-projets.sql)
+s'installent si les tables correspondantes sont présentes. Une procédure peut servir au
+diagnostic sans être chargée par le site : elle n'a alors pas de `p_lecture`.
 
 Le site lit les données préparées par la base d'une seule façon : les **lectures nommées**
 ([m_lectures.mjs](../api/src/moteur/m_lectures/m_lectures.mjs)). Une lecture se déclare une fois, dans le
 fichier `lectures.mjs` du module qui en possède les règles (`modules/<module>/lectures.mjs`) :
 son nom, sa clé et les pages de l'API qui en ont besoin. Elle n'a aucun calcul en JavaScript.
-Son lot SQL porte le même nom, sous l'en-tête `-- lecture <nom>`, dans les
-[requêtes des écrans](../base-de-donnees/objets/03-lectures.sql) ; il liste ses champs (jamais de
-`SELECT *`) et type ses paramètres (`$1::text` pour le profil, `$2::date` pour le jour de la lecture).
+Elle est toujours servie par une procédure de section, qui porte son nom dans `p_lecture`
+([PROCEDURES.md](PROCEDURES.md)) ; sa fonction liste ses champs (jamais de `SELECT *`) et reçoit le profil et le jour typés.
 
 ```js
 socle.lecture(state, 'operations').get(operationId);   // une ligne
@@ -236,7 +235,7 @@ La lecture rend toujours un lot calculé par PostgreSQL, jamais un calcul JavaSc
 Un lot absent est une erreur explicite (`LOTS_ABSENTS`). Un module ne lit que ses lectures et celles des modules
 dont il dépend. Il ne lit jamais `screenData`.
 
-Ajouter une lecture : écrire son lot SQL, la déclarer dans le module (nom, clé, pages), puis joindre les relevés
+Ajouter une lecture : écrire sa fonction et déclarer sa procédure, la déclarer dans le module (nom, clé, pages), puis joindre les relevés
 de la copie (lignes, valeurs, EXPLAIN ANALYZE).
 
 Le pilote conserve les noms et les valeurs nulles. Les champs numériques sélectionnés
@@ -254,7 +253,7 @@ virtuelles et les révisions incompatibles. Les règles configurables restent da
 
 La base est installée de bout en bout par `base-de-donnees/` (voir
 [base-de-donnees/README.md](../base-de-donnees/README.md)) ; le site ne fait aucune DDL au démarrage et vérifie
-simplement la version d'installation (`@installation` dans `PARAM_store`). Toutes les vues (`VIEW_*`), fonctions
+simplement la version d'installation (`@installation` dans `PARAM_store`). Toutes les fonctions
 (`FUNC_*`) et procédures (`PROC_*`) sont installées dans la même transaction.
 
 Pour faire évoluer le schéma sur une base existante : arrêter le site, lancer `npm run base:mettre-a-jour`

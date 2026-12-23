@@ -257,18 +257,18 @@ Prenons « reste de trésorerie d’une tâche ». Dans la [procédure de ventil
 | `M_etats` et `M_transitions` | 71 et 45 | Valeurs et transitions déclarées |
 | `M_diagnostics` | 111 | Entrées du catalogue de diagnostics |
 | `M_traitements` | 15 | Modèles de traitement enregistrés |
-| `M_lectures` | 39 | 27 lectures rattachées à une procédure et 12 sélections directes documentées |
+| `M_lectures` | 39 | toutes rattachées à une procédure : 27 gardent leur résultat, 12 relisent leurs lignes |
 
 On peut vérifier les deux derniers chemins avec cette requête de lecture, sur un schéma de recette déjà sélectionné. Les guillemets conservent la casse des noms PostgreSQL.
 
 ```sql
 SELECT l.nom AS lecture, l.procedure, p."fonctionCalcul", p."tableResultat"
 FROM "M_lectures" AS l
-LEFT JOIN "M_procedures" AS p ON p.nom = l.procedure
+JOIN "M_procedures" AS p ON p.nom = l.procedure
 ORDER BY l.nom;
 ```
 
-Le `LEFT JOIN` garde les lectures SQL sans procédure associée. Ici, « directe » signifie que **le moteur** sélectionne le résultat en base. La page qui le demande doit toujours passer par CHUB. Leurs justifications figurent dans [lectures-directes.mjs](../../api/src/produit/lectures-directes.mjs). Par exemple `echeances` utilise une fonction déjà bornée et `wealth` une agrégation existante. Toute absence de procédure ne constitue donc pas une erreur.
+Une colonne `tableResultat` vide désigne une lecture simple, déclarée avec `p_enregistrer => false` : la procédure relit ses lignes à chaque appel, parce que garder un résultat à jour coûterait plus que relire. C'est le cas de `echeances`, déjà bornée autour du jour, ou de `wealth`, une somme courte par patrimoine. La page qui la demande passe par CHUB comme pour les autres.
 
 <a id="transactions"></a>
 
@@ -280,7 +280,7 @@ La lecture « Règlements par cycle » choisit le profil, la période et le nomb
 
 Un **lot** est ici un ensemble nommé de lignes nécessaires au serveur. Les 13 lots déclarés pour `/api/bpm/reglements-par-cycle` ne représentent donc ni 13 clics, ni 13 requêtes HTTP, ni nécessairement 13 calculs relancés. On y trouve notamment `projects`, `fnEnveloppes`, `fnVentilations`, `operations`, `postings`, `periodes` et `reglementsCycles`. Ce dernier est calculé par [PROC_MP_reglements_cycles](../../base-de-donnees/objets/18-reglements-cycles.sql). [BPM](../../api/src/modules/bpm/reglements-par-cycle.mjs) range ensuite les lignes par projet, source et période.
 
-Lorsque les lectures ne sont pas immédiatement disponibles, [le lecteur SQL](../../api/src/moteur/m_stockage/m_ecrans.mjs) vérifie la révision et travaille sur une image cohérente en `REPEATABLE READ READ ONLY`. `M_PROC_ouvrir_lots` groupe l’ouverture des procédures. Le client enchaîne ensuite les récupérations de curseurs, les fermetures et les sélections directes. **Deux allers-retours** désignent le principe de regroupement de cette partie du protocole. Les contrôles de révision, les limites de transaction et le trajet navigateur–serveur s’ajoutent. Une lecture peut aussi laisser des traces techniques de cache ou de lancement sans modifier de fait financier.
+Lorsque les lectures ne sont pas immédiatement disponibles, [le lecteur SQL](../../api/src/moteur/m_stockage/m_ecrans.mjs) vérifie la révision et travaille sur une image cohérente en `REPEATABLE READ READ ONLY`. `M_PROC_ouvrir_lots` groupe l’ouverture des procédures. Le client enchaîne ensuite les récupérations de curseurs et les fermetures. **Deux allers-retours** désignent le principe de regroupement de cette partie du protocole. Les contrôles de révision, les limites de transaction et le trajet navigateur–serveur s’ajoutent. Une lecture peut aussi laisser des traces techniques de cache ou de lancement sans modifier de fait financier.
 
 Trois notions de durée coexistent. La vue en mémoire dépend du profil, du jour et de sa fraîcheur. Les résultats SQL réutilisables dépendent des entrées versionnées et des paramètres. Les instantanés historiques sont reliés à une décision. Vider le premier niveau ne doit pas changer le dernier.
 
@@ -542,7 +542,7 @@ Les numéros reproduisent `flows` du catalogue commun. Chaque ligne indique auss
 
 Une zone peut donc avoir un rôle essentiel sans posséder une liste de collections métier dans `sections.json`. FN en est l’exemple. Depuis l'alignement Lot 1, les quatre zones techniques (`M`, `SY`, `REG`, `FN`) portent toutes explicitement `technique: true` dans `shared/sections.json`, garantissant une lecture uniforme de la carte technique.
 
-**Convention de lecture.** Les objets moteur commencent par `M_`, y compris `M_FUNC_*`, `M_PROC_*`, `M_VIEW_*` et `M_TRIG_*`. Les fichiers du moteur portent `m_`. Les objets spécialisés commencent par la sorte puis le domaine, par exemple `FUNC_FN_reglements`, `PROC_MP_reglements_cycles` et `VIEW_PT_objectifs`. Les tables de faits commencent par leur préfixe. Le schéma PostgreSQL courant porte ces noms.
+**Convention de lecture.** Les objets moteur commencent par `M_`, y compris `M_FUNC_*`, `M_PROC_*`, `M_VIEW_*` et `M_TRIG_*`. Les fichiers du moteur portent `m_`. Les objets spécialisés commencent par la sorte puis le domaine, par exemple `FUNC_FN_reglements`, `PROC_MP_reglements_cycles` et `FUNC_PT_objectifs`. Les tables de faits commencent par leur préfixe. Le schéma PostgreSQL courant porte ces noms.
 
 Une zone supplémentaire se justifie si plusieurs domaines l’utilisent, si sa décision ne correspond à aucune section existante, si elle a ses propres faits ou traitements, si ses dépendances restent orientées, si elle expose un contrat identifiable et si elle se teste isolément. Le besoin d’un nouveau volet de page ne remplit pas ces critères.
 
@@ -1280,7 +1280,7 @@ Le [tome 3](./Tome3-DOCUMENTATION-CHUB-CANAL-ET-SERVICES-SOCLE.md) les décrit. 
 
 ### 19.3 L’objectif daté, une seule définition (`[En place]`)
 
-Un objectif créé par CHUB pouvait manquer au calendrier SQL : la table `PT_life_goals` portait deux jeux de champs, et les vues lisaient l’autre. Les champs sont unifiés. L’objet, [`VIEW_PT_objectifs`](../../base-de-donnees/objets/02-calculs.sql), `M_VIEW_calendrier`, le calendrier du patrimoine, la liste et les provisions donnent le même libellé et la même date. Le montant d’aujourd’hui et le coût futur après inflation restent deux valeurs distinctes.
+Un objectif créé par CHUB pouvait manquer au calendrier SQL : la table `PT_life_goals` portait deux jeux de champs, et la base lisait l’autre. Les champs sont unifiés. L’objet, [`FUNC_PT_objectifs`](../../base-de-donnees/objets/02-lectures.sql), `M_VIEW_calendrier`, le calendrier du patrimoine, la liste et les provisions donnent le même libellé et la même date. Le montant d’aujourd’hui et le coût futur après inflation restent deux valeurs distinctes.
 
 [`patrimoine-objectifs-unifies.test.mjs`](../../api/test/patrimoine-objectifs-unifies.test.mjs) rejoue le cas « Vélo » (1 200 €, 1ᵉʳ septembre 2027) avec deux profils qui ont le même libellé, et compare tous ces chemins.
 
@@ -1362,7 +1362,7 @@ Les règles des chapitres 17, 18 et 19 sont **protégées par 7 portes CI bloqua
 | **Porte #4 & #6 · E2E 100 % CHUB + panne 503** | [`chub-integral.e2e.mjs`](../../e2e/chub-integral.e2e.mjs) + espions réseau sur toute la suite E2E | **0 appel hors CHUB** sur `/forecast`, MPV, Astra, Réglages, exports `/api/chub/telecharger`, SSE 2ᵉ onglet `/api/chub/flux` ; brouillon préservé et reprise propre sur panne 503 |
 | **Porte #5 · Cas témoin 60 € & matrice 4 rôles** | [`chub-cas-temoin-60e.test.mjs`](../../api/test/chub-cas-temoin-60e.test.mjs) | **« Colle · 60 € · Cuisine »** (`cycle` → 4 940 € vs `patrimoine` → cycle intact) + visiteur / User A / User B isolé / Admin `SEC-07` 100 % via CHUB |
 | **Porte #7 · Observabilité & Prometheus** | [`m_http.mjs`](../../api/src/moteur/m_services/m_http.mjs) + [`m_prometheus.mjs`](../../api/src/moteur/m_services/m_prometheus.mjs) | Journaux structurés (`chub.demande`, `chub.hors_chub_rejected`), compteurs `rjs_chub_*`, bloc `chub` dans `CHUB.ADMIN.RUNTIME.LIRE` |
-| **U1–U6, `PT_life_goals`, UX MPV & `P6`** | [`chub-transports-et-u2-u5.test.mjs`](../../api/test/chub-transports-et-u2-u5.test.mjs), [`patrimoine-objectifs-unifies.test.mjs`](../../api/test/patrimoine-objectifs-unifies.test.mjs), [`plan-relecture-equivalence.test.mjs`](../../api/test/plan-relecture-equivalence.test.mjs), [`bench-chub.mjs`](../../scripts/bench-chub.mjs), `BpmPostingImpact` 3 axes, `projectBudgetTiles` 3 soldes, `MetricTilesComponent` 3 états, `BpmFigureTrace` | **100 % vert** : U1–U6 résolues, objectif « Vélo » unifié dans `M_VIEW_calendrier` & `VIEW_PT_objectifs`, 0 divergence `planRelecture`, durées tenues par `chub:bench` (§ 19.4) |
+| **U1–U6, `PT_life_goals`, UX MPV & `P6`** | [`chub-transports-et-u2-u5.test.mjs`](../../api/test/chub-transports-et-u2-u5.test.mjs), [`patrimoine-objectifs-unifies.test.mjs`](../../api/test/patrimoine-objectifs-unifies.test.mjs), [`plan-relecture-equivalence.test.mjs`](../../api/test/plan-relecture-equivalence.test.mjs), [`bench-chub.mjs`](../../scripts/bench-chub.mjs), `BpmPostingImpact` 3 axes, `projectBudgetTiles` 3 soldes, `MetricTilesComponent` 3 états, `BpmFigureTrace` | **100 % vert** : U1–U6 résolues, objectif « Vélo » unifié dans `M_VIEW_calendrier` & `FUNC_PT_objectifs`, 0 divergence `planRelecture`, durées tenues par `chub:bench` (§ 19.4) |
 
 ```sh
 npm run controle:moteur -- --verifier

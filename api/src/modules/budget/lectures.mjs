@@ -1,5 +1,5 @@
-// Lectures nommées du middleware Budget (voir socle/data/lectures.mjs). Chacune a son lot SQL du même nom dans
-// base-de-donnees/objets/03-lectures.sql. Les lignes sont calculées par la base, jamais en JavaScript.
+// Lectures nommées du middleware Budget (voir socle/data/lectures.mjs). Chacune est servie par une procédure
+// PROC_MB_*, PROC_MQ_* ou PROC_MP_* de base-de-donnees/objets/. Les lignes sont calculées par la base, jamais en JavaScript.
 import { occurrenceKey } from './recurrence.mjs';
 import { memo } from '../../moteur/m_stockage/m_index_memoire.mjs';
 import { lectureEnVigueur } from '../../moteur/m_lectures/m_lectures.mjs';
@@ -51,7 +51,7 @@ export const budgetLectures = [
   {
     // Un budget : le total des dépassements encore en attente de décision.
     nom: 'overruns',
-    cle: 'budgetId',
+    cle: 'id',
     pages: [],
   },
   {

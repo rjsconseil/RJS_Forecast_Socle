@@ -1,5 +1,5 @@
 // Test de non-régression Tome 10 §19.3 (P0.3) — Unification du contrat d'objectifs datés (`PT_life_goals`) :
-// Garantit la parité totale entre l'objet créé via `CHUB.OBJECTIFS.CREER`, `VIEW_PT_objectifs` (valeur aujourd'hui
+// Garantit la parité totale entre l'objet créé via `CHUB.OBJECTIFS.CREER`, `FUNC_PT_objectifs` (valeur aujourd'hui
 // vs coût futur avec inflation), `M_VIEW_calendrier` (`M_EXT_0_evenements`), le calendrier patrimoine, la liste et les provisions.
 import assert from 'node:assert/strict';
 import test from 'node:test';
@@ -26,7 +26,7 @@ async function startServer(t) {
   return { socle, base };
 }
 
-test('PT_life_goals · parité intégrale objet, VIEW_PT_objectifs, M_VIEW_calendrier, calendrier, liste et provisions (cas Vélo · 1 200 € · 2 profils)', async (t) => {
+test('PT_life_goals · parité intégrale objet, FUNC_PT_objectifs, M_VIEW_calendrier, calendrier, liste et provisions (cas Vélo · 1 200 € · 2 profils)', async (t) => {
   const { socle, base } = await startServer(t);
   const pool = socle.store.engine.pool;
   const chub = (payload, userId) => fetch(`${base}/api/chub/demande`, {
@@ -83,23 +83,20 @@ test('PT_life_goals · parité intégrale objet, VIEW_PT_objectifs, M_VIEW_calen
     montant: '120000',
   });
 
-  // 3. VIEW_PT_objectifs expose les colonnes canoniques + coût futur ajusté de l'inflation (2 % par défaut) + écart au stock.
+  // 3. FUNC_PT_objectifs expose les colonnes canoniques + coût futur ajusté de l'inflation (2 % par défaut) + écart au stock.
   const { rows: vueA } = await pool.query(
-    `SELECT id, label, title, date::text AS date, "targetDate"::text AS "targetDate", type, status,
-            "targetTodayCents", "targetCents", "futureCostCents", stock_cents, "differenceTodayCents", "differenceCents"
-     FROM "VIEW_PT_objectifs" WHERE user_id = $1`,
+    `SELECT id, label, date::text AS date, type, "targetTodayCents", "futureCostCents", "stockCents",
+            "differenceTodayCents", "differenceCents"
+     FROM "FUNC_PT_objectifs"($1::text, current_date)`,
     [userA],
   );
   assert.equal(vueA.length, 1);
   assert.equal(vueA[0].id, goalA.id);
   assert.equal(vueA[0].label, 'Vélo');
-  assert.equal(vueA[0].title, 'Vélo');
   assert.equal(vueA[0].date, '2027-09-01');
-  assert.equal(vueA[0].targetDate, '2027-09-01');
   assert.equal(Number(vueA[0].targetTodayCents), 120000);
-  assert.equal(Number(vueA[0].targetCents), 120000);
   assert.ok(Number(vueA[0].futureCostCents) >= 120000, 'coût futur ajusté de l’inflation >= valeur d’aujourd’hui');
-  assert.equal(Number(vueA[0].stock_cents), 500000);
+  assert.equal(Number(vueA[0].stockCents), 500000);
   assert.equal(Number(vueA[0].differenceTodayCents), 120000 - 500000);
   assert.equal(Number(vueA[0].differenceCents), Number(vueA[0].futureCostCents) - 500000);
 

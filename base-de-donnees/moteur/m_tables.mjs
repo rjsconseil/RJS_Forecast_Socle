@@ -104,7 +104,8 @@ CREATE TABLE "M_procedures" (
   traitement text NOT NULL,
   ordre integer NOT NULL,
   "fonctionCalcul" text NOT NULL,
-  "tableResultat" text NOT NULL,
+  -- NULL : lecture simple (p_enregistrer => false), relue à chaque fois, sans résultat gardé.
+  "tableResultat" text,
   "colonnesResultat" text[] NOT NULL,
   "idExpr" text,
   "ordreResultat" text,
@@ -113,10 +114,10 @@ CREATE TABLE "M_procedures" (
   "formulesLues" text[] NOT NULL DEFAULT '{}',
   "reglagesLus" text[] NOT NULL DEFAULT '{}',
   "tablesVersionnees" text[] NOT NULL DEFAULT '{}',
-  "sqlResSelect" text NOT NULL,
+  "sqlResSelect" text,
   "sqlCalcSelect" text NOT NULL,
-  "sqlResDelete" text NOT NULL,
-  "sqlResInsert" text NOT NULL,
+  "sqlResDelete" text,
+  "sqlResInsert" text,
   fichier text NOT NULL
 );
 

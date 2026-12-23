@@ -25,6 +25,7 @@ import { M_COLONNES_TECHNIQUES, M_COLONNES_TECHNIQUES_JOURNAL, M_TABLES_BASE } f
 import { M_EXT_C_contratsEtage0, m_compilerExtensionsSql } from './m_extensions_sql.mjs';
 import { m_compilerSchemaSql } from './m_schema.mjs';
 import { CLE_VERSION, versionInstallation } from './m_version.mjs';
+import { proceduresDeclarees } from './m_procedures_declarees.mjs';
 export { m_installerAutonome } from './m_autonome.mjs';
 import { lignesParamEtats, lignesParamTransitions } from '../../shared/produit/etats.mjs';
 import { lignesParamDiagnostics } from '../../shared/produit/diagnostics.mjs';
@@ -257,27 +258,11 @@ export const M_FICHIERS_NOYAU = ['m_noyau'];
 /** Fichiers SQL des organes moteur M6→M9 (installés si leurs tables requises sont présentes, après les bus M_EXT_0_*). */
 export const M_FICHIERS_ORGANES = ['m_primitives', 'm_temps', 'm_enveloppes', 'm_cycles_clotures', 'm_plafonds'];
 export const FICHIERS = [
-  '00-filtres', '00-regles', '01-relations', '02-calculs', '06-echeances', '07-cycles',
+  '00-filtres', '00-regles', '01-relations', '02-lectures', '06-echeances', '07-cycles',
   '10-financement-fn', '11-budget', '12-bilans', '13-cloture', '14-projet-de-vie',
   '15-projets-finances', '16-postes', '17-perspectives', '18-reglements-cycles',
 ];
 const EXTENSION = '04-application-projets';
-
-/** Lectures nommées directes (SELECT) de 03-lectures.sql (les lectures de procédures s'enregistrent via M_PROC_declarer_procedure). */
-export function lecturesSql() {
-  const parties = sql('03-lectures').split(/^-- lecture (\w+)\s*$/m).slice(1);
-  const lectures = [];
-  for (let i = 0; i < parties.length; i += 2) {
-    const texte = parties[i + 1].trim();
-    lectures.push({
-      nom: parties[i],
-      procedure: texte.match(/^CALL\s+"?(\w+)"?/im)?.[1] ?? null,
-      parametres: /\$3\b/.test(texte) ? 'profil text, jour date, mode text' : /\$2\b/.test(texte) ? 'profil text, jour date' : 'profil text',
-      texte,
-    });
-  }
-  return lectures;
-}
 
 /** Filtres d'état compilés depuis M_etats. */
 export function filtresEtat(fichier) {
@@ -295,8 +280,8 @@ export function objetsSql(fichiers = [...M_FICHIERS_NOYAU, ...M_FICHIERS_ORGANES
     for (const [, nom] of contenu.matchAll(/CALL "M_PROC_declarer_traitement"\(\s*'(\w+)'/g)) {
       objets.push({ nom, sorte: 'fonction', fichier: `${fichier}.sql` });
     }
-    for (const [, sec, tr] of contenu.matchAll(/CALL "M_PROC_declarer_procedure"\(\s*'([A-Z]+)'\s*,\s*'(\w+)'/g)) {
-      objets.push({ nom: `${sec}_res_${tr}`, sorte: 'table', fichier: `${fichier}.sql` });
+    for (const { section: sec, traitement: tr, enregistree } of proceduresDeclarees(contenu)) {
+      if (enregistree) objets.push({ nom: `${sec}_res_${tr}`, sorte: 'table', fichier: `${fichier}.sql` });
       objets.push({ nom: `PROC_${sec}_${tr}`, sorte: 'procedure', fichier: `${fichier}.sql` });
       objets.push({ nom: `PROC_${sec}_lot`, sorte: 'procedure', fichier: `${fichier}.sql` });
     }
@@ -323,8 +308,8 @@ function objetsCreesPar(script) {
   for (const [, nom] of propre.matchAll(/M_PROC_declarer_traitement"\(\s*'(\w+)'/g)) {
     crees.add(nom);
   }
-  for (const [, sec, tr] of propre.matchAll(/M_PROC_declarer_procedure"\(\s*'([A-Z]+)'\s*,\s*'(\w+)'/g)) {
-    crees.add(`${sec}_res_${tr}`);
+  for (const { section: sec, traitement: tr, enregistree } of proceduresDeclarees(propre)) {
+    if (enregistree) crees.add(`${sec}_res_${tr}`);
     crees.add(`PROC_${sec}_${tr}`);
     crees.add(`PROC_${sec}_lot`);
   }
@@ -337,7 +322,7 @@ function objetsRequisPar(script, propres = new Set()) {
   for (const [, nom] of propre.matchAll(/(?:FROM|JOIN|INTO)\s+"(\w+)"/g)) requis.add(nom);
   for (const [, nom] of propre.matchAll(/CALL\s+"(\w+)"/g)) requis.add(nom);
   for (const [, nom] of propre.matchAll(/"((?:M_)?(?:FUNC|VIEW|PROC|EXT)_\w+)"/g)) requis.add(nom);
-  for (const [, sec, tr] of propre.matchAll(/M_PROC_declarer_procedure"\(\s*'([A-Z]+)'\s*,\s*'(\w+)'/g)) {
+  for (const { section: sec, traitement: tr } of proceduresDeclarees(propre)) {
     requis.add(`FUNC_${sec}_${tr}`);
   }
   for (const nom of propres) requis.delete(nom);
@@ -491,7 +476,6 @@ export async function installerObjets(client, tables, version, { extensionsSql =
   const { rows: relations } = await client.query(`SELECT t.collection, r.table_name, r.field_key, r.column_name, r.target_table
     FROM "M_relations" r JOIN "M_tables" t USING (table_name) ORDER BY r.nom`);
   const ext = m_compilerExtensionsSql(extensionsSql, disponibles);
-  for (const o of ext.objets) disponibles.add(o.nom);
   const noyauSql = fichiers.filter((f) => M_FICHIERS_NOYAU.includes(f)).map(sql).join('\n');
   const organesSql = fichiers.filter((f) => M_FICHIERS_ORGANES.includes(f)).map(sql).join('\n');
   const metierSql = fichiers.filter((f) => !M_FICHIERS_NOYAU.includes(f) && !M_FICHIERS_ORGANES.includes(f)).map(sql).join('\n');
@@ -509,15 +493,6 @@ ${metierSql}`);
     SELECT o.nom, o.sorte, o.fichier, $2::text, now() FROM jsonb_to_recordset($1::jsonb) AS o(nom text, sorte text, fichier text)
     ON CONFLICT (sorte, nom) DO NOTHING`,
   [JSON.stringify([...objetsSql(fichiers), ...ext.objets]), version]);
-  const lectures = lecturesSql().filter((l) => [...objetsRequisPar(l.texte)].every((nom) => disponibles.has(nom)));
-  if (lectures.length) {
-    await client.query(`INSERT INTO "M_lectures" (nom, procedure, parametres, texte, version, "installeLe")
-      SELECT l.nom, l.procedure, l.parametres, l.texte, $2::text, now()
-      FROM jsonb_to_recordset($1::jsonb) AS l(nom text, procedure text, parametres text, texte text)
-      ON CONFLICT (nom) DO UPDATE SET procedure = EXCLUDED.procedure, parametres = EXCLUDED.parametres,
-        texte = EXCLUDED.texte, version = EXCLUDED.version, "installeLe" = EXCLUDED."installeLe"`,
-    [JSON.stringify(lectures), version]);
-  }
 }
 
 /**

@@ -39,7 +39,7 @@ une application Angular :
 flowchart TB
   subgraph N2["Middlewares N2 & Applications N3 (RJS Forecast ou autre produit)"]
     MOD["Modules métier (M_EXT_sql, M_EXT_C_schema, M_EXT_G/H/T/L)"]
-    OBJ["Objets SQL métier (FUNC_*, PROC_*, VIEW_*)"]
+    OBJ["Objets SQL métier (FUNC_*, PROC_*)"]
   end
 
   subgraph EXT["Transmission M_EXT_ (DAG strict j < k)"]
@@ -264,7 +264,7 @@ DEALLOCATE test_proc;
 | `sgbd.test.mjs · lectures nommées` (39 lots complets + vérifications) | ~30 s | 21,89 s | **6,84 s** (**×3,20 vs V2**) |
 | `moteur-autonome.test.mjs` (moteur nu + HTTP + `@formule` + `M_snapshots`) | — | 239 ms | **169 ms** (**-29 %**) |
 | `moteur-extraction.test.mjs` (copie `/tmp` 3 dossiers moteur + processus Node isolé) | — | — | **~250 ms** (0 fichier RJS Forecast) |
-| Allers-retours PG pour ouvrir & lire 27 procédures | 83 RTT | 83 RTT | **2 RTT** (**-97,6 %**) |
+| Allers-retours PG pour ouvrir & lire les procédures à résultat gardé | 83 RTT | 83 RTT | **2 RTT** (**-97,6 %**) |
 
 ---
 
@@ -273,7 +273,8 @@ DEALLOCATE test_proc;
 ### 7.1. Ajouter une nouvelle procédure de calcul SQL
 1. Écrire `FUNC_<SEC>_<nom>(profil text, jour date)` dans `base-de-donnees/objets/` (via `M_PROC_declarer_traitement` si
    elle consomme des `@formule(...)`, ou en fonction `LANGUAGE sql STABLE` sinon).
-2. Ajouter `CALL "M_PROC_declarer_procedure"('<SEC>', '<nom>', <ordre>, '<fichier>', p_lecture => '<nomLecture>');`.
+2. Ajouter `CALL "M_PROC_declarer_procedure"('<SEC>', '<nom>', <ordre>, '<fichier>', p_lecture => '<nomLecture>');`
+   (avec `p_enregistrer => false` pour une lecture simple, relue à chaque appel et sans table `<SEC>_res_*`).
 3. Déclarer la lecture nommée dans `api/src/modules/<module>/lectures.mjs` (avec ses pages consommatrices).
 4. Vérifier :
    ```bash
@@ -300,7 +301,7 @@ DEALLOCATE test_proc;
    contraintes non validées (doit être `0`) et de liens cassés (doit être `0`).
 
 ### 7.4. Maintenance périodique du cache
-- **Préchauffage matinal** : `npm run base:preparer` chauffe les 27 procédures par profil en 1 seul aller-retour
+- **Préchauffage matinal** : `npm run base:preparer` chauffe les procédures à résultat gardé, par profil, en 1 seul aller-retour
   `M_PROC_ouvrir_lots(..., 'enregistrer', true)`.
 - **Nettoyage du journal et orphelins** : `npm run base:nettoyer-cache` (délègue à `M_PROC_nettoyer_cache(retentionJours)`).
 - **Autovacuum** : `M_empreintes`, `M_versions` et toutes les tables `<SEC>_res_*` sont réglées à

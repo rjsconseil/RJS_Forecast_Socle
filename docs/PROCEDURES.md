@@ -14,11 +14,11 @@ existant. Le garde-fou `npm run controle:procedures -- --verifier` (CI et `npm r
 |---|---|---|
 | Procédure métier | `PROC_<SEC>_<traitement>` | `PROC_CL_periodes`, `PROC_CL_lot` |
 | Fonction métier | `FUNC_<SEC>_<nom>` | `FUNC_MB_moyenne_mensuelle` |
-| Vue métier | `VIEW_<SEC>_<nom>` | `VIEW_MB_budgets` |
+| Vue métier | aucune : une relation commune à plusieurs calculs est une fonction `FUNC_<SEC>_<nom>(profil)` | `FUNC_MB_budgets` |
 | Déclencheur métier | `TRIG_{PRE\|AFT\|UPD}_<SEC>_<nom>` | |
 | Moteur technique | `M_{FUNC\|PROC\|VIEW\|TRIG\|EXT}_<nom>` | `M_FUNC_empreinte`, `M_PROC_declarer_procedure`, `M_EXT_2_enveloppes` |
 
-Les noms contiennent des majuscules : en SQL, ils s'écrivent **entre guillemets** (`SELECT … FROM "VIEW_MB_budgets"`).
+Les noms contiennent des majuscules : en SQL, ils s'écrivent **entre guillemets** (`SELECT … FROM "FUNC_MB_budgets"(profil)`).
 Les tables métier gardent leur nom de section (`MB_budgets`, `CL_res_periodes`) ; les tables techniques et organes
 moteur portent le préfixe `M_` (`M_versions`, `M_traitements`, `M_procedures`, `M_empreintes`, `M_lancements`, `M_snapshots`).
 
@@ -69,6 +69,9 @@ COMMIT;
    - empreinte à jour (`M_FUNC_resultat_a_jour`) : l'écran lit directement `<SEC>_res_<traitement>` ;
    - sinon : la fonction native calcule le résultat immédiatement, puis le site enregistre `<SEC>_res_<traitement>` en
      arrière-plan (`mode = 'enregistrer'`, transaction `REPEATABLE READ`, verrou consultatif `M_FUNC_verrou`).
+   - **lecture simple** (`p_enregistrer => false`) : la procédure relit ses lignes à chaque appel (issue `direct`), sans table
+     de résultat, sans verrou et sans ligne dans `M_empreintes`. À choisir quand relire coûte moins que garder un résultat
+     à jour : libellés, totaux courts, cumuls (toutes celles de `02-lectures.sql`).
 4. **Traces et entretien** : `M_empreintes`, `M_lancements`, `npm run base:preparer` et `npm run base:nettoyer`
    (`CALL "M_PROC_nettoyer_cache"(...)`).
 
@@ -90,9 +93,9 @@ Une procédure ne reçoit pas les réglages du site du JavaScript : elle les lit
 Dans un fichier de `base-de-donnees/objets/` (listé dans `FICHIERS` de [m_installer.mjs](../base-de-donnees/moteur/m_installer.mjs)) :
 
 1. déclarer la fonction `FUNC_<SEC>_<traitement>(profil text, jour date)` (directement ou via `CALL "M_PROC_declarer_traitement"(...)` si elle utilise des formules) ;
-2. déclarer la procédure en une ligne : `CALL "M_PROC_declarer_procedure"('<SEC>', '<traitement>', <ordre>, '<fichier>.sql', p_lecture => '<nomLecture>')` — génère automatiquement `<SEC>_res_<traitement>`, `PROC_<SEC>_<traitement>`, `PROC_<SEC>_lot`, `M_lectures` et `M_procedures` ;
+2. déclarer la procédure en une ligne : `CALL "M_PROC_declarer_procedure"('<SEC>', '<traitement>', <ordre>, '<fichier>.sql', p_lecture => '<nomLecture>')` — génère automatiquement `<SEC>_res_<traitement>`, `PROC_<SEC>_<traitement>`, `PROC_<SEC>_lot`, `M_lectures` et `M_procedures`. Ajouter `p_enregistrer => false` si relire coûte moins que garder le résultat ;
 3. déclarer la lecture dans le module (`lectures: [{ nom, cle, pages }]`) ;
 4. vérifier avec `npm run controle:procedures -- --verifier` et `npm run controle:moteur -- --verifier`.
 
-Quand un calcul existant (vue ou lecture en `SELECT`) passe en procédure, `npm run controle:procedures -- --abaisser`
-abaisse les plafonds : ils ne peuvent que diminuer.
+Depuis la V1.1, chaque lecture passe par une procédure et les sections n'ont plus aucune vue : les deux plafonds de
+`npm run controle:procedures` sont à zéro, une vue métier ou une lecture hors procédure est refusée.

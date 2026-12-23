@@ -95,7 +95,7 @@ tous les organes moteur de démarrer et répondre sans erreur.
    sur `M_formules` et `REG_parameters` recompile automatiquement les seuls traitements impactés dès qu'une formule change.
 3. **Protocole 2-RTT (`M_PROC_ouvrir_lots`) et file coalescente (V3)** : l'ouverture de $N$ procédures passe en **1 seul
    aller-retour** serveur (`M_PROC_ouvrir_lots`, ordre alphabétique anti-deadlock), suivie d'**1 seul aller-retour**
-   multi-instructions (`FETCH ALL; CLOSE;`), ramenant 27 procédures de 83 à **2 RTT (-97,6 %)** ; `apresLecture` coalesce
+   multi-instructions (`FETCH ALL; CLOSE;`), ramenant l'ouverture de toutes les procédures de 83 à **2 RTT (-97,6 %)** ; `apresLecture` coalesce
    les rafales d'écritures par `(userId, day, procedure)`.
 4. **Auto-génération des procédures (`M_PROC_declarer_procedure`)** : un seul appel génère la table `<SEC>_res_<traitement>`,
    la procédure enveloppe statique `PROC_<SEC>_<traitement>`, le lot `PROC_<SEC>_lot`, la lecture nommée `M_lectures` et

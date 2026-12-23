@@ -9,9 +9,9 @@ LANGUAGE sql STABLE AS $$
     FROM "FUNC_CL_cadre_periodes"(profil, jour) c
   ),
   r AS (
-    SELECT p."periodKey", d."budgetId", sum(d.income_cents)::bigint AS recu, sum(d.expense_cents)::bigint AS depense,
-           sum(d.net_cents)::bigint AS solde
-    FROM p JOIN "VIEW_MQ_flux_jour" d ON d.user_id = profil AND "M_FUNC_dans_periode"(d."realizedDate", p."periodStart", p."periodEnd")
+    SELECT p."periodKey", d."budgetId", sum(d."incomeCents")::bigint AS recu, sum(d."expenseCents")::bigint AS depense,
+           sum(d."netCents")::bigint AS solde
+    FROM p JOIN "FUNC_MQ_flux_jour"(profil) d ON "M_FUNC_dans_periode"(d."realizedDate", p."periodStart", p."periodEnd")
     GROUP BY p."periodKey", d."budgetId"
   ),
   e AS (
@@ -64,7 +64,7 @@ CALL "M_PROC_declarer_traitement"(
     p AS (
       SELECT v.vie, count(c."capCents")::integer AS nb,
              CASE WHEN count(c."capCents") > 0 THEN (@somme_brute(cycle.sommeDesPlafonds | montant => c."capCents"))::bigint END AS somme
-      FROM v LEFT JOIN "VIEW_MB_plafonds" c ON (c.user_id, c."budgetId") = ($1, v.vie)
+      FROM v LEFT JOIN "FUNC_MB_plafonds"($1) c ON c."budgetId" = v.vie
       GROUP BY v.vie
     ),
     g AS (

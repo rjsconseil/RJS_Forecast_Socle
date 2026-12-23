@@ -3,6 +3,14 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est
 [la Bible du socle](docs/socle/README.md).
 
+## Socle — Toutes les lectures passent par une procédure — 23 décembre 2026
+
+- Les 12 lectures qui interrogeaient la base sans procédure ont chacune la leur. Les 22 vues des sections sont retirées : 18 deviennent des procédures, 4 des fonctions communes à plusieurs calculs. Les 39 lectures du site passent donc par le même mécanisme (`M_procedures`, dépendances, empreinte, ouverture groupée).
+- `M_PROC_declarer_procedure` accepte `p_enregistrer => false` pour une lecture simple : la procédure relit ses lignes à chaque appel, sans table de résultat ni verrou. Aucune table n'est ajoutée.
+- Plafonds de `controle:procedures` à zéro : une vue métier ou une lecture hors procédure est refusée.
+- Aucune valeur ne change sur 468 lectures comparées ; toutes les lectures d'un profil de 622 mouvements : 130 ms avant, 104 ms après ([relevés](docs/releves/v1-1-sql-procedures-2026-12-23.md)).
+- Mise à jour de la base nécessaire (`npm run base:mettre-a-jour`).
+
 ## Socle — Champs obligatoires réglables — 23 décembre 2026
 
 - Nouvelle page Réglages › Règles et paramètres › Champs obligatoires : les 10 formulaires du site et leurs champs. Ceux que le système exige et ceux qu'il remplit seul se lisent ; un champ facultatif devient obligatoire d'une case.

@@ -40,7 +40,8 @@ export async function preparer(url, { jour = jourLocal(), profil = null } = {}) 
   try {
     await verifierVersion(client);
     await verifierCataloguesCalculs(client);
-    const { rows: procs } = await client.query('SELECT nom FROM "M_procedures" ORDER BY nom');
+    // Les lectures simples (sans table de résultat) n'ont rien à préparer.
+    const { rows: procs } = await client.query('SELECT nom FROM "M_procedures" WHERE "tableResultat" IS NOT NULL ORDER BY nom');
     const nomsProcs = procs.map((p) => p.nom);
     const { rows: profils } = profil
       ? await client.query('SELECT id FROM "SY_users" WHERE id = $1', [profil])

@@ -11,7 +11,7 @@ import { camille, key, operation, rejects } from './helpers.mjs';
 import { adresseDesEssais } from '../../base-de-donnees/moteur/m_base_essai.mjs';
 import { installer } from '../../base-de-donnees/moteur/m_installer.mjs';
 import { nettoyerCache, preparer } from '../../base-de-donnees/moteur/m_preparer.mjs';
-import { enArrierePlan } from '../src/moteur/m_stockage/m_ecrans.mjs';
+import { apresLecture, enArrierePlan } from '../src/moteur/m_stockage/m_ecrans.mjs';
 
 // Un test ne doit jamais vider le schéma public, même si la variable pointe sur la mauvaise base.
 // Les connexions créées par le moteur et celles des vérifications ont le même search_path isolé.
@@ -838,4 +838,13 @@ test('sgbd · suppression atomique des objets et métadonnées dans la seule par
       ['MQ_operations', [premier.id, second.id]]);
     assert.deepEqual(rows, [{ object_id: second.id }]);
   } finally { await socle.close(); }
+});
+
+test('suivi des lectures : des lectures simples seules n’écrivent rien et ne laissent aucun travail en attente', async () => {
+  const ecritures = [];
+  const pool = { query: async (sql) => { ecritures.push(sql); return { rows: [] }; } };
+  assert.doesNotThrow(() => apresLecture(pool, 'usr_x', '2026-12-23', [{ procedure: 'PROC_PT_objectifs', issue: 'direct', dureeMs: 1, lignes: 0 }]));
+  assert.doesNotThrow(() => apresLecture(pool, 'usr_x', '2026-12-23', []));
+  await new Promise((r) => setImmediate(r));
+  assert.deepEqual(ecritures, []);
 });

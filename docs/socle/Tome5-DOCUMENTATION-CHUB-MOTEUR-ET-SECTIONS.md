@@ -15,8 +15,8 @@
 | **1.0** | 2026-12-21 | Création initiale du tome dans la Bible `1 + 9` (frontière `M_` vs métier, organes `M1`–`M10`, pistons `M_EXT_`, 5 sections et 9 flux). |
 | **1.1** | 2026-12-21 | Refonte éditoriale : corps intégralement rédigé en sections/sous-sections, déplacement de toutes les matrices techniques en Annexes, préfixage `Tome5-`. |
 | **2.0** | 2026-12-22 | **Refonte conceptuelle et didactique majeure** : séparation explicite en **Deux Moteurs** (*Moteur Général* `M1`–`M5` + *Moteur Orienté Forecast* `M6`–`M10`), définition de la **Transmission Générale (`M_EXT_`)** comme technologie autonome à frontière hermétique, distinction entre principes génériques et implémentation Forecast, standardisation des principes d'intégration des sections (nombre accessoire), éclairage stratégique sur les **4 zones techniques** et la trajectoire d'extraction de **`FN_`** (financement → futur moteur de facturation), ajout de **7 schémas didactiques**. |
-| **2.1** | 2026-12-22 | **Ajout de 3 nouveaux chapitres autonomes et approfondis (sans modification des chapitres 1 à 4)** : **Chapitre 5** (*Les Sections métier* — origine historique `BPM-Astra`, symétrie de nommage `MQ_`/`MP_`/`MB_`/`PT_`/`CL_` de l'écran aux tables et aux 27 procédures SQL, anatomie complète de chaque section), **Chapitre 6** (*Les 4 Zones techniques* — typologie radicalement différenciée de `M_`, `SY_`, `REG_`, `FN_`, 6 critères communs d'éligibilité, arbre de décision et processus d'homologation en 7 étapes pour créer une nouvelle zone technique), **Chapitre 7** (*Le Module Moteur de Financement `FN_`* — anatomie complète de bout en bout : modèle relationnel `M8` + `FN_`, naissance et régime des enveloppes, parts & modes de coût, workflow croisé demandes ↔ `awaiting-life` ↔ dépassements ↔ facturation, retours automatiques `M_EXT_H_RetourTacheTerminee`, protocole d'abandon `FUNC_FN_abandon`, 4 procédures `PROC_FN_*` et trajectoire vers un moteur autonome de facturation) + **14 nouveaux schémas Mermaid** (21 au total) et **Annexes F & G**. |
-| **2.2** | 2026-12-22 | **Alignement complet Tome 10 (Lots 1–5)** : numérotation `m_manifeste_moteur.mjs` alignée sur `M1`–`M5` du Moteur Général ; zone technique `SY_` marquée explicitement `technique: true` dans `shared/sections.json` ; unification `PT_life_goals` (`M_EXT_0_evenements` + `VIEW_PT_objectifs`) ; bus CHUB moteur (`m_chub_bus.mjs` + `m_http.mjs` à 3 transports et fermeture des routes HTTP directes lorsque `chubCatalogue` est monté, en préservant l'autonomie du moteur générique `M1`–`M5` seul) ; suite automatisée d'équivalence bit-à-bit de `planRelecture` (`api/test/plan-relecture-equivalence.test.mjs`) sur les 5 scénarios (§19.4). |
+| **2.1** | 2026-12-22 | **Ajout de 3 nouveaux chapitres autonomes et approfondis (sans modification des chapitres 1 à 4)** : **Chapitre 5** (*Les Sections métier* — origine historique `BPM-Astra`, symétrie de nommage `MQ_`/`MP_`/`MB_`/`PT_`/`CL_` de l'écran aux tables et aux procédures SQL, anatomie complète de chaque section), **Chapitre 6** (*Les 4 Zones techniques* — typologie radicalement différenciée de `M_`, `SY_`, `REG_`, `FN_`, 6 critères communs d'éligibilité, arbre de décision et processus d'homologation en 7 étapes pour créer une nouvelle zone technique), **Chapitre 7** (*Le Module Moteur de Financement `FN_`* — anatomie complète de bout en bout : modèle relationnel `M8` + `FN_`, naissance et régime des enveloppes, parts & modes de coût, workflow croisé demandes ↔ `awaiting-life` ↔ dépassements ↔ facturation, retours automatiques `M_EXT_H_RetourTacheTerminee`, protocole d'abandon `FUNC_FN_abandon`, 4 procédures `PROC_FN_*` et trajectoire vers un moteur autonome de facturation) + **14 nouveaux schémas Mermaid** (21 au total) et **Annexes F & G**. |
+| **2.2** | 2026-12-22 | **Alignement complet Tome 10 (Lots 1–5)** : numérotation `m_manifeste_moteur.mjs` alignée sur `M1`–`M5` du Moteur Général ; zone technique `SY_` marquée explicitement `technique: true` dans `shared/sections.json` ; unification `PT_life_goals` (`M_EXT_0_evenements` + `FUNC_PT_objectifs`) ; bus CHUB moteur (`m_chub_bus.mjs` + `m_http.mjs` à 3 transports et fermeture des routes HTTP directes lorsque `chubCatalogue` est monté, en préservant l'autonomie du moteur générique `M1`–`M5` seul) ; suite automatisée d'équivalence bit-à-bit de `planRelecture` (`api/test/plan-relecture-equivalence.test.mjs`) sur les 5 scénarios (§19.4). |
 
 ---
 
@@ -420,7 +420,7 @@ flowchart LR
 
   subgraph CODE["3 · PROJECTION DIRECTE DANS TOUT LE CODE (Direction assistée)"]
     DB["Modèle de données PostgreSQL\nMQ_* · MP_* · MB_* · PT_* · CL_*\n(calculé par m_tables_noms.mjs)"]
-    SQL["Traitements SQL dédiés\nFUNC_{SEC}_* · VIEW_{SEC}_*\nPROC_{SEC}_* · {SEC}_res_*"]
+    SQL["Traitements SQL dédiés\nFUNC_{SEC}_*\nPROC_{SEC}_* · {SEC}_res_*"]
     API["Couche serveur N1–N3\nModules core / budget / patrimoine / cycle / bpm\n+ 11 branches M_EXT_sql"]
     MPV["Interface active (S6)\nMon projet de vie (id=2)\nou BPM-Astra (id=1) via CHUB"]
   end
@@ -439,11 +439,11 @@ La grande force de l'architecture RJS Forecast — ce que nous appelons la **« 
 À la seconde où l'on ouvre PostgreSQL ou le dossier `base-de-donnees/objets/`, le préfixe indique immédiatement quelle partie de l'application Astra / Forecast est concernée, et réciproquement, modifier une fonctionnalité dans une partie du site pointe sans ambiguïté vers son territoire en base :
 
 1. **Modèle de données — Tables de collections (`<SEC>_<collection_snake>`)** : le moteur de nommage (`api/src/moteur/m_stockage/m_tables_noms.mjs`) lit `shared/sections.json` et dérive automatiquement le nom physique de chaque table en combinant le préfixe de la section et le nom de la collection en `snake_case` (`operations` → `MQ_operations`, `coreProjects` → `MP_core_projects`, `costCenters` → `MB_cost_centers`, `lifeGoals` → `PT_life_goals`, `bpmCompositions` → `CL_bpm_compositions`). Lorsque l'une des collections possède une table détail normalisée (`base-de-donnees/schema/details.mjs`), elle conserve exactement le même préfixe (ex. `PT_corrections` sur `PT_patrimoines`).
-2. **Modèle de données — Tables de résultats pré-calculés (`<SEC>_res_<traitement>`)** : chaque traitement lourd enregistré par `M_PROC_declarer_procedure('<SEC>', '<traitement>', ...)` génère automatiquement une table de cache résultat préfixée par sa section (`MP_res_vie_financement`, `MB_res_postes`, `CL_res_bilans`, etc.), invalidée en O(1) via `M_versions`.
-3. **Traitements SQL — Fonctions, Vues et Procédures (`FUNC_<SEC>_*`, `VIEW_<SEC>_*`, `PROC_<SEC>_*`)** :
+2. **Modèle de données — Tables de résultats pré-calculés (`<SEC>_res_<traitement>`)** : chaque traitement lourd enregistré par `M_PROC_declarer_procedure('<SEC>', '<traitement>', ...)` génère automatiquement (sauf `p_enregistrer => false`) une table de cache résultat préfixée par sa section (`MP_res_vie_financement`, `MB_res_postes`, `CL_res_bilans`, etc.), invalidée en O(1) via `M_versions`.
+3. **Traitements SQL — Fonctions et Procédures (`FUNC_<SEC>_*`, `PROC_<SEC>_*`)** :
    - Les règles de calcul unitaires et filtres portent `FUNC_<SEC>_*` (ex. `FUNC_MQ_tresorerie`, `FUNC_MP_cout_projet`, `FUNC_MB_echeances`, `FUNC_PT_objectif_visible`, `FUNC_CL_cloture`) ;
-   - Les projections relationnelles portent `VIEW_<SEC>_*` (ex. `VIEW_MQ_flux_jour`, `VIEW_MP_imputations`, `VIEW_MB_plafonds`, `VIEW_PT_patrimoine`, `VIEW_CL_bilans`) ;
-   - Les procédures de recalcul et leur lot groupé portent `PROC_<SEC>_<traitement>` et `PROC_<SEC>_lot` (soit **23 procédures sur les 5 sections**, auxquelles s'ajoutent les **4 procédures de la zone `FN_`** pour former les **27 procédures** actives de la base).
+   - Les relations communes à plusieurs calculs sont des fonctions qui prennent le profil (`FUNC_MB_budgets`, `FUNC_MB_plafonds`, `FUNC_MQ_flux_jour`, `FUNC_MP_imputations`) ; les sections n'ont aucune vue ;
+   - Les procédures de recalcul et leur lot groupé portent `PROC_<SEC>_<traitement>` et `PROC_<SEC>_lot` (soit **43 procédures sur les 5 sections**, auxquelles s'ajoutent les **4 procédures de la zone `FN_`** pour former les **47 procédures** actives de la base). 27 gardent leur résultat dans une table `<SEC>_res_*` ; 20 sont des lectures simples (`p_enregistrer => false`), relues à chaque appel.
 4. **Prolongement hors-socle (`AA_<SEC>_*`)** : lorsqu'une application autonome externe se branche sur une section (ex. *Mes projets PRINCE2* sur la section `MP`), le moteur préfixe automatiquement ses propres tables par `AA_` suivi du préfixe de section (`AA_MP_*`, 18 tables isolées). On reconnaît en un coup d'œil la section d'attache tout en gardant une étanchéité totale vis-à-vis du socle.
 
 ```mermaid
@@ -466,7 +466,7 @@ flowchart TB
 
   subgraph S1["STRATE 1 · BASE DE DONNÉES POSTGRESQL (Zone de nommage MB_)"]
     T_FAIT["Tables de faits (souveraineté P2)\nMB_budgets · MB_recurrences · MB_cost_centers · MB_charge_categories"]
-    T_OBJ["Objets SQL de traitement\nFUNC_MB_* · VIEW_MB_* · PROC_MB_* (6 procédures) · PROC_MB_lot"]
+    T_OBJ["Objets SQL de traitement\nFUNC_MB_* · PROC_MB_* (9 procédures, dont 3 lectures simples) · PROC_MB_lot"]
     T_RES["Tables de cache résultat O(1)\nMB_res_sommes_periodes · MB_res_postes · MB_res_perspectives ..."]
     T_FAIT --> T_OBJ --> T_RES
   end
@@ -487,7 +487,7 @@ flowchart TB
   - **`MQ_imports`** : collection dédiée aux imports de mouvements.
 - **Traitements SQL et branchements Moteur** :
   - Fonctions unitaires (`00-regles.sql`) : `FUNC_MQ_date_imputation`, `FUNC_MQ_montant_affiche`, `FUNC_MQ_ecart`, `FUNC_MQ_tresorerie`.
-  - Vues relationnelles (`01-relations.sql`, `02-calculs.sql`) : `VIEW_MQ_mouvements`, `VIEW_MQ_flux_jour`, `VIEW_MQ_calendrier` (qui délègue au calendrier moteur `M6` `M_VIEW_calendrier`).
+  - Relation commune `FUNC_MQ_flux_jour` (`01-relations.sql`) et 2 lectures simples (`02-lectures.sql`) : `PROC_MQ_mouvements` et `PROC_MQ_calendrier` (qui lit le calendrier moteur `M6` `M_VIEW_calendrier`).
   - Branchement Transmission Générale : `MQ_operations` alimente directement deux bus d'étage 0 — **`M_EXT_0_mouvements`** (vers `M_EXT_1_flux` et `M_FUNC_enveloppe_flux`) et **`M_EXT_0_evenements`** (sorte `'operation'` vers `M_VIEW_calendrier`). `MQ_` n'a pas besoin de table `MQ_res_*` propre car ses agrégations de cycle sont portées par `CL_` (`CL_res_vie_*`) et `MB_` (`MB_res_sommes_periodes`).
 
 ### 5.3.2 Section 2 — `MP_` : Mes projets (*« réaliser »*)
@@ -497,7 +497,7 @@ flowchart TB
   - **`MP_core_projects`** (porté par le noyau `N1 core`) : identité partagée d'un projet dans tout le site (`title`, `description`, `status`, dates, priorité, tags) + les deux colonnes de lien descendant vers le financement (`envelopeId` unique, `envelopeAmountCents`).
   - **`MP_tasks`** (porté par `N1 core`) : tâches rattachées à un projet (`projectId`, `status` dans `todo`/`blocked`/`doing`/`done`, `dueDate`, `completedAt`, `plannedHours`, `spentHours`) + les trois colonnes financières synchronisées depuis PostgreSQL (`allocatedShareCents`, `budgetGaugeCents`, `effectiveSpentCents`).
 - **Traitements SQL et branchements Moteur** :
-  - Fonctions & vues (`00-filtres.sql`, `00-regles.sql`, `01-relations.sql`, `02-calculs.sql`, `04-application-projets.sql`) : `FUNC_MP_mouvement_valide`, `FUNC_MP_cout_projet`, `FUNC_MP_source_financement` ; `VIEW_MP_taches`, `VIEW_MP_demandes`, `VIEW_MP_projets`, `VIEW_MP_depassements`, `VIEW_MP_imputations`, et les 3 vues de pont vers l'application autonome PRINCE2 (`VIEW_MP_dossiers`, `VIEW_MP_qualite`, `VIEW_MP_livrables`).
+  - Fonctions (`00-filtres.sql`, `00-regles.sql`, `01-relations.sql`, `02-lectures.sql`, `04-application-projets.sql`) : `FUNC_MP_mouvement_valide`, `FUNC_MP_cout_projet`, `FUNC_MP_source_financement` ; `FUNC_MP_imputations` ; lectures simples `PROC_MP_taches`, `PROC_MP_demandes`, `PROC_MP_projets`, `PROC_MP_depassements`, `PROC_MP_reglements_projets`, et les 3 lectures de pont vers l'application autonome PRINCE2 (`PROC_MP_dossiers`, `PROC_MP_qualite`, `PROC_MP_livrables`).
   - **3 procédures auto-générées & caches `MP_res_*`** (`15-projets-finances.sql`, `18-reglements-cycles.sql`) : `PROC_MP_vie_synthese` (`MP_res_vie_synthese`), `PROC_MP_vie_financement` (`MP_res_vie_financement`) et `PROC_MP_reglements_cycles` (`MP_res_reglements_cycles`), groupées par `PROC_MP_lot`.
   - Branchement Transmission Générale : `MP_tasks` alimente `M_EXT_0_evenements` (échéances `dueDate` via `core`) et `M_EXT_0_elements` (parts et heures vers `M_EXT_2_enveloppes` et `PROC_FN_ventilations`) ; protégé par la garde `M_EXT_G_DeplacementTacheFinancee` et animé par les deux hooks `M_EXT_H_SyncNomBudgetSurProjet` et `M_EXT_H_RetourTacheTerminee`.
 
@@ -511,7 +511,7 @@ flowchart TB
   - **`MB_charge_categories`** : sous-catégories de charges rattachées à un poste (`costCenterRef`, validées par `M_EXT_G_CategorieChargeValide`).
   - *(Les plafonds eux-mêmes vivent désormais dans la table moteur générique `M_budget_caps` de `M9`, accessibles via `M_EXT_2_plafonds`.)*
 - **Traitements SQL et branchements Moteur** :
-  - Fonctions & vues (`00-filtres.sql`, `00-regles.sql`, `01-relations.sql`, `02-calculs.sql`, `06-echeances.sql`, `11-budget.sql`, `16-postes.sql`, `17-perspectives.sql`) : `FUNC_MB_echeances`, `FUNC_MB_postes_profil`, `FUNC_MB_budgets_cycle`, `FUNC_MB_lignes_reglees`, `FUNC_MB_lignes_prevues_cadre`, `FUNC_MB_sommes_periodes`, `FUNC_MB_postes_totaux`, `FUNC_MB_impact` ; `VIEW_MB_budgets`, `VIEW_MB_recurrences`, `VIEW_MB_plafonds`, `VIEW_MB_parts`.
+  - Fonctions (`00-filtres.sql`, `00-regles.sql`, `01-relations.sql`, `02-lectures.sql`, `06-echeances.sql`, `11-budget.sql`, `16-postes.sql`, `17-perspectives.sql`) : `FUNC_MB_echeances`, `FUNC_MB_postes_profil`, `FUNC_MB_budgets_cycle`, `FUNC_MB_lignes_reglees`, `FUNC_MB_lignes_prevues_cadre`, `FUNC_MB_sommes_periodes`, `FUNC_MB_postes_totaux`, `FUNC_MB_impact` ; `FUNC_MB_budgets`, `FUNC_MB_plafonds` ; lectures simples `PROC_MB_recurrences`, `PROC_MB_parts`, `PROC_MB_echeances_attendues`.
   - **6 procédures auto-générées & caches `MB_res_*`** : `PROC_MB_sommes_periodes`, `PROC_MB_progression_excedent`, `PROC_MB_postes`, `PROC_MB_postes_totaux`, `PROC_MB_impact`, `PROC_MB_perspectives` (groupées par `PROC_MB_lot`).
   - Branchement Transmission Générale : le module `budget` est le premier producteur de la Transmission Générale avec **6 branches `M_EXT_sql`** alimentant `mouvements`, `series`, `evenements`, `liens_enveloppes`, `elements` et `taxonomie`.
 
@@ -524,7 +524,7 @@ flowchart TB
   - **`PT_capitalizations`** : mouvements de capitalisation réels alimentant le stock (notamment à chaque clôture de cycle depuis `CL_`).
   - **`PT_life_goals`** : objectifs datés de vie (`targetCents`, `targetTodayCents`, `targetDate`, `type`, `priority`, `coreProjectId` quand un objectif est transformé en projet financé hors cycle).
 - **Traitements SQL et branchements Moteur** :
-  - Fonctions & vues (`00-filtres.sql`, `02-calculs.sql`) : `FUNC_PT_objectif_visible` ; `VIEW_PT_capitalisations`, `VIEW_PT_patrimoine`, `VIEW_PT_objectifs`.
+  - Fonctions (`00-filtres.sql`, `02-lectures.sql`) : `FUNC_PT_objectif_visible` ; lectures simples `PROC_PT_capitalisations`, `PROC_PT_patrimoine`, `PROC_PT_objectifs`.
   - Branchement Moteur : alimente `M_EXT_0_evenements` (jalons datés), s'appuie sur le garde `M_EXT_G_PointDepartFige` et exécute sa projection pluriannuelle composée (inflation, rendement, consommation vs réservation LIFO) sur l'organe moteur **`M10b` (`m_simulateur`)**.
 
 ### 5.3.5 Section 5 — `CL_` : Cycles (*« valider et clôturer »*)
@@ -534,7 +534,7 @@ flowchart TB
   - **`CL_bpm_compositions`** : table pivot qui relie en un seul nœud le projet de vie complet d'un utilisateur (`budgetId`, `patrimoineId`, `coreProjectId`, `principalBudgetId`, `cycleId`).
   - Toute la mécanique générique de périodes, décisions et photographies figées a été hissée dans le **Moteur Orienté Forecast `M7`** (`M_cycle_links`, `M_cycles`, `M_closures`, `M_closing_decisions`, `M_snapshots`, `M_snapshot_items`), pilotée par les leviers atomiques `M_EXT_L_reporter`, `M_EXT_L_cloturer` et `M_EXT_L_figer`.
 - **Traitements SQL et branchements Moteur** :
-  - **`CL_` concentre à elle seule 14 des 27 procédures SQL pré-compilées du socle** (avec leurs 14 caches `CL_res_*` et `PROC_CL_lot`) :
+  - **`CL_` concentre à elle seule 14 des procédures à résultat gardé du socle** (et 4 lectures simples : `PROC_CL_cycles`, `PROC_CL_resultats`, `PROC_CL_clotures`, `PROC_CL_flux_cycle`) (avec leurs 14 caches `CL_res_*` et `PROC_CL_lot`) :
     - Périodes (`07-cycles.sql`) : `PROC_CL_periodes` ;
     - Bilans Live-or-Frozen (`12-bilans.sql`) : `PROC_CL_bilans`, `PROC_CL_bilans_projets`, `PROC_CL_bilans_postes`, `PROC_CL_bilans_totaux`, `PROC_CL_bilans_registre` ;
     - Clôture (`13-cloture.sql`) : `PROC_CL_cloture_points`, `PROC_CL_cloture`, `PROC_CL_cloture_impacts` ;
@@ -545,12 +545,12 @@ flowchart TB
 flowchart TB
   subgraph S_MQ["1 · MON QUOTIDIEN (MQ_)"]
     MQ_T["Tables : MQ_operations · MQ_imports"]
-    MQ_P["SQL : FUNC_MQ_* · VIEW_MQ_{mouvements,flux_jour,calendrier}"]
+    MQ_P["SQL : FUNC_MQ_* · PROC_MQ_{mouvements,calendrier}"]
   end
 
   subgraph S_MP["2 · MES PROJETS (MP_)"]
     MP_T["Tables : MP_core_projects · MP_tasks\n(+ hors-socle : 18 tables AA_MP_*)"]
-    MP_P["SQL : 3 PROC_MP_* (vie_synthese, vie_financement,\nreglements_cycles) · VIEW_MP_* · MP_res_*"]
+    MP_P["SQL : 3 PROC_MP_* (vie_synthese, vie_financement,\nreglements_cycles) · 8 lectures simples · MP_res_*"]
   end
 
   subgraph S_MB["3 · MON BUDGET (MB_)"]
@@ -560,7 +560,7 @@ flowchart TB
 
   subgraph S_PT["4 · PATRIMOINE (PT_)"]
     PT_T["Tables : PT_patrimoines · PT_corrections\nPT_capitalizations · PT_life_goals"]
-    PT_P["SQL : FUNC_PT_objectif_visible · VIEW_PT_*\n(+ Simulateur pluriannuel moteur M10b)"]
+    PT_P["SQL : FUNC_PT_objectif_visible · 3 lectures simples PROC_PT_*\n(+ Simulateur pluriannuel moteur M10b)"]
   end
 
   subgraph S_CL["5 · CYCLES (CL_)"]
@@ -617,7 +617,7 @@ sequenceDiagram
 Une section métier reste propre et maintenable parce qu'elle respecte quatre interdits absolus :
 1. **Jamais d'écriture dans la table d'une autre section** (`P2`) : `Mon quotidien` ne modifie jamais `MB_recurrences` ; `Cycles` n'édite jamais directement `PT_patrimoines` — il déclenche une capitalisation encadrée.
 2. **Jamais de logique transverse enfouie dans une section** : un mécanisme qui sert plusieurs sections (comme l'authentification, les paramètres globaux ou le financement par enveloppes) doit sortir dans une **Zone technique** (Chapitre 6) ou dans le **Moteur**.
-3. **Jamais de calcul métier dupliqué en JavaScript ou en Angular** (`P6`) : tout chiffre affiché provient d'une vue `VIEW_<SEC>_*`, d'une procédure `PROC_<SEC>_*` ou d'un organe moteur (`M10b`).
+3. **Jamais de calcul métier dupliqué en JavaScript ou en Angular** (`P6`) : tout chiffre affiché provient d'une procédure `PROC_<SEC>_*` ou d'un organe moteur (`M10b`).
 4. **Jamais de dépendance vers une application autonome hors-socle (`AA_<SEC>_*`)** : une section du socle doit continuer à tourner à 100 % même si les 5 applications autonomes sont désactivées.
 
 ---
@@ -1186,7 +1186,7 @@ Parce que `FN_` est déjà rigoureusement isolé en deux étages (`M8` génériq
 | :-: | --- | --- | --- |
 | 1 | Budget → Quotidien | Échéances prévues | `M_EXT_0_series → M_EXT_1_flux` · `RECURRENCE.{REGLER,ECARTER,RETABLIR}` |
 | 2 | Budget → Projets | Enveloppes | `M_EXT_T_enveloppeProjet` · `PROJET.ENVELOPPE.ALLOUER`, `TACHE.PART.*`, `DEPASSEMENT.*` |
-| 3 | Projets → Quotidien | Flux des projets | `VIEW_MP_imputations` · `MOUVEMENTS.{REGISTRE,FLUX_PROJETS}`, `ENTREE.CREER` |
+| 3 | Projets → Quotidien | Flux des projets | `FUNC_MP_imputations` · `MOUVEMENTS.{REGISTRE,FLUX_PROJETS}`, `ENTREE.CREER` |
 | 4 | Quotidien → Cycles | Réel du cycle | `M_EXT_0_mouvements`, `M_EXT_0_points` · `CLOTURE.PARCOURS.LIRE` |
 | 5 | Budget → Cycles | Prévisions et plafonds | `M_EXT_2_plafonds` + `M_EXT_L_figer` (`kind='cap'`) · `BILANS.DETAIL.LIRE` |
 | 6 | Projets → Cycles | Décisions de financement | `M_EXT_0_points` (branches 2 & 3) · `CLOTURE.DECIDER`, `PROJET.DEPASSEMENTS.FACTURER` |

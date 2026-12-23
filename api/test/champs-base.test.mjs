@@ -43,7 +43,7 @@ test('champs-base : formatage CSV, types SQL et comparaison d’écarts', () => 
   assert.deepEqual(resumerChamps([
     { objet: 'M_envelopes', categorie: 'collection' },
     { objet: 'M_envelopes', categorie: 'collection' },
-    { objet: 'VIEW_CL_bilans', categorie: 'vue' },
+    { objet: 'M_VIEW_calendrier', categorie: 'vue' },
   ]), { objets: 2, champs: 3, parCategorie: { collection: 1, vue: 1 } });
 
   assert.deepEqual(comparerChamps(csv, csv), []);
@@ -105,15 +105,15 @@ test('champs-base : docs/FORECAST-CHAMPS.csv et docs/FORECAST-CONTROLES.sql sont
       assert.ok(blocs.length >= 7, `Attendu au moins 7 requêtes dans docs/FORECAST-CONTROLES.sql (trouvé ${blocs.length})`);
       const resultats = [];
       for (const bloc of blocs) {
-        const res = await client.query(bloc.replace(/:profil\b/g, "'usr_essai'"));
+        const res = await client.query(bloc.replace(/:profil\b/g, "'usr_essai'").replace(/:jour\b/g, "'2026-12-23'"));
         resultats.push(res);
       }
       const garanties = resultats.find((r) => r.fields.some((f) => f.name === 'garantie'));
-      assert.ok(garanties && garanties.rowCount > 0, 'La requête VIEW_PARAM_garanties doit remonter les garanties installées');
+      assert.ok(garanties && garanties.rowCount > 0, 'La requête M_VIEW_garanties doit remonter les garanties installées');
       assert.equal(garanties.rows.filter((r) => !r.validee).length, 0);
       const vuesDict = resultats.find((r) => r.fields.some((f) => f.name === 'table_name'));
       const vuesTrouvees = new Set(vuesDict.rows.map((r) => r.table_name));
-      assert.equal(vuesTrouvees.size, resume.parCategorie.vue, 'Le dictionnaire des vues de FORECAST-CONTROLES.sql doit couvrir toutes les VIEW_* installées');
+      assert.equal(vuesTrouvees.size, resume.parCategorie.vue, 'Le dictionnaire des vues de FORECAST-CONTROLES.sql doit couvrir toutes les vues installées');
     } finally {
       await client.end();
     }
