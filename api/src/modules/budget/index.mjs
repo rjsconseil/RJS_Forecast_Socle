@@ -23,6 +23,8 @@ import { recurrenceCommands } from './recurrence-commands.mjs';
 import { capsMapOf, plafondCommands } from './plafonds.mjs';
 import { structureCommands } from './structure.mjs';
 import { cycleCommands } from './cycles.mjs';
+import { gestesDuBudget } from './gestes.mjs';
+import { porteePersonnelle } from './personnel.mjs';
 import { ouvrirBudgetPartage } from './partage/index.mjs';
 import { LIENS_PARTAGES, partageNatures, partageSchema } from './partage/schema.mjs';
 import { limiteDeStructure } from '../../moteur/m_reglages/m_seuils.mjs';
@@ -320,13 +322,16 @@ export default {
     /** Cadre du cycle d'un budget : liaison, cycles ouverts, clôtures. */
     const cycles = cycleCommands(om);
     const plafonds = plafondCommands(om);
-    const kit = { om, funding, plafonds, ...views, ...createBudgetGuards(socle, funding) };
+    /** Les gestes sur un mouvement ou une échéance, communs à tous les budgets. */
+    const gestes = gestesDuBudget(om);
+    const base = { om, funding, plafonds, gestes, ...views, ...createBudgetGuards(socle, funding) };
+    const kit = { ...base, personnel: porteePersonnelle(socle, base) };
 
     return {
       DIRECTIONS,
       cycles,
       /** Budget tenu à plusieurs, ouvert par une application (partage/index.mjs). */
-      ouvrirPartage: ouvrirBudgetPartage(socle, { cycles, plafonds }),
+      ouvrirPartage: ouvrirBudgetPartage(socle, { cycles, plafonds, gestes }),
       /** Financement des projets de la vie : règles et commandes (enveloppe, parts, retours, demandes, dépassements). */
       funding,
       /** Lignes de budget d'une fenêtre ; par date prévue, les occurrences attendues viennent de la base quand elle les a préparées. */

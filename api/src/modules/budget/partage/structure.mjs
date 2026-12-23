@@ -4,12 +4,13 @@ import { today } from '../../../moteur/m_horloge.mjs';
 import { booleen, date, money, oneOf, text } from '../../../moteur/m_validation.mjs';
 import { verifierVersion } from '../../../produit/traduction.mjs';
 import { ETATS, LISTES_ETATS } from '../../../../../shared/produit/etats.mjs';
+import { arreterSerie } from '../gestes.mjs';
 import { GROUPES_POSTES } from './postes-standard.mjs';
 import { POSTE, SERIE } from './vocabulaire.mjs';
 
 const donne = (input, champ) => Object.hasOwn(input ?? {}, champ);
 
-export function createStructure(socle, acces, { nom, droits, plafonds }) {
+export function createStructure(socle, acces, { nom, droits, plafonds, gestes, portees: { porteeSerie } }) {
   const { om } = socle;
   /** Un plafond vide retire celui du poste. */
   const plafonner = (tx, poste, cents) => (cents == null ? plafonds.retirer(tx, poste.budgetId, poste.id) : plafonds.poser(tx, poste.budgetId, poste.id, cents));
@@ -50,54 +51,22 @@ export function createStructure(socle, acces, { nom, droits, plafonds }) {
     return { posteId, revision: poste.revision };
   });
 
-  /** Champs d'une échéance régulière ; à la création, tous ceux qu'elle exige sont demandés. */
-  function champsDeSerie(etat, ctx, input, creation) {
-    const lus = {};
-    const veut = (champ) => creation || donne(input, champ);
-    const membre = (champ) => om.reference(etat, { field: champ, id: input[champ], kinds: 'budgetParticipant', userId: ctx.userId });
-    if (veut('libelle')) lus.libelle = text('libelle', input.libelle, { required: true, max: 120 });
-    if (veut('montant')) lus.montantCents = money('montant', input.montant, { positive: true });
-    if (veut('cadence')) lus.cadence = oneOf('cadence', input.cadence, LISTES_ETATS.partageCadence);
-    if (veut('debut')) lus.debut = date('debut', input.debut, { required: true });
-    if (veut('fin')) lus.fin = date('fin', input.fin);
-    if (veut('posteId')) lus.posteId = acces.posteDesigne(etat, ctx, input.posteId, false);
-    for (const champ of ['payeurId', 'membreId']) if (veut(champ)) lus[champ] = membre(champ);
-    return lus;
-  }
-  const verifierDates = (serie) => {
-    if (serie.fin && serie.fin < serie.debut) fail('VALIDATION', 'La fin ne peut pas venir avant le début.', { field: 'fin' });
-  };
+  /** Applique un geste à une échéance régulière, sur la version que la personne a lue. */
+  const surLaSerie = (action, geste) => (ctx, serieId, input) => om.command(`${nom}${action}`, ctx, { ...input, serieId }, (tx) => {
+    droits.exiger(tx.draft, ctx, 'gerer');
+    const serie = acces.exiger(tx.draft, ctx, 'recurrence', serieId);
+    verifierVersion(om, SERIE, serie, input);
+    om.update(tx, serie, geste(tx, ctx, serie, input));
+    return { serieId, revision: serie.revision };
+  });
 
   const creerSerie = (ctx, input) => om.command(`${nom}CreerSerie`, ctx, input, (tx) => {
     droits.exiger(tx.draft, ctx, 'gerer');
-    const lus = champsDeSerie(tx.draft, ctx, input, true);
-    verifierDates(lus);
-    const serie = om.create(tx, 'recurrence', {
-      shared: true, budgetId: acces.budgetDe(tx.draft, ctx).id, ...SERIE.ecrire({ ...lus, sens: acces.poste(tx.draft, lus.posteId).sens, arreteeLe: null }),
-    });
-    return { serieId: serie.id };
+    return { serieId: gestes.saisirSerie(tx, porteeSerie(ctx), input).id };
   }, { creation: true });
-
-  const modifierSerie = (ctx, serieId, input) => om.command(`${nom}ModifierSerie`, ctx, { ...input, serieId }, (tx) => {
-    droits.exiger(tx.draft, ctx, 'gerer');
-    const serie = acces.exiger(tx.draft, ctx, 'recurrence', serieId);
-    verifierVersion(om, SERIE, serie, input);
-    const lus = champsDeSerie(tx.draft, ctx, input, false);
-    if (lus.posteId) lus.sens = acces.poste(tx.draft, lus.posteId).sens;
-    verifierDates({ ...SERIE.lire(serie), ...lus });
-    om.update(tx, serie, SERIE.ecrire(lus));
-    return { serieId, revision: serie.revision };
-  });
-
+  const modifierSerie = surLaSerie('ModifierSerie', (tx, ctx, serie, input) => gestes.modifierSerie(tx, porteeSerie(ctx), serie, input).patch);
   /** Une échéance arrêtée garde ses paiements passés et n'attend plus rien après sa fin. */
-  const arreterSerie = (ctx, serieId, input) => om.command(`${nom}ArreterSerie`, ctx, { ...input, serieId }, (tx) => {
-    droits.exiger(tx.draft, ctx, 'gerer');
-    const serie = acces.exiger(tx.draft, ctx, 'recurrence', serieId);
-    verifierVersion(om, SERIE, serie, input);
-    const fin = date('fin', input.fin) ?? today();
-    om.update(tx, serie, SERIE.ecrire(fin < serie.firstDate ? { arreteeLe: today() } : { fin }));
-    return { serieId, revision: serie.revision };
-  });
+  const arreter = surLaSerie('ArreterSerie', (_tx, _ctx, serie, input) => arreterSerie(serie, { fin: date('fin', input.fin) ?? today() }));
 
-  return { creerPoste, modifierPoste, creerSerie, modifierSerie, arreterSerie };
+  return { creerPoste, modifierPoste, creerSerie, modifierSerie, arreterSerie: arreter };
 }

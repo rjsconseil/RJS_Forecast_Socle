@@ -7,6 +7,7 @@ import { expectedRevisionOf, money, oneOf, text } from '../../moteur/m_validatio
 import { isActiveReturn, isOverrunApproved, isOverrunPending, isRequestAwaitingLife } from '../financement/api.mjs';
 import { taskAllocatedShareCentsOf } from '../core/api.mjs';
 import { PREDICATS_ETATS } from '../../../../shared/produit/etats.mjs';
+import { arreterSerie, mettreDeCote, mouvementAttendu } from './gestes.mjs';
 import { occurrenceDates } from './recurrence.mjs';
 import {
   budgetOfEnvelope,
@@ -162,23 +163,20 @@ export function createProjectCommands(socle, { lifeBudgetOf, standardOf, taskOf,
           socle.modules.financement.cancelReturn(tx, ret.id, now);
         }
 
-        for (const opId of plan.plannedIds) om.update(tx, om.get(tx.draft, 'operation', opId), { status: 'cancelled', cancelledFrom: 'planned', cancelReason: why });
+        for (const opId of plan.plannedIds) om.update(tx, om.get(tx.draft, 'operation', opId), mettreDeCote(om.get(tx.draft, 'operation', opId), why));
         for (const recId of plan.recurrenceIds) {
           const r = om.get(tx.draft, 'recurrence', recId);
           const ops = om.list(tx.draft, 'operation', (o) => o.recurrenceId === recId);
           const settled = ops.filter((o) => PREDICATS_ETATS.estMouvementRegle(o.status)).map((o) => o.occurrenceDate).sort();
-          if (!settled.length) { om.update(tx, r, { cancelledAt: now, cancelReason: why }); continue; }
           const endDate = settled.at(-1);
+          om.update(tx, r, arreterSerie(r, { fin: endDate, motif: why }));
+          if (!endDate) continue;
           const known = new Set(ops.map((o) => o.occurrenceDate));
           for (const d of occurrenceDates(r, r.firstDate, endDate)) {
             if (known.has(d)) continue;
-            om.create(tx, 'operation', {
-              budgetId: r.budgetId, direction: r.direction, label: r.label, amountCents: r.amountCents, date: d, status: 'cancelled', cancelledFrom: 'planned', cancelReason: why,
-              realizedAmountCents: null, realizedDate: null, recurrenceId: r.id, occurrenceDate: d, note: r.note ?? null, taskId: r.taskId ?? null,
-              standardCostCenter: r.standardCostCenter, costCenterId: r.costCenterId, categoryId: r.categoryId ?? null,
-            });
+            const attendu = mouvementAttendu(r, d);
+            om.create(tx, 'operation', { ...attendu, ...mettreDeCote(attendu, why) });
           }
-          om.update(tx, r, { endDate });
         }
 
         preview = abandonPreview(plan);
