@@ -1,4 +1,4 @@
-import type { ClosingActions, ClosingChecks, ClosingJourney, ClosingPoint } from '../../../platform/connexion';
+import type { ClosingActions, ClosingChecks, ClosingJourney, ClosingPoint } from '../../platform/connexion';
 
 /** Un point du cycle tel que le rend le serveur. */
 export const point = (id: string, label: string, over: Partial<ClosingPoint> = {}): ClosingPoint => ({

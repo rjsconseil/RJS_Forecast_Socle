@@ -1,6 +1,6 @@
 import { vi } from 'vitest';
 import { ApiError } from '../../../core/api.service';
-import { setup } from './mpv-project-cockpit.testing';
+import { setup } from '../../testing/projet.testing';
 
 describe('Mon projet de vie · financement et règlements du projet', () => {
   it('propose l’enveloppe avant la première dépense et ouvre sa saisie sans écriture', async () => {

@@ -3,10 +3,10 @@ import { By } from '@angular/platform-browser';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { BehaviorSubject, of } from 'rxjs';
 import { vi } from 'vitest';
-import { Api } from '../../../core/api.service';
-import { BpmApi, BpmProjectDetail, BpmTaskCard } from '../../../platform/connexion';
-import { BpmProjectPage } from '../../bpm/contrat-interface/projet';
-import { MpvProjetPage } from './mpv-projet.page';
+import { Api } from '../../core/api.service';
+import { BpmApi, BpmProjectDetail, BpmTaskCard } from '../../platform/connexion';
+import { BpmProjectPage } from '../bpm/contrat-interface/projet';
+import { MpvProjetPage } from '../pages/projets/mpv-projet.page';
 
 /** Une carte de tâche telle que la rend le serveur. */
 export const task = (id: string, title: string, status = 'todo') =>

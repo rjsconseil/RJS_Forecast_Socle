@@ -237,7 +237,7 @@ connexion au back office (`data/`, `BpmApi`), écrans, contrat d'interface, mod�
 sa déclaration n'importent que cette copie, jamais `bpm/` ni `astra/`, et seule cette copie parle HTTP
 (`api/test/application-isolation.test.mjs`). Le contenu (textes, dictionnaire), les Réglages et RJSF TM restent des
 fonctions transverses partagées. `npm run controle:mpv` garde la copie spécialisée : aucun fichier jamais chargé, aucun
-membre ni style inemployé, aucun fichier de plus de 400 lignes (plafonds dégressifs : `scripts/controle-mpv-plafond.json`).
+membre ni style inemployé, aucun fichier de plus de 400 lignes (aucune exception depuis le 23 décembre ; `scripts/controle-mpv-plafond.json` est vide).
 
 ---
 

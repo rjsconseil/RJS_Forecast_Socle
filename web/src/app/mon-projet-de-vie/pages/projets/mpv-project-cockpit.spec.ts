@@ -4,7 +4,7 @@ import { vi } from 'vitest';
 import { Api } from '../../../core/api.service';
 import { BpmApi } from '../../../platform/connexion';
 import { BpmTaskEditor } from '../../bpm/projects/project-editors';
-import { setup, task } from './mpv-project-cockpit.testing';
+import { setup, task } from '../../testing/projet.testing';
 
 describe('Mon projet de vie · cockpit du projet', () => {
   it('fenêtre de la tâche : ses commandes gardent la tâche pour la planification, une dépense ou un gain', async () => {

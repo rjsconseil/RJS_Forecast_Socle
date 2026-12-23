@@ -3,7 +3,7 @@ import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { BpmApi, ClosingJourney } from '../../../platform/connexion';
 import { MpvCloturePage } from './mpv-cloture.page';
-import { bilan, caps, checks, journey, overrun, point, targets } from './mpv-cloture.testing';
+import { bilan, caps, checks, journey, overrun, point, targets } from '../../testing/cloture.testing';
 
 describe('page Clôture du cycle', () => {
   let harness: RouterTestingHarness;
