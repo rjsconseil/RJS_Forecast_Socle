@@ -1,6 +1,7 @@
 .figure-trace {
   display: grid;
-  gap: var(--ecart-12);
+  gap: var(--ecart-16);
+  padding: var(--ecart-16) var(--ecart-24) var(--ecart-24);
 }
 .figure-trace-status {
   display: flex;
@@ -47,4 +48,35 @@
   gap: var(--ecart-8);
   padding-top: var(--ecart-8);
   border-top: var(--trait-1) solid var(--line);
+}
+
+.figure-trace-result {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--ecart-4) var(--ecart-12);
+  margin: 0;
+  color: var(--muted);
+}
+.figure-trace-result strong {
+  color: var(--ink);
+  font-size: var(--fs-2xl);
+}
+.figure-trace h3 {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--fs-md);
+}
+.figure-trace-entrees {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.figure-trace-technique summary {
+  color: var(--muted);
+  cursor: pointer;
+  font-size: var(--fs-sm);
+}
+.figure-trace-technique app-calc-trace {
+  margin-top: var(--ecart-12);
 }

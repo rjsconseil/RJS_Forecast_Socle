@@ -1,0 +1,37 @@
+// Mon projet de vie · son cadre sur ordinateur et sur téléphone (BPM-Astra garde le sien)
+@use 'tokens' as *;
+
+#{$main} mpv-cadre[data-interface-frame] {
+  .astra-titlebar-commands { display: flex; align-items: center; gap: 8px; }
+
+  // L'aide de la page se lit en entier : sa première phrase, sur trois lignes au besoin.
+  .astra-titlebar-title p {
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3;
+    font-size: 11.5px; line-height: 1.25; white-space: normal; text-overflow: clip;
+  }
+
+  .mpv-volets { margin-top: 10px; }
+
+  // Téléphone : la période et « Nouveau » tiennent sur une ligne, l’action de la page passe à côté du titre.
+  @media (max-width: 760px) {
+    .astra-titlebar { margin-top: 8px; }
+    .astra-titlebar-title p, .astra-period-id, .astra-period-label > [data-astra-icon] { display: none; }
+    .astra-titlebar:has(.astra-titlebar-title):has(.astra-period) {
+      grid-template-columns: minmax(0, max-content) minmax(0, 1fr);
+      grid-template-areas: 'title primaire' 'tools tools' 'tabs tabs';
+      .astra-titlebar-title { padding-block: 6px; border-right: 0; border-radius: var(--a-radius) 0 0 0; }
+      .astra-tools { display: contents; }
+      .astra-titlebar-commands { grid-area: tools; justify-content: space-between; padding: 2px var(--a-tile-x) 6px; background: var(--astra-head-bg); border-inline: 1px solid var(--bpm-line); }
+      .astra-bar-primary {
+        grid-area: primaire; justify-content: flex-end; padding: 6px var(--a-tile-x) 4px 8px;
+        background: var(--astra-head-bg); border: 1px solid var(--bpm-line); border-width: 1px 1px 0 0; border-radius: 0 var(--a-radius) 0 0;
+        box-shadow: inset 0 3px 0 var(--astra-iris);
+        &:empty { display: flex; }
+      }
+    }
+  }
+  @media (max-width: 600px) {
+    // Le menu et « Mon parcours » portent déjà les étapes : le bandeau laisse sa place au contenu.
+    .astra-part-band { display: none; }
+  }
+}

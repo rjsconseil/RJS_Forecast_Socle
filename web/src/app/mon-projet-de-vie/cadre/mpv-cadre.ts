@@ -45,10 +45,11 @@ import { MpvCadreController } from './mpv-cadre.controller';
     <header class="astra-titlebar" role="toolbar" [attr.aria-label]="'libelle.mpv.cadre.outils-de-la-page' | texte: { page: pageTitle() }">
       <div class="astra-titlebar-head">
         @if (titled()) {
-          <div class="astra-titlebar-title"><h1>{{ pageTitle() }}</h1>@if (guidance?.lead) { <p>{{ guidance!.lead }}</p> }</div>
+          <div class="astra-titlebar-title"><h1>{{ pageTitle() }}</h1>@if (aide(); as texteEntier) { <p [title]="texteEntier">{{ premierePhrase(texteEntier) }}</p> }</div>
         }
         <div class="astra-tools">
           <div #barSlot class="astra-bar-primary" [attr.aria-label]="'libelle.navigation.cadre.action-principale-de-la-page' | texte"></div>
+          <div class="astra-titlebar-commands">
           @if (nav().period && period(); as per) {
             <div class="astra-period" role="group" [attr.aria-label]="'libelle.navigation.cadre.periode-budgetaire' | texte">
               <button type="button" class="astra-tool-icon" [disabled]="per.atFirst" (click)="shift(-1)" [title]="'libelle.navigation.cadre.periode-precedente' | texte" [attr.aria-label]="'libelle.navigation.cadre.periode-precedente-2' | texte"><span data-astra-icon="precedent" aria-hidden="true"></span></button>
@@ -74,6 +75,7 @@ import { MpvCadreController } from './mpv-cadre.controller';
           <button type="button" class="astra-tools-jump" (click)="showTools()" aria-controls="mpv-workspace-tools" [attr.aria-label]="'libelle.navigation.cadre.filtres-et-outils-de-la-page' | texte" [title]="'libelle.navigation.cadre.filtres-et-outils-de-la-page' | texte">
             <span data-astra-icon="reglages" aria-hidden="true"></span><span>{{ 'libelle.navigation.cadre.outils' | texte }}</span>
           </button>
+          </div>
         </div>
       </div>
       <nav class="astra-tabs" [attr.aria-label]="'libelle.mpv.cadre.pages-de-l-etape' | texte: { etape: nomDEtape(e) }">
@@ -105,9 +107,6 @@ import { MpvCadreController } from './mpv-cadre.controller';
       </div>
       <aside #toolsRail id="mpv-workspace-tools" class="astra-rail" tabindex="-1" [attr.aria-label]="'libelle.navigation.cadre.commandes-de-la-page-et-liens-vers-les-a' | texte">
         <!-- Boîte à outils : mêmes modules, même ordre, sur toutes les pages ; chacun s'adapte à la page. -->
-        <section class="astra-mod" data-mod="focus" data-empty><h2 class="astra-rail-title">{{ 'libelle.commun.priorite' | texte }}</h2><p>{{ 'libelle.navigation.cadre.rien-durgent-sur-cette-page' | texte }}</p></section>
-        <section class="astra-mod" data-mod="act" data-empty><h2 class="astra-rail-title">{{ 'libelle.commun.autres-actions' | texte }}</h2><p>{{ 'libelle.navigation.cadre.les-gestes-se-font-sur-les-lignes-de-la' | texte }}</p></section>
-        <section class="astra-mod" data-mod="refine" data-empty><h2 class="astra-rail-title">{{ 'libelle.navigation.cadre.affiner' | texte }}</h2><p>{{ 'libelle.navigation.cadre.pas-de-filtre-sur-cette-page' | texte }}</p></section>
         <div #slot class="astra-rail-slot"></div>
         <section class="astra-mod" data-mod="create" [attr.aria-label]="'libelle.navigation.cadre.creer' | texte">
           <h2 class="astra-rail-title">{{ 'libelle.navigation.cadre.creer' | texte }}</h2>

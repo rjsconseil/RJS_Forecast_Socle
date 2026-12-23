@@ -275,6 +275,9 @@
 :host-context(.calendar.calendar.is-360.is-canonical.is-compact-host:not(.is-specialized-calendar) .calendar-layout.calendar-layout:is(.is-month, .is-year) .calendar-frame.calendar-frame[data-view=month]) .calendar-day-head .calendar-day-more {
   grid-area: 1/3;
 }
+:host-context(.calendar.calendar.is-360.is-canonical.is-compact-host:not(.is-specialized-calendar) .calendar-layout.calendar-layout:is(.is-month, .is-year) .calendar-frame.calendar-frame[data-view=month]) .calendar-day-head .calendar-day-number::after {
+  content: none;
+}
 @container calendar-compact-frame (max-width: 840px) {
   :host-context(.calendar.calendar.is-360.is-canonical.is-compact-host:not(.is-specialized-calendar) .calendar-layout.calendar-layout:is(.is-month, .is-year) .calendar-frame.calendar-frame.calendar-frame[data-view=month]) .calendar-grid > .calendar-day > .calendar-event small {
     display: none;
