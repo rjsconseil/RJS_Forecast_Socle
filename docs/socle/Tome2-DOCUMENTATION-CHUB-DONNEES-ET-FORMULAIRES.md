@@ -8,7 +8,7 @@
 
 ## 1. Choix de structuration justifié : la double entrée sans duplication
 
-RJS Forecast manipule aujourd'hui cinq référentiels de données séparés : les **29 termes standard `TS_*`** (`dictionnaire-du-socle.json`), les **56 champs saisis** (`saisies.mjs`), les **173 champs affichés** (`champs.mjs`), les **4 classes de flux `CHUB`** (`m_flux.mjs`) et les **1 760 colonnes SQL** (`FORECAST-CHAMPS.csv`).
+RJS Forecast manipule aujourd'hui cinq référentiels de données séparés : les **29 termes standard `TS_*`** (`dictionnaire-du-socle.json`), les **56 champs saisis** (`saisies.mjs`), les **173 champs affichés** (`champs.mjs`), les **4 classes de flux `CHUB`** (`m_flux.mjs`) et les **1 491 colonnes SQL** (`FORECAST-CHAMPS.csv`).
 
 Pour structurer ce lien de façon immédiatement exploitable sans redondance, ce tome tranche en faveur d'une **double entrée complémentaire** :
 - **Entrée fonctionnelle par gestes et formulaires (section 3 & Annexe A)** : un champ technique isolé n'a pas de sens univoque hors de son contexte. Un même champ `amount` représente un flux bancaire réel dans un pointage, une limite de vigilance non bloquante dans un plafond, une réservation sans flux dans une enveloppe projet ou un cap cible en euros d'aujourd'hui dans un objectif daté. Partir des **16 gestes réels** ancre immédiatement la signification et la plus-value utilisateur de chaque donnée.

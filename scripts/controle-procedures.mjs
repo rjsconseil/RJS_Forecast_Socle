@@ -5,7 +5,7 @@
 //   - PROCÉDURES : chaque procédure déclarée (via M_PROC_declarer_procedure ou écrite à la main) suit le cadre unique
 //     (M_PROC_executer_traitement) et appartient à un lot complet PROC_<SEC>_lot ;
 //   - INSTALLATION À PART : aucune DDL dans api/src ;
-//   - Plafonds de lectures SELECT et de vues : scripts/controle-procedures-plafond.json.
+//   - Aucune lecture hors procédure et aucune vue métier : plafonds à zéro dans scripts/controle-procedures-plafond.json.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -153,12 +153,8 @@ export function analyser(dir = SQL_DIR, { site = SITE_DIR, moteurDir = (dir === 
   }
   const ddl = site ? ddlDuSite(site) : [];
   for (const ou of ddl) problemes.push(`${ou} : instruction DDL dans le code du site ; la base se met en place par son installateur (base-de-donnees/).`);
-  const lecturesPath = path.join(dir, '03-lectures.sql');
-  const lectures = fs.existsSync(lecturesPath)
-    ? fs.readFileSync(lecturesPath, 'utf8').split(/^-- lecture (\w+)\s*$/m).slice(1)
-    : [];
-  const lecturesSelect = [];
-  for (let i = 0; i < lectures.length; i += 2) if (!/^CALL\b/im.test(lectures[i + 1])) lecturesSelect.push(lectures[i]);
+  // Une lecture passe par une procédure (p_lecture) : un objet métier qui écrit lui-même dans M_lectures la contourne.
+  const lecturesSelect = Array.from(lireSql(dir).matchAll(/INSERT INTO "M_lectures"[^;]*?VALUES\s*\(\s*'(\w+)'/g), (x) => x[1]);
   const vues = Array.from(tout.matchAll(/CREATE OR REPLACE VIEW "?(\w+)"?/g), (x) => x[1])
     .filter((v) => !v.startsWith('M_'));
   return { procedures: [...new Set(procedures.map((p) => p.nom))], problemes, totaux: { lecturesSansProcedure: lecturesSelect.length, vues: vues.length }, lecturesSelect, vues, ddl };
@@ -172,7 +168,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
     if (n > (max[sorte] ?? 0)) problemes.push(`${n} ${sorte}, plus que le plafond (${max[sorte] ?? 0}) : un nouveau calcul en base s'écrit en procédure de section.`);
   }
   console.log(`Contrôle de la base : ${rapport.procedures.length} procédures (${rapport.procedures.join(', ')}) ; ${Object.entries(rapport.totaux).map(([s, n]) => `${n} ${s} (plafond ${max[s] ?? 0})`).join(', ')} ; ${rapport.ddl.length} DDL dans le code du site.`);
-  if (!process.argv.includes('--verifier')) console.log(`  Lectures encore en SELECT : ${rapport.lecturesSelect.join(', ')}`);
+  if (rapport.lecturesSelect.length) console.log(`  Lectures hors procédure : ${rapport.lecturesSelect.join(', ')}`);
   if (process.argv.includes('--abaisser')) {
     const next = Object.fromEntries(Object.entries(rapport.totaux).map(([s, n]) => [s, Math.min(n, max[s] ?? n)]));
     fs.writeFileSync(CEILING_PATH, JSON.stringify(next, null, 2) + '\n');

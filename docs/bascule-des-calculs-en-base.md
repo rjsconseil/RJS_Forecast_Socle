@@ -2,6 +2,9 @@
 
 _RJS Forecast Socle · 16 → 18 décembre 2026 · mode socle_
 
+> **Historique.** Inventaire de la bascule à cette date. Depuis la V1.1, les vues métier et les lectures en `SELECT` citées ici
+> sont des procédures : voir [PROCEDURES.md](PROCEDURES.md).
+
 ## 1. Objectif
 
 Le site ne doit plus faire **aucun calcul métier sur les données en JavaScript**. Tout ce qui calcule à partir des

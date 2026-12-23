@@ -5,7 +5,13 @@ import { ouvrirBaseEssai } from '../../base-de-donnees/moteur/m_base_essai.mjs';
 import { createSocle } from '../src/moteur/m_index.mjs';
 import { SOCLE_MODULES } from '../src/modules/index.mjs';
 
-test('M_procedures · catalogue exhaustif des 27 procédures, 15 traitements @formule et dépendances O(1) M_versions', async () => {
+/** Procédures ouvertes aux contrôles et aux requêtes d'administration, qu'aucun écran ne lit. */
+const SANS_LECTURE = [
+  'PROC_CL_cycles', 'PROC_MB_parts', 'PROC_MP_demandes', 'PROC_MP_dossiers', 'PROC_MP_livrables', 'PROC_MP_qualite',
+  'PROC_MQ_calendrier', 'PROC_PT_objectifs',
+];
+
+test('M_procedures · catalogue exhaustif des 47 procédures (27 à résultat gardé, 20 lectures simples), 15 traitements @formule et dépendances O(1) M_versions', async () => {
   const essai = await ouvrirBaseEssai();
   const c = new pg.Client({ connectionString: essai.url });
   await c.connect();
@@ -19,7 +25,8 @@ test('M_procedures · catalogue exhaustif des 27 procédures, 15 traitements @fo
              "colonnesResultat", lecture, "tablesLues", "formulesLues", "reglagesLus", "tablesVersionnees", fichier
       FROM "M_procedures" ORDER BY section, ordre
     `);
-    assert.equal(procs.length, 27);
+    assert.equal(procs.length, 47);
+    assert.equal(procs.filter((p) => p.tableResultat).length, 27);
 
     // Chaque procédure de calcul recensée dans M_objets_sql doit figurer dans M_procedures.
     const { rows: objs } = await c.query(`
@@ -33,10 +40,10 @@ test('M_procedures · catalogue exhaustif des 27 procédures, 15 traitements @fo
     );
 
     for (const p of procs) {
-      assert.ok(p.colonnesResultat.length >= 4, `${p.nom} colonnesResultat`);
-      assert.ok(p.tablesLues.length >= 2, `${p.nom} doit auto-détecter ses tables métier lues`);
+      assert.ok(p.colonnesResultat.length >= (p.tableResultat ? 4 : 2), `${p.nom} colonnesResultat`);
+      assert.ok(p.tablesLues.length >= (p.tableResultat ? 2 : 1), `${p.nom} doit auto-détecter ses tables métier lues`);
       assert.ok(p.tablesVersionnees.length >= p.tablesLues.length, `${p.nom} tablesVersionnees`);
-      assert.ok(p.lecture, `${p.nom} doit avoir sa lecture nommée auto-enregistrée`);
+      assert.ok(p.lecture || SANS_LECTURE.includes(p.nom), `${p.nom} doit avoir sa lecture nommée auto-enregistrée`);
     }
 
     const vieSynth = procs.find((p) => p.nom === 'PROC_MP_vie_synthese');
@@ -56,7 +63,7 @@ test('M_procedures · catalogue exhaustif des 27 procédures, 15 traitements @fo
     `);
     const graphe = Object.fromEntries(depRows.map((r) => [r.nom, r]));
     assert.equal(Object.keys(graphe).length, 39);
-    assert.deepEqual(Object.values(graphe).flatMap((d) => d.procedure ?? []).sort(), procs.map((p) => p.nom).sort());
+    assert.deepEqual(Object.values(graphe).flatMap((d) => d.procedure ?? []).sort(), procs.filter((p) => p.lecture).map((p) => p.nom).sort());
     assert.deepEqual(graphe.tasks.tablesLues, ['MP_core_projects', 'MP_tasks']);
     assert.ok(graphe.cloture.reglagesLus.includes('bpm.chargesIndispensables'));
     assert.ok(!graphe.cloture.formulesLues.includes('budget.centresStandards'));

@@ -1,8 +1,8 @@
 // Lectures nommées de BPM (voir socle/data/lectures.mjs) : lots SQL `cycles`, `allocations`, `payments`, `periodes`
-// et ceux des bilans (`bilans`, `bilansProjets`, `bilansPostes`, `bilansTotaux`, `bilansRegistre`), ceux de la clôture (`cloturePoints`, `cloture`, `clotureImpacts`), ceux du projet de vie (`vieCycle`, `vieNatures`, `vieATraiter`, `vieResultats`, `vieProjets`), ceux des projets financés par le budget de vie (`vieSynthese`, `vieFinancement`, `reglementsCycles`), ceux des postes et plafonds (`postes`, `postesTotaux`), ceux des perspectives (`impactBudgets`, `perspectives`) (base-de-donnees/objets/03-lectures.sql). Les lignes sont calculées par la base, jamais en JavaScript.
+// et ceux des bilans (`bilans`, `bilansProjets`, `bilansPostes`, `bilansTotaux`, `bilansRegistre`), ceux de la clôture (`cloturePoints`, `cloture`, `clotureImpacts`), ceux du projet de vie (`vieCycle`, `vieNatures`, `vieATraiter`, `vieResultats`, `vieProjets`), ceux des projets financés par le budget de vie (`vieSynthese`, `vieFinancement`, `reglementsCycles`), ceux des postes et plafonds (`postes`, `postesTotaux`), ceux des perspectives (`impactBudgets`, `perspectives`) (base-de-donnees/objets/, une procédure par lecture). Les lignes sont calculées par la base, jamais en JavaScript.
 
-/** Clé d'une ligne de règlements : un budget dans une période d'un cycle. */
-export const clePaiements = (cycleLinkId, budgetId, periodStart, periodEnd) => [cycleLinkId, budgetId, periodStart, periodEnd].join('\0');
+/** Clé d'une ligne de règlements (`payments`) : `<cycle>|<budget>|<début>|<fin>`. */
+export const clePaiements = (cycleLinkId, budgetId, periodStart, periodEnd) => [cycleLinkId, budgetId, periodStart, periodEnd].join('|');
 
 /** Clé d'une période de cycle dans la lecture `periodes`. */
 export const clePeriode = (cycleLinkId, periodKey) => `${cycleLinkId}@${periodKey}`;
@@ -36,7 +36,7 @@ export const bpmLectures = [
   {
     // Une liaison de cycle : le bilan statistique de ses clôtures (cumul, compte des résultats, extrêmes).
     nom: 'cycles',
-    cle: 'cycleLinkId',
+    cle: 'id',
     pages: ['/api/bpm/life-management', '/api/bpm/projection', '/api/bpm/meteo'],
   },
   {
@@ -48,7 +48,7 @@ export const bpmLectures = [
   {
     // Un budget dans une période d'un cycle : ce qui a été réellement reçu, dépensé, et le solde (paiements bancaires seulement).
     nom: 'payments',
-    cle: 'cycleLinkId, budgetId, periodStart, periodEnd',
+    cle: 'id',
     pages: ['/api/bpm/impact'],
   },
   {

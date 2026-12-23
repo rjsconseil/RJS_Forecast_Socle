@@ -1,6 +1,5 @@
 // Lectures nommées du middleware transverse Financement (zone FN_).
-// Chacune a son lot SQL du même nom dans base-de-donnees/objets/03-lectures.sql, adossé à une procédure
-// PROC_FN_* (10-financement-fn.sql). Aucun calcul en JavaScript : les chiffres viennent intégralement de PostgreSQL.
+// Chacune est servie par une procédure PROC_FN_* (base-de-donnees/objets/10-financement-fn.sql). Aucun calcul en JavaScript : les chiffres viennent intégralement de PostgreSQL.
 import { DomainError } from '../../moteur/m_erreurs.mjs';
 import { lectureEnVigueur } from '../../moteur/m_lectures/m_lectures.mjs';
 

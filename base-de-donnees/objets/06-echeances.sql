@@ -27,3 +27,15 @@ LANGUAGE sql STABLE PARALLEL SAFE AS $$
   FROM "M_EXT_1_flux"(profil, debut, jusqua, aujourdhui) f
   LEFT JOIN "MQ_operations" o ON f.sorte = 'mouvement' AND o.user_id = profil AND o.id = f.mouvement_id
   LEFT JOIN "MB_recurrences" r ON f.sorte = 'occurrence' AND r.user_id = profil AND r.id = f.serie_id $$;
+
+-- Échéances attendues : les occurrences des récurrences pas encore devenues un mouvement, autour du jour lu.
+CREATE OR REPLACE FUNCTION "FUNC_MB_echeances_attendues"(profil text, jour date)
+RETURNS TABLE (id text, "recurrenceId" text, "budgetId" text, "occurrenceDate" date)
+LANGUAGE sql STABLE AS $$
+  SELECT e.id, e."recurrenceId", e."budgetId", e."occurrenceDate"
+  FROM "FUNC_MB_echeances"(profil, "FUNC_MB_fenetre_debut"(jour), "FUNC_MB_fenetre_fin"(jour), jour) e
+  WHERE e.kind = 'occurrence'
+  ORDER BY e."recurrenceId", e."occurrenceDate" $$;
+
+CALL "M_PROC_declarer_procedure"('MB', 'echeances_attendues', 90, '06-echeances.sql', p_lecture => 'echeances',
+  p_enregistrer => false);

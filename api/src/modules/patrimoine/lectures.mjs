@@ -1,5 +1,5 @@
 // Lectures nommées de Patrimoine (voir socle/data/lectures.mjs) : lots SQL `wealth` et `running`
-// (base-de-donnees/objets/03-lectures.sql). Les lignes sont calculées par la base, jamais en JavaScript.
+// (base-de-donnees/objets/, une procédure par lecture). Les lignes sont calculées par la base, jamais en JavaScript.
 // P1 : Patrimoine ne déclare que sa propre route ; les consommateurs (ex. BPM N3) déclarent leurs pages
 // dans `consommationsLectures`.
 

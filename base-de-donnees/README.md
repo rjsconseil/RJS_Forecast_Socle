@@ -8,7 +8,7 @@ peut toujours la reconstruire avec ces scripts, puis y recharger les données.
 
 | Dossier | Contenu |
 |---|---|
-| `objets/` | Les objets stockés en base : fonctions `FUNC_`, vues `VIEW_`, procédures `PROC_`, déclencheurs `TRIG_`, et les lectures nommées (`03-lectures.sql`). |
+| `objets/` | Les objets stockés en base : fonctions `FUNC_`, procédures `PROC_` et déclencheurs `TRIG_`. Chaque lecture du site est servie par une procédure ; les plus simples sont dans `02-lectures.sql`. |
 | `schema/` | La déclaration du schéma : entités, détails, et pour chaque collection du site ses colonnes typées, ses index, ses garanties (CHECK). |
 | `moteur/` | Le moteur `M_` : ses objets SQL, l'installateur (une transaction, tout ou rien), le rechargement (`m_recharger.mjs`), la version de l'installation, les bases d'essai (`m_base_essai.mjs`). |
 | `installation/` | Le registre des changements de noms entre deux versions (`migrations/`), lu par le rechargement. |
@@ -25,7 +25,7 @@ peut toujours la reconstruire avec ces scripts, puis y recharger les données.
    **réinstalle et on recharge** (pas de script de montée de version). Toute l'installation est retestée à chaque
    fois : chaque test, jeu d'essai et e2e installe sa propre base d'essai avec ces mêmes scripts.
 3. **Noms** : chaque objet porte sa sorte puis sa section (`PROC_CL_periodes`, `FUNC_MB_moyenne_mensuelle`,
-   `VIEW_PT_objectifs`, `TRIG_PRE_…`, `TRIG_AFT_…`, `TRIG_UPD_…`). Voir [docs/PROCEDURES.md](../docs/PROCEDURES.md).
+   `FUNC_PT_objectifs`, `TRIG_PRE_…`, `TRIG_AFT_…`, `TRIG_UPD_…`). Voir [docs/PROCEDURES.md](../docs/PROCEDURES.md).
 
 ## Commandes
 

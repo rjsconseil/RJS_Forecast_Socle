@@ -38,18 +38,18 @@ Fichier généré par `npm run bible:chiffres -- --maj` : ne pas le modifier à 
 | Tables | 104 | base neuve |
 | Tables AA_MP_* de Mes projets | 18 | base neuve |
 | Collections enregistrées (M_tables) | 47 | base neuve |
-| Colonnes des tables et des vues | 1760 | `docs/FORECAST-CHAMPS.csv` |
-| Vues | 32 | base neuve |
+| Colonnes des tables et des vues | 1491 | `docs/FORECAST-CHAMPS.csv` |
+| Vues | 10 | base neuve |
 | Index | 216 | base neuve |
-| Fonctions et procédures stockées | 193 | base neuve |
+| Fonctions et procédures stockées | 239 | base neuve |
 | Clés étrangères | 47 | base neuve |
 | dont composites et DEFERRABLE | 34 | base neuve |
 | Garanties CHECK | 75 | base neuve |
-| Procédures de calcul (M_procedures) | 27 | base neuve |
-| dont procédures des cinq sections | 23 | base neuve |
+| Procédures de calcul (M_procedures) | 47 | base neuve |
+| dont procédures des cinq sections | 43 | base neuve |
 | dont procédures du financement (FN) | 4 | base neuve |
 | Lectures nommées (M_lectures) | 39 | base neuve |
-| dont lectures sans procédure | 12 | base neuve |
+| dont lectures sans procédure | 0 | base neuve |
 | Formules (M_formules) | 146 | base neuve |
 | Réglages (M_reglages) | 511 | base neuve |
 | Lignes de listes (M_listes) | 135 | base neuve |

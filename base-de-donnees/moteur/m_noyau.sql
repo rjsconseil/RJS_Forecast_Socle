@@ -768,20 +768,22 @@ BEGIN
 END $$;
 
 -- Déclare une procédure de calcul dans M_procedures et auto-génère :
---   1. la table de cache <SEC>_res_<traitement> (introspectée depuis pg_proc RETURNS TABLE) ;
+--   1. la table de cache <SEC>_res_<traitement> (introspectée depuis pg_proc RETURNS TABLE), sauf p_enregistrer => false :
+--      la procédure relit alors ses lignes à chaque appel (issue « direct »), sans rien garder ;
 --   2. la procédure enveloppe PROC_<SEC>_<traitement> ;
 --   3. le lot complet de section PROC_<SEC>_lot ;
 --   4. la lecture nommée dans M_lectures (si p_lecture est fourni) ;
 --   5. l'inventaire dans M_objets_sql.
 CREATE OR REPLACE PROCEDURE "M_PROC_declarer_procedure"(
   p_section text, p_traitement text, p_ordre integer, p_fichier text,
-  p_lecture text DEFAULT NULL, p_id_expr text DEFAULT NULL, p_ordre_resultat text DEFAULT NULL)
+  p_lecture text DEFAULT NULL, p_id_expr text DEFAULT NULL, p_ordre_resultat text DEFAULT NULL,
+  p_enregistrer boolean DEFAULT true)
 LANGUAGE plpgsql AS $$
 DECLARE
   p_nom constant text := format('PROC_%s_%s', p_section, p_traitement);
   p_lot constant text := format('PROC_%s_lot', p_section);
   fn_calc constant text := format('FUNC_%s_%s', p_section, p_traitement);
-  tab_res constant text := format('%s_res_%s', p_section, p_traitement);
+  tab_res constant text := CASE WHEN p_enregistrer THEN format('%s_res_%s', p_section, p_traitement) END;
   fn_oid oid;
   cols_res text[];
   cols_ddl text;
@@ -824,11 +826,13 @@ BEGIN
   END IF;
 
   -- Auto-création de la table de cache <SEC>_res_<traitement> + tuning autovacuum MVCC.
-  EXECUTE format(
-    'CREATE TABLE IF NOT EXISTS %I (user_id text NOT NULL, %s, PRIMARY KEY (user_id, id))',
-    tab_res, cols_ddl
-  );
-  EXECUTE format('ALTER TABLE %I SET (autovacuum_vacuum_scale_factor = 0.05, autovacuum_vacuum_threshold = 20)', tab_res);
+  IF p_enregistrer THEN
+    EXECUTE format(
+      'CREATE TABLE IF NOT EXISTS %I (user_id text NOT NULL, %s, PRIMARY KEY (user_id, id))',
+      tab_res, cols_ddl
+    );
+    EXECUTE format('ALTER TABLE %I SET (autovacuum_vacuum_scale_factor = 0.05, autovacuum_vacuum_threshold = 20)', tab_res);
+  END IF;
 
   SELECT string_agg(quote_ident(c), ', ' ORDER BY ord),
          string_agg('r.' || quote_ident(c), ', ' ORDER BY ord),
@@ -888,10 +892,10 @@ BEGIN
   ) VALUES (
     p_nom, p_section, p_traitement, p_ordre, fn_calc, tab_res, cols_res,
     p_id_expr, p_ordre_resultat, p_lecture, calc_dep.tables_lues, calc_dep.formules_lues, calc_dep.reglages_lus, tables_ver,
-    format('SELECT %s FROM %I r WHERE r.user_id = $1%s', res_sel_sql, tab_res, ordre_res_sql),
+    CASE WHEN p_enregistrer THEN format('SELECT %s FROM %I r WHERE r.user_id = $1%s', res_sel_sql, tab_res, ordre_res_sql) END,
     format('SELECT %s FROM %I($1, $2) f%s', calc_sel_sql, fn_calc, ordre_calc_sql),
-    format('DELETE FROM %I WHERE user_id = $1', tab_res),
-    format('INSERT INTO %I (user_id, %s) SELECT $1, %s FROM %I($1, $2) f', tab_res, res_cols_sql, calc_ins_sql, fn_calc),
+    CASE WHEN p_enregistrer THEN format('DELETE FROM %I WHERE user_id = $1', tab_res) END,
+    CASE WHEN p_enregistrer THEN format('INSERT INTO %I (user_id, %s) SELECT $1, %s FROM %I($1, $2) f', tab_res, res_cols_sql, calc_ins_sql, fn_calc) END,
     p_fichier
   )
   ON CONFLICT (nom) DO UPDATE SET
@@ -907,50 +911,68 @@ BEGIN
 
   -- Auto-génération de la procédure enveloppe PROC_<SEC>_<traitement> en SQL statique pré-planifié
   -- (plancache.c + plan_cache_mode = force_generic_plan + jit = off, zéro EXECUTE dynamique ni lecture M_procedures).
-  EXECUTE format($p$
-    CREATE OR REPLACE PROCEDURE %I(profil text, jour date, mode text,
-      INOUT resultat refcursor DEFAULT NULL, INOUT issue text DEFAULT NULL, INOUT empreinte text DEFAULT NULL)
-    LANGUAGE plpgsql SET jit = off SET plan_cache_mode = force_generic_plan AS $b$
-    DECLARE
-      v_params constant text := format('jour=%%s', jour);
-      v_nb integer;
-    BEGIN
-      IF NOT "M_FUNC_mode_valide"(mode) THEN RAISE EXCEPTION 'Mode de lancement inconnu : %%', mode; END IF;
-      IF mode = 'entrees' THEN
-        CALL "M_PROC_executer_traitement"(%L, profil, jour, mode, resultat, issue, empreinte);
-        RETURN;
-      END IF;
-      empreinte := "M_FUNC_empreinte"(v_params, "M_FUNC_empreinte_tables"(profil, %L::text[], %L));
-      IF mode = 'total' THEN
-        IF "M_FUNC_resultat_a_jour"(%L, profil, empreinte) THEN
-          OPEN resultat FOR SELECT %s FROM %I r WHERE r.user_id = profil%s;
-          issue := 'reutilise';
-        ELSE
-          OPEN resultat FOR SELECT %s FROM %I(profil, jour) f%s;
-          issue := 'recalcule';
+  IF p_enregistrer THEN
+    EXECUTE format($p$
+      CREATE OR REPLACE PROCEDURE %I(profil text, jour date, mode text,
+        INOUT resultat refcursor DEFAULT NULL, INOUT issue text DEFAULT NULL, INOUT empreinte text DEFAULT NULL)
+      LANGUAGE plpgsql SET jit = off SET plan_cache_mode = force_generic_plan AS $b$
+      DECLARE
+        v_params constant text := format('jour=%%s', jour);
+        v_nb integer;
+      BEGIN
+        IF NOT "M_FUNC_mode_valide"(mode) THEN RAISE EXCEPTION 'Mode de lancement inconnu : %%', mode; END IF;
+        IF mode = 'entrees' THEN
+          CALL "M_PROC_executer_traitement"(%L, profil, jour, mode, resultat, issue, empreinte);
+          RETURN;
         END IF;
-        RETURN;
-      END IF;
-      PERFORM "M_FUNC_verrou"(%L, profil);
-      IF "M_FUNC_resultat_a_jour"(%L, profil, empreinte) THEN
-        issue := 'deja_enregistre';
-      ELSE
-        DELETE FROM %I WHERE user_id = profil;
-        INSERT INTO %I (user_id, %s) SELECT profil, %s FROM %I(profil, jour) f;
-        GET DIAGNOSTICS v_nb = ROW_COUNT;
-        CALL "M_PROC_noter_resultat"(%L, profil, v_params, empreinte, v_nb);
-        issue := 'enregistre';
-      END IF;
-      OPEN resultat FOR SELECT %s FROM %I r WHERE r.user_id = profil%s;
-    END $b$
-  $p$,
-    p_nom, p_nom, tables_ver, p_nom,
-    p_nom, res_sel_sql, tab_res, ordre_res_sql,
-    calc_sel_sql, fn_calc, ordre_calc_sql,
-    p_nom, p_nom,
-    tab_res, tab_res, res_cols_sql, calc_ins_sql, fn_calc, p_nom,
-    res_sel_sql, tab_res, ordre_res_sql
-  );
+        empreinte := "M_FUNC_empreinte"(v_params, "M_FUNC_empreinte_tables"(profil, %L::text[], %L));
+        IF mode = 'total' THEN
+          IF "M_FUNC_resultat_a_jour"(%L, profil, empreinte) THEN
+            OPEN resultat FOR SELECT %s FROM %I r WHERE r.user_id = profil%s;
+            issue := 'reutilise';
+          ELSE
+            OPEN resultat FOR SELECT %s FROM %I(profil, jour) f%s;
+            issue := 'recalcule';
+          END IF;
+          RETURN;
+        END IF;
+        PERFORM "M_FUNC_verrou"(%L, profil);
+        IF "M_FUNC_resultat_a_jour"(%L, profil, empreinte) THEN
+          issue := 'deja_enregistre';
+        ELSE
+          DELETE FROM %I WHERE user_id = profil;
+          INSERT INTO %I (user_id, %s) SELECT profil, %s FROM %I(profil, jour) f;
+          GET DIAGNOSTICS v_nb = ROW_COUNT;
+          CALL "M_PROC_noter_resultat"(%L, profil, v_params, empreinte, v_nb);
+          issue := 'enregistre';
+        END IF;
+        OPEN resultat FOR SELECT %s FROM %I r WHERE r.user_id = profil%s;
+      END $b$
+    $p$,
+      p_nom, p_nom, tables_ver, p_nom,
+      p_nom, res_sel_sql, tab_res, ordre_res_sql,
+      calc_sel_sql, fn_calc, ordre_calc_sql,
+      p_nom, p_nom,
+      tab_res, tab_res, res_cols_sql, calc_ins_sql, fn_calc, p_nom,
+      res_sel_sql, tab_res, ordre_res_sql
+    );
+  ELSE
+    EXECUTE format($p$
+      CREATE OR REPLACE PROCEDURE %I(profil text, jour date, mode text,
+        INOUT resultat refcursor DEFAULT NULL, INOUT issue text DEFAULT NULL, INOUT empreinte text DEFAULT NULL)
+      LANGUAGE plpgsql SET jit = off SET plan_cache_mode = force_generic_plan AS $b$
+      BEGIN
+        IF NOT "M_FUNC_mode_valide"(mode) THEN RAISE EXCEPTION 'Mode de lancement inconnu : %%', mode; END IF;
+        IF mode = 'entrees' THEN
+          CALL "M_PROC_executer_traitement"(%L, profil, jour, mode, resultat, issue, empreinte);
+          RETURN;
+        END IF;
+        empreinte := "M_FUNC_empreinte"(format('jour=%%s', jour), "M_FUNC_empreinte_tables"(profil, %L::text[], %L));
+        OPEN resultat FOR SELECT %s FROM %I(profil, jour) f%s;
+        issue := 'direct';
+      END $b$
+    $p$, p_nom, p_nom, tables_ver, p_nom, calc_sel_sql, fn_calc, ordre_calc_sql);
+  END IF;
 
   -- Auto-génération du lot de section PROC_<SEC>_lot.
   EXECUTE format($p$
@@ -975,10 +997,9 @@ BEGIN
 
   -- Inventaire dans M_objets_sql.
   INSERT INTO "M_objets_sql" (nom, sorte, fichier, version, "installeLe")
-  VALUES
-    (tab_res, 'table', p_fichier, ver, now()),
-    (p_nom, 'procedure', p_fichier, ver, now()),
-    (p_lot, 'procedure', p_fichier, ver, now())
+  SELECT o.nom, o.sorte, p_fichier, ver, now()
+  FROM (VALUES (tab_res, 'table'), (p_nom, 'procedure'), (p_lot, 'procedure')) AS o(nom, sorte)
+  WHERE o.nom IS NOT NULL
   ON CONFLICT (sorte, nom) DO NOTHING;
 END $$;
 
@@ -1025,6 +1046,13 @@ BEGIN
     RETURN;
   END IF;
 
+  -- Lecture simple : rien n'est gardé, les lignes sont relues.
+  IF p."sqlResSelect" IS NULL THEN
+    OPEN resultat FOR EXECUTE p."sqlCalcSelect" USING profil, jour;
+    issue := 'direct';
+    RETURN;
+  END IF;
+
   -- Partie 2 : lecture (réutilisation du cache si versions identiques, sinon calcul SQL natif).
   IF mode = 'total' THEN
     IF "M_FUNC_resultat_a_jour"(p_nom, profil, empreinte) THEN
@@ -1060,7 +1088,8 @@ DECLARE
   fige_avant constant text := "M_FUNC_figer_entrees"();
 BEGIN
   FOR proc_nom IN
-    SELECT nom FROM "M_procedures" WHERE section = p_section ORDER BY nom
+    SELECT nom FROM "M_procedures"
+    WHERE section = p_section AND (mode <> 'enregistrer' OR "tableResultat" IS NOT NULL) ORDER BY nom
   LOOP
     r := NULL;
     EXECUTE format('CALL %I($1, $2, $3, $4, $5, $6)', proc_nom)

@@ -88,9 +88,9 @@ test('Pureté Moteur V3+ · migration sans perte V3 → V3+ (M_envelopes → FN_
     const { rows: [rule] } = await c.query(`SELECT parent_id, "taskFundingRequired", "taskCostMode", "hourlyRateCents", essential FROM "FN_envelope_rules"`);
     assert.deepEqual(rule, { parent_id: 'env_1', taskFundingRequired: true, taskCostMode: 'time-spent', hourlyRateCents: '4500', essential: true });
 
-    // Vérifier VIEW_CL_clotures et contrainte PT_capitalizations_closure_uniq.
-    const { rows: [vc] } = await c.query(`SELECT id, "patrimoineId", "capitalizationId", transferred_cents FROM "VIEW_CL_clotures" WHERE id = 'clo_1'`);
-    assert.deepEqual(vc, { id: 'clo_1', patrimoineId: 'pat_1', capitalizationId: 'cap_1', transferred_cents: '50000' });
+    // Vérifier FUNC_CL_clotures et contrainte PT_capitalizations_closure_uniq.
+    const { rows: [vc] } = await c.query(`SELECT id, "patrimoineId", "capitalizationId", "transferredCents" FROM "FUNC_CL_clotures"('usr_1', '2026-12-01') WHERE id = 'clo_1'`);
+    assert.deepEqual(vc, { id: 'clo_1', patrimoineId: 'pat_1', capitalizationId: 'cap_1', transferredCents: '50000' });
 
     await assert.rejects(
       c.query(`INSERT INTO "PT_capitalizations" (id, user_id, revision, "patrimoineId", label, "amountCents", date, "sourceKind", "sourceId") VALUES ('cap_dup', 'usr_1', 1, 'pat_1', 'Doublon', 100, '2026-11-30', 'closure', 'clo_1')`),

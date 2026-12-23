@@ -88,7 +88,7 @@ LANGUAGE sql STABLE AS $$
   r AS (
     SELECT b.id, b."periodKey", coalesce(sum(i."projectMoveCents"), 0)::bigint AS cents
     FROM b
-    LEFT JOIN "VIEW_MP_imputations" i ON i.user_id = profil AND i."budgetId" = b.id AND i."effectiveFundingSource" = 'cycle'
+    LEFT JOIN "FUNC_MP_imputations"(profil) i ON i."budgetId" = b.id AND i."effectiveFundingSource" = 'cycle'
      AND "M_FUNC_dans_periode"(i."effectiveAccountingDate", b."periodStart", b."periodEnd")
     GROUP BY b.id, b."periodKey"
   )

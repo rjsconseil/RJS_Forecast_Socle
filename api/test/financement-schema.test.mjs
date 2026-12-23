@@ -57,7 +57,7 @@ test('FN_ F1/F5 · contraintes natives PostgreSQL (FK composites multi-tenant DE
   t.after(() => essai.supprimer());
 
   await avecClient(essai.url, async (c) => {
-    // 1. Toutes les garanties CHECK et FK sont présentes et validées dans VIEW_PARAM_garanties ; tables legacy absentes.
+    // 1. Toutes les garanties CHECK et FK sont présentes et validées dans M_VIEW_garanties ; tables legacy absentes.
     const { rows: legacyTables } = await c.query(`
       SELECT relname FROM pg_class
       WHERE relnamespace = current_schema()::regnamespace

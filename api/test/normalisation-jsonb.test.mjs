@@ -136,7 +136,7 @@ test('normalisation JSONB · rechargerDepuis migre sans perte une base F5 pré-n
   await installer(ancienne.url);
   await avecClient(ancienne.url, async (c) => {
     await c.query(`
-      DROP VIEW IF EXISTS "M_EXT_0_points", "VIEW_CL_clotures", "VIEW_PT_objectifs" CASCADE;
+      DROP VIEW IF EXISTS "M_EXT_0_points" CASCADE;
       DROP TABLE "M_budget_caps", "M_closing_decisions" CASCADE;
       ALTER TABLE "MB_budgets"
         DROP COLUMN "savingsTargetCents", DROP COLUMN "surplusTargetCents", DROP COLUMN "surplusPeriods", DROP COLUMN "surplusStartKey",

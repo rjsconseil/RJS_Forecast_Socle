@@ -18,9 +18,8 @@ CALL "M_PROC_declarer_traitement"(
     i AS (
       SELECT i."budgetId", i."parentBudgetId", i."effectiveFundingSource" AS source, i."effectiveAccountingDate" AS imputation,
              o.direction, o."realizedAmountCents" AS cents
-      FROM "VIEW_MP_imputations" i
-      JOIN "MQ_operations" o ON (o.user_id, o.id) = (i.user_id, i.id)
-      WHERE i.user_id = $1
+      FROM "FUNC_MP_imputations"($1) i
+      JOIN "MQ_operations" o ON (o.user_id, o.id) = ($1, i.id)
     ),
     c AS (
       SELECT p."periodKey", s.id, f.source, f.ordre, s.ord, s."coreProjectId", s.nom, s."allocationCents", s."allocationDate",

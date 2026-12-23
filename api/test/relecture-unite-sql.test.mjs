@@ -1,4 +1,4 @@
-// Lot S5c — Relecture sélective avant COMMIT (planRelecture), arbitrage des 12 SELECT directs (SELECT_DIRECTS),
+// Lot S5c — Relecture sélective avant COMMIT (planRelecture), chaque lecture servie par une procédure,
 // et Unité de Travail SQL unique par tentative de commande (UniteSql : REPEATABLE READ, SAVEPOINT rjs_apercu,
 // verrou FOR SHARE sur SYSTEM_PARTITION).
 import test from 'node:test';
@@ -8,27 +8,44 @@ import { ouvrirBaseEssai } from '../../base-de-donnees/moteur/m_base_essai.mjs';
 import { createSocle } from '../src/moteur/m_index.mjs';
 import { SOCLE_MODULES } from '../src/modules/index.mjs';
 import { planRelecture } from '../src/moteur/m_lectures/m_relecture.mjs';
-import { SELECT_DIRECTS } from '../src/produit/lectures-directes.mjs';
 import { UniteSql } from '../src/moteur/m_stockage/m_sgbd.mjs';
 import { screenData } from '../src/moteur/m_lectures/m_donnees_ecran.mjs';
 import { lireLots } from '../src/moteur/m_stockage/m_ecrans.mjs';
 import { camille, key, operation } from './helpers.mjs';
 
-test('S5c · SELECT_DIRECTS couvre exactement les 12 lectures nommées sans procédure de PARAM_lectures', async (t) => {
+test('S5c · chaque lecture nommée est servie par une procédure ; les lectures simples ne gardent aucun résultat', async (t) => {
   const essai = await ouvrirBaseEssai();
   t.after(() => essai.supprimer());
   const c = new pg.Client({ connectionString: essai.url });
   await c.connect();
   try {
-    const { rows } = await c.query('SELECT nom FROM \"M_lectures\" WHERE procedure IS NULL ORDER BY nom');
-    assert.deepEqual(
-      Object.keys(SELECT_DIRECTS).sort(),
-      rows.map((r) => r.nom).sort(),
-      'chaque lecture SELECT directe de PARAM_lectures est arbitrée dans SELECT_DIRECTS',
-    );
-    for (const [nom, motif] of Object.entries(SELECT_DIRECTS)) {
-      assert.ok(typeof motif === 'string' && motif.length >= 10, `motif explicite pour ${nom}`);
+    const { rows: lectures } = await c.query('SELECT nom, procedure FROM "M_lectures" ORDER BY nom');
+    assert.equal(lectures.length, 39);
+    assert.deepEqual(lectures.filter((l) => !l.procedure).map((l) => l.nom), []);
+
+    const { rows: vues } = await c.query(`SELECT viewname FROM pg_views WHERE schemaname = current_schema() AND viewname NOT LIKE 'M\\_%'`);
+    assert.deepEqual(vues, [], 'aucune vue métier');
+
+    // Une procédure simple : pas de table de résultat, mêmes lignes à chaque appel, rien d'enregistré.
+    const { rows: [simple] } = await c.query(`
+      SELECT "tableResultat", "sqlResSelect", "sqlResDelete", "sqlResInsert" FROM "M_procedures" WHERE nom = 'PROC_MQ_mouvements'`);
+    assert.deepEqual(simple, { tableResultat: null, sqlResSelect: null, sqlResDelete: null, sqlResInsert: null });
+    for (const mode of ['total', 'enregistrer']) {
+      await c.query('BEGIN');
+      const { rows: [r] } = await c.query('CALL "PROC_MQ_mouvements"($1::text, $2::date, $3::text, NULL, NULL, NULL)', ['personne', '2026-11-15', mode]);
+      assert.equal(r.issue, 'direct', mode);
+      assert.ok(r.empreinte, 'empreinte des entrées toujours donnée');
+      const { rows: [cadre] } = await c.query(`CALL "M_PROC_executer_traitement"('PROC_MQ_mouvements', $1::text, $2::date, $3::text, NULL, NULL, NULL)`, ['personne', '2026-11-15', mode]);
+      assert.equal(cadre.issue, 'direct', `cadre commun, ${mode}`);
+      await c.query('COMMIT');
     }
+    await c.query('BEGIN');
+    const { rows: [entrees] } = await c.query('CALL "PROC_MQ_mouvements"($1::text, $2::date, $3::text, NULL, NULL, NULL)', ['personne', '2026-11-15', 'entrees']);
+    assert.equal(entrees.issue, 'entrees');
+    await c.query('COMMIT');
+    await assert.rejects(c.query('CALL "PROC_MQ_mouvements"($1::text, $2::date, $3::text, NULL, NULL, NULL)', ['personne', '2026-11-15', 'autre']), /Mode de lancement inconnu/);
+    const { rows: [{ n }] } = await c.query('SELECT count(*)::int AS n FROM "M_empreintes" WHERE "empreinteResultat" IS NOT NULL');
+    assert.equal(n, 0, 'aucun résultat gardé');
   } finally {
     await c.end();
   }

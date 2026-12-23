@@ -1,5 +1,5 @@
-// Lectures nommées, côté SITE : les requêtes viennent de la base installée (catalogue PARAM_lectures, écrit par
-// l'installateur depuis base-de-donnees/objets/03-lectures.sql) ; le moteur les exécute pour un profil et un jour,
+// Lectures nommées, côté SITE : les requêtes viennent de la base installée (catalogue M_lectures, rempli par
+// M_PROC_declarer_procedure à l'installation) ; le moteur les exécute pour un profil et un jour,
 // et appelle les procédures de calcul installées. Aucune DDL ici.
 import { logEvent } from '../m_services/m_journal_log.mjs';
 
@@ -144,6 +144,7 @@ export function apresLecture(pool, userId, day, lancements) {
   if (!lancements.length) return;
   const etat = obtenirEtatPool(pool);
   for (const l of lancements) {
+    if (l.issue === 'direct') continue; // lecture simple : ni résultat à garder, ni décision de cache à tracer
     etat.journal.push({
       procedure: l.procedure, user_id: userId, mode: l.mode ?? 'total', parametres: `jour=${day}`,
       empreinte: l.empreinte ?? null, issue: l.issue, dureeMs: Number(l.dureeMs.toFixed(3)), lignes: l.lignes,

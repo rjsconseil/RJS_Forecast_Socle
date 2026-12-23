@@ -27,6 +27,7 @@ test('B.3 · installation modulaire fichier par fichier : un socle N1+N2 sans BP
   assert.deepEqual(fichiers, [
     '00-filtres.sql',
     '00-regles.sql',
+    '01-relations.sql',
     '06-echeances.sql',
     '10-financement-fn.sql',
     'm_enveloppes.sql',

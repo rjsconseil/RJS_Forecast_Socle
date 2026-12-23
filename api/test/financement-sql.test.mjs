@@ -1,5 +1,5 @@
 // Jalons F2 & F5 — Moteur SQL générique de la zone Financement (`FN_`), lot `PROC_FN_lot`, consommateurs SQL
-// migrés (`VIEW_MB_parts`, `VIEW_MP_depassements`, `VIEW_MP_demandes`, `VIEW_MP_imputations`, `PROC_MP_lot`),
+// migrés (`FUNC_MB_parts`, `FUNC_MP_depassements`, `FUNC_MP_demandes`, `FUNC_MP_imputations`, `PROC_MP_lot`),
 // mémoïsation `financement_fn` et reprise automatique des réglages `projets.*` → `financement.*`.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -30,7 +30,7 @@ async function appelProc(client, proc, profil, jour, mode) {
   }
 }
 
-test('FN_ F2/F5 · moteur SQL PROC_FN_* (enveloppes, ventilations, abandon, règlements), vues et lots PROC_FN_lot / PROC_MP_lot', async (t) => {
+test('FN_ F2/F5 · moteur SQL PROC_FN_* (enveloppes, ventilations, abandon, règlements), lectures et lots PROC_FN_lot / PROC_MP_lot', async (t) => {
   const cible = await ouvrirBaseEssai({ installer: false });
   t.after(() => cible.supprimer());
 
@@ -169,19 +169,19 @@ test('FN_ F2/F5 · moteur SQL PROC_FN_* (enveloppes, ventilations, abandon, règ
       assert.equal(regById.get('op_c1').overShareCents, '10000');
       assert.equal(regById.get('op_p1').envelopePaidCents, '280000');
 
-      // 5. Vues migrées sur FN_* (zéro JSONB sur VIEW_MB_parts, zéro table legacy sur VIEW_MP_depassements / VIEW_MP_demandes).
-      const { rows: parts } = await c.query('SELECT "taskId", "shareCents" FROM "VIEW_MB_parts" ORDER BY "taskId"');
+      // 5. Lectures migrées sur FN_* (zéro JSONB sur les parts, zéro table legacy sur les dépassements et les demandes).
+      const { rows: parts } = await c.query(`SELECT id AS "taskId", "shareCents" FROM "FUNC_MB_parts"('usr_1', '2026-11-15') ORDER BY id`);
       assert.deepEqual(parts, [
         { taskId: 'tsk_c1', shareCents: '120000' },
         { taskId: 'tsk_c2', shareCents: '80000' },
         { taskId: 'tsk_p1', shareCents: '300000' },
       ]);
-      const { rows: [dep] } = await c.query(`SELECT "pendingOverrunCents", "approvedUnbilledCents", "billedOverrunCents" FROM "VIEW_MP_depassements" WHERE "budgetId" = 'bud_cyc'`);
+      const { rows: [dep] } = await c.query(`SELECT "pendingOverrunCents", "approvedUnbilledCents", "billedOverrunCents" FROM "FUNC_MP_depassements"('usr_1', '2026-11-15') WHERE "budgetId" = 'bud_cyc'`);
       assert.deepEqual(dep, { pendingOverrunCents: '12000', approvedUnbilledCents: '45000', billedOverrunCents: '20000' });
-      const { rows: dems } = await c.query('SELECT id, "budgetId", "taskId", overrun_id FROM "VIEW_MP_demandes" ORDER BY id');
+      const { rows: dems } = await c.query(`SELECT id, "budgetId", "taskId", "overrunId" FROM "FUNC_MP_demandes"('usr_1', '2026-11-15') ORDER BY id`);
       assert.deepEqual(dems, [
-        { id: 'fnr_done', budgetId: 'bud_cyc', taskId: 'tsk_c2', overrun_id: null },
-        { id: 'fnr_wait', budgetId: 'bud_cyc', taskId: 'tsk_c1', overrun_id: 'fno_pend' },
+        { id: 'fnr_done', budgetId: 'bud_cyc', taskId: 'tsk_c2', overrunId: null },
+        { id: 'fnr_wait', budgetId: 'bud_cyc', taskId: 'tsk_c1', overrunId: 'fno_pend' },
       ]);
 
       // 6. Mécanisme commun : entrees → enregistrer → reutilise + mémoïsation 'financement_fn' + PROC_FN_lot + PROC_MP_lot.
