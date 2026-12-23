@@ -1,11 +1,11 @@
-// Budget Management — les gestes sur un mouvement et sur une échéance régulière. Chaque geste existe une seule fois, pour le
+// Budget Management — les gestes sur un mouvement, une échéance régulière et un poste. Chaque geste existe une seule fois, pour le
 // budget d'une personne comme pour un budget tenu à plusieurs : même table, mêmes états, mêmes colonnes écrites.
 //
 // Un geste travaille dans une commande, sur les colonnes communes. Ce qui dépend de l'application lui est donné par sa
 // « portée » (personnel.mjs, partage/portee.mjs) :
 //   admis    états acceptés par un geste quand ils diffèrent de ADMIS ;
 //   refus    ce qui est dit quand l'état ne convient pas, un refus par geste ;
-//   lire     ce que la saisie apporte : saisie, modification, reglement, motif, serie ;
+//   lire     ce que la saisie apporte : saisie, modification, reglement, motif, serie, poste ;
 //   garder   dates ouvertes et règles d'un mouvement complet, avant l'écriture ;
 //   suivre   ce qui se contrôle ou se met à jour après l'écriture : rend la suite à appeler avec la ligne écrite.
 // Un geste rend `{ patch, conclure }` : l'appelant écrit `patch` à sa façon, puis appelle `conclure(tx, ligne)`.
@@ -53,7 +53,8 @@ export const arreterSerie = (serie, { fin = null, motif } = {}) => (
   fin && fin >= serie.firstDate ? { endDate: fin } : { cancelledAt: today(), ...(motif === undefined ? {} : { cancelReason: motif }) }
 );
 
-export function gestesDuBudget(om) {
+/** `plafonds` : écriture du plafond d'un poste (plafonds.mjs). */
+export function gestesDuBudget(om, plafonds) {
   function admettre(portee, geste, o) {
     if (!(portee.admis?.[geste] ?? ADMIS[geste]).includes(etatDe(o))) portee.refus[geste](o);
   }
@@ -128,6 +129,24 @@ export function gestesDuBudget(om) {
     retablir(tx, portee, o, input) {
       admettre(portee, 'retablir', o);
       return preparer(tx, portee, 'retablir', o, { status: S.planned, cancelledFrom: null, cancelReason: null, ...ROUVRIR, ...(o.skipped ? { skipped: false } : {}) }, input);
+    },
+
+    // ---------- postes ----------
+
+    /** Ajoute un poste au budget, avec son plafond s'il en a un. */
+    saisirPoste(tx, portee, input) {
+      const { capCents = null, ...colonnes } = portee.lire.poste(tx, null, input);
+      const poste = om.create(tx, 'costCenter', colonnes);
+      if (capCents !== null) plafonds.poser(tx, poste.budgetId, poste.id, capCents);
+      return poste;
+    },
+
+    /** Change un poste ; un plafond vide retire le sien, un plafond absent de la saisie le garde. */
+    modifierPoste(tx, portee, poste, input) {
+      const { capCents, ...colonnes } = portee.lire.poste(tx, poste, input);
+      if (capCents === null) plafonds.retirer(tx, poste.budgetId, poste.id);
+      else if (capCents !== undefined) plafonds.poser(tx, poste.budgetId, poste.id, capCents);
+      return om.update(tx, poste, colonnes);
     },
 
     // ---------- échéances régulières ----------

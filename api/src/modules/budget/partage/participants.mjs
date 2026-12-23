@@ -26,7 +26,7 @@ export function lireParticipant(input) {
   return lus;
 }
 
-export function createParticipants(socle, acces, { nom, droits, cycles }) {
+export function createParticipants(socle, acces, { nom, droits, cycles, gestes, portees: { porteeCatalogue } }) {
   const { om } = socle;
   /** Le budget partagé, tel que le contrat le montre, quand une version est vérifiée. */
   const motDuFoyer = (etat, ctx) => ({ lire: () => acces.foyerDe(etat, ctx) });
@@ -44,9 +44,7 @@ export function createParticipants(socle, acces, { nom, droits, cycles }) {
     cycles.lier(tx, budget.id, { ...cycleFields({ anchorDay: lus.ancrage, startDate: lus.demarrage }), shared: true });
     return acces.foyerDe(tx.draft, ctx);
   }
-  const ouvrirPostes = (tx, ctx) => POSTES_STANDARD.forEach((p, i) => om.create(tx, 'costCenter', {
-    shared: true, budgetId: acces.budgetDe(tx.draft, ctx).id, ...POSTE.ecrire({ ...p, standard: true, regle: null, archive: false, ordre: i + 1 }),
-  }));
+  const ouvrirPostes = (tx, ctx) => POSTES_STANDARD.forEach((p, i) => gestes.saisirPoste(tx, porteeCatalogue(ctx), { ...p, ordre: i + 1 }));
 
   const configurer = (ctx, input) => om.command(`${nom}ConfigurerFoyer`, ctx, input, (tx) => {
     droits.exiger(tx.draft, ctx, 'configurer');

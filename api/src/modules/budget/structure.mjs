@@ -2,15 +2,14 @@
 // d'interface de test (Budgets, postes, définitions).
 import { fail } from '../../moteur/m_erreurs.mjs';
 import { today } from '../../moteur/m_horloge.mjs';
-import { money, oneOf, text } from '../../moteur/m_validation.mjs';
+import { money, text } from '../../moteur/m_validation.mjs';
 import { costCenterRefOf } from './lines.mjs';
 import { capRowsByRef, capsMapOf } from './plafonds.mjs';
-import { DIRECTIONS } from './views.mjs';
 import { ETATS, PREDICATS_ETATS } from '../../../../shared/produit/etats.mjs';
 
 /** Commandes du middleware Budget ; `kit` : sa portée, ses vues et ses gardes (assemblés dans index.mjs). */
 export function structureCommands(socle, kit) {
-  const { om, costCentersOf, categoriesOf, categoryView, operationsOf, budgetView, recurrenceView, plafonds } = kit;
+  const { om, costCentersOf, categoriesOf, categoryView, operationsOf, budgetView, recurrenceView, plafonds, gestes, personnel: { portee } } = kit;
 
   /** Même assiette pour l'écran et pour une écriture en cours, sans recompter les règlements des échéances. */
   function recurringAveragesOf(state, userId, budgetId) {
@@ -104,20 +103,10 @@ export function structureCommands(socle, kit) {
         .map((r) => recurrenceView(state, r));
     },
 
-    buildCostCenter(tx, input) {
-      return om.create(tx, 'costCenter', { label: text('label', input.label, { required: true, max: 120 }), direction: oneOf('direction', input.direction, DIRECTIONS) });
-    },
+    buildCostCenter: (tx, input = {}) => gestes.saisirPoste(tx, portee, input),
 
     async addCustomCostCenter(ctx, input = {}) {
-      const r = await om.M_EXT_L_muter('addCustomCostCenter', ctx, input, {
-        kind: 'costCenter',
-        mode: 'create',
-        fields: () => ({
-          label: text('label', input.label, { required: true, max: 120 }),
-          direction: oneOf('direction', input.direction, DIRECTIONS),
-        }),
-        apres: (_tx, cc) => ({ costCenterId: cc.id }),
-      });
+      const r = await om.command('addCustomCostCenter', ctx, input, (tx) => ({ costCenterId: this.buildCostCenter(tx, input).id }), { creation: true });
       return { replayed: r.replayed, costCenters: costCentersOf(socle.stateOf(ctx), ctx.userId), costCenterId: r.costCenterId };
     },
 

@@ -105,6 +105,9 @@ export function porteePersonnelle(socle, kit) {
     return patch;
   }
 
+  /** Un poste personnel : un libellé et un sens. */
+  const poste = (_tx, _p, input) => ({ label: text('label', input.label, { required: true, max: 120 }), direction: oneOf('direction', input.direction, DIRECTIONS) });
+
   // ---------- gardes ----------
 
   /** Dates qu'un geste touche dans une période ; écarter ou rétablir une occurrence n'en touche aucune : son cycle garde son compte. */
@@ -168,7 +171,7 @@ export function porteePersonnelle(socle, kit) {
     finAvantDebut: () => fail('VALIDATION', 'La fin ne peut pas précéder la première date.', { field: 'endDate' }),
   };
 
-  const portee = { lire: { saisie, modification, reglement, motif, serie }, refus, garder, suivre: suivre(), garderSerie: (tx, r, s) => definitionGuard(tx.draft, { userId: tx.userId, budgetId: s.budgetId }, s.firstDate, s.endDate, true) };
+  const portee = { lire: { saisie, modification, reglement, motif, serie, poste }, refus, garder, suivre: suivre(), garderSerie: (tx, r, s) => definitionGuard(tx.draft, { userId: tx.userId, budgetId: s.budgetId }, s.firstDate, s.endDate, true) };
 
   /**
    * Portée d'une échéance d'une définition récurrente. Elle se règle au montant et avec la source de la définition, même

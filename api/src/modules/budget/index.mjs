@@ -323,7 +323,7 @@ export default {
     const cycles = cycleCommands(om);
     const plafonds = plafondCommands(om);
     /** Les gestes sur un mouvement ou une échéance, communs à tous les budgets. */
-    const gestes = gestesDuBudget(om);
+    const gestes = gestesDuBudget(om, plafonds);
     const base = { om, funding, plafonds, gestes, ...views, ...createBudgetGuards(socle, funding) };
     const kit = { ...base, personnel: porteePersonnelle(socle, base) };
 

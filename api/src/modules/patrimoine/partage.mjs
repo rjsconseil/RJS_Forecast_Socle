@@ -9,6 +9,7 @@ import { fail } from '../../moteur/m_erreurs.mjs';
 import { today } from '../../moteur/m_horloge.mjs';
 import { booleen, date, money, oneOf, text } from '../../moteur/m_validation.mjs';
 import { traduire, verifierVersion } from '../../produit/traduction.mjs';
+import { patrimoineDe as patrimoineDuCompte } from './gestes.mjs';
 import { ETATS, LISTES_ETATS } from '../../../../shared/produit/etats.mjs';
 
 const G = ETATS.partageOrigine;
@@ -47,22 +48,22 @@ const SANS_PROJETS = Object.freeze({
   ligne: () => null,
 });
 
-export const ouvrirEpargnePartagee = (socle) => ({ nom, droits, cycleOuvert, projets = SANS_PROJETS, disponible = null }) => {
+export const ouvrirEpargnePartagee = (socle, gestes) => ({ nom, droits, cycleOuvert, projets = SANS_PROJETS, disponible = null }) => {
   const { om } = socle;
   const lignes = (etat, lecture) => [...socle.lecture(etat, lecture).toutes().values()];
   const ligneObjectif = (etat, id) => socle.lecture(etat, 'partageObjectifs').get(id) ?? null;
   const epargne = disponible ?? ((etat) => lignes(etat, 'partageEpargne').find((p) => p.courant) ?? null);
 
-  const patrimoineDe = (etat, ctx) => om.by(etat, 'patrimoine', 'userId', ctx.userId).find((p) => p.shared) ?? null;
+  const patrimoineDe = (etat, ctx) => patrimoineDuCompte(om, etat, ctx.userId, true);
   const partages = (etat, ctx, kind) => om.by(etat, kind, 'userId', ctx.userId).filter((o) => o.shared);
   const ecritures = (etat, ctx) => partages(etat, ctx, 'capitalization').map(ECRITURE.lire);
   const objectifs = (etat, ctx) => partages(etat, ctx, 'lifeGoal').map(OBJECTIF.lire);
   const objectif = (etat, id) => { const o = om.get(etat, 'lifeGoal', id); return o?.shared ? OBJECTIF.lire(o) : null; };
 
   /** Le patrimoine partagé d'un budget, ouvert avec lui. */
-  const ouvrir = (tx, ctx, budgetId) => om.create(tx, 'patrimoine', { label: 'Épargne partagée', shared: true, principalBudgetId: budgetId, coreProjectId: null, openingStockCents: null, openingDate: null, objectiveCents: null });
+  const ouvrir = (tx, ctx, budgetId) => gestes.ouvrir(tx, { label: 'Épargne partagée', shared: true, principalBudgetId: budgetId, coreProjectId: null });
 
-  const inscrire = (tx, ctx, champs) => om.create(tx, 'capitalization', { shared: true, patrimoineId: patrimoineDe(tx.draft, ctx).id, ...ECRITURE.ecrire({ objectifId: null, clotureId: null, ...champs }) });
+  const inscrire = (tx, ctx, champs) => gestes.capitaliser(tx, patrimoineDe(tx.draft, ctx), { shared: true, ...ECRITURE.ecrire({ objectifId: null, clotureId: null, ...champs }) });
   /** Le résultat d'un cycle clos rejoint l'épargne (branché par l'application sur la clôture du budget). */
   const verser = (tx, ctx, { auteur, ...cloture }) => inscrire(tx, ctx, { origine: G.cloture, auteurId: auteur.id, ...cloture });
 
@@ -116,29 +117,33 @@ export const ouvrirEpargnePartagee = (socle) => ({ nom, droits, cycleOuvert, pro
     return { possible: b.patrimoine.libreCents >= 0, avant: a, apres: b };
   }
 
-  function champsDeLObjectif(etat, ctx, input, creation) {
-    const lus = {};
-    const veut = (champ) => creation || donne(input, champ);
-    if (veut('nom')) lus.nom = text('nom', input.nom, { required: true, max: 120 });
-    if (veut('cible')) lus.cibleCents = money('cible', input.cible, { positive: true });
-    if (veut('echeance')) lus.echeance = date('echeance', input.echeance);
-    if (veut('projetId')) lus.projetId = projets.designer(etat, ctx, 'projetId', input.projetId);
-    return lus;
-  }
+  /** Portée des gestes communs : un objectif du groupe peut rester sans date, et servir un projet de l'application. */
+  const portee = (ctx) => ({
+    patrimoine: (tx) => patrimoineDe(tx.draft, ctx),
+    lire: {
+      objectif(tx, g, input) {
+        const lus = g ? {} : { statut: ETATS.partageStatutObjectif.actif };
+        const veut = (champ) => !g || donne(input, champ);
+        if (veut('nom')) lus.nom = text('nom', input.nom, { required: true, max: 120 });
+        if (veut('cible')) lus.cibleCents = money('cible', input.cible, { positive: true });
+        if (veut('echeance')) lus.echeance = date('echeance', input.echeance);
+        if (veut('projetId')) lus.projetId = projets.designer(tx.draft, ctx, 'projetId', input.projetId);
+        if (g && donne(input, 'statut')) lus.statut = oneOf('statut', input.statut, LISTES_ETATS.partageStatutObjectif);
+        return { ...(g ? {} : { shared: true }), ...OBJECTIF.ecrire(lus) };
+      },
+    },
+  });
 
   const creerObjectif = (ctx, input) => om.command(`${nom}CreerObjectif`, ctx, input, (tx) => {
     droits.exiger(tx.draft, ctx, 'gerer');
-    const lus = champsDeLObjectif(tx.draft, ctx, input, true);
-    return { objectifId: om.create(tx, 'lifeGoal', { shared: true, removed: false, patrimoineId: patrimoineDe(tx.draft, ctx).id, coreProjectId: null, ...OBJECTIF.ecrire({ ...lus, statut: ETATS.partageStatutObjectif.actif }) }).id };
+    return { objectifId: gestes.saisirObjectif(tx, portee(ctx), input).id };
   }, { creation: true });
 
   const modifierObjectif = (ctx, objectifId, input) => om.command(`${nom}ModifierObjectif`, ctx, { ...input, objectifId }, (tx) => {
     droits.exiger(tx.draft, ctx, 'gerer');
     const vise = om.owned(tx.draft, 'lifeGoal', objectifId, ctx.userId, { reserve: true });
     verifierVersion(om, OBJECTIF, vise, input);
-    const lus = champsDeLObjectif(tx.draft, ctx, input, false);
-    if (donne(input, 'statut')) lus.statut = oneOf('statut', input.statut, LISTES_ETATS.partageStatutObjectif);
-    om.update(tx, vise, OBJECTIF.ecrire(lus));
+    om.update(tx, vise, gestes.modifierObjectif(tx, portee(ctx), vise, input));
     return { objectifId, revision: vise.revision };
   });
 

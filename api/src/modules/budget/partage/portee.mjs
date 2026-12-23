@@ -5,7 +5,8 @@ import { today } from '../../../moteur/m_horloge.mjs';
 import { booleen, date, money, oneOf, text } from '../../../moteur/m_validation.mjs';
 import { ETATS, LISTES_ETATS } from '../../../../../shared/produit/etats.mjs';
 import { etatDe } from '../gestes.mjs';
-import { MOUVEMENT, SERIE } from './vocabulaire.mjs';
+import { GROUPES_POSTES } from './postes-standard.mjs';
+import { MOUVEMENT, POSTE, SERIE } from './vocabulaire.mjs';
 
 const M = ETATS.partageStatutMouvement;
 const N = ETATS.partageNature;
@@ -164,11 +165,33 @@ export function porteePartagee(socle, acces, { droits, projets }) {
     if (lus.posteId) lus.sens = acces.poste(tx.draft, lus.posteId).sens;
     return { ...(r ? {} : { shared: true, budgetId: acces.budgetDe(tx.draft, ctx).id }), ...SERIE.ecrire(lus) };
   }
-  const porteeSerie = (ctx) => ({
-    lire: { serie: (tx, r, input) => serie(tx, r, input, ctx) },
+  // ---------- postes ----------
+
+  /** Champs d'un poste. Fixer son plafond demande le droit de configurer le budget. */
+  function poste(tx, p, input, ctx) {
+    const lus = p ? {} : { groupe: 'autre' };
+    if (!p || donne(input, 'nom')) lus.nom = text('nom', input.nom, { required: true, max: 60 });
+    if (donne(input, 'groupe')) lus.groupe = oneOf('groupe', input.groupe, GROUPES_POSTES);
+    if (donne(input, 'archive')) lus.archive = booleen('archive', input.archive);
+    let plafond = {};
+    if (donne(input, 'plafond')) {
+      droits.exiger(tx.draft, ctx, 'configurer');
+      plafond = { capCents: money('plafond', input.plafond, { nullable: true, positive: true }) };
+    }
+    if (p) return { ...plafond, ...POSTE.ecrire(lus) };
+    const sens = oneOf('sens', input.sens, LISTES_ETATS.partageSens, ETATS.partageSens.depense);
+    return { ...plafond, ...posteNeuf(tx, ctx, { ...lus, sens, standard: false, ordre: acces.postes(tx.draft, ctx).length + 1 }) };
+  }
+  const posteNeuf = (tx, ctx, champsLus) => ({ shared: true, budgetId: acces.budgetDe(tx.draft, ctx).id, ...POSTE.ecrire({ ...champsLus, regle: null, archive: false }) });
+
+  /** Portée des gestes sur ce qui structure le budget : ses postes et ses échéances régulières. */
+  const porteeStructure = (ctx) => ({
+    lire: { serie: (tx, r, input) => serie(tx, r, input, ctx), poste: (tx, p, input) => poste(tx, p, input, ctx) },
     refus: { finAvantDebut: () => fail('VALIDATION', 'La fin ne peut pas venir avant le début.', { field: 'fin' }) },
     garderSerie: () => null,
   });
+  /** Portée des postes du catalogue de départ : ils ne viennent d'aucune saisie. */
+  const porteeCatalogue = (ctx) => ({ lire: { poste: (tx, _p, champsDuPoste) => posteNeuf(tx, ctx, { ...champsDuPoste, standard: true }) } });
 
-  return { portee, porteeSerie, auteurDe };
+  return { portee, porteeStructure, porteeCatalogue, auteurDe };
 }

@@ -1,6 +1,6 @@
 // Du contrat du budget partagé (en français, en centimes) aux colonnes communes du module Budget, et retour. Tout le
 // service parle du contrat ; ce fichier est le seul à connaître les colonnes.
-import { ETATS, estDansGroupe } from '../../../../../shared/produit/etats.mjs';
+import { ETATS } from '../../../../../shared/produit/etats.mjs';
 import { traduire } from '../../../produit/traduction.mjs';
 import { etatDe } from '../gestes.mjs';
 
@@ -48,10 +48,3 @@ export const MOUVEMENT = traduire({
 export const PIECE = traduire({ mouvementId: 'operationId', type: 'type', libelle: 'label', contenu: 'content', auteurId: 'authorId' });
 
 export const CLOTURE = traduire({ budgetId: 'budgetId', cycleCle: 'periodKey', cycleDebut: 'periodStart', cycleFin: 'periodEnd', resultatCents: 'resultCents', note: 'note', auteurId: 'authorId' });
-
-/** Le statut d'un mouvement, dans le vocabulaire du contrat, est-il d'un groupe de la liste `partageStatutMouvement` ? */
-const GROUPES = Object.freeze({ compte: [M.prevu, M.regle], ouvert: [M.prevu], regle: [M.regle], ecarte: [M.ecarte], annule: [M.annule] });
-export const statutDans = (mouvement, groupe) => GROUPES[groupe].includes(mouvement.statut);
-export const natureDans = (nature, groupe) => estDansGroupe('MQ_operations', 'nature', nature, groupe);
-export const sourceDans = (source, groupe) => estDansGroupe('MQ_operations', 'fundingSource', source, groupe);
-export const participantDans = (participant, groupe) => estDansGroupe('MB_budget_participants', 'status', participant.statut, groupe);
