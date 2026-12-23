@@ -4,7 +4,7 @@
 > embarquer le moteur **`M_`** dans RJS Forecast ou dans une autre application financière / Angular.
 >
 > Ce manuel complète le cadre normatif [MOTEUR-M-EXT.md](./MOTEUR-M-EXT.md) et la documentation maître unifiée
-> [Tome0-DOCUMENTATION-CHUB.md](./Tome0-DOCUMENTATION-CHUB.md) (stratification des 6 strates, protocole `CHUB` et contrat des 85 demandes) en documentant le **fonctionnement interne**
+> [Tome0-DOCUMENTATION-CHUB.md](./Tome0-DOCUMENTATION-CHUB.md) (stratification des 6 strates, protocole `CHUB` et contrat des demandes) en documentant le **fonctionnement interne**
 > de chaque sous-système haute performance, ses invariants de concurrence, ses outils de profilage et ses procédures de
 > maintenance.
 

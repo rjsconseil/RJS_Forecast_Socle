@@ -1,6 +1,6 @@
 # Intégration continue : à chaque push et à chaque PR, les mêmes contrôles qu'en local.
 # Aucune donnée réelle : tests, jeux d'essai et e2e travaillent sur des bases d'essai PostgreSQL jetables
-# (un schéma essai_… par socle ouvert, dans la base de test SOCLE_PG_URL_ESSAIS ; base-de-donnees/installation/base-essai.mjs).
+# (un schéma essai_… par socle ouvert, dans la base de test SOCLE_PG_URL_ESSAIS ; base-de-donnees/moteur/m_base_essai.mjs).
 name: Contrôles
 
 permissions:
@@ -91,6 +91,9 @@ jobs:
       # Photo de l'interface du grand noyau et des routes de l'API (aussi vérifiée par npm test) : message lisible.
       - name: Contrat du grand noyau
         run: npm run contrat
+      # La Bible (docs/socle) ne peut pas écrire un chiffre, une liste ou un fichier que le code n'a plus.
+      - name: Chiffres de la Bible égaux à ceux du code
+        run: npm run bible:chiffres -- --verifier
       # Chiffres calculés à l'écran (hors registre) : le rapport doit être à jour et leur nombre ne peut que baisser.
       - name: Contrôle des calculs à l'écran
         run: npm run controle:calculs -- --verifier

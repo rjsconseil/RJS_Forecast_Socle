@@ -19,7 +19,7 @@ Sans sur-architecturer aujourd'hui un module complexe de gestion des interfaces,
 Il suffit d'ajouter une colonne `application_id text NOT NULL DEFAULT 'bpm'` dans `"M_interfaces"` et de transformer l'index unique partiel global `ON "M_interfaces" ((1)) WHERE actif` en un index par application **`ON "M_interfaces" (application_id) WHERE actif`**. Chaque application `N3` dispose ainsi de son propre choix d'interface active, de son propre repli `role = 'standard'`, et de son propre espace d'options dans la colonne `parametres jsonb` déjà existante.
 
 #### 1.2.2 Espace de noms `CHUB` et coquille neutre par application (`S4` / `S5`)
-Pour préserver une non-régression totale, les 85 demandes de `BPM` conservent leur nommage actuel `CHUB.<DOMAINE>.<ACTION>`. Toute nouvelle application `N3` parallèle inscrit ses demandes sous l'espace de noms **`CHUB.<APP>.<DOMAINE>.<ACTION>`**, assemblé automatiquement dans `CHUB_CATALOGUE`, et dispose de sa propre coquille neutre (ex. `/<app>/**` calquée sur `/forecast/**`) avec sa propre liste de pages sémantiques.
+Pour préserver une non-régression totale, les 85 demandes du cœur `BPM` conservent leur nommage actuel `CHUB.<DOMAINE>.<ACTION>`. Toute nouvelle application `N3` parallèle inscrit ses demandes sous l'espace de noms **`CHUB.<APP>.<DOMAINE>.<ACTION>`**, assemblé automatiquement dans `CHUB_CATALOGUE`, et dispose de sa propre coquille neutre (ex. `/<app>/**` calquée sur `/forecast/**`) avec sa propre liste de pages sémantiques.
 
 #### 1.2.3 Le paramétrage fixe déclaratif d'inscription en 8 rubriques
 Afin que le paramétrage d'une nouvelle application `N3` soit automatisable sans éditer manuellement une dizaine de fichiers centraux, chaque application déclare une **fiche d'inscription fixe** structurée en 8 rubriques invariantes (résumée en **Annexe A**) :
@@ -88,7 +88,7 @@ Sur cinq sujets précis, la modélisation actuelle de `BPM` / `Financement` / `P
   - **En `S1 / N2 patrimoine`** : introduire une entité distincte **`PT_assets` (Actifs)** rattachée au patrimoine — strictement séparée de la trésorerie/épargne liquide (`PT_patrimoines` + `PT_capitalizations`) afin de ne jamais fausser la liquidité disponible — portant valeur initiale estimée, date d'entrée, règle de dépréciation (ou revalorisation) et lien optionnel `coreProjectId`.
   - **En `N2 financement`** : ajouter dans `FN_envelope_rules` un attribut `projectKind: 'consumption' | 'investment'` (défaut `'consumption'`, 100 % rétro-compatible).
   - **En `N3 bpm`, `M7` Bilans et `M10b` Projection** : distinguer dans chaque bilan **« Consommé »** et **« Investi »** ; à l'achèvement d'un projet d'investissement, permettre l'entrée de la valeur estimée dans `PT_assets` ; exposer deux courbes distinctes dans le simulateur (**Patrimoine liquide** vs **Patrimoine total actifs compris**).
-  - **En `S4 CHUB`** : ouvrir le sous-domaine `CHUB.PATRIMOINE.ACTIFS.{LISTER,CREER,EVALUER,CEDER}` (`A2`/`A5`).
+  - **En `S4 CHUB`** : ouvrir (proposition) le sous-domaine `CHUB.PATRIMOINE.ACTIFS.{LISTER,CREER,EVALUER,CEDER}` (`A2`/`A5`).
 
 ### 3.2 Évolution B — Réservation immédiate de l'enveloppe sur le solde prévu dès l'attribution
 - **Limite actuelle** : doter un projet financé sur le cycle d'une enveloppe de 3 000 € ne modifie pas le solde prévu (`bpm.soldeAttendu`) tant qu'aucune dépense n'est saisie sur une tâche. Dès qu'un achat est saisi, même pas encore payé, il compte dans le solde prévu (`projets.resteAPayer`). L'utilisateur peut donc surestimer sa marge réellement libre sur le cycle.

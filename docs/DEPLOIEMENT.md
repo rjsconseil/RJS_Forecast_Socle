@@ -17,7 +17,7 @@ navigateur ──HTTPS──▶ proxy d'hébergement (TLS : Caddy, nginx, héber
                           └──▶ server.mjs #2 (port 3411, SOCLE_INSTANCE_ID=api-2)
                                        │
                                        ▼
-                                 PostgreSQL (SOCLE_PG_URL, LISTEN/NOTIFY + PARAM_limites)
+                                 PostgreSQL (SOCLE_PG_URL, LISTEN/NOTIFY + M_limites)
 ```
 
 Le site et l'API sont servis sous **la même origine** : le cookie de session (`HttpOnly`, `SameSite=Lax`) et le
@@ -42,13 +42,13 @@ contrôle d'origine de l'API fonctionnent sans réglage CORS.
 | `SOCLE_METRICS_TOKEN` | jeton secret aléatoire (optionnel) | Autorise la collecte Prometheus `GET /metrics` par en-tête `Authorization: Bearer …` en plus d'une session administrateur. |
 | `SOCLE_HOST` | `127.0.0.1` ou l'adresse privée | Jamais exposé directement : le proxy est devant. |
 | `SOCLE_USE_MANIFEST` | `1` (automatique en `NODE_ENV=production` ou si `web/src/app` est absent) | Sert les applications autonomes et les routes d'introspection depuis `api/generated/socle-manifest.json` généré par `npm run build` / `npm run socle:manifest`. |
-| `SOCLE_MAX_SSE` / `SOCLE_MAX_SSE_PER_USER` | `1000` / `10` (par défaut) | Plafonds de flux temps réel SSE (`/api/changes`) par serveur et par utilisateur. Sur PostgreSQL, les changements sont relayés entre serveurs via `LISTEN`/`NOTIFY`. |
+| `SOCLE_MAX_SSE` / `SOCLE_MAX_SSE_PER_USER` | `1000` / `10` (par défaut) | Plafonds de flux temps réel SSE (`/api/chub/flux`) par serveur et par utilisateur. Sur PostgreSQL, les changements sont relayés entre serveurs via `LISTEN`/`NOTIFY`. |
 | `J1_ENABLE_RECETTE_RESET` | **absent** | La remise à zéro de recette n'existe pas en ligne. |
 
 Le site (`scripts/site-server.mjs`) :
 - `SOCLE_SITE_HOST` (`127.0.0.1` par défaut), `SOCLE_SITE_PORT` (`4300`) ;
 - `SOCLE_API_UPSTREAMS` : liste d'instances API séparées par virgule (ex. `http://127.0.0.1:3410,http://127.0.0.1:3411`), avec répartition round-robin et bascule automatique sur panne ou `503 draining` ; repli sur `J1_API_PORT` (`3410`) si absent ;
-- `SOCLE_PROXY_TIMEOUT_MS` (`30000` ms par défaut, désactivé sur `/api/changes` SSE) et `SOCLE_UPSTREAM_COOLDOWN_MS` (`5000` ms) ;
+- `SOCLE_PROXY_TIMEOUT_MS` (`30000` ms par défaut, désactivé sur `/api/chub/flux` SSE) et `SOCLE_UPSTREAM_COOLDOWN_MS` (`5000` ms) ;
 - Compression statique automatique Brotli / gzip (`Vary: Accept-Encoding`) et sonde propre `GET /healthz` (`200` prêt, `503` en arrêt progressif).
 
 ## 3. Étapes
@@ -70,10 +70,10 @@ Le site (`scripts/site-server.mjs`) :
   - `GET /api/health` sur chaque API rend `200 {"status":"ok",…}` si la base répond, `503 {"status":"draining",…}` (avec `x-socle-draining: 1`) dès réception de `SIGTERM`, et `503 {"status":"unavailable",…}` si PostgreSQL est injoignable.
   - `GET /api/admin/runtime` (réservé administrateur) expose `instanceId`, `draining`, les compteurs HTTP, la taille du cache LRU, les flux SSE actifs et l'état du pool PostgreSQL (`poolStats`).
   - Redémarrage sans coupure d'une réplique : envoyer `SIGTERM` à l'instance #1 (elle passe immédiatement en `503 draining`, `site-server.mjs` bascule sur #2, les requêtes en vol se terminent), redémarrer #1, vérifier `/api/health` → `200`, puis répéter sur #2.
-  - Les deux serveurs règlent `keepAliveTimeout = 65 s` / `headersTimeout = 66 s` (au-dessus du défaut 60 s de nginx/Caddy/ALB) et exemptent `/api/changes` des timeouts socket.
+  - Les deux serveurs règlent `keepAliveTimeout = 65 s` / `headersTimeout = 66 s` (au-dessus du défaut 60 s de nginx/Caddy/ALB) et exemptent `/api/chub/flux` des timeouts socket.
 - **Journaux** : sortie standard et erreur, avec identifiant `x-request-id` par requête (format JSON structuré si `SOCLE_LOG_JSON=1`).
 - **Sécurité des pages** : le site envoie une CSP (scripts, styles, appels et cadres du site seul), `X-Frame-Options`,
-  `Referrer-Policy`, `Permissions-Policy`. L'API envoie ses propres en-têtes (voir `api/src/http.mjs`).
+  `Referrer-Policy`, `Permissions-Policy`. L'API envoie ses propres en-têtes (voir `api/src/moteur/m_services/m_http.mjs`).
   Aucun script en ligne n'est accepté : le seul, celui de l'aperçu de la navigation, est autorisé par son empreinte
   SHA-256 (`shared/navigation-preview-csp.json`, partagé entre `scripts/site-server.mjs` et Angular). Si le proxy
   d'hébergement pose sa propre CSP, il doit reprendre celle de `site-server.mjs` telle quelle (empreinte comprise),
@@ -84,7 +84,7 @@ Le site (`scripts/site-server.mjs`) :
   `style` restent permis (`style-src-attr`). Derrière un proxy HTTPS (`X-Forwarded-Proto: https`), le site envoie
   aussi `Strict-Transport-Security` (un an).
 - **Connexion** : 8 échecs par identifiant ou par adresse en 15 minutes bloquent les essais suivants ; avec PostgreSQL,
-  les compteurs sont dans la base (`PARAM_limites`), communs à tous les serveurs. « Se déconnecter » révoque le jeton de
+  les compteurs sont dans la base (`M_limites`), communs à tous les serveurs. « Se déconnecter » révoque le jeton de
   l'appareil ; « se déconnecter partout » révoque tous les jetons du compte.
 
 ## 5. Vérifications avant ouverture
@@ -106,9 +106,9 @@ Le site (`scripts/site-server.mjs`) :
 ## Artefacts de production, sauvegardes et observabilité
 
 - **Conteneurisation** : `Dockerfile` multi-étapes (Node 22 Alpine, utilisateur non-root `node`, `SOCLE_USE_MANIFEST=1`, `HEALTHCHECK` sur `/api/health`) et `.dockerignore`. Base PostgreSQL 16 jetable pour les tests locaux : `docker-compose.test.yml`.
-- **Déploiement systemd & proxy inverse** : modèles prêts à l’emploi dans `deploy/` (`site.env.example`, `rjs-forecast-api@.service`, `rjs-forecast-site.service`, `rjs-forecast-preparer-nuit.service`, `rjs-forecast-preparer-nuit.timer`, `com.rjsconseil.rjs-forecast.preparer-nuit.plist`, `com.rjsconseil.rjs-forecast.site.plist`, `Caddyfile`, `nginx.conf` avec `X-Accel-Buffering: no` sur `/api/changes`).
+- **Déploiement systemd & proxy inverse** : modèles prêts à l’emploi dans `deploy/` (`site.env.example`, `rjs-forecast-api@.service`, `rjs-forecast-site.service`, `rjs-forecast-preparer-nuit.service`, `rjs-forecast-preparer-nuit.timer`, `com.rjsconseil.rjs-forecast.preparer-nuit.plist`, `com.rjsconseil.rjs-forecast.site.plist`, `Caddyfile`, `nginx.conf` avec `X-Accel-Buffering: no` sur `/api/chub/flux`).
 - **Chaîne certifiée & déploiement unifié (`scripts/livraison/`)** :
-  - `npm run livrer:certifier` : porte sécurité (0 secret suivi, garde `site.env`, `npm audit --omit=dev`, 0 lien mort), 19 garde-fous statiques, base vierge, tests API/Web, build, seeds et E2E (`--clean-room` pour enchaîner la certification boîte noire).
+  - `npm run livrer:certifier` : porte sécurité (0 secret suivi, garde `site.env`, `npm audit --omit=dev`, 0 lien mort), garde-fous statiques, base vierge, tests API/Web, build, seeds et E2E (`--clean-room` pour enchaîner la certification boîte noire).
   - `npm run livrer:certifier-installation` : export boîte noire (`git archive`), `npm ci` frais, base vierge + répétition de migration témoin (`rechargerDepuis`), `build`, `deploy:check`, boot réel `start:production` (`SOCLE_AUTH=required`, `SOCLE_USE_MANIFEST=1`, 12 sondes HTTP + `e2e:auth`), et émission de `.livraison/attestation-livraison.json` scellée SHA-256 (exécutée sur chaque PR en CI dans le job `clean-room`).
   - `npm run livrer:deployer -- --source <local|github> --cible <mac|serveur>` vérifie les prérequis, sauvegarde la base et contrôle la version avant de décider de la migration. Utiliser `--a-blanc` pour examiner le plan sans déployer. Dans ce mode la source GitHub est représentée par le commit local, sans contact avec le serveur distant.
   - La certification, y compris `--rapide`, demande une base dédiée dans `SOCLE_PG_URL_ESSAIS`. Seul `--securite` fonctionne sans base. Une panne du registre npm bloque la certification. La CI conserve dans le même artefact l’archive et l’attestation. Le travail d’installation en CI utilise `--sans-e2e`, les scénarios navigateur étant exécutés séparément.
@@ -117,10 +117,10 @@ Le site (`scripts/site-server.mjs`) :
   - Sur Mac, garder le dépôt cible propre, avec son propre `api/data/site.env`. Seuls les processus du site de production reconnus dans ce dossier peuvent être arrêtés. Un port occupé par un autre programme bloque le déploiement.
   - **En cas d’échec**, les services doivent rester arrêtés tant que la version du code et celle de la base divergent. Le retour automatique de base se limite aux contrôles qui suivent immédiatement une migration, avant l’ouverture du site. Il vérifie les identifiants des deux bases, les versions, le journal, les révisions et les compteurs d’écriture. Toute activité détectée interrompt la reprise automatique. Les deux bases sont conservées. Après un redémarrage, comparer les données et reprendre manuellement les écritures éventuelles avant de choisir la base à rétablir. Sur Mac, seule une mise à jour Git peut rétablir automatiquement le code précédent. Une extraction locale demande une reprise manuelle.
 - **Sauvegarde, restauration & entretien nocturne PostgreSQL** :
-  - Sur le Mac : `npm run base:sauvegarder` (aussi lancé à chaque déploiement) produit un `.dump` et son empreinte, puis les copie sur le disque externe chiffré désigné par `SOCLE_SAUVEGARDE_EXTERNE`. `npm run base:copier` rattrape les copies manquées ; `npm run base:eprouver` restaure la copie dans une base jetable et compare toutes les tables. Le format est celui de `restore-pg.sh`.
+  - Sur le Mac : `npm run base:sauvegarder` (aussi lancé à chaque déploiement) produit un `.dump` et son empreinte. `npm run base:eprouver` en restaure un dans une base jetable et compare toutes les tables. Copie sur un disque externe chiffré possible, si `SOCLE_SAUVEGARDE_EXTERNE` est réglée (`npm run base:copier` rattrape les copies manquées). Restaurer ou annuler une mise à jour : [guide de sauvegarde et de retour arrière](SAUVEGARDE-ET-RETOUR-ARRIERE.md). Le format est celui de `restore-pg.sh`.
   - Sauvegarde compressée + empreinte SHA-256 + rétention : `SOCLE_PG_URL=postgres://... BACKUP_DIR=/var/backups/rjs-forecast ./deploy/backup-pg.sh`.
-  - Restauration vers une cible dédiée (fichier compagnon `.sha256` obligatoire, transaction unique, contrôle `PARAM_tables`/`PARAM_partitions` + `base:verifier`) : `TARGET_PG_URL=postgres://... ./deploy/restore-pg.sh <fichier.dump>`.
-  - Préparation nocturne à chaud des 4 lots (`PROC_CL_lot`, `PROC_FN_lot`, `PROC_MB_lot`, `PROC_MP_lot`) + purge de `PARAM_lancements` (> 30 jours) et des caches orphelins : `SOCLE_PG_URL=postgres://... RETENTION_DAYS=30 ./deploy/preparer-nuit.sh` (planifiable via `deploy/rjs-forecast-preparer-nuit.timer` sous Linux `systemd` ou `deploy/com.rjsconseil.rjs-forecast.preparer-nuit.plist` sous macOS `launchd`).
+  - Restauration vers une cible dédiée (fichier compagnon `.sha256` obligatoire, transaction unique, contrôle `M_tables`/`M_partitions` + `base:verifier`) : `TARGET_PG_URL=postgres://... ./deploy/restore-pg.sh <fichier.dump>`.
+  - Préparation nocturne à chaud des 4 lots (`PROC_CL_lot`, `PROC_FN_lot`, `PROC_MB_lot`, `PROC_MP_lot`) + purge de `M_lancements` (> 30 jours) et des caches orphelins : `SOCLE_PG_URL=postgres://... RETENTION_DAYS=30 ./deploy/preparer-nuit.sh` (planifiable via `deploy/rjs-forecast-preparer-nuit.timer` sous Linux `systemd` ou `deploy/com.rjsconseil.rjs-forecast.preparer-nuit.plist` sous macOS `launchd`).
 - **Rotation de secret sans déconnexion** : renseigner l’ancien secret dans `SOCLE_AUTH_SECRET_PREVIOUS` et le nouveau dans `SOCLE_AUTH_SECRET` sur toutes les instances ; les jetons existants restent vérifiés pendant la transition, puis retirer `SOCLE_AUTH_SECRET_PREVIOUS` après expiration du TTL de session.
 - **Observabilité & métriques** :
   - Journaux JSON structurés (`SOCLE_LOG_JSON=1`, `SOCLE_LOG_LEVEL=info|warn|error`, rédaction automatique des champs sensibles) corrélés par `x-request-id` et W3C `traceparent`.

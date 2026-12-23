@@ -1,6 +1,8 @@
 # Étude d’architecture — de la base PostgreSQL aux présentations (BPM-Astra, Mon projet de vie)
 
-> **Version 4.0 · 19 décembre 2026 · référence active**
+> **Archive.** Étude faite le 19 décembre 2026, avant le moteur `M_` V3 et CHUB. Ses noms et ses chiffres ne sont plus à jour : voir la [Bible](socle/README.md).
+>
+> **Version 4.0 · 19 décembre 2026**
 > **État audité** : branche `main` au commit `296a000`, soit la v3.1 complétée de tout ce qui a été livré depuis : la
 > **Technologie Financement transverse `FN_`** (Jalons F1 à F5, PR #216 à #220), la **normalisation des derniers JSONB
 > structurés** (PR #221) et le **verrouillage du cœur PostgreSQL** (PR #222 : 38 clés étrangères composites, 16 uniques

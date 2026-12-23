@@ -2,7 +2,7 @@
 
 > **Statut** : Référence d'exploitation et de diagnostic (Série B · Tome 6/9) — Complément de [Tome0-DOCUMENTATION-CHUB.md](./Tome0-DOCUMENTATION-CHUB.md) (Socle `00`, §2.6–2.7 et §X.4 par domaine).
 > **Strates couvertes** : boucle complète **`S6` Symptôme écran → `S5` Tampon → `S4` CHUB → `S3` N3/N2/N1/N0 → `S2` N-1 → `S1` SQL**.
-> **Principe de lecture** : ce tome fournit une méthodologie opérationnelle rédigée par étages et par grandes familles d'incidents pour remonter d'un symptôme vu à l'écran jusqu'à sa cause exacte, puis explique le rôle des **18 garde-fous automatisés**. Toutes les tables synthétiques de consultation rapide figurent en **Annexes**.
+> **Principe de lecture** : ce tome fournit une méthodologie opérationnelle rédigée par étages et par grandes familles d'incidents pour remonter d'un symptôme vu à l'écran jusqu'à sa cause exacte, puis explique le rôle des **20 garde-fous automatisés**. Toutes les tables synthétiques de consultation rapide figurent en **Annexes**.
 
 ---
 
@@ -69,7 +69,7 @@ Lorsqu'une dépense de projet est réglée dans une période mais imputée à un
 
 #### 2.3.1 Affichage `—` (`null ≠ 0`) et particularité de `CHIFFRE.LIRE`
 - Un tiret `—` n'est pas un bug : c'est l'application stricte de `null ≠ 0` lorsque une variable source est absente (`patrimoine.objectif = null`, `annualReturnPct = null`, ou dénominateur nul dans `pourcentage`). Le motif exact figure toujours dans `unavailableReason` (`4f`).
-- **Exception technique connue à connaître sur `GET /api/bpm/figures/:key`** : sur une partition froide, les 4 métriques de projets (`bpm.enveloppes`, `bpm.partsAccordees`, `bpm.aRepartir`, `bpm.regleEnveloppes`) renvoient `status: 'unavailable'` car les lots `projects` et `overruns` ne sont pas pré-chargés pour `/api/bpm/figures` dans `lectures.mjs` (`guarded()` absorbe `LOTS_ABSENTS`). Ces mêmes chiffres sont exacts dans `TABLEAU_BORD.LIRE` et `PROJETS.VUE_ENSEMBLE.LIRE`.
+- **Exception technique connue à connaître sur `GET /api/bpm/figures/:key`** : sur une partition froide, les quatre métriques de projets (`bpm.enveloppes`, `bpm.partsAccordees`, `bpm.aRepartir`, `bpm.regleEnveloppes`) renvoient `status: 'unavailable'` car les lots `projects` et `overruns` ne sont pas pré-chargés pour `/api/bpm/figures` dans `lectures.mjs` (`guarded()` absorbe `LOTS_ABSENTS`). Ces mêmes chiffres sont exacts dans `TABLEAU_BORD.LIRE` et `PROJETS.VUE_ENSEMBLE.LIRE`.
 
 #### 2.3.2 Décalage de période par défaut et écarts sur cycles clos
 - **Les écrans s'ouvrent sur le mois précédent** : en phase `to_close` (mois précédent terminé non clos), la période implicite de lecture bascule sur `firstOpen`. Pour consulter le mois courant, il faut soit passer `period` explicitement, soit clôturer le mois terminé.
@@ -101,13 +101,13 @@ Lorsqu'une valeur affichée semble ne pas refléter une écriture récente, il f
 
 ---
 
-## 4. Rôle architectural des 18 garde-fous automatisés du socle
+## 4. Rôle architectural des 20 garde-fous automatisés du socle
 
 La stabilité à haute vitesse du socle ne repose pas sur la discipline humaine mais sur **18 contrôles automatisés** répartis en quatre lignes de défense (inventaire détaillé en **Annexe C**) :
-- **Ligne 1 — Cloisonnement des strates (`6` garde-fous)** : empêche toute fuite produit dans le moteur (`controle:moteur`), garantit la bijection 100 % `CHUB ↔ BPM` et la neutralité de `/forecast` (`controle:chub`), verrouille la Frontière #1 par analyse AST TypeScript (`frontiere-presentation`), applique `P1`–`P6` (`principles`, `application-isolation`), prouve l'extractibilité boîte noire hors dépôt (`moteur-autonome`, `moteur-extraction`) et sépare strictement les PR socle vs applications autonomes (`mode-pr`).
+- **Ligne 1 — Cloisonnement des strates (`7` garde-fous)** : empêche toute fuite produit dans le moteur (`controle:moteur`), garantit la bijection 100 % `CHUB ↔ BPM` et la neutralité de `/forecast` (`controle:chub`), verrouille la Frontière #1 par analyse AST TypeScript (`frontiere-presentation`), applique `P1`–`P6` (`principles`, `application-isolation`), prouve l'extractibilité boîte noire hors dépôt (`moteur-autonome`, `moteur-extraction`), empêche le code mort et les gros fichiers dans « Mon projet de vie » (`controle:mpv`) et sépare strictement les PR socle vs applications autonomes (`mode-pr`).
 - **Ligne 2 — Vérité unique SQL et OM (`5` garde-fous)** : interdit tout calcul métier dupliqué en JS (`controle:calculs-js`) ou à l'écran (`controle:calculs`), impose le cadre unique de procédures sans DDL dans l'API (`controle:procedures`), interdit les accès hors OM et les comparaisons d'état en dur (`controle:acces`, `controle:etats`), et certifie octet pour octet le schéma PostgreSQL (`base:champs`, `garanties`).
 - **Ligne 3 — Gouvernance par Réglages (`4` garde-fous)** : ramène à zéro les textes en dur, phrases coupées, verbes écartés, formats, couleurs, listes, noms et seuils codés dans les écrans (`controle:textes`, `vocabulaire`, `controle:{formats,couleurs,listes,noms,seuils}`, `controle:pilotage`, `controle:carte`, `styles:audit`).
-- **Ligne 4 — Contrats additifs et livraison (`3` garde-fous)** : garantit la non-régression additive des 217 routes API et des 343 exports site (`contrat`), le typage strict des 182 fichiers JS (`api:check`, `seeds:check`), et la propreté documentaire & sécurité (`livrer:certifier` : 0 lien Markdown cassé, 0 secret, clean-room CI).
+- **Ligne 4 — Contrats additifs et livraison (`4` garde-fous)** : garantit la non-régression additive des 219 routes API et des 343 exports site (`contrat`), le typage strict du JavaScript du serveur (`api:check`, `seeds:check`), l'accord entre les chiffres de la Bible et le code (`bible:chiffres`), et la propreté documentaire & sécurité (`livrer:certifier` : 0 lien Markdown cassé, 0 secret, clean-room CI).
 
 ---
 
@@ -124,7 +124,7 @@ La stabilité à haute vitesse du socle ne repose pas sur la discipline humaine 
 | `RECURRENCE.MODIFIER` en `422` sans modif cadence/date | `S5`/`N2` | Présence de clé `cadence`/`firstDate` avec historique lié | Omettre ces 2 clés dès qu'une opération liée existe |
 | `RETABLIR_ECHEANCE` en `409 STALE_VERSION` | `S5`/`S4` | `recurrence.revision` passée au lieu de `skipped[i].revision` (`U4`) | Lire `skipped[i].revision` depuis `LIGNE.DETAIL` |
 | `PLAFONDS.DEFINIR` en `409` après création récurrence | `N2` | `initRecurringCaps` a incrémenté `MB_budgets.revision` | Relire `lifeBudget.revision` avant d'enregistrer les plafonds |
-| Chiffre à `—` (`unavailable`) | `M4` | Règle `null ≠ 0` (ou `CHIFFRE.LIRE` sur les 4 métriques projets) | Lire `unavailableReason` (`4f`) |
+| Chiffre à `—` (`unavailable`) | `M4` | Règle `null ≠ 0` (ou `CHIFFRE.LIRE` sur les quatre métriques projets) | Lire `unavailableReason` (`4f`) |
 | Mois précédent affiché par défaut | `N3`/`M7` | Phase `to_close` : `firstOpen` prime sur `current` | Passer `period` ou clôturer le mois terminé |
 | Reste budgétaire tâche inchangé après achat | `N2` | Valorisation temps seul (`FN_envelope_rules`) ≠ jauge trésorerie | Distinguer jauge temps et `budgetGaugeCents` |
 | `TACHE.BUDGET.DECIDER (approve)` en `409` | `S5`/`N2` | `expectedBudgetRevision` manquant/obsolète (`U5`) | Envoyer révision demande + révision budget projet |
@@ -150,25 +150,27 @@ La stabilité à haute vitesse du socle ne repose pas sur la discipline humaine 
 | `CLOSING_INCOMPLETE` / `CLOSING_INCOHERENT` | `422` | `N3` | Arbitrer les points restants ou corriger `details.blocking`. |
 | `LOTS_ABSENTS` / `BASE_NON_INSTALLEE` | `500`/`503` | `S2`/`S1` | Déclarer le lot dans `lectures.mjs` ou exécuter `base:mettre-a-jour`. |
 
-## Annexe C — Inventaire des 18 garde-fous automatisés du socle
+## Annexe C — Inventaire des 20 garde-fous automatisés du socle
 
 | Ligne de défense | Contrôle / Commande | Garantie exacte |
 | --- | --- | --- |
-| Cloisonnement (`6`) | `controle:moteur -- --verifier` | Exclusivité `M_`/`m_`, DAG `M_EXT_`, 0 fuite produit, 0 piston mort |
+| Cloisonnement (`7`) | `controle:moteur -- --verifier` | Exclusivité `M_`/`m_`, DAG `M_EXT_`, 0 fuite produit, 0 piston mort |
 | | `controle:chub -- --verifier` | Intégrité `M_interfaces`, bijection 82 routes BPM, neutralité `/forecast` |
 | | `frontiere-presentation.test.mjs` | AST : 0 import réseau / types invisibles en Présentation pure |
 | | `principles` & `application-isolation` | Respect statique et runtime de `P1`–`P6` et des 3 étages |
 | | `moteur-autonome` & `moteur-extraction` | Preuve boîte noire d'exécution autonome hors dépôt |
+| | `controle:mpv -- --verifier` | « Mon projet de vie » : 0 fichier ou membre inutilisé, écrans de moins de 400 lignes |
 | | `scripts/mode-pr.mjs` (CI) | Séparation stricte PR `socle` vs `application autonome` |
 | Vérité SQL/OM (`5`) | `controle:calculs-js` | 0 calcul métier JS sur 6 familles (1 toléré `cycle`), 0 contrôle type JS |
 | | `controle:calculs` | 0 calcul écran, 0 champ sans nom, 0 chiffre sans format |
 | | `controle:procedures` | Cadre `M_PROC_executer_traitement`, 0 DDL en `api/src`, plafonds vues/SELECT |
 | | `controle:acces` & `controle:etats` | 0 accès hors OM ; 0 comparaison d'état en dur |
-| | `base:champs` & `garanties.test.mjs` | `FORECAST-CHAMPS.csv` exact, 36 FK, 56 `CHECK`, vues garanties/orphelins vides |
+| | `base:champs` & `garanties.test.mjs` | `FORECAST-CHAMPS.csv` exact, 34 FK composites `DEFERRABLE`, 75 `CHECK`, vues garanties/orphelins vides |
 | Zéro constante (`4`) | `controle:textes` & `vocabulaire` | `textesEnDur: 0`, `phrasesCoupees: 0`, verbes écartés |
 | | `controle:{formats,couleurs,listes,noms,seuils}` | Plafonds à `0` sur toutes les constantes de présentation/seuils |
 | | `controle:pilotage` & `controle:carte` | Couverture complète de la carte des réglages et du pilotage |
 | | `styles:audit` & `styles:extract` | Zéro dérive CSS hors système de jetons |
-| Contrats & Livraison (`3`) | `npm run contrat` | Non-régression additive des 217 routes API et 343 exports site |
-| | `api:check` & `seeds:check` | Typage strict sur 182 fichiers JS + validité des jeux d'essai |
+| Contrats & Livraison (`4`) | `npm run contrat` | Non-régression additive des 219 routes API et 343 exports site |
+| | `api:check` & `seeds:check` | Typage strict du JavaScript du serveur + validité des jeux d'essai |
+| | `bible:chiffres -- --verifier` | Chiffres et inventaires de la Bible égaux à ceux du code ([page des chiffres](./CHIFFRES-DE-LA-BIBLE.md)) |
 | | `livrer:certifier` | 0 lien Markdown cassé, 0 secret, 0 vulnérabilité high/critical, clean-room CI |
