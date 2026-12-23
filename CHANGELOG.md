@@ -3,6 +3,15 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est
 [la Bible du socle](docs/socle/README.md).
 
+## Socle — Une application à plusieurs comptes — 23 décembre 2026
+
+- Un module de niveau 3 peut ouvrir ses données à plusieurs comptes : elles restent dans l'espace du compte qui crée le groupe, et chaque membre actif y accède pour ce module seulement. L'invitation par code est prévue. Rien ne change pour les modules qui ne le déclarent pas.
+- Les annonces en direct d'un tel module arrivent à tous ses membres, sur un ou plusieurs serveurs. Celles des autres modules restent privées.
+- `socle.lectureAu` calcule une lecture nommée à une autre date que le jour, par la même procédure.
+- Cadence trimestrielle dans le générateur d'occurrences, côté base et côté serveur. Les formulaires actuels ne la proposent pas.
+- Dossier de cadrage de la prochaine application, [Budget Famille](docs/applications/budget-famille.md).
+- Mise à jour de la base nécessaire (`npm run base:mettre-a-jour`) : une fonction du moteur change, aucune table ni aucune donnée.
+
 ## Version 1.1.0 — 23 décembre 2026
 
 - La Bible est comparée au code jusque dans ses explications : les champs que chaque fiche du Tome 0 dit recevoir, et les noms de procédures, de tables et de champs cités dans les tomes. `npm run bible:chiffres` le vérifie à chaque PR.

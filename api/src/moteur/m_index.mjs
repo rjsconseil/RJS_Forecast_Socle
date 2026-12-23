@@ -72,6 +72,8 @@ export async function createSocle({ pgUrl, modules, faultInjection = false, part
   // dépendances (`consommationsLectures`, validées contre P1) ; la base calcule leurs lots.
   const lectures = createLectures(registry.collect('lectures'), registry.collect('consommationsLectures'), registry);
   socle.lecture = lectures.lecture;
+  // La même lecture nommée, à une autre date : calculée par sa procédure pour la révision lue, jamais gardée avec la vue.
+  socle.lectureAu = async (ctx, nom, jour) => lectures.surLignes(nom, jour, await socle.store.lotAu(ctx.userId, nom, jour));
   socle.runtime.lecture = lectures.lecture;
   socle.lectures = lectures.catalogue;
   socle.store.lotsDe = lectures.lotsDe;

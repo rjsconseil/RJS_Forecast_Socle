@@ -77,11 +77,17 @@ export function createLectures(declarations, consommations = [], registry = null
     if (!lignes) {
       throw new DomainError('LOTS_ABSENTS', `Le lot ${nom} n'a pas été calculé par la base pour cet état.`, { lecture: nom });
     }
+    return surLignes(nom, lots.day, lignes);
+  }
+
+  /** Les lignes d'une lecture, prêtes à interroger. */
+  function surLignes(nom, jour, lignes) {
+    if (!catalogue.has(nom)) throw new Error(`Lecture nommée inconnue : ${nom}`);
     const groupes = new Map();
     return Object.freeze({
       nom,
       /** Jour de la lecture : celui des lots calculés par la base. */
-      jour: lots.day,
+      jour,
       get(cle) {
         if (cle === undefined || cle === null) return undefined;
         return lignes.get(cle);
@@ -103,7 +109,7 @@ export function createLectures(declarations, consommations = [], registry = null
       .map((d) => d.nom);
   }
 
-  return { lecture, lotsDe, catalogue };
+  return { lecture, surLignes, lotsDe, catalogue };
 }
 
 /**

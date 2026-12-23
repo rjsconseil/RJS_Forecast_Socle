@@ -13,6 +13,7 @@ import { AUTH_MODES, authSecret, clientAddress, cookieOf, createSessions, create
 import { CHUB_ENTETE_ENVELOPPE, createChubBus } from './m_chub_bus.mjs';
 import { createChampsObligatoires } from '../m_reglages/m_champs_obligatoires.mjs';
 import { envoyerJson } from './m_compression.mjs';
+import { createPartages } from './m_partage.mjs';
 
 /** Adresses réservées à l'administration quand la connexion est exigée (et écriture navigation globale). */
 const ADMIN_PATHS = /^\/api\/(admin|om|_recette)(\/|$)/;
@@ -120,6 +121,7 @@ export function createHttpHandler(socle, {
   const throttle = createThrottle(engine.throttleStore ? { store: engine.throttleStore() } : {});
   const registerThrottle = createThrottle({ max: 20, windowMs: 15 * 60 * 1000, ...(engine.throttleStore ? { store: engine.throttleStore() } : {}) });
   const users = socle.modules.users ?? null;
+  const partages = createPartages(socle.registry, socle.store);
   const checkRequest = createRequestGuard({ required });
 
   const routes = [];
@@ -300,12 +302,19 @@ export function createHttpHandler(socle, {
       if ((sessionId && l.sessionId === sessionId) || (userId && l.userId === userId)) l.close(true);
     }
   }
-  function dispatch(change) {
-    const line = `event: change\ndata: ${JSON.stringify(change)}\n\n`;
+  /**
+   * `comptes` : les membres d'une partition partagée (m_partage.mjs). Un membre reçoit l'annonce sans la révision ni le
+   * compte de l'hôte : ces deux valeurs ne décrivent pas sa propre partition.
+   * @param {{ comptes?: string[] | null, [champ: string]: any }} annonce
+   */
+  function dispatch({ comptes = null, ...change }) {
+    const ligne = (c) => `event: change\ndata: ${JSON.stringify(c)}\n\n`;
+    const line = ligne(change);
     for (const l of [...listeners]) {
-      if (l.userId && change.userId && l.userId !== change.userId) continue;
+      const etranger = l.userId && change.userId && l.userId !== change.userId;
+      if (etranger && !comptes?.includes(l.userId)) continue;
       try {
-        l.res.write(line);
+        l.res.write(etranger ? ligne({ ...change, revision: null, userId: l.userId }) : line);
       } catch {
         l.close(false);
       }
@@ -337,7 +346,10 @@ export function createHttpHandler(socle, {
     (req.once ?? req.on)?.call(req, 'close', () => { closedEarly = true; });
     // Lecture de la révision AVANT la réservation du slot : évite toute course sur maxSse/maxSsePerUser
     // et toute fuite de listener si le client coupe la connexion pendant l'await (REV-05).
-    const revision = userId ? await socle.store.within(userId, () => socle.store.viewOf(userId).revision).catch(() => null) : null;
+    const revisionDe = (id) => socle.store.within(id, () => socle.store.viewOf(id).revision).catch(() => null);
+    let revision = userId ? await revisionDe(userId) : null;
+    // Partitions partagées : une écriture d'un autre membre pendant une coupure doit aussi relire l'écran.
+    for (const hote of userId ? await partages.partitionsPartagees(userId).catch(() => []) : []) revision = (revision ?? 0) + (await revisionDe(hote) ?? 0);
     if (closedEarly || req.destroyed || res.destroyed) return;
     if (maxSsePerUser > 0) {
       const sameUser = [...listeners].filter((l) => l.bucketKey === bucketKey);
@@ -484,7 +496,11 @@ export function createHttpHandler(socle, {
       targetUserId = requestedTargetUserId;
     }
 
-    const routeCtx = { userId: targetUserId };
+    // Partition partagée d'une application : la route s'exécute chez l'hôte, au nom de la personne connectée.
+    const partagee = Boolean(ctx.userId) && partages.concerne(routeDef.module);
+    if (partagee) targetUserId = await partages.partitionDe(routeDef.module, { method, pattern: routeDef.pattern, body, compteId: ctx.userId });
+
+    const routeCtx = partagee ? { userId: targetUserId, acteurId: ctx.userId } : { userId: targetUserId };
     // SEC-01 : les routes publiques sans user lisent uniquement la partition système.
     const systemOnly = !targetUserId && (publique || PUBLIC_PATHS.has(`${method} ${targetPath}`));
     const runInStore = (fn) => (systemOnly
@@ -512,8 +528,9 @@ export function createHttpHandler(socle, {
       && (before !== after || systemChanged || created),
     );
     if (ecritureEffective) {
-      const announcedUser = systemChanged ? null : (ctx.userId ?? (created ? result.userId : null));
-      announce({ revision: after, userId: announcedUser, clientId: req.headers['x-client-id'] || null, module: routeDef.module });
+      const announcedUser = systemChanged ? null : ((partagee ? targetUserId : ctx.userId) ?? (created ? result.userId : null));
+      const comptes = partagee && !systemChanged ? await partages.comptesDe(routeDef.module, targetUserId) : null;
+      announce({ revision: after, userId: announcedUser, clientId: req.headers['x-client-id'] || null, module: routeDef.module, ...(comptes ? { comptes } : {}) });
     }
     return {
       result,

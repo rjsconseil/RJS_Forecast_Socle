@@ -11,6 +11,7 @@ import { compareJournalEntries } from './m_sgbd.mjs';
 import { buildCatalog, SYSTEM_COLLECTIONS } from './m_schemas.mjs';
 import { attacherLots, lotsPrets, prepareScreens, reprendreLots, screenData } from '../m_lectures/m_donnees_ecran.mjs';
 import { today } from '../m_horloge.mjs';
+import { m_estDateCivile } from '../../../../shared/moteur/m_temps.mjs';
 import { SgbdEngine } from './m_sgbd.mjs';
 import { JOURNAL_WINDOW, SYSTEM_PARTITION } from './m_tables_noms.mjs';
 import { planRelecture } from '../m_lectures/m_relecture.mjs';
@@ -353,6 +354,24 @@ export class DataManager {
       this.#fullDepth -= 1;
       this.#evict();
     }
+  }
+
+  /**
+   * Une lecture nommée calculée à une autre date (`jour`), pour la révision en cours du profil. Le résultat n'est pas
+   * attaché à la vue, dont les lots valent pour le jour présent.
+   */
+  async lotAu(userId, nom, jour) {
+    if (!m_estDateCivile(jour)) fail('VALIDATION', 'La date de lecture doit être une date civile AAAA-MM-JJ.', { field: 'jour' });
+    for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt += 1) {
+      await this.#refresh([SYSTEM_PARTITION, userId]);
+      const revision = this.parts.has(userId) ? this.#part(userId).revision : null;
+      if (revision == null) return new Map();
+      const lots = await this.engine.readScreens(userId, revision, jour, [nom]);
+      if (lots) return lots[nom];
+      this.stats.retries += 1;
+      await backoff(attempt);
+    }
+    return fail('PERSISTENCE_CONFLICT', 'Les données de ce profil changent sans arrêt : lecture à refaire.', { partition: userId });
   }
 
   async withinSystem(fn) {
