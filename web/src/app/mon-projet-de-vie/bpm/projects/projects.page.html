@@ -145,7 +145,7 @@
           } @else {
           <section class="board" [attr.aria-label]="'libelle.projets.liste.tableau-des-projets-de-la-vie' | texte">
             @for (col of ctrl.columns; track col.id) {
-              <div class="board-column" [attr.data-column]="col.id">
+              <div class="board-column" [class.is-empty]="!ctrl.byColumn()[col.id].length" [attr.data-column]="col.id">
                 <div class="board-column-head">
                   <div>
                     <span class="status-dot" [attr.data-status]="col.id"></span>
@@ -156,7 +156,7 @@
                   }
                 </div>
                 <div class="board-column-content">
-                  @for (p of ctrl.byColumn()[col.id]; track p.project.id) {
+                  @for (p of col.id === 'done' ? ctrl.terminees.cartes() : ctrl.byColumn()[col.id]; track p.project.id) {
                     @let done = p.view.column === 'done';
                     <article
                       class="card task-card"
@@ -171,9 +171,7 @@
                           >{{ p.project.title }}</a
                         >
                       </h4>
-                      <p class="task-card-description" [attr.title]="p.project.description || null">
-                        {{ p.project.description }}
-                      </p>
+                      @if (p.project.description) {<p class="task-card-description" [attr.title]="p.project.description">{{ p.project.description }}</p>}
                       @if (p.budget) {
                         <bpm-budget-meter [budget]="p.budget" [compact]="true" [showState]="true" [editable]="!p.budget.abandoned" (envelope)="ctrl.envelopeFor.set(p.budget)" />
                       } @else if (ctrl.data(); as d) {
@@ -226,6 +224,11 @@
                     </article>
                   } @empty {
                     <div class="board-empty">{{ 'libelle.projets.liste.aucun-projet-ici' | texte }}</div>
+                  }
+                  @if (col.id === 'done' && ctrl.terminees.suite()) {
+                    <button type="button" class="btn btn-secondary board-more" [attr.aria-expanded]="ctrl.terminees.depliee()" (click)="ctrl.terminees.basculer()">
+                      {{ ctrl.terminees.depliee() ? ('libelle.mpv.projets.terminees.reduire' | texte) : ('libelle.mpv.projets.terminees.suite' | texte: { nombre: ctrl.terminees.suite() }) }}
+                    </button>
                   }
                 </div>
               </div>

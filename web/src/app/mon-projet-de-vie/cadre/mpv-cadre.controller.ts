@@ -67,6 +67,9 @@ export abstract class MpvCadreController {
    */
   protected readonly titled = computed(() => !this.slug().includes(':') || this.objectName() !== null);
   protected readonly pageTitle = computed(() => this.objectName() ?? this.guidance?.title ?? texteDuSite(mpvLibelle(this.slug())));
+  protected readonly aide = computed(() => this.guidance?.lead ?? '');
+  /** La barre de titre dit l'essentiel ; l'aide entière reste au survol. */
+  protected readonly premierePhrase = (texte: string) => texte.match(/^.*?[.!?](?=\s|$)/)?.[0] ?? texte;
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
   private readonly slotHost = viewChild.required<ElementRef<HTMLElement>>('slot');

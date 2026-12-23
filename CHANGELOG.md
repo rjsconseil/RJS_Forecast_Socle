@@ -3,6 +3,20 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Socle — Météo, trésorerie à venir et directives d'épargne dans Mon projet de vie — 23 décembre 2026
+
+- Nouvelle page « Météo et prévisions », dans Mon quotidien : les signaux à regarder d'abord, chacun avec le lien vers l'écran où agir ; le résultat prévu et le patrimoine estimé des 3, 6 ou 12 prochains cycles, avec leur détail ; les directives d'épargne et ce sur quoi elles reposent. Une dépense de projet sans enveloppe est signalée et n'est pas comptée.
+- Mon quotidien affiche le temps du jour et mène à cette page. Les liens « météo » du site y arrivent aussi.
+- Les calculs et l'API ne changent pas : la page lit ce que BPM-Astra lisait déjà.
+
+## Socle — Calendrier, Tâches et Projets lisibles sur ordinateur et mobile — 23 décembre 2026
+
+- Calendrier, vue Mois : le total du jour tient sur la ligne du numéro et ne passe plus sous le premier événement. Il est arrondi à l'euro ; le montant exact est au survol et dans la liste. Sur téléphone, chaque événement devient un trait à sa couleur sous le total.
+- Tâches et Projets de la vie : une colonne vide se réduit à son titre et laisse sa place aux autres, « Déplacer vers » montre son choix en entier, une description absente ne réserve plus de place. La colonne « Terminée » montre trois cartes et ouvre la suite à la demande ; un projet ou une tâche en dépassement y passe devant et reste toujours visible. Sur le foyer d'essai, la page Tâches passe de 9 418 à 1 678 pixels de haut sur ordinateur et de 9 074 à 4 052 sur téléphone.
+- Sur téléphone, l'en-tête de Mon projet de vie passe de 341 à 237 pixels : le bandeau des étapes laisse sa place, la période et « Nouveau » tiennent sur une ligne.
+- L'aide d'une page dit sa première phrase en entier au lieu d'être coupée ; le reste est au survol. La colonne de droite n'affiche plus de cadre vide.
+- L'explication d'un chiffre commence par le résultat et les montants qui le composent, avec leur signe, jusqu'aux opérations. La formule et les noms techniques sont repliés.
+
 ## Socle — « À payer » sans les projets sans enveloppe, retour à la page demandée — 23 décembre 2026
 
 - Une dépense pas encore payée d'un projet sans enveloppe reste listée, avec la mention « attend son enveloppe », mais n'entre plus dans les totaux : Mouvements (synthèse et groupes), flux des projets, Calendrier (jour, période, indicateurs), prévisions de la Météo et règlements prévus au cycle suivant. Mouvements dit à part le montant qui n'est pas compté. Dès que l'enveloppe est attribuée, la dépense compte. Une entrée de projet compte toujours. C'est la règle déjà suivie par le solde prévu à la clôture.

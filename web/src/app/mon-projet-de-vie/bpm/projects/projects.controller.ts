@@ -20,6 +20,7 @@ import { BPM_CORE_LINKS } from '../ui/bpm-page-path';
 import { BpmRefresh, bpmQueryState } from '../../../platform/connexion';
 import type { BpmPageFocus } from '../ui/page-focus';
 import { ProjectFunding } from '../ui/project-funding';
+import { creerColonneTerminee } from './colonne-terminee';
 
 /**
  * Contrôleur headless du tableau des projets de la vie (DEC-04) : partagé par l'interface standard (BPM-Astra)
@@ -197,6 +198,7 @@ export class BpmProjectsController {
     for (const p of this.visible()) groups[p.view.column].push(p);
     return groups;
   });
+  readonly terminees = creerColonneTerminee(computed(() => this.byColumn().done), (p) => p.budget?.state === 'deficit');
   private readonly bpmRefresh = inject(BpmRefresh);
   private readonly lire = creerDerniereLecture();
 

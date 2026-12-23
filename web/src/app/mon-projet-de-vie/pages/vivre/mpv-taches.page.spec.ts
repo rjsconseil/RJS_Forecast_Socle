@@ -72,6 +72,22 @@ function setup(query: Record<string, string> = {}) {
 }
 
 describe('Mon projet de vie · outils contextuels du tableau de tâches BPM', () => {
+  it('la colonne terminée montre trois cartes puis la suite à la demande, une colonne vide se réduit', () => {
+    const { page, fixture, state } = setup();
+    page.loading.set(false);
+    page.data.set({ ...state, tasks: ['a', 'b', 'c', 'd', 'e'].map((id) => task(id, 'done')) });
+    fixture.detectChanges();
+    const colonne = (statut: string) => fixture.nativeElement.querySelector(`[data-column="${statut}"]`) as HTMLElement;
+    expect(colonne('done').querySelectorAll('article')).toHaveLength(3);
+    expect(colonne('blocked').classList).toContain('is-empty');
+    const suite = colonne('done').querySelector('button.board-more') as HTMLButtonElement;
+    expect(suite.textContent).toContain('2');
+    suite.click();
+    fixture.detectChanges();
+    expect(colonne('done').querySelectorAll('article')).toHaveLength(5);
+    expect(suite.getAttribute('aria-expanded')).toBe('true');
+  });
+
   it('la saisie rapide garde la tâche et la même clé après un échec réseau', async () => {
     const { page, bpm, fixture } = setup({ project: 'p1' });
     page.loading.set(false);

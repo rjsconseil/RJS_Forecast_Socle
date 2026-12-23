@@ -48,6 +48,9 @@
           } @else {
             <a [routerLink]="url('cloture/reglages')">{{ 'libelle.quotidien.apercu.configurer-mon-cycle' | texte }} <span data-astra-icon="continuer" aria-hidden="true"></span></a>
           }
+          @if (meteo.data(); as m) {
+            <a class="mpv-temps" [routerLink]="url('previsions')"><span aria-hidden="true">{{ m.overall.symbol }}</span> {{ m.overall.label }} · {{ 'libelle.mpv.previsions.voir' | texte }}</a>
+          }
         </div>
       </section>
 

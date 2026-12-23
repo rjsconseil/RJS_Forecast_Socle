@@ -29,6 +29,9 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 export const countedFlows = (events: readonly CalendarEvent[]): CalendarEvent[] =>
   events.filter((e) => e.direction && e.amountCents !== null && !e.outOfTotals);
 
+/** Montant signé arrondi et sans devise, pour une case étroite : le montant exact reste au survol et dans la liste. */
+export const formatShortAmount = (cents: number) => `${cents < 0 ? '−' : '+'}${euros(Math.abs(cents) / 100, 'carte').replace(/\s*€$/, '')}`;
+
 /** Montant signé selon le sens : + entrée, − sortie ; sans sens, montant simple. */
 export function formatAmount(cents: number, direction: CalendarDirection | null = null): string {
   const text = MONEY.format(Math.abs(cents) / 100);

@@ -69,3 +69,5 @@
 @media (max-width: 900px) {
   .mpv-hub { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'ou' 'parcours' 'chiffres' 'dues'; }
 }
+
+.mpv-temps { color: inherit; font-size: 12px; font-weight: 600; text-underline-offset: 3px; }

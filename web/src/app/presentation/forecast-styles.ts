@@ -31,6 +31,7 @@ import { ChangeDetectionStrategy, Component, ViewEncapsulation } from '@angular/
     './styles/_dialogs.scss',
     './styles/_alignment.scss',
     './styles/_metrics.scss',
+    './styles/_mon-projet-de-vie.scss',
   ],
 })
 export class ForecastStylesHost {}

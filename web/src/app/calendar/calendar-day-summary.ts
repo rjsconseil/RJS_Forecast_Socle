@@ -1,14 +1,14 @@
 // Lecture d'une journée du calendrier (cases du mois, jours de l'année) et brouillon d'un format d'affichage :
 // fonctions pures, testées, sorties de calendar.component.ts (faiblesse n° 7 du rapport « architecture et faiblesses »).
-import { countedFlows, formatAmount } from './calendar-model';
+import { countedFlows, formatAmount, formatShortAmount } from './calendar-model';
 import { CalendarEvent, CalendarFormat, CalendarFormatField, CalendarLayout } from './calendar.models';
 
-/** Total signé des flux du jour (montants avec un sens), ou `null` s'il n'y en a pas. */
-export function dayNetAmount(events: readonly CalendarEvent[]): { text: string; sign: 'negative' | 'positive' | 'zero' } | null {
+/** Total signé des flux du jour (montants avec un sens), exact et arrondi, ou `null` s'il n'y en a pas. */
+export function dayNetAmount(events: readonly CalendarEvent[]): { text: string; short: string; sign: 'negative' | 'positive' | 'zero' } | null {
   const flows = countedFlows(events);
   if (!flows.length) return null;
   const net = flows.reduce((s, e) => s + (e.direction === 'entree' ? 1 : -1) * (e.amountCents ?? 0), 0);
-  return { text: formatAmount(net, net < 0 ? 'sortie' : 'entree'), sign: net < 0 ? 'negative' : net > 0 ? 'positive' : 'zero' };
+  return { text: formatAmount(net, net < 0 ? 'sortie' : 'entree'), short: formatShortAmount(net), sign: net < 0 ? 'negative' : net > 0 ? 'positive' : 'zero' };
 }
 
 /** Une journée demande de l'attention : un repère en retard, ou cinq repères à faire au moins. */

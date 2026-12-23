@@ -14,6 +14,7 @@ describe('Mon projet de vie · Mon quotidien', () => {
   let harness: RouterTestingHarness;
   let lifeManagement: ReturnType<typeof vi.fn>;
   let figure: ReturnType<typeof vi.fn>;
+  const meteo = vi.fn(async () => ({ overall: { key: 'orage', symbol: '⛈', label: 'Orageux' }, sections: [] }));
   const dom = () => harness.routeNativeElement!;
   async function settle() { harness.detectChanges(); await harness.fixture.whenStable(); harness.detectChanges(); }
   async function open(life: BpmLifeManagement) {
@@ -36,7 +37,7 @@ describe('Mon projet de vie · Mon quotidien', () => {
     }));
     TestBed.configureTestingModule({ providers: [
       provideRouter([{ path: 'mon-projet-de-vie', component: MpvQuotidienPage }, { path: '**', children: [] }]),
-      { provide: Api, useValue: {} }, { provide: BpmApi, useValue: { lifeManagement, figure } },
+      { provide: Api, useValue: {} }, { provide: BpmApi, useValue: { lifeManagement, figure, meteo } },
     ] });
     TestBed.inject(RecetteContext).select('quotidien-test', { remember: false });
     harness = await RouterTestingHarness.create();
@@ -55,6 +56,13 @@ describe('Mon projet de vie · Mon quotidien', () => {
     expect(etapes.map(li => li.querySelector('a')?.getAttribute('href')?.split('?')[0])).toEqual([
       '/mon-projet-de-vie/budget', '/mon-projet-de-vie/mouvements', '/mon-projet-de-vie/projets', '/mon-projet-de-vie/cloture', '/mon-projet-de-vie/patrimoine',
     ]);
+  });
+
+  it('annonce la météo du jour et mène aux prévisions', async () => {
+    await open(lecture());
+    const lien = dom().querySelector('.mpv-temps');
+    expect(lien?.textContent).toContain('Orageux');
+    expect(lien?.getAttribute('href')).toBe('/mon-projet-de-vie/previsions');
   });
 
   it('met en avant la prochaine étape choisie par le serveur et y mène depuis la barre d’outils', async () => {

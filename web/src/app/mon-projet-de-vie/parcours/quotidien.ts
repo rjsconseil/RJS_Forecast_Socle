@@ -13,4 +13,10 @@ export const ETAPE_QUOTIDIEN: MpvEtape = {
   pages: [
     { slug: '', label: 'libelle.mpv.quotidien.accueil', aide: 'libelle.mpv.quotidien.accueil.aide', ecran: () => import('../pages/quotidien/mpv-quotidien.page').then(m => m.MpvQuotidienPage) },
   ],
+  fiches: [
+    {
+      slug: 'previsions', parent: '', label: 'libelle.mpv.previsions', aide: 'libelle.mpv.previsions.aide', source: 'meteo/previsions',
+      ecran: () => import('../pages/quotidien/mpv-previsions.page').then(m => m.MpvPrevisionsPage),
+    },
+  ],
 };

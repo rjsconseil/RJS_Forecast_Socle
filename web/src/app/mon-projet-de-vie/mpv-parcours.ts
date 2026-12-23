@@ -78,7 +78,7 @@ export const MPV_ORDRE: readonly string[] = MPV_PAGES.flatMap(page => [
 ]);
 
 /** Pages qui lisent la situation à date : pas de choix de période. */
-const A_DATE = /^(objectif|patrimoine|cloture\/reglages|cloture$|calendrier)/;
+const A_DATE = /^(previsions|objectif|patrimoine|cloture\/reglages|cloture$|calendrier)/;
 
 export interface MpvOnglet { slug: string; label: string; current: boolean }
 
@@ -108,6 +108,7 @@ const ADRESSES_METIER = new Map<string, string>([
   ...([
     ['/projet-de-vie', ''], ['/tableau-de-bord', ''], ['/projet-de-vie/cycle', ''], ['/projet-de-vie/pilotage', ''], ['/piloter', ''],
     ['/app', ''], ['/app/bienvenue', ''], ['/zones/bpm', ''], ['/zones/bpm/ensemble', ''], ['/bpm/espaces', ''], ['/bpm/structure', ''],
+    ['/meteo', 'previsions'], ['/meteo/projet-de-vie', 'previsions'], ['/meteo/gestion-de-projet', 'previsions'], ['/meteo/patrimoine', 'previsions'], ['/meteo/tendances', 'bilans'],
     ['/projet-de-vie/patrimoine', 'patrimoine'], ['/zones/bpm/patrimoine', 'patrimoine'], ['/app/reglages/patrimoine', 'patrimoine'],
     ['/vision', 'objectif/echeances'], ['/vision/projection', 'objectif'], ['/vision/reperes', 'objectif'], ['/zones/bpm/vision', 'objectif'],
     ['/projet-de-vie/financement', 'projets'], ['/app/gestion-projet/financement', 'projets'], ['/app/gestion-projet', 'projets'],

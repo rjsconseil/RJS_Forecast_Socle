@@ -1,0 +1,82 @@
+/* Projets et tâches par statut : une colonne vide se réduit à son titre, les autres se partagent la largeur. */
+.board {
+  display: flex;
+  align-items: stretch;
+  overflow-x: auto;
+}
+.board-column {
+  flex: 1 1 0;
+  min-width: 11.4rem;
+}
+.board-column-content {
+  padding-inline: 0;
+}
+.board-column.is-empty {
+  flex: 0 0 7.5rem;
+  min-width: 0;
+}
+.is-empty .board-column-head {
+  padding-inline: var(--ecart-8);
+}
+.is-empty .board-empty {
+  padding-block: var(--ecart-16);
+}
+.is-empty .count-badge {
+  display: none;
+}
+
+.board-more {
+  justify-self: center;
+}
+
+/* La poignée reste sur la ligne du titre. */
+.task-card h4 {
+  display: flex;
+  align-items: baseline;
+}
+.task-card h4 .task-title-link {
+  flex: 1;
+}
+
+/* La carte se lit d'un coup d'œil : pas de place gardée pour un texte absent. */
+.task-card .status-change {
+  flex-wrap: wrap;
+  gap: var(--ecart-4) var(--ecart-8);
+  min-height: 0;
+  margin-top: var(--ecart-10);
+  padding-top: var(--ecart-10);
+}
+.task-card .status-change select {
+  flex: 1 1 8rem;
+  max-width: 100%;
+}
+.task-card > .task-card-description {
+  height: auto;
+  min-height: 0;
+}
+.task-card .task-card-edit {
+  margin-top: var(--ecart-8);
+}
+
+.task-card .project-task-links {
+  min-height: 0;
+}
+.task-card .pc-card-action {
+  margin-top: var(--ecart-10);
+}
+
+@media (max-width: 700px) {
+  .board {
+    flex-direction: column;
+    overflow-x: visible;
+  }
+  .board-column,
+  .board-column.is-empty {
+    flex: none;
+    min-width: 0;
+    min-height: 0;
+  }
+  .is-empty .board-empty {
+    padding-block: var(--ecart-6);
+  }
+}

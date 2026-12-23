@@ -134,12 +134,12 @@
     {
       "cle": "libelle.mpv.preparer.budget.aide",
       "famille": "Textes des écrans : Mon projet de vie",
-      "texte": "Les revenus et les charges qui reviennent : ils forment le budget de référence de chaque {terme:TS_Cycle}."
+      "texte": "Les revenus et les charges qui reviennent. Ils forment le budget de référence de chaque {terme:TS_Cycle}."
     },
     {
       "cle": "libelle.mpv.preparer.postes.aide",
       "famille": "Textes des écrans : Mon projet de vie",
-      "texte": "Les {terme:TS_Poste|pluriel} de {terme:TS_Depense} et de revenu disponibles ; ajoutez {terme:TS_Poste|un} personnel si besoin."
+      "texte": "Les {terme:TS_Poste|pluriel} de {terme:TS_Depense} et de revenu disponibles. Ajoutez {terme:TS_Poste|un} personnel si besoin."
     },
     {
       "cle": "libelle.mpv.preparer.budget.lecture",
@@ -159,7 +159,7 @@
     {
       "cle": "libelle.mpv.vivre.mouvements.aide",
       "famille": "Textes des écrans : Mon projet de vie",
-      "texte": "Le salaire, les {terme:TS_Depense|pluriel} du quotidien et les règlements des projets, rangés sous les mêmes {terme:TS_Poste|pluriel}. Ouvrez une ligne pour la régler ou la corriger."
+      "texte": "Le quotidien et les projets, ligne par ligne. Le salaire, les {terme:TS_Depense|pluriel} du quotidien et les règlements des projets sont rangés sous les mêmes {terme:TS_Poste|pluriel}. Ouvrez une ligne pour la régler ou la corriger."
     },
     {
       "cle": "libelle.mpv.vivre.calendrier",
@@ -169,7 +169,7 @@
     {
       "cle": "libelle.mpv.vivre.calendrier.aide",
       "famille": "Textes des écrans : Mon projet de vie",
-      "texte": "Choisissez une date pour voir ensemble les rentrées attendues, les paiements et les {terme:TS_Echeance|pluriel} des projets."
+      "texte": "Ce qui entre et ce qui sort, jour par jour. Choisissez une date pour voir ensemble les rentrées attendues, les paiements et les {terme:TS_Echeance|pluriel} des projets."
     },
     {
       "cle": "libelle.mpv.projets",
@@ -194,7 +194,7 @@
     {
       "cle": "libelle.mpv.projets.reglements.aide",
       "famille": "Textes des écrans : Mon projet de vie",
-      "texte": "Projet par projet : le montant attribué, les sommes réglées à chaque {terme:TS_Cycle} et le reste disponible."
+      "texte": "Ce que chaque projet a déjà coûté. Projet par projet : le montant attribué, les sommes réglées à chaque {terme:TS_Cycle} et le reste disponible."
     },
     {
       "cle": "libelle.mpv.projets.fiche-du-projet.aide",
@@ -204,12 +204,147 @@
     {
       "cle": "libelle.mpv.projets.budget-du-projet.aide",
       "famille": "Textes des écrans : Mon projet de vie",
-      "texte": "{Terme:TS_Enveloppe|le} attribuée, les {terme:TS_Part|pluriel} réservées aux {terme:TS_Tache|pluriel} et les {terme:TS_Depense|pluriel} déjà réglées."
+      "texte": "Ce que le projet peut dépenser. {Terme:TS_Enveloppe|le} attribuée, les {terme:TS_Part|pluriel} réservées aux {terme:TS_Tache|pluriel} et les {terme:TS_Depense|pluriel} déjà réglées."
     },
     {
       "cle": "libelle.mpv.projets.taches-du-projet.aide",
       "famille": "Textes des écrans : Mon projet de vie",
-      "texte": "Les {terme:TS_Tache|pluriel} du projet, du travail prévu au travail fait, avec leur {terme:TS_Part} du budget."
+      "texte": "Les {terme:TS_Tache|pluriel} du projet, du prévu au fait. Chacune montre sa {terme:TS_Part} du budget."
+    },
+    {
+      "cle": "libelle.mpv.previsions",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Météo et prévisions"
+    },
+    {
+      "cle": "libelle.mpv.previsions.aide",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Ce qui demande attention et ce que donneront les prochains {terme:TS_Cycle|pluriel}."
+    },
+    {
+      "cle": "libelle.mpv.previsions.meteo",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Météo"
+    },
+    {
+      "cle": "libelle.mpv.previsions.voir",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "voir les prévisions"
+    },
+    {
+      "cle": "libelle.mpv.previsions.signaux-a-regarder",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{nombre} {accord:nombre|signal à regarder|signaux à regarder}"
+    },
+    {
+      "cle": "libelle.mpv.previsions.tout-est-en-regle",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Tout est en règle."
+    },
+    {
+      "cle": "libelle.mpv.previsions.signaux-en-regle",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{nombre} {accord:nombre|signal en règle|signaux en règle}"
+    },
+    {
+      "cle": "libelle.mpv.previsions.tresorerie",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Trésorerie à venir"
+    },
+    {
+      "cle": "libelle.mpv.previsions.tresorerie-aide",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Le résultat attendu de chaque {terme:TS_Cycle} et le {terme:TS_Patrimoine} qui en découle, d’après ce qui est déjà saisi."
+    },
+    {
+      "cle": "libelle.mpv.previsions.nombre-de-cycles",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{nombre} {terme:TS_Cycle|pluriel}"
+    },
+    {
+      "cle": "libelle.mpv.previsions.cycles-a-cloturer",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{nombre} {accord:nombre|cycle passé attend sa clôture|cycles passés attendent leur clôture} :"
+    },
+    {
+      "cle": "libelle.mpv.previsions.resultat-prevu",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Résultat prévu"
+    },
+    {
+      "cle": "libelle.mpv.previsions.deja-valide",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Déjà validé"
+    },
+    {
+      "cle": "libelle.mpv.previsions.quotidien-a-recevoir",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Quotidien à recevoir"
+    },
+    {
+      "cle": "libelle.mpv.previsions.quotidien-a-payer",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Quotidien à payer"
+    },
+    {
+      "cle": "libelle.mpv.previsions.projets-a-recevoir",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Projets à recevoir"
+    },
+    {
+      "cle": "libelle.mpv.previsions.projets-a-payer",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Projets à payer"
+    },
+    {
+      "cle": "libelle.mpv.previsions.patrimoine-a-recevoir",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "À recevoir sur le {terme:TS_Patrimoine}"
+    },
+    {
+      "cle": "libelle.mpv.previsions.patrimoine-a-payer",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "À payer sur le {terme:TS_Patrimoine}"
+    },
+    {
+      "cle": "libelle.mpv.previsions.sans-enveloppe",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{nombre} {accord:nombre|dépense de projet attend son enveloppe et n’est pas comptée|dépenses de projet attendent leur enveloppe et ne sont pas comptées}"
+    },
+    {
+      "cle": "libelle.mpv.previsions.directives",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Directives d’épargne"
+    },
+    {
+      "cle": "libelle.mpv.previsions.sur-quoi-elles-reposent",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Sur quoi elles reposent"
+    },
+    {
+      "cle": "libelle.mpv.projets.terminees.suite",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{nombre} de plus"
+    },
+    {
+      "cle": "libelle.mpv.projets.terminees.reduire",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Réduire la liste"
+    },
+    {
+      "cle": "libelle.mpv.chiffre.comment-il-se-calcule",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Comment il se calcule"
+    },
+    {
+      "cle": "libelle.mpv.chiffre.ce-qui-le-compose",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Ce qui le compose"
+    },
+    {
+      "cle": "libelle.mpv.chiffre.formule-et-noms-techniques",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Formule et noms techniques"
     },
     {
       "cle": "libelle.mpv.cloturer",
@@ -229,7 +364,7 @@
     {
       "cle": "libelle.mpv.cloturer.cloture.aide",
       "famille": "Textes des écrans : Mon projet de vie",
-      "texte": "Le suivi et l’historique de tout ce qui a été fait pour {terme:TS_Cycle|le} : ce qui reste à valider, ce qui se tient, ce qui a été enregistré. La synthèse dit où regarder ; à la fin du dernier jour, {terme:TS_Cloture|le} fige {terme:TS_Cycle|le} et lance le suivant."
+      "texte": "Ce qui reste à valider avant de clore. Le suivi garde l’historique de tout ce qui a été fait pour {terme:TS_Cycle|le} : ce qui reste à valider, ce qui se tient, ce qui a été enregistré. La synthèse dit où regarder ; à la fin du dernier jour, {terme:TS_Cloture|le} fige {terme:TS_Cycle|le} et lance le suivant."
     },
     {
       "cle": "libelle.mpv.cloturer.reglages-du-cycle",
@@ -354,7 +489,7 @@
     {
       "cle": "libelle.mpv.patrimoine.objectif.aide",
       "famille": "Textes des écrans : Mon projet de vie",
-      "texte": "Votre {terme:TS_Cap} d’épargne par {terme:TS_Cycle} et ce qu’il construit, à partir de votre {terme:TS_Patrimoine} d’aujourd’hui."
+      "texte": "Votre {terme:TS_Cap} d’épargne par {terme:TS_Cycle}. Ce qu’il construit, à partir de votre {terme:TS_Patrimoine} d’aujourd’hui."
     },
     {
       "cle": "libelle.mpv.patrimoine.objectifs-dates.aide",
