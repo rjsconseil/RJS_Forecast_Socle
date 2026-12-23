@@ -1,0 +1,91 @@
+<!-- Recherche, sens et panneau « Affiner » de la page Mouvements. -->
+<section class="expense-filters page-toolbar-search" [attr.role]="ctrl.showsLifeProjects ? null : 'search'" [attr.aria-label]="ctrl.showsLifeProjects ? 'Affiner les mouvements' : 'Rechercher et affiner la liste'">
+  <label class="expense-search">
+    {{ ctrl.direction() === 'income' ? 'Afficher les entrées' : ctrl.direction() === 'all' ? 'Afficher les échéances' : 'Afficher les dépenses' }}
+    <select name="expense-grouping" [ngModel]="ctrl.groupBy()" (ngModelChange)="ctrl.setGroup($event)">
+      @for (g of ctrl.groupKeys; track g) { <option [value]="g">{{ g === 'date' && ctrl.dateBasis() === 'realized' ? 'Par date de règlement' : ctrl.groupLabel[g] }}</option> }
+    </select>
+  </label>
+  <label class="expense-search">
+    {{ 'libelle.budget.mouvements.lire-les-montants-selon' | texte }}
+    <select name="expense-date-basis" [ngModel]="ctrl.dateBasis()" (ngModelChange)="ctrl.setDateBasis($event)">
+      <option value="planned">{{ 'libelle.budget.mouvements.les-dates-prevues' | texte }}</option>
+      <option value="realized">{{ 'libelle.budget.mouvements.les-dates-de-reglement' | texte }}</option>
+    </select>
+  </label>
+  @if (!ctrl.showsLifeProjects) {
+    <label class="expense-search">
+      {{ ctrl.direction() === 'income' ? 'Rechercher une entrée' : ctrl.direction() === 'all' ? 'Rechercher une échéance' : 'Rechercher une dépense' }}
+      <input type="search" name="expense-search" [value]="ctrl.search()" (input)="ctrl.onSearch(inputValue($event))" [placeholder]="'libelle.budget.mouvements.libelle-note-ou-poste' | texte" aria-describedby="search-help" />
+    </label>
+  }
+  <div class="expense-direction">
+    <span id="dir-l">{{ 'libelle.budget.mouvements.sens' | texte }}</span>
+    <span class="segmented" role="group" aria-labelledby="dir-l">
+      <button type="button" [attr.aria-pressed]="ctrl.direction() === 'charge'" (click)="ctrl.setDirection('charge')">{{ 'libelle.budget.mouvements.charges' | texte }}</button>
+      <button type="button" [attr.aria-pressed]="ctrl.direction() === 'income'" (click)="ctrl.setDirection('income')">{{ 'libelle.budget.mouvements.entrees' | texte }}</button>
+      <button type="button" [attr.aria-pressed]="ctrl.direction() === 'all'" (click)="ctrl.setDirection('all')">{{ 'libelle.budget.mouvements.tout' | texte }}</button>
+    </span>
+  </div>
+  <details id="refine-panel" class="expense-advanced-filters" [open]="ctrl.refineOpen()" (toggle)="ctrl.refineOpen.set(detailsOpen($event))">
+    <summary>
+      {{ 'libelle.budget.mouvements.affiner-la-liste' | texte }}
+      @if (ctrl.activeRefine().length) { <span>{{ 'libelle.budget.mouvements.filtre-s-actif-s' | texte: { nombre: ctrl.activeRefine().length } }}</span> }
+    </summary>
+    <div class="expense-filter-fields">
+      @if (!ctrl.showsLifeProjects) { <label>
+        {{ 'libelle.commun.budget' | texte }}
+        <select name="expense-budget" [ngModel]="ctrl.budgetSel()" (ngModelChange)="ctrl.setBudget($event)">
+          <option value="principal">{{ 'libelle.budget.mouvements.budget-du-projet-de-vie-principal' | texte }}</option>
+          <option value="consolidated">{{ 'libelle.budget.mouvements.tous-les-projets-chaque-budget-une-fois' | texte }}</option>
+          @for (b of ctrl.budgets(); track b.id) {
+            @if (b.role === 'standard') { <option [value]="b.id">{{ 'libelle.budget.mouvements.projet-de-la-vie' | texte: { nom: b.name } }}</option> }
+          }
+        </select>
+      </label> }
+      <label>
+        {{ 'libelle.commun.etat' | texte }}
+        <select name="expense-status" [ngModel]="ctx.q('status')()" (ngModelChange)="ctx.setQuery({ status: $event })">
+          <option value="">{{ 'libelle.budget.mouvements.tout-afficher' | texte }}</option>
+          @for (s of ctrl.statuses; track s) { <option [value]="s">{{ ctrl.statusLabel[s] }}</option> }
+        </select>
+      </label>
+      <label>
+        {{ 'libelle.budget.mouvements.nature-de-charge' | texte }}
+        <select name="expense-nature" [ngModel]="ctx.q('nature')()" (ngModelChange)="ctrl.setNature($event)">
+          <option value="">{{ 'libelle.budget.mouvements.tout-afficher' | texte }}</option>
+          @for (n of ctrl.natures; track n) { <option [value]="n">{{ ctrl.natureLabel[n] }}</option> }
+        </select>
+      </label>
+      <label>
+        {{ 'libelle.budget.mouvements.poste' | texte }}
+        <select name="expense-center" [ngModel]="ctx.q('center')()" (ngModelChange)="ctx.setQuery({ center: $event })">
+          <option value="">{{ 'libelle.budget.mouvements.tout-afficher' | texte }}</option>
+          <option value="__none__">{{ 'libelle.budget.mouvements.poste-a-preciser' | texte }}</option>
+          @for (c of ctrl.centerOptions(); track c.ref) { <option [value]="c.ref">{{ c.label }}{{ c.standard ? '' : ' (personnel)' }}</option> }
+        </select>
+      </label>
+      <label>
+        {{ 'libelle.budget.mouvements.tache-du-projet' | texte }}
+        <select name="expense-task" [ngModel]="ctx.q('taskId')()" (ngModelChange)="ctx.setQuery({ taskId: $event })" [disabled]="!ctrl.taskOptions().length">
+          <option value="">{{ ctrl.taskOptions().length ? 'Tout afficher' : 'Aucune tâche de projet budgétisé' }}</option>
+          @for (t of ctrl.taskOptions(); track t.id) { <option [value]="t.id">{{ t.title }}</option> }
+        </select>
+      </label>
+      <label>
+        {{ (ctrl.dateBasis() === 'realized' ? 'libelle.budget.mouvements.du-reglement' : 'libelle.budget.mouvements.du-prevision') | texte }}
+        <input type="date" name="expense-from" [value]="ctx.q('from')()" (change)="ctrl.setWindow('from', inputValue($event))" />
+      </label>
+      <label>
+        {{ 'libelle.budget.mouvements.au-inclus' | texte }}
+        <input type="date" name="expense-to" [value]="ctx.q('to')()" (change)="ctrl.setWindow('to', inputValue($event))" />
+      </label>
+    </div>
+    @if (ctrl.windowError()) { <p class="bpm-error" role="alert">{{ ctrl.windowError() }}</p> }
+    <p class="bpm-help">{{ 'aide.depenses.fenetre' | texte }}</p>
+    <button type="button" class="btn btn-secondary" (click)="ctrl.clearRefine()">{{ 'libelle.budget.mouvements.reinitialiser-les-filtres' | texte }}</button>
+  </details>
+  @if (!ctrl.showsLifeProjects) {
+    <small id="search-help" class="expense-search-help">{{ 'libelle.budget.mouvements.la-recherche-est-conservee-a-l-ouverture' | texte }}</small>
+  }
+</section>

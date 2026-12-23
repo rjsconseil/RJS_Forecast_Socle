@@ -22,7 +22,7 @@ import {
   selector: 'bpm-act-budget-type',
   imports: [TextePipe, BpmAmount, BpmState, MetricTilesComponent, CentsPipe, ShortDatePipe, BpmActBudgetTypeRead],
   providers: [BpmActBudgetTypeRelais],
-  styleUrls: ['../ref-styles/bpm-pages.scss', '../ref-styles/bpm-month-type.component.scss'],
+  styleUrls: ['../ref-styles/bpm-pages.scss', '../ref-styles/bpm-month-type.component.scss', '../ref-styles/bpm-month-type-modes.scss'],
   templateUrl: './act-budget-type.html',
 })
 export class BpmActBudgetType {

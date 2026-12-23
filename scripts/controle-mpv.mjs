@@ -36,7 +36,7 @@ const parcourir = (dossier) => readdirSync(dossier, { recursive: true, withFileT
   .filter((e) => e.isFile()).map((e) => join(e.parentPath, e.name));
 const lire = (() => { const lus = new Map(); return (f) => lus.get(f) ?? (lus.set(f, readFileSync(f, 'utf8')), lus.get(f)); })();
 const court = (f) => relative(mpv, f);
-const estTest = (f) => f.endsWith('.spec.ts') || f.includes('/testing/');
+const estTest = (f) => /\.(spec|testing)\.ts$/.test(f) || f.includes('/testing/');
 const lignesDe = (f) => lire(f).replace(/\n$/, '').split('\n').length;
 const mots = (texte) => texte.match(/[A-Za-z_][\w-]*/g) ?? [];
 

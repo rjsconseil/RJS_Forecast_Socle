@@ -18,6 +18,7 @@ import type { BpmTaskCard, BpmTasksOverview } from '../../../platform/connexion'
 import { BPM_CORE_LINKS } from '../ui/bpm-page-path';
 import { BpmRefresh, bpmQueryState } from '../../../platform/connexion';
 import type { BpmPageFocus } from '../ui/page-focus';
+import { isLate, needsAttention, needsFunding, tasksFocus } from './tasks-focus';
 
 /**
  * Contrôleur headless du tableau des tâches BPM (DEC-04) : partagé par l'interface standard (BPM-Astra)
@@ -83,9 +84,9 @@ export class BpmTasksController {
     const tasks = this.visible();
     const blocked = tasks.find((t) => t.task.status === 'blocked');
     if (blocked) return { kind: 'blocked', task: blocked };
-    const late = tasks.find((t) => this.isLate(t));
+    const late = tasks.find((t) => isLate(t, this.today()));
     if (late) return { kind: 'late', task: late };
-    const funding = tasks.find((t) => this.needsFunding(t));
+    const funding = tasks.find(needsFunding);
     if (funding) return { kind: 'funding', task: funding };
     const active = tasks.find((t) => t.task.status !== 'done');
     return active ? { kind: 'active', task: active } : null;
@@ -95,15 +96,6 @@ export class BpmTasksController {
     return `Sélection · ${project} · ${this.visible().length} / ${this.allTasks().length} tâche(s)`;
   });
 
-  lateFocusTitle(count: number): string {
-    return texteDuSite('libelle.calendrier.taches.nombre-accord-nombre-tache-taches-ont', { nombre: count });
-  }
-  fundingFocusTitle(count: number): string {
-    return texteDuSite('libelle.calendrier.taches.nombre-accord-nombre-tache-taches-ont-2', { nombre: count });
-  }
-  summaryFocusTitle(visibleCount: number, remainingCount: number): string {
-    return texteDuSite('libelle.calendrier.taches.taches-dans-cette-vue-a-poursuivre', { nombre: visibleCount, reste: remainingCount });
-  }
   createdInProjectNotice(title: string, projectTitle: string | null): string {
     return texteDuSite('libelle.calendrier.taches.titre-creee-dans-titre2', { titre: title, titreB: projectTitle });
   }
@@ -111,59 +103,15 @@ export class BpmTasksController {
     return texteDuSite('libelle.projets.fiche.titre-enregistree-en-libelle', { titre: r.task.title, libelle: TASK_STATUS_LABEL[r.task.status] });
   }
 
-  pageFocus = computed<BpmPageFocus>(() => {
-    if (this.loadError())
-      return {
-        title: texteDuSite('libelle.calendrier.taches.les-taches-nont-pas-pu-etre'),
-        detail: this.loadError()!,
-        tone: 'danger',
-      };
-    if (!this.data()) return { title: texteDuSite('libelle.calendrier.taches.lecture-des-taches-et-de-leur'), tone: 'info' };
-    const tasks = this.visible();
-    const blocked = tasks.filter((t) => t.task.status === 'blocked').length;
-    if (blocked)
-      return {
-        title: texteDuSite('libelle.calendrier.taches.nombre-accord-nombre-tache-taches-accord', { nombre: blocked }),
-        detail: texteDuSite('libelle.calendrier.taches.revoyez-la-description-le-temps-prevu'),
-        tone: 'warning',
-      };
-    const late = tasks.filter((t) => this.isLate(t)).length;
-    if (late)
-      return {
-        title: this.lateFocusTitle(late),
-        detail: texteDuSite('libelle.calendrier.taches.ouvrez-une-tache-pour-ajuster-sa'),
-        tone: 'warning',
-      };
-    const funding = tasks.filter((t) => this.needsFunding(t)).length;
-    if (funding)
-      return {
-        title: this.fundingFocusTitle(funding),
-        detail: texteDuSite('libelle.calendrier.taches.leur-fiche-projet-regroupe-les-demandes'),
-        tone: 'warning',
-      };
-    if (this.attachableTasks().length)
-      return {
-        title: texteDuSite('libelle.calendrier.taches.nombre-accord-nombre-tache-taches-accord-2', { nombre: this.attachableTasks().length }),
-        detail: texteDuSite('libelle.calendrier.taches.choisissez-sans-projet-puis-rattachez-chaque'),
-        tone: 'info',
-      };
-    if (
-      !tasks.length &&
-      (this.query().trim() || this.attention() !== 'all' || this.selectedProjectId())
-    )
-      return {
-        title: texteDuSite('libelle.projets.priorite.aucune-tache-ne-correspond-a-cette'),
-        detail: texteDuSite('libelle.calendrier.taches.reinitialisez-la-vue-ou-adaptez-les'),
-        tone: 'info',
-      };
-    return {
-      title: this.summaryFocusTitle(this.visible().length, tasks.filter((t) => t.task.status !== 'done').length),
-      detail: tasks.length
-        ? texteDuSite('libelle.calendrier.taches.changez-un-statut-dans-le-tableau')
-        : 'Créez une tâche ; son projet peut être choisi maintenant ou plus tard.',
-      tone: 'success',
-    };
-  });
+  pageFocus = computed<BpmPageFocus>(() => tasksFocus({
+    error: this.loadError(),
+    loaded: !!this.data(),
+    visible: this.visible(),
+    today: this.today(),
+    attachable: this.attachableTasks().length,
+    narrowed: !!(this.query().trim() || this.attention() !== 'all' || this.selectedProjectId()),
+  }));
+  private today = computed(() => this.data()?.context.calculationDate ?? '');
   private dragCancelled = false;
   private dragging = false;
 
@@ -222,26 +170,8 @@ export class BpmTasksController {
       normalizeSearch(`${t.task.title} ${t.task.description} ${t.task.id}`).includes(query)
     );
   }
-  private isLate(t: BpmTaskCard): boolean {
-    return (
-      t.task.status !== 'done' &&
-      !!t.task.dueDate &&
-      t.task.dueDate < (this.data()?.context.calculationDate ?? '')
-    );
-  }
-  private needsFunding(t: BpmTaskCard): boolean {
-    return (
-      !!t.budget?.over || ['pending', 'awaiting-life'].includes(t.budget?.request?.status ?? '')
-    );
-  }
   private matchesAttention(t: BpmTaskCard): boolean {
-    const mode = this.attention();
-    if (mode === 'active') return t.task.status !== 'done';
-    if (mode === 'blocked') return t.task.status === 'blocked';
-    if (mode === 'late') return this.isLate(t);
-    if (mode === 'funding') return this.needsFunding(t);
-    if (mode === 'done') return t.task.status === 'done';
-    return true;
+    return needsAttention(t, this.attention(), this.today());
   }
   openEditor(task: BpmTaskCard | null = null) {
     this.taskProject.set(task ? '' : this.selectedStandardProject());

@@ -11,7 +11,7 @@ import { CADENCE_LABEL, type BudgetTypeRowDraft } from './act-budget-type.relais
   selector: 'bpm-act-budget-type-read',
   imports: [TextePipe, BpmAmount, CentsPipe, ShortDatePipe],
   host: { style: 'display: contents' },
-  styleUrls: ['../ref-styles/bpm-pages.scss', '../ref-styles/bpm-month-type.component.scss'],
+  styleUrls: ['../ref-styles/bpm-pages.scss', '../ref-styles/bpm-month-type.component.scss', '../ref-styles/bpm-month-type-modes.scss'],
   template: `
     <div class="bt-read">
       @for (dir of directions(); track dir) {

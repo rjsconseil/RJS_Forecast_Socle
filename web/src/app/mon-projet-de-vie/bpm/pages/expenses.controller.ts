@@ -3,21 +3,20 @@ import { ActivatedRoute } from '@angular/router';
 import { texteDuSite } from '../../../core/rjsf-texte/textes';
 import { injectPageWorkspace } from '../../../plan/page-workspace';
 import { Api } from '../../../core/api.service';
-import { cents, shortDate, tone } from '../../../core/format';
+import { cents, shortDate } from '../../../core/format';
 import { listeDuSite } from '../../../core/listes';
 import { BpmApi, BpmRegister, CHARGE_NATURE_LABEL, ChargeNature, Direction, EntryInput, LineStatus, RegisterLine, RegisterQuery, RegisterScope } from '../../../platform/connexion';
 import { bpmLoader, BpmPageContext } from '../../../platform/connexion';
 import type { BpmPageFocus } from '../ui/page-focus';
 import { overCapsOf } from '../ui/caps';
 import { nextOpenLine } from '../ui/line-priority';
+import { STATUS_LABEL, absenceReasons, summarizeGroups } from './expense-reading';
 import { settlementOutsideWindow } from './period-presentation';
 
-const STATUS_LABEL = listeDuSite<LineStatus>('echeances.statut');
 const GROUP_LABEL: Record<string, string> = listeDuSite('depenses.regroupement');
 /** Filtres du panneau Affiner (la recherche et le sens restent à part). */
 const REFINE_KEYS = ['status', 'nature', 'center', 'taskId', 'budgetId', 'scope', 'from', 'to'] as const;
 const NATURES: ChargeNature[] = ['indispensable', 'courante', 'projet'];
-type GroupFlowSummary = { plannedCents: number; settledCents: number | null; openCents: number };
 
 /**
  * Contrôleur headless du registre des dépenses/mouvements (REV-10) : partagé par l'interface standard
@@ -145,32 +144,7 @@ export class BpmExpensesController {
   expandAllGroups(open: boolean) {
     this.expandedGroups.set(new Set(open ? this.reg.data()?.groups.map(g => g.key) : []));
   }
-  groupSummaries = computed(() => {
-    const lines = this.byId();
-    const realized = this.dateBasis() === 'realized';
-    return new Map((this.reg.data()?.groups ?? []).map(group => {
-      const totals: Record<Direction, GroupFlowSummary> = {
-        income: { plannedCents: 0, settledCents: 0, openCents: 0 },
-        charge: { plannedCents: 0, settledCents: 0, openCents: 0 },
-      };
-      for (const id of group.lineIds) {
-        const line = lines.get(id);
-        if (!line || line.special) continue;
-        const flow = totals[line.direction];
-        flow.plannedCents += line.plannedCents;
-        if (line.settled) {
-          flow.settledCents = flow.settledCents === null || line.realizedCents === null
-            ? null : flow.settledCents + line.realizedCents;
-        }
-        if (line.status === 'late' || line.status === 'due' || line.status === 'pending') flow.openCents += line.plannedCents;
-      }
-      const balanceCents = realized
-        ? totals.income.settledCents === null || totals.charge.settledCents === null
-          ? null : totals.income.settledCents - totals.charge.settledCents
-        : totals.income.plannedCents - totals.charge.plannedCents;
-      return [group.key, { ...totals, balanceCents, tone: tone(balanceCents) }] as const;
-    }));
-  });
+  groupSummaries = computed(() => summarizeGroups(this.reg.data()?.groups ?? [], this.byId(), this.dateBasis() === 'realized'));
   centerOptions = computed(() => {
     const dir = this.direction();
     return (this.centersRead.data() ?? []).filter((c) => dir === 'all' || c.direction === dir);
@@ -265,26 +239,9 @@ export class BpmExpensesController {
   );
   /** Raisons factuelles de l'absence, déduites des filtres actifs et de la ligne lue. */
   missingReasons = computed(() => {
-    const d = this.missingLine.data();
-    const r = this.reg.data();
-    if (!d || !r) return [];
-    const l = d.line;
-    const q = this.query();
-    const out: string[] = [];
-    const selectedDate = this.dateBasis() === 'realized'
-      ? (r.context.scope === 'principal' ? l.accountingDate ?? l.realizedDate : l.realizedDate)
-      : l.plannedDate;
-    if (!selectedDate) out.push('aucun règlement n’est enregistré : passez en lecture par dates prévues pour retrouver cette échéance ;');
-    else if (selectedDate < r.window.from || selectedDate > r.window.to) out.push(`sa date ${this.dateBasis() === 'realized' ? 'réelle' : 'prévue'} est hors de la fenêtre lue (${shortDate(r.window.from)} – ${shortDate(r.window.to)}) ;`);
-    if (q.direction && l.direction !== q.direction) out.push(`le sens affiché est « ${q.direction === 'income' ? 'Entrées' : 'Charges'} » ;`);
-    if (q.status && l.status !== q.status) out.push(`le filtre d'état est « ${STATUS_LABEL[q.status as LineStatus]} » ;`);
-    if (q.nature && l.nature !== q.nature) out.push(l.nature ? `sa nature est « ${CHARGE_NATURE_LABEL[l.nature]} », le filtre lit « ${CHARGE_NATURE_LABEL[q.nature]} » ;` : 'le filtre de nature ne retient que des charges ;');
-    if (q.center && (q.center === '__none__' ? l.centerKnown : l.costCenterRef !== q.center)) out.push('le filtre de centre l’exclut ;');
-    if (q.taskId && l.taskId !== q.taskId) out.push('le filtre de tâche l’exclut ;');
-    if (q.budgetId && l.budgetId !== q.budgetId) out.push('elle appartient à un autre budget que celui sélectionné ;');
-    else if (r.context.scope === 'principal' && l.budgetRole !== 'life' && (l.projectPosting !== 'validated' || l.fundingSource !== 'cycle')) out.push('l’imputation de ce mouvement ne figure pas dans le résultat du cycle ;');
-    if (q.q) out.push(`la recherche « ${q.q} » est active ;`);
-    return out;
+    const line = this.missingLine.data()?.line;
+    const register = this.reg.data();
+    return line && register ? absenceReasons(line, register, this.query()) : [];
   });
 
   lineQuery(l: RegisterLine) {
