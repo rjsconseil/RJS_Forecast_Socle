@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../../core/api.service';
-import { creerDerniereLecture, creerEcriture } from './index';
+import { creerDerniereLecture, creerEcriture, creerEcritureParLigne } from './index';
 
 /** Une réponse que le test livre quand il veut. */
 function differee<T>() {
@@ -34,6 +34,24 @@ describe('Zone Tampon · écriture simple', () => {
     expect(ecriture.erreur()).toBeNull();
     ecriture.signaler('Montant attendu');
     expect(ecriture.erreur()).toBe('Montant attendu');
+  });
+});
+
+describe('Zone Tampon · écriture par ligne', () => {
+  it('nomme la ligne en cours, ignore les autres et pose le refus sur la bonne', async () => {
+    const refuser = vi.fn();
+    const ecriture = creerEcritureParLigne((ligne, e) => refuser(ligne, e.messageUtilisateur));
+    const reponse = differee<string>();
+    const loyer = ecriture.lancer('loyer', () => reponse.promesse);
+    expect(ecriture.ligne()).toBe('loyer');
+    const autre = vi.fn(async () => 'autre');
+    expect(await ecriture.lancer('salaire', autre)).toBeNull();
+    expect(autre).not.toHaveBeenCalled();
+    reponse.refuser(new ApiError(400, { code: 'VALIDATION', action: null, message: 'Montant attendu' }));
+    expect(await loyer).toBeNull();
+    expect(refuser).toHaveBeenCalledExactlyOnceWith('loyer', 'Montant attendu');
+    expect(ecriture.ligne()).toBeNull();
+    expect(await ecriture.lancer('salaire', autre)).toBe('autre');
   });
 });
 

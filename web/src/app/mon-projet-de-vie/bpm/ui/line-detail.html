@@ -17,7 +17,7 @@
                 <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="approvePendingAndSettle(po)">
                   {{ act.approveRequest + act.andSettle }}
                 </button>
-                <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="actionError.set(null)">{{ 'libelle.budget.operation.garder-la-depense-prevue' | texte }}</button>
+                <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="effacerErreur()">{{ 'libelle.budget.operation.garder-la-depense-prevue' | texte }}</button>
               </div>
             } @else {
               <p>
@@ -25,7 +25,7 @@
               </p>
               <div class="bpm-actions">
                 <a class="btn btn-primary" routerLink="/projet-de-vie/financement" fragment="project-decisions-title" (click)="followLink()">{{ 'libelle.budget.operation.ouvrir-les-decisions-attendues' | texte }}</a>
-                <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="actionError.set(null)">{{ 'libelle.budget.operation.garder-la-depense-prevue' | texte }}</button>
+                <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="effacerErreur()">{{ 'libelle.budget.operation.garder-la-depense-prevue' | texte }}</button>
               </div>
             }
           </div>
@@ -45,7 +45,7 @@
               <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="grantShareAndSettle(g)">
                 {{ 'libelle.budget.operation.autoriser-et-regler' | texte }}
               </button>
-              <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="actionError.set(null)">{{ 'libelle.budget.operation.garder-la-depense-prevue' | texte }}</button>
+              <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="effacerErreur()">{{ 'libelle.budget.operation.garder-la-depense-prevue' | texte }}</button>
             </div>
           </div>
         }
@@ -59,7 +59,7 @@
             <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="authorizeAndSettle()">
               {{ act.authorize(o.overrunCents) + act.andSettle }}
             </button>
-            <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="actionError.set(null)">{{ 'libelle.budget.operation.garder-la-depense-prevue' | texte }}</button>
+            <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="effacerErreur()">{{ 'libelle.budget.operation.garder-la-depense-prevue' | texte }}</button>
           </div>
         </div>
       }

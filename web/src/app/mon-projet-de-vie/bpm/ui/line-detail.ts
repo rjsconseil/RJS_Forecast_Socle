@@ -43,6 +43,7 @@ export class BpmLineDetail {
   protected readonly busy = this.etat.busy;
   protected readonly message = this.etat.message;
   protected readonly actionError = this.etat.actionError;
+  protected readonly effacerErreur = this.etat.effacerErreur;
   protected readonly realDate = this.etat.realDate;
   protected readonly realAmount = this.etat.realAmount;
   protected readonly accountingDate = this.etat.accountingDate;

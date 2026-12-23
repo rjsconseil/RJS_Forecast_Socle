@@ -34,7 +34,13 @@ La Zone Tampon (`web/src/app/platform/tampon/`) est l'isolateur qui rend possibl
 - **En sortie (`S6 → S4`)** : elle reçoit uniquement une `CollecteUtilisateur` (Classe `2`), calcule l'empreinte idempotente, injecte la Classe `3` (`requestKey`, `expectedRevision(s)`, `x-interface`, `x-client-id`), protège contre le double-clic et convertit toute erreur serveur en diagnostic neutre.
 - **En entrée (`S4 → S6`)** : elle retient toutes les métadonnées techniques de Classe `4` (`4a` identités/révisions, `4b` cibles sémantiques converties en callbacks de navigation, `4c` capacités/verrous traduits en `DirectivesNeutres`, `4d` versions SSE, `4e` paramètres d'affichage, `4f` alertes et erreurs) afin que les écrans ne manipulent que la Classe `1` (`VueUtilisateur`).
 
-Aujourd'hui, ces primitives normées (`creerRelaisEcran`, `creerRelaisAction`, `creerRelaisNavigation`, `traduireErreurTampon`, `champsVisibles`) sont prêtes et testées, mais adoptées de bout en bout par 4 relais dans *Mon projet de vie*. Les gestes plus simples passent par `creerEcriture` (une écriture à la fois, son attente et son erreur) et `creerDerniereLecture` (une réponse dépassée est ignorée), employées par 10 relais et contrôleurs. Les autres relais et *BPM-Astra* restent sur le modèle hybride antérieur.
+Aujourd'hui, toutes les écritures des relais de *Mon projet de vie* passent par une de ces fabriques :
+- `creerRelaisEcran` et `creerRelaisAction` portent un écran entier, ou une écriture avec clé d'idempotence et révisions ;
+- `creerEcriture` porte un geste simple : une écriture à la fois, son attente et son erreur ;
+- `creerEcritureParLigne` fait la même chose dans un tableau où chaque ligne s'enregistre seule, comme le budget type ;
+- `creerDerniereLecture` ignore une réponse dépassée par une demande plus récente.
+
+Un relais qui doit résoudre les détails d'un refus (la part manquante d'une tâche, un dépassement à autoriser) reçoit le refus d'origine en second argument de `creerEcriture`. La fiche projet garde son propre enchaînement (`project-write-flow.ts`), car une décision y rejoue l'écriture refusée. *BPM-Astra*, copie voulue de l'ancienne interface, garde son modèle antérieur.
 
 ---
 

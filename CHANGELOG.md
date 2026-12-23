@@ -7,7 +7,8 @@ Les PR du socle, de la plus récente à la plus ancienne. La référence de l'ar
 
 - Une nouvelle application de niveau 3 se déclare à un seul endroit : la carte de l'architecture, le menu de Réglages, les fiches d'interface et les préfixes de liens suivent la déclaration. `controle:chub` compte les routes de chaque application, sans cas particulier pour BPM. Un test inscrit une application fictive de bout en bout (Tome 8, § 1.3).
 - Clôture sur téléphone : chaque groupe montre d'abord 5 points ouverts, puis « Afficher les N points ouverts ». Les cartes tiennent dans la largeur ; sur un profil à 20 points en retard, la page passe de 9 019 à 5 820 pixels.
-- Tests du site : coquille et raccourcis, cadre de Mon projet de vie, palette, onglets de page, tableau des tâches, formulaire de projet, éditeur de formule. 770 tests, 85 % des lignes couvertes (79 % avant) ; les planchers de la CI montent à 84 % des lignes et 72 % des branches.
+- Zone tampon : les deux derniers relais qui géraient leur attente et leurs erreurs à la main (fiche d'échéance, budget type) passent par les fabriques communes. Nouvelle fabrique `creerEcritureParLigne` pour un tableau dont chaque ligne s'enregistre seule.
+- Tests du site : coquille et raccourcis, cadre de Mon projet de vie, palette, onglets de page, tableau des tâches, formulaire de projet, éditeur de formule. 771 tests, 85 % des lignes couvertes (79 % avant) ; les planchers de la CI montent à 84 % des lignes et 72 % des branches.
 
 ## Socle — Travail de la nuit et plusieurs fenêtres à la fois — 23 décembre 2026
 

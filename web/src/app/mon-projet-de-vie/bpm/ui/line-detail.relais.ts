@@ -1,6 +1,5 @@
 import { Injectable, Injector, computed, inject, runInInjectionContext, signal } from '@angular/core';
 import { texteDuSite } from '../../../core/rjsf-texte/textes';
-import { toApiError } from '../../../core/api.service';
 import { BpmApi, BpmRefresh, bpmLoader, newRequestKey } from '../../../platform/connexion';
 import type { LineDetail, Loader } from '../../../platform/connexion';
 import { shortDate } from '../../../core/format';
@@ -73,6 +72,7 @@ export class BpmLineDetailRelais {
       busy: this.settlement.busy,
       message: this.settlement.message,
       actionError: this.settlement.error,
+      effacerErreur: () => this.settlement.effacerErreur(),
       realDate: this.settlement.realDate,
       realAmount: this.settlement.realAmount,
       accountingDate: this.settlement.accountingDate,
@@ -103,15 +103,7 @@ export class BpmLineDetailRelais {
   private async fundThenSettle(step: () => Promise<string | null>) {
     const v = this.loader.data();
     if (!v) return;
-    this.settlement.busy.set(true);
-    try {
-      this.decisionNotice.set(await step());
-    } catch (e) {
-      this.settlement.error.set(toApiError(e));
-      this.settlement.busy.set(false);
-      return;
-    }
-    this.settlement.busy.set(false);
+    if (!(await this.settlement.ecrire(async () => this.decisionNotice.set(await step())))) return;
     await this.settle(v);
   }
 
@@ -173,19 +165,10 @@ export class BpmLineDetailRelais {
     return done;
   }
 
-  /** Écriture sur l'échéance ouverte ; elle partage l'attente et l'erreur de son règlement. */
-  private async write(action: () => Promise<unknown>): Promise<boolean> {
-    this.settlement.busy.set(true);
-    this.settlement.error.set(null);
-    try {
+  private write(action: () => Promise<unknown>): Promise<boolean> {
+    return this.settlement.ecrire(async () => {
       await action();
       this.refresh.bump();
-      return true;
-    } catch (e) {
-      this.settlement.error.set(toApiError(e));
-      return false;
-    } finally {
-      this.settlement.busy.set(false);
-    }
+    });
   }
 }
