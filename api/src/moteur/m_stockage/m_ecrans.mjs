@@ -141,10 +141,11 @@ async function viderJournal(pool, entrees) {
 }
 
 export function apresLecture(pool, userId, day, lancements) {
-  if (!lancements.length) return;
+  // Lecture simple (`direct`) : ni résultat à garder, ni décision de cache à tracer.
+  const aSuivre = lancements.filter((l) => l.issue !== 'direct');
+  if (!aSuivre.length) return;
   const etat = obtenirEtatPool(pool);
-  for (const l of lancements) {
-    if (l.issue === 'direct') continue; // lecture simple : ni résultat à garder, ni décision de cache à tracer
+  for (const l of aSuivre) {
     etat.journal.push({
       procedure: l.procedure, user_id: userId, mode: l.mode ?? 'total', parametres: `jour=${day}`,
       empreinte: l.empreinte ?? null, issue: l.issue, dureeMs: Number(l.dureeMs.toFixed(3)), lignes: l.lignes,
