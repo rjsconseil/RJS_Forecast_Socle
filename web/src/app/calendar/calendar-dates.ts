@@ -6,6 +6,8 @@ import { dateEnClair } from '../core/format';
  */
 
 export type CalendarView = 'year' | 'month' | 'week';
+/** Initiales des jours, du lundi au dimanche. */
+export const WEEKDAYS = ['Lun.', 'Mar.', 'Mer.', 'Jeu.', 'Ven.', 'Sam.', 'Dim.'];
 
 /** Créneau de lecture : bornes incluses, sans effet sur les dates source. */
 export interface CalendarRange {

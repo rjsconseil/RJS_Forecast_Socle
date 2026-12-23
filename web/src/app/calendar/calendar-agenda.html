@@ -1,0 +1,133 @@
+<!-- Agenda : les repères de la période, jour par jour, et la saisie d’une nouvelle date. -->
+<aside class="calendar-agenda" [attr.aria-label]="'libelle.site.calendar.reperes-de-la-periode' | texte">
+  <div class="calendar-agenda-heading">
+    <div>
+      <p class="eyebrow">
+        {{ 'libelle.site.calendar.evenements-de-la-periode' | texte }}
+      </p>
+      <h3>{{ cal.period.name() }}</h3>
+    </div>
+    <span
+      >{{ cal.reading.periodDays().length }} {{ cal.reading.periodDays().length === 1 ? 'jour' : 'jours' }}</span
+    >
+  </div>
+  <button
+    class="text-link calendar-clear-highlights"
+    type="button"
+    [disabled]="!cal.highlights.pinned().size"
+    (click)="cal.highlights.clear()"
+  >
+    {{ 'libelle.site.calendar.effacer-la-selection' | texte: { nombre: cal.highlights.pinned().size } }}
+  </button>
+  <div
+    class="calendar-agenda-list"
+    tabindex="0"
+    [attr.aria-label]="'libelle.site.calendar.liste-des-evenements-de-la-periode' | texte"
+  >
+    @for (group of cal.reading.periodDays(); track group.day; let gi = $index) {
+      <section
+        class="calendar-agenda-day"
+        [style.--cal-i]="gi"
+        [class.is-selected]="group.day === cal.period.selectedDay()"
+      >
+        <h4>{{ cal.reading.date(group.day) }}</h4>
+        @for (event of group.events; track event.key) {
+          <article
+            class="calendar-agenda-item"
+            [animate.leave]="cal.appearance.fxLeave()"
+            [attr.data-event-key]="event.key"
+            [attr.data-kind]="cal.reading.marker(event)"
+            [style.--event-tone]="cal.reading.tone(cal.reading.element(event)?.tone)"
+            [class.is-linked]="cal.highlights.isHighlighted(event.key)"
+            [class.is-pinned]="cal.highlights.isPinned(event.key)"
+            (mouseenter)="cal.highlights.hovered.set(event.key)"
+            (mouseleave)="cal.highlights.hovered.set(null)"
+            (focusin)="cal.highlights.hovered.set(event.key)"
+            (focusout)="cal.highlights.hovered.set(null)"
+          >
+            <button
+              class="calendar-agenda-select"
+              type="button"
+              [attr.aria-pressed]="cal.highlights.isPinned(event.key)"
+              [attr.aria-label]="
+                (cal.highlights.isPinned(event.key) ? 'Désélectionner ' : 'Mettre en évidence ') +
+                event.title +
+                (cal.presentation() === 'agenda' ? ' dans l’agenda' : ' dans le calendrier')
+              "
+              (click)="cal.highlights.toggle(event.key)"
+            >
+              <span class="calendar-agenda-select-mark" aria-hidden="true">{{
+                cal.highlights.isPinned(event.key) ? '●' : '○'
+              }}</span>
+              <span class="calendar-agenda-select-content">
+                <span class="calendar-agenda-title">{{ event.title }}</span>
+                @if (cal.choices.format().layout !== 'pastille') {
+                  <small class="calendar-event-meta">
+                    @for (field of cal.choices.eventFields(); track field) {
+                      @switch (field) {
+                        @case ('amount') { @if (event.amountCents !== null) { <span class="calendar-amount" [attr.data-direction]="event.direction">{{ cal.reading.amount(event) }}</span> } }
+                        @case ('type') { <span class="cal-event-type">{{ cal.reading.element(event)?.label }}</span> }
+                        @case ('status') { @if (event.statusLabel) { <span class="cal-event-status">{{ event.statusLabel }}</span> } }
+                        @case ('group') { @if (event.groupLabel) { <span class="cal-event-group">{{ event.groupLabel }}</span> } }
+                      }
+                    }
+                  </small>
+                }
+              </span>
+            </button>
+            <div class="calendar-agenda-actions">
+              @if (event.target || event.link) {
+                <button class="text-link" type="button" (click)="cal.open.emit(event)">
+                  {{ 'libelle.site.calendar.ouvrir' | texte }}
+                </button>
+              }
+              @if (event.reschedule) {
+                <button class="text-link" type="button" (click)="cal.planner.plan(event)">
+                  {{ 'libelle.site.calendar.replanifier' | texte }}
+                </button>
+              }
+            </div>
+          </article>
+        }
+      </section>
+    } @empty {
+      <p class="muted">
+        {{
+          !cal.choices.visibleSourceCount()
+            ? 'Aucune source sélectionnée. Affichez au moins une source pour retrouver vos événements.'
+            : 'Aucun repère pour cette période avec ces choix d’affichage.'
+        }}
+      </p>
+      @if (!cal.choices.visibleSourceCount()) {
+        <button class="text-link" type="button" (click)="cal.choices.showAllSources()">
+          {{ 'libelle.site.calendar.afficher-toutes-les-sources' | texte }}
+        </button>
+      }
+    }
+  </div>
+  @if (cal.planner.planning(); as item) {
+    <form class="calendar-plan" (ngSubmit)="cal.planner.save()">
+      <h4>{{ item.title }}</h4>
+      <p class="calendar-plan-note">
+        {{ 'libelle.site.calendar.actuellement-le' | texte: { element: cal.reading.element(item)?.label ?? '', date: cal.reading.date(item.date) } }}
+      </p>
+      <label class="field"
+        >{{ 'libelle.site.calendar.nouvelle-date' | texte }}<input
+          name="newDate"
+          type="date"
+          required
+          [ngModel]="cal.planner.plannedDate" (ngModelChange)="cal.planner.changeDate($event)"
+      /></label>
+      <button
+        class="btn btn-primary"
+        type="submit"
+        [disabled]="cal.busy() || !valid(cal.planner.plannedDate)"
+      >
+        {{ 'libelle.site.calendar.enregistrer-la-date' | texte }}
+      </button>
+      <button class="text-link" type="button" [disabled]="cal.busy()" (click)="cal.finishPlan()">
+        {{ 'libelle.commun.annuler' | texte }}
+      </button>
+    </form>
+  }
+</aside>

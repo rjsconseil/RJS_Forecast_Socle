@@ -1,0 +1,108 @@
+// Généré par scripts/styles-extract.mjs à partir des feuilles de l'hôte : ne pas modifier à la main.
+// Règles de calendar-skin.scss, calendar-skin-views.scss, calendar-skin-compact.scss, calendar-skin-design.scss, calendar-skin-effects.scss qui peuvent s'appliquer à calendar-settings.html.
+/* ---- calendar-skin.scss ---- */
+
+
+/* ---- calendar-skin-views.scss ---- */
+
+
+/* ---- calendar-skin-compact.scss ---- */
+:host-context(.calendar.calendar.is-360.is-canonical.is-compact-host) .calendar-360-settings {
+  grid-row: 1;
+  margin: 1px;
+  scroll-margin-block-start: var(--host-sticky-top, 0px);
+}
+:host-context(.calendar.calendar.is-360.is-canonical.is-compact-host) .calendar-360-settings > summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto;
+  gap: 4px 12px;
+  min-height: 36px;
+  padding: 6px 14px;
+}
+:host-context(.calendar.calendar.is-360.is-canonical.is-compact-host) .calendar-360-settings .calendar-360-timeline-controls {
+  margin: 0;
+}
+@container calendar-compact (max-width: 570px) {
+  :host-context(.calendar.calendar.is-360.is-canonical.is-compact-host) .calendar-360-settings > summary {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+  }
+  :host-context(.calendar.calendar.is-360.is-canonical.is-compact-host) .calendar-360-settings .calendar-settings-period {
+    grid-area: 2/1/3/-1;
+    text-align: start;
+  }
+}
+:host-context(.calendar.calendar.is-360.is-canonical.is-compact-host) .calendar-settings-period {
+  text-align: center;
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.25;
+}
+:host-context(.calendar.calendar.is-360.is-canonical.is-compact-host) .calendar-settings-event-count {
+  color: var(--host-muted, var(--palette-ardoise-42-b));
+  text-align: end;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+:host-context(.calendar.calendar.is-360.is-canonical.is-compact-host) .calendar-settings-readonly {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 14px;
+  border: 1px solid var(--host-line, var(--palette-ardoise-87));
+  border-radius: var(--host-radius-sm, 9px);
+  background: var(--host-surface, var(--white));
+}
+
+/* ---- calendar-skin-design.scss ---- */
+:host-context(.calendar.calendar.is-360.is-canonical[data-cal-design]:not([data-cal-design=standard])) .calendar-360-settings,
+:host-context(.calendar.calendar.is-360.is-canonical[data-cal-design]:not([data-cal-design=standard])) .calendar-360-settings-page {
+  background: var(--cal-d-surface, var(--white));
+  border: 1px solid var(--cal-d-line, var(--palette-ardoise-17-a14));
+  border-radius: var(--cal-d-radius, 20px);
+  box-shadow: var(--cal-d-shadow, none);
+  backdrop-filter: var(--cal-d-backdrop, none);
+  color: var(--cal-d-text, inherit);
+}
+:host-context(.calendar.calendar.is-360.is-canonical[data-cal-design]:not([data-cal-design=standard])) .calendar-360-settings > summary {
+  border-radius: var(--cal-d-radius, 13px);
+}
+:host-context(.calendar.calendar.is-360.is-canonical[data-cal-design]:not([data-cal-design=standard])) .calendar-360-settings[open] > summary {
+  border-bottom: 1px solid var(--cal-d-grid-line, var(--palette-ardoise-17-a8));
+}
+
+/* ---- calendar-skin-effects.scss ---- */
+@keyframes cal-fx-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes cal-fx-out-fade {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes cal-fx-out-down {
+  to {
+    opacity: 0;
+    transform: translateY(var(--cal-fx-distance, 6px));
+  }
+}
+:host-context(.calendar.calendar.is-360.is-canonical[data-fx-leave=fade]) .cal-fx-leaving {
+  animation: cal-fx-out-fade var(--cal-fx-leave) ease-in forwards;
+  pointer-events: none;
+}
+:host-context(.calendar.calendar.is-360.is-canonical[data-fx-leave=fade-down]) .cal-fx-leaving {
+  animation: cal-fx-out-down var(--cal-fx-leave) ease-in forwards;
+  pointer-events: none;
+}
+:host-context(.calendar.calendar.is-360.is-canonical.cal-fx-still) * {
+  animation: none !important;
+  transition: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  :host-context(.calendar.calendar.is-360.is-canonical[data-fx-enter]) *, :host-context(.calendar.calendar.is-360.is-canonical[data-fx-leave]) *, :host-context(.calendar.calendar.is-360.is-canonical[data-fx-hover]) *, :host-context(.calendar.calendar.is-360.is-canonical[data-fx-period]) * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
