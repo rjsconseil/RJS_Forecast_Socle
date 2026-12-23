@@ -20,3 +20,117 @@
     font-size: 12px;
   }
 }
+
+/* Part de la tâche : demande, accord et ajustement. */
+.task-funding-box form {
+  display: grid;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.task-funding-box label {
+  display: grid;
+  gap: 6px;
+  font-size: 12px;
+}
+
+.task-funding-box input {
+  width: 100%;
+  min-width: 0;
+}
+
+.task-funding-box .btn {
+  font-size: 12px;
+  min-height: 38px;
+  padding: 10px;
+  white-space: normal;
+}
+
+.task-funding-box {
+  padding: 12px;
+  border-radius: 8px;
+  border: 1px solid var(--app-accent-line);
+  background: var(--app-accent-soft);
+  margin-bottom: 14px;
+}
+
+.task-funding-box p {
+  font-size: 12px;
+  line-height: 1.6;
+  margin: 0;
+  color: var(--muted);
+}
+
+.is-error {
+  color: var(--status-danger);
+}
+
+/* Fenêtre d'une tâche : tout le détail que la carte de taille fixe ne montre pas. */
+.task-panel {
+  display: grid;
+  gap: 18px;
+  padding: 20px 28px 24px;
+  font-size: 13px;
+}
+
+.task-panel-meta {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.task-panel-description {
+  margin: 0;
+  line-height: 1.6;
+  white-space: pre-line;
+}
+
+.task-panel-section {
+  display: grid;
+  gap: 10px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  scroll-margin-top: 140px;
+}
+
+.task-panel-section h3 {
+  margin: 0;
+  font: 700 14px/1.5 var(--font-sans);
+}
+
+.task-panel-section summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.task-panel-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.task-panel .task-funding-box {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+}
+
+.task-panel .task-funding-box label {
+  display: grid;
+  gap: 6px;
+  font-size: 12px;
+}
+
+.task-panel-actions {
+  justify-content: flex-end;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+@media (max-width: 640px) {
+  .task-panel {
+    padding: 16px;
+  }
+}

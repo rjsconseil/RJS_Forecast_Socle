@@ -21,21 +21,21 @@
         {{ n.text }}
       </p>
     }
-    <ng-container *ngTemplateOutlet="views().flows" />
+    <bpm-project-funding-flows />
     <p class="task-panel-meta">
       {{ 'libelle.projets.suivi.meta-statut-dates' | texte: { statut: page.statusLabel(t.task.status), debut: t.task.startDate ? page.date(t.task.startDate) : 'à définir', echeance: t.task.dueDate ? page.date(t.task.dueDate) : 'à définir' } }}
     </p>
     <div class="task-panel-command-bar" [attr.aria-label]="'libelle.projets.suivi.commandes-de-la-tache' | texte">
-      <ng-container *ngTemplateOutlet="views().status; context: { $implicit: t }" />
-      <button type="button" class="btn btn-secondary" [disabled]="page.busy() || !!b.abandoned" (click)="page.editTask(t)">{{ 'libelle.projets.suivi.dates-et-temps' | texte }}</button>
+      <bpm-task-status-buttons [task]="t" />
+      <button type="button" class="btn btn-secondary" [disabled]="page.busy() || !!b.abandoned" (click)="page.windows.editTask(t)">{{ 'libelle.projets.suivi.dates-et-temps' | texte }}</button>
       <button type="button" class="btn btn-primary" [disabled]="page.busy() || !!b.abandoned" (click)="page.addExpense(t.task.id)">{{ 'libelle.projets.suivi.depense' | texte }}</button>
-      <button type="button" class="btn btn-secondary" [disabled]="page.busy() || !!b.abandoned" (click)="page.addRefund(t.task.id)">{{ 'libelle.projets.suivi.gain' | texte }}</button>
+      <button type="button" class="btn btn-secondary" [disabled]="page.busy() || !!b.abandoned" (click)="page.windows.openExpense(t.task.id, 'income')">{{ 'libelle.projets.suivi.gain' | texte }}</button>
     </div>
     @if (t.task.description) {
       <p class="task-panel-description">{{ t.task.description }}</p>
     }
-    <ng-container *ngTemplateOutlet="views().money; context: { $implicit: t }" />
-    <ng-container *ngTemplateOutlet="views().time; context: { $implicit: t }" />
+    <bpm-task-money [task]="t" />
+    <bpm-task-time [task]="t" />
     @if (tb?.unusedCents; as unused) {
       <p class="task-alert" data-tone="info">
         {{ 'libelle.projets.suivi.tache-terminee' | texte }} {{ unused | cents }} {{ 'libelle.projets.suivi.de-sa-part-nont-pas-servi' | texte }}
@@ -43,7 +43,7 @@
           type="button"
           class="btn btn-secondary"
           [disabled]="page.busy()"
-          (click)="page.releaseShare(b.budgetId, t, b.revision)"
+          (click)="page.taskFunding.releaseShare(b.budgetId, t, b.revision)"
         >
           {{ page.act.releaseShare }}
         </button>
@@ -56,7 +56,7 @@
           [requests]="[r]"
           [busy]="page.busy()"
           [funded]="b.regime"
-          (decide)="page.decideRequest($event)"
+          (decide)="page.taskFunding.decideRequest($event)"
         />
       } @else if (tb?.shareCents != null) {
         <!-- Une tâche ne reçoit qu'un seul accord : pour en changer, on le supprime puis on en demande un nouveau. -->
@@ -64,7 +64,7 @@
           <p>{{ 'libelle.projets.suivi.accord-de' | texte }} <strong>{{ tb!.shareCents! | cents }}</strong>{{ 'libelle.projets.suivi.une-tache-ne-recoit-quun-seul-accord-pou' | texte }}</p>
           <div class="bpm-actions">
             <button type="button" class="btn btn-secondary" [disabled]="page.busy()"
-              (click)="page.saveShare(b.budgetId, t, '', b.revision)">{{ 'libelle.projets.suivi.supprimer-laccord' | texte }}</button>
+              (click)="page.taskFunding.saveShare(b.budgetId, t, '', b.revision)">{{ 'libelle.projets.suivi.supprimer-laccord' | texte }}</button>
           </div>
         </div>
       } @else if (page.taskWindow.fundingTask() === t.task.id) {
@@ -74,7 +74,7 @@
           #requestDraft="bpmFormDraft"
           (submit)="
             $event.preventDefault();
-            page.requestBudget(b.budgetId, t, $any($event.target).elements, requestDraft)
+            page.taskFunding.requestBudget(b.budgetId, t, $any($event.target).elements, requestDraft)
           "
         >
           <label
@@ -124,7 +124,7 @@
           <button type="button"
             class="text-link"
             [disabled]="page.busy()"
-            (click)="page.taskWindow.close(); page.editAllocation()"
+            (click)="page.taskWindow.close(); page.envelope.edit()"
           >
             {{ 'libelle.projets.suivi.attribuer-lenveloppe' | texte }}
           </button>
@@ -140,7 +140,7 @@
             class="bpm-inline-form"
             (submit)="
               $event.preventDefault();
-              page.saveShare(
+              page.taskFunding.saveShare(
                 b.budgetId,
                 t,
                 $any($event.target).elements.share.value,
@@ -175,7 +175,7 @@
           <button type="button"
             class="btn btn-secondary"
             [disabled]="page.busy()"
-            (click)="page.addRefund(t.task.id)"
+            (click)="page.windows.openExpense(t.task.id, 'income')"
             [title]="'libelle.projets.suivi.saisir-un-gain-ou-un-remboursement-depui' | texte"
           >
             {{ 'libelle.projets.suivi.saisir-un-gain-remboursement' | texte }}
@@ -191,8 +191,8 @@
         [busy]="page.busy()"
         [settlingId]="page.taskWindow.settling()"
         [today]="page.today"
-        (open)="page.openCharge($event)"
-        (settle)="page.settle($event.charge, $event.fields, $event.draft)"
+        (open)="page.windows.openCharge($event)"
+        (settle)="page.commands.settle($event.charge, $event.fields, $event.draft)"
         (cancelSettle)="page.taskWindow.settling.set(null)"
       />
     </section>
@@ -207,7 +207,7 @@
               type="button"
               class="text-link"
               [disabled]="page.busy()"
-              (click)="page.removeReturn(b.budgetId, t, b.revision)"
+              (click)="page.taskFunding.removeReturn(b.budgetId, t, b.revision)"
             >
               {{ 'libelle.commun.retirer' | texte }}
             </button>
@@ -220,7 +220,7 @@
           #returnDraft="bpmFormDraft"
           (submit)="
             $event.preventDefault();
-            page.saveReturn(b.budgetId, t, $any($event.target).elements, b.revision, returnDraft)
+            page.taskFunding.saveReturn(b.budgetId, t, $any($event.target).elements, b.revision, returnDraft)
           "
         >
           <label
@@ -268,13 +268,13 @@
       </details>
     }
     <div class="bpm-actions task-panel-actions">
-      <button type="button" class="btn btn-secondary" [disabled]="page.busy()" (click)="page.editTask(t)">
+      <button type="button" class="btn btn-secondary" [disabled]="page.busy()" (click)="page.windows.editTask(t)">
         {{ 'libelle.projets.suivi.modifier-la-tache' | texte }}
       </button>
       <button type="button"
         class="text-link"
         [disabled]="page.busy() || !t.pathways.canChangeProject || !!tb?.request"
-        (click)="page.detach(t)"
+        (click)="page.commands.detach(t)"
       >
         {{ 'libelle.projets.suivi.detacher-du-projet' | texte }}
       </button>

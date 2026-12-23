@@ -10,7 +10,7 @@ import { BpmAmount } from '../ui/amount';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [TextePipe, BpmAmount, CentsPipe, ShortDatePipe],
   host: { style: 'display: contents' },
-  styleUrls: ['./projects.page.scss', './project.page.scss'],
+  styleUrl: './project.page.scss',
   template: `
     <details [open]="open()" class="cockpit-disclosure" id="cycle-title">
       <summary>{{ 'libelle.projets.fiche.controles-et-fin-de-cycle' | texte }}</summary>

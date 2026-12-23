@@ -5,6 +5,7 @@ import { of } from 'rxjs';
 import { Api, ApiError } from '../../../core/api.service';
 import { BpmApi, BpmProjectDetail, BpmTaskCard, TaskBudgetRequest } from '../../../platform/connexion';
 import { BpmProjectPage } from '../../bpm/contrat-interface/projet';
+import type { BpmProjectController } from '../../bpm/projects/project.controller';
 import { MpvProjetPage } from './mpv-projet.page';
 
 const task = {
@@ -72,18 +73,12 @@ describe('Mon projet de vie · clés des demandes de montant depuis la fiche pro
     TestBed.overrideComponent(BpmProjectPage, { set: { template: '' } });
     const f1 = TestBed.createComponent(MpvProjetPage);
     f1.detectChanges();
-    const page = f1.debugElement.query(By.directive(BpmProjectPage)).componentInstance.ctrl as unknown as {
-      requestBudget(
-        budgetId: string,
-        task: BpmTaskCard,
-        controls: HTMLFormControlsCollection,
-      ): Promise<unknown>;
-    };
+    const page = f1.debugElement.query(By.directive(BpmProjectPage)).componentInstance.ctrl as BpmProjectController;
     const form = document.createElement('form');
     form.innerHTML = '<input name="amount" value="100"><input name="note" value="Devis">';
-    await page.requestBudget('bud_1', task, form.elements);
+    await page.taskFunding.requestBudget('bud_1', task, form.elements);
     accepted = false; // la demande observée a ensuite été clôturée
-    await page.requestBudget('bud_1', task, form.elements);
+    await page.taskFunding.requestBudget('bud_1', task, form.elements);
     expect(calls[1].requestKey).not.toBe(calls[0].requestKey);
   });
 
@@ -118,20 +113,14 @@ describe('Mon projet de vie · clés des demandes de montant depuis la fiche pro
     TestBed.overrideComponent(BpmProjectPage, { set: { template: '' } });
     const f = TestBed.createComponent(MpvProjetPage);
     f.detectChanges();
-    const page = f.debugElement.query(By.directive(BpmProjectPage)).componentInstance.ctrl as unknown as {
-      requestBudget(
-        budgetId: string,
-        task: BpmTaskCard,
-        controls: HTMLFormControlsCollection,
-      ): Promise<unknown>;
-    };
+    const page = f.debugElement.query(By.directive(BpmProjectPage)).componentInstance.ctrl as BpmProjectController;
     const form = document.createElement('form');
     form.innerHTML = '<input name="amount" value="100"><input name="note" value="Devis">';
-    await page.requestBudget('bud_1', task, form.elements);
-    await page.requestBudget('bud_1', task, form.elements);
+    await page.taskFunding.requestBudget('bud_1', task, form.elements);
+    await page.taskFunding.requestBudget('bud_1', task, form.elements);
     expect(calls[1].requestKey).toBe(calls[0].requestKey);
     // La demande précédente a pu être refusée/annulée entre les deux soumissions.
-    await page.requestBudget('bud_1', task, form.elements);
+    await page.taskFunding.requestBudget('bud_1', task, form.elements);
     expect(calls[2].requestKey).not.toBe(calls[0].requestKey);
   });
 });

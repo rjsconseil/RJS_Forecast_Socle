@@ -1,0 +1,270 @@
+// Tâches de la fiche projet : tableau, carte de taille fixe, montants, temps et fenêtre de la tâche.
+.project-task-space {
+  min-width: 0;
+  container-type: inline-size;
+}
+.project-task-board {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.project-task-board .board-column {
+  min-height: 200px;
+}
+.project-task-board .board-column-head {
+  padding: 14px;
+}
+.project-task-board .board-column-head h3 {
+  font-size: 14px;
+}
+.project-task-board .board-column-content {
+  padding: 10px;
+  gap: 12px;
+}
+.project-task-card {
+  /* Cadre fixe : toutes les cartes ont la même hauteur, quel que soit leur contenu. */
+  --task-card-height: 30rem;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: var(--task-card-height);
+  min-width: 0;
+  padding: 16px;
+  font-weight: 400;
+  overflow: hidden;
+}
+.task-card-clip {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+.task-card-clip.is-overflowing {
+  mask-image: linear-gradient(to bottom, var(--black) calc(100% - 3rem), transparent);
+}
+.task-card-more {
+  align-self: center;
+  margin: -1.6rem 0 0.25rem;
+  position: relative;
+  padding: 4px 12px;
+  border: 1px solid var(--app-accent-line);
+  border-radius: 999px;
+  background: var(--raised-surface, var(--surface));
+  color: var(--app-accent);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.task-card-foot {
+  flex: none;
+  display: grid;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+.task-alert {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 10px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.task-alert[data-tone='warning'] {
+  border-color: var(--status-warning);
+}
+.task-alert[data-tone='danger'] {
+  border-color: var(--status-danger);
+}
+.task-alert .btn {
+  font-size: 12px;
+  min-height: 34px;
+  padding: 6px 10px;
+  white-space: normal;
+}
+.project-task-card h4 {
+  display: flex;
+  align-items: start;
+  gap: 8px;
+  white-space: normal;
+  font-size: 18px;
+  line-height: 1.4;
+  margin: 0 0 8px;
+}
+.project-task-card h4 .grip {
+  flex: 0 0 auto;
+  margin: 0;
+}
+.project-task-card .task-title-link {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.project-task-card .task-card-description {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 13px;
+  line-height: 1.6;
+  margin-bottom: 14px;
+}
+.task-dates {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 11px;
+  padding-bottom: 12px;
+}
+.task-money {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 12px;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  padding: 14px 0;
+  margin: 0 0 16px;
+}
+.task-money dt {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--muted);
+  margin-bottom: 5px;
+}
+.task-money dd {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.money-rest dd {
+  color: var(--status-success);
+}
+.money-paid dd,
+.money-rest.is-danger dd {
+  color: var(--status-danger);
+}
+.task-time {
+  margin-bottom: 18px;
+  --time-color: var(--app-accent);
+}
+.task-time[data-tone='blue'] {
+  --time-color: #3b82f6;
+}
+.task-time[data-tone='yellow'] {
+  --time-color: #d5a315;
+}
+.task-time[data-tone='green'] {
+  --time-color: var(--status-success);
+}
+.task-time[data-tone='unknown'] {
+  --time-color: var(--muted);
+}
+.task-time-track {
+  height: 7px;
+  background: var(--line);
+  border-radius: 6px;
+  overflow: hidden;
+}
+.task-time-track > span {
+  display: block;
+  height: 100%;
+  background: var(--status-success);
+  border-radius: inherit;
+}
+.task-time > div:first-child {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  font-size: 12px;
+  margin-bottom: 8px;
+}
+.task-time-track > span {
+  background: var(--time-color);
+}
+.task-time p {
+  font-size: 10px;
+  color: var(--muted);
+  margin: 8px 0 0;
+  line-height: 1.5;
+}
+.task-card-actions {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+.task-card-actions .text-link {
+  font-size: 12px;
+}
+.project-first-task {
+  padding: 24px;
+  border: 1px dashed var(--line);
+  border-radius: 14px;
+  margin-bottom: 20px;
+}
+.project-first-task h3 {
+  margin: 0 0 10px;
+  font-size: 20px;
+}
+.project-first-task p {
+  color: var(--muted);
+  font-size: 14px;
+}
+@container (min-width: 960px) {
+  .project-task-board {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@container (max-width: 540px) {
+  .project-task-board {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .task-card {
+    transition: none;
+  }
+}
+.task-request-pending {
+  font-size: 12px;
+  color: var(--status-warning);
+  font-weight: 600;
+}
+/* Montants et temps d'une tâche dans sa fenêtre : sur quatre colonnes, sans la marge de la carte. */
+:host-context(bpm-project-task-panel) .task-money {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 0;
+}
+:host-context(bpm-project-task-panel) .task-time {
+  margin: 0;
+}
+@media (max-width: 640px) {
+  :host-context(bpm-project-task-panel) .task-money {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+/* La part d'une tâche se décide depuis son chiffre : « À demander » ou le montant ouvrent la fenêtre de part.*/
+.task-share-link {
+  padding: 0; border: 0; background: none; font: inherit; color: var(--astra-link, var(--bpm-link)); cursor: pointer;
+  text-decoration: underline; text-decoration-color: var(--astra-keyline, currentColor); text-underline-offset: 3px;
+  &:hover { text-decoration-color: currentColor; }
+  &.is-missing { font-weight: 650; }
+}
+.money-rest-fix {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--app-accent, var(--palette-bleu-50));
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}

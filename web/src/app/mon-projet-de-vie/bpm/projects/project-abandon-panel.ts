@@ -11,7 +11,7 @@ import { BpmAmount } from '../ui/amount';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [TextePipe, BpmAmount, CentsPipe],
   host: { style: 'display: contents' },
-  styleUrls: ['./projects.page.scss', './project.page.scss'],
+  styleUrl: './project-abandon.scss',
   template: `
     @let a = abandon();
     <section id="project-abandon" class="project-abandon" aria-labelledby="project-abandon-title">

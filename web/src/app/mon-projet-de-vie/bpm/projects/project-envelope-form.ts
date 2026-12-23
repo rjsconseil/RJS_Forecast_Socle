@@ -11,7 +11,7 @@ import { inputValue } from '../../../shared/dom-events';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [TextePipe, CentsPipe],
   host: { style: 'display: contents' },
-  styleUrls: ['./projects.page.scss', './project.page.scss'],
+  styleUrl: './project.page.scss',
   template: `
     @let b = budget();
     <form

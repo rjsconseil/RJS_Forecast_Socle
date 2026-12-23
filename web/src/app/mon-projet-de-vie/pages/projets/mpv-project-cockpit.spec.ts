@@ -127,16 +127,16 @@ describe('Mon projet de vie · cockpit du projet', () => {
       fixture.detectChanges();
     };
     command('Dates et temps');
-    expect(page.taskEditorId()).toBe('tsk_2');
-    page.taskEditorId.set('');
+    expect(page.windows.taskId()).toBe('tsk_2');
+    page.windows.taskId.set('');
     command('＋ Dépense');
-    expect(page.expenseTaskId()).toBe('tsk_2');
-    expect(page.expenseDirection()).toBe('charge');
-    page.closeExpense();
+    expect(page.windows.expenseTaskId()).toBe('tsk_2');
+    expect(page.windows.expenseDirection()).toBe('charge');
+    page.windows.closeExpense();
     command('＋ Gain');
-    expect(page.expenseTaskId()).toBe('tsk_2');
-    expect(page.expenseDirection()).toBe('income');
-    expect(page.entryId()).toBe('new');
+    expect(page.windows.expenseTaskId()).toBe('tsk_2');
+    expect(page.windows.expenseDirection()).toBe('income');
+    expect(page.windows.entryId()).toBe('new');
     expect(api.changeTaskStatus).not.toHaveBeenCalled();
     expect(bpm.allocate).not.toHaveBeenCalled();
   });
@@ -179,11 +179,11 @@ describe('Mon projet de vie · cockpit du projet', () => {
     page.taskWindow.id.set('tsk_1');
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('dialog[aria-label="Choisir le plan"]')).toBeTruthy();
-    page.editTask(state.tasks[0]);
+    page.windows.editTask(state.tasks[0]);
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('dialog[aria-label="Choisir le plan"]')).toBeNull();
     expect(fixture.nativeElement.querySelector('dialog[aria-label="Modifier la tâche"]')).toBeTruthy();
-    page.closeTask();
+    page.windows.taskId.set('');
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('dialog[aria-label="Choisir le plan"]')).toBeTruthy();
   });
@@ -191,13 +191,13 @@ describe('Mon projet de vie · cockpit du projet', () => {
   it('reprend la bonne tâche depuis un lien direct et suit les retours de l’historique', async () => {
     const { fixture, page, query } = await setup(true, undefined, { editTask: 'tsk_2' });
     fixture.detectChanges();
-    expect(page.editingTask()?.task.title).toBe('Commander les matériaux');
+    expect(page.windows.task()?.task.title).toBe('Commander les matériaux');
     expect(fixture.nativeElement.querySelector('dialog[aria-label="Modifier la tâche"]')).toBeTruthy();
     query.next(convertToParamMap({ lifePeriod: '2026-09' })); fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('bpm-task-editor')).toBeNull();
     query.next(convertToParamMap({ lifePeriod: '2026-09', editTask: 'new' })); fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('dialog[aria-label="Créer une tâche"]')).toBeTruthy();
-    expect(page.editingTask()).toBeNull();
+    expect(page.windows.task()).toBeNull();
   });
 
   it('reprend aussi la modification du projet après un rechargement', async () => {
@@ -226,7 +226,7 @@ describe('Mon projet de vie · cockpit du projet', () => {
     expect(page.pageFocus().title).toContain('reste à attribuer');
     expect(page.nextActionLabel()).toBe('Attribuer l’enveloppe');
     page.runNextAction();
-    expect(page.allocationEditing()).toBe(true);
+    expect(page.envelope.editing()).toBe(true);
     expect(bpm.allocate).not.toHaveBeenCalled();
   });
 
@@ -265,7 +265,7 @@ describe('Mon projet de vie · cockpit du projet', () => {
     expect(page.pageFocus().title).toContain('Acompte');
     page.runNextAction();
     expect(page.taskWindow.id()).toBe('tsk_1');
-    expect(page.lineId()).toBe('first');
+    expect(page.windows.lineId()).toBe('first');
     expect(api.changeTaskStatus).not.toHaveBeenCalled();
   });
 
@@ -273,24 +273,24 @@ describe('Mon projet de vie · cockpit du projet', () => {
     const { page, state } = await setup();
     state.tasks[0].task.status = 'blocked';
     page.data.set({ ...state, requests: [{ id: 'request', taskId: 'tsk_1', status: 'pending' }] });
-    page.query.set('Choisir');
-    page.taskAttention.set('blocked');
+    page.selection.query.set('Choisir');
+    page.selection.attention.set('blocked');
     page.runNextAction();
-    expect(page.decisionsOpen()).toBe(true);
-    expect(page.query()).toBe('Choisir');
-    expect(page.taskAttention()).toBe('blocked');
+    expect(page.windows.decisions()).toBe(true);
+    expect(page.selection.query()).toBe('Choisir');
+    expect(page.selection.attention()).toBe('blocked');
     expect(page.pageFocus().title).toContain('1 décision');
   });
   it('ne propose pas une décision ou un règlement d’une tâche masquée par la sélection', async () => {
     const { page, state } = await setup();
     page.data.set({ ...state, requests: [{ id: 'request', taskId: 'tsk_1', status: 'pending' }] });
-    page.query.set('aucune tâche');
-    expect(page.pendingTaskRequests()).toEqual([]);
-    expect(page.nextTask()).toBeNull();
+    page.selection.query.set('aucune tâche');
+    expect(page.selection.pendingRequests()).toEqual([]);
+    expect(page.selection.nextTask()).toBeNull();
     expect(page.nextActionLabel()).toBe('Réinitialiser la sélection');
     page.runNextAction();
-    expect(page.decisionsOpen()).toBe(false);
-    expect(page.query()).toBe('');
+    expect(page.windows.decisions()).toBe(false);
+    expect(page.selection.query()).toBe('');
   });
 
   it('suspend la fenêtre de la tâche pendant la saisie, puis la reprend à la fermeture', async () => {
@@ -305,7 +305,7 @@ describe('Mon projet de vie · cockpit du projet', () => {
     fixture.detectChanges();
     expect(root.querySelector('dialog[aria-label="Choisir le plan"]')).toBeNull();
     expect(page.taskWindow.id()).toBe(state.tasks[0].task.id);
-    page.entryId.set('');
+    page.windows.entryId.set('');
     fixture.detectChanges();
     expect(root.querySelector('dialog[aria-label="Choisir le plan"]')).not.toBeNull();
   });
@@ -313,49 +313,49 @@ describe('Mon projet de vie · cockpit du projet', () => {
   it('exige une tâche pour ouvrir une dépense, et conserve son contexte pour les gains', async () => {
     const { page } = await setup();
     page.addExpense(null);
-    expect(page.editorOpen()).toBe(false);
+    expect(page.windows.entryOpen()).toBe(false);
     expect(page.notice().text).toContain('Choisissez une tâche');
-    page.addRefund('tsk_1');
-    expect(page.expenseTaskId()).toBe('tsk_1');
-    expect(page.expenseDirection()).toBe('income');
-    expect(page.entryId()).toBe('new');
+    page.windows.openExpense('tsk_1', 'income');
+    expect(page.windows.expenseTaskId()).toBe('tsk_1');
+    expect(page.windows.expenseDirection()).toBe('income');
+    expect(page.windows.entryId()).toBe('new');
   });
 
   it('enregistre uniquement l’enveloppe et ferme son formulaire après succès', async () => {
     const { page, bpm, api } = await setup();
-    page.editAllocation();
-    page.allocation.set('1250,50');
-    await page.allocate('bud_1', page.allocationRevision());
+    page.envelope.edit();
+    page.envelope.amount.set('1250,50');
+    await page.envelope.save('bud_1', page.envelope.revision());
     expect(bpm.allocate).toHaveBeenCalledExactlyOnceWith('bud_1', 1250.5, 7);
-    expect(page.allocationEditing()).toBe(false);
+    expect(page.envelope.editing()).toBe(false);
     expect(page.notice().text).toBe('Enveloppe budgétaire enregistrée.');
     expect(bpm.createTask).not.toHaveBeenCalled();
     expect(api.changeTaskStatus).not.toHaveBeenCalled();
-    expect(page.editorOpen()).toBe(false);
+    expect(page.windows.entryOpen()).toBe(false);
   });
 
   it('conserve la saisie et le formulaire en cas de conflit, avec la révision initiale', async () => {
     const { page, bpm, state } = await setup();
-    page.editAllocation();
-    page.allocation.set('950');
+    page.envelope.edit();
+    page.envelope.amount.set('950');
     state.budget!.revision = 8;
     bpm.allocate.mockRejectedValueOnce(
       new ApiError(409, { code: 'REVISION_CONFLICT', action: null, message: 'Conflit' }),
     );
-    await page.allocate('bud_1', page.allocationRevision());
-    expect(page.allocationEditing()).toBe(true);
-    expect(page.allocation()).toBe('950');
-    expect(page.allocationRevision()).toBe(7);
-    expect(page.allocationError()).toBeTruthy();
+    await page.envelope.save('bud_1', page.envelope.revision());
+    expect(page.envelope.editing()).toBe(true);
+    expect(page.envelope.amount()).toBe('950');
+    expect(page.envelope.revision()).toBe(7);
+    expect(page.envelope.error()).toBeTruthy();
   });
 
   it('refuse un montant invalide sans effectuer d’écriture', async () => {
     const { page, bpm } = await setup();
-    page.editAllocation();
-    page.allocation.set('-1');
-    await page.allocate('bud_1', page.allocationRevision());
+    page.envelope.edit();
+    page.envelope.amount.set('-1');
+    await page.envelope.save('bud_1', page.envelope.revision());
     expect(bpm.allocate).not.toHaveBeenCalled();
-    expect(page.allocationEditing()).toBe(true);
+    expect(page.envelope.editing()).toBe(true);
   });
 
   it('affiche le refus budgétaire, demande une autorisation et rejoue la part après accord', async () => {
@@ -391,7 +391,7 @@ describe('Mon projet de vie · cockpit du projet', () => {
       })),
       decideOverrun: vi.fn(async () => ({})),
     });
-    await page.saveShare('bud_1', state.tasks[0], '600', 7);
+    await page.taskFunding.saveShare('bud_1', state.tasks[0], '600', 7);
     fixture.detectChanges();
     const root: HTMLElement = fixture.nativeElement;
     const flow = root.querySelector('[aria-label="Autorisation du budget du projet de vie"]');
@@ -408,13 +408,13 @@ describe('Mon projet de vie · cockpit du projet', () => {
         '[aria-label="Autorisation du budget du projet de vie"] bpm-overrun-request',
       ),
     ).toBeTruthy();
-    await page.decideFlow('approve');
+    await page.writes.decideFlow('approve');
     // La demande déposée puis autorisée, la part est rejouée telle quelle (sans financement : elle tient désormais).
     expect(setTaskShare).toHaveBeenCalledTimes(2);
     expect(setTaskShare).toHaveBeenLastCalledWith('bud_1', 'tsk_1', 600, 7, {
       authorizeOverrun: undefined,
     });
-    expect(page.flow()).toBeNull();
+    expect(page.writes.flow()).toBeNull();
   });
 
   it('autorise le dépassement et enregistre la part en une seule écriture du middleware', async () => {
@@ -442,8 +442,8 @@ describe('Mon projet de vie · cockpit du projet', () => {
     }));
     const decideOverrun = vi.fn(async () => ({ notice: null }));
     Object.assign(bpm, { setTaskShare, requestOverrun, decideOverrun });
-    await page.saveShare('bud_1', state.tasks[0], '600', 7);
-    await page.authorizeFlow();
+    await page.taskFunding.saveShare('bud_1', state.tasks[0], '600', 7);
+    await page.writes.authorizeFlow();
     // Plus d'enchaînement côté interface : la part est rejouée avec l'autorisation du dépassement dans la même écriture.
     expect(requestOverrun).not.toHaveBeenCalled();
     expect(decideOverrun).not.toHaveBeenCalled();
@@ -451,7 +451,7 @@ describe('Mon projet de vie · cockpit du projet', () => {
     expect(setTaskShare).toHaveBeenLastCalledWith('bud_1', 'tsk_1', 600, 7, {
       authorizeOverrun: true,
     });
-    expect(page.flow()).toBeNull();
+    expect(page.writes.flow()).toBeNull();
   });
 
   it('annule les déplacements avec Échap et ignore les tâches étrangères au projet', async () => {
@@ -462,17 +462,17 @@ describe('Mon projet de vie · cockpit du projet', () => {
       isPointerOverContainer: true,
       item: { data: state.tasks[0] },
     };
-    page.started();
-    page.cancelDrag();
-    await page.dropped(drop);
+    page.commands.dragStarted();
+    page.commands.cancelDrag();
+    await page.commands.dropped(drop);
     expect(api.changeTaskStatus).not.toHaveBeenCalled();
-    await page.changeStatus(
+    await page.commands.changeStatus(
       { ...state.tasks[0], task: { ...state.tasks[0].task, projectId: 'prj_other' } },
       'done',
     );
     expect(api.changeTaskStatus).not.toHaveBeenCalled();
-    page.started();
-    await page.dropped(drop);
+    page.commands.dragStarted();
+    await page.commands.dropped(drop);
     expect(api.changeTaskStatus).toHaveBeenCalledExactlyOnceWith('tsk_1', 'doing', 3);
   });
 
@@ -484,7 +484,7 @@ describe('Mon projet de vie · cockpit du projet', () => {
     select.value = 'done';
     api.changeTaskStatus.mockRejectedValueOnce(new Error('Indisponible'));
     const reads = bpm.projectDetail.mock.calls.length;
-    await page.changeStatus(state.tasks[0], 'done', select);
+    await page.commands.changeStatus(state.tasks[0], 'done', select);
     expect(select.value).toBe('todo');
     expect(bpm.projectDetail.mock.calls.length).toBeGreaterThan(reads);
     expect(page.notice().error).toBe(true);
@@ -496,7 +496,7 @@ describe('Mon projet de vie · cockpit du projet', () => {
     const root: HTMLElement = fixture.nativeElement;
     expect(root.querySelectorAll('.board-column').length).toBe(4);
     expect(root.querySelectorAll('.project-task-card').length).toBe(2);
-    page.query.set('MATÉRIAUX');
+    page.selection.query.set('MATÉRIAUX');
     fixture.detectChanges();
     expect(root.querySelectorAll('.project-task-card').length).toBe(1);
     expect(root.querySelector('.project-task-card')?.textContent).toContain(
@@ -526,7 +526,7 @@ describe('Mon projet de vie · cockpit du projet', () => {
     ];
     page.data.set({ ...state });
     expect(page.taskWindow.charges('tsk_1').map((c: any) => c.id)).toEqual(['op_1']);
-    expect(page.unassignedCharges().map((c: any) => c.id)).toEqual(['op_3']);
+    expect(page.selection.unassignedCharges().map((c: any) => c.id)).toEqual(['op_3']);
     await page.attach('taken');
     expect(api.attachTask).not.toHaveBeenCalled();
     await page.attach('free');
@@ -578,14 +578,14 @@ describe('Mon projet de vie · cockpit du projet', () => {
 
   it('réinitialise les formulaires quand le projet affiché change', async () => {
     const { page, params } = await setup();
-    page.editAllocation();
-    page.editTask(task('tsk_1', 'Ancienne tâche'));
-    page.query.set('ancien');
+    page.envelope.edit();
+    page.windows.editTask(task('tsk_1', 'Ancienne tâche'));
+    page.selection.query.set('ancien');
     params.next(convertToParamMap({ id: 'prj_2' }));
-    expect(page.allocationEditing()).toBe(false);
-    expect(page.taskEditor()).toBe(false);
-    expect(page.editingTask()).toBeNull();
-    expect(page.query()).toBe('');
+    expect(page.envelope.editing()).toBe(false);
+    expect(page.windows.taskOpen()).toBe(false);
+    expect(page.windows.task()).toBeNull();
+    expect(page.selection.query()).toBe('');
   });
 
   it.each([
@@ -642,7 +642,7 @@ describe('Mon projet de vie · cockpit du projet', () => {
       Object.assign(bpm, { realizeOperation });
       const form = document.createElement('form');
       form.innerHTML = '<input name="date" value="2026-11-05"><input name="amount" value="45">';
-      await page.settle(charge, form.elements);
+      await page.commands.settle(charge, form.elements);
       expect(realizeOperation).toHaveBeenCalledExactlyOnceWith('op_date', {
         expectedRevision: 2,
         realizedDate: '2026-11-05',
@@ -659,17 +659,17 @@ describe('Mon projet de vie · cockpit du projet', () => {
     const { page, state, bpm } = await setup();
     const line = { id: 'op_1', taskId: 'tsk_1', plannedDate: '2027-02-05' } as any;
     page.showTask(state.tasks[0], 'charges');
-    page.openCharge(line);
-    expect(page.lineId()).toBe('op_1');
-    page.editCharge(line);
-    expect(page.lineId()).toBeNull();
-    expect(page.entryId()).toBe(line.id);
-    expect(page.editorOpen()).toBe(true);
+    page.windows.openCharge(line);
+    expect(page.windows.lineId()).toBe('op_1');
+    page.windows.editCharge(line);
+    expect(page.windows.lineId()).toBeNull();
+    expect(page.windows.entryId()).toBe(line.id);
+    expect(page.windows.entryOpen()).toBe(true);
     expect(page.taskWindow.id()).toBe('tsk_1');
     const reads = bpm.projectDetail.mock.calls.length;
     await page.onSaved('Date prévue modifiée.');
-    expect(page.editorOpen()).toBe(false);
-    expect(page.entryId()).toBe('');
+    expect(page.windows.entryOpen()).toBe(false);
+    expect(page.windows.entryId()).toBe('');
     expect(page.taskWindow.id()).toBe('tsk_1');
     expect(bpm.projectDetail.mock.calls.length).toBeGreaterThan(reads);
   });

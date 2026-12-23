@@ -1,0 +1,189 @@
+@let d = page.data()!;
+@let b = d.budget!;
+<!-- La boîte des tâches, sans titre : elle suit la fiche avec la marge standard (ancre « shares-title » gardée). -->
+<section class="project-task-space" id="shares-title" [attr.aria-label]="'libelle.projets.fiche.taches-du-projet' | texte">
+  <p class="board-move-help" id="project-move-help">
+    {{ 'libelle.projets.fiche.glissez-par-la-poignee-ou-choisissez-dep' | texte }}
+  </p>
+  @if (page.selection.query()) {
+    <p role="status" class="board-result-count">
+      {{ 'libelle.projets.fiche.resultat-s-dans-ce-projet' | texte: { nombre: page.selection.visible().length } }}
+    </p>
+  }
+  @if (!d.tasks.length && !b.abandoned) {
+    <div class="project-first-task">
+      <h3>{{ 'libelle.projets.fiche.la-premiere-etape-de-votre-projet' | texte }}</h3>
+      <p>{{ 'libelle.projets.fiche.creez-une-tache-estimez-son-temps-puis-d' | texte }}</p>
+      <button type="button" class="btn btn-primary" [disabled]="page.busy()" (click)="page.windows.createTask()">
+        {{ 'libelle.projets.fiche.creer-la-premiere-tache' | texte }}
+      </button>
+    </div>
+  }
+  <section
+    class="board project-task-board"
+    cdkDropListGroup
+    [attr.aria-label]="'libelle.projets.fiche.tableau-des-taches-du-projet' | texte"
+    aria-describedby="project-move-help"
+    [class.has-task-move]="page.commands.dragActive()"
+    [attr.aria-busy]="page.busy()"
+  >
+    @for (col of page.columns; track col.id) {
+      <div
+        class="board-column"
+        [attr.data-column]="col.id"
+        [class.is-drop-target]="page.commands.dropTarget() === col.id"
+        cdkDropList
+        [cdkDropListData]="col.id"
+        [cdkDropListDisabled]="page.busy()"
+        (cdkDropListEntered)="page.commands.dropTarget.set(col.id)"
+        (cdkDropListExited)="page.commands.dropTarget.set(null)"
+        (cdkDropListDropped)="page.commands.dropped($event)"
+      >
+        <div class="board-column-head">
+          <div>
+            <span class="status-dot" [attr.data-status]="col.id"></span>
+            <h3>{{ col.label }}</h3>
+          </div>
+          <span class="count-badge">{{ page.selection.byColumn()[col.id].length }}</span>
+        </div>
+        <div class="board-column-content">
+          @for (t of page.selection.byColumn()[col.id]; track t.task.id) {
+            @let tb = t.budget;
+            <article
+              class="card task-card project-task-card"
+              [attr.aria-label]="t.task.title"
+              [attr.data-urgency]="page.urgency(t.task.dueDate, t.task.status === 'done')"
+              cdkDrag
+              [cdkDragData]="t"
+              [cdkDragDisabled]="page.busy()"
+              [cdkDragStartDelay]="{ touch: 300, mouse: 0 }"
+              (cdkDragStarted)="page.commands.dragStarted()"
+              (cdkDragEnded)="page.commands.dragEnded()"
+            >
+              <!-- Cadre de taille fixe : le contenu qui dépasse s'ouvre dans la fenêtre de la tâche. -->
+              <div class="task-card-clip" bpmOverflow #fit="bpmOverflow">
+                <h4>
+                  <span
+                    class="grip"
+                    cdkDragHandle
+                    [title]="'libelle.commun.glisser-pour-changer-de-statut' | texte"
+                    aria-hidden="true"
+                    >⠿</span
+                  ><button type="button"
+                    class="task-title-link"
+                    [disabled]="page.busy()"
+                    (click)="page.showTask(t)"
+                  >
+                    {{ t.task.title }}
+                  </button>
+                </h4>
+                <p class="task-card-description" [title]="t.task.description">
+                  {{ t.task.description || ('libelle.projets.commun.aucune-description' | texte) }}
+                </p>
+                <div class="task-dates">
+                  <span
+                    >{{ (t.task.startDate ? 'libelle.projets.fiche.debut' : 'libelle.projets.commun.debut-a-definir') | texte: { date: t.task.startDate ? page.date(t.task.startDate) : '' } }}</span
+                  ><span
+                    class="due-date"
+                    [attr.data-urgency]="page.urgency(t.task.dueDate, t.task.status === 'done')"
+                    [title]="page.dueTitle(t.task.dueDate, t.task.status === 'done')"
+                    >{{ t.task.dueDate ? page.date(t.task.dueDate) : ('libelle.projets.commun.sans-echeance' | texte) }}</span
+                  >
+                </div>
+                <bpm-task-money [task]="t" />
+                @if (tb?.unusedCents; as unused) {
+                  <p class="task-alert" data-tone="info">
+                    {{ 'libelle.projets.fiche.terminee' | texte }} {{ unused | cents }} {{ 'libelle.projets.fiche.de-sa-part-nont-pas-servi' | texte }}
+                    <button
+                      type="button"
+                      class="btn btn-secondary"
+                      [disabled]="page.busy()"
+                      (click)="page.taskFunding.releaseShare(b.budgetId, t, b.revision)"
+                    >
+                      {{ page.act.releaseShare }}
+                    </button>
+                  </p>
+                }
+                @if (tb?.request; as r) {
+                  <div class="task-alert" data-tone="warning" role="status">
+                    <span
+                      >{{ 'libelle.projets.fiche.demande-de' | texte }} {{ r.amountCents | cents }} · {{ r.statusLabel }}</span
+                    >
+                    @if (r.status === 'pending') {
+                      <button
+                        type="button"
+                        class="btn btn-primary"
+                        [disabled]="page.busy()"
+                        (click)="page.taskFunding.decideRequest({ request: r, decision: 'approve' })"
+                      >
+                        {{ page.act.grantShare(r.amountCents, t.task.title) }}
+                      </button>
+                    }
+                  </div>
+                }
+                @for (o of page.taskWindow.overruns(t.task.id); track o.id) {
+                  <div class="task-alert" data-tone="danger" role="status">
+                    <span
+                      >{{ 'libelle.projets.fiche.depassement-de' | texte }} {{ o.amountCents | cents }} {{ 'libelle.projets.fiche.a-decider-par-le-projet-de-vie' | texte }}</span
+                    >
+                    <button
+                      type="button"
+                      class="btn btn-primary"
+                      [disabled]="page.busy()"
+                      (click)="page.decide(o, 'approve')"
+                    >
+                      {{ page.act.authorize(o.amountCents) }}
+                    </button>
+                  </div>
+                }
+                @if (t.budget?.paidBeforeCents; as before) {
+                  <p class="bpm-note task-before">
+                    + {{ before | cents }} {{ 'libelle.projets.fiche.regles-avant-lattribution-de-lenveloppe' | texte }}
+                  </p>
+                }
+                <bpm-task-time [task]="t" />
+              </div>
+              @if (fit.overflowing()) {
+                <button
+                  type="button"
+                  class="task-card-more"
+                  [disabled]="page.busy()"
+                  (click)="page.showTask(t)"
+                >
+                  {{ 'libelle.projets.fiche.afficher-la-suite' | texte }}
+                </button>
+              }
+              <footer class="task-card-foot">
+                <bpm-task-status-buttons [task]="t" />
+                <div class="task-card-actions">
+                  @if (!tb?.request) {
+                    <button type="button"
+                      class="text-link"
+                      [disabled]="page.busy()"
+                      (click)="page.showTask(t, 'funding')"
+                    >
+                      {{ (tb?.shareCents != null ? 'libelle.projets.commun.voir-l-accord' : 'libelle.projets.suivi.demander-un-montant') | texte }}
+                    </button>
+                  } @else {
+                    <span class="task-request-pending">{{ 'libelle.projets.fiche.demande-en-cours' | texte }}</span>
+                  }
+                  <button type="button"
+                    class="text-link"
+                    [disabled]="page.busy()"
+                    (click)="page.showTask(t, 'charges')"
+                  >
+                    {{ 'libelle.projets.fiche.depenses' | texte: { nombre: page.taskWindow.charges(t.task.id).length } }}
+                  </button>
+                </div>
+              </footer>
+            </article>
+          } @empty {
+            <div class="board-empty">
+              {{ (page.selection.query() ? 'libelle.projets.commun.aucune-tache-correspondante' : 'libelle.calendrier.taches.aucune-tache-ici') | texte }}
+            </div>
+          }
+        </div>
+      </div>
+    }
+  </section>
+</section>
