@@ -3,6 +3,10 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est
 [la Bible du socle](docs/socle/README.md).
 
+## Socle — Une version se publie à la fusion — 23 décembre 2026
+
+- Changer le numéro de version dans une PR, avec ses notes dans `docs/VERSION-<version>.md`, suffit pour la publier : après la fusion et les contrôles verts, GitHub crée l'étiquette et la page de la version (`npm run livrer:version`). Une version sans notes fait échouer la PR. Une version déjà publiée n'est jamais modifiée.
+
 ## Socle — Bible à jour, guide de retour arrière, version 1.0.0 — 23 décembre 2026
 
 - Tomes 0 et 10 corrigés : ils décrivaient encore le site d'avant CHUB (accès directs, 66 lectures à relier, corrections proposées et déjà faites). Les autres tomes suivent.

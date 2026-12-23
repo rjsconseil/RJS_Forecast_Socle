@@ -67,6 +67,8 @@ jobs:
       # Porte sécurité du pipeline de certification : 0 secret suivi, isolement site.env, audit dépendances prod.
       - name: Sécurité de la livraison (livrer:certifier --securite)
         run: npm run livrer:certifier -- --securite
+      - name: Version de package.json accompagnée de ses notes (livrer:version)
+        run: npm run livrer:version -- --verifier
       # Code d'installation de la base : une base vide est installée de bout en bout par les scripts, puis vérifiée
       # (tables, colonnes, garanties validées, objets SQL, version). Les tests réinstallent aussi chaque base d'essai.
       - name: Installation complète de la base (base-de-donnees/)
@@ -263,3 +265,23 @@ jobs:
           if-no-files-found: error
           include-hidden-files: true
           retention-days: 14
+
+  # Une version nouvelle dans package.json est publiée après la fusion, une fois tous les contrôles verts.
+  # Seul travail qui peut écrire sur le dépôt ; il ne fait rien si l'étiquette existe déjà.
+  version:
+    name: Publication de la version
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [api, web, e2e, clean-room]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Étiquette et page « Releases »
+        run: npm run livrer:version
+        env:
+          GH_TOKEN: ${{ github.token }}
