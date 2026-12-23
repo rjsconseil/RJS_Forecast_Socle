@@ -64,7 +64,7 @@ export const BPM_SCREEN_SECTIONS: Record<string, ReturnType<typeof contentSectio
   '/meteo/projet-de-vie': contentSections(['mt-life-title', 'libelle.bpm.bpm-screens.etat-du-projet-de-vie'], ['mt-life-signals', 'libelle.bpm.bpm-screens.les-volets-du-projet-de-vie']),
   '/meteo/gestion-de-projet': contentSections(['mt-pm-title', 'libelle.bpm.bpm-screens.etat-de-la-gestion-de-projet'], ['mt-pm-signals', 'libelle.bpm.bpm-screens.les-signaux'], ['mt-pm-projects', 'libelle.bpm.bpm-screens.la-meteo-de-chaque-projet']),
   '/meteo/patrimoine': contentSections(['mt-wealth-signals', 'libelle.bpm.bpm-screens.stock-mouvements-et-cap']),
-  '/meteo/previsions': contentSections(['bpm-outlook-title', 'libelle.bpm.bpm-screens.budget-et-patrimoine-previsionnels'], ['mt-fc-title', 'libelle.bpm.bpm-screens.les-evenements-a-venir'], ['mt-goals-title', 'libelle.bpm.bpm-screens.objectifs-dates']),
+  '/meteo/previsions': contentSections(['mpv-meteo-title', 'libelle.mpv.previsions.meteo'], ['mpv-tresorerie-title', 'libelle.mpv.previsions.tresorerie'], ['mpv-directives-title', 'libelle.mpv.previsions.directives']),
   '/meteo/tendances': contentSections(['mt-tr-title', 'libelle.bpm.bpm-screens.le-sens-des-resultats'], ['mt-cycles-title', 'libelle.bpm.bpm-screens.la-meteo-de-chaque-cycle']),
   '/meteo/lecture': contentSections(['mt-rule-title', 'libelle.bpm.bpm-screens.la-regle-de-la-meteo'], ['mt-health-title', 'L’état d’un signal'], ['mt-sources-title', 'libelle.quotidien.indicateurs.ce-que-lit-chaque-signal']),
   '/projet-de-vie/budget-type': contentSections(['bm-month-title', 'libelle.bpm.bpm-screens.revenus-et-depenses-recurrents']),

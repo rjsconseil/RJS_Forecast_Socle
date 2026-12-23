@@ -1,0 +1,105 @@
+<div class="astra-page mpv-previsions">
+  <!-- 1. La météo : ce qui demande attention aujourd'hui -->
+  <section class="astra-card" aria-labelledby="mpv-meteo-title">
+    <bpm-state [loading]="meteo.loading() && !meteo.data()" [error]="meteo.error()" (retry)="meteo.reload()" />
+    @if (meteo.data(); as m) {
+      <header class="mpv-meteo" [attr.data-temps]="m.overall.key">
+        <span class="mpv-meteo-symbole" aria-hidden="true">{{ m.overall.symbol }}</span>
+        <div>
+          <h2 id="mpv-meteo-title">{{ m.overall.label }}</h2>
+          <p>{{ (aTraiter().length ? 'libelle.mpv.previsions.signaux-a-regarder' : 'libelle.mpv.previsions.tout-est-en-regle') | texte: { nombre: aTraiter().length } }}</p>
+        </div>
+        <ul class="mpv-meteo-sections">
+          @for (s of m.sections; track s.key) { <li><span aria-hidden="true">{{ s.weather.symbol }}</span> {{ s.label }} <small>{{ s.weather.label }}</small></li> }
+        </ul>
+      </header>
+      @if (aTraiter().length) {
+        <ul class="mpv-signaux">
+          @for (s of aTraiter(); track s.key) {
+            <li [attr.data-sante]="s.health">
+              <span class="mpv-sante">{{ s.healthLabel }}</span>
+              <div><strong>{{ s.label }}</strong> <span>{{ s.figure }}</span><p>{{ s.text }}</p></div>
+              @if (destination(s); as d) { <a class="btn btn-secondary small" [routerLink]="d.link" [queryParams]="d.query" [fragment]="d.fragment ?? s.fragment">{{ s.action }}</a> }
+            </li>
+          }
+        </ul>
+      }
+      @if (enRegle().length) {
+        <details class="mpv-repli">
+          <summary>{{ 'libelle.mpv.previsions.signaux-en-regle' | texte: { nombre: enRegle().length } }}</summary>
+          <ul>@for (s of enRegle(); track s.key) { <li><strong>{{ s.label }}</strong> · {{ s.figure }}</li> }</ul>
+        </details>
+      }
+    }
+  </section>
+
+  <!-- 2. La trésorerie des prochains cycles -->
+  <section class="astra-card" aria-labelledby="mpv-tresorerie-title">
+    <div class="astra-card-head">
+      <h2 id="mpv-tresorerie-title">{{ 'libelle.mpv.previsions.tresorerie' | texte }}</h2>
+      <label>{{ 'libelle.commun.horizon' | texte }}
+        <select [value]="horizon()" (change)="horizon.set(+inputValue($event))">
+          @for (n of [3, 6, 12]; track n) { <option [value]="n">{{ 'libelle.mpv.previsions.nombre-de-cycles' | texte: { nombre: n } }}</option> }
+        </select>
+      </label>
+    </div>
+    <p class="mpv-aide">{{ 'libelle.mpv.previsions.tresorerie-aide' | texte }}</p>
+    <bpm-state [loading]="tresorerie.loading() && !tresorerie.data()" [error]="tresorerie.error()" (retry)="tresorerie.reload()" />
+    @if (tresorerie.data(); as t) {
+      @if (t.reason) { <p>{{ t.reason }} <a [routerLink]="url('cloture/reglages')">{{ 'libelle.budget.parametres.fixer-le-cycle' | texte }}</a></p> }
+      @if (t.waiting.length) {
+        <p class="mpv-attente">{{ 'libelle.mpv.previsions.cycles-a-cloturer' | texte: { nombre: t.waiting.length } }} <strong [bpmAmount]="t.waitingCents">{{ t.waitingCents | signedCents }}</strong> <a [routerLink]="url('cloture')">{{ 'libelle.mpv.actions.cloturer-le-cycle' | texte }}</a></p>
+      }
+      <div class="mpv-cycles">
+        <p class="mpv-cycle-ligne mpv-cycle-titres" aria-hidden="true"><span>{{ 'libelle.mpv.previsions.cycle' | texte }}</span><span>{{ 'libelle.mpv.previsions.resultat-prevu' | texte }}</span><span>{{ 'libelle.mpv.previsions.patrimoine-estime' | texte }}</span></p>
+        @for (c of t.cycles; track c.period.key) {
+          <details>
+            <summary class="mpv-cycle-ligne">
+              <span>{{ c.period.label }}</span>
+              <strong [bpmAmount]="c.expectedCents"><span class="visually-hidden">{{ 'libelle.mpv.previsions.resultat-prevu' | texte }}</span> {{ c.expectedCents | signedCents }}</strong>
+              <strong [bpmAmount]="c.stockAfterCents"><span class="visually-hidden">{{ 'libelle.mpv.previsions.patrimoine-estime' | texte }}</span> {{ c.stockAfterCents | signedCents }}</strong>
+            </summary>
+            <dl>
+              <div><dt>{{ 'libelle.mpv.previsions.deja-valide' | texte }}</dt><dd [bpmAmount]="c.actualCents">{{ c.actualCents | signedCents }}</dd></div>
+              <div><dt>{{ 'libelle.mpv.previsions.quotidien-a-recevoir' | texte }}</dt><dd [bpmAmount]="c.lifeIncomeCents" bpmFlow="income">{{ c.lifeIncomeCents | cents }}</dd></div>
+              <div><dt>{{ 'libelle.mpv.previsions.quotidien-a-payer' | texte }}</dt><dd [bpmAmount]="c.lifeChargeCents" bpmFlow="charge">{{ c.lifeChargeCents | cents }}</dd></div>
+              @if (c.projectIncomeCents) { <div><dt>{{ 'libelle.mpv.previsions.projets-a-recevoir' | texte }}</dt><dd [bpmAmount]="c.projectIncomeCents" bpmFlow="income">{{ c.projectIncomeCents | cents }}</dd></div> }
+              @if (c.projectChargeCents) { <div><dt>{{ 'libelle.mpv.previsions.projets-a-payer' | texte }}</dt><dd [bpmAmount]="c.projectChargeCents" bpmFlow="charge">{{ c.projectChargeCents | cents }}</dd></div> }
+              @for (p of c.projects; track p.projectId) { <div class="mpv-cycle-projet"><dt><a [routerLink]="url('projets/' + p.projectId)">{{ p.name }}</a></dt><dd [bpmAmount]="p.cycleCents">{{ p.cycleCents | signedCents }}</dd></div> }
+              @if (c.wealthIncomeCents) { <div><dt>{{ 'libelle.mpv.previsions.patrimoine-a-recevoir' | texte }}</dt><dd [bpmAmount]="c.wealthIncomeCents" bpmFlow="income">{{ c.wealthIncomeCents | cents }}</dd></div> }
+              @if (c.wealthChargeCents) { <div><dt>{{ 'libelle.mpv.previsions.patrimoine-a-payer' | texte }}</dt><dd [bpmAmount]="c.wealthChargeCents" bpmFlow="charge">{{ c.wealthChargeCents | cents }}</dd></div> }
+            </dl>
+          </details>
+        }
+      </div>
+      <p class="mpv-aide">
+        {{ 'bpm.patrimoineDisponible' | chiffre }} : <strong [bpmAmount]="t.stockCents">{{ t.stockCents | signedCents }}</strong>
+        @if (sansEnveloppe()) { · {{ 'libelle.mpv.previsions.sans-enveloppe' | texte: { nombre: sansEnveloppe() } }} }
+      </p>
+    }
+  </section>
+
+  <!-- 3. Les directives d'épargne -->
+  <section class="astra-card" aria-labelledby="mpv-directives-title">
+    <div class="astra-card-head">
+      <h2 id="mpv-directives-title">{{ 'libelle.mpv.previsions.directives' | texte }}</h2>
+      <a class="astra-text-link" [routerLink]="url('objectif')">{{ 'libelle.patrimoine.situation.regler-mon-objectif' | texte }}</a>
+    </div>
+    <bpm-state [loading]="directives.loading() && !directives.data()" [error]="directives.error()" (retry)="directives.reload()" />
+    @if (directives.data(); as d) {
+      <ul class="mpv-directives">
+        @for (i of d.items; track i.key) {
+          <li>
+            <span>{{ i.label }}</span>
+            @if (i.valueCents !== null) { <strong [bpmAmount]="i.valueCents" [bpmTone]="i.key === 'available' || i.key === 'weekly' ? undefined : 'info'">{{ i.valueCents | cents }}</strong> }
+            @else { <small>{{ i.reason }}</small> }
+          </li>
+        }
+      </ul>
+      <details class="mpv-repli">
+        <summary>{{ 'libelle.mpv.previsions.sur-quoi-elles-reposent' | texte }}</summary>
+        <ul>@for (i of d.items; track i.key) { @if (i.assumptions.length) { <li><strong>{{ i.label }}</strong><ul>@for (a of i.assumptions; track a) { <li>{{ a }}</li> }</ul></li> } }</ul>
+      </details>
+    }
+  </section>
+</div>

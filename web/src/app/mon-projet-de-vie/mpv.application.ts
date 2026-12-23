@@ -143,10 +143,10 @@ export function resolveMpvTarget(target: SemanticTarget): ResolvedTarget | null 
     cloture: { link: mpvUrl('cloture') },
     'cloture-reglages': { link: mpvUrl('cloture/reglages') },
     bilans: { link: mpvUrl('bilans') },
-    meteo: { link: mpvUrl('') },
-    'meteo-projet-de-vie': { link: mpvUrl('') },
-    'meteo-gestion-de-projet': { link: mpvUrl('') },
-    'meteo-patrimoine': { link: mpvUrl('') },
+    meteo: { link: mpvUrl('previsions') },
+    'meteo-projet-de-vie': { link: mpvUrl('previsions') },
+    'meteo-gestion-de-projet': { link: mpvUrl('previsions') },
+    'meteo-patrimoine': { link: mpvUrl('previsions') },
   };
   switch (target.kind) {
     case 'page': {

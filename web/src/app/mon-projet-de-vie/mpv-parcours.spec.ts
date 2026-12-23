@@ -51,7 +51,7 @@ describe('Mon projet de vie · le parcours', () => {
   });
 
   it('les onglets suivent la page principale sans exposer une fiche hors contexte', () => {
-    expect(mpvOngletsDe('mouvements').onglets.map(o => o.slug)).toEqual(['', 'budget', 'mouvements']);
+    expect(mpvOngletsDe('mouvements').onglets.map(o => o.slug)).toEqual(['', 'previsions', 'budget', 'mouvements']);
     expect(mpvOngletsDe('calendrier').onglets.map(o => o.slug)).toEqual(['calendrier', 'taches']);
     expect(mpvOngletsDe('projets').onglets.map(o => o.slug)).toEqual(['projets', 'reglements']);
     expect(mpvOngletsDe('projets').onglets.every(o => !o.slug.includes(':'))).toBe(true);
@@ -61,8 +61,8 @@ describe('Mon projet de vie · le parcours', () => {
   });
 
   it('précédent et suivant lisent tout le parcours de bout en bout, puis reviennent à Mon quotidien', () => {
-    expect(mpvOngletsDe('').suivant).toBe('budget');
-    expect(mpvOngletsDe('budget').precedent).toBe('');
+    expect(mpvOngletsDe('').suivant).toBe('previsions');
+    expect(mpvOngletsDe('budget').precedent).toBe('previsions');
     const ordre = MPV_ORDRE.filter(s => !s.includes(':'));
     for (const [i, slug] of ordre.entries()) {
       expect(mpvOngletsDe(slug).suivant).toEqual(ordre[(i + 1) % ordre.length]);

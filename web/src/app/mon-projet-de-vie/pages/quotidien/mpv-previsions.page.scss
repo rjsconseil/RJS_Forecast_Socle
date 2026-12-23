@@ -1,0 +1,69 @@
+// Météo et prévisions : trois cartes, le détail se déplie.
+.mpv-previsions { display: grid; gap: var(--astra-gap); }
+h2 { margin: 0; font: 660 16px/1.3 var(--font-sans); }
+ul, dl { margin: 0; padding: 0; list-style: none; }
+strong { font-variant-numeric: tabular-nums; }
+
+.mpv-meteo {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px;
+  p { margin: 2px 0 0; color: var(--bpm-muted); font-size: 13px; }
+}
+.mpv-meteo-symbole { font-size: 34px; line-height: 1; }
+.mpv-meteo-sections {
+  display: flex; flex-wrap: wrap; gap: 6px 16px; margin-left: auto; font-size: 13px;
+  small { color: var(--bpm-muted); }
+}
+
+.mpv-signaux {
+  margin-top: 14px;
+  li {
+    display: grid; grid-template-columns: 104px minmax(0, 1fr) auto; align-items: center; gap: 4px 14px;
+    padding: 10px 0; border-top: 1px solid var(--bpm-line); font-size: 14px;
+  }
+  p { margin: 2px 0 0; color: var(--bpm-muted); font-size: 13px; }
+  strong { margin-right: 6px; }
+  span { color: var(--bpm-muted); }
+}
+.mpv-signaux .mpv-sante {
+  justify-self: start; border-radius: 5px; padding: 2px 7px; font-size: 11px; font-weight: 600; white-space: nowrap;
+  color: var(--status-info); background: var(--status-info-surface);
+}
+.mpv-signaux [data-sante='alert'] .mpv-sante { color: var(--status-danger); background: var(--status-danger-surface); }
+.mpv-signaux [data-sante='watch'] .mpv-sante { color: var(--status-warning); background: var(--status-warning-surface); }
+
+.mpv-repli {
+  margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--bpm-line); font-size: 13px;
+  summary { color: var(--astra-link); font-weight: 600; cursor: pointer; }
+  li { padding: 4px 0; }
+  ul ul li { padding: 1px 0; color: var(--bpm-muted); }
+}
+.mpv-aide { margin: 8px 0; color: var(--bpm-muted); font-size: 13px; }
+.mpv-attente { margin: 8px 0; font-size: 14px; }
+.astra-card-head label { display: inline-flex; align-items: center; gap: 8px; color: var(--bpm-muted); font-size: 13px; }
+
+.mpv-cycles details { border-top: 1px solid var(--bpm-line); }
+.mpv-cycle-ligne {
+  display: grid; grid-template-columns: minmax(0, 1.2fr) repeat(2, minmax(0, 1fr)); gap: 12px; padding: 10px 0; font-size: 14px;
+  > :not(:first-child) { text-align: right; }
+}
+summary.mpv-cycle-ligne { cursor: pointer; > :first-child { color: var(--astra-link); font-weight: 600; } }
+.mpv-cycle-titres { margin: 0; padding-bottom: 6px; color: var(--bpm-muted); font-size: 12px; }
+.mpv-cycles dl {
+  padding: 2px 0 12px 14px;
+  > div { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; font-size: 13px; }
+  dd { margin: 0; font-variant-numeric: tabular-nums; }
+}
+.mpv-cycles .mpv-cycle-projet { padding-left: 14px; }
+
+.mpv-directives { margin-top: 10px; }
+.mpv-directives li {
+  display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 14px;
+  padding: 9px 0; border-top: 1px solid var(--bpm-line); font-size: 14px;
+  small { color: var(--bpm-muted); font-size: 13px; }
+}
+
+@media (max-width: 700px) {
+  .mpv-meteo-sections { margin-left: 0; }
+  .mpv-signaux li { grid-template-columns: minmax(0, 1fr); }
+  .mpv-signaux .btn { justify-self: start; }
+}

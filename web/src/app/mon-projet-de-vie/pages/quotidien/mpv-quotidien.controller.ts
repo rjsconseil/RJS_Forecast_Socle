@@ -35,6 +35,9 @@ export abstract class MpvQuotidienController {
   private readonly router = inject(Router);
   protected readonly life = bpmLoader(this.ctx.period, period => this.api.lifeManagement(period));
 
+  /** La météo s'affiche dès qu'elle est lue ; son absence ne retient pas la page. */
+  protected readonly meteo = bpmLoader(() => 0, () => this.api.meteo());
+
   /** Les cinq étapes, dans l'ordre du parcours, avec ce que le serveur en dit. */
   protected readonly etapes = computed((): EtapeAffichee[] => {
     const p = this.life.data()?.parcours;
