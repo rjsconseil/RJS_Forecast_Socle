@@ -71,6 +71,34 @@ test('partitions · cache borné : les partitions les moins utilisées quittent 
   await check.close();
 });
 
+test('partitions · plus de requêtes simultanées que de places en mémoire : aucune n’est refusée', async () => {
+  const { socle, pgUrl } = await makeSocle();
+  const users = [];
+  for (let i = 0; i < 6; i += 1) users.push(await makeUser(socle, { label: `S${i}` }));
+  for (const { ctx } of users) await operation(socle, ctx, { direction: 'charge', amount: 5, date: '2026-11-02' });
+  await socle.close();
+  const small = await createSocle({ pgUrl, modules: SOCLE_MODULES, partitionCache: 2 });
+  const lus = await Promise.all(users.map(({ ctx }) => small.store.within(ctx.userId, async () => {
+    await new Promise((r) => setTimeout(r, 20)); // les autres requêtes chargent leur profil pendant ce temps
+    return count(small.stateOf(ctx), 'operations');
+  }, { screens: '/api/bpm/life' })));
+  assert.deepEqual(lus, [1, 1, 1, 1, 1, 1]);
+  assert.ok(small.store.parts.size <= 3, `le cache revient à sa limite : ${small.store.parts.size}`);
+  await small.close();
+});
+
+test('partitions · une écriture sur tout le site marche avec plus de profils que de places en mémoire', async () => {
+  const { socle, pgUrl } = await makeSocle();
+  for (let i = 0; i < 4; i += 1) await makeUser(socle, { label: `T${i}` });
+  await socle.close();
+  const small = await createSocle({ pgUrl, modules: SOCLE_MODULES, partitionCache: 2 });
+  const vus = await small.store.mutate((draft) => ({ unchanged: true, value: count(draft, 'users') }));
+  assert.equal(vus, 4);
+  assert.ok(small.store.parts.size <= 3);
+  assert.equal(small.store.full, null, 'la vue complète ne retient pas les profils sortis du cache');
+  await small.close();
+});
+
 test('partitions · deux instances : chaque requête revalide sa partition et voit les écritures de l’autre', async () => {
   const { socle, pgUrl } = await makeSocle();
   const { ctx } = await camille(socle);

@@ -95,6 +95,27 @@ Points factuels à corriger avant toute ouverture en production (`SOCLE_AUTH=req
 
 ---
 
+## F. Revue du SQL, du moteur et des modules (23/12/2026)
+
+Règle : pas de changement sans simplification nette ou défaut prouvé. Un « non » garde le code tel quel ; il se rouvre au
+déclencheur indiqué. Mesures sur deux profils d'essai (85 et 799 mouvements) :
+[relevés](releves/lot-6-sql-2026-12-23.md).
+
+| ID | Point examiné | Constat mesuré | Décision |
+| --- | --- | --- | --- |
+| **REV6-01** | Profil sorti du cache pendant sa lecture | Cache de 2, 8 lecteurs simultanés : 7 lectures refusées (`PARTITION_NOT_LOADED`) | **Oui.** Un profil lu par une requête en cours reste en mémoire jusqu'à sa fin ; l'excédent sort ensuite. |
+| **REV6-02** | Nombre de profils gardés | 2,5 à 3,8 Mo par profil ; 2 000 par défaut, soit 5 à 7,5 Go | **Oui.** 64 par défaut, comme le modèle de mise en ligne ; un profil sorti se relit en 100 à 250 ms. |
+| **REV6-03** | Vue complète gardée après usage | Elle retenait 2,6 à 3,8 Mo par profil sorti | **Oui.** Elle est oubliée dès qu'un profil sort. |
+| **REV6-04** | Statistiques après une mise à jour de la base | Tous les calculs : 572 ms sans statistiques, 192 ms avec | **Oui.** L'installateur les calcule après le rechargement. |
+| **REV6-05** | Index en double | 3 index sur 219 sont le début d'un autre | **Oui.** Retirés. |
+| **REV6-06** | Objets SQL appelés nulle part | 5 : `M_FUNC_derniere_commande`, `M_FUNC_formule_arrondie`, `M_FUNC_instantane_id`, `M_FUNC_moyenne_mensuelle`, `M_PROC_journaliser` | **Oui.** Retirés. |
+| **REV6-07** | Filtres recopiés à la main | 2 conditions, dans `11-budget.sql` et `17-perspectives.sql` | **Oui.** Elles appellent `FUNC_MB_echeance_depassee` et `FUNC_PT_objectif_visible`. |
+| **REV6-08** | Filtres d'état sans appelant (`FUNC_MQ_mouvement_annule`, `FUNC_CL_decision_active`) | Tirés de la liste des états, une ligne chacun, relus par un test | **Non.** Ils complètent la série des filtres d'état. |
+| **REV6-09** | Réécrire les calculs les plus longs | 39 lectures : 94 ms à 85 mouvements, 180 à 190 ms à 799 ; la plus longue, 27 ms | **Non.** À rouvrir si une lecture dépasse 100 ms sur un vrai profil. |
+| **REV6-10** | Sept couplages de BPM-Astra ([Tome 8, § 1.3](socle/Tome8-DOCUMENTATION-CHUB-APPLICATIONS-ET-EVOLUTIONS.md)) | Toujours là ; aucun ne gêne tant qu'il n'y a qu'une application de ce niveau | **Non.** À rouvrir le jour où une deuxième application s'inscrit. |
+
+---
+
 ## Journal des décisions tranchées
 
 | Date | ID | Décision | Justification / Impact sur le tout |

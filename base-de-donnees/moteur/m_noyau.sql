@@ -72,13 +72,6 @@ LANGUAGE sql STABLE AS $$
     WHERE m.table_name = p_table AND m.object_id = p_id AND p_champ = ANY(coalesce(m.null_fields, '{}'::text[]))
   ) $$;
 
--- Dernière commande ayant modifié `(p_table, p_id)` d'après `M_objet_meta`.
-CREATE OR REPLACE FUNCTION "M_FUNC_derniere_commande"(p_table text, p_id text) RETURNS text
-LANGUAGE sql STABLE AS $$
-  SELECT m."lastChange" ->> 'command'
-  FROM "M_objet_meta" m
-  WHERE m.table_name = p_table AND m.object_id = p_id $$;
-
 -- ===================================================================================================================
 -- B. Versions O(1) (M_versions) et triggers statement-level
 -- ===================================================================================================================
@@ -229,12 +222,6 @@ BEGIN
   END LOOP;
   RETURN regexp_replace(v_sql, '\{[^}]+\}', 'NULL::numeric', 'g');
 END $$;
-
--- Formule en vigueur appliquée à des expressions SQL puis arrondie.
-CREATE OR REPLACE FUNCTION "M_FUNC_formule_arrondie"(p_cle text, p_noms text[], p_expressions text[])
-RETURNS text LANGUAGE sql STABLE AS $$
-  SELECT '"M_FUNC_arrondi"(' || "M_FUNC_formule_appliquee"(p_cle, p_noms, p_expressions) || ', '
-         || coalesce("M_FUNC_formule_decimales"(p_cle)::text, 'NULL') || ')' $$;
 
 -- Évalue un calcul à formule sur des valeurs nommées, résultat arrondi comme le site.
 CREATE OR REPLACE FUNCTION "M_FUNC_calcul"(p_cle text, p_noms text[], p_valeurs numeric[]) RETURNS numeric
@@ -688,12 +675,6 @@ LANGUAGE sql AS $$
   ON CONFLICT (procedure, user_id) DO UPDATE
     SET parametres = EXCLUDED.parametres, "empreinteEntrees" = EXCLUDED."empreinteEntrees", "entreesLe" = EXCLUDED."entreesLe",
         "empreinteResultat" = EXCLUDED."empreinteResultat", "resultatLe" = EXCLUDED."resultatLe", lignes = EXCLUDED.lignes $$;
-
-CREATE OR REPLACE PROCEDURE "M_PROC_journaliser"(nom text, profil text, mode text, params text, empreinte text, issue text,
-                                                 duree numeric, nb integer)
-LANGUAGE sql AS $$
-  INSERT INTO "M_lancements" (procedure, user_id, mode, parametres, empreinte, issue, "dureeMs", lignes)
-  VALUES (nom, profil, mode, params, empreinte, issue, duree, nb) $$;
 
 -- Nettoyage périodique du cache : journal M_lancements et lignes orphelines (profils absents de SY_users).
 CREATE OR REPLACE PROCEDURE "M_PROC_nettoyer_cache"(retention_jours integer DEFAULT 30,
@@ -1159,11 +1140,6 @@ LANGUAGE sql STABLE AS $$
     SELECT 1 FROM "M_snapshots" s
     WHERE s.user_id = p_profil AND s.scope = p_scope AND s.entity_id = p_entity_id
   ) $$;
-
-CREATE OR REPLACE FUNCTION "M_FUNC_instantane_id"(p_profil text, p_scope text, p_entity_id text) RETURNS text
-LANGUAGE sql STABLE AS $$
-  SELECT s.id FROM "M_snapshots" s
-  WHERE s.user_id = p_profil AND s.scope = p_scope AND s.entity_id = p_entity_id $$;
 
 CREATE OR REPLACE FUNCTION "M_FUNC_instantane_lignes"(
   p_profil text, p_scope text, p_entity_id text, p_kind text)

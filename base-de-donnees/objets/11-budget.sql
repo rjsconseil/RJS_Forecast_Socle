@@ -46,7 +46,7 @@ CREATE OR REPLACE FUNCTION "FUNC_MB_statut_echeance"(
 RETURNS text LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $$
   SELECT CASE WHEN regle THEN 'settled'
               WHEN dans_periode_close THEN 'unrealized'
-              WHEN date_prevue < jour THEN 'late'
+              WHEN "FUNC_MB_echeance_depassee"(date_prevue, jour) THEN 'late'
               WHEN date_prevue = jour THEN 'due'
               ELSE 'pending' END $$;
 

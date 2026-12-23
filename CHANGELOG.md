@@ -3,6 +3,14 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Socle — Revue du SQL, du moteur et des modules — 23 décembre 2026
+
+- Lecture protégée : quand plus de profils sont lus en même temps que le cache n'en garde, aucune lecture n'est refusée. Avant, 7 lectures sur 8 l'étaient (cache de 2, 8 lecteurs). Une écriture sur tout le site est protégée de la même façon.
+- Mémoire bornée : 64 profils gardés au plus par défaut, au lieu de 2 000 (2,5 à 4 Mo chacun). La vue complète ne retient plus un profil sorti du cache.
+- Mise à jour de la base : l'installateur calcule les statistiques des tables rechargées. Avant, tous les calculs d'un profil de 800 mouvements prenaient 572 ms au lieu de 188 ms après une mise à jour, tant que PostgreSQL ne l'avait pas fait lui-même.
+- SQL retiré : trois index déjà couverts par un autre et cinq fonctions ou procédures que rien n'appelait. Deux conditions recopiées passent par leur filtre standard. Les 39 lectures rendent les mêmes valeurs ([relevés](docs/releves/lot-6-sql-2026-12-23.md)).
+- Décisions écrites, y compris ce qui ne change pas : [registre](docs/REGISTRE-DECISIONS-ARCHITECTURE.md), section F.
+
 ## Socle — Mise en page des Tâches et des Projets de la vie — 23 décembre 2026
 
 - Tableaux par statut : sur grand écran, quatre colonnes de même largeur, chacune à la hauteur de ses cartes. Sur un écran plus étroit, une colonne vide reste réduite à son titre.

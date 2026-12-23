@@ -69,7 +69,7 @@ CALL "M_PROC_declarer_traitement"(
     ),
     g AS (
       SELECT (@somme(patrimoine.ciblesDesObjectifs | montant => coalesce(o."targetTodayCents", 0)))::bigint AS cibles
-      FROM "PT_life_goals" o WHERE o.user_id = $1 AND NOT coalesce(o.removed, false)
+      FROM "PT_life_goals" o WHERE o.user_id = $1 AND "FUNC_PT_objectif_visible"(o.removed)
     )
     SELECT p.vie, p.nb, p.somme, d.solde, d.nb, d.non_realise, g.cibles
     FROM p CROSS JOIN d CROSS JOIN g

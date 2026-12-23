@@ -156,7 +156,6 @@ CREATE TABLE "M_snapshots" (
   payload jsonb NOT NULL DEFAULT '{}'::jsonb,
   UNIQUE (user_id, scope, entity_id)
 );
-CREATE INDEX "M_snapshots_user_scope" ON "M_snapshots" (user_id, scope);
 CREATE TABLE "M_snapshot_items" (
   snapshot_id text NOT NULL REFERENCES "M_snapshots"(id) ON DELETE CASCADE,
   user_id text NOT NULL,

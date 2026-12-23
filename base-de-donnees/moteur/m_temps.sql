@@ -8,14 +8,6 @@ LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $$ SELECT (jour - interval '3 years')::d
 CREATE OR REPLACE FUNCTION "M_FUNC_fenetre_fin"(jour date) RETURNS date
 LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $$ SELECT (jour + interval '3 years')::date $$;
 
-CREATE OR REPLACE FUNCTION "M_FUNC_moyenne_mensuelle"(montant bigint, cadence text) RETURNS bigint
-LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $$
-  SELECT CASE WHEN montant IS NULL THEN NULL
-              WHEN cadence = 'daily'   THEN floor(montant::numeric * 365 / 12 + 0.5)::bigint
-              WHEN cadence = 'weekly'  THEN floor(montant::numeric * 52 / 12 + 0.5)::bigint
-              WHEN cadence = 'yearly'  THEN floor(montant::numeric / 12 + 0.5)::bigint
-              ELSE montant END $$;
-
 -- Générateur O(1) d'occurrences dans [debut, min(fin, jusqua)] pour cadences daily / weekly / monthly / yearly.
 CREATE OR REPLACE FUNCTION "M_FUNC_occurrences"(premiere date, cadence text, fin date, debut date, jusqua date)
 RETURNS SETOF date LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $$

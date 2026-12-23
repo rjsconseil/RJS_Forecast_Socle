@@ -340,7 +340,7 @@ test('sgbd · schéma installé, table PARAM_colonnes, zéro DDL, champ non inst
     const { rows: idxs } = await check.query(`SELECT indexname FROM pg_indexes WHERE schemaname = current_schema() AND tablename = 'SY_credentials'`);
     const idxNames = new Set(idxs.map((r) => r.indexname));
     assert.ok(idxNames.has('SY_credentials_login'), 'index unique login créé à l’ouverture');
-    assert.ok(idxNames.has('SY_credentials_userId'), 'index userId créé à l’ouverture');
+    assert.ok(idxNames.has('SY_credentials_user'), 'recherche par user servie par l’index (user_id, ord) de la table');
 
     // 2. PARAM_colonnes contient les colonnes déclarées (pas seulement les commentaires)
     const { rows: meta } = await check.query(`SELECT field_key, column_type FROM \"M_colonnes\" WHERE table_name = 'SY_credentials'`);
