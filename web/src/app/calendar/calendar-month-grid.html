@@ -1,0 +1,150 @@
+<!-- Grille de la semaine ou du mois : une case par jour, ses repères et son aperçu. -->
+<p class="calendar-scroll-hint">
+  {{ 'libelle.site.calendar.faites-defiler-la-grille-horizontalement' | texte }}
+</p>
+<div
+  class="calendar-grid-scroll"
+  [class.is-week]="cal.period.view() === 'week'"
+  role="region"
+  [attr.aria-label]="'Jours de ' + cal.period.name() + ', défilement horizontal'"
+  tabindex="0"
+  (scroll)="cal.peeks.reposition()"
+>
+  <div class="calendar-grid-content">
+    <div class="calendar-weekdays" aria-hidden="true">
+      @for (weekday of weekdays; track $index) {
+        <span>{{ cal.period.view() === 'week' ? weekday : weekday.slice(0, 1) }}</span>
+      }
+    </div>
+    <div class="calendar-grid" [class.is-week]="cal.period.view() === 'week'">
+      @for (day of cal.period.days(); track day; let di = $index) {
+        @let dayEvents = cal.reading.eventsOf(day);
+        @let shown =
+          cal.period.view() === 'week' ? dayEvents : dayEvents.slice(0, cal.choices.perCell());
+        <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -- épingler l'aperçu du jour à la souris ; au clavier, le jour s'ouvre au focus de ses boutons -->
+        <section
+          class="calendar-day"
+          [style.--cal-i]="di"
+          [attr.data-day]="day"
+          [class.has-events]="dayEvents.length > 0"
+          [class.has-attention]="cal.reading.hasAttention(dayEvents)"
+          [class.has-progress]="cal.reading.hasProgress(dayEvents)"
+          [class.is-lit]="cal.highlights.isDayHighlighted(day)"
+          [class.outside-month]="cal.period.view() === 'month' && day.slice(0, 7) !== cal.period.month()"
+          [class.selected-day]="day === cal.period.selectedDay()"
+          [class.is-peek-pinned]="cal.peeks.month.pinnedMonthDay() === day"
+          [class.today]="day === cal.period.today"
+          (click)="cal.peeks.month.toggleMonthPeekPin(day, $event)"
+          (pointerenter)="cal.peeks.month.enterMonthDay(day, $event)"
+          (pointermove)="cal.peeks.month.orientMonthPeek(day, $event)"
+          (pointerleave)="cal.peeks.month.leaveMonthDay(day)"
+          (focusin)="cal.peeks.month.focusMonthDay(day, $event)"
+          (focusout)="cal.peeks.month.clearMonthDayFocus($event)"
+          (dragover)="cal.planner.allowDrop($event)"
+          (drop)="cal.planner.drop($event, day)"
+        >
+          <div class="calendar-day-head">
+            <button
+              class="calendar-day-number"
+              type="button"
+              [attr.aria-label]="
+                'Voir le ' +
+                cal.reading.date(day) +
+                (dayEvents.length ? ' · ' + dayEvents.length + ' repères' : '')
+              "
+              [attr.aria-pressed]="day === cal.period.selectedDay()"
+              [attr.aria-expanded]="day === cal.peeks.month.visibleMonthDay() && dayEvents.length > 0"
+              [attr.aria-disabled]="!dayEvents.length ? 'true' : null"
+              [attr.tabindex]="!dayEvents.length ? -1 : null"
+              (click)="!dayEvents.length || cal.period.selectDay(day)"
+              (keydown)="cal.onDayKeydown($event, day)"
+            >
+              {{ day.slice(-2) }}
+            </button>
+            @if (cal.reading.dayAmount(dayEvents); as total) {
+              <span class="calendar-day-total" [attr.data-sign]="total.sign">{{
+                total.text
+              }}</span>
+            }
+            @if (dayEvents.length > shown.length) {
+              <button
+                type="button"
+                class="calendar-more calendar-day-more"
+                [attr.aria-expanded]="cal.peeks.month.expandedDay() === day"
+                [attr.aria-label]="
+                  'Voir les ' + dayEvents.length + ' repères du ' + cal.reading.date(day)
+                "
+                (click)="cal.peeks.month.toggleDayExpansion(day, $event)"
+              >
+                +{{ dayEvents.length - shown.length }}
+              </button>
+            }
+          </div>
+          @for (event of shown; track event.key) {
+            <button
+              type="button"
+              class="calendar-event"
+              [animate.leave]="cal.appearance.fxLeave()"
+              [attr.data-kind]="cal.reading.marker(event)"
+              [attr.data-tone]="cal.reading.element(event)?.tone"
+              [style.--event-tone]="cal.reading.tone(cal.reading.element(event)?.tone)"
+              [attr.aria-pressed]="cal.highlights.isPinned(event.key)"
+              [class.completed]="event.done"
+              [class.is-linked]="cal.highlights.isHighlighted(event.key)"
+              [class.is-pinned]="cal.highlights.isPinned(event.key)"
+              [class.is-movable]="!!event.reschedule"
+              [attr.draggable]="!!event.reschedule && !cal.busy()"
+              (dragstart)="cal.planner.drag($event, event)"
+              (dragend)="cal.planner.dragged = null"
+              [title]="
+                event.title +
+                ' · ' +
+                (cal.reading.element(event)?.label ?? '') +
+                ' — clic : garder en évidence, double-clic : ouvrir'
+              "
+              (pointerenter)="cal.highlights.hover(event.key)"
+              (pointerleave)="cal.highlights.hovered.set(null)"
+              (focus)="cal.highlights.hover(event.key)"
+              (blur)="cal.highlights.hovered.set(null)"
+              (click)="cal.highlights.toggle(event.key)"
+              (dblclick)="cal.open.emit(event)"
+            >
+              <span aria-hidden="true">{{ cal.reading.symbol(event) }}</span>
+              <span class="calendar-event-title">{{ event.title }}</span>
+              @if (cal.choices.format().layout !== 'pastille') {
+                @for (field of cal.choices.eventFields(); track field) {
+                  @switch (field) {
+                    @case ('amount') { @if (event.amountCents !== null) { <small class="calendar-amount" [attr.data-direction]="event.direction">{{ cal.reading.amount(event) }}</small> } }
+                    @case ('type') { <small class="cal-event-type">{{ cal.reading.element(event)?.label }}</small> }
+                    @case ('status') { @if (event.statusLabel) { <small class="cal-event-status">{{ event.statusLabel }}</small> } }
+                    @case ('group') { @if (event.groupLabel) { <small class="cal-event-group">{{ event.groupLabel }}</small> } }
+                  }
+                }
+              }
+            </button>
+          }
+          @if (dayEvents.length && cal.peeks.month.visibleMonthDay() === day) {
+            <div
+              rjsTopLayer
+              class="calendar-day-peek" [animate.leave]="cal.appearance.fxLeave()"
+              [class.is-expanded]="cal.peeks.month.expandedDay() === day"
+              role="region"
+              [attr.aria-label]="'Repères du ' + cal.reading.date(day)"
+              (pointerenter)="cal.peeks.month.cancelMonthPeekClose()"
+              (pointerleave)="cal.peeks.month.scheduleMonthPeekClose(day)"
+              (keydown.escape)="cal.peeks.release()"
+              [style.left.px]="cal.peeks.month.monthPeekPosition().x"
+              [style.top.px]="cal.peeks.month.monthPeekPosition().top"
+              [style.max-height.px]="cal.peeks.month.monthPeekPosition().maxHeight"
+              [style.min-height.px]="
+                cal.peeks.month.pinnedMonthDay() === day ? cal.peeks.month.monthPeekPosition().bridgeHeight : null
+              "
+            >
+              <rjs-calendar-day-peek [day]="day" [events]="dayEvents" [expanded]="cal.peeks.month.expandedDay() === day" [year]="false" />
+            </div>
+          }
+        </section>
+      }
+    </div>
+  </div>
+</div>

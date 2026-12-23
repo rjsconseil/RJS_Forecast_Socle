@@ -4,6 +4,7 @@ import { ActivatedRoute } from '@angular/router';
 import { texteDuSite } from '../../../core/rjsf-texte/textes';
 import { injectPageWorkspace } from '../../../plan/page-workspace';
 import { newRequestKey, toApiError } from '../../../core/api.service';
+import { creerDerniereLecture } from '../../../platform/tampon';
 import { COLUMNS, PRIORITY_LABEL, type TaskStatus } from '../../../core/models';
 import { percentText } from '../../../core/format';
 import {
@@ -197,7 +198,7 @@ export class BpmProjectsController {
     return groups;
   });
   private readonly bpmRefresh = inject(BpmRefresh);
-  private loadSequence = 0;
+  private readonly lire = creerDerniereLecture();
 
   constructor() {
     // Rechargement temps réel (SSE / BpmRefresh) sans double lecture au montage (REV-05).
@@ -211,18 +212,13 @@ export class BpmProjectsController {
     this.load();
   }
 
-  async load() {
-    const sequence = ++this.loadSequence;
+  load() {
     this.error.set(null);
-    try {
-      const next = await this.bpm.projectsOverview();
-      if (sequence !== this.loadSequence) return;
-      this.data.set(next);
-    } catch (err) {
-      if (sequence === this.loadSequence) this.error.set(toApiError(err).message);
-    } finally {
-      if (sequence === this.loadSequence) this.loading.set(false);
-    }
+    return this.lire(() => this.bpm.projectsOverview(), {
+      recu: (projets) => this.data.set(projets),
+      echec: (err) => this.error.set(toApiError(err).message),
+      fin: () => this.loading.set(false),
+    });
   }
 
   private matchesAttention(p: BpmProjectCard): boolean {

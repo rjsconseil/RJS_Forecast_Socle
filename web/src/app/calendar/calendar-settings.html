@@ -1,0 +1,42 @@
+<!-- Volet « Sources et affichage » du calendrier : partie du module, identique pour chaque calendrier et chaque page. -->
+@if (cal.settings.available()) {
+  @if (cal.presentation() === 'sources') {
+    <!-- Page dédiée aux réglages : le même panneau, ouvert, sans grille. -->
+    <div class="calendar-360-settings-page" [id]="cal.settings.anchor">
+      <rjs-calendar-personalization />
+    </div>
+  } @else {
+    <details
+      #settings
+      class="calendar-360-timeline calendar-360-settings"
+      [id]="cal.settings.anchor"
+      [open]="cal.settings.open()"
+      (toggle)="cal.settings.open.set(settings.open)"
+    >
+      <summary>
+        <span class="calendar-360-timeline-copy">
+          <strong>{{ 'libelle.commun.sources-et-affichage' | texte }}</strong>
+          <small>{{ 'libelle.site.calendar.sources-branchees-format-daffichage-et-b' | texte }}</small>
+        </span>
+        @if (cal.compact()) {
+          <span class="calendar-settings-period">{{ 'libelle.site.calendar.du' | texte: { debut: cal.reading.date(cal.period.range().start), fin: cal.reading.date(cal.period.range().end) } }}</span>
+          <span class="calendar-settings-event-count">{{ cal.reading.periodEvents().length }} {{ cal.reading.periodEvents().length === 1 ? 'événement' : 'événements' }}</span>
+        }
+        <span class="calendar-360-timeline-controls">
+          @if (!cal.compact()) { <span class="calendar-360-timeline-count">{{ 'libelle.site.calendar.evenements-affiches' | texte: { nombre: cal.reading.periodEvents().length } }}</span> }
+          <span class="calendar-360-timeline-closed">{{ 'libelle.commun.afficher' | texte }}</span>
+          <span class="calendar-360-timeline-open">{{ 'libelle.site.calendar.masquer' | texte }}</span>
+          <span class="calendar-360-timeline-chevron" aria-hidden="true"></span>
+        </span>
+      </summary>
+      <div class="calendar-360-timeline-body calendar-360-settings-body">
+        <rjs-calendar-personalization />
+      </div>
+    </details>
+  }
+} @else if (cal.compact()) {
+  <div class="calendar-settings-readonly">
+    <span class="calendar-settings-period">{{ 'libelle.site.calendar.du' | texte: { debut: cal.reading.date(cal.period.range().start), fin: cal.reading.date(cal.period.range().end) } }}</span>
+    <span class="calendar-settings-event-count">{{ cal.reading.periodEvents().length }} {{ cal.reading.periodEvents().length === 1 ? 'événement' : 'événements' }}</span>
+  </div>
+}

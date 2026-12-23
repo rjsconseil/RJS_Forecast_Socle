@@ -1,0 +1,77 @@
+@if (page.writes.shareFlow(); as sf) {
+  <section
+    class="bpm-overrun"
+    id="project-share-flow"
+    tabindex="-1"
+    aria-live="polite"
+    [attr.aria-label]="'libelle.projets.fiche.part-de-tache-a-accorder' | texte"
+  >
+    <p><strong>{{ 'libelle.projets.fiche.part-de-tache-insuffisante' | texte }}</strong> · {{ sf.label }}</p>
+    <p>{{ sf.message }}</p>
+    @if (sf.gap.grantOverrunCents) {
+      <p class="bpm-note">
+        {{ 'libelle.projets.fiche.lenveloppe-na-que' | texte }} {{ sf.gap.availableCents | cents }} {{ 'libelle.projets.fiche.a-repartir-vous-decidez-aussi-pour-le-pr' | texte }} {{ sf.gap.grantOverrunCents | cents }} {{ 'libelle.projets.fiche.sont-autorises-en-depassement-dans-le-me' | texte }}
+      </p>
+    }
+    <div class="bpm-actions">
+      <button
+        type="button"
+        class="btn btn-primary"
+        [disabled]="page.busy()"
+        (click)="page.writes.grantShareFlow()"
+      >
+        {{ page.act.grantShare(sf.gap.neededCents, sf.gap.taskTitle) + page.act.andSettle }}
+      </button>
+      <button
+        type="button"
+        class="btn btn-secondary"
+        [disabled]="page.busy()"
+        (click)="page.writes.shareFlow.set(null)"
+      >
+        {{ 'libelle.commun.annuler' | texte }}
+      </button>
+    </div>
+  </section>
+}
+@if (page.writes.flow(); as f) {
+  <section
+    class="bpm-overrun"
+    id="project-overrun-flow"
+    tabindex="-1"
+    aria-live="polite"
+    [attr.aria-label]="'libelle.projets.fiche.autorisation-du-budget-du-projet-de-vie' | texte"
+  >
+    <p><strong>{{ 'libelle.projets.fiche.budget-du-projet-depasse' | texte }}</strong> · {{ f.label }}</p>
+    <p>{{ f.message }}</p>
+    @if (!f.request) {
+      <div class="bpm-actions">
+        <button
+          type="button"
+          class="btn btn-primary"
+          [disabled]="page.busy()"
+          (click)="page.writes.authorizeFlow()"
+        >
+          {{ page.act.authorize(f.refusal.overrunCents) + page.act.andSave }}
+        </button>
+        <button
+          type="button"
+          class="btn btn-secondary"
+          [disabled]="page.busy()"
+          (click)="page.writes.requestAuthorization()"
+        >
+          {{ page.act.requestOnly }}
+        </button>
+        <button
+          type="button"
+          class="btn btn-secondary"
+          [disabled]="page.busy()"
+          (click)="page.writes.flow.set(null)"
+        >
+          {{ 'libelle.commun.annuler' | texte }}
+        </button>
+      </div>
+    } @else {
+      <bpm-overrun-request [overrun]="f.request" [busy]="page.busy()" (decide)="page.writes.decideFlow($event)" />
+    }
+  </section>
+}

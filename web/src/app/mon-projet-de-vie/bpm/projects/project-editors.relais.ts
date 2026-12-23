@@ -1,8 +1,8 @@
-import { DestroyRef, Injectable, inject, signal } from '@angular/core';
+import { DestroyRef, Injectable, inject } from '@angular/core';
 import { BpmApi, BpmDrafts } from '../../../platform/connexion';
 import type { BpmTaskCard, DraftHandle, FundingSource } from '../../../platform/connexion';
 import { Api, newRequestKey } from '../../../core/api.service';
-import { traduireErreurTampon } from '../../../platform/tampon';
+import { creerEcriture } from '../../../platform/tampon';
 import { texteDuSite } from '../../../core/rjsf-texte/textes';
 import type { CoreProject, Priority, TaskStatus } from '../../../core/models';
 import { parseAmount } from '../../../core/format';
@@ -41,8 +41,9 @@ export class BpmProjectEditorRelais {
 
   draft?: DraftHandle;
   requestKey = newRequestKey();
-  readonly busy = signal(false);
-  readonly error = signal('');
+  private readonly ecriture = creerEcriture('', (e) => e.messageUtilisateur);
+  readonly busy = this.ecriture.enCours;
+  readonly error = this.ecriture.erreur;
 
   connectDraft(target: object, p: CoreProject | null): DraftHandle {
     const holder = target as Record<string, unknown>;
@@ -69,17 +70,15 @@ export class BpmProjectEditorRelais {
     if (this.busy()) return null;
     const amount = parseAmount(form.amount);
     if (amount === 'invalid' || (amount !== null && amount < 0)) {
-      this.error.set(texteDuSite('libelle.bpm.project-editors.indiquez-un-budget-positif-ou-nul'));
+      this.ecriture.signaler(texteDuSite('libelle.bpm.project-editors.indiquez-un-budget-positif-ou-nul'));
       return null;
     }
     const rate = parseAmount(form.hourlyRate);
     if (rate === 'invalid' || (rate !== null && rate <= 0)) {
-      this.error.set(texteDuSite('libelle.bpm.project-editors.indiquez-un-taux-horaire-positif-en'));
+      this.ecriture.signaler(texteDuSite('libelle.bpm.project-editors.indiquez-un-taux-horaire-positif-en'));
       return null;
     }
-    this.busy.set(true);
-    this.error.set('');
-    try {
+    return this.ecriture.lancer(async () => {
       const input = {
         title: form.title.trim(),
         description: form.description,
@@ -103,12 +102,7 @@ export class BpmProjectEditorRelais {
       }
       this.draft?.clear();
       return { projectId, title: input.title };
-    } catch (err) {
-      this.error.set(traduireErreurTampon(err).messageUtilisateur);
-      return null;
-    } finally {
-      this.busy.set(false);
-    }
+    });
   }
 }
 
@@ -134,8 +128,9 @@ export class BpmTaskEditorRelais {
 
   draft?: DraftHandle;
   requestKey = newRequestKey();
-  readonly busy = signal(false);
-  readonly error = signal('');
+  private readonly ecriture = creerEcriture('', (e) => e.messageUtilisateur);
+  readonly busy = this.ecriture.enCours;
+  readonly error = this.ecriture.erreur;
 
   connectDraft(target: object, task: BpmTaskCard | null, defaultProjectId: string): DraftHandle {
     const holder = target as Record<string, unknown>;
@@ -156,10 +151,7 @@ export class BpmTaskEditorRelais {
   }
 
   async save(form: TaskEditorForm, task: BpmTaskCard | null, defaultProjectId: string): Promise<string | null> {
-    if (this.busy()) return null;
-    this.busy.set(true);
-    this.error.set('');
-    try {
+    return this.ecriture.lancer(async () => {
       const input = {
         title: form.title.trim(),
         description: form.description,
@@ -180,11 +172,6 @@ export class BpmTaskEditorRelais {
         });
       this.draft?.clear();
       return `Tâche « ${input.title} » enregistrée${!t && !form.projectId ? ' ; vous pourrez la rattacher à un projet plus tard' : ''}.`;
-    } catch (err) {
-      this.error.set(traduireErreurTampon(err).messageUtilisateur);
-      return null;
-    } finally {
-      this.busy.set(false);
-    }
+    });
   }
 }

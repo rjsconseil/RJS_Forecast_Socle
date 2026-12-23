@@ -34,7 +34,7 @@ La Zone Tampon (`web/src/app/platform/tampon/`) est l'isolateur qui rend possibl
 - **En sortie (`S6 → S4`)** : elle reçoit uniquement une `CollecteUtilisateur` (Classe `2`), calcule l'empreinte idempotente, injecte la Classe `3` (`requestKey`, `expectedRevision(s)`, `x-interface`, `x-client-id`), protège contre le double-clic et convertit toute erreur serveur en diagnostic neutre.
 - **En entrée (`S4 → S6`)** : elle retient toutes les métadonnées techniques de Classe `4` (`4a` identités/révisions, `4b` cibles sémantiques converties en callbacks de navigation, `4c` capacités/verrous traduits en `DirectivesNeutres`, `4d` versions SSE, `4e` paramètres d'affichage, `4f` alertes et erreurs) afin que les écrans ne manipulent que la Classe `1` (`VueUtilisateur`).
 
-Aujourd'hui, ces primitives normées (`creerRelaisEcran`, `creerRelaisAction`, `creerRelaisNavigation`, `traduireErreurTampon`, `champsVisibles`) sont prêtes et testées, mais adoptées de bout en bout par seulement 4 relais dans *Mon projet de vie*, tandis que les autres relais et *BPM-Astra* restent sur le modèle hybride antérieur.
+Aujourd'hui, ces primitives normées (`creerRelaisEcran`, `creerRelaisAction`, `creerRelaisNavigation`, `traduireErreurTampon`, `champsVisibles`) sont prêtes et testées, mais adoptées de bout en bout par 4 relais dans *Mon projet de vie*. Les gestes plus simples passent par `creerEcriture` (une écriture à la fois, son attente et son erreur) et `creerDerniereLecture` (une réponse dépassée est ignorée), employées par 10 relais et contrôleurs. Les autres relais et *BPM-Astra* restent sur le modèle hybride antérieur.
 
 ---
 

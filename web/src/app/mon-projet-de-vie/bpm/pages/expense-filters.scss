@@ -1,0 +1,26 @@
+.expense-filters {
+  display: grid;
+  grid-template-columns: repeat(
+    auto-fit,
+    minmax(min(var(--part-100), var(--dim-220)), var(--fr-1))
+  );
+  gap: var(--ecart-16);
+}
+.expense-filters {
+  padding: var(--ecart-20);
+  border: var(--trait-1) solid var(--card-border);
+  border-radius: var(--card-radius);
+  background: var(--raised-surface);
+}
+.expense-filters label {
+  display: grid;
+  gap: var(--ecart-8);
+}
+.expense-search {
+  grid-column: 1 / -1;
+}
+.expense-filters button {
+  justify-self: start;
+  align-self: end;
+}
+.expense-direction { display: grid; gap: var(--ecart-8); align-content: start; }

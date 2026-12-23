@@ -1,0 +1,127 @@
+<!-- Commandes du calendrier (regroupement, vue, période), quand la page hôte ne les porte pas, et résumé des sources. -->
+<div class="calendar-control-row">
+  @if (!cal.externalTools()) {
+    <div class="calendar-options">
+      <select
+        class="calendar-date-filter"
+        [attr.aria-label]="'libelle.site.calendar.regroupement-affiche' | texte"
+        [ngModel]="cal.choices.group()"
+        (ngModelChange)="cal.choices.selectGroup($event)"
+      >
+        <option value="all">{{ 'libelle.site.calendar.tous-les-regroupements' | texte }}</option>
+        @for (g of cal.choices.groups(); track g.key) {
+          <option [value]="g.key">{{ g.label }}</option>
+        }
+      </select>
+      <label class="calendar-completed-control">
+        <input
+          type="checkbox"
+          [disabled]="!cal.choices.controlAllowed('completed')"
+          [attr.aria-label]="'libelle.site.calendar.afficher-les-elements-termines' | texte"
+          [ngModel]="cal.choices.includeDone()"
+          (ngModelChange)="cal.choices.setIncludeDone($event)"
+        />
+        <span>{{ 'libelle.site.calendar.termines-inclus' | texte }}</span>
+        <span class="calendar-help">
+          <button
+            type="button"
+            class="calendar-help-trigger"
+            [attr.aria-label]="'libelle.site.calendar.aide-afficher-les-elements-termines' | texte"
+            aria-describedby="calendar-completed-help"
+          >
+            {{ 'libelle.site.calendar.i' | texte }}
+          </button>
+          <span id="calendar-completed-help" class="calendar-help-tooltip" role="tooltip"
+            >{{ 'libelle.site.calendar.afficher-les-elements-termines-ou-regles' | texte }}</span
+          >
+        </span>
+      </label>
+    </div>
+    <div class="calendar-toolbar">
+      <div class="calendar-period-control">
+        <div class="calendar-view-switch" role="group" [attr.aria-label]="'libelle.commun.vue-du-calendrier' | texte">
+          <button
+            type="button"
+            [attr.aria-pressed]="cal.period.view() === 'year'"
+            [attr.aria-label]="'libelle.site.calendar.vue-annuelle' | texte"
+            [title]="'libelle.commun.annee' | texte"
+            (click)="cal.period.setView('year')"
+          >
+            {{ 'libelle.site.calendar.annee' | texte }}
+          </button>
+          <button
+            type="button"
+            [attr.aria-pressed]="cal.period.view() === 'month'"
+            [attr.aria-label]="'libelle.site.calendar.vue-mensuelle' | texte"
+            [title]="'libelle.commun.mois' | texte"
+            (click)="cal.period.setView('month')"
+          >
+            {{ 'libelle.site.calendar.mois' | texte }}
+          </button>
+          <button
+            type="button"
+            [attr.aria-pressed]="cal.period.view() === 'week'"
+            [attr.aria-label]="'libelle.site.calendar.vue-hebdomadaire' | texte"
+            [title]="'libelle.commun.semaine' | texte"
+            (click)="cal.period.setView('week')"
+          >
+            {{ 'libelle.site.calendar.semaine' | texte }}
+          </button>
+        </div>
+        <div
+          class="calendar-paging"
+          [attr.aria-label]="'Changer la période : ' + cal.period.name()"
+        >
+          <button
+            class="btn btn-secondary"
+            type="button"
+            [attr.aria-label]="cal.period.previousLabel()"
+            (click)="cal.period.move(-1)"
+          >
+            ←
+          </button>
+          <h2 aria-live="polite" class="visually-hidden" [title]="cal.period.name()">
+            {{ cal.period.name() }}
+          </h2>
+          <button
+            class="btn btn-secondary"
+            type="button"
+            [attr.aria-label]="cal.period.nextLabel()"
+            (click)="cal.period.move(1)"
+          >
+            →
+          </button>
+        </div>
+        <div class="calendar-actions">
+          <button class="btn btn-secondary" type="button" (click)="cal.period.selectDay(cal.period.today)">
+            {{ 'libelle.commun.aujourdhui' | texte }}
+          </button>
+          <span class="calendar-month-picker">
+            <button
+              class="btn btn-secondary calendar-month-trigger"
+              type="button"
+              [attr.aria-label]="'Choisir un mois : ' + cal.period.monthButtonLabel()"
+              (click)="openMonthPicker(monthPicker)"
+            >
+              {{ cal.period.monthButtonLabel() }}
+            </button>
+            <input
+              #monthPicker
+              class="calendar-month-input"
+              type="month"
+              tabindex="-1"
+              aria-hidden="true"
+              [ngModel]="cal.period.month()"
+              (ngModelChange)="cal.period.chooseMonth($event)"
+            />
+          </span>
+        </div>
+      </div>
+    </div>
+  }
+  @if (cal.showSourceSummary()) {
+      <p class="cal-source-summary" role="status">
+        {{ 'libelle.site.calendar.sources' | texte: { visibles: cal.choices.visibleSourceCount(), total: cal.choices.elements().length } }}
+        {{ 'libelle.site.calendar.evenements-affiches' | texte: { nombre: cal.reading.periodEvents().length } }}
+      </p>
+  }

@@ -1,0 +1,63 @@
+// Dépenses et gains d’une tâche ou du projet : une ligne par échéance.
+:host {
+  display: block;
+}
+.task-charge-list {
+  display: grid;
+  gap: 12px;
+  margin-top: 14px;
+}
+.task-charge {
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  display: grid;
+  gap: 10px;
+}
+.task-charge-heading {
+  display: grid;
+  gap: 8px;
+  font-size: 13px;
+}
+.task-charge dl {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+.task-charge dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 12px;
+}
+.task-charge dt,
+.task-charge small {
+  color: var(--muted);
+}
+.task-charge dd {
+  margin: 0;
+  font-weight: 600;
+}
+.task-charge form {
+  display: grid;
+  gap: 10px;
+}
+.task-charge label {
+  display: grid;
+  gap: 6px;
+}
+.task-charge input {
+  width: 100%;
+  min-width: 0;
+}
+/* Dépenses dans la fenêtre : une ligne par échéance (libellé, montants, action). */
+.task-charge-heading .text-link {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: left;
+  line-height: 1.4;
+}
+.task-charge dd {
+  white-space: nowrap;
+}
+.task-charge > .bpm-note { grid-column: 2 / -1; margin: 0; }

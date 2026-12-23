@@ -3,6 +3,12 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Socle — Écrans de Mon projet de vie en morceaux courts — 23 décembre 2026
+
+- La fiche projet, le calendrier, Mouvements, Tâches et le budget type sont découpés en composants et en classes d'état. Plus aucun fichier de Mon projet de vie ni du calendrier commun ne dépasse 400 lignes, tests compris (jusqu'à 829 avant), et `npm run controle:mpv` n'admet plus d'exception. Les pages affichées sont identiques.
+- Zone tampon : `creerEcriture` (une écriture à la fois, son attente et son erreur) et `creerDerniereLecture` (une réponse dépassée est ignorée) remplacent le même code répété dans dix relais et contrôleurs.
+- L'archive BPM-Astra ne change pas. Son calendrier est le calendrier commun, donc découpé lui aussi, à l'identique.
+
 ## Socle — Mon projet de vie sans code inutilisé — 23 décembre 2026
 
 - Mon projet de vie garde seulement ce qu'il affiche : 16 fichiers, 46 fonctions ou membres et 146 règles de style hérités de la copie de BPM-Astra et jamais employés sont retirés. Trois textes qu’aucun écran n’affichait plus partent avec eux. Les pages affichées sont identiques. L'archive BPM-Astra ne change pas.

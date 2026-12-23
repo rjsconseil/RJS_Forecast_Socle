@@ -4,6 +4,7 @@ import { texteDuSite } from '../../../core/rjsf-texte/textes';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import { RecetteContext, toApiError } from '../../../core/api.service';
+import { creerDerniereLecture } from '../../../platform/tampon';
 import { BpmApi, BpmLifeManagement, BpmPageContext, BpmRefresh } from '../../bpm/contrat-interface/connexion';
 import { cycleReadingText, BpmActBudgetType, BpmPageFocus, BpmPageResult } from '../../bpm/contrat-interface/budget';
 
@@ -22,7 +23,7 @@ export abstract class MpvBudgetController {
   private readonly refresh = inject(BpmRefresh);
   private readonly context = inject(RecetteContext);
   protected readonly budgetType = viewChild(BpmActBudgetType);
-  private sequence = 0;
+  private readonly lire = creerDerniereLecture();
   private readingOwner = this.context.userId();
 
   /** Période consultée (`?period=AAAA-MM`) ; absente = période en cours. */
@@ -80,18 +81,15 @@ export abstract class MpvBudgetController {
     });
   });
 
-  async load() {
-    const sequence = ++this.sequence;
+  load() {
     this.loading.set(true);
-    try {
-      const data = await this.bpm.lifeManagement(this.period());
-      if (sequence !== this.sequence) return;
-      this.data.set(data);
-      this.error.set('');
-    } catch (err) {
-      if (sequence === this.sequence) this.error.set(toApiError(err).message);
-    } finally {
-      if (sequence === this.sequence) this.loading.set(false);
-    }
+    return this.lire(() => this.bpm.lifeManagement(this.period()), {
+      recu: (data) => {
+        this.data.set(data);
+        this.error.set('');
+      },
+      echec: (err) => this.error.set(toApiError(err).message),
+      fin: () => this.loading.set(false),
+    });
   }
 }

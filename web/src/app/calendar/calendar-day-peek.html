@@ -1,0 +1,150 @@
+<!-- Aperçu d'une journée au survol : indicateurs paramétrés, puis repères et leurs entrées de survol. -->
+<div class="calendar-day-peek-head">
+  <strong>{{ cal.reading.date(day()) }}</strong>
+  @if (cal.peeks.isPinned(day(), year())) {
+    <span>{{ 'libelle.site.calendar.fixe' | texte }}</span>
+  }
+  <span>{{ events().length }} {{ events().length === 1 ? 'repère' : 'repères' }}</span>
+</div>
+@if (cal.choices.indicators().length) {
+  <div
+    class="calendar-day-peek-stats"
+    [attr.aria-label]="'libelle.site.calendar.bilan-de-la-journee' | texte"
+    [style.grid-template-columns]="
+      'repeat(' + cal.choices.indicators().length + ', minmax(0, 1fr))'
+    "
+  >
+    @for (stat of cal.reading.statsOf(events()); track stat.key) {
+      <button
+        type="button"
+        [attr.aria-label]="stat.aria"
+        [attr.aria-expanded]="cal.peeks.activeDay() === day() && cal.peeks.activeStat() === stat.key"
+        [class.is-detail-active]="
+          cal.peeks.activeDay() === day() && cal.peeks.activeStat() === stat.key
+        "
+        (pointerenter)="cal.peeks.openDetails($event, day(), stat.key)"
+        (pointerleave)="cal.peeks.closeDetails()"
+        (focus)="cal.peeks.openDetails($event, day(), stat.key)"
+        (blur)="cal.peeks.closeDetails()"
+        (click)="cal.peeks.openDetails($event, day(), stat.key)"
+      >
+        <span>{{ stat.label }}</span>
+        @for (line of stat.lines; track $index) {
+          <strong
+            [class.is-alert]="line.tone === 'alert'"
+            [class.is-success]="line.tone === 'success'"
+            [class.is-zero]="line.tone === 'zero'"
+            >{{ line.text }}</strong
+          >
+        }
+      </button>
+    }
+  </div>
+}
+@if (cal.peeks.activeDay() === day() && cal.peeks.activeStat(); as stat) {
+  @let rows = cal.reading.statRows(events(), stat);
+  <aside
+    rjsTopLayer
+    class="calendar-peek-details"
+    [style.left.px]="cal.peeks.detailsPosition().left"
+    [style.top.px]="cal.peeks.detailsPosition().top"
+    [style.max-height.px]="cal.peeks.detailsPosition().maxHeight"
+    [attr.aria-label]="cal.reading.statLabel(stat) + ' du ' + cal.reading.date(day())"
+  >
+    <h4 class="calendar-peek-details-title">{{ cal.reading.statLabel(stat) }}</h4>
+    <div class="calendar-peek-details-content">
+      @for (row of rows.slice(0, 8); track $index) {
+        <p>
+          <strong>{{ row.label }}</strong> {{ row.title }}
+        </p>
+      } @empty {
+        <p>{{ 'libelle.site.calendar.aucun-element-pour-cette-rubrique' | texte }}</p>
+      }
+      @if (rows.length > 8) {
+        <p>{{ 'libelle.site.calendar.autres-reperes' | texte: { nombre: rows.length - 8 } }}</p>
+      }
+    </div>
+  </aside>
+}
+<div class="calendar-day-peek-list">
+  @for (
+    event of events().slice(0, expanded() ? events().length : cal.reading.perPeek());
+    track event.key
+  ) {
+    <article
+      class="calendar-peek-card"
+      [attr.data-kind]="cal.reading.marker(event)"
+      [style.--event-tone]="cal.reading.tone(cal.reading.element(event)?.tone)"
+      [class.completed]="event.done"
+      [class.is-linked]="cal.highlights.isHighlighted(event.key)"
+      [class.is-pinned]="cal.highlights.isPinned(event.key)"
+      [attr.draggable]="!!event.reschedule && !cal.busy()"
+      (dragstart)="cal.planner.drag($event, event)"
+      (dragend)="cal.planner.dragged = null"
+      (pointerenter)="cal.highlights.hover(event.key)"
+      (pointerleave)="cal.highlights.hovered.set(null)"
+    >
+      <header class="calendar-peek-card-head">
+        <button
+          type="button"
+          class="calendar-peek-card-pin"
+          [attr.aria-pressed]="cal.highlights.isPinned(event.key)"
+          [attr.aria-label]="
+            (cal.highlights.isPinned(event.key)
+              ? 'Ne plus mettre en évidence '
+              : 'Mettre en évidence ') + event.title
+          "
+          (click)="cal.peeks.toggleHighlight(event, $event, year())"
+        >
+          <span aria-hidden="true">{{ cal.reading.symbol(event) }}</span>
+        </button>
+        <button
+          type="button"
+          class="calendar-peek-card-title"
+          [title]="event.target || event.link ? 'Ouvrir ' + event.title : event.title"
+          [disabled]="!(event.target || event.link)"
+          (click)="cal.open.emit(event)"
+        >
+          {{ event.title }}
+        </button>
+        @if (event.amountCents !== null) {
+          <span class="calendar-amount" [attr.data-direction]="event.direction">{{
+            cal.reading.amount(event)
+          }}</span>
+        }
+      </header>
+      <p class="calendar-peek-card-kind">
+        <span>{{ cal.reading.element(event)?.label }}</span>
+        @if (event.urgent === 'overdue') {
+          <span class="calendar-urgency" data-urgency="overdue">{{ 'libelle.site.calendar.en-retard' | texte }}</span>
+        } @else if (event.urgent === 'soon') {
+          <span class="calendar-urgency" data-urgency="soon">{{ 'libelle.site.calendar.bientot' | texte }}</span>
+        }
+      </p>
+      @if (event.details.length) {
+        <dl class="calendar-peek-card-details">
+          @for (d of event.details; track $index) {
+            <div>
+              <dt>{{ d.label }}</dt>
+              <dd>{{ d.value }}</dd>
+            </div>
+          }
+        </dl>
+      }
+    </article>
+  }
+  @if (events().length > cal.reading.perPeek()) {
+    <button
+      type="button"
+      class="calendar-more calendar-peek-more"
+      [attr.aria-expanded]="expanded()"
+      (click)="cal.peeks.toggleExpansion(day(), year())"
+    >
+      @if (expanded()) {
+        {{ 'libelle.site.calendar.reduire' | texte }}
+      } @else {
+        {{ 'libelle.site.calendar.autres' | texte: { nombre: events().length - cal.reading.perPeek() } }}
+      }
+    </button>
+  }
+</div>

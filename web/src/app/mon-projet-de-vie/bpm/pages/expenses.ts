@@ -13,8 +13,9 @@ import { BpmLineDetail } from '../ui/line-detail';
 import { BpmPageFrame } from '../ui/page-frame';
 import { BpmQuickSettle } from '../ui/quick-settle';
 import { BpmState } from '../ui/state';
+import { BpmExpenseFilters } from './expense-filters';
+import { BpmExpenseSynthesis } from './expense-synthesis';
 import { BpmExpensesController } from './expenses.controller';
-import { inputValue, detailsOpen } from '../../../shared/dom-events';
 
 /**
  * Dépenses / Mouvements de la période : Présentation pure composée avec `BpmExpensesController` (Zone Tampon).
@@ -22,13 +23,12 @@ import { inputValue, detailsOpen } from '../../../shared/dom-events';
 @Component({
   selector: 'bpm-page-expenses',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TextePipe, FigureLabelPipe, BpmAmount, BpmQuickSettle, FormsModule, BpmRouterLink, BpmPageFrame, BpmState, BpmLineDetail, BpmEntryFlow, BpmCapGauge, BpmCapDialog, SignedCentsPipe, CentsPipe, ShortDatePipe],
+  imports: [TextePipe, FigureLabelPipe, BpmAmount, BpmQuickSettle, FormsModule, BpmRouterLink, BpmPageFrame, BpmState, BpmLineDetail, BpmEntryFlow, BpmCapGauge, BpmCapDialog, BpmExpenseFilters, BpmExpenseSynthesis, SignedCentsPipe, CentsPipe, ShortDatePipe],
   providers: [BpmPageContext, BpmExpensesController],
-  styleUrls: ['../ref-styles/bpm-pages.scss', '../ref-styles/bpm-money.scss', '../ref-styles/bpm-expenses.page.scss', './bpm-money-page.scss', './vision-workspace.scss'],
+  styleUrls: ['../ref-styles/bpm-pages.scss', '../ref-styles/bpm-money.scss', '../ref-styles/bpm-expenses.page.scss', '../ref-styles/bpm-expenses-list.scss', './bpm-money-page.scss', './vision-workspace.scss'],
   templateUrl: './expenses.html',
   styles: `
     :host { display: block; }
-    .expense-direction { display: grid; gap: var(--ecart-8); align-content: start; }
     .expense-active-filters { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ecart-6); margin: var(--ecart-8) 0 0; }
     .expense-active-filters .chip { display: inline-flex; align-items: center; gap: 4px; }
     .expense-active-filters .x { border: 0; background: none; padding: 0 0 0 4px; cursor: pointer; font: inherit; color: inherit; min-height: 0; }
@@ -49,8 +49,6 @@ import { inputValue, detailsOpen } from '../../../shared/dom-events';
   `,
 })
 export class BpmExpensesPage {
-  protected readonly inputValue = inputValue;
-  protected readonly detailsOpen = detailsOpen;
   readonly quickCap = input(false);
   readonly capsQuery = input<Record<string, string | null> | null>(null);
   readonly centerVolet = input<((ref: string) => Record<string, string | null>) | null>(null);

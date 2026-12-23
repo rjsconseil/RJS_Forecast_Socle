@@ -1,0 +1,530 @@
+// Généré par scripts/styles-extract.mjs à partir des feuilles de l'hôte : ne pas modifier à la main.
+// Règles de calendar-skin.scss, calendar-skin-views.scss, calendar-skin-compact.scss, calendar-skin-design.scss, calendar-skin-effects.scss qui peuvent s'appliquer à calendar.component.html.
+/* ---- calendar-skin.scss ---- */
+@charset "UTF-8";
+/*
+ * Présentation canonique du calendrier (la même pour chaque calendrier), une feuille par rôle. L'ordre compte :
+ * chaque feuille complète la précédente.
+ *   tokens           les réglages : largeur de l'agenda, arrondi, proportions du carré, ombres, fondus
+ *   base             commandes, grille et agenda
+ *   relief           ombres, fondus, survol, cases sans repère
+ *   square           le carré commun au mois et à l'année
+ *   variants         les étapes Agenda et Sources : une seule surface de travail, la liste à sa hauteur
+ */
+/*
+ * Réglages du calendrier. Tout ce qui se règle est ici : changer une valeur suffit, les feuilles
+ * `_square` (forme) et `_relief` (ombres, fondus) la lisent. Une page peut aussi redéfinir une variable
+ * sur `rjs-calendar` pour sa propre présentation.
+ */
+:host {
+  /* Forme : la bande de l'agenda à droite, l'arrondi des deux cartes. */
+  --cal-agenda-width: 240px;
+  --cal-radius: 20px;
+  /* Le carré se lit sur un module de 1/7 de côté. L'habillage s'en partage un : en-tête, initiales, légende
+     (0,44 + 0,28 + 0,28 = 1 module). Les six autres modules sont les six semaines : une case est carrée. */
+  --cal-head-share: calc(0.44 / 7);
+  --cal-weekdays-share: calc(0.28 / 7);
+  --cal-legend-share: calc(0.28 / 7);
+  /* Relief : teinte des ombres. */
+  --cal-shade: color-mix(in srgb, var(--app-accent) 55%, #10131c);
+  /* Trois forces d'ombre, de la plus légère à la plus marquée ; l'ombre portée des cartes les combine. */
+  --cal-shadow-soft: color-mix(in srgb, var(--cal-shade) 12%, transparent);
+  --cal-shadow-mid: color-mix(in srgb, var(--cal-shade) 40%, transparent);
+  --cal-shadow-strong: color-mix(in srgb, var(--cal-shade) 58%, transparent);
+  --cal-lift:
+    0 1px 2px var(--cal-shadow-soft),
+    0 14px 30px -14px var(--cal-shadow-mid),
+    0 36px 70px -36px var(--cal-shadow-mid);
+  /* Voile de fin de semaine. */
+  --cal-weekend: color-mix(in srgb, var(--app-accent) 4%, transparent);
+  /* Fondus : apparition d'un jour, d'un mois de l'année, d'un aperçu ; estompe des jours voisins et vides. */
+  --cal-fade-day: 240ms;
+  --cal-fade-month: 320ms;
+  --cal-fade-peek: 160ms;
+  --cal-outside-opacity: 0.5;
+  --cal-idle-tint: 7%;
+}
+
+/* Variante de présentation exclusivement activée pour calendrier.budgetPatrimoine. */
+:host .calendar.is-360.is-canonical .calendar-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(230px, 280px);
+  align-items: start;
+  gap: 16px;
+}
+:host .calendar.is-360.is-canonical .calendar-right-rail {
+  display: contents;
+}
+:host .calendar.is-360.is-canonical .calendar-month-wrap {
+  grid-column: 1;
+  grid-row: 2;
+  min-width: 0;
+  max-width: 100%;
+  display: flex;
+  flex-direction: column;
+  aspect-ratio: 1;
+  min-height: 700px;
+}
+:host .calendar.is-360.is-canonical .calendar-grid-head,
+:host .calendar.is-360.is-canonical .calendar-legend {
+  flex: 0 0 auto;
+}
+:host .calendar.is-360.is-canonical .calendar-frame {
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: 0;
+  width: 100%;
+  aspect-ratio: auto;
+  overflow: hidden;
+}
+:host .calendar.is-360.is-canonical .calendar-frame[data-view=year] {
+  overflow-x: auto;
+}
+:host .calendar.is-360.is-canonical .calendar-frame[data-view=year] :is(.calendar-year-day, .calendar-year-empty-day, .calendar-year-outside-day) {
+  min-height: 0;
+  height: auto;
+}
+:host .calendar.is-360.is-canonical .calendar-grid-shortcut {
+  grid-column: 1/-1;
+}
+
+/*
+ * Relief du calendrier : ombres portées, fondus d'apparition, réponse au survol, cases sans repère.
+ * Aucune transformation ni masque sur le cadre : l'aperçu d'une journée s'y place en position fixe.
+ */
+@keyframes cal-fade {
+  from {
+    opacity: 0;
+  }
+}
+:host .calendar.is-360.is-canonical {
+  /* ---------- relief : le calendrier et son agenda sont deux cartes posées sur la page ---------- */
+}
+:host .calendar.is-360.is-canonical .calendar-month-wrap {
+  border: 1px solid color-mix(in srgb, var(--app-accent) 16%, var(--outline));
+  border-radius: var(--cal-radius);
+  box-shadow: var(--cal-lift);
+  background: var(--raised-surface);
+}
+:host .calendar.is-360.is-canonical .calendar-month-wrap {
+  padding: 0;
+}
+:host .calendar.is-360.is-canonical .calendar-grid-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 10px 18px;
+  border: 0;
+  border-radius: calc(var(--cal-radius) - 1px) calc(var(--cal-radius) - 1px) 0 0;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--app-accent) 11%, var(--raised-surface)), var(--raised-surface));
+}
+:host .calendar.is-360.is-canonical .calendar-grid-head h3 {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 750;
+  letter-spacing: -0.01em;
+}
+:host .calendar.is-360.is-canonical .calendar-grid-head span {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+:host .calendar.is-360.is-canonical .calendar-frame {
+  border-width: 1px 0;
+  border-radius: 0;
+}
+:host .calendar.is-360.is-canonical .calendar-legend-inset {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 14px;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 0 0 calc(var(--cal-radius) - 1px) calc(var(--cal-radius) - 1px);
+  background: linear-gradient(0deg, color-mix(in srgb, var(--app-accent) 7%, var(--raised-surface)), var(--raised-surface));
+  font-size: 11px;
+  white-space: nowrap;
+}
+:host .calendar.is-360.is-canonical .calendar-legend-inset span {
+  flex: none;
+}
+:host .calendar.is-360.is-canonical .calendar-legend-inset span:last-child {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--muted);
+  text-align: right;
+  text-overflow: ellipsis;
+}
+:host .calendar.is-360.is-canonical {
+  /* ---------- mois : initiales en relief, cases qui répondent au survol, jours voisins estompés ---------- */
+}
+:host .calendar.is-360.is-canonical {
+  /* Samedi et dimanche : un voile léger distingue la fin de semaine. */
+}
+:host .calendar.is-360.is-canonical {
+  /* ---------- cases sans repère : inactives, en retrait, sans réponse au survol ---------- */
+}
+:host .calendar.is-360.is-canonical {
+  /* Aujourd'hui garde son repère, même sans rien à afficher. */
+}
+:host .calendar.is-360.is-canonical {
+  /* ---------- année : douze cartes qui apparaissent rangée après rangée ---------- */
+}
+:host .calendar.is-360.is-canonical {
+  /* Rangée après rangée : le deuxième puis le troisième quadrimestre suivent le premier. */
+}
+:host .calendar.is-360.is-canonical {
+  /* ---------- aperçu d'une journée et agenda ---------- */
+}
+:host .calendar.is-360.is-canonical {
+  /* Le bas de la liste s'estompe : elle se prolonge sous le bord de la carte. */
+}
+
+/*
+ * Carré du calendrier. Mois et année occupent le même carré : son côté ne dépend ni de la vue ni du
+ * mois affiché. Il prend toute la largeur de la page, moins la bande de l'agenda à droite.
+ * Les proportions viennent de `_tokens` : un module (1/7 du côté) d'habillage, six modules de semaines.
+ * En vue année, le même corps range douze mois en 4 × 3, chacun avec ses cases carrées.
+ */
+:host .calendar.is-360.is-canonical {
+  /* ---------- le carré : même côté pour le mois et pour l'année ---------- */
+}
+@media (min-width: 701px) {
+  :host .calendar.is-360.is-canonical .calendar-layout {
+    /* Toute la largeur de la page : l'agenda garde une bande de 240 px, le calendrier prend le reste. */
+    grid-template-columns: minmax(0, 1fr) var(--cal-agenda-width);
+  }
+  :host .calendar.is-360.is-canonical .calendar-month-wrap {
+    width: 100%;
+    min-height: 0;
+    aspect-ratio: 1;
+  }
+  :host .calendar.is-360.is-canonical .calendar-grid-head {
+    flex: 0 0 calc(var(--cal-head-share) * 100%);
+    min-height: 0;
+  }
+  :host .calendar.is-360.is-canonical .calendar-legend-inset {
+    flex: 0 0 calc(var(--cal-legend-share) * 100%);
+    min-height: 0;
+  }
+  :host .calendar.is-360.is-canonical {
+    /* L'année garde la hauteur d'initiales du mois pour son en-tête de grille : douze mois, mêmes cases. */
+  }
+  :host .calendar.is-360.is-canonical .calendar-frame[data-view=year] {
+    overflow: hidden;
+  }
+  :host .calendar.is-360.is-canonical {
+    /* Cases carrées : la grille des jours garde 7 × 6, calée en bas de sa carte sous le nom du mois. */
+  }
+  :host .calendar.is-360.is-canonical .calendar-frame[data-view=year] :is(.calendar-year-weekdays, .calendar-year-days) {
+    gap: 1px;
+  }
+}
+
+/* Une seule surface de travail pour les étapes Agenda et Sources. */
+:host .calendar.is-360.is-specialized-calendar .calendar-layout,
+:host .calendar.is-360.is-specialized-calendar .calendar-layout.is-year,
+:host .calendar.is-360.is-specialized-calendar .calendar-layout.is-week {
+  display: block;
+  width: 100%;
+}
+:host .calendar.is-360.is-specialized-calendar .calendar-right-rail {
+  position: static;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  width: 100%;
+  max-width: none;
+}
+
+/* ---- calendar-skin-views.scss ---- */
+@charset "UTF-8";
+/*
+ * Vues et formats du calendrier, pour chaque calendrier : disposition des événements selon le format choisi,
+ * et vue semaine qui montre tous les événements. Même chaîne que la présentation canonique, sans astuce.
+ */
+:host .calendar.is-360.is-canonical .calendar-layout.is-week {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto;
+  grid-auto-rows: auto;
+}
+:host .calendar.is-360.is-canonical .calendar-layout.is-week .calendar-month-wrap {
+  grid-row: 1;
+  height: auto;
+  min-height: 0;
+  aspect-ratio: auto;
+}
+:host .calendar.is-360.is-canonical .calendar-layout.is-week ::ng-deep .calendar-360-content {
+  grid-row: 3;
+}
+:host .calendar.is-360.is-canonical .calendar-layout.is-week .calendar-frame {
+  flex: none;
+  height: auto;
+}
+:host .calendar.is-360.is-canonical .calendar-layout.is-week .calendar-month-wrap {
+  overflow-x: visible;
+}
+
+/* ---- calendar-skin-compact.scss ---- */
+@charset "UTF-8";
+/*
+ * Présentation resserrée du calendrier (entrée `compact` du module), demandée par une page hôte qui porte déjà
+ * titre et commandes. Elle complète la présentation canonique (même chaîne de sélecteurs, une classe de plus) :
+ * aucune astuce de priorité, et l'hôte ne règle que des jetons publics (--host-*, --frame-pad-*, --tile-pad-*).
+ * Le contenu projeté par la page (`.calendar-360-content`) est placé dans la grille du module.
+ */
+:host .calendar.is-360.is-canonical.is-compact-host .calendar-layout {
+  grid-row: auto;
+}
+:host .calendar.is-360.is-canonical.is-compact-host .calendar-feedback {
+  grid-row: auto;
+}
+:host .calendar.is-360.is-canonical.is-compact-host:not(.is-specialized-calendar) .calendar-layout:not(.is-week) {
+  grid-template-columns: minmax(0, 1fr) var(--cal-agenda-width, 240px);
+}
+:host .calendar.is-360.is-canonical.is-compact-host:not(.is-specialized-calendar) .calendar-grid-head {
+  display: none;
+}
+:host .calendar.is-360.is-canonical.is-compact-host:not(.is-specialized-calendar) .calendar-month-wrap {
+  grid-row: 1;
+}
+:host .calendar.is-360.is-canonical.is-compact-host:not(.is-specialized-calendar) ::ng-deep .calendar-360-content {
+  grid-row: 2;
+}
+:host .calendar.is-360.is-canonical.is-compact-host:not(.is-specialized-calendar) .calendar-legend-inset {
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  padding: 6px 12px;
+  white-space: normal;
+}
+:host .calendar.is-360.is-canonical.is-compact-host:not(.is-specialized-calendar) .calendar-legend-inset > .calendar-legend-hint {
+  flex: 1 1 100%;
+  overflow: visible;
+  text-align: start;
+}
+@container calendar-compact (max-width: 740px) {
+  :host .calendar.is-360.is-canonical.is-compact-host:not(.is-specialized-calendar) .calendar-layout.is-week {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  :host .calendar.is-360.is-canonical.is-compact-host:not(.is-specialized-calendar) .calendar-layout.is-week ::ng-deep .calendar-360-content {
+    grid-row: 3;
+  }
+}
+:host .calendar.is-360.is-canonical.is-compact-host:not(.is-specialized-calendar) .calendar-layout:is(.is-month, .is-year) {
+  --calendar-viewport-reserve: 304px;
+  --calendar-weekdays-height: 28px;
+  grid-template-columns: minmax(0, 1fr) clamp(240px, 20cqi, 312px);
+  gap: 12px;
+}
+@media (max-width: 900px) {
+  :host .calendar.is-360.is-canonical.is-compact-host:not(.is-specialized-calendar) .calendar-layout:is(.is-month, .is-year) {
+    --calendar-viewport-reserve: 358px;
+  }
+}
+:host .calendar.is-360.is-canonical.is-compact-host:not(.is-specialized-calendar) .calendar-layout:is(.is-month, .is-year) .calendar-month-wrap {
+  container: calendar-compact-frame/inline-size;
+  min-height: 0;
+  height: auto;
+  aspect-ratio: auto;
+  padding: 6px 8px;
+}
+:host .calendar.is-360.is-canonical.is-compact-host:not(.is-specialized-calendar) .calendar-layout:is(.is-month, .is-year) .calendar-frame {
+  --calendar-weeks-height: min(calc(100cqi * 6 / 7), max(288px, calc(100dvh - var(--calendar-viewport-reserve))));
+  flex: 0 0 auto;
+  height: calc(var(--calendar-weeks-height) + var(--calendar-weekdays-height) + 2px);
+  aspect-ratio: auto;
+  padding: 0;
+}
+@container calendar-compact (max-width: 555px) {
+  :host .calendar.is-360.is-canonical.is-compact-host:not(.is-specialized-calendar) .calendar-layout:is(.is-month, .is-year) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  :host .calendar.is-360.is-canonical.is-compact-host:not(.is-specialized-calendar) .calendar-layout:is(.is-month, .is-year) ::ng-deep .calendar-360-content {
+    grid-row: 3;
+  }
+}
+:host .calendar.is-360.is-canonical.is-compact-host .calendar-frame {
+  padding: var(--frame-pad-y, 14px) var(--frame-pad-x, 18px);
+}
+:host .calendar.is-360.is-canonical.is-compact-host .calendar-month-wrap {
+  padding: var(--tile-pad-y, 10px) var(--tile-pad-x, 14px);
+}
+
+/* ---- calendar-skin-design.scss ---- */
+@charset "UTF-8";
+/*
+ * Peau de DESIGN du calendrier : elle lit les jetons d'un design (`presentation/calendar-design.ts`,
+ * variables `--cal-d-*`) et ne s'applique qu'à un design autre que « standard ». Le design standard
+ * garde donc l'apparence d'origine, intacte. Aucune règle de mouvement ici : les effets ont leur peau.
+ *
+ * Un jeton absent prend une valeur de repli neutre, proche de l'apparence d'origine.
+ * Couleurs d'état : rouge = dépassement ou négatif, vert = gain ou positif, bleu = situation standard.
+ * Elles ne servent qu'à dire un état ; le reste du design n'emploie que leurs variantes (accent, traits).
+ */
+:host .calendar.is-360.is-canonical[data-cal-design]:not([data-cal-design=standard]) {
+  --cal-state-negative: var(--cal-d-state-negative, #b63248);
+  --cal-state-positive: var(--cal-d-state-positive, #087657);
+  --cal-state-neutral: var(--cal-d-state-neutral, #2563eb);
+  font-family: var(--cal-d-font, inherit);
+  color: var(--cal-d-text, inherit);
+}
+:host .calendar.is-360.is-canonical[data-cal-design]:not([data-cal-design=standard]) .calendar-month-wrap {
+  background: var(--cal-d-surface, var(--white));
+  border: 1px solid var(--cal-d-line, var(--palette-ardoise-17-a14));
+  border-radius: var(--cal-d-radius, 20px);
+  box-shadow: var(--cal-d-shadow, none);
+  backdrop-filter: var(--cal-d-backdrop, none);
+  color: var(--cal-d-text, inherit);
+}
+:host .calendar.is-360.is-canonical[data-cal-design]:not([data-cal-design=standard]) :is(.calendar-month-wrap, .calendar-agenda) {
+  position: relative;
+  border-color: transparent;
+  background: var(--cal-d-surface, var(--white)) padding-box, var(--cal-d-frame, var(--cal-d-line, var(--palette-ardoise-17-a14))) border-box;
+}
+:host .calendar.is-360.is-canonical[data-cal-design]:not([data-cal-design=standard]) :is(.calendar-month-wrap, .calendar-agenda)::before {
+  content: "";
+  position: absolute;
+  inset: -1px 18px auto;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--cal-d-topline, none);
+  pointer-events: none;
+  z-index: 2;
+}
+:host .calendar.is-360.is-canonical[data-cal-design]:not([data-cal-design=standard]) .calendar-grid-head {
+  background: var(--cal-d-surface-head, transparent);
+  color: var(--cal-d-text, inherit);
+}
+:host .calendar.is-360.is-canonical[data-cal-design]:not([data-cal-design=standard]) .calendar-grid-head {
+  border-radius: calc(var(--cal-d-radius, 20px) - 1px) calc(var(--cal-d-radius, 20px) - 1px) 0 0;
+}
+:host .calendar.is-360.is-canonical[data-cal-design]:not([data-cal-design=standard]) .calendar-legend-inset {
+  background: transparent;
+  border-top: 1px solid var(--cal-d-grid-line, var(--palette-ardoise-17-a8));
+  color: var(--cal-d-muted, inherit);
+}
+:host .calendar.is-360.is-canonical[data-cal-design]:not([data-cal-design=standard]) :is(.eyebrow, .calendar-agenda-heading p) {
+  color: var(--cal-d-accent, inherit);
+  letter-spacing: 0.08em;
+}
+:host .calendar.is-360.is-canonical[data-cal-design]:not([data-cal-design=standard]) :is(.calendar-amount, .calendar-day-total) {
+  font-family: var(--cal-d-numeric, inherit);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+
+/* ---- calendar-skin-effects.scss ---- */
+@charset "UTF-8";
+/*
+ * Peau des EFFETS D'AFFICHAGE du calendrier : les primitives de mouvement qu'un effet choisit
+ * (`presentation/calendar-effects.ts`), réglées par ses variables `--cal-fx-*`. Elles ne s'appliquent
+ * que si l'effet les nomme : l'effet « standard » garde les fondus courts d'origine (`_relief.scss`).
+ * Aucune couleur ni forme ici : le design a sa peau. Tout s'efface si la personne demande moins
+ * d'animations.
+ *
+ *   data-fx-enter   apparition : fade · fade-up · fade-scale (cascade : --cal-i × --cal-fx-stagger)
+ *   data-fx-leave   disparition : fade · fade-down (classe `cal-fx-leaving`, posée par animate.leave)
+ *   data-fx-hover   survol : lift · glow
+ *   data-fx-period  changement de période : crossfade (classe `is-period-leaving`)
+ */
+@keyframes cal-fx-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes cal-fx-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(var(--cal-fx-distance, 6px));
+  }
+}
+@keyframes cal-fx-fade-scale {
+  from {
+    opacity: 0;
+    transform: scale(0.965);
+  }
+}
+@keyframes cal-fx-out-fade {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes cal-fx-out-down {
+  to {
+    opacity: 0;
+    transform: translateY(var(--cal-fx-distance, 6px));
+  }
+}
+:host .calendar.is-360.is-canonical:is([data-fx-enter=fade], [data-fx-enter=fade-up], [data-fx-enter=fade-scale]) :is(.calendar-frame .calendar-grid > .calendar-day, .calendar-frame[data-view=year] .calendar-year-month, .calendar-agenda-day):not(.cal-fx-leaving) {
+  animation-duration: var(--cal-fx-enter);
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  animation-delay: calc(var(--cal-i, 0) * var(--cal-fx-stagger, 0ms));
+  animation-fill-mode: backwards;
+}
+:host .calendar.is-360.is-canonical:is([data-fx-enter=fade], [data-fx-enter=fade-up], [data-fx-enter=fade-scale]) :is(.calendar-event, .calendar-agenda-item):not(.cal-fx-leaving) {
+  animation-duration: var(--cal-fx-enter);
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  animation-delay: calc((var(--cal-i, 0) + 1) * var(--cal-fx-stagger, 0ms));
+  animation-fill-mode: backwards;
+}
+:host .calendar.is-360.is-canonical[data-fx-enter=fade] :is(.calendar-frame .calendar-grid > .calendar-day, .calendar-frame[data-view=year] .calendar-year-month, .calendar-agenda-day, .calendar-event, .calendar-agenda-item):not(.cal-fx-leaving) {
+  animation-name: cal-fx-fade;
+}
+:host .calendar.is-360.is-canonical[data-fx-enter=fade-up] :is(.calendar-frame .calendar-grid > .calendar-day, .calendar-frame[data-view=year] .calendar-year-month, .calendar-agenda-day, .calendar-event, .calendar-agenda-item):not(.cal-fx-leaving) {
+  animation-name: cal-fx-fade-up;
+}
+:host .calendar.is-360.is-canonical[data-fx-enter=fade-scale] :is(.calendar-frame .calendar-grid > .calendar-day, .calendar-frame[data-view=year] .calendar-year-month, .calendar-agenda-day, .calendar-event, .calendar-agenda-item):not(.cal-fx-leaving) {
+  animation-name: cal-fx-fade-scale;
+}
+:host .calendar.is-360.is-canonical[data-fx-leave=fade] .cal-fx-leaving {
+  animation: cal-fx-out-fade var(--cal-fx-leave) ease-in forwards;
+  pointer-events: none;
+}
+:host .calendar.is-360.is-canonical[data-fx-leave=fade-down] .cal-fx-leaving {
+  animation: cal-fx-out-down var(--cal-fx-leave) ease-in forwards;
+  pointer-events: none;
+}
+:host .calendar.is-360.is-canonical:is([data-fx-hover=lift], [data-fx-hover=glow]) :is(.calendar-event, .calendar-agenda-item) {
+  transition: box-shadow var(--cal-fx-hover) ease, transform var(--cal-fx-hover) ease, background-color var(--cal-fx-hover) ease;
+}
+:host .calendar.is-360.is-canonical[data-fx-hover=lift] :is(.calendar-event, .calendar-agenda-item):is(:hover, :focus-visible) {
+  transform: translateY(-1px);
+  box-shadow: 0 8px 18px -10px color-mix(in srgb, var(--event-tone, var(--indigo-600)) 55%, transparent);
+}
+:host .calendar.is-360.is-canonical[data-fx-hover=glow] :is(.calendar-event, .calendar-agenda-item):is(:hover, :focus-visible) {
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--event-tone, var(--indigo-600)) 45%, transparent), 0 6px 20px -8px color-mix(in srgb, var(--event-tone, var(--indigo-600)) 65%, transparent);
+}
+:host .calendar.is-360.is-canonical[data-fx-period=crossfade] :is(.calendar-frame, .calendar-agenda-list) {
+  transition: opacity var(--cal-fx-enter) ease-out;
+}
+:host .calendar.is-360.is-canonical[data-fx-period=crossfade].is-period-leaving :is(.calendar-frame, .calendar-agenda-list) {
+  opacity: 0;
+  transition: opacity var(--cal-fx-leave) ease-in;
+}
+:host .calendar.is-360.is-canonical.cal-fx-still {
+  --cal-fade-day: 0ms;
+  --cal-fade-month: 0ms;
+  --cal-fade-peek: 0ms;
+}
+:host .calendar.is-360.is-canonical.cal-fx-still * {
+  animation: none !important;
+  transition: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  :host .calendar.is-360.is-canonical[data-fx-enter] *, :host .calendar.is-360.is-canonical[data-fx-leave] *, :host .calendar.is-360.is-canonical[data-fx-hover] *, :host .calendar.is-360.is-canonical[data-fx-period] * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

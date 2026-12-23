@@ -3,7 +3,7 @@ import { cents, eurosAbreges, parseAmount } from '../../../core/format';
 import { BpmApi, BpmRefresh, bpmLoader } from '../../../platform/connexion';
 import type { SetupProfile } from '../../../platform/connexion';
 import { BpmPageContext } from '../../../platform/page-context';
-import { traduireErreurTampon } from '../../../platform/tampon';
+import { creerEcriture } from '../../../platform/tampon';
 import { BPM_GOAL_CREATOR } from '../ui/bpm-page-path';
 import type { PageFocus } from '../../../shared/page-toolbar.component';
 import { seuils } from '../../../core/seuils';
@@ -39,9 +39,10 @@ export class BpmObjectifRelais {
   private readonly saved = computed(() => draftOf(this.profile.data()));
   readonly draft = linkedSignal(() => this.saved());
   readonly dirty = computed(() => JSON.stringify(this.draft()) !== JSON.stringify(this.saved()));
-  readonly busy = signal(false);
+  private readonly ecriture = creerEcriture('', (e) => e.messageUtilisateur);
+  readonly busy = this.ecriture.enCours;
   readonly message = signal('');
-  readonly error = signal('');
+  readonly error = this.ecriture.erreur;
 
   constructor() {
     effect(() => {
@@ -172,18 +173,16 @@ export class BpmObjectifRelais {
 
   reset(): void {
     this.draft.set(this.saved());
-    this.error.set('');
+    this.ecriture.signaler('');
   }
 
   async save(): Promise<void> {
     const p = this.profile.data();
     const v = this.parsed();
     if (!p || this.busy()) return;
-    if (v.invalid) { this.error.set(texteDuSite('libelle.patrimoine.projection.corrigez-les-montants-et-les-pourcentages')); return; }
+    if (v.invalid) { this.ecriture.signaler(texteDuSite('libelle.patrimoine.projection.corrigez-les-montants-et-les-pourcentages')); return; }
     const d = this.draft(), s = this.saved();
-    this.busy.set(true);
-    this.error.set('');
-    try {
+    await this.ecriture.lancer(async () => {
       await this.api.saveCap(p.principal, {
         ...(d.savings !== s.savings && { savingsTarget: v.savings.value }),
         ...(d.wealth !== s.wealth && { objective: v.wealth.value }),
@@ -193,10 +192,6 @@ export class BpmObjectifRelais {
       });
       this.message.set(texteDuSite('libelle.patrimoine.projection.votre-cap-est-enregistre-chaque-cycle'));
       this.refresh.bump();
-    } catch (e) {
-      this.error.set(traduireErreurTampon(e).messageUtilisateur);
-    } finally {
-      this.busy.set(false);
-    }
+    });
   }
 }

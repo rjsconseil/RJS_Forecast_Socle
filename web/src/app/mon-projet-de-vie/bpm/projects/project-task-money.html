@@ -1,0 +1,37 @@
+@let t = task();
+@let tb = t.budget;
+<dl class="task-money">
+  <div>
+    <dt>{{ page.L.share }}</dt>
+    <dd [bpmAmount]="tb?.shareCents" bpmTone="info">
+      @if (page.data()?.budget && !page.data()?.budget?.abandoned) {
+        <!-- La part se décide depuis le chiffre : « À demander » ou le montant ouvrent la fenêtre de part. -->
+        <button type="button" class="task-share-link" [class.is-missing]="tb?.shareCents == null" (click)="page.windows.share.set(t)"
+                [attr.aria-label]="(tb?.shareCents == null ? 'libelle.projets.commun.demander-une-part' : 'libelle.projets.commun.modifier-la-part') | texte: { titre: t.task.title }">{{ tb?.shareCents == null ? page.L.noShare : (tb.shareCents | cents) }}</button>
+      } @else {
+        {{ tb?.shareCents === null ? page.L.noShare : (tb?.shareCents ?? null | cents) }}
+      }
+    </dd>
+  </div>
+  @let spent = page.taskCostMode() === 'time-spent';
+  @let rest = spent ? (tb?.spentCostCents ?? null) : (tb?.remainingCents ?? null);
+  <div class="money-rest" [class.is-danger]="!spent && (tb?.remainingCents ?? 0) < 0">
+    <dt>{{ spent ? page.L.shareSpent : page.L.shareRest }}</dt>
+    <dd [bpmAmount]="rest">
+      @if (spent && rest === null) {
+        <!-- Le taux horaire se définit seulement dans la fenêtre du projet (création ou modification). -->
+        <button type="button" class="money-rest-fix" (click)="page.windows.project.set(true)" [title]="'libelle.projets.fiche.le-taux-horaire-se-definit-dans-modifier' | texte">{{ 'libelle.projets.fiche.taux-horaire-a-fixer' | texte }}</button>
+      } @else {
+        {{ spent ? (rest | cents) : tb?.shareCents == null ? ('libelle.projets.commun.non-attribue' | texte) : rest === null ? ('libelle.projets.commun.temps-a-renseigner' | texte) : (rest | cents) }}
+      }
+    </dd>
+  </div>
+  <div>
+    <dt>{{ page.L.engaged }}</dt>
+    <dd [bpmAmount]="tb?.engagedCents ?? 0" bpmTone="info">{{ tb?.engagedCents ?? 0 | cents }}</dd>
+  </div>
+  <div class="money-paid">
+    <dt>{{ 'libelle.projets.fiche.depenses-nettes-validees' | texte }}</dt>
+    <dd [bpmAmount]="tb?.paidCents ?? 0" bpmFlow="expense">{{ tb?.paidCents ?? 0 | cents }}</dd>
+  </div>
+</dl>

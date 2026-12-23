@@ -13,3 +13,4 @@ export * from './relais-erreur';
 export * from './relais-navigation';
 export * from './relais-ecran';
 export * from './relais-action';
+export * from './relais-simple';

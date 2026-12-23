@@ -18,7 +18,7 @@ module.exports = tseslint.config(
   },
   {
     // Les tests construisent des doublures partielles des services : `any` y reste admis.
-    files: ['src/**/*.spec.ts'],
+    files: ['src/**/*.spec.ts', 'src/**/*.testing.ts'],
     rules: { '@typescript-eslint/no-explicit-any': 'off' },
   },
   {

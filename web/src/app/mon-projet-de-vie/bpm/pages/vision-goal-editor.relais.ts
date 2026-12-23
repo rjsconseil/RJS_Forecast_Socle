@@ -1,7 +1,7 @@
 import { DestroyRef, Injectable, inject, signal } from '@angular/core';
 import { BpmApi, BpmDrafts, BpmRefresh, newRequestKey } from '../../../platform/connexion';
 import type { DraftHandle, GoalType, LifeGoal } from '../../../platform/connexion';
-import { traduireErreurTampon } from '../../../platform/tampon';
+import { creerEcriture } from '../../../platform/tampon';
 import { texteDuSite } from '../../../core/rjsf-texte/textes';
 import { parseAmount } from '../../../core/format';
 
@@ -24,8 +24,10 @@ export class BpmGoalEditorRelais {
   readonly type = signal<GoalType>('achat');
   readonly date = signal('');
   readonly target = signal('');
-  readonly busy = signal(false);
-  readonly error = signal<GoalEditorError | null>(null);
+  private readonly ecriture = creerEcriture<GoalEditorError | null>(null, (e) =>
+    ({ message: e.messageUtilisateur, isConflict: e.conflitVersion, field: e.diagnostic.champ ?? null }));
+  readonly busy = this.ecriture.enCours;
+  readonly error = this.ecriture.erreur;
   private readonly localErr = signal<{ field: string; message: string } | null>(null);
   private requestKey = newRequestKey('goal');
 
@@ -56,10 +58,8 @@ export class BpmGoalEditorRelais {
     if (!this.label().trim()) { this.localErr.set({ field: 'label', message: texteDuSite('libelle.bpm.vision-goal-editor.libelle-obligatoire') }); return null; }
     if (!this.date()) { this.localErr.set({ field: 'date', message: texteDuSite('libelle.bpm.vision-goal-editor.date-obligatoire') }); return null; }
     if (typeof amount !== 'number' || amount <= 0) { this.localErr.set({ field: 'targetToday', message: texteDuSite('libelle.bpm.vision-goal-editor.montant-positif-attendu-en-euros') }); return null; }
-    this.busy.set(true);
-    this.error.set(null);
     const body = { label: this.label().trim(), type: this.type(), date: this.date(), targetToday: amount };
-    try {
+    return this.ecriture.lancer(async () => {
       if (g) {
         await this.bpm.updateGoal(g.id, { ...body, expectedRevision: g.revision });
         this.refresh.bump();
@@ -72,12 +72,6 @@ export class BpmGoalEditorRelais {
       return r.replayed
         ? texteDuSite('libelle.bpm.vision-goal-editor.objectif-libelle-deja-enregistre-demande-rejouee', { libelle: r.goal.label })
         : `Objectif « ${r.goal.label} » ajouté.`;
-    } catch (e) {
-      const t = traduireErreurTampon(e);
-      this.error.set({ message: t.messageUtilisateur, isConflict: t.conflitVersion, field: t.diagnostic.champ ?? null });
-      return null;
-    } finally {
-      this.busy.set(false);
-    }
+    });
   }
 }

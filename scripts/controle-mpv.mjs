@@ -36,7 +36,7 @@ const parcourir = (dossier) => readdirSync(dossier, { recursive: true, withFileT
   .filter((e) => e.isFile()).map((e) => join(e.parentPath, e.name));
 const lire = (() => { const lus = new Map(); return (f) => lus.get(f) ?? (lus.set(f, readFileSync(f, 'utf8')), lus.get(f)); })();
 const court = (f) => relative(mpv, f);
-const estTest = (f) => f.endsWith('.spec.ts') || f.includes('/testing/');
+const estTest = (f) => /\.(spec|testing)\.ts$/.test(f) || f.includes('/testing/');
 const lignesDe = (f) => lire(f).replace(/\n$/, '').split('\n').length;
 const mots = (texte) => texte.match(/[A-Za-z_][\w-]*/g) ?? [];
 
@@ -204,6 +204,6 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   dire('Règles de style sans effet', r.styles.map((d) => `${d.fichier}:${d.ligne} ${d.nom}`));
   dire(`Fichiers de plus de ${LIGNES_MAX} lignes`, r.longs.map((f) => `${f.fichier} : ${f.lignes}`));
   const ecarts = r.inutilises.length + r.sansUsage.length + r.styles.length + r.longs.length;
-  console.log(ecarts ? `✗ ${ecarts} écart(s) dans Mon projet de vie` : `✓ Mon projet de vie : tout est employé, ${Object.keys(PLAFONDS).length || 'aucun'} fichier(s) de plus de ${LIGNES_MAX} lignes`);
+  console.log(ecarts ? `✗ ${ecarts} écart(s) dans Mon projet de vie` : `✓ Mon projet de vie : tout est employé, ${Object.keys(PLAFONDS).length ? `${Object.keys(PLAFONDS).length} fichier(s) encore à` : 'aucun fichier à'} plus de ${LIGNES_MAX} lignes`);
   if (process.argv.includes('--verifier') && ecarts) process.exit(1);
 }

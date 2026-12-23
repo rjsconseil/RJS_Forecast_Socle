@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject, InjectionToken } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { FORMAT_FIELDS, LAYOUTS, LAYOUT_LABELS, describeFormat } from './calendar-formats';
 import type { CalendarComponent } from './calendar.component';
 import { TextePipe } from '../core/textes';
 import { inputValue, inputChecked } from '../shared/dom-events';
@@ -24,5 +25,9 @@ export const CALENDAR = new InjectionToken<CalendarComponent>('Calendrier');
 export class CalendarPersonalization {
   protected readonly inputValue = inputValue;
   protected readonly inputChecked = inputChecked;
+  protected readonly formatFields = FORMAT_FIELDS;
+  protected readonly layouts = LAYOUTS;
+  protected readonly layoutLabels = LAYOUT_LABELS;
+  protected readonly describeFormat = describeFormat;
   protected readonly cal = inject(CALENDAR);
 }

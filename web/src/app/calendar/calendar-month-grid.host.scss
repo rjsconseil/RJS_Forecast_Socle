@@ -1,0 +1,444 @@
+// Généré par scripts/styles-extract.mjs à partir des feuilles de l'hôte : ne pas modifier à la main.
+// Règles de calendar-skin.scss, calendar-skin-views.scss, calendar-skin-compact.scss, calendar-skin-design.scss, calendar-skin-effects.scss qui peuvent s'appliquer à calendar-month-grid.html.
+/* ---- calendar-skin.scss ---- */
+:host-context(.calendar.calendar.is-360.is-canonical) .cal-event-status,
+:host-context(.calendar.calendar.is-360.is-canonical) .cal-event-group {
+  display: block;
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--muted);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+:host-context(.calendar.calendar.is-360.is-canonical) .calendar-event {
+  height: auto;
+  min-height: 0;
+}
+:host-context(.calendar.calendar.is-360.is-canonical .calendar-frame.calendar-frame) .calendar-grid > .calendar-day > .calendar-event {
+  display: grid;
+  grid-template-columns: 8px minmax(0, 1fr);
+  gap: 0 3px;
+  padding: 1px 2px;
+  margin-top: 2px;
+  text-align: left;
+}
+:host-context(.calendar.calendar.is-360.is-canonical .calendar-frame.calendar-frame) .calendar-grid > .calendar-day > .calendar-event > span:first-child {
+  grid-column: 1;
+  grid-row: 1;
+  font-size: 9px;
+  line-height: 11px;
+}
+:host-context(.calendar.calendar.is-360.is-canonical .calendar-frame.calendar-frame) .calendar-grid > .calendar-day > .calendar-event .calendar-event-title {
+  grid-column: 2;
+  grid-row: 1;
+  font-size: 10px;
+  line-height: 1.1;
+}
+:host-context(.calendar.calendar.is-360.is-canonical .calendar-frame.calendar-frame) .calendar-grid > .calendar-day > .calendar-event small {
+  display: block;
+  grid-column: 2;
+  font-size: 10px;
+  line-height: 1.1;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+}
+:host-context(.calendar.calendar.is-360.is-canonical .calendar-frame.calendar-frame) .calendar-grid-scroll {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+:host-context(.calendar.calendar.is-360.is-canonical .calendar-frame.calendar-frame) .calendar-grid-content {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 100%;
+  min-width: 600px;
+}
+:host-context(.calendar.calendar.is-360.is-canonical .calendar-frame.calendar-frame) .calendar-grid {
+  height: auto;
+  width: 100%;
+  min-height: 0;
+  grid-template-rows: repeat(6, minmax(0, 1fr));
+}
+:host-context(.calendar.calendar.is-360.is-canonical .calendar-frame.calendar-frame) .calendar-grid.is-week {
+  grid-template-rows: minmax(0, 1fr);
+}
+:host-context(.calendar.calendar.is-360.is-canonical .calendar-frame.calendar-frame) .calendar-grid > .calendar-day {
+  min-height: 0;
+  padding: 2px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  overscroll-behavior: contain;
+}
+:host-context(.calendar.calendar.is-360.is-canonical) .calendar-day-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0;
+  min-height: 0;
+}
+:host-context(.calendar.calendar.is-360.is-canonical) .calendar-day-head .calendar-day-total {
+  grid-column: 1/-1;
+  grid-row: 2;
+  min-width: 0;
+  width: fit-content;
+  max-width: 100%;
+  padding: 0 2px;
+  font-size: 10px;
+  line-height: 11px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+:host-context(.calendar.calendar.is-360.is-canonical) .calendar-day-head .calendar-day-more {
+  grid-column: 2;
+  grid-row: 1;
+  min-width: 22px;
+  min-height: 22px;
+  padding: 0 2px;
+  font-size: 10px;
+  margin: 0;
+}
+:host-context(.calendar.calendar.is-360.is-canonical) .calendar-day-number {
+  grid-column: 1;
+  grid-row: 1;
+  min-width: 22px;
+  min-height: 22px;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  font-size: 11px;
+}
+@keyframes cal-fade {
+  from {
+    opacity: 0;
+  }
+}
+:host-context(.calendar.calendar.is-360.is-canonical .calendar-frame.calendar-frame) .calendar-weekdays {
+  position: relative;
+  z-index: 1;
+  align-items: center;
+  padding: 0;
+  box-shadow: 0 8px 12px -10px var(--cal-shadow-mid);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+:host-context(.calendar.calendar.is-360.is-canonical .calendar-frame.calendar-frame) .calendar-grid > .calendar-day {
+  position: relative;
+  animation: cal-fade var(--cal-fade-day) ease-out;
+  transition: background-color 180ms ease, box-shadow 180ms ease;
+}
+:host-context(.calendar.calendar.is-360.is-canonical .calendar-frame.calendar-frame) .calendar-grid:not(.is-week) > .calendar-day:is(:nth-child(7n), :nth-child(7n-1)) {
+  background-image: linear-gradient(var(--cal-weekend), var(--cal-weekend));
+}
+:host-context(.calendar.calendar.is-360.is-canonical .calendar-frame.calendar-frame) .calendar-grid > .calendar-day:hover,
+:host-context(.calendar.calendar.is-360.is-canonical .calendar-frame.calendar-frame) .calendar-grid > .calendar-day:focus-within {
+  z-index: 2;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--app-accent) 45%, transparent), 0 10px 22px -12px var(--cal-shadow-strong);
+}
+:host-context(.calendar.calendar.is-360.is-canonical .calendar-frame.calendar-frame) .calendar-grid > .calendar-day.outside-month {
+  background-image: linear-gradient(135deg, color-mix(in srgb, var(--muted) 9%, transparent), transparent 70%);
+}
+:host-context(.calendar.calendar.is-360.is-canonical .calendar-frame.calendar-frame) .calendar-grid > .calendar-day.outside-month > :not(.calendar-day-peek) {
+  opacity: var(--cal-outside-opacity);
+  transition: opacity 180ms ease;
+}
+:host-context(.calendar.calendar.is-360.is-canonical .calendar-frame.calendar-frame) .calendar-grid > .calendar-day.outside-month:is(:hover, :focus-within) > :not(.calendar-day-peek) {
+  opacity: 1;
+}
+:host-context(.calendar.calendar.is-360.is-canonical .calendar-frame.calendar-frame) .calendar-grid > .calendar-day.today {
+  z-index: 1;
+  box-shadow: inset 0 0 0 2px var(--app-accent), 0 0 0 4px color-mix(in srgb, var(--app-accent) 16%, transparent), 0 12px 24px -12px var(--cal-shadow-strong);
+}
+:host-context(.calendar.calendar.is-360.is-canonical .calendar-frame.calendar-frame) .calendar-grid > .calendar-day.today .calendar-day-number {
+  box-shadow: 0 4px 10px -3px color-mix(in srgb, var(--app-accent) 70%, transparent);
+}
+:host-context(.calendar.calendar.is-360.is-canonical .calendar-frame.calendar-frame) .calendar-grid > .calendar-day > .calendar-event {
+  box-shadow: 0 1px 2px var(--cal-shadow-soft);
+  transition: box-shadow 160ms ease, background-color 160ms ease;
+}
+:host-context(.calendar.calendar.is-360.is-canonical .calendar-frame.calendar-frame) .calendar-grid > .calendar-day > .calendar-event:is(:hover, :focus-visible) {
+  box-shadow: 0 8px 16px -8px var(--cal-shadow-strong);
+}
+:host-context(.calendar.calendar.is-360.is-canonical .calendar-frame.calendar-frame) .calendar-grid > .calendar-day:not(.has-events) {
+  background-color: color-mix(in srgb, var(--muted) var(--cal-idle-tint), var(--raised-surface));
+  cursor: default;
+}
+:host-context(.calendar.calendar.is-360.is-canonical .calendar-frame.calendar-frame) .calendar-grid > .calendar-day:not(.has-events):not(.today):is(:hover, :focus-within) {
+  z-index: auto;
+  box-shadow: none;
+}
+:host-context(.calendar.calendar.is-360.is-canonical .calendar-frame.calendar-frame) .calendar-grid > .calendar-day:not(.has-events) .calendar-day-number {
+  background: transparent;
+  box-shadow: none;
+  color: var(--muted);
+  cursor: default;
+  opacity: 0.55;
+}
+:host-context(.calendar.calendar.is-360.is-canonical .calendar-frame.calendar-frame) .calendar-grid > .calendar-day.today:not(.has-events) .calendar-day-number {
+  color: var(--app-accent);
+  opacity: 1;
+}
+:host-context(.calendar.calendar.is-360.is-canonical) .calendar-day-peek {
+  box-shadow: 0 2px 6px var(--cal-shadow-soft), 0 24px 48px -18px var(--cal-shadow-strong);
+  animation: cal-fade var(--cal-fade-peek) ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  :host-context(.calendar.calendar.is-360.is-canonical .calendar-frame.calendar-frame) .calendar-grid > .calendar-day,
+  :host-context(.calendar.calendar.is-360.is-canonical) .calendar-day-peek {
+    animation: none;
+  }
+}
+@media (min-width: 701px) {
+  :host-context(.calendar.calendar.is-360.is-canonical .calendar-frame.calendar-frame[data-view=month]) .calendar-grid-scroll {
+    overflow: hidden;
+  }
+  :host-context(.calendar.calendar.is-360.is-canonical .calendar-frame.calendar-frame[data-view=month]) .calendar-grid-content {
+    min-width: 0;
+    grid-template-rows: calc(var(--cal-weekdays-share) / (1 - var(--cal-head-share) - var(--cal-legend-share)) * 100%) minmax(0, 1fr);
+  }
+}
+
+/* ---- calendar-skin-views.scss ---- */
+:host-context(.calendar.calendar.is-360.is-canonical[data-format-layout=deux-lignes]) .calendar-grid .calendar-event {
+  flex-wrap: wrap;
+  row-gap: 0;
+}
+:host-context(.calendar.calendar.is-360.is-canonical[data-format-layout=deux-lignes]) .calendar-grid .calendar-event > .calendar-event-title {
+  flex: 1 1 calc(100% - 1.4em);
+}
+:host-context(.calendar.calendar.is-360.is-canonical[data-format-layout=deux-lignes]) .calendar-grid .calendar-event > small {
+  white-space: nowrap;
+}
+:host-context(.calendar.calendar.is-360.is-canonical[data-format-layout=pastille]) .calendar-grid .calendar-event {
+  gap: 4px;
+  padding-block: 1px;
+}
+:host-context(.calendar.calendar.is-360.is-canonical[data-format-layout=pastille]) .calendar-grid .calendar-event > .calendar-event-title {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 11.5px;
+}
+:host-context(.calendar.calendar.is-360.is-canonical .calendar-layout.calendar-layout.is-week) .calendar-grid-scroll {
+  flex: none;
+  height: auto;
+}
+:host-context(.calendar.calendar.is-360.is-canonical .calendar-layout.calendar-layout.is-week) .calendar-grid-scroll {
+  overflow-x: visible;
+}
+:host-context(.calendar.calendar.is-360.is-canonical .calendar-layout.calendar-layout.is-week) .calendar-grid-content, :host-context(.calendar.calendar.is-360.is-canonical .calendar-layout.calendar-layout.is-week) .calendar-weekdays, :host-context(.calendar.calendar.is-360.is-canonical .calendar-layout.calendar-layout.is-week) .calendar-grid {
+  min-width: 0;
+}
+:host-context(.calendar.calendar.is-360.is-canonical .calendar-layout.calendar-layout.is-week) .calendar-grid {
+  min-height: 320px;
+  height: auto;
+}
+:host-context(.calendar.calendar.is-360.is-canonical .calendar-layout.calendar-layout.is-week) .calendar-grid > .calendar-day {
+  min-width: 0;
+}
+:host-context(.calendar.calendar.is-360.is-canonical .calendar-layout.calendar-layout.is-week) .calendar-grid > .calendar-day > .calendar-event {
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* ---- calendar-skin-compact.scss ---- */
+:host-context(.calendar.calendar.is-360.is-canonical.is-compact-host:not(.is-specialized-calendar) .calendar-layout.calendar-layout:is(.is-month, .is-year) .calendar-frame.calendar-frame[data-view=month]) .calendar-scroll-hint {
+  display: none;
+}
+:host-context(.calendar.calendar.is-360.is-canonical.is-compact-host:not(.is-specialized-calendar) .calendar-layout.calendar-layout:is(.is-month, .is-year) .calendar-frame.calendar-frame[data-view=month]) .calendar-grid-content {
+  min-width: 0;
+  grid-template-rows: var(--calendar-weekdays-height) minmax(0, 1fr);
+}
+:host-context(.calendar.calendar.is-360.is-canonical.is-compact-host:not(.is-specialized-calendar) .calendar-layout.calendar-layout:is(.is-month, .is-year) .calendar-frame.calendar-frame[data-view=month]) .calendar-grid {
+  grid-template-rows: repeat(6, minmax(0, 1fr));
+}
+@container calendar-compact-frame (max-width: 410px) {
+  :host-context(.calendar.calendar.is-360.is-canonical.is-compact-host:not(.is-specialized-calendar) .calendar-layout.calendar-layout:is(.is-month, .is-year) .calendar-frame.calendar-frame[data-view=month]) .calendar-day-head .calendar-day-more {
+    min-width: 0;
+  }
+}
+
+/* ---- calendar-skin-design.scss ---- */
+:host-context(.calendar.calendar.is-360.is-canonical[data-cal-design]:not([data-cal-design=standard])) .calendar-day-peek {
+  background: var(--cal-d-surface, var(--white));
+  border: 1px solid var(--cal-d-line, var(--palette-ardoise-17-a14));
+  border-radius: var(--cal-d-radius, 20px);
+  box-shadow: var(--cal-d-shadow, none);
+  backdrop-filter: var(--cal-d-backdrop, none);
+  color: var(--cal-d-text, inherit);
+}
+:host-context(.calendar.calendar.is-360.is-canonical[data-cal-design]:not([data-cal-design=standard])) .calendar-weekdays {
+  background: var(--cal-d-surface-head, transparent);
+  color: var(--cal-d-text, inherit);
+}
+:host-context(.calendar.calendar.is-360.is-canonical[data-cal-design]:not([data-cal-design=standard])) .calendar-weekdays {
+  box-shadow: 0 1px 0 var(--cal-d-grid-line, var(--palette-ardoise-17-a8));
+}
+:host-context(.calendar.calendar.is-360.is-canonical[data-cal-design]:not([data-cal-design=standard])) .calendar-weekdays > span {
+  color: var(--cal-d-accent, inherit);
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  font-size: 10.5px;
+  font-weight: 700;
+}
+:host-context(.calendar.calendar.is-360.is-canonical[data-cal-design]:not([data-cal-design=standard]) .calendar-frame.calendar-frame) .calendar-grid {
+  gap: 1px;
+  background: var(--cal-d-grid-line, transparent);
+}
+:host-context(.calendar.calendar.is-360.is-canonical[data-cal-design]:not([data-cal-design=standard]) .calendar-frame.calendar-frame) .calendar-grid > .calendar-day {
+  background-color: var(--cal-d-surface-alt, var(--palette-gris-96));
+  background-image: none;
+  border-radius: 0;
+}
+:host-context(.calendar.calendar.is-360.is-canonical[data-cal-design]:not([data-cal-design=standard]) .calendar-frame.calendar-frame) .calendar-grid:not(.is-week) > .calendar-day:is(:nth-child(7n), :nth-child(7n-1)) {
+  background-image: var(--cal-d-weekend, none);
+}
+:host-context(.calendar.calendar.is-360.is-canonical[data-cal-design]:not([data-cal-design=standard]) .calendar-frame.calendar-frame) .calendar-grid > .calendar-day.outside-month {
+  opacity: var(--cal-d-outside-opacity, 0.5);
+}
+:host-context(.calendar.calendar.is-360.is-canonical[data-cal-design]:not([data-cal-design=standard]) .calendar-frame.calendar-frame) .calendar-grid > .calendar-day:is(:hover, :focus-within) {
+  background-color: var(--cal-d-accent-soft, var(--palette-bleu-59-a8));
+}
+:host-context(.calendar.calendar.is-360.is-canonical[data-cal-design]:not([data-cal-design=standard]) .calendar-frame.calendar-frame) .calendar-grid > .calendar-day.today {
+  background-image: none;
+  box-shadow: var(--cal-d-today-ring, inset 0 0 0 2px var(--cal-state-neutral));
+  z-index: 1;
+}
+:host-context(.calendar.calendar.is-360.is-canonical[data-cal-design]:not([data-cal-design=standard]) .calendar-frame.calendar-frame) .calendar-grid > .calendar-day.selected-day:not(.today) {
+  box-shadow: inset 0 0 0 1px var(--cal-d-accent, var(--cal-state-neutral));
+}
+:host-context(.calendar.calendar.is-360.is-canonical[data-cal-design]:not([data-cal-design=standard])) .calendar-day-number {
+  font-family: var(--cal-d-numeric, inherit);
+  color: var(--cal-d-muted, inherit);
+}
+:host-context(.calendar.calendar.is-360.is-canonical[data-cal-design]:not([data-cal-design=standard])) .calendar-day.today .calendar-day-number {
+  color: var(--cal-d-accent, inherit);
+  font-weight: 750;
+}
+:host-context(.calendar.calendar.is-360.is-canonical[data-cal-design]:not([data-cal-design=standard])) .calendar-event {
+  border: 1px solid color-mix(in srgb, var(--event-tone) 22%, transparent);
+  border-left: 3px solid var(--event-tone);
+  border-radius: var(--cal-d-event-radius, 6px);
+  background: color-mix(in srgb, var(--event-tone) var(--cal-d-event-tint, 10%), var(--cal-d-surface-alt, var(--white)));
+  box-shadow: none;
+  color: var(--cal-d-text, inherit);
+}
+:host-context(.calendar.calendar.is-360.is-canonical[data-cal-design]:not([data-cal-design=standard])) .calendar-event.is-pinned,
+:host-context(.calendar.calendar.is-360.is-canonical[data-cal-design]:not([data-cal-design=standard])) .calendar-event.is-linked {
+  box-shadow: var(--cal-d-shadow-hover, 0 0 0 1px var(--event-tone));
+}
+:host-context(.calendar.calendar.is-360.is-canonical[data-cal-design]:not([data-cal-design=standard])) :is(.calendar-amount, .calendar-day-total) {
+  font-family: var(--cal-d-numeric, inherit);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+:host-context(.calendar.calendar.is-360.is-canonical[data-cal-design]:not([data-cal-design=standard])) .calendar-amount[data-direction=entree],
+:host-context(.calendar.calendar.is-360.is-canonical[data-cal-design]:not([data-cal-design=standard])) .calendar-day-total[data-sign=positive] {
+  color: var(--cal-state-positive);
+}
+:host-context(.calendar.calendar.is-360.is-canonical[data-cal-design]:not([data-cal-design=standard])) .calendar-amount[data-direction=sortie],
+:host-context(.calendar.calendar.is-360.is-canonical[data-cal-design]:not([data-cal-design=standard])) .calendar-day-total[data-sign=negative] {
+  color: var(--cal-state-negative);
+}
+:host-context(.calendar.calendar.is-360.is-canonical[data-cal-design]:not([data-cal-design=standard])) .calendar-day-total[data-sign=zero] {
+  color: var(--cal-state-neutral);
+}
+:host-context(.calendar.calendar.is-360.is-canonical[data-cal-design]:not([data-cal-design=standard])) .calendar-day.has-attention .calendar-day-number::after {
+  content: "";
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  margin-left: 4px;
+  border-radius: 50%;
+  background: var(--cal-state-negative);
+  vertical-align: middle;
+}
+
+/* ---- calendar-skin-effects.scss ---- */
+@keyframes cal-fx-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes cal-fx-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(var(--cal-fx-distance, 6px));
+  }
+}
+@keyframes cal-fx-fade-scale {
+  from {
+    opacity: 0;
+    transform: scale(0.965);
+  }
+}
+@keyframes cal-fx-out-fade {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes cal-fx-out-down {
+  to {
+    opacity: 0;
+    transform: translateY(var(--cal-fx-distance, 6px));
+  }
+}
+:host-context(.calendar.calendar.is-360.is-canonical:is([data-fx-enter=fade], [data-fx-enter=fade-up], [data-fx-enter=fade-scale])) :is(.calendar-frame .calendar-grid > .calendar-day, .calendar-frame[data-view=year] .calendar-year-month, .calendar-agenda-day, .calendar-grid > .calendar-day):not(.cal-fx-leaving) {
+  animation-duration: var(--cal-fx-enter);
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  animation-delay: calc(var(--cal-i, 0) * var(--cal-fx-stagger, 0ms));
+  animation-fill-mode: backwards;
+}
+:host-context(.calendar.calendar.is-360.is-canonical:is([data-fx-enter=fade], [data-fx-enter=fade-up], [data-fx-enter=fade-scale])) :is(.calendar-event, .calendar-agenda-item):not(.cal-fx-leaving) {
+  animation-duration: var(--cal-fx-enter);
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  animation-delay: calc((var(--cal-i, 0) + 1) * var(--cal-fx-stagger, 0ms));
+  animation-fill-mode: backwards;
+}
+:host-context(.calendar.calendar.is-360.is-canonical:is([data-fx-enter=fade], [data-fx-enter=fade-up], [data-fx-enter=fade-scale])) .calendar-day-peek {
+  animation-name: cal-fx-fade-scale;
+  animation-duration: var(--cal-fx-peek);
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  transform-origin: top center;
+}
+:host-context(.calendar.calendar.is-360.is-canonical[data-fx-enter=fade]) :is(.calendar-frame .calendar-grid > .calendar-day, .calendar-frame[data-view=year] .calendar-year-month, .calendar-agenda-day, .calendar-event, .calendar-agenda-item, .calendar-grid > .calendar-day):not(.cal-fx-leaving) {
+  animation-name: cal-fx-fade;
+}
+:host-context(.calendar.calendar.is-360.is-canonical[data-fx-enter=fade-up]) :is(.calendar-frame .calendar-grid > .calendar-day, .calendar-frame[data-view=year] .calendar-year-month, .calendar-agenda-day, .calendar-event, .calendar-agenda-item, .calendar-grid > .calendar-day):not(.cal-fx-leaving) {
+  animation-name: cal-fx-fade-up;
+}
+:host-context(.calendar.calendar.is-360.is-canonical[data-fx-enter=fade-scale]) :is(.calendar-frame .calendar-grid > .calendar-day, .calendar-frame[data-view=year] .calendar-year-month, .calendar-agenda-day, .calendar-event, .calendar-agenda-item, .calendar-grid > .calendar-day):not(.cal-fx-leaving) {
+  animation-name: cal-fx-fade-scale;
+}
+:host-context(.calendar.calendar.is-360.is-canonical[data-fx-leave=fade]) .cal-fx-leaving {
+  animation: cal-fx-out-fade var(--cal-fx-leave) ease-in forwards;
+  pointer-events: none;
+}
+:host-context(.calendar.calendar.is-360.is-canonical[data-fx-leave=fade-down]) .cal-fx-leaving {
+  animation: cal-fx-out-down var(--cal-fx-leave) ease-in forwards;
+  pointer-events: none;
+}
+:host-context(.calendar.calendar.is-360.is-canonical:is([data-fx-hover=lift], [data-fx-hover=glow])) :is(.calendar-event, .calendar-agenda-item) {
+  transition: box-shadow var(--cal-fx-hover) ease, transform var(--cal-fx-hover) ease, background-color var(--cal-fx-hover) ease;
+}
+:host-context(.calendar.calendar.is-360.is-canonical[data-fx-hover=lift]) :is(.calendar-event, .calendar-agenda-item):is(:hover, :focus-visible) {
+  transform: translateY(-1px);
+  box-shadow: 0 8px 18px -10px color-mix(in srgb, var(--event-tone, var(--indigo-600)) 55%, transparent);
+}
+:host-context(.calendar.calendar.is-360.is-canonical[data-fx-hover=glow]) :is(.calendar-event, .calendar-agenda-item):is(:hover, :focus-visible) {
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--event-tone, var(--indigo-600)) 45%, transparent), 0 6px 20px -8px color-mix(in srgb, var(--event-tone, var(--indigo-600)) 65%, transparent);
+}
+:host-context(.calendar.calendar.is-360.is-canonical.cal-fx-still) * {
+  animation: none !important;
+  transition: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  :host-context(.calendar.calendar.is-360.is-canonical[data-fx-enter]) *, :host-context(.calendar.calendar.is-360.is-canonical[data-fx-leave]) *, :host-context(.calendar.calendar.is-360.is-canonical[data-fx-hover]) *, :host-context(.calendar.calendar.is-360.is-canonical[data-fx-period]) * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

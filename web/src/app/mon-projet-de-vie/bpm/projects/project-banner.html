@@ -1,0 +1,183 @@
+@let d = page.data()!;
+<rjs-page-banner
+  class="life-projects-banner project-detail-banner"
+  [title]="d.project.project.title"
+  [lead]="page.projectLead()"
+  [focus]="page.pageFocus()"
+  [scope]="page.toolbarScope()"
+  [result]="page.toolbarResult()"
+  [toolsLabel]="(d.role === 'standard' ? 'libelle.calendrier.taches.ouvrir-le-projet' : 'libelle.projets.commun.ouvrir-le-projet-de-vie') | texte"
+>
+  <div primary>
+    @if (d.role === 'standard' && d.budget) {
+      <button type="button" class="btn btn-primary" [disabled]="page.busy()" (click)="page.runNextAction()">{{ page.nextActionLabel() }}</button>
+    } @else if (page.selection.pendingDecisions().length) {
+      <button type="button" class="btn btn-primary" [disabled]="page.busy()" (click)="page.windows.decisions.set(true)">{{ 'libelle.projets.fiche.accorder-ou-refuser-les-depassements' | texte }}</button>
+    } @else {
+      <a class="btn btn-primary" routerLink="/projet-de-vie" [queryParams]="page.lifePeriod() ? { period: page.lifePeriod() } : {}">{{ 'libelle.projets.fiche.ouvrir-le-projet-de-vie' | texte }}</a>
+    }
+  </div>
+  <div actions>
+    @if (d.role === 'standard' && d.budget; as b) {
+      @if (b.abandoned) {
+        <button type="button" class="btn btn-secondary" [disabled]="page.busy()" (click)="page.windows.project.set(true)">{{ 'libelle.projets.fiche.modifier-le-projet' | texte }}</button>
+      } @else {
+      @if (d.tasks.length) {
+        <button type="button" class="btn btn-secondary" [disabled]="page.busy()" (click)="page.windows.createTask()">{{ 'libelle.projets.fiche.creer-une-tache' | texte }}</button>
+      }
+      <button type="button" class="btn btn-secondary" [disabled]="page.busy()" (click)="page.windows.project.set(true)">{{ 'libelle.projets.fiche.modifier-le-projet' | texte }}</button>
+      @if (page.workspaceKey() === 'project-tasks') {
+        <a class="btn btn-secondary" [routerLink]="['/app/gestion-projet', d.project.project.id, 'budget']" queryParamsHandling="preserve">{{ (b.regime ? 'libelle.projets.enveloppes.modifier-lenveloppe' : 'libelle.projets.suivi.attribuer-lenveloppe') | texte }}</a>
+      } @else {
+        <button type="button" class="btn btn-secondary" [disabled]="page.busy()" [attr.aria-expanded]="page.envelope.editing()" aria-controls="project-envelope-form" (click)="page.envelope.edit()">{{ (b.regime ? 'libelle.projets.enveloppes.modifier-lenveloppe' : 'libelle.projets.suivi.attribuer-lenveloppe') | texte }}</button>
+      }
+      @if (d.abandon) {
+        <button type="button" class="btn btn-secondary project-abandon-toggle" [disabled]="page.busy()" [attr.aria-expanded]="page.abandonOpen()" aria-controls="project-abandon" (click)="page.abandonOpen.set(!page.abandonOpen())">{{ 'libelle.projets.fiche.abandonner-le-projet' | texte }}</button>
+      }
+      }
+    } @else {
+      @if (page.selection.pendingDecisions().length) {
+        <a class="btn btn-secondary" routerLink="/projet-de-vie" [queryParams]="page.lifePeriod() ? { period: page.lifePeriod() } : {}">{{ 'libelle.projets.fiche.ouvrir-le-projet-de-vie' | texte }}</a>
+      }
+      <a class="btn btn-secondary" routerLink="/projet-de-vie/projets" [queryParams]="d.life?.taskRequests?.length ? { decisions: 'tasks' } : {}">{{ (d.life?.taskRequests?.length ? 'libelle.projets.commun.accorder-ou-refuser' : 'libelle.projets.commun.projets-avec-enveloppe') | texte }}</a>
+    }
+    <!-- Chaque projet BPM est une racine du noyau : sa fiche noyau (dates, tâches, état dérivé) reste à un clic. -->
+    @if (d.role === 'standard' && d.budget; as b) {
+      <a class="btn btn-secondary" routerLink="/tableau-de-bord/entrees" [queryParams]="{ budgetId: b.budgetId, period: page.lifePeriod() || null }">{{ 'libelle.projets.fiche.ouvrir-les-mouvements-du-projet' | texte }}</a>
+    }
+    @if (page.coreLinks) { <a class="btn btn-secondary" [routerLink]="['/projects', d.project.project.id]" [title]="'libelle.projets.fiche.fiche-du-projet-dans-le-noyau-transverse' | texte">{{ 'libelle.projets.fiche.racine-noyau' | texte }}</a> }
+  </div>
+  <div tools class="life-banner-tools project-detail-tools">
+    @if (d.role === 'standard' && d.budget; as b) {
+      @if (page.workspaceKey() !== 'project-budget') {
+      <label
+        >{{ 'libelle.projets.fiche.rechercher-une-tache' | texte }}
+        <span class="life-search-field">
+          <input
+            type="search"
+            [attr.aria-label]="'libelle.projets.fiche.rechercher-une-tache' | texte"
+            [placeholder]="'libelle.projets.fiche.titre-description' | texte"
+            [value]="page.selection.query()"
+            (input)="page.selection.query.set(inputValue($event))"
+          />
+          @if (page.selection.query()) {
+            <button type="button" [attr.aria-label]="'libelle.projets.fiche.effacer-la-recherche' | texte" (click)="page.selection.query.set('')">
+              {{ 'libelle.commun.x' | texte }}
+            </button>
+          }
+        </span>
+      </label>
+      <label
+        >{{ 'libelle.projets.fiche.priorite-de-suivi' | texte }}
+        <select
+          [value]="page.selection.attention()"
+          (change)="page.selection.attention.set(inputValue($event))"
+        >
+          <option value="all">{{ 'libelle.projets.fiche.toutes-les-taches' | texte: { nombre: d.tasks.length } }}</option>
+          <option value="active">{{ 'libelle.projets.fiche.a-poursuivre' | texte }}</option>
+          <option value="blocked">{{ 'libelle.projets.fiche.bloquees' | texte }}</option>
+          <option value="late">{{ 'libelle.projets.fiche.echeance-depassee' | texte }}</option>
+          <option value="funding">{{ 'libelle.projets.fiche.financement-a-traiter' | texte }}</option>
+          <option value="release">{{ 'libelle.projets.fiche.parts-a-liberer' | texte }}</option>
+          <option value="done">{{ 'libelle.projets.fiche.terminees' | texte }}</option>
+        </select>
+      </label>
+      @if (page.selection.available().length) {
+        <form
+          class="life-budget-project"
+          (submit)="$event.preventDefault(); page.attach($any($event.target).elements.task.value)"
+        >
+          <label
+            >{{ 'libelle.projets.fiche.rattacher-une-tache' | texte }}<select name="task" required [disabled]="page.busy()">
+              <option value="">{{ 'libelle.projets.fiche.tache-s-sans-projet' | texte: { nombre: page.selection.available().length } }}</option>
+              @for (t of page.selection.available(); track t.task.id) {
+                <option [value]="t.task.id">{{ t.task.title }}</option>
+              }
+            </select></label
+          >
+          <button type="submit" class="btn btn-secondary" [disabled]="page.busy()">{{ 'libelle.projets.fiche.rattacher' | texte }}</button>
+        </form>
+      }
+      }
+      @if (d.tasks.length) {
+        <form
+          class="life-budget-project"
+          (submit)="
+            $event.preventDefault(); page.addExpense($any($event.target).elements.task.value || null)
+          "
+        >
+          <label
+            >{{ 'libelle.projets.fiche.nouvelle-depense-pour' | texte }}<select
+              name="task"
+              required
+              [disabled]="page.busy()"
+            >
+              <option value="">
+                {{ 'libelle.projets.fiche.choisir-une-tache' | texte }}
+              </option>
+              @for (t of d.tasks; track t.task.id) {
+                <option [value]="t.task.id">{{ t.task.title }}</option>
+              }
+            </select></label
+          >
+          <button type="submit" class="btn btn-secondary" [disabled]="page.busy()">
+            {{ 'libelle.projets.fiche.ajouter-une-depense' | texte }}
+          </button>
+        </form>
+      }
+      @if (page.selection.query() || page.selection.attention() !== 'all') {
+        <button
+          type="button"
+          class="btn btn-secondary"
+          (click)="page.selection.reset()"
+        >
+          {{ 'libelle.projets.fiche.reinitialiser-la-vue' | texte: { nombre: page.selection.visible().length } }}
+        </button>
+      }
+      @if (page.selection.pendingCount()) {
+        <button
+          type="button"
+          class="btn btn-secondary"
+          [disabled]="page.busy()"
+          (click)="page.windows.decisions.set(true)"
+        >
+          {{ 'libelle.projets.fiche.decisions' | texte: { nombre: page.selection.pendingCount() } }}
+        </button>
+      }
+      <a
+        class="text-link"
+        routerLink="/projet-de-vie"
+        [queryParams]="page.lifePeriod() ? { period: page.lifePeriod() } : {}"
+        [fragment]="b.toPayCents ? 'life-due' : 'life-funding'"
+        >{{ (b.toPayCents ? 'libelle.projets.commun.echeances-a-regler' : 'libelle.projets.commun.financement-par-le-projet-de-vie') | texte }}</a
+      >
+    } @else if (d.life; as life) {
+      <span
+        >{{ 'libelle.projets.fiche.projet-s-avec-enveloppe' | texte: { nombre: life.fundedCount } }}
+        {{ life.allocatedCents | cents }} {{ 'libelle.projets.fiche.attribues' | texte }}</span
+      >
+      @if (life.billable.length) {
+        <button type="button" class="btn btn-secondary" [disabled]="page.busy()" (click)="page.bill()">
+          {{ 'libelle.projets.fiche.facturer-les-depassements-autorises' | texte }}{{ life.billableCents | cents }})
+        </button>
+      }
+      @if (life.projectCount > life.fundedCount) {
+        <a
+          class="btn btn-secondary"
+          routerLink="/projet-de-vie/projets"
+          [queryParams]="{ filter: 'unfunded' }"
+          >{{ 'libelle.projets.fiche.attribuer-les-enveloppes-manquantes' | texte }}</a
+        >
+      }
+      @if (life.periodPaidCents) {
+        <a
+          class="text-link"
+          routerLink="/projet-de-vie"
+          [queryParams]="page.lifePeriod() ? { period: page.lifePeriod() } : {}"
+          fragment="life-due"
+          >{{ 'libelle.projets.fiche.retrouver-les-reglements-et-les-echeance' | texte }}</a
+        >
+      }
+    }
+  </div>
+</rjs-page-banner>

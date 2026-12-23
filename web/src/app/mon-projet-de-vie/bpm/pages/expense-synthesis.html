@@ -1,0 +1,44 @@
+<!-- L'argent qui entre, l'argent qui sort : totaux du registre lu, selon les filtres. -->
+@let r = register();
+<div class="vision-heading">
+  <div>
+    <h2 id="flows-title">{{ ctrl.showsLifeProjects ? 'Synthèse des mouvements' : 'L’argent qui entre. L’argent qui sort.' }}</h2>
+    @if (ctrl.showsLifeProjects) {
+      <small class="expense-register-window">{{ r.window.from | shortDate }} → {{ r.window.to | shortDate }}</small>
+    }
+  </div>
+  @if (ctrl.showsLifeProjects) {
+    <label class="expense-register-scope">
+      {{ 'libelle.budget.mouvements.mouvements-affiches' | texte }}
+      <select id="life-movement-scope" [ngModel]="ctrl.budgetSel()" (ngModelChange)="ctrl.setBudget($event)">
+        <option value="life-with-projects">{{ 'libelle.budget.mouvements.quotidien-et-projets-de-la-vie' | texte }}</option>
+        <option value="principal">{{ 'libelle.budget.mouvements.flux-imputes-au-cycle' | texte }}</option>
+        @if (ctrl.scope() === 'consolidated') { <option value="consolidated">{{ 'libelle.budget.mouvements.tous-les-budgets' | texte }}</option> }
+        @for (b of ctrl.budgets(); track b.id) { <option [value]="b.id">{{ b.role === 'life' ? 'Quotidien seul' : b.name }}</option> }
+      </select>
+    </label>
+  } @else {
+    <span>{{ 'libelle.budget.mouvements.flux-fenetre' | texte: { nombre: r.totals.lineCount, du: ctrl.date(r.window.from), au: ctrl.date(r.window.to) } }}</span>
+  }
+</div>
+@if (!ctrl.showsLifeProjects) {
+  <p>{{ctrl.dateBasis() === 'realized' ? 'Règlements sélectionnés par date réelle : la lecture à utiliser face au relevé bancaire.' : 'Échéances à leur date prévue : la lecture pour anticiper. Un règlement peut appartenir à un autre cycle : le tableau de bord les compte à leur date réelle pour le budget de vie, et à leur date d’imputation validée pour les tâches de projets.'}}</p>
+}
+<div class="vision-metrics">
+  @for (side of ctrl.flowSides; track side.key) {
+    <article [attr.data-flow]="side.key"><span>{{ ctrl.showsLifeProjects ? ((side.key === 'income' ? 'bpm.revenus' : 'bpm.charges') | chiffre) : side.label }}</span><strong [bpmAmount]="r.totals.byDirection?.[side.key]?.settledCents" [bpmFlow]="side.key">{{r.totals.byDirection?.[side.key]?.settledCents ?? 0 | cents}}</strong>
+    @if (!ctrl.showsLifeProjects) { <small>{{ (side.key === 'income' ? 'libelle.budget.mouvements.recus-selection' : 'libelle.budget.mouvements.payes-selection') | texte }}</small> }
+    @if (ctrl.dateBasis() === 'planned') {<p><span [bpmAmount]="r.totals.byDirection?.[side.key]?.openCents" [bpmFlow]="side.key">{{r.totals.byDirection?.[side.key]?.openCents ?? 0 | cents}}</span> {{side.key === 'income' ? 'à recevoir' : 'à payer'}}</p>}
+    </article>
+  }
+  <article class="vision-net"><span>{{ ctrl.showsLifeProjects ? ('bpm.resultatPeriode' | chiffre) : 'Différence des flux réglés' }}</span><strong [bpmAmount]="r.totals.netSettledCents">{{r.totals.netSettledCents ?? 0 | signedCents}}</strong>@if (!ctrl.showsLifeProjects) { <small>{{ 'libelle.budget.mouvements.entrees-sorties-ce-nest-pas-le-solde-ban' | texte }}</small> }
+    @if (ctrl.dateBasis() === 'planned') { @let openNet = ctrl.openNetCents(r.totals); @let openNetAbs = openNet < 0 ? -openNet : openNet; <p class="vision-net-open"><span [bpmAmount]="openNetAbs" [bpmFlow]="openNet < 0 ? 'charge' : 'income'">{{openNetAbs | cents}}</span> {{openNet < 0 ? 'à payer' : 'à recevoir'}}</p>}
+  </article>
+</div>
+@if (ctrl.dateBasis() === 'planned' && r.totals.unrealizedCents) {<p><strong [bpmAmount]="r.totals.unrealizedCents" bpmTone="info">{{r.totals.unrealizedCents | cents}}</strong> {{ 'libelle.budget.mouvements.decheances-non-realisees-a-la-cloture-mo' | texte }}</p>}
+<div class="vision-actions" [attr.aria-label]="'libelle.budget.mouvements.lectures-rapides-du-registre' | texte">
+  <button type="button" class="btn btn-secondary" [attr.aria-pressed]="ctrl.direction() === 'all'" (click)="ctrl.setDirection('all')">{{ 'libelle.budget.mouvements.tous-les-flux' | texte }}</button>
+  <button type="button" class="btn btn-secondary" [attr.aria-pressed]="ctrl.direction() === 'income'" (click)="ctrl.setDirection('income')">{{ 'libelle.budget.mouvements.entrees' | texte }}</button>
+  <button type="button" class="btn btn-secondary" [attr.aria-pressed]="ctrl.direction() === 'charge'" (click)="ctrl.setDirection('charge')">{{ 'libelle.budget.mouvements.depenses' | texte }}</button>
+  <button type="button" class="btn btn-secondary" (click)="ctx.setQuery({status:'late',dateBasis:'planned'})">{{ 'libelle.budget.mouvements.retards' | texte }}</button>
+</div>

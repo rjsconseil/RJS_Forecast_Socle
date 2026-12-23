@@ -1,0 +1,104 @@
+<!-- Vue annuelle : douze mois, un jour coloré par sa charge, et son aperçu. -->
+<div class="calendar-year-grid" (scroll)="cal.peeks.reposition()">
+  @for (yearMonth of cal.period.months(); track yearMonth.key) {
+    <section
+      class="calendar-year-month"
+      [class.is-open]="cal.peeks.year.visibleYearDay()?.slice(0, 7) === yearMonth.key"
+      [attr.aria-label]="cal.reading.monthName(yearMonth.key)"
+      (mouseleave)="cal.peeks.year.scheduleYearPeekClose()"
+      (focusout)="cal.peeks.year.clearYearDayFocus($event)"
+    >
+      <h3>{{ cal.reading.monthName(yearMonth.key) }}</h3>
+      <div class="calendar-year-weekdays" aria-hidden="true">
+        @for (weekday of weekdays; track $index) {
+          <span>{{ weekday.slice(0, 1) }}</span>
+        }
+      </div>
+      <div class="calendar-year-days">
+        @for (day of yearMonth.days; track day) {
+          @let dayEvents = cal.reading.eventsOf(day);
+          @if (day.startsWith(yearMonth.key) && dayEvents.length) {
+            <button
+              type="button"
+              class="calendar-year-day has-events"
+              [attr.data-day]="day"
+              [class.is-today]="day === cal.period.today"
+              [class.is-selected]="day === cal.peeks.year.pinnedYearDay()"
+              [class.has-highlighted-events]="cal.highlights.isDayHighlighted(day)"
+              [class.is-busy]="dayEvents.length >= 4"
+              [class.is-heavy]="dayEvents.length >= 8"
+              [class.has-attention]="cal.reading.hasAttention(dayEvents)"
+              [class.has-progress]="cal.reading.hasProgress(dayEvents)"
+              [style.--day-tone]="cal.reading.dominantTone(dayEvents)"
+              [attr.aria-label]="cal.reading.yearDayLabel(day, dayEvents.length)"
+              [attr.aria-expanded]="day === cal.peeks.year.visibleYearDay()"
+              (pointerenter)="cal.peeks.year.enterYearDay(day, $event)"
+              (pointermove)="cal.peeks.year.orientYearPeek(day, $event)"
+              (pointerleave)="cal.peeks.year.leaveYearDay(day)"
+              (focus)="
+                cal.peeks.year.cancelYearPeekClose();
+                cal.peeks.year.focusedYearDay.set(day);
+                cal.peeks.year.positionYearPeekOnFocus($event)
+              "
+              (click)="cal.peeks.year.toggleYearDay(day, $event)"
+              (keydown)="cal.onDayKeydown($event, day)"
+              (dragover)="cal.planner.allowDrop($event)"
+              (drop)="cal.planner.drop($event, day)"
+            >
+              <span class="calendar-year-number">
+                {{ day.slice(-2) }}
+                <span class="calendar-year-load" aria-hidden="true">{{
+                  dayEvents.length
+                }}</span>
+              </span>
+            </button>
+          } @else if (day.startsWith(yearMonth.key)) {
+            <span
+              class="calendar-year-empty-day"
+              [class.is-today]="day === cal.period.today"
+              (dragover)="cal.planner.allowDrop($event)"
+              (drop)="cal.planner.drop($event, day)"
+              ><span class="calendar-year-number">{{ day.slice(-2) }}</span></span
+            >
+          } @else {
+            <span class="calendar-year-outside-day" aria-hidden="true"
+              ><span class="calendar-year-number">{{ day.slice(-2) }}</span></span
+            >
+          }
+        }
+      </div>
+      @if (cal.peeks.year.visibleYearDay(); as openDay) {
+        @if (openDay.startsWith(yearMonth.key)) {
+          @let openEvents = cal.reading.eventsOf(openDay);
+          <div
+            rjsTopLayer
+            class="calendar-day-peek calendar-year-peek" [animate.leave]="cal.appearance.fxLeave()"
+            [class.is-expanded]="cal.peeks.year.expandedYearPeekDay() === openDay"
+            role="region"
+            [attr.aria-label]="'Repères du ' + cal.reading.date(openDay)"
+            [attr.data-day]="openDay"
+            [style.left.px]="cal.peeks.year.yearPeekPosition().x"
+            [style.top.px]="cal.peeks.year.yearPeekPosition().top"
+            [style.max-height.px]="cal.peeks.year.yearPeekPosition().maxHeight"
+            [style.min-height.px]="
+              cal.peeks.year.pinnedYearDay() === openDay ? cal.peeks.year.yearPeekPosition().bridgeHeight : null
+            "
+            (pointerenter)="cal.peeks.year.cancelYearPeekClose()"
+            (pointerleave)="cal.peeks.year.scheduleYearPeekClose(openDay)"
+            (keydown.escape)="cal.peeks.release()"
+          >
+            <rjs-calendar-day-peek [day]="openDay" [events]="openEvents" [expanded]="cal.peeks.year.expandedYearPeekDay() === openDay" [year]="true" />
+          </div>
+        }
+      }
+      <div class="calendar-year-band" aria-live="polite">
+        @if (cal.peeks.year.visibleYearDay(); as openDay) {
+          @if (openDay.startsWith(yearMonth.key)) {
+            <strong>{{ cal.reading.date(openDay) }}</strong>
+            <span>{{ 'libelle.site.calendar.reperes' | texte: { nombre: cal.reading.eventsOf(openDay).length } }}</span>
+          }
+        }
+      </div>
+    </section>
+  }
+</div>

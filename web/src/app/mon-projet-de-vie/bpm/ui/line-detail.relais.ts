@@ -129,27 +129,20 @@ export class BpmLineDetailRelais {
     return v && this.settle(v, { notice: FUNDING_RESULTS.approved });
   }
 
-  async skipOccurrence(v: LineDetail): Promise<boolean> {
-    let closed = false;
-    await this.correct(async () => {
+  skipOccurrence(v: LineDetail): Promise<boolean> {
+    return this.correct(async () => {
       await this.bpm.skipOccurrence(v.ids.recurrenceId!, {
         requestKey: this.skipKey,
         occurrenceDate: v.line.occurrenceDate ?? v.line.plannedDate,
         reason: texteDuSite('libelle.budget.operation.ecartee-depuis-le-detail-de-lecheance'),
       });
       this.skipKey = newRequestKey('skip');
-      closed = true;
     });
-    return closed;
   }
 
-  async deleteDefinition(v: LineDetail): Promise<boolean> {
-    let closed = false;
-    await this.correct(async () => {
-      await this.bpm.cancelRecurrence(v.definition!.id, v.definition!.revision, texteDuSite('libelle.budget.operation.supprimee-depuis-le-detail-de-lecheance'));
-      closed = true;
-    });
-    return closed;
+  deleteDefinition(v: LineDetail): Promise<boolean> {
+    return this.correct(() =>
+      this.bpm.cancelRecurrence(v.definition!.id, v.definition!.revision, texteDuSite('libelle.budget.operation.supprimee-depuis-le-detail-de-lecheance')));
   }
 
   async restoreOccurrence(v: LineDetail, s: NonNullable<LineDetail['skipped']>[number]): Promise<void> {
@@ -159,45 +152,38 @@ export class BpmLineDetailRelais {
     });
   }
 
-  private async correct(action: () => Promise<void>) {
+  async cancelEntry(v: LineDetail): Promise<boolean> {
+    const done = await this.write(() =>
+      this.bpm.cancelOperation(v.line.operationId!, v.line.revision ?? 0, texteDuSite('libelle.budget.operation.annulee-depuis-le-detail-de-lecheance')));
+    this.confirmCancelEntry.set(false);
+    return done;
+  }
+
+  async cancel(v: LineDetail): Promise<void> {
+    await this.write(async () => {
+      await this.bpm.cancelRealization(v.line.operationId!, v.line.revision ?? 0);
+      this.settlement.message.set(texteDuSite('libelle.budget.operation.reglement-annule-lecheance-redevient-attendue'));
+    });
+  }
+
+  /** Correction demandée puis confirmée : la demande de confirmation se referme, acceptée ou refusée. */
+  private async correct(action: () => Promise<unknown>): Promise<boolean> {
+    const done = await this.write(action);
+    this.confirm.set(null);
+    return done;
+  }
+
+  /** Écriture sur l'échéance ouverte ; elle partage l'attente et l'erreur de son règlement. */
+  private async write(action: () => Promise<unknown>): Promise<boolean> {
     this.settlement.busy.set(true);
     this.settlement.error.set(null);
     try {
       await action();
       this.refresh.bump();
-    } catch (e) {
-      this.settlement.error.set(toApiError(e));
-    } finally {
-      this.settlement.busy.set(false);
-      this.confirm.set(null);
-    }
-  }
-
-  async cancelEntry(v: LineDetail): Promise<boolean> {
-    this.settlement.busy.set(true);
-    this.settlement.error.set(null);
-    try {
-      await this.bpm.cancelOperation(v.line.operationId!, v.line.revision ?? 0, texteDuSite('libelle.budget.operation.annulee-depuis-le-detail-de-lecheance'));
-      this.refresh.bump();
       return true;
     } catch (e) {
       this.settlement.error.set(toApiError(e));
       return false;
-    } finally {
-      this.settlement.busy.set(false);
-      this.confirmCancelEntry.set(false);
-    }
-  }
-
-  async cancel(v: LineDetail): Promise<void> {
-    this.settlement.busy.set(true);
-    this.settlement.error.set(null);
-    try {
-      await this.bpm.cancelRealization(v.line.operationId!, v.line.revision ?? 0);
-      this.settlement.message.set(texteDuSite('libelle.budget.operation.reglement-annule-lecheance-redevient-attendue'));
-      this.refresh.bump();
-    } catch (e) {
-      this.settlement.error.set(toApiError(e));
     } finally {
       this.settlement.busy.set(false);
     }
