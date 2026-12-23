@@ -6,7 +6,7 @@ Les PR du socle, de la plus récente à la plus ancienne. La référence de l'ar
 ## Socle — Clôture lisible sur téléphone, styles du calendrier découpés — 23 décembre 2026
 
 - Clôture du cycle sur téléphone : deux encadrés par ligne, « Déplier » à côté du titre, contrôles de cohérence lisibles sur deux rangs, actions d'un élément sur une ligne.
-- Points clos : les cinq plus récents d'abord (et tous ceux clos depuis la dernière visite), puis tous avec « Voir les … points clos ». Même règle sur ordinateur.
+- Points clos : les cinq plus récents d'abord (et tous ceux clos depuis la dernière visite), puis tous avec « Afficher les … points clos ». Même règle sur ordinateur.
 - Calendrier commun : les trois plus grandes feuilles de style (675 à 868 lignes) sont découpées par thème, 238 lignes au plus. Le CSS produit est identique, octet pour octet.
 
 ## Socle — Revue du SQL, du moteur et des modules — 23 décembre 2026

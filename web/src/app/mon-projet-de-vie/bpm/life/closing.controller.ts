@@ -18,7 +18,7 @@ const FRESH_MS = 120_000;
 
 type SectionKey = 'path' | 'checks' | 'close';
 const SECTIONS: SectionKey[] = ['path', 'checks', 'close'];
-/** Nombre de points clos montrés avant « Voir les … points clos ». */
+/** Nombre de points clos montrés avant « Afficher les … points clos ». */
 const CLOS_D_ABORD = 5;
 const allSections = (value: boolean) => Object.fromEntries(SECTIONS.map((k) => [k, value])) as Record<SectionKey, boolean>;
 

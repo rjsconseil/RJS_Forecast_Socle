@@ -111,10 +111,10 @@ describe('page Clôture du cycle', () => {
     await open(journey({ points: clos }));
     const noms = () => texts('.closing-closed .closing-item strong');
     expect(noms()).toEqual(['Achat 7', 'Achat 6', 'Achat 5', 'Achat 4', 'Achat 3']);
-    button('Voir les 8 points clos').click();
+    button('Afficher les 8 points clos').click();
     await settle();
     expect(noms().length).toBe(8);
-    expect(button('Voir les 8 points clos')).toBeUndefined();
+    expect(button('Afficher les 8 points clos')).toBeUndefined();
   });
 
   it('cycle en cours : pas d’action de clôture, chaque point se règle en fenêtre ou là où il se traite', async () => {

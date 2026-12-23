@@ -21571,9 +21571,9 @@
       "texte": "Synthèse provisoire, établie à ce jour et figée à {terme:TS_Cloture|le}. Le détail est dans {terme:TS_Bilan|le}."
     },
     {
-      "cle": "libelle.cycles.cloture.v2.voir-tous-les-points-clos",
+      "cle": "libelle.cycles.cloture.v2.afficher-tous-les-points-clos",
       "famille": "Libellés : budget, projets et clôture",
-      "texte": "Voir les {nombre} points clos"
+      "texte": "Afficher les {nombre} points clos"
     },
     {
       "cle": "libelle.cycles.journal.v2.actions",

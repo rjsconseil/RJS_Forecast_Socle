@@ -141,7 +141,7 @@
                   }
                 </ul>
                 @if (ctrl.closedPoints().length > ctrl.closAffiches().length) {
-                  <button type="button" class="btn btn-secondary small closing-more" (click)="ctrl.tousLesClos.set(true)">{{ 'libelle.cycles.cloture.v2.voir-tous-les-points-clos' | texte: { nombre: ctrl.closedPoints().length } }}</button>
+                  <button type="button" class="btn btn-secondary small closing-more" (click)="ctrl.tousLesClos.set(true)">{{ 'libelle.cycles.cloture.v2.afficher-tous-les-points-clos' | texte: { nombre: ctrl.closedPoints().length } }}</button>
                 }
               </details>
             }
