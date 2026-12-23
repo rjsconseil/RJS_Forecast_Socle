@@ -32,15 +32,20 @@ Afin que le paramétrage d'une nouvelle application `N3` soit automatisable sans
 7. **Réglages, droits RBAC et textes** : paramètres par défaut, droits par famille et dictionnaire/fork `RJSF TM`.
 8. **Activation et débranchement** : interrupteurs administrables (interface active, verrouillage interfaces inactives, visibilité sur le portail `/modules`) permettant de développer et recetter une application en parallèle avant ouverture.
 
-### 1.3 Les 7 couplages `BPM` résiduels à desserrer le jour J
-L'audit du dépôt a identifié exactement **7 points encore centrés sur une seule application `BPM`** qu'il faudra généraliser lors de l'inscription d'une 2e application `N3` :
-1. L'unicité globale `WHERE actif` sur `M_interfaces` et le contrôle `controle:chub` encore borné à `m.id === 'bpm'`.
-2. Les listes figées `SEMANTIC_PAGES` (`m_cibles.mjs`) et les 4 fiches codées en dur dans `core/chub-interface.ts`.
-3. Les scanners `m_carte_reglages.mjs` et `api/src/produit/carte.mjs` qui savent lire `astra-parts.ts`, `parcours/*.ts` et `inscription.ts`, mais pas encore une `ApplicationDeclaration` générique.
-4. La liste figée `ORDRE_DES_SECTIONS` dans `web/src/app/reglages/pages/ensemble.page.ts`.
-5. Le dictionnaire de 22 préfixes `KIND_OF_PREFIX` codé en dur dans `web/src/app/platform/source-link.ts`.
-6. Le point d'extension unique `loadUserCreation` dans `web/src/app/platform/applications.ts` (capté par l'onboarding `BPM`).
-7. Le garde-fou `scripts/mode-pr.mjs`, qui connaît deux couloirs (`socle` vs `sections/`/`hybrides/`) mais pas encore un troisième couloir dédié à une application `N3` parallèle.
+### 1.3 Ajouter une 2e application `N3` : ce qui suit tout seul, ce qui reste un choix
+L'audit du dépôt avait trouvé **7 points centrés sur la seule application `BPM`**. Ils suivent maintenant les déclarations, sans fichier central à modifier, sauf deux règles du site gardées volontairement.
+
+| Point | État |
+|---|---|
+| Contrôle `controle:chub` | Chaque module de niveau 3 est contrôlé avec ses propres routes et demandes (`acteur` = identifiant du module). Essayé avec une application fictive dans `api/test/second-application.test.mjs`. |
+| Fiches des adresses neutres `/forecast/<tête>/<id>` | Une table unique, `FICHES_SEMANTIQUES` (`web/src/app/platform/target.ts`) ; chaque interface déclare où elle les ouvre (`resolveTarget`). |
+| Carte des réglages | Les pages de chaque interface viennent du catalogue `CHUB_INTERFACES` : une interface spécifique range ses pages dans `web/src/app/<code>/parcours/`. |
+| Ordre des sections de la Vue d'ensemble | Tiré du catalogue des sections, puis des interfaces inscrites. |
+| Natures d'objet par préfixe d'identifiant | Fichier `web/src/app/platform/natures.gen.ts`, généré depuis les modules et contrôlé par `controle:chub`. |
+| Une seule interface active à la fois (`M_interfaces`, index `WHERE actif`) | **Règle gardée** : elle dit ce qu'ouvre l'adresse `/`. Plusieurs applications peuvent coexister, une seule s'ouvre par défaut. |
+| Deux modes de PR (`scripts/mode-pr.mjs`) | **Règle gardée** : une application `N3` apporte des tables et des demandes CHUB ; elle se livre donc en mode socle, avec la non-régression complète. |
+
+L'écran de création d'utilisateur n'est plus un point d'extension : aucune application ne l'employait. C'est un écran du socle, le même pour toutes.
 
 ---
 
@@ -73,7 +78,7 @@ Chaque application autonome ne lit jamais directement les tables internes du soc
 ### 2.3 Choisir entre les 3 formes d'extension dans Forecast
 Face à tout nouveau besoin produit, l'architecture offre trois réponses nettes (comparées en **Annexe C**) :
 - **Nouvelle Interface (`id = 3..N`) sur `BPM`** : à privilégier dès que le moteur métier est identique à `BPM` et que seule l'expérience ou le parcours utilisateur change (`0` table SQL ajoutée, débranchable en 1 SQL).
-- **Nouvelle Application `N3` parallèle (`<APP>`)** : à choisir pour un nouveau métier complet qui capitalise sur les middlewares `N2` et le moteur `M_` (tables propres `<APP>_*`, demandes `CHUB.<APP>.*`, après desserrage des 7 couplages §1.3).
+- **Nouvelle Application `N3` parallèle (`<APP>`)** : à choisir pour un nouveau métier complet qui capitalise sur les middlewares `N2` et le moteur `M_` (tables propres `<APP>_*`, demandes `CHUB.<APP>.*`, voir §1.3).
 - **Application Autonome hors-socle (`AA_<SEC>_*`)** : à choisir pour un métier pro ou semi-pro prolongeant l'une des 5 sections sans jamais contraindre le socle (jonction E/S pure).
 
 ---
@@ -146,7 +151,7 @@ Sur cinq sujets précis, la modélisation actuelle de `BPM` / `Financement` / `P
 | Cas d'usage | Même métier `BPM`, nouvel habitacle / parcours | Nouveau métier capitalisant sur `N2` + `M_` | Métier spécialisé/pro prolongeant une section |
 | Stockage SQL | 0 nouvelle table | Tables propres `<APP>_*` + `M_*` | Tables isolées `AA_<SEC>_*` |
 | Passage par `CHUB` | 100 % des 216 demandes existantes | Demandes `CHUB.<APP>.*` | 100 % via `CHUB.AA.*` (isolation propriétaire conservée, §2.1) |
-| Impact sur le socle | Nul (1 SQL `M_PROC_activer_interface`) | Additif après desserrage des 7 couplages §1.3 | Nul (code interne non harmonisé) |
+| Impact sur le socle | Nul (1 SQL `M_PROC_activer_interface`) | Additif voir §1.3 | Nul (code interne non harmonisé) |
 
 ## Annexe D — Synthèse comparée des 5 Propositions d'Évolution (`A` → `E`)
 

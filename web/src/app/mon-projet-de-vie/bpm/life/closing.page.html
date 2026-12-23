@@ -67,7 +67,7 @@
 
                   @if (ctrl.pending(c.key).length) {
                     <ul class="closing-items" [attr.aria-label]="'libelle.cycles.cloture.v2.points-ouverts' | texte: { etape: c.label }">
-                      @for (p of ctrl.pending(c.key); track p.id) {
+                      @for (p of ctrl.ouvertsAffiches(c.key); track p.id) {
                         <li class="closing-item" [attr.data-status]="p.status" [attr.data-state]="p.state">
                           <div class="closing-item-main">
                             <strong>{{ p.label }}</strong>
@@ -107,6 +107,9 @@
                         </li>
                       }
                     </ul>
+                    @if (ctrl.pending(c.key).length > ctrl.ouvertsAffiches(c.key).length) {
+                      <button type="button" class="btn btn-secondary small closing-more" [attr.aria-label]="'libelle.cycles.cloture.v2.afficher-tous-les-points-ouverts-de' | texte: { nombre: ctrl.pending(c.key).length, etape: c.label }" (click)="ctrl.afficherTout(c.key)">{{ 'libelle.cycles.cloture.v2.afficher-tous-les-points-ouverts' | texte: { nombre: ctrl.pending(c.key).length } }}</button>
+                    }
                   }
                 </li>
               }

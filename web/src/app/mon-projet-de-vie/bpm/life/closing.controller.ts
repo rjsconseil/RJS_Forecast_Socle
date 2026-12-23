@@ -20,6 +20,8 @@ type SectionKey = 'path' | 'checks' | 'close';
 const SECTIONS: SectionKey[] = ['path', 'checks', 'close'];
 /** Nombre de points clos montrés avant « Afficher les … points clos ». */
 const CLOS_D_ABORD = 5;
+/** Points ouverts montrés d'abord dans chaque étape ; le suivant apparaît dès qu'un point est clos. */
+const OUVERTS_D_ABORD = 5;
 const allSections = (value: boolean) => Object.fromEntries(SECTIONS.map((k) => [k, value])) as Record<SectionKey, boolean>;
 
 function dateText(ymd: string) {
@@ -59,6 +61,14 @@ export class BpmClosingController {
   pending(group: ClosingGroup) {
     return (this.j()?.points ?? []).filter((p) => p.group === group && p.state !== 'closed');
   }
+  /** Étapes dont tous les points ouverts sont affichés. */
+  readonly toutesLesEtapes = signal<ReadonlySet<ClosingGroup>>(new Set());
+  ouvertsAffiches(group: ClosingGroup) {
+    const ouverts = this.pending(group);
+    // Un seul point caché ne gagne rien : il est montré.
+    return this.toutesLesEtapes().has(group) || ouverts.length <= OUVERTS_D_ABORD + 1 ? ouverts : ouverts.slice(0, OUVERTS_D_ABORD);
+  }
+  afficherTout(group: ClosingGroup) { this.toutesLesEtapes.update((e) => new Set([...e, group])); }
   readonly openPoints = computed(() => (this.j()?.points ?? []).filter((p) => p.state === 'open'));
   readonly urgentCount = computed(() => this.openPoints().filter(isUrgent).length);
   readonly closedPoints = computed(() =>

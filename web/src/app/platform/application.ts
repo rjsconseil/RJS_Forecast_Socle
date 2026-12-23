@@ -72,11 +72,6 @@ export interface ApplicationDeclaration {
   /** Contenu propre de l'accueil de la zone ; sans lui, l'accueil générique s'affiche. Le composant reçoit `zone`. */
   overview?: () => Promise<Type<unknown>>;
   /**
-   * Point d'extension « création d'utilisateur » : l'écran qui crée un utilisateur et son espace, affiché par la
-   * page technique Utilisateurs. Une seule application le fournit (BPM : un user naît avec son projet de vie).
-   */
-  userCreation?: () => Promise<Type<unknown>>;
-  /**
    * Application de présentation construite sur les écrans d'une autre application (ex. BPM-Astra sur BPM) :
    * seule cette dépendance-là est admise entre applications, et le test d'isolation la vérifie.
    */

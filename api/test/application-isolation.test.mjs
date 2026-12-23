@@ -135,8 +135,8 @@ test('isolation : les composants communs de page n’importent ni ne nomment de 
   }
 });
 
-test('isolation : la création d’utilisateur passe par le point d’extension des applications', async () => {
-  assert.match(await read('app.routes.ts'), /path: 'utilisateurs'[^\n]*loadComponent: loadUserCreation/);
+test('isolation : la création d’utilisateur est un écran du socle, sans application particulière', async () => {
+  assert.match(await read('app.routes.ts'), /path: 'utilisateurs'[^\n]*loadComponent: \(\) => import\('\.\/users\/onboarding'\)/);
 });
 
 test('contrat d’interface : chaque interface se déclare et présente les écrans de BPM', async () => {

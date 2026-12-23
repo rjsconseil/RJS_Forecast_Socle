@@ -28,8 +28,10 @@ export const FAMILLES_DE_LA_VUE: readonly { cle: FamilleDeLaCarte; page: PageReg
   { cle: 'parametres', page: 'parametres' },
 ];
 
-/** Ordre des sections dans la vue : celui du menu, puis les autres interfaces (Mon projet de vie), puis Réglages. */
-const ORDRE_DES_SECTIONS = ['quotidien', 'projets', 'budget', 'patrimoine', 'cycles', 'mon-projet-de-vie', 'reglages'];
+/** Ordre des sections dans la vue : celui du menu, puis chaque interface spécifique inscrite, puis Réglages. */
+const ORDRE_DES_SECTIONS: readonly string[] = [
+  ...SITE_SECTIONS.map((s) => s.key), ...APPLICATIONS.filter((a) => a.role !== 'standard').map((a) => a.id), 'reglages',
+];
 
 /** L'interface d'une section : Réglages à part, une interface spécifique pour elle-même, le reste au standard. */
 export const interfaceDeLaSection = (cle: string): string =>

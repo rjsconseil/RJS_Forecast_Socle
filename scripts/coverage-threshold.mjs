@@ -3,7 +3,7 @@
 //   node scripts/coverage-threshold.mjs web/coverage/web/coverage-summary.json
 import { readFileSync } from 'node:fs';
 
-const FLOORS = { lines: 74, statements: 71, functions: 65, branches: 64 };
+const FLOORS = { lines: 84, statements: 80, functions: 75, branches: 72 };
 const file = process.argv[2] ?? 'web/coverage/web/coverage-summary.json';
 const total = JSON.parse(readFileSync(file, 'utf8')).total;
 const misses = Object.entries(FLOORS).filter(([k, floor]) => total[k].pct < floor);

@@ -4357,6 +4357,8 @@
   "libelle.cycles.cloture.v2.synthese-figee": "Synthèse figée à {terme:TS_Cloture|le}. Le détail est dans {terme:TS_Bilan|le}.",
   "libelle.cycles.cloture.v2.synthese-provisoire": "Synthèse provisoire, établie à ce jour et figée à {terme:TS_Cloture|le}. Le détail est dans {terme:TS_Bilan|le}.",
   "libelle.cycles.cloture.v2.afficher-tous-les-points-clos": "Afficher les {nombre} points clos",
+  "libelle.cycles.cloture.v2.afficher-tous-les-points-ouverts": "Afficher les {nombre} points ouverts",
+  "libelle.cycles.cloture.v2.afficher-tous-les-points-ouverts-de": "Afficher les {nombre} points ouverts : {etape}",
   "libelle.cycles.journal.v2.actions": "{nombre} {accord:nombre|action|actions}",
   "libelle.cycles.journal.v2.avant-le": "Avant le {quand}, le journal du site n’est plus détaillé : les actions de ce début {terme:TS_Cycle|de} sont reconstituées depuis les données (création et dernière modification de chaque objet).",
   "libelle.cycles.journal.v2.derniere-le": "dernière le {quand}",
