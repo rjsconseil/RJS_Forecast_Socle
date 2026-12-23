@@ -26,6 +26,7 @@ import { registerVocabulaire, vocabulaireOf } from '../../moteur/m_reglages/m_vo
 import { declarerNoms, registerRjsfTexte, registerTextes, reinitialiserRjsfTexte, rjsfTexteOf, synchroniserRjsfTexte, textesEnVigueur, textesOf, dictionnaireEnVigueur, reglagesEnVigueur, forksEnVigueur, contenusDesInterfaces } from '../../moteur/m_services/m_texte/m_index.mjs';
 import { listesSystemeOf, registerListesSysteme, reinitialiserListes, synchroniserListes } from '../../moteur/m_reglages/m_listes_systeme.mjs';
 import { droitsEffectifs, TOUTES_LES_FAMILLES, familleDuParametre, NIVEAUX_REGLAGES, validerDroits } from '../../moteur/m_reglages/m_droits.mjs';
+import { etatDesNuits } from '../../moteur/m_services/m_nuit.mjs';
 import { authorOf, createSnapshot, exportSettings, importSettings, restoreSnapshot, settingsJournal, snapshotList, staleAutoSnapshotIds } from './reglages.mjs';
 import { createIntrospection } from './introspection.mjs';
 
@@ -556,6 +557,9 @@ export default {
       },
 
       errors: () => om.recentErrors,
+
+      /** Le travail de la nuit : sauvegardes vérifiées, contrôles d'intégrité, nuits manquées (Réglages › État du site). */
+      nuits: () => etatDesNuits(),
     };
   },
 
@@ -614,6 +618,7 @@ export default {
       ['POST', '/api/admin/metrics/:key/preview', ({ ctx, params, body }) => s.previewMetric(ctx, params.key, body)],
       ['GET', '/api/admin/journal', ({ ctx, query }) => s.journal(ctx, Math.min(Number(query.get('limit')) || 100, 500))],
       ['GET', '/api/admin/errors', () => s.errors()],
+      ['GET', '/api/admin/nuits', () => s.nuits()],
     ];
   },
 };

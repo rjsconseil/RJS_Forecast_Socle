@@ -9,7 +9,7 @@ import { DomainError, fail } from '../m_erreurs.mjs';
 import { logEvent } from '../m_services/m_journal_log.mjs';
 import { compareJournalEntries } from './m_sgbd.mjs';
 import { buildCatalog, SYSTEM_COLLECTIONS } from './m_schemas.mjs';
-import { attacherLots, prepareScreens, reprendreLots, screenData } from '../m_lectures/m_donnees_ecran.mjs';
+import { attacherLots, lotsPrets, prepareScreens, reprendreLots, screenData } from '../m_lectures/m_donnees_ecran.mjs';
 import { today } from '../m_horloge.mjs';
 import { SgbdEngine } from './m_sgbd.mjs';
 import { JOURNAL_WINDOW, SYSTEM_PARTITION } from './m_tables_noms.mjs';
@@ -278,7 +278,7 @@ export class DataManager {
     if (current && (current.userId || null) !== userId) {
       fail('AMBIENT_STATE', 'Le contexte lu n’est pas celui de la requête en cours.', { requestUserId: current.userId || null, userId });
     }
-    if (userId) return this.viewOf(userId);
+    if (userId) return current?.vue ?? this.viewOf(userId);
     if (current?.systemOnly) return this.viewOf(null);
     return this.fullView();
   }
@@ -291,20 +291,38 @@ export class DataManager {
   revisionOf(userId) { return userId ? this.viewOf(userId).revision : this.fullView().revision; }
   inContext() { return DATA_CONTEXT.getStore() !== undefined; }
 
+  /**
+   * La vue d'un profil avec les lots demandés, lus pour la même révision. Une écriture faite ailleurs entre les deux
+   * lectures rend la vue dépassée : elle est relue. Rend `null` pour un profil sans partition.
+   */
+  async #vuePrete(userId, lots, { skipRefresh }) {
+    for (let attempt = 1; ; attempt += 1) {
+      if (attempt > 1 || !skipRefresh || !this.parts.has(SYSTEM_PARTITION) || !this.parts.has(userId)) {
+        await this.#refresh([SYSTEM_PARTITION, userId]);
+      }
+      if (!this.parts.has(userId)) return null;
+      if (!this.engine.readScreens || !this.lotsDe) return this.viewOf(userId);
+      const revision = this.#part(userId).revision;
+      const vue = this.viewOf(userId);
+      await prepareScreens(this.engine, vue, userId, revision, lots);
+      if (revision == null || lotsPrets(this.engine, vue, lots)) return vue;
+      if (attempt >= MAX_ATTEMPTS) fail('PERSISTENCE_CONFLICT', 'Les données de ce profil changent sans arrêt : lecture à refaire.', { partition: userId });
+      this.stats.retries += 1;
+      await backoff(attempt);
+    }
+  }
+
   async #withinUser(userId, fn, { skipRefresh, screens }) {
-    if (!skipRefresh || !this.parts.has(SYSTEM_PARTITION) || !this.parts.has(userId)) {
-      await this.#refresh([SYSTEM_PARTITION, userId]);
-    }
-    if (this.engine.readScreens && this.lotsDe && this.parts.has(userId)) {
-      await prepareScreens(this.engine, this.viewOf(userId), userId, this.#part(userId).revision, screens ? this.lotsDe(screens) : null);
-    }
+    const vue = await this.#vuePrete(userId, screens ? this.lotsDe?.(screens) ?? null : null, { skipRefresh });
+    // Une lecture d'écran garde la même vue du début à la fin ; une commande relit l'état qu'elle vient d'écrire.
+    const contexte = { userId, vue: screens ? vue : null };
     const modeStrict = process.env.SOCLE_LOTS_STRICT === '1'
       || (process.env.SOCLE_LOTS_STRICT !== '0'
         && (Boolean(process.env.NODE_TEST_CONTEXT) || process.argv.some((a) => a.endsWith('.test.mjs'))));
     const rattrapes = new Set();
     while (true) {
       try {
-        return await DATA_CONTEXT.run({ userId }, fn);
+        return await DATA_CONTEXT.run(contexte, fn);
       } catch (err) {
         const lot = err instanceof DomainError && err.code === 'LOTS_ABSENTS' ? /** @type {{ lecture?: string }} */ (err.details)?.lecture : null;
         if (modeStrict || !lot || !screens || !this.engine.readScreens || !this.parts.has(userId) || rattrapes.has(lot) || rattrapes.size >= 4) {
@@ -312,7 +330,7 @@ export class DataManager {
         }
         rattrapes.add(lot);
         logEvent('warn', 'lectures.lot_manquant_rattrape', { screen: screens, lecture: lot, userId });
-        await prepareScreens(this.engine, this.viewOf(userId), userId, this.#part(userId).revision, [lot]);
+        contexte.vue = await this.#vuePrete(userId, [...(this.lotsDe?.(screens) ?? []), ...rattrapes], { skipRefresh: true });
       }
     }
   }
@@ -326,7 +344,7 @@ export class DataManager {
         const requested = this.lotsDe(screens);
         if (requested?.length) {
           for (const k of this.keys) {
-            if (this.parts.has(k)) await prepareScreens(this.engine, this.viewOf(k), k, this.#part(k).revision, requested);
+            if (this.parts.has(k)) await this.#vuePrete(k, requested, { skipRefresh: true });
           }
         }
       }
@@ -396,7 +414,12 @@ export class DataManager {
         if (all) await this.#refreshAll();
         else await this.#refresh(key === SYSTEM_PARTITION ? [SYSTEM_PARTITION] : [SYSTEM_PARTITION, key]);
         const base = all ? this.fullView() : this.viewOf(key === SYSTEM_PARTITION ? null : key);
-        await this.#lotsDeLaVue(key, base);
+        if (!(await this.#lotsDeLaVue(key, base))) {
+          if (attempt >= MAX_ATTEMPTS) fail('PERSISTENCE_CONFLICT', 'Les données de ce profil changent sans arrêt : rien n’est écrit.', { partition: key });
+          this.stats.retries += 1;
+          await backoff(attempt);
+          continue;
+        }
         const jour = today();
         const revisionSysteme = this.parts.get(SYSTEM_PARTITION)?.revision ?? null;
         let outcome;
@@ -437,6 +460,9 @@ export class DataManager {
           throw err;
         }
         if (outcome.unchanged) return outcome.value;
+        // Une lecture d'écran qui écrit elle-même relit l'état qu'elle vient d'écrire.
+        const contexte = DATA_CONTEXT.getStore();
+        if (contexte?.vue) contexte.vue = null;
         this.stats.commits += 1;
         if (outcome.plan) {
           this.stats.relecturesSelectives += 1;
@@ -454,9 +480,12 @@ export class DataManager {
     return all ? this.#enqueueAll(run) : this.#enqueue(key, run);
   }
 
+  /** Prépare tous les lots de la vue d'une commande. Faux : la vue est dépassée par une écriture faite ailleurs. */
   async #lotsDeLaVue(key, base) {
-    if (!key || key === SYSTEM_PARTITION || !this.engine.readScreens || !this.parts.has(key)) return;
-    await prepareScreens(this.engine, base, key, this.#part(key).revision, null);
+    if (!key || key === SYSTEM_PARTITION || !this.engine.readScreens || !this.parts.has(key)) return true;
+    const { revision } = this.#part(key);
+    await prepareScreens(this.engine, base, key, revision, null);
+    return revision == null || lotsPrets(this.engine, base, null);
   }
 
   async #apercuDe(changes, jour, noms = null, travail = null, revisionSysteme = null) {
@@ -475,7 +504,12 @@ export class DataManager {
       for (let attempt = 1; ; attempt += 1) {
         await this.#refresh(userId ? [SYSTEM_PARTITION, userId] : [SYSTEM_PARTITION]);
         const base = this.viewOf(userId || null);
-        await this.#lotsDeLaVue(key, base);
+        if (!(await this.#lotsDeLaVue(key, base))) {
+          if (attempt >= MAX_ATTEMPTS) fail('PERSISTENCE_CONFLICT', 'Les données de ce profil changent sans arrêt : rien n’est écrit.', { partition: key });
+          this.stats.retries += 1;
+          await backoff(attempt);
+          continue;
+        }
         const jour = today();
         const revisionSysteme = this.parts.get(SYSTEM_PARTITION)?.revision ?? null;
         try {

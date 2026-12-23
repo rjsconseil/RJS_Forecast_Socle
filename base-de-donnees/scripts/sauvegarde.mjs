@@ -146,15 +146,18 @@ async function releverContenu(client) {
 /**
  * Épreuve de restauration : sauvegarde la base, copie hors du poste, restaure LA COPIE dans une base jetable et compare
  * chaque table à l'original, lu dans le même instantané que la sauvegarde. Le site peut rester ouvert. La base jetable
- * est supprimée à la fin ; la base d'origine n'est que lue.
+ * est supprimée à la fin ; la base d'origine n'est que lue. `surLaCopie(adresse)` : contrôles à faire sur la base
+ * restaurée avant sa suppression ; son résultat est rendu dans `controle`.
  */
-export async function eprouver(url, { externe = null, dossier = SAUVEGARDES, copier = copierHorsDuPoste } = {}) {
+export async function eprouver(url, {
+  externe = null, dossier = SAUVEGARDES, copier = copierHorsDuPoste, etiquette = 'epreuve', surLaCopie = null,
+} = {}) {
   const maintenance = avecBase(url, 'postgres');
   const essai = `essai_restauration_${horodatage()}_${process.pid}`;
   const { origine, sauvegarde } = await avecClient(url, async (c) => {
     await c.query('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY');
     const { rows: [{ instantane }] } = await c.query('SELECT pg_export_snapshot() AS instantane');
-    const faite = await sauvegarder(url, 'epreuve', { dossier, instantane });
+    const faite = await sauvegarder(url, etiquette, { dossier, instantane });
     const contenu = await releverContenu(c);
     await c.query('COMMIT');
     return { origine: contenu, sauvegarde: faite };
@@ -173,7 +176,11 @@ export async function eprouver(url, { externe = null, dossier = SAUVEGARDES, cop
     const restauree = await avecClient(avecBase(url, essai), releverContenu);
     const ecarts = [...new Set([...Object.keys(origine), ...Object.keys(restauree)])].filter((t) => origine[t] !== restauree[t]);
     if (ecarts.length) throw new Error(`Restauration différente de l'original : ${ecarts.join(', ')}`);
-    return { reussie: true, restaureeDepuis: fichier, tablesEtSequencesIdentiques: Object.keys(origine).length, sauvegarde, copieExterne: copie };
+    const controle = surLaCopie ? await surLaCopie(avecBase(url, essai)) : null;
+    return {
+      reussie: true, restaureeDepuis: fichier, tablesEtSequencesIdentiques: Object.keys(origine).length, sauvegarde, copieExterne: copie,
+      ...(controle ? { controle } : {}),
+    };
   } finally {
     await avecClient(maintenance, (c) => c.query(`DROP DATABASE IF EXISTS ${qi(essai)}`));
   }

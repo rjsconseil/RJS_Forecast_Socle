@@ -493,7 +493,8 @@ export function createHttpHandler(socle, {
         screens: method === 'GET' && targetPath,
         skipRefresh: alreadyRefreshed && method === 'GET' && targetUserId === ctx.userId,
       }));
-    const revision = () => (targetUserId ? socle.store.viewOf(targetUserId).revision : null);
+    // La révision annoncée est celle des données rendues, même si le profil vient de changer ailleurs.
+    const revision = () => (targetUserId ? socle.store.stateOf({ userId: targetUserId }).revision : null);
     const sysRevision = () => socle.store.viewOf(null).revision;
     const { result, before, after, sysBefore, sysAfter } = await runInStore(async () => {
       const before = revision();

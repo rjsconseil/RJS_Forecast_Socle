@@ -44,6 +44,7 @@
         "downloadOmCsv: (file: string, scope: string) => Promise<void>",
         "downloadOmZip: (scope: string) => Promise<void>",
         "droitsDesComptes: () => Promise<DroitsDesComptes>",
+        "etatDuSite: () => Promise<EtatDuSite>",
         "exportSettings: () => Promise<SettingsExport>",
         "importSettings: (body: { fichier: unknown; label?: string; }) => Promise<{ written: boolean; snapshot: { id: string; }; parameters: number; ignored: string[]; }>",
         "journal: (limit?: number) => Promise<JournalEntry[]>",

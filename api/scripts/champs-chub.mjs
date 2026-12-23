@@ -1,10 +1,13 @@
-// Photo exécutable des champs des 217 demandes CHUB : pour chacune, les champs envoyés et les champs reçus, avec leur
+// Photo exécutable des champs des 218 demandes CHUB : pour chacune, les champs envoyés et les champs reçus, avec leur
 // type. Elle prolonge le scénario des écritures (ecritures-contrat.mjs) jusqu'à appeler TOUTES les demandes du
 // catalogue sur une base d'essai jetable, à une date fixe. Une demande que le scénario n'appelle pas est une erreur :
 // ajouter une demande au catalogue oblige à l'exercer ici.
 //
 // Un champ d'entrée vient de deux sources : ce que le scénario envoie (type connu), et ce que le service lit en plus
 // dans la demande (champ facultatif, noté « facultatif » : le scénario ne l'envoie pas).
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { apiWriteContracts } from './ecritures-contrat.mjs';
 import { CHUB_CATALOGUE } from '../src/produit/chub-catalogue.mjs';
 import { occurrenceKey } from '../src/modules/budget/recurrence.mjs';
@@ -12,6 +15,12 @@ import { createChubClient } from '../src/moteur/m_services/m_chub_client.mjs';
 
 /** Jour du scénario : fixe, pour que la photo ne dépende pas du jour où elle est prise. */
 const JOUR = '2026-12-10';
+const NUIT_D_EXEMPLE = {
+  le: '2026-12-10T02:30:00.000Z', dureeMs: 4100, etat: 'anomalies', sauvegarde: { fichier: 'base-nuit-20261210_023000.dump', octets: 1432749 },
+  restauration: { reussie: true, tables: 156 }, rotation: { gardees: 30, retirees: 1 }, preparation: { profils: 4 },
+  integrite: { controles: 170, resultatsRecalcules: 108, anomalies: [{ regle: 'BASE-LIENS', nombre: 1, message: 'Liens vers une ligne absente' }] },
+  erreurs: [{ etape: 'rotation', message: 'Dossier illisible' }],
+};
 export const FACULTATIF = 'facultatif';
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -89,7 +98,7 @@ function avecFiltresSuivis(query, noter, faire) {
 }
 
 /**
- * Prend la photo : `{ ecritures, champs }`, les contrats d'écriture et les champs des 217 demandes en un seul passage.
+ * Prend la photo : `{ ecritures, champs }`, les contrats d'écriture et les champs des 218 demandes en un seul passage.
  * `essayer(méthode, adresse, corps, appeler)` (facultatif) passe avant chaque appel du scénario, pour essayer des variantes
  * de la même demande sans rien enregistrer (`_fault` interrompt l'écriture après les contrôles).
  */
@@ -139,6 +148,11 @@ export async function photoDesChampsChub({ essayer } = {}) {
     fin: (outils) => finDuScenario(outils, noter),
   };
 
+  // Le bilan de la nuit est un fichier du poste : la photo en lit un d'exemple, où chaque champ est rempli.
+  const dossierNuit = mkdtempSync(join(tmpdir(), 'rjs-photo-nuit-'));
+  const avantNuit = process.env.SOCLE_ETAT_NUIT;
+  process.env.SOCLE_ETAT_NUIT = join(dossierNuit, 'nuit.json');
+  writeFileSync(process.env.SOCLE_ETAT_NUIT, JSON.stringify({ version: 1, nuits: [NUIT_D_EXEMPLE] }));
   const avant = process.env.SOCLE_TODAY;
   process.env.SOCLE_TODAY = JOUR;
   let ecritures;
@@ -147,6 +161,9 @@ export async function photoDesChampsChub({ essayer } = {}) {
   } finally {
     if (avant === undefined) delete process.env.SOCLE_TODAY;
     else process.env.SOCLE_TODAY = avant;
+    if (avantNuit === undefined) delete process.env.SOCLE_ETAT_NUIT;
+    else process.env.SOCLE_ETAT_NUIT = avantNuit;
+    rmSync(dossierNuit, { recursive: true, force: true });
   }
 
   const absentes = [...releves].filter(([, r]) => !r.appelee).map(([demande]) => demande);

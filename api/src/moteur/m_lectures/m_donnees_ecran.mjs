@@ -40,6 +40,18 @@ export async function prepareScreens(engine, state, userId, revision, requested)
 }
 
 /**
+ * Les lots demandés (`null` : tous) sont-ils là pour cette vue ? Non quand un autre serveur a écrit entre la lecture des
+ * données et celle des lots : la base refuse de calculer pour une révision dépassée, et la vue est à relire.
+ */
+export function lotsPrets(engine, state, requested) {
+  if (!engine.readScreens) return true;
+  const names = requested ?? engine.screenNames;
+  if (!names.length) return true;
+  const entry = snapshots.get(state);
+  return entry?.day === today() && !entry.perime && names.every((name) => entry.data[name]);
+}
+
+/**
  * Attache à une vue publiée les lots relus par la base dans la transaction qui l'a écrite (sgbd.commit) : ils
  * valent pour cette révision et ce jour, sans nouvelle lecture.
  */

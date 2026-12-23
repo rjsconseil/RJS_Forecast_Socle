@@ -133,6 +133,7 @@ export type ChubDemande =
   | 'CHUB.ADMIN.METRIQUES.APERCU.SIMULER'
   | 'CHUB.ADMIN.JOURNAL.LIRE'
   | 'CHUB.ADMIN.ERREURS.LIRE'
+  | 'CHUB.ADMIN.NUITS.LIRE'
   | 'CHUB.REGLAGES.MES_DROITS.LIRE'
   | 'CHUB.REGLAGES.BOOTSTRAP.LIRE'
   | 'CHUB.REGLAGES.SEUILS.LIRE'
@@ -369,6 +370,7 @@ export const CHUB_CONTRATS: Readonly<Record<ChubDemande, ChubContratMeta>> = Obj
   'CHUB.ADMIN.METRIQUES.APERCU.SIMULER': {"demande":"CHUB.ADMIN.METRIQUES.APERCU.SIMULER","domaine":"administration","acteur":"administration","effet":"apercu","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":false,"methode":"POST","route":"/api/admin/metrics/:key/preview","paramsChemin":["key"],"parametresFixes":null},
   'CHUB.ADMIN.JOURNAL.LIRE': {"demande":"CHUB.ADMIN.JOURNAL.LIRE","domaine":"administration","acteur":"administration","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":false,"methode":"GET","route":"/api/admin/journal","paramsChemin":[],"parametresFixes":null},
   'CHUB.ADMIN.ERREURS.LIRE': {"demande":"CHUB.ADMIN.ERREURS.LIRE","domaine":"administration","acteur":"administration","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":false,"methode":"GET","route":"/api/admin/errors","paramsChemin":[],"parametresFixes":null},
+  'CHUB.ADMIN.NUITS.LIRE': {"demande":"CHUB.ADMIN.NUITS.LIRE","domaine":"administration","acteur":"administration","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":false,"methode":"GET","route":"/api/admin/nuits","paramsChemin":[],"parametresFixes":null},
   'CHUB.REGLAGES.MES_DROITS.LIRE': {"demande":"CHUB.REGLAGES.MES_DROITS.LIRE","domaine":"administration","acteur":"administration","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":false,"methode":"GET","route":"/api/reglages/mes-droits","paramsChemin":[],"parametresFixes":null},
   'CHUB.REGLAGES.BOOTSTRAP.LIRE': {"demande":"CHUB.REGLAGES.BOOTSTRAP.LIRE","domaine":"administration","acteur":"administration","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":false,"methode":"GET","route":"/api/reglages/bootstrap","paramsChemin":[],"parametresFixes":null},
   'CHUB.REGLAGES.SEUILS.LIRE': {"demande":"CHUB.REGLAGES.SEUILS.LIRE","domaine":"administration","acteur":"administration","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":false,"methode":"GET","route":"/api/reglages/seuils","paramsChemin":[],"parametresFixes":null},

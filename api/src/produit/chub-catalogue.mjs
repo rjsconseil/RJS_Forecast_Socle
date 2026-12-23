@@ -1,9 +1,9 @@
 // Catalogue exécutable intégral des demandes uniques CHUB (Central HUB) — Tome 10 (Chantier P2).
 // Aligne 100 % des capacités back-office du site sur des demandes normalisées `CHUB.<DOMAINE>.<ACTION>` :
 //   - 9 routes spéciales HTTP (Session/Auth × 6, Runtime admin, Catalogue CHUB, Flux SSE) ;
-//   - 206 routes de l'intégralité des 12 modules (N0 users/administration/object-management, N1 core,
+//   - 207 routes de l'intégralité des 12 modules (N0 users/administration/object-management, N1 core,
 //     N2 cycle/calendar/navigation/financement/budget/patrimoine/applications, N3 bpm) ;
-//   - + 2 spécialisations à paramètre fixe `CHUB.INTERFACE.{CONFIGURER,REINITIALISER}` = 217 demandes.
+//   - + 2 spécialisations à paramètre fixe `CHUB.INTERFACE.{CONFIGURER,REINITIALISER}` = 218 demandes.
 // Vérifié mécaniquement à 100 % par `scripts/controle-chub.mjs` et `api/test/chub-bus.test.mjs`.
 
 const d = (demande, domaine, acteur, methode, route, exposition, options = {}) => Object.freeze({
@@ -192,6 +192,7 @@ export const CHUB_CATALOGUE = Object.freeze([
   d('CHUB.ADMIN.METRIQUES.APERCU.SIMULER', 'administration', 'administration', 'POST', '/api/admin/metrics/:key/preview', 'admin', { effet: 'apercu' }),
   d('CHUB.ADMIN.JOURNAL.LIRE', 'administration', 'administration', 'GET', '/api/admin/journal', 'admin'),
   d('CHUB.ADMIN.ERREURS.LIRE', 'administration', 'administration', 'GET', '/api/admin/errors', 'admin'),
+  d('CHUB.ADMIN.NUITS.LIRE', 'administration', 'administration', 'GET', '/api/admin/nuits', 'admin'),
   d('CHUB.REGLAGES.MES_DROITS.LIRE', 'administration', 'administration', 'GET', '/api/reglages/mes-droits', 'socle'),
   d('CHUB.REGLAGES.BOOTSTRAP.LIRE', 'administration', 'administration', 'GET', '/api/reglages/bootstrap', 'socle'),
   d('CHUB.REGLAGES.SEUILS.LIRE', 'administration', 'administration', 'GET', '/api/reglages/seuils', 'socle'),

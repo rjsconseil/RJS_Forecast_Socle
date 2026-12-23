@@ -43,7 +43,7 @@ Mes projets en sera la première source). Elle est alors documentée ici avec so
 - [RJSF Texte Management](rjsf-texte-management.md) : le moteur qui écrit les phrases du site (phrases à trous, dictionnaire du socle, accords, situations). Règles pour qui code incluses.
 
 ## Demandes CHUB
-- [Champs envoyés et reçus par chaque demande](CHAMPS-DES-DEMANDES.md) : généré en appelant les 217 demandes, vérifié par `npm run contrat`.
+- [Champs envoyés et reçus par chaque demande](CHAMPS-DES-DEMANDES.md) : généré en appelant les 218 demandes, vérifié par `npm run contrat`.
 
 ## Catalogue (à remplir)
 1. [Objets, registre des natures et intégrité des commandes](integrite-des-commandes.md)

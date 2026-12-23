@@ -1,7 +1,9 @@
 import { ChangeDetectionStrategy, Component, computed, effect, ElementRef, inject, OnInit, signal, TemplateRef, untracked, viewChild } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
-import { toApiError } from '../../core/api.service';
+import { Api, toApiError } from '../../core/api.service';
+import { DroitsReglagesService } from '../../core/droits-reglages';
+import { ETATS_LISIBLES } from '../../core/etat-du-site';
 import { CarteDesReglages, FamilleDeLaCarte, PageDeLaCarte } from '../../core/models';
 import { FigureLabelPipe } from '../../core/figure-labels';
 import { TextePipe } from '../../core/textes';
@@ -88,6 +90,7 @@ export function chiffresDeLaVue(carte: CarteDesReglages | null) {
       </section>
 
       @if (error()) { <p class="astra-calcul-error" role="alert">{{ error() }}</p> }
+      @if (alerte(); as a) { <p class="astra-calcul-error" role="alert">{{ a }} <a [routerLink]="lienReglages('etat-du-site')">{{ 'libelle.astra.etat-du-site.ouvrir' | texte }}</a></p> }
       <p class="astra-calcul-desc">{{ 'libelle.astra.ensemble.explication' | texte }}</p>
       @if (pageVisee(); as adresse) {
         @if (carte()) {
@@ -213,6 +216,9 @@ export class ReglagesEnsemblePage implements OnInit {
   private readonly chub = inject(ChubInterfaceService);
   protected readonly carte = this.service.carte;
   protected readonly error = signal<string | null>(null);
+  protected readonly alerte = signal<string | null>(null);
+  private readonly api = inject(Api);
+  private readonly droits = inject(DroitsReglagesService);
   protected readonly recherche = signal('');
   protected readonly section = signal('');
   protected readonly ouverte = signal<string | null>(null);
@@ -261,7 +267,15 @@ export class ReglagesEnsemblePage implements OnInit {
   }
 
   async ngOnInit(): Promise<void> {
+    void this.lireLaNuit();
     if (!(await this.service.charger())) this.error.set(toApiError(this.service.erreur()).message);
+  }
+
+  /** Une nuit manquée, en échec ou avec des anomalies se dit dès l'entrée de Réglages, à l'administration seule. */
+  private async lireLaNuit(): Promise<void> {
+    if (this.droits.niveau('etat-du-site') === 'aucun') return;
+    const d = await this.api.etatDuSite().catch(() => null);
+    if (d && d.etat !== 'ok' && d.etat !== 'jamais') this.alerte.set(ETATS_LISIBLES[d.etat].conseil);
   }
 
   protected lienReglages(slug: PageReglagesSlug): string {

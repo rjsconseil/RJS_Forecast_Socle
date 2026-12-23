@@ -9,7 +9,7 @@ const ANCIENNE_ZONE_REGLAGES = '/bpm-astra/reglages';
 export const REGLAGES_LABEL = 'Réglages';
 export const REGLAGES_ROLE = 'Le point de contrôle du site entier : ses calculs, leurs formats, ses listes, ses paramètres et son vocabulaire, réglés une fois pour toutes les pages, et les fonctionnalités transverses qui s’en servent.';
 
-export type PageReglagesSlug = 'ensemble' | 'calculs' | 'calculs-champs' | 'calculs-saisis' | 'calculs-ecrans' | 'formats' | 'parametres' | 'champs-obligatoires' | 'vocabulaire' | 'historique' | 'droits' | 'textes' | 'contenus' | 'rjsf-sources' | 'rjsf-zones' | 'rjsf-termes' | 'rjsf-interfaces' | 'rjsf-generation' | 'rjsf-debug';
+export type PageReglagesSlug = 'ensemble' | 'calculs' | 'calculs-champs' | 'calculs-saisis' | 'calculs-ecrans' | 'formats' | 'parametres' | 'champs-obligatoires' | 'vocabulaire' | 'historique' | 'etat-du-site' | 'droits' | 'textes' | 'contenus' | 'rjsf-sources' | 'rjsf-zones' | 'rjsf-termes' | 'rjsf-interfaces' | 'rjsf-generation' | 'rjsf-debug';
 
 /**
  * Deux catégories de pages dans la section :
@@ -39,7 +39,7 @@ export const ONGLETS_REGLAGES: readonly OngletReglages[] = [
   { cle: 'calculs', icone: 'calculs', label: 'Calculs', categorie: 'pilotage', role: 'Ce que le site calcule : les calculs, leurs noms et leurs sources.' },
   { cle: 'ecriture', icone: 'vocabulaire', label: 'Écriture', categorie: 'pilotage', role: 'Comment le site écrit : formats des chiffres, listes, vocabulaire et textes des pages.' },
   { cle: 'regles', icone: 'parametres', label: 'Règles et paramètres', categorie: 'pilotage', role: 'Comment le site décide : seuils, couleurs, profils, cycles, calendriers et navigation.' },
-  { cle: 'controle', icone: 'historique', label: 'Contrôle', categorie: 'pilotage', role: 'Qui a changé quoi, les points de restauration, et qui peut régler quoi.' },
+  { cle: 'controle', icone: 'historique', label: 'Contrôle', categorie: 'pilotage', role: 'Qui a changé quoi, les points de restauration, l’état du site, et qui peut régler quoi.' },
   { cle: 'rjsf', icone: 'textes', label: 'RJSF TM', categorie: 'transverse', role: 'RJSF Texte Management : comment le site compose ses phrases.' },
 ];
 
@@ -86,6 +86,8 @@ export const REGLAGES_PAGES: readonly PageReglages[] = [
   { slug: 'champs-obligatoires', label: 'Champs obligatoires', onglet: 'regles', famille: 'parametres',
     lead: 'Chaque formulaire du site et ses champs : ceux que le système exige, ceux qu’il remplit seul, et ceux que tu rends obligatoires.' },
   { slug: 'historique', label: 'Historique', onglet: 'controle', lead: 'Qui a changé quel réglage et quand, et les points de restauration pour revenir en arrière.' },
+  { slug: 'etat-du-site', label: 'État du site', onglet: 'controle', administration: true,
+    lead: 'Les sauvegardes de la nuit, leur restauration d’essai et le contrôle des données de tous les profils.' },
   { slug: 'droits', label: 'Droits', onglet: 'controle', lead: 'Qui peut voir ou régler chaque famille de réglages. Un administrateur règle tout.', administration: true },
   { slug: 'textes', label: 'RJSF TM', onglet: 'rjsf', famille: 'vocabulaire',
     lead: 'RJSF Texte Management : comment le site écrit ses phrases, phrases à trous complétées par le dictionnaire du socle, accords et situations.' },

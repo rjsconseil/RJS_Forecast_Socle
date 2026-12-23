@@ -5726,6 +5726,121 @@
       "texte": "Formulaire ou champ"
     },
     {
+      "cle": "libelle.astra.etat-du-site.chiffres",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Chiffres de l’état du site"
+    },
+    {
+      "cle": "libelle.astra.etat-du-site.protection-des-donnees",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Protection des données"
+    },
+    {
+      "cle": "libelle.astra.etat-du-site.derniere-sauvegarde-verifiee",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Dernière sauvegarde vérifiée"
+    },
+    {
+      "cle": "libelle.astra.etat-du-site.restauree-et-comparee",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Restaurée et comparée"
+    },
+    {
+      "cle": "libelle.astra.etat-du-site.aucune",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Aucune pour l’instant"
+    },
+    {
+      "cle": "libelle.astra.etat-du-site.controles-d-integrite",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Contrôles d’intégrité"
+    },
+    {
+      "cle": "libelle.astra.etat-du-site.la-derniere-nuit",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "La dernière nuit"
+    },
+    {
+      "cle": "libelle.astra.etat-du-site.anomalies",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Anomalies"
+    },
+    {
+      "cle": "libelle.astra.etat-du-site.dans-les-donnees",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Dans les données"
+    },
+    {
+      "cle": "libelle.astra.etat-du-site.introduction",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Chaque nuit, le site sauvegarde tes données, restaure cette sauvegarde à part pour vérifier qu’elle est bonne, et contrôle les données de tous les profils."
+    },
+    {
+      "cle": "libelle.astra.etat-du-site.nuits",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Les dernières nuits"
+    },
+    {
+      "cle": "libelle.astra.etat-du-site.nuit",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Nuit"
+    },
+    {
+      "cle": "libelle.astra.etat-du-site.resultat",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Résultat"
+    },
+    {
+      "cle": "libelle.astra.etat-du-site.sauvegarde",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Sauvegarde"
+    },
+    {
+      "cle": "libelle.astra.etat-du-site.controles",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Contrôles"
+    },
+    {
+      "cle": "libelle.astra.etat-du-site.duree",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Durée"
+    },
+    {
+      "cle": "libelle.astra.etat-du-site.a-regarder",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "À regarder"
+    },
+    {
+      "cle": "libelle.astra.etat-du-site.rien-a-regarder",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Rien à regarder : la dernière nuit s’est bien passée."
+    },
+    {
+      "cle": "libelle.astra.etat-du-site.chargement",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Lecture de l’état du site…"
+    },
+    {
+      "cle": "libelle.astra.etat-du-site.aucune-nuit",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Aucune nuit n’est encore notée."
+    },
+    {
+      "cle": "libelle.astra.etat-du-site.meme-disque",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Les sauvegardes de la nuit sont sur le même disque que le site. Elles protègent d’une erreur, pas de la perte du poste."
+    },
+    {
+      "cle": "libelle.astra.etat-du-site.conservation",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Sauvegardes de la nuit gardées : {nombre}."
+    },
+    {
+      "cle": "libelle.astra.etat-du-site.ouvrir",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Ouvrir l’état du site"
+    },
+    {
       "cle": "libelle.astra.calculs-ecrans.chiffres",
       "famille": "Textes des écrans : Astra et Réglages",
       "texte": "Chiffres du contrôle des écrans"

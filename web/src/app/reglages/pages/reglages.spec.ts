@@ -118,9 +118,9 @@ const POINTS = [
 describe('section Réglages', () => {
   it('est une section technique REG, hors des cinq sections du site', () => {
     expect(SITE_SECTIONS.map((s) => s.key)).not.toContain('reglages');
-    expect(REGLAGES_PAGES.map((p) => p.label)).toEqual(['Vue d’ensemble', 'Formules', 'Champs calculés', 'Champs saisis', 'Contrôle des écrans', 'Formats et listes', 'Vocabulaire', 'Textes des pages', 'Paramètres du site', 'Champs obligatoires', 'Historique', 'Droits', 'RJSF TM', 'Sources du contenu', 'Textes et zones', 'Dictionnaire et termes', 'Contenus des interfaces', 'Génération de texte', 'Débug']);
+    expect(REGLAGES_PAGES.map((p) => p.label)).toEqual(['Vue d’ensemble', 'Formules', 'Champs calculés', 'Champs saisis', 'Contrôle des écrans', 'Formats et listes', 'Vocabulaire', 'Textes des pages', 'Paramètres du site', 'Champs obligatoires', 'Historique', 'État du site', 'Droits', 'RJSF TM', 'Sources du contenu', 'Textes et zones', 'Dictionnaire et termes', 'Contenus des interfaces', 'Génération de texte', 'Débug']);
     expect(ONGLETS_REGLAGES.map((o) => o.label)).toEqual(['Vue d’ensemble', 'Calculs', 'Écriture', 'Règles et paramètres', 'Contrôle', 'RJSF TM']);
-    expect(ongletsDe(REGLAGES_PAGES).map((o) => o.pages.length)).toEqual([1, 4, 3, 2, 2, 7]);
+    expect(ongletsDe(REGLAGES_PAGES).map((o) => o.pages.length)).toEqual([1, 4, 3, 2, 3, 7]);
     expect(reglagesUrl('formats')).toBe('/reglages/formats');
   });
 
@@ -270,7 +270,7 @@ describe('cadre des pages Réglages', () => {
     expect(parties[0].classList.contains('is-current')).toBe(true);
     expect(root.querySelector('.astra-calculs-decoupage-titre')?.textContent).toContain('4 parties');
     const tabs = [...root.querySelectorAll('.astra-tabs a:not(.astra-tab-step)')];
-    expect(tabs.map((a) => a.textContent?.trim())).toEqual(['Vue d’ensemble', 'Calculs ▾', 'Formules', 'Champs calculés', 'Champs saisis', 'Contrôle des écrans', 'Écriture ▾', 'Formats et listes', 'Vocabulaire', 'Textes des pages', 'Règles et paramètres ▾', 'Paramètres du site', 'Champs obligatoires', 'Contrôle ▾', 'Historique', 'Droits', 'RJSF TM ▾', 'RJSF TM', 'Sources du contenu', 'Textes et zones', 'Dictionnaire et termes', 'Contenus des interfaces', 'Génération de texte', 'Débug']);
+    expect(tabs.map((a) => a.textContent?.trim())).toEqual(['Vue d’ensemble', 'Calculs ▾', 'Formules', 'Champs calculés', 'Champs saisis', 'Contrôle des écrans', 'Écriture ▾', 'Formats et listes', 'Vocabulaire', 'Textes des pages', 'Règles et paramètres ▾', 'Paramètres du site', 'Champs obligatoires', 'Contrôle ▾', 'Historique', 'État du site', 'Droits', 'RJSF TM ▾', 'RJSF TM', 'Sources du contenu', 'Textes et zones', 'Dictionnaire et termes', 'Contenus des interfaces', 'Génération de texte', 'Débug']);
     expect(tabs[2].getAttribute('aria-current')).toBe('page');
     // La flèche « précédente » mène à la Vue d’ensemble, première page de la section.
     expect(root.querySelector('.astra-tab-step:not(.is-off)')?.getAttribute('href')).toBe('/reglages/ensemble');

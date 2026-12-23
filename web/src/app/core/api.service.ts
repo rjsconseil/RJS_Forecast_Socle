@@ -37,6 +37,7 @@ import {
   RjsfTexte,
 } from './models';
 import type { ChampsObligatoires } from './champs-obligatoires';
+import type { EtatDuSite } from './etat-du-site';
 
 export { ApiError, newRequestKey, toApiError };
 
@@ -387,6 +388,9 @@ export class Api {
   }
   journal(limit = 100) {
     return this.chub.lireDonnees<JournalEntry[]>('CHUB.ADMIN.JOURNAL.LIRE', { limit });
+  }
+  etatDuSite() {
+    return this.chub.lireDonnees<EtatDuSite>('CHUB.ADMIN.NUITS.LIRE');
   }
   recentErrors() {
     return this.chub.lireDonnees<RecentError[]>('CHUB.ADMIN.ERREURS.LIRE');

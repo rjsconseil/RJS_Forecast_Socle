@@ -1,3 +1,4 @@
+import type { EtatDuSite } from '../../core/etat-du-site';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { pageDeLAdresse } from '../../core/carte-des-reglages';
@@ -77,9 +78,11 @@ describe('Réglages › « Réglages de cette page »', () => {
   });
 });
 
+const NUIT_EN_ORDRE: EtatDuSite = { etat: 'ok', derniereSauvegardeLe: null, nuits: [] };
+
 describe('Réglages › Vue d’ensemble (écran)', () => {
   async function monter(api: Partial<Api>) {
-    TestBed.configureTestingModule({ imports: [ReglagesEnsemblePage], providers: [provideRouter([]), { provide: Api, useValue: api }] });
+    TestBed.configureTestingModule({ imports: [ReglagesEnsemblePage], providers: [provideRouter([]), { provide: Api, useValue: { etatDuSite: async () => NUIT_EN_ORDRE, ...api } }] });
     const f = TestBed.createComponent(ReglagesEnsemblePage);
     f.detectChanges();
     await f.componentInstance.ngOnInit();
@@ -126,7 +129,7 @@ describe('Réglages › Vue d’ensemble (écran)', () => {
   });
 
   it('ouvre la ligne de la page visée par ?page= et dit de quelle page il s’agit', async () => {
-    TestBed.configureTestingModule({ imports: [ReglagesEnsemblePage], providers: [provideRouter([{ path: '**', children: [] }]), { provide: Api, useValue: { carteDesReglages: async () => CARTE } }] });
+    TestBed.configureTestingModule({ imports: [ReglagesEnsemblePage], providers: [provideRouter([{ path: '**', children: [] }]), { provide: Api, useValue: { carteDesReglages: async () => CARTE, etatDuSite: async () => NUIT_EN_ORDRE } }] });
     await TestBed.inject(Router).navigateByUrl('/reglages/ensemble?page=%2Fbpm-astra%2Fprojets%2Fprj_1');
     const f = TestBed.createComponent(ReglagesEnsemblePage);
     f.detectChanges();
@@ -138,6 +141,15 @@ describe('Réglages › Vue d’ensemble (écran)', () => {
     expect(el.querySelector('tr.is-cible')?.getAttribute('data-page')).toBe('/bpm-astra/projets/:id');
     expect(el.querySelector('tr.is-cible + tr.astra-ensemble-detail')).not.toBeNull();
     expect(el.querySelector('.astra-ensemble-cible a')?.getAttribute('href')).toBe('/bpm-astra/projets/prj_1');
+  });
+
+  it('annonce une nuit à regarder, avec le lien vers l’état du site, et rien quand tout va bien', async () => {
+    const sain = await monter({ carteDesReglages: async () => CARTE });
+    expect(sain.nativeElement.querySelector('[role=alert]')).toBeNull();
+    TestBed.resetTestingModule();
+    const f = await monter({ carteDesReglages: async () => CARTE, etatDuSite: async () => ({ ...NUIT_EN_ORDRE, etat: 'retard' }) });
+    expect(f.nativeElement.querySelector('[role=alert]')?.textContent).toContain('Aucune nuit notée depuis plus de 36 heures');
+    expect(f.nativeElement.querySelector('[role=alert] a')?.getAttribute('href')).toBe('/reglages/etat-du-site');
   });
 
   it('dit l’erreur quand la carte ne se lit pas', async () => {

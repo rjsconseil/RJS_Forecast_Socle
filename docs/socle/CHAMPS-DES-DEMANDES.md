@@ -1,6 +1,6 @@
 # Champs envoyés et reçus par chaque demande CHUB
 
-Les 217 demandes du catalogue, avec les champs à envoyer et les champs reçus au premier niveau.
+Les 218 demandes du catalogue, avec les champs à envoyer et les champs reçus au premier niveau.
 Le détail complet, sous-champs compris, est dans [`champs-chub.json`](../../api/test/contrat/champs-chub.json).
 
 - *facultatif* : le service lit ce champ, le scénario de relevé ne l'envoie pas. Son type n'est donc pas relevé.
@@ -205,6 +205,7 @@ Fichier généré par `npm run contrat -- --maj` : ne pas le modifier à la main
 | `CHUB.ADMIN.METRIQUES.APERCU.SIMULER` | apercu | `formula` texte<br>`key` texte<br>`periodKey` texte | `current` objet<br>`preview` objet |
 | `CHUB.ADMIN.JOURNAL.LIRE` | lecture | `limit` texte | `(réponse)` liste<br>`[]` objet<br>`[].at` horodatage<br>`[].command` texte<br>`[].created` liste<br>`[].created[]` texte<br>`[].outcome` texte<br>`[].requestKey` texte<br>`[].updated` liste<br>`[].updated[]` texte<br>`[].userId` texte |
 | `CHUB.ADMIN.ERREURS.LIRE` | lecture | — | `(réponse)` liste |
+| `CHUB.ADMIN.NUITS.LIRE` | lecture | — | `derniereSauvegardeLe` horodatage<br>`etat` texte<br>`nuits` liste<br>`nuits[]` objet |
 | `CHUB.REGLAGES.MES_DROITS.LIRE` | lecture | — | `droits` objet<br>`familles` liste<br>`familles[]` objet<br>`niveaux` liste<br>`niveaux[]` texte |
 | `CHUB.REGLAGES.BOOTSTRAP.LIRE` | lecture | — | `apparence` objet<br>`calculs` objet<br>`champsObligatoires` objet<br>`chub` objet<br>`formats` objet<br>`listes` objet<br>`nomsDesChiffres` objet<br>`seuils` objet<br>`textes` objet |
 | `CHUB.REGLAGES.SEUILS.LIRE` | lecture | — | `limites` liste<br>`limites[]` objet<br>`parameters` liste<br>`parameters[]` objet<br>`seuils` objet |
