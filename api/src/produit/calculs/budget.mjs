@@ -24,6 +24,9 @@ declarerAgregat({ key: 'budget.nonRealise', famille: F, label: 'Non réalisé', 
 declarerAgregat({ key: 'budget.exceptionnel', famille: F, label: 'Opérations exceptionnelles', champs: ['specialCents'],
   description: 'Charges spéciales des projets : présentées, jamais totalisées (comptées à la validation de leurs dépenses).',
   regle: 'Somme des montants prévus des lignes spéciales.', ligne: LIGNE_DE_BUDGET, formule: 'si(estSpeciale, montantPrevu, 0)' });
+declarerAgregat({ key: 'budget.enAttenteDEnveloppe', famille: F, label: 'En attente d’une enveloppe', champs: ['awaitingEnvelopeCents'],
+  description: 'Dépenses pas encore payées des projets sans enveloppe : listées, jamais comptées dans ce qui reste à payer.',
+  regle: 'Somme des montants prévus des lignes qui attendent une enveloppe.', ligne: LIGNE_DE_BUDGET, formule: 'si(attendEnveloppe, montantPrevu, 0)' });
 declarerAgregat({ key: 'budget.soldeRegle', famille: F, label: 'Solde réglé', champs: ['netSettledCents'],
   description: 'Reçu moins payé sur les lignes réglées.',
   regle: 'Somme des montants réglés des lignes réglées, comptés en plus pour une entrée et en moins pour une charge.', ligne: LIGNE_DE_BUDGET, formule: 'si(estRegle, si(estEntree, montantRegle, -montantRegle), 0)' });

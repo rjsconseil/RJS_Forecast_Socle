@@ -4508,7 +4508,9 @@
     "libelle.mpv.menu.projets": "Mes projets",
     "libelle.mpv.menu.cycles": "Cycles",
     "libelle.mpv.vivre.mouvements.volets": "Vues des mouvements",
-    "libelle.mpv.vivre.mouvements.postes": "Postes et sources"
+    "libelle.mpv.vivre.mouvements.postes": "Postes et sources",
+    "libelle.mpv.vivre.mouvements.hors-enveloppe-total": "{montant} de projets sans enveloppe ne sont pas comptés",
+    "libelle.mpv.vivre.mouvements.attend-son-enveloppe": "attend son enveloppe, non compté"
    },
    "mots": {}
   }

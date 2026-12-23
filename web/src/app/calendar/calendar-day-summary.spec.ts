@@ -11,6 +11,11 @@ describe('lecture d’une journée du calendrier', () => {
     expect(dayNetAmount([ev({ amountCents: 500, direction: 'entree' })])?.sign).toBe('positive');
     expect(dayNetAmount([ev({})])).toBeNull();
   });
+  it('un montant hors totaux (projet sans enveloppe) est montré, jamais compté', () => {
+    const attend = ev({ amountCents: 9000, direction: 'sortie', outOfTotals: true });
+    expect(dayNetAmount([ev({ amountCents: 1000, direction: 'entree' }), attend])?.sign).toBe('positive');
+    expect(dayNetAmount([attend])).toBeNull();
+  });
   it('attention : un retard ou cinq repères à faire ; plutôt faite : autant de faits que d’autres', () => {
     expect(dayNeedsAttention([ev({ urgent: 'overdue' } as Partial<CalendarEvent>)])).toBe(true);
     expect(dayNeedsAttention(Array.from({ length: 4 }, () => ev({})))).toBe(false);

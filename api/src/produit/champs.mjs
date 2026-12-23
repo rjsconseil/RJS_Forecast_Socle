@@ -27,6 +27,7 @@ export const CHAMPS_PRODUIT = Object.freeze({
   settledCents: n('Montant réglé'),
   openCents: n('Montant ouvert'),
   specialCents: n('Opérations exceptionnelles'),
+  awaitingEnvelopeCents: n('En attente d’une enveloppe'),
   incomeCents: n('Entrées'),
   chargeCents: n('Dépenses'),
   incomingCents: n('Entrées attendues'),

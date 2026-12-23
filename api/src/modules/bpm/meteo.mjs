@@ -265,7 +265,7 @@ export function createMeteo({ life, projects, bilans, reads, calendar, seuils = 
         const incoming = e.direction === 'entree';
         items.push({ id: e.objectId, date: e.date, kind: incoming ? 'entree' : 'depense', label: e.title,
           detail: project ? detailOf(e, 'Projet', 'Tâche', 'Financement') : (detailOf(e, 'Poste') ?? detailOf(e, 'Centre de coût')), // vocabulaire: ancien libellé (calendrier réglé avant le 3/12/2026)
-          amountCents: fluxSigne(incoming, e.amountCents), late, link, query, target,
+          amountCents: fluxSigne(incoming, e.amountCents), awaitingEnvelope: e.outOfTotals, late, link, query, target,
           fundingSource: project && detailOf(e, 'Financement') === 'Patrimoine' ? ETATS.source.patrimoine : ETATS.source.cycle });
       } else if (genre === 'tache') {
         items.push({ date: e.date, kind: 'tache', label: e.title, detail: e.groupLabel ? `Projet « ${e.groupLabel} »` : null, amountCents: null, late, link, query, target });
@@ -282,7 +282,7 @@ export function createMeteo({ life, projects, bilans, reads, calendar, seuils = 
     items.sort((a, b) => a.date.localeCompare(b.date) || a.label.localeCompare(b.label));
     const horizon = (days) => {
       const lim = addDays(now, days);
-      const xs = items.filter((x) => x.date <= lim && x.amountCents !== null && x.kind !== 'cycle');
+      const xs = items.filter((x) => x.date <= lim && x.amountCents !== null && x.kind !== 'cycle' && !x.awaitingEnvelope);
       return {
         days,
         incomingCents: agregat('budget.entreesAttendues', xs),

@@ -211,6 +211,7 @@ export function eventsOf(el, reader, { from, to }) {
         groupLabel: group.text,
         amountCents: Number.isInteger(amount) ? amount : null,
         direction,
+        outOfTotals: el.horsTotaux ? matches(obj, el.horsTotaux, reader) : false,
         link: el.lien ? fill(el.lien, { ...view, id: objectId }, { encode: true }) : null,
         target: el.cible ? interpolateTarget(el.cible, (t) => fill(t, { ...view, id: objectId })) : null,
         details: (el.survol ?? [])

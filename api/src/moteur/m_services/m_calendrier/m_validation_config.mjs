@@ -49,6 +49,7 @@ export function fieldsUsedBy(el) {
   if (isObj(el.cible)) for (const [k, v] of Object.entries(el.cible)) if (k !== 'kind') fromTemplate(v);
   fromCondition(el.filtre);
   fromCondition(el.termine);
+  fromCondition(el.horsTotaux);
   if (el.montant) { asList(el.montant.champ).forEach(add); if (el.montant.sens?.champ) add(el.montant.sens.champ); }
   for (const e of [el.statut, el.groupe, ...(el.survol ?? [])]) fromEntry(e);
   if (el.repetition) for (const k of ['debut', 'fin', 'cadence', 'ancrage']) add(el.repetition[k]);
@@ -245,6 +246,7 @@ export function validateConfiguration(config, registry, provided = new Map()) {
     if (el.cible !== undefined && !isValidTargetTemplate(el.cible)) fail('VALIDATION', `${at}.cible : une cible sémantique valide { kind, … } est attendue.`);
     validateCondition(el.filtre, `${at}.filtre`);
     validateCondition(el.termine, `${at}.termine`);
+    validateCondition(el.horsTotaux, `${at}.horsTotaux`);
     if (el.statut !== undefined) validateEntry(el.statut, `${at}.statut`, natureOk);
     if (el.groupe !== undefined) validateEntry(el.groupe, `${at}.groupe`, natureOk);
     if (el.montant !== undefined) {

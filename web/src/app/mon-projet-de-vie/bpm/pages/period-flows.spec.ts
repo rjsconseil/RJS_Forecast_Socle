@@ -323,6 +323,7 @@ describe('lecture des dates des flux dans BPM', () => {
       flow('Dépense non réalisée', 'charge', 3000, null, 'unrealized'),
       { ...flow('Réservation entrante', 'income', 900000, 900000), special: true },
       { ...flow('Enveloppe réservée', 'charge', 800000, 800000), special: true },
+      { ...flow('Achat sans enveloppe', 'charge', 700000, null), awaitingEnvelope: true },
     ];
     const unknown = [
       { ...flow('Revenu connu', 'income', 15000, 10000), costCenterRef: 'std:transport' },

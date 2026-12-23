@@ -79,6 +79,7 @@
    "unrealizedCents": 0,
    "plannedCents": 384000,
    "specialCents": 0,
+   "awaitingEnvelopeCents": 0,
    "byDirection": {
     "income": {
      "settledCents": 0,
@@ -106,6 +107,7 @@
     "paidCents": 0,
     "toPayCents": 106000,
     "specialCents": 0,
+    "awaitingEnvelopeCents": 0,
     "unrealizedCents": 0,
     "lineIds": [
      "rec_006@2026-11-05",
@@ -119,6 +121,7 @@
     "paidCents": 18000,
     "toPayCents": 0,
     "specialCents": 0,
+    "awaitingEnvelopeCents": 0,
     "unrealizedCents": 0,
     "lineIds": [
      "op_008"
@@ -131,6 +134,7 @@
     "paidCents": 0,
     "toPayCents": 260000,
     "specialCents": 0,
+    "awaitingEnvelopeCents": 0,
     "unrealizedCents": 0,
     "lineIds": [
      "rec_009@2026-11-28"

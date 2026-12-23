@@ -3,9 +3,15 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Socle — « À payer » sans les projets sans enveloppe, retour à la page demandée — 23 décembre 2026
+
+- Une dépense pas encore payée d'un projet sans enveloppe reste listée, avec la mention « attend son enveloppe », mais n'entre plus dans les totaux : Mouvements (synthèse et groupes), flux des projets, Calendrier (jour, période, indicateurs), prévisions de la Météo et règlements prévus au cycle suivant. Mouvements dit à part le montant qui n'est pas compté. Dès que l'enveloppe est attribuée, la dépense compte. Une entrée de projet compte toujours. C'est la règle déjà suivie par le solde prévu à la clôture.
+- L'API ajoute `awaitingEnvelope` sur les lignes, `awaitingEnvelopeCents` dans les totaux et les groupes, et `outOfTotals` sur les événements du calendrier. Une configuration de calendrier peut mettre un élément hors totaux avec la condition `horsTotaux`.
+- Ouvrir une page sans être connecté ramène à cette page après la connexion, et non plus à l'accueil. Un compte qui n'est pas administrateur, renvoyé des Réglages, arrive sur l'accueil du site choisi dans Réglages.
+
 ## Socle — Écrans de Mon projet de vie en morceaux courts — 23 décembre 2026
 
-- La fiche projet, le calendrier, Mouvements, Tâches et le budget type sont découpés en composants et en classes d'état. Plus aucun fichier de Mon projet de vie ni du calendrier commun ne dépasse 400 lignes, tests compris (jusqu'à 829 avant), et `npm run controle:mpv` n'admet plus d'exception. Les pages affichées sont identiques.
+- La fiche projet, le calendrier, Mouvements, Tâches et le budget type sont découpés en composants et en classes d'état. Plus aucun fichier de Mon projet de vie ne dépasse 400 lignes, tests compris (jusqu'à 829 avant), ni aucun fichier TypeScript ou gabarit du calendrier commun, et `npm run controle:mpv` n'admet plus d'exception. Trois feuilles de style du calendrier commun restent plus longues (675 à 868 lignes). Les pages affichées sont identiques.
 - Zone tampon : `creerEcriture` (une écriture à la fois, son attente et son erreur) et `creerDerniereLecture` (une réponse dépassée est ignorée) remplacent le même code répété dans dix relais et contrôleurs.
 - L'archive BPM-Astra ne change pas. Son calendrier est le calendrier commun, donc découpé lui aussi, à l'identique.
 

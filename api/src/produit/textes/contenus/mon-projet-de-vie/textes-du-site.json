@@ -630,6 +630,16 @@
       "cle": "libelle.mpv.vivre.mouvements.postes",
       "famille": "Textes des écrans : Mon projet de vie",
       "texte": "Postes et sources"
+    },
+    {
+      "cle": "libelle.mpv.vivre.mouvements.hors-enveloppe-total",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{montant} de projets sans enveloppe ne sont pas comptés"
+    },
+    {
+      "cle": "libelle.mpv.vivre.mouvements.attend-son-enveloppe",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "attend son enveloppe, non compté"
     }
   ]
 }
