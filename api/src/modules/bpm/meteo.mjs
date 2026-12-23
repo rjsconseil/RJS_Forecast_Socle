@@ -213,13 +213,13 @@ export function createMeteo({ life, projects, bilans, reads, calendar, seuils = 
     ]);
     const signals = [
       signal('enveloppes', 'Enveloppes des projets', deficits.length ? 'alert' : overruns.length ? 'watch' : unfunded.length ? 'unknown' : 'ok',
-        `${funded.length} sur ${list.length} financé(s)`,
+        `${funded.length} sur ${plural(list.length, 'financé')}`,
         deficits.length ? `${plural(deficits.length, 'projet')} au-delà de l’enveloppe : ${deficits.map((x) => x.project.title).join(', ')}.`
           : overruns.length ? `${plural(overruns.length, 'dépassement')} en attente de décision.`
             : unfunded.length ? `${plural(unfunded.length, 'projet')} sans enveloppe : ${unfunded.map((x) => x.project.title).join(', ')}.` : 'Chaque projet tient dans son enveloppe.',
         '/app/gestion-projet/financement', 'Ouvrir le financement', { target: { kind: 'page', page: 'financement' } }),
       signal('decisions', 'Décisions à prendre', decisions ? 'watch' : 'ok', decisions ? plural(decisions, 'demande') : 'Aucune',
-        decisions ? `${plural(decisions, 'demande')} de part ou de dépassement attend(ent) votre accord.` : 'Aucune demande en attente.',
+        decisions ? `${plural(decisions, 'demande')} de part ou de dépassement ${decisions > 1 ? 'attendent' : 'attend'} votre accord.` : 'Aucune demande en attente.',
         '/app/gestion-projet/financement', 'Accorder ou refuser', { fragment: 'project-decisions-title', target: { kind: 'decisions', fragment: 'project-decisions-title' } }),
       signal('retards', 'Tâches en retard', retardsDiag.ton,
         late.length ? `${plural(late.length, 'tâche')} en retard` : week.length ? `${week.length} à rendre sous 7 jours` : 'Aucun retard',
@@ -229,11 +229,11 @@ export function createMeteo({ life, projects, bilans, reads, calendar, seuils = 
         blocked.length ? `Bloquées : ${blocked.slice(0, 3).map((t) => t.task.title).join(', ')}${blocked.length > 3 ? '…' : ''}.` : 'Rien ne bloque le travail.',
         '/app/taches', 'Avancer les tâches', { target: { kind: 'page', page: 'taches' } }),
       signal('temps', 'Temps et parts des tâches', over.length ? 'alert' : noEstimate.length ? 'unknown' : 'ok',
-        over.length ? `${plural(over.length, 'part')} dépassée(s)` : noEstimate.length ? `${noEstimate.length} à estimer` : 'Dans les temps',
+        over.length ? plural(over.length, 'part dépassée', 'parts dépassées') : noEstimate.length ? `${noEstimate.length} à estimer` : 'Dans les temps',
         over.length ? `Au-delà de leur part (temps ou achats) : ${over.slice(0, 3).map((t) => t.task.title).join(', ')}${over.length > 3 ? '…' : ''}.`
           : noEstimate.length ? `${plural(noEstimate.length, 'tâche')} avec une part mais sans temps prévu : leur budget restant est inconnu.` : 'Chaque tâche avec une part a son temps prévu et le respecte.',
         '/app/taches', 'Ouvrir les tâches', { target: { kind: 'page', page: 'taches' } }),
-      signal('avancement', 'Avancement', empty.length ? 'watch' : 'ok', `${done} sur ${tasks.length} tâche(s) terminée(s)`,
+      signal('avancement', 'Avancement', empty.length ? 'watch' : 'ok', `${done} sur ${plural(tasks.length, 'tâche terminée', 'tâches terminées')}`,
         empty.length ? `${plural(empty.length, 'projet')} sans tâche : ${empty.map((x) => x.project.title).join(', ')}.` : list.length ? 'Chaque projet a au moins une tâche.' : 'Aucun projet de la vie pour l’instant.',
         '/projet-de-vie/projets', 'Ouvrir les projets de la vie', { target: { kind: 'page', page: 'projets' } }),
     ];

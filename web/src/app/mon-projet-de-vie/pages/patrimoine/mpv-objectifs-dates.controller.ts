@@ -1,3 +1,4 @@
+import { accord } from '../../../core/rjsf-texte';
 import { mpvUrl } from '../../mpv-parcours';
 import { computed, effect, inject, signal, untracked, Directive } from '@angular/core';
 import { texteDuSite } from '../../../core/rjsf-texte/textes';
@@ -97,7 +98,7 @@ export abstract class MpvObjectifsDatesController {
   protected openObjectif() { void this.router.navigate([mpvUrl('objectif')], { queryParams: this.periodOnly() }); }
   private periodOnly() { const period = this.ctx.query().get('period'); return period ? { period } : {}; }
 
-  protected pageScope = computed(() => `${this.summary.data()?.context.user.label ?? 'Profil actif'} · ${this.hasFilters() ? 'Sélection filtrée' : 'Tous les objectifs'} · ${this.filteredGoals().length} affiché(s) sur ${this.goalRows().length}${this.priorityGoal() ? ` · priorité : ${this.priorityGoal()!.goal.label}` : ''}`);
+  protected pageScope = computed(() => `${this.summary.data()?.context.user.label ?? 'Profil actif'} · ${this.hasFilters() ? 'Sélection filtrée' : 'Tous les objectifs'} · ${this.filteredGoals().length} ${accord(this.filteredGoals().length, 'affiché', 'affichés')} sur ${this.goalRows().length}${this.priorityGoal() ? ` · priorité : ${this.priorityGoal()!.goal.label}` : ''}`);
   protected pageResult = computed<BpmPageResult | null>(() => {
     if (this.removeError()) return { message: this.removeError(), tone: 'danger' };
     if (this.removing()) return { message: texteDuSite('libelle.patrimoine.objectifs.enregistrement-de-votre-modification'), tone: 'info' };

@@ -22,6 +22,7 @@ import { CalendarData, CalendarEvent, CalendarPeriod } from './calendar.models';
 import { countedFlows, formatAmount, groupsOf, periodSummary } from './calendar-model';
 import { inPeriod, periodBounds } from './calendar-dates';
 import { dateEnClair } from '../core/format';
+import { accord } from '../core/rjsf-texte';
 import { TextePipe } from '../core/textes';
 
 /** Textes d'une page de calendrier, donnés par la route : le code de la page est le même pour tous les modules. */
@@ -203,7 +204,7 @@ export class CalendarPage {
       tools?.group === 'all'
         ? 'Tous les regroupements'
         : (tools?.groups.find((item) => item.key === tools.group)?.label ?? 'Regroupement courant');
-    return `${group} · ${this.summary().markers} repère(s) · ${tools?.includeDone ? 'avec terminés' : 'à suivre'}`;
+    return `${group} · ${this.summary().markers} ${accord(this.summary().markers, 'repère', 'repères')} · ${tools?.includeDone ? 'avec terminés' : 'à suivre'}`;
   });
   protected readonly priorityKey = signal<string | null>(null);
   /** Les priorités respectent les sources, le regroupement et la période réellement affichés. */
@@ -246,7 +247,7 @@ export class CalendarPage {
         tone: 'info',
       };
     return {
-      title: `${this.priorities().length} repère(s) à suivre · ${event.title}`,
+      title: `${this.priorities().length} ${accord(this.priorities().length, 'repère', 'repères')} à suivre · ${event.title}`,
       detail: `${this.date(event.date)}${event.groupLabel ? ' · ' + event.groupLabel : ''}${event.amountCents !== null ? ' · ' + this.money(event.amountCents, event.direction) : ''}`,
       tone: event.urgent === 'overdue' ? 'warning' : 'info',
     };

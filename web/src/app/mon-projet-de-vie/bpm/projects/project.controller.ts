@@ -1,3 +1,4 @@
+import { accord } from '../../../core/rjsf-texte';
 import { texteDuSite } from '../../../core/rjsf-texte/textes';
 import { injectPageWorkspace } from '../../../plan/page-workspace';
 import { projectBudgetTiles } from './project-budget-tiles';
@@ -253,7 +254,7 @@ export class BpmProjectController {
     // L'avancement des tâches, au bout droit de la barre d'onglets du cadre (fiche et tâches du projet).
     effect(() => {
       const d = this.data();
-      this.tabsNote.note.set(d && this.workspaceKey() !== 'project-budget' ? `${this.selection.doneCount()} terminée(s) · ${percentText(this.selection.progress())}` : null);
+      this.tabsNote.note.set(d && this.workspaceKey() !== 'project-budget' ? `${this.selection.doneCount()} ${accord(this.selection.doneCount(), 'terminée', 'terminées')} · ${percentText(this.selection.progress())}` : null);
     });
     inject(DestroyRef).onDestroy(() => this.tabsNote.note.set(null));
     this.route.queryParamMap?.pipe(takeUntilDestroyed()).subscribe((p) => {

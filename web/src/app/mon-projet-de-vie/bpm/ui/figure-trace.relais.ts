@@ -1,41 +1,19 @@
-import { Injectable, effect, inject, signal, untracked } from '@angular/core';
-import { toApiError } from '../../../core/api.service';
+import { Injectable, Injector, inject, runInInjectionContext } from '@angular/core';
 import type { FigureEvaluation } from '../../../core/models';
-import { BpmApi } from '../../../platform/connexion';
-import { creerDerniereLecture } from '../../../platform/tampon';
-import type { ErreurAffichage } from './state';
+import { BpmApi, bpmLoader } from '../../../platform/connexion';
+import type { Loader } from '../../../platform/connexion';
 
 /**
- * Relais Zone Tampon (`S5`) de la fenêtre de traçabilité d'un chiffre (`bpm-figure-trace`).
- * Porte l'appel CHUB (`CHUB.PILOTAGE.CHIFFRE.LIRE` via `BpmApi.figure`) et l'état de chargement/erreur,
- * afin que le composant `BpmFigureTrace` reste 100 % Présentation pure (`S6` · Frontière #1).
+ * Relais Zone Tampon (`S5`) de la fenêtre de traçabilité d'un chiffre (`bpm-figure-trace`) :
+ * la lecture `CHUB.PILOTAGE.CHIFFRE.LIRE`, son attente et son erreur, refaite quand le chiffre ou la période change.
  */
 @Injectable()
 export class BpmFigureTraceRelais {
   private readonly bpm = inject(BpmApi);
-  private readonly lire = creerDerniereLecture();
+  private readonly injector = inject(Injector);
 
-  readonly evaluation = signal<FigureEvaluation | null>(null);
-  readonly loading = signal(false);
-  readonly error = signal<ErreurAffichage | null>(null);
-
-  attacher(figureKey: () => string, period: () => string | undefined): { reload: () => Promise<void> } {
-    const reload = () => {
-      this.loading.set(true);
-      this.error.set(null);
-      return this.lire(() => this.bpm.figure(figureKey(), period()), {
-        recu: (chiffre) => this.evaluation.set(chiffre),
-        echec: (err) => this.error.set(toApiError(err)),
-        fin: () => this.loading.set(false),
-      });
-    };
-
-    effect(() => {
-      figureKey();
-      period();
-      untracked(() => void reload());
-    });
-
-    return { reload };
+  attacher(figureKey: () => string, period: () => string | undefined): Loader<FigureEvaluation> {
+    return runInInjectionContext(this.injector, () =>
+      bpmLoader(() => ({ cle: figureKey(), periode: period() }), (k) => this.bpm.figure(k.cle, k.periode)));
   }
 }

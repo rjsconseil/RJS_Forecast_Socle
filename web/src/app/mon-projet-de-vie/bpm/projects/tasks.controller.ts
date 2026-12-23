@@ -2,6 +2,7 @@ import { computed, Injectable, effect, inject, signal } from '@angular/core';
 import type { CdkDragDrop } from '@angular/cdk/drag-drop';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
+import { accord } from '../../../core/rjsf-texte';
 import { texteDuSite } from '../../../core/rjsf-texte/textes';
 import { Api, toApiError } from '../../../core/api.service';
 import { COLUMNS, TASK_STATUS_LABEL, type TaskMutationResult, type TaskStatus } from '../../../core/models';
@@ -94,7 +95,7 @@ export class BpmTasksController {
   });
   toolbarScope = computed(() => {
     const project = this.filter() === 'none' ? texteDuSite('libelle.site.tasks-board.sans-projet') : this.projectFilterLabel() ?? texteDuSite('libelle.projets.flux.tous-les-projets');
-    return `Sélection · ${project} · ${this.visible().length} / ${this.allTasks().length} tâche(s)`;
+    return `Sélection · ${project} · ${this.visible().length} / ${this.allTasks().length} ${accord(this.allTasks().length, 'tâche', 'tâches')}`;
   });
 
   createdInProjectNotice(title: string, projectTitle: string | null): string {

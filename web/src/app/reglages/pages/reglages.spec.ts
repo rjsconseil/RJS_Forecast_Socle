@@ -734,7 +734,7 @@ describe('Réglages › Historique : journal complet, export et import', () => {
     await flush(); await flush(); await flush();
     fixture.detectChanges();
     expect(api.importSettings).toHaveBeenCalledWith({ fichier, label: 'Import de « copie.json »' });
-    expect(root.querySelector('.astra-historique-info')?.textContent).toContain('1 réglage(s) que le site ne connaît plus');
+    expect(root.querySelector('.astra-historique-info')?.textContent).toContain('1 réglage que le site ne connaît plus');
     // Fichier illisible : message clair, rien n'est envoyé.
     (api.importSettings as ReturnType<typeof vi.fn>).mockClear();
     Object.defineProperty(input, 'files', { configurable: true, value: [{ name: 'x.json', text: async () => 'pas du json' }] });

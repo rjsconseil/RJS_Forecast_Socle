@@ -53,7 +53,7 @@ export abstract class MpvPostesController implements OnInit {
     if (!this.loaded()) return null;
     const error = this.ccError();
     if (error) return { title: texteDuSite('libelle.budget.parametres.un-reglage-demande-votre-attention'), detail: error.message + texteDuSite('libelle.budget.parametres.votre-saisie-est-conservee'), tone: 'warning' };
-    if (this.pendingLabel()) return { title: '1 réglage(s) à enregistrer', detail: texteDuSite('libelle.budget.parametres.les-commandes-ci-dessus-enregistrent-chaque'), tone: 'warning' };
+    if (this.pendingLabel()) return { title: '1 réglage à enregistrer', detail: texteDuSite('libelle.budget.parametres.les-commandes-ci-dessus-enregistrent-chaque'), tone: 'warning' };
     return {
       title: texteDuSite('libelle.budget.parametres.nombre-accord-nombre-poste-postes-accord', { nombre: this.personalCenters().length }),
       detail: texteDuSite('libelle.budget.parametres.ajoutez-un-poste-de-charge-ou'), tone: 'info',

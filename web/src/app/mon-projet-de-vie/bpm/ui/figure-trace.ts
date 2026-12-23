@@ -84,13 +84,13 @@ export class BpmFigureTrace {
 
   private readonly etat = this.relais.attacher(() => this.figureKey(), () => this.period());
   protected readonly signesDeLaFormule = signesDeLaFormule;
-  protected readonly evaluation = this.relais.evaluation;
-  protected readonly loading = this.relais.loading;
-  protected readonly error = this.relais.error;
+  protected readonly evaluation = this.etat.data;
+  protected readonly loading = this.etat.loading;
+  protected readonly error = this.etat.error;
   protected readonly modalTitle = computed(() => this.evaluation()?.label ?? texteDuSite('libelle.bpm.figure-trace.titre'));
 
-  protected reload(): Promise<void> {
-    return this.etat.reload();
+  protected reload(): void {
+    this.etat.reload();
   }
 
   protected valueState(f: FigureEvaluation): 'ok' | 'zero' | 'unavailable' {

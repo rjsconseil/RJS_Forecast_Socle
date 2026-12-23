@@ -205,7 +205,7 @@ describe('Mon projet de vie · outils contextuels du tableau de tâches BPM', ()
     expect(page.remaining()).toBe(3);
     expect(page.progress()).toBe(25);
     expect(page.counts().todo).toBe(1);
-    expect(page.toolbarScope()).toContain('Sans projet · 1 / 4 tâche(s)');
+    expect(page.toolbarScope()).toContain('Sans projet · 1 / 4 tâches');
     const links = [...fixture.nativeElement.querySelectorAll('a')] as HTMLAnchorElement[];
     expect(links.some((link) => link.getAttribute('href') === '/mon-projet-de-vie/projets')).toBe(true);
     expect(links.some((link) => link.getAttribute('href')?.includes('/none'))).toBe(false);

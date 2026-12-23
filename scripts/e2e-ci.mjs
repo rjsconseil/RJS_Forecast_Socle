@@ -14,6 +14,8 @@ import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { checkMpv } from '../e2e/mon-projet-de-vie.e2e.mjs';
+import { checkEcrans } from '../e2e/ecrans.visuel.mjs';
+import { checkGestes } from '../e2e/gestes.e2e.mjs';
 import { checkChubIntegral } from '../e2e/chub-integral.e2e.mjs';
 import { ouvrirBaseEssai } from '../base-de-donnees/moteur/m_base_essai.mjs';
 
@@ -81,13 +83,20 @@ try {
   console.log('✓ En-têtes du site (nonce des styles) et refus des écritures d’un autre site');
   const browserEnv = { BPM_BASE_URL: site, CHROME_PATH: chrome };
   // npm run e2e:app -- <clé> : la seule application autonome demandée (E2E_APP), sans les autres parcours du socle.
-  if (process.argv.includes('--mpv')) {
+  if (process.argv.includes('--ecrans')) {
+    await checkEcrans(site, chrome);
+  } else if (process.argv.includes('--gestes')) {
+    await checkGestes(site, chrome);
+  } else if (process.argv.includes('--mpv')) {
     await checkMpv(site, chrome);
   } else if (process.env.E2E_APP) {
     await run(`Tests d’interface de l’application ${process.env.E2E_APP}`, ['e2e/astra.e2e.mjs'], browserEnv);
   } else {
     // BPM-Astra est une archive (docs/ARCHITECTURE.md § 9, fronts spécialisés) : ses parcours (astra.e2e, bpm-navigation.e2e) ne tournent plus.
     await run('Réglages de la navigation', ['e2e/navigation-system.e2e.mjs'], browserEnv);
+    // Avant les parcours, qui écrivent : les écrans se mesurent sur le jeu d'essai tel quel.
+    await checkEcrans(site, chrome);
+    await checkGestes(site, chrome);
     await checkMpv(site, chrome);
     await checkChubIntegral(site, chrome);
     // Scénario des projets de mai à novembre : sa propre API et son propre site, sur d'autres ports.

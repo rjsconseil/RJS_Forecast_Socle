@@ -2,7 +2,8 @@ import { DestroyRef, Injectable, Injector, computed, effect, inject, runInInject
 import { texteDuSite } from '../../../core/rjsf-texte/textes';
 import { BpmApi, BpmDrafts, BpmRefresh, newRequestKey } from '../../../platform/connexion';
 import type { BpmBudgetRef, Cadence, CapPreview, Direction, DraftHandle, EntryInput, EntryPreview, RegisterLine } from '../../../platform/connexion';
-import { Api, ApiError, toApiError } from '../../../core/api.service';
+import { Api, ApiError } from '../../../core/api.service';
+import { creerEcriture, traduireErreurTampon, type ErreurTraduite } from '../../../platform/tampon';
 import { parseAmount } from '../../../core/format';
 import { withCapAlerts } from './caps';
 
@@ -13,23 +14,12 @@ export interface OperationEditorError {
   readonly isConflict: boolean;
   readonly field: string | null;
   readonly code?: string;
-  readonly details?: Record<string, unknown> | null;
+  readonly details?: Readonly<Record<string, unknown>> | null;
 }
 
-function toEditorError(e: unknown): OperationEditorError {
-  const apiErr = e instanceof ApiError ? e : toApiError(e);
-  const details =
-    apiErr.body?.details && typeof apiErr.body.details === 'object' && !Array.isArray(apiErr.body.details)
-      ? (apiErr.body.details as Record<string, unknown>)
-      : null;
-  return {
-    message: apiErr.message,
-    isConflict: apiErr.isConflict,
-    field: typeof details?.['field'] === 'string' ? details['field'] : null,
-    code: apiErr.body?.code,
-    details,
-  };
-}
+/** Le refus tel que l'éditeur l'affiche : son message, le champ en cause et de quoi proposer une autorisation. */
+const enErreurDEditeur = (e: ErreurTraduite): OperationEditorError =>
+  ({ message: e.messageUtilisateur, isConflict: e.diagnostic.code === 'STALE_VERSION', field: e.diagnostic.champ ?? null, code: e.diagnostic.code, details: e.diagnostic.details });
 
 /** Relais Zone Tampon de l'éditeur d'opération (`bpm-operation-editor`). */
 @Injectable()
@@ -62,8 +52,9 @@ export class BpmOperationEditorRelais {
 
   readonly centers = signal<CenterOption[]>([]);
   readonly tasks = signal<{ id: string; title: string; projectId: string | null }[]>([]);
-  readonly busy = signal(false);
-  readonly error = signal<OperationEditorError | null>(null);
+  private readonly ecriture = creerEcriture<OperationEditorError | null>(null, enErreurDEditeur);
+  readonly busy = this.ecriture.enCours;
+  readonly error = this.ecriture.erreur;
   private readonly fundingRefusalSignature = signal<string | null>(null);
   readonly scopeNote = signal<string | null>(null);
   readonly capPreview = signal<CapPreview | null>(null);
@@ -172,7 +163,7 @@ export class BpmOperationEditorRelais {
         const timer = setTimeout(() => {
           this.bpm.previewEntry(input).then(
             p => { if (active) this.preview.set(p); },
-            e => { if (active) this.previewError.set(toApiError(e).message); },
+            e => { if (active) this.previewError.set(traduireErreurTampon(e).messageUtilisateur); },
           ).finally(() => { if (active) this.previewLoading.set(false); });
         }, 350);
         onCleanup(() => { active = false; clearTimeout(timer); });
@@ -197,6 +188,12 @@ export class BpmOperationEditorRelais {
   setRealized(value: boolean) {
     this.realized.set(value);
     if (value && !this.realizedDate()) this.realizedDate.set(this.date());
+  }
+
+  /** Refus d'autorisation écarté : la dépense reste prévue. */
+  keepPlanned() {
+    this.realized.set(false);
+    this.ecriture.signaler(null);
   }
 
   toggleCadence() {
@@ -263,7 +260,7 @@ export class BpmOperationEditorRelais {
         }
       }
     } catch (e) {
-      this.error.set(toEditorError(e));
+      this.ecriture.signaler(enErreurDEditeur(traduireErreurTampon(e)));
     }
     this.draft = this.drafts.fields(
       `entry:${l?.id ?? 'new'}:${l?.revision ?? 0}:${d.budgetId ?? life?.id ?? ''}:${d.taskId ?? ''}:${d.direction ?? 'charge'}:${d.costCenterRef ?? ''}`,
@@ -278,24 +275,22 @@ export class BpmOperationEditorRelais {
     const authorizedSignature = fund ? this.fundingRefusalSignature() : null;
     if (fund && !this.fundingIssue()) {
       this.fundingRefusalSignature.set(null);
-      this.error.set({ message: texteDuSite('libelle.bpm.operation-editor.la-saisie-a-change-enregistrez-a'), isConflict: false, field: null, code: 'VALIDATION' });
+      this.ecriture.signaler({ message: texteDuSite('libelle.bpm.operation-editor.la-saisie-a-change-enregistrez-a'), isConflict: false, field: null, code: 'VALIDATION' });
       return null;
     }
     if ((this.projectBudget() || this.getTaskFundingRequired()) && !this.branchTasks().some(t => t.id === this.taskId())) {
       const movement = this.direction() === 'income' ? texteDuSite('libelle.bpm.operation-editor.cette-entree') : texteDuSite('libelle.bpm.operation-editor.cette-depense');
-      this.error.set({ message: texteDuSite('libelle.bpm.operation-editor.choisissez-la-tache-qui-porte-nombre', { nombre: movement }), isConflict: false, field: 'taskId', code: 'VALIDATION' });
+      this.ecriture.signaler({ message: texteDuSite('libelle.bpm.operation-editor.choisissez-la-tache-qui-porte-nombre', { nombre: movement }), isConflict: false, field: 'taskId', code: 'VALIDATION' });
       return null;
     }
     const amount = parseAmount(this.amount());
     if (typeof amount !== 'number' || amount <= 0) {
-      this.error.set({ message: texteDuSite('libelle.bpm.operation-editor.montant-positif-attendu-ex-120-50'), isConflict: false, field: 'amount', code: 'VALIDATION' });
+      this.ecriture.signaler({ message: texteDuSite('libelle.bpm.operation-editor.montant-positif-attendu-ex-120-50'), isConflict: false, field: 'amount', code: 'VALIDATION' });
       return null;
     }
-    this.busy.set(true);
-    this.error.set(null);
     this.fundingRefusalSignature.set(null);
     let sentSignature: string | null = null;
-    try {
+    const message = await this.ecriture.lancer(async () => {
       let centerRef = this.center();
       if (centerRef === '__new__') {
         if (!this.newCenter().trim()) {
@@ -335,29 +330,26 @@ export class BpmOperationEditorRelais {
           return null;
         }
       }
-      let message: string;
+      let compteRendu: string;
       if (!l) {
         sentSignature = submittedSignature;
         const r = await this.bpm.createEntry({ ...submittedInput, requestKey: this.requestKey, ...(fund ? { fund: true } : {}) });
-        message = withCapAlerts(r.recurrence ? texteDuSite('libelle.bpm.operation-editor.operation-recurrente-libelle-enregistree-libelle2', { libelle: r.recurrence.label, libelleB: r.recurrence.cadenceLabel }) : `Opération « ${r.operation?.label} » enregistrée.`, r.capAlerts);
+        compteRendu = withCapAlerts(r.recurrence ? texteDuSite('libelle.bpm.operation-editor.operation-recurrente-libelle-enregistree-libelle2', { libelle: r.recurrence.label, libelleB: r.recurrence.cadenceLabel }) : `Opération « ${r.operation?.label} » enregistrée.`, r.capAlerts);
       } else if (l.recurrenceId) {
         const body = { expectedRevision: this.recurrenceRevision ?? 0, label: this.label().trim(), amount, costCenterRef: centerRef, note: this.note().trim() || null, endDate: this.endDate() || null, ...(this.cadence() !== this.original?.cadence ? { cadence: this.cadence() } : {}), ...(this.date() !== this.original?.firstDate ? { firstDate: this.date() } : {}), ...(this.branchTasks().length ? { taskId: this.taskId() || null } : {}) };
         const r = await this.bpm.updateRecurrence(l.recurrenceId, { ...body, ...(this.projectBudget() ? { fundingSource: this.fundingSource() } : {}) });
-        message = withCapAlerts(texteDuSite('libelle.bpm.operation-editor.definition-modifiee-valeur', { valeur: r.scope.appliesTo }) + (r.scope.settledUntouched ? texteDuSite('libelle.bpm.operation-editor.valeur-reglement-deja-effectue-inchange', { valeur: r.scope.settledUntouched }) : ''), r.capAlerts);
+        compteRendu = withCapAlerts(texteDuSite('libelle.bpm.operation-editor.definition-modifiee-valeur', { valeur: r.scope.appliesTo }) + (r.scope.settledUntouched ? texteDuSite('libelle.bpm.operation-editor.valeur-reglement-deja-effectue-inchange', { valeur: r.scope.settledUntouched }) : ''), r.capAlerts);
       } else {
         const body = { expectedRevision: this.revision ?? 0, label: this.label().trim(), amount, date: this.date(), costCenterRef: centerRef, note: this.note().trim() || null, ...(this.branchTasks().length ? { taskId: this.taskId() || null } : {}) };
         const r = await this.bpm.updateOperation(l.operationId ?? l.id, { ...body, ...(this.projectBudget() && !l.settled ? { fundingSource: this.fundingSource() } : {}) });
-        message = withCapAlerts(texteDuSite('libelle.bpm.operation-editor.operation-modifiee'), r.capAlerts);
+        compteRendu = withCapAlerts(texteDuSite('libelle.bpm.operation-editor.operation-modifiee'), r.capAlerts);
       }
       this.refresh.bump();
       this.draft?.clear();
-      return message;
-    } catch (e) {
-      this.fundingRefusalSignature.set(sentSignature);
-      this.error.set(toEditorError(e));
-      return null;
-    } finally {
-      this.busy.set(false);
-    }
+      return compteRendu;
+    });
+    // Un refus après envoi vaut pour cette saisie seulement : c'est elle qu'une autorisation pourra reprendre.
+    if (this.error()) this.fundingRefusalSignature.set(sentSignature);
+    return message;
   }
 }

@@ -1,7 +1,7 @@
 import { Injectable, Injector, computed, inject, runInInjectionContext, signal } from '@angular/core';
 import { BpmApi } from '../../../platform/connexion';
 import type { RegisterLine } from '../../../platform/connexion';
-import { traduireErreurTampon } from '../../../platform/tampon';
+import { creerEcriture } from '../../../platform/tampon';
 import { Settlement } from './settlement';
 import type { SettleableLine } from './quick-settle';
 
@@ -14,7 +14,8 @@ export class BpmQuickSettleRelais {
   private readonly injector = inject(Injector);
   private full: RegisterLine | null = null;
   private settlement!: Settlement;
-  private readonly readErrorMessage = signal<string | null>(null);
+  /** Lecture de la ligne entière avant son règlement ; son refus s'affiche comme celui du règlement. */
+  private readonly lecture = creerEcriture<string | null>(null, (e) => e.messageUtilisateur);
 
   readonly done = signal(false);
 
@@ -24,19 +25,14 @@ export class BpmQuickSettleRelais {
       busy: this.settlement.busy,
       message: this.settlement.message,
       confirmation: this.settlement.confirmation,
-      errorMessage: computed(() => this.readErrorMessage() ?? this.settlement.error()?.message ?? null),
+      errorMessage: computed(() => this.lecture.erreur() ?? this.settlement.error()?.message ?? null),
     };
   }
 
   async settle(line: SettleableLine): Promise<QuickSettleOutcome> {
     if (this.done()) return 'pending';
-    this.readErrorMessage.set(null);
-    try {
-      this.full ??= line.kind ? (line as RegisterLine) : (await this.bpm.line(line.id)).line;
-    } catch (e) {
-      this.readErrorMessage.set(traduireErreurTampon(e).messageUtilisateur);
-      return 'pending';
-    }
+    this.full ??= line.kind ? (line as RegisterLine) : await this.lecture.lancer(async () => (await this.bpm.line(line.id)).line);
+    if (!this.full) return 'pending';
     if (this.full.budgetRole === 'standard' || this.full.projectCharge) {
       return 'need-detail';
     }

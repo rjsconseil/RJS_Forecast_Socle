@@ -12,8 +12,33 @@
 
   .mpv-volets { margin-top: 10px; }
 
+  // Un montant et son signe « € » restent sur la même ligne.
+  .expense-center-breakdown strong { white-space: nowrap; }
+
+  // Un titre de colonne passe à la ligne entre deux mots, jamais au milieu d'un mot ; un tableau trop large défile dans son cadre.
+  .astra-screen table:has(> thead) thead th { hyphens: none; }
+  :is(.bc-table-wrap, .bpm-table-wrap, .bl-table-wrap, .table-wrap) { overflow-x: auto; }
+
+  // Budget type en colonne étroite : une ligne devient deux rangées, le montant du mois en face du libellé.
+  @container budget-type (max-width: 540px) {
+    table.bt-table {
+      &, tbody { display: block; }
+      colgroup, thead { display: none; }
+      tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; padding: 10px var(--a-tile-x); border-bottom: 1px solid var(--bpm-line); }
+      tr:last-child { border-bottom: 0; }
+      :is(th, td), :is(th, td):is(:first-child, :last-child) { display: block; padding: 0; border: 0; }
+      td { color: var(--bpm-muted); font-size: 12.5px; }
+      tr > :first-child { grid-area: 1 / 1; }
+      tr > :nth-child(4) { grid-area: 1 / 2; font-size: 13.5px; }
+      tr > :nth-child(3) { text-align: right; }
+      tr > :nth-child(6) { text-align: right; }
+    }
+  }
+
   // Téléphone : la période et « Nouveau » tiennent sur une ligne, l’action de la page passe à côté du titre.
   @media (max-width: 760px) {
+    // Le libellé de l’action se lit en entier, sur deux lignes au besoin.
+    .astra-bar-primary :is(a, button):is(a, button) { max-width: 100%; height: auto; padding-block: 5px; white-space: normal; overflow: visible; text-align: center; line-height: 1.2; }
     .astra-titlebar { margin-top: 8px; }
     .astra-titlebar-title p, .astra-period-id, .astra-period-label > [data-astra-icon] { display: none; }
     .astra-titlebar:has(.astra-titlebar-title):has(.astra-period) {

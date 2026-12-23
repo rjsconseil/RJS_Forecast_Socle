@@ -7571,6 +7571,11 @@
       "texte": "La clé figée que les phrases emploient pour ce terme standard. Ici, tu règles sa valeur, le mot affiché partout ; la clé ne change qu’à une version majeure."
     },
     {
+      "cle": "libelle.astra.ensemble.interface-montree",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Interface montrée"
+    },
+    {
       "cle": "libelle.astra.ensemble.chiffres-de-la-carte",
       "famille": "Textes des écrans : Astra et Réglages",
       "texte": "Chiffres de la carte des réglages"
@@ -16658,7 +16663,7 @@
     {
       "cle": "libelle.bpm.operation-editor.valeur-reglement-deja-effectue-inchange",
       "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": " {valeur} règlement(s) déjà effectué(s) inchangé(s)."
+      "texte": " {valeur} {accord:valeur|règlement déjà effectué inchangé|règlements déjà effectués inchangés}."
     },
     {
       "cle": "libelle.bpm.operation-editor.operation-modifiee",
@@ -17343,7 +17348,7 @@
     {
       "cle": "libelle.projets.liste.nombre-accord-nombre-projet-projets-attendent",
       "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "{nombre} {accord:nombre|projet|projets} attendent leur enveloppe"
+      "texte": "{nombre} {accord:nombre|projet attend|projets attendent} leur enveloppe"
     },
     {
       "cle": "libelle.projets.liste.attribuez-un-budget-avant-de-faire",
@@ -18823,7 +18828,7 @@
     {
       "cle": "libelle.quotidien.gestion.valeur-modification-du-budget-type",
       "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "{valeur} modification(s) du budget type"
+      "texte": "{valeur} {accord:valeur|modification|modifications} du budget type"
     },
     {
       "cle": "libelle.quotidien.gestion.budget-recurrent-en-modification",
@@ -18843,7 +18848,7 @@
     {
       "cle": "libelle.quotidien.gestion.enregistrer-tout-valeur-modification",
       "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "Enregistrer tout · {valeur} modification(s)"
+      "texte": "Enregistrer tout · {valeur} {accord:valeur|modification|modifications}"
     },
     {
       "cle": "libelle.quotidien.gestion.ajouter-une-depense-recurrente",

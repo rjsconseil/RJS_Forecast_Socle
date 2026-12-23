@@ -59,6 +59,7 @@
     tbody tr:last-child td { border-bottom: 0; }
   }
   // Droits : un compte par ligne, une famille par colonne ; un droit d'administrateur est fixe.
+  .astra-reglages-page .astra-droits-table.astra-historique-table:has(> thead) thead th { hyphens: none; overflow-wrap: normal; min-width: 88px; }
   .astra-droits-table {
     th[scope='row'] { white-space: normal; color: var(--bpm-text); font-size: 13px; min-width: 180px; }
     th[scope='row'] small { display: block; font-weight: 400; }

@@ -18,7 +18,7 @@
               @if (f.overrunCents > 0) { <p class="bpm-error">{{ 'libelle.bpm.operation-editor.depassement-a-autoriser' | texte }} <strong [bpmAmount]="f.overrunCents" bpmTone="danger">{{ f.overrunCents | cents }}</strong>.</p> }
               <div class="bpm-actions">
                 <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="save(true)">{{ 'libelle.bpm.operation-editor.autoriser-et-enregistrer-le-paiement' | texte }}</button>
-                <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="realized.set(false); error.set(null)">{{ 'libelle.bpm.operation-editor.garder-comme-depense-prevue' | texte }}</button>
+                <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="keepPlanned()">{{ 'libelle.bpm.operation-editor.garder-comme-depense-prevue' | texte }}</button>
               </div>
             </section>
           }

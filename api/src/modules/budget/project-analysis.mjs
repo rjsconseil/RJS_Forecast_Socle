@@ -313,7 +313,7 @@ export function fundingChecks(state, periodOf = () => null) {
           'budget',
           `Projet ${b.name} : autorisation à consolider dans l’enveloppe`,
           'consolidation administrative facultative, sans mouvement financier',
-          `${late.length} dépassement(s) dont la fin de cycle est passée`,
+          `${late.length} ${late.length > 1 ? 'dépassements' : 'dépassement'} dont la fin de cycle est passée`,
           'info',
           [b.id, ...late.map((x) => x.id)],
         ),

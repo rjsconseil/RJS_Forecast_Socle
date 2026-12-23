@@ -168,7 +168,7 @@ export default {
           'financement',
           'Cohérence des enveloppes, demandes ouvertes et dépassements en attente (FN_)',
           '0 anomalie',
-          `${anomalies.length} anomalie(s) sur ${envelopes.length} enveloppe(s)`,
+          `${anomalies.length} ${anomalies.length > 1 ? 'anomalies' : 'anomalie'} sur ${envelopes.length} ${envelopes.length > 1 ? 'enveloppes' : 'enveloppe'}`,
           anomalies.length ? 'failed' : 'passed',
           [...new Set(anomalies.map((a) => a.id))],
         ),
