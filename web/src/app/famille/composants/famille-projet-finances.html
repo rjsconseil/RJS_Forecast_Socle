@@ -1,0 +1,72 @@
+@let d = vue();
+@let p = d.projet;
+@let c = p.chiffres;
+<section class="astra-card" aria-labelledby="fam-projet-titre">
+  <div class="astra-card-head">
+    <div><h2 id="fam-projet-titre">{{ p.titre }} <span class="fam-etat" data-ton="neutre">{{ p.statut | familleCode: 'familleStatutProjet' }}</span></h2>
+      <p class="fam-note">{{ p.gabarit | familleCode: 'familleGabarit' }}@if (p.debut) { · {{ p.debut | shortDate }} }@if (p.fin) { – {{ p.fin | shortDate }} }@if (p.responsable) { · {{ 'libelle.famille.projet.mene-par' | texte: { nom: p.responsable } }} }@if (c.joursAvantDepart !== null && c.joursAvantDepart > 0) { · {{ 'libelle.famille.projet.dans-jours' | texte: { nombre: c.joursAvantDepart } }} }</p></div>
+    @if (droits().gerer) {
+      <div class="fam-outils">
+        <button type="button" class="btn btn-secondary" (click)="gestes.modifier(d)">{{ 'libelle.commun.modifier' | texte }}</button>
+        <button type="button" class="btn btn-secondary" (click)="gestes.statuer(p)">{{ 'libelle.famille.geste.changer-le-statut' | texte }}</button>
+        @if (d.actif) { <button type="button" class="btn btn-primary" (click)="depenser()">{{ 'libelle.famille.nouveau.depense' | texte }}</button> }
+      </div>
+    }
+  </div>
+  @if (p.description) { <p>{{ p.description }}</p> }
+  <dl class="fam-chiffres">
+    <div><dt>{{ 'libelle.famille.projet.enveloppe' | texte }}</dt><dd>{{ c.enveloppeCents | cents }}</dd>@if (c.accordeCents) { <small>{{ 'libelle.famille.projet.dont-accorde' | texte: { montant: c.accordeCents } }}</small> }</div>
+    <div class="fam-chiffre-fort"><dt>{{ 'libelle.bpm.funding-dialogs.disponible-a-repartir' | texte }}</dt><dd [attr.data-ton]="c.disponibleCents < 0 ? 'danger' : 'succes'">{{ c.disponibleCents | cents }}</dd><small>{{ 'libelle.famille.projet.disponible-aide' | texte }}</small></div>
+    <div><dt>{{ 'libelle.famille.projet.non-regle' | texte }}</dt><dd>{{ c.nonRegleCents | cents }}</dd><small>{{ 'libelle.famille.projet.non-regle-aide' | texte }}</small></div>
+    <div><dt>{{ 'libelle.calendrier.taches.engage' | texte }}</dt><dd>{{ c.engageCents | cents }}</dd></div>
+    <div><dt>{{ 'libelle.patrimoine.situation.regle' | texte }}</dt><dd>{{ c.regleCents | cents }}</dd></div>
+    @if (c.avancement !== null) { <div><dt>{{ 'libelle.commun.avancement' | texte }}</dt><dd>{{ c.avancement | pct }}</dd><small>{{ 'libelle.famille.projet.etapes' | texte: { faites: c.etapesFaites, total: c.etapesTotal } }}</small></div> }
+  </dl>
+  @if (c.depassementCents > 0) { <p class="fam-message" data-ton="danger">{{ 'libelle.famille.effet.enveloppe-depassee' | texte: { montant: c.depassementCents } }}</p> }
+  <h3>{{ 'libelle.famille.projet.financement' | texte }}</h3>
+  <div class="fam-tableau"><table>
+    <thead><tr><th scope="col">{{ 'libelle.famille.champ.source' | texte }}</th><th scope="col">{{ 'libelle.famille.projet.enveloppe' | texte }}</th><th scope="col">{{ 'libelle.patrimoine.situation.regle' | texte }}</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">{{ 'cycle' | familleCode: 'familleSource' }}</th><td>{{ p.enveloppeCycleCents | cents }}</td><td>{{ c.regleCycleCents | cents }}</td></tr>
+      <tr><th scope="row">{{ 'patrimoine' | familleCode: 'familleSource' }}</th><td>{{ p.enveloppePatrimoineCents | cents }}</td><td>{{ c.reglePatrimoineCents | cents }}</td></tr>
+      @if (p.enveloppeCagnotteCents) { <tr><th scope="row">{{ 'cagnotte' | familleCode: 'familleSource' }}</th><td>{{ p.enveloppeCagnotteCents | cents }}</td><td>{{ c.regleCagnotteCents | cents }}</td></tr> }
+    </tbody>
+  </table></div>
+  @if (p.enveloppeCagnotteCents) { <p class="fam-note">{{ 'libelle.famille.projet.cagnotte' | texte: { verse: c.cagnotteVerseeCents, solde: c.cagnotteSoldeCents } }}</p> }
+  <p class="fam-participants">@for (x of d.participants; track x.membreId) { <span>{{ x.nom }}@if (x.cagnotteViseeCents) { · {{ x.cagnotteViseeCents | cents }} }</span> }</p>
+</section>
+
+<section class="astra-card" aria-labelledby="fam-lots-titre">
+  <div class="astra-card-head"><h2 id="fam-lots-titre">{{ 'libelle.famille.projet.lots' | texte }}</h2>
+    @if (droits().gerer && d.actif) { <button type="button" class="btn btn-secondary" (click)="gestes.creerLot(p.id)">{{ 'libelle.famille.geste.ajouter-un-lot' | texte }}</button> }</div>
+  @if (d.lots.length) {
+    <div class="fam-tableau"><table>
+      <thead><tr><th scope="col">{{ 'libelle.famille.champ.lot' | texte }}</th><th scope="col">{{ 'libelle.famille.champ.budget-du-lot' | texte }}</th><th scope="col">{{ 'libelle.calendrier.taches.engage' | texte }}</th><th scope="col">{{ 'libelle.patrimoine.situation.regle' | texte }}</th><th scope="col">{{ 'libelle.projets.reglements.kpi-reste' | texte }}</th><th scope="col"><span class="visually-hidden">{{ 'libelle.astra.droits.actions' | texte }}</span></th></tr></thead>
+      <tbody>
+        @for (l of d.lots; track l.id) {
+          <tr [class.is-archive]="l.chiffres.clos"><th scope="row">{{ l.nom }}@if (l.categorie) { <small>{{ l.categorie }}</small> }</th><td>{{ l.chiffres.montantCents | cents }}</td><td>{{ l.chiffres.engageCents | cents }}</td><td>{{ l.chiffres.regleCents | cents }}</td><td [attr.data-ton]="l.chiffres.depassementCents > 0 ? 'danger' : null">{{ l.chiffres.nonRegleCents | cents }}</td>
+            <td>@if (droits().gerer && d.actif) { <button type="button" class="fam-lien" (click)="depenser(l.id)">{{ 'libelle.famille.action.depenser' | texte }}</button><button type="button" class="fam-lien" (click)="gestes.modifierLot(l)">{{ 'libelle.commun.modifier' | texte }}</button> }</td></tr>
+        }
+      </tbody>
+    </table></div>
+  } @else { <p class="fam-vide">{{ 'libelle.famille.vide.aucun-lot' | texte }}</p> }
+</section>
+
+@if (d.depassements.length || d.actif) {
+  <section class="astra-card" aria-labelledby="fam-depassements-titre">
+    <div class="astra-card-head"><h2 id="fam-depassements-titre">{{ 'libelle.famille.projet.depassements' | texte }}</h2>
+      @if (d.actif && droits().contribuer) { <button type="button" class="btn btn-secondary" (click)="gestes.demanderDepassement(p.id)">{{ 'libelle.famille.geste.demander-un-depassement' | texte }}</button> }</div>
+    <ul class="fam-series">
+      @for (x of d.demandes; track x.id) {
+        <li><div><b>{{ x.motif }}</b><small>{{ x.demandeur }} · {{ x.statut | familleCode: 'familleStatutDepassement' }}</small></div><strong>{{ x.montantCents | cents }}</strong>
+          @if (droits().gerer) { <button type="button" class="btn btn-primary fam-petit" (click)="gestes.deciderDepassement(x, true)">{{ 'libelle.famille.action.accorder' | texte }}</button><button type="button" class="btn btn-secondary fam-petit" (click)="gestes.deciderDepassement(x, false)">{{ 'libelle.famille.action.refuser' | texte }}</button> }</li>
+      }
+      @for (x of d.decidees; track x.id) { <li><div><b>{{ x.motif }}</b><small>{{ x.statut | familleCode: 'familleStatutDepassement' }}@if (x.decideur) { · {{ x.decideur }} }@if (x.reponse) { · {{ x.reponse }} }</small></div><strong>{{ x.montantCents | cents }}</strong></li> }
+      @if (!d.depassements.length) { <li class="fam-vide">{{ 'libelle.famille.vide.aucun-depassement' | texte }}</li> }
+    </ul>
+  </section>
+}
+
+@if (d.mouvements.length) {
+  <section class="astra-card" aria-labelledby="fam-reglements-titre"><h2 id="fam-reglements-titre">{{ 'libelle.famille.projet.mouvements' | texte }}</h2><famille-mouvements [mouvements]="d.mouvements" [gestes]="true" /></section>
+}

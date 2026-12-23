@@ -509,7 +509,8 @@ test('sgbd · lectures nommées : chaque lot est calculé par la base, règles e
       }, { screens: true });
     }
     assert.ok(compared > 100, `trop peu de lignes comparées : ${compared}`);
-    for (const nom of socle.lectures.keys()) assert.ok(sizes[nom] > 0, `aucune ligne comparée pour ${nom}`);
+    // Le scénario ne tient pas de foyer : les lots de Budget Famille sont comparés par famille-japon.test.mjs.
+    for (const nom of [...socle.lectures.keys()].filter((n) => !n.startsWith('famille'))) assert.ok(sizes[nom] > 0, `aucune ligne comparée pour ${nom}`);
 
     // Règles en base : une fonction par règle, recopiée dans les vues ; liens indexés par utilisateur.
     const { pool } = socle.store.engine;
@@ -519,7 +520,11 @@ test('sgbd · lectures nommées : chaque lot est calculé par la base, règles e
     const { objetsSql } = await import('../../base-de-donnees/moteur/m_installer.mjs');
     const filtres = objetsSql(['00-filtres']).filter((o) => o.sorte === 'fonction' && !o.nom.startsWith('outils.')).map((o) => o.nom);
     assert.ok(filtres.length >= 13, `filtres standard introuvables : ${filtres.length}`);
-    assert.deepEqual(fonctions, [...filtres, 'FUNC_CL_cle_rang', 'FUNC_MP_cout_projet', 'FUNC_CL_cycle_actif', 'FUNC_MQ_date_imputation', 'FUNC_MQ_ecart',
+    // Budget Famille déclare les siens par le même mécanisme, en tête de son propre fichier.
+    const { readFile } = await import('node:fs/promises');
+    const famille = await readFile(new URL('../../base-de-donnees/objets/20-famille.sql', import.meta.url), 'utf8');
+    const filtresFamille = [...famille.matchAll(/^CALL "M_PROC_synchroniser_filtre_etat"\('(FUNC_FB_\w+)'/gm)].map((m) => m[1]);
+    assert.deepEqual(fonctions, [...filtres, ...filtresFamille, 'FUNC_CL_cle_rang', 'FUNC_MP_cout_projet', 'FUNC_CL_cycle_actif', 'FUNC_MQ_date_imputation', 'FUNC_MQ_ecart',
       'FUNC_CL_id_cycle', 'FUNC_CL_periode_cle', 'FUNC_CL_periode_debut', 'FUNC_CL_periode_fin', 'FUNC_CL_periode_rang',
       'FUNC_MB_fenetre_debut', 'FUNC_MB_fenetre_fin', 'FUNC_MQ_montant_affiche', 'FUNC_MB_moyenne_mensuelle', 'FUNC_MB_nature_charge', 'FUNC_MB_occurrences', 'FUNC_MB_poste_standard', 'FUNC_MB_ref_poste',
       'FUNC_FN_source_financement', 'FUNC_MP_source_financement', 'FUNC_MB_statut_echeance', 'FUNC_MQ_tresorerie'].sort());

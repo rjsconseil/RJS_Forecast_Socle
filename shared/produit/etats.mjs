@@ -19,6 +19,7 @@ import {
   valeursDeGroupe,
   valeursListeSysteme,
 } from '../moteur/m_etats.mjs';
+import { ETATS_FAMILLE, TRANSITIONS_FAMILLE } from './etats-famille.mjs';
 
 export {
   ETATS,
@@ -342,6 +343,7 @@ const CATALOGUE_TRANSITIONS_PRODUIT = Object.freeze([
 
 
 m_enregistrerCatalogueEtats(CATALOGUE_ETATS_PRODUIT, CATALOGUE_TRANSITIONS_PRODUIT);
+m_enregistrerCatalogueEtats(ETATS_FAMILLE, TRANSITIONS_FAMILLE);
 
 export const PREDICATS_ETATS = Object.freeze({
   estMouvementCompte: predicatDeGroupe('MQ_operations', 'status', 'compte'),

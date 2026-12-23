@@ -45,7 +45,7 @@ export function totalDe(rows, cycles, prochain) {
 
 /** Totaux de la page : projets, enveloppes, reste, réglé au cycle en cours par source, dépassements. */
 export function totauxDesReglements(sources, enCours) {
-  const lignes = sources.flatMap((s) => s.projets);
+  const lignes = sources.flatMap((bloc) => bloc.projets);
   const regleEnCours = (s) => sources.find((x) => x.source === s).totaux.colonnes[enCours].paidCents;
   return {
     projectCount: new Set(lignes.map((r) => r.budgetId)).size,

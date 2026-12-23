@@ -1,7 +1,7 @@
 {
   "name": "rjs-forecast-socle",
   "private": true,
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "RJS Forecast — socle (Object Management, noyau), middlewares Budget et Patrimoine, application BPM (API locale + site Angular)",
   "type": "module",
   "scripts": {
@@ -42,6 +42,7 @@
     "e2e:mpv": "node scripts/e2e-ci.mjs --mpv",
     "e2e:ecrans": "node scripts/e2e-ci.mjs --ecrans",
     "e2e:gestes": "node scripts/e2e-ci.mjs --gestes",
+    "e2e:famille": "node scripts/e2e-ci.mjs --famille",
     "e2e:ci": "node scripts/e2e-ci.mjs",
     "e2e:app": "node scripts/e2e-app.mjs",
     "styles:audit": "node scripts/styles-audit.mjs",
@@ -72,7 +73,7 @@
     "contrat": "node scripts/contrat-socle.mjs",
     "bible:chiffres": "node scripts/chiffres-bible.mjs",
     "mode": "node scripts/mode-pr.mjs",
-    "fixtures:web": "node api/scripts/web-fixtures.mjs",
+    "fixtures:web": "node api/scripts/web-fixtures.mjs && node api/scripts/web-fixtures-famille.mjs",
     "seeds:check": "node scripts/seeds-check.mjs",
     "deploy:check": "node scripts/deploy-check.mjs",
     "livrer:certifier": "node scripts/livraison/certifier.mjs",

@@ -34,6 +34,7 @@ export const FAMILLES = [
   // Le calendrier est un module d'affichage des flux (Roosevelt, 18/12) : hors du programme, compté à part.
   ['affichage', /^modules\/calendar\//],
   ['patrimoine', /^modules\/patrimoine\//],
+  ['famille', /^modules\/famille\//],
   ['noyau', /^modules\/core\//],
   ['bpm', /^modules\/bpm\//],
   ['reglages', /^socle\/calc\//],

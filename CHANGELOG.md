@@ -3,6 +3,15 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est
 [la Bible du socle](docs/socle/README.md).
 
+## Version 1.2.0 — Budget Famille — 23 décembre 2026
+
+- Nouvelle application de niveau 3, [Budget Famille](docs/applications/budget-famille.md), à côté de BPM : module `famille`, 20 tables `FB_*`, 15 procédures `PROC_FB_*`, 62 demandes `CHUB.FAMILLE.*`, interface n° 3 à l'adresse `/famille`.
+- Treize écrans : cockpit, membres, budget, mouvements, récapitulatif, projets, fiche projet, clôture, bilans, patrimoine, objectifs, calendrier, réglages.
+- Cas témoin permanent « Voyage au Japon en famille » : quatre fenêtres, vote simultané, arbitrage, règlement compté une fois, aucun appel hors CHUB (`npm run e2e:famille`).
+- BPM-Astra et Mon projet de vie ne changent pas : 423 lectures comparées avant et après, aucun écart ([relevés](docs/releves/v1-2-budget-famille-2026-12-23.md)).
+- Mise à jour de la base nécessaire (`npm run base:mettre-a-jour`) : des tables s'ajoutent, aucune donnée existante ne change.
+- [Ce que la version 1.2 apporte](docs/VERSION-1.2.md).
+
 ## Socle — Une application à plusieurs comptes — 23 décembre 2026
 
 - Un module de niveau 3 peut ouvrir ses données à plusieurs comptes : elles restent dans l'espace du compte qui crée le groupe, et chaque membre actif y accède pour ce module seulement. L'invitation par code est prévue. Rien ne change pour les modules qui ne le déclarent pas.

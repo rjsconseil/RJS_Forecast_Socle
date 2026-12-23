@@ -6,7 +6,7 @@ Plateforme financière et de pilotage de projets bâtie sur **PostgreSQL 16** (s
 - **Sauvegarder, restaurer, revenir en arrière** : [guide](docs/SAUVEGARDE-ET-RETOUR-ARRIERE.md)
 - Mise en ligne et exploitation : [`docs/DEPLOIEMENT.md`](docs/DEPLOIEMENT.md)
 - Installation et cycle de vie de la base : [`base-de-donnees/README.md`](base-de-donnees/README.md) · [`docs/FORECAST-SQL.md`](docs/FORECAST-SQL.md) · [`docs/PROCEDURES.md`](docs/PROCEDURES.md)
-- Ce que contient la version 1.1, et ses limites : [`docs/VERSION-1.1.md`](docs/VERSION-1.1.md)
+- Ce que contient la version 1.2, et ses limites : [`docs/VERSION-1.2.md`](docs/VERSION-1.2.md)
 
 ---
 

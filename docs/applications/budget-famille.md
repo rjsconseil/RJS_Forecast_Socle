@@ -1,6 +1,6 @@
-# Budget Famille — dossier de cadrage
+# Budget Famille — dossier de l'application
 
-Application métier N3 « Budget Famille » : identifiant `famille`, demandes `CHUB.FAMILLE.*`, tables `FB_*`, adresse
+_Livrée en version 1.2.0 (23 décembre 2026)._ Application métier N3 « Budget Famille » : identifiant `famille`, demandes `CHUB.FAMILLE.*`, tables `FB_*`, adresse
 `/famille`. Elle vit à côté de BPM sans le lire ni l'écrire. Tout échange réseau passe par CHUB.
 
 ## 1. Écarts entre le socle et le besoin
@@ -29,7 +29,7 @@ Un compte appartient à un seul foyer actif. Changer le foyer de compte hôte n'
 
 `FB_foyers`, `FB_membres`, `FB_postes`, `FB_parts`, `FB_series`, `FB_mouvements`, `FB_pieces`, `FB_projets`,
 `FB_participants`, `FB_lots`, `FB_jalons` (tâches, jalons et activités), `FB_sujets`, `FB_options`, `FB_avis`, `FB_votes`,
-`FB_depassements`, `FB_patrimoine`, `FB_objectifs`, `FB_photos`, `FB_photo_lignes`.
+`FB_depassements`, `FB_ecritures_patrimoine`, `FB_objectifs`, `FB_photos`, `FB_photo_lignes`.
 
 Un paiement est écrit une seule fois, dans `FB_mouvements`. Lots, postes, membres, projets et patrimoine le lisent.
 
@@ -39,8 +39,9 @@ Un paiement est écrit une seule fois, dans `FB_mouvements`. Lots, postes, membr
 |---|---|
 | `PROC_FB_echeances` | Mouvements saisis et occurrences à venir, avec cycle, poste, retard |
 | `PROC_FB_cycles` | Synthèse par cycle et par périmètre (tout, hors projets, sans un projet) |
-| `PROC_FB_postes` | Prévu, engagé, réglé, plafond, marge par cycle et par poste |
-| `PROC_FB_membres` | Attendu, versé, payé, écart par cycle et par membre |
+| `PROC_FB_annees` | Totaux par année et part des projets |
+| `PROC_FB_postes_cycle` | Prévu, engagé, réglé, plafond, marge par cycle et par poste |
+| `PROC_FB_membres_cycle` | Attendu, versé, payé, écart par cycle et par membre |
 | `PROC_FB_equilibre` | Qui doit combien, et à qui |
 | `PROC_FB_projets`, `PROC_FB_lots` | Les trois soldes d'un projet et ceux de chaque lot |
 | `PROC_FB_sujets`, `PROC_FB_options` | Participation, quorum, scores, rang, option retenue |
@@ -89,3 +90,44 @@ votes, Programme) · `cloture` · `bilans` · `patrimoine` · `objectifs` · `ca
 6. **Mise en service** : fusion, sauvegarde et mise à jour du Mac, interface de démarrage sur Budget Famille.
 
 Les lots 2 à 5 forment une seconde PR : une application N3 suit la non-régression complète du mode socle.
+
+## 4. Fiche d'inscription (Tome 8, annexe A)
+
+| # | Rubrique | Budget Famille |
+|:-:|---|---|
+| 1 | Identité et préfixe SQL | `famille`, « Budget Famille », porte `/famille`, préfixe `FB_` (section technique dans `shared/sections.json`) |
+| 2 | Dépendances du socle | Comptes, périodes et occurrences du moteur (M6), instantanés (M7), aperçu par écriture annulée. Aucune lecture ni écriture dans BPM |
+| 3 | Schéma, états, gardes | 20 tables, listes d'états dans `shared/produit/etats-famille.mjs`, liens composites vérifiés en base |
+| 4 | Calculs et lectures | 15 procédures `PROC_FB_*`, 8 calculs déclarés en formules, 30 chiffres nommés dans `api/src/produit/calculs/famille.mjs` |
+| 5 | Catalogue CHUB | 62 demandes `CHUB.FAMILLE.*`, contrats et champs générés |
+| 6 | Cibles et interfaces | Interface n° 3 `famille`, à côté de BPM-Astra (1) et de Mon projet de vie (2) |
+| 7 | Réglages, droits et textes | Quatre rôles, réglages dans l'application, textes dans `api/src/produit/textes/contenus/famille/` |
+| 8 | Activation et retrait | Paramètre `chub.interfaceActive` : 3 ouvre Budget Famille au lancement, 1 ou 2 revient à l'interface d'avant. Aucune donnée n'est touchée |
+
+## 5. Règles de calcul
+
+- **Solde du cycle** : revenus moins dépenses communes payées par le budget du cycle. Une dépense payée par le patrimoine ou une
+  cagnotte n'y entre pas.
+- **Un paiement compte une fois.** Le budget d'un lot est le plus grand de deux montants : ce qui lui est réservé, ou ce qui
+  est réglé et engagé. Régler l'hôtel ne retire donc rien de plus au disponible.
+- **Part de chacun** : au centime près. Les centimes restants vont aux plus grands restes, la somme des parts vaut toujours le total.
+- **Cycle clos** : ses chiffres viennent des lignes figées à la clôture. Les cycles se ferment dans l'ordre ; le résultat va au patrimoine.
+- **Votes** : le résultat est compté en base. Une option au-dessus du budget de son lot demande l'accord d'un parent.
+- **Argent de poche** : une dépense privée et son enveloppe ne sont lues que par le membre concerné.
+
+## 6. Limites de cette version
+
+- L'euro est la seule devise.
+- Le foyer ne change pas de compte hôte.
+- Un membre rejoint avec un code à lui transmettre ; aucun courriel n'est envoyé.
+- Les notes et liens d'une dépense se joignent en texte ; aucun fichier n'est déposé.
+- La version PDF du récapitulatif passe par l'impression du navigateur.
+
+## 7. Preuves
+
+| Preuve | Commande |
+|---|---|
+| Règles, droits, votes simultanés, isolement, exports | `api/test/famille-*.test.mjs` |
+| « Voyage au Japon » à quatre fenêtres, 0 appel hors CHUB | `npm run e2e:famille` (aussi dans `e2e:ci`) |
+| Écrans et gestes | `web/src/app/famille/*.spec.ts` |
+| Mise à jour sans effet sur l'existant, durées | [relevés SQL](../releves/v1-2-budget-famille-2026-12-23.md) |

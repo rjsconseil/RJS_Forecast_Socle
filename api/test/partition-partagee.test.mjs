@@ -168,7 +168,8 @@ test('partition partagée · une déclaration fausse est refusée au démarrage'
 test('lecture à une date · chaque lecture nommée rend ce qu’elle rendrait ce jour-là', async () => {
   const { socle } = await makeSocle();
   const { ctx } = await camille(socle);
-  const lignes = (l) => [...l.toutes()].map(([cle, ligne]) => [cle, { ...ligne }]);
+  // L'ordre des lignes n'est pas garanti par la base : la comparaison se fait clé par clé.
+  const lignes = (l) => [...l.toutes()].map(([cle, ligne]) => [cle, { ...ligne }]).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
   const jour = '2027-02-15';
   for (const nom of socle.lectures.keys()) {
     const demandee = lignes(await socle.lectureAu(ctx, nom, jour));

@@ -19,7 +19,7 @@ import { key, makeUser, rejects, sqlEssai, vue } from './helpers.mjs';
 const estEnveloppeActive = predicatDeGroupe('M_envelopes', 'status', 'active');
 
 test('B.3 · installation modulaire fichier par fichier : un socle N1+N2 sans BPM installe tout le cœur SQL et Financement', async (t) => {
-  const modules = SOCLE_MODULES.filter((m) => m.id !== 'bpm' && m.id !== 'applications');
+  const modules = SOCLE_MODULES.filter((m) => !['bpm', 'famille', 'applications'].includes(m.id));
   const base = await ouvrirBaseEssai({ modules });
   t.after(() => base.supprimer());
 
@@ -131,7 +131,7 @@ test('B.6 · PostgreSQL pilote le runtime JS : modifier PARAM_* en base change d
   try {
     // Graphe vivant des lectures chargé depuis PostgreSQL.
     assert.ok(socle.store.engine.catalogues?.dependancesLectures);
-    assert.equal(Object.keys(socle.store.engine.catalogues.dependancesLectures.graphe).length, 39);
+    assert.equal(Object.keys(socle.store.engine.catalogues.dependancesLectures.graphe).length, 54);
 
     // PARAM_etats (y compris prédicat compilé au chargement du module) et PARAM_transitions.
     socle.withRuntime(() => {

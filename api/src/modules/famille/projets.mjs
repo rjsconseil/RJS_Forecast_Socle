@@ -1,0 +1,183 @@
+// Projets du foyer : enveloppe, participants, lots, étapes et demandes de dépassement. Rien ici n'est propre à un voyage :
+// les catégories de lots sont libres et le gabarit ne sert qu'à l'affichage.
+import { fail } from '../../moteur/m_erreurs.mjs';
+import { today } from '../../moteur/m_horloge.mjs';
+import { booleen, date, expectedRevisionOf, integer, money, oneOf, text } from '../../moteur/m_validation.mjs';
+import { ETATS, LISTES_ETATS, estDansGroupe } from '../../../../shared/produit/etats.mjs';
+import { estActif, estParent } from './droits.mjs';
+
+const P = ETATS.familleStatutProjet;
+const donne = (input, champ) => Object.hasOwn(input ?? {}, champ);
+export const heure = (champ, valeur) => {
+  if (valeur == null || valeur === '') return null;
+  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(valeur)) fail('VALIDATION', 'Une heure s’écrit comme 09:30.', { field: champ });
+  return valeur;
+};
+
+export function createProjets(socle, droits, acces) {
+  const { om } = socle;
+  const reference = (etat, ctx, field, id, kinds, nullable = true) => om.reference(etat, { field, id, kinds, userId: ctx.userId, nullable });
+
+  function champsDuProjet(etat, ctx, input, creation) {
+    const lus = {};
+    const veut = (champ) => creation || donne(input, champ);
+    if (veut('titre')) lus.titre = text('titre', input.titre, { required: true, max: 120 });
+    if (veut('description')) lus.description = text('description', input.description, { max: 4000 });
+    if (veut('gabarit')) lus.gabarit = oneOf('gabarit', input.gabarit, LISTES_ETATS.familleGabarit, ETATS.familleGabarit.autre);
+    for (const champ of ['debut', 'fin']) if (veut(champ)) lus[champ] = date(champ, input[champ]);
+    if (veut('responsableId')) lus.responsableId = reference(etat, ctx, 'responsableId', input.responsableId, 'membre');
+    for (const [champ, colonne] of [['enveloppeCycle', 'enveloppeCycleCents'], ['enveloppePatrimoine', 'enveloppePatrimoineCents'], ['enveloppeCagnotte', 'enveloppeCagnotteCents']]) {
+      if (veut(champ)) lus[colonne] = money(champ, input[champ] ?? 0);
+    }
+    return lus;
+  }
+  const verifierDates = (projet) => {
+    if (projet.debut && projet.fin && projet.fin < projet.debut) fail('VALIDATION', 'La fin ne peut pas venir avant le début.', { field: 'fin' });
+  };
+
+  /** Les participants voulus deviennent ceux du projet ; un participant retiré garde ses avis et ses votes passés. */
+  function enregistrerParticipants(tx, ctx, projetId, voulus) {
+    if (!Array.isArray(voulus)) fail('VALIDATION', 'Donne la liste des participants.', { field: 'participants' });
+    const existants = om.by(tx.draft, 'participant', 'projetId', projetId);
+    const lus = voulus.map((v) => ({
+      membreId: reference(tx.draft, ctx, 'participants', typeof v === 'string' ? v : v?.membreId, 'membre', false),
+      cagnotteViseeCents: money('cagnotteVisee', typeof v === 'string' ? null : v?.cagnotteVisee, { nullable: true }),
+    }));
+    for (const { membreId, cagnotteViseeCents } of lus) {
+      const deja = existants.find((e) => e.membreId === membreId);
+      if (deja) om.update(tx, deja, { actif: true, cagnotteViseeCents }); else om.create(tx, 'participant', { projetId, membreId, actif: true, cagnotteViseeCents });
+    }
+    for (const parti of existants.filter((e) => e.actif && !lus.some((l) => l.membreId === e.membreId))) om.update(tx, parti, { actif: false });
+  }
+
+  const creer = (ctx, input) => om.command('familleCreerProjet', ctx, input, (tx) => {
+    const auteur = droits.exiger(tx.draft, ctx, 'gerer');
+    const lus = champsDuProjet(tx.draft, ctx, input, true);
+    verifierDates(lus);
+    const projet = om.create(tx, 'projet', { ...lus, responsableId: lus.responsableId ?? auteur.id, statut: oneOf('statut', input.statut, [P.ideation, P.preparation, P.en_cours], P.ideation) });
+    enregistrerParticipants(tx, ctx, projet.id, input.participants ?? droits.membresDe(tx.draft, ctx).filter(estActif).map((m) => m.id));
+    return { projetId: projet.id };
+  }, { creation: true });
+
+  const modifier = (ctx, projetId, input) => om.command('familleModifierProjet', ctx, { ...input, projetId }, (tx) => {
+    droits.exiger(tx.draft, ctx, 'gerer');
+    const projet = om.owned(tx.draft, 'projet', projetId, ctx.userId);
+    om.checkRevision(projet, expectedRevisionOf(input));
+    const lus = champsDuProjet(tx.draft, ctx, input, false);
+    verifierDates({ ...projet, ...lus });
+    const garde = acces.gardeProjet(tx.draft, projetId);
+    om.update(tx, projet, lus);
+    if (donne(input, 'participants')) enregistrerParticipants(tx, ctx, projetId, input.participants);
+    garde(tx.draft);
+    return { projetId, revision: projet.revision };
+  });
+
+  /** Fait avancer le projet. L'abandon garde ce qui est réglé, écarte ce qui était prévu et libère le reste de l'enveloppe. */
+  const statuer = (ctx, projetId, input) => om.command('familleStatuerProjet', ctx, { ...input, projetId }, (tx) => {
+    droits.exiger(tx.draft, ctx, 'gerer');
+    const projet = om.owned(tx.draft, 'projet', projetId, ctx.userId);
+    om.checkRevision(projet, expectedRevisionOf(input));
+    const statut = oneOf('statut', input.statut, LISTES_ETATS.familleStatutProjet);
+    om.update(tx, projet, { statut });
+    if (statut === P.abandonne) {
+      for (const m of om.by(tx.draft, 'mouvement', 'projetId', projetId).filter((x) => estDansGroupe('FB_mouvements', 'statut', x.statut, 'ouvert'))) {
+        om.update(tx, m, { statut: ETATS.familleStatutMouvement.ecarte, motif: 'Projet abandonné' });
+      }
+    }
+    return { projetId, revision: projet.revision };
+  });
+
+  // ---------- lots ----------
+
+  const creerLot = (ctx, projetId, input) => om.command('familleCreerLot', ctx, { ...input, projetId }, (tx) => {
+    droits.exiger(tx.draft, ctx, 'gerer');
+    om.owned(tx.draft, 'projet', projetId, ctx.userId);
+    const garde = acces.gardeProjet(tx.draft, projetId);
+    const lot = om.create(tx, 'lot', {
+      projetId, nom: text('nom', input.nom, { required: true, max: 80 }), categorie: text('categorie', input.categorie, { max: 60 }),
+      montantCents: money('montant', input.montant ?? 0), statut: ETATS.familleStatutLot.actif, ordre: om.by(tx.draft, 'lot', 'projetId', projetId).length + 1,
+    });
+    garde(tx.draft);
+    return { lotId: lot.id };
+  }, { creation: true });
+
+  const modifierLot = (ctx, lotId, input) => om.command('familleModifierLot', ctx, { ...input, lotId }, (tx) => {
+    droits.exiger(tx.draft, ctx, 'gerer');
+    const lot = om.owned(tx.draft, 'lot', lotId, ctx.userId);
+    om.checkRevision(lot, expectedRevisionOf(input));
+    const lus = {};
+    if (donne(input, 'nom')) lus.nom = text('nom', input.nom, { required: true, max: 80 });
+    if (donne(input, 'categorie')) lus.categorie = text('categorie', input.categorie, { max: 60 });
+    if (donne(input, 'montant')) lus.montantCents = money('montant', input.montant);
+    if (donne(input, 'statut')) lus.statut = oneOf('statut', input.statut, LISTES_ETATS.familleStatutLot);
+    const garde = acces.gardeProjet(tx.draft, lot.projetId);
+    om.update(tx, lot, lus);
+    garde(tx.draft);
+    return { lotId, revision: lot.revision };
+  });
+
+  // ---------- étapes, activités et tâches ----------
+
+  function champsDuJalon(etat, ctx, projetId, input, creation) {
+    const lus = {};
+    const veut = (champ) => creation || donne(input, champ);
+    if (veut('titre')) lus.titre = text('titre', input.titre, { required: true, max: 160 });
+    if (veut('type')) lus.type = oneOf('type', input.type, LISTES_ETATS.familleTypeJalon, ETATS.familleTypeJalon.tache);
+    if (veut('jour')) lus.jour = date('jour', input.jour);
+    if (veut('heure')) lus.heure = heure('heure', input.heure);
+    // limite de structure : la durée tient dans un entier.
+    if (veut('dureeMinutes')) lus.dureeMinutes = input.dureeMinutes == null ? null : integer('dureeMinutes', input.dureeMinutes, { min: 0, max: 100000 });
+    if (veut('note')) lus.note = text('note', input.note, { max: 2000 });
+    if (veut('responsableId')) lus.responsableId = reference(etat, ctx, 'responsableId', input.responsableId, 'membre');
+    if (veut('lotId')) {
+      lus.lotId = reference(etat, ctx, 'lotId', input.lotId, 'lot');
+      if (lus.lotId && om.get(etat, 'lot', lus.lotId).projetId !== projetId) fail('INCOMPATIBLE_REFERENCE', 'Ce lot appartient à un autre projet.', { field: 'lotId' });
+    }
+    return lus;
+  }
+
+  const creerJalon = (ctx, projetId, input) => om.command('familleCreerJalon', ctx, { ...input, projetId }, (tx) => {
+    om.owned(tx.draft, 'projet', projetId, ctx.userId);
+    droits.exigerParticipation(tx.draft, ctx, projetId, 'contribuer');
+    const jalon = om.create(tx, 'jalon', { ...champsDuJalon(tx.draft, ctx, projetId, input, true), projetId, optionId: null, statut: ETATS.familleStatutJalon.a_faire });
+    return { jalonId: jalon.id };
+  }, { creation: true });
+
+  const modifierJalon = (ctx, jalonId, input) => om.command('familleModifierJalon', ctx, { ...input, jalonId }, (tx) => {
+    const jalon = om.owned(tx.draft, 'jalon', jalonId, ctx.userId);
+    const membre = droits.exigerParticipation(tx.draft, ctx, jalon.projetId, 'contribuer');
+    if (!estParent(membre) && jalon.responsableId !== membre.id) fail('FORBIDDEN', 'Cette tâche est confiée à quelqu’un d’autre.', { jalonId });
+    om.checkRevision(jalon, expectedRevisionOf(input));
+    const lus = champsDuJalon(tx.draft, ctx, jalon.projetId, input, false);
+    if (donne(input, 'statut')) lus.statut = oneOf('statut', input.statut, LISTES_ETATS.familleStatutJalon);
+    om.update(tx, jalon, lus);
+    return { jalonId, revision: jalon.revision };
+  });
+
+  // ---------- dépassements ----------
+
+  const demanderDepassement = (ctx, projetId, input) => om.command('familleDemanderDepassement', ctx, { ...input, projetId }, (tx) => {
+    om.owned(tx.draft, 'projet', projetId, ctx.userId);
+    const membre = droits.exigerParticipation(tx.draft, ctx, projetId, 'contribuer');
+    const demande = om.create(tx, 'depassement', {
+      projetId, sujetId: reference(tx.draft, ctx, 'sujetId', input.sujetId, 'sujet'), montantCents: money('montant', input.montant, { positive: true }),
+      motif: text('motif', input.motif, { required: true, max: 1000 }), statut: ETATS.familleStatutDepassement.demande, demandeurId: membre.id, decideurId: null, decideLe: null, reponse: null,
+    });
+    return { depassementId: demande.id };
+  }, { creation: true });
+
+  const deciderDepassement = (ctx, depassementId, input) => om.command('familleDeciderDepassement', ctx, { ...input, depassementId }, (tx) => {
+    const membre = droits.exiger(tx.draft, ctx, 'gerer');
+    const demande = om.owned(tx.draft, 'depassement', depassementId, ctx.userId);
+    om.checkRevision(demande, expectedRevisionOf(input));
+    if (!estDansGroupe('FB_depassements', 'statut', demande.statut, 'en_attente')) fail('FORBIDDEN_BY_RULE', 'Cette demande a déjà reçu sa réponse.', { depassementId });
+    const accorde = booleen('accorde', input.accorde, { fallback: undefined });
+    if (accorde === undefined) fail('VALIDATION', 'Indique si tu accordes ce dépassement.', { field: 'accorde' });
+    om.update(tx, demande, {
+      statut: accorde ? ETATS.familleStatutDepassement.accorde : ETATS.familleStatutDepassement.refuse, decideurId: membre.id, decideLe: today(), reponse: text('reponse', input.reponse, { max: 1000 }),
+    });
+    return { depassementId, revision: demande.revision };
+  }, { creation: true });
+
+  return { creer, modifier, statuer, creerLot, modifierLot, creerJalon, modifierJalon, demanderDepassement, deciderDepassement };
+}

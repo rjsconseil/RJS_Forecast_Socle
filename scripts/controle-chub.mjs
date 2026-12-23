@@ -197,7 +197,10 @@ export async function auditerChub({ modules = SOCLE_MODULES, catalogue = CHUB_CA
   for (const file of neutralFiles) {
     const rel = relative(ROOT, file).split('\\').join('/');
     const src = readFileSync(file, 'utf8');
-    for (const code of interfaceCodes) {
+    // La table générée des contrats nomme chaque application propriétaire d'une demande (acteur, domaine, route) ; une
+    // application peut porter le même code que son interface. Elle est vérifiée à part (`chub:contrats -- --verifier`).
+    const generee = rel.endsWith('chub-contrats.gen.ts');
+    for (const code of generee ? [] : interfaceCodes) {
       if (src.includes(code)) {
         anomalies.push(`Neutralité CHUB : identifiant d'interface « ${code} » codé en dur dans ${rel}.`);
       }

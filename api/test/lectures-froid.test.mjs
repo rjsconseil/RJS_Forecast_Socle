@@ -64,16 +64,22 @@ describe('Lectures nommées à froid (zéro LOTS_ABSENTS sur cache partition vid
       await socle.modules.patrimoine.createGoal(ctx, { requestKey: key('goal'), label: 'Réserve', type: 'securite', date: '2028-01-01', targetToday: 5000 });
       await socle.modules.bpm.closePeriod(ctx, { requestKey: key('clo'), periodKey: '2026-08' });
 
+      // Budget Famille : ses pages demandent un foyer, tenu ici par ce même profil.
+      await socle.modules.famille.foyer.creer({ ...ctx, acteurId: ctx.userId }, {
+        requestKey: key('foy'), nom: 'Foyer test', demarrage: '2026-10-01', ancrage: 1, cle: 'parts_egales', argentDePoche: false, pilote: { nom: 'Camille', revenuMensuel: 2500 },
+      });
+
       const routes = [];
       for (const mod of socle.registry.modules.values()) {
         for (const [method, path] of socle.routesOf(mod)) {
           if (method !== 'GET' || path.includes(':')) continue;
-          if (path === '/api/om/export.zip' || path === '/api/bpm/closures/preview') continue;
+          if (path === '/api/om/export.zip' || path.includes('/export.') || path === '/api/bpm/closures/preview' || path === '/api/famille/photos/comparaison' || path === '/api/famille/calendrier') continue;
           routes.push(path);
         }
       }
       routes.push(
         '/api/bpm/bilans/2026-08',
+        '/api/famille/calendrier?debut=2026-11-01&fin=2026-11-30',
         '/api/bpm/bilans/current',
         '/api/bpm/dashboard?period=2026-08',
         '/api/bpm/dashboard?period=2026-11',

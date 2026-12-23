@@ -6,7 +6,7 @@ import { APPLICATIONS_INSCRITES } from '../sections/inscriptions';
 
 describe('Navigation system · moteur des modules applicatifs', () => {
   it('BPM-Astra est d’équerre pour un utilisateur connecté comme pour un visiteur', () => {
-    expect(applicationModules()).toEqual(['bpm-astra', 'mon-projet-de-vie']);
+    expect(applicationModules()).toEqual(['bpm-astra', 'mon-projet-de-vie', 'famille']);
     for (const connected of [true, false]) {
       const nav = applicationNavigation('bpm-astra', connected)!;
       expect(auditNavigation(nav), connected ? 'connecté' : 'visiteur').toEqual([]);

@@ -1,0 +1,62 @@
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
+import { vi } from 'vitest';
+import { FAMILLE_APPLICATION } from '../famille.application';
+import { FamilleAcces, type Entree } from '../tampon/famille-acces';
+import type { LecturesFamille } from '../tampon/famille-modeles';
+import reponses from './reponses.json';
+
+/** Les réponses du serveur, écrites par `npm run fixtures:web` : une copie neuve à chaque test. */
+export const reponsesFamille = () => structuredClone(reponses) as unknown as LecturesFamille & Record<string, unknown>;
+
+type Lire = (demande: string, entree?: Entree) => Promise<unknown>;
+type Executer = (demande: string, entree: Entree, technique: { requestKey?: string; expectedRevision?: number }, contexte?: Entree) => Promise<unknown>;
+
+/** Une porte CHUB de remplacement : elle rend les réponses enregistrées et note ce que l'écran lui demande. */
+export function porteFamille(donnees = reponsesFamille()) {
+  const lire = vi.fn<Lire>(async (demande) => donnees[demande]);
+  return {
+    donnees, lire,
+    apercevoir: vi.fn<Lire>(async (demande) => donnees[demande]),
+    executer: vi.fn<Executer>(async () => ({ id: 'cree', projetId: 'fbp_nouveau' })),
+    telecharger: vi.fn<Lire>(async () => undefined),
+  };
+}
+export type PorteFamille = ReturnType<typeof porteFamille>;
+
+/** Ouvre une adresse de Budget Famille dans son cadre, avec les vraies routes de l'application. */
+export async function ouvrirFamille(adresse: string, porte: PorteFamille = porteFamille()) {
+  TestBed.resetTestingModule();
+  TestBed.configureTestingModule({ providers: [provideRouter(FAMILLE_APPLICATION.routes), { provide: FamilleAcces, useValue: porte }] });
+  const harnais = await RouterTestingHarness.create();
+  const poser = async () => { for (let i = 0; i < 4; i++) { harnais.detectChanges(); await harnais.fixture.whenStable(); } harnais.detectChanges(); };
+  const page = () => harnais.fixture.nativeElement as HTMLElement;
+  /** Un écran se charge à la demande : on attend qu'il remplace le vide laissé par le cadre. */
+  const charger = async (suite: string) => {
+    await harnais.navigateByUrl(suite);
+    await vi.waitFor(() => { harnais.detectChanges(); if (!page().querySelector('.astra-screen > :not(famille-lecture)')) throw new Error(`Écran absent : ${suite}`); }, 4000);
+    await poser();
+  };
+  await charger(adresse);
+  const boutons = (racine: ParentNode = page()) => [...racine.querySelectorAll<HTMLButtonElement>('button')];
+  return {
+    porte, page, poser, boutons,
+    texte: () => (page().textContent ?? '').replace(/\s+/g, ' '),
+    aller: charger,
+    /** Clique le premier bouton dont le texte contient `nom`. */
+    cliquer: async (nom: string, racine?: ParentNode) => {
+      const bouton = boutons(racine).find((b) => (b.textContent + ' ' + (b.getAttribute('aria-label') ?? '')).includes(nom));
+      if (!bouton) throw new Error(`Bouton « ${nom} » absent : ${boutons(racine).map((b) => b.textContent?.trim()).join(' | ')}`);
+      bouton.click();
+      await poser();
+    },
+    saisir: async (cle: string, valeur: string | boolean) => {
+      const champ = page().querySelector<HTMLInputElement>(`form.fam-geste [name="${cle}"]`)!;
+      if (typeof valeur === 'boolean') champ.checked = valeur; else champ.value = valeur;
+      champ.dispatchEvent(new Event(champ.tagName === 'SELECT' || champ.type === 'checkbox' ? 'change' : 'input', { bubbles: true }));
+      await poser();
+    },
+    valider: async () => { page().querySelector('form.fam-geste')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })); await poser(); },
+  };
+}

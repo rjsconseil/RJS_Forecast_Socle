@@ -207,7 +207,7 @@ test('P5 · Données gérées : un schéma par module, une base PostgreSQL rang�
   const { socle, pgUrl, reload } = await makeSocle();
   const { ctx, bundle } = await camille(socle);
   const described = await socle.data.describe();
-  assert.deepEqual(described.spaces, ['socle', 'application.bpm']);
+  assert.deepEqual(described.spaces, ['socle', 'application.bpm', 'application.famille']);
   assert.equal(described.engine.id, 'sgbd');
   const schema = (name) => described.schemas.find((s) => s.name === name);
   assert.equal(schema('application.bpm').space, 'application.bpm');

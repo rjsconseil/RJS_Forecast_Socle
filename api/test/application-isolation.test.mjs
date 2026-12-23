@@ -146,6 +146,8 @@ test('contrat d’interface : chaque interface se déclare et présente les écr
     assert.equal(declaration.length, 1, `${id} : une déclaration d’application`);
     const text = await read(declaration[0]);
     assert.match(text, id === 'astra' ? /role: 'standard'/ : /role: 'specifique'/, id);
+    // Une application neuve sur son propre module (sans copie de bpm/) ne note pas d'origine.
+    if (id !== 'astra' && !files.some((f) => f.startsWith(id + '/bpm/'))) continue;
     assert.match(text, /builtOn: 'bpm'/, id);
     if (id !== 'astra') assert.match(text, /origine: \{ interface: 'bpm-astra', commit: '[0-9a-f]{7,40}' \}/, `${id} note l’origine de sa copie`);
   }

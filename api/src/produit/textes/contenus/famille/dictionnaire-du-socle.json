@@ -1,0 +1,5 @@
+{
+  "$commentaire": "Fork du dictionnaire de l’application « Budget Famille » (contenus/standard/dictionnaire-du-socle.json : le dictionnaire standard). Ce fichier ne garde que les termes standard (TS_…) que l’application écrit autrement : { cle, mot, pluriel?, genre? }. Tout autre terme suit le standard en vigueur.",
+  "interface": "famille",
+  "mots": []
+}

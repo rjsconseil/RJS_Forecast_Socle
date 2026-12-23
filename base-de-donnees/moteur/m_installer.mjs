@@ -260,7 +260,7 @@ export const M_FICHIERS_ORGANES = ['m_primitives', 'm_temps', 'm_enveloppes', 'm
 export const FICHIERS = [
   '00-filtres', '00-regles', '01-relations', '02-lectures', '06-echeances', '07-cycles',
   '10-financement-fn', '11-budget', '12-bilans', '13-cloture', '14-projet-de-vie',
-  '15-projets-finances', '16-postes', '17-perspectives', '18-reglements-cycles',
+  '15-projets-finances', '16-postes', '17-perspectives', '18-reglements-cycles', '20-famille', '21-famille-projets',
 ];
 const EXTENSION = '04-application-projets';
 

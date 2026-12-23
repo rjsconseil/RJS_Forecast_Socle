@@ -89,7 +89,7 @@ describe('Mon projet de vie · le parcours', () => {
 
 describe('Mon projet de vie · la déclaration', () => {
   it('est une interface sœur de BPM-Astra : bâtie sur BPM, même présentation, inscrite après elle', () => {
-    expect(APPLICATIONS.map(a => a.id)).toEqual(['bpm-astra', 'mon-projet-de-vie']);
+    expect(APPLICATIONS.map(a => a.id)).toEqual(['bpm-astra', 'mon-projet-de-vie', 'famille']);
     expect(MPV_APPLICATION.builtOn).toBe('bpm');
     expect(MPV_APPLICATION.presentation).toBe('forecast');
     expect(texteDuSite(MPV_APPLICATION.marque!.cle)).toBe('Mon projet de vie');
