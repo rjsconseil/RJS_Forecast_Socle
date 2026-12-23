@@ -2,8 +2,11 @@
 // Source unique partagée par le moteur calendrier (`m_calendrier`), les cycles (`M7`) et les modules métier
 // (remplace les 3 duplications antérieures dans budget/recurrence, calendar/dates et cycle/cadences).
 
-export const M_CADENCES = Object.freeze(['daily', 'weekly', 'monthly', 'yearly']);
-export const M_FREQUENCE_ANNUELLE = Object.freeze({ daily: 365, weekly: 52, monthly: 12, yearly: 1 });
+export const M_CADENCES = Object.freeze(['daily', 'weekly', 'monthly', 'quarterly', 'yearly']);
+export const M_FREQUENCE_ANNUELLE = Object.freeze({ daily: 365, weekly: 52, monthly: 12, quarterly: 4, yearly: 1 });
+
+/** Mois entre deux occurrences d'une cadence en mois (mensuelle, trimestrielle, annuelle). */
+const moisParPas = (cadence) => (cadence === 'yearly' ? 12 : cadence === 'quarterly' ? 3 : 1);
 
 export const m_pad = (n) => String(n).padStart(2, '0');
 export const m_iso = (d) => `${String(d.getUTCFullYear()).padStart(4, '0')}-${m_pad(d.getUTCMonth() + 1)}-${m_pad(d.getUTCDate())}`;
@@ -55,7 +58,7 @@ export function m_niemeDate(first, cadence, n) {
   const [y, m, d] = m_parts(first);
   if (cadence === 'daily') return m_iso(m_utc(y, m - 1, d + n));
   if (cadence === 'weekly') return m_iso(m_utc(y, m - 1, d + 7 * n));
-  const months = (m - 1) + n * (cadence === 'yearly' ? 12 : 1);
+  const months = (m - 1) + n * moisParPas(cadence);
   const year = y + Math.floor(months / 12);
   const month = months - Math.floor(months / 12) * 12;
   return m_iso(m_utc(year, month, Math.min(d, m_daysInMonth(year, month))));
@@ -79,7 +82,7 @@ export function m_rangDepart(first, cadence, from) {
   if (cadence === 'weekly') return Math.max(0, Math.floor(days / 7) - 1);
   const [fy, fm] = m_parts(first);
   const [y, m] = m_parts(from);
-  return Math.max(0, Math.floor(((y - fy) * 12 + (m - fm)) / (cadence === 'yearly' ? 12 : 1)) - 1);
+  return Math.max(0, Math.floor(((y - fy) * 12 + (m - fm)) / moisParPas(cadence)) - 1);
 }
 
 /**

@@ -531,7 +531,7 @@ test('sgbd · lectures nommées : chaque lot est calculé par la base, règles e
     const fenetres = [['2024-01-01', '2024-12-31'], ['2026-02-01', '2026-02-28'], ['2025-06-15', '2027-06-14'], ['2023-01-01', '2023-12-31'],
       ['2026-11-01', '2026-11-30'], ['2028-02-01', '2028-03-31']];
     let dates = 0;
-    for (const cadence of ['weekly', 'monthly', 'yearly', 'autre']) {
+    for (const cadence of ['weekly', 'monthly', 'quarterly', 'yearly', 'autre']) {
       for (const firstDate of premieres) {
         for (const endDate of [null, '2026-06-30', '2028-02-29']) {
           for (const [from, to] of fenetres) {

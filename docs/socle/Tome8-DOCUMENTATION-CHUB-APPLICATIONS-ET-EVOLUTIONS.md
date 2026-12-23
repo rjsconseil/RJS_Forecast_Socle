@@ -49,6 +49,17 @@ L'écran de création d'utilisateur n'est plus un point d'extension : aucune app
 
 ---
 
+### 1.4 Plusieurs comptes dans une même application, et une lecture à une autre date
+Trois fondations du moteur, sans règle métier. Elles sont vérifiées par `api/test/partition-partagee.test.mjs`, avec une application d'essai.
+
+- **Partition partagée** (`api/src/moteur/m_services/m_partage.mjs`). Un module de niveau 3 déclare `partage` : la collection de ses membres, les champs du compte et du statut, la valeur du statut actif et, s'il y en a une, la route d'invitation. Les données restent dans la partition du compte qui crée le groupe (l'hôte). Pour les routes de ce module seulement, un membre actif y lit et y écrit : `ctx.userId` est l'hôte, `ctx.acteurId` la personne connectée. Le module décide des droits de chacun à partir de `acteurId`. Un compte qui n'est membre de rien reste dans sa propre partition ; un compte ne peut être membre actif que d'un groupe par module.
+- **Annonces aux membres**. Une écriture de ce module chez l'hôte est annoncée sur le flux de chaque membre actif, sans la révision ni l'identifiant de l'hôte. Les autres modules de l'hôte ne s'annoncent qu'à lui.
+- **Lecture à une date**. `await socle.lectureAu(ctx, nom, 'AAAA-MM-JJ')` exécute la procédure de la lecture nommée pour ce jour, avec les mêmes droits que `socle.lecture`. Le résultat n'est pas gardé avec la vue du jour.
+
+La cadence `quarterly` (tous les trois mois) complète `M_FUNC_occurrences` et `m_datesOccurrences`. Les formulaires de BPM gardent leurs trois cadences.
+
+---
+
 ## 2. Jonction Entrées / Sorties avec les 5 Applications Autonomes hors-socle (`AA_<SEC>_*`)
 
 ### 2.1 Règle de frontière souveraine

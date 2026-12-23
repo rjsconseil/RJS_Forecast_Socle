@@ -60,8 +60,14 @@ function moduleScope(socle, mod) {
     if (owner && !allowed.has(owner)) refuse(owner);
     return socle.lecture(state, nom);
   };
+  /** La même lecture, calculée par la base à une autre date que le jour (récapitulatif à date) ; mêmes droits P1. */
+  const lectureAu = (ctx, nom, jour) => {
+    const owner = socle.lectures.get(nom)?.module;
+    if (owner && !allowed.has(owner)) refuse(owner);
+    return socle.lectureAu(ctx, nom, jour);
+  };
   return Object.freeze({
-    moduleId: mod.id, lecture, modules, om: socle.om.for(mod.id), store, data: store,
+    moduleId: mod.id, lecture, lectureAu, modules, om: socle.om.for(mod.id), store, data: store,
     registry: socle.registry, parameters: socle.parameters, metrics: socle.metrics, lecteurs: socle.lecteurs, aLOuverture: socle.aLOuverture,
     inspector: socle.inspector, principles: socle.principles, stateOf: socle.stateOf,
     get state() { return socle.state; },

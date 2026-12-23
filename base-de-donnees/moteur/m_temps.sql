@@ -8,12 +8,12 @@ LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $$ SELECT (jour - interval '3 years')::d
 CREATE OR REPLACE FUNCTION "M_FUNC_fenetre_fin"(jour date) RETURNS date
 LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $$ SELECT (jour + interval '3 years')::date $$;
 
--- Générateur O(1) d'occurrences dans [debut, min(fin, jusqua)] pour cadences daily / weekly / monthly / yearly.
+-- Générateur O(1) d'occurrences dans [debut, min(fin, jusqua)] pour cadences daily / weekly / monthly / quarterly / yearly.
 CREATE OR REPLACE FUNCTION "M_FUNC_occurrences"(premiere date, cadence text, fin date, debut date, jusqua date)
 RETURNS SETOF date LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $$
   SELECT x.jour
-  FROM (SELECT CASE WHEN cadence = 'yearly' THEN 12 ELSE 1 END AS pas, least(fin, jusqua) AS borne
-        WHERE cadence IN ('daily', 'weekly', 'monthly', 'yearly')) p
+  FROM (SELECT CASE cadence WHEN 'yearly' THEN 12 WHEN 'quarterly' THEN 3 ELSE 1 END AS pas, least(fin, jusqua) AS borne
+        WHERE cadence IN ('daily', 'weekly', 'monthly', 'quarterly', 'yearly')) p
   CROSS JOIN LATERAL generate_series(
     CASE WHEN cadence = 'daily'  THEN greatest(0, (debut - premiere) - 1)
          WHEN cadence = 'weekly' THEN greatest(0, (debut - premiere) / 7 - 1)
