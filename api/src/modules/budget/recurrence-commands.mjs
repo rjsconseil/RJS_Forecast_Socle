@@ -14,7 +14,7 @@ const REMOVED = 'Ligne supprimée du budget récurrent';
 
 /** Commandes du middleware Budget ; `kit` : sa portée, ses vues, ses gestes et leurs règles (assemblés dans index.mjs). */
 export function recurrenceCommands(socle, kit) {
-  const { om, operationView, recurrenceView, note, guard, definitionGuard, settlementDates, gestes, personnel: { portee, deLaSerie, controlerReglement, jauges } } = kit;
+  const { om, operationView, recurrenceView, guard, definitionGuard, settlementDates, gestes, personnel: { portee, deLaSerie, controlerReglement, jauges } } = kit;
   const deLaDefinition = (tx, id) => om.by(tx.draft, 'operation', 'recurrenceId', id);
   const ecarterLigne = (tx, o, motif) => om.update(tx, o, { ...mettreDeCote(o, motif), ...fermer(tx) });
 

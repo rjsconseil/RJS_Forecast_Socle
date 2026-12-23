@@ -1,5 +1,6 @@
 // Reprise des données de Budget Famille 1.2 : le budget du foyer et son épargne quittent les tables FB_ pour celles des
 // middlewares Budget et Patrimoine. Chaque ligne garde son numéro, sa version et ses montants ; ce qui la cite la suit.
+// Puis celle de la 1.3, qui rangeait encore à part le cadre des cycles, les clôtures, les plafonds et la source d'un paiement.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { installer } from '../../base-de-donnees/moteur/m_installer.mjs';
@@ -43,7 +44,35 @@ const LIGNES_1_2 = (u) => `
   INSERT INTO "FB_ecritures_patrimoine" (id, user_id, origine, libelle, "montantCents", jour, "objectifId", "photoId", "auteurId") VALUES
     ('fep_1', '${u}', 'cloture', '2026-09', -3150, '2026-09-30', NULL, 'fph_1', 'fme_1'), ('fep_2', '${u}', 'apport', 'Permis', 60000, '2026-10-02', 'fob_1', NULL, 'fme_1');`;
 
-test('migration 1.2 → 1.3 : le budget du foyer rejoint les tables communes, puis se recharge à l’identique', async (t) => {
+/** Remet une base à jour dans la forme de la 1.3 : quatre données du budget partagé rangées à part. */
+const FORME_1_3 = `
+  CREATE TABLE "MB_budget_closures" (${COMMUNES}, "budgetId" text, "periodKey" text, "startDate" date, "endDate" date, "resultCents" bigint, note text, "authorId" text);
+  INSERT INTO "MB_budget_closures" (id, user_id, revision, "createdAt", "updatedAt", "budgetId", "periodKey", "startDate", "endDate", "resultCents", note, "authorId")
+    SELECT replace(c.id, 'clo_', 'bcl_'), c.user_id, c.revision, c."createdAt", c."updatedAt", c."budgetId", c."periodKey", c."periodStart", c."periodEnd", c."resultCents", c.note, c."authorId" FROM "M_closures" c WHERE c.shared;
+  ALTER TABLE "MB_budget_closure_dues" DROP CONSTRAINT IF EXISTS "fk_MB_budget_closure_dues_closureId";
+  UPDATE "MB_budget_closure_dues" SET "closureId" = replace("closureId", 'clo_', 'bcl_');
+  UPDATE "PT_capitalizations" SET "sourceId" = replace("sourceId", 'clo_', 'bcl_') WHERE shared;
+  ALTER TABLE "MB_budgets" ADD COLUMN "anchorDay" integer, ADD COLUMN "startDate" date;
+  UPDATE "MB_budgets" b SET "anchorDay" = l."anchorDay", "startDate" = l."startDate" FROM "M_cycle_links" l WHERE l."budgetId" = b.id AND l.shared AND b.shared;
+  ALTER TABLE "MB_cost_centers" ADD COLUMN "capCents" bigint;
+  UPDATE "MB_cost_centers" c SET "capCents" = p."capCents" FROM "M_budget_caps" p WHERE p."costCenterRef" = c.id AND c.shared;
+  ALTER TABLE "MQ_operations" ADD COLUMN "paymentSource" text;
+  UPDATE "MQ_operations" SET "paymentSource" = coalesce("fundingSource", "plannedFundingSource") WHERE shared;
+  UPDATE "MQ_operations" SET "fundingSource" = NULL, "plannedFundingSource" = NULL WHERE shared;
+  DELETE FROM "M_budget_caps" p USING "MB_cost_centers" c WHERE p."costCenterRef" = c.id AND c.shared;
+  DELETE FROM "M_closures" WHERE shared;
+  DELETE FROM "M_cycle_links" WHERE shared;`;
+/** Les quatre données du budget partagé, à leur place commune. */
+const UNIQUES = async (url) => ({
+  cadre: await sqlEssai(url, 'SELECT id, "budgetId", "anchorDay", "startDate"::text, state FROM "M_cycle_links" WHERE shared ORDER BY id'),
+  clotures: await sqlEssai(url, 'SELECT id, "cycleLinkId", "budgetId", "periodKey", "periodStart"::text, "periodEnd"::text, "resultCents"::integer, note, "authorId" FROM "M_closures" WHERE shared ORDER BY id'),
+  plafonds: await sqlEssai(url, 'SELECT p.id, p."budgetId", p."costCenterRef", p."capCents"::integer, p.state FROM "M_budget_caps" p JOIN "MB_cost_centers" c ON c.id = p."costCenterRef" WHERE c.shared ORDER BY p.id'),
+  sources: await sqlEssai(url, 'SELECT id, "plannedFundingSource", "fundingSource" FROM "MQ_operations" WHERE shared ORDER BY id'),
+  versements: await sqlEssai(url, 'SELECT id, "sourceId" FROM "PT_capitalizations" WHERE shared ORDER BY id'),
+  parts: await sqlEssai(url, 'SELECT id, "closureId" FROM "MB_budget_closure_dues" ORDER BY id'),
+});
+
+test('reprise d’une 1.2 et d’une 1.3 : le budget du foyer rejoint les tables communes, puis se recharge à l’identique', async (t) => {
   // Une base à part : ce test remplace des tables, et les bases ordinaires servent ensuite à d'autres tests.
   const ancienne = await ouvrirBaseEssai({ frais: true });
   t.after(() => ancienne.supprimer());
@@ -71,7 +100,7 @@ test('migration 1.2 → 1.3 : le budget du foyer rejoint les tables communes, pu
     { id: 'op_2', direction: 'charge', status: 'cancelled', skipped: true, regle: null, recurrenceId: null, payerId: null, cancelReason: 'Reporté' },
   ]);
   assert.deepEqual(await lire('SELECT cle FROM "FB_photo_lignes" ORDER BY ordre'), [{ cle: 'bpa_1' }, { cle: 'bpa_2' }, { cle: 'bpa_2>bpa_1' }]);
-  assert.deepEqual(await lire('SELECT id, "goalId", "sourceId" FROM "PT_capitalizations" WHERE shared ORDER BY id'), [{ id: 'cap_1', goalId: null, sourceId: 'bcl_1' }, { id: 'cap_2', goalId: 'obj_1', sourceId: null }]);
+  assert.deepEqual(await lire('SELECT id, "goalId", "sourceId" FROM "PT_capitalizations" WHERE shared ORDER BY id'), [{ id: 'cap_1', goalId: null, sourceId: 'clo_1' }, { id: 'cap_2', goalId: 'obj_1', sourceId: null }]);
 
   // L'application relit le foyer : cycle clos, part due des membres actifs, épargne.
   const repris = await createSocle({ pgUrl: neuve.url, modules: SOCLE_MODULES });
@@ -82,8 +111,22 @@ test('migration 1.2 → 1.3 : le budget du foyer rejoint les tables communes, pu
   });
   assert.deepEqual(vue, { clos: ['2026-09'], epargne: 56850, dues: [2205] });
 
-  // Une base déjà en 1.3 se recharge sans rien réécrire.
+  // Une base à jour se recharge sans rien réécrire.
   const encore = await recharger(neuve.url);
   assert.equal(encore.releve.budgetPartage, undefined);
-  assert.deepEqual(await sqlEssai(encore.url, 'SELECT count(*)::integer AS n FROM "MQ_operations" WHERE shared'), [{ n: 2 }]);
+  assert.equal(encore.releve.donneesUniques, undefined);
+  const attendu = await UNIQUES(neuve.url);
+  assert.deepEqual(await UNIQUES(encore.url), attendu);
+  assert.deepEqual([attendu.cadre.length, attendu.clotures.length, attendu.plafonds.length, attendu.sources.length], [1, 1, 1, 2]);
+
+  // La même base, remise dans la forme de la 1.3, retrouve exactement les mêmes lignes.
+  const enVersion13 = await ouvrirBaseEssai({ frais: true, installer: false });
+  t.after(() => enVersion13.supprimer());
+  await installer(enVersion13.url, { recharger: (client, plan) => rechargerDepuis(neuve.url, client, plan) });
+  await sqlEssai(enVersion13.url, FORME_1_3);
+  const reprise = await recharger(enVersion13.url);
+  assert.deepEqual(reprise.releve.donneesUniques, {
+    'MB_budgets → M_cycle_links': 1, 'MB_cost_centers → M_budget_caps': 1, 'MB_budget_closures → M_closures': 1, 'MQ_operations.paymentSource → plannedFundingSource, fundingSource': 2,
+  });
+  assert.deepEqual(await UNIQUES(reprise.url), attendu);
 });

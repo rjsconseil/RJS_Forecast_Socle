@@ -14,7 +14,7 @@ test('architecture : BPM écrit seulement ses objets de composition et de coordi
     const source = await readFile(new URL(file, directory), 'utf8');
     for (const match of source.matchAll(/\bom\.create\(tx,\s*'([^']+)'/g)) {
       assert.ok(
-        ['bpmComposition', 'cycleLink', 'cyclePeriod', 'closure', 'closingDecision'].includes(match[1]),
+        ['bpmComposition', 'closingDecision'].includes(match[1]),
         `${file}: création hors domaine ${match[1]}`,
       );
     }
