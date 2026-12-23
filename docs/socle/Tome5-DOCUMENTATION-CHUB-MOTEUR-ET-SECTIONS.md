@@ -443,7 +443,7 @@ La grande force de l'architecture RJS Forecast — ce que nous appelons la **« 
 3. **Traitements SQL — Fonctions et Procédures (`FUNC_<SEC>_*`, `PROC_<SEC>_*`)** :
    - Les règles de calcul unitaires et filtres portent `FUNC_<SEC>_*` (ex. `FUNC_MQ_tresorerie`, `FUNC_MP_cout_projet`, `FUNC_MB_echeances`, `FUNC_PT_objectif_visible`, `FUNC_CL_cloture`) ;
    - Les relations communes à plusieurs calculs sont des fonctions qui prennent le profil (`FUNC_MB_budgets`, `FUNC_MB_plafonds`, `FUNC_MQ_flux_jour`, `FUNC_MP_imputations`) ; les sections n'ont aucune vue ;
-   - Les procédures de recalcul et leur lot groupé portent `PROC_<SEC>_<traitement>` et `PROC_<SEC>_lot` (soit **43 procédures sur les 5 sections**, auxquelles s'ajoutent les **4 procédures de la zone `FN_`** et les 15 `PROC_FB_*` de Budget Famille pour former les **62 procédures** actives de la base). 27 gardent leur résultat dans une table `<SEC>_res_*` ; 35 sont des lectures simples (`p_enregistrer => false`), relues à chaque appel.
+   - Les procédures de recalcul et leur lot groupé portent `PROC_<SEC>_<traitement>` et `PROC_<SEC>_lot` (soit **51 procédures sur les 5 sections**, auxquelles s'ajoutent les **4 procédures de la zone `FN_`** et les 15 `PROC_FB_*` de Budget Famille pour former les **70 procédures** actives de la base). 27 gardent leur résultat dans une table `<SEC>_res_*` ; 35 sont des lectures simples (`p_enregistrer => false`), relues à chaque appel.
 4. **Prolongement hors-socle (`AA_<SEC>_*`)** : lorsqu'une application autonome externe se branche sur une section (ex. *Mes projets PRINCE2* sur la section `MP`), le moteur préfixe automatiquement ses propres tables par `AA_` suivi du préfixe de section (`AA_MP_*`, 18 tables isolées). On reconnaît en un coup d'œil la section d'attache tout en gardant une étanchéité totale vis-à-vis du socle.
 
 ```mermaid
@@ -508,6 +508,7 @@ flowchart TB
   - **`MB_recurrences`** : règles répétitives (`weekly`, `monthly`, `yearly`, `firstDate`, `endDate`, `cancelledAt`, `essential`) dépliées à la volée en O(1) par `M6` (`M_FUNC_occurrences`).
   - **`MB_cost_centers`** : postes personnalisés créés par l'utilisateur (`direction`, `archived`, `essential`, `order`) qui fusionnent avec les postes standard du `userType` dans `M_EXT_1_taxonomie`.
   - **`MB_charge_categories`** : sous-catégories de charges rattachées à un poste (`costCenterRef`, validées par `M_EXT_G_CategorieChargeValide`).
+  - **Budget à plusieurs (`budget.ouvrirPartage`, `partage/`)** : les mêmes tables, dont les lignes portent `shared`, plus `MB_budget_participants`, `MB_budget_shares`, `MB_budget_closures`, `MB_budget_closure_dues` et `MB_operation_attachments`. L'application de niveau 3 apporte ses droits ; le budget personnel du même compte ne voit pas ces lignes, et inversement (`reserve` sur la nature). Lectures `PROC_MB_partage_*` (`19-budget-partage.sql`).
   - *(Les plafonds eux-mêmes vivent désormais dans la table moteur générique `M_budget_caps` de `M9`, accessibles via `M_EXT_2_plafonds`.)*
 - **Traitements SQL et branchements Moteur** :
   - Fonctions (`00-filtres.sql`, `00-regles.sql`, `01-relations.sql`, `02-lectures.sql`, `06-echeances.sql`, `11-budget.sql`, `16-postes.sql`, `17-perspectives.sql`) : `FUNC_MB_echeances`, `FUNC_MB_postes_profil`, `FUNC_MB_budgets_cycle`, `FUNC_MB_lignes_reglees`, `FUNC_MB_lignes_prevues_cadre`, `FUNC_MB_sommes_periodes`, `FUNC_MB_postes_totaux`, `FUNC_MB_impact` ; `FUNC_MB_budgets`, `FUNC_MB_plafonds` ; lectures simples `PROC_MB_recurrences`, `PROC_MB_parts`, `PROC_MB_echeances_attendues`.
@@ -522,6 +523,7 @@ flowchart TB
   - **`PT_corrections`** (table détail 1-à-N déclarée dans `details.mjs`) : journal immuable et horodaté de toute correction exceptionnelle apportée à `openingStock` ou `openingDate` (ancienne valeur, nouvelle valeur, motif obligatoire, auteur).
   - **`PT_capitalizations`** : mouvements de capitalisation réels alimentant le stock (notamment à chaque clôture de cycle depuis `CL_`).
   - **`PT_life_goals`** : objectifs datés de vie (`targetCents`, `targetTodayCents`, `targetDate`, `type`, `priority`, `coreProjectId` quand un objectif est transformé en projet financé hors cycle).
+  - **Épargne à plusieurs (`patrimoine.ouvrirPartage`)** : les mêmes tables, lignes `shared`, alimentées par la clôture d'un budget partagé ; lectures `PROC_PT_partage_epargne` et `PROC_PT_partage_objectifs`.
 - **Traitements SQL et branchements Moteur** :
   - Fonctions (`00-filtres.sql`, `02-lectures.sql`) : `FUNC_PT_objectif_visible` ; lectures simples `PROC_PT_capitalisations`, `PROC_PT_patrimoine`, `PROC_PT_objectifs`.
   - Branchement Moteur : alimente `M_EXT_0_evenements` (jalons datés), s'appuie sur le garde `M_EXT_G_PointDepartFige` et exécute sa projection pluriannuelle composée (inflation, rendement, consommation vs réservation LIFO) sur l'organe moteur **`M10b` (`m_simulateur`)**.

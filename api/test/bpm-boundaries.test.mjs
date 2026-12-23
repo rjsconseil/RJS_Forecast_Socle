@@ -47,7 +47,9 @@ test('architecture : BPM écrit seulement ses objets de composition et de coordi
     }
   }
   const patrimoine = SOCLE_MODULES.find((m) => m.id === 'patrimoine');
-  assert.ok(patrimoine.kinds.lifeGoal.references.coreProjectId.required);
+  // Un objectif de vie a toujours sa racine dans le noyau ; seul un objectif partagé s'en passe, et la base le vérifie.
+  const racine = patrimoine.M_EXT_C_schema.lifeGoals.checks.find((c) => c.name === 'g_PT_life_goals_racine');
+  assert.equal(racine.condition, 'shared OR "coreProjectId" IS NOT NULL');
   assert.ok(patrimoine.kinds.lifeGoal.references.patrimoineId.required);
   assert.equal(
     SOCLE_MODULES.find((m) => m.id === 'bpm').kinds.lifeGoal,

@@ -107,7 +107,7 @@ export const bpmExtensions = {
     userSummary(state, user) {
       const comp = compositionOf(state, user.id);
       // Nombre d'entrées budgétaires (opérations et définitions récurrentes) : le site ouvre par défaut sur un user qui en a.
-      const entryCount = objectsWith(state.operations, 'userId', user.id).length + objectsWith(state.recurrences ?? {}, 'userId', user.id).length;
+      const entryCount = [...objectsWith(state.operations, 'userId', user.id), ...objectsWith(state.recurrences ?? {}, 'userId', user.id)].filter((o) => !o.shared).length;
       return { bpmCompositionId: comp?.id ?? null, principalBudgetId: comp?.budgetId ?? null, cycleState: comp ? cycleOf(state, comp.id)?.state ?? null : null, bpmPreparation: preparationOf(state, user.id).status, entryCount };
     },
 };

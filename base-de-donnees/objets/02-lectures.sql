@@ -19,7 +19,7 @@ LANGUAGE sql STABLE AS $$
   LEFT JOIN "MB_cost_centers" cc ON (cc.user_id, cc.id) = (profil, o."costCenterId")
   LEFT JOIN "MB_charge_categories" cat ON (cat.user_id, cat.id) = (profil, o."categoryId")
   LEFT JOIN "MP_tasks" t ON (t.user_id, t.id) = (profil, o."taskId")
-  WHERE o.user_id = profil AND "FUNC_MQ_mouvement_compte"(o.status) $$;
+  WHERE o.user_id = profil AND o.shared IS NOT TRUE AND "FUNC_MQ_mouvement_compte"(o.status) $$;
 
 CALL "M_PROC_declarer_procedure"('MQ', 'mouvements', 10, '02-lectures.sql', p_lecture => 'operations',
   p_enregistrer => false);
@@ -43,7 +43,7 @@ LANGUAGE sql STABLE AS $$
   WITH r AS (
     SELECT r.id, r."budgetId", r.direction, "FUNC_MB_moyenne_mensuelle"(r."amountCents", r.cadence) AS moyenne
     FROM "MB_recurrences" r
-    WHERE r.user_id = profil AND "FUNC_MB_recurrence_active"(r."cancelledAt", r."endDate", jour)
+    WHERE r.user_id = profil AND r.shared IS NOT TRUE AND "FUNC_MB_recurrence_active"(r."cancelledAt", r."endDate", jour)
   )
   SELECT r.id, r."budgetId", r.moyenne,
          coalesce(sum(r.moyenne) FILTER (WHERE r.direction = 'income') OVER w, 0)::bigint,
@@ -149,7 +149,7 @@ LANGUAGE sql STABLE AS $$
          (p."openingStockCents" + coalesce(sum(k."amountCents"), 0))::bigint
   FROM "PT_patrimoines" p
   LEFT JOIN "PT_capitalizations" k ON (k.user_id, k."patrimoineId") = (profil, p.id)
-  WHERE p.user_id = profil
+  WHERE p.user_id = profil AND p.shared IS NOT TRUE
   GROUP BY p.id, p."openingStockCents" $$;
 
 CALL "M_PROC_declarer_procedure"('PT', 'patrimoine', 10, '02-lectures.sql', p_lecture => 'wealth',
@@ -162,7 +162,7 @@ RETURNS TABLE (id text, "cumulativeCents" bigint)
 LANGUAGE sql STABLE AS $$
   SELECT k.id, (sum(k."amountCents") OVER (PARTITION BY k."patrimoineId" ORDER BY k.date, k.ord, k.id))::bigint
   FROM "PT_capitalizations" k
-  WHERE k.user_id = profil $$;
+  WHERE k.user_id = profil AND k.shared IS NOT TRUE $$;
 
 CALL "M_PROC_declarer_procedure"('PT', 'capitalisations', 20, '02-lectures.sql', p_lecture => 'running',
   p_enregistrer => false);
@@ -182,7 +182,7 @@ LANGUAGE sql STABLE AS $$
            coalesce(p."inflationPct", "M_FUNC_reglage_nombre"('defaut.projection.inflation'), 2.0)::double precision AS inflation
     FROM "PT_life_goals" g
     LEFT JOIN "PT_patrimoines" p ON (p.user_id, p.id) = (profil, g."patrimoineId")
-    WHERE g.user_id = profil
+    WHERE g.user_id = profil AND g.shared IS NOT TRUE
   ),
   c AS (
     SELECT g.id, g."patrimoineId", g."coreProjectId", g.label, g.date, g.type, g.removed, g.cible,
@@ -272,7 +272,7 @@ LANGUAGE sql STABLE AS $$
          c."periodEnd", coalesce(sum(d."incomeCents"), 0)::bigint, coalesce(sum(d."expenseCents"), 0)::bigint,
          coalesce(sum(d."netCents"), 0)::bigint
   FROM "M_cycles" c
-  JOIN "MB_budgets" b ON b.user_id = profil
+  JOIN "MB_budgets" b ON b.user_id = profil AND b.shared IS NOT TRUE
   LEFT JOIN "FUNC_MQ_flux_jour"(profil) d ON d."budgetId" = b.id
    AND "M_FUNC_dans_periode"(d."realizedDate", c."periodStart", c."periodEnd")
   WHERE c.user_id = profil

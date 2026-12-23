@@ -95,7 +95,7 @@ export const bpmInspection = {
         const q = socle.modules.core.qualificationOf(state, t);
         if (q.budgetIdDerived) rels.push({ sourceId: t.id, sourceKind: 'task', relation: 'budgetIdDerived (via racine)', targetId: q.budgetIdDerived, userId: t.userId });
       }
-      for (const c of tous(state.capitalizations)) {
+      for (const c of tous(state.capitalizations).filter((x) => !x.shared)) {
         if (c.sourceId) rels.push({ sourceId: c.id, sourceKind: 'capitalization', relation: `source (${c.sourceKind})`, targetId: c.sourceId, userId: c.userId });
       }
       for (const c of tous(state.closures)) {

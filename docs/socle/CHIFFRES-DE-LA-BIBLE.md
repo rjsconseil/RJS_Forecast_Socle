@@ -35,29 +35,29 @@ Fichier généré par `npm run bible:chiffres -- --maj` : ne pas le modifier à 
 | Identifiants M_EXT_ (bus M_EXT_sql compris) | 27 | `api/src`, `base-de-donnees`, `shared` |
 | Pistons SQL (familles 0, 1 et 2) | 12 | `api/src`, `base-de-donnees` |
 | Extensions JavaScript (familles C, G, H, T et L) | 14 | `api/src` |
-| Tables | 124 | base neuve |
+| Tables | 129 | base neuve |
 | Tables AA_MP_* de Mes projets | 18 | base neuve |
-| Collections enregistrées (M_tables) | 67 | base neuve |
-| Colonnes des tables et des vues | 1787 | `docs/FORECAST-CHAMPS.csv` |
+| Collections enregistrées (M_tables) | 72 | base neuve |
+| Colonnes des tables et des vues | 1878 | `docs/FORECAST-CHAMPS.csv` |
 | Vues | 10 | base neuve |
-| Index | 287 | base neuve |
-| Fonctions et procédures stockées | 297 | base neuve |
-| Clés étrangères | 92 | base neuve |
-| dont composites et DEFERRABLE | 79 | base neuve |
-| Garanties CHECK | 196 | base neuve |
-| Procédures de calcul (M_procedures) | 62 | base neuve |
-| dont procédures des cinq sections | 43 | base neuve |
+| Index | 311 | base neuve |
+| Fonctions et procédures stockées | 329 | base neuve |
+| Clés étrangères | 109 | base neuve |
+| dont composites et DEFERRABLE | 96 | base neuve |
+| Garanties CHECK | 246 | base neuve |
+| Procédures de calcul (M_procedures) | 70 | base neuve |
+| dont procédures des cinq sections | 51 | base neuve |
 | dont procédures du financement (FN) | 4 | base neuve |
 | dont procédures de Budget Famille (FB) | 15 | base neuve |
-| Lectures nommées (M_lectures) | 54 | base neuve |
+| Lectures nommées (M_lectures) | 62 | base neuve |
 | dont lectures sans procédure | 0 | base neuve |
-| Formules (M_formules) | 175 | base neuve |
-| Réglages (M_reglages) | 670 | base neuve |
+| Formules (M_formules) | 194 | base neuve |
+| Réglages (M_reglages) | 689 | base neuve |
 | Lignes de listes (M_listes) | 135 | base neuve |
-| États (M_etats) | 161 | base neuve |
-| Transitions (M_transitions) | 85 | base neuve |
+| États (M_etats) | 196 | base neuve |
+| Transitions (M_transitions) | 93 | base neuve |
 | Diagnostics (M_diagnostics) | 111 | base neuve |
-| Modèles de traitement (M_traitements) | 23 | base neuve |
+| Modèles de traitement (M_traitements) | 28 | base neuve |
 | Champs de classe 4a | 25 | `shared/moteur/m_flux.mjs` |
 | Champs de classe 4b | 7 | `shared/moteur/m_flux.mjs` |
 | Champs de classe 4c | 14 | `shared/moteur/m_flux.mjs` |

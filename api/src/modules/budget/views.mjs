@@ -26,7 +26,7 @@ export function createBudgetViews(socle) {
       .filter((c) => !c.userTypes || c.userTypes.includes(user?.userType))
       .map((c) => ({ ref: STD + c.key, key: c.key, label: c.label, direction: c.direction, directionLabel: DIRECTION_LABEL[c.direction], standard: true }));
     const custom = om
-      .list(state, 'costCenter', (c) => c.userId === userId)
+      .list(state, 'costCenter', (c) => c.userId === userId && !c.shared)
       .map((c) => ({ ref: c.id, id: c.id, label: c.label, direction: c.direction, directionLabel: DIRECTION_LABEL[c.direction], standard: false }));
     return [...standard, ...custom];
   }

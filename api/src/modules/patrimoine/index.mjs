@@ -5,6 +5,7 @@ import { objectsWith, tous } from '../../moteur/m_stockage/m_index_memoire.mjs';
 // résultat signé d'une période close y est transféré une seule fois. Le stock peut être négatif.
 // Ses interfaces sont des interfaces de test.
 import { CALENDAR_PATRIMOINE } from './calendar-default.mjs';
+import { ouvrirEpargnePartagee, partageSchema } from './partage.mjs';
 import { createObjectives, objectiveCents } from './objectives.mjs';
 import { fail } from '../../moteur/m_erreurs.mjs';
 import { garderFige } from '../../moteur/m_reglages/m_champs_figes.mjs';
@@ -43,7 +44,7 @@ export default {
                    NULL::text AS conteneur_id, NULL::text AS element_id,
                    coalesce(g."targetTodayCents", g."targetCents") AS montant
             FROM "PT_life_goals" g
-            WHERE coalesce(g.date, g."targetDate") IS NOT NULL AND NOT coalesce(g.removed, false)`,
+            WHERE coalesce(g.date, g."targetDate") IS NOT NULL AND NOT coalesce(g.removed, false) AND g.shared IS NOT TRUE`,
     },
   ],
   M_EXT_G_PointDepartFige: {
@@ -55,19 +56,23 @@ export default {
       if ('openingDate' in donnees) garderFige(courant, 'openingDate', donnees.openingDate, 'openingDate');
     },
   },
+  M_EXT_C_schema: partageSchema,
+  // `coreProjectId` : toujours présent hors partage (contrôles g_PT_patrimoines_racine et g_PT_life_goals_racine).
   kinds: {
-    lifeGoal: { collection: 'lifeGoals', prefix: 'obj', label: 'Objectif de projection', references: { patrimoineId: { kind: 'patrimoine', required: true }, coreProjectId: { kind: 'coreProject', required: true } } },
+    lifeGoal: { collection: 'lifeGoals', prefix: 'obj', reserve: 'shared', label: 'Objectif de projection', references: { patrimoineId: { kind: 'patrimoine', required: true }, coreProjectId: { kind: 'coreProject' } } },
     patrimoine: {
       collection: 'patrimoines',
       prefix: 'pat',
+      reserve: 'shared',
       label: 'Patrimoine',
-      references: { principalBudgetId: { kind: 'budget', required: true }, coreProjectId: { kind: 'coreProject', required: true } },
+      references: { principalBudgetId: { kind: 'budget', required: true }, coreProjectId: { kind: 'coreProject' } },
     },
     capitalization: {
       collection: 'capitalizations',
       prefix: 'cap',
+      reserve: 'shared',
       label: 'Capitalisation',
-      references: { patrimoineId: { kind: 'patrimoine', required: true } },
+      references: { patrimoineId: { kind: 'patrimoine', required: true }, goalId: { kind: 'lifeGoal' }, authorId: { kind: 'budgetParticipant' } },
     },
   },
 
@@ -126,14 +131,14 @@ export default {
     champsFiges: (socle) => [
       {
         champ: 'openingStock', kind: 'patrimoine', field: 'openingStockCents', type: 'money',
-        enregistrementDe: (state, userId) => socle.om.list(state, 'patrimoine', (x) => x.userId === userId)[0] ?? null,
+        enregistrementDe: (state, userId) => socle.om.list(state, 'patrimoine', (x) => x.userId === userId && !x.shared)[0] ?? null,
         valider: (v) => money('openingStock', v, { signed: true }),
         corriger: (tx, record, patch) => socle.modules.patrimoine.corrigerChampFige(tx, record, patch),
         lire: toEuros,
       },
       {
         champ: 'openingDate', kind: 'patrimoine', field: 'openingDate', type: 'date',
-        enregistrementDe: (state, userId) => socle.om.list(state, 'patrimoine', (x) => x.userId === userId)[0] ?? null,
+        enregistrementDe: (state, userId) => socle.om.list(state, 'patrimoine', (x) => x.userId === userId && !x.shared)[0] ?? null,
         valider: (v) => date('openingDate', v, { required: true }),
         corriger: (tx, record, patch) => socle.modules.patrimoine.corrigerChampFige(tx, record, patch),
       },
@@ -167,7 +172,7 @@ export default {
 
   setup(socle) {
     const { om } = socle;
-    const patrimoineOf = (state, userId) => om.list(state, 'patrimoine', (p) => p.userId === userId)[0] ?? null;
+    const patrimoineOf = (state, userId) => om.list(state, 'patrimoine', (p) => p.userId === userId && !p.shared)[0] ?? null;
 
     const objectives = createObjectives(socle);
     const view = (state, p) => {
@@ -193,6 +198,8 @@ export default {
     return {
       ...objectives,
       patrimoineOf,
+      /** Épargne d'un budget tenu à plusieurs, ouverte par une application (partage.mjs). */
+      ouvrirPartage: ouvrirEpargnePartagee(socle),
 
       /** Patrimoine unique du user (PAT-01) : même racine noyau que le Budget « Projet de vie ». */
       buildPatrimoine(tx, { coreProjectId, principalBudgetId, openingStock, openingDate, objective }) {
@@ -272,13 +279,13 @@ export default {
   checks(state, socle) {
     const out = [];
     for (const u of tous(state.users)) {
-      const pats = objectsWith(state.patrimoines, 'userId', u.id);
+      const pats = objectsWith(state.patrimoines, 'userId', u.id).filter((x) => !x.shared);
       const p = pats[0];
       const anchor = p ? socle.registry.extensions('lifeAnchor').map((find) => find(state, u.id, socle)).find(Boolean) : null;
       const shared = !p || (anchor?.id === p.principalBudgetId && anchor.coreProjectId === p.coreProjectId);
       out.push(check('PAT-01', 'integrity', 'patrimoine', `Patrimoine unique pour ${u.label}, racine partagée avec le Budget « Projet de vie »`, '≤ 1 Patrimoine ; racine commune', `${pats.length} Patrimoine ; racine ${p ? (shared ? 'commune' : 'différente') : 'sans objet'}`, pats.length <= 1 && shared ? 'passed' : 'failed', pats.map((x) => x.id)));
     }
-    for (const g of tous(state.lifeGoals)) {
+    for (const g of tous(state.lifeGoals).filter((x) => !x.shared)) {
       const p = socle.om.get(state, 'patrimoine', g.patrimoineId);
       const linked = p && p.userId === g.userId && p.coreProjectId === g.coreProjectId;
       out.push(check('PAT-OBJ-01', 'integrity', 'patrimoine', `Objectif ${g.label} relié au patrimoine et à sa racine noyau`, 'même user et même racine', linked ? 'relié' : 'liaison incohérente', linked ? 'passed' : 'failed', [g.id, g.patrimoineId, g.coreProjectId].filter(Boolean)));
@@ -291,7 +298,7 @@ export default {
       const inScope = (o) => scope === 'all' || o.userId === scope;
       return {
         capitalisations: tous(state.capitalizations)
-          .filter(inScope)
+          .filter((c) => inScope(c) && !c.shared)
           .map((c) => ({ capitalizationId: c.id, userId: c.userId, patrimoineId: c.patrimoineId, amount: toEuros(c.amountCents), date: c.date, label: c.label, sourceId: c.sourceId ?? null })),
       };
     },

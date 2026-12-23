@@ -43,7 +43,8 @@ const firstOf = (obj, fields) => {
 /**
  * Contexte de lecture : objets du user par nature (index par id), paramètres effectifs, date du jour.
  * Les objets ne sont jamais modifiés ; seuls ceux du user du contexte sont visibles. Une nature peut aussi
- * être fournie par un module (`provided` : nature → lecture) : le moteur la lit comme une nature stockée.
+ * être fournie par un module (`provided` : nature → lecture) : le moteur la lit comme une nature stockée. Une nature peut
+ * nommer le champ qui réserve une ligne à l'application qui l'a écrite (`reserve`) : le calendrier l'ignore alors.
  */
 export function readerFor(state, registry, parameters, userId, today, provided = new Map()) {
   const cache = new Map();
@@ -53,7 +54,7 @@ export function readerFor(state, registry, parameters, userId, today, provided =
       if (provided.has(nature)) cache.set(nature, provided.get(nature)());
       else {
         const def = registry.kind(nature);
-        cache.set(nature, Object.values(state[def.collection] ?? {}).filter((o) => o.userId === userId));
+        cache.set(nature, Object.values(state[def.collection] ?? {}).filter((o) => o.userId === userId && !(def.reserve && o[def.reserve])));
       }
     }
     return cache.get(nature);

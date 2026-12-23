@@ -114,9 +114,9 @@ export class ObjectManager {
         const kind = this.registry.kindOfId(id);
         return kind ? get(state, kind, id) : null;
       },
-      owned: (state, kind, id, userId) => {
+      owned: (state, kind, id, userId, options) => {
         checkRead(kind);
-        return this.owned(state, kind, id, userId);
+        return this.owned(state, kind, id, userId, options);
       },
       list: (state, kind, predicate) => {
         checkRead(kind);
@@ -222,9 +222,14 @@ export class ObjectManager {
   }
 
   /** Objet du périmètre : absent et appartenant à un autre user donnent la même réponse. */
-  owned(state, kind, id, userId) {
+  /**
+   * L'objet de ce compte, ou un refus. Une nature peut nommer le champ qui réserve une ligne à l'application qui l'a écrite
+   * (`reserve`) : cette ligne reste introuvable, sauf pour le service qui la demande avec `{ reserve: true }`.
+   */
+  owned(state, kind, id, userId, { reserve = false } = {}) {
     const obj = this.get(state, kind, id);
-    if (!obj || obj.userId !== userId) fail('NOT_FOUND', 'Objet introuvable dans ce périmètre.', { id, kind });
+    const champ = this.registry.kind(kind).reserve;
+    if (!obj || obj.userId !== userId || (champ && Boolean(obj[champ]) !== reserve)) fail('NOT_FOUND', 'Objet introuvable dans ce périmètre.', { id, kind });
     return obj;
   }
 

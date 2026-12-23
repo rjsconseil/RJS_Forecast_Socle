@@ -12,16 +12,16 @@ async function avecClient(url, fn) {
   try { return await fn(client); } finally { await client.end(); }
 }
 
-test('cœur PG · 79 FK composites multi-tenant, uniques métier, CHECKs et hygiène des index (partiels + zéro doublon)', async (t) => {
+test('cœur PG · 96 FK composites multi-tenant, uniques métier, CHECKs et hygiène des index (partiels + zéro doublon)', async (t) => {
   const essai = await ouvrirBaseEssai();
   t.after(() => essai.supprimer());
 
   await avecClient(essai.url, async (c) => {
-    // 1. Toutes les garanties validées : 79 FK composites + CHECKs.
+    // 1. Toutes les garanties validées : 96 FK composites + CHECKs.
     const { rows: garanties } = await c.query('SELECT "table", garantie, validee FROM "M_VIEW_garanties"');
     assert.deepEqual(garanties.filter((g) => !g.validee), [], '0 garantie non validée');
     const fks = garanties.filter((g) => g.garantie.startsWith('fk_')).map((g) => g.garantie).sort();
-    assert.equal(fks.length, 79, `79 FK composites attendues, observé ${fks.length}`);
+    assert.equal(fks.length, 96, `96 FK composites attendues, observé ${fks.length}`);
     for (const expected of [
       'fk_SY_credentials_userId',
       'fk_MQ_operations_budgetId',

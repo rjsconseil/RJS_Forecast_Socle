@@ -173,14 +173,14 @@ LANGUAGE sql STABLE SET jit = off AS $$
     UNION ALL
     SELECT NULL::date, jour
   ),
-  b AS (SELECT b.id, b."coreProjectId" FROM "MB_budgets" b WHERE b.user_id = profil),
+  b AS (SELECT b.id, b."coreProjectId" FROM "MB_budgets" b WHERE b.user_id = profil AND b.shared IS NOT TRUE),
   r AS (
     SELECT o."budgetId", p.debut, p.fin,
            sum(o."realizedAmountCents") FILTER (WHERE o.direction = 'income') AS recu,
            sum(o."realizedAmountCents") FILTER (WHERE o.direction = 'charge') AS paye
     FROM "MQ_operations" o
     JOIN p ON "M_FUNC_dans_periode"(o."realizedDate", p.debut, p.fin)
-    WHERE o.user_id = profil AND "FUNC_MQ_mouvement_regle"(o.status)
+    WHERE o.user_id = profil AND o.shared IS NOT TRUE AND "FUNC_MQ_mouvement_regle"(o.status)
     GROUP BY o."budgetId", p.debut, p.fin
   ),
   f AS (

@@ -19,6 +19,7 @@ import {
   valeursDeGroupe,
   valeursListeSysteme,
 } from '../moteur/m_etats.mjs';
+import { ETATS_PARTAGE, TRANSITIONS_PARTAGE } from './etats-partage.mjs';
 import { ETATS_FAMILLE, TRANSITIONS_FAMILLE } from './etats-famille.mjs';
 
 export {
@@ -153,6 +154,7 @@ const CATALOGUE_ETATS_PRODUIT = Object.freeze([
     valeurs: Object.freeze([
       etat('life', 'Projet de vie', { groupes: ['vie'] }),
       etat('standard', 'Projet de la vie', { groupes: ['projet'] }),
+      etat('shared', 'Budget partagé', { groupes: ['partage'] }),
     ]),
   }),
   Object.freeze({
@@ -343,6 +345,7 @@ const CATALOGUE_TRANSITIONS_PRODUIT = Object.freeze([
 
 
 m_enregistrerCatalogueEtats(CATALOGUE_ETATS_PRODUIT, CATALOGUE_TRANSITIONS_PRODUIT);
+m_enregistrerCatalogueEtats(ETATS_PARTAGE, TRANSITIONS_PARTAGE);
 m_enregistrerCatalogueEtats(ETATS_FAMILLE, TRANSITIONS_FAMILLE);
 
 export const PREDICATS_ETATS = Object.freeze({

@@ -33,7 +33,7 @@ export function createReads(socle, h) {
     const mctx = h.metricContext(state, userId, { periodKey });
     const cs = h.cycleState(state, cycle);
     const budgets = om
-      .list(state, 'budget', (b) => b.userId === userId)
+      .list(state, 'budget', (b) => b.userId === userId && !b.shared)
       .sort((a, b) => (a.role === b.role ? a.createdAt.localeCompare(b.createdAt) : PREDICATS_ETATS.estBudgetDeVie(a.role) ? -1 : 1))
       .map((b) => ({ id: b.id, name: PREDICATS_ETATS.estBudgetDeVie(b.role) ? 'Budget du projet de vie' : b.name, role: b.role, coreProjectId: b.coreProjectId, fundingSource: fundingSourceOf(b, state), capsCents: budget().capsMapOf(state, b.id), revision: b.revision }));
     return { state, userId, comp, cycle, cs, mctx, period: mctx.period, budgets };

@@ -64,8 +64,18 @@ export async function rechargerDepuis(ancienneUrl, neuve, plan, { renommages = M
       }
     }
 
+    // Une table qui change de forme n'est pas copiée : la migration qui la revendique l'écrit en entier.
+    const reecrites = new Set();
+    for (const m of MIGRATIONS) {
+      if (m.tablesReecrites && m.estActive(tablesDuPlan)) for (const t of await m.tablesReecrites(ancienne)) reecrites.add(t);
+    }
+
     const tablesRenommeesEffectives = new Map();
     for (const table of aReprendre) {
+      if (reecrites.has(table)) {
+        releve.tables.push({ table, lignes: 0, reecrite: true });
+        continue;
+      }
       const source = await resoudreSource(ancienne, table, renommages);
       if (!source) {
         releve.tables.push({ table, lignes: 0, absente: true });
