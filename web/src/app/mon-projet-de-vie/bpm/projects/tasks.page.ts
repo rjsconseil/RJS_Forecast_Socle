@@ -23,7 +23,7 @@ import { inputValue } from '../../../shared/dom-events';
     BpmPageBanner, BpmTaskEditor, BpmRouterLink, CentsPipe,
     CdkDropListGroup, CdkDropList, CdkDrag, CdkDragHandle, ItemSummaryComponent,
   ],
-  styleUrl: './projects.page.scss',
+  styleUrls: ['./projects.page.scss', './tableau-par-statut.scss'],
   templateUrl: './tasks.page.html',
 })
 export class BpmTasksPage implements OnInit {

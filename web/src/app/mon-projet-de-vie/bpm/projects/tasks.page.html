@@ -136,6 +136,7 @@
             @for (col of ctrl.columns; track col.id) {
               <div
                 class="board-column"
+                [class.is-empty]="!ctrl.byColumn()[col.id].length"
                 [attr.data-column]="col.id"
                 [attr.data-task-drop]="col.id"
                 [class.is-drop-target]="ctrl.dropTarget() === col.id"
@@ -155,7 +156,7 @@
                   }
                 </div>
                 <div class="board-column-content">
-                  @for (t of ctrl.byColumn()[col.id]; track t.task.id) {
+                  @for (t of col.id === 'done' ? ctrl.terminees.cartes() : ctrl.byColumn()[col.id]; track t.task.id) {
                     @let done = t.task.status === 'done';
                     <article
                       class="card task-card"
@@ -188,9 +189,7 @@
                           <button type="button" class="task-title-link" (click)="ctrl.openEditor(t)" [attr.title]="t.task.title">{{ t.task.title }}</button>
                         }
                       </h4>
-                      <p class="task-card-description" [attr.title]="t.task.description || null">
-                        {{ t.task.description }}
-                      </p>
+                      @if (t.task.description) {<p class="task-card-description" [attr.title]="t.task.description">{{ t.task.description }}</p>}
                       @if (t.budget; as b) {
                         <div class="bpm-task-budget">
                           @if (b.shareCents !== null) {
@@ -288,6 +287,11 @@
                     </article>
                   } @empty {
                     <div class="board-empty">{{ 'libelle.calendrier.taches.aucune-tache-ici' | texte }}</div>
+                  }
+                  @if (col.id === 'done' && ctrl.terminees.suite()) {
+                    <button type="button" class="btn btn-secondary board-more" [attr.aria-expanded]="ctrl.terminees.depliee()" (click)="ctrl.terminees.basculer()">
+                      {{ ctrl.terminees.depliee() ? ('libelle.mpv.projets.terminees.reduire' | texte) : ('libelle.mpv.projets.terminees.suite' | texte: { nombre: ctrl.terminees.suite() }) }}
+                    </button>
                   }
                 </div>
               </div>

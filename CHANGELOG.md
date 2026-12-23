@@ -3,6 +3,11 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Socle — Calendrier, Tâches et Projets lisibles sur ordinateur et mobile — 23 décembre 2026
+
+- Calendrier, vue Mois : le total du jour tient sur la ligne du numéro et ne passe plus sous le premier événement. Il est arrondi à l'euro ; le montant exact est au survol et dans la liste. Sur téléphone, chaque événement devient un trait à sa couleur sous le total.
+- Tâches et Projets de la vie : une colonne vide se réduit à son titre et laisse sa place aux autres, « Déplacer vers » montre son choix en entier, une description absente ne réserve plus de place. La colonne « Terminée » montre trois cartes et ouvre la suite à la demande. Sur le foyer d'essai, la page Tâches passe de 9 418 à 1 678 pixels de haut sur ordinateur et de 9 074 à 4 052 sur téléphone.
+
 ## Socle — « À payer » sans les projets sans enveloppe, retour à la page demandée — 23 décembre 2026
 
 - Une dépense pas encore payée d'un projet sans enveloppe reste listée, avec la mention « attend son enveloppe », mais n'entre plus dans les totaux : Mouvements (synthèse et groupes), flux des projets, Calendrier (jour, période, indicateurs), prévisions de la Météo et règlements prévus au cycle suivant. Mouvements dit à part le montant qui n'est pas compté. Dès que l'enveloppe est attribuée, la dépense compte. Une entrée de projet compte toujours. C'est la règle déjà suivie par le solde prévu à la clôture.

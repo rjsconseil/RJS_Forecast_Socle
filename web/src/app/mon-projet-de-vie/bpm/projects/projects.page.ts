@@ -25,7 +25,7 @@ import { inputValue } from '../../../shared/dom-events';
     BpmProjectOverviewSummaryComponent, BpmRouterLink, CentsPipe,
     BpmModal, BpmBudgetMeterComponent, BpmEnvelopeDialog, BpmOverrunRequestComponent,
   ],
-  styleUrls: ['./projects.page.scss', './projects-cockpit.scss'],
+  styleUrls: ['./projects.page.scss', './projects-cockpit.scss', './tableau-par-statut.scss'],
   templateUrl: './projects.page.html',
 })
 export class BpmProjectsPage implements OnInit {

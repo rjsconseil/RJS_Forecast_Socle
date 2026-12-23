@@ -62,8 +62,8 @@
               {{ day.slice(-2) }}
             </button>
             @if (cal.reading.dayAmount(dayEvents); as total) {
-              <span class="calendar-day-total" [attr.data-sign]="total.sign">{{
-                total.text
+              <span class="calendar-day-total" [attr.data-sign]="total.sign" [title]="total.text">{{
+                cal.period.view() === 'week' ? total.text : total.short
               }}</span>
             }
             @if (dayEvents.length > shown.length) {
@@ -100,6 +100,7 @@
                 event.title +
                 ' · ' +
                 (cal.reading.element(event)?.label ?? '') +
+                (event.amountCents !== null ? ' · ' + cal.reading.amount(event) : '') +
                 ' — clic : garder en évidence, double-clic : ouvrir'
               "
               (pointerenter)="cal.highlights.hover(event.key)"

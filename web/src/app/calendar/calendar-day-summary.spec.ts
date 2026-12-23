@@ -9,6 +9,7 @@ describe('lecture d’une journée du calendrier', () => {
   it('total signé des flux, sans flux : rien', () => {
     expect(dayNetAmount([ev({ amountCents: 1000, direction: 'entree' }), ev({ amountCents: 2500, direction: 'sortie' })])?.sign).toBe('negative');
     expect(dayNetAmount([ev({ amountCents: 500, direction: 'entree' })])?.sign).toBe('positive');
+    expect(dayNetAmount([ev({ amountCents: 139550, direction: 'sortie' })])?.short.replace(/\s/g, ' ')).toBe('−1 396');
     expect(dayNetAmount([ev({})])).toBeNull();
   });
   it('un montant hors totaux (projet sans enveloppe) est montré, jamais compté', () => {

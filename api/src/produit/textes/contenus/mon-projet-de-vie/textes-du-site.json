@@ -212,6 +212,16 @@
       "texte": "Les {terme:TS_Tache|pluriel} du projet, du travail prévu au travail fait, avec leur {terme:TS_Part} du budget."
     },
     {
+      "cle": "libelle.mpv.projets.terminees.suite",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Voir {nombre} de plus"
+    },
+    {
+      "cle": "libelle.mpv.projets.terminees.reduire",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Réduire la liste"
+    },
+    {
       "cle": "libelle.mpv.cloturer",
       "famille": "Textes des écrans : Mon projet de vie",
       "texte": "Clôturer {terme:TS_Cycle|le}"

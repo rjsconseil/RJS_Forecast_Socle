@@ -19,6 +19,7 @@ import { BPM_CORE_LINKS } from '../ui/bpm-page-path';
 import { BpmRefresh, bpmQueryState } from '../../../platform/connexion';
 import type { BpmPageFocus } from '../ui/page-focus';
 import { isLate, needsAttention, needsFunding, tasksFocus } from './tasks-focus';
+import { creerColonneTerminee } from './colonne-terminee';
 
 /**
  * Contrôleur headless du tableau des tâches BPM (DEC-04) : partagé par l'interface standard (BPM-Astra)
@@ -148,6 +149,7 @@ export class BpmTasksController {
     for (const t of this.visible()) groups[t.task.status].push(t);
     return groups;
   });
+  readonly terminees = creerColonneTerminee(computed(() => this.byColumn().done));
   remaining = computed(() => this.allTasks().filter((t) => t.task.status !== 'done').length);
   progress = computed(() =>
     this.allTasks().length
