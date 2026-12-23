@@ -198,7 +198,7 @@ export class BpmProjectsController {
     for (const p of this.visible()) groups[p.view.column].push(p);
     return groups;
   });
-  readonly terminees = creerColonneTerminee(computed(() => this.byColumn().done));
+  readonly terminees = creerColonneTerminee(computed(() => this.byColumn().done), (p) => p.budget?.state === 'deficit');
   private readonly bpmRefresh = inject(BpmRefresh);
   private readonly lire = creerDerniereLecture();
 

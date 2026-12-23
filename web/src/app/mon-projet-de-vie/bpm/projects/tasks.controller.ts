@@ -149,7 +149,7 @@ export class BpmTasksController {
     for (const t of this.visible()) groups[t.task.status].push(t);
     return groups;
   });
-  readonly terminees = creerColonneTerminee(computed(() => this.byColumn().done));
+  readonly terminees = creerColonneTerminee(computed(() => this.byColumn().done), (t) => !!t.budget?.over);
   remaining = computed(() => this.allTasks().filter((t) => t.task.status !== 'done').length);
   progress = computed(() =>
     this.allTasks().length
