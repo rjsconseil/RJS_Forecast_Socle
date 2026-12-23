@@ -20,6 +20,10 @@ export interface Champ {
   choix?: (saisie: Saisie) => readonly ChoixDeChamp[];
   /** Clé du premier choix quand rien n'est obligatoire (« Aucun », « Pot commun »). */
   vide?: string;
+  /** Un choix court se montre en boutons côte à côte plutôt qu'en liste. */
+  boutons?: boolean;
+  /** Clé du titre de l'étape où ranger le champ : la fenêtre numérote les étapes. */
+  etape?: string;
   visible?: (saisie: Saisie) => boolean;
 }
 
@@ -54,6 +58,18 @@ export interface Geste {
 
 const VIDES: Partial<Record<TypeDeChamp, Valeur>> = { case: false, plusieurs: [] };
 export const estVisible = (champ: Champ, saisie: Saisie): boolean => champ.visible?.(saisie) ?? true;
+
+export interface EtapeDeSaisie { titre: string; numero: number; champs: Champ[] }
+/** Les champs regroupés sous le titre de leur étape, dans l'ordre où ils arrivent ; un champ sans étape reste avec les précédents. */
+export function parEtapes(champs: readonly Champ[]): EtapeDeSaisie[] {
+  const etapes: EtapeDeSaisie[] = [];
+  for (const champ of champs) {
+    const courante = etapes.at(-1);
+    if (courante && (!champ.etape || champ.etape === courante.titre)) courante.champs.push(champ);
+    else etapes.push({ titre: champ.etape ?? '', numero: etapes.length + 1, champs: [champ] });
+  }
+  return etapes;
+}
 
 export function saisieInitiale(geste: Geste): Saisie {
   return { ...geste.valeurs, ...Object.fromEntries(geste.champs.map((c) => [c.cle, geste.valeurs?.[c.cle] ?? VIDES[c.type] ?? ''])) };

@@ -1,11 +1,19 @@
-import { inject } from '@angular/core';
+import { computed, inject } from '@angular/core';
 import { BpmPageContext } from '../../platform/page-context';
-import type { Jalon, LectureProjet, Sujet } from './famille-modeles';
+import type { Jalon, LectureProjet, Option, Projet, Sujet } from './famille-modeles';
 import { relaisLecture } from './famille-relais';
+
+/** Une colonne d'un tableau par statut : le statut, sa teinte et les objets qui s'y trouvent. */
+export interface Colonne<T> { statut: string; teinte: 'todo' | 'blocked' | 'doing' | 'done'; objets: T[] }
+const parStatut = <T extends { statut: string }>(objets: readonly T[], colonnes: readonly [statut: string, teinte: Colonne<T>['teinte']][]): Colonne<T>[] =>
+  colonnes.map(([statut, teinte]) => ({ statut, teinte, objets: objets.filter((o) => o.statut === statut) }));
+const colonnesDeProjets = (projets: readonly Projet[]) => parStatut(projets, [['ideation', 'todo'], ['preparation', 'blocked'], ['en_cours', 'doing'], ['termine', 'done']]);
+export const colonnesDeTaches = <T extends Jalon>(taches: readonly T[]) => parStatut(taches, [['a_faire', 'todo'], ['en_cours', 'doing'], ['fait', 'done']]);
 
 export function relaisProjets() {
   return relaisLecture('CHUB.FAMILLE.PROJETS.LISTER', () => ({}), (brut) => ({
-    enCours: brut.projets.filter((p) => !['termine', 'abandonne'].includes(p.statut)), finis: brut.projets.filter((p) => ['termine', 'abandonne'].includes(p.statut)),
+    colonnes: colonnesDeProjets(brut.projets), abandonnes: brut.projets.filter((p) => p.statut === 'abandonne'), synthese: brut.synthese, nombre: brut.projets.length,
+    presse: brut.projets.find((p) => p.chiffres.depassementCents > 0) ?? null,
   }));
 }
 
@@ -15,10 +23,13 @@ function programme(jalons: readonly Jalon[]): JourDuProgramme[] {
   const jours = [...new Set(jalons.map((j) => j.jour))].sort((a, b) => (a === null ? 1 : b === null ? -1 : a.localeCompare(b)));
   return jours.map((jour) => ({ jour, etapes: jalons.filter((j) => j.jour === jour).sort((a, b) => (a.heure ?? '').localeCompare(b.heure ?? '')) }));
 }
+/** Un vote attend la personne tant qu'elle participe au projet et n'a pas rempli son bulletin. */
+const attendMonVote = (s: Sujet, participe: boolean) => participe && s.statut === 'ouvert' && !s.monBulletin.length && s.options.some((o) => o.statut !== 'ecartee');
 const rangement = (sujets: readonly Sujet[]) => ({ ouverts: sujets.filter((s) => s.statut === 'ouvert'), clos: sujets.filter((s) => s.statut !== 'ouvert') });
 export type ProjetVue = ReturnType<typeof projeterProjet>;
 const projeterProjet = (brut: LectureProjet) => ({
-  ...brut, programme: programme(brut.jalons), votes: rangement(brut.sujets), actif: !['termine', 'abandonne'].includes(brut.projet.statut),
+  ...brut, colonnes: colonnesDeTaches(brut.jalons), programme: programme(brut.jalons), votes: rangement(brut.sujets), actif: !['termine', 'abandonne'].includes(brut.projet.statut),
+  attendus: brut.sujets.filter((s) => attendMonVote(s, brut.participe)),
   demandes: brut.depassements.filter((d) => d.statut === 'demande'), decidees: brut.depassements.filter((d) => d.statut !== 'demande'),
 });
 
@@ -26,3 +37,43 @@ export function relaisProjet() {
   const ctx = inject(BpmPageContext);
   return relaisLecture('CHUB.FAMILLE.PROJETS.LIRE', () => { const id = ctx.params().get('id'); return id ? { id } : null; }, projeterProjet);
 }
+
+/** Les tâches de tous les projets en cours ; l'adresse choisit le projet, la personne et le texte cherché. */
+export function relaisTaches() {
+  const ctx = inject(BpmPageContext);
+  const projet = ctx.q('projet'), membre = ctx.q('membre'), texte = ctx.q('texte');
+  const relais = relaisLecture('CHUB.FAMILLE.JALONS.LISTER');
+  const vue = computed(() => {
+    const lu = relais.vue().donnees;
+    if (!lu) return null;
+    const cherche = texte().trim().toLocaleLowerCase();
+    const taches = lu.taches.filter((t) => (!projet() || t.projetId === projet()) && (!membre() || t.responsableId === membre()) && (!cherche || t.titre.toLocaleLowerCase().includes(cherche)));
+    const restantes = taches.filter((t) => t.statut !== 'fait');
+    return { projets: lu.projets, taches, colonnes: colonnesDeTaches(taches), restantes, sansResponsable: restantes.filter((t) => !t.responsableId) };
+  });
+  return { relais, vue, projet, membre, texte };
+}
+
+/** Tous les votes des projets en cours, ceux qui attendent la personne d'abord. */
+export function relaisVotes() {
+  const projet = inject(BpmPageContext).q('projet');
+  const relais = relaisLecture('CHUB.FAMILLE.SUJETS.LISTER');
+  const vue = computed(() => {
+    const lu = relais.vue().donnees;
+    if (!lu) return null;
+    const participe = new Set(lu.projets.filter((p) => p.participe).map((p) => p.id));
+    const sujets = lu.sujets.filter((s) => !projet() || s.projetId === projet()).map((s) => ({ sujet: s, participe: participe.has(s.projetId), lots: lu.projets.find((p) => p.id === s.projetId)?.lots ?? [] }));
+    const ouverts = sujets.filter((s) => s.sujet.statut === 'ouvert');
+    const attendus = ouverts.filter((s) => attendMonVote(s.sujet, s.participe));
+    return { projets: lu.projets, ouverts: [...attendus, ...ouverts.filter((s) => !attendus.includes(s))], attendus, clos: sujets.filter((s) => s.sujet.statut !== 'ouvert') };
+  });
+  return { relais, vue, projet };
+}
+
+const STATUTS_DE_TACHE = ['a_faire', 'en_cours', 'fait'];
+/** Où une tâche peut aller : partout ailleurs, si la personne a le droit de la modifier. */
+export const statutsDeTache = (t: Jalon): readonly string[] => (t.modifiable ? STATUTS_DE_TACHE.filter((s) => s !== t.statut) : []);
+
+const COMPTES_DES_AVIS: Record<string, keyof Option['synthese']> = { coup_de_coeur: 'coupsDeCoeur', pour: 'pour', neutre: 'neutres', reserve: 'reserves', veto_motive: 'vetos' };
+/** Combien de personnes ont donné cet avis sur une proposition, compté par la base. */
+export const compteDAvis = (o: Option, position: string): number => { const champ = COMPTES_DES_AVIS[position]; return champ ? o.synthese[champ] : 0; };

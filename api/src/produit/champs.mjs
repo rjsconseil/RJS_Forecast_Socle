@@ -238,6 +238,10 @@ export const CHAMPS_PRODUIT = Object.freeze({
   resultatCents: n('Résultat du cycle', 'cloture'),
   avantCents: n('Avant le mouvement', 'ecran'),
   apresCents: n('Après le mouvement', 'ecran'),
+  consomme: n('Consommé du poste', 'ecran'),
+  part: n('Part du plafond essayé', 'ecran'),
+  partConsommee: n('Part consommée', 'site'),
+  prochaineCents: n('Prochaine échéance'),
 });
 
 m_enregistrerChamps(CHAMPS_PRODUIT);

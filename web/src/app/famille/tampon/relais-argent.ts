@@ -18,6 +18,19 @@ export function relaisBudget() {
   });
 }
 
+export interface GroupeDePlafonds { cle: 'avec' | 'sans'; postes: Poste[] }
+/** Les plafonds du cycle : les postes de dépenses qui en ont un, puis ceux qui n'en ont pas. */
+export function relaisPlafonds() {
+  const cycle = inject(BpmPageContext).q('cycle');
+  return relaisLecture('CHUB.FAMILLE.BUDGET.LIRE', () => renseignes({ cycle: cycle() }), (brut) => {
+    const postes = brut.postes.filter((p) => p.sens === 'depense' && !p.archive);
+    // Sans le détail du budget, la personne ne reçoit que le niveau de chaque poste, jamais ses montants.
+    const avec = (p: Poste) => p.plafondCents !== null || (!brut.detail && !!p.niveau && p.niveau !== 'none');
+    const groupes: GroupeDePlafonds[] = [{ cle: 'avec', postes: postes.filter(avec) }, { cle: 'sans', postes: postes.filter((p) => !avec(p)) }];
+    return { ...brut, postesDeDepenses: postes, groupes };
+  });
+}
+
 /** « Pourquoi ce poste dépasse-t-il son plafond ? » : le poste ouvert vient de l'adresse. */
 export function relaisExplication() {
   const ctx = inject(BpmPageContext);

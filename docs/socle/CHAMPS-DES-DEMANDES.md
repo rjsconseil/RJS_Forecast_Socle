@@ -1,6 +1,6 @@
 # Champs envoyés et reçus par chaque demande CHUB
 
-Les 280 demandes du catalogue, avec les champs à envoyer et les champs reçus au premier niveau.
+Les 282 demandes du catalogue, avec les champs à envoyer et les champs reçus au premier niveau.
 Le détail complet, sous-champs compris, est dans [`champs-chub.json`](../../api/test/contrat/champs-chub.json).
 
 - *facultatif* : le service lit ce champ, le scénario de relevé ne l'envoie pas. Son type n'est donc pas relevé.
@@ -350,7 +350,7 @@ Fichier généré par `npm run contrat -- --maj` : ne pas le modifier à la main
 | `CHUB.FAMILLE.MEMBRES.MODIFIER` | mutation | `expectedRevision` nombre<br>`id` texte<br>`nom` texte | `membreId` texte<br>`revision` nombre<br>`written` oui-non |
 | `CHUB.FAMILLE.CLES.CONFIGURER` | mutation | `cle` texte<br>`expectedRevision` nombre<br>`parts` liste<br>`parts[]` objet<br>`parts[].membreId` texte<br>`parts[].part` nombre<br>`posteId` texte<br>`requestKey` *facultatif* | `id` texte<br>`revision` nombre<br>`written` oui-non |
 | `CHUB.FAMILLE.COCKPIT.LIRE` | lecture | — | `alertes` liste<br>`alertes[]` objet<br>`attentes` liste<br>`attentes[]` objet<br>`aujourdhui` date<br>`comptes` liste<br>`comptes[]` objet<br>`cycle` objet<br>`detail` oui-non<br>`equilibre` liste<br>`equilibre[]` objet<br>`nombreAlertes` nombre<br>`patrimoine` objet<br>`prochaines` liste<br>`prochaines[]` objet<br>`projets` liste<br>`projets[]` objet<br>`taches` liste<br>`taches[]` objet |
-| `CHUB.FAMILLE.BUDGET.LIRE` | lecture | `cycle` texte | `cycle` objet<br>`cycles` liste<br>`cycles[]` objet<br>`detail` oui-non<br>`postes` liste<br>`postes[]` objet<br>`sansPoste` objet<br>`series` liste<br>`series[]` objet |
+| `CHUB.FAMILLE.BUDGET.LIRE` | lecture | `cycle` texte | `cycle` objet<br>`cycles` liste<br>`cycles[]` objet<br>`detail` oui-non<br>`plafonds` objet<br>`postes` liste<br>`postes[]` objet<br>`sansPoste` objet<br>`series` liste<br>`series[]` objet |
 | `CHUB.FAMILLE.POSTES.CREER` | mutation | `groupe` texte<br>`nom` texte<br>`plafond` nombre<br>`requestKey` texte<br>`sens` texte | `posteId` texte<br>`replayed` oui-non |
 | `CHUB.FAMILLE.POSTES.MODIFIER` | mutation | `expectedRevision` nombre<br>`id` texte<br>`plafond` nombre | `posteId` texte<br>`revision` nombre<br>`written` oui-non |
 | `CHUB.FAMILLE.POSTES.EXPLIQUER` | lecture | `cycle` texte<br>`id` texte | `causes` liste<br>`causes[]` objet<br>`chiffres` objet<br>`cycle` objet<br>`poste` objet |
@@ -374,17 +374,19 @@ Fichier généré par `npm run contrat -- --maj` : ne pas le modifier à la main
 | `CHUB.FAMILLE.PHOTOS.LISTER` | lecture | — | `photos` liste<br>`photos[]` objet |
 | `CHUB.FAMILLE.PHOTOS.COMPARER` | lecture | `a` texte<br>`b` texte | `a` objet<br>`b` objet<br>`lignes` liste<br>`lignes[]` objet |
 | `CHUB.FAMILLE.PHOTOS.PRENDRE` | mutation | `jour` date<br>`note` texte<br>`requestKey` texte<br>`titre` texte | `photoId` texte<br>`replayed` oui-non |
-| `CHUB.FAMILLE.PROJETS.LISTER` | lecture | — | `membres` liste<br>`membres[]` objet<br>`projets` liste<br>`projets[]` objet |
+| `CHUB.FAMILLE.PROJETS.LISTER` | lecture | — | `membres` liste<br>`membres[]` objet<br>`projets` liste<br>`projets[]` objet<br>`synthese` objet |
 | `CHUB.FAMILLE.PROJETS.LIRE` | lecture | `id` texte | `depassements` liste<br>`depassements[]` objet<br>`jalons` liste<br>`jalons[]` objet<br>`lots` liste<br>`lots[]` objet<br>`mouvements` liste<br>`mouvements[]` objet<br>`participants` liste<br>`participants[]` objet<br>`participe` oui-non<br>`projet` objet<br>`sujets` liste<br>`sujets[]` objet |
 | `CHUB.FAMILLE.PROJETS.CREER` | mutation | `debut` date<br>`description` texte<br>`enveloppeCagnotte` nombre<br>`enveloppeCycle` nombre<br>`enveloppePatrimoine` nombre<br>`fin` date<br>`gabarit` texte<br>`participants` liste<br>`participants[]` objet<br>`participants[].cagnotteVisee` nombre<br>`participants[].membreId` texte<br>`requestKey` texte<br>`responsableId` texte<br>`statut` *facultatif*<br>`titre` texte | `projetId` texte<br>`replayed` oui-non |
 | `CHUB.FAMILLE.PROJETS.MODIFIER` | mutation | `description` texte<br>`expectedRevision` nombre<br>`id` texte | `projetId` texte<br>`revision` nombre<br>`written` oui-non |
 | `CHUB.FAMILLE.PROJETS.STATUER` | mutation | `expectedRevision` nombre<br>`id` texte<br>`statut` texte | `projetId` texte<br>`revision` nombre<br>`written` oui-non |
 | `CHUB.FAMILLE.LOTS.CREER` | mutation | `categorie` texte<br>`id` texte<br>`montant` nombre<br>`nom` texte<br>`requestKey` texte | `lotId` texte<br>`replayed` oui-non |
 | `CHUB.FAMILLE.LOTS.MODIFIER` | mutation | `expectedRevision` nombre<br>`id` texte<br>`montant` nombre | `lotId` texte<br>`revision` nombre<br>`written` oui-non |
+| `CHUB.FAMILLE.JALONS.LISTER` | lecture | — | `projets` liste<br>`projets[]` objet<br>`taches` liste<br>`taches[]` objet |
 | `CHUB.FAMILLE.JALONS.CREER` | mutation | `dureeMinutes` nombre<br>`heure` texte<br>`id` texte<br>`jour` date<br>`lotId` texte<br>`note` texte<br>`requestKey` texte<br>`responsableId` texte<br>`titre` texte<br>`type` texte | `jalonId` texte<br>`replayed` oui-non |
 | `CHUB.FAMILLE.JALONS.MODIFIER` | mutation | `expectedRevision` nombre<br>`id` texte<br>`statut` texte | `jalonId` texte<br>`revision` nombre<br>`written` oui-non |
 | `CHUB.FAMILLE.DEPASSEMENTS.DEMANDER` | mutation | `id` texte<br>`montant` nombre<br>`motif` texte<br>`requestKey` texte<br>`sujetId` vide | `depassementId` texte<br>`replayed` oui-non |
 | `CHUB.FAMILLE.DEPASSEMENTS.DECIDER` | mutation | `accorde` oui-non<br>`expectedRevision` nombre<br>`id` texte<br>`reponse` texte<br>`requestKey` texte | `depassementId` texte<br>`replayed` oui-non<br>`revision` nombre |
+| `CHUB.FAMILLE.SUJETS.LISTER` | lecture | — | `projets` liste<br>`projets[]` objet<br>`sujets` liste<br>`sujets[]` objet |
 | `CHUB.FAMILLE.SUJETS.CREER` | mutation | `consultatif` oui-non<br>`dateLimite` date<br>`description` texte<br>`id` texte<br>`lotId` texte<br>`mode` texte<br>`quorum` nombre<br>`requestKey` texte<br>`secret` oui-non<br>`titre` texte | `replayed` oui-non<br>`sujetId` texte |
 | `CHUB.FAMILLE.SUJETS.MODIFIER` | mutation | `dateLimite` date<br>`expectedRevision` nombre<br>`id` texte | `revision` nombre<br>`sujetId` texte<br>`written` oui-non |
 | `CHUB.FAMILLE.SUJETS.RELANCER` | mutation | `expectedRevision` nombre<br>`id` texte | `revision` nombre<br>`sujetId` texte<br>`written` oui-non |

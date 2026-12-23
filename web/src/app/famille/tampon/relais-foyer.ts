@@ -3,13 +3,7 @@ import { BpmPageContext } from '../../platform/page-context';
 import { lienVers, type LienFamille } from '../famille-parcours';
 import { avancer, jourLocal, joursDe, periodeDe, titreDe, type VueDuCalendrier } from './famille-jours';
 import type { Evenement } from './famille-modeles';
-import { avecLien, relaisLecture, renseignes } from './famille-relais';
-
-export function relaisCockpit() {
-  return relaisLecture('CHUB.FAMILLE.COCKPIT.LIRE', () => ({}), (brut) => ({
-    ...brut, alertes: avecLien(brut.alertes), attentes: brut.attentes.map((a) => ({ ...a, ...lienVers('sujet', a.sujetId, a.projetId) })),
-  }));
-}
+import { relaisLecture, renseignes } from './famille-relais';
 
 export function relaisMembres() {
   const cycle = inject(BpmPageContext).q('cycle');

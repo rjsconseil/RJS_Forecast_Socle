@@ -5,11 +5,42 @@
   .astra-titlebar-commands { display: flex; align-items: center; gap: 8px; }
   .fam-bandeau .astra-part-steps { gap: 10px; }
   .fam-bandeau .astra-step-label { position: static; width: auto; height: auto; clip-path: none; }
-  .fam-corps { grid-template-columns: minmax(0, 1fr); }
+  .astra-body.is-seul { grid-template-columns: minmax(0, 1fr); }
+
+  .fam-choix-cycle select { height: 30px; min-height: 0; max-width: 220px; padding: 0 24px 0 8px; border: 0; border-radius: 7px; background-color: transparent; color: var(--bpm-text); font: 620 13px/1 var(--font-sans); cursor: pointer; }
+
+  // ---------- colonne de droite ----------
+  .fam-priorite {
+    display: grid; gap: 3px; width: 100%; padding: 0; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; color: var(--bpm-text); text-decoration: none;
+    b { font-size: 13.5px; line-height: 1.35; overflow-wrap: anywhere; }
+    small { color: var(--bpm-muted); font-size: 12px; line-height: 1.4; }
+    &:hover b { color: var(--astra-link); text-decoration: underline; text-underline-offset: 3px; }
+  }
+  .fam-actions { display: grid; gap: 6px; .btn { width: 100%; min-height: 34px; padding: 6px 12px; font-size: 12.5px; white-space: normal; } }
+  .fam-affiner {
+    display: grid; gap: 8px;
+    label { display: grid; gap: 4px; color: var(--bpm-muted); font-size: 12px; font-weight: 600; }
+    button { justify-self: start; }
+  }
 
   .fam-geste { display: grid; gap: 14px; }
+  .fam-etapes-saisie { display: grid; gap: 18px; min-width: 0; }
+  .fam-etape {
+    grid-column: 1 / -1; display: flex; align-items: center; gap: 9px; margin: 0; font-size: 14px; font-weight: 660;
+    span { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--astra-wash); color: var(--astra-link); font-size: 12px; }
+  }
+  .fam-choix { grid-column: 1 / -1; display: grid; gap: 6px; margin: 0; padding: 0; border: 0; min-width: 0; legend { padding: 0; margin-bottom: 4px; font-size: 13px; font-weight: 600; } small { color: var(--bpm-muted); font-size: 12px; } }
+  .fam-retirer { margin-right: auto; color: var(--status-danger); }
+  // Quelques chiffres repères en haut d'une fenêtre.
+  .fam-reperes {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; margin: 0;
+    > div { padding: 10px 12px; border-radius: 9px; background: var(--bpm-soft); }
+    dt { color: var(--bpm-muted); font-size: 12px; }
+    dd { margin: 3px 0 0; font-size: 16px; font-weight: 660; font-variant-numeric: tabular-nums; }
+    [data-ton='danger'] { background: var(--status-danger-surface); :is(dt, dd) { color: var(--status-danger); } }
+  }
   .fam-geste-large { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); align-items: start; }
-  .fam-geste-large > :not(.fam-champs, .fam-effets) { grid-column: 1 / -1; }
+  .fam-geste-large > :not(.fam-etapes-saisie, .fam-effets) { grid-column: 1 / -1; }
   .fam-geste p { margin: 0; }
   .fam-geste-sujet { font-weight: 600; color: var(--astra-link); }
   .fam-champs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 14px; align-items: start; }
@@ -19,11 +50,11 @@
     small { color: var(--bpm-muted); font-size: 12px; line-height: 1.35; }
     [aria-invalid='true'] { border-color: var(--status-danger); }
   }
-  .fam-champ :is(input, select, textarea), .fam-barre :is(input, select), .fam-programme select, .fam-bulletin select {
+  .fam-champ :is(input, select, textarea), .fam-barre :is(input, select), .fam-affiner :is(input, select), .fam-bulletin select {
     width: 100%; min-width: 0; min-height: 38px; padding: 7px 10px; border: 1px solid var(--bpm-line); border-radius: 8px;
     background: var(--bpm-surface); color: var(--bpm-text); font: 400 14px/1.4 var(--font-sans);
   }
-  :is(.fam-champ-large, .fam-case, .fam-plusieurs) { grid-column: 1 / -1; }
+  :is(.fam-champ-large, .fam-champs > .fam-case, .fam-plusieurs) { grid-column: 1 / -1; }
   .fam-plusieurs { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0; padding: 10px 12px; border: 1px solid var(--bpm-line); border-radius: 8px; }
   .fam-plusieurs legend { padding: 0 4px; font-size: 13px; font-weight: 600; }
   .fam-plusieurs > small { flex-basis: 100%; color: var(--bpm-muted); font-size: 12px; }
@@ -33,10 +64,12 @@
     small { display: block; color: var(--bpm-muted); font-size: 12px; }
   }
   .fam-champ .fam-faute, .fam-plusieurs .fam-faute { color: var(--status-danger); }
-  .fam-geste-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px; margin-top: 4px; }
+  // Les boutons restent visibles en bas d'une longue fenêtre.
+  .fam-geste-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px; margin-top: 10px; }
+  .fam-geste > .fam-geste-actions { position: sticky; bottom: 0; z-index: 1; margin: 0; padding: 10px 0; background: var(--bpm-surface); }
 
   .fam-effets {
-    padding: 12px 14px; border-radius: 10px; background: var(--astra-wash); font-size: 13px;
+    position: sticky; top: 0; padding: 12px 14px; border-radius: 10px; background: var(--astra-wash); font-size: 13px;
     h3 { margin: 0 0 8px; font-size: 14px; }
     table { width: 100%; border-collapse: collapse; }
     :is(th, td) { padding: 5px 0 5px 8px; border: 0; background: none; text-align: right; font-weight: 400; font-variant-numeric: tabular-nums; }
@@ -49,6 +82,10 @@
   }
 
   @media (max-width: 760px) {
+    .astra-titlebar-commands { flex: 1 1 100%; flex-wrap: wrap; }
+    .fam-bandeau .is-current .astra-step-label { position: static; width: auto; height: auto; clip-path: none; }
+    // Deux tuiles de chiffres par ligne sur un téléphone.
+    .fam-page > rjs-metric-tiles:not(.fam-tuiles), famille-projet-entete rjs-metric-tiles { --dim-240: 140px; --ecart-20: 14px; --ecart-16: 10px; }
     .fam-geste-large { grid-template-columns: minmax(0, 1fr); }
     .fam-bandeau .astra-part-id small { display: none; }
     .fam-bandeau { grid-template-columns: minmax(0, 1fr); }

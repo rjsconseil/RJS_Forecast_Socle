@@ -44,13 +44,14 @@ CALL "M_PROC_declarer_procedure"('FB', 'lots', 10, '20-famille.sql', p_lecture =
 -- Projets du foyer et leurs trois soldes : l'enveloppe non réglée, le disponible à répartir et, par lot, ce qui reste.
 -- L'enveloppe réunit le budget des cycles, le patrimoine, les cagnottes et les dépassements accordés. Une estimation, une
 -- réservation et un règlement ne s'ajoutent jamais : un lot réserve son montant, le règlement le consomme. Un projet terminé
--- ou abandonné garde ses dépenses réglées et rend le reste.
+-- ou abandonné garde ses dépenses réglées et rend le reste. La part consommée rapporte le réglé et l'engagé à l'enveloppe.
 CALL "M_PROC_declarer_traitement"('FUNC_FB_projets', 'profil text, jour date',
   $r$TABLE (id text, "enveloppeCents" bigint, "accordeCents" bigint, "demandeCents" bigint, "repartiCents" bigint, "horsLotCents" bigint,
                "regleCents" bigint, "engageCents" bigint, "nonRegleCents" bigint, "disponibleCents" bigint, "depassementCents" bigint,
                "regleCycleCents" bigint, "reglePatrimoineCents" bigint, "regleCagnotteCents" bigint, "resteCycleCents" bigint,
                "restePatrimoineCents" bigint, "cagnotteVerseeCents" bigint, "cagnotteSoldeCents" bigint, "etapesTotal" integer, "etapesFaites" integer,
-               avancement integer, "sujetsOuverts" integer, participants integer, "prochaineDate" date, "prochaineCents" bigint, "joursAvantDepart" integer)$r$,
+               avancement integer, "sujetsOuverts" integer, participants integer, "prochaineDate" date, "prochaineCents" bigint, "joursAvantDepart" integer,
+               "partConsommee" double precision, niveau text)$r$,
   $q$
   WITH flux AS (
     SELECT f."projetId" AS projet, f."lotId" AS lot, f.nature, f.etat, f.source, f."montantCents" AS montant, f."datePrevue" AS du
@@ -107,16 +108,21 @@ CALL "M_PROC_declarer_traitement"('FUNC_FB_projets', 'profil text, jour date',
   SELECT c.id, s.enveloppe, c.accorde, c.demande, c.reserve, c.hors_lot, c.regle, c.engage,
          (@formule(famille.nonRegle | budget => s.enveloppe, regle => c.regle))::bigint,
          CASE WHEN c.libere THEN 0 ELSE (@formule(famille.disponible | enveloppe => s.enveloppe, reserve => c.reserve, horsLot => c.hors_lot))::bigint END,
-         CASE WHEN c.libere THEN 0 ELSE (@formule(budget.depassementPaye | plafond => s.enveloppe, paye => greatest(c.reserve + c.hors_lot, c.regle + c.engage)))::bigint END,
+         d.montant,
          c.cycle, c.patrimoine, c.cagnotte, CASE WHEN c.libere THEN 0 
               ELSE (@formule(famille.resteDeLaSource | prevu => c.env_cycle + c.accorde, regle => c.cycle))::bigint END,
          CASE WHEN c.libere THEN 0 ELSE (@formule(famille.resteDeLaSource | prevu => c.env_patrimoine, regle => c.patrimoine))::bigint END, c.verse, c.verse - c.cagnotte,
          c.etapes, c.faites, (@formule(famille.avancement | faites => c.faites, etapes => c.etapes))::integer,
          (SELECT count(u.id)::integer FROM "FB_sujets" u WHERE (u.user_id, u."projetId") = (profil, c.id) AND "FUNC_FB_sujet_ouvert"(u.statut)),
          (SELECT count(t.id)::integer FROM "FB_participants" t WHERE (t.user_id, t."projetId") = (profil, c.id) AND t.actif IS TRUE),
-         c.du, c.montant, c.debut - jour
+         c.du, c.montant, c.debut - jour,
+         (@formule(budget.consommationPlafond | engage => c.regle + c.engage, plafond => s.enveloppe))::double precision,
+         CASE WHEN d.montant > 0 THEN 'over' ELSE "M_FUNC_jauge_niveau"(s.enveloppe, c.regle + c.engage) END
   FROM chiffres c
   JOIN soldes s ON s.id = c.id
+  CROSS JOIN LATERAL (
+    SELECT CASE WHEN c.libere THEN 0 ELSE (@formule(budget.depassementPaye | plafond => s.enveloppe, paye => greatest(c.reserve + c.hors_lot, c.regle + c.engage)))::bigint END AS montant
+  ) d
   $q$, '20-famille.sql');
 
 CALL "M_PROC_declarer_procedure"('FB', 'projets', 20, '20-famille.sql', p_lecture => 'familleProjets', p_enregistrer => false);
@@ -313,3 +319,45 @@ LANGUAGE sql STABLE AS $$
   FROM "PT_life_goals" o WHERE o.user_id = profil AND o.shared AND "FUNC_PT_objectif_partage_actif"(o.status) AND o.date IS NOT NULL $$;
 
 CALL "M_PROC_declarer_procedure"('FB', 'calendrier', 80, '20-famille.sql', p_lecture => 'familleCalendrier', p_enregistrer => false);
+
+-- Plafonds du foyer, cycle par cycle : une ligne par poste plafonné (`cycle|poste`), et une ligne d'ensemble (`cycle`) avec le
+-- nombre de postes plafonnés et dépassés, le total des plafonds, ce que ces postes consomment et la part consommée.
+CALL "M_PROC_declarer_traitement"('FUNC_FB_plafonds', 'profil text, jour date',
+  $r$TABLE (id text, cycle text, "posteId" text, plafonnes integer, depasses integer, "plafondCents" bigint, "consommeCents" bigint,
+               "resteCents" bigint, "depassementCents" bigint, "partConsommee" double precision, niveau text)$r$,
+  $q$
+  WITH suivis AS (
+    SELECT p.cycle, p."posteId" AS poste, count(p.id)::integer AS plafonnes, (count(p.id) FILTER (WHERE p."depassementCents" > 0))::integer AS depasses,
+           sum(p."plafondCents")::bigint AS plafond, sum(p."totalCents")::bigint AS consomme, sum(p."margeCents")::bigint AS reste, sum(p."depassementCents")::bigint AS depassement
+    FROM "FUNC_MB_partage_postes"(profil, jour) p
+    JOIN "MB_cost_centers" k ON (k.user_id, k.id) = (profil, p."posteId") AND k.archived IS NOT TRUE
+    WHERE p.sens = 'depense' AND p."plafondCents" IS NOT NULL
+    GROUP BY GROUPING SETS ((p.cycle, p."posteId"), (p.cycle))
+  )
+  SELECT concat_ws('|', s.cycle, s.poste), s.cycle, s.poste, s.plafonnes, s.depasses, s.plafond, s.consomme, s.reste, s.depassement,
+         (@formule(budget.consommationPlafond | engage => s.consomme, plafond => s.plafond))::double precision, "M_FUNC_jauge_niveau"(s.plafond, s.consomme)
+  FROM suivis s
+  $q$, '20-famille.sql');
+
+CALL "M_PROC_declarer_procedure"('FB', 'plafonds', 90, '20-famille.sql', p_lecture => 'famillePlafonds', p_enregistrer => false);
+
+-- Synthèse des projets ouverts du foyer, en une ligne : leurs enveloppes, le réglé, le reste, ce qu'il reste à répartir, et
+-- l'avancement de toutes leurs tâches et étapes. Un projet terminé ou abandonné n'y compte plus.
+CALL "M_PROC_declarer_traitement"('FUNC_FB_synthese', 'profil text, jour date',
+  $r$TABLE (id text, projets integer, "enveloppeCents" bigint, "regleCents" bigint, "engageCents" bigint, "nonRegleCents" bigint,
+               "disponibleCents" bigint, "etapesTotal" integer, "etapesFaites" integer, avancement integer, "partConsommee" double precision)$r$,
+  $q$
+  WITH ensemble AS (
+    SELECT count(p.id)::integer AS projets, coalesce(sum(p."enveloppeCents"), 0)::bigint AS enveloppe, coalesce(sum(p."regleCents"), 0)::bigint AS regle,
+           coalesce(sum(p."engageCents"), 0)::bigint AS engage, coalesce(sum(p."nonRegleCents"), 0)::bigint AS non_regle, coalesce(sum(p."disponibleCents"), 0)::bigint AS disponible,
+           coalesce(sum(p."etapesTotal"), 0)::integer AS etapes, coalesce(sum(p."etapesFaites"), 0)::integer AS faites
+    FROM "FUNC_FB_projets"(profil, jour) p
+    JOIN "FB_projets" b ON (b.user_id, b.id) = (profil, p.id) AND NOT "FUNC_FB_projet_libere"(b.statut)
+  )
+  SELECT 'projets'::text, x.projets, x.enveloppe, x.regle, x.engage, x.non_regle, x.disponible, x.etapes, x.faites,
+         (@formule(famille.avancement | faites => x.faites, etapes => x.etapes))::integer,
+         (@formule(budget.consommationPlafond | engage => x.regle + x.engage, plafond => x.enveloppe))::double precision
+  FROM ensemble x
+  $q$, '20-famille.sql');
+
+CALL "M_PROC_declarer_procedure"('FB', 'synthese', 95, '20-famille.sql', p_lecture => 'familleSynthese', p_enregistrer => false);

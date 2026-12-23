@@ -1,5 +1,5 @@
 // Écrans des projets : la liste, puis une fiche avec ses finances, ses décisions et son programme.
-import { ETATS, estDansGroupe } from '../../../../shared/produit/etats.mjs';
+import { ETATS, codesDe, estDansGroupe, transitionPermise } from '../../../../shared/produit/etats.mjs';
 import { fail } from '../../moteur/m_erreurs.mjs';
 import { today } from '../../moteur/m_horloge.mjs';
 
@@ -11,12 +11,13 @@ export function createVuesProjets(socle, droits, acces, vues) {
   const enTete = (etat, p) => ({
     id: p.id, revision: p.revision, titre: p.titre, description: p.description, gabarit: p.gabarit, statut: p.statut, debut: p.debut, fin: p.fin, responsableId: p.responsableId, responsable: nomDe(etat, p.responsableId),
     enveloppeCycleCents: p.enveloppeCycleCents, enveloppePatrimoineCents: p.enveloppePatrimoineCents, enveloppeCagnotteCents: p.enveloppeCagnotteCents, chiffres: acces.ligne(etat, 'familleProjets', p.id),
+    statutsPossibles: codesDe('familleStatutProjet').filter((statut) => statut !== p.statut && transitionPermise('FB_projets', 'statut', p.statut, statut)),
   });
 
   function lister(ctx) {
     const vue = vues.ouvrir(ctx);
     const projets = om.by(vue.etat, 'projet', 'userId', ctx.userId).filter((p) => accessible(vue, p.id)).sort(parDate('debut'));
-    return { projets: projets.map((p) => enTete(vue.etat, p)), membres: droits.membresDe(vue.etat, ctx).filter((m) => estDansGroupe('MB_budget_participants', 'status', m.statut, 'actif')).map((m) => ({ id: m.id, nom: m.nom })) };
+    return { projets: projets.map((p) => enTete(vue.etat, p)), synthese: vue.parent ? acces.ligne(vue.etat, 'familleSynthese', 'projets') : null, membres: droits.membresDe(vue.etat, ctx).filter((m) => estDansGroupe('MB_budget_participants', 'status', m.statut, 'actif')).map((m) => ({ id: m.id, nom: m.nom })) };
   }
 
   /** Un vote secret ne montre, tant qu'il est ouvert, que la participation et le bulletin de la personne. */
@@ -50,9 +51,39 @@ export function createVuesProjets(socle, droits, acces, vues) {
     };
   }
 
+  /** Une tâche, une étape ou une activité ; seul un parent ou son responsable la fait avancer. */
+  const jalonVu = ({ etat, membre, parent }, j) => ({
+    id: j.id, revision: j.revision, type: j.type, titre: j.titre, jour: j.jour, heure: j.heure, dureeMinutes: j.dureeMinutes, responsableId: j.responsableId, responsable: nomDe(etat, j.responsableId), statut: j.statut,
+    lotId: j.lotId, lot: j.lotId ? om.get(etat, 'lot', j.lotId).nom : null, optionId: j.optionId, note: j.note, modifiable: parent || j.responsableId === membre.id,
+  });
+
+  /** Les projets que la personne peut ouvrir, avec ce qu'il faut pour y ajouter une tâche ou un vote. */
+  const projetsOuverts = (ctx, vue) => om.by(vue.etat, 'projet', 'userId', ctx.userId)
+    .filter((p) => !estDansGroupe('FB_projets', 'statut', p.statut, 'libere') && accessible(vue, p.id)).sort(parDate('debut'))
+    .map((p) => ({
+      id: p.id, titre: p.titre, participe: droits.participe(vue.etat, vue.membre, p.id),
+      lots: om.by(vue.etat, 'lot', 'projetId', p.id).filter((l) => !estDansGroupe('FB_lots', 'statut', l.statut, 'clos')).sort((a, b) => a.ordre - b.ordre).map((l) => ({ id: l.id, nom: l.nom })),
+    }));
+  /** Les objets d'une nature dans tous ces projets, chacun avec le titre du sien. */
+  const dansLesProjets = (vue, projets, kind, voir) => projets.flatMap((p) => om.by(vue.etat, kind, 'projetId', p.id).map((objet) => ({ ...voir(vue, objet), projetId: p.id, projet: p.titre })));
+
+  /** Toutes les tâches, étapes et activités des projets en cours. */
+  function taches(ctx) {
+    const vue = vues.ouvrir(ctx);
+    const projets = projetsOuverts(ctx, vue);
+    return { projets, taches: dansLesProjets(vue, projets, 'jalon', jalonVu).sort(parDate('jour')) };
+  }
+
+  /** Tous les votes des projets en cours, les plus pressants d'abord. */
+  function sujets(ctx) {
+    const vue = vues.ouvrir(ctx);
+    const projets = projetsOuverts(ctx, vue);
+    return { projets, sujets: dansLesProjets(vue, projets, 'sujet', sujetVu).filter((s) => s.statut !== ETATS.familleStatutSujet.annule).sort(parDate('dateLimite')) };
+  }
+
   function lire(ctx, projetId) {
     const vue = vues.ouvrir(ctx);
-    const { etat, membre, parent } = vue;
+    const { etat, membre } = vue;
     const p = om.owned(etat, 'projet', projetId, ctx.userId);
     if (!accessible(vue, p.id)) fail('FORBIDDEN', 'Tu ne participes pas à ce projet.', { projetId });
     const de = (kind) => om.by(etat, kind, 'projetId', projetId);
@@ -60,10 +91,7 @@ export function createVuesProjets(socle, droits, acces, vues) {
       projet: enTete(etat, p), participe: droits.participe(etat, membre, projetId),
       participants: de('participant').filter((x) => x.actif).map((x) => ({ membreId: x.membreId, nom: nomDe(etat, x.membreId), cagnotteViseeCents: x.cagnotteViseeCents })),
       lots: de('lot').sort((a, b) => a.ordre - b.ordre).map((l) => ({ id: l.id, revision: l.revision, nom: l.nom, categorie: l.categorie, statut: l.statut, chiffres: acces.ligne(etat, 'familleLots', l.id) })),
-      jalons: de('jalon').sort((a, b) => parDate('jour')(a, b)).map((j) => ({
-        id: j.id, revision: j.revision, type: j.type, titre: j.titre, jour: j.jour, heure: j.heure, dureeMinutes: j.dureeMinutes, responsableId: j.responsableId, responsable: nomDe(etat, j.responsableId), statut: j.statut,
-        lotId: j.lotId, lot: j.lotId ? om.get(etat, 'lot', j.lotId).nom : null, optionId: j.optionId, note: j.note, modifiable: parent || j.responsableId === membre.id,
-      })),
+      jalons: de('jalon').sort(parDate('jour')).map((j) => jalonVu(vue, j)),
       sujets: de('sujet').filter((s) => s.statut !== ETATS.familleStatutSujet.annule).map((s) => sujetVu(vue, s)),
       depassements: de('depassement').map((d) => ({ id: d.id, revision: d.revision, montantCents: d.montantCents, motif: d.motif, statut: d.statut, demandeur: nomDe(etat, d.demandeurId), decideur: nomDe(etat, d.decideurId), decideLe: d.decideLe, reponse: d.reponse })),
       mouvements: vues.echeances(vue, (e) => e.projetId === projetId),
@@ -95,5 +123,5 @@ export function createVuesProjets(socle, droits, acces, vues) {
   const alertesVues = (vue) => acces.lignes(vue.etat, 'familleAlertes').filter((a) => (a.projetId ? accessible(vue, a.projetId) : vue.tout))
     .sort((a, b) => a.priorite - b.priorite || parDate('date')(a, b));
 
-  return { lister, lire, cockpit, alertesVues, accessible };
+  return { lister, lire, taches, sujets, cockpit, alertesVues, accessible };
 }

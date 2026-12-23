@@ -1,35 +1,55 @@
 import { Injectable, inject } from '@angular/core';
+import { FamilleAcces } from '../famille-acces';
 import { FamilleFoyer } from '../famille-foyer';
 import { effetsDeLaDecision } from '../famille-effets';
-import type { Champ } from '../famille-formulaire';
+import type { Champ, Saisie } from '../famille-formulaire';
 import { FamilleGestes } from '../famille-gestes';
-import type { Choix, Lot, Option, Sujet } from '../famille-modeles';
-import { champ, depuisListe, depuisNoms, depuisTitres, enSaisie, enTexte } from './champs';
+import type { Choix, Nomme, Option, Sujet } from '../famille-modeles';
+import { champ, depuisListe, depuisNoms, depuisTitres, enEtape, enSaisie, enTexte } from './champs';
+import { projetsOuRefus } from './gestes-projets';
 
 /** Les décisions d'un projet : ouvrir un vote, proposer, donner son avis, voter, relancer et décider. */
 @Injectable({ providedIn: 'root' })
 export class GestesDecisions {
+  private readonly acces = inject(FamilleAcces);
   private readonly gestes = inject(FamilleGestes);
   private readonly foyer = inject(FamilleFoyer);
 
-  private champsDuSujet(lots: readonly Lot[]): Champ[] {
+  private champsDuSujet(lots: (saisie: Saisie) => readonly Nomme[], avant: readonly Champ[] = []): Champ[] {
     return [
-      champ('titre', 'texte', 'libelle.famille.champ.question', { requis: true }),
-      champ('description', 'zone', 'libelle.bpm.project-editors.description'),
-      champ('mode', 'choix', 'libelle.famille.champ.mode', { requis: true, choix: () => depuisListe(this.foyer.liste('familleMode')) }),
-      champ('dateLimite', 'date', 'libelle.famille.champ.date-limite'),
-      champ('quorum', 'nombre', 'libelle.famille.champ.quorum', { aide: 'libelle.famille.aide.quorum' }),
-      champ('lotId', 'choix', 'libelle.famille.champ.lot-du-vote', { vide: 'libelle.famille.vide.nouveau-lot', aide: 'libelle.famille.aide.lot-du-vote', choix: () => depuisNoms(lots) }),
-      champ('secret', 'case', 'libelle.famille.champ.secret', { aide: 'libelle.famille.aide.secret' }),
-      champ('consultatif', 'case', 'libelle.famille.champ.consultatif', { aide: 'libelle.famille.aide.consultatif' }),
+      ...enEtape('libelle.famille.etape.question', [
+        ...avant,
+        champ('titre', 'texte', 'libelle.famille.champ.question', { requis: true }),
+        champ('description', 'zone', 'libelle.bpm.project-editors.description'),
+      ]),
+      ...enEtape('libelle.famille.etape.comment-voter', [
+        champ('mode', 'choix', 'libelle.famille.champ.mode', { requis: true, boutons: true, choix: () => depuisListe(this.foyer.liste('familleMode')) }),
+        champ('secret', 'case', 'libelle.famille.champ.secret', { aide: 'libelle.famille.aide.secret' }),
+        champ('consultatif', 'case', 'libelle.famille.champ.consultatif', { aide: 'libelle.famille.aide.consultatif' }),
+      ]),
+      ...enEtape('libelle.famille.etape.delai', [
+        champ('dateLimite', 'date', 'libelle.famille.champ.date-limite'),
+        champ('quorum', 'nombre', 'libelle.famille.champ.quorum', { aide: 'libelle.famille.aide.quorum' }),
+        champ('lotId', 'choix', 'libelle.famille.champ.lot-du-vote', { vide: 'libelle.famille.vide.nouveau-lot', aide: 'libelle.famille.aide.lot-du-vote', choix: (s) => depuisNoms(lots(s)) }),
+      ]),
     ];
   }
-  ouvrirSujet(projetId: string, lots: readonly Lot[]): void {
-    this.gestes.ouvrir({ cle: 'sujet', titre: 'libelle.famille.geste.ouvrir-un-vote', demande: 'CHUB.FAMILLE.SUJETS.CREER', fixe: { id: projetId }, champs: this.champsDuSujet(lots), valeurs: { mode: 'unique' } });
+  ouvrirSujet(projetId: string, lots: readonly Nomme[]): void {
+    this.gestes.ouvrir({ cle: 'sujet', titre: 'libelle.famille.geste.ouvrir-un-vote', demande: 'CHUB.FAMILLE.SUJETS.CREER', fixe: { id: projetId }, champs: this.champsDuSujet(() => lots), valeurs: { mode: 'unique' } });
   }
-  modifierSujet(s: Sujet, lots: readonly Lot[]): void {
+  /** Ouvrir un vote depuis n'importe quelle page : le projet se choisit dans la fenêtre. */
+  async ouvrirVote(): Promise<void> {
+    const projets = await projetsOuRefus(this.acces, this.gestes, this.foyer.droits().gerer);
+    if (!projets) return;
+    const lots = (s: Saisie) => projets.find((p) => p.id === s['id'])?.lots ?? [];
     this.gestes.ouvrir({
-      cle: 'sujet', titre: 'libelle.famille.geste.modifier-un-vote', sujet: s.titre, demande: 'CHUB.FAMILLE.SUJETS.MODIFIER', fixe: { id: s.id }, revision: s.revision, champs: this.champsDuSujet(lots),
+      cle: 'sujet', titre: 'libelle.famille.geste.ouvrir-un-vote', demande: 'CHUB.FAMILLE.SUJETS.CREER', valeurs: { id: projets[0].id, mode: 'unique' },
+      champs: this.champsDuSujet(lots, [champ('id', 'choix', 'libelle.commun.projet', { requis: true, choix: () => depuisTitres(projets) })]),
+    });
+  }
+  modifierSujet(s: Sujet, lots: readonly Nomme[]): void {
+    this.gestes.ouvrir({
+      cle: 'sujet', titre: 'libelle.famille.geste.modifier-un-vote', sujet: s.titre, demande: 'CHUB.FAMILLE.SUJETS.MODIFIER', fixe: { id: s.id }, revision: s.revision, champs: this.champsDuSujet(() => lots),
       valeurs: { titre: s.titre, description: enTexte(s.description), mode: s.mode, dateLimite: enTexte(s.dateLimite), quorum: String(s.quorum), lotId: enTexte(s.lotId), secret: s.secret, consultatif: s.consultatif },
     });
   }
@@ -42,16 +62,22 @@ export class GestesDecisions {
   relancer(s: Sujet): void { void this.gestes.faire('CHUB.FAMILLE.SUJETS.RELANCER', { id: s.id }, s.revision, 'libelle.famille.message.relance'); }
 
   private readonly champsDeLOption = [
-    champ('titre', 'texte', 'libelle.famille.champ.proposition', { requis: true }),
-    champ('description', 'zone', 'libelle.bpm.project-editors.description'),
-    champ('cout', 'montant', 'libelle.famille.champ.cout', { aide: 'libelle.famille.aide.cout' }),
-    champ('lien', 'texte', 'libelle.famille.champ.lien', { aide: 'libelle.famille.aide.lien' }),
-    champ('jour', 'date', 'libelle.famille.champ.jour'),
-    champ('heure', 'heure', 'libelle.famille.champ.heure'),
-    champ('dureeMinutes', 'nombre', 'libelle.famille.champ.duree'),
-    champ('etiquettes', 'texte', 'libelle.famille.champ.etiquettes', { aide: 'libelle.famille.aide.etiquettes' }),
-    champ('avantages', 'zone', 'libelle.famille.champ.avantages'),
-    champ('inconvenients', 'zone', 'libelle.famille.champ.inconvenients'),
+    ...enEtape('libelle.famille.etape.proposition', [
+      champ('titre', 'texte', 'libelle.famille.champ.proposition', { requis: true }),
+      champ('cout', 'montant', 'libelle.famille.champ.cout', { aide: 'libelle.famille.aide.cout' }),
+      champ('description', 'zone', 'libelle.bpm.project-editors.description'),
+    ]),
+    ...enEtape('libelle.famille.etape.pour-contre', [
+      champ('avantages', 'zone', 'libelle.famille.champ.avantages'),
+      champ('inconvenients', 'zone', 'libelle.famille.champ.inconvenients'),
+    ]),
+    ...enEtape('libelle.famille.etape.details', [
+      champ('jour', 'date', 'libelle.famille.champ.jour'),
+      champ('heure', 'heure', 'libelle.famille.champ.heure'),
+      champ('dureeMinutes', 'nombre', 'libelle.famille.champ.duree'),
+      champ('etiquettes', 'texte', 'libelle.famille.champ.etiquettes', { aide: 'libelle.famille.aide.etiquettes' }),
+      champ('lien', 'texte', 'libelle.famille.champ.lien', { aide: 'libelle.famille.aide.lien' }),
+    ]),
   ];
   proposer(s: Sujet, contre?: Option): void {
     this.gestes.ouvrir({

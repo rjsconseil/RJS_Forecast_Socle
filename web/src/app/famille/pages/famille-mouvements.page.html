@@ -1,9 +1,8 @@
 <div class="astra-page fam-page">
   <famille-lecture [vue]="relais.vue()" (reprendre)="relais.rafraichir()" />
   @if (relais.vue().donnees; as d) {
-    <section class="astra-card" [attr.aria-label]="'libelle.quotidien.apercu.mouvements' | texte">
-      <div class="fam-barre">
-        <famille-cycles [cycles]="d.cycles" [actuel]="d.cycle.cle" />
+    <ng-template familleColonne="cycle"><famille-cycles [cycles]="d.cycles" [actuel]="d.cycle.cle" /></ng-template>
+    <ng-template familleColonne="affiner">
         <label>{{ 'libelle.commun.rechercher' | texte }}<input type="search" name="texte" [value]="ctx.query().get('texte') ?? ''" (change)="filtrer('texte', $any($event.target).value)" /></label>
         <label>{{ 'libelle.commun.etat' | texte }}<select name="etat" (change)="filtrer('etat', $any($event.target).value)"><option value="">{{ 'libelle.famille.filtre.tous' | texte }}</option>@for (e of etats; track e) { <option [value]="e" [selected]="ctx.query().get('etat') === e">{{ e | familleTexte: 'etat' }}</option> }</select></label>
         <label>{{ 'libelle.site.project-detail.nature' | texte }}<select name="nature" (change)="filtrer('nature', $any($event.target).value)"><option value="">{{ 'libelle.quotidien.gestion.toutes' | texte }}</option>@for (n of foyer.liste('familleNature'); track n.code) { <option [value]="n.code" [selected]="ctx.query().get('nature') === n.code">{{ n.libelle }}</option> }</select></label>
@@ -11,7 +10,9 @@
         <label>{{ 'libelle.famille.filtre.membre' | texte }}<select name="membreId" (change)="filtrer('membreId', $any($event.target).value)"><option value="">{{ 'libelle.famille.filtre.tous' | texte }}</option>@for (m of foyer.membres(); track m.id) { <option [value]="m.id" [selected]="ctx.query().get('membreId') === m.id">{{ m.nom }}</option> }</select></label>
         <label>{{ 'libelle.commun.projet' | texte }}<select name="projetId" (change)="filtrer('projetId', $any($event.target).value)"><option value="">{{ 'libelle.famille.filtre.tous' | texte }}</option>@for (p of d.projets; track p.id) { <option [value]="p.id" [selected]="ctx.query().get('projetId') === p.id">{{ p.titre }}</option> }</select></label>
         @if (filtre()) { <button type="button" class="fam-lien" (click)="effacer()">{{ 'libelle.commun.effacer-les-filtres' | texte }}</button> }
-      </div>
+    </ng-template>
+    @if (d.cycle.revenusAttendusCents !== undefined) { <rjs-metric-tiles class="fam-tuiles" [label]="'libelle.famille.budget.chiffres' | texte" [tiles]="tuiles(d.cycle)" /> }
+    <section class="astra-card" [attr.aria-label]="'libelle.quotidien.apercu.mouvements' | texte">
       <p class="fam-note">{{ 'libelle.famille.mouvement.nombre' | texte: { nombre: d.total } }}</p>
       <famille-mouvements [mouvements]="d.mouvements" [gestes]="!d.cycle.clos" />
       @if (d.ecartes.length) {
@@ -23,7 +24,7 @@
     @if (fiche.vue().donnees; as f) {
       @let m = f.mouvement;
       <rjs-modal [open]="true" [headed]="true" [title]="m.libelle" (closed)="fermer()">
-        <div class="fam-page fam-explication">
+        <div class="fam-page fam-fenetre">
           <dl class="fam-paires">
             <div><dt>{{ 'libelle.commun.montant' | texte }}</dt><dd>{{ m.montantCents | cents }}</dd></div>
             <div><dt>{{ 'libelle.commun.etat' | texte }}</dt><dd>{{ (m.retard ? 'retard' : m.etat) | familleTexte: 'etat' }}</dd></div>

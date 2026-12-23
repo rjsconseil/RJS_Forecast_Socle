@@ -3,6 +3,16 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est
 [la Bible du socle](docs/socle/README.md).
 
+## Budget Famille — Des pages au modèle de BPM-Astra — 23 décembre 2026
+
+- Toutes les pages sont refaites sur le modèle de BPM-Astra : bandeau, onglets, tuiles de chiffres, cartes, colonne d'outils à droite.
+- Une page Plafonds : total du cycle, jauge de chaque poste, curseur pour fixer un plafond et voir son effet avant d'enregistrer.
+- Les projets et les tâches se rangent par statut. Une carte se glisse d'une colonne à l'autre, ou change de statut par son menu.
+- La fiche d'un projet s'ouvre sur ses tâches, avec un ajout en une ligne, puis Finances, Avis et votes, Programme.
+- Deux pages réunissent les tâches et les votes de tous les projets.
+- Les fenêtres de saisie avancent par étapes numérotées, avec des choix visibles d'un coup d'œil.
+- Aucun chiffre existant ne change : 6 294 réponses comparées ([relevés](docs/releves/famille-interface-2026-12-23.md)). Mise à jour de la base nécessaire (`npm run base:mettre-a-jour`).
+
 ## Socle — Un geste, une donnée, pour BPM et Budget Famille — 23 décembre 2026
 
 - Budget et Patrimoine n'ont plus deux versions du même geste. Saisir, modifier, régler, annuler, écarter, rétablir, plafonner, capitaliser ou clore passe par le même code pour les deux applications ; ce qui les distingue est une option du geste.

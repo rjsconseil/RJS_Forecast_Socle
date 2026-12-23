@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal } from '@angular/core';
 import { CentsPipe, ShortDatePipe } from '../../core/format';
 import { TextePipe } from '../../core/textes';
-import { FamilleCodePipe, FamilleFoyer, FamilleGestes, GestesDecisions, type Lot, type Option, type Sujet } from '../tampon';
+import { FamilleCodePipe, FamilleFoyer, FamilleGestes, GestesDecisions, compteDAvis, type Nomme, type Option, type Sujet } from '../tampon';
 
 const REACTIONS = ['👍', '❤️', '😂', '🤔'];
 
@@ -15,13 +15,14 @@ const REACTIONS = ['👍', '❤️', '😂', '🤔'];
 })
 export class FamilleSujet {
   readonly sujet = input.required<Sujet>();
-  readonly lots = input.required<readonly Lot[]>();
+  readonly lots = input.required<readonly Nomme[]>();
   readonly participe = input.required<boolean>();
   readonly vise = input(false);
   protected readonly gestes = inject(GestesDecisions);
   protected readonly enCours = inject(FamilleGestes).enCours;
   protected readonly foyer = inject(FamilleFoyer);
   protected readonly reactions = REACTIONS;
+  protected readonly compteDAvis = compteDAvis;
   protected readonly ouvert = computed(() => this.sujet().statut === 'ouvert');
   protected readonly enLice = computed(() => this.sujet().options.filter((o) => o.statut !== 'ecartee'));
   protected readonly ecartees = computed(() => this.sujet().options.filter((o) => o.statut === 'ecartee'));

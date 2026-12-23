@@ -1,14 +1,17 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { CentsPipe, ShortDatePipe } from '../../core/format';
 import { TextePipe } from '../../core/textes';
+import { FamilleColonneBloc } from '../cadre/famille-colonne';
 import { FamilleLecture } from '../composants/famille-lecture';
+import { familleUrl } from '../famille-parcours';
 import { FamilleCodePipe, FamilleFoyer, FamilleTextePipe, GestesFoyer, relaisReglages } from '../tampon';
 
 /** Les réglages : le foyer, la répartition des charges, les postes et leurs plafonds. */
 @Component({
   selector: 'famille-reglages-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TextePipe, CentsPipe, ShortDatePipe, FamilleCodePipe, FamilleTextePipe, FamilleLecture],
+  imports: [RouterLink, TextePipe, CentsPipe, ShortDatePipe, FamilleCodePipe, FamilleTextePipe, FamilleColonneBloc, FamilleLecture],
   template: `
     <div class="astra-page fam-page">
       <famille-lecture [vue]="lectures.budget.vue()" (reprendre)="lectures.budget.rafraichir()" />
@@ -37,6 +40,9 @@ import { FamilleCodePipe, FamilleFoyer, FamilleTextePipe, GestesFoyer, relaisReg
           }
         </div>
       }
+      @if (foyer.droits().gerer) {
+        <ng-template familleColonne="actions"><button type="button" class="btn btn-secondary" (click)="gestes.creerPoste()">{{ 'libelle.famille.geste.ajouter-un-poste' | texte }}</button><a class="btn btn-secondary" [routerLink]="plafonds">{{ 'libelle.famille.budget.vers-plafonds' | texte }}</a></ng-template>
+      }
       @if (lectures.budget.vue().donnees; as d) {
         <section class="astra-card" aria-labelledby="fam-postes-titre">
           <div class="astra-card-head"><h2 id="fam-postes-titre">{{ 'libelle.famille.reglages.postes' | texte }}</h2>
@@ -63,5 +69,6 @@ export class FamilleReglagesPage {
   protected readonly lectures = relaisReglages();
   protected readonly gestes = inject(GestesFoyer);
   protected readonly foyer = inject(FamilleFoyer);
+  protected readonly plafonds = familleUrl('plafonds');
   protected nomDe(id: string): string { return this.foyer.membres().find((m) => m.id === id)?.nom ?? ''; }
 }

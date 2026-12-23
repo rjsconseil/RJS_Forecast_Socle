@@ -114,6 +114,11 @@ export class GestesFoyer {
     });
   }
 
+  /** Fixer, changer ou retirer (`null`) le plafond d'un poste, sans toucher au reste de ses réglages. */
+  plafonner(p: Poste, cents: number | null): Promise<boolean> {
+    return this.gestes.faire('CHUB.FAMILLE.POSTES.MODIFIER', { id: p.id, plafond: cents === null ? null : cents / 100 }, p.revision, cents === null ? 'libelle.famille.message.plafond-retire' : 'libelle.famille.message.plafond-enregistre');
+  }
+
   private champsDeSerie(postes: readonly Poste[]): Champ[] {
     return [
       champ('libelle', 'texte', 'libelle.commun.libelle', { requis: true }),

@@ -35,12 +35,14 @@ export interface ChiffresPoste {
   prevuCents: Centimes; engageCents: Centimes; regleCents: Centimes; totalCents: Centimes; plafondCents: Centimes | null; margeCents: Centimes | null; depassementCents: Centimes; precedentCents: Centimes | null;
   niveau: string; nombre: number; groupe: string; sens: string; ordre: number; posteId: string | null; nom: string | null; id: string; cycle: string;
 }
-export interface Poste { id: string; revision: number; nom: string; sens: string; groupe: string; standard: boolean; archive: boolean; regle: string | null; plafondCents: Centimes | null; niveau: string | null; chiffres: ChiffresPoste | null }
+export interface Poste { id: string; revision: number; nom: string; sens: string; groupe: string; standard: boolean; archive: boolean; regle: string | null; plafondCents: Centimes | null; niveau: string | null; suivi: TotalPlafonds | null; chiffres: ChiffresPoste | null }
+/** Les plafonds du cycle pris ensemble : combien de postes suivis, combien dépassés, ce qu'ils permettent et consomment. */
+export interface TotalPlafonds { plafonnes: number; depasses: number; plafondCents: Centimes; consommeCents: Centimes; resteCents: Centimes; depassementCents: Centimes; partConsommee: number; niveau: string }
 export interface Serie {
   id: string; revision: number; libelle: string; sens: string; montantCents: Centimes; cadence: string; debut: Jour; fin: Jour | null; posteId: string | null; poste: string | null;
   payeurId: string | null; payeur: string | null; membreId: string | null; membre: string | null;
 }
-export interface LectureBudget { cycle: Cycle; cycles: CyclePropose[]; postes: Poste[]; sansPoste: ChiffresPoste | null; series: Serie[]; detail: boolean }
+export interface LectureBudget { cycle: Cycle; cycles: CyclePropose[]; postes: Poste[]; sansPoste: ChiffresPoste | null; series: Serie[]; detail: boolean; plafonds: TotalPlafonds | null }
 
 export interface Mouvement {
   id: string; mouvementId: string | null; serieId: string | null; revision: number | null; libelle: string; nature: string; source: string; etat: string; retard: boolean; cycle: string; prive: boolean;
@@ -59,13 +61,16 @@ export interface ChiffresProjet {
   id: string; enveloppeCents: Centimes; nonRegleCents: Centimes; disponibleCents: Centimes; regleCents: Centimes; regleCycleCents: Centimes; reglePatrimoineCents: Centimes; regleCagnotteCents: Centimes;
   engageCents: Centimes; repartiCents: Centimes; horsLotCents: Centimes; depassementCents: Centimes; accordeCents: Centimes; demandeCents: Centimes; resteCycleCents: Centimes; restePatrimoineCents: Centimes;
   cagnotteVerseeCents: Centimes; cagnotteSoldeCents: Centimes; avancement: number | null; etapesFaites: number; etapesTotal: number; participants: number; sujetsOuverts: number;
-  joursAvantDepart: number | null; prochaineCents: Centimes | null; prochaineDate: Jour | null;
+  joursAvantDepart: number | null; prochaineCents: Centimes | null; prochaineDate: Jour | null; partConsommee: number; niveau: string;
 }
 export interface Projet {
   id: string; revision: number; titre: string; description: string | null; gabarit: string; statut: string; debut: Jour | null; fin: Jour | null; responsableId: string | null; responsable: string | null;
-  enveloppeCycleCents: Centimes; enveloppePatrimoineCents: Centimes; enveloppeCagnotteCents: Centimes; chiffres: ChiffresProjet;
+  enveloppeCycleCents: Centimes; enveloppePatrimoineCents: Centimes; enveloppeCagnotteCents: Centimes; chiffres: ChiffresProjet; statutsPossibles: string[];
 }
-export interface LectureProjets { projets: Projet[]; membres: Nomme[] }
+export interface SyntheseProjets {
+  projets: number; enveloppeCents: Centimes; regleCents: Centimes; engageCents: Centimes; nonRegleCents: Centimes; disponibleCents: Centimes; etapesTotal: number; etapesFaites: number; avancement: number | null; partConsommee: number;
+}
+export interface LectureProjets { projets: Projet[]; synthese: SyntheseProjets | null; membres: Nomme[] }
 export interface ChiffresLot { montantCents: Centimes; reserveCents: Centimes; engageCents: Centimes; regleCents: Centimes; nonRegleCents: Centimes; libreCents: Centimes; depassementCents: Centimes; clos: boolean }
 export interface Lot { id: string; revision: number; nom: string; categorie: string | null; statut: string; chiffres: ChiffresLot }
 export interface Jalon {
@@ -85,6 +90,12 @@ export interface Sujet {
   joursRestants: number | null; delaiPasse: boolean; sansVote: Nomme[]; gagnantId: string | null; exAequo: boolean; monBulletin: Choix[]; options: Option[];
 }
 export interface Choix { optionId: string; valeur: number }
+/** Un projet où ajouter une tâche ou un vote : ses lots ouverts, et si la personne y participe. */
+export interface ProjetOuvert { id: string; titre: string; participe: boolean; lots: Nomme[] }
+export type JalonDeProjet = Jalon & { projet: string; projetId: string };
+export type SujetDeProjet = Sujet & { projet: string };
+export interface LectureJalons { projets: ProjetOuvert[]; taches: JalonDeProjet[] }
+export interface LectureSujets { projets: ProjetOuvert[]; sujets: SujetDeProjet[] }
 export interface Depassement { id: string; revision: number; montantCents: Centimes; motif: string; statut: string; demandeur: string | null; decideur: string | null; decideLe: Jour | null; reponse: string | null }
 export interface LectureProjet {
   projet: Projet; participe: boolean; participants: { membreId: string; nom: string; cagnotteViseeCents: Centimes | null }[]; lots: Lot[]; jalons: Jalon[]; sujets: Sujet[]; depassements: Depassement[]; mouvements: Mouvement[];
@@ -150,6 +161,8 @@ export interface LecturesFamille {
   'CHUB.FAMILLE.PHOTOS.COMPARER': Comparaison;
   'CHUB.FAMILLE.PROJETS.LISTER': LectureProjets;
   'CHUB.FAMILLE.PROJETS.LIRE': LectureProjet;
+  'CHUB.FAMILLE.JALONS.LISTER': LectureJalons;
+  'CHUB.FAMILLE.SUJETS.LISTER': LectureSujets;
   'CHUB.FAMILLE.CLOTURE.LIRE': LectureCloture;
   'CHUB.FAMILLE.BILANS.LIRE': LectureBilans;
   'CHUB.FAMILLE.PATRIMOINE.LIRE': LecturePatrimoine;

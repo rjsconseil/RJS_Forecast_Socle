@@ -147,12 +147,13 @@ export function createVues(socle, droits, acces) {
     const postes = acces.postes(etat, ctx).sort((a, b) => a.ordre - b.ordre).map((p) => ({
       id: p.id, revision: p.revision, nom: p.nom, sens: p.sens, groupe: p.groupe, standard: p.standard, archive: p.archive, regle: p.regle, plafondCents: tout ? p.plafondCents : null,
       niveau: chiffres.get(p.id)?.niveau ?? null, chiffres: tout ? chiffres.get(p.id) ?? null : null,
+      suivi: tout ? acces.ligne(etat, 'famillePlafonds', `${cycle.cle}|${p.id}`) ?? null : null,
     }));
     const series = tout ? acces.series(etat, ctx).filter((s) => !s.arretee).sort(parDate('debut')).map((s) => ({
       id: s.id, revision: s.revision, libelle: s.libelle, sens: s.sens, montantCents: s.montantCents, cadence: s.cadence, debut: s.debut, fin: s.fin, posteId: s.posteId,
       poste: s.posteId ? acces.poste(etat, s.posteId).nom : null, payeurId: s.payeurId, payeur: nomDe(etat, s.payeurId), membreId: s.membreId, membre: nomDe(etat, s.membreId),
     })) : [];
-    return { cycle: tout ? cycle : resume(cycle), cycles: cyclesProposes(etat), postes, sansPoste: tout ? chiffres.get(null) ?? null : null, series, detail: tout };
+    return { cycle: tout ? cycle : resume(cycle), cycles: cyclesProposes(etat), postes, sansPoste: tout ? chiffres.get(null) ?? null : null, series, detail: tout, plafonds: tout ? acces.ligne(etat, 'famillePlafonds', cycle.cle) : null };
   }
 
   /** Pourquoi un poste en est là : son plafond, le cycle d'avant, et ses mouvements du plus lourd au plus léger. */

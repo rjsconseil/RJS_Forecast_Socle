@@ -63,7 +63,7 @@ const { objectifs } = await site.lire(Alice, 'PATRIMOINE.LIRE');
 const apercevoir = (code, entree) => site.dire(Alice, code, { entree });
 const LECTURES = [
   ['FOYER.LIRE'], ['MEMBRES.LIRE'], ['COCKPIT.LIRE'], ['BUDGET.LIRE'], ['POSTES.EXPLIQUER', { id: poste.Courses.id }], ['MOUVEMENTS.LISTER'], ['MOUVEMENTS.FICHE.LIRE', { id: mouvementId }],
-  ['RECAPITULATIF.LIRE'], ['PHOTOS.LISTER'], ['PHOTOS.COMPARER', { a: a.photoId, b: b.photoId }], ['PROJETS.LISTER'], ['PROJETS.LIRE', { id: projetId }], ['CLOTURE.LIRE'], ['BILANS.LIRE'], ['PATRIMOINE.LIRE'],
+  ['RECAPITULATIF.LIRE'], ['PHOTOS.LISTER'], ['PHOTOS.COMPARER', { a: a.photoId, b: b.photoId }], ['PROJETS.LISTER'], ['PROJETS.LIRE', { id: projetId }], ['JALONS.LISTER'], ['SUJETS.LISTER'], ['CLOTURE.LIRE'], ['BILANS.LIRE'], ['PATRIMOINE.LIRE'],
   ['CALENDRIER.LIRE', { debut: '2026-10-26', fin: '2026-12-06' }],
 ];
 const reponses = {};

@@ -1,0 +1,31 @@
+@let p = poste();
+@let e = effet();
+<rjs-modal [open]="true" [headed]="true" [title]="'libelle.famille.plafond.titre' | texte: { poste: p.nom }" [busy]="gestes.enCours()" (closed)="ferme.emit()">
+  <form class="fam-geste" novalidate (submit)="$event.preventDefault(); enregistrer(plafondCents())">
+    <dl class="fam-reperes">
+      <div><dt>{{ 'libelle.patrimoine.situation.regle' | texte }}</dt><dd>{{ p.chiffres?.regleCents ?? 0 | cents }}</dd></div>
+      <div><dt>{{ 'libelle.famille.plafond.a-regler' | texte }}</dt><dd>{{ p.chiffres?.engageCents ?? 0 | cents }}</dd></div>
+      <div><dt>{{ 'libelle.famille.plafond.consomme' | texte }}</dt><dd>{{ consomme() | cents }}</dd></div>
+    </dl>
+    <div class="jauge" [attr.data-niveau]="e.niveau">
+      <progress [value]="consomme()" [max]="echelle().max" aria-hidden="true"></progress>
+      <input type="range" name="curseur" [min]="echelle().pas" [max]="echelle().max" [step]="echelle().pas" [value]="plafondCents() ?? echelle().pas" (input)="glisser(+$any($event.target).value)" [attr.aria-label]="'libelle.commun.plafond-du-poste' | texte" [attr.aria-valuetext]="plafondCents() | cents" />
+      <p><span>{{ 'libelle.commun.consomme' | texte }} <b>{{ consomme() | cents }}</b></span><span>{{ 'libelle.famille.champ.plafond' | texte }} <b>{{ plafondCents() === null ? ('libelle.bpm.charts.sans-plafond' | texte) : (plafondCents() | cents) }}</b></span></p>
+    </div>
+    <div class="fam-champ"><label for="fam-plafond">{{ 'libelle.famille.plafond.par-cycle' | texte }}</label>
+      <input id="fam-plafond" name="plafond" inputmode="decimal" autocomplete="off" [value]="montant()" [attr.aria-invalid]="!lisible()" (input)="ecrire($any($event.target).value)" />
+      @if (!lisible()) { <small class="fam-faute">{{ 'libelle.famille.erreur.nombre-illisible' | texte }}</small> } @else { <small>{{ 'libelle.famille.plafond.aide' | texte }}</small> }</div>
+    @if (e.ecartCents !== null) {
+      <dl class="fam-reperes resultat" role="status" [attr.data-niveau]="e.niveau">
+        <div><dt>{{ 'libelle.commun.consomme' | texte }}</dt><dd>{{ e.part | pct }}</dd></div>
+        <div><dt>{{ (e.depasse ? 'libelle.famille.chiffre.depassement' : 'libelle.famille.plafond.reste') | texte }}</dt><dd>{{ e.ecartCents | cents }}</dd></div>
+      </dl>
+    }
+    @if (gestes.annonce()?.erreur) { <p class="fam-message" data-ton="danger" role="alert">{{ gestes.annonce()!.texte }}</p> }
+    <div class="fam-geste-actions">
+      @if (p.plafondCents !== null) { <button type="button" class="btn btn-secondary fam-retirer" [disabled]="gestes.enCours()" (click)="enregistrer(null)">{{ 'libelle.famille.plafond.retirer' | texte }}</button> }
+      <button type="button" class="btn btn-secondary" [disabled]="gestes.enCours()" (click)="ferme.emit()">{{ 'libelle.commun.annuler' | texte }}</button>
+      <button type="submit" class="btn btn-primary" [disabled]="gestes.enCours() || !lisible() || plafondCents() === null">{{ 'libelle.famille.plafond.enregistrer' | texte }}</button>
+    </div>
+  </form>
+</rjs-modal>

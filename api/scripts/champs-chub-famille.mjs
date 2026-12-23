@@ -99,5 +99,8 @@ async function projetDuScenario({ hote, creer, moi, membreId, date }) {
   await hote('POST', `/sujets/${sujetId}/apercu`, { optionIds: [optionId] });
   await creer(`/sujets/${sujetId}/cloture`, { expectedRevision: (await sujet()).revision, optionIds: [optionId], conclusion: 'Le ryokan', forcer: false, depassement: 10 });
   await creer(`/projets/${projetId}/sujets`, { titre: 'Quel jour partir ?', mode: 'approbation', dateLimite: date('18') });
+  // Les tâches et les votes de tous les projets, réunis.
+  await hote('GET', '/jalons');
+  await hote('GET', '/sujets');
   return { projetId };
 }

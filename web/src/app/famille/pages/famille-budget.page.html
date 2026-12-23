@@ -1,14 +1,16 @@
 <div class="astra-page fam-page">
   <famille-lecture [vue]="relais.vue()" (reprendre)="relais.rafraichir()" />
   @if (relais.vue().donnees; as d) {
-    <div class="fam-barre"><famille-cycles [cycles]="d.cycles" [actuel]="d.cycle.cle" /></div>
-    @if (d.detail) {
-      <dl class="fam-chiffres astra-card">
-        <div><dt>{{ 'libelle.famille.chiffre.revenus-attendus' | texte }}</dt><dd>{{ d.cycle.revenusAttendusCents | cents }}</dd></div>
-        <div><dt>{{ 'libelle.bpm.bpm-screens.depenses-du-cycle' | texte }}</dt><dd>{{ d.cycle.depensesTotalCents | cents }}</dd></div>
-        <div class="fam-chiffre-fort"><dt>{{ 'libelle.famille.chiffre.solde-prevu' | texte }}</dt><dd [attr.data-ton]="d.cycle.soldeProjeteCents < 0 ? 'danger' : 'succes'">{{ d.cycle.soldeProjeteCents | cents }}</dd></div>
-      </dl>
-    } @else {
+    <ng-template familleColonne="cycle"><famille-cycles [cycles]="d.cycles" [actuel]="d.cycle.cle" /></ng-template>
+    @if (droits().gerer) {
+      <ng-template familleColonne="actions">
+        <button type="button" class="btn btn-secondary" (click)="gestes.creerSerie(d.postes, d.cycle)">{{ 'libelle.famille.geste.ajouter-une-echeance-reguliere' | texte }}</button>
+        <button type="button" class="btn btn-secondary" (click)="gestes.creerPoste()">{{ 'libelle.famille.geste.ajouter-un-poste' | texte }}</button>
+        <a class="btn btn-secondary" [routerLink]="plafonds" [queryParams]="cycleOuvert()">{{ 'libelle.famille.budget.vers-plafonds' | texte }}</a>
+      </ng-template>
+    }
+    @if (d.detail) { <rjs-metric-tiles class="fam-tuiles" [label]="'libelle.famille.budget.chiffres' | texte" [tiles]="tuiles(d.cycle)" /> }
+    @else {
       <p class="fam-message" data-ton="info">{{ 'libelle.famille.budget.vue-synthetique' | texte }}</p>
       <dl class="fam-chiffres astra-card"><div class="fam-chiffre-fort"><dt>{{ 'libelle.famille.chiffre.solde-prevu' | texte }}</dt><dd>{{ d.cycle.soldeProjeteCents | cents }}</dd></div></dl>
     }
@@ -56,19 +58,4 @@
   }
 </div>
 
-@if (explication.vue().donnees; as e) {
-  <rjs-modal [open]="true" [headed]="true" [wide]="true" [title]="'libelle.famille.budget.explication' | texte: { poste: e.poste.nom }" (closed)="expliquer(null)">
-    <div class="fam-page fam-explication">
-      @if (e.chiffres; as c) {
-        <dl class="fam-chiffres">
-          <div><dt>{{ 'libelle.famille.champ.plafond' | texte }}</dt><dd>{{ c.plafondCents === null ? ('libelle.bpm.charts.sans-plafond' | texte) : (c.plafondCents | cents) }}</dd></div>
-          <div><dt>{{ 'libelle.famille.chiffre.total-du-poste' | texte }}</dt><dd>{{ c.totalCents | cents }}</dd></div>
-          @if (c.depassementCents > 0) { <div><dt>{{ 'libelle.famille.chiffre.depassement' | texte }}</dt><dd data-ton="danger">{{ c.depassementCents | cents }}</dd></div> }
-          @if (c.precedentCents !== null) { <div><dt>{{ 'libelle.famille.chiffre.cycle-precedent' | texte }}</dt><dd>{{ c.precedentCents | cents }}</dd></div> }
-        </dl>
-      }
-      <h3>{{ 'libelle.famille.budget.causes' | texte }}</h3>
-      <famille-mouvements [mouvements]="e.causes" />
-    </div>
-  </rjs-modal>
-}
+<famille-explication />

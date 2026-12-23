@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 import { CentsPipe, PercentPipe, ShortDatePipe } from '../../core/format';
 import { TextePipe } from '../../core/textes';
 import { BpmPageContext } from '../../platform/page-context';
+import { FamilleColonneBloc } from '../cadre/famille-colonne';
 import { FamilleComparaison } from '../composants/famille-comparaison';
 import { FamilleCycles } from '../composants/famille-cycles';
 import { FamilleAlertes, FamilleComptes, FamilleEquilibre } from '../composants/famille-listes';
@@ -15,7 +16,7 @@ import { FamilleFoyer, FamilleGestes, FamilleTextePipe, GestesEpargne, lectureDu
 @Component({
   selector: 'famille-recapitulatif-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, TextePipe, CentsPipe, PercentPipe, ShortDatePipe, FamilleTextePipe, FamilleAlertes, FamilleComparaison, FamilleComptes, FamilleCycles, FamilleEquilibre, FamilleLecture, FamilleMouvements],
+  imports: [RouterLink, TextePipe, CentsPipe, PercentPipe, ShortDatePipe, FamilleTextePipe, FamilleColonneBloc, FamilleAlertes, FamilleComparaison, FamilleComptes, FamilleCycles, FamilleEquilibre, FamilleLecture, FamilleMouvements],
   templateUrl: './famille-recapitulatif.page.html',
 })
 export class FamilleRecapitulatifPage {

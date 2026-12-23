@@ -1,0 +1,58 @@
+<div class="astra-page fam-page">
+  <famille-lecture [vue]="relais.vue()" (reprendre)="relais.rafraichir()" />
+  @if (relais.vue().donnees; as d) {
+    @let peut = peutAgir(d);
+    @if (peut) { <ng-template familleColonne="principale"><button type="button" class="btn btn-primary" (click)="gestes.creerJalon(d.projet.id, d.lots)">{{ 'libelle.famille.geste.ajouter-une-tache' | texte }}</button></ng-template> }
+    @if (d.attendus.length || (droits().gerer && d.demandes.length)) {
+      <ng-template familleColonne="priorite">
+        @for (s of d.attendus; track s.id) { <button type="button" class="fam-priorite" (click)="ouvrir('votes', s.id)"><b>{{ s.titre }}</b><small>{{ 'libelle.famille.cockpit.vote-attendu' | texte }}</small></button> }
+        @if (droits().gerer) { @for (x of d.demandes; track x.id) { <button type="button" class="fam-priorite" (click)="ouvrir('finances')"><b>{{ x.motif }}</b><small>{{ 'libelle.famille.projet.demande-de' | texte: { nom: x.demandeur ?? '' } }}</small></button> } }
+      </ng-template>
+    }
+    @if (peut || droits().gerer) {
+      <ng-template familleColonne="actions">
+        @if (droits().gerer && d.actif) { <button type="button" class="btn btn-secondary" (click)="depenser(d)">{{ 'libelle.famille.geste.ajouter-une-depense' | texte }}</button> }
+        @if (peut) { <button type="button" class="btn btn-secondary" (click)="decisions.ouvrirSujet(d.projet.id, d.lots)">{{ 'libelle.famille.geste.ouvrir-un-vote' | texte }}</button> }
+        @if (droits().gerer) {
+          @if (d.actif) { <button type="button" class="btn btn-secondary" (click)="gestes.creerLot(d.projet.id)">{{ 'libelle.famille.geste.ajouter-un-lot' | texte }}</button> }
+          <button type="button" class="btn btn-secondary" (click)="gestes.modifier(d)">{{ 'libelle.projets.fiche.modifier-le-projet' | texte }}</button>
+          <button type="button" class="btn btn-secondary" (click)="gestes.statuer(d.projet)">{{ 'libelle.famille.geste.changer-le-statut' | texte }}</button>
+        }
+        @if (d.actif && droits().contribuer) { <button type="button" class="btn btn-secondary" (click)="gestes.demanderDepassement(d.projet.id)">{{ 'libelle.famille.geste.demander-un-depassement' | texte }}</button> }
+      </ng-template>
+    }
+
+    <famille-projet-entete [vue]="d" />
+    <div class="fam-onglets" role="tablist" [attr.aria-label]="'libelle.famille.projet.onglets' | texte">
+      @for (o of onglets; track o.cle) { <button type="button" role="tab" [id]="'fam-onglet-' + o.cle" [attr.aria-selected]="onglet() === o.cle" aria-controls="fam-panneau" (click)="ouvrir(o.cle)">{{ o.label | texte }}
+        @if (o.cle === 'votes' && d.votes.ouverts.length) { <span class="fam-compte">{{ d.votes.ouverts.length }}</span> }
+        @if (o.cle === 'taches' && d.jalons.length) { <span class="fam-compte">{{ d.jalons.length }}</span> }</button> }
+    </div>
+    <div id="fam-panneau" class="fam-page" role="tabpanel" [attr.aria-labelledby]="'fam-onglet-' + onglet()">
+      @switch (onglet()) {
+        @case ('votes') {
+          <div class="astra-card-head fam-barre">
+            <p class="fam-note">{{ 'libelle.famille.vote.aide' | texte }}</p>
+            @if (peut) { <button type="button" class="btn btn-primary" (click)="decisions.ouvrirSujet(d.projet.id, d.lots)">{{ 'libelle.famille.geste.ouvrir-un-vote' | texte }}</button> }
+          </div>
+          @for (s of d.votes.ouverts; track s.id) { <famille-sujet [sujet]="s" [lots]="d.lots" [participe]="d.participe" [vise]="vise() === s.id" /> }
+          @empty { <p class="fam-vide astra-card">{{ 'libelle.famille.vide.aucun-vote-ouvert' | texte }}</p> }
+          @if (d.votes.clos.length) { <h2>{{ 'libelle.famille.vote.decisions-prises' | texte }}</h2> @for (s of d.votes.clos; track s.id) { <famille-sujet [sujet]="s" [lots]="d.lots" [participe]="d.participe" [vise]="vise() === s.id" /> } }
+        }
+        @case ('programme') { <famille-projet-programme [vue]="d" /> }
+        @case ('finances') { <famille-projet-finances [vue]="d" (depense)="depenser(d, $event)" /> }
+        @default {
+          <section class="astra-card" aria-labelledby="fam-taches-titre">
+            <h2 id="fam-taches-titre">{{ 'libelle.navigation.ecrans.taches-du-projet' | texte }}</h2>
+            @if (peut) { <famille-tache-rapide [projets]="[d.projet]" /> }
+            @if (d.jalons.length) {
+              <famille-statuts titre="libelle.navigation.ecrans.taches-par-statut" liste="familleStatutJalon" [colonnes]="d.colonnes" [possibles]="possibles()" (deplace)="gestes.avancerJalon($event.objet, $event.statut)">
+                <ng-template let-x><famille-tache-carte [tache]="x" [lots]="d.lots" /></ng-template>
+              </famille-statuts>
+            } @else { <p class="fam-vide">{{ 'libelle.famille.taches.vide' | texte }}</p> }
+          </section>
+        }
+      }
+    </div>
+  }
+</div>

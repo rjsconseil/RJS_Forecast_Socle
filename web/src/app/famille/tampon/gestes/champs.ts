@@ -4,6 +4,9 @@ import type { ValeurDeListe } from '../famille-modeles';
 
 export const champ = (cle: string, type: TypeDeChamp, label: string, options: Partial<Champ> = {}): Champ => ({ cle, type, label, ...options });
 
+/** Range des champs dans une même étape de la fenêtre. */
+export const enEtape = (etape: string, champs: readonly Champ[]): Champ[] => champs.map((c) => ({ ...c, etape }));
+
 /** Un montant connu, remis dans un champ de saisie : centimes → « 12,5 ». */
 export const enSaisie = (montantCents: number | null | undefined): string => (montantCents === null || montantCents === undefined ? '' : String(montantCents / 100).replace('.', ','));
 export const enTexte = (valeur: string | number | null | undefined): string => (valeur === null || valeur === undefined ? '' : String(valeur));

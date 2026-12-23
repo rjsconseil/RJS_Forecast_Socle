@@ -61,7 +61,9 @@ ajoute que ses options (qui paie, clé de répartition, privé, cagnotte).
 | `PROC_MB_partage_postes` | Prévu, engagé, réglé, plafond, marge par cycle et par poste |
 | `PROC_MB_partage_membres` | Attendu, versé, payé, écart par cycle et par membre |
 | `PROC_MB_partage_equilibre` | Qui doit combien, et à qui |
-| `PROC_FB_projets`, `PROC_FB_lots` | Les trois soldes d'un projet et ceux de chaque lot |
+| `PROC_FB_projets`, `PROC_FB_lots` | Les trois soldes d'un projet, sa part consommée et son niveau ; ceux de chaque lot |
+| `PROC_FB_synthese` | Les projets ouverts pris ensemble : enveloppes, réglé, reste, avancement |
+| `PROC_FB_plafonds` | Par cycle : suivi de chaque poste plafonné, et total |
 | `PROC_FB_sujets`, `PROC_FB_options` | Participation, quorum, scores, rang, option retenue |
 | `PROC_FB_attentes` | Votes et avis attendus de chaque membre |
 | `PROC_PT_partage_epargne`, `PROC_PT_partage_objectifs` | Épargne à la fin de chaque cycle, progression et effort mensuel des objectifs |
@@ -76,8 +78,8 @@ ajoute que ses options (qui paie, clé de répartition, privé, cagnotte).
 | Budget | `BUDGET.LIRE`, `POSTES.EXPLIQUER` | `POSTES.CREER`, `POSTES.MODIFIER`, `SERIES.CREER`, `SERIES.MODIFIER`, `SERIES.ARRETER` |
 | Mouvements | `MOUVEMENTS.LISTER`, `MOUVEMENTS.FICHE.LIRE` | `MOUVEMENTS.APERCEVOIR`, `MOUVEMENTS.CREER`, `.MODIFIER`, `.REGLER`, `.ANNULER_REGLEMENT`, `.ECARTER`, `.RETABLIR`, `.JOINDRE` |
 | Récapitulatif | `RECAPITULATIF.LIRE`, `PHOTOS.LISTER`, `PHOTOS.COMPARER` | `PHOTOS.PRENDRE`, `RECAPITULATIF.EXPORTER_HTML`, `.EXPORTER_MARKDOWN`, `.EXPORTER_CSV` |
-| Projets | `PROJETS.LISTER`, `PROJETS.LIRE` | `PROJETS.CREER`, `.MODIFIER`, `.STATUER`, `LOTS.CREER`, `LOTS.MODIFIER`, `JALONS.CREER`, `JALONS.MODIFIER`, `DEPASSEMENTS.DEMANDER`, `DEPASSEMENTS.DECIDER` |
-| Décisions | (dans `PROJETS.LIRE`) | `SUJETS.CREER`, `SUJETS.MODIFIER`, `SUJETS.RELANCER`, `SUJETS.APERCEVOIR`, `SUJETS.CLORE`, `OPTIONS.PROPOSER`, `OPTIONS.MODIFIER`, `AVIS.DONNER`, `VOTES.EXPRIMER` |
+| Projets | `PROJETS.LISTER`, `PROJETS.LIRE`, `JALONS.LISTER` (tâches de tous les projets) | `PROJETS.CREER`, `.MODIFIER`, `.STATUER`, `LOTS.CREER`, `LOTS.MODIFIER`, `JALONS.CREER`, `JALONS.MODIFIER`, `DEPASSEMENTS.DEMANDER`, `DEPASSEMENTS.DECIDER` |
+| Décisions | `SUJETS.LISTER` (votes de tous les projets) | `SUJETS.CREER`, `SUJETS.MODIFIER`, `SUJETS.RELANCER`, `SUJETS.APERCEVOIR`, `SUJETS.CLORE`, `OPTIONS.PROPOSER`, `OPTIONS.MODIFIER`, `AVIS.DONNER`, `VOTES.EXPRIMER` |
 | Cycles | `CLOTURE.LIRE`, `BILANS.LIRE` | `CLOTURE.VALIDER` |
 | Patrimoine | `PATRIMOINE.LIRE` | `PATRIMOINE.MOUVEMENTER`, `PATRIMOINE.SIMULER`, `OBJECTIFS.CREER`, `OBJECTIFS.MODIFIER` |
 | Calendrier | `CALENDRIER.LIRE` | |
@@ -96,8 +98,14 @@ ajoute que ses options (qui paie, clé de répartition, privé, cagnotte).
 
 Un relais par écran, dans `web/src/app/famille/tampon/`. Les composants ne reçoivent que des données prêtes à afficher.
 
-`/famille` cockpit · `membres` · `budget` · `mouvements` · `recapitulatif` · `projets` · `projets/:id` (Finances, Idées et
-votes, Programme) · `cloture` · `bilans` · `patrimoine` · `objectifs` · `calendrier` · `reglages`
+`/famille` accueil · `membres` · `budget` · `plafonds` · `mouvements` · `recapitulatif` · `projets` (cartes par statut) ·
+`projets/:id` (Tâches, Finances, Avis et votes, Programme) · `taches` · `votes` · `cloture` · `bilans` · `patrimoine` ·
+`objectifs` · `calendrier` · `reglages`
+
+Les pages suivent le modèle de BPM-Astra : bandeau, onglets, tuiles de chiffres, cartes, et à droite une colonne d'outils
+(priorité du moment, actions, filtres, créer, aller vers). Les composants restent ceux de l'application ou de `shared/` :
+Budget Famille n'importe rien de BPM-Astra. Les cartes de projet et de tâche se glissent d'un statut à l'autre ; chaque
+carte propose aussi le changement par un menu, au clavier et au doigt.
 
 ## 3. Lots de livraison
 
@@ -109,6 +117,7 @@ votes, Programme) · `cloture` · `bilans` · `patrimoine` · `objectifs` · `ca
 6. **Mise en service** : fusion, sauvegarde et mise à jour du Mac, interface de démarrage sur Budget Famille.
 
 7. **Version 1.3** : budget et patrimoine du foyer confiés aux middlewares, copies supprimées, données reprises.
+8. **Interface au modèle de BPM-Astra** : toutes les pages refaites, plafonds, tâches et votes sur leur propre page.
 
 Les lots 2 à 5 forment une seconde PR : une application N3 suit la non-régression complète du mode socle.
 
@@ -119,8 +128,8 @@ Les lots 2 à 5 forment une seconde PR : une application N3 suit la non-régress
 | 1 | Identité et préfixe SQL | `famille`, « Budget Famille », porte `/famille`, préfixe `FB_` (section technique dans `shared/sections.json`) |
 | 2 | Dépendances du socle | Middlewares Budget et Patrimoine (N2). Comptes, périodes et occurrences du moteur (M6), instantanés (M7), aperçu par écriture annulée. Aucune lecture ni écriture dans BPM |
 | 3 | Schéma, états, gardes | 12 tables, listes d'états dans `shared/produit/etats-famille.mjs`, liens composites vérifiés en base |
-| 4 | Calculs et lectures | 8 procédures `PROC_FB_*`, 8 lectures des middlewares, chiffres nommés dans `api/src/produit/calculs/famille.mjs` et `partage.mjs` |
-| 5 | Catalogue CHUB | 62 demandes `CHUB.FAMILLE.*`, contrats et champs générés |
+| 4 | Calculs et lectures | 10 procédures `PROC_FB_*`, 8 lectures des middlewares, chiffres nommés dans `api/src/produit/calculs/famille.mjs` et `partage.mjs` |
+| 5 | Catalogue CHUB | 64 demandes `CHUB.FAMILLE.*`, contrats et champs générés |
 | 6 | Cibles et interfaces | Interface n° 3 `famille`, à côté de BPM-Astra (1) et de Mon projet de vie (2) |
 | 7 | Réglages, droits et textes | Quatre rôles, réglages dans l'application, textes dans `api/src/produit/textes/contenus/famille/` |
 | 8 | Activation et retrait | Paramètre `chub.interfaceActive` : 3 ouvre Budget Famille au lancement, 1 ou 2 revient à l'interface d'avant. Aucune donnée n'est touchée |
@@ -153,3 +162,4 @@ Les lots 2 à 5 forment une seconde PR : une application N3 suit la non-régress
 | Écrans et gestes | `web/src/app/famille/*.spec.ts` |
 | Mise à jour sans effet sur l'existant, durées | [relevés SQL](../releves/v1-2-budget-famille-2026-12-23.md) |
 | Même résultat qu'en 1.2.0 après le passage aux middlewares | [relevés 1.3](../releves/v1-3-budget-patrimoine-partages-2026-12-23.md), `api/test/budget-partage.test.mjs`, `api/test/migration-budget-partage.test.mjs` |
+| Mêmes chiffres après la refonte des pages | [relevés de l'interface](../releves/famille-interface-2026-12-23.md) |

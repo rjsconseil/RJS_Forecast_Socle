@@ -8,6 +8,8 @@ export interface FamillePage {
   /** Adresse sous /famille ('' : l'accueil). */
   slug: string;
   label: string;
+  /** Pictogramme de l'onglet, pris dans le jeu commun de la présentation. */
+  icone: string;
   /** Phrase d'aide, sous le titre de la page. */
   aide: string;
   ecran: FamilleEcran;
@@ -22,6 +24,8 @@ export interface FamilleRubrique {
   label: string;
   role: string;
   /** Teinte de la rubrique, prise dans le jeu commun de la présentation. */
+  /** La même partie, telle que le cadre et la colonne de droite la nomment (`data-part`, `data-to`). */
+  partie: 'quotidien' | 'budget' | 'projets' | 'patrimoine';
   teinte: 'astra-quotidien' | 'astra-budget' | 'astra-projets' | 'astra-patrimoine';
   pages: readonly FamillePage[];
   fiches?: readonly FamilleFiche[];

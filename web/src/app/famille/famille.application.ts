@@ -32,7 +32,7 @@ function quickActions({ tone, connected }: ApplicationActionContext): QuickLink[
 
 /** Les cibles neutres de l'API, dans les pages de Budget Famille. */
 const PAGE_DE_LA_CIBLE: Record<SemanticPage, string> = {
-  home: '', mouvements: 'mouvements', echeances: 'mouvements', calendrier: 'calendrier', projets: 'projets', financement: 'projets', taches: 'projets', budget: 'budget', plafonds: 'budget',
+  home: '', mouvements: 'mouvements', echeances: 'mouvements', calendrier: 'calendrier', projets: 'projets', financement: 'projets', taches: 'taches', budget: 'budget', plafonds: 'plafonds',
   patrimoine: 'patrimoine', objectif: 'objectifs', 'echeances-objectifs': 'objectifs', cloture: 'cloture', 'cloture-reglages': 'reglages', bilans: 'bilans',
   meteo: '', 'meteo-projet-de-vie': '', 'meteo-gestion-de-projet': '', 'meteo-patrimoine': '',
 };
@@ -45,7 +45,8 @@ export function resolveFamilleTarget(target: SemanticTarget): ResolvedTarget | n
     case 'center': return { link: familleUrl('budget'), query: { poste: target.id } };
     case 'goal': return { link: familleUrl('objectifs') };
     case 'core-project': return { link: familleProjetUrl(target.id) };
-    case 'decisions': case 'core-tasks': return { link: familleUrl('projets') };
+    case 'decisions': return { link: familleUrl('votes') };
+    case 'core-tasks': return { link: familleUrl('taches') };
   }
 }
 
