@@ -129,7 +129,7 @@ interface **mélange** librement les sections dans ses écrans.
 
 ### Le cycle, la clôture, le patrimoine
 
-- **Périodes** : clé `AAAA-MM` et identifiant lisible `MMMAA_NNNNN` (`api/src/modules/bpm/cycle-ids.mjs`, table
+- **Périodes** : clé `AAAA-MM` et identifiant lisible `MMMAA_NNNNN` (`api/src/modules/budget/cycles.mjs`, table
   `CL_cycles`). Avant la première clôture, une reconfiguration renumérote les cycles enregistrés dans la même transaction
   (l’unicité `CL_cycles_link_period_uniq` est `DEFERRABLE INITIALLY DEFERRED` pour le permettre) ; après la première
   clôture, jour d’ancrage, date de début et identifiants sont figés.

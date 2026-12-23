@@ -37,14 +37,17 @@ Tenues par les middlewares, lignes `shared` :
 
 | Notion du foyer | Table | Middleware |
 |---|---|---|
-| Foyer : ancrage, clé, argent de poche | `MB_budgets` | Budget |
+| Foyer : clé, argent de poche | `MB_budgets` | Budget |
+| Cadre des cycles : jour d'ancrage, démarrage | `M_cycle_links` | Budget |
 | Membre : nom, revenu, compte, invitation | `MB_budget_participants` | Budget |
-| Poste, part de chacun | `MB_cost_centers`, `MB_budget_shares` | Budget |
+| Poste, plafond, part de chacun | `MB_cost_centers`, `M_budget_caps`, `MB_budget_shares` | Budget |
 | Série, mouvement, note ou lien | `MB_recurrences`, `MQ_operations`, `MB_operation_attachments` | Budget |
-| Cycle clos, dû de chacun | `MB_budget_closures`, `MB_budget_closure_dues` | Budget |
+| Cycle clos, dû de chacun | `M_closures`, `MB_budget_closure_dues` | Budget |
 | Épargne, écriture, objectif | `PT_patrimoines`, `PT_capitalizations`, `PT_life_goals` | Patrimoine |
 
 Un paiement est écrit une seule fois, dans `MQ_operations`. Lots, postes, membres, projets et patrimoine le lisent.
+Les gestes (saisir, régler, écarter, plafonner, clore…) sont ceux du module Budget, les mêmes que pour BPM : le foyer n'y
+ajoute que ses options (qui paie, clé de répartition, privé, cagnotte).
 
 ### Procédures
 
