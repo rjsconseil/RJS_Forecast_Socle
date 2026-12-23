@@ -117,6 +117,22 @@ describe('page Clôture du cycle', () => {
     expect(button('Afficher les 8 points clos')).toBeUndefined();
   });
 
+  it('points ouverts : les cinq premiers de l’étape, puis tous à la demande', async () => {
+    const noms = () => texts('.closing-step .closing-item strong');
+    await open(journey({ points: Array.from({ length: 9 }, (_, i) => point(`p${i}`, `Achat ${i}`)) }));
+    expect(noms()).toEqual(['Achat 0', 'Achat 1', 'Achat 2', 'Achat 3', 'Achat 4']);
+    button('Afficher les 9 points ouverts').click();
+    await settle();
+    expect(noms().length).toBe(9);
+    expect(button('Afficher les 9 points ouverts')).toBeUndefined();
+  });
+
+  it('points ouverts : un seul point de plus que la limite est montré, sans bouton', async () => {
+    await open(journey({ points: Array.from({ length: 6 }, (_, i) => point(`p${i}`, `Achat ${i}`)) }));
+    expect(texts('.closing-step .closing-item strong').length).toBe(6);
+    expect(dom().querySelector('.closing-steps .closing-more')).toBeNull();
+  });
+
   it('cycle en cours : pas d’action de clôture, chaque point se règle en fenêtre ou là où il se traite', async () => {
     await open(journey({
       phase: 'running', percent: 52, done: 12, total: 23, canClose: false, closing: null,

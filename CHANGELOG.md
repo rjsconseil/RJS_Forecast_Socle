@@ -3,6 +3,19 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est
 [la Bible du socle](docs/socle/README.md).
 
+## Version 1.1.0 — 23 décembre 2026
+
+- La Bible est comparée au code jusque dans ses explications : les champs que chaque fiche du Tome 0 dit recevoir, et les noms de procédures, de tables et de champs cités dans les tomes. `npm run bible:chiffres` le vérifie à chaque PR.
+- Ce contrôle a trouvé 36 fiches qui décrivaient mal la réponse (champs renommés, déplacés ou jamais rendus) et une vingtaine de noms disparus. Tous sont corrigés.
+- [Ce que la version 1.1 apporte](docs/VERSION-1.1.md).
+
+## Socle — Modules plus libres, Clôture sur téléphone, tests du site — 23 décembre 2026
+
+- Une nouvelle application de niveau 3 se déclare à un seul endroit : la carte de l'architecture, le menu de Réglages, les fiches d'interface et les préfixes de liens suivent la déclaration. `controle:chub` compte les routes de chaque application, sans cas particulier pour BPM. Un test inscrit une application fictive de bout en bout (Tome 8, § 1.3).
+- Clôture sur téléphone : chaque groupe montre d'abord 5 points ouverts, puis « Afficher les N points ouverts ». Les cartes tiennent dans la largeur ; sur un profil à 20 points en retard, la page passe de 9 019 à 5 820 pixels.
+- Zone tampon : les deux derniers relais qui géraient leur attente et leurs erreurs à la main (fiche d'échéance, budget type) passent par les fabriques communes. Nouvelle fabrique `creerEcritureParLigne` pour un tableau dont chaque ligne s'enregistre seule.
+- Tests du site : coquille et raccourcis, cadre de Mon projet de vie, palette, onglets de page, tableau des tâches, formulaire de projet, éditeur de formule. 771 tests, 85 % des lignes couvertes (79 % avant) ; les planchers de la CI montent à 84 % des lignes et 72 % des branches.
+
 ## Socle — Travail de la nuit et plusieurs fenêtres à la fois — 23 décembre 2026
 
 - `npm run nuit` : sauvegarde la base, la restaure dans une base jetable, compare toutes les tables, refait tous les calculs gardés, passe les contrôles d'intégrité de tous les profils sur la copie, puis prépare les calculs du jour. Il garde ses 30 dernières sauvegardes et ne touche à aucune autre.

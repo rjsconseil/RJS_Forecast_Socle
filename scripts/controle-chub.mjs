@@ -21,7 +21,7 @@ import { CHUB_ROUTES_HTTP } from '../api/src/moteur/m_services/m_http.mjs';
 import { SOCLE_MODULES } from '../api/src/modules/index.mjs';
 import { CHUB_CATALOGUE } from '../api/src/produit/chub-catalogue.mjs';
 import { CHUB_INTERFACES, CHUB_STANDARD_INTERFACE_ID } from '../api/src/produit/chub-interfaces.mjs';
-import { construireContratsTs } from './generer-contrats-chub.mjs';
+import { construireContratsTs, construireNaturesTs } from './generer-contrats-chub.mjs';
 
 const ROOT = resolve(import.meta.dirname, '..');
 const VERIFIER = process.argv.includes('--verifier');
@@ -88,7 +88,9 @@ export function scannerCodeFrontChub(fichiers) {
   return violations;
 }
 
-export async function auditerChub() {
+/** @param {{ modules?: any[], catalogue?: readonly any[] }} [options] modules et catalogue à contrôler (essai d'une application de plus) */
+/** `modules` et `catalogue` : ceux du site ; un test y ajoute une application d'essai. */
+export async function auditerChub({ modules = SOCLE_MODULES, catalogue = CHUB_CATALOGUE } = {}) {
   const anomalies = [];
 
   // 1. Cohérence du référentiel statique CHUB_INTERFACES (table M_interfaces).
@@ -118,32 +120,32 @@ export async function auditerChub() {
   }
 
   // 2. Porte #1 : Bijection 100 % entre CHUB_CATALOGUE et l'intégralité des routes de tous les modules + routes spéciales HTTP.
-  const socle = await createSocle({ modules: SOCLE_MODULES, sansBase: true });
-  let bpmRoutesCount = 0;
+  const socle = await createSocle({ modules, sansBase: true });
+  /** Routes de chaque application (module de niveau 3) : leurs demandes portent l'identifiant du module en `acteur`. */
+  const routesParApplication = new Map();
   let moduleRoutesCount = 0;
   const httpRoutesCount = CHUB_ROUTES_HTTP.length;
   try {
     const allTargets = new Map();
-    const bpmRoutes = new Set();
     for (const m of socle.registry.modules.values()) {
+      if (m.level === 3) routesParApplication.set(m.id, new Set());
       for (const [method, path] of socle.routesOf(m)) {
         const key = `${method} ${path}`;
         allTargets.set(key, m.id);
         moduleRoutesCount += 1;
-        if (m.id === 'bpm') bpmRoutes.add(key);
+        routesParApplication.get(m.id)?.add(key);
       }
     }
     for (const r of CHUB_ROUTES_HTTP) {
       allTargets.set(`${r.method} ${r.pattern}`, r.module);
     }
-    bpmRoutesCount = bpmRoutes.size;
 
     const seenDemandes = new Set();
     const coveredTargets = new Set();
     const nonFixedRoutes = new Set();
-    const catalogBpm = new Set();
+    const demandesParApplication = new Map([...routesParApplication.keys()].map((id) => [id, new Set()]));
 
-    for (const entry of CHUB_CATALOGUE) {
+    for (const entry of catalogue) {
       if (seenDemandes.has(entry.demande)) {
         anomalies.push(`CHUB_CATALOGUE : demande dupliquée (${entry.demande}).`);
       }
@@ -166,10 +168,9 @@ export async function auditerChub() {
         }
         nonFixedRoutes.add(key);
       }
-      if (entry.acteur === 'bpm') {
-        if (catalogBpm.has(key)) anomalies.push(`CHUB_CATALOGUE : route BPM doublonnée (${key}).`);
-        catalogBpm.add(key);
-      }
+      const demandees = demandesParApplication.get(entry.acteur);
+      if (demandees?.has(key)) anomalies.push(`CHUB_CATALOGUE : route de l'application ${entry.acteur} doublonnée (${key}).`);
+      demandees?.add(key);
     }
 
     for (const [key, mod] of allTargets) {
@@ -177,11 +178,10 @@ export async function auditerChub() {
         anomalies.push(`CHUB_CATALOGUE : route non couverte [${mod}] (${key}).`);
       }
     }
-    for (const key of bpmRoutes) {
-      if (!catalogBpm.has(key)) anomalies.push(`CHUB_CATALOGUE : route BPM N3 non couverte (${key}).`);
-    }
-    for (const key of catalogBpm) {
-      if (!bpmRoutes.has(key)) anomalies.push(`CHUB_CATALOGUE : entrée BPM orpheline (${key}).`);
+    for (const [id, routes] of routesParApplication) {
+      const demandees = demandesParApplication.get(id);
+      for (const key of routes) if (!demandees.has(key)) anomalies.push(`CHUB_CATALOGUE : route de l'application ${id} non couverte (${key}).`);
+      for (const key of demandees) if (!routes.has(key)) anomalies.push(`CHUB_CATALOGUE : demande de l'application ${id} sans route (${key}).`);
     }
   } finally {
     await socle.close();
@@ -213,9 +213,13 @@ export async function auditerChub() {
     anomalies.push('Contrats CHUB : web/src/app/chub/chub-contrats.gen.ts est désynchronisé (relancer npm run chub:contrats).');
   }
 
+  if (readFileSync(join(ROOT, 'web/src/app/platform/natures.gen.ts'), 'utf8') !== construireNaturesTs()) {
+    anomalies.push('Natures : web/src/app/platform/natures.gen.ts est désynchronisé (relancer npm run chub:contrats).');
+  }
+
   // 4 bis. Chaque demande a sa description (champs envoyés et reçus), et aucune description n'est orpheline.
   const decrites = new Set(Object.keys(JSON.parse(readFileSync(join(ROOT, 'api/test/contrat/champs-chub.json'), 'utf8'))));
-  for (const e of CHUB_CATALOGUE) {
+  for (const e of catalogue) {
     if (!decrites.delete(e.demande)) anomalies.push(`Champs CHUB : ${e.demande} n'est pas décrite dans api/test/contrat/champs-chub.json (npm run contrat -- --maj).`);
   }
   for (const demande of decrites) anomalies.push(`Champs CHUB : ${demande} est décrite mais n'est plus au catalogue.`);
@@ -229,10 +233,10 @@ export async function auditerChub() {
 
   return {
     interfaces: CHUB_INTERFACES.length,
-    catalogue: CHUB_CATALOGUE.length,
+    catalogue: catalogue.length,
     moduleRoutes: moduleRoutesCount,
     httpRoutes: httpRoutesCount,
-    bpmRoutes: bpmRoutesCount,
+    routesParApplication: Object.fromEntries([...routesParApplication].map(([id, routes]) => [id, routes.size])),
     fichiersNeutres: neutralFiles.length,
     fichiersFrontScannes: frontFiles.length,
     anomalies,
@@ -242,7 +246,7 @@ export async function auditerChub() {
 if (import.meta.url === `file://${process.argv[1]}`) {
   const bilan = await auditerChub();
   console.log(
-    `Contrôle CHUB : ${bilan.interfaces} interfaces (id 1..${bilan.interfaces}), ${bilan.catalogue} demandes catalogue (${bilan.moduleRoutes} routes modules N0–N3 + ${bilan.httpRoutes} routes HTTP spéciales = 100 % couverts, dont ${bilan.bpmRoutes} BPM N3), ${bilan.fichiersNeutres} fichiers neutres, ${bilan.fichiersFrontScannes} fichiers front scannés (Porte #2), ${bilan.anomalies.length} anomalie(s).`,
+    `Contrôle CHUB : ${bilan.interfaces} interfaces (id 1..${bilan.interfaces}), ${bilan.catalogue} demandes catalogue (${bilan.moduleRoutes} routes modules N0–N3 + ${bilan.httpRoutes} routes HTTP spéciales = 100 % couverts, dont ${Object.entries(bilan.routesParApplication).map(([id, n]) => `${n} pour l'application ${id}`).join(', ')}), ${bilan.fichiersNeutres} fichiers neutres, ${bilan.fichiersFrontScannes} fichiers front scannés (Porte #2), ${bilan.anomalies.length} anomalie(s).`,
   );
   if (bilan.anomalies.length) {
     for (const a of bilan.anomalies) console.error(`  - ${a}`);

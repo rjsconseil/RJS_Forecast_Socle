@@ -73,7 +73,7 @@ export function checkTone(c: Pick<ClosingCheck, 'level' | 'state'>): AlertTone {
               </div>
             }
             @if (c.items.length) {
-              <details class="rs-items" [open]="c.level === 'blocking'">
+              <details class="rs-items" [open]="c.level === 'blocking' && c.items.length <= 5">
                 <summary>{{ plural(c.items.length + (c.more ?? 0), 'élément à corriger', 'éléments à corriger') }}</summary>
                 <ul>
                   @for (it of c.items; track it.id) {

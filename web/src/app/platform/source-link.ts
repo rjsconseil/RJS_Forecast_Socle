@@ -5,15 +5,9 @@
  */
 import type { SourceLink, SourceRef } from './application';
 import { APPLICATIONS } from './applications';
+import { KIND_OF_PREFIX } from './natures.gen';
 
-/** Natures d'objet, par préfixe d'ID (les mêmes que le registre de l'API). */
-export const KIND_OF_PREFIX: Record<string, string> = {
-  prj: 'coreProject', tsk: 'task', ovr: 'projectOverrun', dmt: 'taskBudgetRequest',
-  env: 'envelope', fno: 'envelopeOverrun', fnr: 'envelopeRequest', fnx: 'envelopeReturn',
-  op: 'operation', rec: 'recurrence', bud: 'budget', bcap: 'budgetCap', cc: 'costCenter',
-  pat: 'patrimoine', cap: 'capitalization', obj: 'lifeGoal',
-  clo: 'closure', clcp: 'closureCap', clpr: 'closureProject', cldc: 'closingDecision', cyc: 'cycleLink', bpm: 'bpmComposition',
-};
+export { KIND_OF_PREFIX };
 
 /** Nature d'un objet d'après son ID (`prj_…` → coreProject) ; null si le préfixe est inconnu. */
 export const kindOfId = (id: string | null | undefined): string | null => (id ? KIND_OF_PREFIX[id.split('_')[0]] ?? null : null);

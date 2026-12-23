@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { REGLES, comparerLesChiffres, comparerLesInventaires, documentsDeLaBible, verifierLesDemandesCitees, verifierLesFichiersCites } from '../../scripts/chiffres-bible.mjs';
+import { champsEcrits, verifierLesNomsCites, verifierLesSorties } from '../../scripts/exactitude-bible.mjs';
 
 const doc = (texte, fichier = 'docs/socle/Tome0-ESSAI.md') => [{ fichier, texte }];
 const regle = (fait, premiers) => REGLES.filter((r) => r.fait === fait).slice(0, premiers);
@@ -46,4 +47,26 @@ test('les onze tomes et les deux manuels sont contrôlés', () => {
   const fichiers = documentsDeLaBible().map((d) => d.fichier);
   assert.equal(fichiers.filter((f) => /\/Tome\d+-/.test(f)).length, 11);
   assert.ok(fichiers.includes('docs/socle/MOTEUR-M-EXT.md') && fichiers.includes('docs/socle/MANUEL-TECHNIQUE-MOTEUR.md'));
+});
+
+test('la forme d’une réponse se lit avec ses sous-champs, ses champs facultatifs et ses remarques', () => {
+  assert.deepEqual(champsEcrits(" total: number, rows: Array<{ id, 'nom-long'? }>, lock (porte { x }), etat: 'a' | 'b', ... ").map((c) => c.nom + (c.facultatif ? '?' : '')),
+    ['total', 'rows', 'rows.id', 'rows.nom-long?', 'lock', 'etat']);
+});
+
+test('une fiche qui annonce un champ que la demande ne rend pas est signalée', () => {
+  const contrat = { 'CHUB.ESSAI.LIRE': { sortie: { rows: 'liste', 'rows[]': 'objet', 'rows[].id': 'texte', vides: 'liste', total: 'nombre' } } };
+  const fiche = (forme) => doc(`### 1.1 \`CHUB.ESSAI.LIRE\`\n- **Sortie (\`donnees\`)** : \`${forme}\`.`);
+  const connu = (mot) => mot === 'reason';
+  assert.deepEqual(verifierLesSorties(fiche('{ rows: Array<{ id }>, total }'), contrat, connu), { fiches: 1, ecarts: [] });
+  assert.deepEqual(verifierLesSorties(fiche('{ items[], rows: Array<{ ref }> }'), contrat, connu).ecarts, [
+    'docs/socle/Tome0-ESSAI.md:2 CHUB.ESSAI.LIRE ne rend pas « items »', 'docs/socle/Tome0-ESSAI.md:2 CHUB.ESSAI.LIRE ne rend pas « rows.ref »']);
+  // Le relevé ne voit pas l'intérieur d'une liste vide ni un champ facultatif : leur nom doit au moins exister dans le code.
+  assert.deepEqual(verifierLesSorties(fiche('{ vides: Array<{ reason, motif }>, reason? }'), contrat, connu).ecarts, ['docs/socle/Tome0-ESSAI.md:2 CHUB.ESSAI.LIRE ne rend pas « vides.motif »']);
+});
+
+test('un nom de la base ou du code cité doit exister ; un modèle ou une phrase « supprimé » passe', () => {
+  const texte = '`PROC_MB_echeances` et `M_versions`.\n`liveValue`, `PROC_MB_*`, `<SEC>_res_*`.\n`M_resultats` a été supprimé.';
+  assert.deepEqual(verifierLesNomsCites(doc(texte), (mot) => mot === 'M_versions'), [
+    'docs/socle/Tome0-ESSAI.md:1 cite PROC_MB_echeances, absent du code', 'docs/socle/Tome0-ESSAI.md:2 cite liveValue, absent du code']);
 });

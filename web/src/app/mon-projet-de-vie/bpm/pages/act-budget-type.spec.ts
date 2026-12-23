@@ -26,7 +26,7 @@ describe('budget récurrent · suppression d’une ligne', () => {
   async function create() {
     const fixture = TestBed.createComponent(BpmActBudgetType);
     // Deux tours : l'écriture relance la lecture, puis la lecture redessine les lignes.
-    const settle = async () => { for (let i = 0; i < 2; i++) { fixture.detectChanges(); await fixture.whenStable(); } fixture.detectChanges(); };
+    const settle = async () => { for (let i = 0; i < 2; i++) { fixture.detectChanges(); await new Promise((r) => setTimeout(r)); await fixture.whenStable(); } fixture.detectChanges(); };
     await settle();
     const dom = fixture.nativeElement as HTMLElement;
     const row = (label: string) => [...dom.querySelectorAll<HTMLElement>('.bm-row:not(.bm-row-head)')].find(r => r.querySelector<HTMLInputElement>('input')?.value === label)!;
@@ -131,7 +131,7 @@ describe('budget récurrent · lecture figée, « Modifier », enregistrement pa
 
   async function create() {
     const fixture = TestBed.createComponent(BpmActBudgetType);
-    const settle = async () => { for (let i = 0; i < 2; i++) { fixture.detectChanges(); await fixture.whenStable(); } fixture.detectChanges(); };
+    const settle = async () => { for (let i = 0; i < 2; i++) { fixture.detectChanges(); await new Promise((r) => setTimeout(r)); await fixture.whenStable(); } fixture.detectChanges(); };
     await settle();
     const dom = fixture.nativeElement as HTMLElement;
     const button = (scope: HTMLElement, text: string) => [...scope.querySelectorAll<HTMLButtonElement>('button')].find(b => b.textContent?.trim() === text)!;
@@ -245,7 +245,7 @@ describe('budget récurrent · échéance déjà réglée dans le cycle', () => 
 
   async function create() {
     const fixture = TestBed.createComponent(BpmActBudgetType);
-    const settle = async () => { for (let i = 0; i < 2; i++) { fixture.detectChanges(); await fixture.whenStable(); } fixture.detectChanges(); };
+    const settle = async () => { for (let i = 0; i < 2; i++) { fixture.detectChanges(); await new Promise((r) => setTimeout(r)); await fixture.whenStable(); } fixture.detectChanges(); };
     await settle();
     const dom = fixture.nativeElement as HTMLElement;
     const button = (scope: HTMLElement, text: string) => [...scope.querySelectorAll<HTMLButtonElement>('button')].find(b => b.textContent?.trim() === text)!;

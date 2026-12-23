@@ -2,7 +2,7 @@ import { DestroyRef, Injectable, computed, effect, inject, signal, untracked } f
 import { texteDuSite } from '../../../core/rjsf-texte/textes';
 import { BpmApi, BpmDrafts, BpmRefresh, bpmLoader, newRequestKey } from '../../../platform/connexion';
 import type { Cadence, Direction, Recurrence, SettledInCycle } from '../../../platform/connexion';
-import { traduireErreurTampon } from '../../../platform/tampon';
+import { creerEcritureParLigne, traduireErreurTampon, type ErreurTraduite } from '../../../platform/tampon';
 import { cents, parseAmount, signedCents } from '../../../core/format';
 import type { MetricTile } from '../../../shared/metric-tiles.component';
 import { FigureLabels } from '../../../core/figure-labels';
@@ -78,10 +78,12 @@ export class BpmActBudgetTypeRelais {
   readonly news = signal<BudgetTypeNewDraft[]>([]);
   readonly busy = signal(false);
   readonly editing = signal(false);
-  readonly savingRow = signal<string | null>(null);
+  private readonly enregistrement = creerEcritureParLigne((id, e) => this.refuser(id, e, true));
+  readonly savingRow = this.enregistrement.ligne;
   readonly message = signal<string | null>(null);
   readonly confirmRemove = signal<string | null>(null);
-  readonly removing = signal<string | null>(null);
+  private readonly retrait = creerEcritureParLigne((id, e) => this.refuser(id, e, false));
+  readonly removing = this.retrait.ligne;
 
   readonly pendingCount = computed(() => this.rows().filter((r) => this.isDirty(r)).length + this.news().length);
   readonly ready = computed(() => !!this.bt.data());
@@ -212,15 +214,20 @@ export class BpmActBudgetTypeRelais {
     this.confirmRemove.set(this.confirmRemove() === id ? null : id);
   }
 
+  /** Pose le refus sur la ligne concernée ; `garder` conserve la saisie affichée pour la corriger. */
+  private refuser(id: string, e: ErreurTraduite, garder: boolean): void {
+    if (!this.rows().some((r) => r.id === id)) return this.patchNew(id, { error: e.messageUtilisateur });
+    const error = e.conflitVersion ? texteDuSite('libelle.bpm.act-budget-type.modifiee-ailleurs-entre-temps-reprenez-la') : e.messageUtilisateur;
+    this.patch(id, garder ? { error, kept: true } : { error });
+  }
+
   async removeLine(r: BudgetTypeRowDraft): Promise<void> {
-    if (this.removing()) return;
-    this.removing.set(r.id);
     const removeIn = this.removeWindow(r);
     const end = async (endDate: string) => {
       const { recurrence } = await this.bpm.updateRecurrence(r.id, { expectedRevision: r.revision, endDate, ...(removeIn ? { removeIn } : {}) });
       this.patch(r.id, { endDate: recurrence.endDate, revision: recurrence.revision, error: null });
     };
-    try {
+    await this.retrait.lancer(r.id, async () => {
       if (this.notStarted(r)) {
         const reason = texteDuSite('libelle.bpm.act-budget-type.supprimee-depuis-le-budget-recurrent');
         await (removeIn ? this.bpm.cancelRecurrence(r.id, r.revision, reason, removeIn) : this.bpm.cancelRecurrence(r.id, r.revision, reason));
@@ -236,27 +243,16 @@ export class BpmActBudgetTypeRelais {
       this.message.set(texteDuSite('libelle.bpm.act-budget-type.libelle-est-retiree-du-budget-recurrent', { libelle: r.orig.label }));
       this.confirmRemove.set(null);
       this.refresh.bump();
-    } catch (e) {
-      const err = traduireErreurTampon(e);
-      this.patch(r.id, { error: err.conflitVersion ? texteDuSite('libelle.bpm.act-budget-type.modifiee-ailleurs-entre-temps-reprenez-la') : err.messageUtilisateur });
-    } finally {
-      this.removing.set(null);
-    }
+    });
   }
 
   async keepLine(r: BudgetTypeRowDraft): Promise<void> {
-    if (this.removing()) return;
-    this.removing.set(r.id);
-    try {
+    await this.retrait.lancer(r.id, async () => {
       const { recurrence } = await this.bpm.updateRecurrence(r.id, { expectedRevision: r.revision, endDate: null });
       this.patch(r.id, { endDate: recurrence.endDate, revision: recurrence.revision, error: null });
       this.message.set(texteDuSite('libelle.bpm.act-budget-type.libelle-reste-dans-le-budget-recurrent', { libelle: r.orig.label }));
       this.refresh.bump();
-    } catch (e) {
-      this.patch(r.id, { error: traduireErreurTampon(e).messageUtilisateur });
-    } finally {
-      this.removing.set(null);
-    }
+    });
   }
 
   private async persistRow(r: BudgetTypeRowDraft): Promise<boolean> {
@@ -271,15 +267,11 @@ export class BpmActBudgetTypeRelais {
     if (r.cadence !== r.orig.cadence) body['cadence'] = r.cadence;
     const period = this.bt.data()?.context.period;
     if (r.alsoSettled && period && this.settledToFix(r).length) body['alsoSettled'] = { from: period.start, to: period.end };
-    try {
+    return (await this.enregistrement.lancer(r.id, async () => {
       const { recurrence } = await this.bpm.updateRecurrence(r.id, body);
       this.patch(r.id, { error: null, kept: false, alsoSettled: false, revision: recurrence?.revision ?? r.revision, orig: { label: r.label.trim(), amountCents, cadence: r.cadence } });
       return true;
-    } catch (e) {
-      const err = traduireErreurTampon(e);
-      this.patch(r.id, { error: err.conflitVersion ? texteDuSite('libelle.bpm.act-budget-type.modifiee-ailleurs-entre-temps-reprenez-la') : err.messageUtilisateur, kept: true });
-      return false;
-    }
+    })) ?? false;
   }
 
   private async persistNew(n: BudgetTypeNewDraft): Promise<boolean> {
@@ -288,23 +280,18 @@ export class BpmActBudgetTypeRelais {
       this.patchNew(n.key, { error: texteDuSite('libelle.bpm.act-budget-type.libelle-montant-positif-premiere-date-et') });
       return false;
     }
-    try {
+    return (await this.enregistrement.lancer(n.key, async () => {
       await this.bpm.createEntry({ requestKey: n.key, budgetId: this.life()?.id, direction: n.direction, label: n.label.trim(), amount, costCenterRef: n.center, cadence: n.cadence, firstDate: n.firstDate, endDate: null, status: 'planned' });
       this.dropNew(n.key);
       return true;
-    } catch (e) {
-      this.patchNew(n.key, { error: traduireErreurTampon(e).messageUtilisateur });
-      return false;
-    }
+    })) ?? false;
   }
 
   async saveRow(r: BudgetTypeRowDraft): Promise<void> {
     if (this.busy() || this.savingRow()) return;
-    this.savingRow.set(r.id);
     this.message.set(null);
     const fixed = r.alsoSettled && this.settledToFix(r).length > 0;
     const ok = await this.persistRow(r);
-    this.savingRow.set(null);
     if (ok) {
       this.refresh.bump();
       this.message.set(texteDuSite(!fixed ? 'libelle.bpm.act-budget-type.ligne-enregistree' : r.direction === 'income' ? 'libelle.bpm.act-budget-type.ligne-enregistree-montant-recu' : 'libelle.bpm.act-budget-type.ligne-enregistree-montant-paye', { libelle: r.label.trim() }));
@@ -313,10 +300,8 @@ export class BpmActBudgetTypeRelais {
 
   async saveNewLine(n: BudgetTypeNewDraft): Promise<void> {
     if (this.busy() || this.savingRow()) return;
-    this.savingRow.set(n.key);
     this.message.set(null);
     const ok = await this.persistNew(n);
-    this.savingRow.set(null);
     if (ok) {
       this.refresh.bump();
       this.message.set(texteDuSite('libelle.bpm.act-budget-type.libelle-ajoutee-au-budget-recurrent', { libelle: n.label.trim() }));
@@ -324,7 +309,7 @@ export class BpmActBudgetTypeRelais {
   }
 
   async saveAll(): Promise<void> {
-    if (this.busy()) return;
+    if (this.busy() || this.savingRow()) return;
     this.busy.set(true);
     this.message.set(null);
     let updated = 0;

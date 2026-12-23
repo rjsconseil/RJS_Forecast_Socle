@@ -1,6 +1,8 @@
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { describe, expect, it } from 'vitest';
 import { LifeFunding, LifeFundingRow } from '../../../platform/connexion';
-import { fundingMarks, fundingPeriodWindow } from './life-funding';
+import { BpmLifeFundingComponent, fundingMarks, fundingPeriodWindow } from './life-funding';
 
 const row = (o: Partial<LifeFundingRow> = {}): LifeFundingRow => ({
   budgetId: 'bud_1', coreProjectId: 'prj_1', name: 'Voyage', regime: true, state: 'ok',
@@ -33,5 +35,40 @@ describe('Financement des projets de la vie', () => {
     expect(fundingPeriodWindow(periods, 'inconnue')).toEqual(periods.slice(-6));
     expect(fundingPeriodWindow(periods, '2026-02', true)).toBe(periods);
     expect(fundingPeriodWindow([], null)).toEqual([]);
+  });
+
+  it('montre les périodes récentes, puis tout le cycle à la demande ; les totaux sont ceux du serveur', async () => {
+    const periods: LifeFunding['periods'] = Array.from({ length: 8 }, (_, i) => ({
+      key: `2026-0${i + 1}`, label: `Période ${i + 1}`, start: '', end: '', status: 'ended',
+    }));
+    const funding = {
+      periods,
+      rows: [
+        row({ allocationPeriodKey: '2026-07', byPeriod: { '2026-07': 20000 }, initialAllocationCents: 90000, overruns: [{ id: 'o1', status: 'approved', statusLabel: 'Autorisé', amountCents: 5000, periodKey: '2026-08', billingDate: null }] }),
+        row({ budgetId: 'bud_2', coreProjectId: 'prj_2', name: 'Vélo', regime: false, allocationPeriodKey: null, byPeriod: {} }),
+      ],
+      totals: { allocatedCents: 100000, paidCents: 20000, overrunCents: 5000, billedOverrunCents: 0, approvedOverrunCents: 5000, byPeriod: { '2026-07': 20000 } },
+    } as unknown as LifeFunding;
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    const f = TestBed.createComponent(BpmLifeFundingComponent);
+    f.componentRef.setInput('funding', funding);
+    f.componentRef.setInput('highlight', '2026-08');
+    await f.whenStable();
+    const root = f.nativeElement as HTMLElement;
+    const colonnes = () => root.querySelectorAll('thead th').length;
+    expect(colonnes()).toBe(4 + 6);
+    expect(root.querySelector('th.is-read')!.textContent).toContain('Période 8');
+    expect(root.querySelectorAll('.life-funding-mark[data-kind=allocation]').length).toBe(1);
+    expect(root.querySelector('.life-funding-mark[data-kind=overrun]')!.getAttribute('title')).toContain('Autorisé');
+    expect(root.querySelectorAll('.life-funding-assign').length).toBe(1); // le projet sans enveloppe en attend une
+    root.querySelector<HTMLButtonElement>('.life-funding-scope button')!.click();
+    await f.whenStable();
+    expect(colonnes()).toBe(4 + 8);
+    root.querySelector<HTMLButtonElement>('.life-funding-scope button')!.click();
+    await f.whenStable();
+    expect(colonnes()).toBe(4 + 6);
+    f.componentRef.setInput('funding', null);
+    await f.whenStable();
+    expect(root.querySelector('table')).toBeNull();
   });
 });

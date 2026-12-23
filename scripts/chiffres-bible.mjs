@@ -3,7 +3,8 @@
 //   1. chaque chiffre écrit dans les tomes (« 218 demandes », « 38 métriques »…) à sa valeur calculée ;
 //   2. chaque inventaire du Tome 0 et du Tome 10 (demandes, erreurs, métriques, variables) à la liste du code ;
 //   3. chaque fichier du dépôt cité entre accents graves : il doit exister. Chaque demande citée : elle doit être au catalogue ;
-//   4. la page générée docs/socle/CHIFFRES-DE-LA-BIBLE.md à ce que le code donne aujourd'hui.
+//   4. les champs reçus et les noms de code que les tomes expliquent (scripts/exactitude-bible.mjs) ;
+//   5. la page générée docs/socle/CHIFFRES-DE-LA-BIBLE.md à ce que le code donne aujourd'hui.
 // Les chiffres de la base viennent d'une base d'essai installée pour l'occasion (SOCLE_PG_URL_ESSAIS), jamais du site.
 //
 //   npm run bible:chiffres                  affiche les chiffres
@@ -28,6 +29,7 @@ import { CHUB_INTERFACES } from '../api/src/produit/chub-interfaces.mjs';
 import { SAISIES_PRODUIT } from '../api/src/produit/saisies.mjs';
 import { SEMANTIC_PAGES } from '../shared/moteur/m_cibles.mjs';
 import { CHAMPS_CLASSE_3, SOUS_TYPES_PILOTAGE } from '../shared/moteur/m_flux.mjs';
+import { motsConnus, verifierLesNomsCites, verifierLesSorties } from './exactitude-bible.mjs';
 import { ouvrirBaseEssai } from '../base-de-donnees/moteur/m_base_essai.mjs';
 
 const RACINE = resolve(import.meta.dirname, '..');
@@ -92,7 +94,14 @@ async function compterLaBase() {
         (SELECT count(*)::int FROM "M_lectures" WHERE procedure IS NULL) AS "lecturesDirectes",
         (SELECT count(*)::int FROM pg_class, ici WHERE relnamespace = n AND relkind = 'r' AND relname LIKE 'AA\\_MP\\_%') AS "tablesMesProjets",
         (SELECT count(*)::int FROM information_schema.columns WHERE table_schema = current_schema()) AS "colonnesBrutes"`);
-    return r;
+    // Les noms que l'installation fabrique (procédures, tables de résultats, colonnes) ne sont pas tous écrits dans le code.
+    const { rows: noms } = await client.query(`
+      WITH ici AS (SELECT current_schema()::regnamespace AS n)
+      SELECT p.proname::text AS nom FROM pg_proc p, ici WHERE p.pronamespace = n
+      UNION SELECT c.relname::text FROM pg_class c, ici WHERE c.relnamespace = n
+      UNION SELECT t.tgname::text FROM pg_trigger t JOIN pg_class c ON c.oid = t.tgrelid, ici WHERE c.relnamespace = n
+      UNION SELECT column_name::text FROM information_schema.columns WHERE table_schema = current_schema()`);
+    return { ...r, noms: noms.map((x) => x.nom) };
   } finally {
     await client.end().catch(() => {});
     await essai.supprimer();
@@ -114,7 +123,7 @@ export async function releverLeCode() {
   const coeur = CHUB_CATALOGUE.filter(estDuCoeur);
   const bpm = CHUB_CATALOGUE.filter((d) => d.acteur === 'bpm');
   const ext = identifiantsMExt();
-  const base = await compterLaBase();
+  const { noms, ...base } = await compterLaBase();
   const compte = (liste, cle, valeur) => liste.filter((d) => d[cle] === valeur).length;
   const routesApi = contrat('routes-api.json');
   const cibles = new Set(CHUB_CATALOGUE.map((d) => `${d.methode} ${d.route}`));
@@ -180,6 +189,8 @@ export async function releverLeCode() {
     faits,
     coeur,
     demandes: CHUB_CATALOGUE.map((d) => d.demande),
+    champs: contrat('champs-chub.json'),
+    connu: motsConnus(noms),
     inventaires: {
       erreurs: Object.keys(ERROR_HTTP),
       metriques: metriques.map((m) => ({ cle: m.key, formule: m.formula })),
@@ -364,12 +375,14 @@ export async function controlerLaBible() {
   const releve = await releverLeCode();
   const documents = documentsDeLaBible();
   const { ecarts, corriges } = comparerLesChiffres(documents, releve.faits);
-  const inventaires = [...comparerLesInventaires(corriges, releve), ...verifierLesFichiersCites(corriges), ...verifierLesDemandesCitees(corriges, releve.demandes)];
+  const sorties = verifierLesSorties(corriges, releve.champs, releve.connu);
+  const inventaires = [...comparerLesInventaires(corriges, releve), ...verifierLesFichiersCites(corriges), ...verifierLesDemandesCitees(corriges, releve.demandes),
+    ...sorties.ecarts, ...verifierLesNomsCites(corriges, releve.connu)];
   const page = ecrireLaPage(releve.faits);
   let actuelle = '';
   try { actuelle = readFileSync(PAGE, 'utf8'); } catch { /* page absente : signalée ci-dessous */ }
   const pageAJour = actuelle === page;
-  return { faits: releve.faits, ecarts, inventaires, page, pageAJour, documents, corriges };
+  return { faits: releve.faits, fiches: sorties.fiches, ecarts, inventaires, page, pageAJour, documents, corriges };
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {
@@ -386,6 +399,6 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1
     if (ecarts.length) {
       console.error(`✗ ${ecarts.length} écart(s) entre la Bible et le code :\n  ${ecarts.join('\n  ')}\nLancer « npm run bible:chiffres -- --maj », puis relire les tomes modifiés.`);
       if (process.argv.includes('--verifier')) process.exitCode = 1;
-    } else console.log(`✓ Bible : ${Object.keys(r.faits).length} chiffres et 6 inventaires conformes au code.`);
+    } else console.log(`✓ Bible : ${Object.keys(r.faits).length} chiffres, 6 inventaires, les champs reçus de ${r.fiches} fiches et les noms cités conformes au code.`);
   }
 }

@@ -6,6 +6,8 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { createSocle } from '../src/moteur/m_index.mjs';
 import { SOCLE_MODULES } from '../src/modules/index.mjs';
+import { CHUB_CATALOGUE } from '../src/produit/chub-catalogue.mjs';
+import { auditerChub } from '../../scripts/controle-chub.mjs';
 import { ouvrirBaseEssai } from '../../base-de-donnees/moteur/m_base_essai.mjs';
 import { camille, key, sqlEssai, vue } from './helpers.mjs';
 
@@ -62,6 +64,24 @@ test('deuxième application · serveur : un module de niveau 3 se branche à cô
   assert.ok(socle.routesOf(santeModule).some(([method, path]) => method === 'GET' && path === '/api/sante/dossiers'));
   assert.ok(socle.state.bpmCompositions[bundle.bpmCompositionId]);
   await socle.close();
+});
+
+test('deuxième application · CHUB : ses demandes sont contrôlées comme celles de BPM', async () => {
+  const modules = [...SOCLE_MODULES, santeModule];
+  const demande = { ...CHUB_CATALOGUE.find((d) => d.methode === 'GET' && d.acteur === 'bpm'), demande: 'CHUB.SANTE.DOSSIERS.LISTER', acteur: 'sante', route: '/api/sante/dossiers' };
+
+  // Une route sans demande est refusée, pour elle comme pour toute application.
+  const sans = await auditerChub({ modules });
+  assert.deepEqual(sans.routesParApplication, { bpm: 82, sante: 1 });
+  assert.ok(sans.anomalies.some((a) => a.includes("route de l'application sante non couverte")));
+
+  // Avec sa demande, il ne reste qu'à la décrire dans la photo du contrat.
+  const avec = await auditerChub({ modules, catalogue: [...CHUB_CATALOGUE, demande] });
+  assert.deepEqual(avec.anomalies, ["Champs CHUB : CHUB.SANTE.DOSSIERS.LISTER n'est pas décrite dans api/test/contrat/champs-chub.json (npm run contrat -- --maj)."]);
+
+  // Une demande au nom d'une application qui ne sert pas la route est refusée.
+  const orpheline = await auditerChub({ modules, catalogue: [...CHUB_CATALOGUE, { ...demande, acteur: 'bpm' }] });
+  assert.ok(orpheline.anomalies.some((a) => a.includes("demande de l'application bpm sans route")));
 });
 
 test('deuxième application · site : les fichiers centraux ne nomment plus aucune application', async () => {

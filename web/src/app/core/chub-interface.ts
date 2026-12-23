@@ -3,7 +3,7 @@ import { SEMANTIC_PAGES } from '../../../../shared/moteur/m_cibles.mjs';
 import { ChubClient } from '../chub/chub-client.service';
 import { adresseDAccueil } from './apparence';
 import { APPLICATIONS, applicationOf, defaultApplicationHome } from '../platform/applications';
-import type { ResolvedTarget, SemanticPage, SemanticTarget } from '../platform/target';
+import { FICHES_SEMANTIQUES, type ResolvedTarget, type SemanticPage, type SemanticTarget } from '../platform/target';
 
 export interface ChubInterfaceInfo {
   id: number;
@@ -40,10 +40,7 @@ export function semanticTargetFromSubPath(subPath: string): SemanticTarget | nul
   }
   if (parts.length >= 2) {
     const [head, id] = parts;
-    if (head === 'projets' && id) return { kind: 'project', coreProjectId: id };
-    if ((head === 'plafonds' || head === 'postes') && id) return { kind: 'center', id };
-    if (head === 'mouvements' && id) return { kind: 'line', id };
-    if (head === 'taches' && id) return { kind: 'task', id };
+    if (id && Object.hasOwn(FICHES_SEMANTIQUES, head)) return FICHES_SEMANTIQUES[head](id);
   }
   return null;
 }

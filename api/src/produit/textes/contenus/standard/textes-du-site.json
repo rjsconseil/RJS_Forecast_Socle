@@ -21811,6 +21811,16 @@
       "texte": "Afficher les {nombre} points clos"
     },
     {
+      "cle": "libelle.cycles.cloture.v2.afficher-tous-les-points-ouverts",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Afficher les {nombre} points ouverts"
+    },
+    {
+      "cle": "libelle.cycles.cloture.v2.afficher-tous-les-points-ouverts-de",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Afficher les {nombre} points ouverts : {etape}"
+    },
+    {
       "cle": "libelle.cycles.journal.v2.actions",
       "famille": "Libellés : budget, projets et clôture",
       "texte": "{nombre} {accord:nombre|action|actions}"

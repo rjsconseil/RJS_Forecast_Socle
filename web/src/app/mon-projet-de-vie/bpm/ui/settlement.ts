@@ -1,7 +1,8 @@
 import { computed, inject, signal } from '@angular/core';
 import { texteDuSite } from '../../../core/rjsf-texte/textes';
-import { ApiError, toApiError } from '../../../core/api.service';
+import { ApiError } from '../../../core/api.service';
 import { BpmApi, RegisterLine, BpmRefresh, newRequestKey } from '../../../platform/connexion';
+import { creerEcriture } from '../../../platform/tampon';
 import { parseAmount } from '../../../core/format';
 import { localToday } from '../../../calendar/calendar-dates';
 import { capAlertText, withCapAlerts } from './caps';
@@ -21,9 +22,10 @@ export class Settlement {
   readonly realAmount = signal('');
   readonly accountingDate = signal('');
   readonly fundingSource = signal<'cycle' | 'patrimoine' | ''>('');
-  readonly busy = signal(false);
+  private readonly ecriture = creerEcriture<ApiError | null>(null, (_traduite, origine) => origine);
+  readonly busy = this.ecriture.enCours;
   readonly message = signal<string | null>(null);
-  readonly error = signal<ApiError | null>(null);
+  readonly error = this.ecriture.erreur;
   /** Alerte en attente de confirmation : elle ne vaut que pour la saisie qui l'a produite. */
   readonly confirmation = signal<string | null>(null);
   private refusedFor = signal<string | null>(null);
@@ -48,13 +50,11 @@ export class Settlement {
     const fundCurrent = !!fund && this.refusedFor() === signatureAtStart;
     const amount = this.realAmount() ? parseAmount(this.realAmount()) : undefined;
     if (amount === 'invalid' || (typeof amount === 'number' && amount <= 0) || !this.realDate()) {
-      this.error.set(new ApiError(400, { code: 'VALIDATION', action: null, message: this.realDate() ? texteDuSite('libelle.bpm.settlement.montant-reel-positif-attendu-ex-120') : texteDuSite('libelle.bpm.settlement.date-reelle-attendue') }));
+      this.ecriture.signaler(new ApiError(400, { code: 'VALIDATION', action: null, message: this.realDate() ? texteDuSite('libelle.bpm.settlement.montant-reel-positif-attendu-ex-120') : texteDuSite('libelle.bpm.settlement.date-reelle-attendue') }));
       return null;
     }
     const occurrence = line.kind === 'occurrence' && line.recurrenceId && line.occurrenceDate ? { recurrenceId: line.recurrenceId, occurrenceDate: line.occurrenceDate } : null;
-    this.busy.set(true);
-    this.error.set(null);
-    try {
+    const reponse = await this.ecriture.lancer(async () => {
       const body = { realizedDate: this.realDate(), ...(typeof amount === 'number' ? { realizedAmount: amount } : {}), ...(this.accountingDate() ? { accountingDate: this.accountingDate() } : {}), ...(this.fundingSource() ? { fundingSource: this.fundingSource() as 'cycle' | 'patrimoine' } : {}) };
       if (line.direction === 'charge') {
         const input = {
@@ -95,12 +95,17 @@ export class Settlement {
       this.key = newRequestKey('settle');
       this.refresh.bump();
       return r;
-    } catch (e) {
-      this.error.set(toApiError(e));
-      this.refusedFor.set(signatureAtStart);
-      return null;
-    } finally {
-      this.busy.set(false);
-    }
+    });
+    if (this.error()) this.refusedFor.set(signatureAtStart);
+    return reponse;
+  }
+
+  effacerErreur(): void {
+    this.ecriture.signaler(null);
+  }
+
+  /** Autre écriture sur l'échéance ouverte (écarter, rétablir, annuler, accorder) : même attente, même erreur. Vrai si elle est faite. */
+  async ecrire(action: () => Promise<unknown>): Promise<boolean> {
+    return (await this.ecriture.lancer(async () => { await action(); return true; })) ?? false;
   }
 }

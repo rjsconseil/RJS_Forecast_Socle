@@ -4,7 +4,6 @@ import { MPV_APPLICATION } from "../mon-projet-de-vie/mpv.application";
  * Les applications du site. Ajouter une application = écrire sa déclaration (`platform/application.ts`)
  * et l'inscrire ici : c'est la seule ligne à toucher hors du dossier de l'application.
  */
-import type { Type } from '@angular/core';
 import { ApplicationDeclaration } from './application';
 import { APPLICATIONS_INSCRITES } from '../sections/inscriptions';
 import { espacesAutonomes } from './applications-autonomes';
@@ -40,10 +39,6 @@ export function settingsMenuApplication(id?: string | null): ApplicationDeclarat
   const app = applicationOf(id);
   return app?.presentation === 'forecast' ? app : MPV_AVEC_ESPACES_APPLICATION;
 }
-/** L'écran de création d'utilisateur : point d'extension des applications, ou écran neutre du socle (`users/onboarding`). */
-export const loadUserCreation = (): Promise<Type<unknown>> =>
-  APPLICATIONS.find((application) => application.userCreation)?.userCreation?.()
-  ?? import('../users/onboarding').then((m) => m.UsersOnboarding);
 /** L'application ouverte par défaut dans les ateliers (Navigation system). */
 export const defaultApplicationId = (): string => APPLICATIONS[0]?.id ?? '';
 /** L'accueil de l'application par défaut : la racine du site l'ouvre (sinon le portail des modules). */

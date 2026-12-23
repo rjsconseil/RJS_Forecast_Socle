@@ -9,9 +9,11 @@
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { CHUB_CATALOGUE } from '../api/src/produit/chub-catalogue.mjs';
+import { SOCLE_MODULES } from '../api/src/modules/index.mjs';
 
 const ROOT = resolve(import.meta.dirname, '..');
 const TARGET = join(ROOT, 'web/src/app/chub/chub-contrats.gen.ts');
+const NATURES = join(ROOT, 'web/src/app/platform/natures.gen.ts');
 const VERIFIER = process.argv.includes('--verifier');
 
 /** Même règle que `api/test/anonymous-reads.test.mjs` : lectures GET qui exigent un utilisateur actif. */
@@ -148,17 +150,38 @@ export function resoudreDemandeDepuisRoute(
 `;
 }
 
+/** Natures d'objet par préfixe d'identifiant, telles que chaque module les déclare (sans celles des applications autonomes). */
+export function construireNaturesTs() {
+  const lignes = SOCLE_MODULES.filter((m) => m.id !== 'applications').flatMap((m) => Object.entries(m.kinds ?? {}))
+    .filter(([, def]) => def.prefix)
+    .map(([nature, def]) => `  ${def.prefix}: '${nature}',`);
+  return `// Fichier généré automatiquement par \`scripts/generer-contrats-chub.mjs\` depuis les natures déclarées par les modules.
+// Ne pas éditer à la main : relancer \`npm run chub:contrats\`.
+
+/** Natures d'objet, par préfixe d'identifiant (les mêmes que le registre de l'API). */
+export const KIND_OF_PREFIX: Readonly<Record<string, string>> = {
+${lignes.join('\n')}
+};
+`;
+}
+
 if (import.meta.url === `file://${process.argv[1]}`) {
   const contenu = construireContratsTs();
+  const natures = construireNaturesTs();
   if (VERIFIER) {
     const actuel = existsSync(TARGET) ? readFileSync(TARGET, 'utf8') : '';
     if (actuel !== contenu) {
       console.error('✗ web/src/app/chub/chub-contrats.gen.ts est désynchronisé avec CHUB_CATALOGUE. Relancer : npm run chub:contrats');
       process.exit(1);
     }
+    if (!existsSync(NATURES) || readFileSync(NATURES, 'utf8') !== natures) {
+      console.error('✗ web/src/app/platform/natures.gen.ts est désynchronisé avec les modules. Relancer : npm run chub:contrats');
+      process.exit(1);
+    }
     console.log(`✓ Contrats TypeScript CHUB synchronisés (${CHUB_CATALOGUE.length} demandes).`);
   } else {
     writeFileSync(TARGET, contenu, 'utf8');
+    writeFileSync(NATURES, natures, 'utf8');
     console.log(`✓ Contrats TypeScript CHUB écrits : ${TARGET} (${CHUB_CATALOGUE.length} demandes).`);
   }
 }

@@ -185,7 +185,7 @@ test('CHUB · garde-fou statique controle:chub sans anomalie et test négatif Po
   assert.equal(bilan.catalogue, 218);
   assert.equal(bilan.moduleRoutes, 207);
   assert.equal(bilan.httpRoutes, 9);
-  assert.equal(bilan.bpmRoutes, 82);
+  assert.deepEqual(bilan.routesParApplication, { bpm: 82 });
   assert.ok(bilan.fichiersFrontScannes > 500);
   assert.deepEqual(bilan.anomalies, []);
 

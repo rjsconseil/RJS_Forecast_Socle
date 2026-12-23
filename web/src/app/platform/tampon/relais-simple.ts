@@ -1,8 +1,10 @@
-// Deux petites fabriques de la Zone Tampon (`platform/tampon/`), pour les gestes trop simples pour un relais complet :
+// Trois petites fabriques de la Zone Tampon (`platform/tampon/`), pour les gestes trop simples pour un relais complet :
 //   - `creerEcriture` : une écriture à la fois, son état d'attente et son erreur prête à afficher ;
+//   - `creerEcritureParLigne` : la même chose dans un tableau, où l'attente et le refus désignent une ligne ;
 //   - `creerDerniereLecture` : de plusieurs lectures lancées à la suite, seule la dernière compte.
 // Une écriture qui porte une clé d'idempotence ou des révisions passe par `creerRelaisAction` ; un écran entier, par `creerRelaisEcran`.
 import { signal, type Signal } from '@angular/core';
+import { toApiError, type ApiError } from '../../core/api-error';
 import { traduireErreurTampon, type ErreurTraduite } from './relais-erreur';
 
 export interface Ecriture<TErreur> {
@@ -16,8 +18,11 @@ export interface Ecriture<TErreur> {
   lancer<T>(ecrire: () => Promise<T>): Promise<T | null>;
 }
 
-/** Une écriture simple ; `traduire` donne à l'écran l'erreur dont il a besoin (un message, un champ, un conflit). */
-export function creerEcriture<TErreur>(aucune: TErreur, traduire: (erreur: ErreurTraduite) => TErreur): Ecriture<TErreur> {
+/**
+ * Une écriture simple ; `traduire` donne à l'écran l'erreur dont il a besoin (un message, un champ, un conflit).
+ * Son second argument est le refus d'origine, pour un relais qui doit en résoudre les détails métier.
+ */
+export function creerEcriture<TErreur>(aucune: TErreur, traduire: (erreur: ErreurTraduite, origine: ApiError) => TErreur): Ecriture<TErreur> {
   const enCours = signal(false);
   const erreur = signal<TErreur>(aucune);
   return {
@@ -31,10 +36,37 @@ export function creerEcriture<TErreur>(aucune: TErreur, traduire: (erreur: Erreu
       try {
         return await ecrire();
       } catch (refus) {
-        erreur.set(traduire(traduireErreurTampon(refus)));
+        erreur.set(traduire(traduireErreurTampon(refus), toApiError(refus)));
         return null;
       } finally {
         enCours.set(false);
+      }
+    },
+  };
+}
+
+export interface EcritureParLigne {
+  /** Ligne en cours d'écriture ; une demande sur une autre ligne est alors ignorée. */
+  readonly ligne: Signal<string | null>;
+  /** Exécute l'écriture d'une ligne. Rend son résultat, ou `null` si elle est refusée ou si une autre est en cours. */
+  lancer<T>(ligne: string, ecrire: () => Promise<T>): Promise<T | null>;
+}
+
+/** Écritures d'un tableau dont chaque ligne s'enregistre seule ; `refuser` pose l'erreur sur la ligne concernée. */
+export function creerEcritureParLigne(refuser: (ligne: string, erreur: ErreurTraduite) => void): EcritureParLigne {
+  const enCours = signal<string | null>(null);
+  return {
+    ligne: enCours.asReadonly(),
+    async lancer(ligne, ecrire) {
+      if (enCours() !== null) return null;
+      enCours.set(ligne);
+      try {
+        return await ecrire();
+      } catch (refus) {
+        refuser(ligne, traduireErreurTampon(refus));
+        return null;
+      } finally {
+        enCours.set(null);
       }
     },
   };

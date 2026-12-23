@@ -1,0 +1,120 @@
+import { signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter, Router } from '@angular/router';
+import { App } from './app';
+import { RecetteContext, UserDirectory } from './core/api.service';
+import { AuthSession } from './core/auth-session';
+import type { TestUser } from './core/models';
+import { NAVIGATION_CATALOG } from './navigation/navigation.service';
+import { SITE_NAVIGATION } from './plan/navigation-adapter';
+import { PinnedPages, ShellPreferences } from './plan/shell-preferences';
+
+const camille = { id: 'usr_1', label: 'Camille Martin', userTypeLabel: 'Individuel' } as unknown as TestUser;
+
+describe('coquille du site', () => {
+  async function ouvrir(url: string, { connexion = null as null | 'exigee', annuaire = async () => [camille] } = {}) {
+    localStorage.clear(); sessionStorage.clear();
+    localStorage.setItem('rjs.activeUserId', 'usr_1');
+    const users = signal<TestUser[]>([]);
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([{ path: '**', children: [] }]),
+        { provide: NAVIGATION_CATALOG, useValue: SITE_NAVIGATION },
+        { provide: UserDirectory, useValue: { users, refresh: async () => { const u = await annuaire(); users.set(u); return u; } } },
+        { provide: AuthSession, useValue: {
+          status: signal({ mode: connexion ? 'required' : 'local', account: null }), required: signal(!!connexion), signedIn: signal(false), administrateur: signal(!connexion), refresh: vi.fn(),
+        } },
+      ],
+    });
+    const router = TestBed.inject(Router);
+    await router.navigateByUrl(url);
+    const fixture = TestBed.createComponent(App);
+    document.body.append(fixture.nativeElement);
+    fixture.detectChanges();
+    const settle = async () => { for (let i = 0; i < 3; i++) await fixture.whenStable(); };
+    await settle();
+    const touche = async (key: string, init: KeyboardEventInit = {}, cible: EventTarget = document.body) => {
+      cible.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init }));
+      await settle();
+    };
+    return { fixture, router, touche, settle, root: fixture.nativeElement as HTMLElement };
+  }
+  afterEach(() => document.querySelectorAll('dialog[open]').forEach((d) => d.removeAttribute('open')));
+
+  it('donne à l’interface ouverte sa marque, son menu et la page courante', async () => {
+    const { root } = await ouvrir('/mon-projet-de-vie/mouvements');
+    const shell = root.querySelector('.app-shell')!;
+    expect(shell.getAttribute('data-presentation')).toBe('forecast');
+    expect(shell.getAttribute('data-menu-application')).toBe('mon-projet-de-vie');
+    expect(root.querySelector('.astra-brand')!.textContent).toContain('Mon projet de vie');
+    expect(root.querySelector('.astra-nav [aria-current]')).not.toBeNull();
+    expect(root.textContent).toContain('Camille Martin');
+  });
+
+  it('dans Réglages, le menu garde l’interface d’où l’on vient', async () => {
+    const p = await ouvrir('/mon-projet-de-vie/mouvements');
+    await p.router.navigateByUrl('/reglages');
+    await p.settle();
+    expect(p.root.querySelector('.app-shell')!.getAttribute('data-menu-application')).toBe('mon-projet-de-vie');
+  });
+
+  it('les zones techniques montrent leurs sections et leur fil d’Ariane', async () => {
+    const { root } = await ouvrir('/projects');
+    expect(root.querySelectorAll('.section-switch-entry').length).toBeGreaterThan(0);
+    expect(root.querySelector('.app-shell')!.getAttribute('data-presentation')).toBeNull();
+  });
+
+  it('raccourcis : la recherche s’ouvre partout, les touches seules hors d’une saisie', async () => {
+    const p = await ouvrir('/projects');
+    const palette = () => p.root.querySelector('dialog.quick-palette')!.hasAttribute('open');
+    const champ = document.createElement('input');
+    document.body.append(champ);
+    await p.touche('/', {}, champ);
+    expect(palette()).toBe(false);
+    champ.remove();
+    await p.touche('k', { ctrlKey: true });
+    expect(palette()).toBe(true);
+    await p.touche('k', { ctrlKey: true });
+    expect(palette()).toBe(false);
+
+    const prefs = TestBed.inject(ShellPreferences);
+    const avant = prefs.focus();
+    await p.touche('m');
+    expect(prefs.focus()).toBe(!avant);
+    await p.touche('m');
+    await p.touche('e');
+    expect(TestBed.inject(PinnedPages).has('/projects')).toBe(true);
+    await p.touche('e');
+    expect(TestBed.inject(PinnedPages).has('/projects')).toBe(false);
+    prefs.setSingleKeys(false);
+    await p.touche('m');
+    expect(prefs.focus()).toBe(avant);
+  });
+
+  it('raccourcis : onglet, étape et section suivants suivent l’ordre du plan', async () => {
+    const p = await ouvrir('/projects');
+    await p.touche('3');
+    expect(p.router.url).toBe('/tasks');
+    await p.touche('2');
+    expect(p.router.url).toBe('/projects');
+    for (const t of ['h', 'n', 'p', 'j', 'k', 'g', 'r', 's', 'd', 'f']) await p.touche(t);
+    expect(p.root.querySelector('.app-shell')).not.toBeNull();
+  });
+
+  it('un profil disparu de l’annuaire laisse le site non connecté', async () => {
+    await ouvrir('/modules', { annuaire: async () => [] });
+    expect(TestBed.inject(RecetteContext).userId()).toBeNull();
+  });
+
+  it('un annuaire illisible affiche l’erreur', async () => {
+    const { fixture } = await ouvrir('/modules', { annuaire: async () => { throw new Error('API arrêtée'); } });
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- signal protégé de la coquille
+    expect((fixture.componentInstance as any).error()).toBeTruthy();
+  });
+
+  it('connexion exigée : toute page mène à la connexion et garde l’adresse demandée', async () => {
+    const { router } = await ouvrir('/mon-projet-de-vie/taches', { connexion: 'exigee' });
+    expect(router.url).toMatch(/connexion/);
+    expect(decodeURIComponent(router.url)).toContain('/mon-projet-de-vie/taches');
+  });
+});

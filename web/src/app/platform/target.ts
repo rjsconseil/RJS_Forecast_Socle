@@ -13,6 +13,15 @@ export interface ResolvedTarget {
   fragment?: string;
 }
 
+/** Les fiches d'une adresse neutre (`/forecast/<tête>/<id>`) : la tête du chemin et la cible qu'elle ouvre. */
+export const FICHES_SEMANTIQUES: Readonly<Record<string, (id: string) => SemanticTarget>> = {
+  projets: (id) => ({ kind: 'project', coreProjectId: id }),
+  plafonds: (id) => ({ kind: 'center', id }),
+  postes: (id) => ({ kind: 'center', id }),
+  mouvements: (id) => ({ kind: 'line', id }),
+  taches: (id) => ({ kind: 'task', id }),
+};
+
 export type TargetResolver = (target: SemanticTarget) => ResolvedTarget | null;
 
 /** Résout une cible sémantique dans l'application active (ou la première qui la connaît). */

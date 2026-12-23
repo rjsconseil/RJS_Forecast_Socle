@@ -8,7 +8,7 @@ import { loadCalendarPage } from './calendar/calendar.route';
 import { planTitle } from './plan/site-plan';
 import { ROUTES_REGLAGES } from './reglages/reglages.routes';
 import { PAGE_WORKSPACES } from './plan/page-workspaces';
-import { APPLICATIONS, defaultApplicationHome, ESPACES_AUTONOMES, loadUserCreation } from './platform/applications';
+import { APPLICATIONS, defaultApplicationHome, ESPACES_AUTONOMES } from './platform/applications';
 import { routesAutonomes } from './platform/applications-autonomes';
 
 /** Titre des accueils génériques du plan : « Section · Zone · RJS Forecast ». */
@@ -39,7 +39,7 @@ const mainRoutes: Routes = [
   // Tous les modules : le portail des zones (applications, Budget, Patrimoine, Noyau transverse, Administration).
   { path: 'modules', pathMatch: 'full', title: 'Tous les modules · RJS Forecast', loadComponent: () => import('./home/home').then((m) => m.HomePage) },
   // ---------- Utilisateurs (distinct de l'Administration) ----------
-  { path: 'utilisateurs', title: 'Utilisateurs — RJS Forecast', loadComponent: loadUserCreation },
+  { path: 'utilisateurs', title: 'Utilisateurs — RJS Forecast', loadComponent: () => import('./users/onboarding').then((m) => m.UsersOnboarding) },
 
   // ---------- Socle : niveau 1 (noyau) ----------
   { path: 'projects', title: 'Projets — Noyau', loadComponent: () => import('./projects/projects-board').then((m) => m.ProjectsBoard) },

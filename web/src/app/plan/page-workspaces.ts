@@ -2,7 +2,7 @@ import { Route } from '@angular/router';
 import { PageWorkspace } from './page-workspace';
 import { loadCalendarPage } from '../calendar/calendar.route';
 import { subpage } from '../platform/application';
-import { APPLICATIONS, loadUserCreation } from '../platform/applications';
+import { APPLICATIONS } from '../platform/applications';
 
 export interface WorkspaceDestination extends PageWorkspace {
   path: string;
@@ -29,7 +29,7 @@ export const PAGE_WORKSPACES: WorkspaceDestination[] = [
   view('socle/budget/centres', '/socle/budget', 'budget-centers', 'Postes', 'Examinez et préparez les postes du budget choisi.', () => import('../middleware/budget-test').then(m => m.BudgetTest)),
   view('socle/patrimoine/reglages', '/socle/patrimoine', 'patrimoine-settings', 'Régler le patrimoine', 'Éprouvez le stock d’ouverture, sa date et l’objectif du patrimoine.', () => import('../middleware/patrimoine-test').then(m => m.PatrimoineTest)),
   view('socle/patrimoine/capitalisations', '/socle/patrimoine', 'patrimoine-capitalizations', 'Capitalisations enregistrées', 'Relisez les résultats de clôture qui ont alimenté le patrimoine.', () => import('../middleware/patrimoine-test').then(m => m.PatrimoineTest)),
-  view('utilisateurs/nouveau', '/utilisateurs', 'users-new', 'Créer un utilisateur', 'Créez le profil et sa composition Budget/Patrimoine dans un même parcours.', loadUserCreation),
+  view('utilisateurs/nouveau', '/utilisateurs', 'users-new', 'Créer un utilisateur', 'Créez le profil et sa composition Budget/Patrimoine dans un même parcours.', () => import('../users/onboarding').then((m) => m.UsersOnboarding)),
   view('admin/calendriers', '/admin', 'admin-calendars', 'Calendriers · Sources et affichage', 'Configurez les sources et les commandes de chaque instance du calendrier partagé.', () => import('../admin/admin').then(m => m.AdminPage)),
   view('admin/parametres', '/admin', 'admin-parameters', 'Paramètres effectifs', 'Choisissez un paramètre, relisez sa valeur et enregistrez un réglage.', () => import('../admin/admin').then(m => m.AdminPage)),
   view('admin/journal', '/admin', 'admin-journal', 'Journal d’activité', 'Retrouvez les commandes exécutées et leur résultat.', () => import('../admin/admin').then(m => m.AdminPage)),
