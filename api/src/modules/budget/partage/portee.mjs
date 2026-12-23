@@ -165,6 +165,7 @@ export function porteePartagee(socle, acces, { droits, projets }) {
     if (lus.posteId) lus.sens = acces.poste(tx.draft, lus.posteId).sens;
     return { ...(r ? {} : { shared: true, budgetId: acces.budgetDe(tx.draft, ctx).id }), ...SERIE.ecrire(lus) };
   }
+
   // ---------- postes ----------
 
   /** Champs d'un poste. Fixer son plafond demande le droit de configurer le budget. */
