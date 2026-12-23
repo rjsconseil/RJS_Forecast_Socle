@@ -4,6 +4,7 @@
 //   - estActive(set)   : indique si la base neuve attend cette migration ;
 //   - tablesMigrees    : Set<string> de tables historiques reprises ailleurs (acceptées comme disparues) ;
 //   - colonnesMigrees  : Map<string, Set<string>> (ou fonction(tablesDuPlan) -> Map) de colonnes historiques reprises ailleurs ;
+//   - tablesReecrites  : (facultatif) fonction(ancienne) -> tables qui changent de forme : la copie fidèle les laisse à la migration ;
 //   - executer(ctx)    : fonction idempotente qui peuple les nouvelles structures dans la transaction d'installation.
 import { MIGRATION_S5B_OBJETS } from './s5b-objets.mjs';
 import { MIGRATION_FINANCEMENT } from './financement-fn.mjs';

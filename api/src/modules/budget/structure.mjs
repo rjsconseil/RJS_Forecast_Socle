@@ -30,7 +30,7 @@ export function structureCommands(socle, kit) {
   function recurringAveragesOf(state, userId, budgetId) {
     const now = today();
     const recs = om.by(state, 'recurrence', 'budgetId', budgetId)
-      .filter((r) => r.userId === userId && !r.cancelledAt && (!r.endDate || r.endDate >= now));
+      .filter((r) => r.userId === userId && !r.shared && !r.cancelledAt && (!r.endDate || r.endDate >= now));
     const [totals] = socle.lecture(state, 'monthly').par('budgetId', budgetId);
     return { recs, incomeCents: totals?.incomeCents ?? 0, chargeCents: totals?.chargeCents ?? 0 };
   }
@@ -113,7 +113,7 @@ export function structureCommands(socle, kit) {
       const state = socle.stateOf(ctx);
       const userId = om.requireUser(state, ctx);
       return om
-        .list(state, 'recurrence', (r) => r.userId === userId && !r.cancelledAt && (!budgetId || r.budgetId === budgetId))
+        .list(state, 'recurrence', (r) => r.userId === userId && !r.shared && !r.cancelledAt && (!budgetId || r.budgetId === budgetId))
         .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
         .map((r) => recurrenceView(state, r));
     },
@@ -183,7 +183,7 @@ export function structureCommands(socle, kit) {
       const state = socle.stateOf(ctx);
       const userId = om.requireUser(state, ctx);
       return om
-        .list(state, 'budget', (b) => b.userId === userId)
+        .list(state, 'budget', (b) => b.userId === userId && !b.shared)
         .sort((a, b) => (a.role === b.role ? a.createdAt.localeCompare(b.createdAt) : PREDICATS_ETATS.estBudgetDeVie(a.role) ? -1 : 1))
         .map((b) => budgetView(state, b));
     },

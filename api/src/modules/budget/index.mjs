@@ -21,6 +21,8 @@ import { createBudgetGuards } from './guards.mjs';
 import { operationCommands } from './operations.mjs';
 import { recurrenceCommands } from './recurrence-commands.mjs';
 import { capsMapOf, structureCommands } from './structure.mjs';
+import { ouvrirBudgetPartage } from './partage/index.mjs';
+import { LIENS_PARTAGES, partageNatures, partageSchema } from './partage/schema.mjs';
 import { limiteDeStructure } from '../../moteur/m_reglages/m_seuils.mjs';
 import { m_declarerParametreFamille } from '../../moteur/m_reglages/m_droits.mjs';
 
@@ -67,7 +69,8 @@ export default {
                    coalesce(o."costCenterId", CASE WHEN o."standardCostCenter" IS NOT NULL THEN 'std:' || o."standardCostCenter" END) AS poste_ref,
                    o.label AS libelle, o."recurrenceId" AS serie_id, o."occurrenceDate" AS occurrence_date,
                    coalesce(o."independentIncome", false) AS gain_independant, 'MQ_operations'::text AS origin_table
-            FROM "MQ_operations" o`,
+            FROM "MQ_operations" o
+            WHERE o.shared IS NOT TRUE`,
     },
     {
       bus: 'M_EXT_0_series',
@@ -80,7 +83,8 @@ export default {
                    NULL::text AS source_financement,
                    coalesce(r."costCenterId", CASE WHEN r."standardCostCenter" IS NOT NULL THEN 'std:' || r."standardCostCenter" END) AS poste_ref,
                    r.label AS libelle, 'MB_recurrences'::text AS origin_table
-            FROM "MB_recurrences" r`,
+            FROM "MB_recurrences" r
+            WHERE r.shared IS NOT TRUE`,
     },
     {
       bus: 'M_EXT_0_evenements',
@@ -89,7 +93,7 @@ export default {
                    o.status AS statut, o."budgetId" AS conteneur_id, o."taskId" AS element_id,
                    CASE WHEN o.status = 'realized' THEN coalesce(o."realizedAmountCents", o."amountCents") ELSE o."amountCents" END AS montant
             FROM "MQ_operations" o
-            WHERE o.status IN ('planned', 'realized')`,
+            WHERE o.status IN ('planned', 'realized') AND o.shared IS NOT TRUE`,
     },
     {
       bus: 'M_EXT_0_liens_enveloppes',
@@ -117,7 +121,8 @@ export default {
       tablesRequises: ['MB_cost_centers'],
       sql: `SELECT c.user_id, c.id AS ref, c.id AS cle, c.label AS libelle, c.direction AS sens,
                    (1000000 + c.ord)::integer AS ordre, 'MB_cost_centers'::text AS origin_table
-            FROM "MB_cost_centers" c`,
+            FROM "MB_cost_centers" c
+            WHERE c.shared IS NOT TRUE`,
     },
   ],
   // Gardes M_EXT_G_* et hooks M_EXT_H_* déclaratifs exécutés automatiquement par M_EXT_L_muter dans la portée P1.
@@ -171,8 +176,11 @@ export default {
     budget: {
       collection: 'budgets',
       prefix: 'bud',
+      // Une ligne d'un budget partagé n'appartient qu'à son service (partage/) : le reste du compte ne l'atteint pas.
+      reserve: 'shared',
       label: 'Budget',
-      references: { coreProjectId: { kind: 'coreProject', required: true }, parentBudgetId: { kind: 'budget' } },
+      // Un budget partagé n'a pas de racine dans le noyau ; les autres en ont toujours une (contrôle g_MB_budgets_racine).
+      references: { coreProjectId: { kind: 'coreProject' }, parentBudgetId: { kind: 'budget' } },
     },
     budgetCap: {
       collection: 'budgetCaps',
@@ -183,6 +191,7 @@ export default {
     costCenter: {
       collection: 'costCenters',
       prefix: 'cc',
+      reserve: 'shared',
       label: 'Poste personnalisé',
       references: { budgetId: { kind: 'budget' } },
     },
@@ -191,16 +200,20 @@ export default {
     operation: {
       collection: 'operations',
       prefix: 'op',
+      reserve: 'shared',
       label: 'Opération',
-      references: { budgetId: { kind: 'budget', required: true }, costCenterId: { kind: 'costCenter' }, categoryId: { kind: 'chargeCategory' }, recurrenceId: { kind: 'recurrence' }, taskId: { kind: 'task' } },
+      references: { budgetId: { kind: 'budget', required: true }, costCenterId: { kind: 'costCenter' }, categoryId: { kind: 'chargeCategory' }, recurrenceId: { kind: 'recurrence' }, taskId: { kind: 'task' }, ...LIENS_PARTAGES.operation },
     },
     recurrence: {
       collection: 'recurrences',
       prefix: 'rec',
+      reserve: 'shared',
       label: 'Opération récurrente (définition)',
-      references: { budgetId: { kind: 'budget', required: true }, costCenterId: { kind: 'costCenter' }, categoryId: { kind: 'chargeCategory' }, taskId: { kind: 'task' } },
+      references: { budgetId: { kind: 'budget', required: true }, costCenterId: { kind: 'costCenter' }, categoryId: { kind: 'chargeCategory' }, taskId: { kind: 'task' }, ...LIENS_PARTAGES.recurrence },
     },
+    ...partageNatures,
   },
+  M_EXT_C_schema: partageSchema,
 
   migrations: [
     {
@@ -296,6 +309,8 @@ export default {
 
     return {
       DIRECTIONS,
+      /** Budget tenu à plusieurs, ouvert par une application (partage/index.mjs). */
+      ouvrirPartage: ouvrirBudgetPartage(socle),
       /** Financement des projets de la vie : règles et commandes (enveloppe, parts, retours, demandes, dépassements). */
       funding,
       /** Lignes de budget d'une fenêtre ; par date prévue, les occurrences attendues viennent de la base quand elle les a préparées. */
@@ -445,16 +460,16 @@ export default {
       const b = socle.modules.budget;
       return {
         budgets: tous(state.budgets)
-          .filter(inScope)
+          .filter((x) => inScope(x) && !x.shared)
           .map((x) => ({ budgetId: x.id, name: x.name, role: x.role, userId: x.userId, coreProjectId: x.coreProjectId, parentBudgetId: x.parentBudgetId })),
         categories: tous(state.chargeCategories)
           .filter(inScope)
           .map((k) => ({ categoryId: k.id, userId: k.userId, label: k.label, costCenterRef: k.costCenterRef, cap: toEuros(k.capCents), archived: !!k.archived })),
         recurrences: tous(state.recurrences)
-          .filter(inScope)
+          .filter((r) => inScope(r) && !r.shared)
           .map((r) => ({ recurrenceId: r.id, userId: r.userId, budgetId: r.budgetId, direction: r.direction, label: r.label, amount: toEuros(r.amountCents), cadence: r.cadence, firstDate: r.firstDate, endDate: r.endDate, costCenterRef: costCenterRefOf(r), categoryId: r.categoryId ?? null, settlementCount: tous(state.operations).filter((o) => o.recurrenceId === r.id).length })),
         operations: tous(state.operations)
-          .filter(inScope)
+          .filter((o) => inScope(o) && !o.shared)
           .map((o) => {
             const v = b.operationView(state, o);
             return { operationId: o.id, userId: o.userId, budgetId: o.budgetId, direction: o.direction, label: o.label, amount: v.amount, date: o.date, status: o.status, realizedAmount: v.realizedAmount, realizedDate: o.realizedDate, costCenterRef: v.costCenterRef, costCenterLabel: v.costCenterLabel, categoryId: v.categoryId, categoryLabel: v.categoryLabel, recurrenceId: o.recurrenceId ?? null, occurrenceDate: o.occurrenceDate ?? null };

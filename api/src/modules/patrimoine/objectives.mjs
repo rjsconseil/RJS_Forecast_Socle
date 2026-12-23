@@ -109,10 +109,10 @@ export function createObjectives(socle) {
   const { om } = socle;
   const goalsOf = (state, userId) =>
     om
-      .list(state, 'lifeGoal', (g) => g.userId === userId && !g.removed)
+      .list(state, 'lifeGoal', (g) => g.userId === userId && !g.removed && !g.shared)
       .sort((a, b) => a.date.localeCompare(b.date));
   const patrimoineFor = (state, userId) => {
-    const p = om.list(state, 'patrimoine', (p) => p.userId === userId)[0];
+    const p = om.list(state, 'patrimoine', (p) => p.userId === userId && !p.shared)[0];
     if (!p)
       fail(
         'NOT_FOUND',
@@ -157,7 +157,7 @@ export function createObjectives(socle) {
       for (const g of om.list(
         tx.draft,
         'lifeGoal',
-        (g) => g.userId === tx.userId,
+        (g) => g.userId === tx.userId && !g.shared,
       )) {
         if (
           (g.patrimoineId && g.patrimoineId !== p.id) ||

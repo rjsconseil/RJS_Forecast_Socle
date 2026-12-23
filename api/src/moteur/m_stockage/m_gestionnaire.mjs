@@ -89,6 +89,8 @@ export class DataManager {
     };
     /** Lots à préparer en base pour une adresse d'API (posé par le socle d'après les lectures nommées). */
     this.lotsDe = /** @type {null | ((path: string | true) => string[] | null)} */ (null);
+    /** Lignes réservées et lectures qui les voient (posé par le socle) : une écriture ne relit que ce qu'elle change. */
+    this.reserves = /** @type {any} */ (null);
   }
 
   // ---------- ouverture ----------
@@ -457,7 +459,7 @@ export class DataManager {
             if (!changes.length) return { unchanged: true, value: result?.value };
             if (!all) await this.#guardForeign(changes, key);
             const plan = all ? null : planRelecture({
-              changes, key, revision: this.parts.get(key)?.revision ?? null, jour, lots: screenData(base), engine: this.engine,
+              changes, key, revision: this.parts.get(key)?.revision ?? null, jour, lots: screenData(base), engine: this.engine, base, reserves: this.reserves,
             });
             let ecrit;
             try {

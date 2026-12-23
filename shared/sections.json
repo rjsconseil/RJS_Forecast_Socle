@@ -18,7 +18,7 @@
       "key": "budget", "prefix": "MB", "order": 3, "label": "Mon budget", "verb": "prévoir", "tone": "astra-budget",
       "promise": "Poser le budget de chaque cycle avant de le vivre : échéances récurrentes, postes et plafonds.",
       "decides": "Les échéances récurrentes, les postes et revenus, les plafonds, l'épargne visée du cycle.",
-      "collections": ["budgets", "recurrences", "costCenters", "chargeCategories"]
+      "collections": ["budgets", "recurrences", "costCenters", "chargeCategories", "budgetParticipants", "budgetShares", "operationAttachments", "budgetClosures", "budgetClosureDues"]
     },
     {
       "key": "patrimoine", "prefix": "PT", "order": 4, "label": "Patrimoine", "verb": "accumuler et fixer le cap", "tone": "astra-patrimoine",

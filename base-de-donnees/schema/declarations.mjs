@@ -461,7 +461,7 @@ const CORE_BUSINESS_INDEXES = Object.freeze({
     { name: 'M_budget_caps_budget_ref_uniq', columns: ['user_id', 'budgetId', 'costCenterRef'], unique: true },
   ],
   patrimoines: [
-    { name: 'PT_patrimoines_user_uniq', columns: ['user_id'], unique: true, where: 'user_id IS NOT NULL' },
+    { name: 'PT_patrimoines_user_uniq', columns: ['user_id'], unique: true, where: 'user_id IS NOT NULL AND shared IS NOT TRUE' },
   ],
   capitalizations: [
     { name: 'PT_capitalizations_closure_uniq', columns: ['user_id', 'sourceId'], unique: true, where: `"sourceKind" = 'closure' AND "sourceId" IS NOT NULL` },
@@ -543,7 +543,8 @@ const CORE_GARANTIES = Object.freeze({
   credentials: { liste: { role: L.roleCompte } },
   operations: { liste: { direction: L.sens, status: L.statutMouvement, entryStatus: L.statutSaisie, cancelledFrom: L.statutSaisie, fundingSource: L.source, plannedFundingSource: L.source },
     positif: ['amountCents', 'realizedAmountCents'] },
-  recurrences: { liste: { direction: L.sens, cadence: L.cadence }, positif: ['amountCents'],
+  // `quarterly` n'existe que dans un budget partagé (contrôle g_MB_recurrences_trimestre du module Budget).
+  recurrences: { liste: { direction: L.sens, cadence: L.partageCadence }, positif: ['amountCents'],
     ordre: [['firstDate', 'endDate']] },
   costCenters: { liste: { direction: L.sens } },
   chargeCategories: { liste: { direction: L.sens }, positif: ['capCents'] },

@@ -30,6 +30,7 @@ test('B.3 · installation modulaire fichier par fichier : un socle N1+N2 sans BP
     '01-relations.sql',
     '06-echeances.sql',
     '10-financement-fn.sql',
+    '19-budget-partage.sql',
     'm_enveloppes.sql',
     'm_extensions_sql.mjs',
     'm_noyau.sql',
@@ -38,7 +39,10 @@ test('B.3 · installation modulaire fichier par fichier : un socle N1+N2 sans BP
     'm_temps.sql',
   ]);
   const lectures = (await sqlEssai(base.url, 'SELECT nom FROM "M_lectures" ORDER BY nom')).map((r) => r.nom);
-  assert.deepEqual(lectures, ['echeances', 'fnAbandon', 'fnEnveloppes', 'fnReglements', 'fnVentilations']);
+  assert.deepEqual(lectures, [
+    'echeances', 'fnAbandon', 'fnEnveloppes', 'fnReglements', 'fnVentilations',
+    'partageAnnees', 'partageCycles', 'partageEcheances', 'partageEpargne', 'partageEquilibre', 'partageMembres', 'partageObjectifs', 'partagePostes',
+  ]);
 
   // Les fonctions de la boîte à outils et les filtres PARAM_etats répondent immédiatement sans BPM.
   const [{ ok }] = await sqlEssai(base.url, `SELECT "FUNC_FN_enveloppe_active"('active') AS ok`);
@@ -131,7 +135,7 @@ test('B.6 · PostgreSQL pilote le runtime JS : modifier PARAM_* en base change d
   try {
     // Graphe vivant des lectures chargé depuis PostgreSQL.
     assert.ok(socle.store.engine.catalogues?.dependancesLectures);
-    assert.equal(Object.keys(socle.store.engine.catalogues.dependancesLectures.graphe).length, 54);
+    assert.equal(Object.keys(socle.store.engine.catalogues.dependancesLectures.graphe).length, 62);
 
     // PARAM_etats (y compris prédicat compilé au chargement du module) et PARAM_transitions.
     socle.withRuntime(() => {

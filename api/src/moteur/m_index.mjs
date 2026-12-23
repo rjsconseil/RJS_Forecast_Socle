@@ -9,6 +9,7 @@ import { Parameters } from './m_reglages/m_parametres.mjs';
 import { MetricEngine } from './m_reglages/m_metriques.mjs';
 import { installScopes } from './m_portee.mjs';
 import { createLectures } from './m_lectures/m_lectures.mjs';
+import { reservesDe } from './m_lectures/m_relecture.mjs';
 import { PRINCIPLES } from './m_principes.mjs';
 import { syncCatalogues } from './m_services/m_applications.mjs';
 import { createRuntimeContext, currentRuntime, releaseRuntime, runWithModuleScope, runWithRuntime } from './m_contexte.mjs';
@@ -77,6 +78,7 @@ export async function createSocle({ pgUrl, modules, faultInjection = false, part
   socle.runtime.lecture = lectures.lecture;
   socle.lectures = lectures.catalogue;
   socle.store.lotsDe = lectures.lotsDe;
+  socle.store.reserves = reservesDe([...registry.kinds.values()], lectures.catalogue);
   socle.stateOf = (ctx) => {
     const state = socle.store.stateOf(ctx);
     runWithRuntime(socle.runtime, () => { for (const lire of socle.lecteurs) lire(state); });

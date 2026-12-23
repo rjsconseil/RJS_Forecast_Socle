@@ -3,6 +3,13 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est
 [la Bible du socle](docs/socle/README.md).
 
+## Socle — Un budget et une épargne à plusieurs — 23 décembre 2026
+
+- Le middleware Budget tient aussi le budget d'un groupe (`budget.ouvrirPartage`) : participants, clés de répartition, comptes entre participants, cycle ancré, clôture. Patrimoine tient son épargne et ses objectifs (`patrimoine.ouvrirPartage`). L'application apporte ses droits.
+- Mêmes tables que le budget d'une personne ; les lignes partagées portent `shared`. Une nature peut réserver ses lignes (`reserve`) : les services et le calendrier de l'autre budget ne les trouvent pas.
+- Après une écriture, seules les lectures du budget touché sont relues.
+- Aucun changement pour BPM ni Budget Famille ([relevés](docs/releves/socle-budget-patrimoine-partages-2026-12-23.md)). Mise à jour de la base nécessaire (`npm run base:mettre-a-jour`).
+
 ## Version 1.2.0 — Budget Famille — 23 décembre 2026
 
 - Nouvelle application de niveau 3, [Budget Famille](docs/applications/budget-famille.md), à côté de BPM : module `famille`, 20 tables `FB_*`, 15 procédures `PROC_FB_*`, 62 demandes `CHUB.FAMILLE.*`, interface n° 3 à l'adresse `/famille`.

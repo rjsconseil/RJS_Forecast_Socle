@@ -275,7 +275,9 @@ DEALLOCATE test_proc;
    elle consomme des `@formule(...)`, ou en fonction `LANGUAGE sql STABLE` sinon).
 2. Ajouter `CALL "M_PROC_declarer_procedure"('<SEC>', '<nom>', <ordre>, '<fichier>', p_lecture => '<nomLecture>');`
    (avec `p_enregistrer => false` pour une lecture simple, relue à chaque appel et sans table `<SEC>_res_*`).
-3. Déclarer la lecture nommée dans `api/src/modules/<module>/lectures.mjs` (avec ses pages consommatrices).
+3. Déclarer la lecture nommée dans `api/src/modules/<module>/lectures.mjs` (avec ses pages consommatrices). Si elle lit des lignes
+   réservées par leur nature (`reserve: 'shared'`), le dire : `reserve: 'seules'` ou `'aussi'`. Sinon une écriture de ces
+   lignes ne la relit pas.
 4. Vérifier :
    ```bash
    npm run controle:procedures -- --verifier

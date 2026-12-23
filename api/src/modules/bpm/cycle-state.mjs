@@ -23,7 +23,7 @@ import { PREDICATS_ETATS } from '../../../../shared/produit/etats.mjs';
  */
 export function preparationOf(state, userId) {
   const lifes = objectsWith(state.budgets, 'userId', userId).filter((b) => PREDICATS_ETATS.estBudgetDeVie(b.role));
-  const pats = objectsWith(state.patrimoines, 'userId', userId);
+  const pats = objectsWith(state.patrimoines, 'userId', userId).filter((p) => !p.shared);
   const comps = objectsWith(state.bpmCompositions, 'userId', userId);
   const cycles = comps.length === 1 ? objectsWith(state.cycleLinks, 'budgetId', comps[0].budgetId) : [];
   const parts = [

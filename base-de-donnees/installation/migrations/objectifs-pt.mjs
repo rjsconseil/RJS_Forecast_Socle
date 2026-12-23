@@ -22,10 +22,11 @@ async function executerObjectifsPt({ neuve, plan }) {
         date = coalesce(date, "targetDate"),
         "targetTodayCents" = coalesce("targetTodayCents", "targetCents"),
         type = coalesce(type, status)
-    WHERE (label IS NULL AND title IS NOT NULL)
+    WHERE shared IS NOT TRUE
+      AND ((label IS NULL AND title IS NOT NULL)
        OR (date IS NULL AND "targetDate" IS NOT NULL)
        OR ("targetTodayCents" IS NULL AND "targetCents" IS NOT NULL)
-       OR (type IS NULL AND status IS NOT NULL)
+       OR (type IS NULL AND status IS NOT NULL))
   `);
 
   if (!upd.rowCount && !contradictions?.nb) return null;

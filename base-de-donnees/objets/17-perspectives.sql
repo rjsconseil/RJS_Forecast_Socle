@@ -29,7 +29,7 @@ LANGUAGE sql STABLE AS $$
     CROSS JOIN "MB_budgets" b
     LEFT JOIN r ON (r."periodKey", r."budgetId") = (p."periodKey", b.id)
     LEFT JOIN e ON (e."periodKey", e."budgetId") = (p."periodKey", b.id)
-    WHERE b.user_id = profil
+    WHERE b.user_id = profil AND b.shared IS NOT TRUE
   )
   SELECT t."periodKey" || '|' || t.budget, t."periodKey", t.budget, t.recu, t.depense, t.solde, t.a_recevoir, t.a_payer,
          t.recu - t.depense + t.a_recevoir - t.a_payer
@@ -69,7 +69,7 @@ CALL "M_PROC_declarer_traitement"(
     ),
     g AS (
       SELECT (@somme(patrimoine.ciblesDesObjectifs | montant => coalesce(o."targetTodayCents", 0)))::bigint AS cibles
-      FROM "PT_life_goals" o WHERE o.user_id = $1 AND "FUNC_PT_objectif_visible"(o.removed)
+      FROM "PT_life_goals" o WHERE o.user_id = $1 AND o.shared IS NOT TRUE AND "FUNC_PT_objectif_visible"(o.removed)
     )
     SELECT p.vie, p.nb, p.somme, d.solde, d.nb, d.non_realise, g.cibles
     FROM p CROSS JOIN d CROSS JOIN g

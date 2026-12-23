@@ -72,6 +72,9 @@ export const budgetLectures = [
     cle: 'id',
     pages: [],
   },
+  // Budget partagé (partage/), une procédure PROC_MB_partage_* chacune : flux, cycles, postes, comptes des participants,
+  // remboursements d'équilibre et bilans annuels.
+  ...['partageEcheances', 'partageCycles', 'partagePostes', 'partageMembres', 'partageEquilibre', 'partageAnnees'].map((nom) => ({ nom, cle: 'id', pages: [], reserve: 'seules' })),
 ];
 
 /** Lectures des dépendances (`financement`) consommées par les routes de Budget et son extension `coreProjectContext`. */

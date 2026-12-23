@@ -1,5 +1,7 @@
 -- Relations communes : des fonctions que les calculs appellent, pour un profil. PostgreSQL les fond dans la requête qui
 -- les appelle : seules les lignes du profil sont lues. Les liens se font toujours dans le même profil.
+-- Un budget partagé (`shared`) rangé chez son hôte ne compte jamais dans ceux de la personne : il a ses propres lectures
+-- (19-budget-partage.sql).
 -- Les filtres et règles viennent de 00-filtres.sql et 00-regles.sql.
 
 -- Budgets. Un budget de projet de la vie est rattaché à son projet (pour en afficher le titre et son enveloppe) et au
@@ -14,7 +16,7 @@ LANGUAGE sql STABLE AS $$
   FROM "MB_budgets" b
   LEFT JOIN "MP_core_projects" p ON (p.user_id, p.id) = (profil, b."coreProjectId")
   LEFT JOIN "M_envelopes" e ON (e.user_id, e.id) = (profil, p."envelopeId")
-  WHERE b.user_id = profil $$;
+  WHERE b.user_id = profil AND b.shared IS NOT TRUE $$;
 
 -- Plafonds actifs, lus dans `M_budget_caps`. Le poste peut être une fiche personnelle (on en affiche le nom) ou un poste
 -- standard « std:… » sans fiche.
@@ -38,7 +40,7 @@ LANGUAGE sql STABLE AS $$
          coalesce(sum(o."realizedAmountCents") FILTER (WHERE o.direction = 'income'), 0)::bigint,
          sum("FUNC_MQ_tresorerie"(o.status, o.direction, o."realizedAmountCents"))::bigint
   FROM "MQ_operations" o
-  WHERE o.user_id = profil AND "FUNC_MQ_mouvement_regle"(o.status)
+  WHERE o.user_id = profil AND o.shared IS NOT TRUE AND "FUNC_MQ_mouvement_regle"(o.status)
   GROUP BY 1, 2, 3 $$;
 
 -- Imputations des projets. Un mouvement validé d'un projet de la vie (réglé sur le budget du projet, après

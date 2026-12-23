@@ -2,7 +2,7 @@
 //
 // Le module le déclare ; le moteur n'en connaît ni le métier ni les noms :
 //   partage: {
-//     collection: 'groupMembers',   // les membres, rangés dans la partition de l'hôte
+//     collection: 'groupMembers',   // les membres (nature du module, ou d'un module dont il dépend), chez l'hôte
 //     compte: 'accountId',          // champ : le compte de la personne
 //     statut: 'status', actif: 'active',   // le membre n'ouvre la partition que dans cet état
 //     invitation: { method: 'POST', path: '/api/groupe/rejoindre', entree: 'code', champ: 'inviteCode' },   // facultatif
@@ -15,13 +15,14 @@ import { fail } from '../m_erreurs.mjs';
 
 const RE_CHAMP = /^[a-zA-Z][a-zA-Z0-9]*$/;
 
-/** Contrôle la déclaration `partage` d'un module, au démarrage : collection à lui, champs nommés. */
-export function verifierPartage(mod) {
+/** Contrôle la déclaration `partage` d'un module, au démarrage : collection à lui ou à une de ses dépendances, champs nommés. */
+export function verifierPartage(mod, modules = new Map()) {
   const p = mod.partage;
   if (!p) return null;
   const refus = (quoi) => { throw new Error(`Partage invalide sur ${mod.id} : ${quoi}.`); };
   if (mod.level !== 3) refus('seule une application (niveau 3) ouvre la partition de son hôte');
-  if (!Object.values(mod.kinds ?? {}).some((k) => k.collection === p.collection)) refus(`la collection ${p.collection} n’est pas la sienne`);
+  const portees = [mod, ...(mod.dependsOn ?? []).map((id) => modules.get(id))];
+  if (!portees.some((m) => Object.values(m?.kinds ?? {}).some((k) => k.collection === p.collection))) refus(`la collection ${p.collection} n’est pas la sienne`);
   for (const champ of [p.compte, p.statut]) if (!RE_CHAMP.test(champ ?? '')) refus('les champs compte et statut sont obligatoires');
   if (typeof p.actif !== 'string' || !p.actif) refus('la valeur du statut actif est obligatoire');
   if (p.invitation && (!RE_CHAMP.test(p.invitation.champ ?? '') || !RE_CHAMP.test(p.invitation.entree ?? '') || !p.invitation.path)) refus('invitation incomplète');
@@ -32,7 +33,7 @@ export function verifierPartage(mod) {
 export function createPartages(registry, store) {
   const parModule = new Map();
   for (const mod of registry.modules.values()) {
-    const p = verifierPartage(mod);
+    const p = verifierPartage(mod, registry.modules);
     if (p) parModule.set(mod.id, p);
   }
 
