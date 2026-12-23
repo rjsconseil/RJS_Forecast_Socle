@@ -39,7 +39,8 @@ RETURNS TABLE (id text, "mouvementId" text, "serieId" text, nature text, libelle
                "posteId" text, "payeurId" text, "beneficiaireId" text, "membreId" text, regle text, prive boolean,
                "projetId" text, "lotId" text, source text, retard boolean)
 LANGUAGE sql STABLE AS $$
-  WITH saisis AS (
+  WITH c AS (SELECT k.ancrage, k.ouvert, k.dernier FROM "FUNC_MB_partage_cadre"(profil, jour) k),
+  saisis AS (
     SELECT o.id, o."recurrenceId" AS serie, o.nature, o.label AS libelle, o."amountCents" AS prevu, o."realizedAmountCents" AS regle_cents,
            o.date AS du, o."realizedDate" AS paiement, o."accountingDate" AS imputation, o."costCenterId" AS poste, o."payerId" AS payeur,
            o."beneficiaryId" AS beneficiaire, o."participantId" AS membre, o."sharingRule" AS regle, coalesce(o.private, false) AS prive,
@@ -58,7 +59,7 @@ LANGUAGE sql STABLE AS $$
     SELECT e.id, NULL, e.serie_id, "FUNC_MB_partage_sens"(e.sens), e.libelle, 'prevu', e.montant_prevu, e.montant_prevu, e.date_prevue, NULL,
            e.date_prevue, r."costCenterId", r."payerId", CASE WHEN e.sens = 'income' THEN r."participantId" END, r."participantId", NULL,
            false, NULL, NULL, 'cycle'
-    FROM "FUNC_MB_partage_cadre"(profil, jour) c
+    FROM c
     CROSS JOIN LATERAL "M_EXT_1_flux"(profil, "M_FUNC_periode_debut"(c.ouvert, c.ancrage), "M_FUNC_periode_fin"(c.dernier, c.ancrage), jour, true) e
     JOIN "MB_recurrences" r ON (r.user_id, r.id) = (profil, e.serie_id)
     WHERE e.sorte = 'occurrence'
@@ -66,7 +67,7 @@ LANGUAGE sql STABLE AS $$
   SELECT f.id, f.mouvement, f.serie, f.nature, f.libelle, f.etat, f.montant, f.prevu, f.du, f.paiement, f.compte,
          "M_FUNC_periode_rang"(f.compte, c.ancrage), f.poste, f.payeur, f.beneficiaire, f.membre, f.regle, f.prive, f.projet, f.lot, f.source, (f.etat <> 'regle' AND "FUNC_MB_echeance_depassee"(f.du, jour))
   FROM flux f
-  CROSS JOIN "FUNC_MB_partage_cadre"(profil, jour) c $$;
+  CROSS JOIN c $$;
 
 -- Les quotes-parts de chaque membre qui contribue, par règle. Une règle est celle d'un poste (`poste:<id>`), du budget
 -- (`foyer`), un choix fait sur un mouvement (`cle:<règle>`) ou la charge d'un seul membre (`membre:<id>`). Une clé sans
@@ -113,6 +114,7 @@ LANGUAGE sql STABLE AS $$
 
 -- La part de chaque membre dans chaque dépense commune du cycle. Un revenu commun (sans bénéficiaire) réduit d'autant les
 -- parts à verser. L'arrondi au centime suit les plus forts restes : la somme des parts est exactement le montant.
+-- Les quotes-parts sont calculées une seule fois, et non pour chaque dépense.
 CREATE OR REPLACE FUNCTION "FUNC_MB_partage_parts_dues"(profil text, jour date)
 RETURNS TABLE ("fluxId" text, rang integer, etat text, "membreId" text, "partCents" bigint)
 LANGUAGE sql STABLE AS $$
@@ -126,11 +128,12 @@ LANGUAGE sql STABLE AS $$
     WHERE NOT f.prive AND "FUNC_MQ_paiement_cycle"(f.source)
       AND ("FUNC_MQ_nature_depense"(f.nature) OR ("FUNC_MQ_nature_revenu"(f.nature) AND f."beneficiaireId" IS NULL))
   ),
+  quotas AS MATERIALIZED (SELECT k.cle, k."membreId", k.quota FROM "FUNC_MB_partage_quotas"(profil) k),
   parts AS (
     SELECT c.id, c.rang, c.etat, c.signe, q."membreId", c.montant, q.quota, floor(c.montant * q.quota)::bigint AS plancher,
            c.montant * q.quota - floor(c.montant * q.quota) AS reste, (sum(q.quota) OVER (PARTITION BY c.id) > 0) AS partage
     FROM communs c
-    JOIN "FUNC_MB_partage_quotas"(profil) q ON q.cle = c.cle
+    JOIN quotas q ON q.cle = c.cle
   ),
   rangees AS (
     SELECT p.id, p.rang, p.etat, p.signe, p."membreId", p.plancher, p.partage,

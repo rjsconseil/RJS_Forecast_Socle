@@ -73,7 +73,7 @@ export default {
                    coalesce(o."costCenterId", CASE WHEN o."standardCostCenter" IS NOT NULL THEN 'std:' || o."standardCostCenter" END) AS poste_ref,
                    o.label AS libelle, o."recurrenceId" AS serie_id, o."occurrenceDate" AS occurrence_date,
                    coalesce(o."independentIncome", false) AS gain_independant, 'MQ_operations'::text AS origin_table,
-                   coalesce(o.shared, false) AS partage
+                   o.shared AS partage
             FROM "MQ_operations" o`,
     },
     {
@@ -87,7 +87,7 @@ export default {
                    NULL::text AS source_financement,
                    coalesce(r."costCenterId", CASE WHEN r."standardCostCenter" IS NOT NULL THEN 'std:' || r."standardCostCenter" END) AS poste_ref,
                    r.label AS libelle, 'MB_recurrences'::text AS origin_table,
-                   coalesce(r.shared, false) AS partage
+                   r.shared AS partage
             FROM "MB_recurrences" r`,
     },
     {
