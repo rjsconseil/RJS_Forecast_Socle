@@ -281,11 +281,6 @@ export class BpmTasksController {
       input.focus();
     }
   }
-  quickAttach(taskId: string, projectId: string) {
-    const task = this.attachableTasks().find((t) => t.task.id === taskId);
-    if (!task || !this.standardProjects().some((p) => p.projectId === projectId)) return;
-    return this.move(task, projectId);
-  }
 
   /** Projets proposés pour une tâche : les projets de la vie, et son projet actuel s'il est la racine du budget de vie. */
   destinations(t: BpmTaskCard) {

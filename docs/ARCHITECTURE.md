@@ -236,7 +236,8 @@ et `astra/*.spec.ts`, l'e2e ne lance plus `astra.e2e` ni `bpm-navigation.e2e`) ;
 connexion au back office (`data/`, `BpmApi`), écrans, contrat d'interface, modèles et leurs tests. Ses pages, son cadre et
 sa déclaration n'importent que cette copie, jamais `bpm/` ni `astra/`, et seule cette copie parle HTTP
 (`api/test/application-isolation.test.mjs`). Le contenu (textes, dictionnaire), les Réglages et RJSF TM restent des
-fonctions transverses partagées.
+fonctions transverses partagées. `npm run controle:mpv` garde la copie spécialisée : aucun fichier jamais chargé, aucun
+membre ni style inemployé, aucun fichier de plus de 400 lignes (plafonds dégressifs : `scripts/controle-mpv-plafond.json`).
 
 ---
 

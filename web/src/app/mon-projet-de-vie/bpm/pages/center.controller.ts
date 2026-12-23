@@ -115,8 +115,6 @@ export class BpmCenterController {
     }
     return tiles;
   });
-
-  readonly registerQuery = computed(() => ({ ...this.ctx.carry(), center: this.read.data()?.center.ref ?? this.refSource(), ...(this.isIncome() ? { direction: 'income' } : {}) }));
   readonly noneQuery = computed(() => ({ ...this.ctx.carry(), center: '__none__', direction: 'all' }));
 
   readonly selectedId = computed(() => this.ctx.q('occurrence')() || this.ctx.q('operation')() || null);

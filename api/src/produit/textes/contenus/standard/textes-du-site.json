@@ -21711,11 +21711,6 @@
       "texte": "Corriger aussi le montant {statut} ce {terme:TS_Cycle}"
     },
     {
-      "cle": "libelle.bpm.vision-charts.couvert-pourcentage",
-      "famille": "Libellés : budget, projets et clôture",
-      "texte": "· {taux} couvert"
-    },
-    {
       "cle": "libelle.bpm.life-project-cockpit.avec-enveloppe-compteur",
       "famille": "Libellés : budget, projets et clôture",
       "texte": "{finances} avec {terme:TS_Enveloppe} sur {total}"
@@ -21754,16 +21749,6 @@
       "cle": "libelle.budget.plafond.consomme-periode",
       "famille": "Libellés : budget, projets et clôture",
       "texte": "Consommé · {periode}"
-    },
-    {
-      "cle": "libelle.bpm.charts.non-representes-liste",
-      "famille": "Libellés : budget, projets et clôture",
-      "texte": "Non représentés (valeur négative ou inconnue) : {liste}."
-    },
-    {
-      "cle": "libelle.bpm.charts.base-valeur",
-      "famille": "Libellés : budget, projets et clôture",
-      "texte": "Base : {libelle} = {montant}."
     },
     {
       "cle": "libelle.bpm.posting-impact.imputation-etat",

@@ -1,0 +1,17 @@
+{
+  "commentaire": "Fichiers de plus de 400 lignes à découper : une valeur ne peut que baisser, puis disparaître (npm run controle:mpv).",
+  "lignes": {
+    "../calendar/calendar.component.html": 829,
+    "bpm/projects/project.controller.ts": 803,
+    "../calendar/calendar.component.ts": 783,
+    "bpm/projects/project.page.html": 772,
+    "pages/projets/mpv-project-cockpit.spec.ts": 743,
+    "bpm/ref-styles/bpm-expenses.page.scss": 584,
+    "bpm/projects/project.page.scss": 551,
+    "bpm/pages/expenses.html": 486,
+    "bpm/ref-styles/bpm-month-type.component.scss": 468,
+    "bpm/projects/tasks.controller.ts": 438,
+    "bpm/pages/expenses.controller.ts": 414,
+    "pages/cloturer/mpv-cloture.page.spec.ts": 411
+  }
+}

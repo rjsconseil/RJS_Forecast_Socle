@@ -42,7 +42,7 @@
 .objective-finances .is-gap dd { color: var(--status-danger); }
 .objective-progress-row { display: flex; align-items: center; gap: 14px; margin: 18px 0 9px; font-size: 12px; font-weight: 650; color: var(--goal-color); }
 .objective-progress { flex: 1; height: 7px; border-radius: 5px; background: var(--line); overflow: hidden; > span { display: block; height: 100%; background: var(--goal-color); border-radius: inherit; } }
-.objective-note, .bpm-help { font-size: 12px; color: var(--muted); line-height: 1.6; }
+.objective-note { font-size: 12px; color: var(--muted); line-height: 1.6; }
 .objective-warning { font-size: 12px; line-height: 1.5; margin: 6px 0 0; }
 .objective-note { margin: 8px 0; }
 .objective-actions { display: grid; justify-items: stretch; gap: 12px; }

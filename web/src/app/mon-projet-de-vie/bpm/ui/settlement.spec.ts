@@ -24,14 +24,14 @@ describe('règlement partagé (ligne rapide et fiche détaillée)', () => {
     expect(s.message()).toContain('plafond dépassé');
   });
 
-  it('signale un refus que le budget de vie peut lever, pour la seule saisie refusée', async () => {
+  it('ne garde un refus que pour la saisie refusée', async () => {
     const refusal = new ApiError(409, { code: 'OVERRUN_AUTHORIZATION_REQUIRED', message: 'Dépassement à autoriser.', action: null, details: {} });
     const bpm = { previewCaps: vi.fn().mockResolvedValue({ alerts: [] }), realizeOperation: vi.fn().mockRejectedValue(refusal) };
     TestBed.configureTestingModule({ providers: [{ provide: BpmApi, useValue: bpm }] });
     const s = TestBed.runInInjectionContext(() => new Settlement(() => line.id));
     await s.settle(line);
-    expect(s.fundable()).toBe(true);
+    expect(s.refusal()?.message).toBe('Dépassement à autoriser.');
     s.realAmount.set('12');
-    expect(s.fundable()).toBe(false);
+    expect(s.refusal()).toBeNull();
   });
 });

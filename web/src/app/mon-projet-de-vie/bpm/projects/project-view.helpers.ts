@@ -3,8 +3,6 @@ import { COLUMNS, type TaskStatus } from '../../../core/models';
 import type { BpmTaskCard, ReturnCadence } from '../../../platform/connexion';
 import { normalizeSearch } from '../../../projects/workspace-parts';
 
-export type ProjectTaskAttention = 'all' | 'active' | 'blocked' | 'late' | 'funding' | 'release' | 'done';
-
 const CADENCES = listeDuSite<ReturnCadence>('recurrences.cadence');
 
 /** Cadences d'un retour au budget de vie : libellés de la liste système des cadences. */

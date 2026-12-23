@@ -25,6 +25,10 @@ Les 16 composants suivants n'ont plus de consommateur après retrait des anciens
 - `mon-projet-de-vie/bpm/ui/financial-outlook.ts`
 - `mon-projet-de-vie/bpm/ui/metric.ts`
 
+## Contrôle permanent
+
+`npm run controle:mpv` part de `web/src/main.ts`, suit les imports, gabarits et feuilles, puis cherche l'usage de chaque déclaration, membre et classe de style de la copie. Il remplace le relevé manuel ci-dessus et tourne dans les contrôles GitHub. Un élément employé seulement par un test compte comme inutilisé.
+
 ## À conserver
 
 Le cadre est chargé par la route, puis le profil par `MPV_APPLICATION.profilePicker`. Ce dernier affiche `BpmProfilePicker`. Ces trois fichiers restent donc indispensables.

@@ -8,10 +8,10 @@ import { BpmApi } from '../../../platform/connexion';
 import type { ClosingGroup, ClosingJourney, ClosingPoint, Bilan, EntryInput, RegisterLine } from '../../../platform/connexion';
 import { bpmLoader, bpmQueryState, BpmPageContext, BpmRefresh, newRequestKey } from '../../../platform/connexion';
 import type { BpmPageFocus, BpmPageResult } from '../ui/page-focus';
-import { type AlertTone, worst } from './closing-kit';
+import { type AlertTone } from './closing-kit';
 import { whenOf } from './closing-journal';
-import { type ChecksBaseline, checkTone, type ClosingFix } from './closing-resolution';
-import { type BlockingPoint, checkBoxes, checkColumns, closeBoxes, closeConditions, closeTone, isUrgent, nextBoxes, pathBoxes, pathColumns, pct, plural, resultBoxes, resultTone } from './closing-boxes';
+import { type ChecksBaseline, type ClosingFix } from './closing-resolution';
+import { type BlockingPoint, checkBoxes, checkColumns, closeBoxes, closeConditions, isUrgent, nextBoxes, pathBoxes, pathColumns, pct, plural, resultBoxes } from './closing-boxes';
 
 /** Un point clos depuis moins de deux minutes est signalé « à l'instant ». */
 const FRESH_MS = 120_000;
@@ -147,7 +147,6 @@ export class BpmClosingController {
     openVerdict: this.openVerdict(), closing: this.closing(), since: this.closedSinceVisit(), baselineTime: this.baselineTime(),
   }));
   readonly pathColumns = computed(() => pathColumns(this.j(), this.openPoints(), this.closing()));
-  readonly resultTone = computed(() => resultTone(this.bilan(), this.j()));
   readonly resultBoxes = computed(() => resultBoxes(this.bilan(), this.j()));
   readonly verdict = computed(() => this.bilan()?.highlights[0] ?? null);
   natureSummary(natures: Bilan['natures']): string {
@@ -156,9 +155,7 @@ export class BpmClosingController {
   readonly nextBoxes = computed(() => nextBoxes(this.j()));
   readonly checkBoxes = computed(() => checkBoxes(this.checks()));
   readonly checkColumns = computed(() => checkColumns(this.checks()));
-  readonly checksTone = computed<AlertTone>(() => worst(...(this.checks()?.items ?? []).map(checkTone)));
   readonly conditions = computed(() => closeConditions(this.j(), this.openPoints().length, this.closing(), this.openTone(), this.blockingPoints()));
-  readonly closeTone = computed(() => closeTone(this.j(), this.conditions()));
   readonly closeBoxes = computed(() => closeBoxes(this.j(), this.conditions()));
 
   goTo(id: string) {
@@ -316,7 +313,6 @@ export class BpmClosingController {
     this.capRefs.set(null);
     this.saved(text);
   }
-  newEntry(direction: 'income' | 'charge', paid = false) { void this.ctx.setQuery({ entry: 'new', entryDirection: direction, entryPaid: paid ? '1' : null }); }
   readonly entryDefaults = computed<Partial<EntryInput>>(() => {
     const q = this.ctx.query();
     return { direction: q.get('entryDirection') === 'income' ? 'income' : 'charge', ...(q.get('entryPaid') === '1' ? { status: 'realized' as const } : {}) };

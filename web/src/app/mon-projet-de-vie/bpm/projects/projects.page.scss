@@ -12,38 +12,9 @@
   min-height: 0;
 }
 
-.life-banner-copy {
-  grid-column: 1 / -1;
-  grid-row: 1;
-  min-width: 0;
-
-  .eyebrow {
-    margin: 0;
-  }
-  h1.display {
-    margin: 4px 0;
-  }
-  h1,
-  .eyebrow {
-    max-width: none;
-  }
-
-  .page-intro {
-    width: 100%;
-    max-width: 933px;
-    margin: 0;
-    font-size: 20px;
-    line-height: 1.3;
-    text-wrap: pretty;
-  }
-}
-
 .life-projects-banner > rjs-page-toolbar {
   grid-column: 1 / -1;
   min-width: 0;
-}
-.bpm-management > bpm-project-overview-summary {
-  margin: 0;
 }
 bpm-project-overview-summary {
   display: block;
@@ -239,13 +210,6 @@ bpm-project-overview-summary {
   .life-projects-banner {
     grid-template-columns: minmax(0, 1fr);
     gap: 12px;
-  }
-  .life-banner-copy .page-intro {
-    font-size: 16px;
-  }
-  .life-banner-copy h1,
-  .life-banner-copy .eyebrow {
-    max-width: none;
   }
   .life-summary {
     padding: 16px;

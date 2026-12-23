@@ -4,7 +4,6 @@ import type { GoalType, LifeGoal } from '../../../platform/connexion';
 import { texteDuSite } from '../../../core/rjsf-texte/textes';
 import { BpmFormActions } from '../ui/form-actions';
 import { BpmModal } from '../ui/modal';
-import { GOAL_SYMBOL } from './vision-charts';
 import { TextePipe } from '../../../core/textes';
 import { BpmGoalEditorRelais } from './vision-goal-editor.relais';
 
@@ -13,6 +12,8 @@ export interface GoalTypeOption {
   label: string;
   consumes: boolean;
 }
+
+const GOAL_SYMBOL: Record<GoalType, string> = { etudes: '🎓', retraite: '🌅', achat: '🏡', securite: '🛟', transmission: '🤝', autre: '✦' };
 
 /**
  * Éditeur d'objectif de projection : Présentation pure. Brouillons, clé d'idempotence et écritures

@@ -3,6 +3,12 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Socle — Mon projet de vie sans code inutilisé — 23 décembre 2026
+
+- Mon projet de vie garde seulement ce qu'il affiche : 16 fichiers, 46 fonctions ou membres et 146 règles de style hérités de la copie de BPM-Astra et jamais employés sont retirés. Trois textes qu’aucun écran n’affichait plus partent avec eux. Les pages affichées sont identiques. L'archive BPM-Astra ne change pas.
+- 9 fichiers de tests étaient en double, une fois sur l'écran copié et une fois sur la page de Mon projet de vie : il reste ceux de la page réellement ouverte.
+- `npm run controle:mpv` refuse désormais, dans les contrôles GitHub, un fichier jamais chargé, un membre ou un style inemployé, et un fichier de plus de 400 lignes. Les 12 fichiers déjà plus longs ne peuvent que diminuer.
+
 ## Socle — Champs envoyés et reçus décrits pour les 216 demandes — 22 décembre 2026
 
 - Chaque demande CHUB a sa description : champs à envoyer et champs reçus, avec leur type. Elle est relevée en appelant réellement les 216 demandes sur une base d'essai, à une date fixe (`api/scripts/champs-chub.mjs`), et se lit dans `docs/socle/CHAMPS-DES-DEMANDES.md`. Avant, 51 écritures seulement étaient décrites, sans types.

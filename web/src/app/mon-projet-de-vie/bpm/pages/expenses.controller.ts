@@ -27,7 +27,6 @@ type GroupFlowSummary = { plannedCents: number; settledCents: number | null; ope
 export class BpmExpensesController {
   readonly flowSides = [{ key: 'income', label: 'Entrées' }, { key: 'charge', label: 'Sorties' }] as const;
   workspace = injectPageWorkspace();
-  queryCarry = computed(() => Object.fromEntries(this.ctx.query().keys.map(key => [key, this.ctx.query().get(key)!])));
   bpm = inject(BpmApi);
   private api = inject(Api);
   ctx = inject(BpmPageContext);
@@ -220,19 +219,6 @@ export class BpmExpensesController {
     const d = this.direction();
     return d === 'income' ? texteDuSite('libelle.budget.mouvements.entrees-par-poste') : d === 'all' ? texteDuSite('libelle.budget.mouvements.echeances-par-poste') : texteDuSite('libelle.budget.mouvements.depenses-par-poste');
   });
-  /** Compatibilité avec les interfaces qui héritent encore de ces deux méthodes. */
-  amountOf(l: RegisterLine) {
-    return l.displayAmountCents ?? (l.settled ? l.realizedCents ?? l.plannedCents : l.plannedCents);
-  }
-  groupUnrealized(ids: string[]) {
-    const group = this.reg.data()?.groups.find(g => g.lineIds === ids);
-    if (group) return group.unrealizedCents;
-    const map = this.byId();
-    return ids.reduce((sum, id) => {
-      const line = map.get(id);
-      return line?.status === 'unrealized' ? sum + line.plannedCents : sum;
-    }, 0);
-  }
 
   /** Filtres actifs du panneau Affiner, avec un libellé lisible. */
   activeRefine = computed(() => {
