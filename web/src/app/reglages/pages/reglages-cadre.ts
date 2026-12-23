@@ -9,7 +9,7 @@ import { ReglagesCadre } from './reglages-rail';
 import { ciblerLeReglageDeLAdresse } from './ciblage';
 import { ForecastStylesHost } from '../../presentation/forecast-styles';
 
-/** Chargement paresseux des 18 pages de Réglages (DEC-04) : chaque page a son propre chunk JS. */
+/** Chargement paresseux des pages de Réglages (DEC-04) : chaque page a son propre chunk JS. */
 export const REGLAGES_LOADERS: Record<PageReglagesSlug, () => Promise<Type<unknown>>> = {
   ensemble: () => import('./ensemble.page').then((m) => m.ReglagesEnsemblePage),
   calculs: () => import('./calculs.page').then((m) => m.ReglagesCalculsPage),
@@ -21,6 +21,7 @@ export const REGLAGES_LOADERS: Record<PageReglagesSlug, () => Promise<Type<unkno
   'champs-obligatoires': () => import('./champs-obligatoires.page').then((m) => m.ReglagesChampsObligatoiresPage),
   vocabulaire: () => import('./vocabulaire.page').then((m) => m.ReglagesVocabulairePage),
   historique: () => import('./historique.page').then((m) => m.ReglagesHistoriquePage),
+  'etat-du-site': () => import('./etat-du-site.page').then((m) => m.ReglagesEtatDuSitePage),
   droits: () => import('./droits.page').then((m) => m.ReglagesDroitsPage),
   textes: () => import('./textes.page').then((m) => m.ReglagesTextesPage),
   contenus: () => import('./contenus.page').then((m) => m.ReglagesContenusPage),

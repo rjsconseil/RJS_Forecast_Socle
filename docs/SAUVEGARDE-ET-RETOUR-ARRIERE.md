@@ -10,6 +10,39 @@ Ce guide sert le jour où quelque chose va mal : une donnée perdue, une mise à
 | Je veux être sûr que mes sauvegardes sont bonnes | [2. Vérifier une sauvegarde](#2-vérifier-une-sauvegarde) |
 | Des données ont été effacées ou abîmées | [3. Restaurer une sauvegarde](#3-restaurer-une-sauvegarde) |
 | La dernière mise à jour pose problème | [4. Revenir à la version d'avant](#4-revenir-à-la-version-davant) |
+| Réglages › État du site annonce un problème | [Le travail de la nuit](#le-travail-de-la-nuit) |
+
+## Le travail de la nuit
+
+Chaque nuit à 3 h 30, le Mac fait seul ce travail, sans arrêter le site :
+
+1. il sauvegarde la base dans `base-de-donnees/sauvegardes/nuit/` ;
+2. il restaure cette sauvegarde dans une base jetable et compare toutes les tables avec l'original ;
+3. il contrôle les données de tous les profils sur cette copie, et refait les calculs gardés pour les comparer ;
+4. il garde les 30 dernières sauvegardes de la nuit et retire les plus anciennes ;
+5. il prépare les calculs du jour.
+
+En veille, le Mac fait ce travail au réveil. Éteint, il le fait à l'ouverture de session suivante. Le résultat se lit dans **Réglages › Contrôle › État du site**. Un problème s'affiche aussi en notification sur le Mac et en tête de Réglages.
+
+Pour lancer ce travail tout de suite :
+
+```sh
+npm run nuit
+```
+
+| Ce que dit la page | Ce que cela veut dire | À faire |
+|---|---|---|
+| En ordre | La sauvegarde est vérifiée et les données sont saines | Rien |
+| À regarder | La sauvegarde est bonne, mais une donnée est incohérente | Lire l'anomalie dans la colonne de droite ; la sauvegarde de la veille reste disponible |
+| En échec | Une étape n'est pas allée au bout | Lancer `npm run nuit` et lire `erreurs` |
+| En retard | Aucune nuit depuis plus de 36 heures | `npm run mac:automatismes -- --verifier` |
+
+Ce travail et l'ouverture du site à l'ouverture de session s'installent une fois sur le Mac, et se retirent aussi simplement :
+
+```sh
+npm run mac:automatismes -- --installer
+npm run mac:automatismes -- --retirer
+```
 
 ## 1. Sauvegarder
 
@@ -141,4 +174,4 @@ La mise à jour suivante repart de là : `livrer:deployer` ramène le code et la
 
 ## Faire le ménage
 
-Les bases `_avant_` et `_ecartee_` et les sauvegardes s'accumulent, et aucune commande ne les efface. Avant d'en supprimer une à la main, vérifie avec `npm run base:eprouver` que la base du site se restaure bien. La suppression est définitive.
+Les bases `_avant_` et `_ecartee_` et les sauvegardes faites à la main ou par une mise à jour s'accumulent, et aucune commande ne les efface. Seules les sauvegardes de la nuit tournent : les 30 dernières restent (`SOCLE_NUIT_SAUVEGARDES` change ce nombre). Avant d'en supprimer une à la main, vérifie avec `npm run base:eprouver` que la base du site se restaure bien. La suppression est définitive.

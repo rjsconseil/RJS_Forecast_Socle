@@ -3,6 +3,14 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est
 [la Bible du socle](docs/socle/README.md).
 
+## Socle — Travail de la nuit et plusieurs fenêtres à la fois — 23 décembre 2026
+
+- `npm run nuit` : sauvegarde la base, la restaure dans une base jetable, compare toutes les tables, refait tous les calculs gardés, passe les contrôles d'intégrité de tous les profils sur la copie, puis prépare les calculs du jour. Il garde ses 30 dernières sauvegardes et ne touche à aucune autre.
+- `npm run mac:automatismes -- --installer` : sur le Mac, ouvre le site à l'ouverture de session et lance ce travail à 3 h 30. `--verifier` et `--retirer` complètent la commande. Les deux modèles `launchd` de `deploy/`, à chemins écrits à la main, sont retirés.
+- Réglages › État du site : le bilan des dernières nuits. Une nuit manquée, en échec ou avec une anomalie s'affiche aussi sur la Vue d'ensemble, et le Mac envoie une notification. `GET /api/admin/nuits` (`CHUB.ADMIN.NUITS.LIRE`), 218ᵉ demande du catalogue, réservée à l'administrateur.
+- Deux serveurs ou deux fenêtres sur le même profil : une lecture faite pendant une écriture pouvait échouer (erreur 500), et une écriture être refusée (503). Une lecture garde maintenant le même état du début à la fin et relit si la base vient de changer ; une écriture repart du nouvel état.
+- `npm run charge` : 10 profils ouverts chacun dans deux fenêtres, sur deux serveurs, avec doubles envois. `-- --verifier` tourne sur GitHub et échoue à la première erreur, écriture perdue ou donnée incohérente.
+
 ## Socle — Toutes les lectures passent par une procédure — 23 décembre 2026
 
 - Les 12 lectures qui interrogeaient la base sans procédure ont chacune la leur. Les 22 vues des sections sont retirées : 18 deviennent des procédures, 4 des fonctions communes à plusieurs calculs. Les 39 lectures du site passent donc par le même mécanisme (`M_procedures`, dépendances, empreinte, ouverture groupée).

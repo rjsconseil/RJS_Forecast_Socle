@@ -71,6 +71,8 @@
   // Champs obligatoires : un tableau par formulaire, sur deux colonnes quand la place le permet.
   .astra-obligatoires-formulaires { columns: 2 320px; column-gap: 18px; margin-top: 14px; }
   .astra-obligatoires { break-inside: avoid; padding-bottom: 20px; }
+  .astra-nuits .astra-param-famille { margin-bottom: 6px; }
+  .astra-reglages-page .astra-nuits-table.astra-historique-table { min-width: 560px; }
   .astra-obligatoires .astra-param-famille { margin: 0 0 6px; }
   .astra-obligatoires .astra-param-famille small { color: var(--bpm-muted); font-weight: 500; margin-left: 8px; }
   .astra-obligatoires > p { margin: 6px 0 0; color: var(--bpm-muted); font-size: 12px; line-height: 1.45; }

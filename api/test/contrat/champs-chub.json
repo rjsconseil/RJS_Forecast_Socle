@@ -13426,6 +13426,41 @@
       "(réponse)": "liste"
     }
   },
+  "CHUB.ADMIN.NUITS.LIRE": {
+    "entree": {},
+    "sortie": {
+      "derniereSauvegardeLe": "horodatage",
+      "etat": "texte",
+      "nuits": "liste",
+      "nuits[]": "objet",
+      "nuits[].dureeMs": "nombre",
+      "nuits[].erreurs": "liste",
+      "nuits[].erreurs[]": "objet",
+      "nuits[].erreurs[].etape": "texte",
+      "nuits[].erreurs[].message": "texte",
+      "nuits[].etat": "texte",
+      "nuits[].integrite": "objet",
+      "nuits[].integrite.anomalies": "liste",
+      "nuits[].integrite.anomalies[]": "objet",
+      "nuits[].integrite.anomalies[].message": "texte",
+      "nuits[].integrite.anomalies[].nombre": "nombre",
+      "nuits[].integrite.anomalies[].regle": "texte",
+      "nuits[].integrite.controles": "nombre",
+      "nuits[].integrite.resultatsRecalcules": "nombre",
+      "nuits[].le": "horodatage",
+      "nuits[].preparation": "objet",
+      "nuits[].preparation.profils": "nombre",
+      "nuits[].restauration": "objet",
+      "nuits[].restauration.reussie": "oui-non",
+      "nuits[].restauration.tables": "nombre",
+      "nuits[].rotation": "objet",
+      "nuits[].rotation.gardees": "nombre",
+      "nuits[].rotation.retirees": "nombre",
+      "nuits[].sauvegarde": "objet",
+      "nuits[].sauvegarde.fichier": "texte",
+      "nuits[].sauvegarde.octets": "nombre"
+    }
+  },
   "CHUB.REGLAGES.MES_DROITS.LIRE": {
     "entree": {},
     "sortie": {

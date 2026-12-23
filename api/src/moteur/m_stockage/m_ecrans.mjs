@@ -178,10 +178,12 @@ export function apresLecture(pool, userId, day, lancements) {
               try {
                 traces.push(...await enregistrerLot(pool, lot.userId, lot.day, [l]));
               } catch (err) {
+                // Un autre serveur garde le même résultat au même instant : le sien suffit.
+                if (err.code === '40001') continue;
                 logEvent('warn', 'procedure.enregistrement', { procedure: l.procedure, message: err.message });
               }
             }
-            if (!traces.length) logEvent('warn', 'procedure.enregistrement', { message: error.message });
+            if (!traces.length && error.code !== '40001') logEvent('warn', 'procedure.enregistrement', { message: error.message });
           }
           for (const t of traces) {
             tracesJournal.push({

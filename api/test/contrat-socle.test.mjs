@@ -14,7 +14,7 @@ test('contrat du grand noyau : les routes de l’API sont celles de la photo', a
   assert.deepEqual(differences('Routes de l’API', await apiRoutes(), read(SNAPSHOTS.routes)), [], hint);
 });
 
-test('contrat du grand noyau : les écritures POST/PUT et les champs des 217 demandes CHUB sont conformes à la photo', async () => {
+test('contrat du grand noyau : les écritures POST/PUT et les champs des 218 demandes CHUB sont conformes à la photo', async () => {
   const { ecritures, champs } = await photoDesChampsChub();
   assert.deepEqual(differences('Contrats d’écriture POST/PUT', ecritures, read(SNAPSHOTS.ecritures)), [], hint);
   assert.deepEqual(differencesDesChamps(champs, read(SNAPSHOTS.champs)), [], hint);

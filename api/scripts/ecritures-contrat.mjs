@@ -20,7 +20,7 @@ async function appeler(base, method, path, body, cookie) {
 
 /**
  * Exécute les routes POST/PUT critiques de l'API et capture `{ status, requestFields, responseFields }`.
- * `crochets` (facultatif) laisse la photo des 217 demandes (champs-chub.mjs) suivre et prolonger ce scénario :
+ * `crochets` (facultatif) laisse la photo des 218 demandes (champs-chub.mjs) suivre et prolonger ce scénario :
  * `socle(socle)` avant l'ouverture du serveur, `avant(route, entrée, essayer)` avant chaque appel, `appel(route, entrée, réponse)` après chaque appel,
  * `suite(outils)` avant la fin de session, `fin(outils)` après elle.
  */
