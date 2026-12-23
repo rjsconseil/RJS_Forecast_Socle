@@ -36,7 +36,7 @@ export function pageDuReglage(key: string): PageDuReglage {
   if (key.startsWith('metric.') || key.startsWith('metric-label.') || key.startsWith('calcul.') || key.startsWith('calcul-source.') || key.startsWith('saisie-')) return 'calculs';
   if (key.startsWith('format.')) return 'formats';
   if (LISTES.has(key) || key.startsWith('liste.')) return 'listes';
-  if (PARAMETRES.has(key) || key.startsWith('aa.')) return 'parametres';
+  if (PARAMETRES.has(key) || key.startsWith('chub.champs') || key.startsWith('aa.')) return 'parametres';
   if (key.startsWith('rjsf.') || TEXTES.has(key)) return 'textes';
   if (key.startsWith('vocabulaire.')) return 'vocabulaire';
   return 'autres';
@@ -46,6 +46,8 @@ export function pageDuReglage(key: string): PageDuReglage {
 const CHAMP_LABEL = 'metric-label.champ.';
 /** Nom ou description réglés d'une entrée saisie (Calculs › Champs saisis). */
 const SAISIE = 'saisie-';
+/** Les champs obligatoires se règlent dans leur propre page, de la même famille que les paramètres. */
+const CHAMPS_OBLIGATOIRES = 'chub.champsObligatoires';
 const PREFIXES_DE_CALCUL = ['metric-label.', 'calcul-source.', 'metric.', 'calcul.'];
 
 /**
@@ -62,7 +64,7 @@ export function adresseDuReglage(key: string): { url: string; cle: string | null
       return vers('calculs', key.slice(PREFIXES_DE_CALCUL.find((p) => key.startsWith(p))?.length ?? 0));
     case 'formats': return vers('formats', key);
     case 'listes': return vers('formats', key);
-    case 'parametres': return vers('parametres', key);
+    case 'parametres': return key === CHAMPS_OBLIGATOIRES ? vers('champs-obligatoires', null) : vers('parametres', key);
     case 'vocabulaire': return vers('vocabulaire', null);
     case 'textes': return vers(TEXTES.has(key) ? 'contenus' : 'textes', null);
     default: return null;

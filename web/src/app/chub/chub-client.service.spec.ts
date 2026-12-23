@@ -122,9 +122,9 @@ describe('ChubClient et gardes de routage CHUB', () => {
     req.flush({
       protocole: '1.0.0', demande: 'CHUB.CATALOGUE.LIRE', domaine: 'interface', acteur: 'chub', exposition: 'chub',
       effet: 'lecture', vueUtilisateur: {}, pilotage: { '4d': { ecritureEffective: false } },
-      donnees: { protocole: '1.0.0', total: 216, parDomaine: {}, parExposition: {}, demandes: [] },
+      donnees: { protocole: '1.0.0', total: 217, parDomaine: {}, parExposition: {}, demandes: [] },
     });
-    expect((await promise).total).toBe(216);
+    expect((await promise).total).toBe(217);
   });
 
   it('déduplique les lectures simultanées identiques et suit l’état d’indisponibilité sans aucun repli', async () => {

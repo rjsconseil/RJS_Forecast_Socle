@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Génère le contrat TypeScript strict côté navigateur (`web/src/app/chub/chub-contrats.gen.ts`)
 // directement depuis la source de vérité serveur `CHUB_CATALOGUE` (`api/src/produit/chub-catalogue.mjs`).
-// Garantit 0 divergence entre les 216 intentions serveur et le client Angular `ChubClient`.
+// Garantit 0 divergence entre les 217 intentions serveur et le client Angular `ChubClient`.
 //
 // Usage :
 //   node scripts/generer-contrats-chub.mjs            génère le fichier

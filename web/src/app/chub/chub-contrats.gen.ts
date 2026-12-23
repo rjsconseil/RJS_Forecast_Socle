@@ -136,6 +136,7 @@ export type ChubDemande =
   | 'CHUB.REGLAGES.MES_DROITS.LIRE'
   | 'CHUB.REGLAGES.BOOTSTRAP.LIRE'
   | 'CHUB.REGLAGES.SEUILS.LIRE'
+  | 'CHUB.REGLAGES.CHAMPS_OBLIGATOIRES.LIRE'
   | 'CHUB.REGLAGES.VOCABULAIRE.LIRE'
   | 'CHUB.REGLAGES.TEXTES.LIRE'
   | 'CHUB.REGLAGES.RJSF_TEXTE.LIRE'
@@ -371,6 +372,7 @@ export const CHUB_CONTRATS: Readonly<Record<ChubDemande, ChubContratMeta>> = Obj
   'CHUB.REGLAGES.MES_DROITS.LIRE': {"demande":"CHUB.REGLAGES.MES_DROITS.LIRE","domaine":"administration","acteur":"administration","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":false,"methode":"GET","route":"/api/reglages/mes-droits","paramsChemin":[],"parametresFixes":null},
   'CHUB.REGLAGES.BOOTSTRAP.LIRE': {"demande":"CHUB.REGLAGES.BOOTSTRAP.LIRE","domaine":"administration","acteur":"administration","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":false,"methode":"GET","route":"/api/reglages/bootstrap","paramsChemin":[],"parametresFixes":null},
   'CHUB.REGLAGES.SEUILS.LIRE': {"demande":"CHUB.REGLAGES.SEUILS.LIRE","domaine":"administration","acteur":"administration","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":false,"methode":"GET","route":"/api/reglages/seuils","paramsChemin":[],"parametresFixes":null},
+  'CHUB.REGLAGES.CHAMPS_OBLIGATOIRES.LIRE': {"demande":"CHUB.REGLAGES.CHAMPS_OBLIGATOIRES.LIRE","domaine":"administration","acteur":"administration","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":false,"methode":"GET","route":"/api/reglages/champs-obligatoires","paramsChemin":[],"parametresFixes":null},
   'CHUB.REGLAGES.VOCABULAIRE.LIRE': {"demande":"CHUB.REGLAGES.VOCABULAIRE.LIRE","domaine":"administration","acteur":"administration","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":false,"methode":"GET","route":"/api/reglages/vocabulaire","paramsChemin":[],"parametresFixes":null},
   'CHUB.REGLAGES.TEXTES.LIRE': {"demande":"CHUB.REGLAGES.TEXTES.LIRE","domaine":"administration","acteur":"administration","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":false,"methode":"GET","route":"/api/reglages/textes","paramsChemin":[],"parametresFixes":null},
   'CHUB.REGLAGES.RJSF_TEXTE.LIRE': {"demande":"CHUB.REGLAGES.RJSF_TEXTE.LIRE","domaine":"administration","acteur":"administration","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":false,"methode":"GET","route":"/api/reglages/rjsf-texte","paramsChemin":[],"parametresFixes":null},

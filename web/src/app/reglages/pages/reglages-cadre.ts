@@ -18,6 +18,7 @@ export const REGLAGES_LOADERS: Record<PageReglagesSlug, () => Promise<Type<unkno
   'calculs-ecrans': () => import('./calculs-ecrans.page').then((m) => m.ReglagesCalculsEcransPage),
   formats: () => import('./formats.page').then((m) => m.ReglagesFormatsPage),
   parametres: () => import('./parametres.page').then((m) => m.ReglagesParametresPage),
+  'champs-obligatoires': () => import('./champs-obligatoires.page').then((m) => m.ReglagesChampsObligatoiresPage),
   vocabulaire: () => import('./vocabulaire.page').then((m) => m.ReglagesVocabulairePage),
   historique: () => import('./historique.page').then((m) => m.ReglagesHistoriquePage),
   droits: () => import('./droits.page').then((m) => m.ReglagesDroitsPage),

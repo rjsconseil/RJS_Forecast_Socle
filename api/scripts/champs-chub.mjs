@@ -1,4 +1,4 @@
-// Photo exécutable des champs des 216 demandes CHUB : pour chacune, les champs envoyés et les champs reçus, avec leur
+// Photo exécutable des champs des 217 demandes CHUB : pour chacune, les champs envoyés et les champs reçus, avec leur
 // type. Elle prolonge le scénario des écritures (ecritures-contrat.mjs) jusqu'à appeler TOUTES les demandes du
 // catalogue sur une base d'essai jetable, à une date fixe. Une demande que le scénario n'appelle pas est une erreur :
 // ajouter une demande au catalogue oblige à l'exercer ici.
@@ -88,8 +88,12 @@ function avecFiltresSuivis(query, noter, faire) {
   try { return faire(); } finally { Object.fromEntries = copier; }
 }
 
-/** Prend la photo : `{ ecritures, champs }`, les contrats d'écriture et les champs des 216 demandes en un seul passage. */
-export async function photoDesChampsChub() {
+/**
+ * Prend la photo : `{ ecritures, champs }`, les contrats d'écriture et les champs des 217 demandes en un seul passage.
+ * `essayer(méthode, adresse, corps, appeler)` (facultatif) passe avant chaque appel du scénario, pour essayer des variantes
+ * de la même demande sans rien enregistrer (`_fault` interrompt l'écriture après les contrôles).
+ */
+export async function photoDesChampsChub({ essayer } = {}) {
   const client = createChubClient({ base: 'http://chub.local', catalogue: CHUB_CATALOGUE });
   const parRoute = new Map(CHUB_CATALOGUE.filter((e) => !e.parametresFixes).map((e) => [`${e.methode} ${e.route}`, e]));
   const parDemande = new Map(CHUB_CATALOGUE.map((e) => [e.demande, e]));
@@ -106,6 +110,7 @@ export async function photoDesChampsChub() {
   };
 
   const crochets = {
+    ...(essayer ? { avant: essayer } : {}),
     socle(socle) {
       socle.config = { ...socle.config, recetteReset: true };
       const routesOf = socle.routesOf;

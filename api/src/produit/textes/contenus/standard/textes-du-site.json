@@ -5606,6 +5606,126 @@
       "texte": "Aucun compte n’a encore ce champ."
     },
     {
+      "cle": "libelle.astra.obligatoires.chiffres",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Chiffres des champs obligatoires"
+    },
+    {
+      "cle": "libelle.astra.obligatoires.rendus-obligatoires",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Rendus obligatoires"
+    },
+    {
+      "cle": "libelle.astra.obligatoires.sur-champs-reglables",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Sur {nombre} champs au choix"
+    },
+    {
+      "cle": "libelle.astra.obligatoires.formulaires",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Formulaires"
+    },
+    {
+      "cle": "libelle.astra.obligatoires.ou-l-on-saisit",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Où l’on saisit"
+    },
+    {
+      "cle": "libelle.astra.obligatoires.champs",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Champs"
+    },
+    {
+      "cle": "libelle.astra.obligatoires.tous-formulaires",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Tous formulaires réunis"
+    },
+    {
+      "cle": "libelle.astra.obligatoires.exiges-par-le-systeme",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Exigés par le système"
+    },
+    {
+      "cle": "libelle.astra.obligatoires.toujours-obligatoires",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Toujours obligatoires"
+    },
+    {
+      "cle": "libelle.astra.obligatoires.introduction",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Coche un champ pour le rendre obligatoire dans toutes les pages du site. Une fiche déjà enregistrée sans ce champ reste valable : il est demandé quand tu la modifies."
+    },
+    {
+      "cle": "libelle.astra.obligatoires.champ",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Champ"
+    },
+    {
+      "cle": "libelle.astra.obligatoires.obligatoire",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Obligatoire"
+    },
+    {
+      "cle": "libelle.astra.obligatoires.toujours",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Toujours, exigé par le système"
+    },
+    {
+      "cle": "libelle.astra.obligatoires.rempli-par-defaut",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Rempli par défaut : {valeur}"
+    },
+    {
+      "cle": "libelle.astra.obligatoires.rendre-obligatoire",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Rendre « {champ} » obligatoire pour « {formulaire} »"
+    },
+    {
+      "cle": "libelle.astra.obligatoires.oui",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Obligatoire"
+    },
+    {
+      "cle": "libelle.astra.obligatoires.facultatif",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Facultatif"
+    },
+    {
+      "cle": "libelle.astra.obligatoires.ajout-rapide",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "À savoir : {saisie} n’a pas tous ces champs. L’ajout est refusé s’il manque un champ obligatoire ; passe alors par le formulaire complet."
+    },
+    {
+      "cle": "libelle.astra.obligatoires.aucun-champ-ne-correspond",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Aucun champ ne correspond."
+    },
+    {
+      "cle": "libelle.astra.obligatoires.chargement",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Lecture des formulaires…"
+    },
+    {
+      "cle": "libelle.astra.obligatoires.rien-de-plus",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Aucun champ de plus que ceux exigés par le système."
+    },
+    {
+      "cle": "libelle.astra.obligatoires.enregistre-aussitot",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Chaque case s’enregistre aussitôt. L’historique garde chaque changement."
+    },
+    {
+      "cle": "libelle.astra.obligatoires.tout-rendre-facultatif",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Tout rendre facultatif"
+    },
+    {
+      "cle": "libelle.astra.obligatoires.formulaire-ou-champ",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Formulaire ou champ"
+    },
+    {
       "cle": "libelle.astra.calculs-ecrans.chiffres",
       "famille": "Textes des écrans : Astra et Réglages",
       "texte": "Chiffres du contrôle des écrans"

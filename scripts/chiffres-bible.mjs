@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Les chiffres de la Bible (docs/socle/) viennent du code. Ce script les calcule, puis compare :
-//   1. chaque chiffre écrit dans les tomes (« 216 demandes », « 38 métriques »…) à sa valeur calculée ;
+//   1. chaque chiffre écrit dans les tomes (« 217 demandes », « 38 métriques »…) à sa valeur calculée ;
 //   2. chaque inventaire du Tome 0 et du Tome 10 (demandes, erreurs, métriques, variables) à la liste du code ;
 //   3. chaque fichier du dépôt cité entre accents graves : il doit exister. Chaque demande citée : elle doit être au catalogue ;
 //   4. la page générée docs/socle/CHIFFRES-DE-LA-BIBLE.md à ce que le code donne aujourd'hui.

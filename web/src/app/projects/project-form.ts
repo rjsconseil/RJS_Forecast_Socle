@@ -9,6 +9,7 @@ import { AppHeroComponent } from '../shared/app-hero.component';
 import { PageResult } from '../shared/page-toolbar.component';
 import { workspaceContextQuery } from '../plan/page-workspace';
 import { TextePipe } from '../core/textes';
+import { MentionPipe } from '../core/champs-obligatoires';
 
 /**
  * Création et modification d'un projet, sur le gabarit de la fenêtre d'édition de la référence
@@ -19,7 +20,7 @@ import { TextePipe } from '../core/textes';
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-project-form',
-  imports: [TextePipe, ReactiveFormsModule, RouterLink, FormStatusComponent, AppHeroComponent],
+  imports: [TextePipe, MentionPipe, ReactiveFormsModule, RouterLink, FormStatusComponent, AppHeroComponent],
   styleUrl: './entity-editor.page.scss',
   template: `
     <div class="page">
@@ -67,7 +68,7 @@ import { TextePipe } from '../core/textes';
                 >
               </label>
               <label class="field field-full"
-                >{{ 'libelle.site.project-form.resume-et-perimetre' | texte }}
+                >{{ 'libelle.site.project-form.resume-et-perimetre' | texte | mention: 'projet' : 'description' }}
                 <textarea
                   formControlName="description"
                   rows="6"
@@ -85,11 +86,11 @@ import { TextePipe } from '../core/textes';
                 </select>
               </label>
               <label class="field"
-                >{{ 'libelle.site.project-form.date-de-debut-prevue' | texte }}
+                >{{ 'libelle.site.project-form.date-de-debut-prevue' | texte | mention: 'projet' : 'startDate' }}
                 <input type="date" formControlName="startDate" />
               </label>
               <label class="field"
-                >{{ 'libelle.site.project-form.echeance-cible' | texte }}
+                >{{ 'libelle.site.project-form.echeance-cible' | texte | mention: 'projet' : 'dueDate' }}
                 <input type="date" formControlName="dueDate" />
               </label>
               @if (planningHint()) {

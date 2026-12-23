@@ -84,7 +84,7 @@
               required
               value="" /></label
           ><label
-            >{{ 'libelle.projets.suivi.motif-facultatif' | texte }}<input
+            >{{ 'libelle.projets.suivi.motif-facultatif' | texte | mention: 'demande-de-part' : 'note' }}<input
               name="note"
               maxlength="1000"
               [placeholder]="'libelle.projets.suivi.devis-achat' | texte"
