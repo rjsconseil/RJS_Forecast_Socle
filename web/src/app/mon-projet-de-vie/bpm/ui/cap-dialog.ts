@@ -271,7 +271,7 @@ export class BpmCapDialog {
 
   /** Le curseur du plafond écrit le montant ; le dépassement se recalcule aussitôt. */
   protected slideCap(capCents: number) {
-    this.error.set(null);
+    this.relais.effacerErreur();
     this.amount.set(capEuroText(capCents));
   }
   /** Curseur lâché au bout de l'échelle : elle s'allonge pour laisser de la place à l'agrandissement. */
@@ -280,7 +280,7 @@ export class BpmCapDialog {
   }
   /** Saisie au clavier : l'échelle s'élargit si le montant dépasse le curseur. */
   protected type(raw: string) {
-    this.error.set(null);
+    this.relais.effacerErreur();
     this.amount.set(raw);
     const cap = this.capCents();
     if (cap !== null && cap > this.capMax()) this.capMax.set(scaleOf(cap, this.engaged()));
@@ -294,7 +294,7 @@ export class BpmCapDialog {
 
   protected pick(ref: string) {
     this.ref.set(ref);
-    this.error.set(null);
+    this.relais.effacerErreur();
   }
 
   /** Enregistre le plafond saisi (ou `null` pour le retirer) sur le seul poste choisi. */

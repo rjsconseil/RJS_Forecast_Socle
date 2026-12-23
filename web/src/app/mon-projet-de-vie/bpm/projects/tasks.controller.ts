@@ -12,7 +12,7 @@ import {
   type FilterOption,
   normalizeSearch,
 } from '../../../projects/workspace-parts';
-import { creerRelaisAction } from '../../../platform/tampon';
+import { creerDerniereLecture, creerRelaisAction } from '../../../platform/tampon';
 import { BpmApi } from '../../../platform/connexion';
 import type { BpmTaskCard, BpmTasksOverview } from '../../../platform/connexion';
 import { BPM_CORE_LINKS } from '../ui/bpm-page-path';
@@ -220,7 +220,7 @@ export class BpmTasksController {
   }
 
   private readonly bpmRefresh = inject(BpmRefresh);
-  private loadSequence = 0;
+  private readonly lire = creerDerniereLecture();
 
   constructor() {
     // Rechargement temps réel (SSE / BpmRefresh) sans double lecture au montage (REV-05).
@@ -234,22 +234,19 @@ export class BpmTasksController {
     this.load();
   }
 
-  async load() {
-    const sequence = ++this.loadSequence;
-    try {
-      const next = await this.bpm.tasksOverview();
-      if (sequence !== this.loadSequence) return;
-      this.data.set(next);
-      this.loadError.set(null);
-    } catch (err) {
-      if (sequence === this.loadSequence) {
+  load() {
+    return this.lire(() => this.bpm.tasksOverview(), {
+      recu: (taches) => {
+        this.data.set(taches);
+        this.loadError.set(null);
+      },
+      echec: (err) => {
         const message = toApiError(err).message;
         this.loadError.set(message);
         this.notice.set({ text: message, error: true });
-      }
-    } finally {
-      if (sequence === this.loadSequence) this.loading.set(false);
-    }
+      },
+      fin: () => this.loading.set(false),
+    });
   }
 
   setFilter(patch: {

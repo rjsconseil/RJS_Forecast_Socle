@@ -13,6 +13,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { BPM_CORE_LINKS, BPM_PAGE_PATH } from '../ui/bpm-page-path';
 import { Api, toApiError } from '../../../core/api.service';
+import { creerDerniereLecture } from '../../../platform/tampon';
 import { COLUMNS, TASK_STATUS_LABEL, type TaskStatus } from '../../../core/models';
 import { cents, percentText } from '../../../core/format';
 import { FUNDING, FUNDING_ACTIONS, ProjectFunding } from '../ui/project-funding';
@@ -59,7 +60,7 @@ export class BpmProjectController {
   private objectLabels = inject(PageObjectLabels);
   private tabsNote = inject(PageTabsNote);
   private pendingSection: string | null = null;
-  private loadSequence = 0;
+  private readonly lire = creerDerniereLecture();
   columns = COLUMNS;
   cadences = RETURN_CADENCES;
   readonly today = today();
@@ -277,29 +278,30 @@ export class BpmProjectController {
     });
   }
 
-  async load() {
-    const sequence = ++this.loadSequence;
-    try {
-      const d = await this.bpm.projectDetail(this.projectId);
-      if (sequence !== this.loadSequence) return;
-      this.data.set(d);
-      // Le cadre (fil d'Ariane, menu, parcours) nomme la fiche ouverte par son titre ; sans titre, il garde « Fiche du projet ».
-      const title = d.project?.project?.title;
-      if (title) this.objectLabels.set(projectLink(this.projectId), title);
-      for (const request of d.requests ?? []) {
-        if (request.status !== 'pending' && request.status !== 'awaiting-life') continue;
-        for (const signature of this.taskFunding.requestKeys.keys()) {
-          const [budgetId, taskId] = JSON.parse(signature);
-          if (budgetId === request.budgetId && taskId === request.taskId)
-            this.taskFunding.requestKeys.delete(signature);
-        }
+  load() {
+    return this.lire(() => this.bpm.projectDetail(this.projectId), {
+      recu: (d) => this.show(d),
+      echec: (err) => this.error.set(toApiError(err).message),
+    });
+  }
+
+  /** Affiche la fiche lue et remet à jour ce qui en dépend. */
+  private show(d: BpmProjectDetail) {
+    this.data.set(d);
+    // Le cadre (fil d'Ariane, menu, parcours) nomme la fiche ouverte par son titre ; sans titre, il garde « Fiche du projet ».
+    const title = d.project?.project?.title;
+    if (title) this.objectLabels.set(projectLink(this.projectId), title);
+    for (const request of d.requests ?? []) {
+      if (request.status !== 'pending' && request.status !== 'awaiting-life') continue;
+      for (const signature of this.taskFunding.requestKeys.keys()) {
+        const [budgetId, taskId] = JSON.parse(signature);
+        if (budgetId === request.budgetId && taskId === request.taskId)
+          this.taskFunding.requestKeys.delete(signature);
       }
-      this.envelope.refresh(d);
-      this.error.set(null);
-      this.scrollToSection();
-    } catch (err) {
-      if (sequence === this.loadSequence) this.error.set(toApiError(err).message);
     }
+    this.envelope.refresh(d);
+    this.error.set(null);
+    this.scrollToSection();
   }
 
   private scrollToSection() {

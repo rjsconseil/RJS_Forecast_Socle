@@ -1,7 +1,7 @@
-import { Injectable, Injector, inject, runInInjectionContext, signal } from '@angular/core';
+import { Injectable, Injector, inject, runInInjectionContext } from '@angular/core';
 import { BpmApi, bpmLoader } from '../../../platform/connexion';
 import type { ProjectOverrun, TaskBudgetRequest } from '../../../platform/connexion';
-import { traduireErreurTampon } from '../../../platform/tampon';
+import { creerEcriture } from '../../../platform/tampon';
 import { ProjectFunding } from '../ui/project-funding';
 
 /** Relais Zone Tampon de la fenêtre de décision de financement en clôture (`bpm-closing-decision`). */
@@ -11,8 +11,9 @@ export class BpmClosingDecisionRelais {
   private readonly funding = inject(ProjectFunding);
   private readonly injector = inject(Injector);
 
-  readonly busy = signal(false);
-  readonly error = signal<string | null>(null);
+  private readonly ecriture = creerEcriture<string | null>(null, (e) => e.messageUtilisateur);
+  readonly busy = this.ecriture.enCours;
+  readonly error = this.ecriture.erreur;
 
   creerLecture(projectId: () => string | null) {
     return runInInjectionContext(this.injector, () =>
@@ -34,16 +35,7 @@ export class BpmClosingDecisionRelais {
   }
 
   private async run(act: () => Promise<{ message: string }>, onDone: (msg: string) => void): Promise<void> {
-    if (this.busy()) return;
-    this.busy.set(true);
-    this.error.set(null);
-    try {
-      onDone((await act()).message);
-    } catch (err) {
-      this.error.set(traduireErreurTampon(err).messageUtilisateur);
-    } finally {
-      this.busy.set(false);
-    }
+    await this.ecriture.lancer(async () => onDone((await act()).message));
   }
 }
 

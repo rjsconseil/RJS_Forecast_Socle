@@ -204,6 +204,6 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   dire('Règles de style sans effet', r.styles.map((d) => `${d.fichier}:${d.ligne} ${d.nom}`));
   dire(`Fichiers de plus de ${LIGNES_MAX} lignes`, r.longs.map((f) => `${f.fichier} : ${f.lignes}`));
   const ecarts = r.inutilises.length + r.sansUsage.length + r.styles.length + r.longs.length;
-  console.log(ecarts ? `✗ ${ecarts} écart(s) dans Mon projet de vie` : `✓ Mon projet de vie : tout est employé, ${Object.keys(PLAFONDS).length || 'aucun'} fichier(s) de plus de ${LIGNES_MAX} lignes`);
+  console.log(ecarts ? `✗ ${ecarts} écart(s) dans Mon projet de vie` : `✓ Mon projet de vie : tout est employé, ${Object.keys(PLAFONDS).length ? `${Object.keys(PLAFONDS).length} fichier(s) encore à` : 'aucun fichier à'} plus de ${LIGNES_MAX} lignes`);
   if (process.argv.includes('--verifier') && ecarts) process.exit(1);
 }

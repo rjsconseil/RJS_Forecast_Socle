@@ -109,6 +109,6 @@ describe('Mon projet de vie · Objectif et projection', () => {
     expect(bpm['updatePatrimoine']).not.toHaveBeenCalled();
     expect(dom().querySelector<HTMLInputElement>('#astra-wealth')!.value).toBe('');
     expect(horizon.value).toBe('12');
-    expect(dom().textContent).toContain('Enregistrer ce cap');
+    await vi.waitFor(() => { harness.detectChanges(); expect(dom().textContent).toContain('Enregistrer ce cap'); });
   });
 });
