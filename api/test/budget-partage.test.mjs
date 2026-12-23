@@ -28,8 +28,9 @@ const colocation = {
   },
 };
 
-const ouvrirColocation = async () => {
-  const { socle, pgUrl } = await makeSocle({ modules: [...SOCLE_MODULES, colocation] });
+const ouvrirColocation = async (modules = SOCLE_MODULES) => {
+  // Le verrou de clôture est un réglage du projet de vie : il n'existe pas sans lui.
+  const { socle, pgUrl } = await makeSocle({ modules: [...modules, colocation], closingLock: !modules.some((m) => m.id === 'bpm') });
   const { ctx } = await camille(socle);
   const c = socle.modules.colocation;
   const ids = await c.ouvrir(ctx, { requestKey: key('ouvrir'), nom: 'Rue des Lilas', demarrage: '2026-10-01', ancrage: 1, cle: 'parts_egales' });
@@ -64,6 +65,15 @@ test('budget partagé : comptes entre participants, clôture versée à l’épa
   assert.deepEqual(await sqlEssai(pgUrl, `SELECT sum("dueCents")::integer AS dues FROM "MB_budget_closure_dues"`), [{ dues: -19999 }]);
 
   assert.equal(await vieDe(socle, ctx), vie, 'le budget de vie du même compte ne voit rien du budget partagé');
+});
+
+test('budget partagé : il se tient, se règle et se clôt sans le projet de vie, avec les seuls modules communs', async () => {
+  const { socle, pgUrl, ctx, c, ids, lignes } = await ouvrirColocation(SOCLE_MODULES.filter((m) => !['bpm', 'famille', 'applications'].includes(m.id)));
+  assert.equal(socle.modules.bpm, undefined);
+  const [poste] = await sqlEssai(pgUrl, `SELECT id FROM "MB_cost_centers" WHERE shared AND direction = 'charge' ORDER BY "order" LIMIT 1`);
+  await c.mouvements.creer(ctx, { requestKey: key('m'), statut: 'regle', libelle: 'Loyer', montant: 100, posteId: poste.id, payeurId: ids.hoteId, datePrevue: '2026-10-05', datePaiement: '2026-10-05' });
+  await c.clotures.cloturer(ctx, { requestKey: key('clo'), cycle: '2026-10', expectedResultCents: -10000 });
+  assert.equal((await lignes('partageEpargne')).find((l) => l.courant).stockCents, -10000);
 });
 
 test('budget partagé : les services du budget de vie ne trouvent pas ses lignes, et inversement', async () => {

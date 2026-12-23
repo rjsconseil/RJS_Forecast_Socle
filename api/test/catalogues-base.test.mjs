@@ -31,6 +31,7 @@ test('B.3 · installation modulaire fichier par fichier : un socle N1+N2 sans BP
     '06-echeances.sql',
     '10-financement-fn.sql',
     '19-budget-partage.sql',
+    'm_cycles.sql',
     'm_enveloppes.sql',
     'm_extensions_sql.mjs',
     'm_noyau.sql',

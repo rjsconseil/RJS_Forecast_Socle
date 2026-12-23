@@ -9,7 +9,10 @@
 import { estNomMExtValide, RE_EXT_ETAGE } from '../../shared/moteur/m_grammaire.mjs';
 import { q } from '../../api/src/moteur/m_stockage/m_tables_noms.mjs';
 
-/** Contrats canoniques des bus d'étage 0 (admission brute des modules vers le moteur). */
+/**
+ * Contrats canoniques des bus d'étage 0 (admission brute des modules vers le moteur).
+ * Une colonne qui porte une valeur par défaut (3e élément) est facultative : une branche qui ne la fournit pas la reçoit.
+ */
 export const M_EXT_C_contratsEtage0 = Object.freeze({
   M_EXT_0_mouvements: [
     ['user_id', 'text'], ['id', 'text'], ['conteneur_id', 'text'], ['element_type', 'text'], ['element_id', 'text'],
@@ -18,14 +21,14 @@ export const M_EXT_C_contratsEtage0 = Object.freeze({
     ['regle', 'boolean'], ['compte', 'boolean'], ['annule', 'boolean'],
     ['source_financement', 'text'], ['poste_ref', 'text'], ['libelle', 'text'],
     ['serie_id', 'text'], ['occurrence_date', 'date'], ['gain_independant', 'boolean'],
-    ['origin_table', 'text'], ['partage', 'boolean'],
+    ['origin_table', 'text'], ['partage', 'boolean', 'false'],
   ],
   M_EXT_0_series: [
     ['user_id', 'text'], ['id', 'text'], ['conteneur_id', 'text'], ['element_type', 'text'], ['element_id', 'text'],
     ['sens', 'text'], ['montant', 'bigint'], ['cadence', 'text'],
     ['date_debut', 'date'], ['date_fin', 'date'], ['annulee', 'date'],
     ['source_financement', 'text'], ['poste_ref', 'text'], ['libelle', 'text'],
-    ['origin_table', 'text'], ['partage', 'boolean'],
+    ['origin_table', 'text'], ['partage', 'boolean', 'false'],
   ],
   M_EXT_0_elements: [
     ['user_id', 'text'], ['enveloppe_id', 'text'], ['element_type', 'text'], ['element_id', 'text'],
@@ -53,6 +56,15 @@ export const M_EXT_C_contratsEtage0 = Object.freeze({
 
 function selectVide(colonnes) {
   return `SELECT ${colonnes.map(([nom, typ]) => `NULL::${typ} AS ${q(nom)}`).join(', ')} WHERE false`;
+}
+
+/** Complète une branche des colonnes facultatives qu'elle ne fournit pas : un module écrit avant elles reste branchable. */
+function completerBranche(sqlTexte, colonnes) {
+  const sansCom = sqlTexte.replace(/--[^\n]*/g, '');
+  const absentes = colonnes.filter(([nom, , defaut]) => defaut !== undefined && !new RegExp(`\\bAS\\s+"?${nom}"?(?!\\w)`, 'i').test(sansCom));
+  if (!absentes.length) return sqlTexte;
+  const liste = colonnes.map((c) => (absentes.includes(c) ? `${c[2]}::${c[1]} AS ${q(c[0])}` : `b.${q(c[0])}`));
+  return `SELECT ${liste.join(', ')} FROM (\n${sqlTexte}\n) b`;
 }
 
 function verifierNomEtDag(nom, sqlTexte) {
@@ -97,7 +109,7 @@ export function m_compilerExtensionsSql(declarations = [], tablesDisponibles = n
         throw new Error(`Bus M_EXT_ inconnu : ${decl.bus}`);
       }
       verifierNomEtDag(decl.bus, decl.sql);
-      branchesParBus.get(decl.bus).push(decl.sql.trim().replace(/;\s*$/, ''));
+      branchesParBus.get(decl.bus).push(completerBranche(decl.sql.trim().replace(/;\s*$/, ''), M_EXT_C_contratsEtage0[decl.bus]));
     } else if (decl.nom) {
       const etage = verifierNomEtDag(decl.nom, decl.sql);
       definitions.push({ ...decl, etage: etage ?? 99 });
