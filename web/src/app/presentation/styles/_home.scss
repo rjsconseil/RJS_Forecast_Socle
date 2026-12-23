@@ -203,6 +203,7 @@
     .astra-due-list li { gap: 8px; }
     .astra-due-amount { font-size: 12px; }
     .astra-welcome { padding-top: 18px; }
+    .astra-welcome-grid { grid-template-columns: minmax(0, 1fr); }
     .astra-welcome-cover { min-height: 270px; }
   }
   @media (max-width: 370px) {

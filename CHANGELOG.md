@@ -3,6 +3,16 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Socle — Réglages, choix du profil et contrôle visuel des écrans — 23 décembre 2026
+
+- Choix du profil : la page a retrouvé sa mise en forme (sa feuille de style n'était pas chargée) et tient sur une colonne sur téléphone.
+- Réglages › Vue d'ensemble montre une interface à la fois, celle du site par défaut ; la recherche porte sur toutes. Contenus des interfaces montre 30 lignes d'abord. Sur téléphone, ces pages passent de 8 867 à 2 676 et de 41 358 à 7 176 pixels de haut.
+- Les textes s'accordent : « 3 échéances à régler », et non plus « 3 échéance(s) ».
+- Budget récurrent sur téléphone : chaque ligne du budget type tient sur trois rangs au lieu de colonnes qui se recouvraient. L'action de la page se lit en entier, un titre de colonne n'est plus coupé au milieu d'un mot.
+- Zone tampon : l'explication d'un chiffre, le règlement rapide et l'édition d'une opération passent par les fabriques communes. Le détail d'une ligne et le budget type gardent leur relais : leurs états partagés n'y gagneraient rien.
+- Contrôle visuel en CI (`npm run e2e:ecrans`) : 20 écrans, ordinateur et téléphone. Il échoue si un titre manque, si une page déborde ou devient trop haute, si un texte est coupé ou technique.
+- Gestes courants en CI (`npm run e2e:gestes`) : dépense, règlement, tâche, projet, météo et clôture, refaits sur ordinateur et sur téléphone.
+
 ## Socle — Météo, trésorerie à venir et directives d'épargne dans Mon projet de vie — 23 décembre 2026
 
 - Nouvelle page « Météo et prévisions », dans Mon quotidien : les signaux à regarder d'abord, chacun avec le lien vers l'écran où agir ; le résultat prévu et le patrimoine estimé des 3, 6 ou 12 prochains cycles, avec leur détail ; les directives d'épargne et ce sur quoi elles reposent. Une dépense de projet sans enveloppe est signalée et n'est pas comptée.

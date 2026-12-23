@@ -8,7 +8,7 @@ import { addDays, today, periodContaining, periodByIndex } from '../budget/api.m
 import { openingStockCentsOf, percent } from '../patrimoine/api.mjs';
 import { operationAccountingDateOf, operationRealizedDateOf, projectFundingSource } from '../budget/api.mjs';
 import { ETATS, PREDICATS_ETATS } from '../../../../shared/produit/etats.mjs';
-import { cents, euros } from './format.mjs';
+import { cents, euros, plural } from './format.mjs';
 import { RESULT, queryMoney } from './reads-shared.mjs';
 import { agregat, calcul } from '../../produit/calculs/index.mjs';
 import { seuilEnVigueur } from '../../moteur/m_reglages/m_seuils.mjs';
@@ -264,7 +264,7 @@ export function createOutlookReads(socle, h, kit) {
         item('provisions', 'Provisions indicatives par période', provisions, null, ev.assumptions),
         item('cap', 'Plafond de dépenses (somme des plafonds)', p?.capsSumCents ?? null, 'Aucun plafond par centre renseigné', ['Plafonds facultatifs par centre']),
         item('available', 'Disponible sur la période', available, expected === null ? 'Solde attendu inconnu' : 'Épargne nécessaire inconnue', ['Disponible = solde attendu − épargne nécessaire − provisions']),
-        item('weekly', 'Montant indicatif par semaine', parSemaine, 'Disponible non calculable', [`${weeks ?? '?'} semaine(s) restantes dans la période`]),
+        item('weekly', 'Montant indicatif par semaine', parSemaine, 'Disponible non calculable', [weeks === null || weeks === undefined ? 'Semaines restantes inconnues' : `${plural(weeks, 'semaine restante', 'semaines restantes')} dans la période`]),
       ],
       // Le plan de l'objectif d'excédent est lu par la page projet de vie ; la page des directives garde sa forme.
       surplus: surplus && Object.fromEntries(Object.entries(surplus).filter(([k]) => k !== 'plan')),

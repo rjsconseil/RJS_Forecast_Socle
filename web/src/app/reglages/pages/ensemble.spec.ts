@@ -88,10 +88,25 @@ describe('Réglages › Vue d’ensemble (écran)', () => {
     return f;
   }
 
+  it('montre une interface à la fois, et cherche dans toutes', async () => {
+    const carte = { ...CARTE, pages: [...CARTE.pages, page('/mon-projet-de-vie/bilans', 'Bilans', 'mon-projet-de-vie')] };
+    const f = await monter({ carteDesReglages: async () => carte });
+    const el: HTMLElement = f.nativeElement;
+    const adresses = () => [...el.querySelectorAll<HTMLElement>('tr[data-page]')].map((x) => x.dataset['page']);
+    const bascule = [...el.querySelectorAll<HTMLButtonElement>('.astra-reglages-bascule button')];
+    expect(bascule.map((b) => b.textContent?.trim())).toEqual(['BPM-Astra', 'Mon projet de vie', 'Réglages']);
+    bascule[1].click();
+    f.detectChanges();
+    expect(adresses()).toEqual(['/mon-projet-de-vie/bilans']);
+    f.componentInstance['recherche'].set('bilans');
+    f.detectChanges();
+    expect(adresses()).toEqual(['/bpm-astra/bilans', '/mon-projet-de-vie/bilans']);
+  });
+
   it('montre une table par section et déplie le détail d’une page', async () => {
     const f = await monter({ carteDesReglages: async () => CARTE });
     const el: HTMLElement = f.nativeElement;
-    expect(el.querySelectorAll('.astra-ensemble-section').length).toBe(4);
+    expect(el.querySelectorAll('.astra-ensemble-section').length).toBe(3);
     const bouton = [...el.querySelectorAll<HTMLButtonElement>('.astra-ensemble-toggle')].find((b) => b.textContent?.includes('Bilans'))!;
     expect(bouton.getAttribute('aria-expanded')).toBe('false');
     bouton.click();

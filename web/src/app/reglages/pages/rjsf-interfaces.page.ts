@@ -20,7 +20,7 @@ const ETATS: Record<EtatDansLeFork, string> = {
 };
 
 /** Nombre de lignes montrées avant « Voir plus » (le standard compte plusieurs milliers de textes). */
-export const LIGNES_MONTREES = 100;
+export const LIGNES_MONTREES = 30;
 
 /**
  * Les textes d'une interface : tout le contenu standard (hérité, ou réécrit par le fork), puis ses textes propres.
@@ -70,7 +70,7 @@ export function filtrer<T extends { cle: string; etat: EtatDansLeFork }>(lignes:
 
 /**
  * Réglages › RJSF TM › Contenus des interfaces : le contenu standard (BPM-Astra) et le fork de chaque interface
- * spécifique (api/src/socle/rjsf-texte/contenus/<interface>/). Un fork part de tout le contenu standard et ne garde
+ * spécifique (api/src/produit/textes/contenus/<interface>/). Un fork part de tout le contenu standard et ne garde
  * que ses différences : ses textes propres, les textes et les mots du dictionnaire qu'il réécrit. Tout le reste suit
  * le standard en vigueur.
  */
@@ -100,7 +100,7 @@ export function filtrer<T extends { cle: string; etat: EtatDansLeFork }>(lignes:
       <section class="astra-rjsf-explication" aria-labelledby="interfaces-quoi">
         <h2 id="interfaces-quoi" class="astra-reglages-colonne-titre">{{ 'libelle.astra.rjsf-interfaces.titre' | texte }}</h2>
         <p>{{ 'libelle.astra.rjsf-interfaces.explication' | texte }}</p>
-        <p class="muted"><code>api/src/socle/rjsf-texte/contenus/standard/</code> · <code>api/src/socle/rjsf-texte/contenus/&lt;interface&gt;/</code></p>
+        <p class="muted"><code>api/src/produit/textes/contenus/standard/</code> · <code>api/src/produit/textes/contenus/&lt;interface&gt;/</code></p>
       </section>
 
       @if (donnees.donnees() && !interfaces().length) { <p class="muted">{{ 'libelle.astra.rjsf-interfaces.aucune-interface' | texte }}</p> }

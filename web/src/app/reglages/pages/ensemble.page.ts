@@ -6,10 +6,11 @@ import { CarteDesReglages, FamilleDeLaCarte, PageDeLaCarte } from '../../core/mo
 import { FigureLabelPipe } from '../../core/figure-labels';
 import { TextePipe } from '../../core/textes';
 import { SITE_SECTIONS } from '../../platform/sections';
-import { applicationOf } from '../../platform/applications';
+import { APPLICATIONS, applicationOf } from '../../platform/applications';
 import { REGLAGES_LABEL, reglagesUrl, type PageReglagesSlug } from '../../platform/reglage-du-site';
 import { confierRail } from './reglages-rail';
 import { adresseOuvrable } from './utilise-sur';
+import { ChubInterfaceService } from '../../core/chub-interface';
 import { CarteDesReglagesService, pageDeLAdresse } from '../../core/carte-des-reglages';
 import { cleDeLAdresse } from './ciblage';
 import { inputValue } from '../../shared/dom-events';
@@ -27,6 +28,10 @@ export const FAMILLES_DE_LA_VUE: readonly { cle: FamilleDeLaCarte; page: PageReg
 
 /** Ordre des sections dans la vue : celui du menu, puis les autres interfaces (Mon projet de vie), puis Réglages. */
 const ORDRE_DES_SECTIONS = ['quotidien', 'projets', 'budget', 'patrimoine', 'cycles', 'mon-projet-de-vie', 'reglages'];
+
+/** L'interface d'une section : Réglages à part, une interface spécifique pour elle-même, le reste au standard. */
+export const interfaceDeLaSection = (cle: string): string =>
+  cle === 'reglages' ? cle : applicationOf(cle)?.id ?? APPLICATIONS.find((a) => a.role === 'standard')?.id ?? '';
 
 /** Nom d'une section de la carte (Réglages compris) ; une interface qui range toutes ses pages ensemble porte son nom. */
 export const nomDeSection = (cle: string | null): string =>
@@ -98,6 +103,11 @@ export function chiffresDeLaVue(carte: CarteDesReglages | null) {
       }
 
       @if (carte()) {
+        <div class="astra-reglages-bascule" role="group" [attr.aria-label]="'libelle.astra.ensemble.interface-montree' | texte">
+          @for (i of interfaces(); track i) {
+            <button type="button" class="btn" [class.btn-primary]="i === interface()" [attr.aria-pressed]="i === interface()" (click)="montrer(i)">{{ nomDeSection(i) }}</button>
+          }
+        </div>
         @for (g of groupes(); track g.section) {
           <section class="astra-ensemble-section" [attr.aria-labelledby]="'ensemble-' + g.section">
             <h3 class="astra-param-famille" [id]="'ensemble-' + g.section">{{ g.label }}</h3>
@@ -200,6 +210,7 @@ export function chiffresDeLaVue(carte: CarteDesReglages | null) {
 export class ReglagesEnsemblePage implements OnInit {
   protected readonly inputValue = inputValue;
   private readonly service = inject(CarteDesReglagesService);
+  private readonly chub = inject(ChubInterfaceService);
   protected readonly carte = this.service.carte;
   protected readonly error = signal<string | null>(null);
   protected readonly recherche = signal('');
@@ -210,8 +221,18 @@ export class ReglagesEnsemblePage implements OnInit {
   protected readonly nomDeSection = nomDeSection;
   protected readonly ouvrable = adresseOuvrable;
   protected readonly chiffres = computed(() => chiffresDeLaVue(this.carte()));
-  protected readonly groupes = computed(() => pagesParSection(this.carte(), this.recherche(), this.section()));
-  protected readonly sections = computed(() => ORDRE_DES_SECTIONS.filter((s) => this.carte()?.pages.some((p) => p.section === s)));
+  private readonly toutesLesSections = computed(() => ORDRE_DES_SECTIONS.filter((s) => this.carte()?.pages.some((p) => p.section === s)));
+  protected readonly interfaces = computed(() => [...new Set(this.toutesLesSections().map(interfaceDeLaSection))]);
+  private readonly choisie = signal<string | null>(null);
+  /** L'interface montrée : celle choisie ici, sinon l'interface active du site. */
+  protected readonly interface = computed(() => {
+    const presentes = this.interfaces();
+    return [this.choisie(), this.chub.interfaceCode()].find((i) => i && presentes.includes(i)) ?? presentes[0] ?? '';
+  });
+  protected readonly sections = computed(() => this.toutesLesSections().filter((s) => interfaceDeLaSection(s) === this.interface()));
+  /** Une recherche porte sur toutes les interfaces ; sinon, une seule à la fois. */
+  protected readonly groupes = computed(() => pagesParSection(this.carte(), this.recherche(), this.section())
+    .filter((g) => this.recherche().trim() || interfaceDeLaSection(g.section) === this.interface()));
   private readonly rail = viewChild<TemplateRef<unknown>>('rail');
   private readonly hote = inject(ElementRef<HTMLElement>).nativeElement as HTMLElement;
   /** La page du site d'où l'on vient (`?page=`, bouton « Réglages de cette page ») : sa ligne s'ouvre, à l'écran. */
@@ -227,7 +248,7 @@ export class ReglagesEnsemblePage implements OnInit {
       const url = this.cible();
       if (!url) return;
       untracked(() => {
-        this.section.set('');
+        this.montrer(interfaceDeLaSection(this.carte()?.pages.find((p) => p.url === url)?.section ?? ''));
         this.recherche.set('');
         this.ouverte.set(url);
         setTimeout(() => [...this.hote.querySelectorAll<HTMLElement>('tr[data-page]')].find((x) => x.dataset['page'] === url)?.scrollIntoView?.({ block: 'start' }));
@@ -245,6 +266,10 @@ export class ReglagesEnsemblePage implements OnInit {
 
   protected lienReglages(slug: PageReglagesSlug): string {
     return reglagesUrl(slug);
+  }
+  protected montrer(cle: string): void {
+    this.choisie.set(cle);
+    this.section.set('');
   }
   protected basculer(url: string): void {
     this.ouverte.set(this.ouverte() === url ? null : url);

@@ -10,6 +10,7 @@ export const nomDuFichierExport = (iso: string) => `reglages-du-site-${iso.slice
 import { PARAMETRES_DU_SITE } from '../editeurs/parametres-du-site';
 import { confierRail } from './reglages-rail';
 import { dateHeure } from '../../core/format';
+import { accord } from '../../core/rjsf-texte';
 import { TextePipe } from '../../core/textes';
 import { RouterLink } from '@angular/router';
 import { reglagesUrl, type PageReglagesSlug } from '../../platform/reglage-du-site';
@@ -237,7 +238,7 @@ export function chiffresDeLHistorique(j: SettingsJournal | null, points: Setting
         @if (!k.points) {
           <p><b>{{ 'libelle.astra.historique.aucun-point-de-restauration' | texte }}</b> {{ 'libelle.astra.historique.cree-en-un-avant-de-changer-des-reglages' | texte }}</p>
         } @else if (k.dernierPoint; as d) {
-          <p>{{ 'libelle.astra.historique.dernier-point' | texte }} <b>{{ d.label }}</b> ({{ date(d.at) }}). {{ d.changes.length ? d.changes.length + ' réglage(s) ont changé depuis.' : 'Rien n’a changé depuis.' }}</p>
+          <p>{{ 'libelle.astra.historique.dernier-point' | texte }} <b>{{ d.label }}</b> ({{ date(d.at) }}). {{ d.changes.length ? d.changes.length + accord(d.changes.length, ' réglage a changé depuis.', ' réglages ont changé depuis.') : 'Rien n’a changé depuis.' }}</p>
         }
       </section>
       <section class="astra-mod" data-mod="act">
@@ -263,6 +264,7 @@ export function chiffresDeLHistorique(j: SettingsJournal | null, points: Setting
   `,
 })
 export class ReglagesHistoriquePage implements OnInit {
+  protected readonly accord = accord;
   protected readonly inputValue = inputValue;
   protected readonly inputChecked = inputChecked;
   private readonly api = inject(Api);
@@ -359,7 +361,7 @@ export class ReglagesHistoriquePage implements OnInit {
       const r = await this.api.restoreSettingsSnapshot(p.id);
       const prefs = r.preferences?.length ? ` et ${r.preferences.length} de tes préférences` : '';
       return r.written
-        ? `${r.restored.length} réglage(s)${prefs} remis comme au point « ${p.label} ». Un point « avant restauration » a été pris : il permet de revenir en arrière. Recharge la page pour que tout le site les prenne.`
+        ? `${r.restored.length} ${accord(r.restored.length, 'réglage', 'réglages')}${prefs} remis comme au point « ${p.label} ». Un point « avant restauration » a été pris : il permet de revenir en arrière. Recharge la page pour que tout le site les prenne.`
         : 'Rien à restaurer : les réglages sont déjà ceux de ce point.';
     });
   }
@@ -398,7 +400,7 @@ export class ReglagesHistoriquePage implements OnInit {
         throw new ApiError(0, { code: 'VALIDATION', action: null, message: 'Ce fichier n’est pas un fichier JSON lisible.' });
       }
       const r = await this.api.importSettings({ fichier, label: `Import de « ${file.name} »` });
-      const ignores = r.ignored.length ? ` ${r.ignored.length} réglage(s) que le site ne connaît plus ont été ignorés.` : '';
+      const ignores = r.ignored.length ? ` ${r.ignored.length} ${accord(r.ignored.length, 'réglage que le site ne connaît plus a été ignoré', 'réglages que le site ne connaît plus ont été ignorés')}.` : '';
       return `Fichier importé comme point de restauration (${r.parameters} réglages).${ignores} Restaure-le pour l’appliquer.`;
     });
   }

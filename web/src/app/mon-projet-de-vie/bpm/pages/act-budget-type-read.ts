@@ -10,7 +10,7 @@ import { CADENCE_LABEL, type BudgetTypeRowDraft } from './act-budget-type.relais
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'bpm-act-budget-type-read',
   imports: [TextePipe, BpmAmount, CentsPipe, ShortDatePipe],
-  host: { style: 'display: contents' },
+  host: { style: 'display: block; min-width: 0' },
   styleUrls: ['../ref-styles/bpm-pages.scss', '../ref-styles/bpm-month-type.component.scss', '../ref-styles/bpm-month-type-modes.scss'],
   template: `
     <div class="bt-read">

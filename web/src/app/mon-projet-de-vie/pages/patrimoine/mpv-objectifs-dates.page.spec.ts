@@ -112,7 +112,7 @@ describe('Mon projet de vie · Objectifs datés', () => {
     await harness.navigateByUrl('/mon-projet-de-vie/objectif/echeances?q=etudes');
     await settle();
     expect(element('.objectives-count').textContent!.trim()).toBe('1 / 2 affichés');
-    expect(element('.page-toolbar-scope').textContent).toContain('1 affiché(s) sur 2');
+    expect(element('.page-toolbar-scope').textContent).toContain('1 affiché sur 2');
     expect(element('.objectives-summary-band').textContent).toContain('2');
     await click('Effacer les filtres');
     expect(element('.objectives-count').textContent!.trim()).toBe('2 / 2 affichés');

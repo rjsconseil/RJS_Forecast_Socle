@@ -68,7 +68,7 @@ describe('Mon projet de vie · fiche du projet · contrat de l’API', () => {
     expect(root.querySelector('.task-completion')).toBeNull();
     const done = detail.tasks.filter((t) => t.task.status === 'done').length;
     const pct = detail.tasks.length ? Math.round((100 * done) / detail.tasks.length) : 0;
-    expect(TestBed.inject(PageTabsNote).note()).toBe(`${done} terminée(s) · ${percentText(pct)}`);
+    expect(TestBed.inject(PageTabsNote).note()).toBe(`${done} ${done > 1 ? 'terminées' : 'terminée'} · ${percentText(pct)}`);
   });
 
   it('budget restant des tâches : la fiche n’a plus de choix du calcul (il est dans les fenêtres du projet), le libellé suit le mode', async () => {

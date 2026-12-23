@@ -1,4 +1,5 @@
 import { Injectable, computed, inject } from '@angular/core';
+import { accord } from '../../../core/rjsf-texte';
 import { texteDuSite, textesALaLecture } from '../../../core/rjsf-texte/textes';
 import { cents } from '../../../core/format';
 import { epargneAtteinte } from '../../../core/seuils';
@@ -18,7 +19,7 @@ const NOTE_KINDS = new Set(['record', 'milestone']);
 function allocationNote(b: Bilan) {
   const { allocatedCount, allocatedNames, allocatedCents: total } = b;
   if (!allocatedCount) return [];
-  const names = (allocatedNames ?? '') + (allocatedCount > 3 ? ' et ' + (allocatedCount - 3) + ' autre(s)' : '');
+  const names = (allocatedNames ?? '') + (allocatedCount > 3 ? ' et ' + (allocatedCount - 3) + accord(allocatedCount - 3, ' autre', ' autres') : '');
   return [{ kind: 'allocation', tone: 'neutral' as const, title: allocatedCount > 1 ? texteDuSite('libelle.cycles.bilans.nombre-enveloppes-attribuees', { nombre: allocatedCount }) : texteDuSite('libelle.bpm.bilans.enveloppe-attribuee'), text: `${cents(total)} réservés : ${names}.` }];
 }
 

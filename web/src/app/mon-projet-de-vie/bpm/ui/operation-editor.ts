@@ -104,6 +104,7 @@ export class BpmOperationEditor implements OnInit {
   }
 
   protected setRealized(value: boolean) { this.relais.setRealized(value); }
+  protected keepPlanned() { this.relais.keepPlanned(); }
   protected toggleCadence() { this.relais.toggleCadence(); }
   protected setDirection(d: Direction) { this.relais.setDirection(d); }
   protected selectBudget(id: string) { this.relais.selectBudget(id); }

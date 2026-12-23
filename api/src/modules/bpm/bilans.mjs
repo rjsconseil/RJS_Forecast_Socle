@@ -13,7 +13,7 @@
 // métriques administrées du cycle (Réglages › Calculs de base).
 import { DomainError, fail } from '../../moteur/m_erreurs.mjs';
 import { NATURES, NATURE_LABEL } from './natures.mjs';
-import { cents } from './format.mjs';
+import { cents, plural } from './format.mjs';
 import { closureSnapshotOf, frozenSavingsTargetOf } from './composition.mjs';
 import { centsInsecables, nombre } from '../../moteur/m_reglages/m_format_chiffres.mjs';
 import { calcul } from '../../produit/calculs/index.mjs';
@@ -204,10 +204,10 @@ export function createBilans(socle, h, reads) {
       const step = [25, 50, 75, 100].find((s) => p.progressBeforePct < s && p.progressAfterPct >= s);
       if (step) add('milestone', 'positive', step === 100 ? 'Objectif de patrimoine atteint' : `${step} % de l’objectif de patrimoine`, `Le patrimoine passe à ${eur(p.stockAfterCents)} sur ${eur(p.objectiveCents)} visés.`);
     }
-    if (f.decisions.sharesGranted || f.decisions.overrunsApproved) add('decisions', 'neutral', 'Décisions de financement', [f.decisions.sharesGranted ? `${f.decisions.sharesGranted} part(s) accordée(s) pour ${eur(f.decisions.sharesGrantedCents)}` : '', f.decisions.overrunsApproved ? `${f.decisions.overrunsApproved} dépassement(s) accordé(s) pour ${eur(f.decisions.overrunsApprovedCents)}` : ''].filter(Boolean).join(' · ') + '.');
+    if (f.decisions.sharesGranted || f.decisions.overrunsApproved) add('decisions', 'neutral', 'Décisions de financement', [f.decisions.sharesGranted ? `${plural(f.decisions.sharesGranted, 'part accordée', 'parts accordées')} pour ${eur(f.decisions.sharesGrantedCents)}` : '', f.decisions.overrunsApproved ? `${plural(f.decisions.overrunsApproved, 'dépassement accordé', 'dépassements accordés')} pour ${eur(f.decisions.overrunsApprovedCents)}` : ''].filter(Boolean).join(' · ') + '.');
     if (f.biggest) add('biggest', 'neutral', 'Plus grosse dépense', `« ${f.biggest.label} », ${eur(f.biggest.cents)}${f.biggest.project ? ` pour le projet « ${f.biggest.project} »` : ''}.`);
-    if (final && f.deadlines.unrealizedCount) add('unrealized', 'warning', 'Échéances jamais réglées', `${f.deadlines.unrealizedCount} échéance(s) prévue(s) n’ont pas eu lieu (${signed(f.deadlines.unrealizedCents)} au net).`);
-    if (!final && status !== CODES_LISTES['bilans.statut'].closed && f.deadlines.openCount) add('open', 'warning', 'Échéances encore ouvertes', `${f.deadlines.openCount} échéance(s) à régler avant la clôture (${signed(f.deadlines.openCents)} au net).`);
+    if (final && f.deadlines.unrealizedCount) add('unrealized', 'warning', 'Échéances jamais réglées', `${plural(f.deadlines.unrealizedCount, 'échéance prévue n’a pas eu lieu', 'échéances prévues n’ont pas eu lieu')} (${signed(f.deadlines.unrealizedCents)} au net).`);
+    if (!final && status !== CODES_LISTES['bilans.statut'].closed && f.deadlines.openCount) add('open', 'warning', 'Échéances encore ouvertes', `${plural(f.deadlines.openCount, 'échéance')} à régler avant la clôture (${signed(f.deadlines.openCents)} au net).`);
     return out;
   }
 
