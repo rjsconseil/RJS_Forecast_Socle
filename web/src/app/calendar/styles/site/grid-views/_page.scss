@@ -1,0 +1,90 @@
+// Tête de la page et repères de la vue compacte.
+@use 'contrat-ruptures' as *;
+
+.calendar-feedback {
+  padding: var(--ecart-14) var(--ecart-20);
+  color: var(--app-accent);
+  border: var(--trait-1) solid var(--outline);
+  border-radius: var(--rayon-8);
+}
+
+.calendar-360-top {
+  display: grid;
+  align-items: center;
+  padding-top: var(--ecart-8);
+}
+.calendar-360-top > .page-head {
+  display: grid;
+  grid-column: 1;
+  grid-row: 1;
+  grid-template-columns: max-content minmax(0, var(--fr-1));
+  align-items: center;
+  column-gap: clamp(var(--ecart-28), var(--ecart-3vw), var(--ecart-56));
+  min-width: 0;
+  margin-bottom: 0;
+}
+.calendar-360-top .page-head .display {
+  max-width: none;
+}
+.calendar-360-top rjs-workspace-content,
+.calendar-360-top rjs-calendar,
+.calendar-360-page > rjs-workspace-content {
+  display: contents;
+}
+.calendar-360-overview {
+  min-width: 0;
+  margin-bottom: 0;
+}
+.calendar-360-overview-body {
+  container: calendar-content / inline-size;
+  min-width: 0;
+}
+.calendar-360-top .calendar-feedback {
+  grid-column: 1;
+}
+@media (min-width: $rupture-1701) {
+  .calendar-360-top {
+    position: relative;
+    column-gap: var(--ecart-28);
+    align-items: start;
+  }
+  .calendar-360-top > .page-head {
+    grid-column: 1 / -1;
+  }
+  .calendar-360-top .summary-band.calendar-360-stats,
+  .calendar-360-top .calendar-360-heading {
+    grid-row: 2;
+  }
+  .calendar-360-top .calendar-360-timeline {
+    position: relative;
+    z-index: var(--plan-6);
+    overflow: visible;
+  }
+  .calendar-360-timeline-body {
+    top: var(--part-100);
+    right: 0;
+    left: 0;
+    border-radius: 0 0 var(--rayon-16) var(--rayon-16);
+    background: var(--raised-surface);
+  }
+  .calendar.is-360 .calendar-legend {
+    grid-row: 5;
+  }
+  .calendar-360-top .calendar-feedback {
+    grid-column: 1 / -1;
+    grid-row: 7;
+  }
+}
+/* La liste sous la légende s’adapte à la largeur de sa colonne de calendrier. */
+.calendar-360-content {
+  container: calendar-content / inline-size;
+  min-width: 0;
+  margin-top: var(--ecart-16);
+  padding-top: var(--ecart-16);
+  border-top: var(--trait-1) solid var(--line);
+}
+.calendar-layout.is-compact .calendar-event {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

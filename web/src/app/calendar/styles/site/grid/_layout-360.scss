@@ -1,0 +1,134 @@
+// Calendrier 360 : disposition de la page et de ses commandes.
+@use 'functions' as *;
+
+.calendar.is-360 {
+  display: contents;
+}
+.calendar.is-360 .calendar-layout {
+  /* Le calendrier occupe 4/5 de la largeur utile, le panneau des journées 1/5. */
+  --calendar-weekday-height: #{scaled(var(--dim-20))};
+  position: relative;
+  box-sizing: border-box;
+}
+.calendar.is-360 .calendar-control-row {
+  flex-direction: column;
+  min-width: 0;
+  margin-bottom: 0;
+}
+.calendar.is-360 .calendar-right-rail {
+  grid-column: 2;
+  grid-row: 1;
+  inset: var(--decalage-12) 0 auto;
+  flex-direction: column;
+  min-width: 0;
+}
+.calendar.is-360 .calendar-right-rail .calendar-control-row {
+  right: 0;
+  bottom: calc(var(--part-100) + var(--decalage-8));
+  left: 0;
+}
+.calendar-grid-shortcut {
+  position: absolute;
+  width: var(--dim-2);
+  height: var(--dim-2);
+  overflow: hidden;
+  clip-path: inset(var(--part-50));
+  white-space: nowrap;
+}
+.calendar-grid-shortcut:focus-visible {
+  position: fixed;
+  z-index: var(--plan-100);
+  top: var(--decalage-12);
+  left: var(--decalage-12);
+  width: auto;
+  height: auto;
+  overflow: visible;
+  padding: var(--ecart-10) var(--ecart-14);
+  border: var(--trait-2) solid var(--calendar-progress-ink);
+  border-radius: var(--rayon-8);
+  background: var(--calendar-day-surface);
+  color: var(--ink);
+  clip-path: none;
+  box-shadow: var(--tooltip-shadow);
+}
+.calendar.is-360 .calendar-options {
+  align-self: flex-end;
+  min-width: 0;
+  margin-bottom: 0;
+  white-space: nowrap;
+}
+.calendar.is-360 .calendar-options rjs-project-filter {
+  min-width: 0;
+}
+.calendar.is-360 .calendar-options .project-select {
+  gap: var(--ecart-6);
+  width: var(--part-100);
+  font-size: scaled(var(--texte-11));
+}
+.calendar.is-360 .calendar-options .project-select select,
+.calendar.is-360 .calendar-options .calendar-date-filter {
+  box-sizing: border-box;
+  width: var(--part-100);
+  min-width: 0;
+  max-width: none;
+}
+.calendar.is-360 .calendar-options .project-select select {
+  flex: var(--flex-1) var(--flex-1) var(--flex-0);
+}
+.calendar.is-360 .calendar-toolbar {
+  box-sizing: border-box;
+}
+.calendar.is-360 .calendar-period-control {
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: nowrap;
+  min-width: 0;
+}
+.calendar.is-360 .calendar-view-switch {
+  flex: var(--flex-0) var(--flex-0) auto;
+}
+.calendar.is-360 .calendar-paging {
+  flex: var(--flex-0) var(--flex-0) auto;
+  flex-wrap: nowrap;
+  justify-content: center;
+  gap: var(--ecart-2);
+}
+.calendar.is-360 .calendar-paging h2 {
+  min-width: 0;
+  font-size: scaled(var(--texte-16));
+  white-space: nowrap;
+}
+.calendar.is-360 .calendar-options select {
+  padding: var(--ecart-8) var(--ecart-10);
+}
+.calendar.is-360 .calendar-actions {
+  flex: var(--flex-0) var(--flex-0) auto;
+  flex-wrap: nowrap;
+  gap: var(--ecart-4);
+}
+.calendar.is-360 .calendar-actions .btn {
+  white-space: nowrap;
+}
+.calendar.is-360 .calendar-actions > .btn,
+.calendar.is-360 .calendar-month-trigger {
+  min-width: 0;
+}
+.calendar.is-360 .calendar-month-wrap {
+  position: relative;
+  /* Les noms des jours restent au-dessus du trait aligné sur le panneau latéral. */
+}
+.calendar.is-360 .calendar-layout.is-year .calendar-month-wrap {
+  box-sizing: border-box;
+}
+.calendar.is-360 .calendar-weekdays,
+.calendar.is-360 .calendar-year-weekdays {
+  font-weight: var(--graisse-700);
+}
+.calendar.is-360 .calendar-agenda {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+}
+.calendar.is-360 .calendar-layout.is-year .calendar-agenda {
+  margin-top: 0;
+}

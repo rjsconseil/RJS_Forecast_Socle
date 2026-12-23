@@ -1,0 +1,193 @@
+// Repère mis en lumière et aperçu d'une journée.
+@use 'functions' as *;
+
+/* Mise en lumière d’un repère. Dans la grille, un repère mis en évidence (clic, panneau ou focus)
+   garde sa taille et reçoit l’anneau du halo : il reste dans sa case. */
+.calendar-event {
+  position: relative;
+  transition:
+    box-shadow var(--ease-fast),
+    background-color var(--ease-fast),
+    border-color var(--ease-fast);
+}
+.calendar-event:is(:focus-visible, .is-linked) {
+  z-index: var(--plan-1);
+  box-shadow: 0 0 0 var(--ombre-2) var(--app-accent);
+  opacity: var(--opacite-1);
+}
+
+/* Aperçu des trois vues fixé près du bord supérieur de la journée. Son ancrage
+   est calculé selon la vue pour préserver l'accès aux cases et à ses tâches. */
+.calendar-day-peek {
+  --peek-event-font: calc(var(--calendar-halo-scale) * #{scaled(var(--texte-11))});
+  position: fixed;
+  z-index: var(--plan-20);
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: min(#{scaled(var(--dim-440))}, calc(var(--dim-100vw) - var(--dim-24)));
+  height: scaled(var(--dim-320));
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  padding: var(--ecart-16);
+  border: var(--trait-1) solid var(--app-accent);
+  border-radius: var(--card-radius);
+  color: var(--ink);
+  background: var(--calendar-day-surface);
+  box-shadow:
+    var(--calendar-halo),
+    0 var(--ombre-16) var(--ombre-32) color-mix(in srgb, var(--ink) var(--part-20), transparent);
+  transform: translateX(calc(-1 * var(--part-50)));
+  scrollbar-color: var(--muted) transparent;
+}
+.calendar-day-peek.is-expanded {
+  height: auto;
+}
+.calendar-day-peek-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ecart-8);
+  margin-bottom: var(--ecart-10);
+}
+.calendar-day-peek-head strong {
+  color: var(--ink);
+  font-size: scaled(var(--texte-18));
+}
+.calendar-day-peek-head span {
+  padding: var(--ecart-4) var(--ecart-8);
+  border: var(--trait-1) solid var(--outline);
+  border-radius: var(--rayon-8);
+  color: var(--muted);
+  background: var(--soft);
+  font-size: scaled(var(--texte-12));
+  line-height: var(--interligne-1-3);
+  white-space: nowrap;
+}
+.calendar-day-peek-stats {
+  display: grid;
+  grid-template-columns: repeat(var(--colonnes-3), minmax(0, var(--fr-1)));
+  gap: var(--ecart-6);
+  margin-bottom: var(--ecart-10);
+}
+.calendar-day-peek-stats > button {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ecart-4);
+  min-width: 0;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  padding: var(--ecart-8) var(--ecart-6);
+  border: var(--trait-1) solid var(--outline);
+  border-top: var(--trait-3) solid var(--control-line);
+  border-radius: var(--rayon-8);
+  background: var(--calendar-day-surface);
+  box-shadow: 0 var(--ombre-6) var(--ombre-12)
+    color-mix(in srgb, var(--ink) var(--part-10), transparent);
+  cursor: help;
+}
+.calendar-day-peek-stats > button.is-detail-active {
+  border-color: var(--app-accent);
+  background: var(--hover-surface);
+  box-shadow: var(--calendar-halo);
+}
+.calendar-day-peek-stats > button:focus-visible {
+  outline: var(--trait-2) solid var(--calendar-progress-ink);
+  outline-offset: var(--decalage-2);
+}
+.calendar-day-peek-stats span {
+  color: var(--muted);
+  font-size: scaled(var(--texte-12));
+  font-weight: var(--graisse-700);
+  white-space: nowrap;
+}
+.calendar-day-peek-stats strong {
+  color: var(--ink);
+  font-size: scaled(var(--texte-13));
+  line-height: var(--interligne-1-3);
+  white-space: nowrap;
+}
+.calendar-day-peek-stats strong.is-alert {
+  color: var(--calendar-meta-alert-ink);
+}
+.calendar-day-peek-stats strong.is-success {
+  color: var(--calendar-progress-ink);
+}
+.calendar-day-peek-stats strong.is-zero {
+  color: var(--muted);
+  font-weight: var(--graisse-600);
+}
+/* Volet de lecture du bilan survolé. Il reste hors de l'aperçu défilable et
+   n'intercepte ni la souris ni le focus ; la position est calculée avec la case. */
+.calendar-peek-details {
+  position: fixed;
+  z-index: var(--plan-21);
+  box-sizing: border-box;
+  width: min(#{scaled(var(--dim-340))}, calc(var(--dim-100vw) - var(--dim-24)));
+  max-height: calc(var(--dim-100vh) - var(--dim-24));
+  overflow: hidden;
+  padding: var(--ecart-14) var(--ecart-16);
+  border: var(--trait-1) solid var(--outline);
+  border-left: var(--trait-3) solid var(--app-accent);
+  border-radius: var(--rayon-12);
+  color: var(--ink);
+  background: var(--calendar-day-surface);
+  box-shadow: 0 var(--ombre-12) var(--ombre-32)
+    color-mix(in srgb, var(--ink) var(--part-18), transparent);
+  pointer-events: none;
+}
+.calendar-peek-details-title {
+  margin: 0 0 var(--ecart-10);
+  font-size: scaled(var(--texte-16));
+  font-weight: var(--graisse-700);
+  line-height: var(--interligne-1-3);
+}
+.calendar-peek-details-content {
+  display: grid;
+  gap: var(--ecart-8);
+  overflow: hidden;
+  font-size: scaled(var(--texte-13));
+  line-height: var(--interligne-1-4);
+}
+.calendar-peek-details-content p {
+  margin: 0;
+}
+.calendar-peek-details-content strong {
+  color: var(--ink);
+}
+.calendar-layout.is-compact .calendar-day-peek .calendar-event {
+  flex: none;
+  min-height: scaled(var(--dim-44));
+  padding: var(--ecart-10) var(--ecart-12);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--peek-event-font);
+}
+.calendar-day-peek .calendar-event:is(:hover, :focus-visible, .is-linked) {
+  z-index: var(--plan-1);
+  box-shadow: var(--calendar-halo);
+}
+.calendar-peek-more {
+  flex: none;
+  margin-top: auto;
+  padding-top: var(--ecart-8);
+}
+.calendar-more {
+  width: var(--part-100);
+  padding: var(--ecart-4) var(--ecart-6);
+  border: 0;
+  background: transparent;
+  color: var(--app-accent);
+  text-align: left;
+  font-size: scaled(var(--texte-12));
+  font-weight: var(--graisse-700);
+}
+.calendar-more:hover {
+  text-decoration: underline;
+}
+.calendar-more:active {
+  color: var(--text-link-active);
+}

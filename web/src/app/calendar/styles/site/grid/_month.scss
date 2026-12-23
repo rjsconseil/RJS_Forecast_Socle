@@ -1,0 +1,135 @@
+// Vues mois et semaine : journées et repères.
+
+.calendar-weekdays {
+  text-align: center;
+}
+.calendar-day {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  &.outside-month {
+    .calendar-day-number {
+      color: color-mix(in srgb, var(--ink) var(--part-50), var(--muted));
+    }
+  }
+  &.today .calendar-day-number {
+    background: var(--app-accent);
+    color: var(--on-accent);
+  }
+}
+.calendar.is-360 .calendar-day.has-events:not(.outside-month) {
+  box-shadow: inset 0 0 0 var(--ombre-1)
+    color-mix(in srgb, var(--app-accent) var(--part-25), transparent);
+}
+.calendar.is-360 .calendar-day.has-events:hover:not(.outside-month),
+.calendar.is-360 .calendar-day.has-events:focus-within:not(.outside-month) {
+  background: color-mix(in srgb, var(--app-accent) var(--part-10), var(--calendar-day-surface));
+}
+.calendar.is-360 .calendar-day.has-events.has-attention::before,
+.calendar.is-360 .calendar-day.has-events.has-progress:not(.has-attention)::before {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: var(--dim-4);
+  border-radius: var(--rayon-4) var(--rayon-4) 0 0;
+  content: '';
+  pointer-events: none;
+}
+.calendar.is-360 .calendar-day.has-events.has-progress:not(.has-attention)::before {
+  background: var(--calendar-progress-ink);
+}
+.calendar-day-head {
+  justify-content: space-between;
+}
+.calendar.is-360 .calendar-day.has-events .calendar-day-number {
+  position: relative;
+  border: var(--trait-1) solid color-mix(in srgb, var(--app-accent) var(--part-55), var(--outline));
+  border-radius: var(--rayon-8);
+  background: color-mix(in srgb, var(--app-accent) var(--part-11), var(--calendar-day-surface));
+  font-weight: var(--graisse-700);
+}
+.calendar.is-360 .calendar-day.has-events .calendar-day-number::after {
+  position: absolute;
+  top: var(--decalage-4);
+  right: var(--decalage-4);
+  width: var(--dim-4);
+  height: var(--dim-4);
+  border-radius: var(--part-50);
+  background: var(--app-accent);
+  content: '';
+}
+.calendar-day-number {
+  padding: 0;
+  border: 0;
+  color: var(--ink);
+  background: transparent;
+  transition: background-color var(--ease-fast);
+}
+.calendar-day-number:hover {
+  background: var(--hover-surface);
+}
+.calendar-day-number:active {
+  background: var(--press-surface);
+}
+.calendar-day.today .calendar-day-number:hover {
+  background: var(--btn-primary-hover);
+}
+.calendar.is-360 .calendar-day.has-events .calendar-day-number:hover,
+.calendar.is-360 .calendar-day.has-events .calendar-day-number:focus-visible {
+  border-color: var(--app-accent);
+  background: var(--hover-surface);
+}
+.calendar.is-360 .calendar-day.has-events .calendar-day-number:active {
+  background: var(--press-surface);
+}
+.calendar.is-360 .calendar-day.has-events.today .calendar-day-number {
+  border-color: var(--app-accent);
+  color: var(--on-accent);
+  background: var(--app-accent);
+}
+.calendar.is-360 .calendar-day.has-events.today .calendar-day-number:hover {
+  background: var(--btn-primary-hover);
+}
+.calendar-event {
+  width: var(--part-100);
+  border: var(--trait-1) solid var(--event-line);
+  border-left: var(--trait-4) solid var(--app-accent);
+  border-radius: var(--rayon-6);
+  text-align: left;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+  span {
+    margin-right: var(--ecart-4);
+    color: var(--app-accent);
+  }
+  small {
+    display: block;
+  }
+  &[data-kind='due'] span {
+    color: var(--calendar-due);
+  }
+  &.completed {
+    border-color: var(--outline);
+  }
+  &:hover {
+    border-color: var(--app-accent);
+    background: var(--event-hover-surface);
+  }
+  &[data-kind='due']:hover {
+    border-left-color: var(--calendar-due);
+  }
+  &:active {
+    background: var(--event-press-surface);
+    box-shadow: var(--press-shadow);
+  }
+  &.is-linked {
+    border-color: var(--app-accent);
+    background: color-mix(in srgb, var(--app-accent) var(--part-23), var(--soft));
+    opacity: var(--opacite-1);
+  }
+  &.is-pinned {
+    border-left-width: var(--trait-6);
+  }
+}

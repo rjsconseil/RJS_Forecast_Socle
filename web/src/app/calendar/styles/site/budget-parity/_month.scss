@@ -1,0 +1,162 @@
+// Vues mois et semaine : journées, repères et légende.
+@use 'functions' as *;
+
+.calendar.is-360 {
+  .calendar-grid {
+    min-width: 0;
+    border: 0;
+    border-radius: 0;
+  }
+
+  .calendar-grid > .calendar-day {
+    border: var(--trait-1) solid var(--line);
+    border-radius: 0;
+  }
+
+  .calendar-day {
+    min-height: calc(#{scaled(var(--dim-160))} + var(--dim-4));
+    padding: var(--ecart-8);
+    background: var(--raised-surface);
+  }
+
+  .calendar-day.outside-month:not(.has-events) {
+    background: var(--calendar-outside-surface);
+  }
+
+  .calendar-day.has-events:not(.outside-month),
+  .calendar-day.has-events.outside-month {
+    background: color-mix(in srgb, var(--app-accent) var(--part-5), var(--calendar-day-surface));
+  }
+
+  .calendar-day.has-events.selected-day,
+  .calendar-day.selected-day {
+    background: color-mix(
+      in srgb,
+      var(--state-surface) var(--part-55),
+      var(--calendar-day-surface)
+    );
+    box-shadow: inset 0 0 0 var(--ombre-2) var(--app-accent);
+  }
+
+  .calendar-day.is-peek-pinned {
+    z-index: var(--plan-22);
+    box-shadow:
+      inset 0 0 0 var(--ombre-2) var(--app-accent),
+      var(--calendar-halo);
+  }
+
+  .calendar-day:has(.calendar-day-peek) {
+    z-index: var(--plan-40);
+  }
+
+  .calendar-day-number {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--dim-28);
+    height: var(--dim-28);
+    border-radius: var(--radius-pill);
+    font-size: scaled(var(--fs-xs));
+    font-weight: var(--fw-bold);
+    cursor: pointer;
+  }
+
+  .calendar-grid > .calendar-day > .calendar-event {
+    display: grid;
+    grid-template-columns: minmax(0, var(--fr-1));
+    align-content: center;
+    gap: var(--ecart-4);
+    min-height: var(--dim-48);
+    margin-top: var(--ecart-6);
+    padding: var(--ecart-8);
+    font-size: scaled(var(--fs-xs));
+    line-height: var(--lh-normal);
+  }
+
+  .calendar-grid > .calendar-day > .calendar-event[data-urgency='overdue'] {
+    border-left-color: var(--red-700);
+  }
+
+  .calendar-grid > .calendar-day > .calendar-event[data-urgency='soon'] {
+    border-left-color: var(--amber-700);
+  }
+
+  .calendar-grid > .calendar-day > .calendar-event .calendar-event-title,
+  .calendar-grid > .calendar-day > .calendar-event small {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .calendar-grid > .calendar-day > .calendar-event .calendar-event-title {
+    color: var(--ink);
+    font-weight: var(--fw-regular);
+  }
+
+  .calendar-grid > .calendar-day > .calendar-event small {
+    margin: 0;
+    font-size: scaled(var(--fs-2xs));
+  }
+
+  .calendar-grid > .calendar-day > .calendar-event > span:first-child {
+    display: none;
+  }
+
+  .calendar-grid > .calendar-day > .calendar-event:hover,
+  .calendar-grid > .calendar-day > .calendar-event:focus-visible {
+    border-color: var(--app-accent);
+    background: var(--event-hover-surface);
+  }
+
+  .calendar-grid > .calendar-day > .calendar-event.is-linked {
+    border-color: var(--app-accent);
+    background: color-mix(in srgb, var(--app-accent) var(--part-22), var(--soft));
+    box-shadow: none;
+    opacity: var(--opacite-1);
+  }
+
+  .calendar-grid > .calendar-day > .calendar-event.is-pinned {
+    border-left-width: var(--trait-6);
+    box-shadow: inset 0 0 0 var(--ombre-2) var(--app-accent);
+  }
+
+  .calendar-grid > .calendar-day > .calendar-event:active {
+    background: var(--event-press-surface);
+    box-shadow: var(--press-shadow);
+  }
+
+  .calendar-grid > .calendar-day > .calendar-more {
+    margin-top: var(--ecart-6);
+    text-align: center;
+    font-weight: var(--fw-bold);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .calendar-legend-inset {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--ecart-14);
+    margin: var(--ecart-12) 0 0;
+    color: var(--muted);
+    font-size: scaled(var(--fs-xs));
+    line-height: normal;
+  }
+
+  .calendar-legend-inset span {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--ecart-6);
+  }
+
+  .calendar-legend-inset i {
+    display: inline-block;
+    width: var(--dim-10);
+    height: var(--dim-10);
+    border-radius: var(--part-50);
+  }
+
+}

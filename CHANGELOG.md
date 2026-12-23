@@ -3,6 +3,12 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Socle — Clôture lisible sur téléphone, styles du calendrier découpés — 23 décembre 2026
+
+- Clôture du cycle sur téléphone : deux encadrés par ligne, « Déplier » à côté du titre, contrôles de cohérence lisibles sur deux rangs, actions d'un élément sur une ligne.
+- Points clos : les cinq plus récents d'abord (et tous ceux clos depuis la dernière visite), puis tous avec « Afficher les … points clos ». Même règle sur ordinateur.
+- Calendrier commun : les trois plus grandes feuilles de style (675 à 868 lignes) sont découpées par thème, 238 lignes au plus. Le CSS produit est identique, octet pour octet.
+
 ## Socle — Revue du SQL, du moteur et des modules — 23 décembre 2026
 
 - Lecture protégée : quand plus de profils sont lus en même temps que le cache n'en garde, aucune lecture n'est refusée. Avant, 7 lectures sur 8 l'étaient (cache de 2, 8 lecteurs). Une écriture sur tout le site est protégée de la même façon.

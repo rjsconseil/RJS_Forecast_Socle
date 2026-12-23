@@ -163,7 +163,7 @@ export function checkTone(c: Pick<ClosingCheck, 'level' | 'state'>): AlertTone {
     .rs-ok b { color: var(--al-ok); white-space: nowrap; }
     .rs-ok small { grid-column: 1 / -1; }
     .rs-fixed { grid-column: 1 / -1; justify-self: start; padding: 1px 8px; border-radius: 999px; background: var(--al-ok); color: var(--white); font-size: 11px; font-weight: 700; }
-    @container closing (max-width: 680px) { .rs-steps li { grid-template-columns: auto minmax(0, 1fr); } .rs-steps .rs-acts { grid-column: 2; justify-self: start; } .rs-items li { grid-template-columns: minmax(0, 1fr) auto; } }
+    @container closing (max-width: 680px) { .rs-steps li { grid-template-columns: auto minmax(0, 1fr); } .rs-steps .rs-acts { grid-column: 2; justify-self: start; } .rs-items li { grid-template-columns: minmax(0, 1fr) auto; padding-inline: 0; } .rs-items .rs-acts { grid-column: 1 / -1; justify-content: flex-start; } .rs-card { padding: 10px 12px; } }
   `,
 })
 export class BpmClosingResolution {

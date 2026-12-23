@@ -1,0 +1,228 @@
+// Barre du calendrier : période, vues, options et aide.
+@use 'functions' as *;
+
+.calendar {
+  --calendar-surface: color-mix(in srgb, var(--ink) var(--part-3), transparent);
+  /* Halo d’un élément mis en lumière : anneau d’accent, lueur et ombre portée. Le texte d’un repère
+     mis en lumière est agrandi de 40 % (au moins 35 % demandé), dans une case qui l’englobe. */
+  --calendar-halo-scale: var(--facteur-1-4);
+  --calendar-halo:
+    0 0 0 var(--ombre-2) var(--app-accent),
+    0 0 var(--ombre-16) color-mix(in srgb, var(--app-accent) var(--part-50), transparent),
+    var(--halo-shadow);
+}
+.calendar-toolbar,
+.calendar-actions,
+.calendar-paging {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--ecart-12);
+}
+.calendar-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--ecart-14);
+}
+.calendar-period-control {
+  display: flex;
+  align-items: center;
+  gap: var(--ecart-14);
+}
+.calendar-view-switch {
+  display: grid;
+  gap: var(--ecart-6);
+  align-content: start;
+}
+.calendar-view-switch button {
+  display: grid;
+  place-items: center;
+  width: var(--dim-32);
+  height: var(--dim-32);
+  padding: 0;
+  border: var(--trait-1) solid var(--control-line);
+  border-radius: var(--rayon-8);
+  background: transparent;
+  color: var(--muted);
+  font-size: scaled(var(--texte-14));
+  font-weight: var(--graisse-700);
+  cursor: pointer;
+  transition:
+    background-color var(--ease-fast),
+    border-color var(--ease-fast),
+    color var(--ease-fast);
+}
+/* Repos : contour ; survol : teinte ; appui : teinte dense ; choix actif : pastille pleine. */
+.calendar-view-switch button:hover,
+.calendar-view-switch button:focus-visible {
+  border-color: var(--control-line-hover);
+  background: var(--hover-surface);
+  color: var(--ink);
+}
+.calendar-view-switch button:active {
+  background: var(--press-surface);
+}
+.calendar-view-switch button[aria-pressed='true'] {
+  border-color: var(--selected-surface);
+  background: var(--selected-surface);
+  color: var(--selected-ink);
+}
+.calendar-view-switch button[aria-pressed='true']:hover {
+  background: var(--btn-primary-hover);
+}
+.calendar-paging h2 {
+  min-width: var(--dim-220);
+  margin: 0;
+  text-align: center;
+  font: var(--graisse-400) scaled(var(--texte-32)) var(--font-sans);
+}
+.calendar-paging .btn {
+  min-height: var(--dim-40);
+  padding: var(--ecart-8) var(--ecart-14);
+}
+.calendar-actions .btn {
+  min-height: var(--dim-40);
+}
+.calendar-month-picker {
+  position: relative;
+  display: inline-flex;
+}
+.calendar-month-trigger {
+  white-space: nowrap;
+}
+.calendar .calendar-month-input {
+  position: absolute;
+  top: var(--part-100);
+  left: 0;
+  width: var(--dim-2);
+  height: var(--dim-2);
+  padding: 0;
+  border: 0;
+  opacity: var(--opacite-0);
+  pointer-events: none;
+}
+.calendar-control-row {
+  justify-content: flex-start;
+}
+.calendar input,
+.calendar-options select {
+  max-width: var(--part-100);
+  border: var(--trait-1) solid var(--control-line);
+  border-radius: var(--rayon-8);
+  padding: var(--ecart-10);
+  color: var(--ink);
+  background: var(--calendar-surface);
+  font-size: scaled(var(--texte-13));
+}
+.calendar input:hover,
+.calendar-options select:hover {
+  border-color: var(--control-line-hover);
+}
+.calendar-options {
+  justify-content: flex-start;
+  gap: var(--ecart-14) var(--ecart-20);
+  margin-bottom: var(--ecart-24);
+  font-size: scaled(var(--texte-18));
+}
+.calendar-options p {
+  margin: 0;
+  color: var(--muted);
+  font-size: scaled(var(--texte-13));
+}
+.calendar-options label {
+  display: flex;
+  align-items: center;
+  gap: var(--ecart-8);
+}
+.calendar-completed-control {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ecart-6);
+}
+.calendar-completed-control input {
+  margin: 0;
+}
+.calendar-layout {
+  --calendar-agenda-width: var(--dim-280);
+  align-items: start;
+}
+.calendar:not(.is-360) .calendar-right-rail {
+  display: contents;
+}
+.calendar:not(.is-360) .calendar-control-row {
+  grid-column: 1;
+  grid-row: 1;
+}
+.calendar:not(.is-360) .calendar-month-wrap {
+  grid-column: 1;
+  grid-row: 2;
+}
+.calendar:not(.is-360) .calendar-legend {
+  grid-column: 1;
+  grid-row: 3;
+}
+.calendar:not(.is-360) .calendar-agenda {
+  grid-column: 2;
+  grid-row: 2;
+}
+.calendar:not(.is-360) .calendar-layout:is(.is-year, .is-week) .calendar-agenda {
+  grid-column: 1;
+  grid-row: 4;
+}
+.calendar-help {
+  position: relative;
+  display: inline-flex;
+  flex: var(--flex-0) var(--flex-0) auto;
+  align-items: center;
+}
+.calendar-help-trigger {
+  display: inline-grid;
+  place-items: center;
+  width: var(--dim-20);
+  height: var(--dim-20);
+  padding: 0;
+  border: var(--trait-1) solid var(--muted);
+  border-radius: var(--part-50);
+  color: var(--muted);
+  background: transparent;
+  font-size: scaled(var(--texte-12));
+  font-weight: var(--graisse-700);
+  line-height: var(--interligne-1);
+}
+.calendar-help-trigger:hover,
+.calendar-help-trigger:focus-visible {
+  border-color: var(--app-accent);
+  color: var(--app-accent);
+}
+.calendar-help-trigger:active {
+  background: var(--press-surface);
+}
+.calendar-help-tooltip {
+  position: absolute;
+  z-index: var(--plan-20);
+  right: 0;
+  bottom: calc(var(--part-100) + var(--decalage-8));
+  width: max-content;
+  max-width: min(var(--dim-320), calc(var(--dim-100vw) - var(--dim-48)));
+  padding: var(--ecart-10) var(--ecart-12);
+  border: var(--trait-1) solid var(--outline);
+  border-radius: var(--rayon-10);
+  color: var(--ink);
+  background: var(--soft);
+  box-shadow: var(--tooltip-shadow);
+  font-size: scaled(var(--texte-13));
+  font-weight: var(--graisse-450);
+  line-height: var(--interligne-1-5);
+  opacity: var(--opacite-0);
+  pointer-events: none;
+  visibility: hidden;
+  transition:
+    opacity var(--duree-150) ease,
+    visibility var(--duree-150) ease;
+}
+.calendar-help:hover .calendar-help-tooltip,
+.calendar-help:focus-within .calendar-help-tooltip {
+  opacity: var(--opacite-1);
+  visibility: visible;
+}

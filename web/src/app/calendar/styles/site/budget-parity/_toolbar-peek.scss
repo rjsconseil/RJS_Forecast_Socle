@@ -1,0 +1,88 @@
+// Barre du calendrier et aperçu d'une journée.
+@use 'functions' as *;
+
+.calendar.is-360 {
+  .calendar-toolbar {
+    min-height: var(--dim-32);
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    gap: var(--ecart-4);
+  }
+
+  .calendar-view-switch {
+    margin-right: var(--ecart-1);
+  }
+
+  .calendar-view-switch button,
+  .calendar-paging .btn,
+  .calendar-actions .btn {
+    min-height: var(--dim-32);
+    height: var(--dim-32);
+    padding: var(--ecart-4) var(--ecart-6);
+    font-size: scaled(var(--fs-xs));
+  }
+
+  .calendar-paging .btn {
+    width: var(--dim-28);
+  }
+
+  .calendar-day-peek {
+    height: min(#{scaled(var(--dim-320))}, calc(var(--dim-100dvh) - var(--dim-24)));
+    padding: var(--ecart-14);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    box-shadow: none;
+  }
+
+  .calendar-day-peek.is-expanded {
+    height: min(#{scaled(var(--dim-520))}, calc(var(--dim-100dvh) - var(--dim-24)));
+  }
+
+  .calendar-day-peek-head {
+    gap: var(--ecart-10);
+    margin-bottom: 0;
+    padding-bottom: var(--ecart-8);
+    border-bottom: var(--trait-1) solid var(--line);
+  }
+
+  .calendar-day-peek-head strong {
+    font-size: scaled(var(--fs-sm));
+  }
+
+  .calendar-day-peek-head span {
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    font-size: scaled(var(--fs-xs));
+  }
+
+  .calendar-day-peek-stats {
+    gap: var(--ecart-6);
+    margin-bottom: 0;
+    padding: var(--ecart-10) 0;
+  }
+
+  .calendar-day-peek-stats > button {
+    font-size: scaled(var(--fs-xs));
+  }
+
+  .calendar-day-peek-list {
+    flex: var(--flex-1) var(--flex-1) auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .calendar-year-peek .calendar-day-peek-list {
+    pointer-events: auto;
+  }
+
+  .calendar-peek-more {
+    margin: var(--ecart-6) 0 0;
+    padding: 0;
+    text-align: left;
+  }
+}
