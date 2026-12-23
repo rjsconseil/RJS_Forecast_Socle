@@ -11,8 +11,7 @@
   font-size: scaled(var(--fs-md));
   line-height: var(--lh-normal);
 }
-.bpm-error,
-.bpm-missing {
+.bpm-error {
   margin: 0;
   padding: var(--ecart-12) var(--ecart-16);
   border-radius: var(--rayon-8);
@@ -22,11 +21,6 @@
   border: var(--trait-1) solid var(--status-danger);
   color: var(--status-danger);
   background: var(--status-danger-surface);
-}
-.bpm-missing {
-  border: var(--trait-1) dashed var(--status-warning);
-  color: var(--ink);
-  background: var(--status-warning-surface);
 }
 
 /* bpm-pages.scss — rangée d'actions */

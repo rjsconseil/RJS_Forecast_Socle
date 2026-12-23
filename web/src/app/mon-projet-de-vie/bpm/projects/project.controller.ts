@@ -4,7 +4,7 @@ import { projectBudgetTiles } from './project-budget-tiles';
 import { chargeState, defaultDate, timeTone } from './project-labels';
 import { PageObjectLabels, PageTabsNote } from '../../../plan/plan-context';
 import { projectLink } from '../bpm.screens';
-import { BpmPageContext, BpmRefresh, bpmQueryState, BpmApi, type BpmProjectDetail, type BpmTaskCard, type FundingSource, FUNDING_SOURCE_LABEL, type ProjectChargeLine, type ProjectOverrun, type ReturnCadence, type TaskBudgetRequest } from '../../../platform/connexion';
+import { BpmPageContext, BpmRefresh, bpmQueryState, BpmApi, type BpmProjectDetail, type BpmTaskCard, type FundingSource, type ProjectChargeLine, type ProjectOverrun, type ReturnCadence, type TaskBudgetRequest } from '../../../platform/connexion';
 import type { BpmBudgetRef, RegisterLine } from '../../../platform/connexion';
 import { ProjectTaskWindow } from './project-task-window';
 import type { BpmFormDraft } from '../ui/form-draft';
@@ -130,7 +130,6 @@ export class BpmProjectController {
   }
   allocation = signal('');
   readonly allocationSource = signal<FundingSource>('cycle');
-  readonly fundingSourceLabel = FUNDING_SOURCE_LABEL;
   readonly allocationMode = signal<'total' | 'add'>('total');
   readonly allocationBase = signal(0);
   readonly increasedEnvelope = computed(() => {

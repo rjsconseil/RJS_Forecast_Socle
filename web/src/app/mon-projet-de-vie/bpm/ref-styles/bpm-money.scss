@@ -39,17 +39,6 @@
   font-size: scaled(var(--fs-lg));
 }
 
-/* Préciser : des cartes d'action courtes, chacune mène à sa page dédiée. */
-.bm-action-link {
-  justify-self: start;
-  color: var(--app-accent);
-  font-weight: var(--fw-bold);
-  text-decoration: none;
-}
-.bm-action-link:hover {
-  text-decoration: underline;
-}
-
 /* Trois grands blocs, puis trois sections distinctes dans le cadre budgétaire. */
 .page.bpm-money {
   display: grid;

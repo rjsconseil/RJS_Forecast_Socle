@@ -36,11 +36,6 @@ export class Settlement {
   }
   /** Refus de la saisie affichée : il ne vaut jamais pour une autre date ou un autre montant. */
   readonly refusal = computed(() => (this.refusedFor() === this.signature() ? this.error() : null));
-  /** Refus que le budget de vie peut lever : part de tâche insuffisante ou dépassement à autoriser. */
-  readonly fundable = computed(() => {
-    const body = this.refusal()?.body;
-    return body?.code === 'OVERRUN_AUTHORIZATION_REQUIRED' || (body?.details as { reason?: string } | undefined)?.reason === 'task-share';
-  });
 
   /**
    * Règle l'échéance et renvoie la réponse, ou `null` si une confirmation ou une correction est attendue.

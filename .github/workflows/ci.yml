@@ -130,6 +130,8 @@ jobs:
         run: npm run controle:textes -- --verifier
       - name: Carte des réglages (chaque page du site a son écran)
         run: npm run controle:carte -- --verifier
+      - name: Mon projet de vie (ni fichier, ni membre, ni style inemployé ; taille des fichiers)
+        run: npm run controle:mpv -- --verifier
       - name: Audit des styles
         run: npm run styles:audit
       - name: Feuilles tirées des hôtes à jour

@@ -50,7 +50,7 @@ function stripFunctional(selector) {
   return out;
 }
 
-const canMatch = (selector, known) => {
+export const canMatch = (selector, known) => {
   if (/::ng-deep/.test(selector)) return true;
   // :host vise l'hôte du composant (sans classe ni boîte ici) : seules comptent les classes qui suivent.
   const rest = stripFunctional(selector.replace(/:host(-context)?(\([^)]*\))?/g, ''));

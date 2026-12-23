@@ -47,42 +47,6 @@
 /* Les étapes de l'assistant */
 
 /* Champs et choix au doigt */
-.bpm-recap {
-  display: grid;
-  grid-template-columns: repeat(var(--colonnes-2), minmax(0, var(--fr-1)));
-  gap: var(--ecart-10);
-  margin: 0;
-}
-.bpm-recap > div {
-  display: grid;
-  gap: var(--ecart-4);
-  padding: var(--ecart-12) var(--ecart-16);
-  border: var(--trait-1) solid var(--line);
-  border-radius: var(--rayon-10);
-  background: var(--soft);
-}
-.bpm-recap dt {
-  color: var(--muted);
-  font-size: scaled(var(--fs-xs));
-  font-weight: var(--fw-bold);
-  text-transform: uppercase;
-}
-.bpm-recap dd {
-  margin: 0;
-  color: var(--ink);
-  font-size: scaled(var(--fs-lg));
-  font-weight: var(--fw-bold);
-}
-.bpm-recap-wide {
-  grid-column: 1 / -1;
-}
-.bpm-limited summary {
-  display: flex;
-  align-items: center;
-  min-height: var(--dim-48);
-  font-weight: var(--fw-bold);
-  cursor: pointer;
-}
 .bpm-actions {
   display: flex;
   flex-wrap: wrap;
@@ -92,18 +56,12 @@
   min-height: var(--dim-56);
   font-size: scaled(var(--fs-lg));
 }
-.bpm-empty {
-  justify-items: start;
-}
 
 /* Le parcours d'un projet */
 
 @media (max-width: $rupture-640) {
   .bpm-card {
     padding: var(--ecart-16);
-  }
-  .bpm-recap {
-    grid-template-columns: minmax(0, var(--fr-1));
   }
 }
 

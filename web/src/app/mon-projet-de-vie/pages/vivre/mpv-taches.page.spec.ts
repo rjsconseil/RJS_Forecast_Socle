@@ -145,8 +145,8 @@ describe('Mon projet de vie · outils contextuels du tableau de tâches BPM', ()
     expect(page.pageFocus().title).toContain('Aucune tâche');
   });
 
-  it('filtre aussi le rattachement sans écarter les tâches sans projet du projet destinataire choisi', async () => {
-    const { page, params, state, api } = setup({ project: 'p1', q: 'libre', attention: 'blocked' });
+  it('filtre aussi le rattachement sans écarter les tâches sans projet du projet destinataire choisi', () => {
+    const { page, params, state } = setup({ project: 'p1', q: 'libre', attention: 'blocked' });
     state.attachable = [
       task('libre à préparer', 'todo', null, null),
       task('libre bloquée', 'blocked', null, null),
@@ -155,8 +155,6 @@ describe('Mon projet de vie · outils contextuels du tableau de tâches BPM', ()
     page.data.set({ ...state });
     expect(page.attachableTasks().map((t: BpmTaskCard) => t.task.id)).toEqual(['libre bloquée']);
     expect(page.pageFocus().title).toContain('1 tâche disponible');
-    await page.quickAttach('libre à préparer', 'p1');
-    expect(api.attachTask).not.toHaveBeenCalled();
     params.next(convertToParamMap({ project: 'p1', q: 'introuvable' }));
     expect(page.attachableTasks()).toEqual([]);
     expect(page.nextTask()).toBeNull();
@@ -174,12 +172,9 @@ describe('Mon projet de vie · outils contextuels du tableau de tâches BPM', ()
     expect(api.attachTask).not.toHaveBeenCalled();
   });
 
-  it('rattache une tâche disponible avec sa révision et refuse les sélections périmées', async () => {
-    const { page, api, bpm } = setup();
-    await page.quickAttach('inconnue', 'p1');
-    await page.quickAttach('libre', 'inconnu');
-    expect(api.attachTask).not.toHaveBeenCalled();
-    await page.quickAttach('libre', 'p1');
+  it('rattache une tâche disponible avec sa révision, puis relit la liste', async () => {
+    const { page, api, bpm, state } = setup();
+    await page.move(state.attachable[0], 'p1');
     expect(api.attachTask).toHaveBeenCalledExactlyOnceWith('libre', 'p1', 4);
     expect(bpm.tasksOverview).toHaveBeenCalledOnce();
     expect(page.notice().text).toContain('Cuisine');
