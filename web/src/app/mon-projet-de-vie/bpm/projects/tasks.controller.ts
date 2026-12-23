@@ -43,10 +43,6 @@ export class BpmTasksController {
   loadError = signal<string | null>(null);
   pending = signal(new Set<string>());
   notice = signal<{ text: string; error: boolean } | null>(null);
-  toolbarResult = computed(() => {
-    const notice = this.notice();
-    return notice ? { message: notice.text, tone: notice.error ? 'danger' as const : 'success' as const } : null;
-  });
   dragActive = signal(false);
   dropTarget = signal<TaskStatus | null>(null);
   private params = toSignal(this.route.queryParamMap, {
