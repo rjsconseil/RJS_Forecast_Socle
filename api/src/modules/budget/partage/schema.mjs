@@ -1,6 +1,6 @@
-// Budget partagé : ses natures et ses colonnes. Un budget partagé, ses postes, ses échéances et ses mouvements sont des
-// lignes des tables communes du module Budget, marquées `shared` ; seuls ses participants, leurs pourcentages, les pièces
-// jointes et les clôtures ont leur propre table.
+// Budget partagé : ses natures et ses colonnes. Un budget partagé, son cadre de cycle, ses postes, leurs plafonds, ses
+// échéances, ses mouvements et ses clôtures sont des lignes des tables communes, marquées `shared` ; seuls ses participants,
+// leurs pourcentages, les pièces jointes et la part due de chacun à la clôture ont leur propre table.
 import { LISTES_ETATS } from '../../../../../shared/produit/etats.mjs';
 
 const parmi = (cleListe) => `enum:${LISTES_ETATS[cleListe].join('|')}`;
@@ -11,14 +11,14 @@ const nature = (collection, prefix, label, references) => ({ collection, prefix,
 export const LIENS_PARTAGES = Object.freeze({
   operation: { payerId: vers('budgetParticipant'), beneficiaryId: vers('budgetParticipant'), participantId: vers('budgetParticipant'), authorId: vers('budgetParticipant') },
   recurrence: { payerId: vers('budgetParticipant'), participantId: vers('budgetParticipant') },
+  closure: { authorId: vers('budgetParticipant') },
 });
 
 export const partageNatures = {
   budgetParticipant: nature('budgetParticipants', 'bpa', 'Participant à un budget partagé', { budgetId: vers('budget', true) }),
   budgetShare: nature('budgetShares', 'bps', 'Part de répartition', { budgetId: vers('budget', true), costCenterId: vers('costCenter'), participantId: vers('budgetParticipant', true) }),
   operationAttachment: nature('operationAttachments', 'opa', 'Pièce jointe', { operationId: vers('operation', true), authorId: vers('budgetParticipant') }),
-  budgetClosure: nature('budgetClosures', 'bcl', 'Cycle clos d’un budget partagé', { budgetId: vers('budget', true), authorId: vers('budgetParticipant') }),
-  budgetClosureDue: nature('budgetClosureDues', 'bcd', 'Part due figée à la clôture', { closureId: vers('budgetClosure', true), participantId: vers('budgetParticipant', true) }),
+  budgetClosureDue: nature('budgetClosureDues', 'bcd', 'Part due figée à la clôture', { closureId: vers('closure', true), participantId: vers('budgetParticipant', true) }),
 };
 
 const obligatoire = (spec) => typeof spec === 'string' && /!$|^fk!:/.test(spec);
@@ -34,34 +34,41 @@ const table = (nom, champs, { unicites = [], checks = [], index = [] } = {}) => 
 
 export const partageSchema = {
   budgets: table('MB_budgets', {
-    shared: 'boolean', anchorDay: 'int:1..28', startDate: 'date', sharingRule: parmi('partageCle'), pocketMoney: 'boolean', currency: 'text',
+    shared: 'boolean', sharingRule: parmi('partageCle'), pocketMoney: 'boolean', currency: 'text',
   }, {
     unicites: [['partage_uniq', ['user_id'], 'shared']],
     checks: [
-      ['partage_complet', `shared IS NOT TRUE OR ("anchorDay" IS NOT NULL AND "startDate" IS NOT NULL AND "sharingRule" IS NOT NULL AND currency IS NOT NULL)`],
+      ['partage_complet', `shared IS NOT TRUE OR ("sharingRule" IS NOT NULL AND currency IS NOT NULL)`],
       // Un budget de vie ou de projet a toujours sa racine dans le noyau ; un budget partagé n'en a pas.
       ['racine', 'shared OR "coreProjectId" IS NOT NULL'],
       ['partage_role', `(shared IS TRUE) = (role IS NOT DISTINCT FROM 'shared')`],
     ],
   }),
+  cycleLinks: table('M_cycle_links', {}, {
+    checks: [['partage', `shared IS NOT TRUE OR (state = 'active' AND "anchorDay" IS NOT NULL AND "startDate" IS NOT NULL)`]],
+  }),
+  closures: table('M_closures', { note: 'text', authorId: 'text' }, {
+    checks: [['partage', 'shared IS NOT TRUE OR "resultCents" IS NOT NULL']],
+  }),
   costCenters: table('MB_cost_centers', { shared: 'boolean', group: 'text', standard: 'boolean', sharingRule: parmi('partageCle') }, {
-    checks: [['partage', 'shared IS NOT TRUE OR ("budgetId" IS NOT NULL AND label IS NOT NULL AND direction IS NOT NULL)'], ['plafond', '"capCents" IS NULL OR "capCents" >= 0']],
+    checks: [['partage', 'shared IS NOT TRUE OR ("budgetId" IS NOT NULL AND label IS NOT NULL AND direction IS NOT NULL)']],
   }),
   recurrences: table('MB_recurrences', { shared: 'boolean', payerId: 'text', participantId: 'text' }, {
     checks: [['trimestre', `cadence IS DISTINCT FROM 'quarterly' OR shared IS TRUE`]],
   }),
   operations: table('MQ_operations', {
     shared: 'boolean', nature: parmi('partageNature'), payerId: 'text', beneficiaryId: 'text', participantId: 'text', authorId: 'text',
-    sharingRule: parmi('partageCle'), private: 'boolean', skipped: 'boolean', paymentSource: parmi('partageSource'), projectRef: 'text', lineRef: 'text',
+    sharingRule: parmi('partageCle'), private: 'boolean', skipped: 'boolean', projectRef: 'text', lineRef: 'text',
   }, {
     unicites: [['partage_occurrence_uniq', ['user_id', 'recurrenceId', 'occurrenceDate'], 'shared AND "recurrenceId" IS NOT NULL']],
     checks: [
-      ['partage', `shared IS NOT TRUE OR (nature IS NOT NULL AND "paymentSource" IS NOT NULL AND "amountCents" > 0 AND date IS NOT NULL AND status IS NOT NULL)`],
+      ['partage', `shared IS NOT TRUE OR (nature IS NOT NULL AND "amountCents" > 0 AND date IS NOT NULL AND status IS NOT NULL)`],
       ['partage_sens', `shared IS NOT TRUE OR direction = CASE WHEN nature IN ('recette', 'versement') THEN 'income' ELSE 'charge' END`],
       ['partage_reglement', `shared IS NOT TRUE OR status <> 'realized' OR ("realizedDate" IS NOT NULL AND "accountingDate" IS NOT NULL AND "realizedAmountCents" > 0)`],
       ['partage_occurrence', 'shared IS NOT TRUE OR ("recurrenceId" IS NULL) = ("occurrenceDate" IS NULL)'],
       ['partage_prive', 'private IS NOT TRUE OR "participantId" IS NOT NULL'],
       ['partage_ligne', '"lineRef" IS NULL OR "projectRef" IS NOT NULL'],
+      ['partage_cagnotte', `'cagnotte' NOT IN (coalesce("fundingSource", ''), coalesce("plannedFundingSource", '')) OR shared IS TRUE`],
       ['partage_ecart', `skipped IS NOT TRUE OR status = 'cancelled'`],
     ],
     index: ['projectRef', 'lineRef'],
@@ -84,11 +91,8 @@ export const partageSchema = {
   operationAttachments: table('MB_operation_attachments', {
     operationId: 'text!', type: `${parmi('partageTypePiece')}!`, label: 'text!', content: 'text!', authorId: 'fk:budgetParticipants',
   }),
-  budgetClosures: table('MB_budget_closures', {
-    budgetId: 'fk!:budgets', periodKey: 'period!', startDate: 'date!', endDate: 'date!', resultCents: 'bigint!', note: 'text', authorId: 'fk:budgetParticipants',
-  }, { unicites: [['periode_uniq', ['user_id', 'budgetId', 'periodKey']]] }),
   // La part due de chacun, telle que la base l'a calculée à la clôture ; rien ne la recalcule ensuite.
   budgetClosureDues: table('MB_budget_closure_dues', {
-    closureId: 'fk!:budgetClosures', participantId: 'fk!:budgetParticipants', dueCents: 'bigint!', dueRealizedCents: 'bigint!',
+    closureId: 'fk!:closures', participantId: 'fk!:budgetParticipants', dueCents: 'bigint!', dueRealizedCents: 'bigint!',
   }, { unicites: [['uniq', ['user_id', 'closureId', 'participantId']]] }),
 };

@@ -9,8 +9,10 @@ import { POSTE, SERIE } from './vocabulaire.mjs';
 
 const donne = (input, champ) => Object.hasOwn(input ?? {}, champ);
 
-export function createStructure(socle, acces, { nom, droits }) {
+export function createStructure(socle, acces, { nom, droits, plafonds }) {
   const { om } = socle;
+  /** Un plafond vide retire celui du poste. */
+  const plafonner = (tx, poste, cents) => (cents == null ? plafonds.retirer(tx, poste.budgetId, poste.id) : plafonds.poser(tx, poste.budgetId, poste.id, cents));
 
   function champsDuPoste(etat, ctx, input) {
     const lus = {};
@@ -30,18 +32,21 @@ export function createStructure(socle, acces, { nom, droits }) {
     const poste = om.create(tx, 'costCenter', {
       shared: true, budgetId: acces.budgetDe(tx.draft, ctx).id,
       ...POSTE.ecrire({
-        groupe: 'autre', plafondCents: null, ...lus, sens: oneOf('sens', input.sens, LISTES_ETATS.partageSens, ETATS.partageSens.depense),
+        groupe: 'autre', ...lus, sens: oneOf('sens', input.sens, LISTES_ETATS.partageSens, ETATS.partageSens.depense),
         standard: false, regle: null, archive: false, ordre: acces.postes(tx.draft, ctx).length + 1,
       }),
     });
+    plafonner(tx, poste, lus.plafondCents);
     return { posteId: poste.id };
   }, { creation: true });
 
   const modifierPoste = (ctx, posteId, input) => om.command(`${nom}ModifierPoste`, ctx, { ...input, posteId }, (tx) => {
     droits.exiger(tx.draft, ctx, 'gerer');
     const poste = acces.exiger(tx.draft, ctx, 'costCenter', posteId);
-    verifierVersion(om, POSTE, poste, input);
-    om.update(tx, poste, POSTE.ecrire(champsDuPoste(tx.draft, ctx, input)));
+    verifierVersion(om, { lire: (p) => acces.lirePoste(tx.draft, p) }, poste, input);
+    const lus = champsDuPoste(tx.draft, ctx, input);
+    if (donne(lus, 'plafondCents')) plafonner(tx, poste, lus.plafondCents);
+    om.update(tx, poste, POSTE.ecrire(lus));
     return { posteId, revision: poste.revision };
   });
 

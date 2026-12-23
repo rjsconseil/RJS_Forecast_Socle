@@ -229,7 +229,7 @@ LANGUAGE sql STABLE AS $$
          (count(*) FILTER (WHERE c."resultCents" > 0))::integer, (count(*) FILTER (WHERE c."resultCents" = 0))::integer,
          min(c."resultCents"), max(c."resultCents"), floor(avg(c."resultCents") + 0.5)::bigint
   FROM "M_closures" c
-  WHERE c.user_id = profil
+  WHERE c.user_id = profil AND c.shared IS NOT TRUE
   GROUP BY c."cycleLinkId" $$;
 
 CALL "M_PROC_declarer_procedure"('CL', 'resultats', 60, '02-lectures.sql', p_lecture => 'cycles',

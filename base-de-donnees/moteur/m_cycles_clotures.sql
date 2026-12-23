@@ -2,8 +2,10 @@
 -- 100 % agnostique des domaines consommateurs (`CL_bpm_compositions`, budgets, projets, patrimoine) :
 -- opère uniquement sur `M_cycle_links`, `M_cycles`, `M_closures`, `M_closing_decisions` et le bus `M_EXT_0_points`.
 
+-- `partage` choisit les liaisons d'une personne (par défaut) ou celles d'un budget tenu à plusieurs : un compte peut avoir les
+-- deux, et l'une ne se mêle jamais à l'autre.
 -- Périodes d'un cycle actif jusqu'au jour donné (de la date de début à la période courante).
-CREATE OR REPLACE FUNCTION "M_FUNC_cycle_periodes"(profil text, jour date)
+CREATE OR REPLACE FUNCTION "M_FUNC_cycle_periodes"(profil text, jour date, partage boolean DEFAULT false)
 RETURNS TABLE ("cycleLinkId" text, "periodKey" text, "periodStart" date, "periodEnd" date, rank integer,
                "idCycle" text, "opened" boolean, "current" boolean)
 LANGUAGE sql STABLE PARALLEL SAFE ROWS 24 AS $$
@@ -17,10 +19,10 @@ LANGUAGE sql STABLE PARALLEL SAFE ROWS 24 AS $$
   CROSS JOIN LATERAL generate_series(b.premier, b.courant) AS p(rang)
   LEFT JOIN "M_cycles" c
     ON c.user_id = l.user_id AND c."cycleLinkId" = l.id AND c."periodKey" = "M_FUNC_periode_cle"(p.rang)
-  WHERE l.user_id = profil AND l.state = 'active' $$;
+  WHERE l.user_id = profil AND l.state = 'active' AND (l.shared IS TRUE) = partage $$;
 
 -- Cadre générique des liaisons de cycle actives (bornes, phase running|to_close, rang de clôture, retards, fenêtre ouverte).
-CREATE OR REPLACE FUNCTION "M_FUNC_cycle_cadre"(profil text, jour date)
+CREATE OR REPLACE FUNCTION "M_FUNC_cycle_cadre"(profil text, jour date, partage boolean DEFAULT false)
 RETURNS TABLE ("cycleLinkId" text, "budgetId" text, ancrage integer, premier integer, courant integer,
                ouvert integer, phase text, "clotureRang" integer, retard integer, "aCloturer" integer,
                "ouvertDepuis" date, "ouvertJusqua" date)
@@ -30,7 +32,7 @@ LANGUAGE sql STABLE PARALLEL SAFE ROWS 2 AS $$
            "M_FUNC_periode_rang"(l."startDate", l."anchorDay") AS premier,
            greatest("M_FUNC_periode_rang"(l."startDate", l."anchorDay"), "M_FUNC_periode_rang"(jour, l."anchorDay")) AS courant
     FROM "M_cycle_links" l
-    WHERE l.user_id = profil AND l.state = 'active'
+    WHERE l.user_id = profil AND l.state = 'active' AND (l.shared IS TRUE) = partage
   ),
   cl AS (
     SELECT b.*,

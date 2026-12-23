@@ -4,7 +4,7 @@ import { fail } from '../../moteur/m_erreurs.mjs';
 import { entierBorne, entierBorneArrondi, isCalendarDate, nombreDAdresse, oneOf } from '../../moteur/m_validation.mjs';
 import { anneeDe, joursRestants } from '../../moteur/m_horloge.mjs';
 import { CADENCES, PER_YEAR, monthlyAverageCents } from '../budget/api.mjs';
-import { addDays, today, periodContaining, periodByIndex } from '../budget/api.mjs';
+import { addDays, idCycleOf, today, periodContaining, periodByIndex } from '../budget/api.mjs';
 import { openingStockCentsOf, percent } from '../patrimoine/api.mjs';
 import { operationAccountingDateOf, operationRealizedDateOf, projectFundingSource } from '../budget/api.mjs';
 import { ETATS, PREDICATS_ETATS } from '../../../../shared/produit/etats.mjs';
@@ -12,7 +12,6 @@ import { cents, euros, plural } from './format.mjs';
 import { RESULT, queryMoney } from './reads-shared.mjs';
 import { agregat, calcul } from '../../produit/calculs/index.mjs';
 import { seuilEnVigueur } from '../../moteur/m_reglages/m_seuils.mjs';
-import { idCycleOf } from './cycle-ids.mjs';
 import { cleImpact } from './lectures.mjs';
 
 /**

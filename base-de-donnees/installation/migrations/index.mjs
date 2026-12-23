@@ -12,6 +12,7 @@ import { MIGRATION_NORMALISATION_JSONB } from './normalisation-jsonb.mjs';
 import { MIGRATION_V3_PURETE_MOTEUR } from './v3-purete-moteur.mjs';
 import { MIGRATION_OBJECTIFS_PT } from './objectifs-pt.mjs';
 import { MIGRATION_BUDGET_PARTAGE } from './budget-partage.mjs';
+import { MIGRATION_DONNEES_UNIQUES } from './donnees-uniques.mjs';
 
 export const MIGRATIONS = [
   MIGRATION_S5B_OBJETS,
@@ -20,6 +21,7 @@ export const MIGRATIONS = [
   MIGRATION_V3_PURETE_MOTEUR,
   MIGRATION_OBJECTIFS_PT,
   MIGRATION_BUDGET_PARTAGE,
+  MIGRATION_DONNEES_UNIQUES,
 ];
 
 /**

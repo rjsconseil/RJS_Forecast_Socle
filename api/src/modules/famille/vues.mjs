@@ -161,7 +161,7 @@ export function createVues(socle, droits, acces) {
     if (!vue.tout) fail('FORBIDDEN', 'Le détail du budget est réservé aux parents.');
     const poste = acces.posteExige(vue.etat, ctx, posteId);
     const cycle = choisirCycle(vue.etat, query);
-    const lignes = echeances(vue, (e) => e.cycle === cycle.cle && e.posteId === posteId && estDansGroupe('MQ_operations', 'paymentSource', e.source, 'cycle')).sort((a, b) => b.montantCents - a.montantCents);
+    const lignes = echeances(vue, (e) => e.cycle === cycle.cle && e.posteId === posteId && estDansGroupe('MQ_operations', 'fundingSource', e.source, 'cycle')).sort((a, b) => b.montantCents - a.montantCents);
     return { cycle, poste: { id: poste.id, nom: poste.nom, plafondCents: poste.plafondCents }, chiffres: acces.ligne(vue.etat, 'partagePostes', `${cycle.cle}|${posteId}`), causes: lignes };
   }
 

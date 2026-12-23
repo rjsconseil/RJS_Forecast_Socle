@@ -2,7 +2,8 @@
 // Tout le reste du dossier est privé. Les commandes et lectures métier passent par `socle.modules.budget`.
 export { CADENCES, CADENCE_LABEL, PER_YEAR, monthlyAverageCents, occurrenceDates, parseOccurrenceKey } from './recurrence.mjs';
 export { addDays, today, periodContaining, cycleBounds, dayBefore, indexOfKey, periodByIndex, periodByKey, periodsPage, cycleIdOf, cycleRankOf, periodOfRank, periodAfterKey, periodsBetween } from '../cycle/api.mjs';
-export { cycleFields, assertCycleChange, assertOpenDates, assertClosable } from '../cycle/api.mjs';
+export { cycleFields, assertOpenDates, assertClosable, exigerRelecture } from '../cycle/api.mjs';
+export { closuresOf, cycleLinkOf, cyclePeriodsOf, idCycleOf } from './cycles.mjs';
 export { projectChecks, periodPaidCents } from './project-analysis.mjs';
 export { CAP_LEVEL_PCT, capLevelOf, isNearCap } from './index.mjs';
 export {
@@ -10,7 +11,7 @@ export {
   operationRealizedDateOf, operationAccountingDateOf, operationEffectiveDateOf,
   operationFundingSourceOf, operationPlannedFundingSourceOf, effectiveOperationFundingSourceOf,
 } from './lines.mjs';
-export { capsMapOf } from './structure.mjs';
+export { capsMapOf } from './plafonds.mjs';
 // Financement des projets de la vie : chiffres purs et vues, lus par l'application pour ses pages.
 export {
   abandonPlan, abandonPreview, allocationDateOf, budgetOfEnvelope, envelopeIdOf, envelopeOf, essentialOf, fmt, frDate,

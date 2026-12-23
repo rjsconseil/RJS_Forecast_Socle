@@ -134,7 +134,7 @@ export function createMouvements(socle, acces, { nom, droits, projets }) {
     const auteur = exigerSurMouvement(tx.draft, ctx, m);
     if (estRegle(m)) fail('ALREADY_SETTLED', 'Ce mouvement est déjà réglé.', { id });
     if (!statutDans(m, 'ouvert')) fail('FORBIDDEN_BY_RULE', 'Rétablis ce mouvement avant de le régler.', { id });
-    const patch = reglement(tx.draft, input, m.montantCents);
+    const patch = { ...reglement(tx.draft, input, m.montantCents), source: m.source };
     for (const champ of ['payeurId', 'source']) if (donne(input, champ)) patch[champ] = champs(tx.draft, ctx, { [champ]: input[champ] }, false)[champ];
     if (donne(input, 'note')) patch.note = text('note', input.note, { max: 2000 });
     verifier(tx.draft, { ...m, ...patch });

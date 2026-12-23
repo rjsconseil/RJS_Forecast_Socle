@@ -2,10 +2,11 @@
 import { fail } from '../../../moteur/m_erreurs.mjs';
 import { today } from '../../../moteur/m_horloge.mjs';
 import { booleen, date, integer, money, oneOf, percent, text } from '../../../moteur/m_validation.mjs';
+import { cycleFields } from '../../cycle/api.mjs';
 import { verifierVersion } from '../../../produit/traduction.mjs';
 import { ETATS, LISTES_ETATS } from '../../../../../shared/produit/etats.mjs';
 import { POSTES_STANDARD } from './postes-standard.mjs';
-import { FOYER, PART, PARTICIPANT, POSTE } from './vocabulaire.mjs';
+import { CADRE, FOYER, PART, PARTICIPANT, POSTE } from './vocabulaire.mjs';
 
 const C = ETATS.partageCle;
 const CLES_DU_BUDGET = LISTES_ETATS.partageCle.filter((c) => c !== C.personnel);
@@ -25,42 +26,45 @@ export function lireParticipant(input) {
   return lus;
 }
 
-export function createParticipants(socle, acces, { nom, droits }) {
+export function createParticipants(socle, acces, { nom, droits, cycles }) {
   const { om } = socle;
+  /** Le budget partagé, tel que le contrat le montre, quand une version est vérifiée. */
+  const motDuFoyer = (etat, ctx) => ({ lire: () => acces.foyerDe(etat, ctx) });
 
-  /** Ouvre le budget partagé de la partition, avec ses postes de départ. */
+  /** Ouvre le budget partagé de la partition et le cadre de ses cycles. */
   function ouvrir(tx, ctx, input) {
     if (acces.budgetDe(tx.draft, ctx)) fail('FORBIDDEN_BY_RULE', 'Ce compte a déjà un foyer.');
-    const budget = om.create(tx, 'budget', {
-      shared: true, role: ETATS.roleBudget.shared, coreProjectId: null, parentBudgetId: null,
-      ...FOYER.ecrire({
-        nom: text('nom', input.nom, { required: true, max: 80 }), devise: oneOf('devise', input.devise, DEVISES, 'EUR'),
-        // limite de structure : le jour existe dans tous les mois.
-        ancrage: integer('ancrage', input.ancrage ?? 1, { min: 1, max: 28 }), demarrage: date('demarrage', input.demarrage) ?? today(),
-        cle: oneOf('cle', input.cle, CLES_DU_BUDGET, C.parts_egales), argentDePoche: booleen('argentDePoche', input.argentDePoche),
-      }),
-    });
-    return FOYER.lire(budget);
+    const lus = {
+      nom: text('nom', input.nom, { required: true, max: 80 }), devise: oneOf('devise', input.devise, DEVISES, 'EUR'),
+      // limite de structure : le jour existe dans tous les mois.
+      ancrage: integer('ancrage', input.ancrage ?? 1, { min: 1, max: 28 }), demarrage: date('demarrage', input.demarrage) ?? today(),
+      cle: oneOf('cle', input.cle, CLES_DU_BUDGET, C.parts_egales), argentDePoche: booleen('argentDePoche', input.argentDePoche),
+    };
+    const budget = om.create(tx, 'budget', { shared: true, role: ETATS.roleBudget.shared, coreProjectId: null, parentBudgetId: null, ...FOYER.ecrire(lus) });
+    cycles.lier(tx, budget.id, { ...cycleFields({ anchorDay: lus.ancrage, startDate: lus.demarrage }), shared: true });
+    return acces.foyerDe(tx.draft, ctx);
   }
   const ouvrirPostes = (tx, ctx) => POSTES_STANDARD.forEach((p, i) => om.create(tx, 'costCenter', {
-    shared: true, budgetId: acces.budgetDe(tx.draft, ctx).id, ...POSTE.ecrire({ ...p, standard: true, plafondCents: null, regle: null, archive: false, ordre: i + 1 }),
+    shared: true, budgetId: acces.budgetDe(tx.draft, ctx).id, ...POSTE.ecrire({ ...p, standard: true, regle: null, archive: false, ordre: i + 1 }),
   }));
 
   const configurer = (ctx, input) => om.command(`${nom}ConfigurerFoyer`, ctx, input, (tx) => {
     droits.exiger(tx.draft, ctx, 'configurer');
     const budget = acces.budgetDe(tx.draft, ctx);
-    const actuel = FOYER.lire(budget);
-    verifierVersion(om, FOYER, budget, input);
+    const cadre = acces.cadreDe(tx.draft, ctx);
+    verifierVersion(om, motDuFoyer(tx.draft, ctx), budget, input);
     const patch = {};
     if (donne(input, 'nom')) patch.nom = text('nom', input.nom, { required: true, max: 80 });
     if (donne(input, 'devise')) patch.devise = oneOf('devise', input.devise, DEVISES);
     if (donne(input, 'argentDePoche')) patch.argentDePoche = booleen('argentDePoche', input.argentDePoche);
-    for (const champ of ['ancrage', 'demarrage']) {
-      if (!donne(input, champ) || input[champ] === actuel[champ]) continue;
-      if (acces.clotures(tx.draft, ctx).length) fail('FORBIDDEN_BY_RULE', 'Un cycle est déjà clos : le début des cycles ne change plus.', { field: champ });
+    const reglage = {};
+    for (const [champ, colonne] of Object.entries(CADRE)) {
+      if (!donne(input, champ) || input[champ] === cadre[colonne]) continue;
+      cycles.exigerReglable(tx.draft, cadre, { [colonne]: input[champ] }, champ, 'Un cycle est déjà clos : le début des cycles ne change plus.');
       // limite de structure : le jour existe dans tous les mois.
-      patch[champ] = champ === 'ancrage' ? integer('ancrage', input.ancrage, { min: 1, max: 28 }) : date('demarrage', input.demarrage, { required: true });
+      reglage[colonne] = champ === 'ancrage' ? integer('ancrage', input.ancrage, { min: 1, max: 28 }) : date('demarrage', input.demarrage, { required: true });
     }
+    if (Object.keys(reglage).length) cycles.regler(tx, cadre, reglage);
     om.update(tx, budget, FOYER.ecrire(patch));
     return { foyerId: budget.id, revision: budget.revision };
   });
@@ -82,7 +86,7 @@ export function createParticipants(socle, acces, { nom, droits }) {
     droits.exiger(tx.draft, ctx, 'configurer');
     const poste = input.posteId ? acces.exiger(tx.draft, ctx, 'costCenter', input.posteId) : null;
     const cible = poste ?? acces.budgetDe(tx.draft, ctx);
-    verifierVersion(om, poste ? POSTE : FOYER, cible, input);
+    verifierVersion(om, poste ? { lire: (p) => acces.lirePoste(tx.draft, p) } : motDuFoyer(tx.draft, ctx), cible, input);
     const admises = poste ? CLES_DU_BUDGET.filter((c) => c !== C.montant_fixe) : CLES_DU_BUDGET;
     const cle = poste && input.cle == null ? null : oneOf('cle', input.cle, admises);
     if (cle === C.pourcentages) enregistrerParts(tx, ctx, poste?.id ?? null, input.parts);

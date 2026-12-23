@@ -20,7 +20,9 @@ import { createBudgetViews, DIRECTIONS, toEuros } from './views.mjs';
 import { createBudgetGuards } from './guards.mjs';
 import { operationCommands } from './operations.mjs';
 import { recurrenceCommands } from './recurrence-commands.mjs';
-import { capsMapOf, structureCommands } from './structure.mjs';
+import { capsMapOf, plafondCommands } from './plafonds.mjs';
+import { structureCommands } from './structure.mjs';
+import { cycleCommands } from './cycles.mjs';
 import { ouvrirBudgetPartage } from './partage/index.mjs';
 import { LIENS_PARTAGES, partageNatures, partageSchema } from './partage/schema.mjs';
 import { limiteDeStructure } from '../../moteur/m_reglages/m_seuils.mjs';
@@ -188,6 +190,16 @@ export default {
       label: 'Plafond de poste',
       references: { budgetId: { kind: 'budget', required: true } },
     },
+    // Le cadre du cycle d'un budget (cycles.mjs) : sa liaison, ses cycles ouverts avec leur ID_CYCLE, ses clôtures.
+    cycleLink: { collection: 'cycleLinks', prefix: 'cyc', reserve: 'shared', label: 'Liaison de cycle', references: { budgetId: { kind: 'budget', required: true } } },
+    cyclePeriod: { collection: 'cycles', prefix: 'cyp', label: 'Cycle', references: { cycleLinkId: { kind: 'cycleLink', required: true } } },
+    closure: {
+      collection: 'closures',
+      prefix: 'clo',
+      reserve: 'shared',
+      label: 'Clôture de période',
+      references: { cycleLinkId: { kind: 'cycleLink', required: true }, budgetId: { kind: 'budget', required: true }, ...LIENS_PARTAGES.closure },
+    },
     costCenter: {
       collection: 'costCenters',
       prefix: 'cc',
@@ -305,12 +317,16 @@ export default {
     const views = createBudgetViews(socle);
     const { lifeBudgetOf, costCentersOf, categoriesOf, categoryView, operationsOf, operationView, recurrenceView, lineView } = views;
     const funding = createFunding(socle, { lifeBudgetOf });
-    const kit = { om, funding, ...views, ...createBudgetGuards(socle, funding) };
+    /** Cadre du cycle d'un budget : liaison, cycles ouverts, clôtures. */
+    const cycles = cycleCommands(om);
+    const plafonds = plafondCommands(om);
+    const kit = { om, funding, plafonds, ...views, ...createBudgetGuards(socle, funding) };
 
     return {
       DIRECTIONS,
+      cycles,
       /** Budget tenu à plusieurs, ouvert par une application (partage/index.mjs). */
-      ouvrirPartage: ouvrirBudgetPartage(socle),
+      ouvrirPartage: ouvrirBudgetPartage(socle, { cycles, plafonds }),
       /** Financement des projets de la vie : règles et commandes (enveloppe, parts, retours, demandes, dépassements). */
       funding,
       /** Lignes de budget d'une fenêtre ; par date prévue, les occurrences attendues viennent de la base quand elle les a préparées. */

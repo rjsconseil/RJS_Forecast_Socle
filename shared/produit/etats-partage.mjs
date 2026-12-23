@@ -45,7 +45,7 @@ export const ETATS_PARTAGE = Object.freeze([
     etat('ecarte', 'Écarté', { groupes: ['ecarte'], initial: true }),
     etat('annule', 'Annulé', { groupes: ['annule'], terminal: true }),
   ]),
-  liste('partageSource', 'operation', [['MQ_operations', 'paymentSource']], [
+  liste('partageSource', 'operation', [['MQ_operations', 'fundingSource'], ['MQ_operations', 'plannedFundingSource']], [
     etat('cycle', 'Budget du cycle', { groupes: ['cycle'] }),
     etat('patrimoine', 'Patrimoine familial', { groupes: ['patrimoine'] }),
     etat('cagnotte', 'Cagnotte du projet', { groupes: ['cagnotte'] }),

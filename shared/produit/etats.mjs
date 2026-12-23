@@ -137,8 +137,6 @@ const CATALOGUE_ETATS_PRODUIT = Object.freeze([
     entite: 'financement',
     listeSysteme: null,
     tables: Object.freeze([
-      { table: 'MQ_operations', champ: 'fundingSource' },
-      { table: 'MQ_operations', champ: 'plannedFundingSource' },
       { table: 'M_envelopes', champ: 'fundingSource' },
     ]),
     valeurs: Object.freeze([

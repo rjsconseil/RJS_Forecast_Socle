@@ -3,12 +3,12 @@
 import { assertClosable } from '../budget/api.mjs';
 import { objectsWith } from '../../moteur/m_stockage/m_index_memoire.mjs';
 import { fail } from '../../moteur/m_erreurs.mjs';
-import { closuresOf, compositionOf, cycleOf, cyclePeriodsOf } from './composition.mjs';
+import { compositionOf, cycleOf } from './composition.mjs';
 import { RESULT_METRIC } from './metrics.mjs';
 import { cents, euros, stockApres } from './format.mjs';
 import { awaitingClosure, LOCK_PARAMETER, lockMessage } from './closing.mjs';
 import { clePeriode } from './lectures.mjs';
-import { cycleBounds, cycleIdOf, dayBefore, periodAfterKey, periodByKey, periodsPage, today } from '../budget/api.mjs';
+import { closuresOf, cycleBounds, cycleIdOf, cyclePeriodsOf, dayBefore, periodAfterKey, periodByKey, periodsPage, today } from '../budget/api.mjs';
 import { PREDICATS_ETATS } from '../../../../shared/produit/etats.mjs';
 
 

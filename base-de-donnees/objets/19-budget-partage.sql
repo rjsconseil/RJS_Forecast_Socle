@@ -9,9 +9,9 @@ CALL "M_PROC_synchroniser_filtre_etat"('FUNC_MQ_nature_depense', 'nature', 'MQ_o
 CALL "M_PROC_synchroniser_filtre_etat"('FUNC_MQ_nature_revenu', 'nature', 'MQ_operations', 'nature', 'revenu');
 CALL "M_PROC_synchroniser_filtre_etat"('FUNC_MQ_nature_versement', 'nature', 'MQ_operations', 'nature', 'versement');
 CALL "M_PROC_synchroniser_filtre_etat"('FUNC_MQ_nature_remboursement', 'nature', 'MQ_operations', 'nature', 'remboursement');
-CALL "M_PROC_synchroniser_filtre_etat"('FUNC_MQ_paiement_cycle', 'source', 'MQ_operations', 'paymentSource', 'cycle');
-CALL "M_PROC_synchroniser_filtre_etat"('FUNC_MQ_paiement_patrimoine', 'source', 'MQ_operations', 'paymentSource', 'patrimoine');
-CALL "M_PROC_synchroniser_filtre_etat"('FUNC_MQ_paiement_cagnotte', 'source', 'MQ_operations', 'paymentSource', 'cagnotte');
+CALL "M_PROC_synchroniser_filtre_etat"('FUNC_MQ_paiement_cycle', 'source', 'MQ_operations', 'fundingSource', 'cycle');
+CALL "M_PROC_synchroniser_filtre_etat"('FUNC_MQ_paiement_patrimoine', 'source', 'MQ_operations', 'fundingSource', 'patrimoine');
+CALL "M_PROC_synchroniser_filtre_etat"('FUNC_MQ_paiement_cagnotte', 'source', 'MQ_operations', 'fundingSource', 'cagnotte');
 CALL "M_PROC_synchroniser_filtre_etat"('FUNC_PT_origine_depart', 'origine', 'PT_capitalizations', 'origin', 'depart');
 CALL "M_PROC_synchroniser_filtre_etat"('FUNC_PT_objectif_partage_actif', 'statut', 'PT_life_goals', 'status', 'actif');
 
@@ -19,19 +19,15 @@ CALL "M_PROC_synchroniser_filtre_etat"('FUNC_PT_objectif_partage_actif', 'statut
 CREATE OR REPLACE FUNCTION "FUNC_MB_partage_sens"(direction text) RETURNS text
 LANGUAGE sql IMMUTABLE AS $$ SELECT CASE WHEN direction = 'income' THEN 'recette' ELSE 'depense' END $$;
 
--- Le cadre du budget partagé : son ancrage, la clé commune, et les rangs du premier cycle, du cycle de la date lue et du dernier
--- cycle regardé (douze mois plus loin), et celui du premier cycle encore ouvert : les cycles se ferment dans l'ordre, et
--- plus rien n'est attendu dans un cycle clos. Aucune ligne tant que le compte n'a pas de budget partagé.
+-- Le cadre du budget partagé : celui que le moteur calcule pour tout budget (ancrage, rangs du premier cycle, du cycle de la
+-- date lue et du premier cycle encore ouvert), avec la clé commune et le dernier cycle regardé (douze mois plus loin). Les
+-- cycles se ferment dans l'ordre, et plus rien n'est attendu dans un cycle clos. Aucune ligne sans budget partagé.
 CREATE OR REPLACE FUNCTION "FUNC_MB_partage_cadre"(profil text, jour date)
-RETURNS TABLE (ancrage integer, cle text, premier integer, courant integer, dernier integer, ouvert integer)
+RETURNS TABLE (lien text, ancrage integer, cle text, premier integer, courant integer, dernier integer, ouvert integer)
 LANGUAGE sql STABLE ROWS 1 AS $$
-  SELECT b."anchorDay", b."sharingRule", c.premier, greatest(c.premier, c.courant), greatest(c.premier, c.courant) + 12,
-         coalesce((SELECT max("M_FUNC_periode_rang"(h."startDate", b."anchorDay")) + 1 FROM "MB_budget_closures" h
-                   WHERE (h.user_id, h."budgetId") = (profil, b.id)), c.premier)
-  FROM "MB_budgets" b
-  CROSS JOIN LATERAL (SELECT "M_FUNC_periode_rang"(b."startDate", b."anchorDay") AS premier,
-                             "M_FUNC_periode_rang"(jour, b."anchorDay") AS courant) c
-  WHERE b.user_id = profil AND b.shared $$;
+  SELECT c."cycleLinkId", c.ancrage, b."sharingRule", c.premier, c.courant, c.courant + 12, c.ouvert
+  FROM "M_FUNC_cycle_cadre"(profil, jour, true) c
+  JOIN "MB_budgets" b ON (b.user_id, b.id) = (profil, c."budgetId") $$;
 
 -- Les flux du budget, du premier au dernier cycle regardé : les mouvements saisis (ni écartés, ni annulés) et les
 -- occurrences des échéances régulières qui n'ont pas encore de mouvement. Trois états, jamais deux à la fois :
@@ -47,7 +43,7 @@ LANGUAGE sql STABLE AS $$
     SELECT o.id, o."recurrenceId" AS serie, o.nature, o.label AS libelle, o."amountCents" AS prevu, o."realizedAmountCents" AS regle_cents,
            o.date AS du, o."realizedDate" AS paiement, o."accountingDate" AS imputation, o."costCenterId" AS poste, o."payerId" AS payeur,
            o."beneficiaryId" AS beneficiaire, o."participantId" AS membre, o."sharingRule" AS regle, coalesce(o.private, false) AS prive,
-           o."projectRef" AS projet, o."lineRef" AS lot, o."paymentSource" AS source,
+           o."projectRef" AS projet, o."lineRef" AS lot, coalesce(o."fundingSource", o."plannedFundingSource", 'cycle') AS source,
            ("FUNC_MQ_mouvement_regle"(o.status) AND coalesce(o."realizedDate" <= jour, false)) AS paye
     FROM "MQ_operations" o
     WHERE o.user_id = profil AND o.shared AND "FUNC_MQ_mouvement_compte"(o.status)
@@ -166,7 +162,8 @@ CALL "M_PROC_declarer_procedure"('MB', 'partage_echeances', 110, '19-budget-part
 
 -- Synthèse de chaque cycle, pour trois périmètres : tout le budget, hors projets, et sans un projet donné. Seul compte ce
 -- que le cycle finance : ni les dépenses privées, ni celles payées par le patrimoine ou une cagnotte, ni les mouvements
--- internes (versements et remboursements). Un cycle sans flux reste listé avec des zéros.
+-- internes (versements et remboursements). Un cycle sans flux reste listé avec des zéros. L'ordre des périmètres est fixé : une
+-- photo garde ses lignes dans cet ordre.
 CALL "M_PROC_declarer_traitement"('FUNC_MB_partage_cycles', 'profil text, jour date',
   $r$TABLE (id text, cle text, perimetre text, "projetId" text, debut date, fin date, phase text, "joursTotal" integer,
                "joursEcoules" integer, "joursRestants" integer, clos boolean, "revenusRecusCents" bigint,
@@ -174,7 +171,8 @@ CALL "M_PROC_declarer_traitement"('FUNC_MB_partage_cycles', 'profil text, jour d
                "depensesPrevuesCents" bigint, "depensesTotalCents" bigint, "soldeRealiseCents" bigint, "soldeProjeteCents" bigint,
                retards integer, "retardsCents" bigint, "projetsReglesCents" bigint)$r$,
   $q$
-  WITH c AS (SELECT k.ancrage, k.premier, k.courant, k.dernier FROM "FUNC_MB_partage_cadre"(profil, jour) k),
+  WITH c AS (SELECT k.lien, k.ancrage, k.premier, k.courant, k.dernier FROM "FUNC_MB_partage_cadre"(profil, jour) k),
+  clos AS (SELECT h."periodKey" AS cle FROM c JOIN "M_closures" h ON (h.user_id, h."cycleLinkId") = (profil, c.lien)),
   rangs AS (
     SELECT r.rang, "M_FUNC_periode_debut"(r.rang, c.ancrage) AS debut, "M_FUNC_periode_fin"(r.rang, c.ancrage) AS fin,
            CASE WHEN r.rang < c.courant THEN 'passe' WHEN r.rang = c.courant THEN 'courant' ELSE 'futur' END AS phase
@@ -209,18 +207,19 @@ CALL "M_PROC_declarer_traitement"('FUNC_MB_partage_cycles', 'profil text, jour d
   )
   SELECT "M_FUNC_periode_cle"(s.rang) || '|' || s.code, "M_FUNC_periode_cle"(s.rang), s.code, s.projet, s.debut, s.fin, s.phase,
          s.fin - s.debut + 1, greatest(0, least(jour, s.fin) - s.debut + 1), greatest(0, s.fin - greatest(jour, s.debut - 1)),
-         EXISTS (SELECT 1 FROM "MB_budget_closures" h WHERE (h.user_id, h."periodKey") = (profil, "M_FUNC_periode_cle"(s.rang))),
+         EXISTS (SELECT 1 FROM clos WHERE clos.cle = "M_FUNC_periode_cle"(s.rang)),
          s.recus, s.attendus, s.reglees, s.engagees, s.prevues, t.depenses,
          (@formule(partage.soldeRealise | recus => s.recus, reglees => s.reglees))::bigint,
          (@formule(partage.soldeProjete | attendus => s.attendus, depenses => t.depenses))::bigint, s.retards, s.en_retard, s.projets
   FROM sommes s
   CROSS JOIN LATERAL (SELECT (@formule(partage.depensesTotal | reglees => s.reglees, engagees => s.engagees, prevues => s.prevues))::bigint AS depenses) t
+  ORDER BY s.code, s.rang
   $q$, '19-budget-partage.sql');
 
 CALL "M_PROC_declarer_procedure"('MB', 'partage_cycles', 120, '19-budget-partage.sql', p_lecture => 'partageCycles', p_enregistrer => false);
 
 -- Chaque poste dans chaque cycle, du premier au suivant du cycle lu : prévu, engagé, réglé, plafond du mois, marge, et le
--- montant du cycle d'avant pour expliquer un dépassement. Les flux sans poste sont réunis sous « sans-poste ».
+-- montant du cycle d'avant pour expliquer un dépassement. Un poste sans plafond reste listé (lien facultatif). Les flux sans poste sont réunis sous « sans-poste ».
 CALL "M_PROC_declarer_traitement"('FUNC_MB_partage_postes', 'profil text, jour date',
   $r$TABLE (id text, cycle text, "posteId" text, nom text, sens text, groupe text, ordre integer, "prevuCents" bigint, "engageCents" bigint,
                "regleCents" bigint, "totalCents" bigint, "plafondCents" bigint, "margeCents" bigint, "depassementCents" bigint,
@@ -228,8 +227,10 @@ CALL "M_PROC_declarer_traitement"('FUNC_MB_partage_postes', 'profil text, jour d
   $q$
   WITH c AS (SELECT k.premier, k.courant FROM "FUNC_MB_partage_cadre"(profil, jour) k),
   postes AS (
-    SELECT k.id, k.label AS nom, "FUNC_MB_partage_sens"(k.direction) AS sens, k."group" AS groupe, k."order" AS ordre, k."capCents" AS plafond
-    FROM "MB_cost_centers" k WHERE k.user_id = profil AND k.shared
+    SELECT k.id, k.label AS nom, "FUNC_MB_partage_sens"(k.direction) AS sens, k."group" AS groupe, k."order" AS ordre, p."capCents" AS plafond
+    FROM "MB_cost_centers" k
+    LEFT JOIN "M_budget_caps" p ON (p.user_id, p."budgetId", p."costCenterRef") = (profil, k."budgetId", k.id) AND "FUNC_MB_plafond_actif"(p.state)
+    WHERE k.user_id = profil AND k.shared
     UNION ALL SELECT 'sans-poste', NULL, 'depense', NULL, 999, NULL
   ),
   flux AS (
@@ -276,7 +277,7 @@ CALL "M_PROC_declarer_traitement"('FUNC_MB_partage_membres', 'profil text, jour 
                "payeCents" bigint, "rembourseCents" bigint, "apporteCents" bigint, "ecartCents" bigint, "soldeCents" bigint,
                "cumulCents" bigint, "revenusCents" bigint, "pocheCents" bigint, "pocheDepenseCents" bigint, "pocheResteCents" bigint)$r$,
   $q$
-  WITH c AS (SELECT k.ancrage, k.premier, k.courant, k.cle FROM "FUNC_MB_partage_cadre"(profil, jour) k),
+  WITH c AS (SELECT k.lien, k.premier, k.courant, k.cle FROM "FUNC_MB_partage_cadre"(profil, jour) k),
   base AS (
     SELECT r.rang, b.id, coalesce(b."pocketMoneyCents", 0) AS poche,
            CASE WHEN c.cle = 'montant_fixe' AND b.contributes IS TRUE AND "FUNC_MB_participant_actif"(b.status) THEN coalesce(b."fixedShareCents", 0) ELSE 0 END AS fixe
@@ -309,11 +310,10 @@ CALL "M_PROC_declarer_traitement"('FUNC_MB_partage_membres', 'profil text, jour 
     GROUP BY f.rang, x.membre
   ),
   figes AS (
-    SELECT "M_FUNC_periode_rang"(h."startDate", c.ancrage) AS rang, l."participantId" AS membre, l."dueCents" AS attendu, l."dueRealizedCents" AS attendu_regle
-    FROM "MB_budget_closures" h
-    CROSS JOIN c
+    SELECT "M_FUNC_cle_rang"(h."periodKey") AS rang, l."participantId" AS membre, l."dueCents" AS attendu, l."dueRealizedCents" AS attendu_regle
+    FROM c
+    JOIN "M_closures" h ON (h.user_id, h."cycleLinkId") = (profil, c.lien)
     JOIN "MB_budget_closure_dues" l ON (l.user_id, l."closureId") = (profil, h.id)
-    WHERE h.user_id = profil
   ),
   lignes AS (
     SELECT b.rang, b.id, b.poche, coalesce(g.attendu, (@formule(partage.partAttendue | fixe => b.fixe, parts => coalesce(d.tout, 0)))::bigint) AS attendu,

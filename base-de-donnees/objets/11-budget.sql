@@ -169,7 +169,7 @@ LANGUAGE sql STABLE SET jit = off AS $$
     CROSS JOIN LATERAL generate_series("FUNC_CL_periode_rang"(l."startDate", l."anchorDay"),
                                        greatest("FUNC_CL_periode_rang"(l."startDate", l."anchorDay"),
                                                 "FUNC_CL_periode_rang"("FUNC_MB_fenetre_fin"(jour), l."anchorDay"))) AS g(rang)
-    WHERE l.user_id = profil AND "FUNC_CL_cycle_actif"(l.state)
+    WHERE l.user_id = profil AND l.shared IS NOT TRUE AND "FUNC_CL_cycle_actif"(l.state)
     UNION ALL
     SELECT NULL::date, jour
   ),
@@ -282,7 +282,7 @@ CALL "M_PROC_declarer_traitement"(
         AND b."surplusPeriods" IS NOT NULL
         AND b."surplusStartKey" IS NOT NULL
     ),
-    c AS (SELECT l.id FROM "M_cycle_links" l WHERE l.user_id = $1 UNION ALL SELECT ''),
+    c AS (SELECT l.id FROM "M_cycle_links" l WHERE l.user_id = $1 AND l.shared IS NOT TRUE UNION ALL SELECT ''),
     x AS (
       SELECT s.id, c.id AS lien, s.objectif, s.periodes, s.depart,
              (@somme(budget.cumulResultats | montant => k."resultCents"))::bigint AS cumul, count(k.id)::integer AS clos

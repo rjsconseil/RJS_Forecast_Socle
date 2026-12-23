@@ -23,9 +23,10 @@ const SANS_PROJETS = Object.freeze({
   effets: () => ({}),
 });
 
-export const ouvrirBudgetPartage = (socle) => ({ nom, droits, projets = SANS_PROJETS, garderTrace = () => ({}), verser = () => null }) => {
+/** `communs` : ce que le module fait de la même façon pour tous ses budgets. */
+export const ouvrirBudgetPartage = (socle, communs) => ({ nom, droits, projets = SANS_PROJETS, garderTrace = () => ({}), verser = () => null }) => {
   const acces = createAccesPartage(socle);
-  const kit = { nom, droits, projets, garderTrace, verser };
+  const kit = { ...communs, nom, droits, projets, garderTrace, verser };
   return {
     acces,
     foyer: createParticipants(socle, acces, kit),

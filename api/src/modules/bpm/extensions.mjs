@@ -1,15 +1,14 @@
 // BPM — ce que l'application apporte aux niveaux du dessous (P1 : le dessus enrichit le dessous par extension) :
 // contexte des métriques, sources du calendrier, parcours sur les projets noyau, gardes du cycle sur les écritures du
 // Budget, résumé d'un user ; et la composition initiale d'un user (user → projet noyau → Budget → Patrimoine → BPM).
-import { ensureCyclePeriods } from './cycle-ids.mjs';
 import { objectsWith } from '../../moteur/m_stockage/m_index_memoire.mjs';
-import { allocationDateOf, assertOpenDates, cycleFields, inRegime } from '../budget/api.mjs';
+import { allocationDateOf, assertOpenDates, closuresOf, cycleFields, inRegime } from '../budget/api.mjs';
 import { fail } from '../../moteur/m_erreurs.mjs';
 import { money } from '../../moteur/m_validation.mjs';
 import { cents } from './format.mjs';
 import { CALENDAR_BUDGET_PATRIMOINE } from './calendar-default.mjs';
 import { calendarSources } from './calendar-sources.mjs';
-import { closuresOf, compositionOf, cycleOf } from './composition.mjs';
+import { compositionOf, cycleOf } from './composition.mjs';
 import { projectExtensions } from './projects.mjs';
 import { closingModeMessage } from './closing.mjs';
 import { today } from '../budget/api.mjs';
@@ -134,9 +133,9 @@ export const bpmCompositions = {
         objective: input.objective,
       });
       const comp = socle.om.create(tx, 'bpmComposition', { label: `BPM de ${user.label}`, budgetId: life.id, patrimoineId: pat.id, coreProjectId: root.id });
-      const cycle = socle.om.create(tx, 'cycleLink', { budgetId: life.id, ...cycleFields({ anchorDay: input.anchorDay, startDate: input.cycleStartDate }) });
+      const cycle = budget.cycles.lier(tx, life.id, cycleFields({ anchorDay: input.anchorDay, startDate: input.cycleStartDate }));
       // Le premier cycle s'ouvre avec l'utilisateur : il reçoit son ID_CYCLE (CL_cycles).
-      ensureCyclePeriods(tx, socle, cycle);
+      budget.cycles.ouvrirPeriodes(tx, cycle);
       return { userId: user.id, coreProjectId: root.id, budgetId: life.id, patrimoineId: pat.id, bpmCompositionId: comp.id, cycleLinkId: cycle.id };
     },
 };

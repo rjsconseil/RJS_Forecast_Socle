@@ -448,47 +448,45 @@ export function createClosing(socle, h, reads) {
      */
     async decide(ctx, input = {}) {
       let periodKey;
-      await om.M_EXT_L_muter('closingDecision', ctx, input, {
-        kind: 'cycleLink',
-        target: (tx) => h.cycleOf(tx.draft, h.compositionOf(tx.draft, tx.userId).id),
-        fields: (tx, cycle) => {
-          // U3 : contrôle de concurrence explicite sur la liaison de cycle dès que expectedRevision / expectedRevisions est fourni.
-          if (input.expectedRevision !== undefined || input.expectedRevisions !== undefined) {
-            const rawRev = input.expectedRevision !== undefined ? input.expectedRevision : input.expectedRevisions?.[cycle.id];
-            om.checkRevision(cycle, expectedRevisionOf({ expectedRevision: rawRev }));
+      await om.command('closingDecision', ctx, input, (tx) => {
+        const cycle = h.cycleOf(tx.draft, h.compositionOf(tx.draft, tx.userId).id);
+        if (!cycle) fail('NOT_FOUND', 'Liaison de cycle introuvable.', { kind: 'cycleLink', id: null });
+        // U3 : contrôle de concurrence explicite sur la liaison de cycle dès que expectedRevision / expectedRevisions est fourni.
+        if (input.expectedRevision !== undefined || input.expectedRevisions !== undefined) {
+          const rawRev = input.expectedRevision !== undefined ? input.expectedRevision : input.expectedRevisions?.[cycle.id];
+          om.checkRevision(cycle, expectedRevisionOf({ expectedRevision: rawRev }));
+        }
+        const j = journeyOf(tx.draft, tx.userId, { full: false });
+        openOnly(j);
+        samePeriod(j, input.periodKey);
+        periodKey = j.period.key;
+        const existingByPoint = new Map();
+        for (const d of objectsWith(tx.draft.closingDecisions, 'cycleLinkId', cycle.id)) {
+          if (d.periodKey === periodKey) existingByPoint.set(d.pointId, d);
+        }
+        const request = input.defer ?? (input.carry !== undefined ? { pointId: input.carry?.lineId, toPeriodKey: input.carry?.value === false ? null : j.targets[0].key } : undefined);
+        if (request !== undefined) {
+          const pointId = text('defer.pointId', request?.pointId, { required: true, max: 200 });
+          const p = j.points.find((x) => x.id === pointId || x.lineId === pointId);
+          if (!p) fail('NOT_FOUND', 'Point inconnu pour ce cycle.', { field: 'defer.pointId', pointId });
+          if (p.blocking) fail('FORBIDDEN_BY_RULE', `« ${p.label} » bloque la clôture : il se traite avant de clôturer.`, { pointId: p.id });
+          if (p.state === ETAT_POINT.closed) fail('ALREADY_SETTLED', `« ${p.label} » est clos : rien à reporter.`, { pointId: p.id });
+          let targetKey = null;
+          if (request?.toPeriodKey != null) {
+            const target = j.targets.find((t) => t.key === request.toPeriodKey);
+            if (!target) fail('VALIDATION', 'Cycle de report inconnu : choisissez un cycle à venir, jusqu’à deux ans.', { field: 'defer.toPeriodKey' });
+            if (p.kind === 'decision' && target.key !== j.targets[0].key) fail('VALIDATION', `Une décision en attente se revoit au premier cycle à venir (${j.targets[0].label}).`, { field: 'defer.toPeriodKey' });
+            targetKey = target.key;
           }
-          const j = journeyOf(tx.draft, tx.userId, { full: false });
-          openOnly(j);
-          samePeriod(j, input.periodKey);
-          periodKey = j.period.key;
-          const existingByPoint = new Map();
-          for (const d of objectsWith(tx.draft.closingDecisions, 'cycleLinkId', cycle.id)) {
-            if (d.periodKey === periodKey) existingByPoint.set(d.pointId, d);
-          }
-          const request = input.defer ?? (input.carry !== undefined ? { pointId: input.carry?.lineId, toPeriodKey: input.carry?.value === false ? null : j.targets[0].key } : undefined);
-          if (request !== undefined) {
-            const pointId = text('defer.pointId', request?.pointId, { required: true, max: 200 });
-            const p = j.points.find((x) => x.id === pointId || x.lineId === pointId);
-            if (!p) fail('NOT_FOUND', 'Point inconnu pour ce cycle.', { field: 'defer.pointId', pointId });
-            if (p.blocking) fail('FORBIDDEN_BY_RULE', `« ${p.label} » bloque la clôture : il se traite avant de clôturer.`, { pointId: p.id });
-            if (p.state === ETAT_POINT.closed) fail('ALREADY_SETTLED', `« ${p.label} » est clos : rien à reporter.`, { pointId: p.id });
-            let targetKey = null;
-            if (request?.toPeriodKey != null) {
-              const target = j.targets.find((t) => t.key === request.toPeriodKey);
-              if (!target) fail('VALIDATION', 'Cycle de report inconnu : choisissez un cycle à venir, jusqu’à deux ans.', { field: 'defer.toPeriodKey' });
-              if (p.kind === 'decision' && target.key !== j.targets[0].key) fail('VALIDATION', `Une décision en attente se revoit au premier cycle à venir (${j.targets[0].label}).`, { field: 'defer.toPeriodKey' });
-              targetKey = target.key;
-            }
-            M_EXT_L_reporter(tx, om, {
-              cycleLinkId: cycle.id, periodKey, pointId: p.id, targetPeriodKey: targetKey,
-              existingDecision: existingByPoint.get(p.id),
-              stateActive: ETATS.statutDecisionCloture.active,
-              stateCancelled: ETATS.statutDecisionCloture.cancelled,
-            });
-          }
-          return {};
-        },
-        apres: () => ({ periodKey }),
+          M_EXT_L_reporter(tx, om, {
+            cycleLinkId: cycle.id, periodKey, pointId: p.id, targetPeriodKey: targetKey,
+            existingDecision: existingByPoint.get(p.id),
+            stateActive: ETATS.statutDecisionCloture.active,
+            stateCancelled: ETATS.statutDecisionCloture.cancelled,
+          });
+        }
+        budget().cycles.marquer(tx, cycle);
+        return { periodKey };
       });
       return this.journey(ctx);
     },
@@ -538,7 +536,7 @@ export function createClosing(socle, h, reads) {
             isDecisionActive: (d) => PREDICATS_ETATS.estDecisionClotureActive(d.state),
             stateApplied: ETATS.statutDecisionCloture.applied,
           });
-          om.update(tx, cycle, {});
+          budget().cycles.marquer(tx, cycle);
           return { closureId: out.closureId, capitalizationId: out.capitalizationId, carriedCount: lines.length, deferredCount: deferred.length };
         },
         { creation: true },

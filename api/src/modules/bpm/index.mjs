@@ -6,7 +6,7 @@ import { BPM_VARIABLES } from './variables.mjs';
 import { bpmConsommationsLectures, bpmLectures } from './lectures.mjs';
 import { fail } from '../../moteur/m_erreurs.mjs';
 import { M_EXT_L_figer, m_lignesInstantane } from '../../moteur/m_cycles/m_snapshots.mjs';
-import { today } from '../budget/api.mjs';
+import { closuresOf, cyclePeriodsOf, exigerRelecture, today } from '../budget/api.mjs';
 import { joursRestants } from '../../moteur/m_horloge.mjs';
 import { cents, euros } from './format.mjs';
 import { createReads } from './reads.mjs';
@@ -15,8 +15,7 @@ import { createBilans } from './bilans.mjs';
 import { createMeteo } from './meteo.mjs';
 import { seuilOf } from '../../moteur/m_reglages/m_seuils.mjs';
 import { createCalendarSources } from './calendar-sources.mjs';
-import { closureCapitalizationOf, closureSnapshotOf, closuresOf, compositionOf, cycleOf, cyclePeriodsOf } from './composition.mjs';
-import { ensureCyclePeriods } from './cycle-ids.mjs';
+import { closureCapitalizationOf, closureSnapshotOf, compositionOf, cycleOf } from './composition.mjs';
 import { DEFAULT_DASHBOARD, METRICS, RESULT_METRIC } from './metrics.mjs';
 import { BPM_MIGRATIONS } from './migrations.mjs';
 import { bpmRoutes } from './routes.mjs';
@@ -123,25 +122,13 @@ export default {
   level: 3,
   dependsOn: ['users', 'core', 'budget', 'patrimoine', 'calendar', 'financement'],
   // P4 · Lecture déclarée : l'application assemble ses pages en lisant ces natures des couches inférieures.
-  reads: ['user', 'coreProject', 'task', 'budget', 'budgetCap', 'operation', 'recurrence', 'costCenter', 'envelope', 'envelopeOverrun', 'envelopeRequest', 'envelopeReturn', 'patrimoine', 'capitalization', 'lifeGoal'],
+  reads: ['user', 'coreProject', 'task', 'budget', 'cycleLink', 'cyclePeriod', 'closure', 'budgetCap', 'operation', 'recurrence', 'costCenter', 'envelope', 'envelopeOverrun', 'envelopeRequest', 'envelopeReturn', 'patrimoine', 'capitalization', 'lifeGoal'],
   kinds: {
     bpmComposition: {
       collection: 'bpmCompositions',
       prefix: 'bpm',
       label: 'Composition BPM',
       references: { budgetId: { kind: 'budget', required: true }, patrimoineId: { kind: 'patrimoine', required: true }, coreProjectId: { kind: 'coreProject', required: true } },
-    },
-    cycleLink: { collection: 'cycleLinks', prefix: 'cyc', label: 'Liaison de cycle', references: { budgetId: { kind: 'budget', required: true } } },
-    // Un cycle ouvert (table CL_cycles) : son identifiant ID_CYCLE (MMMAA_NNNNN), attribué une fois à l'ouverture.
-    cyclePeriod: { collection: 'cycles', prefix: 'cyp', label: 'Cycle', references: { cycleLinkId: { kind: 'cycleLink', required: true } } },
-    closure: {
-      collection: 'closures',
-      prefix: 'clo',
-      label: 'Clôture de période',
-      references: {
-        cycleLinkId: { kind: 'cycleLink', required: true },
-        budgetId: { kind: 'budget', required: true },
-      },
     },
     closingDecision: {
       collection: 'closingDecisions',
@@ -331,28 +318,21 @@ export default {
       const { comp, cycle, period, mctx, result, preview } = closingContract(tx.before, tx.userId, socle, input.periodKey);
       const resultCents = preview.resultCents;
       // Le montant confirmé doit être celui qui sera capitalisé : sinon relecture demandée (C02).
-      if (input.expectedResultCents !== undefined && input.expectedResultCents !== resultCents) {
-        fail('CLOSING_PREVIEW_STALE', 'Les données ont changé depuis l’aperçu : relire le montant avant de confirmer.', { expectedResultCents: input.expectedResultCents, preview });
-      }
+      exigerRelecture(input.expectedResultCents, resultCents, () => fail('CLOSING_PREVIEW_STALE', 'Les données ont changé depuis l’aperçu : relire le montant avant de confirmer.', { expectedResultCents: input.expectedResultCents, preview }));
       const figures = metrics.evaluateMany(mctx, [...metrics.metrics.keys()]);
       const bilan = { ...bilans.forClosure(tx, period, resultCents, figures), recordedAt: journey?.finalizedAt ?? today() };
       const sourceOperationIds = [...new Set(collectSources(result.inputs).filter((s) => s.kind === 'operation').map((s) => s.id))];
       // Le cycle clos et celui que sa clôture lance sont enregistrés avec leur ID_CYCLE (CL_cycles).
-      ensureCyclePeriods(tx, socle, cycle, { upToIndex: period.index + 1 });
+      const { cycles } = socle.modules.budget;
+      cycles.ouvrirPeriodes(tx, cycle, { upToIndex: period.index + 1 });
       const frozenCaps = socle.modules.budget.capsMapOf(tx.before, comp.budgetId);
       const calculation = { metric: RESULT_METRIC, formula: result.formula, parameter: result.parameter, explanation: result.explanation, inputs: result.inputs.map((i) => ({ name: i.name, label: i.label, value: i.value })) };
       const stockBeforeCents = cents(preview.stockBefore);
       const stockAfterCents = bilan.patrimoine?.stockAfterCents ?? null;
       const projectsCents = bilan.patrimoine?.projectsCents ?? 0;
       const withdrawnCents = bilan.patrimoine?.withdrawnCents ?? 0;
-      const closure = om.create(tx, 'closure', {
-        cycleLinkId: cycle.id,
-        idCycle: cyclePeriodsOf(tx.draft, cycle.id).get(period.key)?.idCycle ?? null,
-        budgetId: comp.budgetId,
-        periodKey: period.key,
+      const closure = cycles.clore(tx, cycle, period, {
         periodLabel: period.label,
-        periodStart: period.start,
-        periodEnd: period.end,
         resultCents,
         budgetBalanceAfterCents: 0,
         sourceOperationIds,

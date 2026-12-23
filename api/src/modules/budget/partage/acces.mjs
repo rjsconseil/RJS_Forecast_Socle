@@ -1,6 +1,8 @@
 // Budget partagé : lignes calculées par la base (lectures nommées) et objets rendus dans le vocabulaire du contrat.
 import { fail } from '../../../moteur/m_erreurs.mjs';
-import { CLOTURE, FOYER, MOUVEMENT, PART, PARTICIPANT, PIECE, POSTE, SERIE } from './vocabulaire.mjs';
+import { closuresOf, cycleLinkOf } from '../cycles.mjs';
+import { capsMapOf } from '../plafonds.mjs';
+import { CADRE, CLOTURE, FOYER, MOUVEMENT, PART, PARTICIPANT, PIECE, POSTE, SERIE } from './vocabulaire.mjs';
 
 export function createAccesPartage(socle) {
   const { om } = socle;
@@ -11,7 +13,12 @@ export function createAccesPartage(socle) {
 
   /** Le budget partagé de la partition (un seul), tel qu'il est rangé. */
   const budgetDe = (etat, ctx) => om.by(etat, 'budget', 'userId', ctx.userId).find((b) => b.shared) ?? null;
-  const foyerDe = (etat, ctx) => { const b = budgetDe(etat, ctx); return b && FOYER.lire(b); };
+  /** Le cadre de ses cycles : jour d'ancrage et date de départ. */
+  const cadreDe = (etat, ctx) => cycleLinkOf(etat, budgetDe(etat, ctx)?.id);
+  function foyerDe(etat, ctx) {
+    const [budget, cadre] = [budgetDe(etat, ctx), cadreDe(etat, ctx)];
+    return budget && { ...FOYER.lire(budget), ...Object.fromEntries(Object.entries(CADRE).map(([champ, colonne]) => [champ, cadre[colonne]])) };
+  }
   const partages = (etat, ctx, kind) => om.by(etat, kind, 'userId', ctx.userId).filter((o) => o.shared);
   /** Un objet du budget partagé, ou `null` : une ligne d'un autre budget de la même partition n'en est pas un. */
   const trouver = (etat, kind, id) => { const o = om.get(etat, kind, id); return o?.shared ? o : null; };
@@ -26,15 +33,17 @@ export function createAccesPartage(socle) {
 
   const participants = (etat, ctx) => om.by(etat, 'budgetParticipant', 'userId', ctx.userId).map(PARTICIPANT.lire);
   const participant = (etat, id) => { const p = om.get(etat, 'budgetParticipant', id); return p && PARTICIPANT.lire(p); };
-  const postes = (etat, ctx) => partages(etat, ctx, 'costCenter').map(POSTE.lire);
-  const poste = (etat, id) => { const p = trouver(etat, 'costCenter', id); return p && POSTE.lire(p); };
-  const posteExige = (etat, ctx, id) => POSTE.lire(exiger(etat, ctx, 'costCenter', id));
+  /** Un poste et son plafond, tenu à part comme celui de tout budget. */
+  const lirePoste = (etat, p, plafonds = capsMapOf(etat, p.budgetId)) => ({ ...POSTE.lire(p), plafondCents: plafonds[p.id] ?? null });
+  const postes = (etat, ctx) => { const plafonds = capsMapOf(etat, budgetDe(etat, ctx)?.id); return partages(etat, ctx, 'costCenter').map((p) => lirePoste(etat, p, plafonds)); };
+  const poste = (etat, id) => { const p = trouver(etat, 'costCenter', id); return p && lirePoste(etat, p); };
+  const posteExige = (etat, ctx, id) => lirePoste(etat, exiger(etat, ctx, 'costCenter', id));
   const parts = (etat, ctx) => om.by(etat, 'budgetShare', 'userId', ctx.userId).map(PART.lire);
   const series = (etat, ctx) => partages(etat, ctx, 'recurrence').map(SERIE.lire);
   const mouvements = (etat, ctx) => partages(etat, ctx, 'operation').map(MOUVEMENT.lire);
   const mouvement = (etat, id) => { const m = trouver(etat, 'operation', id); return m && MOUVEMENT.lire(m); };
   const pieces = (etat, mouvementId) => om.by(etat, 'operationAttachment', 'operationId', mouvementId).map(PIECE.lire);
-  const clotures = (etat, ctx) => om.by(etat, 'budgetClosure', 'userId', ctx.userId).map(CLOTURE.lire);
+  const clotures = (etat, ctx) => closuresOf(etat, cadreDe(etat, ctx)?.id).map(CLOTURE.lire);
 
   // ---------- cycles ----------
 
@@ -52,6 +61,6 @@ export function createAccesPartage(socle) {
   }
 
   return {
-    lignes, ligne, budgetDe, foyerDe, exiger, posteDesigne, participants, participant, postes, poste, posteExige, parts, series, mouvements, mouvement, pieces, clotures, cycles, cycleDuJour, cycleCourant, cycleOuvert,
+    lignes, ligne, budgetDe, cadreDe, foyerDe, exiger, posteDesigne, participants, participant, lirePoste, postes, poste, posteExige, parts, series, mouvements, mouvement, pieces, clotures, cycles, cycleDuJour, cycleCourant, cycleOuvert,
   };
 }
