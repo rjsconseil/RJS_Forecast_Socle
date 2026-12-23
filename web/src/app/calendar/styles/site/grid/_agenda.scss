@@ -1,0 +1,86 @@
+// Liste des repères à côté de la grille.
+@use 'functions' as *;
+
+.calendar-agenda-heading {
+  display: flex;
+  flex-wrap: wrap;
+}
+.calendar-agenda-heading .eyebrow {
+  flex-basis: var(--part-100);
+}
+.calendar-agenda-heading .text-link {
+  flex: var(--flex-0) var(--flex-0) auto;
+  margin-left: auto;
+  font-size: scaled(var(--texte-12));
+}
+.calendar-agenda h3 {
+  font: var(--graisse-400) scaled(var(--texte-28)) var(--font-sans);
+}
+/* Liste des repères : chaque journée regroupe des boîtes aérées, séparées entre elles. */
+.calendar-agenda-list {
+  display: grid;
+  overflow-x: hidden;
+  scrollbar-color: var(--muted) transparent;
+}
+.calendar-agenda-day {
+  gap: var(--ecart-10);
+}
+.calendar-agenda-day h4 {
+  margin: 0;
+  font-weight: var(--graisse-700);
+}
+.calendar-agenda-item {
+  gap: var(--ecart-10);
+  transition:
+    background var(--duree-150) ease,
+    box-shadow var(--duree-150) ease;
+}
+.calendar-agenda-item.is-linked {
+  background: color-mix(in srgb, var(--app-accent) var(--part-22), var(--calendar-surface));
+  box-shadow: inset 0 0 0 var(--ombre-1) var(--app-accent);
+}
+.calendar-agenda-item.is-pinned {
+  box-shadow: inset 0 0 0 var(--ombre-2) var(--app-accent);
+}
+.calendar-agenda-select {
+  width: var(--part-100);
+  padding: 0;
+  border: 0;
+  color: var(--ink);
+  background: transparent;
+  text-align: left;
+}
+.calendar-agenda-select:hover .calendar-agenda-title,
+.calendar-agenda-select:focus-visible .calendar-agenda-title {
+  color: var(--app-accent);
+  text-decoration: underline;
+  text-underline-offset: var(--decalage-0-15em);
+}
+.calendar-agenda-select:active .calendar-agenda-title {
+  color: var(--text-link-active);
+}
+.calendar-agenda-select-mark {
+  line-height: var(--interligne-1);
+}
+.calendar-agenda-title {
+  font-weight: var(--graisse-650);
+  line-height: var(--interligne-1-5);
+}
+.calendar-agenda-actions {
+  display: flex;
+  flex-wrap: wrap;
+}
+.calendar-plan {
+  display: grid;
+  gap: var(--ecart-14);
+  border-top: var(--trait-1) solid var(--line);
+  margin-top: var(--ecart-20);
+  padding-top: var(--ecart-16);
+  h4 {
+    margin: 0;
+  }
+  .btn {
+    padding: var(--ecart-12);
+    font-size: scaled(var(--texte-14));
+  }
+}

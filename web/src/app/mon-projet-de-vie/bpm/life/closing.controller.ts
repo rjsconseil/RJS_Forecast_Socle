@@ -18,6 +18,8 @@ const FRESH_MS = 120_000;
 
 type SectionKey = 'path' | 'checks' | 'close';
 const SECTIONS: SectionKey[] = ['path', 'checks', 'close'];
+/** Nombre de points clos montrés avant « Voir les … points clos ». */
+const CLOS_D_ABORD = 5;
 const allSections = (value: boolean) => Object.fromEntries(SECTIONS.map((k) => [k, value])) as Record<SectionKey, boolean>;
 
 function dateText(ymd: string) {
@@ -64,6 +66,12 @@ export class BpmClosingController {
       .filter((p) => p.state === 'closed')
       .sort((a, b) => (b.closedAt ?? b.closedOn ?? '').localeCompare(a.closedAt ?? a.closedOn ?? '') || a.label.localeCompare(b.label, 'fr')),
   );
+  /** Points clos montrés d'abord : les plus récents, et tous ceux clos depuis la dernière visite. */
+  readonly tousLesClos = signal(false);
+  readonly closAffiches = computed(() => {
+    const clos = this.closedPoints();
+    return this.tousLesClos() ? clos : clos.slice(0, Math.max(CLOS_D_ABORD, this.fresh().size));
+  });
   readonly openTone = computed<AlertTone>(() => {
     const j = this.j();
     const open = this.openPoints().length;

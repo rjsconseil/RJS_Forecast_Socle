@@ -1,0 +1,163 @@
+// Adaptations aux largeurs réduites.
+@use 'functions' as *;
+@use 'contrat-ruptures' as *;
+
+@media (max-width: $rupture-1700) {
+  /* Colonnes de largeur commune : les dates restent alignées d’une tâche à l’autre. */
+  .calendar-360-task {
+    grid-template-columns:
+      minmax(0, var(--fr-1)) repeat(var(--colonnes-2), minmax(scaled(var(--dim-112)), auto))
+      minmax(scaled(var(--dim-64)), auto);
+  }
+  .calendar-360-task > div:first-child {
+    grid-column: 1 / -1;
+  }
+}
+@container calendar-content (max-width: #{$rupture-660}) {
+  .calendar-360-overview-body {
+    grid-template-columns: minmax(0, var(--fr-1));
+  }
+  .calendar-360-heading {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  .calendar-360-timeline {
+    grid-row: 3;
+  }
+  .summary-band.calendar-360-stats {
+    display: grid;
+    grid-template-columns: repeat(var(--colonnes-2), minmax(0, var(--fr-1)));
+  }
+  .calendar-360-project {
+    padding: var(--ecart-20);
+  }
+  .calendar-360-project-head {
+    flex-direction: column;
+  }
+  .calendar-360-task {
+    grid-template-columns: minmax(0, var(--fr-1)) auto;
+  }
+  .calendar-360-task > span:nth-last-child(-n + 3) {
+    display: none;
+  }
+}
+@media (min-width: $rupture-1701) and (max-width: $rupture-1799) {
+  .calendar.is-360 .calendar-period-control {
+    gap: var(--ecart-4);
+  }
+  .calendar.is-360 .calendar-toolbar {
+    padding: var(--ecart-6);
+  }
+  .calendar.is-360 .calendar-view-switch button {
+    width: var(--dim-24);
+    height: var(--dim-24);
+    font-size: scaled(var(--texte-11));
+  }
+  .calendar.is-360 .calendar-paging .btn {
+    width: var(--dim-24);
+    min-height: var(--dim-24);
+    font-size: scaled(var(--texte-11));
+  }
+  .calendar.is-360 .calendar-actions .btn {
+    min-height: var(--dim-24);
+    padding: var(--ecart-2) var(--ecart-4);
+    font-size: scaled(var(--texte-11));
+  }
+}
+@media (max-width: $rupture-1600) {
+  .calendar-360-top > .page-head {
+    grid-template-columns: minmax(0, var(--fr-1));
+  }
+}
+@media (max-width: $rupture-1700) {
+  .calendar.is-360 .calendar-right-rail {
+    position: static;
+  }
+}
+@media (max-width: $rupture-1250) {
+  .calendar:not(.is-360) .calendar-layout {
+    grid-template-columns: minmax(0, var(--fr-1));
+  }
+}
+@media (max-width: $rupture-760) {
+  .calendar.is-360 .calendar-toolbar {
+    flex: none;
+  }
+  .calendar.is-360 .calendar-agenda {
+    align-self: start;
+  }
+}
+@media (max-width: $rupture-1000) {
+  .calendar.is-360 .calendar-year-grid {
+    min-height: var(--part-100);
+    grid-template-columns: repeat(var(--colonnes-2), minmax(0, var(--fr-1)));
+    grid-template-rows: none;
+  }
+}
+@media (max-width: $rupture-900) {
+  .calendar-scroll-hint {
+    display: block;
+    margin: 0 0 var(--ecart-6);
+    color: var(--muted);
+    font-size: scaled(var(--texte-12));
+    line-height: var(--interligne-1-3);
+  }
+}
+@media (max-width: $rupture-1500) {
+  .calendar.is-360 .calendar-layout.is-week .calendar-weekdays,
+  .calendar.is-360 .calendar-layout.is-week .calendar-grid {
+    min-width: var(--dim-860);
+  }
+}
+@media (max-width: $rupture-620) {
+  .calendar-day-peek-stats > button {
+    padding-inline: var(--ecart-4);
+  }
+  .calendar-day-peek-stats strong {
+    font-size: scaled(var(--texte-11));
+  }
+  .calendar-paging h2 {
+    min-width: 0;
+    font-size: scaled(var(--texte-24));
+  }
+  .calendar-toolbar,
+  .calendar-actions {
+    gap: var(--ecart-8);
+  }
+  .calendar-period-control {
+    gap: var(--ecart-10);
+  }
+  .calendar.is-360 .calendar-paging h2 {
+    min-width: 0;
+    font-size: scaled(var(--texte-18));
+  }
+  .calendar.is-360 .calendar-period-control {
+    gap: var(--ecart-4);
+  }
+  .calendar.is-360 .calendar-toolbar {
+    padding: var(--ecart-6);
+  }
+  .calendar.is-360 .calendar-view-switch button {
+    width: var(--dim-24);
+    height: var(--dim-24);
+    font-size: scaled(var(--texte-11));
+  }
+  .calendar.is-360 .calendar-paging .btn {
+    width: var(--dim-24);
+    min-height: var(--dim-24);
+    font-size: scaled(var(--texte-11));
+  }
+  .calendar.is-360 .calendar-actions .btn {
+    min-height: var(--dim-24);
+    padding: var(--ecart-2) var(--ecart-4);
+    font-size: scaled(var(--texte-11));
+  }
+  .calendar.is-360 .calendar-options {
+    align-self: flex-start;
+    width: var(--part-100);
+  }
+  .calendar input,
+  .calendar-options select {
+    font-size: scaled(var(--texte-16));
+  }
+}

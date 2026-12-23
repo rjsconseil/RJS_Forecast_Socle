@@ -4309,6 +4309,7 @@
   "libelle.cycles.cloture.v2.sections-repliees": "Sections repliées : les chiffres clés de chacune, le détail se déplie.",
   "libelle.cycles.cloture.v2.synthese-figee": "Synthèse figée à {terme:TS_Cloture|le}. Le détail est dans {terme:TS_Bilan|le}.",
   "libelle.cycles.cloture.v2.synthese-provisoire": "Synthèse provisoire, établie à ce jour et figée à {terme:TS_Cloture|le}. Le détail est dans {terme:TS_Bilan|le}.",
+  "libelle.cycles.cloture.v2.voir-tous-les-points-clos": "Voir les {nombre} points clos",
   "libelle.cycles.journal.v2.actions": "{nombre} {accord:nombre|action|actions}",
   "libelle.cycles.journal.v2.avant-le": "Avant le {quand}, le journal du site n’est plus détaillé : les actions de ce début {terme:TS_Cycle|de} sont reconstituées depuis les données (création et dernière modification de chaque objet).",
   "libelle.cycles.journal.v2.derniere-le": "dernière le {quand}",

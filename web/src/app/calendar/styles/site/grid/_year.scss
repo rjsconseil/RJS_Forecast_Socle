@@ -1,0 +1,120 @@
+// Vue année : mois, journées et charge.
+
+.calendar-weekdays,
+.calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--colonnes-7), minmax(0, var(--fr-1)));
+}
+.calendar-year-grid {
+  display: grid;
+}
+.calendar.is-360 .calendar-year-grid {
+  gap: var(--ecart-12);
+}
+.calendar.is-360 .calendar-year-month {
+  position: relative;
+  flex-direction: column;
+}
+.calendar.is-360 .calendar-year-month.is-open {
+  z-index: var(--plan-8);
+}
+.calendar-year-month {
+  min-width: 0;
+  border: var(--trait-1) solid var(--outline);
+}
+.calendar-year-month h3 {
+  text-transform: capitalize;
+}
+.calendar-year-weekdays,
+.calendar-year-days {
+  display: grid;
+  grid-template-columns: repeat(var(--colonnes-7), minmax(0, var(--fr-1)));
+  text-align: center;
+}
+.calendar-year-day,
+.calendar-year-days a,
+.calendar-year-days button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--part-100);
+  min-width: 0;
+  padding: 0;
+  color: var(--ink);
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    transform var(--ease-fast),
+    box-shadow var(--ease-fast);
+}
+.calendar-year-empty-day {
+  display: grid;
+  place-items: center;
+  width: var(--part-100);
+  min-width: 0;
+}
+.calendar-year-peek {
+  pointer-events: none;
+}
+.calendar-year-peek .calendar-event,
+.calendar-year-peek .calendar-peek-more,
+.calendar-year-peek .calendar-day-peek-stats > button {
+  pointer-events: auto;
+}
+.calendar-year-day:hover,
+.calendar-year-days a:hover,
+.calendar-year-days button:hover,
+.calendar-year-day:focus-visible,
+.calendar-year-days a:focus-visible,
+.calendar-year-days button:focus-visible {
+  border-color: var(--app-accent);
+  background: var(--hover-surface);
+}
+.calendar-year-day:active,
+.calendar-year-days a:active,
+.calendar-year-days button:active {
+  background: var(--press-surface);
+}
+.calendar-year-day:hover,
+.calendar-year-days a:hover,
+.calendar-year-days button:hover {
+  z-index: var(--plan-2);
+  transform: scale(var(--calendar-halo-scale));
+  box-shadow: var(--calendar-halo);
+}
+.calendar-year-day.is-selected {
+  border-color: var(--app-accent);
+  box-shadow: inset 0 0 0 var(--ombre-2) var(--app-accent);
+}
+.calendar-year-day.has-highlighted-events {
+  border-color: var(--app-accent);
+  outline: var(--trait-2) solid var(--app-accent);
+  outline-offset: var(--decalage-1);
+  background: var(--state-surface);
+  box-shadow: 0 0 var(--ombre-16) color-mix(in srgb, var(--app-accent) var(--part-55), transparent);
+}
+.calendar.is-360 .calendar-year-day.has-events.is-busy:not(.has-attention):not(.is-selected) {
+  background: color-mix(
+    in srgb,
+    var(--calendar-load-ink) var(--part-17),
+    var(--calendar-day-surface)
+  );
+}
+.calendar-year-day.is-today,
+.calendar-year-days a.is-today,
+.calendar-year-days button.is-today {
+  font-weight: var(--graisse-700);
+}
+.calendar-year-load {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  padding: 0 var(--ecart-2);
+  color: var(--calendar-day-surface);
+  font-weight: var(--graisse-800);
+  line-height: var(--interligne-1);
+}
+.calendar-year-day.is-heavy .calendar-year-load {
+  background: var(--calendar-meta-alert-ink);
+}

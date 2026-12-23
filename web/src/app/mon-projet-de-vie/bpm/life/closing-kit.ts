@@ -77,6 +77,13 @@ const TONES = `
     .kb-bar i { display: block; height: 100%; border-radius: inherit; background: var(--tone); min-width: 2px; }
     small { color: var(--al-neutral); font-size: 12.5px; line-height: 1.45; }
     small:first-of-type { margin-top: auto; padding-top: 8px; border-top: 1px solid color-mix(in srgb, var(--k-line) 75%, transparent); }
+    /* Téléphone : deux encadrés par ligne, le dernier d'un nombre impair sur toute la largeur. */
+    @container closing (max-width: 680px) {
+      .kb { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+      .kb-box { padding: 10px 12px; }
+      .kb-box:last-child:nth-child(odd) { grid-column: 1 / -1; }
+      small { font-size: 12px; }
+    }
   `,
 })
 export class BpmClosingBoxes {
@@ -95,7 +102,7 @@ export class BpmClosingBoxes {
   selector: 'bpm-closing-table',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <dl class="kt-grid" [attr.aria-label]="caption()" [style.--kt-n]="columns().length">
+    <dl class="kt-grid" [class.is-long]="columns().length > 4" [attr.aria-label]="caption()" [style.--kt-n]="columns().length">
       @for (c of columns(); track c.label) {
         <div class="kt-col" [attr.data-tone]="c.tone" [class.kt-figure]="figure(c.value)">
           <dt class="kt-head" [attr.title]="c.label">{{ c.label }}</dt>
@@ -129,6 +136,14 @@ export class BpmClosingBoxes {
     .kt-col[data-tone='neutral'] .kt-cell b { color: var(--al-neutral); font-weight: 600; }
     .kt-col[data-tone='neutral'] .kt-cell b::before { background: color-mix(in srgb, var(--al-neutral) 40%, transparent); }
     .kt-cell small { padding-left: 14px; color: var(--al-neutral); font-size: 11.5px; line-height: 1.35; }
+    /* Téléphone : au-delà de quatre colonnes, trois par ligne ; sur une seule, les dernières ne se liraient plus. */
+    @container closing (max-width: 680px) {
+      .kt-grid.is-long { grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .kt-grid.is-long .kt-col { min-width: 0; }
+      .kt-grid.is-long .kt-col:nth-child(3n + 1) { border-left: 0; }
+      .kt-grid.is-long .kt-col:nth-child(n + 4) { border-top: 1px solid var(--k-line); }
+      .kt-head, .kt-cell { padding-inline: 8px; }
+    }
   `,
 })
 export class BpmClosingTable {

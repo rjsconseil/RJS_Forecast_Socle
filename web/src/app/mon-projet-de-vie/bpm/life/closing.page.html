@@ -119,7 +119,7 @@
                   @if (ctrl.fresh().size) { <span class="closing-mark" data-mark="fresh">{{ 'libelle.cycles.cloture.v2.a-linstant' | texte: { nombre: ctrl.fresh().size } }}</span> }
                 </summary>
                 <ul class="closing-items is-closed" [attr.aria-label]="'libelle.cycles.cloture.points-clos-du-cycle' | texte">
-                  @for (p of ctrl.closedPoints(); track p.id) {
+                  @for (p of ctrl.closAffiches(); track p.id) {
                     <li class="closing-item" data-state="closed" [class.is-fresh]="ctrl.isFresh(p)">
                       <div class="closing-item-main">
                         <strong>{{ p.label }}</strong>
@@ -140,6 +140,9 @@
                     </li>
                   }
                 </ul>
+                @if (ctrl.closedPoints().length > ctrl.closAffiches().length) {
+                  <button type="button" class="btn btn-secondary small closing-more" (click)="ctrl.tousLesClos.set(true)">{{ 'libelle.cycles.cloture.v2.voir-tous-les-points-clos' | texte: { nombre: ctrl.closedPoints().length } }}</button>
+                }
               </details>
             }
           }

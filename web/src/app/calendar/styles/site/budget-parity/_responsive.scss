@@ -1,0 +1,166 @@
+// Adaptations aux largeurs réduites.
+@use 'functions' as *;
+@use 'contrat-ruptures' as *;
+
+@media (min-width: $rupture-1701) {
+  .calendar-360-top,
+  .calendar-360-overview,
+  .calendar-360-overview-body,
+  .calendar.is-360 .calendar-layout {
+    display: grid;
+  }
+  .calendar-360-top {
+    grid-template-columns: minmax(0, var(--fr-1));
+  }
+  .calendar-360-overview,
+  .calendar-360-overview-body {
+    grid-template-columns: minmax(0, var(--fr-1));
+  }
+  .calendar-360-top .calendar-360-timeline {
+    grid-row: 3;
+  }
+  .calendar-360-timeline-body {
+    position: static;
+    border: 0;
+    box-shadow: none;
+  }
+  .calendar.is-360 .calendar-layout {
+    grid-template-columns: minmax(0, var(--fr-4)) minmax(var(--dim-300), var(--fr-1));
+    align-items: stretch;
+  }
+  .calendar.is-360 .calendar-right-rail {
+    position: static;
+    display: flex;
+    grid-column: 2;
+    grid-row: 1;
+    inset: auto;
+  }
+  .calendar.is-360 .calendar-right-rail .calendar-control-row {
+    position: static;
+  }
+  .calendar.is-360 .calendar-month-wrap {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .calendar.is-360 .calendar-360-content {
+    grid-column: 1;
+    grid-row: 2;
+  }
+}
+
+@media (max-width: $rupture-1700) {
+  .calendar.is-360 .calendar-control-row {
+    grid-template-columns: minmax(0, var(--fr-1)) auto;
+  }
+  .calendar.is-360 .calendar-options {
+    grid-template-columns: repeat(var(--colonnes-3), minmax(0, var(--fr-1)));
+    grid-template-rows: var(--dim-32);
+  }
+  .calendar.is-360 .calendar-completed-control {
+    grid-column: auto;
+  }
+  .calendar.is-360 .calendar-toolbar {
+    width: auto;
+  }
+}
+
+@media (max-width: $rupture-1100) {
+  .calendar.is-360 .calendar-control-row {
+    grid-template-columns: minmax(0, var(--fr-1));
+  }
+  .calendar.is-360 .calendar-options {
+    grid-template-columns: repeat(var(--colonnes-2), minmax(0, var(--fr-1)));
+    grid-template-rows: var(--dim-32) var(--dim-28);
+  }
+  .calendar.is-360 .calendar-completed-control {
+    grid-column: 1 / -1;
+  }
+  .calendar.is-360 .calendar-toolbar {
+    width: fit-content;
+  }
+}
+
+@media (max-width: $rupture-900) {
+  .calendar.is-360 .calendar-day-peek,
+  .calendar.is-360 .calendar-year-peek {
+    position: fixed;
+    inset: auto var(--decalage-12) max(var(--decalage-12), env(safe-area-inset-bottom))
+      var(--decalage-12);
+    box-sizing: border-box;
+    width: auto;
+    min-height: 0;
+    max-height: min(var(--dim-70dvh), var(--dim-520));
+    transform: none;
+  }
+  .calendar.is-360 .calendar-day-peek-list {
+    max-height: min(var(--dim-50dvh), var(--dim-360));
+  }
+  .calendar.is-360 .calendar-peek-details {
+    position: static;
+    flex: none;
+    width: auto;
+    max-height: min(var(--dim-25dvh), var(--dim-180));
+    margin-bottom: var(--ecart-8);
+    overflow-y: auto;
+    box-shadow: none;
+  }
+}
+
+@media (max-width: $rupture-800) {
+  .calendar.is-360 .calendar-grid-head span {
+    display: none;
+  }
+}
+
+@media (max-width: $rupture-620) {
+  .calendar.is-360 .calendar-year-grid {
+    height: #{scaled(var(--dim-1200))};
+    grid-template-columns: minmax(0, var(--fr-1));
+  }
+  .calendar.is-360 .calendar-day {
+    /* Budget applique 199 px à l'hôte puis 1,5 px de bordure de chaque côté. */
+    min-height: var(--dim-200);
+  }
+  .calendar.is-360 .calendar-day-number {
+    min-width: var(--dim-40);
+    min-height: var(--dim-40);
+    font-size: scaled(var(--fs-md));
+  }
+}
+
+@media (max-width: $rupture-600) {
+  .calendar.is-360 .calendar-agenda {
+    padding: var(--ecart-10);
+  }
+  .calendar.is-360 .calendar-agenda {
+    display: flex;
+    flex-direction: column;
+  }
+  .calendar.is-360 .calendar-day {
+    padding: var(--ecart-4);
+  }
+  .calendar.is-360 .calendar-grid > .calendar-day > .calendar-event {
+    font-size: scaled(var(--fs-2xs));
+  }
+  .calendar.is-360 .calendar-year-day,
+  .calendar.is-360 .calendar-year-empty-day,
+  .calendar.is-360 .calendar-year-outside-day {
+    height: var(--dim-28);
+  }
+  .calendar.is-360 .calendar-toolbar {
+    box-sizing: border-box;
+    width: var(--part-100);
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: var(--ecart-6);
+    padding: var(--ecart-6);
+    border: var(--trait-1) solid var(--outline);
+    border-radius: var(--radius-md);
+    background: var(--soft);
+  }
+  .calendar.is-360 .calendar-view-switch button,
+  .calendar.is-360 .calendar-paging .btn,
+  .calendar.is-360 .calendar-actions .btn {
+    padding: var(--ecart-4);
+  }
+}

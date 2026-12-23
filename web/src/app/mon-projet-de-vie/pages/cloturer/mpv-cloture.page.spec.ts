@@ -106,6 +106,17 @@ describe('page Clôture du cycle', () => {
     expect(dom().querySelector('bpm-closing-resolution')).toBeNull();
   });
 
+  it('points clos : les cinq plus récents d’abord, puis tous à la demande', async () => {
+    const clos = Array.from({ length: 8 }, (_, i) => point(`p${i}`, `Achat ${i}`, { state: 'closed', status: 'settled', closedOn: `2026-11-0${i + 1}`, closedAt: `2026-11-0${i + 1}T08:00:00.000Z`, outcome: 'settled', outcomeLabel: 'Payée' }));
+    await open(journey({ points: clos }));
+    const noms = () => texts('.closing-closed .closing-item strong');
+    expect(noms()).toEqual(['Achat 7', 'Achat 6', 'Achat 5', 'Achat 4', 'Achat 3']);
+    button('Voir les 8 points clos').click();
+    await settle();
+    expect(noms().length).toBe(8);
+    expect(button('Voir les 8 points clos')).toBeUndefined();
+  });
+
   it('cycle en cours : pas d’action de clôture, chaque point se règle en fenêtre ou là où il se traite', async () => {
     await open(journey({
       phase: 'running', percent: 52, done: 12, total: 23, canClose: false, closing: null,
