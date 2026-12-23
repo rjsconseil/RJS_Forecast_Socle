@@ -83,7 +83,7 @@ flowchart TB
 Le **Moteur Général** est le châssis industriel qui rend une application rapide, sûre, gouvernable et impossible à corrompre, **quel que soit son domaine métier**. Chaque organe y joue un rôle simple et irremplaçable :
 
 ### 1.3.1 `M1` — Le chef d'orchestre et le garde-frontière (Noyau, Registre & Isolation)
-Avant qu'une application ne s'exécute, `M1` enregistre tous ses modules dans l'ordre strict des niveaux (`N0 → N3`), vérifie qu'aucun module ne dépend d'un niveau supérieur et met en place la **portée d'isolation (`m_portee`)** qui interdit en direct toute lecture non déclarée ou toute écriture hors domaine. Il centralise aussi l'horloge système, les validations élémentaires et le catalogue normalisé des **37 codes d'erreur (`DomainError`)**.
+Avant qu'une application ne s'exécute, `M1` enregistre tous ses modules dans l'ordre strict des niveaux (`N0 → N3`), vérifie qu'aucun module ne dépend d'un niveau supérieur et met en place la **portée d'isolation (`m_portee`)** qui interdit en direct toute lecture non déclarée ou toute écriture hors domaine. Il centralise aussi l'horloge système, les validations élémentaires et le catalogue normalisé des **39 codes d'erreur (`DomainError`)**.
 
 ### 1.3.2 `M2` — La salle des machines PostgreSQL (Stockage partitionné & Performance O(1))
 `M2` transforme PostgreSQL en moteur multi-utilisateur ultra-rapide. Il cloisonne chaque profil par `user_id`, exécute chaque transaction en isolation `REPEATABLE READ`, prépare les mutations sur un brouillon isolé avant validation, et maintient le **compteur de versions O(1) (`M_versions`)** : chaque table porte un déclencheur qui incrémente un simple entier dès qu'elle bouge, ce qui permet de savoir en une fraction de milliseconde si un calcul déjà en cache est encore frais sans jamais rescanner les données. Il porte aussi l'installation automatique et le **rechargement sans perte** des bases vivantes lors des mises à jour.
@@ -343,7 +343,7 @@ Tant que `FN_` reste au service direct de Forecast et de ses enveloppes `M8`, sa
 
 ## 4.1 Le voyage complet de la puissance : du Moteur jusqu'à l'écran
 
-Pour relier ce Tome 5 aux autres tomes de la Bible (notamment le **[Tome 0](./Tome0-DOCUMENTATION-CHUB.md)** qui détaille le goulet `CHUB` et les 85 appels, et le **[Tome 4](./Tome4-DOCUMENTATION-CHUB-PROPAGATION-VERTICALE.md)** qui décrit les 8 archétypes de propagation de bout en bout), voici la vue synthétique complète du chemin que parcourt la puissance du Moteur jusqu'à l'utilisateur :
+Pour relier ce Tome 5 aux autres tomes de la Bible (notamment le **[Tome 0](./Tome0-DOCUMENTATION-CHUB.md)** qui détaille le goulet `CHUB` et les 85 appels du cœur `BPM`, et le **[Tome 4](./Tome4-DOCUMENTATION-CHUB-PROPAGATION-VERTICALE.md)** qui décrit les 8 archétypes de propagation de bout en bout), voici la vue synthétique complète du chemin que parcourt la puissance du Moteur jusqu'à l'utilisateur :
 
 ```mermaid
 flowchart TB
@@ -352,7 +352,7 @@ flowchart TB
   F0["3 · FRONTIÈRE HERMÉTIQUE (Premier étage M_EXT_0_*)\nPrise standard du Moteur · Vues vides typées si moteur nu"]
   TG["4 · TRANSMISSION GÉNÉRALE (M_EXT_1..2 & C/G/H/T/L)\nPipeline DAG SQL j < k + Contrats, Gardes, Hooks, Traducteurs, Leviers"]
   SEC["5 · ZONES TECHNIQUES (SY_, REG_, FN_) & 5 SECTIONS (MQ_, MP_, MB_, PT_, CL_)\nLogique métier N0 → N1 Core → N2 Middlewares → N3 BPM"]
-  CHUB["6 · GOULET CHUB (S4 · Tome 0)\n85 demandes uniques · 4 classes de flux (1/2/3/4a..4f) · M_interfaces"]
+  CHUB["6 · GOULET CHUB (S4 · Tome 0)\n216 demandes, dont 85 du cœur BPM · 4 classes de flux (1/2/3/4a..4f) · M_interfaces"]
   UI["7 · COQUILLE /forecast (S5) & INTERFACE ACTIVE (S6)\nMon projet de vie (id=2) ou BPM-Astra (id=1) — 0 logique métier en dur"]
 
   MG --> MF --> F0 --> TG --> SEC --> CHUB --> UI
@@ -697,7 +697,7 @@ Un piège fréquent consiste à croire que toutes les zones techniques se ressem
 
 ### 6.2.4 `FN_` — Zone technique de type « Middleware moteur transverse / Proto-moteur extractible » (`N2`, `order: 80`)
 - **Nature profonde** : totalement différente de `SY_` et `REG_`, `FN_` est un **véritable moteur métier transverse** vivant au niveau `N2` (`role: 'transverse'`, `dependsOn: ['users']`). Il porte des règles économiques lourdes (enveloppes, parts, valorisation horaire, demandes, dépassements, facturation, retours, abandons) qui irriguent les 5 sections métier tout en restant **aveugles à ces sections** grâce à l'inversion de contrôle (`financementTargets`, `financementPeriod`).
-- **Spécificités uniques** : `FN_` ne duplique pas le stockage générique — il **s'appuie sur `M8` (`M_envelopes*`)** et y ajoute sa table détail 1-à-1 **`FN_envelope_rules`**, ses **4 procédures SQL pré-compilées (`PROC_FN_*` / `FN_res_*`)**, ses **15 routes HTTP** et sa sonde d'intégrité **`FN-01`**. C'est la seule zone technique `N2` ayant vocation à s'autonomiser un jour en moteur externe (financement → facturation) — tout son fonctionnement interne fait l'objet du **Chapitre 7**.
+- **Spécificités uniques** : `FN_` ne duplique pas le stockage générique — il **s'appuie sur `M8` (`M_envelopes*`)** et y ajoute sa table détail 1-à-1 **`FN_envelope_rules`**, ses **4 procédures pré-compilées (`PROC_FN_*` / `FN_res_*`)**, ses **15 routes HTTP** et sa sonde d'intégrité **`FN-01`**. C'est la seule zone technique `N2` ayant vocation à s'autonomiser un jour en moteur externe (financement → facturation) — tout son fonctionnement interne fait l'objet du **Chapitre 7**.
 
 ```mermaid
 flowchart LR
@@ -802,7 +802,7 @@ flowchart LR
 
 # 7. Le Module Moteur de Financement (`FN_`) : anatomie complète de bout en bout
 
-> **Note de lecture autonome** : ce chapitre constitue la monographie complète et autonome du moteur de financement **`FN_`**. Il couvre tout son périmètre : son architecture bicouche (`M8` + `FN_`), son modèle de données relationnel, la naissance et le régime des enveloppes, la ventilation sur les tâches et la valorisation horaire, le workflow croisé demandes ↔ `awaiting-life` ↔ dépassements ↔ facturation, les retours automatiques sur tâche terminée, le protocole d'abandon déterministe, les 4 procédures SQL `PROC_FN_*` et sa trajectoire vers un futur moteur autonome de facturation.
+> **Note de lecture autonome** : ce chapitre constitue la monographie complète et autonome du moteur de financement **`FN_`**. Il couvre tout son périmètre : son architecture bicouche (`M8` + `FN_`), son modèle de données relationnel, la naissance et le régime des enveloppes, la ventilation sur les tâches et la valorisation horaire, le workflow croisé demandes ↔ `awaiting-life` ↔ dépassements ↔ facturation, les retours automatiques sur tâche terminée, le protocole d'abandon déterministe, les 4 procédures `PROC_FN_*` et sa trajectoire vers un futur moteur autonome de facturation.
 
 ## 7.1 Identité, rôle central et architecture bicouche (`M8` + `FN_`)
 
@@ -810,7 +810,7 @@ Le financement est l'un des mécanismes les plus puissants et les plus originaux
 
 Pour obtenir à la fois une **puissance maximale** et un **découplage total**, le financement est bâti sur une **architecture bicouche** :
 - **Couche basse — L'organe `M8` dans le Moteur Orienté Forecast (`M_`)** : fournit le stockage générique réutilisable (`M_envelopes`, `M_envelope_requests`, `M_envelope_overruns`, `M_envelope_returns`, `M_envelope_abandonments`), les primitives SQL pures (`M_FUNC_enveloppe_active`, `M_FUNC_enveloppe_flux`, étage 2 **`M_EXT_2_enveloppes`**) et l'adaptateur terminologique **`M_EXT_T_enveloppe`**. À cet étage, il n'existe aucun mot produit : ni « projet », ni « tâche », ni `'cycle'`, ni `'patrimoine'`, ni `'awaiting-life'`.
-- **Couche haute — Le middleware transverse `FN_` (`api/src/modules/financement/`, niveau `N2`, `role: 'transverse'`)** : spécialise `M8` pour l'univers Forecast. Il ajoute la table détail 1-à-1 **`FN_envelope_rules`**, les **4 procédures SQL pré-compilées** (`10-financement-fn.sql` → `PROC_FN_enveloppes`, `PROC_FN_ventilations`, `PROC_FN_abandon`, `PROC_FN_reglements` et leurs caches `FN_res_*`), **15 routes HTTP** propres (`/api/financement/*`) et la sonde d'intégrité permanente **`FN-01`**.
+- **Couche haute — Le middleware transverse `FN_` (`api/src/modules/financement/`, niveau `N2`, `role: 'transverse'`)** : spécialise `M8` pour l'univers Forecast. Il ajoute la table détail 1-à-1 **`FN_envelope_rules`**, les **4 procédures pré-compilées** (`10-financement-fn.sql` → `PROC_FN_enveloppes`, `PROC_FN_ventilations`, `PROC_FN_abandon`, `PROC_FN_reglements` et leurs caches `FN_res_*`), **15 routes HTTP** propres (`/api/financement/*`) et la sonde d'intégrité permanente **`FN-01`**.
 
 Fait architectural capital : **`financement` ne dépend que d'un seul module : `users` (`dependsOn: ['users']`)**. Il n'importe ni `core`, ni `budget`, ni `patrimoine`, ni `cycle`, ni `bpm`. Tout dialogue avec les projets et les périodes passe par **deux points d'extension par inversion de contrôle** :
 - **`financementTargets`** : chaque consommateur déclare son adaptateur de cible. Pour les *Projets de la vie*, c'est `api/src/modules/budget/funding-fn-bridge.mjs` qui enregistre la cible **`targetType: 'coreProject'`** avec ses 6 callbacks (`resolveTarget`, `syncEnvelope`, `onRequestApproved`, `onReturnTriggered`, `onEnvelopeAbandoned`, `onEnvelopeClosed`), ainsi que l'extension `provisionProjectEnvelope` appelée par `core.buildProject`.
@@ -1118,7 +1118,7 @@ Parce que `FN_` est déjà rigoureusement isolé en deux étages (`M8` génériq
 
 | Moteur | Organe | Service générique rendu | Objets SQL `M_` principaux (`S1`) | Services JS `N-1` (`S2`) | Reste hors moteur (`N0`–`N3`) |
 | --- | :-: | --- | --- | --- | --- |
-| **Moteur Général** | **M1** | Registre, isolation `P1`–`P6`, 37 erreurs, validation, horloge | `M_tables`, `M_colonnes` | `m_registre`, `m_portee`, `m_erreurs`, `m_validation` | Déclarations des modules métier |
+| **Moteur Général** | **M1** | Registre, isolation `P1`–`P6`, 39 codes d'erreur, validation, horloge | `M_tables`, `M_colonnes` | `m_registre`, `m_portee`, `m_erreurs`, `m_validation` | Déclarations des modules métier |
 | **Moteur Général** | **M2** | Stockage partitionné PG, ACID, CoW, `M_versions` O(1), rechargement | `M_store`, `M_partitions`, `M_versions`, `M_empreintes`, `M_lancements`, `M_resultats` | `m_sgbd`, `m_gestionnaire`, `m_brouillon`, `m_changements` | Schémas métier `<SEC>_*` |
 | **Moteur Général** | **M3** | Object Management, idempotence, `M_transitions`, flux 4 classes, cibles | `M_objet_meta`, `M_details`, `M_etats`, `M_transitions`, `M_diagnostics`, `M_VIEW_{orphelins,garanties}` | `m_om`, `m_inspecteur`, `m_flux`, `m_cibles` | 19 listes d'états produit (`shared/produit/etats.mjs`) |
 | **Moteur Général** | **M4** | Pré-compilateur `@formule`, auto-génération `PROC_*`, réglages, RBAC | `M_traitements`, `M_procedures`, `M_formules`, `M_reglages`, `M_listes`, `M_lectures` | `m_formules`, `m_reglages/*`, `m_lectures/*` | 38 métriques `bpm.*` et 99 calculs produit |

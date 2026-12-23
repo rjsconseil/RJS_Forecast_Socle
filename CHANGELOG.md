@@ -1,7 +1,17 @@
 # Journal des changements
 
-Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
-[`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est
+[la Bible du socle](docs/socle/README.md).
+
+## Socle — Bible à jour, guide de retour arrière, version 1.0.0 — 23 décembre 2026
+
+- Tomes 0 et 10 corrigés : ils décrivaient encore le site d'avant CHUB (accès directs, 66 lectures à relier, corrections proposées et déjà faites). Les autres tomes suivent.
+- Les chiffres de la Bible viennent du code : 57 chiffres sont [calculés](docs/socle/CHIFFRES-DE-LA-BIBLE.md) depuis les sources et une base neuve. `npm run bible:chiffres -- --verifier` échoue sur GitHub si un tome écrit un autre chiffre, si une liste (demandes, erreurs, métriques, variables) est incomplète ou si un fichier cité n'existe plus. `-- --maj` corrige les chiffres.
+- [Guide de sauvegarde, de restauration et de retour arrière](docs/SAUVEGARDE-ET-RETOUR-ARRIERE.md), essayé commande par commande sur une base d'essai.
+- Restauration : une sauvegarde d'une autre version est restaurée, puis le script dit quoi lancer. Avant, il s'arrêtait sans explication.
+- Mise en ligne derrière nginx : la règle du temps réel visait une adresse fermée (`/api/changes`), elle vise `/api/chub/flux`.
+- [`docs/socle/README.md`](docs/socle/README.md) devient la porte d'entrée de la Bible. `docs/ARCHITECTURE.md` et l'étude du 19 décembre sont signalées comme des photos datées.
+- [Version 1.0.0](docs/VERSION-1.0.md).
 
 ## Socle — Clôture lisible sur téléphone, styles du calendrier découpés — 23 décembre 2026
 

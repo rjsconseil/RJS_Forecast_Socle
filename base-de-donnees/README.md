@@ -8,11 +8,12 @@ peut toujours la reconstruire avec ces scripts, puis y recharger les données.
 
 | Dossier | Contenu |
 |---|---|
-| `objets/` | Les objets stockés en base : fonctions `FUNC_`, vues `VIEW_`, procédures `PROC_`, déclencheurs `TRIG_`, boîte à outils `outils."FUNC_…"`, et les lectures nommées (`03-lectures.sql`). |
-| `schema/` | La déclaration du schéma : tables techniques `PARAM_`, et pour chaque collection du site ses colonnes typées, ses index, ses garanties (CHECK). |
-| `installation/` | L'installateur (une transaction, tout ou rien), le cadre de rechargement `recharger.mjs` + registre déclaratif `migrations/`, la version de l'installation, les bases d'essai (`base-essai.mjs`). |
+| `objets/` | Les objets stockés en base : fonctions `FUNC_`, vues `VIEW_`, procédures `PROC_`, déclencheurs `TRIG_`, et les lectures nommées (`03-lectures.sql`). |
+| `schema/` | La déclaration du schéma : entités, détails, et pour chaque collection du site ses colonnes typées, ses index, ses garanties (CHECK). |
+| `moteur/` | Le moteur `M_` : ses objets SQL, l'installateur (une transaction, tout ou rien), le rechargement (`m_recharger.mjs`), la version de l'installation, les bases d'essai (`m_base_essai.mjs`). |
+| `installation/` | Le registre des changements de noms entre deux versions (`migrations/`), lu par le rechargement. |
 | `scripts/` | Les commandes `npm run base:…`. |
-| `sauvegardes/` | Les sauvegardes des données (`.dump` + empreinte `.sha256`). **Hors Git**, copiées sur un disque externe chiffré. |
+| `sauvegardes/` | Les sauvegardes des données (`.dump` + empreinte `.sha256`). **Hors Git**. Copie sur un disque externe chiffré possible, si `SOCLE_SAUVEGARDE_EXTERNE` est réglée. |
 
 ## Règles
 
@@ -24,7 +25,7 @@ peut toujours la reconstruire avec ces scripts, puis y recharger les données.
    **réinstalle et on recharge** (pas de script de montée de version). Toute l'installation est retestée à chaque
    fois : chaque test, jeu d'essai et e2e installe sa propre base d'essai avec ces mêmes scripts.
 3. **Noms** : chaque objet porte sa sorte puis sa section (`PROC_CL_periodes`, `FUNC_MB_moyenne_mensuelle`,
-   `VIEW_PARAM_garanties`, `TRIG_PRE_…`, `TRIG_AFT_…`, `TRIG_UPD_…`). Voir [docs/PROCEDURES.md](../docs/PROCEDURES.md).
+   `VIEW_PT_objectifs`, `TRIG_PRE_…`, `TRIG_AFT_…`, `TRIG_UPD_…`). Voir [docs/PROCEDURES.md](../docs/PROCEDURES.md).
 
 ## Commandes
 
@@ -38,11 +39,13 @@ npm run base:copier           # copie hors du poste les sauvegardes qui n'y sont
 npm run base:eprouver         # restaure la copie dans une base jetable et compare chaque table à l'original
 npm run base:mettre-a-jour    # le site arrêté : sauvegarde, base neuve installée, données rechargées, vérifiées, échange
 npm run base:preparer         # prépare à chaud les 4 lots (CL, FN, MB, MP) pour le jour courant ou --jour AAAA-MM-JJ
-npm run base:nettoyer         # purge PARAM_lancements (> --retention-jours 30) et lignes de cache orphelines
+npm run base:nettoyer         # purge M_lancements (> --retention-jours 30) et lignes de cache orphelines
 npm run base:champs           # régénère docs/FORECAST-CHAMPS.csv depuis une base vierge (--verifier contrôle en CI)
 ```
 
 ### Copie hors du poste et restauration
+
+Pour restaurer une sauvegarde ou annuler une mise à jour, suivre le [guide de sauvegarde et de retour arrière](../docs/SAUVEGARDE-ET-RETOUR-ARRIERE.md).
 
 `SOCLE_SAUVEGARDE_EXTERNE` (dans `api/data/site.env`) désigne un dossier **existant** d'un disque externe **chiffré**,
 par exemple `/Volumes/Sauvegardes/Forecast`. Chaque sauvegarde y est copiée, puis relue pour contrôler son empreinte.

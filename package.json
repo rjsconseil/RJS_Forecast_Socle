@@ -1,7 +1,7 @@
 {
   "name": "rjs-forecast-socle",
   "private": true,
-  "version": "0.4.0",
+  "version": "1.0.0",
   "description": "RJS Forecast — socle (Object Management, noyau), middlewares Budget et Patrimoine, application BPM (API locale + site Angular)",
   "type": "module",
   "scripts": {
@@ -28,7 +28,7 @@
     "test:api:coverage": "node scripts/api-coverage-threshold.mjs",
     "test:web": "npm --prefix web run test:coverage",
     "test:all": "npm test && npm run test:web",
-    "check": "npm run api:check && npm run contrat && npm run vocabulaire -- --verifier && npm run controle:moteur -- --verifier && npm run controle:chub -- --verifier && npm run controle:acces -- --verifier && npm run controle:etats -- --verifier && npm run controle:procedures -- --verifier && npm run controle:calculs -- --verifier && npm run controle:calculs-js -- --verifier && npm run controle:textes -- --verifier && npm run controle:mpv -- --verifier && npm run styles:audit && npm test",
+    "check": "npm run api:check && npm run contrat && npm run bible:chiffres -- --verifier && npm run vocabulaire -- --verifier && npm run controle:moteur -- --verifier && npm run controle:chub -- --verifier && npm run controle:acces -- --verifier && npm run controle:etats -- --verifier && npm run controle:procedures -- --verifier && npm run controle:calculs -- --verifier && npm run controle:calculs-js -- --verifier && npm run controle:textes -- --verifier && npm run controle:mpv -- --verifier && npm run styles:audit && npm test",
     "test:app": "node scripts/test-app.mjs",
     "e2e:projets": "node e2e/projets.e2e.mjs",
     "e2e:bpm": "node e2e/bpm-navigation.e2e.mjs",
@@ -67,6 +67,7 @@
     "textes:site": "node scripts/textes-site.mjs",
     "vocabulaire": "node scripts/vocabulaire.mjs",
     "contrat": "node scripts/contrat-socle.mjs",
+    "bible:chiffres": "node scripts/chiffres-bible.mjs",
     "mode": "node scripts/mode-pr.mjs",
     "fixtures:web": "node api/scripts/web-fixtures.mjs",
     "seeds:check": "node scripts/seeds-check.mjs",

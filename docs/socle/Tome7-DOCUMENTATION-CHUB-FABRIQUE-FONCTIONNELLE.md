@@ -13,7 +13,7 @@ Une plateforme financière devient une usine à gaz non pas parce qu'elle est ri
 2. **La duplication de vérité** : recalculer un total ou un statut côté interface ou côté JavaScript alors que PostgreSQL porte déjà les procédures pré-compilées et les formules administrables.
 3. **La contamination du socle** : injecter une particularité d'une interface ou d'une application spécifique à l'intérieur du moteur agnostique `M_`.
 
-L'ambition du socle restreint de RJS Forecast est l'exact inverse : proposer un jeu fermé et cohérent de rails prêts à l'emploi (**4 classes de flux**, **8 natures d'émetteurs**, **8 archétypes de propagation**, **10 organes `M1`–`M10`**, **5 familles de pistons `M_EXT_`**, **18 garde-fous**) tellement logique que **concevoir une fonctionnalité dans le rail officiel est plus rapide, plus court et plus sûr que de le contourner**.
+L'ambition du socle restreint de RJS Forecast est l'exact inverse : proposer un jeu fermé et cohérent de rails prêts à l'emploi (**4 classes de flux**, **8 natures d'émetteurs**, **8 archétypes de propagation**, **10 organes `M1`–`M10`**, **5 familles de pistons `M_EXT_`**, **20 garde-fous**) tellement logique que **concevoir une fonctionnalité dans le rail officiel est plus rapide, plus court et plus sûr que de le contourner**.
 
 ---
 
@@ -28,14 +28,14 @@ flowchart LR
   E3 --> E4["4. Demande CHUB &\nArchétype A1–A8"]
   E4 --> E5["5. Placement métier\nN3 / N2 / N1 / N0"]
   E5 --> E6["6. Ancrage Moteur\nM1–M10 & M_EXT_"]
-  E6 --> E7["7. Alignement\n18 garde-fous"]
+  E6 --> E7["7. Alignement\n20 garde-fous"]
 ```
 
 ### 2.1 Étage 1 — Intention, plus-value utilisateur et souveraineté de section (`Produit`)
 La conception ne commence jamais par une table SQL ou une route HTTP, mais par trois vérifications produit :
 - **La décision éclairée** : quelle décision concrète ou quelle tranquillité d'esprit l'utilisateur gagne-t-il grâce à cette fonctionnalité ? Si aucune décision réelle n'en découle, la fonctionnalité est un bruit visuel à écarter.
 - **L'ancrage de section unique** : quelle est la seule section propriétaire de la donnée parmi les 5 sections (`MQ_` Quotidien, `MP_` Projets, `MB_` Budget, `PT_` Patrimoine, `CL_` Cycles), ou s'agit-il d'une fonction transverse (`FN_`, `REG_`, `SY_`) ?
-- **L'audit du réservoir existant** : avant d'inventer une nouvelle capacité back-office, vérifier systématiquement si elle n'existe pas déjà parmi les **22 demandes `CHUB` prêtes hors MPV** ([Tome 1](./Tome1-DOCUMENTATION-CHUB-INTERFACES-ET-EMETTEURS.md) §4.2).
+- **L'audit du réservoir existant** : avant d'inventer une nouvelle capacité back-office, vérifier systématiquement si elle n'existe pas déjà parmi les **22 demandes prêtes hors MPV** ([Tome 1](./Tome1-DOCUMENTATION-CHUB-INTERFACES-ET-EMETTEURS.md) §4.2).
 
 ### 2.2 Étage 2 — Surface et Émetteur UI standard (`S6` / `S5`)
 Une fois l'intention validée, elle reçoit une place exacte dans la géographie d'interface :
@@ -71,14 +71,14 @@ Avant d'ajouter le moindre nouvel objet technique, la conception répond à quat
 3. **Comment le calcul vit-il en base ?** Toute formule ou agrégation passe par `M_PROC_declarer_traitement` (`@formule`) et `M_PROC_declarer_procedure` (`PROC_<SEC>_*`), ce qui offre gratuitement l'invalidation O(1) via `M_versions`, le protocole 2-RTT et le graphe vivant `M_FUNC_graphe_sql`.
 4. **Quel est le comportement Live-or-Frozen ?** Si la nouvelle donnée apparaît dans un bilan historique, son figeage dans `M_snapshots` / `M_snapshot_items` via `M_EXT_L_figer` doit être spécifié dès le premier jour.
 
-### 2.7 Étage 7 — Boucle d'alignement sur les 18 garde-fous
-Une spécification n'est jugée complète que lorsqu'elle satisfait par construction les 18 garde-fous du [Tome 6](./Tome6-DOCUMENTATION-CHUB-DIAGNOSTICS-BOUT-EN-BOUT.md) : zéro texte, seuil, couleur, format ou état en dur ; zéro calcul JS ou écran ; zéro fuite de nom d'interface sous `S6` ; non-régression additive des contrats et de `FORECAST-CHAMPS.csv`.
+### 2.7 Étage 7 — Boucle d'alignement sur les 20 garde-fous
+Une spécification n'est jugée complète que lorsqu'elle satisfait par construction les 20 garde-fous du [Tome 6](./Tome6-DOCUMENTATION-CHUB-DIAGNOSTICS-BOUT-EN-BOUT.md) : zéro texte, seuil, couleur, format ou état en dur ; zéro calcul JS ou écran ; zéro fuite de nom d'interface sous `S6` ; non-régression additive des contrats et de `FORECAST-CHAMPS.csv`.
 
 ---
 
 ## 3. Les 5 budgets de simplicité anti-usine-à-gaz
 
-En complément des 18 garde-fous automatisés, toute conception est arbitrée selon **5 budgets structurels** qui servent de signaux d'alarme précoces :
+En complément des 20 garde-fous automatisés, toute conception est arbitrée selon **5 budgets structurels** qui servent de signaux d'alarme précoces :
 1. **Budget d'archétypes = 8 maximum (`A1`–`A8`)** : toute nouvelle demande `CHUB` doit entrer dans l'un des 8 archétypes finis. Inventer un 9e mode de transport ou d'exécution exige une décision d'architecture formelle.
 2. **Budget de source de vérité = 1** : chaque formule, liste d'états, plafond ou texte n'a qu'un unique propriétaire. Toute recopie « pratique » ailleurs est une dette immédiate.
 3. **Budget d'isolation moteur = 0 fuite produit** : si une conception semble obliger à citer une table métier ou une interface dans `M_`, c'est toujours le symptôme qu'il manque un piston `M_EXT_` (admission `0`, garde `G`, hook `H` ou traducteur `T`).

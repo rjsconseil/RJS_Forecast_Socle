@@ -48,5 +48,9 @@ else
   pg_restore --clean --if-exists --no-owner --no-privileges --single-transaction --dbname="${TARGET_PG_URL}" "${DUMP}"
 fi
 psql -X "${TARGET_PG_URL}" -v ON_ERROR_STOP=1 -c 'SELECT count(*) AS tables_catalogue FROM "M_tables"; SELECT count(*) AS partitions FROM "M_partitions";'
-node "${RACINE}/base-de-donnees/scripts/base.mjs" verifier --url "${TARGET_PG_URL}" >/dev/null
+if ! node "${RACINE}/base-de-donnees/scripts/base.mjs" verifier --url "${TARGET_PG_URL}" >/dev/null; then
+  echo "Données restaurées, mais cette base ne correspond pas aux scripts d'installation du dépôt (sauvegarde d'une autre version ?)." >&2
+  echo "Avant de l'ouvrir avec le site : npm run base:mettre-a-jour -- --url <adresse de cette base>" >&2
+  exit 1
+fi
 echo "Restauration vérifiée sur TARGET_PG_URL."

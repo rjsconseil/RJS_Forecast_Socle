@@ -103,7 +103,7 @@ Le **moteur est unique** (`moteur.mjs`, le même au serveur et au site) ; le **c
 ## Sources du contenu : ce qui remplit une phrase
 
 RJSF TM ne fabrique pas les valeurs : il s'appuie sur les autres réglages. Chaque morceau d'un texte du catalogue a une
-**source**, tirée du dépôt à chaque lecture (`api/src/socle/rjsf-texte/sources.mjs`, GET /api/admin/reglages/sources,
+**source**, tirée du dépôt à chaque lecture (`api/src/modules/administration/index.mjs`, GET /api/admin/reglages/sources,
 page Réglages › RJSF TM › Sources du contenu) :
 
 | Source | D'où vient le morceau | Où il se règle |

@@ -72,7 +72,7 @@ Tout émetteur se décrit toujours selon cinq champs stables :
 ## 4. Organisation fonctionnelle des écrans & réservoir des capacités (`S6` / `N3`)
 
 ### 4.1 Logique d'enchaînement des écrans dans « Mon projet de vie »
-Les écrans de *Mon projet de vie* couvrent six moments de décision complémentaires, chacun s'appuyant sur un sous-ensemble dédié des 85 demandes `CHUB` :
+Les écrans de *Mon projet de vie* couvrent six moments de décision complémentaires, chacun s'appuyant sur un sous-ensemble dédié des 85 demandes du cœur `BPM` :
 - **Piloter son quotidien (`home`)** : situer le cycle courant, repérer la prochaine étape prioritaire calculée par le serveur et pointer les échéances urgentes.
 - **Poser le socle structurel (`budget`)** : maintenir en lot les revenus et charges récurrents qui définissent l'équilibre naturel d'un mois type.
 - **Vivre le cycle (`mouvements`, `calendrier`, `taches`)** : filtrer et pointer le grand livre, ajuster les plafonds de vigilance au contact du réel, personnaliser ses postes, suivre son agenda et faire avancer ses tâches.
@@ -81,7 +81,7 @@ Les écrans de *Mon projet de vie* couvrent six moments de décision complément
 - **Construire sa trajectoire (`patrimoine`, `objectif`, `echeances-objectifs`)** : relier l'épargne de chaque cycle à l'accumulation long terme et vérifier la couverture des grands objectifs datés.
 
 ### 4.2 Le réservoir des 22 capacités Back-Office prêtes hors MPV
-En parallèle des 60 demandes déjà exposées dans *Mon projet de vie*, le back-office `BPM` met immédiatement à disposition **22 capacités opérationnelles** qui constituent un vivier directement activable pour de futures versions de MPV ou une nouvelle interface :
+Six d'entre elles servent déjà dans *Mon projet de vie* depuis décembre 2026 : la météo, les directives, la perspective de trésorerie, la provenance d'un chiffre, et l'enregistrement de la vision et du patrimoine visé. En parallèle des 60 demandes déjà exposées dans *Mon projet de vie*, le back-office `BPM` met immédiatement à disposition **22 capacités opérationnelles** qui constituent un vivier directement activable pour de futures versions de MPV ou une nouvelle interface :
 - **5 capacités déjà démontrées dans BPM-Astra** : le bulletin *Météo* (4 temps, 15 signaux, tendances 3 vs 3 cycles), les *Directives* concrètes (reste à dépenser par cycle et par semaine), la *Perspective de trésorerie* multi-cycles (1 à 12 cycles), et l'édition directe complète de la *Vision* et du *Patrimoine*.
 - **17 capacités prêtes en back-office seul (`bo-bpm`)** : l'initialisation/préparation atomique (`PREPARATION.LIRE`, `PREPARER`, `DEMARRAGE.EXECUTER`), l'horloge et la pagination temporelle (`HORLOGE.LIRE`, `PERIODES.LISTER`, `PERIODE_PAR_DATE.LIRE`), 7 vues analytiques fines (provenance d'une des 38 métriques `CHIFFRE.LIRE`, impact comparé par budget `IMPACT_BUDGETS.LIRE`, revenus dédiés, échéances dues, récurrences brutes, revue causale des dépassements de plafonds `PLAFONDS.REVUE.LIRE`, provisions mensuelles d'objectifs `OBJECTIFS.PROVISIONS.LIRE`), ainsi que la clôture directe et les branches projet rapides.
 

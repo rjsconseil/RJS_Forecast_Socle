@@ -1,10 +1,22 @@
-# Le grand noyau (socle) : catalogue des fonctionnalités transverses
+# La Bible du socle : par où commencer
 
-*Légende : « les fonctionnalités communes à tout le site ».*
+*Le grand noyau (socle) : « les fonctionnalités communes à tout le site ».*
 
-> **Statut : squelette.** Les fonctionnalités du socle sont prêtes à l'emploi et disponibles pour les cinq sections ;
-> ce catalogue les décrira une par une, pour que chaque section puisse s'y appuyer sans les relire dans le code.
-> La description détaillée de l'architecture reste dans [`../ARCHITECTURE.md`](../ARCHITECTURE.md).
+| Tu veux… | Lis |
+|---|---|
+| Comprendre tout le système d'une traite | [Tome 10 · Le moteur et CHUB](Tome10-DOCUMENTATION-CHUB-MOTEUR-ET-ARCHITECTURE-FORECAST-GPT.md) |
+| Trouver une demande, une erreur, une métrique | [Tome 0 · La référence de CHUB](Tome0-DOCUMENTATION-CHUB.md) |
+| Travailler sur un écran ou un formulaire | [Tome 1 · Interfaces](Tome1-DOCUMENTATION-CHUB-INTERFACES-ET-EMETTEURS.md), [Tome 2 · Données et formulaires](Tome2-DOCUMENTATION-CHUB-DONNEES-ET-FORMULAIRES.md) |
+| Suivre une demande de l'écran à la base | [Tome 3 · Canal et services](Tome3-DOCUMENTATION-CHUB-CANAL-ET-SERVICES-SOCLE.md), [Tome 4 · Propagation](Tome4-DOCUMENTATION-CHUB-PROPAGATION-VERTICALE.md) |
+| Comprendre le moteur et les cinq sections | [Tome 5 · Moteur et sections](Tome5-DOCUMENTATION-CHUB-MOTEUR-ET-SECTIONS.md), puis le [manuel technique](MANUEL-TECHNIQUE-MOTEUR.md) et les [règles `M_EXT_`](MOTEUR-M-EXT.md) |
+| Trouver la cause d'un chiffre faux ou d'une panne | [Tome 6 · Diagnostics](Tome6-DOCUMENTATION-CHUB-DIAGNOSTICS-BOUT-EN-BOUT.md) |
+| Concevoir une nouvelle fonction ou une application | [Tome 7 · Fabrique](Tome7-DOCUMENTATION-CHUB-FABRIQUE-FONCTIONNELLE.md), [Tome 8 · Applications et évolutions](Tome8-DOCUMENTATION-CHUB-APPLICATIONS-ET-EVOLUTIONS.md) |
+| Écrire dans la Bible | [Tome 9 · Gouvernance](Tome9-DOCUMENTATION-CHUB-GOUVERNANCE-BIBLE.md) |
+| Sauvegarder, restaurer ou revenir en arrière | [Guide de sauvegarde et de retour arrière](../SAUVEGARDE-ET-RETOUR-ARRIERE.md) |
+
+## Des chiffres tirés du code
+
+Les [chiffres de la Bible](CHIFFRES-DE-LA-BIBLE.md) sont calculés depuis le code et une base neuve. `npm run bible:chiffres -- --verifier` les compare à chaque PR, avec les listes des demandes, des erreurs, des métriques et des variables, et les fichiers cités. Après un changement, `npm run bible:chiffres -- --maj` corrige les chiffres et dit ce qui reste à écrire à la main.
 
 ## Principe
 Le grand noyau (socle) réunit le noyau technique et les middlewares communs (Budget, Patrimoine, Cycle, Calendrier,
