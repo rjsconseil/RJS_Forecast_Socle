@@ -15,52 +15,9 @@ export const ETATS_FAMILLE = Object.freeze([
     etat('membre_contributeur', 'Membre contributeur', { groupes: ['participant'] }),
     etat('observateur', 'Observateur', { groupes: ['observateur'] }),
   ]),
-  liste('familleStatutMembre', 'membre', [['FB_membres', 'statut']], [
-    etat('invite', 'Invitation envoyée', { groupes: ['invite'], initial: true }),
-    etat('actif', 'Membre du foyer', { groupes: ['actif'], initial: true }),
-    etat('retire', 'A quitté le foyer', { groupes: ['retire'] }),
-  ]),
   liste('familleVueBudget', 'membre', [['FB_membres', 'vueBudget']], [
     etat('synthese', 'Synthèse'),
     etat('complete', 'Budget complet', { groupes: ['complete'] }),
-  ]),
-  liste('familleCle', 'foyer', [['FB_foyers', 'cle'], ['FB_postes', 'regle'], ['FB_mouvements', 'regle']], [
-    etat('parts_egales', 'Parts égales'),
-    etat('prorata', 'Selon les revenus déclarés'),
-    etat('montant_fixe', 'Montant fixe chaque mois'),
-    etat('pourcentages', 'Pourcentages choisis'),
-    etat('personnel', 'À la charge d’un seul membre'),
-  ]),
-  liste('familleSens', 'poste', [['FB_postes', 'sens'], ['FB_series', 'sens']], [
-    etat('recette', 'Revenu'),
-    etat('depense', 'Dépense', { groupes: ['depense'] }),
-  ]),
-  liste('familleCadence', 'serie', [['FB_series', 'cadence']], [
-    etat('weekly', 'Chaque semaine'),
-    etat('monthly', 'Chaque mois'),
-    etat('quarterly', 'Chaque trimestre'),
-    etat('yearly', 'Chaque année'),
-  ]),
-  liste('familleNature', 'mouvement', [['FB_mouvements', 'nature']], [
-    etat('recette', 'Revenu', { groupes: ['revenu', 'budget'] }),
-    etat('depense', 'Dépense', { groupes: ['depense', 'budget'] }),
-    etat('versement', 'Versement au pot commun', { groupes: ['versement', 'interne'] }),
-    etat('remboursement', 'Remboursement entre membres', { groupes: ['remboursement', 'interne'] }),
-  ]),
-  liste('familleStatutMouvement', 'mouvement', [['FB_mouvements', 'statut']], [
-    etat('prevu', 'Prévu', { groupes: ['compte', 'ouvert'], initial: true }),
-    etat('regle', 'Réglé', { groupes: ['compte', 'regle'], initial: true }),
-    etat('ecarte', 'Écarté', { groupes: ['ecarte'], initial: true }),
-    etat('annule', 'Annulé', { groupes: ['annule'], terminal: true }),
-  ]),
-  liste('familleSource', 'mouvement', [['FB_mouvements', 'source']], [
-    etat('cycle', 'Budget du cycle', { groupes: ['cycle'] }),
-    etat('patrimoine', 'Patrimoine familial', { groupes: ['patrimoine'] }),
-    etat('cagnotte', 'Cagnotte du projet', { groupes: ['cagnotte'] }),
-  ]),
-  liste('familleTypePiece', 'piece', [['FB_pieces', 'type']], [
-    etat('note', 'Note'),
-    etat('lien', 'Lien'),
   ]),
   liste('familleGabarit', 'projet', [['FB_projets', 'gabarit']], [
     etat('voyage', 'Voyage'),
@@ -118,17 +75,6 @@ export const ETATS_FAMILLE = Object.freeze([
     etat('accorde', 'Accordé', { groupes: ['accorde'], terminal: true }),
     etat('refuse', 'Refusé', { groupes: ['refuse'], terminal: true }),
   ]),
-  liste('familleOrigine', 'ecriturePatrimoine', [['FB_ecritures_patrimoine', 'origine']], [
-    etat('depart', 'Épargne de départ', { groupes: ['depart'] }),
-    etat('cloture', 'Résultat d’un cycle clos', { groupes: ['cloture'] }),
-    etat('apport', 'Apport'),
-    etat('retrait', 'Retrait', { groupes: ['sortie'] }),
-  ]),
-  liste('familleStatutObjectif', 'objectif', [['FB_objectifs', 'statut']], [
-    etat('actif', 'En cours', { groupes: ['actif'], initial: true }),
-    etat('atteint', 'Atteint', { groupes: ['atteint'] }),
-    etat('abandonne', 'Abandonné', { groupes: ['abandonne'] }),
-  ]),
   liste('familleTypePhoto', 'photo', [['FB_photos', 'type']], [
     etat('photo', 'Photo à date'),
     etat('cloture', 'Clôture du cycle', { groupes: ['cloture'] }),
@@ -139,16 +85,6 @@ const passages = (table, champ, chemins) => chemins.flatMap(([depuis, vers, cond
   vers.map((v) => Object.freeze({ table, champ, depuis, vers: v, condition })));
 
 export const TRANSITIONS_FAMILLE = Object.freeze([
-  ...passages('FB_membres', 'statut', [
-    ['invite', ['actif', 'retire'], 'invitation acceptée ou retirée'],
-    ['actif', ['retire'], 'départ du foyer'],
-    ['retire', ['invite'], 'nouvelle invitation'],
-  ]),
-  ...passages('FB_mouvements', 'statut', [
-    ['prevu', ['regle', 'ecarte', 'annule'], 'règlement, mise à l’écart ou annulation d’une prévision'],
-    ['regle', ['prevu'], 'annulation d’un règlement dans un cycle ouvert'],
-    ['ecarte', ['prevu'], 'rétablissement d’une occurrence écartée'],
-  ]),
   ...passages('FB_projets', 'statut', [
     ['ideation', ['preparation', 'en_cours', 'abandonne'], 'avancement du projet'],
     ['preparation', ['ideation', 'en_cours', 'abandonne'], 'avancement du projet'],
@@ -169,9 +105,4 @@ export const TRANSITIONS_FAMILLE = Object.freeze([
     ['ecartee', ['proposee'], 'option remise en lice'],
   ]),
   ...passages('FB_depassements', 'statut', [['demande', ['accorde', 'refuse'], 'arbitrage d’un parent']]),
-  ...passages('FB_objectifs', 'statut', [
-    ['actif', ['atteint', 'abandonne'], 'suivi de l’objectif'],
-    ['atteint', ['actif'], 'reprise de l’objectif'],
-    ['abandonne', ['actif'], 'reprise de l’objectif'],
-  ]),
 ]);

@@ -1,7 +1,8 @@
 # Budget Famille — dossier de l'application
 
-_Livrée en version 1.2.0 (23 décembre 2026)._ Application métier N3 « Budget Famille » : identifiant `famille`, demandes `CHUB.FAMILLE.*`, tables `FB_*`, adresse
-`/famille`. Elle vit à côté de BPM sans le lire ni l'écrire. Tout échange réseau passe par CHUB.
+_Livrée en version 1.2.0, posée sur les middlewares Budget et Patrimoine en 1.3.0 (23 décembre 2026)._ Application métier N3
+« Budget Famille » : identifiant `famille`, demandes `CHUB.FAMILLE.*`, tables `FB_*`, adresse `/famille`. Elle vit à côté de BPM
+sans le lire ni l'écrire. Tout échange réseau passe par CHUB.
 
 ## 1. Écarts entre le socle et le besoin
 
@@ -12,7 +13,9 @@ _Livrée en version 1.2.0 (23 décembre 2026)._ Application métier N3 « Budget
 | Récapitulatif à une date choisie | Lectures calculées au jour J | Lire une procédure à une autre date | **Socle** : `socle.lectureAu(ctx, nom, jour)`, mêmes procédures, même contrôle P1 |
 | Cadence trimestrielle | `M_FUNC_occurrences` : jour, semaine, mois, an | Le trimestre | **Socle** : cadence `quarterly` dans le générateur M6 |
 | Préfixe `FB_` | Une table prend le préfixe de sa section | La section de l'application | Section technique `famille` (`FB`) dans `shared/sections.json` |
-| Rôles, clés de répartition, équilibrage | Aucun | Tout | **N3** : `FB_membres`, `FB_parts`, `FUNC_FB_*` |
+| Budget à plusieurs : postes, séries, mouvements, clés, équilibrage, clôture | N2 Budget (`MB_`, `MQ_`) | Les participants et le cycle ancré | **N2** : `budget.ouvrirPartage`, mêmes tables, lignes `shared` |
+| Épargne et objectifs du foyer | N2 Patrimoine (`PT_`) | Une épargne tenue à plusieurs | **N2** : `patrimoine.ouvrirPartage`, mêmes tables |
+| Rôles, vue du budget, poids du vote | Aucun | Tout | **N3** : `FB_membres`, une ligne par participant du budget |
 | Projets et tâches | N1 (`MP_core_projects`, `MP_tasks`) | Votes, lots, plusieurs financements | **N3** : tables propres. Écrire dans N1 ferait apparaître les projets de la famille dans le BPM du compte fondateur |
 | Enveloppe d'un projet | N2 Financement : un seul financeur | Cycle, patrimoine et cagnottes ensemble | **N3** : `FB_projets`, `FB_lots`, `FB_depassements`, avec les mêmes trois soldes que N2 |
 | Cycle ancré, échéances | M6 : `M_FUNC_periode_*`, `M_FUNC_occurrences` | Rien | Réutilisés tels quels |
@@ -27,26 +30,39 @@ Un compte appartient à un seul foyer actif. Changer le foyer de compte hôte n'
 
 ### Tables
 
-`FB_foyers`, `FB_membres`, `FB_postes`, `FB_parts`, `FB_series`, `FB_mouvements`, `FB_pieces`, `FB_projets`,
-`FB_participants`, `FB_lots`, `FB_jalons` (tâches, jalons et activités), `FB_sujets`, `FB_options`, `FB_avis`, `FB_votes`,
-`FB_depassements`, `FB_ecritures_patrimoine`, `FB_objectifs`, `FB_photos`, `FB_photo_lignes`.
+Propres à l'application (12) : `FB_membres`, `FB_projets`, `FB_participants`, `FB_lots`, `FB_jalons` (tâches, jalons et
+activités), `FB_sujets`, `FB_options`, `FB_avis`, `FB_votes`, `FB_depassements`, `FB_photos`, `FB_photo_lignes`.
 
-Un paiement est écrit une seule fois, dans `FB_mouvements`. Lots, postes, membres, projets et patrimoine le lisent.
+Tenues par les middlewares, lignes `shared` :
+
+| Notion du foyer | Table | Middleware |
+|---|---|---|
+| Foyer : ancrage, clé, argent de poche | `MB_budgets` | Budget |
+| Membre : nom, revenu, compte, invitation | `MB_budget_participants` | Budget |
+| Poste, part de chacun | `MB_cost_centers`, `MB_budget_shares` | Budget |
+| Série, mouvement, note ou lien | `MB_recurrences`, `MQ_operations`, `MB_operation_attachments` | Budget |
+| Cycle clos, dû de chacun | `MB_budget_closures`, `MB_budget_closure_dues` | Budget |
+| Épargne, écriture, objectif | `PT_patrimoines`, `PT_capitalizations`, `PT_life_goals` | Patrimoine |
+
+Un paiement est écrit une seule fois, dans `MQ_operations`. Lots, postes, membres, projets et patrimoine le lisent.
 
 ### Procédures
 
+`PROC_MB_partage_*` et `PROC_PT_partage_*` appartiennent aux middlewares, `PROC_FB_*` à l'application.
+
 | Procédure | Rend |
 |---|---|
-| `PROC_FB_echeances` | Mouvements saisis et occurrences à venir, avec cycle, poste, retard |
-| `PROC_FB_cycles` | Synthèse par cycle et par périmètre (tout, hors projets, sans un projet) |
-| `PROC_FB_annees` | Totaux par année et part des projets |
-| `PROC_FB_postes_cycle` | Prévu, engagé, réglé, plafond, marge par cycle et par poste |
-| `PROC_FB_membres_cycle` | Attendu, versé, payé, écart par cycle et par membre |
-| `PROC_FB_equilibre` | Qui doit combien, et à qui |
+| `PROC_MB_partage_echeances` | Mouvements saisis et occurrences à venir, avec cycle, poste, retard |
+| `PROC_MB_partage_cycles` | Synthèse par cycle et par périmètre (tout, hors projets, sans un projet) |
+| `PROC_MB_partage_annees` | Totaux par année et part des projets |
+| `PROC_MB_partage_postes` | Prévu, engagé, réglé, plafond, marge par cycle et par poste |
+| `PROC_MB_partage_membres` | Attendu, versé, payé, écart par cycle et par membre |
+| `PROC_MB_partage_equilibre` | Qui doit combien, et à qui |
 | `PROC_FB_projets`, `PROC_FB_lots` | Les trois soldes d'un projet et ceux de chaque lot |
 | `PROC_FB_sujets`, `PROC_FB_options` | Participation, quorum, scores, rang, option retenue |
 | `PROC_FB_attentes` | Votes et avis attendus de chaque membre |
-| `PROC_FB_patrimoine`, `PROC_FB_objectifs` | Stock, montant sécurisé, progression, effort mensuel |
+| `PROC_PT_partage_epargne`, `PROC_PT_partage_objectifs` | Épargne à la fin de chaque cycle, progression et effort mensuel des objectifs |
+| `PROC_FB_patrimoine` | Épargne du foyer, avec ce que les projets y réservent |
 | `PROC_FB_alertes`, `PROC_FB_calendrier` | Points d'attention, agenda du foyer |
 
 ### Demandes `CHUB.FAMILLE.*`
@@ -89,6 +105,8 @@ votes, Programme) · `cloture` · `bilans` · `patrimoine` · `objectifs` · `ca
 5. **Cas témoin** : « Voyage au Japon en famille », API et navigateur, puis tous les garde-fous.
 6. **Mise en service** : fusion, sauvegarde et mise à jour du Mac, interface de démarrage sur Budget Famille.
 
+7. **Version 1.3** : budget et patrimoine du foyer confiés aux middlewares, copies supprimées, données reprises.
+
 Les lots 2 à 5 forment une seconde PR : une application N3 suit la non-régression complète du mode socle.
 
 ## 4. Fiche d'inscription (Tome 8, annexe A)
@@ -96,9 +114,9 @@ Les lots 2 à 5 forment une seconde PR : une application N3 suit la non-régress
 | # | Rubrique | Budget Famille |
 |:-:|---|---|
 | 1 | Identité et préfixe SQL | `famille`, « Budget Famille », porte `/famille`, préfixe `FB_` (section technique dans `shared/sections.json`) |
-| 2 | Dépendances du socle | Comptes, périodes et occurrences du moteur (M6), instantanés (M7), aperçu par écriture annulée. Aucune lecture ni écriture dans BPM |
-| 3 | Schéma, états, gardes | 20 tables, listes d'états dans `shared/produit/etats-famille.mjs`, liens composites vérifiés en base |
-| 4 | Calculs et lectures | 15 procédures `PROC_FB_*`, 8 calculs déclarés en formules, 30 chiffres nommés dans `api/src/produit/calculs/famille.mjs` |
+| 2 | Dépendances du socle | Middlewares Budget et Patrimoine (N2). Comptes, périodes et occurrences du moteur (M6), instantanés (M7), aperçu par écriture annulée. Aucune lecture ni écriture dans BPM |
+| 3 | Schéma, états, gardes | 12 tables, listes d'états dans `shared/produit/etats-famille.mjs`, liens composites vérifiés en base |
+| 4 | Calculs et lectures | 8 procédures `PROC_FB_*`, 8 lectures des middlewares, chiffres nommés dans `api/src/produit/calculs/famille.mjs` et `partage.mjs` |
 | 5 | Catalogue CHUB | 62 demandes `CHUB.FAMILLE.*`, contrats et champs générés |
 | 6 | Cibles et interfaces | Interface n° 3 `famille`, à côté de BPM-Astra (1) et de Mon projet de vie (2) |
 | 7 | Réglages, droits et textes | Quatre rôles, réglages dans l'application, textes dans `api/src/produit/textes/contenus/famille/` |
@@ -131,3 +149,4 @@ Les lots 2 à 5 forment une seconde PR : une application N3 suit la non-régress
 | « Voyage au Japon » à quatre fenêtres, 0 appel hors CHUB | `npm run e2e:famille` (aussi dans `e2e:ci`) |
 | Écrans et gestes | `web/src/app/famille/*.spec.ts` |
 | Mise à jour sans effet sur l'existant, durées | [relevés SQL](../releves/v1-2-budget-famille-2026-12-23.md) |
+| Même résultat qu'en 1.2.0 après le passage aux middlewares | [relevés 1.3](../releves/v1-3-budget-patrimoine-partages-2026-12-23.md), `api/test/budget-partage.test.mjs`, `api/test/migration-budget-partage.test.mjs` |

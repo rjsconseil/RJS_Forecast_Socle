@@ -14,7 +14,7 @@ const estOuvert = (sujet) => estDansGroupe('FB_sujets', 'statut', sujet.statut, 
 const enLice = (option) => estDansGroupe('FB_options', 'statut', option.statut, 'en_lice');
 const modeDans = (sujet, groupe) => estDansGroupe('FB_sujets', 'mode', sujet.mode, groupe);
 
-export function createDecisions(socle, droits, acces) {
+export function createDecisions(socle, droits, liens, acces) {
   const { om } = socle;
   const reference = (etat, ctx, field, id, kinds) => om.reference(etat, { field, id, kinds, userId: ctx.userId });
   const optionsDe = (etat, sujetId) => om.by(etat, 'option', 'sujetId', sujetId);
@@ -47,7 +47,7 @@ export function createDecisions(socle, droits, acces) {
   const creerSujet = (ctx, projetId, input) => om.command('familleCreerSujet', ctx, { ...input, projetId }, (tx) => {
     om.owned(tx.draft, 'projet', projetId, ctx.userId);
     const membre = droits.exigerParticipation(tx.draft, ctx, projetId, 'contribuer');
-    acces.gardeProjet(tx.draft, projetId);
+    liens.garde(tx.draft, projetId);
     const sujet = om.create(tx, 'sujet', { ...champsDuSujet(tx.draft, ctx, projetId, input, true), projetId, statut: S.ouvert, relanceLe: null, closLe: null, conclusion: null, auteurId: membre.id });
     return { sujetId: sujet.id };
   }, { creation: true });
@@ -195,7 +195,7 @@ export function createDecisions(socle, droits, acces) {
     if (!calcul.quorumAtteint && !booleen('forcer', input.forcer)) {
       fail('FORBIDDEN_BY_RULE', 'Il manque des votes pour atteindre le quorum. Relance les membres, ou confirme que tu décides quand même.', { field: 'forcer', ontVote: calcul.ontVote, quorum: sujet.quorum });
     }
-    const garde = acces.gardeProjet(tx.draft, sujet.projetId);
+    const garde = liens.garde(tx.draft, sujet.projetId);
     // Un dépassement accordé dans le même geste entre d'abord dans l'enveloppe : le contrôle qui suit en tient compte.
     if (input.depassement != null) {
       om.create(tx, 'depassement', {

@@ -45,7 +45,7 @@ L'audit du dépôt avait trouvé **7 points centrés sur la seule application `B
 | Une seule interface active à la fois (`M_interfaces`, index `WHERE actif`) | **Règle gardée** : elle dit ce qu'ouvre l'adresse `/`. Plusieurs applications peuvent coexister, une seule s'ouvre par défaut. |
 | Deux modes de PR (`scripts/mode-pr.mjs`) | **Règle gardée** : une application `N3` apporte des tables et des demandes CHUB ; elle se livre donc en mode socle, avec la non-régression complète. |
 
-**Première application réelle inscrite ainsi : [Budget Famille](../applications/budget-famille.md)** (`famille`, version 1.2.0). Sa fiche en huit rubriques sert d'exemple.
+**Première application réelle inscrite ainsi : [Budget Famille](../applications/budget-famille.md)** (`famille`, version 1.2.0). Sa fiche en huit rubriques sert d'exemple. Depuis la version 1.3.0, elle tient son budget et son épargne avec les middlewares Budget et Patrimoine (`ouvrirPartage`), sans copie.
 
 L'écran de création d'utilisateur n'est plus un point d'extension : aucune application ne l'employait. C'est un écran du socle, le même pour toutes.
 

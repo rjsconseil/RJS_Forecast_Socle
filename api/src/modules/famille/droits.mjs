@@ -3,7 +3,7 @@ import { fail } from '../../moteur/m_erreurs.mjs';
 import { ETATS, estDansGroupe } from '../../../../shared/produit/etats.mjs';
 
 const R = ETATS.familleRole;
-export const estActif = (membre) => estDansGroupe('FB_membres', 'statut', membre.statut, 'actif');
+export const estActif = (membre) => estDansGroupe('MB_budget_participants', 'status', membre.statut, 'actif');
 export const estParent = (membre) => estDansGroupe('FB_membres', 'role', membre.role, 'parent');
 export const estPilote = (membre) => estDansGroupe('FB_membres', 'role', membre.role, 'pilote');
 
@@ -15,10 +15,16 @@ const GESTES = Object.freeze({
   contribuer: { roles: [R.parent_pilote, R.co_pilote, R.membre_contributeur], refus: 'Un observateur suit le projet sans modifier son contenu.' },
 });
 
-export function createDroits(socle) {
+/** `partage()` : le budget partagé du middleware Budget, ouvert avec ces mêmes droits. */
+export function createDroits(socle, partage) {
   const { om } = socle;
-  const foyerDe = (etat, ctx) => om.by(etat, 'foyer', 'userId', ctx.userId)[0] ?? null;
-  const membresDe = (etat, ctx) => om.by(etat, 'membre', 'userId', ctx.userId);
+  const foyerDe = (etat, ctx) => partage().acces.foyerDe(etat, ctx);
+  /** Un membre : le participant du budget partagé (son identifiant et sa version), et ce que l'application en sait. */
+  const enrichir = (etat, participant) => {
+    const [fiche] = om.by(etat, 'membre', 'participantId', participant.id);
+    return { ...participant, role: fiche.role, vueBudget: fiche.vueBudget, poidsVote: fiche.poidsVote, ficheId: fiche.id };
+  };
+  const membresDe = (etat, ctx) => partage().acces.participants(etat, ctx).map((p) => enrichir(etat, p));
   /** Le membre actif qui agit, ou `null`. */
   const acteurOuNul = (etat, ctx) => membresDe(etat, ctx).find((m) => m.compteId === ctx.acteurId && estActif(m)) ?? null;
 

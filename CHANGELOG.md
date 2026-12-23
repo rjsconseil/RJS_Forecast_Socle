@@ -3,6 +3,13 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est
 [la Bible du socle](docs/socle/README.md).
 
+## Version 1.3.0 — Budget Famille sur les briques communes — 23 décembre 2026
+
+- Budget Famille tient son budget et son épargne avec les middlewares Budget et Patrimoine, comme BPM. Ses copies sont supprimées : 8 tables `FB_`, 7 procédures et cinq fichiers de code.
+- La mise à jour de la base range les données du foyer dans les tables communes (`npm run base:mettre-a-jour`), sans perte ni changement de valeur.
+- Écrans, chiffres et droits identiques à la 1.2.0 : 6 294 réponses du foyer, 354 après reprise d'une base 1.2.0 et 1 194 de BPM comparées ([relevés](docs/releves/v1-3-budget-patrimoine-partages-2026-12-23.md)).
+- [Ce que la version 1.3 apporte](docs/VERSION-1.3.md).
+
 ## Socle — Un budget et une épargne à plusieurs — 23 décembre 2026
 
 - Le middleware Budget tient aussi le budget d'un groupe (`budget.ouvrirPartage`) : participants, clés de répartition, comptes entre participants, cycle ancré, clôture. Patrimoine tient son épargne et ses objectifs (`patrimoine.ouvrirPartage`). L'application apporte ses droits.

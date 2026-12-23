@@ -2,13 +2,17 @@
 import { fail } from '../../moteur/m_erreurs.mjs';
 import { today } from '../../moteur/m_horloge.mjs';
 import { date } from '../../moteur/m_validation.mjs';
-import { estDansGroupe } from '../../../../shared/produit/etats.mjs';
+import { LISTES_ETATS, estDansGroupe } from '../../../../shared/produit/etats.mjs';
 
-const RECAPITULATIF = ['familleCycles', 'famillePostes', 'familleMembres', 'familleEquilibre', 'familleProjets', 'famillePatrimoine', 'familleObjectifs', 'familleAlertes', 'familleEcheances', 'familleSujets'];
+const RECAPITULATIF = ['partageCycles', 'partagePostes', 'partageMembres', 'partageEquilibre', 'familleProjets', 'famillePatrimoine', 'partageObjectifs', 'familleAlertes', 'partageEcheances', 'familleSujets'];
 
-export function createVuesSuivi(socle, droits, acces, vues, projets, cycles) {
+/** Dans un même jour : la fin du cycle, les étapes des projets, l'argent, les objectifs, puis les votes. */
+const ORDRE_DU_JOUR = Object.freeze({ fin_cycle: 0, objectif: 3, vote: 4 });
+const ordreDansLeJour = (e) => ORDRE_DU_JOUR[e.type] ?? (LISTES_ETATS.partageNature.includes(e.type) ? 2 : 1);
+
+export function createVuesSuivi(socle, { acces, vues, projets, photos: photosTenues, clotures, epargne }) {
   const { om } = socle;
-  const { nomDe, parDate } = vues;
+  const { nomDe, lier, parDate } = vues;
 
   function exigerDetail(vue) {
     if (!vue.tout) fail('FORBIDDEN', 'Les comptes détaillés du foyer ne te sont pas ouverts.');
@@ -35,26 +39,26 @@ export function createVuesSuivi(socle, droits, acces, vues, projets, cycles) {
     const jour = date('jour', query.get('jour')) ?? today();
     const perimetre = query.get('perimetre') || 'tout';
     const l = await lignesAu(ctx, etat, jour);
-    const base = query.get('cycle') ? l.familleCycles.find((c) => c.cle === query.get('cycle') && c.perimetre === 'tout') : l.familleCycles.find((c) => c.perimetre === 'tout' && c.debut <= jour && jour <= c.fin);
+    const base = query.get('cycle') ? l.partageCycles.find((c) => c.cle === query.get('cycle') && c.perimetre === 'tout') : l.partageCycles.find((c) => c.perimetre === 'tout' && c.debut <= jour && jour <= c.fin);
     if (!base) fail('VALIDATION', 'Cette date est hors de la période suivie par le foyer.', { field: 'jour' });
-    const synthese = l.familleCycles.find((c) => c.cle === base.cle && c.perimetre === perimetre);
+    const synthese = l.partageCycles.find((c) => c.cle === base.cle && c.perimetre === perimetre);
     if (!synthese) fail('VALIDATION', 'Ce périmètre n’existe pas.', { field: 'perimetre' });
     const dansLePerimetre = (e) => perimetre === 'tout' || (perimetre === 'hors_projets' ? !e.projetId : e.projetId !== synthese.projetId);
-    const faits = l.familleEcheances.filter((e) => e.cycle === base.cle && !e.prive && dansLePerimetre(e));
-    const nommer = (e) => ({ ...e, payeur: nomDe(etat, e.payeurId), membre: nomDe(etat, e.membreId) });
-    const depenses = faits.filter((e) => estDansGroupe('FB_mouvements', 'nature', e.nature, 'depense'));
+    const faits = l.partageEcheances.filter((e) => e.cycle === base.cle && !e.prive && dansLePerimetre(e));
+    const nommer = (e) => ({ ...lier(etat, e), payeur: nomDe(etat, e.payeurId), membre: nomDe(etat, e.membreId) });
+    const depenses = faits.filter((e) => estDansGroupe('MQ_operations', 'nature', e.nature, 'depense'));
     return {
       jour, fige: jour !== today(), perimetre, synthese, cycles: vues.cyclesProposes(etat), projetsProposes: l.familleProjets.map((p) => ({ id: p.id, titre: om.get(etat, 'projet', p.id)?.titre ?? null })),
-      postes: l.famillePostes.filter((p) => p.cycle === base.cle).sort((a, b) => a.ordre - b.ordre),
+      postes: l.partagePostes.filter((p) => p.cycle === base.cle).sort((a, b) => a.ordre - b.ordre),
       principales: [...depenses].sort((a, b) => b.montantCents - a.montantCents).slice(0, 8).map(nommer),
-      membres: l.familleMembres.filter((m) => m.cycle === base.cle).map((m) => ({ ...m, nom: nomDe(etat, m.membreId), depenses: depenses.filter((e) => e.payeurId === m.membreId && e.etat === 'regle').sort((a, b) => b.montantCents - a.montantCents).slice(0, 5).map(nommer) })).sort((a, b) => a.nom.localeCompare(b.nom)),
-      equilibre: l.familleEquilibre.filter((e) => e.cycle === base.cle).map((e) => ({ ...e, de: nomDe(etat, e.deId), vers: nomDe(etat, e.versId) })),
+      membres: l.partageMembres.filter((m) => m.cycle === base.cle).map((m) => ({ ...m, nom: nomDe(etat, m.membreId), depenses: depenses.filter((e) => e.payeurId === m.membreId && e.etat === 'regle').sort((a, b) => b.montantCents - a.montantCents).slice(0, 5).map(nommer) })).sort((a, b) => a.nom.localeCompare(b.nom)),
+      equilibre: l.partageEquilibre.filter((e) => e.cycle === base.cle).map((e) => ({ ...e, de: nomDe(etat, e.deId), vers: nomDe(etat, e.versId) })),
       projets: l.familleProjets.filter((p) => p.id !== synthese.projetId && perimetre !== 'hors_projets').map((p) => ({
         ...p, titre: om.get(etat, 'projet', p.id)?.titre ?? null, statut: om.get(etat, 'projet', p.id)?.statut ?? null,
         votes: l.familleSujets.filter((s) => om.get(etat, 'sujet', s.id)?.projetId === p.id && estDansGroupe('FB_sujets', 'statut', om.get(etat, 'sujet', s.id).statut, 'ouvert')).map((s) => ({ id: s.id, titre: om.get(etat, 'sujet', s.id).titre, votants: s.votants, ontVote: s.ontVote, joursRestants: s.joursRestants })),
       })),
       patrimoine: l.famillePatrimoine.find((p) => p.id === base.cle) ?? null,
-      objectifs: l.familleObjectifs.map((o) => ({ ...o, nom: om.get(etat, 'objectif', o.id)?.nom ?? null, cibleCents: om.get(etat, 'objectif', o.id)?.cibleCents ?? null, echeance: om.get(etat, 'objectif', o.id)?.echeance ?? null })),
+      objectifs: l.partageObjectifs.map((o) => ({ ...o, nom: epargne.objectif(etat, o.id)?.nom ?? null, cibleCents: epargne.objectif(etat, o.id)?.cibleCents ?? null, echeance: epargne.objectif(etat, o.id)?.echeance ?? null })),
       alertes: [...l.familleAlertes].sort((a, b) => a.priorite - b.priorite || parDate('date')(a, b)), mouvements: [...faits].sort(parDate('datePrevue')).map(nommer),
     };
   }
@@ -75,7 +79,7 @@ export function createVuesSuivi(socle, droits, acces, vues, projets, cycles) {
     const vue = vues.ouvrir(ctx);
     exigerDetail(vue);
     const [a, b] = ['a', 'b'].map((cote) => om.owned(vue.etat, 'photo', query.get(cote), ctx.userId));
-    const [la, lb] = [cycles.lignesDe(vue.etat, a.id), cycles.lignesDe(vue.etat, b.id)];
+    const [la, lb] = [photosTenues.lignesDe(vue.etat, a.id), photosTenues.lignesDe(vue.etat, b.id)];
     const cles = [...new Set([...lb, ...la].map((l) => `${l.bloc}|${l.cle}`))];
     const trouver = (lignes, cle) => lignes.find((l) => `${l.bloc}|${l.cle}` === cle) ?? null;
     return { a: photoVue(vue.etat, a), b: photoVue(vue.etat, b), lignes: cles.map((cle) => comparaison(trouver(la, cle), trouver(lb, cle))) };
@@ -91,19 +95,19 @@ export function createVuesSuivi(socle, droits, acces, vues, projets, cycles) {
     const vue = vues.ouvrir(ctx);
     exigerDetail(vue);
     const { etat } = vue;
-    const clotures = new Map(photosDe(etat, ctx).filter(cycles.estCloture).map((p) => [p.cycleCle, p]));
-    const lus = acces.lignes(etat, 'familleCycles').filter((c) => c.perimetre === 'tout' && c.phase !== 'futur').sort(parDate('debut')).reverse();
+    const clotures = new Map(photosDe(etat, ctx).filter(photosTenues.estCloture).map((p) => [p.cycleCle, p]));
+    const lus = acces.cycles(etat).filter((c) => c.phase !== 'futur').sort(parDate('debut')).reverse();
     return {
       cycles: lus.map((c) => {
         const photo = clotures.get(c.cle);
-        const figees = photo ? cycles.lignesDe(etat, photo.id) : null;
+        const figees = photo ? photosTenues.lignesDe(etat, photo.id) : null;
         const fige = (bloc) => figees?.find((l) => l.bloc === bloc && l.cle === 'tout')?.regleCents;
         return {
           cle: c.cle, annee: c.debut.slice(0, 4), debut: c.debut, fin: c.fin, phase: c.phase, clos: c.clos, photoId: photo?.id ?? null, revenusCents: fige('revenus') ?? c.revenusRecusCents, depensesCents: fige('depenses') ?? c.depensesRegleesCents,
           projetsCents: fige('projets_cycle') ?? c.projetsReglesCents, soldeCents: photo?.resultatCents ?? c.soldeRealiseCents, note: photo?.note ?? null,
         };
       }),
-      annees: acces.lignes(etat, 'familleAnnees').sort((a, b) => b.id.localeCompare(a.id)),
+      annees: acces.lignes(etat, 'partageAnnees').sort((a, b) => b.id.localeCompare(a.id)),
     };
   }
 
@@ -114,9 +118,9 @@ export function createVuesSuivi(socle, droits, acces, vues, projets, cycles) {
     const vue = vues.ouvrir(ctx);
     exigerDetail(vue);
     const { etat } = vue;
-    const aFermer = acces.lignes(etat, 'familleCycles').filter((c) => c.perimetre === 'tout' && c.phase === 'passe' && !c.clos).sort(parDate('debut'));
+    const aFermer = acces.cycles(etat).filter((c) => c.phase === 'passe' && !c.clos).sort(parDate('debut'));
     const cycle = query.get('cycle') ? vues.choisirCycle(etat, query) : aFermer[0] ?? acces.cycleCourant(etat);
-    const ouverts = cycles.resteOuvert(etat, cycle.cle).map((e) => e.id);
+    const ouverts = clotures.resteOuvert(etat, cycle.cle).map((e) => e.id);
     return {
       cycle, aFermer: aFermer.map(({ cle, debut, fin }) => ({ cle, debut, fin })), points: vues.echeances(vue, (e) => ouverts.includes(e.id)), postes: vues.postesDuCycle(etat, cycle.cle).filter((p) => p.depassementCents > 0), membres: vues.comptesDesMembres(etat, cycle.cle, vue),
       equilibre: vues.equilibre(etat, cycle.cle), pret: cycle.phase === 'passe' && !cycle.clos && !ouverts.length && aFermer[0]?.cle === cycle.cle, resultatCents: cycle.soldeRealiseCents,
@@ -133,10 +137,10 @@ export function createVuesSuivi(socle, droits, acces, vues, projets, cycles) {
     const lignes = acces.lignes(etat, 'famillePatrimoine').sort((a, b) => a.id.localeCompare(b.id));
     return {
       courant: lignes.find((p) => p.courant) ?? null, historique: lignes,
-      ecritures: om.by(etat, 'ecriturePatrimoine', 'userId', ctx.userId).sort((a, b) => b.jour.localeCompare(a.jour) || b.createdAt.localeCompare(a.createdAt)).slice(0, 100)
-        .map((e) => ({ id: e.id, origine: e.origine, libelle: e.libelle, montantCents: e.montantCents, jour: e.jour, objectifId: e.objectifId, objectif: e.objectifId ? om.get(etat, 'objectif', e.objectifId).nom : null, auteur: nomDe(etat, e.auteurId) })),
-      objectifs: om.by(etat, 'objectif', 'userId', ctx.userId).sort(parDate('echeance')).map((o) => ({
-        id: o.id, revision: o.revision, nom: o.nom, cibleCents: o.cibleCents, echeance: o.echeance, statut: o.statut, projetId: o.projetId, projet: o.projetId ? om.get(etat, 'projet', o.projetId).titre : null, chiffres: acces.ligne(etat, 'familleObjectifs', o.id),
+      ecritures: epargne.ecritures(etat, ctx).sort((a, b) => b.jour.localeCompare(a.jour) || b.createdAt.localeCompare(a.createdAt)).slice(0, 100)
+        .map((e) => ({ id: e.id, origine: e.origine, libelle: e.libelle, montantCents: e.montantCents, jour: e.jour, objectifId: e.objectifId, objectif: e.objectifId ? epargne.objectif(etat, e.objectifId).nom : null, auteur: nomDe(etat, e.auteurId) })),
+      objectifs: epargne.objectifs(etat, ctx).sort(parDate('echeance')).map((o) => ({
+        id: o.id, revision: o.revision, nom: o.nom, cibleCents: o.cibleCents, echeance: o.echeance, statut: o.statut, projetId: o.projetId, projet: o.projetId ? om.get(etat, 'projet', o.projetId).titre : null, chiffres: acces.ligne(etat, 'partageObjectifs', o.id),
       })),
       projets: projets.lister(ctx).projets.map((p) => ({ id: p.id, titre: p.titre, restePatrimoineCents: p.chiffres.restePatrimoineCents, reglePatrimoineCents: p.chiffres.reglePatrimoineCents })),
     };
@@ -147,7 +151,7 @@ export function createVuesSuivi(socle, droits, acces, vues, projets, cycles) {
     const debut = date('debut', query.get('debut'), { required: true });
     const fin = date('fin', query.get('fin'), { required: true });
     const visible = (e) => (e.prive ? e.membreId === vue.membre.id : e.projetId ? projets.accessible(vue, e.projetId) : vue.tout || e.type === 'fin_cycle' || e.membreId === vue.membre.id);
-    const evenements = acces.lignes(vue.etat, 'familleCalendrier').filter((e) => debut <= e.date && e.date <= fin && visible(e)).sort((a, b) => parDate('date')(a, b) || parDate('heure')(a, b));
+    const evenements = acces.lignes(vue.etat, 'familleCalendrier').filter((e) => debut <= e.date && e.date <= fin && visible(e)).sort((a, b) => a.date.localeCompare(b.date) || ordreDansLeJour(a) - ordreDansLeJour(b) || a.id.localeCompare(b.id));
     return { debut, fin, aujourdhui: today(), evenements: evenements.map((e) => ({ ...e, montantCents: e.type === 'fin_cycle' && !vue.tout ? null : e.montantCents, membre: nomDe(vue.etat, e.membreId), projet: e.projetId ? om.get(vue.etat, 'projet', e.projetId).titre : null })) };
   }
 

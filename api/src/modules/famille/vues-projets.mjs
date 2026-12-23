@@ -16,7 +16,7 @@ export function createVuesProjets(socle, droits, acces, vues) {
   function lister(ctx) {
     const vue = vues.ouvrir(ctx);
     const projets = om.by(vue.etat, 'projet', 'userId', ctx.userId).filter((p) => accessible(vue, p.id)).sort(parDate('debut'));
-    return { projets: projets.map((p) => enTete(vue.etat, p)), membres: droits.membresDe(vue.etat, ctx).filter((m) => estDansGroupe('FB_membres', 'statut', m.statut, 'actif')).map((m) => ({ id: m.id, nom: m.nom })) };
+    return { projets: projets.map((p) => enTete(vue.etat, p)), membres: droits.membresDe(vue.etat, ctx).filter((m) => estDansGroupe('MB_budget_participants', 'status', m.statut, 'actif')).map((m) => ({ id: m.id, nom: m.nom })) };
   }
 
   /** Un vote secret ne montre, tant qu'il est ouvert, que la participation et le bulletin de la personne. */

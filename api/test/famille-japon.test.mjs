@@ -123,13 +123,13 @@ test('cas témoin · Voyage au Japon en famille, de bout en bout par le CHUB', a
   }
   assert.equal((await site.telecharger(Dany, 'RECAPITULATIF.EXPORTER_CSV')).status, 403);
 
-  // Chacun des lots de Budget Famille a des lignes ici, et la lecture rend celles que la base a calculées.
+  // Chacun des lots de Budget Famille et du budget partagé a des lignes ici, et la lecture rend celles que la base a calculées.
   await creer(Alice, 'OBJECTIFS.CREER', { nom: 'Fonds de secours', cible: 8000, echeance: '2027-11-01' });
   const { screenData } = await import('../src/moteur/m_lectures/m_donnees_ecran.mjs');
   await site.socle.store.within(Alice, () => {
     const etat = site.socle.stateOf({ userId: Alice });
-    const noms = [...site.socle.lectures.keys()].filter((n) => n.startsWith('famille'));
-    assert.equal(noms.length, 15);
+    const noms = [...site.socle.lectures.keys()].filter((n) => /^(famille|partage)/.test(n));
+    assert.equal(noms.length, 16);
     for (const nom of noms) {
       const enBase = screenData(etat)?.[nom];
       assert.ok(enBase?.size > 0, `aucune ligne pour ${nom}`);
@@ -138,6 +138,6 @@ test('cas témoin · Voyage au Japon en famille, de bout en bout par le CHUB', a
   }, { screens: true });
 
   // Tout le foyer est rangé dans une seule partition, celle d'Alice.
-  const partitions = await sqlEssai(site.pgUrl, 'SELECT DISTINCT user_id FROM "FB_votes" UNION SELECT DISTINCT user_id FROM "FB_mouvements"');
+  const partitions = await sqlEssai(site.pgUrl, 'SELECT DISTINCT user_id FROM "FB_votes" UNION SELECT DISTINCT user_id FROM "MQ_operations" WHERE shared');
   assert.deepEqual(partitions.rows ?? partitions, [{ user_id: Alice }]);
 });
