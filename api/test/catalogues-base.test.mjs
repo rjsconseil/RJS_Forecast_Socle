@@ -101,6 +101,9 @@ test('B.5 · l’installateur peuple PARAM_formules (calculs + métriques), PARA
   const [{ v: v3 }] = await sqlEssai(neuve.url,
     `SELECT "M_FUNC_calcul"('bpm.resultatPeriode', ARRAY['bpm.revenus', 'bpm.charges'], ARRAY[2500, 1800]::numeric[])::text AS v`);
   assert.equal(Number(v3), 710);
+  const [{ n: sansMesure }] = await sqlEssai(neuve.url,
+    `SELECT count(*)::int AS n FROM pg_class WHERE relnamespace = current_schema()::regnamespace AND relkind = 'r' AND reltuples < 0`);
+  assert.equal(sansMesure, 0, 'chaque table rechargée a ses statistiques : les plans sont bons dès l’ouverture du site');
 });
 
 test('B.6 · PostgreSQL pilote le runtime JS : modifier PARAM_* en base change directement le comportement à l’ouverture', async (t) => {

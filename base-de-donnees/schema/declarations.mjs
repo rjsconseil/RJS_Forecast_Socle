@@ -417,13 +417,13 @@ const CORE_COLUMNS = Object.freeze({
 
 /** Index de recherche déclarés (créés une seule fois à l'ouverture / réconciliation, jamais dans findBy).
  * Les index déjà couverts par préfixe gauche d'un index unique métier (`MP_core_projects_envelopeId_uniq`,
- * `MB_budgets_coreProjectId_uniq`, `CL_cycles_link_period_uniq`, `CL_closures_link_period_uniq`) sont omis pour
- * éviter toute redondance ; les FK nullables clairsemées utilisent un index partiel (`WHERE col IS NOT NULL`) afin
+ * `MB_budgets_coreProjectId_uniq`, `CL_cycles_link_period_uniq`, `CL_closures_link_period_uniq`,
+ * `M_envelope_returns_source_uniq`) ou par l'index de chaque table (`<table>_user` : user_id, ord) sont omis pour éviter
+ * toute redondance ; les FK nullables clairsemées utilisent un index partiel (`WHERE col IS NOT NULL`) afin
  * de ne rien écrire dans le B-tree quand le champ est NULL. */
 const CORE_INDEXES = Object.freeze({
   credentials: [
     { field: 'login', type: 'text', unique: true },
-    { field: 'userId', type: 'text', unique: false },
   ],
   ...fusionnerLiens(
     liens({
@@ -435,7 +435,6 @@ const CORE_INDEXES = Object.freeze({
       envelopes: ['targetType', 'funderId'],
       envelopeOverruns: ['envelopeId'],
       envelopeRequests: ['envelopeId'],
-      envelopeReturns: ['envelopeId'],
     }),
     liensPartiels({
       operations: ['taskId', 'recurrenceId', 'costCenterId', 'categoryId'],

@@ -324,7 +324,7 @@ Les 35 procédures : **27 procédures de traitement** (14 `PROC_CL_*`, 4 `PROC_F
 
 - **Partitions par utilisateur** : une requête ne charge que la partition de son utilisateur et la partition système
   (`DataManager.within`, `api/src/socle/data/data-manager.mjs`). Les partitions vivent dans un cache LRU
-  (`SOCLE_PARTITION_CACHE`, 2 000 par défaut) ; chaque partition a une révision (`PARAM_partitions`).
+  (`SOCLE_PARTITION_CACHE`, 64 par défaut) ; chaque partition a une révision (`PARAM_partitions`).
 - **État immuable** : l’état publié n’est jamais modifié en place ; une écriture remplace puis gèle les partitions écrites.
 - **Écritures en série par utilisateur** ; une partition modifiée entre-temps par une autre instance est relue et la
   transaction rejouée (jusqu’à 12 tentatives, y compris sur un interblocage PostgreSQL `40P01`).

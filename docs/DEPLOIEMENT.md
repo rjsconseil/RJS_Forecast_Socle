@@ -28,7 +28,7 @@ contrôle d'origine de l'API fonctionnent sans réglage CORS.
 | Variable | Valeur en ligne | Pourquoi |
 |---|---|---|
 | `SOCLE_AUTH` | `required` | Seul un jeton signé donne un user ; l'en-tête `x-user-id` est ignoré. |
-| `SOCLE_PG_URL` | `postgres://…` | Adresse de la base du site, obligatoire (`SOCLE_PG_POOL` : connexions par serveur, 10 par défaut ; `SOCLE_PARTITION_CACHE` : partitions en cache LRU, 2 000 par défaut). Plusieurs serveurs partagent la même base. |
+| `SOCLE_PG_URL` | `postgres://…` | Adresse de la base du site, obligatoire (`SOCLE_PG_POOL` : connexions par serveur, 10 par défaut ; `SOCLE_PARTITION_CACHE` : profils gardés en mémoire, 64 par défaut, 2,5 à 4 Mo chacun). Plusieurs serveurs partagent la même base. |
 | `SOCLE_PG_URL_ESSAIS` | (poste de travail / CI uniquement) | Base PostgreSQL de test pour les schémas jetables `essai_…` (tests, jeux d'essai, E2E). Jamais celle du site. |
 | `SOCLE_AUTH_SECRET` | 32 caractères au moins, **le même pour tous les serveurs** (`openssl rand -base64 32`) | Signature des jetons. Exigé au démarrage en `required`. Pour une rotation sans déconnexion, renseigner l'ancien secret dans `SOCLE_AUTH_SECRET_PREVIOUS`. |
 | `SOCLE_COOKIE_SECURE` | `1` | Cookie de session envoyé en HTTPS seulement (déduit aussi de `X-Forwarded-Proto: https`). |

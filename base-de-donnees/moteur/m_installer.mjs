@@ -520,6 +520,16 @@ ${metierSql}`);
   }
 }
 
+/**
+ * Statistiques des tables rechargées, pour que PostgreSQL choisisse le bon plan dès l'ouverture du site. Le passage
+ * automatique du serveur ignore une table de moins de 50 lignes modifiées : la plupart des nôtres.
+ */
+async function mesurerLesTables(client) {
+  const { rows } = await client.query(`SELECT string_agg(quote_ident(tablename), ', ') AS tables
+    FROM pg_tables WHERE schemaname = current_schema()`);
+  await client.query(`ANALYZE ${rows[0].tables}`);
+}
+
 async function schemaVide(client) {
   const { rows: [r] } = await client.query(`SELECT count(*)::int AS n FROM pg_class
     WHERE relnamespace = current_schema()::regnamespace AND relkind IN ('r', 'v', 'S', 'p', 'm')`);
@@ -555,6 +565,7 @@ export async function installer(url, { modules, collections, recharger, extensio
     await installerObjets(client, plan.map((t) => t.table), version, { extensionsSql: extModules });
     await client.query('INSERT INTO "M_store" (key, value) VALUES ($1, $2)', [CLE_VERSION, JSON.stringify(version)]);
     await client.query('COMMIT');
+    if (recharge) await mesurerLesTables(client);
     const { rows: [objets] } = await client.query('SELECT count(*)::int AS n FROM "M_objets_sql"');
       return {
         version, tables: plan.length, colonnes: plan.reduce((n, t) => n + t.champs.size, 0),

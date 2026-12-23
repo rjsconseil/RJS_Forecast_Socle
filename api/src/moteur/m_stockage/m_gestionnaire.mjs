@@ -49,8 +49,11 @@ export function avecIdentifiants({ notes = null, rejoue = null }, fn) {
 export const STORE_SCHEMA = 'socle-store/0.6';
 /** Schémas antérieurs acceptés : ils sont migrés explicitement par les migrations déclarées des modules. */
 export const LEGACY_SCHEMAS = ['j1-store/0.2', 'socle-store/0.3', 'socle-store/0.4', 'socle-store/0.5'];
-/** Partitions gardées en mémoire au plus (les moins récemment utilisées quittent le cache). */
-export const DEFAULT_PARTITION_CACHE = Number(process.env.SOCLE_PARTITION_CACHE) || 2000;
+/**
+ * Partitions gardées en mémoire au plus (les moins récemment utilisées quittent le cache). Un profil et ses lots pèsent
+ * 2,5 à 4 Mo (85 à 800 mouvements) : 64 profils tiennent dans 256 Mo. Un profil sorti se relit en 100 à 250 ms.
+ */
+export const DEFAULT_PARTITION_CACHE = 64;
 const MAX_ATTEMPTS = 12;
 const backoff = (attempt) => new Promise((r) => setTimeout(r, Math.random() * Math.min(200, 5 * 2 ** attempt)));
 const DATA_CONTEXT = new AsyncLocalStorage();
@@ -63,6 +66,8 @@ export function emptyState(collections) {
 
 export class DataManager {
   #fullDepth = 0;
+  /** Partitions lues par une requête en cours (nombre de requêtes) : elles restent en mémoire jusqu'à sa fin. */
+  #enUsage = new Map();
 
   /** `url` : adresse de la base PostgreSQL (par défaut `SOCLE_PG_URL`). */
   /** @param {{url?:string, registry?:import("../m_registre.mjs").Registry, cacheSize?:number}} [options] */
@@ -150,9 +155,24 @@ export class DataManager {
     if (this.#fullDepth > 0) return;
     for (const key of this.parts.keys()) {
       if (this.parts.size <= this.cacheSize) return;
-      if (key === SYSTEM_PARTITION || this.queues.has(key)) continue;
+      if (key === SYSTEM_PARTITION || this.queues.has(key) || this.#enUsage.has(key)) continue;
       this.parts.delete(key);
+      // La vue complète retiendrait en mémoire les objets de la partition sortie.
+      this.full = null;
       this.stats.evictions += 1;
+    }
+  }
+
+  /** Exécute `fn` sans que la partition puisse quitter le cache entre sa lecture en base et la fin de la requête. */
+  async #enGardant(key, fn) {
+    this.#enUsage.set(key, (this.#enUsage.get(key) ?? 0) + 1);
+    try {
+      return await fn();
+    } finally {
+      const reste = this.#enUsage.get(key) - 1;
+      if (reste) this.#enUsage.set(key, reste);
+      else this.#enUsage.delete(key);
+      this.#evict();
     }
   }
 
@@ -271,32 +291,34 @@ export class DataManager {
   revisionOf(userId) { return userId ? this.viewOf(userId).revision : this.fullView().revision; }
   inContext() { return DATA_CONTEXT.getStore() !== undefined; }
 
-  async within(userId, fn, { skipRefresh = false, screens = false } = {}) {
-    if (userId) {
-      if (!skipRefresh || !this.parts.has(SYSTEM_PARTITION) || !this.parts.has(userId)) {
-        await this.#refresh([SYSTEM_PARTITION, userId]);
-      }
-      if (this.engine.readScreens && this.lotsDe && this.parts.has(userId)) {
-        await prepareScreens(this.engine, this.viewOf(userId), userId, this.#part(userId).revision, screens ? this.lotsDe(screens) : null);
-      }
-      const modeStrict = process.env.SOCLE_LOTS_STRICT === '1'
-        || (process.env.SOCLE_LOTS_STRICT !== '0'
-          && (Boolean(process.env.NODE_TEST_CONTEXT) || process.argv.some((a) => a.endsWith('.test.mjs'))));
-      const rattrapes = new Set();
-      while (true) {
-        try {
-          return await DATA_CONTEXT.run({ userId }, fn);
-        } catch (err) {
-          const lot = err instanceof DomainError && err.code === 'LOTS_ABSENTS' ? /** @type {{ lecture?: string }} */ (err.details)?.lecture : null;
-          if (modeStrict || !lot || !screens || !this.engine.readScreens || !this.parts.has(userId) || rattrapes.has(lot) || rattrapes.size >= 4) {
-            throw err;
-          }
-          rattrapes.add(lot);
-          logEvent('warn', 'lectures.lot_manquant_rattrape', { screen: screens, lecture: lot, userId });
-          await prepareScreens(this.engine, this.viewOf(userId), userId, this.#part(userId).revision, [lot]);
+  async #withinUser(userId, fn, { skipRefresh, screens }) {
+    if (!skipRefresh || !this.parts.has(SYSTEM_PARTITION) || !this.parts.has(userId)) {
+      await this.#refresh([SYSTEM_PARTITION, userId]);
+    }
+    if (this.engine.readScreens && this.lotsDe && this.parts.has(userId)) {
+      await prepareScreens(this.engine, this.viewOf(userId), userId, this.#part(userId).revision, screens ? this.lotsDe(screens) : null);
+    }
+    const modeStrict = process.env.SOCLE_LOTS_STRICT === '1'
+      || (process.env.SOCLE_LOTS_STRICT !== '0'
+        && (Boolean(process.env.NODE_TEST_CONTEXT) || process.argv.some((a) => a.endsWith('.test.mjs'))));
+    const rattrapes = new Set();
+    while (true) {
+      try {
+        return await DATA_CONTEXT.run({ userId }, fn);
+      } catch (err) {
+        const lot = err instanceof DomainError && err.code === 'LOTS_ABSENTS' ? /** @type {{ lecture?: string }} */ (err.details)?.lecture : null;
+        if (modeStrict || !lot || !screens || !this.engine.readScreens || !this.parts.has(userId) || rattrapes.has(lot) || rattrapes.size >= 4) {
+          throw err;
         }
+        rattrapes.add(lot);
+        logEvent('warn', 'lectures.lot_manquant_rattrape', { screen: screens, lecture: lot, userId });
+        await prepareScreens(this.engine, this.viewOf(userId), userId, this.#part(userId).revision, [lot]);
       }
     }
+  }
+
+  async within(userId, fn, { skipRefresh = false, screens = false } = {}) {
+    if (userId) return this.#enGardant(userId, () => this.#withinUser(userId, fn, { skipRefresh, screens }));
     this.#fullDepth += 1;
     try {
       await this.#refreshAll();
@@ -346,7 +368,17 @@ export class DataManager {
 
   #enqueueAll(run) {
     const previous = Promise.all([this.barrier, ...this.queues.values()]);
-    const next = previous.then(run, run);
+    // Toutes les partitions restent en mémoire le temps de l'écriture.
+    const complet = async () => {
+      this.#fullDepth += 1;
+      try {
+        return await run();
+      } finally {
+        this.#fullDepth -= 1;
+        this.#evict();
+      }
+    };
+    const next = previous.then(complet, complet);
     this.barrier = next.catch(() => {});
     return next;
   }

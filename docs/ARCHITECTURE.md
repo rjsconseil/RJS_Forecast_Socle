@@ -176,7 +176,7 @@ Six principes sont déclarés dans `api/src/socle/principles.mjs` et vérifiés 
 
 ### 7.1 Couche de gestion (`api/src/socle/data/data-manager.mjs`)
 - **Partitionnement par user** : `partitionOf(obj) = obj.userId || ''`. Partition système `''` pour paramètres globaux, réglages et catalogues `AA_*`.
-- **Contexte & cache LRU** : `store.within(userId, fn)` et `store.withinSystem(fn)` (lecture seule de `SYSTEM_PARTITION` sans jamais activer `fullMode` ni charger les partitions utilisateur) via `AsyncLocalStorage`, cache LRU borné (`SOCLE_PARTITION_CACHE`, 2 000 par défaut), brouillons lazy CoW (`lazyDraft`), files sérialisées par partition, rejeu jusqu'à `MAX_ATTEMPTS = 12` sur `PERSISTENCE_CONFLICT`, historique `vocabulaire.textes*` stocké en diff compact (`#compactHistoryDiff`).
+- **Contexte & cache LRU** : `store.within(userId, fn)` et `store.withinSystem(fn)` (lecture seule de `SYSTEM_PARTITION` sans jamais activer `fullMode` ni charger les partitions utilisateur) via `AsyncLocalStorage`, cache LRU borné (`SOCLE_PARTITION_CACHE`, 64 par défaut ; un profil lu par une requête en cours ne sort jamais du cache), brouillons lazy CoW (`lazyDraft`), files sérialisées par partition, rejeu jusqu'à `MAX_ATTEMPTS = 12` sur `PERSISTENCE_CONFLICT`, historique `vocabulaire.textes*` stocké en diff compact (`#compactHistoryDiff`).
 - **Schéma & journal** : `socle-store/0.6`, journal `PARAM_journal` départagé par séquence SQL (`JOURNAL_WINDOW = 2000` en mémoire).
 
 ### 7.2 Tables préfixées par section (`shared/sections.json`, `engines/tables.mjs`)
