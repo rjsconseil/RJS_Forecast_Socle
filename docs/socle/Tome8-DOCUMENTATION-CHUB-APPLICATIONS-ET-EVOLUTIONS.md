@@ -23,7 +23,7 @@ Pour préserver une non-régression totale, les 85 demandes du cœur `BPM` conse
 
 #### 1.2.3 Le paramétrage fixe déclaratif d'inscription en 8 rubriques
 Afin que le paramétrage d'une nouvelle application `N3` soit automatisable sans éditer manuellement une dizaine de fichiers centraux, chaque application déclare une **fiche d'inscription fixe** structurée en 8 rubriques invariantes (résumée en **Annexe A**) :
-1. **Identité et préfixe SQL propre** : `appId`, libellé, porte neutre `/<app>`, et préfixe SQL dédié (ex. `CS_`), évitant le repli actuel dans `SY_*` pour toute table hors des 5 sections `BPM`.
+1. **Identité et préfixe SQL propre** : identifiant, libellé, porte neutre `/<app>`, et préfixe SQL dédié (ex. `CS_`), évitant le repli actuel dans `SY_*` pour toute table hors des 5 sections `BPM`.
 2. **Dépendances socle** : liste explicite des middlewares `N2` (`budget`, `financement`, `patrimoine`, `cycle`, `calendar`…) et du noyau `N1` (`core`) consommés, vérifiée de façon acyclique par `P3` et `P1`.
 3. **Schéma, états et pistons** : déclaration `M_EXT_C_schema`, listes fermées d'états/transitions, diagnostics, et gardes/hooks `M_EXT_{G,H}` éventuels.
 4. **Calculs et lectures SQL** : formules `@formule`, procédures `PROC_<APP>_*` générées par `M_PROC_declarer_procedure` et lots par écran.
@@ -114,7 +114,7 @@ Sur cinq sujets précis, la modélisation actuelle de `BPM` / `Financement` / `P
 - **Architecture proposée** : remplacer `not-defined` par **deux consolidations explicites et complémentaires** dans `PROC_MB_impact` : une **Consolidation trésorerie bancaire** (somme brute à `realizedDate`, tous budgets confondus, directement rapprochable du relevé bancaire) et une **Consolidation comptable cycle** (budget de vie + projets `cycle` à `accountingDate`, strictement égale à `bpm.resultatPeriode`, avec les prélèvements `patrimoine` isolés à part).
 
 ### 3.5 Évolution E — Cadence de cycle multi-fréquences & statut définitif de `MB_charge_categories`
-- **Cadence de cycle (`M7`)** : `frequenceCycle` est aujourd'hui figée à `'monthly'` (`anchorDay 1..28`). Pour qu'une future application `N3` puisse fonctionner à la semaine, à la quinzaine ou au trimestre, il suffira de généraliser `M_FUNC_cycle_bornes` sur une stratégie portée par `M_cycle_links`, tout en conservant le gel irrévocable dès la 1re clôture.
+- **Cadence de cycle (`M7`)** : `frequenceCycle` est aujourd'hui figée à `'monthly'` (`anchorDay 1..28`). Pour qu'une future application `N3` puisse fonctionner à la semaine, à la quinzaine ou au trimestre, il suffira de généraliser `M_FUNC_periode_debut` et `M_FUNC_periode_fin` sur une stratégie portée par `M_cycle_links`, tout en conservant le gel irrévocable dès la 1re clôture.
 - **Catégories de charges (`MB_charge_categories`)** : entièrement câblées en `N2` (`M_EXT_G_CategorieChargeValide`) mais ignorées par `BPM` et absentes de `CHUB`. Deux issues propres sont documentées pour arbitrage ultérieur : soit **décommissionnement propre** pour alléger `N2`, soit **réactivation optionnelle** comme sous-niveau de `TS_Poste` pour les interfaces/applications avancées.
 
 ---
@@ -125,7 +125,7 @@ Sur cinq sujets précis, la modélisation actuelle de `BPM` / `Financement` / `P
 
 | # | Rubrique | Contenu déclaré | Câblage automatique attendu |
 | :-: | --- | --- | --- |
-| 1 | Identité & Préfixe SQL | `appId`, libellé, porte neutre `/<app>`, préfixe SQL propre | Isolation `M_tables`, noms de tables, route coquille |
+| 1 | Identité & Préfixe SQL | identifiant, libellé, porte neutre `/<app>`, préfixe SQL propre | Isolation `M_tables`, noms de tables, route coquille |
 | 2 | Dépendances socle | Middlewares `N2` et noyau `N1` consommés | Contrôle acyclique `P3`, droits `reads` (`P1`) |
 | 3 | Schéma, États & Pistons | `M_EXT_C_schema`, états/transitions, gardes/hooks `M_EXT_{G,H}` | Tables, FK composites `DEFERRABLE`, `CHECK`, triggers `M_versions` |
 | 4 | Calculs & Lectures | `@formule`, `PROC_<APP>_*`, lots par écran | Pré-compilation PL/pgSQL, 2-RTT, graphe `M_FUNC_graphe_sql` |

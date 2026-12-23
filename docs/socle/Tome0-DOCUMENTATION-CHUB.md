@@ -131,7 +131,7 @@ flowchart TB
 À l'issue de la refonte Moteur V2/V3+ (schéma unique `current_schema()`, suppression de l'ancien schéma `outils` et épuration des résidus métier dans le cœur), la répartition des objets SQL suit une règle sans ambiguïté :
 
 - **Préfixe absolu `M_` (Cœur SQL Moteur — triable alphabétiquement en un bloc)** :
-  - **Pilotage & infrastructure moteur** : `M_interfaces`, `M_store`, `M_tables`, `M_colonnes`, `M_partitions`, `M_objet_meta`, `M_journal`, `M_limites`, `M_lectures`, `M_procedures`, `M_traitements`, `M_formules`, `M_reglages`, `M_listes`, `M_etats`, `M_transitions`, `M_diagnostics`, `M_versions`, `M_empreintes`, `M_lancements`, `M_resultats`.
+  - **Pilotage & infrastructure moteur** : `M_interfaces`, `M_store`, `M_tables`, `M_colonnes`, `M_partitions`, `M_objet_meta`, `M_journal`, `M_limites`, `M_lectures`, `M_procedures`, `M_traitements`, `M_formules`, `M_reglages`, `M_listes`, `M_etats`, `M_transitions`, `M_diagnostics`, `M_versions`, `M_empreintes`, `M_lancements`. Les résultats gardés sont dans les tables `<SEC>_res_*` de chaque section.
   - **Organes financiers & temporels génériques du moteur** : `M_envelopes`, `M_envelope_requests`, `M_envelope_overruns`, `M_envelope_returns`, `M_envelope_abandonments` (table détail de `M_envelopes.abandonment`), `M_cycle_links`, `M_cycles`, `M_closures`, `M_closing_decisions`, `M_snapshots`, `M_snapshot_items`, `M_budget_caps`, `M_calendar_preferences`.
   - **Code SQL moteur** : `M_FUNC_*`, `M_PROC_*`, `M_VIEW_*`, `M_TRIG_*`, pistons DAG `M_EXT_{0..2}_*`.
   - **Interdiction absolue** : aucun objet ou variable custom produit/métier ne peut commencer par `M_` ou `m_` (vérifié mécaniquement par `npm run controle:moteur -- --verifier`).
@@ -200,9 +200,9 @@ Toute donnée qui traverse `CHUB` relève exactement d'une des **4 classes norma
   `requestKey`, `expectedRevision`, `expectedRevisions`, `x-interface`, `x-client-id`, `x-request-id`, `x-user-id`, `preview`, `brouillonPortee`. *(Les en-têtes `x-*` sont normalisés en minuscules.)*
 - **Sous-types normés de la Classe 4 (`SOUS_TYPES_PILOTAGE`)** :
   - **`4a` (`IdentiteConcurrence`)** : 25 clés explicites (`id`, `revision`, `partitionRevision`, `userId`, `budgetId`, `parentBudgetId`, `envelopeId`, `coreProjectId`, `cycleLinkId`, `patrimoineId`, `closureId`, `taskId`, `operationId`, `recurrenceId`, `requestId`, `overrunId`, `categoryId`, `costCenterId`, `goalId`, `idCycle`, `objectId`, `lineId`, `funderId`, `requesterId`, `sourceId`) **+ 3 règles dynamiques regex** :
-    - `/^[a-z][A-Za-z0-9]*Id$/` (capte automatiquement `activeId`, `defaultId`, `bpmCompositionId`, `capitalizationId`, `periodId`…)
+    - `/^[a-z][A-Za-z0-9]*Id$/` (capte automatiquement `activeId`, `defaultId`, `bpmCompositionId`, `capitalizationId`, `closureId`…)
     - `/^[a-z][A-Za-z0-9]*Ids$/` (capte automatiquement `taskIds`, `settlementIds`, `sourceOperationIds`…)
-    - `/Revision$/` (capte automatiquement `currentRevision`, `expectedBudgetRevision`, `targetRevision`…)
+    - `/Revision$/` (capte automatiquement `currentRevision`, `expectedBudgetRevision`, `operationRevision`…)
     - *Attention* : la clé brute `ids` (sans préfixe camelCase) et les clés métier `key`, `periodKey` ne matchent pas ces regex → restent en Classe `1` (`vueUtilisateur`).
   - **`4b` (`RoutageSemantique` — 7 clés)** : `target`, `homeTarget`, `sourceLink`, `link`, `query`, `fragment`, `path`.
   - **`4c` (`CapacitesDroits` — 14 clés)** : `droits`, `verrou`, `canClose`, `possible`, `blocking`, `funded`, `fundingSourceLocked`, `abandoned`, `regime`, `guards`, `taskFundingRequired`, `preparation`, `locked`, `editable`.
@@ -356,7 +356,7 @@ sequenceDiagram
    - Sinon → `socle.store.within(ctx.userId, fn, { screens: entry.methode === 'GET' && targetPath, skipRefresh: alreadyRefreshed && entry.methode === 'GET' })` : une lecture via le bus charge **les lots SQL déclarés pour sa route cible** dans `lectures.mjs`, et pas d'autres.
 8. **Exécution dans le fork de textes (`dansLInterface`)** : lit `req.headers['x-interface']` (`mon-projet-de-vie`, ou `null` pour le contenu standard `bpm-astra`) afin que les libellés/messages produits côté serveur utilisent le fork d'interface actif.
 9. **Diffusion temps réel SSE (`GET /api/chub/flux` + `LISTEN/NOTIFY`)** :
-   - Si la demande est une mutation (`effet: 'mutation'`) et que quelque chose a été écrit (`before !== after || sysBefore !== sysAfter || created`), diffuse `event: change` avec `{ revision: after, userId: sysChanged ? null : (ctx.userId ?? result.userId), clientId: cleanClientId(req.headers['x-client-id']), module: entry.cible.module }`.
+   - Si la demande est une mutation (`effet: 'mutation'`) et que quelque chose a été écrit (`before !== after || sysBefore !== sysAfter || created`), diffuse `event: change` avec `{ revision: after, userId: systemChanged ? null : (ctx.userId ?? result.userId), clientId: cleanClientId(req.headers['x-client-id']), module: entry.cible.module }`.
    - Relayé inter-instances via `pg_notify('rjs_changes_<schema>', payload)` (filtré sur `serverId`). En cas de coupure/reconnexion `LISTEN`, émet `{ module: 'resync', resync: true }`.
    - Plafonds SSE : `SOCLE_MAX_SSE_PER_USER` = 10 (éviction FIFO) et `SOCLE_MAX_SSE` = 1000 (`503 TOO_MANY_STREAMS`). Heartbeat `: ok` toutes les 25 s ; événement `ready` portant `{ revision, buildId? }`.
 10. **Statut HTTP & projection (`chubBus.projeter`)** :
@@ -468,7 +468,7 @@ Exécuté dans `npm run check` et `npm run livrer:certifier` (sans ouvrir Postgr
    - Vérifier si `status === 'unavailable'` + `unavailableReason` (`null ≠ 0`, §1.4).
    - Vérifier la période lue (`period` implicite = `firstOpen` en phase `to_close` !).
    - Sur une période close, vérifier `recorded: true` et `comparison[]` (formule modifiée après clôture, contrat C01).
-   - Inspecter le cache SQL : `SELECT * FROM "M_versions" WHERE user_id IN ('*', '<usr_id>');` et `SELECT procedure, empreinte, "calculeLe" FROM "M_empreintes" WHERE user_id = '<usr_id>';`.
+   - Inspecter le cache SQL : `SELECT * FROM "M_versions" WHERE user_id IN ('*', '<usr_id>');` et `SELECT procedure, "empreinteEntrees", "resultatLe", lignes FROM "M_empreintes" WHERE user_id = '<usr_id>';`.
 3. **L'écran ne charge pas la bonne interface sur `/forecast`** :
    - Lancer `SELECT id, code, actif FROM "M_interfaces" ORDER BY id;` et `SELECT key, value, "isDefault" FROM "REG_parameters" WHERE key LIKE 'chub.%';`.
    - Vérifier `curl -fsS http://127.0.0.1:3410/api/chub/interface`.
@@ -556,7 +556,7 @@ Le Domaine 0 gouverne **quelle interface visuelle** (« habitacle ») est branch
   2. Exécute `CALL "M_PROC_activer_interface"($1)` dans la même transaction.
   3. Journalise dans `"REG_settings_journal"` et `"M_journal"`.
   4. Diffuse un événement SSE global (`userId: null`, `module: 'administration'`).
-- **Sortie (`donnees`)** : `{ parameter: { key: 'chub.interfaceActive', value, defaultValue: 1, isDefault: false, revision, updatedAt, ... } }`.
+- **Sortie (`donnees`)** : `{ parameter: { key: 'chub.interfaceActive', value, defaultValue: 1, origin, revision, history[], updatedAt, ... }, written: boolean }`.
 - **Erreurs exactes** :
   - `400 VALIDATION` (`field: 'value'` si non entier ou hors choix ; `field: 'expectedRevision'` si absent ou `< 0`).
   - `401 AUTH_REQUIRED` / `403 FORBIDDEN` (`details: { famille: 'parametres', niveau: 'regler' }`).
@@ -576,7 +576,7 @@ Le Domaine 0 gouverne **quelle interface visuelle** (« habitacle ») est branch
 - **Classe 3 requise** : `expectedRevision` entier **`>= 0`**.
 - **Entrées (Classe 2) & Variations** :
   - *Variation 1 (unique)* : `{}` (aucun champ métier).
-- **Sortie (`donnees`)** : HTTP **`200 OK`** (jamais `201`) · `{ parameter: { key: 'chub.interfaceActive', value: 1, isDefault: true, revision }, written: true | false }`.
+- **Sortie (`donnees`)** : HTTP **`200 OK`** (jamais `201`) · `{ parameter: { key: 'chub.interfaceActive', value: 1, origin, revision, ... }, written: true | false }`.
 - **Piège subtil vérifié dans le code (`administration/index.mjs`)** : si `M_interfaces.actif = true` a été forcé **directement en SQL** sur `id = 2` sans que `REG_parameters` ait jamais été administré (`isDefault === true`), `resetParameter` détecte qu'il n'y a aucune surcharge dans `REG_parameters`, positionne `tx.unchanged = true` et retourne `{ written: false }` **sans appeler `M_PROC_activer_interface(NULL)`** !
 - **Erreurs exactes** : `400 VALIDATION`, `401 AUTH_REQUIRED`, `403 FORBIDDEN`, `409 STALE_VERSION`.
 - **Exemple concret** :
@@ -682,7 +682,7 @@ Lors d'une création normale via `users.createUser`, `initialUserBundle` crée c
   - Refuse toute exécution si `status === 'inconsistent'` (`422 FORBIDDEN_BY_RULE`).
   - Si la composition est déjà `'ready'`, **ne positionne pas `tx.unchanged = true`** : un reçu idempotent est écrit dans `SY_creation_requests` (`201 Created` au 1er appel, `200 OK` + `replayed: true` au rejeu).
   - Si `coreProject` manquait et est recréé ici, `prepareComposition` n'active pas `withoutEnvelope: true`, ce qui déclenche `provisionProjectEnvelope` (une enveloppe technique vide est provisionnée sur la racine recréée).
-- **Sortie (`donnees`)** : `{ replayed: boolean, created: string[], preparation: PreparationView }`.
+- **Sortie (`donnees`)** : `{ replayed: boolean, created: string[], preparation: { status, missing[], duplicates[], linked, ids } (forme de CHUB.COMPOSITION.PREPARATION.LIRE) }`.
 - **Erreurs exactes** : `400 VALIDATION` (`requestKey`, `anchorDay`, dates), `409 IDEMPOTENCY_CONFLICT`, `422 FORBIDDEN_BY_RULE` (`inconsistent`).
 - **Exemple concret** :
 ```json
@@ -698,7 +698,7 @@ Lors d'une création normale via `users.createUser`, `initialUserBundle` crée c
 - **Classe 3** : aucune.
 - **Entrées (Classe 2)** : `{}`.
 - **Sortie (`donnees`)** :
-  - `{ user: { id, label, userType }, cycleState: { closedPeriods: number, frozen: boolean }, principal: { budgetId, coreProjectId, project, patrimoine, cycle, vision, revision }, budgetType, suggestions: Array<{ direction, costCenterRef, label, cadence, amount: null }>, goals: GoalView[], goalTypes: Array<{ value, label, consumes: boolean }>, centers: CostCenter[], note }`.
+  - `{ user: { id, label, userType }, cycleState: { closedPeriods: number, frozen: boolean }, principal: { budgetId, coreProjectId, project, patrimoine, cycle, vision, revision }, budgetType, suggestions: Array<{ direction, costCenterRef, label, cadence, amount: null }>, goals[] (forme de CHUB.OBJECTIFS.LISTER), goalTypes: Array<{ key, label, consumes: boolean }>, centers: CostCenter[], note }`.
   - **Contrat `null ≠ 0`** : chaque élément de `suggestions[]` porte explicitement `amount: null` pour obliger une saisie consciente.
   - **`goalTypes`** : les 6 types d'objectifs (`etudes`, `achat`, `autre` avec `consumes: true` ; `retraite`, `securite`, `transmission` avec `consumes: false`).
 - **Erreurs exactes** : `401 CONTEXT_REQUIRED`, `422 FORBIDDEN_BY_RULE` (composition non prête).
@@ -711,7 +711,7 @@ Lors d'une création normale via `users.createUser`, `initialUserBundle` crée c
 - **Cible Back-Office** : `POST /api/bpm/setup` · Handler : `bpm.setupProject(ctx, body)` · **Exposition** : `bo-bpm`.
 - **Classe 3 requise** : `requestKey` (`8..200` chars) + optionnel `expectedRevisions: Record<entityId, number>` (vérification optimiste multi-entités avant écriture).
 - **Entrées (Classe 2) & Variations** :
-  - *Var. 1 (`mode: 'principal'`)* : `{ mode: 'principal', project?: { name?, description? }, patrimoine?: { openingStock?, openingDate?, objective? }, cycle?: { anchorDay: 1..28 | null, startDate?: 'AAAA-MM-JJ' | null }, customCenters?: Array<{ tempRef?, label, direction: 'charge' | 'income' }>, entries?: Array<EntryCreateOrPatch>, caps?: Record<string, number | null>, vision?: { horizonYears?, annualReturnPct?, inflationPct?, inflationSource?, contribution?, contributionCadence?, savingsTarget?, surplus? }, goals?: Array<{ goalId?, label, type, date, targetToday }> }`.
+  - *Var. 1 (`mode: 'principal'`)* : `{ mode: 'principal', project?: { name?, description? }, patrimoine?: { openingStock?, openingDate?, objective? }, cycle?: { anchorDay: 1..28 | null, startDate?: 'AAAA-MM-JJ' | null }, customCenters?: Array<{ tempRef?, label, direction: 'charge' | 'income' }>, entries?: Array<{ recurrenceId?, expectedRevision?, label, amount, direction, cadence, costCenterRef, firstDate?, endDate?, taskIndex?, ... }>, caps?: Record<string, number | null>, vision?: { horizonYears?, annualReturnPct?, inflationPct?, inflationSource?, contribution?, contributionCadence?, savingsTarget?, surplus? }, goals?: Array<{ goalId?, label, type, date, targetToday }> }`.
   - *Var. 2 (`mode: 'branch'`)* : `{ mode: 'branch', project: { name: string, description? }, tasks: Array<{ title: string, description?, plannedHours? }>, customCenters?, entries?, caps? }`.
     - **Contraintes strictes `mode: 'branch'`** : `project.name` obligatoire, `tasks` tableau non vide obligatoire, et **`tasks[i].projectId !== undefined` est strictement interdit (`400 VALIDATION`)** car le projet parent est créé dans la transaction.
   - *Détail `entries[]`* :
@@ -763,7 +763,7 @@ Le **Cycle** découpe le temps financier en périodes mensuelles contiguës serv
 
 1. **Ancrage mensuel strict (`anchorDay ∈ 1..28` ou `null`)** :
    - Pourquoi **28 maximum** (et jamais 29, 30 ou 31) ? Pour garantir structurellement que **chaque cycle commence exactement le même jour du mois toute l'année, y compris en février**, sans dérive de borne.
-   - Arithmétique des bornes : pour une période de clé `AAAA-MM` et un `anchorDay = d`, `start = make_date(AAAA, MM, d)` et `end = start(mois suivant) - 1 jour` (`endExclusive = start(mois suivant)`). La durée d'un cycle est donc exactement le nombre de jours calendaires du mois de `start` (**28, 29, 30 ou 31 jours**). *(Le rabattement `min(d, joursDuMois)` s'applique uniquement aux échéances récurrentes `m_niemeDate`, jamais aux cycles.)*
+   - Arithmétique des bornes : pour une période de clé `AAAA-MM` et un `anchorDay = d`, `start = make_date(AAAA, MM, d)` et `end = start(mois suivant) - 1 jour` (`endExclusive = start(mois suivant)`). La durée d'un cycle est donc exactement le nombre de jours calendaires du mois de `start` (**28, 29, 30 ou 31 jours**). *(Le rabattement min(d, nombre de jours du mois) s'applique uniquement aux échéances récurrentes `m_niemeDate`, jamais aux cycles.)*
 2. **Identifiant comptable `idCycle` (`MMMAA_NNNNN`)** :
    - Format : 3 lettres mois français en majuscules sans accent (`JAN`, `FEV`, `MAR`, `AVR`, `MAI`, `JUN`, `JUL`, `AOU`, `SEP`, `OCT`, `NOV`, `DEC`) + 2 derniers chiffres de l'année de `start` + `_` + rang 1-based depuis le premier cycle du profil formaté sur 5 chiffres minimum (`00001`, `00002`, …). Exemple : `DEC26_00002`.
    - **Renumerotation vs Gel définitif** : tant qu'aucune clôture n'existe (`M_closures` vide pour la liaison), `CHUB.CYCLE.CONFIGURER` peut changer `anchorDay` ou `startDate` et renuméroter `M_cycles`. **Dès la première clôture enregistrée**, le cycle et tous ses `idCycle` sont **figés définitivement** (`assertCycleChange` → `422 FORBIDDEN_BY_RULE`).
@@ -801,7 +801,7 @@ stateDiagram-v2
 - **Classe 3** : aucune. **Ne requiert pas `requireComposition`** (retourne `phase: 'to_configure'` si profil non configuré).
 - **Entrées (Classe 2)** : `{}`.
 - **Sortie (`donnees`)** :
-  - `{ phase: 'to_configure' | 'running' | 'to_close', configured: boolean, anchorDay: number | null, period: PeriodView | null, current: PeriodView | null, daysLeft: number | null, lock: { enabled: boolean, active: boolean, from: 'AAAA-MM-JJ' | null, periodKey: 'AAAA-MM' | null } }`.
+  - `{ phase: 'to_configure' | 'running' | 'to_close', period: Période | null, current: Période | null, daysLeft: number | null, lock: { enabled: boolean, active: boolean, from: 'AAAA-MM-JJ' | null, periodKey: 'AAAA-MM' | null } }`. Une période porte `{ key, idCycle, label, start, end, status, opened }`.
   - **Détails importants vérifiés** :
     - `period` = `firstOpen` si `phase === 'to_close'`, sinon `current`.
     - `daysLeft` est **inclusif** (le dernier jour du cycle vaut `1`, pas `0`).
@@ -829,7 +829,7 @@ stateDiagram-v2
 - **Classe 3** : aucune (`idempotence: false`, `revision: false` — opération naturellement idempotente par construction).
 - **Entrées (Classe 2)** : `{}`.
 - **Comportement exact** : appelle `ensureCyclePeriods` pour créer dans `M_cycles` toutes les périodes manquantes entre `first` et `current`. Si `opened === 0`, pose `tx.unchanged = true` (**0 écriture SQL, 0 diffusion SSE**). Retourne **toujours HTTP `200 OK`**.
-- **Sortie (`donnees`)** : `{ opened: number, clock: CycleClockView }`.
+- **Sortie (`donnees`)** : `{ opened: number, clock } (forme de CHUB.CYCLE.HORLOGE.LIRE)`.
 - **Erreurs exactes** : `401 CONTEXT_REQUIRED`, `422 FORBIDDEN_BY_RULE` (composition non prête).
 - **Exemple concret** :
 ```json
@@ -863,7 +863,7 @@ stateDiagram-v2
   - *Var. 1 (Défaut)* : `{}` (`limit = 24` dernières périodes, triées de la plus récente à la plus ancienne).
   - *Var. 2 (Paginée)* : `{ before: number, limit?: 1..240 }`, où `before` est l'**indice absolu mensuel** `année * 12 + mois - 1` (exclusif — fourni dans `nextBefore` de la page précédente). `limit` est silencieusement borné dans `[1..240]`.
 - **Quirk vérifié dans le code** : si `before` est une chaîne non numérique (ex. `"2026-12"` au lieu de l'indice entier `24323`), `Number(before)` donne `NaN` et la pagination renvoie silencieusement `{ periods: [], total, nextBefore: null }` sans erreur `400`.
-- **Sortie (`donnees`)** : `{ periods: PeriodView[], total: number, nextBefore: number | null }`.
+- **Sortie (`donnees`)** : `{ periods: Période[], total: number, nextBefore: number | null }`.
 - **Exemple concret** :
 ```json
 { "demande": "CHUB.CYCLE.PERIODES.LISTER", "entree": { "before": 24323, "limit": 12 } }
@@ -875,7 +875,7 @@ stateDiagram-v2
 - **Entrées (Classe 2) & Variations** :
   - *Var. 1 (Date du jour)* : `{}` (`date` défaut = `today()`).
   - *Var. 2 (Date civile précise)* : `{ date: 'AAAA-MM-JJ' }` (validation civile stricte : `'2026-02-29'` → `400 VALIDATION`).
-- **Sortie (`donnees`)** : `{ date: 'AAAA-MM-JJ', configured: boolean, inCycle: boolean, period: PeriodView | null }`.
+- **Sortie (`donnees`)** : `{ date: 'AAAA-MM-JJ', configured: boolean, inCycle: boolean, period: Période | null }`.
 - **Quirks vérifiés aux bornes** :
   - Date **antérieure** au premier cycle (`first`) : `inCycle: false`, `period.idCycle: null`, `period.status: 'ended'`.
   - Date **future** (au-delà du cycle courant) : `inCycle: false`, `period.status: 'future'`, mais `period.idCycle` est **calculé à la volée en JS** (prévision d'identifiant sans écriture dans `M_cycles`).
@@ -906,7 +906,7 @@ Le Domaine 3 rassemble **toutes les vues de synthèse, de décision et de diagno
 1. **Zéro chiffre calculé en dur dans l'interface** : tous les indicateurs financiers passent par le moteur de formules administrables (**38 métriques `bpm.*`** construites sur **25 variables sources**). Une formule éditée dans Réglages › Calculs se propage immédiatement à tous les écrans via `CHUB`.
 2. **Règle « Live-or-Frozen » + Traçabilité des évolutions de formule (Contrat C01)** :
    - Sur un cycle **ouvert** (`open` / `ended`), `figuresFor()` évalue en direct chaque métrique à partir des lots SQL pré-calculés.
-   - Sur un cycle **clos**, `figuresFor()` lit **en priorité la valeur figée** dans `M_snapshots` (`recorded: true`), puis recalcule en silence avec la formule courante ; en cas d'écart de valeur ou de formule, un tableau **`comparison[]`** expose côte à côte `{ key, recordedValue, liveValue, delta, recordedFormula, liveFormula }`.
+   - Sur un cycle **clos**, `figuresFor()` lit **en priorité la valeur figée** dans `M_snapshots` (`recorded: true`), puis recalcule en silence avec la formule courante ; en cas d'écart de valeur ou de formule, un tableau **`comparison[]`** expose côte à côte `{ key, label, recorded, recomputed, recordedFormula, currentFormula, currentParameter }`.
 3. **Propagation stricte de `null ≠ 0` (`status: 'unavailable'`)** : lorsqu'une variable source est inconnue (cycle non configuré, stock d'ouverture absent, objectif patrimonial non posé, division par zéro sur `pourcentage(a, 0)`), la métrique renvoie `{ value: null, status: 'unavailable', unavailableReason }`, jamais `0`.
 
 ### Catalogue complet des 25 variables sources
@@ -1014,7 +1014,7 @@ Le Domaine 3 rassemble **toutes les vues de synthèse, de décision et de diagno
   - *Var. 1 (Période implicite)* : `{}` (`firstOpen` en phase `to_close`, sinon `current`).
   - *Var. 2 (Période ciblée)* : `{ period: 'AAAA-MM' }`.
 - **Sortie (`donnees`)** :
-  - `{ composition, cycle, period, periods, closure, sections (paramètre bpm.tableauDeBord : 3 sections / 17 métriques par défaut : periode 6, initial 6, patrimoine 5), figures (map des métriques évaluées), comparison[], operations[] (triées par coalesce(realizedDate, date) DESC — inclut les opérations annulées !), projects[], patrimoine (valeurs en euros) }`.
+  - `{ user, composition, cycle, period, closure, sections (paramètre bpm.tableauDeBord : 3 sections / 17 métriques par défaut : periode 6, initial 6, patrimoine 5), figures (map des métriques évaluées), comparison[], operations[] (triées par coalesce(realizedDate, date) DESC — inclut les opérations annulées !), lifeProjects[], patrimoine (valeurs en euros), closing }`. Les périodes sont dans `cycle.periods`.
 - **Erreurs exactes** : `404 NOT_FOUND` (`period` hors cycle), `422 FORBIDDEN_BY_RULE` (composition non prête).
 - **Exemple concret** :
 ```json
@@ -1038,7 +1038,7 @@ Le Domaine 3 rassemble **toutes les vues de synthèse, de décision et de diagno
 - **Entrées (Classe 2) & Variations** :
   - *Var. 1 (Période implicite)* : `{ key: 'bpm.soldeAttendu' }` (`:key` obligatoire).
   - *Var. 2 (Période ciblée)* : `{ key: 'bpm.resultatPeriode', period: '2026-11' }`.
-- **Sortie (`donnees`)** : `{ key, label, unit, decimals, group, value, status: 'ok' | 'unavailable', unavailableReason, recorded: boolean, formula, formulaRevision, explanation, inputs: Array<{ name, label, value, sources[], note }>, comparison }`.
+- **Sortie (`donnees`)** : `{ key, label, description, unit, decimals, module, value, status: 'ok' | 'unavailable', unavailableReason, period, formula, parameter: { key, origin, isDefault, revision, updatedAt }, explanation, inputs: Array<{ name, label, value, status, sources[] }>, comparison }`. `inputs[]` se déplie : une entrée elle-même calculée porte sa formule et ses propres `inputs`.
 - **Anomalie technique connue (à connaître en diagnostic)** : les quatre métriques projets (`bpm.enveloppes`, `bpm.partsAccordees`, `bpm.aRepartir`, `bpm.regleEnveloppes`) résolvent `projects.overview()`, qui lit les lots `projects` et `overruns`. Or `lectures.mjs` n'inclut pas ces 2 lots dans la liste de `/api/bpm/figures` : sur une partition froide, `guarded()` capture `LOTS_ABSENTS` et retourne `{ value: null, status: 'unavailable', unavailableReason: 'Projets illisibles : ...' }` alors que le même chiffre vaut une valeur réelle sur `/api/bpm/dashboard` !
 - **Erreurs exactes** : `400 VALIDATION` (`key` manquant), `404 NOT_FOUND` (métrique inconnue ou période hors cycle).
 - **Exemple concret** :
@@ -1055,7 +1055,7 @@ Le Domaine 3 rassemble **toutes les vues de synthèse, de décision et de diagno
   - Construit les **6 volets de santé (`sante`)** : `cycle` (13 règles), `indispensables` (8 règles), `courantes` (7 règles), `projets` (5 règles), `resultats` (7 règles), `patrimoine` (6 règles).
   - Calcule le **parcours 5 étapes (`parcoursOf`)** avec priorité stricte de l'étape `prochaine` : `cloturer > preparer > vivre > projets > patrimoine` (défaut `'vivre'`). Utilise les seuils `seuil.parcours.clotureProche = 3` jours et `seuil.epargne.atteinte = 100 %`.
   - Liste les échéances imminentes `dueSoon` sur la fenêtre `[openFrom, now + 7 jours]`.
-- **Sortie (`donnees`)** : `{ context, period, parcours, figures, sante: { cycle, indispensables, courantes, projets, resultats, patrimoine }, chargesParNature, dueSoon[], projectsSummary, resultsHistory[], patrimoine, closing }`.
+- **Sortie (`donnees`)** : `{ context, lifeProject, cycle, essentials, natures: { indispensable, courante }, projects, results, patrimoine, budgetType, dueSoon: { from, to, lines[], lateCount }, directives, pilot: { counts, volets[] }, parcours: { etapes[], prochaine } }`. `cycle`, `projects`, `results` et `patrimoine` portent chacun leur santé (`health`, `healthLabel`, `alert`).
 - **Erreurs exactes** : `404 NOT_FOUND`, `422 FORBIDDEN_BY_RULE`.
 - **Exemple concret** :
 ```json
@@ -1071,7 +1071,7 @@ Le Domaine 3 rassemble **toutes les vues de synthèse, de décision et de diagno
   - **15 signaux répartis en 3 sections** : `projet-de-vie` (6 signaux), `gestion-de-projet` (6 signaux), `patrimoine` (3 signaux).
   - **`forecast`** : horizon court terme `horizonPrevisions = 30 j`, horizon objectifs `horizonObjectifs = 365 j`.
   - **`trends`** : jusqu'à 36 bilans + tendance glissante `M_FUNC_tendance_glissante` (compare les 3 derniers cycles clos ayant des flux aux 3 précédents).
-- **Sortie (`donnees`)** : `{ context, weather: 'soleil' | 'eclaircies' | 'nuages' | 'orage', alertCount, watchCount, sections: { 'projet-de-vie', 'gestion-de-projet', patrimoine }, forecast, trends }`.
+- **Sortie (`donnees`)** : `{ context, overall: { key: 'soleil' | 'eclaircies' | 'nuages' | 'orage', label, headline, worst, counts: { ok, watch, alert, unknown } }, sections: Array<{ key, label, weather, signals[], projects[] }>, forecast: { from, to, items[], horizons[], goals[], lateCount }, trends: { rows[], direction, tally, totals }, legend }`.
 - **Exemple concret** :
 ```json
 { "demande": "CHUB.PILOTAGE.METEO.LIRE", "entree": {} }
@@ -1086,8 +1086,8 @@ Le Domaine 3 rassemble **toutes les vues de synthèse, de décision et de diagno
   2. `provisions` : somme des provisions mensuelles des objectifs datés futurs.
   3. `cap` : reste cumulé sur les postes plafonnés.
   4. `available` : `expectedCents - savings - provisions`.
-  5. `weekly` : `Math.floor(available / weeksRemaining)`.
-- **Sortie (`donnees`)** : `{ context, items: { savings, provisions, cap, available, weekly }, surplusProgress }`.
+  5. `weekly` : `Math.floor(available / semaines restantes)`.
+- **Sortie (`donnees`)** : `{ context, items: Array<{ key: 'savings' | 'provisions' | 'cap' | 'available' | 'weekly', label, valueCents: number | null, computable: boolean, reason, assumptions[] }>, surplus (plan de l'objectif d'excédent, ou null) }`.
 - **Exemple concret** :
 ```json
 { "demande": "CHUB.PILOTAGE.DIRECTIVES.LIRE", "entree": { "period": "2026-12" } }
@@ -1100,7 +1100,7 @@ Le Domaine 3 rassemble **toutes les vues de synthèse, de décision et de diagno
   - *Var. 1 (Défaut)* : `{}` (`horizon = 3` cycles).
   - *Var. 2 (Horizon personnalisé)* : `{ horizon: 1..12 }` (borné à `1..12`).
 - **Mécanique exacte** : chaîne `waitingCents` de tous les cycles passés non clos puis simule `horizon` cycles à venir. Sur l'indice `0` de `wealth`, intègre les opérations en retard des projets financés sur patrimoine (`<= p.end`).
-- **Sortie (`donnees`)** : `{ context, horizon, stockCents, waitingCents, periods: Array<{ key, start, end, receivedCents, spentCents, expectedCents, patrimoineEndCents, ... }>, wealth, reason }`.
+- **Sortie (`donnees`)** : `{ context, stockCents, waitingCents, waiting: Array<{ period, resultCents }>, cycles: Array<{ period, lifeIncomeCents, lifeChargeCents, projectIncomeCents, projectChargeCents, wealthIncomeCents, wealthChargeCents, expectedCents, stockBeforeCents, stockAfterCents, projects[] }>, pending[] (lignes en attente d'enveloppe ou de règlement), reason }`.
 - **Exemple concret** :
 ```json
 { "demande": "CHUB.PILOTAGE.PERSPECTIVE_TRESORERIE.LIRE", "entree": { "horizon": 6 } }
@@ -1110,7 +1110,7 @@ Le Domaine 3 rassemble **toutes les vues de synthèse, de décision et de diagno
 - **Cible Back-Office** : `GET /api/bpm/impact` · Handler : `bpm.reads.impact(ctx, { period })` · **Exposition** : `bo-bpm`.
 - **Classe 3** : aucune · **Lots SQL** : 5 lots (`PROC_MB_impact` basé sur la date bancaire `realizedDate`).
 - **Entrées (Classe 2) & Variations** : `{}` ou `{ period: 'AAAA-MM' }`. **Exige un cycle actif (`422 FORBIDDEN_BY_RULE` sinon).**
-- **Sortie (`donnees`)** : `{ context, budgets: Array<{ id, name, role, receivedCents, spentCents, netCents, remainingIncomeCents, remainingChargeCents, expectedCents }>, consolidated: { status: 'not-defined' } }` *(la consolidation brute entre budget vie et budgets projets est volontairement `not-defined` car les projets sur cycle sont déjà reflétés via `accountingDate`, évitant tout double comptage)*.
+- **Sortie (`donnees`)** : `{ context, rows: Array<{ budgetId, name, role, receivedCents, spentCents, netCents, toReceiveCents, toPayCents, expectedNetCents }>, consolidated: { status: 'not-defined', reason } }` *(la consolidation brute entre budget vie et budgets projets est volontairement `not-defined` car les projets sur cycle sont déjà reflétés via `accountingDate`, évitant tout double comptage)*.
 - **Exemple concret** :
 ```json
 { "demande": "CHUB.PILOTAGE.IMPACT_BUDGETS.LIRE", "entree": { "period": "2026-12" } }
@@ -1162,7 +1162,7 @@ Le Domaine 4 assure **toute la lecture, l'exploration, le filtrage et la simulat
 - **Tables SQL** : `"MQ_operations"`, `"MB_recurrences"`, `"MB_budgets"`, `"MB_cost_centers"`, `"MP_core_projects"`, `"MP_tasks"`, `"M_envelopes"`, `"FN_envelope_rules"`, `"M_cycles"`, `"M_closures"`, `"M_snapshots"`.
 - **Procédures SQL dédiées** :
   - `PROC_MB_lot` (calcul `monthly` des moyennes mensuelles `round(amount * (12 | 52 | 1) / 12)` par récurrence).
-  - `PROC_MB_echeances` (matérialisation virtuelle des occurrences de récurrences via `m_niemeDate`), `PROC_MB_sommes_periodes`, `PROC_MB_perspectives`.
+  - `PROC_MB_echeances_attendues` (matérialisation virtuelle des occurrences de récurrences via `m_niemeDate`), `PROC_MB_sommes_periodes`, `PROC_MB_perspectives`.
   - `PROC_MP_reglements_cycles` (`15-reglements-cycles.sql`) pour la matrice multi-cycles des projets.
 - **Simulation pure** : `CHUB.MOUVEMENTS.APERCU.SIMULER` utilise `om.simulate('previewEntry')` qui clone le brouillon en mémoire, construit l'opération/récurrence sans toucher PostgreSQL, réévalue les métriques et jette le brouillon (0 écriture, 0 verrou, 0 SSE).
 
@@ -1179,7 +1179,7 @@ Le Domaine 4 assure **toute la lecture, l'exploration, le filtrage et la simulat
     - `center: '__none__'` cible les lignes dont le poste est absent ou retiré/inconnu.
     - `q` recherche insensible à la casse sur `label`, `note`, `costCenterLabel`, `project.name` et `taskTitle`.
   - *Regroupement* : `{ groupBy: 'center' | 'project' | 'nature' | 'famille' | 'date' | 'none' }`.
-- **Sortie (`donnees`)** : `{ context, window, scope, dateBasis, filters, groupBy, lines[], groups[], totals (totauxDuRegistre hors traces), caps (inclus UNIQUEMENT quand (scope === 'principal' || scope === 'life-with-projects') && win.kind === 'period' !), paymentTrace[], announcementTrace[] }`.
+- **Sortie (`donnees`)** : `{ context (porte scope), window, dateBasis, selection, filters (porte groupBy), lines[], groups[], totals (totauxDuRegistre hors traces), caps (inclus UNIQUEMENT quand (scope === 'principal' || scope === 'life-with-projects') && win.kind === 'period' !), paymentTrace[], announcementTrace[] }`.
 - **Erreurs exactes** : `400 VALIDATION` (`to < from`, date invalide, valeur d'enum inconnue), `404 NOT_FOUND` (`period` ou `budgetId` inconnu), `422 FORBIDDEN_BY_RULE` (sans cycle hors `life-with-projects`).
 - **Exemple concret** :
 ```json
@@ -1202,7 +1202,7 @@ Le Domaine 4 assure **toute la lecture, l'exploration, le filtrage et la simulat
   - *Var. 1 (Opération matérialisée)* : `{ id: 'op_01J...', period?: 'AAAA-MM' }`.
   - *Var. 2 (Occurrence virtuelle de récurrence)* : `{ id: 'rec_01J...@2026-12-05', period?: 'AAAA-MM' }`.
 - **Sortie (`donnees`)** :
-  - `{ context, line, definition (RecurrenceView | null), settlements[], skipped: Array<{ id, occurrenceDate, revision, cancelReason }> (contient le `revision` indispensable pour `CHUB.RECURRENCE.RETABLIR_ECHEANCE` !), ids, project: { ..., inclusion: 'income' | 'unfunded' | 'pending' | 'included' | 'before-allocation' } | null, timing: { plannedPeriod, realizedPeriod, accountingPeriod }, actions: { canSettle, canCancelSettlement, canEdit, canCancelEntry, canSkipOccurrence, canDeleteDefinition, editReason, settlementPolicy } }`.
+  - `{ context, line, definition (RecurrenceView | null), settlements[], skipped: Array<{ recurrenceId, operationId, occurrenceDate, plannedCents, reason, revision }> (contient le `revision` indispensable pour `CHUB.RECURRENCE.RETABLIR_ECHEANCE` !), ids, project: { ..., inclusion: 'income' | 'unfunded' | 'pending' | 'included' | 'before-allocation' } | null, timing: { plannedPeriod, realizedPeriod, accountingPeriod }, actions: { canSettle, canCancelSettlement, canEdit, canCancelEntry, canSkipOccurrence, canDeleteDefinition, editReason, settlementPolicy } }`.
 - **Projection Flux CHUB** : `actions` et `editReason`/`settlementPolicy` vont en Classe **`4c`**, les identifiants/révisions en **`4a`**.
 - **Erreurs exactes** : `400 VALIDATION` (`id` absent), `404 NOT_FOUND` (opération/récurrence inconnue ou hors partition).
 - **Exemple concret** :
@@ -1235,7 +1235,7 @@ Le Domaine 4 assure **toute la lecture, l'exploration, le filtrage et la simulat
 - **Classe 3** : aucune.
 - **Entrées (Classe 2)** : `{}`.
 - **Logique exacte** : retourne uniquement les récurrences actives **non expirées (`endDate === null || endDate >= today()`)** du budget de vie, enrichies de `monthlyAverageCents` (`Math.round(amountCents * (12 | 52 | 1) / 12)`) et de `settledInCycle[]` (liste des échéances déjà réglées dans le cycle courant — utile pour proposer `alsoSettled` lors d'une modification). Les totaux `averageIncomeCents`, `averageChargeCents`, `averageNetCents` proviennent des métriques administrées `bpm.entreesType`, `bpm.chargesType`, `bpm.soldeType`.
-- **Sortie (`donnees`)** : `{ context, recurrences[], averageIncomeCents, averageChargeCents, averageNetCents, empty: boolean }`.
+- **Sortie (`donnees`)** : `{ context, label, lines[], averageIncomeCents, averageChargeCents, averageNetCents, empty: boolean }`.
 - **Exemple concret** :
 ```json
 { "demande": "CHUB.BUDGET.TYPE.LIRE", "entree": {} }
@@ -1277,7 +1277,7 @@ Le Domaine 4 assure **toute la lecture, l'exploration, le filtrage et la simulat
 - **Cible Back-Office** : `GET /api/bpm/history` · Handler : `bpm.reads.history(ctx, q)` · **Exposition** : `mpv+astra`.
 - **Classe 3** : aucune.
 - **Entrées (Classe 2) & Variations** : `{ before?: number, limit?: 1..120, future?: 0..24 }` (défauts : `limit = 6`, `future = 0`).
-- **Sortie (`donnees`)** : `{ context, rows: Array<{ periodKey, idCycle, recorded, receivedCents, spentCents, netCents, expectedCents (null si période close !), patrimoineCents, patrimoineKind, capitalizedCents, closureId }>, total, nextBefore, futureRows? }`.
+- **Sortie (`donnees`)** : `{ context, rows: Array<{ periodKey, index, label, start, end, status, recorded, receivedCents, spentCents, netCents, expectedCents (null si période close !), patrimoineCents, patrimoineKind, capitalizedCents, closureId }>, total, nextBefore, futureRows? }`.
 - **Exemple concret** :
 ```json
 { "demande": "CHUB.MOUVEMENTS.HISTORIQUE.LIRE", "entree": { "limit": 12, "future": 3 } }
@@ -1331,7 +1331,7 @@ Le Domaine 5 porte **toutes les mutations de trésorerie** (dépenses et revenus
 2. **Invariants de dates (Contrat C03)** :
    - Pour toute opération : `realizedDate <= today()` (**`422 FUTURE_REALIZATION`**).
    - Pour une opération de projet : **`realizedDate <= accountingDate <= today()`**.
-   - **Verrou de clôture (`operationGuard` / `M_EXT_G_verifierEcriture`)** : aucune écriture ne peut toucher une période close (`409 PERIOD_CLOSED`), ni créer une prévision dans un cycle terminé en cours de clôture (`409 CYCLE_IN_CLOSING`), ni dater dans un cycle ultérieur tant que le verrou `bpm.verrouCycleSuivant` est actif (`409 CYCLE_AWAITING_CLOSURE`).
+   - **Verrou de clôture (`operationGuard`)** : aucune écriture ne peut toucher une période close (`409 PERIOD_CLOSED`), ni créer une prévision dans un cycle terminé en cours de clôture (`409 CYCLE_IN_CLOSING`), ni dater dans un cycle ultérieur tant que le verrou `bpm.verrouCycleSuivant` est actif (`409 CYCLE_AWAITING_CLOSURE`).
    - **Subtilité projets** : `operationGuard` contrôle la date d'imputation **`accountingDate`** (et non la date bancaire `realizedDate`). Un paiement bancaire effectué durant un cycle déjà clos mais imputé à un cycle ouvert passe donc valablement !
 3. **Rattachement tâche (`taskId`)** :
    - Sur le **budget de vie (`role = 'life'`)** : `taskId` est **strictement interdit** (`422 INCOMPATIBLE_REFERENCE`).
@@ -1464,7 +1464,7 @@ stateDiagram-v2
   - *Var. 2 (Avec répercussion sur règlements d'une fenêtre)* : `{ id, ..., alsoSettled: { from: 'AAAA-MM-JJ', to: 'AAAA-MM-JJ' } }` *(objet fenêtre, pas un booléen en API directe !)*.
   - *Var. 3 (Arrêt avec suppression des règlements d'une fenêtre)* : `{ id, endDate, removeIn: { from: 'AAAA-MM-JJ', to: 'AAAA-MM-JJ' } }`.
 - **Piège code critique (`recurrence-commands.mjs`)** : le back-office teste **`'cadence' in input || 'firstDate' in input`** (test de **présence de clé**, et NON comparaison de valeur !) dès qu'au moins une opération liée existe (`settlements.length > 0`, **y compris des échéances écartées/annulées** !). Renvoyer `cadence` ou `firstDate` inchangés dans un formulaire complet provoque donc `422 FORBIDDEN_BY_RULE` ! L'interface ne doit inclure `cadence` et `firstDate` dans le payload que lorsqu'ils changent effectivement et qu'aucune opération liée n'existe.
-- **Sortie (`donnees`)** : `{ recurrence, scope, updatedSettlements[], removedSettlements[], capAlerts[] }`.
+- **Sortie (`donnees`)** : `{ recurrence, scope: { appliesTo, settledUntouched, settledUpdated[] }, capAlerts[] }`. `settledUpdated` liste les règlements corrigés à la demande (`alsoSettled`).
 - **Exemple concret** :
 ```json
 {
@@ -1535,7 +1535,7 @@ stateDiagram-v2
   - *Var. 1 (Sans suppression de règlements)* : `{ id, reason? }`.
   - *Var. 2 (Avec annulation des règlements d'une fenêtre ouverte)* : `{ id, reason?, removeIn: { from: 'AAAA-MM-JJ', to: 'AAAA-MM-JJ' } }`.
 - **Effets de bord** : pose `cancelledAt = today()`, annule toutes les opérations matérialisées ouvertes dans `removeIn` (et toutes les opérations `planned` futures) avec `cancelReason: 'Définition supprimée'`.
-- **Sortie (`donnees`)** : `{ recurrence, removedSettlements[] }`.
+- **Sortie (`donnees`)** : `{ recurrence }` (avec `cancelledAt` et `cancelReason`).
 - **Exemple concret** :
 ```json
 {
@@ -1579,7 +1579,7 @@ Les **postes budgétaires** catégorisent chaque dépense et chaque revenu (`std
 
 - **Tables SQL** : `"MB_cost_centers"`, `"M_budget_caps"`, `"M_snapshot_items"` (`kind = 'cap'`), `"MB_budgets"` (porte le `revision` de verrou optimiste pour `CHUB.PLAFONDS.DEFINIR` !).
 - **Procédures SQL** :
-  - `M_EXT_2_plafonds(p_user, p_budget, p_closure)` : piston niveau 2 renvoyant le jeu exact de plafonds (live ou figés à la clôture).
+  - `M_EXT_2_plafonds(p_profil, p_conteneur_id, p_snapshot_id)` : piston niveau 2 renvoyant le jeu exact de plafonds (live ou figés à la clôture).
   - `PROC_MB_postes` & `PROC_MB_postes_totaux` (`16-postes.sql`) : calculent par poste `paidCents`, `remainingCents`, `engagedCents`, `capCents`, `headroomCents`, `overCents`, `sharePct`.
 - **Simulation pure** : `CHUB.PLAFONDS.APERCU.SIMULER` exécute `om.simulate` (0 écriture, 0 SSE).
 
@@ -1589,7 +1589,7 @@ Les **postes budgétaires** catégorisent chaque dépense et chaque revenu (`std
 - **Cible Back-Office** : `GET /api/bpm/cost-centers` · Handler : `budget.costCenters(ctx)` · **Exposition** : `mpv+astra`.
 - **Classe 3** : aucune.
 - **Entrées (Classe 2)** : `{}`.
-- **Sortie (`donnees`)** : `{ costCenters: Array<{ ref: 'std:...' | 'cc_...', label, direction: 'charge' | 'income', standard: boolean, essential?: boolean }> }` (fusion des postes standard adaptés au `userType` et des `MB_cost_centers` du profil).
+- **Sortie (`donnees`)** : `Array<{ ref: 'std:...' | 'cc_...', id, key, label, direction: 'charge' | 'income', directionLabel, standard: boolean }>` (fusion des postes standard adaptés au `userType` et des `MB_cost_centers` du profil).
 - **Exemple concret** :
 ```json
 { "demande": "CHUB.POSTES.CATALOGUE.LIRE", "entree": {} }
@@ -1617,7 +1617,7 @@ Les **postes budgétaires** catégorisent chaque dépense et chaque revenu (`std
 - **Classe 3** : aucune · **Exige un cycle actif (`422 FORBIDDEN_BY_RULE` sinon)**.
 - **Entrées (Classe 2) & Variations** :
   - `{ period?: 'AAAA-MM', direction?: 'charge' | 'income' (défaut 'charge'), all?: true | 'true' (inclut les postes à 0 €) }`.
-- **Sortie (`donnees`)** : `{ context, direction, basis: { kind: 'received' | 'spent', label, baseCents, receivedCents, spentCents, restCents (>0 sinon null), restSharePct }, rows: Array<{ ref, label, paidCents, remainingCents, engagedCents, capCents, headroomCents, overCents, sharePct, lineCount }> }`.
+- **Sortie (`donnees`)** : `{ context, direction, basis: { kind: 'received' | 'spent', label, baseCents, receivedCents, spentCents, restCents (positif, sinon null), restSharePct }, rows: Array<{ ref, key, label, standard, paidCents, remainingCents, capCents, marginCents, sharePct }> }`.
 - **Exemple concret** :
 ```json
 { "demande": "CHUB.POSTES.SYNTHESE.LIRE", "entree": { "period": "2026-12", "direction": "charge", "all": true } }
@@ -1746,7 +1746,7 @@ La **Clôture de cycle** est la charnière comptable irréversible entre le flux
 - **Cible Back-Office** : `GET /api/bpm/closing` · Handler : `bpm.closingJourney(ctx)` · **Exposition** : `mpv+astra`.
 - **Classe 3** : aucune.
 - **Entrées (Classe 2)** : `{}`.
-- **Sortie (`donnees`)** : `{ phase, period, percent (0..100), closingMode, counts, criteria (4 groupes), points[], targets[] (jusqu'à 24 cycles cibles), canClose: boolean, impacts, actions[] (reconstituées depuis M_journal), checks: { blocking[], warnings[], info[], ok }, lastClosure }`.
+- **Sortie (`donnees`)** : `{ context, phase, cycleLinkId, cycleRevision, period, next, opensOn, days, backlog, percent (0..100), done, total, counts, criteria (4 groupes), points[], targets[] (jusqu'à 24 cycles cibles), remaining[], canClose: boolean, netCents, lock, closingMode, closing, impacts, actions: { entries, total, categories[], ... } (reconstituées depuis M_journal), checks: { items[], blocking[], ok, warn, fail, later, total }, lastClosure }`.
 - **Exemple concret** :
 ```json
 { "demande": "CHUB.CLOTURE.PARCOURS.LIRE", "entree": {} }
@@ -1756,7 +1756,7 @@ La **Clôture de cycle** est la charnière comptable irréversible entre le flux
 - **Cible Back-Office** : `GET /api/bpm/closing/brief` · Handler : `bpm.closingBrief(ctx)` · **Exposition** : `mpv+astra` (bandeau global de navigation).
 - **Classe 3** : aucune.
 - **Entrées (Classe 2)** : `{}`.
-- **Sortie (`donnees`)** : version légère (`full: false`) contenant `{ phase, period, percent, closingMode, counts, canClose, points }` — **sans `actions`, `checks` ni `impacts`**.
+- **Sortie (`donnees`)** : version légère (`full: false`) : `{ phase, period, next, opensOn, percent, closingMode, counts, points: Array<{ id, group, label, state }> }` — **sans `canClose`, `actions`, `checks` ni `impacts`**.
 - **Exemple concret** :
 ```json
 { "demande": "CHUB.CLOTURE.RESUME_CADRE.LIRE", "entree": {} }
@@ -1769,7 +1769,7 @@ La **Clôture de cycle** est la charnière comptable irréversible entre le flux
   - *Var. 1 (Reporter un point vers un cycle cible)* : `{ periodKey: 'AAAA-MM', defer: { pointId: string, toPeriodKey: 'AAAA-MM' } }`.
   - *Var. 2 (Annuler un report)* : `{ periodKey: 'AAAA-MM', defer: { pointId: string, toPeriodKey: null } }`.
   - *Var. 3 (Forme héritée report au cycle suivant)* : `{ periodKey: 'AAAA-MM', carry: { lineId: string, value?: boolean } }`.
-- **Sortie (`donnees`)** : HTTP `200 OK` · objet `ClosingJourney` complet actualisé.
+- **Sortie (`donnees`)** : HTTP `200 OK` · la même réponse que `CHUB.CLOTURE.PARCOURS.LIRE` (§ 10.3.1), relue après la décision.
 - **Erreurs exactes** :
   - `400 VALIDATION` (cible hors `targets[]`, ou tentative de reporter une décision `overrun`/`request` au-delà de `targets[0]`).
   - `404 NOT_FOUND` (`pointId` inconnu).
@@ -1806,7 +1806,7 @@ La **Clôture de cycle** est la charnière comptable irréversible entre le flux
 - **Classe 3** : aucune.
 - **Entrées (Classe 2)** : `{ period: 'AAAA-MM' }` (ou `{}` pour la première période ouverte ; `period` hors cycle → `404 NOT_FOUND`).
 - **Différence subtile vérifiée avec le bilan** : `preview.stockAfter = stockBefore + resultCents / 100` — **ne soustrait PAS `withdrawnCents` (prélèvements patrimoine des projets)**, contrairement à `bilan.patrimoine.stockAfterCents` !
-- **Sortie (`donnees`)** : `{ period, closable, reason, resultCents, stockBefore, stockAfter, ... }`.
+- **Sortie (`donnees`)** : `{ periodKey, periodLabel, resultCents, result, stockBefore, stockAfter, capitalizationDate, conditions[], formula, explanation, parameter }`. Savoir si la clôture est possible se lit dans `CHUB.CLOTURE.PARCOURS.LIRE` (`closing.possible`, `closing.reason`, `canClose`).
 - **Exemple concret** :
 ```json
 { "demande": "CHUB.CLOTURE.APERCU.LIRE", "entree": { "period": "2026-11" } }
@@ -1841,7 +1841,7 @@ La **Clôture de cycle** est la charnière comptable irréversible entre le flux
 - **Cible Back-Office** : `GET /api/bpm/bilans` · Handler : `bpm.bilans.list(ctx)` · **Exposition** : `mpv+astra`.
 - **Classe 3** : aucune.
 - **Entrées (Classe 2)** : `{}`.
-- **Sortie (`donnees`)** : `{ context, periods[] (max 36 périodes non futures, chacune avec source: 'enregistré' | 'recalculé' | 'provisoire'), totals (PROC_CL_bilans_totaux), projects (PROC_CL_bilans_registre) }`.
+- **Sortie (`donnees`)** : `{ context, bilans[] (max 36 périodes non futures, chacune avec source: 'enregistré' | 'recalculé' | 'provisoire'), totals (PROC_CL_bilans_totaux), projects (PROC_CL_bilans_registre) }`.
 - **Exemple concret** :
 ```json
 { "demande": "CHUB.BILANS.LISTER", "entree": {} }
@@ -1853,7 +1853,7 @@ La **Clôture de cycle** est la charnière comptable irréversible entre le flux
 - **Entrées (Classe 2) & Variations** :
   - *Var. 1 (Période nommée)* : `{ periodKey: '2026-11' }`.
   - *Var. 2 (Mot-clé courant)* : **`{ periodKey: 'current' }`** (résolu automatiquement vers la période active !).
-- **Sortie (`donnees`)** : `{ context, period, source: 'enregistré' | 'recalculé' | 'provisoire', figures, chargesParNature, topCenters[], overruns[], projects[], patrimoine: { stockBeforeCents, resultCents, withdrawnCents, stockAfterCents }, highlights[] (jusqu'à 12 types de faits marquants : records comparés dès >= 2 autres cycles clos, franchissements de jalons 25/50/75/100 % de l'objectif) }`.
+- **Sortie (`donnees`)** : `{ context, bilan: { period, source: 'enregistré' | 'recalculé' | 'provisoire', status, closureId, flows: { receivedCents, spentCents, resultCents, ... }, natures[], centers[], caps: { over[], overCents, overCount }, projects[], projectCenters[], decisions, deadlines, biggest, patrimoine: { stockBeforeCents, capitalizedCents, withdrawnCents, stockAfterCents, ... }, highlights[] } }`. `highlights` connaît jusqu'à 12 types de faits marquants : records comparés dès deux autres cycles clos, paliers de 25, 50, 75 et 100 % de l'objectif.
 - **Erreurs exactes** : `404 NOT_FOUND` (période inconnue ou future).
 - **Exemple concret** :
 ```json
@@ -1953,7 +1953,7 @@ Le Domaine 8 gouverne la **trajectoire patrimoniale long terme** (stock, cap d'�
   - *Var. 2 (Base objectif d'épargne depuis le dernier cycle clos)* : `{ basis: 'savings-goal' }` *(attention : dans ce mode, le paramètre `contribution` est ignoré !)*.
   - *Var. 3 (Simulation d'hypothèses)* : `{ basis?: 'savings-goal', horizon?: number (silencieusement borné 1..80 !), rate?: -50..50 (400 VALIDATION si hors bornes !), inflation?: -20..50, contribution?: number }`.
   - *Var. 4 (Simulation d'effort supplémentaire)* : `{ ..., extra: number }` (produit `baseline` et `difference[]` année par année).
-- **Sortie (`donnees`)** : `{ context, status: 'ok' | 'missing-hypothesis', hypotheses, series[] (nominal & réel), goals[] (status: funded|partial|unfunded|outOfHorizon|unknown, revised: boolean), baseline?, difference[]?, comparison (actif dès closures.length >= 2 : compare à la moyenne réelle des clôtures) }`.
+- **Sortie (`donnees`)** : `{ context, status: 'ok' | 'missing-hypothesis', hypotheses, rows: Array<{ year, n, nominalCents, realCents, reservedCents, priceIndex }>, keyFigures, realReturnPct, annualContributionCents, goals[] (status: funded|partial|unfunded|outOfHorizon|unknown), baseline?, difference[]?, comparison (actif dès closures.length >= 2 : compare à la moyenne réelle des clôtures) }`.
 - **Exemple concret** :
 ```json
 {
@@ -1967,7 +1967,7 @@ Le Domaine 8 gouverne la **trajectoire patrimoniale long terme** (stock, cap d'�
 - **Classe 3** : aucune.
 - **Entrées (Classe 2) & Variations** : `{}` (à aujourd'hui) ou `{ period: 'AAAA-MM' }` (à la fin de la période).
 - **Logique exacte** : filtre les `PT_life_goals` actifs avec `date > asOf`, calcule `futureCostCents` (ajusté de l'inflation), `periodsAvailable` et `provisionPerPeriodCents` (**vaut `null` si `periodsAvailable === 0`**, par ex. un objectif dans le mois courant).
-- **Sortie (`donnees`)** : `{ context, asOf, inflationPct, items: Array<{ goalId, label, type, date, targetTodayCents, futureCostCents, periodsAvailable, provisionPerPeriodCents }>, totalProvisionPerPeriodCents }`.
+- **Sortie (`donnees`)** : `{ context, rows: Array<{ goalId, label, type, date, targetTodayCents, futureCostCents, periodsAvailable, provisionPerPeriodCents, reason }>, assumptions[] }`. La somme des provisions se lit dans `CHUB.PILOTAGE.DIRECTIVES.LIRE` (`items`, clé `provisions`).
 - **Exemple concret** :
 ```json
 { "demande": "CHUB.OBJECTIFS.PROVISIONS.LIRE", "entree": { "period": "2026-12" } }
@@ -2053,7 +2053,7 @@ Le Domaine 9 implémente l'intégralité du **système de financement des projet
    - Seules les **opérations réglées et validées sur les tâches** (`MQ_operations` `status = 'realized'`) pèsent sur le cycle (si `fundingSource = 'cycle'`) ou sur le patrimoine (si `fundingSource = 'patrimoine'`), à leur **`accountingDate`**.
 2. **Séparation stricte entre valorisation temps (reste budgétaire tâche) et trésorerie achats (`budgetGaugeCents`)** :
    - Le **reste budgétaire de tâche** calculé par `FN_envelope_rules` (`taskCostMode`) dépend **UNIQUEMENT du temps** (`'time-left'` → `part * (1 - spentHours / plannedHours)` ; `'time-spent'` → `hourlyRate * spentHours`), **JAMAIS des achats validés**.
-   - La **jauge trésorerie** `MP_tasks.budgetGaugeCents = allocatedShareCents - netPaidCents` est **non bornée** : elle peut devenir **négative** si une tâche dépasse sa part avec autorisation.
+   - La **jauge trésorerie** `MP_tasks.budgetGaugeCents = allocatedShareCents` moins le payé net de la tâche est **non bornée** : elle peut devenir **négative** si une tâche dépasse sa part avec autorisation.
 3. **Régime d'autorisation par tâche (`FN_envelope_rules.taskFundingRequired`)** :
    - **`true`** lors d'une création via `CHUB.PROJETS.CREER` (chaque dépense sur tâche doit être couverte par une part ou autorisée via `fund: true`).
    - **`false`** lors d'une adoption (`CHUB.PROJETS.ADOPTER_NOYAU`) ou d'une création via `CHUB.PROJETS.BRANCHE_VIE.CREER` !
@@ -2102,7 +2102,7 @@ flowchart LR
 ### 12.3.1 `CHUB.PROJETS.VUE_ENSEMBLE.LIRE`
 - **Cible** : `GET /api/bpm/projects` · Handler : `bpm.projects.overview(ctx)` · **Exposition** : `mpv+astra` · **Classe 3** : aucune.
 - **Entrées (Classe 2)** : `{}`.
-- **Sortie (`donnees`)** : `{ context, lifeProject, life: { allocatedCents, ceilingCents, sharesCents, unallocatedCents, paidCents, pendingRequestsCount, pendingOverrunsCount, billableOverrunsCount, ... }, projects: Array<{ project, budget, envelope, summary, ... }>, candidates: Array<CoreProject> (projets noyau non encore rattachés à un budget) }`.
+- **Sortie (`donnees`)** : `{ context, lifeProject, life: { budgetId, projectCount, fundedCount, deficitCount, allocatedCents, sharesCents, availableCents, approvedOverrunCents, paidCents, periodPaidCents, remainingCents, billableCents, billable[], pendingRequests[], taskRequests[], nextBillingDate }, projects: Array<{ project, budget, view, role, pathways, enrichment }>, candidates: Array<CoreProject> (projets noyau non encore rattachés à un budget) }`.
 - **Exemple concret** : `{ "demande": "CHUB.PROJETS.VUE_ENSEMBLE.LIRE", "entree": {} }`
 
 ### 12.3.2 `CHUB.PROJETS.CREER`
@@ -2134,14 +2134,14 @@ flowchart LR
 ### 12.3.4 `CHUB.PROJETS.DETAIL.LIRE`
 - **Cible** : `GET /api/bpm/projects/:id` (`aliasParams: { id: 'coreProjectId' }`) · Handler : `bpm.projects.projectDetail(ctx, id)` · **Exposition** : `mpv+astra` · **Classe 3** : aucune.
 - **Entrées (Classe 2)** : `{ coreProjectId: 'prj_...' }` *(accepte aussi bien un projet standard que la racine vie `comp.coreProjectId` !)*.
-- **Sortie (`donnees`)** : `{ context, project, budget, envelope, rules, tasks[], attachableTasks[], overruns[], requests[], returns[], charges[] (fenêtre [-365j, +365j], remboursements marqués refund: true), cycleChecks[] (11 contrôles de cohérence), abandonPreview }`.
+- **Sortie (`donnees`)** : `{ context, role, project, budget (enveloppe et règles comprises), tasks[], attachable[] (tâches rattachables), overruns[], requests[], charges[] (fenêtre [-365j, +365j], remboursements marqués refund: true), checks[] (11 contrôles de cohérence), abandon (ce qu'un abandon changerait, ou null), life }`. Les restitutions sont dans `budget.returns`.
 - **Erreurs exactes** : `404 NOT_FOUND` (projet inconnu ou hors partition).
 - **Exemple concret** : `{ "demande": "CHUB.PROJETS.DETAIL.LIRE", "entree": { "coreProjectId": "prj_01J..." } }`
 
 ### 12.3.5 `CHUB.PROJETS.BRANCHES_VIE.LISTER`
 - **Cible** : `GET /api/bpm/life-projects` · Handler : `bpm.lifeProjects(ctx)` · **Exposition** : `bo-bpm` · **Classe 3** : aucune.
 - **Entrées (Classe 2)** : `{}`.
-- **Sortie (`donnees`)** : vue allégée des budgets standards enfants de la composition BPM (`Array<{ budgetId, coreProjectId, name, fundingSource, ... }>`).
+- **Sortie (`donnees`)** : vue allégée des budgets standards enfants de la composition BPM : `Array<{ budgetId, coreProjectId, name, project, view }>`.
 - **Exemple concret** : `{ "demande": "CHUB.PROJETS.BRANCHES_VIE.LISTER", "entree": {} }`
 
 ### 12.3.6 `CHUB.PROJETS.BRANCHE_VIE.CREER`
@@ -2229,7 +2229,7 @@ flowchart LR
   - Applique **`ONE_ACCORD_PER_TASK` (`422 FORBIDDEN_BY_RULE`)** : si la tâche a déjà une part allouée, il faut d'abord retirer ou ajuster cette part via `PART.DEFINIR`.
   - Au plus **1 demande ouverte** par tâche (`409 UNIQUENESS_VIOLATION`).
   - **Autorisée même avant l'allocation d'une enveloppe** sur le projet.
-- **Sortie (`donnees`)** : HTTP `201 Created` (`200 OK` si `replayed`) · `{ replayed, request, detail }`.
+- **Sortie (`donnees`)** : HTTP `201 Created` (`200 OK` si `replayed`) · `{ replayed, requestId, request }`.
 - **Exemple concret** : `{ "demande": "CHUB.TACHE.BUDGET.DEMANDER", "entree": { "budgetId": "bdg_proj_01", "taskId": "tsk_03", "amount": 850, "note": "Devis plombier" }, "contexte": { "requestKey": "req-plombier-01" } }`
 
 ### 12.3.15 `CHUB.TACHE.BUDGET.DECIDER`
@@ -2241,7 +2241,7 @@ flowchart LR
 - **Cinématique exacte** :
   - `approve` : si `over <= 0`, passe `'approved'` et crée la part de tâche ; si `over > 0`, crée automatiquement un dépassement `M_envelope_overruns` (`reason: 'ventilation'`, `status: 'pending'`) et passe la demande en **`'awaiting-life'`** !
   - `refuse` / `cancel` : **fonctionne même depuis `'awaiting-life'`** et refuse automatiquement le dépassement `pending` lié.
-- **Sortie (`donnees`)** : `{ request, overrun?, detail }`.
+- **Sortie (`donnees`)** : `{ request, detail }`.
 - **Exemple concret** : `{ "demande": "CHUB.TACHE.BUDGET.DECIDER", "entree": { "requestId": "req_01J...", "decision": "approve", "expectedBudgetRevision": 6 }, "contexte": { "expectedRevision": 1 } }`
 
 ### 12.3.16 `CHUB.PROJET.DEPASSEMENT.DEMANDER`
@@ -2259,7 +2259,7 @@ flowchart LR
 - **Classe 3 requise** : `expectedRevision` entier `>= 1` (**`M_envelope_overruns.revision`**).
 - **Entrées (Classe 2) & Variations** : `{ overrunId, decision: 'approve' | 'refuse', note? }` (**UNIQUEMENT `'approve'` ou `'refuse'` — `'cancel'` est rejeté `400 VALIDATION` !**).
 - **Cas limite crucial en cas de concurrence sur `approve`** : si une demande de tâche liée était en `'awaiting-life'` et que d'autres parts ont entre-temps réduit le disponible si bien que `over > 0` subsiste même après hausse du plafond, le dépassement reste `'approved'`, et la demande de tâche **rebasculera en `'pending'` (`overrunId: null`) avec un champ `notice` explicatif** dans la réponse !
-- **Sortie (`donnees`)** : `{ overrun, request?, notice?, detail }`.
+- **Sortie (`donnees`)** : `{ overrun, notice, detail }`.
 - **Exemple concret** : `{ "demande": "CHUB.PROJET.DEPASSEMENT.DECIDER", "entree": { "overrunId": "ovr_01J...", "decision": "approve" }, "contexte": { "expectedRevision": 1 } }`
 
 ### 12.3.18 `CHUB.PROJET.DEPASSEMENTS.FACTURER`
@@ -2268,7 +2268,7 @@ flowchart LR
 - **Entrées (Classe 2) & Variations** : `{}` (tous les projets éligibles) ou `{ budgetId: 'bdg_...' }`.
 - **Règle d'échéance exacte** : ne facture que les dépassements `'approved'` dont `!billingDate || billingDate <= today()`. Si aucun dépassement n'est échu (tous ont `billingDate > today()`), renvoie **`422 FORBIDDEN_BY_RULE`** avec **`details.nextBillingDate`**.
 - **Effet exact** : passe les dépassements échus à `'billed'` et les consolide dans `M_envelopes.amountCents` avec **zéro flux financier**.
-- **Sortie (`donnees`)** : HTTP `200 OK` · `{ billedCount, billedCents, cycleChecks[] }`.
+- **Sortie (`donnees`)** : HTTP `200 OK` · `{ replayed, projects: Array<{ budgetId, coreProjectId, name, allocationCents, billedOverrunCents, checks[] }> }`.
 - **Exemple concret** : `{ "demande": "CHUB.PROJET.DEPASSEMENTS.FACTURER", "entree": { "budgetId": "bdg_proj_01" } }`
 
 ### 12.3.19 `CHUB.PROJET.ABANDONNER`

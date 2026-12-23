@@ -1,7 +1,7 @@
 {
   "name": "rjs-forecast-socle",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "RJS Forecast — socle (Object Management, noyau), middlewares Budget et Patrimoine, application BPM (API locale + site Angular)",
   "type": "module",
   "scripts": {

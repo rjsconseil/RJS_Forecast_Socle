@@ -39,7 +39,7 @@ La conception ne commence jamais par une table SQL ou une route HTTP, mais par t
 
 ### 2.2 Étage 2 — Surface et Émetteur UI standard (`S6` / `S5`)
 Une fois l'intention validée, elle reçoit une place exacte dans la géographie d'interface :
-- **Localisation** : rattachement à l'une des pages sémantiques neutres (`SEMANTIC_PAGE` ou fiche paramétrée) et à l'un des emplacements fixes du cadre (`barre-titre`, `ecran`, `rail-droit:<module>`, `modale`).
+- **Localisation** : rattachement à l'une des pages sémantiques neutres (`FICHES_SEMANTIQUES` ou fiche paramétrée) et à l'un des emplacements fixes du cadre (`barre-titre`, `ecran`, `rail-droit:<module>`, `modale`).
 - **Choix de l'émetteur** : qualification obligatoire selon l'une des **8 natures fermées d'émetteurs** (`declencheur-cadre`, `selecteur-contexte`, `apercu-temps-reel`, `geste-rapide-1clic`, `jauge-interactive`, `formulaire-modal`, `edition-lot-inline`, `arbitrage-cloture`).
 - **Exigence d'aperçu préalable** : dès qu'un geste modifie le solde du cycle, un plafond ou le patrimoine, un aperçu simulé sans écriture (`A4`) doit éclairer l'utilisateur avant sa validation.
 - **Règle d'épure** : si une interface spécifique choisit de masquer une option avancée (« Retirer pour préciser »), cette simplification reste strictement cantonnée à `S6` sans jamais mutiler le contrat back-office.

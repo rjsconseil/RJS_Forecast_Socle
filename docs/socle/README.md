@@ -16,7 +16,7 @@
 
 ## Des chiffres tirés du code
 
-Les [chiffres de la Bible](CHIFFRES-DE-LA-BIBLE.md) sont calculés depuis le code et une base neuve. `npm run bible:chiffres -- --verifier` les compare à chaque PR, avec les listes des demandes, des erreurs, des métriques et des variables, et les fichiers cités. Après un changement, `npm run bible:chiffres -- --maj` corrige les chiffres et dit ce qui reste à écrire à la main.
+Les [chiffres de la Bible](CHIFFRES-DE-LA-BIBLE.md) sont calculés depuis le code et une base neuve. `npm run bible:chiffres -- --verifier` les compare à chaque PR, avec les listes des demandes, des erreurs, des métriques et des variables, les fichiers et les noms de code cités, et les champs que chaque fiche du Tome 0 dit recevoir. Après un changement, `npm run bible:chiffres -- --maj` corrige les chiffres et dit ce qui reste à écrire à la main.
 
 ## Principe
 Le grand noyau (socle) réunit le noyau technique et les middlewares communs (Budget, Patrimoine, Cycle, Calendrier,

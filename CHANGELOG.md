@@ -3,6 +3,12 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est
 [la Bible du socle](docs/socle/README.md).
 
+## Version 1.1.0 — 23 décembre 2026
+
+- La Bible est comparée au code jusque dans ses explications : les champs que chaque fiche du Tome 0 dit recevoir, et les noms de procédures, de tables et de champs cités dans les tomes. `npm run bible:chiffres` le vérifie à chaque PR.
+- Ce contrôle a trouvé 36 fiches qui décrivaient mal la réponse (champs renommés, déplacés ou jamais rendus) et une vingtaine de noms disparus. Tous sont corrigés.
+- [Ce que la version 1.1 apporte](docs/VERSION-1.1.md).
+
 ## Socle — Modules plus libres, Clôture sur téléphone, tests du site — 23 décembre 2026
 
 - Une nouvelle application de niveau 3 se déclare à un seul endroit : la carte de l'architecture, le menu de Réglages, les fiches d'interface et les préfixes de liens suivent la déclaration. `controle:chub` compte les routes de chaque application, sans cas particulier pour BPM. Un test inscrit une application fictive de bout en bout (Tome 8, § 1.3).
