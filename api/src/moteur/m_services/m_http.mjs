@@ -11,6 +11,7 @@ import { familleDeLaRoute, permet } from '../m_reglages/m_droits.mjs';
 import { dansLInterface } from './m_texte/m_contenus.mjs';
 import { AUTH_MODES, authSecret, clientAddress, cookieOf, createSessions, createThrottle, SESSION_COOKIE } from './m_auth.mjs';
 import { CHUB_ENTETE_ENVELOPPE, createChubBus } from './m_chub_bus.mjs';
+import { createChampsObligatoires } from '../m_reglages/m_champs_obligatoires.mjs';
 import { envoyerJson } from './m_compression.mjs';
 
 /** Adresses réservées à l'administration quand la connexion est exigée (et écriture navigation globale). */
@@ -130,7 +131,11 @@ export function createHttpHandler(socle, {
     }
   }
   const chubCatalogue = socle.registry.extensions('chubCatalogue').flatMap((fn) => fn());
-  const chubBus = createChubBus([...routes, ...CHUB_ROUTES_HTTP], chubCatalogue);
+  const chubBus = createChubBus([...routes, ...CHUB_ROUTES_HTTP], chubCatalogue, {
+    expositions: socle.registry.extensions('chubExpositions').flatMap((fn) => fn()),
+  });
+  // Champs rendus obligatoires dans Réglages : contrôlés ici, à l'entrée, pour toutes les demandes des formulaires déclarés.
+  const champsObligatoires = createChampsObligatoires(socle.registry.extensions('chubFormulaires').flatMap((fn) => fn()));
   // Tome 10 §19 (P4.1) : dès qu'un catalogue CHUB est installé (Forecast), toutes les routes HTTP directes
   // historiques sont fermées sans dérogation ; seuls les 3 transports CHUB + /api/health + /metrics restent ouverts.
   // Un moteur générique tiers (M1–M5 sans catalogue CHUB) conserve son exposition HTTP directe.
@@ -451,6 +456,7 @@ export function createHttpHandler(socle, {
     explicitTargetUserId = false,
     effet = null,
     publique = false,
+    demande = null,
   }) {
     guard(method, targetPath, ctxFull);
     const { isAdminUser, alreadyRefreshed } = await checkAdminRights(method, targetPath, ctxFull, ctx);
@@ -492,6 +498,7 @@ export function createHttpHandler(socle, {
     const { result, before, after, sysBefore, sysAfter } = await runInStore(async () => {
       const before = revision();
       const sysBefore = sysRevision();
+      if (champsObligatoires.concerne(demande)) champsObligatoires.exiger(socle.parameters, socle.stateOf(routeCtx), demande, body);
       const result = await dansLInterface(req.headers['x-interface'], () => routeDef.handler({ ctx: routeCtx, params, body, query }));
       return { result, before, after: revision(), sysBefore, sysAfter: sysRevision() };
     });
@@ -652,6 +659,7 @@ export function createHttpHandler(socle, {
           explicitTargetUserId: contexte.targetUserId !== undefined,
           effet: 'telechargement',
           publique: entry.publique,
+          demande: entry.demande,
         });
         if (!result?.__download) {
           fail('INTERNAL', `Réponse binaire attendue pour ${entry.demande}.`);
@@ -739,6 +747,7 @@ export function createHttpHandler(socle, {
           explicitTargetUserId: contexte.targetUserId !== undefined,
           effet,
           publique: entry.publique,
+          demande: entry.demande,
         });
         chubObs.ecritureEffective = ecritureEffective;
         return send(

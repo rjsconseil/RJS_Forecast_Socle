@@ -8,6 +8,7 @@ import { COLUMNS, ProjectSummary, TaskStatus, TaskView } from '../core/models';
 import { parseHours } from '../core/format';
 import { FormStatusComponent } from '../projects/workspace-parts';
 import { TextePipe } from '../core/textes';
+import { MentionPipe } from '../core/champs-obligatoires';
 
 /**
  * Création et modification d'une tâche, sur le gabarit de la fenêtre d'édition de la référence
@@ -18,7 +19,7 @@ import { TextePipe } from '../core/textes';
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-task-form',
-  imports: [TextePipe, ReactiveFormsModule, FormStatusComponent],
+  imports: [TextePipe, MentionPipe, ReactiveFormsModule, FormStatusComponent],
   styleUrl: '../projects/entity-editor.page.scss',
   template: `
     <div class="page">
@@ -56,7 +57,7 @@ import { TextePipe } from '../core/textes';
           <form class="editor-form" [formGroup]="form" [attr.aria-busy]="saving()" (ngSubmit)="submit()">
             <fieldset class="editor-fields" [disabled]="saving()">
               <label class="field field-full"
-                >{{ 'libelle.site.task-form.projet-facultatif' | texte }}
+                >{{ 'libelle.site.task-form.projet-facultatif' | texte | mention: 'tache' : 'projectId' }}
                 <select formControlName="projectId" aria-describedby="task-hint-project">
                   <option value="">{{ 'libelle.site.task-form.sans-projet-tache-autonome' | texte }}</option>
                   @for (p of destinations(); track p.project.id) {
@@ -88,7 +89,7 @@ import { TextePipe } from '../core/textes';
                 >
               </label>
               <label class="field field-full"
-                >{{ 'libelle.site.task-form.details' | texte }}
+                >{{ 'libelle.site.task-form.details' | texte | mention: 'tache' : 'description' }}
                 <textarea formControlName="description" rows="4" [placeholder]="'libelle.site.task-form.contexte-etapes-et-informations-utiles' | texte"></textarea>
               </label>
 
@@ -102,15 +103,15 @@ import { TextePipe } from '../core/textes';
                 </select>
               </label>
               <label class="field"
-                >{{ 'libelle.commun.date-prevue' | texte }}
+                >{{ 'libelle.commun.date-prevue' | texte | mention: 'tache' : 'startDate' }}
                 <input type="date" formControlName="startDate" />
               </label>
               <label class="field"
-                >{{ 'libelle.commun.echeance' | texte }}
+                >{{ 'libelle.commun.echeance' | texte | mention: 'tache' : 'dueDate' }}
                 <input type="date" formControlName="dueDate" />
               </label>
               <label class="field"
-                >{{ 'libelle.site.task-form.estimation-heures' | texte }}
+                >{{ 'libelle.site.task-form.estimation-heures' | texte | mention: 'tache' : 'plannedHours' }}
                 <input
                   formControlName="plannedHours"
                   inputmode="decimal"

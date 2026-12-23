@@ -16,9 +16,11 @@ import { expectedRevisionOf, text } from '../../moteur/m_validation.mjs';
 import { CALCUL_LABEL_PREFIX, CALCUL_PARAM_PREFIX, CALCUL_SOURCE_PREFIX, calculsDeclares, estCalculServeur, exempleDe, formulesDuSite, registerCalculsServeur, reinitialiserCalculs, sourceEnVigueur, sourcesPossibles, synchroniserCalculs } from '../../moteur/m_reglages/m_calculs.mjs';
 import { apparenceOf, choixDApparence, registerApparence } from '../../moteur/m_reglages/m_apparence.mjs';
 import { CHUB_INTERFACE_PARAM, chubInterfaceOf, registerChubInterface } from '../../moteur/m_reglages/m_chub.mjs';
-import { CHUB_CATALOGUE } from '../../produit/chub-catalogue.mjs';
+import { CHUB_CATALOGUE, CHUB_EXPOSITIONS } from '../../produit/chub-catalogue.mjs';
+import { FORMULAIRES } from '../../produit/champs-obligatoires.mjs';
 import { CHUB_INTERFACES, CHUB_STANDARD_INTERFACE_ID } from '../../produit/chub-interfaces.mjs';
 import { choixDuFormat, formatsOf, registerFormats, reinitialiserFormats, synchroniserFormats } from '../../moteur/m_reglages/m_formats.mjs';
+import { champsObligatoiresEnVigueur, champsObligatoiresOf, registerChampsObligatoires } from '../../moteur/m_reglages/m_champs_obligatoires.mjs';
 import { registerSeuils, seuilsOf, synchroniserSeuils } from '../../moteur/m_reglages/m_seuils.mjs';
 import { registerVocabulaire, vocabulaireOf } from '../../moteur/m_reglages/m_vocabulaire.mjs';
 import { declarerNoms, registerRjsfTexte, registerTextes, reinitialiserRjsfTexte, rjsfTexteOf, synchroniserRjsfTexte, textesEnVigueur, textesOf, dictionnaireEnVigueur, reglagesEnVigueur, forksEnVigueur, contenusDesInterfaces } from '../../moteur/m_services/m_texte/m_index.mjs';
@@ -56,6 +58,8 @@ export default {
   dependsOn: [],
   extensions: {
     chubCatalogue: () => CHUB_CATALOGUE,
+    chubExpositions: () => CHUB_EXPOSITIONS,
+    chubFormulaires: () => FORMULAIRES,
   },
 
   setup(socle) {
@@ -68,6 +72,7 @@ export default {
     attacherTableVivante(reinitialiserFormats, registerFormats, synchroniserFormats);
     attacherTableVivante(null, registerApparence, null);
     attacherTableVivante(null, (p) => registerChubInterface(p, { interfaces: CHUB_INTERFACES, defautId: CHUB_STANDARD_INTERFACE_ID }), null);
+    attacherTableVivante(null, (p) => registerChampsObligatoires(p, FORMULAIRES), null);
     attacherTableVivante(null, registerSeuils, synchroniserSeuils);
     attacherTableVivante(null, registerVocabulaire, null);
     // RJSF Texte Management, listes système et calculs du serveur : tables vivantes alignées à chaque lecture.
@@ -424,7 +429,7 @@ export default {
 
       ...createIntrospection(socle),
 
-      /** Regroupe en une seule lecture les réglages de démarrage du site (formats, apparence, CHUB, seuils, listes, noms, calculs, textes). */
+      /** Regroupe en une seule lecture les réglages de démarrage du site (formats, apparence, CHUB, seuils, champs obligatoires, listes, noms, calculs, textes). */
       async bootstrap(ctx) {
         const state = socle.stateOf(ctx);
         const chub = await this.chubInterface(ctx);
@@ -433,6 +438,7 @@ export default {
           apparence: apparenceOf(parameters, state, ctx?.userId ?? null),
           chub,
           seuils: seuilsOf(parameters, state),
+          champsObligatoires: champsObligatoiresEnVigueur(parameters, state),
           listes: listesSystemeOf(parameters, state),
           nomsDesChiffres: this.metricLabels(ctx),
           calculs: { calculs: formulesDuSite(parameters, state) },
@@ -442,6 +448,8 @@ export default {
 
       /** Seuils et règles de décision pour tout le site (niveaux des jauges, météo, horizons). Lecture ouverte au site. */
       seuils: (ctx) => seuilsOf(parameters, socle.stateOf(ctx)),
+      /** Les formulaires du site, leurs champs et ceux qui sont obligatoires (Réglages › Champs obligatoires). */
+      champsObligatoires: (ctx) => champsObligatoiresOf(parameters, socle.stateOf(ctx), FORMULAIRES),
       textes: (ctx) => {
         const state = socle.stateOf(ctx);
         return { textes: textesEnVigueur(parameters, state), termes: dictionnaireEnVigueur(), reglages: reglagesEnVigueur(), interfaces: forksEnVigueur(parameters, state) };
@@ -582,6 +590,8 @@ export default {
       ['GET', '/api/reglages/bootstrap', ({ ctx }) => s.bootstrap(ctx)],
       // Lecture du site (tout profil connecté) : les seuils servent à colorer les jauges de toutes les pages.
       ['GET', '/api/reglages/seuils', ({ ctx }) => s.seuils(ctx)],
+      // Lecture du site : un formulaire annonce les champs que le CHUB exigera.
+      ['GET', '/api/reglages/champs-obligatoires', ({ ctx }) => s.champsObligatoires(ctx)],
       ['GET', '/api/reglages/vocabulaire', ({ ctx }) => s.vocabulaire(ctx)],
       ['GET', '/api/reglages/textes', ({ ctx }) => s.textes(ctx)],
       ['GET', '/api/reglages/rjsf-texte', ({ ctx }) => s.rjsfTexte(ctx)],

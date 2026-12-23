@@ -8,6 +8,7 @@ import { BpmProjectFundingFlows } from './project-funding-flows';
 import { BpmTaskMoney, BpmTaskStatusButtons, BpmTaskTime } from './project-task-parts';
 import { PROJECT_PAGE, ProjectTaskView } from './project-page-host';
 import { TextePipe } from '../../../core/textes';
+import { MentionPipe } from '../../../core/champs-obligatoires';
 
 /**
  * Fenêtre d'une tâche de la fiche projet : part de budget, demande, dépenses et gains, retour au budget de vie,
@@ -15,7 +16,7 @@ import { TextePipe } from '../../../core/textes';
  */
 @Component({
   selector: 'bpm-project-task-panel',
-  imports: [TextePipe, CentsPipe, BpmFormDraft, BpmModal, BpmProjectChargeList, BpmOverrunRequestComponent, BpmTaskRequestsComponent, BpmProjectFundingFlows, BpmTaskMoney, BpmTaskStatusButtons, BpmTaskTime],
+  imports: [TextePipe, MentionPipe, CentsPipe, BpmFormDraft, BpmModal, BpmProjectChargeList, BpmOverrunRequestComponent, BpmTaskRequestsComponent, BpmProjectFundingFlows, BpmTaskMoney, BpmTaskStatusButtons, BpmTaskTime],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './project-task-panel.html',
   // Sans boîte propre : la fenêtre se superpose à la fiche.

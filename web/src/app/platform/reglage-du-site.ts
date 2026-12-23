@@ -9,7 +9,7 @@ const ANCIENNE_ZONE_REGLAGES = '/bpm-astra/reglages';
 export const REGLAGES_LABEL = 'Réglages';
 export const REGLAGES_ROLE = 'Le point de contrôle du site entier : ses calculs, leurs formats, ses listes, ses paramètres et son vocabulaire, réglés une fois pour toutes les pages, et les fonctionnalités transverses qui s’en servent.';
 
-export type PageReglagesSlug = 'ensemble' | 'calculs' | 'calculs-champs' | 'calculs-saisis' | 'calculs-ecrans' | 'formats' | 'parametres' | 'vocabulaire' | 'historique' | 'droits' | 'textes' | 'contenus' | 'rjsf-sources' | 'rjsf-zones' | 'rjsf-termes' | 'rjsf-interfaces' | 'rjsf-generation' | 'rjsf-debug';
+export type PageReglagesSlug = 'ensemble' | 'calculs' | 'calculs-champs' | 'calculs-saisis' | 'calculs-ecrans' | 'formats' | 'parametres' | 'champs-obligatoires' | 'vocabulaire' | 'historique' | 'droits' | 'textes' | 'contenus' | 'rjsf-sources' | 'rjsf-zones' | 'rjsf-termes' | 'rjsf-interfaces' | 'rjsf-generation' | 'rjsf-debug';
 
 /**
  * Deux catégories de pages dans la section :
@@ -83,6 +83,8 @@ export const REGLAGES_PAGES: readonly PageReglages[] = [
   { slug: 'contenus', label: 'Textes des pages', onglet: 'ecriture', famille: 'vocabulaire',
     lead: 'Tous les textes écrits du site (titres, explications, libellés, messages), rangés par page du site ou par bloc, et modifiables ici.' },
   { slug: 'parametres', label: 'Paramètres du site', onglet: 'regles', lead: 'Les autres réglages communs : profils, cycles, tableau de bord, calendriers, navigation, seuils et règles.' },
+  { slug: 'champs-obligatoires', label: 'Champs obligatoires', onglet: 'regles', famille: 'parametres',
+    lead: 'Chaque formulaire du site et ses champs : ceux que le système exige, ceux qu’il remplit seul, et ceux que tu rends obligatoires.' },
   { slug: 'historique', label: 'Historique', onglet: 'controle', lead: 'Qui a changé quel réglage et quand, et les points de restauration pour revenir en arrière.' },
   { slug: 'droits', label: 'Droits', onglet: 'controle', lead: 'Qui peut voir ou régler chaque famille de réglages. Un administrateur règle tout.', administration: true },
   { slug: 'textes', label: 'RJSF TM', onglet: 'rjsf', famille: 'vocabulaire',

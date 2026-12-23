@@ -35,7 +35,7 @@ flowchart LR
 La conception ne commence jamais par une table SQL ou une route HTTP, mais par trois vérifications produit :
 - **La décision éclairée** : quelle décision concrète ou quelle tranquillité d'esprit l'utilisateur gagne-t-il grâce à cette fonctionnalité ? Si aucune décision réelle n'en découle, la fonctionnalité est un bruit visuel à écarter.
 - **L'ancrage de section unique** : quelle est la seule section propriétaire de la donnée parmi les 5 sections (`MQ_` Quotidien, `MP_` Projets, `MB_` Budget, `PT_` Patrimoine, `CL_` Cycles), ou s'agit-il d'une fonction transverse (`FN_`, `REG_`, `SY_`) ?
-- **L'audit du réservoir existant** : avant d'inventer une nouvelle capacité back-office, vérifier systématiquement si elle n'existe pas déjà parmi les **22 demandes prêtes hors MPV** ([Tome 1](./Tome1-DOCUMENTATION-CHUB-INTERFACES-ET-EMETTEURS.md) §4.2).
+- **L'audit du réservoir existant** : avant d'inventer une nouvelle capacité back-office, vérifier systématiquement si elle n'existe pas déjà parmi les **16 demandes prêtes hors MPV** ([Tome 1](./Tome1-DOCUMENTATION-CHUB-INTERFACES-ET-EMETTEURS.md) §4.2).
 
 ### 2.2 Étage 2 — Surface et Émetteur UI standard (`S6` / `S5`)
 Une fois l'intention validée, elle reçoit une place exacte dans la géographie d'interface :
@@ -102,7 +102,7 @@ Pour préparer n'importe quelle future fonctionnalité avant toute écriture de 
 
 ```markdown
 ### Fiche de conception — <Nom fonctionnel>
-- **1. Intention & Section** : Décision / plus-value utilisateur · Section propriétaire (`MQ_|MP_|MB_|PT_|CL_|FN_|REG_`) · Vérification réservoir 22 capacités BO (`existante` / `nouvelle`)
+- **1. Intention & Section** : Décision / plus-value utilisateur · Section propriétaire (`MQ_|MP_|MB_|PT_|CL_|FN_|REG_`) · Vérification réservoir 16 capacités BO (`existante` / `nouvelle`)
 - **2. Surface & Émetteur (`S6`)** : Interface(s) · Page sémantique · Emplacement · Nature d'émetteur (parmi les 8) · Aperçu `A4` requis (`oui`/`non`)
 - **3. Flux 4 classes (`S5`/`S4`)** : Classe 2 (saisies + règle `null ≠ 0`) · Classe 1 (vue) · Classe 3 (`requestKey` / `expectedRevision(s)`) · Classe 4 (`4a`–`4f`)
 - **4. Demande `CHUB` (`S4`)** : Nom unique `CHUB.<...>` · Variations d'entrée · Archétype (`A1`–`A8`)

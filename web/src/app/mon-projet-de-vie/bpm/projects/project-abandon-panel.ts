@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
 import type { BpmProjectDetail } from '../../../platform/connexion';
 import { CentsPipe } from '../../../core/format';
 import { TextePipe } from '../../../core/textes';
+import { MentionPipe } from '../../../core/champs-obligatoires';
 import { inputValue } from '../../../shared/dom-events';
 import { BpmAmount } from '../ui/amount';
 
@@ -9,7 +10,7 @@ import { BpmAmount } from '../ui/amount';
 @Component({
   selector: 'bpm-project-abandon-panel',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TextePipe, BpmAmount, CentsPipe],
+  imports: [TextePipe, MentionPipe, BpmAmount, CentsPipe],
   host: { style: 'display: contents' },
   styleUrl: './project-abandon.scss',
   template: `
@@ -28,7 +29,7 @@ import { BpmAmount } from '../ui/amount';
         }
         <li>{{ 'libelle.projets.fiche.les' | texte }} {{ a.paidCents | cents }} {{ 'libelle.projets.fiche.deja-regles-restent-dans-lhistorique-du' | texte }}</li>
       </ul>
-      <label>{{ 'libelle.projets.fiche.raison-facultatif' | texte }}<input type="text" maxlength="200" [placeholder]="'libelle.projets.fiche.ex-demenagement-projet-reporte' | texte" [value]="reason()" (input)="reasonChange.emit(inputValue($event))" /></label>
+      <label>{{ 'libelle.projets.fiche.raison-facultatif' | texte | mention: 'abandon' : 'reason' }}<input type="text" maxlength="200" [placeholder]="'libelle.projets.fiche.ex-demenagement-projet-reporte' | texte" [value]="reason()" (input)="reasonChange.emit(inputValue($event))" /></label>
       <p class="bpm-help">{{ 'aide.projet.pause' | texte }}</p>
       <div class="bpm-actions">
         <button type="button" class="btn btn-danger" [disabled]="busy()" (click)="confirm.emit()">{{ 'libelle.projets.fiche.confirmer-labandon' | texte }}</button>

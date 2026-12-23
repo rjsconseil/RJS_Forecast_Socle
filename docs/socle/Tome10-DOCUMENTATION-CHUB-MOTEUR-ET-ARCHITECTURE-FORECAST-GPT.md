@@ -1,8 +1,8 @@
 # Forecast · Le moteur et CHUB, de la base de données au geste utilisateur
 
-**Tome 10 · Édition 2.1** · 23 décembre 2026 · Moteur `3.0.0` · Protocole CHUB `1.0.0` · **216 demandes au catalogue** · **7 portes CI bloquantes**
+**Tome 10 · Édition 2.1** · 23 décembre 2026 · Moteur `3.0.0` · Protocole CHUB `1.0.0` · **217 demandes au catalogue** · **7 portes CI bloquantes**
 
-> **État du code.** Toutes les lectures et toutes les commandes de Forecast passent par **CHUB** : **205 routes modules** `N0`–`N3`, **9 cibles HTTP** particulières et **2 alias** à clé fixe, soit **216 demandes au catalogue** (`POST /api/chub/demande`, `GET /api/chub/flux`, `POST /api/chub/telecharger`). Les routes HTTP directes sont fermées en exploitation (`404 horsChub: true`). Les uniformisations `U1` à `U6` et l'unification de `PT_life_goals` sont en place (§ 19). Les cinq choix métier `A` à `E` (§ 20.3) restent à décider. Les chiffres de ce tome sont comparés au code à chaque PR ([page des chiffres](./CHIFFRES-DE-LA-BIBLE.md)).
+> **État du code.** Toutes les lectures et toutes les commandes de Forecast passent par **CHUB** : **206 routes modules** `N0`–`N3`, **9 cibles HTTP** particulières et **2 alias** à clé fixe, soit **217 demandes au catalogue** (`POST /api/chub/demande`, `GET /api/chub/flux`, `POST /api/chub/telecharger`). Les routes HTTP directes sont fermées en exploitation (`404 horsChub: true`). Les uniformisations `U1` à `U6` et l'unification de `PT_life_goals` sont en place (§ 19). Les cinq choix métier `A` à `E` (§ 20.3) restent à décider. Les chiffres de ce tome sont comparés au code à chaque PR ([page des chiffres](./CHIFFRES-DE-LA-BIBLE.md)).
 
 > **Comment un achat de 60 € peut-il produire un résultat de cycle de −60 € dans un cas, de 0 € dans l’autre, et conduire au même patrimoine après clôture ?** Parce que Forecast distingue la date du paiement, la décision d’imputation, la source de financement et le moment où un résultat devient du patrimoine. On peut suivre ces quatre informations depuis un bouton jusqu’à PostgreSQL, puis les retrouver dans les chiffres affichés.
 
@@ -665,7 +665,7 @@ Le métier et les services partagés passent par la même entrée et gardent cha
 
 **État de l’intégration (`[En place]` · 100 % CHUB).** L’intégralité du navigateur (`Mon projet de vie`, `BPM-Astra`, les 5 applications autonomes, les réglages, l’administration, le calendrier, le noyau, l’authentification, les téléchargements OM et les abonnements SSE) passe exclusivement par [`ChubClient`](../../web/src/app/chub/chub-client.service.ts) et ses 5 primitives (`lire`, `apercevoir`, `executer`, `abonnerFlux`, `telecharger`), typées depuis [`chub-contrats.gen.ts`](../../web/src/app/chub/chub-contrats.gen.ts) (**216 demandes**). Les routes HTTP directes sont **fermées côté serveur** (`404 NOT_FOUND`, `horsChub: true`) et **0 appel direct** (`HttpClient`, `EventSource`, `fetch`, `XMLHttpRequest`, littéral `/api/`) n’est toléré hors `web/src/app/chub/` (porte CI n° 2).
 
-**Services communs.** Le noyau d’identité, les réglages, les projets et tâches, le calendrier, la navigation et le temps réel répondent à des besoins partagés par les applications. Avec l’administration, l’inspection, le financement et les applications autonomes, ils forment les **131 demandes transverses** du catalogue.
+**Services communs.** Le noyau d’identité, les réglages, les projets et tâches, le calendrier, la navigation et le temps réel répondent à des besoins partagés par les applications. Avec l’administration, l’inspection, le financement et les applications autonomes, ils forment les **132 demandes transverses** du catalogue.
 
 | Service | Cible interne | Sens pour l’utilisateur |
 |---|---|---|
@@ -979,11 +979,11 @@ Les mentions **commun**, **Astra**, **BO** et **hub** transcrivent respectivemen
 |---:|---|---|---|---|
 | 13 | `CHUB.PILOTAGE.TABLEAU_BORD.LIRE` | `GET /api/bpm/dashboard` | A3 · — · commun | Lire les chiffres de la période choisie. |
 | 14 | `CHUB.PILOTAGE.SYNTHESE.LIRE` | `GET /api/bpm/summary` | A3 · — · commun | Obtenir une lecture synthétique du cycle. |
-| 15 | `CHUB.PILOTAGE.CHIFFRE.LIRE` | `GET /api/bpm/figures/:key` | A3 · — · BO | Expliquer une métrique avec sa clé et ses entrées. |
+| 15 | `CHUB.PILOTAGE.CHIFFRE.LIRE` | `GET /api/bpm/figures/:key` | A3 · — · commun | Expliquer une métrique avec sa clé et ses entrées. |
 | 16 | `CHUB.PILOTAGE.GESTION_VIE.LIRE` | `GET /api/bpm/life-management` | A3 · — · commun | Ordonner les décisions du projet de vie. |
-| 17 | `CHUB.PILOTAGE.METEO.LIRE` | `GET /api/bpm/meteo` | A3 · — · Astra | Identifier les signaux prioritaires. |
-| 18 | `CHUB.PILOTAGE.DIRECTIVES.LIRE` | `GET /api/bpm/directives` | A3 · — · Astra | Retrouver les actions conseillées et leurs cibles. |
-| 19 | `CHUB.PILOTAGE.PERSPECTIVE_TRESORERIE.LIRE` | `GET /api/bpm/financial-outlook` | A3 · — · Astra | Examiner la trésorerie à venir sur un horizon. |
+| 17 | `CHUB.PILOTAGE.METEO.LIRE` | `GET /api/bpm/meteo` | A3 · — · commun | Identifier les signaux prioritaires. |
+| 18 | `CHUB.PILOTAGE.DIRECTIVES.LIRE` | `GET /api/bpm/directives` | A3 · — · commun | Retrouver les actions conseillées et leurs cibles. |
+| 19 | `CHUB.PILOTAGE.PERSPECTIVE_TRESORERIE.LIRE` | `GET /api/bpm/financial-outlook` | A3 · — · commun | Examiner la trésorerie à venir sur un horizon. |
 | 20 | `CHUB.PILOTAGE.IMPACT_BUDGETS.LIRE` | `GET /api/bpm/impact` | A3 · — · BO | Examiner le périmètre et les effets par budget. |
 
 #### Domaine 4 · Lire le quotidien
@@ -1047,8 +1047,8 @@ Les mentions **commun**, **Astra**, **BO** et **hub** transcrivent respectivemen
 
 | N° | Demande | Cible logique | Famille · protection · exposition | Décision ou lecture |
 |---:|---|---|---|---|
-| 58 | `CHUB.PATRIMOINE.MODIFIER` | `PUT /api/bpm/patrimoine` | A5 · Rév. · Astra | Gérer le patrimoine dans les limites des champs figés. |
-| 59 | `CHUB.VISION.MODIFIER` | `PUT /api/bpm/vision` | A7 · Rév. · Astra | Ajuster la trajectoire et éventuellement l’objectif lié. |
+| 58 | `CHUB.PATRIMOINE.MODIFIER` | `PUT /api/bpm/patrimoine` | A5 · Rév. · commun | Gérer le patrimoine dans les limites des champs figés. |
+| 59 | `CHUB.VISION.MODIFIER` | `PUT /api/bpm/vision` | A7 · Rév. · commun | Ajuster la trajectoire et éventuellement l’objectif lié. |
 | 60 | `CHUB.PROJECTION.CALCULER` | `GET /api/bpm/projection` | A3 · — · commun | Explorer la trajectoire selon les hypothèses. |
 | 61 | `CHUB.OBJECTIFS.PROVISIONS.LIRE` | `GET /api/bpm/events` | A3 · — · BO | Mesurer les provisions pour les événements datés. |
 | 62 | `CHUB.OBJECTIFS.LISTER` | `GET /api/bpm/goals` | A2 · — · commun | Retrouver les objectifs et leurs montants de référence. |
@@ -1118,7 +1118,7 @@ Cette fiche correspond au moment qui suit le report de novembre. Avec la source 
 
 ### 17.2 Comment reconnaître une capacité encore mal exposée
 
-Pour le cœur BPM, le catalogue étiquette **60 demandes communes** à MPV et Astra, 5 Astra, 17 back-office BPM et 3 CHUB. L’étiquette date du premier branchement de chaque demande. Elle ne prouve pas l’absence d’un écran.
+Pour le cœur BPM, le catalogue étiquette **66 demandes communes** à MPV et Astra, 5 Astra, 17 back-office BPM et 3 CHUB. L’étiquette date du premier branchement de chaque demande. Elle ne prouve pas l’absence d’un écran.
 
 **Six de ces 22 entrées servent déjà dans Mon projet de vie.** Le chiffre et sa provenance (15), la météo (17), les directives (18) et la perspective de trésorerie (19) y sont affichés. Le patrimoine visé (58) et la vision (59) s’enregistrent par le geste `saveCap` du [relais Objectif](../../web/src/app/mon-projet-de-vie/bpm/pages/objectif.relais.ts). Avant d’ouvrir une entrée, chercher sa demande dans la [connexion du site](../../web/src/app/platform/connexion/api.service.ts), puis qui l’appelle.
 
@@ -1356,7 +1356,7 @@ Les règles des chapitres 17, 18 et 19 sont **protégées par 7 portes CI bloqua
 
 | Preuve / Porte CI | Implémentation vérifiée | Résultat |
 |---|---|---|
-| **Porte #1 · Contrat serveur 100 %** | [`controle-chub.mjs`](../../scripts/controle-chub.mjs) + [`chub-catalogue.mjs`](../../api/src/produit/chub-catalogue.mjs) + [`chub-contrats.gen.ts`](../../web/src/app/chub/chub-contrats.gen.ts) | **216/216 demandes** en bijection mécanique (205 routes modules N0–N3 + 9 spéciales + 2 alias), 0 orpheline |
+| **Porte #1 · Contrat serveur 100 %** | [`controle-chub.mjs`](../../scripts/controle-chub.mjs) + [`chub-catalogue.mjs`](../../api/src/produit/chub-catalogue.mjs) + [`chub-contrats.gen.ts`](../../web/src/app/chub/chub-contrats.gen.ts) | **216/216 demandes** en bijection mécanique (206 routes modules N0–N3 + 9 spéciales + 2 alias), 0 orpheline |
 | **Porte #2 · Zéro fuite front** | `scannerCodeFrontChub` dans `controle-chub.mjs` + test négatif dans [`chub-bus.test.mjs`](../../api/test/chub-bus.test.mjs) | Tout le code du site scanné, **0** `HttpClient` / `EventSource` / `fetch` / `XMLHttpRequest` / `/api/` hors `web/src/app/chub/` |
 | **Porte #3 · Fermeture routes directes** | [`m_http.mjs`](../../api/src/moteur/m_services/m_http.mjs) + [`chub-fermeture-routes.test.mjs`](../../api/test/chub-fermeture-routes.test.mjs) | **`404 horsChub: true`** sur 21 routes historiques testées en modes `local` et `required` (y compris admin) ; autonomie moteur `M1`–`M5` préservée |
 | **Porte #4 & #6 · E2E 100 % CHUB + panne 503** | [`chub-integral.e2e.mjs`](../../e2e/chub-integral.e2e.mjs) + espions réseau sur toute la suite E2E | **0 appel hors CHUB** sur `/forecast`, MPV, Astra, Réglages, exports `/api/chub/telecharger`, SSE 2ᵉ onglet `/api/chub/flux` ; brouillon préservé et reprise propre sur panne 503 |

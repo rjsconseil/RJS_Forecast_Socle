@@ -106,7 +106,7 @@
               </select></label
             >
             <label
-              >{{ 'libelle.bpm.operation-editor.derniere-echeance-facultatif' | texte }}
+              >{{ 'libelle.bpm.operation-editor.derniere-echeance-facultatif' | texte | mention: 'operation' : 'endDate' }}
               <input name="endDate" type="date" [(ngModel)]="endDate" [min]="date()" />
               @if (fieldErr('endDate')) {
                 <small class="fe-field-error">{{ fieldErr('endDate') }}</small>
@@ -147,7 +147,7 @@
             }
           }
           <label class="fe-wide"
-            >{{ 'libelle.bpm.operation-editor.note-facultatif' | texte }}
+            >{{ 'libelle.bpm.operation-editor.note-facultatif' | texte | mention: 'operation' : 'note' }}
             <textarea name="note" rows="2" [(ngModel)]="note" maxlength="500"></textarea>
           </label>
           @if (projectBudget() && (!line()?.settled || line()?.recurrenceId)) {

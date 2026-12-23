@@ -3,6 +3,7 @@ import { ChubClient } from '../chub/chub-client.service';
 import { applyFormats, type NumberFormats } from './format';
 import { ApparenceService, type Apparence } from './apparence';
 import { ChubInterfaceService, type ChubInterfaceState } from './chub-interface';
+import { applyChampsObligatoires, type ChoixDesChamps } from './champs-obligatoires';
 import { applySeuils, type SeuilsResponse, SeuilsService } from './seuils';
 import { applyListes, type ListesSystemeResponse, ListesSystemeService } from './listes';
 import { FigureLabels } from './figure-labels';
@@ -15,6 +16,7 @@ export interface SiteBootstrapPayload {
   apparence?: Partial<Apparence>;
   chub?: Partial<ChubInterfaceState>;
   seuils?: SeuilsResponse;
+  champsObligatoires?: ChoixDesChamps;
   listes?: ListesSystemeResponse;
   nomsDesChiffres?: Record<string, string>;
   calculs?: { calculs: CalculDuSite[] };
@@ -23,7 +25,7 @@ export interface SiteBootstrapPayload {
 
 /**
  * Démarrage consolidé du site (REV-07 · CHUB) : charge en un unique appel `CHUB.REGLAGES.BOOTSTRAP.LIRE`
- * les 8 blocs de réglage, avec repli vers les lectures CHUB unitaires si indisponible.
+ * les 9 blocs de réglage, avec repli vers les lectures CHUB unitaires si indisponible.
  */
 @Injectable({ providedIn: 'root' })
 export class SiteBootstrapService {
@@ -44,6 +46,7 @@ export class SiteBootstrapService {
       if (data?.apparence) this.apparence.apply(data.apparence);
       if (data?.chub) this.chubInterface.apply(data.chub);
       if (data?.seuils?.seuils) applySeuils(data.seuils.seuils);
+      applyChampsObligatoires(data?.champsObligatoires);
       if (data?.listes?.listes) applyListes(data.listes.listes);
       if (data?.nomsDesChiffres) this.labels.apply(data.nomsDesChiffres);
       if (data?.calculs?.calculs) appliquerCalculsDuSite(data.calculs.calculs);

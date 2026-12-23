@@ -3,6 +3,14 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est
 [la Bible du socle](docs/socle/README.md).
 
+## Socle — Champs obligatoires réglables — 23 décembre 2026
+
+- Nouvelle page Réglages › Règles et paramètres › Champs obligatoires : les 10 formulaires du site et leurs champs. Ceux que le système exige et ceux qu'il remplit seul se lisent ; un champ facultatif devient obligatoire d'une case.
+- Le contrôle se fait à l'entrée de CHUB, donc pour toutes les pages : un champ manquant est refusé avec son nom et celui du formulaire. En modification, seul un champ envoyé vide est refusé : une fiche ancienne reste utilisable.
+- Les formulaires de Mon projet de vie écrivent « obligatoire » à côté des champs choisis. Rien ne change tant qu'aucune case n'est cochée.
+- `GET /api/reglages/champs-obligatoires` (`CHUB.REGLAGES.CHAMPS_OBLIGATOIRES.LIRE`), 217ᵉ demande du catalogue ; réglage `chub.champsObligatoires`, avec historique et retour arrière comme les autres.
+- Catalogue CHUB : six demandes déjà employées par Mon projet de vie portaient encore l'étiquette BPM-Astra ou back-office ; elles portent `mpv+astra`.
+
 ## Socle — Une version se publie à la fusion — 23 décembre 2026
 
 - Changer le numéro de version dans une PR, avec ses notes dans `docs/VERSION-<version>.md`, suffit pour la publier : après la fusion et les contrôles verts, GitHub crée l'étiquette et la page de la version (`npm run livrer:version`). Une version sans notes fait échouer la PR. Une version déjà publiée n'est jamais modifiée.

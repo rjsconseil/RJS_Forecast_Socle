@@ -6,23 +6,23 @@ Fichier généré par `npm run bible:chiffres -- --maj` : ne pas le modifier à 
 
 | Quoi | Combien | D'où ça vient |
 |---|---:|---|
-| Demandes CHUB | 216 | `api/src/produit/chub-catalogue.mjs` |
-| Routes déclarées par les modules N0 à N3 | 205 | `api/src/modules/` |
+| Demandes CHUB | 217 | `api/src/produit/chub-catalogue.mjs` |
+| Routes déclarées par les modules N0 à N3 | 206 | `api/src/modules/` |
 | Cibles HTTP particulières | 9 | `api/src/moteur/m_services/m_http.mjs` |
 | Demandes à clé fixe, sur une route déjà reliée | 2 | `api/src/produit/chub-catalogue.mjs` |
 | Demandes du cœur BPM et de l’interface (fiches du Tome 0) | 85 | `api/src/produit/chub-catalogue.mjs` |
-| Autres demandes : socle, administration, noyau, services, applications | 131 | `api/src/produit/chub-catalogue.mjs` |
+| Autres demandes : socle, administration, noyau, services, applications | 132 | `api/src/produit/chub-catalogue.mjs` |
 | Demandes du cœur en GET | 41 | `api/src/produit/chub-catalogue.mjs` |
 | Demandes du cœur en POST | 32 | `api/src/produit/chub-catalogue.mjs` |
 | Demandes du cœur en PUT | 12 | `api/src/produit/chub-catalogue.mjs` |
 | Routes du module BPM | 82 | `api/src/modules/bpm/routes.mjs` |
-| Demandes communes à Mon projet de vie et BPM-Astra | 60 | `api/src/produit/chub-catalogue.mjs` |
-| Demandes étiquetées BPM-Astra | 5 | `api/src/produit/chub-catalogue.mjs` |
-| Demandes étiquetées back-office BPM | 17 | `api/src/produit/chub-catalogue.mjs` |
-| Demandes BPM-Astra ou back-office | 22 | `api/src/produit/chub-catalogue.mjs` |
+| Demandes communes à Mon projet de vie et BPM-Astra | 66 | `api/src/produit/chub-catalogue.mjs` |
+| Demandes étiquetées BPM-Astra | 0 | `api/src/produit/chub-catalogue.mjs` |
+| Demandes étiquetées back-office BPM | 16 | `api/src/produit/chub-catalogue.mjs` |
+| Demandes BPM-Astra ou back-office | 16 | `api/src/produit/chub-catalogue.mjs` |
 | Interfaces enregistrées | 2 | `api/src/produit/chub-interfaces.mjs` |
 | Modules du serveur | 12 | `api/src/modules/index.mjs` |
-| Routes de l’API au contrat | 219 | `api/test/contrat/routes-api.json` |
+| Routes de l’API au contrat | 220 | `api/test/contrat/routes-api.json` |
 | Exports du grand noyau au contrat | 343 | `api/test/contrat/interface-site.json` |
 | Codes d’erreur | 39 | `api/src/moteur/m_erreurs.mjs` |
 | Métriques bpm.* | 38 | `api/src/modules/bpm/metrics.mjs` |

@@ -11,6 +11,7 @@ import { BpmModal } from './modal';
 import { capAlertText } from './caps';
 import { BpmPostingImpact } from './posting-impact';
 import { TextePipe } from '../../../core/textes';
+import { MentionPipe } from '../../../core/champs-obligatoires';
 import { BpmOperationEditorRelais } from './operation-editor.relais';
 
 let editorId = 0;
@@ -23,7 +24,7 @@ let editorId = 0;
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'bpm-operation-editor',
-  imports: [TextePipe, FigureLabelPipe, BpmAmount, BpmPostingImpact, BpmFormActions, FormsModule, BpmRouterLink, CentsPipe, BpmModal],
+  imports: [TextePipe, MentionPipe, FigureLabelPipe, BpmAmount, BpmPostingImpact, BpmFormActions, FormsModule, BpmRouterLink, CentsPipe, BpmModal],
   providers: [BpmOperationEditorRelais],
   styleUrls: ['../ref-styles/bpm-pages.scss', '../ref-styles/bpm-vision.page.scss', '../ref-styles/bpm-flow-editor.component.scss', './operation-editor.scss'],
   templateUrl: './operation-editor.html',

@@ -29,6 +29,7 @@
         "calculsDeBase: (periodKey?: string) => Promise<CalculsDeBase>",
         "carteDesReglages: () => Promise<CarteDesReglages>",
         "champsFiges: () => Promise<ChampsFiges>",
+        "champsObligatoires: () => Promise<ChampsObligatoires>",
         "champsSaisis: () => Promise<ChampsSaisis>",
         "changeTaskStatus: (id: string, status: TaskStatus, expectedRevision: number) => Promise<TaskMutationResult>",
         "controleEcrans: () => Promise<ControleEcrans>",

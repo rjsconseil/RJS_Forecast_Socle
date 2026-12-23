@@ -4,7 +4,7 @@
 > 1. La **stratification officielle des 6 strates** de RJS Forecast et la convention de nommage `M_` / `FN_` / `<SEC>_`.
 > 2. La **raison d'être, l'architecture interne et le protocole exact** de **`CHUB` (Central HUB)** (`protocole: "1.0.0"`, table SQL statique `M_interfaces`, coquille neutre `/forecast` & `/forecast/**`, bus `POST /api/chub/demande` + `GET /api/chub/flux` + `POST /api/chub/telecharger`, 4 classes de flux, 39 codes d'erreur, client `ChubClient`, garde-fou `controle:chub`).
 > 3. **10 chapitres fleuves (Domaines 0 à 9)** couvrant l'intégralité des **85 demandes du cœur `BPM`** (`3 CHUB.INTERFACE.*` + bijection 100 % sur les **82 routes de l'application back-office `BPM` N3**) : pour chaque domaine, tous les tenants et aboutissants fonctionnels, tout le contexte technique SQL/JS/OM, une fiche détaillée appel par appel (entrées, sorties, validations, erreurs exactes, effets de bord) et un guide de diagnostic terrain pour les incidents réels.
-> 4. **L'Annexe 1** (tableau normatif complet des 85 appels du cœur `BPM` avec exemples concrets sur chaque ligne), **l'Annexe 2** (appels transverses Socle `N0`–`N2`) et **l'Annexe 3** (les 22 capacités `BPM` prêtes non encore exposées dans « Mon projet de vie »).
+> 4. **L'Annexe 1** (tableau normatif complet des 85 appels du cœur `BPM` avec exemples concrets sur chaque ligne), **l'Annexe 2** (appels transverses Socle `N0`–`N2`) et **l'Annexe 3** (les 16 capacités `BPM` prêtes non encore exposées dans « Mon projet de vie »).
 >
 > **Bible complète `CHUB` (`1 socle + 9 tomes` — Symétrie `3 × 3`)** :
 > - **Série A (Ossature Utilisateur → Interface → CHUB)** : [Tome 1 · Interfaces & Émetteurs](./Tome1-DOCUMENTATION-CHUB-INTERFACES-ET-EMETTEURS.md) · [Tome 2 · Données & Formulaires](./Tome2-DOCUMENTATION-CHUB-DONNEES-ET-FORMULAIRES.md) · [Tome 3 · Canal & Services Socle](./Tome3-DOCUMENTATION-CHUB-CANAL-ET-SERVICES-SOCLE.md)
@@ -47,8 +47,8 @@
 - [Chapitre 11 — Domaine 8 : Patrimoine, Vision, Projection & Objectifs datés `BPM` (8 appels)](#chapitre-11--domaine-8--patrimoine-vision-projection--objectifs-datés-bpm-8-appels)
 - [Chapitre 12 — Domaine 9 : Projets de la vie, Tâches & Financement `BPM` (20 appels)](#chapitre-12--domaine-9--projets-de-la-vie-tâches--financement-bpm-20-appels)
 - [Annexe 1 — Tableau Synthétique Complet du Contrat d'Interface `CHUB` (85 appels cœur BPM & exemples concrets)](#annexe-1--tableau-synthétique-complet-du-contrat-dinterface-chub-85-appels-cœur-bpm--exemples-concrets)
-- [Annexe 2 — Services transverses Socle (`N0`–`N2`) intégrés dans `CHUB` (131 demandes complémentaires)](#annexe-2--services-transverses-socle-n0n2-intégrés-dans-chub-131-demandes-complémentaires)
-- [Annexe 3 — Les 22 capacités Back-Office `BPM` prêtes mais non encore exposées dans « Mon projet de vie »](#annexe-3--les-22-capacités-back-office-bpm-prêtes-mais-non-encore-exposées-dans--mon-projet-de-vie-)
+- [Annexe 2 — Services transverses Socle (`N0`–`N2`) intégrés dans `CHUB` (132 demandes complémentaires)](#annexe-2--services-transverses-socle-n0n2-intégrés-dans-chub-131-demandes-complémentaires)
+- [Annexe 3 — Les 16 capacités Back-Office `BPM` prêtes mais non encore exposées dans « Mon projet de vie »](#annexe-3--les-16-capacités-back-office-bpm-prêtes-mais-non-encore-exposées-dans--mon-projet-de-vie-)
 
 ---
 
@@ -178,7 +178,7 @@ L'application **`BPM` (`N3`)** est un module **100 % back-office** qui orchestre
 2. **Absence de point d'entrée neutre et débranchable** : impossible de basculer d'une interface à l'autre par un simple identifiant en base ni de verrouiller les interfaces inactives et vues middleware sans modifier le code du site.
 
 **`CHUB` (Central HUB)** instaure une **architecture en sablier / entonnoir** :
-- **Côté ouvert (Back-Office)** : `CHUB` traduit chaque demande normalisée (`CHUB.<DOMAINE>.<ACTION>`) vers l'acteur compétent — l'application `N3` (**`BPM`**, 82 routes), et tous les modules `N0` à `N2` : session, réglages, administration, noyau, calendrier, financement, applications autonomes. Au total, **216 demandes au catalogue**. D'autres applications `N3` peuvent s'y ajouter sans casser le protocole des interfaces.
+- **Côté ouvert (Back-Office)** : `CHUB` traduit chaque demande normalisée (`CHUB.<DOMAINE>.<ACTION>`) vers l'acteur compétent — l'application `N3` (**`BPM`**, 82 routes), et tous les modules `N0` à `N2` : session, réglages, administration, noyau, calendrier, financement, applications autonomes. Au total, **217 demandes au catalogue**. D'autres applications `N3` peuvent s'y ajouter sans casser le protocole des interfaces.
 - **Côté resserré (Goulet d'étranglement)** : `CHUB` ne sert **qu'une seule interface active** désignée par la table SQL `M_interfaces`, chargée par la **coquille neutre `/forecast`**, et impose un **langage normalisé en 4 classes** dans les deux sens.
 
 ---
@@ -1033,7 +1033,7 @@ Le Domaine 3 rassemble **toutes les vues de synthèse, de décision et de diagno
 ```
 
 ### 6.3.3 `CHUB.PILOTAGE.CHIFFRE.LIRE`
-- **Cible Back-Office** : `GET /api/bpm/figures/:key` · Handler : `bpm.figure(ctx, key, { periodKey })` · **Exposition** : `bo-bpm`.
+- **Cible Back-Office** : `GET /api/bpm/figures/:key` · Handler : `bpm.figure(ctx, key, { periodKey })` · **Exposition** : `mpv+astra`.
 - **Classe 3** : aucune · **Ne requiert pas `requireComposition`** · **Lots SQL** : 13 lots.
 - **Entrées (Classe 2) & Variations** :
   - *Var. 1 (Période implicite)* : `{ key: 'bpm.soldeAttendu' }` (`:key` obligatoire).
@@ -1063,7 +1063,7 @@ Le Domaine 3 rassemble **toutes les vues de synthèse, de décision et de diagno
 ```
 
 ### 6.3.5 `CHUB.PILOTAGE.METEO.LIRE`
-- **Cible Back-Office** : `GET /api/bpm/meteo` · Handler : `bpm.meteo.report(ctx)` · **Exposition** : `astra` (non encore exposée dans MPV).
+- **Cible Back-Office** : `GET /api/bpm/meteo` · Handler : `bpm.meteo.report(ctx)` · **Exposition** : `mpv+astra`.
 - **Classe 3** : aucune · **Lots SQL** : **29 lots** (le plus complet de BPM).
 - **Entrées (Classe 2)** : `{}`.
 - **Logique métier interne** :
@@ -1078,7 +1078,7 @@ Le Domaine 3 rassemble **toutes les vues de synthèse, de décision et de diagno
 ```
 
 ### 6.3.6 `CHUB.PILOTAGE.DIRECTIVES.LIRE`
-- **Cible Back-Office** : `GET /api/bpm/directives` · Handler : `bpm.reads.directives(ctx, { periodKey })` · **Exposition** : `astra`.
+- **Cible Back-Office** : `GET /api/bpm/directives` · Handler : `bpm.reads.directives(ctx, { periodKey })` · **Exposition** : `mpv+astra`.
 - **Classe 3** : aucune · **Lots SQL** : 9 lots.
 - **Entrées (Classe 2) & Variations** : `{}` ou `{ period: 'AAAA-MM' }`.
 - **Calculs exacts des 5 repères (`items`)** :
@@ -1094,7 +1094,7 @@ Le Domaine 3 rassemble **toutes les vues de synthèse, de décision et de diagno
 ```
 
 ### 6.3.7 `CHUB.PILOTAGE.PERSPECTIVE_TRESORERIE.LIRE`
-- **Cible Back-Office** : `GET /api/bpm/financial-outlook` · Handler : `bpm.reads.financialOutlook(ctx, q)` · **Exposition** : `astra`.
+- **Cible Back-Office** : `GET /api/bpm/financial-outlook` · Handler : `bpm.reads.financialOutlook(ctx, q)` · **Exposition** : `mpv+astra`.
 - **Classe 3** : aucune · **Lots SQL** : 11 lots. **Fonctionne même sans cycle configuré** (retourne alors `stockCents` + `reason` explicatif et tableaux vides).
 - **Entrées (Classe 2) & Variations** :
   - *Var. 1 (Défaut)* : `{}` (`horizon = 3` cycles).
@@ -1905,7 +1905,7 @@ Le Domaine 8 gouverne la **trajectoire patrimoniale long terme** (stock, cap d'�
 ## 11.3 Fiches détaillées des 8 appels du Domaine 8
 
 ### 11.3.1 `CHUB.PATRIMOINE.MODIFIER`
-- **Cible Back-Office** : `PUT /api/bpm/patrimoine` · Handler : `patrimoine.updatePatrimoine()` · **Exposition** : `astra` (aussi utilisé par `saveCap`).
+- **Cible Back-Office** : `PUT /api/bpm/patrimoine` · Handler : `patrimoine.updatePatrimoine()` · **Exposition** : `mpv+astra`.
 - **Classe 3 requise** : `expectedRevision` entier **`>= 1`** (`PT_patrimoines.revision`).
 - **Entrées (Classe 2) & Variations** :
   - *Var. 1 (Objectif patrimonial seul)* : `{ objective: number | null }`.
@@ -1922,7 +1922,7 @@ Le Domaine 8 gouverne la **trajectoire patrimoniale long terme** (stock, cap d'�
 ```
 
 ### 11.3.2 `CHUB.VISION.MODIFIER`
-- **Cible Back-Office** : `PUT /api/bpm/vision` · Handler : `bpm.updateVision(ctx, body)` · **Exposition** : `astra` (consommé par `saveCap` dans MPV).
+- **Cible Back-Office** : `PUT /api/bpm/vision` · Handler : `bpm.updateVision(ctx, body)` · **Exposition** : `mpv+astra`.
 - **Classe 3 requise** : `expectedRevision` entier **`>= 1`** (`CL_bpm_compositions.revision`) + `entree.wealthTarget.expectedRevision` (`PT_patrimoines.revision`) si `wealthTarget` est fourni.
 - **Entrées (Classe 2) & Variations** :
   - *Var. 1 (Hypothèses de projection)* : `{ horizonYears?: 1..80, annualReturnPct?: -50..50 | null, inflationPct?: -20..50, inflationSource?, contribution?: number | null, contributionCadence?: 'monthly' | 'yearly' }`.
@@ -2311,7 +2311,7 @@ flowchart LR
 
 ---
 
-> **Périmètre** : le catalogue exécutable `CHUB_CATALOGUE` (`api/src/produit/chub-catalogue.mjs`) couvre **216 demandes au catalogue** (100 % des **205 routes modules `N0`–`N3`** + **9 cibles HTTP spéciales** + **2 alias à clé fixe**) sur 3 transports (`POST /api/chub/demande`, `GET /api/chub/flux`, `POST /api/chub/telecharger`), avec **fermeture complète des routes HTTP directes en exploitation (`404 horsChub: true`)**. Les **85 fiches ci-dessous** conservent l'inventaire détaillé du cœur `BPM` (`N3`) et de la sélection d'interface (`Domaine 0`). Les **131 demandes `N0`–`N2` & transverses** complètes sont générées mécaniquement dans `web/src/app/chub/chub-contrats.gen.ts` (`npm run chub:contrats`) et vérifiées par la porte CI bloquante `npm run controle:chub -- --verifier`.
+> **Périmètre** : le catalogue exécutable `CHUB_CATALOGUE` (`api/src/produit/chub-catalogue.mjs`) couvre **217 demandes au catalogue** (100 % des **206 routes modules `N0`–`N3`** + **9 cibles HTTP spéciales** + **2 alias à clé fixe**) sur 3 transports (`POST /api/chub/demande`, `GET /api/chub/flux`, `POST /api/chub/telecharger`), avec **fermeture complète des routes HTTP directes en exploitation (`404 horsChub: true`)**. Les **85 fiches ci-dessous** conservent l'inventaire détaillé du cœur `BPM` (`N3`) et de la sélection d'interface (`Domaine 0`). Les **131 demandes `N0`–`N2` & transverses** complètes sont générées mécaniquement dans `web/src/app/chub/chub-contrats.gen.ts` (`npm run chub:contrats`) et vérifiées par la porte CI bloquante `npm run controle:chub -- --verifier`.
 
 # Annexe 1 — Tableau Synthétique Complet du Contrat d'Interface `CHUB` (85 appels cœur BPM & exemples concrets)
 
@@ -2324,12 +2324,12 @@ flowchart LR
 | 0. Branchement & Coquille neutre (`CHUB.INTERFACE.*`) | [Ch. 3](#chapitre-3--domaine-0--branchement-dinterface-coquille-neutre--débranchement-3-appels) | **3** | 3 | 0 | 0 | 0 |
 | 1. Initialisation, Préparation & Composition (`BPM`) | [Ch. 4](#chapitre-4--domaine-1--initialisation-préparation--composition-bpm-4-appels) | **4** | 0 | 1 | 0 | 3 |
 | 2. Cycle, Horloge & Périodes (`BPM`) | [Ch. 5](#chapitre-5--domaine-2--cycle-horloge--périodes-bpm-5-appels) | **5** | 0 | 2 | 0 | 3 |
-| 3. Pilotage, Tableau de bord, Chiffres & Météo (`BPM`) | [Ch. 6](#chapitre-6--domaine-3--pilotage-tableau-de-bord-chiffres--météo-bpm-8-appels--38-métriques--25-variables) | **8** | 0 | 3 | 3 | 2 |
+| 3. Pilotage, Tableau de bord, Chiffres & Météo (`BPM`) | [Ch. 6](#chapitre-6--domaine-3--pilotage-tableau-de-bord-chiffres--météo-bpm-8-appels--38-métriques--25-variables) | **8** | 0 | 7 | 0 | 1 |
 | 4. Mouvements, Registre, Échéances & Budget type (`BPM`) | [Ch. 7](#chapitre-7--domaine-4--mouvements-registre-échéances--budget-type-bpm-10-appels) | **10** | 0 | 7 | 0 | 3 |
 | 5. Saisie & Cycle de vie Opérations / Récurrences (`BPM`) | [Ch. 8](#chapitre-8--domaine-5--saisie--cycle-de-vie-des-opérations-et-récurrences-bpm-10-appels) | **10** | 0 | 10 | 0 | 0 |
 | 6. Postes & Plafonds de dépenses (`BPM`) | [Ch. 9](#chapitre-9--domaine-6--postes--plafonds-de-dépenses-bpm-8-appels) | **8** | 0 | 7 | 0 | 1 |
 | 7. Clôture de cycle & Bilans historiques (`BPM`) | [Ch. 10](#chapitre-10--domaine-7--clôture-de-cycle--bilans-historiques-bpm-9-appels) | **9** | 0 | 7 | 0 | 2 |
-| 8. Patrimoine, Vision, Projection & Objectifs datés (`BPM`) | [Ch. 11](#chapitre-11--domaine-8--patrimoine-vision-projection--objectifs-datés-bpm-8-appels) | **8** | 0 | 5 | 2 | 1 |
+| 8. Patrimoine, Vision, Projection & Objectifs datés (`BPM`) | [Ch. 11](#chapitre-11--domaine-8--patrimoine-vision-projection--objectifs-datés-bpm-8-appels) | **8** | 0 | 7 | 0 | 1 |
 | 9. Projets de la vie, Tâches & Financement (`BPM`) | [Ch. 12](#chapitre-12--domaine-9--projets-de-la-vie-tâches--financement-bpm-20-appels) | **20** | 0 | 18 | 0 | 2 |
 | **Total du cœur `BPM`** | — | **85** | **3** | **60** | **5** | **17** |
 
@@ -2374,11 +2374,11 @@ flowchart LR
 | --- | --- | --- | --- |
 | **`CHUB.PILOTAGE.TABLEAU_BORD.LIRE`**<br>• **Var. 1** : `{}`<br>• **Var. 2** : `{ period: 'AAAA-MM' }` | **Générique** : `GET /api/bpm/dashboard` (`mpv+astra`)<br>**Ex.** : `{ "demande": "CHUB.PILOTAGE.TABLEAU_BORD.LIRE", "entree": { "period": "2026-12" } }` | 14 lots SQL. Évalue les sections de `bpm.tableauDeBord` (17 métriques défaut), opérations (dont annulées), projets et patrimoine (euros). | Affiche le tableau de bord complet d'une période : indicateurs configurés, cycle, opérations et patrimoine. |
 | **`CHUB.PILOTAGE.SYNTHESE.LIRE`**<br>• **Var. 1** : `{}`<br>• **Var. 2** : `{ period: 'AAAA-MM' }` | **Générique** : `GET /api/bpm/summary` (`mpv+astra`)<br>**Ex.** : `{ "demande": "CHUB.PILOTAGE.SYNTHESE.LIRE", "entree": { "period": "2026-11" } }` | 13 lots SQL. Évalue les 13 `SUMMARY_KEYS` (`valueCents`) en Live-or-Frozen (`M_snapshots` si clos) + `comparison[]`. | Fournit les 13 grands indicateurs de la période avec traçabilité des écarts de formule après clôture. |
-| **`CHUB.PILOTAGE.CHIFFRE.LIRE`**<br>• **Var. 1** : `{ key }`<br>• **Var. 2** : `{ key, period: 'AAAA-MM' }` | **Générique** : `GET /api/bpm/figures/:key` (`bo-bpm`)<br>**Ex.** : `{ "demande": "CHUB.PILOTAGE.CHIFFRE.LIRE", "entree": { "key": "bpm.soldeAttendu", "period": "2026-12" } }` | Évalue 1 des 38 métriques `bpm.*` avec provenance `inputs[]`, `formula`, `explanation`, `recorded` et `comparison`. | Explique un indicateur précis (formule active, composantes sources et valeur figée vs recalculée). |
+| **`CHUB.PILOTAGE.CHIFFRE.LIRE`**<br>• **Var. 1** : `{ key }`<br>• **Var. 2** : `{ key, period: 'AAAA-MM' }` | **Générique** : `GET /api/bpm/figures/:key` (`mpv+astra`)<br>**Ex.** : `{ "demande": "CHUB.PILOTAGE.CHIFFRE.LIRE", "entree": { "key": "bpm.soldeAttendu", "period": "2026-12" } }` | Évalue 1 des 38 métriques `bpm.*` avec provenance `inputs[]`, `formula`, `explanation`, `recorded` et `comparison`. | Explique un indicateur précis (formule active, composantes sources et valeur figée vs recalculée). |
 | **`CHUB.PILOTAGE.GESTION_VIE.LIRE`**<br>• **Var. 1** : `{}`<br>• **Var. 2** : `{ period: 'AAAA-MM' }` | **Générique** : `GET /api/bpm/life-management` (`mpv+astra`)<br>**Ex.** : `{ "demande": "CHUB.PILOTAGE.GESTION_VIE.LIRE", "entree": { "period": "2026-12" } }` | 24 lots SQL, 21 des métriques, 6 volets `sante` (46 règles), parcours 5 étapes (`parcoursOf`), `dueSoon` (`+7j`). | Alimente le cockpit « Mon quotidien » : parcours guidé, santé du cycle, charges par nature, projets et patrimoine. |
-| **`CHUB.PILOTAGE.METEO.LIRE`**<br>• **Var. 1** : `{}` | **Générique** : `GET /api/bpm/meteo` (`astra`)<br>**Ex.** : `{ "demande": "CHUB.PILOTAGE.METEO.LIRE", "entree": {} }` | 29 lots SQL. 4 temps (`soleil\|eclaircies\|nuages\|orage`), 15 signaux (3 sections), `forecast` (30j/365j), `trends` (`M_FUNC_tendance_glissante`). | Présente le bulletin météo financier global : alertes, vigilances, prévisions et tendances sur cycles clos. |
-| **`CHUB.PILOTAGE.DIRECTIVES.LIRE`**<br>• **Var. 1** : `{}`<br>• **Var. 2** : `{ period: 'AAAA-MM' }` | **Générique** : `GET /api/bpm/directives` (`astra`)<br>**Ex.** : `{ "demande": "CHUB.PILOTAGE.DIRECTIVES.LIRE", "entree": { "period": "2026-12" } }` | 9 lots SQL. Calcule 5 repères (`savings` avec priorité `surplus`, `provisions`, `cap`, `available`, `weekly`). | Traduit le budget de la période en repères d'action : combien épargner, provisionner et dépenser par semaine. |
-| **`CHUB.PILOTAGE.PERSPECTIVE_TRESORERIE.LIRE`**<br>• **Var. 1** : `{}` (`horizon = 3`)<br>• **Var. 2** : `{ horizon: 1..12 }` | **Générique** : `GET /api/bpm/financial-outlook` (`astra`)<br>**Ex.** : `{ "demande": "CHUB.PILOTAGE.PERSPECTIVE_TRESORERIE.LIRE", "entree": { "horizon": 6 } }` | 11 lots SQL (tolère absence de cycle). Chaîne `waitingCents` + `horizon` cycles futurs et prélèvements patrimoine. | Anticipe les tensions de trésorerie cycle par cycle sur les prochains mois. |
+| **`CHUB.PILOTAGE.METEO.LIRE`**<br>• **Var. 1** : `{}` | **Générique** : `GET /api/bpm/meteo` (`mpv+astra`)<br>**Ex.** : `{ "demande": "CHUB.PILOTAGE.METEO.LIRE", "entree": {} }` | 29 lots SQL. 4 temps (`soleil\|eclaircies\|nuages\|orage`), 15 signaux (3 sections), `forecast` (30j/365j), `trends` (`M_FUNC_tendance_glissante`). | Présente le bulletin météo financier global : alertes, vigilances, prévisions et tendances sur cycles clos. |
+| **`CHUB.PILOTAGE.DIRECTIVES.LIRE`**<br>• **Var. 1** : `{}`<br>• **Var. 2** : `{ period: 'AAAA-MM' }` | **Générique** : `GET /api/bpm/directives` (`mpv+astra`)<br>**Ex.** : `{ "demande": "CHUB.PILOTAGE.DIRECTIVES.LIRE", "entree": { "period": "2026-12" } }` | 9 lots SQL. Calcule 5 repères (`savings` avec priorité `surplus`, `provisions`, `cap`, `available`, `weekly`). | Traduit le budget de la période en repères d'action : combien épargner, provisionner et dépenser par semaine. |
+| **`CHUB.PILOTAGE.PERSPECTIVE_TRESORERIE.LIRE`**<br>• **Var. 1** : `{}` (`horizon = 3`)<br>• **Var. 2** : `{ horizon: 1..12 }` | **Générique** : `GET /api/bpm/financial-outlook` (`mpv+astra`)<br>**Ex.** : `{ "demande": "CHUB.PILOTAGE.PERSPECTIVE_TRESORERIE.LIRE", "entree": { "horizon": 6 } }` | 11 lots SQL (tolère absence de cycle). Chaîne `waitingCents` + `horizon` cycles futurs et prélèvements patrimoine. | Anticipe les tensions de trésorerie cycle par cycle sur les prochains mois. |
 | **`CHUB.PILOTAGE.IMPACT_BUDGETS.LIRE`**<br>• **Var. 1** : `{}`<br>• **Var. 2** : `{ period: 'AAAA-MM' }` | **Générique** : `GET /api/bpm/impact` (`bo-bpm`)<br>**Ex.** : `{ "demande": "CHUB.PILOTAGE.IMPACT_BUDGETS.LIRE", "entree": { "period": "2026-12" } }` | 5 lots SQL (`PROC_MB_impact` sur `realizedDate`, cycle requis). `consolidated.status = 'not-defined'`. | Compare l'impact financier individuel du budget de vie et de chaque budget de projet sur une période. |
 
 ---
@@ -2453,8 +2453,8 @@ flowchart LR
 
 | Demande unique `CHUB` & Entrée `Interface → CHUB` (variations) | Appel générique `CHUB → BPM (N3)` & Exemple(s) concret(s) | Description purement technique | Description purement fonctionnelle |
 | --- | --- | --- | --- |
-| **`CHUB.PATRIMOINE.MODIFIER`**<br>• **Var. 1 (Objectif)** : `{ objective: number \| null }`<br>• **Var. 2 (Départ non figé)** : `{ openingStock?, openingDate?, objective? }` *(+ Classe 3 `expectedRevision`)* | **Générique** : `PUT /api/bpm/patrimoine` (`astra`)<br>**Ex.** : `{ "demande": "CHUB.PATRIMOINE.MODIFIER", "entree": { "objective": 150000 }, "contexte": { "expectedRevision": 3 } }` | Modifie `PT_patrimoines` ; garde `M_EXT_G_PointDepartFige` (`409 FROZEN_FIELD` si `openingStock`/`openingDate` déjà posés). | Définit le stock initial (à l'initialisation) ou ajuste l'objectif patrimonial cible. |
-| **`CHUB.VISION.MODIFIER`**<br>• **Var. 1 (Hypothèses)** : `{ horizonYears?, annualReturnPct?, inflationPct?, inflationSource?, contribution?, contributionCadence? }`<br>• **Var. 2 (Épargne/excédent)** : `{ savingsTarget?, surplus? }`<br>• **Var. 3 (Atomique)** : `{ ..., wealthTarget: { expectedRevision, objective } }` *(+ Classe 3 `expectedRevision`)* | **Générique** : `PUT /api/bpm/vision` (`astra`)<br>**Ex.** : `{ "demande": "CHUB.VISION.MODIFIER", "entree": { "horizonYears": 15, "annualReturnPct": 4.5, "savingsTarget": 500, "wealthTarget": { "expectedRevision": 3, "objective": 180000 } }, "contexte": { "expectedRevision": 2 } }` | Met à jour atomiquement `CL_bpm_compositions` + `MB_budgets` (`savingsTarget`, `surplus`) + `PT_patrimoines` (double verrou optimiste si `wealthTarget`). | Enregistre en une fois tout le cap financier : épargne visée, objectif patrimonial, horizon, rendement et inflation. |
+| **`CHUB.PATRIMOINE.MODIFIER`**<br>• **Var. 1 (Objectif)** : `{ objective: number \| null }`<br>• **Var. 2 (Départ non figé)** : `{ openingStock?, openingDate?, objective? }` *(+ Classe 3 `expectedRevision`)* | **Générique** : `PUT /api/bpm/patrimoine` (`mpv+astra`)<br>**Ex.** : `{ "demande": "CHUB.PATRIMOINE.MODIFIER", "entree": { "objective": 150000 }, "contexte": { "expectedRevision": 3 } }` | Modifie `PT_patrimoines` ; garde `M_EXT_G_PointDepartFige` (`409 FROZEN_FIELD` si `openingStock`/`openingDate` déjà posés). | Définit le stock initial (à l'initialisation) ou ajuste l'objectif patrimonial cible. |
+| **`CHUB.VISION.MODIFIER`**<br>• **Var. 1 (Hypothèses)** : `{ horizonYears?, annualReturnPct?, inflationPct?, inflationSource?, contribution?, contributionCadence? }`<br>• **Var. 2 (Épargne/excédent)** : `{ savingsTarget?, surplus? }`<br>• **Var. 3 (Atomique)** : `{ ..., wealthTarget: { expectedRevision, objective } }` *(+ Classe 3 `expectedRevision`)* | **Générique** : `PUT /api/bpm/vision` (`mpv+astra`)<br>**Ex.** : `{ "demande": "CHUB.VISION.MODIFIER", "entree": { "horizonYears": 15, "annualReturnPct": 4.5, "savingsTarget": 500, "wealthTarget": { "expectedRevision": 3, "objective": 180000 } }, "contexte": { "expectedRevision": 2 } }` | Met à jour atomiquement `CL_bpm_compositions` + `MB_budgets` (`savingsTarget`, `surplus`) + `PT_patrimoines` (double verrou optimiste si `wealthTarget`). | Enregistre en une fois tout le cap financier : épargne visée, objectif patrimonial, horizon, rendement et inflation. |
 | **`CHUB.PROJECTION.CALCULER`**<br>• **Var. 1 (Standard)** : `{}`<br>• **Var. 2 (Objectif épargne)** : `{ basis: 'savings-goal' }`<br>• **Var. 3 (Simulation)** : `{ basis?, horizon?, rate?, inflation?, contribution? }`<br>• **Var. 4 (Surplus)** : `{ ..., extra: number }` | **Générique** : `GET /api/bpm/projection` (`mpv+astra`)<br>**Ex. 1 (Standard)** : `{ "demande": "CHUB.PROJECTION.CALCULER", "entree": {} }`<br>**Ex. 2 (Scénario +150 €)** : `{ "demande": "CHUB.PROJECTION.CALCULER", "entree": { "basis": "savings-goal", "horizon": 20, "rate": 4, "extra": 150 } }` | Simulateur `M10b` (`m_simulateur.mjs`) sans écriture. Consommateurs vs réservants LIFO (`revised`), `baseline`/`difference` si `extra`, `comparison` si ≥ 2 clôtures. | Projette le patrimoine année par année (nominal et réel) et simule la couverture des objectifs datés. |
 | **`CHUB.OBJECTIFS.PROVISIONS.LIRE`**<br>• **Var. 1** : `{}`<br>• **Var. 2** : `{ period: 'AAAA-MM' }` | **Générique** : `GET /api/bpm/events` (`bo-bpm`)<br>**Ex.** : `{ "demande": "CHUB.OBJECTIFS.PROVISIONS.LIRE", "entree": { "period": "2026-12" } }` | Pour chaque `PT_life_goals` actif (`date > asOf`), calcule `futureCostCents` (infl.), `periodsAvailable` et `provisionPerPeriodCents` (`null` si 0). | Indique combien provisionner chaque mois pour préparer chaque grand objectif daté. |
 | **`CHUB.OBJECTIFS.LISTER`**<br>• **Var. 1** : `{}` | **Générique** : `GET /api/bpm/goals` (`mpv+astra`)<br>**Ex.** : `{ "demande": "CHUB.OBJECTIFS.LISTER", "entree": {} }` | Liste les `PT_life_goals` actifs (`!removed`, tri `date ASC`, enrichis de `typeLabel`, sans `requireComposition`). | Affiche tous les grands objectifs de vie datés du profil. |
@@ -2491,7 +2491,7 @@ flowchart LR
 
 ---
 
-# Annexe 2 — Services transverses Socle (`N0`–`N2`) intégrés dans `CHUB` (131 demandes complémentaires)
+# Annexe 2 — Services transverses Socle (`N0`–`N2`) intégrés dans `CHUB` (132 demandes complémentaires)
 
 En complément des **85 demandes du cœur `BPM`**, toutes les familles de services transverses du socle (`N0` à `N2`, `AA_*`, OM binaires et SSE `N-1`) passent **exclusivement par `CHUB`** (les routes internes ci-dessous sont fermées en accès HTTP direct en exploitation, `404 horsChub: true`) :
 
@@ -2505,30 +2505,24 @@ En complément des **85 demandes du cœur `BPM`**, toutes les familles de servic
 
 ---
 
-# Annexe 3 — Les 22 capacités Back-Office `BPM` prêtes mais non encore exposées dans « Mon projet de vie »
+# Annexe 3 — Les 16 capacités Back-Office `BPM` prêtes mais non encore exposées dans « Mon projet de vie »
 
-## A3.1 Capacités déjà codées, testées et exécutables dès aujourd'hui via `CHUB` (22 appels)
+## A3.1 Capacités déjà codées, testées et exécutables dès aujourd'hui via `CHUB` (16 appels)
 
-> Six d'entre elles servent déjà dans « Mon projet de vie » : `PILOTAGE.CHIFFRE`, `PILOTAGE.METEO`, `PILOTAGE.DIRECTIVES` et `PILOTAGE.PERSPECTIVE_TRESORERIE` y sont affichées, `VISION.MODIFIER` et `PATRIMOINE.MODIFIER` enregistrent le patrimoine visé. L'étiquette `exposition` du catalogue garde leur premier branchement.
+> Six autres capacités, autrefois rangées ici, servent dans « Mon projet de vie » et portent désormais l'étiquette `mpv+astra` : `PILOTAGE.CHIFFRE`, `PILOTAGE.METEO`, `PILOTAGE.DIRECTIVES`, `PILOTAGE.PERSPECTIVE_TRESORERIE`, `VISION.MODIFIER` et `PATRIMOINE.MODIFIER`.
 
-Ces **22 capacités** sont **100 % opérationnelles côté Back-Office `BPM` (`N3`)** et immédiatement invocables via `ChubClient` sans aucune ligne de back-office supplémentaire :
+Ces **16 capacités** sont **100 % opérationnelles côté Back-Office `BPM` (`N3`)** et immédiatement invocables via `ChubClient` sans aucune ligne de back-office supplémentaire :
 
-1. **Déjà câblées dans « BPM-Astra » (`5` capacités — exposition `astra`)** :
-   - `CHUB.PILOTAGE.METEO.LIRE` (`GET /api/bpm/meteo`) — bulletin météo complet (4 temps, 15 signaux, tendances 3 vs 3 cycles).
-   - `CHUB.PILOTAGE.DIRECTIVES.LIRE` (`GET /api/bpm/directives`) — 5 repères concrets d'action (`savings`, `provisions`, `cap`, `available`, `weekly`).
-   - `CHUB.PILOTAGE.PERSPECTIVE_TRESORERIE.LIRE` (`GET /api/bpm/financial-outlook`) — trésorerie glissante multi-cycles (`horizon` 1..12).
-   - `CHUB.VISION.MODIFIER` (`PUT /api/bpm/vision`) — édition complète des hypothèses de projection (rendement, inflation, apport, excédent) + objectif patrimonial atomique (`wealthTarget`).
-   - `CHUB.PATRIMOINE.MODIFIER` (`PUT /api/bpm/patrimoine`) — édition directe du patrimoine initial (tant que non figé) et de l'objectif patrimonial.
+Toutes portent l'exposition `bo-bpm` :
 
-2. **Prêtes dans le Back-Office `BPM` seul (`17` capacités — exposition `bo-bpm`)** :
-   - **Composition & assistant atomique (`3`)** : `CHUB.COMPOSITION.PREPARATION.LIRE`, `CHUB.COMPOSITION.PREPARER`, `CHUB.DEMARRAGE.EXECUTER` (assistant multi-étapes atomique `principal` ou `branch` avec références temporaires `new:<tempRef>`).
-   - **Horloge & navigation temporelle (`3`)** : `CHUB.CYCLE.HORLOGE.LIRE`, `CHUB.CYCLE.PERIODES.LISTER`, `CHUB.CYCLE.PERIODE_PAR_DATE.LIRE`.
-   - **Diagnostic fin & analyses dédiées (`7`)** : `CHUB.PILOTAGE.CHIFFRE.LIRE` (inspection de provenance d'une des 38 métriques), `CHUB.PILOTAGE.IMPACT_BUDGETS.LIRE`, `CHUB.MOUVEMENTS.REVENUS.LIRE`, `CHUB.MOUVEMENTS.ECHEANCES_DUES.LIRE`, `CHUB.BUDGET.RECURRENCES.LISTER`, `CHUB.PLAFONDS.REVUE.LIRE` (analyse causale des dépassements de plafonds), `CHUB.OBJECTIFS.PROVISIONS.LIRE` (provisions mensuelles par objectif ajustées de l'inflation).
-   - **Clôture & branches rapides (`4`)** : `CHUB.CLOTURE.APERCU.LIRE`, `CHUB.CLOTURE.DIRECTE.EXECUTER`, `CHUB.PROJETS.BRANCHES_VIE.LISTER`, `CHUB.PROJETS.BRANCHE_VIE.CREER`.
+- **Composition & assistant atomique (`3`)** : `CHUB.COMPOSITION.PREPARATION.LIRE`, `CHUB.COMPOSITION.PREPARER`, `CHUB.DEMARRAGE.EXECUTER` (assistant multi-étapes atomique `principal` ou `branch` avec références temporaires `new:<tempRef>`).
+- **Horloge & navigation temporelle (`3`)** : `CHUB.CYCLE.HORLOGE.LIRE`, `CHUB.CYCLE.PERIODES.LISTER`, `CHUB.CYCLE.PERIODE_PAR_DATE.LIRE`.
+- **Diagnostic fin & analyses dédiées (`6`)** : `CHUB.PILOTAGE.IMPACT_BUDGETS.LIRE`, `CHUB.MOUVEMENTS.REVENUS.LIRE`, `CHUB.MOUVEMENTS.ECHEANCES_DUES.LIRE`, `CHUB.BUDGET.RECURRENCES.LISTER`, `CHUB.PLAFONDS.REVUE.LIRE` (analyse causale des dépassements de plafonds), `CHUB.OBJECTIFS.PROVISIONS.LIRE` (provisions mensuelles par objectif ajustées de l'inflation).
+- **Clôture & branches rapides (`4`)** : `CHUB.CLOTURE.APERCU.LIRE`, `CHUB.CLOTURE.DIRECTE.EXECUTER`, `CHUB.PROJETS.BRANCHES_VIE.LISTER`, `CHUB.PROJETS.BRANCHE_VIE.CREER`.
 
 ## A3.2 Distinction claire — Les 3 évolutions documentées NON encore codées (`docs/FINANCEMENT-PROJETS.md`)
 
-À ne pas confondre avec les 22 capacités prêtes ci-dessus : [`docs/FINANCEMENT-PROJETS.md`](../FINANCEMENT-PROJETS.md) recense **3 propositions d'évolution métier** qui modifieraient les règles de calcul et restent volontairement **en attente d'arbitrage produit (non implémentées)** :
+À ne pas confondre avec les 16 capacités prêtes ci-dessus : [`docs/FINANCEMENT-PROJETS.md`](../FINANCEMENT-PROJETS.md) recense **3 propositions d'évolution métier** qui modifieraient les règles de calcul et restent volontairement **en attente d'arbitrage produit (non implémentées)** :
 
 - **Proposition A — Projets d'investissement créant un actif** : marquer un projet comme « d'investissement » pour qu'à son achèvement sa valeur estimée entre au patrimoine comme actif distinct (avec dépréciation), distinguant « consommé » et « investi » au bilan.
 - **Proposition B — Réservation immédiate de l'enveloppe sur le solde prévu** : faire peser l'enveloppe attribuée sur le solde prévu du cycle dès l'attribution (sans toucher au réalisé ni au résultat capitalisé).

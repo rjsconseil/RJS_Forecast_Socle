@@ -29,6 +29,7 @@
     "GET /api/reglages/apparence",
     "GET /api/reglages/bootstrap",
     "GET /api/reglages/calculs",
+    "GET /api/reglages/champs-obligatoires",
     "GET /api/reglages/formats",
     "GET /api/reglages/listes",
     "GET /api/reglages/mes-droits",

@@ -13462,6 +13462,7 @@
       "calculs.calculs[].formule": "texte",
       "calculs.calculs[].key": "texte",
       "calculs.calculs[].unite": "texte",
+      "champsObligatoires": "objet",
       "chub": "objet",
       "chub.active": "texte",
       "chub.activeId": "nombre",
@@ -13840,6 +13841,32 @@
       "seuils.meteoOrage": "nombre",
       "seuils.reportCycles": "nombre",
       "seuils.retardEcart": "nombre"
+    }
+  },
+  "CHUB.REGLAGES.CHAMPS_OBLIGATOIRES.LIRE": {
+    "entree": {},
+    "sortie": {
+      "formulaires": "liste",
+      "formulaires[]": "objet",
+      "formulaires[].ajoutRapide": "texte | vide",
+      "formulaires[].champs": "liste",
+      "formulaires[].champs[]": "objet",
+      "formulaires[].champs[].champ": "texte",
+      "formulaires[].champs[].nom": "texte",
+      "formulaires[].champs[].obligatoire": "oui-non",
+      "formulaires[].champs[].precision": "texte | vide",
+      "formulaires[].champs[].statut": "texte",
+      "formulaires[].cle": "texte",
+      "formulaires[].demandes": "liste",
+      "formulaires[].demandes[]": "texte",
+      "formulaires[].nom": "texte",
+      "formulaires[].section": "texte",
+      "parametre": "objet",
+      "parametre.key": "texte",
+      "parametre.origin": "texte",
+      "parametre.revision": "nombre",
+      "parametre.updatedAt": "vide",
+      "parametre.value": "objet"
     }
   },
   "CHUB.REGLAGES.VOCABULAIRE.LIRE": {

@@ -36,6 +36,7 @@ import {
   TestUser,
   RjsfTexte,
 } from './models';
+import type { ChampsObligatoires } from './champs-obligatoires';
 
 export { ApiError, newRequestKey, toApiError };
 
@@ -345,6 +346,10 @@ export class Api {
   }
   sourcesDuContenu() {
     return this.chub.lireDonnees<SourcesDuContenu>('CHUB.ADMIN.REGLAGES.SOURCES.LIRE');
+  }
+  /** Les formulaires du site, leurs champs et ceux qui sont obligatoires. */
+  champsObligatoires() {
+    return this.chub.lireDonnees<ChampsObligatoires>('CHUB.REGLAGES.CHAMPS_OBLIGATOIRES.LIRE');
   }
   champsSaisis() {
     return this.chub.lireDonnees<ChampsSaisis>('CHUB.ADMIN.REGLAGES.SAISIES.LIRE');

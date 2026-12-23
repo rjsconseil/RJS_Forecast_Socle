@@ -1,9 +1,9 @@
 // Catalogue exécutable intégral des demandes uniques CHUB (Central HUB) — Tome 10 (Chantier P2).
 // Aligne 100 % des capacités back-office du site sur des demandes normalisées `CHUB.<DOMAINE>.<ACTION>` :
 //   - 9 routes spéciales HTTP (Session/Auth × 6, Runtime admin, Catalogue CHUB, Flux SSE) ;
-//   - 205 routes de l'intégralité des 12 modules (N0 users/administration/object-management, N1 core,
+//   - 206 routes de l'intégralité des 12 modules (N0 users/administration/object-management, N1 core,
 //     N2 cycle/calendar/navigation/financement/budget/patrimoine/applications, N3 bpm) ;
-//   - + 2 spécialisations à paramètre fixe `CHUB.INTERFACE.{CONFIGURER,REINITIALISER}` = 216 demandes.
+//   - + 2 spécialisations à paramètre fixe `CHUB.INTERFACE.{CONFIGURER,REINITIALISER}` = 217 demandes.
 // Vérifié mécaniquement à 100 % par `scripts/controle-chub.mjs` et `api/test/chub-bus.test.mjs`.
 
 const d = (demande, domaine, acteur, methode, route, exposition, options = {}) => Object.freeze({
@@ -32,6 +32,12 @@ const PROJECTION_INTERFACE = Object.freeze({ conserverClasse1: Object.freeze(['i
 const PROJECTION_AA_LISTE = Object.freeze({ conserverClasse1: Object.freeze(['items[].code']) });
 const PROJECTION_AA_ITEM = Object.freeze({ conserverClasse1: Object.freeze(['item.code']) });
 const PROJECTION_AA_DETAIL = Object.freeze({ conserverClasse1: Object.freeze(['code']) });
+
+/**
+ * Étiquettes d'exposition : où une demande sert dans le site. Toutes sont comptées au catalogue, même celle
+ * qu'aucune demande ne porte (`astra` depuis que « Mon projet de vie » emploie aussi ces six capacités).
+ */
+export const CHUB_EXPOSITIONS = Object.freeze(['chub', 'socle', 'admin', 'mpv+astra', 'astra', 'bo-bpm', 'aa']);
 
 export const CHUB_CATALOGUE = Object.freeze([
   // Domaine 0 — Branchement, Coquille neutre & Introspection CHUB (4)
@@ -66,11 +72,11 @@ export const CHUB_CATALOGUE = Object.freeze([
   // Domaine 3 — Pilotage, Tableau de bord, Chiffres & Météo BPM N3 (8)
   d('CHUB.PILOTAGE.TABLEAU_BORD.LIRE', 'pilotage', 'bpm', 'GET', '/api/bpm/dashboard', 'mpv+astra'),
   d('CHUB.PILOTAGE.SYNTHESE.LIRE', 'pilotage', 'bpm', 'GET', '/api/bpm/summary', 'mpv+astra'),
-  d('CHUB.PILOTAGE.CHIFFRE.LIRE', 'pilotage', 'bpm', 'GET', '/api/bpm/figures/:key', 'bo-bpm'),
+  d('CHUB.PILOTAGE.CHIFFRE.LIRE', 'pilotage', 'bpm', 'GET', '/api/bpm/figures/:key', 'mpv+astra'),
   d('CHUB.PILOTAGE.GESTION_VIE.LIRE', 'pilotage', 'bpm', 'GET', '/api/bpm/life-management', 'mpv+astra'),
-  d('CHUB.PILOTAGE.METEO.LIRE', 'pilotage', 'bpm', 'GET', '/api/bpm/meteo', 'astra'),
-  d('CHUB.PILOTAGE.DIRECTIVES.LIRE', 'pilotage', 'bpm', 'GET', '/api/bpm/directives', 'astra'),
-  d('CHUB.PILOTAGE.PERSPECTIVE_TRESORERIE.LIRE', 'pilotage', 'bpm', 'GET', '/api/bpm/financial-outlook', 'astra'),
+  d('CHUB.PILOTAGE.METEO.LIRE', 'pilotage', 'bpm', 'GET', '/api/bpm/meteo', 'mpv+astra'),
+  d('CHUB.PILOTAGE.DIRECTIVES.LIRE', 'pilotage', 'bpm', 'GET', '/api/bpm/directives', 'mpv+astra'),
+  d('CHUB.PILOTAGE.PERSPECTIVE_TRESORERIE.LIRE', 'pilotage', 'bpm', 'GET', '/api/bpm/financial-outlook', 'mpv+astra'),
   d('CHUB.PILOTAGE.IMPACT_BUDGETS.LIRE', 'pilotage', 'bpm', 'GET', '/api/bpm/impact', 'bo-bpm'),
 
   // Domaine 4 — Mouvements, Registre, Échéances & Budget type BPM N3 (10)
@@ -119,8 +125,8 @@ export const CHUB_CATALOGUE = Object.freeze([
   d('CHUB.BILANS.DETAIL.LIRE', 'cloture', 'bpm', 'GET', '/api/bpm/bilans/:periodKey', 'mpv+astra'),
 
   // Domaine 8 — Patrimoine, Vision, Projection & Objectifs datés BPM N3 (8)
-  d('CHUB.PATRIMOINE.MODIFIER', 'patrimoine', 'bpm', 'PUT', '/api/bpm/patrimoine', 'astra', { revision: true }),
-  d('CHUB.VISION.MODIFIER', 'patrimoine', 'bpm', 'PUT', '/api/bpm/vision', 'astra', { revision: true }),
+  d('CHUB.PATRIMOINE.MODIFIER', 'patrimoine', 'bpm', 'PUT', '/api/bpm/patrimoine', 'mpv+astra', { revision: true }),
+  d('CHUB.VISION.MODIFIER', 'patrimoine', 'bpm', 'PUT', '/api/bpm/vision', 'mpv+astra', { revision: true }),
   d('CHUB.PROJECTION.CALCULER', 'patrimoine', 'bpm', 'GET', '/api/bpm/projection', 'mpv+astra'),
   d('CHUB.OBJECTIFS.PROVISIONS.LIRE', 'patrimoine', 'bpm', 'GET', '/api/bpm/events', 'bo-bpm'),
   d('CHUB.OBJECTIFS.LISTER', 'patrimoine', 'bpm', 'GET', '/api/bpm/goals', 'mpv+astra'),
@@ -189,6 +195,7 @@ export const CHUB_CATALOGUE = Object.freeze([
   d('CHUB.REGLAGES.MES_DROITS.LIRE', 'administration', 'administration', 'GET', '/api/reglages/mes-droits', 'socle'),
   d('CHUB.REGLAGES.BOOTSTRAP.LIRE', 'administration', 'administration', 'GET', '/api/reglages/bootstrap', 'socle'),
   d('CHUB.REGLAGES.SEUILS.LIRE', 'administration', 'administration', 'GET', '/api/reglages/seuils', 'socle'),
+  d('CHUB.REGLAGES.CHAMPS_OBLIGATOIRES.LIRE', 'administration', 'administration', 'GET', '/api/reglages/champs-obligatoires', 'socle'),
   d('CHUB.REGLAGES.VOCABULAIRE.LIRE', 'administration', 'administration', 'GET', '/api/reglages/vocabulaire', 'socle'),
   d('CHUB.REGLAGES.TEXTES.LIRE', 'administration', 'administration', 'GET', '/api/reglages/textes', 'socle'),
   d('CHUB.REGLAGES.RJSF_TEXTE.LIRE', 'administration', 'administration', 'GET', '/api/reglages/rjsf-texte', 'socle'),

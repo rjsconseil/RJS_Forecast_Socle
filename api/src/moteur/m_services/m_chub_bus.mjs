@@ -33,7 +33,7 @@ const CONTEXTE_HORS_BODY = new Set(['targetUserId']);
  * @param {Array<{ method: string, pattern: string, re?: RegExp, keys?: string[], handler?: Function, module: string, httpSpecial?: string }>} routes
  * @param {readonly any[]} catalogue
  */
-export function createChubBus(routes, catalogue = []) {
+export function createChubBus(routes, catalogue = [], { expositions = [] } = {}) {
   const parDemande = new Map();
   const routeParCle = new Map();
   for (const r of routes) routeParCle.set(`${r.method} ${r.pattern}`, r);
@@ -174,7 +174,8 @@ export function createChubBus(routes, catalogue = []) {
   /** Catalogue déclaratif public pour introspection et documentation dynamique. */
   function cataloguePublic() {
     const parDomaine = {};
-    const parExposition = {};
+    // Chaque étiquette déclarée est comptée, à zéro s'il le faut : une clé de la réponse ne disparaît jamais.
+    const parExposition = Object.fromEntries(expositions.map((e) => [e, 0]));
     const parTransport = {};
     const demandes = [];
     for (const entry of parDemande.values()) {

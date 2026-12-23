@@ -74,7 +74,7 @@ describe('Réglages › droits par famille', () => {
     expect(chiffresDesDroits(null).comptes).toBe(0);
     expect(pagesDeLaFamille('vocabulaire').map((p) => p.slug)).toEqual(['vocabulaire', 'contenus', 'textes', 'rjsf-sources', 'rjsf-zones', 'rjsf-termes', 'rjsf-interfaces', 'rjsf-generation', 'rjsf-debug']);
     expect(pagesDeLaFamille('historique').map((p) => p.slug)).toEqual(['historique']);
-    expect(pagesDeLaFamille('aa.budget').map((p) => p.slug)).toEqual(['parametres']);
+    expect(pagesDeLaFamille('aa.budget').map((p) => p.slug)).toEqual(['parametres', 'champs-obligatoires']);
   });
 
   it('ne propose que les pages visibles et ouvre en lecture seule une page qu’on peut voir sans la régler', async () => {

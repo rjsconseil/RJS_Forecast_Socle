@@ -20,13 +20,13 @@ async function appeler(base, method, path, body, cookie) {
 
 /**
  * Exécute les routes POST/PUT critiques de l'API et capture `{ status, requestFields, responseFields }`.
- * `crochets` (facultatif) laisse la photo des 216 demandes (champs-chub.mjs) suivre et prolonger ce scénario :
- * `socle(socle)` avant l'ouverture du serveur, `appel(route, entrée, réponse)` après chaque appel,
+ * `crochets` (facultatif) laisse la photo des 217 demandes (champs-chub.mjs) suivre et prolonger ce scénario :
+ * `socle(socle)` avant l'ouverture du serveur, `avant(route, entrée, essayer)` avant chaque appel, `appel(route, entrée, réponse)` après chaque appel,
  * `suite(outils)` avant la fin de session, `fin(outils)` après elle.
  */
 export async function apiWriteContracts(crochets = {}) {
   const essai = await ouvrirBaseEssai();
-  const socle = await createSocle({ pgUrl: essai.url, modules: SOCLE_MODULES });
+  const socle = await createSocle({ pgUrl: essai.url, modules: SOCLE_MODULES, faultInjection: Boolean(crochets.avant) });
   // Connexion exigée : un secret de jetons propre à cette photo s'il n'y en a pas.
   process.env.SOCLE_AUTH_SECRET ??= 'secret-de-la-photo-des-ecritures-'.padEnd(48, 'x');
   crochets.socle?.(socle);
@@ -36,6 +36,7 @@ export async function apiWriteContracts(crochets = {}) {
   const base = `http://127.0.0.1:${server.address().port}`;
 
   const call = async (adresse, method, path, body, cookie) => {
+    await crochets.avant?.(method, path, body, (corps) => appeler(adresse, method, path, corps, cookie));
     const r = await appeler(adresse, method, path, body, cookie);
     crochets.appel?.(method, path, body, r);
     return r;
