@@ -33,8 +33,8 @@ Fichier généré par `npm run bible:chiffres -- --maj` : ne pas le modifier à 
 | Champs saisis | 56 | `api/src/produit/saisies.mjs` |
 | Champs affichés | 173 | `api/src/produit/champs.mjs` |
 | Identifiants M_EXT_ (bus M_EXT_sql compris) | 27 | `api/src`, `base-de-donnees`, `shared` |
-| Pistons SQL M_EXT_0, 1 et 2 | 12 | `api/src`, `base-de-donnees` |
-| Extensions JavaScript M_EXT_C, G, H, T et L | 14 | `api/src` |
+| Pistons SQL (familles 0, 1 et 2) | 12 | `api/src`, `base-de-donnees` |
+| Extensions JavaScript (familles C, G, H, T et L) | 14 | `api/src` |
 | Tables | 104 | base neuve |
 | Tables AA_MP_* de Mes projets | 18 | base neuve |
 | Collections enregistrées (M_tables) | 47 | base neuve |
