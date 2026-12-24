@@ -37,14 +37,24 @@ export interface ChiffresPoste {
   prevuCents: Centimes; engageCents: Centimes; regleCents: Centimes; totalCents: Centimes; plafondCents: Centimes | null; margeCents: Centimes | null; depassementCents: Centimes; precedentCents: Centimes | null;
   niveau: string; nombre: number; groupe: string; sens: string; ordre: number; posteId: string | null; nom: string | null; id: string; cycle: string;
 }
-export interface Poste { id: string; revision: number; nom: string; sens: string; groupe: string; standard: boolean; archive: boolean; regle: string | null; plafondCents: Centimes | null; niveau: string | null; suivi: TotalPlafonds | null; chiffres: ChiffresPoste | null }
+export interface Poste { id: string; revision: number; nom: string; sens: string; groupe: string; standard: boolean; archive: boolean; regle: string | null; plafondCents: Centimes | null; niveau: string | null; suivi: TotalPlafonds | null; chiffres: ChiffresPoste | null; payeurs: PartDuPoste[] }
 /** Les plafonds du cycle pris ensemble : combien de postes suivis, combien dépassés, ce qu'ils permettent et consomment. */
-export interface TotalPlafonds { plafonnes: number; depasses: number; plafondCents: Centimes; consommeCents: Centimes; resteCents: Centimes; depassementCents: Centimes; partConsommee: number; niveau: string }
+export interface TotalPlafonds {
+  plafonnes: number; depasses: number; aSurveiller: number; plafondCents: Centimes; consommeCents: Centimes; resteCents: Centimes; depassementCents: Centimes; partConsommee: number; niveau: string;
+  regleCents: Centimes; aReglerCents: Centimes; precedentCents: Centimes | null; ecartCents: Centimes | null;
+}
+/** Ce qu'une personne (ou le pot commun, `null`) paie dans un poste. */
+export interface PartDuPoste { membreId: string | null; montantCents: Centimes; part: number | null }
+/** Le budget type : ce que les échéances régulières font entrer et sortir en moyenne chaque mois. */
+export interface BudgetType { nombre: number; entreesCents: Centimes; chargesCents: Centimes; soldeCents: Centimes; partCharges: number | null }
 export interface Serie {
   id: string; revision: number; libelle: string; sens: string; montantCents: Centimes; cadence: string; debut: Jour; fin: Jour | null; posteId: string | null; poste: string | null;
   payeurId: string | null; payeur: string | null; membreId: string | null; membre: string | null;
+  arreteeLe: Jour | null; moyenneCents: Centimes | null; prochaine: Jour | null;
 }
-export interface LectureBudget { cycle: Cycle; cycles: CyclePropose[]; postes: Poste[]; sansPoste: ChiffresPoste | null; series: Serie[]; detail: boolean; plafonds: TotalPlafonds | null }
+export interface LectureBudget {
+  cycle: Cycle; cycles: CyclePropose[]; postes: Poste[]; sansPoste: ChiffresPoste | null; series: Serie[]; seriesArretees: Serie[]; regulier: BudgetType | null; comptes: CompteMembre[]; detail: boolean; plafonds: TotalPlafonds | null;
+}
 
 export interface Mouvement {
   id: string; mouvementId: string | null; serieId: string | null; revision: number | null; libelle: string; nature: string; source: string; etat: string; retard: boolean; cycle: string; prive: boolean;
@@ -53,11 +63,27 @@ export interface Mouvement {
 }
 export interface Ecarte { id: string; revision: number; libelle: string; montantCents: Centimes; datePrevue: Jour; motif: string | null }
 export interface PosteAuChoix { id: string; nom: string; sens: string; groupe: string }
-export interface ProjetAuChoix { id: string; titre: string; lots: Nomme[] }
-export interface LectureMouvements { cycle: Cycle; cycles: CyclePropose[]; mouvements: Mouvement[]; total: number; ecartes: Ecarte[]; postes: PosteAuChoix[]; projets: ProjetAuChoix[] }
+export interface ProjetAuChoix { id: string; titre: string; gabarit: string; lots: Nomme[] }
+/** Un total de la base : celui d'un cycle, d'un jour, d'un poste, d'une personne ou d'un projet (`cle` vide : sans poste, pot commun, hors projet). */
+export interface Regroupement {
+  id: string; axe: string; cle: string | null; nombre: number; aReglerNombre: number; retards: number; revenusRecusCents: Centimes; aRecevoirCents: Centimes; depensesRegleesCents: Centimes; aReglerCents: Centimes; retardsCents: Centimes;
+  horsCycleCents: Centimes; internesCents: Centimes; soldeProjeteCents: Centimes; depensesTotalCents: Centimes; precedentCents: Centimes | null; ecartCents: Centimes | null; part: number | null;
+}
+/** Des mouvements réunis, leurs identifiants dans l'ordre où on les lit. `chiffres` manque quand la base n'a pas exactement ce total. */
+export interface GroupeDeMouvements { id: string; axe: string; cle: string | null; libelle: string | null; nombre: number; lignes: string[]; chiffres: Regroupement | null; plafond: TotalPlafonds | null }
+export interface ArgentDePoche { pocheCents: Centimes; pocheDepenseCents: Centimes; pocheResteCents: Centimes }
+/** Ce qui presse dans le cycle : le plus ancien retard, le plus gros dépassement, le prochain règlement. */
+export interface PrioriteDuCycle { retards: number; retard: Mouvement | null; prochain: Mouvement | null; depasses: number; depasse: { posteId: string; nom: string; depassementCents: Centimes } | null }
+export interface LectureMouvements {
+  cycle: Cycle; cycles: CyclePropose[]; mouvements: Mouvement[]; total: number; ecartes: Ecarte[]; postes: PosteAuChoix[]; projets: ProjetAuChoix[];
+  vue: string; compteurs: { tous: number; entrees: number; depenses: number; retards: number; aPayer: number }; groupes: GroupeDeMouvements[]; bilan: Regroupement | null; poche: ArgentDePoche | null; priorite: PrioriteDuCycle;
+}
 export interface Piece { id: string; type: string; libelle: string; contenu: string; auteur: string | null; creeLe: string }
-export interface LectureFiche { mouvement: Mouvement & { regle: string | null; note: string; dateImputation: Jour | null; auteur: string | null }; pieces: Piece[] }
-export interface Explication { cycle: Cycle; poste: { id: string; nom: string; plafondCents: Centimes | null }; chiffres: ChiffresPoste | null; causes: Mouvement[] }
+export interface LectureFiche {
+  mouvement: Mouvement & { regle: string | null; note: string; dateImputation: Jour | null; auteur: string | null }; pieces: Piece[]; clos: boolean;
+  poste: { id: string; nom: string; suivi: TotalPlafonds | null } | null; serie: { id: string; cadence: string; debut: Jour; fin: Jour | null; arreteeLe: Jour | null } | null;
+}
+export interface Explication { cycle: Cycle; poste: { id: string; nom: string; plafondCents: Centimes | null }; chiffres: ChiffresPoste | null; causes: Mouvement[]; suivi: TotalPlafonds | null; payeurs: PartDuPoste[] }
 
 export interface ChiffresProjet {
   id: string; enveloppeCents: Centimes; nonRegleCents: Centimes; disponibleCents: Centimes; regleCents: Centimes; regleCycleCents: Centimes; reglePatrimoineCents: Centimes; regleCagnotteCents: Centimes;
@@ -141,6 +167,11 @@ export interface LectureRecapitulatif {
   jour: Jour; fige: boolean; perimetre: string; synthese: Cycle; cycles: CyclePropose[]; projetsProposes: { id: string; titre: string }[]; postes: ChiffresPoste[]; principales: Mouvement[];
   membres: (CompteMembre & { depenses: Mouvement[] })[]; equilibre: Equilibre[]; projets: (ChiffresProjet & { titre: string; statut: string; votes: VoteOuvert[] })[]; patrimoine: Patrimoine | null;
   objectifs: (ChiffresObjectif & { nom: string; cibleCents: Centimes; echeance: Jour | null })[]; alertes: Alerte[]; mouvements: Mouvement[];
+  repartitions: Record<'poste' | 'groupe' | 'personne' | 'projet', PartDuCycle[]>;
+}
+/** Une part des dépenses du cycle, à côté du cycle d'avant. */
+export interface PartDuCycle {
+  cle: string | null; libelle: string | null; nombre: number | null; depensesTotalCents: Centimes; depensesRegleesCents: Centimes | null; aReglerCents: Centimes | null; precedentCents: Centimes | null; ecartCents: Centimes | null; part: number | null;
 }
 export interface Photo { id: string; type: string; titre: string; jour: Jour; cycleCle: string; cycleDebut: Jour; cycleFin: Jour; resultatCents: Centimes; note: string | null; auteur: string | null; creeLe: string }
 export interface LigneComparee { bloc: string; cle: string; libelle: string | null; avantCents: Centimes | null; apresCents: Centimes | null; tendance: string }

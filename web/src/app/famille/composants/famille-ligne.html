@@ -1,0 +1,31 @@
+@let l = m();
+<span class="fam-ligne-sens" [attr.data-astra-icon]="signe()" aria-hidden="true"></span>
+<div class="fam-ligne-objet">
+  @if (liens()) { <a [routerLink]="registre" [queryParams]="surPlace() ? { fiche: l.id } : { cycle: l.cycle, fiche: l.id }" [queryParamsHandling]="surPlace() ? 'merge' : null">{{ l.libelle }}</a> } @else { <b>{{ l.libelle }}</b> }
+  @if (details()) { <small>{{ details() }}</small> }
+</div>
+<div class="fam-ligne-meta">
+  @if (sans() !== 'personne' && !l.prive) {
+    <div class="fam-ligne-qui"><famille-visage [membre]="qui().id" [sinon]="qui().nom" [nom]="true" />
+      @if (l.beneficiaireId && !revenu()) { <span data-astra-icon="continuer" aria-hidden="true"></span><famille-visage [membre]="l.beneficiaireId" [sinon]="l.beneficiaire" [nom]="true" /> }</div>
+  }
+  <div class="fam-ligne-quand">
+    @if (sans() !== 'date') { <time [attr.datetime]="l.dateCompte">{{ jour() }}</time> }
+    @if (fait()) { <span class="fam-ligne-fait">{{ (revenu() ? 'libelle.famille.mouvement.recu' : 'libelle.famille.mouvement.paye') | texte }}</span> } @else { <famille-delai [jour]="l.datePrevue" /> }
+  </div>
+</div>
+<div class="fam-ligne-montant">
+  <strong>{{ revenu() ? (l.montantCents | signedCents) : (l.montantCents | cents) }}</strong>
+  @if (fait() && l.montantPrevuCents !== l.montantCents) { <small>{{ 'libelle.famille.mouvement.prevu-a' | texte: { montant: l.montantPrevuCents } }}</small> }
+</div>
+@if (peut()) {
+  <div class="fam-ligne-gestes">
+    @if (!fait()) { <button type="button" class="btn btn-secondary fam-petit" (click)="actions.regler(l, aujourdhui)">{{ (revenu() ? 'libelle.quotidien.indicateurs.recu' : 'libelle.famille.action.regler') | texte }}<span class="visually-hidden">{{ l.libelle }}</span></button> }
+    <famille-menu [nom]="'libelle.famille.mouvement.autres-actions' | texte: { objet: l.libelle }">
+      <button type="button" (click)="actions.corriger(l.id)">{{ 'libelle.commun.modifier' | texte }}</button>
+      @if (l.mouvementId) { <button type="button" (click)="actions.joindre(l.mouvementId)">{{ 'libelle.famille.geste.joindre' | texte }}</button> }
+      @if (fait()) { <button type="button" (click)="actions.annulerReglement(l)">{{ 'libelle.budget.operation.annuler-le-reglement' | texte }}</button> }
+      @else { <button type="button" class="is-danger" (click)="actions.ecarter(l)">{{ 'libelle.famille.action.ecarter' | texte }}</button> }
+    </famille-menu>
+  </div>
+}
