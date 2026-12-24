@@ -4,16 +4,15 @@ import { TextePipe } from '../../core/textes';
 import { BpmPageContext } from '../../platform/page-context';
 import { FamilleCodePipe, FamilleTextePipe, moisDuCycle, relaisComparaison, relaisPhotos, type Photo } from '../tampon';
 import { FamilleLecture } from './famille-lecture';
+import { FamilleSection } from './famille-section';
 
 /** Les photos gardées, et deux d'entre elles face à face. */
 @Component({
   selector: 'famille-comparaison',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TextePipe, CentsPipe, ShortDatePipe, FamilleCodePipe, FamilleTextePipe, FamilleLecture],
+  imports: [TextePipe, CentsPipe, ShortDatePipe, FamilleCodePipe, FamilleTextePipe, FamilleLecture, FamilleSection],
   template: `
-    <section class="astra-card" aria-labelledby="fam-photos-titre">
-      <h2 id="fam-photos-titre">{{ 'libelle.famille.photo.titre' | texte }}</h2>
-      <p class="fam-note">{{ 'libelle.famille.photo.aide' | texte }}</p>
+    <famille-section titre="libelle.famille.photo.titre" icone="historique" [note]="'libelle.famille.photo.aide' | texte">
       <famille-lecture [vue]="photos.vue()" (reprendre)="photos.rafraichir()" />
       @if (photos.vue().donnees; as d) {
         @if (d.photos.length > 1) {
@@ -35,7 +34,7 @@ import { FamilleLecture } from './famille-lecture';
         <ul class="fam-series">@for (p of d.photos; track p.id) { <li><div><b>{{ titre(p) }}</b><small>{{ p.type | familleCode: 'familleTypePhoto' }} · {{ p.jour | shortDate }}@if (p.auteur) { · {{ p.auteur }} }</small></div><strong>{{ p.resultatCents | cents }}</strong></li> }
           @empty { <li class="fam-vide">{{ 'libelle.famille.vide.aucune-photo' | texte }}</li> }</ul>
       }
-    </section>
+    </famille-section>
   `,
 })
 export class FamilleComparaison {

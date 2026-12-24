@@ -1,10 +1,15 @@
 <div class="astra-page fam-page">
   <famille-lecture [vue]="relais.vue()" (reprendre)="relais.rafraichir()" />
-  @if (relais.vue().donnees; as d) {
+  @if (!droits().voirBudget) {
+    <section class="astra-card"><famille-vide icone="recapitulatif" titre="libelle.famille.vide.recap-des-parents" texte="libelle.famille.vide.recap-des-parents-aide">
+      <a class="btn btn-primary" [routerLink]="budget">{{ 'libelle.famille.action.voir-mon-argent' | texte }}</a></famille-vide></section>
+  } @else if (relais.vue().donnees; as d) {
     <ng-template familleColonne="cycle"><famille-cycles [cycles]="d.cycles" [actuel]="d.synthese.cle" /></ng-template>
-    @if (droits().gerer) { <ng-template familleColonne="principale"><button type="button" class="btn btn-primary" (click)="epargne.prendrePhoto(d.jour)">{{ 'libelle.famille.geste.prendre-une-photo' | texte }}</button></ng-template> }
+    <ng-template familleColonne="priorite">@for (p of priorites(); track p.titre) { <famille-priorite [ton]="p.ton" [titre]="p.titre" [detail]="p.detail" [action]="p.action" (agir)="p.agir?.()" /> }</ng-template>
+    <ng-template familleColonne="etat"><span>{{ 'libelle.famille.mouvement.nombre' | texte: { nombre: d.mouvements.length } }}</span>@if (d.synthese.clos || !d.fige) { <span>·</span><span>{{ (d.synthese.clos ? 'libelle.famille.recap.fige' : 'libelle.famille.recap.vivant') | texte }}</span> }</ng-template>
+    @if (droits().gerer) { <ng-template familleColonne="principale"><button type="button" class="btn btn-secondary" (click)="epargne.prendrePhoto(d.jour)">{{ 'libelle.famille.geste.prendre-une-photo' | texte }}</button></ng-template> }
     <ng-template familleColonne="affiner">
-      <label>{{ 'libelle.famille.recap.date' | texte }}<input type="date" name="jour" [value]="d.jour" [min]="d.synthese.debut" [max]="d.synthese.fin" (change)="choisir('jour', $any($event.target).value)" /></label>
+      <label>{{ 'libelle.famille.recap.date' | texte }}<input type="date" name="jour" [value]="jourLu()" [min]="d.synthese.debut" [max]="d.synthese.fin" (change)="choisir('jour', $any($event.target).value)" /></label>
       <label>{{ 'libelle.famille.recap.projets-comptes' | texte }}
         <select name="perimetre" (change)="choisir('perimetre', $any($event.target).value)">
           <option value="">{{ 'libelle.famille.recap.tous-les-projets' | texte }}</option><option value="hors_projets" [selected]="d.perimetre === 'hors_projets'">{{ 'libelle.famille.recap.hors-projets' | texte }}</option>
@@ -17,68 +22,53 @@
       <button type="button" class="btn btn-secondary" data-export="csv" (click)="exporter('CSV')">{{ 'libelle.famille.recap.csv' | texte }}</button>
     </ng-template>
 
-    <section class="astra-card" aria-labelledby="fam-r1">
-      <h2 id="fam-r1">{{ 'libelle.bpm.bpm-screens.synthese-du-cycle' | texte }} <span class="fam-etat" [attr.data-ton]="d.fige ? 'neutre' : 'succes'">{{ (d.fige ? 'libelle.famille.recap.fige' : 'libelle.famille.recap.vivant') | texte }}</span></h2>
-      <p class="fam-note">{{ 'libelle.famille.recap.au' | texte: { date: d.jour | shortDate, ecoules: d.synthese.joursEcoules, restants: d.synthese.joursRestants } }}</p>
-      <dl class="fam-chiffres">
-        <div><dt>{{ 'libelle.famille.chiffre.revenus-recus' | texte }}</dt><dd>{{ d.synthese.revenusRecusCents | cents }}</dd><small>{{ 'libelle.famille.chiffre.sur-attendus' | texte: { montant: d.synthese.revenusAttendusCents ?? 0 } }}</small></div>
-        <div><dt>{{ 'libelle.famille.chiffre.depenses-reglees' | texte }}</dt><dd>{{ d.synthese.depensesRegleesCents | cents }}</dd></div>
-        <div><dt>{{ 'libelle.famille.chiffre.depenses-engagees' | texte }}</dt><dd>{{ d.synthese.depensesEngageesCents | cents }}</dd></div>
-        <div><dt>{{ 'libelle.famille.chiffre.depenses-prevues' | texte }}</dt><dd>{{ d.synthese.depensesPrevuesCents | cents }}</dd></div>
-        <div><dt>{{ 'libelle.famille.chiffre.solde-realise' | texte }}</dt><dd>{{ d.synthese.soldeRealiseCents | cents }}</dd></div>
-        <div class="fam-chiffre-fort"><dt>{{ 'libelle.famille.chiffre.solde-prevu' | texte }}</dt><dd [attr.data-ton]="d.synthese.soldeProjeteCents < 0 ? 'danger' : 'succes'">{{ d.synthese.soldeProjeteCents | cents }}</dd></div>
-      </dl>
-      @if (d.mouvements.length) { <details class="fam-repli"><summary>{{ 'libelle.famille.recap.faits' | texte: { nombre: d.mouvements.length } }}</summary><famille-mouvements [mouvements]="d.mouvements" /></details> }
+    <section class="astra-card fam-synthese" data-chiffres="3" [attr.aria-label]="'libelle.bpm.bpm-screens.synthese-du-cycle' | texte">
+      <rjs-metric-tiles [label]="'libelle.bpm.bpm-screens.synthese-du-cycle' | texte" [tiles]="tuiles(d.synthese)" />
+      <p class="fam-note">{{ 'libelle.famille.recap.au' | texte: { date: jourLu() | shortDate, ecoules: d.synthese.joursEcoules, restants: d.synthese.joursRestants } }} {{ 'libelle.famille.recap.reste-ce-jour' | texte: { montant: d.synthese.soldeRealiseCents ?? 0 } }}</p>
     </section>
 
-    <section class="astra-card" aria-labelledby="fam-r2">
-      <h2 id="fam-r2">{{ 'libelle.famille.recap.postes' | texte }}</h2>
-      @if (d.depensesParGroupe.length) {
-        <div class="fam-tableau"><table>
-          <thead><tr><th scope="col">{{ 'libelle.famille.champ.poste' | texte }}</th><th scope="col">{{ 'libelle.commun.prevu-2' | texte }}</th><th scope="col">{{ 'libelle.calendrier.taches.engage' | texte }}</th><th scope="col">{{ 'libelle.patrimoine.situation.regle' | texte }}</th><th scope="col">{{ 'libelle.famille.champ.plafond' | texte }}</th><th scope="col">{{ 'libelle.quotidien.gestion.marge' | texte }}</th></tr></thead>
-          @for (g of d.depensesParGroupe; track g.groupe) {
-            <tbody><tr class="fam-groupe"><th scope="rowgroup" colspan="6">{{ g.groupe | familleTexte: 'groupe' }}</th></tr>
-              @for (p of g.postes; track p.id) { <tr><th scope="row">{{ p.nom ?? ('libelle.famille.vide.sans-poste' | texte) }}</th><td>{{ p.prevuCents | cents }}</td><td>{{ p.engageCents | cents }}</td><td>{{ p.regleCents | cents }}</td><td>{{ p.plafondCents === null ? ('libelle.bpm.charts.sans-plafond' | texte) : (p.plafondCents | cents) }}</td><td [attr.data-ton]="p.depassementCents > 0 ? 'danger' : null">{{ p.margeCents === null ? '' : (p.margeCents | cents) }}</td></tr> }
-            </tbody>
-          }
-        </table></div>
-        <h3>{{ 'libelle.famille.recap.principales' | texte }}</h3><famille-mouvements [mouvements]="d.principales" />
-      } @else { <p class="fam-vide">{{ 'libelle.famille.vide.aucune-depense' | texte }}</p> }
-    </section>
+    <famille-depenses [lecture]="d" [replis]="parts" />
 
-    @if (d.membres.length) {
-      <section class="astra-card" aria-labelledby="fam-r3">
-        <h2 id="fam-r3">{{ 'libelle.famille.recap.membres' | texte }}</h2>
-        <famille-comptes [comptes]="d.membres" />
-        @for (m of d.membres; track m.id) { @if (m.depenses.length) { <details class="fam-repli"><summary>{{ 'libelle.famille.recap.depenses-de' | texte: { nom: m.nom } }}</summary><famille-mouvements [mouvements]="m.depenses" /></details> } }
-        <h3>{{ 'libelle.famille.cockpit.equilibre' | texte }}</h3><famille-equilibre [equilibre]="d.equilibre" />
-      </section>
+    @if (d.principales.length) {
+      <famille-section titre="libelle.famille.recap.principales" icone="mouvements" [nombre]="d.principales.length" [repliable]="true" [ouverte]="replis.estOuvert('principales')" (basculer)="replis.basculer('principales')">
+        <famille-mouvements [mouvements]="d.principales" />
+      </famille-section>
     }
 
-    <section class="astra-card" aria-labelledby="fam-r4">
-      <h2 id="fam-r4">{{ 'libelle.famille.recap.projets' | texte }}</h2>
-      @for (p of d.projets; track p.id) {
-        <article class="fam-recap-projet">
-          <h3><a [routerLink]="projetUrl(p.id)">{{ p.titre }}</a></h3>
-          <dl class="fam-chiffres">
-            <div><dt>{{ 'libelle.famille.projet.enveloppe' | texte }}</dt><dd>{{ p.enveloppeCents | cents }}</dd></div><div><dt>{{ 'libelle.bpm.funding-dialogs.disponible-a-repartir' | texte }}</dt><dd>{{ p.disponibleCents | cents }}</dd></div>
-            <div><dt>{{ 'libelle.calendrier.taches.engage' | texte }}</dt><dd>{{ p.engageCents | cents }}</dd></div><div><dt>{{ 'libelle.patrimoine.situation.regle' | texte }}</dt><dd>{{ p.regleCents | cents }}</dd></div>
-          </dl>
-          @if (p.prochaineDate) { <p class="fam-note">{{ 'libelle.famille.recap.prochaine' | texte: { montant: p.prochaineCents ?? 0, date: p.prochaineDate | shortDate } }}</p> }
-          @for (v of p.votes; track v.id) { <p class="fam-note"><a [routerLink]="projetUrl(p.id)" [queryParams]="{ onglet: 'votes', sujet: v.id }">{{ v.titre }}</a> · {{ 'libelle.famille.vote.participation' | texte: { votes: v.ontVote, total: v.votants } }}</p> }
-        </article>
-      } @empty { <p class="fam-vide">{{ 'libelle.famille.vide.aucun-projet-ouvert' | texte }}</p> }
-    </section>
+    @if (d.membres.length) {
+      <famille-section titre="libelle.famille.versements.titre" icone="membres" [note]="'libelle.famille.versements.aide' | texte">
+        <famille-versements [comptes]="d.membres" [gestes]="ouvrable()" />
+        <h3 class="fam-sous-titre">{{ 'libelle.famille.cockpit.equilibre' | texte }}</h3><famille-equilibre [equilibre]="d.equilibre" [gestes]="ouvrable()" />
+        <details class="fam-repli"><summary>{{ 'libelle.famille.membres.detail' | texte }}</summary><famille-comptes [comptes]="d.membres" /></details>
+      </famille-section>
+    }
+
+    <famille-section titre="libelle.famille.recap.projets" icone="projets" [nombre]="d.projets.length || null">
+      <ul class="fam-recap-projets">
+        @for (p of d.projets; track p.id) {
+          <li>
+            <h3><a [routerLink]="projetUrl(p.id)">{{ p.titre }}</a></h3>
+            <famille-projet-enveloppe [chiffres]="p" />
+            @if (p.prochaineDate) { <p class="fam-note">{{ 'libelle.famille.recap.prochaine' | texte: { montant: p.prochaineCents ?? 0, date: p.prochaineDate | shortDate } }}</p> }
+            @for (v of p.votes; track v.id) { <p class="fam-note"><a class="fam-lien" [routerLink]="projetUrl(p.id)" [queryParams]="{ onglet: 'votes', sujet: v.id }">{{ v.titre }}</a> · {{ 'libelle.famille.vote.participation' | texte: { votes: v.ontVote, total: v.votants } }}</p> }
+          </li>
+        } @empty { <li class="fam-vide">{{ 'libelle.famille.vide.aucun-projet-ouvert' | texte }}</li> }
+      </ul>
+    </famille-section>
 
     <div class="fam-deux">
-      <section class="astra-card" aria-labelledby="fam-r5">
-        <h2 id="fam-r5">{{ 'libelle.famille.recap.epargne' | texte }}</h2>
+      <famille-section titre="libelle.famille.recap.epargne" icone="patrimoine">
         @if (d.patrimoine; as p) {
           <dl class="fam-paires"><div><dt>{{ 'libelle.famille.patrimoine.stock' | texte }}</dt><dd>{{ p.stockCents | cents }}</dd></div><div><dt>{{ 'libelle.famille.patrimoine.mis-de-cote' | texte }}</dt><dd>{{ p.epargneCents | cents }}</dd></div><div><dt>{{ 'libelle.famille.patrimoine.libre' | texte }}</dt><dd>{{ p.libreCents | cents }}</dd></div></dl>
         }
-        <ul class="fam-series">@for (o of d.objectifs; track o.id) { <li><div><b>{{ o.nom }}</b><small>{{ 'libelle.famille.objectif.place-sur' | texte: { place: o.placeCents, cible: o.cibleCents } }}</small></div><strong>{{ o.avancement | pct }}</strong></li> }</ul>
-      </section>
-      <section class="astra-card" aria-labelledby="fam-r6"><h2 id="fam-r6">{{ 'libelle.famille.cockpit.attention' | texte }}</h2><famille-alertes [alertes]="d.alertes" /></section>
+        <ul class="fam-recap-objectifs">@for (o of d.objectifs; track o.id) {
+          <li><b>{{ o.nom }}</b><strong>{{ o.avancement | pct }}</strong><progress class="fam-jauge" max="100" [value]="o.avancement ?? 0" [attr.aria-label]="o.nom"></progress><small>{{ 'libelle.famille.objectif.place-sur' | texte: { place: o.placeCents, cible: o.cibleCents } }}</small></li>
+        }</ul>
+      </famille-section>
+      <famille-section titre="libelle.famille.cockpit.attention" icone="echeance" [nombre]="pressantes().length || null">
+        <famille-alertes [alertes]="pressantes()" />
+        @if (lointaines().length) { <details class="fam-repli"><summary>{{ 'libelle.famille.recap.aussi-a-venir' | texte: { nombre: lointaines().length } }}</summary><famille-alertes [alertes]="lointaines()" /></details> }
+      </famille-section>
     </div>
     <famille-comparaison />
   }

@@ -41,7 +41,7 @@ export async function scenarioFamille({ parler, cookie, cookieInvite, requestKey
   await creer(`/mouvements/${id}/pieces`, { type: 'lien', libelle: 'Ticket', contenu: 'https://exemple.test/ticket' });
   await hote('PUT', `/mouvements/${id}`, { expectedRevision: await revision(), montant: 345 });
   await hote('POST', `/mouvements/${id}/ecart`, { expectedRevision: await revision(), motif: 'À revoir', definitif: false });
-  await hote('GET', '/mouvements', undefined);
+  for (const groupe of ['date', 'poste', 'personne', 'projet']) await hote('GET', `/mouvements?groupe=${groupe}`);
   const [ecarte] = (await hote('GET', '/mouvements')).ecartes;
   await hote('POST', `/mouvements/${id}/retablissement`, { expectedRevision: ecarte.revision });
   await creer(`/mouvements/${id}/reglement`, { expectedRevision: await revision(), datePaiement: date('08') });

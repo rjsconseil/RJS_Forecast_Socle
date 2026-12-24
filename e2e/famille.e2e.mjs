@@ -101,7 +101,7 @@ export async function checkFamille(site, chrome) {
     await alice.locator('famille-plafond [name="plafond"]').fill('300');
     await alice.locator('famille-plafond .resultat').waitFor();
     await valider(alice);
-    await alice.locator('.rangee', { hasText: 'Courses' }).getByText('Reste 300,00 €').waitFor();
+    await alice.locator('famille-poste-carte', { hasText: 'Courses' }).getByText(/Reste 300\s€ sur 300\s€/).waitFor();
 
     await aller(bruno, '/budget');
     await bruno.locator('rjs-metric-tiles').first().waitFor();
@@ -114,7 +114,8 @@ export async function checkFamille(site, chrome) {
     assert.equal((await lire(compte.Alice, 'MOUVEMENTS.LISTER')).mouvements.length, 0, 'un aperçu n’écrit rien');
     await valider(alice);
     // Bruno n'a rien rechargé : le flux CHUB a prévenu sa fenêtre.
-    await bruno.getByText('Pourquoi ce dépassement ?').waitFor();
+    await bruno.getByText(/50\s€ de trop sur 300\s€/).first().waitFor();
+    await argentDuCycle({ alice, aller, bouton, remplir, valider, fenetre });
 
     // ---------- 3. Le projet, ses trois hôtels et ses quatre activités ----------
     await creer(compte.Alice, 'PATRIMOINE.MOUVEMENTER', { origine: 'depart', montant: 5000, jour: jour().slice(0, 8) + '01', libelle: 'Livret de la famille' });
@@ -202,7 +203,7 @@ export async function checkFamille(site, chrome) {
 
     // ---------- 8. Le récapitulatif à date et ses fichiers ----------
     await aller(alice, '/recapitulatif');
-    await alice.getByText('Synthèse du cycle').waitFor();
+    await alice.getByRole('heading', { name: 'Où est parti l’argent' }).waitFor();
     for (const [nom, attendu] of [['Page à imprimer', /<!doctype html/i], ['Texte (Markdown)', /^# /m], ['Tableur (CSV)', /;/]]) {
       const [fichier] = await Promise.all([alice.waitForEvent('download'), bouton(alice, nom).click()]);
       const contenu = await readFile(await fichier.path(), 'utf8');
@@ -221,4 +222,30 @@ export async function checkFamille(site, chrome) {
   } finally {
     await browser.close();
   }
+}
+
+/** L'argent du cycle : une charge régulière ajoutée puis arrêtée, et une dépense retrouvée du récapitulatif jusqu'à Mouvements. */
+async function argentDuCycle({ alice, aller, bouton, remplir, valider, fenetre }) {
+  await aller(alice, '/budget');
+  await bouton(alice, 'Ajouter une charge régulière').click();
+  await remplir(alice, { libelle: 'Cours de piano', montant: '45' });
+  await valider(alice);
+  const sorties = alice.locator('famille-regulier[data-sens="depense"]');
+  const ligne = sorties.locator('tbody tr', { hasText: 'Cours de piano' });
+  await ligne.getByText(/45,00\s€/).first().waitFor();
+  assert.match(lisible(await sorties.locator('tfoot').innerText()), /45,00 €/, 'le total des charges vient avec la nouvelle ligne');
+  await ligne.locator('.fam-menu-bouton').click();
+  await bouton(alice, 'Arrêter', ligne).click();
+  await fenetre(alice).getByText('ne bouge pas').waitFor();
+  await valider(alice);
+  await bouton(alice, 'Annuler').click();
+  await alice.getByText('L’échéance reprend comme avant.').waitFor();
+
+  await aller(alice, '/recapitulatif');
+  const courses = alice.locator('famille-depense-part', { hasText: 'Courses' }).first();
+  await courses.locator('button').first().click();
+  await courses.getByText('Courses de la semaine').waitFor();
+  await courses.getByRole('link', { name: 'Voir dans Mouvements' }).click();
+  await alice.waitForURL(/\/famille\/mouvements\?.*posteId=/);
+  await alice.locator('famille-ligne', { hasText: 'Courses de la semaine' }).waitFor();
 }

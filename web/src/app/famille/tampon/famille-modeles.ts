@@ -170,8 +170,10 @@ export interface LectureRecapitulatif {
   jour: Jour; fige: boolean; perimetre: string; synthese: Cycle; cycles: CyclePropose[]; projetsProposes: { id: string; titre: string }[]; postes: ChiffresPoste[]; principales: Mouvement[];
   membres: (CompteMembre & { depenses: Mouvement[] })[]; equilibre: Equilibre[]; projets: (ChiffresProjet & { titre: string; statut: string; votes: VoteOuvert[] })[]; patrimoine: Patrimoine | null;
   objectifs: (ChiffresObjectif & { nom: string; cibleCents: Centimes; echeance: Jour | null })[]; alertes: Alerte[]; mouvements: Mouvement[];
-  repartitions: Record<'poste' | 'groupe' | 'personne' | 'projet', PartDuCycle[]>;
+  repartitions: Record<AxeDesDepenses, PartDuCycle[]> & { total: Pick<PartDuCycle, 'depensesTotalCents' | 'precedentCents' | 'ecartCents'> | null };
 }
+/** Ce par quoi on réunit les dépenses d'un cycle ; `groupe` est la nature d'un poste (logement, quotidien, enfants…). */
+export type AxeDesDepenses = 'poste' | 'groupe' | 'personne' | 'projet';
 /** Une part des dépenses du cycle, à côté du cycle d'avant. */
 export interface PartDuCycle {
   cle: string | null; libelle: string | null; nombre: number | null; depensesTotalCents: Centimes; depensesRegleesCents: Centimes | null; aReglerCents: Centimes | null; precedentCents: Centimes | null; ecartCents: Centimes | null; part: number | null;
