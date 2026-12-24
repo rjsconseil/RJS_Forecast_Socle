@@ -5,7 +5,7 @@ import { today } from '../../moteur/m_horloge.mjs';
 import { entierBorne } from '../../moteur/m_validation.mjs';
 import { ETATS, LISTES_ETATS, estDansGroupe, libellesDe } from '../../../../shared/produit/etats.mjs';
 import { listePartage } from '../../../../shared/produit/etats-partage.mjs';
-import { estActif, estParent, estPilote } from './droits.mjs';
+import { estActif, estParent, estPilote, estPresent } from './droits.mjs';
 import { axeDe, compter, createRegroupements, estFait, gardeLaVue, personneDe, vueDe } from './regroupements.mjs';
 
 /** Listes du budget partagé, sous le nom que le contrat de l'application leur donne. */
@@ -75,9 +75,9 @@ export function createVues(socle, droits, acces) {
     const vue = ouvrir(ctx);
     const { etat, membre, tout } = vue;
     const cycle = choisirCycle(etat, query);
-    const tous = droits.membresDe(etat, ctx).filter((m) => estPilote(membre) || !estDansGroupe('MB_budget_participants', 'status', m.statut, 'retire'));
+    const tous = droits.membresDe(etat, ctx).filter((m) => estPilote(membre) || estPresent(m));
     return {
-      cycle, membres: tous.map((m) => membreVu(m, membre)), comptes: comptesDesMembres(etat, cycle.cle, vue), equilibre: tout ? equilibre(etat, cycle.cle) : [],
+      cycle, cycles: cyclesProposes(etat), membres: tous.map((m) => membreVu(m, membre)), comptes: comptesDesMembres(etat, cycle.cle, vue), equilibre: tout ? equilibre(etat, cycle.cle) : [],
       parts: tout ? acces.parts(etat, ctx).map((p) => ({ posteId: p.posteId, membreId: p.membreId, part: p.part })) : [],
     };
   }

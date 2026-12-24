@@ -107,6 +107,7 @@ export const ETATS_FAMILLE = Object.freeze([
   liste('familleTypePhoto', 'photo', [['FB_photos', 'type']], [
     etat('photo', 'Photo à date'),
     etat('cloture', 'Clôture du cycle', { groupes: ['cloture'] }),
+    etat('conseil', 'Conseil de famille', { groupes: ['conseil'] }),
   ]),
 ]);
 

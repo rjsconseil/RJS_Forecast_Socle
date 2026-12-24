@@ -152,7 +152,9 @@ export function createVuesSuivi(socle, { acces, vues, projets, photos: photosTen
     const fin = date('fin', query.get('fin'), { required: true });
     const visible = (e) => (e.prive ? e.membreId === vue.membre.id : e.projetId ? projets.accessible(vue, e.projetId) : vue.tout || e.type === 'fin_cycle' || e.membreId === vue.membre.id);
     const evenements = acces.lignes(vue.etat, 'familleCalendrier').filter((e) => debut <= e.date && e.date <= fin && visible(e)).sort((a, b) => a.date.localeCompare(b.date) || ordreDansLeJour(a) - ordreDansLeJour(b) || a.id.localeCompare(b.id));
-    return { debut, fin, aujourdhui: today(), evenements: evenements.map((e) => ({ ...e, montantCents: e.type === 'fin_cycle' && !vue.tout ? null : e.montantCents, membre: nomDe(vue.etat, e.membreId), projet: e.projetId ? om.get(vue.etat, 'projet', e.projetId).titre : null })) };
+    // Un total recouvre la période lue dès qu'un de ses jours s'y trouve ; il se lit avec le budget complet.
+    const periodes = vue.tout ? acces.lignes(vue.etat, 'famillePeriodes').filter((p) => p.debut <= fin && debut <= p.fin).sort(parDate('debut')) : [];
+    return { debut, fin, aujourdhui: today(), periodes, evenements: evenements.map((e) => ({ ...e, montantCents: e.type === 'fin_cycle' && !vue.tout ? null : e.montantCents, membre: nomDe(vue.etat, e.membreId), projet: e.projetId ? om.get(vue.etat, 'projet', e.projetId).titre : null })) };
   }
 
   return { recapitulatif, photos, comparer, bilans, cloture, patrimoine, calendrier };

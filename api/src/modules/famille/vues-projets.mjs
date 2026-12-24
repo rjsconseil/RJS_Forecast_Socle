@@ -2,22 +2,52 @@
 import { ETATS, codesDe, estDansGroupe, transitionPermise } from '../../../../shared/produit/etats.mjs';
 import { fail } from '../../moteur/m_erreurs.mjs';
 import { today } from '../../moteur/m_horloge.mjs';
+import { estActif, estPresent } from './droits.mjs';
+import { etapesDuMois, humeurDuMois, ordreDuJour, premiersPas } from './parcours.mjs';
 
 export function createVuesProjets(socle, droits, acces, vues) {
   const { om } = socle;
   const { nomDe, parDate } = vues;
   const accessible = ({ etat, membre, parent }, projetId) => parent || droits.participe(etat, membre, projetId);
 
-  const enTete = (etat, p) => ({
-    id: p.id, revision: p.revision, titre: p.titre, description: p.description, gabarit: p.gabarit, statut: p.statut, debut: p.debut, fin: p.fin, responsableId: p.responsableId, responsable: nomDe(etat, p.responsableId),
-    enveloppeCycleCents: p.enveloppeCycleCents, enveloppePatrimoineCents: p.enveloppePatrimoineCents, enveloppeCagnotteCents: p.enveloppeCagnotteCents, chiffres: acces.ligne(etat, 'familleProjets', p.id),
-    statutsPossibles: codesDe('familleStatutProjet').filter((statut) => statut !== p.statut && transitionPermise('FB_projets', 'statut', p.statut, statut)),
+  /** Une ligne de sous-totaux, prête pour l'écran ; hors budget complet, elle perd ses montants. */
+  const groupeVu = ({ tout }, { axe, cle, nombre, ouvertes, faites, enRetard, aReserver, avancement, coutCents, engageCents, regleCents }) => ({
+    axe, cle, nombre, ouvertes, faites, enRetard, aReserver, avancement, ...(tout ? { coutCents, engageCents, regleCents } : {}),
   });
+  /** Les sous-totaux d'un périmètre : un projet, ou tous les projets ouverts qu'un membre peut ouvrir. */
+  const groupesDe = (vue, perimetre) => acces.lignes(vue.etat, 'familleGroupes').filter((g) => g.perimetre === perimetre).map((g) => groupeVu(vue, g));
+  /** Ce que la personne a de plus utile à faire dans un projet, du plus pressant au moins pressant. */
+  const actionsDe = ({ etat, membre }, projetId) => acces.lignes(etat, 'familleActions').filter((a) => a.projetId === projetId && a.membreId === membre.id)
+    .sort((a, b) => a.rang - b.rang).map(({ action, nombre, cibleId, libelle, date, montantCents }) => ({ action, nombre, cibleId, libelle, date, montantCents }));
+
+  /** L'ensemble des tâches d'un projet, ou `null` tant qu'il n'y en a aucune. */
+  function suiviDe(vue, projetId) {
+    const ensemble = acces.ligne(vue.etat, 'familleGroupes', `${projetId}|ensemble|tout`);
+    return ensemble && groupeVu(vue, ensemble);
+  }
+  const participantsDe = (etat, projetId) => om.by(etat, 'participant', 'projetId', projetId).filter((x) => x.actif);
+
+  function enTete(vue, p) {
+    const { etat } = vue;
+    return {
+      id: p.id, revision: p.revision, titre: p.titre, description: p.description, gabarit: p.gabarit, statut: p.statut, debut: p.debut, fin: p.fin, responsableId: p.responsableId, responsable: nomDe(etat, p.responsableId),
+      enveloppeCycleCents: p.enveloppeCycleCents, enveloppePatrimoineCents: p.enveloppePatrimoineCents, enveloppeCagnotteCents: p.enveloppeCagnotteCents, chiffres: acces.ligne(etat, 'familleProjets', p.id),
+      statutsPossibles: codesDe('familleStatutProjet').filter((statut) => statut !== p.statut && transitionPermise('FB_projets', 'statut', p.statut, statut)),
+      participantIds: participantsDe(etat, p.id).map((x) => x.membreId), suivi: suiviDe(vue, p.id), actions: actionsDe(vue, p.id),
+    };
+  }
 
   function lister(ctx) {
     const vue = vues.ouvrir(ctx);
     const projets = om.by(vue.etat, 'projet', 'userId', ctx.userId).filter((p) => accessible(vue, p.id)).sort(parDate('debut'));
-    return { projets: projets.map((p) => enTete(vue.etat, p)), synthese: vue.parent ? acces.ligne(vue.etat, 'familleSynthese', 'projets') : null, membres: droits.membresDe(vue.etat, ctx).filter((m) => estDansGroupe('MB_budget_participants', 'status', m.statut, 'actif')).map((m) => ({ id: m.id, nom: m.nom })) };
+    return { projets: projets.map((p) => enTete(vue, p)), groupes: groupesDe(vue, vue.membre.id), synthese: vue.parent ? acces.ligne(vue.etat, 'familleSynthese', 'projets') : null, membres: droits.membresDe(vue.etat, ctx).filter((m) => estDansGroupe('MB_budget_participants', 'status', m.statut, 'actif')).map((m) => ({ id: m.id, nom: m.nom })) };
+  }
+
+  /** Ce qu'une décision a produit : son lot, les tâches créées pour les propositions retenues, et leur coût. */
+  function resultatDe({ etat, tout }, s, coutCents) {
+    const retenues = om.by(etat, 'option', 'sujetId', s.id).filter((o) => estDansGroupe('FB_options', 'statut', o.statut, 'retenue')).map((o) => o.id);
+    const taches = om.by(etat, 'jalon', 'projetId', s.projetId).filter((j) => retenues.includes(j.optionId));
+    return { optionIds: retenues, taches: taches.map((j) => ({ id: j.id, titre: j.titre, statut: j.statut, jour: j.jour })), coutCents: tout ? coutCents : null };
   }
 
   /** Un vote secret ne montre, tant qu'il est ouvert, que la participation et le bulletin de la personne. */
@@ -35,6 +65,7 @@ export function createVuesProjets(socle, droits, acces, vues) {
       votants: calcul.votants, ontVote: calcul.ontVote, quorumAtteint: calcul.quorumAtteint, joursRestants: calcul.joursRestants, delaiPasse: calcul.delaiPasse,
       sansVote: calcul.sansVote.map((id) => ({ id, nom: nomDe(etat, id) })), gagnantId: cache ? null : calcul.gagnantId, exAequo: cache ? false : calcul.exAequo,
       monBulletin: votes.filter((v) => v.membreId === membre.id).map((v) => ({ optionId: v.optionId, valeur: v.valeur })), options,
+      resultat: estDansGroupe('FB_sujets', 'statut', s.statut, 'clos') ? resultatDe(vue, s, calcul.coutRetenuCents) : null,
     };
   }
 
@@ -51,17 +82,27 @@ export function createVuesProjets(socle, droits, acces, vues) {
     };
   }
 
+  /** Le prix et le lot d'une tâche, pour qui voit le budget complet. */
+  const argentDuJalon = ({ etat, tout }, j, { coutCents, aReserver }) => {
+    const lot = tout && j.lotId ? acces.ligne(etat, 'familleLots', j.lotId) : null;
+    return { aReserver, coutCents: tout ? coutCents : null, lotChiffres: lot && { montantCents: lot.montantCents, engageCents: lot.engageCents, regleCents: lot.regleCents } };
+  };
   /** Une tâche, une étape ou une activité ; seul un parent ou son responsable la fait avancer. */
-  const jalonVu = ({ etat, membre, parent }, j) => ({
-    id: j.id, revision: j.revision, type: j.type, titre: j.titre, jour: j.jour, heure: j.heure, dureeMinutes: j.dureeMinutes, responsableId: j.responsableId, responsable: nomDe(etat, j.responsableId), statut: j.statut,
-    lotId: j.lotId, lot: j.lotId ? om.get(etat, 'lot', j.lotId).nom : null, optionId: j.optionId, note: j.note, modifiable: parent || j.responsableId === membre.id,
-  });
+  function jalonVu(vue, j) {
+    const { etat, membre, parent } = vue;
+    const calcul = acces.ligne(etat, 'familleTaches', j.id);
+    return {
+      id: j.id, revision: j.revision, type: j.type, titre: j.titre, jour: j.jour, heure: j.heure, dureeMinutes: j.dureeMinutes, responsableId: j.responsableId, responsable: nomDe(etat, j.responsableId), statut: j.statut,
+      lotId: j.lotId, lot: j.lotId ? om.get(etat, 'lot', j.lotId).nom : null, optionId: j.optionId, note: j.note, modifiable: parent || j.responsableId === membre.id,
+      echeance: calcul.echeance, joursRestants: calcul.joursRestants, ...argentDuJalon(vue, j, calcul),
+    };
+  }
 
   /** Les projets que la personne peut ouvrir, avec ce qu'il faut pour y ajouter une tâche ou un vote. */
   const projetsOuverts = (ctx, vue) => om.by(vue.etat, 'projet', 'userId', ctx.userId)
     .filter((p) => !estDansGroupe('FB_projets', 'statut', p.statut, 'libere') && accessible(vue, p.id)).sort(parDate('debut'))
     .map((p) => ({
-      id: p.id, titre: p.titre, participe: droits.participe(vue.etat, vue.membre, p.id),
+      id: p.id, titre: p.titre, gabarit: p.gabarit, statut: p.statut, participantIds: participantsDe(vue.etat, p.id).map((x) => x.membreId), participe: droits.participe(vue.etat, vue.membre, p.id),
       lots: om.by(vue.etat, 'lot', 'projetId', p.id).filter((l) => !estDansGroupe('FB_lots', 'statut', l.statut, 'clos')).sort((a, b) => a.ordre - b.ordre).map((l) => ({ id: l.id, nom: l.nom })),
     }));
   /** Les objets d'une nature dans tous ces projets, chacun avec le titre du sien. */
@@ -71,7 +112,7 @@ export function createVuesProjets(socle, droits, acces, vues) {
   function taches(ctx) {
     const vue = vues.ouvrir(ctx);
     const projets = projetsOuverts(ctx, vue);
-    return { projets, taches: dansLesProjets(vue, projets, 'jalon', jalonVu).sort(parDate('jour')) };
+    return { projets, taches: dansLesProjets(vue, projets, 'jalon', jalonVu).sort(parDate('jour')), groupes: groupesDe(vue, vue.membre.id) };
   }
 
   /** Tous les votes des projets en cours, les plus pressants d'abord. */
@@ -88,34 +129,67 @@ export function createVuesProjets(socle, droits, acces, vues) {
     if (!accessible(vue, p.id)) fail('FORBIDDEN', 'Tu ne participes pas à ce projet.', { projetId });
     const de = (kind) => om.by(etat, kind, 'projetId', projetId);
     return {
-      projet: enTete(etat, p), participe: droits.participe(etat, membre, projetId),
-      participants: de('participant').filter((x) => x.actif).map((x) => ({ membreId: x.membreId, nom: nomDe(etat, x.membreId), cagnotteViseeCents: x.cagnotteViseeCents })),
+      projet: enTete(vue, p), groupes: groupesDe(vue, projetId), participe: droits.participe(etat, membre, projetId),
+      participants: participantsDe(etat, projetId).map((x) => ({ membreId: x.membreId, nom: nomDe(etat, x.membreId), cagnotteViseeCents: x.cagnotteViseeCents })),
       lots: de('lot').sort((a, b) => a.ordre - b.ordre).map((l) => ({ id: l.id, revision: l.revision, nom: l.nom, categorie: l.categorie, statut: l.statut, chiffres: acces.ligne(etat, 'familleLots', l.id) })),
       jalons: de('jalon').sort(parDate('jour')).map((j) => jalonVu(vue, j)),
       sujets: de('sujet').filter((s) => s.statut !== ETATS.familleStatutSujet.annule).map((s) => sujetVu(vue, s)),
-      depassements: de('depassement').map((d) => ({ id: d.id, revision: d.revision, montantCents: d.montantCents, motif: d.motif, statut: d.statut, demandeur: nomDe(etat, d.demandeurId), decideur: nomDe(etat, d.decideurId), decideLe: d.decideLe, reponse: d.reponse })),
+      depassements: de('depassement').map((d) => ({ id: d.id, revision: d.revision, montantCents: d.montantCents, motif: d.motif, statut: d.statut, demandeurId: d.demandeurId, sujetId: d.sujetId, demandeur: nomDe(etat, d.demandeurId), decideur: nomDe(etat, d.decideurId), decideLe: d.decideLe, reponse: d.reponse })),
       mouvements: vues.echeances(vue, (e) => e.projetId === projetId),
     };
   }
 
   // ---------- accueil ----------
 
+  const titre = (etat, kind, id, champ = 'titre') => (id ? om.get(etat, kind, id)?.[champ] ?? null : null);
+  /** Les votes et les avis que la famille attend de la personne, les plus pressants d'abord. */
+  const attentesDe = ({ etat, membre }) => acces.lignes(etat, 'familleAttentes').filter((a) => a.membreId === membre.id).sort((a, b) => Number(b.relance) - Number(a.relance) || parDate('dateLimite')(a, b))
+    .map((a) => ({ ...a, sujet: titre(etat, 'sujet', a.sujetId), projet: titre(etat, 'projet', a.projetId) }));
+
+  const tacheVue = (etat, j) => ({ id: j.id, revision: j.revision, titre: j.titre, jour: j.jour, statut: j.statut, projetId: j.projetId, projet: titre(etat, 'projet', j.projetId) });
+  /** Les tâches que la personne doit encore faire dans les projets ouverts, la plus proche d'abord. */
+  const tachesDe = ({ etat, membre }, ctx) => om.by(etat, 'jalon', 'userId', ctx.userId)
+    .filter((j) => j.responsableId === membre.id && estDansGroupe('FB_jalons', 'statut', j.statut, 'ouvert') && !estDansGroupe('FB_projets', 'statut', om.get(etat, 'projet', j.projetId).statut, 'libere'))
+    .sort(parDate('jour')).map((j) => tacheVue(etat, j));
+
+  /** Ce que chacun porte en ce moment, avec sa première tâche : tout le foyer pour un parent, sinon la personne seule. */
+  const chargesDe = ({ etat, membre, parent }) => acces.lignes(etat, 'familleCharge').filter((c) => c.membreId && (parent || c.membreId === membre.id))
+    .map((c) => ({ ...c, nom: nomDe(etat, c.membreId), premiere: c.premiereTacheId ? tacheVue(etat, om.get(etat, 'jalon', c.premiereTacheId)) : null }))
+    .sort((a, b) => a.nom.localeCompare(b.nom));
+
+  /** Le conseil de famille : ce qu'on a retenu du dernier, et qui présente chaque temps du prochain. */
+  function conseilDe({ etat }, ctx, cycle) {
+    const [p] = om.by(etat, 'photo', 'userId', ctx.userId).filter((x) => estDansGroupe('FB_photos', 'type', x.type, 'conseil')).sort((a, b) => b.jour.localeCompare(a.jour) || b.createdAt.localeCompare(a.createdAt));
+    return {
+      dernier: p ? { id: p.id, titre: p.titre, jour: p.jour, note: p.note, auteurId: p.auteurId } : null,
+      ordreDuJour: ordreDuJour(droits.membresDe(etat, ctx).filter(estActif), droits.voitTout, cycle.debut),
+    };
+  }
+
+  /** Ce qui n'est pas encore payé ni reçu dans ce cycle, retards compris. */
+  function reglementsDe(vue, cycle) {
+    const lignes = vues.echeances(vue, (e) => e.etat !== 'regle' && (e.retard || e.datePrevue <= cycle.fin));
+    const revenus = lignes.filter((e) => estDansGroupe('MQ_operations', 'nature', e.nature, 'revenu'));
+    return { nombre: lignes.length, enRetard: lignes.filter((e) => e.retard).length, aRecevoir: revenus.length, lignes: lignes.slice(0, 20) };
+  }
+
   /** L'accueil : où en est le cycle, ce que la famille attend de moi, et ce qui presse. */
   function cockpit(ctx) {
     const vue = vues.ouvrir(ctx);
     const { etat, membre, tout, parent } = vue;
     const cycle = acces.cycleCourant(etat);
-    const titre = (kind, id, champ = 'titre') => (id ? om.get(etat, kind, id)?.[champ] ?? null : null);
-    const attentes = acces.lignes(etat, 'familleAttentes').filter((a) => a.membreId === membre.id).sort((a, b) => Number(b.relance) - Number(a.relance) || parDate('dateLimite')(a, b))
-      .map((a) => ({ ...a, sujet: titre('sujet', a.sujetId), projet: titre('projet', a.projetId) }));
-    const taches = om.by(etat, 'jalon', 'userId', ctx.userId).filter((j) => j.responsableId === membre.id && estDansGroupe('FB_jalons', 'statut', j.statut, 'ouvert')).sort(parDate('jour')).slice(0, 8)
-      .map((j) => ({ id: j.id, revision: j.revision, titre: j.titre, jour: j.jour, statut: j.statut, projetId: j.projetId, projet: titre('projet', j.projetId) }));
-    const alertes = alertesVues(vue);
+    const plafonds = acces.ligne(etat, 'famillePlafonds', cycle.cle);
+    const [moi, foyer] = [membre.id, 'foyer'].map((id) => acces.ligne(etat, 'familleCharge', id));
+    const [attentes, taches, alertes, projets, conseil] = [attentesDe(vue), tachesDe(vue, ctx), alertesVues(vue), lister(ctx).projets, conseilDe(vue, ctx, cycle)];
+    const patrimoine = parent ? acces.lignes(etat, 'famillePatrimoine').find((p) => p.courant) ?? null : null;
+    const prochaines = vues.echeances(vue, (e) => e.etat !== 'regle' && e.datePrevue >= today());
+    const prochaine = prochaines.find((e) => estDansGroupe('MQ_operations', 'nature', e.nature, 'depense'));
     return {
-      aujourdhui: today(), cycle: tout ? cycle : vues.resume(cycle), detail: tout, attentes, taches, alertes: alertes.slice(0, 6), nombreAlertes: alertes.length,
-      projets: lister(ctx).projets.filter((p) => !estDansGroupe('FB_projets', 'statut', p.statut, 'libere')), comptes: vues.comptesDesMembres(etat, cycle.cle, vue), equilibre: tout ? vues.equilibre(etat, cycle.cle) : [],
-      patrimoine: parent ? acces.lignes(etat, 'famillePatrimoine').find((p) => p.courant) ?? null : null,
-      prochaines: vues.echeances(vue, (e) => e.etat !== 'regle' && e.datePrevue >= today()).slice(0, 6),
+      aujourdhui: today(), cycle: tout ? cycle : vues.resume(cycle), detail: tout, attentes, taches: taches.slice(0, 8), alertes: alertes.slice(0, 6), nombreAlertes: alertes.length,
+      projets: projets.filter((p) => !estDansGroupe('FB_projets', 'statut', p.statut, 'libere')), comptes: vues.comptesDesMembres(etat, cycle.cle, vue), equilibre: tout ? vues.equilibre(etat, cycle.cle) : [],
+      patrimoine, prochaines: prochaines.slice(0, 6), humeur: humeurDuMois({ cycle, plafonds }), plafonds: tout ? plafonds : null,
+      etapes: etapesDuMois({ tout, parent, cycle, plafonds, moi, foyer, attentes, alertes, prochaine, maTache: taches[0], conseil: conseil.dernier }), charges: chargesDe(vue), conseil, reglements: reglementsDe(vue, cycle),
+      premiersPas: parent ? premiersPas({ cycle, plafonds, membres: droits.membresDe(etat, ctx).filter(estPresent).length, projets: projets.length, epargne: !!patrimoine?.stockCents }) : [],
     };
   }
 
