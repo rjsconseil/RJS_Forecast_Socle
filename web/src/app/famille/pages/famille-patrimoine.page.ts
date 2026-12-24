@@ -1,49 +1,61 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { CentsPipe, ShortDatePipe } from '../../core/format';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { formatNumber } from '../../core/format';
 import { TextePipe } from '../../core/textes';
 import { FamilleColonneBloc } from '../cadre/famille-colonne';
-import { FamilleLecture } from '../composants/famille-lecture';
-import { FamilleCodePipe, FamilleFoyer, GestesEpargne, jourLocal, moisDuCycle, relaisPatrimoine } from '../tampon';
+import { FamilleEpargneChiffres } from '../composants/famille-epargne-chiffres';
+import { FamilleEpargneEvolution } from '../composants/famille-epargne-evolution';
+import { FamilleEpargneMouvements } from '../composants/famille-epargne-mouvements';
+import { FamilleEpargneProchain } from '../composants/famille-epargne-prochain';
+import { FamilleEpargneReperes } from '../composants/famille-epargne-reperes';
+import { FamilleEpargneUsages } from '../composants/famille-epargne-usages';
+import { FamillePriorite } from '../composants/famille-priorite';
+import { FamilleReserve } from '../composants/famille-reserve';
+import { FamilleVide } from '../composants/famille-vide';
+import { familleUrl } from '../famille-parcours';
+import { FamilleFoyer, GestesEpargne, invitationAClore, jourLocal, objectifQuiPresse, prioriteDuPatrimoine, relaisPatrimoine } from '../tampon';
 
-/** Le patrimoine du foyer : ce qui est placé, ce qui est réservé, ce qui reste libre, et chaque écriture. */
+/** L'épargne de la famille : combien il y a, à quoi elle sert, de quoi voir venir, et tout ce qui y entre ou en sort. */
 @Component({
   selector: 'famille-patrimoine-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TextePipe, CentsPipe, ShortDatePipe, FamilleCodePipe, FamilleColonneBloc, FamilleLecture],
+  imports: [
+    RouterLink, TextePipe, FamilleColonneBloc, FamilleEpargneChiffres, FamilleEpargneEvolution, FamilleEpargneMouvements, FamilleEpargneProchain, FamilleEpargneReperes, FamilleEpargneUsages, FamillePriorite,
+    FamilleReserve, FamilleVide,
+  ],
   template: `
     <div class="astra-page fam-page">
-      <famille-lecture [vue]="relais.vue()" (reprendre)="relais.rafraichir()" />
+      <famille-reserve [vue]="relais.vue()" (reprendre)="relais.rafraichir()" />
       @if (relais.vue().donnees; as d) {
+        @let vide = !d.mouvements.length && !d.courant?.stockCents;
+        <ng-template familleColonne="priorite">@let p = priorite(d);<famille-priorite [ton]="p.ton" [titre]="p.titre" [detail]="p.detail" [lien]="p.lien" [requete]="p.requete" [action]="droits().gerer ? p.action : null" (agir)="gestes.creerObjectif(d)" /></ng-template>
+        @if (d.suivi.moisCouverts !== null) { <ng-template familleColonne="etat"><span><b>{{ nombre(d.suivi.moisCouverts) }}</b> {{ 'libelle.famille.patrimoine.etat' | texte }}</span></ng-template> }
         @if (droits().gerer) {
-          <ng-template familleColonne="principale"><button type="button" class="btn btn-primary" (click)="gestes.mouvementer(d, jour)">{{ 'libelle.famille.geste.mouvement-d-epargne' | texte }}</button></ng-template>
-          <ng-template familleColonne="actions"><button type="button" class="btn btn-secondary" (click)="gestes.simuler(d)">{{ 'libelle.famille.geste.simuler' | texte }}</button><button type="button" class="btn btn-secondary" (click)="gestes.creerObjectif(d)">{{ 'libelle.famille.geste.creer-un-objectif' | texte }}</button></ng-template>
+          <ng-template familleColonne="principale">
+            @if (d.aClore; as c) { <a class="btn btn-primary fam-bouton-nomme" [routerLink]="cloture" [queryParams]="{ cycle: c.cle }">{{ inviter(c) }}</a> }
+            @else if (enRetard(); as o) { <button type="button" class="btn btn-primary fam-bouton-nomme" (click)="gestes.epargnerPour(o, d, jour)">{{ 'libelle.famille.objectif.mettre-de-cote-pour' | texte: { nom: o.nom } }}</button> }
+            @else { <button type="button" class="btn btn-primary" (click)="gestes.mouvementer(d, jour)">{{ 'libelle.famille.geste.mouvement-d-epargne' | texte }}</button> }
+          </ng-template>
+          <ng-template familleColonne="actions">
+            @if (d.aClore || enRetard()) { <button type="button" class="btn btn-secondary" (click)="gestes.mouvementer(d, jour)">{{ 'libelle.famille.geste.mouvement-d-epargne' | texte }}</button> }
+            <button type="button" class="btn btn-secondary" (click)="gestes.simuler(d)">{{ 'libelle.famille.geste.simuler' | texte }}</button>
+            <button type="button" class="btn btn-secondary" (click)="gestes.creerObjectif(d)">{{ 'libelle.famille.geste.creer-un-objectif' | texte }}</button>
+          </ng-template>
         }
-        @if (d.courant; as p) {
-          <section class="astra-cycle fam-epargne" aria-labelledby="fam-stock-titre">
-            <div class="astra-cycle-body"><h2 id="fam-stock-titre">{{ 'libelle.famille.patrimoine.libre' | texte }}</h2>
-              <strong class="astra-balance" [attr.data-ton]="p.libreCents < 0 ? 'danger' : null">{{ p.libreCents | cents }}</strong>
-              <dl class="astra-cycle-flows astra-cycle-grid">
-                <div><dt>{{ 'libelle.famille.patrimoine.stock' | texte }}</dt><dd>{{ p.stockCents | cents }}</dd></div>
-                <div><dt>{{ 'libelle.famille.patrimoine.affecte' | texte }}</dt><dd>{{ p.affecteCents | cents }}</dd></div>
-                <div><dt>{{ 'libelle.famille.patrimoine.reserve' | texte }}</dt><dd>{{ p.reserveCents | cents }}</dd></div>
-              </dl></div>
-          </section>
-        } @else { <p class="fam-message" data-ton="info">{{ 'libelle.famille.patrimoine.reserve-aux-parents' | texte }}</p> }
-        <div class="fam-deux">
-        @if (d.projets.length) {
-          <section class="astra-card" aria-labelledby="fam-reserves-titre"><h2 id="fam-reserves-titre">{{ 'libelle.famille.patrimoine.projets' | texte }}</h2>
-            <ul class="fam-series">@for (p of d.projets; track p.id) { <li><div><b>{{ p.titre }}</b><small>{{ 'libelle.famille.patrimoine.deja-regle' | texte: { montant: p.reglePatrimoineCents } }}</small></div><strong>{{ p.restePatrimoineCents | cents }}</strong></li> }</ul></section>
+        @if (vide) {
+          <famille-vide icone="patrimoine" [titre]="'libelle.famille.patrimoine.vide.titre'" [texte]="'libelle.famille.patrimoine.vide.aide'">
+            @if (droits().gerer) { <button type="button" class="btn btn-primary" (click)="gestes.mouvementer(d, jour, { source: 'depart' })">{{ 'libelle.famille.patrimoine.vide.commencer' | texte }}</button> }
+          </famille-vide>
+        } @else {
+          <famille-epargne-chiffres [lecture]="d" />
+          <div class="fam-deux"><famille-epargne-usages [lecture]="d" /><div class="fam-pile"><famille-epargne-reperes [lecture]="d" /><famille-epargne-prochain [lecture]="d" /></div></div>
+          @if (d.historique.length > 1) { <famille-epargne-evolution [etapes]="d.historique" /> }
+          @if (d.mouvements.length) {
+            <famille-epargne-mouvements [mouvements]="d.mouvements" [objectifs]="d.objectifs">
+              @if (droits().gerer) { <div actions><button type="button" class="btn btn-secondary fam-petit" (click)="gestes.mouvementer(d, jour)">{{ 'libelle.famille.geste.mouvement-d-epargne' | texte }}</button></div> }
+            </famille-epargne-mouvements>
+          }
         }
-        @if (d.historique.length) {
-          <section class="astra-card" aria-labelledby="fam-evolution-titre"><h2 id="fam-evolution-titre">{{ 'libelle.famille.patrimoine.evolution' | texte }}</h2>
-            <div class="fam-tableau"><table><thead><tr><th scope="col">{{ 'libelle.bpm.posting-impact.axe-cycle' | texte }}</th><th scope="col">{{ 'libelle.famille.patrimoine.variation' | texte }}</th><th scope="col">{{ 'libelle.famille.patrimoine.stock' | texte }}</th></tr></thead>
-              <tbody>@for (h of d.historique; track h.id) { <tr><th scope="row">{{ mois(h.id) }}</th><td>{{ h.variationCents | cents }}</td><td>{{ h.stockCents | cents }}</td></tr> }</tbody></table></div></section>
-        }
-        @if (d.ecritures.length) {
-          <section class="astra-card" aria-labelledby="fam-ecritures-titre"><h2 id="fam-ecritures-titre">{{ 'libelle.famille.patrimoine.ecritures' | texte }}</h2>
-            <ul class="fam-series">@for (e of d.ecritures; track e.id) { <li><div><b>{{ e.origine === 'cloture' ? (e.origine | familleCode: 'familleOrigine') : e.libelle }}</b><small>{{ e.jour | shortDate }} · {{ e.origine | familleCode: 'familleOrigine' }}@if (e.objectif) { · {{ e.objectif }} }</small></div><strong>{{ e.montantCents | cents }}</strong></li> }</ul></section>
-        }
-        </div>
       }
     </div>
   `,
@@ -53,5 +65,13 @@ export class FamillePatrimoinePage {
   protected readonly gestes = inject(GestesEpargne);
   protected readonly droits = inject(FamilleFoyer).droits;
   protected readonly jour = jourLocal();
-  protected readonly mois = moisDuCycle;
+  protected readonly cloture = familleUrl('cloture');
+  protected readonly inviter = invitationAClore;
+  protected readonly priorite = prioriteDuPatrimoine;
+  /** L'objectif en retard, s'il y en a un : le bouton du titre propose alors de mettre de côté pour lui. */
+  protected readonly enRetard = computed(() => {
+    const presse = objectifQuiPresse(this.relais.vue().donnees?.objectifs ?? []);
+    return presse?.suivi.etat === 'en_retard' ? presse : null;
+  });
+  protected nombre(mois: number): string { return formatNumber(mois, 1, 0); }
 }

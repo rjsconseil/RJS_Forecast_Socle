@@ -302,7 +302,7 @@ export const CHUB_CATALOGUE = Object.freeze([
   d('CHUB.AA.COLLECTION.DETAIL.LIRE', 'applications', 'applications', 'GET', '/api/aa/:app/:collection/:id', 'aa', { projection: PROJECTION_AA_DETAIL }),
   d('CHUB.AA.COLLECTION.MODIFIER', 'applications', 'applications', 'PUT', '/api/aa/:app/:collection/:id', 'aa', { revision: true, projection: PROJECTION_AA_ITEM }),
 
-  // Domaine 20 — Application Budget Famille N3 (`famille`, 62)
+  // Domaine 20 — Application Budget Famille N3 (`famille`, 67)
   famille('FOYER.LIRE', 'GET', ''),
   famille('FOYER.CREER', 'POST', '/foyer', { idempotence: true }),
   famille('FOYER.CONFIGURER', 'PUT', '/foyer', { revision: true }),
@@ -336,6 +336,7 @@ export const CHUB_CATALOGUE = Object.freeze([
   famille('PHOTOS.LISTER', 'GET', '/photos'),
   famille('PHOTOS.COMPARER', 'GET', '/photos/comparaison'),
   famille('PHOTOS.PRENDRE', 'POST', '/photos', { idempotence: true }),
+  famille('PHOTOS.APERCEVOIR', 'POST', '/photos/apercu', { effet: 'apercu' }),
   famille('PROJETS.LISTER', 'GET', '/projets'),
   famille('PROJETS.LIRE', 'GET', '/projets/:id'),
   famille('PROJETS.CREER', 'POST', '/projets', { idempotence: true }),
@@ -363,8 +364,10 @@ export const CHUB_CATALOGUE = Object.freeze([
   famille('BILANS.LIRE', 'GET', '/bilans'),
   famille('PATRIMOINE.LIRE', 'GET', '/patrimoine'),
   famille('PATRIMOINE.MOUVEMENTER', 'POST', '/patrimoine/mouvements', { idempotence: true }),
+  famille('PATRIMOINE.APERCEVOIR', 'POST', '/patrimoine/apercu', { effet: 'apercu' }),
   famille('PATRIMOINE.SIMULER', 'POST', '/patrimoine/simulation', { effet: 'apercu' }),
   famille('OBJECTIFS.CREER', 'POST', '/objectifs', { idempotence: true }),
+  famille('OBJECTIFS.APERCEVOIR', 'POST', '/objectifs/apercu', { effet: 'apercu' }),
   famille('OBJECTIFS.MODIFIER', 'PUT', '/objectifs/:id', { revision: true }),
   famille('CALENDRIER.LIRE', 'GET', '/calendrier'),
 ]);

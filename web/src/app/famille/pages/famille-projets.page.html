@@ -1,0 +1,64 @@
+<div class="astra-page fam-page">
+  <famille-lecture [vue]="p.relais.vue()" (reprendre)="p.relais.rafraichir()" />
+  @if (p.vue(); as d) {
+    @if (d.nombre) {
+      <ng-template familleColonne="etat"><span>{{ 'libelle.famille.tuile.projets' | texte: { nombre: d.enVie } }}</span>@if (d.ensemble; as e) { <b>{{ e.avancement | pct }}</b> }</ng-template>
+    }
+    @if (d.urgent; as x) {
+      <ng-template familleColonne="principale"><famille-projet-action [projet]="x.projet" [action]="x.action" /></ng-template>
+      <ng-template familleColonne="priorite"><famille-priorite [ton]="x.action.ton" [titre]="x.action.titre" [detail]="'libelle.famille.priorite.du-projet' | texte: { projet: x.projet.titre, detail: x.action.detail }" [lien]="x.action.lien" [requete]="x.action.requete" /></ng-template>
+    } @else {
+      @if (droits().gerer) { <ng-template familleColonne="principale"><button type="button" class="btn btn-primary" (click)="creer()">{{ 'libelle.famille.geste.creer-un-projet' | texte }}</button></ng-template> }
+      @if (d.suite; as x) {
+        <ng-template familleColonne="priorite"><famille-priorite ton="succes" [titre]="'libelle.famille.projets.rien-ne-presse' | texte" [detail]="'libelle.famille.projets.prochaine' | texte: { tache: x.action.objet ?? '', projet: x.projet.titre }" [lien]="x.action.lien" [requete]="x.action.requete" /></ng-template>
+      } @else {
+        <ng-template familleColonne="priorite"><famille-priorite [ton]="d.nombre ? 'succes' : 'info'" [titre]="(d.nombre ? 'libelle.famille.projets.rien-ne-presse' : 'libelle.famille.projets.premier') | texte" [detail]="(d.nombre ? 'libelle.famille.projets.nouvelle-idee' : 'libelle.famille.vide.aucun-projet-ouvert') | texte" /></ng-template>
+      }
+    }
+    @if (droits().gerer || (d.nombre && droits().contribuer)) {
+      <ng-template familleColonne="actions">
+        @if (droits().gerer && d.urgent) { <button type="button" class="btn btn-secondary" (click)="creer()">{{ 'libelle.famille.geste.creer-un-projet' | texte }}</button> }
+        @if (d.nombre) {
+          <button type="button" class="btn btn-secondary" (click)="gestes.ajouterTache()">{{ 'libelle.famille.geste.ajouter-une-tache' | texte }}</button>
+          <button type="button" class="btn btn-secondary" (click)="decisions.ouvrirVote()">{{ 'libelle.famille.geste.ouvrir-un-vote' | texte }}</button>
+        }
+      </ng-template>
+    }
+    @if (d.nombre) {
+      <ng-template familleColonne="affiner">
+        <label>{{ 'libelle.patrimoine.situation.depart' | texte }}<select name="quand" (change)="filtrer({ quand: $any($event.target).value })">
+          @for (q of quand; track q.cle) { <option [value]="q.cle" [selected]="q.cle === p.quand()">{{ q.label | texte }}</option> }</select></label>
+        @if (p.filtre()) { <button type="button" class="fam-lien" (click)="effacer()">{{ 'libelle.commun.effacer-les-filtres' | texte }}</button> }
+      </ng-template>
+
+      <famille-projets-resume [compteurs]="compteurs()" [choisi]="p.statut()" [ensemble]="d.ensemble" [synthese]="d.synthese" (choisir)="filtrer({ statut: $event })" />
+      <famille-section [intitule]="titre()" icone="projets" [nombre]="p.filtre() ? d.montres.length : null">
+        <div actions>
+          @if (!p.statut()) {
+            <div class="astra-due-filters" role="group" [attr.aria-label]="'libelle.famille.vue.affichage' | texte">
+              <button type="button" [attr.aria-pressed]="!p.enCartes()" (click)="filtrer({ vue: null })">{{ 'libelle.famille.vue.colonnes' | texte }}</button>
+              <button type="button" [attr.aria-pressed]="p.enCartes()" (click)="filtrer({ vue: 'cartes' })">{{ 'libelle.famille.vue.cartes' | texte }}</button>
+            </div>
+          } @else { <button type="button" class="fam-lien" (click)="effacer()">{{ 'libelle.commun.effacer-les-filtres' | texte }}</button> }
+        </div>
+        @if (d.participants.length > 1) { <famille-voir-pour [choisi]="p.membre()" [parmi]="d.participants" (choisir)="filtrer({ membre: $event })" /> }
+        @if (p.enCartes()) {
+          <div class="fam-cartes fam-projets-cartes">
+            @for (x of d.montres; track x.id) { <article class="card fam-carte" [attr.aria-label]="x.titre"><famille-projet-carte [projet]="x" /></article> }
+          </div>
+          @if (!d.montres.length) { <famille-vide icone="recherche" [titre]="'libelle.famille.projets.aucun'" [texte]="'libelle.famille.projets.aucun-aide'"><button type="button" class="btn btn-secondary" (click)="effacer()">{{ 'libelle.commun.effacer-les-filtres' | texte }}</button></famille-vide> }
+          @if (!p.statut() && d.finis) { <button type="button" class="fam-lien" (click)="filtrer({ statut: 'termine' })">{{ 'libelle.famille.projets.voir-finis' | texte: { nombre: d.finis } }}</button> }
+        } @else {
+          @if (droits().gerer) { <p class="fam-note">{{ 'libelle.famille.projets.aide' | texte }}</p> }
+          <famille-statuts [titre]="'libelle.projets.liste.projets-par-statut'" liste="familleStatutProjet" [colonnes]="d.colonnes" [possibles]="possibles" [repliees]="['termine']" (deplace)="gestes.deplacer($event.objet, $event.statut)">
+            <ng-template let-x><famille-projet-carte [projet]="x" [statut]="false" /></ng-template>
+          </famille-statuts>
+        }
+      </famille-section>
+    } @else {
+      <famille-vide icone="projets" [titre]="'libelle.famille.projets.premier'" [texte]="droits().gerer ? 'libelle.famille.projets.premier-aide' : 'libelle.famille.projets.premier-attente'">
+        @if (droits().gerer) { <button type="button" class="btn btn-primary" (click)="creer()">{{ 'libelle.famille.geste.creer-un-projet' | texte }}</button> }
+      </famille-vide>
+    }
+  }
+</div>

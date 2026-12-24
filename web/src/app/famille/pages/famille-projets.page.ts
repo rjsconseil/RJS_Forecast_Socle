@@ -1,59 +1,49 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { Router } from '@angular/router';
-import { TextePipe } from '../../core/textes';
-import { MetricTilesComponent } from '../../shared/metric-tiles.component';
+import { PercentPipe } from '../../core/format';
+import { TextePipe, texteDuSite } from '../../core/textes';
+import { BpmPageContext } from '../../platform/page-context';
 import { FamilleColonneBloc } from '../cadre/famille-colonne';
 import { FamilleLecture } from '../composants/famille-lecture';
+import { FamillePriorite } from '../composants/famille-priorite';
+import { FamilleProjetAction } from '../composants/famille-projet-action';
 import { FamilleProjetCarte } from '../composants/famille-projet-carte';
+import { FamilleProjetsResume } from '../composants/famille-projets-resume';
+import { FamilleSection } from '../composants/famille-section';
 import { FamilleStatuts } from '../composants/famille-statuts';
+import { FamilleVide } from '../composants/famille-vide';
+import { FamilleVoirPour } from '../composants/famille-visage';
 import { familleProjetUrl } from '../famille-parcours';
-import { FamilleFoyer, GestesDecisions, GestesProjets, relaisProjets, tuilesDesProjets, type Projet } from '../tampon';
+import { FamilleFoyer, GestesDecisions, GestesProjets, relaisProjets, type Projet } from '../tampon';
 
-/** Les projets du foyer, rangés par statut : on les glisse d'une colonne à l'autre à mesure qu'ils avancent. */
+const QUAND = [
+  { cle: '', label: 'libelle.famille.projets.quand-tous' },
+  { cle: 'proche', label: 'libelle.famille.projets.quand-proche' },
+  { cle: 'loin', label: 'libelle.famille.projets.quand-loin' },
+  { cle: 'sans_date', label: 'libelle.famille.programme.sans-date' },
+] as const;
+
+/** Les projets du foyer : où ils en sont, ce qui attend chacun, puis les cartes rangées par statut ou en grand. */
 @Component({
   selector: 'famille-projets-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TextePipe, MetricTilesComponent, FamilleColonneBloc, FamilleLecture, FamilleProjetCarte, FamilleStatuts],
-  template: `
-    <div class="astra-page fam-page">
-      <famille-lecture [vue]="relais.vue()" (reprendre)="relais.rafraichir()" />
-      @if (relais.vue().donnees; as d) {
-        @if (droits().gerer) { <ng-template familleColonne="principale"><button type="button" class="btn btn-primary" (click)="creer()">{{ 'libelle.famille.geste.creer-un-projet' | texte }}</button></ng-template> }
-        @if (d.nombre && droits().contribuer) {
-          <ng-template familleColonne="actions">
-            <button type="button" class="btn btn-secondary" (click)="gestes.ajouterTache()">{{ 'libelle.famille.geste.ajouter-une-tache' | texte }}</button>
-            <button type="button" class="btn btn-secondary" (click)="decisions.ouvrirVote()">{{ 'libelle.famille.geste.ouvrir-un-vote' | texte }}</button>
-          </ng-template>
-        }
-        @if (d.nombre) {
-          @if (d.synthese; as s) { <rjs-metric-tiles [label]="'libelle.famille.projets.synthese' | texte" [tiles]="tuiles(s)" /> }
-          <section class="astra-card" aria-labelledby="fam-projets-titre">
-            <div class="astra-card-head"><div><h2 id="fam-projets-titre">{{ 'libelle.projets.liste.projets-par-statut' | texte }}</h2>
-              @if (droits().gerer) { <p class="fam-note">{{ 'libelle.famille.projets.aide' | texte }}</p> }</div></div>
-            <famille-statuts titre="libelle.projets.liste.projets-par-statut" liste="familleStatutProjet" [colonnes]="d.colonnes" [possibles]="possibles" (deplace)="gestes.deplacer($event.objet, $event.statut)">
-              <ng-template let-p><famille-projet-carte [projet]="p" [statut]="false" [ajout]="p.statut !== 'termine'" /></ng-template>
-            </famille-statuts>
-            @if (d.abandonnes.length) {
-              <details class="fam-repli"><summary>{{ 'libelle.famille.projets.abandonnes' | texte: { nombre: d.abandonnes.length } }}</summary>
-                <div class="fam-cartes">@for (p of d.abandonnes; track p.id) { <article class="card fam-carte"><famille-projet-carte [projet]="p" [ajout]="false" /></article> }</div></details>
-            }
-          </section>
-        } @else {
-          <section class="astra-card"><h2>{{ 'libelle.famille.projets.premier' | texte }}</h2><p class="fam-vide">{{ 'libelle.famille.vide.aucun-projet-ouvert' | texte }}</p>
-            @if (droits().gerer) { <button type="button" class="btn btn-primary" (click)="creer()">{{ 'libelle.famille.geste.creer-un-projet' | texte }}</button> }</section>
-        }
-      }
-    </div>
-  `,
+  imports: [TextePipe, PercentPipe, FamilleColonneBloc, FamilleLecture, FamillePriorite, FamilleProjetAction, FamilleProjetCarte, FamilleProjetsResume, FamilleSection, FamilleStatuts, FamilleVide, FamilleVoirPour],
+  templateUrl: './famille-projets.page.html',
 })
 export class FamilleProjetsPage {
-  protected readonly relais = relaisProjets();
+  protected readonly p = relaisProjets();
   protected readonly gestes = inject(GestesProjets);
   protected readonly decisions = inject(GestesDecisions);
-  protected readonly droits = inject(FamilleFoyer).droits;
-  protected readonly tuiles = tuilesDesProjets;
+  private readonly foyer = inject(FamilleFoyer);
+  private readonly ctx = inject(BpmPageContext);
   private readonly routeur = inject(Router);
+  protected readonly droits = this.foyer.droits;
+  protected readonly quand = QUAND;
+  protected readonly compteurs = computed(() => (this.p.vue()?.parStatut ?? []).filter((s) => s.nombre || s.cle !== 'abandonne').map((s) => ({ ...s, libelle: this.foyer.libelle('familleStatutProjet', s.cle) })));
+  protected readonly titre = computed(() => (this.p.statut() ? this.foyer.libelle('familleStatutProjet', this.p.statut()) : texteDuSite(this.p.enCartes() ? 'libelle.famille.projets.en-vie' : 'libelle.projets.liste.projets-par-statut')));
   /** Le serveur dit où un projet peut aller ; seuls les parents le déplacent. */
   protected readonly possibles = (p: Projet): readonly string[] => (this.droits().gerer ? p.statutsPossibles : []);
   protected creer(): void { this.gestes.creer((id) => void this.routeur.navigateByUrl(familleProjetUrl(id))); }
+  protected filtrer(choix: Record<string, string | null>): void { void this.ctx.setQuery(Object.fromEntries(Object.entries(choix).map(([cle, valeur]) => [cle, valeur || null]))); }
+  protected effacer(): void { void this.ctx.setQuery({ statut: null, membre: null, quand: null }); }
 }

@@ -68,6 +68,9 @@ ajoute que ses options (qui paie, clé de répartition, privé, cagnotte).
 | `PROC_FB_attentes` | Votes et avis attendus de chaque membre |
 | `PROC_PT_partage_epargne`, `PROC_PT_partage_objectifs` | Épargne à la fin de chaque cycle, progression et effort mensuel des objectifs |
 | `PROC_FB_patrimoine` | Épargne du foyer, avec ce que les projets y réservent |
+| `PROC_FB_objectifs`, `PROC_FB_essais` | État, rythme et raison de chaque objectif ; ce que change un versement de plus par cycle |
+| `PROC_FB_efforts`, `PROC_FB_visees` | Visé, placé et manque de chaque cycle, par objectif et en tout ; la synthèse des objectifs |
+| `PROC_FB_cycles`, `PROC_FB_repartition`, `PROC_FB_annees` | Avancement et écarts de chaque cycle, dépenses par nature, totaux d'une année |
 | `PROC_FB_alertes`, `PROC_FB_calendrier` | Points d'attention, agenda du foyer |
 
 ### Demandes `CHUB.FAMILLE.*`
@@ -77,11 +80,11 @@ ajoute que ses options (qui paie, clé de répartition, privé, cagnotte).
 | Foyer | `FOYER.LIRE`, `MEMBRES.LIRE`, `COCKPIT.LIRE` | `FOYER.CREER`, `FOYER.CONFIGURER`, `MEMBRES.INVITER`, `MEMBRES.REJOINDRE`, `MEMBRES.MODIFIER`, `CLES.CONFIGURER` |
 | Budget | `BUDGET.LIRE`, `POSTES.EXPLIQUER` | `POSTES.CREER`, `POSTES.MODIFIER`, `SERIES.CREER`, `SERIES.MODIFIER`, `SERIES.ARRETER` |
 | Mouvements | `MOUVEMENTS.LISTER`, `MOUVEMENTS.FICHE.LIRE` | `MOUVEMENTS.APERCEVOIR`, `MOUVEMENTS.CREER`, `.MODIFIER`, `.REGLER`, `.ANNULER_REGLEMENT`, `.ECARTER`, `.RETABLIR`, `.JOINDRE` |
-| Récapitulatif | `RECAPITULATIF.LIRE`, `PHOTOS.LISTER`, `PHOTOS.COMPARER` | `PHOTOS.PRENDRE`, `RECAPITULATIF.EXPORTER_HTML`, `.EXPORTER_MARKDOWN`, `.EXPORTER_CSV` |
+| Récapitulatif | `RECAPITULATIF.LIRE`, `PHOTOS.LISTER`, `PHOTOS.COMPARER` | `PHOTOS.APERCEVOIR`, `PHOTOS.PRENDRE`, `RECAPITULATIF.EXPORTER_HTML`, `.EXPORTER_MARKDOWN`, `.EXPORTER_CSV` |
 | Projets | `PROJETS.LISTER`, `PROJETS.LIRE`, `JALONS.LISTER` (tâches de tous les projets) | `PROJETS.CREER`, `.MODIFIER`, `.STATUER`, `LOTS.CREER`, `LOTS.MODIFIER`, `JALONS.CREER`, `JALONS.MODIFIER`, `DEPASSEMENTS.DEMANDER`, `DEPASSEMENTS.DECIDER` |
 | Décisions | `SUJETS.LISTER` (votes de tous les projets) | `SUJETS.CREER`, `SUJETS.MODIFIER`, `SUJETS.RELANCER`, `SUJETS.APERCEVOIR`, `SUJETS.CLORE`, `OPTIONS.PROPOSER`, `OPTIONS.MODIFIER`, `AVIS.DONNER`, `VOTES.EXPRIMER` |
 | Cycles | `CLOTURE.LIRE`, `BILANS.LIRE` | `CLOTURE.VALIDER` |
-| Patrimoine | `PATRIMOINE.LIRE` | `PATRIMOINE.MOUVEMENTER`, `PATRIMOINE.SIMULER`, `OBJECTIFS.CREER`, `OBJECTIFS.MODIFIER` |
+| Patrimoine | `PATRIMOINE.LIRE` | `PATRIMOINE.APERCEVOIR`, `PATRIMOINE.MOUVEMENTER`, `PATRIMOINE.SIMULER`, `OBJECTIFS.APERCEVOIR`, `OBJECTIFS.CREER`, `OBJECTIFS.MODIFIER` |
 | Calendrier | `CALENDRIER.LIRE` | |
 
 ### Rôles
@@ -100,12 +103,15 @@ Un relais par écran, dans `web/src/app/famille/tampon/`. Les composants ne reç
 
 `/famille` accueil · `membres` · `budget` · `plafonds` · `mouvements` · `recapitulatif` · `projets` (cartes par statut) ·
 `projets/:id` (Tâches, Finances, Avis et votes, Programme) · `taches` · `votes` · `cloture` · `bilans` · `patrimoine` ·
-`objectifs` · `calendrier` · `reglages`
+`objectifs` · `calendrier` · `conseil` · `reglages`
 
 Les pages suivent le modèle de BPM-Astra : bandeau, onglets, tuiles de chiffres, cartes, et à droite une colonne d'outils
 (priorité du moment, actions, filtres, créer, aller vers). Les composants restent ceux de l'application ou de `shared/` :
 Budget Famille n'importe rien de BPM-Astra. Les cartes de projet et de tâche se glissent d'un statut à l'autre ; chaque
 carte propose aussi le changement par un menu, au clavier et au doigt.
+
+Le **conseil de famille** est propre à cette application : six moments, chacun présenté par un membre présent. Il relit les
+demandes existantes (accueil, votes, projets, tâches) et garde ce qui est retenu dans une photo du foyer ; il n'a pas de table.
 
 ## 3. Lots de livraison
 
@@ -128,8 +134,8 @@ Les lots 2 à 5 forment une seconde PR : une application N3 suit la non-régress
 | 1 | Identité et préfixe SQL | `famille`, « Budget Famille », porte `/famille`, préfixe `FB_` (section technique dans `shared/sections.json`) |
 | 2 | Dépendances du socle | Middlewares Budget et Patrimoine (N2). Comptes, périodes et occurrences du moteur (M6), instantanés (M7), aperçu par écriture annulée. Aucune lecture ni écriture dans BPM |
 | 3 | Schéma, états, gardes | 12 tables, listes d'états dans `shared/produit/etats-famille.mjs`, liens composites vérifiés en base |
-| 4 | Calculs et lectures | 10 procédures `PROC_FB_*`, 8 lectures des middlewares, chiffres nommés dans `api/src/produit/calculs/famille.mjs` et `partage.mjs` |
-| 5 | Catalogue CHUB | 64 demandes `CHUB.FAMILLE.*`, contrats et champs générés |
+| 4 | Calculs et lectures | 22 procédures `PROC_FB_*`, 8 lectures des middlewares, chiffres nommés dans `api/src/produit/calculs/famille.mjs` et `partage.mjs` |
+| 5 | Catalogue CHUB | 67 demandes `CHUB.FAMILLE.*`, contrats et champs générés |
 | 6 | Cibles et interfaces | Interface n° 3 `famille`, à côté de BPM-Astra (1) et de Mon projet de vie (2) |
 | 7 | Réglages, droits et textes | Quatre rôles, réglages dans l'application, textes dans `api/src/produit/textes/contenus/famille/` |
 | 8 | Activation et retrait | Paramètre `chub.interfaceActive` : 3 ouvre Budget Famille au lancement, 1 ou 2 revient à l'interface d'avant. Aucune donnée n'est touchée |
@@ -162,4 +168,4 @@ Les lots 2 à 5 forment une seconde PR : une application N3 suit la non-régress
 | Écrans et gestes | `web/src/app/famille/*.spec.ts` |
 | Mise à jour sans effet sur l'existant, durées | [relevés SQL](../releves/v1-2-budget-famille-2026-12-23.md) |
 | Même résultat qu'en 1.2.0 après le passage aux middlewares | [relevés 1.3](../releves/v1-3-budget-patrimoine-partages-2026-12-23.md), `api/test/budget-partage.test.mjs`, `api/test/migration-budget-partage.test.mjs` |
-| Mêmes chiffres après la refonte des pages | [relevés de l'interface](../releves/famille-interface-2026-12-23.md) |
+| Mêmes chiffres après la refonte des pages | [relevés de l'interface](../releves/famille-interface-2026-12-23.md), [argent](../releves/famille-interface-argent-2026-12-24.md), [projets](../releves/famille-interface-projets-2026-12-24.md), [épargne](../releves/famille-interface-epargne-2026-12-24.md) |

@@ -1,0 +1,140 @@
+// Budget Famille · l'accueil : le mois et son humeur, les étapes, les projets en nombre de dodos, qui fait quoi.
+@use '../../presentation/styles/tokens' as *;
+
+#{$main} famille-cadre[data-interface-frame] {
+  // L'accueil : deux colonnes, la carte sombre du cycle en tête (mêmes classes que l'accueil de BPM-Astra).
+  .fam-accueil { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+  .fam-pile { display: grid; gap: 16px; min-width: 0; }
+  .fam-page .astra-balance[data-ton='danger'] { color: var(--status-danger); }
+  .fam-page .astra-cycle h2 { margin: 14px 0 0; font-size: 15px; font-weight: 520; }
+  .fam-page .astra-balance { margin: 2px 0 16px; }
+  .fam-page .astra-cycle dd { margin-inline-start: 0; }
+  .fam-temps { appearance: none; width: 85px; height: 5px; border: 0; border-radius: 9px; overflow: hidden; background: var(--palette-blanc-a18); &::-webkit-progress-bar { background: transparent; } &::-webkit-progress-value { background: var(--status-success); } &::-moz-progress-bar { background: var(--status-success); } }
+
+  // ---------- accueil : la carte du mois et son humeur ----------
+  .fam-mois-tete { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px 20px; > div { min-width: 0; } }
+  .fam-page .fam-humeur {
+    display: grid; justify-items: center; gap: 4px; flex: none; margin: 0; padding: 10px 14px; border-radius: 14px; background: var(--palette-blanc-a7); color: var(--palette-vert-89); font: 620 12.5px/1.3 var(--font-sans); text-align: center;
+    > span { font-size: 34px; line-height: 1; }
+  }
+  .fam-mois-flux {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); gap: 8px;
+    > div { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: baseline; gap: 8px 10px; padding: 10px 12px; border-radius: 8px; background: var(--palette-blanc-a7); font-size: 12.5px; }
+    dt { color: var(--palette-vert-86); }
+    dd { text-align: right; color: var(--palette-vert-86); font-variant-numeric: tabular-nums; b { color: var(--white); font-size: 15px; } }
+    .fam-temps { grid-column: 1 / -1; width: 100%; }
+    [data-sens='depense'] .fam-temps { &::-webkit-progress-value { background: var(--palette-jaune-70); } &::-moz-progress-bar { background: var(--palette-jaune-70); } }
+  }
+  .fam-cles {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(112px, 1fr)); gap: 8px;
+    > div { display: flex; flex-wrap: wrap; align-content: space-between; align-items: baseline; gap: 2px 8px; padding: 10px 12px; border-radius: 10px; background: var(--bpm-soft); }
+    dt { flex: 1 0 100%; color: var(--bpm-muted); font-size: 12.5px; line-height: 1.4; }
+    dd { margin: 0; font: 660 20px/1.3 var(--font-sans); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+    small { color: var(--status-danger); font-size: 12px; font-weight: 600; }
+  }
+  .fam-page .fam-attendu .fam-attentes > li {
+    display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 4px 12px;
+    > a:not(.btn) { grid-column: 1 / 3; }
+    > .fam-cocher { grid-row: 1; + a:not(.btn) { grid-area: 1 / 2; } }
+    > :is(famille-delai, .fam-etat) { justify-self: start; }
+    > a:first-child ~ :is(famille-delai, .fam-etat) { grid-area: 2 / 1; }
+    > .btn { grid-area: 1 / 3 / span 2; }
+  }
+
+  // ---------- accueil : le mois pas à pas, un chemin de cinq étapes ----------
+  .fam-chemin {
+    display: grid; gap: 4px;
+    > li { position: relative; }
+    > li + li::before { content: ''; position: absolute; top: -12px; left: 26px; width: 2px; height: 20px; background: var(--bpm-line); }
+    a {
+      --ton: var(--bpm-muted); position: relative; display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 8px 10px 8px 9px; border: 1px solid transparent; border-radius: 12px; color: var(--bpm-text);
+      &[data-ton='succes'] { --ton: var(--status-success); }
+      &[data-ton='info'] { --ton: var(--status-info); }
+      &[data-ton='attente'] { --ton: var(--status-warning); }
+      &:hover { background: var(--bpm-soft); }
+      &[aria-current] { border-color: var(--astra-iris); background: var(--astra-wash); }
+    }
+    b { display: block; font-size: 14px; line-height: 1.35; }
+    small { display: block; color: var(--bpm-muted); font-size: 12.5px; line-height: 1.4; }
+  }
+  .fam-chemin-signe { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; border: 2px solid var(--ton); background: color-mix(in srgb, var(--ton) 12%, var(--bpm-surface)); color: var(--ton); font-size: 17px; }
+
+  // ---------- accueil : bien démarrer ----------
+  .fam-depart {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 235px), 1fr)); gap: 12px; margin-top: 12px;
+    > li { display: grid; grid-template-columns: 36px minmax(0, 1fr); grid-template-rows: 1fr auto; gap: 12px; padding: 14px; border: 1px solid var(--bpm-line); border-radius: 12px; }
+    > .is-fait { border-color: transparent; background: var(--status-success-surface); .fam-depart-signe { background: var(--bpm-surface); color: var(--status-success); } }
+    b { display: block; font-size: 14px; line-height: 1.35; }
+    small { display: block; margin-top: 2px; color: var(--bpm-muted); font-size: 12.5px; line-height: 1.45; }
+    .btn { grid-column: 1 / -1; justify-self: start; }
+  }
+  .fam-depart-signe { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--astra-wash); color: var(--astra-link); font-size: 17px; }
+  .fam-depart-avancee { display: inline-flex; align-items: center; gap: 10px; color: var(--bpm-muted); font: 600 12.5px/1.3 var(--font-sans); white-space: nowrap; .fam-jauge { width: 110px; } }
+
+  // ---------- accueil : les projets, en nombre de dodos ----------
+  .fam-dodos {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr)); gap: 12px;
+    > li { display: flex; flex-direction: column; gap: 12px; padding: 14px; border: 1px solid var(--bpm-line); border-radius: 12px; }
+  }
+  .fam-dodos-tete {
+    display: flex; align-items: center; gap: 12px; color: var(--bpm-text);
+    > span { min-width: 0; }
+    b { display: block; font-size: 15px; line-height: 1.3; overflow-wrap: anywhere; }
+    small { color: var(--bpm-muted); font-size: 12.5px; }
+    &:hover b { text-decoration: underline; text-underline-offset: 3px; }
+  }
+  .fam-page .fam-dodos-compte { display: flex; align-items: baseline; gap: 8px; margin: 0; min-height: 38px; color: var(--bpm-muted); font-size: 14px; > span { align-self: center; font-size: 22px; line-height: 1; } b { color: var(--bpm-text); } strong { color: var(--astra-link); font: 700 34px/1.1 var(--font-sans); letter-spacing: -.04em; font-variant-numeric: tabular-nums; } }
+  .fam-dodos-pas { display: grid; gap: 6px; small { color: var(--bpm-muted); font-size: 12.5px; } }
+  .fam-dodos-pied { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: auto; padding-top: 10px; border-top: 1px solid var(--astra-keyline); }
+  .fam-dodos-suite {
+    display: inline-flex; align-items: center; gap: 6px; min-width: 0; color: var(--astra-link); font: 600 12.5px/1.35 var(--font-sans); text-align: right;
+    &[data-ton='attente'] { color: var(--status-warning); }
+    &[data-ton='danger'] { color: var(--status-danger); }
+    &:hover { text-decoration: underline; text-underline-offset: 3px; }
+  }
+
+  // ---------- accueil : qui fait quoi ----------
+  .fam-equipe {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 165px), 1fr)); gap: 12px;
+    > li { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 14px; border: 1px solid var(--bpm-line); border-top: 3px solid var(--visage, var(--bpm-line)); border-radius: 12px; }
+    .fam-visage { font-size: 15px; font-weight: 640; }
+    .fam-lien { margin-top: auto; }
+  }
+  .fam-page .fam-equipe-porte { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 0; font-size: 13px; }
+  .fam-equipe-tache {
+    display: grid; justify-items: start; gap: 6px; width: 100%; padding: 9px 11px; border-radius: 9px; background: var(--bpm-soft); color: var(--bpm-text); font-size: 13px; line-height: 1.35;
+    small { display: block; color: var(--bpm-muted); font-size: 12px; }
+    .fam-delai { background: var(--bpm-surface); }
+    &:hover { background: var(--astra-wash); }
+  }
+  // ---------- accueil : le programme du conseil de famille ----------
+  .fam-ronde {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 8px; margin: 12px 0;
+    > li { display: grid; justify-items: center; gap: 6px; padding: 12px 6px; border-radius: 12px; background: var(--bpm-soft); font-size: 13px; line-height: 1.3; text-align: center; }
+  }
+  // Cocher une tâche depuis l'accueil.
+  .fam-cocher {
+    display: grid; place-items: center; flex: none; width: 30px; height: 30px; padding: 0; border: 2px solid var(--bpm-line); border-radius: 50%; background: none; color: transparent; font-size: 16px; cursor: pointer;
+    &:is(:hover, :focus-visible) { border-color: var(--status-success); color: var(--status-success); }
+  }
+
+  // Sur une seule colonne, ce qu'on attend de la personne vient juste après la carte du cycle.
+  @media (max-width: 1000px) {
+    .fam-accueil { display: flex; flex-direction: column; align-items: stretch; }
+    .fam-pile { display: contents; }
+    .fam-pile > .astra-cycle { order: -2; }
+    .fam-pile + .fam-pile > :is(:first-child, .fam-attendu) { order: -1; }
+  }
+  @media (max-width: 760px) {
+    // L'état d'une étape reste sur la ligne de son titre ; la phrase prend toute la largeur.
+    .fam-chemin a { gap: 0 12px; > span:nth-child(2) { display: contents; } b { grid-area: 1 / 2; } small { grid-area: 2 / 2 / auto / span 2; font-size: 13px; } }
+    .fam-chemin-signe { grid-row: 1 / span 2; }
+    .fam-cocher { width: 40px; height: 40px; }
+    .fam-page .fam-equilibre > li > strong + .btn { margin-left: auto; }
+    .fam-cles { grid-template-columns: minmax(0, 1fr); > div { align-items: center; } dt { flex: 1 1 0; } }
+    .fam-equipe > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+    .fam-equipe > li > .fam-lien { grid-area: 1 / 2; margin: 0; }
+    .fam-equipe > li > :is(.fam-equipe-porte, .fam-equipe-tache) { grid-column: 1 / -1; }
+    .fam-equipe-tache { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+  }
+}

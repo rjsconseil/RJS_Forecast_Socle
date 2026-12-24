@@ -1,0 +1,44 @@
+<div class="astra-page fam-page">
+  <famille-lecture [vue]="relais.vue()" (reprendre)="relais.rafraichir()" />
+  @if (relais.vue().donnees; as d) {
+    @if (droits().configurer) {
+      <ng-template familleColonne="principale"><button type="button" class="btn btn-primary" (click)="gestes.inviter()">{{ 'libelle.famille.geste.inviter-un-membre' | texte }}</button></ng-template>
+    }
+    @if (d.comptes.length > 1) { <ng-template familleColonne="cycle"><famille-cycles [cycles]="d.cycles" [actuel]="d.cycle.cle" /></ng-template> }
+    @if (droits().gerer) {
+      <ng-template familleColonne="actions">
+        <button type="button" class="btn btn-secondary" (click)="mouvements.saisir({ nature: 'versement' })">{{ 'libelle.famille.membres.noter-un-versement' | texte }}</button>
+        @if (droits().configurer && d.contributeurs.length > 1) { <button type="button" class="btn btn-secondary" (click)="gestes.configurerCle(d.parts, d.contributeurs)">{{ 'libelle.famille.membres.changer-le-partage' | texte }}</button> }
+      </ng-template>
+    }
+    <ul class="fam-personnes">
+      @for (p of d.presents; track p.membre.id) { <li><famille-personne [personne]="p" [charge]="charges().get(p.membre.id)" /></li> }
+      @if (droits().configurer && d.presents.length === 1) {
+        <li><famille-vide icone="membres" [titre]="'libelle.famille.membres.seul'" [texte]="'libelle.famille.membres.seul-texte'"><button type="button" class="btn btn-primary" (click)="gestes.inviter()">{{ 'libelle.famille.geste.inviter-un-membre' | texte }}</button></famille-vide></li>
+      }
+    </ul>
+    @if (d.comptes.length > 1 && droits().voirBudget) {
+      <famille-section [titre]="'libelle.famille.membres.apports'" icone="budget" [note]="'libelle.famille.membres.apports-aide' | texte: { cycle: nom(d.cycle) }">
+        <famille-apports [comptes]="d.comptes" />
+        <details class="fam-repli"><summary>{{ 'libelle.famille.membres.detail' | texte }}</summary><famille-comptes [comptes]="d.comptes" /></details>
+      </famille-section>
+      <famille-section [titre]="'libelle.famille.cockpit.equilibre'" icone="membres" [note]="'libelle.famille.membres.equilibre-aide' | texte"><famille-equilibre [equilibre]="d.equilibre" [gestes]="true" /></famille-section>
+    }
+    @if (d.presents.length > 1) {
+      <famille-section [titre]="'libelle.famille.membres.roles'" icone="droits" [repliable]="true" [ouverte]="roles()" [resume]="'libelle.famille.membres.roles-resume' | texte" (basculer)="roles.set(!roles())">
+        <dl class="fam-roles">
+          @for (role of codes; track role) {
+            <div><dt>{{ role | familleCode: 'familleRole' }}</dt><dd>{{ role | familleTexte: 'role' }}</dd><dd><famille-visages [membres]="avecRole(d.presents, role)" /></dd></div>
+          }
+        </dl>
+      </famille-section>
+    }
+    @if (d.partis.length) {
+      <details class="fam-repli"><summary>{{ 'libelle.famille.membres.partis' | texte: { nombre: d.partis.length } }}</summary>
+        <ul class="fam-partis">
+          @for (m of d.partis; track m.id) { <li><famille-visage [membre]="m.id" [sinon]="m.nom" [nom]="true" />@if (droits().configurer) { <button type="button" class="fam-lien" (click)="gestes.reinviter(m)">{{ 'libelle.famille.action.reinviter' | texte }}</button> }</li> }
+        </ul>
+      </details>
+    }
+  }
+</div>

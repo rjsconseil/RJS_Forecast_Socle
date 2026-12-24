@@ -135,7 +135,9 @@ export function createProjets(socle, droits, liens, partage) {
   const creerJalon = (ctx, projetId, input) => om.command('familleCreerJalon', ctx, { ...input, projetId }, (tx) => {
     om.owned(tx.draft, 'projet', projetId, ctx.userId);
     droits.exigerParticipation(tx.draft, ctx, projetId, 'contribuer');
-    const jalon = om.create(tx, 'jalon', { ...champsDuJalon(tx.draft, ctx, projetId, input, true), projetId, optionId: null, statut: ETATS.familleStatutJalon.a_faire });
+    // Ajoutée depuis une colonne du tableau, une tâche en prend le statut ; sinon elle est à faire.
+    const statut = oneOf('statut', input.statut, LISTES_ETATS.familleStatutJalon, ETATS.familleStatutJalon.a_faire);
+    const jalon = om.create(tx, 'jalon', { ...champsDuJalon(tx.draft, ctx, projetId, input, true), projetId, optionId: null, statut });
     return { jalonId: jalon.id };
   }, { creation: true });
 

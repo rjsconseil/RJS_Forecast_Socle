@@ -1,0 +1,42 @@
+@if (relais.vue().donnees; as f) {
+  @let m = f.mouvement;
+  @let revenu = m.nature === 'recette';
+  <rjs-modal [open]="true" [headed]="true" [title]="m.libelle" (closed)="fermer()">
+    <div class="fam-page fam-fenetre fam-fiche">
+      <div class="fam-fiche-tete">
+        <div><strong [attr.data-ton]="revenu ? 'succes' : null">{{ revenu ? (m.montantCents | signedCents) : (m.montantCents | cents) }}</strong><small>{{ m.nature | familleCode: 'familleNature' }}@if (m.prive) { · {{ 'libelle.famille.mouvement.prive' | texte }} }</small></div>
+        @if (m.etat === 'regle') { <span class="fam-etat" data-ton="succes">{{ (revenu ? 'libelle.quotidien.indicateurs.recu' : 'libelle.famille.accueil.paye') | texte }}</span> }
+        @else { <famille-delai [jour]="m.datePrevue" /> }
+      </div>
+      <dl class="fam-paires">
+        <div><dt>{{ (qui[m.nature] ?? 'libelle.patrimoine.situation.verse-par') | texte }}</dt><dd><famille-visage [membre]="revenu ? m.beneficiaireId : m.payeurId" [sinon]="revenu ? m.beneficiaire : m.payeur" [nom]="true" /></dd></div>
+        @if (m.beneficiaireId && !revenu) { <div><dt>{{ 'libelle.famille.champ.membre-rembourse' | texte }}</dt><dd><famille-visage [membre]="m.beneficiaireId" [sinon]="m.beneficiaire" [nom]="true" /></dd></div> }
+        @if (m.membreId && !m.prive && !revenu) { <div><dt>{{ 'libelle.famille.champ.membre-concerne' | texte }}</dt><dd><famille-visage [membre]="m.membreId" [sinon]="m.membre" [nom]="true" /></dd></div> }
+        <div><dt>{{ 'libelle.commun.date-prevue' | texte }}</dt><dd>{{ m.datePrevue | shortDate }}</dd></div>
+        @if (m.datePaiement) { <div><dt>{{ 'libelle.famille.champ.date-paiement' | texte }}</dt><dd>{{ m.datePaiement | shortDate }}</dd></div> }
+        @if (m.dateImputation && m.dateImputation !== m.datePaiement) { <div><dt>{{ 'libelle.famille.champ.date-imputation' | texte }}</dt><dd>{{ m.dateImputation | shortDate }}</dd></div> }
+        @if (m.etat === 'regle' && m.montantPrevuCents !== m.montantCents) { <div><dt>{{ 'libelle.budget.operation.montant-prevu' | texte }}</dt><dd>{{ m.montantPrevuCents | cents }}</dd></div> }
+        @if (m.posteNom) { <div><dt>{{ 'libelle.famille.champ.poste' | texte }}</dt><dd>{{ m.posteNom }}</dd></div> }
+        @if (m.regle) { <div><dt>{{ 'libelle.famille.champ.regle' | texte }}</dt><dd>{{ m.regle | familleCode: 'familleCle' }}</dd></div> }
+        @if (m.projetTitre) { <div><dt>{{ 'libelle.commun.projet' | texte }}</dt><dd>{{ m.projetTitre }}@if (m.lotNom) { · {{ m.lotNom }} }</dd></div><div><dt>{{ 'libelle.famille.champ.source' | texte }}</dt><dd>{{ m.source | familleCode: 'familleSource' }}</dd></div> }
+        @if (f.serie; as s) { <div><dt>{{ 'libelle.famille.fiche.revient' | texte }}</dt><dd><a [routerLink]="url('budget')">{{ 'libelle.famille.fiche.serie' | texte: { cadence: s.cadence | familleCode: 'familleCadence', debut: s.debut | shortDate } }}</a></dd></div> }
+      </dl>
+      @if (f.poste; as p) { @if (p.suivi; as suivi) { <section class="fam-fiche-poste"><h3>{{ 'libelle.famille.fiche.poste-du-cycle' | texte: { poste: p.nom } }}</h3><famille-jauge [suivi]="suivi" [nom]="p.nom" /></section> } }
+      @if (m.note) { <p class="fam-fiche-note">{{ m.note }}</p> }
+      <section><h3>{{ 'libelle.famille.mouvement.pieces' | texte }}</h3>
+        @if (f.pieces.length) {
+          <ul class="fam-pieces">@for (p of f.pieces; track p.id) { <li>@if (p.type === 'lien') { <a [href]="p.contenu" target="_blank" rel="noopener noreferrer">{{ p.libelle }}</a> } @else { <b>{{ p.libelle }}</b><p>{{ p.contenu }}</p> }<small>{{ p.auteur }} · {{ quand(p.creeLe) }}</small></li> }</ul>
+        } @else { <p class="fam-note">{{ 'libelle.famille.fiche.aucune-piece' | texte }}</p> }
+        @if (peut() && m.mouvementId) { <button type="button" class="fam-lien" (click)="gestes.joindre(m.mouvementId)">{{ 'libelle.famille.geste.joindre' | texte }}</button> }</section>
+      @if (f.clos) { <p class="fam-note">{{ 'libelle.famille.fiche.cycle-clos' | texte }}</p> }
+      @if (peut()) {
+        <div class="fam-geste-actions">
+          @if (m.etat === 'regle') { <button type="button" class="btn btn-secondary" (click)="gestes.annulerReglement(m)">{{ 'libelle.budget.operation.annuler-le-reglement' | texte }}</button> }
+          @else { <button type="button" class="btn btn-secondary" (click)="gestes.ecarter(m)">{{ 'libelle.famille.action.ecarter' | texte }}</button> }
+          <button type="button" class="btn btn-secondary" (click)="gestes.corriger(m.id)">{{ 'libelle.commun.modifier' | texte }}</button>
+          @if (m.etat !== 'regle') { <button type="button" class="btn btn-primary" (click)="gestes.regler(m, aujourdhui)">{{ (revenu ? 'libelle.famille.fiche.noter-recu' : 'libelle.famille.action.regler') | texte }}</button> }
+        </div>
+      }
+    </div>
+  </rjs-modal>
+}

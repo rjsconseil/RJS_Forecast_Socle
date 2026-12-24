@@ -1,0 +1,41 @@
+<section class="astra-card fam-invite" aria-labelledby="fam-invite-titre">
+  <div>
+    <h2 id="fam-invite-titre">{{ 'libelle.famille.conseil.invitation' | texte }}</h2>
+    <p>{{ 'libelle.famille.conseil.principe' | texte }}</p>
+    <button type="button" class="btn btn-primary" (click)="c.commencer()">{{ 'libelle.famille.conseil.commencer' | texte }}</button>
+  </div>
+  <fieldset>
+    <legend>{{ 'libelle.famille.conseil.qui-est-la' | texte }}</legend>
+    <div class="fam-table-ronde">
+      @for (m of membres(); track m.id) {
+        <button type="button" [attr.aria-pressed]="c.estLa(m.id)" (click)="c.changerPresence(m.id)"><famille-visage [membre]="m.id" [nom]="true" taille="grand" /></button>
+      }
+    </div>
+    <small>{{ 'libelle.famille.conseil.absents' | texte }}</small>
+  </fieldset>
+</section>
+@if (c.mesTemps().length) {
+  <p class="fam-message" data-ton="info">{{ 'libelle.famille.conseil.a-toi' | texte }} @for (t of c.mesTemps(); track t.id) { <b>{{ t.titre | texte }}</b>{{ $last ? '' : ', ' }} }</p>
+}
+<famille-section [titre]="'libelle.famille.conseil.programme'" icone="listes">
+  <ol class="fam-programme-conseil">
+    @for (t of c.ordre(); track t.id) {
+      <li><button type="button" (click)="c.aller(t.id)">
+        <span class="fam-signe" [attr.data-partie]="t.partie" aria-hidden="true">{{ t.signe }}</span>
+        <span><b>{{ t.titre | texte }}</b><small>{{ t.dit }}</small></span>
+        @if (t.qui) { <famille-visage [membre]="t.qui" [nom]="true" /> } @else { <small>{{ 'libelle.famille.conseil.personne' | texte }}</small> }
+      </button></li>
+    }
+  </ol>
+</famille-section>
+@let anciens = c.passes.vue().donnees ?? [];
+@let dernier = c.donnees()?.conseil?.dernier;
+@if (anciens.length) {
+  <famille-section [titre]="'libelle.famille.conseil.passes'" icone="historique" [nombre]="anciens.length">
+    @for (p of anciens; track p.id) {
+      <details class="fam-repli fam-compte-rendu" [open]="$first"><summary><b>{{ p.titre }}</b></summary><p>{{ p.note }}</p>@if (p.auteur) { <small>{{ 'libelle.famille.conseil.garde-par' | texte: { nom: p.auteur } }}</small> }</details>
+    }
+  </famille-section>
+} @else if (dernier) {
+  <famille-section [titre]="'libelle.famille.conseil.passes'" icone="historique" [note]="dernier.jour | shortDate"><p class="fam-compte-rendu">{{ dernier.note }}</p></famille-section>
+}

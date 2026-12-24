@@ -30,8 +30,13 @@ export async function ouvrirFamille(adresse: string, porte: PorteFamille = porte
   TestBed.resetTestingModule();
   TestBed.configureTestingModule({ providers: [provideRouter(FAMILLE_APPLICATION.routes), { provide: FamilleAcces, useValue: porte }] });
   const harnais = await RouterTestingHarness.create();
-  const poser = async () => { for (let i = 0; i < 4; i++) { harnais.detectChanges(); await harnais.fixture.whenStable(); } harnais.detectChanges(); };
   const page = () => harnais.fixture.nativeElement as HTMLElement;
+  /** Laisse l'écran se poser : un bloc chargé à la demande lance ses lectures après la page, on attend qu'aucune ne reste en cours. */
+  const poser = async () => {
+    for (let i = 0; i < 4; i++) { harnais.detectChanges(); await harnais.fixture.whenStable(); }
+    harnais.detectChanges();
+    await vi.waitFor(() => { harnais.detectChanges(); if (page().textContent?.includes('Chargement…')) throw new Error('Une lecture reste en cours.'); }, 4000);
+  };
   /** Un écran se charge à la demande : on attend qu'il remplace le vide laissé par le cadre. */
   const charger = async (suite: string) => {
     await harnais.navigateByUrl(suite);
@@ -44,14 +49,21 @@ export async function ouvrirFamille(adresse: string, porte: PorteFamille = porte
     porte, page, poser, boutons,
     texte: () => (page().textContent ?? '').replace(/\s+/g, ' '),
     aller: charger,
-    /** Clique le premier bouton dont le texte contient `nom`. */
+    /** Clique le premier bouton dont le texte contient `nom`. Une fiche se lit après sa page : on attend son bouton au lieu de compter les tours. */
     cliquer: async (nom: string, racine?: ParentNode) => {
-      const bouton = boutons(racine).find((b) => (b.textContent + ' ' + (b.getAttribute('aria-label') ?? '')).includes(nom));
-      if (!bouton) throw new Error(`Bouton « ${nom} » absent : ${boutons(racine).map((b) => b.textContent?.trim()).join(' | ')}`);
+      const bouton = await vi.waitFor(() => {
+        harnais.detectChanges();
+        const trouve = boutons(racine).find((b) => (b.textContent + ' ' + (b.getAttribute('aria-label') ?? '')).includes(nom));
+        if (!trouve) throw new Error(`Bouton « ${nom} » absent : ${boutons(racine).map((b) => b.textContent?.trim()).join(' | ')}`);
+        return trouve;
+      });
       bouton.click();
       await poser();
     },
+    /** Remplit un champ ; s'il est dans une étape suivante de la fenêtre, on y passe d'abord. */
     saisir: async (cle: string, valeur: string | boolean) => {
+      const suite = () => boutons(page().querySelector('form.fam-geste')!).find((b) => b.textContent?.trim() === 'Suivant');
+      while (!page().querySelector(`form.fam-geste [name="${cle}"]`) && suite()) { suite()!.click(); await poser(); }
       const choix = page().querySelector<HTMLInputElement>(`form.fam-geste [type="radio"][name="${cle}"][value="${valeur}"]`);
       if (choix) { choix.checked = true; choix.dispatchEvent(new Event('change', { bubbles: true })); await poser(); return; }
       const champ = page().querySelector<HTMLInputElement>(`form.fam-geste [name="${cle}"]`)!;
@@ -59,6 +71,12 @@ export async function ouvrirFamille(adresse: string, porte: PorteFamille = porte
       champ.dispatchEvent(new Event(champ.tagName === 'SELECT' || champ.type === 'checkbox' ? 'change' : 'input', { bubbles: true }));
       await poser();
     },
-    valider: async () => { page().querySelector('form.fam-geste')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })); await poser(); },
+    /** Valide la fenêtre ; `jusquAuBout` passe aussi les étapes qui restent. */
+    valider: async (jusquAuBout = false) => {
+      const formulaire = () => page().querySelector('form.fam-geste');
+      const envoyer = async () => { formulaire()!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })); await poser(); };
+      while (jusquAuBout && !page().querySelector('.fam-faute') && boutons(formulaire()!).some((b) => b.textContent?.trim() === 'Suivant')) await envoyer();
+      await envoyer();
+    },
   };
 }

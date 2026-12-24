@@ -1,0 +1,47 @@
+<div class="astra-page fam-page">
+  <ng-template familleColonne="cycle">
+    <div class="astra-period" role="group" [attr.aria-label]="'libelle.famille.calendrier.periode' | texte">
+      <button type="button" class="astra-tool-icon" (click)="c.avancer(-1)" [attr.aria-label]="'libelle.famille.calendrier.avant' | texte"><span data-astra-icon="precedent" aria-hidden="true"></span></button>
+      <span class="astra-period-label" aria-live="polite">{{ c.titre() }}</span>
+      <button type="button" class="astra-tool-icon" (click)="c.avancer(1)" [attr.aria-label]="'libelle.famille.calendrier.apres' | texte"><span data-astra-icon="suivant" aria-hidden="true"></span></button>
+    </div>
+  </ng-template>
+  <ng-template familleColonne="principale"><button type="button" class="btn btn-secondary" (click)="c.revenir()">{{ 'libelle.commun.aujourdhui' | texte }}</button></ng-template>
+  <ng-template familleColonne="affiner">
+    <label>{{ 'libelle.site.calendar.aller-au-jour' | texte }}<input type="date" name="jour" [value]="c.jour()" (change)="aller($event)" /></label>
+  </ng-template>
+  <famille-lecture [vue]="c.relais.vue()" (reprendre)="c.relais.rafraichir()" />
+  <div class="fam-filtres-calendrier">
+    <div class="astra-due-filters" role="group" [attr.aria-label]="'libelle.famille.calendrier.vue' | texte">
+      <button type="button" [attr.aria-pressed]="c.vue() === 'semaine'" (click)="c.voir('semaine')">{{ 'libelle.commun.semaine' | texte }}</button>
+      <button type="button" [attr.aria-pressed]="c.vue() === 'mois'" (click)="c.voir('mois')">{{ 'libelle.commun.mois' | texte }}</button>
+      <button type="button" [attr.aria-pressed]="c.vue() === 'annee'" (click)="c.voir('annee')">{{ 'libelle.commun.annee' | texte }}</button>
+    </div>
+    <div class="fam-puces" role="group" [attr.aria-label]="'libelle.famille.calendrier.montrer' | texte">
+      <button type="button" class="fam-puce" [attr.aria-pressed]="!c.genre()" (click)="c.filtrer(null)">{{ 'libelle.budget.mouvements.tout' | texte }}</button>
+      @for (g of genres; track g) { <button type="button" class="fam-puce" [attr.data-genre]="g" [attr.aria-pressed]="c.genre() === g" (click)="c.filtrer(c.genre() === g ? null : g)">{{ g | familleTexte: 'genre' }}</button> }
+    </div>
+    @if (foyer.membres().length > 1) { <famille-voir-pour [choisi]="c.membre()" (choisir)="c.pour($event)" /> }
+  </div>
+  @if (c.relais.vue().donnees) {
+    @if (c.vue() === 'annee') { <famille-annee [mois]="c.mois()" (ouvrir)="c.voir('mois', $event)" /> }
+    @else {
+      <div class="fam-agenda-foyer">
+        <section class="astra-card fam-grille" [attr.aria-label]="c.titre()"><famille-grille [jours]="c.jours()" [vue]="c.vue()" (choisir)="c.choisir($event)" /></section>
+        @let jour = c.choisi();
+        <famille-jour [jour]="jour.jour" [evenements]="jour.evenements" [total]="jour.total" [ensuite]="c.ensuite()" />
+      </div>
+    }
+    @if (c.total(); as t) {
+      <section class="astra-card" [attr.aria-label]="c.titre()">
+        <dl class="fam-bilan">
+          <div><dt>{{ 'libelle.famille.calendrier.total-entre' | texte }}</dt><dd data-ton="succes">{{ t.entreesCents | cents }}</dd></div>
+          <div><dt>{{ 'libelle.famille.calendrier.total-sort' | texte }}</dt><dd>{{ t.sortiesCents | cents }}</dd></div>
+          <div><dt>{{ 'libelle.famille.calendrier.total-reste' | texte }}</dt><dd [attr.data-ton]="t.soldeCents < 0 ? 'danger' : 'succes'">{{ t.soldeCents | cents }}</dd></div>
+          <div><dt>{{ 'libelle.famille.calendrier.total-regler' | texte }}</dt><dd>{{ t.aRegler }}</dd></div>
+        </dl>
+        <p class="fam-note">{{ 'libelle.famille.calendrier.total-aide' | texte }}</p>
+      </section>
+    }
+  }
+</div>

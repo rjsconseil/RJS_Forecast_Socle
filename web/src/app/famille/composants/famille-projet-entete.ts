@@ -1,33 +1,60 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
-import { CentsPipe, PercentPipe, ShortDatePipe } from '../../core/format';
-import { TextePipe } from '../../core/textes';
-import { MetricTilesComponent } from '../../shared/metric-tiles.component';
-import { FamilleCodePipe, tuilesDuProjet, type ProjetVue } from '../tampon';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { PercentPipe } from '../../core/format';
+import { TextePipe, texteDuSite } from '../../core/textes';
+import { FamilleCodePipe, FamilleFoyer, GestesProjets, partsDeLEnveloppe, type ProjetVue } from '../tampon';
+import { FamilleProgres } from './famille-progres';
+import { FamilleProjetMoment } from './famille-projet-moment';
+import { FamilleRepartition } from './famille-repartition';
+import { FamilleEmbleme, FamilleVisages } from './famille-visage';
 
-/** L'état d'un projet, visible quel que soit l'onglet : statut, dates, équipe, avancement et quatre chiffres. */
+const TONS: Record<string, string> = { en_cours: 'succes', preparation: 'attente' };
+
+/** L'état d'un projet, visible quel que soit l'onglet : son statut, quand, qui, puis où en sont les tâches, les jours et l'enveloppe. */
 @Component({
   selector: 'famille-projet-entete',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TextePipe, CentsPipe, PercentPipe, ShortDatePipe, FamilleCodePipe, MetricTilesComponent],
+  imports: [TextePipe, PercentPipe, FamilleCodePipe, FamilleProgres, FamilleProjetMoment, FamilleRepartition, FamilleEmbleme, FamilleVisages],
   template: `
     @let p = vue().projet;
     @let c = p.chiffres;
-    <section class="astra-card fam-entete" [attr.aria-label]="p.titre">
-      <div class="fam-entete-ligne">
-        <span class="fam-etat" [attr.data-ton]="p.statut === 'en_cours' ? 'succes' : p.statut === 'preparation' ? 'attente' : 'neutre'">{{ p.statut | familleCode: 'familleStatutProjet' }}</span>
-        <span>{{ p.gabarit | familleCode: 'familleGabarit' }}</span>
-        @if (p.debut) { <span>{{ p.debut | shortDate }}@if (p.fin) { – {{ p.fin | shortDate }} }</span> }
-        @if (c.joursAvantDepart !== null && c.joursAvantDepart > 0) { <span>{{ 'libelle.famille.projet.dans-jours' | texte: { nombre: c.joursAvantDepart } }}</span> }
-        @if (p.responsable) { <span>{{ 'libelle.famille.projet.mene-par' | texte: { nom: p.responsable } }}</span> }
+    @let statut = p.statut | familleCode: 'familleStatutProjet';
+    <section class="astra-card fam-synthese" [attr.aria-label]="p.titre">
+      <div class="fam-entete-tete">
+        <famille-embleme [gabarit]="p.gabarit" taille="grand" />
+        <div>
+          <div class="fam-entete-ligne">
+            @if (droits().gerer) { <button type="button" class="fam-etat" [attr.data-ton]="ton()" [attr.aria-label]="changer(statut)" (click)="gestes.statuer(p)">{{ statut }}<span data-astra-icon="suivant" aria-hidden="true"></span></button> }
+            @else { <span class="fam-etat" [attr.data-ton]="ton()">{{ statut }}</span> }
+            <span>{{ p.gabarit | familleCode: 'familleGabarit' }}</span>
+            <famille-projet-moment [projet]="p" [court]="false" />
+          </div>
+          @if (p.description) { <p>{{ p.description }}</p> }
+          <div class="fam-entete-ligne"><famille-visages [membres]="p.participantIds" [max]="8" taille="moyen" />@if (p.responsable) { <span>{{ 'libelle.famille.projet.mene-par' | texte: { nom: p.responsable } }}</span> }</div>
+        </div>
       </div>
-      @if (p.description) { <p>{{ p.description }}</p> }
-      @if (c.avancement !== null) {
-        <div class="fam-avancement"><span>{{ 'libelle.commun.avancement' | texte }}</span><progress class="fam-jauge" [value]="c.avancement" max="100" [attr.aria-label]="'libelle.commun.avancement' | texte"></progress><b>{{ c.avancement | pct }}</b><small>{{ 'libelle.famille.projet.etapes' | texte: { faites: c.etapesFaites, total: c.etapesTotal } }}</small></div>
-      }
-      <p class="fam-participants">@for (x of vue().participants; track x.membreId) { <span>{{ x.nom }}@if (x.cagnotteViseeCents) { · {{ x.cagnotteViseeCents | cents }} }</span> }</p>
+      <div class="fam-entete-suivi">
+        @if (p.suivi; as s) { <famille-progres [suivi]="s" [titre]="'libelle.famille.page.taches'" /> }
+        @if (c.joursTotal !== null && c.joursEcoules !== null) {
+          <div class="fam-progres"><span>{{ 'libelle.famille.projet.jours' | texte }}</span><b>{{ 'libelle.famille.projet.jours-sur' | texte: { jours: c.joursEcoules, total: c.joursTotal } }}</b>
+            <progress class="fam-jauge" [value]="c.joursEcoules" [max]="c.joursTotal || 1" [attr.aria-label]="'libelle.famille.projet.jours' | texte"></progress>
+            <small>{{ (c.joursEcoules ? 'libelle.famille.projet.jours-ecoules' : 'libelle.famille.projet.jours-a-venir') | texte }}</small></div>
+        }
+        @if (droits().voirBudget) {
+          <div class="fam-progres"><span>{{ 'libelle.famille.projet.enveloppe' | texte }}</span><b>{{ c.partConsommee | pct }}</b>
+            <famille-repartition [parts]="barre()" [label]="'libelle.famille.projet.barre' | texte" [legende]="false" />
+            <small>{{ (c.enveloppeCents ? 'libelle.famille.projet.regle-sur' : 'libelle.famille.projet.sans-enveloppe') | texte: { regle: c.regleCents, enveloppe: c.enveloppeCents } }}
+              @if (c.depassementCents > 0) { <strong data-ton="danger">{{ 'libelle.famille.lot.manque' | texte: { montant: c.depassementCents } }}</strong> }
+              @else if (c.disponibleCents > 0) { <span>{{ 'libelle.famille.lot.a-repartir' | texte: { montant: c.disponibleCents } }}</span> }</small></div>
+        }
+      </div>
     </section>
-    @if (c.depassementCents > 0) { <p class="fam-message" data-ton="danger">{{ 'libelle.famille.effet.enveloppe-depassee' | texte: { montant: c.depassementCents } }}</p> }
-    <rjs-metric-tiles [label]="'libelle.famille.projet.chiffres' | texte" [tiles]="tuiles(c)" />
   `,
 })
-export class FamilleProjetEntete { readonly vue = input.required<ProjetVue>(); protected readonly tuiles = tuilesDuProjet; }
+export class FamilleProjetEntete {
+  readonly vue = input.required<ProjetVue>();
+  protected readonly gestes = inject(GestesProjets);
+  protected readonly droits = inject(FamilleFoyer).droits;
+  protected readonly barre = computed(() => partsDeLEnveloppe(this.vue().projet.chiffres));
+  protected readonly changer = (statut: string): string => texteDuSite('libelle.famille.projet.statut-a-changer', { statut });
+  protected readonly ton = computed(() => TONS[this.vue().projet.statut] ?? 'neutre');
+}

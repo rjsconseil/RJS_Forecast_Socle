@@ -19,5 +19,6 @@
   p { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; margin: 0; color: var(--bpm-muted); font-size: 13px; }
   b { color: var(--bpm-text); font-variant-numeric: tabular-nums; }
 }
-.resultat div { background: var(--niveau-fond, var(--bpm-soft)); }
-.resultat :is(dt, dd) { color: var(--niveau-encre, inherit); }
+.saisie { display: grid; gap: 10px; }
+.montant { max-width: 220px; }
+.phrase { margin: 10px 0 0; padding-top: 10px; border-top: 1px solid var(--astra-keyline); font-weight: 600; }

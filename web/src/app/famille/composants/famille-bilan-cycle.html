@@ -1,0 +1,51 @@
+@let c = cycle();
+@let d = detail();
+<section class="astra-card fam-bilan-cycle" aria-labelledby="fam-bilan-titre">
+  <header>
+    <div><h2 id="fam-bilan-titre">{{ nom(c.cle) }}</h2><span class="fam-etat" [attr.data-ton]="c.clos ? 'succes' : c.phase === 'passe' ? 'attente' : 'info'">{{ (c.clos ? 'clos' : c.phase) | familleTexte: 'phase' }}</span></div>
+    <div class="fam-outils">
+      <a class="btn btn-secondary fam-petit" [routerLink]="recapitulatif" [queryParams]="{ cycle: c.cle }">{{ 'libelle.famille.bilan.voir-le-recapitulatif' | texte }}</a>
+      @if (!c.clos && c.phase === 'passe') { <a class="btn btn-primary fam-petit" [routerLink]="cloture" [queryParams]="{ cycle: c.cle }">{{ 'libelle.famille.cloture.inviter-pret' | texte: { mois: mois(c.cle) } }}</a> }
+    </div>
+  </header>
+  @if (forts().length) { <ul class="fam-forts">@for (f of forts(); track f.cle) { <li><span aria-hidden="true">{{ f.image }}</span>{{ f.texte }}</li> }</ul> }
+  <famille-egalite [recuCents]="c.revenusCents" [depenseCents]="c.depensesCents" [resteCents]="c.soldeCents" />
+  @if (!c.clos) { <p class="fam-note">{{ (c.phase === 'passe' ? 'libelle.famille.bilan.pas-clos' : 'libelle.famille.bilan.en-cours') | texte }}</p> }
+  @if (c.note) {
+    <figure class="fam-compte-rendu"><h3>{{ 'libelle.famille.photo.champ.note' | texte }}</h3><blockquote class="fam-mot">{{ c.note }}</blockquote>
+      @if (c.auteur) { <figcaption><famille-visage [membre]="c.auteurId" [sinon]="c.auteur" />{{ 'libelle.famille.cloture.par' | texte: { jour: le(c.closLe), nom: c.auteur } }}</figcaption> }</figure>
+  }
+</section>
+
+<famille-section [titre]="'libelle.famille.bilan.ou-est-parti'" icone="depense">
+  @if (d.natures.length) {
+    <famille-repartition [parts]="parts()" [label]="'libelle.famille.bilan.ou-est-parti' | texte" [legende]="false" />
+    <ul class="fam-natures-bilan">
+      @for (n of d.natures; track n.cle; let i = $index) {
+        <li class="fam-repartition"><span [attr.data-ton]="parts()[i].ton"><i aria-hidden="true"></i></span><div><b>{{ parts()[i].libelle }}</b><small>{{ ecart(n.ecartCents) }}</small></div><strong>{{ n.montantCents | cents }}</strong><small>{{ n.partDesDepenses | pct }}</small></li>
+      }
+    </ul>
+    <details class="fam-repli"><summary>{{ 'libelle.famille.bilan.par-poste' | texte }}</summary>
+      <div class="fam-tableau"><table>
+        <thead><tr><th scope="col">{{ 'libelle.famille.champ.poste' | texte }}</th><th scope="col">{{ 'libelle.commun.montant' | texte }}</th><th scope="col">{{ 'libelle.famille.champ.plafond' | texte }}</th><th scope="col">{{ 'libelle.quotidien.gestion.marge' | texte }}</th></tr></thead>
+        <tbody>@for (p of d.postes; track p.posteId) { <tr><th scope="row">{{ p.nom ?? ('libelle.famille.vide.sans-poste' | texte) }}</th><td>{{ p.regleCents | cents }}</td><td>{{ p.plafondCents | cents }}</td><td [attr.data-ton]="(p.margeCents ?? 0) < 0 ? 'danger' : null">{{ p.margeCents | cents }}</td></tr> }</tbody>
+      </table></div>
+    </details>
+  } @else { <p class="fam-vide">{{ 'libelle.famille.bilan.aucune-depense' | texte }}</p> }
+</famille-section>
+
+<div class="fam-deux">
+  <famille-section [titre]="'libelle.famille.bilan.epargne'" icone="objectifs">
+    @if (c.visee?.viseeCents || d.objectifs.length) { <famille-cloture-epargne [cycle]="c" [visee]="c.visee" [objectifs]="d.objectifs" /> }
+    @else { <p class="fam-vide">{{ 'libelle.famille.cloture.epargner.rien' | texte }}</p> }
+  </famille-section>
+  <famille-section [titre]="'libelle.famille.bilan.ensemble'" icone="membres">
+    @if (d.projets.length || d.taches.length || d.votes.length) {
+      <ul class="fam-usages fam-ensemble">
+        @for (p of d.projets; track p.projetId) { <li><famille-embleme [gabarit]="p.gabarit" taille="moyen" /><div><b>{{ p.projet }}</b><small>{{ 'libelle.famille.bilan.projet-paye' | texte }}</small></div><strong>{{ p.montantCents | cents }}</strong></li> }
+        @for (x of d.votes; track x.id) { <li><famille-embleme [gabarit]="x.gabarit" taille="moyen" /><div><b>{{ x.titre }}</b><small>{{ x.conclusion || ('libelle.famille.bilan.vote' | texte) }}</small></div><small>{{ x.closLe | shortDate }}</small></li> }
+        @for (x of d.taches; track x.id) { <li><famille-visage [membre]="x.membreId" [sinon]="x.membre" taille="moyen" /><div><b>{{ x.titre }}</b><small>{{ x.projet ?? x.membre }}</small></div><small>{{ x.jour | shortDate }}</small></li> }
+      </ul>
+    } @else { <p class="fam-vide">{{ 'libelle.famille.bilan.rien-ensemble' | texte }}</p> }
+  </famille-section>
+</div>

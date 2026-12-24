@@ -1,0 +1,27 @@
+@let p = part();
+<button type="button" class="fam-regroupement-tete" [attr.aria-expanded]="ouvert()" (click)="basculer.emit()">
+  @switch (p.axe) {
+    @case ('personne') { <famille-visage [membre]="p.cle" [sinon]="p.libelle" taille="moyen" /> }
+    @case ('projet') { <span class="fam-embleme" data-taille="moyen" aria-hidden="true">{{ p.cle ? '🎯' : '🏡' }}</span> }
+    @case ('groupe') { <famille-image-poste [nom]="nom()" [groupe]="p.cle ?? undefined" /> }
+    @default { <famille-image-poste [nom]="p.libelle" [groupe]="p.poste?.groupe" /> }
+  }
+  <span class="fam-regroupement-nom"><b><i class="fam-teinte" [attr.data-couleur]="couleur()" aria-hidden="true"></i>{{ nom() }}</b>
+    <small>@if (p.part !== null) { {{ 'libelle.famille.mouvement.part-des-depenses' | texte: { part: p.part | pct } }} }@if (p.poste && p.poste.depassementCents > 0) { <em>{{ 'libelle.famille.recap.de-trop' | texte: { montant: p.poste.depassementCents } }}</em> }</small></span>
+  <span class="fam-regroupement-chiffres">
+    @if (p.depensesRegleesCents) { <span data-chiffre="paye"><small>{{ 'libelle.famille.accueil.paye' | texte }}</small><b>{{ p.depensesRegleesCents | cents }}</b></span> }
+    @if (p.aReglerCents) { <span data-chiffre="a-payer"><small>{{ 'libelle.quotidien.gestion.a-payer' | texte }}</small><b>{{ p.aReglerCents | cents }}</b></span> }
+  </span>
+  <famille-ecart [cents]="p.ecartCents" />
+  <span class="fam-regroupement-total"><strong>{{ p.depensesTotalCents | cents }}</strong></span>
+  <span class="fam-regroupement-fleche" data-astra-icon="suivant" aria-hidden="true"></span>
+</button>
+@if (ouvert()) {
+  <div class="fam-regroupement-corps">
+    @if (p.lignes.length) { <ul class="fam-lignes">@for (m of p.lignes; track m.id) { <li><famille-ligne [m]="m" [sans]="p.axe" /></li> }</ul> }
+    @else { <p class="fam-note">{{ 'libelle.famille.recap.rien-cette-fois' | texte }}</p> }
+    @if (p.precedentCents !== null) { <p class="fam-regroupement-pied"><span class="fam-note">{{ 'libelle.famille.recap.cycle-d-avant' | texte: { montant: p.precedentCents } }}</span>
+      <a class="fam-lien" [routerLink]="registre" [queryParams]="requete()">{{ 'libelle.famille.explication.voir-mouvements' | texte }}</a></p> }
+    @else { <p class="fam-regroupement-pied"><a class="fam-lien" [routerLink]="registre" [queryParams]="requete()">{{ 'libelle.famille.explication.voir-mouvements' | texte }}</a></p> }
+  </div>
+}

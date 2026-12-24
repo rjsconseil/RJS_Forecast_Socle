@@ -19,6 +19,35 @@ export const ETATS_FAMILLE = Object.freeze([
     etat('synthese', 'Synthèse'),
     etat('complete', 'Budget complet', { groupes: ['complete'] }),
   ]),
+  // Le visage de chacun : une couleur, et un emblème si la personne en choisit un (sinon son initiale).
+  liste('familleCouleur', 'membre', [['FB_membres', 'couleur']], [
+    etat('azur', 'Azur'),
+    etat('corail', 'Corail'),
+    etat('menthe', 'Menthe'),
+    etat('soleil', 'Soleil'),
+    etat('rose', 'Rose'),
+    etat('sapin', 'Sapin'),
+    etat('violet', 'Violet'),
+    etat('cerise', 'Cerise'),
+  ]),
+  liste('familleEmbleme', 'membre', [['FB_membres', 'embleme']], [
+    etat('renard', 'Renard'),
+    etat('panda', 'Panda'),
+    etat('hibou', 'Hibou'),
+    etat('tortue', 'Tortue'),
+    etat('papillon', 'Papillon'),
+    etat('dauphin', 'Dauphin'),
+    etat('lion', 'Lion'),
+    etat('lapin', 'Lapin'),
+    etat('chat', 'Chat'),
+    etat('chien', 'Chien'),
+    etat('licorne', 'Licorne'),
+    etat('ours', 'Ours'),
+    etat('tournesol', 'Tournesol'),
+    etat('ballon', 'Ballon'),
+    etat('guitare', 'Guitare'),
+    etat('fusee', 'Fusée'),
+  ]),
   liste('familleGabarit', 'projet', [['FB_projets', 'gabarit']], [
     etat('voyage', 'Voyage'),
     etat('travaux', 'Travaux'),
@@ -66,8 +95,8 @@ export const ETATS_FAMILLE = Object.freeze([
   liste('famillePosition', 'avis', [['FB_avis', 'position']], [
     etat('coup_de_coeur', 'Coup de cœur', { groupes: ['coup_de_coeur', 'favorable'] }),
     etat('pour', 'Pour', { groupes: ['pour', 'favorable'] }),
-    etat('neutre', 'Neutre', { groupes: ['neutre'] }),
-    etat('reserve', 'Réserve', { groupes: ['reserve'] }),
+    etat('neutre', 'Sans avis', { groupes: ['neutre'] }),
+    etat('reserve', 'Contre', { groupes: ['reserve'] }),
     etat('veto_motive', 'Veto motivé', { groupes: ['veto'] }),
   ]),
   liste('familleStatutDepassement', 'depassement', [['FB_depassements', 'statut']], [
@@ -78,6 +107,7 @@ export const ETATS_FAMILLE = Object.freeze([
   liste('familleTypePhoto', 'photo', [['FB_photos', 'type']], [
     etat('photo', 'Photo à date'),
     etat('cloture', 'Clôture du cycle', { groupes: ['cloture'] }),
+    etat('conseil', 'Conseil de famille', { groupes: ['conseil'] }),
   ]),
 ]);
 

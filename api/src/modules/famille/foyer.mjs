@@ -10,6 +10,8 @@ const S = ETATS.partageStatutParticipant;
 const R = ETATS.familleRole;
 /** Un code d'invitation lisible à voix haute : ni 0, ni O, ni 1, ni I. */
 const nouveauCode = () => [...randomBytes(10)].map((b) => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b % 32]).join('');
+/** Ce que chacun change pour lui-même, sans demander à un parent pilote. */
+const A_SOI = ['nom', 'revenuMensuelCents', 'couleur', 'embleme'];
 const donne = (input, champ) => Object.hasOwn(input ?? {}, champ);
 
 export function createFoyer(socle, droits, partage, epargne) {
@@ -22,6 +24,8 @@ export function createFoyer(socle, droits, partage, epargne) {
     if (donne(input, 'vueBudget')) lus.vueBudget = oneOf('vueBudget', input.vueBudget, LISTES_ETATS.familleVueBudget);
     // limite de structure : une voix compte de zéro à dix fois.
     if (donne(input, 'poidsVote')) lus.poidsVote = integer('poidsVote', input.poidsVote, { min: 0, max: 10 });
+    if (donne(input, 'couleur')) lus.couleur = oneOf('couleur', input.couleur, LISTES_ETATS.familleCouleur);
+    if (donne(input, 'embleme')) lus.embleme = input.embleme ? oneOf('embleme', input.embleme, LISTES_ETATS.familleEmbleme) : null;
     return lus;
   }
   /** Fait entrer un membre : un participant au budget, et sa fiche dans le foyer. Un parent contribue, sauf avis contraire. */
@@ -67,8 +71,8 @@ export function createFoyer(socle, droits, partage, epargne) {
       const membre = partage.foyer.exigerParticipant(tx.draft, ctx, membreId);
       const patch = partage.foyer.lireParticipant(input);
       const fiche = profil(input);
-      // Chacun tient son nom et son revenu à jour ; le reste appartient au parent pilote.
-      const libres = acteur.id === membre.id && !donne(input, 'statut') && [...Object.keys(patch), ...Object.keys(fiche)].every((c) => ['nom', 'revenuMensuelCents'].includes(c));
+      // Chacun tient son nom, son visage et son revenu à jour ; le reste appartient au parent pilote.
+      const libres = acteur.id === membre.id && !donne(input, 'statut') && [...Object.keys(patch), ...Object.keys(fiche)].every((c) => A_SOI.includes(c));
       if (!libres) droits.exiger(tx.draft, ctx, 'configurer');
       partage.foyer.exigerVersionDuParticipant(tx.draft, ctx, membreId, input);
       if (donne(input, 'statut')) {

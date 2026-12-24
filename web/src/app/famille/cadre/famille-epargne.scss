@@ -1,0 +1,115 @@
+// Budget Famille · le patrimoine de la famille, et ce que les pages d'épargne ont en commun.
+@use '../../presentation/styles/tokens' as *;
+
+#{$main} famille-cadre[data-interface-frame] {
+  // Un bouton du titre qui nomme un objectif : le nom se coupe, l'action reste lisible.
+  .fam-bouton-nomme { display: block; max-width: 340px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .fam-jauge[data-ton='succes'] { color: var(--status-success); &::-webkit-progress-value { background: var(--status-success); } &::-moz-progress-bar { background: var(--status-success); } }
+  .fam-jauge[data-ton='attente'] { color: var(--cap-near, var(--palette-orange-49)); &::-webkit-progress-value { background: var(--cap-near, var(--palette-orange-49)); } &::-moz-progress-bar { background: var(--cap-near, var(--palette-orange-49)); } }
+  .fam-jauge[data-ton='danger'] { color: var(--status-danger); &::-webkit-progress-value { background: var(--status-danger); } &::-moz-progress-bar { background: var(--status-danger); } }
+
+  // ---------- la carte de tête : l'épargne en quatre chiffres ----------
+  // Les explications « ? » dépassent de la carte : elle ne coupe donc rien.
+  .fam-coffre {
+    grid-template-columns: minmax(0, 1.12fr) repeat(3, minmax(0, 1fr)); overflow: visible;
+    > div:first-of-type .astra-cap-figure { font-size: clamp(26px, 2.3vw, 34px); }
+    .astra-cap-kicker { padding-right: 22px; letter-spacing: .06em; }
+    .astra-cap-figure { font-variant-numeric: normal; }
+    .astra-cap-figure[data-ton='danger'] { color: var(--status-danger); }
+    .fam-jauge { height: 6px; margin-top: 9px; background: var(--bpm-line); &::-webkit-progress-bar { background: var(--bpm-line); } }
+    p { font-size: 12.5px; }
+    a { color: var(--astra-link); }
+    // Le « ? » se pose dans le coin de la case, et son explication en prend la largeur : elle ne sort jamais de l'écran.
+    > div { position: relative; }
+    .fam-aide { position: static; display: block; height: 0; summary { position: absolute; top: 14px; right: 12px; background: var(--bpm-surface); } p { top: 40px; left: 12px; right: 12px; width: auto; max-width: none; margin: 0; } }
+    .fam-delai { font-size: 11.5px; }
+  }
+
+  // ---------- à quoi elle sert, de quoi voir venir, le prochain objectif ----------
+  // Les cartes d'une même rangée finissent à la même hauteur.
+  :is(famille-epargne-usages, famille-epargne-reperes, famille-epargne-prochain) { display: grid; }
+  .fam-deux > .fam-pile { grid-template-rows: auto 1fr; }
+  .fam-page .fam-prochain {
+    display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px 14px; margin-bottom: 8px; color: inherit; text-decoration: none; &:hover b { color: var(--astra-link); text-decoration: underline; text-underline-offset: 3px; }
+    > span { min-width: 0; overflow-wrap: anywhere; }
+    b { font-size: 16px; }
+    small { display: block; color: var(--bpm-muted); font-size: 13px; }
+    .fam-jauge { grid-column: 1 / -1; }
+  }
+  .fam-prochain-part { display: grid; justify-items: end; gap: 3px; strong { font-size: 17px; } }
+  .fam-usages {
+    margin-top: 12px;
+    li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 8px 0; border-top: 1px solid var(--bpm-line); }
+    a { min-width: 0; color: inherit; text-decoration: none; overflow-wrap: anywhere; &:hover b { color: var(--astra-link); text-decoration: underline; text-underline-offset: 3px; } }
+    b { font-size: 14px; }
+    small { display: block; color: var(--bpm-muted); font-size: 12.5px; }
+    strong { font-size: 14px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  }
+  .fam-page .fam-mois {
+    display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 0 0 10px;
+    strong { font: 660 38px/1 var(--font-sans); letter-spacing: -.03em; }
+    span:not(.fam-etat) { font-size: 15px; font-weight: 580; }
+    .fam-etat { align-self: center; margin-left: auto; }
+  }
+  .fam-echelle {
+    margin-bottom: 10px;
+    ol { display: flex; justify-content: space-between; margin-top: 4px; color: var(--bpm-muted); font-size: 11.5px; font-variant-numeric: tabular-nums; }
+    + p + .fam-paires { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--bpm-line); }
+  }
+
+  // ---------- cycle après cycle : une barre par cycle, son montant dessus ----------
+  .fam-barres {
+    display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); margin-top: 8px;
+    li { display: grid; align-content: start; justify-items: center; gap: 3px; min-width: 0; text-align: center; }
+    li > b { margin-top: 3px; font: 580 12.5px/1.35 var(--font-sans); &::first-letter { text-transform: uppercase; } }
+    li > :is(span:last-of-type, small) { color: var(--bpm-muted); font: 600 12px/1.35 var(--font-sans); font-variant-numeric: tabular-nums; }
+    li > small { font-size: 11.5px; }
+    li > :is(span, small)[data-ton='succes'] { color: var(--status-success); }
+    li > :is(span, small)[data-ton='danger'] { color: var(--status-danger); }
+    i { display: block; width: 24px; height: calc(max(var(--barre), 1) * 1.4px); border-radius: 4px 4px 0 0; background: color-mix(in srgb, var(--astra-iris) 62%, var(--bpm-surface)); }
+    .is-courant i { background: var(--astra-iris); }
+  }
+  .fam-barres .fam-barres-fut {
+    display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 5px; width: 100%; height: 168px; border-bottom: 1px solid var(--bpm-line); color: var(--bpm-text);
+    strong { font: 640 13px/1.2 var(--font-sans); white-space: nowrap; }
+  }
+
+  // ---------- les mouvements de l'épargne ----------
+  .fam-filtres { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-bottom: 6px; }
+  .fam-gestes-epargne > li:not(.fam-vide) {
+    display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 9px 0; border-top: 1px solid var(--bpm-line);
+    &:first-child { border-top: 0; }
+    > div { min-width: 0; overflow-wrap: anywhere; }
+    b { font-size: 14px; }
+    small { display: block; color: var(--bpm-muted); font-size: 12.5px; }
+    a { color: inherit; &:hover { color: var(--astra-link); } }
+    > strong { font-size: 14px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    &[data-sens='entree'] > strong { color: var(--status-success); }
+    &[data-sens='interne'] > strong { color: var(--bpm-muted); }
+  }
+
+  // ---------- une page réservée : les portes ouvertes à la personne ----------
+  .fam-portes {
+    display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 12px;
+    a { display: inline-flex; align-items: center; gap: 9px; min-height: 44px; padding: 8px 16px; border: 1px solid var(--bpm-line); border-radius: 12px; background: var(--bpm-surface); color: var(--bpm-text); font: 600 14px/1.3 var(--font-sans); text-decoration: none; &:hover { border-color: var(--astra-iris); color: var(--astra-link); } }
+    [data-astra-icon] { color: var(--astra-link); font-size: 17px; }
+  }
+
+  @media (max-width: 1100px) {
+    .fam-coffre { grid-template-columns: repeat(2, minmax(0, 1fr)); > div:nth-of-type(odd) { border-left: 0; } > div:nth-of-type(n + 3) { border-top: 1px solid var(--astra-keyline); } }
+  }
+  @media (max-width: 760px) {
+    // Les barres se couchent : le mois, la barre et son montant, puis ce que le cycle a changé.
+    .fam-barres {
+      grid-auto-flow: row; gap: 8px;
+      li { grid-template-columns: 82px minmax(0, 1fr) auto; align-items: center; justify-items: start; gap: 0 8px; text-align: left; }
+      li > b { grid-area: 1 / 1; margin: 0; }
+      li > small { grid-area: 2 / 1; }
+      i { order: -1; flex: none; width: calc(max(var(--barre), 1) * .58%); height: 18px; border-radius: 0 4px 4px 0; }
+      .fam-barres-fut { grid-area: 1 / 2; flex-direction: row; justify-content: flex-start; height: auto; border-bottom: 0; border-left: 1px solid var(--bpm-line); }
+    }
+  }
+  @media (max-width: 420px) {
+    .fam-coffre { grid-template-columns: minmax(0, 1fr); > div { border-left: 0; } > div:nth-of-type(n + 2) { border-top: 1px solid var(--astra-keyline); } }
+  }
+}

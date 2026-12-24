@@ -1,12 +1,19 @@
 @if (gestes.ouvert(); as geste) {
-  <rjs-modal [open]="true" [headed]="true" [wide]="!!geste.apercu" [title]="geste.titre | texte" [busy]="gestes.enCours()" (closed)="gestes.fermer()">
-    <form class="fam-geste" [class.fam-geste-large]="geste.apercu" [attr.data-geste]="geste.cle" novalidate (submit)="envoyer($event)">
+  <rjs-modal [open]="true" [headed]="true" [wide]="!!geste.apercu || !!resume()" [title]="geste.titre | texte" [busy]="gestes.enCours()" (closed)="gestes.fermer()">
+    <form class="fam-geste" [class.fam-geste-large]="geste.apercu || resume()" [attr.data-geste]="geste.cle" novalidate (submit)="envoyer($event)">
       @if (geste.sujet) { <p class="fam-geste-sujet">{{ geste.sujet }}</p> }
       @if (geste.danger && !champs().length) { <p>{{ 'libelle.famille.dialogue.confirmer' | texte }}</p> }
+      @if (geste.pas) {
+        <ol class="fam-pas" [attr.aria-label]="'libelle.famille.dialogue.etapes' | texte">
+          @for (e of etapes(); track e.titre; let i = $index) {
+            <li><button type="button" [class.is-faite]="i < rang()" [attr.aria-current]="i === rang() ? 'step' : null" [disabled]="i > rang()" (click)="aller(i)"><i aria-hidden="true">{{ e.numero }}</i>{{ e.titre | texte }}</button></li>
+          }
+        </ol>
+      }
       <div class="fam-etapes-saisie">
-        @for (e of etapes(); track e.titre) {
+        @for (e of montrees(); track e.titre) {
           <div class="fam-champs" [attr.role]="e.titre ? 'group' : null" [attr.aria-label]="e.titre ? (e.titre | texte) : null">
-            @if (e.titre) { <h3 class="fam-etape"><span aria-hidden="true">{{ e.numero }}</span>{{ e.titre | texte }}</h3> }
+            @if (e.titre && !geste.pas) { <h3 class="fam-etape"><span aria-hidden="true">{{ e.numero }}</span>{{ e.titre | texte }}</h3> }
             @for (c of e.champs; track c.cle + c.label) {
               @let valeur = gestes.saisie()[c.cle];
               @let faute = gestes.erreursChamps()[c.cle];
@@ -15,18 +22,29 @@
                 <label class="fam-case"><input type="checkbox" [name]="c.cle" [checked]="valeur === true" (change)="ecrire(c.cle, $event)" />
                   <span>{{ c.label | texte }}@if (c.aide) { <small>{{ c.aide | texte }}</small> }</span></label>
               } @else if (c.type === 'plusieurs') {
-                <fieldset class="fam-plusieurs" [attr.aria-describedby]="faute ? id + '-faute' : null">
+                <fieldset class="fam-choix" [attr.aria-describedby]="faute ? id + '-faute' : null">
                   <legend>{{ c.label | texte }}</legend>
-                  @for (choix of c.choix?.(gestes.saisie()); track choix.valeur) {
-                    <label class="fam-case"><input type="checkbox" [name]="c.cle" [value]="choix.valeur" [checked]="liste(c.cle).includes(choix.valeur)" (change)="cocher(c.cle, choix.valeur, $any($event.target).checked)" /><span>{{ choix.libelle }}</span></label>
-                  }
+                  <div class="fam-reponses" [class.fam-reponses-tuiles]="enTuiles(c)">
+                    @for (choix of propositions(c); track choix.valeur) {
+                      <label><input type="checkbox" [name]="c.cle" [value]="choix.valeur" [checked]="liste(c.cle).includes(choix.valeur)" (change)="cocher(c.cle, choix.valeur, $any($event.target).checked)" />
+                        @if (choix.signe) { <span [class]="choix.couleur ? 'fam-rond' : 'fam-embleme'" [attr.data-couleur]="choix.couleur" aria-hidden="true">{{ choix.signe }}</span> }<span>{{ choix.libelle }}@if (choix.aide) { <small>{{ choix.aide }}</small> }</span></label>
+                    }
+                  </div>
                   @if (c.aide) { <small>{{ c.aide | texte }}</small> }
                   @if (faute) { <small class="fam-faute" [id]="id + '-faute'">{{ faute }}</small> }
                 </fieldset>
-              } @else if (c.boutons && c.choix) {
+              } @else if (enBoutons(c)) {
                 <fieldset class="fam-choix" [attr.aria-describedby]="faute ? id + '-faute' : null">
-                  <legend>{{ c.label | texte }}</legend>
-                  <div class="fam-segments">@for (choix of c.choix(gestes.saisie()); track choix.valeur) { <label><input type="radio" [name]="c.cle" [value]="choix.valeur" [checked]="choix.valeur === valeur" (change)="ecrire(c.cle, $event)" /><span>{{ choix.libelle }}</span></label> }</div>
+                  <legend>{{ c.intitule ?? (c.label | texte) }}</legend>
+                  <div class="fam-reponses" [class.fam-reponses-tuiles]="enTuiles(c)">
+                    @if (c.vide) {
+                      <label><input type="radio" [name]="c.cle" value="" [checked]="valeur === ''" (change)="ecrire(c.cle, $event)" /><span>{{ c.vide | texte }}</span></label>
+                    }
+                    @for (choix of propositions(c); track choix.valeur) {
+                      <label><input type="radio" [name]="c.cle" [value]="choix.valeur" [checked]="choix.valeur === valeur" (change)="ecrire(c.cle, $event)" />
+                        @if (choix.signe) { <span [class]="choix.couleur ? 'fam-rond' : 'fam-embleme'" [attr.data-couleur]="choix.couleur" aria-hidden="true">{{ choix.signe }}</span> }<span>{{ choix.libelle }}@if (choix.aide) { <small>{{ choix.aide }}</small> }</span></label>
+                    }
+                  </div>
                   @if (faute) { <small class="fam-faute" [id]="id + '-faute'">{{ faute }}</small> } @else if (c.aide) { <small>{{ c.aide | texte }}</small> }
                 </fieldset>
               } @else {
@@ -38,7 +56,7 @@
                       <select [id]="id" [name]="c.cle" [required]="!!c.requis" [attr.aria-invalid]="!!faute" (change)="ecrire(c.cle, $event)">
                         @if (c.vide) { <option value="" [selected]="valeur === ''">{{ c.vide | texte }}</option> }
                         @else if (valeur === '') { <option value="" selected>{{ 'libelle.famille.dialogue.choisir' | texte }}</option> }
-                        @for (choix of c.choix?.(gestes.saisie()); track choix.valeur) { <option [value]="choix.valeur" [selected]="choix.valeur === valeur">{{ choix.libelle }}</option> }
+                        @for (choix of propositions(c); track choix.valeur) { <option [value]="choix.valeur" [selected]="choix.valeur === valeur">{{ choix.libelle }}</option> }
                       </select>
                     }
                     @default {
@@ -73,11 +91,19 @@
           } @else if (gestes.refusApercu(); as refus) { <p class="fam-message" data-ton="danger">{{ refus }}</p>
           } @else { <p class="fam-note">{{ 'libelle.famille.dialogue.effet-attente' | texte }}</p> }
         </section>
+      } @else if (resume(); as lignes) {
+        <section class="fam-effets" aria-live="polite" [attr.aria-label]="'libelle.famille.dialogue.resume' | texte">
+          <h3>{{ 'libelle.famille.dialogue.resume' | texte }}</h3>
+          <dl class="fam-resume">@for (l of lignes; track l.libelle) { <div [attr.data-ton]="l.ton"><dt>{{ l.libelle }}</dt><dd>{{ l.valeur }}</dd></div> }</dl>
+        </section>
       }
       @if (gestes.erreur(); as erreur) { <p class="fam-message" data-ton="danger" role="alert">{{ erreur }}</p> }
       <div class="fam-geste-actions">
         <button type="button" class="btn btn-secondary" [disabled]="gestes.enCours()" (click)="gestes.fermer()">{{ (geste.apercuSeul ? 'libelle.commun.fermer' : 'libelle.commun.annuler') | texte }}</button>
-        @if (!geste.apercuSeul) {
+        @if (geste.pas && rang() > 0) { <button type="button" class="btn btn-secondary" (click)="aller(rang() - 1)">{{ 'libelle.commun.retour' | texte }}</button> }
+        @if (!derniere()) {
+          <button type="submit" class="btn btn-primary">{{ 'libelle.site.journey.suivant' | texte }}</button>
+        } @else if (!geste.apercuSeul) {
           <button type="submit" class="btn" [class.btn-primary]="!geste.danger" [class.btn-danger]="geste.danger" [disabled]="gestes.enCours()">{{ geste.valider ?? 'libelle.commun.enregistrer' | texte }}</button>
         }
       </div>

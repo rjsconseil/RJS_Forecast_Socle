@@ -30,15 +30,7 @@
   .fam-page .fam-note { color: var(--bpm-muted); font-size: 13px; }
   .fam-vide { color: var(--bpm-muted); font-size: 14px; }
   .fam-deux { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(380px, 100%), 1fr)); gap: 16px; align-items: stretch; }
-  // L'accueil : deux colonnes, la carte sombre du cycle en tête (mêmes classes que l'accueil de BPM-Astra).
-  .fam-accueil { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 16px; align-items: start; }
-  .fam-pile { display: grid; gap: 16px; min-width: 0; }
-  .fam-page .astra-balance[data-ton='danger'] { color: var(--status-danger); }
-  .fam-page .astra-cycle h2 { margin: 14px 0 0; font-size: 15px; font-weight: 520; }
-  .fam-page .astra-balance { margin: 2px 0 16px; }
-  .fam-page .astra-cycle dd { margin-inline-start: 0; }
   .fam-page .astra-card-title h2 { font-size: 16px; }
-  .fam-temps { appearance: none; width: 85px; height: 5px; border: 0; border-radius: 9px; overflow: hidden; background: var(--palette-blanc-a18); &::-webkit-progress-bar { background: transparent; } &::-webkit-progress-value { background: var(--status-success); } &::-moz-progress-bar { background: var(--status-success); } }
   .fam-anneau { display: inline-flex; align-items: center; gap: 8px; flex: none; font-size: 12.5px; font-weight: 640; font-variant-numeric: tabular-nums; .fam-jauge { width: 70px; } }
   .fam-objectif { display: flex; align-items: baseline; gap: 8px; margin: 0 0 8px; strong { font-size: 20px; font-variant-numeric: tabular-nums; } span { color: var(--bpm-muted); font-size: 13px; } b { margin-left: auto; } }
   .fam-objectif + .fam-jauge { margin-bottom: 12px; }
@@ -63,6 +55,7 @@
   .fam-etat {
     display: inline-block; padding: 2px 8px; border-radius: 6px; background: var(--bpm-soft); color: var(--bpm-muted); font: 600 12px/1.5 var(--font-sans); white-space: nowrap;
     &[data-ton='succes'] { background: var(--status-success-surface); color: var(--status-success); }
+    &[data-ton='info'] { background: var(--status-info-surface); color: var(--status-info); }
     &[data-ton='attente'] { background: var(--status-warning-surface); color: var(--status-warning); }
     &[data-ton='danger'] { background: var(--status-danger-surface); color: var(--status-danger); }
   }
@@ -94,7 +87,7 @@
   }
 
   // ---------- listes ----------
-  .fam-page :is(.fam-mouvements, .fam-alertes, .fam-attentes, .fam-membres, .fam-series, .fam-postes, .fam-programme, .fam-equilibre, .fam-poches) > li {
+  .fam-page :is(.fam-alertes, .fam-attentes, .fam-membres, .fam-series, .fam-postes, .fam-programme, .fam-equilibre, .fam-poches) > li {
     display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 10px 0; border-top: 1px solid var(--bpm-line); font-size: 14px;
     &:first-child { border-top: 0; }
     > :is(div, a:not(.btn)) { flex: 1 1 130px; min-width: 0; }
@@ -104,11 +97,7 @@
     a:not(.btn) { color: inherit; text-decoration: none; &:hover :is(b, &) { text-decoration: underline; text-underline-offset: 3px; } }
   }
   // Dans une carte étroite, le règlement reste sur la ligne du montant.
-  .fam-pile famille-mouvements .fam-mouvements > li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; > .fam-mouvement-objet { grid-area: 1 / 1; } > time { grid-area: 2 / 1; width: auto; } > strong { grid-area: 1 / 2; justify-self: end; } > .fam-etat { grid-area: 2 / 2; justify-self: end; } > button { grid-area: 1 / 3 / span 2; } }
-  .fam-mouvements time { flex: none; width: 92px; color: var(--bpm-muted); font-size: 13px; }
   .fam-equilibre [data-astra-icon] { color: var(--bpm-muted); }
-  .fam-mouvement-objet > a { font-weight: 600; }
-  .fam-mouvements [data-nature='recette'] > strong { color: var(--status-success); }
   .fam-page .fam-alertes > li { padding-left: 12px; box-shadow: inset 3px 0 var(--astra-keyline); }
   .fam-page .fam-alertes > [data-niveau='rouge'] { box-shadow: inset 3px 0 var(--status-danger); }
   .fam-page .fam-alertes > :is([data-niveau='orange'], [data-niveau='jaune']) { box-shadow: inset 3px 0 var(--status-warning); }
@@ -116,7 +105,8 @@
   .fam-pastille { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--astra-wash); color: var(--astra-link); font-weight: 700; }
   .fam-code { margin: 0; font-size: 13px; code { padding: 3px 8px; border-radius: 6px; background: var(--astra-wash); font-size: 14px; letter-spacing: .06em; user-select: all; } }
   .fam-equilibre > li > strong { margin-left: auto; }
-  .fam-poches { margin-top: 10px; > li > small { flex-basis: auto; } }
+  .fam-page .fam-equilibre > li { gap: 6px 8px; > .btn { flex: none; margin-left: auto; } > strong + .btn { margin-left: 4px; } }
+  .fam-poches { margin-top: 10px; }
   .fam-page .fam-postes > li {
     display: grid; grid-template-columns: minmax(110px, 1.2fr) minmax(80px, 2fr) 90px 105px 190px; gap: 4px 14px;
     > .fam-lien { justify-self: end; }
@@ -140,23 +130,8 @@
     [data-tendance='hausse'] td:last-child, [data-tendance='baisse'] td:last-child { font-weight: 700; }
   }
 
-  // Sur une seule colonne, ce qu'on attend de la personne vient juste après la carte du cycle.
-  @media (max-width: 1000px) {
-    .fam-accueil { display: flex; flex-direction: column; align-items: stretch; }
-    .fam-pile { display: contents; }
-    .fam-pile > .astra-cycle { order: -2; }
-    .fam-pile + .fam-pile > :first-child { order: -1; }
-  }
   @media (max-width: 760px) {
     .fam-page .fam-postes > li { grid-template-columns: minmax(0, 1fr) auto; .fam-jauge { grid-column: 1 / -1; order: 3; } small { order: 4; } .fam-lien { order: 5; } }
-    .fam-page .fam-mouvements > li {
-      display: grid; grid-template-columns: minmax(0, 1fr) auto;
-      > .fam-mouvement-objet { grid-area: 1 / 1; }
-      > strong { grid-area: 1 / 2; justify-self: end; }
-      > time { grid-area: 2 / 1; width: auto; }
-      > .fam-etat { grid-area: 2 / 2; justify-self: end; }
-      > button { grid-column: 2; justify-self: end; }
-    }
     .fam-tableau tbody th { position: sticky; left: 0; background: var(--bpm-surface); }
     .fam-barre { label { flex: 1 1 140px; } .fam-outils { margin-left: 0; } }
   }
