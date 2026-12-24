@@ -110,9 +110,9 @@ $teintes: 'azur', 'corail', 'menthe', 'soleil', 'rose', 'sapin', 'violet', 'ceri
   }
   .fam-priorite-signe { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; background: color-mix(in srgb, var(--ton) 14%, var(--bpm-surface)); color: var(--ton); font-size: 15px; }
   .astra-mod:has(> .fam-priorite) { --mod-accent: var(--status-info); }
-  .astra-mod:has(> [data-ton='danger']) { --mod-accent: var(--status-danger); }
   .astra-mod:has(> [data-ton='attente']) { --mod-accent: var(--status-warning); }
   .astra-mod:has(> [data-ton='succes']) { --mod-accent: var(--status-success); }
+  .astra-mod:has(> [data-ton='danger']) { --mod-accent: var(--status-danger); }
 
   // ---------- sections ----------
   .fam-section { display: block; }
@@ -122,7 +122,7 @@ $teintes: 'azur', 'corail', 'menthe', 'soleil', 'rose', 'sapin', 'violet', 'ceri
   .fam-section-bascule {
     display: inline-flex; align-items: center; gap: 6px; padding: 0; border: 0; background: none; color: inherit; font: inherit; letter-spacing: inherit; text-align: left; cursor: pointer;
     &:hover { color: var(--astra-link); }
-    [data-astra-icon] { font-size: 14px; color: var(--bpm-muted); transition: transform .15s ease; }
+    [data-astra-icon] { display: grid; place-items: center; width: 16px; height: 16px; font-size: 14px; line-height: 1; color: var(--bpm-muted); transition: transform .15s ease; }
     &[aria-expanded='true'] [data-astra-icon] { transform: rotate(90deg); }
   }
   .fam-compteur { flex: none; min-width: 22px; padding: 1px 7px; border-radius: 11px; background: var(--bpm-soft); color: var(--bpm-muted); font: 650 12px/1.6 var(--font-sans); text-align: center; font-variant-numeric: tabular-nums; }

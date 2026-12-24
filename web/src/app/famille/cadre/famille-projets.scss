@@ -133,7 +133,7 @@
   .fam-tache-tete { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 9px; padding-right: 18px; }
   .fam-tache-pied { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 5px 10px; font-size: 12.5px; }
   .fam-tache-quand { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 7px; color: var(--bpm-muted); font-size: 12.5px; }
-  .is-faite :is(h4, .task-title-link, b) { color: var(--bpm-muted); font-weight: 500; text-decoration: line-through; }
+  :is(famille-tache-carte, famille-tache-ligne).is-faite :is(h4, .task-title-link, b) { color: var(--bpm-muted); font-weight: 500; text-decoration: line-through; }
   [data-ton='attente'].fam-note { color: var(--status-warning); font-weight: 600; }
   .fam-reperes-courts:not(:has(li)) { display: none; }
   // Un groupe : son titre et ses sous-totaux, puis une tâche par ligne, alignées de haut en bas.

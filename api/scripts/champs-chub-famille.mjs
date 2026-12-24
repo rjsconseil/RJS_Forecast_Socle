@@ -64,6 +64,11 @@ export async function scenarioFamille({ parler, cookie, cookieInvite, requestKey
 
   const a = await creer('/photos', { titre: 'Début décembre', jour: date('01'), note: 'Avant les fêtes' });
   const b = await creer('/photos', { titre: 'Aujourd’hui' });
+  await creer('/photos', { type: 'conseil', titre: 'Conseil de décembre', note: 'On garde le cap' });
+  // Les aperçus n'écrivent rien : ils disent ce que le geste changerait.
+  await hote('POST', '/photos/apercu', { jour: date('01') });
+  await hote('POST', '/patrimoine/apercu', { origine: 'apport', montant: 100, objectifId, depuisLeStock: false });
+  await hote('POST', '/objectifs/apercu', { cible: 1200, echeance: '2027-06-01' });
   await hote('GET', `/photos/comparaison?a=${a.photoId}&b=${b.photoId}`);
   for (const lecture of ['', '/cockpit', '/membres?cycle=2026-12', '/budget?cycle=2026-12', `/postes/${courses.id}/explication?cycle=2026-12`, '/mouvements?cycle=2026-12', '/photos', '/projets', `/projets/${projetId}`, '/bilans', '/patrimoine', '/cloture',
     '/calendrier?debut=2026-11-01&fin=2027-05-31', '/recapitulatif', `/recapitulatif?jour=${date('07')}&perimetre=hors_projets&cycle=2026-12`, '/recapitulatif/export.html', '/recapitulatif/export.md', '/recapitulatif/export.csv']) await hote('GET', lecture);

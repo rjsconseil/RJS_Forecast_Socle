@@ -23,7 +23,7 @@ const allFiles = [...files(join(root, 'api/src')), ...files(join(root, 'shared')
 let output = '';
 try {
   execFileSync(join(root, 'web/node_modules/.bin/tsc'), ['--allowJs', '--checkJs', '--noEmit', '--noUnusedLocals', '--target', 'es2022',
-    '--module', 'nodenext', '--moduleResolution', 'nodenext', '--skipLibCheck', ...allFiles], { cwd: root, encoding: 'utf8' });
+    '--module', 'nodenext', '--moduleResolution', 'nodenext', '--skipLibCheck', ...allFiles], { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
 } catch (err) {
   // Un outil absent, interrompu ou à sortie tronquée ne fournit aucun diagnostic fiable.
   if (err.code || err.signal || !err.stdout || !/error TS\d+:/.test(err.stdout)) throw err;

@@ -39,7 +39,7 @@ export class FamilleConseilSeance {
   constructor() {
     // Une nouvelle question : on la montre du début, et un lecteur d'écran la lit.
     effect(() => {
-      this.temps().id;
+      if (!this.temps().id) return;
       this.voix.taire();
       const titre = this.question().nativeElement;
       titre.focus({ preventScroll: true });

@@ -13,7 +13,8 @@ import type { Charge, Conseil, SujetDeProjet, TempsDuConseil } from './famille-m
 import { FamillePortraits } from './famille-portraits';
 import { relaisLecture } from './famille-relais';
 
-interface Decor { signe: string; partie: string; titre: string; question: string; aucun: string; phrase: string; pistes: readonly string[] }
+/** `secret` : ce qu'on dit à la personne dont le compte ne montre pas ce nombre. */
+interface Decor { secret?: string; signe: string; partie: string; titre: string; question: string; aucun: string; phrase: string; pistes: readonly string[] }
 /** Chaque temps : son signe, sa couleur, la question qu'on se pose, ce qu'on y verra (`aucun` quand il n'y a rien), et de quoi lancer la discussion. */
 const DECORS: Readonly<Record<string, Decor>> = {
   mois: {
@@ -22,7 +23,7 @@ const DECORS: Readonly<Record<string, Decor>> = {
   },
   comptes: {
     signe: '⚖️', partie: 'budget', titre: 'libelle.famille.conseil.comptes', question: 'libelle.famille.conseil.comptes.question',
-    aucun: 'libelle.famille.conseil.comptes.aucun', phrase: 'libelle.famille.conseil.comptes.phrase',
+    secret: 'libelle.famille.conseil.comptes.secret', aucun: 'libelle.famille.conseil.comptes.aucun', phrase: 'libelle.famille.conseil.comptes.phrase',
     pistes: ['libelle.famille.conseil.comptes.piste-1', 'libelle.famille.conseil.comptes.piste-2'],
   },
   decisions: {
@@ -51,7 +52,7 @@ const FIN = 'fin';
 /** Un temps du conseil, prêt à afficher. `qui` : la personne présente qui le présente ; `null` quand aucune ne le peut. */
 export interface TempsVu extends Decor { id: string; rang: number; nombre: number | null; qui: string | null; dit: string }
 
-const dire = (d: Decor, nombre: number | null): string => texteDuSite(nombre ? d.phrase : d.aucun, { nombre: nombre ?? 0 });
+const dire = (d: Decor, nombre: number | null): string => texteDuSite(nombre ? d.phrase : nombre === null ? d.secret ?? d.aucun : d.aucun, { nombre: nombre ?? 0 });
 const present = (t: TempsDuConseil, absents: readonly string[]): string | null => [t.membreId, ...t.suppleants].find((id): id is string => id !== null && !absents.includes(id)) ?? null;
 /** Le programme du conseil : chaque temps, ce qu'on y verra et qui le présente parmi les personnes présentes. */
 export const programmeDuConseil = (conseil: Conseil, humeur: keyof typeof HUMEURS, absents: readonly string[] = []): TempsVu[] =>

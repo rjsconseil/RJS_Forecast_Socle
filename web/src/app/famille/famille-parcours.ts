@@ -27,7 +27,7 @@ export function voisinesDe(slug: string): { avant: FamillePage; apres: FamillePa
 export interface LienFamille { lien: string; requete: Params }
 export function lienVers(type: string, id: string, projetId?: string | null): LienFamille {
   switch (type) {
-    case 'poste': return { lien: familleUrl('budget'), requete: { poste: id } };
+    case 'poste': return { lien: familleUrl('plafonds'), requete: { poste: id } };
     case 'cycle': return { lien: familleUrl('cloture'), requete: { cycle: id } };
     case 'objectif': return { lien: familleUrl('objectifs'), requete: {} };
     case 'projet': return { lien: familleProjetUrl(id), requete: {} };

@@ -28,7 +28,7 @@ describe('Budget Famille · tampon et adresses', () => {
     ] as const) expect(resolveFamilleTarget(cible as never)?.link).toBe(lien);
     expect(lienVers('sujet', 's1', 'p1')).toEqual({ lien: '/famille/projets/p1', requete: { onglet: 'votes', sujet: 's1' } });
     expect(['poste', 'cycle', 'objectif', 'projet', 'sujet', 'jalon', 'mouvement'].map((type) => lienVers(type, 'x').lien)).toEqual(
-      ['/famille/budget', '/famille/cloture', '/famille/objectifs', '/famille/projets/x', '/famille/votes', '/famille/taches', '/famille/mouvements']);
+      ['/famille/plafonds', '/famille/cloture', '/famille/objectifs', '/famille/projets/x', '/famille/votes', '/famille/taches', '/famille/mouvements']);
     expect(lienVers('jalon', 'j', 'p1').requete).toEqual({});
     expect(rubriqueDe('projets/:id').cle).toBe('projets');
     expect(rubriqueDe('inconnue').cle).toBe('foyer');

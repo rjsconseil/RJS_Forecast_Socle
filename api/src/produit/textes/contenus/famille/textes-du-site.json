@@ -1887,6 +1887,11 @@
       "texte": "Est-ce que chacun a mis sa part ?"
     },
     {
+      "cle": "libelle.famille.conseil.comptes.secret",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Les parents regardent les comptes, toi ton argent de poche."
+    },
+    {
       "cle": "libelle.famille.conseil.decisions",
       "famille": "Textes des écrans : Budget Famille",
       "texte": "Nos décisions"
@@ -2279,7 +2284,7 @@
     {
       "cle": "libelle.famille.conseil.vote.trop-cher",
       "famille": "Textes des écrans : Budget Famille",
-      "texte": "Dépasse ce qu’on avait prévu de {montant|montant}"
+      "texte": "{montant|montant} de plus que prévu"
     },
     {
       "cle": "libelle.famille.cycle.avancement",

@@ -22,7 +22,7 @@ Fichier généré par `npm run bible:chiffres -- --maj` : ne pas le modifier à 
 | Demandes BPM-Astra ou back-office | 16 | `api/src/produit/chub-catalogue.mjs` |
 | Interfaces enregistrées | 3 | `api/src/produit/chub-interfaces.mjs` |
 | Modules du serveur | 13 | `api/src/modules/index.mjs` |
-| Routes de l’API au contrat | 285 | `api/test/contrat/routes-api.json` |
+| Routes de l’API au contrat | 288 | `api/test/contrat/routes-api.json` |
 | Exports du grand noyau au contrat | 343 | `api/test/contrat/interface-site.json` |
 | Codes d’erreur | 39 | `api/src/moteur/m_erreurs.mjs` |
 | Métriques bpm.* | 38 | `api/src/modules/bpm/metrics.mjs` |

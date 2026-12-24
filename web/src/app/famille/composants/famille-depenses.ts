@@ -31,7 +31,7 @@ const AXES: { cle: AxeDesDepenses; label: string }[] = [
         <div class="fam-depenses">
           @for (p of parts(); track p.id) { <famille-depense-part [part]="p" [cycle]="lecture().synthese.cle" [ton]="ton(p, $index)" [ouvert]="replis().estOuvert(p.id)" (basculer)="replis().basculer(p.id)" /> }
         </div>
-      } @else if (lecture().perimetre.startsWith('sans:')) {
+      } @else if (lecture().perimetre !== 'tout') {
         <p class="fam-vide">{{ 'libelle.famille.recap.repartition-complete' | texte }}</p>
       } @else { <famille-vide icone="depense" titre="libelle.famille.vide.aucune-depense" texte="libelle.famille.recap.rien-depense" /> }
     </famille-section>
