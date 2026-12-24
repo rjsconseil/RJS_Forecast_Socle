@@ -38,13 +38,13 @@ Fichier généré par `npm run bible:chiffres -- --maj` : ne pas le modifier à 
 | Tables | 120 | base neuve |
 | Tables AA_MP_* de Mes projets | 18 | base neuve |
 | Collections enregistrées (M_tables) | 63 | base neuve |
-| Colonnes des tables et des vues | 1744 | `docs/FORECAST-CHAMPS.csv` |
+| Colonnes des tables et des vues | 1746 | `docs/FORECAST-CHAMPS.csv` |
 | Vues | 10 | base neuve |
 | Index | 278 | base neuve |
 | Fonctions et procédures stockées | 302 | base neuve |
 | Clés étrangères | 88 | base neuve |
 | dont composites et DEFERRABLE | 75 | base neuve |
-| Garanties CHECK | 183 | base neuve |
+| Garanties CHECK | 185 | base neuve |
 | Procédures de calcul (M_procedures) | 65 | base neuve |
 | dont procédures des cinq sections | 51 | base neuve |
 | dont procédures du financement (FN) | 4 | base neuve |
@@ -54,7 +54,7 @@ Fichier généré par `npm run bible:chiffres -- --maj` : ne pas le modifier à 
 | Formules (M_formules) | 171 | base neuve |
 | Réglages (M_reglages) | 670 | base neuve |
 | Lignes de listes (M_listes) | 135 | base neuve |
-| États (M_etats) | 149 | base neuve |
+| États (M_etats) | 173 | base neuve |
 | Transitions (M_transitions) | 80 | base neuve |
 | Diagnostics (M_diagnostics) | 111 | base neuve |
 | Modèles de traitement (M_traitements) | 26 | base neuve |

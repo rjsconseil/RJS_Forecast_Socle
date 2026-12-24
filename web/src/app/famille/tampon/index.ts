@@ -4,6 +4,7 @@ export * from './famille-foyer';
 export * from './famille-gestes';
 export * from './famille-jours';
 export * from './famille-plafonds';
+export * from './famille-portraits';
 export * from './famille-textes';
 export * from './famille-tuiles';
 export type * from './famille-modeles';

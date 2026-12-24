@@ -5,14 +5,16 @@ export type Jour = string;
 
 export interface ValeurDeListe { code: string; libelle: string }
 export interface Nomme { id: string; nom: string }
+/** Le visage d'un membre : sa couleur, et l'emblème qu'il a choisi. */
+export interface AvecVisage { couleur: string; embleme: string | null }
 
 export interface Foyer { id: string; revision: number; nom: string; devise: string; ancrage: number; demarrage: Jour; cle: string; argentDePoche: boolean }
 export interface Droits { configurer: boolean; gerer: boolean; voirBudget: boolean; contribuer: boolean }
-export interface Membre {
+export interface Membre extends AvecVisage {
   id: string; revision: number; nom: string; role: string; statut: string; contribue: boolean; vueBudget: string; poidsVote: number; moi: boolean;
   revenuMensuelCents: Centimes | null; contributionFixeCents: Centimes | null; argentDePocheCents: Centimes | null; codeInvitation: string | null;
 }
-export interface LectureFoyer { foyer: Foyer | null; moi: Membre | null; droits: Droits | null; membres: (Nomme & { role: string })[]; listes: Record<string, ValeurDeListe[]> }
+export interface LectureFoyer { foyer: Foyer | null; moi: Membre | null; droits: Droits | null; membres: (Nomme & AvecVisage & { role: string })[]; listes: Record<string, ValeurDeListe[]> }
 
 /** Un cycle. Hors budget complet, seuls ses dates et son solde prévu sont rendus. */
 export interface Cycle {

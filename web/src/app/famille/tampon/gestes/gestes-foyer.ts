@@ -4,8 +4,9 @@ import { FamilleFoyer } from '../famille-foyer';
 import type { Champ, Saisie } from '../famille-formulaire';
 import { FamilleGestes } from '../famille-gestes';
 import type { Cycle, Membre, PartMembre, Poste, Serie } from '../famille-modeles';
+import { signeDe } from '../famille-portraits';
 import { groupesAuChoix } from '../famille-textes';
-import { champ, depuisListe, depuisNoms, detacher, enSaisie, enTexte } from './champs';
+import { champ, depuisListe, depuisNoms, depuisVisages, detacher, enSaisie, enTexte } from './champs';
 
 /** Le foyer, ses membres, ses clés de partage, ses postes et ses échéances régulières. */
 @Injectable({ providedIn: 'root' })
@@ -14,7 +15,7 @@ export class GestesFoyer {
   private readonly foyer = inject(FamilleFoyer);
 
   private readonly nom = champ('nom', 'texte', 'libelle.site.calendar-settings-editor.nom', { requis: true });
-  private readonly membres = () => depuisNoms(this.foyer.membres());
+  private readonly membres = () => depuisVisages(this.foyer.membres());
   private readonly cles = (sauf: string[] = []) => () => depuisListe(this.foyer.liste('familleCle'), ['personnel', ...sauf]);
 
   configurerFoyer(): void {
@@ -32,12 +33,20 @@ export class GestesFoyer {
     });
   }
 
-  private profil(moi: boolean): Champ[] {
+  /** Ce que chacun choisit pour lui-même : sa couleur et son emblème, visibles à côté de son nom partout. */
+  private visage(): Champ[] {
+    return [
+      champ('couleur', 'choix', 'libelle.famille.libelle.famille.champ.couleur', { requis: true, choix: (s) => depuisListe(this.foyer.liste('familleCouleur')).map((c) => ({ ...c, couleur: c.valeur, signe: signeDe(String(s['embleme'] ?? ''), String(s['nom'] ?? '')) })) }),
+      champ('embleme', 'choix', 'libelle.famille.libelle.famille.champ.embleme', { vide: 'libelle.famille.libelle.famille.vide.son-initiale', choix: (s) => depuisListe(this.foyer.liste('familleEmbleme')).map((c) => ({ ...c, couleur: String(s['couleur'] ?? ''), signe: signeDe(c.valeur, c.libelle) })) }),
+    ];
+  }
+
+  private profil(moi: boolean, invitation = false): Champ[] {
     const complet = this.foyer.droits().configurer;
     const revenu = champ('revenuMensuel', 'montant', 'libelle.famille.champ.revenu-mensuel', { aide: 'libelle.famille.aide.revenu-mensuel' });
-    if (!complet) return moi ? [this.nom, revenu] : [];
+    if (!complet) return moi ? [this.nom, ...this.visage(), revenu] : [];
     return [
-      this.nom,
+      this.nom, ...(invitation ? [] : this.visage()),
       champ('role', 'choix', 'libelle.site.budget-test.role', { requis: true, choix: () => depuisListe(this.foyer.liste('familleRole')) }),
       champ('vueBudget', 'choix', 'libelle.famille.champ.vue-budget', { requis: true, aide: 'libelle.famille.aide.vue-budget', choix: () => depuisListe(this.foyer.liste('familleVueBudget')), visible: (s) => !['parent_pilote', 'co_pilote'].includes(String(s['role'])) }),
       champ('contribue', 'case', 'libelle.famille.champ.contribue'),
@@ -50,7 +59,7 @@ export class GestesFoyer {
 
   inviter(): void {
     this.gestes.ouvrir({
-      cle: 'inviter', titre: 'libelle.famille.geste.inviter-un-membre', demande: 'CHUB.FAMILLE.MEMBRES.INVITER', champs: this.profil(false), valider: 'libelle.famille.action.creer-l-invitation',
+      cle: 'inviter', titre: 'libelle.famille.geste.inviter-un-membre', demande: 'CHUB.FAMILLE.MEMBRES.INVITER', champs: this.profil(false, true), valider: 'libelle.famille.action.creer-l-invitation',
       message: 'libelle.famille.message.invitation-creee', valeurs: { role: 'membre_contributeur', vueBudget: 'synthese', poidsVote: '1' },
     });
   }
@@ -59,7 +68,7 @@ export class GestesFoyer {
     this.gestes.ouvrir({
       cle: 'membre', titre: 'libelle.famille.geste.modifier-un-membre', sujet: m.nom, demande: 'CHUB.FAMILLE.MEMBRES.MODIFIER', fixe: { id: m.id }, revision: m.revision, champs: this.profil(m.moi),
       valeurs: {
-        nom: m.nom, role: m.role, vueBudget: m.vueBudget, contribue: m.contribue, poidsVote: String(m.poidsVote),
+        nom: m.nom, couleur: m.couleur, embleme: enTexte(m.embleme), role: m.role, vueBudget: m.vueBudget, contribue: m.contribue, poidsVote: String(m.poidsVote),
         revenuMensuel: enSaisie(m.revenuMensuelCents), contributionFixe: enSaisie(m.contributionFixeCents), argentDePoche: enSaisie(m.argentDePocheCents),
       },
     });

@@ -3,10 +3,11 @@ import { texteDuSite } from '../../core/textes';
 import type { ChubContexte } from '../../chub/chub-client.service';
 import { creerRelaisAction, traduireErreurTampon } from '../../platform/tampon';
 import { FamilleAcces, type DemandeFamille, type Entree } from './famille-acces';
-import { composerEntree, erreursDeSaisie, saisieInitiale, type Effets, type Geste, type Saisie } from './famille-formulaire';
+import { composerEntree, erreursDeSaisie, saisieInitiale, type Champ, type Effets, type Geste, type Saisie } from './famille-formulaire';
 
 interface Envoi { demande: DemandeFamille; entree: Entree; revision?: number; contexte?: ChubContexte }
-export interface AnnonceFamille { texte: string; erreur: boolean }
+/** Le résultat affiché en bas de l'écran ; `annuler` propose de revenir en arrière. */
+export interface AnnonceFamille { texte: string; erreur: boolean; annuler?: () => void }
 
 const ATTENTE_APERCU_MS = 350;
 
@@ -55,12 +56,18 @@ export class FamilleGestes {
     this.preparerApercu();
   }
 
+  /** Vérifie ces champs de la fenêtre et montre ce qui manque ; `true` quand tout est rempli. */
+  controler(champs: readonly Champ[]): boolean {
+    const geste = this.ouvert();
+    const erreurs = geste ? erreursDeSaisie({ ...geste, champs }, this.saisie()) : {};
+    this.controle.set(Object.fromEntries(Object.entries(erreurs).map(([champ, cle]) => [champ, texteDuSite(cle)])));
+    return !Object.keys(erreurs).length;
+  }
+
   async valider(): Promise<void> {
     const geste = this.ouvert();
     if (!geste) return;
-    const erreurs = erreursDeSaisie(geste, this.saisie());
-    this.controle.set(Object.fromEntries(Object.entries(erreurs).map(([champ, cle]) => [champ, texteDuSite(cle)])));
-    if (Object.keys(erreurs).length) return;
+    if (!this.controler(geste.champs)) return;
     const resultat = await this.envoi.soumettre({ demande: geste.demande, entree: composerEntree(geste, this.saisie()), revision: geste.revision, contexte: geste.contexte });
     if (!resultat) return;
     this.fermer();
@@ -68,12 +75,15 @@ export class FamilleGestes {
     geste.apres?.(resultat);
   }
 
-  /** Un geste sans fenêtre : relance, tâche faite, vote, règlement annulé. Rend `false` si le serveur l'a refusé. */
-  async faire(demande: DemandeFamille, entree: Entree, revision?: number, message = 'libelle.famille.message.enregistre'): Promise<boolean> {
+  /**
+   * Un geste sans fenêtre : relance, tâche faite, vote, règlement annulé. Rend `false` si le serveur l'a refusé.
+   * Avec `annuler`, l'annonce propose de revenir en arrière ; il reçoit la réponse du geste (dont la nouvelle révision).
+   */
+  async faire(demande: DemandeFamille, entree: Entree, revision?: number, message = 'libelle.famille.message.enregistre', annuler?: (resultat: Entree) => void): Promise<boolean> {
     this.envoi.reinitialiser();
     const resultat = await this.envoi.soumettre({ demande, entree, revision });
     const refus = this.envoi.messageErreur();
-    this.annoncer(refus ?? texteDuSite(message), refus !== null);
+    this.annoncer(refus ?? texteDuSite(message), refus !== null, annuler && resultat ? () => annuler(resultat) : undefined);
     if (refus !== null) this.envoi.reinitialiser();
     return resultat !== null;
   }
@@ -87,7 +97,7 @@ export class FamilleGestes {
     }
   }
 
-  annoncer(texte: string, erreur = false): void { this.annonce.set({ texte, erreur }); }
+  annoncer(texte: string, erreur = false, annuler?: () => void): void { this.annonce.set({ texte, erreur, annuler }); }
 
   private vider(): void {
     if (this.minuterie) clearTimeout(this.minuterie);

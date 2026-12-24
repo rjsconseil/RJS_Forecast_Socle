@@ -6,7 +6,11 @@ import type { DemandeFamille, Entree } from './famille-acces';
 
 export type Valeur = string | boolean | string[];
 export type Saisie = Record<string, Valeur>;
-export interface ChoixDeChamp { valeur: string; libelle: string }
+/**
+ * Un choix possible. Avec un `signe`, la fenêtre montre des boutons dessinés : un visage quand il a une `couleur`, sinon un
+ * emblème. Avec une `aide`, chaque choix devient une tuile expliquée.
+ */
+export interface ChoixDeChamp { valeur: string; libelle: string; signe?: string; couleur?: string | null; aide?: string }
 export type TypeDeChamp = 'texte' | 'zone' | 'montant' | 'nombre' | 'date' | 'heure' | 'choix' | 'case' | 'plusieurs';
 
 export interface Champ {
@@ -31,6 +35,9 @@ export interface Champ {
 export interface LigneEffet { libelle: string; avantCents: number | null; apresCents: number | null; alerte?: boolean }
 export interface Effets { lignes: readonly LigneEffet[]; notes: readonly string[]; alertes: readonly string[] }
 
+/** Une ligne du résumé montré à côté de la saisie : ce qu'on est en train de décider, en mots. */
+export interface LigneDeResume { libelle: string; valeur: string; ton?: 'danger' | 'attente' | 'succes' }
+
 export interface Geste {
   cle: string;
   titre: string;
@@ -50,6 +57,10 @@ export interface Geste {
   danger?: boolean;
   /** La fenêtre ne fait que montrer un effet : rien ne s'envoie. */
   apercuSeul?: boolean;
+  /** Une étape à la fois, avec « Retour » et « Suivant » ; le bouton d'envoi arrive à la dernière. */
+  pas?: boolean;
+  /** Le résumé de la saisie, à droite, quand le geste n'a pas d'aperçu du serveur. Aucun calcul : on redit ce qui est saisi. */
+  resume?: (saisie: Saisie) => readonly LigneDeResume[];
   /** Dernière mise en forme avant l'envoi (listes, valeurs regroupées). */
   composer?: (entree: Entree, saisie: Saisie) => Entree;
   apercu?: { demande: DemandeFamille; fixe?: Entree; sans?: readonly string[]; projeter: (brut: never) => Effets };

@@ -4,6 +4,7 @@ import { publishObjectLabel } from '../../plan/plan-context';
 import { BpmPageContext } from '../../platform/page-context';
 import { FamilleColonneBloc } from '../cadre/famille-colonne';
 import { FamilleLecture } from '../composants/famille-lecture';
+import { FamillePriorite } from '../composants/famille-priorite';
 import { FamilleProjetEntete } from '../composants/famille-projet-entete';
 import { FamilleProjetFinances } from '../composants/famille-projet-finances';
 import { FamilleProjetProgramme } from '../composants/famille-projet-programme';
@@ -25,7 +26,7 @@ const ONGLETS = [
 @Component({
   selector: 'famille-projet-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TextePipe, FamilleColonneBloc, FamilleLecture, FamilleProjetEntete, FamilleProjetFinances, FamilleProjetProgramme, FamilleStatuts, FamilleSujet, FamilleTacheCarte, FamilleTacheRapide],
+  imports: [TextePipe, FamilleColonneBloc, FamilleLecture, FamillePriorite, FamilleProjetEntete, FamilleProjetFinances, FamilleProjetProgramme, FamilleStatuts, FamilleSujet, FamilleTacheCarte, FamilleTacheRapide],
   templateUrl: './famille-projet.page.html',
 })
 export class FamilleProjetPage {

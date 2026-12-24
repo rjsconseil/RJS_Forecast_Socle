@@ -5,8 +5,8 @@
     @if (peut) { <ng-template familleColonne="principale"><button type="button" class="btn btn-primary" (click)="gestes.creerJalon(d.projet.id, d.lots)">{{ 'libelle.famille.geste.ajouter-une-tache' | texte }}</button></ng-template> }
     @if (d.attendus.length || (droits().gerer && d.demandes.length)) {
       <ng-template familleColonne="priorite">
-        @for (s of d.attendus; track s.id) { <button type="button" class="fam-priorite" (click)="ouvrir('votes', s.id)"><b>{{ s.titre }}</b><small>{{ 'libelle.famille.cockpit.vote-attendu' | texte }}</small></button> }
-        @if (droits().gerer) { @for (x of d.demandes; track x.id) { <button type="button" class="fam-priorite" (click)="ouvrir('finances')"><b>{{ x.motif }}</b><small>{{ 'libelle.famille.projet.demande-de' | texte: { nom: x.demandeur ?? '' } }}</small></button> } }
+        @for (s of d.attendus; track s.id) { <famille-priorite ton="attente" [titre]="s.titre" [detail]="'libelle.famille.cockpit.vote-attendu' | texte" [action]="'libelle.famille.vote.voter' | texte" (agir)="ouvrir('votes', s.id)" /> }
+        @if (droits().gerer) { @for (x of d.demandes; track x.id) { <famille-priorite ton="attente" [titre]="x.motif" [detail]="'libelle.famille.projet.demande-de' | texte: { nom: x.demandeur ?? '' }" [action]="'libelle.famille.action.voir-la-demande' | texte" (agir)="ouvrir('finances')" /> } }
       </ng-template>
     }
     @if (peut || droits().gerer) {

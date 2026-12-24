@@ -38,7 +38,7 @@ export function createVues(socle, droits, acces) {
   function membreVu(m, moi) {
     const personnel = estParent(moi) || moi.id === m.id;
     return {
-      id: m.id, revision: m.revision, nom: m.nom, role: m.role, statut: m.statut, contribue: m.contribue, vueBudget: m.vueBudget, poidsVote: m.poidsVote, moi: moi.id === m.id,
+      id: m.id, revision: m.revision, nom: m.nom, role: m.role, statut: m.statut, contribue: m.contribue, vueBudget: m.vueBudget, poidsVote: m.poidsVote, moi: moi.id === m.id, couleur: m.couleur, embleme: m.embleme,
       revenuMensuelCents: personnel ? m.revenuMensuelCents : null, contributionFixeCents: personnel ? m.contributionFixeCents : null,
       argentDePocheCents: personnel ? m.argentDePocheCents : null, codeInvitation: estPilote(moi) ? m.codeInvitation : null,
     };
@@ -52,7 +52,7 @@ export function createVues(socle, droits, acces) {
     const f = droits.foyerDe(etat, ctx);
     return {
       foyer: { id: f.id, revision: f.revision, nom: f.nom, devise: f.devise, ancrage: f.ancrage, demarrage: f.demarrage, cle: f.cle, argentDePoche: f.argentDePoche },
-      moi: membreVu(membre, membre), droits: droitsDe(membre, droits.voitTout(membre)), membres: droits.membresDe(etat, ctx).filter(estActif).map((m) => ({ id: m.id, nom: m.nom, role: m.role })), listes: LISTES,
+      moi: membreVu(membre, membre), droits: droitsDe(membre, droits.voitTout(membre)), membres: droits.membresDe(etat, ctx).filter(estActif).map((m) => ({ id: m.id, nom: m.nom, role: m.role, couleur: m.couleur, embleme: m.embleme })), listes: LISTES,
     };
   }
 

@@ -137,6 +137,11 @@
       "texte": "Valider la décision"
     },
     {
+      "cle": "libelle.famille.action.voir-la-demande",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Voir la demande"
+    },
+    {
       "cle": "libelle.famille.action.voir-les-comptes",
       "famille": "Textes des écrans : Budget Famille",
       "texte": "Voir les comptes"
@@ -250,6 +255,11 @@
       "cle": "libelle.famille.aide.etiquettes",
       "famille": "Textes des écrans : Budget Famille",
       "texte": "Séparées par des virgules : petit-déjeuner, annulation gratuite…"
+    },
+    {
+      "cle": "libelle.famille.aide.expliquer",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Comment lire ce chiffre"
     },
     {
       "cle": "libelle.famille.aide.forcer",
@@ -540,6 +550,16 @@
       "cle": "libelle.famille.cadre.outils",
       "famille": "Textes des écrans : Budget Famille",
       "texte": "Outils de la page {page}"
+    },
+    {
+      "cle": "libelle.famille.cadre.page-apres",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Page d’après : {page}"
+    },
+    {
+      "cle": "libelle.famille.cadre.page-avant",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Page d’avant : {page}"
     },
     {
       "cle": "libelle.famille.cadre.pages",
@@ -1127,9 +1147,14 @@
       "texte": "Aucun avis en attente"
     },
     {
-      "cle": "libelle.famille.colonne.rien-ne-presse",
+      "cle": "libelle.famille.colonne.rien-de-presse",
       "famille": "Textes des écrans : Budget Famille",
-      "texte": "Rien ne presse : tout est à jour."
+      "texte": "Rien ne presse pour l’instant."
+    },
+    {
+      "cle": "libelle.famille.colonne.tout-est-a-jour",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Tout est à jour"
     },
     {
       "cle": "libelle.famille.compte.attendu",
@@ -1190,6 +1215,26 @@
       "cle": "libelle.famille.cycle.suivant",
       "famille": "Textes des écrans : Budget Famille",
       "texte": "Cycle suivant"
+    },
+    {
+      "cle": "libelle.famille.delai.demain",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "demain"
+    },
+    {
+      "cle": "libelle.famille.delai.il-y-a",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "il y a {nombre} {accord:nombre|jour|jours}"
+    },
+    {
+      "cle": "libelle.famille.delai.j-moins",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "J-{nombre}"
+    },
+    {
+      "cle": "libelle.famille.delai.retard",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "en retard de {nombre} {accord:nombre|jour|jours}"
     },
     {
       "cle": "libelle.famille.dialogue.choisir",
@@ -1710,6 +1755,31 @@
       "cle": "libelle.famille.groupe.sante",
       "famille": "Textes des écrans : Budget Famille",
       "texte": "Santé"
+    },
+    {
+      "cle": "libelle.famille.libelle.famille.champ.couleur",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Couleur"
+    },
+    {
+      "cle": "libelle.famille.libelle.famille.champ.embleme",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Emblème"
+    },
+    {
+      "cle": "libelle.famille.libelle.famille.dialogue.etapes",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Étapes"
+    },
+    {
+      "cle": "libelle.famille.libelle.famille.dialogue.resume",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "En résumé"
+    },
+    {
+      "cle": "libelle.famille.libelle.famille.vide.son-initiale",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Son initiale"
     },
     {
       "cle": "libelle.famille.marque",
@@ -2830,6 +2900,21 @@
       "cle": "libelle.famille.vide.tout-le-foyer",
       "famille": "Textes des écrans : Budget Famille",
       "texte": "Tout le foyer"
+    },
+    {
+      "cle": "libelle.famille.visages.et",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "et {noms}"
+    },
+    {
+      "cle": "libelle.famille.visages.tout-le-monde",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Tout le monde"
+    },
+    {
+      "cle": "libelle.famille.visages.voir-pour",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Voir pour"
     },
     {
       "cle": "libelle.famille.vote.aide",
