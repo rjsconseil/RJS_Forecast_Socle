@@ -1,10 +1,12 @@
 // Ce que chaque écran du foyer reçoit : les lignes de la base, avec les noms et selon les droits de la personne. Une dépense
 // privée n'est rendue qu'à son propriétaire ; le revenu déclaré, qu'aux parents et à l'intéressé.
 import { fail } from '../../moteur/m_erreurs.mjs';
+import { today } from '../../moteur/m_horloge.mjs';
 import { entierBorne } from '../../moteur/m_validation.mjs';
 import { ETATS, LISTES_ETATS, estDansGroupe, libellesDe } from '../../../../shared/produit/etats.mjs';
 import { listePartage } from '../../../../shared/produit/etats-partage.mjs';
 import { estActif, estParent, estPilote, estPresent } from './droits.mjs';
+import { axeDe, compter, createRegroupements, estFait, gardeLaVue, personneDe, vueDe } from './regroupements.mjs';
 
 /** Listes du budget partagé, sous le nom que le contrat de l'application leur donne. */
 const LISTES_DU_PARTAGE = Object.freeze({
@@ -23,6 +25,7 @@ const parDate = (champ) => (a, b) => String(a[champ] ?? '9999').localeCompare(St
 export function createVues(socle, droits, acces) {
   const { om } = socle;
   const nomDe = (etat, id) => (id ? acces.participant(etat, id)?.nom ?? null : null);
+  const regroupements = createRegroupements(acces, { membresDe: droits.membresDe, titreDe: (etat, id) => om.get(etat, 'projet', id)?.titre });
 
   /** Contexte de lecture : l'état, la personne et ce qu'elle a le droit de voir. */
   function ouvrir(ctx) {
@@ -99,18 +102,36 @@ export function createVues(socle, droits, acces) {
   /** Les échéances que la personne peut voir, éventuellement filtrées. */
   const echeances = (vue, garder = () => true) => acces.lignes(vue.etat, 'partageEcheances').filter((e) => visible(vue, e) && garder(e)).sort(parDate('datePrevue')).map((e) => echeanceVue(vue.etat, e));
 
+  /** Ce que garde chaque critère d'une liste. */
+  const CRITERES = Object.freeze({
+    etat: (e, v) => e.etat === v, nature: (e, v) => e.nature === v, posteId: (e, v) => e.posteId === v, membreId: (e, v) => personneDe(e) === v, projetId: (e, v) => e.projetId === v, lotId: (e, v) => e.lotId === v,
+    texte: (e, v) => e.libelle.toLocaleLowerCase('fr').includes(v.trim().toLocaleLowerCase('fr')),
+  });
+
+  /**
+   * Les mouvements d'un cycle. Les critères (`posteId`, `membreId`, `projetId`, `texte`…) choisissent les lignes ; `vue` en montre une
+   * sorte (`entrees`, `depenses`, `retards`, `a_payer`), avec le nombre de chacune ; `groupe` les réunit par jour, poste, personne
+   * ou projet, avec les sous-totaux de la base. Sans `groupe` ni cycle, un projet donne ses lignes de tous les cycles.
+   */
   function mouvements(ctx, query) {
     const vue = ouvrir(ctx);
-    const cycle = choisirCycle(vue.etat, query);
-    const criteres = [['etat', 'etat'], ['nature', 'nature'], ['posteId', 'posteId'], ['membreId', 'payeurId'], ['projetId', 'projetId'], ['lotId', 'lotId']].filter(([nom]) => query.get(nom));
-    const garder = (e) => criteres.every(([nom, champ]) => e[champ] === query.get(nom));
-    const recherche = (query.get('texte') ?? '').trim().toLocaleLowerCase('fr');
-    const lignes = echeances(vue, (e) => (query.get('projetId') && !query.get('cycle') ? true : e.cycle === cycle.cle) && garder(e) && (!recherche || e.libelle.toLocaleLowerCase('fr').includes(recherche)));
-    const ecartes = acces.mouvements(vue.etat, ctx)
+    const { etat, membre, tout } = vue;
+    const cycle = choisirCycle(etat, query);
+    const [nom, axe] = [vueDe(query.get('vue')), axeDe(query.get('groupe'))];
+    const criteres = Object.keys(CRITERES).filter((c) => query.get(c)?.trim()).map((c) => ({ nom: c, valeur: query.get(c) }));
+    const duCycle = echeances(vue, (e) => e.cycle === cycle.cle);
+    const choisies = (query.get('projetId') && !query.get('cycle') && !axe ? echeances(vue) : duCycle).filter((e) => criteres.every((c) => CRITERES[c.nom](e, c.valeur)));
+    const lignes = choisies.filter(gardeLaVue(nom));
+    const montrees = lignes.slice(0, entierBorne(query.get('taille'), 200, 1, 500));
+    const ecartes = acces.mouvements(etat, ctx)
       .filter((m) => m.statut === ETATS.partageStatutMouvement.ecarte && visible(vue, m) && cycle.debut <= m.datePrevue && m.datePrevue <= cycle.fin)
       .map((m) => ({ id: m.id, revision: m.revision, libelle: m.libelle, montantCents: m.montantCents, datePrevue: m.datePrevue, motif: m.motif }));
-    const taille = entierBorne(query.get('taille'), 200, 1, 500);
-    return { cycle: vue.tout ? cycle : resume(cycle), cycles: cyclesProposes(vue.etat), mouvements: lignes.slice(0, taille), total: lignes.length, ecartes, ...choix(ctx, vue) };
+    const { pocheCents, pocheDepenseCents, pocheResteCents } = acces.lignes(etat, 'partageMembres').find((l) => l.cycle === cycle.cle && l.membreId === membre.id) ?? {};
+    return {
+      cycle: tout ? cycle : resume(cycle), cycles: cyclesProposes(etat), mouvements: montrees, total: lignes.length, ecartes, ...choix(ctx, vue),
+      vue: nom, compteurs: compter(choisies), groupes: axe ? regroupements.grouper(vue, ctx, { cycle: cycle.cle, axe, lignes: montrees, criteres, jour: today() }) : [],
+      bilan: tout ? regroupements.mesure(etat, cycle.cle, 'cycle', null) : null, poche: pocheCents ? { pocheCents, pocheDepenseCents, pocheResteCents } : null, priorite: regroupements.priorite(vue, cycle.cle, duCycle, today()),
+    };
   }
 
   /** De quoi remplir les listes d'une saisie. */
@@ -118,7 +139,7 @@ export function createVues(socle, droits, acces) {
     const projets = om.by(etat, 'projet', 'userId', ctx.userId).filter((p) => !estDansGroupe('FB_projets', 'statut', p.statut, 'libere') && (parent || droits.participe(etat, membre, p.id)));
     return {
       postes: acces.postes(etat, ctx).filter((p) => !p.archive).sort((a, b) => a.ordre - b.ordre).map(({ id, nom, sens, groupe }) => ({ id, nom, sens, groupe })),
-      projets: projets.map((p) => ({ id: p.id, titre: p.titre, lots: om.by(etat, 'lot', 'projetId', p.id).filter((l) => !estDansGroupe('FB_lots', 'statut', l.statut, 'clos')).map((l) => ({ id: l.id, nom: l.nom })) })),
+      projets: projets.map((p) => ({ id: p.id, titre: p.titre, gabarit: p.gabarit, lots: om.by(etat, 'lot', 'projetId', p.id).filter((l) => !estDansGroupe('FB_lots', 'statut', l.statut, 'clos')).map((l) => ({ id: l.id, nom: l.nom })) })),
     };
   }
 
@@ -127,9 +148,13 @@ export function createVues(socle, droits, acces) {
     const [ligne] = echeances(vue, (e) => e.id === id);
     const mouvement = ligne?.mouvementId ? acces.mouvement(vue.etat, ligne.mouvementId) : null;
     if (!ligne) fail('NOT_FOUND', 'Ce mouvement n’existe pas ou plus.', { id });
+    const serie = ligne.serieId ? acces.series(vue.etat, ctx).find((s) => s.id === ligne.serieId) : null;
     return {
       mouvement: { ...ligne, regle: mouvement?.regle ?? null, note: mouvement?.note ?? '', dateImputation: mouvement?.dateImputation ?? null, auteur: nomDe(vue.etat, mouvement?.auteurId) },
       pieces: mouvement ? acces.pieces(vue.etat, mouvement.id).map((p) => ({ id: p.id, type: p.type, libelle: p.libelle, contenu: p.contenu, auteur: nomDe(vue.etat, p.auteurId), creeLe: p.createdAt })) : [],
+      // Le poste dans ce cycle, l'échéance régulière d'où il vient, et si son cycle peut encore changer.
+      poste: vue.tout && ligne.posteId ? { id: ligne.posteId, nom: ligne.posteNom, suivi: acces.ligne(vue.etat, 'famillePlafonds', `${ligne.cycle}|${ligne.posteId}`) } : null,
+      serie: serie ? { id: serie.id, cadence: serie.cadence, debut: serie.debut, fin: serie.fin, arreteeLe: serie.arreteeLe ?? null } : null, clos: acces.ligne(vue.etat, 'partageCycles', `${ligne.cycle}|tout`)?.clos ?? false,
     };
   }
 
@@ -147,13 +172,23 @@ export function createVues(socle, droits, acces) {
     const postes = acces.postes(etat, ctx).sort((a, b) => a.ordre - b.ordre).map((p) => ({
       id: p.id, revision: p.revision, nom: p.nom, sens: p.sens, groupe: p.groupe, standard: p.standard, archive: p.archive, regle: p.regle, plafondCents: tout ? p.plafondCents : null,
       niveau: chiffres.get(p.id)?.niveau ?? null, chiffres: tout ? chiffres.get(p.id) ?? null : null,
-      suivi: tout ? acces.ligne(etat, 'famillePlafonds', `${cycle.cle}|${p.id}`) ?? null : null,
+      suivi: tout ? acces.ligne(etat, 'famillePlafonds', `${cycle.cle}|${p.id}`) ?? null : null, payeurs: tout ? regroupements.payeursDe(etat, cycle.cle, p.id) : [],
     }));
-    const series = tout ? acces.series(etat, ctx).filter((s) => !s.arretee).sort(parDate('debut')).map((s) => ({
-      id: s.id, revision: s.revision, libelle: s.libelle, sens: s.sens, montantCents: s.montantCents, cadence: s.cadence, debut: s.debut, fin: s.fin, posteId: s.posteId,
+    const series = tout ? acces.series(etat, ctx).sort(parDate('debut')).map((s) => serieVue(etat, s)) : [];
+    return {
+      cycle: tout ? cycle : resume(cycle), cycles: cyclesProposes(etat), postes, sansPoste: tout ? chiffres.get(null) ?? null : null, series: series.filter((s) => !s.arreteeLe), detail: tout,
+      plafonds: tout ? acces.ligne(etat, 'famillePlafonds', cycle.cle) : null, seriesArretees: series.filter((s) => s.arreteeLe), regulier: tout ? acces.ligne(etat, 'familleRegulier', 'total') : null, comptes: comptesDesMembres(etat, cycle.cle, vue),
+    };
+  }
+
+  /** Une échéance régulière : ce qu'elle pèse par mois et sa prochaine date, tant qu'elle court. */
+  function serieVue(etat, s) {
+    const prochaine = acces.lignes(etat, 'partageEcheances').filter((e) => e.serieId === s.id && !estFait(e)).sort(parDate('datePrevue'))[0];
+    return {
+      id: s.id, revision: s.revision, libelle: s.libelle, sens: s.sens, montantCents: s.montantCents, cadence: s.cadence, debut: s.debut, fin: s.fin, posteId: s.posteId, arreteeLe: s.arreteeLe ?? null,
       poste: s.posteId ? acces.poste(etat, s.posteId).nom : null, payeurId: s.payeurId, payeur: nomDe(etat, s.payeurId), membreId: s.membreId, membre: nomDe(etat, s.membreId),
-    })) : [];
-    return { cycle: tout ? cycle : resume(cycle), cycles: cyclesProposes(etat), postes, sansPoste: tout ? chiffres.get(null) ?? null : null, series, detail: tout, plafonds: tout ? acces.ligne(etat, 'famillePlafonds', cycle.cle) : null };
+      moyenneCents: acces.ligne(etat, 'familleRegulier', s.id)?.moyenneCents ?? null, prochaine: prochaine?.datePrevue ?? null,
+    };
   }
 
   /** Pourquoi un poste en est là : son plafond, le cycle d'avant, et ses mouvements du plus lourd au plus léger. */
@@ -163,8 +198,8 @@ export function createVues(socle, droits, acces) {
     const poste = acces.posteExige(vue.etat, ctx, posteId);
     const cycle = choisirCycle(vue.etat, query);
     const lignes = echeances(vue, (e) => e.cycle === cycle.cle && e.posteId === posteId && estDansGroupe('MQ_operations', 'fundingSource', e.source, 'cycle')).sort((a, b) => b.montantCents - a.montantCents);
-    return { cycle, poste: { id: poste.id, nom: poste.nom, plafondCents: poste.plafondCents }, chiffres: acces.ligne(vue.etat, 'partagePostes', `${cycle.cle}|${posteId}`), causes: lignes };
+    return { cycle, poste: { id: poste.id, nom: poste.nom, plafondCents: poste.plafondCents }, chiffres: acces.ligne(vue.etat, 'partagePostes', `${cycle.cle}|${posteId}`), causes: lignes, suivi: acces.ligne(vue.etat, 'famillePlafonds', `${cycle.cle}|${posteId}`), payeurs: regroupements.payeursDe(vue.etat, cycle.cle, posteId) };
   }
 
-  return { ouvrir, foyer, membres, mouvements, fiche, budget, expliquer, echeances, choix, resume, choisirCycle, cyclesProposes, comptesDesMembres, equilibre, postesDuCycle, nomDe, lier, parDate };
+  return { ouvrir, foyer, membres, mouvements, fiche, budget, expliquer, echeances, choix, resume, choisirCycle, cyclesProposes, comptesDesMembres, equilibre, postesDuCycle, repartir: regroupements.repartir, nomDe, lier, parDate };
 }

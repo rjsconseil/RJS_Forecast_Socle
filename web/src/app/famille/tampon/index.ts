@@ -3,6 +3,7 @@ export * from './famille-accueil';
 export * from './famille-etapes';
 export * from './famille-foyer';
 export * from './famille-gestes';
+export * from './famille-images';
 export * from './famille-jours';
 export * from './famille-plafonds';
 export * from './famille-portraits';

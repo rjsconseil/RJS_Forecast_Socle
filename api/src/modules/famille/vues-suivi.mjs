@@ -5,7 +5,7 @@ import { today } from '../../moteur/m_horloge.mjs';
 import { date } from '../../moteur/m_validation.mjs';
 import { LISTES_ETATS, estDansGroupe } from '../../../../shared/produit/etats.mjs';
 
-const RECAPITULATIF = ['partageCycles', 'partagePostes', 'partageMembres', 'partageEquilibre', 'familleProjets', 'famillePatrimoine', 'partageObjectifs', 'familleAlertes', 'partageEcheances', 'familleSujets'];
+const RECAPITULATIF = ['partageCycles', 'partagePostes', 'partageMembres', 'partageEquilibre', 'familleProjets', 'famillePatrimoine', 'partageObjectifs', 'familleAlertes', 'partageEcheances', 'familleSujets', 'familleRegroupements'];
 
 /** Dans un même jour : la fin du cycle, les étapes des projets, l'argent, les objectifs, puis les votes. */
 const ORDRE_DU_JOUR = Object.freeze({ fin_cycle: 0, objectif: 3, vote: 4 });
@@ -62,7 +62,7 @@ export function createVuesSuivi(socle, { acces, vues, projets, epargne }) {
       })),
       patrimoine: l.famillePatrimoine.find((p) => p.id === base.cle) ?? null,
       objectifs: l.partageObjectifs.map((o) => ({ ...o, nom: epargne.objectif(etat, o.id)?.nom ?? null, cibleCents: epargne.objectif(etat, o.id)?.cibleCents ?? null, echeance: epargne.objectif(etat, o.id)?.echeance ?? null })),
-      alertes: [...l.familleAlertes].sort((a, b) => a.priorite - b.priorite || parDate('date')(a, b)), mouvements: [...faits].sort(parDate('datePrevue')).map(nommer),
+      alertes: [...l.familleAlertes].sort((a, b) => a.priorite - b.priorite || parDate('date')(a, b)), mouvements: [...faits].sort(parDate('datePrevue')).map(nommer), repartitions: vues.repartir(etat, l.familleRegroupements, base.cle, perimetre),
     };
   }
 

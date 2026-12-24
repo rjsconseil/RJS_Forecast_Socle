@@ -2,55 +2,52 @@
   <famille-lecture [vue]="relais.vue()" (reprendre)="relais.rafraichir()" />
   @if (relais.vue().donnees; as d) {
     <ng-template familleColonne="cycle"><famille-cycles [cycles]="d.cycles" [actuel]="d.cycle.cle" /></ng-template>
+    @if (action(); as a) { <ng-template familleColonne="principale"><button type="button" class="btn btn-secondary" (click)="a.agir()">{{ a.texte }}</button></ng-template> }
+    <ng-template familleColonne="etat"><span><b>{{ d.compteurs.tous }}</b> {{ 'libelle.famille.mouvement.mot' | texte: { nombre: d.compteurs.tous } }}</span>@if (d.compteurs.aPayer) { <span>·</span><span><b>{{ d.compteurs.aPayer }}</b> {{ 'libelle.famille.mouvement.encore-a-payer' | texte }}</span> }</ng-template>
+    <ng-template familleColonne="priorite">@for (p of priorites(); track p.titre) { <famille-priorite [ton]="p.ton" [titre]="p.titre" [detail]="p.detail" [action]="p.action" (agir)="p.agir?.()" /> }</ng-template>
     <ng-template familleColonne="affiner">
-        <label>{{ 'libelle.commun.rechercher' | texte }}<input type="search" name="texte" [value]="ctx.query().get('texte') ?? ''" (change)="filtrer('texte', $any($event.target).value)" /></label>
-        <label>{{ 'libelle.commun.etat' | texte }}<select name="etat" (change)="filtrer('etat', $any($event.target).value)"><option value="">{{ 'libelle.famille.filtre.tous' | texte }}</option>@for (e of etats; track e) { <option [value]="e" [selected]="ctx.query().get('etat') === e">{{ e | familleTexte: 'etat' }}</option> }</select></label>
-        <label>{{ 'libelle.site.project-detail.nature' | texte }}<select name="nature" (change)="filtrer('nature', $any($event.target).value)"><option value="">{{ 'libelle.quotidien.gestion.toutes' | texte }}</option>@for (n of foyer.liste('familleNature'); track n.code) { <option [value]="n.code" [selected]="ctx.query().get('nature') === n.code">{{ n.libelle }}</option> }</select></label>
-        <label>{{ 'libelle.famille.champ.poste' | texte }}<select name="posteId" (change)="filtrer('posteId', $any($event.target).value)"><option value="">{{ 'libelle.famille.filtre.tous' | texte }}</option>@for (p of d.postes; track p.id) { <option [value]="p.id" [selected]="ctx.query().get('posteId') === p.id">{{ p.nom }}</option> }</select></label>
-        <label>{{ 'libelle.famille.filtre.membre' | texte }}<select name="membreId" (change)="filtrer('membreId', $any($event.target).value)"><option value="">{{ 'libelle.famille.filtre.tous' | texte }}</option>@for (m of foyer.membres(); track m.id) { <option [value]="m.id" [selected]="ctx.query().get('membreId') === m.id">{{ m.nom }}</option> }</select></label>
-        <label>{{ 'libelle.commun.projet' | texte }}<select name="projetId" (change)="filtrer('projetId', $any($event.target).value)"><option value="">{{ 'libelle.famille.filtre.tous' | texte }}</option>@for (p of d.projets; track p.id) { <option [value]="p.id" [selected]="ctx.query().get('projetId') === p.id">{{ p.titre }}</option> }</select></label>
-        @if (filtre()) { <button type="button" class="fam-lien" (click)="effacer()">{{ 'libelle.commun.effacer-les-filtres' | texte }}</button> }
+      <label>{{ 'libelle.commun.rechercher' | texte }}<input type="search" name="texte" [value]="ctx.query().get('texte') ?? ''" (change)="choisir('texte', $any($event.target).value)" /></label>
+      @if (foyer.droits().voirBudget) { <div class="fam-affiner-personnes"><span aria-hidden="true">{{ 'libelle.famille.visages.voir-pour' | texte }}</span><famille-voir-pour [choisi]="ctx.query().get('membreId')" (choisir)="choisir('membreId', $event)" /></div> }
+      <label>{{ 'libelle.famille.champ.poste' | texte }}<select name="posteId" (change)="choisir('posteId', $any($event.target).value)"><option value="">{{ 'libelle.famille.filtre.tous' | texte }}</option>@for (p of d.postes; track p.id) { <option [value]="p.id" [selected]="ctx.query().get('posteId') === p.id">{{ p.nom }}</option> }</select></label>
+      <label>{{ 'libelle.commun.projet' | texte }}<select name="projetId" (change)="choisir('projetId', $any($event.target).value)"><option value="">{{ 'libelle.famille.filtre.tous' | texte }}</option>@for (p of d.projets; track p.id) { <option [value]="p.id" [selected]="ctx.query().get('projetId') === p.id">{{ p.titre }}</option> }</select></label>
+      @if (cherche()) { <button type="button" class="btn btn-secondary" (click)="effacer()">{{ 'libelle.commun.effacer-les-filtres' | texte }}</button> }
     </ng-template>
-    @if (d.cycle.revenusAttendusCents !== undefined) { <rjs-metric-tiles class="fam-tuiles" [label]="'libelle.famille.budget.chiffres' | texte" [tiles]="tuiles(d.cycle)" /> }
-    <section class="astra-card" [attr.aria-label]="'libelle.quotidien.apercu.mouvements' | texte">
-      <p class="fam-note">{{ 'libelle.famille.mouvement.nombre' | texte: { nombre: d.total } }}</p>
-      <famille-mouvements [mouvements]="d.mouvements" [gestes]="!d.cycle.clos" />
-      @if (d.ecartes.length) {
-        <details class="fam-repli"><summary>{{ 'libelle.famille.mouvement.ecartes' | texte: { nombre: d.ecartes.length } }}</summary>
-          <ul class="fam-series">@for (e of d.ecartes; track e.id) { <li><div><b>{{ e.libelle }}</b><small>{{ e.datePrevue | shortDate }}@if (e.motif) { · {{ e.motif }} }</small></div><strong>{{ e.montantCents | cents }}</strong>@if (foyer.droits().gerer) { <button type="button" class="fam-lien" (click)="gestes.retablir(e)">{{ 'libelle.budget.operation.retablir' | texte }}</button> }</li> }</ul></details>
-      }
+
+    <section class="astra-card fam-synthese" [attr.aria-label]="'libelle.famille.budget.chiffres' | texte">
+      @if (tuiles().length) { <rjs-metric-tiles [label]="'libelle.famille.budget.chiffres' | texte" [tiles]="tuiles()" /> }
+      <div class="fam-puces" role="group" [attr.aria-label]="'libelle.famille.filtre.montrer' | texte">
+        @for (v of vues; track v.cle) { <button type="button" class="fam-puce" [attr.aria-pressed]="d.vue === v.cle" (click)="choisir('vue', v.cle === 'tous' ? null : v.cle)">{{ v.label | texte }} <small>{{ d.compteurs[v.nombre] }}</small></button> }
+      </div>
     </section>
 
-    @if (fiche.vue().donnees; as f) {
-      @let m = f.mouvement;
-      <rjs-modal [open]="true" [headed]="true" [title]="m.libelle" (closed)="fermer()">
-        <div class="fam-page fam-fenetre">
-          <dl class="fam-paires">
-            <div><dt>{{ 'libelle.commun.montant' | texte }}</dt><dd>{{ m.montantCents | cents }}</dd></div>
-            <div><dt>{{ 'libelle.commun.etat' | texte }}</dt><dd>{{ (m.retard ? 'retard' : m.etat) | familleTexte: 'etat' }}</dd></div>
-            <div><dt>{{ 'libelle.site.project-detail.nature' | texte }}</dt><dd>{{ m.nature | familleCode: 'familleNature' }}</dd></div>
-            <div><dt>{{ 'libelle.commun.date-prevue' | texte }}</dt><dd>{{ m.datePrevue | shortDate }}</dd></div>
-            @if (m.datePaiement) { <div><dt>{{ 'libelle.famille.champ.date-paiement' | texte }}</dt><dd>{{ m.datePaiement | shortDate }}</dd></div> }
-            @if (m.dateImputation) { <div><dt>{{ 'libelle.famille.champ.date-imputation' | texte }}</dt><dd>{{ m.dateImputation | shortDate }}</dd></div> }
-            <div><dt>{{ 'libelle.famille.champ.payeur' | texte }}</dt><dd>{{ m.payeur ?? ('libelle.famille.vide.pot-commun' | texte) }}</dd></div>
-            @if (m.posteNom) { <div><dt>{{ 'libelle.famille.champ.poste' | texte }}</dt><dd>{{ m.posteNom }}</dd></div> }
-            @if (m.regle) { <div><dt>{{ 'libelle.famille.champ.regle' | texte }}</dt><dd>{{ m.regle | familleCode: 'familleCle' }}</dd></div> }
-            @if (m.projetTitre) { <div><dt>{{ 'libelle.commun.projet' | texte }}</dt><dd>{{ m.projetTitre }}@if (m.lotNom) { · {{ m.lotNom }} }</dd></div><div><dt>{{ 'libelle.famille.champ.source' | texte }}</dt><dd>{{ m.source | familleCode: 'familleSource' }}</dd></div> }
-          </dl>
-          @if (m.note) { <p>{{ m.note }}</p> }
-          @if (f.pieces.length) {
-            <h3>{{ 'libelle.famille.mouvement.pieces' | texte }}</h3>
-            <ul class="fam-pieces">@for (p of f.pieces; track p.id) { <li>@if (p.type === 'lien') { <a [href]="p.contenu" target="_blank" rel="noopener noreferrer">{{ p.libelle }}</a> } @else { <b>{{ p.libelle }}</b><p>{{ p.contenu }}</p> }<small>{{ p.auteur }} · {{ quand(p.creeLe) }}</small></li> }</ul>
-          }
-          @if (foyer.droits().gerer || m.prive) {
-            <div class="fam-geste-actions">
-              <button type="button" class="btn btn-secondary" (click)="gestes.modifier(f, d)">{{ 'libelle.commun.modifier' | texte }}</button>
-              @if (m.mouvementId) { <button type="button" class="btn btn-secondary" (click)="gestes.joindre(m.id)">{{ 'libelle.famille.geste.joindre' | texte }}</button> }
-              @if (m.etat !== 'regle') { <button type="button" class="btn btn-secondary" (click)="gestes.ecarter(m)">{{ 'libelle.famille.action.ecarter' | texte }}</button> }
-            </div>
-          }
+    <famille-section [titre]="titre()" icone="mouvements" [nombre]="d.total">
+      <div actions>
+        <div class="astra-due-filters" role="group" [attr.aria-label]="'libelle.famille.filtre.regrouper' | texte">@for (a of axes; track a.cle) { <button type="button" [attr.aria-pressed]="choix().groupe === a.cle" (click)="choisir('groupe', a.cle)">{{ a.label | texte }}</button> }</div>
+        @if (choix().groupe !== 'date' && d.groupes.length > 1) { <famille-replis [replis]="replis" [cles]="cles()" /> }
+      </div>
+      @if (filtres().length) {
+        <div class="fam-puces fam-filtres">
+          @for (f of filtres(); track f.cle) { <button type="button" class="fam-puce" aria-pressed="true" [attr.aria-label]="'libelle.famille.filtre.enlever' | texte: { nom: f.nom }" (click)="choisir(f.cle, null)">{{ f.nom }}<small aria-hidden="true">×</small></button> }
+          <button type="button" class="fam-lien" (click)="effacer()">{{ 'libelle.commun.effacer-les-filtres' | texte }}</button>
         </div>
-      </rjs-modal>
+      }
+      @if (d.groupes.length) {
+        <famille-registre [groupes]="d.groupes" [postes]="d.postes" [projets]="d.projets" [vue]="d.vue" [gestes]="!d.cycle.clos" [replis]="replis" (expliquer)="expliquer($event)" />
+      } @else if (cherche()) {
+        <famille-vide icone="recherche" titre="libelle.famille.vide.rien-ne-correspond" texte="libelle.famille.vide.rien-ne-correspond-aide"><button type="button" class="btn btn-secondary" (click)="effacer()">{{ 'libelle.commun.effacer-les-filtres' | texte }}</button></famille-vide>
+      } @else {
+        <famille-vide icone="mouvements" titre="libelle.famille.vide.cycle-sans-mouvement" texte="libelle.famille.vide.cycle-sans-mouvement-aide">
+          @if (foyer.droits().gerer && !d.cycle.clos) { <button type="button" class="btn btn-primary" (click)="gestes.saisir()">{{ 'libelle.quotidien.gestion.saisir-un-mouvement' | texte }}</button> }
+        </famille-vide>
+      }
+    </famille-section>
+
+    @if (d.ecartes.length) {
+      <famille-section [intitule]="'libelle.famille.mouvement.ecartes' | texte: { nombre: d.ecartes.length }" icone="historique" [repliable]="true" [ouverte]="ecartes.estOuvert('ecartes')" (basculer)="ecartes.basculer('ecartes')" [note]="'libelle.famille.mouvement.ecartes-aide' | texte">
+        <ul class="fam-ecartes">@for (e of d.ecartes; track e.id) { <li><div><b>{{ e.libelle }}</b><small>{{ e.datePrevue | shortDate }}@if (e.motif) { · {{ e.motif }} }</small></div><strong>{{ e.montantCents | cents }}</strong>@if (foyer.droits().gerer && !d.cycle.clos) { <button type="button" class="fam-lien" (click)="gestes.retablir(e)">{{ 'libelle.budget.operation.retablir' | texte }}</button> }</li> }</ul>
+      </famille-section>
     }
+    <famille-fiche />
+    <famille-explication />
   }
 </div>
