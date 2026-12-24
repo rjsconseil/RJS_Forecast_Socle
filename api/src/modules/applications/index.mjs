@@ -5,6 +5,8 @@
 // (projet, tâche) sont contrôlés à l'écriture. Une collection de catalogue est commune à tous (partition système),
 // remplie depuis la déclaration, et se lit seulement. Les règles d'instanciation créent les lignes d'un projet.
 import { fail } from '../../moteur/m_erreurs.mjs';
+// Les calculs du produit se déclarent avant ceux des applications autonomes : l'ordre de Réglages › Calculs de base en dépend.
+import '../../produit/calculs/index.mjs';
 import { COMMON_FIELDS, normalizeApplication, readApplicationData, TYPES_DE_PARAMETRE } from '../../moteur/m_services/m_applications.mjs';
 import { calcul } from '../../moteur/m_reglages/m_calculs.mjs';
 import { listeSysteme } from '../../moteur/m_reglages/m_listes_systeme.mjs';

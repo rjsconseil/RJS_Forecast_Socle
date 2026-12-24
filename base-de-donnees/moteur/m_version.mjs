@@ -4,31 +4,34 @@ import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { FICHES, fichiersDInstallation } from '../../shared/moteur/m_inscriptions.mjs';
 
 export const CLE_VERSION = '@installation';
 const RACINE = fileURLToPath(new URL('..', import.meta.url));
 const DOSSIERS = ['moteur', 'objets', 'schema', 'installation'];
 const FICHIERS_PARTAGES = [
+  '../shared/sections.json',
   '../shared/moteur/m_etats.mjs',
   '../shared/moteur/m_diagnostics.mjs',
   '../shared/moteur/m_listes.mjs',
   '../shared/produit/etats.mjs',
+  '../shared/produit/etats-partage.mjs',
   '../shared/produit/diagnostics.mjs',
   '../shared/produit/listes.mjs',
   '../api/src/produit/champs.mjs',
   '../api/src/produit/calculs/budget.mjs',
   '../api/src/produit/calculs/cycle.mjs',
   '../api/src/produit/calculs/financement.mjs',
+  '../api/src/produit/calculs/partage.mjs',
   '../api/src/produit/calculs/patrimoine.mjs',
   '../api/src/produit/calculs/projets.mjs',
-  '../api/src/modules/bpm/metrics.mjs',
-  '../api/src/modules/bpm/services.mjs',
-  '../api/src/modules/famille/services.mjs',
   '../api/src/modules/financement/parametres.mjs',
   '../api/src/moteur/m_reglages/m_seuils.mjs',
   '../api/src/moteur/m_reglages/m_formats.mjs',
   '../api/src/moteur/m_reglages/m_apparence.mjs',
   '../api/src/moteur/m_reglages/m_vocabulaire.mjs',
+  // Ce dont la base dépend dans chaque application inscrite : dit par sa fiche.
+  ...FICHES.flatMap((f) => fichiersDInstallation(f).map((chemin) => `../${chemin}`)),
 ];
 
 function fichiers(dossier) {
@@ -46,10 +49,10 @@ let memo = null;
 export function versionInstallation() {
   if (memo) return memo;
   const hash = createHash('sha256');
-  const liste = [
+  const liste = [...new Set([
     ...DOSSIERS.flatMap((d) => fichiers(join(RACINE, d))).map((f) => relative(RACINE, f).split('\\').join('/')),
-    ...FICHIERS_PARTAGES.filter((f) => existsSync(join(RACINE, f))),
-  ].sort();
+    ...FICHIERS_PARTAGES.filter((f) => existsSync(join(RACINE, f))).map((f) => relative(RACINE, join(RACINE, f)).split('\\').join('/')),
+  ])].sort();
   for (const f of liste) hash.update(f).update('\0').update(readFileSync(join(RACINE, f))).update('\0');
   memo = hash.digest('hex');
   return memo;

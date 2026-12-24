@@ -73,7 +73,7 @@
     "contrat": "node scripts/contrat-socle.mjs",
     "bible:chiffres": "node scripts/chiffres-bible.mjs",
     "mode": "node scripts/mode-pr.mjs",
-    "fixtures:web": "node api/scripts/web-fixtures.mjs && node api/scripts/web-fixtures-famille.mjs",
+    "fixtures:web": "node api/scripts/web-fixtures.mjs && node api/scripts/web-fixtures-applications.mjs",
     "seeds:check": "node scripts/seeds-check.mjs",
     "deploy:check": "node scripts/deploy-check.mjs",
     "livrer:certifier": "node scripts/livraison/certifier.mjs",

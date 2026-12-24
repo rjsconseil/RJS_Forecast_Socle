@@ -11,11 +11,13 @@ import { join } from 'node:path';
 import { apiWriteContracts } from './ecritures-contrat.mjs';
 import { CHUB_CATALOGUE } from '../src/produit/chub-catalogue.mjs';
 import { occurrenceKey } from '../src/modules/budget/recurrence.mjs';
-import { scenarioFamille } from './champs-chub-famille.mjs';
+import { FICHES, chargerPiece } from '../../shared/moteur/m_inscriptions.mjs';
 import { createChubClient } from '../src/moteur/m_services/m_chub_client.mjs';
 
 /** Jour du scénario : fixe, pour que la photo ne dépende pas du jour où elle est prise. */
 const JOUR = '2026-12-10';
+/** Les applications qui apportent leur propre scénario (`essais.champs` de leur fiche d'inscription). */
+const AVEC_SCENARIO = FICHES.filter((f) => f.essais.champs);
 const NUIT_D_EXEMPLE = {
   le: '2026-12-10T02:30:00.000Z', dureeMs: 4100, etat: 'anomalies', sauvegarde: { fichier: 'base-nuit-20261210_023000.dump', octets: 1432749 },
   restauration: { reussie: true, tables: 156 }, rotation: { gardees: 30, retirees: 1 }, preparation: { profils: 4 },
@@ -318,14 +320,14 @@ async function suiteDuScenario({ socle, base, cookie, userId, memberId, projectI
 
   await applicationAutonome({ appeler, requestKey, projectId, aaApp });
 
-  // Budget Famille : le foyer du compte principal, rejoint par le second.
+  // Le scénario de chaque application inscrite : le compte principal, et un second qui peut le rejoindre.
   const { cookie: cookieInvite } = await call(base, 'POST', '/api/auth/login', { email: 'membre@example.test', password: 'PasswordMembre123!' });
   const parler = (qui) => async (methode, adresse, corps) => {
     const r = await call(base, methode, adresse, corps, qui);
     if (r.status >= 400) throw new Error(`Photo des champs CHUB : ${methode} ${adresse} en échec (HTTP ${r.status}) : ${JSON.stringify(r.body)}`);
     return r.body;
   };
-  await scenarioFamille({ parler, cookie, cookieInvite, requestKey });
+  for (const fiche of AVEC_SCENARIO) await (await chargerPiece(fiche.essais.champs))({ parler, cookie, cookieInvite, requestKey });
   await lectures();
 }
 
@@ -368,7 +370,7 @@ async function lireTout({ appeler, base, cookie, etat, noter, userId, projectId,
     '/api/bpm/bilans/:periodKey': [`/api/bpm/bilans/${bilan}`],
     '/api/bpm/projects/:id': [`/api/bpm/projects/${racine}`],
     '/api/users': ['', '?limit=10&offset=0'],
-    '/api/admin/modules/:moduleId': ['/api/admin/modules/financement', '/api/admin/modules/famille'],
+    '/api/admin/modules/:moduleId': ['financement', ...AVEC_SCENARIO.map((f) => f.id)].map((id) => `/api/admin/modules/${id}`),
     '/api/admin/parameters/:key': ['/api/admin/parameters/bpm.verrouCycleSuivant'],
     '/api/admin/reglages/journal': ['?limit=20&offset=0'],
     '/api/reglages/bootstrap': ['', '?interface=famille'],
@@ -391,7 +393,7 @@ async function lireTout({ appeler, base, cookie, etat, noter, userId, projectId,
     '/api/aa/:app/:collection/:id': [`/api/aa/${aaApp}/refThemes/${aa.id}`],
   };
   for (const e of CHUB_CATALOGUE) {
-    if (e.methode !== 'GET' || e.transport === 'flux' || e.acteur === 'famille') continue; // Budget Famille a son propre scénario
+    if (e.methode !== 'GET' || e.transport === 'flux' || AVEC_SCENARIO.some((f) => f.id === e.acteur)) continue; // ces applications ont leur propre scénario
     for (const variante of avecFiltres[e.route] ?? ['']) await appeler('GET', variante.startsWith('/') ? variante : e.route + variante);
   }
 

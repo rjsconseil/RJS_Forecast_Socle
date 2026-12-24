@@ -284,10 +284,10 @@ SELECT id, code, libelle, role, actif, parametres, "updatedAt" FROM "M_interface
 SELECT * FROM "M_FUNC_interface_active"();
 ```
 
-### Procédure pour ajouter une future interface (`id = 3`)
-1. Créer l'`ApplicationDeclaration` Angular avec `role: 'specifique'`, son `resolveTarget` (les 19 `SEMANTIC_PAGES` + fiches) et son fork de textes RJSF TM ; l'inscrire dans `web/src/app/platform/applications.ts`.
-2. Ajouter `{ id: 3, code: '...', libelle: '...', role: 'specifique', basePath: '/...', description: '...', actif: false, parametres: {} }` dans `api/src/produit/chub-interfaces.mjs`.
-3. Déployer (`m_installer.mjs` insère `id = 3` dans `M_interfaces` sans toucher à la ligne active existante) puis activer par `CALL "M_PROC_activer_interface"(3)` ou en Administration.
+### Procédure pour ajouter une interface
+1. Créer l'`ApplicationDeclaration` Angular avec `role: 'specifique'`, son `resolveTarget` (les 19 `SEMANTIC_PAGES` + fiches) et son fork de textes RJSF TM.
+2. La décrire dans la rubrique `interfaces` de la fiche de son application, `shared/applications/<app>.json`, sous un numéro jamais utilisé, puis lancer `npm run chub:contrats` ([mode d'emploi](../APPLICATIONS.md)).
+3. Mettre la base à jour (`m_installer.mjs` insère la ligne dans `M_interfaces` sans toucher à la ligne active existante), puis activer par `CALL "M_PROC_activer_interface"(<numéro>)` ou en Administration.
 
 ---
 

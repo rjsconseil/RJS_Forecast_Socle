@@ -18,6 +18,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
+import { FICHES } from '../shared/moteur/m_inscriptions.mjs';
 
 const RACINE = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SOURCES = path.join(RACINE, 'api/src');
@@ -34,9 +35,9 @@ export const FAMILLES = [
   // Le calendrier est un module d'affichage des flux (Roosevelt, 18/12) : hors du programme, compté à part.
   ['affichage', /^modules\/calendar\//],
   ['patrimoine', /^modules\/patrimoine\//],
-  ['famille', /^modules\/famille\//],
   ['noyau', /^modules\/core\//],
-  ['bpm', /^modules\/bpm\//],
+  // Chaque application inscrite est sa propre famille, suivie d'office (plafond 0 si le fichier des plafonds n'en dit rien).
+  ...FICHES.map((f) => [f.id, new RegExp(`^modules/${f.id}/`)]),
   ['reglages', /^socle\/calc\//],
   ['technique', /./],
 ];
@@ -161,7 +162,7 @@ export function scan() {
 }
 
 const plafonds = () => (fs.existsSync(CEILING_PATH) ? JSON.parse(fs.readFileSync(CEILING_PATH, 'utf8')) : {});
-export const METIER = ['budget', 'financement', 'cycle', 'patrimoine', 'noyau', 'bpm', 'reglages'];
+export const METIER = ['budget', 'financement', 'cycle', 'patrimoine', 'noyau', ...FICHES.map((f) => f.id), 'reglages'];
 
 export function verify(rapport = scan()) {
   const max = plafonds();

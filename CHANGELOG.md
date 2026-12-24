@@ -11,6 +11,14 @@ Les PR du socle, de la plus récente à la plus ancienne. La référence de l'ar
 - Connexion exigée : si ta session expire pendant qu'une page s'ouvre, la connexion te ramène à cette page, plus à celle que tu quittais.
 - Pour qui code : un texte employé dans une nouvelle page demande `npm run textes:site` ([fonctionnement](docs/socle/rjsf-texte-management.md#ce-que-chaque-interface-charge)).
 
+## Socle — Une application s'inscrit à un seul endroit — 24 décembre 2026
+
+- Une application tient dans une fiche, `shared/applications/<app>.json`. Le serveur, la base, le CHUB, les contrôles, les essais et le site la lisent : plus aucune liste à compléter à la main ([mode d'emploi](docs/APPLICATIONS.md)).
+- BPM et Budget Famille ont chacun leur fiche. Une fiche incomplète, ou qui prend le numéro ou le préfixe d'une autre, est refusée avec un message clair.
+- Preuve : un « Carnet de santé » d'essai, avec sa table, ses états, son calcul et ses demandes, s'ajoute par sa seule fiche. Les tests qui recensaient les applications suivent les fiches.
+- Corrigé au passage : les calculs en JavaScript de Budget Famille n'étaient pas surveillés (7 fonctions et 12 contrôles de type, qui ne peuvent plus que baisser), et changer ses calculs ou ses états ne demandait pas de mise à jour de la base.
+- Aucun chiffre ne change ([relevés](docs/releves/socle-inscription-des-applications-2026-12-24.md)). Mise à jour de la base nécessaire (`npm run base:mettre-a-jour`).
+
 ## Socle — Budget Famille : les montants cachés le sont dès le serveur — 24 décembre 2026
 
 - Un enfant ou un observateur sans le budget complet ne reçoit plus aucun montant du projet : enveloppe, lots, dépassements, reste après un vote. L'écran les cachait, mais ils étaient dans la réponse.

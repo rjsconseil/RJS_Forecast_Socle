@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { makeSocle, makeUser, key, rejects, operation } from './helpers.mjs';
 import { Registry } from '../src/moteur/m_registre.mjs';
+import { APPLICATIONS } from './helpers/applications.mjs';
 
 const project = (socle, ctx, title = 'Préparer mon installation', extra = {}) => socle.modules.core.createCoreProject(ctx, { requestKey: key('p'), title, ...extra });
 const task = (socle, ctx, extra = {}) => socle.modules.core.createTask(ctx, { requestKey: key('t'), title: 'Tâche', ...extra });
@@ -494,7 +495,7 @@ test('T-DATA-01 exportDebug : lecture sans mutation, instantané stable, non ex�
   for (const c of socle.registry.collections()) assert.ok(Array.isArray(a.objects[c]), c);
   for (const v of ['tachesProjets', 'projets', 'budgets', 'operations', 'capitalisations', 'assemblages', 'clotures']) assert.ok(Array.isArray(a.views[v]), v);
   assert.equal(a.views.assemblages[0].coreProjectShared, true);
-  assert.deepEqual(a.modules.map((m) => m.id), ['users', 'administration', 'object-management', 'core', 'cycle', 'calendar', 'navigation', 'financement', 'budget', 'patrimoine', 'bpm', 'famille', 'applications']);
+  assert.deepEqual(a.modules.map((m) => m.id), ['users', 'administration', 'object-management', 'core', 'cycle', 'calendar', 'navigation', 'financement', 'budget', 'patrimoine', ...APPLICATIONS, 'applications']);
   assert.ok(a.parameters.some((p) => p.key === 'metric.bpm.resultatPeriode'));
   assert.ok(a.relations.length > 0 && a.relations.some((r) => r.derived));
   assert.ok(a.creationReceipts.length > 0);

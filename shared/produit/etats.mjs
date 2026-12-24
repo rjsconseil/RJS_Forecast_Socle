@@ -20,7 +20,7 @@ import {
   valeursListeSysteme,
 } from '../moteur/m_etats.mjs';
 import { ETATS_PARTAGE, TRANSITIONS_PARTAGE } from './etats-partage.mjs';
-import { ETATS_FAMILLE, TRANSITIONS_FAMILLE } from './etats-famille.mjs';
+import { FICHES, chargerFichier } from '../moteur/m_inscriptions.mjs';
 
 export {
   ETATS,
@@ -350,7 +350,14 @@ const CATALOGUE_TRANSITIONS_PRODUIT = Object.freeze([
 
 m_enregistrerCatalogueEtats(CATALOGUE_ETATS_PRODUIT, CATALOGUE_TRANSITIONS_PRODUIT);
 m_enregistrerCatalogueEtats(ETATS_PARTAGE, TRANSITIONS_PARTAGE);
-m_enregistrerCatalogueEtats(ETATS_FAMILLE, TRANSITIONS_FAMILLE);
+// Puis ceux de chaque application, dans l'ordre des fiches d'inscription.
+for (const fiche of FICHES) {
+  if (!fiche.etats) continue;
+  const { etats, transitions } = await chargerFichier(fiche.etats);
+  const prise = etats.find((e) => Object.hasOwn(LISTES_ETATS, e.cleListe));
+  if (prise) throw new Error(`Application ${fiche.id} : la liste d'états « ${prise.cleListe} » existe déjà.`);
+  m_enregistrerCatalogueEtats(etats, transitions);
+}
 
 export const PREDICATS_ETATS = Object.freeze({
   estMouvementCompte: predicatDeGroupe('MQ_operations', 'status', 'compte'),

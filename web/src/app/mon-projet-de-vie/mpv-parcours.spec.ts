@@ -1,3 +1,4 @@
+import { INTERFACES_INSCRITES } from '../platform/interfaces.gen';
 import { reflectComponentType } from '@angular/core';
 import { describe, expect, it } from 'vitest';
 import { TEXTES_DE_TOUT_LE_SITE as TEXTES_D_ORIGINE, texteDuSite } from '../core/textes';
@@ -89,7 +90,8 @@ describe('Mon projet de vie · le parcours', () => {
 
 describe('Mon projet de vie · la déclaration', () => {
   it('est une interface sœur de BPM-Astra : bâtie sur BPM, même présentation, inscrite après elle', () => {
-    expect(APPLICATIONS.map(a => a.id)).toEqual(['bpm-astra', 'mon-projet-de-vie', 'famille']);
+    expect(APPLICATIONS.map(a => a.id).slice(0, 2)).toEqual(['bpm-astra', 'mon-projet-de-vie']);
+    expect(APPLICATIONS.map(a => a.id)).toEqual(INTERFACES_INSCRITES.map((a) => a.id));
     expect(MPV_APPLICATION.builtOn).toBe('bpm');
     expect(MPV_APPLICATION.presentation).toBe('forecast');
     expect(texteDuSite(MPV_APPLICATION.marque!.cle)).toBe('Mon projet de vie');

@@ -11,6 +11,7 @@ import { ouvrirBaseEssai } from '../../base-de-donnees/moteur/m_base_essai.mjs';
 import { createSocle } from '../src/moteur/m_index.mjs';
 import { createHttpHandler } from '../src/moteur/m_services/m_http.mjs';
 import { SOCLE_MODULES } from '../src/modules/index.mjs';
+import { CHUB_CATALOGUE } from '../src/produit/chub-catalogue.mjs';
 
 async function startServer(t, { authMode = 'local' } = {}) {
   const essai = await ouvrirBaseEssai();
@@ -142,7 +143,7 @@ test('CHUB P1.1 + P1.2 · Auth/Session via CHUB (Set-Cookie), parité GET /api/u
 
   const rCat = await chub({ demande: 'CHUB.CATALOGUE.LIRE' }, { cookie: bobCookie });
   assert.equal(rCat.status, 200);
-  assert.equal((await rCat.json()).donnees.total, 289);
+  assert.equal((await rCat.json()).donnees.total, CHUB_CATALOGUE.length);
 
   // 5. Transport binaire POST /api/chub/telecharger (CSV & ZIP) + rejet sur /demande.
   const rWrongTransportZip = await chub({ demande: 'CHUB.OM.EXPORT.ZIP' }, { cookie: aliceCookie });

@@ -7,6 +7,7 @@ import pg from 'pg';
 import { ouvrirBaseEssai } from '../../base-de-donnees/moteur/m_base_essai.mjs';
 import { createSocle } from '../src/moteur/m_index.mjs';
 import { SOCLE_MODULES } from '../src/modules/index.mjs';
+import { auPrefixeDuneApplication } from './helpers/applications.mjs';
 import { planRelecture } from '../src/moteur/m_lectures/m_relecture.mjs';
 import { UniteSql } from '../src/moteur/m_stockage/m_sgbd.mjs';
 import { screenData } from '../src/moteur/m_lectures/m_donnees_ecran.mjs';
@@ -20,7 +21,7 @@ test('S5c · chaque lecture nommée est servie par une procédure ; les lectures
   await c.connect();
   try {
     const { rows: lectures } = await c.query('SELECT nom, procedure FROM "M_lectures" ORDER BY nom');
-    assert.equal(lectures.length, 72);
+    assert.equal(lectures.filter((l) => !auPrefixeDuneApplication(l.procedure ?? '')).length, 48);
     assert.deepEqual(lectures.filter((l) => !l.procedure).map((l) => l.nom), []);
 
     const { rows: vues } = await c.query(`SELECT viewname FROM pg_views WHERE schemaname = current_schema() AND viewname NOT LIKE 'M\\_%'`);

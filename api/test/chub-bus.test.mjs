@@ -8,6 +8,8 @@ import { createSocle } from '../src/moteur/m_index.mjs';
 import { createHttpHandler } from '../src/moteur/m_services/m_http.mjs';
 import { SOCLE_MODULES } from '../src/modules/index.mjs';
 import { CHUB_CATALOGUE } from '../src/produit/chub-catalogue.mjs';
+import { CHUB_INTERFACES } from '../src/produit/chub-interfaces.mjs';
+import { demandesDesApplications } from './helpers/applications.mjs';
 import { auditerChub, scannerCodeFrontChub } from '../../scripts/controle-chub.mjs';
 
 async function startTestServer(t, { authMode = 'local' } = {}) {
@@ -27,7 +29,7 @@ async function startTestServer(t, { authMode = 'local' } = {}) {
   return { socle, base };
 }
 
-test('CHUB Bus · bijection intégrale catalogue (289 demandes = 278 routes modules N0–N3 + 9 routes HTTP + 2 spécialisations)', async (t) => {
+test('CHUB Bus · bijection intégrale catalogue (222 demandes du socle et de BPM = 211 routes + 9 routes HTTP + 2 spécialisations, plus celles des autres applications)', async (t) => {
   const { socle, base } = await startTestServer(t);
   const bpmMod = socle.registry.modules.get('bpm');
   const bpmRoutes = socle.routesOf(bpmMod).map(([m, p]) => `${m} ${p}`).sort();
@@ -35,7 +37,7 @@ test('CHUB Bus · bijection intégrale catalogue (289 demandes = 278 routes modu
 
   assert.equal(bpmRoutes.length, 82, 'BPM N3 expose 82 routes');
   assert.deepEqual(catalogueBpm, bpmRoutes, 'chaque route BPM N3 correspond à exactement une demande CHUB');
-  assert.equal(CHUB_CATALOGUE.length, 289);
+  assert.equal(CHUB_CATALOGUE.length, 222 + demandesDesApplications);
 
   const res = await fetch(`${base}/api/chub/demande`, {
     method: 'POST',
@@ -45,11 +47,10 @@ test('CHUB Bus · bijection intégrale catalogue (289 demandes = 278 routes modu
   assert.equal(res.status, 200);
   const body = (await res.json()).donnees;
   assert.equal(body.protocole, '1.0.0');
-  assert.equal(body.total, 289);
-  assert.equal(body.parTransport.json, 283);
+  assert.equal(body.total, CHUB_CATALOGUE.length);
+  assert.deepEqual(body.parTransport, Object.fromEntries(['json', 'flux', 'telechargement'].map((sorte) => [sorte, CHUB_CATALOGUE.filter((d) => (d.transport ?? 'json') === sorte).length])));
   assert.equal(body.parTransport.flux, 1);
-  assert.equal(body.parTransport.telechargement, 5);
-  assert.ok(body.demandes.every((d) => d.disponible === true), 'toutes les 289 demandes CHUB doivent être câblées');
+  assert.ok(body.demandes.every((d) => d.disponible === true), 'toutes les demandes CHUB doivent être câblées');
 });
 
 test('CHUB Bus · exécution bout-en-bout via POST /api/chub/demande (interface, setup, écriture, lectures, séparation Classe 1 / Classe 4)', async (t) => {
@@ -181,11 +182,12 @@ test('CHUB Bus · garde de sécurité identique aux routes directes en authMode=
 
 test('CHUB · garde-fou statique controle:chub sans anomalie et test négatif Porte #2', async () => {
   const bilan = await auditerChub();
-  assert.equal(bilan.interfaces, 3);
-  assert.equal(bilan.catalogue, 289);
-  assert.equal(bilan.moduleRoutes, 278);
+  assert.equal(bilan.interfaces, CHUB_INTERFACES.length);
+  assert.equal(bilan.catalogue, CHUB_CATALOGUE.length);
+  assert.equal(bilan.moduleRoutes, 211 + demandesDesApplications);
   assert.equal(bilan.httpRoutes, 9);
-  assert.deepEqual(bilan.routesParApplication, { bpm: 82, famille: 67 });
+  assert.equal(bilan.routesParApplication.bpm, 82);
+  assert.equal(Object.values(bilan.routesParApplication).reduce((a, b) => a + b, 0), 82 + demandesDesApplications);
   assert.ok(bilan.fichiersFrontScannes > 500);
   assert.deepEqual(bilan.anomalies, []);
 

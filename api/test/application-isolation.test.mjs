@@ -15,6 +15,8 @@ const files = (await readdir(app, { recursive: true, withFileTypes: true }))
 const read = (rel) => readFile(join(app, rel), 'utf8');
 const APPLICATIONS = ['bpm', 'astra', ...INTERFACES_SPECIFIQUES];
 const REGISTRY = 'platform/applications.ts';
+// Tiré des fiches d'inscription : il importe la déclaration de chaque interface, et rien d'autre d'une application.
+const INTERFACES = 'platform/interfaces.gen.ts';
 const GRAND_NOYAU = 'platform/grand-noyau.ts';
 const REGISTRE = 'sections/inscriptions.ts';
 const CADRE = 'platform/cadre.ts';
@@ -48,7 +50,7 @@ function allowed(rel, target) {
   if (hosted(target)) return target === REGISTRE && (own === 'astra' || rel === REGISTRY);
   if (own && (target.startsWith('../') || target.startsWith('/'))) return false;
   if (!other || own === other) return true;
-  if (rel === REGISTRY) return target.endsWith('.application.ts');
+  if (rel === REGISTRY || rel === INTERFACES) return target.endsWith('.application.ts');
   // Une interface spécifique a sa propre copie de BPM (<id>/bpm/) : elle ne lit ni bpm/ ni astra/ (archive BPM-Astra).
   return other === 'bpm' && own === 'astra';
 }
