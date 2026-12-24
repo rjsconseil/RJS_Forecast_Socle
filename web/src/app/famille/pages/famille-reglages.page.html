@@ -22,7 +22,7 @@
         @if (droits.configurer && m) { <button actions type="button" class="btn btn-secondary fam-petit" (click)="gestes.configurerCle(m.parts, m.contributeurs)">{{ 'libelle.commun.modifier' | texte }}</button> }
         <p class="fam-partage"><b>{{ f.cle | familleCode: 'familleCle' }}</b> {{ f.cle | familleTexte: 'partage' }}</p>
         @if (f.cle === 'pourcentages' && m) {
-          <p class="fam-parts-choisies">@for (p of partsDuFoyer(); track p.id) { <span><famille-visage [membre]="p.id" [nom]="true" /> <b>{{ '§reglages.part=sur 100 €, {part} €§' | texte: { part: p.part } }}</b></span> }</p>
+          <p class="fam-parts-choisies">@for (p of partsDuFoyer(); track p.id) { <span><famille-visage [membre]="p.id" [nom]="true" /> <b>{{ 'libelle.famille.reglages.part' | texte: { part: p.part } }}</b></span> }</p>
         }
         @if (partsDuMois().length > 1) {
           <p class="fam-note">{{ 'libelle.famille.reglages.ce-mois-ci' | texte }}</p>

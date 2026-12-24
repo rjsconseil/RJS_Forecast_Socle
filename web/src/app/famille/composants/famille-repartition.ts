@@ -1,14 +1,9 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
-import { RouterLink, type Params } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import { CentsPipe, PercentPipe } from '../../core/format';
+import type { PartDeRepartition } from '../tampon';
 
-/** Une part d'un tout : son nom, son montant venu de la base et sa teinte. `part` (en %) ne s'affiche que si la base la donne. */
-export interface PartDeRepartition {
-  cle: string; libelle: string; montantCents: number | null; ton: TonDeRepartition; part?: number | null; lien?: string; requete?: Params;
-}
-export type TonDeRepartition = 'regle' | 'engage' | 'reserve' | 'libre' | 'depasse' | 't1' | 't2' | 't3' | 't4' | 't5' | 't6' | 't7' | 't8';
-/** Les teintes d'une liste dont les parts n'ont pas de sens propre (postes, personnes, projets), dans l'ordre. */
-export const TEINTES: readonly TonDeRepartition[] = ['t1', 't2', 't3', 't4', 't5', 't6', 't7', 't8'];
+export { TEINTES, type PartDeRepartition, type TonDeRepartition } from '../tampon';
 
 /** Une barre empilée et sa légende : la largeur de chaque part est son montant, sans calcul à l'écran. */
 @Component({
