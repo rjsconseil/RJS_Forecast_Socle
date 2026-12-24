@@ -8,6 +8,7 @@ import { AppHeroComponent, HeroChip } from '../shared/app-hero.component';
 import { injectPageWorkspace } from '../plan/page-workspace';
 import { TextePipe } from '../core/textes';
 import { inputValue, inputChecked } from '../shared/dom-events';
+import { adresseDuModule } from './adresse-module';
 
 type Tab = 'modules' | 'parameters' | 'metrics' | 'journal' | 'errors';
 
@@ -25,6 +26,7 @@ const OBJECT_ID = /^[a-z]{2,4}_[0-9a-f]{8}-/;
 export class AdminPage implements OnInit {
   protected readonly inputValue = inputValue;
   protected readonly inputChecked = inputChecked;
+  protected readonly adresseDuModule = adresseDuModule;
   private api = inject(Api);
   private directory = inject(UserDirectory);
   protected workspace = injectPageWorkspace();

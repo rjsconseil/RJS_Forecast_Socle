@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, ElementRef, inject, OnInit, signal, TemplateRef, viewChild } from '@angular/core';
 import { Api, ApiError, toApiError } from '../../core/api.service';
+import { adresseDuModule } from '../../admin/adresse-module';
 import { SettingsJournal, SettingsJournalEntry, SettingsSnapshot } from '../../core/models';
 
 /** Nombre de changements lus d'abord ; « Afficher tout le journal » lit le reste. */
@@ -25,18 +26,20 @@ export const PAGES_DES_REGLAGES: { key: PageDuReglage; label: string }[] = [
   { key: 'parametres', label: 'Paramètres du site' },
   { key: 'vocabulaire', label: 'Vocabulaire' },
   { key: 'textes', label: 'RJSF TM et textes des pages' },
-  { key: 'autres', label: 'Autres réglages' },
+  { key: 'autres', label: 'Pages des modules' },
 ];
 const LISTES = new Set(['budget.centresStandards', 'bpm.chargesIndispensables']);
 /** Textes de l'interface : réglés dans RJSF Texte Management (fonctionnalité transverse), pas dans le Vocabulaire. */
 const TEXTES = new Set(['vocabulaire.textes']);
 const PARAMETRES = new Set(PARAMETRES_DU_SITE.flatMap((f) => f.keys));
 
+/** Un réglage fait pour une seule application (`app:<application>/<module>/<clé>`) : il s'ouvre sur la page du module. */
+const POUR_UNE_APPLICATION = 'app:';
 export function pageDuReglage(key: string): PageDuReglage {
   if (key.startsWith('metric.') || key.startsWith('metric-label.') || key.startsWith('calcul.') || key.startsWith('calcul-source.') || key.startsWith('saisie-')) return 'calculs';
   if (key.startsWith('format.')) return 'formats';
   if (LISTES.has(key) || key.startsWith('liste.')) return 'listes';
-  if (PARAMETRES.has(key) || key.startsWith('chub.champs') || key.startsWith('aa.')) return 'parametres';
+  if (PARAMETRES.has(key) || key.startsWith('chub.champs') || key.startsWith('aa.') || key.startsWith(POUR_UNE_APPLICATION)) return 'parametres';
   if (key.startsWith('rjsf.') || TEXTES.has(key)) return 'textes';
   if (key.startsWith('vocabulaire.')) return 'vocabulaire';
   return 'autres';
@@ -52,9 +55,10 @@ const PREFIXES_DE_CALCUL = ['metric-label.', 'calcul-source.', 'metric.', 'calcu
 
 /**
  * Où ouvrir un réglage du journal : sa page de Réglages et, quand la page sait le viser (`?cle=`), la clé qui
- * l'ouvre à l'écran. Un calcul se vise par son nom, sans le préfixe de son paramètre.
+ * l'ouvre à l'écran. Un réglage sans page dans Réglages s'ouvre sur celle de son module (`/admin/<Module>`). Un calcul se vise par son nom, sans le préfixe de son paramètre.
  */
-export function adresseDuReglage(key: string): { url: string; cle: string | null } | null {
+export function adresseDuReglage(key: string, module: string | null = null): { url: string; cle: string | null } | null {
+  if (key.startsWith(POUR_UNE_APPLICATION)) return { url: adresseDuModule(key.split('/')[1]), cle: null };
   const page = pageDuReglage(key);
   const vers = (slug: PageReglagesSlug, cle: string | null) => ({ url: reglagesUrl(slug), cle });
   switch (page) {
@@ -67,7 +71,7 @@ export function adresseDuReglage(key: string): { url: string; cle: string | null
     case 'parametres': return key === CHAMPS_OBLIGATOIRES ? vers('champs-obligatoires', null) : vers('parametres', key);
     case 'vocabulaire': return vers('vocabulaire', null);
     case 'textes': return vers(TEXTES.has(key) ? 'contenus' : 'textes', null);
-    default: return null;
+    default: return module ? { url: adresseDuModule(module), cle: null } : null;
   }
 }
 
@@ -208,7 +212,7 @@ export function chiffresDeLHistorique(j: SettingsJournal | null, points: Setting
                   @for (e of lignes(); track e.key + ':' + e.revision) {
                     <tr>
                       <td>{{ date(e.at) }}</td>
-                      <td><b>{{ e.label }}</b>@if (adresse(e.key); as a) { <small><a class="astra-historique-lien" [routerLink]="a.url" [queryParams]="a.cle ? { cle: a.cle } : {}" [attr.title]="'libelle.astra.historique.ouvrir-le-reglage' | texte">{{ pageLabel(e.key) }}</a></small> } @else { <small>{{ pageLabel(e.key) }}</small> }</td>
+                      <td><b>{{ e.label }}</b>@if (adresse(e.key, e.module); as a) { <small><a class="astra-historique-lien" [routerLink]="a.url" [queryParams]="a.cle ? { cle: a.cle } : {}" [attr.title]="'libelle.astra.historique.ouvrir-le-reglage' | texte">{{ pageLabel(e.key) }}</a></small> } @else { <small>{{ pageLabel(e.key) }}</small> }</td>
                       <td>{{ valeur(e.previous) }}</td>
                       <td>{{ e.isDefault ? 'Valeur d’origine' : valeur(e.value) }}</td>
                       <td>{{ e.by?.label ?? '—' }}</td>
@@ -305,8 +309,8 @@ export class ReglagesHistoriquePage implements OnInit {
 
   protected readonly date = dateLisible;
   protected readonly valeur = valeurLisible;
-  protected adresse(key: string) {
-    return adresseDuReglage(key);
+  protected adresse(key: string, module: string | null) {
+    return adresseDuReglage(key, module);
   }
 
   protected pageLabel(key: string): string {

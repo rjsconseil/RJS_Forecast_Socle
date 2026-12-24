@@ -32,6 +32,8 @@ export default {
   level: 2,
   role: 'metier',
   dependsOn: ['users', 'core', 'cycle'],
+  // Une épargne partagée s'ouvre au nom de l'application qui la demande : tous ses gestes gardent sa signature.
+  facades: ['ouvrirPartage'],
   // P4 · Lecture déclarée.
   reads: ['user'],
   M_EXT_sql: [

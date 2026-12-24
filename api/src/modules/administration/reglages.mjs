@@ -13,6 +13,7 @@ import { objectById, tous } from '../../moteur/m_stockage/m_index_memoire.mjs';
 import { isDeepStrictEqual } from 'node:util';
 import { fail } from '../../moteur/m_erreurs.mjs';
 import { familleDuParametre, permet } from '../../moteur/m_reglages/m_droits.mjs';
+import { lireCleDApplication } from '../../moteur/m_reglages/m_services_apps.mjs';
 
 export const SNAPSHOT_PREFIX = 'rst';
 const LABEL_MAX = 120;
@@ -26,15 +27,16 @@ export const authorOf = (stateOf, ctx) => (ctx?.userId ? { id: ctx.userId, label
  * Journal des réglages : toutes les valeurs successives de tous les paramètres, la plus récente d'abord. Il se lit
  * dans sa table (REG_settings_journal, une ligne par changement, gardée même pour un paramètre retiré du code), puis
  * dans l'historique des paramètres pour les changements antérieurs à la table (même clé et même révision : une fois).
- * `familles` (facultatif) : ne garder que les paramètres de ces familles (droits du lecteur).
+ * `familles` (facultatif) : ne garder que les paramètres de ces familles (droits du lecteur). Un comportement réglé pour
+ * une application porte son nom, donné par `nomDeLApplication`.
  */
-export function settingsJournal(parameters, state, { limit = 200, offset = 0, familles = null } = {}) {
+export function settingsJournal(parameters, state, { limit = 200, offset = 0, familles = null, nomDeLApplication = (id) => id } = {}) {
   const rows = new Map();
-  const defOf = (key) => parameters.defs.get(key);
   const row = (key, h) => {
-    const d = defOf(key);
+    const cible = lireCleDApplication(key);
+    const d = parameters.defs.get(cible?.paramKey ?? key);
     return {
-      key, label: d?.label ?? key, group: d?.group ?? 'Paramètre retiré', module: d?.module ?? null, type: d?.type ?? null, famille: familleDuParametre(key),
+      key, label: d ? (cible ? `${nomDeLApplication(cible.appId)} · ${d.label}` : d.label) : key, group: d?.group ?? 'Paramètre retiré', module: d?.module ?? null, type: d?.type ?? null, famille: familleDuParametre(key),
       revision: h.revision, at: h.at, value: h.value, previous: h.previous ?? null, note: h.note ?? null,
       by: h.by ?? null, restoredFrom: h.restoredFrom ?? null, isDefault: h.isDefault ?? h.note === 'Retour au défaut du code',
     };

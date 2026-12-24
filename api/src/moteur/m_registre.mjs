@@ -20,6 +20,11 @@ export const LEVELS = {
  *   metrics:    [MetricDefinition],      // chiffres présentés, formule par défaut administrable
  *   checks(state, socle) => Check[],     // contrôles d'intégrité propres au domaine
  *   extensions: { coreProjectContext?(state, projectId), ... }, // points d'extension vers les niveaux inférieurs
+ *   signature: 'sig:app:<id>',           // niveau 3 : l'identité que ses appels portent vers les services
+ *   servicesAppeles: [moduleId],         // niveau 3 : les middlewares qui la servent, directement ou à travers un autre
+ *   profilServices: { moduleId: { paramètre: valeur } }, // niveau 3 : ce qu'elle attend de chacun, commun à tous ses appels
+ *   facades: ['ouvrirX'],                // niveau 2 : fonctions qui rendent un service ouvert au nom de l'appelant
+ *   alias: ['autre nom'],                // autres noms sous lesquels sa page d'administration s'ouvre
  *   compositions: { name: (tx, input, socle) => result },     // créations composées orchestrées par Object Management
  *   setup(socle) => service,              // services exposés sous socle.modules[id]
  *   routes(socle) => [[method, path, handler]],
@@ -42,6 +47,9 @@ function verifierNomHorsMoteur(estMoteur, nom, quoi) {
     throw new Error(`Préfixe réservé au moteur (A1) : ${quoi} « ${nom} » ne peut pas commencer par M_ ou m_.`);
   }
 }
+
+const RE_SIGNATURE = /^[a-z0-9][a-z0-9:_-]{2,63}$/;
+const nomSimple = (nom) => String(nom ?? '').normalize('NFD').replace(/[^A-Za-z0-9]/g, '').toLowerCase();
 
 export class Registry {
   constructor() {
@@ -72,6 +80,7 @@ export class Registry {
       if (role && role !== 'metier' && d.level === 2) throw new Error(`Un middleware ${role} (${mod.id}) ne s'appuie que sur le niveau du dessous, pas sur ${dep}.`);
       if (target === 'technique' && mod.level > 2) throw new Error(`Le middleware technique ${dep} sert les middlewares métier, pas l'application ${mod.id}.`);
     }
+    this.#verifierApplication(mod);
     // Validation des clés d'extension M_EXT_* déclarées sur le module.
     const extDeclarees = [];
     for (const [cle, valeur] of Object.entries(mod)) {
@@ -131,6 +140,33 @@ export class Registry {
     }
     this.modules.set(mod.id, mod);
     return mod;
+  }
+
+  /** Une application signe ses appels et déclare tous les middlewares qui la servent (voir m_reglages/m_services_apps.mjs). */
+  #verifierApplication(mod) {
+    if (mod.signature === undefined) {
+      if (mod.servicesAppeles || mod.profilServices) throw new Error(`Le module ${mod.id} déclare des services appelés sans signature.`);
+      return;
+    }
+    if (mod.level !== 3) throw new Error(`Seule une application (niveau 3) signe ses appels : ${mod.id} est de niveau ${mod.level}.`);
+    if (!RE_SIGNATURE.test(mod.signature)) throw new Error(`Signature invalide pour ${mod.id} : ${mod.signature}.`);
+    for (const m of this.modules.values()) if (m.signature === mod.signature) throw new Error(`Signature déjà prise par ${m.id} : ${mod.signature}.`);
+    const accessibles = new Set();
+    const suivre = (ids) => { for (const id of ids ?? []) if (!accessibles.has(id)) { accessibles.add(id); suivre(this.modules.get(id).dependsOn); } };
+    suivre(mod.dependsOn);
+    const services = mod.servicesAppeles ?? [];
+    for (const id of services) {
+      if (!accessibles.has(id) || this.modules.get(id).level !== 2) throw new Error(`Service inconnu de ${mod.id} : ${id} n'est pas un middleware de ses dépendances.`);
+    }
+    for (const id of mod.dependsOn ?? []) {
+      if (this.modules.get(id).level === 2 && !services.includes(id)) throw new Error(`${mod.id} dépend de ${id} sans le déclarer dans ses services appelés.`);
+    }
+  }
+
+  /** Le module désigné par son identifiant, son nom ou l'un de ses alias, sans tenir compte des majuscules, accents et espaces. */
+  moduleNomme(nom) {
+    const cle = nomSimple(nom);
+    return cle ? [...this.modules.values()].find((m) => [m.id, m.label, ...(m.alias ?? [])].some((n) => nomSimple(n) === cle)) ?? null : null;
   }
 
   kind(kind) {
@@ -254,6 +290,7 @@ export class Registry {
       role: middlewareRole(m),
       roleLabel: MIDDLEWARE_ROLES[middlewareRole(m)] ?? null,
       dependsOn: m.dependsOn ?? [],
+      ...(m.signature ? { signature: m.signature, servicesAppeles: m.servicesAppeles ?? [] } : {}),
       reads: m.reads ?? [],
       kinds: Object.keys(m.kinds ?? {}),
       sections: [...new Set(Object.keys(m.kinds ?? {}).map((k) => this.kinds.get(k)?.section).filter(Boolean))],

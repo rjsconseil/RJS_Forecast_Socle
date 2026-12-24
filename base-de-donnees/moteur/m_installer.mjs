@@ -23,6 +23,7 @@ import {
 } from '../schema/declarations.mjs';
 import { M_COLONNES_TECHNIQUES, M_COLONNES_TECHNIQUES_JOURNAL, M_TABLES_BASE } from './m_tables.mjs';
 import { M_EXT_C_contratsEtage0, m_compilerExtensionsSql } from './m_extensions_sql.mjs';
+import { installerApplications } from './m_installer_applications.mjs';
 import { m_compilerSchemaSql } from './m_schema.mjs';
 import { CLE_VERSION, versionInstallation } from './m_version.mjs';
 import { proceduresDeclarees } from './m_procedures_declarees.mjs';
@@ -358,13 +359,14 @@ export function fichiersInstallables(tables) {
 
 async function installerCataloguesSocle(client, plan, { modules } = {}) {
   const installes = modules ?? (await import('../../api/src/modules/index.mjs')).SOCLE_MODULES;
-  const [{ Parameters }, { MetricEngine }, { calculsDeclares }, { requetesDesFormulesDOrigine }, { createRuntimeContext, runIsolated }, { CHUB_INTERFACES }] = await Promise.all([
+  const [{ Parameters }, { MetricEngine }, { calculsDeclares }, { requetesDesFormulesDOrigine }, { createRuntimeContext, runIsolated }, { CHUB_INTERFACES }, { applicationsDeclarees }] = await Promise.all([
     import('../../api/src/moteur/m_reglages/m_parametres.mjs'),
     import('../../api/src/moteur/m_reglages/m_metriques.mjs'),
     import('../../api/src/produit/calculs/index.mjs'),
     import('../../api/src/moteur/m_reglages/m_calculs.mjs'),
     import('../../api/src/moteur/m_contexte.mjs'),
     import('../../api/src/produit/chub-interfaces.mjs'),
+    import('../../api/src/moteur/m_reglages/m_services_apps.mjs'),
   ]);
   const registre = new Registry();
   for (const m of installes) registre.register(m);
@@ -451,6 +453,7 @@ async function installerCataloguesSocle(client, plan, { modules } = {}) {
         description = EXCLUDED.description`,
     [JSON.stringify(CHUB_INTERFACES.map(({ id, code, libelle, role, basePath, description }) => ({ id, code, libelle, role, basePath, description })))]);
   }
+  await installerApplications(client, applicationsDeclarees(registre, parameters));
   // Normalisation éventuelle d'un ancien paramètre texte (`chub.interfaceActive = "mon-projet-de-vie"`) vers son id entier.
   if (hasRegParams) {
     const { rows: [oldChub] } = await client.query(`SELECT value, "isDefault" FROM "REG_parameters" WHERE key = 'chub.interfaceActive' LIMIT 1`);

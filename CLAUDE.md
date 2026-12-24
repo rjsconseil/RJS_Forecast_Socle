@@ -14,6 +14,9 @@
   `shared/moteur/`, `base-de-donnees/moteur/`), aucun nom custom ne peut commencer par `M_` ou `m_`, et le moteur n'importe
   jamais `modules/` ni `produit/`. Garde-fou : `npm run controle:moteur -- --verifier`. Voir
   [docs/socle/MOTEUR-M-EXT.md](docs/socle/MOTEUR-M-EXT.md).
+- **Appels signés** : une application (niveau 3) appelle ses services par `socle.modules`, le socle signe et contrôle. Un service
+  ne nomme jamais une application : il lit `socle.configService(etat, ctx)`. Tout module a sa page `/admin/<Module>`. Voir
+  [docs/socle/APPLICATIONS-ET-SERVICES.md](docs/socle/APPLICATIONS-ET-SERVICES.md).
 - **Noms des objets métier en base : sorte puis section** — `PROC_<SEC>_…`, `FUNC_<SEC>_…` (aucune vue métier),
   `TRIG_PRE_<SEC>_…` (avant écriture), `TRIG_AFT_<SEC>_…` (après), `TRIG_UPD_<SEC>_…` (sur mise à jour).
 - SQL : jamais de `SELECT *`, paramètres typés (`$2::date`), filtres standard de `base-de-donnees/objets/00-filtres.sql`, `LEFT JOIN`

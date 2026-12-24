@@ -19,6 +19,7 @@ import { closureCapitalizationOf, closureSnapshotOf, compositionOf, cycleOf } fr
 import { DEFAULT_DASHBOARD, METRICS, RESULT_METRIC } from './metrics.mjs';
 import { BPM_MIGRATIONS } from './migrations.mjs';
 import { bpmRoutes } from './routes.mjs';
+import { bpmServices } from './services.mjs';
 import { essentialsParameter } from './natures.mjs';
 import { createProjects } from './projects.mjs';
 import { createReglementsParCycle } from './reglements-par-cycle.mjs';
@@ -121,6 +122,7 @@ export default {
   label: 'Budget/Patrimoine Management',
   level: 3,
   dependsOn: ['users', 'core', 'budget', 'patrimoine', 'calendar', 'financement'],
+  ...bpmServices,
   // P4 · Lecture déclarée : l'application assemble ses pages en lisant ces natures des couches inférieures.
   reads: ['user', 'coreProject', 'task', 'budget', 'cycleLink', 'cyclePeriod', 'closure', 'budgetCap', 'operation', 'recurrence', 'costCenter', 'envelope', 'envelopeOverrun', 'envelopeRequest', 'envelopeReturn', 'patrimoine', 'capitalization', 'lifeGoal'],
   kinds: {

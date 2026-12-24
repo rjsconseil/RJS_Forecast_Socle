@@ -29,6 +29,7 @@ import { droitsEffectifs, TOUTES_LES_FAMILLES, familleDuParametre, NIVEAUX_REGLA
 import { etatDesNuits } from '../../moteur/m_services/m_nuit.mjs';
 import { authorOf, createSnapshot, exportSettings, importSettings, restoreSnapshot, settingsJournal, snapshotList, staleAutoSnapshotIds } from './reglages.mjs';
 import { createIntrospection } from './introspection.mjs';
+import { createPageModule } from './page-module.mjs';
 
 /** Une valeur jamais administrée est en révision 0 : 0 est donc une version attendue valide. */
 /** Le profil de la requête : une préférence se règle toujours pour un profil choisi. */
@@ -239,6 +240,7 @@ export default {
       metricContext,
       droitsDe,
       modules: () => socle.registry.describe(),
+      ...createPageModule(socle, { auteur: (ctx) => authorOf(socle.stateOf, ctx), revisionAttendue: parameterRevisionOf }),
       // Les formules et les libellés des chiffres sont servis par le catalogue des métriques. Seuls les paramètres
       // des familles que le lecteur peut voir.
       parameters: (ctx) => {
@@ -287,7 +289,7 @@ export default {
       },
 
       /** Journal des réglages : chaque valeur prise par chaque paramètre, la plus récente d'abord. */
-      settingsJournal: (ctx, { limit, offset } = {}) => settingsJournal(parameters, socle.stateOf(ctx), { limit, offset, familles: famillesVisibles(ctx) }),
+      settingsJournal: (ctx, { limit, offset } = {}) => settingsJournal(parameters, socle.stateOf(ctx), { limit, offset, familles: famillesVisibles(ctx), nomDeLApplication: (id) => socle.servicesApps.application(id)?.libelle ?? id }),
 
       /** Mes droits sur les réglages (le site s'en sert pour proposer les pages et passer en lecture seule). */
       mesDroits: (ctx) => ({ familles: TOUTES_LES_FAMILLES, niveaux: NIVEAUX_REGLAGES, droits: droitsDe(ctx) }),
@@ -567,6 +569,10 @@ export default {
     const s = socle.modules.administration;
     return [
       ['GET', '/api/admin/modules', () => s.modules()],
+      // La page de configuration d'un module, et ce que chaque application attend de lui.
+      ['GET', '/api/admin/modules/:moduleId', ({ ctx, params }) => s.moduleDetail(ctx, params.moduleId)],
+      ['PUT', '/api/admin/modules/:moduleId/apps/:appId/parameters/:key', ({ ctx, params, body }) => s.setAppParameter(ctx, params.moduleId, params.appId, params.key, body)],
+      ['POST', '/api/admin/modules/:moduleId/apps/:appId/parameters/:key/reset', ({ ctx, params, body }) => s.resetAppParameter(ctx, params.moduleId, params.appId, params.key, body)],
       ['GET', '/api/admin/parameters', ({ ctx }) => s.parameters(ctx)],
       ['GET', '/api/admin/parameters/:key', ({ ctx, params }) => s.parameter(ctx, params.key)],
       ['PUT', '/api/admin/parameters/:key', ({ ctx, params, body }) => s.setParameter(params.key, body, ctx)],

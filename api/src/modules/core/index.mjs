@@ -43,6 +43,7 @@ function taskFields(input) {
 
 export default {
   id: 'core',
+  alias: ['noyau'],
   // Lectures nommées : chaque lot calculé par la base, déclaré ici (socle/data/lectures.mjs).
   lectures: coreLectures,
   label: 'Noyau transverse',

@@ -20986,6 +20986,241 @@
       "texte": "Niveau {niveau} · {nombre} {accord:nombre|module|modules}"
     },
     {
+      "cle": "libelle.admin.interfaces.titre",
+      "famille": "Textes des écrans : administration",
+      "texte": "Interfaces Forecast"
+    },
+    {
+      "cle": "libelle.admin.interfaces.surtitre",
+      "famille": "Textes des écrans : administration",
+      "texte": "Administration du site · ce que chacun ouvre"
+    },
+    {
+      "cle": "libelle.admin.interfaces.intro",
+      "famille": "Textes des écrans : administration",
+      "texte": "Choisissez l’application qui s’ouvre depuis « RJS Forecast », sur l’accueil. Les autres restent installées, avec leurs données."
+    },
+    {
+      "cle": "libelle.admin.interfaces.ouvrir",
+      "famille": "Textes des écrans : administration",
+      "texte": "Ouvrir RJS Forecast"
+    },
+    {
+      "cle": "libelle.admin.interfaces.interface-du-site",
+      "famille": "Textes des écrans : administration",
+      "texte": "Interface du site"
+    },
+    {
+      "cle": "libelle.admin.interfaces.laquelle-ouvrir",
+      "famille": "Textes des écrans : administration",
+      "texte": "L’interface à ouvrir"
+    },
+    {
+      "cle": "libelle.admin.interfaces.origine-defaut",
+      "famille": "Textes des écrans : administration",
+      "texte": "Aucun choix n’a été fait : l’interface standard s’ouvre."
+    },
+    {
+      "cle": "libelle.admin.interfaces.origine-reglee",
+      "famille": "Textes des écrans : administration",
+      "texte": "Ce choix vaut pour tout le site, dès la prochaine ouverture."
+    },
+    {
+      "cle": "libelle.admin.interfaces.numero-standard",
+      "famille": "Textes des écrans : administration",
+      "texte": "Interface {numero} · standard"
+    },
+    {
+      "cle": "libelle.admin.interfaces.numero",
+      "famille": "Textes des écrans : administration",
+      "texte": "Interface {numero}"
+    },
+    {
+      "cle": "libelle.admin.interfaces.active",
+      "famille": "Textes des écrans : administration",
+      "texte": "✓ C’est elle qui s’ouvre"
+    },
+    {
+      "cle": "libelle.admin.interfaces.activer",
+      "famille": "Textes des écrans : administration",
+      "texte": "Ouvrir celle-ci"
+    },
+    {
+      "cle": "libelle.admin.interfaces.revenir",
+      "famille": "Textes des écrans : administration",
+      "texte": "Revenir à l’interface standard"
+    },
+    {
+      "cle": "libelle.admin.interfaces.acces",
+      "famille": "Textes des écrans : administration",
+      "texte": "Accès"
+    },
+    {
+      "cle": "libelle.admin.interfaces.acces-aux-autres",
+      "famille": "Textes des écrans : administration",
+      "texte": "L’accès aux autres interfaces"
+    },
+    {
+      "cle": "libelle.admin.module.intro",
+      "famille": "Textes des écrans : administration",
+      "texte": "Ce que ce module laisse régler, et ce qu’en attend chaque application qui s’en sert."
+    },
+    {
+      "cle": "libelle.admin.module.tous-les-modules",
+      "famille": "Textes des écrans : administration",
+      "texte": "Tous les modules"
+    },
+    {
+      "cle": "libelle.admin.module.reglages-du-module",
+      "famille": "Textes des écrans : administration",
+      "texte": "Réglages du module"
+    },
+    {
+      "cle": "libelle.admin.module.ses-reglages",
+      "famille": "Textes des écrans : administration",
+      "texte": "Ses réglages"
+    },
+    {
+      "cle": "libelle.admin.module.reglages-communs",
+      "famille": "Textes des écrans : administration",
+      "texte": "Ces valeurs servent quand aucune application n’est en cause. Chaque application a les siennes, plus bas."
+    },
+    {
+      "cle": "libelle.admin.module.aucun-reglage",
+      "famille": "Textes des écrans : administration",
+      "texte": "Ce module n’a pas encore de réglage."
+    },
+    {
+      "cle": "libelle.admin.module.regles-ailleurs",
+      "famille": "Textes des écrans : administration",
+      "texte": "D’autres réglages ont leur propre page :"
+    },
+    {
+      "cle": "libelle.admin.module.applications-servies",
+      "famille": "Textes des écrans : administration",
+      "texte": "Applications servies"
+    },
+    {
+      "cle": "libelle.admin.module.ce-que-chaque-application-attend",
+      "famille": "Textes des écrans : administration",
+      "texte": "Ce que chaque application attend de lui"
+    },
+    {
+      "cle": "libelle.admin.module.profils-aide",
+      "famille": "Textes des écrans : administration",
+      "texte": "Un réglage fait ici ne vaut que pour cette application, sur tous ses appels."
+    },
+    {
+      "cle": "libelle.admin.module.profils-vides",
+      "famille": "Textes des écrans : administration",
+      "texte": "Ces applications s’en servent toutes de la même façon : rien à régler séparément."
+    },
+    {
+      "cle": "libelle.admin.module.appels-suspendus",
+      "famille": "Textes des écrans : administration",
+      "texte": "Appels suspendus"
+    },
+    {
+      "cle": "libelle.admin.module.valeur-du-module",
+      "famille": "Textes des écrans : administration",
+      "texte": "Valeur commune du module : {valeur}"
+    },
+    {
+      "cle": "libelle.admin.module.retablir-la-valeur-livree",
+      "famille": "Textes des écrans : administration",
+      "texte": "Revenir à la valeur livrée : {valeur}"
+    },
+    {
+      "cle": "libelle.admin.module.entre-et",
+      "famille": "Textes des écrans : administration",
+      "texte": "Entre {min} et {max}"
+    },
+    {
+      "cle": "libelle.admin.module.regler-ce-calendrier",
+      "famille": "Textes des écrans : administration",
+      "texte": "Régler ce calendrier"
+    },
+    {
+      "cle": "libelle.admin.module.ouvrir-son-ecran",
+      "famille": "Textes des écrans : administration",
+      "texte": "ouvrir son écran de réglage"
+    },
+    {
+      "cle": "libelle.admin.module.modifier-la-valeur-brute",
+      "famille": "Textes des écrans : administration",
+      "texte": "Modifier la valeur brute"
+    },
+    {
+      "cle": "libelle.admin.module.services-appeles",
+      "famille": "Textes des écrans : administration",
+      "texte": "Services appelés"
+    },
+    {
+      "cle": "libelle.admin.module.les-modules-qu-elle-appelle",
+      "famille": "Textes des écrans : administration",
+      "texte": "Les modules dont elle se sert"
+    },
+    {
+      "cle": "libelle.admin.module.services-aide",
+      "famille": "Textes des écrans : administration",
+      "texte": "Chaque appel porte la signature de l’application ; le site vérifie qu’elle y a droit. Sa signature :"
+    },
+    {
+      "cle": "libelle.admin.module.reglages-pour-elle",
+      "famille": "Textes des écrans : administration",
+      "texte": "{nombre} {accord:nombre|réglage propre|réglages propres} à cette application"
+    },
+    {
+      "cle": "libelle.admin.module.sans-reglage-pour-elle",
+      "famille": "Textes des écrans : administration",
+      "texte": "Mêmes règles pour toutes les applications"
+    },
+    {
+      "cle": "libelle.admin.module.groupes",
+      "famille": "Textes des écrans : administration",
+      "texte": "Groupes d’applications"
+    },
+    {
+      "cle": "libelle.admin.module.groupe-actif",
+      "famille": "Textes des écrans : administration",
+      "texte": "actif : ses applications peuvent s’appeler entre elles"
+    },
+    {
+      "cle": "libelle.admin.module.groupe-inactif",
+      "famille": "Textes des écrans : administration",
+      "texte": "inactif"
+    },
+    {
+      "cle": "libelle.admin.module.sans-groupe",
+      "famille": "Textes des écrans : administration",
+      "texte": "Aucun groupe : cette application n’appelle aucune autre application, et aucune ne l’appelle."
+    },
+    {
+      "cle": "libelle.admin.module.fiche",
+      "famille": "Textes des écrans : administration",
+      "texte": "Fiche"
+    },
+    {
+      "cle": "libelle.admin.module.sa-place-dans-le-site",
+      "famille": "Textes des écrans : administration",
+      "texte": "Sa place dans le site"
+    },
+    {
+      "cle": "libelle.admin.module.identifiant",
+      "famille": "Textes des écrans : administration",
+      "texte": "Identifiant"
+    },
+    {
+      "cle": "libelle.admin.module.niveau",
+      "famille": "Textes des écrans : administration",
+      "texte": "Niveau"
+    },
+    {
+      "cle": "libelle.admin.module.role",
+      "famille": "Textes des écrans : administration",
+      "texte": "Rôle"
+    },
+    {
       "cle": "libelle.astra.parametres-du-site.plage-bornes",
       "famille": "Textes des écrans : Astra et Réglages",
       "texte": "{min} à {max}"

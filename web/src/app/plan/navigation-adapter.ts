@@ -29,6 +29,7 @@ const TEMPLATES = [
   ['/projects/:id/edit', 'Modifier le projet noyau', 'noyau'],
   ['/tasks/:id/edit', 'Modifier la tâche noyau', 'noyau'],
   ['/admin/calculs/:key', 'Éditer une formule', 'administration'],
+  ['/admin/:module', 'Configurer un module', 'administration'],
 ];
 for (const [link, label, module] of TEMPLATES) entries.push({ key: link, link, label, module, level: 'detail' });
 // Les gestes d'un onglet : le niveau vertical du cadre supérieur.

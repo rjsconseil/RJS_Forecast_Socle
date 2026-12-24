@@ -10,6 +10,7 @@ import { ENVELOPE_STATUSES, isEnvelopeAbandoned, isOpenRequest, isOverrunPending
 import { ETATS } from '../../../../shared/produit/etats.mjs';
 import { createFinancementCommands } from './commands.mjs';
 import { financementLectures } from './lectures.mjs';
+import { financementParametres } from './parametres.mjs';
 import { financementRoutes } from './routes.mjs';
 import { registeredTargets, validateTargetType } from './targets.mjs';
 import {
@@ -29,6 +30,7 @@ export default {
   level: 2,
   role: 'transverse',
   dependsOn: ['users'],
+  parameters: financementParametres,
   kinds: {
     envelope: {
       collection: 'envelopes',

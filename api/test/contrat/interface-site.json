@@ -19,6 +19,8 @@
         "aaInstancier: (app: string, body: { declencheur: string; projectId?: string; etapeId?: string; }) => Promise<{ declencheur: string; created: { collection: string; id: string; regle: string; }[]; }>",
         "aaList: <T = LigneApplication>(app: string, collection: string, filters?: Record<string, string>) => Promise<{ collection: string; items: T[]; }>",
         "aaUpdate: <T = LigneApplication>(app: string, collection: string, id: string, body: Record<string, unknown>) => Promise<{ item: T; }>",
+        "activerInterface: (id: number, expectedRevision: number) => Promise<{ parameter: EffectiveParameter; }>",
+        "adminModule: (nom: string) => Promise<PageDuModule>",
         "adminModules: () => Promise<ModuleDescription[]>",
         "adminParameter: (key: string) => Promise<EffectiveParameter>",
         "adminParameters: () => Promise<EffectiveParameter[]>",
@@ -64,9 +66,12 @@
         "projects: () => Promise<ProjectSummary[]>",
         "realizeBudgetOperation: (id: string, body: { expectedRevision: number; realizedAmount?: number; realizedDate?: string; }) => Promise<{ operation: Operation; }>",
         "recentErrors: () => Promise<RecentError[]>",
+        "reinitialiserInterface: (expectedRevision: number) => Promise<{ parameter: EffectiveParameter; }>",
+        "resetAppParameter: (moduleId: string, appId: string, key: string, expectedRevision: number) => Promise<{ parameter: ReglageDApplication; }>",
         "resetParameter: (key: string, expectedRevision: number) => Promise<{ written: boolean; parameter: EffectiveParameter; }>",
         "restoreSettingsSnapshot: (id: string) => Promise<{ written: boolean; restored: string[]; preferences?: string[]; preferencesAutreProfil?: boolean; ignored: string[]; before: string | null; }>",
         "rjsfTexte: () => Promise<RjsfTexte>",
+        "setAppParameter: (moduleId: string, appId: string, key: string, body: { value: unknown; expectedRevision: number; note?: string; }) => Promise<{ parameter: ReglageDApplication; }>",
         "setDroitsReglages: (userId: string, familles: DroitsReglages, expectedRevision: number) => Promise<{ written: boolean; }>",
         "setParameter: (key: string, body: { value: unknown; expectedRevision: number; note?: string; }) => Promise<{ written: boolean; parameter: EffectiveParameter; }>",
         "settingsJournal: (limit?: number) => Promise<SettingsJournal>",
@@ -103,6 +108,16 @@
         "code: string",
         "details?: (Record<string, unknown> & { current?: unknown; field?: string; }) | undefined",
         "message: string"
+      ]
+    },
+    "ApplicationDeclaree": {
+      "type": [
+        "actif: boolean",
+        "appId: string",
+        "groupes: GroupeDApplications[]",
+        "libelle: string",
+        "niveau: number",
+        "signature: string"
       ]
     },
     "applyFormats": {
@@ -672,6 +687,14 @@
         "unit: string"
       ]
     },
+    "GroupeDApplications": {
+      "type": [
+        "actif: boolean",
+        "id: string",
+        "libelle: string",
+        "membres?: string[] | undefined"
+      ]
+    },
     "heure": {
       "valeur": "(at: Date | string) => string"
     },
@@ -779,6 +802,10 @@
         "levelLabel: string",
         "metrics: number",
         "parameters: number",
+        "role?: string | null | undefined",
+        "roleLabel?: string | null | undefined",
+        "servicesAppeles?: string[] | undefined",
+        "signature?: string | undefined",
         "variables: number"
       ]
     },
@@ -853,6 +880,15 @@
         "source: string | null",
         "totaux: Record<FamilleDeLaCarte, number>",
         "url: string"
+      ]
+    },
+    "PageDuModule": {
+      "type": [
+        "ailleurs: { page: string; label: string; nombre: number; }[]",
+        "application: (ApplicationDeclaree & { services: { id: string; label: string; reglages: number; }[]; }) | null",
+        "applications: (ApplicationDeclaree & { parametres: ReglageDApplication[]; })[]",
+        "module: ModuleDescription",
+        "parametres: EffectiveParameter[]"
       ]
     },
     "ParameterHistoryEntry": {
@@ -981,6 +1017,30 @@
         "userId: WritableSignal<string | null>"
       ],
       "statique": []
+    },
+    "ReglageDApplication": {
+      "type": [
+        "choiceLabels?: Record<string, string> | undefined",
+        "choices?: (string | number)[] | undefined",
+        "defaultValue: unknown",
+        "description: string | null",
+        "group: string",
+        "historique: (ParameterHistoryEntry & { by: SettingsAuthor | null; isDefault: boolean; })[]",
+        "key: string",
+        "label: string",
+        "max?: number | null | undefined",
+        "min?: number | null | undefined",
+        "module: string",
+        "note: string | null",
+        "origin: \"module\" | \"profil livré\" | \"application\"",
+        "revision: number",
+        "scope: string",
+        "type: \"number\" | \"boolean\" | \"object\" | \"formula\" | \"integer\" | \"text\" | \"list\"",
+        "unit: string | null",
+        "updatedAt: string | null",
+        "valeurDuModule: unknown",
+        "value: unknown"
+      ]
     },
     "ReglageDuFork": {
       "type": [

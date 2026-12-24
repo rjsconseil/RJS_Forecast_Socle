@@ -402,6 +402,11 @@ export interface ModuleDescription {
   parameters: number;
   variables: number;
   metrics: number;
+  role?: string | null;
+  roleLabel?: string | null;
+  /** Une application seulement : la signature de ses appels et les services qu'elle appelle. */
+  signature?: string;
+  servicesAppeles?: string[];
 }
 
 export interface ParameterHistoryEntry {
@@ -434,6 +439,27 @@ export interface EffectiveParameter {
   revision: number;
   updatedAt: string | null;
   history: ParameterHistoryEntry[];
+}
+
+/** Un groupe d'applications qui peuvent s'appeler entre elles tant qu'il est actif. */
+export interface GroupeDApplications { id: string; libelle: string; actif: boolean; membres?: string[] }
+/** Un comportement d'un service, tel qu'une application l'attend. */
+export interface ReglageDApplication extends Omit<EffectiveParameter, 'origin' | 'history'> {
+  origin: 'module' | 'profil livré' | 'application';
+  /** La valeur commune du module, que suivent les appels sans application. */
+  valeurDuModule: unknown;
+  note: string | null;
+  historique: (ParameterHistoryEntry & { by: SettingsAuthor | null; isDefault: boolean })[];
+}
+export interface ApplicationDeclaree { signature: string; appId: string; libelle: string; niveau: number; actif: boolean; groupes: GroupeDApplications[] }
+/** La page de configuration d'un module : ce qu'il est, ses paramètres, et ce qu'en attend chaque application. */
+export interface PageDuModule {
+  module: ModuleDescription;
+  parametres: EffectiveParameter[];
+  /** Paramètres qui ont leur propre page dans Réglages (libellés, formules, listes, textes) : seulement comptés. */
+  ailleurs: { page: string; label: string; nombre: number }[];
+  application: (ApplicationDeclaree & { services: { id: string; label: string; reglages: number }[] }) | null;
+  applications: (ApplicationDeclaree & { parametres: ReglageDApplication[] })[];
 }
 
 /** Auteur d'un réglage, tel qu'il s'appelait quand il a agi. */

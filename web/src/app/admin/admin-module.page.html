@@ -1,0 +1,108 @@
+<section class="page cfg-page" data-ui-pattern="page" aria-labelledby="mod-title">
+  <rjs-app-hero
+    data-sticky-hero
+    tone="indigo"
+    headingId="mod-title"
+    [title]="page()?.module?.label ?? 'Module'"
+    [kicker]="page()?.module?.levelLabel ?? 'Administration'"
+    [lead]="'libelle.admin.module.intro' | texte"
+    [chips]="pastilles()"
+    [result]="fait() ? { message: fait()!, tone: 'success' } : null"
+  >
+    <button heroActions type="button" class="app-hero-action" (click)="lire()">{{ 'libelle.commun.relire' | texte }}</button>
+    <a heroActions class="app-hero-action is-secondary" routerLink="/admin">{{ 'libelle.admin.module.tous-les-modules' | texte }}</a>
+  </rjs-app-hero>
+
+  @if (echec(); as e) {
+    <p class="cfg-error" role="alert">{{ e }} <a routerLink="/admin">{{ 'libelle.admin.module.tous-les-modules' | texte }}</a></p>
+  } @else if (!page()) {
+    <p class="cfg-notice" role="status">{{ 'libelle.commun.chargement' | texte }}</p>
+  }
+
+  @if (page(); as p) {
+    <section class="cfg-panel" data-ui-pattern="panel" aria-labelledby="mod-params">
+      <span class="cfg-number">{{ 'libelle.admin.module.reglages-du-module' | texte }}</span>
+      <h2 id="mod-params">{{ 'libelle.admin.module.ses-reglages' | texte }}</h2>
+      @if (modulable()) { <p>{{ 'libelle.admin.module.reglages-communs' | texte }}</p> }
+      @for (g of groupes(); track g.groupe) {
+        @if (groupes().length > 1) { <h3>{{ g.groupe }}</h3> }
+        <div class="cfg-settings-grid">
+          @for (r of g.parametres; track r.key) {
+            <rjs-reglage-guide
+              [reglage]="r" [etat]="etatDuModule(r)" [administre]="r.origin === 'administration'" [historique]="historiqueDe(r)"
+              [occupe]="occupee() === r.key" [erreur]="erreurDe(r.key)"
+              (enregistrer)="regler(r, $event)" (retablir)="retablir(r)" (relire)="lire()"
+            />
+          }
+        </div>
+      } @empty {
+        <p class="cfg-notice">{{ 'libelle.admin.module.aucun-reglage' | texte }}</p>
+      }
+      @if (p.ailleurs.length) {
+        <p class="mod-ailleurs">
+          {{ 'libelle.admin.module.regles-ailleurs' | texte }}
+          @for (a of p.ailleurs; track a.page) { <a [routerLink]="adresseReglages(a.page)">{{ a.label }} ({{ a.nombre }})</a> }
+        </p>
+      }
+    </section>
+
+    @if (p.applications.length) {
+      <section class="cfg-panel" data-ui-pattern="panel" aria-labelledby="mod-apps">
+        <span class="cfg-number">{{ 'libelle.admin.module.applications-servies' | texte }}</span>
+        <h2 id="mod-apps">{{ 'libelle.admin.module.ce-que-chaque-application-attend' | texte }}</h2>
+        <p>{{ (modulable() ? 'libelle.admin.module.profils-aide' : 'libelle.admin.module.profils-vides') | texte }}</p>
+        @for (a of p.applications; track a.appId) {
+          <section class="mod-application" [attr.data-application]="a.appId" [attr.aria-labelledby]="'mod-app-' + a.appId">
+            <h3 [id]="'mod-app-' + a.appId">
+              <a [routerLink]="adresseDuModule(a.appId)">{{ a.libelle }}</a>
+              @if (!a.actif) { <small>{{ 'libelle.admin.module.appels-suspendus' | texte }}</small> }
+            </h3>
+            @if (a.parametres.length) {
+              <div class="cfg-settings-grid">
+                @for (r of a.parametres; track r.key) {
+                  @let carte = a.appId + '/' + r.key;
+                  <rjs-reglage-guide
+                    [reglage]="r" [portee]="a.appId" [etat]="etatDeLApplication(r)" [administre]="r.origin === 'application'"
+                    [repere]="valeurDuModule(r)" [historique]="r.historique" [occupe]="occupee() === carte" [erreur]="erreurDe(carte)"
+                    (enregistrer)="reglerPour(a.appId, a.libelle, r, $event)" (retablir)="retablirPour(a.appId, a.libelle, r)" (relire)="lire()"
+                  />
+                }
+              </div>
+            }
+          </section>
+        }
+      </section>
+    }
+
+    @if (p.application; as app) {
+      <section class="cfg-panel" data-ui-pattern="panel" aria-labelledby="mod-services">
+        <span class="cfg-number">{{ 'libelle.admin.module.services-appeles' | texte }}</span>
+        <h2 id="mod-services">{{ 'libelle.admin.module.les-modules-qu-elle-appelle' | texte }}</h2>
+        <p>{{ 'libelle.admin.module.services-aide' | texte }} <code>{{ app.signature }}</code></p>
+        <ul class="mod-liens">
+          @for (s of app.services; track s.id) {
+            <li><a [routerLink]="adresseDuModule(s.id)">{{ s.label }}</a><small>{{ s.reglages ? ('libelle.admin.module.reglages-pour-elle' | texte: { nombre: s.reglages }) : ('libelle.admin.module.sans-reglage-pour-elle' | texte) }}</small></li>
+          }
+        </ul>
+        <h3>{{ 'libelle.admin.module.groupes' | texte }}</h3>
+        @for (g of app.groupes; track g.id) {
+          <p><strong>{{ g.libelle }}</strong> · {{ (g.actif ? 'libelle.admin.module.groupe-actif' : 'libelle.admin.module.groupe-inactif') | texte }}</p>
+        } @empty {
+          <p>{{ 'libelle.admin.module.sans-groupe' | texte }}</p>
+        }
+      </section>
+    }
+
+    <section class="cfg-panel" data-ui-pattern="panel" aria-labelledby="mod-fiche">
+      <span class="cfg-number">{{ 'libelle.admin.module.fiche' | texte }}</span>
+      <h2 id="mod-fiche">{{ 'libelle.admin.module.sa-place-dans-le-site' | texte }}</h2>
+      <dl class="mod-fiche">
+        <div><dt>{{ 'libelle.admin.module.identifiant' | texte }}</dt><dd><code>{{ p.module.id }}</code></dd></div>
+        <div><dt>{{ 'libelle.admin.module.niveau' | texte }}</dt><dd>{{ p.module.levelLabel }}</dd></div>
+        @if (p.module.roleLabel) { <div><dt>{{ 'libelle.admin.module.role' | texte }}</dt><dd>{{ p.module.roleLabel }}</dd></div> }
+        <div><dt>{{ 'libelle.admin.admin.depend-de' | texte }}</dt><dd>@for (d of p.module.dependsOn; track d) { <a [routerLink]="adresseDuModule(d)">{{ d }}</a> } @empty { — }</dd></div>
+        <div><dt>{{ 'libelle.admin.admin.natures-d-objets' | texte }}</dt><dd>@for (k of p.module.kinds; track k) { <code>{{ k }}</code> } @empty { — }</dd></div>
+      </dl>
+    </section>
+  }
+</section>

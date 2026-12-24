@@ -47,6 +47,14 @@ export function runWithModuleScope(scope, fn) {
   return M_MODULE_SCOPE.getStore() === scope ? fn() : M_MODULE_SCOPE.run(scope, fn);
 }
 
+const M_APPEL_SIGNE = new AsyncLocalStorage();
+
+/** L'appel signé en cours (`{ signature, appId, moduleId }`, voir m_reglages/m_services_apps.mjs), ou `null`. */
+export const appelSigne = () => M_APPEL_SIGNE.getStore() ?? null;
+
+/** Exécute `fn` au nom de l'application qui appelle. */
+export const runWithAppelSigne = (appel, fn) => M_APPEL_SIGNE.run(appel, fn);
+
 /**
  * Cache réactif scopé à l'instance moteur active (avec repli hors instance) :
  * ne réévalue `recalculer(valeurActuelle)` que lorsque `signature` change.

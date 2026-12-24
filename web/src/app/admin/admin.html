@@ -13,6 +13,7 @@
           <button heroPrimary type="button" class="app-hero-action" (click)="save(p)" [disabled]="saving()">{{ saving() ? 'Enregistrement…' : 'Enregistrer le paramètre' }}</button>
         }
         <button heroActions type="button" class="app-hero-action" (click)="load()">{{ 'libelle.commun.relire' | texte }}</button>
+        <a heroActions class="app-hero-action is-secondary" routerLink="/admin/interfaces">{{ 'libelle.admin.interfaces.titre' | texte }}</a>
         <a heroActions class="app-hero-action is-secondary" routerLink="/admin/calculs">{{ 'libelle.admin.admin.calculs-des-chiffres' | texte }}</a>
         <a heroActions class="app-hero-action is-secondary" routerLink="/object-management">{{ 'libelle.admin.admin.object-management' | texte }}</a>
       </rjs-app-hero>
@@ -64,7 +65,7 @@
                     <tbody>
                       @for (m of lvl.modules; track m.id) {
                         <tr>
-                          <td><strong>{{ m.label }}</strong><small><code>{{ m.id }}</code></small></td>
+                          <td><a [routerLink]="adresseDuModule(m.id)"><strong>{{ m.label }}</strong></a><small><code>{{ m.id }}</code></small></td>
                           <td>@for (d of m.dependsOn; track d) {<code class="block">{{ d }}</code>} @empty {<span class="cfg-hint">—</span>}</td>
                           <td>@for (k of m.kinds; track k) {<code class="block">{{ k }}</code>} @empty {<span class="cfg-hint">—</span>}</td>
                           <td>{{ m.parameters }}</td>

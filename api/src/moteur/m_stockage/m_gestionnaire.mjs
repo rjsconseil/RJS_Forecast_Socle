@@ -69,6 +69,9 @@ export class DataManager {
   #fullDepth = 0;
   /** Partitions lues par une requête en cours (nombre de requêtes) : elles restent en mémoire jusqu'à sa fin. */
   #enUsage = new Map();
+  /** Ce qui se relit quand la partition commune change de révision, et la dernière révision suivie. */
+  #relireLeSite = /** @type {null | (() => Promise<void>)} */ (null);
+  #revisionDuSite = /** @type {number | null | undefined} */ (undefined);
 
   /** `url` : adresse de la base PostgreSQL (par défaut `SOCLE_PG_URL`). */
   /** @param {{url?:string, registry?:import("../m_registre.mjs").Registry, cacheSize?:number}} [options] */
@@ -188,6 +191,20 @@ export class DataManager {
     fail('PARTITION_NOT_LOADED', `Partition ${key || 'système'} non chargée : la lecture passe par une requête (within).`, { partition: key });
   }
 
+  /** `relire` : appelé maintenant, puis avant toute lecture qui suit un changement de la partition commune. */
+  async suivreLeSite(relire) {
+    this.#relireLeSite = relire;
+    this.#revisionDuSite = undefined;
+    await this.#suivre();
+  }
+
+  async #suivre() {
+    const revision = this.parts.get(SYSTEM_PARTITION)?.revision ?? null;
+    if (!this.#relireLeSite || revision === this.#revisionDuSite) return;
+    await this.#relireLeSite();
+    this.#revisionDuSite = revision;
+  }
+
   async #refresh(keys) {
     const revisions = await this.engine.revisions(keys);
     for (const key of keys) {
@@ -197,6 +214,7 @@ export class DataManager {
       if (!cached && !stored) continue;
       this.#storeIfNewer(await this.engine.readPartition(key));
     }
+    await this.#suivre();
   }
 
   #storeIfNewer(data) {
@@ -213,6 +231,7 @@ export class DataManager {
       if (cached && cached.revision === stored.revision) continue;
       this.#storeIfNewer(await this.engine.readPartition(key));
     }
+    await this.#suivre();
     if (this.engine.readScreens) {
       for (const key of this.keys) {
         const part = this.parts.get(key);

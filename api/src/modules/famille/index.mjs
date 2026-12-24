@@ -12,6 +12,7 @@ import { createProjets } from './projets.mjs';
 import { createProjetsLies } from './projets-lies.mjs';
 import { familleRoutes } from './routes.mjs';
 import { familleNatures, familleSchema } from './schema.mjs';
+import { familleServices } from './services.mjs';
 import { createVues } from './vues.mjs';
 import { createVuesCycles } from './vues-cycles.mjs';
 import { createVuesEpargne } from './vues-epargne.mjs';
@@ -23,6 +24,7 @@ export default {
   label: 'Budget Famille',
   level: 3,
   dependsOn: ['users', 'budget', 'patrimoine'],
+  ...familleServices,
   reads: ['user'],
   kinds: familleNatures,
   M_EXT_C_schema: familleSchema,

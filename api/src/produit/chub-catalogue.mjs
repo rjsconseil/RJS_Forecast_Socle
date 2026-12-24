@@ -1,9 +1,9 @@
 // Catalogue exécutable intégral des demandes uniques CHUB (Central HUB) — Tome 10 (Chantier P2).
 // Aligne 100 % des capacités back-office du site sur des demandes normalisées `CHUB.<DOMAINE>.<ACTION>` :
 //   - 9 routes spéciales HTTP (Session/Auth × 6, Runtime admin, Catalogue CHUB, Flux SSE) ;
-//   - 269 routes de l'intégralité des 13 modules (N0 users/administration/object-management, N1 core,
+//   - 277 routes de l'intégralité des 13 modules (N0 users/administration/object-management, N1 core,
 //     N2 cycle/calendar/navigation/financement/budget/patrimoine/applications, N3 bpm/famille) ;
-//   - + 2 spécialisations à paramètre fixe `CHUB.INTERFACE.{CONFIGURER,REINITIALISER}` = 280 demandes.
+//   - + 2 spécialisations à paramètre fixe `CHUB.INTERFACE.{CONFIGURER,REINITIALISER}` = 288 demandes.
 // Vérifié mécaniquement à 100 % par `scripts/controle-chub.mjs` et `api/test/chub-bus.test.mjs`.
 
 const d = (demande, domaine, acteur, methode, route, exposition, options = {}) => Object.freeze({
@@ -164,8 +164,11 @@ export const CHUB_CATALOGUE = Object.freeze([
   d('CHUB.PROFILS.CREER', 'profils', 'users', 'POST', '/api/users', 'socle', { idempotence: true }),
   d('CHUB.PROFILS.MODIFIER', 'profils', 'users', 'PUT', '/api/users/:id', 'socle', { revision: true }),
 
-  // Domaine 11 — Administration, Réglages, Préférences & Contrôles N0 (`administration`, 44 dont runtime)
+  // Domaine 11 — Administration, Réglages, Préférences & Contrôles N0 (`administration`, 47 dont runtime)
   d('CHUB.ADMIN.MODULES.LISTER', 'administration', 'administration', 'GET', '/api/admin/modules', 'admin'),
+  d('CHUB.ADMIN.MODULE.LIRE', 'administration', 'administration', 'GET', '/api/admin/modules/:moduleId', 'admin'),
+  d('CHUB.ADMIN.MODULE.APP_PARAM.DEFINIR', 'administration', 'administration', 'PUT', '/api/admin/modules/:moduleId/apps/:appId/parameters/:key', 'admin', { revision: true }),
+  d('CHUB.ADMIN.MODULE.APP_PARAM.REINITIALISER', 'administration', 'administration', 'POST', '/api/admin/modules/:moduleId/apps/:appId/parameters/:key/reset', 'admin', { revision: true }),
   d('CHUB.ADMIN.PARAMETRES.LISTER', 'administration', 'administration', 'GET', '/api/admin/parameters', 'admin'),
   d('CHUB.ADMIN.PARAMETRE.LIRE', 'administration', 'administration', 'GET', '/api/admin/parameters/:key', 'admin'),
   d('CHUB.ADMIN.PARAMETRE.MODIFIER', 'administration', 'administration', 'PUT', '/api/admin/parameters/:key', 'admin', { revision: true }),

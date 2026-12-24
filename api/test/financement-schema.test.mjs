@@ -192,6 +192,11 @@ test('FN_ F1/F5 · rechargerDepuis migre directement une sauvegarde pre-F1 vers 
     .map((m) => ({
       ...m,
       dependsOn: (m.dependsOn ?? []).filter((d) => d !== 'financement'),
+      // Une application d'avant ce module ne le déclare pas non plus parmi ses services.
+      ...(m.signature && {
+        servicesAppeles: m.servicesAppeles.filter((s) => s !== 'financement'),
+        profilServices: Object.fromEntries(Object.entries(m.profilServices).filter(([s]) => s !== 'financement')),
+      }),
       reads: (m.reads ?? []).filter((k) => !FN_KINDS.has(k)),
     }));
   await installer(ancienne.url, { modules: sansFinancement });

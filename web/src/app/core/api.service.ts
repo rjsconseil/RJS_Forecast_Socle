@@ -21,6 +21,8 @@ import {
   MetricCatalog,
   MetricDefinitionRow,
   ModuleDescription,
+  PageDuModule,
+  ReglageDApplication,
   Operation,
   PatrimoineRead,
   ProjectDetail,
@@ -251,6 +253,26 @@ export class Api {
 
   adminModules() {
     return this.chub.lireDonnees<ModuleDescription[]>('CHUB.ADMIN.MODULES.LISTER');
+  }
+  /** La page de configuration d'un module, demandé par son identifiant, son nom ou un alias. */
+  adminModule(nom: string) {
+    return this.chub.lireDonnees<PageDuModule>('CHUB.ADMIN.MODULE.LIRE', { moduleId: nom });
+  }
+  /** Règle un comportement d'un module pour une seule des applications qui l'appellent. */
+  setAppParameter(moduleId: string, appId: string, key: string, body: { value: unknown; expectedRevision: number; note?: string }) {
+    const { entree, contexte } = separerEntreeContexte(body);
+    return this.chub.executerDonnees<{ parameter: ReglageDApplication }>('CHUB.ADMIN.MODULE.APP_PARAM.DEFINIR', { moduleId, appId, key, ...(entree ?? {}) }, contexte, { autoKey: false });
+  }
+  resetAppParameter(moduleId: string, appId: string, key: string, expectedRevision: number) {
+    return this.chub.executerDonnees<{ parameter: ReglageDApplication }>('CHUB.ADMIN.MODULE.APP_PARAM.REINITIALISER', { moduleId, appId, key }, { expectedRevision }, { autoKey: false });
+  }
+  /** Active une interface (`id` de `M_interfaces`) : c'est elle qu'ouvre « RJS Forecast ». */
+  activerInterface(id: number, expectedRevision: number) {
+    return this.chub.executerDonnees<{ parameter: EffectiveParameter }>('CHUB.INTERFACE.CONFIGURER', { value: id }, { expectedRevision }, { autoKey: false });
+  }
+  /** Revient à l'interface standard. */
+  reinitialiserInterface(expectedRevision: number) {
+    return this.chub.executerDonnees<{ parameter: EffectiveParameter }>('CHUB.INTERFACE.REINITIALISER', {}, { expectedRevision }, { autoKey: false });
   }
   /** Paramètres hors formules (les formules sont servies par le catalogue des métriques). */
   adminParameters() {

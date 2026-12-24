@@ -376,6 +376,7 @@ export const PLAN_ZONES: PlanZone[] = [
         space: 'configuration-settings',
         pages: [
           { id: 'admin', label: 'Paramètres', link: '/admin', symbol: '⚙', tone: 'nav-blue', exact: true, step: 'Régler', description: 'Les paramètres du site, rangés par niveau et par groupe.', result: 'Des réglages explicites, appliqués à tout le site.' },
+          { id: 'interfaces', label: 'Interfaces Forecast', link: '/admin/interfaces', symbol: '◱', tone: 'nav-lagoon', step: 'Choisir', description: 'L’interface qu’ouvre « RJS Forecast » depuis l’accueil, et l’accès aux autres.', result: 'La bonne application s’ouvre pour tout le monde.' },
           { id: 'calendriers', label: 'Calendriers · Sources et affichage', link: '/admin/calendriers', symbol: '▦', tone: 'nav-teal', step: 'Configurer', description: 'Les sources proposées par chaque instance, les valeurs initiales et les commandes accessibles aux utilisateurs.', result: 'Un calendrier commun, configuré pour chaque module.' },
           { id: 'calculs', label: 'Calculs', link: '/admin/calculs', symbol: '∑', tone: 'nav-teal', step: 'Justifier', description: 'Le catalogue des formules, les références disponibles et l’édition d’une formule avec aperçu.', result: 'La formule qui justifie chaque chiffre présenté.' },
         ],
@@ -492,6 +493,7 @@ export const PLAN_DETAILS: (ApplicationDetail & { zone: string })[] = [
   { pattern: /^\/tasks\/new/, zone: 'noyau', section: 'taches', parent: '/tasks', label: 'Nouvelle tâche' },
   { pattern: /^\/tasks\/[^/]+\/edit/, zone: 'noyau', section: 'taches', parent: '/tasks', label: 'Modifier la tâche' },
   { pattern: /^\/admin\/calculs\/.+/, zone: 'administration', section: 'parametres', parent: '/admin/calculs', label: 'Formule' },
+  { pattern: /^\/admin\/(?!calculs$|interfaces$|calendriers$|parametres$|journal$|controles$)[^/]+$/, zone: 'administration', section: 'parametres', parent: '/admin', label: 'Module' },
 ];
 /** Les fiches déclarées par les applications : un objet ouvert dans une page de menu. */
 export const PLAN_OBJECTS: ApplicationObject[] = APPLICATIONS.flatMap((application) => application.objects ?? []);
