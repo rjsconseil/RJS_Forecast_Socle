@@ -182,3 +182,6 @@ export function expectedRevisionOf(input) {
 export function pick(obj, keys) {
   return Object.fromEntries(keys.filter((k) => obj && k in obj).map((k) => [k, obj[k]]));
 }
+
+/** Une ligne rendue à qui n'a pas le droit de tout lire : les champs `lisibles` gardent leur valeur, tous les autres sont rendus vides. */
+export const masquer = (ligne, lisibles) => ligne && Object.fromEntries(Object.entries(ligne).map(([champ, valeur]) => [champ, lisibles.includes(champ) ? valeur : null]));

@@ -42,9 +42,9 @@ const TONS: Record<string, string> = { en_cours: 'succes', preparation: 'attente
         @if (droits().voirBudget) {
           <div class="fam-progres"><span>{{ 'libelle.famille.projet.enveloppe' | texte }}</span><b>{{ c.partConsommee | pct }}</b>
             <famille-repartition [parts]="barre()" [label]="'libelle.famille.projet.barre' | texte" [legende]="false" />
-            <small>{{ (c.enveloppeCents ? 'libelle.famille.projet.regle-sur' : 'libelle.famille.projet.sans-enveloppe') | texte: { regle: c.regleCents, enveloppe: c.enveloppeCents } }}
-              @if (c.depassementCents > 0) { <strong data-ton="danger">{{ 'libelle.famille.lot.manque' | texte: { montant: c.depassementCents } }}</strong> }
-              @else if (c.disponibleCents > 0) { <span>{{ 'libelle.famille.lot.a-repartir' | texte: { montant: c.disponibleCents } }}</span> }</small></div>
+            <small>{{ (c.enveloppeCents ? 'libelle.famille.projet.regle-sur' : 'libelle.famille.projet.sans-enveloppe') | texte: { regle: c.regleCents ?? 0, enveloppe: c.enveloppeCents ?? 0 } }}
+              @if ((c.depassementCents ?? 0) > 0) { <strong data-ton="danger">{{ 'libelle.famille.lot.manque' | texte: { montant: c.depassementCents ?? 0 } }}</strong> }
+              @else if ((c.disponibleCents ?? 0) > 0) { <span>{{ 'libelle.famille.lot.a-repartir' | texte: { montant: c.disponibleCents ?? 0 } }}</span> }</small></div>
         }
       </div>
     </section>

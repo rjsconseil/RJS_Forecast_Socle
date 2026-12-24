@@ -342,20 +342,6 @@
      "libelle": "Veto motivé"
     }
    ],
-   "familleStatutDepassement": [
-    {
-     "code": "demande",
-     "libelle": "En attente de décision"
-    },
-    {
-     "code": "accorde",
-     "libelle": "Accordé"
-    },
-    {
-     "code": "refuse",
-     "libelle": "Refusé"
-    }
-   ],
    "familleTypePhoto": [
     {
      "code": "photo",
@@ -510,6 +496,20 @@
     {
      "code": "abandonne",
      "libelle": "Abandonné"
+    }
+   ],
+   "familleStatutDepassement": [
+    {
+     "code": "demande",
+     "libelle": "En attente de décision"
+    },
+    {
+     "code": "accorde",
+     "libelle": "Accordé"
+    },
+    {
+     "code": "refuse",
+     "libelle": "Refusé"
     }
    ],
    "familleStatutMembre": [
@@ -865,7 +865,7 @@
     "projetId": "fpr_007"
    },
    {
-    "id": "depassement:fde_012",
+    "id": "depassement:fno_012",
     "type": "depassement",
     "niveau": "orange",
     "priorite": 3,
@@ -989,7 +989,7 @@
      {
       "action": "arbitrer",
       "nombre": 1,
-      "cibleId": "fde_012",
+      "cibleId": "fno_012",
       "libelle": "Le ryokan plutôt que la gare",
       "date": null,
       "montantCents": 15000
@@ -2304,36 +2304,6 @@
     "mouvementId": "op_033",
     "serieId": null,
     "nature": "recette",
-    "libelle": "Salaire de Alice",
-    "etat": "regle",
-    "montantCents": 300000,
-    "montantPrevuCents": 300000,
-    "datePrevue": "2026-11-01",
-    "datePaiement": "2026-11-01",
-    "dateCompte": "2026-11-01",
-    "cycle": "2026-11",
-    "posteId": "cc_016",
-    "posteNom": "Salaires",
-    "payeurId": null,
-    "beneficiaireId": "bpa_002",
-    "membreId": null,
-    "prive": false,
-    "projetId": null,
-    "lotId": null,
-    "source": "cycle",
-    "retard": false,
-    "projetTitre": null,
-    "lotNom": null,
-    "payeur": null,
-    "beneficiaire": "Alice",
-    "membre": null,
-    "revision": 1
-   },
-   {
-    "id": "op_034",
-    "mouvementId": "op_034",
-    "serieId": null,
-    "nature": "recette",
     "libelle": "Salaire de Bruno",
     "etat": "regle",
     "montantCents": 200000,
@@ -2356,6 +2326,36 @@
     "lotNom": null,
     "payeur": null,
     "beneficiaire": "Bruno",
+    "membre": null,
+    "revision": 1
+   },
+   {
+    "id": "op_034",
+    "mouvementId": "op_034",
+    "serieId": null,
+    "nature": "recette",
+    "libelle": "Salaire de Alice",
+    "etat": "regle",
+    "montantCents": 300000,
+    "montantPrevuCents": 300000,
+    "datePrevue": "2026-11-01",
+    "datePaiement": "2026-11-01",
+    "dateCompte": "2026-11-01",
+    "cycle": "2026-11",
+    "posteId": "cc_016",
+    "posteNom": "Salaires",
+    "payeurId": null,
+    "beneficiaireId": "bpa_002",
+    "membreId": null,
+    "prive": false,
+    "projetId": null,
+    "lotId": null,
+    "source": "cycle",
+    "retard": false,
+    "projetTitre": null,
+    "lotNom": null,
+    "payeur": null,
+    "beneficiaire": "Alice",
     "membre": null,
     "revision": 1
    },
@@ -3292,18 +3292,18 @@
     "statut": "ideation",
     "votes": [
      {
-      "id": "fsu_008",
-      "titre": "Quelles activités ?",
-      "votants": 4,
-      "ontVote": 0,
-      "joursRestants": 9
-     },
-     {
       "id": "fsu_006",
       "titre": "Quel hôtel à Kyoto ?",
       "votants": 4,
       "ontVote": 1,
       "joursRestants": 4
+     },
+     {
+      "id": "fsu_008",
+      "titre": "Quelles activités ?",
+      "votants": 4,
+      "ontVote": 0,
+      "joursRestants": 9
      }
     ]
    }
@@ -3371,7 +3371,7 @@
     "projetId": "fpr_007"
    },
    {
-    "id": "depassement:fde_012",
+    "id": "depassement:fno_012",
     "type": "depassement",
     "niveau": "orange",
     "priorite": 3,
@@ -3413,10 +3413,10 @@
     "mouvementId": "op_033",
     "serieId": null,
     "nature": "recette",
-    "libelle": "Salaire de Alice",
+    "libelle": "Salaire de Bruno",
     "etat": "regle",
-    "montantCents": 300000,
-    "montantPrevuCents": 300000,
+    "montantCents": 200000,
+    "montantPrevuCents": 200000,
     "datePrevue": "2026-11-01",
     "datePaiement": "2026-11-01",
     "dateCompte": "2026-11-01",
@@ -3424,7 +3424,7 @@
     "posteId": "cc_016",
     "posteNom": "Salaires",
     "payeurId": null,
-    "beneficiaireId": "bpa_002",
+    "beneficiaireId": "bpa_003",
     "membreId": null,
     "prive": false,
     "projetId": null,
@@ -3441,10 +3441,10 @@
     "mouvementId": "op_034",
     "serieId": null,
     "nature": "recette",
-    "libelle": "Salaire de Bruno",
+    "libelle": "Salaire de Alice",
     "etat": "regle",
-    "montantCents": 200000,
-    "montantPrevuCents": 200000,
+    "montantCents": 300000,
+    "montantPrevuCents": 300000,
     "datePrevue": "2026-11-01",
     "datePaiement": "2026-11-01",
     "dateCompte": "2026-11-01",
@@ -3452,7 +3452,7 @@
     "posteId": "cc_016",
     "posteNom": "Salaires",
     "payeurId": null,
-    "beneficiaireId": "bpa_003",
+    "beneficiaireId": "bpa_002",
     "membreId": null,
     "prive": false,
     "projetId": null,
@@ -3828,16 +3828,6 @@
    },
    {
     "bloc": "poste",
-    "cle": "cc_011",
-    "libelle": "Courses",
-    "avantCents": 0,
-    "apresCents": 35000,
-    "tendance": "hausse",
-    "ecartCents": 35000,
-    "sens": "moins_bien"
-   },
-   {
-    "bloc": "poste",
     "cle": "cc_014",
     "libelle": "Logement",
     "avantCents": 0,
@@ -3857,9 +3847,29 @@
     "sens": "egal"
    },
    {
+    "bloc": "poste",
+    "cle": "cc_011",
+    "libelle": "Courses",
+    "avantCents": 0,
+    "apresCents": 35000,
+    "tendance": "hausse",
+    "ecartCents": 35000,
+    "sens": "moins_bien"
+   },
+   {
     "bloc": "membre",
     "cle": "bpa_002",
     "libelle": "Alice",
+    "avantCents": 0,
+    "apresCents": 0,
+    "tendance": "stable",
+    "ecartCents": 0,
+    "sens": "egal"
+   },
+   {
+    "bloc": "membre",
+    "cle": "bpa_004",
+    "libelle": "Chloé",
     "avantCents": 0,
     "apresCents": 0,
     "tendance": "stable",
@@ -3875,16 +3885,6 @@
     "tendance": "hausse",
     "ecartCents": 45000,
     "sens": "neutre"
-   },
-   {
-    "bloc": "membre",
-    "cle": "bpa_004",
-    "libelle": "Chloé",
-    "avantCents": 0,
-    "apresCents": 0,
-    "tendance": "stable",
-    "ecartCents": 0,
-    "sens": "egal"
    },
    {
     "bloc": "membre",
@@ -4046,7 +4046,7 @@
      {
       "action": "arbitrer",
       "nombre": 1,
-      "cibleId": "fde_012",
+      "cibleId": "fno_012",
       "libelle": "Le ryokan plutôt que la gare",
       "date": null,
       "montantCents": 15000
@@ -4080,10 +4080,23 @@
   ],
   "groupes": [
    {
-    "axe": "statut",
-    "cle": "a_faire",
-    "nombre": 3,
-    "ouvertes": 3,
+    "axe": "echeance",
+    "cle": "plus_tard",
+    "nombre": 2,
+    "ouvertes": 2,
+    "faites": 0,
+    "enRetard": 0,
+    "aReserver": 0,
+    "avancement": 0,
+    "coutCents": 0,
+    "engageCents": 0,
+    "regleCents": 0
+   },
+   {
+    "axe": "echeance",
+    "cle": "sans_date",
+    "nombre": 1,
+    "ouvertes": 1,
     "faites": 0,
     "enRetard": 0,
     "aReserver": 0,
@@ -4097,32 +4110,6 @@
     "cle": "tout",
     "nombre": 3,
     "ouvertes": 3,
-    "faites": 0,
-    "enRetard": 0,
-    "aReserver": 0,
-    "avancement": 0,
-    "coutCents": 0,
-    "engageCents": 0,
-    "regleCents": 0
-   },
-   {
-    "axe": "projet",
-    "cle": "fpr_007",
-    "nombre": 3,
-    "ouvertes": 3,
-    "faites": 0,
-    "enRetard": 0,
-    "aReserver": 0,
-    "avancement": 0,
-    "coutCents": 0,
-    "engageCents": 0,
-    "regleCents": 0
-   },
-   {
-    "axe": "personne",
-    "cle": "personne",
-    "nombre": 1,
-    "ouvertes": 1,
     "faites": 0,
     "enRetard": 0,
     "aReserver": 0,
@@ -4158,23 +4145,10 @@
     "regleCents": 0
    },
    {
-    "axe": "echeance",
-    "cle": "sans_date",
+    "axe": "personne",
+    "cle": "personne",
     "nombre": 1,
     "ouvertes": 1,
-    "faites": 0,
-    "enRetard": 0,
-    "aReserver": 0,
-    "avancement": 0,
-    "coutCents": 0,
-    "engageCents": 0,
-    "regleCents": 0
-   },
-   {
-    "axe": "echeance",
-    "cle": "plus_tard",
-    "nombre": 2,
-    "ouvertes": 2,
     "faites": 0,
     "enRetard": 0,
     "aReserver": 0,
@@ -4188,6 +4162,32 @@
     "cle": "ideation",
     "nombre": 1,
     "ouvertes": 1,
+    "faites": 0,
+    "enRetard": 0,
+    "aReserver": 0,
+    "avancement": 0,
+    "coutCents": 0,
+    "engageCents": 0,
+    "regleCents": 0
+   },
+   {
+    "axe": "projet",
+    "cle": "fpr_007",
+    "nombre": 3,
+    "ouvertes": 3,
+    "faites": 0,
+    "enRetard": 0,
+    "aReserver": 0,
+    "avancement": 0,
+    "coutCents": 0,
+    "engageCents": 0,
+    "regleCents": 0
+   },
+   {
+    "axe": "statut",
+    "cle": "a_faire",
+    "nombre": 3,
+    "ouvertes": 3,
     "faites": 0,
     "enRetard": 0,
     "aReserver": 0,
@@ -4316,7 +4316,7 @@
     {
      "action": "arbitrer",
      "nombre": 1,
-     "cibleId": "fde_012",
+     "cibleId": "fno_012",
      "libelle": "Le ryokan plutôt que la gare",
      "date": null,
      "montantCents": 15000
@@ -4349,10 +4349,23 @@
   },
   "groupes": [
    {
-    "axe": "statut",
-    "cle": "a_faire",
-    "nombre": 3,
-    "ouvertes": 3,
+    "axe": "echeance",
+    "cle": "plus_tard",
+    "nombre": 2,
+    "ouvertes": 2,
+    "faites": 0,
+    "enRetard": 0,
+    "aReserver": 0,
+    "avancement": 0,
+    "coutCents": 0,
+    "engageCents": 0,
+    "regleCents": 0
+   },
+   {
+    "axe": "echeance",
+    "cle": "sans_date",
+    "nombre": 1,
+    "ouvertes": 1,
     "faites": 0,
     "enRetard": 0,
     "aReserver": 0,
@@ -4389,6 +4402,19 @@
    },
    {
     "axe": "jour",
+    "cle": "2026-12-01",
+    "nombre": 1,
+    "ouvertes": 1,
+    "faites": 0,
+    "enRetard": 0,
+    "aReserver": 0,
+    "avancement": 0,
+    "coutCents": 0,
+    "engageCents": 0,
+    "regleCents": 0
+   },
+   {
+    "axe": "jour",
     "cle": "2027-04-09",
     "nombre": 1,
     "ouvertes": 1,
@@ -4403,19 +4429,6 @@
    {
     "axe": "jour",
     "cle": "sans_date",
-    "nombre": 1,
-    "ouvertes": 1,
-    "faites": 0,
-    "enRetard": 0,
-    "aReserver": 0,
-    "avancement": 0,
-    "coutCents": 0,
-    "engageCents": 0,
-    "regleCents": 0
-   },
-   {
-    "axe": "jour",
-    "cle": "2026-12-01",
     "nombre": 1,
     "ouvertes": 1,
     "faites": 0,
@@ -4479,23 +4492,10 @@
     "regleCents": 0
    },
    {
-    "axe": "echeance",
-    "cle": "sans_date",
-    "nombre": 1,
-    "ouvertes": 1,
-    "faites": 0,
-    "enRetard": 0,
-    "aReserver": 0,
-    "avancement": 0,
-    "coutCents": 0,
-    "engageCents": 0,
-    "regleCents": 0
-   },
-   {
-    "axe": "echeance",
-    "cle": "plus_tard",
-    "nombre": 2,
-    "ouvertes": 2,
+    "axe": "statut",
+    "cle": "a_faire",
+    "nombre": 3,
+    "ouvertes": 3,
     "faites": 0,
     "enRetard": 0,
     "aReserver": 0,
@@ -4732,12 +4732,12 @@
         "nom": "Alice"
        },
        {
-        "id": "bpa_003",
-        "nom": "Bruno"
-       },
-       {
         "id": "bpa_004",
         "nom": "Chloé"
+       },
+       {
+        "id": "bpa_003",
+        "nom": "Bruno"
        },
        {
         "id": "bpa_005",
@@ -4843,12 +4843,12 @@
       "nom": "Alice"
      },
      {
-      "id": "bpa_003",
-      "nom": "Bruno"
-     },
-     {
       "id": "bpa_004",
       "nom": "Chloé"
+     },
+     {
+      "id": "bpa_003",
+      "nom": "Bruno"
      },
      {
       "id": "bpa_005",
@@ -4899,12 +4899,12 @@
         "nom": "Alice"
        },
        {
-        "id": "bpa_003",
-        "nom": "Bruno"
-       },
-       {
         "id": "bpa_004",
         "nom": "Chloé"
+       },
+       {
+        "id": "bpa_003",
+        "nom": "Bruno"
        },
        {
         "id": "bpa_005",
@@ -4952,12 +4952,12 @@
         "nom": "Alice"
        },
        {
-        "id": "bpa_003",
-        "nom": "Bruno"
-       },
-       {
         "id": "bpa_004",
         "nom": "Chloé"
+       },
+       {
+        "id": "bpa_003",
+        "nom": "Bruno"
        },
        {
         "id": "bpa_005",
@@ -4995,12 +4995,12 @@
     "delaiPasse": false,
     "sansVote": [
      {
-      "id": "bpa_003",
-      "nom": "Bruno"
-     },
-     {
       "id": "bpa_004",
       "nom": "Chloé"
+     },
+     {
+      "id": "bpa_003",
+      "nom": "Bruno"
      },
      {
       "id": "bpa_005",
@@ -5062,12 +5062,12 @@
         "nom": "Alice"
        },
        {
-        "id": "bpa_003",
-        "nom": "Bruno"
-       },
-       {
         "id": "bpa_004",
         "nom": "Chloé"
+       },
+       {
+        "id": "bpa_003",
+        "nom": "Bruno"
        },
        {
         "id": "bpa_005",
@@ -5115,12 +5115,12 @@
         "nom": "Alice"
        },
        {
-        "id": "bpa_003",
-        "nom": "Bruno"
-       },
-       {
         "id": "bpa_004",
         "nom": "Chloé"
+       },
+       {
+        "id": "bpa_003",
+        "nom": "Bruno"
        },
        {
         "id": "bpa_005",
@@ -5147,7 +5147,7 @@
   ],
   "depassements": [
    {
-    "id": "fde_012",
+    "id": "fno_012",
     "revision": 1,
     "montantCents": 15000,
     "motif": "Le ryokan plutôt que la gare",
@@ -5295,10 +5295,23 @@
   ],
   "groupes": [
    {
-    "axe": "statut",
-    "cle": "a_faire",
-    "nombre": 3,
-    "ouvertes": 3,
+    "axe": "echeance",
+    "cle": "plus_tard",
+    "nombre": 2,
+    "ouvertes": 2,
+    "faites": 0,
+    "enRetard": 0,
+    "aReserver": 0,
+    "avancement": 0,
+    "coutCents": 0,
+    "engageCents": 0,
+    "regleCents": 0
+   },
+   {
+    "axe": "echeance",
+    "cle": "sans_date",
+    "nombre": 1,
+    "ouvertes": 1,
     "faites": 0,
     "enRetard": 0,
     "aReserver": 0,
@@ -5312,32 +5325,6 @@
     "cle": "tout",
     "nombre": 3,
     "ouvertes": 3,
-    "faites": 0,
-    "enRetard": 0,
-    "aReserver": 0,
-    "avancement": 0,
-    "coutCents": 0,
-    "engageCents": 0,
-    "regleCents": 0
-   },
-   {
-    "axe": "projet",
-    "cle": "fpr_007",
-    "nombre": 3,
-    "ouvertes": 3,
-    "faites": 0,
-    "enRetard": 0,
-    "aReserver": 0,
-    "avancement": 0,
-    "coutCents": 0,
-    "engageCents": 0,
-    "regleCents": 0
-   },
-   {
-    "axe": "personne",
-    "cle": "personne",
-    "nombre": 1,
-    "ouvertes": 1,
     "faites": 0,
     "enRetard": 0,
     "aReserver": 0,
@@ -5373,23 +5360,10 @@
     "regleCents": 0
    },
    {
-    "axe": "echeance",
-    "cle": "sans_date",
+    "axe": "personne",
+    "cle": "personne",
     "nombre": 1,
     "ouvertes": 1,
-    "faites": 0,
-    "enRetard": 0,
-    "aReserver": 0,
-    "avancement": 0,
-    "coutCents": 0,
-    "engageCents": 0,
-    "regleCents": 0
-   },
-   {
-    "axe": "echeance",
-    "cle": "plus_tard",
-    "nombre": 2,
-    "ouvertes": 2,
     "faites": 0,
     "enRetard": 0,
     "aReserver": 0,
@@ -5403,6 +5377,32 @@
     "cle": "ideation",
     "nombre": 1,
     "ouvertes": 1,
+    "faites": 0,
+    "enRetard": 0,
+    "aReserver": 0,
+    "avancement": 0,
+    "coutCents": 0,
+    "engageCents": 0,
+    "regleCents": 0
+   },
+   {
+    "axe": "projet",
+    "cle": "fpr_007",
+    "nombre": 3,
+    "ouvertes": 3,
+    "faites": 0,
+    "enRetard": 0,
+    "aReserver": 0,
+    "avancement": 0,
+    "coutCents": 0,
+    "engageCents": 0,
+    "regleCents": 0
+   },
+   {
+    "axe": "statut",
+    "cle": "a_faire",
+    "nombre": 3,
+    "ouvertes": 3,
     "faites": 0,
     "enRetard": 0,
     "aReserver": 0,
@@ -5529,12 +5529,12 @@
         "nom": "Alice"
        },
        {
-        "id": "bpa_003",
-        "nom": "Bruno"
-       },
-       {
         "id": "bpa_004",
         "nom": "Chloé"
+       },
+       {
+        "id": "bpa_003",
+        "nom": "Bruno"
        },
        {
         "id": "bpa_005",
@@ -5641,12 +5641,12 @@
       "nom": "Alice"
      },
      {
-      "id": "bpa_003",
-      "nom": "Bruno"
-     },
-     {
       "id": "bpa_004",
       "nom": "Chloé"
+     },
+     {
+      "id": "bpa_003",
+      "nom": "Bruno"
      },
      {
       "id": "bpa_005",
@@ -5697,12 +5697,12 @@
         "nom": "Alice"
        },
        {
-        "id": "bpa_003",
-        "nom": "Bruno"
-       },
-       {
         "id": "bpa_004",
         "nom": "Chloé"
+       },
+       {
+        "id": "bpa_003",
+        "nom": "Bruno"
        },
        {
         "id": "bpa_005",
@@ -5750,12 +5750,12 @@
         "nom": "Alice"
        },
        {
-        "id": "bpa_003",
-        "nom": "Bruno"
-       },
-       {
         "id": "bpa_004",
         "nom": "Chloé"
+       },
+       {
+        "id": "bpa_003",
+        "nom": "Bruno"
        },
        {
         "id": "bpa_005",
@@ -5794,12 +5794,12 @@
     "delaiPasse": false,
     "sansVote": [
      {
-      "id": "bpa_003",
-      "nom": "Bruno"
-     },
-     {
       "id": "bpa_004",
       "nom": "Chloé"
+     },
+     {
+      "id": "bpa_003",
+      "nom": "Bruno"
      },
      {
       "id": "bpa_005",
@@ -5861,12 +5861,12 @@
         "nom": "Alice"
        },
        {
-        "id": "bpa_003",
-        "nom": "Bruno"
-       },
-       {
         "id": "bpa_004",
         "nom": "Chloé"
+       },
+       {
+        "id": "bpa_003",
+        "nom": "Bruno"
        },
        {
         "id": "bpa_005",
@@ -5914,12 +5914,12 @@
         "nom": "Alice"
        },
        {
-        "id": "bpa_003",
-        "nom": "Bruno"
-       },
-       {
         "id": "bpa_004",
         "nom": "Chloé"
+       },
+       {
+        "id": "bpa_003",
+        "nom": "Bruno"
        },
        {
         "id": "bpa_005",
@@ -6918,8 +6918,8 @@
     "type": "recette",
     "date": "2026-11-01",
     "heure": null,
-    "libelle": "Salaire de Alice",
-    "montantCents": 300000,
+    "libelle": "Salaire de Bruno",
+    "montantCents": 200000,
     "etat": "regle",
     "cibleId": "op_033",
     "projetId": null,
@@ -6937,8 +6937,8 @@
     "type": "recette",
     "date": "2026-11-01",
     "heure": null,
-    "libelle": "Salaire de Bruno",
-    "montantCents": 200000,
+    "libelle": "Salaire de Alice",
+    "montantCents": 300000,
     "etat": "regle",
     "cibleId": "op_034",
     "projetId": null,
@@ -7200,24 +7200,6 @@
      "pocheResteCents": 0
     },
     {
-     "id": "2026-11|bpa_003",
-     "cycle": "2026-11",
-     "membreId": "bpa_003",
-     "attenduCents": 50000,
-     "attenduRegleCents": 14000,
-     "verseCents": 10000,
-     "payeCents": 35000,
-     "rembourseCents": 0,
-     "apporteCents": 45000,
-     "ecartCents": -5000,
-     "soldeCents": 31000,
-     "cumulCents": 31000,
-     "revenusCents": 200000,
-     "pocheCents": 0,
-     "pocheDepenseCents": 0,
-     "pocheResteCents": 0
-    },
-    {
      "id": "2026-11|bpa_004",
      "cycle": "2026-11",
      "membreId": "bpa_004",
@@ -7234,6 +7216,24 @@
      "pocheCents": 4000,
      "pocheDepenseCents": 0,
      "pocheResteCents": 4000
+    },
+    {
+     "id": "2026-11|bpa_003",
+     "cycle": "2026-11",
+     "membreId": "bpa_003",
+     "attenduCents": 50000,
+     "attenduRegleCents": 14000,
+     "verseCents": 10000,
+     "payeCents": 35000,
+     "rembourseCents": 0,
+     "apporteCents": 45000,
+     "ecartCents": -5000,
+     "soldeCents": 31000,
+     "cumulCents": 31000,
+     "revenusCents": 200000,
+     "pocheCents": 0,
+     "pocheDepenseCents": 0,
+     "pocheResteCents": 0
     },
     {
      "id": "2026-11|bpa_005",
@@ -7381,24 +7381,6 @@
      "pocheResteCents": 0
     },
     {
-     "id": "2026-11|bpa_003",
-     "cycle": "2026-11",
-     "membreId": "bpa_003",
-     "attenduCents": 53600,
-     "attenduRegleCents": 14000,
-     "verseCents": 10000,
-     "payeCents": 35000,
-     "rembourseCents": 0,
-     "apporteCents": 45000,
-     "ecartCents": -8600,
-     "soldeCents": 31000,
-     "cumulCents": 31000,
-     "revenusCents": 200000,
-     "pocheCents": 0,
-     "pocheDepenseCents": 0,
-     "pocheResteCents": 0
-    },
-    {
      "id": "2026-11|bpa_004",
      "cycle": "2026-11",
      "membreId": "bpa_004",
@@ -7415,6 +7397,24 @@
      "pocheCents": 4000,
      "pocheDepenseCents": 0,
      "pocheResteCents": 4000
+    },
+    {
+     "id": "2026-11|bpa_003",
+     "cycle": "2026-11",
+     "membreId": "bpa_003",
+     "attenduCents": 53600,
+     "attenduRegleCents": 14000,
+     "verseCents": 10000,
+     "payeCents": 35000,
+     "rembourseCents": 0,
+     "apporteCents": 45000,
+     "ecartCents": -8600,
+     "soldeCents": 31000,
+     "cumulCents": 31000,
+     "revenusCents": 200000,
+     "pocheCents": 0,
+     "pocheDepenseCents": 0,
+     "pocheResteCents": 0
     },
     {
      "id": "2026-11|bpa_005",
@@ -7658,6 +7658,3472 @@
     "effortMensuelCents": 59231,
     "delaiPasse": false
    }
+  }
+ },
+ "enfant": {
+  "CHUB.FAMILLE.FOYER.LIRE": {
+   "foyer": {
+    "id": "bud_001",
+    "revision": 2,
+    "nom": "Les Martin",
+    "devise": "EUR",
+    "ancrage": 1,
+    "demarrage": "2026-10-01",
+    "cle": "pourcentages",
+    "argentDePoche": true
+   },
+   "moi": {
+    "id": "bpa_005",
+    "revision": 2,
+    "nom": "Dany",
+    "role": "membre_contributeur",
+    "statut": "actif",
+    "contribue": false,
+    "vueBudget": "synthese",
+    "poidsVote": 1,
+    "moi": true,
+    "couleur": "soleil",
+    "embleme": null,
+    "revenuMensuelCents": null,
+    "contributionFixeCents": null,
+    "argentDePocheCents": null,
+    "codeInvitation": null
+   },
+   "droits": {
+    "configurer": false,
+    "gerer": false,
+    "voirBudget": false,
+    "contribuer": true
+   },
+   "membres": [
+    {
+     "id": "bpa_002",
+     "nom": "Alice",
+     "role": "parent_pilote",
+     "couleur": "azur",
+     "embleme": null
+    },
+    {
+     "id": "bpa_003",
+     "nom": "Bruno",
+     "role": "parent_pilote",
+     "couleur": "corail",
+     "embleme": null
+    },
+    {
+     "id": "bpa_004",
+     "nom": "Chloé",
+     "role": "membre_contributeur",
+     "couleur": "menthe",
+     "embleme": null
+    },
+    {
+     "id": "bpa_005",
+     "nom": "Dany",
+     "role": "membre_contributeur",
+     "couleur": "soleil",
+     "embleme": null
+    }
+   ],
+   "listes": {
+    "familleRole": [
+     {
+      "code": "parent_pilote",
+      "libelle": "Parent pilote"
+     },
+     {
+      "code": "co_pilote",
+      "libelle": "Co-pilote"
+     },
+     {
+      "code": "membre_contributeur",
+      "libelle": "Membre contributeur"
+     },
+     {
+      "code": "observateur",
+      "libelle": "Observateur"
+     }
+    ],
+    "familleVueBudget": [
+     {
+      "code": "synthese",
+      "libelle": "Synthèse"
+     },
+     {
+      "code": "complete",
+      "libelle": "Budget complet"
+     }
+    ],
+    "familleCouleur": [
+     {
+      "code": "azur",
+      "libelle": "Azur"
+     },
+     {
+      "code": "corail",
+      "libelle": "Corail"
+     },
+     {
+      "code": "menthe",
+      "libelle": "Menthe"
+     },
+     {
+      "code": "soleil",
+      "libelle": "Soleil"
+     },
+     {
+      "code": "rose",
+      "libelle": "Rose"
+     },
+     {
+      "code": "sapin",
+      "libelle": "Sapin"
+     },
+     {
+      "code": "violet",
+      "libelle": "Violet"
+     },
+     {
+      "code": "cerise",
+      "libelle": "Cerise"
+     }
+    ],
+    "familleEmbleme": [
+     {
+      "code": "renard",
+      "libelle": "Renard"
+     },
+     {
+      "code": "panda",
+      "libelle": "Panda"
+     },
+     {
+      "code": "hibou",
+      "libelle": "Hibou"
+     },
+     {
+      "code": "tortue",
+      "libelle": "Tortue"
+     },
+     {
+      "code": "papillon",
+      "libelle": "Papillon"
+     },
+     {
+      "code": "dauphin",
+      "libelle": "Dauphin"
+     },
+     {
+      "code": "lion",
+      "libelle": "Lion"
+     },
+     {
+      "code": "lapin",
+      "libelle": "Lapin"
+     },
+     {
+      "code": "chat",
+      "libelle": "Chat"
+     },
+     {
+      "code": "chien",
+      "libelle": "Chien"
+     },
+     {
+      "code": "licorne",
+      "libelle": "Licorne"
+     },
+     {
+      "code": "ours",
+      "libelle": "Ours"
+     },
+     {
+      "code": "tournesol",
+      "libelle": "Tournesol"
+     },
+     {
+      "code": "ballon",
+      "libelle": "Ballon"
+     },
+     {
+      "code": "guitare",
+      "libelle": "Guitare"
+     },
+     {
+      "code": "fusee",
+      "libelle": "Fusée"
+     }
+    ],
+    "familleGabarit": [
+     {
+      "code": "voyage",
+      "libelle": "Voyage"
+     },
+     {
+      "code": "travaux",
+      "libelle": "Travaux"
+     },
+     {
+      "code": "evenement",
+      "libelle": "Événement"
+     },
+     {
+      "code": "achat",
+      "libelle": "Achat important"
+     },
+     {
+      "code": "autre",
+      "libelle": "Autre"
+     }
+    ],
+    "familleStatutProjet": [
+     {
+      "code": "ideation",
+      "libelle": "Idées"
+     },
+     {
+      "code": "preparation",
+      "libelle": "En préparation"
+     },
+     {
+      "code": "en_cours",
+      "libelle": "En cours"
+     },
+     {
+      "code": "termine",
+      "libelle": "Terminé"
+     },
+     {
+      "code": "abandonne",
+      "libelle": "Abandonné"
+     }
+    ],
+    "familleStatutLot": [
+     {
+      "code": "actif",
+      "libelle": "En cours"
+     },
+     {
+      "code": "clos",
+      "libelle": "Terminé"
+     }
+    ],
+    "familleTypeJalon": [
+     {
+      "code": "tache",
+      "libelle": "Tâche"
+     },
+     {
+      "code": "jalon",
+      "libelle": "Étape"
+     },
+     {
+      "code": "activite",
+      "libelle": "Activité"
+     }
+    ],
+    "familleStatutJalon": [
+     {
+      "code": "a_faire",
+      "libelle": "À faire"
+     },
+     {
+      "code": "en_cours",
+      "libelle": "En cours"
+     },
+     {
+      "code": "fait",
+      "libelle": "Fait"
+     }
+    ],
+    "familleMode": [
+     {
+      "code": "unique",
+      "libelle": "Un seul choix"
+     },
+     {
+      "code": "approbation",
+      "libelle": "Plusieurs choix possibles"
+     },
+     {
+      "code": "notes",
+      "libelle": "Note de 1 à 5"
+     },
+     {
+      "code": "classement",
+      "libelle": "Classement par préférence"
+     }
+    ],
+    "familleStatutSujet": [
+     {
+      "code": "ouvert",
+      "libelle": "Vote ouvert"
+     },
+     {
+      "code": "clos",
+      "libelle": "Décision prise"
+     },
+     {
+      "code": "annule",
+      "libelle": "Vote annulé"
+     }
+    ],
+    "familleStatutOption": [
+     {
+      "code": "proposee",
+      "libelle": "Proposée"
+     },
+     {
+      "code": "retenue",
+      "libelle": "Retenue"
+     },
+     {
+      "code": "ecartee",
+      "libelle": "Écartée"
+     }
+    ],
+    "famillePosition": [
+     {
+      "code": "coup_de_coeur",
+      "libelle": "Coup de cœur"
+     },
+     {
+      "code": "pour",
+      "libelle": "Pour"
+     },
+     {
+      "code": "neutre",
+      "libelle": "Sans avis"
+     },
+     {
+      "code": "reserve",
+      "libelle": "Contre"
+     },
+     {
+      "code": "veto_motive",
+      "libelle": "Veto motivé"
+     }
+    ],
+    "familleTypePhoto": [
+     {
+      "code": "photo",
+      "libelle": "Photo à date"
+     },
+     {
+      "code": "cloture",
+      "libelle": "Clôture du cycle"
+     },
+     {
+      "code": "conseil",
+      "libelle": "Conseil de famille"
+     }
+    ],
+    "familleCle": [
+     {
+      "code": "parts_egales",
+      "libelle": "Parts égales"
+     },
+     {
+      "code": "prorata",
+      "libelle": "Selon les revenus déclarés"
+     },
+     {
+      "code": "montant_fixe",
+      "libelle": "Montant fixe chaque mois"
+     },
+     {
+      "code": "pourcentages",
+      "libelle": "Pourcentages choisis"
+     },
+     {
+      "code": "personnel",
+      "libelle": "À la charge d’un seul membre"
+     }
+    ],
+    "familleSens": [
+     {
+      "code": "recette",
+      "libelle": "Revenu"
+     },
+     {
+      "code": "depense",
+      "libelle": "Dépense"
+     }
+    ],
+    "familleCadence": [
+     {
+      "code": "weekly",
+      "libelle": "Chaque semaine"
+     },
+     {
+      "code": "monthly",
+      "libelle": "Chaque mois"
+     },
+     {
+      "code": "quarterly",
+      "libelle": "Chaque trimestre"
+     },
+     {
+      "code": "yearly",
+      "libelle": "Chaque année"
+     }
+    ],
+    "familleNature": [
+     {
+      "code": "recette",
+      "libelle": "Revenu"
+     },
+     {
+      "code": "depense",
+      "libelle": "Dépense"
+     },
+     {
+      "code": "versement",
+      "libelle": "Versement au pot commun"
+     },
+     {
+      "code": "remboursement",
+      "libelle": "Remboursement entre membres"
+     }
+    ],
+    "familleStatutMouvement": [
+     {
+      "code": "prevu",
+      "libelle": "Prévu"
+     },
+     {
+      "code": "regle",
+      "libelle": "Réglé"
+     },
+     {
+      "code": "ecarte",
+      "libelle": "Écarté"
+     },
+     {
+      "code": "annule",
+      "libelle": "Annulé"
+     }
+    ],
+    "familleSource": [
+     {
+      "code": "cycle",
+      "libelle": "Budget du cycle"
+     },
+     {
+      "code": "patrimoine",
+      "libelle": "Patrimoine familial"
+     },
+     {
+      "code": "cagnotte",
+      "libelle": "Cagnotte du projet"
+     }
+    ],
+    "familleTypePiece": [
+     {
+      "code": "note",
+      "libelle": "Note"
+     },
+     {
+      "code": "lien",
+      "libelle": "Lien"
+     }
+    ],
+    "familleOrigine": [
+     {
+      "code": "depart",
+      "libelle": "Épargne de départ"
+     },
+     {
+      "code": "cloture",
+      "libelle": "Résultat d’un cycle clos"
+     },
+     {
+      "code": "apport",
+      "libelle": "Apport"
+     },
+     {
+      "code": "retrait",
+      "libelle": "Retrait"
+     }
+    ],
+    "familleStatutObjectif": [
+     {
+      "code": "actif",
+      "libelle": "En cours"
+     },
+     {
+      "code": "atteint",
+      "libelle": "Atteint"
+     },
+     {
+      "code": "abandonne",
+      "libelle": "Abandonné"
+     }
+    ],
+    "familleStatutDepassement": [
+     {
+      "code": "demande",
+      "libelle": "En attente de décision"
+     },
+     {
+      "code": "accorde",
+      "libelle": "Accordé"
+     },
+     {
+      "code": "refuse",
+      "libelle": "Refusé"
+     }
+    ],
+    "familleStatutMembre": [
+     {
+      "code": "invite",
+      "libelle": "Invitation envoyée"
+     },
+     {
+      "code": "actif",
+      "libelle": "Membre du foyer"
+     },
+     {
+      "code": "retire",
+      "libelle": "A quitté le foyer"
+     }
+    ]
+   }
+  },
+  "CHUB.FAMILLE.MEMBRES.LIRE": {
+   "cycle": {
+    "id": "2026-11|tout",
+    "cle": "2026-11",
+    "perimetre": null,
+    "projetId": null,
+    "debut": "2026-11-01",
+    "fin": "2026-11-30",
+    "phase": "courant",
+    "joursTotal": 30,
+    "joursEcoules": 20,
+    "joursRestants": 10,
+    "clos": false,
+    "revenusRecusCents": null,
+    "revenusAttendusCents": null,
+    "depensesRegleesCents": null,
+    "depensesEngageesCents": null,
+    "depensesPrevuesCents": null,
+    "depensesTotalCents": null,
+    "soldeRealiseCents": null,
+    "soldeProjeteCents": 375000,
+    "retards": null,
+    "retardsCents": null,
+    "projetsReglesCents": null
+   },
+   "cycles": [
+    {
+     "cle": "2026-10",
+     "debut": "2026-10-01",
+     "fin": "2026-10-31",
+     "phase": "passe",
+     "clos": true
+    },
+    {
+     "cle": "2026-11",
+     "debut": "2026-11-01",
+     "fin": "2026-11-30",
+     "phase": "courant",
+     "clos": false
+    }
+   ],
+   "membres": [
+    {
+     "id": "bpa_002",
+     "revision": 1,
+     "nom": "Alice",
+     "role": "parent_pilote",
+     "statut": "actif",
+     "contribue": true,
+     "vueBudget": "synthese",
+     "poidsVote": 1,
+     "moi": false,
+     "couleur": "azur",
+     "embleme": null,
+     "revenuMensuelCents": null,
+     "contributionFixeCents": null,
+     "argentDePocheCents": null,
+     "codeInvitation": null
+    },
+    {
+     "id": "bpa_003",
+     "revision": 2,
+     "nom": "Bruno",
+     "role": "parent_pilote",
+     "statut": "actif",
+     "contribue": true,
+     "vueBudget": "synthese",
+     "poidsVote": 1,
+     "moi": false,
+     "couleur": "corail",
+     "embleme": null,
+     "revenuMensuelCents": null,
+     "contributionFixeCents": null,
+     "argentDePocheCents": null,
+     "codeInvitation": null
+    },
+    {
+     "id": "bpa_004",
+     "revision": 2,
+     "nom": "Chloé",
+     "role": "membre_contributeur",
+     "statut": "actif",
+     "contribue": false,
+     "vueBudget": "synthese",
+     "poidsVote": 1,
+     "moi": false,
+     "couleur": "menthe",
+     "embleme": null,
+     "revenuMensuelCents": null,
+     "contributionFixeCents": null,
+     "argentDePocheCents": null,
+     "codeInvitation": null
+    },
+    {
+     "id": "bpa_005",
+     "revision": 2,
+     "nom": "Dany",
+     "role": "membre_contributeur",
+     "statut": "actif",
+     "contribue": false,
+     "vueBudget": "synthese",
+     "poidsVote": 1,
+     "moi": true,
+     "couleur": "soleil",
+     "embleme": null,
+     "revenuMensuelCents": null,
+     "contributionFixeCents": null,
+     "argentDePocheCents": null,
+     "codeInvitation": null
+    }
+   ],
+   "comptes": [
+    {
+     "id": "2026-11|bpa_005",
+     "cycle": "2026-11",
+     "membreId": "bpa_005",
+     "attenduCents": 0,
+     "attenduRegleCents": 0,
+     "verseCents": 0,
+     "payeCents": 0,
+     "rembourseCents": 0,
+     "apporteCents": 0,
+     "ecartCents": 0,
+     "soldeCents": 0,
+     "cumulCents": 0,
+     "revenusCents": 0,
+     "nom": "Dany",
+     "pocheCents": 0,
+     "pocheDepenseCents": 0,
+     "pocheResteCents": 0
+    }
+   ],
+   "equilibre": [],
+   "parts": []
+  },
+  "CHUB.FAMILLE.COCKPIT.LIRE": {
+   "aujourdhui": "2026-11-20",
+   "cycle": {
+    "id": "2026-11|tout",
+    "cle": "2026-11",
+    "perimetre": null,
+    "projetId": null,
+    "debut": "2026-11-01",
+    "fin": "2026-11-30",
+    "phase": "courant",
+    "joursTotal": 30,
+    "joursEcoules": 20,
+    "joursRestants": 10,
+    "clos": false,
+    "revenusRecusCents": null,
+    "revenusAttendusCents": null,
+    "depensesRegleesCents": null,
+    "depensesEngageesCents": null,
+    "depensesPrevuesCents": null,
+    "depensesTotalCents": null,
+    "soldeRealiseCents": null,
+    "soldeProjeteCents": 375000,
+    "retards": null,
+    "retardsCents": null,
+    "projetsReglesCents": null
+   },
+   "detail": false,
+   "attentes": [
+    {
+     "id": "fsu_006|bpa_005|avis",
+     "membreId": "bpa_005",
+     "type": "avis",
+     "sujetId": "fsu_006",
+     "projetId": "fpr_007",
+     "nombre": 2,
+     "dateLimite": "2026-11-24",
+     "relance": false,
+     "sujet": "Quel hôtel à Kyoto ?",
+     "projet": "Voyage au Japon en famille"
+    },
+    {
+     "id": "fsu_006|bpa_005|vote",
+     "membreId": "bpa_005",
+     "type": "vote",
+     "sujetId": "fsu_006",
+     "projetId": "fpr_007",
+     "nombre": 1,
+     "dateLimite": "2026-11-24",
+     "relance": false,
+     "sujet": "Quel hôtel à Kyoto ?",
+     "projet": "Voyage au Japon en famille"
+    },
+    {
+     "id": "fsu_008|bpa_005|avis",
+     "membreId": "bpa_005",
+     "type": "avis",
+     "sujetId": "fsu_008",
+     "projetId": "fpr_007",
+     "nombre": 2,
+     "dateLimite": "2026-11-29",
+     "relance": false,
+     "sujet": "Quelles activités ?",
+     "projet": "Voyage au Japon en famille"
+    },
+    {
+     "id": "fsu_008|bpa_005|vote",
+     "membreId": "bpa_005",
+     "type": "vote",
+     "sujetId": "fsu_008",
+     "projetId": "fpr_007",
+     "nombre": 1,
+     "dateLimite": "2026-11-29",
+     "relance": false,
+     "sujet": "Quelles activités ?",
+     "projet": "Voyage au Japon en famille"
+    }
+   ],
+   "taches": [
+    {
+     "id": "fja_015",
+     "revision": 1,
+     "titre": "Refaire les passeports",
+     "jour": "2026-12-01",
+     "statut": "a_faire",
+     "projetId": "fpr_007",
+     "projet": "Voyage au Japon en famille"
+    }
+   ],
+   "alertes": [
+    {
+     "id": "vote:fsu_006",
+     "type": "vote",
+     "niveau": "jaune",
+     "priorite": 3,
+     "date": "2026-11-24",
+     "montantCents": null,
+     "libelle": "Quel hôtel à Kyoto ?",
+     "cibleType": "sujet",
+     "cibleId": "fsu_006",
+     "projetId": "fpr_007"
+    },
+    {
+     "id": "depassement:fno_012",
+     "type": "depassement",
+     "niveau": "orange",
+     "priorite": 3,
+     "date": null,
+     "montantCents": null,
+     "libelle": "Voyage au Japon en famille",
+     "cibleType": "projet",
+     "cibleId": "fpr_007",
+     "projetId": "fpr_007"
+    }
+   ],
+   "nombreAlertes": 2,
+   "projets": [
+    {
+     "id": "fpr_007",
+     "revision": 1,
+     "titre": "Voyage au Japon en famille",
+     "description": "Tokyo, Kyoto et Osaka.",
+     "gabarit": "voyage",
+     "statut": "ideation",
+     "debut": "2027-04-05",
+     "fin": "2027-04-19",
+     "responsableId": "bpa_002",
+     "responsable": "Alice",
+     "enveloppeCycleCents": null,
+     "enveloppePatrimoineCents": null,
+     "enveloppeCagnotteCents": null,
+     "chiffres": {
+      "id": "fpr_007",
+      "enveloppeCents": null,
+      "accordeCents": null,
+      "demandeCents": null,
+      "repartiCents": null,
+      "horsLotCents": null,
+      "regleCents": null,
+      "engageCents": null,
+      "nonRegleCents": null,
+      "disponibleCents": null,
+      "depassementCents": null,
+      "regleCycleCents": null,
+      "reglePatrimoineCents": null,
+      "regleCagnotteCents": null,
+      "resteCycleCents": null,
+      "restePatrimoineCents": null,
+      "cagnotteVerseeCents": null,
+      "cagnotteSoldeCents": null,
+      "etapesTotal": 3,
+      "etapesFaites": 0,
+      "avancement": 0,
+      "sujetsOuverts": 2,
+      "participants": 4,
+      "prochaineDate": "2026-11-25",
+      "prochaineCents": null,
+      "joursAvantDepart": 136,
+      "partConsommee": null,
+      "niveau": null,
+      "resteReserveCents": null,
+      "enveloppeSiAccordCents": null,
+      "disponibleSiAccordCents": null,
+      "joursTotal": 15,
+      "joursEcoules": 0,
+      "resteCagnotteCents": null
+     },
+     "statutsPossibles": [
+      "preparation",
+      "en_cours",
+      "abandonne"
+     ],
+     "participantIds": [
+      "bpa_002",
+      "bpa_003",
+      "bpa_004",
+      "bpa_005"
+     ],
+     "suivi": {
+      "axe": "ensemble",
+      "cle": "tout",
+      "nombre": 3,
+      "ouvertes": 3,
+      "faites": 0,
+      "enRetard": 0,
+      "aReserver": 0,
+      "avancement": 0
+     },
+     "actions": [
+      {
+       "action": "voter",
+       "nombre": 2,
+       "cibleId": "fsu_006",
+       "libelle": "Quel hôtel à Kyoto ?",
+       "date": "2026-11-24",
+       "montantCents": null
+      },
+      {
+       "action": "tache",
+       "nombre": 1,
+       "cibleId": "fja_015",
+       "libelle": "Refaire les passeports",
+       "date": "2026-12-01",
+       "montantCents": null
+      },
+      {
+       "action": "avis",
+       "nombre": 2,
+       "cibleId": "fsu_006",
+       "libelle": "Quel hôtel à Kyoto ?",
+       "date": "2026-11-24",
+       "montantCents": null
+      }
+     ]
+    }
+   ],
+   "comptes": [
+    {
+     "id": "2026-11|bpa_005",
+     "cycle": "2026-11",
+     "membreId": "bpa_005",
+     "attenduCents": 0,
+     "attenduRegleCents": 0,
+     "verseCents": 0,
+     "payeCents": 0,
+     "rembourseCents": 0,
+     "apporteCents": 0,
+     "ecartCents": 0,
+     "soldeCents": 0,
+     "cumulCents": 0,
+     "revenusCents": 0,
+     "nom": "Dany",
+     "pocheCents": 0,
+     "pocheDepenseCents": 0,
+     "pocheResteCents": 0
+    }
+   ],
+   "equilibre": [],
+   "patrimoine": null,
+   "prochaines": [],
+   "humeur": "serre",
+   "plafonds": null,
+   "etapes": [
+    {
+     "id": "decider",
+     "etat": "a_faire",
+     "motif": "mon-avis",
+     "nombre": 2,
+     "montantCents": null,
+     "date": "2026-11-24",
+     "sujet": "Quel hôtel à Kyoto ?",
+     "cibleType": "sujet",
+     "cibleId": "fsu_006",
+     "projetId": "fpr_007"
+    },
+    {
+     "id": "avancer",
+     "etat": "a_jour",
+     "motif": "mes-taches",
+     "nombre": 1,
+     "montantCents": null,
+     "date": "2026-12-01",
+     "sujet": "Refaire les passeports",
+     "cibleType": "jalon",
+     "cibleId": "fja_015",
+     "projetId": "fpr_007"
+    }
+   ],
+   "charges": [
+    {
+     "id": "bpa_005",
+     "membreId": "bpa_005",
+     "taches": 1,
+     "tachesEnRetard": 0,
+     "tachesFaites": 0,
+     "premiereTacheId": "fja_015",
+     "questions": 2,
+     "prochaineLimite": "2026-11-24",
+     "projets": 1,
+     "nom": "Dany",
+     "premiere": {
+      "id": "fja_015",
+      "revision": 1,
+      "titre": "Refaire les passeports",
+      "jour": "2026-12-01",
+      "statut": "a_faire",
+      "projetId": "fpr_007",
+      "projet": "Voyage au Japon en famille"
+     }
+    }
+   ],
+   "conseil": {
+    "dernier": null,
+    "ordreDuJour": [
+     {
+      "id": "mois",
+      "membreId": "bpa_003",
+      "suppleants": [
+       "bpa_002"
+      ],
+      "nombre": null
+     },
+     {
+      "id": "comptes",
+      "membreId": "bpa_002",
+      "suppleants": [
+       "bpa_003"
+      ],
+      "nombre": null
+     },
+     {
+      "id": "decisions",
+      "membreId": "bpa_003",
+      "suppleants": [
+       "bpa_004",
+       "bpa_005",
+       "bpa_002"
+      ],
+      "nombre": 2
+     },
+     {
+      "id": "projets",
+      "membreId": "bpa_004",
+      "suppleants": [
+       "bpa_005",
+       "bpa_002",
+       "bpa_003"
+      ],
+      "nombre": 1
+     },
+     {
+      "id": "taches",
+      "membreId": "bpa_005",
+      "suppleants": [
+       "bpa_002",
+       "bpa_003",
+       "bpa_004"
+      ],
+      "nombre": 1
+     },
+     {
+      "id": "trace",
+      "membreId": "bpa_002",
+      "suppleants": [
+       "bpa_003",
+       "bpa_004",
+       "bpa_005"
+      ],
+      "nombre": null
+     }
+    ]
+   },
+   "reglements": {
+    "nombre": 0,
+    "enRetard": 0,
+    "aRecevoir": 0,
+    "lignes": []
+   },
+   "premiersPas": []
+  },
+  "CHUB.FAMILLE.BUDGET.LIRE": {
+   "cycle": {
+    "id": "2026-11|tout",
+    "cle": "2026-11",
+    "perimetre": null,
+    "projetId": null,
+    "debut": "2026-11-01",
+    "fin": "2026-11-30",
+    "phase": "courant",
+    "joursTotal": 30,
+    "joursEcoules": 20,
+    "joursRestants": 10,
+    "clos": false,
+    "revenusRecusCents": null,
+    "revenusAttendusCents": null,
+    "depensesRegleesCents": null,
+    "depensesEngageesCents": null,
+    "depensesPrevuesCents": null,
+    "depensesTotalCents": null,
+    "soldeRealiseCents": null,
+    "soldeProjeteCents": 375000,
+    "retards": null,
+    "retardsCents": null,
+    "projetsReglesCents": null
+   },
+   "cycles": [
+    {
+     "cle": "2026-10",
+     "debut": "2026-10-01",
+     "fin": "2026-10-31",
+     "phase": "passe",
+     "clos": true
+    },
+    {
+     "cle": "2026-11",
+     "debut": "2026-11-01",
+     "fin": "2026-11-30",
+     "phase": "courant",
+     "clos": false
+    }
+   ],
+   "postes": [
+    {
+     "id": "cc_016",
+     "revision": 1,
+     "nom": "Salaires",
+     "sens": "recette",
+     "groupe": "revenus",
+     "standard": true,
+     "archive": false,
+     "regle": null,
+     "plafondCents": null,
+     "niveau": "none",
+     "chiffres": null,
+     "suivi": null,
+     "payeurs": []
+    },
+    {
+     "id": "cc_017",
+     "revision": 1,
+     "nom": "Allocations et aides",
+     "sens": "recette",
+     "groupe": "revenus",
+     "standard": true,
+     "archive": false,
+     "regle": null,
+     "plafondCents": null,
+     "niveau": null,
+     "chiffres": null,
+     "suivi": null,
+     "payeurs": []
+    },
+    {
+     "id": "cc_018",
+     "revision": 1,
+     "nom": "Autres revenus",
+     "sens": "recette",
+     "groupe": "revenus",
+     "standard": true,
+     "archive": false,
+     "regle": null,
+     "plafondCents": null,
+     "niveau": null,
+     "chiffres": null,
+     "suivi": null,
+     "payeurs": []
+    },
+    {
+     "id": "cc_014",
+     "revision": 1,
+     "nom": "Logement",
+     "sens": "depense",
+     "groupe": "logement",
+     "standard": true,
+     "archive": false,
+     "regle": null,
+     "plafondCents": null,
+     "niveau": "none",
+     "chiffres": null,
+     "suivi": null,
+     "payeurs": []
+    },
+    {
+     "id": "cc_019",
+     "revision": 1,
+     "nom": "Énergie et eau",
+     "sens": "depense",
+     "groupe": "logement",
+     "standard": true,
+     "archive": false,
+     "regle": null,
+     "plafondCents": null,
+     "niveau": null,
+     "chiffres": null,
+     "suivi": null,
+     "payeurs": []
+    },
+    {
+     "id": "cc_020",
+     "revision": 1,
+     "nom": "Assurances",
+     "sens": "depense",
+     "groupe": "logement",
+     "standard": true,
+     "archive": false,
+     "regle": null,
+     "plafondCents": null,
+     "niveau": null,
+     "chiffres": null,
+     "suivi": null,
+     "payeurs": []
+    },
+    {
+     "id": "cc_011",
+     "revision": 2,
+     "nom": "Courses",
+     "sens": "depense",
+     "groupe": "quotidien",
+     "standard": true,
+     "archive": false,
+     "regle": null,
+     "plafondCents": null,
+     "niveau": "over",
+     "chiffres": null,
+     "suivi": null,
+     "payeurs": []
+    },
+    {
+     "id": "cc_021",
+     "revision": 1,
+     "nom": "Restaurants et sorties",
+     "sens": "depense",
+     "groupe": "quotidien",
+     "standard": true,
+     "archive": false,
+     "regle": null,
+     "plafondCents": null,
+     "niveau": null,
+     "chiffres": null,
+     "suivi": null,
+     "payeurs": []
+    },
+    {
+     "id": "cc_022",
+     "revision": 1,
+     "nom": "Transports",
+     "sens": "depense",
+     "groupe": "quotidien",
+     "standard": true,
+     "archive": false,
+     "regle": null,
+     "plafondCents": null,
+     "niveau": null,
+     "chiffres": null,
+     "suivi": null,
+     "payeurs": []
+    },
+    {
+     "id": "cc_023",
+     "revision": 1,
+     "nom": "Abonnements et téléphone",
+     "sens": "depense",
+     "groupe": "quotidien",
+     "standard": true,
+     "archive": false,
+     "regle": null,
+     "plafondCents": null,
+     "niveau": null,
+     "chiffres": null,
+     "suivi": null,
+     "payeurs": []
+    },
+    {
+     "id": "cc_024",
+     "revision": 1,
+     "nom": "École et crèche",
+     "sens": "depense",
+     "groupe": "enfants",
+     "standard": true,
+     "archive": false,
+     "regle": null,
+     "plafondCents": null,
+     "niveau": null,
+     "chiffres": null,
+     "suivi": null,
+     "payeurs": []
+    },
+    {
+     "id": "cc_025",
+     "revision": 1,
+     "nom": "Activités des enfants",
+     "sens": "depense",
+     "groupe": "enfants",
+     "standard": true,
+     "archive": false,
+     "regle": null,
+     "plafondCents": null,
+     "niveau": null,
+     "chiffres": null,
+     "suivi": null,
+     "payeurs": []
+    },
+    {
+     "id": "cc_026",
+     "revision": 1,
+     "nom": "Argent de poche",
+     "sens": "depense",
+     "groupe": "enfants",
+     "standard": true,
+     "archive": false,
+     "regle": null,
+     "plafondCents": null,
+     "niveau": null,
+     "chiffres": null,
+     "suivi": null,
+     "payeurs": []
+    },
+    {
+     "id": "cc_027",
+     "revision": 1,
+     "nom": "Santé",
+     "sens": "depense",
+     "groupe": "sante",
+     "standard": true,
+     "archive": false,
+     "regle": null,
+     "plafondCents": null,
+     "niveau": null,
+     "chiffres": null,
+     "suivi": null,
+     "payeurs": []
+    },
+    {
+     "id": "cc_028",
+     "revision": 1,
+     "nom": "Vêtements",
+     "sens": "depense",
+     "groupe": "quotidien",
+     "standard": true,
+     "archive": false,
+     "regle": null,
+     "plafondCents": null,
+     "niveau": null,
+     "chiffres": null,
+     "suivi": null,
+     "payeurs": []
+    },
+    {
+     "id": "cc_029",
+     "revision": 1,
+     "nom": "Cadeaux et fêtes",
+     "sens": "depense",
+     "groupe": "loisirs",
+     "standard": true,
+     "archive": false,
+     "regle": null,
+     "plafondCents": null,
+     "niveau": null,
+     "chiffres": null,
+     "suivi": null,
+     "payeurs": []
+    },
+    {
+     "id": "cc_030",
+     "revision": 1,
+     "nom": "Vacances et loisirs",
+     "sens": "depense",
+     "groupe": "loisirs",
+     "standard": true,
+     "archive": false,
+     "regle": null,
+     "plafondCents": null,
+     "niveau": null,
+     "chiffres": null,
+     "suivi": null,
+     "payeurs": []
+    },
+    {
+     "id": "cc_031",
+     "revision": 1,
+     "nom": "Imprévus",
+     "sens": "depense",
+     "groupe": "imprevus",
+     "standard": true,
+     "archive": false,
+     "regle": null,
+     "plafondCents": null,
+     "niveau": null,
+     "chiffres": null,
+     "suivi": null,
+     "payeurs": []
+    }
+   ],
+   "sansPoste": null,
+   "series": [],
+   "detail": false,
+   "plafonds": null,
+   "seriesArretees": [],
+   "regulier": null,
+   "comptes": [
+    {
+     "id": "2026-11|bpa_005",
+     "cycle": "2026-11",
+     "membreId": "bpa_005",
+     "attenduCents": 0,
+     "attenduRegleCents": 0,
+     "verseCents": 0,
+     "payeCents": 0,
+     "rembourseCents": 0,
+     "apporteCents": 0,
+     "ecartCents": 0,
+     "soldeCents": 0,
+     "cumulCents": 0,
+     "revenusCents": 0,
+     "nom": "Dany",
+     "pocheCents": 0,
+     "pocheDepenseCents": 0,
+     "pocheResteCents": 0
+    }
+   ]
+  },
+  "CHUB.FAMILLE.MOUVEMENTS.LISTER": {
+   "cycle": {
+    "id": "2026-11|tout",
+    "cle": "2026-11",
+    "perimetre": null,
+    "projetId": null,
+    "debut": "2026-11-01",
+    "fin": "2026-11-30",
+    "phase": "courant",
+    "joursTotal": 30,
+    "joursEcoules": 20,
+    "joursRestants": 10,
+    "clos": false,
+    "revenusRecusCents": null,
+    "revenusAttendusCents": null,
+    "depensesRegleesCents": null,
+    "depensesEngageesCents": null,
+    "depensesPrevuesCents": null,
+    "depensesTotalCents": null,
+    "soldeRealiseCents": null,
+    "soldeProjeteCents": 375000,
+    "retards": null,
+    "retardsCents": null,
+    "projetsReglesCents": null
+   },
+   "cycles": [
+    {
+     "cle": "2026-10",
+     "debut": "2026-10-01",
+     "fin": "2026-10-31",
+     "phase": "passe",
+     "clos": true
+    },
+    {
+     "cle": "2026-11",
+     "debut": "2026-11-01",
+     "fin": "2026-11-30",
+     "phase": "courant",
+     "clos": false
+    }
+   ],
+   "mouvements": [],
+   "total": 0,
+   "ecartes": [],
+   "postes": [
+    {
+     "id": "cc_016",
+     "nom": "Salaires",
+     "sens": "recette",
+     "groupe": "revenus"
+    },
+    {
+     "id": "cc_017",
+     "nom": "Allocations et aides",
+     "sens": "recette",
+     "groupe": "revenus"
+    },
+    {
+     "id": "cc_018",
+     "nom": "Autres revenus",
+     "sens": "recette",
+     "groupe": "revenus"
+    },
+    {
+     "id": "cc_014",
+     "nom": "Logement",
+     "sens": "depense",
+     "groupe": "logement"
+    },
+    {
+     "id": "cc_019",
+     "nom": "Énergie et eau",
+     "sens": "depense",
+     "groupe": "logement"
+    },
+    {
+     "id": "cc_020",
+     "nom": "Assurances",
+     "sens": "depense",
+     "groupe": "logement"
+    },
+    {
+     "id": "cc_011",
+     "nom": "Courses",
+     "sens": "depense",
+     "groupe": "quotidien"
+    },
+    {
+     "id": "cc_021",
+     "nom": "Restaurants et sorties",
+     "sens": "depense",
+     "groupe": "quotidien"
+    },
+    {
+     "id": "cc_022",
+     "nom": "Transports",
+     "sens": "depense",
+     "groupe": "quotidien"
+    },
+    {
+     "id": "cc_023",
+     "nom": "Abonnements et téléphone",
+     "sens": "depense",
+     "groupe": "quotidien"
+    },
+    {
+     "id": "cc_024",
+     "nom": "École et crèche",
+     "sens": "depense",
+     "groupe": "enfants"
+    },
+    {
+     "id": "cc_025",
+     "nom": "Activités des enfants",
+     "sens": "depense",
+     "groupe": "enfants"
+    },
+    {
+     "id": "cc_026",
+     "nom": "Argent de poche",
+     "sens": "depense",
+     "groupe": "enfants"
+    },
+    {
+     "id": "cc_027",
+     "nom": "Santé",
+     "sens": "depense",
+     "groupe": "sante"
+    },
+    {
+     "id": "cc_028",
+     "nom": "Vêtements",
+     "sens": "depense",
+     "groupe": "quotidien"
+    },
+    {
+     "id": "cc_029",
+     "nom": "Cadeaux et fêtes",
+     "sens": "depense",
+     "groupe": "loisirs"
+    },
+    {
+     "id": "cc_030",
+     "nom": "Vacances et loisirs",
+     "sens": "depense",
+     "groupe": "loisirs"
+    },
+    {
+     "id": "cc_031",
+     "nom": "Imprévus",
+     "sens": "depense",
+     "groupe": "imprevus"
+    }
+   ],
+   "projets": [
+    {
+     "id": "fpr_007",
+     "titre": "Voyage au Japon en famille",
+     "gabarit": "voyage",
+     "lots": [
+      {
+       "id": "flo_037",
+       "nom": "Hébergement Kyoto"
+      },
+      {
+       "id": "flo_038",
+       "nom": "Vols"
+      }
+     ]
+    }
+   ],
+   "vue": "tous",
+   "compteurs": {
+    "tous": 0,
+    "entrees": 0,
+    "depenses": 0,
+    "retards": 0,
+    "aPayer": 0
+   },
+   "groupes": [],
+   "bilan": null,
+   "poche": null,
+   "priorite": {
+    "retards": 0,
+    "retard": null,
+    "prochain": null,
+    "depasses": 0,
+    "depasse": null
+   }
+  },
+  "CHUB.FAMILLE.PROJETS.LISTER": {
+   "projets": [
+    {
+     "id": "fpr_007",
+     "revision": 1,
+     "titre": "Voyage au Japon en famille",
+     "description": "Tokyo, Kyoto et Osaka.",
+     "gabarit": "voyage",
+     "statut": "ideation",
+     "debut": "2027-04-05",
+     "fin": "2027-04-19",
+     "responsableId": "bpa_002",
+     "responsable": "Alice",
+     "enveloppeCycleCents": null,
+     "enveloppePatrimoineCents": null,
+     "enveloppeCagnotteCents": null,
+     "chiffres": {
+      "id": "fpr_007",
+      "enveloppeCents": null,
+      "accordeCents": null,
+      "demandeCents": null,
+      "repartiCents": null,
+      "horsLotCents": null,
+      "regleCents": null,
+      "engageCents": null,
+      "nonRegleCents": null,
+      "disponibleCents": null,
+      "depassementCents": null,
+      "regleCycleCents": null,
+      "reglePatrimoineCents": null,
+      "regleCagnotteCents": null,
+      "resteCycleCents": null,
+      "restePatrimoineCents": null,
+      "cagnotteVerseeCents": null,
+      "cagnotteSoldeCents": null,
+      "etapesTotal": 3,
+      "etapesFaites": 0,
+      "avancement": 0,
+      "sujetsOuverts": 2,
+      "participants": 4,
+      "prochaineDate": "2026-11-25",
+      "prochaineCents": null,
+      "joursAvantDepart": 136,
+      "partConsommee": null,
+      "niveau": null,
+      "resteReserveCents": null,
+      "enveloppeSiAccordCents": null,
+      "disponibleSiAccordCents": null,
+      "joursTotal": 15,
+      "joursEcoules": 0,
+      "resteCagnotteCents": null
+     },
+     "statutsPossibles": [
+      "preparation",
+      "en_cours",
+      "abandonne"
+     ],
+     "participantIds": [
+      "bpa_002",
+      "bpa_003",
+      "bpa_004",
+      "bpa_005"
+     ],
+     "suivi": {
+      "axe": "ensemble",
+      "cle": "tout",
+      "nombre": 3,
+      "ouvertes": 3,
+      "faites": 0,
+      "enRetard": 0,
+      "aReserver": 0,
+      "avancement": 0
+     },
+     "actions": [
+      {
+       "action": "voter",
+       "nombre": 2,
+       "cibleId": "fsu_006",
+       "libelle": "Quel hôtel à Kyoto ?",
+       "date": "2026-11-24",
+       "montantCents": null
+      },
+      {
+       "action": "tache",
+       "nombre": 1,
+       "cibleId": "fja_015",
+       "libelle": "Refaire les passeports",
+       "date": "2026-12-01",
+       "montantCents": null
+      },
+      {
+       "action": "avis",
+       "nombre": 2,
+       "cibleId": "fsu_006",
+       "libelle": "Quel hôtel à Kyoto ?",
+       "date": "2026-11-24",
+       "montantCents": null
+      }
+     ]
+    }
+   ],
+   "groupes": [
+    {
+     "axe": "echeance",
+     "cle": "plus_tard",
+     "nombre": 2,
+     "ouvertes": 2,
+     "faites": 0,
+     "enRetard": 0,
+     "aReserver": 0,
+     "avancement": 0
+    },
+    {
+     "axe": "echeance",
+     "cle": "sans_date",
+     "nombre": 1,
+     "ouvertes": 1,
+     "faites": 0,
+     "enRetard": 0,
+     "aReserver": 0,
+     "avancement": 0
+    },
+    {
+     "axe": "ensemble",
+     "cle": "tout",
+     "nombre": 3,
+     "ouvertes": 3,
+     "faites": 0,
+     "enRetard": 0,
+     "aReserver": 0,
+     "avancement": 0
+    },
+    {
+     "axe": "personne",
+     "cle": "bpa_002",
+     "nombre": 1,
+     "ouvertes": 1,
+     "faites": 0,
+     "enRetard": 0,
+     "aReserver": 0,
+     "avancement": 0
+    },
+    {
+     "axe": "personne",
+     "cle": "bpa_005",
+     "nombre": 1,
+     "ouvertes": 1,
+     "faites": 0,
+     "enRetard": 0,
+     "aReserver": 0,
+     "avancement": 0
+    },
+    {
+     "axe": "personne",
+     "cle": "personne",
+     "nombre": 1,
+     "ouvertes": 1,
+     "faites": 0,
+     "enRetard": 0,
+     "aReserver": 0,
+     "avancement": 0
+    },
+    {
+     "axe": "projets",
+     "cle": "ideation",
+     "nombre": 1,
+     "ouvertes": 1,
+     "faites": 0,
+     "enRetard": 0,
+     "aReserver": 0,
+     "avancement": 0
+    },
+    {
+     "axe": "projet",
+     "cle": "fpr_007",
+     "nombre": 3,
+     "ouvertes": 3,
+     "faites": 0,
+     "enRetard": 0,
+     "aReserver": 0,
+     "avancement": 0
+    },
+    {
+     "axe": "statut",
+     "cle": "a_faire",
+     "nombre": 3,
+     "ouvertes": 3,
+     "faites": 0,
+     "enRetard": 0,
+     "aReserver": 0,
+     "avancement": 0
+    }
+   ],
+   "synthese": null,
+   "membres": [
+    {
+     "id": "bpa_002",
+     "nom": "Alice"
+    },
+    {
+     "id": "bpa_003",
+     "nom": "Bruno"
+    },
+    {
+     "id": "bpa_004",
+     "nom": "Chloé"
+    },
+    {
+     "id": "bpa_005",
+     "nom": "Dany"
+    }
+   ]
+  },
+  "CHUB.FAMILLE.PROJETS.LIRE": {
+   "projet": {
+    "id": "fpr_007",
+    "revision": 1,
+    "titre": "Voyage au Japon en famille",
+    "description": "Tokyo, Kyoto et Osaka.",
+    "gabarit": "voyage",
+    "statut": "ideation",
+    "debut": "2027-04-05",
+    "fin": "2027-04-19",
+    "responsableId": "bpa_002",
+    "responsable": "Alice",
+    "enveloppeCycleCents": null,
+    "enveloppePatrimoineCents": null,
+    "enveloppeCagnotteCents": null,
+    "chiffres": {
+     "id": "fpr_007",
+     "enveloppeCents": null,
+     "accordeCents": null,
+     "demandeCents": null,
+     "repartiCents": null,
+     "horsLotCents": null,
+     "regleCents": null,
+     "engageCents": null,
+     "nonRegleCents": null,
+     "disponibleCents": null,
+     "depassementCents": null,
+     "regleCycleCents": null,
+     "reglePatrimoineCents": null,
+     "regleCagnotteCents": null,
+     "resteCycleCents": null,
+     "restePatrimoineCents": null,
+     "cagnotteVerseeCents": null,
+     "cagnotteSoldeCents": null,
+     "etapesTotal": 3,
+     "etapesFaites": 0,
+     "avancement": 0,
+     "sujetsOuverts": 2,
+     "participants": 4,
+     "prochaineDate": "2026-11-25",
+     "prochaineCents": null,
+     "joursAvantDepart": 136,
+     "partConsommee": null,
+     "niveau": null,
+     "resteReserveCents": null,
+     "enveloppeSiAccordCents": null,
+     "disponibleSiAccordCents": null,
+     "joursTotal": 15,
+     "joursEcoules": 0,
+     "resteCagnotteCents": null
+    },
+    "statutsPossibles": [
+     "preparation",
+     "en_cours",
+     "abandonne"
+    ],
+    "participantIds": [
+     "bpa_002",
+     "bpa_003",
+     "bpa_004",
+     "bpa_005"
+    ],
+    "suivi": {
+     "axe": "ensemble",
+     "cle": "tout",
+     "nombre": 3,
+     "ouvertes": 3,
+     "faites": 0,
+     "enRetard": 0,
+     "aReserver": 0,
+     "avancement": 0
+    },
+    "actions": [
+     {
+      "action": "voter",
+      "nombre": 2,
+      "cibleId": "fsu_006",
+      "libelle": "Quel hôtel à Kyoto ?",
+      "date": "2026-11-24",
+      "montantCents": null
+     },
+     {
+      "action": "tache",
+      "nombre": 1,
+      "cibleId": "fja_015",
+      "libelle": "Refaire les passeports",
+      "date": "2026-12-01",
+      "montantCents": null
+     },
+     {
+      "action": "avis",
+      "nombre": 2,
+      "cibleId": "fsu_006",
+      "libelle": "Quel hôtel à Kyoto ?",
+      "date": "2026-11-24",
+      "montantCents": null
+     }
+    ]
+   },
+   "groupes": [
+    {
+     "axe": "echeance",
+     "cle": "plus_tard",
+     "nombre": 2,
+     "ouvertes": 2,
+     "faites": 0,
+     "enRetard": 0,
+     "aReserver": 0,
+     "avancement": 0
+    },
+    {
+     "axe": "echeance",
+     "cle": "sans_date",
+     "nombre": 1,
+     "ouvertes": 1,
+     "faites": 0,
+     "enRetard": 0,
+     "aReserver": 0,
+     "avancement": 0
+    },
+    {
+     "axe": "ensemble",
+     "cle": "tout",
+     "nombre": 3,
+     "ouvertes": 3,
+     "faites": 0,
+     "enRetard": 0,
+     "aReserver": 0,
+     "avancement": 0
+    },
+    {
+     "axe": "jour",
+     "cle": "2026-11-25",
+     "nombre": 0,
+     "ouvertes": 0,
+     "faites": 0,
+     "enRetard": 0,
+     "aReserver": 0,
+     "avancement": 0
+    },
+    {
+     "axe": "jour",
+     "cle": "2026-12-01",
+     "nombre": 1,
+     "ouvertes": 1,
+     "faites": 0,
+     "enRetard": 0,
+     "aReserver": 0,
+     "avancement": 0
+    },
+    {
+     "axe": "jour",
+     "cle": "2027-04-09",
+     "nombre": 1,
+     "ouvertes": 1,
+     "faites": 0,
+     "enRetard": 0,
+     "aReserver": 0,
+     "avancement": 0
+    },
+    {
+     "axe": "jour",
+     "cle": "sans_date",
+     "nombre": 1,
+     "ouvertes": 1,
+     "faites": 0,
+     "enRetard": 0,
+     "aReserver": 0,
+     "avancement": 0
+    },
+    {
+     "axe": "lot",
+     "cle": "aucun",
+     "nombre": 3,
+     "ouvertes": 3,
+     "faites": 0,
+     "enRetard": 0,
+     "aReserver": 0,
+     "avancement": 0
+    },
+    {
+     "axe": "personne",
+     "cle": "bpa_002",
+     "nombre": 1,
+     "ouvertes": 1,
+     "faites": 0,
+     "enRetard": 0,
+     "aReserver": 0,
+     "avancement": 0
+    },
+    {
+     "axe": "personne",
+     "cle": "bpa_005",
+     "nombre": 1,
+     "ouvertes": 1,
+     "faites": 0,
+     "enRetard": 0,
+     "aReserver": 0,
+     "avancement": 0
+    },
+    {
+     "axe": "personne",
+     "cle": "personne",
+     "nombre": 1,
+     "ouvertes": 1,
+     "faites": 0,
+     "enRetard": 0,
+     "aReserver": 0,
+     "avancement": 0
+    },
+    {
+     "axe": "statut",
+     "cle": "a_faire",
+     "nombre": 3,
+     "ouvertes": 3,
+     "faites": 0,
+     "enRetard": 0,
+     "aReserver": 0,
+     "avancement": 0
+    }
+   ],
+   "participe": true,
+   "participants": [
+    {
+     "membreId": "bpa_002",
+     "nom": "Alice",
+     "cagnotteViseeCents": null
+    },
+    {
+     "membreId": "bpa_003",
+     "nom": "Bruno",
+     "cagnotteViseeCents": null
+    },
+    {
+     "membreId": "bpa_004",
+     "nom": "Chloé",
+     "cagnotteViseeCents": null
+    },
+    {
+     "membreId": "bpa_005",
+     "nom": "Dany",
+     "cagnotteViseeCents": null
+    }
+   ],
+   "lots": [
+    {
+     "id": "flo_037",
+     "revision": 1,
+     "nom": "Hébergement Kyoto",
+     "categorie": "Hébergements",
+     "statut": "actif",
+     "chiffres": {
+      "id": "flo_037",
+      "projetId": "fpr_007",
+      "nom": "Hébergement Kyoto",
+      "categorie": "Hébergements",
+      "ordre": 1,
+      "clos": false,
+      "montantCents": null,
+      "reserveCents": null,
+      "regleCents": null,
+      "engageCents": null,
+      "nonRegleCents": null,
+      "libreCents": null,
+      "depassementCents": null
+     }
+    },
+    {
+     "id": "flo_038",
+     "revision": 1,
+     "nom": "Vols",
+     "categorie": "Vols",
+     "statut": "actif",
+     "chiffres": {
+      "id": "flo_038",
+      "projetId": "fpr_007",
+      "nom": "Vols",
+      "categorie": "Vols",
+      "ordre": 2,
+      "clos": false,
+      "montantCents": null,
+      "reserveCents": null,
+      "regleCents": null,
+      "engageCents": null,
+      "nonRegleCents": null,
+      "libreCents": null,
+      "depassementCents": null
+     }
+    }
+   ],
+   "jalons": [
+    {
+     "id": "fja_015",
+     "revision": 1,
+     "type": "tache",
+     "titre": "Refaire les passeports",
+     "jour": "2026-12-01",
+     "heure": null,
+     "dureeMinutes": null,
+     "responsableId": "bpa_005",
+     "responsable": "Dany",
+     "statut": "a_faire",
+     "lotId": null,
+     "lot": null,
+     "optionId": null,
+     "note": "",
+     "modifiable": true,
+     "echeance": "plus_tard",
+     "joursRestants": 11,
+     "aReserver": false,
+     "coutCents": null,
+     "lotChiffres": null
+    },
+    {
+     "id": "fja_044",
+     "revision": 1,
+     "type": "activite",
+     "titre": "Temple d’or",
+     "jour": "2027-04-09",
+     "heure": "10:00",
+     "dureeMinutes": 120,
+     "responsableId": null,
+     "responsable": null,
+     "statut": "a_faire",
+     "lotId": null,
+     "lot": null,
+     "optionId": null,
+     "note": "",
+     "modifiable": false,
+     "echeance": "plus_tard",
+     "joursRestants": 140,
+     "aReserver": false,
+     "coutCents": null,
+     "lotChiffres": null
+    },
+    {
+     "id": "fja_009",
+     "revision": 1,
+     "type": "tache",
+     "titre": "Oui, en avril",
+     "jour": null,
+     "heure": null,
+     "dureeMinutes": null,
+     "responsableId": "bpa_002",
+     "responsable": "Alice",
+     "statut": "a_faire",
+     "lotId": null,
+     "lot": null,
+     "optionId": "fop_045",
+     "note": null,
+     "modifiable": false,
+     "echeance": "sans_date",
+     "joursRestants": null,
+     "aReserver": false,
+     "coutCents": null,
+     "lotChiffres": null
+    }
+   ],
+   "sujets": [
+    {
+     "id": "fsu_006",
+     "revision": 1,
+     "projetId": "fpr_007",
+     "lotId": "flo_037",
+     "lot": "Hébergement Kyoto",
+     "titre": "Quel hôtel à Kyoto ?",
+     "description": "",
+     "mode": "unique",
+     "statut": "ouvert",
+     "dateLimite": "2026-11-24",
+     "quorum": 3,
+     "secret": false,
+     "consultatif": false,
+     "relanceLe": null,
+     "closLe": null,
+     "conclusion": null,
+     "auteurId": "bpa_003",
+     "auteur": "Bruno",
+     "cache": false,
+     "votants": 4,
+     "ontVote": 1,
+     "quorumAtteint": false,
+     "joursRestants": 4,
+     "delaiPasse": false,
+     "sansVote": [
+      {
+       "id": "bpa_002",
+       "nom": "Alice"
+      },
+      {
+       "id": "bpa_004",
+       "nom": "Chloé"
+      },
+      {
+       "id": "bpa_005",
+       "nom": "Dany"
+      }
+     ],
+     "gagnantId": "fop_046",
+     "exAequo": false,
+     "monBulletin": [],
+     "options": [
+      {
+       "id": "fop_046",
+       "revision": 1,
+       "titre": "Hôtel de la gare",
+       "description": "",
+       "coutCents": 98000,
+       "parPersonneCents": 24500,
+       "lien": "",
+       "jour": null,
+       "heure": null,
+       "dureeMinutes": null,
+       "etiquettes": "",
+       "avantages": "",
+       "inconvenients": "",
+       "statut": "proposee",
+       "auteurId": "bpa_003",
+       "auteur": "Bruno",
+       "contrePropositionDeId": null,
+       "contrePropositionDe": null,
+       "resteApresCents": null,
+       "depassementLotCents": null,
+       "voix": 1,
+       "scoreCentiemes": 100,
+       "scoreConsulteCentiemes": 0,
+       "rang": 1,
+       "votes": [
+        {
+         "membreId": "bpa_003",
+         "membre": "Bruno",
+         "valeur": 1
+        }
+       ],
+       "avis": [],
+       "synthese": {
+        "coupsDeCoeur": 0,
+        "pour": 0,
+        "neutres": 0,
+        "reserves": 0,
+        "vetos": 0
+       },
+       "sansAvis": [
+        {
+         "id": "bpa_002",
+         "nom": "Alice"
+        },
+        {
+         "id": "bpa_004",
+         "nom": "Chloé"
+        },
+        {
+         "id": "bpa_003",
+         "nom": "Bruno"
+        },
+        {
+         "id": "bpa_005",
+         "nom": "Dany"
+        }
+       ]
+      },
+      {
+       "id": "fop_047",
+       "revision": 1,
+       "titre": "Ryokan de Gion",
+       "description": "",
+       "coutCents": 145000,
+       "parPersonneCents": 36250,
+       "lien": "https://exemple.test/ryokan",
+       "jour": "2027-04-08",
+       "heure": "15:00",
+       "dureeMinutes": 60,
+       "etiquettes": "calme",
+       "avantages": "Bain chaud",
+       "inconvenients": "Un peu cher",
+       "statut": "proposee",
+       "auteurId": "bpa_002",
+       "auteur": "Alice",
+       "contrePropositionDeId": null,
+       "contrePropositionDe": null,
+       "resteApresCents": null,
+       "depassementLotCents": null,
+       "voix": 0,
+       "scoreCentiemes": 0,
+       "scoreConsulteCentiemes": 0,
+       "rang": 2,
+       "votes": [],
+       "avis": [
+        {
+         "id": "fav_048",
+         "membreId": "bpa_004",
+         "membre": "Chloé",
+         "position": "coup_de_coeur",
+         "reaction": "❤️",
+         "commentaire": "On dormirait sur des futons !",
+         "moi": false
+        },
+        {
+         "id": "fav_049",
+         "membreId": "bpa_003",
+         "membre": "Bruno",
+         "position": "veto_motive",
+         "reaction": null,
+         "commentaire": "Trop cher",
+         "moi": false
+        }
+       ],
+       "synthese": {
+        "coupsDeCoeur": 1,
+        "pour": 0,
+        "neutres": 0,
+        "reserves": 0,
+        "vetos": 1
+       },
+       "sansAvis": [
+        {
+         "id": "bpa_002",
+         "nom": "Alice"
+        },
+        {
+         "id": "bpa_005",
+         "nom": "Dany"
+        }
+       ]
+      }
+     ],
+     "resultat": null
+    },
+    {
+     "id": "fsu_008",
+     "revision": 1,
+     "projetId": "fpr_007",
+     "lotId": null,
+     "lot": null,
+     "titre": "Quelles activités ?",
+     "description": "",
+     "mode": "notes",
+     "statut": "ouvert",
+     "dateLimite": "2026-11-29",
+     "quorum": 0,
+     "secret": false,
+     "consultatif": false,
+     "relanceLe": null,
+     "closLe": null,
+     "conclusion": null,
+     "auteurId": "bpa_004",
+     "auteur": "Chloé",
+     "cache": false,
+     "votants": 4,
+     "ontVote": 0,
+     "quorumAtteint": false,
+     "joursRestants": 9,
+     "delaiPasse": false,
+     "sansVote": [
+      {
+       "id": "bpa_002",
+       "nom": "Alice"
+      },
+      {
+       "id": "bpa_004",
+       "nom": "Chloé"
+      },
+      {
+       "id": "bpa_003",
+       "nom": "Bruno"
+      },
+      {
+       "id": "bpa_005",
+       "nom": "Dany"
+      }
+     ],
+     "gagnantId": null,
+     "exAequo": false,
+     "monBulletin": [],
+     "options": [
+      {
+       "id": "fop_050",
+       "revision": 1,
+       "titre": "Musée du manga",
+       "description": "",
+       "coutCents": 4500,
+       "parPersonneCents": 1125,
+       "lien": "",
+       "jour": null,
+       "heure": null,
+       "dureeMinutes": null,
+       "etiquettes": "",
+       "avantages": "",
+       "inconvenients": "",
+       "statut": "proposee",
+       "auteurId": "bpa_005",
+       "auteur": "Dany",
+       "contrePropositionDeId": null,
+       "contrePropositionDe": null,
+       "resteApresCents": null,
+       "depassementLotCents": null,
+       "voix": 0,
+       "scoreCentiemes": 0,
+       "scoreConsulteCentiemes": 0,
+       "rang": 1,
+       "votes": [],
+       "avis": [],
+       "synthese": {
+        "coupsDeCoeur": 0,
+        "pour": 0,
+        "neutres": 0,
+        "reserves": 0,
+        "vetos": 0
+       },
+       "sansAvis": [
+        {
+         "id": "bpa_002",
+         "nom": "Alice"
+        },
+        {
+         "id": "bpa_004",
+         "nom": "Chloé"
+        },
+        {
+         "id": "bpa_003",
+         "nom": "Bruno"
+        },
+        {
+         "id": "bpa_005",
+         "nom": "Dany"
+        }
+       ]
+      },
+      {
+       "id": "fop_051",
+       "revision": 1,
+       "titre": "Parc des cerfs de Nara",
+       "description": "",
+       "coutCents": 6000,
+       "parPersonneCents": 1500,
+       "lien": "",
+       "jour": null,
+       "heure": null,
+       "dureeMinutes": null,
+       "etiquettes": "",
+       "avantages": "",
+       "inconvenients": "",
+       "statut": "proposee",
+       "auteurId": "bpa_005",
+       "auteur": "Dany",
+       "contrePropositionDeId": null,
+       "contrePropositionDe": null,
+       "resteApresCents": null,
+       "depassementLotCents": null,
+       "voix": 0,
+       "scoreCentiemes": 0,
+       "scoreConsulteCentiemes": 0,
+       "rang": 1,
+       "votes": [],
+       "avis": [],
+       "synthese": {
+        "coupsDeCoeur": 0,
+        "pour": 0,
+        "neutres": 0,
+        "reserves": 0,
+        "vetos": 0
+       },
+       "sansAvis": [
+        {
+         "id": "bpa_002",
+         "nom": "Alice"
+        },
+        {
+         "id": "bpa_004",
+         "nom": "Chloé"
+        },
+        {
+         "id": "bpa_003",
+         "nom": "Bruno"
+        },
+        {
+         "id": "bpa_005",
+         "nom": "Dany"
+        }
+       ]
+      }
+     ],
+     "resultat": null
+    },
+    {
+     "id": "fsu_052",
+     "revision": 2,
+     "projetId": "fpr_007",
+     "lotId": null,
+     "lot": null,
+     "titre": "Partir en avril ?",
+     "description": "",
+     "mode": "approbation",
+     "statut": "clos",
+     "dateLimite": null,
+     "quorum": 0,
+     "secret": false,
+     "consultatif": false,
+     "relanceLe": null,
+     "closLe": "2026-11-20",
+     "conclusion": "Avril, pour les cerisiers",
+     "auteurId": "bpa_002",
+     "auteur": "Alice",
+     "cache": false,
+     "votants": 4,
+     "ontVote": 1,
+     "quorumAtteint": true,
+     "joursRestants": null,
+     "delaiPasse": false,
+     "sansVote": [
+      {
+       "id": "bpa_004",
+       "nom": "Chloé"
+      },
+      {
+       "id": "bpa_003",
+       "nom": "Bruno"
+      },
+      {
+       "id": "bpa_005",
+       "nom": "Dany"
+      }
+     ],
+     "gagnantId": "fop_045",
+     "exAequo": false,
+     "monBulletin": [],
+     "options": [
+      {
+       "id": "fop_045",
+       "revision": 2,
+       "titre": "Oui, en avril",
+       "description": "",
+       "coutCents": 0,
+       "parPersonneCents": 0,
+       "lien": "",
+       "jour": null,
+       "heure": null,
+       "dureeMinutes": null,
+       "etiquettes": "",
+       "avantages": "",
+       "inconvenients": "",
+       "statut": "retenue",
+       "auteurId": "bpa_002",
+       "auteur": "Alice",
+       "contrePropositionDeId": null,
+       "contrePropositionDe": null,
+       "resteApresCents": null,
+       "depassementLotCents": null,
+       "voix": 1,
+       "scoreCentiemes": 100,
+       "scoreConsulteCentiemes": 0,
+       "rang": 1,
+       "votes": [
+        {
+         "membreId": "bpa_002",
+         "membre": "Alice",
+         "valeur": 1
+        }
+       ],
+       "avis": [],
+       "synthese": {
+        "coupsDeCoeur": 0,
+        "pour": 0,
+        "neutres": 0,
+        "reserves": 0,
+        "vetos": 0
+       },
+       "sansAvis": [
+        {
+         "id": "bpa_002",
+         "nom": "Alice"
+        },
+        {
+         "id": "bpa_004",
+         "nom": "Chloé"
+        },
+        {
+         "id": "bpa_003",
+         "nom": "Bruno"
+        },
+        {
+         "id": "bpa_005",
+         "nom": "Dany"
+        }
+       ]
+      },
+      {
+       "id": "fop_053",
+       "revision": 2,
+       "titre": "Plutôt en juillet",
+       "description": "",
+       "coutCents": 30000,
+       "parPersonneCents": 7500,
+       "lien": "",
+       "jour": null,
+       "heure": null,
+       "dureeMinutes": null,
+       "etiquettes": "",
+       "avantages": "",
+       "inconvenients": "",
+       "statut": "ecartee",
+       "auteurId": "bpa_003",
+       "auteur": "Bruno",
+       "contrePropositionDeId": null,
+       "contrePropositionDe": null,
+       "resteApresCents": null,
+       "depassementLotCents": null,
+       "voix": 0,
+       "scoreCentiemes": 0,
+       "scoreConsulteCentiemes": 0,
+       "rang": null,
+       "votes": [],
+       "avis": [],
+       "synthese": {
+        "coupsDeCoeur": 0,
+        "pour": 0,
+        "neutres": 0,
+        "reserves": 0,
+        "vetos": 0
+       },
+       "sansAvis": [
+        {
+         "id": "bpa_002",
+         "nom": "Alice"
+        },
+        {
+         "id": "bpa_004",
+         "nom": "Chloé"
+        },
+        {
+         "id": "bpa_003",
+         "nom": "Bruno"
+        },
+        {
+         "id": "bpa_005",
+         "nom": "Dany"
+        }
+       ]
+      }
+     ],
+     "resultat": {
+      "optionIds": [
+       "fop_045"
+      ],
+      "taches": [
+       {
+        "id": "fja_009",
+        "titre": "Oui, en avril",
+        "statut": "a_faire",
+        "jour": null
+       }
+      ],
+      "coutCents": null
+     }
+    }
+   ],
+   "depassements": [
+    {
+     "id": "fno_012",
+     "revision": 1,
+     "montantCents": null,
+     "motif": "Le ryokan plutôt que la gare",
+     "statut": "demande",
+     "demandeurId": "bpa_003",
+     "sujetId": null,
+     "demandeur": "Bruno",
+     "decideur": null,
+     "decideLe": null,
+     "reponse": null
+    }
+   ],
+   "mouvements": []
+  },
+  "CHUB.FAMILLE.JALONS.LISTER": {
+   "projets": [
+    {
+     "id": "fpr_007",
+     "titre": "Voyage au Japon en famille",
+     "gabarit": "voyage",
+     "statut": "ideation",
+     "participantIds": [
+      "bpa_002",
+      "bpa_003",
+      "bpa_004",
+      "bpa_005"
+     ],
+     "participe": true,
+     "lots": [
+      {
+       "id": "flo_037",
+       "nom": "Hébergement Kyoto"
+      },
+      {
+       "id": "flo_038",
+       "nom": "Vols"
+      }
+     ]
+    }
+   ],
+   "taches": [
+    {
+     "id": "fja_015",
+     "revision": 1,
+     "type": "tache",
+     "titre": "Refaire les passeports",
+     "jour": "2026-12-01",
+     "heure": null,
+     "dureeMinutes": null,
+     "responsableId": "bpa_005",
+     "responsable": "Dany",
+     "statut": "a_faire",
+     "lotId": null,
+     "lot": null,
+     "optionId": null,
+     "note": "",
+     "modifiable": true,
+     "echeance": "plus_tard",
+     "joursRestants": 11,
+     "aReserver": false,
+     "coutCents": null,
+     "lotChiffres": null,
+     "projetId": "fpr_007",
+     "projet": "Voyage au Japon en famille"
+    },
+    {
+     "id": "fja_044",
+     "revision": 1,
+     "type": "activite",
+     "titre": "Temple d’or",
+     "jour": "2027-04-09",
+     "heure": "10:00",
+     "dureeMinutes": 120,
+     "responsableId": null,
+     "responsable": null,
+     "statut": "a_faire",
+     "lotId": null,
+     "lot": null,
+     "optionId": null,
+     "note": "",
+     "modifiable": false,
+     "echeance": "plus_tard",
+     "joursRestants": 140,
+     "aReserver": false,
+     "coutCents": null,
+     "lotChiffres": null,
+     "projetId": "fpr_007",
+     "projet": "Voyage au Japon en famille"
+    },
+    {
+     "id": "fja_009",
+     "revision": 1,
+     "type": "tache",
+     "titre": "Oui, en avril",
+     "jour": null,
+     "heure": null,
+     "dureeMinutes": null,
+     "responsableId": "bpa_002",
+     "responsable": "Alice",
+     "statut": "a_faire",
+     "lotId": null,
+     "lot": null,
+     "optionId": "fop_045",
+     "note": null,
+     "modifiable": false,
+     "echeance": "sans_date",
+     "joursRestants": null,
+     "aReserver": false,
+     "coutCents": null,
+     "lotChiffres": null,
+     "projetId": "fpr_007",
+     "projet": "Voyage au Japon en famille"
+    }
+   ],
+   "groupes": [
+    {
+     "axe": "echeance",
+     "cle": "plus_tard",
+     "nombre": 2,
+     "ouvertes": 2,
+     "faites": 0,
+     "enRetard": 0,
+     "aReserver": 0,
+     "avancement": 0
+    },
+    {
+     "axe": "echeance",
+     "cle": "sans_date",
+     "nombre": 1,
+     "ouvertes": 1,
+     "faites": 0,
+     "enRetard": 0,
+     "aReserver": 0,
+     "avancement": 0
+    },
+    {
+     "axe": "ensemble",
+     "cle": "tout",
+     "nombre": 3,
+     "ouvertes": 3,
+     "faites": 0,
+     "enRetard": 0,
+     "aReserver": 0,
+     "avancement": 0
+    },
+    {
+     "axe": "personne",
+     "cle": "bpa_002",
+     "nombre": 1,
+     "ouvertes": 1,
+     "faites": 0,
+     "enRetard": 0,
+     "aReserver": 0,
+     "avancement": 0
+    },
+    {
+     "axe": "personne",
+     "cle": "bpa_005",
+     "nombre": 1,
+     "ouvertes": 1,
+     "faites": 0,
+     "enRetard": 0,
+     "aReserver": 0,
+     "avancement": 0
+    },
+    {
+     "axe": "personne",
+     "cle": "personne",
+     "nombre": 1,
+     "ouvertes": 1,
+     "faites": 0,
+     "enRetard": 0,
+     "aReserver": 0,
+     "avancement": 0
+    },
+    {
+     "axe": "projets",
+     "cle": "ideation",
+     "nombre": 1,
+     "ouvertes": 1,
+     "faites": 0,
+     "enRetard": 0,
+     "aReserver": 0,
+     "avancement": 0
+    },
+    {
+     "axe": "projet",
+     "cle": "fpr_007",
+     "nombre": 3,
+     "ouvertes": 3,
+     "faites": 0,
+     "enRetard": 0,
+     "aReserver": 0,
+     "avancement": 0
+    },
+    {
+     "axe": "statut",
+     "cle": "a_faire",
+     "nombre": 3,
+     "ouvertes": 3,
+     "faites": 0,
+     "enRetard": 0,
+     "aReserver": 0,
+     "avancement": 0
+    }
+   ]
+  },
+  "CHUB.FAMILLE.SUJETS.LISTER": {
+   "projets": [
+    {
+     "id": "fpr_007",
+     "titre": "Voyage au Japon en famille",
+     "gabarit": "voyage",
+     "statut": "ideation",
+     "participantIds": [
+      "bpa_002",
+      "bpa_003",
+      "bpa_004",
+      "bpa_005"
+     ],
+     "participe": true,
+     "lots": [
+      {
+       "id": "flo_037",
+       "nom": "Hébergement Kyoto"
+      },
+      {
+       "id": "flo_038",
+       "nom": "Vols"
+      }
+     ]
+    }
+   ],
+   "sujets": [
+    {
+     "id": "fsu_006",
+     "revision": 1,
+     "projetId": "fpr_007",
+     "lotId": "flo_037",
+     "lot": "Hébergement Kyoto",
+     "titre": "Quel hôtel à Kyoto ?",
+     "description": "",
+     "mode": "unique",
+     "statut": "ouvert",
+     "dateLimite": "2026-11-24",
+     "quorum": 3,
+     "secret": false,
+     "consultatif": false,
+     "relanceLe": null,
+     "closLe": null,
+     "conclusion": null,
+     "auteurId": "bpa_003",
+     "auteur": "Bruno",
+     "cache": false,
+     "votants": 4,
+     "ontVote": 1,
+     "quorumAtteint": false,
+     "joursRestants": 4,
+     "delaiPasse": false,
+     "sansVote": [
+      {
+       "id": "bpa_002",
+       "nom": "Alice"
+      },
+      {
+       "id": "bpa_004",
+       "nom": "Chloé"
+      },
+      {
+       "id": "bpa_005",
+       "nom": "Dany"
+      }
+     ],
+     "gagnantId": "fop_046",
+     "exAequo": false,
+     "monBulletin": [],
+     "options": [
+      {
+       "id": "fop_046",
+       "revision": 1,
+       "titre": "Hôtel de la gare",
+       "description": "",
+       "coutCents": 98000,
+       "parPersonneCents": 24500,
+       "lien": "",
+       "jour": null,
+       "heure": null,
+       "dureeMinutes": null,
+       "etiquettes": "",
+       "avantages": "",
+       "inconvenients": "",
+       "statut": "proposee",
+       "auteurId": "bpa_003",
+       "auteur": "Bruno",
+       "contrePropositionDeId": null,
+       "contrePropositionDe": null,
+       "resteApresCents": null,
+       "depassementLotCents": null,
+       "voix": 1,
+       "scoreCentiemes": 100,
+       "scoreConsulteCentiemes": 0,
+       "rang": 1,
+       "votes": [
+        {
+         "membreId": "bpa_003",
+         "membre": "Bruno",
+         "valeur": 1
+        }
+       ],
+       "avis": [],
+       "synthese": {
+        "coupsDeCoeur": 0,
+        "pour": 0,
+        "neutres": 0,
+        "reserves": 0,
+        "vetos": 0
+       },
+       "sansAvis": [
+        {
+         "id": "bpa_002",
+         "nom": "Alice"
+        },
+        {
+         "id": "bpa_004",
+         "nom": "Chloé"
+        },
+        {
+         "id": "bpa_003",
+         "nom": "Bruno"
+        },
+        {
+         "id": "bpa_005",
+         "nom": "Dany"
+        }
+       ]
+      },
+      {
+       "id": "fop_047",
+       "revision": 1,
+       "titre": "Ryokan de Gion",
+       "description": "",
+       "coutCents": 145000,
+       "parPersonneCents": 36250,
+       "lien": "https://exemple.test/ryokan",
+       "jour": "2027-04-08",
+       "heure": "15:00",
+       "dureeMinutes": 60,
+       "etiquettes": "calme",
+       "avantages": "Bain chaud",
+       "inconvenients": "Un peu cher",
+       "statut": "proposee",
+       "auteurId": "bpa_002",
+       "auteur": "Alice",
+       "contrePropositionDeId": null,
+       "contrePropositionDe": null,
+       "resteApresCents": null,
+       "depassementLotCents": null,
+       "voix": 0,
+       "scoreCentiemes": 0,
+       "scoreConsulteCentiemes": 0,
+       "rang": 2,
+       "votes": [],
+       "avis": [
+        {
+         "id": "fav_048",
+         "membreId": "bpa_004",
+         "membre": "Chloé",
+         "position": "coup_de_coeur",
+         "reaction": "❤️",
+         "commentaire": "On dormirait sur des futons !",
+         "moi": false
+        },
+        {
+         "id": "fav_049",
+         "membreId": "bpa_003",
+         "membre": "Bruno",
+         "position": "veto_motive",
+         "reaction": null,
+         "commentaire": "Trop cher",
+         "moi": false
+        }
+       ],
+       "synthese": {
+        "coupsDeCoeur": 1,
+        "pour": 0,
+        "neutres": 0,
+        "reserves": 0,
+        "vetos": 1
+       },
+       "sansAvis": [
+        {
+         "id": "bpa_002",
+         "nom": "Alice"
+        },
+        {
+         "id": "bpa_005",
+         "nom": "Dany"
+        }
+       ]
+      }
+     ],
+     "resultat": null,
+     "projet": "Voyage au Japon en famille"
+    },
+    {
+     "id": "fsu_008",
+     "revision": 1,
+     "projetId": "fpr_007",
+     "lotId": null,
+     "lot": null,
+     "titre": "Quelles activités ?",
+     "description": "",
+     "mode": "notes",
+     "statut": "ouvert",
+     "dateLimite": "2026-11-29",
+     "quorum": 0,
+     "secret": false,
+     "consultatif": false,
+     "relanceLe": null,
+     "closLe": null,
+     "conclusion": null,
+     "auteurId": "bpa_004",
+     "auteur": "Chloé",
+     "cache": false,
+     "votants": 4,
+     "ontVote": 0,
+     "quorumAtteint": false,
+     "joursRestants": 9,
+     "delaiPasse": false,
+     "sansVote": [
+      {
+       "id": "bpa_002",
+       "nom": "Alice"
+      },
+      {
+       "id": "bpa_004",
+       "nom": "Chloé"
+      },
+      {
+       "id": "bpa_003",
+       "nom": "Bruno"
+      },
+      {
+       "id": "bpa_005",
+       "nom": "Dany"
+      }
+     ],
+     "gagnantId": null,
+     "exAequo": false,
+     "monBulletin": [],
+     "options": [
+      {
+       "id": "fop_050",
+       "revision": 1,
+       "titre": "Musée du manga",
+       "description": "",
+       "coutCents": 4500,
+       "parPersonneCents": 1125,
+       "lien": "",
+       "jour": null,
+       "heure": null,
+       "dureeMinutes": null,
+       "etiquettes": "",
+       "avantages": "",
+       "inconvenients": "",
+       "statut": "proposee",
+       "auteurId": "bpa_005",
+       "auteur": "Dany",
+       "contrePropositionDeId": null,
+       "contrePropositionDe": null,
+       "resteApresCents": null,
+       "depassementLotCents": null,
+       "voix": 0,
+       "scoreCentiemes": 0,
+       "scoreConsulteCentiemes": 0,
+       "rang": 1,
+       "votes": [],
+       "avis": [],
+       "synthese": {
+        "coupsDeCoeur": 0,
+        "pour": 0,
+        "neutres": 0,
+        "reserves": 0,
+        "vetos": 0
+       },
+       "sansAvis": [
+        {
+         "id": "bpa_002",
+         "nom": "Alice"
+        },
+        {
+         "id": "bpa_004",
+         "nom": "Chloé"
+        },
+        {
+         "id": "bpa_003",
+         "nom": "Bruno"
+        },
+        {
+         "id": "bpa_005",
+         "nom": "Dany"
+        }
+       ]
+      },
+      {
+       "id": "fop_051",
+       "revision": 1,
+       "titre": "Parc des cerfs de Nara",
+       "description": "",
+       "coutCents": 6000,
+       "parPersonneCents": 1500,
+       "lien": "",
+       "jour": null,
+       "heure": null,
+       "dureeMinutes": null,
+       "etiquettes": "",
+       "avantages": "",
+       "inconvenients": "",
+       "statut": "proposee",
+       "auteurId": "bpa_005",
+       "auteur": "Dany",
+       "contrePropositionDeId": null,
+       "contrePropositionDe": null,
+       "resteApresCents": null,
+       "depassementLotCents": null,
+       "voix": 0,
+       "scoreCentiemes": 0,
+       "scoreConsulteCentiemes": 0,
+       "rang": 1,
+       "votes": [],
+       "avis": [],
+       "synthese": {
+        "coupsDeCoeur": 0,
+        "pour": 0,
+        "neutres": 0,
+        "reserves": 0,
+        "vetos": 0
+       },
+       "sansAvis": [
+        {
+         "id": "bpa_002",
+         "nom": "Alice"
+        },
+        {
+         "id": "bpa_004",
+         "nom": "Chloé"
+        },
+        {
+         "id": "bpa_003",
+         "nom": "Bruno"
+        },
+        {
+         "id": "bpa_005",
+         "nom": "Dany"
+        }
+       ]
+      }
+     ],
+     "resultat": null,
+     "projet": "Voyage au Japon en famille"
+    },
+    {
+     "id": "fsu_052",
+     "revision": 2,
+     "projetId": "fpr_007",
+     "lotId": null,
+     "lot": null,
+     "titre": "Partir en avril ?",
+     "description": "",
+     "mode": "approbation",
+     "statut": "clos",
+     "dateLimite": null,
+     "quorum": 0,
+     "secret": false,
+     "consultatif": false,
+     "relanceLe": null,
+     "closLe": "2026-11-20",
+     "conclusion": "Avril, pour les cerisiers",
+     "auteurId": "bpa_002",
+     "auteur": "Alice",
+     "cache": false,
+     "votants": 4,
+     "ontVote": 1,
+     "quorumAtteint": true,
+     "joursRestants": null,
+     "delaiPasse": false,
+     "sansVote": [
+      {
+       "id": "bpa_004",
+       "nom": "Chloé"
+      },
+      {
+       "id": "bpa_003",
+       "nom": "Bruno"
+      },
+      {
+       "id": "bpa_005",
+       "nom": "Dany"
+      }
+     ],
+     "gagnantId": "fop_045",
+     "exAequo": false,
+     "monBulletin": [],
+     "options": [
+      {
+       "id": "fop_045",
+       "revision": 2,
+       "titre": "Oui, en avril",
+       "description": "",
+       "coutCents": 0,
+       "parPersonneCents": 0,
+       "lien": "",
+       "jour": null,
+       "heure": null,
+       "dureeMinutes": null,
+       "etiquettes": "",
+       "avantages": "",
+       "inconvenients": "",
+       "statut": "retenue",
+       "auteurId": "bpa_002",
+       "auteur": "Alice",
+       "contrePropositionDeId": null,
+       "contrePropositionDe": null,
+       "resteApresCents": null,
+       "depassementLotCents": null,
+       "voix": 1,
+       "scoreCentiemes": 100,
+       "scoreConsulteCentiemes": 0,
+       "rang": 1,
+       "votes": [
+        {
+         "membreId": "bpa_002",
+         "membre": "Alice",
+         "valeur": 1
+        }
+       ],
+       "avis": [],
+       "synthese": {
+        "coupsDeCoeur": 0,
+        "pour": 0,
+        "neutres": 0,
+        "reserves": 0,
+        "vetos": 0
+       },
+       "sansAvis": [
+        {
+         "id": "bpa_002",
+         "nom": "Alice"
+        },
+        {
+         "id": "bpa_004",
+         "nom": "Chloé"
+        },
+        {
+         "id": "bpa_003",
+         "nom": "Bruno"
+        },
+        {
+         "id": "bpa_005",
+         "nom": "Dany"
+        }
+       ]
+      },
+      {
+       "id": "fop_053",
+       "revision": 2,
+       "titre": "Plutôt en juillet",
+       "description": "",
+       "coutCents": 30000,
+       "parPersonneCents": 7500,
+       "lien": "",
+       "jour": null,
+       "heure": null,
+       "dureeMinutes": null,
+       "etiquettes": "",
+       "avantages": "",
+       "inconvenients": "",
+       "statut": "ecartee",
+       "auteurId": "bpa_003",
+       "auteur": "Bruno",
+       "contrePropositionDeId": null,
+       "contrePropositionDe": null,
+       "resteApresCents": null,
+       "depassementLotCents": null,
+       "voix": 0,
+       "scoreCentiemes": 0,
+       "scoreConsulteCentiemes": 0,
+       "rang": null,
+       "votes": [],
+       "avis": [],
+       "synthese": {
+        "coupsDeCoeur": 0,
+        "pour": 0,
+        "neutres": 0,
+        "reserves": 0,
+        "vetos": 0
+       },
+       "sansAvis": [
+        {
+         "id": "bpa_002",
+         "nom": "Alice"
+        },
+        {
+         "id": "bpa_004",
+         "nom": "Chloé"
+        },
+        {
+         "id": "bpa_003",
+         "nom": "Bruno"
+        },
+        {
+         "id": "bpa_005",
+         "nom": "Dany"
+        }
+       ]
+      }
+     ],
+     "resultat": {
+      "optionIds": [
+       "fop_045"
+      ],
+      "taches": [
+       {
+        "id": "fja_009",
+        "titre": "Oui, en avril",
+        "statut": "a_faire",
+        "jour": null
+       }
+      ],
+      "coutCents": null
+     },
+     "projet": "Voyage au Japon en famille"
+    }
+   ]
+  },
+  "CHUB.FAMILLE.CALENDRIER.LIRE": {
+   "debut": "2026-10-26",
+   "fin": "2026-12-06",
+   "aujourdhui": "2026-11-20",
+   "periodes": [],
+   "evenements": [
+    {
+     "id": "cycle:2026-10",
+     "type": "fin_cycle",
+     "date": "2026-10-31",
+     "heure": null,
+     "libelle": "2026-10",
+     "montantCents": null,
+     "etat": "clos",
+     "cibleId": "2026-10",
+     "projetId": null,
+     "membreId": null,
+     "prive": false,
+     "fait": true,
+     "payeurId": null,
+     "revision": null,
+     "membre": null,
+     "projet": null,
+     "gabarit": null
+    },
+    {
+     "id": "fsu_006",
+     "type": "vote",
+     "date": "2026-11-24",
+     "heure": null,
+     "libelle": "Quel hôtel à Kyoto ?",
+     "montantCents": null,
+     "etat": "ouvert",
+     "cibleId": "fsu_006",
+     "projetId": "fpr_007",
+     "membreId": null,
+     "prive": false,
+     "fait": false,
+     "payeurId": null,
+     "revision": 1,
+     "membre": null,
+     "projet": "Voyage au Japon en famille",
+     "gabarit": "voyage"
+    },
+    {
+     "id": "fsu_008",
+     "type": "vote",
+     "date": "2026-11-29",
+     "heure": null,
+     "libelle": "Quelles activités ?",
+     "montantCents": null,
+     "etat": "ouvert",
+     "cibleId": "fsu_008",
+     "projetId": "fpr_007",
+     "membreId": null,
+     "prive": false,
+     "fait": false,
+     "payeurId": null,
+     "revision": 1,
+     "membre": null,
+     "projet": "Voyage au Japon en famille",
+     "gabarit": "voyage"
+    },
+    {
+     "id": "cycle:2026-11",
+     "type": "fin_cycle",
+     "date": "2026-11-30",
+     "heure": null,
+     "libelle": "2026-11",
+     "montantCents": null,
+     "etat": "courant",
+     "cibleId": "2026-11",
+     "projetId": null,
+     "membreId": null,
+     "prive": false,
+     "fait": false,
+     "payeurId": null,
+     "revision": null,
+     "membre": null,
+     "projet": null,
+     "gabarit": null
+    },
+    {
+     "id": "fja_015",
+     "type": "tache",
+     "date": "2026-12-01",
+     "heure": null,
+     "libelle": "Refaire les passeports",
+     "montantCents": null,
+     "etat": "a_faire",
+     "cibleId": "fja_015",
+     "projetId": "fpr_007",
+     "membreId": "bpa_005",
+     "prive": false,
+     "fait": false,
+     "payeurId": null,
+     "revision": 1,
+     "membre": "Dany",
+     "projet": "Voyage au Japon en famille",
+     "gabarit": "voyage"
+    }
+   ]
   }
  }
 }

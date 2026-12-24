@@ -71,6 +71,12 @@ for (const [code, entree] of LECTURES) reponses[`CHUB.FAMILLE.${code}`] = await 
 reponses['CHUB.FAMILLE.MOUVEMENTS.APERCEVOIR'] = await apercevoir('MOUVEMENTS.APERCEVOIR', { libelle: 'Traiteur', montant: 90, datePrevue: '2026-11-28', posteId: poste.Courses.id, payeurId: membre.Bruno, projetId, lotId });
 reponses['CHUB.FAMILLE.SUJETS.APERCEVOIR'] = await apercevoir('SUJETS.APERCEVOIR', { id: sujetId, optionIds: [ryokan] });
 reponses['CHUB.FAMILLE.PATRIMOINE.SIMULER'] = await apercevoir('PATRIMOINE.SIMULER', { objectifId: objectifs[0].id, montant: 300 });
+// Les mêmes lectures par un enfant qui n'a que la synthèse : le serveur lui rend des montants vides, et lui en refuse certaines.
+reponses.enfant = {};
+for (const [code, entree] of LECTURES) {
+  const reponse = await site.client.demande(`CHUB.FAMILLE.${code}`, { userId: Dany, entree: entree ?? {} });
+  if (reponse.status < 400) reponses.enfant[`CHUB.FAMILLE.${code}`] = reponse.donnees;
+}
 for (const fermer of fermetures) await fermer();
 
 const ids = new Map();
@@ -83,5 +89,5 @@ const texte = JSON.stringify(reponses, null, 1)
   .replace(/"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z"/g, `"${JOUR}T09:00:00.000Z"`);
 await mkdir(dirname(cible), { recursive: true });
 await writeFile(cible, `${texte}\n`);
-console.log(`✓ Réponses de Budget Famille écrites : ${LECTURES.length} lectures, 3 aperçus (${Math.round(texte.length / 1024)} ko).`);
+console.log(`✓ Réponses de Budget Famille écrites : ${LECTURES.length} lectures, 3 aperçus, ${Object.keys(reponses.enfant).length} lectures d’enfant (${Math.round(texte.length / 1024)} ko).`);
 process.exit(0);

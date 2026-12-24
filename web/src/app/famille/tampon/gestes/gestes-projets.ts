@@ -171,7 +171,7 @@ export class GestesProjets {
       valeurs: { nom: l.nom, categorie: enTexte(l.categorie), montant: enSaisie(x.montantCents), statut: l.statut },
       resume: () => [
         { libelle: t('libelle.famille.champ.budget-du-lot'), valeur: cents(x.montantCents) }, { libelle: t('libelle.patrimoine.situation.regle'), valeur: cents(x.regleCents) }, { libelle: t('libelle.famille.tuile.a-regler-titre'), valeur: cents(x.engageCents) },
-        x.depassementCents > 0 ? { libelle: t('libelle.famille.resume.lot-depasse'), valeur: cents(x.depassementCents), ton: 'danger' } : { libelle: t('libelle.famille.effet.lot-reste'), valeur: cents(x.libreCents), ton: 'succes' },
+        (x.depassementCents ?? 0) > 0 ? { libelle: t('libelle.famille.resume.lot-depasse'), valeur: cents(x.depassementCents), ton: 'danger' } : { libelle: t('libelle.famille.effet.lot-reste'), valeur: cents(x.libreCents), ton: 'succes' },
       ],
     });
   }
@@ -268,7 +268,7 @@ export class GestesProjets {
     const c = p.chiffres;
     return [
       { libelle: t('libelle.famille.resume.enveloppe-actuelle'), valeur: cents(c.enveloppeCents) },
-      c.depassementCents > 0 ? { libelle: t('libelle.famille.projet.depasse'), valeur: cents(c.depassementCents), ton: 'danger' } : { libelle: t('libelle.bpm.funding-dialogs.disponible-a-repartir'), valeur: cents(c.disponibleCents), ton: 'succes' },
+      (c.depassementCents ?? 0) > 0 ? { libelle: t('libelle.famille.projet.depasse'), valeur: cents(c.depassementCents), ton: 'danger' } : { libelle: t('libelle.bpm.funding-dialogs.disponible-a-repartir'), valeur: cents(c.disponibleCents), ton: 'succes' },
     ];
   }
 }

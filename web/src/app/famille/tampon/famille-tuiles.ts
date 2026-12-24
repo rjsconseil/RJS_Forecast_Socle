@@ -45,18 +45,18 @@ export const partsDeLEnveloppe = (c: ChiffresProjet): PartDeRepartition[] => [
   { cle: 'regle', libelle: t('libelle.patrimoine.situation.regle'), montantCents: c.regleCents, ton: 'regle' },
   { cle: 'engage', libelle: t('libelle.famille.tuile.a-regler-titre'), montantCents: c.engageCents, ton: 'engage' },
   { cle: 'reserve', libelle: t('libelle.famille.projet.reserve'), montantCents: c.resteReserveCents, ton: 'reserve' },
-  ...(c.depassementCents > 0 ? [] : [{ cle: 'libre', libelle: t('libelle.bpm.funding-dialogs.disponible-a-repartir'), montantCents: c.disponibleCents, ton: 'libre' as const }]),
+  ...((c.depassementCents ?? 0) > 0 ? [] : [{ cle: 'libre', libelle: t('libelle.bpm.funding-dialogs.disponible-a-repartir'), montantCents: c.disponibleCents, ton: 'libre' as const }]),
 ];
 
 /** Où en est un lot : réglé, engagé, puis ce qui reste libre. Un lot dépassé n'a plus rien de libre. */
 export const partsDuLot = (l: ChiffresLot): PartDeRepartition[] => [
   { cle: 'regle', libelle: t('libelle.patrimoine.situation.regle'), montantCents: l.regleCents, ton: 'regle' },
-  { cle: 'engage', libelle: t('libelle.famille.tuile.a-regler-titre'), montantCents: l.engageCents, ton: l.depassementCents > 0 ? 'depasse' : 'engage' },
+  { cle: 'engage', libelle: t('libelle.famille.tuile.a-regler-titre'), montantCents: l.engageCents, ton: (l.depassementCents ?? 0) > 0 ? 'depasse' : 'engage' },
   { cle: 'libre', libelle: t('libelle.famille.effet.lot-reste'), montantCents: l.libreCents, ton: 'libre' },
 ];
 
 /** D'où vient l'argent d'un projet : ce que chaque source apporte, ce qu'elle a déjà payé et ce qui lui reste. La cagnotte se remplit à mesure : elle dit aussi ce qui y est versé. */
-export interface SourceDuProjet { cle: string; enveloppeCents: number; regleCents: number; resteCents: number; note?: string }
+export interface SourceDuProjet { cle: string; enveloppeCents: number | null; regleCents: number | null; resteCents: number | null; note?: string }
 export const sourcesDuProjet = ({ enveloppeCycleCents, enveloppePatrimoineCents, enveloppeCagnotteCents, chiffres: c }: Projet): SourceDuProjet[] => [
   { cle: 'cycle', enveloppeCents: enveloppeCycleCents, regleCents: c.regleCycleCents, resteCents: c.resteCycleCents, note: c.accordeCents ? t('libelle.famille.finances.plus-accorde', { montant: c.accordeCents }) : undefined },
   { cle: 'patrimoine', enveloppeCents: enveloppePatrimoineCents, regleCents: c.reglePatrimoineCents, resteCents: c.restePatrimoineCents },
@@ -74,7 +74,7 @@ export function argentDuProjet(c: ChiffresProjet): LigneDArgent[] {
   return [
     { cle: 'enveloppe', libelle: t('libelle.famille.projet.enveloppe'), montantCents: c.enveloppeCents, note: c.accordeCents ? t('libelle.famille.projet.dont-accorde', { montant: c.accordeCents }) : t('libelle.famille.tuile.part', { part: percentText(c.partConsommee) }) },
     ...partsDeLEnveloppe(c).map(({ cle, libelle, montantCents }) => ({ cle, libelle, montantCents, note: notes[cle] })),
-    ...(c.depassementCents > 0 ? [{ cle: 'depasse', libelle: t('libelle.famille.projet.depasse'), montantCents: c.depassementCents, ton: 'danger' as const, note: t('libelle.famille.argent.a-trancher') }] : []),
+    ...((c.depassementCents ?? 0) > 0 ? [{ cle: 'depasse', libelle: t('libelle.famille.projet.depasse'), montantCents: c.depassementCents, ton: 'danger' as const, note: t('libelle.famille.argent.a-trancher') }] : []),
   ];
 }
 

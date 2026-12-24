@@ -1,5 +1,6 @@
 // Ce que chaque écran du foyer reçoit : les lignes de la base, avec les noms et selon les droits de la personne. Une dépense
-// privée n'est rendue qu'à son propriétaire ; le revenu déclaré, qu'aux parents et à l'intéressé.
+// privée n'est rendue qu'à son propriétaire ; le revenu déclaré, qu'aux parents et à l'intéressé. Sans le budget complet, une
+// personne ne reçoit que ses propres mouvements : participer à un projet n'ouvre pas ses montants.
 import { fail } from '../../moteur/m_erreurs.mjs';
 import { today } from '../../moteur/m_horloge.mjs';
 import { entierBorne } from '../../moteur/m_validation.mjs';
@@ -80,7 +81,7 @@ export function createVues(socle, droits, acces) {
     const cycle = choisirCycle(etat, query);
     const tous = droits.membresDe(etat, ctx).filter((m) => estPilote(membre) || estPresent(m));
     return {
-      cycle, cycles: cyclesProposes(etat), membres: tous.map((m) => membreVu(m, membre)), comptes: comptesDesMembres(etat, cycle.cle, vue), equilibre: tout ? equilibre(etat, cycle.cle) : [],
+      cycle: tout ? cycle : resume(cycle), cycles: cyclesProposes(etat), membres: tous.map((m) => membreVu(m, membre)), comptes: comptesDesMembres(etat, cycle.cle, vue), equilibre: tout ? equilibre(etat, cycle.cle) : [],
       parts: tout ? acces.parts(etat, ctx).map((p) => ({ posteId: p.posteId, membreId: p.membreId, part: p.part })) : [],
     };
   }
@@ -96,8 +97,7 @@ export function createVues(socle, droits, acces) {
 
   // ---------- mouvements ----------
 
-  const visible = (vue, e) => (e.prive ? e.membreId === vue.membre.id : vue.tout || e.payeurId === vue.membre.id || e.membreId === vue.membre.id
-    || (e.projetId && droits.participe(vue.etat, vue.membre, e.projetId)));
+  const visible = (vue, e) => (e.prive ? e.membreId === vue.membre.id : vue.tout || e.payeurId === vue.membre.id || e.membreId === vue.membre.id);
   /** Une échéance avec les noms qui l'accompagnent ; son projet et son lot sont ceux de l'application. */
   const echeanceVue = (etat, e) => ({ ...lier(etat, e), payeur: nomDe(etat, e.payeurId), beneficiaire: nomDe(etat, e.beneficiaireId), membre: nomDe(etat, e.membreId), revision: e.mouvementId ? acces.mouvement(etat, e.mouvementId).revision : null });
   /** Le titre du projet et le nom du lot d'une ligne du budget. */
@@ -163,8 +163,8 @@ export function createVues(socle, droits, acces) {
 
   // ---------- budget ----------
 
-  /** Un cycle sans le détail des montants reçus et dépensés : la vue « synthèse ». */
-  const resume = ({ id, cle, debut, fin, phase, clos, joursTotal, joursEcoules, joursRestants, soldeProjeteCents }) => ({ id, cle, debut, fin, phase, clos, joursTotal, joursEcoules, joursRestants, soldeProjeteCents });
+  /** Un cycle pour la vue « synthèse » : ses dates et son solde prévu ; ce qui est reçu et dépensé reste vide. */
+  const { cycleEnSynthese: resume } = acces;
   const postesDuCycle = (etat, cle) => acces.lignes(etat, 'partagePostes').filter((p) => p.cycle === cle).sort((a, b) => a.ordre - b.ordre);
 
   function budget(ctx, query) {
@@ -208,5 +208,5 @@ export function createVues(socle, droits, acces) {
     };
   }
 
-  return { ouvrir, foyer, membres, mouvements, fiche, budget, expliquer, echeances, choix, resume, choisirCycle, cyclesProposes, comptesDesMembres, equilibre, postesDuCycle, repartir: regroupements.repartir, nomDe, lier, parDate };
+  return { ouvrir, foyer, membres, mouvements, fiche, budget, expliquer, echeances, choix, resume, choisirCycle, cyclesProposes, comptesDesMembres, equilibre, postesDuCycle, visible, repartir: regroupements.repartir, nomDe, lier, parDate };
 }

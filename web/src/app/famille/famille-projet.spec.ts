@@ -1,5 +1,4 @@
-import type { LecturesFamille } from './tampon';
-import { ouvrirFamille, porteFamille, reponsesFamille } from './testing/famille.testing';
+import { ouvrirFamille, porteEnfant, reponsesFamille } from './testing/famille.testing';
 
 const lues = reponsesFamille();
 const { projet, jalons, depassements } = lues['CHUB.FAMILLE.PROJETS.LIRE'];
@@ -7,8 +6,6 @@ const fiche = '/famille/projets/' + projet.id;
 const idDe = (nom: string) => lues['CHUB.FAMILLE.FOYER.LIRE'].membres.find((m) => m.nom === nom)!.id;
 const [passeports, temple] = jalons;
 
-/** Une porte dont on retouche les réponses avant d'ouvrir l'écran. */
-const porteAvec = (retouche: (d: LecturesFamille) => void) => { const donnees = reponsesFamille(); retouche(donnees); return porteFamille(donnees); };
 type Ecran = Awaited<ReturnType<typeof ouvrirFamille>>;
 const lire = (ecran: Ecran, selecteur: string) => (ecran.page().querySelector(selecteur)?.textContent ?? '').replace(/\s+/g, ' ').trim();
 const demandes = (ecran: Ecran) => ecran.porte.executer.mock.calls.map(([code, entree]) => [code.replace('CHUB.FAMILLE.', ''), entree]);
@@ -90,7 +87,7 @@ describe('Budget Famille · fiche d’un projet', () => {
   });
 
   it('un membre sans budget complet ne lit aucun montant réservé et ne décide pas', async () => {
-    const ecran = await ouvrirFamille(fiche, porteAvec((d) => { d['CHUB.FAMILLE.FOYER.LIRE'].droits = { configurer: false, gerer: false, voirBudget: false, contribuer: true }; }));
+    const ecran = await ouvrirFamille(fiche, porteEnfant());
     expect(lire(ecran, '.fam-entete-suivi')).not.toMatch(/€|Enveloppe/);
     await ecran.aller(fiche + '?onglet=finances');
     const finances = lire(ecran, 'famille-projet-finances');

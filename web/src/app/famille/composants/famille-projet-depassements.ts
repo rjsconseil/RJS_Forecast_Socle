@@ -7,7 +7,7 @@ import { FamilleVisage } from './famille-visage';
 
 /**
  * Demander plus que l'enveloppe : qui demande, pourquoi, et ce que l'accord change. Un parent répond ici ; chaque réponse reste
- * lisible. Les montants n'apparaissent qu'à qui voit le budget complet.
+ * lisible. Les montants n'apparaissent qu'à qui voit le budget complet ; sinon, chacun ne relit que celui de sa demande.
  */
 @Component({
   selector: 'famille-projet-depassements',
@@ -21,12 +21,12 @@ import { FamilleVisage } from './famille-visage';
       <div actions>@if (d.actif && droits().contribuer) { <button type="button" class="btn btn-secondary" (click)="gestes.demanderDepassement(p)">{{ 'libelle.famille.geste.demander-un-depassement' | texte }}</button> }</div>
       @for (x of d.demandes; track x.id) {
         <article class="fam-demande">
-          <div class="fam-demande-tete"><famille-visage [membre]="x.demandeurId" [sinon]="x.demandeur" taille="moyen" /><div><b>{{ x.motif }}</b><small>{{ (montants ? 'libelle.famille.depassement.demande-montant' : 'libelle.famille.projet.demande-de') | texte: { nom: x.demandeur ?? '', montant: x.montantCents } }}</small></div></div>
+          <div class="fam-demande-tete"><famille-visage [membre]="x.demandeurId" [sinon]="x.demandeur" taille="moyen" /><div><b>{{ x.motif }}</b><small>{{ (x.montantCents !== null ? 'libelle.famille.depassement.demande-montant' : 'libelle.famille.projet.demande-de') | texte: { nom: x.demandeur ?? '', montant: x.montantCents ?? 0 } }}</small></div></div>
           @if (montants) {
             <dl class="fam-paires">
               <div><dt>{{ 'libelle.famille.resume.enveloppe-actuelle' | texte }}</dt><dd>{{ p.chiffres.enveloppeCents | cents }}</dd></div>
               <div><dt>{{ (d.demandes.length > 1 ? 'libelle.famille.depassement.enveloppe-si-tout' : 'libelle.famille.depassement.enveloppe-si') | texte }}</dt><dd>{{ p.chiffres.enveloppeSiAccordCents | cents }}</dd></div>
-              <div><dt>{{ 'libelle.famille.depassement.reste-si' | texte }}</dt><dd [attr.data-ton]="p.chiffres.disponibleSiAccordCents < 0 ? 'danger' : 'succes'">{{ p.chiffres.disponibleSiAccordCents | cents }}</dd></div>
+              <div><dt>{{ 'libelle.famille.depassement.reste-si' | texte }}</dt><dd [attr.data-ton]="(p.chiffres.disponibleSiAccordCents ?? 0) < 0 ? 'danger' : 'succes'">{{ p.chiffres.disponibleSiAccordCents | cents }}</dd></div>
             </dl>
           }
           @if (droits().gerer) {
@@ -38,7 +38,7 @@ import { FamilleVisage } from './famille-visage';
         <ul class="fam-series">
           @for (x of d.decidees; track x.id) {
             <li><famille-visage [membre]="x.demandeurId" [sinon]="x.demandeur" /><div><b>{{ x.motif }}</b><small>@if (x.decideur) { {{ 'libelle.famille.depassement.reponse-de' | texte: { statut: x.statut | familleCode: 'familleStatutDepassement', nom: x.decideur } }} } @else { {{ x.statut | familleCode: 'familleStatutDepassement' }} }@if (x.decideLe) { · {{ x.decideLe | shortDate }} }@if (x.reponse) { · {{ x.reponse }} }</small></div>
-              @if (montants) { <strong>{{ x.montantCents | cents }}</strong> }</li>
+              @if (x.montantCents !== null) { <strong>{{ x.montantCents | cents }}</strong> }</li>
           }
         </ul>
       }

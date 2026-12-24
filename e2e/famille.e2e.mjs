@@ -210,6 +210,9 @@ export async function checkFamille(site, chrome) {
     await aller(dany, '/cloture');
     await dany.locator('famille-cloture-page').waitFor();
     assert.equal(await dany.getByRole('button', { name: /^(Clore|Régler$)/ }).count(), 0);
+    await aller(dany, `/projets/${projetId}?onglet=finances`);
+    await dany.getByText('Les montants restent entre parents').waitFor();
+    assert.doesNotMatch(await dany.locator('famille-projet-entete, famille-projet-finances').allInnerTexts().then((t) => t.join(' ')), /€/, 'un enfant ne lit aucun montant du projet');
     const etranger = await ouvrir('Étranger');
     await aller(etranger, `/projets/${projetId}`);
     await bouton(etranger, 'Créer mon foyer').waitFor();

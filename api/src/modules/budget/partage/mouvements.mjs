@@ -2,7 +2,7 @@
 // budgets (../gestes.mjs), avec les règles du partage (portee.mjs). Un paiement est écrit une seule fois ; une occurrence attendue
 // (`<série>@<date>`) devient un mouvement au premier geste.
 import { fail } from '../../../moteur/m_erreurs.mjs';
-import { booleen, oneOf, text } from '../../../moteur/m_validation.mjs';
+import { booleen, masquer, oneOf, text } from '../../../moteur/m_validation.mjs';
 import { verifierVersion } from '../../../produit/traduction.mjs';
 import { ETATS, LISTES_ETATS } from '../../../../../shared/produit/etats.mjs';
 import { m_parserCleOccurrence } from '../../../../../shared/moteur/m_temps.mjs';
@@ -60,13 +60,15 @@ export function createMouvements(socle, acces, { nom, droits, projets, gestes, p
 
   // ---------- aperçu ----------
 
-  /** Ce que la base calcule autour d'un mouvement : son cycle, son poste, la part de chacun, et ce que l'application y ajoute (projet, épargne). */
+  /** Ce que la base calcule autour d'un mouvement : son cycle, son poste, la part de chacun, et ce que l'application y ajoute (projet, épargne).
+   *  Sans le budget complet, il n'en reste que le solde prévu du cycle. */
   function axes(etat, m, voitTout) {
     const cycle = acces.cycleDuJour(etat, m.dateImputation ?? m.datePrevue);
+    if (!voitTout) return { cycle: acces.cycleEnSynthese(cycle), poste: null, membres: [], ...masquer(projets.effets(etat, m), []) };
     return {
       cycle,
       poste: cycle && m.posteId ? acces.ligne(etat, 'partagePostes', `${cycle.cle}|${m.posteId}`) : null,
-      membres: cycle && voitTout ? acces.lignes(etat, 'partageMembres').filter((l) => l.cycle === cycle.cle) : [],
+      membres: cycle ? acces.lignes(etat, 'partageMembres').filter((l) => l.cycle === cycle.cle) : [],
       ...projets.effets(etat, m),
     };
   }
