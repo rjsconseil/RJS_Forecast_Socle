@@ -19,6 +19,8 @@ import {
 /** Les objectifs en cours, dans l'ordre où on les filtre : ceux qui ont besoin d'aide d'abord. */
 const ETATS = ['en_retard', 'a_surveiller', 'en_bonne_voie'];
 
+const petitEcran = () => typeof matchMedia === 'function' && matchMedia('(max-width: 760px)').matches;
+
 /** Les objectifs de la famille : où en est chacun, pourquoi, et ce qui l'aiderait. Les filtres restent dans l'adresse. */
 @Component({
   selector: 'famille-objectifs-page',
@@ -38,7 +40,8 @@ export class FamilleObjectifsPage {
   protected readonly tri = this.ctx.q('tri');
   protected readonly vise = this.ctx.q('objectif');
   protected readonly jour = jourLocal();
-  protected readonly replis = new Replis(true);
+  /** Sur un téléphone, chaque carte commence par l'essentiel ; on la déplie d'un doigt. */
+  protected readonly replis = new Replis(!petitEcran());
   protected readonly abandons = signal(false);
   protected readonly priorite = prioriteDesObjectifs;
   protected readonly image = imageDeLObjectif;

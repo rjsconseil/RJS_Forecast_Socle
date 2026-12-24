@@ -84,6 +84,11 @@ export class GestesEpargne {
     this.mouvementer(lecture, jour, { source: 'nouveau', vers: o.id, montant: o.cyclePresent?.manqueCents ? enSaisie(o.cyclePresent.manqueCents) : '' });
   }
 
+  /** Compléter un objectif d'un coup, avec ce que l'épargne a de libre. */
+  completer(o: Objectif, lecture: LecturePatrimoine, jour: string): void {
+    this.mouvementer(lecture, jour, { source: LIBRE, versDeLibre: o.id, montant: enSaisie(o.chiffres.resteCents) });
+  }
+
   /** Se servir de ce qui est rangé sur un objectif : la somme sort de l'épargne. */
   utiliser(o: Objectif, lecture: LecturePatrimoine, jour: string): void {
     this.mouvementer(lecture, jour, { source: 'objectif', deObjectif: o.id, montant: enSaisie(o.chiffres.placeCents) });

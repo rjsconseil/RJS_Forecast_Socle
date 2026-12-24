@@ -37,7 +37,7 @@ import { FamilleAide } from './famille-vide';
         <famille-aide [texte]="'libelle.famille.objectifs.aide.prochain' | texte" />
         @if (prochain(); as o) {
           <strong class="astra-cap-figure">{{ mois(v.prochainLe!) }}</strong>
-          <p><span aria-hidden="true">{{ image(o) }}</span> <b>{{ o.nom }}</b> <famille-delai [jour]="v.prochainLe" /></p>
+          <p><span aria-hidden="true">{{ image(o) }}</span>&ngsp;<b>{{ o.nom }}</b>&ngsp;<famille-delai [jour]="v.prochainLe" /></p>
         } @else { <strong class="astra-cap-figure">—</strong><p>{{ 'libelle.famille.objectifs.tuile.sans-rythme' | texte }}</p> }
       </div>
     </section>

@@ -21,11 +21,22 @@
     a { color: var(--astra-link); }
     // Le « ? » se pose dans le coin de la case, et son explication en prend la largeur : elle ne sort jamais de l'écran.
     > div { position: relative; }
-    .fam-aide { position: static; summary { position: absolute; top: 14px; right: 12px; background: var(--bpm-surface); } p { top: 40px; left: 12px; right: 12px; width: auto; max-width: none; margin: 0; } }
+    .fam-aide { position: static; display: block; height: 0; summary { position: absolute; top: 14px; right: 12px; background: var(--bpm-surface); } p { top: 40px; left: 12px; right: 12px; width: auto; max-width: none; margin: 0; } }
     .fam-delai { font-size: 11.5px; }
   }
 
-  // ---------- à quoi elle sert, de quoi voir venir ----------
+  // ---------- à quoi elle sert, de quoi voir venir, le prochain objectif ----------
+  // Les cartes d'une même rangée finissent à la même hauteur.
+  :is(famille-epargne-usages, famille-epargne-reperes, famille-epargne-prochain) { display: grid; }
+  .fam-deux > .fam-pile { grid-template-rows: auto 1fr; }
+  .fam-page .fam-prochain {
+    display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px 14px; margin-bottom: 8px; color: inherit; text-decoration: none; &:hover b { color: var(--astra-link); text-decoration: underline; text-underline-offset: 3px; }
+    > span { min-width: 0; overflow-wrap: anywhere; }
+    b { font-size: 16px; }
+    small { display: block; color: var(--bpm-muted); font-size: 13px; }
+    .fam-jauge { grid-column: 1 / -1; }
+  }
+  .fam-prochain-part { display: grid; justify-items: end; gap: 3px; strong { font-size: 17px; } }
   .fam-usages {
     margin-top: 12px;
     li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 8px 0; border-top: 1px solid var(--bpm-line); }
@@ -48,23 +59,19 @@
 
   // ---------- cycle après cycle : une barre par cycle, son montant dessus ----------
   .fam-barres {
-    display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0; margin-top: 8px;
-    li { display: grid; align-content: start; justify-items: center; gap: 5px; min-width: 0; text-align: center; }
-    > li > small { font: 600 12px/1.3 var(--font-sans); color: var(--bpm-muted); font-variant-numeric: tabular-nums; }
-    [data-ton='succes'] { color: var(--status-success); }
-    [data-ton='danger'] { color: var(--status-danger); }
+    display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); margin-top: 8px;
+    li { display: grid; align-content: start; justify-items: center; gap: 3px; min-width: 0; text-align: center; }
+    li > b { margin-top: 3px; font: 580 12.5px/1.35 var(--font-sans); &::first-letter { text-transform: uppercase; } }
+    li > :is(span:last-of-type, small) { color: var(--bpm-muted); font: 600 12px/1.35 var(--font-sans); font-variant-numeric: tabular-nums; }
+    li > small { font-size: 11.5px; }
+    li > :is(span, small)[data-ton='succes'] { color: var(--status-success); }
+    li > :is(span, small)[data-ton='danger'] { color: var(--status-danger); }
     i { display: block; width: 24px; height: calc(max(var(--barre), 1) * 1.4px); border-radius: 4px 4px 0 0; background: color-mix(in srgb, var(--astra-iris) 62%, var(--bpm-surface)); }
     .is-courant i { background: var(--astra-iris); }
   }
-  .fam-barres-fut {
-    display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 5px; width: 100%; height: 168px; border-bottom: 1px solid var(--bpm-line);
+  .fam-barres .fam-barres-fut {
+    display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 5px; width: 100%; height: 168px; border-bottom: 1px solid var(--bpm-line); color: var(--bpm-text);
     strong { font: 640 13px/1.2 var(--font-sans); white-space: nowrap; }
-  }
-  .fam-barres-nom {
-    display: grid; justify-items: center; font: 560 12.5px/1.35 var(--font-sans);
-    &::first-letter { text-transform: uppercase; }
-    :is(b, small) { color: var(--bpm-muted); font-size: 11.5px; font-weight: 500; }
-    b { color: var(--status-success); font-weight: 640; }
   }
 
   // ---------- les mouvements de l'épargne ----------
@@ -95,8 +102,10 @@
     .fam-objectif + .fam-jauge { margin-bottom: 8px; }
     footer { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: auto; padding-top: 14px; }
   }
-  .fam-page .fam-raison { margin: 0; line-height: 1.5; .fam-delai { margin-left: 4px; } }
-  .fam-dernier { display: inline-flex; align-items: center; gap: 7px; margin-left: auto; color: var(--bpm-muted); font-size: 12px; text-decoration: none; &:hover { color: var(--astra-link); text-decoration: underline; text-underline-offset: 3px; } }
+  .fam-page .fam-raison { margin: 0; line-height: 1.5; }
+  .fam-ou-il-en-est { display: flex; flex-direction: column; align-items: flex-end; gap: 5px; }
+  .fam-page .fam-bascule { margin-left: auto; }
+  .fam-dernier { display: inline-flex; align-items: center; align-self: flex-start; gap: 7px; margin-top: 12px; color: var(--bpm-muted); font-size: 12px; text-decoration: none; &:hover { color: var(--astra-link); text-decoration: underline; text-underline-offset: 3px; } }
   // Le rythme qu'il faudrait, celui qu'on tient, et ce que ce cycle attend encore : trois chiffres côte à côte.
   .fam-rythme {
     display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; margin-top: 12px;
@@ -114,6 +123,7 @@
     small { color: var(--bpm-muted); font-size: 11.5px; font-weight: 500; }
     p { margin: 8px 0 0; font-size: 13px; line-height: 1.5; }
   }
+  .fam-coup-de-pouce { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 12px; padding: 10px 12px; border-radius: 10px; background: var(--status-success-surface); font-size: 13px; line-height: 1.45; > span { flex: 1 1 150px; } }
   // Ce qui nous attend : une étape par objectif daté, reliées dans l'ordre des dates.
   .fam-frise {
     display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr);
@@ -157,11 +167,12 @@
     // Les barres se couchent : le mois, la barre et son montant, puis ce que le cycle a changé.
     .fam-barres {
       grid-auto-flow: row; gap: 8px;
-      li { grid-template-columns: 82px minmax(0, 1fr) auto; align-items: center; justify-items: start; gap: 8px; text-align: left; }
+      li { grid-template-columns: 82px minmax(0, 1fr) auto; align-items: center; justify-items: start; gap: 0 8px; text-align: left; }
+      li > b { grid-area: 1 / 1; margin: 0; }
+      li > small { grid-area: 2 / 1; }
       i { order: -1; flex: none; width: calc(max(var(--barre), 1) * .58%); height: 18px; border-radius: 0 4px 4px 0; }
+      .fam-barres-fut { grid-area: 1 / 2; flex-direction: row; justify-content: flex-start; height: auto; border-bottom: 0; border-left: 1px solid var(--bpm-line); }
     }
-    .fam-barres-fut { flex-direction: row; justify-content: flex-start; height: auto; border-bottom: 0; border-left: 1px solid var(--bpm-line); }
-    .fam-barres-nom { grid-row: 1; justify-items: start; }
     .fam-tri { flex: 1 1 100%; justify-content: space-between; margin-left: 0; select { min-height: 40px; } }
     .fam-frise {
       grid-auto-flow: row; gap: 2px;

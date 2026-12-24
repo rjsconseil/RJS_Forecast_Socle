@@ -6,6 +6,7 @@ import { FamilleColonneBloc } from '../cadre/famille-colonne';
 import { FamilleEpargneChiffres } from '../composants/famille-epargne-chiffres';
 import { FamilleEpargneEvolution } from '../composants/famille-epargne-evolution';
 import { FamilleEpargneMouvements } from '../composants/famille-epargne-mouvements';
+import { FamilleEpargneProchain } from '../composants/famille-epargne-prochain';
 import { FamilleEpargneReperes } from '../composants/famille-epargne-reperes';
 import { FamilleEpargneUsages } from '../composants/famille-epargne-usages';
 import { FamillePriorite } from '../composants/famille-priorite';
@@ -19,8 +20,8 @@ import { FamilleFoyer, GestesEpargne, invitationAClore, jourLocal, objectifQuiPr
   selector: 'famille-patrimoine-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    RouterLink, TextePipe, FamilleColonneBloc, FamilleEpargneChiffres, FamilleEpargneEvolution, FamilleEpargneMouvements, FamilleEpargneReperes, FamilleEpargneUsages, FamillePriorite, FamilleReserve,
-    FamilleVide,
+    RouterLink, TextePipe, FamilleColonneBloc, FamilleEpargneChiffres, FamilleEpargneEvolution, FamilleEpargneMouvements, FamilleEpargneProchain, FamilleEpargneReperes, FamilleEpargneUsages, FamillePriorite,
+    FamilleReserve, FamilleVide,
   ],
   template: `
     <div class="astra-page fam-page">
@@ -47,10 +48,10 @@ import { FamilleFoyer, GestesEpargne, invitationAClore, jourLocal, objectifQuiPr
           </famille-vide>
         } @else {
           <famille-epargne-chiffres [lecture]="d" />
-          <div class="fam-deux"><famille-epargne-usages [lecture]="d" /><famille-epargne-reperes [lecture]="d" /></div>
+          <div class="fam-deux"><famille-epargne-usages [lecture]="d" /><div class="fam-pile"><famille-epargne-reperes [lecture]="d" /><famille-epargne-prochain [lecture]="d" /></div></div>
           @if (d.historique.length > 1) { <famille-epargne-evolution [etapes]="d.historique" /> }
           @if (d.mouvements.length) {
-            <famille-epargne-mouvements [mouvements]="d.mouvements">
+            <famille-epargne-mouvements [mouvements]="d.mouvements" [objectifs]="d.objectifs">
               @if (droits().gerer) { <div actions><button type="button" class="btn btn-secondary fam-petit" (click)="gestes.mouvementer(d, jour)">{{ 'libelle.famille.geste.mouvement-d-epargne' | texte }}</button></div> }
             </famille-epargne-mouvements>
           }

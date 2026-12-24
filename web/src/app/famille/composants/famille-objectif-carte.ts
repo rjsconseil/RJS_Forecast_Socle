@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { CentsPipe, PercentPipe, ShortDatePipe } from '../../core/format';
 import { TextePipe } from '../../core/textes';
@@ -21,11 +21,11 @@ import { FamilleVisage } from './famille-visage';
       <span class="fam-embleme" data-taille="moyen" aria-hidden="true">{{ image(o) }}</span>
       <div><h3>{{ o.nom }}</h3>
         <small>@if (o.echeance) { {{ 'libelle.famille.objectif.pour-le' | texte: { jour: (o.echeance | shortDate) } }} } @else { {{ 'libelle.famille.objectif.sans-date' | texte }} }@if (o.projetId) { · <a [routerLink]="projet(o.projetId)">{{ 'libelle.famille.objectif.voir-le-projet' | texte }}</a> }</small></div>
-      <span class="fam-etat" [attr.data-ton]="ton(s.etat)">{{ s.etat | familleTexte: 'etatObjectif' }}</span>
+      <p class="fam-ou-il-en-est"><span class="fam-etat" [attr.data-ton]="ton(s.etat)">{{ s.etat | familleTexte: 'etatObjectif' }}</span>@if (o.echeance && s.raison !== 'reuni') { <famille-delai [jours]="s.joursRestants" [proche]="31" /> }</p>
     </header>
     <p class="fam-objectif"><strong>{{ o.chiffres.placeCents | cents: 'carte' }}</strong><span>{{ 'libelle.famille.objectif.sur' | texte: { montant: o.cibleCents } }}</span><b>{{ o.chiffres.avancement | pct }}</b></p>
     <progress class="fam-jauge" [value]="o.chiffres.placeCents" [max]="o.cibleCents" [attr.data-ton]="ton(s.etat)" [attr.aria-label]="'libelle.commun.avancement' | texte"></progress>
-    <p class="fam-raison">{{ raison(o) }} @if (o.echeance && s.raison !== 'reuni') { <famille-delai [jours]="s.joursRestants" [proche]="31" /> }</p>
+    <p class="fam-raison">{{ raison(o) }}</p>
     @if (ouverte()) {
       @if (s.raison !== 'reuni') {
         <dl class="fam-rythme">
@@ -39,17 +39,19 @@ import { FamilleVisage } from './famille-visage';
             }
           }
         </dl>
+        @if (coupDePouce()) { <p class="fam-coup-de-pouce"><span>{{ 'libelle.famille.objectif.coup-de-pouce' | texte }}</span><button type="button" class="btn btn-secondary fam-petit" (click)="completer.emit()">{{ 'libelle.famille.objectif.completer' | texte }}</button></p> }
         <famille-objectif-essais [objectif]="o" />
       }
-      <footer>
-        @if (droits().gerer) {
-          @if (s.raison === 'reuni') { <button type="button" class="btn btn-primary fam-petit" (click)="atteindre.emit()">{{ 'libelle.famille.objectif.marquer-atteint' | texte }}</button> }
-          @else { <button type="button" class="btn btn-secondary fam-petit" (click)="epargner.emit()">{{ (o.cyclePresent?.manqueCents ? 'libelle.famille.objectif.mettre-tant' : 'libelle.famille.cloture.etape.epargner') | texte: { montant: o.cyclePresent?.manqueCents ?? 0 } }}</button> }
-          <button type="button" class="fam-lien" (click)="modifier.emit()">{{ 'libelle.commun.modifier' | texte }}</button>
-        }
-        @if (dernier(); as m) { <a class="fam-dernier" [routerLink]="patrimoine" [queryParams]="{ objectif: o.id }"><famille-visage [membre]="m.membreId" [sinon]="m.membre" />{{ 'libelle.famille.objectif.dernier' | texte: { jour: (m.jour | shortDate) } }}</a> }
-      </footer>
+      @if (dernier(); as m) { <a class="fam-dernier" [routerLink]="patrimoine" [queryParams]="{ objectif: o.id }"><famille-visage [membre]="m.membreId" [sinon]="m.membre" />{{ 'libelle.famille.objectif.dernier' | texte: { jour: (m.jour | shortDate) } }}</a> }
     }
+    <footer>
+      @if (droits().gerer) {
+        @if (s.raison === 'reuni') { <button type="button" class="btn btn-primary fam-petit" (click)="atteindre.emit()">{{ 'libelle.famille.objectif.marquer-atteint' | texte }}</button> }
+        @else { <button type="button" class="btn btn-secondary fam-petit" (click)="epargner.emit()">{{ (o.cyclePresent?.manqueCents ? 'libelle.famille.objectif.mettre-tant' : 'libelle.famille.action.mettre-de-cote') | texte: { montant: o.cyclePresent?.manqueCents ?? 0 } }}</button> }
+        <button type="button" class="fam-lien" (click)="modifier.emit()">{{ 'libelle.commun.modifier' | texte }}</button>
+      }
+      @if (s.raison !== 'reuni') { <button type="button" class="fam-lien fam-bascule" [attr.aria-expanded]="ouverte()" (click)="basculer.emit()">{{ (ouverte() ? 'libelle.cycles.cloture.v2.replier' : 'libelle.budget.parametres.details') | texte }}</button> }
+    </footer>
   `,
 })
 export class FamilleObjectifCarte {
@@ -57,10 +59,15 @@ export class FamilleObjectifCarte {
   /** Le dernier versement fait pour lui : le visage de la personne et le jour. */
   readonly dernier = input<MouvementEpargne | null>(null);
   readonly ouverte = input(true);
+  /** Ce que l'épargne a de libre : un objectif dont la date approche ou est passée peut y prendre ce qui lui manque. */
+  readonly libreCents = input<number | null>(null);
+  readonly basculer = output<void>();
   readonly epargner = output<void>();
+  readonly completer = output<void>();
   readonly modifier = output<void>();
   readonly atteindre = output<void>();
   protected readonly droits = inject(FamilleFoyer).droits;
+  protected readonly coupDePouce = computed(() => this.droits().gerer && ['proche', 'date_passee'].includes(this.objectif().suivi.raison) && (this.libreCents() ?? 0) >= this.objectif().chiffres.resteCents);
   protected readonly image = imageDeLObjectif;
   protected readonly raison = raisonDeLObjectif;
   protected readonly ton = tonDeLObjectif;

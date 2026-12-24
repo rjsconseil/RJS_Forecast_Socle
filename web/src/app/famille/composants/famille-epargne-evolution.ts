@@ -20,8 +20,9 @@ const CYCLES_MONTRES = 12;
         @for (h of montres(); track h.id) {
           <li [class.is-ouvert]="!h.clos" [class.is-courant]="h.courant" [style.--barre]="h.hauteur">
             <span class="fam-barres-fut"><strong>{{ h.stockCents | cents: 'carte' }}</strong><i></i></span>
-            <span class="fam-barres-nom">{{ mois(h.id) }}@if (h.meilleur) { <b>{{ 'libelle.famille.patrimoine.evolution.meilleur' | texte }}</b> } @else if (h.courant) { <small>{{ 'libelle.projets.reglements.etat-en-cours' | texte }}</small> }</span>
-            <small [attr.data-ton]="h.variationCents < 0 ? 'danger' : h.variationCents > 0 ? 'succes' : null">{{ h.variationCents | signedCents: 'carte' }}</small>
+            <b>{{ mois(h.id) }}</b>
+            <span [attr.data-ton]="h.variationCents < 0 ? 'danger' : h.variationCents > 0 ? 'succes' : null">{{ h.variationCents | signedCents: 'carte' }}</span>
+            @if (h.courant) { <small>{{ 'libelle.projets.reglements.etat-en-cours' | texte }}</small> } @else if (h.meilleur) { <small data-ton="succes">{{ 'libelle.famille.patrimoine.evolution.meilleur' | texte }}</small> }
           </li>
         }
       </ol>

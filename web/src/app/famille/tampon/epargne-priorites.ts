@@ -51,7 +51,7 @@ export function prioriteDesObjectifs(d: LecturePatrimoine): PrioriteDesObjectifs
   if (presse) {
     const manque = presse.cyclePresent?.manqueCents;
     return {
-      ton: 'attente', titre: presse.nom, geste: 'epargner', objectif: presse, action: t('libelle.famille.cloture.etape.epargner'),
+      ton: 'attente', titre: presse.nom, geste: 'epargner', objectif: presse, action: t('libelle.famille.action.mettre-de-cote'),
       detail: manque ? t('libelle.famille.priorite.objectif-attend', { montant: manque }) : raisonDeLObjectif(presse),
     };
   }

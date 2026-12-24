@@ -202,6 +202,11 @@
       "texte": "C’est fait"
     },
     {
+      "cle": "libelle.famille.action.mettre-de-cote",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Mettre de côté"
+    },
+    {
       "cle": "libelle.famille.action.payer",
       "famille": "Textes des écrans : Budget Famille",
       "texte": "Payer"
@@ -1500,11 +1505,6 @@
       "cle": "libelle.famille.cloture.etape.clore",
       "famille": "Textes des écrans : Budget Famille",
       "texte": "Clore le cycle"
-    },
-    {
-      "cle": "libelle.famille.cloture.etape.epargner",
-      "famille": "Textes des écrans : Budget Famille",
-      "texte": "Mettre de côté"
     },
     {
       "cle": "libelle.famille.cloture.etape.partager",
@@ -3142,6 +3142,16 @@
       "texte": "Pour un projet de la famille ?"
     },
     {
+      "cle": "libelle.famille.objectif.completer",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Le compléter"
+    },
+    {
+      "cle": "libelle.famille.objectif.coup-de-pouce",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "L’épargne libre a de quoi le compléter tout de suite."
+    },
+    {
       "cle": "libelle.famille.objectif.dernier",
       "famille": "Textes des écrans : Budget Famille",
       "texte": "dernier versement le {jour}"
@@ -3905,6 +3915,16 @@
       "cle": "libelle.famille.patrimoine.pris-par-les-projets",
       "famille": "Textes des écrans : Budget Famille",
       "texte": "{montant|montant-carte} payés pour les projets"
+    },
+    {
+      "cle": "libelle.famille.patrimoine.prochain.montants",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "{place|montant-carte} sur {vise|montant-carte}"
+    },
+    {
+      "cle": "libelle.famille.patrimoine.prochain.titre",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Le prochain objectif"
     },
     {
       "cle": "libelle.famille.patrimoine.projets",

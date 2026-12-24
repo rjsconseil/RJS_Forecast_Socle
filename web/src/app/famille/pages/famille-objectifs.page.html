@@ -40,7 +40,8 @@
         </div>
         <div class="fam-objectifs">
           @for (o of montres(); track o.id) {
-            <famille-objectif-carte [objectif]="o" [dernier]="dernierDe(d, o.id)" [ouverte]="replis.estOuvert(o.id)" [class.is-vise]="vise() === o.id" (epargner)="gestes.epargnerPour(o, d, jour)" (modifier)="gestes.modifierObjectif(o, d)" (atteindre)="gestes.marquerAtteint(o)" />
+            <famille-objectif-carte [objectif]="o" [dernier]="dernierDe(d, o.id)" [ouverte]="replis.estOuvert(o.id)" [libreCents]="d.courant?.libreCents ?? null" [class.is-vise]="vise() === o.id"
+              (basculer)="replis.basculer(o.id)" (epargner)="gestes.epargnerPour(o, d, jour)" (completer)="gestes.completer(o, d, jour)" (modifier)="gestes.modifierObjectif(o, d)" (atteindre)="gestes.marquerAtteint(o)" />
           } @empty { <p class="astra-card fam-vide">{{ 'libelle.famille.objectifs.aucun-dans-cet-etat' | texte }}</p> }
         </div>
       }

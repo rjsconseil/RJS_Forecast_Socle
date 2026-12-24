@@ -34,7 +34,7 @@ import { FamilleAide } from './famille-vide';
           @if (lecture().visees; as v) {
             @if (v.enCours) {
               <progress class="fam-jauge" [value]="v.avancement ?? 0" max="100" [attr.aria-label]="'libelle.commun.avancement' | texte"></progress>
-              <p><b>{{ v.avancement | pct }}</b> <a [routerLink]="objectifs">{{ 'libelle.famille.patrimoine.du-chemin' | texte: { nombre: v.enCours } }}</a></p>
+              <p><b>{{ v.avancement | pct }}</b>&ngsp;<a [routerLink]="objectifs">{{ 'libelle.famille.patrimoine.du-chemin' | texte: { nombre: v.enCours } }}</a></p>
             } @else { <p>{{ 'libelle.famille.patrimoine.sans-objectif' | texte }}</p> }
           }
         </div>

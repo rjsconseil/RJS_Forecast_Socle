@@ -48,7 +48,7 @@ const CLES = {
     retrait: 'libelle.famille.epargne.retrait', projet: 'libelle.famille.epargne.projet',
   },
   etape: {
-    verifier: 'libelle.famille.cloture.etape.verifier', regler: 'libelle.famille.cloture.etape.regler', partager: 'libelle.famille.cloture.etape.partager', epargner: 'libelle.famille.cloture.etape.epargner',
+    verifier: 'libelle.famille.cloture.etape.verifier', regler: 'libelle.famille.cloture.etape.regler', partager: 'libelle.famille.cloture.etape.partager', epargner: 'libelle.famille.action.mettre-de-cote',
     clore: 'libelle.famille.cloture.etape.clore',
   },
   etatEtape: {
