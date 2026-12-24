@@ -62,7 +62,7 @@ test('M_procedures · catalogue exhaustif des 67 procédures (27 à résultat ga
       ORDER BY l.nom COLLATE "C"
     `);
     const graphe = Object.fromEntries(depRows.map((r) => [r.nom, r]));
-    assert.equal(Object.keys(graphe).length, 57);
+    assert.equal(Object.keys(graphe).length, 59);
     assert.deepEqual(Object.values(graphe).flatMap((d) => d.procedure ?? []).sort(), procs.filter((p) => p.lecture).map((p) => p.nom).sort());
     assert.deepEqual(graphe.tasks.tablesLues, ['MP_core_projects', 'MP_tasks']);
     assert.ok(graphe.cloture.reglagesLus.includes('bpm.chargesIndispensables'));
