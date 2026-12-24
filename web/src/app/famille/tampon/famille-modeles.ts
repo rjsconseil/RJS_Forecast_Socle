@@ -64,20 +64,29 @@ export interface ChiffresProjet {
   engageCents: Centimes; repartiCents: Centimes; horsLotCents: Centimes; depassementCents: Centimes; accordeCents: Centimes; demandeCents: Centimes; resteCycleCents: Centimes; restePatrimoineCents: Centimes;
   cagnotteVerseeCents: Centimes; cagnotteSoldeCents: Centimes; avancement: number | null; etapesFaites: number; etapesTotal: number; participants: number; sujetsOuverts: number;
   joursAvantDepart: number | null; prochaineCents: Centimes | null; prochaineDate: Jour | null; partConsommee: number; niveau: string;
+  resteReserveCents: Centimes; enveloppeSiAccordCents: Centimes; disponibleSiAccordCents: Centimes; joursTotal: number | null; joursEcoules: number | null;
 }
+/** Des tâches ou des projets comptés par la base : l'ensemble, ou un groupe (statut, échéance, personne, lot, projet, jour). Les montants ne viennent qu'avec le budget complet. */
+export interface Groupe {
+  axe: string; cle: string; nombre: number; ouvertes: number; faites: number; enRetard: number; aReserver: number; avancement: number | null; coutCents?: Centimes; engageCents?: Centimes; regleCents?: Centimes;
+}
+/** Ce qu'il y a de plus utile à faire dans un projet : le nombre de cas, puis le plus pressant. */
+export interface ActionDeProjet { action: string; nombre: number; cibleId: string; libelle: string; date: Jour | null; montantCents: Centimes | null }
 export interface Projet {
   id: string; revision: number; titre: string; description: string | null; gabarit: string; statut: string; debut: Jour | null; fin: Jour | null; responsableId: string | null; responsable: string | null;
   enveloppeCycleCents: Centimes; enveloppePatrimoineCents: Centimes; enveloppeCagnotteCents: Centimes; chiffres: ChiffresProjet; statutsPossibles: string[];
+  participantIds: string[]; suivi: Groupe | null; actions: ActionDeProjet[];
 }
 export interface SyntheseProjets {
   projets: number; enveloppeCents: Centimes; regleCents: Centimes; engageCents: Centimes; nonRegleCents: Centimes; disponibleCents: Centimes; etapesTotal: number; etapesFaites: number; avancement: number | null; partConsommee: number;
 }
-export interface LectureProjets { projets: Projet[]; synthese: SyntheseProjets | null; membres: Nomme[] }
+export interface LectureProjets { projets: Projet[]; groupes: Groupe[]; synthese: SyntheseProjets | null; membres: Nomme[] }
 export interface ChiffresLot { montantCents: Centimes; reserveCents: Centimes; engageCents: Centimes; regleCents: Centimes; nonRegleCents: Centimes; libreCents: Centimes; depassementCents: Centimes; clos: boolean }
 export interface Lot { id: string; revision: number; nom: string; categorie: string | null; statut: string; chiffres: ChiffresLot }
 export interface Jalon {
   id: string; revision: number; type: string; titre: string; jour: Jour | null; heure: string | null; dureeMinutes: number | null; responsableId: string | null; responsable: string | null;
   statut: string; lotId: string | null; lot: string | null; optionId: string | null; note: string | null; modifiable: boolean;
+  echeance: string; joursRestants: number | null; aReserver: boolean; coutCents: Centimes | null; lotChiffres: { montantCents: Centimes; engageCents: Centimes; regleCents: Centimes } | null;
 }
 export interface Avis { id: string; membreId: string; membre: string; position: string | null; reaction: string | null; commentaire: string | null; moi: boolean }
 export interface Option {
@@ -89,18 +98,20 @@ export interface Option {
 export interface Sujet {
   id: string; revision: number; projetId: string; lotId: string | null; lot: string | null; titre: string; description: string | null; mode: string; statut: string; dateLimite: Jour | null; quorum: number; secret: boolean;
   consultatif: boolean; relanceLe: Jour | null; closLe: Jour | null; conclusion: string | null; auteurId: string; auteur: string; cache: boolean; votants: number; ontVote: number; quorumAtteint: boolean;
-  joursRestants: number | null; delaiPasse: boolean; sansVote: Nomme[]; gagnantId: string | null; exAequo: boolean; monBulletin: Choix[]; options: Option[];
+  joursRestants: number | null; delaiPasse: boolean; sansVote: Nomme[]; gagnantId: string | null; exAequo: boolean; monBulletin: Choix[]; options: Option[]; resultat: ResultatDeVote | null;
 }
+/** Ce qu'une décision a produit : les propositions retenues, leurs tâches et ce qu'elles coûtent. */
+export interface ResultatDeVote { optionIds: string[]; taches: { id: string; titre: string; statut: string; jour: Jour | null }[]; coutCents: Centimes | null }
 export interface Choix { optionId: string; valeur: number }
 /** Un projet où ajouter une tâche ou un vote : ses lots ouverts, et si la personne y participe. */
-export interface ProjetOuvert { id: string; titre: string; participe: boolean; lots: Nomme[] }
+export interface ProjetOuvert { id: string; titre: string; gabarit: string; statut: string; participantIds: string[]; participe: boolean; lots: Nomme[] }
 export type JalonDeProjet = Jalon & { projet: string; projetId: string };
 export type SujetDeProjet = Sujet & { projet: string };
-export interface LectureJalons { projets: ProjetOuvert[]; taches: JalonDeProjet[] }
+export interface LectureJalons { projets: ProjetOuvert[]; taches: JalonDeProjet[]; groupes: Groupe[] }
 export interface LectureSujets { projets: ProjetOuvert[]; sujets: SujetDeProjet[] }
-export interface Depassement { id: string; revision: number; montantCents: Centimes; motif: string; statut: string; demandeur: string | null; decideur: string | null; decideLe: Jour | null; reponse: string | null }
+export interface Depassement { id: string; revision: number; montantCents: Centimes; motif: string; statut: string; demandeurId: string | null; sujetId: string | null; demandeur: string | null; decideur: string | null; decideLe: Jour | null; reponse: string | null }
 export interface LectureProjet {
-  projet: Projet; participe: boolean; participants: { membreId: string; nom: string; cagnotteViseeCents: Centimes | null }[]; lots: Lot[]; jalons: Jalon[]; sujets: Sujet[]; depassements: Depassement[]; mouvements: Mouvement[];
+  projet: Projet; groupes: Groupe[]; participe: boolean; participants: { membreId: string; nom: string; cagnotteViseeCents: Centimes | null }[]; lots: Lot[]; jalons: Jalon[]; sujets: Sujet[]; depassements: Depassement[]; mouvements: Mouvement[];
 }
 
 export interface Alerte { id: string; type: string; niveau: string; priorite: number; date: Jour | null; montantCents: Centimes | null; libelle: string; cibleType: string; cibleId: string; projetId: string | null }
