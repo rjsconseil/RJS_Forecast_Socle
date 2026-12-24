@@ -8,13 +8,15 @@ import { avecLien, relaisLecture, renseignes } from './famille-relais';
 const parGroupe = <T extends { groupe: string }>(objets: readonly T[]) =>
   codesDe('groupe').map((groupe) => ({ groupe, postes: objets.filter((o) => o.groupe === groupe) })).filter((g) => g.postes.length);
 
+/** Le budget du foyer : ce qui revient, réuni par sens et rangé du plus gros au plus petit, et les postes. La base dit ce qui court encore. */
 export function relaisBudget() {
   const cycle = inject(BpmPageContext).q('cycle');
   return relaisLecture('CHUB.FAMILLE.BUDGET.LIRE', () => renseignes({ cycle: cycle() }), (brut) => {
     const utiles = (sens: string) => brut.postes.filter((p) => p.sens === sens && !p.archive);
+    const enCours = brut.series.filter((s) => s.moyenneCents !== null).sort((a, b) => b.moyenneCents! - a.moyenneCents!);
     return {
-      ...brut, revenus: brut.series.filter((s) => s.sens === 'recette'), charges: brut.series.filter((s) => s.sens === 'depense'),
-      groupesDeDepenses: parGroupe<Poste>(utiles('depense')), postesDeRevenus: utiles('recette'), archives: brut.postes.filter((p) => p.archive),
+      ...brut, revenus: enCours.filter((s) => s.sens === 'recette'), charges: enCours.filter((s) => s.sens === 'depense'), finies: [...brut.series.filter((s) => s.moyenneCents === null), ...brut.seriesArretees],
+      groupesDeDepenses: parGroupe<Poste>(utiles('depense')), postesDeRevenus: utiles('recette'), archives: brut.postes.filter((p) => p.archive), urgences: parUrgence(brut.postes),
     };
   });
 }
@@ -24,16 +26,17 @@ export const URGENCES_DES_PLAFONDS = ['depasses', 'a_surveiller', 'tenus', 'sans
 export type UrgenceDePlafond = (typeof URGENCES_DES_PLAFONDS)[number];
 const URGENCE_DU_NIVEAU: Record<string, UrgenceDePlafond> = { over: 'depasses', near: 'a_surveiller', high: 'a_surveiller', mid: 'tenus', low: 'tenus' };
 
-/** Les postes de dépenses d'un cycle, rangés par urgence ; dans une même urgence, le plus entamé d'abord. */
+/** Les postes de dépenses rangés par urgence ; dans une même urgence, le plus entamé d'abord. */
+function parUrgence(tous: readonly Poste[]): Record<UrgenceDePlafond, Poste[]> {
+  const entame = (p: Poste) => p.suivi?.partConsommee ?? p.chiffres?.totalCents ?? 0;
+  const postes = tous.filter((p) => p.sens === 'depense' && !p.archive).sort((a, b) => entame(b) - entame(a));
+  // Sans le détail du budget, la personne reçoit le niveau de chaque poste, jamais ses montants : le rangement est le même.
+  const de = (urgence: UrgenceDePlafond) => postes.filter((p) => (URGENCE_DU_NIVEAU[p.niveau ?? ''] ?? 'sans') === urgence);
+  return Object.fromEntries(URGENCES_DES_PLAFONDS.map((u) => [u, de(u)])) as Record<UrgenceDePlafond, Poste[]>;
+}
 export function relaisPlafonds() {
   const cycle = inject(BpmPageContext).q('cycle');
-  return relaisLecture('CHUB.FAMILLE.BUDGET.LIRE', () => renseignes({ cycle: cycle() }), (brut) => {
-    const entame = (p: Poste) => p.suivi?.partConsommee ?? p.chiffres?.totalCents ?? 0;
-    const postes = brut.postes.filter((p) => p.sens === 'depense' && !p.archive).sort((a, b) => entame(b) - entame(a));
-    // Sans le détail du budget, la personne reçoit le niveau de chaque poste, jamais ses montants : le rangement est le même.
-    const de = (urgence: UrgenceDePlafond) => postes.filter((p) => (URGENCE_DU_NIVEAU[p.niveau ?? ''] ?? 'sans') === urgence);
-    return { ...brut, urgences: Object.fromEntries(URGENCES_DES_PLAFONDS.map((u) => [u, de(u)])) as Record<UrgenceDePlafond, Poste[]> };
-  });
+  return relaisLecture('CHUB.FAMILLE.BUDGET.LIRE', () => renseignes({ cycle: cycle() }), (brut) => ({ ...brut, urgences: parUrgence(brut.postes) }));
 }
 
 /** Un poste expliqué : son plafond, qui le paie et ses mouvements. Rien n'est lu tant qu'aucun poste n'est demandé. */

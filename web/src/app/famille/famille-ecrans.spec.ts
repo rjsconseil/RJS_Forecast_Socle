@@ -15,7 +15,7 @@ const PAGES: [string, string, string[]][] = [
   ['/famille/calendrier?jour=2026-11-20', 'CALENDRIER', ['Novembre 2026', 'Fin de vote', 'Fin de cycle', 'Courses de la semaine']],
   ['/famille/calendrier?jour=2026-11-20&vue=semaine', 'CALENDRIER', ['Semaine', 'Acompte des vols']],
   ['/famille/calendrier?jour=2026-11-20&vue=annee', 'CALENDRIER', ['Décembre 2026', 'Refaire les passeports']],
-  ['/famille/budget', 'BUDGET', ['350,00 €', 'sur 300,00 €', 'Pourquoi ce dépassement ?', 'Charges régulières', 'Loyer']],
+  ['/famille/budget', 'BUDGET', ['0 revenu·1 charge', 'Sort chaque mois900,00 €', 'Aucun revenu régulier', 'Loyer', 'Qui verse quoi', 'Les postes de ce cycle', '50 € de trop sur 300 €']],
   ['/famille/budget?poste=' + courses, 'POSTES.EXPLIQUER', ['Pourquoi Courses en est là', 'De trop50,00 €', 'Qui paie', 'Voir dans Mouvements']],
   ['/famille/plafonds', 'BUDGET', ['1 plafond·1 dépassé', 'Reste à dépenser−50,00 €', 'Postes avec un plafond', '50 € de trop sur 300 €', '+350,00 € cette fois', 'Sans plafond', 'Fixer un plafond']],
   ['/famille/plafonds?poste=' + courses, 'POSTES.EXPLIQUER', ['Pourquoi Courses en est là']],

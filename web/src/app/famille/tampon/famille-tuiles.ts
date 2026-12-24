@@ -3,7 +3,7 @@ import type { Params } from '@angular/router';
 import { cents, percentText } from '../../core/format';
 import { texteDuSite } from '../../core/textes';
 import type { MetricTile } from '../../shared/metric-tiles.component';
-import type { ArgentDePoche, ChiffresLot, ChiffresProjet, Cycle, PartDuPoste, Patrimoine, Projet, Regroupement, SyntheseProjets, TotalPlafonds } from './famille-modeles';
+import type { ArgentDePoche, BudgetType, ChiffresLot, ChiffresProjet, Cycle, PartDuPoste, Patrimoine, Projet, Regroupement, SyntheseProjets, TotalPlafonds } from './famille-modeles';
 import { teinteDe, type Portrait } from './famille-portraits';
 
 const t = texteDuSite;
@@ -126,3 +126,12 @@ export const partsDesPersonnes = (payeurs: readonly PartDuPoste[], portrait: (me
   const { nom, couleur } = portrait(p.membreId);
   return { cle: p.membreId ?? 'commun', libelle: nom || t('libelle.famille.vide.pot-commun'), montantCents: p.montantCents, part: p.part, ton: couleur ? teinteDe(couleur) : 'libre' };
 });
+
+/** Un mois type : ce qui rentre, ce qui sort et ce qu'il en reste, en moyenne. */
+export function tuilesDuMoisType(b: BudgetType): MetricTile[] {
+  return [
+    { id: 'entrees', symbol: 'income', label: t('libelle.famille.tuile.entrees-du-mois'), value: cents(b.entreesCents), tone: 'success', note: t('libelle.famille.tuile.en-moyenne') },
+    { id: 'charges', symbol: 'expense', label: t('libelle.famille.tuile.charges-du-mois'), value: cents(b.chargesCents), tone: 'danger', note: b.partCharges === null ? t('libelle.famille.tuile.en-moyenne') : t('libelle.famille.tuile.part-des-charges', { part: percentText(b.partCharges) }) },
+    { id: 'solde', symbol: 'balance', label: t('libelle.famille.tuile.solde-du-mois'), value: cents(b.soldeCents), tone: b.soldeCents < 0 ? 'danger' : 'success', emphasis: true, note: t('libelle.famille.tuile.pour-le-reste') },
+  ];
+}
