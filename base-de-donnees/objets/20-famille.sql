@@ -324,22 +324,131 @@ CALL "M_PROC_declarer_procedure"('FB', 'calendrier', 80, '20-famille.sql', p_lec
 -- nombre de postes plafonnés et dépassés, le total des plafonds, ce que ces postes consomment et la part consommée.
 CALL "M_PROC_declarer_traitement"('FUNC_FB_plafonds', 'profil text, jour date',
   $r$TABLE (id text, cycle text, "posteId" text, plafonnes integer, depasses integer, "plafondCents" bigint, "consommeCents" bigint,
-               "resteCents" bigint, "depassementCents" bigint, "partConsommee" double precision, niveau text)$r$,
+               "resteCents" bigint, "depassementCents" bigint, "partConsommee" double precision, niveau text, "aSurveiller" integer,
+               "regleCents" bigint, "aReglerCents" bigint, "precedentCents" bigint, "ecartCents" bigint)$r$,
   $q$
   WITH suivis AS (
     SELECT p.cycle, p."posteId" AS poste, count(p.id)::integer AS plafonnes, (count(p.id) FILTER (WHERE p."depassementCents" > 0))::integer AS depasses,
-           sum(p."plafondCents")::bigint AS plafond, sum(p."totalCents")::bigint AS consomme, sum(p."margeCents")::bigint AS reste, sum(p."depassementCents")::bigint AS depassement
+           (count(p.id) FILTER (WHERE p.niveau IN ('high', 'near')))::integer AS a_surveiller,
+           sum(p."plafondCents")::bigint AS plafond, sum(p."totalCents")::bigint AS consomme, sum(p."margeCents")::bigint AS reste, sum(p."depassementCents")::bigint AS depassement,
+           (@somme(partage.depensesReglees | montant => p."regleCents"))::bigint AS regle,
+           (@somme(famille.aRegler | montant => p."engageCents" + p."prevuCents"))::bigint AS a_regler, sum(p."precedentCents")::bigint AS precedent
     FROM "FUNC_MB_partage_postes"(profil, jour) p
     JOIN "MB_cost_centers" k ON (k.user_id, k.id) = (profil, p."posteId") AND k.archived IS NOT TRUE
     WHERE p.sens = 'depense' AND p."plafondCents" IS NOT NULL
     GROUP BY GROUPING SETS ((p.cycle, p."posteId"), (p.cycle))
   )
   SELECT concat_ws('|', s.cycle, s.poste), s.cycle, s.poste, s.plafonnes, s.depasses, s.plafond, s.consomme, s.reste, s.depassement,
-         (@formule(budget.consommationPlafond | engage => s.consomme, plafond => s.plafond))::double precision, "M_FUNC_jauge_niveau"(s.plafond, s.consomme)
+         (@formule(budget.consommationPlafond | engage => s.consomme, plafond => s.plafond))::double precision, "M_FUNC_jauge_niveau"(s.plafond, s.consomme),
+         s.a_surveiller, s.regle, s.a_regler, s.precedent, (@formule(famille.ecartAvecAvant | depenses => s.consomme, precedent => s.precedent))::bigint
   FROM suivis s
   $q$, '20-famille.sql');
 
 CALL "M_PROC_declarer_procedure"('FB', 'plafonds', 90, '20-famille.sql', p_lecture => 'famillePlafonds', p_enregistrer => false);
+
+-- Regroupements d'un cycle : ses mouvements réunis par jour (`date`), poste, famille de postes (`groupe`), personne ou projet, et
+-- tous ensemble (`cycle`). La personne est celle qui paie, ou celle qui reçoit un revenu ; sans personne, c'est le pot commun.
+-- `poste_personne` dit qui a payé dans un poste. Chaque regroupement s'additionne aux chiffres du cycle : reçu, à recevoir, réglé,
+-- à régler. Ce que l'épargne ou une cagnotte paie (`horsCycleCents`) et ce qui circule entre les membres (`internesCents`) se
+-- lisent à part. Une dépense privée n'entre dans aucun de ces totaux : elle a sa ligne à elle (`prive`), au nom de son propriétaire.
+-- Une dépense compte aussi comme montant « d'avant » du cycle suivant, pour comparer. Le périmètre `hors_projets` reprend les
+-- dépenses sans celles des projets ; il n'est donné que pour un cycle où un projet a payé, sinon il serait le même.
+CALL "M_PROC_declarer_traitement"('FUNC_FB_regroupements', 'profil text, jour date',
+  $r$TABLE (id text, cycle text, perimetre text, axe text, cle text, "personneId" text, nombre integer, "aReglerNombre" integer, retards integer,
+               "revenusRecusCents" bigint, "aRecevoirCents" bigint, "depensesRegleesCents" bigint, "aReglerCents" bigint, "retardsCents" bigint,
+               "horsCycleCents" bigint, "internesCents" bigint, "soldeProjeteCents" bigint, "depensesTotalCents" bigint, "precedentCents" bigint,
+               "ecartCents" bigint, part double precision)$r$,
+  $q$
+  WITH cycles AS MATERIALIZED (
+    SELECT g.rang, "M_FUNC_periode_cle"(g.rang) AS cle, g.rang > k.premier AS suit
+    FROM "FUNC_MB_partage_cadre"(profil, jour) k CROSS JOIN LATERAL generate_series(k.premier, k.courant + 1) AS g(rang)
+  ),
+  flux AS MATERIALIZED (
+    SELECT f.rang, f.prive, f.retard, f.etat = 'regle' AS fait, f."montantCents" AS montant, to_char(f."dateCompte", 'YYYY-MM-DD') AS du,
+           f."posteId" AS poste, k."group" AS groupe, f."projetId" AS projet,
+           CASE WHEN f.prive THEN f."membreId" WHEN "FUNC_MQ_nature_revenu"(f.nature) THEN f."beneficiaireId" ELSE f."payeurId" END AS personne,
+           "FUNC_MQ_nature_revenu"(f.nature) AS revenu, "FUNC_MQ_nature_depense"(f.nature) AND "FUNC_MQ_paiement_cycle"(f.source) AS depense,
+           "FUNC_MQ_nature_depense"(f.nature) AND NOT "FUNC_MQ_paiement_cycle"(f.source) AS hors_cycle,
+           NOT "FUNC_MQ_nature_revenu"(f.nature) AND NOT "FUNC_MQ_nature_depense"(f.nature) AS interne
+    FROM "FUNC_MB_partage_flux"(profil, jour) f
+    LEFT JOIN "MB_cost_centers" k ON (k.user_id, k.id) = (profil, f."posteId")
+    WHERE f.rang <= (SELECT max(c.rang) FROM cycles c)
+  ),
+  ranges AS (
+    SELECT f.rang + d.apres AS rang, d.apres = 0 AS ici, x.axe, x.cle, x.personne, f.retard, f.fait, f.montant, f.projet, f.revenu, f.depense, f.hors_cycle, f.interne
+    FROM flux f
+    CROSS JOIN (VALUES (0), (1)) AS d(apres)
+    JOIN LATERAL (VALUES ('cycle', NULL, NULL), ('date', f.du, NULL), ('poste', f.poste, NULL), ('groupe', f.groupe, NULL), ('personne', f.personne, NULL),
+                         ('projet', f.projet, NULL), ('poste_personne', f.poste, f.personne), ('prive', f.personne, NULL)) AS x(axe, cle, personne)
+      ON (x.axe = 'prive') = f.prive AND (d.apres = 0 OR (f.depense AND x.axe NOT IN ('date', 'poste_personne', 'prive')))
+  ),
+  sommes AS (
+    SELECT r.rang, r.axe, r.cle, r.personne, (count(r.rang) FILTER (WHERE r.ici))::integer AS nombre,
+           (count(r.rang) FILTER (WHERE r.ici AND NOT r.fait AND (r.depense OR r.hors_cycle)))::integer AS a_regler_nombre, (count(r.rang) FILTER (WHERE r.ici AND r.retard))::integer AS retards,
+           (@somme_filtre(partage.revenusRecus ; r.ici AND r.revenu AND r.fait | montant => r.montant))::bigint AS recus,
+           (@somme_filtre(famille.aRecevoir ; r.ici AND r.revenu AND NOT r.fait | montant => r.montant))::bigint AS a_recevoir,
+           (@somme_filtre(partage.depensesReglees ; r.ici AND r.depense AND r.fait | montant => r.montant))::bigint AS reglees,
+           (@somme_filtre(famille.aRegler ; r.ici AND r.depense AND NOT r.fait | montant => r.montant))::bigint AS a_regler,
+           coalesce(sum(r.montant) FILTER (WHERE r.ici AND r.retard AND (r.revenu OR r.depense)), 0)::bigint AS en_retard,
+           (@somme_filtre(famille.horsCycle ; r.ici AND r.hors_cycle | montant => r.montant))::bigint AS hors_cycle,
+           (@somme_filtre(famille.interne ; r.ici AND r.interne | montant => r.montant))::bigint AS internes,
+           coalesce(sum(r.montant) FILTER (WHERE NOT r.ici), 0)::bigint AS avant,
+           coalesce(sum(r.montant) FILTER (WHERE r.ici AND r.depense AND r.projet IS NULL), 0)::bigint AS hors_projets,
+           coalesce(sum(r.montant) FILTER (WHERE NOT r.ici AND r.projet IS NULL), 0)::bigint AS avant_hors_projets
+    FROM ranges r
+    GROUP BY r.rang, r.axe, r.cle, r.personne
+  ),
+  perimetres AS (
+    SELECT s.rang, 'tout'::text AS perimetre, s.axe, s.cle, s.personne, (@formule(budget.engage | paye => s.reglees, aPayer => s.a_regler))::bigint AS depenses, s.avant,
+           s.nombre, s.a_regler_nombre, s.retards, s.recus, s.a_recevoir, s.reglees, s.a_regler, s.en_retard, s.hors_cycle, s.internes
+    FROM sommes s
+    UNION ALL
+    SELECT s.rang, 'hors_projets', s.axe, s.cle, s.personne, s.hors_projets, s.avant_hors_projets, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL
+    FROM sommes s
+    WHERE s.axe IN ('cycle', 'poste', 'groupe', 'personne') AND s.rang = ANY (ARRAY(SELECT p.rang FROM sommes p WHERE p.axe = 'projet' AND p.cle IS NOT NULL AND p.reglees + p.a_regler + p.avant > 0))
+  ),
+  mesures AS (
+    SELECT c.cle AS cycle, p.perimetre, p.axe, p.cle, p.personne, p.nombre, p.a_regler_nombre, p.retards, p.recus, p.a_recevoir, p.reglees, p.a_regler, p.en_retard, p.hors_cycle, p.internes,
+           p.depenses, CASE WHEN c.suit AND p.axe NOT IN ('date', 'poste_personne', 'prive') THEN p.avant END AS precedent,
+           CASE WHEN p.axe <> 'date' THEN sum(p.depenses) OVER (PARTITION BY p.rang, p.perimetre, p.axe, CASE WHEN p.axe = 'poste_personne' THEN p.cle END) END AS ensemble
+    FROM perimetres p
+    JOIN cycles c ON c.rang = p.rang
+  )
+  SELECT concat_ws('|', m.cycle, m.perimetre, m.axe, coalesce(m.cle, '-'), m.personne), m.cycle, m.perimetre, m.axe, m.cle, m.personne, m.nombre, m.a_regler_nombre, m.retards,
+         m.recus, m.a_recevoir, m.reglees, m.a_regler, m.en_retard, m.hors_cycle, m.internes, (@formule(budget.solde | entrees => m.recus + m.a_recevoir, charges => m.depenses))::bigint,
+         m.depenses, m.precedent, (@formule(famille.ecartAvecAvant | depenses => m.depenses, precedent => m.precedent))::bigint,
+         (@formule(budget.partDuPoste | paye => m.depenses, base => m.ensemble))::double precision
+  FROM mesures m
+  $q$, '20-famille.sql');
+
+CALL "M_PROC_declarer_procedure"('FB', 'regroupements', 91, '20-famille.sql', p_lecture => 'familleRegroupements', p_enregistrer => false);
+
+-- Budget type du foyer : ce que chaque échéance régulière en cours pèse par mois, qu'elle revienne chaque semaine, chaque mois,
+-- chaque trimestre ou chaque année. La ligne `total` réunit les entrées, les charges et ce qu'il en reste ; elle existe même sans
+-- échéance. La part des charges dans les entrées dit d'un coup d'œil ce qui est déjà pris chaque mois.
+CALL "M_PROC_declarer_traitement"('FUNC_FB_regulier', 'profil text, jour date',
+  $r$TABLE (id text, sens text, nombre integer, "moyenneCents" bigint, "entreesCents" bigint, "chargesCents" bigint, "soldeCents" bigint, "partCharges" double precision)$r$,
+  $q$
+  WITH series AS (
+    SELECT r.id, "FUNC_MB_partage_sens"(r.direction) AS sens,
+           (@formule(famille.moyenneParMois | montant => r."amountCents", parAn => f.par_an))::bigint AS moyenne
+    FROM "MB_recurrences" r
+    JOIN (VALUES ('weekly', 52), ('monthly', 12), ('quarterly', 4), ('yearly', 1)) AS f(cadence, par_an) ON f.cadence = r.cadence
+    WHERE r.user_id = profil AND r.shared AND "FUNC_MB_recurrence_active"(r."cancelledAt", r."endDate", jour)
+  ),
+  total AS (
+    SELECT count(s.id)::integer AS nombre, (@somme_filtre(famille.entreesTypes ; s.sens = 'recette' | montant => s.moyenne))::bigint AS entrees,
+           (@somme_filtre(famille.chargesTypes ; s.sens = 'depense' | montant => s.moyenne))::bigint AS charges
+    FROM series s
+  )
+  SELECT s.id, s.sens, NULL::integer, s.moyenne, NULL::bigint, NULL::bigint, NULL::bigint, NULL::double precision FROM series s
+  UNION ALL
+  SELECT 'total', NULL, t.nombre, NULL, t.entrees, t.charges, (@formule(budget.solde | entrees => t.entrees, charges => t.charges))::bigint,
+         (@formule(famille.poidsDesCharges | charges => t.charges, entrees => t.entrees))::double precision
+  FROM total t
+  $q$, '20-famille.sql');
+
+CALL "M_PROC_declarer_procedure"('FB', 'regulier', 92, '20-famille.sql', p_lecture => 'familleRegulier', p_enregistrer => false);
 
 -- Synthèse des projets ouverts du foyer, en une ligne : leurs enveloppes, le réglé, le reste, ce qu'il reste à répartir, et
 -- l'avancement de toutes leurs tâches et étapes. Un projet terminé ou abandonné n'y compte plus.

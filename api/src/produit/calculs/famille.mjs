@@ -38,3 +38,18 @@ formule('resteApresOption', 'Reste après l’option', ['resteApresCents'], 'Ce 
 
 formule('epargneLibre', 'Épargne libre', ['libreCents'], 'Épargne non placée moins ce que les projets peuvent encore y prendre.',
   { nonPlacee: e('Épargne non placée', 5000), reserve: e('Réservé aux projets', 4000) }, 'nonPlacee - reserve');
+
+// ---------- les regroupements d'un cycle et le budget type ----------
+
+somme('aRecevoir', 'Reste à recevoir', ['aRecevoirCents'], 'Revenus du cycle attendus, pas encore reçus.', 'des revenus attendus');
+somme('aRegler', 'Reste à payer', ['aReglerCents'], 'Dépenses saisies ou prévues, pas encore payées.', 'des dépenses à payer');
+somme('horsCycle', 'Payé hors du cycle', ['horsCycleCents'], 'Dépenses que l’épargne ou une cagnotte paie : elles ne pèsent pas sur le cycle.', 'des dépenses payées par l’épargne ou une cagnotte');
+somme('interne', 'Entre nous', ['internesCents'], 'Versements au pot commun et remboursements entre membres : l’argent reste dans le foyer.', 'des versements et des remboursements');
+formule('ecartAvecAvant', 'Écart avec le cycle d’avant', ['ecartCents'], 'Dépenses de ce cycle moins celles du cycle d’avant. Inconnu pour le premier cycle.',
+  { depenses: e('Dépenses du cycle', 836), precedent: e('Dépenses du cycle d’avant', 588) }, 'depenses - precedent');
+formule('moyenneParMois', 'Moyenne par mois', ['moyenneCents'], 'Montant d’une échéance régulière, ramené à un mois et arrondi au centime.',
+  { montant: e('Montant', 90), parAn: e('Fois par an', 4, 'nombre') }, 'montant * parAn / 12');
+somme('entreesTypes', 'Entrées types', ['entreesCents'], 'Ce qui rentre régulièrement, en moyenne par mois.', 'moyens des revenus réguliers');
+somme('chargesTypes', 'Charges types', ['chargesCents'], 'Ce qui sort régulièrement, en moyenne par mois.', 'moyens des dépenses régulières');
+formule('poidsDesCharges', 'Poids des charges régulières', ['partCharges'], 'Charges types rapportées aux entrées types. Inconnu sans entrée régulière.',
+  { charges: e('Charges types', 1699), entrees: e('Entrées types', 5142) }, 'si(entrees > 0, pourcentage(charges, entrees), inconnu())', { unite: '%', decimales: 1 });
