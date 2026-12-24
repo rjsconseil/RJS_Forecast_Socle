@@ -1,7 +1,8 @@
 import { inject } from '@angular/core';
 import { BpmPageContext } from '../../platform/page-context';
+import { FamilleFoyer } from './famille-foyer';
 import { codesDe } from './famille-textes';
-import type { ChiffresPoste, Membre, Poste } from './famille-modeles';
+import type { ChiffresPoste, GroupeDeMouvements, Membre, Mouvement, Poste } from './famille-modeles';
 import { avecLien, relaisLecture, renseignes } from './famille-relais';
 
 const parGroupe = <T extends { groupe: string }>(objets: readonly T[]) =>
@@ -38,12 +39,35 @@ export function relaisExplication() {
   return relaisLecture('CHUB.FAMILLE.POSTES.EXPLIQUER', () => (poste() ? { id: poste(), ...renseignes({ cycle: cycle() }) } : null));
 }
 
+/** Ce que l'adresse du registre retient : des critères, une sorte de lignes (`vue`) et ce qui les réunit (`groupe`). */
 export const FILTRES_DES_MOUVEMENTS = ['etat', 'nature', 'posteId', 'membreId', 'projetId', 'texte'] as const;
+export const VUES_DES_MOUVEMENTS = ['tous', 'entrees', 'depenses', 'retards', 'a_payer'] as const;
+export const AXES_DES_MOUVEMENTS = ['poste', 'date', 'personne', 'projet'] as const;
+export type AxeDesMouvements = (typeof AXES_DES_MOUVEMENTS)[number];
+const LIGNES_AU_PLUS = 500;
+
+/** La sorte de lignes et le regroupement que l'adresse demande. Sans le détail du budget, un poste n'a pas de total à montrer : on lit par date. */
+export function choixDuRegistre(q: { get(nom: string): string | null }, voirBudget: boolean): { vue: string; groupe: AxeDesMouvements } {
+  const permis = <T extends string>(valeurs: readonly T[], nom: string) => valeurs.find((v) => v === q.get(nom));
+  return { vue: permis(VUES_DES_MOUVEMENTS, 'vue') ?? 'tous', groupe: permis(AXES_DES_MOUVEMENTS, 'groupe') ?? (voirBudget ? 'poste' : 'date') };
+}
+/** Les personnes qui paient ou reçoivent dans ces lignes, chacune une fois. */
+export const personnesDe = (lignes: readonly Mouvement[]): string[] => [...new Set(lignes.flatMap((m) => (m.nature === 'recette' ? m.beneficiaireId : m.payeurId) ?? []))];
+
+/** Un groupe avec ses lignes, prêtes à être montrées. */
+export type GroupeDeLignes = Omit<GroupeDeMouvements, 'lignes'> & { lignes: Mouvement[] };
+
 export function relaisMouvements() {
-  const ctx = inject(BpmPageContext);
+  const ctx = inject(BpmPageContext), foyer = inject(FamilleFoyer);
   return relaisLecture('CHUB.FAMILLE.MOUVEMENTS.LISTER', () => {
     const q = ctx.query();
-    return renseignes(Object.fromEntries(['cycle', ...FILTRES_DES_MOUVEMENTS].map((cle) => [cle, q.get(cle) ?? undefined])));
+    return {
+      ...renseignes(Object.fromEntries(['cycle', ...FILTRES_DES_MOUVEMENTS].map((cle) => [cle, q.get(cle) ?? undefined]))),
+      ...choixDuRegistre(q, foyer.droits().voirBudget), taille: LIGNES_AU_PLUS,
+    };
+  }, (brut) => {
+    const lignes = new Map(brut.mouvements.map((m) => [m.id, m]));
+    return { ...brut, groupes: brut.groupes.map((g): GroupeDeLignes => ({ ...g, lignes: g.lignes.flatMap((id) => lignes.get(id) ?? []) })) };
   });
 }
 export function relaisFiche() {

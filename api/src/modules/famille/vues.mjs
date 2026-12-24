@@ -139,7 +139,7 @@ export function createVues(socle, droits, acces) {
     const projets = om.by(etat, 'projet', 'userId', ctx.userId).filter((p) => !estDansGroupe('FB_projets', 'statut', p.statut, 'libere') && (parent || droits.participe(etat, membre, p.id)));
     return {
       postes: acces.postes(etat, ctx).filter((p) => !p.archive).sort((a, b) => a.ordre - b.ordre).map(({ id, nom, sens, groupe }) => ({ id, nom, sens, groupe })),
-      projets: projets.map((p) => ({ id: p.id, titre: p.titre, lots: om.by(etat, 'lot', 'projetId', p.id).filter((l) => !estDansGroupe('FB_lots', 'statut', l.statut, 'clos')).map((l) => ({ id: l.id, nom: l.nom })) })),
+      projets: projets.map((p) => ({ id: p.id, titre: p.titre, gabarit: p.gabarit, lots: om.by(etat, 'lot', 'projetId', p.id).filter((l) => !estDansGroupe('FB_lots', 'statut', l.statut, 'clos')).map((l) => ({ id: l.id, nom: l.nom })) })),
     };
   }
 
@@ -148,9 +148,13 @@ export function createVues(socle, droits, acces) {
     const [ligne] = echeances(vue, (e) => e.id === id);
     const mouvement = ligne?.mouvementId ? acces.mouvement(vue.etat, ligne.mouvementId) : null;
     if (!ligne) fail('NOT_FOUND', 'Ce mouvement n’existe pas ou plus.', { id });
+    const serie = ligne.serieId ? acces.series(vue.etat, ctx).find((s) => s.id === ligne.serieId) : null;
     return {
       mouvement: { ...ligne, regle: mouvement?.regle ?? null, note: mouvement?.note ?? '', dateImputation: mouvement?.dateImputation ?? null, auteur: nomDe(vue.etat, mouvement?.auteurId) },
       pieces: mouvement ? acces.pieces(vue.etat, mouvement.id).map((p) => ({ id: p.id, type: p.type, libelle: p.libelle, contenu: p.contenu, auteur: nomDe(vue.etat, p.auteurId), creeLe: p.createdAt })) : [],
+      // Le poste dans ce cycle, l'échéance régulière d'où il vient, et si son cycle peut encore changer.
+      poste: vue.tout && ligne.posteId ? { id: ligne.posteId, nom: ligne.posteNom, suivi: acces.ligne(vue.etat, 'famillePlafonds', `${ligne.cycle}|${ligne.posteId}`) } : null,
+      serie: serie ? { id: serie.id, cadence: serie.cadence, debut: serie.debut, fin: serie.fin, arreteeLe: serie.arreteeLe ?? null } : null, clos: acces.ligne(vue.etat, 'partageCycles', `${ligne.cycle}|tout`)?.clos ?? false,
     };
   }
 

@@ -1,0 +1,33 @@
+@let g = groupe();
+<button type="button" class="fam-regroupement-tete" [attr.aria-expanded]="ouvert()" (click)="basculer.emit()">
+  @switch (g.axe) {
+    @case ('personne') { <famille-visage [membre]="g.cle" [sinon]="g.libelle" taille="moyen" /> }
+    @case ('projet') { @if (g.cle) { <famille-embleme [gabarit]="gabarit()" /> } @else { <span class="fam-embleme" data-taille="moyen" aria-hidden="true">🏡</span> } }
+    @case ('prive') { <famille-visage [membre]="g.cle" taille="moyen" /> }
+    @default { <famille-image-poste [nom]="g.libelle" [groupe]="poste()?.groupe" /> }
+  }
+  <span class="fam-regroupement-nom"><b>{{ nom() }}</b>
+    <small>{{ 'libelle.famille.mouvement.nombre' | texte: { nombre: g.nombre } }}@if (g.chiffres?.retards) { <em>{{ 'libelle.quotidien.gestion.en-retard-2' | texte: { nombre: g.chiffres!.retards } }}</em> }</small></span>
+  @if (personnes().length) { <famille-visages [membres]="personnes()" [max]="3" /> }
+  <span class="fam-regroupement-chiffres">@for (c of chiffres(); track c.cle) { <span [attr.data-chiffre]="c.cle"><small>{{ c.label | texte }}</small><b>{{ c.cents | cents }}</b></span> }</span>
+  @if (entier() ? g.plafond : null; as suivi) { <famille-jauge [suivi]="suivi" [nom]="nom()" /> }
+  @if (total(); as montant) {
+    <span class="fam-regroupement-total">
+      @if (g.axe === 'poste') { <strong [attr.data-ton]="montant > 0 ? 'succes' : null">{{ montant | signedCents }}</strong> }
+      @else { <strong>{{ montant | cents }}</strong><small>{{ g.axe === 'personne' && g.chiffres!.part !== null ? ('libelle.famille.mouvement.part-des-depenses' | texte: { part: g.chiffres!.part | pct }) : ('libelle.famille.mouvement.dans-le-budget' | texte) }}</small> }
+    </span>
+  }
+  <span class="fam-regroupement-fleche" data-astra-icon="suivant" aria-hidden="true"></span>
+</button>
+@if (ouvert()) {
+  <div class="fam-regroupement-corps">
+    @if (g.axe === 'prive') { <p class="fam-note">{{ 'libelle.famille.mouvement.prive-aide' | texte }}</p> }
+    <ul class="fam-lignes" [class.a-gestes]="gestes()">@for (m of montrees(); track m.id) { <li><famille-ligne [m]="m" [gestes]="gestes()" [surPlace]="true" [sans]="g.axe" /></li> }</ul>
+    @if (montrees().length < g.lignes.length || explicable()) {
+      <p class="fam-regroupement-pied">
+        @if (montrees().length < g.lignes.length) { <button type="button" class="fam-lien" (click)="suite.emit()">{{ 'libelle.famille.mouvement.voir-la-suite' | texte }}</button> }
+        @if (explicable()) { <button type="button" class="fam-lien" (click)="expliquer.emit(g.cle!)">{{ 'libelle.famille.mouvement.comprendre-ce-poste' | texte }}</button> }
+      </p>
+    }
+  </div>
+}
