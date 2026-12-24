@@ -1,5 +1,9 @@
 // Tout ce que les pages et les composants de Budget Famille reçoivent de leur zone tampon.
+export * from './epargne-images';
+export * from './epargne-mots';
+export * from './epargne-priorites';
 export * from './famille-accueil';
+export * from './famille-conseil';
 export * from './famille-etapes';
 export * from './famille-foyer';
 export * from './famille-gestes';
@@ -9,6 +13,7 @@ export * from './famille-plafonds';
 export * from './famille-portraits';
 export * from './famille-textes';
 export * from './famille-tuiles';
+export * from './famille-voix';
 export type * from './famille-modeles';
 export type * from './famille-formulaire';
 export { estVisible, parEtapes } from './famille-formulaire';
@@ -17,6 +22,7 @@ export * from './relais-foyer';
 export * from './relais-calendrier';
 export * from './relais-argent';
 export * from './relais-projets';
+export * from './relais-taches';
 export * from './relais-epargne';
 export { enSaisie } from './gestes/champs';
 export * from './gestes/gestes-foyer';

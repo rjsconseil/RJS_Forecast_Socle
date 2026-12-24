@@ -157,12 +157,19 @@ export function createVuesProjets(socle, droits, acces, vues) {
     .map((c) => ({ ...c, nom: nomDe(etat, c.membreId), premiere: c.premiereTacheId ? tacheVue(etat, om.get(etat, 'jalon', c.premiereTacheId)) : null }))
     .sort((a, b) => a.nom.localeCompare(b.nom));
 
-  /** Le conseil de famille : ce qu'on a retenu du dernier, et qui présente chaque temps du prochain. */
-  function conseilDe({ etat }, ctx, cycle) {
+  /** Le conseil de famille : ce qu'on a retenu du dernier, puis qui présente chaque temps du prochain et ce qu'il y a à y voir. */
+  function conseilDe(vue, ctx, cycle) {
+    const { etat, membre, tout, parent } = vue;
+    const ouverts = projetsOuverts(ctx, vue);
+    const nombres = {
+      comptes: tout ? vues.equilibre(etat, cycle.cle).length : null,
+      decisions: ouverts.flatMap((x) => om.by(etat, 'sujet', 'projetId', x.id)).filter((s) => estDansGroupe('FB_sujets', 'statut', s.statut, 'ouvert')).length,
+      projets: ouverts.length, taches: acces.ligne(etat, 'familleCharge', parent ? 'foyer' : membre.id).taches,
+    };
     const [p] = om.by(etat, 'photo', 'userId', ctx.userId).filter((x) => estDansGroupe('FB_photos', 'type', x.type, 'conseil')).sort((a, b) => b.jour.localeCompare(a.jour) || b.createdAt.localeCompare(a.createdAt));
     return {
       dernier: p ? { id: p.id, titre: p.titre, jour: p.jour, note: p.note, auteurId: p.auteurId } : null,
-      ordreDuJour: ordreDuJour(droits.membresDe(etat, ctx).filter(estActif), droits.voitTout, cycle.debut),
+      ordreDuJour: ordreDuJour(droits.membresDe(etat, ctx).filter(estActif), droits.voitTout, cycle.debut, nombres),
     };
   }
 

@@ -56,7 +56,7 @@ CALL "M_PROC_declarer_traitement"('FUNC_FB_projets', 'profil text, jour date',
                "restePatrimoineCents" bigint, "cagnotteVerseeCents" bigint, "cagnotteSoldeCents" bigint, "etapesTotal" integer, "etapesFaites" integer,
                avancement integer, "sujetsOuverts" integer, participants integer, "prochaineDate" date, "prochaineCents" bigint, "joursAvantDepart" integer,
                "partConsommee" double precision, niveau text, "resteReserveCents" bigint, "enveloppeSiAccordCents" bigint, "disponibleSiAccordCents" bigint,
-               "joursTotal" integer, "joursEcoules" integer)$r$,
+               "joursTotal" integer, "joursEcoules" integer, "resteCagnotteCents" bigint)$r$,
   $q$
   WITH flux AS (
     SELECT f."projetId" AS projet, f."lotId" AS lot, f.nature, f.etat, f.source, f."montantCents" AS montant, f."datePrevue" AS du
@@ -126,7 +126,8 @@ CALL "M_PROC_declarer_traitement"('FUNC_FB_projets', 'profil text, jour date',
          CASE WHEN c.libere THEN 0 ELSE (@formule(famille.resteReserve | reserve => c.reserve, horsLot => c.hors_lot, regle => c.regle, engage => c.engage))::bigint END,
          (@formule(famille.siAccord | montant => s.enveloppe, demande => a.demande))::bigint,
          CASE WHEN c.libere THEN 0 ELSE (@formule(famille.siAccord | montant => s.enveloppe - c.reserve - c.hors_lot, demande => a.demande))::bigint END,
-         c.fin - c.debut + 1, CASE WHEN c.fin >= c.debut THEN greatest(0, least(c.fin, jour) - c.debut + 1) END
+         c.fin - c.debut + 1, CASE WHEN c.fin >= c.debut THEN greatest(0, least(c.fin, jour) - c.debut + 1) END,
+         CASE WHEN c.libere THEN 0 ELSE (@formule(famille.resteDeLaSource | prevu => c.env_cagnotte, regle => c.cagnotte))::bigint END
   FROM chiffres c
   JOIN soldes s ON s.id = c.id
   CROSS JOIN LATERAL (SELECT CASE WHEN c.libere THEN 0 ELSE c.demande END AS demande) a
