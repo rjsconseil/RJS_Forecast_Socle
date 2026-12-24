@@ -27,7 +27,8 @@ export function idCycleOf(state, cycle, period) {
   return bounds ? cycleIdOf(period, bounds.first.index) : null;
 }
 
-export function cycleCommands(om) {
+export function cycleCommands(socle) {
+  const { om } = socle;
   return {
     /** Relie un budget à son cadre de cycle ; `champs` vient de `cycleFields` (middleware Cycle). */
     lier: (tx, budgetId, champs, options) => om.create(tx, 'cycleLink', { budgetId, ...champs }, options),
@@ -90,9 +91,12 @@ export function cycleCommands(om) {
     },
 
     /** Clôture une période : ce que l'application en fige (`champs`, dont `resultCents`) ne se recalcule plus. */
-    clore: (tx, cycle, { key, start, end }, champs) => om.create(tx, 'closure', {
-      cycleLinkId: cycle.id, budgetId: cycle.budgetId, periodKey: key, periodStart: start, periodEnd: end,
-      idCycle: cyclePeriodsOf(tx.draft, cycle.id).get(key)?.idCycle ?? null, ...champs,
-    }),
+    clore(tx, cycle, { key, start, end }, champs) {
+      socle.modules.cycle.exigerCloture(tx.draft);
+      return om.create(tx, 'closure', {
+        cycleLinkId: cycle.id, budgetId: cycle.budgetId, periodKey: key, periodStart: start, periodEnd: end,
+        idCycle: cyclePeriodsOf(tx.draft, cycle.id).get(key)?.idCycle ?? null, ...champs,
+      });
+    },
   };
 }

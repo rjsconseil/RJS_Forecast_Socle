@@ -175,3 +175,79 @@ test('mise à jour de la base : signatures, groupes et profils réglés sont rep
   const [revenue] = await sqlEssai(neuve.url, `SELECT value, "isDefault" FROM "M_app_module_params" WHERE "appId" = 'famille' AND "paramKey" = 'financement.releaseOnInactive'`);
   assert.deepEqual(revenue, { value: true, isDefault: true });
 });
+
+test('chaque module a au moins un réglage, avec de quoi le comprendre et le remettre', async (t) => {
+  const { demander } = await site(t);
+  for (const { id } of await demander('CHUB.ADMIN.MODULES.LISTER')) {
+    const { parametres } = await demander('CHUB.ADMIN.MODULE.LIRE', { moduleId: id });
+    assert.ok(parametres.length >= 1, `${id} : aucun réglage`);
+    assert.ok(parametres.every((p) => p.label && p.description), `${id} : un réglage sans explication`);
+  }
+});
+
+test('réglages des modules : chacun change ce qu’il annonce', async (t) => {
+  const { socle, demander } = await site(t);
+  const regler = (key, value) => demander('CHUB.ADMIN.PARAMETRE.MODIFIER', { key, value }, { contexte: { expectedRevision: 0 } });
+  const { ctx } = await camille(socle);
+  const { core, patrimoine, administration, applications } = socle.modules;
+  const cle = (() => { let n = 0; return () => `reglage-${++n}-xxxxxxxx`; })();
+
+  // Noyau : une tâche notée sans statut.
+  const statutDe = async (saisie) => (await core.createTask(ctx, { requestKey: cle(), title: 'À noter', ...saisie })).task.status;
+  assert.equal(await statutDe({}), 'todo');
+  await regler('core.statutInitialTache', 'blocked');
+  assert.equal(await statutDe({}), 'blocked');
+  assert.equal(await statutDe({ status: 'doing' }), 'doing', 'un statut choisi reste le sien');
+  await assert.rejects(regler('core.statutInitialTache', 'done'), (e) => e.status === 400 || e.status === 409);
+
+  // Object Management : longueur du journal.
+  await regler('om.limiteJournalAdministration', 50);
+  assert.ok(administration.journal(ctx).length <= 50);
+
+  // Patrimoine : rythme proposé.
+  const rythme = () => patrimoine.projectionSettingsOf(socle.stateOf(ctx), null).contributionCadence;
+  assert.equal(rythme(), 'monthly');
+  await regler('patrimoine.cadenceApportParDefaut', 'yearly');
+  assert.equal(rythme(), 'yearly');
+
+  // Applications autonomes : fermées, leurs données ne se lisent plus.
+  const { application, collections } = applications.describe().find((a) => a.collections.length);
+  const lire = () => applications.list(ctx, application, collections[0].nom);
+  assert.ok(lire());
+  assert.equal((await demander('CHUB.INTERFACE.RESOUDRE')).exposerEspacesAutonomes, true);
+  await regler('applications.activerEspacesAutonomes', false);
+  assert.equal((await demander('CHUB.INTERFACE.RESOUDRE')).exposerEspacesAutonomes, false);
+  assert.throws(lire, refus('FORBIDDEN_BY_RULE'));
+
+  // Budget Famille : répartition proposée, puis donnée à un foyer qui n'en choisit pas.
+  await regler('famille.cleRepartitionParDefaut', 'prorata');
+  const famille = (code, entree) => demander(`CHUB.FAMILLE.${code}`, entree, { userId: ctx.userId, contexte: { requestKey: cle() } });
+  assert.equal((await demander('CHUB.FAMILLE.FOYER.LIRE', {}, { userId: ctx.userId })).cleProposee, 'prorata');
+  await famille('FOYER.CREER', { nom: 'Les Martin', demarrage: '2026-01-01', pilote: { nom: 'Camille', revenuMensuel: 3000 } });
+  assert.equal((await demander('CHUB.FAMILLE.FOYER.LIRE', {}, { userId: ctx.userId })).foyer.cle, 'prorata');
+});
+
+test('clôture des cycles : une application peut s’en passer sans rien changer pour l’autre', async (t) => {
+  const { socle, demander } = await site(t);
+  const { ctx } = await camille(socle);
+  const lire = (code) => demander(`CHUB.FAMILLE.${code}`, {}, { userId: ctx.userId });
+  await demander('CHUB.FAMILLE.FOYER.CREER', { nom: 'Les Martin', demarrage: '2026-01-01', pilote: { nom: 'Camille', revenuMensuel: 3000 } }, { userId: ctx.userId, contexte: { requestKey: 'foyer-cloture-1' } });
+  const avant = await lire('CLOTURE.LIRE');
+  assert.ok(avant.aFermer.length > 0);
+  assert.ok((await lire('COCKPIT.LIRE')).alertes.some((a) => a.type === 'cloture'));
+
+  await demander('CHUB.ADMIN.MODULE.APP_PARAM.DEFINIR', { moduleId: 'cycle', appId: 'famille', key: 'cycle.gestionCycleActive', value: false }, { contexte: { expectedRevision: 1 } });
+  const apres = await lire('CLOTURE.LIRE');
+  assert.deepEqual([apres.aFermer, apres.pret], [[], false]);
+  assert.ok((await lire('COCKPIT.LIRE')).alertes.every((a) => a.type !== 'cloture'));
+  const cloturer = () => demander('CHUB.FAMILLE.CLOTURE.VALIDER', { cycle: avant.aFermer[0].cle, expectedResultCents: 0 }, { userId: ctx.userId, contexte: { requestKey: 'cloture-refusee-1' } });
+  await assert.rejects(cloturer(), (e) => (assert.match(JSON.stringify(e.body ?? e.message), /désactivée/), true));
+
+  // BPM garde son réglage, son horloge et son verrou, tant qu'on ne le change pas aussi pour lui.
+  const { cycleClock } = socle.modules.bpm;
+  const aClore = cycleClock(ctx);
+  assert.deepEqual([aClore.phase, aClore.lock.enabled], ['to_close', true]);
+  await demander('CHUB.ADMIN.MODULE.APP_PARAM.DEFINIR', { moduleId: 'cycle', appId: 'bpm', key: 'cycle.gestionCycleActive', value: false }, { contexte: { expectedRevision: 1 } });
+  assert.deepEqual([cycleClock(ctx).phase, cycleClock(ctx).lock.enabled], ['running', false]);
+  await assert.rejects(async () => socle.modules.bpm.closePeriod(ctx, { requestKey: 'cloture-bpm-refusee', periodKey: aClore.period.key }), /désactivée/);
+});

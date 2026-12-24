@@ -34,3 +34,6 @@ export const chubMiddlewareGuard: CanActivateFn = () => {
   if (chub.exposerVuesMiddleware()) return true;
   return inject(Router).createUrlTree(['/forecast']);
 };
+
+/** Garde des applications autonomes : fermées en administration (`applications.activerEspacesAutonomes`), leurs adresses mènent à l'accueil. */
+export const espacesAutonomesGuard: CanActivateFn = () => inject(ChubInterfaceService).exposerEspacesAutonomes() || inject(Router).createUrlTree(['/modules']);

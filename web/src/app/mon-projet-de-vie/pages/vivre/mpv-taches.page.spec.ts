@@ -104,7 +104,8 @@ describe('Mon projet de vie · outils contextuels du tableau de tâches BPM', ()
     expect(page.notice().error).toBe(false);
     expect(bpm.tasksOverview).toHaveBeenCalledTimes(1);
     const [premiere, reprise] = bpm.createTask.mock.calls;
-    expect(premiere[0]).toEqual({ title: 'Mesurer le plan de travail', projectId: 'p1', status: 'todo', requestKey: expect.stringMatching(/^task-/) });
+    // Sans statut : le serveur donne celui que règle « Statut d'une tâche à sa création ».
+    expect(premiere[0]).toEqual({ title: 'Mesurer le plan de travail', projectId: 'p1', requestKey: expect.stringMatching(/^task-/) });
     expect(reprise[0]).toEqual(premiere[0]);
   });
 

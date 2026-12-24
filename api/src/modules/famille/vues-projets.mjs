@@ -4,6 +4,7 @@ import { fail } from '../../moteur/m_erreurs.mjs';
 import { today } from '../../moteur/m_horloge.mjs';
 import { estActif, estPresent } from './droits.mjs';
 import { etapesDuMois, humeurDuMois, ordreDuJour, premiersPas } from './parcours.mjs';
+import { alertesEnVigueur } from './parametres.mjs';
 
 export function createVuesProjets(socle, droits, acces, vues) {
   const { om } = socle;
@@ -201,7 +202,7 @@ export function createVuesProjets(socle, droits, acces, vues) {
   }
 
   /** Les points d'attention que la personne peut voir : tous avec le budget complet, sinon ceux de ses projets. */
-  const alertesVues = (vue) => acces.lignes(vue.etat, 'familleAlertes').filter((a) => (a.projetId ? accessible(vue, a.projetId) : vue.tout))
+  const alertesVues = (vue) => alertesEnVigueur(socle, vue.etat, acces.lignes(vue.etat, 'familleAlertes')).filter((a) => (a.projetId ? accessible(vue, a.projetId) : vue.tout))
     .sort((a, b) => a.priorite - b.priorite || parDate('date')(a, b));
 
   return { lister, lire, taches, sujets, cockpit, alertesVues, accessible };

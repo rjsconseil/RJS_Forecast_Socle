@@ -185,7 +185,7 @@ export class BpmTasksController {
     prefixeCle: 'task',
     rafraichirApresSucces: false, // load() actualise explicitement cette liste après la création.
     executer: async (saisie: { title: string; projectId: string | null }, { requestKey }) => {
-      await this.bpm.createTask({ requestKey, ...saisie, status: 'todo' });
+      await this.bpm.createTask({ requestKey, ...saisie });
       return true;
     },
   });

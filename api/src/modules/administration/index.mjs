@@ -473,12 +473,16 @@ export default {
       async chubInterface(ctx) {
         const state = socle.stateOf(ctx);
         const live = await socle.store.readChubInterfaces().catch(() => null);
-        return chubInterfaceOf(parameters, state, {
-          interfaces: CHUB_INTERFACES,
-          defautId: CHUB_STANDARD_INTERFACE_ID,
-          rowsBase: live?.interfaces ?? null,
-          paramBase: live ? live.paramValue : undefined,
-        });
+        const espaces = 'applications.activerEspacesAutonomes';
+        return {
+          ...chubInterfaceOf(parameters, state, {
+            interfaces: CHUB_INTERFACES,
+            defautId: CHUB_STANDARD_INTERFACE_ID,
+            rowsBase: live?.interfaces ?? null,
+            paramBase: live ? live.paramValue : undefined,
+          }),
+          exposerEspacesAutonomes: parameters.defs.has(espaces) ? Boolean(parameters.value(state, espaces)) : true,
+        };
       },
 
       /** Préférences du profil : les paramètres de portée `profil`, avec la valeur du site et la sienne. */
@@ -554,8 +558,10 @@ export default {
         };
       },
 
-      journal(ctx, limit = 100) {
-        return socle.stateOf(ctx).journal.slice(-limit).reverse();
+      /** Les dernières écritures, la plus récente d'abord : autant que demandé, sinon la longueur réglée. */
+      journal(ctx, limit = null) {
+        const state = socle.stateOf(ctx);
+        return state.journal.slice(-(limit ?? parameters.value(state, 'om.limiteJournalAdministration'))).reverse();
       },
 
       errors: () => om.recentErrors,
@@ -622,7 +628,7 @@ export default {
       ['GET', '/api/admin/metrics', ({ ctx }) => s.metricCatalog(ctx)],
       ['GET', '/api/admin/metrics/:key', ({ ctx, params }) => s.metric(ctx, params.key)],
       ['POST', '/api/admin/metrics/:key/preview', ({ ctx, params, body }) => s.previewMetric(ctx, params.key, body)],
-      ['GET', '/api/admin/journal', ({ ctx, query }) => s.journal(ctx, Math.min(Number(query.get('limit')) || 100, 500))],
+      ['GET', '/api/admin/journal', ({ ctx, query }) => s.journal(ctx, Number(query.get('limit')) > 0 ? Math.min(Number(query.get('limit')), 2000) : null)],
       ['GET', '/api/admin/errors', () => s.errors()],
       ['GET', '/api/admin/nuits', () => s.nuits()],
     ];

@@ -322,7 +322,7 @@ export default {
     const { lifeBudgetOf, costCentersOf, categoriesOf, categoryView, operationsOf, operationView, recurrenceView, lineView } = views;
     const funding = createFunding(socle, { lifeBudgetOf });
     /** Cadre du cycle d'un budget : liaison, cycles ouverts, clôtures. */
-    const cycles = cycleCommands(om);
+    const cycles = cycleCommands(socle);
     const plafonds = plafondCommands(om);
     /** Les gestes sur un mouvement ou une échéance, communs à tous les budgets. */
     const gestes = gestesDuBudget(om, plafonds);

@@ -10,6 +10,9 @@ import { calcul } from '../../moteur/m_reglages/m_calculs.mjs';
 import { listeSysteme } from '../../moteur/m_reglages/m_listes_systeme.mjs';
 import { isCalendarDate } from '../../moteur/m_validation.mjs';
 
+/** Les espaces des applications autonomes sont-ils ouverts sur le site ? */
+export const ESPACES_PARAMETER = 'applications.activerEspacesAutonomes';
+
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 function checkValue(field, def, v) {
@@ -80,6 +83,13 @@ export function createApplicationsModule(declarations = readApplicationData()) {
     dependsOn: ['users', 'core'],
     reads: [...reads].filter((k) => !ownKinds.has(k)),
     kinds,
+    parameters: [
+      {
+        key: ESPACES_PARAMETER, group: 'Applications autonomes', type: 'boolean', scope: 'global', default: true,
+        label: 'Ouvrir les espaces autonomes',
+        description: 'Oui : Mes projets, Mon budget et les autres applications autonomes ont leur bande sur l’accueil des modules. Non : elles n’y sont plus, leurs adresses mènent à l’accueil, et leurs données restent en base sans pouvoir être lues ni changées.',
+      },
+    ],
     /** Les déclarations vérifiées (lues par createSocle pour remplir les catalogues). */
     applications: [...apps.values()],
 
@@ -123,6 +133,12 @@ export function createApplicationsModule(declarations = readApplicationData()) {
         }
       };
 
+      /** Les données d'une application autonome ne s'ouvrent que si les espaces le sont. */
+      const exigerOuverts = (state) => {
+        if (!parameters.value(state, ESPACES_PARAMETER)) fail('FORBIDDEN_BY_RULE', 'Les applications autonomes sont fermées dans l’administration du site.', { parameter: ESPACES_PARAMETER });
+        return state;
+      };
+
       return {
         /** Les réglages en vigueur de chaque application (lecture ouverte à tout le site, comme les listes). */
         reglages(ctx) {
@@ -133,7 +149,7 @@ export function createApplicationsModule(declarations = readApplicationData()) {
         /** Évalue des calculs d'une application : { calculs: [{ cle, entrees }] } → { resultats: [{ cle, valeur }] }. */
         calculer(ctx, app, body) {
           const a = appOf(app);
-          socle.stateOf(ctx);
+          exigerOuverts(socle.stateOf(ctx));
           const demandes = Array.isArray(body?.calculs) ? body.calculs : fail('VALIDATION', 'Des calculs { cle, entrees } sont attendus.', { field: 'calculs' });
           if (demandes.length > 500) fail('VALIDATION', 'Au plus 500 calculs par demande.', { field: 'calculs' });
           return {
@@ -153,14 +169,14 @@ export function createApplicationsModule(declarations = readApplicationData()) {
 
         list(ctx, app, name, filters = {}) {
           const { c } = collectionOf(app, name);
-          const state = socle.stateOf(ctx);
+          const state = exigerOuverts(socle.stateOf(ctx));
           const userId = c.catalogue ? null : om.requireUser(state, ctx);
           return { collection: name, items: rowsOf(state, c, userId, filters) };
         },
 
         get(ctx, app, name, id) {
           const { c } = collectionOf(app, name);
-          const state = socle.stateOf(ctx);
+          const state = exigerOuverts(socle.stateOf(ctx));
           if (c.catalogue) return om.get(state, c.nature, id) ?? fail('NOT_FOUND', 'Ligne de catalogue introuvable.', { id });
           return om.owned(state, c.nature, id, om.requireUser(state, ctx));
         },
@@ -168,6 +184,7 @@ export function createApplicationsModule(declarations = readApplicationData()) {
         async create(ctx, app, name, input = {}) {
           const { a, c } = collectionOf(app, name);
           writable(c);
+          exigerOuverts(socle.stateOf(ctx));
           const r = await om.M_EXT_L_muter(`aa.${app}.${name}.create`, ctx, input, {
             kind: c.nature,
             mode: 'create',
@@ -184,6 +201,7 @@ export function createApplicationsModule(declarations = readApplicationData()) {
         async update(ctx, app, name, id, input = {}) {
           const { c } = collectionOf(app, name);
           writable(c);
+          exigerOuverts(socle.stateOf(ctx));
           await om.M_EXT_L_muter(`aa.${app}.${name}.update`, ctx, input, {
             kind: c.nature,
             id,
@@ -205,6 +223,7 @@ export function createApplicationsModule(declarations = readApplicationData()) {
         async provision(ctx, app, input = {}) {
           const a = apps.get(app) ?? fail('NOT_FOUND', `Application autonome inconnue : ${app}.`, { app });
           if (!a.regles) fail('VALIDATION', `L'application ${app} n'a pas de règles d'instanciation.`);
+          exigerOuverts(socle.stateOf(ctx));
           const { declencheur, projectId, etapeId = null } = input;
           if (typeof declencheur !== 'string' || !declencheur) fail('VALIDATION', 'Déclencheur obligatoire.', { field: 'declencheur' });
           const r = await om.command(`aa.${app}.provision`, ctx, input, (tx) => {

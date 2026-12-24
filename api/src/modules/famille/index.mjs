@@ -7,6 +7,7 @@ import { createDroits } from './droits.mjs';
 import { createExports } from './exports.mjs';
 import { createFoyer } from './foyer.mjs';
 import { familleConsommationsLectures, familleLectures } from './lectures.mjs';
+import { familleParametres } from './parametres.mjs';
 import { createPhotos } from './photos.mjs';
 import { createProjets } from './projets.mjs';
 import { createProjetsLies } from './projets-lies.mjs';
@@ -27,6 +28,7 @@ export default {
   ...familleServices,
   reads: ['user'],
   kinds: familleNatures,
+  parameters: familleParametres,
   M_EXT_C_schema: familleSchema,
   lectures: familleLectures,
   consommationsLectures: familleConsommationsLectures,

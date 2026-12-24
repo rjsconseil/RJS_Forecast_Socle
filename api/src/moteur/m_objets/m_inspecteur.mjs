@@ -9,6 +9,8 @@ import { today } from '../m_horloge.mjs';
 import { date } from '../m_validation.mjs';
 
 export const DEBUG_SCHEMA = 'socle-debug/0.3';
+/** Nombre d'écritures du journal montrées sans autre précision : page Administration et export de diagnostic. */
+export const LIMITE_JOURNAL_PARAMETER = 'om.limiteJournalAdministration';
 
 const inScope = (obj, scope) => !scope || scope === 'all' || obj.userId === scope;
 
@@ -207,7 +209,7 @@ export class Inspector {
       relations: this.relations(state).filter((r) => inScope(r, scope)),
       parameters: this.#socle.parameters.effectiveList(state),
       creationReceipts: Object.values(state.creationRequests).filter((r) => inScope(r, scope)),
-      journal: state.journal.filter((e) => inScope(e, scope)).slice(-200),
+      journal: state.journal.filter((e) => inScope(e, scope)).slice(-this.#socle.parameters.value(state, LIMITE_JOURNAL_PARAMETER)),
       checks: this.checks(state),
       review: { decision: 'pending', reviewer: null },
     };
@@ -343,6 +345,14 @@ export const m_moduleObjectManagement = {
   moteur: true,
   canResetData: true,
   dependsOn: [],
+  parameters: [
+    {
+      // Le journal garde ses 2 000 dernières écritures (m_om.mjs) : au-delà, il n'y aurait rien à montrer.
+      key: LIMITE_JOURNAL_PARAMETER, group: 'Object Management', type: 'integer', scope: 'global', default: 200, min: 50, max: 2000, unit: 'écritures',
+      label: 'Longueur du journal affiché',
+      description: 'Nombre d’écritures montrées par le journal de l’administration et par l’export de diagnostic, les plus récentes d’abord.',
+    },
+  ],
 
   routes(socle) {
     const { inspector } = socle;

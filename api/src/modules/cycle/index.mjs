@@ -23,6 +23,9 @@ export function cycleProbe({ anchorDay = 1, date = today(), amountCents = 0 } = 
   };
 }
 
+/** Une application tient-elle des clôtures ? Chacune le règle pour elle. */
+const GESTION_ACTIVE_PARAMETER = 'cycle.gestionCycleActive';
+
 export default {
   id: 'cycle',
   alias: ['cycles'],
@@ -30,7 +33,24 @@ export default {
   level: 2,
   role: 'technique',
   dependsOn: [],
-  setup: () => ({ probe: cycleProbe }),
+  parameters: [
+    {
+      key: GESTION_ACTIVE_PARAMETER, group: 'Cycle et temps', type: 'boolean', scope: 'global', default: true, modulableParApplication: true,
+      label: 'Clôture des cycles',
+      description: 'Oui : un cycle terminé attend sa clôture, puis ses chiffres sont figés. Non : les mouvements se rangent toujours par cycle, mais aucun cycle n’est à clôturer ni ne se clôture. Le jour où commence un cycle reste un choix de chaque personne ou foyer.',
+    },
+  ],
+  setup(socle) {
+    /** Vrai si l'application qui appelle tient des clôtures ; sans application, le réglage commun. */
+    const clotureActive = (etat) => socle.configService(etat)[GESTION_ACTIVE_PARAMETER] !== false;
+    return {
+      probe: cycleProbe,
+      clotureActive,
+      exigerCloture(etat) {
+        if (!clotureActive(etat)) fail('FORBIDDEN_BY_RULE', 'La clôture des cycles est désactivée pour cette application.', { parameter: GESTION_ACTIVE_PARAMETER });
+      },
+    };
+  },
   routes: () => [
     // Interface de test du middleware : lecture pure, aucun objet, aucun user requis.
     ['GET', '/api/cycle', async ({ query }) => cycleProbe({

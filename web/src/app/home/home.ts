@@ -115,10 +115,9 @@ export class HomePage {
   private readonly chub = inject(ChubInterfaceService);
   protected readonly forecastMark = 'RF';
   protected readonly overviewTone = PLAN_OVERVIEW_TONE;
-  /** Une rangée par bande déclarée, dans l'ordre du plan (les vues de test middleware se masquent si CHUB les débranche). */
+  /** Une rangée par bande déclarée, dans l'ordre du plan (sans celles que l'administration a fermées). */
   protected readonly rows = computed<PortalRow[]>(() => {
-    const exposer = this.chub.exposerVuesMiddleware();
-    return portalBands(orderedZones()).filter((row) => exposer || row.band?.id !== 'assembled');
+    return portalBands(orderedZones()).filter((row) => this.chub.bandeOuverte(row.band?.id));
   });
   /** Les bandes de l'écosystème (phare, modules réunis, socle) d'un côté, les modules techniques de l'autre. */
   protected readonly groups = computed(() => this.rows().reduce<{ ecosystem: boolean; items: { row: PortalRow; index: number }[] }[]>((groups, row, index) => {
