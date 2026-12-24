@@ -3,14 +3,15 @@ import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, TemplateRef, contentChild, input, output } from '@angular/core';
 import { TextePipe } from '../../core/textes';
 import { FamilleCodePipe, type Colonne } from '../tampon';
+import { Replis } from './famille-replis';
 
 interface Rangeable { id: string; titre: string; statut: string }
 export interface Deplacement<T> { objet: T; statut: string }
 
 /**
  * Un tableau par statut : une colonne par statut, une carte par objet. Une carte change de colonne à la poignée, ou avec
- * le choix « Déplacer vers » (clavier, téléphone). Le contenu de la carte vient de la page. Copie de l'idée du tableau des
- * tâches de « Mon projet de vie » (mon-projet-de-vie/bpm/projects/project-task-board.html), sans lien entre les deux.
+ * le choix « Déplacer vers » (clavier, téléphone). Une colonne terminée reste repliée : on y dépose, on l'ouvre pour relire.
+ * Le contenu de la carte vient de la page, comme ce qu'elle met au pied de chaque colonne (`#pied`).
  */
 @Component({
   selector: 'famille-statuts',
@@ -19,23 +20,27 @@ export interface Deplacement<T> { objet: T; statut: string }
   template: `
     <section class="board fam-statuts" cdkDropListGroup [attr.aria-label]="titre() | texte">
       @for (c of colonnes(); track c.statut) {
-        <div class="board-column" [attr.data-column]="c.teinte" [class.is-empty]="!c.objets.length" cdkDropList cdkDropListSortingDisabled [cdkDropListData]="c.statut" [cdkDropListEnterPredicate]="accepte" (cdkDropListDropped)="deposer($event)">
-          <div class="board-column-head"><div><span class="status-dot" [attr.data-status]="c.teinte"></span><h3>{{ c.statut | familleCode: liste() }}</h3></div><span class="count-badge">{{ c.objets.length }}</span></div>
+        @let cachee = repliees().includes(c.statut) && c.objets.length > 0 && !replis.estOuvert(c.statut);
+        <div class="board-column" [attr.data-column]="c.teinte" [class.is-empty]="cachee || (!c.objets.length && !pied())" cdkDropList cdkDropListSortingDisabled [cdkDropListData]="c.statut" [cdkDropListEnterPredicate]="accepte" (cdkDropListDropped)="deposer($event)">
+          <div class="board-column-head"><div><span class="status-dot" [attr.data-status]="c.teinte"></span><h3>{{ c.statut | familleCode: liste() }}</h3></div>@if (c.objets.length) { <span class="count-badge">{{ c.objets.length }}</span> }</div>
           <div class="board-column-content">
-            @for (o of c.objets; track o.id) {
-              @let cibles = possibles()(o);
-              <article class="card task-card fam-carte" [attr.aria-label]="o.titre" cdkDrag [cdkDragData]="o" [cdkDragDisabled]="!cibles.length" [cdkDragStartDelay]="{ touch: 300, mouse: 0 }">
-                @if (cibles.length) { <span class="grip" cdkDragHandle aria-hidden="true" [title]="'libelle.commun.glisser-pour-changer-de-statut' | texte">⠿</span> }
-                <ng-container [ngTemplateOutlet]="carte()" [ngTemplateOutletContext]="{ $implicit: o }" />
-                @if (cibles.length) {
-                  <label class="fam-deplacer"><span>{{ 'libelle.calendrier.taches.deplacer-vers' | texte }}</span>
-                    <select [name]="'statut-' + o.id" [attr.aria-label]="'libelle.famille.programme.avancement-de' | texte: { titre: o.titre }" (change)="deplace.emit({ objet: o, statut: $any($event.target).value })">
-                      <option [value]="o.statut" selected>{{ o.statut | familleCode: liste() }}</option>
+            @if (repliees().includes(c.statut) && c.objets.length) { <button type="button" class="fam-lien" [attr.aria-expanded]="!cachee" (click)="replis.basculer(c.statut)">{{ (cachee ? 'libelle.famille.statuts.montrer' : 'libelle.cycles.cloture.v2.replier') | texte }}</button> }
+            @if (!cachee) {
+              @for (o of c.objets; track o.id) {
+                @let cibles = possibles()(o);
+                <article class="card task-card fam-carte" [class.is-vise]="vise() === o.id" [attr.aria-label]="o.titre" cdkDrag [cdkDragData]="o" [cdkDragDisabled]="!cibles.length" [cdkDragStartDelay]="{ touch: 300, mouse: 0 }">
+                  @if (cibles.length) { <span class="grip" cdkDragHandle aria-hidden="true" [title]="'libelle.commun.glisser-pour-changer-de-statut' | texte">⠿</span> }
+                  <ng-container [ngTemplateOutlet]="carte()" [ngTemplateOutletContext]="{ $implicit: o }" />
+                  @if (cibles.length) {
+                    <select class="fam-deplacer" [name]="'statut-' + o.id" [attr.aria-label]="'libelle.famille.statuts.deplacer' | texte: { titre: o.titre }" (change)="deplace.emit({ objet: o, statut: $any($event.target).value })">
+                      <option [value]="o.statut" selected>{{ 'libelle.calendrier.taches.deplacer-vers' | texte }}</option>
                       @for (s of cibles; track s) { <option [value]="s">{{ s | familleCode: liste() }}</option> }
-                    </select></label>
-                }
-              </article>
-            } @empty { <p class="board-empty">{{ 'libelle.famille.statuts.vide' | texte }}</p> }
+                    </select>
+                  }
+                </article>
+              } @empty { <p class="board-empty">{{ 'libelle.famille.statuts.vide' | texte }}</p> }
+            }
+            @if (pied(); as bloc) { <ng-container [ngTemplateOutlet]="bloc" [ngTemplateOutletContext]="{ $implicit: c.statut }" /> }
           </div>
         </div>
       }
@@ -50,8 +55,14 @@ export class FamilleStatuts<T extends Rangeable> {
   readonly liste = input.required<string>();
   /** Les statuts où l'objet peut aller ; aucun : la carte ne bouge pas. */
   readonly possibles = input.required<(objet: T) => readonly string[]>();
+  /** Les colonnes repliées au départ. */
+  readonly repliees = input<readonly string[]>([]);
+  /** La carte à montrer du doigt : celle d'où l'on vient. */
+  readonly vise = input('');
   readonly deplace = output<Deplacement<T>>();
+  protected readonly replis = new Replis(false);
   protected readonly carte = contentChild.required(TemplateRef);
+  protected readonly pied = contentChild<unknown, TemplateRef<unknown>>('pied', { read: TemplateRef });
   protected readonly accepte = (carte: CdkDrag<T>, colonne: CdkDropList<string>) => this.possibles()(carte.data).includes(colonne.data);
   protected deposer(e: CdkDragDrop<string, string, T>): void {
     if (e.previousContainer !== e.container) this.deplace.emit({ objet: e.item.data, statut: e.container.data });

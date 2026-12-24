@@ -2,6 +2,7 @@
 import { cents, percentText } from '../../core/format';
 import { texteDuSite } from '../../core/textes';
 import type { MetricTile } from '../../shared/metric-tiles.component';
+import type { PartDeRepartition } from '../composants/famille-repartition';
 import type { ChiffresProjet, Cycle, SyntheseProjets, TotalPlafonds } from './famille-modeles';
 
 const t = texteDuSite;
@@ -19,11 +20,19 @@ export function tuilesDesPlafonds(p: TotalPlafonds): MetricTile[] {
 export function tuilesDesProjets(s: SyntheseProjets): MetricTile[] {
   return [
     { id: 'enveloppes', label: t('libelle.quotidien.vues.enveloppes-des-projets'), value: cents(s.enveloppeCents), note: t('libelle.famille.tuile.projets', { nombre: s.projets }) },
-    { id: 'regle', label: t('libelle.patrimoine.situation.regle'), value: cents(s.regleCents), note: t('libelle.famille.tuile.a-regler', { montant: s.engageCents }) },
-    { id: 'disponible', label: t('libelle.bpm.funding-dialogs.disponible-a-repartir'), value: cents(s.disponibleCents), tone: s.disponibleCents < 0 ? 'danger' : 'success', note: t('libelle.famille.tuile.consomme', { part: percentText(s.partConsommee) }) },
-    { id: 'avancement', label: t('libelle.commun.avancement'), value: s.avancement === null ? '—' : percentText(s.avancement), note: t('libelle.famille.tuile.etapes', { faites: s.etapesFaites, total: s.etapesTotal }) },
+    { id: 'regle', label: t('libelle.patrimoine.situation.regle'), value: cents(s.regleCents), note: t('libelle.famille.tuile.consomme', { part: percentText(s.partConsommee) }) },
+    { id: 'engage', label: t('libelle.famille.tuile.a-regler-titre'), value: cents(s.engageCents), note: t('libelle.famille.tuile.non-regle', { montant: s.nonRegleCents }) },
+    { id: 'disponible', label: t('libelle.bpm.funding-dialogs.disponible-a-repartir'), value: cents(s.disponibleCents), tone: s.disponibleCents < 0 ? 'danger' : 'success', note: t('libelle.famille.projet.disponible-aide') },
   ];
 }
+
+/** Où en est l'argent d'un projet, part par part. Une enveloppe dépassée n'a plus rien de libre : la barre s'arrête à ce qui est pris. */
+export const partsDeLEnveloppe = (c: ChiffresProjet): PartDeRepartition[] => [
+  { cle: 'regle', libelle: t('libelle.patrimoine.situation.regle'), montantCents: c.regleCents, ton: 'regle' },
+  { cle: 'engage', libelle: t('libelle.famille.tuile.a-regler-titre'), montantCents: c.engageCents, ton: 'engage' },
+  { cle: 'reserve', libelle: t('libelle.famille.projet.reserve'), montantCents: c.resteReserveCents, ton: 'reserve' },
+  ...(c.depassementCents > 0 ? [] : [{ cle: 'libre', libelle: t('libelle.bpm.funding-dialogs.disponible-a-repartir'), montantCents: c.disponibleCents, ton: 'libre' as const }]),
+];
 
 /** Les quatre chiffres d'un projet : ce qu'il a, ce qui est payé, ce qui reste à payer et ce qui n'est promis à personne. */
 export function tuilesDuProjet(c: ChiffresProjet): MetricTile[] {

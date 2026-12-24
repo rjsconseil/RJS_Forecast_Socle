@@ -7,8 +7,8 @@ import { familleProjetUrl, familleUrl } from '../famille-parcours';
 import type { ActionDeProjet, Projet } from './famille-modeles';
 
 /** Une action prête à montrer : `titre` nomme le geste et son objet, `verbe` seul suffit quand l'objet se lit déjà à côté. */
-export interface ActionVue { cle: string; titre: string; verbe: string; detail: string; ton: TonDePriorite; lien: string; requete: Params }
-type Mots = Pick<ActionVue, 'verbe' | 'detail' | 'ton' | 'requete'> & { objet?: string; lien?: string };
+export interface ActionVue { cle: string; titre: string; verbe: string; objet?: string; detail: string; ton: TonDePriorite; lien: string; requete: Params }
+type Mots = Pick<ActionVue, 'verbe' | 'objet' | 'detail' | 'ton' | 'requete'> & { lien?: string };
 
 const t = texteDuSite;
 const DU_PLUS_PRESSANT = ['voter', 'retard', 'arbitrer', 'decider', 'revoir', 'enveloppe', 'premiere_tache', 'payer', 'tache', 'avis', 'terminer'];
@@ -32,8 +32,8 @@ const EN_MOTS: Record<string, (a: ActionDeProjet) => Mots> = {
 
 /** Une action de la base, en mots. */
 export function enAction(p: Projet, action: ActionDeProjet): ActionVue {
-  const { objet, lien, ...mots } = EN_MOTS[action.action](action);
-  return { cle: action.action, titre: objet ? `${mots.verbe} · ${objet}` : mots.verbe, lien: lien ?? familleProjetUrl(p.id), ...mots };
+  const { lien, ...mots } = EN_MOTS[action.action](action);
+  return { cle: action.action, titre: mots.objet ? `${mots.verbe} · ${mots.objet}` : mots.verbe, lien: lien ?? familleProjetUrl(p.id), ...mots };
 }
 /** Ce qu'il y a de plus utile à faire dans un projet, ou `null` quand rien n'attend la personne. */
 export const actionDuProjet = (p: Projet): ActionVue | null => (p.actions[0] ? enAction(p, p.actions[0]) : null);

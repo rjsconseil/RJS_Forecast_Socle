@@ -27,7 +27,6 @@ const GESTES: Geste[] = [
   { page: fiche, bouton: 'Modifier', dans: 'famille-mouvements-page', saisie: { montant: '850' }, demande: 'MOUVEMENTS.MODIFIER', entree: { montant: 850 }, revision: true },
   { page: '/famille/mouvements', bouton: 'Régler', saisie: { datePaiement: '2026-11-20', montantRegle: '910' }, demande: 'MOUVEMENTS.REGLER', entree: { montantRegle: 910, datePaiement: '2026-11-20', payeurId: idDe('Alice') } },
   { page: '/famille/recapitulatif', bouton: 'Garder une photo', saisie: { titre: 'Avant Noël' }, demande: 'PHOTOS.PRENDRE', entree: { titre: 'Avant Noël' } },
-  { page: '/famille/projets', bouton: 'Créer un projet', saisie: { titre: 'Cabane', enveloppeCycle: '500' }, demande: 'PROJETS.CREER', entree: { titre: 'Cabane', gabarit: 'voyage', statut: 'ideation', enveloppeCycle: 500, participants: membres.map((m) => ({ membreId: m.id, cagnotteVisee: null })) } },
   { page: projet, bouton: 'Modifier le projet', saisie: { titre: 'Japon' }, demande: 'PROJETS.MODIFIER', entree: { titre: 'Japon', enveloppeCycle: 2000, enveloppePatrimoine: 4000 }, revision: true },
   { page: projet, bouton: 'Changer le statut', saisie: { statut: 'preparation' }, demande: 'PROJETS.STATUER', entree: { statut: 'preparation' }, revision: true },
   { page: projet, bouton: 'Ajouter un lot', saisie: { nom: 'Repas', montant: '300' }, demande: 'LOTS.CREER', entree: { id: vue.projet.id, nom: 'Repas', montant: 300 } },

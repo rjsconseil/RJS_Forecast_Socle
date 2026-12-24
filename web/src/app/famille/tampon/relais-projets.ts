@@ -1,7 +1,8 @@
 import { computed, inject } from '@angular/core';
 import { BpmPageContext } from '../../platform/page-context';
-import type { Jalon, LectureProjet, Option, Projet, Sujet } from './famille-modeles';
+import type { Groupe, Jalon, LectureProjet, Option, Projet, Sujet } from './famille-modeles';
 import { relaisLecture } from './famille-relais';
+import { presse, projetQuiPresse } from './projets-actions';
 
 export * from './projets-actions';
 
@@ -9,14 +10,41 @@ export * from './projets-actions';
 export interface Colonne<T> { statut: string; teinte: 'todo' | 'blocked' | 'doing' | 'done'; objets: T[] }
 const parStatut = <T extends { statut: string }>(objets: readonly T[], colonnes: readonly [statut: string, teinte: Colonne<T>['teinte']][]): Colonne<T>[] =>
   colonnes.map(([statut, teinte]) => ({ statut, teinte, objets: objets.filter((o) => o.statut === statut) }));
-const colonnesDeProjets = (projets: readonly Projet[]) => parStatut(projets, [['ideation', 'todo'], ['preparation', 'blocked'], ['en_cours', 'doing'], ['termine', 'done']]);
+export const STATUTS_DE_PROJET: readonly [string, Colonne<Projet>['teinte']][] = [['ideation', 'todo'], ['preparation', 'blocked'], ['en_cours', 'doing'], ['termine', 'done']];
 export const colonnesDeTaches = <T extends Jalon>(taches: readonly T[]) => parStatut(taches, [['a_faire', 'todo'], ['en_cours', 'doing'], ['fait', 'done']]);
 
+/** Un sous-total de la base, par son axe et sa clé. */
+export const groupeDe = (groupes: readonly Groupe[], axe: string, cle = 'tout'): Groupe | null => groupes.find((g) => g.axe === axe && g.cle === cle) ?? null;
+
+const HORS_COURSE = ['termine', 'abandonne'];
+/** Quand un projet commence : dans le mois, plus tard, ou sans date. Un projet commencé reste parmi les proches. */
+const QUAND: Record<string, (p: Projet) => boolean> = {
+  proche: (p) => p.debut !== null && (p.chiffres.joursAvantDepart ?? 0) <= 30,
+  loin: (p) => (p.chiffres.joursAvantDepart ?? 0) > 30,
+  sans_date: (p) => p.debut === null,
+};
+
+/** Tous les projets du foyer ; l'adresse garde le statut, la personne, la date et la façon de les montrer. */
 export function relaisProjets() {
-  return relaisLecture('CHUB.FAMILLE.PROJETS.LISTER', () => ({}), (brut) => ({
-    colonnes: colonnesDeProjets(brut.projets), abandonnes: brut.projets.filter((p) => p.statut === 'abandonne'), synthese: brut.synthese, nombre: brut.projets.length,
-    presse: brut.projets.find((p) => p.chiffres.depassementCents > 0) ?? null,
-  }));
+  const ctx = inject(BpmPageContext);
+  const statut = ctx.q('statut'), membre = ctx.q('membre'), quand = ctx.q('quand'), vueChoisie = ctx.q('vue');
+  const relais = relaisLecture('CHUB.FAMILLE.PROJETS.LISTER');
+  const vue = computed(() => {
+    const lu = relais.vue().donnees;
+    if (!lu) return null;
+    const retenus = lu.projets.filter((p) => (!membre() || p.participantIds.includes(membre())) && (QUAND[quand()]?.(p) ?? true));
+    const urgent = projetQuiPresse(lu.projets);
+    return {
+      nombre: lu.projets.length, synthese: lu.synthese, ensemble: groupeDe(lu.groupes, 'ensemble'), enVie: lu.projets.filter((p) => !HORS_COURSE.includes(p.statut)).length,
+      parStatut: [...STATUTS_DE_PROJET.map(([cle, teinte]) => ({ cle, teinte })), { cle: 'abandonne', teinte: undefined }].map((s) => ({ ...s, nombre: groupeDe(lu.groupes, 'projets', s.cle)?.nombre ?? 0 })),
+      colonnes: parStatut(retenus, STATUTS_DE_PROJET), montres: retenus.filter((p) => (statut() ? p.statut === statut() : !HORS_COURSE.includes(p.statut))),
+      finis: retenus.filter((p) => p.statut === 'termine').length, participants: [...new Set(lu.projets.flatMap((p) => p.participantIds))],
+      suite: urgent, urgent: urgent && presse(urgent.action) ? urgent : null,
+    };
+  });
+  const enCartes = computed(() => vueChoisie() === 'cartes' || !!statut());
+  const filtre = computed(() => !!(statut() || membre() || quand()));
+  return { relais, vue, statut, membre, quand, enCartes, filtre };
 }
 
 export interface JourDuProgramme { jour: string | null; etapes: Jalon[] }
@@ -30,7 +58,7 @@ const attendMonVote = (s: Sujet, participe: boolean) => participe && s.statut ==
 const rangement = (sujets: readonly Sujet[]) => ({ ouverts: sujets.filter((s) => s.statut === 'ouvert'), clos: sujets.filter((s) => s.statut !== 'ouvert') });
 export type ProjetVue = ReturnType<typeof projeterProjet>;
 const projeterProjet = (brut: LectureProjet) => ({
-  ...brut, colonnes: colonnesDeTaches(brut.jalons), programme: programme(brut.jalons), votes: rangement(brut.sujets), actif: !['termine', 'abandonne'].includes(brut.projet.statut),
+  ...brut, colonnes: colonnesDeTaches(brut.jalons), programme: programme(brut.jalons), votes: rangement(brut.sujets), actif: !HORS_COURSE.includes(brut.projet.statut),
   attendus: brut.sujets.filter((s) => attendMonVote(s, brut.participe)),
   demandes: brut.depassements.filter((d) => d.statut === 'demande'), decidees: brut.depassements.filter((d) => d.statut !== 'demande'),
 });
