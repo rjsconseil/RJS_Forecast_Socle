@@ -17,7 +17,7 @@
 @if (c.mesTemps().length) {
   <p class="fam-message" data-ton="info">{{ 'libelle.famille.conseil.a-toi' | texte }} @for (t of c.mesTemps(); track t.id) { <b>{{ t.titre | texte }}</b>{{ $last ? '' : ', ' }} }</p>
 }
-<famille-section titre="libelle.famille.conseil.programme" icone="listes">
+<famille-section [titre]="'libelle.famille.conseil.programme'" icone="listes">
   <ol class="fam-programme-conseil">
     @for (t of c.ordre(); track t.id) {
       <li><button type="button" (click)="c.aller(t.id)">
@@ -31,11 +31,11 @@
 @let anciens = c.passes.vue().donnees ?? [];
 @let dernier = c.donnees()?.conseil?.dernier;
 @if (anciens.length) {
-  <famille-section titre="libelle.famille.conseil.passes" icone="historique" [nombre]="anciens.length">
+  <famille-section [titre]="'libelle.famille.conseil.passes'" icone="historique" [nombre]="anciens.length">
     @for (p of anciens; track p.id) {
       <details class="fam-repli fam-compte-rendu" [open]="$first"><summary><b>{{ p.titre }}</b></summary><p>{{ p.note }}</p>@if (p.auteur) { <small>{{ 'libelle.famille.conseil.garde-par' | texte: { nom: p.auteur } }}</small> }</details>
     }
   </famille-section>
 } @else if (dernier) {
-  <famille-section titre="libelle.famille.conseil.passes" icone="historique" [note]="dernier.jour | shortDate"><p class="fam-compte-rendu">{{ dernier.note }}</p></famille-section>
+  <famille-section [titre]="'libelle.famille.conseil.passes'" icone="historique" [note]="dernier.jour | shortDate"><p class="fam-compte-rendu">{{ dernier.note }}</p></famille-section>
 }

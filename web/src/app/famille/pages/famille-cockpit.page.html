@@ -12,7 +12,7 @@
     }
     <ng-template #nosProjets>
       @if (d.projets.length) {
-        <famille-section titre="libelle.famille.accueil.nos-projets" icone="projets" [nombre]="d.projets.length">
+        <famille-section [titre]="'libelle.famille.accueil.nos-projets'" icone="projets" [nombre]="d.projets.length">
           <a actions class="astra-text-link" [routerLink]="url('projets')">{{ 'libelle.famille.action.voir-tous-les-projets' | texte }} <span data-astra-icon="ouvrir" aria-hidden="true"></span></a>
           <famille-dodos [projets]="d.projets" />
         </famille-section>
@@ -47,14 +47,14 @@
           </div>
         </section>
         @if (poche(); as p) {
-          <famille-section titre="libelle.famille.accueil.mon-argent-de-poche" icone="patrimoine">
+          <famille-section [titre]="'libelle.famille.accueil.mon-argent-de-poche'" icone="patrimoine">
             <button actions type="button" class="btn btn-secondary fam-petit" (click)="mouvements.saisir({ nature: 'depense', prive: true })">{{ 'libelle.famille.accueil.noter-un-achat' | texte }}</button>
             <p class="fam-objectif"><strong>{{ p.pocheResteCents | cents }}</strong><span>{{ 'libelle.famille.compte.poche-sur' | texte: { montant: p.pocheCents ?? 0 } }}</span></p>
             <progress class="fam-jauge" [value]="p.pocheResteCents" [max]="p.pocheCents ?? 1" aria-hidden="true"></progress>
           </famille-section>
         }
         @if (reperes().length) {
-          <famille-section titre="libelle.famille.accueil.chiffres" icone="recapitulatif">
+          <famille-section [titre]="'libelle.famille.accueil.chiffres'" icone="recapitulatif">
             <dl class="fam-cles">
               @for (r of reperes(); track r.titre) {
                 <div><dt>{{ r.titre | texte }} <famille-aide [texte]="r.aide | texte" /></dt><dd [attr.data-ton]="r.ton">{{ r.montantCents | cents: 'carte' }}</dd>@if (r.detail) { <small>{{ r.detail }}</small> }</div>
@@ -64,16 +64,16 @@
         }
         @if (sansArgent) { <ng-container [ngTemplateOutlet]="nosProjets" /> }
         @else {
-          <famille-section titre="libelle.famille.accueil.a-regler" icone="reglements">
+          <famille-section [titre]="'libelle.famille.accueil.a-regler'" icone="reglements">
             <a actions class="astra-text-link" [routerLink]="url('mouvements')">{{ 'libelle.famille.action.voir-les-mouvements' | texte }} <span data-astra-icon="ouvrir" aria-hidden="true"></span></a>
             <famille-reglements [reglements]="d.reglements" />
           </famille-section>
         }
       </div>
       <div class="fam-pile">
-        <famille-section titre="libelle.famille.accueil.pas-a-pas" icone="cycle"><famille-etapes [etapes]="d.etapes" /></famille-section>
+        <famille-section [titre]="'libelle.famille.accueil.pas-a-pas'" icone="cycle"><famille-etapes [etapes]="d.etapes" /></famille-section>
         @if (d.attentes.length || d.taches.length) {
-          <famille-section class="fam-attendu" titre="libelle.famille.accueil.attendu-de-toi" icone="votes">
+          <famille-section class="fam-attendu" [titre]="'libelle.famille.accueil.attendu-de-toi'" icone="votes">
             <ul class="fam-attentes">
               @for (a of d.attentes; track a.id) {
                 <li [class.is-relance]="a.relance">
@@ -90,7 +90,7 @@
           </famille-section>
         }
         @if (d.detail && foyer.membres().length > 1) {
-          <famille-section titre="libelle.famille.cockpit.equilibre" icone="membres">
+          <famille-section [titre]="'libelle.famille.cockpit.equilibre'" icone="membres">
             <a actions class="astra-text-link" [routerLink]="url('membres')">{{ 'libelle.famille.action.voir-les-comptes' | texte }} <span data-astra-icon="ouvrir" aria-hidden="true"></span></a>
             <famille-equilibre [equilibre]="d.equilibre" [gestes]="true" />
           </famille-section>
@@ -99,7 +99,7 @@
     </div>
     @if (!sansArgent) { <ng-container [ngTemplateOutlet]="nosProjets" /> }
     @if (d.charges.length > 1) {
-      <famille-section titre="libelle.famille.accueil.qui-fait-quoi" icone="famille">
+      <famille-section [titre]="'libelle.famille.accueil.qui-fait-quoi'" icone="famille">
         <a actions class="astra-text-link" [routerLink]="url('taches')">{{ 'libelle.famille.accueil.toutes-les-taches' | texte }} <span data-astra-icon="ouvrir" aria-hidden="true"></span></a>
         <famille-equipe [charges]="d.charges" />
       </famille-section>

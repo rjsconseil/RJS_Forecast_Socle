@@ -16,7 +16,7 @@ import { FamilleVide } from './famille-vide';
   imports: [RouterLink, TextePipe, FamilleLecture, FamilleVide],
   template: `
     @if (vue().reservee) {
-      <famille-vide icone="epingle" titre="libelle.famille.reserve.titre" texte="libelle.famille.reserve.aide">
+      <famille-vide icone="epingle" [titre]="'libelle.famille.reserve.titre'" [texte]="'libelle.famille.reserve.aide'">
         <nav class="fam-portes" [attr.aria-label]="'libelle.famille.reserve.portes' | texte">
           @for (p of portes(); track p.slug) { <a [routerLink]="url(p.slug)"><span [attr.data-astra-icon]="p.icone" aria-hidden="true"></span>{{ p.label | texte }}</a> }
         </nav>

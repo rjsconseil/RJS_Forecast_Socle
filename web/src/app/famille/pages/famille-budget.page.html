@@ -17,28 +17,28 @@
         <rjs-metric-tiles [label]="'libelle.famille.budget.mois-type' | texte" [tiles]="tuiles(r)" />
         <p class="fam-note">{{ 'libelle.famille.budget.mois-type-aide' | texte }}</p>
       </section>
-      <famille-section titre="libelle.famille.budget.ce-qui-rentre" icone="entree" [nombre]="d.revenus.length">
+      <famille-section [titre]="'libelle.famille.budget.ce-qui-rentre'" icone="entree" [nombre]="d.revenus.length">
         @if (d.revenus.length) { <famille-regulier data-sens="recette" [series]="d.revenus" [postes]="d.postes" [cycle]="d.cycle" [total]="r.entreesCents" [gestes]="ouvrable()" [legende]="'libelle.famille.budget.ce-qui-rentre' | texte" /> }
         @else {
-          <famille-vide icone="entree" titre="libelle.famille.vide.aucun-revenu-regulier" texte="libelle.famille.vide.aucun-revenu-regulier-aide">
+          <famille-vide icone="entree" [titre]="'libelle.famille.vide.aucun-revenu-regulier'" [texte]="'libelle.famille.vide.aucun-revenu-regulier-aide'">
             @if (ouvrable()) { <button type="button" class="btn btn-primary" (click)="gestes.creerSerie(d.postes, d.cycle, 'recette')">{{ 'libelle.famille.geste.ajouter-un-revenu' | texte }}</button> }
           </famille-vide>
         }
       </famille-section>
-      <famille-section titre="libelle.famille.budget.ce-qui-sort" icone="depense" [nombre]="d.charges.length">
+      <famille-section [titre]="'libelle.famille.budget.ce-qui-sort'" icone="depense" [nombre]="d.charges.length">
         @if (d.charges.length) { <famille-regulier data-sens="depense" [series]="d.charges" [postes]="d.postes" [cycle]="d.cycle" [total]="r.chargesCents" [gestes]="ouvrable()" [legende]="'libelle.famille.budget.ce-qui-sort' | texte" /> }
         @else {
-          <famille-vide icone="depense" titre="libelle.famille.vide.aucune-charge-reguliere" texte="libelle.famille.vide.aucune-charge-reguliere-aide">
+          <famille-vide icone="depense" [titre]="'libelle.famille.vide.aucune-charge-reguliere'" [texte]="'libelle.famille.vide.aucune-charge-reguliere-aide'">
             @if (ouvrable()) { <button type="button" class="btn btn-primary" (click)="gestes.creerSerie(d.postes, d.cycle)">{{ 'libelle.famille.geste.ajouter-une-charge' | texte }}</button> }
           </famille-vide>
         }
       </famille-section>
       @if (d.finies.length) {
-        <famille-section titre="libelle.famille.budget.arretees" icone="historique" [nombre]="d.finies.length" [repliable]="true" [ouverte]="replis.estOuvert('finies')" (basculer)="replis.basculer('finies')">
+        <famille-section [titre]="'libelle.famille.budget.arretees'" icone="historique" [nombre]="d.finies.length" [repliable]="true" [ouverte]="replis.estOuvert('finies')" (basculer)="replis.basculer('finies')">
           <famille-regulier [series]="d.finies" [postes]="d.postes" [cycle]="d.cycle" [finies]="true" [legende]="'libelle.famille.budget.arretees' | texte" />
         </famille-section>
       }
-      <famille-section titre="libelle.famille.versements.titre" icone="membres" [note]="'libelle.famille.versements.aide' | texte">
+      <famille-section [titre]="'libelle.famille.versements.titre'" icone="membres" [note]="'libelle.famille.versements.aide' | texte">
         <div actions><a class="fam-lien" [routerLink]="reglages">{{ 'libelle.famille.versements.partage' | texte }}</a></div>
         @if (partage()) { <famille-versements [comptes]="d.comptes" [gestes]="ouvrable()" /> } @else { <p class="fam-vide">{{ 'libelle.famille.versements.rien' | texte }}</p> }
       </famille-section>
@@ -49,7 +49,7 @@
       </section>
     }
 
-    <famille-section titre="libelle.famille.budget.les-postes" icone="plafonds">
+    <famille-section [titre]="'libelle.famille.budget.les-postes'" icone="plafonds">
       <div actions><a class="btn btn-secondary fam-petit" [routerLink]="plafonds" queryParamsHandling="merge">{{ 'libelle.famille.budget.voir-plafonds' | texte }}</a></div>
       @if (d.plafonds; as t) { @if (t.plafonnes) { <famille-jauge [suivi]="t" [cycle]="d.cycle" /> } }
       @if (urgents().length) {

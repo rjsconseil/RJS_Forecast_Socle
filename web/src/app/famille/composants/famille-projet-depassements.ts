@@ -17,7 +17,7 @@ import { FamilleVisage } from './famille-visage';
     @let d = vue();
     @let p = d.projet;
     @let montants = droits().voirBudget;
-    <famille-section titre="libelle.famille.projet.depassements" icone="reglements" [nombre]="d.demandes.length || null">
+    <famille-section [titre]="'libelle.famille.projet.depassements'" icone="reglements" [nombre]="d.demandes.length || null">
       <div actions>@if (d.actif && droits().contribuer) { <button type="button" class="btn btn-secondary" (click)="gestes.demanderDepassement(p)">{{ 'libelle.famille.geste.demander-un-depassement' | texte }}</button> }</div>
       @for (x of d.demandes; track x.id) {
         <article class="fam-demande">

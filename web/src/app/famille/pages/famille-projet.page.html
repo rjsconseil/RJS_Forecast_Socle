@@ -34,7 +34,7 @@
             @if (peut) { <button type="button" class="btn btn-primary" (click)="decisions.ouvrirSujet(d.projet.id, d.lots)">{{ 'libelle.famille.geste.ouvrir-un-vote' | texte }}</button> }
           </div>
           @if (votes().length) { <famille-sujets [votes]="votes()" [vise]="vise()" /> }
-          @else { <famille-vide icone="votes" titre="libelle.famille.vide.aucun-vote-ouvert" texte="libelle.famille.vote.premier" /> }
+          @else { <famille-vide icone="votes" [titre]="'libelle.famille.vide.aucun-vote-ouvert'" [texte]="'libelle.famille.vote.premier'" /> }
         }
         @case ('programme') { <famille-projet-programme [vue]="d" /> }
         @case ('finances') { <famille-projet-finances [vue]="d" (depense)="depenser(d, $event)" /> }

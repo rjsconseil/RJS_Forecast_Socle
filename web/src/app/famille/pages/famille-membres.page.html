@@ -14,18 +14,18 @@
     <ul class="fam-personnes">
       @for (p of d.presents; track p.membre.id) { <li><famille-personne [personne]="p" [charge]="charges().get(p.membre.id)" /></li> }
       @if (droits().configurer && d.presents.length === 1) {
-        <li><famille-vide icone="membres" titre="libelle.famille.membres.seul" texte="libelle.famille.membres.seul-texte"><button type="button" class="btn btn-primary" (click)="gestes.inviter()">{{ 'libelle.famille.geste.inviter-un-membre' | texte }}</button></famille-vide></li>
+        <li><famille-vide icone="membres" [titre]="'libelle.famille.membres.seul'" [texte]="'libelle.famille.membres.seul-texte'"><button type="button" class="btn btn-primary" (click)="gestes.inviter()">{{ 'libelle.famille.geste.inviter-un-membre' | texte }}</button></famille-vide></li>
       }
     </ul>
     @if (d.comptes.length > 1 && droits().voirBudget) {
-      <famille-section titre="libelle.famille.membres.apports" icone="budget" [note]="'libelle.famille.membres.apports-aide' | texte: { cycle: nom(d.cycle) }">
+      <famille-section [titre]="'libelle.famille.membres.apports'" icone="budget" [note]="'libelle.famille.membres.apports-aide' | texte: { cycle: nom(d.cycle) }">
         <famille-apports [comptes]="d.comptes" />
         <details class="fam-repli"><summary>{{ 'libelle.famille.membres.detail' | texte }}</summary><famille-comptes [comptes]="d.comptes" /></details>
       </famille-section>
-      <famille-section titre="libelle.famille.cockpit.equilibre" icone="membres" [note]="'libelle.famille.membres.equilibre-aide' | texte"><famille-equilibre [equilibre]="d.equilibre" [gestes]="true" /></famille-section>
+      <famille-section [titre]="'libelle.famille.cockpit.equilibre'" icone="membres" [note]="'libelle.famille.membres.equilibre-aide' | texte"><famille-equilibre [equilibre]="d.equilibre" [gestes]="true" /></famille-section>
     }
     @if (d.presents.length > 1) {
-      <famille-section titre="libelle.famille.membres.roles" icone="droits" [repliable]="true" [ouverte]="roles()" [resume]="'libelle.famille.membres.roles-resume' | texte" (basculer)="roles.set(!roles())">
+      <famille-section [titre]="'libelle.famille.membres.roles'" icone="droits" [repliable]="true" [ouverte]="roles()" [resume]="'libelle.famille.membres.roles-resume' | texte" (basculer)="roles.set(!roles())">
         <dl class="fam-roles">
           @for (role of codes; track role) {
             <div><dt>{{ role | familleCode: 'familleRole' }}</dt><dd>{{ role | familleTexte: 'role' }}</dd><dd><famille-visages [membres]="avecRole(d.presents, role)" /></dd></div>

@@ -13,7 +13,7 @@ import { FamilleProgres } from './famille-progres';
     <section class="astra-card fam-synthese" [attr.aria-label]="'libelle.famille.projets.resume' | texte">
       <div class="fam-synthese-tete">
         <famille-compteurs [compteurs]="compteurs()" [choisi]="choisi()" [label]="'libelle.projets.liste.projets-par-statut' | texte" (choisir)="choisir.emit($event)" />
-        @if (ensemble(); as e) { <famille-progres [suivi]="e" titre="libelle.site.workspace-parts.progression-globale" /> }
+        @if (ensemble(); as e) { <famille-progres [suivi]="e" [titre]="'libelle.site.workspace-parts.progression-globale'" /> }
       </div>
       @if (synthese(); as s) {
         <dl class="fam-chiffres">@for (t of tuiles(s); track t.id) { <div [attr.data-chiffre]="t.id"><dt>{{ t.label }}</dt><dd [attr.data-ton]="t.tone">{{ t.value }}</dd><small>{{ t.note }}</small></div> }</dl>

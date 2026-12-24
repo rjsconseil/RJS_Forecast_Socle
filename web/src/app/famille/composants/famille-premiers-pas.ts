@@ -20,7 +20,7 @@ const PAS: Record<string, { icone: string; titre: string; aide: string; geste: s
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [TextePipe, FamilleSection],
   template: `
-    <famille-section titre="libelle.famille.depart.titre" icone="famille" [note]="'libelle.famille.depart.texte' | texte">
+    <famille-section [titre]="'libelle.famille.depart.titre'" icone="famille" [note]="'libelle.famille.depart.texte' | texte">
       <span actions class="fam-depart-avancee"><progress class="fam-jauge" [value]="faits().length" [max]="pas().length" aria-hidden="true"></progress>{{ 'libelle.famille.depart.avancee' | texte: { faits: faits().length, total: pas().length } }}</span>
       <ol class="fam-depart">
         @for (p of pas(); track p.id; let rang = $index) {

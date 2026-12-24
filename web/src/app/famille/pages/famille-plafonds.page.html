@@ -27,7 +27,7 @@
     </section>
 
     @if (vue() !== 'sans') {
-      <famille-section titre="libelle.famille.plafonds.postes-avec" icone="plafonds" [nombre]="avec().length">
+      <famille-section [titre]="'libelle.famille.plafonds.postes-avec'" icone="plafonds" [nombre]="avec().length">
         @if (avec().length) {
           @if (d.detail) { <ul class="fam-legende" [attr.aria-label]="'libelle.famille.plafonds.legende' | texte">
             @for (l of legende; track l.niveau) { <li [attr.data-niveau]="l.niveau">{{ l.texte }}</li> }
@@ -47,7 +47,7 @@
     }
 
     @if (d.detail && (vue() === 'tous' || vue() === 'sans')) {
-      <famille-section titre="libelle.budget.plafond.sans-plafond-2" icone="listes" [nombre]="d.urgences.sans.length" [note]="(d.urgences.sans.length ? 'libelle.famille.plafonds.sans-aide' : 'libelle.famille.plafonds.tous') | texte" [repliable]="vue() === 'tous'" [ouverte]="sansOuverts()" (basculer)="sansOuverts.set(!sansOuverts())">
+      <famille-section [titre]="'libelle.budget.plafond.sans-plafond-2'" icone="listes" [nombre]="d.urgences.sans.length" [note]="(d.urgences.sans.length ? 'libelle.famille.plafonds.sans-aide' : 'libelle.famille.plafonds.tous') | texte" [repliable]="vue() === 'tous'" [ouverte]="sansOuverts()" (basculer)="sansOuverts.set(!sansOuverts())">
         @if (modifiable() && d.urgences.sans.length) { <div actions><button type="button" class="btn btn-secondary fam-petit" (click)="regler(null)">{{ 'libelle.budget.plafond.fixer-un-plafond' | texte }}</button></div> }
         <ul class="fam-sans-plafond">
           @for (p of d.urgences.sans; track p.id) {

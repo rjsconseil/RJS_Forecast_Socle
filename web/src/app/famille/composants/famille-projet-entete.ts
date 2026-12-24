@@ -33,7 +33,7 @@ const TONS: Record<string, string> = { en_cours: 'succes', preparation: 'attente
         </div>
       </div>
       <div class="fam-entete-suivi">
-        @if (p.suivi; as s) { <famille-progres [suivi]="s" titre="libelle.famille.page.taches" /> }
+        @if (p.suivi; as s) { <famille-progres [suivi]="s" [titre]="'libelle.famille.page.taches'" /> }
         @if (c.joursTotal !== null && c.joursEcoules !== null) {
           <div class="fam-progres"><span>{{ 'libelle.famille.projet.jours' | texte }}</span><b>{{ 'libelle.famille.projet.jours-sur' | texte: { jours: c.joursEcoules, total: c.joursTotal } }}</b>
             <progress class="fam-jauge" [value]="c.joursEcoules" [max]="c.joursTotal || 1" [attr.aria-label]="'libelle.famille.projet.jours' | texte"></progress>

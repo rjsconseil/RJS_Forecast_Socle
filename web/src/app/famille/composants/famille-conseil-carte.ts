@@ -13,7 +13,7 @@ import { FamilleVisage } from './famille-visage';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [RouterLink, ShortDatePipe, TextePipe, FamilleSection, FamilleVisage],
   template: `
-    <famille-section titre="libelle.famille.page.conseil" icone="conseil" [note]="'libelle.famille.page.conseil.aide' | texte">
+    <famille-section [titre]="'libelle.famille.page.conseil'" icone="conseil" [note]="'libelle.famille.page.conseil.aide' | texte">
       <a actions class="btn btn-secondary fam-petit" [routerLink]="url('conseil')">{{ 'libelle.famille.conseil.ouvrir' | texte }}</a>
       <ol class="fam-ronde">
         @for (t of programme(); track t.id) {

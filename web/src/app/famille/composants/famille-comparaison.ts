@@ -18,7 +18,7 @@ import { FamilleVisage } from './famille-visage';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [CentsPipe, ShortDatePipe, SignedCentsPipe, TextePipe, FamilleLecture, FamilleSection, FamilleVide, FamilleVisage, ModalComponent],
   template: `
-    <famille-section titre="libelle.famille.photo.album" icone="bilans" [nombre]="photos.vue().donnees?.photos?.length ?? null">
+    <famille-section [titre]="'libelle.famille.photo.album'" icone="bilans" [nombre]="photos.vue().donnees?.photos?.length ?? null">
       <famille-lecture [vue]="photos.vue()" (reprendre)="photos.rafraichir()" />
       @if (photos.vue().donnees; as d) {
         @if (d.photos.length) {
@@ -34,7 +34,7 @@ import { FamilleVisage } from './famille-visage';
               </button></li>
             }
           </ul>
-        } @else { <famille-vide icone="bilans" titre="libelle.famille.vide.aucune-photo" texte="libelle.famille.photo.aide" /> }
+        } @else { <famille-vide icone="bilans" [titre]="'libelle.famille.vide.aucune-photo'" [texte]="'libelle.famille.photo.aide'" /> }
       }
     </famille-section>
     @if (ouverte()) {

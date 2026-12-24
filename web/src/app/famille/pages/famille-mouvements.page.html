@@ -34,9 +34,9 @@
       @if (d.groupes.length) {
         <famille-registre [groupes]="d.groupes" [postes]="d.postes" [projets]="d.projets" [vue]="d.vue" [gestes]="!d.cycle.clos" [replis]="replis" (expliquer)="expliquer($event)" />
       } @else if (cherche()) {
-        <famille-vide icone="recherche" titre="libelle.famille.vide.rien-ne-correspond" texte="libelle.famille.vide.rien-ne-correspond-aide"><button type="button" class="btn btn-secondary" (click)="effacer()">{{ 'libelle.commun.effacer-les-filtres' | texte }}</button></famille-vide>
+        <famille-vide icone="recherche" [titre]="'libelle.famille.vide.rien-ne-correspond'" [texte]="'libelle.famille.vide.rien-ne-correspond-aide'"><button type="button" class="btn btn-secondary" (click)="effacer()">{{ 'libelle.commun.effacer-les-filtres' | texte }}</button></famille-vide>
       } @else {
-        <famille-vide icone="mouvements" titre="libelle.famille.vide.cycle-sans-mouvement" texte="libelle.famille.vide.cycle-sans-mouvement-aide">
+        <famille-vide icone="mouvements" [titre]="'libelle.famille.vide.cycle-sans-mouvement'" [texte]="'libelle.famille.vide.cycle-sans-mouvement-aide'">
           @if (foyer.droits().gerer && !d.cycle.clos) { <button type="button" class="btn btn-primary" (click)="gestes.saisir()">{{ 'libelle.quotidien.gestion.saisir-un-mouvement' | texte }}</button> }
         </famille-vide>
       }

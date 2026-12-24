@@ -43,7 +43,7 @@ import { FamilleFoyer, GestesEpargne, jourLocal, prioriteDesBilans, relaisBilans
             </div>
           </div>
         } @else {
-          <section class="astra-card"><famille-vide icone="bilans" titre="libelle.famille.vide.aucun-bilan" texte="libelle.famille.bilan.vide" /></section>
+          <section class="astra-card"><famille-vide icone="bilans" [titre]="'libelle.famille.vide.aucun-bilan'" [texte]="'libelle.famille.bilan.vide'" /></section>
         }
         <famille-comparaison id="fam-album" />
       }

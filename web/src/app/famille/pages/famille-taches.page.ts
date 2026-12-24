@@ -45,7 +45,7 @@ const SANS_PROJET: ProjetDeLaTache = { lots: [], participantIds: [] };
         @if (d.projets.length) {
           <famille-taches [taches]="d.taches" [groupes]="d.groupes" [axes]="axes" [titres]="titres" [projets]="projetsMontres()" [projet]="t.projet()" [personnes]="personnes()" [projetDe]="projetDe" [ajouter]="ajoutables().length > 0" [reduite]="t.reduite()" />
         } @else {
-          <famille-vide icone="projets" titre="libelle.famille.vide.aucun-projet-ouvert" texte="libelle.famille.taches.sans-projet"><a class="btn btn-primary" [routerLink]="projets">{{ 'libelle.famille.action.voir-tous-les-projets' | texte }}</a></famille-vide>
+          <famille-vide icone="projets" [titre]="'libelle.famille.vide.aucun-projet-ouvert'" [texte]="'libelle.famille.taches.sans-projet'"><a class="btn btn-primary" [routerLink]="projets">{{ 'libelle.famille.action.voir-tous-les-projets' | texte }}</a></famille-vide>
         }
       }
     </div>

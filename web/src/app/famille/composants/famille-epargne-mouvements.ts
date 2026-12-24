@@ -16,7 +16,7 @@ const MONTRES = 8;
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [RouterLink, ShortDatePipe, SignedCentsPipe, TextePipe, FamilleTextePipe, FamilleSection, FamilleVisage, FamilleVoirPour],
   template: `
-    <famille-section titre="libelle.famille.patrimoine.mouvements.titre" icone="mouvements" [nombre]="mouvements().length">
+    <famille-section [titre]="'libelle.famille.patrimoine.mouvements.titre'" icone="mouvements" [nombre]="mouvements().length">
       <ng-content select="[actions]" ngProjectAs="[actions]" />
       @if (sortes().length > 1) {
         <div class="fam-filtres">

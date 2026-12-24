@@ -11,7 +11,7 @@ import { FamilleSection } from './famille-section';
   imports: [CentsPipe, TextePipe, FamilleTextePipe, FamilleSection],
   template: `
     @let s = lecture().suivi;
-    <famille-section titre="libelle.famille.patrimoine.reperes.titre" icone="meteo">
+    <famille-section [titre]="'libelle.famille.patrimoine.reperes.titre'" icone="meteo">
       @if (s.moisCouverts !== null) {
         <p class="fam-mois"><strong>{{ nombre(s.moisCouverts) }}</strong> <span>{{ 'libelle.famille.patrimoine.reperes.mois' | texte }}</span><span class="fam-etat" [attr.data-ton]="s.palier === 'solide' ? 'succes' : s.palier === 'fragile' ? 'danger' : 'attente'">{{ s.palier | familleTexte: 'palier' }}</span></p>
         <div class="fam-echelle">

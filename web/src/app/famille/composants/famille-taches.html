@@ -13,9 +13,9 @@
     <famille-compteurs [compact]="true" [compteurs]="compteurs()" [choisi]="r.echeance()" [label]="'libelle.famille.taches.par-echeance' | texte" (choisir)="r.choisir({ echeance: $event, tache: null })" />
     @if (personnes().length > 1) { <famille-voir-pour [choisi]="r.membre()" [parmi]="personnes()" (choisir)="r.choisir({ membre: $event, tache: null })" /> }
     @if (!r.montrees().length) {
-      <famille-vide icone="recherche" titre="libelle.famille.taches.aucune" texte="libelle.famille.taches.aucune-aide"><button type="button" class="btn btn-secondary" (click)="r.effacer()">{{ 'libelle.commun.effacer-les-filtres' | texte }}</button></famille-vide>
+      <famille-vide icone="recherche" [titre]="'libelle.famille.taches.aucune'" [texte]="'libelle.famille.taches.aucune-aide'"><button type="button" class="btn btn-secondary" (click)="r.effacer()">{{ 'libelle.commun.effacer-les-filtres' | texte }}</button></famille-vide>
     } @else if (axe === 'statut') {
-      <famille-statuts titre="libelle.navigation.ecrans.taches-par-statut" liste="familleStatutJalon" [colonnes]="colonnes()" [possibles]="possibles()" [repliees]="['fait']" [vise]="r.vise()" (deplace)="gestes.avancerJalon($event.objet, $event.statut)">
+      <famille-statuts [titre]="'libelle.navigation.ecrans.taches-par-statut'" liste="familleStatutJalon" [colonnes]="colonnes()" [possibles]="possibles()" [repliees]="['fait']" [vise]="r.vise()" (deplace)="gestes.avancerJalon($event.objet, $event.statut)">
         <ng-template let-x><famille-tache-carte [tache]="x" [projet]="projetDe()(x)" [actif]="actif()" /></ng-template>
         @if (ajouter()) { <ng-template #pied let-statut><famille-tache-rapide [projets]="projets()" [choisi]="projet()" [groupe]="statut | familleCode: 'familleStatutJalon'" [valeurs]="statut === 'a_faire' ? {} : { statut }" /></ng-template> }
       </famille-statuts>
@@ -31,7 +31,7 @@
       }
     }
   } @else {
-    <famille-vide icone="taches" titre="libelle.famille.projet.sans-tache" [texte]="ajouter() ? 'libelle.famille.taches.premiere-aide' : 'libelle.famille.taches.vide-attente'">
+    <famille-vide icone="taches" [titre]="'libelle.famille.projet.sans-tache'" [texte]="ajouter() ? 'libelle.famille.taches.premiere-aide' : 'libelle.famille.taches.vide-attente'">
       @if (ajouter()) { <famille-tache-rapide [projets]="projets()" [choisi]="projet()" [groupe]="'a_faire' | familleCode: 'familleStatutJalon'" /> }
     </famille-vide>
   }
