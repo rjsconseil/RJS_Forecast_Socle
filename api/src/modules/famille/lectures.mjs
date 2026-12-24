@@ -3,8 +3,9 @@
 const PAGES = ['/api/famille'];
 
 export const familleLectures = [
-  'familleLots', 'familleProjets', 'familleOptions', 'familleSujets', 'familleAttentes', 'famillePatrimoine', 'familleAlertes', 'familleCalendrier',
-  'famillePlafonds', 'familleSynthese', 'familleObjectifs', 'familleEssais', 'familleEfforts', 'familleVisees', 'familleCycles', 'familleRepartition', 'familleAnnees',
+  'familleLots', 'familleProjets', 'familleOptions', 'familleSujets', 'familleAttentes', 'familleCharge', 'famillePatrimoine', 'familleAlertes', 'familleCalendrier',
+  'famillePeriodes', 'famillePlafonds', 'familleSynthese', 'familleTaches', 'familleGroupes', 'familleActions',
+  'familleObjectifs', 'familleEssais', 'familleEfforts', 'familleVisees', 'familleCycles', 'familleRepartition', 'familleAnnees',
 ].map((nom) => ({ nom, cle: 'id', pages: PAGES, reserve: 'seules' }));
 
 export const familleConsommationsLectures = [

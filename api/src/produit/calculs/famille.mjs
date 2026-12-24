@@ -24,6 +24,10 @@ formule('libreDuLot', 'Reste libre dans le lot', ['libreCents'], 'Budget du lot 
   { budget: e('Budget du lot', 1450), regle: e('Réglé', 400), engage: e('Engagé', 600) }, 'budget - regle - engage');
 formule('disponible', 'Disponible à répartir', ['disponibleCents'], 'Enveloppe moins ce que les lots réservent et les dépenses hors lot.',
   { enveloppe: e('Enveloppe', 6000), reserve: e('Réservé par les lots', 4650), horsLot: e('Dépenses hors lot', 0) }, 'enveloppe - reserve - horsLot');
+formule('resteReserve', 'Réservé, pas encore engagé', ['resteReserveCents'], 'Ce que les lots réservent et les dépenses hors lot, moins ce qui est déjà réglé et engagé.',
+  { reserve: e('Réservé par les lots', 4650), horsLot: e('Dépenses hors lot', 0), regle: e('Réglé', 1450), engage: e('Engagé', 300) }, 'max(0, reserve + horsLot - regle - engage)');
+formule('siAccord', 'Si la demande est accordée', ['enveloppeSiAccordCents', 'disponibleSiAccordCents'], 'Enveloppe ou disponible, plus les dépassements demandés et pas encore décidés.',
+  { montant: e('Enveloppe ou disponible', 6000), demande: e('Dépassements demandés', 470) }, 'montant + demande');
 somme('regleParSource', 'Réglé par cette source', ['regleCycleCents', 'reglePatrimoineCents', 'regleCagnotteCents'], 'Dépenses du projet réglées par une source : cycle, patrimoine ou cagnotte.', 'des dépenses réglées par la source');
 formule('resteDeLaSource', 'Reste à prendre sur la source', ['resteCycleCents', 'restePatrimoineCents'], 'Ce que le projet peut encore prendre sur le cycle ou le patrimoine.',
   { prevu: e('Prévu sur la source', 4000), regle: e('Déjà réglé par la source', 1450) }, 'max(0, prevu - regle)');

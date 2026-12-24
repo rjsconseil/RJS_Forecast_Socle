@@ -4,7 +4,7 @@
       @if (geste.sujet) { <p class="fam-geste-sujet">{{ geste.sujet }}</p> }
       @if (geste.danger && !champs().length) { <p>{{ 'libelle.famille.dialogue.confirmer' | texte }}</p> }
       @if (geste.pas) {
-        <ol class="fam-pas" [attr.aria-label]="'libelle.famille.libelle.famille.dialogue.etapes' | texte">
+        <ol class="fam-pas" [attr.aria-label]="'libelle.famille.dialogue.etapes' | texte">
           @for (e of etapes(); track e.titre; let i = $index) {
             <li><button type="button" [class.is-faite]="i < rang()" [attr.aria-current]="i === rang() ? 'step' : null" [disabled]="i > rang()" (click)="aller(i)"><i aria-hidden="true">{{ e.numero }}</i>{{ e.titre | texte }}</button></li>
           }
@@ -92,8 +92,8 @@
           } @else { <p class="fam-note">{{ 'libelle.famille.dialogue.effet-attente' | texte }}</p> }
         </section>
       } @else if (resume(); as lignes) {
-        <section class="fam-effets" aria-live="polite" [attr.aria-label]="'libelle.famille.libelle.famille.dialogue.resume' | texte">
-          <h3>{{ 'libelle.famille.libelle.famille.dialogue.resume' | texte }}</h3>
+        <section class="fam-effets" aria-live="polite" [attr.aria-label]="'libelle.famille.dialogue.resume' | texte">
+          <h3>{{ 'libelle.famille.dialogue.resume' | texte }}</h3>
           <dl class="fam-resume">@for (l of lignes; track l.libelle) { <div [attr.data-ton]="l.ton"><dt>{{ l.libelle }}</dt><dd>{{ l.valeur }}</dd></div> }</dl>
         </section>
       }
