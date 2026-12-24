@@ -2304,36 +2304,6 @@
     "mouvementId": "op_033",
     "serieId": null,
     "nature": "recette",
-    "libelle": "Salaire de Alice",
-    "etat": "regle",
-    "montantCents": 300000,
-    "montantPrevuCents": 300000,
-    "datePrevue": "2026-11-01",
-    "datePaiement": "2026-11-01",
-    "dateCompte": "2026-11-01",
-    "cycle": "2026-11",
-    "posteId": "cc_016",
-    "posteNom": "Salaires",
-    "payeurId": null,
-    "beneficiaireId": "bpa_002",
-    "membreId": null,
-    "prive": false,
-    "projetId": null,
-    "lotId": null,
-    "source": "cycle",
-    "retard": false,
-    "projetTitre": null,
-    "lotNom": null,
-    "payeur": null,
-    "beneficiaire": "Alice",
-    "membre": null,
-    "revision": 1
-   },
-   {
-    "id": "op_034",
-    "mouvementId": "op_034",
-    "serieId": null,
-    "nature": "recette",
     "libelle": "Salaire de Bruno",
     "etat": "regle",
     "montantCents": 200000,
@@ -2356,6 +2326,36 @@
     "lotNom": null,
     "payeur": null,
     "beneficiaire": "Bruno",
+    "membre": null,
+    "revision": 1
+   },
+   {
+    "id": "op_034",
+    "mouvementId": "op_034",
+    "serieId": null,
+    "nature": "recette",
+    "libelle": "Salaire de Alice",
+    "etat": "regle",
+    "montantCents": 300000,
+    "montantPrevuCents": 300000,
+    "datePrevue": "2026-11-01",
+    "datePaiement": "2026-11-01",
+    "dateCompte": "2026-11-01",
+    "cycle": "2026-11",
+    "posteId": "cc_016",
+    "posteNom": "Salaires",
+    "payeurId": null,
+    "beneficiaireId": "bpa_002",
+    "membreId": null,
+    "prive": false,
+    "projetId": null,
+    "lotId": null,
+    "source": "cycle",
+    "retard": false,
+    "projetTitre": null,
+    "lotNom": null,
+    "payeur": null,
+    "beneficiaire": "Alice",
     "membre": null,
     "revision": 1
    },
@@ -3292,18 +3292,18 @@
     "statut": "ideation",
     "votes": [
      {
-      "id": "fsu_006",
-      "titre": "Quel hôtel à Kyoto ?",
-      "votants": 4,
-      "ontVote": 1,
-      "joursRestants": 4
-     },
-     {
       "id": "fsu_008",
       "titre": "Quelles activités ?",
       "votants": 4,
       "ontVote": 0,
       "joursRestants": 9
+     },
+     {
+      "id": "fsu_006",
+      "titre": "Quel hôtel à Kyoto ?",
+      "votants": 4,
+      "ontVote": 1,
+      "joursRestants": 4
      }
     ]
    }
@@ -3413,10 +3413,10 @@
     "mouvementId": "op_033",
     "serieId": null,
     "nature": "recette",
-    "libelle": "Salaire de Alice",
+    "libelle": "Salaire de Bruno",
     "etat": "regle",
-    "montantCents": 300000,
-    "montantPrevuCents": 300000,
+    "montantCents": 200000,
+    "montantPrevuCents": 200000,
     "datePrevue": "2026-11-01",
     "datePaiement": "2026-11-01",
     "dateCompte": "2026-11-01",
@@ -3424,7 +3424,7 @@
     "posteId": "cc_016",
     "posteNom": "Salaires",
     "payeurId": null,
-    "beneficiaireId": "bpa_002",
+    "beneficiaireId": "bpa_003",
     "membreId": null,
     "prive": false,
     "projetId": null,
@@ -3441,10 +3441,10 @@
     "mouvementId": "op_034",
     "serieId": null,
     "nature": "recette",
-    "libelle": "Salaire de Bruno",
+    "libelle": "Salaire de Alice",
     "etat": "regle",
-    "montantCents": 200000,
-    "montantPrevuCents": 200000,
+    "montantCents": 300000,
+    "montantPrevuCents": 300000,
     "datePrevue": "2026-11-01",
     "datePaiement": "2026-11-01",
     "dateCompte": "2026-11-01",
@@ -3452,7 +3452,7 @@
     "posteId": "cc_016",
     "posteNom": "Salaires",
     "payeurId": null,
-    "beneficiaireId": "bpa_003",
+    "beneficiaireId": "bpa_002",
     "membreId": null,
     "prive": false,
     "projetId": null,
@@ -3833,16 +3833,6 @@
    },
    {
     "bloc": "poste",
-    "cle": "cc_014",
-    "libelle": "Logement",
-    "avantCents": 0,
-    "apresCents": 0,
-    "tendance": "stable",
-    "ecartCents": 0,
-    "sens": "egal"
-   },
-   {
-    "bloc": "poste",
     "cle": "cc_011",
     "libelle": "Courses",
     "avantCents": 0,
@@ -3852,9 +3842,29 @@
     "sens": "moins_bien"
    },
    {
+    "bloc": "poste",
+    "cle": "cc_014",
+    "libelle": "Logement",
+    "avantCents": 0,
+    "apresCents": 0,
+    "tendance": "stable",
+    "ecartCents": 0,
+    "sens": "egal"
+   },
+   {
     "bloc": "membre",
     "cle": "bpa_004",
     "libelle": "Chloé",
+    "avantCents": 0,
+    "apresCents": 0,
+    "tendance": "stable",
+    "ecartCents": 0,
+    "sens": "egal"
+   },
+   {
+    "bloc": "membre",
+    "cle": "bpa_005",
+    "libelle": "Dany",
     "avantCents": 0,
     "apresCents": 0,
     "tendance": "stable",
@@ -3870,16 +3880,6 @@
     "tendance": "hausse",
     "ecartCents": 45000,
     "sens": "neutre"
-   },
-   {
-    "bloc": "membre",
-    "cle": "bpa_005",
-    "libelle": "Dany",
-    "avantCents": 0,
-    "apresCents": 0,
-    "tendance": "stable",
-    "ecartCents": 0,
-    "sens": "egal"
    },
    {
     "bloc": "membre",
@@ -4115,7 +4115,7 @@
    },
    {
     "axe": "personne",
-    "cle": "bpa_002",
+    "cle": "bpa_005",
     "nombre": 1,
     "ouvertes": 1,
     "faites": 0,
@@ -4128,7 +4128,7 @@
    },
    {
     "axe": "personne",
-    "cle": "bpa_005",
+    "cle": "bpa_002",
     "nombre": 1,
     "ouvertes": 1,
     "faites": 0,
@@ -4154,9 +4154,9 @@
    },
    {
     "axe": "echeance",
-    "cle": "plus_tard",
-    "nombre": 2,
-    "ouvertes": 2,
+    "cle": "sans_date",
+    "nombre": 1,
+    "ouvertes": 1,
     "faites": 0,
     "enRetard": 0,
     "aReserver": 0,
@@ -4167,9 +4167,9 @@
    },
    {
     "axe": "echeance",
-    "cle": "sans_date",
-    "nombre": 1,
-    "ouvertes": 1,
+    "cle": "plus_tard",
+    "nombre": 2,
+    "ouvertes": 2,
     "faites": 0,
     "enRetard": 0,
     "aReserver": 0,
@@ -4371,7 +4371,7 @@
    },
    {
     "axe": "jour",
-    "cle": "2026-12-01",
+    "cle": "2027-04-09",
     "nombre": 1,
     "ouvertes": 1,
     "faites": 0,
@@ -4384,7 +4384,7 @@
    },
    {
     "axe": "jour",
-    "cle": "2027-04-09",
+    "cle": "sans_date",
     "nombre": 1,
     "ouvertes": 1,
     "faites": 0,
@@ -4410,7 +4410,7 @@
    },
    {
     "axe": "jour",
-    "cle": "sans_date",
+    "cle": "2026-12-01",
     "nombre": 1,
     "ouvertes": 1,
     "faites": 0,
@@ -4426,19 +4426,6 @@
     "cle": "aucun",
     "nombre": 3,
     "ouvertes": 3,
-    "faites": 0,
-    "enRetard": 0,
-    "aReserver": 0,
-    "avancement": 0,
-    "coutCents": 0,
-    "engageCents": 0,
-    "regleCents": 0
-   },
-   {
-    "axe": "personne",
-    "cle": "personne",
-    "nombre": 1,
-    "ouvertes": 1,
     "faites": 0,
     "enRetard": 0,
     "aReserver": 0,
@@ -4474,10 +4461,10 @@
     "regleCents": 0
    },
    {
-    "axe": "echeance",
-    "cle": "plus_tard",
-    "nombre": 2,
-    "ouvertes": 2,
+    "axe": "personne",
+    "cle": "personne",
+    "nombre": 1,
+    "ouvertes": 1,
     "faites": 0,
     "enRetard": 0,
     "aReserver": 0,
@@ -4491,6 +4478,19 @@
     "cle": "sans_date",
     "nombre": 1,
     "ouvertes": 1,
+    "faites": 0,
+    "enRetard": 0,
+    "aReserver": 0,
+    "avancement": 0,
+    "coutCents": 0,
+    "engageCents": 0,
+    "regleCents": 0
+   },
+   {
+    "axe": "echeance",
+    "cle": "plus_tard",
+    "nombre": 2,
+    "ouvertes": 2,
     "faites": 0,
     "enRetard": 0,
     "aReserver": 0,
@@ -4727,12 +4727,12 @@
         "nom": "Chloé"
        },
        {
-        "id": "bpa_003",
-        "nom": "Bruno"
-       },
-       {
         "id": "bpa_005",
         "nom": "Dany"
+       },
+       {
+        "id": "bpa_003",
+        "nom": "Bruno"
        },
        {
         "id": "bpa_002",
@@ -4838,12 +4838,12 @@
       "nom": "Chloé"
      },
      {
-      "id": "bpa_003",
-      "nom": "Bruno"
-     },
-     {
       "id": "bpa_005",
       "nom": "Dany"
+     },
+     {
+      "id": "bpa_003",
+      "nom": "Bruno"
      },
      {
       "id": "bpa_002",
@@ -4894,12 +4894,12 @@
         "nom": "Chloé"
        },
        {
-        "id": "bpa_003",
-        "nom": "Bruno"
-       },
-       {
         "id": "bpa_005",
         "nom": "Dany"
+       },
+       {
+        "id": "bpa_003",
+        "nom": "Bruno"
        },
        {
         "id": "bpa_002",
@@ -4947,12 +4947,12 @@
         "nom": "Chloé"
        },
        {
-        "id": "bpa_003",
-        "nom": "Bruno"
-       },
-       {
         "id": "bpa_005",
         "nom": "Dany"
+       },
+       {
+        "id": "bpa_003",
+        "nom": "Bruno"
        },
        {
         "id": "bpa_002",
@@ -4994,12 +4994,12 @@
       "nom": "Chloé"
      },
      {
-      "id": "bpa_003",
-      "nom": "Bruno"
-     },
-     {
       "id": "bpa_005",
       "nom": "Dany"
+     },
+     {
+      "id": "bpa_003",
+      "nom": "Bruno"
      }
     ],
     "gagnantId": "fop_045",
@@ -5057,12 +5057,12 @@
         "nom": "Chloé"
        },
        {
-        "id": "bpa_003",
-        "nom": "Bruno"
-       },
-       {
         "id": "bpa_005",
         "nom": "Dany"
+       },
+       {
+        "id": "bpa_003",
+        "nom": "Bruno"
        },
        {
         "id": "bpa_002",
@@ -5110,12 +5110,12 @@
         "nom": "Chloé"
        },
        {
-        "id": "bpa_003",
-        "nom": "Bruno"
-       },
-       {
         "id": "bpa_005",
         "nom": "Dany"
+       },
+       {
+        "id": "bpa_003",
+        "nom": "Bruno"
        },
        {
         "id": "bpa_002",
@@ -5330,7 +5330,7 @@
    },
    {
     "axe": "personne",
-    "cle": "bpa_002",
+    "cle": "bpa_005",
     "nombre": 1,
     "ouvertes": 1,
     "faites": 0,
@@ -5343,7 +5343,7 @@
    },
    {
     "axe": "personne",
-    "cle": "bpa_005",
+    "cle": "bpa_002",
     "nombre": 1,
     "ouvertes": 1,
     "faites": 0,
@@ -5369,9 +5369,9 @@
    },
    {
     "axe": "echeance",
-    "cle": "plus_tard",
-    "nombre": 2,
-    "ouvertes": 2,
+    "cle": "sans_date",
+    "nombre": 1,
+    "ouvertes": 1,
     "faites": 0,
     "enRetard": 0,
     "aReserver": 0,
@@ -5382,9 +5382,9 @@
    },
    {
     "axe": "echeance",
-    "cle": "sans_date",
-    "nombre": 1,
-    "ouvertes": 1,
+    "cle": "plus_tard",
+    "nombre": 2,
+    "ouvertes": 2,
     "faites": 0,
     "enRetard": 0,
     "aReserver": 0,
@@ -5524,12 +5524,12 @@
         "nom": "Chloé"
        },
        {
-        "id": "bpa_003",
-        "nom": "Bruno"
-       },
-       {
         "id": "bpa_005",
         "nom": "Dany"
+       },
+       {
+        "id": "bpa_003",
+        "nom": "Bruno"
        },
        {
         "id": "bpa_002",
@@ -5636,12 +5636,12 @@
       "nom": "Chloé"
      },
      {
-      "id": "bpa_003",
-      "nom": "Bruno"
-     },
-     {
       "id": "bpa_005",
       "nom": "Dany"
+     },
+     {
+      "id": "bpa_003",
+      "nom": "Bruno"
      },
      {
       "id": "bpa_002",
@@ -5692,12 +5692,12 @@
         "nom": "Chloé"
        },
        {
-        "id": "bpa_003",
-        "nom": "Bruno"
-       },
-       {
         "id": "bpa_005",
         "nom": "Dany"
+       },
+       {
+        "id": "bpa_003",
+        "nom": "Bruno"
        },
        {
         "id": "bpa_002",
@@ -5745,12 +5745,12 @@
         "nom": "Chloé"
        },
        {
-        "id": "bpa_003",
-        "nom": "Bruno"
-       },
-       {
         "id": "bpa_005",
         "nom": "Dany"
+       },
+       {
+        "id": "bpa_003",
+        "nom": "Bruno"
        },
        {
         "id": "bpa_002",
@@ -5793,12 +5793,12 @@
       "nom": "Chloé"
      },
      {
-      "id": "bpa_003",
-      "nom": "Bruno"
-     },
-     {
       "id": "bpa_005",
       "nom": "Dany"
+     },
+     {
+      "id": "bpa_003",
+      "nom": "Bruno"
      }
     ],
     "gagnantId": "fop_045",
@@ -5856,12 +5856,12 @@
         "nom": "Chloé"
        },
        {
-        "id": "bpa_003",
-        "nom": "Bruno"
-       },
-       {
         "id": "bpa_005",
         "nom": "Dany"
+       },
+       {
+        "id": "bpa_003",
+        "nom": "Bruno"
        },
        {
         "id": "bpa_002",
@@ -5909,12 +5909,12 @@
         "nom": "Chloé"
        },
        {
-        "id": "bpa_003",
-        "nom": "Bruno"
-       },
-       {
         "id": "bpa_005",
         "nom": "Dany"
+       },
+       {
+        "id": "bpa_003",
+        "nom": "Bruno"
        },
        {
         "id": "bpa_002",
@@ -6207,6 +6207,7 @@
     "id": "obj_040",
     "nom": "Fonds de sécurité",
     "echeance": "2027-12-31",
+    "gabarit": null,
     "viseeCents": 61539,
     "placeCents": 0,
     "manqueCents": 61539,
@@ -6912,8 +6913,8 @@
     "type": "recette",
     "date": "2026-11-01",
     "heure": null,
-    "libelle": "Salaire de Alice",
-    "montantCents": 300000,
+    "libelle": "Salaire de Bruno",
+    "montantCents": 200000,
     "etat": "regle",
     "cibleId": "op_033",
     "projetId": null,
@@ -6931,8 +6932,8 @@
     "type": "recette",
     "date": "2026-11-01",
     "heure": null,
-    "libelle": "Salaire de Bruno",
-    "montantCents": 200000,
+    "libelle": "Salaire de Alice",
+    "montantCents": 300000,
     "etat": "regle",
     "cibleId": "op_034",
     "projetId": null,
@@ -7194,24 +7195,6 @@
      "pocheResteCents": 4000
     },
     {
-     "id": "2026-11|bpa_003",
-     "cycle": "2026-11",
-     "membreId": "bpa_003",
-     "attenduCents": 50000,
-     "attenduRegleCents": 14000,
-     "verseCents": 10000,
-     "payeCents": 35000,
-     "rembourseCents": 0,
-     "apporteCents": 45000,
-     "ecartCents": -5000,
-     "soldeCents": 31000,
-     "cumulCents": 31000,
-     "revenusCents": 200000,
-     "pocheCents": 0,
-     "pocheDepenseCents": 0,
-     "pocheResteCents": 0
-    },
-    {
      "id": "2026-11|bpa_005",
      "cycle": "2026-11",
      "membreId": "bpa_005",
@@ -7225,6 +7208,24 @@
      "soldeCents": 0,
      "cumulCents": 0,
      "revenusCents": 0,
+     "pocheCents": 0,
+     "pocheDepenseCents": 0,
+     "pocheResteCents": 0
+    },
+    {
+     "id": "2026-11|bpa_003",
+     "cycle": "2026-11",
+     "membreId": "bpa_003",
+     "attenduCents": 50000,
+     "attenduRegleCents": 14000,
+     "verseCents": 10000,
+     "payeCents": 35000,
+     "rembourseCents": 0,
+     "apporteCents": 45000,
+     "ecartCents": -5000,
+     "soldeCents": 31000,
+     "cumulCents": 31000,
+     "revenusCents": 200000,
      "pocheCents": 0,
      "pocheDepenseCents": 0,
      "pocheResteCents": 0
@@ -7375,24 +7376,6 @@
      "pocheResteCents": 4000
     },
     {
-     "id": "2026-11|bpa_003",
-     "cycle": "2026-11",
-     "membreId": "bpa_003",
-     "attenduCents": 53600,
-     "attenduRegleCents": 14000,
-     "verseCents": 10000,
-     "payeCents": 35000,
-     "rembourseCents": 0,
-     "apporteCents": 45000,
-     "ecartCents": -8600,
-     "soldeCents": 31000,
-     "cumulCents": 31000,
-     "revenusCents": 200000,
-     "pocheCents": 0,
-     "pocheDepenseCents": 0,
-     "pocheResteCents": 0
-    },
-    {
      "id": "2026-11|bpa_005",
      "cycle": "2026-11",
      "membreId": "bpa_005",
@@ -7406,6 +7389,24 @@
      "soldeCents": 0,
      "cumulCents": 0,
      "revenusCents": 0,
+     "pocheCents": 0,
+     "pocheDepenseCents": 0,
+     "pocheResteCents": 0
+    },
+    {
+     "id": "2026-11|bpa_003",
+     "cycle": "2026-11",
+     "membreId": "bpa_003",
+     "attenduCents": 53600,
+     "attenduRegleCents": 14000,
+     "verseCents": 10000,
+     "payeCents": 35000,
+     "rembourseCents": 0,
+     "apporteCents": 45000,
+     "ecartCents": -8600,
+     "soldeCents": 31000,
+     "cumulCents": 31000,
+     "revenusCents": 200000,
      "pocheCents": 0,
      "pocheDepenseCents": 0,
      "pocheResteCents": 0
