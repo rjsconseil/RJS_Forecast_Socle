@@ -93,7 +93,7 @@ export class GestesMouvements {
   }
 
   /** La fiche de confirmation d'un règlement : cycle, poste, projet et lot, patrimoine et solde de chacun, avant et après. */
-  regler(m: Mouvement, jour: string): void {
+  regler(m: Pick<Mouvement, 'id' | 'nature' | 'libelle' | 'revision' | 'montantCents' | 'prive' | 'payeurId'>, jour: string): void {
     this.gestes.ouvrir({
       cle: 'regler', titre: m.nature === 'recette' ? 'libelle.famille.geste.confirmer-la-reception' : 'libelle.famille.geste.confirmer-le-reglement', sujet: m.libelle,
       demande: 'CHUB.FAMILLE.MOUVEMENTS.REGLER', fixe: { id: m.id }, revision: m.revision ?? undefined, complet: true, valider: 'libelle.famille.action.confirmer', message: 'libelle.famille.message.regle',

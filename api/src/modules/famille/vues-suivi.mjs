@@ -9,7 +9,8 @@ const RECAPITULATIF = ['partageCycles', 'partagePostes', 'partageMembres', 'part
 
 /** Dans un même jour : la fin du cycle, les étapes des projets, l'argent, les objectifs, puis les votes. */
 const ORDRE_DU_JOUR = Object.freeze({ fin_cycle: 0, objectif: 3, vote: 4 });
-const ordreDansLeJour = (e) => ORDRE_DU_JOUR[e.type] ?? (LISTES_ETATS.partageNature.includes(e.type) ? 2 : 1);
+const estUnFlux = (e) => LISTES_ETATS.partageNature.includes(e.type);
+const ordreDansLeJour = (e) => ORDRE_DU_JOUR[e.type] ?? (estUnFlux(e) ? 2 : 1);
 
 /** Le détail des comptes se lit avec le budget complet. */
 export function exigerDetail(vue) {
@@ -67,6 +68,17 @@ export function createVuesSuivi(socle, { acces, vues, projets, epargne }) {
 
   // ---------- calendrier ----------
 
+  /** Ce qu'on peut faire d'un événement depuis le calendrier : s'il est déjà fait, qui paie, et la version de l'objet qu'un geste modifierait. */
+  function suiteDe(etat, e) {
+    if (estUnFlux(e)) {
+      const { mouvementId, payeurId } = acces.ligne(etat, 'partageEcheances', e.cibleId);
+      return { fait: e.etat === 'regle', payeurId, revision: mouvementId ? acces.mouvement(etat, mouvementId).revision : null };
+    }
+    if (e.type === 'vote') return { fait: !estDansGroupe('FB_sujets', 'statut', e.etat, 'ouvert'), payeurId: null, revision: om.get(etat, 'sujet', e.cibleId).revision };
+    if (LISTES_ETATS.familleTypeJalon.includes(e.type)) return { fait: estDansGroupe('FB_jalons', 'statut', e.etat, 'fait'), payeurId: null, revision: om.get(etat, 'jalon', e.cibleId).revision };
+    return { fait: e.etat === 'clos', payeurId: null, revision: null };
+  }
+
   function calendrier(ctx, query) {
     const vue = vues.ouvrir(ctx);
     const debut = date('debut', query.get('debut'), { required: true });
@@ -75,7 +87,10 @@ export function createVuesSuivi(socle, { acces, vues, projets, epargne }) {
     const evenements = acces.lignes(vue.etat, 'familleCalendrier').filter((e) => debut <= e.date && e.date <= fin && visible(e)).sort((a, b) => a.date.localeCompare(b.date) || ordreDansLeJour(a) - ordreDansLeJour(b) || a.id.localeCompare(b.id));
     // Un total recouvre la période lue dès qu'un de ses jours s'y trouve ; il se lit avec le budget complet.
     const periodes = vue.tout ? acces.lignes(vue.etat, 'famillePeriodes').filter((p) => p.debut <= fin && debut <= p.fin).sort(parDate('debut')) : [];
-    return { debut, fin, aujourdhui: today(), periodes, evenements: evenements.map((e) => ({ ...e, montantCents: e.type === 'fin_cycle' && !vue.tout ? null : e.montantCents, membre: nomDe(vue.etat, e.membreId), projet: e.projetId ? om.get(vue.etat, 'projet', e.projetId).titre : null })) };
+    return { debut, fin, aujourdhui: today(), periodes, evenements: evenements.map((e) => {
+      const projet = e.projetId ? om.get(vue.etat, 'projet', e.projetId) : null;
+      return { ...e, ...suiteDe(vue.etat, e), montantCents: e.type === 'fin_cycle' && !vue.tout ? null : e.montantCents, membre: nomDe(vue.etat, e.membreId), projet: projet?.titre ?? null, gabarit: projet?.gabarit ?? null };
+    }) };
   }
 
   return { recapitulatif, calendrier };

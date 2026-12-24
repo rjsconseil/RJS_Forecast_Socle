@@ -19,6 +19,18 @@ const CLES = {
     fin_cycle: 'libelle.famille.evenement.fin-de-cycle', tache: 'libelle.famille.evenement.tache', jalon: 'libelle.famille.evenement.jalon', activite: 'libelle.famille.evenement.activite',
     vote: 'libelle.famille.evenement.vote', objectif: 'libelle.commun.objectif',
   },
+  /** Les quatre familles d'événements du calendrier. */
+  genre: { argent: 'libelle.famille.genre.argent', faire: 'libelle.famille.cockpit.tache', votes: 'libelle.famille.genre.votes', reperes: 'libelle.famille.genre.reperes' },
+  /** Ce que veut dire une façon de partager les charges, et ce que chaque rôle peut faire. */
+  partage: {
+    parts_egales: 'libelle.famille.partage.parts-egales', prorata: 'libelle.famille.partage.prorata',
+    montant_fixe: 'libelle.famille.partage.montant-fixe', pourcentages: 'libelle.famille.partage.pourcentages', personnel: 'libelle.famille.partage.personnel',
+  },
+  role: {
+    parent_pilote: 'libelle.famille.role.parent-pilote', co_pilote: 'libelle.famille.role.co-pilote',
+    membre_contributeur: 'libelle.famille.role.membre-contributeur', observateur: 'libelle.famille.role.observateur',
+  },
+  vue: { synthese: 'libelle.famille.vue.synthese', complete: 'libelle.famille.vue.complete' },
   bloc: {
     revenus: 'libelle.budget.parametres.revenus', depenses: 'libelle.famille.bloc.depenses', solde: 'libelle.famille.bloc.solde', projets_cycle: 'libelle.famille.bloc.projets-du-cycle', poste: 'libelle.famille.bloc.poste',
     membre: 'libelle.famille.bloc.membre', equilibre: 'libelle.famille.bloc.equilibre', projet: 'libelle.commun.projet', patrimoine: 'libelle.bpm.posting-impact.axe-patrimoine',

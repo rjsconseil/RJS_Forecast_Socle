@@ -13,6 +13,9 @@ $teintes: 'azur', 'corail', 'menthe', 'soleil', 'rose', 'sapin', 'violet', 'ceri
   --fam-sapin: #008a17;
   --fam-violet: #6a4ce2;
   --fam-cerise: #ec4647;
+  // Le bleu d'information, que seuls les écrans de BPM définissent.
+  --status-info: #2463a4;
+  --status-info-surface: #edf4fc;
 }
 #{$app}.editorial-style #main famille-cadre[data-interface-frame] {
   --fam-azur: #338ced;
@@ -23,6 +26,8 @@ $teintes: 'azur', 'corail', 'menthe', 'soleil', 'rose', 'sapin', 'violet', 'ceri
   --fam-sapin: #0aac23;
   --fam-violet: #9887ef;
   --fam-cerise: #eb6263;
+  --status-info: #a8ceff;
+  --status-info-surface: #1c304b;
 }
 
 #{$main} famille-cadre[data-interface-frame] {
@@ -73,7 +78,7 @@ $teintes: 'azur', 'corail', 'menthe', 'soleil', 'rose', 'sapin', 'violet', 'ceri
   .fam-reponses-tuiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr)); gap: 8px; label { align-items: flex-start; padding: 10px 12px; } }
   // Une fenêtre pas à pas : où on en est, ce qui est déjà rempli.
   .fam-pas {
-    grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px 8px;
+    grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px 8px; margin: 0; padding: 0; list-style: none;
     button { display: inline-flex; align-items: center; gap: 7px; min-height: 34px; padding: 4px 12px 4px 5px; border: 1px solid var(--bpm-line); border-radius: 17px; background: var(--bpm-surface); color: var(--bpm-muted); font: 600 12.5px/1.3 var(--font-sans); cursor: pointer; &:disabled { cursor: default; } }
     i { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--bpm-soft); font: 700 12px/1 var(--font-sans); }
     [aria-current] { border-color: var(--astra-iris); color: var(--astra-link); i { background: var(--astra-iris); color: var(--white); } }
@@ -111,6 +116,7 @@ $teintes: 'azur', 'corail', 'menthe', 'soleil', 'rose', 'sapin', 'violet', 'ceri
 
   // ---------- sections ----------
   .fam-section { display: block; }
+  .fam-page .fam-section > .astra-card-head { align-items: center; }
   .fam-section.is-repliee > .astra-card-head { margin-bottom: 0; }
   .fam-section > .astra-card-head > [actions] { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
   .fam-section-bascule {

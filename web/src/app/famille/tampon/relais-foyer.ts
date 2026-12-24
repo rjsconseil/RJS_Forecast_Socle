@@ -1,47 +1,22 @@
-import { computed, inject } from '@angular/core';
+import { inject } from '@angular/core';
 import { BpmPageContext } from '../../platform/page-context';
-import { lienVers, type LienFamille } from '../famille-parcours';
-import { avancer, jourLocal, joursDe, periodeDe, titreDe, type VueDuCalendrier } from './famille-jours';
-import type { Evenement } from './famille-modeles';
+import type { CompteMembre, Equilibre, LectureMembres, Membre } from './famille-modeles';
 import { relaisLecture, renseignes } from './famille-relais';
+
+/** Un membre et ses comptes du cycle : ce qu'il doit, ce qu'on lui doit. */
+export interface MembreVue { membre: Membre; compte: CompteMembre | null; doit: Equilibre[]; attend: Equilibre[] }
+const membreVu = (membre: Membre, { comptes, equilibre }: LectureMembres): MembreVue => ({
+  membre, compte: comptes.find((c) => c.membreId === membre.id) ?? null, doit: equilibre.filter((e) => e.deId === membre.id), attend: equilibre.filter((e) => e.versId === membre.id),
+});
+/** Un parent voit toujours tout le budget ; les autres, selon ce qui a été choisi pour eux. */
+export const voitToutLeBudget = (m: Membre): boolean => ['parent_pilote', 'co_pilote'].includes(m.role) || m.vueBudget === 'complete';
 
 export function relaisMembres() {
   const cycle = inject(BpmPageContext).q('cycle');
-  return relaisLecture('CHUB.FAMILLE.MEMBRES.LIRE', () => renseignes({ cycle: cycle() }), (brut) => ({
-    ...brut, contributeurs: brut.membres.filter((m) => m.contribue && m.statut === 'actif'),
-    partis: brut.membres.filter((m) => m.statut === 'retire'), presents: brut.membres.filter((m) => m.statut !== 'retire'),
-  }));
-}
-
-export type EvenementVue = Evenement & LienFamille;
-export interface JourDuCalendrier { jour: string; horsMois: boolean; aujourdhui: boolean; evenements: EvenementVue[] }
-export interface MoisDuCalendrier { mois: string; evenements: EvenementVue[] }
-
-/** Un événement mène à l'objet qu'il annonce. */
-const cibleDe = (e: Evenement): LienFamille => {
-  const type = { fin_cycle: 'cycle', tache: 'jalon', jalon: 'jalon', activite: 'jalon', vote: 'sujet', objectif: 'objectif' }[e.type] ?? 'mouvement';
-  return lienVers(type, e.cibleId, e.projetId);
-};
-
-/** Le calendrier : la vue et le jour vivent dans l'adresse, le serveur rend les événements de la période. */
-export function relaisCalendrier() {
-  const ctx = inject(BpmPageContext);
-  const lue = ctx.q('vue'), jourLu = ctx.q('jour');
-  const vue = computed<VueDuCalendrier>(() => (lue() === 'semaine' || lue() === 'annee' ? lue() as VueDuCalendrier : 'mois'));
-  const jour = computed(() => jourLu() || jourLocal());
-  const relais = relaisLecture('CHUB.FAMILLE.CALENDRIER.LIRE', () => ({ ...periodeDe(vue(), jour()) }), (brut) => {
-    const evenements = brut.evenements.map((e): EvenementVue => ({ ...e, ...cibleDe(e) }));
-    const mois = [...new Set(evenements.map((e) => e.date.slice(0, 7)))];
+  return relaisLecture('CHUB.FAMILLE.MEMBRES.LIRE', () => renseignes({ cycle: cycle() }), (brut) => {
+    const presents = brut.membres.filter((m) => m.statut !== 'retire');
     return {
-      evenements,
-      jours: joursDe(brut).map((j): JourDuCalendrier => ({ jour: j, horsMois: !j.startsWith(jour().slice(0, 7)), aujourdhui: j === brut.aujourdhui, evenements: evenements.filter((e) => e.date === j) })),
-      mois: mois.map((m): MoisDuCalendrier => ({ mois: m, evenements: evenements.filter((e) => e.date.startsWith(m)) })),
+      ...brut, contributeurs: brut.membres.filter((m) => m.contribue && m.statut === 'actif'), presents: presents.map((m) => membreVu(m, brut)), partis: brut.membres.filter((m) => m.statut === 'retire'),
     };
   });
-  return {
-    vue, relais, titre: computed(() => titreDe(vue(), jour())),
-    choisir: (v: VueDuCalendrier) => ctx.setQuery({ vue: v === 'mois' ? null : v }),
-    avancer: (sens: number) => ctx.setQuery({ jour: avancer(vue(), jour(), sens) }),
-    revenir: () => ctx.setQuery({ jour: null }),
-  };
 }
