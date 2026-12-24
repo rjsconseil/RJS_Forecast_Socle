@@ -26,10 +26,10 @@ const PAGES: [string, string, string[]][] = [
   ['/famille/projets', 'PROJETS.LISTER', ['Voyage au Japon en famille', 'Disponible à répartir', '2 votes ouverts']],
   ['/famille/taches', 'JALONS.LISTER', ['Tâches par statut', 'À faire', 'En cours', 'Fait', 'Voyage au Japon en famille', 'Déplacer vers']],
   ['/famille/votes', 'SUJETS.LISTER', ['2 questions attendent ton avis.', 'Quel hôtel à Kyoto ?', '1 sur 4 votes']],
-  [projet, 'PROJETS.LIRE', ['Tâches du projet', 'Disponible à répartir', 'Engagé, à payer', 'Déplacer vers', 'Quel hôtel à Kyoto ?']],
-  [projet + '?onglet=finances', 'PROJETS.LIRE', ['D’où vient l’argent', 'Hébergement Kyoto', 'Le ryokan plutôt que la gare', 'Accorder']],
+  [projet, 'PROJETS.LIRE', ['Tâches du projet', '0 sur 3 tâches faites', '0,00 € réglés sur 6 000,00 €', '800,00 € à répartir', 'Déplacer vers', 'Quel hôtel à Kyoto ?']],
+  [projet + '?onglet=finances', 'PROJETS.LIRE', ['Disponible à répartir', 'Engagé, à payer', 'D’où vient l’argent', 'Hébergement Kyoto', 'Le ryokan plutôt que la gare', 'Accorder']],
   [projet + '?onglet=votes', 'PROJETS.LIRE', ['Ryokan de Gion', 'Bain chaud', 'On dormirait sur des futons !', 'Veto motivé', '1 sur 4 votes', 'Avril, pour les cerisiers', 'Note de 1 à 5']],
-  [projet + '?onglet=programme', 'PROJETS.LIRE', ['Mardi 1 décembre 2026', 'Temple d’or', 'Sans date', 'choisi par vote']],
+  [projet + '?onglet=programme', 'PROJETS.LIRE', ['Programme jour par jour', 'Pendant le projet', 'Mardi 1 décembre 2026', 'Temple d’or', 'Sans date', 'choisi par vote']],
   ['/famille/cloture', 'CLOTURE', ['Traiter les points ouverts', 'Relire les plafonds dépassés', 'Verser le résultat', 'Encore 2 points à traiter']],
   [`/famille/bilans?a=${photoA.id}&b=${photoB.id}`, 'PHOTOS.COMPARER', ['1 sur 2 cycles clôturés', 'Total de l’année', 'Octobre 2026', 'Début novembre']],
   ['/famille/patrimoine', 'PATRIMOINE', ['Épargne libre', '6 000,00 €', 'Livret de la famille', 'Résultat d’un cycle clos']],
@@ -117,7 +117,7 @@ describe('Budget Famille · écrans', () => {
     etat.dispatchEvent(new Event('change', { bubbles: true }));
     await vi.waitFor(async () => { await ecran.poser(); expect(ecran.porte.lire).toHaveBeenCalledWith('CHUB.FAMILLE.MOUVEMENTS.LISTER', { etat: 'retard' }); });
     await ecran.aller(projet);
-    await ecran.cliquer('Programme jour par jour');
+    await ecran.cliquer('Programme', ecran.page().querySelector('[role="tablist"]')!);
     expect(ecran.page().querySelector('famille-projet-programme')).toBeTruthy();
     await ecran.aller('/famille/calendrier?jour=2026-11-20');
     await ecran.cliquer('Période suivante');
