@@ -57,3 +57,17 @@ Subquery Scan on m (actual time=13.124..20.341 rows=721)
 ```
 
 Les mouvements sont lus une seule fois, puis rangés sur chaque axe : le coût suit le nombre de mouvements, pas le nombre d'axes.
+
+## Les trois lots réunis : même scénario, avant et après
+
+Un même scénario de foyer joué par six personnes sur `main` (6d4015c1) puis sur la branche réunie, avec les mêmes
+identifiants : 6 294 réponses, dont 2 136 refus attendus, aucune erreur du serveur.
+
+| Écart sur une valeur qui existait | Réponses | Cause voulue |
+| --- | ---: | --- |
+| Libellé « Neutre » d'un vote | 245 | S'appelle maintenant « Sans avis » |
+| Liste des sortes de photos | 245 | Une sorte de plus : « Conseil de famille » |
+| Mouvements filtrés par membre | 11 | Les revenus reçus par ce membre en font maintenant partie |
+| Comparaison de deux photos | 1 | Des lignes d'épargne et d'objectifs en plus ; les autres sont identiques |
+
+Tout le reste est un ajout de champ. Aucun montant existant ne change.
