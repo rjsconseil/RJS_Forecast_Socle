@@ -1,0 +1,74 @@
+// Budget Famille · relire : l'année, un cycle, l'album de photos et la comparaison de deux d'entre elles.
+@use '../../presentation/styles/tokens' as *;
+
+#{$main} famille-cadre[data-interface-frame] {
+  famille-bilan-cycle.fam-pile { gap: 16px; }
+  // ---------- bilans : les cycles à gauche, le choisi à droite ----------
+  .fam-bilans { display: grid; grid-template-columns: 230px minmax(0, 1fr); align-items: start; gap: 16px; }
+  .fam-retour { display: none; }
+  .fam-bilan-liste {
+    padding: 14px 10px;
+    h2 { margin: 4px 10px 8px; font-size: 15px; }
+    ul + h2 { margin-top: 16px; }
+    button {
+      display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1px 8px; width: 100%; padding: 9px 10px; border: 0; border-radius: 10px; background: none; color: var(--bpm-text); font: 400 14px/1.4 var(--font-sans); text-align: left; cursor: pointer;
+      &:hover { background: var(--bpm-soft); }
+      &[aria-current] { background: var(--astra-wash); box-shadow: inset 3px 0 0 var(--astra-iris); }
+    }
+    b { font-weight: 640; }
+    strong { font-variant-numeric: tabular-nums; }
+    small { color: var(--bpm-muted); font-size: 12px; }
+    .fam-bilan-mot { display: inline-flex; align-items: center; gap: 4px; }
+  }
+  .fam-bilan-cycle {
+    > header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; > div:first-child { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; } }
+    h2 { margin: 0; font-size: 22px; letter-spacing: -.02em; }
+  }
+  .fam-forts { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; li { display: inline-flex; align-items: center; gap: 7px; padding: 5px 12px; border-radius: 16px; background: var(--status-success-surface); font-size: 13px; font-weight: 600; } }
+  .fam-page .fam-compte-rendu { margin: 18px 0 0; h3 { margin: 0; font-size: 14.5px; } .fam-mot { margin-top: 8px; } figcaption { display: flex; align-items: center; gap: 8px; margin-top: 8px; color: var(--bpm-muted); font-size: 13px; } }
+  .fam-natures-bilan {
+    margin-top: 8px;
+    li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto 46px; align-items: center; gap: 12px; padding: 8px 0; border-top: 1px solid var(--bpm-line); &:first-child { border-top: 0; } }
+    i { display: block; width: 12px; height: 12px; border-radius: 4px; background: var(--part); }
+    b { font-size: 14px; }
+    small { color: var(--bpm-muted); font-size: 12.5px; }
+    div small { display: block; }
+    > li > small { text-align: right; }
+  }
+  .fam-ensemble small { overflow-wrap: anywhere; }
+
+  // ---------- l'album : en toucher deux les compare ----------
+  .fam-album {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(min(270px, 100%), 1fr)); gap: 12px; margin-top: 12px;
+    button {
+      display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; align-content: start; gap: 8px 10px; width: 100%; height: 100%; padding: 12px 14px; border: 1px solid var(--bpm-line); border-radius: 12px; background: var(--bpm-surface); color: var(--bpm-text); font: 400 13.5px/1.45 var(--font-sans); text-align: left; cursor: pointer;
+      &:hover { border-color: var(--astra-iris); }
+      &[aria-pressed='true'] { border-color: var(--astra-iris); background: var(--astra-wash); box-shadow: inset 0 0 0 1px var(--astra-iris); }
+    }
+    b { display: block; font-size: 14px; overflow-wrap: anywhere; }
+    small { color: var(--bpm-muted); font-size: 12px; }
+    q { grid-column: 1 / -1; quotes: '«\a0' '\a0»'; display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
+    .fam-visage { grid-column: 1 / -1; margin-top: auto; color: var(--bpm-muted); font-size: 12.5px; }
+  }
+  .fam-comparaison { display: grid; gap: 14px; }
+  .fam-comparaison-tete {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px;
+    > div { padding: 12px 14px; border-radius: 12px; background: var(--astra-wash); overflow-wrap: anywhere; }
+    b { font-size: 15px; } small { display: block; color: var(--bpm-muted); font-size: 12.5px; } p { margin: 6px 0 0; font-size: 13px; line-height: 1.45; }
+  }
+  .fam-ecarts {
+    summary { display: flex; align-items: center; gap: 8px; padding: 4px 0; font-size: 15px; font-weight: 640; cursor: pointer; &::before { content: ''; width: 9px; height: 9px; border-radius: 50%; background: var(--sens, var(--bpm-muted)); } }
+    &[data-ton='succes'] { --sens: var(--status-success); }
+    &[data-ton='danger'] { --sens: var(--status-danger); }
+    th small { display: block; color: var(--bpm-muted); font-weight: 400; }
+  }
+
+  @media (max-width: 760px) {
+    .fam-bilans { grid-template-columns: minmax(0, 1fr); &:not(.is-detail) > .fam-bilans-detail { display: none; } &.is-detail > famille-bilan-liste { display: none; } }
+    .fam-page .fam-retour { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; }
+    .fam-bilan-liste button { min-height: 52px; }
+    famille-bilan-annee:has(+ .is-detail) { display: none; }
+    // Une ligne comparée : son nom, puis avant, après et l'écart.
+    .fam-comparaison table { min-width: 0; thead { display: none; } tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--bpm-line); } th { grid-column: 1 / -1; padding-bottom: 0; } :is(th, td) { border: 0; } td { padding-inline: 4px; } }
+  }
+}

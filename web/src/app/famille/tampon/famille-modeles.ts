@@ -192,7 +192,7 @@ export interface CycleAClore { cle: string; debut: Jour; fin: Jour; soldeRealise
 export interface VisePlace { viseeCents: Centimes; placeCents: Centimes; manqueCents: Centimes; tenu: boolean }
 export interface EpargneVisee extends VisePlace { miseDeCoteCents: Centimes }
 export interface EffortDuCycle extends VisePlace { id: string; cycle: string; objectifId: string | null }
-export interface ObjectifDuCycle extends VisePlace, Nomme { echeance: Jour | null }
+export interface ObjectifDuCycle extends VisePlace, Nomme { echeance: Jour | null; gabarit: string | null }
 
 export interface Photo {
   id: string; type: string; titre: string; jour: Jour; cycleCle: string; cycleDebut: Jour; cycleFin: Jour; resultatCents: Centimes; note: string | null; auteurId: string | null; auteur: string | null; creeLe: string;
