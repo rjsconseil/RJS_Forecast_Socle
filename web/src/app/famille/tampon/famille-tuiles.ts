@@ -3,7 +3,7 @@ import type { Params } from '@angular/router';
 import { cents, percentText } from '../../core/format';
 import { texteDuSite } from '../../core/textes';
 import type { MetricTile } from '../../shared/metric-tiles.component';
-import type { ChiffresProjet, Cycle, Patrimoine, SyntheseProjets, TotalPlafonds } from './famille-modeles';
+import type { ArgentDePoche, ChiffresProjet, Cycle, Patrimoine, Regroupement, SyntheseProjets, TotalPlafonds } from './famille-modeles';
 
 const t = texteDuSite;
 
@@ -74,5 +74,23 @@ export function reperesDuFoyer({ patrimoine: p, plafonds: l }: { patrimoine: Pat
       titre: 'libelle.famille.accueil.reste-dans-les-limites', aide: 'libelle.famille.aide.reste-dans-les-limites', montantCents: l.resteCents, ton: null,
       detail: l.depasses ? t('libelle.famille.accueil.limites-depassees', { nombre: l.depasses }) : undefined,
     }] : []),
+  ];
+}
+
+/** Le registre d'un cycle : ce qui est arrivé, ce qui est parti, ce qu'il en reste ; dessous, ce qui doit encore bouger. */
+export function tuilesDesMouvements(c: Cycle, b: Regroupement): MetricTile[] {
+  return [
+    { id: 'recu', symbol: 'income', label: t('libelle.quotidien.indicateurs.recu'), value: cents(b.revenusRecusCents), tone: 'success', note: b.aRecevoirCents ? t('libelle.famille.tuile.reste-a-recevoir', { montant: b.aRecevoirCents }) : t('libelle.famille.tuile.tout-est-recu') },
+    { id: 'depense', symbol: 'expense', label: t('libelle.quotidien.indicateurs.depense'), value: cents(b.depensesRegleesCents), tone: 'danger', note: b.aReglerCents ? t('libelle.famille.tuile.reste-a-payer', { montant: b.aReglerCents }) : t('libelle.famille.tuile.tout-est-paye') },
+    { id: 'resultat', symbol: 'balance', label: t(c.clos ? 'libelle.bpm.bpm-screens.resultat-du-cycle' : 'libelle.famille.chiffre.solde-realise'), value: cents(c.soldeRealiseCents ?? null), tone: (c.soldeRealiseCents ?? 0) < 0 ? 'danger' : 'success', emphasis: true, note: c.clos ? t('libelle.famille.tuile.cycle-clos') : t('libelle.famille.tuile.prevu-en-fin-de-cycle', { montant: b.soldeProjeteCents }) },
+  ];
+}
+
+/** Pour qui ne voit pas le budget : son argent de poche, ce qu'il en a dépensé et ce qu'il lui reste. */
+export function tuilesDeLaPoche(p: ArgentDePoche): MetricTile[] {
+  return [
+    { id: 'poche', symbol: 'income', label: t('libelle.famille.champ.argent-de-poche-active'), value: cents(p.pocheCents), note: t('libelle.famille.tuile.pour-ce-cycle') },
+    { id: 'depense', symbol: 'expense', label: t('libelle.quotidien.indicateurs.depense'), value: cents(p.pocheDepenseCents), note: t('libelle.famille.tuile.avec-ma-poche') },
+    { id: 'reste', symbol: 'balance', label: t('libelle.famille.tuile.il-me-reste'), value: cents(p.pocheResteCents), tone: p.pocheResteCents < 0 ? 'danger' : 'success', emphasis: true },
   ];
 }
