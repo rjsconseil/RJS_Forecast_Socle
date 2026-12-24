@@ -5,9 +5,7 @@ import { texteDuSite } from '../../core/textes';
 import type { CycleAClore, EssaiObjectif, Equilibre, LecturePatrimoine, Objectif, SuiviCycle } from './famille-modeles';
 import { texteDuCode } from './famille-textes';
 
-/** Une phrase du site qui ne laisse jamais « : », « ? » ou « ! » commencer une ligne. */
-export const phrase = (cle: string, valeurs?: Parameters<typeof texteDuSite>[1]): string => texteDuSite(cle, valeurs).replace(/ (?=[:;?!»])/g, '\u00a0');
-const t = phrase;
+const t = texteDuSite;
 
 /** « août 2027 » : le mois où un objectif se remplit. */
 export const moisDuJour = (jour: string): string => dateEnClair(jour, 'moisAnnee');
@@ -22,25 +20,26 @@ export type TonDEtat = 'succes' | 'attente' | 'danger' | 'neutre';
 const TONS: Record<string, TonDEtat> = { en_bonne_voie: 'succes', a_surveiller: 'attente', en_retard: 'danger', atteint: 'succes', abandonne: 'neutre' };
 export const tonDeLObjectif = (etat: string): TonDEtat => TONS[etat] ?? 'neutre';
 
-const RAISONS: Record<string, string> = {
-  rien: 'libelle.famille.objectif.raison.rien',
-  demarre: 'libelle.famille.objectif.raison.demarre',
-  proche: 'libelle.famille.objectif.raison.proche',
-  arret: 'libelle.famille.objectif.raison.arret',
-  avance: 'libelle.famille.objectif.raison.avance',
-  tient: 'libelle.famille.objectif.raison.tient',
-  court: 'libelle.famille.objectif.raison.court',
-  trop_court: 'libelle.famille.objectif.raison.trop-court',
-  date_passee: 'libelle.famille.objectif.raison.date-passee',
-  reuni: 'libelle.famille.objectif.raison.reuni',
-  atteint: 'libelle.famille.objectif.raison.atteint',
-  abandonne: 'libelle.famille.objectif.raison.abandonne',
+type ValeursDeRaison = Record<'rythme' | 'manque' | 'reste' | 'retard' | 'dernier' | 'mois', string | number | null>;
+const RAISONS: Record<string, (v: ValeursDeRaison) => string> = {
+  rien: () => t('libelle.famille.objectif.raison.rien'),
+  demarre: () => t('libelle.famille.objectif.raison.demarre'),
+  proche: (v) => t('libelle.famille.objectif.raison.proche', { reste: v.reste }),
+  arret: (v) => t('libelle.famille.objectif.raison.arret', { dernier: v.dernier }),
+  avance: (v) => t('libelle.famille.objectif.raison.avance', { rythme: v.rythme }),
+  tient: (v) => t('libelle.famille.objectif.raison.tient', { mois: v.mois }),
+  court: (v) => t('libelle.famille.objectif.raison.court', { manque: v.manque }),
+  trop_court: (v) => t('libelle.famille.objectif.raison.trop-court', { retard: v.retard }),
+  date_passee: (v) => t('libelle.famille.objectif.raison.date-passee', { reste: v.reste }),
+  reuni: () => t('libelle.famille.objectif.raison.reuni'),
+  atteint: () => t('libelle.famille.objectif.raison.atteint'),
+  abandonne: () => t('libelle.famille.objectif.raison.abandonne'),
 };
 /** Pourquoi un objectif est dans cet état, en une phrase. */
 export function raisonDeLObjectif({ suivi, chiffres }: Pick<Objectif, 'suivi' | 'chiffres'>): string {
-  const cle = RAISONS[suivi.raison];
-  return cle
-    ? t(cle, { rythme: suivi.rythmeCents, manque: suivi.manqueCents, reste: chiffres.resteCents, retard: suivi.moisDeRetard, dernier: suivi.dernierLe, mois: suivi.atteintLe ? moisDuJour(suivi.atteintLe) : '' })
+  const dire = RAISONS[suivi.raison];
+  return dire
+    ? dire({ rythme: suivi.rythmeCents, manque: suivi.manqueCents, reste: chiffres.resteCents, retard: suivi.moisDeRetard, dernier: suivi.dernierLe, mois: suivi.atteintLe ? moisDuJour(suivi.atteintLe) : '' })
     : '';
 }
 
@@ -48,10 +47,10 @@ export function raisonDeLObjectif({ suivi, chiffres }: Pick<Objectif, 'suivi' | 
 export const sansRythme = (o: Pick<Objectif, 'suivi'>): boolean => !o.suivi.rythmeCents;
 /** « Avec 50 € de plus par cycle, il est atteint en mai 2027 : 3 mois plus tôt. » */
 export function effetDeLEssai(o: Pick<Objectif, 'suivi'>, e: EssaiObjectif): string {
-  const valeurs = { plus: e.plusCents, rythme: e.parCycleCents, mois: moisDuJour(e.atteintLe), nombre: e.moisGagnes };
-  if (sansRythme(o)) return t(e.tenu ? 'libelle.famille.objectif.essai.depart-tenu' : 'libelle.famille.objectif.essai.depart', valeurs);
-  if (e.tenu && o.suivi.etat !== 'en_bonne_voie') return t('libelle.famille.objectif.essai.tenu', valeurs);
-  return t(e.moisGagnes ? 'libelle.famille.objectif.essai.gagne' : 'libelle.famille.objectif.essai.sans-gain', valeurs);
+  const mois = moisDuJour(e.atteintLe);
+  if (sansRythme(o)) return t(e.tenu ? 'libelle.famille.objectif.essai.depart-tenu' : 'libelle.famille.objectif.essai.depart', { rythme: e.parCycleCents, mois });
+  if (e.tenu && o.suivi.etat !== 'en_bonne_voie') return t('libelle.famille.objectif.essai.tenu', { plus: e.plusCents, mois });
+  return t(e.moisGagnes ? 'libelle.famille.objectif.essai.gagne' : 'libelle.famille.objectif.essai.sans-gain', { plus: e.plusCents, mois, nombre: e.moisGagnes });
 }
 /** Les essais à proposer : aucun quand quelques euros de plus ne changent rien au mois où l'objectif se remplit. */
 export function essaisUtiles(o: Pick<Objectif, 'essais'>): EssaiObjectif[] { return o.essais.some((e) => e.moisGagnes !== 0) ? o.essais : []; }

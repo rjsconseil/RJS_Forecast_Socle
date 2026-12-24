@@ -1,7 +1,8 @@
 // Les bilans, dits en mots : le nom d'une photo, ce qu'un cycle a de remarquable, et deux photos rangées par sens.
 // Les écarts, leur sens et le meilleur cycle viennent de la base.
+import { texteDuSite } from '../../core/textes';
 import type { LigneComparee, NatureDuCycle, Photo, BilanCycle } from './famille-modeles';
-import { nomDeLaNature, phrase } from './epargne-mots';
+import { nomDeLaNature } from './epargne-mots';
 import { moisDuCycle } from './famille-jours';
 import { texteDuCode } from './famille-textes';
 import { type PartDeRepartition, type TonDeRepartition } from './famille-tuiles';
@@ -10,8 +11,8 @@ import { type PartDeRepartition, type TonDeRepartition } from './famille-tuiles'
 export const nomDeLaPhoto = (p: Photo): string => (p.titre === p.cycleCle ? moisDuCycle(p.cycleCle) : p.titre);
 /** D'où vient une photo : une clôture, un Conseil de famille, ou un jour choisi. */
 export const sorteDePhoto = (p: Photo): string => {
-  if (p.type === 'conseil') return phrase('libelle.famille.page.conseil');
-  return phrase(p.type === 'cloture' ? 'libelle.famille.photo.sorte.cloture' : 'libelle.famille.photo.sorte.jour');
+  if (p.type === 'conseil') return texteDuSite('libelle.famille.page.conseil');
+  return texteDuSite(p.type === 'cloture' ? 'libelle.famille.photo.sorte.cloture' : 'libelle.famille.photo.sorte.jour');
 };
 export const imageDeLaPhoto = (p: Photo): string => ({ conseil: '💬', cloture: '🗓️' })[p.type] ?? '📷';
 
@@ -21,8 +22,8 @@ export const partsDesNatures = (natures: readonly NatureDuCycle[]): PartDeRepart
   natures.map((n) => ({ cle: n.cle, libelle: nomDeLaNature(n.cle), montantCents: n.montantCents, part: n.partDesDepenses, ton: TEINTE_DE_LA_NATURE[n.cle] ?? 't8' }));
 /** « 131 € de moins qu'avant » : l'écart d'une dépense avec le cycle précédent. */
 export function ecartDeDepense(ecartCents: number | null): string {
-  if (!ecartCents) return phrase('libelle.famille.bilan.ecart.pareil');
-  return phrase(ecartCents < 0 ? 'libelle.famille.bilan.ecart.moins' : 'libelle.famille.bilan.ecart.plus', { montant: Math.abs(ecartCents) });
+  if (!ecartCents) return texteDuSite('libelle.famille.bilan.ecart.pareil');
+  return texteDuSite(ecartCents < 0 ? 'libelle.famille.bilan.ecart.moins' : 'libelle.famille.bilan.ecart.plus', { montant: Math.abs(ecartCents) });
 }
 
 export interface PointFort { cle: string; image: string; texte: string }
@@ -30,12 +31,12 @@ export interface PointFort { cle: string; image: string; texte: string }
 export function pointsForts({ suivi: s, visee: v }: BilanCycle): PointFort[] {
   if (!s) return [];
   const forts: (PointFort | false)[] = [
-    s.meilleur && { cle: 'meilleur', image: '🏆', texte: phrase('libelle.famille.bilan.fort.meilleur') },
-    (s.partConservee ?? 0) > 0 && { cle: 'garde', image: '🐷', texte: phrase('libelle.famille.bilan.fort.garde', { part: s.partConservee }) },
-    !!s.ecartDepensesCents && s.ecartDepensesCents < 0 && { cle: 'moins', image: '👏', texte: phrase('libelle.famille.bilan.fort.moins', { montant: Math.abs(s.ecartDepensesCents) }) },
-    !!v?.viseeCents && v.tenu && { cle: 'visee', image: '🎯', texte: phrase('libelle.famille.bilan.fort.visee') },
-    s.taches > 0 && { cle: 'taches', image: '✅', texte: phrase('libelle.famille.bilan.fort.taches', { nombre: s.taches }) },
-    s.votes > 0 && { cle: 'votes', image: '🗳️', texte: phrase('libelle.famille.bilan.fort.votes', { nombre: s.votes }) },
+    s.meilleur && { cle: 'meilleur', image: '🏆', texte: texteDuSite('libelle.famille.bilan.fort.meilleur') },
+    (s.partConservee ?? 0) > 0 && { cle: 'garde', image: '🐷', texte: texteDuSite('libelle.famille.bilan.fort.garde', { part: s.partConservee }) },
+    !!s.ecartDepensesCents && s.ecartDepensesCents < 0 && { cle: 'moins', image: '👏', texte: texteDuSite('libelle.famille.bilan.fort.moins', { montant: Math.abs(s.ecartDepensesCents) }) },
+    !!v?.viseeCents && v.tenu && { cle: 'visee', image: '🎯', texte: texteDuSite('libelle.famille.bilan.fort.visee') },
+    s.taches > 0 && { cle: 'taches', image: '✅', texte: texteDuSite('libelle.famille.bilan.fort.taches', { nombre: s.taches }) },
+    s.votes > 0 && { cle: 'votes', image: '🗳️', texte: texteDuSite('libelle.famille.bilan.fort.votes', { nombre: s.votes }) },
   ];
   return forts.filter((f) => f !== false);
 }

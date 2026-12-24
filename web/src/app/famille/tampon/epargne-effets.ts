@@ -1,13 +1,14 @@
 // Ce que changerait un geste d'épargne, avant de le valider : les mêmes chiffres de la base, avant et après, et la phrase
 // qui les explique. Rien n'est calculé ici.
 import { cents, plageDeDates } from '../../core/format';
-import { moisSeul, phrase, raisonDeLObjectif } from './epargne-mots';
+import { texteDuSite } from '../../core/textes';
+import { moisSeul, raisonDeLObjectif } from './epargne-mots';
 import type { Effets, LigneDeResume, LigneEffet } from './famille-formulaire';
 import type { ApercuEpargne, ApercuObjectif, ApercuPhoto, LectureCloture, Objectif } from './famille-modeles';
 import { texteDuCode } from './famille-textes';
 
-const t = phrase;
-const ligne = (cle: string, avantCents: number | null, apresCents: number | null, valeurs = {}): LigneEffet => ({ libelle: t(cle, valeurs), avantCents, apresCents });
+const t = texteDuSite;
+const ligne = (libelle: string, avantCents: number | null, apresCents: number | null): LigneEffet => ({ libelle, avantCents, apresCents });
 
 /** Bouger l'épargne : le total, la part libre, puis l'objectif et ce qu'il devient. */
 export function effetsDeLEpargne({ refus, avant, apres }: ApercuEpargne, nomDe: (id: string) => string): Effets {
@@ -17,9 +18,9 @@ export function effetsDeLEpargne({ refus, avant, apres }: ApercuEpargne, nomDe: 
   const sert = avant.objectif?.suivi.raison === 'atteint';
   return {
     lignes: [
-      ligne('libelle.famille.patrimoine.stock', avant.patrimoine.stockCents, apres.patrimoine.stockCents), ligne('libelle.famille.patrimoine.libre', avant.patrimoine.libreCents, apres.patrimoine.libreCents),
+      ligne(t('libelle.famille.patrimoine.stock'), avant.patrimoine.stockCents, apres.patrimoine.stockCents), ligne(t('libelle.famille.patrimoine.libre'), avant.patrimoine.libreCents, apres.patrimoine.libreCents),
       ...(objectif && avant.objectif ? [
-        ligne('libelle.famille.epargne.effet.range', avant.objectif.placeCents, objectif.placeCents, { nom }), ...(sert ? [] : [ligne('libelle.famille.objectif.reste', avant.objectif.resteCents, objectif.resteCents)]),
+        ligne(t('libelle.famille.epargne.effet.range', { nom }), avant.objectif.placeCents, objectif.placeCents), ...(sert ? [] : [ligne(t('libelle.famille.objectif.reste'), avant.objectif.resteCents, objectif.resteCents)]),
       ] : []),
     ],
     notes: !objectif || refus ? [] : sert ? [t('libelle.famille.epargne.effet.sert', { nom })] : [
@@ -45,8 +46,8 @@ export function effetsDeLObjectif(a: ApercuObjectif, present: Objectif | null): 
   ].filter(Boolean);
   return {
     lignes: [
-      ...(present ? [ligne('libelle.famille.objectif.effet.a-reunir', present.chiffres.resteCents, a.resteCents)] : []),
-      ligne('libelle.famille.objectif.effet.effort', a.effortPresentCents, a.effortTotalCents),
+      ...(present ? [ligne(t('libelle.famille.objectif.effet.a-reunir'), present.chiffres.resteCents, a.resteCents)] : []),
+      ligne(t('libelle.famille.objectif.effet.effort'), a.effortPresentCents, a.effortTotalCents),
     ],
     notes,
     alertes: [

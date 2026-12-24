@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { PercentPipe } from '../../core/format';
-import { TextePipe } from '../../core/textes';
+import { TextePipe, texteDuSite } from '../../core/textes';
 import { FamilleCodePipe, FamilleFoyer, GestesProjets, partsDeLEnveloppe, type ProjetVue } from '../tampon';
 import { FamilleProgres } from './famille-progres';
 import { FamilleProjetMoment } from './famille-projet-moment';
@@ -23,7 +23,7 @@ const TONS: Record<string, string> = { en_cours: 'succes', preparation: 'attente
         <famille-embleme [gabarit]="p.gabarit" taille="grand" />
         <div>
           <div class="fam-entete-ligne">
-            @if (droits().gerer) { <button type="button" class="fam-etat" [attr.data-ton]="ton()" [attr.aria-label]="'libelle.famille.projet.statut-a-changer' | texte: { statut }" (click)="gestes.statuer(p)">{{ statut }}<span data-astra-icon="suivant" aria-hidden="true"></span></button> }
+            @if (droits().gerer) { <button type="button" class="fam-etat" [attr.data-ton]="ton()" [attr.aria-label]="changer(statut)" (click)="gestes.statuer(p)">{{ statut }}<span data-astra-icon="suivant" aria-hidden="true"></span></button> }
             @else { <span class="fam-etat" [attr.data-ton]="ton()">{{ statut }}</span> }
             <span>{{ p.gabarit | familleCode: 'familleGabarit' }}</span>
             <famille-projet-moment [projet]="p" [court]="false" />
@@ -55,5 +55,6 @@ export class FamilleProjetEntete {
   protected readonly gestes = inject(GestesProjets);
   protected readonly droits = inject(FamilleFoyer).droits;
   protected readonly barre = computed(() => partsDeLEnveloppe(this.vue().projet.chiffres));
+  protected readonly changer = (statut: string): string => texteDuSite('libelle.famille.projet.statut-a-changer', { statut });
   protected readonly ton = computed(() => TONS[this.vue().projet.statut] ?? 'neutre');
 }

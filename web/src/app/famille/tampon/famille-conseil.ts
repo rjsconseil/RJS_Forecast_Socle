@@ -14,35 +14,35 @@ import { FamillePortraits } from './famille-portraits';
 import { relaisLecture } from './famille-relais';
 
 /** `secret` : ce qu'on dit à la personne dont le compte ne montre pas ce nombre. */
-interface Decor { secret?: string; signe: string; partie: string; titre: string; question: string; aucun: string; phrase: string; pistes: readonly string[] }
+interface Decor { secret?: string; signe: string; partie: string; titre: string; question: string; aucun: string; phrase: (nombre: number) => string; pistes: readonly string[] }
 /** Chaque temps : son signe, sa couleur, la question qu'on se pose, ce qu'on y verra (`aucun` quand il n'y a rien), et de quoi lancer la discussion. */
 const DECORS: Readonly<Record<string, Decor>> = {
   mois: {
-    signe: '🌤️', partie: 'quotidien', titre: 'libelle.famille.conseil.mois', question: 'libelle.famille.conseil.mois.question', aucun: '', phrase: '',
+    signe: '🌤️', partie: 'quotidien', titre: 'libelle.famille.conseil.mois', question: 'libelle.famille.conseil.mois.question', aucun: '', phrase: () => '',
     pistes: ['libelle.famille.conseil.mois.piste-1', 'libelle.famille.conseil.mois.piste-2'],
   },
   comptes: {
     signe: '⚖️', partie: 'budget', titre: 'libelle.famille.conseil.comptes', question: 'libelle.famille.conseil.comptes.question',
-    secret: 'libelle.famille.conseil.comptes.secret', aucun: 'libelle.famille.conseil.comptes.aucun', phrase: 'libelle.famille.conseil.comptes.phrase',
+    secret: 'libelle.famille.conseil.comptes.secret', aucun: 'libelle.famille.conseil.comptes.aucun', phrase: (nombre) => texteDuSite('libelle.famille.conseil.comptes.phrase', { nombre }),
     pistes: ['libelle.famille.conseil.comptes.piste-1', 'libelle.famille.conseil.comptes.piste-2'],
   },
   decisions: {
     signe: '🗳️', partie: 'projets', titre: 'libelle.famille.conseil.decisions', question: 'libelle.famille.conseil.decisions.question',
-    aucun: 'libelle.famille.conseil.decisions.aucun', phrase: 'libelle.famille.conseil.decisions.phrase',
+    aucun: 'libelle.famille.conseil.decisions.aucun', phrase: (nombre) => texteDuSite('libelle.famille.conseil.decisions.phrase', { nombre }),
     pistes: ['libelle.famille.conseil.decisions.piste-1', 'libelle.famille.conseil.decisions.piste-2'],
   },
   projets: {
     signe: '🌙', partie: 'projets', titre: 'libelle.famille.accueil.nos-projets', question: 'libelle.famille.conseil.projets.question',
-    aucun: 'libelle.famille.conseil.projets.aucun', phrase: 'libelle.famille.conseil.projets.phrase',
+    aucun: 'libelle.famille.conseil.projets.aucun', phrase: (nombre) => texteDuSite('libelle.famille.conseil.projets.phrase', { nombre }),
     pistes: ['libelle.famille.conseil.projets.piste-1', 'libelle.famille.conseil.projets.piste-2'],
   },
   taches: {
     signe: '🤝', partie: 'projets', titre: 'libelle.famille.accueil.qui-fait-quoi', question: 'libelle.famille.conseil.taches.question',
-    aucun: 'libelle.famille.conseil.taches.aucun', phrase: 'libelle.famille.conseil.taches.phrase',
+    aucun: 'libelle.famille.conseil.taches.aucun', phrase: (nombre) => texteDuSite('libelle.famille.conseil.taches.phrase', { nombre }),
     pistes: ['libelle.famille.conseil.taches.piste-1', 'libelle.famille.conseil.taches.piste-2'],
   },
   trace: {
-    signe: '📝', partie: 'quotidien', titre: 'libelle.famille.conseil.trace', question: 'libelle.famille.conseil.trace.question', aucun: 'libelle.famille.conseil.trace.phrase', phrase: '',
+    signe: '📝', partie: 'quotidien', titre: 'libelle.famille.conseil.trace', question: 'libelle.famille.conseil.trace.question', aucun: 'libelle.famille.conseil.trace.phrase', phrase: () => '',
     pistes: ['libelle.famille.conseil.trace.piste-1', 'libelle.famille.conseil.trace.piste-2'],
   },
 };
@@ -52,7 +52,7 @@ const FIN = 'fin';
 /** Un temps du conseil, prêt à afficher. `qui` : la personne présente qui le présente ; `null` quand aucune ne le peut. */
 export interface TempsVu extends Decor { id: string; rang: number; nombre: number | null; qui: string | null; dit: string }
 
-const dire = (d: Decor, nombre: number | null): string => texteDuSite(nombre ? d.phrase : nombre === null ? d.secret ?? d.aucun : d.aucun, { nombre: nombre ?? 0 });
+const dire = (d: Decor, nombre: number | null): string => (nombre ? d.phrase(nombre) : texteDuSite(nombre === null ? d.secret ?? d.aucun : d.aucun));
 const present = (t: TempsDuConseil, absents: readonly string[]): string | null => [t.membreId, ...t.suppleants].find((id): id is string => id !== null && !absents.includes(id)) ?? null;
 /** Le programme du conseil : chaque temps, ce qu'on y verra et qui le présente parmi les personnes présentes. */
 export const programmeDuConseil = (conseil: Conseil, humeur: keyof typeof HUMEURS, absents: readonly string[] = []): TempsVu[] =>

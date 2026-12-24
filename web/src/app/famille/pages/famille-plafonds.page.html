@@ -52,7 +52,7 @@
         <ul class="fam-sans-plafond">
           @for (p of d.urgences.sans; track p.id) {
             <li>
-              @if (modifiable()) { <button type="button" [attr.aria-label]="'libelle.famille.plafonds.fixer-pour' | texte: { poste: p.nom }" [attr.title]="'libelle.budget.plafond.fixer-un-plafond' | texte" (click)="regler(p)"><ng-container *ngTemplateOutlet="sans; context: { $implicit: p }" /><span data-astra-icon="plus" aria-hidden="true"></span></button> }
+              @if (modifiable()) { <button type="button" [attr.aria-label]="fixerPour(p.nom)" [attr.title]="'libelle.budget.plafond.fixer-un-plafond' | texte" (click)="regler(p)"><ng-container *ngTemplateOutlet="sans; context: { $implicit: p }" /><span data-astra-icon="plus" aria-hidden="true"></span></button> }
               @else { <ng-container *ngTemplateOutlet="sans; context: { $implicit: p }" /> }
             </li>
           }

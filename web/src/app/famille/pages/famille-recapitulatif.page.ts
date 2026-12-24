@@ -54,7 +54,8 @@ export class FamilleRecapitulatifPage {
   protected readonly priorites = computed<CeQuiPresse[]>(() => {
     const d = this.lu();
     if (!d) return [];
-    const c = d.synthese, t = texteDuSite;
+    const c = d.synthese;
+    const t = texteDuSite;
     if (c.clos) return [{ ton: 'info', titre: t('libelle.famille.priorite.cycle-clos'), detail: t('libelle.famille.priorite.cycle-fini', { montant: c.soldeProjeteCents }) }];
     const points: CeQuiPresse[] = [];
     if (c.soldeProjeteCents < 0) points.push({ ton: 'danger', titre: t('libelle.famille.priorite.fin-dans-le-rouge'), detail: t('libelle.famille.priorite.fin-dans-le-rouge-aide', { montant: -c.soldeProjeteCents }) });

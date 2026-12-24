@@ -23,31 +23,32 @@ const ETAPES: Record<string, { icone: string; titre: string }> = {
   conclure: { icone: 'recapitulatif', titre: 'libelle.famille.mois.conclure' },
 };
 
+type ValeursDuMotif = Record<'nombre' | 'sujet' | 'date' | 'montant', string | number>;
 /** Chaque motif du serveur : sa phrase, le bouton qui y répond et, s'il ne désigne pas un objet, la page qui le règle. */
-const MOTIFS: Record<string, { phrase: string; agir: string; page: string }> = {
-  'sans-revenu': { phrase: 'libelle.famille.mois.sans-revenu', agir: 'libelle.famille.agir.sans-revenu', page: 'budget' },
-  'sans-depense': { phrase: 'libelle.famille.mois.sans-depense', agir: 'libelle.famille.agir.sans-depense', page: 'budget' },
-  'sans-plafond': { phrase: 'libelle.famille.mois.sans-plafond', agir: 'libelle.famille.agir.sans-plafond', page: 'plafonds' },
-  pret: { phrase: 'libelle.famille.mois.pret', agir: 'libelle.famille.agir.voir-le-budget', page: 'budget' },
-  retard: { phrase: 'libelle.famille.mois.retard', agir: 'libelle.famille.agir.retard', page: 'mouvements' },
-  decouvert: { phrase: 'libelle.famille.mois.decouvert', agir: 'libelle.famille.agir.decouvert', page: 'recapitulatif' },
-  plafond: { phrase: 'libelle.famille.mois.plafond', agir: 'libelle.famille.agir.plafond', page: 'plafonds' },
-  prochaine: { phrase: 'libelle.famille.mois.prochaine', agir: 'libelle.famille.agir.prochaine', page: 'mouvements' },
-  tranquille: { phrase: 'libelle.famille.mois.tranquille', agir: 'libelle.famille.agir.prochaine', page: 'mouvements' },
-  'mon-avis': { phrase: 'libelle.famille.mois.mon-avis', agir: 'libelle.famille.agir.repondre', page: 'votes' },
-  'les-autres': { phrase: 'libelle.famille.mois.les-autres', agir: 'libelle.famille.agir.les-autres', page: 'votes' },
-  'rien-a-decider': { phrase: 'libelle.famille.mois.rien-a-decider', agir: 'libelle.famille.agir.voir-les-votes', page: 'votes' },
-  'mes-retards': { phrase: 'libelle.famille.mois.mes-retards', agir: 'libelle.famille.agir.mes-retards', page: 'taches' },
-  demande: { phrase: 'libelle.famille.mois.demande', agir: 'libelle.famille.agir.demande', page: 'projets' },
-  enveloppe: { phrase: 'libelle.famille.mois.enveloppe', agir: 'libelle.famille.agir.enveloppe', page: 'projets' },
-  'leurs-retards': { phrase: 'libelle.famille.mois.leurs-retards', agir: 'libelle.famille.agir.leurs-retards', page: 'taches' },
-  'mes-taches': { phrase: 'libelle.famille.mois.mes-taches', agir: 'libelle.famille.agir.voir-les-taches', page: 'taches' },
-  'rien-a-faire': { phrase: 'libelle.famille.mois.rien-a-faire', agir: 'libelle.famille.agir.voir-les-projets', page: 'projets' },
-  'sans-projet': { phrase: 'libelle.famille.mois.sans-projet', agir: 'libelle.famille.agir.voir-les-projets', page: 'projets' },
-  cloture: { phrase: 'libelle.famille.mois.cloture', agir: 'libelle.famille.agir.cloture', page: 'cloture' },
-  'conseil-tenu': { phrase: 'libelle.famille.mois.conseil-tenu', agir: 'libelle.famille.agir.relire-le-conseil', page: 'conseil' },
-  'conseil-bientot': { phrase: 'libelle.famille.mois.conseil-bientot', agir: 'libelle.famille.agir.conseil', page: 'conseil' },
-  'plus-tard': { phrase: 'libelle.famille.mois.plus-tard', agir: 'libelle.famille.agir.conseil', page: 'conseil' },
+const MOTIFS: Record<string, { phrase: (v: ValeursDuMotif) => string; agir: string; page: string }> = {
+  'sans-revenu': { phrase: () => texteDuSite('libelle.famille.mois.sans-revenu'), agir: 'libelle.famille.agir.sans-revenu', page: 'budget' },
+  'sans-depense': { phrase: () => texteDuSite('libelle.famille.mois.sans-depense'), agir: 'libelle.famille.agir.sans-depense', page: 'budget' },
+  'sans-plafond': { phrase: () => texteDuSite('libelle.famille.mois.sans-plafond'), agir: 'libelle.famille.agir.sans-plafond', page: 'plafonds' },
+  pret: { phrase: (v) => texteDuSite('libelle.famille.mois.pret', { nombre: v.nombre }), agir: 'libelle.famille.agir.voir-le-budget', page: 'budget' },
+  retard: { phrase: (v) => texteDuSite('libelle.famille.mois.retard', { nombre: v.nombre, sujet: v.sujet }), agir: 'libelle.famille.agir.retard', page: 'mouvements' },
+  decouvert: { phrase: (v) => texteDuSite('libelle.famille.mois.decouvert', { montant: v.montant }), agir: 'libelle.famille.agir.decouvert', page: 'recapitulatif' },
+  plafond: { phrase: (v) => texteDuSite('libelle.famille.mois.plafond', { nombre: v.nombre, sujet: v.sujet }), agir: 'libelle.famille.agir.plafond', page: 'plafonds' },
+  prochaine: { phrase: (v) => texteDuSite('libelle.famille.mois.prochaine', { sujet: v.sujet, date: v.date }), agir: 'libelle.famille.agir.prochaine', page: 'mouvements' },
+  tranquille: { phrase: () => texteDuSite('libelle.famille.mois.tranquille'), agir: 'libelle.famille.agir.prochaine', page: 'mouvements' },
+  'mon-avis': { phrase: (v) => texteDuSite('libelle.famille.mois.mon-avis', { nombre: v.nombre }), agir: 'libelle.famille.agir.repondre', page: 'votes' },
+  'les-autres': { phrase: (v) => texteDuSite('libelle.famille.mois.les-autres', { nombre: v.nombre }), agir: 'libelle.famille.agir.les-autres', page: 'votes' },
+  'rien-a-decider': { phrase: () => texteDuSite('libelle.famille.mois.rien-a-decider'), agir: 'libelle.famille.agir.voir-les-votes', page: 'votes' },
+  'mes-retards': { phrase: (v) => texteDuSite('libelle.famille.mois.mes-retards', { nombre: v.nombre }), agir: 'libelle.famille.agir.mes-retards', page: 'taches' },
+  demande: { phrase: (v) => texteDuSite('libelle.famille.mois.demande', { sujet: v.sujet }), agir: 'libelle.famille.agir.demande', page: 'projets' },
+  enveloppe: { phrase: (v) => texteDuSite('libelle.famille.mois.enveloppe', { sujet: v.sujet }), agir: 'libelle.famille.agir.enveloppe', page: 'projets' },
+  'leurs-retards': { phrase: (v) => texteDuSite('libelle.famille.mois.leurs-retards', { nombre: v.nombre }), agir: 'libelle.famille.agir.leurs-retards', page: 'taches' },
+  'mes-taches': { phrase: (v) => texteDuSite('libelle.famille.mois.mes-taches', { nombre: v.nombre, sujet: v.sujet }), agir: 'libelle.famille.agir.voir-les-taches', page: 'taches' },
+  'rien-a-faire': { phrase: () => texteDuSite('libelle.famille.mois.rien-a-faire'), agir: 'libelle.famille.agir.voir-les-projets', page: 'projets' },
+  'sans-projet': { phrase: () => texteDuSite('libelle.famille.mois.sans-projet'), agir: 'libelle.famille.agir.voir-les-projets', page: 'projets' },
+  cloture: { phrase: (v) => texteDuSite('libelle.famille.mois.cloture', { sujet: v.sujet }), agir: 'libelle.famille.agir.cloture', page: 'cloture' },
+  'conseil-tenu': { phrase: (v) => texteDuSite('libelle.famille.mois.conseil-tenu', { date: v.date }), agir: 'libelle.famille.agir.relire-le-conseil', page: 'conseil' },
+  'conseil-bientot': { phrase: (v) => texteDuSite('libelle.famille.mois.conseil-bientot', { nombre: v.nombre }), agir: 'libelle.famille.agir.conseil', page: 'conseil' },
+  'plus-tard': { phrase: (v) => texteDuSite('libelle.famille.mois.plus-tard', { nombre: v.nombre }), agir: 'libelle.famille.agir.conseil', page: 'conseil' },
 };
 /** Ces motifs désignent un objet : l'étape ouvre directement cet objet. */
 const PRECIS = ['retard', 'prochaine', 'mon-avis', 'mes-retards', 'demande', 'enveloppe', 'cloture'];
@@ -61,7 +62,7 @@ function lienDe(e: EtapeDuMois): LienFamille {
 export const etapesVues = (etapes: readonly EtapeDuMois[]): EtapeVue[] => etapes.map((e) => {
   const { icone, titre } = ETAPES[e.id], motif = MOTIFS[e.motif];
   const sujet = e.motif === 'cloture' && e.sujet ? moisDuCycle(e.sujet) : e.sujet;
-  return { ...e, ...lienDe(e), icone, titre: texteDuSite(titre), phrase: texteDuSite(motif.phrase, { nombre: e.nombre ?? 0, sujet: sujet ?? '', date: shortDate(e.date), montant: e.montantCents ?? 0 }), agir: texteDuSite(motif.agir) };
+  return { ...e, ...lienDe(e), icone, titre: texteDuSite(titre), phrase: motif.phrase({ nombre: e.nombre ?? 0, sujet: sujet ?? '', date: shortDate(e.date), montant: e.montantCents ?? 0 }), agir: texteDuSite(motif.agir) };
 });
 
 /** La première étape qui demande un geste, sinon la première à surveiller ; `null` quand tout est à jour. */

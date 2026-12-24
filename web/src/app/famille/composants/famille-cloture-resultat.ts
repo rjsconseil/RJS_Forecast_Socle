@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { CentsPipe } from '../../core/format';
-import { TextePipe } from '../../core/textes';
-import { moisSeul, phrase, type LectureCloture } from '../tampon';
+import { TextePipe, texteDuSite } from '../../core/textes';
+import { moisSeul, type LectureCloture } from '../tampon';
 import { FamilleEgalite } from './famille-egalite';
 
 /** Dernière étape : ce que le cycle a gagné et dépensé, ce qu'il en reste, et ce qu'il laisse au suivant. Le bouton est posé dedans. */
@@ -34,9 +34,9 @@ import { FamilleEgalite } from './famille-egalite';
 export class FamilleClotureResultat {
   readonly lecture = input.required<LectureCloture>();
   protected readonly mois = moisSeul;
-  protected readonly garde = computed(() => phrase('libelle.famille.cloture.part-gardee', { part: this.lecture().suivi.partConservee }));
+  protected readonly garde = computed(() => texteDuSite('libelle.famille.cloture.part-gardee', { part: this.lecture().suivi.partConservee }));
   protected readonly laisse = computed(() => {
     const { suivant } = this.lecture();
-    return suivant ? phrase('libelle.famille.cloture.laisse.titre', { suivant: moisSeul(suivant.cle) }) : phrase('libelle.famille.cloture.laisse.fin');
+    return suivant ? texteDuSite('libelle.famille.cloture.laisse.titre', { suivant: moisSeul(suivant.cle) }) : texteDuSite('libelle.famille.cloture.laisse.fin');
   });
 }

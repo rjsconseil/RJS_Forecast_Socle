@@ -1,11 +1,12 @@
 // La clôture d'un cycle, dite en mots : où en est chaque étape, ce qui manque encore, et le jour où l'on pourra clore.
 // Les états et les nombres viennent de la base ; ici, on choisit la phrase.
-import { moisSeul, phrase, phraseDuVirement } from './epargne-mots';
+import { texteDuSite } from '../../core/textes';
+import { moisSeul, phraseDuVirement } from './epargne-mots';
 import { jourLocal } from './famille-jours';
 import type { EtapeDeCloture, LectureCloture } from './famille-modeles';
 import { texteDuCode } from './famille-textes';
 
-const t = phrase;
+const t = texteDuSite;
 
 export type TonDEtape = 'succes' | 'info' | 'attente' | 'neutre';
 const TONS: Record<string, TonDEtape> = { a_jour: 'succes', a_surveiller: 'info', a_faire: 'attente' };

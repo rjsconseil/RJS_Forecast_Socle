@@ -1939,12 +1939,12 @@
     {
       "cle": "libelle.famille.cloture.phrase.avant",
       "famille": "Textes des écrans : Budget Famille",
-      "texte": "Les cycles se ferment dans l’ordre : commence par {mois}."
+      "texte": "Les cycles se ferment dans l’ordre : commence par {mois}."
     },
     {
       "cle": "libelle.famille.cloture.phrase.clos",
       "famille": "Textes des écrans : Budget Famille",
-      "texte": "Les comptes sont figés : ils se relisent, mais ne changent plus."
+      "texte": "Les comptes sont figés : ils se relisent, mais ne changent plus."
     },
     {
       "cle": "libelle.famille.cloture.phrase.en-cours",
@@ -1954,7 +1954,7 @@
     {
       "cle": "libelle.famille.cloture.phrase.pret",
       "famille": "Textes des écrans : Budget Famille",
-      "texte": "Tout est réglé : {mois} peut être clos."
+      "texte": "Tout est réglé : {mois} peut être clos."
     },
     {
       "cle": "libelle.famille.cloture.phrase.reste",
@@ -1984,7 +1984,7 @@
     {
       "cle": "libelle.famille.cloture.regler.reste",
       "famille": "Textes des écrans : Budget Famille",
-      "texte": "Encore {nombre} {accord:nombre|point|points} : c’est ce qui empêche de clore."
+      "texte": "Encore {nombre} {accord:nombre|point|points} : c’est ce qui empêche de clore."
     },
     {
       "cle": "libelle.famille.cloture.regler.rien",
@@ -2064,7 +2064,7 @@
     {
       "cle": "libelle.famille.cloture.verifier.clos",
       "famille": "Textes des écrans : Budget Famille",
-      "texte": "Plus rien à relire : le cycle est fermé."
+      "texte": "Plus rien à relire : le cycle est fermé."
     },
     {
       "cle": "libelle.famille.cloture.verifier.de-trop",
@@ -3204,7 +3204,7 @@
     {
       "cle": "libelle.famille.epargne.effet.etat",
       "famille": "Textes des écrans : Budget Famille",
-      "texte": "{nom} : {etat}. {raison}"
+      "texte": "{nom} : {etat}. {raison}"
     },
     {
       "cle": "libelle.famille.epargne.effet.range",
@@ -3214,7 +3214,7 @@
     {
       "cle": "libelle.famille.epargne.effet.sert",
       "famille": "Textes des écrans : Budget Famille",
-      "texte": "L’argent de {nom} sort de l’épargne : il a servi."
+      "texte": "L’argent de {nom} sort de l’épargne : il a servi."
     },
     {
       "cle": "libelle.famille.epargne.etape.cible",
@@ -4744,7 +4744,7 @@
     {
       "cle": "libelle.famille.objectif.effet.sans-date",
       "famille": "Textes des écrans : Budget Famille",
-      "texte": "Sans date, pas de rythme à tenir : chacun met ce qu’il peut."
+      "texte": "Sans date, pas de rythme à tenir : chacun met ce qu’il peut."
     },
     {
       "cle": "libelle.famille.objectif.effet.trop",
@@ -4769,12 +4769,12 @@
     {
       "cle": "libelle.famille.objectif.essai.depart-tenu",
       "famille": "Textes des écrans : Budget Famille",
-      "texte": "À {rythme|montant-carte} par cycle, il est atteint en {mois} : la date est tenue."
+      "texte": "À {rythme|montant-carte} par cycle, il est atteint en {mois} : la date est tenue."
     },
     {
       "cle": "libelle.famille.objectif.essai.gagne",
       "famille": "Textes des écrans : Budget Famille",
-      "texte": "Avec {plus|montant-carte} de plus par cycle, il est atteint en {mois} : {nombre} mois plus tôt."
+      "texte": "Avec {plus|montant-carte} de plus par cycle, il est atteint en {mois} : {nombre} mois plus tôt."
     },
     {
       "cle": "libelle.famille.objectif.essai.juste",
@@ -4789,7 +4789,7 @@
     {
       "cle": "libelle.famille.objectif.essai.tenu",
       "famille": "Textes des écrans : Budget Famille",
-      "texte": "Avec {plus|montant-carte} de plus par cycle, il est atteint en {mois} : la date est tenue."
+      "texte": "Avec {plus|montant-carte} de plus par cycle, il est atteint en {mois} : la date est tenue."
     },
     {
       "cle": "libelle.famille.objectif.essai.titre",
@@ -4884,7 +4884,7 @@
     {
       "cle": "libelle.famille.objectif.priorite.prochain",
       "famille": "Textes des écrans : Budget Famille",
-      "texte": "Prochain objectif : {nom}"
+      "texte": "Prochain objectif : {nom}"
     },
     {
       "cle": "libelle.famille.objectif.raison.abandonne",
@@ -4899,7 +4899,7 @@
     {
       "cle": "libelle.famille.objectif.raison.atteint",
       "famille": "Textes des écrans : Budget Famille",
-      "texte": "C’est fait, bravo à toute la famille !"
+      "texte": "C’est fait, bravo à toute la famille !"
     },
     {
       "cle": "libelle.famille.objectif.raison.avance",
@@ -4919,7 +4919,7 @@
     {
       "cle": "libelle.famille.objectif.raison.demarre",
       "famille": "Textes des écrans : Budget Famille",
-      "texte": "Il vient de démarrer : son rythme se lira au prochain cycle."
+      "texte": "Il vient de démarrer : son rythme se lira au prochain cycle."
     },
     {
       "cle": "libelle.famille.objectif.raison.proche",
@@ -4929,7 +4929,7 @@
     {
       "cle": "libelle.famille.objectif.raison.reuni",
       "famille": "Textes des écrans : Budget Famille",
-      "texte": "Toute la somme est là !"
+      "texte": "Toute la somme est là !"
     },
     {
       "cle": "libelle.famille.objectif.raison.rien",
@@ -4939,7 +4939,7 @@
     {
       "cle": "libelle.famille.objectif.raison.tient",
       "famille": "Textes des écrans : Budget Famille",
-      "texte": "À ce rythme, il est atteint en {mois} : la date est tenue."
+      "texte": "À ce rythme, il est atteint en {mois} : la date est tenue."
     },
     {
       "cle": "libelle.famille.objectif.raison.trop-court",
@@ -5314,7 +5314,7 @@
     {
       "cle": "libelle.famille.palier.solide.phrase",
       "famille": "Textes des écrans : Budget Famille",
-      "texte": "Plus de trois mois d’avance : la famille peut voir venir."
+      "texte": "Plus de trois mois d’avance : la famille peut voir venir."
     },
     {
       "cle": "libelle.famille.partage.montant-fixe",
@@ -6099,7 +6099,7 @@
     {
       "cle": "libelle.famille.priorite.donner-un-but.detail",
       "famille": "Textes des écrans : Budget Famille",
-      "texte": "Des vacances, une voiture, un coup dur : un objectif se crée en une minute."
+      "texte": "Des vacances, une voiture, un coup dur : un objectif se crée en une minute."
     },
     {
       "cle": "libelle.famille.priorite.du-projet",
@@ -6114,7 +6114,7 @@
     {
       "cle": "libelle.famille.priorite.epargne-a-jour.detail",
       "famille": "Textes des écrans : Budget Famille",
-      "texte": "Rien ne presse : aucun objectif n’attend de versement."
+      "texte": "Rien ne presse : aucun objectif n’attend de versement."
     },
     {
       "cle": "libelle.famille.priorite.faire-attention",
@@ -6224,7 +6224,7 @@
     {
       "cle": "libelle.famille.priorite.reuni",
       "famille": "Textes des écrans : Budget Famille",
-      "texte": "{nom} : toute la somme est là !"
+      "texte": "{nom} : toute la somme est là !"
     },
     {
       "cle": "libelle.famille.priorite.reuni.detail",
@@ -6259,17 +6259,17 @@
     {
       "cle": "libelle.famille.priorite.trop-promise.detail",
       "famille": "Textes des écrans : Budget Famille",
-      "texte": "L’épargne libre est à {montant|montant-carte} : les objectifs et les projets comptent sur plus que ce qu’il y a."
+      "texte": "L’épargne libre est à {montant|montant-carte} : les objectifs et les projets comptent sur plus que ce qu’il y a."
     },
     {
       "cle": "libelle.famille.priorite.un-reve",
       "famille": "Textes des écrans : Budget Famille",
-      "texte": "Un rêve à préparer ?"
+      "texte": "Un rêve à préparer ?"
     },
     {
       "cle": "libelle.famille.priorite.un-reve.detail",
       "famille": "Textes des écrans : Budget Famille",
-      "texte": "Donnez-lui un nom et un montant : on vous dit combien mettre de côté."
+      "texte": "Donnez-lui un nom et un montant : on vous dit combien mettre de côté."
     },
     {
       "cle": "libelle.famille.programme.apres",

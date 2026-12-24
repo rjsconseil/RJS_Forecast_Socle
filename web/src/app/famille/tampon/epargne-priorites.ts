@@ -1,16 +1,17 @@
 // Ce qui compte d'abord sur chaque page de l'épargne : le bloc « Priorité » de la colonne de droite. Chaque page regarde ses
 // propres chiffres ; aucune ne répète la phrase d'une autre.
 import type { Params } from '@angular/router';
+import { texteDuSite } from '../../core/textes';
 import { familleUrl } from '../famille-parcours';
 import { aCloreAvant } from './cloture-mots';
-import { invitationAClore, moisDuJour, moisSeul, objectifQuiPresse, phrase, prochainObjectif, raisonDeLObjectif } from './epargne-mots';
+import { invitationAClore, moisDuJour, moisSeul, objectifQuiPresse, prochainObjectif, raisonDeLObjectif } from './epargne-mots';
 import { moisDuCycle } from './famille-jours';
 import type { CycleAClore, LectureBilans, LectureCloture, LecturePatrimoine, Objectif } from './famille-modeles';
 
 /** Le bloc « Priorité » d'une page : un lien vers la page qui règle le point, ou une action à faire ici. */
 export interface PrioriteDePage { ton: 'danger' | 'attente' | 'succes' | 'info'; titre: string; detail: string; lien?: string; requete?: Params; action?: string }
 
-const t = phrase;
+const t = texteDuSite;
 const objectifs = (o?: Objectif): Pick<PrioriteDePage, 'lien' | 'requete'> => ({ lien: familleUrl('objectifs'), requete: o ? { objectif: o.id } : {} });
 
 /** Un cycle terminé qui attend d'être clos : ce que la clôture ferait à l'épargne. */

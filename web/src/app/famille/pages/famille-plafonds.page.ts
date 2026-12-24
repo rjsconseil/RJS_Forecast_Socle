@@ -100,5 +100,6 @@ export class FamillePlafondsPage {
 
   protected montrer(vue: Vue): void { void this.ctx.setQuery({ vue: vue === 'tous' ? null : vue }, { replace: true }); }
   protected expliquer(posteId: string): void { void this.ctx.setQuery({ poste: posteId }); }
+  protected readonly fixerPour = (poste: string): string => texteDuSite('libelle.famille.plafonds.fixer-pour', { poste });
   protected regler(poste: Poste | null): void { this.reglage.set({ poste }); }
 }
