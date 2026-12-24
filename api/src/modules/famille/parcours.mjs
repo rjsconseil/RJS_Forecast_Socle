@@ -14,6 +14,8 @@ const etape = (cle, etat, motif, faits = {}) => ({
 });
 /** Ce qu'un point d'attention sait déjà dire : son objet, sa date, son montant et où il se règle. */
 const depuis = (alerte) => (alerte ? { sujet: alerte.libelle, date: alerte.date, montantCents: alerte.montantCents, cibleType: alerte.cibleType, cibleId: alerte.cibleId, projetId: alerte.projetId } : {});
+/** Le premier point d'attention d'une sorte ; ils arrivent déjà du plus pressé au moins pressé. */
+const premier = (alertes, sorte) => alertes.find((a) => a.type === sorte);
 /** Une tâche à faire avancer. */
 const versTache = (tache) => (tache ? { sujet: tache.titre, date: tache.jour, cibleType: 'jalon', cibleId: tache.id, projetId: tache.projetId } : {});
 
@@ -30,7 +32,7 @@ function vivre({ cycle, plafonds, alertes, prochaine }) {
   const retards = alertes.filter((a) => a.type === 'retard');
   if (retards.length) return etape('vivre', A_FAIRE, 'retard', { ...depuis(retards[0]), nombre: retards.length });
   if (cycle.soldeProjeteCents < 0) return etape('vivre', A_FAIRE, 'decouvert', { montantCents: cycle.soldeProjeteCents });
-  if (plafonds?.depasses) return etape('vivre', A_SURVEILLER, 'plafond', { ...depuis(alertes.find((a) => a.type === 'plafond')), nombre: plafonds.depasses, montantCents: plafonds.depassementCents });
+  if (plafonds?.depasses) return etape('vivre', A_SURVEILLER, 'plafond', { ...depuis(premier(alertes, 'plafond')), nombre: plafonds.depasses, montantCents: plafonds.depassementCents });
   if (prochaine) return etape('vivre', A_JOUR, 'prochaine', { sujet: prochaine.libelle, date: prochaine.datePrevue, montantCents: prochaine.montantCents, cibleType: 'mouvement', cibleId: prochaine.id });
   return etape('vivre', A_JOUR, 'tranquille');
 }
@@ -45,7 +47,7 @@ function decider({ parent, moi, foyer, attentes }) {
 
 /** Les tâches et les enveloppes des projets suivent-elles ? */
 function avancer({ parent, moi, foyer, alertes, maTache }) {
-  const [depasse, demande] = ['projet', 'depassement'].map((type) => alertes.find((a) => a.type === type));
+  const [depasse, demande] = [premier(alertes, 'projet'), premier(alertes, 'depassement')];
   if (moi.tachesEnRetard) return etape('avancer', A_FAIRE, 'mes-retards', { ...versTache(maTache), nombre: moi.tachesEnRetard });
   if (parent && demande) return etape('avancer', A_FAIRE, 'demande', depuis(demande));
   if (parent && depasse) return etape('avancer', A_FAIRE, 'enveloppe', depuis(depasse));
@@ -56,7 +58,7 @@ function avancer({ parent, moi, foyer, alertes, maTache }) {
 
 /** Le mois se termine : on se réunit, puis on clôt. */
 function conclure({ cycle, alertes, conseil }) {
-  const cloture = alertes.find((a) => a.type === 'cloture');
+  const cloture = premier(alertes, 'cloture');
   if (cloture) return etape('conclure', A_FAIRE, 'cloture', depuis(cloture));
   if (conseil && conseil.jour >= cycle.debut) return etape('conclure', A_JOUR, 'conseil-tenu', { date: conseil.jour });
   const bientot = cycle.joursRestants <= DERNIERS_JOURS;
