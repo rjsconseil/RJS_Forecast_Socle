@@ -1,37 +1,34 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { CentsPipe } from '../../core/format';
+import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { CentsPipe, SignedCentsPipe } from '../../core/format';
 import { TextePipe } from '../../core/textes';
 import { BpmPageContext } from '../../platform/page-context';
 import { ModalComponent } from '../../shared/modal.component';
-import { relaisExplication } from '../tampon';
+import { familleUrl } from '../famille-parcours';
+import { FamilleFoyer, FamillePortraits, etatDuPlafond, partsDesPersonnes, relaisExplication, type Explication, type PosteAPlafonner } from '../tampon';
+import { FamilleImagePoste } from './famille-image-poste';
+import { FamilleJauge } from './famille-jauge';
 import { FamilleMouvements } from './famille-mouvements';
+import { FamillePlafond } from './famille-plafond';
+import { FamilleRepartition } from './famille-repartition';
 
-/** « Pourquoi ce poste en est là ? » : la fenêtre s'ouvre quand l'adresse nomme un poste (`?poste=`). */
+/** « Pourquoi ce poste en est là ? » : d'où vient son chiffre, qui le paie, ce qui pèse, et de quoi régler son plafond (`?poste=`). */
 @Component({
   selector: 'famille-explication',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TextePipe, CentsPipe, ModalComponent, FamilleMouvements],
-  template: `
-    @if (relais.vue().donnees; as e) {
-      <rjs-modal [open]="true" [headed]="true" [wide]="true" [title]="'libelle.famille.budget.explication' | texte: { poste: e.poste.nom }" (closed)="fermer()">
-        <div class="fam-page fam-fenetre">
-          @if (e.chiffres; as c) {
-            <dl class="fam-reperes">
-              <div><dt>{{ 'libelle.famille.champ.plafond' | texte }}</dt><dd>{{ c.plafondCents === null ? ('libelle.bpm.charts.sans-plafond' | texte) : (c.plafondCents | cents) }}</dd></div>
-              <div><dt>{{ 'libelle.famille.chiffre.total-du-poste' | texte }}</dt><dd>{{ c.totalCents | cents }}</dd></div>
-              @if (c.depassementCents > 0) { <div data-ton="danger"><dt>{{ 'libelle.famille.chiffre.depassement' | texte }}</dt><dd>{{ c.depassementCents | cents }}</dd></div> }
-              @if (c.precedentCents !== null) { <div><dt>{{ 'libelle.famille.chiffre.cycle-precedent' | texte }}</dt><dd>{{ c.precedentCents | cents }}</dd></div> }
-            </dl>
-          }
-          <h3>{{ 'libelle.famille.budget.causes' | texte }}</h3>
-          <famille-mouvements [mouvements]="e.causes" />
-        </div>
-      </rjs-modal>
-    }
-  `,
+  imports: [RouterLink, TextePipe, CentsPipe, SignedCentsPipe, ModalComponent, FamilleImagePoste, FamilleJauge, FamilleMouvements, FamillePlafond, FamilleRepartition],
+  templateUrl: './famille-explication.html',
 })
 export class FamilleExplication {
   protected readonly relais = relaisExplication();
+  protected readonly droits = inject(FamilleFoyer).droits;
+  private readonly portraits = inject(FamillePortraits);
   private readonly ctx = inject(BpmPageContext);
+  protected readonly etatDe = etatDuPlafond;
+  protected readonly mouvements = familleUrl('mouvements');
+  /** La fenêtre du plafond prend la place de l'explication, puis la rend. */
+  protected readonly reglage = linkedSignal({ source: () => this.relais.vue().donnees?.poste.id, computation: () => false });
+  protected readonly parts = computed(() => partsDesPersonnes(this.relais.vue().donnees?.payeurs ?? [], (id) => this.portraits.de(id)));
+  protected aPlafonner(e: Explication): PosteAPlafonner { return { ...e.poste, chiffres: e.chiffres }; }
   protected fermer(): void { void this.ctx.setQuery({ poste: null }); }
 }

@@ -1,0 +1,30 @@
+@let p = poste();
+@let nombre = p.chiffres?.nombre ?? 0;
+<header class="fam-poste-tete">
+  <famille-image-poste [nom]="p.nom" [groupe]="p.groupe" />
+  <div><h3>{{ p.nom }}</h3><small>{{ p.groupe | familleTexte: 'groupe' }}@if (p.suivi) { · {{ (nombre ? 'libelle.famille.mouvement.nombre' : 'libelle.famille.plafonds.rien-depense') | texte: { nombre } }} }</small></div>
+  <span class="fam-etat" [attr.data-ton]="etat().ton">{{ etat().mot | texte }}</span>
+</header>
+@if (p.suivi; as s) {
+  <famille-jauge [suivi]="s" [nom]="p.nom" [cycle]="cycle()" />
+  <dl class="fam-poste-chiffres">
+    <div><dt>{{ 'libelle.famille.accueil.paye' | texte }}</dt><dd>{{ s.regleCents | cents }}</dd></div>
+    <div [attr.data-ton]="s.aReglerCents ? 'attente' : null"><dt>{{ 'libelle.quotidien.gestion.a-payer' | texte }}</dt><dd>{{ s.aReglerCents | cents }}</dd></div>
+    @if (s.precedentCents !== null) { <div><dt>{{ 'libelle.famille.plafonds.cycle-d-avant' | texte }}</dt><dd>{{ s.precedentCents | cents }}<small>{{ s.ecartCents ? ('libelle.famille.plafonds.cette-fois' | texte: { ecart: s.ecartCents | signedCents }) : ('libelle.famille.plafonds.autant' | texte) }}</small></dd></div> }
+  </dl>
+  @if (p.payeurs.length) { <ul class="fam-payeurs" [attr.aria-label]="'libelle.famille.plafonds.qui-a-paye' | texte">@for (q of p.payeurs; track q.membreId) { <li><famille-visage [membre]="q.membreId" /><span>{{ q.montantCents | cents }}</span></li> }</ul> }
+  @if (nombre || plafonnable()) {
+    <div class="fam-poste-pied">
+      @if (nombre) { <button type="button" class="fam-lien" [attr.aria-expanded]="ouvert()" [attr.aria-label]="'libelle.famille.plafonds.detail-de' | texte: { poste: p.nom }" (click)="basculer.emit()">{{ (ouvert() ? 'libelle.cycles.cloture.v2.replier' : 'libelle.famille.budget.detail') | texte }}</button> }
+      @if (plafonnable()) { <button type="button" class="btn btn-secondary fam-petit" [attr.aria-label]="'libelle.famille.plafonds.modifier-pour' | texte: { poste: p.nom }" (click)="plafonner.emit()">{{ 'libelle.famille.plafonds.modifier' | texte }}</button> }
+    </div>
+  }
+  @if (ouvert()) {
+    <div class="fam-poste-lignes">
+      @if (lignes.vue().donnees; as e) {
+        <famille-mouvements [mouvements]="e.causes" [gestes]="gestes()" sans="poste" />
+        <button type="button" class="fam-lien" (click)="expliquer.emit()">{{ 'libelle.famille.mouvement.comprendre-ce-poste' | texte }}</button>
+      } @else { <p class="fam-note" role="status">{{ 'libelle.commun.chargement' | texte }}</p> }
+    </div>
+  }
+} @else { <p class="fam-poste-phrase">{{ etat().phrase | texte }}</p> }

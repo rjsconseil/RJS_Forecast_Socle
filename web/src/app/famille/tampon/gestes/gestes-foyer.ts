@@ -132,9 +132,11 @@ export class GestesFoyer {
     });
   }
 
-  /** Fixer, changer ou retirer (`null`) le plafond d'un poste, sans toucher au reste de ses réglages. */
-  plafonner(p: Poste, cents: number | null): Promise<boolean> {
-    return this.gestes.faire('CHUB.FAMILLE.POSTES.MODIFIER', { id: p.id, plafond: cents === null ? null : cents / 100 }, p.revision, cents === null ? 'libelle.famille.message.plafond-retire' : 'libelle.famille.message.plafond-enregistre');
+  /** Fixer, changer ou retirer (`null`) le plafond d'un poste, sans toucher au reste de ses réglages ; l'annonce propose de remettre l'ancien. */
+  plafonner(p: Pick<Poste, 'id' | 'revision' | 'plafondCents'>, cents: number | null): Promise<boolean> {
+    const envoyer = (plafondCents: number | null, revision: number, annuler?: (r: Record<string, unknown>) => void) =>
+      this.gestes.faire('CHUB.FAMILLE.POSTES.MODIFIER', { id: p.id, plafond: plafondCents === null ? null : plafondCents / 100 }, revision, plafondCents === null ? 'libelle.famille.message.plafond-retire' : 'libelle.famille.message.plafond-enregistre', annuler);
+    return envoyer(cents, p.revision, (r) => void envoyer(p.plafondCents, Number(r['revision'])));
   }
 
   private champsDeSerie(postes: readonly Poste[]): Champ[] {

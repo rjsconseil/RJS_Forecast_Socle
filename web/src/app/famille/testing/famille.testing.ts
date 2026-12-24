@@ -44,10 +44,14 @@ export async function ouvrirFamille(adresse: string, porte: PorteFamille = porte
     porte, page, poser, boutons,
     texte: () => (page().textContent ?? '').replace(/\s+/g, ' '),
     aller: charger,
-    /** Clique le premier bouton dont le texte contient `nom`. */
+    /** Clique le premier bouton dont le texte contient `nom`. Une fiche se lit après sa page : on attend son bouton au lieu de compter les tours. */
     cliquer: async (nom: string, racine?: ParentNode) => {
-      const bouton = boutons(racine).find((b) => (b.textContent + ' ' + (b.getAttribute('aria-label') ?? '')).includes(nom));
-      if (!bouton) throw new Error(`Bouton « ${nom} » absent : ${boutons(racine).map((b) => b.textContent?.trim()).join(' | ')}`);
+      const bouton = await vi.waitFor(() => {
+        harnais.detectChanges();
+        const trouve = boutons(racine).find((b) => (b.textContent + ' ' + (b.getAttribute('aria-label') ?? '')).includes(nom));
+        if (!trouve) throw new Error(`Bouton « ${nom} » absent : ${boutons(racine).map((b) => b.textContent?.trim()).join(' | ')}`);
+        return trouve;
+      });
       bouton.click();
       await poser();
     },

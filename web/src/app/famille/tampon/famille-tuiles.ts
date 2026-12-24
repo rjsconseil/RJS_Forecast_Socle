@@ -3,7 +3,8 @@ import type { Params } from '@angular/router';
 import { cents, percentText } from '../../core/format';
 import { texteDuSite } from '../../core/textes';
 import type { MetricTile } from '../../shared/metric-tiles.component';
-import type { ArgentDePoche, ChiffresLot, ChiffresProjet, Cycle, Patrimoine, Projet, Regroupement, SyntheseProjets, TotalPlafonds } from './famille-modeles';
+import type { ArgentDePoche, ChiffresLot, ChiffresProjet, Cycle, PartDuPoste, Patrimoine, Projet, Regroupement, SyntheseProjets, TotalPlafonds } from './famille-modeles';
+import { teinteDe, type Portrait } from './famille-portraits';
 
 const t = texteDuSite;
 
@@ -15,13 +16,18 @@ export type TonDeRepartition = 'regle' | 'engage' | 'reserve' | 'libre' | 'depas
 /** Les teintes d'une liste dont les parts n'ont pas de sens propre (postes, personnes, projets), dans l'ordre. */
 export const TEINTES: readonly TonDeRepartition[] = ['t1', 't2', 't3', 't4', 't5', 't6', 't7', 't8'];
 
-export function tuilesDesPlafonds(p: TotalPlafonds): MetricTile[] {
+/** Les plafonds d'un cycle : ce qui est dépensé, ce qui va l'être, ce qui reste, et les postes qui demandent de l'attention. */
+export function tuilesDesPlafonds(p: TotalPlafonds, c: Cycle): MetricTile[] {
+  const surveiller = t('libelle.famille.tuile.a-surveiller', { nombre: p.aSurveiller });
   return [
-    { id: 'plafonds', label: t('libelle.famille.tuile.plafonds'), value: cents(p.plafondCents), note: t('libelle.famille.tuile.plafonds-nombre', { nombre: p.plafonnes }) },
-    { id: 'consomme', label: t('libelle.commun.consomme'), value: cents(p.consommeCents), note: t('libelle.famille.plafonds.part', { part: percentText(p.partConsommee) }) },
+    { id: 'depense', label: t('libelle.quotidien.indicateurs.depense'), value: cents(p.regleCents), note: t('libelle.famille.tuile.sur-les-plafonds', { montant: p.plafondCents }) },
+    { id: 'a-payer', label: t('libelle.quotidien.gestion.a-payer'), value: cents(p.aReglerCents), note: t(p.aReglerCents ? 'libelle.famille.tuile.avant-la-fin-du-cycle' : 'libelle.famille.tuile.tout-est-paye') },
+    { id: 'reste', label: t('libelle.famille.tuile.reste-a-depenser'), value: cents(p.resteCents), tone: p.resteCents < 0 ? 'danger' : 'success', emphasis: true, note: c.clos ? t('libelle.famille.tuile.cycle-clos') : t('libelle.famille.cycle.jours-restants', { nombre: c.joursRestants, total: c.joursTotal }) },
     p.depasses
-      ? { id: 'ecart', label: t('libelle.budget.plafonds.plafonds-depasses'), value: String(p.depasses), tone: 'danger', note: t('libelle.famille.tuile.depasses-de', { montant: p.depassementCents }) }
-      : { id: 'ecart', label: t('libelle.famille.plafond.reste'), value: cents(p.resteCents), tone: 'success', note: t('libelle.famille.tuile.aucun-depasse') },
+      ? { id: 'alerte', label: t('libelle.famille.tuile.postes-en-alerte'), value: t('libelle.famille.tuile.depasses', { nombre: p.depasses }), tone: 'danger', note: p.aSurveiller ? surveiller : t('libelle.famille.tuile.depasses-de', { montant: p.depassementCents }) }
+      : p.aSurveiller
+        ? { id: 'alerte', label: t('libelle.famille.tuile.postes-en-alerte'), value: t('libelle.famille.tuile.a-surveiller-seuls', { nombre: p.aSurveiller }), tone: 'warning', note: t('libelle.famille.tuile.aucun-depasse') }
+        : { id: 'alerte', label: t('libelle.famille.tuile.postes-en-alerte'), value: t('libelle.famille.tuile.aucun'), tone: 'success', note: t('libelle.famille.cloture.postes-tenus') },
   ];
 }
 
@@ -114,3 +120,9 @@ export function tuilesDeLaPoche(p: ArgentDePoche): MetricTile[] {
     { id: 'reste', symbol: 'balance', label: t('libelle.famille.tuile.il-me-reste'), value: cents(p.pocheResteCents), tone: p.pocheResteCents < 0 ? 'danger' : 'success', emphasis: true },
   ];
 }
+
+/** Qui paie un poste, dans la couleur de chacun ; le pot commun n'est la couleur de personne. */
+export const partsDesPersonnes = (payeurs: readonly PartDuPoste[], portrait: (membreId: string | null) => Portrait): PartDeRepartition[] => payeurs.map((p) => {
+  const { nom, couleur } = portrait(p.membreId);
+  return { cle: p.membreId ?? 'commun', libelle: nom || t('libelle.famille.vide.pot-commun'), montantCents: p.montantCents, part: p.part, ton: couleur ? teinteDe(couleur) : 'libre' };
+});

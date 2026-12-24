@@ -16,10 +16,10 @@ const PAGES: [string, string, string[]][] = [
   ['/famille/calendrier?jour=2026-11-20&vue=semaine', 'CALENDRIER', ['Semaine', 'Acompte des vols']],
   ['/famille/calendrier?jour=2026-11-20&vue=annee', 'CALENDRIER', ['Décembre 2026', 'Refaire les passeports']],
   ['/famille/budget', 'BUDGET', ['350,00 €', 'sur 300,00 €', 'Pourquoi ce dépassement ?', 'Charges régulières', 'Loyer']],
-  ['/famille/budget?poste=' + courses, 'POSTES.EXPLIQUER', ['Pourquoi Courses en est là', 'Au-dessus du plafond', '50,00 €']],
-  ['/famille/plafonds', 'BUDGET', ['Total des plafonds', 'Plafonds dépassés', 'Dépassé de 50,00 €', 'Avec un plafond', 'Sans plafond', 'Fixer un plafond']],
+  ['/famille/budget?poste=' + courses, 'POSTES.EXPLIQUER', ['Pourquoi Courses en est là', 'De trop50,00 €', 'Qui paie', 'Voir dans Mouvements']],
+  ['/famille/plafonds', 'BUDGET', ['1 plafond·1 dépassé', 'Reste à dépenser−50,00 €', 'Postes avec un plafond', '50 € de trop sur 300 €', '+350,00 € cette fois', 'Sans plafond', 'Fixer un plafond']],
   ['/famille/plafonds?poste=' + courses, 'POSTES.EXPLIQUER', ['Pourquoi Courses en est là']],
-  ['/famille/mouvements', 'MOUVEMENTS.LISTER', ['6 mouvements', 'En retard', 'Annuler le règlement', '1 mouvement écarté', 'Rétablir']],
+  ['/famille/mouvements', 'MOUVEMENTS.LISTER', ['6 mouvements·2 à payer', 'Régler le retard · Loyer', 'Mouvements par poste', '50 € de trop sur 300 €', '1 mouvement écarté']],
   ['/famille/mouvements?fiche=' + fiche, 'MOUVEMENTS.FICHE', ['Acompte des vols', 'Notes et liens', 'Devis', 'Écarter']],
   ['/famille/recapitulatif', 'RECAPITULATIF', ['Synthèse du cycle', '20 jours écoulés, 10 jours restants', 'Par poste', 'Par membre', 'Points d’attention', 'Chiffres vivants']],
   [`/famille/recapitulatif?a=${photoA.id}&b=${photoB.id}`, 'RECAPITULATIF', ['Synthèse du cycle']],
@@ -112,10 +112,8 @@ describe('Budget Famille · écrans', () => {
 
   it('les filtres, les onglets et la période vivent dans l’adresse', async () => {
     const ecran = await ouvrirFamille('/famille/mouvements');
-    const etat = ecran.page().querySelector<HTMLSelectElement>('.astra-rail select[name="etat"]')!;
-    etat.value = 'retard';
-    etat.dispatchEvent(new Event('change', { bubbles: true }));
-    await vi.waitFor(async () => { await ecran.poser(); expect(ecran.porte.lire).toHaveBeenCalledWith('CHUB.FAMILLE.MOUVEMENTS.LISTER', { etat: 'retard' }); });
+    await ecran.cliquer('En retard');
+    await vi.waitFor(async () => { await ecran.poser(); expect(ecran.porte.lire).toHaveBeenCalledWith('CHUB.FAMILLE.MOUVEMENTS.LISTER', expect.objectContaining({ vue: 'retards', groupe: 'poste' })); });
     await ecran.aller(projet);
     await ecran.cliquer('Programme', ecran.page().querySelector('[role="tablist"]')!);
     expect(ecran.page().querySelector('famille-projet-programme')).toBeTruthy();
