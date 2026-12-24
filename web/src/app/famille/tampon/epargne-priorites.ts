@@ -19,7 +19,7 @@ export const prioriteDuCycleAClore = (c: CycleAClore): PrioriteDePage => ({
 
 /** Le prochain objectif à se remplir, avec son mois. */
 const bonneNouvelle = (o: Objectif): PrioriteDePage => ({
-  ton: 'succes', titre: t('libelle.famille.priorite.prochain', { nom: o.nom }), ...objectifs(o),
+  ton: 'succes', titre: t('libelle.famille.objectif.priorite.prochain', { nom: o.nom }), ...objectifs(o),
   detail: o.suivi.atteintLe ? t('libelle.famille.priorite.prochain-date', { mois: moisDuJour(o.suivi.atteintLe) }) : raisonDeLObjectif(o),
 });
 

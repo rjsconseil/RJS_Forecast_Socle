@@ -9,7 +9,7 @@ import { effetsDeLaSimulation } from '../famille-effets';
 import type { Champ, ChoixDeChamp, Saisie } from '../famille-formulaire';
 import { FamilleGestes } from '../famille-gestes';
 import { imageDuProjet } from '../famille-portraits';
-import type { ApercuEpargne, ApercuPhoto, LectureCloture, LecturePatrimoine, Objectif, ProjetReserve } from '../famille-modeles';
+import type { ApercuEpargne, ApercuObjectif, ApercuPhoto, LectureCloture, LecturePatrimoine, Objectif, ProjetReserve } from '../famille-modeles';
 import { champ, depuisListe, enEtape, enSaisie, enTexte } from './champs';
 
 const t = texteDuSite;
@@ -50,13 +50,13 @@ export class GestesEpargne {
     const noms = new Map(objectifs.map((o) => [o.id, o.nom]));
     const libre: ChoixDeChamp = { valeur: LIBRE, libelle: t('libelle.famille.vide.epargne-libre'), signe: '💰', aide: t('libelle.famille.epargne.choix.libre') };
     const sources: ChoixDeChamp[] = [
-      { valeur: 'nouveau', libelle: t('libelle.famille.epargne.source.nouveau'), aide: t('libelle.famille.epargne.source.nouveau.aide') },
-      { valeur: LIBRE, libelle: t('libelle.famille.epargne.source.libre'), aide: t('libelle.famille.epargne.source.libre.aide', { montant: courant?.libreCents ?? 0 }) },
-      ...(pleins.length ? [{ valeur: 'objectif', libelle: t('libelle.famille.epargne.source.objectif'), aide: t('libelle.famille.epargne.source.objectif.aide') }] : []),
-      { valeur: 'depart', libelle: t('libelle.famille.epargne.source.depart'), aide: t('libelle.famille.epargne.source.depart.aide') },
+      { valeur: 'nouveau', signe: '💶', libelle: t('libelle.famille.epargne.source.nouveau'), aide: t('libelle.famille.epargne.source.nouveau.aide') },
+      { valeur: LIBRE, signe: '💰', libelle: t('libelle.famille.epargne.source.libre'), aide: t('libelle.famille.epargne.source.libre.aide', { montant: courant?.libreCents ?? 0 }) },
+      ...(pleins.length ? [{ valeur: 'objectif', signe: '🎯', libelle: t('libelle.famille.epargne.source.objectif'), aide: t('libelle.famille.epargne.source.objectif.aide') }] : []),
+      { valeur: 'depart', signe: '🌱', libelle: t('libelle.famille.epargne.source.depart'), aide: t('libelle.famille.epargne.source.depart.aide') },
     ];
     this.gestes.ouvrir({
-      cle: 'epargne', titre: 'libelle.famille.geste.mouvement-d-epargne', demande: 'CHUB.FAMILLE.PATRIMOINE.MOUVEMENTER', message: 'libelle.famille.message.epargne-a-jour',
+      cle: 'epargne', titre: 'libelle.famille.geste.mouvement-d-epargne', demande: 'CHUB.FAMILLE.PATRIMOINE.MOUVEMENTER', message: 'libelle.famille.message.epargne-a-jour', valider: 'libelle.famille.epargne.valider',
       valeurs: { source: 'nouveau', vers: LIBRE, versDeLibre: actifs[0]?.id ?? DEHORS, deObjectif: pleins[0]?.id ?? '', jour, ...valeurs },
       champs: [
         ...enEtape('libelle.famille.epargne.etape.source', [
@@ -94,7 +94,7 @@ export class GestesEpargne {
     this.mouvementer(lecture, jour, { source: 'objectif', deObjectif: o.id, montant: enSaisie(o.chiffres.placeCents) });
   }
 
-  /** « Et si on ajoutait 1 500 € au voyage ? » La fenêtre ne fait que montrer : rien ne s'enregistre. */
+  /** « Et si on prenait 1 500 € sur l'épargne libre pour le voyage ? » La fenêtre ne fait que montrer : rien ne s'enregistre. */
   simuler({ objectifs, projets }: LecturePatrimoine, valeurs: Saisie = {}): void {
     const enProjet = (p: ProjetReserve): ChoixDeChamp => ({ valeur: p.id, libelle: p.titre, signe: imageDuProjet(p.gabarit) });
     const actifs = objectifs.filter((o) => o.statut === 'actif');
@@ -108,7 +108,7 @@ export class GestesEpargne {
         champ('objectifId', 'choix', 'libelle.commun.objectif', { requis: true, choix: () => actifs.map((o) => ({ valeur: o.id, libelle: o.nom, signe: imageDeLObjectif(o) })), visible: est('cible', 'objectif') }),
         champ('projetId', 'choix', 'libelle.commun.projet', { requis: true, choix: () => projets.map(enProjet), visible: est('cible', 'projet') }),
       ],
-      composer: ({ cible: _cible, ...entree }) => entree,
+      composer: ({ cible, ...entree }) => (cible === 'objectif' ? { ...entree, depuisLeStock: true } : entree),
       apercu: { demande: 'CHUB.FAMILLE.PATRIMOINE.SIMULER', projeter: effetsDeLaSimulation },
     });
   }
@@ -127,21 +127,21 @@ export class GestesEpargne {
   creerObjectif({ projets }: LecturePatrimoine, valeurs: Saisie = {}): void {
     this.gestes.ouvrir({
       cle: 'objectif', titre: 'libelle.famille.geste.creer-un-objectif', demande: 'CHUB.FAMILLE.OBJECTIFS.CREER', champs: this.champsDeLObjectif(projets), valeurs, message: 'libelle.famille.message.objectif-cree',
-      apercu: { demande: 'CHUB.FAMILLE.OBJECTIFS.APERCEVOIR', sans: ['nom', 'projetId'], projeter: effetsDeLObjectif },
+      valider: 'libelle.famille.objectif.valider', apercu: { demande: 'CHUB.FAMILLE.OBJECTIFS.APERCEVOIR', sans: ['nom', 'projetId'], projeter: (a: ApercuObjectif) => effetsDeLObjectif(a, null) },
     });
   }
   modifierObjectif(o: Objectif, { projets }: LecturePatrimoine): void {
-    const aides: Record<string, string> = {
-      actif: t('libelle.famille.objectif.statut.actif'), atteint: t('libelle.famille.objectif.statut.atteint'), abandonne: t('libelle.famille.objectif.statut.abandonne'),
+    const aides: Record<string, Partial<ChoixDeChamp>> = {
+      actif: { signe: '🌱', aide: t('libelle.famille.objectif.statut.actif') }, atteint: { signe: '🎉', aide: t('libelle.famille.objectif.statut.atteint') }, abandonne: { signe: '📌', aide: t('libelle.famille.objectif.statut.abandonne') },
     };
     this.gestes.ouvrir({
       cle: 'objectif', titre: 'libelle.famille.geste.modifier-un-objectif', sujet: o.nom, demande: 'CHUB.FAMILLE.OBJECTIFS.MODIFIER', fixe: { id: o.id }, revision: o.revision, complet: true,
       champs: [
         ...this.champsDeLObjectif(projets),
-        ...enEtape('libelle.famille.objectif.etape.statut', [champ('statut', 'choix', 'libelle.commun.statut', { requis: true, choix: () => depuisListe(this.foyer.liste('familleStatutObjectif')).map((c) => ({ ...c, aide: aides[c.valeur] })) })]),
+        ...enEtape('libelle.famille.objectif.etape.statut', [champ('statut', 'choix', 'libelle.commun.statut', { requis: true, choix: () => depuisListe(this.foyer.liste('familleStatutObjectif')).map((c) => ({ ...c, ...aides[c.valeur] })) })]),
       ],
       valeurs: { nom: o.nom, cible: enSaisie(o.cibleCents), echeance: enTexte(o.echeance), projetId: enTexte(o.projetId), statut: o.statut },
-      apercu: { demande: 'CHUB.FAMILLE.OBJECTIFS.APERCEVOIR', sans: ['id', 'nom', 'projetId', 'statut'], fixe: { objectifId: o.id }, projeter: effetsDeLObjectif },
+      apercu: { demande: 'CHUB.FAMILLE.OBJECTIFS.APERCEVOIR', sans: ['id', 'nom', 'projetId', 'statut'], fixe: { objectifId: o.id }, projeter: (a: ApercuObjectif) => effetsDeLObjectif(a, o) },
     });
   }
   /** La somme est là : l'objectif rejoint les réussites. On peut revenir en arrière tout de suite. */

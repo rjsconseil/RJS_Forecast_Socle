@@ -176,7 +176,7 @@ export class GestesMouvements {
         champ('type', 'choix', 'libelle.parcours.demarrage.type', { requis: true, choix: () => expliques(depuisListe(this.foyer.liste('familleTypePiece')), DOCUMENTS) }),
         champ('libelle', 'texte', 'libelle.famille.champ.titre', { requis: true }),
         champ('contenu', 'texte', 'libelle.famille.champ.adresse-du-lien', { requis: true, aide: 'libelle.famille.aide.adresse-du-lien', visible: (s) => s['type'] === 'lien' }),
-        champ('contenu', 'zone', '§champ.texte-de-la-note=Texte de la note§', { requis: true, visible: (s) => s['type'] !== 'lien' }),
+        champ('contenu', 'zone', 'libelle.famille.champ.texte-de-la-note', { requis: true, visible: (s) => s['type'] !== 'lien' }),
       ],
     });
   }

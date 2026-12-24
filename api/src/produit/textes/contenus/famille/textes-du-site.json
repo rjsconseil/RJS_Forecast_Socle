@@ -1412,6 +1412,11 @@
       "texte": "Supprimer pour de bon"
     },
     {
+      "cle": "libelle.famille.champ.texte-de-la-note",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Texte de la note"
+    },
+    {
       "cle": "libelle.famille.champ.titre",
       "famille": "Textes des écrans : Budget Famille",
       "texte": "Titre"
@@ -2142,6 +2147,11 @@
       "texte": "Épargne de départ"
     },
     {
+      "cle": "libelle.famille.epargne.effet.cycle-tenu",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Pour ce cycle, {nom} a son compte."
+    },
+    {
       "cle": "libelle.famille.epargne.effet.etat",
       "famille": "Textes des écrans : Budget Famille",
       "texte": "{nom} : {etat}. {raison}"
@@ -2150,6 +2160,11 @@
       "cle": "libelle.famille.epargne.effet.range",
       "famille": "Textes des écrans : Budget Famille",
       "texte": "Rangé sur {nom}"
+    },
+    {
+      "cle": "libelle.famille.epargne.effet.sert",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "L’argent de {nom} sort de l’épargne : il a servi."
     },
     {
       "cle": "libelle.famille.epargne.etape.cible",
@@ -2255,6 +2270,11 @@
       "cle": "libelle.famille.epargne.source.objectif.aide",
       "famille": "Textes des écrans : Budget Famille",
       "texte": "La somme sort de l’épargne."
+    },
+    {
+      "cle": "libelle.famille.epargne.valider",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Valider ce mouvement"
     },
     {
       "cle": "libelle.famille.equilibre.noter",
@@ -3572,6 +3592,11 @@
       "texte": "pour le {jour}"
     },
     {
+      "cle": "libelle.famille.objectif.priorite.prochain",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Prochain objectif : {nom}"
+    },
+    {
       "cle": "libelle.famille.objectif.raison.abandonne",
       "famille": "Textes des écrans : Budget Famille",
       "texte": "La famille a choisi de le laisser de côté."
@@ -3660,6 +3685,11 @@
       "cle": "libelle.famille.objectif.sur",
       "famille": "Textes des écrans : Budget Famille",
       "texte": "sur {montant|montant-carte}"
+    },
+    {
+      "cle": "libelle.famille.objectif.valider",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Créer l’objectif"
     },
     {
       "cle": "libelle.famille.objectif.voir-le-projet",
@@ -4649,7 +4679,7 @@
     {
       "cle": "libelle.famille.priorite.prochain",
       "famille": "Textes des écrans : Budget Famille",
-      "texte": "Prochain objectif : {nom}"
+      "texte": "Prochain règlement : {objet}, {montant|montant}, le {date}."
     },
     {
       "cle": "libelle.famille.priorite.prochain-date",
