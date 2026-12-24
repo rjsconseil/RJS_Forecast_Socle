@@ -350,8 +350,10 @@ FB_membres,collection,BASE TABLE,5,participantId,text,participantId
 FB_membres,collection,BASE TABLE,6,role,text,role
 FB_membres,collection,BASE TABLE,7,vueBudget,text,vueBudget
 FB_membres,collection,BASE TABLE,8,poidsVote,integer,poidsVote
-FB_membres,collection,BASE TABLE,9,createdAt,timestamptz,createdAt
-FB_membres,collection,BASE TABLE,10,updatedAt,timestamptz,updatedAt
+FB_membres,collection,BASE TABLE,9,couleur,text,couleur
+FB_membres,collection,BASE TABLE,10,embleme,text,embleme
+FB_membres,collection,BASE TABLE,11,createdAt,timestamptz,createdAt
+FB_membres,collection,BASE TABLE,12,updatedAt,timestamptz,updatedAt
 FB_options,collection,BASE TABLE,1,id,text,id
 FB_options,collection,BASE TABLE,2,user_id,text,userId
 FB_options,collection,BASE TABLE,3,revision,bigint,revision
