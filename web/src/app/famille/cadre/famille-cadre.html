@@ -80,8 +80,8 @@
         <section class="astra-mod" data-mod="go"><h2 class="astra-rail-title">{{ 'libelle.navigation.cadre.aller-vers' | texte }}</h2>
           <div class="astra-bridges">
             @if (r.cle !== 'argent') {
-              <a class="astra-bridge" data-to="budget" [routerLink]="url('budget')" [attr.data-state]="s.cycle.soldeProjeteCents < 0 ? 'watch' : 'ok'"><span class="astra-bridge-part"><span data-astra-icon="budget" aria-hidden="true"></span>{{ 'libelle.famille.rubrique.argent' | texte }}</span>
-                <span class="astra-bridge-label">{{ 'libelle.famille.chiffre.solde-prevu' | texte }}</span><strong>{{ s.cycle.soldeProjeteCents | cents: 'carte' }}</strong><small>{{ 'libelle.famille.cycle.jours-restants' | texte: { nombre: s.cycle.joursRestants, total: s.cycle.joursTotal } }}</small></a>
+              <a class="astra-bridge" data-to="budget" [routerLink]="url('budget')" [attr.data-state]="s.detail && s.cycle.soldeProjeteCents < 0 ? 'watch' : 'ok'"><span class="astra-bridge-part"><span data-astra-icon="budget" aria-hidden="true"></span>{{ 'libelle.famille.rubrique.argent' | texte }}</span>
+                @if (s.detail) { <span class="astra-bridge-label">{{ 'libelle.famille.chiffre.solde-prevu' | texte }}</span><strong>{{ s.cycle.soldeProjeteCents | cents: 'carte' }}</strong> }<small>{{ 'libelle.famille.cycle.jours-restants' | texte: { nombre: s.cycle.joursRestants, total: s.cycle.joursTotal } }}</small></a>
             }
             @if (r.cle !== 'projets') {
               <a class="astra-bridge" data-to="projets" [routerLink]="url('projets')" [attr.data-state]="s.attentes.length ? 'watch' : 'ok'"><span class="astra-bridge-part"><span data-astra-icon="projets" aria-hidden="true"></span>{{ 'libelle.site.projects-board.projets' | texte }}</span>

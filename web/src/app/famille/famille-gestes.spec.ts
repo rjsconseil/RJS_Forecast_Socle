@@ -206,7 +206,7 @@ describe('Budget Famille · gestes', () => {
     const donnees = reponsesFamille();
     Object.assign(donnees['CHUB.FAMILLE.CLOTURE.LIRE'], { pret: true, points: [], aFermer: [donnees['CHUB.FAMILLE.CLOTURE.LIRE'].cycle] });
     const ecran = await ouvrirFamille('/famille/cloture', porteFamille(donnees));
-    await ecran.cliquer('Clôturer le cycle');
+    await ecran.cliquer('Clore novembre', ecran.page().querySelector('#etape-clore famille-cloture-resultat')!);
     await ecran.saisir('note', 'Bon mois');
     await ecran.valider();
     const [demande, entree, , contexte] = ecran.porte.executer.mock.calls[0];

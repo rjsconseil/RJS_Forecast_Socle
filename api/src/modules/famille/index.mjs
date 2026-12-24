@@ -55,7 +55,7 @@ export default {
     return {
       partage: partage.foyer, budget: partage.structure, mouvements: partage.mouvements, clotures: partage.clotures, patrimoine: epargne,
       foyer: createFoyer(socle, droits, partage, epargne), projets: createProjets(socle, droits, liens, partage), decisions: createDecisions(socle, droits, liens, acces),
-      photos, vues, projetsVus, suivi, cycles, epargne: createVuesEpargne(socle, { droits, acces, vues, projets: projetsVus, epargne, cycles }), exporter: createExports(suivi, vues),
+      photos, vues, projetsVus, suivi, clotures: cycles, epargne: createVuesEpargne(socle, { droits, acces, vues, projets: projetsVus, epargne, cycles }), exporter: createExports(suivi, vues),
     };
   },
   routes: familleRoutes,
