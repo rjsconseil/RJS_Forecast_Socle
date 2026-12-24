@@ -3823,16 +3823,6 @@
    },
    {
     "bloc": "poste",
-    "cle": "cc_011",
-    "libelle": "Courses",
-    "avantCents": 0,
-    "apresCents": 35000,
-    "tendance": "hausse",
-    "ecartCents": 35000,
-    "sens": "moins_bien"
-   },
-   {
-    "bloc": "poste",
     "cle": "cc_016",
     "libelle": "Salaires",
     "avantCents": 500000,
@@ -3843,18 +3833,18 @@
    },
    {
     "bloc": "poste",
-    "cle": "cc_014",
-    "libelle": "Logement",
+    "cle": "cc_011",
+    "libelle": "Courses",
     "avantCents": 0,
-    "apresCents": 0,
-    "tendance": "stable",
-    "ecartCents": 0,
-    "sens": "egal"
+    "apresCents": 35000,
+    "tendance": "hausse",
+    "ecartCents": 35000,
+    "sens": "moins_bien"
    },
    {
-    "bloc": "membre",
-    "cle": "bpa_004",
-    "libelle": "Chloé",
+    "bloc": "poste",
+    "cle": "cc_014",
+    "libelle": "Logement",
     "avantCents": 0,
     "apresCents": 0,
     "tendance": "stable",
@@ -3885,6 +3875,16 @@
     "bloc": "membre",
     "cle": "bpa_005",
     "libelle": "Dany",
+    "avantCents": 0,
+    "apresCents": 0,
+    "tendance": "stable",
+    "ecartCents": 0,
+    "sens": "egal"
+   },
+   {
+    "bloc": "membre",
+    "cle": "bpa_004",
+    "libelle": "Chloé",
     "avantCents": 0,
     "apresCents": 0,
     "tendance": "stable",
@@ -4397,7 +4397,7 @@
    },
    {
     "axe": "jour",
-    "cle": "2027-04-09",
+    "cle": "sans_date",
     "nombre": 1,
     "ouvertes": 1,
     "faites": 0,
@@ -4410,7 +4410,7 @@
    },
    {
     "axe": "jour",
-    "cle": "sans_date",
+    "cle": "2027-04-09",
     "nombre": 1,
     "ouvertes": 1,
     "faites": 0,
@@ -4436,7 +4436,7 @@
    },
    {
     "axe": "personne",
-    "cle": "bpa_002",
+    "cle": "personne",
     "nombre": 1,
     "ouvertes": 1,
     "faites": 0,
@@ -4462,20 +4462,7 @@
    },
    {
     "axe": "personne",
-    "cle": "personne",
-    "nombre": 1,
-    "ouvertes": 1,
-    "faites": 0,
-    "enRetard": 0,
-    "aReserver": 0,
-    "avancement": 0,
-    "coutCents": 0,
-    "engageCents": 0,
-    "regleCents": 0
-   },
-   {
-    "axe": "echeance",
-    "cle": "sans_date",
+    "cle": "bpa_002",
     "nombre": 1,
     "ouvertes": 1,
     "faites": 0,
@@ -4491,6 +4478,19 @@
     "cle": "plus_tard",
     "nombre": 2,
     "ouvertes": 2,
+    "faites": 0,
+    "enRetard": 0,
+    "aReserver": 0,
+    "avancement": 0,
+    "coutCents": 0,
+    "engageCents": 0,
+    "regleCents": 0
+   },
+   {
+    "axe": "echeance",
+    "cle": "sans_date",
+    "nombre": 1,
+    "ouvertes": 1,
     "faites": 0,
     "enRetard": 0,
     "aReserver": 0,
@@ -4665,16 +4665,16 @@
     "delaiPasse": false,
     "sansVote": [
      {
-      "id": "bpa_004",
-      "nom": "Chloé"
-     },
-     {
       "id": "bpa_002",
       "nom": "Alice"
      },
      {
       "id": "bpa_005",
       "nom": "Dany"
+     },
+     {
+      "id": "bpa_004",
+      "nom": "Chloé"
      }
     ],
     "gagnantId": "fop_046",
@@ -4723,10 +4723,6 @@
       },
       "sansAvis": [
        {
-        "id": "bpa_004",
-        "nom": "Chloé"
-       },
-       {
         "id": "bpa_003",
         "nom": "Bruno"
        },
@@ -4737,6 +4733,10 @@
        {
         "id": "bpa_005",
         "nom": "Dany"
+       },
+       {
+        "id": "bpa_004",
+        "nom": "Chloé"
        }
       ]
      },
@@ -4834,10 +4834,6 @@
     "delaiPasse": false,
     "sansVote": [
      {
-      "id": "bpa_004",
-      "nom": "Chloé"
-     },
-     {
       "id": "bpa_003",
       "nom": "Bruno"
      },
@@ -4848,6 +4844,10 @@
      {
       "id": "bpa_005",
       "nom": "Dany"
+     },
+     {
+      "id": "bpa_004",
+      "nom": "Chloé"
      }
     ],
     "gagnantId": null,
@@ -4890,10 +4890,6 @@
       },
       "sansAvis": [
        {
-        "id": "bpa_004",
-        "nom": "Chloé"
-       },
-       {
         "id": "bpa_003",
         "nom": "Bruno"
        },
@@ -4904,6 +4900,10 @@
        {
         "id": "bpa_005",
         "nom": "Dany"
+       },
+       {
+        "id": "bpa_004",
+        "nom": "Chloé"
        }
       ]
      },
@@ -4943,10 +4943,6 @@
       },
       "sansAvis": [
        {
-        "id": "bpa_004",
-        "nom": "Chloé"
-       },
-       {
         "id": "bpa_003",
         "nom": "Bruno"
        },
@@ -4957,6 +4953,10 @@
        {
         "id": "bpa_005",
         "nom": "Dany"
+       },
+       {
+        "id": "bpa_004",
+        "nom": "Chloé"
        }
       ]
      }
@@ -4990,16 +4990,16 @@
     "delaiPasse": false,
     "sansVote": [
      {
-      "id": "bpa_004",
-      "nom": "Chloé"
-     },
-     {
       "id": "bpa_003",
       "nom": "Bruno"
      },
      {
       "id": "bpa_005",
       "nom": "Dany"
+     },
+     {
+      "id": "bpa_004",
+      "nom": "Chloé"
      }
     ],
     "gagnantId": "fop_045",
@@ -5053,10 +5053,6 @@
       },
       "sansAvis": [
        {
-        "id": "bpa_004",
-        "nom": "Chloé"
-       },
-       {
         "id": "bpa_003",
         "nom": "Bruno"
        },
@@ -5067,6 +5063,10 @@
        {
         "id": "bpa_005",
         "nom": "Dany"
+       },
+       {
+        "id": "bpa_004",
+        "nom": "Chloé"
        }
       ]
      },
@@ -5106,10 +5106,6 @@
       },
       "sansAvis": [
        {
-        "id": "bpa_004",
-        "nom": "Chloé"
-       },
-       {
         "id": "bpa_003",
         "nom": "Bruno"
        },
@@ -5120,6 +5116,10 @@
        {
         "id": "bpa_005",
         "nom": "Dany"
+       },
+       {
+        "id": "bpa_004",
+        "nom": "Chloé"
        }
       ]
      }
@@ -5462,16 +5462,16 @@
     "delaiPasse": false,
     "sansVote": [
      {
-      "id": "bpa_004",
-      "nom": "Chloé"
-     },
-     {
       "id": "bpa_002",
       "nom": "Alice"
      },
      {
       "id": "bpa_005",
       "nom": "Dany"
+     },
+     {
+      "id": "bpa_004",
+      "nom": "Chloé"
      }
     ],
     "gagnantId": "fop_046",
@@ -5520,10 +5520,6 @@
       },
       "sansAvis": [
        {
-        "id": "bpa_004",
-        "nom": "Chloé"
-       },
-       {
         "id": "bpa_003",
         "nom": "Bruno"
        },
@@ -5534,6 +5530,10 @@
        {
         "id": "bpa_005",
         "nom": "Dany"
+       },
+       {
+        "id": "bpa_004",
+        "nom": "Chloé"
        }
       ]
      },
@@ -5632,10 +5632,6 @@
     "delaiPasse": false,
     "sansVote": [
      {
-      "id": "bpa_004",
-      "nom": "Chloé"
-     },
-     {
       "id": "bpa_003",
       "nom": "Bruno"
      },
@@ -5646,6 +5642,10 @@
      {
       "id": "bpa_005",
       "nom": "Dany"
+     },
+     {
+      "id": "bpa_004",
+      "nom": "Chloé"
      }
     ],
     "gagnantId": null,
@@ -5688,10 +5688,6 @@
       },
       "sansAvis": [
        {
-        "id": "bpa_004",
-        "nom": "Chloé"
-       },
-       {
         "id": "bpa_003",
         "nom": "Bruno"
        },
@@ -5702,6 +5698,10 @@
        {
         "id": "bpa_005",
         "nom": "Dany"
+       },
+       {
+        "id": "bpa_004",
+        "nom": "Chloé"
        }
       ]
      },
@@ -5741,10 +5741,6 @@
       },
       "sansAvis": [
        {
-        "id": "bpa_004",
-        "nom": "Chloé"
-       },
-       {
         "id": "bpa_003",
         "nom": "Bruno"
        },
@@ -5755,6 +5751,10 @@
        {
         "id": "bpa_005",
         "nom": "Dany"
+       },
+       {
+        "id": "bpa_004",
+        "nom": "Chloé"
        }
       ]
      }
@@ -5789,16 +5789,16 @@
     "delaiPasse": false,
     "sansVote": [
      {
-      "id": "bpa_004",
-      "nom": "Chloé"
-     },
-     {
       "id": "bpa_003",
       "nom": "Bruno"
      },
      {
       "id": "bpa_005",
       "nom": "Dany"
+     },
+     {
+      "id": "bpa_004",
+      "nom": "Chloé"
      }
     ],
     "gagnantId": "fop_045",
@@ -5852,10 +5852,6 @@
       },
       "sansAvis": [
        {
-        "id": "bpa_004",
-        "nom": "Chloé"
-       },
-       {
         "id": "bpa_003",
         "nom": "Bruno"
        },
@@ -5866,6 +5862,10 @@
        {
         "id": "bpa_005",
         "nom": "Dany"
+       },
+       {
+        "id": "bpa_004",
+        "nom": "Chloé"
        }
       ]
      },
@@ -5905,10 +5905,6 @@
       },
       "sansAvis": [
        {
-        "id": "bpa_004",
-        "nom": "Chloé"
-       },
-       {
         "id": "bpa_003",
         "nom": "Bruno"
        },
@@ -5919,6 +5915,10 @@
        {
         "id": "bpa_005",
         "nom": "Dany"
+       },
+       {
+        "id": "bpa_004",
+        "nom": "Chloé"
        }
       ]
      }
@@ -7177,24 +7177,6 @@
    },
    "membres": [
     {
-     "id": "2026-11|bpa_004",
-     "cycle": "2026-11",
-     "membreId": "bpa_004",
-     "attenduCents": 0,
-     "attenduRegleCents": 0,
-     "verseCents": 0,
-     "payeCents": 0,
-     "rembourseCents": 0,
-     "apporteCents": 0,
-     "ecartCents": 0,
-     "soldeCents": 0,
-     "cumulCents": 0,
-     "revenusCents": 0,
-     "pocheCents": 4000,
-     "pocheDepenseCents": 0,
-     "pocheResteCents": 4000
-    },
-    {
      "id": "2026-11|bpa_003",
      "cycle": "2026-11",
      "membreId": "bpa_003",
@@ -7247,6 +7229,24 @@
      "pocheCents": 0,
      "pocheDepenseCents": 0,
      "pocheResteCents": 0
+    },
+    {
+     "id": "2026-11|bpa_004",
+     "cycle": "2026-11",
+     "membreId": "bpa_004",
+     "attenduCents": 0,
+     "attenduRegleCents": 0,
+     "verseCents": 0,
+     "payeCents": 0,
+     "rembourseCents": 0,
+     "apporteCents": 0,
+     "ecartCents": 0,
+     "soldeCents": 0,
+     "cumulCents": 0,
+     "revenusCents": 0,
+     "pocheCents": 4000,
+     "pocheDepenseCents": 0,
+     "pocheResteCents": 4000
     }
    ],
    "projet": {
@@ -7358,24 +7358,6 @@
    },
    "membres": [
     {
-     "id": "2026-11|bpa_004",
-     "cycle": "2026-11",
-     "membreId": "bpa_004",
-     "attenduCents": 0,
-     "attenduRegleCents": 0,
-     "verseCents": 0,
-     "payeCents": 0,
-     "rembourseCents": 0,
-     "apporteCents": 0,
-     "ecartCents": 0,
-     "soldeCents": 0,
-     "cumulCents": 0,
-     "revenusCents": 0,
-     "pocheCents": 4000,
-     "pocheDepenseCents": 0,
-     "pocheResteCents": 4000
-    },
-    {
      "id": "2026-11|bpa_003",
      "cycle": "2026-11",
      "membreId": "bpa_003",
@@ -7428,6 +7410,24 @@
      "pocheCents": 0,
      "pocheDepenseCents": 0,
      "pocheResteCents": 0
+    },
+    {
+     "id": "2026-11|bpa_004",
+     "cycle": "2026-11",
+     "membreId": "bpa_004",
+     "attenduCents": 0,
+     "attenduRegleCents": 0,
+     "verseCents": 0,
+     "payeCents": 0,
+     "rembourseCents": 0,
+     "apporteCents": 0,
+     "ecartCents": 0,
+     "soldeCents": 0,
+     "cumulCents": 0,
+     "revenusCents": 0,
+     "pocheCents": 4000,
+     "pocheDepenseCents": 0,
+     "pocheResteCents": 4000
     }
    ],
    "projet": {

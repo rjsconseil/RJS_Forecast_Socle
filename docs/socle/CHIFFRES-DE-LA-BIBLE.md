@@ -30,8 +30,8 @@ Fichier généré par `npm run bible:chiffres -- --maj` : ne pas le modifier à 
 | Variables sources des métriques | 25 | `api/src/modules/` |
 | Pages sémantiques de /forecast | 19 | `shared/moteur/m_cibles.mjs` |
 | Champs de classe 3 | 9 | `shared/moteur/m_flux.mjs` |
-| Champs saisis | 96 | `api/src/produit/saisies.mjs` |
-| Champs affichés | 244 | `api/src/produit/champs.mjs` |
+| Champs saisis | 99 | `api/src/produit/saisies.mjs` |
+| Champs affichés | 250 | `api/src/produit/champs.mjs` |
 | Identifiants M_EXT_ (bus M_EXT_sql compris) | 27 | `api/src`, `base-de-donnees`, `shared` |
 | Pistons SQL (familles 0, 1 et 2) | 12 | `api/src`, `base-de-donnees` |
 | Extensions JavaScript (familles C, G, H, T et L) | 14 | `api/src` |
@@ -52,7 +52,7 @@ Fichier généré par `npm run bible:chiffres -- --maj` : ne pas le modifier à 
 | Lectures nommées (M_lectures) | 71 | base neuve |
 | dont lectures sans procédure | 0 | base neuve |
 | Formules (M_formules) | 199 | base neuve |
-| Réglages (M_reglages) | 717 | base neuve |
+| Réglages (M_reglages) | 729 | base neuve |
 | Lignes de listes (M_listes) | 135 | base neuve |
 | États (M_etats) | 174 | base neuve |
 | Transitions (M_transitions) | 80 | base neuve |
