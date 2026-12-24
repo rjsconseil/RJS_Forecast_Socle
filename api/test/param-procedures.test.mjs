@@ -11,13 +11,13 @@ const SANS_LECTURE = [
   'PROC_MQ_calendrier', 'PROC_PT_objectifs',
 ];
 
-test('M_procedures · catalogue exhaustif des 65 procédures (27 à résultat gardé, 38 lectures simples), 26 traitements @formule et dépendances O(1) M_versions', async () => {
+test('M_procedures · catalogue exhaustif des 67 procédures (27 à résultat gardé, 40 lectures simples), 28 traitements @formule et dépendances O(1) M_versions', async () => {
   const essai = await ouvrirBaseEssai();
   const c = new pg.Client({ connectionString: essai.url });
   await c.connect();
   try {
     const { rows: traitements } = await c.query('SELECT nom, formules, fichier, "compileLe" FROM "M_traitements" ORDER BY nom');
-    assert.equal(traitements.length, 26);
+    assert.equal(traitements.length, 28);
     assert.ok(traitements.every((t) => t.compileLe !== null && t.formules.length > 0));
 
     const { rows: procs } = await c.query(`
@@ -25,7 +25,7 @@ test('M_procedures · catalogue exhaustif des 65 procédures (27 à résultat ga
              "colonnesResultat", lecture, "tablesLues", "formulesLues", "reglagesLus", "tablesVersionnees", fichier
       FROM "M_procedures" ORDER BY section, ordre
     `);
-    assert.equal(procs.length, 65);
+    assert.equal(procs.length, 67);
     assert.equal(procs.filter((p) => p.tableResultat).length, 27);
 
     // Chaque procédure de calcul recensée dans M_objets_sql doit figurer dans M_procedures.
