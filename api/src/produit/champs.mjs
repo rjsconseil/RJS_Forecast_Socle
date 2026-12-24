@@ -247,6 +247,20 @@ export const CHAMPS_PRODUIT = Object.freeze({
   part: n('Part du plafond essayé', 'ecran'),
   partConsommee: n('Part consommée', 'site'),
   prochaineCents: n('Prochaine échéance'),
+  aReglerCents: n('Reste à régler'),
+  entreesCents: n('Ce qui entre'),
+  sortiesCents: n('Ce qui sort'),
+  apporteCents: n('Déjà apporté'),
+  depensesMoyennesCents: n('Dépenses d’un cycle ordinaire'),
+  epargneMoyenneCents: n('Mis de côté par cycle, d’habitude'),
+  miseDeCoteCents: n('Mis de côté ce cycle'),
+  manqueCents: n('Manque pour tenir la date'),
+  plusCents: n('Versement essayé'),
+  rythmeCents: n('Rythme d’épargne'),
+  viseCents: n('Total visé'),
+  montantPrevuCents: n('Montant prévu', 'saisi'),
+  montant: n('Montant du groupe', 'ecran'),
+  avant: n('Avant', 'ecran'),
 });
 
 m_enregistrerChamps(CHAMPS_PRODUIT);
