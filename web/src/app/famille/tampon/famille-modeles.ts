@@ -153,8 +153,9 @@ export interface EtapeDuMois {
 export interface Charge { id: string; membreId: string; nom: string; taches: number; tachesEnRetard: number; tachesFaites: number; questions: number; prochaineLimite: Jour | null; projets: number; premiere: Tache | null }
 /** Ce qui n'est encore ni payé ni reçu dans le cycle, retards compris. */
 export interface Reglements { nombre: number; enRetard: number; aRecevoir: number; lignes: Mouvement[] }
-/** Le conseil de famille : ce qu'on a retenu du dernier, et qui présente chaque temps du prochain. */
-export interface Conseil { dernier: { id: string; titre: string; jour: Jour; note: string | null; auteurId: string } | null; ordreDuJour: { id: string; membreId: string | null }[] }
+/** Le conseil de famille : ce qu'on a retenu du dernier ; puis, pour chaque temps du prochain, qui le présente, qui le remplace et combien de points on y verra. */
+export interface TempsDuConseil { id: string; membreId: string | null; suppleants: string[]; nombre: number | null }
+export interface Conseil { dernier: { id: string; titre: string; jour: Jour; note: string | null; auteurId: string } | null; ordreDuJour: TempsDuConseil[] }
 export interface PremierPas { id: string; fait: boolean }
 export interface LectureCockpit {
   aujourdhui: Jour; cycle: Cycle; detail: boolean; attentes: Attente[]; taches: Tache[]; alertes: Alerte[]; nombreAlertes: number; projets: Projet[]; comptes: CompteMembre[]; equilibre: Equilibre[];

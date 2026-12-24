@@ -1,0 +1,50 @@
+@let t = temps();
+@let d = c.donnees();
+<ol class="fam-fil" [attr.aria-label]="'libelle.famille.conseil.temps' | texte">
+  @for (x of c.ordre(); track x.id) {
+    <li [class.is-faite]="x.rang < t.rang"><button type="button" [attr.aria-current]="x.id === t.id ? 'step' : null" (click)="c.aller(x.id)"><span aria-hidden="true">{{ x.signe }}</span><b>{{ x.titre | texte }}</b></button></li>
+  }
+</ol>
+<section class="astra-card fam-scene" [attr.data-partie]="t.partie" aria-labelledby="fam-scene-question">
+  <header>
+    <famille-visage [membre]="t.qui" taille="grand" />
+    <div>
+      <p>{{ presente() }}</p>
+      <h2 id="fam-scene-question" tabindex="-1" #question>{{ t.question | texte }}</h2>
+      <p class="fam-scene-dit">{{ t.dit }}</p>
+    </div>
+    <div class="fam-scene-outils">
+      @if (voix.possible()) { <button type="button" class="btn btn-secondary fam-petit" [attr.aria-pressed]="voix.parle()" (click)="ecouter()"><span aria-hidden="true">🔊</span> {{ (voix.parle() ? 'libelle.famille.action.arreter' : 'libelle.famille.conseil.ecouter') | texte }}</button> }
+      @if (peutAgrandir) { <button type="button" class="btn btn-secondary fam-petit" [attr.aria-pressed]="agrandi()" (click)="agrandir()"><span aria-hidden="true">📺</span> {{ (agrandi() ? 'libelle.site.calendar.reduire' : 'libelle.famille.conseil.agrandir') | texte }}</button> }
+    </div>
+  </header>
+  <div class="fam-scene-corps">
+    @switch (t.id) {
+      @case ('mois') { <famille-conseil-mois /> }
+      @case ('comptes') { <famille-conseil-comptes /> }
+      @case ('decisions') { <famille-conseil-decisions /> }
+      @case ('projets') {
+        @if (d?.projets?.length) { <famille-dodos [projets]="d!.projets" /> } @else { <famille-conseil-rien sorte="projet" /> }
+      }
+      @case ('taches') {
+        @if (d?.charges?.length) { <famille-equipe [charges]="d!.charges" /> } @else { <famille-conseil-rien sorte="tache" /> }
+      }
+      @case ('trace') { <famille-conseil-trace /> }
+    }
+  </div>
+  <aside class="fam-pistes" aria-labelledby="fam-pistes-titre">
+    <h3 id="fam-pistes-titre">{{ 'libelle.famille.conseil.pour-en-parler' | texte }}</h3>
+    <ul>@for (p of t.pistes; track p) { <li>{{ p | texte }}</li> }</ul>
+  </aside>
+  @if (t.id !== 'trace') {
+    <details class="fam-repli fam-carnet"><summary>{{ 'libelle.famille.conseil.noter' | texte }}</summary>
+      <textarea rows="3" maxlength="1800" [value]="c.notes()" (input)="c.noter($any($event.target).value)" [attr.aria-label]="'libelle.famille.conseil.nos-notes' | texte"></textarea></details>
+  }
+  <footer>
+    <button type="button" class="btn btn-secondary" (click)="c.reculer()">{{ 'libelle.commun.retour' | texte }}</button>
+    <span>{{ 'libelle.famille.conseil.avancee' | texte: { rang: t.rang, total: c.ordre().length } }}</span>
+    @if (c.suivant(); as s) { <button type="button" class="btn btn-primary" (click)="c.avancer()">{{ 'libelle.famille.conseil.la-suite' | texte: { titre: (s.titre | texte) } }} <span data-astra-icon="continuer" aria-hidden="true"></span></button> }
+    @else if (c.foyer.droits().gerer) { <button type="button" class="btn btn-primary" [disabled]="c.enCours()" (click)="c.garder()">{{ 'libelle.famille.conseil.garder' | texte }}</button> }
+    @else { <button type="button" class="btn btn-primary" (click)="c.aller(null)">{{ 'libelle.famille.conseil.terminer' | texte }}</button> }
+  </footer>
+</section>

@@ -7,6 +7,7 @@ export const RUBRIQUE_FOYER: FamilleRubrique = {
     { slug: '', icone: 'maison', label: 'libelle.famille.page.accueil', aide: 'libelle.famille.page.accueil.aide', ecran: () => import('../pages/famille-cockpit.page').then((m) => m.FamilleCockpitPage) },
     { slug: 'membres', icone: 'membres', label: 'libelle.famille.page.membres', aide: 'libelle.famille.page.membres.aide', ecran: () => import('../pages/famille-membres.page').then((m) => m.FamilleMembresPage) },
     { slug: 'calendrier', icone: 'calendrier', label: 'libelle.famille.page.calendrier', aide: 'libelle.famille.page.calendrier.aide', ecran: () => import('../pages/famille-calendrier.page').then((m) => m.FamilleCalendrierPage) },
+    { slug: 'conseil', icone: 'famille', label: 'libelle.famille.page.conseil', aide: 'libelle.famille.page.conseil.aide', ecran: () => import('../pages/famille-conseil.page').then((m) => m.FamilleConseilPage) },
     { slug: 'reglages', icone: 'reglages', label: 'libelle.famille.page.reglages', aide: 'libelle.famille.page.reglages.aide', ecran: () => import('../pages/famille-reglages.page').then((m) => m.FamilleReglagesPage) },
   ],
 };

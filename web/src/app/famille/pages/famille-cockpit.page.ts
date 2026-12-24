@@ -16,14 +16,7 @@ import { FamilleReglements } from '../composants/famille-reglements';
 import { FamilleSection } from '../composants/famille-section';
 import { FamilleAide } from '../composants/famille-vide';
 import { familleProjetUrl, familleUrl } from '../famille-parcours';
-import { FamilleAccueil, FamilleFoyer, GestesMouvements, GestesProjets, nomDuCycle, reperesDuFoyer } from '../tampon';
-
-const HUMEURS = {
-  vide: { signe: '🌱', texte: 'libelle.famille.humeur.vide' },
-  bien: { signe: '☀️', texte: 'libelle.famille.humeur.bien' },
-  serre: { signe: '⛅', texte: 'libelle.famille.mois.a-surveiller' },
-  rouge: { signe: '🌧️', texte: 'libelle.famille.humeur.rouge' },
-} as const;
+import { FamilleAccueil, FamilleFoyer, GestesMouvements, GestesProjets, HUMEURS, nomDuCycle, reperesDuFoyer } from '../tampon';
 
 /** L'accueil : l'humeur du mois, ses étapes, ce qu'on attend de toi, ce qui reste à régler, les projets et qui fait quoi. */
 @Component({
