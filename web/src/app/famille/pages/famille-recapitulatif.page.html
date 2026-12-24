@@ -1,7 +1,7 @@
 <div class="astra-page fam-page">
   <famille-lecture [vue]="relais.vue()" (reprendre)="relais.rafraichir()" />
   @if (!droits().voirBudget) {
-    <section class="astra-card"><famille-vide icone="recapitulatif" titre="libelle.famille.vide.recap-des-parents" texte="libelle.famille.vide.recap-des-parents-aide">
+    <section class="astra-card"><famille-vide icone="recapitulatif" [titre]="'libelle.famille.vide.recap-des-parents'" [texte]="'libelle.famille.vide.recap-des-parents-aide'">
       <a class="btn btn-primary" [routerLink]="budget">{{ 'libelle.famille.action.voir-mon-argent' | texte }}</a></famille-vide></section>
   } @else if (relais.vue().donnees; as d) {
     <ng-template familleColonne="cycle"><famille-cycles [cycles]="d.cycles" [actuel]="d.synthese.cle" /></ng-template>
@@ -30,20 +30,20 @@
     <famille-depenses [lecture]="d" [replis]="parts" />
 
     @if (d.principales.length) {
-      <famille-section titre="libelle.famille.recap.principales" icone="mouvements" [nombre]="d.principales.length" [repliable]="true" [ouverte]="replis.estOuvert('principales')" (basculer)="replis.basculer('principales')">
+      <famille-section [titre]="'libelle.famille.recap.principales'" icone="mouvements" [nombre]="d.principales.length" [repliable]="true" [ouverte]="replis.estOuvert('principales')" (basculer)="replis.basculer('principales')">
         <famille-mouvements [mouvements]="d.principales" />
       </famille-section>
     }
 
     @if (d.membres.length) {
-      <famille-section titre="libelle.famille.versements.titre" icone="membres" [note]="'libelle.famille.versements.aide' | texte">
+      <famille-section [titre]="'libelle.famille.versements.titre'" icone="membres" [note]="'libelle.famille.versements.aide' | texte">
         <famille-versements [comptes]="d.membres" [gestes]="ouvrable()" />
         <h3 class="fam-sous-titre">{{ 'libelle.famille.cockpit.equilibre' | texte }}</h3><famille-equilibre [equilibre]="d.equilibre" [gestes]="ouvrable()" />
         <details class="fam-repli"><summary>{{ 'libelle.famille.membres.detail' | texte }}</summary><famille-comptes [comptes]="d.membres" /></details>
       </famille-section>
     }
 
-    <famille-section titre="libelle.famille.recap.projets" icone="projets" [nombre]="d.projets.length || null">
+    <famille-section [titre]="'libelle.famille.recap.projets'" icone="projets" [nombre]="d.projets.length || null">
       <ul class="fam-recap-projets">
         @for (p of d.projets; track p.id) {
           <li>
@@ -57,7 +57,7 @@
     </famille-section>
 
     <div class="fam-deux">
-      <famille-section titre="libelle.famille.recap.epargne" icone="patrimoine">
+      <famille-section [titre]="'libelle.famille.recap.epargne'" icone="patrimoine">
         @if (d.patrimoine; as p) {
           <dl class="fam-paires"><div><dt>{{ 'libelle.famille.patrimoine.stock' | texte }}</dt><dd>{{ p.stockCents | cents }}</dd></div><div><dt>{{ 'libelle.famille.patrimoine.mis-de-cote' | texte }}</dt><dd>{{ p.epargneCents | cents }}</dd></div><div><dt>{{ 'libelle.famille.patrimoine.libre' | texte }}</dt><dd>{{ p.libreCents | cents }}</dd></div></dl>
         }
@@ -65,7 +65,7 @@
           <li><b>{{ o.nom }}</b><strong>{{ o.avancement | pct }}</strong><progress class="fam-jauge" max="100" [value]="o.avancement ?? 0" [attr.aria-label]="o.nom"></progress><small>{{ 'libelle.famille.objectif.place-sur' | texte: { place: o.placeCents, cible: o.cibleCents } }}</small></li>
         }</ul>
       </famille-section>
-      <famille-section titre="libelle.famille.cockpit.attention" icone="echeance" [nombre]="pressantes().length || null">
+      <famille-section [titre]="'libelle.famille.cockpit.attention'" icone="echeance" [nombre]="pressantes().length || null">
         <famille-alertes [alertes]="pressantes()" />
         @if (lointaines().length) { <details class="fam-repli"><summary>{{ 'libelle.famille.recap.aussi-a-venir' | texte: { nombre: lointaines().length } }}</summary><famille-alertes [alertes]="lointaines()" /></details> }
       </famille-section>

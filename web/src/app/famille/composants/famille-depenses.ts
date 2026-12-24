@@ -20,7 +20,7 @@ const AXES: { cle: AxeDesDepenses; label: string }[] = [
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [TextePipe, CentsPipe, FamilleDepensePart, FamilleEcart, FamilleRepartition, FamilleReplis, FamilleSection, FamilleVide],
   template: `
-    <famille-section titre="libelle.famille.recap.ou-est-parti" icone="depense">
+    <famille-section [titre]="'libelle.famille.recap.ou-est-parti'" icone="depense">
       <div actions>
         <div class="astra-due-filters" role="group" [attr.aria-label]="'libelle.famille.filtre.regrouper' | texte">@for (a of axes; track a.cle) { <button type="button" [attr.aria-pressed]="axe() === a.cle" (click)="choisir(a.cle)">{{ a.label | texte }}</button> }</div>
         @if (parts().length > 1) { <famille-replis [replis]="replis()" [cles]="cles()" /> }
@@ -33,7 +33,7 @@ const AXES: { cle: AxeDesDepenses; label: string }[] = [
         </div>
       } @else if (lecture().perimetre !== 'tout') {
         <p class="fam-vide">{{ 'libelle.famille.recap.repartition-complete' | texte }}</p>
-      } @else { <famille-vide icone="depense" titre="libelle.famille.vide.aucune-depense" texte="libelle.famille.recap.rien-depense" /> }
+      } @else { <famille-vide icone="depense" [titre]="'libelle.famille.vide.aucune-depense'" [texte]="'libelle.famille.recap.rien-depense'" /> }
     </famille-section>
   `,
 })
