@@ -71,6 +71,7 @@
     .fam-regulier.fam-regulier.fam-regulier.is-finie tr > [data-cle='depuis'] { display: block; grid-area: rythme; text-align: right; }
     .fam-regulier.fam-regulier.fam-regulier.is-finie tr > [data-cle='montant'] { display: block; grid-area: moyenne; }
     .fam-regulier.fam-regulier.fam-regulier.is-finie tr > [data-cle='rythme'] { display: none; }
+    .fam-regulier.fam-regulier.fam-regulier tfoot td:empty { display: none; }
     .fam-regulier.fam-regulier.fam-regulier tfoot tr { display: flex; justify-content: space-between; padding-top: 10px; border-top: 2px solid var(--bpm-line); }
     .fam-regulier-mot { display: inline; }
   }
