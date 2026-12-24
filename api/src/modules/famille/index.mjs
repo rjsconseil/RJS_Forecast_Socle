@@ -13,6 +13,8 @@ import { createProjetsLies } from './projets-lies.mjs';
 import { familleRoutes } from './routes.mjs';
 import { familleNatures, familleSchema } from './schema.mjs';
 import { createVues } from './vues.mjs';
+import { createVuesCycles } from './vues-cycles.mjs';
+import { createVuesEpargne } from './vues-epargne.mjs';
 import { createVuesProjets } from './vues-projets.mjs';
 import { createVuesSuivi } from './vues-suivi.mjs';
 
@@ -45,14 +47,15 @@ export default {
       ligne: (etat, nomDeLecture, id) => socle.lecture(etat, nomDeLecture).get(id) ?? null,
     };
     const epargne = socle.modules.patrimoine.ouvrirPartage({ nom, droits, projets: liens, cycleOuvert: acces.cycleOuvert, disponible: liens.epargne });
-    const photos = createPhotos(socle, droits, acces);
+    const photos = createPhotos(socle, droits, acces, epargne);
     const vues = createVues(socle, droits, acces);
     const projetsVus = createVuesProjets(socle, droits, acces, vues);
-    const suivi = createVuesSuivi(socle, { acces, vues, projets: projetsVus, photos, clotures: partage.clotures, epargne });
+    const suivi = createVuesSuivi(socle, { acces, vues, projets: projetsVus, epargne });
+    const cycles = createVuesCycles(socle, { acces, vues, photos, clotures: partage.clotures, epargne });
     return {
       partage: partage.foyer, budget: partage.structure, mouvements: partage.mouvements, clotures: partage.clotures, patrimoine: epargne,
       foyer: createFoyer(socle, droits, partage, epargne), projets: createProjets(socle, droits, liens, partage), decisions: createDecisions(socle, droits, liens, acces),
-      photos, vues, projetsVus, suivi, exporter: createExports(suivi, vues),
+      photos, vues, projetsVus, suivi, cycles, epargne: createVuesEpargne(socle, { droits, acces, vues, projets: projetsVus, epargne, cycles }), exporter: createExports(suivi, vues),
     };
   },
   routes: familleRoutes,

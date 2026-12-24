@@ -1,54 +1,36 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { TextePipe } from '../../core/textes';
 import { FamilleColonneBloc } from '../cadre/famille-colonne';
-import { FamilleComptes, FamilleEquilibre } from '../composants/famille-listes';
+import { FamilleApports } from '../composants/famille-apports';
+import { FamilleCycles } from '../composants/famille-cycles';
 import { FamilleLecture } from '../composants/famille-lecture';
-import { FamilleCodePipe, FamilleFoyer, GestesFoyer, nomDuCycle, relaisMembres } from '../tampon';
+import { FamilleComptes, FamilleEquilibre } from '../composants/famille-listes';
+import { FamillePersonne } from '../composants/famille-personne';
+import { FamilleSection } from '../composants/famille-section';
+import { FamilleVide } from '../composants/famille-vide';
+import { FamilleVisage, FamilleVisages } from '../composants/famille-visage';
+import { FamilleAccueil, FamilleCodePipe, FamilleFoyer, FamilleTextePipe, GestesFoyer, GestesMouvements, codesDe, nomDuCycle, relaisMembres, type MembreVue } from '../tampon';
 
-/** Les membres du foyer : leur rôle, leur invitation, et qui a apporté quoi sur le cycle. */
+/** La famille : une carte par personne, puis qui a apporté quoi sur le cycle et qui doit combien. */
 @Component({
   selector: 'famille-membres-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TextePipe, FamilleCodePipe, FamilleColonneBloc, FamilleComptes, FamilleEquilibre, FamilleLecture],
-  template: `
-    <div class="astra-page fam-page">
-      <famille-lecture [vue]="relais.vue()" (reprendre)="relais.rafraichir()" />
-      @if (relais.vue().donnees; as d) {
-        @if (droits().configurer) { <ng-template familleColonne="principale"><button type="button" class="btn btn-primary" (click)="gestes.inviter()">{{ 'libelle.famille.geste.inviter-un-membre' | texte }}</button></ng-template> }
-        <section class="astra-card" aria-labelledby="fam-membres-titre">
-          <div class="astra-card-head"><h2 id="fam-membres-titre">{{ 'libelle.famille.membres.titre' | texte }}</h2></div>
-          <ul class="fam-membres">
-            @for (m of d.presents; track m.id) {
-              <li>
-                <span class="fam-pastille" aria-hidden="true">{{ m.nom.slice(0, 1) }}</span>
-                <div><b>{{ m.nom }}</b><small>{{ m.role | familleCode: 'familleRole' }}@if (m.revenuMensuelCents !== null) { · {{ 'libelle.famille.membres.revenu' | texte: { montant: m.revenuMensuelCents } }} }</small></div>
-                @if (m.codeInvitation) { <p class="fam-code">{{ 'libelle.famille.membres.code' | texte }} <code>{{ m.codeInvitation }}</code></p> }
-                @else { <span class="fam-etat" [attr.data-ton]="m.statut === 'actif' ? 'succes' : 'attente'">{{ m.statut | familleCode: 'familleStatutMembre' }}</span> }
-                @if (droits().configurer || m.moi) { <button type="button" class="fam-lien" (click)="gestes.modifierMembre(m)">{{ 'libelle.commun.modifier' | texte }}</button> }
-                @if (droits().configurer && !m.moi) { <button type="button" class="fam-lien" (click)="gestes.retirerMembre(m)">{{ 'libelle.commun.retirer' | texte }}</button> }
-              </li>
-            }
-          </ul>
-          @if (d.partis.length) {
-            <details class="fam-repli"><summary>{{ 'libelle.famille.membres.partis' | texte: { nombre: d.partis.length } }}</summary>
-              <ul class="fam-membres">@for (m of d.partis; track m.id) { <li><div><b>{{ m.nom }}</b></div>@if (droits().configurer) { <button type="button" class="fam-lien" (click)="gestes.reinviter(m)">{{ 'libelle.famille.action.reinviter' | texte }}</button> }</li> }</ul></details>
-          }
-        </section>
-        @if (d.comptes.length) {
-          <section class="astra-card" aria-labelledby="fam-comptes-titre">
-            <h2 id="fam-comptes-titre">{{ 'libelle.famille.membres.comptes' | texte: { cycle: nom(d.cycle) } }}</h2>
-            <p class="fam-note">{{ 'libelle.famille.membres.comptes-aide' | texte }}</p>
-            <famille-comptes [comptes]="d.comptes" />
-          </section>
-          <section class="astra-card" aria-labelledby="fam-doit-titre"><h2 id="fam-doit-titre">{{ 'libelle.famille.cockpit.equilibre' | texte }}</h2><famille-equilibre [equilibre]="d.equilibre" /></section>
-        }
-      }
-    </div>
-  `,
+  imports: [
+    TextePipe, FamilleCodePipe, FamilleTextePipe, FamilleApports, FamilleColonneBloc, FamilleComptes, FamilleCycles, FamilleEquilibre, FamilleLecture, FamillePersonne, FamilleSection, FamilleVide, FamilleVisage, FamilleVisages,
+  ],
+  templateUrl: './famille-membres.page.html',
 })
 export class FamilleMembresPage {
   protected readonly relais = relaisMembres();
   protected readonly gestes = inject(GestesFoyer);
+  protected readonly mouvements = inject(GestesMouvements);
   protected readonly droits = inject(FamilleFoyer).droits;
   protected readonly nom = nomDuCycle;
+  /** Ce que chaque rôle permet se lit à la demande. */
+  protected readonly codes = codesDe('role');
+  protected readonly roles = signal(false);
+  protected readonly avecRole = (presents: readonly MembreVue[], role: string): string[] => presents.filter((p) => p.membre.role === role).map((p) => p.membre.id);
+  private readonly accueil = inject(FamilleAccueil).relais;
+  /** Ce que chacun porte en ce moment, lu avec l'accueil. */
+  protected readonly charges = computed(() => new Map(this.accueil.vue().donnees?.charges.map((c) => [c.membreId, c])));
 }

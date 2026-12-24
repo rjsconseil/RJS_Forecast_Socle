@@ -1,11 +1,19 @@
-// Les tuiles de chiffres clés en haut des pages : chaque valeur vient telle quelle de la base, on ne fait que la nommer.
+// Les tuiles de chiffres clés et les parts d'une répartition : chaque valeur vient telle quelle de la base, on ne fait que la nommer.
+import type { Params } from '@angular/router';
 import { cents, percentText } from '../../core/format';
 import { texteDuSite } from '../../core/textes';
 import type { MetricTile } from '../../shared/metric-tiles.component';
-import type { PartDeRepartition } from '../composants/famille-repartition';
-import type { ChiffresLot, ChiffresProjet, Cycle, Projet, SyntheseProjets, TotalPlafonds } from './famille-modeles';
+import type { ChiffresLot, ChiffresProjet, Cycle, Patrimoine, Projet, SyntheseProjets, TotalPlafonds } from './famille-modeles';
 
 const t = texteDuSite;
+
+/** Une part d'un tout : son nom, son montant venu de la base et sa teinte. `part` (en %) ne s'affiche que si la base la donne. */
+export interface PartDeRepartition {
+  cle: string; libelle: string; montantCents: number | null; ton: TonDeRepartition; part?: number | null; lien?: string; requete?: Params;
+}
+export type TonDeRepartition = 'regle' | 'engage' | 'reserve' | 'libre' | 'depasse' | 't1' | 't2' | 't3' | 't4' | 't5' | 't6' | 't7' | 't8';
+/** Les teintes d'une liste dont les parts n'ont pas de sens propre (postes, personnes, projets), dans l'ordre. */
+export const TEINTES: readonly TonDeRepartition[] = ['t1', 't2', 't3', 't4', 't5', 't6', 't7', 't8'];
 
 export function tuilesDesPlafonds(p: TotalPlafonds): MetricTile[] {
   return [
@@ -70,5 +78,21 @@ export function tuilesDuCycle(c: Cycle): MetricTile[] {
     { id: 'revenus', symbol: 'income', label: t('libelle.famille.chiffre.revenus-attendus'), value: cents(c.revenusAttendusCents ?? null), tone: 'success', note: t('libelle.famille.tuile.deja-recu', { montant: c.revenusRecusCents ?? 0 }) },
     { id: 'depenses', symbol: 'expense', label: t('libelle.bpm.bpm-screens.depenses-du-cycle'), value: cents(c.depensesTotalCents ?? null), tone: 'danger', note: t('libelle.famille.tuile.deja-regle', { montant: c.depensesRegleesCents ?? 0 }) },
     { id: 'solde', symbol: 'balance', label: t('libelle.famille.chiffre.solde-prevu'), value: cents(c.soldeProjeteCents), tone: c.soldeProjeteCents < 0 ? 'danger' : 'success', emphasis: true, note: t('libelle.famille.cycle.jours-restants', { nombre: c.joursRestants, total: c.joursTotal }) },
+  ];
+}
+
+/** Un chiffre de l'accueil : `titre` et `aide` sont des clés de texte ; l'aide s'ouvre au point d'interrogation. */
+export interface Repere { titre: string; aide: string; montantCents: number; ton: 'danger' | 'succes' | null; detail?: string }
+/** Les chiffres clés de l'accueil : l'épargne libre, ce qui est gardé pour les projets et ce qui reste dans les limites du mois. */
+export function reperesDuFoyer({ patrimoine: p, plafonds: l }: { patrimoine: Patrimoine | null; plafonds: TotalPlafonds | null }): Repere[] {
+  return [
+    ...(p?.stockCents || p?.reserveCents ? [
+      { titre: 'libelle.famille.chiffre.epargne-libre', aide: 'libelle.famille.aide.epargne-libre', montantCents: p.libreCents, ton: p.libreCents < 0 ? 'danger' as const : 'succes' as const },
+      { titre: 'libelle.famille.accueil.reserve-aux-projets', aide: 'libelle.famille.aide.reserve-aux-projets', montantCents: p.reserveCents, ton: null },
+    ] : []),
+    ...(l?.plafonnes ? [{
+      titre: 'libelle.famille.accueil.reste-dans-les-limites', aide: 'libelle.famille.aide.reste-dans-les-limites', montantCents: l.resteCents, ton: null,
+      detail: l.depasses ? t('libelle.famille.accueil.limites-depassees', { nombre: l.depasses }) : undefined,
+    }] : []),
   ];
 }
