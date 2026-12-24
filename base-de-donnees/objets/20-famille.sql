@@ -11,6 +11,7 @@ CALL "M_PROC_synchroniser_filtre_etat"('FUNC_FB_option_retenue', 'statut', 'FB_o
 CALL "M_PROC_synchroniser_filtre_etat"('FUNC_FB_depassement_accorde', 'statut', 'FB_depassements', 'statut', 'accorde');
 CALL "M_PROC_synchroniser_filtre_etat"('FUNC_FB_depassement_en_attente', 'statut', 'FB_depassements', 'statut', 'en_attente');
 CALL "M_PROC_synchroniser_filtre_etat"('FUNC_FB_jalon_fait', 'statut', 'FB_jalons', 'statut', 'fait');
+CALL "M_PROC_synchroniser_filtre_etat"('FUNC_FB_jalon_tache', 'type', 'FB_jalons', 'type', 'tache');
 
 -- Lots d'un projet : le montant prévu, le réglé, l'engagé et ce qu'il reste. Un lot réserve son montant, ou ce qui y est
 -- déjà réglé et engagé quand cela le dépasse : l'excédent se prend sur le montant à répartir. Un lot terminé, ou celui d'un projet terminé
@@ -248,6 +249,56 @@ LANGUAGE sql STABLE AS $$
 
 CALL "M_PROC_declarer_procedure"('FB', 'attentes', 50, '20-famille.sql', p_lecture => 'familleAttentes', p_enregistrer => false);
 
+-- Ce que chacun porte en ce moment, dans les projets ouverts : ses tâches encore à faire, celles en retard, la première à faire
+-- (les retards d'abord, puis la plus proche, puis celles sans date), les questions où sa voix est attendue et ses projets. Une
+-- étape ou une activité compte quand quelqu'un en est responsable. La ligne `foyer` réunit tout le monde : une question ou un
+-- projet n'y compte qu'une fois, même s'il concerne plusieurs personnes.
+CREATE OR REPLACE FUNCTION "FUNC_FB_charge"(profil text, jour date)
+RETURNS TABLE (id text, "membreId" text, taches integer, "tachesEnRetard" integer, "tachesFaites" integer, "premiereTacheId" text,
+               questions integer, "prochaineLimite" date, projets integer)
+LANGUAGE sql STABLE AS $$
+  WITH ouverts AS (
+    SELECT p.id FROM "FB_projets" p WHERE p.user_id = profil AND NOT "FUNC_FB_projet_libere"(p.statut)
+  ),
+  taches AS (
+    SELECT j."responsableId" AS membre, grouping(j."responsableId") = 1 AS foyer,
+           (count(j.id) FILTER (WHERE NOT x.faite))::integer AS ouvertes, (count(j.id) FILTER (WHERE NOT x.faite AND j.jour < x.le))::integer AS retard,
+           (count(j.id) FILTER (WHERE x.faite))::integer AS faites, (array_agg(j.id ORDER BY j.jour NULLS LAST, j.id) FILTER (WHERE NOT x.faite))[1] AS premiere
+    FROM "FB_jalons" j
+    JOIN ouverts p ON p.id = j."projetId"
+    CROSS JOIN LATERAL (SELECT "FUNC_FB_jalon_fait"(j.statut) AS faite, "FUNC_FB_charge".jour AS le) x
+    WHERE j.user_id = profil AND ("FUNC_FB_jalon_tache"(j.type) OR j."responsableId" IS NOT NULL)
+    GROUP BY GROUPING SETS ((j."responsableId"), ())
+  ),
+  questions AS (
+    SELECT a."membreId" AS membre, grouping(a."membreId") = 1 AS foyer, count(DISTINCT a."sujetId")::integer AS nombre, min(a."dateLimite") AS limite
+    FROM "FUNC_FB_attentes"(profil, jour) a
+    GROUP BY GROUPING SETS ((a."membreId"), ())
+  ),
+  inscrits AS (
+    SELECT t."membreId" AS membre, count(t."projetId")::integer AS projets
+    FROM "FB_participants" t
+    JOIN ouverts p ON p.id = t."projetId"
+    WHERE t.user_id = profil AND t.actif IS TRUE
+    GROUP BY t."membreId"
+  ),
+  qui AS (
+    SELECT m.id, false AS foyer
+    FROM "MB_budget_participants" m
+    JOIN "FB_membres" f ON (f.user_id, f."participantId") = (profil, m.id)
+    WHERE m.user_id = profil AND "FUNC_MB_participant_actif"(m.status)
+    UNION ALL
+    SELECT 'foyer', true
+  )
+  SELECT q.id, CASE WHEN NOT q.foyer THEN q.id END, coalesce(t.ouvertes, 0), coalesce(t.retard, 0), coalesce(t.faites, 0), t.premiere,
+         coalesce(a.nombre, 0), a.limite, CASE WHEN q.foyer THEN (SELECT count(o.id)::integer FROM ouverts o) ELSE coalesce(i.projets, 0) END
+  FROM qui q
+  LEFT JOIN taches t ON t.foyer = q.foyer AND (q.foyer OR t.membre = q.id)
+  LEFT JOIN questions a ON a.foyer = q.foyer AND (q.foyer OR a.membre = q.id)
+  LEFT JOIN inscrits i ON i.membre = q.id $$;
+
+CALL "M_PROC_declarer_procedure"('FB', 'charge', 51, '20-famille.sql', p_lecture => 'familleCharge', p_enregistrer => false);
+
 -- Épargne du foyer à la fin de chaque cycle, du premier au cycle lu : celle du middleware Patrimoine, moins ce que les
 -- projets en cours peuvent encore y prendre. Cette réserve ne vaut que pour le cycle lu.
 CALL "M_PROC_declarer_traitement"('FUNC_FB_patrimoine', 'profil text, jour date',
@@ -319,6 +370,32 @@ LANGUAGE sql STABLE AS $$
   FROM "PT_life_goals" o WHERE o.user_id = profil AND o.shared AND "FUNC_PT_objectif_partage_actif"(o.status) AND o.date IS NOT NULL $$;
 
 CALL "M_PROC_declarer_procedure"('FB', 'calendrier', 80, '20-famille.sql', p_lecture => 'familleCalendrier', p_enregistrer => false);
+
+-- Ce qui entre et ce qui sort au calendrier, par jour, semaine, mois et année : la date du paiement, sinon la date prévue. Un
+-- versement au pot commun et un remboursement restent dans la famille : ils ne comptent pas. Une dépense privée n'y entre jamais.
+CALL "M_PROC_declarer_traitement"('FUNC_FB_periodes', 'profil text, jour date',
+  $r$TABLE (id text, periode text, debut date, fin date, "entreesCents" bigint, "sortiesCents" bigint, "soldeCents" bigint, nombre integer, "aRegler" integer)$r$,
+  $q$
+  WITH flux AS (
+    SELECT x.le, date_trunc('week', x.le)::date AS semaine, date_trunc('month', x.le)::date AS mois, date_trunc('year', x.le)::date AS annee,
+           "FUNC_MQ_nature_revenu"(f.nature) AS entree, f."montantCents" AS montant, f.etat <> 'regle' AS a_regler
+    FROM "FUNC_MB_partage_flux"(profil, jour) f
+    CROSS JOIN LATERAL (SELECT coalesce(f."datePaiement", f."datePrevue") AS le) x
+    WHERE NOT f.prive AND ("FUNC_MQ_nature_revenu"(f.nature) OR "FUNC_MQ_nature_depense"(f.nature))
+  ),
+  totaux AS (
+    SELECT CASE WHEN grouping(x.le) = 0 THEN 'jour' WHEN grouping(x.semaine) = 0 THEN 'semaine' WHEN grouping(x.mois) = 0 THEN 'mois' ELSE 'annee' END AS periode,
+           coalesce(x.le, x.semaine, x.mois, x.annee) AS debut, coalesce(sum(x.montant) FILTER (WHERE x.entree), 0)::bigint AS entrees,
+           coalesce(sum(x.montant) FILTER (WHERE NOT x.entree), 0)::bigint AS sorties, count(x.le)::integer AS nombre, (count(x.le) FILTER (WHERE x.a_regler))::integer AS a_regler
+    FROM flux x
+    GROUP BY GROUPING SETS ((x.le), (x.semaine), (x.mois), (x.annee))
+  )
+  SELECT t.periode || '|' || t.debut, t.periode, t.debut, (t.debut + CASE t.periode WHEN 'jour' THEN interval '1 day' WHEN 'semaine' THEN interval '1 week' WHEN 'mois' THEN interval '1 month' ELSE interval '1 year' END)::date - 1,
+         t.entrees, t.sorties, (@formule(budget.solde | entrees => t.entrees, charges => t.sorties))::bigint, t.nombre, t.a_regler
+  FROM totaux t
+  $q$, '20-famille.sql');
+
+CALL "M_PROC_declarer_procedure"('FB', 'periodes', 81, '20-famille.sql', p_lecture => 'famillePeriodes', p_enregistrer => false);
 
 -- Plafonds du foyer, cycle par cycle : une ligne par poste plafonné (`cycle|poste`), et une ligne d'ensemble (`cycle`) avec le
 -- nombre de postes plafonnés et dépassés, le total des plafonds, ce que ces postes consomment et la part consommée.

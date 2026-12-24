@@ -1,9 +1,9 @@
 // Photos à date. Une photo recopie les lignes que la base vient de calculer ; la clôture d'un cycle, tenue par le middleware
-// Budget, en laisse une aussi.
+// Budget, en laisse une aussi. Celle d'un conseil de famille garde en plus ce qui s'y est dit : sa note en est le compte rendu.
 import { fail } from '../../moteur/m_erreurs.mjs';
 import { today } from '../../moteur/m_horloge.mjs';
-import { date, text } from '../../moteur/m_validation.mjs';
-import { ETATS, estDansGroupe } from '../../../../shared/produit/etats.mjs';
+import { date, oneOf, text } from '../../moteur/m_validation.mjs';
+import { ETATS, LISTES_ETATS, estDansGroupe } from '../../../../shared/produit/etats.mjs';
 
 const VIDE = { ordre: null, prevuCents: null, engageCents: null, regleCents: null, plafondCents: null, soldeCents: null };
 
@@ -46,6 +46,9 @@ export function createPhotos(socle, droits, acces) {
 
   const LECTURES = ['partageCycles', 'partagePostes', 'partageMembres', 'partageEquilibre', 'familleProjets', 'famillePatrimoine'];
 
+  /** Les photos qu'on prend soi-même : une photo à date, ou celle d'un conseil de famille. */
+  const A_PRENDRE = LISTES_ETATS.familleTypePhoto.filter((type) => !estDansGroupe('FB_photos', 'type', type, 'cloture'));
+
   /** Photo à date : les comptes tels qu'ils se lisent au jour choisi (aujourd'hui par défaut). */
   async function prendre(ctx, input) {
     const jour = date('jour', input.jour) ?? today();
@@ -58,7 +61,7 @@ export function createPhotos(socle, droits, acces) {
       const cycle = lire(tx.draft, choisis, 'partageCycles').find((c) => c.perimetre === 'tout' && c.debut <= jour && jour <= c.fin);
       if (!cycle) fail('VALIDATION', 'Cette date est hors de la période suivie par le foyer.', { field: 'jour' });
       const photo = figer(tx, {
-        type: ETATS.familleTypePhoto.photo, titre: text('titre', input.titre, { required: true, max: 120 }), jour, cycleCle: cycle.cle, cycleDebut: cycle.debut, cycleFin: cycle.fin,
+        type: oneOf('type', input.type, A_PRENDRE, ETATS.familleTypePhoto.photo), titre: text('titre', input.titre, { required: true, max: 120 }), jour, cycleCle: cycle.cle, cycleDebut: cycle.debut, cycleFin: cycle.fin,
         resultatCents: cycle.soldeRealiseCents, note: text('note', input.note, { max: 2000 }), auteurId: auteur.id,
       }, lignesDePhoto(tx.draft, ctx, cycle.cle, choisis));
       return { photoId: photo.id };
