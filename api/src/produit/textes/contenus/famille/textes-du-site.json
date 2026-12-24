@@ -37,6 +37,16 @@
       "texte": "Arrêter"
     },
     {
+      "cle": "libelle.famille.action.avancer",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Avancer"
+    },
+    {
+      "cle": "libelle.famille.action.avis-avant",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Ton avis est attendu avant le {date|date}."
+    },
+    {
       "cle": "libelle.famille.action.commenter",
       "famille": "Textes des écrans : Budget Famille",
       "texte": "Commenter"
@@ -57,6 +67,16 @@
       "texte": "Créer le foyer"
     },
     {
+      "cle": "libelle.famille.action.decider",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Décider"
+    },
+    {
+      "cle": "libelle.famille.action.decider-detail",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Le vote est prêt : il ne manque que la décision d’un parent."
+    },
+    {
       "cle": "libelle.famille.action.depenser",
       "famille": "Textes des écrans : Budget Famille",
       "texte": "Dépenser"
@@ -65,6 +85,16 @@
       "cle": "libelle.famille.action.ecarter",
       "famille": "Textes des écrans : Budget Famille",
       "texte": "Écarter"
+    },
+    {
+      "cle": "libelle.famille.action.enveloppe",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Fixer l’enveloppe"
+    },
+    {
+      "cle": "libelle.famille.action.enveloppe-detail",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Le projet n’a pas encore d’argent prévu."
     },
     {
       "cle": "libelle.famille.action.epargner",
@@ -82,9 +112,44 @@
       "texte": "C’est fait"
     },
     {
+      "cle": "libelle.famille.action.payer",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Payer"
+    },
+    {
+      "cle": "libelle.famille.action.payer-detail",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "{montant|montant}, à régler le {date|date}."
+    },
+    {
+      "cle": "libelle.famille.action.premiere-tache",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Ajouter la première tâche"
+    },
+    {
+      "cle": "libelle.famille.action.premiere-tache-detail",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Réserver, acheter, prévenir : par quoi commence-t-on ?"
+    },
+    {
+      "cle": "libelle.famille.action.prevue-le",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Prévue le {date|date}."
+    },
+    {
       "cle": "libelle.famille.action.proposer",
       "famille": "Textes des écrans : Budget Famille",
       "texte": "Proposer"
+    },
+    {
+      "cle": "libelle.famille.action.rattraper",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Rattraper {nombre} tâches"
+    },
+    {
+      "cle": "libelle.famille.action.rattraper-une",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Rattraper"
     },
     {
       "cle": "libelle.famille.action.refuser",
@@ -122,9 +187,34 @@
       "texte": "Répartir"
     },
     {
+      "cle": "libelle.famille.action.repondre",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Répondre à la demande de {montant|montant}"
+    },
+    {
+      "cle": "libelle.famille.action.retard-detail",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "La plus ancienne : {tache}, prévue le {date|date}."
+    },
+    {
       "cle": "libelle.famille.action.retirer-du-foyer",
       "famille": "Textes des écrans : Budget Famille",
       "texte": "Retirer du foyer"
+    },
+    {
+      "cle": "libelle.famille.action.sans-date",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Aucune date fixée."
+    },
+    {
+      "cle": "libelle.famille.action.terminer",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Terminer le projet"
+    },
+    {
+      "cle": "libelle.famille.action.terminer-detail",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Toutes les tâches sont faites et il ne reste rien à payer."
     },
     {
       "cle": "libelle.famille.action.valider-la-cloture",
@@ -155,6 +245,11 @@
       "cle": "libelle.famille.action.voir-tous-les-projets",
       "famille": "Textes des écrans : Budget Famille",
       "texte": "Voir tous les projets"
+    },
+    {
+      "cle": "libelle.famille.action.vote-avant",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Ton vote est attendu avant le {date|date}."
     },
     {
       "cle": "libelle.famille.agir.cloture",
@@ -2150,6 +2245,11 @@
       "cle": "libelle.famille.message.tache-ajoutee",
       "famille": "Textes des écrans : Budget Famille",
       "texte": "Tâche ajoutée."
+    },
+    {
+      "cle": "libelle.famille.message.tache-faite",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "C’est fait, bravo !"
     },
     {
       "cle": "libelle.famille.message.telecharge",

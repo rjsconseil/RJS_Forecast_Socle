@@ -3,6 +3,8 @@ import { BpmPageContext } from '../../platform/page-context';
 import type { Jalon, LectureProjet, Option, Projet, Sujet } from './famille-modeles';
 import { relaisLecture } from './famille-relais';
 
+export * from './projets-actions';
+
 /** Une colonne d'un tableau par statut : le statut, sa teinte et les objets qui s'y trouvent. */
 export interface Colonne<T> { statut: string; teinte: 'todo' | 'blocked' | 'doing' | 'done'; objets: T[] }
 const parStatut = <T extends { statut: string }>(objets: readonly T[], colonnes: readonly [statut: string, teinte: Colonne<T>['teinte']][]): Colonne<T>[] =>

@@ -116,13 +116,13 @@ export class GestesProjets {
   creerJalon(projetId: string, lots: readonly Lot[]): void {
     this.gestes.ouvrir({ cle: 'jalon', titre: 'libelle.famille.geste.ajouter-une-tache', demande: 'CHUB.FAMILLE.JALONS.CREER', fixe: { id: projetId }, champs: this.champsDuJalon(() => lots), valeurs: { type: 'tache' } });
   }
-  /** Ajouter une tâche depuis n'importe quelle page : le projet se choisit dans la fenêtre. */
-  async ajouterTache(projetId?: string): Promise<void> {
+  /** Ajouter une tâche depuis n'importe quelle page : le projet se choisit dans la fenêtre ; `valeurs` la préremplit. */
+  async ajouterTache(projetId?: string, valeurs: Saisie = {}): Promise<void> {
     const projets = await projetsOuRefus(this.acces, this.gestes, this.foyer.droits().gerer);
     if (!projets) return;
     const lots = (s: Saisie) => projets.find((p) => p.id === s['id'])?.lots ?? [];
     this.gestes.ouvrir({
-      cle: 'jalon', titre: 'libelle.famille.geste.ajouter-une-tache', demande: 'CHUB.FAMILLE.JALONS.CREER', valeurs: { id: projetId ?? projets[0].id, type: 'tache' },
+      cle: 'jalon', titre: 'libelle.famille.geste.ajouter-une-tache', demande: 'CHUB.FAMILLE.JALONS.CREER', valeurs: { id: projetId ?? projets[0].id, type: 'tache', ...valeurs },
       champs: this.champsDuJalon(lots, [champ('id', 'choix', 'libelle.commun.projet', { requis: true, choix: () => depuisTitres(projets) })]),
     });
   }
@@ -134,7 +134,12 @@ export class GestesProjets {
       valeurs: { titre: j.titre, type: j.type, jour: enTexte(j.jour), heure: enTexte(j.heure), dureeMinutes: enTexte(j.dureeMinutes), responsableId: enTexte(j.responsableId), lotId: enTexte(j.lotId), note: enTexte(j.note) },
     });
   }
-  avancerJalon(j: { id: string; revision: number }, statut: string): void { void this.gestes.faire('CHUB.FAMILLE.JALONS.MODIFIER', { id: j.id, statut }, j.revision); }
+  /** Faire avancer une tâche. « C'est fait » se reprend depuis l'annonce : la tâche retrouve son statut d'avant. */
+  avancerJalon(j: { id: string; revision: number; statut: string }, statut: string): void {
+    const placer = (vers: string, revision: number, message?: string, annuler?: (r: Record<string, unknown>) => void) => void this.gestes.faire('CHUB.FAMILLE.JALONS.MODIFIER', { id: j.id, statut: vers }, revision, message, annuler);
+    if (statut === 'fait') placer(statut, j.revision, 'libelle.famille.message.tache-faite', (r) => placer(j.statut, Number(r['revision'])));
+    else placer(statut, j.revision);
+  }
 
   // ---------- dépassements ----------
 
