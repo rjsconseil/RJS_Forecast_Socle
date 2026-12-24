@@ -3,6 +3,14 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est
 [la Bible du socle](docs/socle/README.md).
 
+## Socle — Les projets de Budget Famille passent par le Financement commun — 24 décembre 2026
+
+- L'enveloppe d'un projet de famille, ses sources et ses dépassements sont tenus par le module Financement, comme pour BPM. La table des dépassements propre à Budget Famille disparaît ; les données sont reprises.
+- Une enveloppe peut réunir plusieurs sources (cycle, patrimoine, cagnotte) et être libérée, puis reprise.
+- Les six réglages du Financement ont maintenant un effet, dans BPM comme dans Budget Famille, sur les enveloppes créées ensuite.
+- Un nouveau geste dans le contrat : `CHUB.FINANCEMENT.ENVELOPPES.LIBERER`.
+- Aucun chiffre ne change ([relevés](docs/releves/socle-financement-partage-2026-12-24.md)). Mise à jour de la base nécessaire (`npm run base:mettre-a-jour`).
+
 ## Socle — Chaque module a ses réglages — 24 décembre 2026
 
 - Les 13 modules ont maintenant au moins un réglage, et chacun a un effet réel.

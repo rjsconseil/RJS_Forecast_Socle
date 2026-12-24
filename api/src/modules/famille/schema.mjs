@@ -1,5 +1,5 @@
 // Budget Famille : ses natures d'objets et le schéma de leurs tables FB_ (`M_EXT_C_schema`) : rôles, projets, décisions, photos.
-// Le budget commun, ses participants et l'épargne sont ceux des middlewares Budget et Patrimoine. Tout est rangé dans la
+// Le budget commun, ses participants, l'épargne et l'enveloppe des projets sont ceux des middlewares Budget, Patrimoine et Financement. Tout est rangé dans la
 // partition du compte qui a créé le foyer ; `membreId` et `auteurId` désignent des participants au budget.
 import { LISTES_ETATS } from '../../../../shared/produit/etats.mjs';
 
@@ -10,7 +10,7 @@ const vers = (kind, required = false) => ({ kind, required });
 
 export const familleNatures = {
   membre: nature('membres', 'fme', 'Fiche d’un membre du foyer', { participantId: vers('budgetParticipant', true) }),
-  projet: nature('projets', 'fpr', 'Projet du foyer', { responsableId: vers('budgetParticipant') }),
+  projet: nature('projets', 'fpr', 'Projet du foyer', { responsableId: vers('budgetParticipant'), envelopeId: vers('envelope', true) }),
   participant: nature('participants', 'fpp', 'Participant à un projet', { projetId: vers('projet', true), membreId: vers('budgetParticipant', true) }),
   lot: nature('lots', 'flo', 'Lot d’un projet', { projetId: vers('projet', true) }),
   jalon: nature('jalons', 'fja', 'Étape d’un projet', { projetId: vers('projet', true), lotId: vers('lot'), optionId: vers('option'), responsableId: vers('budgetParticipant') }),
@@ -18,7 +18,6 @@ export const familleNatures = {
   option: nature('options', 'fop', 'Option proposée', { sujetId: vers('sujet', true), auteurId: vers('budgetParticipant') }),
   avis: nature('avis', 'fav', 'Avis sur une option', { optionId: vers('option', true), membreId: vers('budgetParticipant', true) }),
   vote: nature('votes', 'fvo', 'Vote', { sujetId: vers('sujet', true), optionId: vers('option', true), membreId: vers('budgetParticipant', true) }),
-  depassement: nature('depassements', 'fde', 'Demande de dépassement', { projetId: vers('projet', true), sujetId: vers('sujet'), demandeurId: vers('budgetParticipant'), decideurId: vers('budgetParticipant') }),
   photo: nature('photos', 'fph', 'Photo à date', { auteurId: vers('budgetParticipant') }),
   photoLigne: nature('photoLignes', 'fpl', 'Ligne d’une photo', { photoId: vers('photo', true) }),
 };
@@ -45,8 +44,12 @@ export const familleSchema = {
   }),
   projets: table({
     titre: 'text!', description: 'text', gabarit: `${parmi('familleGabarit')}!`, statut: `${parmi('familleStatutProjet')}!`, debut: 'date', fin: 'date',
-    responsableId: 'fk:budgetParticipants', enveloppeCycleCents: 'bigint>=0', enveloppePatrimoineCents: 'bigint>=0', enveloppeCagnotteCents: 'bigint>=0',
-  }, { checks: [{ name: 'g_FB_projets_dates', condition: 'debut IS NULL OR fin IS NULL OR fin >= debut' }] }),
+    responsableId: 'fk:budgetParticipants', envelopeId: 'fk!:envelopes',
+  }, {
+    // Un projet a une enveloppe du middleware Financement, et une enveloppe ne sert qu'un projet.
+    unicites: [['FB_projets_envelopeId_uniq', ['user_id', 'envelopeId']]],
+    checks: [{ name: 'g_FB_projets_dates', condition: 'debut IS NULL OR fin IS NULL OR fin >= debut' }],
+  }),
   participants: table({ projetId: 'fk!:projets', membreId: 'fk!:budgetParticipants', actif: 'boolean', cagnotteViseeCents: 'bigint>=0' }, {
     unicites: [['FB_participants_uniq', ['user_id', 'projetId', 'membreId']]],
   }),
@@ -70,10 +73,6 @@ export const familleSchema = {
   votes: table({ sujetId: 'fk!:sujets', optionId: 'fk!:options', membreId: 'fk!:budgetParticipants', valeur: { type: 'integer', min: 0, max: 99, required: true } }, {
     unicites: [['FB_votes_uniq', ['user_id', 'optionId', 'membreId']]], index: ['sujetId'],
   }),
-  depassements: table({
-    projetId: 'fk!:projets', sujetId: 'fk:sujets', montantCents: 'bigint>0', motif: 'text!', statut: `${parmi('familleStatutDepassement')}!`,
-    demandeurId: 'fk:budgetParticipants', decideurId: 'fk:budgetParticipants', decideLe: 'date', reponse: 'text',
-  }, { index: ['projetId'] }),
   photos: table({
     type: `${parmi('familleTypePhoto')}!`, titre: 'text!', jour: 'date!', cycleCle: 'period', cycleDebut: 'date', cycleFin: 'date', resultatCents: 'bigint',
     verseCents: 'bigint', note: 'text', auteurId: 'fk:budgetParticipants',

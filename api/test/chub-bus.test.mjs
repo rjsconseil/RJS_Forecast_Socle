@@ -27,7 +27,7 @@ async function startTestServer(t, { authMode = 'local' } = {}) {
   return { socle, base };
 }
 
-test('CHUB Bus · bijection intégrale catalogue (288 demandes = 277 routes modules N0–N3 + 9 routes HTTP + 2 spécialisations)', async (t) => {
+test('CHUB Bus · bijection intégrale catalogue (289 demandes = 278 routes modules N0–N3 + 9 routes HTTP + 2 spécialisations)', async (t) => {
   const { socle, base } = await startTestServer(t);
   const bpmMod = socle.registry.modules.get('bpm');
   const bpmRoutes = socle.routesOf(bpmMod).map(([m, p]) => `${m} ${p}`).sort();
@@ -35,7 +35,7 @@ test('CHUB Bus · bijection intégrale catalogue (288 demandes = 277 routes modu
 
   assert.equal(bpmRoutes.length, 82, 'BPM N3 expose 82 routes');
   assert.deepEqual(catalogueBpm, bpmRoutes, 'chaque route BPM N3 correspond à exactement une demande CHUB');
-  assert.equal(CHUB_CATALOGUE.length, 288);
+  assert.equal(CHUB_CATALOGUE.length, 289);
 
   const res = await fetch(`${base}/api/chub/demande`, {
     method: 'POST',
@@ -45,11 +45,11 @@ test('CHUB Bus · bijection intégrale catalogue (288 demandes = 277 routes modu
   assert.equal(res.status, 200);
   const body = (await res.json()).donnees;
   assert.equal(body.protocole, '1.0.0');
-  assert.equal(body.total, 288);
-  assert.equal(body.parTransport.json, 282);
+  assert.equal(body.total, 289);
+  assert.equal(body.parTransport.json, 283);
   assert.equal(body.parTransport.flux, 1);
   assert.equal(body.parTransport.telechargement, 5);
-  assert.ok(body.demandes.every((d) => d.disponible === true), 'toutes les 288 demandes CHUB doivent être câblées');
+  assert.ok(body.demandes.every((d) => d.disponible === true), 'toutes les 289 demandes CHUB doivent être câblées');
 });
 
 test('CHUB Bus · exécution bout-en-bout via POST /api/chub/demande (interface, setup, écriture, lectures, séparation Classe 1 / Classe 4)', async (t) => {
@@ -182,8 +182,8 @@ test('CHUB Bus · garde de sécurité identique aux routes directes en authMode=
 test('CHUB · garde-fou statique controle:chub sans anomalie et test négatif Porte #2', async () => {
   const bilan = await auditerChub();
   assert.equal(bilan.interfaces, 3);
-  assert.equal(bilan.catalogue, 288);
-  assert.equal(bilan.moduleRoutes, 277);
+  assert.equal(bilan.catalogue, 289);
+  assert.equal(bilan.moduleRoutes, 278);
   assert.equal(bilan.httpRoutes, 9);
   assert.deepEqual(bilan.routesParApplication, { bpm: 82, famille: 67 });
   assert.ok(bilan.fichiersFrontScannes > 500);

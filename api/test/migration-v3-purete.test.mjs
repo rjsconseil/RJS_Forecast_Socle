@@ -7,6 +7,7 @@ import { ouvrirBaseEssai } from '../../base-de-donnees/moteur/m_base_essai.mjs';
 import { installer } from '../../base-de-donnees/moteur/m_installer.mjs';
 import { rechargerDepuis } from '../../base-de-donnees/moteur/m_recharger.mjs';
 import { SOCLE_MODULES } from '../src/modules/index.mjs';
+import { ENVELOPE_BEHAVIOURS } from '../src/modules/financement/api.mjs';
 import { createSocle } from '../src/moteur/m_index.mjs';
 
 async function avecClient(url, fn) {
@@ -105,7 +106,7 @@ test('Pureté Moteur V3+ · migration sans perte V3 → V3+ (M_envelopes → FN_
     await socle.store.within('usr_1', () => {
       const state = socle.stateOf({ userId: 'usr_1' });
       const env = state.envelopes.env_1;
-      assert.deepEqual(env.rules, { taskFundingRequired: true, taskCostMode: 'time-spent', hourlyRateCents: 4500, essential: true });
+      assert.deepEqual(env.rules, { taskFundingRequired: true, taskCostMode: 'time-spent', hourlyRateCents: 4500, essential: true, ...ENVELOPE_BEHAVIOURS });
       const view = socle.modules.financement.readEnvelope({ userId: 'usr_1' }, 'env_1');
       assert.equal(view.figures.taskFundingRequired, true);
       assert.equal(view.figures.essential, true);

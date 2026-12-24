@@ -1,9 +1,9 @@
 // Catalogue exécutable intégral des demandes uniques CHUB (Central HUB) — Tome 10 (Chantier P2).
 // Aligne 100 % des capacités back-office du site sur des demandes normalisées `CHUB.<DOMAINE>.<ACTION>` :
 //   - 9 routes spéciales HTTP (Session/Auth × 6, Runtime admin, Catalogue CHUB, Flux SSE) ;
-//   - 277 routes de l'intégralité des 13 modules (N0 users/administration/object-management, N1 core,
+//   - 278 routes de l'intégralité des 13 modules (N0 users/administration/object-management, N1 core,
 //     N2 cycle/calendar/navigation/financement/budget/patrimoine/applications, N3 bpm/famille) ;
-//   - + 2 spécialisations à paramètre fixe `CHUB.INTERFACE.{CONFIGURER,REINITIALISER}` = 288 demandes.
+//   - + 2 spécialisations à paramètre fixe `CHUB.INTERFACE.{CONFIGURER,REINITIALISER}` = 289 demandes.
 // Vérifié mécaniquement à 100 % par `scripts/controle-chub.mjs` et `api/test/chub-bus.test.mjs`.
 
 const d = (demande, domaine, acteur, methode, route, exposition, options = {}) => Object.freeze({
@@ -262,6 +262,7 @@ export const CHUB_CATALOGUE = Object.freeze([
   d('CHUB.FINANCEMENT.ENVELOPPES.DETAIL.LIRE', 'financement', 'financement', 'GET', '/api/financement/envelopes/:id', 'mw-n2'),
   d('CHUB.FINANCEMENT.ENVELOPPES.MODIFIER', 'financement', 'financement', 'PUT', '/api/financement/envelopes/:id', 'mw-n2', { revision: true }),
   d('CHUB.FINANCEMENT.ENVELOPPES.ABANDONNER', 'financement', 'financement', 'POST', '/api/financement/envelopes/:id/abandon', 'mw-n2', { revision: true }),
+  d('CHUB.FINANCEMENT.ENVELOPPES.LIBERER', 'financement', 'financement', 'POST', '/api/financement/envelopes/:id/release', 'mw-n2', { revision: true }),
   d('CHUB.FINANCEMENT.ENVELOPPES.REPRENDRE', 'financement', 'financement', 'POST', '/api/financement/envelopes/:id/resume', 'mw-n2', { revision: true }),
   d('CHUB.FINANCEMENT.ENVELOPPES.CLOTURER', 'financement', 'financement', 'POST', '/api/financement/envelopes/:id/close', 'mw-n2', { revision: true }),
   d('CHUB.FINANCEMENT.DEMANDES.CREER', 'financement', 'financement', 'POST', '/api/financement/envelopes/:id/requests', 'mw-n2', { idempotence: true, aliasParams: { id: 'envelopeId' } }),

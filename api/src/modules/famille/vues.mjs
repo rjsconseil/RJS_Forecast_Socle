@@ -6,6 +6,7 @@ import { entierBorne } from '../../moteur/m_validation.mjs';
 import { ETATS, LISTES_ETATS, estDansGroupe, libellesDe } from '../../../../shared/produit/etats.mjs';
 import { listePartage } from '../../../../shared/produit/etats-partage.mjs';
 import { estActif, estParent, estPilote, estPresent } from './droits.mjs';
+import { STATUTS_DEPASSEMENT } from './financement.mjs';
 import { axeDe, compter, createRegroupements, estFait, gardeLaVue, personneDe, vueDe } from './regroupements.mjs';
 import { clePourUnNouveauFoyer } from './parametres.mjs';
 
@@ -19,6 +20,7 @@ const MOTS_DU_FOYER = Object.freeze({ actif: 'Membre du foyer', retire: 'A quitt
 const LISTES = Object.freeze({
   ...Object.fromEntries(Object.keys(LISTES_ETATS).filter((cle) => /^famille[A-Z]/.test(cle)).map((cle) => [cle, LISTES_ETATS[cle].map((code) => ({ code, libelle: libellesDe(cle)[code] }))])),
   ...Object.fromEntries(Object.entries(LISTES_DU_PARTAGE).map(([cle, source]) => [cle, listePartage(source)])),
+  familleStatutDepassement: STATUTS_DEPASSEMENT.map(({ code, libelle }) => ({ code, libelle })),
   familleStatutMembre: listePartage('partageStatutParticipant').map(({ code, libelle }) => ({ code, libelle: MOTS_DU_FOYER[code] ?? libelle })),
 });
 const parDate = (champ) => (a, b) => String(a[champ] ?? '9999').localeCompare(String(b[champ] ?? '9999')) || String(a.id).localeCompare(String(b.id));

@@ -49,6 +49,7 @@ export const SAISIES_PRODUIT = Object.freeze({
   savingsTarget: s('Épargne visée', 'Ce que le cycle doit mettre de côté, en euros.'),
   scope: s('Portée', 'Ce que couvre la lecture : un poste, une section ou tout le budget.'),
   source: s('Source', 'D’où vient la valeur ou la ligne.'),
+  sources: s('Sources de l’enveloppe', 'Ce que chaque source apporte à une enveloppe qui en réunit plusieurs, en euros.'),
   spentHours: s('Heures passées', 'Le temps déjà passé sur une tâche, en heures.'),
   startDate: s('Date de début', 'Le premier jour où l’élément s’applique.'),
   status: s('Statut', 'L’état d’avancement de l’élément.'),

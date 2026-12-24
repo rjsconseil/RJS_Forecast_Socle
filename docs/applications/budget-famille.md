@@ -17,7 +17,7 @@ sans le lire ni l'écrire. Tout échange réseau passe par CHUB.
 | Épargne et objectifs du foyer | N2 Patrimoine (`PT_`) | Une épargne tenue à plusieurs | **N2** : `patrimoine.ouvrirPartage`, mêmes tables |
 | Rôles, vue du budget, poids du vote | Aucun | Tout | **N3** : `FB_membres`, une ligne par participant du budget |
 | Projets et tâches | N1 (`MP_core_projects`, `MP_tasks`) | Votes, lots, plusieurs financements | **N3** : tables propres. Écrire dans N1 ferait apparaître les projets de la famille dans le BPM du compte fondateur |
-| Enveloppe d'un projet | N2 Financement : un seul financeur | Cycle, patrimoine et cagnottes ensemble | **N3** : `FB_projets`, `FB_lots`, `FB_depassements`, avec les mêmes trois soldes que N2 |
+| Enveloppe d'un projet, dépassements | N2 Financement (`M_envelopes`, `FN_`) | Plusieurs sources, plusieurs demandes à la fois | **N2** : `financement.ouvrirPartage`, mêmes tables, lignes `shared`. `FB_projets` et `FB_lots` gardent ce qui est propre au projet |
 | Cycle ancré, échéances | M6 : `M_FUNC_periode_*`, `M_FUNC_occurrences` | Rien | Réutilisés tels quels |
 | Clôture figée, photo à date | M7 : instantané d'une entité | Comparer deux photos ligne à ligne | **N3** : `FB_photos` et `FB_photo_lignes`, copies exactes des lignes calculées en base |
 | Aperçu avant validation | `om.simulate` (écriture annulée) | Rien | Réutilisé pour les mouvements, l'arbitrage et la simulation d'un effort |
@@ -30,8 +30,8 @@ Un compte appartient à un seul foyer actif. Changer le foyer de compte hôte n'
 
 ### Tables
 
-Propres à l'application (12) : `FB_membres`, `FB_projets`, `FB_participants`, `FB_lots`, `FB_jalons` (tâches, jalons et
-activités), `FB_sujets`, `FB_options`, `FB_avis`, `FB_votes`, `FB_depassements`, `FB_photos`, `FB_photo_lignes`.
+Propres à l'application (11) : `FB_membres`, `FB_projets`, `FB_participants`, `FB_lots`, `FB_jalons` (tâches, jalons et
+activités), `FB_sujets`, `FB_options`, `FB_avis`, `FB_votes`, `FB_photos`, `FB_photo_lignes`.
 
 Tenues par les middlewares, lignes `shared` :
 
@@ -43,6 +43,9 @@ Tenues par les middlewares, lignes `shared` :
 | Poste, plafond, part de chacun | `MB_cost_centers`, `M_budget_caps`, `MB_budget_shares` | Budget |
 | Série, mouvement, note ou lien | `MB_recurrences`, `MQ_operations`, `MB_operation_attachments` | Budget |
 | Cycle clos, dû de chacun | `M_closures`, `MB_budget_closure_dues` | Budget |
+| Enveloppe d'un projet, part de chaque source | `M_envelopes`, `M_envelope_sources` | Financement |
+| Comportements de l'enveloppe | `FN_envelope_rules` | Financement |
+| Demande de dépassement et décision | `M_envelope_overruns` | Financement |
 | Épargne, écriture, objectif | `PT_patrimoines`, `PT_capitalizations`, `PT_life_goals` | Patrimoine |
 
 Un paiement est écrit une seule fois, dans `MQ_operations`. Lots, postes, membres, projets et patrimoine le lisent.
@@ -124,6 +127,7 @@ demandes existantes (accueil, votes, projets, tâches) et garde ce qui est reten
 
 7. **Version 1.3** : budget et patrimoine du foyer confiés aux middlewares, copies supprimées, données reprises.
 8. **Interface au modèle de BPM-Astra** : toutes les pages refaites, plafonds, tâches et votes sur leur propre page.
+9. **Enveloppes confiées au Financement** : `FB_depassements` supprimée, données reprises ([relevés](../releves/socle-financement-partage-2026-12-24.md)).
 
 Les lots 2 à 5 forment une seconde PR : une application N3 suit la non-régression complète du mode socle.
 
@@ -132,8 +136,8 @@ Les lots 2 à 5 forment une seconde PR : une application N3 suit la non-régress
 | # | Rubrique | Budget Famille |
 |:-:|---|---|
 | 1 | Identité et préfixe SQL | `famille`, « Budget Famille », porte `/famille`, préfixe `FB_` (section technique dans `shared/sections.json`) |
-| 2 | Dépendances du socle | Middlewares Budget et Patrimoine (N2). Comptes, périodes et occurrences du moteur (M6), instantanés (M7), aperçu par écriture annulée. Aucune lecture ni écriture dans BPM |
-| 3 | Schéma, états, gardes | 12 tables, listes d'états dans `shared/produit/etats-famille.mjs`, liens composites vérifiés en base |
+| 2 | Dépendances du socle | Middlewares Budget, Patrimoine et Financement (N2). Comptes, périodes et occurrences du moteur (M6), instantanés (M7), aperçu par écriture annulée. Aucune lecture ni écriture dans BPM |
+| 3 | Schéma, états, gardes | 11 tables, listes d'états dans `shared/produit/etats-famille.mjs`, liens composites vérifiés en base |
 | 4 | Calculs et lectures | 22 procédures `PROC_FB_*`, 8 lectures des middlewares, chiffres nommés dans `api/src/produit/calculs/famille.mjs` et `partage.mjs` |
 | 5 | Catalogue CHUB | 67 demandes `CHUB.FAMILLE.*`, contrats et champs générés |
 | 6 | Cibles et interfaces | Interface n° 3 `famille`, à côté de BPM-Astra (1) et de Mon projet de vie (2) |

@@ -63,17 +63,21 @@ export default {
       bus: 'M_EXT_0_mouvements',
       tablesRequises: ['MQ_operations'],
       sql: `SELECT o.user_id, o.id, o."budgetId" AS conteneur_id,
-                   CASE WHEN o."taskId" IS NOT NULL THEN 'task'::text END AS element_type,
-                   o."taskId" AS element_id,
+                   CASE WHEN o."lineRef" IS NOT NULL THEN 'ligne' WHEN o."taskId" IS NOT NULL THEN 'task' END AS element_type,
+                   coalesce(o."lineRef", o."taskId") AS element_id,
                    o.direction AS sens, o."realizedAmountCents" AS montant, o."amountCents" AS montant_prevu,
                    o.date AS date_prevue, o."realizedDate" AS date_effective,
                    coalesce(o."accountingDate", o."realizedDate") AS date_imputation,
                    (o.status = 'realized') AS regle, (o.status IN ('planned', 'realized')) AS compte,
-                   (o.status = 'cancelled') AS annule, coalesce(o."fundingSource", o."plannedFundingSource") AS source_financement,
+                   (o.status = 'cancelled') AS annule,
+                   CASE WHEN o.shared AND o.nature = 'versement' THEN 'cagnotte' ELSE coalesce(o."fundingSource", o."plannedFundingSource") END AS source_financement,
                    coalesce(o."costCenterId", CASE WHEN o."standardCostCenter" IS NOT NULL THEN 'std:' || o."standardCostCenter" END) AS poste_ref,
                    o.label AS libelle, o."recurrenceId" AS serie_id, o."occurrenceDate" AS occurrence_date,
                    coalesce(o."independentIncome", false) AS gain_independant, 'MQ_operations'::text AS origin_table,
-                   o.shared AS partage
+                   o.shared AS partage,
+                   -- Une dépense d'un budget partagé paie le projet qu'elle désigne ; un versement remplit la cagnotte de ce projet.
+                   CASE WHEN o.shared AND o.nature IN ('depense', 'versement') THEN o."projectRef" END AS cible_id,
+                   CASE WHEN o.shared AND o.nature = 'versement' THEN 'alimentation' ELSE 'courant' END AS sorte_flux
             FROM "MQ_operations" o`,
     },
     {

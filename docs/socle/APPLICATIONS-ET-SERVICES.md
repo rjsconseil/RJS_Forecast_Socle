@@ -58,6 +58,10 @@ Une application qui veut une autre valeur la donne dans `profilServices`. Puis `
 Exemple : `cycle.gestionCycleActive`. À « Non » pour Budget Famille, ses cycles terminés n'attendent plus de clôture et le
 socle refuse d'en clore un ; BPM garde les siennes. Le jour où commence un cycle reste une donnée de chaque foyer.
 
+Exemple : les six réglages du Financement. Une enveloppe les reçoit à sa création, de l'application qui l'ouvre
+(`financement.ouvrirPartage({ targetType })` pour un groupe), et les garde dans `FN_envelope_rules` : les changer ensuite ne
+touche que les enveloppes suivantes. Une enveloppe `shared` ne se voit ni ne se calcule avec celles d'une personne.
+
 Une application lit son profil avec `socle.profilApplication(etat).cycle` ; un service lit celui de son appelant avec
 `socle.configService(etat)`.
 

@@ -6,11 +6,12 @@
 import { check } from '../../moteur/m_objets/m_inspecteur.mjs';
 import { euros as toEuros } from '../../moteur/m_horloge.mjs';
 import { oneOf } from '../../moteur/m_validation.mjs';
-import { ENVELOPE_STATUSES, isEnvelopeAbandoned, isOpenRequest, isOverrunPending } from './api.mjs';
+import { ENVELOPE_STATUSES, envelopeRulesOf, isEnvelopeAbandoned, isMultiSource, isOpenRequest, isOverrunPending, totalDesSources } from './api.mjs';
 import { ETATS } from '../../../../shared/produit/etats.mjs';
 import { createFinancementCommands } from './commands.mjs';
 import { financementLectures } from './lectures.mjs';
 import { financementParametres } from './parametres.mjs';
+import { ouvrirFinancementPartage } from './partage.mjs';
 import { financementRoutes } from './routes.mjs';
 import { registeredTargets, validateTargetType } from './targets.mjs';
 import {
@@ -29,16 +30,19 @@ export default {
   label: 'Financement',
   level: 2,
   role: 'transverse',
+  facades: ['ouvrirPartage'],
   dependsOn: ['users'],
   parameters: financementParametres,
   kinds: {
     envelope: {
       collection: 'envelopes',
+      reserve: 'shared',
       prefix: 'env',
       label: 'Enveloppe de financement',
     },
     envelopeOverrun: {
       collection: 'envelopeOverruns',
+      reserve: 'shared',
       prefix: 'fno',
       label: 'Dépassement d’enveloppe',
       references: {
@@ -48,6 +52,7 @@ export default {
     },
     envelopeRequest: {
       collection: 'envelopeRequests',
+      reserve: 'shared',
       prefix: 'fnr',
       label: 'Demande sur enveloppe',
       references: {
@@ -57,6 +62,7 @@ export default {
     },
     envelopeReturn: {
       collection: 'envelopeReturns',
+      reserve: 'shared',
       prefix: 'fnx',
       label: 'Retour financé d’enveloppe',
       references: {
@@ -71,6 +77,9 @@ export default {
 
     return {
       ...commands,
+
+      /** Les enveloppes qu'une application tient pour un groupe, dans ses propres gestes (voir `partage.mjs`). */
+      ouvrirPartage: ouvrirFinancementPartage(socle),
 
       /** Catalogue des types de cibles enregistrés par les modules via `financementTargets`. */
       listTargets() {
@@ -98,7 +107,7 @@ export default {
           .list(
             state,
             'envelope',
-            (e) => e.userId === userId && (!filterType || e.targetType === filterType) && (!filterStatus || e.status === filterStatus),
+            (e) => e.userId === userId && !e.shared && (!filterType || e.targetType === filterType) && (!filterStatus || e.status === filterStatus),
           )
           .sort((a, b) => (a.createdAt ?? '').localeCompare(b.createdAt ?? '') || a.id.localeCompare(b.id))
           .map((e) => envelopeDetail(socle, state, om, e));
@@ -140,11 +149,15 @@ export default {
         });
       }
       const pendingOverruns = overrunsOfEnvelope(state, om, env.id).filter(isOverrunPending);
-      if (pendingOverruns.length > 1) {
+      if (pendingOverruns.length > 1 && !envelopeRulesOf(env).allowMultiplePendingOverruns) {
         anomalies.push({
           id: env.id,
           message: `${pendingOverruns.length} dépassements en attente simultanés sur la même enveloppe.`,
         });
+      }
+      const sources = Object.keys(env.sources ?? {});
+      if (isMultiSource(env) !== sources.length > 0 || (sources.length > 0 && totalDesSources(env.sources) !== env.amountCents)) {
+        anomalies.push({ id: env.id, message: `Sources de l'enveloppe incohérentes avec son montant (${env.fundingSource}, nombre de sources écrites : ${sources.length}).` });
       }
       const openReqs = requestsOfEnvelope(state, om, env.id).filter(isOpenRequest);
       const seenRequesters = new Set();
@@ -182,7 +195,7 @@ export default {
   debug: {
     views(state, scope, socle) {
       const { om } = socle;
-      const inScope = (o) => scope === 'all' || o.userId === scope;
+      const inScope = (o) => !o.shared && (scope === 'all' || o.userId === scope);
       return {
         enveloppes: om
           .list(state, 'envelope', inScope)

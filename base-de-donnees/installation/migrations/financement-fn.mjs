@@ -3,8 +3,10 @@
 //   1. peuplerFinancement : enveloppes, descente projet, jauges tâches, dépassements, demandes, retours ;
 //   2. migrerRecusFinancement : réalignement des reçus SY_creation_requests (`dmt_` → `fnr_`, `ovr_` → `fno_`) ;
 //   3. migrerFormulesFinancement : déplacement pérenne `projets.*` → `financement.*` dans REG_*.
+import { COMPORTEMENTS_PAR_DEFAUT } from '../../schema/details.mjs';
 import { q } from '../../../api/src/moteur/m_stockage/m_tables_noms.mjs';
 import { CLES_FORMULES_MIGREES_DEPUIS_PROJETS } from '../../../api/src/produit/calculs/financement.mjs';
+import { FORMULES_REPRISES_PAR_FINANCEMENT } from '../../../api/src/produit/calculs/famille.mjs';
 import { colonnes, existe } from './introspection.mjs';
 
 const TABLES_MIGREES_VERS_FN = new Set(['MP_project_overruns', 'MP_task_budget_requests']);
@@ -99,6 +101,7 @@ async function peuplerFinancement(ancienne, neuve, plan, releve) {
       taskCostMode: e.taskCostMode === 'time-spent' ? 'time-spent' : 'time-left',
       hourlyRateCents: e.hourlyRateCents ?? null,
       essential: Boolean(e.essential),
+      ...COMPORTEMENTS_PAR_DEFAUT,
     }));
     await neuve.query('CALL "PROC_FN_envelope_rules"($1::text[], $2::jsonb)', [envLot.map((e) => e.id), JSON.stringify(regles)]);
     const avecAbandon = envLot.filter((e) => e.abandonment != null);
@@ -390,15 +393,18 @@ async function migrerRecusFinancement(neuve, plan) {
 }
 
 /**
- * Migration pérenne des réglages de formules déplacés de `projets.*` vers `financement.*` (Jalon F2 / Q5).
+ * Migration pérenne des réglages de formules déplacés vers `financement.*` : ceux de `projets.*` (Jalon F2 / Q5), puis ceux de
+ * `famille.*` quand le financement des projets du foyer a rejoint ce middleware.
  */
 async function migrerFormulesFinancement(neuve, plan) {
   const tablesDuPlan = new Set(plan.map((t) => t.table));
   if (!tablesDuPlan.has('REG_parameters')) return null;
   const prefixes = ['calcul.', 'calcul-source.', 'metric-label.'];
-  const paires = prefixes.flatMap((p) =>
-    CLES_FORMULES_MIGREES_DEPUIS_PROJETS.map((c) => ({ ancien: `${p}projets.${c}`, nouveau: `${p}financement.${c}` })),
-  );
+  const deplacees = [
+    ...CLES_FORMULES_MIGREES_DEPUIS_PROJETS.map((c) => [`projets.${c}`, `financement.${c}`]),
+    ...Object.entries(FORMULES_REPRISES_PAR_FINANCEMENT).map(([avant, apres]) => [`famille.${avant}`, `financement.${apres}`]),
+  ];
+  const paires = prefixes.flatMap((p) => deplacees.map(([ancien, nouveau]) => ({ ancien: p + ancien, nouveau: p + nouveau })));
   const payload = JSON.stringify(paires);
 
   const paramsUpd = await neuve.query(`

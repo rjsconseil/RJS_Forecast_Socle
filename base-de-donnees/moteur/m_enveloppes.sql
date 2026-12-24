@@ -8,7 +8,12 @@ LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $$
   SELECT montant IS NOT NULL AND attribution IS NOT NULL $$;
 
 -- Flux d'enveloppes 100 % agnostique (mouvements réels/prévus + occurrences récurrentes de charges sur horizon réglé).
-CREATE OR REPLACE FUNCTION "M_FUNC_enveloppe_flux"(profil text, jour date)
+-- Un mouvement finance ce qu'il désigne (`cible_id`), sinon son conteneur. Celui qui désigne sa cible lui appartient quelle que
+-- soit sa date ; un mouvement de conteneur réglé avant l'attribution de l'enveloppe est compté à part (`before`). Un mouvement
+-- partagé n'est payé qu'à partir du jour de son règlement : une lecture à une date passée le montre encore à payer.
+-- `partagees` : les enveloppes tenues pour un groupe (`partage` de leur lien), ou celles de la personne seule.
+-- `sorte_flux` : `courant` dépense l'enveloppe, `alimentation` remplit une de ses réserves et ne dépense rien.
+CREATE OR REPLACE FUNCTION "M_FUNC_enveloppe_flux"(profil text, jour date, partagees boolean DEFAULT false)
 RETURNS TABLE (
   "envelopeId" text,
   "requesterType" text,
@@ -18,7 +23,9 @@ RETURNS TABLE (
   before boolean,
   unbounded boolean,
   "operationId" text,
-  is_charge boolean
+  is_charge boolean,
+  source_financement text,
+  sorte_flux text
 ) LANGUAGE sql STABLE AS $$
   WITH cibles AS (
     SELECT e.user_id, e.id AS envelope_id, lnk.conteneur_id,
@@ -27,7 +34,16 @@ RETURNS TABLE (
            CASE WHEN "M_FUNC_enveloppe_active"(e."amountCents", e."allocationDate") THEN e."allocationDate" END AS depuis
     FROM "M_envelopes" e
     JOIN "M_EXT_0_liens_enveloppes" lnk ON (lnk.user_id, lnk.enveloppe_id) = (e.user_id, e.id)
-    WHERE e.user_id = profil
+    WHERE e.user_id = profil AND coalesce(lnk.partage, false) = partagees
+  ),
+  -- Les mouvements de la personne, lus une seule fois quel que soit le nombre d'enveloppes.
+  mouvements AS MATERIALIZED (
+    SELECT coalesce(m.cible_id, m.conteneur_id) AS finance, m.element_type, m.element_id, m.sens, m.sorte_flux, m.montant, m.montant_prevu, m.id,
+           m.source_financement, m.date_imputation,
+           coalesce(m.regle, false) AND (NOT coalesce(m.partage, false) OR coalesce(m.date_effective <= jour, false)) AS regle,
+           m.cible_id IS NULL AS par_conteneur
+    FROM "M_EXT_0_mouvements" m
+    WHERE m.user_id = profil AND coalesce(m.compte, false)
   ),
   horizon AS (
     SELECT coalesce(
@@ -41,22 +57,25 @@ RETURNS TABLE (
   SELECT c.envelope_id,
          m.element_type,
          m.element_id,
-         CASE WHEN m.sens = 'income' THEN -m.montant
-              WHEN coalesce(m.regle, false) THEN m.montant
+         CASE WHEN m.sens = 'income' AND m.sorte_flux = 'courant' THEN -m.montant
+              WHEN m.regle THEN m.montant
               ELSE m.montant_prevu END,
-         m.sens = 'income' OR (coalesce(m.regle, false) AND NOT coalesce(m.date_imputation < c.depuis, false)),
-         m.sens = 'charge' AND coalesce(m.regle, false) AND coalesce(m.date_imputation < c.depuis, false),
+         (m.sens = 'income' AND m.sorte_flux = 'courant') OR (m.regle AND NOT x.avant),
+         m.sens = 'charge' AND m.regle AND x.avant,
          false,
          m.id,
-         m.sens = 'charge'
-  FROM "M_EXT_0_mouvements" m
-  JOIN cibles c ON (c.user_id, c.conteneur_id) = (m.user_id, m.conteneur_id)
-  WHERE coalesce(m.compte, false)
-    AND (m.sens = 'charge'
-         OR (m.sens = 'income'
-             AND coalesce(m.regle, false)
-             AND c.regime
-             AND coalesce(m.date_imputation >= c.attribution, false)))
+         m.sens = 'charge',
+         m.source_financement,
+         m.sorte_flux
+  FROM mouvements m
+  JOIN cibles c ON c.conteneur_id = m.finance
+  CROSS JOIN LATERAL (SELECT m.par_conteneur AND coalesce(m.date_imputation < c.depuis, false) AS avant) x
+  WHERE m.sens = 'charge'
+     OR m.sorte_flux = 'alimentation'
+     OR (m.sens = 'income'
+         AND m.regle
+         AND c.regime
+         AND coalesce(m.date_imputation >= c.attribution, false))
   UNION ALL
   SELECT c.envelope_id,
          s.element_type,
@@ -66,7 +85,9 @@ RETURNS TABLE (
          false,
          s.date_fin IS NULL,
          NULL::text,
-         true
+         true,
+         s.source_financement,
+         'courant'
   FROM "M_EXT_0_series" s
   JOIN cibles c ON (c.user_id, c.conteneur_id) = (s.user_id, s.conteneur_id)
   CROSS JOIN horizon h
@@ -80,7 +101,7 @@ RETURNS TABLE (
 
 -- Étage 2 DAG (`M_EXT_2_enveloppes`, consomme uniquement tables M_* et étages 0 : DAG 2 > 0).
 -- Synthèse générique complète d'enveloppes, autonome même sur un moteur nu sans formules RJS Forecast.
-CREATE OR REPLACE FUNCTION "M_EXT_2_enveloppes"(profil text, jour date)
+CREATE OR REPLACE FUNCTION "M_EXT_2_enveloppes"(profil text, jour date, partagees boolean DEFAULT false)
 RETURNS TABLE (
   id text,
   "targetType" text,
@@ -107,7 +128,8 @@ RETURNS TABLE (
   "hasPaid" boolean,
   "allSubItemsDone" boolean,
   "returnsCount" integer,
-  state text
+  state text,
+  "pendingOverrunCents" bigint
 ) LANGUAGE sql STABLE AS $$
   WITH e AS (
     SELECT e.id, e."targetType", e."funderType", e."funderId", e."fundingSource",
@@ -115,6 +137,8 @@ RETURNS TABLE (
            "M_FUNC_enveloppe_active"(e."amountCents", e."allocationDate") AS regime
     FROM "M_envelopes" e
     WHERE e.user_id = profil
+      AND NOT EXISTS (SELECT 1 FROM "M_EXT_0_liens_enveloppes" lnk
+                      WHERE (lnk.user_id, lnk.enveloppe_id) = (e.user_id, e.id) AND coalesce(lnk.partage, false) <> partagees)
   ),
   l AS (
     SELECT fl."envelopeId",
@@ -123,7 +147,8 @@ RETURNS TABLE (
            coalesce(sum(fl.cents) FILTER (WHERE fl.before), 0)::bigint AS avant,
            coalesce(sum(fl.cents) FILTER (WHERE NOT fl.before AND fl."requesterId" IS NULL), 0)::bigint AS hors_parts,
            coalesce(bool_or(fl.paid AND NOT fl.before), false) AS regle
-    FROM "M_FUNC_enveloppe_flux"(profil, jour) fl
+    FROM "M_FUNC_enveloppe_flux"(profil, jour, partagees) fl
+    WHERE fl.sorte_flux = 'courant'
     GROUP BY fl."envelopeId"
   ),
   d AS (
@@ -131,7 +156,8 @@ RETURNS TABLE (
            coalesce(sum(o."amountCents") FILTER (WHERE o.status = 'approved'), 0)::bigint AS accordes,
            coalesce(sum(o."amountCents") FILTER (WHERE o.status = 'billed'), 0)::bigint AS factures,
            coalesce(sum(o."amountCents") FILTER (WHERE o.status = 'approved' AND coalesce(o."billingDate" <= jour, true)), 0)::bigint AS facturable,
-           min(o."billingDate") FILTER (WHERE o.status = 'approved') AS prochaine
+           min(o."billingDate") FILTER (WHERE o.status = 'approved') AS prochaine,
+           coalesce(sum(o."amountCents") FILTER (WHERE o.status = 'pending'), 0)::bigint AS demandes
     FROM "M_envelope_overruns" o
     WHERE o.user_id = profil
     GROUP BY o."envelopeId"
@@ -186,7 +212,8 @@ RETURNS TABLE (
          CASE WHEN NOT e.regime THEN 'unallocated'
               WHEN coalesce(d.accordes, 0) > 0 THEN 'deficit'
               WHEN coalesce(l.engage, 0) > (e."amountCents" + coalesce(d.accordes, 0)) THEN 'at-risk'
-              ELSE 'ok' END
+              ELSE 'ok' END,
+         coalesce(d.demandes, 0)
   FROM e
   LEFT JOIN l ON l."envelopeId" = e.id
   LEFT JOIN d ON d."envelopeId" = e.id

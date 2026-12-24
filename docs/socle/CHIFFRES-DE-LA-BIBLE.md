@@ -6,12 +6,12 @@ Fichier généré par `npm run bible:chiffres -- --maj` : ne pas le modifier à 
 
 | Quoi | Combien | D'où ça vient |
 |---|---:|---|
-| Demandes CHUB | 288 | `api/src/produit/chub-catalogue.mjs` |
-| Routes déclarées par les modules N0 à N3 | 277 | `api/src/modules/` |
+| Demandes CHUB | 289 | `api/src/produit/chub-catalogue.mjs` |
+| Routes déclarées par les modules N0 à N3 | 278 | `api/src/modules/` |
 | Cibles HTTP particulières | 9 | `api/src/moteur/m_services/m_http.mjs` |
 | Demandes à clé fixe, sur une route déjà reliée | 2 | `api/src/produit/chub-catalogue.mjs` |
 | Demandes du cœur BPM et de l’interface (fiches du Tome 0) | 85 | `api/src/produit/chub-catalogue.mjs` |
-| Autres demandes : socle, administration, noyau, services, applications | 203 | `api/src/produit/chub-catalogue.mjs` |
+| Autres demandes : socle, administration, noyau, services, applications | 204 | `api/src/produit/chub-catalogue.mjs` |
 | Demandes du cœur en GET | 41 | `api/src/produit/chub-catalogue.mjs` |
 | Demandes du cœur en POST | 32 | `api/src/produit/chub-catalogue.mjs` |
 | Demandes du cœur en PUT | 12 | `api/src/produit/chub-catalogue.mjs` |
@@ -22,7 +22,7 @@ Fichier généré par `npm run bible:chiffres -- --maj` : ne pas le modifier à 
 | Demandes BPM-Astra ou back-office | 16 | `api/src/produit/chub-catalogue.mjs` |
 | Interfaces enregistrées | 3 | `api/src/produit/chub-interfaces.mjs` |
 | Modules du serveur | 13 | `api/src/modules/index.mjs` |
-| Routes de l’API au contrat | 291 | `api/test/contrat/routes-api.json` |
+| Routes de l’API au contrat | 292 | `api/test/contrat/routes-api.json` |
 | Exports du grand noyau au contrat | 347 | `api/test/contrat/interface-site.json` |
 | Codes d’erreur | 39 | `api/src/moteur/m_erreurs.mjs` |
 | Métriques bpm.* | 38 | `api/src/modules/bpm/metrics.mjs` |
@@ -30,34 +30,34 @@ Fichier généré par `npm run bible:chiffres -- --maj` : ne pas le modifier à 
 | Variables sources des métriques | 25 | `api/src/modules/` |
 | Pages sémantiques de /forecast | 19 | `shared/moteur/m_cibles.mjs` |
 | Champs de classe 3 | 9 | `shared/moteur/m_flux.mjs` |
-| Champs saisis | 99 | `api/src/produit/saisies.mjs` |
+| Champs saisis | 100 | `api/src/produit/saisies.mjs` |
 | Champs affichés | 250 | `api/src/produit/champs.mjs` |
 | Identifiants M_EXT_ (bus M_EXT_sql compris) | 27 | `api/src`, `base-de-donnees`, `shared` |
 | Pistons SQL (familles 0, 1 et 2) | 12 | `api/src`, `base-de-donnees` |
 | Extensions JavaScript (familles C, G, H, T et L) | 14 | `api/src` |
-| Tables | 124 | base neuve |
+| Tables | 125 | base neuve |
 | Tables AA_MP_* de Mes projets | 18 | base neuve |
-| Collections enregistrées (M_tables) | 63 | base neuve |
-| Colonnes des tables et des vues | 1768 | `docs/FORECAST-CHAMPS.csv` |
+| Collections enregistrées (M_tables) | 62 | base neuve |
+| Colonnes des tables et des vues | 1785 | `docs/FORECAST-CHAMPS.csv` |
 | Vues | 10 | base neuve |
 | Index | 285 | base neuve |
-| Fonctions et procédures stockées | 336 | base neuve |
-| Clés étrangères | 91 | base neuve |
-| dont composites et DEFERRABLE | 75 | base neuve |
-| Garanties CHECK | 191 | base neuve |
-| Procédures de calcul (M_procedures) | 79 | base neuve |
+| Fonctions et procédures stockées | 344 | base neuve |
+| Clés étrangères | 89 | base neuve |
+| dont composites et DEFERRABLE | 72 | base neuve |
+| Garanties CHECK | 188 | base neuve |
+| Procédures de calcul (M_procedures) | 80 | base neuve |
 | dont procédures des cinq sections | 51 | base neuve |
-| dont procédures du financement (FN) | 4 | base neuve |
+| dont procédures du financement (FN) | 5 | base neuve |
 | dont procédures de Budget Famille (FB) | 24 | base neuve |
-| Lectures nommées (M_lectures) | 71 | base neuve |
+| Lectures nommées (M_lectures) | 72 | base neuve |
 | dont lectures sans procédure | 0 | base neuve |
-| Formules (M_formules) | 199 | base neuve |
-| Réglages (M_reglages) | 741 | base neuve |
+| Formules (M_formules) | 198 | base neuve |
+| Réglages (M_reglages) | 742 | base neuve |
 | Lignes de listes (M_listes) | 135 | base neuve |
 | États (M_etats) | 174 | base neuve |
-| Transitions (M_transitions) | 80 | base neuve |
+| Transitions (M_transitions) | 81 | base neuve |
 | Diagnostics (M_diagnostics) | 111 | base neuve |
-| Modèles de traitement (M_traitements) | 36 | base neuve |
+| Modèles de traitement (M_traitements) | 38 | base neuve |
 | Champs de classe 4a | 25 | `shared/moteur/m_flux.mjs` |
 | Champs de classe 4b | 7 | `shared/moteur/m_flux.mjs` |
 | Champs de classe 4c | 14 | `shared/moteur/m_flux.mjs` |

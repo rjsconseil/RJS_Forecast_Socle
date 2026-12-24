@@ -11,13 +11,13 @@ const SANS_LECTURE = [
   'PROC_MQ_calendrier', 'PROC_PT_objectifs',
 ];
 
-test('M_procedures · catalogue exhaustif des 79 procédures (27 à résultat gardé, 52 lectures simples), 36 traitements @formule et dépendances O(1) M_versions', async () => {
+test('M_procedures · catalogue exhaustif des 80 procédures (28 à résultat gardé, 52 lectures simples), 38 traitements @formule et dépendances O(1) M_versions', async () => {
   const essai = await ouvrirBaseEssai();
   const c = new pg.Client({ connectionString: essai.url });
   await c.connect();
   try {
     const { rows: traitements } = await c.query('SELECT nom, formules, fichier, "compileLe" FROM "M_traitements" ORDER BY nom');
-    assert.equal(traitements.length, 36);
+    assert.equal(traitements.length, 38);
     assert.ok(traitements.every((t) => t.compileLe !== null && t.formules.length > 0));
 
     const { rows: procs } = await c.query(`
@@ -25,8 +25,8 @@ test('M_procedures · catalogue exhaustif des 79 procédures (27 à résultat ga
              "colonnesResultat", lecture, "tablesLues", "formulesLues", "reglagesLus", "tablesVersionnees", fichier
       FROM "M_procedures" ORDER BY section, ordre
     `);
-    assert.equal(procs.length, 79);
-    assert.equal(procs.filter((p) => p.tableResultat).length, 27);
+    assert.equal(procs.length, 80);
+    assert.equal(procs.filter((p) => p.tableResultat).length, 28);
 
     // Chaque procédure de calcul recensée dans M_objets_sql doit figurer dans M_procedures.
     const { rows: objs } = await c.query(`
@@ -62,7 +62,7 @@ test('M_procedures · catalogue exhaustif des 79 procédures (27 à résultat ga
       ORDER BY l.nom COLLATE "C"
     `);
     const graphe = Object.fromEntries(depRows.map((r) => [r.nom, r]));
-    assert.equal(Object.keys(graphe).length, 71);
+    assert.equal(Object.keys(graphe).length, 72);
     assert.deepEqual(Object.values(graphe).flatMap((d) => d.procedure ?? []).sort(), procs.filter((p) => p.lecture).map((p) => p.nom).sort());
     assert.deepEqual(graphe.tasks.tablesLues, ['MP_core_projects', 'MP_tasks']);
     assert.ok(graphe.cloture.reglagesLus.includes('bpm.chargesIndispensables'));
@@ -143,7 +143,7 @@ test('M_procedures · cadre unique M_PROC_executer_traitement : modes entrees, t
     }
     await c.query('COMMIT');
     const { rows: [cnt] } = await c.query('SELECT count(*)::int AS n FROM "M_empreintes" WHERE user_id = $1', [uid]);
-    assert.equal(cnt.n, 27);
+    assert.equal(cnt.n, 28);
   } finally {
     await c.end();
     await socle.close();

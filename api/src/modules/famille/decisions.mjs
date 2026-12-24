@@ -5,7 +5,7 @@ import { today } from '../../moteur/m_horloge.mjs';
 import { booleen, date, expectedRevisionOf, integer, money, oneOf, text } from '../../moteur/m_validation.mjs';
 import { ETATS, LISTES_ETATS, estDansGroupe } from '../../../../shared/produit/etats.mjs';
 import { estParent } from './droits.mjs';
-import { heure } from './projets.mjs';
+import { heure, pourLeSujet } from './projets.mjs';
 
 const S = ETATS.familleStatutSujet;
 const O = ETATS.familleStatutOption;
@@ -14,7 +14,7 @@ const estOuvert = (sujet) => estDansGroupe('FB_sujets', 'statut', sujet.statut, 
 const enLice = (option) => estDansGroupe('FB_options', 'statut', option.statut, 'en_lice');
 const modeDans = (sujet, groupe) => estDansGroupe('FB_sujets', 'mode', sujet.mode, groupe);
 
-export function createDecisions(socle, droits, liens, acces) {
+export function createDecisions(socle, droits, liens, acces, financement) {
   const { om } = socle;
   const reference = (etat, ctx, field, id, kinds) => om.reference(etat, { field, id, kinds, userId: ctx.userId });
   const optionsDe = (etat, sujetId) => om.by(etat, 'option', 'sujetId', sujetId);
@@ -198,9 +198,8 @@ export function createDecisions(socle, droits, liens, acces) {
     const garde = liens.garde(tx.draft, sujet.projetId);
     // Un dépassement accordé dans le même geste entre d'abord dans l'enveloppe : le contrôle qui suit en tient compte.
     if (input.depassement != null) {
-      om.create(tx, 'depassement', {
-        projetId: sujet.projetId, sujetId, montantCents: money('depassement', input.depassement, { positive: true }), motif: sujet.titre,
-        statut: ETATS.familleStatutDepassement.accorde, demandeurId: parent.id, decideurId: parent.id, decideLe: today(), reponse: null,
+      financement.demander(tx, om.get(tx.draft, 'projet', sujet.projetId).envelopeId, {
+        cents: money('depassement', input.depassement, { positive: true }), motif: sujet.titre, demandeurId: parent.id, accorder: true, ...pourLeSujet(sujetId),
       });
     }
     const resultat = retenues(tx.draft, sujet, calcul, input);

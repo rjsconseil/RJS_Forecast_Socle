@@ -206,6 +206,13 @@ LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $$
   SELECT CASE WHEN decimales IS NULL THEN x
     ELSE round(floor(x * power(10::numeric, decimales) + 0.5) / power(10::numeric, decimales), decimales) END $$;
 
+-- Le même arrondi, écrit en toutes lettres dans un traitement compilé : l'expression n'y est évaluée qu'une fois, sans appel de fonction.
+CREATE OR REPLACE FUNCTION "M_FUNC_arrondi_sql"(p_expression text, p_decimales integer) RETURNS text
+LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $$
+  SELECT CASE WHEN p_decimales IS NULL THEN '(' || p_expression || ')::numeric'
+              WHEN p_decimales = 0 THEN 'floor((' || p_expression || ')::numeric + 0.5)'
+              ELSE format('round(floor((%s)::numeric * %s + 0.5) / %s, %s)', p_expression, (10::numeric ^ p_decimales)::bigint, (10::numeric ^ p_decimales)::bigint, p_decimales) END $$;
+
 -- Décimales d'arrondi d'une formule (0 pour des centimes).
 CREATE OR REPLACE FUNCTION "M_FUNC_formule_decimales"(p_cle text) RETURNS integer
 LANGUAGE sql STABLE AS $$ SELECT f.decimales FROM "M_formules" f WHERE f.cle = p_cle AND f.origine $$;
@@ -280,7 +287,7 @@ DECLARE
   noms text[];
   exprs text[];
   v_brute text;
-  v_dec text;
+  v_dec integer;
   v_rempl text;
 BEGIN
   WHILE i <= len LOOP
@@ -413,17 +420,17 @@ BEGIN
         END IF;
 
         v_brute := "M_FUNC_formule_appliquee"(cle, noms, exprs);
-        v_dec := coalesce("M_FUNC_formule_decimales"(cle)::text, 'NULL');
+        v_dec := "M_FUNC_formule_decimales"(cle);
         IF macro = 'formule_brute' THEN
           v_rempl := '(' || v_brute || ')';
         ELSIF macro = 'formule' THEN
-          v_rempl := '"M_FUNC_arrondi"(' || v_brute || ', ' || v_dec || ')';
+          v_rempl := "M_FUNC_arrondi_sql"(v_brute, v_dec);
         ELSIF macro = 'somme' THEN
-          v_rempl := '"M_FUNC_arrondi"(coalesce(sum(' || v_brute || '), 0), ' || v_dec || ')';
+          v_rempl := "M_FUNC_arrondi_sql"('coalesce(sum(' || v_brute || '), 0)', v_dec);
         ELSIF macro = 'somme_brute' THEN
-          v_rempl := '"M_FUNC_arrondi"(sum(' || v_brute || '), ' || v_dec || ')';
+          v_rempl := "M_FUNC_arrondi_sql"('sum(' || v_brute || ')', v_dec);
         ELSIF macro = 'somme_filtre' THEN
-          v_rempl := '"M_FUNC_arrondi"(coalesce(sum(' || v_brute || ') FILTER (WHERE ' || cond || '), 0), ' || v_dec || ')';
+          v_rempl := "M_FUNC_arrondi_sql"('coalesce(sum(' || v_brute || ') FILTER (WHERE ' || cond || '), 0)', v_dec);
         END IF;
         out_sql := out_sql || v_rempl;
         i := j;
@@ -800,7 +807,10 @@ DECLARE
   corps_complet text;
   ver text := "M_FUNC_version_code"();
 BEGIN
-  fn_oid := to_regprocedure(format('%I.%I(text,date)', current_schema(), fn_calc));
+  -- La fonction de calcul reçoit le profil et le jour ; ses autres paramètres, s'il y en a, ont une valeur par défaut.
+  SELECT p.oid INTO fn_oid FROM pg_proc p
+  WHERE p.pronamespace = current_schema()::regnamespace AND p.proname = fn_calc AND p.pronargs - p.pronargdefaults = 2
+    AND p.proargtypes[0] = 'text'::regtype AND p.proargtypes[1] = 'date'::regtype;
   IF fn_oid IS NULL THEN
     RAISE EXCEPTION 'M_procedures (%) : fonction de calcul %(text, date) introuvable', p_nom, fn_calc;
   END IF;

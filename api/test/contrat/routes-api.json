@@ -107,6 +107,7 @@
     "POST /api/financement/envelopes/:id/abandon",
     "POST /api/financement/envelopes/:id/close",
     "POST /api/financement/envelopes/:id/overruns",
+    "POST /api/financement/envelopes/:id/release",
     "POST /api/financement/envelopes/:id/requests",
     "POST /api/financement/envelopes/:id/resume",
     "POST /api/financement/overruns/:id/decide",

@@ -22,6 +22,8 @@ export const M_EXT_C_contratsEtage0 = Object.freeze({
     ['source_financement', 'text'], ['poste_ref', 'text'], ['libelle', 'text'],
     ['serie_id', 'text'], ['occurrence_date', 'date'], ['gain_independant', 'boolean'],
     ['origin_table', 'text'], ['partage', 'boolean', 'false'],
+    // Ce que le mouvement finance quand ce n'est pas son conteneur, et s'il dépense (`courant`) ou s'il remplit une réserve (`alimentation`).
+    ['cible_id', 'text', 'NULL'], ['sorte_flux', 'text', "'courant'"],
   ],
   M_EXT_0_series: [
     ['user_id', 'text'], ['id', 'text'], ['conteneur_id', 'text'], ['element_type', 'text'], ['element_id', 'text'],
@@ -37,6 +39,8 @@ export const M_EXT_C_contratsEtage0 = Object.freeze({
   ],
   M_EXT_0_liens_enveloppes: [
     ['user_id', 'text'], ['enveloppe_id', 'text'], ['conteneur_id', 'text'],
+    // L'enveloppe est tenue pour un groupe : elle ne se calcule pas avec celles d'une personne.
+    ['partage', 'boolean', 'false'],
   ],
   M_EXT_0_evenements: [
     ['user_id', 'text'], ['id', 'text'], ['sorte', 'text'], ['date_evt', 'date'],

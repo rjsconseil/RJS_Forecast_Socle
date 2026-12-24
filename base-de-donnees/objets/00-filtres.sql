@@ -6,6 +6,8 @@ CALL "M_PROC_synchroniser_filtre_etat"('FUNC_MQ_mouvement_regle', 'statut', 'MQ_
 CALL "M_PROC_synchroniser_filtre_etat"('FUNC_MB_budget_de_projet', 'role', 'MB_budgets', 'role', 'projet');
 CALL "M_PROC_synchroniser_filtre_etat"('FUNC_MP_tache_terminee', 'statut', 'MP_tasks', 'status', 'terminee');
 CALL "M_PROC_synchroniser_filtre_etat"('FUNC_FN_enveloppe_active', 'statut', 'M_envelopes', 'status', 'active');
+CALL "M_PROC_synchroniser_filtre_etat"('FUNC_FN_enveloppe_arretee', 'statut', 'M_envelopes', 'status', 'arretee');
+CALL "M_PROC_synchroniser_filtre_etat"('FUNC_FN_source_multiple', 'source', 'M_envelopes', 'fundingSource', 'multiple');
 CALL "M_PROC_synchroniser_filtre_etat"('FUNC_FN_demande_ouverte', 'statut', 'M_envelope_requests', 'status', 'ouverte');
 CALL "M_PROC_synchroniser_filtre_etat"('FUNC_FN_depassement_en_attente', 'statut', 'M_envelope_overruns', 'status', 'en_attente');
 CALL "M_PROC_synchroniser_filtre_etat"('FUNC_FN_depassement_accorde', 'statut', 'M_envelope_overruns', 'status', 'accorde');

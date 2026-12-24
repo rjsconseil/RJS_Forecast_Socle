@@ -5,6 +5,7 @@ import { centsTexte, date as formatDate } from '../../moteur/m_reglages/m_format
 import { booleen, expectedRevisionOf, money, oneOf, text } from '../../moteur/m_validation.mjs';
 import {
   OVERRUN_REASONS,
+  envelopeRulesOf,
   inEnvelopeRegime,
   isOpenRequest,
   isOverrunApproved,
@@ -135,7 +136,7 @@ export function createDecisions(socle, { ownedEnvelope, approvalPatch, builders:
         if (!isOverrunPending(ovr)) fail('FORBIDDEN_BY_RULE', 'Cette demande de dépassement a déjà reçu une décision.', { overrunId: id, status: ovr.status });
         env = ownedEnvelope(tx.draft, tx.userId, ovr.envelopeId);
         decision = oneOf('decision', input.decision, ['approve', 'refuse', 'cancel']);
-        if (decision === 'approve') return approvalPatch(tx.draft, tx.userId);
+        if (decision === 'approve') return approvalPatch(tx.draft, tx.userId, env);
         return decision === 'cancel' ? { status: 'cancelled', decidedAt: now, cancelledAt: now } : { status: 'refused', decidedAt: now };
       },
       apres: (tx, ovr) => {
@@ -178,8 +179,8 @@ export function createDecisions(socle, { ownedEnvelope, approvalPatch, builders:
         const approved = om.list(
           tx.draft,
           'envelopeOverrun',
-          (o) => o.userId === tx.userId && isOverrunApproved(o) && (!targetEnvelopeId || o.envelopeId === targetEnvelopeId),
-        );
+          (o) => o.userId === tx.userId && !o.shared && isOverrunApproved(o) && (!targetEnvelopeId || o.envelopeId === targetEnvelopeId),
+        ).filter((o) => envelopeRulesOf(om.get(tx.draft, 'envelope', o.envelopeId)).overrunBillingMode !== 'none');
         const billable = approved.filter((o) => !o.billingDate || o.billingDate <= now);
         if (!billable.length) {
           const next = approved.map((o) => o.billingDate).filter(Boolean).sort()[0] ?? null;

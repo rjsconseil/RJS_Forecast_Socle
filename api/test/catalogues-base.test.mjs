@@ -41,7 +41,7 @@ test('B.3 · installation modulaire fichier par fichier : un socle N1+N2 sans BP
   ]);
   const lectures = (await sqlEssai(base.url, 'SELECT nom FROM "M_lectures" ORDER BY nom')).map((r) => r.nom);
   assert.deepEqual(lectures, [
-    'echeances', 'fnAbandon', 'fnEnveloppes', 'fnReglements', 'fnVentilations',
+    'echeances', 'fnAbandon', 'fnEnveloppes', 'fnReglements', 'fnSources', 'fnVentilations',
     'partageAnnees', 'partageCycles', 'partageEcheances', 'partageEpargne', 'partageEquilibre', 'partageMembres', 'partageObjectifs', 'partagePostes',
   ]);
 
@@ -136,7 +136,7 @@ test('B.6 · PostgreSQL pilote le runtime JS : modifier PARAM_* en base change d
   try {
     // Graphe vivant des lectures chargé depuis PostgreSQL.
     assert.ok(socle.store.engine.catalogues?.dependancesLectures);
-    assert.equal(Object.keys(socle.store.engine.catalogues.dependancesLectures.graphe).length, 71);
+    assert.equal(Object.keys(socle.store.engine.catalogues.dependancesLectures.graphe).length, 72);
 
     // PARAM_etats (y compris prédicat compilé au chargement du module) et PARAM_transitions.
     socle.withRuntime(() => {

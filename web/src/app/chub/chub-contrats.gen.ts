@@ -191,6 +191,7 @@ export type ChubDemande =
   | 'CHUB.FINANCEMENT.ENVELOPPES.DETAIL.LIRE'
   | 'CHUB.FINANCEMENT.ENVELOPPES.MODIFIER'
   | 'CHUB.FINANCEMENT.ENVELOPPES.ABANDONNER'
+  | 'CHUB.FINANCEMENT.ENVELOPPES.LIBERER'
   | 'CHUB.FINANCEMENT.ENVELOPPES.REPRENDRE'
   | 'CHUB.FINANCEMENT.ENVELOPPES.CLOTURER'
   | 'CHUB.FINANCEMENT.DEMANDES.CREER'
@@ -498,6 +499,7 @@ export const CHUB_CONTRATS: Readonly<Record<ChubDemande, ChubContratMeta>> = Obj
   'CHUB.FINANCEMENT.ENVELOPPES.DETAIL.LIRE': {"demande":"CHUB.FINANCEMENT.ENVELOPPES.DETAIL.LIRE","domaine":"financement","acteur":"financement","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/financement/envelopes/:id","paramsChemin":["id"],"parametresFixes":null},
   'CHUB.FINANCEMENT.ENVELOPPES.MODIFIER': {"demande":"CHUB.FINANCEMENT.ENVELOPPES.MODIFIER","domaine":"financement","acteur":"financement","effet":"mutation","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":true,"exigeUtilisateur":false,"methode":"PUT","route":"/api/financement/envelopes/:id","paramsChemin":["id"],"parametresFixes":null},
   'CHUB.FINANCEMENT.ENVELOPPES.ABANDONNER': {"demande":"CHUB.FINANCEMENT.ENVELOPPES.ABANDONNER","domaine":"financement","acteur":"financement","effet":"mutation","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":true,"exigeUtilisateur":false,"methode":"POST","route":"/api/financement/envelopes/:id/abandon","paramsChemin":["id"],"parametresFixes":null},
+  'CHUB.FINANCEMENT.ENVELOPPES.LIBERER': {"demande":"CHUB.FINANCEMENT.ENVELOPPES.LIBERER","domaine":"financement","acteur":"financement","effet":"mutation","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":true,"exigeUtilisateur":false,"methode":"POST","route":"/api/financement/envelopes/:id/release","paramsChemin":["id"],"parametresFixes":null},
   'CHUB.FINANCEMENT.ENVELOPPES.REPRENDRE': {"demande":"CHUB.FINANCEMENT.ENVELOPPES.REPRENDRE","domaine":"financement","acteur":"financement","effet":"mutation","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":true,"exigeUtilisateur":false,"methode":"POST","route":"/api/financement/envelopes/:id/resume","paramsChemin":["id"],"parametresFixes":null},
   'CHUB.FINANCEMENT.ENVELOPPES.CLOTURER': {"demande":"CHUB.FINANCEMENT.ENVELOPPES.CLOTURER","domaine":"financement","acteur":"financement","effet":"mutation","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":true,"exigeUtilisateur":false,"methode":"POST","route":"/api/financement/envelopes/:id/close","paramsChemin":["id"],"parametresFixes":null},
   'CHUB.FINANCEMENT.DEMANDES.CREER': {"demande":"CHUB.FINANCEMENT.DEMANDES.CREER","domaine":"financement","acteur":"financement","effet":"mutation","transport":"json","publique":false,"idempotence":true,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":false,"methode":"POST","route":"/api/financement/envelopes/:id/requests","paramsChemin":["id"],"parametresFixes":null},

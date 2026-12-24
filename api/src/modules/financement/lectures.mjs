@@ -13,6 +13,7 @@ const PAGES_FINANCEMENT = [
 export const financementLectures = [
   {
     // Chiffres complets de chaque enveloppe FN_envelopes : plafond, parts, engagé, réglé, reste, état et gardes.
+    // Celles qu'une application tient pour un groupe n'y sont pas : elle les lit dans ses propres calculs (`partagees` en base).
     nom: 'fnEnveloppes',
     cle: 'id',
     pages: PAGES_FINANCEMENT,
@@ -22,6 +23,12 @@ export const financementLectures = [
     nom: 'fnVentilations',
     cle: 'id',
     pages: PAGES_FINANCEMENT,
+  },
+  {
+    // Ce que chaque source apporte à une enveloppe, ce qu'elle a déjà payé et ce qu'il en reste (clé `<envelopeId>|<source>`).
+    nom: 'fnSources',
+    cle: 'id',
+    pages: ['/api/financement'],
   },
   {
     // Plan d'abandon d'une enveloppe : sort de chaque dépassement accordé (gardé, réduit ou annulé).
@@ -59,6 +66,11 @@ export function ventilationsOfEnvelope(state, envelopeId) {
 /** Ligne de ventilation (`PROC_FN_ventilations`) d'un sous-élément d'enveloppe, ou `null`. */
 export function ventilationOf(state, envelopeId, requesterId) {
   return lectureEnVigueur(state, 'fnVentilations').get(`${envelopeId}|${requesterId}`) ?? null;
+}
+
+/** Les sources d'une enveloppe (`PROC_FN_sources`), une ligne par source. */
+export function sourcesOfEnvelope(state, envelopeId) {
+  return lectureEnVigueur(state, 'fnSources').par('envelopeId', envelopeId);
 }
 
 /** Lignes du plan d'abandon (`PROC_FN_abandon`) pour les dépassements accordés d'une enveloppe. */

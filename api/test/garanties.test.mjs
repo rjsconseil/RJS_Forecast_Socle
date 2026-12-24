@@ -20,12 +20,13 @@ test('garanties : les listes contrôlées par la base sont celles du code', () =
   assert.deepEqual(trie(L.sens), trie(DIRECTIONS));
   assert.deepEqual(trie(L.statutTache), trie(TASK_STATUSES));
   assert.deepEqual(trie(L.cadence), trie(CADENCES));
-  assert.deepEqual(trie(L.source), trie(FUNDING_SOURCES));
+  // Une enveloppe peut réunir plusieurs sources ; une dépense n'en a qu'une.
+  assert.deepEqual(trie(L.source), trie([...FUNDING_SOURCES, 'multi']));
   assert.deepEqual(trie(L.statutDepassement), trie(Object.keys(OVERRUN_STATUS)));
   const demandes = LISTES_SYSTEME.find((l) => l.key === 'demandes.statut').valeurs.map((v) => v.cle);
   assert.deepEqual(trie(L.statutDemande), trie(demandes));
   // Cohérence zone Financement (FN_) : mêmes listes entre declarations.mjs et modules/financement/api.mjs.
-  assert.deepEqual(trie(L.source), trie(FN_SOURCES));
+  assert.deepEqual(trie(L.source), trie([...FN_SOURCES, 'multi']));
   assert.deepEqual(trie(L.statutEnveloppe), trie(ENVELOPE_STATUSES));
   assert.deepEqual(trie(L.modeCoutTache), trie(FN_TASK_COST_MODES));
   assert.deepEqual(trie(L.statutDepassement), trie(FN_OVERRUN_STATUSES));

@@ -36,7 +36,7 @@ test('la photo des routes, des écritures POST/PUT et les réponses de recette s
   assert.deepEqual(routesRetirees(routes, routes), []);
   const ecritures = JSON.parse(readFileSync(new URL('./contrat/ecritures-api.json', import.meta.url), 'utf8'));
   assert.ok(Object.keys(ecritures).length >= 50, 'au moins 50 routes POST/PUT critiques figées (dont /api/financement/*)');
-  assert.equal(Object.keys(ecritures).filter((r) => r.includes('/api/financement/')).length, 12, 'les 12 écritures /api/financement/* doivent être sous contrat');
+  assert.equal(Object.keys(ecritures).filter((r) => r.includes('/api/financement/')).length, 13, 'les 13 écritures /api/financement/* doivent être sous contrat');
   assert.deepEqual(contratsEcritureRetires(ecritures, ecritures), []);
   const recette = JSON.parse(readFileSync(new URL('../../web/src/app/bpm/testing/api-fixtures.json', import.meta.url), 'utf8'));
   assert.ok(cheminsDesChamps(recette).size > 100, 'les réponses de recette décrivent les champs de l’API');

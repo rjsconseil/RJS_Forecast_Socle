@@ -8,6 +8,7 @@ export function financementRoutes(socle) {
     ['GET', '/api/financement/envelopes/:id', ({ ctx, params }) => s.readEnvelope(ctx, params.id)],
     ['PUT', '/api/financement/envelopes/:id', ({ ctx, params, body }) => s.updateEnvelope(ctx, params.id, body)],
     ['POST', '/api/financement/envelopes/:id/abandon', ({ ctx, params, body }) => s.abandonEnvelope(ctx, params.id, body)],
+    ['POST', '/api/financement/envelopes/:id/release', ({ ctx, params, body }) => s.releaseEnvelope(ctx, params.id, body)],
     ['POST', '/api/financement/envelopes/:id/resume', ({ ctx, params, body }) => s.resumeEnvelope(ctx, params.id, body)],
     ['POST', '/api/financement/envelopes/:id/close', ({ ctx, params, body }) => s.closeEnvelope(ctx, params.id, body)],
     ['POST', '/api/financement/envelopes/:id/requests', ({ ctx, params, body }) => s.createRequest(ctx, params.id, body)],

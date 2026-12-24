@@ -6,7 +6,7 @@
 import { fail } from '../../moteur/m_erreurs.mjs';
 import { today } from '../../moteur/m_horloge.mjs';
 import { expectedRevisionOf, text } from '../../moteur/m_validation.mjs';
-import { isEnvelopeAbandoned, isEnvelopeClosed } from './api.mjs';
+import { envelopeRulesOf, isEnvelopeAbandoned, isEnvelopeActive, isEnvelopeClosed, isEnvelopeStopped } from './api.mjs';
 import { targetAdapterOf } from './targets.mjs';
 import { abandonPlanOf, abandonPreviewOf, envelopeDetail } from './views.mjs';
 import { createBuilders } from './builders.mjs';
@@ -49,7 +49,7 @@ export function createFinancementCommands(socle) {
         if (isEnvelopeAbandoned(env)) fail('FORBIDDEN_BY_RULE', 'Cette enveloppe est déjà abandonnée.', { envelopeId: id });
         if (isEnvelopeClosed(env)) fail('FORBIDDEN_BY_RULE', 'Une enveloppe clôturée ne peut pas être abandonnée.', { envelopeId: id });
         const now = today();
-        const plan = abandonPlanOf(tx.draft, om, env);
+        const plan = abandonPlanOf(tx.draft, om, env, { rendue: envelopeRulesOf(env).releaseOnInactive });
         const reason = text('reason', input.reason, { max: 1000 }) || null;
         for (const reqId of plan.requestIds) om.update(tx, om.get(tx.draft, 'envelopeRequest', reqId), { status: 'cancelled', decidedAt: now });
         for (const ovrId of plan.pendingOverrunIds) om.update(tx, om.get(tx.draft, 'envelopeOverrun', ovrId), { status: 'refused', decidedAt: now });
@@ -69,13 +69,31 @@ export function createFinancementCommands(socle) {
     return { envelopeId: id, abandonment: preview, ...detailOf(ctx, id) };
   }
 
+  /** Son objet est fini : l'enveloppe ne reçoit plus rien et peut être reprise. Ce qu'elle rend dépend de sa règle `releaseOnInactive`. */
+  async function releaseEnvelope(ctx, id, input = {}) {
+    await om.M_EXT_L_muter('releaseEnvelope', ctx, input, {
+      kind: 'envelope',
+      id,
+      expectedRevision: true,
+      avant: (_tx, _donnees, env) => {
+        if (!isEnvelopeActive(env)) fail('FORBIDDEN_BY_RULE', 'Seule une enveloppe active peut être libérée.', { envelopeId: id });
+      },
+      fields: { status: 'released' },
+      apres: (tx, updated) => {
+        targetAdapterOf(socle, updated.targetType)?.syncEnvelope?.(tx, updated, socle);
+        return { envelopeId: id };
+      },
+    });
+    return detailOf(ctx, id);
+  }
+
   async function resumeEnvelope(ctx, id, input = {}) {
     await om.M_EXT_L_muter('resumeEnvelope', ctx, input, {
       kind: 'envelope',
       id,
       expectedRevision: true,
       avant: (_tx, _donnees, env) => {
-        if (!isEnvelopeAbandoned(env)) fail('FORBIDDEN_BY_RULE', 'Cette enveloppe n’est pas abandonnée.', { envelopeId: id });
+        if (!isEnvelopeStopped(env)) fail('FORBIDDEN_BY_RULE', 'Cette enveloppe n’est ni libérée ni abandonnée.', { envelopeId: id });
       },
       fields: { status: 'active', abandonedAt: null, abandonReason: null, abandonment: null },
       apres: (tx, updated) => {
@@ -105,7 +123,7 @@ export function createFinancementCommands(socle) {
 
   return {
     ...builders,
-    createEnvelope, updateEnvelope, abandonEnvelope, resumeEnvelope, closeEnvelope,
+    createEnvelope, updateEnvelope, abandonEnvelope, releaseEnvelope, resumeEnvelope, closeEnvelope,
     ...createDecisions(socle, support),
     ...createReturns(socle, support),
   };
