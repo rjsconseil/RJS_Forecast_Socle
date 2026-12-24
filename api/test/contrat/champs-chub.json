@@ -23858,6 +23858,7 @@
       "objectifs": "liste",
       "objectifs[]": "objet",
       "objectifs[].echeance": "date",
+      "objectifs[].gabarit": "texte",
       "objectifs[].id": "texte",
       "objectifs[].manqueCents": "nombre",
       "objectifs[].nom": "texte",
