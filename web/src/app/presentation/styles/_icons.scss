@@ -51,6 +51,8 @@
 [data-astra-icon='entree']::before { content: '\e047'; }
 [data-astra-icon='depense']::before { content: '\e051'; }
 [data-astra-icon='maison']::before, [data-astra-icon='famille']::before { content: '\e0f8'; }
+// Budget Famille : deux bulles de parole pour le conseil de famille (Lucide messages-square).
+[data-astra-icon='conseil']::before { content: '\e40d'; }
 // Mon projet de vie : sa page principale (Mon quotidien) au menu, avec le pictogramme du quotidien.
 [data-astra-icon='quotidien']::before, [data-astra-icon='mon-projet-de-vie']::before { content: '\e15e'; }
 [data-astra-icon='reglages']::before { content: '\e244'; }

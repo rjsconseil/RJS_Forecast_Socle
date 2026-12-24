@@ -1,9 +1,10 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { CentsPipe, ShortDatePipe } from '../../core/format';
+import { CentsPipe } from '../../core/format';
 import { TextePipe } from '../../core/textes';
 import { FamilleColonneBloc } from '../cadre/famille-colonne';
+import { FamilleConseilCarte } from '../composants/famille-conseil-carte';
 import { FamilleDelai } from '../composants/famille-delai';
 import { FamilleDodos } from '../composants/famille-dodos';
 import { FamilleEquipe } from '../composants/famille-equipe';
@@ -16,21 +17,14 @@ import { FamilleReglements } from '../composants/famille-reglements';
 import { FamilleSection } from '../composants/famille-section';
 import { FamilleAide } from '../composants/famille-vide';
 import { familleProjetUrl, familleUrl } from '../famille-parcours';
-import { FamilleAccueil, FamilleFoyer, GestesMouvements, GestesProjets, nomDuCycle, reperesDuFoyer } from '../tampon';
-
-const HUMEURS = {
-  vide: { signe: '🌱', texte: 'libelle.famille.humeur.vide' },
-  bien: { signe: '☀️', texte: 'libelle.famille.humeur.bien' },
-  serre: { signe: '⛅', texte: 'libelle.famille.mois.a-surveiller' },
-  rouge: { signe: '🌧️', texte: 'libelle.famille.humeur.rouge' },
-} as const;
+import { FamilleAccueil, FamilleFoyer, GestesMouvements, GestesProjets, HUMEURS, nomDuCycle, reperesDuFoyer } from '../tampon';
 
 /** L'accueil : l'humeur du mois, ses étapes, ce qu'on attend de toi, ce qui reste à régler, les projets et qui fait quoi. */
 @Component({
   selector: 'famille-cockpit-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    NgTemplateOutlet, RouterLink, TextePipe, CentsPipe, ShortDatePipe, FamilleColonneBloc, FamilleAide, FamilleDelai, FamilleDodos, FamilleEquilibre, FamilleEquipe, FamilleEtapes, FamilleLecture, FamillePremiersPas,
+    NgTemplateOutlet, RouterLink, TextePipe, CentsPipe, FamilleColonneBloc, FamilleAide, FamilleConseilCarte, FamilleDelai, FamilleDodos, FamilleEquilibre, FamilleEquipe, FamilleEtapes, FamilleLecture, FamillePremiersPas,
     FamillePriorite, FamilleReglements, FamilleSection,
   ],
   templateUrl: './famille-cockpit.page.html',

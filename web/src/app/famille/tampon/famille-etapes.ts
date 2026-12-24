@@ -5,6 +5,14 @@ import { familleUrl, lienVers, type LienFamille } from '../famille-parcours';
 import { moisDuCycle } from './famille-jours';
 import type { EtapeDuMois } from './famille-modeles';
 
+/** L'humeur du mois : un signe, un mot, et la phrase qu'on lit au conseil de famille. */
+export const HUMEURS = {
+  vide: { signe: '🌱', texte: 'libelle.famille.humeur.vide', phrase: 'libelle.famille.humeur.vide.phrase' },
+  bien: { signe: '☀️', texte: 'libelle.famille.humeur.bien', phrase: 'libelle.famille.humeur.bien.phrase' },
+  serre: { signe: '⛅', texte: 'libelle.famille.mois.a-surveiller', phrase: 'libelle.famille.humeur.serre.phrase' },
+  rouge: { signe: '🌧️', texte: 'libelle.famille.humeur.rouge', phrase: 'libelle.famille.humeur.rouge.phrase' },
+} as const;
+
 export interface EtapeVue extends EtapeDuMois, LienFamille { icone: string; titre: string; phrase: string; agir: string }
 
 const ETAPES: Record<string, { icone: string; titre: string }> = {

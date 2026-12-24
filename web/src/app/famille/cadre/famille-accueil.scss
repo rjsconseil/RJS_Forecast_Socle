@@ -107,6 +107,11 @@
     .fam-delai { background: var(--bpm-surface); }
     &:hover { background: var(--astra-wash); }
   }
+  // ---------- accueil : le programme du conseil de famille ----------
+  .fam-ronde {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 8px; margin: 12px 0;
+    > li { display: grid; justify-items: center; gap: 6px; padding: 12px 6px; border-radius: 12px; background: var(--bpm-soft); font-size: 13px; line-height: 1.3; text-align: center; }
+  }
   // Cocher une tâche depuis l'accueil.
   .fam-cocher {
     display: grid; place-items: center; flex: none; width: 30px; height: 30px; padding: 0; border: 2px solid var(--bpm-line); border-radius: 50%; background: none; color: transparent; font-size: 16px; cursor: pointer;

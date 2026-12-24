@@ -1,5 +1,5 @@
 import { NgComponentOutlet, NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, ViewEncapsulation, computed, effect, inject, signal, type Type } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, ViewEncapsulation, afterRenderEffect, computed, effect, inject, signal, type Type } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { CentsPipe } from '../../core/format';
@@ -32,7 +32,7 @@ interface Creation { cle: string; touche: string; label: string; icone: string; 
   encapsulation: ViewEncapsulation.None,
   imports: [NgComponentOutlet, NgTemplateOutlet, RouterLink, CentsPipe, TextePipe, FamilleCodePipe, ForecastStylesHost, FamilleAnnonce, FamilleBienvenue, FamilleDialogue, FamilleLecture, FamillePriorite, FamilleVisage, FamilleVisages],
   providers: [BpmPageContext, FamilleAccueil],
-  styleUrls: ['./famille-cadre.scss', './famille-commun.scss', './famille-pages.scss', './famille-accueil.scss', './famille-foyer.scss', './famille-argent.scss', './famille-projets.scss', './famille-epargne.scss', './famille-objectifs.scss', './famille-cloture.scss', './famille-bilans.scss'],
+  styleUrls: ['./famille-cadre.scss', './famille-commun.scss', './famille-pages.scss', './famille-accueil.scss', './famille-foyer.scss', './famille-conseil.scss', './famille-argent.scss', './famille-projets.scss', './famille-votes.scss', './famille-epargne.scss', './famille-objectifs.scss', './famille-cloture.scss', './famille-bilans.scss'],
   host: { 'data-interface-frame': '', '(document:click)': 'menu.set(false)', '(document:keydown)': 'raccourci($event)' },
   templateUrl: './famille-cadre.html',
 })
@@ -84,6 +84,13 @@ export class FamilleCadre {
       let actif = true;
       nettoyer(() => { actif = false; });
       void charger?.().then((type) => { if (actif) this.ecran.set(type); });
+    });
+    // Sur un écran étroit, la bande des onglets défile : l'onglet de la page ouverte reste visible.
+    afterRenderEffect(() => {
+      this.slug(); this.foyer.foyer();
+      const bande = this.element.nativeElement.querySelector<HTMLElement>('.astra-tabs');
+      const onglet = bande?.querySelector<HTMLElement>('.is-current');
+      if (bande && onglet && bande.scrollWidth > bande.clientWidth) bande.scrollLeft = Math.max(0, onglet.offsetLeft - bande.offsetLeft - (bande.clientWidth - onglet.offsetWidth) / 2);
     });
   }
 

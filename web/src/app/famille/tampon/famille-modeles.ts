@@ -83,14 +83,16 @@ export interface LectureFiche {
   mouvement: Mouvement & { regle: string | null; note: string; dateImputation: Jour | null; auteur: string | null }; pieces: Piece[]; clos: boolean;
   poste: { id: string; nom: string; suivi: TotalPlafonds | null } | null; serie: { id: string; cadence: string; debut: Jour; fin: Jour | null; arreteeLe: Jour | null } | null;
 }
-export interface Explication { cycle: Cycle; poste: { id: string; nom: string; plafondCents: Centimes | null }; chiffres: ChiffresPoste | null; causes: Mouvement[]; suivi: TotalPlafonds | null; payeurs: PartDuPoste[] }
+/** Ce qu'il faut savoir d'un poste pour régler son plafond : il se règle depuis sa carte comme depuis son explication. */
+export type PosteAPlafonner = Pick<Poste, 'id' | 'revision' | 'nom' | 'groupe' | 'plafondCents' | 'chiffres'>;
+export interface Explication { cycle: Cycle; poste: Omit<PosteAPlafonner, 'chiffres'>; chiffres: ChiffresPoste | null; causes: Mouvement[]; suivi: TotalPlafonds | null; total: Regroupement | null; payeurs: PartDuPoste[] }
 
 export interface ChiffresProjet {
   id: string; enveloppeCents: Centimes; nonRegleCents: Centimes; disponibleCents: Centimes; regleCents: Centimes; regleCycleCents: Centimes; reglePatrimoineCents: Centimes; regleCagnotteCents: Centimes;
   engageCents: Centimes; repartiCents: Centimes; horsLotCents: Centimes; depassementCents: Centimes; accordeCents: Centimes; demandeCents: Centimes; resteCycleCents: Centimes; restePatrimoineCents: Centimes;
   cagnotteVerseeCents: Centimes; cagnotteSoldeCents: Centimes; avancement: number | null; etapesFaites: number; etapesTotal: number; participants: number; sujetsOuverts: number;
   joursAvantDepart: number | null; prochaineCents: Centimes | null; prochaineDate: Jour | null; partConsommee: number; niveau: string;
-  resteReserveCents: Centimes; enveloppeSiAccordCents: Centimes; disponibleSiAccordCents: Centimes; joursTotal: number | null; joursEcoules: number | null;
+  resteReserveCents: Centimes; enveloppeSiAccordCents: Centimes; disponibleSiAccordCents: Centimes; joursTotal: number | null; joursEcoules: number | null; resteCagnotteCents: Centimes;
 }
 /** Des tâches ou des projets comptés par la base : l'ensemble, ou un groupe (statut, échéance, personne, lot, projet, jour). Les montants ne viennent qu'avec le budget complet. */
 export interface Groupe {
@@ -153,8 +155,9 @@ export interface EtapeDuMois {
 export interface Charge { id: string; membreId: string; nom: string; taches: number; tachesEnRetard: number; tachesFaites: number; questions: number; prochaineLimite: Jour | null; projets: number; premiere: Tache | null }
 /** Ce qui n'est encore ni payé ni reçu dans le cycle, retards compris. */
 export interface Reglements { nombre: number; enRetard: number; aRecevoir: number; lignes: Mouvement[] }
-/** Le conseil de famille : ce qu'on a retenu du dernier, et qui présente chaque temps du prochain. */
-export interface Conseil { dernier: { id: string; titre: string; jour: Jour; note: string | null; auteurId: string } | null; ordreDuJour: { id: string; membreId: string | null }[] }
+/** Le conseil de famille : ce qu'on a retenu du dernier ; puis, pour chaque temps du prochain, qui le présente, qui le remplace et combien de points on y verra. */
+export interface TempsDuConseil { id: string; membreId: string | null; suppleants: string[]; nombre: number | null }
+export interface Conseil { dernier: { id: string; titre: string; jour: Jour; note: string | null; auteurId: string } | null; ordreDuJour: TempsDuConseil[] }
 export interface PremierPas { id: string; fait: boolean }
 export interface LectureCockpit {
   aujourdhui: Jour; cycle: Cycle; detail: boolean; attentes: Attente[]; taches: Tache[]; alertes: Alerte[]; nombreAlertes: number; projets: Projet[]; comptes: CompteMembre[]; equilibre: Equilibre[];

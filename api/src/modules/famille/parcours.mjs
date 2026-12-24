@@ -80,12 +80,17 @@ const ORDRE_DU_JOUR = Object.freeze([
   { id: 'mois', argent: true }, { id: 'comptes', argent: true }, { id: 'decisions' }, { id: 'projets' }, { id: 'taches' }, { id: 'trace' },
 ]);
 
-/** Qui présente chaque temps du conseil. L'ordre tourne d'un cycle à l'autre, pour que chacun présente tour à tour. */
-export function ordreDuJour(membres, voitTout, debut) {
+/**
+ * Qui présente chaque temps du conseil, qui prend le relais quand cette personne n'est pas là, et combien de points on y verra
+ * (`nombres`, par temps). L'ordre tourne d'un cycle à l'autre, pour que chacun présente tour à tour.
+ */
+export function ordreDuJour(membres, voitTout, debut, nombres) {
   const tour = Number(debut.slice(0, 4)) * 12 + Number(debut.slice(5, 7));
   return ORDRE_DU_JOUR.map(({ id, argent }, rang) => {
-    const choix = argent ? membres.filter(voitTout) : membres;
-    return { id, membreId: choix[(tour + rang) % choix.length]?.id ?? null };
+    const choix = (argent ? membres.filter(voitTout) : membres).map((m) => m.id);
+    const premier = (tour + rang) % (choix.length || 1);
+    const [membreId = null, ...suppleants] = [...choix.slice(premier), ...choix.slice(0, premier)];
+    return { id, membreId, suppleants, nombre: nombres[id] ?? null };
   });
 }
 

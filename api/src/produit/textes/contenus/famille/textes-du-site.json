@@ -27,11 +27,6 @@
       "texte": "C’est fait : {titre}"
     },
     {
-      "cle": "libelle.famille.accueil.dernier-conseil",
-      "famille": "Textes des écrans : Budget Famille",
-      "texte": "Ce qu’on s’est dit au dernier conseil"
-    },
-    {
       "cle": "libelle.famille.accueil.il-manquera",
       "famille": "Textes des écrans : Budget Famille",
       "texte": "À ce rythme, le mois finira à"
@@ -70,11 +65,6 @@
       "cle": "libelle.famille.accueil.paye",
       "famille": "Textes des écrans : Budget Famille",
       "texte": "Payé"
-    },
-    {
-      "cle": "libelle.famille.accueil.plus-que",
-      "famille": "Textes des écrans : Budget Famille",
-      "texte": "Plus que"
     },
     {
       "cle": "libelle.famille.accueil.qui-fait-quoi",
@@ -205,6 +195,11 @@
       "cle": "libelle.famille.action.fait",
       "famille": "Textes des écrans : Budget Famille",
       "texte": "C’est fait"
+    },
+    {
+      "cle": "libelle.famille.action.les-voir",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Les voir"
     },
     {
       "cle": "libelle.famille.action.mettre-de-cote",
@@ -487,6 +482,11 @@
       "texte": "Les échéances d’après cette date disparaissent ; celles déjà réglées restent."
     },
     {
+      "cle": "libelle.famille.aide.budget-du-lot",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Cette part de l’enveloppe est mise de côté pour ce lot."
+    },
+    {
       "cle": "libelle.famille.aide.cagnotte-visee",
       "famille": "Textes des écrans : Budget Famille",
       "texte": "Ce que cette personne compte mettre dans la cagnotte du projet."
@@ -602,6 +602,16 @@
       "texte": "L’option retenue remplit ce lot ; sans choix, un nouveau lot se crée."
     },
     {
+      "cle": "libelle.famille.aide.motif-du-depassement",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Ce que ça change pour le projet, en une phrase."
+    },
+    {
+      "cle": "libelle.famille.aide.nom-du-lot",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Transport, hébergement, activités, cadeaux…"
+    },
+    {
       "cle": "libelle.famille.aide.options-retenues",
       "famille": "Textes des écrans : Budget Famille",
       "texte": "Chaque option retenue devient un lot budgété et une étape du programme."
@@ -630,6 +640,11 @@
       "cle": "libelle.famille.aide.regle",
       "famille": "Textes des écrans : Budget Famille",
       "texte": "Sans choix, le partage du poste s’applique, puis celui du foyer."
+    },
+    {
+      "cle": "libelle.famille.aide.reponse-au-depassement",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Un mot d’explication : pourquoi oui, ou pourquoi pas."
     },
     {
       "cle": "libelle.famille.aide.reserve-aux-projets",
@@ -710,6 +725,31 @@
       "cle": "libelle.famille.apports.attendu",
       "famille": "Textes des écrans : Budget Famille",
       "texte": "Ce que chacun doit apporter"
+    },
+    {
+      "cle": "libelle.famille.argent.a-trancher",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "à trancher dans les finances"
+    },
+    {
+      "cle": "libelle.famille.argent.deja-paye",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "déjà payé"
+    },
+    {
+      "cle": "libelle.famille.argent.pas-depense",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "promis à un lot, pas encore dépensé"
+    },
+    {
+      "cle": "libelle.famille.argent.prochaine",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "prochaine échéance : {montant|montant} le {date|date}"
+    },
+    {
+      "cle": "libelle.famille.argent.rien-a-payer",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "aucune échéance en attente"
     },
     {
       "cle": "libelle.famille.bienvenue.creer",
@@ -1257,6 +1297,11 @@
       "texte": "Code d’invitation"
     },
     {
+      "cle": "libelle.famille.champ.combien-en-plus",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Combien en plus ?"
+    },
+    {
       "cle": "libelle.famille.champ.conclusion",
       "famille": "Textes des écrans : Budget Famille",
       "texte": "Pourquoi ce choix"
@@ -1597,11 +1642,6 @@
       "texte": "Cycle précédent"
     },
     {
-      "cle": "libelle.famille.chiffre.depassement",
-      "famille": "Textes des écrans : Budget Famille",
-      "texte": "Au-dessus du plafond"
-    },
-    {
       "cle": "libelle.famille.chiffre.depenses-engagees",
       "famille": "Textes des écrans : Budget Famille",
       "texte": "Dépenses engagées"
@@ -1650,11 +1690,6 @@
       "cle": "libelle.famille.chiffre.sur-stock",
       "famille": "Textes des écrans : Budget Famille",
       "texte": "sur {montant|montant} d’épargne"
-    },
-    {
-      "cle": "libelle.famille.chiffre.total-du-poste",
-      "famille": "Textes des écrans : Budget Famille",
-      "texte": "Total du poste"
     },
     {
       "cle": "libelle.famille.cloture.a-faire",
@@ -2267,6 +2302,486 @@
       "texte": "Versé"
     },
     {
+      "cle": "libelle.famille.conseil.a-toi",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Cette fois, c’est à toi de présenter :"
+    },
+    {
+      "cle": "libelle.famille.conseil.absents",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Touche un visage pour dire qu’il n’est pas là : quelqu’un d’autre présentera à sa place."
+    },
+    {
+      "cle": "libelle.famille.conseil.agrandir",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Grand écran"
+    },
+    {
+      "cle": "libelle.famille.conseil.avancee",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "{rang} sur {total}"
+    },
+    {
+      "cle": "libelle.famille.conseil.c-est",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "C’est {nom} qui présente"
+    },
+    {
+      "cle": "libelle.famille.conseil.c-est-a-toi",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "C’est à toi de présenter"
+    },
+    {
+      "cle": "libelle.famille.conseil.commencer",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Commencer le conseil"
+    },
+    {
+      "cle": "libelle.famille.conseil.comptes",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Nos comptes"
+    },
+    {
+      "cle": "libelle.famille.conseil.comptes.aucun",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Tout est équilibré : personne ne doit rien à personne."
+    },
+    {
+      "cle": "libelle.famille.conseil.comptes.entre-nous",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Les versements à faire"
+    },
+    {
+      "cle": "libelle.famille.conseil.comptes.parents",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Les parents regardent les comptes ; c’est le moment de poser des questions."
+    },
+    {
+      "cle": "libelle.famille.conseil.comptes.parts",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "La part de chacun"
+    },
+    {
+      "cle": "libelle.famille.conseil.comptes.phrase",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "{nombre} {accord:nombre|versement|versements} à faire entre nous."
+    },
+    {
+      "cle": "libelle.famille.conseil.comptes.piste-1",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Est-ce que le partage nous semble juste ?"
+    },
+    {
+      "cle": "libelle.famille.conseil.comptes.piste-2",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Quelqu’un a payé quelque chose pour les autres sans le noter ?"
+    },
+    {
+      "cle": "libelle.famille.conseil.comptes.question",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Est-ce que chacun a mis sa part ?"
+    },
+    {
+      "cle": "libelle.famille.conseil.comptes.secret",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Les parents regardent les comptes, toi ton argent de poche."
+    },
+    {
+      "cle": "libelle.famille.conseil.decisions",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Nos décisions"
+    },
+    {
+      "cle": "libelle.famille.conseil.decisions.aucun",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Aucune question ouverte. On peut en poser une."
+    },
+    {
+      "cle": "libelle.famille.conseil.decisions.choisir",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Choisir la question"
+    },
+    {
+      "cle": "libelle.famille.conseil.decisions.en-direct",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Chacun vote depuis son compte : les voix arrivent ici toutes seules."
+    },
+    {
+      "cle": "libelle.famille.conseil.decisions.phrase",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "{nombre} {accord:nombre|question attend|questions attendent} notre réponse."
+    },
+    {
+      "cle": "libelle.famille.conseil.decisions.piste-1",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Est-ce que chacun a dit ce qu’il en pense ?"
+    },
+    {
+      "cle": "libelle.famille.conseil.decisions.piste-2",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Quelqu’un a une autre idée ?"
+    },
+    {
+      "cle": "libelle.famille.conseil.decisions.question",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Qu’est-ce qu’on décide aujourd’hui ?"
+    },
+    {
+      "cle": "libelle.famille.conseil.ecouter",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Écouter"
+    },
+    {
+      "cle": "libelle.famille.conseil.ensemble",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "On regarde ensemble"
+    },
+    {
+      "cle": "libelle.famille.conseil.fin.accueil",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Revenir à l’accueil"
+    },
+    {
+      "cle": "libelle.famille.conseil.fin.bravo",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Bravo la famille !"
+    },
+    {
+      "cle": "libelle.famille.conseil.fin.relire",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Relire les comptes rendus"
+    },
+    {
+      "cle": "libelle.famille.conseil.fin.rendez-vous",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "C’est décidé, partagé et noté. On se retrouve au prochain conseil."
+    },
+    {
+      "cle": "libelle.famille.conseil.garde-par",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Noté par {nom}"
+    },
+    {
+      "cle": "libelle.famille.conseil.garder",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Garder le compte rendu"
+    },
+    {
+      "cle": "libelle.famille.conseil.invitation",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Et si on en parlait tous ensemble ?"
+    },
+    {
+      "cle": "libelle.famille.conseil.la-suite",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "La suite : {titre}"
+    },
+    {
+      "cle": "libelle.famille.conseil.mois",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Notre mois"
+    },
+    {
+      "cle": "libelle.famille.conseil.mois.l-a-t-on-fait",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Est-ce qu’on l’a fait ?"
+    },
+    {
+      "cle": "libelle.famille.conseil.mois.la-derniere-fois",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Le {date}, on avait retenu :"
+    },
+    {
+      "cle": "libelle.famille.conseil.mois.manquera",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "À la fin du mois, il nous manquera"
+    },
+    {
+      "cle": "libelle.famille.conseil.mois.ou-va",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Où va notre argent"
+    },
+    {
+      "cle": "libelle.famille.conseil.mois.piste-1",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "De quoi est-on fiers ce mois-ci ?"
+    },
+    {
+      "cle": "libelle.famille.conseil.mois.piste-2",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Qu’est-ce qui nous a coûté plus que prévu ?"
+    },
+    {
+      "cle": "libelle.famille.conseil.mois.question",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Comment va notre mois ?"
+    },
+    {
+      "cle": "libelle.famille.conseil.mois.restera",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "À la fin du mois, il nous restera"
+    },
+    {
+      "cle": "libelle.famille.conseil.nos-notes",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Nos notes"
+    },
+    {
+      "cle": "libelle.famille.conseil.noter",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Noter une idée pour le compte rendu"
+    },
+    {
+      "cle": "libelle.famille.conseil.ouvrir",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Ouvrir le conseil"
+    },
+    {
+      "cle": "libelle.famille.conseil.passes",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Ce qu’on avait retenu"
+    },
+    {
+      "cle": "libelle.famille.conseil.personne",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Personne pour présenter"
+    },
+    {
+      "cle": "libelle.famille.conseil.pour-en-parler",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Pour en parler"
+    },
+    {
+      "cle": "libelle.famille.conseil.principe",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Une dizaine de minutes autour de la table : on regarde où on en est, on décide, on se partage les tâches. Chacun présente un moment, les enfants aussi."
+    },
+    {
+      "cle": "libelle.famille.conseil.programme",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Au programme"
+    },
+    {
+      "cle": "libelle.famille.conseil.projets.aucun",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Pas encore de projet. Et si on en imaginait un ?"
+    },
+    {
+      "cle": "libelle.famille.conseil.projets.phrase",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "{nombre} {accord:nombre|projet|projets} à préparer ensemble."
+    },
+    {
+      "cle": "libelle.famille.conseil.projets.piste-1",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Qu’est-ce qu’il reste à préparer ?"
+    },
+    {
+      "cle": "libelle.famille.conseil.projets.piste-2",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Quel serait notre prochain projet ?"
+    },
+    {
+      "cle": "libelle.famille.conseil.projets.question",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Qu’est-ce qu’on attend avec impatience ?"
+    },
+    {
+      "cle": "libelle.famille.conseil.qui-est-la",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Qui est là ?"
+    },
+    {
+      "cle": "libelle.famille.conseil.quitter",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Quitter la réunion"
+    },
+    {
+      "cle": "libelle.famille.conseil.rien.projet",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Pas encore de projet"
+    },
+    {
+      "cle": "libelle.famille.conseil.rien.projet.geste",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Imaginer un projet"
+    },
+    {
+      "cle": "libelle.famille.conseil.rien.projet.texte",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Un voyage, une fête, des travaux : tout ce qu’on prépare ensemble commence ici."
+    },
+    {
+      "cle": "libelle.famille.conseil.rien.tache",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Rien à se partager"
+    },
+    {
+      "cle": "libelle.famille.conseil.rien.tache.texte",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Les tâches viennent des projets : ajoutes-en une et choisis qui s’en occupe."
+    },
+    {
+      "cle": "libelle.famille.conseil.rien.vote",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Aucune question ouverte"
+    },
+    {
+      "cle": "libelle.famille.conseil.rien.vote.geste",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Poser une question"
+    },
+    {
+      "cle": "libelle.famille.conseil.rien.vote.texte",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Pose une question à la famille : chacun donne son avis, puis on vote."
+    },
+    {
+      "cle": "libelle.famille.conseil.taches.aucun",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Rien à faire pour l’instant."
+    },
+    {
+      "cle": "libelle.famille.conseil.taches.phrase",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "{nombre} {accord:nombre|tâche|tâches} à se partager."
+    },
+    {
+      "cle": "libelle.famille.conseil.taches.piste-1",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Qui a trop de choses à faire ?"
+    },
+    {
+      "cle": "libelle.famille.conseil.taches.piste-2",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Qui veut en prendre une de plus ?"
+    },
+    {
+      "cle": "libelle.famille.conseil.taches.question",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Qui fait quoi d’ici la prochaine fois ?"
+    },
+    {
+      "cle": "libelle.famille.conseil.temps",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Les temps du conseil"
+    },
+    {
+      "cle": "libelle.famille.conseil.terminer",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Terminer"
+    },
+    {
+      "cle": "libelle.famille.conseil.trace",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "On retient"
+    },
+    {
+      "cle": "libelle.famille.conseil.trace.ajouter",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Ajouter au compte rendu"
+    },
+    {
+      "cle": "libelle.famille.conseil.trace.decision",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Décidé · {titre} : {reponse}"
+    },
+    {
+      "cle": "libelle.famille.conseil.trace.exemple",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Ce qu’on a décidé, ce qu’on veut essayer, un merci à dire…"
+    },
+    {
+      "cle": "libelle.famille.conseil.trace.la",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Le compte rendu dira qui était là."
+    },
+    {
+      "cle": "libelle.famille.conseil.trace.nos-taches",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "La prochaine tâche de chacun"
+    },
+    {
+      "cle": "libelle.famille.conseil.trace.parents",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Un parent garde le compte rendu à la fin."
+    },
+    {
+      "cle": "libelle.famille.conseil.trace.phrase",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "On note ce qu’on a décidé, pour le relire la prochaine fois."
+    },
+    {
+      "cle": "libelle.famille.conseil.trace.piste-1",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Qu’est-ce qu’on veut faire mieux le mois prochain ?"
+    },
+    {
+      "cle": "libelle.famille.conseil.trace.piste-2",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Qui a envie de dire merci à quelqu’un ?"
+    },
+    {
+      "cle": "libelle.famille.conseil.trace.presents",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Autour de la table : {noms}."
+    },
+    {
+      "cle": "libelle.famille.conseil.trace.question",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Qu’est-ce qu’on retient ?"
+    },
+    {
+      "cle": "libelle.famille.conseil.trace.sans-suite",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "on verra plus tard"
+    },
+    {
+      "cle": "libelle.famille.conseil.trace.tache",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "{nom} · {titre}"
+    },
+    {
+      "cle": "libelle.famille.conseil.trace.tache-datee",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "{nom} · {titre}, avant le {date}"
+    },
+    {
+      "cle": "libelle.famille.conseil.trace.titre",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Conseil de famille du {date}"
+    },
+    {
+      "cle": "libelle.famille.conseil.vote.egalite",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Égalité : parlez-en encore un peu."
+    },
+    {
+      "cle": "libelle.famille.conseil.vote.on-attend",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "On attend encore :"
+    },
+    {
+      "cle": "libelle.famille.conseil.vote.personne",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Personne pour l’instant"
+    },
+    {
+      "cle": "libelle.famille.conseil.vote.ton-choix",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Ton choix"
+    },
+    {
+      "cle": "libelle.famille.conseil.vote.tout-le-monde",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Tout le monde a voté."
+    },
+    {
+      "cle": "libelle.famille.conseil.vote.trop-cher",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "{montant|montant} de plus que prévu"
+    },
+    {
       "cle": "libelle.famille.cycle.avancement",
       "famille": "Textes des écrans : Budget Famille",
       "texte": "Jours écoulés du cycle"
@@ -2397,6 +2912,41 @@
       "texte": "Bien démarrer"
     },
     {
+      "cle": "libelle.famille.depassement.attente",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Un parent va répondre."
+    },
+    {
+      "cle": "libelle.famille.depassement.aucun",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Personne n’a demandé plus que l’enveloppe. Si une idée coûte trop cher, on demande ici, et un parent répond."
+    },
+    {
+      "cle": "libelle.famille.depassement.demande-montant",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "{nom} demande {montant|montant} de plus"
+    },
+    {
+      "cle": "libelle.famille.depassement.enveloppe-si",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Enveloppe si c’est accordé"
+    },
+    {
+      "cle": "libelle.famille.depassement.enveloppe-si-tout",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Enveloppe si toutes les demandes sont accordées"
+    },
+    {
+      "cle": "libelle.famille.depassement.reponse-de",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "{statut} par {nom}"
+    },
+    {
+      "cle": "libelle.famille.depassement.reste-si",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Resterait à répartir"
+    },
+    {
       "cle": "libelle.famille.dialogue.choisir",
       "famille": "Textes des écrans : Budget Famille",
       "texte": "Choisir…"
@@ -2475,6 +3025,21 @@
       "cle": "libelle.famille.dodos.sans-date",
       "famille": "Textes des écrans : Budget Famille",
       "texte": "Date à choisir ensemble"
+    },
+    {
+      "cle": "libelle.famille.ecart.explique",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "par rapport au cycle d’avant"
+    },
+    {
+      "cle": "libelle.famille.ecart.pareil",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "comme le mois dernier"
+    },
+    {
+      "cle": "libelle.famille.echeance.plus-tard",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Plus tard"
     },
     {
       "cle": "libelle.famille.effet.cycle-impute",
@@ -2987,6 +3552,41 @@
       "texte": "Fin de vote"
     },
     {
+      "cle": "libelle.famille.explication.avant",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Au cycle d’avant : {montant|montant}, donc {ecart} cette fois."
+    },
+    {
+      "cle": "libelle.famille.explication.avant-autant",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Autant qu’au cycle d’avant."
+    },
+    {
+      "cle": "libelle.famille.explication.calcul",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Comment c’est calculé"
+    },
+    {
+      "cle": "libelle.famille.explication.de-trop",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "De trop"
+    },
+    {
+      "cle": "libelle.famille.explication.en-tout",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Sur ce cycle"
+    },
+    {
+      "cle": "libelle.famille.explication.sur-ce-cycle",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "pour {poste}, payé et à payer sur ce cycle"
+    },
+    {
+      "cle": "libelle.famille.explication.voir-mouvements",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Voir dans Mouvements"
+    },
+    {
       "cle": "libelle.famille.fiche.aucune-piece",
       "famille": "Textes des écrans : Budget Famille",
       "texte": "Rien pour l’instant : un ticket à noter, une facture en ligne à retrouver…"
@@ -3017,6 +3617,11 @@
       "texte": "{cadence}, depuis le {debut}"
     },
     {
+      "cle": "libelle.famille.filtre.depasses",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Dépassés"
+    },
+    {
       "cle": "libelle.famille.filtre.enlever",
       "famille": "Textes des écrans : Budget Famille",
       "texte": "Enlever le filtre {nom}"
@@ -3037,9 +3642,84 @@
       "texte": "Regrouper par"
     },
     {
+      "cle": "libelle.famille.filtre.tenus",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Tenus"
+    },
+    {
       "cle": "libelle.famille.filtre.tous",
       "famille": "Textes des écrans : Budget Famille",
       "texte": "Tous"
+    },
+    {
+      "cle": "libelle.famille.finances.accorder",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Accorder le dépassement demandé"
+    },
+    {
+      "cle": "libelle.famille.finances.accorder-aide",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "L’enveloppe passerait à {montant|montant}."
+    },
+    {
+      "cle": "libelle.famille.finances.augmenter",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Augmenter l’enveloppe"
+    },
+    {
+      "cle": "libelle.famille.finances.augmenter-aide",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Avec le budget des cycles, l’épargne ou la cagnotte."
+    },
+    {
+      "cle": "libelle.famille.finances.cagnotte",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Ce que chacun veut mettre dans la cagnotte"
+    },
+    {
+      "cle": "libelle.famille.finances.entre-parents",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Les montants restent entre parents"
+    },
+    {
+      "cle": "libelle.famille.finances.entre-parents-aide",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Tu vois les tâches, les votes et le programme. S’il manque de l’argent pour une idée, demande-le juste en dessous : un parent te répond."
+    },
+    {
+      "cle": "libelle.famille.finances.manque",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Il manque {montant|montant} dans l’enveloppe"
+    },
+    {
+      "cle": "libelle.famille.finances.plus-accorde",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "et {montant|montant} accordés en plus"
+    },
+    {
+      "cle": "libelle.famille.finances.pourquoi",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Les lots réservent {lots|montant}, pour une enveloppe de {enveloppe|montant}."
+    },
+    {
+      "cle": "libelle.famille.finances.pourquoi-hors-lot",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Les lots réservent {lots|montant} et les dépenses hors lot {hors|montant}, pour une enveloppe de {enveloppe|montant}."
+    },
+    {
+      "cle": "libelle.famille.finances.reduire",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Réduire un lot"
+    },
+    {
+      "cle": "libelle.famille.finances.reduire-aide",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "{lot} garde {montant|montant} sans dépense."
+    },
+    {
+      "cle": "libelle.famille.finances.tous-les-mouvements",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Voir les {nombre} dépenses du projet"
     },
     {
       "cle": "libelle.famille.genre.argent",
@@ -3312,14 +3992,34 @@
       "texte": "Tout va bien"
     },
     {
+      "cle": "libelle.famille.humeur.bien.phrase",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Tout va bien ce mois-ci."
+    },
+    {
       "cle": "libelle.famille.humeur.rouge",
       "famille": "Textes des écrans : Budget Famille",
       "texte": "Mois difficile"
     },
     {
+      "cle": "libelle.famille.humeur.rouge.phrase",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Il risque de manquer de l’argent ce mois-ci."
+    },
+    {
+      "cle": "libelle.famille.humeur.serre.phrase",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Un point est à regarder de près ce mois-ci."
+    },
+    {
       "cle": "libelle.famille.humeur.vide",
       "famille": "Textes des écrans : Budget Famille",
       "texte": "À préparer"
+    },
+    {
+      "cle": "libelle.famille.humeur.vide.phrase",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Rien n’est encore prévu pour ce mois."
     },
     {
       "cle": "libelle.famille.jour.dimanche",
@@ -3355,6 +4055,56 @@
       "cle": "libelle.famille.jour.vendredi",
       "famille": "Textes des écrans : Budget Famille",
       "texte": "Ven."
+    },
+    {
+      "cle": "libelle.famille.lot.a-quoi-ca-sert",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Un lot réserve une part de l’enveloppe : le transport, l’hébergement, les activités. On voit tout de suite celui qui dérape."
+    },
+    {
+      "cle": "libelle.famille.lot.a-repartir",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "{montant|montant} à répartir"
+    },
+    {
+      "cle": "libelle.famille.lot.barre",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "{lot} : réglé, engagé et libre"
+    },
+    {
+      "cle": "libelle.famille.lot.depasse",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "{montant|montant} de trop"
+    },
+    {
+      "cle": "libelle.famille.lot.hors-lot-aide",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "des dépenses rangées dans aucun lot"
+    },
+    {
+      "cle": "libelle.famille.lot.manque",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "{montant|montant} manquent"
+    },
+    {
+      "cle": "libelle.famille.lot.reste",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "{montant|montant} libres"
+    },
+    {
+      "cle": "libelle.famille.lot.statut-actif",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "On peut encore y dépenser"
+    },
+    {
+      "cle": "libelle.famille.lot.statut-clos",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Fini : ce qui n’est pas dépensé revient à l’enveloppe"
+    },
+    {
+      "cle": "libelle.famille.lot.tout-le-projet",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Tout le projet"
     },
     {
       "cle": "libelle.famille.marque",
@@ -3435,6 +4185,11 @@
       "cle": "libelle.famille.message.avis-donne",
       "famille": "Textes des écrans : Budget Famille",
       "texte": "Ton avis est enregistré."
+    },
+    {
+      "cle": "libelle.famille.message.conseil-garde",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Le compte rendu est gardé."
     },
     {
       "cle": "libelle.famille.message.cycle-clos",
@@ -3565,6 +4320,11 @@
       "cle": "libelle.famille.message.tache-ajoutee",
       "famille": "Textes des écrans : Budget Famille",
       "texte": "Tâche ajoutée."
+    },
+    {
+      "cle": "libelle.famille.message.tache-confiee",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "C’est confié."
     },
     {
       "cle": "libelle.famille.message.tache-faite",
@@ -4457,6 +5217,11 @@
       "texte": "Conseil de famille"
     },
     {
+      "cle": "libelle.famille.page.conseil.aide",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Dix minutes en famille pour faire le point, décider et se partager les tâches."
+    },
+    {
       "cle": "libelle.famille.page.membres",
       "famille": "Textes des écrans : Budget Famille",
       "texte": "Membres"
@@ -5042,19 +5807,44 @@
       "texte": "Photos à date"
     },
     {
-      "cle": "libelle.famille.plafond.a-regler",
+      "cle": "libelle.famille.plafond.aide-cycle",
       "famille": "Textes des écrans : Budget Famille",
-      "texte": "Reste à payer"
+      "texte": "Le même plafond vaut pour chaque cycle. Le dépasser prévient, sans jamais bloquer une dépense."
     },
     {
-      "cle": "libelle.famille.plafond.aide",
+      "cle": "libelle.famille.plafond.ce-cycle",
       "famille": "Textes des écrans : Budget Famille",
-      "texte": "Le même plafond vaut pour chaque cycle."
+      "texte": "{montant|montant} ce cycle"
     },
     {
-      "cle": "libelle.famille.plafond.consomme",
+      "cle": "libelle.famille.plafond.combien",
       "famille": "Textes des écrans : Budget Famille",
-      "texte": "Consommé en tout"
+      "texte": "Combien au plus, chaque cycle ?"
+    },
+    {
+      "cle": "libelle.famille.plafond.comme-avant",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Comme le cycle d’avant"
+    },
+    {
+      "cle": "libelle.famille.plafond.comme-ce-cycle",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Comme ce cycle"
+    },
+    {
+      "cle": "libelle.famille.plafond.deja-prevu",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Payé et à payer ce cycle"
+    },
+    {
+      "cle": "libelle.famille.plafond.effet-montant",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Écris un montant ou fais glisser le curseur."
+    },
+    {
+      "cle": "libelle.famille.plafond.effet-poste",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Choisis d’abord un poste."
     },
     {
       "cle": "libelle.famille.plafond.enregistrer",
@@ -5067,9 +5857,24 @@
       "texte": "Plafond par cycle, en euros"
     },
     {
-      "cle": "libelle.famille.plafond.reste",
+      "cle": "libelle.famille.plafond.phrase-depasse",
       "famille": "Textes des écrans : Budget Famille",
-      "texte": "Reste sous le plafond"
+      "texte": "Il y aurait déjà {montant|montant} de trop sur ce cycle."
+    },
+    {
+      "cle": "libelle.famille.plafond.phrase-reste",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Il resterait {montant|montant} à dépenser sur ce cycle."
+    },
+    {
+      "cle": "libelle.famille.plafond.quel-poste",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Pour quel poste ?"
+    },
+    {
+      "cle": "libelle.famille.plafond.reperes",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Partir d’un montant connu"
     },
     {
       "cle": "libelle.famille.plafond.retirer",
@@ -5077,14 +5882,14 @@
       "texte": "Retirer le plafond"
     },
     {
+      "cle": "libelle.famille.plafond.rien-ne-change",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Rien ne change pour l’instant."
+    },
+    {
       "cle": "libelle.famille.plafond.titre",
       "famille": "Textes des écrans : Budget Famille",
       "texte": "Plafond de {poste}"
-    },
-    {
-      "cle": "libelle.famille.plafonds.aide",
-      "famille": "Textes des écrans : Budget Famille",
-      "texte": "Payé et prévu sur le cycle, comparés à la limite de chaque poste."
     },
     {
       "cle": "libelle.famille.plafonds.aucun",
@@ -5092,19 +5897,39 @@
       "texte": "Aucun poste n’a de plafond pour l’instant."
     },
     {
-      "cle": "libelle.famille.plafonds.avec",
+      "cle": "libelle.famille.plafonds.aucun-aide",
       "famille": "Textes des écrans : Budget Famille",
-      "texte": "Avec un plafond"
+      "texte": "Un plafond prévient avant de trop dépenser. Il ne bloque jamais une dépense."
+    },
+    {
+      "cle": "libelle.famille.plafonds.aucun-ici",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Aucun poste dans ce cas"
+    },
+    {
+      "cle": "libelle.famille.plafonds.aujourd-hui",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Aujourd’hui, jour {jour} sur {total}"
+    },
+    {
+      "cle": "libelle.famille.plafonds.autant",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "autant cette fois"
+    },
+    {
+      "cle": "libelle.famille.plafonds.cette-fois",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "{ecart} cette fois"
+    },
+    {
+      "cle": "libelle.famille.plafonds.cycle-d-avant",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Cycle d’avant"
     },
     {
       "cle": "libelle.famille.plafonds.de-trop-sur",
       "famille": "Textes des écrans : Budget Famille",
       "texte": "{ecart|montant-carte} de trop sur {plafond|montant-carte}"
-    },
-    {
-      "cle": "libelle.famille.plafonds.depasse",
-      "famille": "Textes des écrans : Budget Famille",
-      "texte": "Dépassé de {montant|montant}"
     },
     {
       "cle": "libelle.famille.plafonds.detail-de",
@@ -5115,6 +5940,11 @@
       "cle": "libelle.famille.plafonds.du-cycle",
       "famille": "Textes des écrans : Budget Famille",
       "texte": "Les plafonds du cycle"
+    },
+    {
+      "cle": "libelle.famille.plafonds.ecart-avec-avant",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "{ecart} par rapport au cycle d’avant"
     },
     {
       "cle": "libelle.famille.plafonds.entre",
@@ -5132,9 +5962,19 @@
       "texte": "Couleurs selon la part consommée"
     },
     {
+      "cle": "libelle.famille.plafonds.modifier",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Modifier le plafond"
+    },
+    {
       "cle": "libelle.famille.plafonds.modifier-pour",
       "famille": "Textes des écrans : Budget Famille",
       "texte": "Modifier le plafond de {poste}"
+    },
+    {
+      "cle": "libelle.famille.plafonds.mot",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "{accord:nombre|plafond|plafonds}"
     },
     {
       "cle": "libelle.famille.plafonds.part",
@@ -5142,14 +5982,44 @@
       "texte": "{part} consommés"
     },
     {
+      "cle": "libelle.famille.plafonds.phrase-depasse",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "On a dépensé plus que prévu."
+    },
+    {
+      "cle": "libelle.famille.plafonds.phrase-proche",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Il ne reste presque rien à dépenser."
+    },
+    {
+      "cle": "libelle.famille.plafonds.phrase-surveiller",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "On a déjà bien dépensé, on fait attention."
+    },
+    {
+      "cle": "libelle.famille.plafonds.phrase-tenu",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Tout va bien."
+    },
+    {
+      "cle": "libelle.famille.plafonds.postes-avec",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Postes avec un plafond"
+    },
+    {
+      "cle": "libelle.famille.plafonds.presque-atteint",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Presque atteint"
+    },
+    {
+      "cle": "libelle.famille.plafonds.qui-a-paye",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Qui paie"
+    },
+    {
       "cle": "libelle.famille.plafonds.repere-du-jour",
       "famille": "Textes des écrans : Budget Famille",
       "texte": "Aujourd’hui dans le cycle"
-    },
-    {
-      "cle": "libelle.famille.plafonds.reste",
-      "famille": "Textes des écrans : Budget Famille",
-      "texte": "Reste {montant|montant}"
     },
     {
       "cle": "libelle.famille.plafonds.reste-sur",
@@ -5157,14 +6027,39 @@
       "texte": "Reste {reste|montant-carte} sur {plafond|montant-carte}"
     },
     {
+      "cle": "libelle.famille.plafonds.rien-ce-cycle",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Rien ce cycle"
+    },
+    {
+      "cle": "libelle.famille.plafonds.rien-depense",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "rien dépensé"
+    },
+    {
+      "cle": "libelle.famille.plafonds.sans-aide",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Personne n’est prévenu si ces postes s’envolent. Les plus gros sont en tête."
+    },
+    {
       "cle": "libelle.famille.plafonds.tous",
       "famille": "Textes des écrans : Budget Famille",
       "texte": "Tous les postes ont un plafond."
     },
     {
+      "cle": "libelle.famille.plafonds.utilise",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Utilisé"
+    },
+    {
       "cle": "libelle.famille.plafonds.vers-postes",
       "famille": "Textes des écrans : Budget Famille",
       "texte": "Gérer les postes"
+    },
+    {
+      "cle": "libelle.famille.priorite.a-surveiller",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "{nombre} {accord:nombre|poste à surveiller|postes à surveiller}"
     },
     {
       "cle": "libelle.famille.priorite.bilan-dernier",
@@ -5190,6 +6085,11 @@
       "cle": "libelle.famille.priorite.bilan-pris",
       "famille": "Textes des écrans : Budget Famille",
       "texte": "{montant|montant-carte} pris sur l’épargne"
+    },
+    {
+      "cle": "libelle.famille.priorite.bravo",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Bravo, la famille tient son budget."
     },
     {
       "cle": "libelle.famille.priorite.cloture-a-jour",
@@ -5332,6 +6232,16 @@
       "texte": "Rien ne presse"
     },
     {
+      "cle": "libelle.famille.priorite.sans-plafond",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "{poste} n’a pas de plafond"
+    },
+    {
+      "cle": "libelle.famille.priorite.sans-plafond-detail",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "{montant|montant} sur ce cycle : c’est le plus gros poste sans limite."
+    },
+    {
       "cle": "libelle.famille.priorite.tout-est-paye",
       "famille": "Textes des écrans : Budget Famille",
       "texte": "Tout est payé sur ce cycle."
@@ -5357,9 +6267,9 @@
       "texte": "Donnez-lui un nom et un montant : on vous dit combien mettre de côté."
     },
     {
-      "cle": "libelle.famille.programme.avancement-de",
+      "cle": "libelle.famille.programme.apres",
       "famille": "Textes des écrans : Budget Famille",
-      "texte": "Avancement de {titre}"
+      "texte": "Et après"
     },
     {
       "cle": "libelle.famille.programme.duree",
@@ -5367,9 +6277,44 @@
       "texte": "{minutes} min"
     },
     {
+      "cle": "libelle.famille.programme.garder",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Étapes montrées"
+    },
+    {
+      "cle": "libelle.famille.programme.passe",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Déjà passé"
+    },
+    {
+      "cle": "libelle.famille.programme.pendant",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Pendant le projet"
+    },
+    {
+      "cle": "libelle.famille.programme.preparatifs",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Les préparatifs"
+    },
+    {
       "cle": "libelle.famille.programme.sans-date",
       "famille": "Textes des écrans : Budget Famille",
       "texte": "Sans date"
+    },
+    {
+      "cle": "libelle.famille.programme.titre",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Programme jour par jour"
+    },
+    {
+      "cle": "libelle.famille.programme.vide",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Le programme est encore vide"
+    },
+    {
+      "cle": "libelle.famille.programme.voir-le-vote",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Voir le vote"
     },
     {
       "cle": "libelle.famille.programme.vote",
@@ -5392,11 +6337,6 @@
       "texte": "Cagnotte : {verse|montant} versés, il reste {solde|montant}."
     },
     {
-      "cle": "libelle.famille.projet.chiffres",
-      "famille": "Textes des écrans : Budget Famille",
-      "texte": "Les chiffres du projet"
-    },
-    {
       "cle": "libelle.famille.projet.dans-budget",
       "famille": "Textes des écrans : Budget Famille",
       "texte": "Dans le budget"
@@ -5410,6 +6350,11 @@
       "cle": "libelle.famille.projet.demande-de",
       "famille": "Textes des écrans : Budget Famille",
       "texte": "Dépassement demandé par {nom}"
+    },
+    {
+      "cle": "libelle.famille.projet.demandes",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "{nombre} {accord:nombre|demande attend|demandes attendent} une réponse"
     },
     {
       "cle": "libelle.famille.projet.depasse",
@@ -5442,11 +6387,6 @@
       "texte": "Enveloppe"
     },
     {
-      "cle": "libelle.famille.projet.etapes",
-      "famille": "Textes des écrans : Budget Famille",
-      "texte": "{faites} sur {total} {accord:total|étape|étapes}"
-    },
-    {
       "cle": "libelle.famille.projet.etapes-courtes",
       "famille": "Textes des écrans : Budget Famille",
       "texte": "{faites} sur {total} {accord:total|tâche faite|tâches faites}"
@@ -5460,6 +6400,26 @@
       "cle": "libelle.famille.projet.jour-sur",
       "famille": "Textes des écrans : Budget Famille",
       "texte": "jour {jour} sur {total}"
+    },
+    {
+      "cle": "libelle.famille.projet.jours",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Jours"
+    },
+    {
+      "cle": "libelle.famille.projet.jours-a-venir",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "le projet n’a pas encore commencé"
+    },
+    {
+      "cle": "libelle.famille.projet.jours-ecoules",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "déjà passés, du premier au dernier jour"
+    },
+    {
+      "cle": "libelle.famille.projet.jours-sur",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "{jours} sur {total}"
     },
     {
       "cle": "libelle.famille.projet.lots",
@@ -5479,17 +6439,17 @@
     {
       "cle": "libelle.famille.projet.onglet-finances",
       "famille": "Textes des écrans : Budget Famille",
-      "texte": "Vue d’ensemble et finances"
+      "texte": "Finances"
     },
     {
       "cle": "libelle.famille.projet.onglet-programme",
       "famille": "Textes des écrans : Budget Famille",
-      "texte": "Programme jour par jour"
+      "texte": "Programme"
     },
     {
       "cle": "libelle.famille.projet.onglet-votes",
       "famille": "Textes des écrans : Budget Famille",
-      "texte": "Idées, avis et votes"
+      "texte": "Votes"
     },
     {
       "cle": "libelle.famille.projet.onglets",
@@ -5497,9 +6457,19 @@
       "texte": "Parties du projet"
     },
     {
+      "cle": "libelle.famille.projet.regle-sur",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "{regle|montant} réglés sur {enveloppe|montant}"
+    },
+    {
       "cle": "libelle.famille.projet.reserve",
       "famille": "Textes des écrans : Budget Famille",
       "texte": "Réservé par un lot"
+    },
+    {
+      "cle": "libelle.famille.projet.rien-a-faire",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Personne n’attend rien de toi dans ce projet."
     },
     {
       "cle": "libelle.famille.projet.sans-dates",
@@ -5520,6 +6490,11 @@
       "cle": "libelle.famille.projet.son-budget",
       "famille": "Textes des écrans : Budget Famille",
       "texte": "Son budget"
+    },
+    {
+      "cle": "libelle.famille.projet.statut-a-changer",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Statut : {statut}. Le changer"
     },
     {
       "cle": "libelle.famille.projet.statut-abandonne",
@@ -5932,6 +6907,26 @@
       "texte": "À fixer"
     },
     {
+      "cle": "libelle.famille.resume.accord-effet",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "L’enveloppe grandit de ce montant"
+    },
+    {
+      "cle": "libelle.famille.resume.d-ou-vient",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "D’où vient-elle"
+    },
+    {
+      "cle": "libelle.famille.resume.d-un-vote",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "D’un vote de la famille"
+    },
+    {
+      "cle": "libelle.famille.resume.d-une-idee",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Notée à la main"
+    },
+    {
       "cle": "libelle.famille.resume.dates",
       "famille": "Textes des écrans : Budget Famille",
       "texte": "Dates"
@@ -5942,14 +6937,49 @@
       "texte": "Demandé en plus"
     },
     {
+      "cle": "libelle.famille.resume.demande-en-plus",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Tu demandes en plus"
+    },
+    {
+      "cle": "libelle.famille.resume.demande-par",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Demandé par"
+    },
+    {
+      "cle": "libelle.famille.resume.echeance",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Échéance"
+    },
+    {
       "cle": "libelle.famille.resume.enveloppe-actuelle",
       "famille": "Textes des écrans : Budget Famille",
       "texte": "Enveloppe actuelle"
     },
     {
+      "cle": "libelle.famille.resume.lot-depasse",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Au-dessus du lot"
+    },
+    {
       "cle": "libelle.famille.resume.plus-tard",
       "famille": "Textes des écrans : Budget Famille",
       "texte": "À fixer plus tard"
+    },
+    {
+      "cle": "libelle.famille.resume.pour-ce-lot",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Pour ce lot"
+    },
+    {
+      "cle": "libelle.famille.resume.qui-repond",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Qui répond"
+    },
+    {
+      "cle": "libelle.famille.resume.refus-effet",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "L’enveloppe ne change pas"
     },
     {
       "cle": "libelle.famille.resume.rien",
@@ -6067,19 +7097,49 @@
       "texte": "Rien ici."
     },
     {
+      "cle": "libelle.famille.tache.a-reserver",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "À réserver"
+    },
+    {
+      "cle": "libelle.famille.tache.confier",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Qui s’en charge : {titre}"
+    },
+    {
+      "cle": "libelle.famille.tache.cout-engage",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "{montant|montant} engagés"
+    },
+    {
+      "cle": "libelle.famille.tache.cout-prevu",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "{montant|montant} prévus"
+    },
+    {
+      "cle": "libelle.famille.tache.cout-regle",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "{montant|montant} réglés"
+    },
+    {
       "cle": "libelle.famille.tache.modifier",
       "famille": "Textes des écrans : Budget Famille",
       "texte": "Modifier {titre}"
     },
     {
-      "cle": "libelle.famille.tache.rapide",
+      "cle": "libelle.famille.tache.qui",
       "famille": "Textes des écrans : Budget Famille",
-      "texte": "Une tâche à noter : réserver, acheter, prévenir…"
+      "texte": "Qui s’en charge ?"
     },
     {
-      "cle": "libelle.famille.tache.rapide-titre",
+      "cle": "libelle.famille.tache.rapide-dans",
       "famille": "Textes des écrans : Budget Famille",
-      "texte": "Titre de la nouvelle tâche"
+      "texte": "Nouvelle tâche · {groupe}"
+    },
+    {
+      "cle": "libelle.famille.tache.rouvrir",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Rouvrir : {titre}"
     },
     {
       "cle": "libelle.famille.tache.sans-responsable",
@@ -6087,9 +7147,109 @@
       "texte": "Personne ne s’en charge"
     },
     {
+      "cle": "libelle.famille.tache.terminer",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "C’est fait : {titre}"
+    },
+    {
+      "cle": "libelle.famille.tache.type-activite",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Une sortie, une visite, un repas"
+    },
+    {
+      "cle": "libelle.famille.tache.type-etape",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Un moment clé : départ, livraison, remise des clés"
+    },
+    {
+      "cle": "libelle.famille.tache.type-tache",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Quelque chose à faire"
+    },
+    {
+      "cle": "libelle.famille.taches.a-faire-aujourdhui",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "C’est prévu pour aujourd’hui."
+    },
+    {
+      "cle": "libelle.famille.taches.a-reserver",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "{nombre} à réserver"
+    },
+    {
+      "cle": "libelle.famille.taches.aucune",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Aucune tâche ne correspond"
+    },
+    {
+      "cle": "libelle.famille.taches.aucune-aide",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Personne n’a de tâche dans ce filtre pour l’instant."
+    },
+    {
+      "cle": "libelle.famille.taches.cacher-faites",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Cacher les terminées"
+    },
+    {
+      "cle": "libelle.famille.taches.groupe-vide",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Aucune tâche ici."
+    },
+    {
+      "cle": "libelle.famille.taches.lot-chiffres",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "{regle|montant} réglés et {engage|montant} engagés sur {budget|montant}"
+    },
+    {
+      "cle": "libelle.famille.taches.montrer-faites",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Montrer {nombre} {accord:nombre|terminée|terminées}"
+    },
+    {
+      "cle": "libelle.famille.taches.par-echeance",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Tâches par échéance"
+    },
+    {
+      "cle": "libelle.famille.taches.par-personne",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Tâches par personne"
+    },
+    {
+      "cle": "libelle.famille.taches.par-projet",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Tâches par projet"
+    },
+    {
+      "cle": "libelle.famille.taches.premiere-aide",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Note la première : réserver, acheter, prévenir, appeler… Un titre et Entrée, la suivante arrive juste après."
+    },
+    {
+      "cle": "libelle.famille.taches.qui-s-en-charge",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Qui s’en charge ? Choisis une personne pour chacune."
+    },
+    {
       "cle": "libelle.famille.taches.reste",
       "famille": "Textes des écrans : Budget Famille",
       "texte": "{nombre} {accord:nombre|tâche encore à faire|tâches encore à faire}"
+    },
+    {
+      "cle": "libelle.famille.taches.retard-famille",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "{nombre} {accord:nombre|tâche en retard|tâches en retard} dans la famille"
+    },
+    {
+      "cle": "libelle.famille.taches.rien-ne-presse",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Aucune tâche ne presse"
+    },
+    {
+      "cle": "libelle.famille.taches.sans-projet",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Les tâches vivent dans un projet. Crée-le d’abord, puis note ce qu’il y a à faire."
     },
     {
       "cle": "libelle.famille.taches.sans-responsable",
@@ -6097,9 +7257,9 @@
       "texte": "{nombre} sans responsable"
     },
     {
-      "cle": "libelle.famille.taches.vide",
+      "cle": "libelle.famille.taches.vide-attente",
       "famille": "Textes des écrans : Budget Famille",
-      "texte": "Aucune tâche pour l’instant. Note la première ci-dessus : réserver, acheter, prévenir…"
+      "texte": "Les tâches s’afficheront ici dès que quelqu’un en ajoute une."
     },
     {
       "cle": "libelle.famille.tuile.a-regler-titre",
@@ -6107,9 +7267,29 @@
       "texte": "Engagé, à payer"
     },
     {
+      "cle": "libelle.famille.tuile.a-surveiller",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "{nombre} {accord:nombre|autre à surveiller|autres à surveiller}"
+    },
+    {
+      "cle": "libelle.famille.tuile.a-surveiller-seuls",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "{nombre} à surveiller"
+    },
+    {
+      "cle": "libelle.famille.tuile.aucun",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Aucun"
+    },
+    {
       "cle": "libelle.famille.tuile.aucun-depasse",
       "famille": "Textes des écrans : Budget Famille",
       "texte": "Aucun plafond dépassé"
+    },
+    {
+      "cle": "libelle.famille.tuile.avant-la-fin-du-cycle",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "avant la fin du cycle"
     },
     {
       "cle": "libelle.famille.tuile.avec-ma-poche",
@@ -6137,6 +7317,11 @@
       "texte": "{montant|montant} déjà réglés"
     },
     {
+      "cle": "libelle.famille.tuile.depasses",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "{nombre} {accord:nombre|dépassé|dépassés}"
+    },
+    {
       "cle": "libelle.famille.tuile.depasses-de",
       "famille": "Textes des écrans : Budget Famille",
       "texte": "{montant|montant} de trop en tout"
@@ -6157,14 +7342,9 @@
       "texte": "{part} consommés"
     },
     {
-      "cle": "libelle.famille.tuile.plafonds",
+      "cle": "libelle.famille.tuile.postes-en-alerte",
       "famille": "Textes des écrans : Budget Famille",
-      "texte": "Total des plafonds"
-    },
-    {
-      "cle": "libelle.famille.tuile.plafonds-nombre",
-      "famille": "Textes des écrans : Budget Famille",
-      "texte": "{nombre} {accord:nombre|poste plafonné|postes plafonnés}"
+      "texte": "Postes en alerte"
     },
     {
       "cle": "libelle.famille.tuile.pour-ce-cycle",
@@ -6177,14 +7357,14 @@
       "texte": "{montant|montant} prévus en fin de cycle"
     },
     {
-      "cle": "libelle.famille.tuile.prochaine",
-      "famille": "Textes des écrans : Budget Famille",
-      "texte": "Prochain paiement : {montant|montant}"
-    },
-    {
       "cle": "libelle.famille.tuile.projets",
       "famille": "Textes des écrans : Budget Famille",
       "texte": "{nombre} {accord:nombre|projet en vie|projets en vie}"
+    },
+    {
+      "cle": "libelle.famille.tuile.reste-a-depenser",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Reste à dépenser"
     },
     {
       "cle": "libelle.famille.tuile.reste-a-payer",
@@ -6195,6 +7375,11 @@
       "cle": "libelle.famille.tuile.reste-a-recevoir",
       "famille": "Textes des écrans : Budget Famille",
       "texte": "{montant|montant} encore à recevoir"
+    },
+    {
+      "cle": "libelle.famille.tuile.sur-les-plafonds",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "sur {montant|montant} de plafonds"
     },
     {
       "cle": "libelle.famille.tuile.tout-est-paye",
@@ -6210,11 +7395,6 @@
       "cle": "libelle.famille.vide.aucun-bilan",
       "famille": "Textes des écrans : Budget Famille",
       "texte": "Les bilans apparaîtront avec le premier cycle."
-    },
-    {
-      "cle": "libelle.famille.vide.aucun-depassement",
-      "famille": "Textes des écrans : Budget Famille",
-      "texte": "Aucun dépassement."
     },
     {
       "cle": "libelle.famille.vide.aucun-lot",

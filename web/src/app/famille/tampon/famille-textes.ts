@@ -56,6 +56,13 @@ const CLES = {
   },
   verification: { sans_poste: 'libelle.famille.cloture.verification.sans-poste', plafond: 'libelle.budget.plafonds.plafonds-depasses', doublon: 'libelle.famille.cloture.verification.doublon' },
   sens: { mieux: 'libelle.famille.sens.mieux', moins_bien: 'libelle.famille.sens.moins-bien', egal: 'libelle.famille.sens.egal', neutre: 'libelle.famille.sens.neutre' },
+  // Lot Projets : l'échéance d'une tâche, et le groupe de celles qui n'ont ni responsable ni lot.
+  echeance: {
+    retard: 'libelle.site.calendar.en-retard', aujourdhui: 'libelle.commun.aujourdhui', semaine: 'libelle.quotidien.indicateurs.cette-semaine', plus_tard: 'libelle.famille.echeance.plus-tard',
+    sans_date: 'libelle.famille.programme.sans-date', faite: 'libelle.projets.fiche.terminees',
+  },
+  periode: { passe: 'libelle.famille.programme.passe', avant: 'libelle.famille.programme.preparatifs', a_venir: 'libelle.famille.phase.futur', pendant: 'libelle.famille.programme.pendant', apres: 'libelle.famille.programme.apres', sans_date: 'libelle.famille.programme.sans-date' },
+  groupement: { personne: 'libelle.famille.tache.sans-responsable', aucun: 'libelle.famille.vide.hors-lot' },
 } as const;
 export type FamilleDeCodes = keyof typeof CLES;
 
