@@ -17,7 +17,7 @@ import { checkMpv } from '../e2e/mon-projet-de-vie.e2e.mjs';
 import { checkEcrans } from '../e2e/ecrans.visuel.mjs';
 import { checkGestes } from '../e2e/gestes.e2e.mjs';
 import { checkChubIntegral } from '../e2e/chub-integral.e2e.mjs';
-import { checkFamille } from '../e2e/famille.e2e.mjs';
+import { FICHES, chargerPiece } from '../shared/moteur/m_inscriptions.mjs';
 import { ouvrirBaseEssai } from '../base-de-donnees/moteur/m_base_essai.mjs';
 
 const root = resolve(import.meta.dirname, '..');
@@ -84,14 +84,18 @@ try {
   console.log('✓ En-têtes du site (nonce des styles) et refus des écritures d’un autre site');
   const browserEnv = { BPM_BASE_URL: site, CHROME_PATH: chrome };
   // npm run e2e:app -- <clé> : la seule application autonome demandée (E2E_APP), sans les autres parcours du socle.
+  // Les parcours de chaque application inscrite : tous ensemble, ou une seule par `npm run e2e:ci -- --<id>`.
+  const AVEC_PARCOURS = FICHES.filter((f) => f.essais.ecrans);
+  const parcoursDemande = AVEC_PARCOURS.find((f) => process.argv.includes(`--${f.id}`));
+  const parcourir = async (fiche) => (await chargerPiece(fiche.essais.ecrans))(site, chrome);
   if (process.argv.includes('--ecrans')) {
     await checkEcrans(site, chrome);
   } else if (process.argv.includes('--gestes')) {
     await checkGestes(site, chrome);
   } else if (process.argv.includes('--mpv')) {
     await checkMpv(site, chrome);
-  } else if (process.argv.includes('--famille')) {
-    await checkFamille(site, chrome);
+  } else if (parcoursDemande) {
+    await parcourir(parcoursDemande);
   } else if (process.env.E2E_APP) {
     await run(`Tests d’interface de l’application ${process.env.E2E_APP}`, ['e2e/astra.e2e.mjs'], browserEnv);
   } else {
@@ -102,7 +106,7 @@ try {
     await checkGestes(site, chrome);
     await checkMpv(site, chrome);
     await checkChubIntegral(site, chrome);
-    await checkFamille(site, chrome);
+    for (const fiche of AVEC_PARCOURS) await parcourir(fiche);
     // Scénario des projets de mai à novembre : sa propre API et son propre site, sur d'autres ports.
     await run('Projets de la vie, de bout en bout', ['e2e/projets.e2e.mjs'], { CHROME_PATH: chrome, E2E_API_PORT: String(await freePort()), E2E_WEB_PORT: String(await freePort()) });
   }

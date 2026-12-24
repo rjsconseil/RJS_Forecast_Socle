@@ -4,6 +4,7 @@ import pg from 'pg';
 import { ouvrirBaseEssai } from '../../base-de-donnees/moteur/m_base_essai.mjs';
 import { createSocle } from '../src/moteur/m_index.mjs';
 import { SOCLE_MODULES } from '../src/modules/index.mjs';
+import { duneApplication } from './helpers/applications.mjs';
 
 /** Procédures ouvertes aux contrôles et aux requêtes d'administration, qu'aucun écran ne lit. */
 const SANS_LECTURE = [
@@ -11,13 +12,13 @@ const SANS_LECTURE = [
   'PROC_MQ_calendrier', 'PROC_PT_objectifs',
 ];
 
-test('M_procedures · catalogue exhaustif des 80 procédures (28 à résultat gardé, 52 lectures simples), 38 traitements @formule et dépendances O(1) M_versions', async () => {
+test('M_procedures · catalogue exhaustif des 56 procédures du socle (28 à résultat gardé, 28 lectures simples), 22 traitements @formule, ceux des applications et dépendances O(1) M_versions', async () => {
   const essai = await ouvrirBaseEssai();
   const c = new pg.Client({ connectionString: essai.url });
   await c.connect();
   try {
     const { rows: traitements } = await c.query('SELECT nom, formules, fichier, "compileLe" FROM "M_traitements" ORDER BY nom');
-    assert.equal(traitements.length, 38);
+    assert.equal(traitements.filter((t) => !duneApplication(t)).length, 22);
     assert.ok(traitements.every((t) => t.compileLe !== null && t.formules.length > 0));
 
     const { rows: procs } = await c.query(`
@@ -25,8 +26,9 @@ test('M_procedures · catalogue exhaustif des 80 procédures (28 à résultat ga
              "colonnesResultat", lecture, "tablesLues", "formulesLues", "reglagesLus", "tablesVersionnees", fichier
       FROM "M_procedures" ORDER BY section, ordre
     `);
-    assert.equal(procs.length, 80);
-    assert.equal(procs.filter((p) => p.tableResultat).length, 28);
+    const duSocle = procs.filter((p) => !duneApplication(p));
+    assert.equal(duSocle.length, 56);
+    assert.equal(duSocle.filter((p) => p.tableResultat).length, 28);
 
     // Chaque procédure de calcul recensée dans M_objets_sql doit figurer dans M_procedures.
     const { rows: objs } = await c.query(`
@@ -62,7 +64,7 @@ test('M_procedures · catalogue exhaustif des 80 procédures (28 à résultat ga
       ORDER BY l.nom COLLATE "C"
     `);
     const graphe = Object.fromEntries(depRows.map((r) => [r.nom, r]));
-    assert.equal(Object.keys(graphe).length, 72);
+    assert.equal(Object.keys(graphe).length, 48 + procs.filter((p) => duneApplication(p) && p.lecture).length);
     assert.deepEqual(Object.values(graphe).flatMap((d) => d.procedure ?? []).sort(), procs.filter((p) => p.lecture).map((p) => p.nom).sort());
     assert.deepEqual(graphe.tasks.tablesLues, ['MP_core_projects', 'MP_tasks']);
     assert.ok(graphe.cloture.reglagesLus.includes('bpm.chargesIndispensables'));

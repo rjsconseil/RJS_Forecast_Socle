@@ -32,11 +32,14 @@ Afin que le paramétrage d'une nouvelle application `N3` soit automatisable sans
 7. **Réglages, droits RBAC et textes** : paramètres par défaut, droits par famille et dictionnaire/fork `RJSF TM`.
 8. **Activation et débranchement** : interrupteurs administrables (interface active, verrouillage interfaces inactives, visibilité sur le portail `/modules`) permettant de développer et recetter une application en parallèle avant ouverture.
 
+**En place depuis le 24 décembre 2026.** La fiche est le fichier `shared/applications/<app>.json`, lu par `shared/moteur/m_inscriptions.mjs`. Elle porte elle-même l'identité, le préfixe, les interfaces, et indique où sont les demandes, les états, les calculs, le nom des champs, les scripts SQL et les essais. Les dépendances (2), le schéma (3) et les réglages (7) restent dans le module qu'elle désigne : ils n'y sont pas recopiés. Le mode d'emploi, rubrique par rubrique, est dans [Ajouter une application](../APPLICATIONS.md).
+
 ### 1.3 Ajouter une 2e application `N3` : ce qui suit tout seul, ce qui reste un choix
 L'audit du dépôt avait trouvé **7 points centrés sur la seule application `BPM`**. Ils suivent maintenant les déclarations, sans fichier central à modifier, sauf deux règles du site gardées volontairement.
 
 | Point | État |
 |---|---|
+| Inscription | Un seul fichier, `shared/applications/<app>.json`. Le serveur, l'installation de la base, le catalogue CHUB, les sections, les contrôles, les essais et le registre du site (`interfaces.gen.ts`) en découlent. Prouvé par `api/test/applications-inscription.test.mjs`. |
 | Contrôle `controle:chub` | Chaque module de niveau 3 est contrôlé avec ses propres routes et demandes (`acteur` = identifiant du module). Essayé avec une application fictive dans `api/test/second-application.test.mjs`. |
 | Fiches des adresses neutres `/forecast/<tête>/<id>` | Une table unique, `FICHES_SEMANTIQUES` (`web/src/app/platform/target.ts`) ; chaque interface déclare où elle les ouvre (`resolveTarget`). |
 | Carte des réglages | Les pages de chaque interface viennent du catalogue `CHUB_INTERFACES` : une interface spécifique range ses pages dans `web/src/app/<code>/parcours/`. |

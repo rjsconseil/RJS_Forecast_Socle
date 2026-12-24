@@ -1,11 +1,10 @@
-import { ASTRA_APPLICATION } from "../astra/astra.application";
-import { FAMILLE_APPLICATION } from "../famille/famille.application";
 import { MPV_APPLICATION } from "../mon-projet-de-vie/mpv.application";
 /**
- * Les applications du site. Ajouter une application = écrire sa déclaration (`platform/application.ts`)
- * et l'inscrire ici : c'est la seule ligne à toucher hors du dossier de l'application.
+ * Les applications du site. Une application s'inscrit par sa fiche `shared/applications/<id>.json`, qui dit où est sa
+ * déclaration (`platform/application.ts`) ; `npm run chub:contrats` en tire `interfaces.gen.ts`. Rien à écrire ici.
  */
 import { ApplicationDeclaration } from './application';
+import { INTERFACES_INSCRITES } from './interfaces.gen';
 import { APPLICATIONS_INSCRITES } from '../sections/inscriptions';
 import { espacesAutonomes } from './applications-autonomes';
 
@@ -32,8 +31,8 @@ const MPV_AVEC_ESPACES_APPLICATION: ApplicationDeclaration = {
 // BPM-Astra est l'application BPM du site : elle présente les écrans métier de `bpm/` (catalogue `bpm.screens.ts`).
 // Mon projet de vie est une autre interface des mêmes écrans et fonctions, organisée en parcours autour de « Mon quotidien ».
 // Budget Famille est une autre application métier, avec son propre module serveur (`CHUB.FAMILLE.*`) et ses propres écrans.
-// La première application reste celle qui s'ouvre par défaut.
-export const APPLICATIONS: ApplicationDeclaration[] = [ASTRA_APPLICATION, MPV_AVEC_ESPACES_APPLICATION, FAMILLE_APPLICATION];
+// La première interface inscrite reste celle qui s'ouvre par défaut.
+export const APPLICATIONS: ApplicationDeclaration[] = INTERFACES_INSCRITES.map((a) => (a === MPV_APPLICATION ? MPV_AVEC_ESPACES_APPLICATION : a));
 
 export const applicationOf = (id: string | null | undefined): ApplicationDeclaration | null => APPLICATIONS.find((application) => application.id === id) ?? null;
 /** Un lien direct vers la zone partagée garde un menu même dans un nouvel onglet. */

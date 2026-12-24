@@ -201,7 +201,7 @@ test('C05 références invalides : IDs et messages séparés, ligne de la tâche
 test('C06 user créé sans BPM puis BPM activé : diagnostic précis, aucune initialisation à la lecture, préparation explicite', async () => {
   const { socle, pgUrl } = await makeSocle();
   await socle.close();
-  const coreOnly = SOCLE_MODULES.filter((m) => !['budget', 'patrimoine', 'bpm', 'famille'].includes(m.id));
+  const coreOnly = SOCLE_MODULES.filter((m) => m.level < 3 && !['budget', 'patrimoine'].includes(m.id));
   const s1 = await createSocle({ pgUrl, modules: coreOnly });
   const { userId } = await s1.modules.users.createUser({ requestKey: key('u'), label: 'Socle seul' });
   await s1.close();

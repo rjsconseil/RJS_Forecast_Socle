@@ -28,6 +28,7 @@ import { CHUB_CATALOGUE } from '../api/src/produit/chub-catalogue.mjs';
 import { CHUB_INTERFACES } from '../api/src/produit/chub-interfaces.mjs';
 import { SAISIES_PRODUIT } from '../api/src/produit/saisies.mjs';
 import { SEMANTIC_PAGES } from '../shared/moteur/m_cibles.mjs';
+import { FICHES } from '../shared/moteur/m_inscriptions.mjs';
 import { CHAMPS_CLASSE_3, SOUS_TYPES_PILOTAGE } from '../shared/moteur/m_flux.mjs';
 import { motsConnus, verifierLesNomsCites, verifierLesSorties } from './exactitude-bible.mjs';
 import { ouvrirBaseEssai } from '../base-de-donnees/moteur/m_base_essai.mjs';
@@ -39,6 +40,10 @@ export const PAGE = join(DOSSIER, 'CHIFFRES-DE-LA-BIBLE.md');
 /** Les dix domaines du cœur BPM, dans l'ordre des chapitres 3 à 12 du Tome 0. */
 const DOMAINES = ['interface', 'composition', 'cycle', 'pilotage', 'mouvements', 'operations', 'postes', 'cloture', 'patrimoine', 'projets'];
 const estDuCoeur = (d) => d.demande.startsWith('CHUB.INTERFACE.') || d.acteur === 'bpm';
+
+/** Les applications qui ont leurs propres tables, et le nom du chiffre qui compte leurs procédures (`proceduresFb`…). */
+const AVEC_TABLES = FICHES.filter((f) => f.section);
+const cleProcedures = ({ section: { prefix } }) => `procedures${prefix[0]}${prefix.slice(1).toLowerCase()}`;
 
 /** Les documents contrôlés : les tomes et les deux manuels du moteur. */
 export function documentsDeLaBible() {
@@ -90,7 +95,7 @@ async function compterLaBase() {
         (SELECT count(*)::int FROM "M_traitements") AS traitements,
         (SELECT count(*)::int FROM "M_procedures") AS procedures,
         (SELECT count(*)::int FROM "M_procedures" WHERE nom LIKE 'PROC\\_FN\\_%') AS "proceduresFn",
-        (SELECT count(*)::int FROM "M_procedures" WHERE nom LIKE 'PROC\\_FB\\_%') AS "proceduresFb",
+        ${AVEC_TABLES.map((f) => `(SELECT count(*)::int FROM "M_procedures" WHERE nom LIKE 'PROC\\_${f.section.prefix}\\_%') AS "${cleProcedures(f)}",`).join('\n        ')}
         (SELECT count(*)::int FROM "M_lectures") AS lectures,
         (SELECT count(*)::int FROM "M_lectures" WHERE procedure IS NULL) AS "lecturesDirectes",
         (SELECT count(*)::int FROM pg_class, ici WHERE relnamespace = n AND relkind = 'r' AND relname LIKE 'AA\\_MP\\_%') AS "tablesMesProjets",
@@ -171,9 +176,9 @@ export async function releverLeCode() {
     clesComposites: [base.clesComposites, 'dont composites et DEFERRABLE', 'base neuve'],
     controles: [base.controles, 'Garanties CHECK', 'base neuve'],
     procedures: [base.procedures, 'Procédures de calcul (M_procedures)', 'base neuve'],
-    proceduresSections: [base.procedures - base.proceduresFn - base.proceduresFb, 'dont procédures des cinq sections', 'base neuve'],
+    proceduresSections: [AVEC_TABLES.reduce((n, f) => n - base[cleProcedures(f)], base.procedures - base.proceduresFn), 'dont procédures des cinq sections', 'base neuve'],
     proceduresFn: [base.proceduresFn, 'dont procédures du financement (FN)', 'base neuve'],
-    proceduresFb: [base.proceduresFb, 'dont procédures de Budget Famille (FB)', 'base neuve'],
+    ...Object.fromEntries(AVEC_TABLES.map((f) => [cleProcedures(f), [base[cleProcedures(f)], `dont procédures de ${f.libelle} (${f.section.prefix})`, 'base neuve']])),
     lectures: [base.lectures, 'Lectures nommées (M_lectures)', 'base neuve'],
     lecturesDirectes: [base.lecturesDirectes, 'dont lectures sans procédure', 'base neuve'],
     formules: [base.formules, 'Formules (M_formules)', 'base neuve'],

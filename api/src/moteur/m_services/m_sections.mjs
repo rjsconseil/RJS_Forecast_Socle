@@ -4,6 +4,7 @@
 // - le registre en déduit la section propriétaire de chaque nature d'objet (un fait, une section propriétaire) ;
 // - le site lit le même catalogue (copie typée vérifiée par `web/src/app/platform/sections.spec.ts`).
 import { existsSync, readFileSync } from 'node:fs';
+import { FICHES } from '../../../../shared/moteur/m_inscriptions.mjs';
 
 /** Catalogue minimal intégré pour une exécution autonome du moteur extrait hors du dépôt RJS Forecast. */
 const M_CATALOGUE_SECTIONS_AUTONOME = {
@@ -33,8 +34,10 @@ const M_CATALOGUE_SECTIONS_AUTONOME = {
 const catalogUrl = new URL('../../../../shared/sections.json', import.meta.url);
 const catalog = existsSync(catalogUrl) ? JSON.parse(readFileSync(catalogUrl, 'utf8')) : M_CATALOGUE_SECTIONS_AUTONOME;
 
-/** Les sections, dans l'ordre du site ; `systeme` (le socle commun) en dernier. */
-export const SECTION_LIST = Object.freeze(catalog.sections.map((s) => Object.freeze({ ...s, collections: Object.freeze([...s.collections]) })));
+/** Les sections du catalogue et celle de chaque application inscrite, dans l'ordre du site ; `systeme` (le socle commun) en dernier. */
+export const SECTION_LIST = Object.freeze([...catalog.sections, ...FICHES.flatMap((f) => (f.section ? [f.section] : []))]
+  .sort((a, b) => a.order - b.order)
+  .map((s) => Object.freeze({ ...s, collections: Object.freeze([...s.collections]) })));
 /** Les neuf flux entre sections (la boucle du projet de vie). */
 export const SECTION_FLOWS = Object.freeze(catalog.flows.map((f) => Object.freeze({ ...f })));
 export const SYSTEM_SECTION = 'systeme';

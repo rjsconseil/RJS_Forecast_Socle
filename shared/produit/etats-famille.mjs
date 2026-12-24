@@ -8,7 +8,7 @@ const liste = (cleListe, entite, tables, valeurs) => Object.freeze({
   valeurs: Object.freeze(valeurs),
 });
 
-export const ETATS_FAMILLE = Object.freeze([
+export const etats = Object.freeze([
   liste('familleRole', 'membre', [['FB_membres', 'role']], [
     etat('parent_pilote', 'Parent pilote', { groupes: ['parent', 'pilote', 'participant'] }),
     etat('co_pilote', 'Co-pilote', { groupes: ['parent', 'participant'] }),
@@ -109,7 +109,7 @@ export const ETATS_FAMILLE = Object.freeze([
 const passages = (table, champ, chemins) => chemins.flatMap(([depuis, vers, condition]) =>
   vers.map((v) => Object.freeze({ table, champ, depuis, vers: v, condition })));
 
-export const TRANSITIONS_FAMILLE = Object.freeze([
+export const transitions = Object.freeze([
   ...passages('FB_projets', 'statut', [
     ['ideation', ['preparation', 'en_cours', 'abandonne'], 'avancement du projet'],
     ['preparation', ['ideation', 'en_cours', 'abandonne'], 'avancement du projet'],

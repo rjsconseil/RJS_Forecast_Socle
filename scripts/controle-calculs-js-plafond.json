@@ -3,7 +3,7 @@
   "financement": 0,
   "cycle": 1,
   "patrimoine": 0,
-  "famille": 0,
+  "famille": 7,
   "noyau": 0,
   "bpm": 0,
   "reglages": 0,
@@ -12,7 +12,7 @@
     "financement": 0,
     "cycle": 0,
     "patrimoine": 0,
-    "famille": 0,
+    "famille": 12,
     "noyau": 0,
     "bpm": 0,
     "reglages": 0

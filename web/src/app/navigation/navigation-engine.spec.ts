@@ -1,3 +1,4 @@
+import { INTERFACES_INSCRITES } from '../platform/interfaces.gen';
 import { describe, expect, it } from 'vitest';
 import { auditNavigation, navigationLoop, AppNavigation } from './navigation-engine';
 import { applicationModules, applicationNavigation } from '../plan/application-navigation';
@@ -6,7 +7,7 @@ import { APPLICATIONS_INSCRITES } from '../sections/inscriptions';
 
 describe('Navigation system · moteur des modules applicatifs', () => {
   it('BPM-Astra est d’équerre pour un utilisateur connecté comme pour un visiteur', () => {
-    expect(applicationModules()).toEqual(['bpm-astra', 'mon-projet-de-vie', 'famille']);
+    expect(applicationModules()).toEqual(INTERFACES_INSCRITES.map((a) => a.id));
     for (const connected of [true, false]) {
       const nav = applicationNavigation('bpm-astra', connected)!;
       expect(auditNavigation(nav), connected ? 'connecté' : 'visiteur').toEqual([]);

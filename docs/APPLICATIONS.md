@@ -1,18 +1,38 @@
 # Ajouter une application de niveau 3
 
-_16 novembre 2026. Une application comme BPM, sur n'importe quel sujet, s'ajoute par **deux déclarations
-et deux lignes d'inscription**. Le socle, le noyau, les middlewares et les fichiers centraux du site ne
-changent pas._
+_Mis à jour le 24 décembre 2026. Une application comme BPM ou Budget Famille, sur n'importe quel sujet, s'inscrit par **une
+seule fiche**, `shared/applications/<app>.json`. Le serveur, la base, le CHUB, les contrôles, les essais et le site lisent
+cette fiche. Aucune liste centrale n'est à compléter._
 
-## Ce qu'il faut écrire
+## La fiche d'inscription
 
-| Où | Quoi | Modèle à suivre |
-| --- | --- | --- |
-| `api/src/modules/<app>/index.mjs` | Le module serveur : `level: 3`, `dependsOn`, `reads`, ses natures d'objets (`kinds`), ses commandes et ses routes `/api/<app>/…`. | `api/src/modules/bpm/index.mjs` |
-| `api/src/modules/index.mjs` | **Une ligne** : ajouter le module à `SOCLE_MODULES`. | |
-| `web/src/app/<app>/<app>.application.ts` | La déclaration d'application (contrat `platform/application.ts`). | `web/src/app/astra/astra.application.ts` |
-| `web/src/app/platform/applications.ts` | **Une ligne** : ajouter la déclaration à `APPLICATIONS`. | |
-| `web/src/app/<app>/…` | Les écrans de l'application. | |
+Modèle à suivre : [`shared/applications/famille.json`](../shared/applications/famille.json). Un chemin part de la racine du
+dépôt ; « `fichier#nom` » désigne ce que le fichier exporte sous ce nom.
+
+| Rubrique | Obligatoire | Ce qu'elle dit | Ce qui en découle |
+| --- | --- | --- | --- |
+| `id`, `ordre`, `libelle` | oui | L'identifiant (aussi le nom du fichier), le rang et le nom affiché. | L'ordre des applications partout. |
+| `module` | oui | Le module serveur (`level: 3`), souvent `api/src/modules/<app>/index.mjs`. | `SOCLE_MODULES`, ses routes `/api/<app>/…`, sa page `/admin/<app>`. |
+| `interfaces` | oui | Une ou plusieurs interfaces : numéro qui ne change plus, code, nom, rôle, adresse, description, et `site`, la déclaration Angular. | La table `M_interfaces`, le choix de l'interface, le registre du site. |
+| `section` | si elle a des tables | Le préfixe de ses tables et procédures (`FB`), son rang, sa promesse, ce qu'elle décide, ses collections. | Le nom des tables, le catalogue des sections, le contrôle des procédures. |
+| `demandes` | non | La liste `[code, méthode, route, options]`. | Une demande `CHUB.<APP>.<code>` sur `/api/<app><route>`. |
+| `etats` | non | Ses listes d'états (`etats`) et leurs passages (`transitions`). | `M_etats`, `M_transitions`. |
+| `calculs` | non | Le nom de sa famille de calculs et le fichier qui les déclare. | Réglages › Calculs de base, `M_formules`. |
+| `champs` | non | Le nom des chiffres affichés (`champs`) et des saisies (`saisies`). | Le dictionnaire des champs. |
+| `sql` | non | Ses scripts, dans `base-de-donnees/objets/`. | L'installation, après les scripts du socle. |
+| `installation` | non | Les autres fichiers dont la base dépend, comme le schéma de ses tables. | La version de l'installation : les changer demande une mise à jour de la base. |
+| `essais` | non | Ses parcours d'écran, son scénario de demandes, son jeu de données du site. | `npm run e2e:ci -- --<app>`, `npm run contrat`, `npm run fixtures:web`. |
+
+Une rubrique inconnue ou incomplète est refusée au démarrage, avec le nom de la fiche et ce qu'il faut corriger. Deux
+applications ne peuvent pas prendre le même numéro, le même préfixe, la même adresse ou le même nom de script.
+
+## Les étapes
+
+1. Écrire le module serveur, ses scripts SQL et les écrans dans `web/src/app/<app>/`.
+2. Poser la fiche `shared/applications/<app>.json`.
+3. Lancer les générateurs, qui écrivent les fichiers tirés des fiches et des modules : `npm run chub:contrats`,
+   `npm run contrat -- --maj`, `npm run base:champs` et `npm run controle:noms -- --ecrire`. Les contrôles disent lequel manque.
+4. Réinstaller la base (`npm run base:mettre-a-jour`).
 
 ## Ce que contient la déclaration côté site
 
@@ -47,7 +67,10 @@ changent pas._
 - `checkApplication(declaration)` (`platform/install-application.ts`) liste en clair ce qui manque ou
   entre en collision : page sans route, sous-page hors de l'application, adresse déjà prise, couleur inconnue…
 - `auditApplication(id)` applique les règles du Navigation system.
-- Preuves automatiques : `web/src/app/platform/application.spec.ts` (une application « Carnet de santé »
+- `api/test/applications-inscription.test.mjs` ajoute un « Carnet de santé » complet (`api/test/applications-essai/`) par sa
+  seule fiche, puis vérifie sa table, ses états, son calcul en base, ses demandes, sa page d'administration et son entrée
+  dans le site. La variable `SOCLE_APPLICATIONS_ESSAI`, réservée aux essais, ajoute un dossier de fiches.
+- Autres preuves : `web/src/app/platform/application.spec.ts` (une application « Carnet de santé »
   branchée par sa seule déclaration, BPM inchangé) et `api/test/second-application.test.mjs` (son module
   serveur à côté de BPM ; les fichiers centraux du site ne nomment plus aucune application).
 

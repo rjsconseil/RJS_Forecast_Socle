@@ -4,6 +4,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile, readdir } from 'node:fs/promises';
 import { posix } from 'node:path';
+import { APPLICATIONS } from './helpers/applications.mjs';
+import { FICHES } from '../../shared/moteur/m_inscriptions.mjs';
 import { needsTypeScript, sourceDependencies } from './helpers/source-dependencies.mjs';
 import { makeSocle, camille, key, sqlEssai, vue } from './helpers.mjs';
 import { SOCLE_MODULES } from '../src/modules/index.mjs';
@@ -13,7 +15,8 @@ const fails = (code) => (error) => error.code === code;
 const byId = Object.fromEntries(SOCLE_MODULES.map((m) => [m.id, m]));
 const sourcesOf = async (id) => {
   if (byId[id]?.moteur) return [];
-  const dir = new URL(`../src/modules/${id}/`, import.meta.url);
+  const fiche = FICHES.find((f) => f.id === id);
+  const dir = new URL(fiche ? `../../${posix.dirname(fiche.module)}/` : `../src/modules/${id}/`, import.meta.url);
   return Promise.all((await readdir(dir, { recursive: true })).filter((f) => f.endsWith('.mjs')).map(async (f) => ({ file: `${id}/${f}`, source: await readFile(new URL(f, dir), 'utf8') })));
 };
 
@@ -207,7 +210,7 @@ test('P5 · Données gérées : un schéma par module, une base PostgreSQL rang�
   const { socle, pgUrl, reload } = await makeSocle();
   const { ctx, bundle } = await camille(socle);
   const described = await socle.data.describe();
-  assert.deepEqual(described.spaces, ['socle', 'application.bpm', 'application.famille']);
+  assert.deepEqual(described.spaces, ['socle', ...APPLICATIONS.map((id) => `application.${id}`)]);
   assert.equal(described.engine.id, 'sgbd');
   const schema = (name) => described.schemas.find((s) => s.name === name);
   assert.equal(schema('application.bpm').space, 'application.bpm');
