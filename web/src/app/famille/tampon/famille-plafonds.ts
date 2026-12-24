@@ -15,6 +15,16 @@ export function niveauDuPlafond(plafondCents: number | null, consommeCents: numb
   return part > 100 ? 'over' : part >= near ? 'near' : part >= high ? 'high' : part >= mid ? 'mid' : 'low';
 }
 
+/** Où en est un poste : la couleur, un mot pour qui voit les montants, une phrase simple pour qui ne les voit pas. */
+export interface EtatDePlafond { ton: 'danger' | 'attente' | 'succes'; mot: string; phrase: string }
+const ETATS: Record<string, EtatDePlafond> = {
+  over: { ton: 'danger', mot: 'libelle.famille.budget.niveau-depasse', phrase: 'libelle.famille.plafonds.phrase-depasse' },
+  near: { ton: 'attente', mot: 'libelle.famille.plafonds.presque-atteint', phrase: 'libelle.famille.plafonds.phrase-proche' },
+  high: { ton: 'attente', mot: 'libelle.famille.mois.a-surveiller', phrase: 'libelle.famille.plafonds.phrase-surveiller' },
+};
+const TENU: EtatDePlafond = { ton: 'succes', mot: 'libelle.famille.budget.niveau-tenu', phrase: 'libelle.famille.plafonds.phrase-tenu' };
+export const etatDuPlafond = (niveau: string | null | undefined): EtatDePlafond => ETATS[niveau ?? ''] ?? TENU;
+
 /** La légende des cinq niveaux, dans l'ordre. */
 export function legendeDesNiveaux(): { niveau: NiveauDePlafond; texte: string }[] {
   const { mid, high, near } = seuils().jauges;

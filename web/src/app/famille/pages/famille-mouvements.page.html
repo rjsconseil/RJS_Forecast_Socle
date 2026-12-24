@@ -27,7 +27,7 @@
       </div>
       @if (filtres().length) {
         <div class="fam-puces fam-filtres">
-          @for (f of filtres(); track f.cle) { <button type="button" class="fam-puce" aria-pressed="true" [attr.aria-label]="'libelle.famille.filtre.enlever' | texte: { nom: f.nom }" (click)="choisir(f.cle, null)">{{ f.nom }}<small aria-hidden="true">×</small></button> }
+          @for (f of filtres(); track f.cle) { <button type="button" class="fam-puce" aria-pressed="true" [attr.aria-label]="'libelle.famille.filtre.enlever' | texte: { nom: f.nom }" (click)="choisir(f.cle, null)">{{ f.nom }}<span class="fam-puce-croix" aria-hidden="true"></span></button> }
           <button type="button" class="fam-lien" (click)="effacer()">{{ 'libelle.commun.effacer-les-filtres' | texte }}</button>
         </div>
       }

@@ -87,7 +87,7 @@
   }
 
   // ---------- listes ----------
-  .fam-page :is(.fam-mouvements, .fam-alertes, .fam-attentes, .fam-membres, .fam-series, .fam-postes, .fam-programme, .fam-equilibre, .fam-poches) > li {
+  .fam-page :is(.fam-alertes, .fam-attentes, .fam-membres, .fam-series, .fam-postes, .fam-programme, .fam-equilibre, .fam-poches) > li {
     display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 10px 0; border-top: 1px solid var(--bpm-line); font-size: 14px;
     &:first-child { border-top: 0; }
     > :is(div, a:not(.btn)) { flex: 1 1 130px; min-width: 0; }
@@ -97,11 +97,7 @@
     a:not(.btn) { color: inherit; text-decoration: none; &:hover :is(b, &) { text-decoration: underline; text-underline-offset: 3px; } }
   }
   // Dans une carte étroite, le règlement reste sur la ligne du montant.
-  .fam-pile famille-mouvements .fam-mouvements > li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; > .fam-mouvement-objet { grid-area: 1 / 1; } > time { grid-area: 2 / 1; width: auto; } > strong { grid-area: 1 / 2; justify-self: end; } > .fam-etat { grid-area: 2 / 2; justify-self: end; } > button { grid-area: 1 / 3 / span 2; } }
-  .fam-mouvements time { flex: none; width: 92px; color: var(--bpm-muted); font-size: 13px; }
   .fam-equilibre [data-astra-icon] { color: var(--bpm-muted); }
-  .fam-mouvement-objet > a { font-weight: 600; }
-  .fam-mouvements [data-nature='recette'] > strong { color: var(--status-success); }
   .fam-page .fam-alertes > li { padding-left: 12px; box-shadow: inset 3px 0 var(--astra-keyline); }
   .fam-page .fam-alertes > [data-niveau='rouge'] { box-shadow: inset 3px 0 var(--status-danger); }
   .fam-page .fam-alertes > :is([data-niveau='orange'], [data-niveau='jaune']) { box-shadow: inset 3px 0 var(--status-warning); }
@@ -136,14 +132,6 @@
 
   @media (max-width: 760px) {
     .fam-page .fam-postes > li { grid-template-columns: minmax(0, 1fr) auto; .fam-jauge { grid-column: 1 / -1; order: 3; } small { order: 4; } .fam-lien { order: 5; } }
-    .fam-page .fam-mouvements > li {
-      display: grid; grid-template-columns: minmax(0, 1fr) auto;
-      > .fam-mouvement-objet { grid-area: 1 / 1; }
-      > strong { grid-area: 1 / 2; justify-self: end; }
-      > time { grid-area: 2 / 1; width: auto; }
-      > .fam-etat { grid-area: 2 / 2; justify-self: end; }
-      > button { grid-column: 2; justify-self: end; }
-    }
     .fam-tableau tbody th { position: sticky; left: 0; background: var(--bpm-surface); }
     .fam-barre { label { flex: 1 1 140px; } .fam-outils { margin-left: 0; } }
   }
