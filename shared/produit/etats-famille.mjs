@@ -95,8 +95,8 @@ export const ETATS_FAMILLE = Object.freeze([
   liste('famillePosition', 'avis', [['FB_avis', 'position']], [
     etat('coup_de_coeur', 'Coup de cœur', { groupes: ['coup_de_coeur', 'favorable'] }),
     etat('pour', 'Pour', { groupes: ['pour', 'favorable'] }),
-    etat('neutre', 'Neutre', { groupes: ['neutre'] }),
-    etat('reserve', 'Réserve', { groupes: ['reserve'] }),
+    etat('neutre', 'Sans avis', { groupes: ['neutre'] }),
+    etat('reserve', 'Contre', { groupes: ['reserve'] }),
     etat('veto_motive', 'Veto motivé', { groupes: ['veto'] }),
   ]),
   liste('familleStatutDepassement', 'depassement', [['FB_depassements', 'statut']], [

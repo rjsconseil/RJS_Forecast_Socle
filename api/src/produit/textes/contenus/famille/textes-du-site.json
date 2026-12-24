@@ -122,11 +122,6 @@
       "texte": "Ton avis est attendu avant le {date|date}."
     },
     {
-      "cle": "libelle.famille.action.commenter",
-      "famille": "Textes des écrans : Budget Famille",
-      "texte": "Commenter"
-    },
-    {
       "cle": "libelle.famille.action.comprendre",
       "famille": "Textes des écrans : Budget Famille",
       "texte": "Comprendre"
@@ -210,6 +205,11 @@
       "cle": "libelle.famille.action.payer-detail",
       "famille": "Textes des écrans : Budget Famille",
       "texte": "{montant|montant}, à régler le {date|date}."
+    },
+    {
+      "cle": "libelle.famille.action.poser-la-question",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Poser la question"
     },
     {
       "cle": "libelle.famille.action.premiere-tache",
@@ -507,6 +507,11 @@
       "texte": "Il t’a été donné par un parent du foyer."
     },
     {
+      "cle": "libelle.famille.aide.conclusion",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Chacun la lira avec la décision."
+    },
+    {
       "cle": "libelle.famille.aide.consultatif",
       "famille": "Textes des écrans : Budget Famille",
       "texte": "Le vote éclaire la décision ; un parent garde le dernier mot."
@@ -622,9 +627,19 @@
       "texte": "1 par défaut. 0 : cette personne vote sans peser sur le résultat."
     },
     {
+      "cle": "libelle.famille.aide.precisions",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Une description, une date, une durée, un lien."
+    },
+    {
       "cle": "libelle.famille.aide.prive",
       "famille": "Textes des écrans : Budget Famille",
       "texte": "Payée avec mon argent de poche : hors du budget commun."
+    },
+    {
+      "cle": "libelle.famille.aide.question",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Une seule question à la fois : « Quel hôtel ? », « Quelle date ? »"
     },
     {
       "cle": "libelle.famille.aide.quorum",
@@ -1377,6 +1392,11 @@
       "texte": "Explique en quelques mots"
     },
     {
+      "cle": "libelle.famille.champ.precisions",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Ajouter des précisions"
+    },
+    {
       "cle": "libelle.famille.champ.premiere-date",
       "famille": "Textes des écrans : Budget Famille",
       "texte": "Première échéance"
@@ -1410,6 +1430,11 @@
       "cle": "libelle.famille.champ.quorum",
       "famille": "Textes des écrans : Budget Famille",
       "texte": "Votes nécessaires"
+    },
+    {
+      "cle": "libelle.famille.champ.reaction",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Une réaction"
     },
     {
       "cle": "libelle.famille.champ.regle",
@@ -1460,6 +1485,11 @@
       "cle": "libelle.famille.champ.titre",
       "famille": "Textes des écrans : Budget Famille",
       "texte": "Titre"
+    },
+    {
+      "cle": "libelle.famille.champ.un-mot",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Un mot, si tu veux"
     },
     {
       "cle": "libelle.famille.champ.vue-budget",
@@ -2532,6 +2562,11 @@
       "texte": "Plus tard"
     },
     {
+      "cle": "libelle.famille.effet.activite-creee",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Une activité « {titre} » s’ajoute au programme, le {date|date}. Elle est à ton nom."
+    },
+    {
       "cle": "libelle.famille.effet.cycle-impute",
       "famille": "Textes des écrans : Budget Famille",
       "texte": "Compte dans le cycle du {debut} au {fin}."
@@ -2545,6 +2580,11 @@
       "cle": "libelle.famille.effet.lot-budget",
       "famille": "Textes des écrans : Budget Famille",
       "texte": "Budget du lot"
+    },
+    {
+      "cle": "libelle.famille.effet.lot-cree",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Un lot « {titre} » s’ouvre avec le montant choisi."
     },
     {
       "cle": "libelle.famille.effet.lot-depasse",
@@ -2645,6 +2685,11 @@
       "cle": "libelle.famille.effet.solde-realise",
       "famille": "Textes des écrans : Budget Famille",
       "texte": "Solde à ce jour"
+    },
+    {
+      "cle": "libelle.famille.effet.tache-creee",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Une tâche « {titre} » s’ajoute au projet, à ton nom."
     },
     {
       "cle": "libelle.famille.epargne.apport",
@@ -2912,29 +2957,14 @@
       "texte": "Délai et participation"
     },
     {
-      "cle": "libelle.famille.etape.details",
-      "famille": "Textes des écrans : Budget Famille",
-      "texte": "Quand, et détails pratiques"
-    },
-    {
       "cle": "libelle.famille.etape.operation",
       "famille": "Textes des écrans : Budget Famille",
       "texte": "De quoi s’agit-il"
     },
     {
-      "cle": "libelle.famille.etape.pour-contre",
-      "famille": "Textes des écrans : Budget Famille",
-      "texte": "Le pour et le contre"
-    },
-    {
       "cle": "libelle.famille.etape.projet",
       "famille": "Textes des écrans : Budget Famille",
       "texte": "Le projet"
-    },
-    {
-      "cle": "libelle.famille.etape.proposition",
-      "famille": "Textes des écrans : Budget Famille",
-      "texte": "La proposition"
     },
     {
       "cle": "libelle.famille.etape.quand-avec-qui",
@@ -3710,6 +3740,16 @@
       "cle": "libelle.famille.message.projet-deplace",
       "famille": "Textes des écrans : Budget Famille",
       "texte": "Statut du projet changé."
+    },
+    {
+      "cle": "libelle.famille.message.proposition",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Ta proposition est ajoutée."
+    },
+    {
+      "cle": "libelle.famille.message.question-posee",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "La question est posée. Fais la première proposition."
     },
     {
       "cle": "libelle.famille.message.regle",
@@ -6152,6 +6192,16 @@
       "texte": "Au-dessus du lot"
     },
     {
+      "cle": "libelle.famille.resume.parents-seuls",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Les parents : les autres voix sont des avis"
+    },
+    {
+      "cle": "libelle.famille.resume.parents-voix",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Un parent, d’après toutes les voix"
+    },
+    {
       "cle": "libelle.famille.resume.plus-tard",
       "famille": "Textes des écrans : Budget Famille",
       "texte": "À fixer plus tard"
@@ -6162,9 +6212,19 @@
       "texte": "Pour ce lot"
     },
     {
+      "cle": "libelle.famille.resume.qui-decide",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Qui décide"
+    },
+    {
       "cle": "libelle.famille.resume.qui-repond",
       "famille": "Textes des écrans : Budget Famille",
       "texte": "Qui répond"
+    },
+    {
+      "cle": "libelle.famille.resume.qui-voit",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Pendant le vote"
     },
     {
       "cle": "libelle.famille.resume.refus-effet",
@@ -6182,9 +6242,24 @@
       "texte": "Rien ne change pour l’instant"
     },
     {
+      "cle": "libelle.famille.resume.sans-limite",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Sans date limite"
+    },
+    {
       "cle": "libelle.famille.resume.sans-nom",
       "famille": "Textes des écrans : Budget Famille",
       "texte": "Encore sans nom"
+    },
+    {
+      "cle": "libelle.famille.resume.vote-secret",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Chacun ne voit que son vote"
+    },
+    {
+      "cle": "libelle.famille.resume.vote-visible",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Tout le monde voit les voix"
     },
     {
       "cle": "libelle.famille.resume.votes",
@@ -6672,11 +6747,6 @@
       "texte": "Aucun mouvement de ce cycle ne passe ces filtres."
     },
     {
-      "cle": "libelle.famille.vide.sans-position",
-      "famille": "Textes des écrans : Budget Famille",
-      "texte": "Sans avis tranché"
-    },
-    {
       "cle": "libelle.famille.vide.sans-poste",
       "famille": "Textes des écrans : Budget Famille",
       "texte": "Sans poste"
@@ -6717,24 +6787,54 @@
       "texte": "Voir pour"
     },
     {
+      "cle": "libelle.famille.vote.a-cree",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Ce que ça a créé"
+    },
+    {
       "cle": "libelle.famille.vote.aide",
       "famille": "Textes des écrans : Budget Famille",
       "texte": "Chacun propose, donne son avis et vote. Un parent prend ensuite la décision."
     },
     {
-      "cle": "libelle.famille.vote.avis",
+      "cle": "libelle.famille.vote.ajouter-un-mot",
       "famille": "Textes des écrans : Budget Famille",
-      "texte": "{nombre} avis"
+      "texte": "Ajouter un mot"
     },
     {
-      "cle": "libelle.famille.vote.changer-mon-vote",
+      "cle": "libelle.famille.vote.autres-actions",
       "famille": "Textes des écrans : Budget Famille",
-      "texte": "Changer mon vote"
+      "texte": "Autres actions sur {option}"
+    },
+    {
+      "cle": "libelle.famille.vote.autres-actions-question",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Autres actions sur la question {titre}"
+    },
+    {
+      "cle": "libelle.famille.vote.autres-propositions",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "{nombre} {accord:nombre|autre proposition|autres propositions}"
+    },
+    {
+      "cle": "libelle.famille.vote.changer-mon-mot",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Changer mon mot"
+    },
+    {
+      "cle": "libelle.famille.vote.choix-suivant",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Ma préférée ensuite"
     },
     {
       "cle": "libelle.famille.vote.date-limite",
       "famille": "Textes des écrans : Budget Famille",
       "texte": "jusqu’au {date}"
+    },
+    {
+      "cle": "libelle.famille.vote.decide-le",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "décidé le {date|date}"
     },
     {
       "cle": "libelle.famille.vote.decisions-prises",
@@ -6745,11 +6845,6 @@
       "cle": "libelle.famille.vote.delai-passe",
       "famille": "Textes des écrans : Budget Famille",
       "texte": "délai passé le {date}"
-    },
-    {
-      "cle": "libelle.famille.vote.depasse-le-lot",
-      "famille": "Textes des écrans : Budget Famille",
-      "texte": "Au-dessus du lot de"
     },
     {
       "cle": "libelle.famille.vote.ecartees",
@@ -6765,6 +6860,36 @@
       "cle": "libelle.famille.vote.en-tete",
       "famille": "Textes des écrans : Budget Famille",
       "texte": "En tête"
+    },
+    {
+      "cle": "libelle.famille.vote.envoyer-mon-classement",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Envoyer mon classement"
+    },
+    {
+      "cle": "libelle.famille.vote.etat-a-toi",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "À toi de voter"
+    },
+    {
+      "cle": "libelle.famille.vote.etat-decide",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Décision prise"
+    },
+    {
+      "cle": "libelle.famille.vote.etat-ouvert",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Vote ouvert"
+    },
+    {
+      "cle": "libelle.famille.vote.etat-pret",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Prêt à décider"
+    },
+    {
+      "cle": "libelle.famille.vote.etat-vote",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Tu as voté"
     },
     {
       "cle": "libelle.famille.vote.ex-aequo",
@@ -6787,24 +6912,49 @@
       "texte": "Ma note sur 5"
     },
     {
+      "cle": "libelle.famille.vote.ma-note-sur",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Ma note pour {option}, de 1 à 5"
+    },
+    {
       "cle": "libelle.famille.vote.mon-avis",
       "famille": "Textes des écrans : Budget Famille",
       "texte": "Mon avis sur {option}"
     },
     {
-      "cle": "libelle.famille.vote.mon-rang",
+      "cle": "libelle.famille.vote.mon-rang-numero",
       "famille": "Textes des écrans : Budget Famille",
-      "texte": "Mon classement"
+      "texte": "Mon choix n° {rang}"
     },
     {
-      "cle": "libelle.famille.vote.ouvert-par",
+      "cle": "libelle.famille.vote.nombre-de-voix",
       "famille": "Textes des écrans : Budget Famille",
-      "texte": "ouvert par {nom}"
+      "texte": "{nombre} {accord:nombre|voix|voix}"
+    },
+    {
+      "cle": "libelle.famille.vote.note-sur-cinq",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "{note} sur 5"
     },
     {
       "cle": "libelle.famille.vote.participation",
       "famille": "Textes des écrans : Budget Famille",
       "texte": "{votes} sur {total} {accord:total|vote|votes}"
+    },
+    {
+      "cle": "libelle.famille.vote.pas-de-note",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Pas encore de note"
+    },
+    {
+      "cle": "libelle.famille.vote.premier",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Un hôtel, une date, un cadeau : pose la question, chacun propose et donne sa voix."
+    },
+    {
+      "cle": "libelle.famille.vote.premiere-proposition",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "La première proposition"
     },
     {
       "cle": "libelle.famille.vote.propose-par",
@@ -6822,9 +6972,39 @@
       "texte": "{quorum} {accord:quorum|vote nécessaire|votes nécessaires}"
     },
     {
-      "cle": "libelle.famille.vote.reagir",
+      "cle": "libelle.famille.vote.regle-approbation",
       "famille": "Textes des écrans : Budget Famille",
-      "texte": "Réagir avec {reaction}"
+      "texte": "Chacun approuve toutes les propositions qui lui vont."
+    },
+    {
+      "cle": "libelle.famille.vote.regle-classement",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Chacun range les propositions, de sa préférée à la dernière."
+    },
+    {
+      "cle": "libelle.famille.vote.regle-decision",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Un parent prend ensuite la décision."
+    },
+    {
+      "cle": "libelle.famille.vote.regle-notes",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Chacun note les propositions de 1 à 5."
+    },
+    {
+      "cle": "libelle.famille.vote.regle-quorum",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Il faut au moins {quorum} {accord:quorum|vote|votes} pour décider."
+    },
+    {
+      "cle": "libelle.famille.vote.regle-unique",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Chacun choisit une seule proposition."
+    },
+    {
+      "cle": "libelle.famille.vote.relance-le",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "relancés le {date|date}"
     },
     {
       "cle": "libelle.famille.vote.reste-apres",
@@ -6832,24 +7012,9 @@
       "texte": "Reste de l’enveloppe après ce choix"
     },
     {
-      "cle": "libelle.famille.vote.resultat-cache",
+      "cle": "libelle.famille.vote.sans-proposition",
       "famille": "Textes des écrans : Budget Famille",
-      "texte": "Vote secret : le résultat apparaîtra avec la décision."
-    },
-    {
-      "cle": "libelle.famille.vote.sans-avis",
-      "famille": "Textes des écrans : Budget Famille",
-      "texte": "Sans avis :"
-    },
-    {
-      "cle": "libelle.famille.vote.sans-vote",
-      "famille": "Textes des écrans : Budget Famille",
-      "texte": "N’ont pas voté :"
-    },
-    {
-      "cle": "libelle.famille.vote.secret",
-      "famille": "Textes des écrans : Budget Famille",
-      "texte": "secret"
+      "texte": "Aucune proposition pour l’instant."
     },
     {
       "cle": "libelle.famille.vote.soit-par-personne",
@@ -6867,9 +7032,49 @@
       "texte": "Voix"
     },
     {
+      "cle": "libelle.famille.vote.voix-comme-une-autre",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Ta voix compte : elle s’ajoute aux autres dans le résultat."
+    },
+    {
+      "cle": "libelle.famille.vote.voix-consultative",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Ici, ton vote est un avis : il aide tes parents à décider."
+    },
+    {
+      "cle": "libelle.famille.vote.voix-delai-passe",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Le délai est passé : on ne vote plus. Un parent peut décider, ou donner plus de temps."
+    },
+    {
+      "cle": "libelle.famille.vote.voix-hors-projet",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Tu ne participes pas à ce projet : tu peux tout lire, mais pas voter."
+    },
+    {
+      "cle": "libelle.famille.vote.voix-poids",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Ta voix compte pour {nombre} voix."
+    },
+    {
+      "cle": "libelle.famille.vote.voix-sans-poids",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Ta famille voit ton choix, mais il ne compte pas dans le résultat."
+    },
+    {
+      "cle": "libelle.famille.vote.voix-sur",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "{voix} {accord:voix|voix|voix} sur {total}"
+    },
+    {
       "cle": "libelle.famille.vote.voter",
       "famille": "Textes des écrans : Budget Famille",
       "texte": "Voter"
+    },
+    {
+      "cle": "libelle.famille.votes.a-decider",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Prêts à décider"
     },
     {
       "cle": "libelle.famille.votes.a-jour",
@@ -6877,9 +7082,24 @@
       "texte": "Tu as répondu à toutes les questions ouvertes."
     },
     {
+      "cle": "libelle.famille.votes.a-toi",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "À toi de répondre"
+    },
+    {
       "cle": "libelle.famille.votes.attendus",
       "famille": "Textes des écrans : Budget Famille",
       "texte": "{nombre} {accord:nombre|question attend|questions attendent} ton avis."
+    },
+    {
+      "cle": "libelle.famille.votes.compteurs",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Les votes par état"
+    },
+    {
+      "cle": "libelle.famille.votes.en-attente",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "On attend les autres"
     },
     {
       "cle": "libelle.famille.vue.affichage",
