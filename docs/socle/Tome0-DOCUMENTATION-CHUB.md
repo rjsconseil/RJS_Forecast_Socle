@@ -47,7 +47,7 @@
 - [Chapitre 11 — Domaine 8 : Patrimoine, Vision, Projection & Objectifs datés `BPM` (8 appels)](#chapitre-11--domaine-8--patrimoine-vision-projection--objectifs-datés-bpm-8-appels)
 - [Chapitre 12 — Domaine 9 : Projets de la vie, Tâches & Financement `BPM` (20 appels)](#chapitre-12--domaine-9--projets-de-la-vie-tâches--financement-bpm-20-appels)
 - [Annexe 1 — Tableau Synthétique Complet du Contrat d'Interface `CHUB` (85 appels cœur BPM & exemples concrets)](#annexe-1--tableau-synthétique-complet-du-contrat-dinterface-chub-85-appels-cœur-bpm--exemples-concrets)
-- [Annexe 2 — Services transverses Socle (`N0`–`N2`) intégrés dans `CHUB` (195 demandes complémentaires)](#annexe-2--services-transverses-socle-n0n2-intégrés-dans-chub-133-demandes-complémentaires)
+- [Annexe 2 — Services transverses Socle (`N0`–`N2`) intégrés dans `CHUB` (197 demandes complémentaires)](#annexe-2--services-transverses-socle-n0n2-intégrés-dans-chub-133-demandes-complémentaires)
 - [Annexe 3 — Les 16 capacités Back-Office `BPM` prêtes mais non encore exposées dans « Mon projet de vie »](#annexe-3--les-16-capacités-back-office-bpm-prêtes-mais-non-encore-exposées-dans--mon-projet-de-vie-)
 
 ---
@@ -178,7 +178,7 @@ L'application **`BPM` (`N3`)** est un module **100 % back-office** qui orchestre
 2. **Absence de point d'entrée neutre et débranchable** : impossible de basculer d'une interface à l'autre par un simple identifiant en base ni de verrouiller les interfaces inactives et vues middleware sans modifier le code du site.
 
 **`CHUB` (Central HUB)** instaure une **architecture en sablier / entonnoir** :
-- **Côté ouvert (Back-Office)** : `CHUB` traduit chaque demande normalisée (`CHUB.<DOMAINE>.<ACTION>`) vers l'acteur compétent — l'application `N3` (**`BPM`**, 82 routes), et tous les modules `N0` à `N2` : session, réglages, administration, noyau, calendrier, financement, applications autonomes. Au total, **280 demandes au catalogue**. D'autres applications `N3` peuvent s'y ajouter sans casser le protocole des interfaces.
+- **Côté ouvert (Back-Office)** : `CHUB` traduit chaque demande normalisée (`CHUB.<DOMAINE>.<ACTION>`) vers l'acteur compétent — l'application `N3` (**`BPM`**, 82 routes), et tous les modules `N0` à `N2` : session, réglages, administration, noyau, calendrier, financement, applications autonomes. Au total, **282 demandes au catalogue**. D'autres applications `N3` peuvent s'y ajouter sans casser le protocole des interfaces.
 - **Côté resserré (Goulet d'étranglement)** : `CHUB` ne sert **qu'une seule interface active** désignée par la table SQL `M_interfaces`, chargée par la **coquille neutre `/forecast`**, et impose un **langage normalisé en 4 classes** dans les deux sens.
 
 ---
@@ -2311,7 +2311,7 @@ flowchart LR
 
 ---
 
-> **Périmètre** : le catalogue exécutable `CHUB_CATALOGUE` (`api/src/produit/chub-catalogue.mjs`) couvre **280 demandes au catalogue** (100 % des **269 routes modules `N0`–`N3`** + **9 cibles HTTP spéciales** + **2 alias à clé fixe**) sur 3 transports (`POST /api/chub/demande`, `GET /api/chub/flux`, `POST /api/chub/telecharger`), avec **fermeture complète des routes HTTP directes en exploitation (`404 horsChub: true`)**. Les **85 fiches ci-dessous** conservent l'inventaire détaillé du cœur `BPM` (`N3`) et de la sélection d'interface (`Domaine 0`). Les **131 demandes `N0`–`N2` & transverses** complètes sont générées mécaniquement dans `web/src/app/chub/chub-contrats.gen.ts` (`npm run chub:contrats`) et vérifiées par la porte CI bloquante `npm run controle:chub -- --verifier`.
+> **Périmètre** : le catalogue exécutable `CHUB_CATALOGUE` (`api/src/produit/chub-catalogue.mjs`) couvre **282 demandes au catalogue** (100 % des **271 routes modules `N0`–`N3`** + **9 cibles HTTP spéciales** + **2 alias à clé fixe**) sur 3 transports (`POST /api/chub/demande`, `GET /api/chub/flux`, `POST /api/chub/telecharger`), avec **fermeture complète des routes HTTP directes en exploitation (`404 horsChub: true`)**. Les **85 fiches ci-dessous** conservent l'inventaire détaillé du cœur `BPM` (`N3`) et de la sélection d'interface (`Domaine 0`). Les **131 demandes `N0`–`N2` & transverses** complètes sont générées mécaniquement dans `web/src/app/chub/chub-contrats.gen.ts` (`npm run chub:contrats`) et vérifiées par la porte CI bloquante `npm run controle:chub -- --verifier`.
 
 # Annexe 1 — Tableau Synthétique Complet du Contrat d'Interface `CHUB` (85 appels cœur BPM & exemples concrets)
 
@@ -2491,7 +2491,7 @@ flowchart LR
 
 ---
 
-# Annexe 2 — Services transverses Socle (`N0`–`N2`) intégrés dans `CHUB` (195 demandes complémentaires)
+# Annexe 2 — Services transverses Socle (`N0`–`N2`) intégrés dans `CHUB` (197 demandes complémentaires)
 
 En complément des **85 demandes du cœur `BPM`**, toutes les familles de services transverses du socle (`N0` à `N2`, `AA_*`, OM binaires et SSE `N-1`) passent **exclusivement par `CHUB`** (les routes internes ci-dessous sont fermées en accès HTTP direct en exploitation, `404 horsChub: true`) :
 

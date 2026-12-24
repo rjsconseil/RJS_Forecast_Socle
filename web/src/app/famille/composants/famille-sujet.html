@@ -2,6 +2,7 @@
 <article class="astra-card fam-sujet" [class.is-vise]="vise()" [attr.data-statut]="s.statut">
   <header class="astra-card-head">
     <div>
+      <ng-content />
       <h3>{{ s.titre }} <span class="fam-etat" [attr.data-ton]="ouvert() ? 'attente' : 'neutre'">{{ s.statut | familleCode: 'familleStatutSujet' }}</span></h3>
       <p class="fam-note">{{ s.mode | familleCode: 'familleMode' }} · {{ 'libelle.famille.vote.ouvert-par' | texte: { nom: s.auteur } }}@if (s.lot) { · {{ s.lot }} }@if (s.secret) { · {{ 'libelle.famille.vote.secret' | texte }} }@if (s.consultatif) { · {{ 'libelle.cycles.cloture.consultatif' | texte }} }</p>
     </div>
@@ -9,76 +10,89 @@
       <div class="fam-outils">
         <button type="button" class="fam-lien" (click)="gestes.modifierSujet(s, lots())">{{ 'libelle.commun.modifier' | texte }}</button>
         <button type="button" class="fam-lien" (click)="gestes.annulerSujet(s)">{{ 'libelle.famille.action.annuler-le-vote' | texte }}</button>
-        @if (s.sansVote.length) { <button type="button" class="btn btn-secondary" (click)="gestes.relancer(s)">{{ 'libelle.famille.action.relancer' | texte }}</button> }
-        @if (foyer.droits().gerer && enLice().length) { <button type="button" class="btn btn-primary" (click)="gestes.clore(s)">{{ 'libelle.famille.geste.prendre-la-decision' | texte }}</button> }
+        @if (s.sansVote.length) { <button type="button" class="btn btn-secondary fam-petit" (click)="gestes.relancer(s)">{{ 'libelle.famille.action.relancer' | texte }}</button> }
       </div>
     }
   </header>
   @if (s.description) { <p>{{ s.description }}</p> }
-  <p class="fam-vote-etat">
-    <span>{{ 'libelle.famille.vote.participation' | texte: { votes: s.ontVote, total: s.votants } }}</span>
-    @if (ouvert()) {
-      @if (s.quorum) { <span>{{ (s.quorumAtteint ? 'libelle.famille.vote.quorum-atteint' : 'libelle.famille.vote.quorum-manquant') | texte: { quorum: s.quorum } }}</span> }
-      @if (s.dateLimite) { <span [attr.data-ton]="s.delaiPasse ? 'danger' : null">{{ (s.delaiPasse ? 'libelle.famille.vote.delai-passe' : 'libelle.famille.vote.date-limite') | texte: { date: s.dateLimite | shortDate } }}</span> }
-      @if (s.sansVote.length) { <span>{{ 'libelle.famille.vote.sans-vote' | texte }} @for (m of s.sansVote; track m.id) { <b>{{ m.nom }}</b>{{ $last ? '' : ', ' }} }</span> }
-      @if (s.exAequo) { <span data-ton="danger">{{ 'libelle.famille.vote.ex-aequo' | texte }}</span> }
-    }
-  </p>
+  <div class="fam-participation">
+    <progress class="fam-jauge" [value]="s.ontVote" [max]="s.votants || 1" [attr.aria-label]="'libelle.famille.vote.participation' | texte: { votes: s.ontVote, total: s.votants }"></progress>
+    <p class="fam-vote-etat">
+      <b>{{ 'libelle.famille.vote.participation' | texte: { votes: s.ontVote, total: s.votants } }}</b>
+      @if (ouvert()) {
+        @if (s.dateLimite) { <span class="fam-etat" [attr.data-ton]="s.delaiPasse ? 'danger' : 'attente'">{{ (s.delaiPasse ? 'libelle.famille.vote.delai-passe' : 'libelle.famille.vote.date-limite') | texte: { date: s.dateLimite | shortDate } }}</span> }
+        @if (s.quorum) { <span>{{ (s.quorumAtteint ? 'libelle.famille.vote.quorum-atteint' : 'libelle.famille.vote.quorum-manquant') | texte: { quorum: s.quorum } }}</span> }
+        @if (s.sansVote.length) { <span>{{ 'libelle.famille.vote.sans-vote' | texte }} @for (m of s.sansVote; track m.id) { <b>{{ m.nom }}</b>{{ $last ? '' : ', ' }} }</span> }
+        @if (s.exAequo) { <span class="fam-etat" data-ton="danger">{{ 'libelle.famille.vote.ex-aequo' | texte }}</span> }
+      }
+    </p>
+  </div>
   @if (s.conclusion) { <p class="fam-message" data-ton="info">{{ s.conclusion }}</p> }
 
   <ul class="fam-options">
     @for (o of enLice(); track o.id) {
-      <li [attr.data-statut]="o.statut" [class.is-gagnant]="!s.cache && o.id === s.gagnantId">
+      @let choisie = !!bulletin()[o.id];
+      <li [attr.data-statut]="o.statut" [class.is-gagnant]="!s.cache && o.id === s.gagnantId" [class.is-choisie]="ouvert() && choisie">
         <div class="fam-option-tete">
-          <b>{{ o.titre }}</b>
-          @if (o.statut === 'retenue') { <span class="fam-etat" data-ton="succes">{{ o.statut | familleCode: 'familleStatutOption' }}</span> }
-          @else if (!s.cache && o.id === s.gagnantId && !s.exAequo) { <span class="fam-etat" data-ton="succes">{{ 'libelle.famille.vote.en-tete' | texte }}</span> }
+          <div><b>{{ o.titre }}</b>
+            @if (o.statut === 'retenue') { <span class="fam-etat" data-ton="succes">{{ o.statut | familleCode: 'familleStatutOption' }}</span> }
+            @else if (!s.cache && o.id === s.gagnantId && !s.exAequo) { <span class="fam-etat" data-ton="succes">{{ 'libelle.famille.vote.en-tete' | texte }}</span> }
+            <small>{{ 'libelle.famille.vote.propose-par' | texte: { nom: o.auteur } }}@if (o.contrePropositionDe) { · {{ 'libelle.famille.vote.en-reponse-a' | texte: { option: o.contrePropositionDe } }} }</small></div>
+          @if (o.coutCents !== null) { <p class="fam-cout"><strong>{{ o.coutCents | cents }}</strong><small>{{ 'libelle.famille.vote.soit-par-personne' | texte: { montant: o.parPersonneCents ?? 0 } }}</small></p> }
         </div>
-        <small>{{ 'libelle.famille.vote.propose-par' | texte: { nom: o.auteur } }}@if (o.contrePropositionDe) { · {{ 'libelle.famille.vote.en-reponse-a' | texte: { option: o.contrePropositionDe } }} }</small>
+        @if (o.voix !== null) {
+          <div class="fam-voix">@if (s.mode === 'unique' || s.mode === 'approbation') { <progress class="fam-jauge" [value]="o.voix" [max]="s.votants || 1" [attr.aria-label]="'libelle.famille.vote.voix' | texte"></progress> }<span>{{ 'libelle.famille.vote.voix' | texte }} : <b>{{ o.voix }}</b></span>
+            @if (o.votes.length) { <small>@for (v of o.votes; track v.membreId) { {{ v.membre }}{{ s.mode === 'notes' || s.mode === 'classement' ? ' (' + v.valeur + ')' : '' }}{{ $last ? '' : ', ' }} }</small> }</div>
+        }
         @if (o.description) { <p>{{ o.description }}</p> }
-        <dl class="fam-paires">
-          @if (o.coutCents !== null) {
-            <div><dt>{{ 'libelle.famille.vote.cout' | texte }}</dt><dd>{{ o.coutCents | cents }}</dd></div>
-            <div><dt>{{ 'libelle.famille.vote.par-personne' | texte }}</dt><dd>{{ o.parPersonneCents | cents }}</dd></div>
-            @if (ouvert() && o.resteApresCents !== null) { <div><dt>{{ 'libelle.famille.vote.reste-apres' | texte }}</dt><dd [attr.data-ton]="o.resteApresCents < 0 ? 'danger' : null">{{ o.resteApresCents | cents }}</dd></div> }
-            @if (o.depassementLotCents) { <div><dt>{{ 'libelle.famille.vote.depasse-le-lot' | texte }}</dt><dd data-ton="danger">{{ o.depassementLotCents | cents }}</dd></div> }
-          }
-          @if (o.jour) { <div><dt>{{ 'libelle.famille.champ.jour' | texte }}</dt><dd>{{ o.jour | shortDate }}@if (o.heure) { · {{ o.heure }} }</dd></div> }
-          @if (o.dureeMinutes) { <div><dt>{{ 'libelle.astra.etat-du-site.duree' | texte }}</dt><dd>{{ 'libelle.famille.programme.duree' | texte: { minutes: o.dureeMinutes } }}</dd></div> }
-          @if (o.etiquettes) { <div><dt>{{ 'libelle.famille.champ.etiquettes' | texte }}</dt><dd>{{ o.etiquettes }}</dd></div> }
-          @if (o.voix !== null) { <div><dt>{{ 'libelle.famille.vote.voix' | texte }}</dt><dd>{{ o.voix }}</dd></div> }
-        </dl>
-        @if (o.avantages) { <p class="fam-plus">{{ o.avantages }}</p> }
-        @if (o.inconvenients) { <p class="fam-moins">{{ o.inconvenients }}</p> }
-        @if (o.lien) { <a class="fam-lien" [href]="o.lien" target="_blank" rel="noopener noreferrer">{{ 'libelle.famille.vote.voir-le-lien' | texte }}</a> }
-
-        @for (a of o.avis; track a.id) { <p class="fam-avis" [attr.data-position]="a.position"><b>{{ a.membre }}</b> {{ a.position | familleCode: 'famillePosition' }} {{ a.reaction }}@if (a.commentaire) { <span>{{ a.commentaire }}</span> }</p> }
-        @if (ouvert() && o.sansAvis.length) { <small>{{ 'libelle.famille.vote.sans-avis' | texte }} @for (m of o.sansAvis; track m.id) { {{ m.nom }}{{ $last ? '' : ', ' }} }</small> }
+        @if (o.avantages || o.inconvenients) { <div class="fam-pour-contre">@if (o.avantages) { <p class="fam-plus">{{ o.avantages }}</p> }@if (o.inconvenients) { <p class="fam-moins">{{ o.inconvenients }}</p> }</div> }
+        <ul class="fam-reperes-courts">
+          @if (ouvert() && o.resteApresCents !== null) { <li [attr.data-ton]="o.resteApresCents < 0 ? 'danger' : null">{{ 'libelle.famille.vote.reste-apres' | texte }} : {{ o.resteApresCents | cents }}</li> }
+          @if (o.depassementLotCents) { <li data-ton="danger">{{ 'libelle.famille.vote.depasse-le-lot' | texte }} : {{ o.depassementLotCents | cents }}</li> }
+          @if (o.jour) { <li>{{ o.jour | shortDate }}@if (o.heure) { · {{ o.heure }} }</li> }
+          @if (o.dureeMinutes) { <li>{{ 'libelle.famille.programme.duree' | texte: { minutes: o.dureeMinutes } }}</li> }
+          @if (o.etiquettes) { <li>{{ o.etiquettes }}</li> }
+          @if (o.lien) { <li><a [href]="o.lien" target="_blank" rel="noopener noreferrer">{{ 'libelle.famille.vote.voir-le-lien' | texte }}</a></li> }
+        </ul>
 
         @if (ouvert() && (participe() || foyer.droits().gerer)) {
-          <div class="fam-mon-avis" role="group" [attr.aria-label]="'libelle.famille.vote.mon-avis' | texte: { option: o.titre }">
-            @for (p of foyer.liste('famillePosition'); track p.code) { <button type="button" [attr.data-position]="p.code" [attr.aria-pressed]="monAvis(o) === p.code" (click)="gestes.donnerAvis(o, p.code)">{{ p.libelle }}</button> }
-            @for (r of reactions; track r) { <button type="button" [attr.aria-label]="'libelle.famille.vote.reagir' | texte: { reaction: r }" (click)="gestes.reagir(o, r)">{{ r }}</button> }
-            <button type="button" (click)="gestes.commenter(o)">{{ 'libelle.famille.action.commenter' | texte }}</button>
+          <div class="fam-mon-avis">
+            <div class="fam-segments" role="group" [attr.aria-label]="'libelle.famille.vote.mon-avis' | texte: { option: o.titre }">
+              @for (p of foyer.liste('famillePosition'); track p.code) { <button type="button" [attr.data-position]="p.code" [attr.aria-pressed]="monAvis(o) === p.code" (click)="gestes.donnerAvis(o, p.code)">{{ p.libelle }}@if (compteDAvis(o, p.code); as n) { <span class="fam-compte">{{ n }}</span> }</button> }
+            </div>
+            <div class="fam-reactions">@for (r of reactions; track r) { <button type="button" [attr.aria-label]="'libelle.famille.vote.reagir' | texte: { reaction: r }" (click)="gestes.reagir(o, r)">{{ r }}</button> }</div>
           </div>
-          <div class="fam-outils">
-            <button type="button" class="fam-lien" (click)="gestes.proposer(s, o)">{{ 'libelle.famille.geste.contre-proposer' | texte }}</button>
-            @if (peutModifier(o)) { <button type="button" class="fam-lien" (click)="gestes.modifierOption(o)">{{ 'libelle.commun.modifier' | texte }}</button><button type="button" class="fam-lien" (click)="gestes.retirerOption(o)">{{ 'libelle.commun.retirer' | texte }}</button> }
-          </div>
+        } @else if (o.avis.length) {
+          <ul class="fam-reperes-courts">@for (p of foyer.liste('famillePosition'); track p.code) { @if (compteDAvis(o, p.code); as n) { <li>{{ p.libelle }} : {{ n }}</li> } }</ul>
         }
-        @if (ouvert() && participe()) {
-          <div class="fam-bulletin">
-            @switch (s.mode) {
-              @case ('unique') { <label class="fam-case"><input type="radio" [name]="'vote-' + s.id" [checked]="!!bulletin()[o.id]" (change)="choisir(o.id, 1)" /><span>{{ 'libelle.famille.vote.je-choisis' | texte }}</span></label> }
-              @case ('approbation') { <label class="fam-case"><input type="checkbox" [name]="'vote-' + o.id" [checked]="!!bulletin()[o.id]" (change)="choisir(o.id, $any($event.target).checked ? 1 : 0)" /><span>{{ 'libelle.famille.vote.j-approuve' | texte }}</span></label> }
-              @default {
-                <label>{{ (s.mode === 'notes' ? 'libelle.famille.vote.ma-note' : 'libelle.famille.vote.mon-rang') | texte }}
-                  <select [name]="'vote-' + o.id" (change)="choisir(o.id, +$any($event.target).value)"><option value="0">{{ 'libelle.famille.dialogue.choisir' | texte }}</option>@for (n of s.mode === 'notes' ? notes : rangs(); track n) { <option [value]="n" [selected]="bulletin()[o.id] === n">{{ n }}</option> }</select></label>
+        @if (o.avis.length) {
+          <details class="fam-repli" [open]="vise()"><summary>{{ 'libelle.famille.vote.avis' | texte: { nombre: o.avis.length } }}</summary>
+            @for (a of o.avis; track a.id) { <p class="fam-avis" [attr.data-position]="a.position"><b>{{ a.membre }}</b> {{ a.position | familleCode: 'famillePosition' }} {{ a.reaction }}@if (a.commentaire) { <span>{{ a.commentaire }}</span> }</p> }
+          </details>
+        }
+        @if (ouvert() && o.sansAvis.length) { <small class="fam-note">{{ 'libelle.famille.vote.sans-avis' | texte }} @for (m of o.sansAvis; track m.id) { {{ m.nom }}{{ $last ? '' : ', ' }} }</small> }
+
+        <footer class="fam-option-pied">
+          @if (ouvert() && participe()) {
+            <div class="fam-bulletin">
+              @switch (s.mode) {
+                @case ('unique') { <label class="fam-case"><input type="radio" [name]="'vote-' + s.id" [checked]="choisie" (change)="choisir(o.id, 1)" /><span>{{ 'libelle.famille.vote.je-choisis' | texte }}</span></label> }
+                @case ('approbation') { <label class="fam-case"><input type="checkbox" [name]="'vote-' + o.id" [checked]="choisie" (change)="choisir(o.id, $any($event.target).checked ? 1 : 0)" /><span>{{ 'libelle.famille.vote.j-approuve' | texte }}</span></label> }
+                @default {
+                  <label>{{ (s.mode === 'notes' ? 'libelle.famille.vote.ma-note' : 'libelle.famille.vote.mon-rang') | texte }}
+                    <select [name]="'vote-' + o.id" (change)="choisir(o.id, +$any($event.target).value)"><option value="0">{{ 'libelle.famille.dialogue.choisir' | texte }}</option>@for (n of s.mode === 'notes' ? notes : rangs(); track n) { <option [value]="n" [selected]="bulletin()[o.id] === n">{{ n }}</option> }</select></label>
+                }
               }
-            }
-          </div>
-        }
-        @if (o.votes.length) { <small>@for (v of o.votes; track v.membreId) { {{ v.membre }}{{ s.mode === 'notes' || s.mode === 'classement' ? ' (' + v.valeur + ')' : '' }}{{ $last ? '' : ', ' }} }</small> }
+            </div>
+          }
+          @if (ouvert() && (participe() || foyer.droits().gerer)) {
+            <div class="fam-outils">
+              <button type="button" class="fam-lien" (click)="gestes.commenter(o)">{{ 'libelle.famille.action.commenter' | texte }}</button>
+              <button type="button" class="fam-lien" (click)="gestes.proposer(s, o)">{{ 'libelle.famille.geste.contre-proposer' | texte }}</button>
+              @if (peutModifier(o)) { <button type="button" class="fam-lien" (click)="gestes.modifierOption(o)">{{ 'libelle.commun.modifier' | texte }}</button><button type="button" class="fam-lien" (click)="gestes.retirerOption(o)">{{ 'libelle.commun.retirer' | texte }}</button> }
+            </div>
+          }
+        </footer>
       </li>
     } @empty { <li class="fam-vide">{{ 'libelle.famille.vide.aucune-option' | texte }}</li> }
   </ul>
@@ -86,6 +100,7 @@
   @if (ouvert()) {
     <div class="fam-geste-actions">
       @if (participe() || foyer.droits().gerer) { <button type="button" class="btn btn-secondary" (click)="gestes.proposer(s)">{{ 'libelle.famille.geste.proposer-une-option' | texte }}</button> }
+      @if (foyer.droits().gerer && enLice().length) { <button type="button" class="btn btn-secondary" (click)="gestes.clore(s)">{{ 'libelle.famille.geste.prendre-la-decision' | texte }}</button> }
       @if (participe() && enLice().length) { <button type="button" class="btn btn-primary" [disabled]="enCours() || !peutVoter()" (click)="voter()">{{ (s.monBulletin.length ? 'libelle.famille.vote.changer-mon-vote' : 'libelle.famille.vote.voter') | texte }}</button> }
     </div>
   }

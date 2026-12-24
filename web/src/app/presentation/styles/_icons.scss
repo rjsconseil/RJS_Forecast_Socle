@@ -26,7 +26,7 @@
 [data-astra-icon='financement']::before, [data-astra-icon='reglements']::before { content: '\e09b'; }
 [data-astra-icon='taches']::before { content: '\e1cf'; }
 [data-astra-icon='pilotage']::before { content: '\e1bf'; }
-[data-astra-icon='cloture']::before { content: '\e225'; }
+[data-astra-icon='cloture']::before, [data-astra-icon='votes']::before { content: '\e225'; }
 [data-astra-icon='bilans']::before, [data-astra-icon='recapitulatif']::before { content: '\e2a2'; }
 [data-astra-icon='patrimoine']::before { content: '\e52d'; }
 // Section Réglages : calculatrice, pourcentage, liste cochée, curseurs, historique (Lucide calculator, percent, list-checks, sliders-horizontal, history).

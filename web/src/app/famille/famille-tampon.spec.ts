@@ -6,6 +6,8 @@ import { FAMILLE_APPLICATION, resolveFamilleTarget } from './famille.application
 import { lienVers, pageDe, rubriqueDe } from './famille-parcours';
 import { FamilleAcces } from './tampon/famille-acces';
 import { composerEntree, erreursDeSaisie, saisieInitiale, type Geste } from './tampon/famille-formulaire';
+import { parSujet } from './tampon/famille-accueil';
+import { echelleDuPlafond, effetDuPlafond, plafondEcrit, plafondLu } from './tampon/famille-plafonds';
 import { avancer, joursDe, moisDuCycle, periodeDe, titreDe } from './tampon/famille-jours';
 import { codesDe, texteDuCode } from './tampon/famille-textes';
 import { detacher, enSaisie } from './tampon/gestes/champs';
@@ -19,18 +21,32 @@ describe('Budget Famille · tampon et adresses', () => {
   });
 
   it('conduit chaque cible neutre et chaque fait du foyer à la page qui le gère', () => {
-    expect(resolveFamilleTarget({ kind: 'page', page: 'plafonds' } as never)).toEqual({ link: '/famille/budget' });
+    expect(resolveFamilleTarget({ kind: 'page', page: 'plafonds' } as never)).toEqual({ link: '/famille/plafonds' });
     for (const [cible, lien] of [
       [{ kind: 'line', id: 'm1' }, '/famille/mouvements'], [{ kind: 'project', coreProjectId: 'p1' }, '/famille/projets/p1'], [{ kind: 'project' }, '/famille/projets'], [{ kind: 'task', projectId: 'p1' }, '/famille/projets/p1'],
-      [{ kind: 'task' }, '/famille/projets'], [{ kind: 'center', id: 'c' }, '/famille/budget'], [{ kind: 'goal' }, '/famille/objectifs'], [{ kind: 'core-project', id: 'p2' }, '/famille/projets/p2'], [{ kind: 'decisions' }, '/famille/projets'],
+      [{ kind: 'task' }, '/famille/projets'], [{ kind: 'center', id: 'c' }, '/famille/budget'], [{ kind: 'goal' }, '/famille/objectifs'], [{ kind: 'core-project', id: 'p2' }, '/famille/projets/p2'], [{ kind: 'decisions' }, '/famille/votes'], [{ kind: 'core-tasks' }, '/famille/taches'],
     ] as const) expect(resolveFamilleTarget(cible as never)?.link).toBe(lien);
     expect(lienVers('sujet', 's1', 'p1')).toEqual({ lien: '/famille/projets/p1', requete: { onglet: 'votes', sujet: 's1' } });
     expect(['poste', 'cycle', 'objectif', 'projet', 'sujet', 'jalon', 'mouvement'].map((type) => lienVers(type, 'x').lien)).toEqual(
-      ['/famille/budget', '/famille/cloture', '/famille/objectifs', '/famille/projets/x', '/famille/projets', '/famille/projets', '/famille/mouvements']);
-    expect(lienVers('jalon', 'j', 'p1').requete).toEqual({ onglet: 'programme' });
+      ['/famille/budget', '/famille/cloture', '/famille/objectifs', '/famille/projets/x', '/famille/votes', '/famille/taches', '/famille/mouvements']);
+    expect(lienVers('jalon', 'j', 'p1').requete).toEqual({});
     expect(rubriqueDe('projets/:id').cle).toBe('projets');
     expect(rubriqueDe('inconnue').cle).toBe('foyer');
     expect(pageDe('inconnue').slug).toBe('');
+  });
+
+  it('compte une seule fois une question qui attend un avis et un vote', () => {
+    const attente = { id: 'a', type: 'avis', sujetId: 's1', sujet: 'Quel hôtel ?', projetId: 'p1', projet: 'Japon', dateLimite: null, relance: false, nombre: 1 };
+    expect(parSujet([attente, { ...attente, id: 'b', type: 'vote', relance: true }, { ...attente, id: 'c', sujetId: 's2' }]).map((a) => [a.sujetId, a.vote, a.relance])).toEqual([['s1', true, true], ['s2', false, false]]);
+  });
+
+  it('règle un plafond : échelle, effet et niveau, sans plafond compris', () => {
+    expect(echelleDuPlafond(null, 0)).toEqual({ pas: 500, max: 15000 });
+    expect([200000, 900000, 5000000].map((c) => echelleDuPlafond(c, 0).pas)).toEqual([5000, 10000, 10000]);
+    expect(effetDuPlafond(null, 5000)).toEqual({ ecartCents: null, depasse: false, part: null, niveau: 'none' });
+    expect([20, 60, 80, 95, 120].map((part) => effetDuPlafond(10000, part * 100).niveau)).toEqual(['low', 'mid', 'high', 'near', 'over']);
+    expect(effetDuPlafond(10000, 12000)).toMatchObject({ ecartCents: 2000, depasse: true });
+    expect([plafondEcrit(null), plafondEcrit(12050), plafondLu(''), plafondLu('120,5'), plafondLu('-3'), plafondLu('abc')]).toEqual(['', '120,5', null, 12050, 'invalid', 'invalid']);
   });
 
   it('traduit une saisie en montants, dates et choix, et n’envoie que ce qui a changé', () => {

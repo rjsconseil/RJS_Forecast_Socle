@@ -52,6 +52,8 @@ export async function ouvrirFamille(adresse: string, porte: PorteFamille = porte
       await poser();
     },
     saisir: async (cle: string, valeur: string | boolean) => {
+      const choix = page().querySelector<HTMLInputElement>(`form.fam-geste [type="radio"][name="${cle}"][value="${valeur}"]`);
+      if (choix) { choix.checked = true; choix.dispatchEvent(new Event('change', { bubbles: true })); await poser(); return; }
       const champ = page().querySelector<HTMLInputElement>(`form.fam-geste [name="${cle}"]`)!;
       if (typeof valeur === 'boolean') champ.checked = valeur; else champ.value = valeur;
       champ.dispatchEvent(new Event(champ.tagName === 'SELECT' || champ.type === 'checkbox' ? 'change' : 'input', { bubbles: true }));

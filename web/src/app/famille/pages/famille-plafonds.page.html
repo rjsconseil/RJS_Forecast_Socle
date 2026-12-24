@@ -1,0 +1,60 @@
+<div class="astra-page fam-page">
+  <famille-lecture [vue]="relais.vue()" (reprendre)="relais.rafraichir()" />
+  @if (relais.vue().donnees; as d) {
+    <ng-template familleColonne="cycle"><famille-cycles [cycles]="d.cycles" [actuel]="d.cycle.cle" /></ng-template>
+    @if (droits().gerer) {
+      <ng-template familleColonne="actions">
+        <button type="button" class="btn btn-secondary" (click)="gestes.creerPoste()">{{ 'libelle.famille.geste.ajouter-un-poste' | texte }}</button>
+        <a class="btn btn-secondary" [routerLink]="reglages">{{ 'libelle.famille.plafonds.vers-postes' | texte }}</a>
+      </ng-template>
+    }
+    @if (d.plafonds; as t) {
+      <rjs-metric-tiles [label]="'libelle.famille.plafonds.du-cycle' | texte" [tiles]="tuiles(t)" />
+    } @else { <p class="fam-message" data-ton="info">{{ 'libelle.famille.budget.vue-synthetique' | texte }}</p> }
+
+    <section class="astra-card" aria-labelledby="fam-plafonds-titre">
+      <header class="tete">
+        <div><h2 id="fam-plafonds-titre">{{ 'libelle.bpm.bpm-screens.postes-de-depenses' | texte }}</h2><p class="fam-note">{{ 'libelle.famille.plafonds.aide' | texte }}</p></div>
+        <ul class="legende" [attr.aria-label]="'libelle.famille.plafonds.legende' | texte">
+          @for (l of legende; track l.niveau) { <li [attr.data-niveau]="l.niveau">{{ l.texte }}</li> }
+          <li data-niveau="none">{{ 'libelle.bpm.charts.sans-plafond' | texte }}</li>
+        </ul>
+      </header>
+      @for (g of d.groupes; track g.cle) {
+        <h3 class="groupe" [id]="'fam-plafonds-' + g.cle">{{ (g.cle === 'avec' ? 'libelle.famille.plafonds.avec' : 'libelle.budget.plafond.sans-plafond-2') | texte }} <span class="fam-compte">{{ g.postes.length }}</span></h3>
+        @if (g.postes.length) {
+          <ul class="rangees" [attr.aria-labelledby]="'fam-plafonds-' + g.cle">
+            @for (p of g.postes; track p.id) {
+              @let c = p.chiffres;
+              <li class="rangee" [attr.data-niveau]="g.cle === 'sans' ? 'none' : niveauDe(p)">
+                <div class="nom">
+                  @if (d.detail && c?.nombre) { <a [routerLink]="[]" [queryParams]="{ poste: p.id }" queryParamsHandling="merge" [attr.aria-label]="'libelle.famille.plafonds.detail-de' | texte: { poste: p.nom }">{{ p.nom }}</a> } @else { <b>{{ p.nom }}</b> }
+                  <small>{{ p.groupe | familleTexte: 'groupe' }}</small>
+                </div>
+                <div class="mesure">
+                  @if (p.plafondCents !== null) {
+                    <progress [value]="c?.totalCents ?? 0" [max]="p.plafondCents || 1" [attr.aria-label]="'libelle.famille.budget.jauge' | texte: { poste: p.nom }"></progress>
+                    <p><b>{{ c?.totalCents ?? 0 | cents }}</b> {{ 'libelle.famille.budget.sur-plafond' | texte: { montant: p.plafondCents } }}<em>{{ 'libelle.famille.plafonds.part' | texte: { part: p.suivi?.partConsommee ?? 0 | pct } }}</em></p>
+                  } @else if (d.detail) { <p><b>{{ c?.totalCents ?? 0 | cents }}</b> {{ 'libelle.commun.consomme' | texte }}</p> }
+                </div>
+                <span class="pastille">
+                  @if (p.plafondCents === null) { {{ (g.cle === 'sans' ? 'libelle.bpm.charts.sans-plafond' : p.niveau === 'over' ? 'libelle.famille.budget.niveau-depasse' : p.niveau === 'near' ? 'libelle.famille.budget.niveau-proche' : 'libelle.famille.budget.niveau-tenu') | texte }} }
+                  @else if (c && c.depassementCents > 0) { {{ 'libelle.famille.plafonds.depasse' | texte: { montant: c.depassementCents } }} }
+                  @else { {{ 'libelle.famille.plafonds.reste' | texte: { montant: c?.margeCents ?? p.plafondCents } }} }
+                </span>
+                @if (droits().gerer) {
+                  <div class="geste">
+                    @if (p.plafondCents === null) { <button type="button" class="btn btn-secondary fam-petit" (click)="ouvert.set(p)" [attr.aria-label]="'libelle.famille.plafonds.fixer-pour' | texte: { poste: p.nom }"><span data-astra-icon="plus" aria-hidden="true"></span>{{ 'libelle.budget.plafond.fixer-un-plafond' | texte }}</button> }
+                    @else { <button type="button" class="btn btn-secondary fam-petit" (click)="ouvert.set(p)" [attr.aria-label]="'libelle.famille.plafonds.modifier-pour' | texte: { poste: p.nom }">{{ 'libelle.commun.modifier' | texte }}</button> }
+                  </div>
+                }
+              </li>
+            }
+          </ul>
+        } @else { <p class="fam-vide vide">{{ (g.cle === 'avec' ? 'libelle.famille.plafonds.aucun' : 'libelle.famille.plafonds.tous') | texte }}</p> }
+      }
+    </section>
+  }
+</div>
+@if (ouvert(); as p) { <famille-plafond [poste]="p" (ferme)="ouvert.set(null)" /> }
+<famille-explication />

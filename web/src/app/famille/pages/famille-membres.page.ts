@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { TextePipe } from '../../core/textes';
+import { FamilleColonneBloc } from '../cadre/famille-colonne';
 import { FamilleComptes, FamilleEquilibre } from '../composants/famille-listes';
 import { FamilleLecture } from '../composants/famille-lecture';
 import { FamilleCodePipe, FamilleFoyer, GestesFoyer, nomDuCycle, relaisMembres } from '../tampon';
@@ -8,14 +9,14 @@ import { FamilleCodePipe, FamilleFoyer, GestesFoyer, nomDuCycle, relaisMembres }
 @Component({
   selector: 'famille-membres-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TextePipe, FamilleCodePipe, FamilleComptes, FamilleEquilibre, FamilleLecture],
+  imports: [TextePipe, FamilleCodePipe, FamilleColonneBloc, FamilleComptes, FamilleEquilibre, FamilleLecture],
   template: `
     <div class="astra-page fam-page">
       <famille-lecture [vue]="relais.vue()" (reprendre)="relais.rafraichir()" />
       @if (relais.vue().donnees; as d) {
+        @if (droits().configurer) { <ng-template familleColonne="principale"><button type="button" class="btn btn-primary" (click)="gestes.inviter()">{{ 'libelle.famille.geste.inviter-un-membre' | texte }}</button></ng-template> }
         <section class="astra-card" aria-labelledby="fam-membres-titre">
-          <div class="astra-card-head"><h2 id="fam-membres-titre">{{ 'libelle.famille.membres.titre' | texte }}</h2>
-            @if (droits().configurer) { <button type="button" class="btn btn-primary" (click)="gestes.inviter()">{{ 'libelle.famille.geste.inviter-un-membre' | texte }}</button> }</div>
+          <div class="astra-card-head"><h2 id="fam-membres-titre">{{ 'libelle.famille.membres.titre' | texte }}</h2></div>
           <ul class="fam-membres">
             @for (m of d.presents; track m.id) {
               <li>

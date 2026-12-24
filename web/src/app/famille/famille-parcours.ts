@@ -25,8 +25,8 @@ export function lienVers(type: string, id: string, projetId?: string | null): Li
     case 'cycle': return { lien: familleUrl('cloture'), requete: { cycle: id } };
     case 'objectif': return { lien: familleUrl('objectifs'), requete: {} };
     case 'projet': return { lien: familleProjetUrl(id), requete: {} };
-    case 'sujet': return projetId ? { lien: familleProjetUrl(projetId), requete: { onglet: 'votes', sujet: id } } : { lien: familleUrl('projets'), requete: {} };
-    case 'jalon': return projetId ? { lien: familleProjetUrl(projetId), requete: { onglet: 'programme' } } : { lien: familleUrl('projets'), requete: {} };
+    case 'sujet': return projetId ? { lien: familleProjetUrl(projetId), requete: { onglet: 'votes', sujet: id } } : { lien: familleUrl('votes'), requete: {} };
+    case 'jalon': return projetId ? { lien: familleProjetUrl(projetId), requete: {} } : { lien: familleUrl('taches'), requete: {} };
     default: return { lien: familleUrl('mouvements'), requete: { fiche: id } };
   }
 }

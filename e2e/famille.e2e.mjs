@@ -50,6 +50,8 @@ export async function checkFamille(site, chrome) {
   const remplir = async (page, valeurs) => {
     for (const [nom, valeur] of Object.entries(valeurs)) {
       const champ = fenetre(page).locator(`[name="${nom}"]`);
+      const choix = fenetre(page).locator(`[type="radio"][name="${nom}"][value="${valeur}"]`);
+      if (await choix.count()) { await choix.check(); continue; }
       if (typeof valeur === 'boolean') await champ.setChecked(valeur);
       else if (await champ.evaluate((el) => el.tagName === 'SELECT')) await champ.selectOption(valeur);
       else await champ.fill(valeur);
@@ -94,10 +96,15 @@ export async function checkFamille(site, chrome) {
     await alice.getByText('Alice : 60 %').waitFor();
     const { postes } = await lire(compte.Alice, 'BUDGET.LIRE');
     const courses = postes.find((p) => p.nom === 'Courses');
-    await envoyer(compte.Alice, 'CHUB.FAMILLE.POSTES.MODIFIER', { id: courses.id, plafond: 300 }, { expectedRevision: courses.revision });
+    await aller(alice, '/plafonds');
+    await bouton(alice, 'Fixer un plafond pour Courses').click();
+    await alice.locator('famille-plafond [name="plafond"]').fill('300');
+    await alice.locator('famille-plafond .resultat').waitFor();
+    await valider(alice);
+    await alice.locator('.rangee', { hasText: 'Courses' }).getByText('Reste 300,00 €').waitFor();
 
     await aller(bruno, '/budget');
-    await bruno.locator('.fam-chiffres').first().waitFor();
+    await bruno.locator('rjs-metric-tiles').first().waitFor();
     await aller(alice, '/mouvements');
     await bouton(alice, 'Nouveau').click();
     await alice.getByRole('menuitem').first().click();
@@ -117,6 +124,18 @@ export async function checkFamille(site, chrome) {
     await valider(alice);
     await alice.waitForURL(/\/famille\/projets\/fpr_/);
     const projetId = new URL(alice.url()).pathname.split('/').pop();
+    // Une tâche se note en une ligne, puis sa carte glisse de « À faire » à « En cours ».
+    await alice.locator('.fam-rapide [name="tache"]').fill('Refaire les passeports');
+    await bouton(alice, 'Ajouter', alice.locator('.fam-rapide')).click();
+    const colonne = (nom) => alice.locator('.fam-statuts .board-column', { has: alice.getByRole('heading', { name: nom, exact: true }) });
+    const poignee = await colonne('À faire').locator('.fam-carte', { hasText: 'Refaire les passeports' }).locator('.grip').boundingBox();
+    const arrivee = await colonne('En cours').boundingBox();
+    await alice.mouse.move(poignee.x + 5, poignee.y + 5);
+    await alice.mouse.down();
+    await alice.mouse.move(poignee.x + 60, poignee.y + 20, { steps: 5 });
+    await alice.mouse.move(arrivee.x + arrivee.width / 2, arrivee.y + 90, { steps: 12 });
+    await alice.mouse.up();
+    await colonne('En cours').locator('.fam-carte', { hasText: 'Refaire les passeports' }).waitFor();
     const { lotId } = await creer(compte.Alice, 'LOTS.CREER', { id: projetId, nom: 'Hébergement Kyoto', categorie: 'Hébergements', montant: 1200 });
     const hotels = (await creer(compte.Bruno, 'SUJETS.CREER', { id: projetId, titre: 'Quel hôtel à Kyoto ?', mode: 'unique', lotId, dateLimite: jour(6), quorum: 3 })).sujetId;
     const activites = (await creer(compte.Chloé, 'SUJETS.CREER', { id: projetId, titre: 'Quelles activités ?', mode: 'approbation', dateLimite: jour(9) })).sujetId;
@@ -160,7 +179,7 @@ export async function checkFamille(site, chrome) {
     assert.deepEqual((({ enveloppeCents, disponibleCents, regleCents }) => [enveloppeCents, disponibleCents, regleCents])(await projet()), [600000, 455000, 0]);
 
     // ---------- 6. Le règlement : payé une fois, compté une fois ----------
-    await alice.getByRole('tab').first().click();
+    await alice.getByRole('tab', { name: 'Vue d’ensemble et finances' }).click();
     await bouton(alice, 'Dépenser', alice.locator('tr', { hasText: 'Hébergement Kyoto' })).click();
     await remplir(alice, { libelle: 'Ryokan de Gion', montant: '1450', source: 'patrimoine', dejaRegle: true });
     await alice.locator('.fam-effets tbody tr').first().waitFor();
@@ -190,7 +209,7 @@ export async function checkFamille(site, chrome) {
       assert.match(contenu, attendu, nom);
       assert.match(contenu, /Voyage au Japon en famille/, nom);
     }
-    for (const page of ['', '/calendrier', '/bilans', '/patrimoine', '/objectifs']) {
+    for (const page of ['', '/taches', '/votes', '/calendrier', '/bilans', '/patrimoine', '/objectifs']) {
       await aller(alice, page);
       await alice.locator('.astra-screen > :not(famille-lecture)').first().waitFor();
     }

@@ -72,7 +72,7 @@ test('deuxième application · CHUB : ses demandes sont contrôlées comme celle
 
   // Une route sans demande est refusée, pour elle comme pour toute application.
   const sans = await auditerChub({ modules });
-  assert.deepEqual(sans.routesParApplication, { bpm: 82, famille: 62, sante: 1 });
+  assert.deepEqual(sans.routesParApplication, { bpm: 82, famille: 64, sante: 1 });
   assert.ok(sans.anomalies.some((a) => a.includes("route de l'application sante non couverte")));
 
   // Avec sa demande, il ne reste qu'à la décrire dans la photo du contrat.

@@ -18,7 +18,7 @@ export class GestesEpargne {
     this.gestes.ouvrir({
       cle: 'epargne', titre: 'libelle.famille.geste.mouvement-d-epargne', demande: 'CHUB.FAMILLE.PATRIMOINE.MOUVEMENTER', valeurs: { origine: 'apport', jour, ...valeurs },
       champs: [
-        champ('origine', 'choix', 'libelle.budget.operation.operation', { requis: true, choix: () => depuisListe(this.foyer.liste('familleOrigine'), ['cloture']) }),
+        champ('origine', 'choix', 'libelle.budget.operation.operation', { requis: true, boutons: true, choix: () => depuisListe(this.foyer.liste('familleOrigine'), ['cloture']) }),
         champ('montant', 'montant', 'libelle.commun.montant', { requis: true }),
         champ('jour', 'date', 'libelle.famille.champ.jour', { requis: true }),
         champ('objectifId', 'choix', 'libelle.commun.objectif', { vide: 'libelle.famille.vide.epargne-libre', choix: () => actifs }),

@@ -188,3 +188,42 @@ test('famille · vie privée, membres et patrimoine', async (t) => {
   const epargne = lignes.find((l) => l.bloc === 'patrimoine');
   assert.deepEqual([epargne.avantCents, epargne.apresCents, epargne.tendance], [0, 200000, 'hausse']);
 });
+
+test('famille · plafonds du cycle, synthèse des projets, tâches et votes réunis', async (t) => {
+  const site = await servirSite(t);
+  const { lire, creer, dire } = site;
+  const { compte: { Alice, Chloé }, membre, poste } = await creerFoyer(site);
+  const plafonner = async (nom, plafond) => {
+    const { id, revision } = (await lire(Alice, 'BUDGET.LIRE')).postes.find((p) => p.nom === nom);
+    await dire(Alice, 'POSTES.MODIFIER', { entree: { id, plafond }, contexte: { expectedRevision: revision } });
+  };
+  await plafonner('Courses', 400);
+  await plafonner('Logement', 100);
+  for (const [nom, montant] of [['Courses', 100], ['Logement', 130]]) {
+    await creer(Alice, 'MOUVEMENTS.CREER', { libelle: nom, montant, datePrevue: '2026-10-05', posteId: poste[nom].id, statut: 'regle', datePaiement: '2026-10-05' });
+  }
+  const { plafonds, postes } = await lire(Alice, 'BUDGET.LIRE', { cycle: '2026-10' });
+  assert.deepEqual([plafonds.plafonnes, plafonds.depasses, plafonds.plafondCents, plafonds.consommeCents, plafonds.resteCents, plafonds.depassementCents, plafonds.partConsommee], [2, 1, 50000, 23000, 27000, 3000, 46]);
+  const suivi = Object.fromEntries(postes.map((p) => [p.nom, p.suivi]));
+  assert.deepEqual([suivi.Courses.partConsommee, suivi.Courses.niveau, suivi.Logement.partConsommee, suivi.Logement.niveau], [25, 'low', 130, 'over']);
+  assert.equal(postes.find((p) => p.plafondCents === null).suivi, null, 'un poste sans plafond n’a pas de suivi');
+  const vuParChloe = await lire(Chloé, 'BUDGET.LIRE', { cycle: '2026-10' });
+  assert.deepEqual([vuParChloe.plafonds, vuParChloe.postes.every((p) => p.suivi === null)], [null, true], 'un enfant ne voit aucun montant');
+
+  // Deux projets, dont un seul avec Chloé : la synthèse compte les deux, Chloé ne voit que le sien.
+  const projet = async (titre, enveloppeCycle, participants) => (await creer(Alice, 'PROJETS.CREER', { titre, debut: '2027-04-05', fin: '2027-04-19', enveloppeCycle, participants })).projetId;
+  const japon = await projet('Voyage', 1000, [membre.Alice, membre.Chloé]);
+  const travaux = await projet('Travaux', 600, [membre.Alice]);
+  await creer(Alice, 'MOUVEMENTS.CREER', { libelle: 'Acompte', montant: 400, datePrevue: '2026-10-09', projetId: japon, statut: 'regle', datePaiement: '2026-10-09' });
+  const faite = (await creer(Alice, 'JALONS.CREER', { id: japon, titre: 'Passeports', type: 'tache', jour: '2027-01-15' })).jalonId;
+  await creer(Alice, 'JALONS.CREER', { id: travaux, titre: 'Peinture', type: 'tache', jour: '2027-01-10' });
+  await dire(Alice, 'JALONS.MODIFIER', { entree: { id: faite, statut: 'fait' }, contexte: { expectedRevision: (await lire(Alice, 'PROJETS.LIRE', { id: japon })).jalons[0].revision } });
+  await creer(Alice, 'SUJETS.CREER', { id: travaux, titre: 'Quelle couleur ?', mode: 'unique', dateLimite: '2027-01-05' });
+  const { synthese, projets } = await lire(Alice, 'PROJETS.LISTER');
+  assert.deepEqual([synthese.projets, synthese.enveloppeCents, synthese.regleCents, synthese.disponibleCents, synthese.etapesTotal, synthese.etapesFaites, synthese.avancement, synthese.partConsommee], [2, 160000, 40000, 120000, 2, 1, 50, 25]);
+  assert.deepEqual([projets.find((p) => p.id === japon).chiffres.partConsommee, projets.find((p) => p.id === japon).chiffres.niveau], [40, 'low']);
+  assert.deepEqual((await lire(Alice, 'JALONS.LISTER')).taches.map((j) => j.titre), ['Peinture', 'Passeports'], 'les plus proches d’abord');
+  assert.equal((await lire(Alice, 'SUJETS.LISTER')).sujets.length, 1);
+  assert.deepEqual((await lire(Chloé, 'JALONS.LISTER')).taches.map((j) => j.titre), ['Passeports']);
+  assert.deepEqual([(await lire(Chloé, 'SUJETS.LISTER')).sujets, (await lire(Chloé, 'PROJETS.LISTER')).synthese], [[], null], 'un projet sans Chloé ne lui montre rien');
+});

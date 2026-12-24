@@ -264,10 +264,12 @@ export type ChubDemande =
   | 'CHUB.FAMILLE.PROJETS.STATUER'
   | 'CHUB.FAMILLE.LOTS.CREER'
   | 'CHUB.FAMILLE.LOTS.MODIFIER'
+  | 'CHUB.FAMILLE.JALONS.LISTER'
   | 'CHUB.FAMILLE.JALONS.CREER'
   | 'CHUB.FAMILLE.JALONS.MODIFIER'
   | 'CHUB.FAMILLE.DEPASSEMENTS.DEMANDER'
   | 'CHUB.FAMILLE.DEPASSEMENTS.DECIDER'
+  | 'CHUB.FAMILLE.SUJETS.LISTER'
   | 'CHUB.FAMILLE.SUJETS.CREER'
   | 'CHUB.FAMILLE.SUJETS.MODIFIER'
   | 'CHUB.FAMILLE.SUJETS.RELANCER'
@@ -563,10 +565,12 @@ export const CHUB_CONTRATS: Readonly<Record<ChubDemande, ChubContratMeta>> = Obj
   'CHUB.FAMILLE.PROJETS.STATUER': {"demande":"CHUB.FAMILLE.PROJETS.STATUER","domaine":"famille","acteur":"famille","effet":"mutation","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":true,"exigeUtilisateur":false,"methode":"POST","route":"/api/famille/projets/:id/statut","paramsChemin":["id"],"parametresFixes":null},
   'CHUB.FAMILLE.LOTS.CREER': {"demande":"CHUB.FAMILLE.LOTS.CREER","domaine":"famille","acteur":"famille","effet":"mutation","transport":"json","publique":false,"idempotence":true,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":false,"methode":"POST","route":"/api/famille/projets/:id/lots","paramsChemin":["id"],"parametresFixes":null},
   'CHUB.FAMILLE.LOTS.MODIFIER': {"demande":"CHUB.FAMILLE.LOTS.MODIFIER","domaine":"famille","acteur":"famille","effet":"mutation","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":true,"exigeUtilisateur":false,"methode":"PUT","route":"/api/famille/lots/:id","paramsChemin":["id"],"parametresFixes":null},
+  'CHUB.FAMILLE.JALONS.LISTER': {"demande":"CHUB.FAMILLE.JALONS.LISTER","domaine":"famille","acteur":"famille","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":false,"methode":"GET","route":"/api/famille/jalons","paramsChemin":[],"parametresFixes":null},
   'CHUB.FAMILLE.JALONS.CREER': {"demande":"CHUB.FAMILLE.JALONS.CREER","domaine":"famille","acteur":"famille","effet":"mutation","transport":"json","publique":false,"idempotence":true,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":false,"methode":"POST","route":"/api/famille/projets/:id/jalons","paramsChemin":["id"],"parametresFixes":null},
   'CHUB.FAMILLE.JALONS.MODIFIER': {"demande":"CHUB.FAMILLE.JALONS.MODIFIER","domaine":"famille","acteur":"famille","effet":"mutation","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":true,"exigeUtilisateur":false,"methode":"PUT","route":"/api/famille/jalons/:id","paramsChemin":["id"],"parametresFixes":null},
   'CHUB.FAMILLE.DEPASSEMENTS.DEMANDER': {"demande":"CHUB.FAMILLE.DEPASSEMENTS.DEMANDER","domaine":"famille","acteur":"famille","effet":"mutation","transport":"json","publique":false,"idempotence":true,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":false,"methode":"POST","route":"/api/famille/projets/:id/depassements","paramsChemin":["id"],"parametresFixes":null},
   'CHUB.FAMILLE.DEPASSEMENTS.DECIDER': {"demande":"CHUB.FAMILLE.DEPASSEMENTS.DECIDER","domaine":"famille","acteur":"famille","effet":"mutation","transport":"json","publique":false,"idempotence":true,"idempotenceEtat":false,"revision":true,"exigeUtilisateur":false,"methode":"POST","route":"/api/famille/depassements/:id/decision","paramsChemin":["id"],"parametresFixes":null},
+  'CHUB.FAMILLE.SUJETS.LISTER': {"demande":"CHUB.FAMILLE.SUJETS.LISTER","domaine":"famille","acteur":"famille","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":false,"methode":"GET","route":"/api/famille/sujets","paramsChemin":[],"parametresFixes":null},
   'CHUB.FAMILLE.SUJETS.CREER': {"demande":"CHUB.FAMILLE.SUJETS.CREER","domaine":"famille","acteur":"famille","effet":"mutation","transport":"json","publique":false,"idempotence":true,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":false,"methode":"POST","route":"/api/famille/projets/:id/sujets","paramsChemin":["id"],"parametresFixes":null},
   'CHUB.FAMILLE.SUJETS.MODIFIER': {"demande":"CHUB.FAMILLE.SUJETS.MODIFIER","domaine":"famille","acteur":"famille","effet":"mutation","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":true,"exigeUtilisateur":false,"methode":"PUT","route":"/api/famille/sujets/:id","paramsChemin":["id"],"parametresFixes":null},
   'CHUB.FAMILLE.SUJETS.RELANCER': {"demande":"CHUB.FAMILLE.SUJETS.RELANCER","domaine":"famille","acteur":"famille","effet":"mutation","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":true,"exigeUtilisateur":false,"methode":"POST","route":"/api/famille/sujets/:id/relance","paramsChemin":["id"],"parametresFixes":null},

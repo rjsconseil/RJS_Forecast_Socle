@@ -7,7 +7,7 @@ import type { Champ, Saisie } from '../famille-formulaire';
 import { FamilleGestes } from '../famille-gestes';
 import { jourLocal } from '../famille-jours';
 import type { ApercuMouvement, Ecarte, LectureFiche, Mouvement, PosteAuChoix, ProjetAuChoix } from '../famille-modeles';
-import { champ, depuisListe, depuisNoms, depuisTitres, enSaisie, enTexte } from './champs';
+import { champ, depuisListe, depuisNoms, depuisTitres, enEtape, enSaisie, enTexte } from './champs';
 
 export interface ChoixDuMouvement { postes: readonly PosteAuChoix[]; projets: readonly ProjetAuChoix[] }
 
@@ -27,30 +27,38 @@ export class GestesMouvements {
     const { gerer } = this.foyer.droits();
     const poche = this.foyer.foyer()?.argentDePoche ?? false;
     return [
-      ...(creation && gerer ? [champ('nature', 'choix', 'libelle.site.project-detail.nature', { requis: true, choix: () => depuisListe(this.foyer.liste('familleNature')) })] : []),
-      ...(creation && gerer && poche ? [champ('prive', 'case', 'libelle.famille.champ.prive', { aide: 'libelle.famille.aide.prive', visible: (s) => s['nature'] === 'depense' })] : []),
-      champ('libelle', 'texte', 'libelle.commun.libelle', { requis: true }),
-      champ('montant', 'montant', 'libelle.commun.montant', { requis: true }),
-      champ('datePrevue', 'date', 'libelle.commun.date-prevue', { requis: true }),
-      champ('posteId', 'choix', 'libelle.famille.champ.poste', {
-        vide: 'libelle.famille.vide.sans-poste', visible: (s) => ['depense', 'recette'].includes(String(s['nature'])),
-        choix: (s) => depuisNoms(postes.filter((p) => p.sens === s['nature'])),
-      }),
-      champ('payeurId', 'choix', 'libelle.famille.champ.payeur', { vide: 'libelle.famille.vide.pot-commun', choix: this.membres, visible: est('depense') }),
-      champ('payeurId', 'choix', 'libelle.patrimoine.situation.verse-par', { requis: true, choix: this.membres, visible: est('versement', 'remboursement') }),
-      champ('beneficiaireId', 'choix', 'libelle.famille.champ.qui-recoit', { vide: 'libelle.famille.vide.pot-commun', choix: this.membres, visible: est('recette') }),
-      champ('beneficiaireId', 'choix', 'libelle.famille.champ.membre-rembourse', { requis: true, choix: this.membres, visible: est('remboursement') }),
-      champ('projetId', 'choix', 'libelle.commun.projet', { vide: 'libelle.quotidien.vues.aucun-projet', choix: () => depuisTitres(projets), visible: est('depense') }),
-      champ('lotId', 'choix', 'libelle.famille.champ.lot', { vide: 'libelle.famille.vide.hors-lot', choix: lots, visible: (s) => est('depense')(s) && lots(s).length > 0 }),
-      champ('source', 'choix', 'libelle.famille.champ.source', { requis: true, choix: () => depuisListe(this.foyer.liste('familleSource')), visible: (s) => est('depense')(s) && !!s['projetId'] }),
-      champ('regle', 'choix', 'libelle.famille.champ.regle', { vide: 'libelle.famille.vide.regle-du-poste', aide: 'libelle.famille.aide.regle', choix: () => depuisListe(this.foyer.liste('familleCle'), ['montant_fixe']), visible: est('depense') }),
-      champ('membreId', 'choix', 'libelle.famille.champ.membre-concerne', { requis: true, choix: this.membres, visible: (s) => est('depense')(s) && s['regle'] === 'personnel' }),
-      ...(creation ? [
-        champ('dejaRegle', 'case', 'libelle.famille.champ.deja-regle'),
-        champ('datePaiement', 'date', 'libelle.famille.champ.date-paiement', { requis: true, visible: (s) => s['dejaRegle'] === true }),
-        champ('dateImputation', 'date', 'libelle.famille.champ.date-imputation', { aide: 'libelle.famille.aide.date-imputation', visible: (s) => s['dejaRegle'] === true }),
-      ] : []),
-      champ('note', 'zone', 'libelle.astra.historique.note'),
+      ...enEtape('libelle.famille.etape.operation', [
+        ...(creation && gerer ? [champ('nature', 'choix', 'libelle.site.project-detail.nature', { requis: true, boutons: true, choix: () => depuisListe(this.foyer.liste('familleNature')) })] : []),
+        ...(creation && gerer && poche ? [champ('prive', 'case', 'libelle.famille.champ.prive', { aide: 'libelle.famille.aide.prive', visible: (s) => s['nature'] === 'depense' })] : []),
+        champ('libelle', 'texte', 'libelle.commun.libelle', { requis: true }),
+        champ('montant', 'montant', 'libelle.commun.montant', { requis: true }),
+        champ('datePrevue', 'date', 'libelle.commun.date-prevue', { requis: true }),
+      ]),
+      ...enEtape('libelle.famille.etape.compte', [
+        champ('posteId', 'choix', 'libelle.famille.champ.poste', {
+          vide: 'libelle.famille.vide.sans-poste', visible: (s) => ['depense', 'recette'].includes(String(s['nature'])),
+          choix: (s) => depuisNoms(postes.filter((p) => p.sens === s['nature'])),
+        }),
+        champ('projetId', 'choix', 'libelle.commun.projet', { vide: 'libelle.quotidien.vues.aucun-projet', choix: () => depuisTitres(projets), visible: est('depense') }),
+        champ('lotId', 'choix', 'libelle.famille.champ.lot', { vide: 'libelle.famille.vide.hors-lot', choix: lots, visible: (s) => est('depense')(s) && lots(s).length > 0 }),
+        champ('source', 'choix', 'libelle.famille.champ.source', { requis: true, choix: () => depuisListe(this.foyer.liste('familleSource')), visible: (s) => est('depense')(s) && !!s['projetId'] }),
+      ]),
+      ...enEtape('libelle.famille.etape.qui-paie', [
+        champ('payeurId', 'choix', 'libelle.famille.champ.payeur', { vide: 'libelle.famille.vide.pot-commun', choix: this.membres, visible: est('depense') }),
+        champ('payeurId', 'choix', 'libelle.patrimoine.situation.verse-par', { requis: true, choix: this.membres, visible: est('versement', 'remboursement') }),
+        champ('beneficiaireId', 'choix', 'libelle.famille.champ.qui-recoit', { vide: 'libelle.famille.vide.pot-commun', choix: this.membres, visible: est('recette') }),
+        champ('beneficiaireId', 'choix', 'libelle.famille.champ.membre-rembourse', { requis: true, choix: this.membres, visible: est('remboursement') }),
+        champ('regle', 'choix', 'libelle.famille.champ.regle', { vide: 'libelle.famille.vide.regle-du-poste', aide: 'libelle.famille.aide.regle', choix: () => depuisListe(this.foyer.liste('familleCle'), ['montant_fixe']), visible: est('depense') }),
+        champ('membreId', 'choix', 'libelle.famille.champ.membre-concerne', { requis: true, choix: this.membres, visible: (s) => est('depense')(s) && s['regle'] === 'personnel' }),
+      ]),
+      ...enEtape('libelle.famille.etape.reglement', [
+        ...(creation ? [
+          champ('dejaRegle', 'case', 'libelle.famille.champ.deja-regle'),
+          champ('datePaiement', 'date', 'libelle.famille.champ.date-paiement', { requis: true, visible: (s) => s['dejaRegle'] === true }),
+          champ('dateImputation', 'date', 'libelle.famille.champ.date-imputation', { aide: 'libelle.famille.aide.date-imputation', visible: (s) => s['dejaRegle'] === true }),
+        ] : []),
+        champ('note', 'zone', 'libelle.astra.historique.note'),
+      ]),
     ];
   }
 

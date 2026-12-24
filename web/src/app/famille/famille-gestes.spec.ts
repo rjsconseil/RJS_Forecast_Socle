@@ -4,6 +4,7 @@ const lues = reponsesFamille();
 const vue = lues['CHUB.FAMILLE.PROJETS.LIRE'];
 const projet = '/famille/projets/' + vue.projet.id;
 const votes = projet + '?onglet=votes';
+const finances = projet + '?onglet=finances';
 const fiche = '/famille/mouvements?fiche=' + lues['CHUB.FAMILLE.MOUVEMENTS.FICHE.LIRE'].mouvement.id;
 const membres = lues['CHUB.FAMILLE.FOYER.LIRE'].membres;
 const idDe = (nom: string) => membres.find((m) => m.nom === nom)!.id;
@@ -27,15 +28,16 @@ const GESTES: Geste[] = [
   { page: '/famille/mouvements', bouton: 'Régler', saisie: { datePaiement: '2026-11-20', montantRegle: '910' }, demande: 'MOUVEMENTS.REGLER', entree: { montantRegle: 910, datePaiement: '2026-11-20', payeurId: idDe('Alice') } },
   { page: '/famille/recapitulatif', bouton: 'Garder une photo', saisie: { titre: 'Avant Noël' }, demande: 'PHOTOS.PRENDRE', entree: { titre: 'Avant Noël' } },
   { page: '/famille/projets', bouton: 'Créer un projet', saisie: { titre: 'Cabane', enveloppeCycle: '500' }, demande: 'PROJETS.CREER', entree: { titre: 'Cabane', gabarit: 'voyage', statut: 'ideation', enveloppeCycle: 500, participants: membres.map((m) => ({ membreId: m.id, cagnotteVisee: null })) } },
-  { page: projet, bouton: 'Modifier', dans: 'famille-projet-finances', saisie: { titre: 'Japon' }, demande: 'PROJETS.MODIFIER', entree: { titre: 'Japon', enveloppeCycle: 2000, enveloppePatrimoine: 4000 }, revision: true },
+  { page: projet, bouton: 'Modifier le projet', saisie: { titre: 'Japon' }, demande: 'PROJETS.MODIFIER', entree: { titre: 'Japon', enveloppeCycle: 2000, enveloppePatrimoine: 4000 }, revision: true },
   { page: projet, bouton: 'Changer le statut', saisie: { statut: 'preparation' }, demande: 'PROJETS.STATUER', entree: { statut: 'preparation' }, revision: true },
   { page: projet, bouton: 'Ajouter un lot', saisie: { nom: 'Repas', montant: '300' }, demande: 'LOTS.CREER', entree: { id: vue.projet.id, nom: 'Repas', montant: 300 } },
-  { page: projet, bouton: 'Modifier', dans: '[aria-labelledby="fam-lots-titre"]', saisie: { montant: '1500' }, demande: 'LOTS.MODIFIER', entree: { montant: 1500 }, revision: true },
+  { page: finances, bouton: 'Modifier', dans: '[aria-labelledby="fam-lots-titre"]', saisie: { montant: '1500' }, demande: 'LOTS.MODIFIER', entree: { montant: 1500 }, revision: true },
   { page: projet, bouton: 'Demander un dépassement', saisie: { montant: '100', motif: 'Une nuit de plus' }, demande: 'DEPASSEMENTS.DEMANDER', entree: { montant: 100, motif: 'Une nuit de plus' } },
-  { page: projet, bouton: 'Accorder', saisie: { reponse: 'Oui' }, demande: 'DEPASSEMENTS.DECIDER', entree: { accorde: true, reponse: 'Oui' }, revision: true },
-  { page: projet, bouton: 'Refuser', demande: 'DEPASSEMENTS.DECIDER', entree: { accorde: false }, revision: true },
-  { page: projet + '?onglet=programme', bouton: 'Ajouter au programme', saisie: { titre: 'Visas', jour: '2026-12-10' }, demande: 'JALONS.CREER', entree: { titre: 'Visas', type: 'tache', jour: '2026-12-10', heure: null, dureeMinutes: null } },
+  { page: finances, bouton: 'Accorder', saisie: { reponse: 'Oui' }, demande: 'DEPASSEMENTS.DECIDER', entree: { accorde: true, reponse: 'Oui' }, revision: true },
+  { page: finances, bouton: 'Refuser', demande: 'DEPASSEMENTS.DECIDER', entree: { accorde: false }, revision: true },
+  { page: projet + '?onglet=programme', bouton: 'Ajouter une tâche', dans: 'famille-projet-programme', saisie: { titre: 'Visas', jour: '2026-12-10' }, demande: 'JALONS.CREER', entree: { titre: 'Visas', type: 'tache', jour: '2026-12-10', heure: null, dureeMinutes: null } },
   { page: projet + '?onglet=programme', bouton: 'Modifier', dans: 'famille-projet-programme', saisie: { note: 'À la mairie' }, demande: 'JALONS.MODIFIER', entree: { note: 'À la mairie' }, revision: true },
+  { page: '/famille/taches', bouton: 'Ajouter une tâche', saisie: { titre: 'Visas' }, demande: 'JALONS.CREER', entree: { titre: 'Visas', type: 'tache' } },
   { page: votes, bouton: 'Ouvrir un vote', saisie: { titre: 'Quel vol ?', secret: true }, demande: 'SUJETS.CREER', entree: { id: vue.projet.id, titre: 'Quel vol ?', mode: 'unique', secret: true, consultatif: false } },
   { page: votes, bouton: 'Modifier', dans: 'famille-sujet', saisie: { quorum: '2' }, demande: 'SUJETS.MODIFIER', entree: { quorum: 2 }, revision: true },
   { page: votes, bouton: 'Annuler le vote', demande: 'SUJETS.MODIFIER', entree: { statut: 'annule' }, revision: true },
@@ -59,6 +61,9 @@ const DIRECTS: [string, string, string, Record<string, unknown>][] = [
   [votes, 'Coup de cœur', 'AVIS.DONNER', { position: 'coup_de_coeur' }],
   [votes, '❤️', 'AVIS.DONNER', { reaction: '❤️' }],
 ];
+
+/** Les gestes d'une liste de choix ou d'une ligne à écrire, sans fenêtre. */
+const changer = (champ: HTMLInputElement | HTMLSelectElement, valeur: string, evenement = 'change') => { champ.value = valeur; champ.dispatchEvent(new Event(evenement, { bubbles: true })); };
 
 describe('Budget Famille · gestes', () => {
   for (const { page, bouton, saisie = {}, demande, entree, dans, revision } of GESTES) {
@@ -88,6 +93,50 @@ describe('Budget Famille · gestes', () => {
       expect(ecran.porte.executer.mock.calls[0][1]).toMatchObject(entree);
     });
   }
+
+  it('un plafond se règle au curseur ou au clavier, et se retire', async () => {
+    const ecran = await ouvrirFamille('/famille/plafonds');
+    const fenetre = () => ecran.page().querySelector('famille-plafond')!;
+    const champ = <T extends HTMLElement>(nom: string) => fenetre().querySelector<T>(`[name="${nom}"]`)!;
+    await ecran.cliquer('Modifier le plafond de Courses');
+    expect(fenetre().querySelector('.jauge')!.getAttribute('data-niveau')).toBe('over');
+    changer(champ<HTMLInputElement>('plafond'), 'beaucoup', 'input');
+    await ecran.poser();
+    expect(fenetre().querySelector('.fam-faute')?.textContent).toBeTruthy();
+    changer(champ<HTMLInputElement>('curseur'), '50000', 'input');
+    await ecran.poser();
+    expect(champ<HTMLInputElement>('plafond').value).toBe('500');
+    expect(fenetre().querySelector('.resultat')!.textContent!.replace(/\s/g, ' ')).toContain('150,00 €');
+    await ecran.valider();
+    expect(ecran.porte.executer.mock.calls[0].slice(0, 2)).toEqual(['CHUB.FAMILLE.POSTES.MODIFIER', expect.objectContaining({ plafond: 500 })]);
+    expect(fenetre()).toBeNull();
+    await ecran.cliquer('Modifier le plafond de Courses');
+    await ecran.cliquer('Retirer le plafond');
+    expect(ecran.porte.executer.mock.calls[1][1]).toMatchObject({ plafond: null });
+  });
+
+  it('un projet et une tâche changent de statut depuis leur carte', async () => {
+    const ecran = await ouvrirFamille('/famille/projets');
+    const carte = () => ecran.page().querySelector<HTMLSelectElement>('.fam-statuts select')!;
+    expect([...carte().options].map((o) => o.value)).toEqual(['ideation', 'preparation', 'en_cours', 'abandonne'].filter((s) => [...carte().options].some((o) => o.value === s)));
+    changer(carte(), 'preparation');
+    await ecran.poser();
+    expect(ecran.porte.executer.mock.calls[0].slice(0, 2)).toEqual(['CHUB.FAMILLE.PROJETS.STATUER', expect.objectContaining({ statut: 'preparation' })]);
+    await ecran.aller('/famille/taches');
+    changer(carte(), 'fait');
+    await ecran.poser();
+    expect(ecran.porte.executer.mock.calls[1].slice(0, 2)).toEqual(['CHUB.FAMILLE.JALONS.MODIFIER', expect.objectContaining({ statut: 'fait' })]);
+  });
+
+  it('une tâche se note en une ligne depuis la fiche du projet', async () => {
+    const ecran = await ouvrirFamille(projet);
+    changer(ecran.page().querySelector<HTMLInputElement>('.fam-rapide [name="tache"]')!, 'Acheter les adaptateurs', 'input');
+    await ecran.poser();
+    ecran.page().querySelector('.fam-rapide')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    await ecran.poser();
+    expect(ecran.porte.executer.mock.calls[0].slice(0, 2)).toEqual(['CHUB.FAMILLE.JALONS.CREER', expect.objectContaining({ id: vue.projet.id, titre: 'Acheter les adaptateurs', type: 'tache' })]);
+    expect(ecran.page().querySelector<HTMLInputElement>('.fam-rapide [name="tache"]')!.value).toBe('');
+  });
 
   it('vote : un seul choix, puis une note par option', async () => {
     const ecran = await ouvrirFamille(votes);

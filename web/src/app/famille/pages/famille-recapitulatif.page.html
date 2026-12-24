@@ -1,27 +1,24 @@
 <div class="astra-page fam-page">
   <famille-lecture [vue]="relais.vue()" (reprendre)="relais.rafraichir()" />
   @if (relais.vue().donnees; as d) {
-    <section class="astra-card" [attr.aria-label]="'libelle.famille.recap.choix' | texte">
-      <div class="fam-barre">
-        <famille-cycles [cycles]="d.cycles" [actuel]="d.synthese.cle" />
-        <label>{{ 'libelle.famille.recap.date' | texte }}<input type="date" name="jour" [value]="d.jour" [min]="d.synthese.debut" [max]="d.synthese.fin" (change)="choisir('jour', $any($event.target).value)" /></label>
-        <label>{{ 'libelle.famille.recap.projets-comptes' | texte }}
-          <select name="perimetre" (change)="choisir('perimetre', $any($event.target).value)">
-            <option value="">{{ 'libelle.famille.recap.tous-les-projets' | texte }}</option><option value="hors_projets" [selected]="d.perimetre === 'hors_projets'">{{ 'libelle.famille.recap.hors-projets' | texte }}</option>
-            @for (p of d.projetsProposes; track p.id) { <option [value]="'sans:' + p.id" [selected]="d.perimetre === 'sans:' + p.id">{{ 'libelle.famille.recap.sans-le-projet' | texte: { projet: p.titre } }}</option> }
-          </select></label>
-        <span class="fam-etat" [attr.data-ton]="d.fige ? 'neutre' : 'succes'">{{ (d.fige ? 'libelle.famille.recap.fige' : 'libelle.famille.recap.vivant') | texte }}</span>
-        <div class="fam-outils">
-          @if (droits().gerer) { <button type="button" class="btn btn-primary" (click)="epargne.prendrePhoto(d.jour)">{{ 'libelle.famille.geste.prendre-une-photo' | texte }}</button> }
-          <button type="button" class="btn btn-secondary" data-export="html" (click)="exporter('HTML')">{{ 'libelle.famille.recap.imprimer' | texte }}</button>
-          <button type="button" class="btn btn-secondary" data-export="markdown" (click)="exporter('MARKDOWN')">{{ 'libelle.famille.recap.markdown' | texte }}</button>
-          <button type="button" class="btn btn-secondary" data-export="csv" (click)="exporter('CSV')">{{ 'libelle.famille.recap.csv' | texte }}</button>
-        </div>
-      </div>
-    </section>
+    <ng-template familleColonne="cycle"><famille-cycles [cycles]="d.cycles" [actuel]="d.synthese.cle" /></ng-template>
+    @if (droits().gerer) { <ng-template familleColonne="principale"><button type="button" class="btn btn-primary" (click)="epargne.prendrePhoto(d.jour)">{{ 'libelle.famille.geste.prendre-une-photo' | texte }}</button></ng-template> }
+    <ng-template familleColonne="affiner">
+      <label>{{ 'libelle.famille.recap.date' | texte }}<input type="date" name="jour" [value]="d.jour" [min]="d.synthese.debut" [max]="d.synthese.fin" (change)="choisir('jour', $any($event.target).value)" /></label>
+      <label>{{ 'libelle.famille.recap.projets-comptes' | texte }}
+        <select name="perimetre" (change)="choisir('perimetre', $any($event.target).value)">
+          <option value="">{{ 'libelle.famille.recap.tous-les-projets' | texte }}</option><option value="hors_projets" [selected]="d.perimetre === 'hors_projets'">{{ 'libelle.famille.recap.hors-projets' | texte }}</option>
+          @for (p of d.projetsProposes; track p.id) { <option [value]="'sans:' + p.id" [selected]="d.perimetre === 'sans:' + p.id">{{ 'libelle.famille.recap.sans-le-projet' | texte: { projet: p.titre } }}</option> }
+        </select></label>
+    </ng-template>
+    <ng-template familleColonne="actions">
+      <button type="button" class="btn btn-secondary" data-export="html" (click)="exporter('HTML')">{{ 'libelle.famille.recap.imprimer' | texte }}</button>
+      <button type="button" class="btn btn-secondary" data-export="markdown" (click)="exporter('MARKDOWN')">{{ 'libelle.famille.recap.markdown' | texte }}</button>
+      <button type="button" class="btn btn-secondary" data-export="csv" (click)="exporter('CSV')">{{ 'libelle.famille.recap.csv' | texte }}</button>
+    </ng-template>
 
     <section class="astra-card" aria-labelledby="fam-r1">
-      <h2 id="fam-r1">{{ 'libelle.bpm.bpm-screens.synthese-du-cycle' | texte }}</h2>
+      <h2 id="fam-r1">{{ 'libelle.bpm.bpm-screens.synthese-du-cycle' | texte }} <span class="fam-etat" [attr.data-ton]="d.fige ? 'neutre' : 'succes'">{{ (d.fige ? 'libelle.famille.recap.fige' : 'libelle.famille.recap.vivant') | texte }}</span></h2>
       <p class="fam-note">{{ 'libelle.famille.recap.au' | texte: { date: d.jour | shortDate, ecoules: d.synthese.joursEcoules, restants: d.synthese.joursRestants } }}</p>
       <dl class="fam-chiffres">
         <div><dt>{{ 'libelle.famille.chiffre.revenus-recus' | texte }}</dt><dd>{{ d.synthese.revenusRecusCents | cents }}</dd><small>{{ 'libelle.famille.chiffre.sur-attendus' | texte: { montant: d.synthese.revenusAttendusCents ?? 0 } }}</small></div>

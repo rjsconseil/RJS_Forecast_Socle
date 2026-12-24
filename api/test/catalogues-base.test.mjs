@@ -136,7 +136,7 @@ test('B.6 · PostgreSQL pilote le runtime JS : modifier PARAM_* en base change d
   try {
     // Graphe vivant des lectures chargé depuis PostgreSQL.
     assert.ok(socle.store.engine.catalogues?.dependancesLectures);
-    assert.equal(Object.keys(socle.store.engine.catalogues.dependancesLectures.graphe).length, 55);
+    assert.equal(Object.keys(socle.store.engine.catalogues.dependancesLectures.graphe).length, 57);
 
     // PARAM_etats (y compris prédicat compilé au chargement du module) et PARAM_transitions.
     socle.withRuntime(() => {

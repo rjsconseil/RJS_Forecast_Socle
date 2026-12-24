@@ -17,12 +17,17 @@ const PAGES: [string, string, string[]][] = [
   ['/famille/calendrier?jour=2026-11-20&vue=annee', 'CALENDRIER', ['Décembre 2026', 'Refaire les passeports']],
   ['/famille/budget', 'BUDGET', ['350,00 €', 'sur 300,00 €', 'Pourquoi ce dépassement ?', 'Charges régulières', 'Loyer']],
   ['/famille/budget?poste=' + courses, 'POSTES.EXPLIQUER', ['Pourquoi Courses en est là', 'Au-dessus du plafond', '50,00 €']],
+  ['/famille/plafonds', 'BUDGET', ['Total des plafonds', 'Plafonds dépassés', 'Dépassé de 50,00 €', 'Avec un plafond', 'Sans plafond', 'Fixer un plafond']],
+  ['/famille/plafonds?poste=' + courses, 'POSTES.EXPLIQUER', ['Pourquoi Courses en est là']],
   ['/famille/mouvements', 'MOUVEMENTS.LISTER', ['6 mouvements', 'En retard', 'Annuler le règlement', '1 mouvement écarté', 'Rétablir']],
   ['/famille/mouvements?fiche=' + fiche, 'MOUVEMENTS.FICHE', ['Acompte des vols', 'Notes et liens', 'Devis', 'Écarter']],
   ['/famille/recapitulatif', 'RECAPITULATIF', ['Synthèse du cycle', '20 jours écoulés, 10 jours restants', 'Par poste', 'Par membre', 'Points d’attention', 'Chiffres vivants']],
   [`/famille/recapitulatif?a=${photoA.id}&b=${photoB.id}`, 'RECAPITULATIF', ['Synthèse du cycle']],
   ['/famille/projets', 'PROJETS.LISTER', ['Voyage au Japon en famille', 'Disponible à répartir', '2 votes ouverts']],
-  [projet, 'PROJETS.LIRE', ['Enveloppe non réglée', 'Hébergement Kyoto', 'Le ryokan plutôt que la gare', 'Accorder']],
+  ['/famille/taches', 'JALONS.LISTER', ['Tâches par statut', 'À faire', 'En cours', 'Fait', 'Voyage au Japon en famille', 'Déplacer vers']],
+  ['/famille/votes', 'SUJETS.LISTER', ['2 questions attendent ton avis.', 'Quel hôtel à Kyoto ?', '1 sur 4 votes']],
+  [projet, 'PROJETS.LIRE', ['Tâches du projet', 'Disponible à répartir', 'Engagé, à payer', 'Déplacer vers', 'Quel hôtel à Kyoto ?']],
+  [projet + '?onglet=finances', 'PROJETS.LIRE', ['D’où vient l’argent', 'Hébergement Kyoto', 'Le ryokan plutôt que la gare', 'Accorder']],
   [projet + '?onglet=votes', 'PROJETS.LIRE', ['Ryokan de Gion', 'Bain chaud', 'On dormirait sur des futons !', 'Veto motivé', '1 sur 4 votes', 'Avril, pour les cerisiers', 'Note de 1 à 5']],
   [projet + '?onglet=programme', 'PROJETS.LIRE', ['Mardi 1 décembre 2026', 'Temple d’or', 'Sans date', 'choisi par vote']],
   ['/famille/cloture', 'CLOTURE', ['Traiter les points ouverts', 'Relire les plafonds dépassés', 'Verser le résultat', 'Encore 2 points à traiter']],
@@ -107,12 +112,12 @@ describe('Budget Famille · écrans', () => {
 
   it('les filtres, les onglets et la période vivent dans l’adresse', async () => {
     const ecran = await ouvrirFamille('/famille/mouvements');
-    const etat = ecran.page().querySelector<HTMLSelectElement>('famille-mouvements-page select[name="etat"]')!;
+    const etat = ecran.page().querySelector<HTMLSelectElement>('.astra-rail select[name="etat"]')!;
     etat.value = 'retard';
     etat.dispatchEvent(new Event('change', { bubbles: true }));
     await vi.waitFor(async () => { await ecran.poser(); expect(ecran.porte.lire).toHaveBeenCalledWith('CHUB.FAMILLE.MOUVEMENTS.LISTER', { etat: 'retard' }); });
     await ecran.aller(projet);
-    await ecran.cliquer('Programme et tâches');
+    await ecran.cliquer('Programme jour par jour');
     expect(ecran.page().querySelector('famille-projet-programme')).toBeTruthy();
     await ecran.aller('/famille/calendrier?jour=2026-11-20');
     await ecran.cliquer('Période suivante');

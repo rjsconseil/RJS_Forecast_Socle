@@ -348,4 +348,8 @@ export const NOMS_D_ORIGINE: Readonly<Record<string, string>> = {
   'champ.resultatCents': 'Résultat du cycle',
   'champ.avantCents': 'Avant le mouvement',
   'champ.apresCents': 'Après le mouvement',
+  'champ.consomme': 'Consommé du poste',
+  'champ.part': 'Part du plafond essayé',
+  'champ.partConsommee': 'Part consommée',
+  'champ.prochaineCents': 'Prochaine échéance',
 };
