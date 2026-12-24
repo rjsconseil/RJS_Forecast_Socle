@@ -1,14 +1,21 @@
-import { ChangeDetectionStrategy, Component, inject, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { CentsPipe } from '../../core/format';
 import { TextePipe } from '../../core/textes';
-import { FamilleCodePipe, FamilleFoyer, GestesProjets, type ProjetVue } from '../tampon';
+import { familleUrl } from '../famille-parcours';
+import { FamilleCodePipe, FamilleFoyer, GestesProjets, sourcesDuProjet, type ProjetVue } from '../tampon';
 import { FamilleMouvements } from './famille-mouvements';
+import { FamilleProjetDepassements } from './famille-projet-depassements';
+import { FamilleProjetLots } from './famille-projet-lots';
+import { FamilleSection } from './famille-section';
+import { FamilleVide } from './famille-vide';
+import { FamilleVisage } from './famille-visage';
 
-/** L'argent d'un projet : d'où il vient, ses lots, ses dépassements et ses règlements. */
+/** L'argent d'un projet : ce qui manque et comment y répondre, ses lots, d'où vient l'argent, les dépassements et les dépenses. */
 @Component({
   selector: 'famille-projet-finances',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TextePipe, CentsPipe, FamilleCodePipe, FamilleMouvements],
+  imports: [RouterLink, TextePipe, CentsPipe, FamilleCodePipe, FamilleMouvements, FamilleProjetDepassements, FamilleProjetLots, FamilleSection, FamilleVide, FamilleVisage],
   templateUrl: './famille-projet-finances.html',
 })
 export class FamilleProjetFinances {
@@ -17,4 +24,10 @@ export class FamilleProjetFinances {
   readonly depense = output<string>();
   protected readonly gestes = inject(GestesProjets);
   protected readonly droits = inject(FamilleFoyer).droits;
+  protected readonly registre = familleUrl('mouvements');
+  /** Au-delà, la suite se lit dans les mouvements, avec leurs filtres. */
+  protected readonly MONTRES = 12;
+  protected readonly sources = computed(() => sourcesDuProjet(this.vue().projet));
+  /** Le lot qui garde le plus d'argent sans dépense : le premier à réduire quand l'enveloppe manque. */
+  protected readonly large = computed(() => this.vue().lots.filter((l) => !l.chiffres.clos && l.chiffres.libreCents > 0).sort((a, b) => b.chiffres.libreCents - a.chiffres.libreCents)[0] ?? null);
 }

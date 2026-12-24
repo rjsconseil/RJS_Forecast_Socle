@@ -22,13 +22,5 @@ export class FamilleProjetAction {
   private readonly gestes = inject(GestesProjets);
   /** Une tâche simplement à venir n'est pas une urgence : son bouton reste discret. */
   protected readonly aspect = computed(() => (this.action().cle === 'tache' ? 'btn-secondary' : 'btn-primary'));
-  protected readonly geste = computed(() => {
-    const p = this.projet();
-    switch (this.action().cle) {
-      case 'premiere_tache': return () => void this.gestes.ajouterTache(p.id);
-      case 'enveloppe': return () => this.gestes.fixerEnveloppe(p);
-      case 'terminer': return () => this.gestes.deplacer(p, 'termine');
-      default: return null;
-    }
-  });
+  protected readonly geste = computed(() => this.gestes.gesteDe(this.projet(), this.action().cle));
 }

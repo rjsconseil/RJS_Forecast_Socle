@@ -1,41 +1,44 @@
-import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { CentsPipe, dateEnClair } from '../../core/format';
 import { TextePipe } from '../../core/textes';
-import { dateEnClair } from '../../core/format';
-import { FamilleCodePipe, FamilleFoyer, GestesProjets, type ProjetVue } from '../tampon';
+import { BpmPageContext } from '../../platform/page-context';
+import { familleUrl } from '../famille-parcours';
+import { FamilleFoyer, FamilleTextePipe, GestesProjets, groupeDe, programmeDuProjet, type ProjetVue } from '../tampon';
+import { FamilleCoche } from './famille-coche';
+import { FamilleDelai } from './famille-delai';
+import { FamilleReplis, Replis } from './famille-replis';
+import { FamilleSection } from './famille-section';
+import { FamilleTacheRapide } from './famille-tache-rapide';
+import { FamilleTacheReperes } from './famille-tache-reperes';
+import { FamilleVide } from './famille-vide';
+import { FamilleVisage } from './famille-visage';
 
-/** Le programme d'un projet : tâches, étapes et activités, jour par jour. */
+/**
+ * Le programme d'un projet, jour par jour : les tâches, les étapes, les activités et ce qui se paie ce jour-là. Chaque jour dit ce
+ * qu'il reste à réserver et ce qu'il coûte, d'après la base. « À réserver » ne garde que ce qui n'est pas encore pris.
+ */
 @Component({
   selector: 'famille-projet-programme',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TextePipe, FamilleCodePipe],
-  template: `
-    @let d = vue();
-    <section class="astra-card" aria-labelledby="fam-programme-titre">
-      <div class="astra-card-head"><h2 id="fam-programme-titre">{{ 'libelle.famille.projet.onglet-programme' | texte }}</h2>
-        @if (d.actif && (droits().gerer || (d.participe && droits().contribuer))) { <button type="button" class="btn btn-primary" (click)="gestes.creerJalon(d.projet.id, d.lots)">{{ 'libelle.famille.geste.ajouter-une-tache' | texte }}</button> }</div>
-      @for (j of d.programme; track j.jour) {
-        <h3>{{ j.jour ? jour(j.jour) : ('libelle.famille.programme.sans-date' | texte) }}</h3>
-        <ul class="fam-programme">
-          @for (e of j.etapes; track e.id) {
-            <li [attr.data-statut]="e.statut" [attr.data-type]="e.type">
-              <time>{{ e.heure ?? '' }}</time>
-              <div><b>{{ e.titre }}</b><small>{{ e.type | familleCode: 'familleTypeJalon' }}@if (e.dureeMinutes) { · {{ 'libelle.famille.programme.duree' | texte: { minutes: e.dureeMinutes } }} }@if (e.responsable) { · {{ e.responsable }} }@if (e.lot) { · {{ e.lot }} }@if (e.optionId) { · {{ 'libelle.famille.programme.vote' | texte }} }</small>@if (e.note) { <p>{{ e.note }}</p> }</div>
-              @if (e.modifiable && d.actif) {
-                <div class="fam-segments" role="group" [attr.aria-label]="'libelle.famille.programme.avancement-de' | texte: { titre: e.titre }">@for (s of statuts('familleStatutJalon'); track s.code) { <button type="button" [attr.aria-pressed]="s.code === e.statut" [disabled]="s.code === e.statut" (click)="gestes.avancerJalon(e, s.code)">{{ s.libelle }}</button> }</div>
-                <button type="button" class="fam-lien" (click)="gestes.modifierJalon(e, d.lots)">{{ 'libelle.commun.modifier' | texte }}</button>
-              } @else { <span class="fam-etat" [attr.data-ton]="e.statut === 'fait' ? 'succes' : 'neutre'">{{ e.statut | familleCode: 'familleStatutJalon' }}</span> }
-            </li>
-          }
-        </ul>
-      } @empty { <p class="fam-vide">{{ 'libelle.famille.vide.programme-vide' | texte }}</p> }
-    </section>
-  `,
+  imports: [RouterLink, TextePipe, CentsPipe, FamilleTextePipe, FamilleCoche, FamilleDelai, FamilleReplis, FamilleSection, FamilleTacheRapide, FamilleTacheReperes, FamilleVide, FamilleVisage],
+  templateUrl: './famille-projet-programme.html',
 })
 export class FamilleProjetProgramme {
   readonly vue = input.required<ProjetVue>();
   protected readonly gestes = inject(GestesProjets);
-  private readonly foyer = inject(FamilleFoyer);
-  protected readonly droits = this.foyer.droits;
-  protected readonly statuts = (nom: string) => this.foyer.liste(nom);
+  protected readonly droits = inject(FamilleFoyer).droits;
+  private readonly ctx = inject(BpmPageContext);
+  protected readonly registre = familleUrl('mouvements');
+  protected readonly replis = new Replis();
+  private readonly gardees = this.ctx.q('garder');
+  protected readonly aReserver = computed(() => this.gardees() === 'a-reserver');
+  protected readonly ensemble = computed(() => groupeDe(this.vue().groupes, 'ensemble'));
+  protected readonly peut = computed(() => { const d = this.vue(); return d.actif && (this.droits().gerer || (d.participe && this.droits().contribuer)); });
+  protected readonly jours = computed(() => programmeDuProjet(this.vue(), this.aReserver()));
+  protected readonly cles = computed(() => this.jours().map((j) => j.cle));
   protected readonly jour = (j: string) => dateEnClair(j, 'complete', { majuscule: true });
+  protected garder(aReserver: boolean): void { void this.ctx.setQuery({ garder: aReserver ? 'a-reserver' : null }); }
+  /** La décision d'où vient une étape choisie par vote, pour la relire. */
+  protected sujetDe(optionId: string): string | undefined { return this.vue().sujets.find((s) => s.options.some((o) => o.id === optionId))?.id; }
 }

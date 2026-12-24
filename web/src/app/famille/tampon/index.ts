@@ -14,6 +14,7 @@ export type { AlerteVue } from './famille-relais';
 export * from './relais-foyer';
 export * from './relais-argent';
 export * from './relais-projets';
+export * from './relais-taches';
 export * from './relais-epargne';
 export * from './gestes/gestes-foyer';
 export * from './gestes/gestes-mouvements';
