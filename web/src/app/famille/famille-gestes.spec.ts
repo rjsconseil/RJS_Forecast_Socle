@@ -22,9 +22,9 @@ const GESTES: Geste[] = [
   { page: '/famille/budget', bouton: 'Ajouter une échéance régulière', saisie: { libelle: 'Cantine', montant: '70', posteId: lues['CHUB.FAMILLE.POSTES.EXPLIQUER'].poste.id }, demande: 'SERIES.CREER', entree: { libelle: 'Cantine', montant: 70, cadence: 'monthly', debut: '2026-11-01', fin: null } },
   { page: '/famille/budget', bouton: 'Modifier', dans: 'famille-budget-page', saisie: { montant: '920' }, demande: 'SERIES.MODIFIER', entree: { montant: 920 }, revision: true },
   { page: '/famille/budget', bouton: 'Arrêter', demande: 'SERIES.ARRETER', entree: { fin: '2026-11-30' }, revision: true },
-  { page: fiche, bouton: 'Joindre', saisie: { libelle: 'Billets', contenu: 'https://exemple.test' }, demande: 'MOUVEMENTS.JOINDRE', entree: { type: 'note', libelle: 'Billets', contenu: 'https://exemple.test' } },
-  { page: fiche, bouton: 'Écarter', saisie: { motif: 'Annulé' }, demande: 'MOUVEMENTS.ECARTER', entree: { motif: 'Annulé', definitif: false }, revision: true },
-  { page: fiche, bouton: 'Modifier', dans: 'famille-mouvements-page', saisie: { montant: '850' }, demande: 'MOUVEMENTS.MODIFIER', entree: { montant: 850 }, revision: true },
+  { page: fiche, bouton: 'Joindre', dans: 'famille-fiche', saisie: { libelle: 'Billets', contenu: 'https://exemple.test' }, demande: 'MOUVEMENTS.JOINDRE', entree: { type: 'note', libelle: 'Billets', contenu: 'https://exemple.test' } },
+  { page: fiche, bouton: 'Écarter', dans: 'famille-fiche', saisie: { motif: 'Annulé' }, demande: 'MOUVEMENTS.ECARTER', entree: { motif: 'Annulé', definitif: false }, revision: true },
+  { page: fiche, bouton: 'Modifier', dans: 'famille-fiche', saisie: { montant: '850' }, demande: 'MOUVEMENTS.MODIFIER', entree: { montant: 850 }, revision: true },
   { page: '/famille/mouvements', bouton: 'Régler', saisie: { datePaiement: '2026-11-20', montantRegle: '910' }, demande: 'MOUVEMENTS.REGLER', entree: { montantRegle: 910, datePaiement: '2026-11-20', payeurId: idDe('Alice') } },
   { page: '/famille/recapitulatif', bouton: 'Garder une photo', saisie: { titre: 'Avant Noël' }, demande: 'PHOTOS.PRENDRE', entree: { titre: 'Avant Noël' } },
   { page: projet, bouton: 'Modifier le projet', saisie: { titre: 'Japon' }, demande: 'PROJETS.MODIFIER', entree: { titre: 'Japon', enveloppeCycle: 2000, enveloppePatrimoine: 4000 }, revision: true },
@@ -51,10 +51,10 @@ const GESTES: Geste[] = [
   { page: '/famille/objectifs', bouton: 'Épargner', dans: 'famille-objectifs-page', saisie: { montant: '100' }, demande: 'PATRIMOINE.MOUVEMENTER', entree: { montant: 100, objectifId: expect.any(String) } },
 ];
 
-/** Les gestes qui partent au clic. */
-const DIRECTS: [string, string, string, Record<string, unknown>][] = [
-  ['/famille/mouvements', 'Annuler le règlement', 'MOUVEMENTS.ANNULER_REGLEMENT', {}],
-  ['/famille/mouvements', 'Rétablir', 'MOUVEMENTS.RETABLIR', {}],
+/** Les gestes qui partent au clic ; certains attendent dans un groupe replié, qu'on ouvre d'abord. */
+const DIRECTS: [string, string, string, Record<string, unknown>, string?][] = [
+  ['/famille/mouvements', 'Annuler le règlement', 'MOUVEMENTS.ANNULER_REGLEMENT', {}, 'Tout déplier'],
+  ['/famille/mouvements', 'Rétablir', 'MOUVEMENTS.RETABLIR', {}, '1 mouvement écarté'],
   ['/famille', 'C’est fait', 'JALONS.MODIFIER', { statut: 'fait' }],
   [votes, 'Relancer', 'SUJETS.RELANCER', {}],
   [votes, 'Coup de cœur', 'AVIS.DONNER', { position: 'coup_de_coeur' }],
@@ -83,9 +83,10 @@ describe('Budget Famille · gestes', () => {
     });
   }
 
-  for (const [page, bouton, demande, entree] of DIRECTS) {
+  for (const [page, bouton, demande, entree, replie] of DIRECTS) {
     it(`« ${bouton} » part au clic : ${demande}`, async () => {
       const ecran = await ouvrirFamille(page);
+      if (replie) await ecran.cliquer(replie);
       await ecran.cliquer(bouton);
       expect(ecran.porte.executer).toHaveBeenCalledTimes(1);
       expect(ecran.porte.executer.mock.calls[0][0]).toBe('CHUB.FAMILLE.' + demande);
@@ -105,7 +106,7 @@ describe('Budget Famille · gestes', () => {
     changer(champ<HTMLInputElement>('curseur'), '50000', 'input');
     await ecran.poser();
     expect(champ<HTMLInputElement>('plafond').value).toBe('500');
-    expect(fenetre().querySelector('.resultat')!.textContent!.replace(/\s/g, ' ')).toContain('150,00 €');
+    expect(fenetre().querySelector('.phrase')!.textContent!.replace(/\s/g, ' ')).toContain('Il resterait 150,00 €');
     await ecran.valider();
     expect(ecran.porte.executer.mock.calls[0].slice(0, 2)).toEqual(['CHUB.FAMILLE.POSTES.MODIFIER', expect.objectContaining({ plafond: 500 })]);
     expect(fenetre()).toBeNull();
