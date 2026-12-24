@@ -257,6 +257,7 @@ export type ChubDemande =
   | 'CHUB.FAMILLE.PHOTOS.LISTER'
   | 'CHUB.FAMILLE.PHOTOS.COMPARER'
   | 'CHUB.FAMILLE.PHOTOS.PRENDRE'
+  | 'CHUB.FAMILLE.PHOTOS.APERCEVOIR'
   | 'CHUB.FAMILLE.PROJETS.LISTER'
   | 'CHUB.FAMILLE.PROJETS.LIRE'
   | 'CHUB.FAMILLE.PROJETS.CREER'
@@ -284,8 +285,10 @@ export type ChubDemande =
   | 'CHUB.FAMILLE.BILANS.LIRE'
   | 'CHUB.FAMILLE.PATRIMOINE.LIRE'
   | 'CHUB.FAMILLE.PATRIMOINE.MOUVEMENTER'
+  | 'CHUB.FAMILLE.PATRIMOINE.APERCEVOIR'
   | 'CHUB.FAMILLE.PATRIMOINE.SIMULER'
   | 'CHUB.FAMILLE.OBJECTIFS.CREER'
+  | 'CHUB.FAMILLE.OBJECTIFS.APERCEVOIR'
   | 'CHUB.FAMILLE.OBJECTIFS.MODIFIER'
   | 'CHUB.FAMILLE.CALENDRIER.LIRE';
 
@@ -558,6 +561,7 @@ export const CHUB_CONTRATS: Readonly<Record<ChubDemande, ChubContratMeta>> = Obj
   'CHUB.FAMILLE.PHOTOS.LISTER': {"demande":"CHUB.FAMILLE.PHOTOS.LISTER","domaine":"famille","acteur":"famille","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":false,"methode":"GET","route":"/api/famille/photos","paramsChemin":[],"parametresFixes":null},
   'CHUB.FAMILLE.PHOTOS.COMPARER': {"demande":"CHUB.FAMILLE.PHOTOS.COMPARER","domaine":"famille","acteur":"famille","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":false,"methode":"GET","route":"/api/famille/photos/comparaison","paramsChemin":[],"parametresFixes":null},
   'CHUB.FAMILLE.PHOTOS.PRENDRE': {"demande":"CHUB.FAMILLE.PHOTOS.PRENDRE","domaine":"famille","acteur":"famille","effet":"mutation","transport":"json","publique":false,"idempotence":true,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":false,"methode":"POST","route":"/api/famille/photos","paramsChemin":[],"parametresFixes":null},
+  'CHUB.FAMILLE.PHOTOS.APERCEVOIR': {"demande":"CHUB.FAMILLE.PHOTOS.APERCEVOIR","domaine":"famille","acteur":"famille","effet":"apercu","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":false,"methode":"POST","route":"/api/famille/photos/apercu","paramsChemin":[],"parametresFixes":null},
   'CHUB.FAMILLE.PROJETS.LISTER': {"demande":"CHUB.FAMILLE.PROJETS.LISTER","domaine":"famille","acteur":"famille","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":false,"methode":"GET","route":"/api/famille/projets","paramsChemin":[],"parametresFixes":null},
   'CHUB.FAMILLE.PROJETS.LIRE': {"demande":"CHUB.FAMILLE.PROJETS.LIRE","domaine":"famille","acteur":"famille","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":false,"methode":"GET","route":"/api/famille/projets/:id","paramsChemin":["id"],"parametresFixes":null},
   'CHUB.FAMILLE.PROJETS.CREER': {"demande":"CHUB.FAMILLE.PROJETS.CREER","domaine":"famille","acteur":"famille","effet":"mutation","transport":"json","publique":false,"idempotence":true,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":false,"methode":"POST","route":"/api/famille/projets","paramsChemin":[],"parametresFixes":null},
@@ -585,8 +589,10 @@ export const CHUB_CONTRATS: Readonly<Record<ChubDemande, ChubContratMeta>> = Obj
   'CHUB.FAMILLE.BILANS.LIRE': {"demande":"CHUB.FAMILLE.BILANS.LIRE","domaine":"famille","acteur":"famille","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":false,"methode":"GET","route":"/api/famille/bilans","paramsChemin":[],"parametresFixes":null},
   'CHUB.FAMILLE.PATRIMOINE.LIRE': {"demande":"CHUB.FAMILLE.PATRIMOINE.LIRE","domaine":"famille","acteur":"famille","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":false,"methode":"GET","route":"/api/famille/patrimoine","paramsChemin":[],"parametresFixes":null},
   'CHUB.FAMILLE.PATRIMOINE.MOUVEMENTER': {"demande":"CHUB.FAMILLE.PATRIMOINE.MOUVEMENTER","domaine":"famille","acteur":"famille","effet":"mutation","transport":"json","publique":false,"idempotence":true,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":false,"methode":"POST","route":"/api/famille/patrimoine/mouvements","paramsChemin":[],"parametresFixes":null},
+  'CHUB.FAMILLE.PATRIMOINE.APERCEVOIR': {"demande":"CHUB.FAMILLE.PATRIMOINE.APERCEVOIR","domaine":"famille","acteur":"famille","effet":"apercu","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":false,"methode":"POST","route":"/api/famille/patrimoine/apercu","paramsChemin":[],"parametresFixes":null},
   'CHUB.FAMILLE.PATRIMOINE.SIMULER': {"demande":"CHUB.FAMILLE.PATRIMOINE.SIMULER","domaine":"famille","acteur":"famille","effet":"apercu","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":false,"methode":"POST","route":"/api/famille/patrimoine/simulation","paramsChemin":[],"parametresFixes":null},
   'CHUB.FAMILLE.OBJECTIFS.CREER': {"demande":"CHUB.FAMILLE.OBJECTIFS.CREER","domaine":"famille","acteur":"famille","effet":"mutation","transport":"json","publique":false,"idempotence":true,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":false,"methode":"POST","route":"/api/famille/objectifs","paramsChemin":[],"parametresFixes":null},
+  'CHUB.FAMILLE.OBJECTIFS.APERCEVOIR': {"demande":"CHUB.FAMILLE.OBJECTIFS.APERCEVOIR","domaine":"famille","acteur":"famille","effet":"apercu","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":false,"methode":"POST","route":"/api/famille/objectifs/apercu","paramsChemin":[],"parametresFixes":null},
   'CHUB.FAMILLE.OBJECTIFS.MODIFIER': {"demande":"CHUB.FAMILLE.OBJECTIFS.MODIFIER","domaine":"famille","acteur":"famille","effet":"mutation","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":true,"exigeUtilisateur":false,"methode":"PUT","route":"/api/famille/objectifs/:id","paramsChemin":["id"],"parametresFixes":null},
   'CHUB.FAMILLE.CALENDRIER.LIRE': {"demande":"CHUB.FAMILLE.CALENDRIER.LIRE","domaine":"famille","acteur":"famille","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":false,"methode":"GET","route":"/api/famille/calendrier","paramsChemin":[],"parametresFixes":null},
 });

@@ -6,12 +6,12 @@ Fichier généré par `npm run bible:chiffres -- --maj` : ne pas le modifier à 
 
 | Quoi | Combien | D'où ça vient |
 |---|---:|---|
-| Demandes CHUB | 282 | `api/src/produit/chub-catalogue.mjs` |
-| Routes déclarées par les modules N0 à N3 | 271 | `api/src/modules/` |
+| Demandes CHUB | 285 | `api/src/produit/chub-catalogue.mjs` |
+| Routes déclarées par les modules N0 à N3 | 274 | `api/src/modules/` |
 | Cibles HTTP particulières | 9 | `api/src/moteur/m_services/m_http.mjs` |
 | Demandes à clé fixe, sur une route déjà reliée | 2 | `api/src/produit/chub-catalogue.mjs` |
 | Demandes du cœur BPM et de l’interface (fiches du Tome 0) | 85 | `api/src/produit/chub-catalogue.mjs` |
-| Autres demandes : socle, administration, noyau, services, applications | 197 | `api/src/produit/chub-catalogue.mjs` |
+| Autres demandes : socle, administration, noyau, services, applications | 200 | `api/src/produit/chub-catalogue.mjs` |
 | Demandes du cœur en GET | 41 | `api/src/produit/chub-catalogue.mjs` |
 | Demandes du cœur en POST | 32 | `api/src/produit/chub-catalogue.mjs` |
 | Demandes du cœur en PUT | 12 | `api/src/produit/chub-catalogue.mjs` |
@@ -31,7 +31,7 @@ Fichier généré par `npm run bible:chiffres -- --maj` : ne pas le modifier à 
 | Pages sémantiques de /forecast | 19 | `shared/moteur/m_cibles.mjs` |
 | Champs de classe 3 | 9 | `shared/moteur/m_flux.mjs` |
 | Champs saisis | 96 | `api/src/produit/saisies.mjs` |
-| Champs affichés | 225 | `api/src/produit/champs.mjs` |
+| Champs affichés | 230 | `api/src/produit/champs.mjs` |
 | Identifiants M_EXT_ (bus M_EXT_sql compris) | 27 | `api/src`, `base-de-donnees`, `shared` |
 | Pistons SQL (familles 0, 1 et 2) | 12 | `api/src`, `base-de-donnees` |
 | Extensions JavaScript (familles C, G, H, T et L) | 14 | `api/src` |
@@ -41,23 +41,23 @@ Fichier généré par `npm run bible:chiffres -- --maj` : ne pas le modifier à 
 | Colonnes des tables et des vues | 1746 | `docs/FORECAST-CHAMPS.csv` |
 | Vues | 10 | base neuve |
 | Index | 278 | base neuve |
-| Fonctions et procédures stockées | 302 | base neuve |
+| Fonctions et procédures stockées | 335 | base neuve |
 | Clés étrangères | 88 | base neuve |
 | dont composites et DEFERRABLE | 75 | base neuve |
 | Garanties CHECK | 185 | base neuve |
-| Procédures de calcul (M_procedures) | 65 | base neuve |
+| Procédures de calcul (M_procedures) | 79 | base neuve |
 | dont procédures des cinq sections | 51 | base neuve |
 | dont procédures du financement (FN) | 4 | base neuve |
-| dont procédures de Budget Famille (FB) | 10 | base neuve |
-| Lectures nommées (M_lectures) | 57 | base neuve |
+| dont procédures de Budget Famille (FB) | 24 | base neuve |
+| Lectures nommées (M_lectures) | 71 | base neuve |
 | dont lectures sans procédure | 0 | base neuve |
-| Formules (M_formules) | 171 | base neuve |
-| Réglages (M_reglages) | 670 | base neuve |
+| Formules (M_formules) | 199 | base neuve |
+| Réglages (M_reglages) | 703 | base neuve |
 | Lignes de listes (M_listes) | 135 | base neuve |
-| États (M_etats) | 173 | base neuve |
+| États (M_etats) | 174 | base neuve |
 | Transitions (M_transitions) | 80 | base neuve |
 | Diagnostics (M_diagnostics) | 111 | base neuve |
-| Modèles de traitement (M_traitements) | 26 | base neuve |
+| Modèles de traitement (M_traitements) | 36 | base neuve |
 | Champs de classe 4a | 25 | `shared/moteur/m_flux.mjs` |
 | Champs de classe 4b | 7 | `shared/moteur/m_flux.mjs` |
 | Champs de classe 4c | 14 | `shared/moteur/m_flux.mjs` |
