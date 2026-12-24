@@ -5549,12 +5549,12 @@
     {
       "cle": "libelle.famille.patrimoine.visee-manque",
       "famille": "Textes des écrans : Budget Famille",
-      "texte": "sur {visee|montant-carte} visés : il manque {manque|montant-carte}"
+      "texte": "{place|montant-carte} placés sur les objectifs, pour {visee|montant-carte} visés : il manque {manque|montant-carte}"
     },
     {
       "cle": "libelle.famille.patrimoine.visee-tenue",
       "famille": "Textes des écrans : Budget Famille",
-      "texte": "Les {visee|montant-carte} visés ce cycle sont là, bravo !"
+      "texte": "Les {visee|montant-carte} visés par les objectifs ce cycle sont placés, bravo !"
     },
     {
       "cle": "libelle.famille.personne.a-l-equilibre",

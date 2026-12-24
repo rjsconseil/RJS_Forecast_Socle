@@ -68,6 +68,9 @@ ajoute que ses options (qui paie, clé de répartition, privé, cagnotte).
 | `PROC_FB_attentes` | Votes et avis attendus de chaque membre |
 | `PROC_PT_partage_epargne`, `PROC_PT_partage_objectifs` | Épargne à la fin de chaque cycle, progression et effort mensuel des objectifs |
 | `PROC_FB_patrimoine` | Épargne du foyer, avec ce que les projets y réservent |
+| `PROC_FB_objectifs`, `PROC_FB_essais` | État, rythme et raison de chaque objectif ; ce que change un versement de plus par cycle |
+| `PROC_FB_efforts`, `PROC_FB_visees` | Visé, placé et manque de chaque cycle, par objectif et en tout ; la synthèse des objectifs |
+| `PROC_FB_cycles`, `PROC_FB_repartition`, `PROC_FB_annees` | Avancement et écarts de chaque cycle, dépenses par nature, totaux d'une année |
 | `PROC_FB_alertes`, `PROC_FB_calendrier` | Points d'attention, agenda du foyer |
 
 ### Demandes `CHUB.FAMILLE.*`
@@ -77,11 +80,11 @@ ajoute que ses options (qui paie, clé de répartition, privé, cagnotte).
 | Foyer | `FOYER.LIRE`, `MEMBRES.LIRE`, `COCKPIT.LIRE` | `FOYER.CREER`, `FOYER.CONFIGURER`, `MEMBRES.INVITER`, `MEMBRES.REJOINDRE`, `MEMBRES.MODIFIER`, `CLES.CONFIGURER` |
 | Budget | `BUDGET.LIRE`, `POSTES.EXPLIQUER` | `POSTES.CREER`, `POSTES.MODIFIER`, `SERIES.CREER`, `SERIES.MODIFIER`, `SERIES.ARRETER` |
 | Mouvements | `MOUVEMENTS.LISTER`, `MOUVEMENTS.FICHE.LIRE` | `MOUVEMENTS.APERCEVOIR`, `MOUVEMENTS.CREER`, `.MODIFIER`, `.REGLER`, `.ANNULER_REGLEMENT`, `.ECARTER`, `.RETABLIR`, `.JOINDRE` |
-| Récapitulatif | `RECAPITULATIF.LIRE`, `PHOTOS.LISTER`, `PHOTOS.COMPARER` | `PHOTOS.PRENDRE`, `RECAPITULATIF.EXPORTER_HTML`, `.EXPORTER_MARKDOWN`, `.EXPORTER_CSV` |
+| Récapitulatif | `RECAPITULATIF.LIRE`, `PHOTOS.LISTER`, `PHOTOS.COMPARER` | `PHOTOS.APERCEVOIR`, `PHOTOS.PRENDRE`, `RECAPITULATIF.EXPORTER_HTML`, `.EXPORTER_MARKDOWN`, `.EXPORTER_CSV` |
 | Projets | `PROJETS.LISTER`, `PROJETS.LIRE`, `JALONS.LISTER` (tâches de tous les projets) | `PROJETS.CREER`, `.MODIFIER`, `.STATUER`, `LOTS.CREER`, `LOTS.MODIFIER`, `JALONS.CREER`, `JALONS.MODIFIER`, `DEPASSEMENTS.DEMANDER`, `DEPASSEMENTS.DECIDER` |
 | Décisions | `SUJETS.LISTER` (votes de tous les projets) | `SUJETS.CREER`, `SUJETS.MODIFIER`, `SUJETS.RELANCER`, `SUJETS.APERCEVOIR`, `SUJETS.CLORE`, `OPTIONS.PROPOSER`, `OPTIONS.MODIFIER`, `AVIS.DONNER`, `VOTES.EXPRIMER` |
 | Cycles | `CLOTURE.LIRE`, `BILANS.LIRE` | `CLOTURE.VALIDER` |
-| Patrimoine | `PATRIMOINE.LIRE` | `PATRIMOINE.MOUVEMENTER`, `PATRIMOINE.SIMULER`, `OBJECTIFS.CREER`, `OBJECTIFS.MODIFIER` |
+| Patrimoine | `PATRIMOINE.LIRE` | `PATRIMOINE.APERCEVOIR`, `PATRIMOINE.MOUVEMENTER`, `PATRIMOINE.SIMULER`, `OBJECTIFS.APERCEVOIR`, `OBJECTIFS.CREER`, `OBJECTIFS.MODIFIER` |
 | Calendrier | `CALENDRIER.LIRE` | |
 
 ### Rôles
