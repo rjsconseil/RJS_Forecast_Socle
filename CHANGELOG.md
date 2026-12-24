@@ -3,6 +3,11 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est
 [la Bible du socle](docs/socle/README.md).
 
+## Socle — La nuit vérifie toujours les calculs gardés — 24 décembre 2026
+
+- Quand la base vient d'être réinstallée, elle n'a plus aucun résultat gardé : le travail de la nuit n'avait alors rien à recalculer et notait quand même « ok » (vu dans la nuit du 24 décembre). Il prépare maintenant ces résultats sur la copie restaurée avant de les contrôler. S'il n'y en a toujours aucun alors que des profils existent, le bilan le signale comme une anomalie.
+- La base du site n'est toujours que lue pendant ce contrôle.
+
 ## Budget Famille — Des pages au modèle de BPM-Astra — 23 décembre 2026
 
 - Toutes les pages sont refaites sur le modèle de BPM-Astra : bandeau, onglets, tuiles de chiffres, cartes, colonne d'outils à droite.
