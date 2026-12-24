@@ -1,18 +1,19 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { PercentPipe } from '../../core/format';
 import { TextePipe } from '../../core/textes';
-import { FamilleCodePipe, FamilleFoyer, GestesProjets, type ProjetVue } from '../tampon';
+import { FamilleCodePipe, FamilleFoyer, GestesProjets, partsDeLEnveloppe, type ProjetVue } from '../tampon';
 import { FamilleProgres } from './famille-progres';
-import { FamilleProjetArgent } from './famille-projet-argent';
 import { FamilleProjetMoment } from './famille-projet-moment';
+import { FamilleRepartition } from './famille-repartition';
 import { FamilleEmbleme, FamilleVisages } from './famille-visage';
 
 const TONS: Record<string, string> = { en_cours: 'succes', preparation: 'attente' };
 
-/** L'état d'un projet, visible quel que soit l'onglet : son statut, quand, qui, où en sont les tâches et les jours, son argent. */
+/** L'état d'un projet, visible quel que soit l'onglet : son statut, quand, qui, puis où en sont les tâches, les jours et l'enveloppe. */
 @Component({
   selector: 'famille-projet-entete',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TextePipe, FamilleCodePipe, FamilleProgres, FamilleProjetArgent, FamilleProjetMoment, FamilleEmbleme, FamilleVisages],
+  imports: [TextePipe, PercentPipe, FamilleCodePipe, FamilleProgres, FamilleProjetMoment, FamilleRepartition, FamilleEmbleme, FamilleVisages],
   template: `
     @let p = vue().projet;
     @let c = p.chiffres;
@@ -34,12 +35,18 @@ const TONS: Record<string, string> = { en_cours: 'succes', preparation: 'attente
       <div class="fam-entete-suivi">
         @if (p.suivi; as s) { <famille-progres [suivi]="s" titre="libelle.famille.page.taches" /> }
         @if (c.joursTotal !== null && c.joursEcoules !== null) {
-          <div class="fam-progres"><span>{{ 'libelle.quotidien.indicateurs.jours' | texte }}</span><b>{{ 'libelle.famille.projet.jours-sur' | texte: { jours: c.joursEcoules, total: c.joursTotal } }}</b>
-            <progress class="fam-jauge" [value]="c.joursEcoules" [max]="c.joursTotal || 1" [attr.aria-label]="'libelle.quotidien.indicateurs.jours' | texte"></progress>
+          <div class="fam-progres"><span>{{ 'libelle.famille.projet.jours' | texte }}</span><b>{{ 'libelle.famille.projet.jours-sur' | texte: { jours: c.joursEcoules, total: c.joursTotal } }}</b>
+            <progress class="fam-jauge" [value]="c.joursEcoules" [max]="c.joursTotal || 1" [attr.aria-label]="'libelle.famille.projet.jours' | texte"></progress>
             <small>{{ (c.joursEcoules ? 'libelle.famille.projet.jours-ecoules' : 'libelle.famille.projet.jours-a-venir') | texte }}</small></div>
         }
+        @if (droits().voirBudget) {
+          <div class="fam-progres"><span>{{ 'libelle.famille.projet.enveloppe' | texte }}</span><b>{{ c.partConsommee | pct }}</b>
+            <famille-repartition [parts]="barre()" [label]="'libelle.famille.projet.barre' | texte" [legende]="false" />
+            <small>{{ (c.enveloppeCents ? 'libelle.famille.projet.regle-sur' : 'libelle.famille.projet.sans-enveloppe') | texte: { regle: c.regleCents, enveloppe: c.enveloppeCents } }}
+              @if (c.depassementCents > 0) { <strong data-ton="danger">{{ 'libelle.famille.lot.manque' | texte: { montant: c.depassementCents } }}</strong> }
+              @else if (c.disponibleCents > 0) { <span>{{ 'libelle.famille.lot.a-repartir' | texte: { montant: c.disponibleCents } }}</span> }</small></div>
+        }
       </div>
-      @if (droits().voirBudget) { <famille-projet-argent [chiffres]="c" /> }
     </section>
   `,
 })
@@ -47,5 +54,6 @@ export class FamilleProjetEntete {
   readonly vue = input.required<ProjetVue>();
   protected readonly gestes = inject(GestesProjets);
   protected readonly droits = inject(FamilleFoyer).droits;
+  protected readonly barre = computed(() => partsDeLEnveloppe(this.vue().projet.chiffres));
   protected readonly ton = computed(() => TONS[this.vue().projet.statut] ?? 'neutre');
 }

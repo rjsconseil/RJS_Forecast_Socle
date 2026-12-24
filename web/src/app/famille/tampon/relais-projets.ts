@@ -1,5 +1,6 @@
 import { computed, inject } from '@angular/core';
 import { BpmPageContext } from '../../platform/page-context';
+import { jourLocal } from './famille-jours';
 import type { Groupe, Jalon, LectureProjet, Mouvement, Option, Projet, Sujet } from './famille-modeles';
 import { relaisLecture } from './famille-relais';
 import { presse, projetQuiPresse } from './projets-actions';
@@ -50,8 +51,22 @@ export function relaisProjets() {
 /** Un jour du programme : ses étapes, ce qui se paie ce jour-là, et ses sous-totaux de la base. `jour` est vide tant qu'aucune date n'est choisie. */
 export interface JourDuProgramme { cle: string; jour: string | null; etapes: Jalon[]; mouvements: Mouvement[]; total: Groupe | null }
 const SANS_DATE = 'sans_date';
-/** Le programme jour par jour ; ce qui n'a pas encore de date vient à la fin. `aReserver` ne garde que ce qui n'est pas encore pris. */
-export function programmeDuProjet(d: LectureProjet, aReserver: boolean): JourDuProgramme[] {
+/** Un moment du programme : ce qui est derrière nous, les préparatifs, les jours du projet, la suite, puis ce qui n'a pas encore de date. */
+export interface PeriodeDuProgramme { cle: (typeof PERIODES)[number]; jours: JourDuProgramme[] }
+const PERIODES = ['passe', 'avant', 'pendant', 'apres', SANS_DATE] as const;
+/** Un jour passé n'est derrière nous que si tout y est fait et réglé : ce qui traîne reste avec les préparatifs. */
+const periodeDuJour = ({ jour, etapes, mouvements }: JourDuProgramme, { debut, fin }: Projet, aujourdhui: string): PeriodeDuProgramme['cle'] => {
+  if (!jour) return SANS_DATE;
+  if (jour < aujourdhui && etapes.every((e) => e.statut === 'fait') && mouvements.every((m) => m.etat === 'regle')) return 'passe';
+  if (!debut || jour < debut) return 'avant';
+  return jour <= (fin ?? debut) ? 'pendant' : 'apres';
+};
+/** Le programme, période par période puis jour par jour. `aReserver` ne garde que ce qui n'est pas encore pris. */
+export function programmeDuProjet(d: LectureProjet, aReserver: boolean): PeriodeDuProgramme[] {
+  const jours = joursDuProgramme(d, aReserver), aujourdhui = jourLocal();
+  return PERIODES.map((cle) => ({ cle, jours: jours.filter((j) => periodeDuJour(j, d.projet, aujourdhui) === cle) })).filter((p) => p.jours.length);
+}
+function joursDuProgramme(d: LectureProjet, aReserver: boolean): JourDuProgramme[] {
   const etapes = d.jalons.filter((e) => !aReserver || e.aReserver), mouvements = aReserver ? [] : d.mouvements;
   const cles = [...new Set([...etapes.map((e) => e.jour ?? SANS_DATE), ...mouvements.map((m) => m.dateCompte)])].sort();
   return cles.map((cle) => ({

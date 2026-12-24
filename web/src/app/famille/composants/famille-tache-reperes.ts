@@ -18,7 +18,8 @@ import { FamilleCodePipe, type TacheVue } from '../tampon';
         @if (t.lotChiffres?.engageCents; as engage) { <li>{{ 'libelle.famille.tache.cout-engage' | texte: { montant: engage } }}</li> }
         @if (t.lotChiffres?.regleCents; as regle) { <li data-ton="succes">{{ 'libelle.famille.tache.cout-regle' | texte: { montant: regle } }}</li> }
       }
-      @if (t.optionId) { <li>{{ 'libelle.famille.programme.vote' | texte }}</li> }
+      @if (t.optionId && vote()) { <li>{{ 'libelle.famille.programme.vote' | texte }}</li> }
+      <ng-content />
     </ul>
   `,
 })
@@ -26,4 +27,6 @@ export class FamilleTacheReperes {
   readonly tache = input.required<TacheVue>();
   /** Nommer le lot : inutile quand la liste est déjà rangée par lot. */
   readonly lot = input(true);
+  /** Dire qu'elle vient d'un vote ; le programme le dit lui-même, avec le lien. */
+  readonly vote = input(true);
 }

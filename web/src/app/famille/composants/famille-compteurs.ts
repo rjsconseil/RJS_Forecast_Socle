@@ -7,7 +7,7 @@ export interface Compteur { cle: string; libelle: string; nombre: number; teinte
 @Component({
   selector: 'famille-compteurs',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'fam-compteurs', role: 'group', '[attr.aria-label]': 'label()' },
+  host: { class: 'fam-compteurs', role: 'group', '[class.is-compact]': 'compact()', '[attr.aria-label]': 'label()' },
   template: `
     @for (c of compteurs(); track c.cle) {
       @let actif = choisi() === c.cle;
@@ -23,5 +23,7 @@ export class FamilleCompteurs {
   readonly choisi = input('');
   /** Ce que comptent ces nombres, pour un lecteur d'écran. */
   readonly label = input.required<string>();
+  /** Sur une ligne, au-dessus d'une liste ; en grand, en tête de page. */
+  readonly compact = input(false);
   readonly choisir = output<string | null>();
 }

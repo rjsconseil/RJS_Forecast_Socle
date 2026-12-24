@@ -13,7 +13,7 @@ import { FamilleProjetProgramme } from '../composants/famille-projet-programme';
 import { FamilleSujet } from '../composants/famille-sujet';
 import { FamilleTaches } from '../composants/famille-taches';
 import { familleProjetUrl } from '../famille-parcours';
-import { FamilleFoyer, GestesDecisions, GestesMouvements, GestesProjets, actionDuProjet, presse, relaisProjet, type AxeDeTaches, type ProjetVue } from '../tampon';
+import { FamilleFoyer, GestesDecisions, GestesMouvements, GestesProjets, actionDuProjet, presse, relaisProjet, type AxeDeTaches, type ProjetDeLaTache, type ProjetVue } from '../tampon';
 
 const DU_PROJET = 'libelle.navigation.ecrans.taches-du-projet';
 
@@ -48,7 +48,8 @@ export class FamilleProjetPage {
   protected readonly onglet = computed(() => this.onglets().find((o) => o.cle === this.ctx.query().get('onglet'))?.cle ?? 'taches');
   protected readonly vise = this.ctx.q('sujet');
   protected readonly urgent = computed(() => { const p = this.relais.vue().donnees?.projet, a = p && actionDuProjet(p); return a && presse(a) ? a : null; });
-  protected readonly lotsDe = () => this.relais.vue().donnees?.lots ?? [];
+  private readonly equipe = computed((): ProjetDeLaTache => { const d = this.relais.vue().donnees; return { lots: d?.lots ?? [], participantIds: d?.projet.participantIds ?? [] }; });
+  protected readonly projetDe = () => this.equipe();
   constructor() {
     publishObjectLabel(() => { const id = this.ctx.params().get('id'); return id ? familleProjetUrl(id) : null; }, () => this.relais.vue().donnees?.projet.titre);
   }

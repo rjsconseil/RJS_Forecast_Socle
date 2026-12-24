@@ -2812,6 +2812,11 @@
       "texte": "Tâche ajoutée."
     },
     {
+      "cle": "libelle.famille.message.tache-confiee",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "C’est confié."
+    },
+    {
       "cle": "libelle.famille.message.tache-faite",
       "famille": "Textes des écrans : Budget Famille",
       "texte": "C’est fait, bravo !"
@@ -3477,6 +3482,11 @@
       "texte": "{projet}. {detail}"
     },
     {
+      "cle": "libelle.famille.programme.apres",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Et après"
+    },
+    {
       "cle": "libelle.famille.programme.duree",
       "famille": "Textes des écrans : Budget Famille",
       "texte": "{minutes} min"
@@ -3487,9 +3497,29 @@
       "texte": "Étapes montrées"
     },
     {
+      "cle": "libelle.famille.programme.passe",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Déjà passé"
+    },
+    {
+      "cle": "libelle.famille.programme.pendant",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Pendant le projet"
+    },
+    {
+      "cle": "libelle.famille.programme.preparatifs",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Les préparatifs"
+    },
+    {
       "cle": "libelle.famille.programme.sans-date",
       "famille": "Textes des écrans : Budget Famille",
       "texte": "Sans date"
+    },
+    {
+      "cle": "libelle.famille.programme.titre",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Programme jour par jour"
     },
     {
       "cle": "libelle.famille.programme.vide",
@@ -3587,6 +3617,11 @@
       "texte": "jour {jour} sur {total}"
     },
     {
+      "cle": "libelle.famille.projet.jours",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Jours"
+    },
+    {
       "cle": "libelle.famille.projet.jours-a-venir",
       "famille": "Textes des écrans : Budget Famille",
       "texte": "le projet n’a pas encore commencé"
@@ -3619,22 +3654,27 @@
     {
       "cle": "libelle.famille.projet.onglet-finances",
       "famille": "Textes des écrans : Budget Famille",
-      "texte": "Vue d’ensemble et finances"
+      "texte": "Finances"
     },
     {
       "cle": "libelle.famille.projet.onglet-programme",
       "famille": "Textes des écrans : Budget Famille",
-      "texte": "Programme jour par jour"
+      "texte": "Programme"
     },
     {
       "cle": "libelle.famille.projet.onglet-votes",
       "famille": "Textes des écrans : Budget Famille",
-      "texte": "Idées, avis et votes"
+      "texte": "Votes"
     },
     {
       "cle": "libelle.famille.projet.onglets",
       "famille": "Textes des écrans : Budget Famille",
       "texte": "Parties du projet"
+    },
+    {
+      "cle": "libelle.famille.projet.regle-sur",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "{regle|montant} réglés sur {enveloppe|montant}"
     },
     {
       "cle": "libelle.famille.projet.reserve",
@@ -4217,6 +4257,11 @@
       "texte": "À réserver"
     },
     {
+      "cle": "libelle.famille.tache.confier",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Qui s’en charge : {titre}"
+    },
+    {
       "cle": "libelle.famille.tache.cout-engage",
       "famille": "Textes des écrans : Budget Famille",
       "texte": "{montant|montant} engagés"
@@ -4235,6 +4280,11 @@
       "cle": "libelle.famille.tache.modifier",
       "famille": "Textes des écrans : Budget Famille",
       "texte": "Modifier {titre}"
+    },
+    {
+      "cle": "libelle.famille.tache.qui",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Qui s’en charge ?"
     },
     {
       "cle": "libelle.famille.tache.rapide-dans",
@@ -4292,21 +4342,6 @@
       "texte": "Personne n’a de tâche dans ce filtre pour l’instant."
     },
     {
-      "cle": "libelle.famille.taches.axe-echeance",
-      "famille": "Textes des écrans : Budget Famille",
-      "texte": "Par échéance"
-    },
-    {
-      "cle": "libelle.famille.taches.axe-lot",
-      "famille": "Textes des écrans : Budget Famille",
-      "texte": "Par lot"
-    },
-    {
-      "cle": "libelle.famille.taches.axe-personne",
-      "famille": "Textes des écrans : Budget Famille",
-      "texte": "Par personne"
-    },
-    {
       "cle": "libelle.famille.taches.cacher-faites",
       "famille": "Textes des écrans : Budget Famille",
       "texte": "Cacher les terminées"
@@ -4350,11 +4385,6 @@
       "cle": "libelle.famille.taches.qui-s-en-charge",
       "famille": "Textes des écrans : Budget Famille",
       "texte": "Qui s’en charge ? Choisis une personne pour chacune."
-    },
-    {
-      "cle": "libelle.famille.taches.ranger",
-      "famille": "Textes des écrans : Budget Famille",
-      "texte": "Ranger les tâches"
     },
     {
       "cle": "libelle.famille.taches.reste",

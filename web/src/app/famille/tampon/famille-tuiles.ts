@@ -49,12 +49,12 @@ export const partsDuLot = (l: ChiffresLot): PartDeRepartition[] => [
   { cle: 'libre', libelle: t('libelle.famille.effet.lot-reste'), montantCents: l.libreCents, ton: 'libre' },
 ];
 
-/** D'où vient l'argent d'un projet : ce que chaque source apporte, ce qu'elle a déjà payé et ce qui lui reste. La cagnotte se remplit à mesure : elle dit plutôt ce que chacun a versé. */
-export interface SourceDuProjet { cle: string; enveloppeCents: number; regleCents: number; resteCents: number | null; note?: string }
+/** D'où vient l'argent d'un projet : ce que chaque source apporte, ce qu'elle a déjà payé et ce qui lui reste. La cagnotte se remplit à mesure : elle dit aussi ce qui y est versé. */
+export interface SourceDuProjet { cle: string; enveloppeCents: number; regleCents: number; resteCents: number; note?: string }
 export const sourcesDuProjet = ({ enveloppeCycleCents, enveloppePatrimoineCents, enveloppeCagnotteCents, chiffres: c }: Projet): SourceDuProjet[] => [
   { cle: 'cycle', enveloppeCents: enveloppeCycleCents, regleCents: c.regleCycleCents, resteCents: c.resteCycleCents, note: c.accordeCents ? t('libelle.famille.finances.plus-accorde', { montant: c.accordeCents }) : undefined },
   { cle: 'patrimoine', enveloppeCents: enveloppePatrimoineCents, regleCents: c.reglePatrimoineCents, resteCents: c.restePatrimoineCents },
-  { cle: 'cagnotte', enveloppeCents: enveloppeCagnotteCents, regleCents: c.regleCagnotteCents, resteCents: null, note: t('libelle.famille.projet.cagnotte', { verse: c.cagnotteVerseeCents, solde: c.cagnotteSoldeCents }) },
+  { cle: 'cagnotte', enveloppeCents: enveloppeCagnotteCents, regleCents: c.regleCagnotteCents, resteCents: c.resteCagnotteCents, note: t('libelle.famille.projet.cagnotte', { verse: c.cagnotteVerseeCents, solde: c.cagnotteSoldeCents }) },
 ].filter((s) => s.enveloppeCents || s.regleCents || s.cle === 'cycle');
 
 /** Une part de l'argent d'un projet, avec ce qu'elle veut dire. */

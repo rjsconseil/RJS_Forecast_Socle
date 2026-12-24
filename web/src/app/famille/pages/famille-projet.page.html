@@ -39,7 +39,7 @@
         }
         @case ('programme') { <famille-projet-programme [vue]="d" /> }
         @case ('finances') { <famille-projet-finances [vue]="d" (depense)="depenser(d, $event)" /> }
-        @default { <famille-taches [taches]="d.jalons" [groupes]="d.groupes" [axes]="axes" [titres]="titres" [projets]="[d.projet]" [personnes]="d.projet.participantIds" [lots]="lotsDe" [rangementParLot]="d.lots" [ajouter]="peut" [actif]="d.actif" /> }
+        @default { <famille-taches [taches]="d.jalons" [groupes]="d.groupes" [axes]="axes" [titres]="titres" [projets]="[d.projet]" [personnes]="d.projet.participantIds" [projetDe]="projetDe" [rangementParLot]="d.lots" [ajouter]="peut" [actif]="d.actif" /> }
       }
     </div>
   }

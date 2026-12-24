@@ -218,6 +218,7 @@ export const CHAMPS_PRODUIT = Object.freeze({
   reglePatrimoineCents: n('Réglé par le patrimoine'),
   resteApresCents: n('Reste après l’option'),
   restePatrimoineCents: n('Reste à prendre sur le patrimoine'),
+  resteCagnotteCents: n('Reste à prendre sur la cagnotte'),
   revenusCents: n('Revenus'),
   revenusAttendusCents: n('Revenus attendus'),
   revenusRecusCents: n('Revenus reçus'),

@@ -233,6 +233,10 @@ export class GestesProjets {
     if (statut === 'fait') placer(statut, j.revision, 'libelle.famille.message.tache-faite', (r) => placer(j.statut, Number(r['revision'])));
     else placer(statut, j.revision);
   }
+  /** Confier une tâche que personne ne prend ; « Annuler » la rend libre. */
+  confier(j: { id: string; revision: number }, responsableId: string | null): void {
+    void this.gestes.faire('CHUB.FAMILLE.JALONS.MODIFIER', { id: j.id, responsableId }, j.revision, responsableId ? 'libelle.famille.message.tache-confiee' : undefined, responsableId ? (r) => this.confier({ id: j.id, revision: Number(r['revision']) }, null) : undefined);
+  }
 
   // ---------- dépassements ----------
 

@@ -41,7 +41,7 @@ export interface Deplacement<T> { objet: T; statut: string }
                 </article>
               } @empty { <p class="board-empty">{{ 'libelle.famille.statuts.vide' | texte }}</p> }
             }
-            @if (pied(); as bloc) { <ng-container [ngTemplateOutlet]="bloc" [ngTemplateOutletContext]="{ $implicit: c.statut }" /> }
+            @if (!cachee && pied(); as bloc) { <ng-container [ngTemplateOutlet]="bloc" [ngTemplateOutletContext]="{ $implicit: c.statut }" /> }
           </div>
         </div>
       }

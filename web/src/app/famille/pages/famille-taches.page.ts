@@ -9,7 +9,9 @@ import { FamillePriorite } from '../composants/famille-priorite';
 import { FamilleTaches } from '../composants/famille-taches';
 import { FamilleVide } from '../composants/famille-vide';
 import { familleUrl } from '../famille-parcours';
-import { FamilleFoyer, GestesDecisions, GestesProjets, prioritesDesTaches, relaisTaches, type AxeDeTaches, type TacheVue } from '../tampon';
+import { FamilleFoyer, GestesDecisions, GestesProjets, prioritesDesTaches, relaisTaches, type AxeDeTaches, type ProjetDeLaTache, type TacheVue } from '../tampon';
+
+const SANS_PROJET: ProjetDeLaTache = { lots: [], participantIds: [] };
 
 /** Les tâches de tous les projets : ce qui est à faire, pour quand et par qui. On les range comme on veut, on les coche d'un geste. */
 @Component({
@@ -41,7 +43,7 @@ import { FamilleFoyer, GestesDecisions, GestesProjets, prioritesDesTaches, relai
           </ng-template>
         }
         @if (d.projets.length) {
-          <famille-taches [taches]="d.taches" [groupes]="d.groupes" [axes]="axes" [titres]="titres" [projets]="projetsMontres()" [projet]="t.projet()" [personnes]="personnes()" [lots]="lotsDe" [ajouter]="ajoutables().length > 0" [reduite]="t.reduite()" />
+          <famille-taches [taches]="d.taches" [groupes]="d.groupes" [axes]="axes" [titres]="titres" [projets]="projetsMontres()" [projet]="t.projet()" [personnes]="personnes()" [projetDe]="projetDe" [ajouter]="ajoutables().length > 0" [reduite]="t.reduite()" />
         } @else {
           <famille-vide icone="projets" titre="libelle.famille.vide.aucun-projet-ouvert" texte="libelle.famille.taches.sans-projet"><a class="btn btn-primary" [routerLink]="projets">{{ 'libelle.famille.action.voir-tous-les-projets' | texte }}</a></famille-vide>
         }
@@ -70,7 +72,7 @@ export class FamilleTachesPage {
   protected readonly priorites = computed(() => prioritesDesTaches(this.t.vue()?.taches ?? [], this.foyer.moi()?.id, this.foyer.droits().gerer).slice(0, 3));
   /** Ce qui m'attend, moi : le bouton du titre le montre. Les tâches des autres restent dans la priorité. */
   protected readonly urgente = computed(() => this.priorites().find((a) => ['retard', 'aujourdhui'].includes(a.cle)) ?? null);
-  protected readonly lotsDe = (tache: TacheVue) => this.t.vue()?.projets.find((p) => p.id === tache.projetId)?.lots ?? [];
+  protected readonly projetDe = (tache: TacheVue): ProjetDeLaTache => this.t.vue()?.projets.find((p) => p.id === tache.projetId) ?? SANS_PROJET;
   protected ajouter(): void { void this.gestes.ajouterTache(this.t.projet() || undefined); }
   protected filtrer(cle: string, valeur: string): void { void this.ctx.setQuery({ [cle]: valeur || null }); }
   protected effacer(): void { void this.ctx.setQuery({ projet: null, texte: null }); }

@@ -3,24 +3,25 @@
   <div actions>
     @if (axe !== 'statut' && blocs().length > 1) { <famille-replis [replis]="replis" [cles]="cles()" /> }
     @if (taches().length) {
-      <div class="astra-due-filters" role="group" [attr.aria-label]="'libelle.famille.taches.ranger' | texte">
+      <span class="fam-note" aria-hidden="true">{{ 'libelle.astra.contenus.ranger-par' | texte }}</span>
+      <div class="astra-due-filters" role="group" [attr.aria-label]="'libelle.astra.contenus.ranger-par' | texte">
         @for (a of axes(); track a) { <button type="button" [attr.aria-pressed]="axe === a" (click)="ranger(a)">{{ noms[a] | texte }}</button> }
       </div>
     }
   </div>
   @if (taches().length) {
-    <famille-compteurs [compteurs]="compteurs()" [choisi]="r.echeance()" [label]="'libelle.famille.taches.par-echeance' | texte" (choisir)="r.choisir({ echeance: $event, tache: null })" />
+    <famille-compteurs [compact]="true" [compteurs]="compteurs()" [choisi]="r.echeance()" [label]="'libelle.famille.taches.par-echeance' | texte" (choisir)="r.choisir({ echeance: $event, tache: null })" />
     @if (personnes().length > 1) { <famille-voir-pour [choisi]="r.membre()" [parmi]="personnes()" (choisir)="r.choisir({ membre: $event, tache: null })" /> }
     @if (!r.montrees().length) {
       <famille-vide icone="recherche" titre="libelle.famille.taches.aucune" texte="libelle.famille.taches.aucune-aide"><button type="button" class="btn btn-secondary" (click)="r.effacer()">{{ 'libelle.commun.effacer-les-filtres' | texte }}</button></famille-vide>
     } @else if (axe === 'statut') {
       <famille-statuts titre="libelle.navigation.ecrans.taches-par-statut" liste="familleStatutJalon" [colonnes]="colonnes()" [possibles]="possibles()" [repliees]="['fait']" [vise]="r.vise()" (deplace)="gestes.avancerJalon($event.objet, $event.statut)">
-        <ng-template let-x><famille-tache-carte [tache]="x" [lots]="lots()(x)" [actif]="actif()" /></ng-template>
+        <ng-template let-x><famille-tache-carte [tache]="x" [projet]="projetDe()(x)" [actif]="actif()" /></ng-template>
         @if (ajouter()) { <ng-template #pied let-statut><famille-tache-rapide [projets]="projets()" [choisi]="projet()" [groupe]="statut | familleCode: 'familleStatutJalon'" [valeurs]="statut === 'a_faire' ? {} : { statut }" /></ng-template> }
       </famille-statuts>
     } @else {
       @for (g of blocs(); track g.cle) {
-        <famille-taches-groupe [groupe]="g" [nom]="nomDe(g.cle)" [axe]="axe" [ton]="ton(g)" [ouvert]="replis.estOuvert(g.cle)" [vise]="r.vise()" [lots]="lots()" [actif]="actif()" (basculer)="replis.basculer(g.cle)">
+        <famille-taches-groupe [groupe]="g" [nom]="nomDe(g.cle)" [axe]="axe" [ton]="ton(g)" [ouvert]="replis.estOuvert(g.cle)" [vise]="r.vise()" [projetDe]="projetDe()" [actif]="actif()" (basculer)="replis.basculer(g.cle)">
           @if (axe === 'personne' && g.cle !== 'personne') { <famille-visage signe [membre]="g.cle" /> }
           @if (axe === 'projet') { <famille-embleme signe [gabarit]="gabaritDe(g.cle)" taille="petit" /> }
           @if (axe === 'projet') { <a mention class="fam-lien" [routerLink]="lien(g.cle)">{{ 'libelle.projets.liste.ouvrir-le-projet' | texte }}</a> }

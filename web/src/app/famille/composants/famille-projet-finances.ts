@@ -6,6 +6,7 @@ import { familleUrl } from '../famille-parcours';
 import { FamilleCodePipe, FamilleFoyer, GestesProjets, sourcesDuProjet, type ProjetVue } from '../tampon';
 import { FamilleMouvements } from './famille-mouvements';
 import { FamilleProjetDepassements } from './famille-projet-depassements';
+import { FamilleProjetArgent } from './famille-projet-argent';
 import { FamilleProjetLots } from './famille-projet-lots';
 import { FamilleSection } from './famille-section';
 import { FamilleVide } from './famille-vide';
@@ -15,7 +16,7 @@ import { FamilleVisage } from './famille-visage';
 @Component({
   selector: 'famille-projet-finances',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, TextePipe, CentsPipe, FamilleCodePipe, FamilleMouvements, FamilleProjetDepassements, FamilleProjetLots, FamilleSection, FamilleVide, FamilleVisage],
+  imports: [RouterLink, TextePipe, CentsPipe, FamilleCodePipe, FamilleMouvements, FamilleProjetArgent, FamilleProjetDepassements, FamilleProjetLots, FamilleSection, FamilleVide, FamilleVisage],
   templateUrl: './famille-projet-finances.html',
 })
 export class FamilleProjetFinances {

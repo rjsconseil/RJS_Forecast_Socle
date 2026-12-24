@@ -4,12 +4,14 @@ import { computed, inject, type Signal } from '@angular/core';
 import { texteDuSite } from '../../core/textes';
 import { BpmPageContext } from '../../platform/page-context';
 import { familleUrl } from '../famille-parcours';
-import type { Groupe, Jalon } from './famille-modeles';
+import type { Groupe, Jalon, Nomme } from './famille-modeles';
 import type { ActionVue } from './projets-actions';
 import { groupeDe } from './relais-projets';
 
 /** Une tâche ; `projetId` et `projet` seulement quand la page en mélange plusieurs. */
 export type TacheVue = Jalon & { projetId?: string; projet?: string };
+/** Ce qu'il faut du projet d'une tâche pour la modifier : ses lots et son équipe. */
+export interface ProjetDeLaTache { lots: readonly Nomme[]; participantIds: readonly string[] }
 export type AxeDeTaches = 'statut' | 'echeance' | 'personne' | 'lot' | 'projet';
 /** Les échéances calculées par la base, de la plus pressante à la plus lointaine. */
 export const ECHEANCES = ['retard', 'aujourdhui', 'semaine', 'plus_tard', 'sans_date'] as const;
@@ -50,7 +52,7 @@ const t = texteDuSite;
 export function prioritesDesTaches(taches: readonly TacheVue[], moi: string | undefined, gerer: boolean): ActionVue[] {
   const lien = familleUrl('taches');
   const retards = taches.filter((x) => x.echeance === 'retard'), [miens, autres] = [retards.filter((x) => x.responsableId === moi), retards.filter((x) => x.responsableId !== moi)];
-  const jour = taches.filter((x) => x.echeance === 'aujourdhui' && x.responsableId === moi), orphelines = taches.filter((x) => !estFaite(x) && !x.responsableId);
+  const jour = taches.filter((x) => x.echeance === 'aujourdhui' && x.responsableId === moi), orphelines = taches.filter((x) => !estFaite(x) && !x.responsableId && x.type === 'tache');
   const une = (x: TacheVue, cle: string, verbe: string, ton: ActionVue['ton'], detail: string): ActionVue => ({ cle, verbe, objet: x.titre, titre: `${verbe} · ${x.titre}`, ton, detail: t('libelle.famille.priorite.du-projet', { projet: x.projet ?? '', detail }), lien, requete: { tache: x.id } });
   const plusieurs = (cle: string, titre: string, ton: ActionVue['ton'], detail: string, requete: ActionVue['requete']): ActionVue => ({ cle, verbe: titre, titre, ton, detail, lien, requete });
   const ancienne = (liste: readonly TacheVue[]) => t('libelle.famille.action.retard-detail', { tache: liste[0].titre, date: liste[0].jour ?? '' });

@@ -4,7 +4,7 @@ import { TextePipe } from '../../core/textes';
 import { familleProjetUrl } from '../famille-parcours';
 import {
   ECHEANCES, FamilleCodePipe, FamilleFoyer, GestesProjets, colonnesDeTaches, grouperTaches, jourLocal, rangementDesTaches, statutsDeTache, texteDuCode,
-  type AxeDeTaches, type ChiffresLot, type Groupe, type GroupeDeTaches, type Lot, type Nomme, type Saisie, type TacheVue,
+  type AxeDeTaches, type ChiffresLot, type Groupe, type GroupeDeTaches, type Lot, type ProjetDeLaTache, type Saisie, type TacheVue,
 } from '../tampon';
 import { FamilleCompteurs } from './famille-compteurs';
 import { FamilleReplis, Replis } from './famille-replis';
@@ -40,7 +40,8 @@ export class FamilleTaches {
   readonly projets = input.required<readonly ProjetDeTaches[]>();
   readonly projet = input('');
   readonly personnes = input.required<readonly string[]>();
-  readonly lots = input.required<(t: TacheVue) => readonly Nomme[]>();
+  /** Le projet d'une tâche, toujours le même objet d'un affichage à l'autre. */
+  readonly projetDe = input.required<(t: TacheVue) => ProjetDeLaTache>();
   /** Les lots d'un seul projet, avec leurs chiffres pour qui voit le budget. */
   readonly rangementParLot = input<readonly Lot[]>([]);
   readonly ajouter = input(false);
@@ -54,7 +55,7 @@ export class FamilleTaches {
   protected readonly replis = new Replis();
   protected readonly lien = familleProjetUrl;
   protected readonly noms: Record<AxeDeTaches, string> = {
-    statut: 'libelle.famille.vue.colonnes', echeance: 'libelle.famille.taches.axe-echeance', personne: 'libelle.famille.taches.axe-personne', lot: 'libelle.famille.taches.axe-lot', projet: 'libelle.budget.mouvements.par-projet',
+    statut: 'libelle.commun.statut', echeance: 'libelle.famille.resume.echeance', personne: 'libelle.famille.vide.personne', lot: 'libelle.famille.champ.lot', projet: 'libelle.commun.projet',
   };
   /** Rangées par échéance, les tâches terminées arrivent repliées. */
   constructor() { this.replis.basculer('faite'); }
@@ -84,7 +85,7 @@ export class FamilleTaches {
     }
   }
   protected gabaritDe(projetId: string): string | undefined { return this.projets().find((p) => p.id === projetId)?.gabarit; }
-  protected ton(g: GroupeDeTaches): 'danger' | 'attente' | null { return g.ouvertes.length ? (this.r.axe() === 'echeance' ? TONS[g.cle] : g.cle === 'personne' ? 'attente' : null) ?? null : null; }
+  protected ton(g: GroupeDeTaches): 'danger' | 'attente' | null { return g.ouvertes.length ? (this.r.axe() === 'echeance' ? TONS[g.cle] : g.cle === 'personne' && g.ouvertes.some((t) => t.type === 'tache') ? 'attente' : null) ?? null : null; }
   /** Ce qu'une tâche notée dans ce groupe reçoit d'avance ; `null` quand le groupe ne peut pas en décider. */
   protected naissance(cle: string): Saisie | null {
     switch (this.r.axe()) {

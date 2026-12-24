@@ -40,6 +40,7 @@ const CLES = {
     retard: 'libelle.site.calendar.en-retard', aujourdhui: 'libelle.commun.aujourdhui', semaine: 'libelle.quotidien.indicateurs.cette-semaine', plus_tard: 'libelle.famille.echeance.plus-tard',
     sans_date: 'libelle.famille.programme.sans-date', faite: 'libelle.projets.fiche.terminees',
   },
+  periode: { passe: 'libelle.famille.programme.passe', avant: 'libelle.famille.programme.preparatifs', a_venir: 'libelle.famille.phase.futur', pendant: 'libelle.famille.programme.pendant', apres: 'libelle.famille.programme.apres', sans_date: 'libelle.famille.programme.sans-date' },
   groupement: { personne: 'libelle.famille.tache.sans-responsable', aucun: 'libelle.famille.vide.hors-lot' },
 } as const;
 export type FamilleDeCodes = keyof typeof CLES;
