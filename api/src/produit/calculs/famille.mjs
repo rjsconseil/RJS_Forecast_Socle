@@ -47,6 +47,11 @@ formule('epargneLibre', 'Épargne libre', ['libreCents'], 'Épargne non placée 
 
 formule('effortDuCycle', 'À mettre de côté par cycle', ['viseeCents'], 'Ce qu’il faut mettre de côté à chaque cycle pour tenir la date d’un objectif.',
   { reste: e('Reste à mettre', 3000), cycles: e('Cycles jusqu’à la date', 12, 'cycles') }, 'arrondiSup(max(0, reste) / max(1, cycles))');
+formule('cyclesAvantLaDate', 'Cycles jusqu’à la date', ['cyclesAvantLaDate'], 'Nombre de mois entre aujourd’hui et la date voulue.',
+  { anneeVisee: e('Année voulue', 2027, 'années'), moisVise: e('Mois voulu', 6, 'mois'), annee: e('Année en cours', 2026, 'années'), mois: e('Mois en cours', 11, 'mois') },
+  'max(1, (anneeVisee - annee) * 12 + moisVise - mois)', { unite: 'nombre' });
+formule('effortTotal', 'Effort de tous les objectifs', ['effortTotalCents'], 'Ce que tous les objectifs demandent par cycle, une fois celui-ci compté.',
+  { total: e('Effort de tous les objectifs', 550), present: e('Effort actuel de cet objectif', 200), voulu: e('Effort voulu', 250) }, 'max(0, total - present) + voulu');
 formule('rythmeTenu', 'Rythme tenu', ['rythmeCents'], 'Moyenne mise de côté par cycle pour un objectif, sur trois cycles au plus, après celui du premier versement.',
   { place: e('Mis de côté pendant ces cycles', 750), cycles: e('Cycles comptés', 3, 'cycles') }, 'si(cycles > 0, max(0, place) / max(1, cycles), inconnu())');
 formule('tenueDuRythme', 'Part du rythme voulu', ['tenue'], 'Rythme tenu rapporté à celui qu’il faut pour tenir la date.',

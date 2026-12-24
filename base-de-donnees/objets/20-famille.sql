@@ -423,9 +423,10 @@ CALL "M_PROC_declarer_procedure"('FB', 'essais', 62, '20-famille.sql', p_lecture
 
 -- Épargne visée dans chaque cycle encore ouvert : une ligne par objectif daté (`cycle|objectif`) et une ligne d'ensemble (`cycle`). Le
 -- visé est ce qu'il fallait mettre de côté pendant ce cycle pour tenir la date, d'après ce qui était placé à son ouverture ; un
--- objectif sans date ne vise rien. La clôture fige ces lignes dans sa photo : un cycle clos se juge sur elles, jamais sur un recalcul.
+-- objectif sans date ne vise rien. Ce qui manque est ce qu'il reste à placer avant la fin du cycle. La clôture fige ces lignes dans
+-- sa photo : un cycle clos se juge sur elles, jamais sur un recalcul.
 CALL "M_PROC_declarer_traitement"('FUNC_FB_efforts', 'profil text, jour date',
-  $r$TABLE (id text, cycle text, "objectifId" text, "viseeCents" bigint, "placeCents" bigint, tenu boolean)$r$,
+  $r$TABLE (id text, cycle text, "objectifId" text, "viseeCents" bigint, "placeCents" bigint, "manqueCents" bigint, tenu boolean)$r$,
   $q$
   WITH cycles AS (
     SELECT r.rang, "M_FUNC_periode_debut"(r.rang, k.ancrage) AS debut, "M_FUNC_periode_fin"(r.rang, k.ancrage) AS fin
@@ -442,10 +443,11 @@ CALL "M_PROC_declarer_traitement"('FUNC_FB_efforts', 'profil text, jour date',
                                (@somme_filtre(partage.place ; e.date >= y.debut | montant => e."amountCents"))::bigint AS place
                         FROM "PT_capitalizations" e
                         WHERE (e.user_id, e."goalId") = (profil, o.id) AND e.shared AND e.date <= least($2, y.fin)) v
-  )
-  SELECT concat_ws('|', "M_FUNC_periode_cle"(l.rang), l.objectif), "M_FUNC_periode_cle"(l.rang), l.objectif, sum(l.visee)::bigint, sum(l.place)::bigint, sum(l.place) >= sum(l.visee)
-  FROM lignes l
-  GROUP BY GROUPING SETS ((l.rang, l.objectif), (l.rang))
+  ),
+  manques AS (SELECT l.rang, l.objectif, l.visee, l.place, (@formule(famille.manqueParCycle | effort => l.visee, rythme => l.place))::bigint AS manque FROM lignes l)
+  SELECT concat_ws('|', "M_FUNC_periode_cle"(m.rang), m.objectif), "M_FUNC_periode_cle"(m.rang), m.objectif, sum(m.visee)::bigint, sum(m.place)::bigint, sum(m.manque)::bigint, sum(m.manque) = 0
+  FROM manques m
+  GROUP BY GROUPING SETS ((m.rang, m.objectif), (m.rang))
   $q$, '20-famille.sql');
 
 CALL "M_PROC_declarer_procedure"('FB', 'efforts', 63, '20-famille.sql', p_lecture => 'familleEfforts', p_enregistrer => false);
@@ -584,13 +586,12 @@ CALL "M_PROC_declarer_procedure"('FB', 'repartition', 66, '20-famille.sql', p_le
 
 -- L'épargne de chaque année civile, d'après le début des cycles : ce qui a été mis de côté, ce que les projets y ont pris, et l'épargne à
 -- la fin du dernier cycle lu. Le reste du bilan d'une année (reçu, dépensé, résultat) vient du middleware Budget.
-CALL "M_PROC_declarer_traitement"('FUNC_FB_annees', 'profil text, jour date',
-  $r$TABLE (id text, "epargneCents" bigint, "epargneProjetsCents" bigint, "stockCents" bigint)$r$,
-  $q$
+CREATE OR REPLACE FUNCTION "FUNC_FB_annees"(profil text, jour date)
+RETURNS TABLE (id text, "epargneCents" bigint, "epargneProjetsCents" bigint, "stockCents" bigint)
+LANGUAGE sql STABLE AS $$
   SELECT left(e.id, 4), sum(e."epargneCents")::bigint, sum(e."projetsCents")::bigint, (array_agg(e."stockCents" ORDER BY e.id DESC))[1]
   FROM "FUNC_PT_partage_epargne"(profil, jour) e
-  GROUP BY left(e.id, 4)
-  $q$, '20-famille.sql');
+  GROUP BY left(e.id, 4) $$;
 
 CALL "M_PROC_declarer_procedure"('FB', 'annees', 67, '20-famille.sql', p_lecture => 'familleAnnees', p_enregistrer => false);
 
