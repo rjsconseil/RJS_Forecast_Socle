@@ -1,5 +1,6 @@
 // Budget partagé : lignes calculées par la base (lectures nommées) et objets rendus dans le vocabulaire du contrat.
 import { fail } from '../../../moteur/m_erreurs.mjs';
+import { masquer } from '../../../moteur/m_validation.mjs';
 import { closuresOf, cycleLinkOf } from '../cycles.mjs';
 import { capsMapOf } from '../plafonds.mjs';
 import { CADRE, CLOTURE, FOYER, MOUVEMENT, PART, PARTICIPANT, PIECE, POSTE, SERIE } from './vocabulaire.mjs';
@@ -52,6 +53,9 @@ export function createAccesPartage(socle) {
   const cycleDuJour = (etat, jour) => cycles(etat).find((c) => c.debut <= jour && jour <= c.fin) ?? null;
   const cycleCourant = (etat) => cycles(etat).find((c) => c.phase === 'courant') ?? null;
 
+  /** Un cycle pour qui ne voit pas le budget complet : ses dates, son avancement et le solde prévu, sans ses autres montants. */
+  const cycleEnSynthese = (cycle) => masquer(cycle, ['id', 'cle', 'debut', 'fin', 'phase', 'clos', 'joursTotal', 'joursEcoules', 'joursRestants', 'soldeProjeteCents']);
+
   /** Le cycle d'une écriture : il existe et n'est pas clos. */
   function cycleOuvert(etat, jour, champ) {
     const cycle = cycleDuJour(etat, jour);
@@ -61,6 +65,6 @@ export function createAccesPartage(socle) {
   }
 
   return {
-    lignes, ligne, budgetDe, cadreDe, foyerDe, exiger, posteDesigne, participants, participant, lirePoste, postes, poste, posteExige, parts, series, mouvements, mouvement, pieces, clotures, cycles, cycleDuJour, cycleCourant, cycleOuvert,
+    lignes, ligne, budgetDe, cadreDe, foyerDe, exiger, posteDesigne, participants, participant, lirePoste, postes, poste, posteExige, parts, series, mouvements, mouvement, pieces, clotures, cycles, cycleDuJour, cycleCourant, cycleEnSynthese, cycleOuvert,
   };
 }

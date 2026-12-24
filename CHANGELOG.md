@@ -3,6 +3,14 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est
 [la Bible du socle](docs/socle/README.md).
 
+## Socle — Budget Famille : les montants cachés le sont dès le serveur — 24 décembre 2026
+
+- Un enfant ou un observateur sans le budget complet ne reçoit plus aucun montant du projet : enveloppe, lots, dépassements, reste après un vote. L'écran les cachait, mais ils étaient dans la réponse.
+- Il ne voit plus que ses propres mouvements, dans la liste, le calendrier et l'accueil. Participer à un projet n'ouvre plus les dépenses des autres.
+- Quand il ajoute une dépense, l'aperçu ne lui montre que le solde prévu du mois.
+- Il garde le solde prévu du mois, ses comptes, l'avancement des projets et le prix des propositions, pour voter.
+- Rien ne change pour les parents ni pour un membre qui a le budget complet ([relevés](docs/releves/socle-famille-montants-caches-2026-12-24.md)). Pas de mise à jour de la base.
+
 ## Socle — Les projets de Budget Famille passent par le Financement commun — 24 décembre 2026
 
 - L'enveloppe d'un projet de famille, ses sources et ses dépassements sont tenus par le module Financement, comme pour BPM. La table des dépassements propre à Budget Famille disparaît ; les données sont reprises.

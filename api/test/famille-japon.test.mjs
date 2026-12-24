@@ -41,7 +41,8 @@ test('cas témoin · Voyage au Japon en famille, de bout en bout par le CHUB', a
   const { projetId } = await creer(Alice, 'PROJETS.CREER', { titre: 'Voyage au Japon en famille', gabarit: 'voyage', debut: '2027-04-05', fin: '2027-04-19', enveloppeCycle: 2000, enveloppePatrimoine: 4000 });
   const { lotId } = await creer(Alice, 'LOTS.CREER', { id: projetId, nom: 'Hébergement Kyoto', categorie: 'Hébergements', montant: 1200 });
   await creer(Bruno, 'LOTS.CREER', { id: projetId, nom: 'Vols', categorie: 'Vols', montant: 3200 });
-  assert.equal((await lire(Chloé, 'PROJETS.LIRE', { id: projetId })).projet.chiffres.disponibleCents, 160000);
+  const disponible = async (qui) => (await lire(qui, 'PROJETS.LIRE', { id: projetId })).projet.chiffres.disponibleCents;
+  assert.deepEqual([await disponible(Alice), await disponible(Bruno), await disponible(Chloé)], [160000, 160000, null], 'un enfant sans budget complet ne reçoit pas le montant');
 
   // ---------- idées, avis et votes ----------
   const hotels = (await creer(Bruno, 'SUJETS.CREER', { id: projetId, titre: 'Quel hôtel à Kyoto ?', mode: 'unique', lotId, dateLimite: '2026-11-20', quorum: 3 })).sujetId;
@@ -71,7 +72,8 @@ test('cas témoin · Voyage au Japon en famille, de bout en bout par le CHUB', a
   assert.deepEqual([vote.votants, vote.ontVote, vote.quorumAtteint, vote.gagnantId], [4, 4, true, ryokan]);
   assert.deepEqual(vote.options.map((o) => [o.titre, o.voix, o.rang]), [['Ryokan de Gion', 3, 1], ['Hôtel de la gare', 1, 2], ['Auberge familiale', 0, 3]]);
   assert.equal(vote.options[0].parPersonneCents, 36250);
-  assert.equal(vote.options[0].depassementLotCents, 25000);
+  assert.equal(vote.options[0].depassementLotCents, null, 'un observateur ne lit pas ce que l’option coûte au lot');
+  assert.equal((await lireSujet(Alice, hotels)).options[0].depassementLotCents, 25000);
 
   // ---------- l'arbitrage : l'hôtel gagnant devient un lot de 1 450 € et une étape datée ----------
   const refusEnfant = await refus(Chloé, 'SUJETS.CLORE', { id: hotels }, { requestKey: key('clore'), expectedRevision: vote.revision });

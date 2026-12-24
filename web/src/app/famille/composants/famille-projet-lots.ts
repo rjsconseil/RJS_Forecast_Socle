@@ -29,8 +29,8 @@ import { FamilleVide } from './famille-vide';
                 <td [class.is-nul]="!x.engageCents" [attr.data-label]="'libelle.calendrier.taches.engage' | texte">{{ x.engageCents | cents }}</td>
                 <td [class.is-nul]="!x.regleCents" [attr.data-label]="'libelle.patrimoine.situation.regle' | texte">{{ x.regleCents | cents }}</td>
                 @if (x.clos) { <td [attr.data-label]="'libelle.bpm.act-simulation.ecart' | texte">{{ 'libelle.projets.reglements.etat-clos' | texte }}</td> }
-                @else if (x.depassementCents > 0) { <td data-ton="danger" [attr.data-label]="'libelle.bpm.act-simulation.ecart' | texte">{{ 'libelle.famille.lot.depasse' | texte: { montant: x.depassementCents } }}</td> }
-                @else { <td [attr.data-label]="'libelle.bpm.act-simulation.ecart' | texte">{{ 'libelle.famille.lot.reste' | texte: { montant: x.libreCents } }}</td> }
+                @else if ((x.depassementCents ?? 0) > 0) { <td data-ton="danger" [attr.data-label]="'libelle.bpm.act-simulation.ecart' | texte">{{ 'libelle.famille.lot.depasse' | texte: { montant: x.depassementCents ?? 0 } }}</td> }
+                @else { <td [attr.data-label]="'libelle.bpm.act-simulation.ecart' | texte">{{ 'libelle.famille.lot.reste' | texte: { montant: x.libreCents ?? 0 } }}</td> }
                 <td>@if (peut) { <button type="button" class="fam-lien" (click)="depense.emit(l.id)">{{ 'libelle.famille.action.depenser' | texte }}</button><button type="button" class="fam-lien" (click)="gestes.modifierLot(l)">{{ 'libelle.commun.modifier' | texte }}</button> }</td>
               </tr>
             }
@@ -39,7 +39,7 @@ import { FamilleVide } from './famille-vide';
             @if (c.horsLotCents) { <tr><th scope="row">{{ 'libelle.famille.vide.hors-lot' | texte }}<small>{{ 'libelle.famille.lot.hors-lot-aide' | texte }}</small></th><td [attr.data-label]="'libelle.commun.prevu-2' | texte">{{ c.horsLotCents | cents }}</td><td></td><td></td><td></td><td></td></tr> }
             <tr><th scope="row">{{ 'libelle.famille.lot.tout-le-projet' | texte }}<small>{{ 'libelle.famille.projet.enveloppe' | texte }} {{ c.enveloppeCents | cents }}</small></th>
               <td [attr.data-label]="'libelle.commun.prevu-2' | texte">{{ c.repartiCents | cents }}</td><td [attr.data-label]="'libelle.calendrier.taches.engage' | texte">{{ c.engageCents | cents }}</td><td [attr.data-label]="'libelle.patrimoine.situation.regle' | texte">{{ c.regleCents | cents }}</td>
-              <td [attr.data-label]="'libelle.bpm.act-simulation.ecart' | texte" [attr.data-ton]="c.disponibleCents < 0 ? 'danger' : null">{{ (c.disponibleCents < 0 ? 'libelle.famille.lot.manque' : 'libelle.famille.lot.a-repartir') | texte: { montant: c.disponibleCents < 0 ? c.depassementCents : c.disponibleCents } }}</td><td></td></tr>
+              <td [attr.data-label]="'libelle.bpm.act-simulation.ecart' | texte" [attr.data-ton]="(c.disponibleCents ?? 0) < 0 ? 'danger' : null">{{ ((c.disponibleCents ?? 0) < 0 ? 'libelle.famille.lot.manque' : 'libelle.famille.lot.a-repartir') | texte: { montant: ((c.disponibleCents ?? 0) < 0 ? c.depassementCents : c.disponibleCents) ?? 0 } }}</td><td></td></tr>
           </tfoot>
         </table></div>
       } @else {

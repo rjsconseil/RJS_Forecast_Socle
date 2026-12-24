@@ -35,8 +35,8 @@ export function effetsDuMouvement({ mouvement, decale, avant, apres }: ApercuMou
     ],
     alertes: [
       ...(apres.poste && apres.poste.depassementCents > 0 ? [texteDuSite('libelle.famille.effet.plafond-depasse', { montant: apres.poste.depassementCents })] : []),
-      ...(apres.projet && apres.projet.depassementCents > 0 ? [texteDuSite('libelle.famille.effet.enveloppe-depassee', { montant: apres.projet.depassementCents })] : []),
-      ...(apres.lot && apres.lot.depassementCents > 0 ? [texteDuSite('libelle.famille.effet.lot-depasse', { montant: apres.lot.depassementCents })] : []),
+      ...(apres.projet && (apres.projet.depassementCents ?? 0) > 0 ? [texteDuSite('libelle.famille.effet.enveloppe-depassee', { montant: apres.projet.depassementCents })] : []),
+      ...(apres.lot && (apres.lot.depassementCents ?? 0) > 0 ? [texteDuSite('libelle.famille.effet.lot-depasse', { montant: apres.lot.depassementCents })] : []),
     ],
   };
 }
@@ -44,7 +44,7 @@ export function effetsDuMouvement({ mouvement, decale, avant, apres }: ApercuMou
 export function effetsDeLaDecision({ avant, apres }: ApercuSujet): Effets {
   return {
     lignes: [...duLot(avant.lot, apres.lot), ...duProjet(avant.projet, apres.projet)], notes: [],
-    alertes: apres.projet.depassementCents > 0 ? [texteDuSite('libelle.famille.effet.enveloppe-depassee', { montant: apres.projet.depassementCents })] : [],
+    alertes: (apres.projet.depassementCents ?? 0) > 0 ? [texteDuSite('libelle.famille.effet.enveloppe-depassee', { montant: apres.projet.depassementCents })] : [],
   };
 }
 

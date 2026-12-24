@@ -67,9 +67,9 @@ test('famille · argent : chaque regroupement s’additionne au cycle, sans aucu
   assert.equal((await site.refus(Alice, 'MOUVEMENTS.LISTER', { groupe: 'humeur' })).body.error.code, 'VALIDATION');
   assert.deepEqual((await liste(Alice, { projetId })).mouvements.length, 2, 'un projet seul donne toutes ses lignes');
 
-  // Chloé lit ses dépenses et celles du projet où elle est, sans aucun montant du foyer.
+  // Chloé ne lit que ses propres dépenses : être dans un projet n’ouvre pas celles des autres.
   const chloe = await liste(Chloé, { groupe: 'projet' });
-  assert.deepEqual(chloe.groupes.map((g) => [g.axe, g.libelle, g.nombre, g.chiffres?.depensesTotalCents ?? null]), [['projet', 'Japon', 2, null], ['prive', null, 1, 1200]]);
+  assert.deepEqual(chloe.groupes.map((g) => [g.axe, g.libelle, g.nombre, g.chiffres?.depensesTotalCents ?? null]), [['prive', null, 1, 1200]]);
   assert.deepEqual([chloe.bilan, chloe.poche, chloe.priorite.depasse, chloe.priorite.retards], [null, { pocheCents: 4000, pocheDepenseCents: 1200, pocheResteCents: 2800 }, null, 0]);
 });
 

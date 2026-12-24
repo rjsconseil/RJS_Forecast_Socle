@@ -100,6 +100,23 @@ ajoute que ses options (qui paie, clé de répartition, privé, cagnotte).
 | Voter | oui | oui | oui | sur ses projets |
 | Voir le budget | complet | complet | selon son réglage | synthèse |
 
+**Ce que reçoit la vue « synthèse ».** Le serveur ne rend jamais un montant que la personne n'a pas le droit de lire : cacher à
+l'écran ne suffit pas. Il rend le champ vide (`null`), pour que le contrat garde la même forme.
+
+| Donnée | Budget complet | Synthèse |
+|---|---|---|
+| Cycle | tous ses montants | dates et solde prévu |
+| Projet, lots | tous les montants | avancement, dates, participants, votes ; ni montant, ni part consommée, ni niveau |
+| Demande de dépassement | son montant | son motif et sa réponse ; le montant pour son seul auteur |
+| Cagnotte visée | celle de chacun | la sienne |
+| Proposition d'un vote | prix, reste de l'enveloppe, dépassement du lot | son prix, pour voter |
+| Mouvements, calendrier, accueil | tous | les siens |
+| Aperçu d'une dépense | cycle, poste, comptes, projet, épargne | le solde prévu du cycle |
+
+La règle est à trois endroits : le moteur (`masquer`, qui ne garde que les champs nommés : un champ nouveau reste vide tant qu'on
+ne l'a pas ouvert), le budget partagé (`cycleEnSynthese`) et `vues.mjs` (`visible`). `api/test/famille-montants.test.mjs` lit toutes
+les demandes de l'application avec un enfant et un observateur, et échoue au premier montant qui n'est pas à eux.
+
 ### Écrans et relais S5
 
 Un relais par écran, dans `web/src/app/famille/tampon/`. Les composants ne reçoivent que des données prêtes à afficher.

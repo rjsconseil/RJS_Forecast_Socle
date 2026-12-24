@@ -30,5 +30,5 @@ export class FamilleProjetFinances {
   protected readonly MONTRES = 12;
   protected readonly sources = computed(() => sourcesDuProjet(this.vue().projet));
   /** Le lot qui garde le plus d'argent sans dépense : le premier à réduire quand l'enveloppe manque. */
-  protected readonly large = computed(() => this.vue().lots.filter((l) => !l.chiffres.clos && l.chiffres.libreCents > 0).sort((a, b) => b.chiffres.libreCents - a.chiffres.libreCents)[0] ?? null);
+  protected readonly large = computed(() => this.vue().lots.filter((l) => !l.chiffres.clos && (l.chiffres.libreCents ?? 0) > 0).sort((a, b) => (b.chiffres.libreCents ?? 0) - (a.chiffres.libreCents ?? 0))[0] ?? null);
 }

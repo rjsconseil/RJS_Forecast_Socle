@@ -80,17 +80,23 @@ export function createVuesSuivi(socle, { acces, vues, projets, epargne }) {
     return { fait: e.etat === 'clos', payeurId: null, revision: null };
   }
 
+  /** Ce qui tient à un projet se lit par qui peut l'ouvrir ; un mouvement, en plus, par qui voit le budget complet ou l'a pour soi. */
+  function dansLeCalendrier(vue, e) {
+    if (estUnFlux(e) && !vue.tout) return vues.visible(vue, acces.ligne(vue.etat, 'partageEcheances', e.cibleId));
+    if (e.prive) return e.membreId === vue.membre.id;
+    return e.projetId ? projets.accessible(vue, e.projetId) : vue.tout || e.type === 'fin_cycle' || e.membreId === vue.membre.id;
+  }
+
   function calendrier(ctx, query) {
     const vue = vues.ouvrir(ctx);
     const debut = date('debut', query.get('debut'), { required: true });
     const fin = date('fin', query.get('fin'), { required: true });
-    const visible = (e) => (e.prive ? e.membreId === vue.membre.id : e.projetId ? projets.accessible(vue, e.projetId) : vue.tout || e.type === 'fin_cycle' || e.membreId === vue.membre.id);
-    const evenements = acces.lignes(vue.etat, 'familleCalendrier').filter((e) => debut <= e.date && e.date <= fin && visible(e)).sort((a, b) => a.date.localeCompare(b.date) || ordreDansLeJour(a) - ordreDansLeJour(b) || a.id.localeCompare(b.id));
+    const evenements = acces.lignes(vue.etat, 'familleCalendrier').filter((e) => debut <= e.date && e.date <= fin && dansLeCalendrier(vue, e)).sort((a, b) => a.date.localeCompare(b.date) || ordreDansLeJour(a) - ordreDansLeJour(b) || a.id.localeCompare(b.id));
     // Un total recouvre la période lue dès qu'un de ses jours s'y trouve ; il se lit avec le budget complet.
     const periodes = vue.tout ? acces.lignes(vue.etat, 'famillePeriodes').filter((p) => p.debut <= fin && debut <= p.fin).sort(parDate('debut')) : [];
     return { debut, fin, aujourdhui: today(), periodes, evenements: evenements.map((e) => {
       const projet = e.projetId ? om.get(vue.etat, 'projet', e.projetId) : null;
-      return { ...e, ...suiteDe(vue.etat, e), montantCents: e.type === 'fin_cycle' && !vue.tout ? null : e.montantCents, membre: nomDe(vue.etat, e.membreId), projet: projet?.titre ?? null, gabarit: projet?.gabarit ?? null };
+      return { ...e, ...suiteDe(vue.etat, e), montantCents: vue.tout || estUnFlux(e) ? e.montantCents : null, membre: nomDe(vue.etat, e.membreId), projet: projet?.titre ?? null, gabarit: projet?.gabarit ?? null };
     }) };
   }
 

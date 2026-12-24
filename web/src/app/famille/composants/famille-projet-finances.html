@@ -6,15 +6,15 @@
   <famille-vide icone="budget" [titre]="'libelle.famille.finances.entre-parents'" [texte]="'libelle.famille.finances.entre-parents-aide'" />
   @if (d.demandes.length) { <famille-projet-depassements [vue]="d" /> }
 } @else {
-  @if (c.depassementCents > 0) {
+  @if ((c.depassementCents ?? 0) > 0) {
     <section class="astra-card fam-choisir" [attr.aria-label]="'libelle.famille.projet.en-depassement' | texte">
-      <h2 data-ton="danger">{{ 'libelle.famille.finances.manque' | texte: { montant: c.depassementCents } }}</h2>
-      <p class="fam-note">{{ (c.horsLotCents ? 'libelle.famille.finances.pourquoi-hors-lot' : 'libelle.famille.finances.pourquoi') | texte: { lots: c.repartiCents, hors: c.horsLotCents, enveloppe: c.enveloppeCents } }}</p>
+      <h2 data-ton="danger">{{ 'libelle.famille.finances.manque' | texte: { montant: c.depassementCents ?? 0 } }}</h2>
+      <p class="fam-note">{{ (c.horsLotCents ? 'libelle.famille.finances.pourquoi-hors-lot' : 'libelle.famille.finances.pourquoi') | texte: { lots: c.repartiCents ?? 0, hors: c.horsLotCents ?? 0, enveloppe: c.enveloppeCents ?? 0 } }}</p>
       @if (gerable) {
         <ul>
-          @if (d.demandes[0]; as x) { <li><div><b>{{ 'libelle.famille.finances.accorder' | texte }}</b><small>{{ 'libelle.famille.finances.accorder-aide' | texte: { montant: c.enveloppeSiAccordCents } }}</small></div><button type="button" class="btn btn-primary fam-petit" (click)="gestes.deciderDepassement(x, true, p)">{{ 'libelle.famille.action.voir-la-demande' | texte }}</button></li> }
+          @if (d.demandes[0]; as x) { <li><div><b>{{ 'libelle.famille.finances.accorder' | texte }}</b><small>{{ 'libelle.famille.finances.accorder-aide' | texte: { montant: c.enveloppeSiAccordCents ?? 0 } }}</small></div><button type="button" class="btn btn-primary fam-petit" (click)="gestes.deciderDepassement(x, true, p)">{{ 'libelle.famille.action.voir-la-demande' | texte }}</button></li> }
           <li><div><b>{{ 'libelle.famille.finances.augmenter' | texte }}</b><small>{{ 'libelle.famille.finances.augmenter-aide' | texte }}</small></div><button type="button" class="btn btn-secondary fam-petit" (click)="gestes.fixerEnveloppe(p)">{{ 'libelle.famille.action.enveloppe' | texte }}</button></li>
-          @if (large(); as l) { <li><div><b>{{ 'libelle.famille.finances.reduire' | texte }}</b><small>{{ 'libelle.famille.finances.reduire-aide' | texte: { lot: l.nom, montant: l.chiffres.libreCents } }}</small></div><button type="button" class="btn btn-secondary fam-petit" (click)="gestes.modifierLot(l)">{{ 'libelle.famille.geste.modifier-un-lot' | texte }}</button></li> }
+          @if (large(); as l) { <li><div><b>{{ 'libelle.famille.finances.reduire' | texte }}</b><small>{{ 'libelle.famille.finances.reduire-aide' | texte: { lot: l.nom, montant: l.chiffres.libreCents ?? 0 } }}</small></div><button type="button" class="btn btn-secondary fam-petit" (click)="gestes.modifierLot(l)">{{ 'libelle.famille.geste.modifier-un-lot' | texte }}</button></li> }
         </ul>
       }
     </section>
@@ -35,7 +35,7 @@
       <tbody>
         @for (s of sources(); track s.cle) {
           <tr><th scope="row">{{ s.cle | familleCode: 'familleSource' }}@if (s.note) { <small>{{ s.note }}</small> }</th>
-            <td [attr.data-label]="'libelle.famille.projet.enveloppe' | texte">{{ s.enveloppeCents | cents }}</td><td [class.is-nul]="!s.regleCents" [attr.data-label]="'libelle.patrimoine.situation.regle' | texte">{{ s.regleCents | cents }}</td><td [attr.data-label]="'libelle.budget.financement.reste' | texte" [attr.data-ton]="s.resteCents < 0 ? 'danger' : null">{{ s.resteCents | cents }}</td></tr>
+            <td [attr.data-label]="'libelle.famille.projet.enveloppe' | texte">{{ s.enveloppeCents | cents }}</td><td [class.is-nul]="!s.regleCents" [attr.data-label]="'libelle.patrimoine.situation.regle' | texte">{{ s.regleCents | cents }}</td><td [attr.data-label]="'libelle.budget.financement.reste' | texte" [attr.data-ton]="(s.resteCents ?? 0) < 0 ? 'danger' : null">{{ s.resteCents | cents }}</td></tr>
         }
       </tbody>
       <tfoot><tr><th scope="row">{{ 'libelle.projets.reglements.total' | texte }}</th><td [attr.data-label]="'libelle.famille.projet.enveloppe' | texte">{{ c.enveloppeCents | cents }}</td><td [attr.data-label]="'libelle.patrimoine.situation.regle' | texte">{{ c.regleCents | cents }}</td><td [attr.data-label]="'libelle.budget.financement.reste' | texte">{{ c.nonRegleCents | cents }}</td></tr></tfoot>

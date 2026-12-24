@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { vi } from 'vitest';
+import { ApiError } from '../../core/api-error';
 import { FAMILLE_APPLICATION } from '../famille.application';
 import { FamilleAcces, type Entree } from '../tampon/famille-acces';
 import type { LecturesFamille } from '../tampon/famille-modeles';
@@ -9,6 +10,9 @@ import reponses from './reponses.json';
 
 /** Les réponses du serveur, écrites par `npm run fixtures:web` : une copie neuve à chaque test. */
 export const reponsesFamille = () => structuredClone(reponses) as unknown as LecturesFamille & Record<string, unknown>;
+
+/** Les mêmes, lues par Dany, un enfant qui n'a que la synthèse : ses montants sont vides, et les demandes refusées manquent. */
+export const reponsesEnfant = () => structuredClone(reponses.enfant) as unknown as LecturesFamille & Record<string, unknown>;
 
 type Lire = (demande: string, entree?: Entree) => Promise<unknown>;
 type Executer = (demande: string, entree: Entree, technique: { requestKey?: string; expectedRevision?: number }, contexte?: Entree) => Promise<unknown>;
@@ -22,6 +26,15 @@ export function porteFamille(donnees = reponsesFamille()) {
     executer: vi.fn<Executer>(async () => ({ id: 'cree', projetId: 'fbp_nouveau' })),
     telecharger: vi.fn<Lire>(async () => undefined),
   };
+}
+/** La porte d'un enfant : une lecture que le serveur lui refuse est refusée ici aussi. */
+export function porteEnfant() {
+  const porte = porteFamille(reponsesEnfant());
+  porte.lire.mockImplementation(async (demande) => {
+    if (!porte.donnees[demande]) throw new ApiError(403, { code: 'FORBIDDEN', action: null, message: 'Les comptes détaillés du foyer ne te sont pas ouverts.' });
+    return porte.donnees[demande];
+  });
+  return porte;
 }
 export type PorteFamille = ReturnType<typeof porteFamille>;
 

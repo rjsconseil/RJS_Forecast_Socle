@@ -58,5 +58,5 @@ export class FamilleProjetPage {
   protected ouvrir(onglet: string): void { void this.ctx.setQuery({ onglet: onglet === 'taches' ? null : onglet, sujet: null, tache: null, echeance: null, garder: null }); }
   /** Ajouter une tâche ou ouvrir un vote : les parents partout, les autres dans les projets où ils participent. */
   protected peutAgir(d: ProjetVue): boolean { return d.actif && (this.droits().gerer || (d.participe && this.droits().contribuer)); }
-  protected depenser(d: ProjetVue, lotId = ''): void { void this.mouvements.saisir({ projetId: d.projet.id, lotId, source: d.projet.enveloppePatrimoineCents > d.projet.enveloppeCycleCents ? 'patrimoine' : 'cycle' }); }
+  protected depenser(d: ProjetVue, lotId = ''): void { void this.mouvements.saisir({ projetId: d.projet.id, lotId, source: (d.projet.enveloppePatrimoineCents ?? 0) > (d.projet.enveloppeCycleCents ?? 0) ? 'patrimoine' : 'cycle' }); }
 }

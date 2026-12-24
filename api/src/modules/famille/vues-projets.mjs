@@ -2,11 +2,16 @@
 import { ETATS, codesDe, estDansGroupe, transitionPermise } from '../../../../shared/produit/etats.mjs';
 import { fail } from '../../moteur/m_erreurs.mjs';
 import { today } from '../../moteur/m_horloge.mjs';
+import { masquer } from '../../moteur/m_validation.mjs';
 import { estActif, estPresent } from './droits.mjs';
 import { etapesDuMois, humeurDuMois, ordreDuJour, premiersPas } from './parcours.mjs';
 import { alertesEnVigueur } from './parametres.mjs';
 import { statutDuDepassement } from './financement.mjs';
 import { PARTS } from './projets.mjs';
+
+/** Ce qu'un projet et un lot disent d'eux à qui ne voit pas le budget complet : leur avancement et leurs dates, aucun montant. */
+const PROJET_SANS_MONTANT = Object.freeze(['id', 'etapesTotal', 'etapesFaites', 'avancement', 'participants', 'sujetsOuverts', 'joursAvantDepart', 'joursTotal', 'joursEcoules', 'prochaineDate']);
+const LOT_SANS_MONTANT = Object.freeze(['id', 'projetId', 'nom', 'categorie', 'ordre', 'clos']);
 
 export function createVuesProjets(socle, droits, acces, vues, financement) {
   const { om } = socle;
@@ -21,8 +26,8 @@ export function createVuesProjets(socle, droits, acces, vues, financement) {
   const groupesDe = (vue, perimetre) => acces.lignes(vue.etat, 'familleGroupes').filter((g) => g.perimetre === perimetre)
     .sort((a, b) => (a.id < b.id ? -1 : 1)).map((g) => groupeVu(vue, g));
   /** Ce que la personne a de plus utile à faire dans un projet, du plus pressant au moins pressant. */
-  const actionsDe = ({ etat, membre }, projetId) => acces.lignes(etat, 'familleActions').filter((a) => a.projetId === projetId && a.membreId === membre.id)
-    .sort((a, b) => a.rang - b.rang).map(({ action, nombre, cibleId, libelle, date, montantCents }) => ({ action, nombre, cibleId, libelle, date, montantCents }));
+  const actionsDe = ({ etat, membre, tout }, projetId) => acces.lignes(etat, 'familleActions').filter((a) => a.projetId === projetId && a.membreId === membre.id)
+    .sort((a, b) => a.rang - b.rang).map(({ action, nombre, cibleId, libelle, date, montantCents }) => ({ action, nombre, cibleId, libelle, date, montantCents: tout ? montantCents : null }));
 
   /** L'ensemble des tâches d'un projet, ou `null` tant qu'il n'y en a aucune. */
   function suiviDe(vue, projetId) {
@@ -32,21 +37,22 @@ export function createVuesProjets(socle, droits, acces, vues, financement) {
   const participantsDe = (etat, projetId) => om.by(etat, 'participant', 'projetId', projetId).filter((x) => x.actif);
 
   /** Ce que chaque source apporte à l'enveloppe du projet. */
-  function partsDe(etat, p) {
+  function partsDe({ etat, tout }, p) {
     const apports = financement.apports(etat, p.envelopeId);
-    return Object.fromEntries(Object.entries(PARTS).map(([champ, source]) => [`${champ}Cents`, apports[source] ?? 0]));
+    return Object.fromEntries(Object.entries(PARTS).map(([champ, source]) => [`${champ}Cents`, tout ? apports[source] ?? 0 : null]));
   }
-  /** Une demande de dépassement du projet, dans les mots de l'écran. */
-  const depassementVu = (etat, d) => ({
-    id: d.id, revision: d.revision, montantCents: d.amountCents, motif: d.note, statut: statutDuDepassement(d.status), demandeurId: d.requestedBy, sujetId: d.requesterId ?? null, demandeur: nomDe(etat, d.requestedBy),
+  /** Une demande de dépassement du projet, dans les mots de l'écran ; hors budget complet, seul son auteur en relit le montant. */
+  const depassementVu = ({ etat, membre, tout }, d) => ({
+    id: d.id, revision: d.revision, montantCents: tout || d.requestedBy === membre.id ? d.amountCents : null, motif: d.note, statut: statutDuDepassement(d.status), demandeurId: d.requestedBy, sujetId: d.requesterId ?? null, demandeur: nomDe(etat, d.requestedBy),
     decideur: nomDe(etat, d.decidedBy), decideLe: d.decidedAt ?? null, reponse: d.decisionNote ?? null,
   });
 
   function enTete(vue, p) {
-    const { etat } = vue;
+    const { etat, tout } = vue;
+    const chiffres = acces.ligne(etat, 'familleProjets', p.id);
     return {
       id: p.id, revision: p.revision, titre: p.titre, description: p.description, gabarit: p.gabarit, statut: p.statut, debut: p.debut, fin: p.fin, responsableId: p.responsableId, responsable: nomDe(etat, p.responsableId),
-      ...partsDe(etat, p), chiffres: acces.ligne(etat, 'familleProjets', p.id),
+      ...partsDe(vue, p), chiffres: tout ? chiffres : masquer(chiffres, PROJET_SANS_MONTANT),
       statutsPossibles: codesDe('familleStatutProjet').filter((statut) => statut !== p.statut && transitionPermise('FB_projets', 'statut', p.statut, statut)),
       participantIds: participantsDe(etat, p.id).map((x) => x.membreId), suivi: suiviDe(vue, p.id), actions: actionsDe(vue, p.id),
     };
@@ -72,7 +78,7 @@ export function createVuesProjets(socle, droits, acces, vues, financement) {
     const cache = s.secret && ouvert;
     const calcul = acces.ligne(etat, 'familleSujets', s.id);
     const votes = om.by(etat, 'vote', 'sujetId', s.id).filter((v) => v.valeur > 0);
-    const options = om.by(etat, 'option', 'sujetId', s.id).map((o) => optionVue(etat, o, { cache, membre, votes }))
+    const options = om.by(etat, 'option', 'sujetId', s.id).map((o) => optionVue(vue, o, { cache, votes }))
       .sort((a, b) => (a.rang ?? 999) - (b.rang ?? 999) || a.titre.localeCompare(b.titre));
     return {
       id: s.id, revision: s.revision, projetId: s.projetId, lotId: s.lotId, lot: s.lotId ? om.get(etat, 'lot', s.lotId).nom : null, titre: s.titre, description: s.description, mode: s.mode, statut: s.statut, dateLimite: s.dateLimite,
@@ -84,13 +90,14 @@ export function createVuesProjets(socle, droits, acces, vues, financement) {
     };
   }
 
-  function optionVue(etat, o, { cache, membre, votes }) {
+  /** Une proposition : son prix se lit pour voter ; ce qu'elle laisserait à l'enveloppe ou au lot, seulement avec le budget complet. */
+  function optionVue({ etat, membre, tout }, o, { cache, votes }) {
     const calcul = acces.ligne(etat, 'familleOptions', o.id);
     const avis = om.by(etat, 'avis', 'optionId', o.id).map((a) => ({ id: a.id, membreId: a.membreId, membre: nomDe(etat, a.membreId), position: a.position, reaction: a.reaction, commentaire: a.commentaire, moi: a.membreId === membre.id }));
     return {
       id: o.id, revision: o.revision, titre: o.titre, description: o.description, coutCents: o.coutCents, parPersonneCents: calcul.parPersonneCents, lien: o.lien, jour: o.jour, heure: o.heure, dureeMinutes: o.dureeMinutes,
       etiquettes: o.etiquettes, avantages: o.avantages, inconvenients: o.inconvenients, statut: o.statut, auteurId: o.auteurId, auteur: nomDe(etat, o.auteurId), contrePropositionDeId: o.contrePropositionDeId,
-      contrePropositionDe: o.contrePropositionDeId ? om.get(etat, 'option', o.contrePropositionDeId)?.titre ?? null : null, resteApresCents: calcul.resteApresCents, depassementLotCents: calcul.depassementLotCents,
+      contrePropositionDe: o.contrePropositionDeId ? om.get(etat, 'option', o.contrePropositionDeId)?.titre ?? null : null, resteApresCents: tout ? calcul.resteApresCents : null, depassementLotCents: tout ? calcul.depassementLotCents : null,
       voix: cache ? null : calcul.voix, scoreCentiemes: cache ? null : calcul.scoreCentiemes, scoreConsulteCentiemes: cache ? null : calcul.scoreConsulteCentiemes, rang: cache ? null : calcul.rang,
       votes: cache ? [] : votes.filter((v) => v.optionId === o.id).map((v) => ({ membreId: v.membreId, membre: nomDe(etat, v.membreId), valeur: v.valeur })), avis,
       synthese: { coupsDeCoeur: calcul.coupsDeCoeur, pour: calcul.pour, neutres: calcul.neutres, reserves: calcul.reserves, vetos: calcul.vetos }, sansAvis: calcul.sansAvis.map((id) => ({ id, nom: nomDe(etat, id) })),
@@ -139,17 +146,18 @@ export function createVuesProjets(socle, droits, acces, vues, financement) {
 
   function lire(ctx, projetId) {
     const vue = vues.ouvrir(ctx);
-    const { etat, membre } = vue;
+    const { etat, membre, tout } = vue;
     const p = om.owned(etat, 'projet', projetId, ctx.userId);
     if (!accessible(vue, p.id)) fail('FORBIDDEN', 'Tu ne participes pas à ce projet.', { projetId });
     const de = (kind) => om.by(etat, kind, 'projetId', projetId);
+    const chiffresDuLot = (l) => { const chiffres = acces.ligne(etat, 'familleLots', l.id); return tout ? chiffres : masquer(chiffres, LOT_SANS_MONTANT); };
     return {
       projet: enTete(vue, p), groupes: groupesDe(vue, projetId), participe: droits.participe(etat, membre, projetId),
-      participants: participantsDe(etat, projetId).map((x) => ({ membreId: x.membreId, nom: nomDe(etat, x.membreId), cagnotteViseeCents: x.cagnotteViseeCents })),
-      lots: de('lot').sort((a, b) => a.ordre - b.ordre).map((l) => ({ id: l.id, revision: l.revision, nom: l.nom, categorie: l.categorie, statut: l.statut, chiffres: acces.ligne(etat, 'familleLots', l.id) })),
+      participants: participantsDe(etat, projetId).map((x) => ({ membreId: x.membreId, nom: nomDe(etat, x.membreId), cagnotteViseeCents: tout || x.membreId === membre.id ? x.cagnotteViseeCents : null })),
+      lots: de('lot').sort((a, b) => a.ordre - b.ordre).map((l) => ({ id: l.id, revision: l.revision, nom: l.nom, categorie: l.categorie, statut: l.statut, chiffres: chiffresDuLot(l) })),
       jalons: de('jalon').sort(parDate('jour')).map((j) => jalonVu(vue, j)),
       sujets: de('sujet').filter((s) => s.statut !== ETATS.familleStatutSujet.annule).map((s) => sujetVu(vue, s)),
-      depassements: financement.depassements(etat, p.envelopeId).map((d) => depassementVu(etat, d)),
+      depassements: financement.depassements(etat, p.envelopeId).map((d) => depassementVu(vue, d)),
       mouvements: vues.echeances(vue, (e) => e.projetId === projetId),
     };
   }
@@ -215,8 +223,13 @@ export function createVuesProjets(socle, droits, acces, vues, financement) {
     };
   }
 
-  /** Les points d'attention que la personne peut voir : tous avec le budget complet, sinon ceux de ses projets. */
-  const alertesVues = (vue) => alertesEnVigueur(socle, vue.etat, acces.lignes(vue.etat, 'familleAlertes')).filter((a) => (a.projetId ? accessible(vue, a.projetId) : vue.tout))
+  /** Les points d'attention que la personne peut voir : tous avec le budget complet, sinon ses mouvements et ses projets, sans leurs montants. */
+  const alerteVisible = (vue, a) => {
+    if (vue.tout) return !a.projetId || accessible(vue, a.projetId);
+    return a.cibleType === 'mouvement' ? vues.visible(vue, acces.ligne(vue.etat, 'partageEcheances', a.cibleId)) : !!a.projetId && accessible(vue, a.projetId);
+  };
+  const alertesVues = (vue) => alertesEnVigueur(socle, vue.etat, acces.lignes(vue.etat, 'familleAlertes')).filter((a) => alerteVisible(vue, a))
+    .map((a) => (vue.tout || a.cibleType === 'mouvement' ? a : { ...a, montantCents: null }))
     .sort((a, b) => a.priorite - b.priorite || parDate('date')(a, b));
 
   return { lister, lire, taches, sujets, cockpit, alertesVues, accessible };

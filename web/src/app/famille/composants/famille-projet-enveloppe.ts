@@ -12,7 +12,7 @@ import { FamilleRepartition } from './famille-repartition';
   host: { class: 'fam-budget' },
   template: `
     @let c = chiffres();
-    @let depasse = c.depassementCents > 0;
+    @let depasse = (c.depassementCents ?? 0) > 0;
     <p><span>{{ 'libelle.famille.projet.enveloppe' | texte }}</span><b>{{ c.enveloppeCents | cents }}</b><span class="fam-etat" [attr.data-ton]="depasse ? 'danger' : 'succes'">{{ (depasse ? 'libelle.famille.projet.en-depassement' : 'libelle.famille.projet.dans-budget') | texte }}</span></p>
     <famille-repartition [parts]="parts()" [label]="'libelle.famille.projet.barre' | texte" />
     @if (depasse) { <p class="fam-depasse"><span>{{ 'libelle.famille.projet.depasse' | texte }}</span><b>{{ c.depassementCents | cents }}</b></p> }
