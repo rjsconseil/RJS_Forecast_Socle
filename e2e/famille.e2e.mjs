@@ -47,8 +47,18 @@ export async function checkFamille(site, chrome) {
   };
   const aller = (page, chemin = '') => page.goto(`${site}/famille${chemin}`, { waitUntil: 'load' });
   const fenetre = (page) => page.locator('form.fam-geste');
+  const suivant = (page) => fenetre(page).getByRole('button', { name: 'Suivant', exact: true });
+  const avancer = async (page) => {
+    const pas = fenetre(page).locator('.fam-pas [aria-current]'), avant = await pas.innerText();
+    await suivant(page).click();
+    await page.waitForFunction((lu) => document.querySelector('form.fam-geste .fam-pas [aria-current]')?.innerText !== lu, avant);
+  };
   const remplir = async (page, valeurs) => {
+    await fenetre(page).locator('[name]').first().waitFor();
     for (const [nom, valeur] of Object.entries(valeurs)) {
+      // Une fenêtre en étapes ne montre qu'une étape à la fois : sans le champ cherché, « Suivant » y mène.
+      const present = () => fenetre(page).locator(`[name="${nom}"]`).first().waitFor({ state: 'attached', timeout: 600 }).then(() => true, () => false);
+      while (!(await present()) && await suivant(page).count()) await avancer(page);
       const champ = fenetre(page).locator(`[name="${nom}"]`);
       const choix = fenetre(page).locator(`[type="radio"][name="${nom}"][value="${valeur}"]`);
       if (await choix.count()) { await choix.check(); continue; }
@@ -57,7 +67,7 @@ export async function checkFamille(site, chrome) {
       else await champ.fill(valeur);
     }
   };
-  const valider = async (page) => { await fenetre(page).locator('button[type="submit"]').click(); await fenetre(page).waitFor({ state: 'detached' }); };
+  const valider = async (page) => { while (await suivant(page).count()) await avancer(page); await fenetre(page).locator('button[type="submit"]').click(); await fenetre(page).waitFor({ state: 'detached' }); };
   const bouton = (page, nom, racine = page) => racine.getByRole('button', { name: nom }).first();
 
   try {
@@ -89,11 +99,11 @@ export async function checkFamille(site, chrome) {
 
     // ---------- 2. Le budget : clé 60/40, plafond, dépense lue avant d'être enregistrée ----------
     await aller(alice, '/reglages');
-    await bouton(alice, 'Modifier', alice.locator('section', { hasText: 'Partage des charges' }).last()).click();
+    await bouton(alice, 'Modifier', alice.locator('famille-section', { hasText: 'Qui paie quoi' }).first()).click();
     await remplir(alice, { cle: 'pourcentages', [`part:${membre.Alice}`]: '60', [`part:${membre.Bruno}`]: '40' });
     for (const enfant of ['Chloé', 'Dany']) if (await fenetre(alice).locator(`[name="part:${membre[enfant]}"]`).count()) await remplir(alice, { [`part:${membre[enfant]}`]: '0' });
     await valider(alice);
-    await alice.getByText('Alice : 60 %').waitFor();
+    await alice.locator('.fam-parts-choisies').getByText('60 €').waitFor();
     const { postes } = await lire(compte.Alice, 'BUDGET.LIRE');
     const courses = postes.find((p) => p.nom === 'Courses');
     await aller(alice, '/plafonds');
@@ -115,7 +125,7 @@ export async function checkFamille(site, chrome) {
     await valider(alice);
     // Bruno n'a rien rechargé : le flux CHUB a prévenu sa fenêtre.
     await bruno.getByText(/50\s€ de trop sur 300\s€/).first().waitFor();
-    await argentDuCycle({ alice, aller, bouton, remplir, valider, fenetre });
+    await argentDuCycle({ alice, aller, bouton, remplir, valider, fenetre, activites: postes.find((p) => p.nom === 'Activités des enfants').id });
 
     // ---------- 3. Le projet, ses trois hôtels et ses quatre activités ----------
     await creer(compte.Alice, 'PATRIMOINE.MOUVEMENTER', { origine: 'depart', montant: 5000, jour: jour().slice(0, 8) + '01', libelle: 'Livret de la famille' });
@@ -225,10 +235,10 @@ export async function checkFamille(site, chrome) {
 }
 
 /** L'argent du cycle : une charge régulière ajoutée puis arrêtée, et une dépense retrouvée du récapitulatif jusqu'à Mouvements. */
-async function argentDuCycle({ alice, aller, bouton, remplir, valider, fenetre }) {
+async function argentDuCycle({ alice, aller, bouton, remplir, valider, fenetre, activites }) {
   await aller(alice, '/budget');
   await bouton(alice, 'Ajouter une charge régulière').click();
-  await remplir(alice, { libelle: 'Cours de piano', montant: '45' });
+  await remplir(alice, { libelle: 'Cours de piano', montant: '45', posteId: activites });
   await valider(alice);
   const sorties = alice.locator('famille-regulier[data-sens="depense"]');
   const ligne = sorties.locator('tbody tr', { hasText: 'Cours de piano' });
