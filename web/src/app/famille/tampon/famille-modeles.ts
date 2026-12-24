@@ -132,7 +132,7 @@ export interface Conseil { dernier: { id: string; titre: string; jour: Jour; not
 export interface PremierPas { id: string; fait: boolean }
 export interface LectureCockpit {
   aujourdhui: Jour; cycle: Cycle; detail: boolean; attentes: Attente[]; taches: Tache[]; alertes: Alerte[]; nombreAlertes: number; projets: Projet[]; comptes: CompteMembre[]; equilibre: Equilibre[];
-  patrimoine: Patrimoine | null; prochaines: Mouvement[]; humeur: 'bien' | 'serre' | 'rouge'; plafonds: TotalPlafonds | null; etapes: EtapeDuMois[]; charges: Charge[]; conseil: Conseil; reglements: Reglements; premiersPas: PremierPas[];
+  patrimoine: Patrimoine | null; prochaines: Mouvement[]; humeur: 'vide' | 'bien' | 'serre' | 'rouge'; plafonds: TotalPlafonds | null; etapes: EtapeDuMois[]; charges: Charge[]; conseil: Conseil; reglements: Reglements; premiersPas: PremierPas[];
 }
 
 export interface VoteOuvert { id: string; titre: string; votants: number; ontVote: number; joursRestants: number | null }
@@ -157,7 +157,8 @@ export interface LecturePatrimoine {
   courant: Patrimoine | null; historique: Patrimoine[]; ecritures: Ecriture[]; objectifs: Objectif[]; projets: { id: string; titre: string; restePatrimoineCents: Centimes; reglePatrimoineCents: Centimes }[];
 }
 export interface Evenement {
-  id: string; date: Jour; heure: string | null; type: string; libelle: string; montantCents: Centimes | null; etat: string; cibleId: string; projetId: string | null; projet: string | null; membreId: string | null; membre: string | null; prive: boolean;
+  id: string; date: Jour; heure: string | null; type: string; libelle: string; montantCents: Centimes | null; etat: string; cibleId: string; projetId: string | null; projet: string | null; gabarit: string | null;
+  membreId: string | null; membre: string | null; prive: boolean; payeurId: string | null; fait: boolean; revision: number | null;
 }
 /** Ce qui entre et ce qui sort un jour, une semaine, un mois ou une année ; rendu avec le budget complet. */
 export interface PeriodeTotalisee { id: string; periode: 'jour' | 'semaine' | 'mois' | 'annee'; debut: Jour; fin: Jour; entreesCents: Centimes; sortiesCents: Centimes; soldeCents: Centimes; nombre: number; aRegler: number }

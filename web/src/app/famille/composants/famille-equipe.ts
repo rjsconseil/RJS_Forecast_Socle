@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core
 import { RouterLink } from '@angular/router';
 import { TextePipe } from '../../core/textes';
 import { familleProjetUrl } from '../famille-parcours';
-import { FamilleFoyer, GestesProjets, type Charge } from '../tampon';
+import { FamilleFoyer, FamillePortraits, GestesProjets, type Charge } from '../tampon';
 import { FamilleDelai } from './famille-delai';
 import { FamilleVisage } from './famille-visage';
 
@@ -14,7 +14,7 @@ import { FamilleVisage } from './famille-visage';
   template: `
     <ul class="fam-equipe">
       @for (c of charges(); track c.id) {
-        <li>
+        <li [attr.data-couleur]="portraits.de(c.membreId).couleur">
           <famille-visage [membre]="c.membreId" [nom]="true" taille="moyen" />
           <p class="fam-equipe-porte">
             <span>{{ (c.taches ? 'libelle.commun.tache-s' : 'libelle.famille.equipe.aucune-tache') | texte: { nombre: c.taches } }}</span>
@@ -32,5 +32,6 @@ export class FamilleEquipe {
   readonly charges = input.required<readonly Charge[]>();
   protected readonly projets = inject(GestesProjets);
   protected readonly droits = inject(FamilleFoyer).droits;
+  protected readonly portraits = inject(FamillePortraits);
   protected readonly lien = familleProjetUrl;
 }

@@ -10,9 +10,9 @@ export interface EtapeVue extends EtapeDuMois, LienFamille { icone: string; titr
 const ETAPES: Record<string, { icone: string; titre: string }> = {
   preparer: { icone: 'budget', titre: 'libelle.famille.mois.preparer' },
   vivre: { icone: 'mouvements', titre: 'libelle.famille.mois.vivre' },
-  decider: { icone: 'votes', titre: 'libelle.famille.mois.decider' },
+  decider: { icone: 'membres', titre: 'libelle.famille.mois.decider' },
   avancer: { icone: 'projets', titre: 'libelle.famille.mois.avancer' },
-  conclure: { icone: 'cloture', titre: 'libelle.famille.mois.conclure' },
+  conclure: { icone: 'recapitulatif', titre: 'libelle.famille.mois.conclure' },
 };
 
 /** Chaque motif du serveur : sa phrase, le bouton qui y répond et, s'il ne désigne pas un objet, la page qui le règle. */

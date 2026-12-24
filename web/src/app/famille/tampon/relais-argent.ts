@@ -69,6 +69,8 @@ export function relaisComparaison() {
 /** Les réglages : le foyer, ses clés de répartition et ses postes, lus ensemble. */
 export function relaisReglages() {
   const budget = relaisBudget();
-  const membres = relaisLecture('CHUB.FAMILLE.MEMBRES.LIRE', () => ({}), (brut) => ({ parts: brut.parts, contributeurs: brut.membres.filter((m: Membre) => m.contribue && m.statut === 'actif') }));
+  const membres = relaisLecture('CHUB.FAMILLE.MEMBRES.LIRE', () => ({}), (brut) => ({
+    parts: brut.parts, comptes: brut.comptes, contributeurs: brut.membres.filter((m: Membre) => m.contribue && m.statut === 'actif'), actifs: brut.membres.filter((m) => m.statut === 'actif'),
+  }));
   return { budget, membres };
 }

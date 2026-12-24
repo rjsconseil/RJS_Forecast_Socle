@@ -1,0 +1,79 @@
+<div class="astra-page fam-page">
+  <famille-lecture [vue]="lectures.budget.vue()" (reprendre)="lectures.budget.rafraichir()" />
+  @let droits = foyer.droits();
+  @if (!droits.configurer) { <p class="fam-message" data-ton="info">{{ 'libelle.famille.reglages.lecture-seule' | texte }}</p> }
+  @if (droits.gerer) {
+    <ng-template familleColonne="principale"><button type="button" class="btn btn-primary" (click)="gestes.creerPoste()">{{ 'libelle.famille.geste.ajouter-un-poste' | texte }}</button></ng-template>
+    <ng-template familleColonne="actions"><a class="btn btn-secondary" [routerLink]="url('plafonds')">{{ 'libelle.famille.budget.vers-plafonds' | texte }}</a><a class="btn btn-secondary" [routerLink]="url('membres')">{{ 'libelle.famille.reglages.vers-membres' | texte }}</a></ng-template>
+  }
+  @if (foyer.foyer(); as f) {
+    @let m = lectures.membres.vue().donnees;
+    <div class="fam-deux">
+      <famille-section titre="libelle.famille.reglages.foyer" icone="maison">
+        @if (droits.configurer) { <button actions type="button" class="btn btn-secondary fam-petit" (click)="gestes.configurerFoyer()">{{ 'libelle.commun.modifier' | texte }}</button> }
+        <dl class="fam-options-foyer">
+          <div><dt>{{ 'libelle.site.calendar-settings-editor.nom' | texte }}</dt><dd>{{ f.nom }}</dd></div>
+          <div><dt>{{ 'libelle.famille.reglages.debut-du-mois' | texte }}<small>{{ 'libelle.famille.aide.ancrage' | texte }}</small></dt><dd>{{ 'libelle.famille.reglages.le-jour' | texte: { jour: f.ancrage } }}</dd></div>
+          <div><dt>{{ 'libelle.famille.reglages.suivi-depuis' | texte }}</dt><dd>{{ f.demarrage | shortDate }}</dd></div>
+          <div><dt>{{ 'libelle.famille.reglages.monnaie' | texte }}</dt><dd>{{ 'libelle.famille.reglages.euro' | texte }}</dd></div>
+        </dl>
+      </famille-section>
+      <famille-section titre="libelle.famille.reglages.qui-paie-quoi" icone="membres">
+        @if (droits.configurer && m) { <button actions type="button" class="btn btn-secondary fam-petit" (click)="gestes.configurerCle(m.parts, m.contributeurs)">{{ 'libelle.commun.modifier' | texte }}</button> }
+        <p class="fam-partage"><b>{{ f.cle | familleCode: 'familleCle' }}</b> {{ f.cle | familleTexte: 'partage' }}</p>
+        @if (f.cle === 'pourcentages' && m) {
+          <p class="fam-parts-choisies">@for (p of partsDuFoyer(); track p.id) { <span><famille-visage [membre]="p.id" [nom]="true" /> <b>{{ '§reglages.part=sur 100 €, {part} €§' | texte: { part: p.part } }}</b></span> }</p>
+        }
+        @if (partsDuMois().length > 1) {
+          <p class="fam-note">{{ 'libelle.famille.reglages.ce-mois-ci' | texte }}</p>
+          <famille-repartition [parts]="partsDuMois()" [label]="'libelle.famille.reglages.qui-paie-quoi' | texte" />
+        }
+        <p class="fam-note">{{ 'libelle.famille.reglages.cle-aide' | texte }}</p>
+      </famille-section>
+    </div>
+    @if (droits.gerer && m) {
+      <famille-section titre="libelle.famille.champ.argent-de-poche-active" icone="patrimoine" [note]="(f.argentDePoche ? 'libelle.famille.reglages.poche-aide' : 'libelle.famille.reglages.poche-eteint') | texte">
+        @if (!f.argentDePoche && droits.configurer) { <button actions type="button" class="btn btn-secondary fam-petit" (click)="gestes.configurerFoyer()">{{ 'libelle.famille.reglages.activer' | texte }}</button> }
+        @if (f.argentDePoche) {
+          <ul class="fam-poches">
+            @for (p of m.actifs; track p.id) {
+              <li><famille-visage [membre]="p.id" [nom]="true" />
+                <strong [class.fam-note]="!p.argentDePocheCents">{{ p.argentDePocheCents ? ('libelle.famille.membres.revenu' | texte: { montant: p.argentDePocheCents }) : ('libelle.famille.reglages.pas-de-poche' | texte) }}</strong>
+                @if (droits.configurer || p.moi) { <button type="button" class="fam-lien" (click)="gestes.modifierMembre(p)" [attr.aria-label]="'libelle.famille.personne.modifier' | texte: { nom: p.nom }">{{ 'libelle.commun.modifier' | texte }}</button> }</li>
+            }
+          </ul>
+        }
+      </famille-section>
+    }
+  }
+  @if (lectures.budget.vue().donnees; as d) {
+    <famille-section titre="libelle.famille.reglages.les-postes" icone="budget" [note]="'libelle.famille.reglages.postes-aide' | texte">
+      <famille-replis actions [replis]="replis" [cles]="cles()" />
+      <div class="astra-due-filters" role="group" [attr.aria-label]="'libelle.famille.reglages.filtrer' | texte">
+        <button type="button" [attr.aria-pressed]="sens() === 'depense'" (click)="sens.set('depense')">{{ 'libelle.famille.bilan.depenses' | texte }}</button>
+        <button type="button" [attr.aria-pressed]="sens() === 'recette'" (click)="sens.set('recette')">{{ 'libelle.budget.parametres.revenus' | texte }}</button>
+        @if (d.archives.length) { <button type="button" [attr.aria-pressed]="sens() === 'archives'" (click)="sens.set('archives')">{{ 'libelle.famille.reglages.archives' | texte: { nombre: d.archives.length } }}</button> }
+      </div>
+      @for (g of groupes(); track g.groupe) {
+        <section class="fam-groupe-postes">
+          <h3><button type="button" class="fam-section-bascule" [attr.aria-expanded]="replis.estOuvert(g.groupe)" (click)="replis.basculer(g.groupe)">{{ g.groupe === 'archives' ? ('libelle.famille.reglages.ranges' | texte) : (g.groupe | familleTexte: 'groupe') }}<span data-astra-icon="suivant" aria-hidden="true"></span></button> <span class="fam-compteur">{{ g.postes.length }}</span></h3>
+          @if (replis.estOuvert(g.groupe)) {
+            <ul>
+              @for (p of g.postes; track p.id) {
+                <li><b>{{ p.nom }}</b>
+                  @if (p.sens === 'depense') {
+                    <span class="fam-note">{{ p.regle ? (p.regle | familleCode: 'familleCle') : ('libelle.famille.vide.cle-du-foyer' | texte) }}</span>
+                    <strong [class.fam-note]="p.plafondCents === null">{{ p.plafondCents === null ? ('libelle.bpm.charts.sans-plafond' | texte) : ('libelle.famille.reglages.limite' | texte: { montant: p.plafondCents }) }}</strong>
+                  }
+                  <span class="fam-groupe-gestes">
+                    @if (droits.configurer && p.sens === 'depense' && !p.archive && lectures.membres.vue().donnees; as m) { <button type="button" class="fam-lien" (click)="gestes.configurerCle(m.parts, m.contributeurs, p)" [attr.aria-label]="'libelle.famille.reglages.partager' | texte: { nom: p.nom }">{{ 'libelle.famille.action.repartir' | texte }}</button> }
+                    @if (droits.gerer) { <button type="button" class="fam-lien" (click)="gestes.modifierPoste(p)" [attr.aria-label]="'libelle.famille.personne.modifier' | texte: { nom: p.nom }">{{ 'libelle.commun.modifier' | texte }}</button> }
+                  </span></li>
+              }
+            </ul>
+          }
+        </section>
+      }
+    </famille-section>
+  }
+</div>

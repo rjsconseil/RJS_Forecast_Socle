@@ -15,12 +15,12 @@ const ETATS = {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [RouterLink, TextePipe],
   template: `
-    <ol class="fam-etapes">
-      @for (e of etapes(); track e.id; let rang = $index) {
+    <ol class="fam-chemin">
+      @for (e of etapes(); track e.id) {
         <li>
-          <a [routerLink]="e.lien" [queryParams]="e.requete" [class.is-prochaine]="e.id === presse()" [attr.aria-current]="e.id === presse() ? 'step' : null">
-            <span class="fam-etapes-signe" [attr.data-astra-icon]="e.icone" aria-hidden="true"></span>
-            <span><b>{{ rang + 1 }}. {{ e.titre }}</b><small>{{ e.phrase }}</small></span>
+          <a [routerLink]="e.lien" [queryParams]="e.requete" [attr.data-ton]="etats[e.etat].ton" [attr.aria-current]="e.id === presse() ? 'step' : null">
+            <span class="fam-chemin-signe" [attr.data-astra-icon]="e.etat === 'a_jour' ? 'cloture' : e.icone" aria-hidden="true"></span>
+            <span><b>{{ e.titre }}</b><small>{{ e.phrase }}</small></span>
             <span class="fam-etat" [attr.data-ton]="etats[e.etat].ton">{{ etats[e.etat].texte | texte }}</span>
           </a>
         </li>

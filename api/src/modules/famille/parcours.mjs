@@ -67,8 +67,9 @@ export const etapesDuMois = (faits) => [
   ...(faits.tout ? [preparer(faits), vivre(faits)] : []), decider(faits), avancer(faits), ...(faits.tout ? [conclure(faits)] : []),
 ];
 
-/** L'humeur du mois, en un mot : `rouge` s'il doit manquer de l'argent, `serre` si un point est à surveiller, sinon `bien`. */
+/** L'humeur du mois, en un mot : `vide` tant que rien n'est prévu, `rouge` s'il doit manquer de l'argent, `serre` si un point est à surveiller, sinon `bien`. */
 export function humeurDuMois({ cycle, plafonds }) {
+  if (!cycle.revenusAttendusCents && !cycle.depensesTotalCents) return 'vide';
   if (cycle.soldeProjeteCents < 0) return 'rouge';
   return cycle.retards || plafonds?.depasses ? 'serre' : 'bien';
 }

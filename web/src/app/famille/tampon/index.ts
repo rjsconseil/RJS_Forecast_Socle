@@ -13,6 +13,7 @@ export type * from './famille-formulaire';
 export { estVisible, parEtapes } from './famille-formulaire';
 export type { AlerteVue } from './famille-relais';
 export * from './relais-foyer';
+export * from './relais-calendrier';
 export * from './relais-argent';
 export * from './relais-projets';
 export * from './relais-epargne';

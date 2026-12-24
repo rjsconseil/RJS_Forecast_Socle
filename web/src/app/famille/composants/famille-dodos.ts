@@ -18,15 +18,16 @@ import { FamilleEmbleme, FamilleVisages } from './famille-visage';
         <li>
           <a class="fam-dodos-tete" [routerLink]="lien(p.id)"><famille-embleme [gabarit]="p.gabarit" taille="grand" />
             <span><b>{{ p.titre }}</b><small>{{ p.statut | familleCode: 'familleStatutProjet' }}@if (p.debut) { · {{ 'libelle.famille.dodos.des-le' | texte: { date: p.debut | shortDate } }} }</small></span></a>
-          @if (dodos !== null && dodos > 0) { <p class="fam-dodos-compte"><strong>{{ dodos }}</strong> {{ 'libelle.famille.dodos.dodos' | texte: { nombre: dodos } }}</p> }
-          @else if (dodos === 0) { <p class="fam-dodos-compte"><strong>{{ 'libelle.famille.dodos.c-est-le-jour' | texte }}</strong></p> }
-          @else if (dodos !== null && !passe(p.fin)) { <p class="fam-dodos-compte"><strong>{{ 'libelle.famille.dodos.en-ce-moment' | texte }}</strong></p> }
-          @else { <p class="fam-dodos-compte fam-note">{{ 'libelle.famille.dodos.sans-date' | texte }}</p> }
+          @if (dodos !== null && dodos > 0) { <p class="fam-dodos-compte"><span aria-hidden="true">🌙</span><strong>{{ dodos }}</strong> {{ 'libelle.famille.dodos.dodos' | texte: { nombre: dodos } }}</p> }
+          @else if (dodos === 0) { <p class="fam-dodos-compte"><span aria-hidden="true">🎒</span><b>{{ 'libelle.famille.dodos.c-est-le-jour' | texte }}</b></p> }
+          @else if (dodos !== null && !passe(p.fin)) { <p class="fam-dodos-compte"><span aria-hidden="true">☀️</span><b>{{ 'libelle.famille.dodos.en-ce-moment' | texte }}</b></p> }
+          @else if (dodos !== null) { <p class="fam-dodos-compte"><span aria-hidden="true">🏁</span><b>{{ 'libelle.famille.dodos.c-est-passe' | texte }}</b></p> }
+          @else { <p class="fam-dodos-compte"><span aria-hidden="true">🗓️</span>{{ 'libelle.famille.dodos.sans-date' | texte }}</p> }
           @if (p.chiffres.etapesTotal) {
             <div class="fam-dodos-pas"><progress class="fam-jauge" [value]="p.chiffres.etapesFaites" [max]="p.chiffres.etapesTotal" aria-hidden="true"></progress><small>{{ 'libelle.famille.dodos.preparatifs' | texte: { faites: p.chiffres.etapesFaites, total: p.chiffres.etapesTotal } }}</small></div>
           }
           <div class="fam-dodos-pied"><famille-visages [membres]="p.participantIds" />
-            @if (action(p); as a) { <a class="fam-dodos-suite" [attr.data-ton]="a.ton" [routerLink]="a.lien" [queryParams]="a.requete">{{ a.titre }}</a> }</div>
+            @if (action(p); as a) { <a class="fam-dodos-suite" [attr.data-ton]="a.ton" [routerLink]="a.lien" [queryParams]="a.requete">{{ a.titre }} <span data-astra-icon="continuer" aria-hidden="true"></span></a> }</div>
         </li>
       }
     </ul>
