@@ -13717,7 +13717,9 @@
     }
   },
   "CHUB.REGLAGES.BOOTSTRAP.LIRE": {
-    "entree": {},
+    "entree": {
+      "interface": "texte"
+    },
     "sortie": {
       "apparence": "objet",
       "apparence.accueil": "texte",
@@ -13911,6 +13913,8 @@
       "textes.interfaces.{cle}.mots": "objet",
       "textes.interfaces.{cle}.textes": "objet",
       "textes.interfaces.{cle}.textes.{cle}": "texte",
+      "textes.nombre": "nombre",
+      "textes.paquet": "texte",
       "textes.reglages": "objet",
       "textes.reglages.accordZero": "texte",
       "textes.termes": "objet",
@@ -14219,7 +14223,10 @@
     }
   },
   "CHUB.REGLAGES.TEXTES.LIRE": {
-    "entree": {},
+    "entree": {
+      "deja": "texte",
+      "interface": "texte"
+    },
     "sortie": {
       "interfaces": "objet",
       "interfaces.famille": "objet",
@@ -14230,6 +14237,8 @@
       "interfaces.{cle}.mots": "objet",
       "interfaces.{cle}.textes": "objet",
       "interfaces.{cle}.textes.{cle}": "texte",
+      "nombre": "nombre",
+      "paquet": "texte | vide",
       "reglages": "objet",
       "reglages.accordZero": "texte",
       "termes": "objet",

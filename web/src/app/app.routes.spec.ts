@@ -1,9 +1,11 @@
 import { TestBed } from '@angular/core/testing';
-import { provideRouter, Router } from '@angular/router';
+import { provideHttpClient } from '@angular/common/http';
+import { ActivatedRouteSnapshot, CanActivateFn, provideRouter, Router, RouterStateSnapshot } from '@angular/router';
 import { Component } from '@angular/core';
 import { routes } from './app.routes';
 import { REGLAGES_PAGES, reglagesUrl } from './platform/reglage-du-site';
 import { pageDeReglagesVisible } from './core/droits-reglages';
+import { TextesDuSiteService } from './core/textes';
 import { locate, PLAN_ZONES } from './plan/site-plan';
 import { RecetteContext } from './core/api.service';
 import { BPM_LEGACY_PATHS } from './bpm/bpm.screens';
@@ -86,6 +88,18 @@ describe('routes du site · BPM-Astra par défaut', () => {
     }
   });
 
+  it('ouvre chaque page avec les textes de l’application qui la déclare, même hors de son adresse', async () => {
+    const charger = vi.fn().mockResolvedValue(undefined);
+    TestBed.configureTestingModule({ providers: [provideRouter([]), provideHttpClient(), { provide: TextesDuSiteService, useValue: { charger } }] });
+    const attendus: Record<string, string | null> = { creer: 'bpm-astra', 'bpm-astra/projets': 'bpm-astra', 'mon-projet-de-vie': 'mon-projet-de-vie', famille: 'famille', modules: null, admin: null };
+    for (const [path, application] of Object.entries(attendus)) {
+      const garde = find(path)!.canActivate!.at(-1) as CanActivateFn;
+      expect(await TestBed.runInInjectionContext(() => garde({} as ActivatedRouteSnapshot, { url: '/' + path } as RouterStateSnapshot)), path).toBe(true);
+      expect(charger, path).toHaveBeenLastCalledWith(application);
+    }
+    for (const { path, redirectTo, canActivate } of routes) if (redirectTo === undefined) expect(canActivate?.length, path).toBeGreaterThan(0);
+  });
+
   it('garde le socle, Object Management et l’Administration distincts de l’espace métier', () => {
     for (const path of ['projects', 'tasks', 'socle/budget', 'socle/patrimoine', 'object-management', 'admin', 'utilisateurs']) expect(find(path), path).toBeTruthy();
   });
@@ -102,6 +116,12 @@ describe('Réglages et RJSF TM · zone transverse', () => {
       expect(locate(url)).toMatchObject({ zone: { id: 'reglages' }, detailLabel: label });
       expect(locate('/bpm-astra' + url)).toEqual(locate(url));
     }
+  });
+
+  it('lit les textes de toutes les interfaces avant une page qui les montre (nouvelle page : dire si elle en montre)', () => {
+    const lus = (slug: string) => routes.find((route) => route.path === `reglages/${slug}`)?.resolve?.['tousLesTextes'];
+    expect(REGLAGES_PAGES.map(({ slug }) => slug).filter((slug) => !lus(slug)))
+      .toEqual(['calculs', 'calculs-saisis', 'formats', 'parametres', 'champs-obligatoires', 'historique', 'etat-du-site', 'droits']);
   });
 
   it('garde les paramètres et l’ancre des anciens liens directs en passant à la zone commune', async () => {

@@ -30,7 +30,8 @@ applications ne peuvent pas prendre le même numéro, le même préfixe, la mêm
 
 1. Écrire le module serveur, ses scripts SQL et les écrans dans `web/src/app/<app>/`.
 2. Poser la fiche `shared/applications/<app>.json`.
-3. Lancer les générateurs, qui écrivent les fichiers tirés des fiches et des modules : `npm run chub:contrats`,
+3. Lancer les générateurs, qui écrivent les fichiers tirés des fiches et des modules : `npm run chub:contrats`, puis
+   `npm run textes:site` ([quels textes l'interface charge](socle/rjsf-texte-management.md#ce-que-chaque-interface-charge)),
    `npm run contrat -- --maj`, `npm run base:champs` et `npm run controle:noms -- --ecrire`. Les contrôles disent lequel manque.
 4. Réinstaller la base (`npm run base:mettre-a-jour`).
 

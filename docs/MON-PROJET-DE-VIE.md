@@ -44,7 +44,7 @@ La zone [Réglages](../web/src/app/reglages/reglages.routes.ts) est servie sous 
 
 Les clés de texte communes aux écrans ont été regroupées par fonction. Les [anciens préfixes](../api/src/moteur/m_services/m_texte/m_cles_historiques.mjs) sont convertis à la lecture des personnalisations, sans réécrire leur historique. La clé publique `libelle.bpm.bilans.enveloppe-attribuee` reste stable pour le contrat des enveloppes. Les textes partagés restent dans le standard. Les différences propres à l'interface sont dans le catalogue de Mon projet de vie.
 
-Après modification des textes ou des déclarations de page, lancer `npm run textes:site`. Les libellés des déclarations sont disponibles dès le démarrage. L'API fournit le contenu en vigueur. Le catalogue d'origine complet est un module chargé à la demande par les réglages ou en secours, notamment si le serveur demande une authentification.
+Après modification des textes ou des déclarations de page, lancer `npm run textes:site`. Les libellés des déclarations sont disponibles dès le démarrage. L'API fournit le contenu en vigueur : à l'ouverture, les textes communs et ceux de l'interface ouverte ; ceux d'une autre interface au moment d'y entrer ([fonctionnement](socle/rjsf-texte-management.md#ce-que-chaque-interface-charge)). Le catalogue d'origine complet est un module chargé à la demande par les réglages ou en secours, notamment si le serveur demande une authentification.
 
 ## Vérification sur une copie de travail
 

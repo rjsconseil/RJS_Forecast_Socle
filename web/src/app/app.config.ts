@@ -10,7 +10,7 @@ import { AuthSession, authRequiredInterceptor } from './core/auth-session';
 import { ReglagesApplicationsService } from './core/reglages-applications';
 import { SiteBootstrapService } from './core/site-bootstrap';
 import { interfaceInterceptor } from './core/rjsf-texte';
-import { suivreLInterfaceDuContenu } from './plan/interface-du-contenu';
+import { interfaceAuDemarrage, suivreLInterfaceDuContenu } from './plan/interface-du-contenu';
 import { recoverFromChunkError } from './core/chunk-recovery';
 
 export const appConfig: ApplicationConfig = {
@@ -27,8 +27,8 @@ export const appConfig: ApplicationConfig = {
     provideAppInitializer(() => suivreLInterfaceDuContenu()),
     // Mode de connexion du serveur : en connexion exigée, le profil actif est celui du compte connecté.
     provideAppInitializer(() => inject(AuthSession).refresh()),
-    // Réglages globaux du site (formats, apparence, seuils, listes, noms, calculs, textes) en une seule requête (REV-07).
-    provideAppInitializer(() => inject(SiteBootstrapService).load()),
+    // Réglages globaux du site (formats, apparence, seuils, listes, noms, calculs, textes de l'interface ouverte) en une seule requête (REV-07).
+    provideAppInitializer(() => inject(SiteBootstrapService).load(interfaceAuDemarrage())),
     // Réglages des applications autonomes (paramètres aa.<appli>.<clé>), réglés dans Réglages › Paramètres du site.
     provideAppInitializer(() => inject(ReglagesApplicationsService).charger()),
   ],

@@ -1,13 +1,14 @@
-// Le catalogue des textes embarqué par le site (clé → texte, sans les familles) est tiré de textes-du-site.json :
-// un texte ajouté ou modifié dans le catalogue doit être repris par « npm run textes:site ».
+// Les fichiers tirés du catalogue des textes et du code du site : le catalogue embarqué (clé → texte, sans les familles), les
+// textes de la coquille et l'index des textes de chaque interface. Un texte ajouté, modifié ou employé ailleurs doit être
+// repris par « npm run textes:site ».
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { CATALOGUE, CATALOGUE_DU_SITE, CATALOGUE_INITIAL, catalogueInitial, catalogueDuSite } from '../src/moteur/m_services/m_texte/m_catalogue_du_site.mjs';
+import path from 'node:path';
+import { CATALOGUE, catalogueDuSite, projectionsPerimees } from '../src/moteur/m_services/m_texte/m_catalogue_du_site.mjs';
 
-test('catalogue des textes du site : à jour avec textes-du-site.json', () => {
-  assert.equal(fs.readFileSync(CATALOGUE_INITIAL, 'utf8'), catalogueInitial());
-  assert.equal(fs.readFileSync(CATALOGUE_DU_SITE, 'utf8'), catalogueDuSite(), 'catalogue changé : lancer « npm run textes:site »');
+test('textes du site : les fichiers tirés du catalogue et du code sont à jour', () => {
+  assert.deepEqual(projectionsPerimees().map(([fichier]) => path.basename(fichier)), [], 'textes ou écrans changés : lancer « npm run textes:site »');
 });
 
 test('catalogue des textes du site : les mêmes clés et les mêmes textes, sans les familles', () => {

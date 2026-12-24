@@ -3,8 +3,9 @@ import { ChubInterfaceService } from './core/chub-interface';
 import { chubInterfaceGuard, chubMiddlewareGuard, espacesAutonomesGuard, forecastMatcher } from './chub/chub-route.guard';
 import { navigationSettingsGuard } from './navigation/navigation-settings.guard';
 import { inject } from '@angular/core';
-import { ResolveFn, Router, Routes } from '@angular/router';
+import { ResolveFn, Route, Router, Routes } from '@angular/router';
 import { loadCalendarPage } from './calendar/calendar.route';
+import { textesDeLaPage } from './plan/interface-du-contenu';
 import { planTitle } from './plan/site-plan';
 import { ROUTES_REGLAGES } from './reglages/reglages.routes';
 import { PAGE_WORKSPACES } from './plan/page-workspaces';
@@ -115,6 +116,12 @@ const mainRoutes: Routes = [
   { path: '**', redirectTo: '' },
 ];
 
+/** L'application qui déclare une page, par ses routes ou ses sous-pages. */
+const applicationDe = (path?: string) => APPLICATIONS.find((a) => a.routes.some((r) => r.path === path) || a.workspaces?.some((w) => w.path === path))?.id;
+/** Aucune page ne s'ouvre avant ses textes ; une redirection n'affiche rien. */
+const avecSesTextes = (route: Route): Route =>
+  route.redirectTo === undefined ? { ...route, canActivate: [...(route.canActivate ?? []), textesDeLaPage(applicationDe(route.path))] } : route;
+
 // Les destinations spécialisées précèdent les identifiants dynamiques et partagent leur module.
 export const routes: Routes = ([
   ...PAGE_WORKSPACES.filter(view => !view.existing).map(view => {
@@ -131,4 +138,4 @@ export const routes: Routes = ([
     const workspace = PAGE_WORKSPACES.find(view => view.existing && view.path === route.path);
     return workspace ? { ...route, data: { ...route.data, workspace } } : route;
   }),
-] as Routes);
+] as Routes).map(avecSesTextes);
