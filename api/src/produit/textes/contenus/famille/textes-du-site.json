@@ -1092,11 +1092,6 @@
       "texte": "Vote consultatif"
     },
     {
-      "cle": "libelle.famille.champ.contenu",
-      "famille": "Textes des écrans : Budget Famille",
-      "texte": "Texte ou adresse"
-    },
-    {
       "cle": "libelle.famille.champ.contribue",
       "famille": "Textes des écrans : Budget Famille",
       "texte": "Participe aux charges communes"
@@ -2975,11 +2970,6 @@
       "cle": "libelle.famille.mouvement.paye",
       "famille": "Textes des écrans : Budget Famille",
       "texte": "payé"
-    },
-    {
-      "cle": "libelle.famille.mouvement.paye-titre",
-      "famille": "Textes des écrans : Budget Famille",
-      "texte": "Payé"
     },
     {
       "cle": "libelle.famille.mouvement.pieces",

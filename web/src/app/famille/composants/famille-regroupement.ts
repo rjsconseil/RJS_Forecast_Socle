@@ -45,7 +45,7 @@ export class FamilleRegroupement {
     if (!c) return [];
     return [
       { cle: 'recu', label: 'libelle.quotidien.indicateurs.recu', cents: c.revenusRecusCents }, { cle: 'a-recevoir', label: 'libelle.famille.mouvement.a-recevoir', cents: c.aRecevoirCents },
-      { cle: 'paye', label: 'libelle.famille.mouvement.paye-titre', cents: c.depensesRegleesCents }, { cle: 'a-payer', label: 'libelle.quotidien.gestion.a-payer', cents: c.aReglerCents },
+      { cle: 'paye', label: 'libelle.famille.accueil.paye', cents: c.depensesRegleesCents }, { cle: 'a-payer', label: 'libelle.quotidien.gestion.a-payer', cents: c.aReglerCents },
       { cle: 'hors-cycle', label: 'libelle.famille.mouvement.par-l-epargne', cents: c.horsCycleCents }, { cle: 'internes', label: 'libelle.famille.mouvement.entre-nous', cents: c.internesCents },
       { cle: 'en-retard', label: 'libelle.site.calendar.en-retard', cents: this.vue() === 'retards' ? c.retardsCents : 0 },
     ].filter((x) => x.cents && (!gardes || gardes.includes(x.cle)));

@@ -5,7 +5,7 @@
     <div class="fam-page fam-fenetre fam-fiche">
       <div class="fam-fiche-tete">
         <div><strong [attr.data-ton]="revenu ? 'succes' : null">{{ revenu ? (m.montantCents | signedCents) : (m.montantCents | cents) }}</strong><small>{{ m.nature | familleCode: 'familleNature' }}@if (m.prive) { · {{ 'libelle.famille.mouvement.prive' | texte }} }</small></div>
-        @if (m.etat === 'regle') { <span class="fam-etat" data-ton="succes">{{ (revenu ? 'libelle.quotidien.indicateurs.recu' : 'libelle.famille.mouvement.paye-titre') | texte }}</span> }
+        @if (m.etat === 'regle') { <span class="fam-etat" data-ton="succes">{{ (revenu ? 'libelle.quotidien.indicateurs.recu' : 'libelle.famille.accueil.paye') | texte }}</span> }
         @else { <famille-delai [jour]="m.datePrevue" /> }
       </div>
       <dl class="fam-paires">

@@ -739,6 +739,7 @@
   "famille": {
    "textes": {
     "libelle.famille.accueil.limites-depassees": "{nombre} {accord:nombre|limite dépassée|limites dépassées}",
+    "libelle.famille.accueil.paye": "Payé",
     "libelle.famille.accueil.reserve-aux-projets": "Gardé pour les projets",
     "libelle.famille.accueil.reste-dans-les-limites": "Reste dans les limites",
     "libelle.famille.action.accorder": "Accorder",
@@ -1138,7 +1139,6 @@
     "libelle.famille.mouvement.hier": "Hier",
     "libelle.famille.mouvement.hors-projet": "Hors projet",
     "libelle.famille.mouvement.par-l-epargne": "Par l’épargne",
-    "libelle.famille.mouvement.paye-titre": "Payé",
     "libelle.famille.mouvement.prive": "privé",
     "libelle.famille.mouvement.rien-que-pour-toi": "Rien que pour toi",
     "libelle.famille.nature.depense-aide": "Un achat, une facture, une sortie",
