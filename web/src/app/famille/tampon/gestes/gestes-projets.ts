@@ -24,8 +24,13 @@ const AIDES: Record<string, string> = {
   achat: 'libelle.famille.projet.type-achat', autre: 'libelle.famille.projet.type-autre',
   ideation: 'libelle.famille.projet.statut-ideation', preparation: 'libelle.famille.projet.statut-preparation', en_cours: 'libelle.famille.projet.statut-en-cours',
   termine: 'libelle.famille.projet.statut-termine', abandonne: 'libelle.famille.projet.statut-abandonne',
+  actif: 'libelle.famille.lot.statut-actif', clos: 'libelle.famille.lot.statut-clos',
+  tache: 'libelle.famille.tache.type-tache', jalon: 'libelle.famille.tache.type-etape', activite: 'libelle.famille.tache.type-activite',
 };
+const PARENTS: readonly string[] = ['parent_pilote', 'co_pilote'];
 const expliques = (choix: readonly ChoixDeChamp[]): ChoixDeChamp[] => choix.map((c) => ({ ...c, aide: t(AIDES[c.valeur]) }));
+/** Un montant saisi, tel qu'il se lira ; vide tant qu'il ne se comprend pas. */
+const montantSaisi = (saisie: unknown): string => { const euros = parseAmount(String(saisie ?? '')); return typeof euros === 'number' ? cents(enCentimes(euros)) : ''; };
 const periode = (debut: string, fin: string): string => (debut && fin ? plageDeDates(debut, fin, 'jourMoisAnnee') : debut || fin ? shortDate(debut || fin) : '');
 
 /** Un projet du foyer : son enveloppe, ses participants, ses lots, son programme et ses dépassements. */
@@ -135,35 +140,54 @@ export class GestesProjets {
     ];
   }
 
+  /** Le geste d'une action qui se fait sur place ; les autres mènent à une page. */
+  gesteDe(p: Projet, action: string): (() => void) | null {
+    switch (action) {
+      case 'premiere_tache': return () => void this.ajouterTache(p.id);
+      case 'enveloppe': return () => this.fixerEnveloppe(p);
+      case 'terminer': return () => this.deplacer(p, 'termine');
+      default: return null;
+    }
+  }
+
   // ---------- lots ----------
 
   private readonly champsDuLot = [
-    champ('nom', 'texte', 'libelle.site.calendar-settings-editor.nom', { requis: true }),
+    champ('nom', 'texte', 'libelle.site.calendar-settings-editor.nom', { requis: true, aide: 'libelle.famille.aide.nom-du-lot' }),
+    champ('montant', 'montant', 'libelle.famille.champ.budget-du-lot', { requis: true, aide: 'libelle.famille.aide.budget-du-lot' }),
     champ('categorie', 'texte', 'libelle.object-management.object-management.categorie', { aide: 'libelle.famille.aide.categorie' }),
-    champ('montant', 'montant', 'libelle.famille.champ.budget-du-lot', { requis: true }),
   ];
-  creerLot(projetId: string): void {
-    this.gestes.ouvrir({ cle: 'lot', titre: 'libelle.famille.geste.ajouter-un-lot', demande: 'CHUB.FAMILLE.LOTS.CREER', fixe: { id: projetId }, champs: this.champsDuLot });
+  creerLot(p: Projet): void {
+    this.gestes.ouvrir({
+      cle: 'lot', titre: 'libelle.famille.geste.ajouter-un-lot', sujet: p.titre, demande: 'CHUB.FAMILLE.LOTS.CREER', fixe: { id: p.id }, champs: this.champsDuLot,
+      resume: (s) => [...this.argentDe(p), { libelle: t('libelle.famille.resume.pour-ce-lot'), valeur: montantSaisi(s['montant']) || t('libelle.famille.resume.a-choisir'), ton: 'attente' }],
+    });
   }
   modifierLot(l: Lot): void {
+    const x = l.chiffres;
     this.gestes.ouvrir({
       cle: 'lot', titre: 'libelle.famille.geste.modifier-un-lot', sujet: l.nom, demande: 'CHUB.FAMILLE.LOTS.MODIFIER', fixe: { id: l.id }, revision: l.revision,
-      champs: [...this.champsDuLot, champ('statut', 'choix', 'libelle.commun.statut', { requis: true, choix: () => depuisListe(this.foyer.liste('familleStatutLot')) })],
-      valeurs: { nom: l.nom, categorie: enTexte(l.categorie), montant: enSaisie(l.chiffres.montantCents), statut: l.statut },
+      champs: [...this.champsDuLot, champ('statut', 'choix', 'libelle.commun.statut', { requis: true, boutons: true, choix: () => expliques(depuisListe(this.foyer.liste('familleStatutLot'))) })],
+      valeurs: { nom: l.nom, categorie: enTexte(l.categorie), montant: enSaisie(x.montantCents), statut: l.statut },
+      resume: () => [
+        { libelle: t('libelle.famille.champ.budget-du-lot'), valeur: cents(x.montantCents) }, { libelle: t('libelle.patrimoine.situation.regle'), valeur: cents(x.regleCents) }, { libelle: t('libelle.famille.tuile.a-regler-titre'), valeur: cents(x.engageCents) },
+        x.depassementCents > 0 ? { libelle: t('libelle.famille.resume.lot-depasse'), valeur: cents(x.depassementCents), ton: 'danger' } : { libelle: t('libelle.famille.effet.lot-reste'), valeur: cents(x.libreCents), ton: 'succes' },
+      ],
     });
   }
 
   // ---------- programme ----------
 
-  private champsDuJalon(lots: (saisie: Saisie) => readonly Nomme[], avant: readonly Champ[] = []): Champ[] {
+  private champsDuJalon(lots: (saisie: Saisie) => readonly Nomme[], { avant = [], modifiee = false }: { avant?: readonly Champ[]; modifiee?: boolean } = {}): Champ[] {
     return [
       ...enEtape('libelle.famille.etape.a-faire', [
         champ('titre', 'texte', 'libelle.famille.champ.titre', { requis: true }),
         ...avant,
-        champ('type', 'choix', 'libelle.parcours.demarrage.type', { requis: true, boutons: true, choix: () => depuisListe(this.foyer.liste('familleTypeJalon')) }),
+        champ('type', 'choix', 'libelle.parcours.demarrage.type', { requis: true, boutons: true, choix: () => expliques(depuisListe(this.foyer.liste('familleTypeJalon'))) }),
         champ('note', 'zone', 'libelle.astra.historique.note'),
       ]),
       ...enEtape('libelle.famille.etape.qui-quand', [
+        ...(modifiee ? [champ('statut', 'choix', 'libelle.famille.champ.ou-en-est-il', { requis: true, boutons: true, choix: () => depuisListe(this.foyer.liste('familleStatutJalon')) })] : []),
         champ('responsableId', 'choix', 'libelle.famille.champ.responsable', { vide: 'libelle.famille.vide.personne', choix: this.membres }),
         champ('jour', 'date', 'libelle.famille.champ.jour'),
         champ('heure', 'heure', 'libelle.famille.champ.heure'),
@@ -182,16 +206,26 @@ export class GestesProjets {
     const lots = (s: Saisie) => projets.find((p) => p.id === s['id'])?.lots ?? [];
     this.gestes.ouvrir({
       cle: 'jalon', titre: 'libelle.famille.geste.ajouter-une-tache', demande: 'CHUB.FAMILLE.JALONS.CREER', valeurs: { id: projetId ?? projets[0].id, type: 'tache', ...valeurs },
-      champs: this.champsDuJalon(lots, [champ('id', 'choix', 'libelle.commun.projet', { requis: true, choix: () => depuisTitres(projets) })]),
+      champs: this.champsDuJalon(lots, { avant: [champ('id', 'choix', 'libelle.commun.projet', { requis: true, choix: () => depuisTitres(projets) })] }),
     });
   }
-  /** Une tâche notée d'une ligne : elle arrive dans « À faire », le reste se complète ensuite. */
-  noterTache(projetId: string, titre: string): Promise<boolean> { return this.gestes.faire('CHUB.FAMILLE.JALONS.CREER', { id: projetId, titre, type: 'tache' }, undefined, 'libelle.famille.message.tache-ajoutee'); }
+  /** Une tâche notée d'une ligne : `valeurs` lui donne le statut, la personne, le lot ou le jour du groupe où on l'écrit. */
+  noterTache(projetId: string, titre: string, valeurs: Saisie = {}): Promise<boolean> { return this.gestes.faire('CHUB.FAMILLE.JALONS.CREER', { ...valeurs, id: projetId, titre, type: 'tache' }, undefined, 'libelle.famille.message.tache-ajoutee'); }
   modifierJalon(j: Jalon, lots: readonly Nomme[]): void {
     this.gestes.ouvrir({
-      cle: 'jalon', titre: 'libelle.famille.geste.modifier-le-programme', sujet: j.titre, demande: 'CHUB.FAMILLE.JALONS.MODIFIER', fixe: { id: j.id }, revision: j.revision, champs: this.champsDuJalon(() => lots),
-      valeurs: { titre: j.titre, type: j.type, jour: enTexte(j.jour), heure: enTexte(j.heure), dureeMinutes: enTexte(j.dureeMinutes), responsableId: enTexte(j.responsableId), lotId: enTexte(j.lotId), note: enTexte(j.note) },
+      cle: 'jalon', titre: 'libelle.famille.geste.modifier-le-programme', sujet: j.titre, demande: 'CHUB.FAMILLE.JALONS.MODIFIER', fixe: { id: j.id }, revision: j.revision, champs: this.champsDuJalon(() => lots, { modifiee: true }), resume: () => this.pointDeLaTache(j),
+      valeurs: { titre: j.titre, type: j.type, statut: j.statut, jour: enTexte(j.jour), heure: enTexte(j.heure), dureeMinutes: enTexte(j.dureeMinutes), responsableId: enTexte(j.responsableId), lotId: enTexte(j.lotId), note: enTexte(j.note) },
     });
+  }
+  /** D'où vient une tâche et ce qu'elle coûte, à côté de ce qu'on modifie. */
+  private pointDeLaTache(j: Jalon): LigneDeResume[] {
+    const lot = j.lotChiffres;
+    return [
+      { libelle: t('libelle.famille.resume.echeance'), valeur: j.jour ? shortDate(j.jour) : t('libelle.famille.programme.sans-date'), ton: j.echeance === 'retard' ? 'danger' : undefined },
+      { libelle: t('libelle.famille.resume.d-ou-vient'), valeur: t(j.optionId ? 'libelle.famille.resume.d-un-vote' : 'libelle.famille.resume.d-une-idee') },
+      ...(j.coutCents ? [{ libelle: t('libelle.commun.prevu-2'), valeur: cents(j.coutCents) }] : []),
+      ...(lot ? [{ libelle: t('libelle.calendrier.taches.engage'), valeur: cents(lot.engageCents) }, { libelle: t('libelle.patrimoine.situation.regle'), valeur: cents(lot.regleCents) }] : []),
+    ];
   }
   /** Faire avancer une tâche. « C'est fait » se reprend depuis l'annonce : la tâche retrouve son statut d'avant. */
   avancerJalon(j: { id: string; revision: number; statut: string }, statut: string): void {
@@ -199,20 +233,43 @@ export class GestesProjets {
     if (statut === 'fait') placer(statut, j.revision, 'libelle.famille.message.tache-faite', (r) => placer(j.statut, Number(r['revision'])));
     else placer(statut, j.revision);
   }
+  /** Confier une tâche que personne ne prend ; « Annuler » la rend libre. */
+  confier(j: { id: string; revision: number }, responsableId: string | null): void {
+    void this.gestes.faire('CHUB.FAMILLE.JALONS.MODIFIER', { id: j.id, responsableId }, j.revision, responsableId ? 'libelle.famille.message.tache-confiee' : undefined, responsableId ? (r) => this.confier({ id: j.id, revision: Number(r['revision']) }, null) : undefined);
+  }
 
   // ---------- dépassements ----------
 
-  demanderDepassement(projetId: string): void {
+  /** Demander plus que l'enveloppe : la fenêtre redit où on en est et qui répondra. */
+  demanderDepassement(p: Projet): void {
     this.gestes.ouvrir({
-      cle: 'depassement', titre: 'libelle.famille.geste.demander-un-depassement', demande: 'CHUB.FAMILLE.DEPASSEMENTS.DEMANDER', fixe: { id: projetId }, valider: 'libelle.projets.suivi.envoyer-la-demande', message: 'libelle.famille.message.demande-envoyee',
-      champs: [champ('montant', 'montant', 'libelle.commun.montant', { requis: true }), champ('motif', 'zone', 'libelle.quotidien.indicateurs.pourquoi', { requis: true })],
+      cle: 'depassement', titre: 'libelle.famille.geste.demander-un-depassement', sujet: p.titre, demande: 'CHUB.FAMILLE.DEPASSEMENTS.DEMANDER', fixe: { id: p.id }, valider: 'libelle.projets.suivi.envoyer-la-demande', message: 'libelle.famille.message.demande-envoyee',
+      champs: [champ('montant', 'montant', 'libelle.famille.champ.combien-en-plus', { requis: true }), champ('motif', 'zone', 'libelle.quotidien.indicateurs.pourquoi', { requis: true, aide: 'libelle.famille.aide.motif-du-depassement' })],
+      resume: (s) => [
+        ...this.argentDe(p),
+        { libelle: t('libelle.famille.resume.demande-en-plus'), valeur: montantSaisi(s['montant']) || t('libelle.famille.resume.a-choisir'), ton: 'attente' },
+        { libelle: t('libelle.famille.resume.qui-repond'), valeur: this.foyer.membres().filter((m) => PARENTS.includes(m.role)).map((m) => m.nom).join(', ') },
+      ],
     });
   }
-  deciderDepassement(d: Depassement, accorde: boolean): void {
+  deciderDepassement(d: Depassement, accorde: boolean, p: Projet): void {
     this.gestes.ouvrir({
       cle: 'arbitrage', titre: accorde ? 'libelle.famille.geste.accorder-le-depassement' : 'libelle.famille.geste.refuser-le-depassement', sujet: d.motif, demande: 'CHUB.FAMILLE.DEPASSEMENTS.DECIDER', fixe: { id: d.id, accorde }, revision: d.revision, complet: true,
-      valider: accorde ? 'libelle.famille.action.accorder' : 'libelle.famille.action.refuser', danger: !accorde, champs: [champ('reponse', 'zone', 'libelle.famille.champ.reponse')],
+      valider: accorde ? 'libelle.famille.action.accorder' : 'libelle.famille.action.refuser', danger: !accorde, champs: [champ('reponse', 'zone', 'libelle.famille.champ.reponse', { aide: 'libelle.famille.aide.reponse-au-depassement' })],
+      resume: () => [
+        { libelle: t('libelle.famille.resume.demande-par'), valeur: d.demandeur ?? '' }, { libelle: t('libelle.commun.montant'), valeur: cents(d.montantCents), ton: 'attente' }, ...this.argentDe(p),
+        { libelle: t('libelle.famille.projet.depassements'), valeur: t(accorde ? 'libelle.famille.resume.accord-effet' : 'libelle.famille.resume.refus-effet') },
+      ],
     });
+  }
+  /** L'enveloppe et ce qui reste à répartir, pour qui voit le budget complet. */
+  private argentDe(p: Projet): LigneDeResume[] {
+    if (!this.foyer.droits().voirBudget) return [];
+    const c = p.chiffres;
+    return [
+      { libelle: t('libelle.famille.resume.enveloppe-actuelle'), valeur: cents(c.enveloppeCents) },
+      c.depassementCents > 0 ? { libelle: t('libelle.famille.projet.depasse'), valeur: cents(c.depassementCents), ton: 'danger' } : { libelle: t('libelle.bpm.funding-dialogs.disponible-a-repartir'), valeur: cents(c.disponibleCents), ton: 'succes' },
+    ];
   }
 }
 

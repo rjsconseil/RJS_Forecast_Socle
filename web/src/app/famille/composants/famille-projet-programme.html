@@ -1,0 +1,77 @@
+@let d = vue();
+@let montants = droits().voirBudget;
+<famille-section titre="libelle.famille.programme.titre" icone="calendrier">
+  <div actions>
+    @if (periodes().length > 1) { <famille-replis [replis]="replis" [cles]="cles()" /> }
+    @if (ensemble()?.aReserver; as reste) {
+      <div class="astra-due-filters" role="group" [attr.aria-label]="'libelle.famille.programme.garder' | texte">
+        <button type="button" [attr.aria-pressed]="!aReserver()" (click)="garder(false)">{{ 'libelle.budget.mouvements.tout' | texte }}</button>
+        <button type="button" [attr.aria-pressed]="aReserver()" (click)="garder(true)">{{ 'libelle.famille.tache.a-reserver' | texte }} <span class="fam-compte" data-ton="attente">{{ reste }}</span></button>
+      </div>
+    }
+    @if (peut()) { <button type="button" class="btn btn-secondary" (click)="gestes.creerJalon(d.projet.id, d.lots)">{{ 'libelle.famille.geste.ajouter-une-tache' | texte }}</button> }
+  </div>
+  @for (p of periodes(); track p.cle) {
+    @let ouvert = replis.estOuvert(p.cle);
+    <section class="fam-periode" [attr.data-periode]="p.cle" [attr.aria-label]="nom(p)">
+      <header>
+        <h3><button type="button" class="fam-section-bascule" [attr.aria-expanded]="ouvert" (click)="replis.basculer(p.cle)">{{ nom(p) }}<span data-astra-icon="suivant" aria-hidden="true"></span></button></h3>
+        @if (p.cle !== 'sans_date') { <span class="fam-note">{{ 'libelle.quotidien.indicateurs.jour-s' | texte: { nombre: p.jours.length } }}</span> }
+        @if (dates(p); as quand) { <span class="fam-note">{{ quand }}</span> }
+      </header>
+      @if (ouvert) {
+        <ol class="fam-jours">
+          @for (j of p.jours; track j.cle) {
+            @let date = j.jour ? jour(j.jour) : ('libelle.famille.programme.sans-date' | texte);
+            <li class="fam-un-jour" [class.is-aujourdhui]="j.jour === aujourdhui">
+              <div class="fam-un-jour-date">
+                @if (j.jour) { <h4>{{ date }}</h4><famille-delai [jour]="j.jour" [informatif]="p.cle === 'passe' || j.jour >= aujourdhui" /> }
+                @if (j.total; as g) {
+                  <ul class="fam-reperes-courts">
+                    @if (g.aReserver) { <li data-ton="attente">{{ 'libelle.famille.taches.a-reserver' | texte: { nombre: g.aReserver } }}</li> }
+                    @if (montants && g.coutCents) { <li>{{ 'libelle.famille.tache.cout-prevu' | texte: { montant: g.coutCents } }}</li> }
+                    @if (montants && g.engageCents) { <li>{{ 'libelle.famille.tache.cout-engage' | texte: { montant: g.engageCents } }}</li> }
+                    @if (montants && g.regleCents) { <li data-ton="succes">{{ 'libelle.famille.tache.cout-regle' | texte: { montant: g.regleCents } }}</li> }
+                  </ul>
+                }
+              </div>
+              <div>
+                <ul class="fam-programme">
+                  @for (e of j.etapes; track e.id) {
+                    <li [attr.data-statut]="e.statut">
+                      <famille-coche [tache]="e" [actif]="d.actif" />
+                      <div>
+                        <b>@if (e.heure) { <time>{{ e.heure }}</time> }@if (e.modifiable && d.actif) { <button type="button" class="task-title-link" (click)="gestes.modifierJalon(e, d.lots)" [attr.aria-label]="'libelle.famille.tache.modifier' | texte: { titre: e.titre }">{{ e.titre }}</button> } @else { {{ e.titre }} }</b>
+                        @if (e.note) { <small>{{ e.note }}</small> }
+                        <famille-tache-reperes [tache]="e" [vote]="false">
+                          @if (e.dureeMinutes) { <li>{{ 'libelle.famille.programme.duree' | texte: { minutes: e.dureeMinutes } }}</li> }
+                          @if (e.optionId) { <li>{{ 'libelle.famille.programme.vote' | texte }}@if (sujetDe(e.optionId); as sujet) { <a class="fam-lien" [routerLink]="[]" [queryParams]="{ onglet: 'votes', sujet }">{{ 'libelle.famille.programme.voir-le-vote' | texte }}</a> }</li> }
+                        </famille-tache-reperes>
+                      </div>
+                      <famille-tache-qui [tache]="e" [projet]="equipe()" [actif]="d.actif" />
+                    </li>
+                  }
+                  @for (m of j.mouvements; track m.id) {
+                    <li data-type="mouvement">
+                      <span class="fam-jour-argent" data-astra-icon="mouvements" aria-hidden="true"></span>
+                      <div><a [routerLink]="registre" [queryParams]="{ cycle: m.cycle, fiche: m.id }"><b>{{ m.libelle }}</b></a>@if (m.lotNom) { <small>{{ m.lotNom }}</small> }</div>
+                      <span class="fam-jour-montant"><span class="fam-etat" [attr.data-ton]="m.retard ? 'danger' : m.etat === 'regle' ? 'succes' : 'attente'">{{ (m.retard ? 'retard' : m.etat) | familleTexte: 'etat' }}</span><strong>{{ m.montantCents | cents }}</strong></span>
+                    </li>
+                  }
+                </ul>
+                @if (peut() && !aReserver() && p.cle !== 'passe') {
+                  @if (ajout() === j.cle) { <famille-tache-rapide [prete]="true" [projets]="[d.projet]" [groupe]="date" [valeurs]="j.jour ? { jour: j.jour } : {}" /> }
+                  @else { <button type="button" class="fam-lien" (click)="ajout.set(j.cle)" [attr.aria-label]="'libelle.famille.tache.rapide-dans' | texte: { groupe: date }"><i data-astra-icon="plus" aria-hidden="true"></i>{{ 'libelle.astra.listes-standard.ajouter' | texte }}</button> }
+                }
+              </div>
+            </li>
+          }
+        </ol>
+      }
+    </section>
+  } @empty {
+    <famille-vide icone="calendrier" titre="libelle.famille.programme.vide" texte="libelle.famille.vide.programme-vide">
+      @if (peut()) { <button type="button" class="btn btn-primary" (click)="gestes.creerJalon(d.projet.id, d.lots)">{{ 'libelle.famille.geste.ajouter-une-tache' | texte }}</button> }
+    </famille-vide>
+  }
+</famille-section>

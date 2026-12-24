@@ -364,6 +364,10 @@
     {
      "code": "cloture",
      "libelle": "Clôture du cycle"
+    },
+    {
+     "code": "conseil",
+     "libelle": "Conseil de famille"
     }
    ],
    "familleCle": [
@@ -549,6 +553,22 @@
    "retardsCents": 90000,
    "projetsReglesCents": 0
   },
+  "cycles": [
+   {
+    "cle": "2026-10",
+    "debut": "2026-10-01",
+    "fin": "2026-10-31",
+    "phase": "passe",
+    "clos": true
+   },
+   {
+    "cle": "2026-11",
+    "debut": "2026-11-01",
+    "fin": "2026-11-30",
+    "phase": "courant",
+    "clos": false
+   }
+  ],
   "membres": [
    {
     "id": "bpa_002",
@@ -925,12 +945,79 @@
      "prochaineCents": 80000,
      "joursAvantDepart": 136,
      "partConsommee": 13.3,
-     "niveau": "low"
+     "niveau": "low",
+     "resteReserveCents": 440000,
+     "enveloppeSiAccordCents": 615000,
+     "disponibleSiAccordCents": 95000,
+     "joursTotal": 15,
+     "joursEcoules": 0,
+     "resteCagnotteCents": 0
     },
     "statutsPossibles": [
      "preparation",
      "en_cours",
      "abandonne"
+    ],
+    "participantIds": [
+     "bpa_002",
+     "bpa_003",
+     "bpa_004",
+     "bpa_005"
+    ],
+    "suivi": {
+     "axe": "ensemble",
+     "cle": "tout",
+     "nombre": 3,
+     "ouvertes": 3,
+     "faites": 0,
+     "enRetard": 0,
+     "aReserver": 0,
+     "avancement": 0,
+     "coutCents": 0,
+     "engageCents": 80000,
+     "regleCents": 0
+    },
+    "actions": [
+     {
+      "action": "voter",
+      "nombre": 2,
+      "cibleId": "fsu_006",
+      "libelle": "Quel hôtel à Kyoto ?",
+      "date": "2026-11-24",
+      "montantCents": null
+     },
+     {
+      "action": "arbitrer",
+      "nombre": 1,
+      "cibleId": "fde_012",
+      "libelle": "Le ryokan plutôt que la gare",
+      "date": null,
+      "montantCents": 15000
+     },
+     {
+      "action": "payer",
+      "nombre": 1,
+      "cibleId": "op_013",
+      "libelle": "Acompte des vols",
+      "date": "2026-11-25",
+      "montantCents": 80000
+     },
+     {
+      "action": "tache",
+      "nombre": 3,
+      "cibleId": "fja_009",
+      "libelle": "Oui, en avril",
+      "date": null,
+      "montantCents": null
+     },
+     {
+      "action": "avis",
+      "nombre": 2,
+      "cibleId": "fsu_006",
+      "libelle": "Quel hôtel à Kyoto ?",
+      "date": "2026-11-24",
+      "montantCents": null
+     }
     ]
    }
   ],
@@ -1213,6 +1300,279 @@
     "membre": null,
     "revision": null
    }
+  ],
+  "humeur": "serre",
+  "plafonds": {
+   "id": "2026-11",
+   "cycle": "2026-11",
+   "posteId": null,
+   "plafonnes": 1,
+   "depasses": 1,
+   "plafondCents": 30000,
+   "consommeCents": 35000,
+   "resteCents": -5000,
+   "depassementCents": 5000,
+   "partConsommee": 116.7,
+   "niveau": "over",
+   "aSurveiller": 0,
+   "regleCents": 35000,
+   "aReglerCents": 0,
+   "precedentCents": 0,
+   "ecartCents": 35000
+  },
+  "etapes": [
+   {
+    "id": "preparer",
+    "etat": "a_jour",
+    "motif": "pret",
+    "nombre": 1,
+    "montantCents": null,
+    "date": null,
+    "sujet": null,
+    "cibleType": null,
+    "cibleId": null,
+    "projetId": null
+   },
+   {
+    "id": "vivre",
+    "etat": "a_faire",
+    "motif": "retard",
+    "nombre": 1,
+    "montantCents": 90000,
+    "date": "2026-11-05",
+    "sujet": "Loyer",
+    "cibleType": "mouvement",
+    "cibleId": "rec_010@2026-11-05",
+    "projetId": null
+   },
+   {
+    "id": "decider",
+    "etat": "a_faire",
+    "motif": "mon-avis",
+    "nombre": 2,
+    "montantCents": null,
+    "date": "2026-11-24",
+    "sujet": "Quel hôtel à Kyoto ?",
+    "cibleType": "sujet",
+    "cibleId": "fsu_006",
+    "projetId": "fpr_007"
+   },
+   {
+    "id": "avancer",
+    "etat": "a_faire",
+    "motif": "demande",
+    "nombre": null,
+    "montantCents": 15000,
+    "date": null,
+    "sujet": "Voyage au Japon en famille",
+    "cibleType": "projet",
+    "cibleId": "fpr_007",
+    "projetId": "fpr_007"
+   },
+   {
+    "id": "conclure",
+    "etat": "a_jour",
+    "motif": "plus-tard",
+    "nombre": 10,
+    "montantCents": null,
+    "date": null,
+    "sujet": null,
+    "cibleType": null,
+    "cibleId": null,
+    "projetId": null
+   }
+  ],
+  "charges": [
+   {
+    "id": "bpa_002",
+    "membreId": "bpa_002",
+    "taches": 1,
+    "tachesEnRetard": 0,
+    "tachesFaites": 0,
+    "premiereTacheId": "fja_009",
+    "questions": 2,
+    "prochaineLimite": "2026-11-24",
+    "projets": 1,
+    "nom": "Alice",
+    "premiere": {
+     "id": "fja_009",
+     "revision": 1,
+     "titre": "Oui, en avril",
+     "jour": null,
+     "statut": "a_faire",
+     "projetId": "fpr_007",
+     "projet": "Voyage au Japon en famille"
+    }
+   },
+   {
+    "id": "bpa_003",
+    "membreId": "bpa_003",
+    "taches": 0,
+    "tachesEnRetard": 0,
+    "tachesFaites": 0,
+    "premiereTacheId": null,
+    "questions": 2,
+    "prochaineLimite": "2026-11-24",
+    "projets": 1,
+    "nom": "Bruno",
+    "premiere": null
+   },
+   {
+    "id": "bpa_004",
+    "membreId": "bpa_004",
+    "taches": 0,
+    "tachesEnRetard": 0,
+    "tachesFaites": 0,
+    "premiereTacheId": null,
+    "questions": 2,
+    "prochaineLimite": "2026-11-24",
+    "projets": 1,
+    "nom": "Chloé",
+    "premiere": null
+   },
+   {
+    "id": "bpa_005",
+    "membreId": "bpa_005",
+    "taches": 1,
+    "tachesEnRetard": 0,
+    "tachesFaites": 0,
+    "premiereTacheId": "fja_015",
+    "questions": 2,
+    "prochaineLimite": "2026-11-24",
+    "projets": 1,
+    "nom": "Dany",
+    "premiere": {
+     "id": "fja_015",
+     "revision": 1,
+     "titre": "Refaire les passeports",
+     "jour": "2026-12-01",
+     "statut": "a_faire",
+     "projetId": "fpr_007",
+     "projet": "Voyage au Japon en famille"
+    }
+   }
+  ],
+  "conseil": {
+   "dernier": null,
+   "ordreDuJour": [
+    {
+     "id": "mois",
+     "membreId": "bpa_003"
+    },
+    {
+     "id": "comptes",
+     "membreId": "bpa_002"
+    },
+    {
+     "id": "decisions",
+     "membreId": "bpa_003"
+    },
+    {
+     "id": "projets",
+     "membreId": "bpa_004"
+    },
+    {
+     "id": "taches",
+     "membreId": "bpa_005"
+    },
+    {
+     "id": "trace",
+     "membreId": "bpa_002"
+    }
+   ]
+  },
+  "reglements": {
+   "nombre": 2,
+   "enRetard": 1,
+   "aRecevoir": 0,
+   "lignes": [
+    {
+     "id": "rec_010@2026-11-05",
+     "mouvementId": null,
+     "serieId": "rec_010",
+     "nature": "depense",
+     "libelle": "Loyer",
+     "etat": "prevu",
+     "montantCents": 90000,
+     "montantPrevuCents": 90000,
+     "datePrevue": "2026-11-05",
+     "datePaiement": null,
+     "dateCompte": "2026-11-05",
+     "cycle": "2026-11",
+     "posteId": "cc_014",
+     "posteNom": "Logement",
+     "payeurId": "bpa_002",
+     "beneficiaireId": null,
+     "membreId": null,
+     "prive": false,
+     "projetId": null,
+     "lotId": null,
+     "source": "cycle",
+     "retard": true,
+     "projetTitre": null,
+     "lotNom": null,
+     "payeur": "Alice",
+     "beneficiaire": null,
+     "membre": null,
+     "revision": null
+    },
+    {
+     "id": "op_013",
+     "mouvementId": "op_013",
+     "serieId": null,
+     "nature": "depense",
+     "libelle": "Acompte des vols",
+     "etat": "engage",
+     "montantCents": 80000,
+     "montantPrevuCents": 80000,
+     "datePrevue": "2026-11-25",
+     "datePaiement": null,
+     "dateCompte": "2026-11-25",
+     "cycle": "2026-11",
+     "posteId": null,
+     "posteNom": null,
+     "payeurId": "bpa_003",
+     "beneficiaireId": null,
+     "membreId": null,
+     "prive": false,
+     "projetId": "fpr_007",
+     "lotId": null,
+     "source": "patrimoine",
+     "retard": false,
+     "projetTitre": "Voyage au Japon en famille",
+     "lotNom": null,
+     "payeur": "Bruno",
+     "beneficiaire": null,
+     "membre": null,
+     "revision": 1
+    }
+   ]
+  },
+  "premiersPas": [
+   {
+    "id": "famille",
+    "fait": true
+   },
+   {
+    "id": "revenus",
+    "fait": true
+   },
+   {
+    "id": "charges",
+    "fait": true
+   },
+   {
+    "id": "plafonds",
+    "fait": true
+   },
+   {
+    "id": "epargne",
+    "fait": true
+   },
+   {
+    "id": "projet",
+    "fait": true
+   }
   ]
  },
  "CHUB.FAMILLE.BUDGET.LIRE": {
@@ -1258,7 +1618,7 @@
   ],
   "postes": [
    {
-    "id": "cc_015",
+    "id": "cc_016",
     "revision": 1,
     "nom": "Salaires",
     "sens": "recette",
@@ -1269,9 +1629,9 @@
     "plafondCents": null,
     "niveau": "none",
     "chiffres": {
-     "id": "2026-11|cc_015",
+     "id": "2026-11|cc_016",
      "cycle": "2026-11",
-     "posteId": "cc_015",
+     "posteId": "cc_016",
      "nom": "Salaires",
      "sens": "recette",
      "groupe": "revenus",
@@ -1287,10 +1647,11 @@
      "nombre": 2,
      "precedentCents": 500000
     },
-    "suivi": null
+    "suivi": null,
+    "payeurs": []
    },
    {
-    "id": "cc_016",
+    "id": "cc_017",
     "revision": 1,
     "nom": "Allocations et aides",
     "sens": "recette",
@@ -1301,10 +1662,11 @@
     "plafondCents": null,
     "niveau": null,
     "chiffres": null,
-    "suivi": null
+    "suivi": null,
+    "payeurs": []
    },
    {
-    "id": "cc_017",
+    "id": "cc_018",
     "revision": 1,
     "nom": "Autres revenus",
     "sens": "recette",
@@ -1315,7 +1677,8 @@
     "plafondCents": null,
     "niveau": null,
     "chiffres": null,
-    "suivi": null
+    "suivi": null,
+    "payeurs": []
    },
    {
     "id": "cc_014",
@@ -1347,10 +1710,17 @@
      "nombre": 1,
      "precedentCents": 0
     },
-    "suivi": null
+    "suivi": null,
+    "payeurs": [
+     {
+      "membreId": "bpa_002",
+      "montantCents": 90000,
+      "part": 100
+     }
+    ]
    },
    {
-    "id": "cc_018",
+    "id": "cc_019",
     "revision": 1,
     "nom": "Énergie et eau",
     "sens": "depense",
@@ -1361,10 +1731,11 @@
     "plafondCents": null,
     "niveau": null,
     "chiffres": null,
-    "suivi": null
+    "suivi": null,
+    "payeurs": []
    },
    {
-    "id": "cc_019",
+    "id": "cc_020",
     "revision": 1,
     "nom": "Assurances",
     "sens": "depense",
@@ -1375,7 +1746,8 @@
     "plafondCents": null,
     "niveau": null,
     "chiffres": null,
-    "suivi": null
+    "suivi": null,
+    "payeurs": []
    },
    {
     "id": "cc_011",
@@ -1418,11 +1790,23 @@
      "resteCents": -5000,
      "depassementCents": 5000,
      "partConsommee": 116.7,
-     "niveau": "over"
-    }
+     "niveau": "over",
+     "aSurveiller": 0,
+     "regleCents": 35000,
+     "aReglerCents": 0,
+     "precedentCents": 0,
+     "ecartCents": 35000
+    },
+    "payeurs": [
+     {
+      "membreId": "bpa_003",
+      "montantCents": 35000,
+      "part": 100
+     }
+    ]
    },
    {
-    "id": "cc_020",
+    "id": "cc_021",
     "revision": 1,
     "nom": "Restaurants et sorties",
     "sens": "depense",
@@ -1433,10 +1817,11 @@
     "plafondCents": null,
     "niveau": null,
     "chiffres": null,
-    "suivi": null
+    "suivi": null,
+    "payeurs": []
    },
    {
-    "id": "cc_021",
+    "id": "cc_022",
     "revision": 1,
     "nom": "Transports",
     "sens": "depense",
@@ -1447,10 +1832,11 @@
     "plafondCents": null,
     "niveau": null,
     "chiffres": null,
-    "suivi": null
+    "suivi": null,
+    "payeurs": []
    },
    {
-    "id": "cc_022",
+    "id": "cc_023",
     "revision": 1,
     "nom": "Abonnements et téléphone",
     "sens": "depense",
@@ -1461,10 +1847,11 @@
     "plafondCents": null,
     "niveau": null,
     "chiffres": null,
-    "suivi": null
+    "suivi": null,
+    "payeurs": []
    },
    {
-    "id": "cc_023",
+    "id": "cc_024",
     "revision": 1,
     "nom": "École et crèche",
     "sens": "depense",
@@ -1475,10 +1862,11 @@
     "plafondCents": null,
     "niveau": null,
     "chiffres": null,
-    "suivi": null
+    "suivi": null,
+    "payeurs": []
    },
    {
-    "id": "cc_024",
+    "id": "cc_025",
     "revision": 1,
     "nom": "Activités des enfants",
     "sens": "depense",
@@ -1489,10 +1877,11 @@
     "plafondCents": null,
     "niveau": null,
     "chiffres": null,
-    "suivi": null
+    "suivi": null,
+    "payeurs": []
    },
    {
-    "id": "cc_025",
+    "id": "cc_026",
     "revision": 1,
     "nom": "Argent de poche",
     "sens": "depense",
@@ -1503,10 +1892,11 @@
     "plafondCents": null,
     "niveau": null,
     "chiffres": null,
-    "suivi": null
+    "suivi": null,
+    "payeurs": []
    },
    {
-    "id": "cc_026",
+    "id": "cc_027",
     "revision": 1,
     "nom": "Santé",
     "sens": "depense",
@@ -1517,10 +1907,11 @@
     "plafondCents": null,
     "niveau": null,
     "chiffres": null,
-    "suivi": null
+    "suivi": null,
+    "payeurs": []
    },
    {
-    "id": "cc_027",
+    "id": "cc_028",
     "revision": 1,
     "nom": "Vêtements",
     "sens": "depense",
@@ -1531,10 +1922,11 @@
     "plafondCents": null,
     "niveau": null,
     "chiffres": null,
-    "suivi": null
+    "suivi": null,
+    "payeurs": []
    },
    {
-    "id": "cc_028",
+    "id": "cc_029",
     "revision": 1,
     "nom": "Cadeaux et fêtes",
     "sens": "depense",
@@ -1545,10 +1937,11 @@
     "plafondCents": null,
     "niveau": null,
     "chiffres": null,
-    "suivi": null
+    "suivi": null,
+    "payeurs": []
    },
    {
-    "id": "cc_029",
+    "id": "cc_030",
     "revision": 1,
     "nom": "Vacances et loisirs",
     "sens": "depense",
@@ -1559,10 +1952,11 @@
     "plafondCents": null,
     "niveau": null,
     "chiffres": null,
-    "suivi": null
+    "suivi": null,
+    "payeurs": []
    },
    {
-    "id": "cc_030",
+    "id": "cc_031",
     "revision": 1,
     "nom": "Imprévus",
     "sens": "depense",
@@ -1573,7 +1967,8 @@
     "plafondCents": null,
     "niveau": null,
     "chiffres": null,
-    "suivi": null
+    "suivi": null,
+    "payeurs": []
    }
   ],
   "sansPoste": null,
@@ -1588,11 +1983,14 @@
     "debut": "2026-11-05",
     "fin": null,
     "posteId": "cc_014",
+    "arreteeLe": null,
     "poste": "Logement",
     "payeurId": "bpa_002",
     "payeur": "Alice",
     "membreId": null,
-    "membre": null
+    "membre": null,
+    "moyenneCents": 90000,
+    "prochaine": "2026-11-05"
    }
   ],
   "detail": true,
@@ -1607,8 +2005,93 @@
    "resteCents": -5000,
    "depassementCents": 5000,
    "partConsommee": 116.7,
-   "niveau": "over"
-  }
+   "niveau": "over",
+   "aSurveiller": 0,
+   "regleCents": 35000,
+   "aReglerCents": 0,
+   "precedentCents": 0,
+   "ecartCents": 35000
+  },
+  "seriesArretees": [],
+  "regulier": {
+   "id": "total",
+   "sens": null,
+   "nombre": 1,
+   "moyenneCents": null,
+   "entreesCents": 0,
+   "chargesCents": 90000,
+   "soldeCents": -90000,
+   "partCharges": null
+  },
+  "comptes": [
+   {
+    "id": "2026-11|bpa_002",
+    "cycle": "2026-11",
+    "membreId": "bpa_002",
+    "attenduCents": 75000,
+    "attenduRegleCents": 21000,
+    "verseCents": 0,
+    "payeCents": 0,
+    "rembourseCents": 0,
+    "apporteCents": 0,
+    "ecartCents": -75000,
+    "soldeCents": -21000,
+    "cumulCents": -21000,
+    "revenusCents": 300000,
+    "nom": "Alice",
+    "pocheCents": 0,
+    "pocheDepenseCents": 0,
+    "pocheResteCents": 0
+   },
+   {
+    "id": "2026-11|bpa_003",
+    "cycle": "2026-11",
+    "membreId": "bpa_003",
+    "attenduCents": 50000,
+    "attenduRegleCents": 14000,
+    "verseCents": 10000,
+    "payeCents": 35000,
+    "rembourseCents": 0,
+    "apporteCents": 45000,
+    "ecartCents": -5000,
+    "soldeCents": 31000,
+    "cumulCents": 31000,
+    "revenusCents": 200000,
+    "nom": "Bruno"
+   },
+   {
+    "id": "2026-11|bpa_004",
+    "cycle": "2026-11",
+    "membreId": "bpa_004",
+    "attenduCents": 0,
+    "attenduRegleCents": 0,
+    "verseCents": 0,
+    "payeCents": 0,
+    "rembourseCents": 0,
+    "apporteCents": 0,
+    "ecartCents": 0,
+    "soldeCents": 0,
+    "cumulCents": 0,
+    "revenusCents": 0,
+    "nom": "Chloé"
+   },
+   {
+    "id": "2026-11|bpa_005",
+    "cycle": "2026-11",
+    "membreId": "bpa_005",
+    "attenduCents": 0,
+    "attenduRegleCents": 0,
+    "verseCents": 0,
+    "payeCents": 0,
+    "rembourseCents": 0,
+    "apporteCents": 0,
+    "ecartCents": 0,
+    "soldeCents": 0,
+    "cumulCents": 0,
+    "revenusCents": 0,
+    "nom": "Dany"
+   }
+  ]
  },
  "CHUB.FAMILLE.POSTES.EXPLIQUER": {
   "cycle": {
@@ -1661,8 +2144,8 @@
   },
   "causes": [
    {
-    "id": "op_031",
-    "mouvementId": "op_031",
+    "id": "op_032",
+    "mouvementId": "op_032",
     "serieId": null,
     "nature": "depense",
     "libelle": "Courses de la semaine",
@@ -1689,6 +2172,31 @@
     "beneficiaire": null,
     "membre": null,
     "revision": 1
+   }
+  ],
+  "suivi": {
+   "id": "2026-11|cc_011",
+   "cycle": "2026-11",
+   "posteId": "cc_011",
+   "plafonnes": 1,
+   "depasses": 1,
+   "plafondCents": 30000,
+   "consommeCents": 35000,
+   "resteCents": -5000,
+   "depassementCents": 5000,
+   "partConsommee": 116.7,
+   "niveau": "over",
+   "aSurveiller": 0,
+   "regleCents": 35000,
+   "aReglerCents": 0,
+   "precedentCents": 0,
+   "ecartCents": 35000
+  },
+  "payeurs": [
+   {
+    "membreId": "bpa_003",
+    "montantCents": 35000,
+    "part": 100
    }
   ]
  },
@@ -1735,36 +2243,6 @@
   ],
   "mouvements": [
    {
-    "id": "op_032",
-    "mouvementId": "op_032",
-    "serieId": null,
-    "nature": "recette",
-    "libelle": "Salaire de Alice",
-    "etat": "regle",
-    "montantCents": 300000,
-    "montantPrevuCents": 300000,
-    "datePrevue": "2026-11-01",
-    "datePaiement": "2026-11-01",
-    "dateCompte": "2026-11-01",
-    "cycle": "2026-11",
-    "posteId": "cc_015",
-    "posteNom": "Salaires",
-    "payeurId": null,
-    "beneficiaireId": "bpa_002",
-    "membreId": null,
-    "prive": false,
-    "projetId": null,
-    "lotId": null,
-    "source": "cycle",
-    "retard": false,
-    "projetTitre": null,
-    "lotNom": null,
-    "payeur": null,
-    "beneficiaire": "Alice",
-    "membre": null,
-    "revision": 1
-   },
-   {
     "id": "op_033",
     "mouvementId": "op_033",
     "serieId": null,
@@ -1777,7 +2255,7 @@
     "datePaiement": "2026-11-01",
     "dateCompte": "2026-11-01",
     "cycle": "2026-11",
-    "posteId": "cc_015",
+    "posteId": "cc_016",
     "posteNom": "Salaires",
     "payeurId": null,
     "beneficiaireId": "bpa_003",
@@ -1791,6 +2269,36 @@
     "lotNom": null,
     "payeur": null,
     "beneficiaire": "Bruno",
+    "membre": null,
+    "revision": 1
+   },
+   {
+    "id": "op_034",
+    "mouvementId": "op_034",
+    "serieId": null,
+    "nature": "recette",
+    "libelle": "Salaire de Alice",
+    "etat": "regle",
+    "montantCents": 300000,
+    "montantPrevuCents": 300000,
+    "datePrevue": "2026-11-01",
+    "datePaiement": "2026-11-01",
+    "dateCompte": "2026-11-01",
+    "cycle": "2026-11",
+    "posteId": "cc_016",
+    "posteNom": "Salaires",
+    "payeurId": null,
+    "beneficiaireId": "bpa_002",
+    "membreId": null,
+    "prive": false,
+    "projetId": null,
+    "lotId": null,
+    "source": "cycle",
+    "retard": false,
+    "projetTitre": null,
+    "lotNom": null,
+    "payeur": null,
+    "beneficiaire": "Alice",
     "membre": null,
     "revision": 1
    },
@@ -1825,8 +2333,8 @@
     "revision": null
    },
    {
-    "id": "op_031",
-    "mouvementId": "op_031",
+    "id": "op_032",
+    "mouvementId": "op_032",
     "serieId": null,
     "nature": "depense",
     "libelle": "Courses de la semaine",
@@ -1855,8 +2363,8 @@
     "revision": 1
    },
    {
-    "id": "op_034",
-    "mouvementId": "op_034",
+    "id": "op_035",
+    "mouvementId": "op_035",
     "serieId": null,
     "nature": "versement",
     "libelle": "Virement au pot",
@@ -1918,7 +2426,7 @@
   "total": 6,
   "ecartes": [
    {
-    "id": "op_035",
+    "id": "op_036",
     "revision": 2,
     "libelle": "Abonnement au théâtre",
     "montantCents": 6000,
@@ -1928,19 +2436,19 @@
   ],
   "postes": [
    {
-    "id": "cc_015",
+    "id": "cc_016",
     "nom": "Salaires",
     "sens": "recette",
     "groupe": "revenus"
    },
    {
-    "id": "cc_016",
+    "id": "cc_017",
     "nom": "Allocations et aides",
     "sens": "recette",
     "groupe": "revenus"
    },
    {
-    "id": "cc_017",
+    "id": "cc_018",
     "nom": "Autres revenus",
     "sens": "recette",
     "groupe": "revenus"
@@ -1952,13 +2460,13 @@
     "groupe": "logement"
    },
    {
-    "id": "cc_018",
+    "id": "cc_019",
     "nom": "Énergie et eau",
     "sens": "depense",
     "groupe": "logement"
    },
    {
-    "id": "cc_019",
+    "id": "cc_020",
     "nom": "Assurances",
     "sens": "depense",
     "groupe": "logement"
@@ -1970,67 +2478,67 @@
     "groupe": "quotidien"
    },
    {
-    "id": "cc_020",
+    "id": "cc_021",
     "nom": "Restaurants et sorties",
     "sens": "depense",
     "groupe": "quotidien"
    },
    {
-    "id": "cc_021",
+    "id": "cc_022",
     "nom": "Transports",
     "sens": "depense",
     "groupe": "quotidien"
    },
    {
-    "id": "cc_022",
+    "id": "cc_023",
     "nom": "Abonnements et téléphone",
     "sens": "depense",
     "groupe": "quotidien"
    },
    {
-    "id": "cc_023",
+    "id": "cc_024",
     "nom": "École et crèche",
     "sens": "depense",
     "groupe": "enfants"
    },
    {
-    "id": "cc_024",
+    "id": "cc_025",
     "nom": "Activités des enfants",
     "sens": "depense",
     "groupe": "enfants"
    },
    {
-    "id": "cc_025",
+    "id": "cc_026",
     "nom": "Argent de poche",
     "sens": "depense",
     "groupe": "enfants"
    },
    {
-    "id": "cc_026",
+    "id": "cc_027",
     "nom": "Santé",
     "sens": "depense",
     "groupe": "sante"
    },
    {
-    "id": "cc_027",
+    "id": "cc_028",
     "nom": "Vêtements",
     "sens": "depense",
     "groupe": "quotidien"
    },
    {
-    "id": "cc_028",
+    "id": "cc_029",
     "nom": "Cadeaux et fêtes",
     "sens": "depense",
     "groupe": "loisirs"
    },
    {
-    "id": "cc_029",
+    "id": "cc_030",
     "nom": "Vacances et loisirs",
     "sens": "depense",
     "groupe": "loisirs"
    },
    {
-    "id": "cc_030",
+    "id": "cc_031",
     "nom": "Imprévus",
     "sens": "depense",
     "groupe": "imprevus"
@@ -2040,18 +2548,121 @@
    {
     "id": "fpr_007",
     "titre": "Voyage au Japon en famille",
+    "gabarit": "voyage",
     "lots": [
      {
-      "id": "flo_036",
+      "id": "flo_037",
       "nom": "Hébergement Kyoto"
      },
      {
-      "id": "flo_037",
+      "id": "flo_038",
       "nom": "Vols"
      }
     ]
    }
-  ]
+  ],
+  "vue": "tous",
+  "compteurs": {
+   "tous": 6,
+   "entrees": 2,
+   "depenses": 3,
+   "retards": 1,
+   "aPayer": 2
+  },
+  "groupes": [],
+  "bilan": {
+   "id": "2026-11|tout|cycle|-",
+   "cycle": "2026-11",
+   "perimetre": "tout",
+   "axe": "cycle",
+   "cle": null,
+   "personneId": null,
+   "nombre": 6,
+   "aReglerNombre": 2,
+   "retards": 1,
+   "revenusRecusCents": 500000,
+   "aRecevoirCents": 0,
+   "depensesRegleesCents": 35000,
+   "aReglerCents": 90000,
+   "retardsCents": 90000,
+   "horsCycleCents": 80000,
+   "internesCents": 10000,
+   "soldeProjeteCents": 375000,
+   "depensesTotalCents": 125000,
+   "precedentCents": 0,
+   "ecartCents": 125000,
+   "part": 100
+  },
+  "poche": null,
+  "priorite": {
+   "retards": 1,
+   "retard": {
+    "id": "rec_010@2026-11-05",
+    "mouvementId": null,
+    "serieId": "rec_010",
+    "nature": "depense",
+    "libelle": "Loyer",
+    "etat": "prevu",
+    "montantCents": 90000,
+    "montantPrevuCents": 90000,
+    "datePrevue": "2026-11-05",
+    "datePaiement": null,
+    "dateCompte": "2026-11-05",
+    "cycle": "2026-11",
+    "posteId": "cc_014",
+    "posteNom": "Logement",
+    "payeurId": "bpa_002",
+    "beneficiaireId": null,
+    "membreId": null,
+    "prive": false,
+    "projetId": null,
+    "lotId": null,
+    "source": "cycle",
+    "retard": true,
+    "projetTitre": null,
+    "lotNom": null,
+    "payeur": "Alice",
+    "beneficiaire": null,
+    "membre": null,
+    "revision": null
+   },
+   "prochain": {
+    "id": "op_013",
+    "mouvementId": "op_013",
+    "serieId": null,
+    "nature": "depense",
+    "libelle": "Acompte des vols",
+    "etat": "engage",
+    "montantCents": 80000,
+    "montantPrevuCents": 80000,
+    "datePrevue": "2026-11-25",
+    "datePaiement": null,
+    "dateCompte": "2026-11-25",
+    "cycle": "2026-11",
+    "posteId": null,
+    "posteNom": null,
+    "payeurId": "bpa_003",
+    "beneficiaireId": null,
+    "membreId": null,
+    "prive": false,
+    "projetId": "fpr_007",
+    "lotId": null,
+    "source": "patrimoine",
+    "retard": false,
+    "projetTitre": "Voyage au Japon en famille",
+    "lotNom": null,
+    "payeur": "Bruno",
+    "beneficiaire": null,
+    "membre": null,
+    "revision": 1
+   },
+   "depasses": 1,
+   "depasse": {
+    "posteId": "cc_011",
+    "nom": "Courses",
+    "depassementCents": 5000
+   }
+  }
  },
  "CHUB.FAMILLE.MOUVEMENTS.FICHE.LIRE": {
   "mouvement": {
@@ -2090,14 +2701,17 @@
   },
   "pieces": [
    {
-    "id": "opa_038",
+    "id": "opa_039",
     "type": "lien",
     "libelle": "Devis",
     "contenu": "https://exemple.test/devis",
     "auteur": "Alice",
     "creeLe": "2026-11-20T09:00:00.000Z"
    }
-  ]
+  ],
+  "poste": null,
+  "serie": null,
+  "clos": false
  },
  "CHUB.FAMILLE.RECAPITULATIF.LIRE": {
   "jour": "2026-11-20",
@@ -2151,9 +2765,9 @@
   ],
   "postes": [
    {
-    "id": "2026-11|cc_015",
+    "id": "2026-11|cc_016",
     "cycle": "2026-11",
-    "posteId": "cc_015",
+    "posteId": "cc_016",
     "nom": "Salaires",
     "sens": "recette",
     "groupe": "revenus",
@@ -2266,8 +2880,8 @@
     "membre": null
    },
    {
-    "id": "op_031",
-    "mouvementId": "op_031",
+    "id": "op_032",
+    "mouvementId": "op_032",
     "serieId": null,
     "nature": "depense",
     "libelle": "Courses de la semaine",
@@ -2335,8 +2949,8 @@
     "nom": "Bruno",
     "depenses": [
      {
-      "id": "op_031",
-      "mouvementId": "op_031",
+      "id": "op_032",
+      "mouvementId": "op_032",
       "serieId": null,
       "nature": "depense",
       "libelle": "Courses de la semaine",
@@ -2455,22 +3069,28 @@
     "joursAvantDepart": 136,
     "partConsommee": 13.3,
     "niveau": "low",
+    "resteReserveCents": 440000,
+    "enveloppeSiAccordCents": 615000,
+    "disponibleSiAccordCents": 95000,
+    "joursTotal": 15,
+    "joursEcoules": 0,
+    "resteCagnotteCents": 0,
     "titre": "Voyage au Japon en famille",
     "statut": "ideation",
     "votes": [
-     {
-      "id": "fsu_008",
-      "titre": "Quelles activités ?",
-      "votants": 4,
-      "ontVote": 0,
-      "joursRestants": 9
-     },
      {
       "id": "fsu_006",
       "titre": "Quel hôtel à Kyoto ?",
       "votants": 4,
       "ontVote": 1,
       "joursRestants": 4
+     },
+     {
+      "id": "fsu_008",
+      "titre": "Quelles activités ?",
+      "votants": 4,
+      "ontVote": 0,
+      "joursRestants": 9
      }
     ]
    }
@@ -2488,7 +3108,7 @@
   },
   "objectifs": [
    {
-    "id": "obj_039",
+    "id": "obj_040",
     "placeCents": 0,
     "resteCents": 800000,
     "avancement": 0,
@@ -2576,34 +3196,6 @@
   ],
   "mouvements": [
    {
-    "id": "op_032",
-    "mouvementId": "op_032",
-    "serieId": null,
-    "nature": "recette",
-    "libelle": "Salaire de Alice",
-    "etat": "regle",
-    "montantCents": 300000,
-    "montantPrevuCents": 300000,
-    "datePrevue": "2026-11-01",
-    "datePaiement": "2026-11-01",
-    "dateCompte": "2026-11-01",
-    "cycle": "2026-11",
-    "posteId": "cc_015",
-    "posteNom": "Salaires",
-    "payeurId": null,
-    "beneficiaireId": "bpa_002",
-    "membreId": null,
-    "prive": false,
-    "projetId": null,
-    "lotId": null,
-    "source": "cycle",
-    "retard": false,
-    "projetTitre": null,
-    "lotNom": null,
-    "payeur": null,
-    "membre": null
-   },
-   {
     "id": "op_033",
     "mouvementId": "op_033",
     "serieId": null,
@@ -2616,10 +3208,38 @@
     "datePaiement": "2026-11-01",
     "dateCompte": "2026-11-01",
     "cycle": "2026-11",
-    "posteId": "cc_015",
+    "posteId": "cc_016",
     "posteNom": "Salaires",
     "payeurId": null,
     "beneficiaireId": "bpa_003",
+    "membreId": null,
+    "prive": false,
+    "projetId": null,
+    "lotId": null,
+    "source": "cycle",
+    "retard": false,
+    "projetTitre": null,
+    "lotNom": null,
+    "payeur": null,
+    "membre": null
+   },
+   {
+    "id": "op_034",
+    "mouvementId": "op_034",
+    "serieId": null,
+    "nature": "recette",
+    "libelle": "Salaire de Alice",
+    "etat": "regle",
+    "montantCents": 300000,
+    "montantPrevuCents": 300000,
+    "datePrevue": "2026-11-01",
+    "datePaiement": "2026-11-01",
+    "dateCompte": "2026-11-01",
+    "cycle": "2026-11",
+    "posteId": "cc_016",
+    "posteNom": "Salaires",
+    "payeurId": null,
+    "beneficiaireId": "bpa_002",
     "membreId": null,
     "prive": false,
     "projetId": null,
@@ -2660,8 +3280,8 @@
     "membre": null
    },
    {
-    "id": "op_031",
-    "mouvementId": "op_031",
+    "id": "op_032",
+    "mouvementId": "op_032",
     "serieId": null,
     "nature": "depense",
     "libelle": "Courses de la semaine",
@@ -2688,8 +3308,8 @@
     "membre": null
    },
    {
-    "id": "op_034",
-    "mouvementId": "op_034",
+    "id": "op_035",
+    "mouvementId": "op_035",
     "serieId": null,
     "nature": "versement",
     "libelle": "Virement au pot",
@@ -2743,12 +3363,99 @@
     "payeur": "Bruno",
     "membre": null
    }
-  ]
+  ],
+  "repartitions": {
+   "poste": [
+    {
+     "cle": "cc_014",
+     "libelle": "Logement",
+     "nombre": 1,
+     "depensesTotalCents": 90000,
+     "depensesRegleesCents": 0,
+     "aReglerCents": 90000,
+     "precedentCents": 0,
+     "ecartCents": 90000,
+     "part": 72
+    },
+    {
+     "cle": "cc_011",
+     "libelle": "Courses",
+     "nombre": 1,
+     "depensesTotalCents": 35000,
+     "depensesRegleesCents": 35000,
+     "aReglerCents": 0,
+     "precedentCents": 0,
+     "ecartCents": 35000,
+     "part": 28
+    }
+   ],
+   "groupe": [
+    {
+     "cle": "logement",
+     "libelle": null,
+     "nombre": 1,
+     "depensesTotalCents": 90000,
+     "depensesRegleesCents": 0,
+     "aReglerCents": 90000,
+     "precedentCents": 0,
+     "ecartCents": 90000,
+     "part": 72
+    },
+    {
+     "cle": "quotidien",
+     "libelle": null,
+     "nombre": 1,
+     "depensesTotalCents": 35000,
+     "depensesRegleesCents": 35000,
+     "aReglerCents": 0,
+     "precedentCents": 0,
+     "ecartCents": 35000,
+     "part": 28
+    }
+   ],
+   "personne": [
+    {
+     "cle": "bpa_002",
+     "libelle": "Alice",
+     "nombre": 2,
+     "depensesTotalCents": 90000,
+     "depensesRegleesCents": 0,
+     "aReglerCents": 90000,
+     "precedentCents": 0,
+     "ecartCents": 90000,
+     "part": 72
+    },
+    {
+     "cle": "bpa_003",
+     "libelle": "Bruno",
+     "nombre": 4,
+     "depensesTotalCents": 35000,
+     "depensesRegleesCents": 35000,
+     "aReglerCents": 0,
+     "precedentCents": 0,
+     "ecartCents": 35000,
+     "part": 28
+    }
+   ],
+   "projet": [
+    {
+     "cle": null,
+     "libelle": null,
+     "nombre": 5,
+     "depensesTotalCents": 125000,
+     "depensesRegleesCents": 35000,
+     "aReglerCents": 90000,
+     "precedentCents": 0,
+     "ecartCents": 125000,
+     "part": 100
+    }
+   ]
+  }
  },
  "CHUB.FAMILLE.PHOTOS.LISTER": {
   "photos": [
    {
-    "id": "fph_040",
+    "id": "fph_041",
     "type": "photo",
     "titre": "Aujourd’hui",
     "jour": "2026-11-20",
@@ -2757,11 +3464,12 @@
     "cycleFin": "2026-11-30",
     "resultatCents": 465000,
     "note": "Avant le vote",
+    "auteurId": "bpa_002",
     "auteur": "Alice",
     "creeLe": "2026-11-20T09:00:00.000Z"
    },
    {
-    "id": "fph_041",
+    "id": "fph_042",
     "type": "photo",
     "titre": "Début novembre",
     "jour": "2026-11-02",
@@ -2770,11 +3478,12 @@
     "cycleFin": "2026-11-30",
     "resultatCents": 500000,
     "note": "",
+    "auteurId": "bpa_002",
     "auteur": "Alice",
     "creeLe": "2026-11-20T09:00:00.000Z"
    },
    {
-    "id": "fph_042",
+    "id": "fph_043",
     "type": "cloture",
     "titre": "2026-10",
     "jour": "2026-10-31",
@@ -2783,6 +3492,7 @@
     "cycleFin": "2026-10-31",
     "resultatCents": 500000,
     "note": "Relu ensemble",
+    "auteurId": "bpa_002",
     "auteur": "Alice",
     "creeLe": "2026-11-20T09:00:00.000Z"
    }
@@ -2790,7 +3500,7 @@
  },
  "CHUB.FAMILLE.PHOTOS.COMPARER": {
   "a": {
-   "id": "fph_041",
+   "id": "fph_042",
    "type": "photo",
    "titre": "Début novembre",
    "jour": "2026-11-02",
@@ -2799,11 +3509,12 @@
    "cycleFin": "2026-11-30",
    "resultatCents": 500000,
    "note": "",
+   "auteurId": "bpa_002",
    "auteur": "Alice",
    "creeLe": "2026-11-20T09:00:00.000Z"
   },
   "b": {
-   "id": "fph_040",
+   "id": "fph_041",
    "type": "photo",
    "titre": "Aujourd’hui",
    "jour": "2026-11-20",
@@ -2812,6 +3523,7 @@
    "cycleFin": "2026-11-30",
    "resultatCents": 465000,
    "note": "Avant le vote",
+   "auteurId": "bpa_002",
    "auteur": "Alice",
    "creeLe": "2026-11-20T09:00:00.000Z"
   },
@@ -2822,7 +3534,9 @@
     "libelle": null,
     "avantCents": 500000,
     "apresCents": 500000,
-    "tendance": "stable"
+    "tendance": "stable",
+    "ecartCents": 0,
+    "sens": "egal"
    },
    {
     "bloc": "depenses",
@@ -2830,7 +3544,9 @@
     "libelle": null,
     "avantCents": 0,
     "apresCents": 35000,
-    "tendance": "hausse"
+    "tendance": "hausse",
+    "ecartCents": 35000,
+    "sens": "moins_bien"
    },
    {
     "bloc": "solde",
@@ -2838,7 +3554,9 @@
     "libelle": null,
     "avantCents": 500000,
     "apresCents": 465000,
-    "tendance": "baisse"
+    "tendance": "baisse",
+    "ecartCents": -35000,
+    "sens": "moins_bien"
    },
    {
     "bloc": "projets_cycle",
@@ -2846,7 +3564,9 @@
     "libelle": null,
     "avantCents": 0,
     "apresCents": 0,
-    "tendance": "stable"
+    "tendance": "stable",
+    "ecartCents": 0,
+    "sens": "egal"
    },
    {
     "bloc": "revenus",
@@ -2854,7 +3574,9 @@
     "libelle": null,
     "avantCents": 500000,
     "apresCents": 500000,
-    "tendance": "stable"
+    "tendance": "stable",
+    "ecartCents": 0,
+    "sens": "egal"
    },
    {
     "bloc": "depenses",
@@ -2862,7 +3584,9 @@
     "libelle": null,
     "avantCents": 0,
     "apresCents": 35000,
-    "tendance": "hausse"
+    "tendance": "hausse",
+    "ecartCents": 35000,
+    "sens": "moins_bien"
    },
    {
     "bloc": "solde",
@@ -2870,7 +3594,9 @@
     "libelle": null,
     "avantCents": 500000,
     "apresCents": 465000,
-    "tendance": "baisse"
+    "tendance": "baisse",
+    "ecartCents": -35000,
+    "sens": "moins_bien"
    },
    {
     "bloc": "projets_cycle",
@@ -2878,23 +3604,19 @@
     "libelle": null,
     "avantCents": 0,
     "apresCents": 0,
-    "tendance": "stable"
+    "tendance": "stable",
+    "ecartCents": 0,
+    "sens": "egal"
    },
    {
     "bloc": "poste",
-    "cle": "cc_015",
+    "cle": "cc_016",
     "libelle": "Salaires",
     "avantCents": 500000,
     "apresCents": 500000,
-    "tendance": "stable"
-   },
-   {
-    "bloc": "poste",
-    "cle": "cc_014",
-    "libelle": "Logement",
-    "avantCents": 0,
-    "apresCents": 0,
-    "tendance": "stable"
+    "tendance": "stable",
+    "ecartCents": 0,
+    "sens": "egal"
    },
    {
     "bloc": "poste",
@@ -2902,31 +3624,19 @@
     "libelle": "Courses",
     "avantCents": 0,
     "apresCents": 35000,
-    "tendance": "hausse"
+    "tendance": "hausse",
+    "ecartCents": 35000,
+    "sens": "moins_bien"
    },
    {
-    "bloc": "membre",
-    "cle": "bpa_003",
-    "libelle": "Bruno",
-    "avantCents": 0,
-    "apresCents": 45000,
-    "tendance": "hausse"
-   },
-   {
-    "bloc": "membre",
-    "cle": "bpa_004",
-    "libelle": "Chloé",
+    "bloc": "poste",
+    "cle": "cc_014",
+    "libelle": "Logement",
     "avantCents": 0,
     "apresCents": 0,
-    "tendance": "stable"
-   },
-   {
-    "bloc": "membre",
-    "cle": "bpa_005",
-    "libelle": "Dany",
-    "avantCents": 0,
-    "apresCents": 0,
-    "tendance": "stable"
+    "tendance": "stable",
+    "ecartCents": 0,
+    "sens": "egal"
    },
    {
     "bloc": "membre",
@@ -2934,7 +3644,39 @@
     "libelle": "Alice",
     "avantCents": 0,
     "apresCents": 0,
-    "tendance": "stable"
+    "tendance": "stable",
+    "ecartCents": 0,
+    "sens": "egal"
+   },
+   {
+    "bloc": "membre",
+    "cle": "bpa_003",
+    "libelle": "Bruno",
+    "avantCents": 0,
+    "apresCents": 45000,
+    "tendance": "hausse",
+    "ecartCents": 45000,
+    "sens": "neutre"
+   },
+   {
+    "bloc": "membre",
+    "cle": "bpa_005",
+    "libelle": "Dany",
+    "avantCents": 0,
+    "apresCents": 0,
+    "tendance": "stable",
+    "ecartCents": 0,
+    "sens": "egal"
+   },
+   {
+    "bloc": "membre",
+    "cle": "bpa_004",
+    "libelle": "Chloé",
+    "avantCents": 0,
+    "apresCents": 0,
+    "tendance": "stable",
+    "ecartCents": 0,
+    "sens": "egal"
    },
    {
     "bloc": "equilibre",
@@ -2942,7 +3684,9 @@
     "libelle": "Alice",
     "avantCents": null,
     "apresCents": 21000,
-    "tendance": "stable"
+    "tendance": "stable",
+    "ecartCents": null,
+    "sens": "egal"
    },
    {
     "bloc": "equilibre",
@@ -2950,7 +3694,9 @@
     "libelle": null,
     "avantCents": null,
     "apresCents": 10000,
-    "tendance": "stable"
+    "tendance": "stable",
+    "ecartCents": null,
+    "sens": "egal"
    },
    {
     "bloc": "projet",
@@ -2958,7 +3704,9 @@
     "libelle": "Voyage au Japon en famille",
     "avantCents": 0,
     "apresCents": 0,
-    "tendance": "stable"
+    "tendance": "stable",
+    "ecartCents": 0,
+    "sens": "egal"
    },
    {
     "bloc": "patrimoine",
@@ -2966,7 +3714,29 @@
     "libelle": null,
     "avantCents": 1000000,
     "apresCents": 1000000,
-    "tendance": "stable"
+    "tendance": "stable",
+    "ecartCents": 0,
+    "sens": "egal"
+   },
+   {
+    "bloc": "epargne",
+    "cle": "cycle",
+    "libelle": null,
+    "avantCents": 500000,
+    "apresCents": 465000,
+    "tendance": "baisse",
+    "ecartCents": -35000,
+    "sens": "moins_bien"
+   },
+   {
+    "bloc": "objectif",
+    "cle": "obj_040",
+    "libelle": "Fonds de sécurité",
+    "avantCents": 0,
+    "apresCents": 0,
+    "tendance": "stable",
+    "ecartCents": 0,
+    "sens": "egal"
    }
   ]
  },
@@ -3014,13 +3784,199 @@
      "prochaineCents": 80000,
      "joursAvantDepart": 136,
      "partConsommee": 13.3,
-     "niveau": "low"
+     "niveau": "low",
+     "resteReserveCents": 440000,
+     "enveloppeSiAccordCents": 615000,
+     "disponibleSiAccordCents": 95000,
+     "joursTotal": 15,
+     "joursEcoules": 0,
+     "resteCagnotteCents": 0
     },
     "statutsPossibles": [
      "preparation",
      "en_cours",
      "abandonne"
+    ],
+    "participantIds": [
+     "bpa_002",
+     "bpa_003",
+     "bpa_004",
+     "bpa_005"
+    ],
+    "suivi": {
+     "axe": "ensemble",
+     "cle": "tout",
+     "nombre": 3,
+     "ouvertes": 3,
+     "faites": 0,
+     "enRetard": 0,
+     "aReserver": 0,
+     "avancement": 0,
+     "coutCents": 0,
+     "engageCents": 80000,
+     "regleCents": 0
+    },
+    "actions": [
+     {
+      "action": "voter",
+      "nombre": 2,
+      "cibleId": "fsu_006",
+      "libelle": "Quel hôtel à Kyoto ?",
+      "date": "2026-11-24",
+      "montantCents": null
+     },
+     {
+      "action": "arbitrer",
+      "nombre": 1,
+      "cibleId": "fde_012",
+      "libelle": "Le ryokan plutôt que la gare",
+      "date": null,
+      "montantCents": 15000
+     },
+     {
+      "action": "payer",
+      "nombre": 1,
+      "cibleId": "op_013",
+      "libelle": "Acompte des vols",
+      "date": "2026-11-25",
+      "montantCents": 80000
+     },
+     {
+      "action": "tache",
+      "nombre": 3,
+      "cibleId": "fja_009",
+      "libelle": "Oui, en avril",
+      "date": null,
+      "montantCents": null
+     },
+     {
+      "action": "avis",
+      "nombre": 2,
+      "cibleId": "fsu_006",
+      "libelle": "Quel hôtel à Kyoto ?",
+      "date": "2026-11-24",
+      "montantCents": null
+     }
     ]
+   }
+  ],
+  "groupes": [
+   {
+    "axe": "statut",
+    "cle": "a_faire",
+    "nombre": 3,
+    "ouvertes": 3,
+    "faites": 0,
+    "enRetard": 0,
+    "aReserver": 0,
+    "avancement": 0,
+    "coutCents": 0,
+    "engageCents": 0,
+    "regleCents": 0
+   },
+   {
+    "axe": "ensemble",
+    "cle": "tout",
+    "nombre": 3,
+    "ouvertes": 3,
+    "faites": 0,
+    "enRetard": 0,
+    "aReserver": 0,
+    "avancement": 0,
+    "coutCents": 0,
+    "engageCents": 0,
+    "regleCents": 0
+   },
+   {
+    "axe": "projet",
+    "cle": "fpr_007",
+    "nombre": 3,
+    "ouvertes": 3,
+    "faites": 0,
+    "enRetard": 0,
+    "aReserver": 0,
+    "avancement": 0,
+    "coutCents": 0,
+    "engageCents": 0,
+    "regleCents": 0
+   },
+   {
+    "axe": "personne",
+    "cle": "personne",
+    "nombre": 1,
+    "ouvertes": 1,
+    "faites": 0,
+    "enRetard": 0,
+    "aReserver": 0,
+    "avancement": 0,
+    "coutCents": 0,
+    "engageCents": 0,
+    "regleCents": 0
+   },
+   {
+    "axe": "personne",
+    "cle": "bpa_005",
+    "nombre": 1,
+    "ouvertes": 1,
+    "faites": 0,
+    "enRetard": 0,
+    "aReserver": 0,
+    "avancement": 0,
+    "coutCents": 0,
+    "engageCents": 0,
+    "regleCents": 0
+   },
+   {
+    "axe": "personne",
+    "cle": "bpa_002",
+    "nombre": 1,
+    "ouvertes": 1,
+    "faites": 0,
+    "enRetard": 0,
+    "aReserver": 0,
+    "avancement": 0,
+    "coutCents": 0,
+    "engageCents": 0,
+    "regleCents": 0
+   },
+   {
+    "axe": "echeance",
+    "cle": "sans_date",
+    "nombre": 1,
+    "ouvertes": 1,
+    "faites": 0,
+    "enRetard": 0,
+    "aReserver": 0,
+    "avancement": 0,
+    "coutCents": 0,
+    "engageCents": 0,
+    "regleCents": 0
+   },
+   {
+    "axe": "echeance",
+    "cle": "plus_tard",
+    "nombre": 2,
+    "ouvertes": 2,
+    "faites": 0,
+    "enRetard": 0,
+    "aReserver": 0,
+    "avancement": 0,
+    "coutCents": 0,
+    "engageCents": 0,
+    "regleCents": 0
+   },
+   {
+    "axe": "projets",
+    "cle": "ideation",
+    "nombre": 1,
+    "ouvertes": 1,
+    "faites": 0,
+    "enRetard": 0,
+    "aReserver": 0,
+    "avancement": 0,
+    "coutCents": 0,
+    "engageCents": 0,
+    "regleCents": 0
    }
   ],
   "synthese": {
@@ -3098,14 +4054,239 @@
     "prochaineCents": 80000,
     "joursAvantDepart": 136,
     "partConsommee": 13.3,
-    "niveau": "low"
+    "niveau": "low",
+    "resteReserveCents": 440000,
+    "enveloppeSiAccordCents": 615000,
+    "disponibleSiAccordCents": 95000,
+    "joursTotal": 15,
+    "joursEcoules": 0,
+    "resteCagnotteCents": 0
    },
    "statutsPossibles": [
     "preparation",
     "en_cours",
     "abandonne"
+   ],
+   "participantIds": [
+    "bpa_002",
+    "bpa_003",
+    "bpa_004",
+    "bpa_005"
+   ],
+   "suivi": {
+    "axe": "ensemble",
+    "cle": "tout",
+    "nombre": 3,
+    "ouvertes": 3,
+    "faites": 0,
+    "enRetard": 0,
+    "aReserver": 0,
+    "avancement": 0,
+    "coutCents": 0,
+    "engageCents": 80000,
+    "regleCents": 0
+   },
+   "actions": [
+    {
+     "action": "voter",
+     "nombre": 2,
+     "cibleId": "fsu_006",
+     "libelle": "Quel hôtel à Kyoto ?",
+     "date": "2026-11-24",
+     "montantCents": null
+    },
+    {
+     "action": "arbitrer",
+     "nombre": 1,
+     "cibleId": "fde_012",
+     "libelle": "Le ryokan plutôt que la gare",
+     "date": null,
+     "montantCents": 15000
+    },
+    {
+     "action": "payer",
+     "nombre": 1,
+     "cibleId": "op_013",
+     "libelle": "Acompte des vols",
+     "date": "2026-11-25",
+     "montantCents": 80000
+    },
+    {
+     "action": "tache",
+     "nombre": 3,
+     "cibleId": "fja_009",
+     "libelle": "Oui, en avril",
+     "date": null,
+     "montantCents": null
+    },
+    {
+     "action": "avis",
+     "nombre": 2,
+     "cibleId": "fsu_006",
+     "libelle": "Quel hôtel à Kyoto ?",
+     "date": "2026-11-24",
+     "montantCents": null
+    }
    ]
   },
+  "groupes": [
+   {
+    "axe": "statut",
+    "cle": "a_faire",
+    "nombre": 3,
+    "ouvertes": 3,
+    "faites": 0,
+    "enRetard": 0,
+    "aReserver": 0,
+    "avancement": 0,
+    "coutCents": 0,
+    "engageCents": 0,
+    "regleCents": 0
+   },
+   {
+    "axe": "ensemble",
+    "cle": "tout",
+    "nombre": 3,
+    "ouvertes": 3,
+    "faites": 0,
+    "enRetard": 0,
+    "aReserver": 0,
+    "avancement": 0,
+    "coutCents": 0,
+    "engageCents": 80000,
+    "regleCents": 0
+   },
+   {
+    "axe": "jour",
+    "cle": "sans_date",
+    "nombre": 1,
+    "ouvertes": 1,
+    "faites": 0,
+    "enRetard": 0,
+    "aReserver": 0,
+    "avancement": 0,
+    "coutCents": 0,
+    "engageCents": 0,
+    "regleCents": 0
+   },
+   {
+    "axe": "jour",
+    "cle": "2026-11-25",
+    "nombre": 0,
+    "ouvertes": 0,
+    "faites": 0,
+    "enRetard": 0,
+    "aReserver": 0,
+    "avancement": 0,
+    "coutCents": 0,
+    "engageCents": 80000,
+    "regleCents": 0
+   },
+   {
+    "axe": "jour",
+    "cle": "2027-04-09",
+    "nombre": 1,
+    "ouvertes": 1,
+    "faites": 0,
+    "enRetard": 0,
+    "aReserver": 0,
+    "avancement": 0,
+    "coutCents": 0,
+    "engageCents": 0,
+    "regleCents": 0
+   },
+   {
+    "axe": "jour",
+    "cle": "2026-12-01",
+    "nombre": 1,
+    "ouvertes": 1,
+    "faites": 0,
+    "enRetard": 0,
+    "aReserver": 0,
+    "avancement": 0,
+    "coutCents": 0,
+    "engageCents": 0,
+    "regleCents": 0
+   },
+   {
+    "axe": "lot",
+    "cle": "aucun",
+    "nombre": 3,
+    "ouvertes": 3,
+    "faites": 0,
+    "enRetard": 0,
+    "aReserver": 0,
+    "avancement": 0,
+    "coutCents": 0,
+    "engageCents": 0,
+    "regleCents": 0
+   },
+   {
+    "axe": "personne",
+    "cle": "personne",
+    "nombre": 1,
+    "ouvertes": 1,
+    "faites": 0,
+    "enRetard": 0,
+    "aReserver": 0,
+    "avancement": 0,
+    "coutCents": 0,
+    "engageCents": 0,
+    "regleCents": 0
+   },
+   {
+    "axe": "personne",
+    "cle": "bpa_002",
+    "nombre": 1,
+    "ouvertes": 1,
+    "faites": 0,
+    "enRetard": 0,
+    "aReserver": 0,
+    "avancement": 0,
+    "coutCents": 0,
+    "engageCents": 0,
+    "regleCents": 0
+   },
+   {
+    "axe": "personne",
+    "cle": "bpa_005",
+    "nombre": 1,
+    "ouvertes": 1,
+    "faites": 0,
+    "enRetard": 0,
+    "aReserver": 0,
+    "avancement": 0,
+    "coutCents": 0,
+    "engageCents": 0,
+    "regleCents": 0
+   },
+   {
+    "axe": "echeance",
+    "cle": "sans_date",
+    "nombre": 1,
+    "ouvertes": 1,
+    "faites": 0,
+    "enRetard": 0,
+    "aReserver": 0,
+    "avancement": 0,
+    "coutCents": 0,
+    "engageCents": 0,
+    "regleCents": 0
+   },
+   {
+    "axe": "echeance",
+    "cle": "plus_tard",
+    "nombre": 2,
+    "ouvertes": 2,
+    "faites": 0,
+    "enRetard": 0,
+    "aReserver": 0,
+    "avancement": 0,
+    "coutCents": 0,
+    "engageCents": 0,
+    "regleCents": 0
+   }
+  ],
   "participe": true,
   "participants": [
    {
@@ -3131,13 +4312,13 @@
   ],
   "lots": [
    {
-    "id": "flo_036",
+    "id": "flo_037",
     "revision": 1,
     "nom": "Hébergement Kyoto",
     "categorie": "Hébergements",
     "statut": "actif",
     "chiffres": {
-     "id": "flo_036",
+     "id": "flo_037",
      "projetId": "fpr_007",
      "nom": "Hébergement Kyoto",
      "categorie": "Hébergements",
@@ -3153,13 +4334,13 @@
     }
    },
    {
-    "id": "flo_037",
+    "id": "flo_038",
     "revision": 1,
     "nom": "Vols",
     "categorie": "Vols",
     "statut": "actif",
     "chiffres": {
-     "id": "flo_037",
+     "id": "flo_038",
      "projetId": "fpr_007",
      "nom": "Vols",
      "categorie": "Vols",
@@ -3177,7 +4358,7 @@
   ],
   "jalons": [
    {
-    "id": "fja_043",
+    "id": "fja_015",
     "revision": 1,
     "type": "tache",
     "titre": "Refaire les passeports",
@@ -3191,7 +4372,12 @@
     "lot": null,
     "optionId": null,
     "note": "",
-    "modifiable": true
+    "modifiable": true,
+    "echeance": "plus_tard",
+    "joursRestants": 11,
+    "aReserver": false,
+    "coutCents": null,
+    "lotChiffres": null
    },
    {
     "id": "fja_044",
@@ -3208,7 +4394,12 @@
     "lot": null,
     "optionId": null,
     "note": "",
-    "modifiable": true
+    "modifiable": true,
+    "echeance": "plus_tard",
+    "joursRestants": 140,
+    "aReserver": false,
+    "coutCents": null,
+    "lotChiffres": null
    },
    {
     "id": "fja_009",
@@ -3225,7 +4416,12 @@
     "lot": null,
     "optionId": "fop_045",
     "note": null,
-    "modifiable": true
+    "modifiable": true,
+    "echeance": "sans_date",
+    "joursRestants": null,
+    "aReserver": false,
+    "coutCents": 0,
+    "lotChiffres": null
    }
   ],
   "sujets": [
@@ -3233,7 +4429,7 @@
     "id": "fsu_006",
     "revision": 1,
     "projetId": "fpr_007",
-    "lotId": "flo_036",
+    "lotId": "flo_037",
     "lot": "Hébergement Kyoto",
     "titre": "Quel hôtel à Kyoto ?",
     "description": "",
@@ -3256,16 +4452,16 @@
     "delaiPasse": false,
     "sansVote": [
      {
-      "id": "bpa_004",
-      "nom": "Chloé"
+      "id": "bpa_002",
+      "nom": "Alice"
      },
      {
       "id": "bpa_005",
       "nom": "Dany"
      },
      {
-      "id": "bpa_002",
-      "nom": "Alice"
+      "id": "bpa_004",
+      "nom": "Chloé"
      }
     ],
     "gagnantId": "fop_046",
@@ -3314,20 +4510,20 @@
       },
       "sansAvis": [
        {
-        "id": "bpa_003",
-        "nom": "Bruno"
+        "id": "bpa_002",
+        "nom": "Alice"
        },
        {
-        "id": "bpa_004",
-        "nom": "Chloé"
+        "id": "bpa_003",
+        "nom": "Bruno"
        },
        {
         "id": "bpa_005",
         "nom": "Dany"
        },
        {
-        "id": "bpa_002",
-        "nom": "Alice"
+        "id": "bpa_004",
+        "nom": "Chloé"
        }
       ]
      },
@@ -3386,16 +4582,17 @@
       },
       "sansAvis": [
        {
-        "id": "bpa_005",
-        "nom": "Dany"
-       },
-       {
         "id": "bpa_002",
         "nom": "Alice"
+       },
+       {
+        "id": "bpa_005",
+        "nom": "Dany"
        }
       ]
      }
-    ]
+    ],
+    "resultat": null
    },
    {
     "id": "fsu_008",
@@ -3424,20 +4621,20 @@
     "delaiPasse": false,
     "sansVote": [
      {
-      "id": "bpa_003",
-      "nom": "Bruno"
+      "id": "bpa_002",
+      "nom": "Alice"
      },
      {
-      "id": "bpa_004",
-      "nom": "Chloé"
+      "id": "bpa_003",
+      "nom": "Bruno"
      },
      {
       "id": "bpa_005",
       "nom": "Dany"
      },
      {
-      "id": "bpa_002",
-      "nom": "Alice"
+      "id": "bpa_004",
+      "nom": "Chloé"
      }
     ],
     "gagnantId": null,
@@ -3480,20 +4677,20 @@
       },
       "sansAvis": [
        {
-        "id": "bpa_003",
-        "nom": "Bruno"
+        "id": "bpa_002",
+        "nom": "Alice"
        },
        {
-        "id": "bpa_004",
-        "nom": "Chloé"
+        "id": "bpa_003",
+        "nom": "Bruno"
        },
        {
         "id": "bpa_005",
         "nom": "Dany"
        },
        {
-        "id": "bpa_002",
-        "nom": "Alice"
+        "id": "bpa_004",
+        "nom": "Chloé"
        }
       ]
      },
@@ -3533,24 +4730,25 @@
       },
       "sansAvis": [
        {
-        "id": "bpa_003",
-        "nom": "Bruno"
+        "id": "bpa_002",
+        "nom": "Alice"
        },
        {
-        "id": "bpa_004",
-        "nom": "Chloé"
+        "id": "bpa_003",
+        "nom": "Bruno"
        },
        {
         "id": "bpa_005",
         "nom": "Dany"
        },
        {
-        "id": "bpa_002",
-        "nom": "Alice"
+        "id": "bpa_004",
+        "nom": "Chloé"
        }
       ]
      }
-    ]
+    ],
+    "resultat": null
    },
    {
     "id": "fsu_052",
@@ -3583,12 +4781,12 @@
       "nom": "Bruno"
      },
      {
-      "id": "bpa_004",
-      "nom": "Chloé"
-     },
-     {
       "id": "bpa_005",
       "nom": "Dany"
+     },
+     {
+      "id": "bpa_004",
+      "nom": "Chloé"
      }
     ],
     "gagnantId": "fop_045",
@@ -3642,20 +4840,20 @@
       },
       "sansAvis": [
        {
-        "id": "bpa_003",
-        "nom": "Bruno"
+        "id": "bpa_002",
+        "nom": "Alice"
        },
        {
-        "id": "bpa_004",
-        "nom": "Chloé"
+        "id": "bpa_003",
+        "nom": "Bruno"
        },
        {
         "id": "bpa_005",
         "nom": "Dany"
        },
        {
-        "id": "bpa_002",
-        "nom": "Alice"
+        "id": "bpa_004",
+        "nom": "Chloé"
        }
       ]
      },
@@ -3695,24 +4893,38 @@
       },
       "sansAvis": [
        {
-        "id": "bpa_003",
-        "nom": "Bruno"
+        "id": "bpa_002",
+        "nom": "Alice"
        },
        {
-        "id": "bpa_004",
-        "nom": "Chloé"
+        "id": "bpa_003",
+        "nom": "Bruno"
        },
        {
         "id": "bpa_005",
         "nom": "Dany"
        },
        {
-        "id": "bpa_002",
-        "nom": "Alice"
+        "id": "bpa_004",
+        "nom": "Chloé"
        }
       ]
      }
-    ]
+    ],
+    "resultat": {
+     "optionIds": [
+      "fop_045"
+     ],
+     "taches": [
+      {
+       "id": "fja_009",
+       "titre": "Oui, en avril",
+       "statut": "a_faire",
+       "jour": null
+      }
+     ],
+     "coutCents": 0
+    }
    }
   ],
   "depassements": [
@@ -3722,6 +4934,8 @@
     "montantCents": 15000,
     "motif": "Le ryokan plutôt que la gare",
     "statut": "demande",
+    "demandeurId": "bpa_003",
+    "sujetId": null,
     "demandeur": "Bruno",
     "decideur": null,
     "decideLe": null,
@@ -3766,14 +4980,22 @@
    {
     "id": "fpr_007",
     "titre": "Voyage au Japon en famille",
+    "gabarit": "voyage",
+    "statut": "ideation",
+    "participantIds": [
+     "bpa_002",
+     "bpa_003",
+     "bpa_004",
+     "bpa_005"
+    ],
     "participe": true,
     "lots": [
      {
-      "id": "flo_036",
+      "id": "flo_037",
       "nom": "Hébergement Kyoto"
      },
      {
-      "id": "flo_037",
+      "id": "flo_038",
       "nom": "Vols"
      }
     ]
@@ -3781,7 +5003,7 @@
   ],
   "taches": [
    {
-    "id": "fja_043",
+    "id": "fja_015",
     "revision": 1,
     "type": "tache",
     "titre": "Refaire les passeports",
@@ -3796,6 +5018,11 @@
     "optionId": null,
     "note": "",
     "modifiable": true,
+    "echeance": "plus_tard",
+    "joursRestants": 11,
+    "aReserver": false,
+    "coutCents": null,
+    "lotChiffres": null,
     "projetId": "fpr_007",
     "projet": "Voyage au Japon en famille"
    },
@@ -3815,6 +5042,11 @@
     "optionId": null,
     "note": "",
     "modifiable": true,
+    "echeance": "plus_tard",
+    "joursRestants": 140,
+    "aReserver": false,
+    "coutCents": null,
+    "lotChiffres": null,
     "projetId": "fpr_007",
     "projet": "Voyage au Japon en famille"
    },
@@ -3834,8 +5066,132 @@
     "optionId": "fop_045",
     "note": null,
     "modifiable": true,
+    "echeance": "sans_date",
+    "joursRestants": null,
+    "aReserver": false,
+    "coutCents": 0,
+    "lotChiffres": null,
     "projetId": "fpr_007",
     "projet": "Voyage au Japon en famille"
+   }
+  ],
+  "groupes": [
+   {
+    "axe": "statut",
+    "cle": "a_faire",
+    "nombre": 3,
+    "ouvertes": 3,
+    "faites": 0,
+    "enRetard": 0,
+    "aReserver": 0,
+    "avancement": 0,
+    "coutCents": 0,
+    "engageCents": 0,
+    "regleCents": 0
+   },
+   {
+    "axe": "ensemble",
+    "cle": "tout",
+    "nombre": 3,
+    "ouvertes": 3,
+    "faites": 0,
+    "enRetard": 0,
+    "aReserver": 0,
+    "avancement": 0,
+    "coutCents": 0,
+    "engageCents": 0,
+    "regleCents": 0
+   },
+   {
+    "axe": "projet",
+    "cle": "fpr_007",
+    "nombre": 3,
+    "ouvertes": 3,
+    "faites": 0,
+    "enRetard": 0,
+    "aReserver": 0,
+    "avancement": 0,
+    "coutCents": 0,
+    "engageCents": 0,
+    "regleCents": 0
+   },
+   {
+    "axe": "personne",
+    "cle": "personne",
+    "nombre": 1,
+    "ouvertes": 1,
+    "faites": 0,
+    "enRetard": 0,
+    "aReserver": 0,
+    "avancement": 0,
+    "coutCents": 0,
+    "engageCents": 0,
+    "regleCents": 0
+   },
+   {
+    "axe": "personne",
+    "cle": "bpa_005",
+    "nombre": 1,
+    "ouvertes": 1,
+    "faites": 0,
+    "enRetard": 0,
+    "aReserver": 0,
+    "avancement": 0,
+    "coutCents": 0,
+    "engageCents": 0,
+    "regleCents": 0
+   },
+   {
+    "axe": "personne",
+    "cle": "bpa_002",
+    "nombre": 1,
+    "ouvertes": 1,
+    "faites": 0,
+    "enRetard": 0,
+    "aReserver": 0,
+    "avancement": 0,
+    "coutCents": 0,
+    "engageCents": 0,
+    "regleCents": 0
+   },
+   {
+    "axe": "echeance",
+    "cle": "sans_date",
+    "nombre": 1,
+    "ouvertes": 1,
+    "faites": 0,
+    "enRetard": 0,
+    "aReserver": 0,
+    "avancement": 0,
+    "coutCents": 0,
+    "engageCents": 0,
+    "regleCents": 0
+   },
+   {
+    "axe": "echeance",
+    "cle": "plus_tard",
+    "nombre": 2,
+    "ouvertes": 2,
+    "faites": 0,
+    "enRetard": 0,
+    "aReserver": 0,
+    "avancement": 0,
+    "coutCents": 0,
+    "engageCents": 0,
+    "regleCents": 0
+   },
+   {
+    "axe": "projets",
+    "cle": "ideation",
+    "nombre": 1,
+    "ouvertes": 1,
+    "faites": 0,
+    "enRetard": 0,
+    "aReserver": 0,
+    "avancement": 0,
+    "coutCents": 0,
+    "engageCents": 0,
+    "regleCents": 0
    }
   ]
  },
@@ -3844,14 +5200,22 @@
    {
     "id": "fpr_007",
     "titre": "Voyage au Japon en famille",
+    "gabarit": "voyage",
+    "statut": "ideation",
+    "participantIds": [
+     "bpa_002",
+     "bpa_003",
+     "bpa_004",
+     "bpa_005"
+    ],
     "participe": true,
     "lots": [
      {
-      "id": "flo_036",
+      "id": "flo_037",
       "nom": "Hébergement Kyoto"
      },
      {
-      "id": "flo_037",
+      "id": "flo_038",
       "nom": "Vols"
      }
     ]
@@ -3862,7 +5226,7 @@
     "id": "fsu_006",
     "revision": 1,
     "projetId": "fpr_007",
-    "lotId": "flo_036",
+    "lotId": "flo_037",
     "lot": "Hébergement Kyoto",
     "titre": "Quel hôtel à Kyoto ?",
     "description": "",
@@ -3885,16 +5249,16 @@
     "delaiPasse": false,
     "sansVote": [
      {
-      "id": "bpa_004",
-      "nom": "Chloé"
+      "id": "bpa_002",
+      "nom": "Alice"
      },
      {
       "id": "bpa_005",
       "nom": "Dany"
      },
      {
-      "id": "bpa_002",
-      "nom": "Alice"
+      "id": "bpa_004",
+      "nom": "Chloé"
      }
     ],
     "gagnantId": "fop_046",
@@ -3943,20 +5307,20 @@
       },
       "sansAvis": [
        {
-        "id": "bpa_003",
-        "nom": "Bruno"
+        "id": "bpa_002",
+        "nom": "Alice"
        },
        {
-        "id": "bpa_004",
-        "nom": "Chloé"
+        "id": "bpa_003",
+        "nom": "Bruno"
        },
        {
         "id": "bpa_005",
         "nom": "Dany"
        },
        {
-        "id": "bpa_002",
-        "nom": "Alice"
+        "id": "bpa_004",
+        "nom": "Chloé"
        }
       ]
      },
@@ -4015,16 +5379,17 @@
       },
       "sansAvis": [
        {
-        "id": "bpa_005",
-        "nom": "Dany"
-       },
-       {
         "id": "bpa_002",
         "nom": "Alice"
+       },
+       {
+        "id": "bpa_005",
+        "nom": "Dany"
        }
       ]
      }
     ],
+    "resultat": null,
     "projet": "Voyage au Japon en famille"
    },
    {
@@ -4054,20 +5419,20 @@
     "delaiPasse": false,
     "sansVote": [
      {
-      "id": "bpa_003",
-      "nom": "Bruno"
+      "id": "bpa_002",
+      "nom": "Alice"
      },
      {
-      "id": "bpa_004",
-      "nom": "Chloé"
+      "id": "bpa_003",
+      "nom": "Bruno"
      },
      {
       "id": "bpa_005",
       "nom": "Dany"
      },
      {
-      "id": "bpa_002",
-      "nom": "Alice"
+      "id": "bpa_004",
+      "nom": "Chloé"
      }
     ],
     "gagnantId": null,
@@ -4110,20 +5475,20 @@
       },
       "sansAvis": [
        {
-        "id": "bpa_003",
-        "nom": "Bruno"
+        "id": "bpa_002",
+        "nom": "Alice"
        },
        {
-        "id": "bpa_004",
-        "nom": "Chloé"
+        "id": "bpa_003",
+        "nom": "Bruno"
        },
        {
         "id": "bpa_005",
         "nom": "Dany"
        },
        {
-        "id": "bpa_002",
-        "nom": "Alice"
+        "id": "bpa_004",
+        "nom": "Chloé"
        }
       ]
      },
@@ -4163,24 +5528,25 @@
       },
       "sansAvis": [
        {
-        "id": "bpa_003",
-        "nom": "Bruno"
+        "id": "bpa_002",
+        "nom": "Alice"
        },
        {
-        "id": "bpa_004",
-        "nom": "Chloé"
+        "id": "bpa_003",
+        "nom": "Bruno"
        },
        {
         "id": "bpa_005",
         "nom": "Dany"
        },
        {
-        "id": "bpa_002",
-        "nom": "Alice"
+        "id": "bpa_004",
+        "nom": "Chloé"
        }
       ]
      }
     ],
+    "resultat": null,
     "projet": "Voyage au Japon en famille"
    },
    {
@@ -4214,12 +5580,12 @@
       "nom": "Bruno"
      },
      {
-      "id": "bpa_004",
-      "nom": "Chloé"
-     },
-     {
       "id": "bpa_005",
       "nom": "Dany"
+     },
+     {
+      "id": "bpa_004",
+      "nom": "Chloé"
      }
     ],
     "gagnantId": "fop_045",
@@ -4273,20 +5639,20 @@
       },
       "sansAvis": [
        {
-        "id": "bpa_003",
-        "nom": "Bruno"
+        "id": "bpa_002",
+        "nom": "Alice"
        },
        {
-        "id": "bpa_004",
-        "nom": "Chloé"
+        "id": "bpa_003",
+        "nom": "Bruno"
        },
        {
         "id": "bpa_005",
         "nom": "Dany"
        },
        {
-        "id": "bpa_002",
-        "nom": "Alice"
+        "id": "bpa_004",
+        "nom": "Chloé"
        }
       ]
      },
@@ -4326,24 +5692,38 @@
       },
       "sansAvis": [
        {
-        "id": "bpa_003",
-        "nom": "Bruno"
+        "id": "bpa_002",
+        "nom": "Alice"
        },
        {
-        "id": "bpa_004",
-        "nom": "Chloé"
+        "id": "bpa_003",
+        "nom": "Bruno"
        },
        {
         "id": "bpa_005",
         "nom": "Dany"
        },
        {
-        "id": "bpa_002",
-        "nom": "Alice"
+        "id": "bpa_004",
+        "nom": "Chloé"
        }
       ]
      }
     ],
+    "resultat": {
+     "optionIds": [
+      "fop_045"
+     ],
+     "taches": [
+      {
+       "id": "fja_009",
+       "titre": "Oui, en avril",
+       "statut": "a_faire",
+       "jour": null
+      }
+     ],
+     "coutCents": 0
+    },
     "projet": "Voyage au Japon en famille"
    }
   ]
@@ -4556,7 +5936,159 @@
    "reserveCents": 400000,
    "affecteCents": 0,
    "libreCents": 600000
-  }
+  },
+  "cycles": [
+   {
+    "cle": "2026-10",
+    "debut": "2026-10-01",
+    "fin": "2026-10-31",
+    "phase": "passe",
+    "clos": true
+   },
+   {
+    "cle": "2026-11",
+    "debut": "2026-11-01",
+    "fin": "2026-11-30",
+    "phase": "courant",
+    "clos": false
+   }
+  ],
+  "suivi": {
+   "id": "2026-11",
+   "points": 6,
+   "traites": 4,
+   "restants": 2,
+   "retards": 1,
+   "avancementCloture": 66,
+   "recettes": 2,
+   "recettesFaites": 2,
+   "depenses": 3,
+   "depensesFaites": 1,
+   "internes": 1,
+   "internesFaits": 1,
+   "sansPoste": 0,
+   "partConservee": 93,
+   "ecartRevenusCents": 0,
+   "ecartDepensesCents": 35000,
+   "ecartSoldeCents": -35000,
+   "miseDeCoteCents": 465000,
+   "apresClotureCents": 1465000,
+   "depensesMoyennesCents": 0,
+   "epargneMoyenneCents": 500000,
+   "moisCouverts": null,
+   "palier": null,
+   "hauteur": 100,
+   "meilleur": false,
+   "taches": 0,
+   "votes": 1
+  },
+  "visee": {
+   "viseeCents": 61539,
+   "placeCents": 0,
+   "manqueCents": 61539,
+   "miseDeCoteCents": 465000,
+   "tenu": false
+  },
+  "objectifs": [
+   {
+    "id": "obj_040",
+    "nom": "Fonds de sécurité",
+    "echeance": "2027-12-31",
+    "viseeCents": 61539,
+    "placeCents": 0,
+    "manqueCents": 61539,
+    "tenu": false
+   }
+  ],
+  "verifications": [
+   {
+    "cle": "plafond",
+    "lignes": [
+     {
+      "id": "cc_011",
+      "libelle": "Courses",
+      "montantCents": 5000,
+      "date": null
+     }
+    ]
+   }
+  ],
+  "etapes": [
+   {
+    "cle": "verifier",
+    "etat": "a_surveiller",
+    "nombre": 1
+   },
+   {
+    "cle": "regler",
+    "etat": "a_faire",
+    "nombre": 2
+   },
+   {
+    "cle": "partager",
+    "etat": "a_surveiller",
+    "nombre": 2
+   },
+   {
+    "cle": "epargner",
+    "etat": "a_surveiller",
+    "nombre": 1
+   },
+   {
+    "cle": "clore",
+    "etat": "a_venir",
+    "nombre": 0
+   }
+  ],
+  "horsProjets": {
+   "id": "2026-11|hors_projets",
+   "cle": "2026-11",
+   "perimetre": "hors_projets",
+   "projetId": null,
+   "debut": "2026-11-01",
+   "fin": "2026-11-30",
+   "phase": "courant",
+   "joursTotal": 30,
+   "joursEcoules": 20,
+   "joursRestants": 10,
+   "clos": false,
+   "revenusRecusCents": 500000,
+   "revenusAttendusCents": 500000,
+   "depensesRegleesCents": 35000,
+   "depensesEngageesCents": 0,
+   "depensesPrevuesCents": 90000,
+   "depensesTotalCents": 125000,
+   "soldeRealiseCents": 465000,
+   "soldeProjeteCents": 375000,
+   "retards": 1,
+   "retardsCents": 90000,
+   "projetsReglesCents": 0
+  },
+  "suivant": {
+   "id": "2026-12|tout",
+   "cle": "2026-12",
+   "perimetre": "tout",
+   "projetId": null,
+   "debut": "2026-12-01",
+   "fin": "2026-12-31",
+   "phase": "futur",
+   "joursTotal": 31,
+   "joursEcoules": 0,
+   "joursRestants": 31,
+   "clos": false,
+   "revenusRecusCents": 0,
+   "revenusAttendusCents": 0,
+   "depensesRegleesCents": 0,
+   "depensesEngageesCents": 0,
+   "depensesPrevuesCents": 90000,
+   "depensesTotalCents": 90000,
+   "soldeRealiseCents": 0,
+   "soldeProjeteCents": -90000,
+   "retards": 0,
+   "retardsCents": 0,
+   "projetsReglesCents": 0
+  },
+  "photo": null
  },
  "CHUB.FAMILLE.BILANS.LIRE": {
   "cycles": [
@@ -4572,7 +6104,46 @@
     "depensesCents": 35000,
     "projetsCents": 0,
     "soldeCents": 465000,
-    "note": null
+    "note": null,
+    "auteurId": null,
+    "auteur": null,
+    "closLe": null,
+    "suivi": {
+     "id": "2026-11",
+     "points": 6,
+     "traites": 4,
+     "restants": 2,
+     "retards": 1,
+     "avancementCloture": 66,
+     "recettes": 2,
+     "recettesFaites": 2,
+     "depenses": 3,
+     "depensesFaites": 1,
+     "internes": 1,
+     "internesFaits": 1,
+     "sansPoste": 0,
+     "partConservee": 93,
+     "ecartRevenusCents": 0,
+     "ecartDepensesCents": 35000,
+     "ecartSoldeCents": -35000,
+     "miseDeCoteCents": 465000,
+     "apresClotureCents": 1465000,
+     "depensesMoyennesCents": 0,
+     "epargneMoyenneCents": 500000,
+     "moisCouverts": null,
+     "palier": null,
+     "hauteur": 100,
+     "meilleur": false,
+     "taches": 0,
+     "votes": 1
+    },
+    "visee": {
+     "viseeCents": 61539,
+     "placeCents": 0,
+     "manqueCents": 61539,
+     "miseDeCoteCents": 465000,
+     "tenu": false
+    }
    },
    {
     "cle": "2026-10",
@@ -4581,12 +6152,51 @@
     "fin": "2026-10-31",
     "phase": "passe",
     "clos": true,
-    "photoId": "fph_042",
+    "photoId": "fph_043",
     "revenusCents": 500000,
     "depensesCents": 0,
     "projetsCents": 0,
     "soldeCents": 500000,
-    "note": "Relu ensemble"
+    "note": "Relu ensemble",
+    "auteurId": "bpa_002",
+    "auteur": "Alice",
+    "closLe": "2026-11-20T09:00:00.000Z",
+    "suivi": {
+     "id": "2026-10",
+     "points": 2,
+     "traites": 2,
+     "restants": 0,
+     "retards": 0,
+     "avancementCloture": 100,
+     "recettes": 2,
+     "recettesFaites": 2,
+     "depenses": 0,
+     "depensesFaites": 0,
+     "internes": 0,
+     "internesFaits": 0,
+     "sansPoste": 0,
+     "partConservee": 100,
+     "ecartRevenusCents": null,
+     "ecartDepensesCents": null,
+     "ecartSoldeCents": null,
+     "miseDeCoteCents": 500000,
+     "apresClotureCents": null,
+     "depensesMoyennesCents": null,
+     "epargneMoyenneCents": null,
+     "moisCouverts": null,
+     "palier": null,
+     "hauteur": 100,
+     "meilleur": false,
+     "taches": 0,
+     "votes": 0
+    },
+    "visee": {
+     "viseeCents": null,
+     "placeCents": null,
+     "manqueCents": 0,
+     "miseDeCoteCents": 500000,
+     "tenu": true
+    }
    }
   ],
   "annees": [
@@ -4597,11 +6207,87 @@
     "revenusCents": 1000000,
     "depensesCents": 35000,
     "projetsCents": 0,
-    "soldeCents": 965000
+    "soldeCents": 965000,
+    "epargneCents": 500000,
+    "epargneProjetsCents": 0,
+    "stockCents": 1000000
    }
-  ]
+  ],
+  "detail": {
+   "cle": "2026-10",
+   "natures": [],
+   "postes": [
+    {
+     "posteId": "cc_016",
+     "nom": "Salaires",
+     "regleCents": 500000,
+     "plafondCents": null,
+     "margeCents": null,
+     "sens": "recette"
+    }
+   ],
+   "projets": [],
+   "objectifs": [],
+   "taches": [],
+   "votes": []
+  },
+  "aClore": null
  },
  "CHUB.FAMILLE.PATRIMOINE.LIRE": {
+  "cycle": {
+   "id": "2026-11|tout",
+   "cle": "2026-11",
+   "perimetre": "tout",
+   "projetId": null,
+   "debut": "2026-11-01",
+   "fin": "2026-11-30",
+   "phase": "courant",
+   "joursTotal": 30,
+   "joursEcoules": 20,
+   "joursRestants": 10,
+   "clos": false,
+   "revenusRecusCents": 500000,
+   "revenusAttendusCents": 500000,
+   "depensesRegleesCents": 35000,
+   "depensesEngageesCents": 0,
+   "depensesPrevuesCents": 90000,
+   "depensesTotalCents": 125000,
+   "soldeRealiseCents": 465000,
+   "soldeProjeteCents": 375000,
+   "retards": 1,
+   "retardsCents": 90000,
+   "projetsReglesCents": 0
+  },
+  "suivi": {
+   "id": "2026-11",
+   "points": 6,
+   "traites": 4,
+   "restants": 2,
+   "retards": 1,
+   "avancementCloture": 66,
+   "recettes": 2,
+   "recettesFaites": 2,
+   "depenses": 3,
+   "depensesFaites": 1,
+   "internes": 1,
+   "internesFaits": 1,
+   "sansPoste": 0,
+   "partConservee": 93,
+   "ecartRevenusCents": 0,
+   "ecartDepensesCents": 35000,
+   "ecartSoldeCents": -35000,
+   "miseDeCoteCents": 465000,
+   "apresClotureCents": 1465000,
+   "depensesMoyennesCents": 0,
+   "epargneMoyenneCents": 500000,
+   "moisCouverts": null,
+   "palier": null,
+   "hauteur": 100,
+   "meilleur": false,
+   "taches": 0,
+   "votes": 1
+  },
+  "aClore": null,
   "courant": {
    "id": "2026-11",
    "courant": true,
@@ -4623,7 +6309,13 @@
     "projetsCents": 0,
     "reserveCents": 0,
     "affecteCents": 0,
-    "libreCents": 1000000
+    "libreCents": 1000000,
+    "debut": "2026-10-01",
+    "fin": "2026-10-31",
+    "clos": true,
+    "hauteur": 100,
+    "meilleur": false,
+    "miseDeCoteCents": 500000
    },
    {
     "id": "2026-11",
@@ -4634,7 +6326,13 @@
     "projetsCents": 0,
     "reserveCents": 400000,
     "affecteCents": 0,
-    "libreCents": 600000
+    "libreCents": 600000,
+    "debut": "2026-11-01",
+    "fin": "2026-11-30",
+    "clos": false,
+    "hauteur": 100,
+    "meilleur": false,
+    "miseDeCoteCents": 465000
    }
   ],
   "ecritures": [
@@ -4659,9 +6357,65 @@
     "auteur": "Alice"
    }
   ],
+  "mouvements": [
+   {
+    "id": "cap_054",
+    "sorte": "cloture",
+    "sens": "entree",
+    "libelle": "2026-10",
+    "montantCents": 500000,
+    "jour": "2026-10-31",
+    "objectifId": null,
+    "objectif": null,
+    "projetId": null,
+    "projet": null,
+    "membreId": "bpa_002",
+    "membre": "Alice"
+   },
+   {
+    "id": "cap_055",
+    "sorte": "depart",
+    "sens": "entree",
+    "libelle": "Livret de la famille",
+    "montantCents": 500000,
+    "jour": "2026-10-01",
+    "objectifId": null,
+    "objectif": null,
+    "projetId": null,
+    "projet": null,
+    "membreId": "bpa_002",
+    "membre": "Alice"
+   }
+  ],
+  "visees": {
+   "id": "objectifs",
+   "enCours": 1,
+   "enBonneVoie": 0,
+   "aSurveiller": 1,
+   "enRetard": 0,
+   "atteints": 0,
+   "abandonnes": 0,
+   "viseCents": 800000,
+   "placeCents": 0,
+   "resteCents": 800000,
+   "avancement": 0,
+   "effortMensuelCents": 61539,
+   "rythmeCents": 0,
+   "prochainId": "obj_040",
+   "prochainLe": null
+  },
+  "effort": {
+   "id": "2026-11",
+   "cycle": "2026-11",
+   "objectifId": null,
+   "viseeCents": 61539,
+   "placeCents": 0,
+   "manqueCents": 61539,
+   "tenu": false
+  },
   "objectifs": [
    {
-    "id": "obj_039",
+    "id": "obj_040",
     "revision": 1,
     "nom": "Fonds de sécurité",
     "cibleCents": 800000,
@@ -4669,21 +6423,92 @@
     "statut": "actif",
     "projetId": null,
     "projet": null,
+    "gabarit": null,
     "chiffres": {
-     "id": "obj_039",
+     "id": "obj_040",
      "placeCents": 0,
      "resteCents": 800000,
      "avancement": 0,
      "moisRestants": 13,
      "effortMensuelCents": 61539,
      "delaiPasse": false
-    }
+    },
+    "suivi": {
+     "id": "obj_040",
+     "etat": "a_surveiller",
+     "raison": "rien",
+     "rythmeCents": null,
+     "tenue": null,
+     "manqueCents": null,
+     "cycles": null,
+     "atteintLe": null,
+     "moisDeRetard": 0,
+     "joursRestants": 406,
+     "dernierLe": null
+    },
+    "cyclePresent": {
+     "id": "2026-11|obj_040",
+     "cycle": "2026-11",
+     "objectifId": "obj_040",
+     "viseeCents": 61539,
+     "placeCents": 0,
+     "manqueCents": 61539,
+     "tenu": false
+    },
+    "essais": [
+     {
+      "id": "obj_040|2000",
+      "objectifId": "obj_040",
+      "plusCents": 2000,
+      "juste": false,
+      "parCycleCents": 63539,
+      "cycles": 13,
+      "atteintLe": "2027-12-20",
+      "moisGagnes": 0,
+      "tenu": true
+     },
+     {
+      "id": "obj_040|5000",
+      "objectifId": "obj_040",
+      "plusCents": 5000,
+      "juste": false,
+      "parCycleCents": 66539,
+      "cycles": 13,
+      "atteintLe": "2027-12-20",
+      "moisGagnes": 0,
+      "tenu": true
+     },
+     {
+      "id": "obj_040|10000",
+      "objectifId": "obj_040",
+      "plusCents": 10000,
+      "juste": false,
+      "parCycleCents": 71539,
+      "cycles": 12,
+      "atteintLe": "2027-11-20",
+      "moisGagnes": 1,
+      "tenu": true
+     },
+     {
+      "id": "obj_040|20000",
+      "objectifId": "obj_040",
+      "plusCents": 20000,
+      "juste": false,
+      "parCycleCents": 81539,
+      "cycles": 10,
+      "atteintLe": "2027-09-20",
+      "moisGagnes": 3,
+      "tenu": true
+     }
+    ]
    }
   ],
   "projets": [
    {
     "id": "fpr_007",
     "titre": "Voyage au Japon en famille",
+    "gabarit": "voyage",
+    "statut": "ideation",
     "restePatrimoineCents": 400000,
     "reglePatrimoineCents": 0
    }
@@ -4693,6 +6518,162 @@
   "debut": "2026-10-26",
   "fin": "2026-12-06",
   "aujourdhui": "2026-11-20",
+  "periodes": [
+   {
+    "id": "annee|2026-01-01",
+    "periode": "annee",
+    "debut": "2026-01-01",
+    "fin": "2026-12-31",
+    "entreesCents": 1000000,
+    "sortiesCents": 295000,
+    "soldeCents": 705000,
+    "nombre": 8,
+    "aRegler": 3
+   },
+   {
+    "id": "mois|2026-10-01",
+    "periode": "mois",
+    "debut": "2026-10-01",
+    "fin": "2026-10-31",
+    "entreesCents": 500000,
+    "sortiesCents": 0,
+    "soldeCents": 500000,
+    "nombre": 2,
+    "aRegler": 0
+   },
+   {
+    "id": "semaine|2026-10-26",
+    "periode": "semaine",
+    "debut": "2026-10-26",
+    "fin": "2026-11-01",
+    "entreesCents": 500000,
+    "sortiesCents": 0,
+    "soldeCents": 500000,
+    "nombre": 2,
+    "aRegler": 0
+   },
+   {
+    "id": "jour|2026-11-01",
+    "periode": "jour",
+    "debut": "2026-11-01",
+    "fin": "2026-11-01",
+    "entreesCents": 500000,
+    "sortiesCents": 0,
+    "soldeCents": 500000,
+    "nombre": 2,
+    "aRegler": 0
+   },
+   {
+    "id": "mois|2026-11-01",
+    "periode": "mois",
+    "debut": "2026-11-01",
+    "fin": "2026-11-30",
+    "entreesCents": 500000,
+    "sortiesCents": 205000,
+    "soldeCents": 295000,
+    "nombre": 5,
+    "aRegler": 2
+   },
+   {
+    "id": "semaine|2026-11-02",
+    "periode": "semaine",
+    "debut": "2026-11-02",
+    "fin": "2026-11-08",
+    "entreesCents": 0,
+    "sortiesCents": 90000,
+    "soldeCents": -90000,
+    "nombre": 1,
+    "aRegler": 1
+   },
+   {
+    "id": "jour|2026-11-05",
+    "periode": "jour",
+    "debut": "2026-11-05",
+    "fin": "2026-11-05",
+    "entreesCents": 0,
+    "sortiesCents": 90000,
+    "soldeCents": -90000,
+    "nombre": 1,
+    "aRegler": 1
+   },
+   {
+    "id": "semaine|2026-11-09",
+    "periode": "semaine",
+    "debut": "2026-11-09",
+    "fin": "2026-11-15",
+    "entreesCents": 0,
+    "sortiesCents": 35000,
+    "soldeCents": -35000,
+    "nombre": 1,
+    "aRegler": 0
+   },
+   {
+    "id": "jour|2026-11-14",
+    "periode": "jour",
+    "debut": "2026-11-14",
+    "fin": "2026-11-14",
+    "entreesCents": 0,
+    "sortiesCents": 35000,
+    "soldeCents": -35000,
+    "nombre": 1,
+    "aRegler": 0
+   },
+   {
+    "id": "semaine|2026-11-23",
+    "periode": "semaine",
+    "debut": "2026-11-23",
+    "fin": "2026-11-29",
+    "entreesCents": 0,
+    "sortiesCents": 80000,
+    "soldeCents": -80000,
+    "nombre": 1,
+    "aRegler": 1
+   },
+   {
+    "id": "jour|2026-11-25",
+    "periode": "jour",
+    "debut": "2026-11-25",
+    "fin": "2026-11-25",
+    "entreesCents": 0,
+    "sortiesCents": 80000,
+    "soldeCents": -80000,
+    "nombre": 1,
+    "aRegler": 1
+   },
+   {
+    "id": "semaine|2026-11-30",
+    "periode": "semaine",
+    "debut": "2026-11-30",
+    "fin": "2026-12-06",
+    "entreesCents": 0,
+    "sortiesCents": 90000,
+    "soldeCents": -90000,
+    "nombre": 1,
+    "aRegler": 1
+   },
+   {
+    "id": "mois|2026-12-01",
+    "periode": "mois",
+    "debut": "2026-12-01",
+    "fin": "2026-12-31",
+    "entreesCents": 0,
+    "sortiesCents": 90000,
+    "soldeCents": -90000,
+    "nombre": 1,
+    "aRegler": 1
+   },
+   {
+    "id": "jour|2026-12-05",
+    "periode": "jour",
+    "debut": "2026-12-05",
+    "fin": "2026-12-05",
+    "entreesCents": 0,
+    "sortiesCents": 90000,
+    "soldeCents": -90000,
+    "nombre": 1,
+    "aRegler": 1
+   }
+  ],
   "evenements": [
    {
     "id": "cycle:2026-10",
@@ -4706,23 +6687,12 @@
     "projetId": null,
     "membreId": null,
     "prive": false,
+    "fait": true,
+    "payeurId": null,
+    "revision": null,
     "membre": null,
-    "projet": null
-   },
-   {
-    "id": "op_032",
-    "type": "recette",
-    "date": "2026-11-01",
-    "heure": null,
-    "libelle": "Salaire de Alice",
-    "montantCents": 300000,
-    "etat": "regle",
-    "cibleId": "op_032",
-    "projetId": null,
-    "membreId": null,
-    "prive": false,
-    "membre": null,
-    "projet": null
+    "projet": null,
+    "gabarit": null
    },
    {
     "id": "op_033",
@@ -4736,8 +6706,31 @@
     "projetId": null,
     "membreId": null,
     "prive": false,
+    "fait": true,
+    "payeurId": null,
+    "revision": 1,
     "membre": null,
-    "projet": null
+    "projet": null,
+    "gabarit": null
+   },
+   {
+    "id": "op_034",
+    "type": "recette",
+    "date": "2026-11-01",
+    "heure": null,
+    "libelle": "Salaire de Alice",
+    "montantCents": 300000,
+    "etat": "regle",
+    "cibleId": "op_034",
+    "projetId": null,
+    "membreId": null,
+    "prive": false,
+    "fait": true,
+    "payeurId": null,
+    "revision": 1,
+    "membre": null,
+    "projet": null,
+    "gabarit": null
    },
    {
     "id": "rec_010@2026-11-05",
@@ -4751,38 +6744,50 @@
     "projetId": null,
     "membreId": null,
     "prive": false,
+    "fait": false,
+    "payeurId": "bpa_002",
+    "revision": null,
     "membre": null,
-    "projet": null
+    "projet": null,
+    "gabarit": null
    },
    {
-    "id": "op_031",
+    "id": "op_032",
     "type": "depense",
     "date": "2026-11-14",
     "heure": null,
     "libelle": "Courses de la semaine",
     "montantCents": 35000,
     "etat": "regle",
-    "cibleId": "op_031",
+    "cibleId": "op_032",
     "projetId": null,
     "membreId": null,
     "prive": false,
+    "fait": true,
+    "payeurId": "bpa_003",
+    "revision": 1,
     "membre": null,
-    "projet": null
+    "projet": null,
+    "gabarit": null
    },
    {
-    "id": "op_034",
+    "id": "op_035",
     "type": "versement",
     "date": "2026-11-15",
     "heure": null,
     "libelle": "Virement au pot",
     "montantCents": 10000,
     "etat": "regle",
-    "cibleId": "op_034",
+    "cibleId": "op_035",
     "projetId": null,
     "membreId": null,
     "prive": false,
+    "fait": true,
+    "payeurId": "bpa_003",
+    "revision": 1,
     "membre": null,
-    "projet": null
+    "projet": null,
+    "gabarit": null
    },
    {
     "id": "fsu_006",
@@ -4796,8 +6801,12 @@
     "projetId": "fpr_007",
     "membreId": null,
     "prive": false,
+    "fait": false,
+    "payeurId": null,
+    "revision": 1,
     "membre": null,
-    "projet": "Voyage au Japon en famille"
+    "projet": "Voyage au Japon en famille",
+    "gabarit": "voyage"
    },
    {
     "id": "op_013",
@@ -4811,8 +6820,12 @@
     "projetId": "fpr_007",
     "membreId": null,
     "prive": false,
+    "fait": false,
+    "payeurId": "bpa_003",
+    "revision": 1,
     "membre": null,
-    "projet": "Voyage au Japon en famille"
+    "projet": "Voyage au Japon en famille",
+    "gabarit": "voyage"
    },
    {
     "id": "fsu_008",
@@ -4826,8 +6839,12 @@
     "projetId": "fpr_007",
     "membreId": null,
     "prive": false,
+    "fait": false,
+    "payeurId": null,
+    "revision": 1,
     "membre": null,
-    "projet": "Voyage au Japon en famille"
+    "projet": "Voyage au Japon en famille",
+    "gabarit": "voyage"
    },
    {
     "id": "cycle:2026-11",
@@ -4841,23 +6858,31 @@
     "projetId": null,
     "membreId": null,
     "prive": false,
+    "fait": false,
+    "payeurId": null,
+    "revision": null,
     "membre": null,
-    "projet": null
+    "projet": null,
+    "gabarit": null
    },
    {
-    "id": "fja_043",
+    "id": "fja_015",
     "type": "tache",
     "date": "2026-12-01",
     "heure": null,
     "libelle": "Refaire les passeports",
     "montantCents": null,
     "etat": "a_faire",
-    "cibleId": "fja_043",
+    "cibleId": "fja_015",
     "projetId": "fpr_007",
     "membreId": "bpa_005",
     "prive": false,
+    "fait": false,
+    "payeurId": null,
+    "revision": 1,
     "membre": "Dany",
-    "projet": "Voyage au Japon en famille"
+    "projet": "Voyage au Japon en famille",
+    "gabarit": "voyage"
    },
    {
     "id": "rec_010@2026-12-05",
@@ -4871,8 +6896,12 @@
     "projetId": null,
     "membreId": null,
     "prive": false,
+    "fait": false,
+    "payeurId": "bpa_002",
+    "revision": null,
     "membre": null,
-    "projet": null
+    "projet": null,
+    "gabarit": null
    }
   ]
  },
@@ -4934,6 +6963,24 @@
    },
    "membres": [
     {
+     "id": "2026-11|bpa_002",
+     "cycle": "2026-11",
+     "membreId": "bpa_002",
+     "attenduCents": 75000,
+     "attenduRegleCents": 21000,
+     "verseCents": 0,
+     "payeCents": 0,
+     "rembourseCents": 0,
+     "apporteCents": 0,
+     "ecartCents": -75000,
+     "soldeCents": -21000,
+     "cumulCents": -21000,
+     "revenusCents": 300000,
+     "pocheCents": 0,
+     "pocheDepenseCents": 0,
+     "pocheResteCents": 0
+    },
+    {
      "id": "2026-11|bpa_003",
      "cycle": "2026-11",
      "membreId": "bpa_003",
@@ -4947,6 +6994,24 @@
      "soldeCents": 31000,
      "cumulCents": 31000,
      "revenusCents": 200000,
+     "pocheCents": 0,
+     "pocheDepenseCents": 0,
+     "pocheResteCents": 0
+    },
+    {
+     "id": "2026-11|bpa_005",
+     "cycle": "2026-11",
+     "membreId": "bpa_005",
+     "attenduCents": 0,
+     "attenduRegleCents": 0,
+     "verseCents": 0,
+     "payeCents": 0,
+     "rembourseCents": 0,
+     "apporteCents": 0,
+     "ecartCents": 0,
+     "soldeCents": 0,
+     "cumulCents": 0,
+     "revenusCents": 0,
      "pocheCents": 0,
      "pocheDepenseCents": 0,
      "pocheResteCents": 0
@@ -4968,42 +7033,6 @@
      "pocheCents": 4000,
      "pocheDepenseCents": 0,
      "pocheResteCents": 4000
-    },
-    {
-     "id": "2026-11|bpa_005",
-     "cycle": "2026-11",
-     "membreId": "bpa_005",
-     "attenduCents": 0,
-     "attenduRegleCents": 0,
-     "verseCents": 0,
-     "payeCents": 0,
-     "rembourseCents": 0,
-     "apporteCents": 0,
-     "ecartCents": 0,
-     "soldeCents": 0,
-     "cumulCents": 0,
-     "revenusCents": 0,
-     "pocheCents": 0,
-     "pocheDepenseCents": 0,
-     "pocheResteCents": 0
-    },
-    {
-     "id": "2026-11|bpa_002",
-     "cycle": "2026-11",
-     "membreId": "bpa_002",
-     "attenduCents": 75000,
-     "attenduRegleCents": 21000,
-     "verseCents": 0,
-     "payeCents": 0,
-     "rembourseCents": 0,
-     "apporteCents": 0,
-     "ecartCents": -75000,
-     "soldeCents": -21000,
-     "cumulCents": -21000,
-     "revenusCents": 300000,
-     "pocheCents": 0,
-     "pocheDepenseCents": 0,
-     "pocheResteCents": 0
     }
    ],
    "projet": {
@@ -5034,10 +7063,16 @@
     "prochaineCents": 80000,
     "joursAvantDepart": 136,
     "partConsommee": 13.3,
-    "niveau": "low"
+    "niveau": "low",
+    "resteReserveCents": 440000,
+    "enveloppeSiAccordCents": 615000,
+    "disponibleSiAccordCents": 95000,
+    "joursTotal": 15,
+    "joursEcoules": 0,
+    "resteCagnotteCents": 0
    },
    "lot": {
-    "id": "flo_036",
+    "id": "flo_037",
     "projetId": "fpr_007",
     "nom": "Hébergement Kyoto",
     "categorie": "Hébergements",
@@ -5109,6 +7144,24 @@
    },
    "membres": [
     {
+     "id": "2026-11|bpa_002",
+     "cycle": "2026-11",
+     "membreId": "bpa_002",
+     "attenduCents": 80400,
+     "attenduRegleCents": 21000,
+     "verseCents": 0,
+     "payeCents": 0,
+     "rembourseCents": 0,
+     "apporteCents": 0,
+     "ecartCents": -80400,
+     "soldeCents": -21000,
+     "cumulCents": -21000,
+     "revenusCents": 300000,
+     "pocheCents": 0,
+     "pocheDepenseCents": 0,
+     "pocheResteCents": 0
+    },
+    {
      "id": "2026-11|bpa_003",
      "cycle": "2026-11",
      "membreId": "bpa_003",
@@ -5122,6 +7175,24 @@
      "soldeCents": 31000,
      "cumulCents": 31000,
      "revenusCents": 200000,
+     "pocheCents": 0,
+     "pocheDepenseCents": 0,
+     "pocheResteCents": 0
+    },
+    {
+     "id": "2026-11|bpa_005",
+     "cycle": "2026-11",
+     "membreId": "bpa_005",
+     "attenduCents": 0,
+     "attenduRegleCents": 0,
+     "verseCents": 0,
+     "payeCents": 0,
+     "rembourseCents": 0,
+     "apporteCents": 0,
+     "ecartCents": 0,
+     "soldeCents": 0,
+     "cumulCents": 0,
+     "revenusCents": 0,
      "pocheCents": 0,
      "pocheDepenseCents": 0,
      "pocheResteCents": 0
@@ -5143,42 +7214,6 @@
      "pocheCents": 4000,
      "pocheDepenseCents": 0,
      "pocheResteCents": 4000
-    },
-    {
-     "id": "2026-11|bpa_005",
-     "cycle": "2026-11",
-     "membreId": "bpa_005",
-     "attenduCents": 0,
-     "attenduRegleCents": 0,
-     "verseCents": 0,
-     "payeCents": 0,
-     "rembourseCents": 0,
-     "apporteCents": 0,
-     "ecartCents": 0,
-     "soldeCents": 0,
-     "cumulCents": 0,
-     "revenusCents": 0,
-     "pocheCents": 0,
-     "pocheDepenseCents": 0,
-     "pocheResteCents": 0
-    },
-    {
-     "id": "2026-11|bpa_002",
-     "cycle": "2026-11",
-     "membreId": "bpa_002",
-     "attenduCents": 80400,
-     "attenduRegleCents": 21000,
-     "verseCents": 0,
-     "payeCents": 0,
-     "rembourseCents": 0,
-     "apporteCents": 0,
-     "ecartCents": -80400,
-     "soldeCents": -21000,
-     "cumulCents": -21000,
-     "revenusCents": 300000,
-     "pocheCents": 0,
-     "pocheDepenseCents": 0,
-     "pocheResteCents": 0
     }
    ],
    "projet": {
@@ -5209,10 +7244,16 @@
     "prochaineCents": 80000,
     "joursAvantDepart": 136,
     "partConsommee": 14.8,
-    "niveau": "low"
+    "niveau": "low",
+    "resteReserveCents": 431000,
+    "enveloppeSiAccordCents": 615000,
+    "disponibleSiAccordCents": 95000,
+    "joursTotal": 15,
+    "joursEcoules": 0,
+    "resteCagnotteCents": 0
    },
    "lot": {
-    "id": "flo_036",
+    "id": "flo_037",
     "projetId": "fpr_007",
     "nom": "Hébergement Kyoto",
     "categorie": "Hébergements",
@@ -5273,10 +7314,16 @@
     "prochaineCents": 80000,
     "joursAvantDepart": 136,
     "partConsommee": 13.3,
-    "niveau": "low"
+    "niveau": "low",
+    "resteReserveCents": 440000,
+    "enveloppeSiAccordCents": 615000,
+    "disponibleSiAccordCents": 95000,
+    "joursTotal": 15,
+    "joursEcoules": 0,
+    "resteCagnotteCents": 0
    },
    "lot": {
-    "id": "flo_036",
+    "id": "flo_037",
     "projetId": "fpr_007",
     "nom": "Hébergement Kyoto",
     "categorie": "Hébergements",
@@ -5320,10 +7367,16 @@
     "prochaineCents": 80000,
     "joursAvantDepart": 136,
     "partConsommee": 13.3,
-    "niveau": "low"
+    "niveau": "low",
+    "resteReserveCents": 465000,
+    "enveloppeSiAccordCents": 615000,
+    "disponibleSiAccordCents": 70000,
+    "joursTotal": 15,
+    "joursEcoules": 0,
+    "resteCagnotteCents": 0
    },
    "lot": {
-    "id": "flo_036",
+    "id": "flo_037",
     "projetId": "fpr_007",
     "nom": "Hébergement Kyoto",
     "categorie": "Hébergements",
@@ -5355,7 +7408,7 @@
    },
    "projet": null,
    "objectif": {
-    "id": "obj_039",
+    "id": "obj_040",
     "placeCents": 0,
     "resteCents": 800000,
     "avancement": 0,
@@ -5378,7 +7431,7 @@
    },
    "projet": null,
    "objectif": {
-    "id": "obj_039",
+    "id": "obj_040",
     "placeCents": 30000,
     "resteCents": 770000,
     "avancement": 3,

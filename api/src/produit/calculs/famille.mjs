@@ -29,7 +29,7 @@ formule('resteReserve', 'Réservé, pas encore engagé', ['resteReserveCents'], 
 formule('siAccord', 'Si la demande est accordée', ['enveloppeSiAccordCents', 'disponibleSiAccordCents'], 'Enveloppe ou disponible, plus les dépassements demandés et pas encore décidés.',
   { montant: e('Enveloppe ou disponible', 6000), demande: e('Dépassements demandés', 470) }, 'montant + demande');
 somme('regleParSource', 'Réglé par cette source', ['regleCycleCents', 'reglePatrimoineCents', 'regleCagnotteCents'], 'Dépenses du projet réglées par une source : cycle, patrimoine ou cagnotte.', 'des dépenses réglées par la source');
-formule('resteDeLaSource', 'Reste à prendre sur la source', ['resteCycleCents', 'restePatrimoineCents'], 'Ce que le projet peut encore prendre sur le cycle ou le patrimoine.',
+formule('resteDeLaSource', 'Reste à prendre sur la source', ['resteCycleCents', 'restePatrimoineCents', 'resteCagnotteCents'], 'Ce que le projet peut encore prendre sur le cycle, le patrimoine ou la cagnotte.',
   { prevu: e('Prévu sur la source', 4000), regle: e('Déjà réglé par la source', 1450) }, 'max(0, prevu - regle)');
 formule('avancement', 'Avancement', ['avancement'], 'Étapes faites sur le total des étapes du programme.',
   { faites: e('Étapes faites', 3, 'étapes'), etapes: e('Étapes', 12, 'étapes') }, 'si(etapes > 0, faites / etapes * 100, 0)', { unite: '%' });

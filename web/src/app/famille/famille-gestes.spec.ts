@@ -30,7 +30,7 @@ const GESTES: Geste[] = [
   { page: projet, bouton: 'Modifier le projet', saisie: { titre: 'Japon' }, demande: 'PROJETS.MODIFIER', entree: { titre: 'Japon', enveloppeCycle: 2000, enveloppePatrimoine: 4000 }, revision: true },
   { page: projet, bouton: 'Changer le statut', saisie: { statut: 'preparation' }, demande: 'PROJETS.STATUER', entree: { statut: 'preparation' }, revision: true },
   { page: projet, bouton: 'Ajouter un lot', saisie: { nom: 'Repas', montant: '300' }, demande: 'LOTS.CREER', entree: { id: vue.projet.id, nom: 'Repas', montant: 300 } },
-  { page: finances, bouton: 'Modifier', dans: '[aria-labelledby="fam-lots-titre"]', saisie: { montant: '1500' }, demande: 'LOTS.MODIFIER', entree: { montant: 1500 }, revision: true },
+  { page: finances, bouton: 'Modifier', dans: 'famille-projet-lots', saisie: { montant: '1500' }, demande: 'LOTS.MODIFIER', entree: { montant: 1500 }, revision: true },
   { page: projet, bouton: 'Demander un dépassement', saisie: { montant: '100', motif: 'Une nuit de plus' }, demande: 'DEPASSEMENTS.DEMANDER', entree: { montant: 100, motif: 'Une nuit de plus' } },
   { page: finances, bouton: 'Accorder', saisie: { reponse: 'Oui' }, demande: 'DEPASSEMENTS.DECIDER', entree: { accorde: true, reponse: 'Oui' }, revision: true },
   { page: finances, bouton: 'Refuser', demande: 'DEPASSEMENTS.DECIDER', entree: { accorde: false }, revision: true },

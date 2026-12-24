@@ -4,6 +4,7 @@ import { ChangeDetectionStrategy, Component, TemplateRef, contentChild, input, o
 import { TextePipe } from '../../core/textes';
 import { FamilleCodePipe, type Colonne } from '../tampon';
 import { Replis } from './famille-replis';
+import { FamilleVise } from './famille-vise';
 
 interface Rangeable { id: string; titre: string; statut: string }
 export interface Deplacement<T> { objet: T; statut: string }
@@ -16,7 +17,7 @@ export interface Deplacement<T> { objet: T; statut: string }
 @Component({
   selector: 'famille-statuts',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CdkDropListGroup, CdkDropList, CdkDrag, CdkDragHandle, NgTemplateOutlet, TextePipe, FamilleCodePipe],
+  imports: [CdkDropListGroup, CdkDropList, CdkDrag, CdkDragHandle, NgTemplateOutlet, TextePipe, FamilleCodePipe, FamilleVise],
   template: `
     <section class="board fam-statuts" cdkDropListGroup [attr.aria-label]="titre() | texte">
       @for (c of colonnes(); track c.statut) {
@@ -28,7 +29,7 @@ export interface Deplacement<T> { objet: T; statut: string }
             @if (!cachee) {
               @for (o of c.objets; track o.id) {
                 @let cibles = possibles()(o);
-                <article class="card task-card fam-carte" [class.is-vise]="vise() === o.id" [attr.aria-label]="o.titre" cdkDrag [cdkDragData]="o" [cdkDragDisabled]="!cibles.length" [cdkDragStartDelay]="{ touch: 300, mouse: 0 }">
+                <article class="card task-card fam-carte" [familleVise]="vise() === o.id" [attr.aria-label]="o.titre" cdkDrag [cdkDragData]="o" [cdkDragDisabled]="!cibles.length" [cdkDragStartDelay]="{ touch: 300, mouse: 0 }">
                   @if (cibles.length) { <span class="grip" cdkDragHandle aria-hidden="true" [title]="'libelle.commun.glisser-pour-changer-de-statut' | texte">⠿</span> }
                   <ng-container [ngTemplateOutlet]="carte()" [ngTemplateOutletContext]="{ $implicit: o }" />
                   @if (cibles.length) {
@@ -40,7 +41,7 @@ export interface Deplacement<T> { objet: T; statut: string }
                 </article>
               } @empty { <p class="board-empty">{{ 'libelle.famille.statuts.vide' | texte }}</p> }
             }
-            @if (pied(); as bloc) { <ng-container [ngTemplateOutlet]="bloc" [ngTemplateOutletContext]="{ $implicit: c.statut }" /> }
+            @if (!cachee && pied(); as bloc) { <ng-container [ngTemplateOutlet]="bloc" [ngTemplateOutletContext]="{ $implicit: c.statut }" /> }
           </div>
         </div>
       }

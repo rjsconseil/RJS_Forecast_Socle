@@ -90,7 +90,7 @@ export interface ChiffresProjet {
   engageCents: Centimes; repartiCents: Centimes; horsLotCents: Centimes; depassementCents: Centimes; accordeCents: Centimes; demandeCents: Centimes; resteCycleCents: Centimes; restePatrimoineCents: Centimes;
   cagnotteVerseeCents: Centimes; cagnotteSoldeCents: Centimes; avancement: number | null; etapesFaites: number; etapesTotal: number; participants: number; sujetsOuverts: number;
   joursAvantDepart: number | null; prochaineCents: Centimes | null; prochaineDate: Jour | null; partConsommee: number; niveau: string;
-  resteReserveCents: Centimes; enveloppeSiAccordCents: Centimes; disponibleSiAccordCents: Centimes; joursTotal: number | null; joursEcoules: number | null;
+  resteReserveCents: Centimes; enveloppeSiAccordCents: Centimes; disponibleSiAccordCents: Centimes; joursTotal: number | null; joursEcoules: number | null; resteCagnotteCents: Centimes;
 }
 /** Des tâches ou des projets comptés par la base : l'ensemble, ou un groupe (statut, échéance, personne, lot, projet, jour). Les montants ne viennent qu'avec le budget complet. */
 export interface Groupe {

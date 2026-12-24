@@ -22,6 +22,7 @@ export * from './relais-foyer';
 export * from './relais-calendrier';
 export * from './relais-argent';
 export * from './relais-projets';
+export * from './relais-taches';
 export * from './relais-epargne';
 export { enSaisie } from './gestes/champs';
 export * from './gestes/gestes-foyer';
