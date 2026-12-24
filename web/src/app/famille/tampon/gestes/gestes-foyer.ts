@@ -36,8 +36,8 @@ export class GestesFoyer {
   /** Ce que chacun choisit pour lui-même : sa couleur et son emblème, visibles à côté de son nom partout. */
   private visage(): Champ[] {
     return [
-      champ('couleur', 'choix', 'libelle.famille.libelle.famille.champ.couleur', { requis: true, choix: (s) => depuisListe(this.foyer.liste('familleCouleur')).map((c) => ({ ...c, couleur: c.valeur, signe: signeDe(String(s['embleme'] ?? ''), String(s['nom'] ?? '')) })) }),
-      champ('embleme', 'choix', 'libelle.famille.libelle.famille.champ.embleme', { vide: 'libelle.famille.libelle.famille.vide.son-initiale', choix: (s) => depuisListe(this.foyer.liste('familleEmbleme')).map((c) => ({ ...c, couleur: String(s['couleur'] ?? ''), signe: signeDe(c.valeur, c.libelle) })) }),
+      champ('couleur', 'choix', 'libelle.famille.champ.couleur', { requis: true, choix: (s) => depuisListe(this.foyer.liste('familleCouleur')).map((c) => ({ ...c, couleur: c.valeur, signe: signeDe(String(s['embleme'] ?? ''), String(s['nom'] ?? '')) })) }),
+      champ('embleme', 'choix', 'libelle.famille.champ.embleme', { vide: 'libelle.famille.vide.son-initiale', choix: (s) => depuisListe(this.foyer.liste('familleEmbleme')).map((c) => ({ ...c, couleur: String(s['couleur'] ?? ''), signe: signeDe(c.valeur, c.libelle) })) }),
     ];
   }
 

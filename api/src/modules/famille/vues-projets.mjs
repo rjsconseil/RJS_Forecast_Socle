@@ -2,6 +2,8 @@
 import { ETATS, codesDe, estDansGroupe, transitionPermise } from '../../../../shared/produit/etats.mjs';
 import { fail } from '../../moteur/m_erreurs.mjs';
 import { today } from '../../moteur/m_horloge.mjs';
+import { estActif, estPresent } from './droits.mjs';
+import { etapesDuMois, humeurDuMois, ordreDuJour, premiersPas } from './parcours.mjs';
 
 export function createVuesProjets(socle, droits, acces, vues) {
   const { om } = socle;
@@ -139,22 +141,55 @@ export function createVuesProjets(socle, droits, acces, vues) {
 
   // ---------- accueil ----------
 
+  const titre = (etat, kind, id, champ = 'titre') => (id ? om.get(etat, kind, id)?.[champ] ?? null : null);
+  /** Les votes et les avis que la famille attend de la personne, les plus pressants d'abord. */
+  const attentesDe = ({ etat, membre }) => acces.lignes(etat, 'familleAttentes').filter((a) => a.membreId === membre.id).sort((a, b) => Number(b.relance) - Number(a.relance) || parDate('dateLimite')(a, b))
+    .map((a) => ({ ...a, sujet: titre(etat, 'sujet', a.sujetId), projet: titre(etat, 'projet', a.projetId) }));
+
+  const tacheVue = (etat, j) => ({ id: j.id, revision: j.revision, titre: j.titre, jour: j.jour, statut: j.statut, projetId: j.projetId, projet: titre(etat, 'projet', j.projetId) });
+  /** Les tâches que la personne doit encore faire dans les projets ouverts, la plus proche d'abord. */
+  const tachesDe = ({ etat, membre }, ctx) => om.by(etat, 'jalon', 'userId', ctx.userId)
+    .filter((j) => j.responsableId === membre.id && estDansGroupe('FB_jalons', 'statut', j.statut, 'ouvert') && !estDansGroupe('FB_projets', 'statut', om.get(etat, 'projet', j.projetId).statut, 'libere'))
+    .sort(parDate('jour')).map((j) => tacheVue(etat, j));
+
+  /** Ce que chacun porte en ce moment, avec sa première tâche : tout le foyer pour un parent, sinon la personne seule. */
+  const chargesDe = ({ etat, membre, parent }) => acces.lignes(etat, 'familleCharge').filter((c) => c.membreId && (parent || c.membreId === membre.id))
+    .map((c) => ({ ...c, nom: nomDe(etat, c.membreId), premiere: c.premiereTacheId ? tacheVue(etat, om.get(etat, 'jalon', c.premiereTacheId)) : null }))
+    .sort((a, b) => a.nom.localeCompare(b.nom));
+
+  /** Le conseil de famille : ce qu'on a retenu du dernier, et qui présente chaque temps du prochain. */
+  function conseilDe({ etat }, ctx, cycle) {
+    const [p] = om.by(etat, 'photo', 'userId', ctx.userId).filter((x) => estDansGroupe('FB_photos', 'type', x.type, 'conseil')).sort((a, b) => b.jour.localeCompare(a.jour) || b.createdAt.localeCompare(a.createdAt));
+    return {
+      dernier: p ? { id: p.id, titre: p.titre, jour: p.jour, note: p.note, auteurId: p.auteurId } : null,
+      ordreDuJour: ordreDuJour(droits.membresDe(etat, ctx).filter(estActif), droits.voitTout, cycle.debut),
+    };
+  }
+
+  /** Ce qui n'est pas encore payé ni reçu dans ce cycle, retards compris. */
+  function reglementsDe(vue, cycle) {
+    const lignes = vues.echeances(vue, (e) => e.etat !== 'regle' && (e.retard || e.datePrevue <= cycle.fin));
+    const revenus = lignes.filter((e) => estDansGroupe('MQ_operations', 'nature', e.nature, 'revenu'));
+    return { nombre: lignes.length, enRetard: lignes.filter((e) => e.retard).length, aRecevoir: revenus.length, lignes: lignes.slice(0, 20) };
+  }
+
   /** L'accueil : où en est le cycle, ce que la famille attend de moi, et ce qui presse. */
   function cockpit(ctx) {
     const vue = vues.ouvrir(ctx);
     const { etat, membre, tout, parent } = vue;
     const cycle = acces.cycleCourant(etat);
-    const titre = (kind, id, champ = 'titre') => (id ? om.get(etat, kind, id)?.[champ] ?? null : null);
-    const attentes = acces.lignes(etat, 'familleAttentes').filter((a) => a.membreId === membre.id).sort((a, b) => Number(b.relance) - Number(a.relance) || parDate('dateLimite')(a, b))
-      .map((a) => ({ ...a, sujet: titre('sujet', a.sujetId), projet: titre('projet', a.projetId) }));
-    const taches = om.by(etat, 'jalon', 'userId', ctx.userId).filter((j) => j.responsableId === membre.id && estDansGroupe('FB_jalons', 'statut', j.statut, 'ouvert')).sort(parDate('jour')).slice(0, 8)
-      .map((j) => ({ id: j.id, revision: j.revision, titre: j.titre, jour: j.jour, statut: j.statut, projetId: j.projetId, projet: titre('projet', j.projetId) }));
-    const alertes = alertesVues(vue);
+    const plafonds = acces.ligne(etat, 'famillePlafonds', cycle.cle);
+    const [moi, foyer] = [membre.id, 'foyer'].map((id) => acces.ligne(etat, 'familleCharge', id));
+    const [attentes, taches, alertes, projets, conseil] = [attentesDe(vue), tachesDe(vue, ctx), alertesVues(vue), lister(ctx).projets, conseilDe(vue, ctx, cycle)];
+    const patrimoine = parent ? acces.lignes(etat, 'famillePatrimoine').find((p) => p.courant) ?? null : null;
+    const prochaines = vues.echeances(vue, (e) => e.etat !== 'regle' && e.datePrevue >= today());
+    const prochaine = prochaines.find((e) => estDansGroupe('MQ_operations', 'nature', e.nature, 'depense'));
     return {
-      aujourdhui: today(), cycle: tout ? cycle : vues.resume(cycle), detail: tout, attentes, taches, alertes: alertes.slice(0, 6), nombreAlertes: alertes.length,
-      projets: lister(ctx).projets.filter((p) => !estDansGroupe('FB_projets', 'statut', p.statut, 'libere')), comptes: vues.comptesDesMembres(etat, cycle.cle, vue), equilibre: tout ? vues.equilibre(etat, cycle.cle) : [],
-      patrimoine: parent ? acces.lignes(etat, 'famillePatrimoine').find((p) => p.courant) ?? null : null,
-      prochaines: vues.echeances(vue, (e) => e.etat !== 'regle' && e.datePrevue >= today()).slice(0, 6),
+      aujourdhui: today(), cycle: tout ? cycle : vues.resume(cycle), detail: tout, attentes, taches: taches.slice(0, 8), alertes: alertes.slice(0, 6), nombreAlertes: alertes.length,
+      projets: projets.filter((p) => !estDansGroupe('FB_projets', 'statut', p.statut, 'libere')), comptes: vues.comptesDesMembres(etat, cycle.cle, vue), equilibre: tout ? vues.equilibre(etat, cycle.cle) : [],
+      patrimoine, prochaines: prochaines.slice(0, 6), humeur: humeurDuMois({ cycle, plafonds }), plafonds: tout ? plafonds : null,
+      etapes: etapesDuMois({ tout, parent, cycle, plafonds, moi, foyer, attentes, alertes, prochaine, maTache: taches[0], conseil: conseil.dernier }), charges: chargesDe(vue), conseil, reglements: reglementsDe(vue, cycle),
+      premiersPas: parent ? premiersPas({ cycle, plafonds, membres: droits.membresDe(etat, ctx).filter(estPresent).length, projets: projets.length, epargne: !!patrimoine?.stockCents }) : [],
     };
   }
 

@@ -4,6 +4,8 @@ import { ETATS, LISTES_ETATS, estDansGroupe } from '../../../../shared/produit/e
 
 const R = ETATS.familleRole;
 export const estActif = (membre) => estDansGroupe('MB_budget_participants', 'status', membre.statut, 'actif');
+/** Dans le foyer, ou invité à le rejoindre. */
+export const estPresent = (membre) => !estDansGroupe('MB_budget_participants', 'status', membre.statut, 'retire');
 export const estParent = (membre) => estDansGroupe('FB_membres', 'role', membre.role, 'parent');
 export const estPilote = (membre) => estDansGroupe('FB_membres', 'role', membre.role, 'pilote');
 
