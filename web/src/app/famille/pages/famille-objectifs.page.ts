@@ -1,46 +1,82 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { CentsPipe, PercentPipe, ShortDatePipe } from '../../core/format';
-import { TextePipe } from '../../core/textes';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
+import { TextePipe, texteDuSite } from '../../core/textes';
+import { BpmPageContext } from '../../platform/page-context';
 import { FamilleColonneBloc } from '../cadre/famille-colonne';
-import { FamilleLecture } from '../composants/famille-lecture';
-import { FamilleCodePipe, FamilleFoyer, GestesEpargne, jourLocal, relaisPatrimoine } from '../tampon';
+import { FamilleObjectifCarte } from '../composants/famille-objectif-carte';
+import { FamilleObjectifsChiffres } from '../composants/famille-objectifs-chiffres';
+import { FamilleObjectifsFrise } from '../composants/famille-objectifs-frise';
+import { FamilleObjectifsReussites } from '../composants/famille-objectifs-reussites';
+import { FamillePriorite } from '../composants/famille-priorite';
+import { FamilleReplis, Replis } from '../composants/famille-replis';
+import { FamilleReserve } from '../composants/famille-reserve';
+import { FamilleSection } from '../composants/famille-section';
+import { FamilleVide } from '../composants/famille-vide';
+import {
+  FamilleFoyer, FamilleTextePipe, GestesEpargne, imageDeLObjectif, jourLocal, objectifQuiPresse, prioriteDesObjectifs, relaisPatrimoine,
+  type LecturePatrimoine, type MouvementEpargne, type PrioriteDesObjectifs,
+} from '../tampon';
 
-/** Les objectifs d'épargne : ce qui est placé, ce qu'il reste et l'effort par mois pour tenir la date. */
+/** Les objectifs en cours, dans l'ordre où on les filtre : ceux qui ont besoin d'aide d'abord. */
+const ETATS = ['en_retard', 'a_surveiller', 'en_bonne_voie'];
+
+/** Les objectifs de la famille : où en est chacun, pourquoi, et ce qui l'aiderait. Les filtres restent dans l'adresse. */
 @Component({
   selector: 'famille-objectifs-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TextePipe, CentsPipe, PercentPipe, ShortDatePipe, FamilleCodePipe, FamilleColonneBloc, FamilleLecture],
-  template: `
-    <div class="astra-page fam-page">
-      <famille-lecture [vue]="relais.vue()" (reprendre)="relais.rafraichir()" />
-      @if (relais.vue().donnees; as d) {
-        @if (droits().gerer) {
-          <ng-template familleColonne="principale"><button type="button" class="btn btn-primary" (click)="gestes.creerObjectif(d)">{{ 'libelle.famille.geste.creer-un-objectif' | texte }}</button></ng-template>
-          <ng-template familleColonne="actions"><button type="button" class="btn btn-secondary" (click)="gestes.simuler(d)">{{ 'libelle.famille.geste.simuler' | texte }}</button><button type="button" class="btn btn-secondary" (click)="gestes.mouvementer(d, jour)">{{ 'libelle.famille.geste.mouvement-d-epargne' | texte }}</button></ng-template>
-        }
-        <div class="fam-cartes">
-          @for (o of d.objectifs; track o.id) {
-            <article class="astra-card">
-              <div class="astra-card-head"><h2>{{ o.nom }}</h2><span class="fam-etat" [attr.data-ton]="o.statut === 'atteint' ? 'succes' : 'neutre'">{{ o.statut | familleCode: 'familleStatutObjectif' }}</span></div>
-              <p class="fam-objectif"><strong>{{ o.chiffres.placeCents | cents }}</strong><span>{{ 'libelle.famille.budget.sur-plafond' | texte: { montant: o.cibleCents } }}</span><b>{{ o.chiffres.avancement | pct }}</b></p>
-              <progress class="fam-jauge" [value]="o.chiffres.placeCents" [max]="o.cibleCents" [attr.aria-label]="'libelle.commun.avancement' | texte"></progress>
-              <dl class="fam-paires">
-                <div><dt>{{ 'libelle.famille.objectif.reste' | texte }}</dt><dd>{{ o.chiffres.resteCents | cents }}</dd></div>
-                @if (o.echeance) { <div><dt>{{ 'libelle.famille.champ.echeance' | texte }}</dt><dd [attr.data-ton]="o.chiffres.delaiPasse ? 'danger' : null">{{ o.echeance | shortDate }}</dd></div> }
-                @if (o.chiffres.effortMensuelCents !== null) { <div><dt>{{ 'libelle.famille.objectif.effort' | texte }}</dt><dd>{{ o.chiffres.effortMensuelCents | cents }}</dd></div> }
-                @if (o.projet) { <div><dt>{{ 'libelle.commun.projet' | texte }}</dt><dd>{{ o.projet }}</dd></div> }
-              </dl>
-              @if (droits().gerer) { <div class="fam-geste-actions"><button type="button" class="fam-lien" (click)="gestes.modifierObjectif(o, d)">{{ 'libelle.commun.modifier' | texte }}</button>@if (o.statut === 'actif') { <button type="button" class="btn btn-secondary" (click)="gestes.mouvementer(d, jour, { objectifId: o.id })">{{ 'libelle.famille.action.epargner' | texte }}</button> }</div> }
-            </article>
-          } @empty { <p class="fam-vide astra-card">{{ 'libelle.famille.vide.aucun-objectif' | texte }}</p> }
-        </div>
-      }
-    </div>
-  `,
+  imports: [
+    TextePipe, FamilleTextePipe, FamilleColonneBloc, FamilleObjectifCarte, FamilleObjectifsChiffres, FamilleObjectifsFrise, FamilleObjectifsReussites, FamillePriorite, FamilleReplis, FamilleReserve, FamilleSection,
+    FamilleVide,
+  ],
+  templateUrl: './famille-objectifs.page.html',
 })
 export class FamilleObjectifsPage {
   protected readonly relais = relaisPatrimoine();
   protected readonly gestes = inject(GestesEpargne);
   protected readonly droits = inject(FamilleFoyer).droits;
+  private readonly ctx = inject(BpmPageContext);
+  protected readonly etat = this.ctx.q('etat');
+  protected readonly tri = this.ctx.q('tri');
+  protected readonly vise = this.ctx.q('objectif');
   protected readonly jour = jourLocal();
+  protected readonly replis = new Replis(true);
+  protected readonly abandons = signal(false);
+  protected readonly priorite = prioriteDesObjectifs;
+  protected readonly image = imageDeLObjectif;
+  /** De quoi commencer quand la famille n'a encore aucun objectif. */
+  protected readonly idees = ['libelle.famille.objectifs.idee.vacances', 'libelle.famille.objectifs.idee.reserve', 'libelle.famille.objectifs.idee.noel', 'libelle.famille.objectifs.idee.velo'].map((cle) => texteDuSite(cle));
+
+  private readonly tous = computed(() => this.relais.vue().donnees?.objectifs ?? []);
+  private readonly enCours = computed(() => this.tous().filter((o) => ETATS.includes(o.suivi.etat) || o.suivi.raison === 'reuni'));
+  protected readonly dates = computed(() => this.enCours().filter((o) => o.echeance));
+  protected readonly atteints = computed(() => this.tous().filter((o) => o.suivi.raison === 'atteint'));
+  protected readonly abandonnes = computed(() => this.tous().filter((o) => o.suivi.etat === 'abandonne'));
+  /** Les états présents, avec leur nombre. */
+  protected readonly etats = computed(() => ETATS.map((code) => ({ code, nombre: this.enCours().filter((o) => o.suivi.etat === code).length })).filter((e) => e.nombre));
+  protected readonly nombre = computed(() => this.enCours().length);
+  protected readonly montres = computed(() => {
+    const choisis = this.enCours().filter((o) => !this.etat() || o.suivi.etat === this.etat());
+    return this.tri() === 'avancement' ? [...choisis].sort((a, b) => (b.chiffres.avancement ?? 0) - (a.chiffres.avancement ?? 0)) : choisis;
+  });
+  protected readonly cles = computed(() => this.montres().map((o) => o.id));
+  protected readonly enRetard = computed(() => {
+    const presse = objectifQuiPresse(this.tous());
+    return presse?.suivi.etat === 'en_retard' ? presse : null;
+  });
+
+  constructor() {
+    // Un lien vers un objectif amène sa carte sous les yeux.
+    effect(() => {
+      const id = this.vise();
+      if (id && this.cles().includes(id)) setTimeout(() => document.getElementById('objectif-' + id)?.scrollIntoView?.({ behavior: 'smooth', block: 'center' }));
+    });
+  }
+
+  protected choisir(filtres: Record<string, string | null>): void { void this.ctx.setQuery({ objectif: null, ...filtres }); }
+  protected montrer(id: string): void { void this.ctx.setQuery({ etat: null, objectif: id }); }
+  protected dernierDe(d: LecturePatrimoine, id: string): MouvementEpargne | null { return d.mouvements.find((m) => m.objectifId === id && m.sens !== 'sortie') ?? null; }
+  protected agir(p: PrioriteDesObjectifs, d: LecturePatrimoine): void {
+    if (p.geste === 'epargner' && p.objectif) this.gestes.epargnerPour(p.objectif, d, this.jour);
+    else if (p.geste === 'atteindre' && p.objectif) this.gestes.marquerAtteint(p.objectif);
+    else if (p.geste === 'creer') this.gestes.creerObjectif(d);
+  }
 }

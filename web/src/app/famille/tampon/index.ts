@@ -1,4 +1,7 @@
 // Tout ce que les pages et les composants de Budget Famille reçoivent de leur zone tampon.
+export * from './epargne-images';
+export * from './epargne-mots';
+export * from './epargne-priorites';
 export * from './famille-accueil';
 export * from './famille-foyer';
 export * from './famille-gestes';

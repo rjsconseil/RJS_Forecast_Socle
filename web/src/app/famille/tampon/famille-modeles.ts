@@ -119,19 +119,86 @@ export interface LectureRecapitulatif {
   membres: (CompteMembre & { depenses: Mouvement[] })[]; equilibre: Equilibre[]; projets: (ChiffresProjet & { titre: string; statut: string; votes: VoteOuvert[] })[]; patrimoine: Patrimoine | null;
   objectifs: (ChiffresObjectif & { nom: string; cibleCents: Centimes; echeance: Jour | null })[]; alertes: Alerte[]; mouvements: Mouvement[];
 }
-export interface Photo { id: string; type: string; titre: string; jour: Jour; cycleCle: string; cycleDebut: Jour; cycleFin: Jour; resultatCents: Centimes; note: string | null; auteur: string | null; creeLe: string }
-export interface LigneComparee { bloc: string; cle: string; libelle: string | null; avantCents: Centimes | null; apresCents: Centimes | null; tendance: string }
+
+// ---------- épargne et bilans ----------
+
+/** Un cycle vécu : ses points réglés, ce qu'il garde, ce qu'il met de côté, et ce que vaut l'épargne à sa fin. */
+export interface SuiviCycle {
+  id: string; points: number; traites: number; restants: number; retards: number; avancementCloture: number; recettes: number; recettesFaites: number; depenses: number; depensesFaites: number;
+  internes: number; internesFaits: number; sansPoste: number; partConservee: number | null; ecartRevenusCents: Centimes | null; ecartDepensesCents: Centimes | null; ecartSoldeCents: Centimes | null;
+  miseDeCoteCents: Centimes; apresClotureCents: Centimes | null; depensesMoyennesCents: Centimes | null; epargneMoyenneCents: Centimes | null; moisCouverts: number | null; palier: string | null;
+  hauteur: number; meilleur: boolean; taches: number; votes: number;
+}
+/** Le prochain cycle à clore, et les points qu'il lui reste à régler. */
+export interface CycleAClore { cle: string; debut: Jour; fin: Jour; soldeRealiseCents: Centimes; restants: number }
+/** L'épargne visée d'un cycle, ce qui a été placé sur les objectifs et ce qui a été mis de côté en tout. */
+export interface VisePlace { viseeCents: Centimes; placeCents: Centimes; manqueCents: Centimes; tenu: boolean }
+export interface EpargneVisee extends VisePlace { miseDeCoteCents: Centimes }
+export interface EffortDuCycle extends VisePlace { id: string; cycle: string; objectifId: string | null }
+export interface ObjectifDuCycle extends VisePlace, Nomme { echeance: Jour | null }
+
+export interface Photo {
+  id: string; type: string; titre: string; jour: Jour; cycleCle: string; cycleDebut: Jour; cycleFin: Jour; resultatCents: Centimes; note: string | null; auteurId: string | null; auteur: string | null; creeLe: string;
+}
+export interface LigneComparee { bloc: string; cle: string; libelle: string | null; avantCents: Centimes | null; apresCents: Centimes | null; tendance: string; ecartCents: Centimes | null; sens: string }
 export interface Comparaison { a: Photo; b: Photo; lignes: LigneComparee[] }
-export interface BilanCycle { cle: string; annee: string; debut: Jour; fin: Jour; phase: string; clos: boolean; photoId: string | null; revenusCents: Centimes; depensesCents: Centimes; projetsCents: Centimes; soldeCents: Centimes; note: string | null }
-export interface BilanAnnee { id: string; cycles: number; cyclesClos: number; revenusCents: Centimes; depensesCents: Centimes; projetsCents: Centimes; soldeCents: Centimes }
-export interface LectureBilans { cycles: BilanCycle[]; annees: BilanAnnee[] }
+export interface ApercuPhoto {
+  jour: Jour; cycle: { cle: string; debut: Jour; fin: Jour }; revenusCents: Centimes; depensesCents: Centimes; soldeCents: Centimes; stockCents: Centimes; postes: number; membres: number; projets: number; objectifs: number;
+}
+
+export interface BilanCycle {
+  cle: string; annee: string; debut: Jour; fin: Jour; phase: string; clos: boolean; photoId: string | null; revenusCents: Centimes; depensesCents: Centimes; projetsCents: Centimes; soldeCents: Centimes; note: string | null;
+  auteurId: string | null; auteur: string | null; closLe: string | null; suivi: SuiviCycle | null; visee: EpargneVisee | null;
+}
+export interface BilanAnnee {
+  id: string; cycles: number; cyclesClos: number; revenusCents: Centimes; depensesCents: Centimes; projetsCents: Centimes; soldeCents: Centimes; epargneCents: Centimes; epargneProjetsCents: Centimes; stockCents: Centimes;
+}
+export interface DuProjet { projetId: string | null; projet: string | null; gabarit: string | null }
+export interface NatureDuCycle { cle: string; montantCents: Centimes; partDesDepenses: number; precedentCents: Centimes; ecartCents: Centimes }
+export interface PosteDuBilan { posteId: string | null; nom: string | null; regleCents: Centimes; plafondCents: Centimes | null; margeCents: Centimes | null; sens: string }
+export interface ProjetDuCycle extends DuProjet { montantCents: Centimes; regleCycleCents: Centimes; reglePatrimoineCents: Centimes; regleCagnotteCents: Centimes }
+/** De quoi un cycle est fait, et ce que la famille y a fait ensemble. */
+export interface DetailDuCycle {
+  cle: string; natures: NatureDuCycle[]; postes: PosteDuBilan[]; projets: ProjetDuCycle[]; objectifs: ObjectifDuCycle[];
+  taches: (DuProjet & { id: string; titre: string; jour: Jour; membreId: string | null; membre: string | null })[];
+  votes: (DuProjet & { id: string; titre: string; conclusion: string | null; closLe: Jour; statut: string })[];
+}
+export interface LectureBilans { cycles: BilanCycle[]; annees: BilanAnnee[]; detail: DetailDuCycle; aClore: CycleAClore | null }
+
+/** Une étape de la clôture : son état et le nombre de points qu'elle attend. */
+export interface EtapeDeCloture { cle: string; etat: string; nombre: number }
+export interface Verification { cle: string; lignes: { id: string; libelle: string; montantCents: Centimes; date: Jour | null }[] }
 export interface LectureCloture {
   cycle: Cycle; aFermer: { cle: string; debut: Jour; fin: Jour }[]; points: Mouvement[]; postes: ChiffresPoste[]; membres: CompteMembre[]; equilibre: Equilibre[]; pret: boolean; resultatCents: Centimes; patrimoine: Patrimoine | null;
+  cycles: CyclePropose[]; suivi: SuiviCycle; visee: EpargneVisee | null; objectifs: ObjectifDuCycle[]; verifications: Verification[]; etapes: EtapeDeCloture[]; horsProjets: Cycle; suivant: Cycle | null; photo: Photo | null;
 }
+
 export interface Ecriture { id: string; origine: string; libelle: string; montantCents: Centimes; jour: Jour; objectifId: string | null; objectif: string | null; auteur: string | null }
-export interface Objectif { id: string; revision: number; nom: string; cibleCents: Centimes; echeance: Jour | null; statut: string; projetId: string | null; projet: string | null; chiffres: ChiffresObjectif }
+/** Ce qui entre dans l'épargne, ce qui en sort, ou ce qui s'y range sur un objectif. */
+export interface MouvementEpargne {
+  id: string; sorte: string; sens: string; libelle: string; montantCents: Centimes; jour: Jour; objectifId: string | null; objectif: string | null; projetId: string | null; projet: string | null; membreId: string | null; membre: string | null;
+}
+/** Où en est un objectif : l'état que la base lui donne, sa raison, et le rythme tenu face à celui qu'il faudrait. */
+export interface SuiviObjectif {
+  id: string; etat: string; raison: string; rythmeCents: Centimes | null; tenue: number | null; manqueCents: Centimes | null; cycles: number | null; atteintLe: Jour | null; moisDeRetard: number | null; joursRestants: number | null; dernierLe: Jour | null;
+}
+/** « Et si on mettait 50 € de plus par cycle ? » : quand l'objectif serait réuni. */
+export interface EssaiObjectif { id: string; objectifId: string; plusCents: Centimes; juste: boolean; parCycleCents: Centimes; cycles: number; atteintLe: Jour; moisGagnes: number | null; tenu: boolean | null }
+export interface Objectif {
+  id: string; revision: number; nom: string; cibleCents: Centimes; echeance: Jour | null; statut: string; projetId: string | null; projet: string | null; gabarit: string | null; chiffres: ChiffresObjectif; suivi: SuiviObjectif;
+  cyclePresent: EffortDuCycle | null; essais: EssaiObjectif[];
+}
+/** Tous les objectifs ensemble : combien dans chaque état, ce qu'ils visent, ce qu'ils ont, et le prochain à se remplir. */
+export interface ObjectifsVises {
+  id: string; enCours: number; enBonneVoie: number; aSurveiller: number; enRetard: number; atteints: number; abandonnes: number; viseCents: Centimes; placeCents: Centimes; resteCents: Centimes; avancement: number | null;
+  effortMensuelCents: Centimes; rythmeCents: Centimes; prochainId: string | null; prochainLe: Jour | null;
+}
+/** L'épargne à la fin d'un cycle ; `hauteur` est celle de sa barre, en %. */
+export interface EtapePatrimoine extends Patrimoine { debut: Jour | null; fin: Jour | null; clos: boolean; hauteur: number; meilleur: boolean; miseDeCoteCents: Centimes | null }
+export interface ProjetReserve { id: string; titre: string; gabarit: string; statut: string; restePatrimoineCents: Centimes; reglePatrimoineCents: Centimes }
 export interface LecturePatrimoine {
-  courant: Patrimoine | null; historique: Patrimoine[]; ecritures: Ecriture[]; objectifs: Objectif[]; projets: { id: string; titre: string; restePatrimoineCents: Centimes; reglePatrimoineCents: Centimes }[];
+  cycle: Cycle; suivi: SuiviCycle; aClore: CycleAClore | null; courant: Patrimoine | null; historique: EtapePatrimoine[]; ecritures: Ecriture[]; mouvements: MouvementEpargne[]; visees: ObjectifsVises; effort: EffortDuCycle | null;
+  objectifs: Objectif[]; projets: ProjetReserve[];
 }
 export interface Evenement {
   id: string; date: Jour; heure: string | null; type: string; libelle: string; montantCents: Centimes | null; etat: string; cibleId: string; projetId: string | null; projet: string | null; membreId: string | null; membre: string | null; prive: boolean;
@@ -148,6 +215,14 @@ export interface ApercuMouvement {
 export interface ApercuSujet { sujetId: string; optionIds: string[]; avant: { projet: ChiffresProjet; lot: ChiffresLot | null }; apres: { projet: ChiffresProjet; lot: ChiffresLot | null } }
 interface VueSimulee { patrimoine: Patrimoine; projet: ChiffresProjet | null; objectif: ChiffresObjectif | null }
 export interface SimulationPatrimoine { possible: boolean; avant: VueSimulee; apres: VueSimulee }
+/** Ce que changerait un mouvement d'épargne : la part libre, et l'objectif avec son état. `refus` dit ce qui manquerait. */
+interface EpargneVue { patrimoine: Patrimoine; objectif: (ChiffresObjectif & { suivi: SuiviObjectif; cyclePresent: EffortDuCycle | null }) | null }
+export interface ApercuEpargne { possible: boolean; refus: string | null; avant: EpargneVue; apres: EpargneVue }
+/** Le rythme que demanderait un objectif, à côté de ce que la famille met de côté d'habitude. */
+export interface ApercuObjectif {
+  cibleCents: Centimes; placeCents: Centimes; resteCents: Centimes; cyclesAvantLaDate: number | null; parCycleCents: Centimes | null; passee: boolean; effortPresentCents: Centimes; effortTotalCents: Centimes;
+  habitudeCents: Centimes | null; cyclesAuRythme: number | null;
+}
 
 /** Chaque lecture et ce qu'elle rend. */
 export interface LecturesFamille {

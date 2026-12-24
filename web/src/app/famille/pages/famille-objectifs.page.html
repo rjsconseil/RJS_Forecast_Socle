@@ -1,0 +1,67 @@
+<div class="astra-page fam-page">
+  <famille-reserve [vue]="relais.vue()" (reprendre)="relais.rafraichir()" />
+  @if (relais.vue().donnees; as d) {
+    @let v = d.visees;
+    <ng-template familleColonne="priorite">@let p = priorite(d);<famille-priorite [ton]="p.ton" [titre]="p.titre" [detail]="p.detail" [action]="droits().gerer ? p.action : null" (agir)="agir(p, d)" /></ng-template>
+    @if (nombre()) {
+      <ng-template familleColonne="etat"><span><b>{{ nombre() }}</b> {{ 'libelle.famille.objectifs.etat' | texte: { nombre: nombre() } }}@if (v.enRetard) { · <b>{{ v.enRetard }}</b> {{ 'libelle.quotidien.indicateurs.en-retard' | texte }} } @else if (v.aSurveiller) { · <b>{{ v.aSurveiller }}</b> {{ 'libelle.famille.objectifs.etat.surveiller' | texte }} }</span></ng-template>
+    }
+    @if (droits().gerer) {
+      <ng-template familleColonne="principale">
+        @if (enRetard(); as o) { <button type="button" class="btn btn-primary fam-bouton-nomme" (click)="gestes.epargnerPour(o, d, jour)">{{ 'libelle.famille.objectif.mettre-de-cote-pour' | texte: { nom: o.nom } }}</button> }
+        @else { <button type="button" class="btn btn-primary" (click)="gestes.creerObjectif(d)">{{ 'libelle.famille.geste.creer-un-objectif' | texte }}</button> }
+      </ng-template>
+      <ng-template familleColonne="actions">
+        @if (enRetard()) { <button type="button" class="btn btn-secondary" (click)="gestes.creerObjectif(d)">{{ 'libelle.famille.geste.creer-un-objectif' | texte }}</button> }
+        <button type="button" class="btn btn-secondary" (click)="gestes.mouvementer(d, jour)">{{ 'libelle.famille.geste.mouvement-d-epargne' | texte }}</button>
+        <button type="button" class="btn btn-secondary" (click)="gestes.simuler(d)">{{ 'libelle.famille.geste.simuler' | texte }}</button>
+      </ng-template>
+    }
+
+    @if (d.objectifs.length) {
+      @if (nombre()) { <famille-objectifs-chiffres [lecture]="d" /> }
+      @if (dates().length > 1) { <famille-objectifs-frise [objectifs]="dates()" (choisir)="montrer($event)" /> }
+      @if (nombre()) {
+        <div class="fam-filtres">
+          <div class="fam-puces" role="group" [attr.aria-label]="'libelle.famille.objectifs.filtrer' | texte">
+            <button type="button" class="fam-puce" [attr.aria-pressed]="!etat()" (click)="choisir({ etat: null })">{{ 'libelle.famille.filtre.tous' | texte }}<small>{{ nombre() }}</small></button>
+            @for (e of etats(); track e.code) { <button type="button" class="fam-puce" [attr.aria-pressed]="etat() === e.code" (click)="choisir({ etat: etat() === e.code ? null : e.code })">{{ e.code | familleTexte: 'etatObjectif' }}<small>{{ e.nombre }}</small></button> }
+          </div>
+          @if (etat()) { <button type="button" class="fam-lien" (click)="choisir({ etat: null })">{{ 'libelle.commun.effacer-les-filtres' | texte }}</button> }
+          <div class="fam-tri">
+            @if (nombre() > 1) {
+              <label>{{ 'libelle.patrimoine.objectifs.trier' | texte }}
+                <select (change)="choisir({ tri: $any($event.target).value || null })">
+                  <option value="" [selected]="!tri()">{{ 'libelle.famille.objectifs.tri.date' | texte }}</option><option value="avancement" [selected]="tri() === 'avancement'">{{ 'libelle.famille.objectifs.tri.avancement' | texte }}</option>
+                </select></label>
+              <famille-replis [replis]="replis" [cles]="cles()" />
+            }
+          </div>
+        </div>
+        <div class="fam-objectifs">
+          @for (o of montres(); track o.id) {
+            <famille-objectif-carte [objectif]="o" [dernier]="dernierDe(d, o.id)" [ouverte]="replis.estOuvert(o.id)" [class.is-vise]="vise() === o.id" (epargner)="gestes.epargnerPour(o, d, jour)" (modifier)="gestes.modifierObjectif(o, d)" (atteindre)="gestes.marquerAtteint(o)" />
+          } @empty { <p class="astra-card fam-vide">{{ 'libelle.famille.objectifs.aucun-dans-cet-etat' | texte }}</p> }
+        </div>
+      }
+      @if (atteints().length) { <famille-objectifs-reussites [objectifs]="atteints()" [mouvements]="d.mouvements" (utiliser)="gestes.utiliser($event, d, jour)" (modifier)="gestes.modifierObjectif($event, d)" /> }
+      @if (abandonnes().length) {
+        <famille-section titre="libelle.famille.objectifs.abandonnes" icone="epingle" [nombre]="abandonnes().length" [repliable]="true" [ouverte]="abandons()" [resume]="'libelle.famille.objectifs.abandonnes.aide' | texte" (basculer)="abandons.set(!abandons())">
+          <ul class="fam-reussites">
+            @for (o of abandonnes(); track o.id) {
+              <li><span class="fam-embleme" data-taille="moyen" aria-hidden="true">{{ image(o) }}</span><div><b>{{ o.nom }}</b><small>{{ 'libelle.famille.objectifs.abandonnes.vise' | texte: { montant: o.cibleCents } }}</small></div>
+                @if (droits().gerer) { <button type="button" class="btn btn-secondary fam-petit" (click)="gestes.reprendre(o)">{{ 'libelle.site.journey.reprendre' | texte }}</button> }</li>
+            }
+          </ul>
+        </famille-section>
+      }
+    } @else {
+      <famille-vide icone="objectifs" titre="libelle.famille.objectif.etape.quoi" texte="libelle.famille.objectifs.vide.aide">
+        @if (droits().gerer) {
+          <button type="button" class="btn btn-primary" (click)="gestes.creerObjectif(d)">{{ 'libelle.famille.geste.creer-un-objectif' | texte }}</button>
+          <div class="fam-puces fam-idees">@for (nom of idees; track nom) { <button type="button" class="fam-puce" (click)="gestes.creerObjectif(d, { nom })"><span aria-hidden="true">{{ image({ nom, gabarit: null }) }}</span>{{ nom }}</button> }</div>
+        }
+      </famille-vide>
+    }
+  }
+</div>

@@ -1,80 +1,182 @@
 import { Injectable, inject } from '@angular/core';
+import { texteDuSite } from '../../../core/textes';
+import { creerRelaisEcran } from '../../../platform/tampon';
+import { imageDeLObjectif } from '../epargne-images';
+import { effetsDeLEpargne, effetsDeLObjectif, resumeDeLaCloture, resumeDeLaPhoto } from '../epargne-effets';
+import { FamilleAcces, type Entree } from '../famille-acces';
 import { FamilleFoyer } from '../famille-foyer';
 import { effetsDeLaSimulation } from '../famille-effets';
-import type { Champ, Saisie } from '../famille-formulaire';
+import type { Champ, ChoixDeChamp, Saisie } from '../famille-formulaire';
 import { FamilleGestes } from '../famille-gestes';
-import { texteDuCode } from '../famille-textes';
-import type { LectureCloture, LecturePatrimoine, Objectif } from '../famille-modeles';
-import { champ, depuisListe, depuisNoms, depuisTitres, enSaisie, enTexte } from './champs';
+import { imageDuProjet } from '../famille-portraits';
+import type { ApercuEpargne, ApercuPhoto, LectureCloture, LecturePatrimoine, Objectif, ProjetReserve } from '../famille-modeles';
+import { champ, depuisListe, enEtape, enSaisie, enTexte } from './champs';
 
-/** L'épargne du foyer : ses écritures, ses objectifs, les simulations, les photos et la clôture d'un cycle. */
+const t = texteDuSite;
+/** Prendre l'argent ailleurs que sur un objectif, ou le laisser sans but : les deux réponses qui ne nomment personne. */
+const LIBRE = 'libre';
+const DEHORS = 'dehors';
+const est = (cle: string, ...valeurs: string[]) => (s: Saisie) => valeurs.includes(String(s[cle]));
+
+/** D'où vient l'argent et où il va, dits au serveur avec ses propres mots. */
+function ecritureDe(s: Saisie): Entree {
+  if (s['source'] === 'objectif') return { origine: 'retrait', objectifId: s['deObjectif'] };
+  if (s['source'] === LIBRE) return s['versDeLibre'] === DEHORS ? { origine: 'retrait', objectifId: null } : { origine: 'apport', objectifId: s['versDeLibre'], depuisLeStock: true };
+  return { origine: s['source'] === 'depart' ? 'depart' : 'apport', objectifId: s['vers'] === LIBRE ? null : s['vers'] };
+}
+
+/** L'épargne du foyer : ses mouvements, ses objectifs, les simulations, les photos et la clôture d'un cycle. */
 @Injectable({ providedIn: 'root' })
 export class GestesEpargne {
+  private readonly acces = inject(FamilleAcces);
   private readonly gestes = inject(FamilleGestes);
   private readonly foyer = inject(FamilleFoyer);
+  /** Ce que gardera la photo du jour choisi, relu à chaque changement de date tant que la fenêtre est ouverte. */
+  private readonly photo = creerRelaisEcran<string | null, ApercuPhoto | null, ApercuPhoto | null>({
+    cle: () => (this.gestes.ouvert()?.cle === 'photo' ? String(this.gestes.saisie()['jour'] ?? '') || null : null),
+    charger: async (jour) => (jour ? this.acces.apercevoir<ApercuPhoto>('CHUB.FAMILLE.PHOTOS.APERCEVOIR', { jour }) : null),
+    projeter: (brut) => ({ donnees: brut }),
+  });
 
-  mouvementer({ objectifs }: LecturePatrimoine, jour: string, valeurs: Saisie = {}): void {
-    const actifs = depuisNoms(objectifs.filter((o) => o.statut === 'actif'));
+  /** Un objectif à choisir : son image, son nom, et ce qui aide à décider. */
+  private readonly enChoix = (o: Objectif, aide: string): ChoixDeChamp => ({ valeur: o.id, libelle: o.nom, signe: imageDeLObjectif(o), aide });
+  private readonly aRemplir = (o: Objectif): ChoixDeChamp =>
+    this.enChoix(o, o.cyclePresent?.manqueCents ? t('libelle.famille.epargne.choix.manque', { montant: o.cyclePresent.manqueCents }) : t('libelle.famille.epargne.choix.reste', { montant: o.chiffres.resteCents }));
+
+  /** Bouger l'épargne : d'où vient l'argent, où il va, combien. L'effet sur l'objectif se lit avant de valider. */
+  mouvementer({ objectifs, courant }: LecturePatrimoine, jour: string, valeurs: Saisie = {}): void {
+    const actifs = objectifs.filter((o) => o.statut === 'actif');
+    const pleins = objectifs.filter((o) => o.chiffres.placeCents > 0);
+    const noms = new Map(objectifs.map((o) => [o.id, o.nom]));
+    const libre: ChoixDeChamp = { valeur: LIBRE, libelle: t('libelle.famille.vide.epargne-libre'), signe: '💰', aide: t('libelle.famille.epargne.choix.libre') };
+    const sources: ChoixDeChamp[] = [
+      { valeur: 'nouveau', libelle: t('libelle.famille.epargne.source.nouveau'), aide: t('libelle.famille.epargne.source.nouveau.aide') },
+      { valeur: LIBRE, libelle: t('libelle.famille.epargne.source.libre'), aide: t('libelle.famille.epargne.source.libre.aide', { montant: courant?.libreCents ?? 0 }) },
+      ...(pleins.length ? [{ valeur: 'objectif', libelle: t('libelle.famille.epargne.source.objectif'), aide: t('libelle.famille.epargne.source.objectif.aide') }] : []),
+      { valeur: 'depart', libelle: t('libelle.famille.epargne.source.depart'), aide: t('libelle.famille.epargne.source.depart.aide') },
+    ];
     this.gestes.ouvrir({
-      cle: 'epargne', titre: 'libelle.famille.geste.mouvement-d-epargne', demande: 'CHUB.FAMILLE.PATRIMOINE.MOUVEMENTER', valeurs: { origine: 'apport', jour, ...valeurs },
+      cle: 'epargne', titre: 'libelle.famille.geste.mouvement-d-epargne', demande: 'CHUB.FAMILLE.PATRIMOINE.MOUVEMENTER', message: 'libelle.famille.message.epargne-a-jour',
+      valeurs: { source: 'nouveau', vers: LIBRE, versDeLibre: actifs[0]?.id ?? DEHORS, deObjectif: pleins[0]?.id ?? '', jour, ...valeurs },
       champs: [
-        champ('origine', 'choix', 'libelle.budget.operation.operation', { requis: true, boutons: true, choix: () => depuisListe(this.foyer.liste('familleOrigine'), ['cloture']) }),
-        champ('montant', 'montant', 'libelle.commun.montant', { requis: true }),
-        champ('jour', 'date', 'libelle.famille.champ.jour', { requis: true }),
-        champ('objectifId', 'choix', 'libelle.commun.objectif', { vide: 'libelle.famille.vide.epargne-libre', choix: () => actifs }),
-        champ('depuisLeStock', 'case', 'libelle.famille.champ.depuis-le-stock', { aide: 'libelle.famille.aide.depuis-le-stock', visible: (s) => !!s['objectifId'] && s['origine'] === 'apport' }),
-        champ('libelle', 'texte', 'libelle.commun.libelle'),
+        ...enEtape('libelle.famille.epargne.etape.source', [
+          champ('source', 'choix', 'libelle.famille.epargne.champ.source', { requis: true, choix: () => sources }),
+          champ('deObjectif', 'choix', 'libelle.famille.epargne.champ.de-objectif', { requis: true, visible: est('source', 'objectif'), choix: () => pleins.map((o) => this.enChoix(o, t('libelle.famille.epargne.choix.range', { montant: o.chiffres.placeCents }))) }),
+        ]),
+        ...enEtape('libelle.famille.epargne.etape.cible', [
+          champ('vers', 'choix', 'libelle.famille.epargne.champ.vers', { requis: true, visible: est('source', 'nouveau', 'depart'), choix: () => [libre, ...actifs.map(this.aRemplir)] }),
+          champ('versDeLibre', 'choix', 'libelle.famille.epargne.champ.vers', {
+            requis: true, visible: est('source', LIBRE),
+            choix: () => [...actifs.map(this.aRemplir), { valeur: DEHORS, libelle: t('libelle.famille.epargne.choix.dehors'), signe: '👋', aide: t('libelle.famille.epargne.choix.dehors.aide') }],
+          }),
+        ]),
+        ...enEtape('libelle.famille.epargne.etape.montant', [
+          champ('montant', 'montant', 'libelle.commun.montant', { requis: true }), champ('jour', 'date', 'libelle.famille.champ.jour', { requis: true }), champ('libelle', 'texte', 'libelle.famille.epargne.champ.mot'),
+        ]),
       ],
+      composer: ({ montant, jour: le, libelle }, saisie) => ({ montant, jour: le, libelle, ...ecritureDe(saisie) }),
+      apercu: { demande: 'CHUB.FAMILLE.PATRIMOINE.APERCEVOIR', sans: ['libelle'], projeter: (brut: ApercuEpargne) => effetsDeLEpargne(brut, (id) => noms.get(id) ?? '') },
     });
   }
 
+  /** Mettre de côté pour un objectif : la fenêtre s'ouvre avec ce qu'il lui manque dans le cycle en cours. */
+  epargnerPour(o: Objectif, lecture: LecturePatrimoine, jour: string): void {
+    this.mouvementer(lecture, jour, { source: 'nouveau', vers: o.id, montant: o.cyclePresent?.manqueCents ? enSaisie(o.cyclePresent.manqueCents) : '' });
+  }
+
+  /** Se servir de ce qui est rangé sur un objectif : la somme sort de l'épargne. */
+  utiliser(o: Objectif, lecture: LecturePatrimoine, jour: string): void {
+    this.mouvementer(lecture, jour, { source: 'objectif', deObjectif: o.id, montant: enSaisie(o.chiffres.placeCents) });
+  }
+
   /** « Et si on ajoutait 1 500 € au voyage ? » La fenêtre ne fait que montrer : rien ne s'enregistre. */
-  simuler({ objectifs, projets }: LecturePatrimoine): void {
+  simuler({ objectifs, projets }: LecturePatrimoine, valeurs: Saisie = {}): void {
+    const enProjet = (p: ProjetReserve): ChoixDeChamp => ({ valeur: p.id, libelle: p.titre, signe: imageDuProjet(p.gabarit) });
+    const actifs = objectifs.filter((o) => o.statut === 'actif');
     this.gestes.ouvrir({
-      cle: 'simulation', titre: 'libelle.famille.geste.simuler', demande: 'CHUB.FAMILLE.PATRIMOINE.SIMULER', apercuSeul: true, valeurs: { cible: 'projet' },
+      cle: 'simulation', titre: 'libelle.famille.geste.simuler', demande: 'CHUB.FAMILLE.PATRIMOINE.SIMULER', apercuSeul: true, valeurs: { cible: actifs.length ? 'objectif' : 'projet', objectifId: actifs[0]?.id ?? '', projetId: projets[0]?.id ?? '', ...valeurs },
       champs: [
-        champ('montant', 'montant', 'libelle.famille.champ.montant-a-ajouter', { requis: true }),
-        champ('cible', 'choix', 'libelle.famille.champ.pour', { requis: true, choix: () => [{ valeur: 'projet', libelle: this.texte('projet') }, { valeur: 'objectif', libelle: this.texte('objectif') }] }),
-        champ('projetId', 'choix', 'libelle.commun.projet', { requis: true, choix: () => depuisTitres(projets), visible: (s) => s['cible'] === 'projet' }),
-        champ('objectifId', 'choix', 'libelle.commun.objectif', { requis: true, choix: () => depuisNoms(objectifs), visible: (s) => s['cible'] === 'objectif' }),
+        champ('montant', 'montant', 'libelle.famille.epargne.simulation.montant', { requis: true }),
+        champ('cible', 'choix', 'libelle.famille.epargne.simulation.pour', { requis: true, boutons: true, choix: () => [
+          ...(actifs.length ? [{ valeur: 'objectif', libelle: t('libelle.famille.epargne.simulation.objectif') }] : []), ...(projets.length ? [{ valeur: 'projet', libelle: t('libelle.famille.epargne.simulation.projet') }] : []),
+        ] }),
+        champ('objectifId', 'choix', 'libelle.commun.objectif', { requis: true, choix: () => actifs.map((o) => ({ valeur: o.id, libelle: o.nom, signe: imageDeLObjectif(o) })), visible: est('cible', 'objectif') }),
+        champ('projetId', 'choix', 'libelle.commun.projet', { requis: true, choix: () => projets.map(enProjet), visible: est('cible', 'projet') }),
       ],
       composer: ({ cible: _cible, ...entree }) => entree,
       apercu: { demande: 'CHUB.FAMILLE.PATRIMOINE.SIMULER', projeter: effetsDeLaSimulation },
     });
   }
-  private readonly texte = (code: string) => texteDuCode('bloc', code);
 
-  private champsDeLObjectif(projets: readonly { id: string; titre: string }[]): Champ[] {
+  private champsDeLObjectif(projets: readonly ProjetReserve[]): Champ[] {
     return [
-      champ('nom', 'texte', 'libelle.site.calendar-settings-editor.nom', { requis: true }),
-      champ('cible', 'montant', 'libelle.famille.champ.montant-vise', { requis: true }),
-      champ('echeance', 'date', 'libelle.famille.champ.echeance', { aide: 'libelle.famille.aide.echeance' }),
-      champ('projetId', 'choix', 'libelle.commun.projet', { vide: 'libelle.quotidien.vues.aucun-projet', choix: () => depuisTitres(projets) }),
+      ...enEtape('libelle.famille.objectif.etape.quoi', [
+        champ('nom', 'texte', 'libelle.site.calendar-settings-editor.nom', { requis: true }),
+        champ('projetId', 'choix', 'libelle.famille.objectif.champ.projet', { vide: 'libelle.quotidien.vues.aucun-projet', choix: () => projets.map((p) => ({ valeur: p.id, libelle: p.titre, signe: imageDuProjet(p.gabarit) })) }),
+      ]),
+      ...enEtape('libelle.famille.objectif.etape.combien', [
+        champ('cible', 'montant', 'libelle.famille.champ.montant-vise', { requis: true }), champ('echeance', 'date', 'libelle.famille.champ.echeance', { aide: 'libelle.famille.objectif.aide.echeance' }),
+      ]),
     ];
   }
-  creerObjectif({ projets }: LecturePatrimoine): void {
-    this.gestes.ouvrir({ cle: 'objectif', titre: 'libelle.famille.geste.creer-un-objectif', demande: 'CHUB.FAMILLE.OBJECTIFS.CREER', champs: this.champsDeLObjectif(projets) });
+  creerObjectif({ projets }: LecturePatrimoine, valeurs: Saisie = {}): void {
+    this.gestes.ouvrir({
+      cle: 'objectif', titre: 'libelle.famille.geste.creer-un-objectif', demande: 'CHUB.FAMILLE.OBJECTIFS.CREER', champs: this.champsDeLObjectif(projets), valeurs, message: 'libelle.famille.message.objectif-cree',
+      apercu: { demande: 'CHUB.FAMILLE.OBJECTIFS.APERCEVOIR', sans: ['nom', 'projetId'], projeter: effetsDeLObjectif },
+    });
   }
   modifierObjectif(o: Objectif, { projets }: LecturePatrimoine): void {
+    const aides: Record<string, string> = {
+      actif: t('libelle.famille.objectif.statut.actif'), atteint: t('libelle.famille.objectif.statut.atteint'), abandonne: t('libelle.famille.objectif.statut.abandonne'),
+    };
     this.gestes.ouvrir({
-      cle: 'objectif', titre: 'libelle.famille.geste.modifier-un-objectif', sujet: o.nom, demande: 'CHUB.FAMILLE.OBJECTIFS.MODIFIER', fixe: { id: o.id }, revision: o.revision,
-      champs: [...this.champsDeLObjectif(projets), champ('statut', 'choix', 'libelle.commun.statut', { requis: true, choix: () => depuisListe(this.foyer.liste('familleStatutObjectif')) })],
+      cle: 'objectif', titre: 'libelle.famille.geste.modifier-un-objectif', sujet: o.nom, demande: 'CHUB.FAMILLE.OBJECTIFS.MODIFIER', fixe: { id: o.id }, revision: o.revision, complet: true,
+      champs: [
+        ...this.champsDeLObjectif(projets),
+        ...enEtape('libelle.famille.objectif.etape.statut', [champ('statut', 'choix', 'libelle.commun.statut', { requis: true, choix: () => depuisListe(this.foyer.liste('familleStatutObjectif')).map((c) => ({ ...c, aide: aides[c.valeur] })) })]),
+      ],
       valeurs: { nom: o.nom, cible: enSaisie(o.cibleCents), echeance: enTexte(o.echeance), projetId: enTexte(o.projetId), statut: o.statut },
+      apercu: { demande: 'CHUB.FAMILLE.OBJECTIFS.APERCEVOIR', sans: ['id', 'nom', 'projetId', 'statut'], fixe: { objectifId: o.id }, projeter: effetsDeLObjectif },
     });
   }
+  /** La somme est là : l'objectif rejoint les réussites. On peut revenir en arrière tout de suite. */
+  marquerAtteint(o: Objectif): void {
+    void this.gestes.faire('CHUB.FAMILLE.OBJECTIFS.MODIFIER', { id: o.id, statut: 'atteint' }, o.revision, 'libelle.famille.message.objectif-atteint',
+      (resultat) => void this.gestes.faire('CHUB.FAMILLE.OBJECTIFS.MODIFIER', { id: o.id, statut: 'actif' }, resultat['revision'] as number));
+  }
+  /** Un objectif laissé de côté repart là où il en était. */
+  reprendre(o: Objectif): void {
+    void this.gestes.faire('CHUB.FAMILLE.OBJECTIFS.MODIFIER', { id: o.id, statut: 'actif' }, o.revision, 'libelle.famille.message.objectif-repris');
+  }
 
+  /** Garder les chiffres d'un jour. À droite, ce que la photo contiendra. */
   prendrePhoto(jour: string): void {
     this.gestes.ouvrir({
-      cle: 'photo', titre: 'libelle.famille.geste.prendre-une-photo', demande: 'CHUB.FAMILLE.PHOTOS.PRENDRE', valeurs: { jour }, message: 'libelle.famille.message.photo-prise',
-      champs: [champ('titre', 'texte', 'libelle.famille.champ.titre', { requis: true }), champ('jour', 'date', 'libelle.famille.champ.jour', { requis: true }), champ('note', 'zone', 'libelle.astra.historique.note')],
+      cle: 'photo', titre: 'libelle.famille.geste.prendre-une-photo', demande: 'CHUB.FAMILLE.PHOTOS.PRENDRE', valeurs: { jour }, message: 'libelle.famille.message.photo-prise', valider: 'libelle.famille.photo.garder',
+      champs: [
+        champ('titre', 'texte', 'libelle.famille.champ.titre', { requis: true, aide: 'libelle.famille.photo.aide.titre' }), champ('jour', 'date', 'libelle.famille.champ.jour', { requis: true }),
+        champ('note', 'zone', 'libelle.famille.photo.champ.note', { aide: 'libelle.famille.photo.aide.note' }),
+      ],
+      resume: () => resumeDeLaPhoto(this.photo.brut()),
     });
   }
 
-  /** Clôture d'un cycle, avec le résultat que la personne vient de relire. */
-  cloturer({ cycle, resultatCents }: LectureCloture, periode: string): void {
+  /**
+   * Clore un cycle, avec le résultat que la personne vient de relire. `ranger` propose, une fois le résultat versé, d'en
+   * placer une partie sur un objectif.
+   */
+  cloturer(d: LectureCloture, periode: string, ranger?: () => void): void {
+    let suite = false;
     this.gestes.ouvrir({
-      cle: 'cloture', titre: 'libelle.cycles.cloture.v2.cloturer-le-cycle', sujet: periode, demande: 'CHUB.FAMILLE.CLOTURE.VALIDER', fixe: { cycle: cycle.cle }, contexte: { expectedResultCents: resultatCents },
-      valider: 'libelle.famille.action.valider-la-cloture', message: 'libelle.famille.message.cycle-clos', champs: [champ('note', 'zone', 'libelle.famille.champ.bilan-du-cycle', { aide: 'libelle.famille.aide.cloture' })],
+      cle: 'cloture', titre: 'libelle.cycles.cloture.v2.cloturer-le-cycle', sujet: periode, demande: 'CHUB.FAMILLE.CLOTURE.VALIDER', fixe: { cycle: d.cycle.cle }, contexte: { expectedResultCents: d.resultatCents },
+      valider: 'libelle.famille.action.valider-la-cloture', message: 'libelle.famille.message.cycle-clos',
+      champs: [
+        champ('note', 'zone', 'libelle.famille.photo.champ.note', { aide: 'libelle.famille.cloture.aide.note' }),
+        ...(ranger && d.resultatCents > 0 ? [champ('ranger', 'case', 'libelle.famille.cloture.champ.ranger', { aide: 'libelle.famille.cloture.aide.ranger' })] : []),
+      ],
+      resume: () => resumeDeLaCloture(d),
+      composer: ({ ranger: choisi, ...entree }) => { suite = choisi === true; return entree; },
+      apres: () => { if (suite) ranger?.(); },
     });
   }
 }
