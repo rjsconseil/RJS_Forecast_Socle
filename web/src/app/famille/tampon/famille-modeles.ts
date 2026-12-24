@@ -31,7 +31,7 @@ export interface CompteMembre {
 /** Un virement qui remet les comptes d'équerre ; `null` d'un côté désigne le pot commun. */
 export interface Equilibre { id: string; deId: string | null; de: string | null; versId: string | null; vers: string | null; montantCents: Centimes }
 export interface PartMembre { posteId: string | null; membreId: string; part: number }
-export interface LectureMembres { cycle: Cycle; membres: Membre[]; comptes: CompteMembre[]; equilibre: Equilibre[]; parts: PartMembre[] }
+export interface LectureMembres { cycle: Cycle; cycles: CyclePropose[]; membres: Membre[]; comptes: CompteMembre[]; equilibre: Equilibre[]; parts: PartMembre[] }
 
 export interface ChiffresPoste {
   prevuCents: Centimes; engageCents: Centimes; regleCents: Centimes; totalCents: Centimes; plafondCents: Centimes | null; margeCents: Centimes | null; depassementCents: Centimes; precedentCents: Centimes | null;
@@ -107,9 +107,21 @@ export interface Alerte { id: string; type: string; niveau: string; priorite: nu
 export interface Attente { id: string; type: string; sujetId: string; sujet: string; projetId: string; projet: string; dateLimite: Jour | null; relance: boolean; nombre: number }
 export interface Tache { id: string; revision: number; titre: string; jour: Jour | null; statut: string; projetId: string; projet: string }
 export interface Patrimoine { id: string; courant: boolean; stockCents: Centimes; libreCents: Centimes; reserveCents: Centimes; affecteCents: Centimes; projetsCents: Centimes; epargneCents: Centimes; variationCents: Centimes }
+/** Une étape du mois : où elle en est, pourquoi, et l'objet qu'elle désigne s'il y en a un. */
+export interface EtapeDuMois {
+  id: string; etat: 'a_jour' | 'a_surveiller' | 'a_faire'; motif: string; nombre: number | null; montantCents: Centimes | null; date: Jour | null; sujet: string | null;
+  cibleType: string | null; cibleId: string | null; projetId: string | null;
+}
+/** Ce que chacun porte : ses tâches encore à faire, les réponses qu'on attend de lui, et sa première tâche. */
+export interface Charge { id: string; membreId: string; nom: string; taches: number; tachesEnRetard: number; tachesFaites: number; questions: number; prochaineLimite: Jour | null; projets: number; premiere: Tache | null }
+/** Ce qui n'est encore ni payé ni reçu dans le cycle, retards compris. */
+export interface Reglements { nombre: number; enRetard: number; aRecevoir: number; lignes: Mouvement[] }
+/** Le conseil de famille : ce qu'on a retenu du dernier, et qui présente chaque temps du prochain. */
+export interface Conseil { dernier: { id: string; titre: string; jour: Jour; note: string | null; auteurId: string } | null; ordreDuJour: { id: string; membreId: string | null }[] }
+export interface PremierPas { id: string; fait: boolean }
 export interface LectureCockpit {
   aujourdhui: Jour; cycle: Cycle; detail: boolean; attentes: Attente[]; taches: Tache[]; alertes: Alerte[]; nombreAlertes: number; projets: Projet[]; comptes: CompteMembre[]; equilibre: Equilibre[];
-  patrimoine: Patrimoine | null; prochaines: Mouvement[];
+  patrimoine: Patrimoine | null; prochaines: Mouvement[]; humeur: 'bien' | 'serre' | 'rouge'; plafonds: TotalPlafonds | null; etapes: EtapeDuMois[]; charges: Charge[]; conseil: Conseil; reglements: Reglements; premiersPas: PremierPas[];
 }
 
 export interface VoteOuvert { id: string; titre: string; votants: number; ontVote: number; joursRestants: number | null }
@@ -136,7 +148,9 @@ export interface LecturePatrimoine {
 export interface Evenement {
   id: string; date: Jour; heure: string | null; type: string; libelle: string; montantCents: Centimes | null; etat: string; cibleId: string; projetId: string | null; projet: string | null; membreId: string | null; membre: string | null; prive: boolean;
 }
-export interface LectureCalendrier { debut: Jour; fin: Jour; aujourdhui: Jour; evenements: Evenement[] }
+/** Ce qui entre et ce qui sort un jour, une semaine, un mois ou une année ; rendu avec le budget complet. */
+export interface PeriodeTotalisee { id: string; periode: 'jour' | 'semaine' | 'mois' | 'annee'; debut: Jour; fin: Jour; entreesCents: Centimes; sortiesCents: Centimes; soldeCents: Centimes; nombre: number; aRegler: number }
+export interface LectureCalendrier { debut: Jour; fin: Jour; aujourdhui: Jour; periodes: PeriodeTotalisee[]; evenements: Evenement[] }
 
 // ---------- aperçus ----------
 

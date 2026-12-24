@@ -1,5 +1,6 @@
 // Tout ce que les pages et les composants de Budget Famille reçoivent de leur zone tampon.
 export * from './famille-accueil';
+export * from './famille-etapes';
 export * from './famille-foyer';
 export * from './famille-gestes';
 export * from './famille-jours';
@@ -21,3 +22,4 @@ export * from './gestes/gestes-projets';
 export * from './gestes/gestes-decisions';
 export * from './gestes/gestes-epargne';
 export * from './gestes/gestes-accueil';
+export * from './gestes/gestes-depart';

@@ -3,6 +3,7 @@ import { cents } from '../../core/format';
 import { texteDuSite } from '../../core/textes';
 import { lienVers, type LienFamille } from '../famille-parcours';
 import { FamilleFoyer } from './famille-foyer';
+import { etapeQuiPresse, etapesVues } from './famille-etapes';
 import { moisDuCycle } from './famille-jours';
 import type { Attente } from './famille-modeles';
 import { avecLien, relaisLecture } from './famille-relais';
@@ -25,9 +26,10 @@ export function parSujet(attentes: readonly Attente[]): (Attente & { vote: boole
 @Injectable()
 export class FamilleAccueil {
   private readonly foyer = inject(FamilleFoyer);
-  readonly relais = relaisLecture('CHUB.FAMILLE.COCKPIT.LIRE', () => (this.foyer.foyer() ? {} : null), (brut) => ({
-    ...brut, alertes: avecLien(brut.alertes), attentes: parSujet(brut.attentes).map((a) => ({ ...a, ...lienVers('sujet', a.sujetId, a.projetId) })),
-  }));
+  readonly relais = relaisLecture('CHUB.FAMILLE.COCKPIT.LIRE', () => (this.foyer.foyer() ? {} : null), (brut) => {
+    const etapes = etapesVues(brut.etapes);
+    return { ...brut, etapes, presse: etapeQuiPresse(etapes), alertes: avecLien(brut.alertes), attentes: parSujet(brut.attentes).map((a) => ({ ...a, ...lienVers('sujet', a.sujetId, a.projetId) })) };
+  });
   /** Ce qui presse le plus : un avis attendu de la personne, sinon le premier point d'attention du foyer ; `null` si tout est à jour. */
   readonly priorite = computed((): PrioriteDuFoyer | null => {
     const lu = this.relais.vue().donnees;

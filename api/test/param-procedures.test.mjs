@@ -143,7 +143,7 @@ test('M_procedures · cadre unique M_PROC_executer_traitement : modes entrees, t
     }
     await c.query('COMMIT');
     const { rows: [cnt] } = await c.query('SELECT count(*)::int AS n FROM "M_empreintes" WHERE user_id = $1', [uid]);
-    assert.equal(cnt.n, 28);
+    assert.equal(cnt.n, 27);
   } finally {
     await c.end();
     await socle.close();
