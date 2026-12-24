@@ -9,6 +9,12 @@ const EMBLEMES: Record<string, string> = {
 };
 const PROJETS: Record<string, string> = { voyage: '🏖️', travaux: '🔨', evenement: '🎉', achat: '🛍️', autre: '⭐' };
 
+/** Les couleurs qu'un membre peut choisir, dans l'ordre des teintes d'une répartition (`t1` à `t8`). */
+const COULEURS = ['azur', 'corail', 'menthe', 'soleil', 'rose', 'sapin', 'violet', 'cerise'];
+export type TeinteDeMembre = 't1' | 't2' | 't3' | 't4' | 't5' | 't6' | 't7' | 't8';
+/** La teinte d'une part de répartition qui représente une personne : sa propre couleur. */
+export const teinteDe = (couleur: string | null | undefined): TeinteDeMembre => `t${Math.max(COULEURS.indexOf(couleur ?? ''), 0) + 1}` as TeinteDeMembre;
+
 export const signeDe = (embleme: string | null | undefined, nom: string): string => EMBLEMES[embleme ?? ''] ?? (nom.trim().slice(0, 1).toLocaleUpperCase('fr') || '?');
 export const imageDuProjet = (gabarit: string | null | undefined): string => PROJETS[gabarit ?? ''] ?? PROJETS['autre'];
 

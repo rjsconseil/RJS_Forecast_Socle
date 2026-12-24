@@ -5,8 +5,8 @@ import type { Champ, Saisie } from '../famille-formulaire';
 import { FamilleGestes } from '../famille-gestes';
 import type { Cycle, Membre, PartMembre, Poste, Serie } from '../famille-modeles';
 import { signeDe } from '../famille-portraits';
-import { groupesAuChoix } from '../famille-textes';
-import { champ, depuisListe, depuisNoms, depuisVisages, detacher, enSaisie, enTexte } from './champs';
+import { groupesAuChoix, texteDuCode, type FamilleDeCodes } from '../famille-textes';
+import { champ, depuisListe, depuisNoms, depuisVisages, detacher, enEtape, enSaisie, enTexte } from './champs';
 
 /** Le foyer, ses membres, ses clés de partage, ses postes et ses échéances régulières. */
 @Injectable({ providedIn: 'root' })
@@ -16,7 +16,9 @@ export class GestesFoyer {
 
   private readonly nom = champ('nom', 'texte', 'libelle.site.calendar-settings-editor.nom', { requis: true });
   private readonly membres = () => depuisVisages(this.foyer.membres());
-  private readonly cles = (sauf: string[] = []) => () => depuisListe(this.foyer.liste('familleCle'), ['personnel', ...sauf]);
+  /** Les choix d'une liste du serveur, chacun avec ce qu'il veut dire : la fenêtre en fait des tuiles. */
+  private readonly expliques = (liste: string, famille: FamilleDeCodes, sauf: string[] = []) => () => depuisListe(this.foyer.liste(liste), sauf).map((c) => ({ ...c, aide: texteDuCode(famille, c.valeur) }));
+  private readonly cles = (sauf: string[] = []) => this.expliques('familleCle', 'partage', ['personnel', ...sauf]);
 
   configurerFoyer(): void {
     const f = this.foyer.foyer();
@@ -45,22 +47,27 @@ export class GestesFoyer {
     const complet = this.foyer.droits().configurer;
     const revenu = champ('revenuMensuel', 'montant', 'libelle.famille.champ.revenu-mensuel', { aide: 'libelle.famille.aide.revenu-mensuel' });
     if (!complet) return moi ? [this.nom, ...this.visage(), revenu] : [];
+    const contribue = (s: Saisie) => s['contribue'] === true;
     return [
-      this.nom, ...(invitation ? [] : this.visage()),
-      champ('role', 'choix', 'libelle.site.budget-test.role', { requis: true, choix: () => depuisListe(this.foyer.liste('familleRole')) }),
-      champ('vueBudget', 'choix', 'libelle.famille.champ.vue-budget', { requis: true, aide: 'libelle.famille.aide.vue-budget', choix: () => depuisListe(this.foyer.liste('familleVueBudget')), visible: (s) => !['parent_pilote', 'co_pilote'].includes(String(s['role'])) }),
-      champ('contribue', 'case', 'libelle.famille.champ.contribue'),
-      { ...revenu, visible: (s) => s['contribue'] === true },
-      champ('contributionFixe', 'montant', 'libelle.famille.champ.contribution-fixe', { aide: 'libelle.famille.aide.contribution-fixe', visible: (s) => s['contribue'] === true }),
-      champ('argentDePoche', 'montant', 'libelle.famille.champ.argent-de-poche', { visible: () => this.foyer.foyer()?.argentDePoche ?? false }),
-      champ('poidsVote', 'nombre', 'libelle.famille.champ.poids-vote', { requis: true, aide: 'libelle.famille.aide.poids-vote' }),
+      ...enEtape('libelle.famille.etape.qui', [
+        this.nom, ...(invitation ? [] : this.visage()),
+        champ('role', 'choix', 'libelle.site.budget-test.role', { requis: true, choix: this.expliques('familleRole', 'role') }),
+        champ('vueBudget', 'choix', 'libelle.famille.champ.vue-budget', { requis: true, choix: this.expliques('familleVueBudget', 'vue'), visible: (s) => !['parent_pilote', 'co_pilote'].includes(String(s['role'])) }),
+      ]),
+      ...enEtape('libelle.famille.etape.argent', [
+        champ('contribue', 'case', 'libelle.famille.champ.contribue', { aide: 'libelle.famille.aide.contribue' }),
+        { ...revenu, visible: contribue },
+        champ('contributionFixe', 'montant', 'libelle.famille.champ.contribution-fixe', { aide: 'libelle.famille.aide.contribution-fixe', visible: contribue }),
+        champ('argentDePoche', 'montant', 'libelle.famille.champ.argent-de-poche', { visible: () => this.foyer.foyer()?.argentDePoche ?? false }),
+      ]),
+      ...enEtape('libelle.famille.etape.voix', [champ('poidsVote', 'nombre', 'libelle.famille.champ.poids-vote', { requis: true, aide: 'libelle.famille.aide.poids-vote' })]),
     ];
   }
 
   inviter(): void {
     this.gestes.ouvrir({
-      cle: 'inviter', titre: 'libelle.famille.geste.inviter-un-membre', demande: 'CHUB.FAMILLE.MEMBRES.INVITER', champs: this.profil(false, true), valider: 'libelle.famille.action.creer-l-invitation',
-      message: 'libelle.famille.message.invitation-creee', valeurs: { role: 'membre_contributeur', vueBudget: 'synthese', poidsVote: '1' },
+      cle: 'inviter', titre: 'libelle.famille.geste.inviter-un-membre', demande: 'CHUB.FAMILLE.MEMBRES.INVITER', champs: this.profil(false, true), valider: 'libelle.famille.action.creer-l-invitation', pas: true,
+      message: 'libelle.famille.message.invitation-prete', valeurs: { role: 'membre_contributeur', vueBudget: 'synthese', poidsVote: '1' },
     });
   }
 
@@ -96,6 +103,8 @@ export class GestesFoyer {
         ...contributeurs.map((m) => champ('part:' + m.id, 'nombre', 'libelle.famille.champ.part', { intitule: texteDuSite('libelle.famille.champ.part', { nom: m.nom }), requis: true, visible: (s) => s['cle'] === 'pourcentages' })),
       ],
       valeurs: { cle: poste ? poste.regle ?? '' : f.cle, ...Object.fromEntries(contributeurs.map((m) => ['part:' + m.id, part(m.id)])) },
+      // Une part en % se lit telle quelle sur 100 € de dépenses.
+      resume: (s) => (s['cle'] === 'pourcentages' ? contributeurs.map((m) => ({ libelle: texteDuSite('libelle.famille.partage.sur-cent', { nom: m.nom }), valeur: s['part:' + m.id] ? `${s['part:' + m.id]} €` : '—' })) : []),
       composer: (entree) => {
         const { reste, groupe } = detacher(entree, 'part');
         return groupe.length ? { ...reste, parts: groupe.map(([membreId, valeur]) => ({ membreId, part: valeur })) } : reste;

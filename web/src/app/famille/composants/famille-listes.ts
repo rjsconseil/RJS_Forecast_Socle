@@ -1,8 +1,9 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { CentsPipe, ShortDatePipe } from '../../core/format';
-import { TextePipe } from '../../core/textes';
-import { FamilleTextePipe, moisDuCycle, type AlerteVue, type CompteMembre, type Equilibre } from '../tampon';
+import { TextePipe, texteDuSite } from '../../core/textes';
+import { FamilleFoyer, FamilleTextePipe, GestesMouvements, enSaisie, moisDuCycle, type AlerteVue, type CompteMembre, type Equilibre } from '../tampon';
+import { FamilleVisage } from './famille-visage';
 
 /** Ce qui demande l'attention du foyer ; chaque point mène à la page qui le règle. */
 @Component({
@@ -61,19 +62,36 @@ export class FamilleComptes {
   protected readonly poches = computed(() => this.comptes().filter((c) => !!c.pocheCents));
 }
 
-/** « Qui doit combien à qui » : les virements qui remettent les comptes d'équerre. */
+/** « Qui doit combien à qui » : les virements qui remettent les comptes d'équerre, et de quoi noter celui qui vient d'être fait. */
 @Component({
   selector: 'famille-equilibre',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TextePipe, CentsPipe],
+  imports: [TextePipe, CentsPipe, FamilleVisage],
   template: `
     @if (equilibre().length) {
       <ul class="fam-equilibre">
         @for (e of equilibre(); track e.id) {
-          <li><span>{{ e.de ?? ('libelle.famille.vide.pot-commun' | texte) }}</span><span data-astra-icon="suivant" aria-hidden="true"></span><span class="visually-hidden">{{ 'libelle.famille.compte.doit-a' | texte }}</span><span>{{ e.vers ?? ('libelle.famille.vide.pot-commun' | texte) }}</span><strong>{{ e.montantCents | cents }}</strong></li>
+          <li><famille-visage [membre]="e.deId" [sinon]="e.de" [nom]="true" /><span data-astra-icon="suivant" aria-hidden="true"></span><span class="visually-hidden">{{ 'libelle.famille.compte.doit-a' | texte }}</span><famille-visage [membre]="e.versId" [sinon]="e.vers" [nom]="true" />
+            <strong>{{ e.montantCents | cents }}</strong>
+            @if (gestes() && droits().gerer && e.deId) { <button type="button" class="btn btn-secondary fam-petit" (click)="noter(e)" [attr.aria-label]="'libelle.famille.equilibre.noter' | texte: { nom: e.de ?? '' }">{{ 'libelle.famille.action.fait' | texte }}</button> }
+          </li>
         }
       </ul>
     } @else { <p class="fam-vide">{{ 'libelle.famille.vide.comptes-equilibres' | texte }}</p> }
   `,
 })
-export class FamilleEquilibre { readonly equilibre = input.required<readonly Equilibre[]>(); }
+export class FamilleEquilibre {
+  private readonly mouvements = inject(GestesMouvements);
+  protected readonly droits = inject(FamilleFoyer).droits;
+  readonly equilibre = input.required<readonly Equilibre[]>();
+  readonly gestes = input(false);
+
+  /** La saisie s'ouvre déjà remplie : un versement au pot commun, ou un remboursement entre deux personnes. */
+  protected noter(e: Equilibre): void {
+    const entre = e.versId !== null;
+    void this.mouvements.saisir({
+      nature: entre ? 'remboursement' : 'versement', payeurId: e.deId ?? '', beneficiaireId: e.versId ?? '', montant: enSaisie(e.montantCents), dejaRegle: true,
+      libelle: entre ? texteDuSite('libelle.famille.equilibre.remboursement', { de: e.de ?? '', vers: e.vers ?? '' }) : texteDuSite('libelle.famille.equilibre.versement', { de: e.de ?? '' }),
+    });
+  }
+}

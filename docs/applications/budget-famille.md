@@ -128,8 +128,8 @@ Les lots 2 à 5 forment une seconde PR : une application N3 suit la non-régress
 | 1 | Identité et préfixe SQL | `famille`, « Budget Famille », porte `/famille`, préfixe `FB_` (section technique dans `shared/sections.json`) |
 | 2 | Dépendances du socle | Middlewares Budget et Patrimoine (N2). Comptes, périodes et occurrences du moteur (M6), instantanés (M7), aperçu par écriture annulée. Aucune lecture ni écriture dans BPM |
 | 3 | Schéma, états, gardes | 12 tables, listes d'états dans `shared/produit/etats-famille.mjs`, liens composites vérifiés en base |
-| 4 | Calculs et lectures | 13 procédures `PROC_FB_*`, 8 lectures des middlewares, chiffres nommés dans `api/src/produit/calculs/famille.mjs` et `partage.mjs` |
-| 5 | Catalogue CHUB | 64 demandes `CHUB.FAMILLE.*`, contrats et champs générés |
+| 4 | Calculs et lectures | 22 procédures `PROC_FB_*`, 8 lectures des middlewares, chiffres nommés dans `api/src/produit/calculs/famille.mjs` et `partage.mjs` |
+| 5 | Catalogue CHUB | 67 demandes `CHUB.FAMILLE.*`, contrats et champs générés |
 | 6 | Cibles et interfaces | Interface n° 3 `famille`, à côté de BPM-Astra (1) et de Mon projet de vie (2) |
 | 7 | Réglages, droits et textes | Quatre rôles, réglages dans l'application, textes dans `api/src/produit/textes/contenus/famille/` |
 | 8 | Activation et retrait | Paramètre `chub.interfaceActive` : 3 ouvre Budget Famille au lancement, 1 ou 2 revient à l'interface d'avant. Aucune donnée n'est touchée |

@@ -1,0 +1,43 @@
+<famille-section class="fam-du-jour" [intitule]="titre()">
+  <famille-delai actions [jour]="jour()" [informatif]="true" />
+  @if (total(); as t) { @if (t.nombre > 1) {
+    <dl class="fam-flux-du-jour">
+      @if (t.entreesCents) { <div data-ton="succes"><dt>{{ 'libelle.famille.calendrier.entre' | texte }}</dt><dd>{{ t.entreesCents | cents }}</dd></div> }
+      @if (t.sortiesCents) { <div><dt>{{ 'libelle.famille.calendrier.sort' | texte }}</dt><dd>{{ t.sortiesCents | cents }}</dd></div> }
+    </dl>
+  } }
+  @if (evenements().length) {
+    <ul class="fam-du-jour-liste">
+      @for (e of evenements(); track e.id) {
+        <li [attr.data-genre]="e.genre" [class.is-fait]="e.fait">
+          @switch (geste(e)) {
+            @case ('cocher') { <button type="button" class="fam-cocher" (click)="cocher(e)" [attr.aria-label]="'libelle.famille.accueil.cocher' | texte: { titre: e.nom }"><span data-astra-icon="cloture" aria-hidden="true"></span></button> }
+            @default { <span class="fam-genre" aria-hidden="true">@if (e.gabarit) { <famille-embleme [gabarit]="e.gabarit" taille="petit" /> } @else { <span [attr.data-astra-icon]="e.icone"></span> }</span> }
+          }
+          <a [routerLink]="e.lien" [queryParams]="e.requete"><b>{{ e.nom }}</b>
+            <small>{{ e.type | familleTexte: 'evenement' }}@if (e.heure) { · {{ e.heure }} }@if (e.projet) { · {{ e.projet }} }</small></a>
+          @if (e.montantCents !== null) { <strong>{{ e.montantCents | cents }}</strong> }
+          @else if (e.membreId) { <famille-visage [membre]="e.membreId" /> }
+          @switch (geste(e)) {
+            @case ('regler') { <button type="button" class="btn btn-secondary fam-petit" (click)="regler(e)" [attr.aria-label]="'libelle.famille.calendrier.regler' | texte: { titre: e.nom }">{{ (e.type === 'recette' ? 'libelle.quotidien.indicateurs.recu' : 'libelle.famille.action.regler') | texte }}</button> }
+            @case ('repondre') { <a class="btn btn-secondary fam-petit" [routerLink]="e.lien" [queryParams]="e.requete" [attr.aria-label]="'libelle.famille.accueil.repondre-a' | texte: { sujet: e.nom }">{{ 'libelle.famille.agir.repondre' | texte }}</a> }
+          }
+        </li>
+      }
+    </ul>
+  } @else { <p class="fam-vide">{{ 'libelle.famille.calendrier.rien-ce-jour' | texte }}</p> }
+  @if (foyer.droits().gerer) {
+    <div class="fam-du-jour-ajouter">
+      <button type="button" class="btn btn-secondary fam-petit" (click)="mouvements.saisir({ datePrevue: jour() })"><span data-astra-icon="plus" aria-hidden="true"></span> {{ 'libelle.famille.calendrier.une-depense' | texte }}</button>
+      <button type="button" class="btn btn-secondary fam-petit" (click)="projets.ajouterTache(undefined, { jour: jour() })"><span data-astra-icon="plus" aria-hidden="true"></span> {{ 'libelle.famille.calendrier.une-tache' | texte }}</button>
+    </div>
+  }
+  @if (ensuite().length) {
+    <h3>{{ 'libelle.famille.calendrier.ensuite' | texte }}</h3>
+    <ul class="fam-agenda">
+      @for (e of ensuite(); track e.id) {
+        <li [attr.data-genre]="e.genre"><time [attr.datetime]="e.date">{{ jourMois(e.date) }}</time><a [routerLink]="e.lien" [queryParams]="e.requete">{{ e.nom }}</a>@if (e.montantCents !== null) { <span>{{ e.montantCents | cents: 'carte' }}</span> }</li>
+      }
+    </ul>
+  }
+</famille-section>
