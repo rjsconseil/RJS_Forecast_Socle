@@ -1,20 +1,25 @@
 // Projets du foyer : enveloppe, participants, lots, étapes et demandes de dépassement. Rien ici n'est propre à un voyage :
 // les catégories de lots sont libres et le gabarit ne sert qu'à l'affichage.
 import { fail } from '../../moteur/m_erreurs.mjs';
-import { today } from '../../moteur/m_horloge.mjs';
 import { booleen, date, expectedRevisionOf, integer, money, oneOf, text } from '../../moteur/m_validation.mjs';
-import { ETATS, LISTES_ETATS, estDansGroupe } from '../../../../shared/produit/etats.mjs';
+import { ETATS, LISTES_ETATS } from '../../../../shared/produit/etats.mjs';
 import { estActif, estParent } from './droits.mjs';
 
 const P = ETATS.familleStatutProjet;
+/** Où en est l'enveloppe selon le projet : finie avec lui, abandonnée avec lui, active sinon. */
+const ENVELOPPE = { [P.termine]: ETATS.statutEnveloppe.released, [P.abandonne]: ETATS.statutEnveloppe.abandoned };
+/** Les trois parts de l'enveloppe que l'écran envoie, et la source de financement de chacune. */
+export const PARTS = Object.freeze({ enveloppeCycle: 'cycle', enveloppePatrimoine: 'patrimoine', enveloppeCagnotte: 'cagnotte' });
 const donne = (input, champ) => Object.hasOwn(input ?? {}, champ);
+/** Une demande née d'une décision garde le vote dont elle vient. */
+export const pourLeSujet = (sujetId) => (sujetId ? { requesterType: 'sujet', requesterId: sujetId } : {});
 export const heure = (champ, valeur) => {
   if (valeur == null || valeur === '') return null;
   if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(valeur)) fail('VALIDATION', 'Une heure s’écrit comme 09:30.', { field: champ });
   return valeur;
 };
 
-export function createProjets(socle, droits, liens, partage) {
+export function createProjets(socle, droits, liens, partage, financement) {
   const { om } = socle;
   const reference = (etat, ctx, field, id, kinds, nullable = true) => om.reference(etat, { field, id, kinds, userId: ctx.userId, nullable });
 
@@ -26,11 +31,13 @@ export function createProjets(socle, droits, liens, partage) {
     if (veut('gabarit')) lus.gabarit = oneOf('gabarit', input.gabarit, LISTES_ETATS.familleGabarit, ETATS.familleGabarit.autre);
     for (const champ of ['debut', 'fin']) if (veut(champ)) lus[champ] = date(champ, input[champ]);
     if (veut('responsableId')) lus.responsableId = reference(etat, ctx, 'responsableId', input.responsableId, 'budgetParticipant');
-    for (const [champ, colonne] of [['enveloppeCycle', 'enveloppeCycleCents'], ['enveloppePatrimoine', 'enveloppePatrimoineCents'], ['enveloppeCagnotte', 'enveloppeCagnotteCents']]) {
-      if (veut(champ)) lus[colonne] = money(champ, input[champ] ?? 0);
-    }
     return lus;
   }
+  /** Ce que chaque source apporte à l'enveloppe, en euros ; à la création, une part absente vaut 0. */
+  const partsDonnees = (input, creation) => Object.fromEntries(Object.entries(PARTS).filter(([champ]) => creation || donne(input, champ)).map(([champ, source]) => {
+    money(champ, input[champ] ?? 0);
+    return [source, input[champ] ?? 0];
+  }));
   const verifierDates = (projet) => {
     if (projet.debut && projet.fin && projet.fin < projet.debut) fail('VALIDATION', 'La fin ne peut pas venir avant le début.', { field: 'fin' });
   };
@@ -53,8 +60,10 @@ export function createProjets(socle, droits, liens, partage) {
   const creer = (ctx, input) => om.command('familleCreerProjet', ctx, input, (tx) => {
     const auteur = droits.exiger(tx.draft, ctx, 'gerer');
     const lus = champsDuProjet(tx.draft, ctx, input, true);
+    const parts = partsDonnees(input, true);
     verifierDates(lus);
-    const projet = om.create(tx, 'projet', { ...lus, responsableId: lus.responsableId ?? auteur.id, statut: oneOf('statut', input.statut, [P.ideation, P.preparation, P.en_cours], P.ideation) });
+    const envelopeId = financement.ouvrir(tx, { sources: parts }).id;
+    const projet = om.create(tx, 'projet', { ...lus, envelopeId, responsableId: lus.responsableId ?? auteur.id, statut: oneOf('statut', input.statut, [P.ideation, P.preparation, P.en_cours], P.ideation) });
     enregistrerParticipants(tx, ctx, projet.id, input.participants ?? droits.membresDe(tx.draft, ctx).filter(estActif).map((m) => m.id));
     return { projetId: projet.id };
   }, { creation: true });
@@ -64,9 +73,11 @@ export function createProjets(socle, droits, liens, partage) {
     const projet = om.owned(tx.draft, 'projet', projetId, ctx.userId);
     om.checkRevision(projet, expectedRevisionOf(input));
     const lus = champsDuProjet(tx.draft, ctx, input, false);
+    const parts = partsDonnees(input, false);
     verifierDates({ ...projet, ...lus });
     const garde = liens.garde(tx.draft, projetId);
     om.update(tx, projet, lus);
+    if (Object.keys(parts).length) financement.ajuster(tx, projet.envelopeId, parts);
     if (donne(input, 'participants')) enregistrerParticipants(tx, ctx, projetId, input.participants);
     garde(tx.draft);
     return { projetId, revision: projet.revision };
@@ -79,6 +90,7 @@ export function createProjets(socle, droits, liens, partage) {
     om.checkRevision(projet, expectedRevisionOf(input));
     const statut = oneOf('statut', input.statut, LISTES_ETATS.familleStatutProjet);
     om.update(tx, projet, { statut });
+    financement.statuer(tx, projet.envelopeId, ENVELOPPE[statut] ?? ETATS.statutEnveloppe.active);
     if (statut === P.abandonne) partage.mouvements.ecarterDuProjet(tx, projetId, 'Projet abandonné');
     return { projetId, revision: projet.revision };
   });
@@ -155,26 +167,24 @@ export function createProjets(socle, droits, liens, partage) {
   // ---------- dépassements ----------
 
   const demanderDepassement = (ctx, projetId, input) => om.command('familleDemanderDepassement', ctx, { ...input, projetId }, (tx) => {
-    om.owned(tx.draft, 'projet', projetId, ctx.userId);
+    const projet = om.owned(tx.draft, 'projet', projetId, ctx.userId);
     const membre = droits.exigerParticipation(tx.draft, ctx, projetId, 'contribuer');
-    const demande = om.create(tx, 'depassement', {
-      projetId, sujetId: reference(tx.draft, ctx, 'sujetId', input.sujetId, 'sujet'), montantCents: money('montant', input.montant, { positive: true }),
-      motif: text('motif', input.motif, { required: true, max: 1000 }), statut: ETATS.familleStatutDepassement.demande, demandeurId: membre.id, decideurId: null, decideLe: null, reponse: null,
+    const sujetId = reference(tx.draft, ctx, 'sujetId', input.sujetId, 'sujet');
+    const demande = financement.demander(tx, projet.envelopeId, {
+      cents: money('montant', input.montant, { positive: true }), motif: text('motif', input.motif, { required: true, max: 1000 }), demandeurId: membre.id, ...pourLeSujet(sujetId),
     });
     return { depassementId: demande.id };
   }, { creation: true });
 
   const deciderDepassement = (ctx, depassementId, input) => om.command('familleDeciderDepassement', ctx, { ...input, depassementId }, (tx) => {
     const membre = droits.exiger(tx.draft, ctx, 'gerer');
-    const demande = om.owned(tx.draft, 'depassement', depassementId, ctx.userId);
+    const demande = financement.depassement(tx.draft, ctx.userId, depassementId);
     om.checkRevision(demande, expectedRevisionOf(input));
-    if (!estDansGroupe('FB_depassements', 'statut', demande.statut, 'en_attente')) fail('FORBIDDEN_BY_RULE', 'Cette demande a déjà reçu sa réponse.', { depassementId });
+    if (!financement.enAttente(demande)) fail('FORBIDDEN_BY_RULE', 'Cette demande a déjà reçu sa réponse.', { depassementId });
     const accorde = booleen('accorde', input.accorde, { fallback: undefined });
     if (accorde === undefined) fail('VALIDATION', 'Indique si tu accordes ce dépassement.', { field: 'accorde' });
-    om.update(tx, demande, {
-      statut: accorde ? ETATS.familleStatutDepassement.accorde : ETATS.familleStatutDepassement.refuse, decideurId: membre.id, decideLe: today(), reponse: text('reponse', input.reponse, { max: 1000 }),
-    });
-    return { depassementId, revision: demande.revision };
+    const { revision } = financement.decider(tx, depassementId, { accorder: accorde, decideurId: membre.id, reponse: text('reponse', input.reponse, { max: 1000 }) });
+    return { depassementId, revision };
   }, { creation: true });
 
   return { creer, modifier, statuer, creerLot, modifierLot, creerJalon, modifierJalon, demanderDepassement, deciderDepassement };

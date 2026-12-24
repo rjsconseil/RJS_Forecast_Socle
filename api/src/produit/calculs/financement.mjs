@@ -39,9 +39,18 @@ declarerCalcul({ key: 'financement.depassementDeLAccord', famille: F, label: 'D�
   description: 'Ce qu’il faudrait accorder en plus de la part et du disponible de l’enveloppe pour régler une dépense.',
   entrees: { besoin: e('Besoin', 700), part: e('Part', 450), disponible: e('Disponible', 100) }, formule: 'max(0, besoin - siInconnu(part, 0) - disponible)' });
 
-declarerCalcul({ key: 'financement.plafond', famille: F, label: 'Plafond de la part', champs: ['ceilingCents'],
+declarerCalcul({ key: 'financement.plafond', famille: F, label: 'Plafond de la part', champs: ['ceilingCents', 'enveloppeCents'],
   description: 'Enveloppe du projet augmentée des dépassements accordés : ce que les parts des tâches ne peuvent pas dépasser.',
   entrees: { enveloppe: e('Enveloppe', 2000), accordes: e('Dépassements accordés', 300) }, formule: 'enveloppe + accordes' });
+declarerCalcul({ key: 'financement.disponible', famille: F, label: 'Disponible à répartir', champs: ['availableCents', 'disponibleCents'],
+  description: 'Plafond de l’enveloppe, moins ce que ses sous-éléments réservent et, si l’enveloppe les compte, les charges hors sous-élément.',
+  entrees: { enveloppe: e('Enveloppe', 6000), reserve: e('Réservé', 4650), horsLot: e('Charges hors sous-élément', 0) }, formule: 'enveloppe - reserve - horsLot' });
+declarerCalcul({ key: 'financement.reserveDuSousElement', famille: F, label: 'Réservé', champs: ['reservedCents', 'reserveCents'],
+  description: 'Le budget d’un sous-élément (tâche, lot), ou ce qui y est réglé et engagé quand cela le dépasse.',
+  entrees: { budget: e('Budget', 1450), regle: e('Réglé', 1450), engage: e('Engagé', 0) }, formule: 'max(budget, regle + engage)' });
+declarerCalcul({ key: 'financement.resteDeLaSource', famille: F, label: 'Reste à prendre sur la source', champs: ['remainingCents', 'resteCycleCents', 'restePatrimoineCents', 'resteCagnotteCents'],
+  description: 'Ce qu’une enveloppe peut encore prendre sur une de ses sources.',
+  entrees: { prevu: e('Prévu sur la source', 4000), regle: e('Déjà réglé par la source', 1450) }, formule: 'max(0, prevu - regle)' });
 declarerCalcul({ key: 'financement.depassementDeLaVentilation', famille: F, label: 'Dépassement', champs: ['overrunCents'],
   description: 'Ce qu’une nouvelle part ajouterait au-delà du plafond du projet : le dépassement à faire autoriser.',
   entrees: { partsApres: e('Parts après', 2450), plafond: e('Plafond', 2300) }, formule: 'partsApres - plafond' });

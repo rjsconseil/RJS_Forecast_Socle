@@ -14,7 +14,7 @@ import {
   isOverrunPending,
   taskCostModeOf,
 } from './api.mjs';
-import { abandonRowsOf, envelopeRowOf, ventilationsOfEnvelope } from './lectures.mjs';
+import { abandonRowsOf, envelopeRowOf, sourcesOfEnvelope, ventilationsOfEnvelope } from './lectures.mjs';
 import { targetAdapterOf } from './targets.mjs';
 
 export function overrunView(overrun) {
@@ -166,11 +166,12 @@ export function envelopeFigures(state, om, envelope) {
 
 /**
  * Plan d'abandon générique d'une enveloppe, lu exclusivement depuis PostgreSQL (`fnEnveloppes` + `fnAbandon`)
- * et Object Management (`om.by`).
+ * et Object Management (`om.by`). `rendue` : l'enveloppe rend d'elle-même ce qui n'est pas dépensé, ses montants et ses
+ * dépassements accordés restent donc écrits pour une reprise.
  */
-export function abandonPlanOf(state, om, envelope) {
+export function abandonPlanOf(state, om, envelope, { rendue = false } = {}) {
   const fig = envelopeFigures(state, om, envelope);
-  const rows = abandonRowsOf(state, envelope.id);
+  const rows = rendue ? [] : abandonRowsOf(state, envelope.id);
   const overruns = overrunsOfEnvelope(state, om, envelope.id);
   const requests = requestsOfEnvelope(state, om, envelope.id);
   const returns = returnsOfEnvelope(state, om, envelope.id);
@@ -185,7 +186,7 @@ export function abandonPlanOf(state, om, envelope) {
   return {
     regime: fig.regime,
     allocationBeforeCents: fig.allocationCents,
-    allocationAfterCents: fig.guards.allocationAfterAbandonCents,
+    allocationAfterCents: rendue ? fig.allocationCents : fig.guards.allocationAfterAbandonCents,
     releasedCents: fig.guards.releasedByAbandonCents,
     abandonNeedCents: fig.guards.abandonNeedCents,
     keptOverrunIds,
@@ -217,7 +218,7 @@ export function abandonPreviewOf(plan) {
 export function envelopeDetail(socle, state, om, envelope) {
   const adapter = targetAdapterOf(socle, envelope.targetType);
   const figures = envelopeFigures(state, om, envelope);
-  const plan = abandonPlanOf(state, om, envelope);
+  const plan = abandonPlanOf(state, om, envelope, { rendue: envelopeRulesOf(envelope).releaseOnInactive });
   const { rules: _rules, ...rawEnvelope } = envelope;
   return {
     envelope: { ...rawEnvelope, ...envelopeRulesOf(envelope) },
@@ -226,6 +227,7 @@ export function envelopeDetail(socle, state, om, envelope) {
     overruns: overrunsOfEnvelope(state, om, envelope.id).map(overrunView),
     requests: requestsOfEnvelope(state, om, envelope.id).map(requestView),
     returns: returnsOfEnvelope(state, om, envelope.id).map(returnView),
+    sources: sourcesOfEnvelope(state, envelope.id),
     abandonPreview: abandonPreviewOf(plan),
   };
 }

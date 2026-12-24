@@ -3,17 +3,23 @@ import { fail } from '../../moteur/m_erreurs.mjs';
 import { today } from '../../moteur/m_horloge.mjs';
 import { centsTexte } from '../../moteur/m_reglages/m_format_chiffres.mjs';
 import { booleen, date, money, oneOf, text } from '../../moteur/m_validation.mjs';
-import { FUNDING_SOURCES,
+import { ENVELOPE_BEHAVIOURS,
+  REGLES_OUI_NON,
+  FUNDING_SOURCES,
   TASK_COST_MODES,
   envelopeRulesOf,
   envelopeSourceOf,
   isActiveReturn,
   isEnvelopeAbandoned,
   isEnvelopeClosed,
+  isEnvelopeReleased,
+  isMultiSource,
   isOpenRequest,
   isOverrunApproved,
   isOverrunPending,
-  isTriggeredReturn } from './api.mjs';
+  isTriggeredReturn,
+  totalDesSources } from './api.mjs';
+import { ETATS } from '../../../../shared/produit/etats.mjs';
 import { periodOf, targetAdapterOf, validateTargetType } from './targets.mjs';
 import { envelopeFigures, overrunView, overrunsOfEnvelope, requestsOfEnvelope, returnsOfEnvelope } from './views.mjs';
 
@@ -24,6 +30,7 @@ import { envelopeFigures, overrunView, overrunsOfEnvelope, requestsOfEnvelope, r
  * @property {string|null} [funderId]
  * @property {string} [fundingSource]
  * @property {number|string|null} [amount]
+ * @property {Record<string, number|string|null>} [sources] ce que chaque source apporte ; le montant en est la somme
  * @property {string|null} [allocationDate]
  * @property {boolean} [taskFundingRequired]
  * @property {string} [taskCostMode]
@@ -49,6 +56,12 @@ function assertActiveEnvelope(envelope) {
       reason: 'abandoned',
     });
   }
+  if (isEnvelopeReleased(envelope)) {
+    fail('FORBIDDEN_BY_RULE', 'Cette enveloppe est libérée : reprenez-la avant de modifier son financement.', {
+      envelopeId: envelope.id,
+      reason: 'released',
+    });
+  }
   if (isEnvelopeClosed(envelope)) {
     fail('FORBIDDEN_BY_RULE', 'Cette enveloppe est clôturée et ne reçoit plus d’écriture.', {
       envelopeId: envelope.id,
@@ -57,17 +70,34 @@ function assertActiveEnvelope(envelope) {
   }
 }
 
-export function createBuilders(socle) {
+/** `shared` : les enveloppes ouvertes par une application pour un groupe (`partage.mjs`), invisibles des gestes personnels. */
+export function createBuilders(socle, { shared = false } = {}) {
   const { om } = socle;
+  const marque = shared ? { shared: true } : {};
+
+  /** Ce que chaque source apporte, en centimes : les montants donnés remplacent ceux de l'enveloppe, les autres restent. */
+  function lireSources(donnees, presentes = {}) {
+    const lues = Object.entries(donnees ?? {}).map(([source, montant]) => [requiredIdentifier('sources', source), money(`sources.${source}`, montant ?? 0)]);
+    const sources = { ...presentes, ...Object.fromEntries(lues) };
+    return { sources, amountCents: totalDesSources(sources) };
+  }
+
+  /** Les comportements qu'une enveloppe reçoit à sa création : ceux que l'application qui l'ouvre a réglés, sinon ceux du module. */
+  function comportements(state) {
+    const regles = socle.configService(state);
+    return Object.fromEntries(Object.keys(ENVELOPE_BEHAVIOURS).map((nom) => [nom, regles[`financement.${nom}`]]));
+  }
 
   function ownedEnvelope(state, userId, envelopeId, { allowInactive = false } = {}) {
-    const env = om.owned(state, 'envelope', envelopeId, userId);
+    const env = om.owned(state, 'envelope', envelopeId, userId, { reserve: shared });
     if (!allowInactive) assertActiveEnvelope(env);
     return env;
   }
 
-  function approvalPatch(state, userId) {
+  /** Un dépassement accordé est facturé à la fin de la période, ou acquis tout de suite selon la règle de l'enveloppe. */
+  function approvalPatch(state, userId, envelope) {
     const now = today();
+    if (envelopeRulesOf(envelope).overrunBillingMode === 'none') return { status: 'approved', decidedAt: now, billingDate: null, periodKey: null };
     const period = periodOf(socle, state, userId, now);
     return {
       status: 'approved',
@@ -78,6 +108,7 @@ export function createBuilders(socle) {
   }
 
   function assertNoPendingOverrun(state, envelope) {
+    if (envelopeRulesOf(envelope).allowMultiplePendingOverruns) return;
     const pending = overrunsOfEnvelope(state, om, envelope.id).find(isOverrunPending);
     if (!pending) return;
     fail(
@@ -91,15 +122,18 @@ export function createBuilders(socle) {
 
   /**
    * Construit une enveloppe `FN_envelopes` dans la transaction en cours et notifie l'adaptateur de cible.
-   * Si `amount` est fourni, il doit être strictement positif (une enveloppe sans montant reste hors régime).
+   * Si `amount` est fourni, il doit être strictement positif (une enveloppe sans montant reste hors régime), sauf si
+   * l'application admet une enveloppe à 0 €. Avec `sources`, l'enveloppe en réunit plusieurs et son montant en est la somme.
    * @param {EnvelopeInput} [input]
    */
   function buildEnvelope(tx, input = {}) {
     const targetType = validateTargetType(input.targetType, 'targetType');
-    const amountCents = input.amount === undefined
+    const regles = comportements(tx.draft);
+    const reunies = input.sources === undefined ? null : lireSources(input.sources);
+    const amountCents = reunies ? reunies.amountCents : input.amount === undefined
       ? null
       : money('amount', input.amount, { nullable: true });
-    if (amountCents === 0) {
+    if (amountCents === 0 && !regles.allowZeroAllocation) {
       fail(
         'FORBIDDEN_BY_RULE',
         'Une enveloppe de 0 € ne permettrait de régler aucune dépense : indiquez le montant prévu, ou laissez le montant vide pour l’attribuer plus tard.',
@@ -109,7 +143,7 @@ export function createBuilders(socle) {
     const allocationDate = amountCents === null
       ? null
       : (date('allocationDate', input.allocationDate) ?? today());
-    const fundingSource = oneOf('fundingSource', input.fundingSource, FUNDING_SOURCES, 'cycle');
+    const fundingSource = reunies ? ETATS.source.multi : oneOf('fundingSource', input.fundingSource, FUNDING_SOURCES, 'cycle');
     const taskCostMode = oneOf('taskCostMode', input.taskCostMode, TASK_COST_MODES, 'time-left');
     const hourlyRateCents = input.hourlyRate === undefined
       ? null
@@ -123,6 +157,7 @@ export function createBuilders(socle) {
       funderId: optionalIdentifier('funderId', input.funderId),
       fundingSource,
       amountCents,
+      ...(reunies ? { sources: reunies.sources } : {}),
       allocationDate,
       status: 'active',
       abandonedAt: null,
@@ -133,7 +168,9 @@ export function createBuilders(socle) {
         taskCostMode,
         hourlyRateCents,
         essential: booleen('essential', input.essential, { fallback: false, message: 'Le choix « essentiel » est oui ou non.' }),
+        ...regles,
       },
+      ...marque,
     });
     const adapter = targetAdapterOf(socle, envelope.targetType);
     adapter?.syncEnvelope?.(tx, envelope, socle);
@@ -148,6 +185,11 @@ export function createBuilders(socle) {
    */
   function applyEnvelopeUpdate(tx, envelope, input = {}) {
     assertActiveEnvelope(envelope);
+    if (isMultiSource(envelope) !== ('sources' in input) && ['sources', 'amount', 'fundingSource'].some((champ) => champ in input)) {
+      fail('FORBIDDEN_BY_RULE', isMultiSource(envelope)
+        ? 'Cette enveloppe réunit plusieurs sources : indiquez ce que chacune apporte.'
+        : 'Cette enveloppe n’a qu’une source : indiquez son montant.', { field: isMultiSource(envelope) ? 'sources' : 'amount', envelopeId: envelope.id });
+    }
     const fig = envelopeFigures(tx.draft, om, envelope);
     const patch = {};
 
@@ -197,9 +239,11 @@ export function createBuilders(socle) {
     }
     if (rulesChanged) patch.rules = nextRules;
 
-    const amountProvided = 'amount' in input;
+    const reunies = 'sources' in input ? lireSources(input.sources, envelope.sources) : null;
+    if (reunies && Object.entries(reunies.sources).some(([source, cents]) => cents !== envelope.sources?.[source])) patch.sources = reunies.sources;
+    const amountProvided = reunies !== null || 'amount' in input;
     if (amountProvided) {
-      const cents = money('amount', input.amount);
+      const cents = reunies ? reunies.amountCents : money('amount', input.amount);
       if (fig.regime) {
         if (cents < fig.billedOverrunCents) {
           fail(
@@ -210,7 +254,7 @@ export function createBuilders(socle) {
         }
         if (cents !== envelope.amountCents) patch.amountCents = cents;
       } else {
-        if (cents === 0) {
+        if (cents === 0 && !curRules.allowZeroAllocation) {
           fail(
             'FORBIDDEN_BY_RULE',
             'Une enveloppe de 0 € ne permettrait de régler aucune dépense : indiquez le montant prévu, ou laissez-la sans enveloppe tant qu’elle n’a rien à payer.',
@@ -257,7 +301,7 @@ export function createBuilders(socle) {
       fail('FORBIDDEN_BY_RULE', 'Cette enveloppe est déjà clôturée.', { envelopeId: envelope.id });
     }
     const overruns = overrunsOfEnvelope(tx.draft, om, envelope.id);
-    if (overruns.some(isOverrunApproved)) {
+    if (envelopeRulesOf(envelope).overrunBillingMode !== 'none' && overruns.some(isOverrunApproved)) {
       fail(
         'FORBIDDEN_BY_RULE',
         'Cette enveloppe garde au moins un dépassement autorisé non facturé : facturez-le ou abandonnez d’abord l’enveloppe.',
@@ -281,7 +325,7 @@ export function createBuilders(socle) {
     return updated;
   }
 
-  function buildOverrun(tx, envelope, { requestId = null, requesterType = null, requesterId = null, reason, amountCents, note = null, approve = false }) {
+  function buildOverrun(tx, envelope, { requestId = null, requesterType = null, requesterId = null, reason, amountCents, note = null, approve = false, requestedBy = null }) {
     assertNoPendingOverrun(tx.draft, envelope);
     return om.create(tx, 'envelopeOverrun', {
       envelopeId: envelope.id,
@@ -298,7 +342,10 @@ export function createBuilders(socle) {
       billingDate: null,
       billedAt: null,
       cancelledAt: null,
-      ...(approve ? approvalPatch(tx.draft, tx.userId) : {}),
+      ...(requestedBy ? { requestedBy } : {}),
+      ...(envelopeRulesOf(envelope).allowMultiplePendingOverruns ? { allowConcurrent: true } : {}),
+      ...(approve ? { ...approvalPatch(tx.draft, tx.userId, envelope), ...(requestedBy ? { decidedBy: requestedBy } : {}) } : {}),
+      ...marque,
     });
   }
 
@@ -320,10 +367,10 @@ export function createBuilders(socle) {
    * Synchronisation d'enveloppe par un domaine consommateur dans sa propre transaction OM (P2 : seul `financement`
    * écrit `FN_envelopes`). N'incrémente pas la révision si rien ne change, et notifie l'adaptateur `syncEnvelope`.
    */
-  const RULE_KEYS = new Set(['taskFundingRequired', 'taskCostMode', 'hourlyRateCents', 'essential']);
+  const RULE_KEYS = new Set(['taskFundingRequired', 'taskCostMode', 'hourlyRateCents', 'essential', ...Object.keys(ENVELOPE_BEHAVIOURS)]);
 
   function patchEnvelope(tx, envelopeId, patch, { notifyTarget = true, keepRevision = false } = {}) {
-    const env = om.owned(tx.draft, 'envelope', envelopeId, tx.userId);
+    const env = om.owned(tx.draft, 'envelope', envelopeId, tx.userId, { reserve: shared });
     const diff = {};
     const curRules = envelopeRulesOf(env);
     const nextRules = { ...curRules };
@@ -331,7 +378,7 @@ export function createBuilders(socle) {
     for (const [k, v] of Object.entries(patch ?? {})) {
       if (v === undefined) continue;
       if (RULE_KEYS.has(k)) {
-        const norm = k === 'hourlyRateCents' ? (v ?? null) : (k === 'taskCostMode' ? v : Boolean(v));
+        const norm = k === 'hourlyRateCents' ? (v ?? null) : (REGLES_OUI_NON.has(k) ? Boolean(v) : v);
         if ((curRules[k] ?? null) !== (norm ?? null)) { nextRules[k] = norm; rulesChanged = true; }
       } else if ((env[k] ?? null) !== (v ?? null)) {
         diff[k] = v;
@@ -348,7 +395,7 @@ export function createBuilders(socle) {
   }
 
   function updateOverrun(tx, overrunId, patch) {
-    const ovr = om.owned(tx.draft, 'envelopeOverrun', overrunId, tx.userId);
+    const ovr = om.owned(tx.draft, 'envelopeOverrun', overrunId, tx.userId, { reserve: shared });
     return om.update(tx, ovr, patch);
   }
 
@@ -368,7 +415,7 @@ export function createBuilders(socle) {
   }
 
   function updateRequest(tx, requestId, patch) {
-    const req = om.owned(tx.draft, 'envelopeRequest', requestId, tx.userId);
+    const req = om.owned(tx.draft, 'envelopeRequest', requestId, tx.userId, { reserve: shared });
     return om.update(tx, req, patch);
   }
 
@@ -394,15 +441,15 @@ export function createBuilders(socle) {
   }
 
   function cancelReturn(tx, returnId, at = today()) {
-    const ret = om.owned(tx.draft, 'envelopeReturn', returnId, tx.userId);
+    const ret = om.owned(tx.draft, 'envelopeReturn', returnId, tx.userId, { reserve: shared });
     if (!isActiveReturn(ret)) return ret;
     return om.update(tx, ret, { cancelledAt: at });
   }
 
   return {
-    ownedEnvelope, approvalPatch,
+    ownedEnvelope, approvalPatch, comportements,
     builders: {
-      buildEnvelope, applyEnvelopeUpdate, applyCloseEnvelope, patchEnvelope,
+      lireSources, buildEnvelope, applyEnvelopeUpdate, applyCloseEnvelope, patchEnvelope,
       buildOverrun, updateOverrun, buildRequest, updateRequest,
       upsertReturn, cancelReturn, markReturnTriggered,
     },

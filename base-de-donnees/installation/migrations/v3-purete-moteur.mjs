@@ -2,6 +2,7 @@
 //   1. M_envelopes.{taskFundingRequired, taskCostMode, hourlyRateCents, essential} → table détail N2 `FN_envelope_rules`.
 //   2. M_closures.{patrimoineId, capitalizationId} retirés du schéma moteur : lien canonique porté par
 //      `PT_capitalizations` (sourceKind = 'closure', sourceId = closure.id) et historisé dans `M_snapshots.payload`.
+import { COMPORTEMENTS_PAR_DEFAUT } from '../../schema/details.mjs';
 import { colonnes, existe } from './introspection.mjs';
 import { q } from '../../../api/src/moteur/m_stockage/m_tables_noms.mjs';
 
@@ -45,6 +46,7 @@ async function executerPureteMoteur({ ancienne, neuve, plan, releve }) {
             taskCostMode: r.taskCostMode,
             hourlyRateCents: r.hourlyRateCents != null ? Number(r.hourlyRateCents) : null,
             essential: Boolean(r.essential),
+            ...COMPORTEMENTS_PAR_DEFAUT,
           }));
           await neuve.query('CALL "PROC_FN_envelope_rules"($1::text[], $2::jsonb)', [ids, JSON.stringify(vals)]);
           stats.envelopeRules = rows.length;

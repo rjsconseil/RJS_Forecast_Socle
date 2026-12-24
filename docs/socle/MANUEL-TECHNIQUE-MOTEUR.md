@@ -163,7 +163,7 @@ et les 5 étages dérivés (`M_EXT_1_*` / `M_EXT_2_*`) forment un DAG strict vé
 | `M_EXT_0_mouvements` | `budget` (`MQ_operations`) | `m_temps.sql`, `m_enveloppes.sql` | `M_EXT_1_flux` → `08-echeances.sql` |
 | `M_EXT_0_series` | `budget` (`MB_recurrences`) | `m_temps.sql`, `m_enveloppes.sql` | `M_EXT_1_flux` → `08-echeances.sql` |
 | `M_EXT_0_evenements` | `budget` (`MQ_operations`) | `m_temps.sql` (`M_VIEW_calendrier`) | `09-calendrier.sql` |
-| `M_EXT_0_liens_enveloppes` | `budget` (`M_envelopes`↔`MB_budgets`) | `m_enveloppes.sql` (`M_FUNC_enveloppe_flux`) | `M_EXT_2_enveloppes` → `10-financement-fn.sql` |
+| `M_EXT_0_liens_enveloppes` | `budget` (`M_envelopes`↔`MB_budgets`), `famille` (`M_envelopes`↔`FB_projets`, `partage`) | `m_enveloppes.sql` (`M_FUNC_enveloppe_flux`) | `M_EXT_2_enveloppes` → `10-financement-fn.sql` |
 | `M_EXT_0_elements` | `budget` (`MP_tasks`) | `m_enveloppes.sql` | `M_EXT_2_enveloppes` → `10-financement-fn.sql` |
 | `M_EXT_0_points` | `bpm` (écartées, dépassements, demandes) | `m_cycles_clotures.sql` | `M_EXT_2_points` → `13-cloture.sql` |
 | `M_EXT_0_taxonomie` | `budget` (`MB_cost_centers`) | `m_plafonds.sql` | `M_EXT_1_taxonomie` → `11-budget.sql`, `M_EXT_2_plafonds` → `16-postes.sql` |
@@ -271,7 +271,7 @@ DEALLOCATE test_proc;
 ## 7. Runbook de maintenance et procédures opérationnelles
 
 ### 7.1. Ajouter une nouvelle procédure de calcul SQL
-1. Écrire `FUNC_<SEC>_<nom>(profil text, jour date)` dans `base-de-donnees/objets/` (via `M_PROC_declarer_traitement` si
+1. Écrire `FUNC_<SEC>_<nom>(profil text, jour date)` (tout autre paramètre a une valeur par défaut) dans `base-de-donnees/objets/` (via `M_PROC_declarer_traitement` si
    elle consomme des `@formule(...)`, ou en fonction `LANGUAGE sql STABLE` sinon).
 2. Ajouter `CALL "M_PROC_declarer_procedure"('<SEC>', '<nom>', <ordre>, '<fichier>', p_lecture => '<nomLecture>');`
    (avec `p_enregistrer => false` pour une lecture simple, relue à chaque appel et sans table `<SEC>_res_*`).

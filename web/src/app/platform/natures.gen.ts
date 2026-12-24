@@ -39,7 +39,6 @@ export const KIND_OF_PREFIX: Readonly<Record<string, string>> = {
   fop: 'option',
   fav: 'avis',
   fvo: 'vote',
-  fde: 'depassement',
   fph: 'photo',
   fpl: 'photoLigne',
 };

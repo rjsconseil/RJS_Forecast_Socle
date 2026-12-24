@@ -8,7 +8,7 @@ import { objectsWith } from '../../moteur/m_stockage/m_index_memoire.mjs';
 import { lectureEnVigueur } from '../../moteur/m_lectures/m_lectures.mjs';
 import { listeSysteme } from '../../moteur/m_reglages/m_listes_systeme.mjs';
 import { centsTexte, date } from '../../moteur/m_reglages/m_format_chiffres.mjs';
-import { codesDe, ETATS, PREDICATS_ETATS } from '../../../../shared/produit/etats.mjs';
+import { codesDe, ETATS, PREDICATS_ETATS, valeursDeGroupe } from '../../../../shared/produit/etats.mjs';
 import { projectEnvelopeIdOf, taskAllocatedShareCentsOf } from '../core/api.mjs';
 import { envelopeRulesOf, isOpenRequest, isOverrunPending } from '../financement/api.mjs';
 import { effectiveOperationFundingSourceOf, operationAccountingDateOf } from './lines.mjs';
@@ -29,7 +29,7 @@ export const OVERRUN_STATUS = {
 /** Choix « projet essentiel » (classement des dépenses du budget) : un booléen, non essentiel par défaut. */
 export const essentielDe = (value) => booleen('essential', value, { message: 'Le choix « essentiel » est oui ou non.' });
 export const RETURN_CADENCES = codesDe('cadenceRetour');
-export const FUNDING_SOURCES = codesDe('source');
+export const FUNDING_SOURCES = valeursDeGroupe('M_envelopes', 'fundingSource', 'seule');
 export const TASK_COST_MODES = codesDe('modeCoutTache');
 export const REQUEST_STATUS = listeSysteme('demandes.statut');
 

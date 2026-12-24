@@ -361,6 +361,7 @@ const CORE_COLUMNS = Object.freeze({
     status: 'text',
     abandonedAt: 'date',
     abandonReason: 'text',
+    shared: 'boolean',
   },
   envelopeOverruns: {
     ...OM_BASE,
@@ -378,6 +379,11 @@ const CORE_COLUMNS = Object.freeze({
     billingDate: 'date',
     billedAt: 'date',
     cancelledAt: 'date',
+    shared: 'boolean',
+    allowConcurrent: 'boolean',
+    requestedBy: 'text',
+    decidedBy: 'text',
+    decisionNote: 'text',
   },
   envelopeRequests: {
     ...OM_BASE,
@@ -391,6 +397,7 @@ const CORE_COLUMNS = Object.freeze({
     note: 'text',
     requestedAt: 'date',
     decidedAt: 'date',
+    shared: 'boolean',
   },
   envelopeReturns: {
     ...OM_BASE,
@@ -404,6 +411,7 @@ const CORE_COLUMNS = Object.freeze({
     createdEntryId: 'text',
     triggeredAt: 'date',
     cancelledAt: 'date',
+    shared: 'boolean',
   },
   calendarPreferences: {
     ...OM_BASE,
@@ -486,7 +494,7 @@ const CORE_BUSINESS_INDEXES = Object.freeze({
     { name: 'M_closing_decisions_link_period_point_uniq', columns: ['user_id', 'cycleLinkId', 'periodKey', 'pointId'], unique: true },
   ],
   envelopeOverruns: [
-    { name: 'M_envelope_overruns_pending_uniq', columns: ['user_id', 'envelopeId'], unique: true, where: `status = 'pending'` },
+    { name: 'M_envelope_overruns_pending_uniq', columns: ['user_id', 'envelopeId'], unique: true, where: `status = 'pending' AND "allowConcurrent" IS NOT TRUE` },
   ],
   envelopeRequests: [
     { name: 'M_envelope_requests_open_uniq', columns: ['user_id', 'envelopeId', 'requesterType', 'requesterId'], unique: true, where: `status IN ('pending', 'awaiting-life')` },

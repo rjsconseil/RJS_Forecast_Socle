@@ -298,21 +298,6 @@ FB_avis,collection,BASE TABLE,8,reaction,text,reaction
 FB_avis,collection,BASE TABLE,9,commentaire,text,commentaire
 FB_avis,collection,BASE TABLE,10,createdAt,timestamptz,createdAt
 FB_avis,collection,BASE TABLE,11,updatedAt,timestamptz,updatedAt
-FB_depassements,collection,BASE TABLE,1,id,text,id
-FB_depassements,collection,BASE TABLE,2,user_id,text,userId
-FB_depassements,collection,BASE TABLE,3,revision,bigint,revision
-FB_depassements,collection,BASE TABLE,4,ord,bigint,
-FB_depassements,collection,BASE TABLE,5,projetId,text,projetId
-FB_depassements,collection,BASE TABLE,6,sujetId,text,sujetId
-FB_depassements,collection,BASE TABLE,7,montantCents,bigint,montantCents
-FB_depassements,collection,BASE TABLE,8,motif,text,motif
-FB_depassements,collection,BASE TABLE,9,statut,text,statut
-FB_depassements,collection,BASE TABLE,10,demandeurId,text,demandeurId
-FB_depassements,collection,BASE TABLE,11,decideurId,text,decideurId
-FB_depassements,collection,BASE TABLE,12,decideLe,date,decideLe
-FB_depassements,collection,BASE TABLE,13,reponse,text,reponse
-FB_depassements,collection,BASE TABLE,14,createdAt,timestamptz,createdAt
-FB_depassements,collection,BASE TABLE,15,updatedAt,timestamptz,updatedAt
 FB_jalons,collection,BASE TABLE,1,id,text,id
 FB_jalons,collection,BASE TABLE,2,user_id,text,userId
 FB_jalons,collection,BASE TABLE,3,revision,bigint,revision
@@ -427,11 +412,9 @@ FB_projets,collection,BASE TABLE,8,statut,text,statut
 FB_projets,collection,BASE TABLE,9,debut,date,debut
 FB_projets,collection,BASE TABLE,10,fin,date,fin
 FB_projets,collection,BASE TABLE,11,responsableId,text,responsableId
-FB_projets,collection,BASE TABLE,12,enveloppeCycleCents,bigint,enveloppeCycleCents
-FB_projets,collection,BASE TABLE,13,enveloppePatrimoineCents,bigint,enveloppePatrimoineCents
-FB_projets,collection,BASE TABLE,14,enveloppeCagnotteCents,bigint,enveloppeCagnotteCents
-FB_projets,collection,BASE TABLE,15,createdAt,timestamptz,createdAt
-FB_projets,collection,BASE TABLE,16,updatedAt,timestamptz,updatedAt
+FB_projets,collection,BASE TABLE,12,envelopeId,text,envelopeId
+FB_projets,collection,BASE TABLE,13,createdAt,timestamptz,createdAt
+FB_projets,collection,BASE TABLE,14,updatedAt,timestamptz,updatedAt
 FB_sujets,collection,BASE TABLE,1,id,text,id
 FB_sujets,collection,BASE TABLE,2,user_id,text,userId
 FB_sujets,collection,BASE TABLE,3,revision,bigint,revision
@@ -781,6 +764,11 @@ M_envelope_overruns,collection,BASE TABLE,17,decidedAt,date,decidedAt
 M_envelope_overruns,collection,BASE TABLE,18,billingDate,date,billingDate
 M_envelope_overruns,collection,BASE TABLE,19,billedAt,date,billedAt
 M_envelope_overruns,collection,BASE TABLE,20,cancelledAt,date,cancelledAt
+M_envelope_overruns,collection,BASE TABLE,21,shared,boolean,shared
+M_envelope_overruns,collection,BASE TABLE,22,allowConcurrent,boolean,allowConcurrent
+M_envelope_overruns,collection,BASE TABLE,23,requestedBy,text,requestedBy
+M_envelope_overruns,collection,BASE TABLE,24,decidedBy,text,decidedBy
+M_envelope_overruns,collection,BASE TABLE,25,decisionNote,text,decisionNote
 M_envelope_requests,collection,BASE TABLE,1,id,text,id
 M_envelope_requests,collection,BASE TABLE,2,user_id,text,userId
 M_envelope_requests,collection,BASE TABLE,3,revision,bigint,revision
@@ -797,6 +785,7 @@ M_envelope_requests,collection,BASE TABLE,13,reason,text,reason
 M_envelope_requests,collection,BASE TABLE,14,note,text,note
 M_envelope_requests,collection,BASE TABLE,15,requestedAt,date,requestedAt
 M_envelope_requests,collection,BASE TABLE,16,decidedAt,date,decidedAt
+M_envelope_requests,collection,BASE TABLE,17,shared,boolean,shared
 M_envelope_returns,collection,BASE TABLE,1,id,text,id
 M_envelope_returns,collection,BASE TABLE,2,user_id,text,userId
 M_envelope_returns,collection,BASE TABLE,3,revision,bigint,revision
@@ -813,6 +802,7 @@ M_envelope_returns,collection,BASE TABLE,13,createdEntryType,text,createdEntryTy
 M_envelope_returns,collection,BASE TABLE,14,createdEntryId,text,createdEntryId
 M_envelope_returns,collection,BASE TABLE,15,triggeredAt,date,triggeredAt
 M_envelope_returns,collection,BASE TABLE,16,cancelledAt,date,cancelledAt
+M_envelope_returns,collection,BASE TABLE,17,shared,boolean,shared
 M_envelopes,collection,BASE TABLE,1,id,text,id
 M_envelopes,collection,BASE TABLE,2,user_id,text,userId
 M_envelopes,collection,BASE TABLE,3,revision,bigint,revision
@@ -828,6 +818,7 @@ M_envelopes,collection,BASE TABLE,12,allocationDate,date,allocationDate
 M_envelopes,collection,BASE TABLE,13,status,text,status
 M_envelopes,collection,BASE TABLE,14,abandonedAt,date,abandonedAt
 M_envelopes,collection,BASE TABLE,15,abandonReason,text,abandonReason
+M_envelopes,collection,BASE TABLE,16,shared,boolean,shared
 PT_capitalizations,collection,BASE TABLE,1,id,text,id
 PT_capitalizations,collection,BASE TABLE,2,user_id,text,userId
 PT_capitalizations,collection,BASE TABLE,3,revision,bigint,revision
@@ -974,6 +965,12 @@ FN_envelope_rules,detail,BASE TABLE,2,taskFundingRequired,boolean,
 FN_envelope_rules,detail,BASE TABLE,3,taskCostMode,text,
 FN_envelope_rules,detail,BASE TABLE,4,hourlyRateCents,bigint,
 FN_envelope_rules,detail,BASE TABLE,5,essential,boolean,
+FN_envelope_rules,detail,BASE TABLE,6,allowMultiplePendingOverruns,boolean,
+FN_envelope_rules,detail,BASE TABLE,7,overrunBillingMode,text,
+FN_envelope_rules,detail,BASE TABLE,8,overrunFundingSource,text,
+FN_envelope_rules,detail,BASE TABLE,9,allowZeroAllocation,boolean,
+FN_envelope_rules,detail,BASE TABLE,10,subItemReservationMode,text,
+FN_envelope_rules,detail,BASE TABLE,11,releaseOnInactive,boolean,
 M_envelope_abandonments,detail,BASE TABLE,1,parent_id,text,
 M_envelope_abandonments,detail,BASE TABLE,2,regime,boolean,
 M_envelope_abandonments,detail,BASE TABLE,3,allocationBeforeCents,bigint,
@@ -992,6 +989,9 @@ M_envelope_abandonments,detail,BASE TABLE,15,cancelledRequestCount,integer,
 M_envelope_abandonments,detail,BASE TABLE,16,refusedPendingOverrunCount,integer,
 M_envelope_abandonments,detail,BASE TABLE,17,cancelledReturnCount,integer,
 M_envelope_abandonments,detail,BASE TABLE,18,nuls,text[],
+M_envelope_sources,detail,BASE TABLE,1,parent_id,text,
+M_envelope_sources,detail,BASE TABLE,2,source,text,
+M_envelope_sources,detail,BASE TABLE,3,amountCents,bigint,
 PT_corrections,detail,BASE TABLE,1,parent_id,text,
 PT_corrections,detail,BASE TABLE,2,rang,bigint,
 PT_corrections,detail,BASE TABLE,3,champ,text,
@@ -1488,6 +1488,8 @@ FN_res_enveloppes,procedure_resultat,BASE TABLE,37,keepCents,bigint,
 FN_res_enveloppes,procedure_resultat,BASE TABLE,38,giveBackCents,bigint,
 FN_res_enveloppes,procedure_resultat,BASE TABLE,39,allSubItemsDone,boolean,
 FN_res_enveloppes,procedure_resultat,BASE TABLE,40,returnsCount,integer,
+FN_res_enveloppes,procedure_resultat,BASE TABLE,41,pendingOverrunCents,bigint,
+FN_res_enveloppes,procedure_resultat,BASE TABLE,42,released,boolean,
 FN_res_reglements,procedure_resultat,BASE TABLE,1,user_id,text,
 FN_res_reglements,procedure_resultat,BASE TABLE,2,id,text,
 FN_res_reglements,procedure_resultat,BASE TABLE,3,envelopeId,text,
@@ -1505,6 +1507,17 @@ FN_res_reglements,procedure_resultat,BASE TABLE,14,envelopePaidCents,bigint,
 FN_res_reglements,procedure_resultat,BASE TABLE,15,envelopePaidOthersCents,bigint,
 FN_res_reglements,procedure_resultat,BASE TABLE,16,ceilingCents,bigint,
 FN_res_reglements,procedure_resultat,BASE TABLE,17,overCeilingCents,bigint,
+FN_res_sources,procedure_resultat,BASE TABLE,1,user_id,text,
+FN_res_sources,procedure_resultat,BASE TABLE,2,id,text,
+FN_res_sources,procedure_resultat,BASE TABLE,3,envelopeId,text,
+FN_res_sources,procedure_resultat,BASE TABLE,4,source,text,
+FN_res_sources,procedure_resultat,BASE TABLE,5,allocatedCents,bigint,
+FN_res_sources,procedure_resultat,BASE TABLE,6,approvedOverrunCents,bigint,
+FN_res_sources,procedure_resultat,BASE TABLE,7,paidCents,bigint,
+FN_res_sources,procedure_resultat,BASE TABLE,8,engagedCents,bigint,
+FN_res_sources,procedure_resultat,BASE TABLE,9,fundedInflowCents,bigint,
+FN_res_sources,procedure_resultat,BASE TABLE,10,remainingCents,bigint,
+FN_res_sources,procedure_resultat,BASE TABLE,11,poolBalanceCents,bigint,
 FN_res_ventilations,procedure_resultat,BASE TABLE,1,user_id,text,
 FN_res_ventilations,procedure_resultat,BASE TABLE,2,id,text,
 FN_res_ventilations,procedure_resultat,BASE TABLE,3,envelopeId,text,
@@ -1539,6 +1552,7 @@ FN_res_ventilations,procedure_resultat,BASE TABLE,31,notPlannedCents,bigint,
 FN_res_ventilations,procedure_resultat,BASE TABLE,32,budgetGaugeCents,bigint,
 FN_res_ventilations,procedure_resultat,BASE TABLE,33,effectiveSpentCents,bigint,
 FN_res_ventilations,procedure_resultat,BASE TABLE,34,computedGaugeCents,bigint,
+FN_res_ventilations,procedure_resultat,BASE TABLE,35,reservedCents,bigint,
 MB_res_impact,procedure_resultat,BASE TABLE,1,user_id,text,
 MB_res_impact,procedure_resultat,BASE TABLE,2,id,text,
 MB_res_impact,procedure_resultat,BASE TABLE,3,periodKey,text,
@@ -1693,6 +1707,7 @@ M_EXT_0_evenements,vue,VIEW,9,montant,bigint,
 M_EXT_0_liens_enveloppes,vue,VIEW,1,user_id,text,
 M_EXT_0_liens_enveloppes,vue,VIEW,2,enveloppe_id,text,
 M_EXT_0_liens_enveloppes,vue,VIEW,3,conteneur_id,text,
+M_EXT_0_liens_enveloppes,vue,VIEW,4,partage,boolean,
 M_EXT_0_mouvements,vue,VIEW,1,user_id,text,
 M_EXT_0_mouvements,vue,VIEW,2,id,text,
 M_EXT_0_mouvements,vue,VIEW,3,conteneur_id,text,
@@ -1715,6 +1730,8 @@ M_EXT_0_mouvements,vue,VIEW,19,occurrence_date,date,
 M_EXT_0_mouvements,vue,VIEW,20,gain_independant,boolean,
 M_EXT_0_mouvements,vue,VIEW,21,origin_table,text,
 M_EXT_0_mouvements,vue,VIEW,22,partage,boolean,
+M_EXT_0_mouvements,vue,VIEW,23,cible_id,text,
+M_EXT_0_mouvements,vue,VIEW,24,sorte_flux,text,
 M_EXT_0_points,vue,VIEW,1,user_id,text,
 M_EXT_0_points,vue,VIEW,2,lien_id,text,
 M_EXT_0_points,vue,VIEW,3,periode_cle,text,

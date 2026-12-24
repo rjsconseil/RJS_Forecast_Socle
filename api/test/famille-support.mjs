@@ -7,9 +7,9 @@ import { createChubClient } from '../src/moteur/m_services/m_chub_client.mjs';
 import { CHUB_CATALOGUE } from '../src/produit/chub-catalogue.mjs';
 import { key, makeSocle, makeUser } from './helpers.mjs';
 
-/** Un site en mode local, son client CHUB, et l'écoute du flux d'un compte. */
-export async function servirSite(t) {
-  const { socle, pgUrl } = await makeSocle();
+/** Un site en mode local, son client CHUB, et l'écoute du flux d'un compte ; `sur` : un socle déjà ouvert, sinon une base neuve. */
+export async function servirSite(t, sur = null) {
+  const { socle, pgUrl } = sur ?? await makeSocle();
   const handler = createHttpHandler(socle, { authMode: 'local' });
   const server = createServer(handler);
   await handler.ready;

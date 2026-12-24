@@ -9,46 +9,37 @@ CALL "M_PROC_synchroniser_filtre_etat"('FUNC_FB_lot_clos', 'statut', 'FB_lots', 
 CALL "M_PROC_synchroniser_filtre_etat"('FUNC_FB_sujet_ouvert', 'statut', 'FB_sujets', 'statut', 'ouvert');
 CALL "M_PROC_synchroniser_filtre_etat"('FUNC_FB_option_en_lice', 'statut', 'FB_options', 'statut', 'en_lice');
 CALL "M_PROC_synchroniser_filtre_etat"('FUNC_FB_option_retenue', 'statut', 'FB_options', 'statut', 'retenue');
-CALL "M_PROC_synchroniser_filtre_etat"('FUNC_FB_depassement_accorde', 'statut', 'FB_depassements', 'statut', 'accorde');
-CALL "M_PROC_synchroniser_filtre_etat"('FUNC_FB_depassement_en_attente', 'statut', 'FB_depassements', 'statut', 'en_attente');
 CALL "M_PROC_synchroniser_filtre_etat"('FUNC_FB_jalon_fait', 'statut', 'FB_jalons', 'statut', 'fait');
 CALL "M_PROC_synchroniser_filtre_etat"('FUNC_FB_jalon_tache', 'type', 'FB_jalons', 'type', 'tache');
 
--- Lots d'un projet : le montant prévu, le réglé, l'engagé et ce qu'il reste. Un lot réserve son montant, ou ce qui y est
--- déjà réglé et engagé quand cela le dépasse : l'excédent se prend sur le montant à répartir. Un lot terminé, ou celui d'un projet terminé
--- ou abandonné, ne réserve plus que ce qui a été réglé : le reste retourne au montant à répartir.
+-- Lots d'un projet : le montant prévu, le réglé, l'engagé et ce qu'il reste. Ce qu'un lot réserve, ce qui y est payé et ce qui y
+-- est engagé viennent du middleware Financement, qui voit chaque lot comme un sous-élément de l'enveloppe du projet : il réserve
+-- son montant, ou ce qui y est déjà réglé et engagé quand cela le dépasse. Un lot terminé, ou celui d'un projet terminé ou
+-- abandonné, ne réserve plus que ce qui a été réglé : le reste retourne au montant à répartir.
 CALL "M_PROC_declarer_traitement"('FUNC_FB_lots', 'profil text, jour date',
   $r$TABLE (id text, "projetId" text, nom text, categorie text, ordre integer, clos boolean, "montantCents" bigint,
                "reserveCents" bigint, "regleCents" bigint, "engageCents" bigint, "nonRegleCents" bigint, "libreCents" bigint, "depassementCents" bigint)$r$,
   $q$
-  WITH flux AS (
-    SELECT f."lotId" AS lot, (@somme_filtre(partage.depensesReglees ; f.etat = 'regle' | montant => f."montantCents"))::bigint AS regle,
-           (@somme_filtre(partage.depensesEngagees ; f.etat <> 'regle' | montant => f."montantCents"))::bigint AS engage
-    FROM "FUNC_MB_partage_flux"(profil, jour) f
-    WHERE f."lotId" IS NOT NULL AND "FUNC_MQ_nature_depense"(f.nature)
-    GROUP BY f."lotId"
-  )
-  SELECT l.id, l."projetId", l.nom, l.categorie, l.ordre, x.clos, l."montantCents",
-         CASE WHEN x.clos THEN x.regle ELSE (@formule(famille.reserveDuLot | budget => l."montantCents", regle => x.regle, engage => x.engage))::bigint END,
-         x.regle, x.engage,
-         CASE WHEN x.clos THEN 0 ELSE (@formule(famille.nonRegle | budget => l."montantCents", regle => x.regle))::bigint END,
-         CASE WHEN x.clos THEN 0 ELSE (@formule(famille.libreDuLot | budget => l."montantCents", regle => x.regle, engage => x.engage))::bigint END,
-         (@formule(budget.depassementPaye | plafond => l."montantCents", paye => x.regle + x.engage))::bigint
+  SELECT l.id, l."projetId", l.nom, l.categorie, l.ordre, x.clos, l."montantCents", v."reservedCents", v."paidCents", v."engagedCents" - v."paidCents",
+         CASE WHEN x.clos THEN 0 ELSE (@formule(famille.nonRegle | budget => l."montantCents", regle => v."paidCents"))::bigint END,
+         CASE WHEN x.clos THEN 0 ELSE (@formule(famille.libreDuLot | budget => l."montantCents", regle => v."paidCents", engage => v."engagedCents" - v."paidCents"))::bigint END,
+         (@formule(budget.depassementPaye | plafond => l."montantCents", paye => v."engagedCents"))::bigint
   FROM "FB_lots" l
   JOIN "FB_projets" p ON (p.user_id, p.id) = (profil, l."projetId")
-  LEFT JOIN flux f ON f.lot = l.id
-  CROSS JOIN LATERAL (SELECT "FUNC_FB_lot_clos"(l.statut) OR "FUNC_FB_projet_libere"(p.statut) AS clos, coalesce(f.regle, 0) AS regle, coalesce(f.engage, 0) AS engage) x
+  JOIN "FUNC_FN_soldes_sous_elements"(profil, jour, true) v ON (v."envelopeId", v."requesterType", v."requesterId") = (p."envelopeId", 'ligne', l.id)
+  CROSS JOIN LATERAL (SELECT "FUNC_FB_lot_clos"(l.statut) OR "FUNC_FB_projet_libere"(p.statut) AS clos) x
   WHERE l.user_id = profil
   $q$, '20-famille.sql');
 
 CALL "M_PROC_declarer_procedure"('FB', 'lots', 10, '20-famille.sql', p_lecture => 'familleLots', p_enregistrer => false);
 
 -- Projets du foyer et leurs trois soldes : l'enveloppe non réglée, le disponible à répartir et, par lot, ce qui reste.
--- L'enveloppe réunit le budget des cycles, le patrimoine, les cagnottes et les dépassements accordés. Une estimation, une
--- réservation et un règlement ne s'ajoutent jamais : un lot réserve son montant, le règlement le consomme. Un projet terminé
--- ou abandonné garde ses dépenses réglées et rend le reste. La part consommée rapporte le réglé et l'engagé à l'enveloppe.
--- `resteReserveCents` : ce que les lots réservent encore, sans dépense en face. `…SiAccordCents` : l'enveloppe et le disponible
--- si toutes les demandes de dépassement en attente étaient accordées. Les jours passés se comptent du début à la fin du projet.
+-- Les chiffres d'argent viennent du middleware Financement (`FUNC_FN_enveloppes`, `FUNC_FN_sources`) : l'enveloppe réunit le
+-- budget des cycles, le patrimoine, les cagnottes et les dépassements accordés. Une estimation, une réservation et un règlement
+-- ne s'ajoutent jamais : un lot réserve son montant, le règlement le consomme. Un projet terminé ou abandonné garde ses dépenses
+-- réglées et rend le reste. La part consommée rapporte le réglé et l'engagé à l'enveloppe. `resteReserveCents` : ce que les lots
+-- réservent encore, sans dépense en face. `…SiAccordCents` : l'enveloppe et le disponible si toutes les demandes de dépassement
+-- en attente étaient accordées. Les jours passés se comptent du début à la fin du projet.
 CALL "M_PROC_declarer_traitement"('FUNC_FB_projets', 'profil text, jour date',
   $r$TABLE (id text, "enveloppeCents" bigint, "accordeCents" bigint, "demandeCents" bigint, "repartiCents" bigint, "horsLotCents" bigint,
                "regleCents" bigint, "engageCents" bigint, "nonRegleCents" bigint, "disponibleCents" bigint, "depassementCents" bigint,
@@ -58,82 +49,59 @@ CALL "M_PROC_declarer_traitement"('FUNC_FB_projets', 'profil text, jour date',
                "partConsommee" double precision, niveau text, "resteReserveCents" bigint, "enveloppeSiAccordCents" bigint, "disponibleSiAccordCents" bigint,
                "joursTotal" integer, "joursEcoules" integer, "resteCagnotteCents" bigint)$r$,
   $q$
-  WITH flux AS (
-    SELECT f."projetId" AS projet, f."lotId" AS lot, f.nature, f.etat, f.source, f."montantCents" AS montant, f."datePrevue" AS du
-    FROM "FUNC_MB_partage_flux"(profil, jour) f
-    WHERE f."projetId" IS NOT NULL
-  ),
-  depenses AS (
-    SELECT f.projet,
-           (@somme_filtre(partage.depensesReglees ; f.etat = 'regle' | montant => f.montant))::bigint AS regle,
-           (@somme_filtre(partage.depensesEngagees ; f.etat <> 'regle' | montant => f.montant))::bigint AS engage,
-           coalesce(sum(f.montant) FILTER (WHERE f.lot IS NULL), 0)::bigint AS hors_lot,
-           (@somme_filtre(famille.regleParSource ; f.etat = 'regle' AND "FUNC_MQ_paiement_cycle"(f.source) | montant => f.montant))::bigint AS cycle,
-           (@somme_filtre(famille.regleParSource ; f.etat = 'regle' AND "FUNC_MQ_paiement_patrimoine"(f.source) | montant => f.montant))::bigint AS patrimoine,
-           (@somme_filtre(famille.regleParSource ; f.etat = 'regle' AND "FUNC_MQ_paiement_cagnotte"(f.source) | montant => f.montant))::bigint AS cagnotte
-    FROM flux f WHERE "FUNC_MQ_nature_depense"(f.nature) GROUP BY f.projet
-  ),
-  cagnottes AS (
-    SELECT f.projet, coalesce(sum(f.montant) FILTER (WHERE f.etat = 'regle'), 0)::bigint AS verse
-    FROM flux f WHERE "FUNC_MQ_nature_versement"(f.nature) GROUP BY f.projet
+  WITH sources AS (
+    SELECT s."envelopeId" AS enveloppe,
+           coalesce(sum(s."paidCents") FILTER (WHERE "FUNC_MQ_paiement_cycle"(s.source)), 0)::bigint AS cycle,
+           coalesce(sum(s."paidCents") FILTER (WHERE "FUNC_MQ_paiement_patrimoine"(s.source)), 0)::bigint AS patrimoine,
+           coalesce(sum(s."paidCents") FILTER (WHERE "FUNC_MQ_paiement_cagnotte"(s.source)), 0)::bigint AS cagnotte,
+           coalesce(sum(s."remainingCents") FILTER (WHERE "FUNC_MQ_paiement_cycle"(s.source)), 0)::bigint AS reste_cycle,
+           coalesce(sum(s."remainingCents") FILTER (WHERE "FUNC_MQ_paiement_patrimoine"(s.source)), 0)::bigint AS reste_patrimoine,
+           coalesce(sum(s."remainingCents") FILTER (WHERE "FUNC_MQ_paiement_cagnotte"(s.source)), 0)::bigint AS reste_cagnotte,
+           coalesce(sum(s."fundedInflowCents") FILTER (WHERE "FUNC_MQ_paiement_cagnotte"(s.source)), 0)::bigint AS verse,
+           coalesce(sum(s."poolBalanceCents") FILTER (WHERE "FUNC_MQ_paiement_cagnotte"(s.source)), 0)::bigint AS solde
+    FROM "FUNC_FN_sources"(profil, jour, true) s GROUP BY s."envelopeId"
   ),
   prochaines AS (
-    SELECT DISTINCT ON (f.projet) f.projet, f.du, f.montant
-    FROM flux f WHERE "FUNC_MQ_nature_depense"(f.nature) AND f.etat <> 'regle' ORDER BY f.projet, f.du, f.montant DESC
-  ),
-  lots AS (SELECT l."projetId" AS projet, sum(l."reserveCents")::bigint AS reserve FROM "FUNC_FB_lots"(profil, jour) l GROUP BY l."projetId"),
-  accords AS (
-    SELECT d."projetId" AS projet, coalesce(sum(d."montantCents") FILTER (WHERE "FUNC_FB_depassement_accorde"(d.statut)), 0)::bigint AS accorde,
-           coalesce(sum(d."montantCents") FILTER (WHERE "FUNC_FB_depassement_en_attente"(d.statut)), 0)::bigint AS demande
-    FROM "FB_depassements" d WHERE d.user_id = profil GROUP BY d."projetId"
+    SELECT DISTINCT ON (f."projetId") f."projetId" AS projet, f."datePrevue" AS du, f."montantCents" AS montant
+    FROM "FUNC_MB_partage_flux"(profil, jour) f
+    WHERE f."projetId" IS NOT NULL AND "FUNC_MQ_nature_depense"(f.nature) AND f.etat <> 'regle'
+    ORDER BY f."projetId", f."datePrevue", f."montantCents" DESC
   ),
   etapes AS (
     SELECT j."projetId" AS projet, count(j.id)::integer AS total, (count(j.id) FILTER (WHERE "FUNC_FB_jalon_fait"(j.statut)))::integer AS faites
     FROM "FB_jalons" j WHERE j.user_id = profil GROUP BY j."projetId"
   ),
   chiffres AS (
-    SELECT p.id, p.debut, p.fin, "FUNC_FB_projet_libere"(p.statut) AS libere, coalesce(a.accorde, 0) AS accorde, coalesce(a.demande, 0) AS demande,
-           p."enveloppeCycleCents" AS env_cycle, p."enveloppePatrimoineCents" AS env_patrimoine, p."enveloppeCagnotteCents" AS env_cagnotte,
-           coalesce(l.reserve, 0) AS reserve, coalesce(d.hors_lot, 0) AS hors_lot, coalesce(d.regle, 0) AS regle, coalesce(d.engage, 0) AS engage,
-           coalesce(d.cycle, 0) AS cycle, coalesce(d.patrimoine, 0) AS patrimoine, coalesce(d.cagnotte, 0) AS cagnotte,
-           coalesce(g.verse, 0) AS verse, coalesce(e.total, 0) AS etapes, coalesce(e.faites, 0) AS faites, n.du, n.montant
+    SELECT p.id, p.ord, p.debut, p.fin, e.released AS libere, e."ceilingCents" AS enveloppe, e."approvedOverrunCents" AS accorde, e."pendingOverrunCents" AS demande,
+           e."sharesCents" AS reserve, e."unsharedChargesCents" AS hors_lot, e."paidCents" AS regle, e."toPayCents" AS engage, e."engagedCents" AS total,
+           e."availableCents" AS disponible, coalesce(t.total, 0) AS etapes, coalesce(t.faites, 0) AS faites, n.du, n.montant,
+           s.cycle, s.patrimoine, s.cagnotte, s.reste_cycle, s.reste_patrimoine, s.reste_cagnotte, s.verse, s.solde
     FROM "FB_projets" p
-    LEFT JOIN depenses d ON d.projet = p.id
-    LEFT JOIN cagnottes g ON g.projet = p.id
+    JOIN "FUNC_FN_enveloppes"(profil, jour, true) e ON e.id = p."envelopeId"
+    JOIN sources s ON s.enveloppe = p."envelopeId"
     LEFT JOIN prochaines n ON n.projet = p.id
-    LEFT JOIN lots l ON l.projet = p.id
-    LEFT JOIN accords a ON a.projet = p.id
-    LEFT JOIN etapes e ON e.projet = p.id
+    LEFT JOIN etapes t ON t.projet = p.id
     WHERE p.user_id = profil
-  ),
-  soldes AS (
-    SELECT c.id, CASE WHEN c.libere THEN c.regle ELSE (@formule(famille.enveloppeDuProjet | cycle => c.env_cycle, patrimoine => c.env_patrimoine, cagnotte => c.env_cagnotte, accorde => c.accorde))::bigint END AS enveloppe
-    FROM chiffres c
   )
-  SELECT c.id, s.enveloppe, c.accorde, c.demande, c.reserve, c.hors_lot, c.regle, c.engage,
-         (@formule(famille.nonRegle | budget => s.enveloppe, regle => c.regle))::bigint,
-         CASE WHEN c.libere THEN 0 ELSE (@formule(famille.disponible | enveloppe => s.enveloppe, reserve => c.reserve, horsLot => c.hors_lot))::bigint END,
-         d.montant,
-         c.cycle, c.patrimoine, c.cagnotte, CASE WHEN c.libere THEN 0 
-              ELSE (@formule(famille.resteDeLaSource | prevu => c.env_cycle + c.accorde, regle => c.cycle))::bigint END,
-         CASE WHEN c.libere THEN 0 ELSE (@formule(famille.resteDeLaSource | prevu => c.env_patrimoine, regle => c.patrimoine))::bigint END, c.verse, c.verse - c.cagnotte,
+  SELECT c.id, c.enveloppe, c.accorde, c.demande, c.reserve, c.hors_lot, c.regle, c.engage,
+         (@formule(famille.nonRegle | budget => c.enveloppe, regle => c.regle))::bigint, c.disponible, d.montant,
+         c.cycle, c.patrimoine, c.cagnotte, c.reste_cycle, c.reste_patrimoine, c.verse, c.solde,
          c.etapes, c.faites, (@formule(famille.avancement | faites => c.faites, etapes => c.etapes))::integer,
          (SELECT count(u.id)::integer FROM "FB_sujets" u WHERE (u.user_id, u."projetId") = (profil, c.id) AND "FUNC_FB_sujet_ouvert"(u.statut)),
          (SELECT count(t.id)::integer FROM "FB_participants" t WHERE (t.user_id, t."projetId") = (profil, c.id) AND t.actif IS TRUE),
          c.du, c.montant, c.debut - jour,
-         (@formule(budget.consommationPlafond | engage => c.regle + c.engage, plafond => s.enveloppe))::double precision,
-         CASE WHEN d.montant > 0 THEN 'over' ELSE "M_FUNC_jauge_niveau"(s.enveloppe, c.regle + c.engage) END,
+         (@formule(budget.consommationPlafond | engage => c.total, plafond => c.enveloppe))::double precision,
+         CASE WHEN d.montant > 0 THEN 'over' ELSE "M_FUNC_jauge_niveau"(c.enveloppe, c.total) END,
          CASE WHEN c.libere THEN 0 ELSE (@formule(famille.resteReserve | reserve => c.reserve, horsLot => c.hors_lot, regle => c.regle, engage => c.engage))::bigint END,
-         (@formule(famille.siAccord | montant => s.enveloppe, demande => a.demande))::bigint,
-         CASE WHEN c.libere THEN 0 ELSE (@formule(famille.siAccord | montant => s.enveloppe - c.reserve - c.hors_lot, demande => a.demande))::bigint END,
-         c.fin - c.debut + 1, CASE WHEN c.fin >= c.debut THEN greatest(0, least(c.fin, jour) - c.debut + 1) END,
-         CASE WHEN c.libere THEN 0 ELSE (@formule(famille.resteDeLaSource | prevu => c.env_cagnotte, regle => c.cagnotte))::bigint END
+         (@formule(famille.siAccord | montant => c.enveloppe, demande => a.demande))::bigint,
+         CASE WHEN c.libere THEN 0 ELSE (@formule(famille.siAccord | montant => c.disponible, demande => a.demande))::bigint END,
+         c.fin - c.debut + 1, CASE WHEN c.fin >= c.debut THEN greatest(0, least(c.fin, jour) - c.debut + 1) END, c.reste_cagnotte
   FROM chiffres c
-  JOIN soldes s ON s.id = c.id
   CROSS JOIN LATERAL (SELECT CASE WHEN c.libere THEN 0 ELSE c.demande END AS demande) a
   CROSS JOIN LATERAL (
-    SELECT CASE WHEN c.libere THEN 0 ELSE (@formule(budget.depassementPaye | plafond => s.enveloppe, paye => greatest(c.reserve + c.hors_lot, c.regle + c.engage)))::bigint END AS montant
+    SELECT CASE WHEN c.libere THEN 0 ELSE (@formule(budget.depassementPaye | plafond => c.enveloppe, paye => greatest(c.reserve + c.hors_lot, c.total)))::bigint END AS montant
   ) d
+  ORDER BY c.ord
   $q$, '20-famille.sql');
 
 CALL "M_PROC_declarer_procedure"('FB', 'projets', 20, '20-famille.sql', p_lecture => 'familleProjets', p_enregistrer => false);
@@ -315,7 +283,12 @@ CALL "M_PROC_declarer_traitement"('FUNC_FB_patrimoine', 'profil text, jour date'
   $r$TABLE (id text, courant boolean, "stockCents" bigint, "variationCents" bigint, "epargneCents" bigint, "projetsCents" bigint,
                "reserveCents" bigint, "affecteCents" bigint, "libreCents" bigint)$r$,
   $q$
-  WITH reserve AS (SELECT coalesce(sum(p."restePatrimoineCents"), 0)::bigint AS montant FROM "FUNC_FB_projets"(profil, jour) p)
+  WITH reserve AS (
+    SELECT coalesce(sum(s."remainingCents"), 0)::bigint AS montant
+    FROM "FUNC_FN_sources"(profil, jour, true) s
+    JOIN "FB_projets" p ON (p.user_id, p."envelopeId") = (profil, s."envelopeId")
+    WHERE "FUNC_MQ_paiement_patrimoine"(s.source)
+  )
   SELECT e.id, e.courant, e."stockCents", e."variationCents", e."epargneCents", e."projetsCents", x.reserve, e."affecteCents",
          (@formule(famille.epargneLibre | nonPlacee => e."libreCents", reserve => x.reserve))::bigint
   FROM "FUNC_PT_partage_epargne"(profil, jour) e
@@ -621,8 +594,8 @@ LANGUAGE sql STABLE AS $$
   SELECT 'projet:' || p.id, 'projet', 'rouge', 2, NULL, p."depassementCents", b.titre, 'projet', p.id, p.id
   FROM "FUNC_FB_projets"(profil, jour) p JOIN "FB_projets" b ON (b.user_id, b.id) = (profil, p.id) WHERE p."depassementCents" > 0
   UNION ALL
-  SELECT 'depassement:' || d.id, 'depassement', 'orange', 3, NULL, d."montantCents", b.titre, 'projet', b.id, b.id
-  FROM "FB_depassements" d JOIN "FB_projets" b ON (b.user_id, b.id) = (profil, d."projetId") WHERE d.user_id = profil AND "FUNC_FB_depassement_en_attente"(d.statut)
+  SELECT 'depassement:' || d.id, 'depassement', 'orange', 3, NULL, d."amountCents", b.titre, 'projet', b.id, b.id
+  FROM "M_envelope_overruns" d JOIN "FB_projets" b ON (b.user_id, b."envelopeId") = (profil, d."envelopeId") WHERE d.user_id = profil AND "FUNC_FN_depassement_en_attente"(d.status)
   UNION ALL
   SELECT 'cloture:' || y.cle, 'cloture', 'jaune', 4, y.fin, y."soldeRealiseCents", y.cle, 'cycle', y.cle, NULL
   FROM "FUNC_MB_partage_cycles"(profil, jour) y WHERE y.perimetre = 'tout' AND y.phase = 'passe' AND NOT y.clos $$;
@@ -942,9 +915,10 @@ LANGUAGE sql STABLE AS $$
     FROM acces a
     JOIN taches t ON t.projet = a.projet AND (a.parent OR t.personne = a.membre)
     UNION ALL
-    SELECT a.projet, a.membre, 3, 'arbitrer', d.id, d.motif, NULL, 0, d."montantCents"
+    SELECT a.projet, a.membre, 3, 'arbitrer', d.id, d.note, NULL, 0, d."amountCents"
     FROM acces a
-    JOIN "FB_depassements" d ON (d.user_id, d."projetId") = (profil, a.projet) AND "FUNC_FB_depassement_en_attente"(d.statut)
+    JOIN "FB_projets" p ON (p.user_id, p.id) = (profil, a.projet)
+    JOIN "M_envelope_overruns" d ON (d.user_id, d."envelopeId") = (profil, p."envelopeId") AND "FUNC_FN_depassement_en_attente"(d.status)
     WHERE a.parent
     UNION ALL
     SELECT a.projet, a.membre, 4, 'decider', s.id, b.titre, b."dateLimite", 0, NULL

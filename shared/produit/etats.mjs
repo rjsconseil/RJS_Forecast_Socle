@@ -140,8 +140,9 @@ const CATALOGUE_ETATS_PRODUIT = Object.freeze([
       { table: 'M_envelopes', champ: 'fundingSource' },
     ]),
     valeurs: Object.freeze([
-      etat('cycle', 'Cycle'),
-      etat('patrimoine', 'Patrimoine'),
+      etat('cycle', 'Cycle', { groupes: ['seule'] }),
+      etat('patrimoine', 'Patrimoine', { groupes: ['seule'] }),
+      etat('multi', 'Plusieurs sources', { groupes: ['multiple'] }),
     ]),
   }),
   Object.freeze({
@@ -172,7 +173,8 @@ const CATALOGUE_ETATS_PRODUIT = Object.freeze([
     tables: Object.freeze([{ table: 'M_envelopes', champ: 'status' }]),
     valeurs: Object.freeze([
       etat('active', 'Active', { groupes: ['active'], initial: true }),
-      etat('abandoned', 'Abandonnée', { groupes: ['inactive'] }),
+      etat('abandoned', 'Abandonnée', { groupes: ['inactive', 'arretee'] }),
+      etat('released', 'Libérée', { groupes: ['inactive', 'arretee', 'liberee'] }),
       etat('closed', 'Clôturée', { groupes: ['inactive', 'terminee'], terminal: true }),
     ]),
   }),
@@ -207,6 +209,7 @@ const CATALOGUE_ETATS_PRODUIT = Object.freeze([
     valeurs: Object.freeze([
       etat('ventilation', 'Part de budget d’un sous-élément'),
       etat('reglement', 'Règlement d’une dépense'),
+      etat('enveloppe', 'Demande d’ajustement d’enveloppe'),
     ]),
   }),
   Object.freeze({
@@ -309,6 +312,9 @@ const CATALOGUE_TRANSITIONS_PRODUIT = Object.freeze([
   Object.freeze({ table: 'M_envelopes', champ: 'status', depuis: 'active', vers: 'abandoned', condition: 'abandon de l’enveloppe' }),
   Object.freeze({ table: 'M_envelopes', champ: 'status', depuis: 'active', vers: 'closed', condition: 'clôture définitive sans dépassement accordé non facturé' }),
   Object.freeze({ table: 'M_envelopes', champ: 'status', depuis: 'abandoned', vers: 'active', condition: 'reprise d’une enveloppe abandonnée' }),
+  Object.freeze({ table: 'M_envelopes', champ: 'status', depuis: 'active', vers: 'released', condition: 'libération de ce qui n’est pas dépensé' }),
+  Object.freeze({ table: 'M_envelopes', champ: 'status', depuis: 'released', vers: 'active', condition: 'reprise d’une enveloppe libérée' }),
+  Object.freeze({ table: 'M_envelopes', champ: 'status', depuis: 'released', vers: 'closed', condition: 'clôture définitive d’une enveloppe libérée' }),
   Object.freeze({ table: 'M_envelopes', champ: 'status', depuis: 'abandoned', vers: 'closed', condition: 'clôture définitive d’une enveloppe abandonnée' }),
 
   // Dépassements Financement (M_envelope_overruns.status — `refused`, `billed`, `cancelled` sont terminaux)

@@ -276,7 +276,10 @@ export async function apiWriteContracts(crochets = {}) {
     const fnResumeBody = { expectedRevision: fnAbandoned.body.envelope.revision };
     const fnResumed = record('POST /api/financement/envelopes/:id/resume', fnResumeBody, await call(base, 'POST', `/api/financement/envelopes/${fnEnvId}/resume`, fnResumeBody, cookie));
 
-    const fnCloseBody = { expectedRevision: fnResumed.body.envelope.revision };
+    const fnReleaseBody = { expectedRevision: fnResumed.body.envelope.revision };
+    const fnReleased = record('POST /api/financement/envelopes/:id/release', fnReleaseBody, await call(base, 'POST', `/api/financement/envelopes/${fnEnvId}/release`, fnReleaseBody, cookie));
+
+    const fnCloseBody = { expectedRevision: fnReleased.body.envelope.revision };
     record('POST /api/financement/envelopes/:id/close', fnCloseBody, await call(base, 'POST', `/api/financement/envelopes/${fnEnvId}/close`, fnCloseBody, cookie));
 
     await crochets.suite?.({ socle, base, cookie, userId, memberId, projectId, taskId, fnEnvId, aaApp, call });

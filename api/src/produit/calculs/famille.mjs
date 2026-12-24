@@ -12,25 +12,20 @@ const somme = (cle, label, champs, description, quoi) => declarerAgregat({
 });
 const formule = (cle, label, champs, description, entrees, texte, plus = {}) => declarerCalcul({ key: `famille.${cle}`, famille: F, label, champs, description, entrees, formule: texte, ...plus });
 
+/** Les formules que le middleware Financement applique désormais pour toutes les applications : un réglage déjà fait les suit. */
+export const FORMULES_REPRISES_PAR_FINANCEMENT = Object.freeze({ reserveDuLot: 'reserveDuSousElement', disponible: 'disponible', resteDeLaSource: 'resteDeLaSource' });
+
 // ---------- les projets et leurs lots ----------
 
-formule('enveloppeDuProjet', 'Enveloppe du projet', ['enveloppeCents'], 'Budget des cycles, patrimoine, cagnotte et dépassements accordés.',
-  { cycle: e('Budget des cycles', 2000), patrimoine: e('Patrimoine', 4000), cagnotte: e('Cagnotte', 0), accorde: e('Dépassements accordés', 0) }, 'cycle + patrimoine + cagnotte + accorde');
 formule('nonRegle', 'Non réglé', ['nonRegleCents'], 'Budget du projet ou du lot, moins ce qui est déjà réglé.',
   { budget: e('Enveloppe ou budget du lot', 6000), regle: e('Réglé', 1450) }, 'budget - regle');
-formule('reserveDuLot', 'Réservé par le lot', ['reserveCents'], 'Le budget du lot, ou ce qui y est réglé et engagé quand cela le dépasse.',
-  { budget: e('Budget du lot', 1450), regle: e('Réglé', 1450), engage: e('Engagé', 0) }, 'max(budget, regle + engage)');
 formule('libreDuLot', 'Reste libre dans le lot', ['libreCents'], 'Budget du lot moins ce qui y est réglé et engagé.',
   { budget: e('Budget du lot', 1450), regle: e('Réglé', 400), engage: e('Engagé', 600) }, 'budget - regle - engage');
-formule('disponible', 'Disponible à répartir', ['disponibleCents'], 'Enveloppe moins ce que les lots réservent et les dépenses hors lot.',
-  { enveloppe: e('Enveloppe', 6000), reserve: e('Réservé par les lots', 4650), horsLot: e('Dépenses hors lot', 0) }, 'enveloppe - reserve - horsLot');
 formule('resteReserve', 'Réservé, pas encore engagé', ['resteReserveCents'], 'Ce que les lots réservent et les dépenses hors lot, moins ce qui est déjà réglé et engagé.',
   { reserve: e('Réservé par les lots', 4650), horsLot: e('Dépenses hors lot', 0), regle: e('Réglé', 1450), engage: e('Engagé', 300) }, 'max(0, reserve + horsLot - regle - engage)');
 formule('siAccord', 'Si la demande est accordée', ['enveloppeSiAccordCents', 'disponibleSiAccordCents'], 'Enveloppe ou disponible, plus les dépassements demandés et pas encore décidés.',
   { montant: e('Enveloppe ou disponible', 6000), demande: e('Dépassements demandés', 470) }, 'montant + demande');
 somme('regleParSource', 'Réglé par cette source', ['regleCycleCents', 'reglePatrimoineCents', 'regleCagnotteCents'], 'Dépenses du projet réglées par une source : cycle, patrimoine ou cagnotte.', 'des dépenses réglées par la source');
-formule('resteDeLaSource', 'Reste à prendre sur la source', ['resteCycleCents', 'restePatrimoineCents', 'resteCagnotteCents'], 'Ce que le projet peut encore prendre sur le cycle, le patrimoine ou la cagnotte.',
-  { prevu: e('Prévu sur la source', 4000), regle: e('Déjà réglé par la source', 1450) }, 'max(0, prevu - regle)');
 formule('avancement', 'Avancement', ['avancement'], 'Étapes faites sur le total des étapes du programme.',
   { faites: e('Étapes faites', 3, 'étapes'), etapes: e('Étapes', 12, 'étapes') }, 'si(etapes > 0, faites / etapes * 100, 0)', { unite: '%' });
 formule('parPersonne', 'Coût par personne', ['parPersonneCents'], 'Coût de l’option divisé entre les participants.',

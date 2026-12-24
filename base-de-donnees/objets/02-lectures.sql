@@ -135,7 +135,7 @@ LANGUAGE sql STABLE AS $$
   LEFT JOIN "FUNC_MB_budgets"(profil) b ON b."envelopeId" = d."envelopeId" AND "FUNC_MB_budget_de_projet"(b.role)
   LEFT JOIN "MP_tasks" t ON (t.user_id, t.id) = (profil, d."requesterId") AND d."requesterType" = 'task'
   LEFT JOIN "M_envelope_overruns" o ON (o.user_id, o.id) = (profil, d."overrunId") AND o."envelopeId" = d."envelopeId"
-  WHERE d.user_id = profil $$;
+  WHERE d.user_id = profil AND d.shared IS NOT TRUE $$;
 
 CALL "M_PROC_declarer_procedure"('MP', 'demandes', 80, '02-lectures.sql',
   p_enregistrer => false);

@@ -16,6 +16,20 @@ const noms = Object.keys(abandon);
 const colonnes = Object.entries(abandon).map(([nom, type]) =>
   q(nom) + ' ' + type + (type === 'integer' ? ' CHECK (' + q(nom) + ' >= 0)' : '')).join(',\n  ');
 
+/** Les comportements d'une enveloppe, reçus à sa création du réglage de l'application qui l'ouvre (`financement.*`). */
+const COMPORTEMENTS = {
+  allowMultiplePendingOverruns: { type: 'boolean', defaut: 'false' },
+  overrunBillingMode: { type: 'text', defaut: "'cycle'", parmi: "'cycle', 'none'" },
+  overrunFundingSource: { type: 'text', defaut: "'cycle'" },
+  allowZeroAllocation: { type: 'boolean', defaut: 'false' },
+  subItemReservationMode: { type: 'text', defaut: "'declared'", parmi: "'declared', 'covered'" },
+  releaseOnInactive: { type: 'boolean', defaut: 'false' },
+};
+
+/** Les mêmes, en valeurs : ce que reçoit une enveloppe d'avant ces réglages. */
+export const COMPORTEMENTS_PAR_DEFAUT = Object.freeze(Object.fromEntries(
+  Object.entries(COMPORTEMENTS).map(([nom, c]) => [nom, c.type === 'boolean' ? c.defaut === 'true' : c.defaut.replaceAll("'", '')])));
+
 const details = [
   {
     parent: 'SY_credentials', champ: 'revokedSessions', table: 'SY_revoked_sessions', type: 'object',
@@ -49,16 +63,33 @@ const details = [
       "taskFundingRequired" boolean NOT NULL DEFAULT false,
       "taskCostMode" text NOT NULL DEFAULT 'time-left' CHECK ("taskCostMode" IN ('time-left', 'time-spent')),
       "hourlyRateCents" bigint CHECK ("hourlyRateCents" IS NULL OR "hourlyRateCents" >= 0),
-      essential boolean NOT NULL DEFAULT false`,
+      essential boolean NOT NULL DEFAULT false,
+      ${Object.entries(COMPORTEMENTS).map(([nom, c]) => q(nom) + ' ' + c.type + ' NOT NULL DEFAULT ' + c.defaut + (c.parmi ? ' CHECK (' + q(nom) + ' IN (' + c.parmi + '))' : '')).join(',\n      ')}`,
     lecture: `jsonb_build_object(
       'taskFundingRequired', d."taskFundingRequired",
       'taskCostMode', d."taskCostMode",
       'hourlyRateCents', d."hourlyRateCents",
-      'essential', d.essential
+      'essential', d.essential,
+      ${Object.keys(COMPORTEMENTS).map((nom) => "'" + nom + "', d." + q(nom)).join(', ')}
     )`,
-    champs: '"taskFundingRequired", "taskCostMode", "hourlyRateCents", essential',
-    valeurs: `coalesce(a."taskFundingRequired", false), coalesce(a."taskCostMode", 'time-left'), a."hourlyRateCents", coalesce(a.essential, false)`,
-    lignes: 'CROSS JOIN LATERAL jsonb_to_record(l.valeur) AS a("taskFundingRequired" boolean, "taskCostMode" text, "hourlyRateCents" bigint, essential boolean)',
+    champs: `"taskFundingRequired", "taskCostMode", "hourlyRateCents", essential, ${Object.keys(COMPORTEMENTS).map(q).join(', ')}`,
+    valeurs: `coalesce(a."taskFundingRequired", false), coalesce(a."taskCostMode", 'time-left'), a."hourlyRateCents", coalesce(a.essential, false),
+      ${Object.entries(COMPORTEMENTS).map(([nom, c]) => 'coalesce(a.' + q(nom) + ', ' + c.defaut + ')').join(', ')}`,
+    lignes: `CROSS JOIN LATERAL jsonb_to_record(l.valeur) AS a("taskFundingRequired" boolean, "taskCostMode" text, "hourlyRateCents" bigint, essential boolean,
+      ${Object.entries(COMPORTEMENTS).map(([nom, c]) => q(nom) + ' ' + c.type).join(', ')})`,
+  },
+  // Une enveloppe qui réunit plusieurs sources : ce que chacune apporte. Son montant en est la somme ; une enveloppe à une
+  // seule source n'a pas de ligne ici.
+  {
+    parent: 'M_envelopes', champ: 'sources', table: 'M_envelope_sources', type: 'object',
+    colonnes: `
+      source text NOT NULL CHECK (source <> ''),
+      "amountCents" bigint NOT NULL CHECK ("amountCents" >= 0),
+      PRIMARY KEY (parent_id, source)`,
+    lecture: 'jsonb_object_agg(d.source, d."amountCents")',
+    champs: 'source, "amountCents"',
+    valeurs: 's.key, s.value::bigint',
+    lignes: 'CROSS JOIN LATERAL jsonb_each_text(l.valeur) s',
   },
   {
     parent: 'PT_patrimoines', champ: 'corrections', table: 'PT_corrections', type: 'array',

@@ -1,11 +1,9 @@
 // Ce que Budget Famille dit de ses projets aux middlewares Budget et Patrimoine : reconnaître un projet ou un lot, garder
 // leurs soldes après une écriture, ajouter une somme à une enveloppe, et ce que les projets réservent de l'épargne.
 import { fail } from '../../moteur/m_erreurs.mjs';
-import { estDansGroupe } from '../../../../shared/produit/etats.mjs';
+import { ETATS, estDansGroupe } from '../../../../shared/produit/etats.mjs';
 
-const ajouter = (a, b) => a + b;
-
-export function createProjetsLies(socle) {
+export function createProjetsLies(socle, financement) {
   const { om } = socle;
   const lignes = (etat, nom) => [...socle.lecture(etat, nom).toutes().values()];
   const ligne = (etat, nom, id) => socle.lecture(etat, nom).get(id) ?? null;
@@ -42,7 +40,8 @@ export function createProjetsLies(socle) {
   /** « Et si on ajoutait cette somme au projet ? » : elle entre dans la part d'enveloppe prise sur l'épargne. */
   function doter(tx, projetId, montantCents) {
     const projet = om.get(tx.draft, 'projet', projetId);
-    return om.update(tx, projet, { enveloppePatrimoineCents: ajouter(projet.enveloppePatrimoineCents, montantCents) });
+    financement.doter(tx, projet.envelopeId, ETATS.source.patrimoine, montantCents);
+    return om.update(tx, projet, {});
   }
 
   return Object.freeze({

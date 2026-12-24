@@ -99,11 +99,6 @@ export const ETATS_FAMILLE = Object.freeze([
     etat('reserve', 'Contre', { groupes: ['reserve'] }),
     etat('veto_motive', 'Veto motivé', { groupes: ['veto'] }),
   ]),
-  liste('familleStatutDepassement', 'depassement', [['FB_depassements', 'statut']], [
-    etat('demande', 'En attente de décision', { groupes: ['en_attente'], initial: true }),
-    etat('accorde', 'Accordé', { groupes: ['accorde'], terminal: true }),
-    etat('refuse', 'Refusé', { groupes: ['refuse'], terminal: true }),
-  ]),
   liste('familleTypePhoto', 'photo', [['FB_photos', 'type']], [
     etat('photo', 'Photo à date'),
     etat('cloture', 'Clôture du cycle', { groupes: ['cloture'] }),
@@ -134,5 +129,4 @@ export const TRANSITIONS_FAMILLE = Object.freeze([
     ['retenue', ['ecartee'], 'décision revue'],
     ['ecartee', ['proposee'], 'option remise en lice'],
   ]),
-  ...passages('FB_depassements', 'statut', [['demande', ['accorde', 'refuse'], 'arbitrage d’un parent']]),
 ]);

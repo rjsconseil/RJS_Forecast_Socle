@@ -92,7 +92,7 @@ Une procédure ne reçoit pas les réglages du site du JavaScript : elle les lit
 
 Dans un fichier de `base-de-donnees/objets/` (listé dans `FICHIERS` de [m_installer.mjs](../base-de-donnees/moteur/m_installer.mjs)) :
 
-1. déclarer la fonction `FUNC_<SEC>_<traitement>(profil text, jour date)` (directement ou via `CALL "M_PROC_declarer_traitement"(...)` si elle utilise des formules) ;
+1. déclarer la fonction `FUNC_<SEC>_<traitement>(profil text, jour date)` (directement ou via `CALL "M_PROC_declarer_traitement"(...)` si elle utilise des formules). Un paramètre de plus doit avoir une valeur par défaut : la procédure ne passe que le profil et le jour ;
 2. déclarer la procédure en une ligne : `CALL "M_PROC_declarer_procedure"('<SEC>', '<traitement>', <ordre>, '<fichier>.sql', p_lecture => '<nomLecture>')` — génère automatiquement `<SEC>_res_<traitement>`, `PROC_<SEC>_<traitement>`, `PROC_<SEC>_lot`, `M_lectures` et `M_procedures`. Ajouter `p_enregistrer => false` si relire coûte moins que garder le résultat ;
 3. déclarer la lecture dans le module (`lectures: [{ nom, cle, pages }]`) ;
 4. vérifier avec `npm run controle:procedures -- --verifier` et `npm run controle:moteur -- --verifier`.

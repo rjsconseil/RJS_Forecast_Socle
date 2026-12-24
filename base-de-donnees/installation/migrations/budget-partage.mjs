@@ -75,10 +75,11 @@ const REPRISES = [
   } },
 ];
 
-/** Colonnes des tables gardées par l'application qui désignaient un membre : elles désignent un participant au budget. */
+/** Colonnes des tables gardées par l'application qui désignaient un membre : elles désignent un participant au budget. Les projets et
+ * leurs dépassements sont réécrits par `financement-partage`. */
 const DESIGNATIONS = {
-  FB_projets: ['responsableId'], FB_participants: ['membreId'], FB_jalons: ['responsableId'], FB_sujets: ['auteurId'], FB_options: ['auteurId'],
-  FB_avis: ['membreId'], FB_votes: ['membreId'], FB_depassements: ['demandeurId', 'decideurId'], FB_photos: ['auteurId'],
+  FB_participants: ['membreId'], FB_jalons: ['responsableId'], FB_sujets: ['auteurId'], FB_options: ['auteurId'],
+  FB_avis: ['membreId'], FB_votes: ['membreId'], FB_photos: ['auteurId'],
 };
 
 /** Natures reprises : ancienne et nouvelle, pour les réponses gardées des demandes déjà traitées (une demande rejouée rend la même). */

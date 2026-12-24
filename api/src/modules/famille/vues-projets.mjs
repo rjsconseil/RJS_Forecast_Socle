@@ -5,8 +5,10 @@ import { today } from '../../moteur/m_horloge.mjs';
 import { estActif, estPresent } from './droits.mjs';
 import { etapesDuMois, humeurDuMois, ordreDuJour, premiersPas } from './parcours.mjs';
 import { alertesEnVigueur } from './parametres.mjs';
+import { statutDuDepassement } from './financement.mjs';
+import { PARTS } from './projets.mjs';
 
-export function createVuesProjets(socle, droits, acces, vues) {
+export function createVuesProjets(socle, droits, acces, vues, financement) {
   const { om } = socle;
   const { nomDe, parDate } = vues;
   const accessible = ({ etat, membre, parent }, projetId) => parent || droits.participe(etat, membre, projetId);
@@ -16,7 +18,8 @@ export function createVuesProjets(socle, droits, acces, vues) {
     axe, cle, nombre, ouvertes, faites, enRetard, aReserver, avancement, ...(tout ? { coutCents, engageCents, regleCents } : {}),
   });
   /** Les sous-totaux d'un périmètre : un projet, ou tous les projets ouverts qu'un membre peut ouvrir. */
-  const groupesDe = (vue, perimetre) => acces.lignes(vue.etat, 'familleGroupes').filter((g) => g.perimetre === perimetre).map((g) => groupeVu(vue, g));
+  const groupesDe = (vue, perimetre) => acces.lignes(vue.etat, 'familleGroupes').filter((g) => g.perimetre === perimetre)
+    .sort((a, b) => (a.id < b.id ? -1 : 1)).map((g) => groupeVu(vue, g));
   /** Ce que la personne a de plus utile à faire dans un projet, du plus pressant au moins pressant. */
   const actionsDe = ({ etat, membre }, projetId) => acces.lignes(etat, 'familleActions').filter((a) => a.projetId === projetId && a.membreId === membre.id)
     .sort((a, b) => a.rang - b.rang).map(({ action, nombre, cibleId, libelle, date, montantCents }) => ({ action, nombre, cibleId, libelle, date, montantCents }));
@@ -28,11 +31,22 @@ export function createVuesProjets(socle, droits, acces, vues) {
   }
   const participantsDe = (etat, projetId) => om.by(etat, 'participant', 'projetId', projetId).filter((x) => x.actif);
 
+  /** Ce que chaque source apporte à l'enveloppe du projet. */
+  function partsDe(etat, p) {
+    const apports = financement.apports(etat, p.envelopeId);
+    return Object.fromEntries(Object.entries(PARTS).map(([champ, source]) => [`${champ}Cents`, apports[source] ?? 0]));
+  }
+  /** Une demande de dépassement du projet, dans les mots de l'écran. */
+  const depassementVu = (etat, d) => ({
+    id: d.id, revision: d.revision, montantCents: d.amountCents, motif: d.note, statut: statutDuDepassement(d.status), demandeurId: d.requestedBy, sujetId: d.requesterId ?? null, demandeur: nomDe(etat, d.requestedBy),
+    decideur: nomDe(etat, d.decidedBy), decideLe: d.decidedAt ?? null, reponse: d.decisionNote ?? null,
+  });
+
   function enTete(vue, p) {
     const { etat } = vue;
     return {
       id: p.id, revision: p.revision, titre: p.titre, description: p.description, gabarit: p.gabarit, statut: p.statut, debut: p.debut, fin: p.fin, responsableId: p.responsableId, responsable: nomDe(etat, p.responsableId),
-      enveloppeCycleCents: p.enveloppeCycleCents, enveloppePatrimoineCents: p.enveloppePatrimoineCents, enveloppeCagnotteCents: p.enveloppeCagnotteCents, chiffres: acces.ligne(etat, 'familleProjets', p.id),
+      ...partsDe(etat, p), chiffres: acces.ligne(etat, 'familleProjets', p.id),
       statutsPossibles: codesDe('familleStatutProjet').filter((statut) => statut !== p.statut && transitionPermise('FB_projets', 'statut', p.statut, statut)),
       participantIds: participantsDe(etat, p.id).map((x) => x.membreId), suivi: suiviDe(vue, p.id), actions: actionsDe(vue, p.id),
     };
@@ -135,7 +149,7 @@ export function createVuesProjets(socle, droits, acces, vues) {
       lots: de('lot').sort((a, b) => a.ordre - b.ordre).map((l) => ({ id: l.id, revision: l.revision, nom: l.nom, categorie: l.categorie, statut: l.statut, chiffres: acces.ligne(etat, 'familleLots', l.id) })),
       jalons: de('jalon').sort(parDate('jour')).map((j) => jalonVu(vue, j)),
       sujets: de('sujet').filter((s) => s.statut !== ETATS.familleStatutSujet.annule).map((s) => sujetVu(vue, s)),
-      depassements: de('depassement').map((d) => ({ id: d.id, revision: d.revision, montantCents: d.montantCents, motif: d.motif, statut: d.statut, demandeurId: d.demandeurId, sujetId: d.sujetId, demandeur: nomDe(etat, d.demandeurId), decideur: nomDe(etat, d.decideurId), decideLe: d.decideLe, reponse: d.reponse })),
+      depassements: financement.depassements(etat, p.envelopeId).map((d) => depassementVu(etat, d)),
       mouvements: vues.echeances(vue, (e) => e.projetId === projetId),
     };
   }
