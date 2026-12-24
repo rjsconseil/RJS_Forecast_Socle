@@ -5,7 +5,7 @@ import { familleUrl } from '../famille-parcours';
 import { aCloreAvant } from './cloture-mots';
 import { invitationAClore, moisDuJour, moisSeul, objectifQuiPresse, phrase, prochainObjectif, raisonDeLObjectif } from './epargne-mots';
 import { moisDuCycle } from './famille-jours';
-import type { CycleAClore, LectureCloture, LecturePatrimoine, Objectif } from './famille-modeles';
+import type { CycleAClore, LectureBilans, LectureCloture, LecturePatrimoine, Objectif } from './famille-modeles';
 
 /** Le bloc « Priorité » d'une page : un lien vers la page qui règle le point, ou une action à faire ici. */
 export interface PrioriteDePage { ton: 'danger' | 'attente' | 'succes' | 'info'; titre: string; detail: string; lien?: string; requete?: Params; action?: string }
@@ -80,4 +80,14 @@ export function prioriteDeLaCloture(d: LectureCloture): PrioriteDeLaCloture {
     return { ton: 'attente', titre: point.libelle, detail: t('libelle.famille.priorite.cloture-point', { montant: point.montantCents, jour: point.datePrevue, mois }), geste: 'regler', action: t('libelle.famille.action.regler') };
   }
   return { ton: 'info', titre: t('libelle.famille.priorite.cloture-plus-tard', { jour: d.cycle.fin }), detail: d.suivi.restants ? t('libelle.famille.cloture.regler.en-cours', { nombre: d.suivi.restants }) : t('libelle.famille.cloture.regler.bien', { nombre: d.suivi.points }) };
+}
+
+/** Bilans : un cycle fini qui attend d'être clos, sinon ce que le dernier cycle clos a laissé. */
+export function prioriteDesBilans(d: LectureBilans): PrioriteDePage {
+  if (d.aClore) return prioriteDuCycleAClore(d.aClore);
+  const dernier = d.cycles.filter((c) => c.clos).sort((a, b) => b.debut.localeCompare(a.debut))[0];
+  if (!dernier) return { ton: 'info', titre: t('libelle.famille.priorite.bilan-premier'), detail: t('libelle.famille.priorite.bilan-premier.detail') };
+  const lien = { lien: familleUrl('bilans'), requete: { cycle: dernier.cle } };
+  if (dernier.soldeCents < 0) return { ton: 'info', titre: t('libelle.famille.priorite.bilan-pris', { montant: Math.abs(dernier.soldeCents) }), detail: t('libelle.famille.priorite.bilan-dernier', { mois: moisSeul(dernier.cle) }), ...lien };
+  return { ton: 'succes', titre: t('libelle.famille.priorite.bilan-gagne', { montant: dernier.soldeCents }), detail: t('libelle.famille.priorite.bilan-dernier', { mois: moisSeul(dernier.cle) }), ...lien };
 }

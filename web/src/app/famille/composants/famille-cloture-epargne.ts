@@ -31,7 +31,7 @@ import { GestesEpargne, imageDeLObjectif, jourDansLeCycle, type Cycle, type Epar
   `,
 })
 export class FamilleClotureEpargne {
-  readonly cycle = input.required<Cycle>();
+  readonly cycle = input.required<Pick<Cycle, 'fin'>>();
   readonly visee = input.required<EpargneVisee | null>();
   readonly objectifs = input.required<readonly ObjectifDuCycle[]>();
   readonly gestes = input(false);

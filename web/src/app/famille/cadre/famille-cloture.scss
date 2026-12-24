@@ -1,0 +1,108 @@
+// Budget Famille · fermer un cycle : la clôture en cinq étapes, et son résultat, que les bilans reprennent.
+@use '../../presentation/styles/tokens' as *;
+
+#{$main} famille-cadre[data-interface-frame] {
+  // Un numéro d'étape : la teinte dit où elle en est, une coche remplace le numéro quand c'est réglé.
+  .fam-numero { display: grid; place-items: center; flex: none; width: 30px; height: 30px; border-radius: 50%; background: var(--etape); color: var(--white); font: 680 14px/1 var(--font-sans); [data-astra-icon] { font-size: 15px; } }
+  :is(.fam-pas-a-pas > li, .fam-cloture-etape) {
+    --etape: var(--bpm-muted);
+    &[data-ton='succes'] { --etape: var(--status-success); }
+    &[data-ton='attente'] { --etape: var(--status-warning); }
+    &[data-ton='info'] { --etape: var(--status-info); }
+  }
+
+  // ---------- la tête : quel cycle, où on en est, les cinq étapes d'un coup d'œil ----------
+  .fam-cloture { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
+  .fam-maillons {
+    position: relative; display: flex; flex-wrap: wrap; gap: 6px;
+    button {
+      display: inline-flex; align-items: center; gap: 7px; min-height: 34px; padding: 4px 13px 4px 10px; border: 1px solid var(--bpm-line); border-radius: 17px; background: var(--bpm-surface); color: var(--bpm-muted); font: 600 13px/1.3 var(--font-sans); cursor: pointer;
+      &:hover { border-color: var(--astra-iris); color: var(--astra-link); }
+      &[aria-pressed='true'] { border-color: var(--astra-iris); background: var(--astra-wash); color: var(--astra-link); }
+    }
+    [data-astra-icon] { font-size: 14px; }
+    [data-phase='clos'] [data-astra-icon] { color: var(--status-success); }
+    [data-phase='passe'] [data-astra-icon] { color: var(--status-warning); }
+  }
+  .fam-cloture-ou {
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(200px, 270px); align-items: center; gap: 18px 32px;
+    h2 { display: inline-block; margin: 0 12px 0 0; font-size: 26px; letter-spacing: -.02em; }
+    .fam-etat { vertical-align: 5px; }
+    small { display: block; margin-top: 2px; color: var(--bpm-muted); font-size: 13px; }
+    p { margin: 8px 0 0; font-size: 15px; line-height: 1.5; }
+    .fam-cloture-par { display: flex; align-items: center; gap: 8px; color: var(--bpm-muted); font-size: 13.5px; }
+  }
+  .fam-cloture-avancee { strong { font: 660 34px/1 var(--font-sans); letter-spacing: -.03em; } small { margin: 5px 0 9px; } }
+  .fam-pas-a-pas {
+    display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); padding-top: 16px; border-top: 1px solid var(--bpm-line);
+    li { position: relative; &::before { content: ''; position: absolute; top: 18px; left: 0; right: 0; height: 2px; background: var(--bpm-line); } &:first-child::before { left: 50%; } &:last-child::before { right: 50%; } }
+    button { position: relative; display: grid; justify-items: center; gap: 2px; width: 100%; padding: 4px 6px; border: 0; border-radius: 10px; background: none; color: var(--bpm-text); font: 400 13px/1.35 var(--font-sans); text-align: center; cursor: pointer; &:hover b { color: var(--astra-link); text-decoration: underline; text-underline-offset: 3px; } }
+    .fam-numero { margin-bottom: 5px; box-shadow: 0 0 0 5px var(--bpm-surface); }
+    b { font-size: 13.5px; font-weight: 640; overflow-wrap: anywhere; }
+    small { color: var(--bpm-muted); font-size: 12px; }
+    li:not([data-ton='succes']) small { color: var(--etape); }
+  }
+
+  // ---------- une étape ----------
+  .fam-cloture-etape {
+    display: block; scroll-margin: 84px;
+    > header { display: flex; align-items: center; gap: 4px 14px; > div { flex: 1 1 0; min-width: 0; } }
+    h2 { margin: 0; font-size: 17px; }
+    header p { margin: 2px 0 0; color: var(--bpm-muted); font-size: 13.5px; line-height: 1.45; }
+  }
+  .fam-page .fam-etape-contenu { margin: 16px 0 0 44px; h3 { display: flex; align-items: center; gap: 8px; margin: 18px 0 6px; font-size: 14.5px; } > * > h3:first-child { margin-top: 0; } }
+  // Vérifier : ce qu'il vaut mieux relire, une ligne et son geste.
+  .fam-controles {
+    display: grid; gap: 18px;
+    > li > h3 { margin-top: 0; [data-astra-icon] { color: var(--astra-link); font-size: 16px; } }
+    .fam-note { margin: 0 0 4px; }
+    ul li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 8px 0; border-top: 1px solid var(--bpm-line); }
+    b { font-size: 14px; overflow-wrap: anywhere; }
+    small { display: block; color: var(--bpm-muted); font-size: 12.5px; }
+  }
+  // Régler : ce qui est fait sur ce qui était prévu.
+  .fam-faits {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin: 0 0 14px;
+    > div { padding: 10px 14px; border-radius: 10px; background: var(--bpm-soft); }
+    dt { color: var(--bpm-muted); font-size: 12.5px; }
+    dd { margin: 2px 0 0; font: 660 20px/1.25 var(--font-sans); font-variant-numeric: tabular-nums; }
+    small { margin-left: 5px; color: var(--bpm-muted); font-size: 13px; font-weight: 500; }
+  }
+  // Partager : qui rend combien à qui, une phrase par virement.
+  .fam-virements {
+    display: grid; gap: 10px;
+    li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 12px 14px; border-radius: 12px; background: var(--astra-wash); }
+    p { flex: 1 1 190px; margin: 0; font-size: 15.5px; line-height: 1.4; b { font-weight: 660; } }
+  }
+  .fam-virement-visages { display: inline-flex; align-items: center; gap: 6px; i { color: var(--bpm-muted); font-size: 15px; } }
+  .fam-page .fam-a-ranger { margin-top: 4px; .fam-embleme { --rond: 34px; } }
+
+  // ---------- reçu − dépensé = il reste ----------
+  .fam-egalite {
+    display: flex; flex-wrap: wrap; align-items: end; gap: 8px 18px; margin: 0 0 12px;
+    dt { color: var(--bpm-muted); font-size: 13px; }
+    dd { margin: 2px 0 0; font: 660 22px/1.2 var(--font-sans); letter-spacing: -.02em; white-space: nowrap; }
+    > div:last-of-type dd { font-size: 28px; }
+    > span { color: var(--bpm-muted); font: 400 24px/1.2 var(--font-sans); }
+  }
+  .fam-laisse {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; margin: 0;
+    > div { padding: 12px 14px; border: 1px solid var(--bpm-line); border-radius: 12px; }
+    dt { color: var(--bpm-muted); font-size: 12.5px; }
+    dd { margin: 3px 0 2px; font: 660 20px/1.25 var(--font-sans); }
+    small { color: var(--bpm-muted); font-size: 12.5px; }
+  }
+  .fam-etape-contenu famille-cloture-resultat > .btn { margin-top: 18px; }
+  .fam-etape-contenu famille-cloture-resultat > .fam-message { margin: 16px 0 0; }
+  // Un mot de la famille : ce qu'on a voulu retenir.
+  .fam-page .fam-mot { position: relative; margin: 16px 0 0; padding: 14px 18px 14px 46px; border-radius: 12px; background: var(--astra-wash); font-size: 15px; line-height: 1.55; white-space: pre-line; overflow-wrap: anywhere; &::before { content: '“'; position: absolute; top: 6px; left: 16px; color: var(--astra-link); font: 700 40px/1 Georgia, serif; } }
+
+  @media (max-width: 760px) {
+    .fam-maillons { flex-wrap: nowrap; overflow-x: auto; margin-inline: -4px; padding-inline: 4px; scrollbar-width: none; button { flex: none; min-height: 40px; } }
+    .fam-cloture-ou { grid-template-columns: minmax(0, 1fr); h2 { font-size: 23px; } }
+    .fam-pas-a-pas { b, small { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .fam-numero { margin: 0; } button { min-height: 44px; align-content: center; } li::before { top: 21px; } }
+    .fam-page .fam-etape-contenu { margin-left: 0; }
+    .fam-cloture-etape > header { flex-wrap: wrap; > .fam-numero { align-self: start; } > div { flex-basis: calc(100% - 44px); } > .fam-etat { margin: 6px 0 0 44px; } > .btn { margin: 6px 0 0 auto; } }
+    .fam-egalite { gap: 8px 12px; dd { font-size: 19px; } > div:last-of-type { flex-basis: 100%; } }
+  }
+}
