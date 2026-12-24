@@ -249,6 +249,7 @@ export const CHAMPS_PRODUIT = Object.freeze({
   prochaineCents: n('Prochaine échéance'),
   aReglerCents: n('Reste à régler'),
   entreesCents: n('Ce qui entre'),
+  moyenneCents: n('Moyenne par mois'),
   sortiesCents: n('Ce qui sort'),
   apporteCents: n('Déjà apporté'),
   depensesMoyennesCents: n('Dépenses d’un cycle ordinaire'),
