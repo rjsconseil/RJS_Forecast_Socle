@@ -309,6 +309,13 @@ async function suiteDuScenario({ socle, base, cookie, userId, memberId, projectI
   const configuree = await demander('CHUB.INTERFACE.CONFIGURER', { expectedRevision: active.revision, value: active.value, note: 'Photo' });
   await demander('CHUB.INTERFACE.REINITIALISER', { expectedRevision: configuree.parameter.revision, note: 'Photo' });
 
+  // Un comportement réglé pour une application, puis rendu à sa valeur livrée.
+  const { applications: clientes } = await appeler('GET', '/api/admin/modules/financement');
+  const [reglable] = clientes[0].parametres.filter((x) => x.type === 'boolean');
+  const versComportement = `/api/admin/modules/financement/apps/${clientes[0].appId}/parameters/${reglable.key}`;
+  const regle = await appeler('PUT', versComportement, { expectedRevision: reglable.revision, value: !reglable.value, note: 'Photo' });
+  await appeler('POST', `${versComportement}/reset`, { expectedRevision: regle.parameter.revision, note: 'Photo' });
+
   await applicationAutonome({ appeler, requestKey, projectId, aaApp });
 
   // Budget Famille : le foyer du compte principal, rejoint par le second.
@@ -361,6 +368,7 @@ async function lireTout({ appeler, base, cookie, etat, noter, userId, projectId,
     '/api/bpm/bilans/:periodKey': [`/api/bpm/bilans/${bilan}`],
     '/api/bpm/projects/:id': [`/api/bpm/projects/${racine}`],
     '/api/users': ['', '?limit=10&offset=0'],
+    '/api/admin/modules/:moduleId': ['/api/admin/modules/financement', '/api/admin/modules/famille'],
     '/api/admin/parameters/:key': ['/api/admin/parameters/bpm.verrouCycleSuivant'],
     '/api/admin/reglages/journal': ['?limit=20&offset=0'],
     '/api/admin/calculs-de-base': ['', '?period=2026-12'],

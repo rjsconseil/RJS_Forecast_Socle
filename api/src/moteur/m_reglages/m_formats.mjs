@@ -38,7 +38,11 @@ export const FORMAT_PARAMETERS = [
 
 export function registerFormats(parameters) {
   // Portée `profil` : chaque profil peut garder sa façon de lire les chiffres (Mon compte › Mes préférences).
-  for (const { field, choix, ...def } of FORMAT_PARAMETERS) parameters.register({ ...def, module: 'administration', group: 'Formats des chiffres', scope: 'profil' });
+  for (const { field, choix, ...def } of FORMAT_PARAMETERS) {
+    // Un format écrit en texte n'admet que ses choix : l'administration les propose, avec un exemple de lecture.
+    const choices = def.type === 'text' ? { choices: choix.map((c) => c.value), choiceLabels: Object.fromEntries(choix.map((c) => [c.value, c.label])) } : {};
+    parameters.register({ ...def, ...choices, module: 'administration', group: 'Formats des chiffres', scope: 'profil' });
+  }
 }
 
 /** Les choix proposés pour un format (préférences des profils), avec un exemple de lecture. */

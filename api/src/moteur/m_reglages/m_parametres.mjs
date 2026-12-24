@@ -24,6 +24,7 @@ export class Parameters {
 
   register(def) {
     if (this.defs.has(def.key)) throw new Error(`Paramètre déjà déclaré : ${def.key}`);
+    if (def.modulableParApplication && (def.scope ?? 'global') !== 'global') throw new Error(`Paramètre ${def.key} : seul un réglage commun au site se décline par application.`);
     if (def.scope && !PORTEES.includes(def.scope)) throw new Error(`Paramètre ${def.key} : portée inconnue (${def.scope}).`);
     this.defs.set(def.key, { scope: 'global', group: 'Général', ...def });
   }
@@ -69,6 +70,7 @@ export class Parameters {
       max: def.max ?? null,
       ...(def.choices ? { choices: def.choices } : {}),
       ...(def.choiceLabels ? { choiceLabels: def.choiceLabels } : {}),
+      ...(def.modulableParApplication ? { modulableParApplication: true } : {}),
       value: stored && !stored.isDefault ? (def.readStored?.(stored.value) ?? stored.value) : defaultValue,
       defaultValue,
       origin: stored && !stored.isDefault ? 'administration' : 'défaut du code',
@@ -206,6 +208,7 @@ export class Parameters {
         if (typeof value !== 'boolean') fail('VALIDATION', 'Vrai ou faux est attendu.', { key });
         break;
     }
+    if (def.choices && !def.validate && !def.choices.includes(value)) fail('VALIDATION', `Valeur attendue parmi : ${def.choices.join(', ')}.`, { key });
     if (def.min !== undefined && value < def.min) fail('VALIDATION', `Valeur minimale : ${def.min}.`, { key });
     if (def.max !== undefined && value > def.max) fail('VALIDATION', `Valeur maximale : ${def.max}.`, { key });
     def.validate?.(value, state, this.#socle);

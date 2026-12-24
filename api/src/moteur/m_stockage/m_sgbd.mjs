@@ -741,6 +741,28 @@ export class SgbdEngine {
     };
   }
 
+  /** Les applications connues de la base : signatures, groupes et profils de service (lecture d'un seul tenant). */
+  async readApplications() {
+    if (!this.pool) return null;
+    const { rows: [r] } = await this.pool.query(`
+      SELECT
+        coalesce((SELECT jsonb_agg(jsonb_build_object(
+          'signature', s.signature, 'appId', s."appId", 'libelle', s.libelle, 'niveau', s.niveau, 'actif', s.actif
+        ) ORDER BY s."appId") FROM "M_app_signatures" s), '[]'::jsonb) AS signatures,
+        coalesce((SELECT jsonb_agg(jsonb_build_object(
+          'id', g.id, 'libelle', g.libelle, 'description', g.description, 'actif', g.actif
+        ) ORDER BY g.id) FROM "M_app_groups" g), '[]'::jsonb) AS groupes,
+        coalesce((SELECT jsonb_agg(jsonb_build_object(
+          'groupId', m."groupId", 'appId', m."appId"
+        ) ORDER BY m."groupId", m."appId") FROM "M_app_group_members" m), '[]'::jsonb) AS membres,
+        coalesce((SELECT jsonb_agg(jsonb_build_object(
+          'appId', p."appId", 'moduleId', p."moduleId", 'paramKey', p."paramKey", 'value', p.value,
+          'isDefault', p."isDefault", 'revision', p.revision, 'note', p.note, 'updatedAt', p."updatedAt"
+        ) ORDER BY p."appId", p."moduleId", p."paramKey") FROM "M_app_module_params" p), '[]'::jsonb) AS parametres
+    `);
+    return r;
+  }
+
   /** Synchronise `M_interfaces.actif` de façon atomique via `M_PROC_activer_interface(p_id)` (NULL = réinitialisation). */
   async syncChubInterfaceActive(interfaceId) {
     if (!this.pool) return;

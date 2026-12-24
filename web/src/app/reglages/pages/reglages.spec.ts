@@ -1005,5 +1005,7 @@ describe('Réglages › RJSF Texte Management', () => {
     expect(adresseDuReglage('vocabulaire.textes')).toEqual({ url: '/reglages/contenus', cle: null });
     expect(adresseDuReglage('rjsf.texte.accordZero')).toEqual({ url: '/reglages/textes', cle: null });
     expect(adresseDuReglage('reglage.inconnu')).toBeNull();
+    expect(adresseDuReglage('financement.allowZeroAllocation', 'financement')).toEqual({ url: '/admin/Financement', cle: null });
+    expect(adresseDuReglage('app:famille/financement/financement.allowZeroAllocation', 'financement')).toEqual({ url: '/admin/Financement', cle: null });
   });
 });

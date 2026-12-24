@@ -3,7 +3,7 @@
 import { randomUUID } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { CLE_VERSION, versionInstallation } from './m_version.mjs';
-import { M_TABLES_CATALOGUES } from './m_tables.mjs';
+import { M_TABLES_ADMINISTREES, M_TABLES_CATALOGUES } from './m_tables.mjs';
 
 const SITE_ENV = new URL('../../api/data/site.env', import.meta.url).pathname;
 const RUN_ID_RE = /^[a-z0-9_]{1,24}$/;
@@ -78,7 +78,7 @@ async function assurerTablePool(client) {
   `);
 }
 
-const CATALOGUES_SQL_ARRAY = [...M_TABLES_CATALOGUES, 'M_interfaces'].map((t) => `'${t}'`).join(', ');
+const CATALOGUES_SQL_ARRAY = [...M_TABLES_CATALOGUES, ...M_TABLES_ADMINISTREES].map((t) => `'${t}'`).join(', ');
 
 async function reinitialiserSchema(url, version) {
   await avecClient(url, async (client) => {
@@ -88,6 +88,11 @@ async function reinitialiserSchema(url, version) {
       if (!ver || JSON.parse(ver.value) !== version) {
         throw new Error('Version du schéma pool incohérente');
       }
+      // Un profil d'application réglé par un essai ne se devine pas : ce schéma est jeté, le prochain essai en installe un neuf.
+      const { rows: [{ touche }] } = await client.query(`SELECT
+        EXISTS (SELECT 1 FROM "M_app_module_params" WHERE NOT "isDefault" OR revision <> 1)
+        OR EXISTS (SELECT 1 FROM "M_app_signatures" WHERE NOT actif) AS touche`);
+      if (touche) throw new Error('Profils d’application modifiés : schéma d’essai à réinstaller');
       await client.query(`
         DO $$
         DECLARE
@@ -109,6 +114,7 @@ async function reinitialiserSchema(url, version) {
           END LOOP;
           DELETE FROM "M_formules" WHERE NOT origine;
           UPDATE "M_interfaces" SET actif = false, parametres = '{}'::jsonb WHERE actif OR parametres <> '{}'::jsonb;
+          DELETE FROM "M_app_groups";
           DELETE FROM "M_versions";
           FOR s IN
             SELECT sequencename FROM pg_sequences

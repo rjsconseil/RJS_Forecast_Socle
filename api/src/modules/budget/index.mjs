@@ -174,6 +174,8 @@ export default {
   level: 2,
   role: 'metier',
   dependsOn: ['users', 'core', 'cycle', 'financement'],
+  // Un budget partagé s'ouvre au nom de l'application qui le demande : tous ses gestes gardent sa signature.
+  facades: ['ouvrirPartage'],
   // P4 · Lecture déclarée : les natures des dépendances que ce middleware lit.
   reads: ['user', 'coreProject', 'task', 'envelope', 'envelopeOverrun', 'envelopeRequest', 'envelopeReturn'],
   kinds: {

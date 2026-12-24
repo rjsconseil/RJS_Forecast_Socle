@@ -1,0 +1,177 @@
+// Modules et applications : la page de configuration de chaque module, les comportements qu'une application attend de ses
+// services, le contrôle des appels hors des modules, et ce que la base en garde au fil des mises à jour.
+import assert from 'node:assert/strict';
+import { readdir, readFile } from 'node:fs/promises';
+import { createServer } from 'node:http';
+import test from 'node:test';
+import { installer } from '../../base-de-donnees/moteur/m_installer.mjs';
+import { ouvrirBaseEssai } from '../../base-de-donnees/moteur/m_base_essai.mjs';
+import { rechargerDepuis } from '../../base-de-donnees/moteur/m_recharger.mjs';
+import { createSocle } from '../src/moteur/m_index.mjs';
+import { createChubClient } from '../src/moteur/m_services/m_chub_client.mjs';
+import { createHttpHandler } from '../src/moteur/m_services/m_http.mjs';
+import { SOCLE_MODULES } from '../src/modules/index.mjs';
+import { CHUB_CATALOGUE } from '../src/produit/chub-catalogue.mjs';
+import { camille, makeSocle, socleEssai, sqlEssai } from './helpers.mjs';
+
+const refus = (code) => (error) => error.code === code;
+const STRICT = { allowMultiplePendingOverruns: false, overrunBillingMode: 'cycle', overrunFundingSource: 'cycle', allowZeroAllocation: false, subItemReservationMode: 'declared', releaseOnInactive: false };
+const COLLABORATIF = { allowMultiplePendingOverruns: true, overrunBillingMode: 'none', overrunFundingSource: 'cycle', allowZeroAllocation: true, subItemReservationMode: 'covered', releaseOnInactive: true };
+const enLeviers = (valeurs) => Object.fromEntries(Object.entries(valeurs).map(([k, v]) => ['financement.' + k, v]));
+const profilDe = (page, appId) => page.applications.find((a) => a.appId === appId);
+const valeursDe = (app) => Object.fromEntries(app.parametres.map((p) => [p.key, p.value]));
+const parametre = (page, appId, key) => profilDe(page, appId).parametres.find((p) => p.key === key);
+
+async function site(t) {
+  const socle = await socleEssai();
+  const handler = createHttpHandler(socle, { authMode: 'local' });
+  const server = createServer(handler);
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  t.after(async () => {
+    await handler.close();
+    server.closeAllConnections?.();
+    await new Promise((r) => server.close(r));
+  });
+  const chub = createChubClient({ base: `http://127.0.0.1:${server.address().port}`, catalogue: CHUB_CATALOGUE });
+  const demander = async (code, entree, options = {}) => {
+    const r = await chub.demande(code, { entree, ...options });
+    return r.status < 400 ? r.donnees : Promise.reject(Object.assign(new Error(r.body?.erreur?.message ?? r.body?.message), { status: r.status, body: r.body }));
+  };
+  return { socle, demander };
+}
+
+test('page d’un module : tous les modules s’ouvrent par leur identifiant, leur nom ou un alias', async (t) => {
+  const { demander } = await site(t);
+  const modules = await demander('CHUB.ADMIN.MODULES.LISTER');
+  assert.equal(modules.length, SOCLE_MODULES.length);
+  for (const m of modules) {
+    const page = await demander('CHUB.ADMIN.MODULE.LIRE', { moduleId: m.id });
+    assert.equal(page.module.id, m.id);
+    assert.ok(Array.isArray(page.parametres) && Array.isArray(page.applications));
+    assert.ok(page.parametres.every((p) => p.module === m.id && p.type !== 'formula'));
+    assert.equal(Boolean(page.application), m.level === 3, `${m.id} : seule une application a une signature`);
+  }
+  for (const [nom, id] of [['Financement', 'financement'], ['ObjectManagement', 'object-management'], ['Calendrier', 'calendar'], ['Noyau', 'core'], ['Budget Famille', 'famille'], ['Utilisateurs', 'users'], ['BPM', 'bpm']]) {
+    assert.equal((await demander('CHUB.ADMIN.MODULE.LIRE', { moduleId: nom })).module.id, id, nom);
+  }
+  await assert.rejects(demander('CHUB.ADMIN.MODULE.LIRE', { moduleId: 'inconnu' }), (e) => e.status === 404);
+  // Les centaines de libellés, formules et textes gardent leur page de Réglages : ici, on les compte seulement.
+  const admin = await demander('CHUB.ADMIN.MODULE.LIRE', { moduleId: 'administration' });
+  assert.ok(admin.parametres.length < 60 && admin.parametres.some((p) => p.key === 'chub.interfaceActive'));
+  assert.ok(admin.ailleurs.find((a) => a.page === 'calculs').nombre > 400);
+});
+
+test('applications : chacune a sa signature et un profil complet sur chaque service qu’elle appelle', async (t) => {
+  const { socle, demander } = await site(t);
+  const lignes = (await socle.store.engine.pool.query('SELECT "appId", "moduleId", "paramKey", "isDefault", revision FROM "M_app_module_params"')).rows;
+  for (const app of SOCLE_MODULES.filter((m) => m.level === 3)) {
+    const { application } = await demander('CHUB.ADMIN.MODULE.LIRE', { moduleId: app.id });
+    assert.equal(application.signature, app.signature);
+    assert.equal(application.actif, true);
+    assert.deepEqual(application.services.map((s) => s.id), app.servicesAppeles);
+    const attendues = [...socle.parameters.defs.values()].filter((d) => d.modulableParApplication && app.servicesAppeles.includes(d.module)).map((d) => `${d.module}/${d.key}`);
+    const siennes = lignes.filter((l) => l.appId === app.id);
+    assert.deepEqual(siennes.map((l) => `${l.moduleId}/${l.paramKey}`).sort(), attendues.sort(), `${app.id} : ni manque, ni paramètre propre à un cas`);
+    assert.ok(siennes.every((l) => l.isDefault && Number(l.revision) === 1));
+  }
+  const financement = await demander('CHUB.ADMIN.MODULE.LIRE', { moduleId: 'Financement' });
+  assert.equal(financement.parametres.length, 6);
+  assert.deepEqual(financement.applications.map((a) => a.appId).sort(), ['bpm', 'famille']);
+  assert.deepEqual(valeursDe(profilDe(financement, 'bpm')), enLeviers(STRICT));
+  assert.deepEqual(valeursDe(profilDe(financement, 'famille')), enLeviers(COLLABORATIF));
+  const mode = parametre(financement, 'famille', 'financement.overrunBillingMode');
+  assert.deepEqual([mode.choices, Object.keys(mode.choiceLabels), mode.origin, mode.valeurDuModule], [['cycle', 'none'], ['cycle', 'none'], 'profil livré', 'cycle']);
+});
+
+test('réglage d’une application : enregistré, tracé, visible tout de suite, et refusé si la version a changé', async (t) => {
+  const { socle, demander } = await site(t);
+  const cle = 'financement.overrunBillingMode';
+  const vers = { moduleId: 'financement', appId: 'famille', key: cle };
+  const definir = (value, expectedRevision, note) => demander('CHUB.ADMIN.MODULE.APP_PARAM.DEFINIR', { ...vers, value, note }, { contexte: { expectedRevision } });
+  const lire = async (appId = 'famille') => parametre(await demander('CHUB.ADMIN.MODULE.LIRE', { moduleId: 'financement' }), appId, cle);
+  const enService = (signature) => socle.servicesApps.configService(null, { signature, moduleId: 'financement' })[cle];
+
+  const { parameter } = await definir('cycle', 1, 'Essai');
+  assert.deepEqual([parameter.value, parameter.revision, parameter.origin, parameter.defaultValue], ['cycle', 2, 'application', 'none']);
+  assert.equal(enService('sig:app:famille'), 'cycle', 'le service suit la nouvelle valeur sans redémarrage');
+  const relu = await lire();
+  assert.deepEqual(relu.historique.map((h) => [h.revision, h.previous, h.value, h.note]), [[2, 'none', 'cycle', 'Essai']]);
+  assert.equal((await lire('bpm')).revision, 1, 'l’autre application garde son profil');
+
+  await assert.rejects(definir('none', 1), (e) => e.status === 409);
+  await assert.rejects(definir('jamais', 2), (e) => e.status === 400);
+  await assert.rejects(demander('CHUB.ADMIN.MODULE.APP_PARAM.DEFINIR', { ...vers, appId: 'navigation', value: 'none' }, { contexte: { expectedRevision: 0 } }), (e) => e.status === 404);
+
+  // Le réglage commun du module ne change que ceux qui n'ont pas d'application.
+  await socle.modules.administration.setParameter(cle, { value: 'none', expectedRevision: 0 });
+  assert.equal(enService(null), 'none');
+  assert.equal(enService('sig:app:famille'), 'cycle');
+
+  const { entries } = await demander('CHUB.ADMIN.REGLAGES.JOURNAL.LIRE');
+  assert.equal(entries.find((e) => e.key === `app:famille/financement/${cle}`).label, 'Budget Famille · Ce que devient un dépassement accordé');
+
+  const retabli = (await demander('CHUB.ADMIN.MODULE.APP_PARAM.REINITIALISER', vers, { contexte: { expectedRevision: 2 } })).parameter;
+  assert.deepEqual([retabli.value, retabli.revision, retabli.origin], ['none', 3, 'profil livré']);
+  assert.equal(enService('sig:app:famille'), 'none');
+});
+
+test('deux applications ne s’appellent que si elles partagent un groupe actif, sans rien changer dans l’application appelée', async () => {
+  const { socle, pgUrl } = await makeSocle();
+  const { servicesApps } = socle;
+  const { ctx } = await camille(socle);
+  const appeler = () => servicesApps.serviceSigne('sig:app:famille', 'bpm').dashboard(ctx, {});
+  assert.throws(appeler, refus('FORBIDDEN_BY_RULE'));
+  assert.throws(() => servicesApps.serviceSigne('sig:app:inconnue', 'budget'), refus('FORBIDDEN_BY_RULE'));
+  assert.throws(() => servicesApps.serviceSigne('sig:app:famille', 'calendar'), refus('FORBIDDEN_BY_RULE'), 'un service non déclaré');
+
+  await sqlEssai(pgUrl, `INSERT INTO "M_app_groups" (id, libelle, actif) VALUES ('foyer', 'Foyer', false)`);
+  await sqlEssai(pgUrl, `INSERT INTO "M_app_group_members" ("groupId", "appId") VALUES ('foyer', 'bpm'), ('foyer', 'famille')`);
+  await servicesApps.recharger();
+  assert.throws(appeler, refus('FORBIDDEN_BY_RULE'), 'groupe inactif');
+  await sqlEssai(pgUrl, `UPDATE "M_app_groups" SET actif = true WHERE id = 'foyer'`);
+  await servicesApps.recharger();
+  assert.ok(await appeler());
+  assert.deepEqual(servicesApps.application('bpm').groupes.map((g) => g.membres), [['bpm', 'famille']]);
+
+  // Une application désactivée n'appelle plus rien.
+  await sqlEssai(pgUrl, `UPDATE "M_app_signatures" SET actif = false WHERE "appId" = 'famille'`);
+  await servicesApps.recharger();
+  assert.throws(() => servicesApps.serviceSigne('sig:app:famille', 'budget'), refus('FORBIDDEN_BY_RULE'));
+});
+
+test('un service ne nomme aucune application', async () => {
+  const racine = new URL('../src/modules/financement/', import.meta.url);
+  for (const fichier of await readdir(racine, { recursive: true })) {
+    if (!fichier.endsWith('.mjs')) continue;
+    const code = (await readFile(new URL(fichier, racine), 'utf8')).replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '');
+    assert.doesNotMatch(code, /['"`](?:sig:app:)?(?:bpm|famille)['"`]/, `financement/${fichier}`);
+  }
+});
+
+test('mise à jour de la base : signatures, groupes et profils réglés sont repris tels quels', async (t) => {
+  const ancienne = await ouvrirBaseEssai({ installer: false });
+  const neuve = await ouvrirBaseEssai({ installer: false });
+  t.after(async () => { await ancienne.supprimer(); await neuve.supprimer(); });
+  await installer(ancienne.url);
+  const socle = await createSocle({ pgUrl: ancienne.url, modules: SOCLE_MODULES });
+  await socle.modules.administration.setAppParameter(null, 'financement', 'bpm', 'financement.allowZeroAllocation', { value: true, expectedRevision: 1, note: 'Réglé à la main' });
+  await socle.close();
+  await sqlEssai(ancienne.url, `INSERT INTO "M_app_groups" (id, libelle, description) VALUES ('foyer', 'Foyer', 'Prévu pour plus tard')`);
+  await sqlEssai(ancienne.url, `INSERT INTO "M_app_group_members" ("groupId", "appId") VALUES ('foyer', 'bpm'), ('foyer', 'famille')`);
+  // Un profil livré qui manque (application ou réglage ajoutés depuis) revient à l'installation.
+  await sqlEssai(ancienne.url, `DELETE FROM "M_app_module_params" WHERE "appId" = 'famille' AND "paramKey" = 'financement.releaseOnInactive'`);
+
+  await installer(neuve.url, { recharger: (client, plan) => rechargerDepuis(ancienne.url, client, plan) });
+  const lire = (url) => Promise.all([
+    sqlEssai(url, 'SELECT signature, "appId", libelle, niveau, actif FROM "M_app_signatures" ORDER BY signature'),
+    sqlEssai(url, 'SELECT id, libelle, description, actif, "updatedAt" FROM "M_app_groups" ORDER BY id'),
+    sqlEssai(url, 'SELECT "groupId", "appId", "addedAt" FROM "M_app_group_members" ORDER BY 1, 2'),
+    sqlEssai(url, `SELECT "appId", "moduleId", "paramKey", value, "isDefault", revision, note FROM "M_app_module_params" WHERE NOT ("appId" = 'famille' AND "paramKey" = 'financement.releaseOnInactive') ORDER BY 1, 2, 3`),
+  ]);
+  const [avant, apres] = [await lire(ancienne.url), await lire(neuve.url)];
+  assert.deepEqual(apres, avant);
+  const regle = apres[3].find((l) => l.appId === 'bpm' && l.paramKey === 'financement.allowZeroAllocation');
+  assert.deepEqual([regle.value, regle.isDefault, Number(regle.revision), regle.note], [true, false, 2, 'Réglé à la main']);
+  const [revenue] = await sqlEssai(neuve.url, `SELECT value, "isDefault" FROM "M_app_module_params" WHERE "appId" = 'famille' AND "paramKey" = 'financement.releaseOnInactive'`);
+  assert.deepEqual(revenue, { value: true, isDefault: true });
+});

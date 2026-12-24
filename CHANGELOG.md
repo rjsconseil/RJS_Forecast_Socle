@@ -3,6 +3,15 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est
 [la Bible du socle](docs/socle/README.md).
 
+## Socle — Une page de réglage par module, et des réglages propres à chaque application — 24 décembre 2026
+
+- Dans Administration, chaque module s'ouvre sur sa page : ses réglages avec un éditeur adapté (choix, oui ou non, nombre), leur historique, le retour à la valeur livrée.
+- Un module qui sert plusieurs applications montre ce que chacune attend de lui. Un réglage fait pour Budget Famille ne change rien pour BPM.
+- Nouvelle page « Interfaces Forecast » : choisir l'application qu'ouvre « RJS Forecast » depuis l'accueil.
+- Financement annonce six réglages (dépassements, enveloppe à 0 €, réserve des tâches, argent d'un projet arrêté). Ils n'ont pas encore d'effet : le moteur les suivra au lot suivant.
+- Dessous : chaque appel d'une application porte sa signature et le socle vérifie qu'elle y a droit. Deux applications ne s'appellent que si elles partagent un groupe ([fonctionnement](docs/socle/APPLICATIONS-ET-SERVICES.md)).
+- Aucun chiffre ne change ([relevés](docs/releves/socle-reglages-par-application-2026-12-24.md)). Mise à jour de la base nécessaire (`npm run base:mettre-a-jour`).
+
 ## Budget Famille — Un conseil de famille, et des pages au niveau des deux autres applications — 24 décembre 2026
 
 - Nouveau : le « Conseil de famille ». Une réunion guidée en six moments (notre mois, nos comptes, nos décisions, nos projets, qui fait quoi, ce qu'on retient), chacun présenté par un membre, enfants compris. Les votes s'y décident côte à côte, et ce qui est retenu se relit au conseil suivant.

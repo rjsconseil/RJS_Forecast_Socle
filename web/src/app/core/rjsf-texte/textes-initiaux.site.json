@@ -1,5 +1,5 @@
 {
- "nombre": 4430,
+ "nombre": 4477,
  "textes": {
   "libelle.patrimoine.projection.objectif-et-projection": "Objectif et projection",
   "libelle.commun.aujourdhui": "Aujourd’hui",
@@ -734,6 +734,9 @@
   "libelle.bpm.project-write-flow.ecriture-enregistree": "{message} {libelle} est enregistrée.",
   "libelle.bpm.project-write-flow.l-ecriture": "l’écriture",
   "libelle.calendrier.taches.taches-dans-cette-vue-a-poursuivre": "{nombre} {accord:nombre|tâche|tâches} dans cette vue · {reste} à poursuivre",
+  "libelle.admin.interfaces.origine-defaut": "Aucun choix n’a été fait : l’interface standard s’ouvre.",
+  "libelle.admin.interfaces.origine-reglee": "Ce choix vaut pour tout le site, dès la prochaine ouverture.",
+  "libelle.admin.module.valeur-du-module": "Valeur commune du module : {valeur}",
   "libelle.cycles.cloture.v2.cloturer-le-cycle": "Clôturer le cycle",
   "libelle.bpm.posting-impact.axe-cycle": "Cycle",
   "libelle.bpm.posting-impact.axe-patrimoine": "Patrimoine",

@@ -181,6 +181,47 @@ CREATE TABLE "M_interfaces" (
   "updatedAt" timestamptz NOT NULL DEFAULT now()
 );
 CREATE UNIQUE INDEX "M_interfaces_un_seul_actif_uniq" ON "M_interfaces" ((1)) WHERE actif;
+
+-- Signature de chaque application (niveau 3) : ce qu'un appel vers un service porte pour dire qui appelle.
+CREATE TABLE "M_app_signatures" (
+  signature text PRIMARY KEY CHECK (signature ~ '^[a-z0-9][a-z0-9:_-]{2,63}$'),
+  "appId" text NOT NULL UNIQUE CHECK ("appId" ~ '^[a-z][a-z0-9-]*$'),
+  libelle text NOT NULL,
+  niveau integer NOT NULL DEFAULT 3 CHECK (niveau >= 1),
+  actif boolean NOT NULL DEFAULT true,
+  "updatedAt" timestamptz NOT NULL DEFAULT now()
+);
+
+-- Groupes d'applications autorisées à s'appeler entre elles : hors d'un groupe commun actif, l'appel est refusé.
+CREATE TABLE "M_app_groups" (
+  id text PRIMARY KEY CHECK (id ~ '^[a-z][a-z0-9_-]{1,63}$'),
+  libelle text NOT NULL,
+  description text NOT NULL DEFAULT '',
+  actif boolean NOT NULL DEFAULT true,
+  "updatedAt" timestamptz NOT NULL DEFAULT now()
+);
+CREATE TABLE "M_app_group_members" (
+  "groupId" text NOT NULL REFERENCES "M_app_groups"(id) ON DELETE CASCADE,
+  "appId" text NOT NULL REFERENCES "M_app_signatures"("appId") ON DELETE CASCADE,
+  "addedAt" timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY ("groupId", "appId")
+);
+CREATE INDEX "M_app_group_members_app" ON "M_app_group_members" ("appId", "groupId");
+
+-- Profil d'une application pour chaque service qu'elle appelle : les comportements communs à TOUS ses appels, jamais une
+-- donnée propre à un cas (montant, date de départ d'un cycle…). "isDefault" : valeur livrée avec le code.
+CREATE TABLE "M_app_module_params" (
+  "appId" text NOT NULL REFERENCES "M_app_signatures"("appId") ON DELETE CASCADE,
+  "moduleId" text NOT NULL CHECK ("moduleId" ~ '^[a-z][a-z0-9-]*$'),
+  "paramKey" text NOT NULL,
+  value jsonb NOT NULL,
+  "isDefault" boolean NOT NULL DEFAULT false,
+  revision bigint NOT NULL DEFAULT 1 CHECK (revision >= 1),
+  note text,
+  "updatedAt" timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY ("appId", "moduleId", "paramKey")
+);
+CREATE INDEX "M_app_module_params_module" ON "M_app_module_params" ("moduleId", "appId");
 `;
 
 /** Tables catalogue installées par le moteur (conservées lors d'une réinitialisation du pool d'essais). */
@@ -188,6 +229,11 @@ export const M_TABLES_CATALOGUES = Object.freeze([
   'M_tables', 'M_entites', 'M_relations', 'M_colonnes', 'M_details', 'M_objets_sql', 'M_lectures',
   'M_store', 'M_traitements', 'M_procedures', 'M_etats', 'M_transitions', 'M_diagnostics',
   'M_formules', 'M_reglages', 'M_listes',
+]);
+
+/** Réglages tenus en base par l'administration (interfaces, applications) : repris tels quels lors d'un rechargement. */
+export const M_TABLES_ADMINISTREES = Object.freeze([
+  'M_interfaces', 'M_app_signatures', 'M_app_groups', 'M_app_group_members', 'M_app_module_params',
 ]);
 
 /** Tables techniques régénérées à l'installation (non reprises d'une ancienne base lors d'un rechargement). */

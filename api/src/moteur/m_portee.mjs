@@ -26,7 +26,11 @@ function moduleScope(socle, mod) {
   };
   // Exposer une vue propre au module. Même l'énumération et les descripteurs restent dans sa portée.
   const services = Object.create(null);
-  for (const id of allowed) Object.defineProperty(services, id, { enumerable: true, get: () => socle.modules[id] });
+  // Une application ne voit ses middlewares qu'à travers un service signé : aucun de ses appels n'échappe au contrôle du socle.
+  const signe = (id) => mod.signature && socle.registry.modules.get(id).level === 2;
+  for (const id of allowed) {
+    Object.defineProperty(services, id, { enumerable: true, get: () => (signe(id) ? socle.servicesApps.serviceSigne(mod.signature, id) : socle.modules[id]) });
+  }
   const modules = new Proxy(Object.freeze(services), {
     get(target, prop) {
       if (typeof prop !== 'string' || !socle.registry.modules.has(prop) || allowed.has(prop)) return target[prop];
@@ -66,7 +70,23 @@ function moduleScope(socle, mod) {
     if (owner && !allowed.has(owner)) refuse(owner);
     return socle.lectureAu(ctx, nom, jour);
   };
+  const apps = socle.servicesApps;
+  // Une signature ne s'emprunte pas : un module n'appelle qu'en son nom.
+  const enSonNom = (signature) => {
+    if (!mod.signature || signature !== mod.signature) {
+      throw new DomainError('FORBIDDEN_BY_RULE', `Le module ${mod.id} ne peut pas appeler sous cette signature.`, { module: mod.id });
+    }
+    return signature;
+  };
   return Object.freeze({
+    signature: mod.signature ?? null,
+    /** Un service, ou une application du même groupe, appelé au nom de ce module. */
+    serviceSigne: (signature, targetModuleId) => apps.serviceSigne(enSonNom(signature), targetModuleId),
+    /** Ce que cette application attend de chacun de ses services. */
+    profilApplication: (state, signature = mod.signature) => apps.profilApplication(state, enSonNom(signature)),
+    /** Les comportements de ce module pour celui qui l'appelle : le contexte signé, sinon l'appel en cours, sinon les réglages communs. */
+    configService: (state, /** @type {any} */ ctx = null) => apps.configService(state, { signature: ctx?.callerSignature ?? null, moduleId: mod.id }),
+    ...(mod.systemSettings && { servicesApps: apps }),
     moduleId: mod.id, lecture, lectureAu, modules, om: socle.om.for(mod.id), store, data: store,
     registry: socle.registry, parameters: socle.parameters, metrics: socle.metrics, lecteurs: socle.lecteurs, aLOuverture: socle.aLOuverture,
     inspector: socle.inspector, principles: socle.principles, stateOf: socle.stateOf,

@@ -15,6 +15,7 @@ import { syncCatalogues } from './m_services/m_applications.mjs';
 import { createRuntimeContext, currentRuntime, releaseRuntime, runWithModuleScope, runWithRuntime } from './m_contexte.mjs';
 import { requetesDesFormulesReglees } from './m_reglages/m_calculs.mjs';
 import { requetesSyncChubInterface } from './m_reglages/m_chub.mjs';
+import { createServicesApps, requetesSyncProfils } from './m_reglages/m_services_apps.mjs';
 import { enregistrerSourceEtats } from '../../../shared/moteur/m_etats.mjs';
 import { enregistrerSourceDiagnostics } from '../../../shared/moteur/m_diagnostics.mjs';
 
@@ -69,6 +70,10 @@ export async function createSocle({ pgUrl, modules, faultInjection = false, part
   // transaction qui enregistre le réglage.
   socle.store.engine.ecrituresDerivees.push((change) => requetesDesFormulesReglees(change, socle.metrics.metrics));
   socle.store.engine.ecrituresDerivees.push(requetesSyncChubInterface);
+  // Applications et services : signatures, groupes et profils lus en mémoire, relus quand la partition commune change.
+  socle.servicesApps = createServicesApps(socle);
+  socle.store.engine.ecrituresDerivees.push(requetesSyncProfils);
+  if (!sansBase) await socle.store.suivreLeSite(socle.servicesApps.recharger);
   // Lectures nommées : chaque module déclare celles qu'il possède (`lectures`) et les pages consommatrices de ses
   // dépendances (`consommationsLectures`, validées contre P1) ; la base calcule leurs lots.
   const lectures = createLectures(registry.collect('lectures'), registry.collect('consommationsLectures'), registry);

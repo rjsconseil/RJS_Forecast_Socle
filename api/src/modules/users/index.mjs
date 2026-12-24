@@ -10,6 +10,7 @@ const userTypesOf = (socle, state) => socle.parameters.value(state, 'users.types
 
 export default {
   id: 'users',
+  alias: ['utilisateurs', 'profils'],
   label: 'Gestion des utilisateurs',
   level: 0,
   dependsOn: [],

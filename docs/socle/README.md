@@ -9,6 +9,7 @@
 | Travailler sur un écran ou un formulaire | [Tome 1 · Interfaces](Tome1-DOCUMENTATION-CHUB-INTERFACES-ET-EMETTEURS.md), [Tome 2 · Données et formulaires](Tome2-DOCUMENTATION-CHUB-DONNEES-ET-FORMULAIRES.md) |
 | Suivre une demande de l'écran à la base | [Tome 3 · Canal et services](Tome3-DOCUMENTATION-CHUB-CANAL-ET-SERVICES-SOCLE.md), [Tome 4 · Propagation](Tome4-DOCUMENTATION-CHUB-PROPAGATION-VERTICALE.md) |
 | Comprendre le moteur et les cinq sections | [Tome 5 · Moteur et sections](Tome5-DOCUMENTATION-CHUB-MOTEUR-ET-SECTIONS.md), puis le [manuel technique](MANUEL-TECHNIQUE-MOTEUR.md) et les [règles `M_EXT_`](MOTEUR-M-EXT.md) |
+| Savoir quelle application appelle quel module, et avec quels réglages | [Applications et services](APPLICATIONS-ET-SERVICES.md) |
 | Trouver la cause d'un chiffre faux ou d'une panne | [Tome 6 · Diagnostics](Tome6-DOCUMENTATION-CHUB-DIAGNOSTICS-BOUT-EN-BOUT.md) |
 | Concevoir une nouvelle fonction ou une application | [Tome 7 · Fabrique](Tome7-DOCUMENTATION-CHUB-FABRIQUE-FONCTIONNELLE.md), [Tome 8 · Applications et évolutions](Tome8-DOCUMENTATION-CHUB-APPLICATIONS-ET-EVOLUTIONS.md) |
 | Écrire dans la Bible | [Tome 9 · Gouvernance](Tome9-DOCUMENTATION-CHUB-GOUVERNANCE-BIBLE.md) |

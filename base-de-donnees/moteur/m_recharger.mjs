@@ -6,7 +6,7 @@ import { q } from '../../api/src/moteur/m_stockage/m_tables_noms.mjs';
 import { DETAILS } from '../schema/details.mjs';
 import { catalogue, clePrimaire, colonnes, empreinte, existe } from '../installation/migrations/introspection.mjs';
 import { collecterAutorisationsMigrations, MIGRATIONS } from '../installation/migrations/index.mjs';
-import { M_RENOMMAGES_TABLES, M_TABLES_NON_REPRISES } from './m_tables.mjs';
+import { M_RENOMMAGES_TABLES, M_TABLES_ADMINISTREES, M_TABLES_NON_REPRISES } from './m_tables.mjs';
 
 const CLES_DE_L_INSTALLATEUR = ['@installation', '@payloadSchemaVersion'];
 const PAQUET = 2000;
@@ -43,7 +43,7 @@ export async function rechargerDepuis(ancienneUrl, neuve, plan, { renommages = M
       'M_store',
       'M_snapshots',
       'M_snapshot_items',
-      'M_interfaces',
+      ...M_TABLES_ADMINISTREES,
     ];
     const { rows: toutes } = await ancienne.query(`SELECT relname FROM pg_class
       WHERE relnamespace = current_schema()::regnamespace AND relkind = 'r' ORDER BY 1`);

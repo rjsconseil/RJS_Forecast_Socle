@@ -551,7 +551,8 @@ BEGIN
       UNION
       SELECT detail_table AS nom FROM "M_details"
       UNION
-      SELECT unnest(ARRAY['M_objet_meta', 'M_snapshots', 'M_snapshot_items', 'M_formules', 'M_reglages', 'M_etats', 'M_transitions', 'M_listes', 'M_interfaces'])
+      SELECT unnest(ARRAY['M_objet_meta', 'M_snapshots', 'M_snapshot_items', 'M_formules', 'M_reglages', 'M_etats', 'M_transitions', 'M_listes', 'M_interfaces',
+                          'M_app_signatures', 'M_app_groups', 'M_app_group_members', 'M_app_module_params'])
     ) x
     WHERE to_regclass(format('%I.%I', sch, x.nom)) IS NOT NULL
     ORDER BY 1
@@ -744,6 +745,7 @@ BEGIN
         'M_store', 'M_tables', 'M_entites', 'M_relations', 'M_journal', 'M_limites', 'M_partitions',
         'M_colonnes', 'M_objet_meta', 'M_details', 'M_objets_sql', 'M_lectures', 'M_formules',
         'M_reglages', 'M_etats', 'M_transitions', 'M_diagnostics', 'M_listes', 'M_versions', 'M_interfaces',
+        'M_app_signatures', 'M_app_groups', 'M_app_group_members', 'M_app_module_params',
         'M_traitements', 'M_procedures', 'M_empreintes', 'M_lancements'
       ])
     ORDER BY 1
@@ -1228,6 +1230,30 @@ BEGIN
   END IF;
   UPDATE "M_interfaces" SET actif = false, "updatedAt" = now() WHERE actif AND id <> p_id;
   UPDATE "M_interfaces" SET actif = true, "updatedAt" = now() WHERE id = p_id;
+END $$;
+
+-- ===================================================================================================================
+-- E ter. Profils des applications (M_app_module_params : ce qu'une application attend de chaque service qu'elle appelle)
+-- ===================================================================================================================
+
+-- Écrit la valeur d'un comportement pour une application, seulement si sa révision est celle qui précède "p_revision" :
+-- une écriture faite entre-temps n'est jamais écrasée (la transaction entière est refusée, puis rejouée).
+CREATE OR REPLACE PROCEDURE "M_PROC_regler_profil_application"(
+  p_app text, p_module text, p_cle text, p_valeur jsonb, p_livree boolean, p_revision bigint, p_note text
+) LANGUAGE plpgsql AS $$
+BEGIN
+  IF p_revision = 1 THEN
+    INSERT INTO "M_app_module_params" ("appId", "moduleId", "paramKey", value, "isDefault", revision, note)
+    VALUES (p_app, p_module, p_cle, p_valeur, p_livree, 1, p_note)
+    ON CONFLICT DO NOTHING;
+  ELSE
+    UPDATE "M_app_module_params" p
+    SET value = p_valeur, "isDefault" = p_livree, revision = p_revision, note = p_note, "updatedAt" = now()
+    WHERE (p."appId", p."moduleId", p."paramKey") = (p_app, p_module, p_cle) AND p.revision = p_revision - 1;
+  END IF;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'M_app_module_params : % / % / % a changé entre-temps.', p_app, p_module, p_cle USING ERRCODE = 'serialization_failure';
+  END IF;
 END $$;
 
 -- ===================================================================================================================

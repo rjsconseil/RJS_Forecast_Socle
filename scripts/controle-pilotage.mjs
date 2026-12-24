@@ -1,5 +1,6 @@
 // Contrôle du pilotage par Réglages : chaque paramètre que le grand noyau déclare se règle dans une page de la section
 // Réglages (Calculs de base, Formats et listes, Paramètres du site, Vocabulaire, RJSF Texte Management), avec un nom et une description.
+// À défaut, il se règle sur la page de son module (`/admin/<Module>`), qui montre tous ses paramètres.
 // Un paramètre sans page ne se règle nulle part dans le site : le contrôle échoue.
 // Le rangement est lu dans le site lui-même (pageDuReglage de Réglages › Historique, familles de Paramètres du site),
 // pour que ce contrôle et la page disent toujours la même chose.
@@ -45,10 +46,11 @@ export function reglesDuSite() {
 export async function relevePilotage() {
   const { createSocle } = await import('../api/src/moteur/m_index.mjs');
   const { SOCLE_MODULES } = await import('../api/src/modules/index.mjs');
+  const { seRegleSurSonModule } = await import('../api/src/modules/administration/page-module.mjs');
   const socle = await createSocle({ modules: SOCLE_MODULES, sansBase: true });
   try {
     const pageOf = reglesDuSite();
-    const params = [...socle.parameters.defs.values()].map((d) => ({ key: d.key, page: pageOf(d.key), label: d.label ?? '', description: d.description ?? '' }));
+    const params = [...socle.parameters.defs.values()].map((d) => ({ key: d.key, page: pageOf(d.key) === 'autres' && seRegleSurSonModule(d) ? 'modules' : pageOf(d.key), label: d.label ?? '', description: d.description ?? '' }));
     const parPage = {};
     for (const p of params) parPage[p.page] = (parPage[p.page] ?? 0) + 1;
     return {

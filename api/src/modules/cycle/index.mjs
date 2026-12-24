@@ -25,6 +25,7 @@ export function cycleProbe({ anchorDay = 1, date = today(), amountCents = 0 } = 
 
 export default {
   id: 'cycle',
+  alias: ['cycles'],
   label: 'Cycle et temps',
   level: 2,
   role: 'technique',

@@ -1,0 +1,70 @@
+// Les éditeurs de la carte d'un réglage : choix, oui ou non, nombre, texte.
+:host { display: block; min-width: 0; }
+.cfg-setting { height: var(--part-100); gap: var(--ecart-10); }
+.cfg-setting-head > .adm-setting-title { min-width: 0; margin: 0; font-size: var(--fs-md); font-weight: var(--fw-semibold); }
+.cfg-setting-state {
+  flex: none;
+  padding: 0 var(--ecart-8);
+  border-radius: var(--radius-sm);
+  background: var(--soft);
+
+  &.est-regle { background: var(--app-accent-soft); color: var(--app-accent); font-weight: var(--fw-semibold); }
+}
+.guide-choix { display: grid; gap: var(--ecart-6); }
+.guide-option {
+  display: flex;
+  gap: var(--ecart-8);
+  align-items: center;
+  padding: var(--ecart-8) var(--ecart-10);
+  border: var(--trait-1) solid var(--line);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+
+  &.est-choisi { border-color: var(--app-accent); background: var(--app-accent-soft); font-weight: var(--fw-semibold); }
+}
+.guide-bascule { display: inline-flex; gap: var(--ecart-10); align-items: center; font-weight: var(--fw-semibold); cursor: pointer; }
+.guide-bascule input {
+  appearance: none;
+  position: relative;
+  flex: none;
+  width: var(--dim-44);
+  min-height: 0;
+  height: var(--ecart-24);
+  padding: 0;
+  border: 0;
+  margin: 0;
+  border-radius: var(--ecart-24);
+  background: var(--control-line);
+  cursor: pointer;
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: var(--ecart-4) auto auto var(--ecart-4);
+    width: var(--ecart-16);
+    height: var(--ecart-16);
+    border-radius: 50%;
+    background: var(--raised-surface);
+  }
+  &:checked { background: var(--app-accent); }
+  &:checked::after { inset-inline-start: calc(var(--part-100) - var(--ecart-16) - var(--ecart-4)); }
+}
+.guide-nombre { display: flex; flex-wrap: wrap; gap: var(--ecart-8); align-items: center; }
+.guide-nombre small, .guide-resume { color: var(--muted); }
+.guide-resume { margin: 0; }
+.guide-resume a, summary { color: var(--app-accent); font-weight: var(--fw-semibold); }
+.guide-nombre input, .guide-texte, .guide-brut {
+  min-height: var(--control-height);
+  padding: var(--ecart-8) var(--ecart-10);
+  border: var(--trait-1) solid var(--field-line);
+  border-radius: var(--field-radius);
+  background: var(--field-surface);
+  color: var(--field-ink);
+  font: inherit;
+}
+.guide-nombre input { width: var(--dim-120); }
+.guide-texte, .guide-brut { width: var(--part-100); }
+.guide-brut { margin-top: var(--ecart-8); font-family: var(--font-mono); font-size: var(--fs-sm); }
+summary { cursor: pointer; }
+.text-link { justify-self: start; padding: 0; border: 0; background: none; color: var(--app-accent); font: inherit; font-size: var(--texte-14); text-align: left; text-decoration: underline; cursor: pointer; }
+:is(input, summary, a, button, textarea):focus-visible { outline: var(--trait-3) solid var(--app-focus-ring); outline-offset: var(--decalage-2); }

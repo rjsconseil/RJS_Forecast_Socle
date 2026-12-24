@@ -105,6 +105,9 @@ export type ChubDemande =
   | 'CHUB.PROFILS.CREER'
   | 'CHUB.PROFILS.MODIFIER'
   | 'CHUB.ADMIN.MODULES.LISTER'
+  | 'CHUB.ADMIN.MODULE.LIRE'
+  | 'CHUB.ADMIN.MODULE.APP_PARAM.DEFINIR'
+  | 'CHUB.ADMIN.MODULE.APP_PARAM.REINITIALISER'
   | 'CHUB.ADMIN.PARAMETRES.LISTER'
   | 'CHUB.ADMIN.PARAMETRE.LIRE'
   | 'CHUB.ADMIN.PARAMETRE.MODIFIER'
@@ -409,6 +412,9 @@ export const CHUB_CONTRATS: Readonly<Record<ChubDemande, ChubContratMeta>> = Obj
   'CHUB.PROFILS.CREER': {"demande":"CHUB.PROFILS.CREER","domaine":"profils","acteur":"users","effet":"mutation","transport":"json","publique":false,"idempotence":true,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":false,"methode":"POST","route":"/api/users","paramsChemin":[],"parametresFixes":null},
   'CHUB.PROFILS.MODIFIER': {"demande":"CHUB.PROFILS.MODIFIER","domaine":"profils","acteur":"users","effet":"mutation","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":true,"exigeUtilisateur":false,"methode":"PUT","route":"/api/users/:id","paramsChemin":["id"],"parametresFixes":null},
   'CHUB.ADMIN.MODULES.LISTER': {"demande":"CHUB.ADMIN.MODULES.LISTER","domaine":"administration","acteur":"administration","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":false,"methode":"GET","route":"/api/admin/modules","paramsChemin":[],"parametresFixes":null},
+  'CHUB.ADMIN.MODULE.LIRE': {"demande":"CHUB.ADMIN.MODULE.LIRE","domaine":"administration","acteur":"administration","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":false,"methode":"GET","route":"/api/admin/modules/:moduleId","paramsChemin":["moduleId"],"parametresFixes":null},
+  'CHUB.ADMIN.MODULE.APP_PARAM.DEFINIR': {"demande":"CHUB.ADMIN.MODULE.APP_PARAM.DEFINIR","domaine":"administration","acteur":"administration","effet":"mutation","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":true,"exigeUtilisateur":false,"methode":"PUT","route":"/api/admin/modules/:moduleId/apps/:appId/parameters/:key","paramsChemin":["moduleId","appId","key"],"parametresFixes":null},
+  'CHUB.ADMIN.MODULE.APP_PARAM.REINITIALISER': {"demande":"CHUB.ADMIN.MODULE.APP_PARAM.REINITIALISER","domaine":"administration","acteur":"administration","effet":"mutation","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":true,"exigeUtilisateur":false,"methode":"POST","route":"/api/admin/modules/:moduleId/apps/:appId/parameters/:key/reset","paramsChemin":["moduleId","appId","key"],"parametresFixes":null},
   'CHUB.ADMIN.PARAMETRES.LISTER': {"demande":"CHUB.ADMIN.PARAMETRES.LISTER","domaine":"administration","acteur":"administration","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":false,"methode":"GET","route":"/api/admin/parameters","paramsChemin":[],"parametresFixes":null},
   'CHUB.ADMIN.PARAMETRE.LIRE': {"demande":"CHUB.ADMIN.PARAMETRE.LIRE","domaine":"administration","acteur":"administration","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":false,"methode":"GET","route":"/api/admin/parameters/:key","paramsChemin":["key"],"parametresFixes":null},
   'CHUB.ADMIN.PARAMETRE.MODIFIER': {"demande":"CHUB.ADMIN.PARAMETRE.MODIFIER","domaine":"administration","acteur":"administration","effet":"mutation","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":true,"exigeUtilisateur":false,"methode":"PUT","route":"/api/admin/parameters/:key","paramsChemin":["key"],"parametresFixes":null},
