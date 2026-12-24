@@ -48,7 +48,7 @@ const GESTES: Geste[] = [
   { page: '/famille/patrimoine', bouton: 'Bouger l’épargne', saisie: { montant: '200', jour: '2026-11-20' }, demande: 'PATRIMOINE.MOUVEMENTER', entree: { origine: 'apport', montant: 200, jour: '2026-11-20', objectifId: null } },
   { page: '/famille/objectifs', bouton: 'Créer un objectif', saisie: { nom: 'Vélo', cible: '600' }, demande: 'OBJECTIFS.CREER', entree: { nom: 'Vélo', cible: 600, echeance: null } },
   { page: '/famille/objectifs', bouton: 'Modifier', dans: 'famille-objectifs-page', saisie: { cible: '9000' }, demande: 'OBJECTIFS.MODIFIER', entree: { cible: 9000 }, revision: true },
-  { page: '/famille/objectifs', bouton: 'Épargner', dans: 'famille-objectifs-page', saisie: { montant: '100' }, demande: 'PATRIMOINE.MOUVEMENTER', entree: { montant: 100, objectifId: expect.any(String) } },
+  { page: '/famille/objectifs', bouton: 'Mettre', dans: 'famille-objectif-carte', saisie: { montant: '100' }, demande: 'PATRIMOINE.MOUVEMENTER', entree: { montant: 100, objectifId: expect.any(String) } },
 ];
 
 /** Les gestes qui partent au clic ; certains attendent dans un groupe replié, qu'on ouvre d'abord. */
@@ -184,7 +184,7 @@ describe('Budget Famille · gestes', () => {
     await ecran.saisir('objectifId', lues['CHUB.FAMILLE.PATRIMOINE.LIRE'].objectifs[0].id);
     await ecran.saisir('montant', '300');
     await vi.waitFor(async () => { await ecran.poser(); expect(ecran.page().querySelector('.fam-effets table')).toBeTruthy(); });
-    expect(ecran.porte.apercevoir.mock.lastCall![1]).toEqual({ montant: 300, objectifId: expect.any(String) });
+    expect(ecran.porte.apercevoir.mock.lastCall![1]).toEqual({ montant: 300, objectifId: expect.any(String), depuisLeStock: true });
     await ecran.valider();
     expect(ecran.porte.executer).not.toHaveBeenCalled();
   });
@@ -223,7 +223,7 @@ describe('Budget Famille · gestes', () => {
     const donnees = reponsesFamille();
     Object.assign(donnees['CHUB.FAMILLE.CLOTURE.LIRE'], { pret: true, points: [], aFermer: [donnees['CHUB.FAMILLE.CLOTURE.LIRE'].cycle] });
     const ecran = await ouvrirFamille('/famille/cloture', porteFamille(donnees));
-    await ecran.cliquer('Clôturer le cycle');
+    await ecran.cliquer('Clore novembre', ecran.page().querySelector('#etape-clore famille-cloture-resultat')!);
     await ecran.saisir('note', 'Bon mois');
     await ecran.valider();
     const [demande, entree, , contexte] = ecran.porte.executer.mock.calls[0];

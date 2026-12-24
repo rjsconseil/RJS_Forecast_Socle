@@ -194,7 +194,7 @@ export async function checkFamille(site, chrome) {
     assert.equal(await dany.getByRole('button', { name: /Ajouter un poste|Répartir/ }).count(), 0);
     await aller(dany, '/cloture');
     await dany.locator('famille-cloture-page').waitFor();
-    assert.equal(await dany.getByRole('button', { name: 'Clôturer le cycle' }).count(), 0);
+    assert.equal(await dany.getByRole('button', { name: /^(Clore|Régler$)/ }).count(), 0);
     const etranger = await ouvrir('Étranger');
     await aller(etranger, `/projets/${projetId}`);
     await bouton(etranger, 'Créer mon foyer').waitFor();
@@ -214,6 +214,8 @@ export async function checkFamille(site, chrome) {
       await alice.locator('.astra-screen > :not(famille-lecture)').first().waitFor();
     }
 
+    await parcoursEpargne({ page: alice, aller, bouton });
+
     assert.deepEqual(horsChub, [], `Appels hors CHUB : ${horsChub.join(', ')}`);
     assert.deepEqual(erreurs, []);
     assert.ok(PORTES.every((p) => passages[p] > 0), `les trois transports servent : ${JSON.stringify(passages)}`);
@@ -221,4 +223,31 @@ export async function checkFamille(site, chrome) {
   } finally {
     await browser.close();
   }
+}
+
+/** L'épargne de bout en bout : un objectif, une clôture à suivre, une photo gardée, puis deux photos comparées. */
+async function parcoursEpargne({ page, aller, bouton }) {
+  await aller(page, '/objectifs');
+  await bouton(page, 'Créer un objectif').first().click();
+  await page.locator('.fam-geste [name="nom"]').fill('Vélo neuf');
+  await page.locator('.fam-geste [name="cible"]').fill('600');
+  await page.locator('.fam-geste button[type="submit"]').click();
+  await page.locator('famille-objectif-carte', { hasText: 'Vélo neuf' }).waitFor();
+
+  await aller(page, '/cloture');
+  for (const etape of ['verifier', 'regler', 'partager', 'epargner', 'clore']) await page.locator(`#etape-${etape}`).waitFor();
+  await page.locator('famille-cloture-tete .fam-pas-a-pas').getByRole('button', { name: /Partager les comptes/ }).click();
+  await page.locator('#etape-partager .fam-etape-contenu').waitFor();
+
+  await aller(page, '/bilans');
+  for (const titre of ['Avant les vacances', 'Après les vacances']) {
+    await bouton(page, 'Garder une photo').first().click();
+    await page.locator('.fam-geste [name="titre"]').fill(titre);
+    await page.locator('.fam-geste button[type="submit"]').click();
+    await page.locator('.fam-album button', { hasText: titre }).waitFor();
+  }
+  await page.locator('.fam-album button', { hasText: 'Après les vacances' }).click();
+  await page.locator('.fam-album button', { hasText: 'Avant les vacances' }).click();
+  await page.locator('.fam-comparaison-tete b').first().waitFor();
+  assert.deepEqual(await page.locator('.fam-comparaison-tete b').allInnerTexts(), ['Avant les vacances', 'Après les vacances'], 'la plus ancienne photo d’abord');
 }

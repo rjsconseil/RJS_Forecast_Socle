@@ -23,8 +23,8 @@ import { FamilleEgalite } from './famille-egalite';
         @if (d.suivant; as s) {
           <div><dt>{{ 'libelle.famille.cloture.laisse.solde' | texte: { mois: mois(s.cle) } }}</dt><dd [attr.data-ton]="s.soldeProjeteCents < 0 ? 'danger' : null">{{ s.soldeProjeteCents | cents: 'carte' }}</dd><small>{{ (s.retards ? 'libelle.famille.cloture.laisse.retards' : 'libelle.famille.cloture.laisse.sans-retard') | texte: { nombre: s.retards ?? 0 } }}</small></div>
         }
-        @if (d.visee?.manqueCents; as manque) {
-          <div><dt>{{ 'libelle.famille.cloture.laisse.objectifs' | texte }}</dt><dd>{{ manque | cents: 'carte' }}</dd><small>{{ 'libelle.famille.cloture.laisse.objectifs.aide' | texte }}</small></div>
+        @if (d.visee?.manqueCents) {
+          <div><dt>{{ 'libelle.famille.cloture.laisse.objectifs' | texte }}</dt><dd>{{ d.visee.manqueCents | cents: 'carte' }}</dd><small>{{ 'libelle.famille.cloture.laisse.objectifs.aide' | texte }}</small></div>
         }
       </dl>
     }

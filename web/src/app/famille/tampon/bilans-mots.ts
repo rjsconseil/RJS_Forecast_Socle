@@ -41,16 +41,18 @@ export function pointsForts({ suivi: s, visee: v }: BilanCycle): PointFort[] {
 }
 
 const GROUPES = [
-  { sens: ['mieux'], ton: 'succes', titre: 'libelle.famille.comparaison.mieux' },
-  { sens: ['moins_bien'], ton: 'danger', titre: 'libelle.famille.comparaison.moins-bien' },
-  { sens: ['neutre'], ton: null, titre: 'libelle.famille.comparaison.neutre' },
-  { sens: ['egal'], ton: null, titre: 'libelle.famille.comparaison.egal' },
+  { cle: 'mieux', ton: 'succes', titre: 'libelle.famille.comparaison.mieux' },
+  { cle: 'moins_bien', ton: 'danger', titre: 'libelle.famille.comparaison.moins-bien' },
+  { cle: 'neutre', ton: null, titre: 'libelle.famille.comparaison.neutre' },
+  { cle: 'egal', ton: null, titre: 'libelle.famille.comparaison.egal' },
 ];
 /** Les chiffres « sans les projets » redisent ceux du cycle entier : on ne garde que ces derniers. */
 const DOUBLONS = ['revenus', 'depenses', 'solde', 'projets_cycle'];
 export function groupesDeLaComparaison(lignes: readonly LigneComparee[]) {
   const utiles = lignes.filter((l) => !(l.cle === 'hors_projets' && DOUBLONS.includes(l.bloc)) && (l.avantCents || l.apresCents));
-  return GROUPES.map((g) => ({ ...g, cle: g.sens[0], lignes: utiles.filter((l) => g.sens.includes(l.sens)) })).filter((g) => g.lignes.length);
+  // Un chiffre absent d'une des deux photos n'est pas « pareil » : il a changé.
+  const sens = (l: LigneComparee) => (l.ecartCents === null && l.sens === 'egal' ? 'neutre' : l.sens);
+  return GROUPES.map((g) => ({ ...g, lignes: utiles.filter((l) => sens(l) === g.cle) })).filter((g) => g.lignes.length);
 }
 /** « Poste · Courses », ou le nom du chiffre quand il n'a pas d'objet. */
 export const nomDeLaLigne = (l: LigneComparee): { nom: string; famille: string } => {

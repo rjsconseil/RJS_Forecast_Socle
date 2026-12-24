@@ -61,6 +61,9 @@ export async function scenarioFamille({ parler, cookie, cookieInvite, requestKey
   await hote('PUT', `/objectifs/${objectifId}`, { expectedRevision: (await hote('GET', '/patrimoine')).objectifs[0].revision, projetId });
   await hote('POST', '/patrimoine/simulation', { projetId, montant: 300 });
   await hote('POST', '/patrimoine/simulation', { objectifId, montant: 300 });
+  await hote('POST', '/patrimoine/apercu', { sens: 'entree', objectifId, montant: 100, jour: date('10') });
+  await hote('POST', '/objectifs/apercu', { cible: 900, echeance: '2027-06-01' });
+  await hote('POST', '/photos/apercu', { jour: date('10') });
 
   const a = await creer('/photos', { titre: 'Début décembre', jour: date('01'), note: 'Avant les fêtes' });
   const b = await creer('/photos', { titre: 'Aujourd’hui' });
