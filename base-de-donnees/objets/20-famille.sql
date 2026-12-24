@@ -3,6 +3,7 @@
 -- Toutes les fonctions lisent la partition du compte qui héberge le foyer (`profil`), à la date `jour`.
 
 CALL "M_PROC_synchroniser_filtre_etat"('FUNC_FB_role_parent', 'role', 'FB_membres', 'role', 'parent');
+CALL "M_PROC_synchroniser_filtre_etat"('FUNC_FB_role_contribue', 'role', 'FB_membres', 'role', 'participant');
 CALL "M_PROC_synchroniser_filtre_etat"('FUNC_FB_projet_libere', 'statut', 'FB_projets', 'statut', 'libere');
 CALL "M_PROC_synchroniser_filtre_etat"('FUNC_FB_lot_clos', 'statut', 'FB_lots', 'statut', 'clos');
 CALL "M_PROC_synchroniser_filtre_etat"('FUNC_FB_sujet_ouvert', 'statut', 'FB_sujets', 'statut', 'ouvert');
@@ -46,13 +47,16 @@ CALL "M_PROC_declarer_procedure"('FB', 'lots', 10, '20-famille.sql', p_lecture =
 -- L'enveloppe réunit le budget des cycles, le patrimoine, les cagnottes et les dépassements accordés. Une estimation, une
 -- réservation et un règlement ne s'ajoutent jamais : un lot réserve son montant, le règlement le consomme. Un projet terminé
 -- ou abandonné garde ses dépenses réglées et rend le reste. La part consommée rapporte le réglé et l'engagé à l'enveloppe.
+-- `resteReserveCents` : ce que les lots réservent encore, sans dépense en face. `…SiAccordCents` : l'enveloppe et le disponible
+-- si toutes les demandes de dépassement en attente étaient accordées. Les jours passés se comptent du début à la fin du projet.
 CALL "M_PROC_declarer_traitement"('FUNC_FB_projets', 'profil text, jour date',
   $r$TABLE (id text, "enveloppeCents" bigint, "accordeCents" bigint, "demandeCents" bigint, "repartiCents" bigint, "horsLotCents" bigint,
                "regleCents" bigint, "engageCents" bigint, "nonRegleCents" bigint, "disponibleCents" bigint, "depassementCents" bigint,
                "regleCycleCents" bigint, "reglePatrimoineCents" bigint, "regleCagnotteCents" bigint, "resteCycleCents" bigint,
                "restePatrimoineCents" bigint, "cagnotteVerseeCents" bigint, "cagnotteSoldeCents" bigint, "etapesTotal" integer, "etapesFaites" integer,
                avancement integer, "sujetsOuverts" integer, participants integer, "prochaineDate" date, "prochaineCents" bigint, "joursAvantDepart" integer,
-               "partConsommee" double precision, niveau text)$r$,
+               "partConsommee" double precision, niveau text, "resteReserveCents" bigint, "enveloppeSiAccordCents" bigint, "disponibleSiAccordCents" bigint,
+               "joursTotal" integer, "joursEcoules" integer)$r$,
   $q$
   WITH flux AS (
     SELECT f."projetId" AS projet, f."lotId" AS lot, f.nature, f.etat, f.source, f."montantCents" AS montant, f."datePrevue" AS du
@@ -88,7 +92,7 @@ CALL "M_PROC_declarer_traitement"('FUNC_FB_projets', 'profil text, jour date',
     FROM "FB_jalons" j WHERE j.user_id = profil GROUP BY j."projetId"
   ),
   chiffres AS (
-    SELECT p.id, p.debut, "FUNC_FB_projet_libere"(p.statut) AS libere, coalesce(a.accorde, 0) AS accorde, coalesce(a.demande, 0) AS demande,
+    SELECT p.id, p.debut, p.fin, "FUNC_FB_projet_libere"(p.statut) AS libere, coalesce(a.accorde, 0) AS accorde, coalesce(a.demande, 0) AS demande,
            p."enveloppeCycleCents" AS env_cycle, p."enveloppePatrimoineCents" AS env_patrimoine, p."enveloppeCagnotteCents" AS env_cagnotte,
            coalesce(l.reserve, 0) AS reserve, coalesce(d.hors_lot, 0) AS hors_lot, coalesce(d.regle, 0) AS regle, coalesce(d.engage, 0) AS engage,
            coalesce(d.cycle, 0) AS cycle, coalesce(d.patrimoine, 0) AS patrimoine, coalesce(d.cagnotte, 0) AS cagnotte,
@@ -118,9 +122,14 @@ CALL "M_PROC_declarer_traitement"('FUNC_FB_projets', 'profil text, jour date',
          (SELECT count(t.id)::integer FROM "FB_participants" t WHERE (t.user_id, t."projetId") = (profil, c.id) AND t.actif IS TRUE),
          c.du, c.montant, c.debut - jour,
          (@formule(budget.consommationPlafond | engage => c.regle + c.engage, plafond => s.enveloppe))::double precision,
-         CASE WHEN d.montant > 0 THEN 'over' ELSE "M_FUNC_jauge_niveau"(s.enveloppe, c.regle + c.engage) END
+         CASE WHEN d.montant > 0 THEN 'over' ELSE "M_FUNC_jauge_niveau"(s.enveloppe, c.regle + c.engage) END,
+         CASE WHEN c.libere THEN 0 ELSE (@formule(famille.resteReserve | reserve => c.reserve, horsLot => c.hors_lot, regle => c.regle, engage => c.engage))::bigint END,
+         (@formule(famille.siAccord | montant => s.enveloppe, demande => a.demande))::bigint,
+         CASE WHEN c.libere THEN 0 ELSE (@formule(famille.siAccord | montant => s.enveloppe - c.reserve - c.hors_lot, demande => a.demande))::bigint END,
+         c.fin - c.debut + 1, CASE WHEN c.fin >= c.debut THEN greatest(0, least(c.fin, jour) - c.debut + 1) END
   FROM chiffres c
   JOIN soldes s ON s.id = c.id
+  CROSS JOIN LATERAL (SELECT CASE WHEN c.libere THEN 0 ELSE c.demande END AS demande) a
   CROSS JOIN LATERAL (
     SELECT CASE WHEN c.libere THEN 0 ELSE (@formule(budget.depassementPaye | plafond => s.enveloppe, paye => greatest(c.reserve + c.hors_lot, c.regle + c.engage)))::bigint END AS montant
   ) d
@@ -438,3 +447,150 @@ CALL "M_PROC_declarer_traitement"('FUNC_FB_synthese', 'profil text, jour date',
   $q$, '20-famille.sql');
 
 CALL "M_PROC_declarer_procedure"('FB', 'synthese', 95, '20-famille.sql', p_lecture => 'familleSynthese', p_enregistrer => false);
+
+-- Qui peut ouvrir quel projet : un parent les ouvre tous, un autre membre ceux auxquels il participe.
+CREATE OR REPLACE FUNCTION "FUNC_FB_acces"(profil text)
+RETURNS TABLE ("membreId" text, "projetId" text, parent boolean, contribue boolean, statut text, ouvert boolean)
+LANGUAGE sql STABLE AS $$
+  SELECT m.id, p.id, "FUNC_FB_role_parent"(f.role), "FUNC_FB_role_contribue"(f.role), p.statut, NOT "FUNC_FB_projet_libere"(p.statut)
+  FROM "MB_budget_participants" m
+  JOIN "FB_membres" f ON (f.user_id, f."participantId") = (profil, m.id)
+  JOIN "FB_projets" p ON p.user_id = profil
+  WHERE m.user_id = profil AND "FUNC_MB_participant_actif"(m.status)
+    AND ("FUNC_FB_role_parent"(f.role)
+      OR EXISTS (SELECT 1 FROM "FB_participants" t WHERE (t.user_id, t."projetId", t."membreId") = (profil, p.id, m.id) AND t.actif IS TRUE)) $$;
+
+-- Tâches, étapes et activités : leur échéance vue du jour (faite, en retard, aujourd'hui, d'ici 7 jours, plus tard, sans date),
+-- le prix de la proposition retenue dont elles viennent, et si ce prix reste à réserver : rien n'est réglé ni engagé dans leur
+-- lot. Le lot et la proposition sont facultatifs : sans eux, la tâche reste listée.
+CREATE OR REPLACE FUNCTION "FUNC_FB_taches"(profil text, jour date)
+RETURNS TABLE (id text, "projetId" text, "responsableId" text, "lotId" text, statut text, date date, echeance text, "joursRestants" integer, "coutCents" bigint, "aReserver" boolean)
+LANGUAGE sql STABLE AS $$
+  WITH aujourdhui AS (SELECT jour AS le),
+  lots AS (SELECT l.id, l."regleCents" + l."engageCents" AS depense FROM "FUNC_FB_lots"(profil, jour) l)
+  SELECT j.id, j."projetId", j."responsableId", j."lotId", j.statut, j.jour,
+         CASE WHEN "FUNC_FB_jalon_fait"(j.statut) THEN 'faite' WHEN j.jour IS NULL THEN 'sans_date' WHEN j.jour < a.le THEN 'retard'
+              WHEN j.jour = a.le THEN 'aujourdhui' WHEN j.jour <= a.le + 7 THEN 'semaine' ELSE 'plus_tard' END,
+         j.jour - a.le, o."coutCents",
+         NOT "FUNC_FB_jalon_fait"(j.statut) AND coalesce(o."coutCents", 0) > 0 AND coalesce(l.depense, 0) = 0
+  FROM "FB_jalons" j
+  CROSS JOIN aujourdhui a
+  LEFT JOIN "FB_options" o ON (o.user_id, o.id) = (profil, j."optionId")
+  LEFT JOIN lots l ON l.id = j."lotId"
+  WHERE j.user_id = profil $$;
+
+CALL "M_PROC_declarer_procedure"('FB', 'taches', 96, '20-famille.sql', p_lecture => 'familleTaches', p_enregistrer => false);
+
+-- Sous-totaux des tâches, sur deux périmètres : un projet, ou tous les projets ouverts qu'un membre peut ouvrir. Une ligne par
+-- groupe (`axe` et `cle`) : l'ensemble, le statut, l'échéance, la personne, le lot, le projet ou le jour. Le jour d'un projet
+-- réunit aussi ses dépenses, réglées ou engagées ce jour-là. Le lot et le jour ne valent que pour un projet, le projet que pour
+-- un membre. L'axe `projets` compte les projets d'un membre par statut.
+CALL "M_PROC_declarer_traitement"('FUNC_FB_groupes', 'profil text, jour date',
+  $r$TABLE (id text, perimetre text, axe text, cle text, nombre integer, ouvertes integer, faites integer, "enRetard" integer, "aReserver" integer,
+               avancement integer, "coutCents" bigint, "engageCents" bigint, "regleCents" bigint)$r$,
+  $q$
+  WITH ouvertures AS (SELECT a."membreId" AS membre, a."projetId" AS projet, a.statut, a.ouvert FROM "FUNC_FB_acces"(profil) a),
+  perimetres AS (
+    SELECT p.id AS perimetre, p.id AS projet, false AS plusieurs FROM "FB_projets" p WHERE p.user_id = profil
+    UNION ALL
+    SELECT o.membre, o.projet, true FROM ouvertures o WHERE o.ouvert
+  ),
+  lignes AS (
+    SELECT p.perimetre, p.plusieurs, t."projetId" AS projet, coalesce(t."responsableId", 'personne') AS personne, coalesce(t."lotId", 'aucun') AS lot, t.statut, t.echeance,
+           coalesce(t.date::text, 'sans_date') AS le, 1 AS etape, t."aReserver" AS a_reserver, coalesce(t."coutCents", 0) AS cout, 0::bigint AS engage, 0::bigint AS regle
+    FROM "FUNC_FB_taches"(profil, jour) t
+    JOIN perimetres p ON p.projet = t."projetId"
+    UNION ALL
+    SELECT f."projetId", false, f."projetId", NULL, NULL, NULL, NULL, coalesce(f."datePaiement", f."datePrevue")::text, 0, false, 0,
+           CASE WHEN f.etat = 'regle' THEN 0 ELSE f."montantCents" END, CASE WHEN f.etat = 'regle' THEN f."montantCents" ELSE 0 END
+    FROM "FUNC_MB_partage_flux"(profil, jour) f
+    WHERE f."projetId" IS NOT NULL AND "FUNC_MQ_nature_depense"(f.nature)
+  ),
+  groupes AS (
+    SELECT l.perimetre,
+           CASE WHEN grouping(l.statut) = 0 THEN 'statut' WHEN grouping(l.echeance) = 0 THEN 'echeance' WHEN grouping(l.personne) = 0 THEN 'personne'
+                WHEN grouping(l.lot) = 0 THEN 'lot' WHEN grouping(l.projet) = 0 THEN 'projet' WHEN grouping(l.le) = 0 THEN 'jour' ELSE 'ensemble' END AS axe,
+           coalesce(l.statut, l.echeance, l.personne, l.lot, l.projet, l.le, 'tout') AS cle, sum(l.etape)::integer AS nombre,
+           (count(l.echeance) FILTER (WHERE l.echeance <> 'faite'))::integer AS ouvertes, (count(l.echeance) FILTER (WHERE l.echeance = 'faite'))::integer AS faites,
+           (count(l.echeance) FILTER (WHERE l.echeance = 'retard'))::integer AS retard, (count(l.echeance) FILTER (WHERE l.a_reserver))::integer AS a_reserver,
+           sum(l.cout)::bigint AS cout, sum(l.engage)::bigint AS engage, sum(l.regle)::bigint AS regle
+    FROM lignes l
+    GROUP BY l.perimetre, l.plusieurs, GROUPING SETS ((), (l.statut), (l.echeance), (l.personne), (l.lot), (l.projet), (l.le))
+    HAVING CASE WHEN l.plusieurs THEN grouping(l.lot) = 1 AND grouping(l.le) = 1 ELSE grouping(l.projet) = 1 AND (sum(l.etape) > 0 OR grouping(l.le) = 0) END
+  )
+  SELECT concat_ws('|', g.perimetre, g.axe, g.cle), g.perimetre, g.axe, g.cle, g.nombre, g.ouvertes, g.faites, g.retard, g.a_reserver,
+         (@formule(famille.avancement | faites => g.faites, etapes => g.nombre))::integer, g.cout, g.engage, g.regle
+  FROM groupes g
+  UNION ALL
+  SELECT concat_ws('|', o.membre, 'projets', o.statut), o.membre, 'projets', o.statut, count(o.projet)::integer, (count(o.projet) FILTER (WHERE o.ouvert))::integer, 0, 0, 0, 0, 0, 0, 0
+  FROM ouvertures o GROUP BY o.membre, o.statut
+  $q$, '20-famille.sql');
+
+CALL "M_PROC_declarer_procedure"('FB', 'groupes', 97, '20-famille.sql', p_lecture => 'familleGroupes', p_enregistrer => false);
+
+-- La prochaine chose à faire dans chaque projet ouvert, pour chaque membre qui peut l'ouvrir, de la plus pressante à la moins
+-- pressante : voter, rattraper une tâche en retard, répondre à une demande de dépassement, décider d'un vote prêt, revoir un
+-- budget dépassé, donner une enveloppe, ajouter la première tâche, payer d'ici 7 jours, avancer la prochaine tâche, donner un
+-- avis, terminer le projet. Une ligne par sorte d'action : combien il y en a, puis la première, avec sa date et son montant.
+-- Hors parents, chacun n'a que les siennes, et aucune ne porte de montant.
+CREATE OR REPLACE FUNCTION "FUNC_FB_actions"(profil text, jour date)
+RETURNS TABLE (id text, "projetId" text, "membreId" text, rang integer, action text, nombre integer, "cibleId" text, libelle text, date date, "montantCents" bigint)
+LANGUAGE sql STABLE AS $$
+  WITH acces AS (SELECT a."projetId" AS projet, a."membreId" AS membre, a.parent, a.contribue FROM "FUNC_FB_acces"(profil) a WHERE a.ouvert),
+  projets AS (
+    SELECT p.id, b.titre, b.statut, b.fin, p."enveloppeCents" AS enveloppe, p."depassementCents" AS depassement, p."engageCents" AS engage,
+           p."etapesTotal" AS etapes, p."etapesFaites" AS faites, p."sujetsOuverts" AS sujets
+    FROM "FUNC_FB_projets"(profil, jour) p
+    JOIN "FB_projets" b ON (b.user_id, b.id) = (profil, p.id)
+  ),
+  taches AS (
+    SELECT t.id, t."projetId" AS projet, t."responsableId" AS personne, t.echeance, t.statut, t.date AS le, j.titre
+    FROM "FUNC_FB_taches"(profil, jour) t
+    JOIN "FB_jalons" j ON (j.user_id, j.id) = (profil, t.id)
+    WHERE t.echeance <> 'faite'
+  ),
+  candidates AS (
+    SELECT w."projetId" AS projet, w."membreId" AS membre, CASE w.type WHEN 'vote' THEN 1 ELSE 10 END AS rang, CASE w.type WHEN 'vote' THEN 'voter' ELSE 'avis' END AS action,
+           w."sujetId" AS cible, s.titre, w."dateLimite" AS le, 0 AS ordre, NULL::bigint AS montant
+    FROM "FUNC_FB_attentes"(profil, jour) w
+    JOIN acces a ON (a.projet, a.membre) = (w."projetId", w."membreId")
+    JOIN "FB_sujets" s ON (s.user_id, s.id) = (profil, w."sujetId")
+    UNION ALL
+    SELECT a.projet, a.membre, CASE t.echeance WHEN 'retard' THEN 2 ELSE 9 END, CASE t.echeance WHEN 'retard' THEN 'retard' ELSE 'tache' END, t.id, t.titre, t.le,
+           CASE WHEN t.personne = a.membre THEN 0 ELSE 2 END + CASE t.statut WHEN 'en_cours' THEN 0 ELSE 1 END, NULL
+    FROM acces a
+    JOIN taches t ON t.projet = a.projet AND (a.parent OR t.personne = a.membre)
+    UNION ALL
+    SELECT a.projet, a.membre, 3, 'arbitrer', d.id, d.motif, NULL, 0, d."montantCents"
+    FROM acces a
+    JOIN "FB_depassements" d ON (d.user_id, d."projetId") = (profil, a.projet) AND "FUNC_FB_depassement_en_attente"(d.statut)
+    WHERE a.parent
+    UNION ALL
+    SELECT a.projet, a.membre, 4, 'decider', s.id, b.titre, b."dateLimite", 0, NULL
+    FROM acces a
+    JOIN "FB_sujets" b ON (b.user_id, b."projetId") = (profil, a.projet) AND "FUNC_FB_sujet_ouvert"(b.statut)
+    JOIN "FUNC_FB_sujets"(profil, jour) s ON s.id = b.id AND (s."delaiPasse" OR (s.votants > 0 AND s."ontVote" = s.votants))
+    WHERE a.parent
+    UNION ALL
+    SELECT a.projet, a.membre, x.rang, x.action, p.id, p.titre, p.fin, 0, x.montant
+    FROM acces a
+    JOIN projets p ON p.id = a.projet
+    CROSS JOIN LATERAL (VALUES
+      (5, 'revoir', p.depassement, a.parent AND p.depassement > 0),
+      (6, 'enveloppe', NULL, a.parent AND p.enveloppe = 0),
+      (7, 'premiere_tache', NULL, a.contribue AND p.etapes = 0),
+      (11, 'terminer', NULL, a.parent AND p.statut = 'en_cours' AND p.etapes > 0 AND p.faites = p.etapes AND p.sujets = 0 AND p.engage = 0)
+    ) AS x(rang, action, montant, voulu)
+    WHERE x.voulu
+    UNION ALL
+    SELECT a.projet, a.membre, 8, 'payer', f.id, f.libelle, f."datePrevue", 0, f."montantCents"
+    FROM acces a
+    JOIN "FUNC_MB_partage_flux"(profil, jour) f ON f."projetId" = a.projet AND f.etat <> 'regle' AND "FUNC_MQ_nature_depense"(f.nature) AND f."datePrevue" <= jour + 7
+    WHERE a.parent
+  )
+  SELECT DISTINCT ON (c.projet, c.membre, c.rang) concat_ws('|', c.projet, c.membre, c.action), c.projet, c.membre, c.rang, c.action,
+         (count(c.cible) OVER (PARTITION BY c.projet, c.membre, c.rang))::integer, c.cible, c.titre, c.le, c.montant
+  FROM candidates c
+  ORDER BY c.projet, c.membre, c.rang, c.ordre, c.le NULLS LAST, c.cible $$;
+
+CALL "M_PROC_declarer_procedure"('FB', 'actions', 98, '20-famille.sql', p_lecture => 'familleActions', p_enregistrer => false);
