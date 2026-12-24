@@ -1,16 +1,17 @@
 import { Injectable, inject } from '@angular/core';
-import { cents, enCentimes, parseAmount, shortDate } from '../../../core/format';
+import { cents, shortDate } from '../../../core/format';
 import { texteDuSite } from '../../../core/textes';
 import { traduireErreurTampon } from '../../../platform/tampon';
 import { FamilleAcces } from '../famille-acces';
 import { FamilleFoyer } from '../famille-foyer';
 import { effetsDuMouvement } from '../famille-effets';
-import type { Champ, ChoixDeChamp, LigneDeResume, Saisie } from '../famille-formulaire';
+import type { Champ, ChoixDeChamp, Saisie } from '../famille-formulaire';
 import { FamilleGestes } from '../famille-gestes';
 import { imageDuPoste } from '../famille-images';
 import { jourLocal } from '../famille-jours';
-import type { ApercuMouvement, Ecarte, LectureFiche, Mouvement, PosteAuChoix, ProjetAuChoix } from '../famille-modeles';
+import type { ApercuMouvement, CompteMembre, Ecarte, LectureFiche, Mouvement, PosteAuChoix, ProjetAuChoix } from '../famille-modeles';
 import { champ, depuisListe, depuisNoms, depuisTitres, depuisVisages, enEtape, enSaisie, enTexte } from './champs';
+import { changements, montantSaisi, type Changement } from './relecture';
 
 /** Les sortes de mouvement et de document, avec leur image et ce qu'elles veulent dire. */
 const NATURES: Record<string, readonly [signe: string, aide: string]> = {
@@ -86,6 +87,11 @@ export class GestesMouvements {
     } catch (erreur) {
       this.gestes.annoncer(traduireErreurTampon(erreur).messageUtilisateur, true);
     }
+  }
+
+  /** Ce qu'il manque à la part de quelqu'un, prêt à noter comme versé au pot commun. */
+  verser(c: Pick<CompteMembre, 'membreId' | 'nom' | 'ecartCents'>): void {
+    void this.saisir({ nature: 'versement', payeurId: c.membreId, montant: enSaisie(-c.ecartCents), dejaRegle: true, libelle: texteDuSite('libelle.famille.equilibre.versement', { de: c.nom }) });
   }
 
   /** Corriger depuis n'importe quelle liste : la fiche complète et les choix se lisent à l'ouverture. */
@@ -181,14 +187,6 @@ export class GestesMouvements {
     });
   }
 }
-
-type Changement = readonly [cle: string, avant: string, apres: string];
-/** Ce qui change dans une correction : « 118,00 € → 120,00 € ». On redit la saisie, on ne calcule rien. */
-function changements(champs: readonly Changement[]): LigneDeResume[] {
-  const lignes = champs.filter(([, avant, apres]) => avant !== apres).map(([cle, avant, apres]): LigneDeResume => ({ libelle: texteDuSite(cle), valeur: `${avant} → ${apres}`, ton: 'attente' }));
-  return lignes.length ? lignes : [{ libelle: texteDuSite('libelle.famille.resume.rien-ne-change'), valeur: '' }];
-}
-const montantSaisi = (saisi: unknown): string => { const lu = parseAmount(String(saisi ?? '')); return typeof lu === 'number' ? cents(enCentimes(lu)) : '…'; };
 
 /** Retire de l'envoi les champs restés vides, pour que le serveur garde ce qu'il connaît. */
 const sansChampVide = (...cles: string[]) => (entree: Record<string, unknown>) =>

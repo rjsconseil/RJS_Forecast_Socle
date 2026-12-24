@@ -9,13 +9,14 @@ const [photoA, photoB] = lues['CHUB.FAMILLE.PHOTOS.LISTER'].photos;
 
 /** Chaque adresse, la demande qu'elle envoie et ce que la personne doit y lire. */
 const PAGES: [string, string, string[]][] = [
-  ['/famille', 'COCKPIT', ['1–30 nov. 2026', 'Votes et avis attendus de ta part', 'Quel hôtel à Kyoto ?', 'Points d’attention', 'Voyage au Japon en famille']],
+  ['/famille', 'COCKPIT', ['1–30 nov. 2026', 'Notre mois, pas à pas', 'Ce qu’on attend de toi', 'Quel hôtel à Kyoto ?', 'Qui fait quoi', 'Voyage au Japon en famille', 'Ouvrir le conseil']],
   ['/famille/membres', 'MEMBRES', ['Alice', 'Parent pilote', 'Qui doit combien', '210,00 €']],
-  ['/famille/reglages', 'BUDGET', ['Les Martin', 'Alice : 60 %', 'Bruno : 40 %', 'Postes et plafonds', 'sans plafond']],
-  ['/famille/calendrier?jour=2026-11-20', 'CALENDRIER', ['Novembre 2026', 'Fin de vote', 'Fin de cycle', 'Courses de la semaine']],
+  ['/famille/reglages', 'BUDGET', ['Les Martin', 'sur 100 €, 60 €', 'sur 100 €, 40 €', 'Les postes du budget', 'sans plafond']],
+  ['/famille/calendrier?jour=2026-11-20', 'CALENDRIER', ['Novembre 2026', 'Fin du mois', 'Quel hôtel à Kyoto ?', 'Courses de la semaine']],
   ['/famille/calendrier?jour=2026-11-20&vue=semaine', 'CALENDRIER', ['Semaine', 'Acompte des vols']],
-  ['/famille/calendrier?jour=2026-11-20&vue=annee', 'CALENDRIER', ['Décembre 2026', 'Refaire les passeports']],
-  ['/famille/budget', 'BUDGET', ['350,00 €', 'sur 300,00 €', 'Pourquoi ce dépassement ?', 'Charges régulières', 'Loyer']],
+  ['/famille/calendrier?jour=2026-11-20&vue=annee', 'CALENDRIER', ['Ce qui reste', 'Avant le début du suivi', 'Refaire les passeports']],
+  ['/famille/budget', 'BUDGET', ['0 revenu·1 charge', 'Sort chaque mois900,00 €', 'Aucun revenu régulier', 'Loyer', 'Qui verse quoi', 'Les postes de ce cycle', '50 € de trop sur 300 €']],
+  ['/famille/conseil', 'COCKPIT', ['Qui est là ?', 'Notre mois', 'On retient']],
   ['/famille/budget?poste=' + courses, 'POSTES.EXPLIQUER', ['Pourquoi Courses en est là', 'De trop50,00 €', 'Qui paie', 'Voir dans Mouvements']],
   ['/famille/plafonds', 'BUDGET', ['1 plafond·1 dépassé', 'Reste à dépenser−50,00 €', 'Postes avec un plafond', '50 € de trop sur 300 €', '+350,00 € cette fois', 'Sans plafond', 'Fixer un plafond']],
   ['/famille/plafonds?poste=' + courses, 'POSTES.EXPLIQUER', ['Pourquoi Courses en est là']],
@@ -32,8 +33,8 @@ const PAGES: [string, string, string[]][] = [
   [projet + '?onglet=programme', 'PROJETS.LIRE', ['Programme jour par jour', 'Pendant le projet', 'Mardi 1 décembre 2026', 'Temple d’or', 'Sans date', 'choisi par vote']],
   ['/famille/cloture', 'CLOTURE', ['Vérifier', 'Régler ce qui reste', 'Partager les comptes', 'Mettre de côté', 'Clore novembre', 'Reçu', 'Il reste']],
   [`/famille/bilans?a=${photoA.id}&b=${photoB.id}`, 'PHOTOS.COMPARER', ['1 sur 2 cycles clôturés', 'Reçu en 2026', 'Octobre 2026', 'Début novembre', 'Deux photos côte à côte', 'Ce qui va moins bien', 'L’album de la famille']],
-  ['/famille/patrimoine', 'PATRIMOINE', ['Épargne totale', 'Livret de la famille', 'Bouger l’épargne']],
-  ['/famille/objectifs', 'PATRIMOINE', ['Fonds de sécurité', 'Reste à réunir', 'Et si']],
+  ['/famille/patrimoine', 'PATRIMOINE', ['Promis à rien', '6 000 €', 'Livret de la famille', 'Cycle après cycle']],
+  ['/famille/objectifs', 'PATRIMOINE', ['Fonds de sécurité', 'Reste à réunir', 'Il faudrait615 €par cycle']],
 ];
 
 describe('Budget Famille · écrans', () => {

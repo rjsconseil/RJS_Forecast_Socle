@@ -21276,7 +21276,12 @@
       "comptes[].soldeCents": "nombre",
       "comptes[].verseCents": "nombre",
       "conseil": "objet",
-      "conseil.dernier": "vide",
+      "conseil.dernier": "objet | vide",
+      "conseil.dernier.auteurId": "texte",
+      "conseil.dernier.id": "texte",
+      "conseil.dernier.jour": "date",
+      "conseil.dernier.note": "texte",
+      "conseil.dernier.titre": "texte",
       "conseil.ordreDuJour": "liste",
       "conseil.ordreDuJour[]": "objet",
       "conseil.ordreDuJour[].id": "texte",
@@ -22797,7 +22802,7 @@
       "note": "texte",
       "requestKey": "texte",
       "titre": "texte",
-      "type": "facultatif"
+      "type": "texte"
     },
     "sortie": {
       "photoId": "texte",
@@ -24297,12 +24302,11 @@
   },
   "CHUB.FAMILLE.PATRIMOINE.APERCEVOIR": {
     "entree": {
-      "depuisLeStock": "facultatif",
-      "jour": "date",
+      "depuisLeStock": "oui-non",
+      "jour": "facultatif",
       "montant": "nombre",
       "objectifId": "texte",
-      "origine": "facultatif",
-      "sens": "texte"
+      "origine": "texte"
     },
     "sortie": {
       "apres": "objet",

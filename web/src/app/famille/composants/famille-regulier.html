@@ -1,0 +1,32 @@
+<table>
+  <caption class="visually-hidden">{{ legende() }}</caption>
+  <thead><tr>
+    <th scope="col">{{ 'libelle.commun.libelle' | texte }}</th><th scope="col">{{ 'libelle.famille.etape.qui' | texte }}</th><th scope="col">{{ 'libelle.bpm.act-budget-type.rythme' | texte }}</th>
+    <th scope="col">{{ (finies() ? 'libelle.famille.regulier.jusqu-au' : 'libelle.bpm.act-budget-type.depuis-le') | texte }}</th><th scope="col" class="is-montant">{{ 'libelle.commun.montant' | texte }}</th>
+    @if (!finies()) { <th scope="col" class="is-montant">{{ 'libelle.patrimoine.objectifs.par-mois' | texte }}</th> }
+    @if (gestes()) { <th><span class="visually-hidden">{{ 'libelle.astra.droits.actions' | texte }}</span></th> }
+  </tr></thead>
+  <tbody>
+    @for (s of series(); track s.id) {
+      <tr>
+        <th scope="row"><famille-image-poste [nom]="s.poste ?? s.libelle" /><span><b>{{ s.libelle }}</b>
+          <small>{{ s.poste }}</small>@if (!finies() && s.prochaine) { <small>{{ 'libelle.famille.regulier.prochaine-le' | texte: { date: s.prochaine | shortDate } }}</small> }
+          @if (!finies()) { @if (s.fin) { <small>{{ 'libelle.famille.budget.jusqu-au' | texte: { date: s.fin | shortDate } }}</small> } @if (presse(s)) { <famille-delai [jour]="s.prochaine" /> } }</span></th>
+        <td data-cle="qui"><famille-visage [membre]="s.sens === 'recette' ? s.membreId : s.payeurId" [sinon]="s.sens === 'recette' ? s.membre : s.payeur" [nom]="true" /></td>
+        <td data-cle="rythme">{{ s.cadence | familleCode: 'familleCadence' }}@if (s.moyenneCents !== null && s.moyenneCents !== s.montantCents) { <span class="fam-regulier-mot"> · {{ s.montantCents | cents }}</span> }</td>
+        <td data-cle="depuis"><span class="fam-regulier-mot">{{ (finies() ? 'libelle.famille.regulier.jusqu-au' : 'libelle.bpm.act-budget-type.depuis-le') | texte }} </span>{{ (finies() ? s.arreteeLe ?? s.fin : s.debut) | shortDate }}</td>
+        <td data-cle="montant" class="is-montant">{{ s.montantCents | cents }}</td>
+        @if (!finies()) { <td data-cle="moyenne" class="is-montant"><b>{{ s.moyenneCents | cents }}</b></td> }
+        @if (gestes()) {
+          <td data-cle="gestes"><famille-menu [nom]="'libelle.famille.mouvement.autres-actions' | texte: { objet: s.libelle }">
+            <button type="button" (click)="actions.modifierSerie(s, postes())">{{ 'libelle.commun.modifier' | texte }}</button>
+            <button type="button" class="is-danger" (click)="actions.arreterSerie(s, cycle())">{{ 'libelle.famille.action.arreter' | texte }}</button>
+          </famille-menu></td>
+        }
+      </tr>
+    }
+  </tbody>
+  @if (total() !== null) {
+    <tfoot><tr><th scope="row" colspan="5">{{ 'libelle.famille.regulier.total' | texte }}</th><td class="is-montant"><b>{{ total() | cents }}</b></td>@if (gestes()) { <td></td> }</tr></tfoot>
+  }
+</table>

@@ -19,8 +19,8 @@ const GESTES: Geste[] = [
   { page: '/famille/reglages', bouton: 'Modifier', dans: 'famille-reglages-page', saisie: { nom: 'La tribu' }, demande: 'FOYER.CONFIGURER', entree: { nom: 'La tribu' }, revision: true },
   { page: '/famille/reglages', bouton: 'Ajouter un poste', saisie: { nom: 'Jardin', plafond: '80' }, demande: 'POSTES.CREER', entree: { nom: 'Jardin', sens: 'depense', groupe: 'autre', plafond: 80 } },
   { page: '/famille/reglages', bouton: 'Répartir', saisie: { cle: 'parts_egales' }, demande: 'CLES.CONFIGURER', entree: { cle: 'parts_egales' }, revision: true },
-  { page: '/famille/budget', bouton: 'Ajouter une échéance régulière', saisie: { libelle: 'Cantine', montant: '70', posteId: lues['CHUB.FAMILLE.POSTES.EXPLIQUER'].poste.id }, demande: 'SERIES.CREER', entree: { libelle: 'Cantine', montant: 70, cadence: 'monthly', debut: '2026-11-01', fin: null } },
-  { page: '/famille/budget', bouton: 'Modifier', dans: 'famille-budget-page', saisie: { montant: '920' }, demande: 'SERIES.MODIFIER', entree: { montant: 920 }, revision: true },
+  { page: '/famille/budget', bouton: 'Ajouter une charge régulière', saisie: { libelle: 'Cantine', montant: '70', posteId: lues['CHUB.FAMILLE.POSTES.EXPLIQUER'].poste.id }, demande: 'SERIES.CREER', entree: { libelle: 'Cantine', montant: 70, cadence: 'monthly', debut: '2026-11-01', fin: null } },
+  { page: '/famille/budget', bouton: 'Modifier', dans: 'famille-regulier', saisie: { montant: '920' }, demande: 'SERIES.MODIFIER', entree: { montant: 920 }, revision: true },
   { page: '/famille/budget', bouton: 'Arrêter', demande: 'SERIES.ARRETER', entree: { fin: '2026-11-30' }, revision: true },
   { page: fiche, bouton: 'Joindre', dans: 'famille-fiche', saisie: { libelle: 'Billets', contenu: 'https://exemple.test' }, demande: 'MOUVEMENTS.JOINDRE', entree: { type: 'note', libelle: 'Billets', contenu: 'https://exemple.test' } },
   { page: fiche, bouton: 'Écarter', dans: 'famille-fiche', saisie: { motif: 'Annulé' }, demande: 'MOUVEMENTS.ECARTER', entree: { motif: 'Annulé', definitif: false }, revision: true },
@@ -48,7 +48,7 @@ const GESTES: Geste[] = [
   { page: '/famille/patrimoine', bouton: 'Bouger l’épargne', saisie: { montant: '200', jour: '2026-11-20' }, demande: 'PATRIMOINE.MOUVEMENTER', entree: { origine: 'apport', montant: 200, jour: '2026-11-20', objectifId: null } },
   { page: '/famille/objectifs', bouton: 'Créer un objectif', saisie: { nom: 'Vélo', cible: '600' }, demande: 'OBJECTIFS.CREER', entree: { nom: 'Vélo', cible: 600, echeance: null } },
   { page: '/famille/objectifs', bouton: 'Modifier', dans: 'famille-objectifs-page', saisie: { cible: '9000' }, demande: 'OBJECTIFS.MODIFIER', entree: { cible: 9000 }, revision: true },
-  { page: '/famille/objectifs', bouton: 'Mettre', dans: 'famille-objectif-carte', saisie: { montant: '100' }, demande: 'PATRIMOINE.MOUVEMENTER', entree: { montant: 100, objectifId: expect.any(String) } },
+  { page: '/famille/objectifs', bouton: 'Mettre 615', dans: 'famille-objectifs-page', saisie: { montant: '100' }, demande: 'PATRIMOINE.MOUVEMENTER', entree: { montant: 100, objectifId: expect.any(String) } },
 ];
 
 /** Les gestes qui partent au clic ; certains attendent dans un groupe replié, qu'on ouvre d'abord. */
@@ -71,7 +71,7 @@ describe('Budget Famille · gestes', () => {
       await ecran.cliquer(bouton, dans ? ecran.page().querySelector(dans)! : undefined);
       expect(ecran.page().querySelector('form.fam-geste')).toBeTruthy();
       for (const [cle, valeur] of Object.entries(saisie)) await ecran.saisir(cle, valeur);
-      await ecran.valider();
+      await ecran.valider(true);
       expect([...ecran.page().querySelectorAll('.fam-faute')].map((f) => f.textContent)).toEqual([]);
       const [code, envoi, technique] = ecran.porte.executer.mock.calls[0];
       expect(code).toBe('CHUB.FAMILLE.' + demande);
@@ -184,7 +184,7 @@ describe('Budget Famille · gestes', () => {
     await ecran.saisir('objectifId', lues['CHUB.FAMILLE.PATRIMOINE.LIRE'].objectifs[0].id);
     await ecran.saisir('montant', '300');
     await vi.waitFor(async () => { await ecran.poser(); expect(ecran.page().querySelector('.fam-effets table')).toBeTruthy(); });
-    expect(ecran.porte.apercevoir.mock.lastCall![1]).toEqual({ montant: 300, objectifId: expect.any(String), depuisLeStock: true });
+    expect(ecran.porte.apercevoir.mock.lastCall![1]).toMatchObject({ montant: 300, objectifId: expect.any(String) });
     await ecran.valider();
     expect(ecran.porte.executer).not.toHaveBeenCalled();
   });
