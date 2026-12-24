@@ -131,13 +131,17 @@ export async function checkFamille(site, chrome) {
     await creer(compte.Alice, 'PATRIMOINE.MOUVEMENTER', { origine: 'depart', montant: 5000, jour: jour().slice(0, 8) + '01', libelle: 'Livret de la famille' });
     await aller(alice, '/projets');
     await bouton(alice, 'Créer un projet').click();
-    await remplir(alice, { titre: 'Voyage au Japon en famille', debut: jour(100), fin: jour(114), enveloppeCycle: '2000', enveloppePatrimoine: '4000' });
+    for (const etape of [{ titre: 'Voyage au Japon en famille' }, { debut: jour(100), fin: jour(114) }]) {
+      await remplir(alice, etape);
+      await bouton(alice, 'Suivant', alice.locator('form.fam-geste')).click();
+    }
+    await remplir(alice, { enveloppeCycle: '2000', enveloppePatrimoine: '4000' });
     await valider(alice);
     await alice.waitForURL(/\/famille\/projets\/fpr_/);
     const projetId = new URL(alice.url()).pathname.split('/').pop();
     // Une tâche se note en une ligne, puis sa carte glisse de « À faire » à « En cours ».
-    await alice.locator('.fam-rapide [name="tache"]').fill('Refaire les passeports');
-    await bouton(alice, 'Ajouter', alice.locator('.fam-rapide')).click();
+    await alice.locator('.fam-rapide [name="tache"]').first().fill('Refaire les passeports');
+    await bouton(alice, 'Ajouter', alice.locator('.fam-rapide').first()).click();
     const colonne = (nom) => alice.locator('.fam-statuts .board-column', { has: alice.getByRole('heading', { name: nom, exact: true }) });
     const poignee = await colonne('À faire').locator('.fam-carte', { hasText: 'Refaire les passeports' }).locator('.grip').boundingBox();
     const arrivee = await colonne('En cours').boundingBox();
@@ -161,21 +165,21 @@ export async function checkFamille(site, chrome) {
     const votes = `/projets/${projetId}?onglet=votes`;
     await Promise.all(Object.values(pages).map(async (p) => { await aller(p, votes); await p.locator(`#sujet-${hotels} .fam-options`).waitFor(); }));
     await bouton(alice, 'Faire une proposition', alice.locator(`#sujet-${hotels}`)).click();
-    await remplir(alice, { titre: 'Ryokan de Gion', cout: '1450', jour: jour(105), avantages: 'Bain chaud' });
+    await remplir(alice, { titre: 'Ryokan de Gion', cout: '1450', avantages: 'Bain chaud', precisions: true, jour: jour(105) });
     await valider(alice);
 
     // ---------- 4. Avis motivé et vote simultané des quatre membres ----------
     const option = (page, titre) => page.locator(`#sujet-${hotels} .fam-options > li`, { hasText: titre });
     await option(chloé, 'Ryokan de Gion').waitFor();
-    await bouton(chloé, 'Commenter', option(chloé, 'Ryokan de Gion')).click();
+    await bouton(chloé, 'Ajouter un mot', option(chloé, 'Ryokan de Gion')).click();
     await remplir(chloé, { position: 'coup_de_coeur', commentaire: 'On dormirait sur des futons !' });
     await valider(chloé);
     await option(dany, 'On dormirait sur des futons !').waitFor();
     assert.equal(await dany.getByRole('button', { name: 'Prendre la décision' }).count(), 0, 'un enfant ne décide pas');
     const choix = { Alice: 'Ryokan de Gion', Bruno: 'Hôtel de la gare', Chloé: 'Ryokan de Gion', Dany: 'Ryokan de Gion' };
     await Promise.all(Object.entries(choix).map(async ([nom, titre]) => {
-      await option(pages[nom], titre).locator('input[type="radio"]').check();
-      await bouton(pages[nom], /Voter|Changer mon vote/, pages[nom].locator(`#sujet-${hotels}`)).click();
+      await bouton(pages[nom], 'Je choisis', option(pages[nom], titre)).click();
+      await bouton(pages[nom], 'Ton choix', option(pages[nom], titre)).waitFor();
     }));
     for (const page of Object.values(pages)) await page.locator(`#sujet-${hotels}`, { hasText: '4 sur 4 votes' }).waitFor();
 
@@ -190,7 +194,7 @@ export async function checkFamille(site, chrome) {
     assert.deepEqual((({ enveloppeCents, disponibleCents, regleCents }) => [enveloppeCents, disponibleCents, regleCents])(await projet()), [600000, 455000, 0]);
 
     // ---------- 6. Le règlement : payé une fois, compté une fois ----------
-    await alice.getByRole('tab', { name: 'Vue d’ensemble et finances' }).click();
+    await alice.getByRole('tab', { name: /^Finances/ }).click();
     await bouton(alice, 'Dépenser', alice.locator('tr', { hasText: 'Hébergement Kyoto' })).click();
     await remplir(alice, { libelle: 'Ryokan de Gion', montant: '1450', source: 'patrimoine', dejaRegle: true });
     await alice.locator('.fam-effets tbody tr').first().waitFor();
@@ -205,7 +209,7 @@ export async function checkFamille(site, chrome) {
     assert.equal(await dany.getByRole('button', { name: /Ajouter un poste|Répartir/ }).count(), 0);
     await aller(dany, '/cloture');
     await dany.locator('famille-cloture-page').waitFor();
-    assert.equal(await dany.getByRole('button', { name: 'Clôturer le cycle' }).count(), 0);
+    assert.equal(await dany.getByRole('button', { name: /^(Clore|Régler$)/ }).count(), 0);
     const etranger = await ouvrir('Étranger');
     await aller(etranger, `/projets/${projetId}`);
     await bouton(etranger, 'Créer mon foyer').waitFor();
@@ -224,6 +228,8 @@ export async function checkFamille(site, chrome) {
       await aller(alice, page);
       await alice.locator('.astra-screen > :not(famille-lecture)').first().waitFor();
     }
+
+    await parcoursEpargne({ page: alice, aller, bouton });
 
     assert.deepEqual(horsChub, [], `Appels hors CHUB : ${horsChub.join(', ')}`);
     assert.deepEqual(erreurs, []);
@@ -258,4 +264,31 @@ async function argentDuCycle({ alice, aller, bouton, remplir, valider, fenetre, 
   await courses.getByRole('link', { name: 'Voir dans Mouvements' }).click();
   await alice.waitForURL(/\/famille\/mouvements\?.*posteId=/);
   await alice.locator('famille-ligne', { hasText: 'Courses de la semaine' }).waitFor();
+}
+
+/** L'épargne de bout en bout : un objectif, une clôture à suivre, une photo gardée, puis deux photos comparées. */
+async function parcoursEpargne({ page, aller, bouton }) {
+  await aller(page, '/objectifs');
+  await bouton(page, 'Créer un objectif').first().click();
+  await page.locator('.fam-geste [name="nom"]').fill('Vélo neuf');
+  await page.locator('.fam-geste [name="cible"]').fill('600');
+  await page.locator('.fam-geste button[type="submit"]').click();
+  await page.locator('famille-objectif-carte', { hasText: 'Vélo neuf' }).waitFor();
+
+  await aller(page, '/cloture');
+  for (const etape of ['verifier', 'regler', 'partager', 'epargner', 'clore']) await page.locator(`#etape-${etape}`).waitFor();
+  await page.locator('famille-cloture-tete .fam-pas-a-pas').getByRole('button', { name: /Partager les comptes/ }).click();
+  await page.locator('#etape-partager .fam-etape-contenu').waitFor();
+
+  await aller(page, '/bilans');
+  for (const titre of ['Avant les vacances', 'Après les vacances']) {
+    await bouton(page, 'Garder une photo').first().click();
+    await page.locator('.fam-geste [name="titre"]').fill(titre);
+    await page.locator('.fam-geste button[type="submit"]').click();
+    await page.locator('.fam-album button', { hasText: titre }).waitFor();
+  }
+  await page.locator('.fam-album button', { hasText: 'Après les vacances' }).click();
+  await page.locator('.fam-album button', { hasText: 'Avant les vacances' }).click();
+  await page.locator('.fam-comparaison-tete b').first().waitFor();
+  assert.deepEqual(await page.locator('.fam-comparaison-tete b').allInnerTexts(), ['Avant les vacances', 'Après les vacances'], 'la plus ancienne photo d’abord');
 }

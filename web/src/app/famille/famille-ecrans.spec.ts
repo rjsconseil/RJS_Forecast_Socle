@@ -29,10 +29,10 @@ const PAGES: [string, string, string[]][] = [
   ['/famille/votes', 'SUJETS.LISTER', ['2 questions attendent ton avis.', 'Quel hôtel à Kyoto ?', '1 sur 4 votes']],
   [projet, 'PROJETS.LIRE', ['Tâches du projet', '0 sur 3 tâches faites', '0,00 € réglés sur 6 000,00 €', '800,00 € à répartir', 'Déplacer vers', 'Quel hôtel à Kyoto ?']],
   [projet + '?onglet=finances', 'PROJETS.LIRE', ['Disponible à répartir', 'Engagé, à payer', 'D’où vient l’argent', 'Hébergement Kyoto', 'Le ryokan plutôt que la gare', 'Accorder']],
-  [projet + '?onglet=votes', 'PROJETS.LIRE', ['Ryokan de Gion', 'Bain chaud', 'On dormirait sur des futons !', 'Veto motivé', '1 sur 4 votes', 'Avril, pour les cerisiers', 'Note de 1 à 5']],
+  [projet + '?onglet=votes', 'PROJETS.LIRE', ['Ryokan de Gion', 'Bain chaud', 'On dormirait sur des futons !', 'Veto motivé', '1 sur 4 votes', 'Avril, pour les cerisiers', 'Chacun note les propositions de 1 à 5.']],
   [projet + '?onglet=programme', 'PROJETS.LIRE', ['Programme jour par jour', 'Pendant le projet', 'Mardi 1 décembre 2026', 'Temple d’or', 'Sans date', 'choisi par vote']],
-  ['/famille/cloture', 'CLOTURE', ['Traiter les points ouverts', 'Relire les plafonds dépassés', 'Verser le résultat', 'Encore 2 points à traiter']],
-  [`/famille/bilans?a=${photoA.id}&b=${photoB.id}`, 'PHOTOS.COMPARER', ['1 sur 2 cycles clôturés', 'Total de l’année', 'Octobre 2026', 'Début novembre']],
+  ['/famille/cloture', 'CLOTURE', ['Vérifier', 'Régler ce qui reste', 'Partager les comptes', 'Mettre de côté', 'Clore novembre', 'Reçu', 'Il reste']],
+  [`/famille/bilans?a=${photoA.id}&b=${photoB.id}`, 'PHOTOS.COMPARER', ['1 sur 2 cycles clôturés', 'Reçu en 2026', 'Octobre 2026', 'Début novembre', 'Deux photos côte à côte', 'Ce qui va moins bien', 'L’album de la famille']],
   ['/famille/patrimoine', 'PATRIMOINE', ['Promis à rien', '6 000 €', 'Livret de la famille', 'Cycle après cycle']],
   ['/famille/objectifs', 'PATRIMOINE', ['Fonds de sécurité', 'Reste à réunir', 'Il faudrait615 €par cycle']],
 ];
@@ -83,10 +83,10 @@ describe('Budget Famille · écrans', () => {
     const ecran = await ouvrirFamille('/famille/reglages', porte);
     expect(ecran.boutons().some((b) => /Ajouter un poste|Répartir/.test(b.textContent ?? ''))).toBe(false);
     await ecran.aller('/famille/cloture');
-    expect(ecran.boutons().some((b) => /Régler|Clôturer/.test(b.textContent ?? ''))).toBe(false);
+    expect(ecran.boutons().some((b) => /^\s*(Régler|Clore novembre|C’est fait|Bouger l’épargne)\s*$/.test(b.textContent ?? '') && b.classList.contains('btn'))).toBe(false);
     await ecran.aller(projet + '?onglet=votes');
     expect(ecran.boutons().some((b) => /Prendre la décision/.test(b.textContent ?? ''))).toBe(false);
-    expect(ecran.boutons().some((b) => /Voter|Changer mon vote/.test(b.textContent ?? ''))).toBe(true);
+    expect(ecran.boutons().some((b) => /Je choisis|Ton choix/.test(b.textContent ?? ''))).toBe(true);
   });
 
   it('dit qu’une lecture a échoué et la reprend', async () => {
@@ -107,7 +107,7 @@ describe('Budget Famille · écrans', () => {
       return porte.donnees[demande];
     });
     const page = (await ouvrirFamille('/famille/cloture', porte)).page().querySelector('famille-cloture-page')!;
-    expect(page.textContent).toContain('ne te sont pas ouverts');
+    expect(page.textContent).toContain('Cette page montre les comptes de toute la famille');
     expect(page.querySelector('[role="alert"], button')).toBeNull();
   });
 

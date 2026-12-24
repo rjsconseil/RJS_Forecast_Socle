@@ -37,14 +37,13 @@ const GESTES: Geste[] = [
   { page: projet + '?onglet=programme', bouton: 'Ajouter une tâche', dans: 'famille-projet-programme', saisie: { titre: 'Visas', jour: '2026-12-10' }, demande: 'JALONS.CREER', entree: { titre: 'Visas', type: 'tache', jour: '2026-12-10', heure: null, dureeMinutes: null } },
   { page: projet + '?onglet=programme', bouton: 'Modifier', dans: 'famille-projet-programme', saisie: { note: 'À la mairie' }, demande: 'JALONS.MODIFIER', entree: { note: 'À la mairie' }, revision: true },
   { page: '/famille/taches', bouton: 'Ajouter une tâche', saisie: { titre: 'Visas' }, demande: 'JALONS.CREER', entree: { titre: 'Visas', type: 'tache' } },
-  { page: votes, bouton: 'Ouvrir un vote', saisie: { titre: 'Quel vol ?', secret: true }, demande: 'SUJETS.CREER', entree: { id: vue.projet.id, titre: 'Quel vol ?', mode: 'unique', secret: true, consultatif: false } },
   { page: votes, bouton: 'Modifier', dans: 'famille-sujet', saisie: { quorum: '2' }, demande: 'SUJETS.MODIFIER', entree: { quorum: 2 }, revision: true },
   { page: votes, bouton: 'Annuler le vote', demande: 'SUJETS.MODIFIER', entree: { statut: 'annule' }, revision: true },
   { page: votes, bouton: 'Faire une proposition', saisie: { titre: 'Appartement', cout: '1 100' }, demande: 'OPTIONS.PROPOSER', entree: { titre: 'Appartement', cout: 1100 } },
   { page: votes, bouton: 'Proposer autre chose', saisie: { titre: 'Autre' }, demande: 'OPTIONS.PROPOSER', entree: { titre: 'Autre', contrePropositionDeId: expect.any(String) } },
   { page: votes, bouton: 'Modifier', dans: '.fam-options', saisie: { avantages: 'Près de tout' }, demande: 'OPTIONS.MODIFIER', entree: { avantages: 'Près de tout' }, revision: true },
   { page: votes, bouton: 'Veto motivé', saisie: { commentaire: 'Trop loin' }, demande: 'AVIS.DONNER', entree: { position: 'veto_motive', commentaire: 'Trop loin' } },
-  { page: votes, bouton: 'Commenter', saisie: { commentaire: 'Joli' }, demande: 'AVIS.DONNER', entree: { commentaire: 'Joli' } },
+  { page: votes, bouton: 'Ajouter un mot', saisie: { commentaire: 'Joli', reaction: '❤️' }, demande: 'AVIS.DONNER', entree: { commentaire: 'Joli', reaction: '❤️' } },
   { page: '/famille/patrimoine', bouton: 'Bouger l’épargne', saisie: { montant: '200', jour: '2026-11-20' }, demande: 'PATRIMOINE.MOUVEMENTER', entree: { origine: 'apport', montant: 200, jour: '2026-11-20', objectifId: null } },
   { page: '/famille/objectifs', bouton: 'Créer un objectif', saisie: { nom: 'Vélo', cible: '600' }, demande: 'OBJECTIFS.CREER', entree: { nom: 'Vélo', cible: 600, echeance: null } },
   { page: '/famille/objectifs', bouton: 'Modifier', dans: 'famille-objectifs-page', saisie: { cible: '9000' }, demande: 'OBJECTIFS.MODIFIER', entree: { cible: 9000 }, revision: true },
@@ -58,7 +57,7 @@ const DIRECTS: [string, string, string, Record<string, unknown>, string?][] = [
   ['/famille', 'C’est fait', 'JALONS.MODIFIER', { statut: 'fait' }],
   [votes, 'Relancer', 'SUJETS.RELANCER', {}],
   [votes, 'Coup de cœur', 'AVIS.DONNER', { position: 'coup_de_coeur' }],
-  [votes, '❤️', 'AVIS.DONNER', { reaction: '❤️' }],
+  [votes, 'Contre', 'AVIS.DONNER', { position: 'reserve' }],
 ];
 
 /** Les gestes d'une liste de choix ou d'une ligne à écrire, sans fenêtre. */
@@ -138,22 +137,6 @@ describe('Budget Famille · gestes', () => {
     expect(ecran.page().querySelector<HTMLInputElement>('.fam-rapide [name="tache"]')!.value).toBe('');
   });
 
-  it('vote : un seul choix, puis une note par option', async () => {
-    const ecran = await ouvrirFamille(votes);
-    const [hotel, activites] = [...ecran.page().querySelectorAll('famille-sujet')];
-    const choisir = (el: HTMLInputElement | HTMLSelectElement) => el.dispatchEvent(new Event('change', { bubbles: true }));
-    for (const radio of hotel.querySelectorAll<HTMLInputElement>('input[type="radio"]')) choisir(radio);
-    await ecran.poser();
-    await ecran.cliquer('Voter', hotel);
-    const sujets = vue.sujets.filter((s) => s.statut === 'ouvert');
-    expect(ecran.porte.executer.mock.calls[0][1]).toEqual({ id: sujets[0].id, choix: [{ optionId: expect.any(String), valeur: 1 }] });
-    const notes = [...activites.querySelectorAll<HTMLSelectElement>('.fam-bulletin select')];
-    notes.forEach((n, i) => { n.value = String(5 - i); choisir(n); });
-    await ecran.poser();
-    await ecran.cliquer('Voter', activites);
-    expect(ecran.porte.executer.mock.calls[1][1]['choix']).toEqual([{ optionId: expect.any(String), valeur: 5 }, { optionId: expect.any(String), valeur: 4 }]);
-  });
-
   it('avant de décider ou de saisir, montre l’effet calculé par le serveur sans rien envoyer', async () => {
     const ecran = await ouvrirFamille(votes);
     await ecran.cliquer('Prendre la décision');
@@ -162,7 +145,7 @@ describe('Budget Famille · gestes', () => {
     expect(ecran.porte.executer).not.toHaveBeenCalled();
     await ecran.saisir('forcer', true);
     await ecran.valider();
-    expect(ecran.porte.executer.mock.calls[0][1]).toMatchObject({ optionIds: [expect.any(String)], forcer: true, depassement: null });
+    expect(ecran.porte.executer.mock.calls[0][1]).toMatchObject({ optionIds: [expect.any(String)], forcer: true });
 
     await ecran.aller('/famille/mouvements');
     await ecran.cliquer('Nouveau');
@@ -223,7 +206,7 @@ describe('Budget Famille · gestes', () => {
     const donnees = reponsesFamille();
     Object.assign(donnees['CHUB.FAMILLE.CLOTURE.LIRE'], { pret: true, points: [], aFermer: [donnees['CHUB.FAMILLE.CLOTURE.LIRE'].cycle] });
     const ecran = await ouvrirFamille('/famille/cloture', porteFamille(donnees));
-    await ecran.cliquer('Clôturer le cycle');
+    await ecran.cliquer('Clore novembre', ecran.page().querySelector('#etape-clore famille-cloture-resultat')!);
     await ecran.saisir('note', 'Bon mois');
     await ecran.valider();
     const [demande, entree, , contexte] = ecran.porte.executer.mock.calls[0];

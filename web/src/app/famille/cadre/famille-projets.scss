@@ -1,4 +1,4 @@
-// Budget Famille · les projets, leurs votes et le calendrier.
+// Budget Famille · les projets en cartes et en colonnes, et la clôture du cycle.
 @use '../../presentation/styles/tokens' as *;
 
 #{$main} famille-cadre[data-interface-frame] {
@@ -81,118 +81,6 @@
   .fam-statuts .fam-deplacer { width: auto; justify-self: start; min-height: 26px; margin: -3px 0 -5px -4px; padding: 2px 8px 2px 4px; border-color: transparent; background: transparent; cursor: pointer; &:is(:hover, :focus) { border-color: var(--bpm-line); color: var(--astra-link); } }
   .fam-deplacer[data-ton='attente'] { color: var(--status-warning); font-weight: 600; }
   .fam-tache-projet { display: inline-flex; align-items: center; gap: 5px; color: var(--astra-link); font-size: 12.5px; font-weight: 600; text-decoration: none; &:hover { text-decoration: underline; } }
-  // Noter une tâche d'une ligne, au pied d'une colonne ou d'un groupe : discret tant qu'on n'écrit pas.
-  .fam-rapide {
-    display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px;
-    :is(input, select) { min-width: 0; min-height: 38px; padding: 7px 10px; border: 1px dashed var(--bpm-line); border-radius: 9px; background: transparent; color: var(--bpm-text); font: 400 13.5px/1.4 var(--font-sans); &:is(:hover, :focus) { border-color: var(--astra-iris); background: var(--bpm-surface); } }
-    select { grid-column: 1 / -1; border-style: solid; }
-    .btn { min-width: 38px; padding: 0; justify-content: center; }
-  }
-  // ---------- fiche d'un projet : l'en-tête ----------
-  .fam-entete-tete { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 16px; > div { display: grid; gap: 9px; min-width: 0; } p { max-width: 78ch; margin: 0; } }
-  .fam-entete-ligne {
-    display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; color: var(--bpm-muted); font-size: 13px;
-    > button.fam-etat { display: inline-flex; align-items: center; gap: 4px; min-height: 30px; padding: 3px 10px; border: 1px solid currentColor; border-radius: 15px; cursor: pointer; [data-astra-icon] { font-size: 13px; transform: rotate(90deg); } &:hover { filter: brightness(.96); } }
-  }
-  .fam-entete-suivi { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr)); gap: 14px 26px; padding-top: 14px; border-top: 1px solid var(--bpm-line); &:not(:has(*)) { display: none; } }
-  // L'argent en grand : la barre et ses parts portent la même couleur.
-  .fam-argent {
-    display: grid; gap: 14px;
-    .fam-repartition-barre { height: 16px; }
-    .fam-chiffres { grid-template-columns: repeat(auto-fit, minmax(min(124px, 100%), 1fr)); gap: 14px 16px; margin-top: 0; small { display: block; margin-top: 2px; } }
-    dt { display: flex; align-items: center; gap: 6px; i { flex: none; width: 10px; height: 10px; border-radius: 3px; background: var(--part, var(--bpm-line)); } }
-    [data-part='regle'] { --part: var(--status-success); }
-    [data-part='engage'] { --part: var(--cap-near, var(--palette-orange-49)); }
-    [data-part='reserve'] { --part: var(--fam-azur); }
-    [data-part='depasse'] { --part: var(--status-danger); }
-  }
-  .fam-priorites { display: grid; gap: 12px; > * + * { padding-top: 12px; border-top: 1px solid var(--bpm-line); } }
-
-  // ---------- onglets de la fiche ----------
-  .fam-onglets {
-    display: flex; flex-wrap: wrap; gap: 6px;
-    button { display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 8px 14px; border: 1px solid var(--bpm-line); border-radius: 9px; background: var(--bpm-surface); color: var(--bpm-text); font: 600 14px/1.3 var(--font-sans); cursor: pointer; &:hover { border-color: var(--astra-iris); } > [data-astra-icon] { color: var(--bpm-muted); font-size: 15px; } }
-    [aria-selected='true'] { border-color: var(--astra-iris); background: var(--astra-wash); color: var(--astra-link); > [data-astra-icon] { color: inherit; } }
-  }
-  .fam-compte { display: inline-block; padding: 1px 7px; border-radius: 10px; background: var(--bpm-soft); color: var(--bpm-muted); font-size: 12px; font-variant-numeric: tabular-nums; &[data-ton='danger'] { background: var(--status-danger-surface); color: var(--status-danger); } &[data-ton='attente'] { background: var(--status-warning-surface); color: var(--status-warning); } }
-
-  // ---------- tâches ----------
-  :is(famille-taches, famille-projet-programme) .astra-due-filters { align-self: center; margin-top: 0; }
-  famille-taches { display: grid; gap: 16px; .fam-section { display: grid; gap: 14px; > .astra-card-head { margin-bottom: 0; } } .fam-statuts { margin-top: 0; } }
-  .fam-coche {
-    flex: none; display: grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 2px solid var(--bpm-muted); border-radius: 50%; background: var(--bpm-surface); color: transparent; font: 700 13px/1 var(--font-sans); cursor: pointer;
-    &::before { content: '✓'; }
-    &:hover:enabled { border-color: var(--status-success); color: var(--status-success); }
-    &[aria-checked='true'] { border-color: var(--status-success); background: var(--status-success); color: var(--white); }
-    &:disabled { opacity: .55; cursor: default; }
-  }
-  // Un titre long passe à la ligne : on le lit en entier.
-  .fam-page .task-title-link { display: inline; width: auto; max-width: none; overflow: visible; white-space: normal; text-overflow: clip; }
-  // La flèche d'un titre qui se replie tourne sur elle-même, à la hauteur du texte.
-  :is(.fam-groupe-taches, .fam-periode, .fam-entete-ligne) [data-astra-icon='suivant'] { display: grid; flex: none; place-items: center; width: 16px; height: 16px; line-height: 1; &::before { transform: translateX(.33em); } }
-  .fam-tache-tete { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 9px; padding-right: 18px; }
-  .fam-tache-pied { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 5px 10px; font-size: 12.5px; }
-  .fam-tache-quand { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 7px; color: var(--bpm-muted); font-size: 12.5px; }
-  :is(famille-tache-carte, famille-tache-ligne).is-faite :is(h4, .task-title-link, b) { color: var(--bpm-muted); font-weight: 500; text-decoration: line-through; }
-  [data-ton='attente'].fam-note { color: var(--status-warning); font-weight: 600; }
-  .fam-reperes-courts:not(:has(li)) { display: none; }
-  // Un groupe : son titre et ses sous-totaux, puis une tâche par ligne, alignées de haut en bas.
-  .fam-groupe-taches {
-    display: grid; gap: 0; border: 1px solid var(--bpm-line); border-radius: 11px; overflow: clip;
-    > header { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; min-height: 46px; padding: 7px 14px; background: var(--bpm-soft); h3 { margin: 0; } > [mention] { margin-left: auto; } }
-    .fam-section-bascule { min-height: 32px; }
-    > :is(.fam-note, .fam-lien) { justify-self: start; margin: 0; padding: 10px 14px; }
-    > famille-tache-rapide { padding: 8px 14px; border-top: 1px solid var(--bpm-line); }
-  }
-  .fam-groupe-taches[data-ton='danger'] { border-color: color-mix(in srgb, var(--status-danger) 45%, var(--bpm-line)); > header { background: var(--status-danger-surface); } }
-  .fam-groupe-taches[data-ton='attente'] { border-color: color-mix(in srgb, var(--status-warning) 45%, var(--bpm-line)); > header { background: var(--status-warning-surface); } }
-  .fam-tache-ligne {
-    display: grid; grid-template-columns: auto minmax(0, 1fr) 186px 106px 112px; align-items: center; gap: 4px 14px; font-size: 13.5px; padding: 9px 14px; border-top: 1px solid var(--bpm-line);
-    > div { display: grid; justify-items: start; gap: 2px; min-width: 0; }
-    b, .task-title-link { padding: 0; border: 0; background: none; color: var(--bpm-text); font: 620 14px/1.35 var(--font-sans); text-align: left; overflow-wrap: anywhere; }
-    .task-title-link { cursor: pointer; &:hover { color: var(--astra-link); text-decoration: underline; text-underline-offset: 3px; } }
-    &:not(:has(> famille-tache-qui)) { grid-template-columns: auto minmax(0, 1fr) 186px 112px; }
-    > .fam-etat { justify-self: start; }
-    &.is-vise { background: var(--astra-wash); box-shadow: inset 3px 0 var(--astra-iris); }
-  }
-  // ---------- programme ----------
-  // Un carnet de route : à gauche la date et ce qu'elle coûte, à droite ce qu'on y fait. Un trait relie les jours.
-  .fam-periode + .fam-periode { margin-top: 14px; }
-  .fam-periode { > header { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; h3 { margin: 0; } } .fam-section-bascule { min-height: 32px; } }
-  .fam-jours { display: grid; margin: 6px 0 0; padding: 0; list-style: none; }
-  .fam-un-jour {
-    position: relative; display: grid; grid-template-columns: 178px minmax(0, 1fr); gap: 6px 20px; padding: 12px 0 14px 22px; border-left: 2px solid var(--bpm-line); margin-left: 6px;
-    &::before { content: ''; position: absolute; top: 17px; left: -7px; width: 12px; height: 12px; border: 2px solid var(--bpm-line); border-radius: 50%; background: var(--bpm-surface); }
-    &.is-aujourdhui::before { border-color: var(--astra-iris); background: var(--astra-iris); }
-    > div { display: grid; align-content: start; justify-items: start; gap: 6px; min-width: 0; }
-    h4 { margin: 0; font-size: 13.5px; line-height: 1.35; }
-    .fam-programme { justify-self: stretch; }
-    > div > famille-tache-rapide { justify-self: stretch; }
-    > div > .fam-lien { display: inline-flex; align-items: center; gap: 5px; min-height: 26px; font-size: 12.5px; }
-  }
-  .fam-periode[data-periode='pendant'] .fam-un-jour::before { border-color: var(--astra-iris); }
-  .fam-page .fam-un-jour .fam-programme > li { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; align-items: start; gap: 4px 11px; padding: 0 0 10px; border: 0; &:last-child { padding-bottom: 0; } > div { display: grid; justify-items: start; gap: 2px; padding-top: 1px; } }
-  .fam-programme { time { margin-right: 8px; color: var(--astra-link); font-variant-numeric: tabular-nums; } [data-statut='fait'] b { color: var(--bpm-muted); font-weight: 500; text-decoration: line-through; } .fam-lien { margin-left: 6px; } .task-title-link { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; overflow-wrap: anywhere; cursor: pointer; &:hover { color: var(--astra-link); text-decoration: underline; text-underline-offset: 3px; } } }
-  .fam-jour-argent { justify-self: center; margin-top: 2px; color: var(--bpm-muted); font-size: 15px; }
-  .fam-jour-montant { display: inline-flex; align-items: center; gap: 10px; }
-
-  // ---------- finances ----------
-  .fam-choisir {
-    border-color: color-mix(in srgb, var(--status-danger) 45%, var(--bpm-line)); h2 { color: var(--status-danger); }
-    li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 11px 0; border-top: 1px solid var(--bpm-line); > div { flex: 1 1 260px; min-width: 0; } }
-    b { display: block; font-size: 14px; }
-    small { color: var(--bpm-muted); font-size: 12.5px; }
-  }
-  .is-nul { color: var(--bpm-muted); }
-  .fam-lots { .fam-repartition { max-width: 240px; margin-top: 6px; } .fam-repartition-barre { height: 7px; } td:last-child { text-align: right; } .fam-lien + .fam-lien { margin-left: 10px; } }
-  .fam-cagnotte { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--bpm-line); ul { display: flex; flex-wrap: wrap; gap: 10px 24px; margin-top: 10px; } li { display: inline-flex; align-items: center; gap: 10px; font-size: 14px; } strong { font-variant-numeric: tabular-nums; } }
-  .fam-demande {
-    display: grid; gap: 12px; padding: 14px; border: 1px solid color-mix(in srgb, var(--status-warning) 45%, var(--bpm-line)); border-radius: 11px; background: color-mix(in srgb, var(--status-warning-surface) 45%, var(--bpm-surface));
-    + :is(.fam-demande, .fam-series) { margin-top: 10px; }
-    .fam-paires { max-width: 520px; }
-    .fam-outils { justify-content: flex-start; }
-  }
-  .fam-demande-tete { display: flex; align-items: center; gap: 10px; b { font-size: 14.5px; } small { display: block; color: var(--bpm-muted); font-size: 13px; } }
   // La clôture, étape par étape : un numéro, vert quand l'étape est réglée.
   .fam-etapes {
     display: grid; gap: 14px; counter-reset: etape;
@@ -212,28 +100,5 @@
     .fam-synthese-tete { grid-template-columns: minmax(0, 1fr); }
     .fam-synthese .fam-chiffres { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .fam-deplacer, .fam-statuts .fam-deplacer, .fam-page .fam-carte-gestes .fam-lien { min-height: 40px; }
-    famille-taches [actions] > .fam-note { display: none; }
-    .fam-compteurs.is-compact, famille-taches .fam-voir-pour { flex-wrap: nowrap; overflow-x: auto; > * { flex: none; } }
-    // Quatre onglets, quatre pouces : l'icône au-dessus du mot, le compte dans le coin.
-    .fam-onglets { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); button { position: relative; flex-direction: column; justify-content: center; gap: 3px; min-height: 54px; padding: 6px 2px; font-size: 12px; } .fam-compte { position: absolute; top: 4px; right: 5px; padding: 0 5px; font-size: 11px; } }
-    .fam-entete-tete { gap: 12px; > .fam-embleme { --rond: 40px; } }
-    .fam-coche { width: 28px; height: 28px; }
-    .fam-tache-ligne { grid-template-columns: auto minmax(0, 1fr) auto; > div { grid-column: 2 / -1; } > .fam-tache-quand { grid-column: 2 / -1; } > famille-tache-qui { grid-column: 2; } > .fam-deplacer { grid-column: 3; width: auto; } }
-    .fam-un-jour { grid-template-columns: minmax(0, 1fr); padding-left: 18px; }
-    .fam-page .fam-un-jour .fam-programme > li { grid-template-columns: 28px minmax(0, 1fr) auto; > .fam-jour-montant { grid-column: 2 / -1; } }
-    // Un tableau de montants devient une pile : chaque ligne se lit d'un bloc, chaque montant garde son nom.
-    .fam-lots {
-      thead { display: none; }
-      :is(table, tbody, tfoot) { display: block; }
-      tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 12px; padding: 12px 0; border-top: 1px solid var(--bpm-line); }
-      :is(th, td) { padding: 0; border: 0; text-align: left; white-space: normal; &:empty { display: none; } }
-      th { grid-column: 1 / 3; }
-      // L'écart se lit d'abord : il monte à côté du nom.
-      td:nth-child(5) { grid-row: 1; grid-column: 3; text-align: right; font-weight: 600; }
-      td:last-child:has(button) { grid-column: 1 / -1; }
-      td[data-label]::before { content: attr(data-label); display: block; color: var(--bpm-muted); font-size: 12px; font-weight: 500; }
-      td:last-child { text-align: left; }
-      .fam-repartition { max-width: none; }
-    }
   }
 }

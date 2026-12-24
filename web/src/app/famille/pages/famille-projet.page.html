@@ -33,9 +33,8 @@
             <p class="fam-note">{{ 'libelle.famille.vote.aide' | texte }}</p>
             @if (peut) { <button type="button" class="btn btn-primary" (click)="decisions.ouvrirSujet(d.projet.id, d.lots)">{{ 'libelle.famille.geste.ouvrir-un-vote' | texte }}</button> }
           </div>
-          @for (s of d.votes.ouverts; track s.id) { <famille-sujet [sujet]="s" [lots]="d.lots" [participe]="d.participe" [vise]="vise() === s.id" /> }
-          @empty { <p class="fam-vide astra-card">{{ 'libelle.famille.vide.aucun-vote-ouvert' | texte }}</p> }
-          @if (d.votes.clos.length) { <h2>{{ 'libelle.famille.vote.decisions-prises' | texte }}</h2> @for (s of d.votes.clos; track s.id) { <famille-sujet [sujet]="s" [lots]="d.lots" [participe]="d.participe" [vise]="vise() === s.id" /> } }
+          @if (votes().length) { <famille-sujets [votes]="votes()" [vise]="vise()" /> }
+          @else { <famille-vide icone="votes" titre="libelle.famille.vide.aucun-vote-ouvert" texte="libelle.famille.vote.premier" /> }
         }
         @case ('programme') { <famille-projet-programme [vue]="d" /> }
         @case ('finances') { <famille-projet-finances [vue]="d" (depense)="depenser(d, $event)" /> }

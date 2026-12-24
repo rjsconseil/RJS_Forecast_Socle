@@ -10,10 +10,11 @@ import { FamilleProjetEntete } from '../composants/famille-projet-entete';
 import { FamilleProjetFinances } from '../composants/famille-projet-finances';
 import { FamilleProjetPriorites } from '../composants/famille-projet-priorites';
 import { FamilleProjetProgramme } from '../composants/famille-projet-programme';
-import { FamilleSujet } from '../composants/famille-sujet';
+import { FamilleSujets } from '../composants/famille-sujets';
 import { FamilleTaches } from '../composants/famille-taches';
+import { FamilleVide } from '../composants/famille-vide';
 import { familleProjetUrl } from '../famille-parcours';
-import { FamilleFoyer, GestesDecisions, GestesMouvements, GestesProjets, actionDuProjet, presse, relaisProjet, type AxeDeTaches, type ProjetDeLaTache, type ProjetVue } from '../tampon';
+import { FamilleFoyer, GestesDecisions, GestesMouvements, GestesProjets, actionDuProjet, presse, relaisProjet, type AxeDeTaches, type ProjetDeLaTache, type ProjetVue, type VoteVu } from '../tampon';
 
 const DU_PROJET = 'libelle.navigation.ecrans.taches-du-projet';
 
@@ -21,7 +22,7 @@ const DU_PROJET = 'libelle.navigation.ecrans.taches-du-projet';
 @Component({
   selector: 'famille-projet-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TextePipe, PercentPipe, FamilleColonneBloc, FamilleLecture, FamilleProjetAction, FamilleProjetEntete, FamilleProjetFinances, FamilleProjetPriorites, FamilleProjetProgramme, FamilleSujet, FamilleTaches],
+  imports: [TextePipe, PercentPipe, FamilleColonneBloc, FamilleLecture, FamilleProjetAction, FamilleProjetEntete, FamilleProjetFinances, FamilleProjetPriorites, FamilleProjetProgramme, FamilleSujets, FamilleTaches, FamilleVide],
   templateUrl: './famille-projet.page.html',
 })
 export class FamilleProjetPage {
@@ -47,6 +48,7 @@ export class FamilleProjetPage {
   });
   protected readonly onglet = computed(() => this.onglets().find((o) => o.cle === this.ctx.query().get('onglet'))?.cle ?? 'taches');
   protected readonly vise = this.ctx.q('sujet');
+  protected readonly votes = computed((): VoteVu[] => { const d = this.relais.vue().donnees; return d?.sujets.map((sujet) => ({ sujet, participe: d.participe, lots: d.lots })) ?? []; });
   protected readonly urgent = computed(() => { const p = this.relais.vue().donnees?.projet, a = p && actionDuProjet(p); return a && presse(a) ? a : null; });
   private readonly equipe = computed((): ProjetDeLaTache => { const d = this.relais.vue().donnees; return { lots: d?.lots ?? [], participantIds: d?.projet.participantIds ?? [] }; });
   protected readonly projetDe = () => this.equipe();
