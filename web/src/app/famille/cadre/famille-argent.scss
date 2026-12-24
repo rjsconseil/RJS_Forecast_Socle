@@ -7,6 +7,7 @@
     rjs-metric-tiles { --dim-240: 140px; --colonnes-2: 4; --ecart-20: 14px; --ecart-16: 10px; }
   }
   .fam-section > .astra-card-head .astra-due-filters { margin-top: 0; }
+  .fam-puce-croix::before { content: '×'; font-size: 15px; line-height: 1; }
   .fam-filtres { align-items: center; margin-bottom: 12px; .fam-lien { margin-left: 4px; } }
   .fam-affiner-personnes { display: grid; gap: 6px; > span { color: var(--bpm-muted); font-size: 12px; font-weight: 600; } }
 

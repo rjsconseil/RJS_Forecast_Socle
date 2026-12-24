@@ -67,7 +67,7 @@ export async function checkFamille(site, chrome) {
     await bouton(alice, 'Créer mon foyer').click();
     await remplir(alice, { nom: 'Les Martin', monNom: 'Alice', revenuMensuel: '3000', ancrage: '1', demarrage: jour().slice(0, 8) + '01', argentDePoche: true });
     await valider(alice);
-    await alice.getByText('Votes et avis attendus de ta part').waitFor();
+    await bouton(alice, 'Nouveau').waitFor();
 
     await aller(alice, '/membres');
     await bouton(alice, 'Inviter un membre').click();
@@ -79,7 +79,7 @@ export async function checkFamille(site, chrome) {
     await bouton(bruno, 'Rejoindre un foyer').click();
     await remplir(bruno, { code: await codeDe('Bruno') });
     await valider(bruno);
-    await bruno.getByText('Votes et avis attendus de ta part').waitFor();
+    await bouton(bruno, 'Nouveau').waitFor();
     for (const nom of ['Chloé', 'Dany']) {
       await creer(compte.Alice, 'MEMBRES.INVITER', { nom, role: 'membre_contributeur' });
       await envoyer(compte[nom], 'CHUB.FAMILLE.MEMBRES.REJOINDRE', { code: await codeDe(nom) });

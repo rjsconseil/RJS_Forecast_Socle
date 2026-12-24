@@ -13,7 +13,7 @@
       @if (cherche()) { <button type="button" class="btn btn-secondary" (click)="effacer()">{{ 'libelle.commun.effacer-les-filtres' | texte }}</button> }
     </ng-template>
 
-    <section class="astra-card fam-synthese" [attr.aria-label]="'libelle.famille.budget.chiffres' | texte">
+    <section class="astra-card fam-synthese" data-chiffres="3" [attr.aria-label]="'libelle.famille.budget.chiffres' | texte">
       @if (tuiles().length) { <rjs-metric-tiles [label]="'libelle.famille.budget.chiffres' | texte" [tiles]="tuiles()" /> }
       <div class="fam-puces" role="group" [attr.aria-label]="'libelle.famille.filtre.montrer' | texte">
         @for (v of vues; track v.cle) { <button type="button" class="fam-puce" [attr.aria-pressed]="d.vue === v.cle" (click)="choisir('vue', v.cle === 'tous' ? null : v.cle)">{{ v.label | texte }} <small>{{ d.compteurs[v.nombre] }}</small></button> }
@@ -27,7 +27,7 @@
       </div>
       @if (filtres().length) {
         <div class="fam-puces fam-filtres">
-          @for (f of filtres(); track f.cle) { <button type="button" class="fam-puce" aria-pressed="true" [attr.aria-label]="'libelle.famille.filtre.enlever' | texte: { nom: f.nom }" (click)="choisir(f.cle, null)">{{ f.nom }}<small aria-hidden="true">×</small></button> }
+          @for (f of filtres(); track f.cle) { <button type="button" class="fam-puce" aria-pressed="true" [attr.aria-label]="'libelle.famille.filtre.enlever' | texte: { nom: f.nom }" (click)="choisir(f.cle, null)">{{ f.nom }}<span class="fam-puce-croix" aria-hidden="true"></span></button> }
           <button type="button" class="fam-lien" (click)="effacer()">{{ 'libelle.commun.effacer-les-filtres' | texte }}</button>
         </div>
       }

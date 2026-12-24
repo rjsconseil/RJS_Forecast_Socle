@@ -1,47 +1,89 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { CentsPipe } from '../../core/format';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, untracked } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { PercentPipe, dateEnClair } from '../../core/format';
 import { TextePipe } from '../../core/textes';
 import { BpmPageContext } from '../../platform/page-context';
-import { FamilleComptes, FamilleEquilibre } from '../composants/famille-listes';
-import { FamilleLecture } from '../composants/famille-lecture';
+import { FamilleColonneBloc } from '../cadre/famille-colonne';
+import { FamilleClotureEpargne } from '../composants/famille-cloture-epargne';
+import { FamilleClotureEtape } from '../composants/famille-cloture-etape';
+import { FamilleCloturePartage } from '../composants/famille-cloture-partage';
+import { FamilleClotureResultat } from '../composants/famille-cloture-resultat';
+import { FamilleClotureTete } from '../composants/famille-cloture-tete';
+import { FamilleClotureVerifier } from '../composants/famille-cloture-verifier';
 import { FamilleMouvements } from '../composants/famille-mouvements';
-import { FamilleFoyer, FamilleTextePipe, GestesEpargne, nomDuCycle, relaisCloture } from '../tampon';
+import { FamillePriorite } from '../composants/famille-priorite';
+import { FamilleReplis, Replis } from '../composants/famille-replis';
+import { FamilleReserve } from '../composants/famille-reserve';
+import { familleUrl } from '../famille-parcours';
+import { FamilleFoyer, GestesEpargne, GestesMouvements, aCloreAvant, jourDansLeCycle, jourLocal, moisSeul, nomDeLEtape, prioriteDeLaCloture, relaisCloture, type EtapeDeCloture, type LectureCloture, type PrioriteDeLaCloture } from '../tampon';
 
-/** Fermer un cycle, pas à pas : les points ouverts, les postes, l'équilibre, puis le résultat versé au patrimoine. */
+const petitEcran = () => typeof matchMedia === 'function' && matchMedia('(max-width: 760px)').matches;
+/** Au téléphone, une seule étape s'ouvre : celle qui bloque, sinon la première à surveiller, sinon la dernière. */
+const etapeQuiPresse = (etapes: readonly EtapeDeCloture[]) => (etapes.find((e) => e.etat === 'a_faire') ?? etapes.find((e) => e.etat === 'a_surveiller'))?.cle ?? 'clore';
+
+/** Fermer un cycle en cinq étapes : vérifier, régler, partager, mettre de côté, clore. Ce qui est à jour reste replié. */
 @Component({
   selector: 'famille-cloture-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TextePipe, CentsPipe, FamilleTextePipe, FamilleComptes, FamilleEquilibre, FamilleLecture, FamilleMouvements],
-  template: `
-    <div class="astra-page fam-page">
-      <famille-lecture [vue]="relais.vue()" (reprendre)="relais.rafraichir()" />
-      @if (relais.vue().donnees; as d) {
-        <section class="astra-card" aria-labelledby="fam-cloture-titre">
-          <h2 id="fam-cloture-titre">{{ nom(d.cycle) }} <span class="fam-etat" [attr.data-ton]="d.cycle.clos || d.pret ? 'succes' : 'attente'">{{ (d.cycle.clos ? 'clos' : d.cycle.phase) | familleTexte: 'phase' }}</span></h2>
-          @if (d.aFermer.length > 1) { <div class="fam-barre">@for (c of d.aFermer; track c.cle) { <button type="button" class="btn btn-secondary fam-petit" [attr.aria-pressed]="c.cle === d.cycle.cle" (click)="choisir(c.cle)">{{ nom(c) }}</button> }</div> }
-          <p>{{ (d.cycle.clos ? 'libelle.famille.cloture.deja-clos' : d.aFermer.length ? 'libelle.famille.cloture.a-faire' : 'libelle.famille.cloture.pas-encore') | texte }}</p>
-        </section>
-        <ol class="fam-etapes">
-          <li class="astra-card" [attr.data-ton]="d.points.length ? 'attente' : 'succes'"><h3>{{ 'libelle.famille.cloture.points' | texte }}</h3><p class="fam-note">{{ 'libelle.famille.cloture.points-aide' | texte }}</p><famille-mouvements [mouvements]="d.points" [gestes]="!d.cycle.clos" [vide]="'libelle.famille.cloture.points-aucun'" /></li>
-          <li class="astra-card" [attr.data-ton]="d.postes.length ? 'attente' : 'succes'"><h3>{{ 'libelle.famille.cloture.postes' | texte }}</h3>
-            <ul class="fam-series">@for (p of d.postes; track p.id) { <li><div><b>{{ p.nom }}</b><small>{{ 'libelle.famille.budget.sur-plafond' | texte: { montant: p.plafondCents ?? 0 } }}</small></div><strong data-ton="danger">{{ p.totalCents | cents }}</strong></li> } @empty { <li class="fam-vide">{{ 'libelle.famille.cloture.postes-tenus' | texte }}</li> }</ul></li>
-          <li class="astra-card"><h3>{{ 'libelle.famille.cloture.equilibre' | texte }}</h3><famille-comptes [comptes]="d.membres" /><famille-equilibre [equilibre]="d.equilibre" /></li>
-          <li class="astra-card"><h3>{{ 'libelle.famille.cloture.resultat' | texte }}</h3>
-            <dl class="fam-chiffres"><div class="fam-chiffre-fort"><dt>{{ 'libelle.bpm.bpm-screens.resultat-du-cycle' | texte }}</dt><dd [attr.data-ton]="d.resultatCents < 0 ? 'danger' : 'succes'">{{ d.resultatCents | cents }}</dd></div>
-              @if (d.patrimoine; as p) { <div><dt>{{ 'libelle.famille.patrimoine.stock' | texte }}</dt><dd>{{ p.stockCents | cents }}</dd></div> }</dl>
-            <p class="fam-note">{{ 'libelle.famille.cloture.resultat-aide' | texte }}</p>
-            @if (d.pret && droits().gerer) { <button type="button" class="btn btn-primary" (click)="gestes.cloturer(d, nom(d.cycle))">{{ 'libelle.cycles.cloture.v2.cloturer-le-cycle' | texte }}</button> }
-            @else if (!d.cycle.clos && d.points.length) { <p class="fam-message" data-ton="info">{{ 'libelle.famille.cloture.bloquee' | texte: { nombre: d.points.length } }}</p> }</li>
-        </ol>
-      }
-    </div>
-  `,
+  imports: [
+    RouterLink, PercentPipe, TextePipe, FamilleColonneBloc, FamilleClotureEpargne, FamilleClotureEtape, FamilleCloturePartage, FamilleClotureResultat, FamilleClotureTete, FamilleClotureVerifier, FamilleMouvements,
+    FamillePriorite, FamilleReplis, FamilleReserve,
+  ],
+  templateUrl: './famille-cloture.page.html',
 })
 export class FamilleCloturePage {
   protected readonly relais = relaisCloture();
   protected readonly gestes = inject(GestesEpargne);
+  private readonly mouvementsGestes = inject(GestesMouvements);
   protected readonly droits = inject(FamilleFoyer).droits;
-  protected readonly nom = nomDuCycle;
   private readonly ctx = inject(BpmPageContext);
+  protected readonly jour = jourLocal();
+  protected readonly bilans = familleUrl('bilans');
+  protected readonly mouvements = familleUrl('mouvements');
+  protected readonly recapitulatif = familleUrl('recapitulatif');
+  protected readonly priorite = prioriteDeLaCloture;
+  protected readonly avant = aCloreAvant;
+  protected readonly mois = moisSeul;
+  protected readonly jourDuGeste = jourDansLeCycle;
+  protected readonly titre = nomDeLEtape;
+  protected readonly cles = ['verifier', 'regler', 'partager', 'epargner', 'clore'];
+  protected readonly replis = new Replis(true);
+  protected readonly le = (iso: string) => dateEnClair(iso, 'jourMoisAnnee', { local: true });
+
+  private readonly cycleLu = computed(() => this.relais.vue().donnees?.cycle.cle ?? null);
+  constructor() {
+    // À l'ouverture d'un cycle, une étape à jour est repliée : on voit d'abord ce qui reste à faire.
+    effect(() => {
+      if (!this.cycleLu()) return;
+      untracked(() => {
+        const etapes = this.relais.vue().donnees?.etapes ?? [], seule = petitEcran() ? etapeQuiPresse(etapes) : null;
+        this.replis.tous(true);
+        for (const e of etapes) if (seule ? e.cle !== seule : e.etat === 'a_jour' && e.cle !== 'clore') this.replis.basculer(e.cle);
+      });
+    });
+  }
+
+  /** Ce que comptait le cycle, et ce qui en est fait : les revenus, les dépenses, les échanges avec le pot commun. */
+  protected readonly faits = ({ suivi: s }: LectureCloture) => [
+    { cle: 'recettes', texte: 'libelle.famille.chiffre.revenus-recus', faits: s.recettesFaites, total: s.recettes },
+    { cle: 'depenses', texte: 'libelle.famille.cloture.faits.depenses', faits: s.depensesFaites, total: s.depenses },
+    { cle: 'internes', texte: 'libelle.famille.cloture.faits.internes', faits: s.internesFaits, total: s.internes },
+  ].filter((f) => f.total);
+
+  /** Un mouvement oublié, noté au dernier jour du cycle, déjà payé. */
+  protected ajouterUnOubli(d: LectureCloture): void {
+    const jour = jourDansLeCycle(d.cycle);
+    void this.mouvementsGestes.saisir({ dejaRegle: true, datePrevue: jour, datePaiement: jour });
+  }
   protected choisir(cycle: string): void { void this.ctx.setQuery({ cycle }); }
+  /** Déplie une étape et l'amène sous les yeux. */
+  protected ouvrir(cle: string): void {
+    if (!this.replis.estOuvert(cle)) this.replis.basculer(cle);
+    setTimeout(() => document.getElementById('etape-' + cle)?.scrollIntoView?.({ behavior: 'smooth', block: 'start' }));
+  }
+  protected agir(p: PrioriteDeLaCloture, d: LectureCloture): void {
+    const [point] = d.points;
+    if (p.geste === 'clore') this.gestes.cloturer(d, this.jour);
+    else if (p.geste === 'regler' && point) this.mouvementsGestes.regler(point, this.jour);
+  }
 }
