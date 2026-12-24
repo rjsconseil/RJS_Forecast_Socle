@@ -85,7 +85,7 @@ export interface LectureFiche {
 }
 /** Ce qu'il faut savoir d'un poste pour régler son plafond : il se règle depuis sa carte comme depuis son explication. */
 export type PosteAPlafonner = Pick<Poste, 'id' | 'revision' | 'nom' | 'groupe' | 'plafondCents' | 'chiffres'>;
-export interface Explication { cycle: Cycle; poste: Omit<PosteAPlafonner, 'chiffres'>; chiffres: ChiffresPoste | null; causes: Mouvement[]; suivi: TotalPlafonds | null; payeurs: PartDuPoste[] }
+export interface Explication { cycle: Cycle; poste: Omit<PosteAPlafonner, 'chiffres'>; chiffres: ChiffresPoste | null; causes: Mouvement[]; suivi: TotalPlafonds | null; total: Regroupement | null; payeurs: PartDuPoste[] }
 
 export interface ChiffresProjet {
   id: string; enveloppeCents: Centimes; nonRegleCents: Centimes; disponibleCents: Centimes; regleCents: Centimes; regleCycleCents: Centimes; reglePatrimoineCents: Centimes; regleCagnotteCents: Centimes;

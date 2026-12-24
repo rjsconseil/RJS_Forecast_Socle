@@ -1427,11 +1427,6 @@
       "texte": "Cycle précédent"
     },
     {
-      "cle": "libelle.famille.chiffre.depassement",
-      "famille": "Textes des écrans : Budget Famille",
-      "texte": "Au-dessus du plafond"
-    },
-    {
       "cle": "libelle.famille.chiffre.depenses-engagees",
       "famille": "Textes des écrans : Budget Famille",
       "texte": "Dépenses engagées"
@@ -1480,11 +1475,6 @@
       "cle": "libelle.famille.chiffre.sur-stock",
       "famille": "Textes des écrans : Budget Famille",
       "texte": "sur {montant|montant} d’épargne"
-    },
-    {
-      "cle": "libelle.famille.chiffre.total-du-poste",
-      "famille": "Textes des écrans : Budget Famille",
-      "texte": "Total du poste"
     },
     {
       "cle": "libelle.famille.cloture.a-faire",
@@ -2147,9 +2137,29 @@
       "texte": "Fin de vote"
     },
     {
+      "cle": "libelle.famille.explication.avant",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Au cycle d’avant : {montant|montant}, donc {ecart} cette fois."
+    },
+    {
+      "cle": "libelle.famille.explication.avant-autant",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Autant qu’au cycle d’avant."
+    },
+    {
       "cle": "libelle.famille.explication.calcul",
       "famille": "Textes des écrans : Budget Famille",
       "texte": "Comment c’est calculé"
+    },
+    {
+      "cle": "libelle.famille.explication.de-trop",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "De trop"
+    },
+    {
+      "cle": "libelle.famille.explication.en-tout",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Sur ce cycle"
     },
     {
       "cle": "libelle.famille.explication.sur-ce-cycle",
@@ -3427,16 +3437,6 @@
       "texte": "Photos à date"
     },
     {
-      "cle": "libelle.famille.plafond.a-regler",
-      "famille": "Textes des écrans : Budget Famille",
-      "texte": "Reste à payer"
-    },
-    {
-      "cle": "libelle.famille.plafond.aide",
-      "famille": "Textes des écrans : Budget Famille",
-      "texte": "Le même plafond vaut pour chaque cycle."
-    },
-    {
       "cle": "libelle.famille.plafond.aide-cycle",
       "famille": "Textes des écrans : Budget Famille",
       "texte": "Le même plafond vaut pour chaque cycle. Le dépasser prévient, sans jamais bloquer une dépense."
@@ -3460,11 +3460,6 @@
       "cle": "libelle.famille.plafond.comme-ce-cycle",
       "famille": "Textes des écrans : Budget Famille",
       "texte": "Comme ce cycle"
-    },
-    {
-      "cle": "libelle.famille.plafond.consomme",
-      "famille": "Textes des écrans : Budget Famille",
-      "texte": "Consommé en tout"
     },
     {
       "cle": "libelle.famille.plafond.deja-prevu",
@@ -3512,24 +3507,19 @@
       "texte": "Partir d’un montant connu"
     },
     {
-      "cle": "libelle.famille.plafond.reste",
-      "famille": "Textes des écrans : Budget Famille",
-      "texte": "Reste sous le plafond"
-    },
-    {
       "cle": "libelle.famille.plafond.retirer",
       "famille": "Textes des écrans : Budget Famille",
       "texte": "Retirer le plafond"
     },
     {
+      "cle": "libelle.famille.plafond.rien-ne-change",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Rien ne change pour l’instant."
+    },
+    {
       "cle": "libelle.famille.plafond.titre",
       "famille": "Textes des écrans : Budget Famille",
       "texte": "Plafond de {poste}"
-    },
-    {
-      "cle": "libelle.famille.plafonds.aide",
-      "famille": "Textes des écrans : Budget Famille",
-      "texte": "Payé et prévu sur le cycle, comparés à la limite de chaque poste."
     },
     {
       "cle": "libelle.famille.plafonds.aucun",
@@ -3552,9 +3542,14 @@
       "texte": "Aujourd’hui, jour {jour} sur {total}"
     },
     {
-      "cle": "libelle.famille.plafonds.avec",
+      "cle": "libelle.famille.plafonds.autant",
       "famille": "Textes des écrans : Budget Famille",
-      "texte": "Avec un plafond"
+      "texte": "autant cette fois"
+    },
+    {
+      "cle": "libelle.famille.plafonds.cette-fois",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "{ecart} cette fois"
     },
     {
       "cle": "libelle.famille.plafonds.cycle-d-avant",
@@ -3565,11 +3560,6 @@
       "cle": "libelle.famille.plafonds.de-trop-sur",
       "famille": "Textes des écrans : Budget Famille",
       "texte": "{ecart|montant-carte} de trop sur {plafond|montant-carte}"
-    },
-    {
-      "cle": "libelle.famille.plafonds.depasse",
-      "famille": "Textes des écrans : Budget Famille",
-      "texte": "Dépassé de {montant|montant}"
     },
     {
       "cle": "libelle.famille.plafonds.detail-de",
@@ -3610,6 +3600,11 @@
       "cle": "libelle.famille.plafonds.modifier-pour",
       "famille": "Textes des écrans : Budget Famille",
       "texte": "Modifier le plafond de {poste}"
+    },
+    {
+      "cle": "libelle.famille.plafonds.mot",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "{accord:nombre|plafond|plafonds}"
     },
     {
       "cle": "libelle.famille.plafonds.part",
@@ -3655,11 +3650,6 @@
       "cle": "libelle.famille.plafonds.repere-du-jour",
       "famille": "Textes des écrans : Budget Famille",
       "texte": "Aujourd’hui dans le cycle"
-    },
-    {
-      "cle": "libelle.famille.plafonds.reste",
-      "famille": "Textes des écrans : Budget Famille",
-      "texte": "Reste {montant|montant}"
     },
     {
       "cle": "libelle.famille.plafonds.reste-sur",
@@ -4540,16 +4530,6 @@
       "cle": "libelle.famille.tuile.part",
       "famille": "Textes des écrans : Budget Famille",
       "texte": "{part} consommés"
-    },
-    {
-      "cle": "libelle.famille.tuile.plafonds",
-      "famille": "Textes des écrans : Budget Famille",
-      "texte": "Total des plafonds"
-    },
-    {
-      "cle": "libelle.famille.tuile.plafonds-nombre",
-      "famille": "Textes des écrans : Budget Famille",
-      "texte": "{nombre} {accord:nombre|poste plafonné|postes plafonnés}"
     },
     {
       "cle": "libelle.famille.tuile.postes-en-alerte",

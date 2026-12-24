@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { CentsPipe, PercentPipe, SignedCentsPipe } from '../../core/format';
@@ -19,6 +20,7 @@ import { familleUrl } from '../famille-parcours';
 import { FamilleFoyer, GestesFoyer, URGENCES_DES_PLAFONDS, legendeDesNiveaux, relaisPlafonds, tuilesDesPlafonds, type Poste, type UrgenceDePlafond } from '../tampon';
 
 type Vue = 'tous' | UrgenceDePlafond;
+const PLAFONNES = URGENCES_DES_PLAFONDS.filter((cle) => cle !== 'sans');
 const VUES: readonly { cle: Vue; label: string }[] = [
   { cle: 'tous', label: 'libelle.famille.filtre.tous' }, { cle: 'depasses', label: 'libelle.famille.filtre.depasses' }, { cle: 'a_surveiller', label: 'libelle.famille.mois.a-surveiller' },
   { cle: 'tenus', label: 'libelle.famille.filtre.tenus' }, { cle: 'sans', label: 'libelle.budget.plafond.sans-plafond-2' },
@@ -30,7 +32,7 @@ interface CeQuiPresse { ton: TonDePriorite; titre: string; detail: string; actio
 @Component({
   selector: 'famille-plafonds-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, TextePipe, CentsPipe, PercentPipe, SignedCentsPipe, MetricTilesComponent, FamilleColonneBloc, FamilleCycles, FamilleExplication, FamilleImagePoste, FamilleJauge, FamilleLecture, FamillePlafond, FamillePosteCarte, FamillePriorite, FamilleSection, FamilleVide],
+  imports: [NgTemplateOutlet, RouterLink, TextePipe, CentsPipe, PercentPipe, SignedCentsPipe, MetricTilesComponent, FamilleColonneBloc, FamilleCycles, FamilleExplication, FamilleImagePoste, FamilleJauge, FamilleLecture, FamillePlafond, FamillePosteCarte, FamillePriorite, FamilleSection, FamilleVide],
   templateUrl: './famille-plafonds.page.html',
 })
 export class FamillePlafondsPage {
@@ -38,24 +40,27 @@ export class FamillePlafondsPage {
   protected readonly gestes = inject(GestesFoyer);
   private readonly droits = inject(FamilleFoyer).droits;
   private readonly ctx = inject(BpmPageContext);
-  protected readonly vues = VUES;
   protected readonly legende = legendeDesNiveaux();
   protected readonly tuiles = tuilesDesPlafonds;
   protected readonly reglages = familleUrl('reglages');
   private readonly lu = computed(() => this.relais.vue().donnees);
-  protected readonly vue = computed<Vue>(() => VUES.find((v) => v.cle === this.ctx.query().get('vue'))?.cle ?? 'tous');
+  /** Sans les montants, un poste sans limite n'apprend rien : on ne montre que ceux qui en ont une. */
+  protected readonly vues = computed(() => (this.lu()?.detail ? VUES : VUES.filter((v) => v.cle !== 'sans')));
+  protected readonly vue = computed<Vue>(() => this.vues().find((v) => v.cle === this.ctx.query().get('vue'))?.cle ?? 'tous');
   /** La carte dont on lit les mouvements : une à la fois. */
   protected readonly ouvert = signal<string | null>(null);
+  protected readonly sansOuverts = signal(true);
   /** Le plafond qu'on règle ; sans poste, la fenêtre demande d'abord lequel. */
   protected readonly reglage = signal<{ poste: Poste | null } | null>(null);
   protected readonly ouvrable = computed(() => this.droits().gerer && !this.lu()?.cycle.clos);
   protected readonly modifiable = computed(() => this.ouvrable() && this.droits().configurer);
 
+  protected readonly plafonnes = computed(() => PLAFONNES.flatMap((cle) => this.lu()?.urgences[cle] ?? []));
   protected readonly nombres = computed<Record<Vue, number>>(() => {
-    const u = this.lu()?.urgences;
-    return { tous: URGENCES_DES_PLAFONDS.flatMap((cle) => u?.[cle] ?? []).length, depasses: u?.depasses.length ?? 0, a_surveiller: u?.a_surveiller.length ?? 0, tenus: u?.tenus.length ?? 0, sans: u?.sans.length ?? 0 };
+    const u = this.lu()?.urgences, tous = this.vues().flatMap((v) => (v.cle === 'tous' ? [] : u?.[v.cle] ?? []));
+    return { tous: tous.length, depasses: u?.depasses.length ?? 0, a_surveiller: u?.a_surveiller.length ?? 0, tenus: u?.tenus.length ?? 0, sans: u?.sans.length ?? 0 };
   });
-  protected readonly avec = computed(() => URGENCES_DES_PLAFONDS.filter((cle) => cle !== 'sans' && (this.vue() === 'tous' || this.vue() === cle)).flatMap((cle) => this.lu()?.urgences[cle] ?? []));
+  protected readonly avec = computed(() => { const vue = this.vue(); return vue === 'tous' || vue === 'sans' ? this.plafonnes() : this.lu()?.urgences[vue] ?? []; });
 
   /** Un plafond dépassé, puis ceux qui s'en approchent ; quand tout est tenu, le plus gros poste qui n'en a pas. */
   protected readonly priorites = computed<CeQuiPresse[]>(() => {

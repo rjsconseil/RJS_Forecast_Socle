@@ -33,10 +33,11 @@ export class FamillePlafond {
   protected readonly plafondCents = computed(() => { const lu = this.lu(); return lu === 'invalid' ? null : lu; });
   protected readonly effet = computed(() => effetDuPlafond(this.plafondCents(), this.consomme()));
   protected readonly effetAvant = computed(() => effetDuPlafond(this.choisi()?.plafondCents ?? null, this.consomme()));
-  /** Deux montants que la famille connaît : ce que le poste coûte ce cycle, et ce qu'il a coûté au cycle d'avant. */
+  /** Les montants que la famille connaît : ce que le poste coûte ce cycle, et ce qu'il a coûté au cycle d'avant s'il est différent. */
   protected readonly reperes = computed(() => {
     const c = this.choisi()?.chiffres;
-    return [{ label: 'libelle.famille.plafond.comme-ce-cycle', cents: c?.totalCents }, { label: 'libelle.famille.plafond.comme-avant', cents: c?.precedentCents }].flatMap((r) => (r.cents ? [{ label: r.label, cents: r.cents }] : []));
+    const reperes = [{ label: 'libelle.famille.plafond.comme-ce-cycle', cents: c?.totalCents }, { label: 'libelle.famille.plafond.comme-avant', cents: c?.precedentCents }].flatMap((r) => (r.cents ? [{ label: r.label, cents: r.cents }] : []));
+    return reperes.filter((r, rang) => reperes.findIndex((autre) => autre.cents === r.cents) === rang);
   });
   /** L'échelle ne grandit que si le montant écrit la dépasse : le curseur ne bouge pas sous le doigt. */
   protected readonly echelle = linkedSignal<{ plafond: number | null; consomme: number }, { pas: number; max: number }>({

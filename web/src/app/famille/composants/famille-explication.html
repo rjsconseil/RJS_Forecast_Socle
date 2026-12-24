@@ -13,20 +13,18 @@
           @if (e.suivi; as s) { <famille-jauge [suivi]="s" [nom]="e.poste.nom" [cycle]="e.cycle" /> }
           <section>
             <h3>{{ 'libelle.famille.explication.calcul' | texte }}</h3>
-            <dl class="fam-compte-rendu">
-              @if (e.suivi; as s) {
-                <div><dt>{{ 'libelle.famille.accueil.paye' | texte }}</dt><dd>{{ s.regleCents | cents }}</dd></div>
-                <div data-signe="+"><dt>{{ 'libelle.quotidien.gestion.a-payer' | texte }}</dt><dd>{{ s.aReglerCents | cents }}</dd></div>
-                <div data-signe="="><dt>{{ 'libelle.famille.champ.poste' | texte }}</dt><dd>{{ s.consommeCents | cents }}</dd></div>
-                <div data-signe="/"><dt>{{ 'libelle.famille.champ.plafond' | texte }}</dt><dd>{{ s.plafondCents | cents }}</dd></div>
-                @if (s.depassementCents > 0) { <div data-ton="danger"><dt>{{ 'libelle.famille.chiffre.depassement' | texte }}</dt><dd>{{ s.depassementCents | cents }}</dd></div> }
-                @else { <div data-ton="succes"><dt>{{ 'libelle.projets.reglements.col-reste' | texte }}</dt><dd>{{ s.resteCents | cents }}</dd></div> }
-              } @else {
-                <div><dt>{{ 'libelle.famille.accueil.paye' | texte }}</dt><dd>{{ c.regleCents | cents }}</dd></div>
-                <div><dt>{{ 'libelle.famille.champ.plafond' | texte }}</dt><dd>{{ 'libelle.bpm.charts.sans-plafond' | texte }}</dd></div>
-              }
-              @if (c.precedentCents !== null) { <div><dt>{{ 'libelle.famille.plafonds.cycle-d-avant' | texte }}</dt><dd>{{ c.precedentCents | cents }}</dd></div> }
-            </dl>
+            @if (e.total; as t) {
+              <dl class="fam-compte-rendu">
+                @if (e.suivi; as s) { <div><dt>{{ 'libelle.famille.champ.plafond' | texte }}</dt><dd>{{ s.plafondCents | cents }}</dd></div> }
+                <div><dt [attr.data-signe]="e.suivi ? '−' : null">{{ 'libelle.famille.accueil.paye' | texte }}</dt><dd>{{ t.depensesRegleesCents | cents }}</dd></div>
+                <div><dt [attr.data-signe]="e.suivi ? '−' : '+'">{{ 'libelle.quotidien.gestion.a-payer' | texte }}</dt><dd>{{ t.aReglerCents | cents }}</dd></div>
+                @if (e.suivi; as s) {
+                  @if (s.depassementCents > 0) { <div data-ton="danger"><dt data-signe="=">{{ 'libelle.famille.explication.de-trop' | texte }}</dt><dd>{{ s.depassementCents | cents }}</dd></div> }
+                  @else { <div data-ton="succes"><dt data-signe="=">{{ 'libelle.famille.tuile.reste-a-depenser' | texte }}</dt><dd>{{ s.resteCents | cents }}</dd></div> }
+                } @else { <div><dt data-signe="=">{{ 'libelle.famille.explication.en-tout' | texte }}</dt><dd>{{ t.depensesTotalCents | cents }}</dd></div> }
+              </dl>
+              @if (t.precedentCents !== null) { <p class="fam-note">{{ (t.ecartCents ? 'libelle.famille.explication.avant' : 'libelle.famille.explication.avant-autant') | texte: { montant: t.precedentCents, ecart: t.ecartCents | signedCents } }}</p> }
+            }
           </section>
           @if (parts().length) {
             <section><h3>{{ 'libelle.famille.plafonds.qui-a-paye' | texte }}</h3><famille-repartition [parts]="parts()" [label]="'libelle.famille.plafonds.qui-a-paye' | texte" /></section>

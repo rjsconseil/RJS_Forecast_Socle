@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { CentsPipe } from '../../core/format';
+import { CentsPipe, SignedCentsPipe } from '../../core/format';
 import { TextePipe } from '../../core/textes';
 import { BpmPageContext } from '../../platform/page-context';
 import { ModalComponent } from '../../shared/modal.component';
@@ -16,7 +16,7 @@ import { FamilleRepartition } from './famille-repartition';
 @Component({
   selector: 'famille-explication',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, TextePipe, CentsPipe, ModalComponent, FamilleImagePoste, FamilleJauge, FamilleMouvements, FamillePlafond, FamilleRepartition],
+  imports: [RouterLink, TextePipe, CentsPipe, SignedCentsPipe, ModalComponent, FamilleImagePoste, FamilleJauge, FamilleMouvements, FamillePlafond, FamilleRepartition],
   templateUrl: './famille-explication.html',
 })
 export class FamilleExplication {

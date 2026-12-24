@@ -19,7 +19,6 @@
   p { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; margin: 0; color: var(--bpm-muted); font-size: 13px; }
   b { color: var(--bpm-text); font-variant-numeric: tabular-nums; }
 }
-.saisie { display: grid; grid-template-columns: minmax(130px, 170px) minmax(0, 1fr); align-items: end; gap: 10px 14px; }
-.fam-puces { padding-bottom: 2px; }
+.saisie { display: grid; gap: 10px; }
+.montant { max-width: 220px; }
 .phrase { margin: 10px 0 0; padding-top: 10px; border-top: 1px solid var(--astra-keyline); font-weight: 600; }
-@media (max-width: 480px) { .saisie { grid-template-columns: minmax(0, 1fr); } }

@@ -200,7 +200,8 @@ export function createVues(socle, droits, acces) {
     const lignes = echeances(vue, (e) => e.cycle === cycle.cle && e.posteId === posteId && estDansGroupe('MQ_operations', 'fundingSource', e.source, 'cycle')).sort((a, b) => b.montantCents - a.montantCents);
     return {
       cycle, poste: { id: poste.id, revision: poste.revision, nom: poste.nom, groupe: poste.groupe, plafondCents: poste.plafondCents }, chiffres: acces.ligne(vue.etat, 'partagePostes', `${cycle.cle}|${posteId}`), causes: lignes,
-      suivi: acces.ligne(vue.etat, 'famillePlafonds', `${cycle.cle}|${posteId}`), payeurs: regroupements.payeursDe(vue.etat, cycle.cle, posteId),
+      suivi: acces.ligne(vue.etat, 'famillePlafonds', `${cycle.cle}|${posteId}`), total: regroupements.mesure(vue.etat, cycle.cle, 'poste', posteId) ?? null,
+      payeurs: regroupements.payeursDe(vue.etat, cycle.cle, posteId),
     };
   }
 
