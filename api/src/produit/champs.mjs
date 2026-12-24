@@ -255,6 +255,7 @@ export const CHAMPS_PRODUIT = Object.freeze({
   manque: n('Manque pour tenir la date', 'ecran'),
   total: n('Total du groupe', 'ecran'),
   entreesCents: n('Ce qui entre'),
+  moyenneCents: n('Moyenne par mois'),
   sortiesCents: n('Ce qui sort'),
   apporteCents: n('Déjà apporté'),
   depensesMoyennesCents: n('Dépenses d’un cycle ordinaire'),

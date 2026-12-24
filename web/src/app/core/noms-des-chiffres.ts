@@ -388,7 +388,7 @@ export const NOMS_D_ORIGINE: Readonly<Record<string, string>> = {
   'champ.aReglerCents': 'Reste à régler',
   'champ.apresClotureCents': 'Épargne après la clôture',
   'champ.avancementCloture': 'Points de clôture réglés',
-  'champ.moyenneCents': 'Moyenne d’un cycle',
+  'champ.moyenneCents': 'Moyenne par mois',
   'champ.partDesDepenses': 'Part des dépenses',
   'champ.manque': 'Manque pour tenir la date',
   'champ.total': 'Total du groupe',

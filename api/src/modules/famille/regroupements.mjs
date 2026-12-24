@@ -88,15 +88,18 @@ export function createRegroupements(acces, { membresDe, titreDe }) {
 
   /**
    * Où part l'argent d'un cycle : ses dépenses par poste, famille de postes, personne et projet, de la plus grosse à la plus petite, à
-   * côté du cycle d'avant. `lignes` : les regroupements lus à la date voulue. La base les donne pour tout le foyer et hors projets.
+   * côté du cycle d'avant ; `total` les réunit. `lignes` : les regroupements lus à la date voulue. La base les donne pour tout le foyer
+   * et hors projets.
    */
   function repartir(etat, lignes, cycle, perimetre) {
     const duCycle = lignes.filter((r) => r.cycle === cycle);
     const lu = perimetre === 'hors_projets' && !duCycle.some((r) => r.perimetre === perimetre) ? 'tout' : perimetre;
     const nommer = { poste: (cle) => acces.poste(etat, cle)?.nom, groupe: () => null, personne: (cle) => acces.participant(etat, cle)?.nom, projet: (cle) => titreDe(etat, cle) };
-    return Object.fromEntries(Object.entries(nommer).map(([axe, nom]) => [axe, duCycle.filter((r) => r.axe === axe && r.perimetre === lu && (r.depensesTotalCents > 0 || r.precedentCents > 0))
+    const total = duCycle.find((r) => r.axe === 'cycle' && r.perimetre === lu);
+    const parts = Object.fromEntries(Object.entries(nommer).map(([axe, nom]) => [axe, duCycle.filter((r) => r.axe === axe && r.perimetre === lu && (r.depensesTotalCents > 0 || r.precedentCents > 0))
       .sort((a, b) => b.depensesTotalCents - a.depensesTotalCents || (b.precedentCents ?? 0) - (a.precedentCents ?? 0))
       .map((r) => ({ cle: r.cle, libelle: r.cle ? nom(r.cle) ?? null : null, nombre: r.nombre, depensesTotalCents: r.depensesTotalCents, depensesRegleesCents: r.depensesRegleesCents, aReglerCents: r.aReglerCents, precedentCents: r.precedentCents, ecartCents: r.ecartCents, part: r.part }))]));
+    return { ...parts, total: total ? { depensesTotalCents: total.depensesTotalCents, precedentCents: total.precedentCents, ecartCents: total.ecartCents } : null };
   }
 
   return { mesure, grouper, priorite, payeursDe, repartir };

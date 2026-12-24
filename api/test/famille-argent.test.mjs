@@ -118,8 +118,9 @@ test('famille · argent : la répartition du récapitulatif, tout le foyer ou ho
   assert.deepEqual(lignes(tout.groupe), [['logement', 90000, 70.6], [null, 20000, 15.7], ['quotidien', 17500, 13.7]]);
   assert.deepEqual(lignes(tout.personne), [[null, 90000, 70.6], ['Bruno', 24500, 19.2], ['Alice', 13000, 10.2]]);
   assert.deepEqual(lignes(tout.projet), [[null, 107500, 84.3], ['Japon', 20000, 15.7]]);
+  assert.equal(tout.total.depensesTotalCents, 127500, 'le total réunit les parts');
   const horsProjets = await repartition({ perimetre: 'hors_projets' });
-  assert.deepEqual([lignes(horsProjets.poste), horsProjets.projet], [[['Logement', 90000, 83.7], ['Courses', 17500, 16.3]], []]);
-  assert.deepEqual(Object.values(await repartition({ perimetre: `sans:${projetId}` })), [[], [], [], []], 'la base ne le calcule pas : on ne montre rien');
+  assert.deepEqual([lignes(horsProjets.poste), horsProjets.projet, horsProjets.total.depensesTotalCents], [[['Logement', 90000, 83.7], ['Courses', 17500, 16.3]], [], 107500]);
+  assert.deepEqual(Object.values(await repartition({ perimetre: `sans:${projetId}` })), [[], [], [], [], null], 'la base ne le calcule pas : on ne montre rien');
   assert.deepEqual(lignes((await repartition({ jour: '2026-10-31' })).poste), [['Courses', 12000, 100]], 'à une autre date, la base relit');
 });

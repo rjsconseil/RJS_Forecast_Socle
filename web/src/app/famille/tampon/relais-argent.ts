@@ -2,7 +2,7 @@ import { inject } from '@angular/core';
 import { BpmPageContext } from '../../platform/page-context';
 import { FamilleFoyer } from './famille-foyer';
 import { codesDe } from './famille-textes';
-import type { ChiffresPoste, GroupeDeMouvements, Membre, Mouvement, Poste } from './famille-modeles';
+import type { AxeDesDepenses, ChiffresPoste, GroupeDeMouvements, LectureRecapitulatif, Membre, Mouvement, PartDuCycle, Poste } from './famille-modeles';
 import { avecLien, relaisLecture, renseignes } from './famille-relais';
 
 const parGroupe = <T extends { groupe: string }>(objets: readonly T[]) =>
@@ -86,10 +86,20 @@ export function relaisFiche() {
 /** Ce que l'adresse du récapitulatif choisit : une date de coupe, un cycle et les projets comptés. */
 export const lectureDuRecapitulatif = (q: { get(nom: string): string | null }) => renseignes({ jour: q.get('jour') ?? undefined, cycle: q.get('cycle') ?? undefined, perimetre: q.get('perimetre') ?? undefined });
 export function relaisRecapitulatif() {
-  const ctx = inject(BpmPageContext);
-  return relaisLecture('CHUB.FAMILLE.RECAPITULATIF.LIRE', () => lectureDuRecapitulatif(ctx.query()), (brut) => ({
-    ...brut, alertes: avecLien(brut.alertes), depensesParGroupe: parGroupe<ChiffresPoste>(brut.postes.filter((p) => p.sens === 'depense')), revenusParPoste: brut.postes.filter((p) => p.sens === 'recette'),
+  const ctx = inject(BpmPageContext), foyer = inject(FamilleFoyer);
+  // Sans le budget complet, le serveur refuserait : on ne demande rien.
+  return relaisLecture('CHUB.FAMILLE.RECAPITULATIF.LIRE', () => (foyer.droits().voirBudget ? lectureDuRecapitulatif(ctx.query()) : null), (brut) => ({
+    ...brut, alertes: avecLien(brut.alertes),
   }));
+}
+/** Une part des dépenses avec les lignes qui la font. */
+export interface PartDepensee extends PartDuCycle { id: string; axe: AxeDesDepenses; lignes: Mouvement[]; poste?: ChiffresPoste }
+/** Où est parti l'argent d'un cycle, selon l'axe choisi : les parts de la base, chacune avec ses dépenses. */
+export function depensesPar(d: LectureRecapitulatif, axe: AxeDesDepenses): PartDepensee[] {
+  const nature = new Map(d.postes.map((p) => [p.posteId, p.groupe]));
+  const cleDe: Record<AxeDesDepenses, (m: Mouvement) => string | null> = { poste: (m) => m.posteId, groupe: (m) => nature.get(m.posteId) ?? null, personne: (m) => m.payeurId, projet: (m) => m.projetId };
+  const depenses = d.mouvements.filter((m) => m.nature === 'depense' && m.source === 'cycle');
+  return d.repartitions[axe].map((p) => ({ ...p, axe, id: `${axe}|${p.cle ?? ''}`, lignes: depenses.filter((m) => cleDe[axe](m) === p.cle), poste: axe === 'poste' ? d.postes.find((x) => x.posteId === p.cle) : undefined }));
 }
 export const relaisPhotos = () => relaisLecture('CHUB.FAMILLE.PHOTOS.LISTER');
 export function relaisComparaison() {
