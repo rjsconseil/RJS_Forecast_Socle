@@ -119,6 +119,57 @@
     .fam-registre-jour { grid-template-columns: minmax(0, 1fr); h4 { display: flex; align-items: baseline; gap: 8px; padding-top: 6px; small { margin: 0 0 0 auto; } } }
   }
 
+  // ---------- les plafonds : une carte par poste, la plus urgente d'abord ----------
+  .fam-synthese-jauge { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 6px 18px; margin-top: 16px; .fam-note { margin: 0; text-align: right; } }
+  .fam-legende {
+    display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0 0 12px; color: var(--bpm-muted); font-size: 12px;
+    li { display: inline-flex; align-items: center; gap: 6px; &::before { content: ''; width: 10px; height: 10px; border-radius: 3px; background: var(--niveau); } }
+    .is-jour::before { width: 2px; height: 12px; background: var(--bpm-text); }
+  }
+  .fam-postes-cartes { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 12px; }
+  .fam-poste {
+    display: grid; align-content: start; gap: 12px; min-width: 0; padding: 14px; border: 1px solid var(--bpm-line); border-radius: 14px; background: var(--bpm-surface);
+    &[data-ton='danger'] { border-color: color-mix(in srgb, var(--status-danger) 38%, var(--bpm-line)); background: color-mix(in srgb, var(--status-danger-surface) 40%, var(--bpm-surface)); }
+    &.is-ouvert { grid-column: 1 / -1; border-color: var(--astra-iris); }
+  }
+  .fam-poste-tete {
+    display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px;
+    h3 { margin: 0; font: 660 15px/1.3 var(--font-sans); overflow-wrap: anywhere; }
+    small { color: var(--bpm-muted); font-size: 12px; }
+  }
+  .fam-poste-chiffres {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0;
+    dt { color: var(--bpm-muted); font-size: 12px; }
+    dd { margin: 1px 0 0; font-size: 14px; font-weight: 640; font-variant-numeric: tabular-nums; }
+    small { display: block; color: var(--bpm-muted); font-size: 12px; font-weight: 500; }
+    [data-ton='attente'] dd { color: var(--status-warning); }
+  }
+  .fam-poste-pied { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; margin-top: auto; padding-top: 10px; border-top: 1px solid var(--bpm-line); }
+  .fam-poste-gestes { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-left: auto; }
+  .fam-payeurs { display: flex; flex-wrap: wrap; gap: 4px 12px; li { display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; font-variant-numeric: tabular-nums; } }
+  .fam-poste-lignes { display: grid; justify-items: start; gap: 6px; border-top: 1px solid var(--bpm-line); > famille-mouvements { width: 100%; } }
+  .fam-poste-phrase { margin: 0; color: var(--bpm-muted); font-size: 13.5px; }
+  .fam-sans-plafond {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 8px;
+    li { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 7px 8px 7px 10px; border: 1px dashed var(--bpm-line); border-radius: 12px; > span:not(.fam-embleme) { flex: 1; min-width: 0; } }
+    b { display: block; font-size: 13.5px; font-weight: 620; line-height: 1.3; overflow-wrap: anywhere; }
+    small { color: var(--bpm-muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+  }
+
+  // ---------- pourquoi un poste en est là ----------
+  .fam-explication {
+    .fam-fiche-tete { justify-content: flex-start; > .fam-etat { margin-left: auto; } }
+    h3 { margin: 0 0 8px; font: 660 14px/1.4 var(--font-sans); }
+  }
+  .fam-compte-rendu {
+    display: flex; flex-wrap: wrap; gap: 8px 10px; margin: 0;
+    > div { position: relative; flex: 1 1 96px; padding: 9px 12px; border-radius: 10px; background: var(--bpm-soft); }
+    dt { color: var(--bpm-muted); font-size: 12px; }
+    dd { margin: 2px 0 0; font-size: 15px; font-weight: 660; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    [data-ton='danger'] { background: var(--status-danger-surface); :is(dt, dd) { color: var(--status-danger); } }
+    [data-ton='succes'] { background: var(--status-success-surface); :is(dt, dd) { color: var(--status-success); } }
+  }
+
   @media (max-width: 760px) {
     .fam-menu-bouton { width: 40px; height: 40px; }
     .fam-menu-liste button { min-height: 44px; }

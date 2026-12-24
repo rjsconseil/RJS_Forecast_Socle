@@ -1,31 +1,61 @@
-@let p = poste();
+@let p = choisi();
 @let e = effet();
-<rjs-modal [open]="true" [headed]="true" [title]="'libelle.famille.plafond.titre' | texte: { poste: p.nom }" [busy]="gestes.enCours()" (closed)="ferme.emit()">
-  <form class="fam-geste" novalidate (submit)="$event.preventDefault(); enregistrer(plafondCents())">
-    <dl class="fam-reperes">
-      <div><dt>{{ 'libelle.patrimoine.situation.regle' | texte }}</dt><dd>{{ p.chiffres?.regleCents ?? 0 | cents }}</dd></div>
-      <div><dt>{{ 'libelle.famille.plafond.a-regler' | texte }}</dt><dd>{{ p.chiffres?.engageCents ?? 0 | cents }}</dd></div>
-      <div><dt>{{ 'libelle.famille.plafond.consomme' | texte }}</dt><dd>{{ consomme() | cents }}</dd></div>
-    </dl>
-    <div class="jauge" [attr.data-niveau]="e.niveau">
-      <progress [value]="consomme()" [max]="echelle().max" aria-hidden="true"></progress>
-      <input type="range" name="curseur" [min]="echelle().pas" [max]="echelle().max" [step]="echelle().pas" [value]="plafondCents() ?? echelle().pas" (input)="glisser(+$any($event.target).value)" [attr.aria-label]="'libelle.commun.plafond-du-poste' | texte" [attr.aria-valuetext]="plafondCents() | cents" />
-      <p><span>{{ 'libelle.commun.consomme' | texte }} <b>{{ consomme() | cents }}</b></span><span>{{ 'libelle.famille.champ.plafond' | texte }} <b>{{ plafondCents() === null ? ('libelle.bpm.charts.sans-plafond' | texte) : (plafondCents() | cents) }}</b></span></p>
+@let avant = p?.plafondCents ?? null;
+<rjs-modal [open]="true" [headed]="true" [wide]="true" [title]="p ? ('libelle.famille.plafond.titre' | texte: { poste: p.nom }) : ('libelle.budget.plafond.fixer-un-plafond' | texte)" [busy]="gestes.enCours()" (closed)="ferme.emit()">
+  <form class="fam-geste fam-geste-large" novalidate (submit)="$event.preventDefault(); enregistrer(plafondCents())">
+    <div class="fam-etapes-saisie">
+      @if (!poste()) {
+        <fieldset class="fam-choix">
+          <legend class="fam-etape"><span aria-hidden="true">1</span>{{ 'libelle.famille.plafond.quel-poste' | texte }}</legend>
+          <div class="fam-reponses fam-reponses-tuiles">
+            @for (x of parmi(); track x.id) {
+              <label><input type="radio" name="poste" [value]="x.id" [checked]="x.id === p?.id" (change)="choisi.set(x)" /><famille-image-poste [nom]="x.nom" [groupe]="x.groupe" />
+                <span>{{ x.nom }}<small>{{ x.chiffres?.totalCents ? ('libelle.famille.plafond.ce-cycle' | texte: { montant: x.chiffres!.totalCents }) : ('libelle.famille.plafonds.rien-ce-cycle' | texte) }}</small></span></label>
+            }
+          </div>
+        </fieldset>
+      }
+      @if (p) {
+        <fieldset class="fam-choix">
+          <legend class="fam-etape"><span aria-hidden="true">{{ poste() ? 1 : 2 }}</span>{{ 'libelle.famille.plafond.combien' | texte }}</legend>
+          <div class="jauge" [attr.data-niveau]="e.niveau">
+            <progress [value]="consomme()" [max]="echelle().max" aria-hidden="true"></progress>
+            <input type="range" name="curseur" [min]="echelle().pas" [max]="echelle().max" [step]="echelle().pas" [value]="plafondCents() ?? echelle().pas" (input)="glisser(+$any($event.target).value)" [attr.aria-label]="'libelle.commun.plafond-du-poste' | texte" [attr.aria-valuetext]="plafondCents() | cents" />
+            <p><span>{{ 'libelle.famille.plafond.deja-prevu' | texte }} <b>{{ consomme() | cents }}</b></span></p>
+          </div>
+          <div class="saisie">
+            <div class="fam-champ"><label for="fam-plafond">{{ 'libelle.famille.plafond.par-cycle' | texte }}</label>
+              <input id="fam-plafond" name="plafond" inputmode="decimal" autocomplete="off" [value]="montant()" [attr.aria-invalid]="!lisible()" (input)="ecrire($any($event.target).value)" />
+              @if (!lisible()) { <small class="fam-faute">{{ 'libelle.famille.erreur.nombre-illisible' | texte }}</small> }</div>
+            @if (reperes().length) {
+              <div class="fam-puces" role="group" [attr.aria-label]="'libelle.famille.plafond.reperes' | texte">
+                @for (r of reperes(); track r.label) { <button type="button" class="fam-puce" [attr.aria-pressed]="plafondCents() === r.cents" (click)="glisser(r.cents)">{{ r.label | texte }} <small>{{ r.cents | cents }}</small></button> }
+              </div>
+            }
+          </div>
+          <small>{{ 'libelle.famille.plafond.aide-cycle' | texte }}</small>
+        </fieldset>
+      }
     </div>
-    <div class="fam-champ"><label for="fam-plafond">{{ 'libelle.famille.plafond.par-cycle' | texte }}</label>
-      <input id="fam-plafond" name="plafond" inputmode="decimal" autocomplete="off" [value]="montant()" [attr.aria-invalid]="!lisible()" (input)="ecrire($any($event.target).value)" />
-      @if (!lisible()) { <small class="fam-faute">{{ 'libelle.famille.erreur.nombre-illisible' | texte }}</small> } @else { <small>{{ 'libelle.famille.plafond.aide' | texte }}</small> }</div>
-    @if (e.ecartCents !== null) {
-      <dl class="fam-reperes resultat" role="status" [attr.data-niveau]="e.niveau">
-        <div><dt>{{ 'libelle.commun.consomme' | texte }}</dt><dd>{{ e.part | pct }}</dd></div>
-        <div><dt>{{ (e.depasse ? 'libelle.famille.chiffre.depassement' : 'libelle.famille.plafond.reste') | texte }}</dt><dd>{{ e.ecartCents | cents }}</dd></div>
-      </dl>
-    }
+    <section class="fam-effets" aria-live="polite" [attr.aria-label]="'libelle.famille.dialogue.effet' | texte">
+      <h3>{{ 'libelle.famille.dialogue.effet' | texte }}</h3>
+      @if (p && e.ecartCents !== null) {
+        <table class="resultat" [attr.data-niveau]="e.niveau">
+          <thead><tr><th scope="col"><span class="visually-hidden">{{ 'libelle.admin.metrics.chiffre' | texte }}</span></th><th scope="col">{{ 'libelle.astra.historique.avant' | texte }}</th><th scope="col">{{ 'libelle.astra.historique.apres' | texte }}</th></tr></thead>
+          <tbody>
+            <tr [class.is-change]="avant !== plafondCents()"><th scope="row">{{ 'libelle.famille.champ.plafond' | texte }}</th><td>{{ avant === null ? ('libelle.astra.vocabulaire.aucun' | texte) : (avant | cents) }}</td><td>{{ plafondCents() | cents }}</td></tr>
+            <tr [class.is-change]="avant !== plafondCents()"><th scope="row">{{ 'libelle.famille.plafonds.utilise' | texte }}</th><td>{{ effetAvant().part === null ? '—' : (effetAvant().part | pct) }}</td><td>{{ e.part | pct }}</td></tr>
+            <tr [class.is-change]="avant !== plafondCents()"><th scope="row">{{ 'libelle.commun.etat' | texte }}</th><td>@if (avant !== null) { <span class="fam-etat" [attr.data-ton]="etatDe(effetAvant().niveau).ton">{{ etatDe(effetAvant().niveau).mot | texte }}</span> } @else { — }</td><td><span class="fam-etat" [attr.data-ton]="etatDe(e.niveau).ton">{{ etatDe(e.niveau).mot | texte }}</span></td></tr>
+          </tbody>
+        </table>
+        <p class="phrase">{{ (e.depasse ? 'libelle.famille.plafond.phrase-depasse' : 'libelle.famille.plafond.phrase-reste') | texte: { montant: e.ecartCents } }}</p>
+      } @else { <p class="fam-note">{{ (p ? 'libelle.famille.plafond.effet-montant' : 'libelle.famille.plafond.effet-poste') | texte }}</p> }
+    </section>
     @if (gestes.annonce()?.erreur) { <p class="fam-message" data-ton="danger" role="alert">{{ gestes.annonce()!.texte }}</p> }
     <div class="fam-geste-actions">
-      @if (p.plafondCents !== null) { <button type="button" class="btn btn-secondary fam-retirer" [disabled]="gestes.enCours()" (click)="enregistrer(null)">{{ 'libelle.famille.plafond.retirer' | texte }}</button> }
+      @if (avant !== null) { <button type="button" class="btn btn-secondary fam-retirer" [disabled]="gestes.enCours()" (click)="enregistrer(null)">{{ 'libelle.famille.plafond.retirer' | texte }}</button> }
       <button type="button" class="btn btn-secondary" [disabled]="gestes.enCours()" (click)="ferme.emit()">{{ 'libelle.commun.annuler' | texte }}</button>
-      <button type="submit" class="btn btn-primary" [disabled]="gestes.enCours() || !lisible() || plafondCents() === null">{{ 'libelle.famille.plafond.enregistrer' | texte }}</button>
+      <button type="submit" class="btn btn-primary" [disabled]="gestes.enCours() || !lisible() || plafondCents() === null || plafondCents() === avant">{{ 'libelle.famille.plafond.enregistrer' | texte }}</button>
     </div>
   </form>
 </rjs-modal>

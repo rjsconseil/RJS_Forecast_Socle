@@ -198,7 +198,10 @@ export function createVues(socle, droits, acces) {
     const poste = acces.posteExige(vue.etat, ctx, posteId);
     const cycle = choisirCycle(vue.etat, query);
     const lignes = echeances(vue, (e) => e.cycle === cycle.cle && e.posteId === posteId && estDansGroupe('MQ_operations', 'fundingSource', e.source, 'cycle')).sort((a, b) => b.montantCents - a.montantCents);
-    return { cycle, poste: { id: poste.id, nom: poste.nom, plafondCents: poste.plafondCents }, chiffres: acces.ligne(vue.etat, 'partagePostes', `${cycle.cle}|${posteId}`), causes: lignes, suivi: acces.ligne(vue.etat, 'famillePlafonds', `${cycle.cle}|${posteId}`), payeurs: regroupements.payeursDe(vue.etat, cycle.cle, posteId) };
+    return {
+      cycle, poste: { id: poste.id, revision: poste.revision, nom: poste.nom, groupe: poste.groupe, plafondCents: poste.plafondCents }, chiffres: acces.ligne(vue.etat, 'partagePostes', `${cycle.cle}|${posteId}`), causes: lignes,
+      suivi: acces.ligne(vue.etat, 'famillePlafonds', `${cycle.cle}|${posteId}`), payeurs: regroupements.payeursDe(vue.etat, cycle.cle, posteId),
+    };
   }
 
   return { ouvrir, foyer, membres, mouvements, fiche, budget, expliquer, echeances, choix, resume, choisirCycle, cyclesProposes, comptesDesMembres, equilibre, postesDuCycle, repartir: regroupements.repartir, nomDe, lier, parDate };

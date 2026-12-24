@@ -19,25 +19,30 @@ export function relaisBudget() {
   });
 }
 
-export interface GroupeDePlafonds { cle: 'avec' | 'sans'; postes: Poste[] }
-/** Les plafonds du cycle : les postes de dépenses qui en ont un, puis ceux qui n'en ont pas. */
+/** L'urgence d'un poste, de son plafond dépassé à l'absence de plafond ; c'est aussi l'ordre où on les lit. */
+export const URGENCES_DES_PLAFONDS = ['depasses', 'a_surveiller', 'tenus', 'sans'] as const;
+export type UrgenceDePlafond = (typeof URGENCES_DES_PLAFONDS)[number];
+const URGENCE_DU_NIVEAU: Record<string, UrgenceDePlafond> = { over: 'depasses', near: 'a_surveiller', high: 'a_surveiller', mid: 'tenus', low: 'tenus' };
+
+/** Les postes de dépenses d'un cycle, rangés par urgence ; dans une même urgence, le plus entamé d'abord. */
 export function relaisPlafonds() {
   const cycle = inject(BpmPageContext).q('cycle');
   return relaisLecture('CHUB.FAMILLE.BUDGET.LIRE', () => renseignes({ cycle: cycle() }), (brut) => {
-    const postes = brut.postes.filter((p) => p.sens === 'depense' && !p.archive);
-    // Sans le détail du budget, la personne ne reçoit que le niveau de chaque poste, jamais ses montants.
-    const avec = (p: Poste) => p.plafondCents !== null || (!brut.detail && !!p.niveau && p.niveau !== 'none');
-    const groupes: GroupeDePlafonds[] = [{ cle: 'avec', postes: postes.filter(avec) }, { cle: 'sans', postes: postes.filter((p) => !avec(p)) }];
-    return { ...brut, postesDeDepenses: postes, groupes };
+    const entame = (p: Poste) => p.suivi?.partConsommee ?? p.chiffres?.totalCents ?? 0;
+    const postes = brut.postes.filter((p) => p.sens === 'depense' && !p.archive).sort((a, b) => entame(b) - entame(a));
+    // Sans le détail du budget, la personne reçoit le niveau de chaque poste, jamais ses montants : le rangement est le même.
+    const de = (urgence: UrgenceDePlafond) => postes.filter((p) => (URGENCE_DU_NIVEAU[p.niveau ?? ''] ?? 'sans') === urgence);
+    return { ...brut, urgences: Object.fromEntries(URGENCES_DES_PLAFONDS.map((u) => [u, de(u)])) as Record<UrgenceDePlafond, Poste[]> };
   });
 }
 
-/** « Pourquoi ce poste dépasse-t-il son plafond ? » : le poste ouvert vient de l'adresse. */
-export function relaisExplication() {
-  const ctx = inject(BpmPageContext);
-  const poste = ctx.q('poste'), cycle = ctx.q('cycle');
-  return relaisLecture('CHUB.FAMILLE.POSTES.EXPLIQUER', () => (poste() ? { id: poste(), ...renseignes({ cycle: cycle() }) } : null));
+/** Un poste expliqué : son plafond, qui le paie et ses mouvements. Rien n'est lu tant qu'aucun poste n'est demandé. */
+export function relaisDuPoste(demande: () => string | null | undefined) {
+  const cycle = inject(BpmPageContext).q('cycle');
+  return relaisLecture('CHUB.FAMILLE.POSTES.EXPLIQUER', () => { const id = demande(); return id ? { id, ...renseignes({ cycle: cycle() }) } : null; });
 }
+/** « Pourquoi ce poste en est là ? » : le poste ouvert vient de l'adresse (`?poste=`). */
+export const relaisExplication = () => relaisDuPoste(inject(BpmPageContext).q('poste'));
 
 /** Ce que l'adresse du registre retient : des critères, une sorte de lignes (`vue`) et ce qui les réunit (`groupe`). */
 export const FILTRES_DES_MOUVEMENTS = ['etat', 'nature', 'posteId', 'membreId', 'projetId', 'texte'] as const;
