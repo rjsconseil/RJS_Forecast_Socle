@@ -43,7 +43,18 @@ test('la nuit · données saines, puis résultat gardé faux et lien métier cas
       const recette = await runBpmFunctionalScenarios(socle);
       assert.equal(recette.failed ?? 0, 0);
     } finally { await socle.close(); }
-    await preparer(url);
+
+    // Base tout juste réinstallée : aucun résultat gardé. Le contrôle en prépare sur la copie, jamais « ok » à vide.
+    const vider = () => avecClient(url, async (c) => {
+      const { rows } = await c.query('SELECT "tableResultat" AS t FROM "M_procedures" WHERE "tableResultat" IS NOT NULL');
+      for (const { t } of rows) await c.query(`TRUNCATE "${t}"`);
+      await c.query('TRUNCATE "M_empreintes" CASCADE');
+    });
+    await vider();
+    const sansResultat = await nuit();
+    assert.equal(sansResultat.etat, 'ok');
+    assert.ok(sansResultat.integrite.resultatsRecalcules > 20);
+    await new Promise((r) => setTimeout(r, 1100)); // deux sauvegardes ne portent pas la même seconde
 
     const saine = await nuit();
     assert.deepEqual({ etat: saine.etat, erreurs: saine.erreurs, anomalies: saine.integrite.anomalies }, { etat: 'ok', erreurs: [], anomalies: [] });
@@ -82,7 +93,7 @@ test('la nuit · données saines, puis résultat gardé faux et lien métier cas
   assert.match(notes.at(-1), /échoué/);
   assert.doesNotMatch(readFileSync(fichier, 'utf8'), /postgres:\/\//);
   const etat = etatDesNuits({ fichier });
-  assert.deepEqual([etat.etat, etat.nuits.length, etat.derniereSauvegardeLe === etat.nuits[1].le], ['echec', 3, true]);
+  assert.deepEqual([etat.etat, etat.nuits.length, etat.derniereSauvegardeLe === etat.nuits[1].le], ['echec', 4, true]);
 }));
 
 test('la nuit · la rotation ne retire que les plus anciennes sauvegardes de la nuit de cette base', () => avecDossier((dossier) => {
