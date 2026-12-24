@@ -1,0 +1,59 @@
+<div class="astra-page fam-page">
+  <famille-reserve [vue]="relais.vue()" (reprendre)="relais.rafraichir()" />
+  @if (relais.vue().donnees; as d) {
+    @let agit = droits().gerer && !d.cycle.clos;
+    <ng-template familleColonne="priorite">@let p = priorite(d);<famille-priorite [ton]="p.ton" [titre]="p.titre" [detail]="p.detail" [lien]="p.lien" [requete]="p.requete" [action]="agit ? p.action : null" (agir)="agir(p, d)" /></ng-template>
+    <ng-template familleColonne="etat">
+      @if (d.photo; as photo) { <span>{{ 'libelle.famille.cloture.etat.clos' | texte: { jour: le(photo.creeLe) } }}</span> }
+      @else { <span><b>{{ d.suivi.avancementCloture | pct }}</b> {{ 'libelle.famille.cloture.etat.regle' | texte }}@if (d.suivi.restants) { · <b>{{ d.suivi.restants }}</b> {{ 'libelle.famille.cloture.etat.restants' | texte: { nombre: d.suivi.restants } }} }</span> }
+    </ng-template>
+    <ng-template familleColonne="principale">
+      @if (d.cycle.clos) { <a class="btn btn-primary" [routerLink]="bilans" [queryParams]="{ cycle: d.cycle.cle }">{{ 'libelle.famille.cloture.relire' | texte }}</a> }
+      @else if (d.pret && droits().gerer) { <button type="button" class="btn btn-primary" (click)="gestes.cloturer(d, jour)">{{ titre('clore', d.cycle.cle) }}</button> }
+      @else { <button type="button" class="btn btn-primary" (click)="ouvrir('regler')">{{ 'libelle.famille.cloture.suivre' | texte: { part: d.suivi.avancementCloture } }}</button> }
+    </ng-template>
+    <ng-template familleColonne="actions">
+      @if (droits().gerer) { <button type="button" class="btn btn-secondary" (click)="gestes.prendrePhoto(jour)">{{ 'libelle.famille.geste.prendre-une-photo' | texte }}</button> }
+      <a class="btn btn-secondary" [routerLink]="bilans">{{ 'libelle.famille.cloture.tous-les-bilans' | texte }}</a>
+    </ng-template>
+
+    <famille-cloture-tete [lecture]="d" (choisir)="choisir($event)" (ouvrir)="ouvrir($event)" />
+    <div class="fam-outils">@if (!d.cycle.clos) { <p class="fam-note">{{ 'libelle.famille.cloture.mode-d-emploi' | texte }}</p> }<famille-replis [replis]="replis" [cles]="cles" /></div>
+
+    <famille-cloture-etape [lecture]="d" cle="verifier" [ouverte]="replis.estOuvert('verifier')" (basculer)="replis.basculer('verifier')">
+      <a actions class="btn btn-secondary fam-petit" [routerLink]="mouvements" [queryParams]="{ cycle: d.cycle.cle }">{{ 'libelle.famille.action.voir-les-mouvements' | texte }}</a>
+      <famille-cloture-verifier [verifications]="d.verifications" [cycle]="d.cycle.cle" [gestes]="agit" />
+    </famille-cloture-etape>
+
+    <famille-cloture-etape [lecture]="d" cle="regler" [ouverte]="replis.estOuvert('regler')" (basculer)="replis.basculer('regler')">
+      @if (agit) { <button actions type="button" class="btn btn-secondary fam-petit" (click)="ajouterUnOubli(d)">{{ 'libelle.famille.cloture.regler.geste' | texte }}</button> }
+      <dl class="fam-faits">
+        @for (f of faits(d); track f.cle) { <div [attr.data-ton]="f.faits === f.total ? 'succes' : 'attente'"><dt>{{ f.texte | texte }}</dt><dd>{{ f.faits }}<small>{{ 'libelle.famille.cloture.sur' | texte: { nombre: f.total } }}</small></dd></div> }
+      </dl>
+      @if (d.points.length) { <famille-mouvements [mouvements]="d.points" [gestes]="agit" /> }
+    </famille-cloture-etape>
+
+    <famille-cloture-etape [lecture]="d" cle="partager" [ouverte]="replis.estOuvert('partager')" (basculer)="replis.basculer('partager')">
+      <a actions class="btn btn-secondary fam-petit" [routerLink]="recapitulatif" [queryParams]="{ cycle: d.cycle.cle }">{{ 'libelle.famille.cloture.partager.geste' | texte }}</a>
+      <famille-cloture-partage [cycle]="d.cycle" [equilibre]="d.equilibre" [membres]="d.membres" [gestes]="agit" />
+    </famille-cloture-etape>
+
+    <famille-cloture-etape [lecture]="d" cle="epargner" [ouverte]="replis.estOuvert('epargner')" (basculer)="replis.basculer('epargner')">
+      @if (agit) { <button actions type="button" class="btn btn-secondary fam-petit" (click)="gestes.bouger(jourDuGeste(d.cycle))">{{ 'libelle.famille.geste.mouvement-d-epargne' | texte }}</button> }
+      <famille-cloture-epargne [cycle]="d.cycle" [visee]="d.visee" [objectifs]="d.objectifs" [gestes]="agit" />
+    </famille-cloture-etape>
+
+    <famille-cloture-etape [lecture]="d" cle="clore" [ouverte]="replis.estOuvert('clore')" (basculer)="replis.basculer('clore')">
+      <famille-cloture-resultat [lecture]="d">
+        @if (d.cycle.clos) {
+          @if (d.photo?.note; as note) { <blockquote class="fam-mot">{{ note }}</blockquote> }
+          <a class="btn btn-secondary" [routerLink]="bilans" [queryParams]="{ cycle: d.cycle.cle }">{{ 'libelle.famille.cloture.relire' | texte }}</a>
+        } @else if (d.pret) {
+          @if (droits().gerer) { <button type="button" class="btn btn-primary" (click)="gestes.cloturer(d, jour)">{{ titre('clore', d.cycle.cle) }}</button> }
+          @else { <p class="fam-message" data-ton="info">{{ 'libelle.famille.cloture.par-un-parent' | texte }}</p> }
+        } @else if (avant(d); as precedent) { <a class="btn btn-secondary" [routerLink]="[]" [queryParams]="{ cycle: precedent.cle }">{{ 'libelle.famille.cloture.commencer-par' | texte: { mois: mois(precedent.cle) } }}</a> }
+        @else if (d.suivi.restants) { <button type="button" class="btn btn-secondary" (click)="ouvrir('regler')">{{ 'libelle.famille.cloture.voir-les-points' | texte: { nombre: d.suivi.restants } }}</button> }
+      </famille-cloture-resultat>
+    </famille-cloture-etape>
+  }
+</div>

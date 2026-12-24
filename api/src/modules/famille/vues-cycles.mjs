@@ -69,7 +69,10 @@ export function createVuesCycles(socle, { acces, vues, photos: photosTenues, clo
   }
   /** Ce que chaque objectif demandait dans un cycle, et ce qui y a été placé. */
   function objectifsDuCycle(etat, cle, figees) {
-    const nommer = (id, libelle) => ({ id, nom: epargne.objectif(etat, id)?.nom ?? libelle, echeance: epargne.objectif(etat, id)?.echeance ?? null });
+    const nommer = (id, libelle) => {
+      const o = epargne.objectif(etat, id);
+      return { id, nom: o?.nom ?? libelle, echeance: o?.echeance ?? null, gabarit: o?.projetId ? om.get(etat, 'projet', o.projetId)?.gabarit ?? null : null };
+    };
     if (figees) return figees.filter((l) => l.bloc === 'objectif_cycle').map((l) => ({ ...nommer(l.cle, l.libelle), viseeCents: l.prevuCents, placeCents: l.regleCents, manqueCents: l.soldeCents, tenu: l.soldeCents === 0 }));
     return acces.lignes(etat, 'familleEfforts').filter((e) => e.cycle === cle && e.objectifId)
       .map((e) => ({ ...nommer(e.objectifId, null), viseeCents: e.viseeCents, placeCents: e.placeCents, manqueCents: e.manqueCents, tenu: e.tenu })).sort(parDate('echeance'));

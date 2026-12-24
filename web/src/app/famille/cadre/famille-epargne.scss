@@ -1,4 +1,4 @@
-// Budget Famille · l'épargne et les bilans : patrimoine, objectifs, clôture, bilans.
+// Budget Famille · le patrimoine de la famille, et ce que les pages d'épargne ont en commun.
 @use '../../presentation/styles/tokens' as *;
 
 #{$main} famille-cadre[data-interface-frame] {
@@ -88,71 +88,6 @@
     &[data-sens='interne'] > strong { color: var(--bpm-muted); }
   }
 
-  // ---------- objectifs ----------
-  .fam-tri { display: flex; align-items: center; gap: 14px; margin-left: auto; label { display: inline-flex; align-items: center; gap: 8px; color: var(--bpm-muted); font-size: 13px; font-weight: 600; } select { min-height: 34px; padding: 4px 28px 4px 10px; border: 1px solid var(--bpm-line); border-radius: 9px; background-color: var(--bpm-surface); color: var(--bpm-text); font: 580 13px/1.3 var(--font-sans); } }
-  .fam-page > .fam-filtres { margin: 0; }
-  .fam-objectifs { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(360px, 100%), 1fr)); gap: 16px; }
-  .fam-objectif-carte {
-    display: flex; flex-direction: column; scroll-margin: 90px;
-    &.is-vise { border-color: var(--astra-iris); box-shadow: 0 0 0 2px var(--astra-iris); }
-    header { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; margin-bottom: 14px; > .fam-embleme { --rond: 44px; } }
-    h3 { font-size: 15.5px; overflow-wrap: anywhere; }
-    header small { color: var(--bpm-muted); font-size: 12.5px; a { color: var(--astra-link); } }
-    .fam-objectif { margin-bottom: 7px; strong { font-size: 24px; letter-spacing: -.02em; } b { font-size: 15px; } }
-    .fam-objectif + .fam-jauge { margin-bottom: 8px; }
-    footer { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: auto; padding-top: 14px; }
-  }
-  .fam-page .fam-raison { margin: 0; line-height: 1.5; }
-  .fam-ou-il-en-est { display: flex; flex-direction: column; align-items: flex-end; gap: 5px; }
-  .fam-page .fam-bascule { margin-left: auto; }
-  .fam-dernier { display: inline-flex; align-items: center; align-self: flex-start; gap: 7px; margin-top: 12px; color: var(--bpm-muted); font-size: 12px; text-decoration: none; &:hover { color: var(--astra-link); text-decoration: underline; text-underline-offset: 3px; } }
-  // Le rythme qu'il faudrait, celui qu'on tient, et ce que ce cycle attend encore : trois chiffres côte à côte.
-  .fam-rythme {
-    display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; margin-top: 12px;
-    > div { padding: 9px 11px; border-radius: 10px; background: var(--bpm-soft); }
-    dt { color: var(--bpm-muted); font-size: 12px; }
-    dd { margin: 3px 0 0; font: 640 16px/1.25 var(--font-sans); }
-    small { display: block; margin-top: 1px; color: var(--bpm-muted); font-size: 11.5px; font-weight: 450; }
-  }
-  // « Et si on ajoutait 50 € par cycle ? » : quelques montants à toucher, la réponse juste dessous.
-  .fam-essai {
-    margin-top: 12px; padding: 10px 12px; border: 1px dashed var(--astra-keyline); border-radius: 10px; background: color-mix(in srgb, var(--astra-wash) 45%, var(--bpm-surface));
-    > div { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-    b { flex-basis: 100%; font-size: 13px; font-weight: 620; }
-    button { display: inline-flex; align-items: baseline; gap: 5px; min-height: 30px; padding: 4px 11px; border: 1px solid var(--bpm-line); border-radius: 15px; background: var(--bpm-surface); color: var(--bpm-text); font: 620 12.5px/1.6 var(--font-sans); cursor: pointer; &:hover { border-color: var(--astra-iris); } &[aria-pressed='true'] { border-color: var(--astra-iris); background: var(--astra-iris); color: var(--white); small { color: inherit; } } }
-    small { color: var(--bpm-muted); font-size: 11.5px; font-weight: 500; }
-    p { margin: 8px 0 0; font-size: 13px; line-height: 1.5; }
-  }
-  .fam-coup-de-pouce { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 12px; padding: 10px 12px; border-radius: 10px; background: var(--status-success-surface); font-size: 13px; line-height: 1.45; > span { flex: 1 1 150px; } }
-  // Ce qui nous attend : une étape par objectif daté, reliées dans l'ordre des dates.
-  .fam-frise {
-    display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr);
-    li { --etat: var(--status-success); position: relative; &::before { content: ''; position: absolute; top: 25px; left: 0; right: 0; height: 2px; background: var(--bpm-line); } &:first-child::before { left: 50%; } &:last-child::before { right: 50%; } }
-    [data-ton='attente'] { --etat: var(--cap-near, var(--palette-orange-49)); }
-    [data-ton='danger'] { --etat: var(--status-danger); }
-    button { position: relative; display: grid; justify-items: center; align-content: start; gap: 3px; width: 100%; height: 100%; padding: 4px 6px; border: 0; border-radius: 10px; background: none; color: var(--bpm-text); font: 400 12.5px/1.35 var(--font-sans); text-align: center; cursor: pointer; &:hover b { color: var(--astra-link); text-decoration: underline; text-underline-offset: 3px; } }
-    .fam-embleme { --rond: 42px; margin-bottom: 3px; border: 2px solid var(--etat); border-radius: 50%; background: var(--bpm-surface); }
-    small { color: var(--bpm-muted); font-size: 12px; }
-    b { font-size: 13px; font-weight: 640; overflow-wrap: anywhere; }
-  }
-  // Nos réussites : une petite fête quand on ouvre la carte.
-  .fam-reussites {
-    display: grid; gap: 4px;
-    li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 12px; padding: 9px 0; & + li { border-top: 1px solid var(--bpm-line); } }
-    b { font-size: 14.5px; }
-    small { display: block; color: var(--bpm-muted); font-size: 12.5px; }
-  }
-  .fam-merci { display: inline-flex; align-items: center; gap: 8px; margin-top: 5px; font-size: 12.5px; font-weight: 580; }
-  .fam-fete {
-    position: relative; height: 0;
-    i { --teinte: var(--fam-soleil); position: absolute; top: -34px; width: 7px; height: 11px; border-radius: 2px; background: var(--teinte); opacity: 0; animation: fam-fete 1.6s ease-out both; }
-    @for $n from 1 through 16 { i:nth-child(#{$n}) { left: calc(#{$n} * 6% - 2%); animation-delay: calc(#{$n % 5} * 90ms); rotate: calc(#{$n} * 47deg); } }
-    i:nth-child(4n + 1) { --teinte: var(--fam-azur); } i:nth-child(4n + 2) { --teinte: var(--fam-corail); } i:nth-child(4n + 3) { --teinte: var(--fam-menthe); }
-  }
-  @keyframes fam-fete { 0% { opacity: 0; translate: 0 -10px; } 20% { opacity: 1; } 100% { opacity: 0; translate: 0 96px; } }
-  @media (prefers-reduced-motion: reduce) { .fam-fete i { animation: none; } }
-  .fam-idees { justify-content: center; margin-top: 10px; }
-
   // ---------- une page réservée : les portes ouvertes à la personne ----------
   .fam-portes {
     display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 12px;
@@ -173,17 +108,6 @@
       i { order: -1; flex: none; width: calc(max(var(--barre), 1) * .58%); height: 18px; border-radius: 0 4px 4px 0; }
       .fam-barres-fut { grid-area: 1 / 2; flex-direction: row; justify-content: flex-start; height: auto; border-bottom: 0; border-left: 1px solid var(--bpm-line); }
     }
-    .fam-tri { flex: 1 1 100%; justify-content: space-between; margin-left: 0; select { min-height: 40px; } }
-    .fam-frise {
-      grid-auto-flow: row; gap: 2px;
-      li::before { top: 0; bottom: 0; left: 26px; right: auto; width: 2px; height: auto; }
-      li:first-child::before { top: 50%; left: 26px; } li:last-child::before { bottom: 50%; right: auto; }
-      button { grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; justify-items: start; gap: 0 12px; padding: 7px 6px; text-align: left; }
-      .fam-embleme { grid-row: 1 / span 2; margin: 0; }
-      small { grid-area: 2 / 2; } b { grid-area: 1 / 2; } .fam-delai { grid-area: 1 / 3 / span 2; }
-    }
-    .fam-reussites li { grid-template-columns: auto minmax(0, 1fr); .btn { grid-column: 2; justify-self: start; } .fam-lien { grid-column: 2; justify-self: start; } }
-    .fam-essai button { min-height: 40px; border-radius: 20px; padding-inline: 14px; }
   }
   @media (max-width: 420px) {
     .fam-coffre { grid-template-columns: minmax(0, 1fr); > div { border-left: 0; } > div:nth-of-type(n + 2) { border-top: 1px solid var(--astra-keyline); } }

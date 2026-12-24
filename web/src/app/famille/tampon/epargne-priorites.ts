@@ -2,8 +2,10 @@
 // propres chiffres ; aucune ne répète la phrase d'une autre.
 import type { Params } from '@angular/router';
 import { familleUrl } from '../famille-parcours';
-import { invitationAClore, moisDuJour, objectifQuiPresse, phrase, prochainObjectif, raisonDeLObjectif } from './epargne-mots';
-import type { CycleAClore, LecturePatrimoine, Objectif } from './famille-modeles';
+import { aCloreAvant } from './cloture-mots';
+import { invitationAClore, moisDuJour, moisSeul, objectifQuiPresse, phrase, prochainObjectif, raisonDeLObjectif } from './epargne-mots';
+import { moisDuCycle } from './famille-jours';
+import type { CycleAClore, LectureCloture, LecturePatrimoine, Objectif } from './famille-modeles';
 
 /** Le bloc « Priorité » d'une page : un lien vers la page qui règle le point, ou une action à faire ici. */
 export interface PrioriteDePage { ton: 'danger' | 'attente' | 'succes' | 'info'; titre: string; detail: string; lien?: string; requete?: Params; action?: string }
@@ -61,4 +63,21 @@ export function prioriteDesObjectifs(d: LecturePatrimoine): PrioriteDesObjectifs
     return nouvelle;
   }
   return { ton: 'info', titre: t('libelle.famille.priorite.un-reve'), detail: t('libelle.famille.priorite.un-reve.detail'), action: t('libelle.famille.geste.creer-un-objectif'), geste: 'creer' };
+}
+
+/** Clôture : ce que fait le bouton de la priorité. */
+export interface PrioriteDeLaCloture extends PrioriteDePage { geste?: 'regler' | 'clore' }
+
+/** Clôture : le point qui bloque, puis un cycle prêt, puis le cycle à venir. Un cycle clos renvoie à celui qui attend. */
+export function prioriteDeLaCloture(d: LectureCloture): PrioriteDeLaCloture {
+  const mois = moisSeul(d.cycle.cle), avant = aCloreAvant(d), autre = d.aFermer.find((c) => c.cle !== d.cycle.cle);
+  if (d.cycle.clos && !autre) return { ton: 'succes', titre: t('libelle.famille.priorite.cloture-a-jour'), detail: t('libelle.famille.priorite.cloture-a-jour.detail') };
+  if (d.cycle.clos && autre) return { ton: 'attente', titre: t('libelle.famille.priorite.cloture-autre', { mois: moisSeul(autre.cle) }), detail: '', lien: familleUrl('cloture'), requete: { cycle: autre.cle } };
+  if (avant) return { ton: 'attente', titre: t('libelle.famille.priorite.cloture-avant', { mois: moisSeul(avant.cle) }), detail: t('libelle.famille.priorite.cloture-avant.detail'), lien: familleUrl('cloture'), requete: { cycle: avant.cle } };
+  if (d.pret) return { ton: 'succes', titre: t('libelle.famille.priorite.cloture-prete', { mois: moisDuCycle(d.cycle.cle) }), detail: t(d.resultatCents < 0 ? 'libelle.famille.priorite.cloture-prend' : 'libelle.famille.priorite.cloture-verse', { montant: d.resultatCents }), geste: 'clore', action: t('libelle.famille.cloture.inviter-pret', { mois }) };
+  const [point] = d.points;
+  if (point && (d.cycle.phase === 'passe' || point.retard)) {
+    return { ton: 'attente', titre: point.libelle, detail: t('libelle.famille.priorite.cloture-point', { montant: point.montantCents, jour: point.datePrevue, mois }), geste: 'regler', action: t('libelle.famille.action.regler') };
+  }
+  return { ton: 'info', titre: t('libelle.famille.priorite.cloture-plus-tard', { jour: d.cycle.fin }), detail: d.suivi.restants ? t('libelle.famille.cloture.regler.en-cours', { nombre: d.suivi.restants }) : t('libelle.famille.cloture.regler.bien', { nombre: d.suivi.points }) };
 }

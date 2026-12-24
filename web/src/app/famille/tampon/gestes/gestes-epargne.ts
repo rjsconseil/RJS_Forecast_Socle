@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { texteDuSite } from '../../../core/textes';
-import { creerRelaisEcran } from '../../../platform/tampon';
+import { creerRelaisEcran, traduireErreurTampon } from '../../../platform/tampon';
 import { imageDeLObjectif } from '../epargne-images';
 import { effetsDeLEpargne, effetsDeLObjectif, resumeDeLaCloture, resumeDeLaPhoto } from '../epargne-effets';
 import { FamilleAcces, type Entree } from '../famille-acces';
@@ -8,6 +8,7 @@ import { FamilleFoyer } from '../famille-foyer';
 import { effetsDeLaSimulation } from '../famille-effets';
 import type { Champ, ChoixDeChamp, Saisie } from '../famille-formulaire';
 import { FamilleGestes } from '../famille-gestes';
+import { moisDuCycle } from '../famille-jours';
 import { imageDuProjet } from '../famille-portraits';
 import type { ApercuEpargne, ApercuObjectif, ApercuPhoto, LectureCloture, LecturePatrimoine, Objectif, ProjetReserve } from '../famille-modeles';
 import { champ, depuisListe, enEtape, enSaisie, enTexte } from './champs';
@@ -78,6 +79,21 @@ export class GestesEpargne {
       apercu: { demande: 'CHUB.FAMILLE.PATRIMOINE.APERCEVOIR', sans: ['libelle'], projeter: (brut: ApercuEpargne) => effetsDeLEpargne(brut, (id) => noms.get(id) ?? '') },
     });
   }
+
+  /** La même fenêtre depuis une page qui n'a pas lu l'épargne : elle se lit à l'ouverture. */
+  private async mouvementerDepuis(jour: string, valeurs: Saisie): Promise<void> {
+    try {
+      this.mouvementer(await this.acces.lire('CHUB.FAMILLE.PATRIMOINE.LIRE'), jour, valeurs);
+    } catch (erreur) {
+      this.gestes.annoncer(traduireErreurTampon(erreur).messageUtilisateur, true);
+    }
+  }
+  /** « Bouger l'épargne », depuis n'importe quelle page. */
+  bouger(jour: string): Promise<void> { return this.mouvementerDepuis(jour, {}); }
+  /** Ce qu'un cycle demandait encore pour un objectif, noté au jour dit. */
+  rangerPour(objectifId: string, montantCents: number, jour: string): Promise<void> { return this.mouvementerDepuis(jour, { source: 'nouveau', vers: objectifId, montant: enSaisie(montantCents) }); }
+  /** Une fois le résultat d'un cycle versé : en ranger une part sur un objectif. */
+  rangerDuLibre(jour: string): Promise<void> { return this.mouvementerDepuis(jour, { source: LIBRE }); }
 
   /** Mettre de côté pour un objectif : la fenêtre s'ouvre avec ce qu'il lui manque dans le cycle en cours. */
   epargnerPour(o: Objectif, lecture: LecturePatrimoine, jour: string): void {
@@ -167,21 +183,21 @@ export class GestesEpargne {
   }
 
   /**
-   * Clore un cycle, avec le résultat que la personne vient de relire. `ranger` propose, une fois le résultat versé, d'en
-   * placer une partie sur un objectif.
+   * Clore un cycle, avec le résultat que la personne vient de relire. Quand il en reste, la fenêtre propose d'en ranger
+   * ensuite une part sur un objectif.
    */
-  cloturer(d: LectureCloture, periode: string, ranger?: () => void): void {
+  cloturer(d: LectureCloture, jour: string): void {
     let suite = false;
     this.gestes.ouvrir({
-      cle: 'cloture', titre: 'libelle.cycles.cloture.v2.cloturer-le-cycle', sujet: periode, demande: 'CHUB.FAMILLE.CLOTURE.VALIDER', fixe: { cycle: d.cycle.cle }, contexte: { expectedResultCents: d.resultatCents },
+      cle: 'cloture', titre: 'libelle.cycles.cloture.v2.cloturer-le-cycle', sujet: moisDuCycle(d.cycle.cle), demande: 'CHUB.FAMILLE.CLOTURE.VALIDER', fixe: { cycle: d.cycle.cle }, contexte: { expectedResultCents: d.resultatCents },
       valider: 'libelle.famille.action.valider-la-cloture', message: 'libelle.famille.message.cycle-clos',
       champs: [
         champ('note', 'zone', 'libelle.famille.photo.champ.note', { aide: 'libelle.famille.cloture.aide.note' }),
-        ...(ranger && d.resultatCents > 0 ? [champ('ranger', 'case', 'libelle.famille.cloture.champ.ranger', { aide: 'libelle.famille.cloture.aide.ranger' })] : []),
+        ...(d.resultatCents > 0 ? [champ('ranger', 'case', 'libelle.famille.cloture.champ.ranger', { aide: 'libelle.famille.cloture.aide.ranger' })] : []),
       ],
       resume: () => resumeDeLaCloture(d),
       composer: ({ ranger: choisi, ...entree }) => { suite = choisi === true; return entree; },
-      apres: () => { if (suite) ranger?.(); },
+      apres: () => { if (suite) void this.rangerDuLibre(jour); },
     });
   }
 }
