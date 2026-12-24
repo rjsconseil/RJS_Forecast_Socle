@@ -1,10 +1,11 @@
 // Catalogue produit RJS Forecast des champs saisis (Réglages › Calculs › Champs saisis).
 // S'enregistre dans le moteur pur `api/src/moteur/m_reglages/m_champs_saisis.mjs`.
 import { m_enregistrerSaisies } from '../moteur/m_reglages/m_champs_saisis.mjs';
+import { avecLesApplications } from './applications.mjs';
 
 const s = (nom, description) => ({ nom, description });
 
-export const SAISIES_PRODUIT = Object.freeze({
+export const SAISIES_PRODUIT = avecLesApplications('saisies', {
   accountingDate: s('Date comptable', 'Le jour où l’opération compte dans le budget, quand il diffère du jour du paiement.'),
   allocationDate: s('Date d’attribution', 'Le jour où le montant d’une enveloppe de financement est attribué et entre en régime.'),
   amount: s('Montant', 'Le montant d’une opération, en euros : ce qui est payé ou reçu.'),
@@ -62,50 +63,6 @@ export const SAISIES_PRODUIT = Object.freeze({
   type: s('Type d’objectif', 'Le genre d’objectif de patrimoine, choisi dans la liste du site.'),
   until: s('Jusqu’à', 'Le dernier jour où l’opération revient.'),
   userId: s('Compte', 'Le compte dont l’administration corrige un champ figé.'),
-  // Budget Famille (application N3) : ce que les membres du foyer saisissent.
-  ancrage: s('Jour de début du cycle', 'Le jour du mois où commence chaque cycle du foyer.'),
-  argentDePoche: s('Argent de poche', 'Le montant dont un membre du foyer dispose librement à chaque cycle.'),
-  categorie: s('Catégorie', 'La famille à laquelle se rattache une partie du projet : vols, hébergement, activités…'),
-  cle: s('Clé de répartition', 'La règle qui partage une dépense entre les membres : parts égales, revenus, montant fixe ou parts choisies.'),
-  code: s('Code d’invitation', 'Le code reçu pour rejoindre un foyer.'),
-  commentaire: s('Commentaire', 'L’explication donnée avec un avis, un vote ou une décision.'),
-  conclusion: s('Conclusion', 'Ce qui est retenu à la fin d’une décision.'),
-  contenu: s('Contenu', 'Le texte de la pièce ou de la note jointe.'),
-  contributionFixe: s('Contribution fixe', 'Le montant fixe qu’un membre verse au foyer à chaque cycle.'),
-  dateImputation: s('Date dans le budget', 'Le jour où le mouvement compte dans le budget du foyer.'),
-  dateLimite: s('Date limite', 'Le dernier jour pour voter ou donner son avis.'),
-  datePaiement: s('Date de paiement', 'Le jour où l’argent a vraiment été payé ou reçu.'),
-  datePrevue: s('Date prévue', 'Le jour où le mouvement doit avoir lieu.'),
-  debut: s('Début', 'Le premier jour concerné.'),
-  demarrage: s('Date de démarrage', 'Le jour où le foyer commence à suivre son budget.'),
-  devise: s('Devise', 'La monnaie du foyer.'),
-  dureeMinutes: s('Durée', 'La durée de l’activité proposée, en minutes.'),
-  echeance: s('Date visée', 'Le jour où l’objectif d’épargne doit être atteint.'),
-  fin: s('Fin', 'Le dernier jour concerné.'),
-  couleur: s('Couleur', 'La couleur qui représente un membre du foyer.'),
-  embleme: s('Emblème', 'La petite image qui représente un membre du foyer.'),
-  vue: s('Sélection', 'Ce que la liste montre : tout, les retards, ce qui reste à payer…'),
-  gabarit: s('Genre de projet', 'Le genre de projet familial : voyage, travaux, événement, achat majeur ou autre.'),
-  groupe: s('Groupe du poste', 'La partie du budget où se range le poste.'),
-  jour: s('Jour', 'Le jour concerné par la ligne ou par la lecture.'),
-  libelle: s('Libellé du mouvement', 'Le nom donné à un mouvement du foyer.'),
-  lien: s('Lien', 'L’adresse de la page qui présente l’option.'),
-  montantRegle: s('Montant payé', 'Ce qui a vraiment été payé ou reçu, en euros, quand il diffère du montant prévu.'),
-  nom: s('Nom donné', 'Le nom du foyer, du membre, du poste, du lot ou de l’objectif.'),
-  origine: s('Origine', 'D’où vient l’écriture d’épargne.'),
-  poidsVote: s('Poids du vote', 'Le nombre de voix d’un membre dans les décisions du foyer.'),
-  position: s('Position', 'La place de la ligne dans sa liste.'),
-  quorum: s('Participation minimale', 'Le nombre de votants nécessaire pour que la décision compte.'),
-  reaction: s('Réaction', 'La réaction rapide donnée à une option.'),
-  regle: s('Mode de vote', 'La façon de voter : choix unique, plusieurs choix, note ou classement.'),
-  reponse: s('Réponse', 'L’accord ou le refus donné à une demande de dépassement.'),
-  revenuMensuel: s('Revenu mensuel', 'Le revenu déclaré par le membre, utilisé pour partager les dépenses selon les revenus.'),
-  role: s('Rôle', 'Ce que le membre peut faire dans le foyer.'),
-  sens: s('Sens du mouvement', 'Argent qui entre ou qui sort du foyer.'),
-  statut: s('État', 'L’état choisi pour l’élément du foyer.'),
-  titre: s('Titre donné', 'Le titre du projet, de la décision ou de l’option.'),
-  valeur: s('Valeur du vote', 'La note ou le rang donné à une option.'),
-  vueBudget: s('Vue du budget', 'Ce que le membre voit du budget : tout le détail ou la synthèse.'),
 });
 
 m_enregistrerSaisies(SAISIES_PRODUIT);

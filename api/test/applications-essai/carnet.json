@@ -1,0 +1,25 @@
+{
+  "id": "carnet",
+  "ordre": 90,
+  "libelle": "Carnet de santé",
+  "module": "api/test/applications-essai/carnet/index.mjs",
+  "section": {
+    "prefix": "CS", "order": 95, "verb": "soigner",
+    "promise": "Suivre les visites médicales et ce qu'elles ont coûté.",
+    "decides": "Les visites, leur état et leur reste à charge.",
+    "collections": ["visites"]
+  },
+  "interfaces": [
+    {
+      "id": 90, "code": "carnet", "libelle": "Carnet de santé", "role": "specifique", "basePath": "/carnet",
+      "description": "Application d'essai : les visites médicales et leur reste à charge.",
+      "site": "web/src/app/carnet/carnet.application.ts#CARNET_APPLICATION"
+    }
+  ],
+  "demandes": "api/test/applications-essai/carnet/demandes.mjs",
+  "etats": "api/test/applications-essai/carnet/etats.mjs",
+  "calculs": { "famille": "Carnet de santé", "fichier": "api/test/applications-essai/carnet/calculs.mjs" },
+  "champs": "api/test/applications-essai/carnet/champs.mjs",
+  "sql": ["api/test/applications-essai/carnet/carnet.sql"],
+  "installation": ["api/test/applications-essai/carnet/index.mjs"]
+}

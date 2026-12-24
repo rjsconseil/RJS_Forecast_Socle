@@ -9,6 +9,10 @@ import { createHttpHandler } from '../src/moteur/m_services/m_http.mjs';
 import { createChubClient } from '../src/moteur/m_services/m_chub_client.mjs';
 import { SOCLE_MODULES } from '../src/modules/index.mjs';
 import { CHUB_CATALOGUE } from '../src/produit/chub-catalogue.mjs';
+import { CHUB_INTERFACES } from '../src/produit/chub-interfaces.mjs';
+
+/** Les interfaces des applications inscrites, dans l'ordre de leur numéro, avec une seule active au plus. */
+const actives = (id = null) => CHUB_INTERFACES.map((i) => ({ id: i.id, actif: i.id === id }));
 
 async function startTestServer(t, { authMode = 'local' } = {}) {
   const essai = await ouvrirBaseEssai();
@@ -32,12 +36,12 @@ test('CHUB · table SQL M_interfaces : id entier >= 1, actif défaut false, unic
   const { socle, chub } = await startTestServer(t, { authMode: 'local' });
   const pool = socle.store.engine.pool;
 
-  // 1. État initial : 3 interfaces seedées (1 = bpm-astra, 2 = mon-projet-de-vie, 3 = famille), toutes à actif = false.
+  // 1. État initial : les interfaces des fiches d'inscription (1 = bpm-astra, 2 = mon-projet-de-vie…), toutes à actif = false.
   const { rows: initRows } = await pool.query('SELECT id, code, role, actif, parametres FROM "M_interfaces" ORDER BY id');
   assert.deepEqual(initRows.map((r) => ({ id: r.id, code: r.code, role: r.role, actif: r.actif })), [
     { id: 1, code: 'bpm-astra', role: 'standard', actif: false },
     { id: 2, code: 'mon-projet-de-vie', role: 'specifique', actif: false },
-    { id: 3, code: 'famille', role: 'specifique', actif: false },
+    ...CHUB_INTERFACES.slice(2).map(({ id, code }) => ({ id, code, role: 'specifique', actif: false })),
   ]);
 
   // 2. M_FUNC_interface_active() renvoie la ligne de l'interface standard (id = 1) quand aucune ligne n'est à actif = true.
@@ -98,7 +102,7 @@ test('CHUB · défaut back-office id=1, bascule administrée par ID entier (2), 
   assert.deepEqual(defBody.interfaces.map((i) => ({ id: i.id, code: i.code })), [
     { id: 1, code: 'bpm-astra' },
     { id: 2, code: 'mon-projet-de-vie' },
-    { id: 3, code: 'famille' },
+    ...CHUB_INTERFACES.slice(2).map(({ id, code }) => ({ id, code })),
   ]);
 
   // 2. Inclus également dans CHUB.REGLAGES.BOOTSTRAP.LIRE (zéro aller-retour supplémentaire au boot).
@@ -119,7 +123,7 @@ test('CHUB · défaut back-office id=1, bascule administrée par ID entier (2), 
   assert.equal(putBody.parameter.value, 2);
 
   const { rows: activeDb } = await pool.query('SELECT id, actif FROM "M_interfaces" ORDER BY id');
-  assert.deepEqual(activeDb, [{ id: 1, actif: false }, { id: 2, actif: true }, { id: 3, actif: false }]);
+  assert.deepEqual(activeDb, actives(2));
 
   const updated = (await chub.demande('CHUB.INTERFACE.RESOUDRE')).donnees;
   assert.equal(updated.activeId, 2);
@@ -139,7 +143,7 @@ test('CHUB · défaut back-office id=1, bascule administrée par ID entier (2), 
   const rst = await chub.demande('CHUB.INTERFACE.REINITIALISER', { contexte: { expectedRevision: putBody.parameter.revision } });
   assert.equal(rst.status, 200);
   const { rows: resetDb } = await pool.query('SELECT id, actif FROM "M_interfaces" ORDER BY id');
-  assert.deepEqual(resetDb, [{ id: 1, actif: false }, { id: 2, actif: false }, { id: 3, actif: false }]);
+  assert.deepEqual(resetDb, actives());
   const afterReset = (await chub.demande('CHUB.INTERFACE.RESOUDRE')).donnees;
   assert.equal(afterReset.activeId, 1);
   assert.equal(afterReset.active, 'bpm-astra');
@@ -189,7 +193,7 @@ test('CHUB · U6 : réinitialiser l’interface désactive aussi une activation 
   assert.equal(newRev, 1);
 
   const { rows: afterRows } = await pool.query('SELECT id, actif FROM "M_interfaces" ORDER BY id');
-  assert.deepEqual(afterRows, [{ id: 1, actif: false }, { id: 2, actif: false }, { id: 3, actif: false }]);
+  assert.deepEqual(afterRows, actives());
 
   const resolved = await (await callChub({ demande: 'CHUB.INTERFACE.RESOUDRE' })).json();
   assert.equal(resolved.donnees.activeId, 1);

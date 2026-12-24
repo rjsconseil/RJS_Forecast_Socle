@@ -12,7 +12,8 @@ import { decrireEntites, controlesRelations, imposerPresence } from '../schema/e
 import { DETAILS_PAR_PARENT, installerDetails } from '../schema/details.mjs';
 import pg from 'pg';
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
+import { basename } from 'node:path';
 import { buildCatalog, SYSTEM_COLLECTIONS } from '../../api/src/moteur/m_stockage/m_schemas.mjs';
 import { Registry } from '../../api/src/moteur/m_registre.mjs';
 import { q, sectionPrefixOfTable, tableOf } from '../../api/src/moteur/m_stockage/m_tables_noms.mjs';
@@ -30,6 +31,7 @@ import { proceduresDeclarees } from './m_procedures_declarees.mjs';
 export { m_installerAutonome } from './m_autonome.mjs';
 import { lignesParamEtats, lignesParamTransitions } from '../../shared/produit/etats.mjs';
 import { lignesParamDiagnostics } from '../../shared/produit/diagnostics.mjs';
+import { FICHES, lirePiece } from '../../shared/moteur/m_inscriptions.mjs';
 import { lignesParamListes } from '../../shared/produit/listes.mjs';
 import { TYPES_DE_PARAMETRE } from '../../api/src/moteur/m_services/m_applications.mjs';
 
@@ -253,7 +255,9 @@ export async function poserGaranties(client, plan) {
 const MOTEUR_DIR = new URL('./', import.meta.url);
 const OBJETS = new URL('../objets/', import.meta.url);
 const sqlMoteur = (nom) => readFileSync(new URL(nom + '.sql', MOTEUR_DIR), 'utf8');
-const sql = (nom) => (nom.startsWith('m_') ? sqlMoteur(nom) : readFileSync(new URL(nom + '.sql', OBJETS), 'utf8'));
+/** Les objets SQL de chaque application inscrite : nom du script → son fichier. Ils s'installent après ceux du socle. */
+const SQL_DES_APPLICATIONS = new Map(FICHES.flatMap((f) => f.sql).map((chemin) => [basename(chemin, '.sql'), lirePiece(chemin).url]));
+const sql = (nom) => (nom.startsWith('m_') ? sqlMoteur(nom) : readFileSync(SQL_DES_APPLICATIONS.get(nom) ?? new URL(nom + '.sql', OBJETS), 'utf8'));
 
 export const M_FICHIERS_NOYAU = ['m_noyau'];
 /** Fichiers SQL des organes moteur M6→M9 (installés si leurs tables requises sont présentes, après les bus M_EXT_0_*). */
@@ -261,9 +265,17 @@ export const M_FICHIERS_ORGANES = ['m_primitives', 'm_temps', 'm_enveloppes', 'm
 export const FICHIERS = [
   '00-filtres', '00-regles', '01-relations', '02-lectures', '06-echeances', '07-cycles',
   '10-financement-fn', '11-budget', '12-bilans', '13-cloture', '14-projet-de-vie',
-  '15-projets-finances', '16-postes', '17-perspectives', '18-reglements-cycles', '19-budget-partage', '20-famille',
+  '15-projets-finances', '16-postes', '17-perspectives', '18-reglements-cycles', '19-budget-partage',
+  ...SQL_DES_APPLICATIONS.keys(),
 ];
 const EXTENSION = '04-application-projets';
+// Un script d'application ne remplace jamais un script du socle, ni celui d'une autre application.
+const SCRIPTS_DES_APPLICATIONS = FICHES.flatMap((f) => f.sql).map((chemin) => lirePiece(chemin).url.href);
+for (const nom of SQL_DES_APPLICATIONS.keys()) {
+  const duSocle = new URL(nom + '.sql', OBJETS);
+  const candidats = new Set([...SCRIPTS_DES_APPLICATIONS.filter((href) => href.endsWith(`/${nom}.sql`)), ...(existsSync(duSocle) ? [duSocle.href] : [])]);
+  if (candidats.size > 1 || nom.startsWith('m_')) throw new Error(`Fiches d'application : le script ${nom}.sql porte un nom déjà pris.`);
+}
 
 /** Filtres d'état compilés depuis M_etats. */
 export function filtresEtat(fichier) {

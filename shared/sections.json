@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "description": "Catalogue unique des sections du site (vision « cinq sections autonomes, un seul site », 27/11/2026). Lu par la base (préfixes des tables), l'API (section propriétaire de chaque nature) et le site (menu, couleurs, promesses). Le site en garde une copie typée, vérifiée identique par web/src/app/platform/sections.spec.ts.",
+  "description": "Catalogue unique des sections du site (vision « cinq sections autonomes, un seul site », 27/11/2026). Lu par la base (préfixes des tables), l'API (section propriétaire de chaque nature) et le site (menu, couleurs, promesses). Le site en garde une copie typée, vérifiée identique par web/src/app/platform/sections.spec.ts. La section propre à une application (son préfixe de tables) est dans sa fiche, shared/applications/<id>.json.",
   "sections": [
     {
       "key": "quotidien", "prefix": "MQ", "order": 1, "label": "Mon quotidien", "verb": "vivre le cycle", "tone": "astra-quotidien",
@@ -43,12 +43,6 @@
       "promise": "Porter les mécanismes de financement (enveloppes, demandes, dépassements, retours) au service de tous les objets éligibles, sans jamais les mêler aux domaines consommateurs.",
       "decides": "Les enveloppes de financement, leurs demandes de part, leurs autorisations et facturations de dépassement, et leurs retours financés.",
       "collections": []
-    },
-    {
-      "key": "famille", "prefix": "FB", "order": 85, "label": "Budget Famille", "verb": "partager", "tone": null, "technique": true,
-      "promise": "Tenir le budget d'un foyer à plusieurs : qui paie quoi, ce qui reste, et les projets décidés ensemble.",
-      "decides": "Le foyer et ses membres, leur budget partagé, leurs projets, leurs votes et leur patrimoine commun.",
-      "collections": ["membres", "projets", "participants", "lots", "jalons", "sujets", "options", "avis", "votes", "depassements", "photos", "photoLignes"]
     },
     {
       "key": "reglages", "prefix": "REG", "order": 90, "label": "Réglages", "verb": "régler", "tone": null, "technique": true,

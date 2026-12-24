@@ -7,11 +7,20 @@ import { readFileSync } from 'node:fs';
 import { Registry } from '../src/moteur/m_registre.mjs';
 import { applicationSectionOf, SECTION_FLOWS, SECTION_LIST, sectionOfCollection } from '../src/moteur/m_services/m_sections.mjs';
 import { sectionPrefixOfTable, tableName, tableOf } from '../src/moteur/m_stockage/m_tables_noms.mjs';
+import { AVEC_SECTION } from './helpers/applications.mjs';
 import { at, makeSocle, makeUser } from './helpers.mjs';
 
-test('catalogue : cinq sections du site, les zones techniques Financement, Budget Famille et Réglages, et le système, neuf flux entre sections', () => {
-  assert.deepEqual(SECTION_LIST.map((s) => s.key), ['quotidien', 'projets', 'budget', 'patrimoine', 'cycles', 'moteur', 'financement', 'famille', 'reglages', 'systeme']);
-  assert.deepEqual(SECTION_LIST.map((s) => s.prefix), ['MQ', 'MP', 'MB', 'PT', 'CL', 'M', 'FN', 'FB', 'REG', 'SY']);
+test('catalogue : cinq sections du site, les zones techniques Financement et Réglages, le système et une zone par application, neuf flux entre sections', () => {
+  const duSocle = SECTION_LIST.filter((s) => !AVEC_SECTION.some((f) => f.id === s.key));
+  assert.deepEqual(duSocle.map((s) => s.key), ['quotidien', 'projets', 'budget', 'patrimoine', 'cycles', 'moteur', 'financement', 'reglages', 'systeme']);
+  assert.deepEqual(duSocle.map((s) => s.prefix), ['MQ', 'MP', 'MB', 'PT', 'CL', 'M', 'FN', 'REG', 'SY']);
+  // Chaque application inscrite avec une section y est, à son rang, hors des cinq sections du menu.
+  assert.equal(SECTION_LIST.length, duSocle.length + AVEC_SECTION.length);
+  assert.deepEqual(SECTION_LIST.map((s) => s.order), SECTION_LIST.map((s) => s.order).sort((a, b) => a - b));
+  for (const { id, section } of AVEC_SECTION) {
+    const zone = SECTION_LIST.find((s) => s.key === id);
+    assert.ok(zone.technique && zone.promise && zone.decides && zone.prefix === section.prefix, id);
+  }
   const financement = SECTION_LIST.find((s) => s.key === 'financement');
   assert.ok(financement.technique && financement.promise && financement.decides, 'Financement : zone transverse technique, avec promesse et responsabilité');
   assert.ok(!SECTION_FLOWS.some((f) => f.from === 'financement' || f.to === 'financement'), 'Financement reste hors des cinq sections du menu');

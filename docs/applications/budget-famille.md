@@ -12,7 +12,7 @@ sans le lire ni l'écrire. Tout échange réseau passe par CHUB.
 | Votes et avis visibles en direct chez tous | Flux SSE par compte | Prévenir les autres membres | **Socle** : l'annonce d'un changement part à tous les comptes de la partition partagée, pour ce module seulement |
 | Récapitulatif à une date choisie | Lectures calculées au jour J | Lire une procédure à une autre date | **Socle** : `socle.lectureAu(ctx, nom, jour)`, mêmes procédures, même contrôle P1 |
 | Cadence trimestrielle | `M_FUNC_occurrences` : jour, semaine, mois, an | Le trimestre | **Socle** : cadence `quarterly` dans le générateur M6 |
-| Préfixe `FB_` | Une table prend le préfixe de sa section | La section de l'application | Section technique `famille` (`FB`) dans `shared/sections.json` |
+| Préfixe `FB_` | Une table prend le préfixe de sa section | La section de l'application | Section technique `famille` (`FB`) dans sa fiche `shared/applications/famille.json` |
 | Budget à plusieurs : postes, séries, mouvements, clés, équilibrage, clôture | N2 Budget (`MB_`, `MQ_`) | Les participants et le cycle ancré | **N2** : `budget.ouvrirPartage`, mêmes tables, lignes `shared` |
 | Épargne et objectifs du foyer | N2 Patrimoine (`PT_`) | Une épargne tenue à plusieurs | **N2** : `patrimoine.ouvrirPartage`, mêmes tables |
 | Rôles, vue du budget, poids du vote | Aucun | Tout | **N3** : `FB_membres`, une ligne par participant du budget |
@@ -152,7 +152,7 @@ Les lots 2 à 5 forment une seconde PR : une application N3 suit la non-régress
 
 | # | Rubrique | Budget Famille |
 |:-:|---|---|
-| 1 | Identité et préfixe SQL | `famille`, « Budget Famille », porte `/famille`, préfixe `FB_` (section technique dans `shared/sections.json`) |
+| 1 | Identité et préfixe SQL | `famille`, « Budget Famille », porte `/famille`, préfixe `FB_` (section technique dans `shared/applications/famille.json`) |
 | 2 | Dépendances du socle | Middlewares Budget, Patrimoine et Financement (N2). Comptes, périodes et occurrences du moteur (M6), instantanés (M7), aperçu par écriture annulée. Aucune lecture ni écriture dans BPM |
 | 3 | Schéma, états, gardes | 11 tables, listes d'états dans `shared/produit/etats-famille.mjs`, liens composites vérifiés en base |
 | 4 | Calculs et lectures | 22 procédures `PROC_FB_*`, 8 lectures des middlewares, chiffres nommés dans `api/src/produit/calculs/famille.mjs` et `partage.mjs` |

@@ -21,7 +21,8 @@ import { CHUB_ROUTES_HTTP } from '../api/src/moteur/m_services/m_http.mjs';
 import { SOCLE_MODULES } from '../api/src/modules/index.mjs';
 import { CHUB_CATALOGUE } from '../api/src/produit/chub-catalogue.mjs';
 import { CHUB_INTERFACES, CHUB_STANDARD_INTERFACE_ID } from '../api/src/produit/chub-interfaces.mjs';
-import { construireContratsTs, construireNaturesTs } from './generer-contrats-chub.mjs';
+import { FICHES } from '../shared/moteur/m_inscriptions.mjs';
+import { construireContratsTs, construireInterfacesTs, construireNaturesTs } from './generer-contrats-chub.mjs';
 
 const ROOT = resolve(import.meta.dirname, '..');
 const VERIFIER = process.argv.includes('--verifier');
@@ -218,6 +219,9 @@ export async function auditerChub({ modules = SOCLE_MODULES, catalogue = CHUB_CA
 
   if (readFileSync(join(ROOT, 'web/src/app/platform/natures.gen.ts'), 'utf8') !== construireNaturesTs()) {
     anomalies.push('Natures : web/src/app/platform/natures.gen.ts est désynchronisé (relancer npm run chub:contrats).');
+  }
+  if (readFileSync(join(ROOT, 'web/src/app/platform/interfaces.gen.ts'), 'utf8') !== construireInterfacesTs()) {
+    anomalies.push('Interfaces : web/src/app/platform/interfaces.gen.ts est désynchronisé avec les fiches des applications (relancer npm run chub:contrats).');
   }
 
   // 4 bis. Chaque demande a sa description (champs envoyés et reçus), et aucune description n'est orpheline.

@@ -6,6 +6,8 @@
 //   - + 2 spécialisations à paramètre fixe `CHUB.INTERFACE.{CONFIGURER,REINITIALISER}` = 289 demandes.
 // Vérifié mécaniquement à 100 % par `scripts/controle-chub.mjs` et `api/test/chub-bus.test.mjs`.
 
+import { FICHES, chargerPiece } from '../../../shared/moteur/m_inscriptions.mjs';
+
 const d = (demande, domaine, acteur, methode, route, exposition, options = {}) => Object.freeze({
   demande,
   domaine,
@@ -27,7 +29,14 @@ const d = (demande, domaine, acteur, methode, route, exposition, options = {}) =
   projection: options.projection ? Object.freeze(options.projection) : null,
 });
 
-const famille = (code, methode, route, options) => d(`CHUB.FAMILLE.${code}`, 'famille', 'famille', methode, `/api/famille${route}`, 'famille', options);
+/**
+ * Les demandes d'une application : `[code, méthode, route, options]` devient `CHUB.<APPLICATION>.<code>` sur `/api/<application><route>`.
+ * Le nom, l'adresse et l'exposition se déduisent de son identifiant.
+ */
+const demandesDe = (fiche, demandes) => demandes.map(([code, methode, route, options]) =>
+  d(`CHUB.${fiche.id.toUpperCase().replaceAll('-', '_')}.${code}`, fiche.id, fiche.id, methode, `/api/${fiche.id}${route}`, fiche.id, options));
+const AVEC_DEMANDES = FICHES.filter((f) => f.demandes);
+const demandesDesApplications = (await Promise.all(AVEC_DEMANDES.map(async (f) => demandesDe(f, await chargerPiece(f.demandes))))).flat();
 
 const PROJECTION_ALERTES_PLAFONDS = Object.freeze({ dupliquerClasse1: Object.freeze(['capAlerts']) });
 const PROJECTION_INTERFACE = Object.freeze({ conserverClasse1: Object.freeze(['interfaces[].code']) });
@@ -39,7 +48,7 @@ const PROJECTION_AA_DETAIL = Object.freeze({ conserverClasse1: Object.freeze(['c
  * Étiquettes d'exposition : où une demande sert dans le site. Toutes sont comptées au catalogue, même celle
  * qu'aucune demande ne porte (`astra` depuis que « Mon projet de vie » emploie aussi ces six capacités).
  */
-export const CHUB_EXPOSITIONS = Object.freeze(['chub', 'socle', 'admin', 'mpv+astra', 'astra', 'bo-bpm', 'aa', 'famille']);
+export const CHUB_EXPOSITIONS = Object.freeze(['chub', 'socle', 'admin', 'mpv+astra', 'astra', 'bo-bpm', 'aa', ...AVEC_DEMANDES.map((f) => f.id)]);
 
 export const CHUB_CATALOGUE = Object.freeze([
   // Domaine 0 — Branchement, Coquille neutre & Introspection CHUB (4)
@@ -306,72 +315,6 @@ export const CHUB_CATALOGUE = Object.freeze([
   d('CHUB.AA.COLLECTION.DETAIL.LIRE', 'applications', 'applications', 'GET', '/api/aa/:app/:collection/:id', 'aa', { projection: PROJECTION_AA_DETAIL }),
   d('CHUB.AA.COLLECTION.MODIFIER', 'applications', 'applications', 'PUT', '/api/aa/:app/:collection/:id', 'aa', { revision: true, projection: PROJECTION_AA_ITEM }),
 
-  // Domaine 20 — Application Budget Famille N3 (`famille`, 67)
-  famille('FOYER.LIRE', 'GET', ''),
-  famille('FOYER.CREER', 'POST', '/foyer', { idempotence: true }),
-  famille('FOYER.CONFIGURER', 'PUT', '/foyer', { revision: true }),
-  famille('MEMBRES.LIRE', 'GET', '/membres'),
-  famille('MEMBRES.INVITER', 'POST', '/membres', { idempotence: true }),
-  famille('MEMBRES.REJOINDRE', 'POST', '/membres/rejoindre', { idempotenceEtat: true }),
-  famille('MEMBRES.MODIFIER', 'PUT', '/membres/:id', { revision: true }),
-  famille('CLES.CONFIGURER', 'PUT', '/cles', { revision: true }),
-  famille('COCKPIT.LIRE', 'GET', '/cockpit'),
-  famille('BUDGET.LIRE', 'GET', '/budget'),
-  famille('POSTES.CREER', 'POST', '/postes', { idempotence: true }),
-  famille('POSTES.MODIFIER', 'PUT', '/postes/:id', { revision: true }),
-  famille('POSTES.EXPLIQUER', 'GET', '/postes/:id/explication'),
-  famille('SERIES.CREER', 'POST', '/series', { idempotence: true }),
-  famille('SERIES.MODIFIER', 'PUT', '/series/:id', { revision: true }),
-  famille('SERIES.ARRETER', 'POST', '/series/:id/arret', { revision: true }),
-  famille('MOUVEMENTS.LISTER', 'GET', '/mouvements'),
-  famille('MOUVEMENTS.CREER', 'POST', '/mouvements', { idempotence: true }),
-  famille('MOUVEMENTS.APERCEVOIR', 'POST', '/mouvements/apercu', { effet: 'apercu' }),
-  famille('MOUVEMENTS.FICHE.LIRE', 'GET', '/mouvements/:id'),
-  famille('MOUVEMENTS.MODIFIER', 'PUT', '/mouvements/:id', { revision: true }),
-  famille('MOUVEMENTS.REGLER', 'POST', '/mouvements/:id/reglement', { idempotence: true, revision: true }),
-  famille('MOUVEMENTS.ANNULER_REGLEMENT', 'POST', '/mouvements/:id/annulation-reglement', { revision: true }),
-  famille('MOUVEMENTS.ECARTER', 'POST', '/mouvements/:id/ecart', { revision: true }),
-  famille('MOUVEMENTS.RETABLIR', 'POST', '/mouvements/:id/retablissement', { revision: true }),
-  famille('MOUVEMENTS.JOINDRE', 'POST', '/mouvements/:id/pieces', { idempotence: true }),
-  famille('RECAPITULATIF.LIRE', 'GET', '/recapitulatif'),
-  famille('RECAPITULATIF.EXPORTER_HTML', 'GET', '/recapitulatif/export.html', { effet: 'telechargement', transport: 'telechargement' }),
-  famille('RECAPITULATIF.EXPORTER_MARKDOWN', 'GET', '/recapitulatif/export.md', { effet: 'telechargement', transport: 'telechargement' }),
-  famille('RECAPITULATIF.EXPORTER_CSV', 'GET', '/recapitulatif/export.csv', { effet: 'telechargement', transport: 'telechargement' }),
-  famille('PHOTOS.LISTER', 'GET', '/photos'),
-  famille('PHOTOS.COMPARER', 'GET', '/photos/comparaison'),
-  famille('PHOTOS.PRENDRE', 'POST', '/photos', { idempotence: true }),
-  famille('PHOTOS.APERCEVOIR', 'POST', '/photos/apercu', { effet: 'apercu' }),
-  famille('PROJETS.LISTER', 'GET', '/projets'),
-  famille('PROJETS.LIRE', 'GET', '/projets/:id'),
-  famille('PROJETS.CREER', 'POST', '/projets', { idempotence: true }),
-  famille('PROJETS.MODIFIER', 'PUT', '/projets/:id', { revision: true }),
-  famille('PROJETS.STATUER', 'POST', '/projets/:id/statut', { revision: true }),
-  famille('LOTS.CREER', 'POST', '/projets/:id/lots', { idempotence: true }),
-  famille('LOTS.MODIFIER', 'PUT', '/lots/:id', { revision: true }),
-  famille('JALONS.LISTER', 'GET', '/jalons'),
-  famille('JALONS.CREER', 'POST', '/projets/:id/jalons', { idempotence: true }),
-  famille('JALONS.MODIFIER', 'PUT', '/jalons/:id', { revision: true }),
-  famille('DEPASSEMENTS.DEMANDER', 'POST', '/projets/:id/depassements', { idempotence: true }),
-  famille('DEPASSEMENTS.DECIDER', 'POST', '/depassements/:id/decision', { idempotence: true, revision: true }),
-  famille('SUJETS.LISTER', 'GET', '/sujets'),
-  famille('SUJETS.CREER', 'POST', '/projets/:id/sujets', { idempotence: true }),
-  famille('SUJETS.MODIFIER', 'PUT', '/sujets/:id', { revision: true }),
-  famille('SUJETS.RELANCER', 'POST', '/sujets/:id/relance', { revision: true }),
-  famille('SUJETS.APERCEVOIR', 'POST', '/sujets/:id/apercu', { effet: 'apercu' }),
-  famille('SUJETS.CLORE', 'POST', '/sujets/:id/cloture', { idempotence: true, revision: true }),
-  famille('OPTIONS.PROPOSER', 'POST', '/sujets/:id/options', { idempotence: true }),
-  famille('OPTIONS.MODIFIER', 'PUT', '/options/:id', { revision: true }),
-  famille('AVIS.DONNER', 'POST', '/options/:id/avis', { idempotence: true }),
-  famille('VOTES.EXPRIMER', 'POST', '/sujets/:id/votes', { idempotence: true }),
-  famille('CLOTURE.LIRE', 'GET', '/cloture'),
-  famille('CLOTURE.VALIDER', 'POST', '/cloture', { idempotence: true }),
-  famille('BILANS.LIRE', 'GET', '/bilans'),
-  famille('PATRIMOINE.LIRE', 'GET', '/patrimoine'),
-  famille('PATRIMOINE.MOUVEMENTER', 'POST', '/patrimoine/mouvements', { idempotence: true }),
-  famille('PATRIMOINE.APERCEVOIR', 'POST', '/patrimoine/apercu', { effet: 'apercu' }),
-  famille('PATRIMOINE.SIMULER', 'POST', '/patrimoine/simulation', { effet: 'apercu' }),
-  famille('OBJECTIFS.CREER', 'POST', '/objectifs', { idempotence: true }),
-  famille('OBJECTIFS.APERCEVOIR', 'POST', '/objectifs/apercu', { effet: 'apercu' }),
-  famille('OBJECTIFS.MODIFIER', 'PUT', '/objectifs/:id', { revision: true }),
-  famille('CALENDRIER.LIRE', 'GET', '/calendrier'),
+  // Domaine 20 et suivants — Les demandes propres à chaque application inscrite, au nom de son module.
+  ...demandesDesApplications,
 ]);

@@ -4,12 +4,15 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { FICHES, lirePiece } from '../../../../shared/moteur/m_inscriptions.mjs';
 import { calculsDeclares } from './m_calculs.mjs';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '..');
 const API_DIRS = ['api/src/modules', 'api/src/moteur'].map((d) => path.join(root, d));
 const WEB_DIR = path.join(root, 'web/src/app');
 const SQL_DIR = path.join(root, 'base-de-donnees/objets');
+/** Les dictionnaires des applications nomment des champs : ils ne leur donnent pas de valeur. */
+const DICTIONNAIRES = new Set(FICHES.filter((f) => f.champs).map((f) => fileURLToPath(lirePiece(f.champs).url)));
 
 /** Nom affiché d'un champ : paramètre administré `metric-label.champ.<champ>`. */
 export const CHAMP_LABEL_PREFIX = 'metric-label.champ.';
@@ -61,7 +64,7 @@ export function valeurJusquALaVirgule(texte) {
 export function definitionsDe(champs, dirs, ext) {
   const wanted = new Set(champs);
   const out = new Map(champs.map((c) => [c, []]));
-  const files = dirs.filter((d) => fs.existsSync(d)).flatMap(walk).filter((f) => f.endsWith(ext) && !f.endsWith('.spec.ts') && !f.endsWith('m_champs.mjs') && !f.endsWith('m_controle_ecrans.mjs'));
+  const files = dirs.filter((d) => fs.existsSync(d)).flatMap(walk).filter((f) => f.endsWith(ext) && !f.endsWith('.spec.ts') && !f.endsWith('m_champs.mjs') && !f.endsWith('m_controle_ecrans.mjs') && !DICTIONNAIRES.has(f));
   const re = /(?:^|[\s{,(])([A-Za-z_$][\w$]*)\s*(?::(?!:)|=(?![=>]))\s*/g;
   for (const file of files) {
     const lines = fs.readFileSync(file, 'utf8').split('\n');

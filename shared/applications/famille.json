@@ -1,0 +1,30 @@
+{
+  "id": "famille",
+  "ordre": 2,
+  "libelle": "Budget Famille",
+  "module": "api/src/modules/famille/index.mjs",
+  "section": {
+    "prefix": "FB", "order": 85, "verb": "partager",
+    "promise": "Tenir le budget d'un foyer à plusieurs : qui paie quoi, ce qui reste, et les projets décidés ensemble.",
+    "decides": "Le foyer et ses membres, leur budget partagé, leurs projets, leurs votes et leur patrimoine commun.",
+    "collections": ["membres", "projets", "participants", "lots", "jalons", "sujets", "options", "avis", "votes", "depassements", "photos", "photoLignes"]
+  },
+  "interfaces": [
+    {
+      "id": 3, "code": "famille", "libelle": "Budget Famille", "role": "specifique", "basePath": "/famille",
+      "description": "Application du foyer : le budget commun, les comptes de chacun, les projets et les décisions prises ensemble.",
+      "site": "web/src/app/famille/famille.application.ts#FAMILLE_APPLICATION"
+    }
+  ],
+  "demandes": "api/src/modules/famille/demandes.mjs",
+  "etats": "shared/produit/etats-famille.mjs",
+  "calculs": { "famille": "Budget Famille", "fichier": "api/src/produit/calculs/famille.mjs" },
+  "champs": "api/src/modules/famille/champs.mjs",
+  "sql": ["base-de-donnees/objets/20-famille.sql"],
+  "installation": ["api/src/modules/famille/services.mjs", "api/src/modules/famille/schema.mjs"],
+  "essais": {
+    "ecrans": "e2e/famille.e2e.mjs#checkFamille",
+    "champs": "api/scripts/champs-chub-famille.mjs#scenarioFamille",
+    "jeuDuSite": "api/scripts/web-fixtures-famille.mjs"
+  }
+}

@@ -72,7 +72,7 @@ test('deuxième application · CHUB : ses demandes sont contrôlées comme celle
 
   // Une route sans demande est refusée, pour elle comme pour toute application.
   const sans = await auditerChub({ modules });
-  assert.deepEqual(sans.routesParApplication, { bpm: 82, famille: 67, sante: 1 });
+  assert.deepEqual(sans.routesParApplication, { ...(await auditerChub()).routesParApplication, sante: 1 });
   assert.ok(sans.anomalies.some((a) => a.includes("route de l'application sante non couverte")));
 
   // Avec sa demande, il ne reste qu'à la décrire dans la photo du contrat.
@@ -93,7 +93,7 @@ test('deuxième application · site : les fichiers centraux ne nomment plus aucu
     const source = (await readFile(new URL(file, web), 'utf8')).replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, '');
     assert.doesNotMatch(source, /['"`/]bpm['"`/]|from '[^']*\/bpm\//, `${file} nomme BPM en dur`);
   }
-  // Le seul point d'inscription : une entrée par application dans le registre (BPM-Astra, l'application BPM).
+  // Le registre suit les fiches d'inscription : aucune application n'y est écrite à la main (applications-inscription.test.mjs).
   const registry = await readFile(new URL('platform/applications.ts', web), 'utf8');
-  assert.match(registry, /export const APPLICATIONS: ApplicationDeclaration\[\] = \[[A-Z_]+_APPLICATION(, [A-Z_]+_APPLICATION)*\];/);
+  assert.match(registry, /export const APPLICATIONS: ApplicationDeclaration\[\] = INTERFACES_INSCRITES\./);
 });

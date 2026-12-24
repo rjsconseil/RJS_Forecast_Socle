@@ -10,10 +10,12 @@ import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { CHUB_CATALOGUE } from '../api/src/produit/chub-catalogue.mjs';
 import { SOCLE_MODULES } from '../api/src/modules/index.mjs';
+import { FICHES, lirePiece } from '../shared/moteur/m_inscriptions.mjs';
 
 const ROOT = resolve(import.meta.dirname, '..');
 const TARGET = join(ROOT, 'web/src/app/chub/chub-contrats.gen.ts');
 const NATURES = join(ROOT, 'web/src/app/platform/natures.gen.ts');
+const INTERFACES = join(ROOT, 'web/src/app/platform/interfaces.gen.ts');
 const VERIFIER = process.argv.includes('--verifier');
 
 /** Même règle que `api/test/anonymous-reads.test.mjs` : lectures GET qui exigent un utilisateur actif. */
@@ -165,8 +167,24 @@ ${lignes.join('\n')}
 `;
 }
 
+/** Les interfaces de chaque application inscrite, dans l'ordre de leur numéro : la première s'ouvre par défaut. */
+export function construireInterfacesTs() {
+  const interfaces = FICHES.flatMap((f) => f.interfaces).sort((a, b) => a.id - b.id)
+    .map(({ site }) => lirePiece(site))
+    .map(({ chemin, nom }) => ({ nom, depuis: chemin.replace(/^web\/src\/app\//, '../').replace(/\.ts$/, '') }));
+  return `// Fichier généré automatiquement par \`scripts/generer-contrats-chub.mjs\` depuis les fiches \`shared/applications/\`.
+// Ne pas éditer à la main : relancer \`npm run chub:contrats\`.
+import type { ApplicationDeclaration } from './application';
+${interfaces.map((i) => `import { ${i.nom} } from '${i.depuis}';`).join('\n')}
+
+/** Les interfaces inscrites, dans l'ordre de leur numéro. */
+export const INTERFACES_INSCRITES: readonly ApplicationDeclaration[] = [${interfaces.map((i) => i.nom).join(', ')}];
+`;
+}
+
 if (import.meta.url === `file://${process.argv[1]}`) {
   const contenu = construireContratsTs();
+  const interfaces = construireInterfacesTs();
   const natures = construireNaturesTs();
   if (VERIFIER) {
     const actuel = existsSync(TARGET) ? readFileSync(TARGET, 'utf8') : '';
@@ -178,10 +196,15 @@ if (import.meta.url === `file://${process.argv[1]}`) {
       console.error('✗ web/src/app/platform/natures.gen.ts est désynchronisé avec les modules. Relancer : npm run chub:contrats');
       process.exit(1);
     }
+    if (!existsSync(INTERFACES) || readFileSync(INTERFACES, 'utf8') !== interfaces) {
+      console.error('✗ web/src/app/platform/interfaces.gen.ts est désynchronisé avec les fiches des applications. Relancer : npm run chub:contrats');
+      process.exit(1);
+    }
     console.log(`✓ Contrats TypeScript CHUB synchronisés (${CHUB_CATALOGUE.length} demandes).`);
   } else {
     writeFileSync(TARGET, contenu, 'utf8');
     writeFileSync(NATURES, natures, 'utf8');
+    writeFileSync(INTERFACES, interfaces, 'utf8');
     console.log(`✓ Contrats TypeScript CHUB écrits : ${TARGET} (${CHUB_CATALOGUE.length} demandes).`);
   }
 }
