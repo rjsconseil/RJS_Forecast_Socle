@@ -978,6 +978,7 @@
     "libelle.famille.conseil.comptes.piste-1": "Est-ce que le partage nous semble juste ?",
     "libelle.famille.conseil.comptes.piste-2": "Quelqu’un a payé quelque chose pour les autres sans le noter ?",
     "libelle.famille.conseil.comptes.question": "Est-ce que chacun a mis sa part ?",
+    "libelle.famille.conseil.comptes.secret": "Les parents regardent les comptes, toi ton argent de poche.",
     "libelle.famille.conseil.decisions": "Nos décisions",
     "libelle.famille.conseil.decisions.aucun": "Aucune question ouverte. On peut en poser une.",
     "libelle.famille.conseil.decisions.phrase": "{nombre} {accord:nombre|question attend|questions attendent} notre réponse.",

@@ -110,9 +110,9 @@ $teintes: 'azur', 'corail', 'menthe', 'soleil', 'rose', 'sapin', 'violet', 'ceri
   }
   .fam-priorite-signe { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; background: color-mix(in srgb, var(--ton) 14%, var(--bpm-surface)); color: var(--ton); font-size: 15px; }
   .astra-mod:has(> .fam-priorite) { --mod-accent: var(--status-info); }
-  .astra-mod:has(> [data-ton='danger']) { --mod-accent: var(--status-danger); }
   .astra-mod:has(> [data-ton='attente']) { --mod-accent: var(--status-warning); }
   .astra-mod:has(> [data-ton='succes']) { --mod-accent: var(--status-success); }
+  .astra-mod:has(> [data-ton='danger']) { --mod-accent: var(--status-danger); }
 
   // ---------- sections ----------
   .fam-section { display: block; }

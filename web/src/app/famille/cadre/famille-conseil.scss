@@ -63,7 +63,9 @@
   }
   .fam-scene-outils { display: flex; flex-wrap: wrap; justify-content: flex-end; align-self: start; gap: 8px; }
   .fam-scene-corps {
-    > * { display: grid; gap: 22px; min-width: 0; }
+    > *, famille-conseil-vote { display: grid; gap: 22px; min-width: 0; }
+    famille-conseil-vote { gap: 16px; }
+    famille-lecture:empty { display: none; }
     .fam-equipe { grid-template-columns: repeat(auto-fit, minmax(min(100%, 165px), 1fr)); }
     .fam-dodos { grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); }
   }
