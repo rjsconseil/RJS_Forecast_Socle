@@ -14,7 +14,7 @@ export interface Membre extends AvecVisage {
   id: string; revision: number; nom: string; role: string; statut: string; contribue: boolean; vueBudget: string; poidsVote: number; moi: boolean;
   revenuMensuelCents: Centimes | null; contributionFixeCents: Centimes | null; argentDePocheCents: Centimes | null; codeInvitation: string | null;
 }
-export interface LectureFoyer { foyer: Foyer | null; moi: Membre | null; droits: Droits | null; membres: (Nomme & AvecVisage & { role: string })[]; listes: Record<string, ValeurDeListe[]> }
+export interface LectureFoyer { foyer: Foyer | null; moi: Membre | null; droits: Droits | null; membres: (Nomme & AvecVisage & { role: string })[]; listes: Record<string, ValeurDeListe[]>; cleProposee?: string }
 
 /** Un cycle. Hors budget complet, seuls ses dates et son solde prévu sont rendus. */
 export interface Cycle {

@@ -1,6 +1,6 @@
 import { ApparenceService, adresseDAccueil } from './core/apparence';
 import { ChubInterfaceService } from './core/chub-interface';
-import { chubInterfaceGuard, chubMiddlewareGuard, forecastMatcher } from './chub/chub-route.guard';
+import { chubInterfaceGuard, chubMiddlewareGuard, espacesAutonomesGuard, forecastMatcher } from './chub/chub-route.guard';
 import { navigationSettingsGuard } from './navigation/navigation-settings.guard';
 import { inject } from '@angular/core';
 import { ResolveFn, Router, Routes } from '@angular/router';
@@ -47,7 +47,7 @@ const mainRoutes: Routes = [
   { path: 'projects/:id', title: 'Détail projet — Noyau', loadComponent: () => import('./projects/project-detail').then((m) => m.ProjectDetailPage) },
   { path: 'projects/:id/edit', title: 'Modifier le projet — Noyau', loadComponent: () => import('./projects/project-form').then((m) => m.ProjectForm) },
   // ---------- Applications autonomes qui reposent sur le noyau, chacune dans son espace ----------
-  ...routesAutonomes(ESPACES_AUTONOMES),
+  ...routesAutonomes(ESPACES_AUTONOMES).map((route) => ({ ...route, canActivate: [espacesAutonomesGuard] })),
   { path: 'tasks', title: 'Tâches — Noyau', loadComponent: () => import('./tasks/tasks-board').then((m) => m.TasksBoard) },
   { path: 'tasks/new', title: 'Nouvelle tâche — Noyau', loadComponent: () => import('./tasks/task-form').then((m) => m.TaskForm) },
   { path: 'tasks/:id/edit', title: 'Modifier la tâche — Noyau', loadComponent: () => import('./tasks/task-form').then((m) => m.TaskForm) },

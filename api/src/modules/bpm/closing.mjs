@@ -35,6 +35,10 @@ import { closingChecks, ETAT_POINT } from './closing-checks.mjs';
 import { frDate, cents, plural } from './format.mjs';
 
 export const LOCK_PARAMETER = 'bpm.verrouCycleSuivant';
+/** BPM tient-il des clôtures ? Réglé pour lui sur la page du module Cycle. */
+export const cloturesActives = (socle, state) => socle.profilApplication(state).cycle['cycle.gestionCycleActive'] !== false;
+/** Le cycle suivant attend-il la clôture du précédent ? Jamais si BPM ne tient pas de clôtures. */
+export const verrouActif = (socle, state) => cloturesActives(socle, state) && socle.parameters.value(state, LOCK_PARAMETER) !== false;
 const RESULT = 'bpm.resultatPeriode';
 /** Jour local d'un horodatage. */
 const dayOf = (iso) => (iso ? new Date(iso).toLocaleDateString('sv-SE') : null);
@@ -264,7 +268,7 @@ export function createClosing(socle, h, reads) {
     const comp = h.compositionOf(state, userId);
     const cycle = comp ? h.cycleOf(state, comp.id) : null;
     const cs = cycle ? h.cycleState(state, cycle) : null;
-    const lockEnabled = socle.parameters.value(state, LOCK_PARAMETER) !== false;
+    const lockEnabled = verrouActif(socle, state);
     const row = cs ? socle.lecture(state, 'cloture').get(cycle.id) : null;
     if (!row) return { comp, cycle, cs, lockEnabled, phase: 'to_configure', period: null };
     const { phase } = row;
@@ -372,7 +376,7 @@ export function createClosing(socle, h, reads) {
       targets: s.targets,
       netCents: s.netCents,
       closing,
-      canClose: phase === 'to_close' && s.percent === 100 && !!closing?.possible && !blocking.length,
+      canClose: cloturesActives(socle, state) && phase === 'to_close' && s.percent === 100 && !!closing?.possible && !blocking.length,
       remaining: [...criteria.map((c) => c.remaining), ...blocking.map((c) => `${c.label.toLowerCase()} à rétablir`)].filter(Boolean),
       impacts: impactsOf(s, closing),
       actions,

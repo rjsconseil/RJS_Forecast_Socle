@@ -6,7 +6,7 @@ import { fail } from '../../moteur/m_erreurs.mjs';
 import { compositionOf, cycleOf } from './composition.mjs';
 import { RESULT_METRIC } from './metrics.mjs';
 import { cents, euros, stockApres } from './format.mjs';
-import { awaitingClosure, LOCK_PARAMETER, lockMessage } from './closing.mjs';
+import { awaitingClosure, lockMessage, verrouActif } from './closing.mjs';
 import { clePeriode } from './lectures.mjs';
 import { closuresOf, cycleBounds, cycleIdOf, cyclePeriodsOf, dayBefore, periodAfterKey, periodByKey, periodsPage, today } from '../budget/api.mjs';
 import { PREDICATS_ETATS } from '../../../../shared/produit/etats.mjs';
@@ -104,7 +104,7 @@ export function metricContext(state, userId, socle, { periodKey } = {}) {
  * le budget du projet de vie et ses projets ne reçoivent aucune entrée datée du cycle d'aujourd'hui ou après.
  */
 export function nextCycleLock(state, socle, userId, budgetId) {
-  if (socle.parameters.value(state, LOCK_PARAMETER) === false) return null;
+  if (!verrouActif(socle, state)) return null;
   const comp = compositionOf(state, userId);
   const cycle = comp ? cycleOf(state, comp.id) : null;
   const b = socle.om.get(state, 'budget', budgetId);

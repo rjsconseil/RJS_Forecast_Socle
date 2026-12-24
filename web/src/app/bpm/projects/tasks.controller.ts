@@ -259,7 +259,7 @@ export abstract class BpmTasksController implements OnInit {
     this.capturing.set(true);
     const projectId = this.standardProjects().some((p) => p.projectId === this.filter()) ? this.filter() : null;
     try {
-      await this.bpm.createTask({ requestKey: newRequestKey(), title, projectId, status: 'todo' });
+      await this.bpm.createTask({ requestKey: newRequestKey(), title, projectId });
       input.value = '';
       await this.load();
       this.notice.set({ text: projectId ? this.createdInProjectNotice(title, this.captureProjectTitle()) : texteDuSite('libelle.calendrier.taches.titre-notee-sans-projet-rattachez-la', { titre: title }), error: false });

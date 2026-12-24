@@ -7,6 +7,7 @@ import { ETATS, LISTES_ETATS, estDansGroupe, libellesDe } from '../../../../shar
 import { listePartage } from '../../../../shared/produit/etats-partage.mjs';
 import { estActif, estParent, estPilote, estPresent } from './droits.mjs';
 import { axeDe, compter, createRegroupements, estFait, gardeLaVue, personneDe, vueDe } from './regroupements.mjs';
+import { clePourUnNouveauFoyer } from './parametres.mjs';
 
 /** Listes du budget partagé, sous le nom que le contrat de l'application leur donne. */
 const LISTES_DU_PARTAGE = Object.freeze({
@@ -51,7 +52,7 @@ export function createVues(socle, droits, acces) {
   function foyer(ctx) {
     const etat = socle.stateOf(ctx);
     const membre = droits.acteurOuNul(etat, ctx);
-    if (!membre) return { foyer: null, moi: null, droits: null, membres: [], listes: LISTES };
+    if (!membre) return { foyer: null, moi: null, droits: null, membres: [], listes: LISTES, cleProposee: clePourUnNouveauFoyer(socle, etat) };
     const f = droits.foyerDe(etat, ctx);
     return {
       foyer: { id: f.id, revision: f.revision, nom: f.nom, devise: f.devise, ancrage: f.ancrage, demarrage: f.demarrage, cle: f.cle, argentDePoche: f.argentDePoche },

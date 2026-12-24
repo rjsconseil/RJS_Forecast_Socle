@@ -7,7 +7,8 @@ import { objectsWith, tous } from '../../moteur/m_stockage/m_index_memoire.mjs';
 import { CALENDAR_PATRIMOINE } from './calendar-default.mjs';
 import { ouvrirEpargnePartagee, partageSchema } from './partage.mjs';
 import { gestesDuPatrimoine, patrimoineDe } from './gestes.mjs';
-import { createObjectives, objectiveCents } from './objectives.mjs';
+import { CADENCES, CADENCE_LABEL } from '../cycle/api.mjs';
+import { CADENCE_APPORT_PARAMETER, createObjectives, objectiveCents } from './objectives.mjs';
 import { fail } from '../../moteur/m_erreurs.mjs';
 import { garderFige } from '../../moteur/m_reglages/m_champs_figes.mjs';
 import { check } from '../../moteur/m_objets/m_inspecteur.mjs';
@@ -36,6 +37,15 @@ export default {
   facades: ['ouvrirPartage'],
   // P4 · Lecture déclarée.
   reads: ['user'],
+  parameters: [
+    {
+      // L'horizon et l'inflation proposés sont déjà des réglages du site (Réglages › Bornes de saisie).
+      key: CADENCE_APPORT_PARAMETER, group: 'Patrimoine Management', type: 'text', scope: 'global', default: 'monthly',
+      choices: [...CADENCES], choiceLabels: Object.fromEntries(CADENCES.map((c) => [c, CADENCE_LABEL[c]])),
+      label: 'Rythme des versements proposé',
+      description: 'Le rythme déjà choisi quand on simule des versements vers son patrimoine. Un rythme choisi par une personne reste le sien.',
+    },
+  ],
   M_EXT_sql: [
     {
       bus: 'M_EXT_0_evenements',

@@ -13,7 +13,7 @@ Fichier généré par `npm run contrat -- --maj` : ne pas le modifier à la main
 
 | Demande | Effet | Champs envoyés | Champs reçus |
 |---|---|---|---|
-| `CHUB.INTERFACE.RESOUDRE` | lecture | — | `active` texte<br>`activeId` nombre<br>`default` texte<br>`defaultId` nombre<br>`exposerVuesMiddleware` oui-non<br>`interfaces` liste<br>`interfaces[]` objet<br>`origin` texte<br>`verrouillerInterfacesInactives` oui-non |
+| `CHUB.INTERFACE.RESOUDRE` | lecture | — | `active` texte<br>`activeId` nombre<br>`default` texte<br>`defaultId` nombre<br>`exposerEspacesAutonomes` oui-non<br>`exposerVuesMiddleware` oui-non<br>`interfaces` liste<br>`interfaces[]` objet<br>`origin` texte<br>`verrouillerInterfacesInactives` oui-non |
 | `CHUB.INTERFACE.CONFIGURER` | mutation | `expectedRevision` nombre<br>`note` texte<br>`value` nombre | `parameter` objet<br>`written` oui-non |
 | `CHUB.INTERFACE.REINITIALISER` | mutation | `expectedRevision` nombre<br>`note` texte | `parameter` objet<br>`written` oui-non |
 | `CHUB.CATALOGUE.LIRE` | lecture | — | `demandes` liste<br>`demandes[]` objet<br>`parDomaine` objet<br>`parExposition` objet<br>`parTransport` objet<br>`protocole` texte<br>`total` nombre |
@@ -344,7 +344,7 @@ Fichier généré par `npm run contrat -- --maj` : ne pas le modifier à la main
 
 | Demande | Effet | Champs envoyés | Champs reçus |
 |---|---|---|---|
-| `CHUB.FAMILLE.FOYER.LIRE` | lecture | — | `droits` objet<br>`foyer` objet<br>`listes` objet<br>`membres` liste<br>`membres[]` objet<br>`moi` objet |
+| `CHUB.FAMILLE.FOYER.LIRE` | lecture | — | `cleProposee` texte<br>`droits` objet<br>`foyer` objet<br>`listes` objet<br>`membres` liste<br>`membres[]` objet<br>`moi` objet |
 | `CHUB.FAMILLE.FOYER.CREER` | mutation | `ancrage` nombre<br>`argentDePoche` oui-non<br>`cle` texte<br>`demarrage` date<br>`devise` texte<br>`nom` texte<br>`pilote` objet<br>`pilote.nom` texte<br>`pilote.revenuMensuel` nombre<br>`requestKey` texte | `foyerId` texte<br>`membreId` texte<br>`replayed` oui-non |
 | `CHUB.FAMILLE.FOYER.CONFIGURER` | mutation | `argentDePoche` oui-non<br>`expectedRevision` nombre<br>`nom` texte<br>`requestKey` *facultatif* | `foyerId` texte<br>`revision` nombre<br>`written` oui-non |
 | `CHUB.FAMILLE.MEMBRES.LIRE` | lecture | `cycle` texte | `comptes` liste<br>`comptes[]` objet<br>`cycle` objet<br>`cycles` liste<br>`cycles[]` objet<br>`equilibre` liste<br>`equilibre[]` objet<br>`membres` liste<br>`membres[]` objet<br>`parts` liste<br>`parts[]` objet |

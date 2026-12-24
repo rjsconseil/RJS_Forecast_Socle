@@ -55,7 +55,16 @@ Dans les `parameters` du service :
 Les choix (`choices`, `choiceLabels`), les bornes (`min`, `max`) et la description servent d'éditeur sur la page du module.
 Une application qui veut une autre valeur la donne dans `profilServices`. Puis `npm run base:mettre-a-jour`.
 
+Exemple : `cycle.gestionCycleActive`. À « Non » pour Budget Famille, ses cycles terminés n'attendent plus de clôture et le
+socle refuse d'en clore un ; BPM garde les siennes. Le jour où commence un cycle reste une donnée de chaque foyer.
+
+Une application lit son profil avec `socle.profilApplication(etat).cycle` ; un service lit celui de son appelant avec
+`socle.configService(etat)`.
+
 ## Les pages d'administration
+
+Tout module a au moins un réglage, et un réglage a toujours un effet.
+
 
 - `/admin/<Module>` : la page de chaque module, par son identifiant, son nom ou un alias. Ses réglages, puis ceux de chaque
   application qui s'en sert, avec leur historique et le retour à la valeur livrée. Demandes `CHUB.ADMIN.MODULE.LIRE`,

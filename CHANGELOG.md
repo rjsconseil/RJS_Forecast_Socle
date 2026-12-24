@@ -3,6 +3,14 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est
 [la Bible du socle](docs/socle/README.md).
 
+## Socle — Chaque module a ses réglages — 24 décembre 2026
+
+- Les 13 modules ont maintenant au moins un réglage, et chacun a un effet réel.
+- Cycle : une application peut se passer de la clôture. Budget Famille et BPM le règlent chacun pour soi.
+- Budget Famille : répartition proposée à un nouveau foyer, à parts égales ou selon les revenus.
+- Noyau : statut d'une tâche notée sans en choisir un. Patrimoine : rythme de versement proposé. Object Management : longueur du journal affiché. Applications autonomes : les ouvrir ou les fermer.
+- Avec les valeurs livrées, rien ne change ([relevés](docs/releves/socle-reglages-de-chaque-module-2026-12-24.md)). Mise à jour de la base nécessaire (`npm run base:mettre-a-jour`).
+
 ## Socle — Une page de réglage par module, et des réglages propres à chaque application — 24 décembre 2026
 
 - Dans Administration, chaque module s'ouvre sur sa page : ses réglages avec un éditeur adapté (choix, oui ou non, nombre), leur historique, le retour à la valeur livrée.

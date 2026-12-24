@@ -27,6 +27,8 @@ export class FamilleFoyer {
   readonly moi = computed(() => this.relais.brut()?.moi ?? null);
   readonly droits = computed(() => this.relais.brut()?.droits ?? AUCUN_DROIT);
   readonly membres = computed(() => this.relais.brut()?.membres ?? []);
+  /** La répartition déjà choisie quand on crée un foyer (administration). */
+  readonly cleProposee = computed(() => this.relais.brut()?.cleProposee ?? 'parts_egales');
   private readonly listes = computed(() => this.relais.brut()?.listes ?? {});
 
   /** Le cadre annonce qu'il s'affiche ; la fonction rendue annonce qu'il se ferme. */

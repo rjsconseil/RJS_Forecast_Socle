@@ -3,6 +3,7 @@ import { SEMANTIC_PAGES } from '../../../../shared/moteur/m_cibles.mjs';
 import { ChubClient } from '../chub/chub-client.service';
 import { adresseDAccueil } from './apparence';
 import { APPLICATIONS, applicationOf, defaultApplicationHome } from '../platform/applications';
+import { BANDE_APPLICATIONS_AUTONOMES } from '../platform/applications-autonomes';
 import { FICHES_SEMANTIQUES, type ResolvedTarget, type SemanticPage, type SemanticTarget } from '../platform/target';
 
 export interface ChubInterfaceInfo {
@@ -25,6 +26,7 @@ export interface ChubInterfaceState {
   origin: string;
   verrouillerInterfacesInactives?: boolean;
   exposerVuesMiddleware?: boolean;
+  exposerEspacesAutonomes?: boolean;
   interfaces: ChubInterfaceInfo[];
 }
 
@@ -73,6 +75,8 @@ export class ChubInterfaceService {
   readonly origin = signal<string | null>(null);
   readonly verrouillerInterfacesInactives = signal(false);
   readonly exposerVuesMiddleware = signal(true);
+  /** Les applications autonomes sont-elles ouvertes sur le site ? (`applications.activerEspacesAutonomes`) */
+  readonly exposerEspacesAutonomes = signal(true);
   readonly interfaces = signal<readonly ChubInterfaceInfo[]>([]);
   readonly loaded = signal(false);
 
@@ -88,8 +92,17 @@ export class ChubInterfaceService {
     if (typeof data?.exposerVuesMiddleware === 'boolean') {
       this.exposerVuesMiddleware.set(data.exposerVuesMiddleware);
     }
+    if (typeof data?.exposerEspacesAutonomes === 'boolean') {
+      this.exposerEspacesAutonomes.set(data.exposerEspacesAutonomes);
+    }
     this.interfaces.set(Array.isArray(data?.interfaces) ? data.interfaces : []);
     this.loaded.set(Boolean(data?.active || data?.default));
+  }
+
+  /** Les bandes de l'accueil que l'administration a fermées : vues de test des middlewares, applications autonomes. */
+  bandeOuverte(bande: string | null | undefined): boolean {
+    if (bande === 'assembled') return this.exposerVuesMiddleware();
+    return bande !== BANDE_APPLICATIONS_AUTONOMES.id || this.exposerEspacesAutonomes();
   }
 
   async load(): Promise<ChubInterfaceState | null> {

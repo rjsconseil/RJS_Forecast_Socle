@@ -15,6 +15,9 @@ import { patrimoineDe } from './gestes.mjs';
 import { GOAL_TYPES, project } from './projection.mjs';
 import { calcul } from '../../produit/calculs/index.mjs';
 import { seuilEnVigueur } from '../../moteur/m_reglages/m_seuils.mjs';
+/** Le rythme des versements tant que la personne n'en a pas choisi un. */
+export const CADENCE_APPORT_PARAMETER = 'patrimoine.cadenceApportParDefaut';
+
 // Horizon et inflation par défaut : réglés dans Réglages › Paramètres du site › Bornes de saisie (lus à chaque usage).
 export const DEFAULT_PROJECTION = {
   get horizonYears() { return seuilEnVigueur('defautHorizon'); },
@@ -22,7 +25,6 @@ export const DEFAULT_PROJECTION = {
   get inflationPct() { return seuilEnVigueur('defautInflation'); },
   inflationSource: 'Hypothèse par défaut modifiable',
   contributionCents: null,
-  contributionCadence: 'monthly',
 };
 
 function projectionFields(current, input = {}) {
@@ -97,17 +99,20 @@ export const objectiveCents = (value) => money('objective', value, { nullable: t
 
 const PROJECTION_KEYS = ['horizonYears', 'annualReturnPct', 'inflationPct', 'inflationSource', 'contributionCents', 'contributionCadence'];
 
-function readProjectionFromRecord(p) {
-  const out = { ...DEFAULT_PROJECTION };
+function readProjectionFromRecord(p, contributionCadence) {
+  const out = { ...DEFAULT_PROJECTION, contributionCadence };
   if (!p) return out;
   for (const k of PROJECTION_KEYS) {
     if (p[k] !== undefined) out[k] = p[k];
   }
+  out.contributionCadence ??= contributionCadence;
   return out;
 }
 
 export function createObjectives(socle, gestes) {
   const { om } = socle;
+  /** Les hypothèses d'un patrimoine, avec ce que l'administration propose là où la personne n'a rien choisi. */
+  const hypothesesDe = (state, p) => readProjectionFromRecord(p, socle.parameters.value(state, CADENCE_APPORT_PARAMETER));
   const goalsOf = (state, userId) =>
     om
       .list(state, 'lifeGoal', (g) => g.userId === userId && !g.removed && !g.shared)
@@ -132,7 +137,7 @@ export function createObjectives(socle, gestes) {
     project,
     goalProvisions,
     goalsOf,
-    projectionSettingsOf: (state, id) => readProjectionFromRecord(om.get(state, 'patrimoine', id)),
+    projectionSettingsOf: (state, id) => hypothesesDe(state, om.get(state, 'patrimoine', id)),
     patchProjectionSettings(tx, id, input) {
       const p = om.owned(tx.draft, 'patrimoine', id, tx.userId);
       // Une seule révision du patrimoine, même si le même formulaire change sa cible et ses hypothèses.
@@ -148,7 +153,7 @@ export function createObjectives(socle, gestes) {
         patch.objectiveCents = objectiveCents(target.objective);
       }
       if (PROJECTION_KEYS.some((k) => k in input) || 'contribution' in input) {
-        const next = projectionFields(readProjectionFromRecord(p), input);
+        const next = projectionFields(hypothesesDe(tx.draft, p), input);
         for (const k of PROJECTION_KEYS) patch[k] = next[k];
       }
       if (Object.keys(patch).length) om.update(tx, p, patch);

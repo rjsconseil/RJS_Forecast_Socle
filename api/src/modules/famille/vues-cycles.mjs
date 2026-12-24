@@ -4,6 +4,7 @@ import { fail } from '../../moteur/m_erreurs.mjs';
 import { calcul } from '../../moteur/m_reglages/m_calculs.mjs';
 import { estDansGroupe } from '../../../../shared/produit/etats.mjs';
 import { exigerDetail } from './vues-suivi.mjs';
+import { cloturesActives } from './parametres.mjs';
 
 const MIEUX = 'mieux';
 const MOINS_BIEN = 'moins_bien';
@@ -78,8 +79,8 @@ export function createVuesCycles(socle, { acces, vues, photos: photosTenues, clo
       .map((e) => ({ ...nommer(e.objectifId, null), viseeCents: e.viseeCents, placeCents: e.placeCents, manqueCents: e.manqueCents, tenu: e.tenu })).sort(parDate('echeance'));
   }
 
-  /** Les cycles terminés qui attendent leur clôture, le plus ancien d'abord. */
-  const cyclesAFermer = (etat) => acces.cycles(etat).filter((c) => c.phase === 'passe' && !c.clos).sort(parDate('debut'));
+  /** Les cycles terminés qui attendent leur clôture, le plus ancien d'abord ; aucun si l'application n'en tient pas. */
+  const cyclesAFermer = (etat) => (cloturesActives(socle, etat) ? acces.cycles(etat).filter((c) => c.phase === 'passe' && !c.clos).sort(parDate('debut')) : []);
   /** Le prochain cycle à clore, avec les points qu'il lui reste à régler. */
   function aClore(etat) {
     const [c] = cyclesAFermer(etat);

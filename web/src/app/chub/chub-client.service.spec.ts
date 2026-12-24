@@ -3,7 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, UrlTree } from '@angular/router';
 import { ChubClient } from './chub-client.service';
-import { chubInterfaceGuard, chubMiddlewareGuard } from './chub-route.guard';
+import { chubInterfaceGuard, chubMiddlewareGuard, espacesAutonomesGuard } from './chub-route.guard';
 import { ChubInterfaceService } from '../core/chub-interface';
 import { DataChanges, dataChangesInterceptor, SILENT_WRITE } from '../core/data-changes';
 
@@ -197,5 +197,13 @@ describe('ChubClient et gardes de routage CHUB', () => {
     const redirected = TestBed.runInInjectionContext(() => chubMiddlewareGuard({} as any, {} as any));
     expect(redirected instanceof UrlTree).toBe(true);
     expect(String(redirected)).toBe('/forecast');
+  });
+
+  it('applications autonomes fermées en administration : leur bande et leurs adresses disparaissent', () => {
+    const garde = () => String(TestBed.runInInjectionContext(() => espacesAutonomesGuard({} as any, {} as any)));
+    const bandes = () => ['autonomes', 'assembled', 'core'].map((b) => chub.bandeOuverte(b));
+    expect([garde(), bandes()]).toEqual(['true', [true, true, true]]);
+    chub.apply({ active: 'bpm-astra', default: 'bpm-astra', origin: 'base', exposerEspacesAutonomes: false, interfaces: [] });
+    expect([garde(), bandes()]).toEqual(['/modules', [false, true, true]]);
   });
 });

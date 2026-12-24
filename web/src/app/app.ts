@@ -78,10 +78,9 @@ export class App implements OnInit {
   protected error = signal<string | null>(null);
   private readonly chub = inject(ChubInterfaceService);
   protected readonly zones = computed(() => orderedZones());
-  /** Zones hors bande phare : les interfaces Forecast s'ouvrent via `/forecast`, et les vues middleware se masquent si CHUB les débranche. */
+  /** Zones hors bande phare : les interfaces Forecast s'ouvrent via `/forecast`, et celles que l'administration a fermées ne se montrent pas. */
   protected readonly nonFlagshipZones = computed(() => {
-    const exposer = this.chub.exposerVuesMiddleware();
-    return this.zones().filter((z) => z.band !== 'flagship' && (exposer || z.band !== 'assembled'));
+    return this.zones().filter((z) => z.band !== 'flagship' && this.chub.bandeOuverte(z.band));
   });
   protected readonly forecastMark = 'RF';
   protected readonly todayIso = new Date().toISOString().slice(0, 10);

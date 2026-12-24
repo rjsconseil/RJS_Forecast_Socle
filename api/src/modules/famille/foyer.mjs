@@ -5,6 +5,7 @@ import { fail } from '../../moteur/m_erreurs.mjs';
 import { integer, oneOf, text } from '../../moteur/m_validation.mjs';
 import { ETATS, LISTES_ETATS, estDansGroupe } from '../../../../shared/produit/etats.mjs';
 import { estActif, estPilote } from './droits.mjs';
+import { clePourUnNouveauFoyer } from './parametres.mjs';
 
 const S = ETATS.partageStatutParticipant;
 const R = ETATS.familleRole;
@@ -38,7 +39,7 @@ export function createFoyer(socle, droits, partage, epargne) {
   }
 
   const creer = (ctx, input) => om.command('familleCreerFoyer', ctx, input, (tx) => {
-    const foyer = partage.foyer.ouvrir(tx, ctx, input);
+    const foyer = partage.foyer.ouvrir(tx, ctx, { ...input, cle: input.cle ?? clePourUnNouveauFoyer(socle, tx.draft) });
     const pilote = accueillir(tx, ctx, { ...input.pilote, role: R.parent_pilote }, { statut: S.actif, compteId: ctx.acteurId });
     partage.foyer.ouvrirPostes(tx, ctx);
     epargne.ouvrir(tx, ctx, foyer.id);

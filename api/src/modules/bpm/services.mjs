@@ -5,6 +5,8 @@ export const bpmServices = {
   signature: 'sig:app:bpm',
   servicesAppeles: ['budget', 'patrimoine', 'financement', 'calendar', 'cycle'],
   profilServices: {
+    // Chaque application clôt ses cycles.
+    cycle: { 'cycle.gestionCycleActive': true },
     // Un projet de la vie se finance sur le cycle : un seul dépassement à la fois, facturé en fin de cycle.
     financement: {
       'financement.allowMultiplePendingOverruns': false,

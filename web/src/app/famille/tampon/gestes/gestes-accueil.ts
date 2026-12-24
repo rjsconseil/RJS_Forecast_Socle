@@ -22,7 +22,7 @@ export class GestesAccueil {
         champ('cle', 'choix', 'libelle.famille.champ.cle', { requis: true, aide: 'libelle.famille.aide.cle', choix: () => depuisListe(this.foyer.liste('familleCle'), ['personnel', 'pourcentages']) }),
         champ('argentDePoche', 'case', 'libelle.famille.champ.argent-de-poche-active', { aide: 'libelle.famille.aide.argent-de-poche' }),
       ],
-      valeurs: { ancrage: '1', demarrage: jourLocal(), cle: 'parts_egales' },
+      valeurs: { ancrage: '1', demarrage: jourLocal(), cle: this.foyer.cleProposee() },
       composer: ({ monNom, revenuMensuel, ...foyer }) => ({ ...foyer, devise: 'EUR', pilote: { nom: monNom, revenuMensuel } }),
     });
   }

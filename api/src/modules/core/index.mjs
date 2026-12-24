@@ -8,6 +8,9 @@ import { fail } from '../../moteur/m_erreurs.mjs';
 import { date, dateOrder, hours, oneOf, pick, text } from '../../moteur/m_validation.mjs';
 import { PRIORITIES, TASK_STATUSES, TASK_STATUS_LABEL, projectView } from './rules.mjs';
 
+/** Statut d'une tâche créée sans en préciser un. */
+const STATUT_INITIAL_PARAMETER = 'core.statutInitialTache';
+
 const PROJECT_FIELDS = ['title', 'description', 'priority', 'startDate', 'dueDate'];
 const TASK_FIELDS = ['title', 'description', 'status', 'plannedHours', 'spentHours', 'startDate', 'dueDate'];
 
@@ -26,14 +29,14 @@ function projectFields(input) {
   };
 }
 
-function taskFields(input) {
+function taskFields(input, statutInitial = 'todo') {
   const startDate = date('startDate', input.startDate);
   const dueDate = date('dueDate', input.dueDate);
   dateOrder(startDate, dueDate, 'la date prévue', "L'échéance");
   return {
     title: text('title', input.title, { required: true, max: 200 }),
     description: text('description', input.description),
-    status: oneOf('status', input.status, TASK_STATUSES, 'todo'),
+    status: oneOf('status', input.status, TASK_STATUSES, statutInitial),
     plannedHours: hours('plannedHours', input.plannedHours, { nullable: true }),
     spentHours: input.spentHours === undefined ? 0 : hours('spentHours', input.spentHours, { nullable: false }),
     startDate,
@@ -49,6 +52,15 @@ export default {
   label: 'Noyau transverse',
   level: 1,
   dependsOn: ['users'],
+  parameters: [
+    {
+      // « Terminée » n'est pas proposé : une tâche ne naît pas faite.
+      key: STATUT_INITIAL_PARAMETER, group: 'Noyau transverse', type: 'text', scope: 'global', default: 'todo',
+      choices: ['todo', 'doing', 'blocked'], choiceLabels: Object.fromEntries(['todo', 'doing', 'blocked'].map((s) => [s, TASK_STATUS_LABEL[s]])),
+      label: 'Statut d’une nouvelle tâche',
+      description: 'Statut donné à une tâche créée sans en choisir un : ajout rapide, ou tâche préparée avec un projet.',
+    },
+  ],
   kinds: {
     coreProject: { collection: 'coreProjects', prefix: 'prj', label: 'Projet noyau' },
     task: { collection: 'tasks', prefix: 'tsk', label: 'Tâche', references: { projectId: { kind: 'coreProject' } } },
@@ -89,7 +101,9 @@ export default {
       }
       return om.create(tx, 'coreProject', { ...projectFields(input), ...envelopeFields });
     };
-    const buildTask = (tx, input = {}) => om.create(tx, 'task', { ...taskFields(input), projectId: input.projectId ?? null });
+    /** Les champs d'une tâche qui se crée : sans statut choisi, elle prend celui réglé en administration. */
+    const nouvelleTache = (tx, input) => ({ ...taskFields(input, socle.parameters.value(tx.draft, STATUT_INITIAL_PARAMETER)), projectId: input.projectId ?? null });
+    const buildTask = (tx, input = {}) => om.create(tx, 'task', nouvelleTache(tx, input));
 
     /** Descente de la référence et du montant d'enveloppe sur la ligne projet (P2 : seul le noyau écrit coreProject). */
     const setProjectEnvelope = (tx, projectId, { envelopeId, envelopeAmountCents } = {}) => {
@@ -249,7 +263,7 @@ export default {
         const r = await om.M_EXT_L_muter('createTask', ctx, input, {
           kind: 'task',
           mode: 'create',
-          fields: () => ({ ...taskFields(input), projectId: input.projectId ?? null }),
+          fields: (tx) => nouvelleTache(tx, input),
           apres: (_tx, t) => ({ taskId: t.id }),
         });
         return { replayed: r.replayed, ...readTask(ctx, r.taskId) };
