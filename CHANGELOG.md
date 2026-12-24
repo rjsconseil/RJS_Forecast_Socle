@@ -3,6 +3,15 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est
 [la Bible du socle](docs/socle/README.md).
 
+## Budget Famille — Un conseil de famille, et des pages au niveau des deux autres applications — 24 décembre 2026
+
+- Nouveau : le « Conseil de famille ». Une réunion guidée en six moments (notre mois, nos comptes, nos décisions, nos projets, qui fait quoi, ce qu'on retient), chacun présenté par un membre, enfants compris. Les votes s'y décident côte à côte, et ce qui est retenu se relit au conseil suivant.
+- Accueil : le mois pas à pas, ce qu'on attend de toi, les règlements proches, les projets en « dodos ». Chaque membre a son visage et sa couleur.
+- Budget, Plafonds, Mouvements et Récapitulatif : l'argent se lit par poste, personne, projet, date ou nature, à côté du cycle d'avant. Une priorité dit quoi faire en premier.
+- Projets : tableau par statut, tâches, votes et finances d'un projet refaits. Épargne : objectifs avec leur rythme, simulation d'un ajout. Clôture en cinq étapes, bilans et album de photos à comparer.
+- Un enfant ou un membre sans accès au budget complet voit des pages faites pour lui, pas des pages vides.
+- Aucun chiffre existant ne change ([argent](docs/releves/famille-interface-argent-2026-12-24.md), [projets](docs/releves/famille-interface-projets-2026-12-24.md), [épargne](docs/releves/famille-interface-epargne-2026-12-24.md)). Mise à jour de la base nécessaire (`npm run base:mettre-a-jour`).
+
 ## Socle — La nuit vérifie toujours les calculs gardés — 24 décembre 2026
 
 - Quand la base vient d'être réinstallée, elle n'a plus aucun résultat gardé : le travail de la nuit n'avait alors rien à recalculer et notait quand même « ok » (vu dans la nuit du 24 décembre). Il prépare maintenant ces résultats sur la copie restaurée avant de les contrôler. S'il n'y en a toujours aucun alors que des profils existent, le bilan le signale comme une anomalie.

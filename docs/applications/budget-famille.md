@@ -103,12 +103,15 @@ Un relais par écran, dans `web/src/app/famille/tampon/`. Les composants ne reç
 
 `/famille` accueil · `membres` · `budget` · `plafonds` · `mouvements` · `recapitulatif` · `projets` (cartes par statut) ·
 `projets/:id` (Tâches, Finances, Avis et votes, Programme) · `taches` · `votes` · `cloture` · `bilans` · `patrimoine` ·
-`objectifs` · `calendrier` · `reglages`
+`objectifs` · `calendrier` · `conseil` · `reglages`
 
 Les pages suivent le modèle de BPM-Astra : bandeau, onglets, tuiles de chiffres, cartes, et à droite une colonne d'outils
 (priorité du moment, actions, filtres, créer, aller vers). Les composants restent ceux de l'application ou de `shared/` :
 Budget Famille n'importe rien de BPM-Astra. Les cartes de projet et de tâche se glissent d'un statut à l'autre ; chaque
 carte propose aussi le changement par un menu, au clavier et au doigt.
+
+Le **conseil de famille** est propre à cette application : six moments, chacun présenté par un membre présent. Il relit les
+demandes existantes (accueil, votes, projets, tâches) et garde ce qui est retenu dans une photo du foyer ; il n'a pas de table.
 
 ## 3. Lots de livraison
 
@@ -165,4 +168,4 @@ Les lots 2 à 5 forment une seconde PR : une application N3 suit la non-régress
 | Écrans et gestes | `web/src/app/famille/*.spec.ts` |
 | Mise à jour sans effet sur l'existant, durées | [relevés SQL](../releves/v1-2-budget-famille-2026-12-23.md) |
 | Même résultat qu'en 1.2.0 après le passage aux middlewares | [relevés 1.3](../releves/v1-3-budget-patrimoine-partages-2026-12-23.md), `api/test/budget-partage.test.mjs`, `api/test/migration-budget-partage.test.mjs` |
-| Mêmes chiffres après la refonte des pages | [relevés de l'interface](../releves/famille-interface-2026-12-23.md) |
+| Mêmes chiffres après la refonte des pages | [relevés de l'interface](../releves/famille-interface-2026-12-23.md), [argent](../releves/famille-interface-argent-2026-12-24.md), [projets](../releves/famille-interface-projets-2026-12-24.md), [épargne](../releves/famille-interface-epargne-2026-12-24.md) |
