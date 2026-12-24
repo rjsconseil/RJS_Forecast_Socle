@@ -11,7 +11,7 @@ import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router
 import { toSignal } from '@angular/core/rxjs-interop';
 import { filter, map } from 'rxjs';
 import { RecetteContext, toApiError, UserDirectory } from './core/api.service';
-import { AuthSession, LOGIN_PATH } from './core/auth-session';
+import { AuthSession, LOGIN_PATH, pageDemandee } from './core/auth-session';
 import { AccountChipComponent } from './shared/account-chip.component';
 import { StickyPageHeroDirective } from './shared/sticky-page-hero.directive';
 import { SectionPageMenu } from './plan/section-page-menu.component';
@@ -264,10 +264,9 @@ export class App implements OnInit {
     // Connexion exigée par le serveur et aucune session : toute page mène à la connexion.
     const auth = this.auth;
     effect(() => {
-      const url = this.url();
-      if (auth.required() && !auth.signedIn() && !url.startsWith(LOGIN_PATH)) {
-        // Avant la première navigation, l'adresse demandée est celle du navigateur.
-        const retour = url === '/' ? globalThis.location.pathname + globalThis.location.search : url;
+      this.url();
+      const retour = pageDemandee(this.router);
+      if (auth.required() && !auth.signedIn() && !retour.startsWith(LOGIN_PATH)) {
         untracked(() => void this.router.navigate([LOGIN_PATH], { queryParams: { retour } }));
       }
     });

@@ -210,11 +210,11 @@ Fichier généré par `npm run contrat -- --maj` : ne pas le modifier à la main
 | `CHUB.ADMIN.ERREURS.LIRE` | lecture | — | `(réponse)` liste |
 | `CHUB.ADMIN.NUITS.LIRE` | lecture | — | `derniereSauvegardeLe` horodatage<br>`etat` texte<br>`nuits` liste<br>`nuits[]` objet |
 | `CHUB.REGLAGES.MES_DROITS.LIRE` | lecture | — | `droits` objet<br>`familles` liste<br>`familles[]` objet<br>`niveaux` liste<br>`niveaux[]` texte |
-| `CHUB.REGLAGES.BOOTSTRAP.LIRE` | lecture | — | `apparence` objet<br>`calculs` objet<br>`champsObligatoires` objet<br>`chub` objet<br>`formats` objet<br>`listes` objet<br>`nomsDesChiffres` objet<br>`seuils` objet<br>`textes` objet |
+| `CHUB.REGLAGES.BOOTSTRAP.LIRE` | lecture | `interface` texte | `apparence` objet<br>`calculs` objet<br>`champsObligatoires` objet<br>`chub` objet<br>`formats` objet<br>`listes` objet<br>`nomsDesChiffres` objet<br>`seuils` objet<br>`textes` objet |
 | `CHUB.REGLAGES.SEUILS.LIRE` | lecture | — | `limites` liste<br>`limites[]` objet<br>`parameters` liste<br>`parameters[]` objet<br>`seuils` objet |
 | `CHUB.REGLAGES.CHAMPS_OBLIGATOIRES.LIRE` | lecture | — | `formulaires` liste<br>`formulaires[]` objet<br>`parametre` objet |
 | `CHUB.REGLAGES.VOCABULAIRE.LIRE` | lecture | — | `familles` liste<br>`familles[]` texte<br>`mots` liste<br>`mots[]` objet<br>`parameters` liste<br>`parameters[]` objet<br>`textesDeLInterface` objet<br>`verbes` liste<br>`verbes[]` objet |
-| `CHUB.REGLAGES.TEXTES.LIRE` | lecture | — | `interfaces` objet<br>`reglages` objet<br>`termes` objet<br>`textes` objet |
+| `CHUB.REGLAGES.TEXTES.LIRE` | lecture | `deja` texte<br>`interface` texte | `interfaces` objet<br>`nombre` nombre<br>`paquet` texte<br>`reglages` objet<br>`termes` objet<br>`textes` objet |
 | `CHUB.REGLAGES.RJSF_TEXTE.LIRE` | lecture | — | `chiffres` objet<br>`contenusDesInterfaces` objet<br>`debug` liste<br>`debug[]` objet<br>`reglages` liste<br>`reglages[]` objet<br>`situations` liste<br>`situations[]` objet<br>`termes` liste<br>`termes[]` objet<br>`textesDeLInterface` objet |
 | `CHUB.REGLAGES.LISTES.LIRE` | lecture | — | `listes` liste<br>`listes[]` objet |
 | `CHUB.REGLAGES.CALCULS.LIRE` | lecture | — | `calculs` liste<br>`calculs[]` objet |

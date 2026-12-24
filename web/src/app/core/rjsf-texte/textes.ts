@@ -12,8 +12,8 @@ import { NOMS_D_ORIGINE } from '../noms-des-chiffres';
 /**
  * RJSF Texte Management › textes de l'interface (Réglages › RJSF Texte Management) : les textes des écrans, déclarés une
  * fois par une clé dans api/src/socle/rjsf-texte/contenus/standard/textes-du-site.json (lu aussi par le serveur), et réglables par un administrateur.
- * Les textes en vigueur, le dictionnaire du socle et les réglages du moteur sont lus au démarrage (GET /api/reglages/textes) ;
- * sans réponse, ceux d'origine s'appliquent. Un texte est une phrase à trous composée par le moteur commun au serveur
+ * Les textes en vigueur, le dictionnaire du socle et les réglages du moteur sont lus au démarrage, puis à l'entrée d'une autre
+ * interface (GET /api/reglages/textes) ; sans réponse, ceux d'origine s'appliquent. Un texte est une phrase à trous composée par le moteur commun au serveur
  * (api/src/socle/rjsf-texte/moteur.mjs) : valeurs `{nom}`, termes standard du dictionnaire `{terme:TS_Poste|le}`, accords
  * `{accord:nombre|singulier|pluriel}`.
  */
@@ -105,9 +105,16 @@ export const dictionnaireDeLInterface = (): Termes => termesDe(interfaceActive);
 export const interfaceInterceptor: HttpInterceptorFn = (req, next) =>
   next(interfaceActive && estUrlChub(req.url) ? req.clone({ setHeaders: { 'x-interface': interfaceActive } }) : req);
 
-/** Remplace les forks en vigueur (lus au démarrage) ; une interface absente garde son fork d'origine. */
+/** Remplace les forks en vigueur ; une interface absente garde son fork d'origine. */
 export function appliquerForks(lus: ForksDuSite | null | undefined) {
   forks = { ...FORKS_D_ORIGINE, ...(lus ?? {}) };
+  cacheDesTermes.clear();
+  toucherVersionTextes();
+}
+
+/** Ajoute aux forks en vigueur les textes d'un paquet, sans perdre ceux déjà reçus. */
+function completerForks(lus: ForksDuSite | undefined) {
+  for (const [id, fork] of Object.entries(lus ?? {})) forks[id] = { textes: { ...forks[id]?.textes, ...fork.textes }, mots: fork.mots };
   cacheDesTermes.clear();
   toucherVersionTextes();
 }
@@ -150,12 +157,17 @@ export const reglagesEnVigueur = (): ReglagesDuMoteur => reglages;
 /** Remplace les textes en vigueur (toute clé non vide servie par le serveur s'applique même avant chargerOriginaux). */
 export function appliquerTextes(textes: Record<string, string> | null | undefined) {
   enVigueur = { ...TEXTES_D_ORIGINE };
+  completerTextes(textes);
+}
+
+/** Ajoute aux textes en vigueur ceux d'un paquet, sans perdre ceux déjà reçus. */
+function completerTextes(textes: Record<string, string> | null | undefined) {
   for (const [cle, texte] of Object.entries(textes ?? {})) if (typeof texte === 'string' && texte.trim()) enVigueur[cle] = texte;
   toucherVersionTextes();
 }
 
-// Les pages ordinaires disposent déjà du contenu complet en vigueur dans la réponse du serveur.
-// Le paquet des originaux n'est demandé qu'en secours ou pour examiner les sources dans Réglages.
+// Les pages ordinaires disposent déjà des textes en vigueur de leur interface dans la réponse du serveur.
+// Les originaux ne sont demandés qu'en secours ou pour examiner les sources dans Réglages.
 let originaux: Promise<void> | undefined;
 export function chargerOriginaux(): Promise<void> {
   return originaux ??= import('./textes-du-site.site.json').then(({ default: site }) => {
@@ -193,26 +205,64 @@ export class TextePipe implements PipeTransform {
   }
 }
 
+/** Ce que le serveur rend de ses textes : tout le contenu en vigueur, ou un paquet (les textes communs et ceux d'une interface). */
+export interface ContenuDuSite {
+  textes: Record<string, string>;
+  termes?: Termes;
+  reglages?: ReglagesDuMoteur;
+  interfaces?: ForksDuSite;
+  /** L'interface du paquet ; absente ou nulle : tout le contenu. */
+  paquet?: string | null;
+  /** Taille du catalogue du serveur : plus petite que celle du site, il lui manque des textes. */
+  nombre?: number;
+}
+
+/**
+ * Les textes en vigueur, lus par paquets : au démarrage, les textes communs et ceux de l'interface ouverte ; ceux d'une
+ * autre interface au moment d'y entrer (`plan/interface-du-contenu.ts`) ; tout le contenu dans Réglages, qui le règle.
+ */
 @Injectable({ providedIn: 'root' })
 export class TextesDuSiteService {
   private readonly chub = inject(ChubClient);
+  /** Les interfaces dont les textes en vigueur sont là. */
+  private readonly recues = new Set<string>();
+  /** Tout le contenu en vigueur est là. */
+  private complet = false;
 
-  async apply(r: { textes: Record<string, string>; termes?: Termes; reglages?: ReglagesDuMoteur; interfaces?: ForksDuSite }): Promise<void> {
-    if (Object.keys(r.textes ?? {}).length < catalogue.nombre || !r.interfaces) {
-      await chargerOriginaux();
-      appliquerTextes(r.textes);
+  async apply(r: ContenuDuSite): Promise<void> {
+    const connus = r.nombre ?? Object.keys(r.textes ?? {}).length;
+    if (connus < catalogue.nombre || !r.interfaces) await chargerOriginaux();
+    if (r.paquet) {
+      completerTextes(r.textes);
+      completerForks(r.interfaces);
+      this.recues.add(r.paquet);
     } else {
-      enVigueur = { ...TEXTES_D_ORIGINE, ...r.textes };
+      appliquerTextes(r.textes);
+      appliquerForks(r.interfaces);
+      this.complet = true;
     }
     appliquerDictionnaire(r.termes, r.reglages);
-    appliquerForks(r.interfaces);
   }
 
-  /** Lit les textes en vigueur via CHUB ; sans réponse, les textes d'origine restent en place. */
-  async load(): Promise<void> {
+  /** Relit tout le contenu en vigueur ; sans réponse, les textes en place restent, complétés par ceux d'origine. */
+  load(): Promise<void> {
+    return this.lire();
+  }
+
+  /** Avant d'ouvrir une interface (null : une page commune) : ses textes, moins ceux déjà reçus. Un échec se retente à l'ouverture suivante. */
+  async charger(id: string | null): Promise<void> {
+    if (this.complet || (id ? this.recues.has(id) : this.recues.size)) return;
+    await this.lire(id ? { interface: id, deja: [...this.recues].join(',') || undefined } : undefined);
+  }
+
+  /** Tout le contenu en vigueur, une seule fois : une page de Réglages montre les textes de toutes les interfaces. */
+  async chargerTout(): Promise<void> {
+    if (!this.complet) await this.lire();
+  }
+
+  private async lire(paquet?: { interface: string; deja?: string }): Promise<void> {
     try {
-      const r = await this.chub.lire<{ textes: Record<string, string>; termes?: Termes; reglages?: ReglagesDuMoteur; interfaces?: ForksDuSite }>('CHUB.REGLAGES.TEXTES.LIRE');
-      await this.apply(r);
+      await this.apply(await this.chub.lire<ContenuDuSite>('CHUB.REGLAGES.TEXTES.LIRE', paquet));
     } catch {
       await chargerOriginaux();
     }

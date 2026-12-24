@@ -3,6 +3,14 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est
 [la Bible du socle](docs/socle/README.md).
 
+## Socle — Chaque interface ne charge que ses propres textes — 24 décembre 2026
+
+- À l'ouverture, le site ne reçoit plus que les textes communs et ceux de l'interface ouverte. La première réponse du serveur est plus légère de 20 % pour BPM-Astra, de 30 % pour Mon projet de vie et de 41 % pour Budget Famille.
+- Quand tu passes à une autre interface, ses textes arrivent avant la page, une seule fois. Si cette lecture échoue, la page s'ouvre avec les textes d'origine.
+- Aucun texte affiché ne change : 121 pages comparées ([relevés](docs/releves/socle-textes-par-interface-2026-12-24.md)). Pas de mise à jour de la base.
+- Connexion exigée : si ta session expire pendant qu'une page s'ouvre, la connexion te ramène à cette page, plus à celle que tu quittais.
+- Pour qui code : un texte employé dans une nouvelle page demande `npm run textes:site` ([fonctionnement](docs/socle/rjsf-texte-management.md#ce-que-chaque-interface-charge)).
+
 ## Socle — Budget Famille : les montants cachés le sont dès le serveur — 24 décembre 2026
 
 - Un enfant ou un observateur sans le budget complet ne reçoit plus aucun montant du projet : enveloppe, lots, dépassements, reste après un vote. L'écran les cachait, mais ils étaient dans la réponse.

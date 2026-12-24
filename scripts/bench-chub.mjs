@@ -13,6 +13,7 @@ import { createHttpHandler } from '../api/src/moteur/m_services/m_http.mjs';
 import { createChubClient } from '../api/src/moteur/m_services/m_chub_client.mjs';
 import { SOCLE_MODULES } from '../api/src/modules/index.mjs';
 import { CHUB_CATALOGUE } from '../api/src/produit/chub-catalogue.mjs';
+import { CHUB_INTERFACES } from '../api/src/produit/chub-interfaces.mjs';
 
 const args = process.argv.slice(2);
 const asJson = args.includes('--json');
@@ -28,7 +29,7 @@ function percentile(sorted, p) {
 
 /** Le site demande cette enveloppe (web/src/app/chub/chub-client.service.ts) : le banc mesure ce qu'il reçoit. */
 const COMPACTE = { 'x-chub-enveloppe': 'compacte' };
-/** Réglages lus à l'ouverture du site : la plus grosse réponse. */
+/** Réglages lus à l'ouverture du site, avec les textes de l'interface ouverte : la plus grosse réponse. */
 const DEMARRAGE = 'CHUB.REGLAGES.BOOTSTRAP.LIRE';
 /** Nombre de mouvements du mois aux deux points de mesure d'une écriture. */
 const ECRITURES = { peu: 20, beaucoup: 300, mesures: 15 };
@@ -37,9 +38,10 @@ const ECRITURES = { peu: 20, beaucoup: 300, mesures: 15 };
  * (une machine GitHub partagée est 2 à 3 fois plus lente qu'un poste) : elles n'arrêtent qu'une dérive franche.
  */
 const SEUILS = {
-  // 24 décembre 2026 : 629 043 octets. Les textes de Budget Famille en prennent 116 000 (27 000 compressés) et partent avec
-  // ceux de toutes les interfaces ; les envoyer seulement à leur application ferait redescendre cette limite.
-  demarrageOctets: 650_000,
+  // 24 décembre 2026 : 505 123 octets pour BPM-Astra, 443 997 pour Mon projet de vie, 373 500 pour Budget Famille (632 673
+  // pour chacune avant). Une interface ne reçoit que les textes communs et les siens : si la limite est dépassée,
+  // chercher d'abord un texte envoyé à une interface qui ne l'affiche pas (api/src/produit/textes/paquets-des-interfaces.json).
+  demarrageOctets: 520_000,
   lectureP50Ms: 150,
   ecritureP50Ms: 300,
   /** Durée d'une écriture avec beaucoup de mouvements, rapportée à la même avec peu de mouvements (3,4 avant correction). */
@@ -207,10 +209,10 @@ async function mesurerEcritures(chub, userId) {
 /** Mesures au-delà des limites, en phrases. */
 function controler(results, ecritures) {
   const enEcriture = ecritures[`a${ECRITURES.beaucoup}`];
-  const demarrage = results.find((r) => r.demande === DEMARRAGE);
+  const demarrages = results.filter((r) => r.interface);
   return [
     ...results.filter((r) => r.p50Ms > SEUILS.lectureP50Ms).map((r) => `${r.demande} : ${r.p50Ms} ms, limite ${SEUILS.lectureP50Ms} ms`),
-    ...(demarrage.payloadBytes > SEUILS.demarrageOctets ? [`${DEMARRAGE} : ${demarrage.payloadBytes} octets avant compression, limite ${SEUILS.demarrageOctets}`] : []),
+    ...demarrages.filter((r) => r.payloadBytes > SEUILS.demarrageOctets).map((r) => `${r.demande} (${r.interface}) : ${r.payloadBytes} octets avant compression, limite ${SEUILS.demarrageOctets}`),
     ...(enEcriture > SEUILS.ecritureP50Ms ? [`écriture avec ${ECRITURES.beaucoup} mouvements : ${enEcriture} ms, limite ${SEUILS.ecritureP50Ms} ms`] : []),
     ...(ecritures.croissance > SEUILS.croissanceEcriture ? [`écriture ${ecritures.croissance} fois plus lente avec ${ECRITURES.beaucoup} mouvements qu'avec ${ECRITURES.peu}, limite ${SEUILS.croissanceEcriture}`] : []),
   ];
@@ -229,7 +231,7 @@ async function run() {
   try {
     const { userId, sampleLineId } = await seedDataset(chub);
     const targets = [
-      { demande: DEMARRAGE, route: '/api/reglages/bootstrap', entree: {} },
+      ...CHUB_INTERFACES.map(({ code }) => ({ demande: DEMARRAGE, interface: code, route: '/api/reglages/bootstrap', entree: { interface: code } })),
       { demande: 'CHUB.PILOTAGE.METEO.LIRE', route: '/api/bpm/meteo', entree: {} },
       { demande: 'CHUB.PILOTAGE.GESTION_VIE.LIRE', route: '/api/bpm/life-management', entree: { period: '2027-01' } },
       { demande: 'CHUB.PILOTAGE.TABLEAU_BORD.LIRE', route: '/api/bpm/dashboard', entree: { period: '2027-01' } },
@@ -262,6 +264,7 @@ async function run() {
 
       results.push({
         demande: target.demande,
+        ...(target.interface ? { interface: target.interface } : {}),
         lots: lots.length,
         coldMs,
         p50Ms: percentile(samples, 50),

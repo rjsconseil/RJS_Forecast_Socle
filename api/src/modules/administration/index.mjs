@@ -23,7 +23,7 @@ import { choixDuFormat, formatsOf, registerFormats, reinitialiserFormats, synchr
 import { champsObligatoiresEnVigueur, champsObligatoiresOf, registerChampsObligatoires } from '../../moteur/m_reglages/m_champs_obligatoires.mjs';
 import { registerSeuils, seuilsOf, synchroniserSeuils } from '../../moteur/m_reglages/m_seuils.mjs';
 import { registerVocabulaire, vocabulaireOf } from '../../moteur/m_reglages/m_vocabulaire.mjs';
-import { declarerNoms, registerRjsfTexte, registerTextes, reinitialiserRjsfTexte, rjsfTexteOf, synchroniserRjsfTexte, textesEnVigueur, textesOf, dictionnaireEnVigueur, reglagesEnVigueur, forksEnVigueur, contenusDesInterfaces } from '../../moteur/m_services/m_texte/m_index.mjs';
+import { declarerNoms, registerRjsfTexte, registerTextes, reinitialiserRjsfTexte, rjsfTexteOf, synchroniserRjsfTexte, textesOf, contenuDuSite, contenusDesInterfaces, interfaceCourante, paquetDeTextes } from '../../moteur/m_services/m_texte/m_index.mjs';
 import { listesSystemeOf, registerListesSysteme, reinitialiserListes, synchroniserListes } from '../../moteur/m_reglages/m_listes_systeme.mjs';
 import { droitsEffectifs, TOUTES_LES_FAMILLES, familleDuParametre, NIVEAUX_REGLAGES, validerDroits } from '../../moteur/m_reglages/m_droits.mjs';
 import { etatDesNuits } from '../../moteur/m_services/m_nuit.mjs';
@@ -432,8 +432,11 @@ export default {
 
       ...createIntrospection(socle),
 
-      /** Regroupe en une seule lecture les réglages de démarrage du site (formats, apparence, CHUB, seuils, champs obligatoires, listes, noms, calculs, textes). */
-      async bootstrap(ctx) {
+      /**
+       * Regroupe en une seule lecture les réglages de démarrage du site (formats, apparence, CHUB, seuils, champs obligatoires, listes, noms, calculs, textes).
+       * Des textes, il ne sert que ceux de l'interface ouverte : celle demandée, sinon celle de l'en-tête x-interface, sinon l'interface active.
+       */
+      async bootstrap(ctx, { interface: ouverte } = {}) {
         const state = socle.stateOf(ctx);
         const chub = await this.chubInterface(ctx);
         return {
@@ -445,7 +448,7 @@ export default {
           listes: listesSystemeOf(parameters, state),
           nomsDesChiffres: this.metricLabels(ctx),
           calculs: { calculs: formulesDuSite(parameters, state) },
-          textes: { textes: textesEnVigueur(parameters, state), termes: dictionnaireEnVigueur(), reglages: reglagesEnVigueur(), interfaces: forksEnVigueur(parameters, state) },
+          textes: contenuDuSite(parameters, state, paquetDeTextes(ouverte ?? interfaceCourante() ?? chub.active)),
         };
       },
 
@@ -453,10 +456,8 @@ export default {
       seuils: (ctx) => seuilsOf(parameters, socle.stateOf(ctx)),
       /** Les formulaires du site, leurs champs et ceux qui sont obligatoires (Réglages › Champs obligatoires). */
       champsObligatoires: (ctx) => champsObligatoiresOf(parameters, socle.stateOf(ctx), FORMULAIRES),
-      textes: (ctx) => {
-        const state = socle.stateOf(ctx);
-        return { textes: textesEnVigueur(parameters, state), termes: dictionnaireEnVigueur(), reglages: reglagesEnVigueur(), interfaces: forksEnVigueur(parameters, state) };
-      },
+      /** Les textes du site : tout le contenu en vigueur ou, pour une interface, ce qui manque à qui a déjà reçu les textes d'autres (`deja`). */
+      textes: (ctx, { interface: ouverte, deja } = {}) => contenuDuSite(parameters, socle.stateOf(ctx), paquetDeTextes(ouverte, deja)),
       rjsfTexte: (ctx) => ({ ...rjsfTexteOf(parameters, socle.stateOf(ctx)), textesDeLInterface: textesOf(parameters, socle.stateOf(ctx)), contenusDesInterfaces: contenusDesInterfaces(parameters, socle.stateOf(ctx)) }),
       vocabulaire: (ctx) => ({ ...vocabulaireOf(parameters, socle.stateOf(ctx)), textesDeLInterface: textesOf(parameters, socle.stateOf(ctx)) }),
       listesSysteme: (ctx) => listesSystemeOf(parameters, socle.stateOf(ctx)),
@@ -603,13 +604,13 @@ export default {
       ['GET', '/api/admin/reglages/carte', () => s.carteDesReglages()],
       ['GET', '/api/admin/formats', ({ ctx }) => s.formats(ctx)],
       // Bootstrap consolidé de démarrage du site (REV-07 : remplace 7 GET bloquants par 1 seul aller-retour).
-      ['GET', '/api/reglages/bootstrap', ({ ctx }) => s.bootstrap(ctx)],
+      ['GET', '/api/reglages/bootstrap', ({ ctx, query }) => s.bootstrap(ctx, { interface: query.get('interface') || undefined })],
       // Lecture du site (tout profil connecté) : les seuils servent à colorer les jauges de toutes les pages.
       ['GET', '/api/reglages/seuils', ({ ctx }) => s.seuils(ctx)],
       // Lecture du site : un formulaire annonce les champs que le CHUB exigera.
       ['GET', '/api/reglages/champs-obligatoires', ({ ctx }) => s.champsObligatoires(ctx)],
       ['GET', '/api/reglages/vocabulaire', ({ ctx }) => s.vocabulaire(ctx)],
-      ['GET', '/api/reglages/textes', ({ ctx }) => s.textes(ctx)],
+      ['GET', '/api/reglages/textes', ({ ctx, query }) => s.textes(ctx, { interface: query.get('interface') || undefined, deja: query.get('deja')?.split(',') })],
       ['GET', '/api/reglages/rjsf-texte', ({ ctx }) => s.rjsfTexte(ctx)],
       ['GET', '/api/reglages/listes', ({ ctx }) => s.listesSysteme(ctx)],
       ['GET', '/api/reglages/calculs', ({ ctx }) => s.calculsDuSite(ctx)],

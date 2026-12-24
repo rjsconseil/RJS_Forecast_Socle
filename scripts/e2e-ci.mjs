@@ -18,6 +18,7 @@ import { checkEcrans } from '../e2e/ecrans.visuel.mjs';
 import { checkGestes } from '../e2e/gestes.e2e.mjs';
 import { checkChubIntegral } from '../e2e/chub-integral.e2e.mjs';
 import { checkFamille } from '../e2e/famille.e2e.mjs';
+import { checkTextes } from '../e2e/textes-par-interface.e2e.mjs';
 import { ouvrirBaseEssai } from '../base-de-donnees/moteur/m_base_essai.mjs';
 
 const root = resolve(import.meta.dirname, '..');
@@ -99,6 +100,7 @@ try {
     await run('Réglages de la navigation', ['e2e/navigation-system.e2e.mjs'], browserEnv);
     // Avant les parcours, qui écrivent : les écrans se mesurent sur le jeu d'essai tel quel.
     await checkEcrans(site, chrome);
+    await checkTextes(site, chrome);
     await checkGestes(site, chrome);
     await checkMpv(site, chrome);
     await checkChubIntegral(site, chrome);

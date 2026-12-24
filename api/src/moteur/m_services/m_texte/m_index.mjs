@@ -16,6 +16,7 @@ import { appliquerDictionnaire, appliquerNoms, dictionnaireDeLInterface, diction
 import { situationsDeclarees } from './m_situations.mjs';
 
 export * from './m_catalogue.mjs';
+export { contenuDuSite, INTERFACES_A_PAQUET, paquetDeTextes } from './m_paquets.mjs';
 export { composer, ecrireTerme, trousDe, FORMATS_DE_VALEUR, plurielDe, cleDeMot, cleGenerique, cleEnVigueur, migrerTrous, CLE_GENERIQUE, PREFIXE_TERME_STANDARD, FORMES_DE_TERME, REGLAGES_DU_MOTEUR_ORIGINE } from '../../../../../shared/moteur/m_texte.mjs';
 export { SITUATIONS, situationsDeclarees, TONS } from './m_situations.mjs';
 export { CONTENU_STANDARD, INTERFACES_SPECIFIQUES, FORKS, estInterfaceSpecifique, dansLInterface, interfaceCourante, parametreDesTextes, parametreDesMots } from './m_contenus.mjs';

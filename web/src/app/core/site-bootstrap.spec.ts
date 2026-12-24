@@ -37,7 +37,9 @@ describe('SiteBootstrapService', () => {
     const textesSpy = vi.spyOn(TestBed.inject(TextesDuSiteService), 'apply').mockResolvedValue();
 
     const p = service.load();
-    flushChub(expectChub(http, 'CHUB.REGLAGES.BOOTSTRAP.LIRE'), {
+    const demande = expectChub(http, 'CHUB.REGLAGES.BOOTSTRAP.LIRE');
+    expect(demande.request.body.entree).toBeUndefined();
+    flushChub(demande, {
       apparence: { style: 'clair' },
       chub: { active: 'mon-projet-de-vie', default: 'bpm-astra' },
       nomsDesChiffres: { 'bpm.solde': 'Solde test' },
@@ -51,6 +53,15 @@ describe('SiteBootstrapService', () => {
     expect(textesSpy).toHaveBeenCalled();
   });
 
+  it('demande les textes de l’interface de l’adresse ouverte', async () => {
+    vi.spyOn(TestBed.inject(TextesDuSiteService), 'apply').mockResolvedValue();
+    const p = service.load('famille');
+    const demande = expectChub(http, 'CHUB.REGLAGES.BOOTSTRAP.LIRE');
+    expect(demande.request.body.entree).toEqual({ interface: 'famille' });
+    flushChub(demande, {});
+    await p;
+  });
+
   it('bascule vers les 7 appels individuels si /api/reglages/bootstrap échoue', async () => {
     const f = vi.spyOn(TestBed.inject(NumberFormatsService), 'load').mockResolvedValue(undefined as never);
     const a = vi.spyOn(apparence, 'load').mockResolvedValue(undefined as never);
@@ -59,9 +70,9 @@ describe('SiteBootstrapService', () => {
     const l = vi.spyOn(TestBed.inject(ListesSystemeService), 'load').mockResolvedValue(undefined as never);
     const n = vi.spyOn(labels, 'load').mockResolvedValue(undefined as never);
     const c = vi.spyOn(TestBed.inject(CalculsDuSiteService), 'load').mockResolvedValue(undefined as never);
-    const t = vi.spyOn(TestBed.inject(TextesDuSiteService), 'load').mockResolvedValue(undefined as never);
+    const t = vi.spyOn(TestBed.inject(TextesDuSiteService), 'charger').mockResolvedValue(undefined as never);
 
-    const p = service.load();
+    const p = service.load('famille');
     expectChub(http, 'CHUB.REGLAGES.BOOTSTRAP.LIRE').flush('err', { status: 500, statusText: 'Err' });
     await p;
 
@@ -72,6 +83,6 @@ describe('SiteBootstrapService', () => {
     expect(l).toHaveBeenCalled();
     expect(n).toHaveBeenCalled();
     expect(c).toHaveBeenCalled();
-    expect(t).toHaveBeenCalled();
+    expect(t).toHaveBeenCalledWith('famille');
   });
 });

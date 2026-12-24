@@ -282,18 +282,29 @@ export function textesOf(parameters, state) {
   };
 }
 
-/** Les textes en vigueur, par clé (lecture ouverte à tout profil connecté : le site les affiche). */
-export function textesEnVigueur(parameters, state) {
-  const actuels = new Map(parameters.value(state, TEXTES_PARAMETER).map((x) => [x.cle, aJour(x.texte)]));
-  return Object.fromEntries(TEXTES_ORIGINE.map((o) => [o.cle, actuels.get(o.cle) ?? o.texte]));
+/** @typedef {{ interface: string, contient: (cle: string) => boolean }} Paquet Les textes d'une interface (m_paquets.mjs). */
+
+/**
+ * Les textes en vigueur, par clé (lecture ouverte à tout profil connecté : le site les affiche) ; avec un paquet, les siens.
+ * @param {Paquet|null} [paquet]
+ */
+export function textesEnVigueur(parameters, state, paquet = null) {
+  const servi = (x) => !paquet || paquet.contient(x.cle);
+  const actuels = new Map(parameters.value(state, TEXTES_PARAMETER).filter(servi).map((x) => [x.cle, aJour(x.texte)]));
+  return Object.fromEntries(TEXTES_ORIGINE.filter(servi).map((o) => [o.cle, actuels.get(o.cle) ?? o.texte]));
 }
 
-/** Les forks en vigueur, par interface : { id: { textes: clé → texte, mots: clé → { mot, genre?, pluriel? } } }. */
-export function forksEnVigueur(parameters, state) {
+/**
+ * Les forks en vigueur, par interface : { id: { textes: clé → texte, mots: clé → { mot, genre?, pluriel? } } }. Avec un
+ * paquet : le fork de son interface en entier ; des autres, les seuls textes propres que le paquet contient aussi.
+ * @param {Paquet|null} [paquet]
+ */
+export function forksEnVigueur(parameters, state, paquet = null) {
+  const servi = (id, x) => !paquet || paquet.interface === id || (!ORIGINE.has(x.cle) && paquet.contient(x.cle));
   return Object.fromEntries(INTERFACES_SPECIFIQUES.filter((id) => parameters.defs.has(parametreDesTextes(id))).map((id) => [id, {
     // Une personnalisation antérieure ne connaît pas forcément les nouvelles clés propres à l'interface.
     textes: Object.fromEntries([...FORKS[id].textes.filter(t => !ORIGINE.has(t.cle)), ...parameters.value(state, parametreDesTextes(id))]
-      .map((x) => [x.cle, aJour(x.texte)])),
+      .filter((x) => servi(id, x)).map((x) => [x.cle, aJour(x.texte)])),
     mots: Object.fromEntries(parameters.value(state, parametreDesMots(id)).map((m) => [m.cle, m])),
   }]));
 }

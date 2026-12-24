@@ -1,5 +1,5 @@
 import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
-import { Injectable, computed, inject, signal } from '@angular/core';
+import { Injectable, computed, inject, signal, untracked } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
 import { tap } from 'rxjs';
 import { ChubClient, separerEntreeContexte } from '../chub/chub-client.service';
@@ -93,15 +93,24 @@ export class AuthSession {
 /** Garde des pages de réglage du site : un compte qui n'est pas administrateur revient à l'accueil du site. */
 export const administrateurSeulement: CanActivateFn = () => inject(AuthSession).administrateur() || inject(Router).createUrlTree(['/']);
 
+/**
+ * La page où revenir après la connexion : celle qu'une navigation est en train d'ouvrir, sinon celle affichée ; avant la
+ * première navigation, celle du navigateur (le routeur dit encore « / »).
+ */
+export function pageDemandee(router: Router): string {
+  if (!router.navigated) return globalThis.location.pathname + globalThis.location.search;
+  const enCours = untracked(router.currentNavigation);
+  return enCours ? router.serializeUrl(enCours.finalUrl ?? enCours.extractedUrl) : router.url;
+}
+
 /** Connexion exigée et session absente ou expirée : la réponse 401 mène à la page de connexion. */
 export const authRequiredInterceptor: HttpInterceptorFn = (req, next) => {
   const auth = inject(AuthSession);
   const router = inject(Router);
   return next(req).pipe(tap({
     error: (err: unknown) => {
-      if (err instanceof HttpErrorResponse && err.status === 401 && err.error?.error?.code === 'AUTH_REQUIRED' && !router.url.startsWith(LOGIN_PATH)) {
-        // Avant la première navigation, l'adresse demandée est celle du navigateur (le routeur dit encore « / »).
-        const retour = router.navigated ? router.url : globalThis.location.pathname + globalThis.location.search;
+      const retour = pageDemandee(router);
+      if (err instanceof HttpErrorResponse && err.status === 401 && err.error?.error?.code === 'AUTH_REQUIRED' && !retour.startsWith(LOGIN_PATH)) {
         void auth.refresh().then(() => router.navigate([LOGIN_PATH], { queryParams: { retour } }));
       }
     },

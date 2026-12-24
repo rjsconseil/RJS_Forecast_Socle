@@ -2,11 +2,11 @@ import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { expectChub, flushChub } from '../chub/chub-testing';
-import { appliquerNoms, appliquerTextes, composerEnVigueur, TEXTES_D_ORIGINE, texteDuSite, TextePipe, TextesDuSiteService } from './textes';
+import { appliquerForks, appliquerNoms, appliquerTextes, composerEnVigueur, type ContenuDuSite, TEXTES_D_ORIGINE, texteDuSite, TextePipe, TextesDuSiteService } from './textes';
 import { applyFormats } from './format';
 
 describe('textes de l’interface', () => {
-  afterEach(() => appliquerTextes(null));
+  afterEach(() => { appliquerTextes(null); appliquerForks(null); });
 
   it('sert le texte d’origine, puis le texte réglé ; remplit les valeurs ; une clé inconnue reste telle quelle', () => {
     expect(texteDuSite('aide.lectureEnCours')).toBe(TEXTES_D_ORIGINE['aide.lectureEnCours']);
@@ -29,6 +29,40 @@ describe('textes de l’interface', () => {
     expectChub(http, 'CHUB.REGLAGES.TEXTES.LIRE').flush('non', { status: 500, statusText: 'Erreur' });
     await rate;
     expect(texteDuSite('aide.reglageOuvert')).toBe('Ouvert à droite.');
+  });
+
+  it('reçoit les textes par paquets : ceux d’une autre interface s’ajoutent, tout le contenu ne se lit qu’une fois', async () => {
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+    const service = TestBed.inject(TextesDuSiteService);
+    const http = TestBed.inject(HttpTestingController);
+    const paquet = (id: string | null, textes: Record<string, string>, famille: Record<string, string> = {}): ContenuDuSite =>
+      ({ textes, interfaces: { famille: { textes: famille, mots: {} } }, paquet: id, nombre: Object.keys(TEXTES_D_ORIGINE).length });
+
+    // Démarrage dans BPM-Astra : ses textes, et de Budget Famille ce que le menu nomme. Rien d'autre à demander pour lui.
+    await service.apply(paquet('bpm-astra', { 'aide.lectureEnCours': 'Un instant…' }, { 'libelle.essai.menu': 'Foyer' }));
+    await service.charger('bpm-astra');
+    await service.charger(null);
+    http.verify();
+
+    // Budget Famille s'ouvre : seulement ce qui manque, sans perdre ce qui est là.
+    const famille = service.charger('famille');
+    const manque = expectChub(http, 'CHUB.REGLAGES.TEXTES.LIRE');
+    expect(manque.request.body.entree).toEqual({ interface: 'famille', deja: 'bpm-astra' });
+    flushChub(manque, paquet('famille', { 'aide.reglageOuvert': 'À droite.' }, { 'libelle.essai.page': 'Le mois' }));
+    await famille;
+    expect(['aide.lectureEnCours', 'libelle.essai.menu', 'aide.reglageOuvert', 'libelle.essai.page'].map((cle) => texteDuSite(cle)))
+      .toEqual(['Un instant…', 'Foyer', 'À droite.', 'Le mois']);
+
+    // Réglages montre les textes de toutes les interfaces : tout le contenu, puis plus rien à demander.
+    const tout = service.chargerTout();
+    const entier = expectChub(http, 'CHUB.REGLAGES.TEXTES.LIRE');
+    expect(entier.request.body.entree).toBeUndefined();
+    flushChub(entier, paquet(null, { 'aide.lectureEnCours': 'Lecture…' }));
+    await tout;
+    expect(texteDuSite('aide.lectureEnCours')).toBe('Lecture…');
+    await service.chargerTout();
+    await service.charger('mon-projet-de-vie');
+    http.verify();
   });
 
   it('branche les trous sur les réglages : formats, noms des calculs et libellés des listes', () => {

@@ -46,7 +46,7 @@ Avant toute hypothèse, quatre vérifications rapides en lecture seule posent un
   - **Analyse** : c'est le comportement nominal des gardes `chubInterfaceGuard` et `chubMiddlewareGuard` lorsque `chub.verrouillerInterfacesInactives = true` ou `chub.exposerVuesMiddleware = false`.
 
 #### 2.1.2 Clés de texte brutes, anciens libellés ou boucle de rechargement `ChubClient`
-- **Clé brute (`libelle.mpv.*`) ou marque héritée (« BPM-Astra »)** : une clé est absente de `textes-du-site.site.json` (comme les 3 clés MPV repérées à l'audit) ou un composant du fork pointe encore vers une clé Astra (`profile-picker`). Activer `?reperes=textes` (mode admin) et lancer `npm run controle:textes`.
+- **Clé brute (`libelle.mpv.*`) ou marque héritée (« BPM-Astra »)** : une clé est absente de `textes-du-site.site.json` (comme les 3 clés MPV repérées à l'audit), un composant du fork pointe encore vers une clé Astra (`profile-picker`), ou un écran emploie un texte que son interface ne reçoit pas : relancer `npm run textes:site`, qui relit le code du site. Activer `?reperes=textes` (mode admin) et lancer `npm run controle:textes`.
 - **Boucle de rechargement après bascule vers `ChubClient.lire()`** : cause directe du point d'uniformisation `U1` ([Tome 3](./Tome3-DOCUMENTATION-CHUB-CANAL-ET-SERVICES-SOCLE.md)) — `dataChangesInterceptor` traite `POST /api/chub/demande` comme une écriture.
 - **Champ `interfaces[i].code` absent de `vueUtilisateur`** : effet du comportement en bloc de `separerFluxReponse()` (`U2`), qui range toute clé `code` dans `pilotage['4f']`. Lire `donnees` ou appliquer `U2`.
 

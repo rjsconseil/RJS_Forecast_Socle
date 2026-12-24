@@ -14,14 +14,15 @@ pilotage (Calculs de base, Formats et listes, Paramètres du site, Vocabulaire, 
 | `api/src/socle/rjsf-texte/` | serveur : `index.mjs` (porte d'entrée), `moteur.mjs` (phrases à trous, pur, partagé avec le site), `catalogue.mjs` (textes en vigueur), `situations.mjs` (inventaire et moteur des situations), `contenus.mjs` (contenu standard et forks des interfaces) |
 | `api/src/socle/rjsf-texte/contenus/standard/` | le **contenu standard**, celui de BPM-Astra (interface standard) : `textes-du-site.json` (catalogue), `dictionnaire-du-socle.json` (dictionnaire d'origine), `ambiguites.json` |
 | `api/src/socle/rjsf-texte/contenus/<interface>/` | le **fork** d'une interface spécifique (ex. `mon-projet-de-vie/`), mêmes fichiers : `textes-du-site.json` (ses textes propres et les textes standard qu'elle réécrit), `dictionnaire-du-socle.json` (les termes `TS_` qu'elle écrit autrement) |
-| `web/src/app/core/rjsf-texte/` | `textes-initiaux.site.json` alimente les déclarations synchrones, puis l’API fournit les textes en vigueur. `textes-du-site.site.json` est chargé à la demande pour les sources et le secours. `npm run textes:site` régénère les deux fichiers. |
+| `web/src/app/core/rjsf-texte/` | `textes-initiaux.site.json` : les textes que le cadre du site nomme, embarqués à l’ouverture. L’API fournit ensuite les textes en vigueur de l’interface ouverte. `textes-du-site.site.json` (tout le catalogue) est chargé à la demande pour les sources et le secours. `npm run textes:site` régénère les deux fichiers. |
+| `api/src/produit/textes/paquets-des-interfaces.json` | quels textes partent avec quelle interface, tiré du code du site par `npm run textes:site` ([voir plus bas](#ce-que-chaque-interface-charge)) |
 | Réglages › RJSF TM | `/reglages/textes` : le chemin d'une phrase (clé → texte → trous → phrase écrite → pages), « Suivre une phrase », le moteur (trous, essai en direct, réglages) |
 | Réglages › RJSF TM › Textes et zones | `/reglages/rjsf-zones` : les zones (familles du catalogue), leur nature (écrans, aides, météo, messages), leurs textes à trous et leurs pages |
 | Réglages › RJSF TM › Dictionnaire et termes | `/reglages/rjsf-termes` : chaque terme, ses formes, ses phrases et ses pages |
 | Réglages › RJSF TM › Contenus des interfaces | `/reglages/rjsf-interfaces` : pour chaque interface spécifique, tout le contenu standard (hérité ou réécrit) et ses textes propres, les mots du dictionnaire ; « Revenir au standard » ; paramètres `rjsf.interface.<id>.textes` et `rjsf.interface.<id>.mots` |
 | Réglages › RJSF TM › Génération de texte | `/reglages/rjsf-generation` : le processus (situation → cas dans l'ordre → ton → phrase → affichage) et les situations inventoriées |
 | Réglages › RJSF TM › Débug | `/reglages/rjsf-debug` : les emplois de termes à relire (`ambiguites.json`) |
-| API | `GET /api/reglages/textes` (textes, termes, réglages en vigueur, `interfaces` : les forks en vigueur), en-tête `x-interface` (l'interface ouverte : le serveur écrit ses phrases avec son fork), `GET /api/reglages/rjsf-texte` (page) |
+| API | `GET /api/reglages/textes` (textes, termes, réglages en vigueur, `interfaces` : les forks en vigueur ; avec `interface`, ceux de cette interface, moins ceux des interfaces déjà reçues, `deja`), en-tête `x-interface` (l'interface ouverte : le serveur écrit ses phrases avec son fork), `GET /api/reglages/rjsf-texte` (page) |
 
 ## Contenu standard et forks des interfaces
 
@@ -42,12 +43,34 @@ Le **moteur est unique** (`moteur.mjs`, le même au serveur et au site) ; le **c
 - Créer une interface spécifique = créer son dossier `contenus/<id>/` (l'id de son application) avec ses deux fichiers.
   Ses différences se règlent ensuite dans Réglages › RJSF TM › Contenus des interfaces, sans PR.
 
+## Ce que chaque interface charge
+
+Le site est un seul programme, mais une interface ne reçoit que les textes qu'elle peut afficher.
+
+| Moment | Ce que le serveur envoie |
+|---|---|
+| Ouverture du site | les textes communs et ceux de l'interface de l'adresse (`CHUB.REGLAGES.BOOTSTRAP.LIRE`, champ `interface`) ; sur une page commune, ceux de l'interface active |
+| Entrée dans une autre interface | ce qui manque encore (`CHUB.REGLAGES.TEXTES.LIRE`, champs `interface` et `deja`), avant l'affichage de la page |
+| Page de Réglages qui montre les textes de toutes les interfaces | tout le contenu, une fois (`CHUB.REGLAGES.TEXTES.LIRE` sans champ) |
+
+Personne ne range les textes à la main : `npm run textes:site` lit le code du site. Un texte nommé par le cadre du site ou par
+une page commune est commun. Un texte nommé seulement par les pages qu'une interface ouvre part avec elle, ou avec chacune des
+interfaces qui le nomment. Dans le doute, il reste commun.
+
+- Un texte employé par une nouvelle page : relancer `npm run textes:site` (`api/test/catalogue-du-site.test.mjs` le rappelle).
+- Une clé s'écrit toujours en entier, jamais composée : la lecture du code ne la verrait pas
+  (`api/test/textes-par-interface.test.mjs` le refuse).
+- Une page de Réglages qui montre les textes d'autres interfaces s'ajoute à `PAGES_DE_TOUS_LES_TEXTES`
+  (`web/src/app/reglages/reglages.routes.ts`).
+- La limite de poids à l'ouverture est vérifiée pour chaque interface par `npm run chub:bench -- --verifier`
+  ([relevés](../releves/socle-textes-par-interface-2026-12-24.md)).
+
 ## Règles pour qui code (humain ou IA)
 
 1. **Aucun texte visible dans un gabarit.** Toute phrase se déclare une fois dans `textes-du-site.json` (clé
    `libelle.<zone>.<page>.<slug>`, ou `libelle.commun.<slug>` si elle sert dans 3 fichiers ou plus) et s'affiche par le
    pipe `texte`. Côté serveur : `phrase(cle, valeurs)` (ou `texteDuSite`). Contrôle : `npm run controle:textes` (plafond 0).
-   Après un ajout ou une modification dans le catalogue : `npm run textes:site` (le site embarque clé → texte).
+   Après un changement dans le catalogue, ou un texte employé dans une nouvelle page : `npm run textes:site`.
 2. **Une phrase entière, avec des trous — jamais des morceaux autour d'une valeur.**
    Non : `{{ n }} {{ 'libelle.x.taches' | texte }}` (texte « tâche(s) »).
    Oui : `{{ 'libelle.x.taches' | texte: { nombre: n } }}` (texte « {nombre} {accord:nombre|tâche|tâches} »).

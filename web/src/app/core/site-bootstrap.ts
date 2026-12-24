@@ -8,7 +8,7 @@ import { applySeuils, type SeuilsResponse, SeuilsService } from './seuils';
 import { applyListes, type ListesSystemeResponse, ListesSystemeService } from './listes';
 import { FigureLabels } from './figure-labels';
 import { appliquerCalculsDuSite, type CalculDuSite, CalculsDuSiteService } from './calculs-du-site';
-import { TextesDuSiteService } from './rjsf-texte/textes';
+import { TextesDuSiteService, type ContenuDuSite } from './rjsf-texte/textes';
 import { NumberFormatsService, type FormatsResponse } from './number-formats';
 
 export interface SiteBootstrapPayload {
@@ -20,7 +20,7 @@ export interface SiteBootstrapPayload {
   listes?: ListesSystemeResponse;
   nomsDesChiffres?: Record<string, string>;
   calculs?: { calculs: CalculDuSite[] };
-  textes?: Parameters<TextesDuSiteService['apply']>[0];
+  textes?: ContenuDuSite;
 }
 
 /**
@@ -39,9 +39,10 @@ export class SiteBootstrapService {
   private readonly calculs = inject(CalculsDuSiteService);
   private readonly textes = inject(TextesDuSiteService);
 
-  async load(): Promise<void> {
+  /** `interfaceOuverte` : l'application de l'adresse demandée, dont les textes accompagnent la réponse (null : l'interface active). */
+  async load(interfaceOuverte: string | null = null): Promise<void> {
     try {
-      const data = await this.chub.lire<SiteBootstrapPayload>('CHUB.REGLAGES.BOOTSTRAP.LIRE');
+      const data = await this.chub.lire<SiteBootstrapPayload>('CHUB.REGLAGES.BOOTSTRAP.LIRE', interfaceOuverte ? { interface: interfaceOuverte } : undefined);
       if (data?.formats?.formats) applyFormats(data.formats.formats);
       if (data?.apparence) this.apparence.apply(data.apparence);
       if (data?.chub) this.chubInterface.apply(data.chub);
@@ -60,7 +61,7 @@ export class SiteBootstrapService {
         this.listes.load(),
         this.labels.load(),
         this.calculs.load(),
-        this.textes.load(),
+        this.textes.charger(interfaceOuverte),
       ]);
     }
   }
