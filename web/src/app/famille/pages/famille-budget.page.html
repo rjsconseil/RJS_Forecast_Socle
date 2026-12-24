@@ -2,60 +2,66 @@
   <famille-lecture [vue]="relais.vue()" (reprendre)="relais.rafraichir()" />
   @if (relais.vue().donnees; as d) {
     <ng-template familleColonne="cycle"><famille-cycles [cycles]="d.cycles" [actuel]="d.cycle.cle" /></ng-template>
-    @if (droits().gerer) {
+    <ng-template familleColonne="priorite">@for (p of priorites(); track p.titre) { <famille-priorite [ton]="p.ton" [titre]="p.titre" [detail]="p.detail" [action]="p.action" (agir)="p.agir?.()" /> }</ng-template>
+    @if (d.regulier; as r) { <ng-template familleColonne="etat"><span>{{ 'libelle.famille.budget.nombre-revenus' | texte: { nombre: d.revenus.length } }}</span><span>·</span><span>{{ 'libelle.famille.budget.nombre-charges' | texte: { nombre: d.charges.length } }}</span></ng-template> }
+    @if (ouvrable()) {
+      <ng-template familleColonne="principale"><button type="button" class="btn btn-secondary" (click)="gestes.creerSerie(d.postes, d.cycle)">{{ 'libelle.famille.geste.ajouter-une-charge' | texte }}</button></ng-template>
       <ng-template familleColonne="actions">
-        <button type="button" class="btn btn-secondary" (click)="gestes.creerSerie(d.postes, d.cycle)">{{ 'libelle.famille.geste.ajouter-une-echeance-reguliere' | texte }}</button>
+        <button type="button" class="btn btn-secondary" (click)="gestes.creerSerie(d.postes, d.cycle, 'recette')">{{ 'libelle.famille.geste.ajouter-un-revenu' | texte }}</button>
         <button type="button" class="btn btn-secondary" (click)="gestes.creerPoste()">{{ 'libelle.famille.geste.ajouter-un-poste' | texte }}</button>
-        <a class="btn btn-secondary" [routerLink]="plafonds" [queryParams]="cycleOuvert()">{{ 'libelle.famille.budget.vers-plafonds' | texte }}</a>
       </ng-template>
     }
-    @if (d.detail) { <rjs-metric-tiles class="fam-tuiles" [label]="'libelle.famille.budget.chiffres' | texte" [tiles]="tuiles(d.cycle)" /> }
-    @else {
-      <p class="fam-message" data-ton="info">{{ 'libelle.famille.budget.vue-synthetique' | texte }}</p>
-      <dl class="fam-chiffres astra-card"><div class="fam-chiffre-fort"><dt>{{ 'libelle.famille.chiffre.solde-prevu' | texte }}</dt><dd>{{ d.cycle.soldeProjeteCents | cents }}</dd></div></dl>
-    }
 
-    <section class="astra-card" aria-labelledby="fam-postes-titre">
-      <h2 id="fam-postes-titre">{{ 'libelle.famille.budget.postes' | texte }}</h2>
-      <p class="fam-note">{{ 'libelle.famille.budget.postes-aide' | texte }}</p>
-      @for (g of d.groupesDeDepenses; track g.groupe) {
-        <h3>{{ g.groupe | familleTexte: 'groupe' }}</h3>
-        <ul class="fam-postes">
-          @for (p of g.postes; track p.id) {
-            <li [attr.data-niveau]="p.niveau">
-              <b>{{ p.nom }}</b>
-              @if (p.chiffres; as c) {
-                <progress class="fam-jauge" [value]="c.totalCents" [max]="p.plafondCents || c.totalCents || 1" [attr.aria-label]="'libelle.famille.budget.jauge' | texte: { poste: p.nom }"></progress>
-                <strong>{{ c.totalCents | cents }}</strong>
-                <small>@if (p.plafondCents !== null) { {{ 'libelle.famille.budget.sur-plafond' | texte: { montant: p.plafondCents } }} } @else { {{ 'libelle.bpm.charts.sans-plafond' | texte }} }</small>
-                @if (c.depassementCents > 0) { <button type="button" class="fam-lien" (click)="expliquer(p.id)">{{ 'libelle.famille.budget.pourquoi' | texte }}</button> }
-                @else if (c.nombre) { <button type="button" class="fam-lien" (click)="expliquer(p.id)">{{ 'libelle.famille.budget.detail' | texte }}</button> }
-              } @else if (p.niveau) { <span class="fam-etat" [attr.data-ton]="p.niveau === 'over' ? 'danger' : p.niveau === 'near' ? 'attente' : 'succes'">{{ (p.niveau === 'over' ? 'libelle.famille.budget.niveau-depasse' : p.niveau === 'near' ? 'libelle.famille.budget.niveau-proche' : 'libelle.famille.budget.niveau-tenu') | texte }}</span> }
-            </li>
-          }
-        </ul>
-      }
-      @if (d.sansPoste; as c) { @if (c.nombre) { <p class="fam-note">{{ 'libelle.famille.budget.non-classe' | texte: { nombre: c.nombre, montant: c.totalCents } }}</p> } }
-    </section>
-
-    @if (d.detail) {
-      <section class="astra-card" aria-labelledby="fam-type-titre">
-        <div class="astra-card-head"><h2 id="fam-type-titre">{{ 'libelle.famille.budget.regulier' | texte }}</h2>
-          @if (droits().gerer) { <button type="button" class="btn btn-primary" (click)="gestes.creerSerie(d.postes, d.cycle)">{{ 'libelle.famille.geste.ajouter-une-echeance-reguliere' | texte }}</button> }</div>
-        <p class="fam-note">{{ 'libelle.famille.budget.regulier-aide' | texte }}</p>
-        @for (bloc of [{ titre: 'libelle.famille.budget.revenus-reguliers', series: d.revenus }, { titre: 'libelle.famille.budget.charges-regulieres', series: d.charges }]; track bloc.titre) {
-          <h3>{{ bloc.titre | texte }}</h3>
-          <ul class="fam-series">
-            @for (s of bloc.series; track s.id) {
-              <li><div><b>{{ s.libelle }}</b><small>{{ s.cadence | familleCode: 'familleCadence' }} · {{ s.poste }} · {{ s.payeur ?? s.membre ?? ('libelle.famille.vide.pot-commun' | texte) }}@if (s.fin) { · {{ 'libelle.famille.budget.jusqu-au' | texte: { date: s.fin | shortDate } }} }</small></div>
-                <strong>{{ s.montantCents | cents }}</strong>
-                @if (droits().gerer) { <button type="button" class="fam-lien" (click)="gestes.modifierSerie(s, d.postes)">{{ 'libelle.commun.modifier' | texte }}</button><button type="button" class="fam-lien" (click)="gestes.arreterSerie(s, d.cycle)">{{ 'libelle.famille.action.arreter' | texte }}</button> }</li>
-            } @empty { <li class="fam-vide">{{ 'libelle.famille.vide.aucune-echeance-reguliere' | texte }}</li> }
-          </ul>
+    @if (d.regulier; as r) {
+      <section class="astra-card fam-synthese" data-chiffres="3" [attr.aria-label]="'libelle.famille.budget.mois-type' | texte">
+        <rjs-metric-tiles [label]="'libelle.famille.budget.mois-type' | texte" [tiles]="tuiles(r)" />
+        <p class="fam-note">{{ 'libelle.famille.budget.mois-type-aide' | texte }}</p>
+      </section>
+      <famille-section titre="libelle.famille.budget.ce-qui-rentre" icone="entree" [nombre]="d.revenus.length">
+        @if (d.revenus.length) { <famille-regulier data-sens="recette" [series]="d.revenus" [postes]="d.postes" [cycle]="d.cycle" [total]="r.entreesCents" [gestes]="ouvrable()" [legende]="'libelle.famille.budget.ce-qui-rentre' | texte" /> }
+        @else {
+          <famille-vide icone="entree" titre="libelle.famille.vide.aucun-revenu-regulier" texte="libelle.famille.vide.aucun-revenu-regulier-aide">
+            @if (ouvrable()) { <button type="button" class="btn btn-primary" (click)="gestes.creerSerie(d.postes, d.cycle, 'recette')">{{ 'libelle.famille.geste.ajouter-un-revenu' | texte }}</button> }
+          </famille-vide>
         }
+      </famille-section>
+      <famille-section titre="libelle.famille.budget.ce-qui-sort" icone="depense" [nombre]="d.charges.length">
+        @if (d.charges.length) { <famille-regulier data-sens="depense" [series]="d.charges" [postes]="d.postes" [cycle]="d.cycle" [total]="r.chargesCents" [gestes]="ouvrable()" [legende]="'libelle.famille.budget.ce-qui-sort' | texte" /> }
+        @else {
+          <famille-vide icone="depense" titre="libelle.famille.vide.aucune-charge-reguliere" texte="libelle.famille.vide.aucune-charge-reguliere-aide">
+            @if (ouvrable()) { <button type="button" class="btn btn-primary" (click)="gestes.creerSerie(d.postes, d.cycle)">{{ 'libelle.famille.geste.ajouter-une-charge' | texte }}</button> }
+          </famille-vide>
+        }
+      </famille-section>
+      @if (d.finies.length) {
+        <famille-section titre="libelle.famille.budget.arretees" icone="historique" [nombre]="d.finies.length" [repliable]="true" [ouverte]="replis.estOuvert('finies')" (basculer)="replis.basculer('finies')">
+          <famille-regulier [series]="d.finies" [postes]="d.postes" [cycle]="d.cycle" [finies]="true" [legende]="'libelle.famille.budget.arretees' | texte" />
+        </famille-section>
+      }
+      <famille-section titre="libelle.famille.versements.titre" icone="membres" [note]="'libelle.famille.versements.aide' | texte">
+        <div actions><a class="fam-lien" [routerLink]="reglages">{{ 'libelle.famille.versements.partage' | texte }}</a></div>
+        @if (partage()) { <famille-versements [comptes]="d.comptes" [gestes]="ouvrable()" /> } @else { <p class="fam-vide">{{ 'libelle.famille.versements.rien' | texte }}</p> }
+      </famille-section>
+    } @else {
+      <section class="astra-card fam-synthese" data-chiffres="3" [attr.aria-label]="'libelle.famille.budget.essentiel' | texte">
+        @if (poche(); as p) { <rjs-metric-tiles [label]="'libelle.famille.budget.essentiel' | texte" [tiles]="p" /> }
+        <p class="fam-message" data-ton="info">{{ 'libelle.famille.budget.vue-synthetique' | texte }}</p>
       </section>
     }
+
+    <famille-section titre="libelle.famille.budget.les-postes" icone="plafonds">
+      <div actions><a class="btn btn-secondary fam-petit" [routerLink]="plafonds" queryParamsHandling="merge">{{ 'libelle.famille.budget.voir-plafonds' | texte }}</a></div>
+      @if (d.plafonds; as t) { @if (t.plafonnes) { <famille-jauge [suivi]="t" [cycle]="d.cycle" /> } }
+      @if (urgents().length) {
+        <ul class="fam-postes-courts">
+          @for (p of urgents(); track p.id) {
+            <li><famille-image-poste [nom]="p.nom" [groupe]="p.groupe" /><b>{{ p.nom }}</b>
+              @if (p.suivi; as s) { <famille-jauge [suivi]="s" [nom]="p.nom" /> <button type="button" class="fam-lien" [attr.aria-label]="'libelle.famille.plafonds.detail-de' | texte: { poste: p.nom }" (click)="expliquer(p.id)">{{ 'libelle.famille.action.comprendre' | texte }}</button> }
+              @else { <span class="fam-etat" [attr.data-ton]="etat(p.niveau).ton">{{ etat(p.niveau).mot | texte }}</span> }</li>
+          }
+        </ul>
+      } @else { <p class="fam-note">{{ (d.urgences.tenus.length ? 'libelle.famille.cloture.postes-tenus' : 'libelle.famille.plafonds.aucun') | texte }}</p> }
+    </famille-section>
+    <famille-explication />
   }
 </div>
-
-<famille-explication />

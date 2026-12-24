@@ -162,6 +162,56 @@
   }
   .fam-sans-plafond-nom { flex: 1; min-width: 0; }
 
+  // ---------- le budget : ce qui revient, et qui verse quoi ----------
+  .fam-synthese[data-chiffres='3'] rjs-metric-tiles { --dim-240: 200px; --colonnes-2: 3; }
+  .fam-regulier.fam-regulier {
+    display: block; container-type: inline-size;
+    table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+    :is(th, td) { padding: 9px 8px; border: 0; border-top: 1px solid var(--bpm-line); background: none; font-weight: 400; hyphens: none; text-align: left; vertical-align: middle; }
+    thead th { border-top: 0; color: var(--bpm-muted); font-size: 12px; font-weight: 600; }
+    :is(th, td):first-child { padding-left: 0; }
+    tbody th { > famille-image-poste { float: left; margin-right: 10px; } > span { display: block; overflow: hidden; } b { font-weight: 640; overflow-wrap: anywhere; } small { display: block; color: var(--bpm-muted); font-size: 12px; } }
+    .is-montant { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; b { font-weight: 680; } }
+    &[data-sens='recette'] [data-cle='moyenne'] { color: var(--status-success); }
+    [data-cle='gestes'] { width: 34px; padding-right: 0; }
+    :is([data-cle='rythme'], [data-cle='depuis']) { color: var(--bpm-muted); white-space: nowrap; }
+    tfoot :is(th, td) { border-top: 2px solid var(--bpm-line); font-weight: 660; }
+  }
+  .fam-regulier-mot { display: none; }
+  @container (max-width: 640px) {
+    .fam-regulier.fam-regulier.fam-regulier :is(table, tbody, tfoot) { display: block; }
+    .fam-regulier.fam-regulier.fam-regulier thead { display: none; }
+    .fam-regulier.fam-regulier.fam-regulier tbody tr { display: grid; grid-template: 'nom moyenne gestes' auto 'qui rythme rythme' auto / minmax(0, 1fr) auto 40px; align-items: center; gap: 6px 8px; padding: 10px 0; border-top: 1px solid var(--bpm-line); }
+    .fam-regulier.fam-regulier.fam-regulier tbody > tr:first-child { border-top: 0; }
+    .fam-regulier.fam-regulier.fam-regulier tr > :is(th, td) { padding: 0; border: 0; font-size: 13px; }
+    .fam-regulier.fam-regulier.fam-regulier tr > th { grid-area: nom; }
+    .fam-regulier.fam-regulier.fam-regulier tr > [data-cle='moyenne'] { grid-area: moyenne; font-size: 14.5px; }
+    .fam-regulier.fam-regulier.fam-regulier tr > [data-cle='gestes'] { grid-area: gestes; width: auto; }
+    .fam-regulier.fam-regulier.fam-regulier tr > [data-cle='qui'] { grid-area: qui; margin-left: 44px; }
+    .fam-regulier.fam-regulier.fam-regulier tr > [data-cle='rythme'] { grid-area: rythme; text-align: right; }
+    .fam-regulier.fam-regulier.fam-regulier tr > :is([data-cle='montant'], [data-cle='depuis']) { display: none; }
+    .fam-regulier.fam-regulier.fam-regulier.is-finie tr > [data-cle='depuis'] { display: block; grid-area: rythme; text-align: right; }
+    .fam-regulier.fam-regulier.fam-regulier.is-finie tr > [data-cle='montant'] { display: block; grid-area: moyenne; }
+    .fam-regulier.fam-regulier.fam-regulier.is-finie tr > [data-cle='rythme'] { display: none; }
+    .fam-regulier.fam-regulier.fam-regulier tfoot tr { display: flex; justify-content: space-between; padding-top: 10px; border-top: 2px solid var(--bpm-line); }
+    .fam-regulier-mot { display: inline; }
+  }
+  .fam-versements {
+    display: grid; gap: 14px;
+    li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 4px 12px; padding: 10px 0; border-top: 1px solid var(--bpm-line); }
+    b { font-size: 14px; font-weight: 640; }
+    small { display: block; color: var(--bpm-muted); font-size: 12.5px; }
+    .btn { white-space: nowrap; }
+    li:not(:has(.btn)) .fam-etat { grid-column: 3 / -1; justify-self: end; }
+  }
+  .fam-postes-courts {
+    margin-top: 12px;
+    li { display: grid; grid-template-columns: auto minmax(0, 150px) minmax(0, 1fr) 84px; align-items: center; gap: 4px 12px; padding: 9px 0; border-top: 1px solid var(--bpm-line); }
+    b { font-size: 13.5px; font-weight: 620; overflow-wrap: anywhere; }
+    .fam-etat { justify-self: start; }
+    .fam-lien { justify-self: end; }
+  }
+
   // ---------- pourquoi un poste en est là ----------
   .fam-explication {
     .fam-fiche-tete { justify-content: flex-start; > div { flex: 1 1 180px; min-width: 0; } }
@@ -180,6 +230,8 @@
 
   @media (max-width: 760px) {
     .fam-menu-bouton { width: 40px; height: 40px; }
+    .fam-versements li { grid-template-columns: auto minmax(0, 1fr) auto; .btn { grid-column: 2 / -1; justify-self: start; min-height: 40px; } }
+    .fam-postes-courts li { grid-template-columns: auto minmax(0, 1fr) auto; famille-jauge { grid-column: 1 / -1; order: 1; } }
     .fam-menu-liste button { min-height: 44px; }
     .fam-ligne-gestes .fam-petit { min-height: 40px; }
   }
