@@ -10,7 +10,7 @@ import { FamilleVisages } from './famille-visage';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [TextePipe, FamilleSection, FamilleVisages],
   template: `
-    <famille-section titre="libelle.famille.objectifs.reussites.titre" icone="cloture" [nombre]="objectifs().length" [repliable]="true" [ouverte]="ouverte()" [resume]="resume()" (basculer)="ouverte.set(!ouverte())">
+    <famille-section [titre]="'libelle.famille.objectifs.reussites.titre'" icone="cloture" [nombre]="objectifs().length" [repliable]="true" [ouverte]="ouverte()" [resume]="resume()" (basculer)="ouverte.set(!ouverte())">
       <div class="fam-fete" aria-hidden="true">@for (c of confettis; track c) { <i></i> }</div>
       <ul class="fam-reussites">
         @for (o of objectifs(); track o.id) {

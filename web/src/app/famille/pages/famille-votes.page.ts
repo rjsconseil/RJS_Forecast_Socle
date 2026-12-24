@@ -36,7 +36,7 @@ import { FamilleFoyer, GestesDecisions, relaisVotes } from '../tampon';
         }
         @if (d.votes.length) { <famille-sujets [votes]="d.votes" [groupe]="v.etat()" [vise]="v.sujet()" /> }
         @else {
-          <famille-vide icone="votes" titre="libelle.famille.vide.aucun-vote-ouvert" texte="libelle.famille.vote.aide">@if (peutOuvrir()) { <button type="button" class="btn btn-primary" (click)="decisions.ouvrirVote()">{{ 'libelle.famille.geste.ouvrir-un-vote' | texte }}</button> }</famille-vide>
+          <famille-vide icone="votes" [titre]="'libelle.famille.vide.aucun-vote-ouvert'" [texte]="'libelle.famille.vote.aide'">@if (peutOuvrir()) { <button type="button" class="btn btn-primary" (click)="decisions.ouvrirVote()">{{ 'libelle.famille.geste.ouvrir-un-vote' | texte }}</button> }</famille-vide>
         }
       }
     </div>

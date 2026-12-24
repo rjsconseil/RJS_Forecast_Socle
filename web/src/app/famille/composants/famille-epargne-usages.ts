@@ -16,7 +16,7 @@ const USAGES_MONTRES = 6;
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [RouterLink, CentsPipe, TextePipe, FamilleRepartition, FamilleSection],
   template: `
-    <famille-section titre="libelle.famille.patrimoine.usages.titre" icone="patrimoine">
+    <famille-section [titre]="'libelle.famille.patrimoine.usages.titre'" icone="patrimoine">
       <famille-repartition [parts]="parts()" [label]="'libelle.famille.patrimoine.usages.barre' | texte" />
       @if (usages().length) {
         <ul class="fam-usages">

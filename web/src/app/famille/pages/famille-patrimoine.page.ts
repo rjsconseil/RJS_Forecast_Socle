@@ -43,7 +43,7 @@ import { FamilleFoyer, GestesEpargne, invitationAClore, jourLocal, objectifQuiPr
           </ng-template>
         }
         @if (vide) {
-          <famille-vide icone="patrimoine" titre="libelle.famille.patrimoine.vide.titre" texte="libelle.famille.patrimoine.vide.aide">
+          <famille-vide icone="patrimoine" [titre]="'libelle.famille.patrimoine.vide.titre'" [texte]="'libelle.famille.patrimoine.vide.aide'">
             @if (droits().gerer) { <button type="button" class="btn btn-primary" (click)="gestes.mouvementer(d, jour, { source: 'depart' })">{{ 'libelle.famille.patrimoine.vide.commencer' | texte }}</button> }
           </famille-vide>
         } @else {

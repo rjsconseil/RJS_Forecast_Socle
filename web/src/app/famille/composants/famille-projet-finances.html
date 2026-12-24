@@ -3,7 +3,7 @@
 @let c = p.chiffres;
 @let gerable = droits().gerer && d.actif;
 @if (!droits().voirBudget) {
-  <famille-vide icone="budget" titre="libelle.famille.finances.entre-parents" texte="libelle.famille.finances.entre-parents-aide" />
+  <famille-vide icone="budget" [titre]="'libelle.famille.finances.entre-parents'" [texte]="'libelle.famille.finances.entre-parents-aide'" />
   @if (d.demandes.length) { <famille-projet-depassements [vue]="d" /> }
 } @else {
   @if (c.depassementCents > 0) {
@@ -22,14 +22,14 @@
 
   @if (d.demandes.length) { <famille-projet-depassements [vue]="d" /> }
 
-  <famille-section titre="libelle.famille.projet.enveloppe" icone="budget">
+  <famille-section [titre]="'libelle.famille.projet.enveloppe'" icone="budget">
     <div actions>@if (gerable) { <button type="button" class="btn btn-secondary" (click)="gestes.fixerEnveloppe(p)">{{ 'libelle.famille.action.enveloppe' | texte }}</button> }</div>
     <famille-projet-argent [chiffres]="c" />
   </famille-section>
 
   <famille-projet-lots [vue]="d" (depense)="depense.emit($event)" />
 
-  <famille-section titre="libelle.famille.projet.financement" icone="patrimoine">
+  <famille-section [titre]="'libelle.famille.projet.financement'" icone="patrimoine">
     <div class="fam-tableau fam-lots"><table>
       <thead><tr><th scope="col">{{ 'libelle.famille.champ.source' | texte }}</th><th scope="col">{{ 'libelle.famille.projet.enveloppe' | texte }}</th><th scope="col">{{ 'libelle.patrimoine.situation.regle' | texte }}</th><th scope="col">{{ 'libelle.budget.financement.reste' | texte }}</th></tr></thead>
       <tbody>
@@ -52,7 +52,7 @@
 @if (!d.demandes.length && (d.depassements.length || d.actif)) { <famille-projet-depassements [vue]="d" /> }
 
 @if (d.mouvements.length) {
-  <famille-section titre="libelle.famille.projet.mouvements" icone="mouvements" [nombre]="d.mouvements.length">
+  <famille-section [titre]="'libelle.famille.projet.mouvements'" icone="mouvements" [nombre]="d.mouvements.length">
     <div actions><a class="fam-lien" [routerLink]="registre" [queryParams]="{ projetId: p.id }">{{ 'libelle.famille.action.voir-les-mouvements' | texte }}</a></div>
     <famille-mouvements [mouvements]="d.mouvements.slice(0, MONTRES)" [gestes]="true" />
     @if (d.mouvements.length > MONTRES) { <a class="fam-lien" [routerLink]="registre" [queryParams]="{ projetId: p.id }">{{ 'libelle.famille.finances.tous-les-mouvements' | texte: { nombre: d.mouvements.length } }}</a> }

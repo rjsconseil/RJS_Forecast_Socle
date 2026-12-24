@@ -1,6 +1,6 @@
 @let d = vue();
 @let montants = droits().voirBudget;
-<famille-section titre="libelle.famille.programme.titre" icone="calendrier">
+<famille-section [titre]="'libelle.famille.programme.titre'" icone="calendrier">
   <div actions>
     @if (periodes().length > 1) { <famille-replis [replis]="replis" [cles]="cles()" /> }
     @if (ensemble()?.aReserver; as reste) {
@@ -70,7 +70,7 @@
       }
     </section>
   } @empty {
-    <famille-vide icone="calendrier" titre="libelle.famille.programme.vide" texte="libelle.famille.vide.programme-vide">
+    <famille-vide icone="calendrier" [titre]="'libelle.famille.programme.vide'" [texte]="'libelle.famille.vide.programme-vide'">
       @if (peut()) { <button type="button" class="btn btn-primary" (click)="gestes.creerJalon(d.projet.id, d.lots)">{{ 'libelle.famille.geste.ajouter-une-tache' | texte }}</button> }
     </famille-vide>
   }

@@ -15,7 +15,7 @@ import { FamilleVide } from './famille-vide';
     @let d = vue();
     @let c = d.projet.chiffres;
     @let peut = droits().gerer && d.actif;
-    <famille-section titre="libelle.famille.projet.lots" icone="plafonds" [nombre]="d.lots.length || null">
+    <famille-section [titre]="'libelle.famille.projet.lots'" icone="plafonds" [nombre]="d.lots.length || null">
       <div actions>@if (peut) { <button type="button" class="btn btn-secondary" (click)="gestes.creerLot(d.projet)">{{ 'libelle.famille.geste.ajouter-un-lot' | texte }}</button> }</div>
       @if (d.lots.length) {
         <div class="fam-tableau fam-lots"><table>
@@ -43,7 +43,7 @@ import { FamilleVide } from './famille-vide';
           </tfoot>
         </table></div>
       } @else {
-        <famille-vide icone="plafonds" titre="libelle.famille.vide.aucun-lot" texte="libelle.famille.lot.a-quoi-ca-sert">
+        <famille-vide icone="plafonds" [titre]="'libelle.famille.vide.aucun-lot'" [texte]="'libelle.famille.lot.a-quoi-ca-sert'">
           @if (peut) { <button type="button" class="btn btn-primary" (click)="gestes.creerLot(d.projet)">{{ 'libelle.famille.geste.ajouter-un-lot' | texte }}</button> }
         </famille-vide>
       }

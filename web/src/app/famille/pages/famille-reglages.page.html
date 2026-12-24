@@ -9,7 +9,7 @@
   @if (foyer.foyer(); as f) {
     @let m = lectures.membres.vue().donnees;
     <div class="fam-deux">
-      <famille-section titre="libelle.famille.reglages.foyer" icone="maison">
+      <famille-section [titre]="'libelle.famille.reglages.foyer'" icone="maison">
         @if (droits.configurer) { <button actions type="button" class="btn btn-secondary fam-petit" (click)="gestes.configurerFoyer()">{{ 'libelle.commun.modifier' | texte }}</button> }
         <dl class="fam-options-foyer">
           <div><dt>{{ 'libelle.site.calendar-settings-editor.nom' | texte }}</dt><dd>{{ f.nom }}</dd></div>
@@ -18,7 +18,7 @@
           <div><dt>{{ 'libelle.famille.reglages.monnaie' | texte }}</dt><dd>{{ 'libelle.famille.reglages.euro' | texte }}</dd></div>
         </dl>
       </famille-section>
-      <famille-section titre="libelle.famille.reglages.qui-paie-quoi" icone="membres">
+      <famille-section [titre]="'libelle.famille.reglages.qui-paie-quoi'" icone="membres">
         @if (droits.configurer && m) { <button actions type="button" class="btn btn-secondary fam-petit" (click)="gestes.configurerCle(m.parts, m.contributeurs)">{{ 'libelle.commun.modifier' | texte }}</button> }
         <p class="fam-partage"><b>{{ f.cle | familleCode: 'familleCle' }}</b> {{ f.cle | familleTexte: 'partage' }}</p>
         @if (f.cle === 'pourcentages' && m) {
@@ -32,7 +32,7 @@
       </famille-section>
     </div>
     @if (droits.gerer && m) {
-      <famille-section titre="libelle.famille.champ.argent-de-poche-active" icone="patrimoine" [note]="(f.argentDePoche ? 'libelle.famille.reglages.poche-aide' : 'libelle.famille.reglages.poche-eteint') | texte">
+      <famille-section [titre]="'libelle.famille.champ.argent-de-poche-active'" icone="patrimoine" [note]="(f.argentDePoche ? 'libelle.famille.reglages.poche-aide' : 'libelle.famille.reglages.poche-eteint') | texte">
         @if (!f.argentDePoche && droits.configurer) { <button actions type="button" class="btn btn-secondary fam-petit" (click)="gestes.configurerFoyer()">{{ 'libelle.famille.reglages.activer' | texte }}</button> }
         @if (f.argentDePoche) {
           <ul class="fam-poches">
@@ -47,7 +47,7 @@
     }
   }
   @if (lectures.budget.vue().donnees; as d) {
-    <famille-section titre="libelle.famille.reglages.les-postes" icone="budget" [note]="'libelle.famille.reglages.postes-aide' | texte">
+    <famille-section [titre]="'libelle.famille.reglages.les-postes'" icone="budget" [note]="'libelle.famille.reglages.postes-aide' | texte">
       <famille-replis actions [replis]="replis" [cles]="cles()" />
       <div class="astra-due-filters" role="group" [attr.aria-label]="'libelle.famille.reglages.filtrer' | texte">
         <button type="button" [attr.aria-pressed]="sens() === 'depense'" (click)="sens.set('depense')">{{ 'libelle.famille.bilan.depenses' | texte }}</button>

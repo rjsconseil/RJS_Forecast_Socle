@@ -15,7 +15,7 @@ const CYCLES_MONTRES = 12;
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [CentsPipe, SignedCentsPipe, TextePipe, FamilleSection],
   template: `
-    <famille-section titre="libelle.famille.patrimoine.evolution.titre" icone="bilans" [note]="'libelle.famille.patrimoine.evolution.aide' | texte">
+    <famille-section [titre]="'libelle.famille.patrimoine.evolution.titre'" icone="bilans" [note]="'libelle.famille.patrimoine.evolution.aide' | texte">
       <ol class="fam-barres" aria-hidden="true">
         @for (h of montres(); track h.id) {
           <li [class.is-ouvert]="!h.clos" [class.is-courant]="h.courant" [style.--barre]="h.hauteur">

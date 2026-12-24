@@ -11,7 +11,7 @@ const MONTRES = 7;
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [FamilleTextePipe, FamilleDelai, FamilleSection],
   template: `
-    <famille-section titre="libelle.famille.objectifs.frise.titre" icone="calendrier">
+    <famille-section [titre]="'libelle.famille.objectifs.frise.titre'" icone="calendrier">
       <ol class="fam-frise">
         @for (o of etapes(); track o.id) {
           <li [attr.data-ton]="ton(o.suivi.etat)">

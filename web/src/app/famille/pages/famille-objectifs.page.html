@@ -47,7 +47,7 @@
       }
       @if (atteints().length) { <famille-objectifs-reussites [objectifs]="atteints()" [mouvements]="d.mouvements" (utiliser)="gestes.utiliser($event, d, jour)" (modifier)="gestes.modifierObjectif($event, d)" /> }
       @if (abandonnes().length) {
-        <famille-section titre="libelle.famille.objectifs.abandonnes" icone="epingle" [nombre]="abandonnes().length" [repliable]="true" [ouverte]="abandons()" [resume]="'libelle.famille.objectifs.abandonnes.aide' | texte" (basculer)="abandons.set(!abandons())">
+        <famille-section [titre]="'libelle.famille.objectifs.abandonnes'" icone="epingle" [nombre]="abandonnes().length" [repliable]="true" [ouverte]="abandons()" [resume]="'libelle.famille.objectifs.abandonnes.aide' | texte" (basculer)="abandons.set(!abandons())">
           <ul class="fam-reussites">
             @for (o of abandonnes(); track o.id) {
               <li><span class="fam-embleme" data-taille="moyen" aria-hidden="true">{{ image(o) }}</span><div><b>{{ o.nom }}</b><small>{{ 'libelle.famille.objectifs.abandonnes.vise' | texte: { montant: o.cibleCents } }}</small></div>
@@ -57,7 +57,7 @@
         </famille-section>
       }
     } @else {
-      <famille-vide icone="objectifs" titre="libelle.famille.objectif.etape.quoi" texte="libelle.famille.objectifs.vide.aide">
+      <famille-vide icone="objectifs" [titre]="'libelle.famille.objectif.etape.quoi'" [texte]="'libelle.famille.objectifs.vide.aide'">
         @if (droits().gerer) {
           <button type="button" class="btn btn-primary" (click)="gestes.creerObjectif(d)">{{ 'libelle.famille.geste.creer-un-objectif' | texte }}</button>
           <div class="fam-puces fam-idees">@for (nom of idees; track nom) { <button type="button" class="fam-puce" (click)="gestes.creerObjectif(d, { nom })"><span aria-hidden="true">{{ image({ nom, gabarit: null }) }}</span>{{ nom }}</button> }</div>

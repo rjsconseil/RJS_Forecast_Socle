@@ -17,7 +17,7 @@
   }
 </section>
 
-<famille-section titre="libelle.famille.bilan.ou-est-parti" icone="depense">
+<famille-section [titre]="'libelle.famille.bilan.ou-est-parti'" icone="depense">
   @if (d.natures.length) {
     <famille-repartition [parts]="parts()" [label]="'libelle.famille.bilan.ou-est-parti' | texte" [legende]="false" />
     <ul class="fam-natures-bilan">
@@ -35,11 +35,11 @@
 </famille-section>
 
 <div class="fam-deux">
-  <famille-section titre="libelle.famille.bilan.epargne" icone="objectifs">
+  <famille-section [titre]="'libelle.famille.bilan.epargne'" icone="objectifs">
     @if (c.visee?.viseeCents || d.objectifs.length) { <famille-cloture-epargne [cycle]="c" [visee]="c.visee" [objectifs]="d.objectifs" /> }
     @else { <p class="fam-vide">{{ 'libelle.famille.cloture.epargner.rien' | texte }}</p> }
   </famille-section>
-  <famille-section titre="libelle.famille.bilan.ensemble" icone="membres">
+  <famille-section [titre]="'libelle.famille.bilan.ensemble'" icone="membres">
     @if (d.projets.length || d.taches.length || d.votes.length) {
       <ul class="fam-usages fam-ensemble">
         @for (p of d.projets; track p.projetId) { <li><famille-embleme [gabarit]="p.gabarit" taille="moyen" /><div><b>{{ p.projet }}</b><small>{{ 'libelle.famille.bilan.projet-paye' | texte }}</small></div><strong>{{ p.montantCents | cents }}</strong></li> }

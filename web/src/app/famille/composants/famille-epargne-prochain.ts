@@ -14,7 +14,7 @@ import { FamilleSection } from './famille-section';
   imports: [RouterLink, PercentPipe, TextePipe, FamilleDelai, FamilleSection],
   template: `
     @if (objectif(); as o) {
-      <famille-section titre="libelle.famille.patrimoine.prochain.titre" icone="objectifs">
+      <famille-section [titre]="'libelle.famille.patrimoine.prochain.titre'" icone="objectifs">
         <a class="fam-prochain" [routerLink]="objectifs" [queryParams]="{ objectif: o.id }">
           <span class="fam-embleme" data-taille="grand" aria-hidden="true">{{ image(o) }}</span>
           <span><b>{{ o.nom }}</b><small>{{ 'libelle.famille.patrimoine.prochain.montants' | texte: { place: o.chiffres.placeCents, vise: o.cibleCents } }}</small></span>

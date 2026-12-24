@@ -46,17 +46,17 @@
           <div class="fam-cartes fam-projets-cartes">
             @for (x of d.montres; track x.id) { <article class="card fam-carte" [attr.aria-label]="x.titre"><famille-projet-carte [projet]="x" /></article> }
           </div>
-          @if (!d.montres.length) { <famille-vide icone="recherche" titre="libelle.famille.projets.aucun" texte="libelle.famille.projets.aucun-aide"><button type="button" class="btn btn-secondary" (click)="effacer()">{{ 'libelle.commun.effacer-les-filtres' | texte }}</button></famille-vide> }
+          @if (!d.montres.length) { <famille-vide icone="recherche" [titre]="'libelle.famille.projets.aucun'" [texte]="'libelle.famille.projets.aucun-aide'"><button type="button" class="btn btn-secondary" (click)="effacer()">{{ 'libelle.commun.effacer-les-filtres' | texte }}</button></famille-vide> }
           @if (!p.statut() && d.finis) { <button type="button" class="fam-lien" (click)="filtrer({ statut: 'termine' })">{{ 'libelle.famille.projets.voir-finis' | texte: { nombre: d.finis } }}</button> }
         } @else {
           @if (droits().gerer) { <p class="fam-note">{{ 'libelle.famille.projets.aide' | texte }}</p> }
-          <famille-statuts titre="libelle.projets.liste.projets-par-statut" liste="familleStatutProjet" [colonnes]="d.colonnes" [possibles]="possibles" [repliees]="['termine']" (deplace)="gestes.deplacer($event.objet, $event.statut)">
+          <famille-statuts [titre]="'libelle.projets.liste.projets-par-statut'" liste="familleStatutProjet" [colonnes]="d.colonnes" [possibles]="possibles" [repliees]="['termine']" (deplace)="gestes.deplacer($event.objet, $event.statut)">
             <ng-template let-x><famille-projet-carte [projet]="x" [statut]="false" /></ng-template>
           </famille-statuts>
         }
       </famille-section>
     } @else {
-      <famille-vide icone="projets" titre="libelle.famille.projets.premier" [texte]="droits().gerer ? 'libelle.famille.projets.premier-aide' : 'libelle.famille.projets.premier-attente'">
+      <famille-vide icone="projets" [titre]="'libelle.famille.projets.premier'" [texte]="droits().gerer ? 'libelle.famille.projets.premier-aide' : 'libelle.famille.projets.premier-attente'">
         @if (droits().gerer) { <button type="button" class="btn btn-primary" (click)="creer()">{{ 'libelle.famille.geste.creer-un-projet' | texte }}</button> }
       </famille-vide>
     }
