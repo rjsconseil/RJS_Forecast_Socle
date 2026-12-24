@@ -43,7 +43,6 @@ import { FamilleAide } from './famille-vide';
           <famille-aide [texte]="'libelle.famille.patrimoine.aide.mise-de-cote' | texte" />
           <strong class="astra-cap-figure">{{ p.epargneCents | cents: 'carte' }}</strong>
           @if (lecture().effort; as e) {
-            <progress class="fam-jauge" [value]="e.placeCents" [max]="e.viseeCents" [attr.data-ton]="e.tenu ? 'succes' : null" [attr.aria-label]="'libelle.famille.patrimoine.epargne-visee' | texte"></progress>
             <p>{{ (e.tenu ? 'libelle.famille.patrimoine.visee-tenue' : 'libelle.famille.patrimoine.visee-manque') | texte: { place: e.placeCents, visee: e.viseeCents, manque: e.manqueCents } }}</p>
           } @else { <p>{{ 'libelle.famille.patrimoine.aucun-effort' | texte }}</p> }
         </div>

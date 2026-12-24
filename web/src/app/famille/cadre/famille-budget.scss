@@ -130,8 +130,8 @@
     small { color: var(--bpm-muted); font-size: 12px; }
   }
   @container (max-width: 700px) {
-    .fam-depenses .fam-regroupement-tete { grid-template: 'image nom total fleche' auto 'image chiffres ecart ecart' auto / 34px minmax(0, 1fr) auto 14px; }
-    .fam-depenses .fam-regroupement-tete .fam-regroupement-chiffres.fam-regroupement-chiffres { grid-column: 2; }
+    .fam-depenses .fam-regroupement-tete { grid-template: 'image nom total fleche' auto 'image chiffres chiffres chiffres' auto 'image ecart ecart ecart' auto / 34px minmax(0, 1fr) auto 14px; }
+    .fam-depenses .fam-regroupement-tete .fam-regroupement-chiffres.fam-regroupement-chiffres { grid-column: 2 / -1; } .fam-depenses .fam-regroupement-tete famille-ecart { justify-self: start; }
   }
 
   @media (max-width: 760px) {

@@ -5584,7 +5584,7 @@
     {
       "cle": "libelle.famille.patrimoine.visee-manque",
       "famille": "Textes des écrans : Budget Famille",
-      "texte": "{place|montant-carte} placés sur les objectifs, pour {visee|montant-carte} visés : il manque {manque|montant-carte}"
+      "texte": "Il manque {manque|montant-carte} pour que chaque objectif tienne sa date ({visee|montant-carte} visés)"
     },
     {
       "cle": "libelle.famille.patrimoine.visee-tenue",
