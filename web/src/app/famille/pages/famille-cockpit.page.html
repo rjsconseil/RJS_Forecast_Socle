@@ -1,86 +1,113 @@
 <div class="astra-page fam-page">
   <famille-lecture [vue]="relais.vue()" (reprendre)="relais.rafraichir()" />
   @if (relais.vue().donnees; as d) {
-    <ng-template familleColonne="principale"><a class="btn btn-primary" [routerLink]="url('recapitulatif')">{{ 'libelle.famille.action.faire-le-point' | texte }}</a></ng-template>
+    @let c = d.cycle;
+    <ng-template familleColonne="principale">
+      @if (d.presse; as e) { <a class="btn btn-primary" [routerLink]="e.lien" [queryParams]="e.requete">{{ e.agir }}</a> }
+      @else { <a class="btn btn-primary" [routerLink]="url(d.detail ? 'recapitulatif' : 'projets')">{{ (d.detail ? 'libelle.famille.action.faire-le-point' : 'libelle.famille.agir.voir-les-projets') | texte }}</a> }
+    </ng-template>
+    <ng-template familleColonne="etat">{{ 'libelle.famille.accueil.plus-que' | texte }} <b>{{ 'libelle.quotidien.indicateurs.jour-s' | texte: { nombre: c.joursRestants } }}</b></ng-template>
+    @if (d.presse; as e) {
+      <ng-template familleColonne="priorite"><famille-priorite [ton]="e.etat === 'a_faire' ? 'attente' : 'info'" [titre]="e.agir" [detail]="e.phrase" [lien]="e.lien" [requete]="e.requete" /></ng-template>
+    }
+    @if (depart().length) { <famille-premiers-pas [pas]="depart()" /> }
     <div class="fam-accueil">
       <div class="fam-pile">
-        <section class="astra-cycle" aria-labelledby="fam-cycle-titre">
+        <section class="astra-cycle fam-mois" aria-labelledby="fam-mois-titre">
           <div class="astra-cycle-body">
-            <div class="astra-cycle-period"><span data-astra-icon="cycle" aria-hidden="true"></span> {{ nom(d.cycle) }}</div>
-            <h2 id="fam-cycle-titre">{{ 'libelle.famille.chiffre.solde-prevu' | texte }}</h2>
-            <strong class="astra-balance" [attr.data-ton]="d.cycle.soldeProjeteCents < 0 ? 'danger' : null">{{ d.cycle.soldeProjeteCents | cents: 'carte' }}</strong>
+            <div class="astra-cycle-period"><span data-astra-icon="cycle" aria-hidden="true"></span> {{ nom(c) }}</div>
+            <p class="fam-humeur"><span aria-hidden="true">{{ humeurs[d.humeur].signe }}</span>{{ humeurs[d.humeur].texte | texte }}</p>
+            <h2 id="fam-mois-titre">{{ (c.soldeProjeteCents < 0 ? 'libelle.famille.accueil.il-manquera' : 'libelle.famille.accueil.il-restera') | texte }}</h2>
+            <strong class="astra-balance" [attr.data-ton]="c.soldeProjeteCents < 0 ? 'danger' : null">{{ c.soldeProjeteCents | cents: 'carte' }}</strong>
             @if (d.detail) {
-              <dl class="astra-cycle-flows astra-cycle-grid">
-                <div><dt>{{ 'libelle.famille.chiffre.revenus-recus' | texte }}</dt><dd>{{ d.cycle.revenusRecusCents | cents: 'carte' }}</dd></div>
-                <div><dt>{{ 'libelle.famille.chiffre.revenus-attendus' | texte }}</dt><dd>{{ d.cycle.revenusAttendusCents | cents: 'carte' }}</dd></div>
-                <div><dt>{{ 'libelle.famille.chiffre.depenses-reglees' | texte }}</dt><dd>{{ d.cycle.depensesRegleesCents | cents: 'carte' }}</dd></div>
-                <div><dt>{{ 'libelle.famille.accueil.depenses-prevues' | texte }}</dt><dd>{{ d.cycle.depensesTotalCents | cents: 'carte' }}</dd></div>
-                <div><dt>{{ 'libelle.famille.chiffre.solde-realise' | texte }}</dt><dd>{{ d.cycle.soldeRealiseCents | cents: 'carte' }}</dd></div>
-                @if (d.patrimoine; as p) { <div><dt>{{ 'libelle.famille.chiffre.epargne-libre' | texte }}</dt><dd>{{ p.libreCents | cents: 'carte' }}</dd></div> }
+              <dl class="fam-mois-flux">
+                <div><dt>{{ 'libelle.quotidien.indicateurs.recu' | texte }}</dt><dd><b>{{ c.revenusRecusCents | cents: 'carte' }}</b> {{ 'libelle.famille.budget.sur-plafond' | texte: { montant: c.revenusAttendusCents ?? 0 } }}</dd>
+                  <progress class="fam-temps" [value]="c.revenusRecusCents" [max]="c.revenusAttendusCents || 1" aria-hidden="true"></progress></div>
+                <div data-sens="depense"><dt>{{ 'libelle.famille.accueil.paye' | texte }}</dt><dd><b>{{ c.depensesRegleesCents | cents: 'carte' }}</b> {{ 'libelle.famille.budget.sur-plafond' | texte: { montant: c.depensesTotalCents ?? 0 } }}</dd>
+                  <progress class="fam-temps" [value]="c.depensesRegleesCents" [max]="c.depensesTotalCents || 1" aria-hidden="true"></progress></div>
               </dl>
             }
           </div>
           <div class="astra-cycle-footer">
-            <div class="astra-cycle-time"><progress class="fam-temps" [value]="d.cycle.joursEcoules" [max]="d.cycle.joursTotal" [attr.aria-label]="'libelle.famille.cycle.avancement' | texte"></progress><span>{{ 'libelle.famille.cycle.jours-restants' | texte: { nombre: d.cycle.joursRestants, total: d.cycle.joursTotal } }}</span></div>
+            <div class="astra-cycle-time"><progress class="fam-temps" [value]="c.joursEcoules" [max]="c.joursTotal" [attr.aria-label]="'libelle.famille.cycle.avancement' | texte"></progress><span>{{ 'libelle.famille.cycle.jours-restants' | texte: { nombre: c.joursRestants, total: c.joursTotal } }}</span></div>
             @if (d.detail) { <a class="astra-to-part" [routerLink]="url('cloture')">{{ 'libelle.famille.page.cloture' | texte }} <span data-astra-icon="continuer" aria-hidden="true"></span></a> }
           </div>
         </section>
-        <section class="astra-card" aria-labelledby="fam-projets-titre">
-          <div class="astra-card-head"><div class="astra-card-title"><span class="astra-tile-icon" data-astra-icon="projets" aria-hidden="true"></span><h2 id="fam-projets-titre">{{ 'libelle.famille.cockpit.projets' | texte }}</h2></div>
-            <a class="astra-text-link" [routerLink]="url('projets')">{{ 'libelle.famille.action.voir-tous-les-projets' | texte }} <span data-astra-icon="ouvrir" aria-hidden="true"></span></a></div>
-          @if (d.projets.length) {
-            <ul class="astra-project-list">
-              @for (p of d.projets; track p.id) {
-                <li><a [routerLink]="projetUrl(p.id)"><span><strong>{{ p.titre }}</strong><small>{{ p.statut | familleCode: 'familleStatutProjet' }} · {{ 'libelle.bpm.funding-dialogs.disponible-a-repartir' | texte }} <b>{{ p.chiffres.disponibleCents | cents }}</b></small></span>
-                  @if (p.chiffres.avancement !== null) { <span class="fam-anneau"><progress class="fam-jauge" [value]="p.chiffres.avancement" max="100" [attr.aria-label]="'libelle.commun.avancement' | texte"></progress>{{ p.chiffres.avancement | pct }}</span> }</a></li>
-              }
-            </ul>
-          } @else { <p class="fam-vide">{{ 'libelle.famille.vide.aucun-projet-ouvert' | texte }}</p> }
-        </section>
+        @if (poche(); as p) {
+          <famille-section titre="libelle.famille.accueil.mon-argent-de-poche" icone="patrimoine">
+            <p class="fam-poche"><strong>{{ p.pocheResteCents | cents }}</strong> <span>{{ 'libelle.famille.compte.poche-sur' | texte: { montant: p.pocheCents ?? 0 } }}</span></p>
+            <progress class="fam-jauge" [value]="p.pocheResteCents" [max]="p.pocheCents ?? 1" aria-hidden="true"></progress>
+            <button type="button" class="btn btn-secondary fam-petit" (click)="mouvements.saisir({ nature: 'depense', prive: true })">{{ 'libelle.famille.accueil.noter-un-achat' | texte }}</button>
+          </famille-section>
+        }
         @if (d.detail) {
-          <section class="astra-card" aria-labelledby="fam-prochaines-titre">
-            <div class="astra-card-head"><div class="astra-card-title"><span class="astra-tile-icon" data-astra-icon="mouvements" aria-hidden="true"></span><h2 id="fam-prochaines-titre">{{ 'libelle.famille.cockpit.prochaines' | texte }}</h2></div>
-              <a class="astra-text-link" [routerLink]="url('mouvements')">{{ 'libelle.famille.action.voir-les-mouvements' | texte }} <span data-astra-icon="ouvrir" aria-hidden="true"></span></a></div>
-            <famille-mouvements [mouvements]="d.prochaines" [gestes]="true" [vide]="'libelle.famille.vide.aucune-echeance'" />
-          </section>
+          <famille-section titre="libelle.famille.accueil.chiffres" icone="recapitulatif">
+            <dl class="fam-cles">
+              @if (d.patrimoine; as p) {
+                <div><dt>{{ 'libelle.famille.chiffre.epargne-libre' | texte }} <famille-aide [texte]="'libelle.famille.aide.epargne-libre' | texte" /></dt><dd [attr.data-ton]="p.libreCents < 0 ? 'danger' : 'succes'">{{ p.libreCents | cents: 'carte' }}</dd></div>
+                <div><dt>{{ 'libelle.famille.accueil.reserve-aux-projets' | texte }} <famille-aide [texte]="'libelle.famille.aide.reserve-aux-projets' | texte" /></dt><dd>{{ p.reserveCents | cents: 'carte' }}</dd></div>
+              }
+              @if (d.plafonds; as l) {
+                <div><dt>{{ 'libelle.famille.accueil.reste-dans-les-limites' | texte }} <famille-aide [texte]="'libelle.famille.aide.reste-dans-les-limites' | texte" /></dt>
+                  <dd [attr.data-ton]="l.depasses ? 'danger' : null">{{ l.resteCents | cents: 'carte' }}@if (l.depasses) { <small>{{ 'libelle.famille.accueil.limites-depassees' | texte: { nombre: l.depasses } }}</small> }</dd></div>
+              }
+            </dl>
+            <nav class="fam-puces" [attr.aria-label]="'libelle.famille.accueil.aller-voir' | texte">
+              <a class="fam-puce" [routerLink]="url('budget')">{{ 'libelle.commun.budget' | texte }}</a>
+              <a class="fam-puce" [routerLink]="url('plafonds')">{{ 'libelle.mpv.quotidien.voir-plafonds' | texte }}</a>
+              <a class="fam-puce" [routerLink]="url('recapitulatif')">{{ 'libelle.famille.action.faire-le-point' | texte }}</a>
+            </nav>
+          </famille-section>
+          <famille-section titre="libelle.famille.cockpit.equilibre" icone="membres">
+            <a actions class="astra-text-link" [routerLink]="url('membres')">{{ 'libelle.famille.action.voir-les-comptes' | texte }} <span data-astra-icon="ouvrir" aria-hidden="true"></span></a>
+            <famille-equilibre [equilibre]="d.equilibre" [gestes]="true" />
+          </famille-section>
         }
       </div>
       <div class="fam-pile">
-        <section class="astra-card" aria-labelledby="fam-attentes-titre">
-          <div class="astra-card-head"><div class="astra-card-title"><span class="astra-tile-icon" data-astra-icon="membres" aria-hidden="true"></span><h2 id="fam-attentes-titre">{{ 'libelle.famille.cockpit.attentes' | texte }}</h2></div>
-            <a class="astra-text-link" [routerLink]="url('votes')">{{ 'libelle.famille.accueil.tous-les-votes' | texte }} <span data-astra-icon="ouvrir" aria-hidden="true"></span></a></div>
+        <famille-section titre="libelle.famille.accueil.pas-a-pas" icone="cycle"><famille-etapes [etapes]="d.etapes" /></famille-section>
+        <famille-section titre="libelle.famille.cockpit.attentes" icone="votes" [nombre]="d.attentes.length || null">
           @if (d.attentes.length || d.taches.length) {
             <ul class="fam-attentes">
               @for (a of d.attentes; track a.id) {
-                <li [class.is-relance]="a.relance"><a [routerLink]="a.lien" [queryParams]="a.requete"><b>{{ a.sujet }}</b><small>{{ (a.vote ? 'libelle.famille.cockpit.vote-attendu' : 'libelle.famille.cockpit.avis-attendu') | texte }} · {{ a.projet }}@if (a.dateLimite) { · {{ 'libelle.famille.cockpit.avant-le' | texte: { date: a.dateLimite | shortDate } }} }</small></a>
-                  @if (a.relance) { <span class="fam-etat" data-ton="attente">{{ 'libelle.famille.cockpit.relance' | texte }}</span> }
+                <li [class.is-relance]="a.relance"><span class="fam-attentes-signe" data-astra-icon="votes" aria-hidden="true"></span>
+                  <a [routerLink]="a.lien" [queryParams]="a.requete"><b>{{ a.sujet }}</b><small>{{ (a.vote ? 'libelle.famille.cockpit.vote-attendu' : 'libelle.famille.cockpit.avis-attendu') | texte }} · {{ a.projet }}</small></a>
+                  @if (a.relance) { <span class="fam-etat" data-ton="attente">{{ 'libelle.famille.cockpit.relance' | texte }}</span> } @else { <famille-delai [jour]="a.dateLimite" /> }
                   <a class="btn btn-secondary fam-petit" [routerLink]="a.lien" [queryParams]="a.requete" [attr.aria-label]="'libelle.famille.accueil.repondre-a' | texte: { sujet: a.sujet }">{{ (a.vote ? 'libelle.famille.vote.voter' : 'libelle.famille.geste.donner-mon-avis') | texte }}</a></li>
               }
               @for (t of d.taches; track t.id) {
-                <li><a [routerLink]="projetUrl(t.projetId)"><b>{{ t.titre }}</b><small>{{ 'libelle.famille.cockpit.tache' | texte }} · {{ t.projet }}@if (t.jour) { · {{ t.jour | shortDate }} }</small></a>
-                  <button type="button" class="btn btn-secondary fam-petit" (click)="projets.avancerJalon(t, 'fait')">{{ 'libelle.famille.action.fait' | texte }}</button></li>
+                <li><button type="button" class="fam-cocher" (click)="projets.avancerJalon(t, 'fait')" [attr.aria-label]="'libelle.famille.accueil.cocher' | texte: { titre: t.titre }"><span data-astra-icon="cloture" aria-hidden="true"></span></button>
+                  <a [routerLink]="projetUrl(t.projetId)"><b>{{ t.titre }}</b><small>{{ 'libelle.famille.cockpit.tache' | texte }} · {{ t.projet }}</small></a>
+                  <famille-delai [jour]="t.jour" /></li>
               }
             </ul>
           } @else { <p class="fam-vide">{{ 'libelle.famille.vide.rien-d-attendu' | texte }}</p> }
-        </section>
-        <section class="astra-card" aria-labelledby="fam-alertes-titre">
-          <div class="astra-card-head"><div class="astra-card-title"><span class="astra-tile-icon" data-astra-icon="echeance" aria-hidden="true"></span><h2 id="fam-alertes-titre">{{ 'libelle.famille.cockpit.attention' | texte }}</h2></div></div>
-          <famille-alertes [alertes]="d.alertes" />
-          @if (d.nombreAlertes > d.alertes.length) { <a class="astra-text-link" [routerLink]="url('recapitulatif')">{{ 'libelle.famille.cockpit.toutes-les-alertes' | texte: { nombre: d.nombreAlertes } }}</a> }
-        </section>
+        </famille-section>
         @if (d.detail) {
-          <section class="astra-card" aria-labelledby="fam-equilibre-titre">
-            <div class="astra-card-head"><div class="astra-card-title"><span class="astra-tile-icon" data-astra-icon="famille" aria-hidden="true"></span><h2 id="fam-equilibre-titre">{{ 'libelle.famille.cockpit.equilibre' | texte }}</h2></div>
-              <a class="astra-text-link" [routerLink]="url('membres')">{{ 'libelle.famille.action.voir-les-comptes' | texte }} <span data-astra-icon="ouvrir" aria-hidden="true"></span></a></div>
-            <famille-equilibre [equilibre]="d.equilibre" />
-            <div class="astra-natures">
-              @for (c of d.comptes; track c.id) {
-                <div class="astra-nature"><span class="astra-nature-name">{{ c.nom }}</span><dl><div><dt>{{ 'libelle.famille.compte.attendu' | texte }}</dt><dd>{{ c.attenduCents | cents }}</dd></div><div><dt>{{ 'libelle.famille.compte.solde' | texte }}</dt><dd [attr.data-ton]="c.cumulCents < 0 ? 'danger' : c.cumulCents > 0 ? 'succes' : null">{{ c.cumulCents | cents }}</dd></div></dl></div>
-              }
-            </div>
-          </section>
+          <famille-section titre="libelle.famille.accueil.a-regler" icone="reglements">
+            <a actions class="astra-text-link" [routerLink]="url('mouvements')">{{ 'libelle.famille.action.voir-les-mouvements' | texte }} <span data-astra-icon="ouvrir" aria-hidden="true"></span></a>
+            <famille-reglements [reglements]="d.reglements" />
+          </famille-section>
         }
       </div>
     </div>
+    @if (d.projets.length) {
+      <famille-section titre="libelle.famille.accueil.nos-projets" icone="projets" [nombre]="d.projets.length">
+        <a actions class="astra-text-link" [routerLink]="url('projets')">{{ 'libelle.famille.action.voir-tous-les-projets' | texte }} <span data-astra-icon="ouvrir" aria-hidden="true"></span></a>
+        <famille-dodos [projets]="d.projets" />
+      </famille-section>
+    }
+    @if (d.charges.length > 1) {
+      <famille-section titre="libelle.famille.accueil.qui-fait-quoi" icone="famille">
+        <a actions class="astra-text-link" [routerLink]="url('taches')">{{ 'libelle.famille.accueil.toutes-les-taches' | texte }} <span data-astra-icon="ouvrir" aria-hidden="true"></span></a>
+        <famille-equipe [charges]="d.charges" />
+      </famille-section>
+    }
+    @if (d.conseil.dernier; as dernier) {
+      <famille-section titre="libelle.famille.accueil.dernier-conseil" icone="famille" [note]="dernier.jour | shortDate">
+        <a actions class="astra-text-link" [routerLink]="url('conseil')">{{ 'libelle.famille.page.conseil' | texte }} <span data-astra-icon="ouvrir" aria-hidden="true"></span></a>
+        <p>{{ dernier.note || dernier.titre }}</p>
+      </famille-section>
+    }
   }
 </div>

@@ -22,7 +22,7 @@ import { FamilleVisage } from './famille-visage';
             @if (c.questions) { <span class="fam-etat" data-ton="attente">{{ 'libelle.famille.equipe.reponses' | texte: { nombre: c.questions } }}</span> }
           </p>
           @if (c.premiere; as t) { <a class="fam-equipe-tache" [routerLink]="lien(t.projetId)"><span>{{ t.titre }}<small>{{ t.projet }}</small></span><famille-delai [jour]="t.jour" /></a> }
-          @if (droits().gerer) { <button type="button" class="fam-lien" (click)="projets.ajouterTache()" [attr.aria-label]="'libelle.famille.equipe.confier-a' | texte: { nom: c.nom }">{{ 'libelle.famille.equipe.confier' | texte }}</button> }
+          @if (droits().gerer) { <button type="button" class="fam-lien" (click)="projets.ajouterTache(undefined, { responsableId: c.membreId })" [attr.aria-label]="'libelle.famille.equipe.confier-a' | texte: { nom: c.nom }">{{ 'libelle.famille.equipe.confier' | texte }}</button> }
         </li>
       }
     </ul>

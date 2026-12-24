@@ -1,9 +1,9 @@
-import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ShortDatePipe } from '../../core/format';
 import { TextePipe } from '../../core/textes';
 import { familleProjetUrl } from '../famille-parcours';
-import { FamilleCodePipe, FamilleFoyer, GestesProjets, estPasse, type Projet } from '../tampon';
+import { FamilleCodePipe, actionDuProjet, estPasse, type Projet } from '../tampon';
 import { FamilleEmbleme, FamilleVisages } from './famille-visage';
 
 /** Les projets de la famille, comme les enfants les attendent : combien de dodos, où en sont les préparatifs, et la suite. */
@@ -25,7 +25,8 @@ import { FamilleEmbleme, FamilleVisages } from './famille-visage';
           @if (p.chiffres.etapesTotal) {
             <div class="fam-dodos-pas"><progress class="fam-jauge" [value]="p.chiffres.etapesFaites" [max]="p.chiffres.etapesTotal" aria-hidden="true"></progress><small>{{ 'libelle.famille.dodos.preparatifs' | texte: { faites: p.chiffres.etapesFaites, total: p.chiffres.etapesTotal } }}</small></div>
           }
-          <div class="fam-dodos-pied"><famille-visages [membres]="p.participantIds" /></div>
+          <div class="fam-dodos-pied"><famille-visages [membres]="p.participantIds" />
+            @if (action(p); as a) { <a class="fam-dodos-suite" [attr.data-ton]="a.ton" [routerLink]="a.lien" [queryParams]="a.requete">{{ a.titre }}</a> }</div>
         </li>
       }
     </ul>
@@ -33,8 +34,7 @@ import { FamilleEmbleme, FamilleVisages } from './famille-visage';
 })
 export class FamilleDodos {
   readonly projets = input.required<readonly Projet[]>();
-  protected readonly gestes = inject(GestesProjets);
-  protected readonly droits = inject(FamilleFoyer).droits;
+  protected readonly action = actionDuProjet;
   protected readonly lien = familleProjetUrl;
   protected readonly passe = estPasse;
 }
