@@ -258,14 +258,14 @@ export const CHAMPS_PRODUIT = Object.freeze({
   plusCents: n('Versement essayé'),
   rythmeCents: n('Rythme d’épargne'),
   viseCents: n('Total visé'),
+  avancementCloture: n('Part des points réglés'),
+  apresClotureCents: n('Épargne après la clôture'),
+  partDesDepenses: n('Part des dépenses'),
   montantPrevuCents: n('Montant prévu', 'saisi'),
   montant: n('Montant du groupe', 'ecran'),
   avant: n('Avant', 'ecran'),
 });
 
-  avancementCloture: n('Part des points réglés'),
-  apresClotureCents: n('Épargne après la clôture'),
-  partDesDepenses: n('Part des dépenses'),
 m_enregistrerChamps(CHAMPS_PRODUIT);
 m_enregistrerConstantesRegistre({ RESULT: 'bpm.resultatPeriode', RESULT_METRIC: 'bpm.resultatPeriode' });
 
