@@ -15,7 +15,7 @@
     </div>
     <div class="fam-scene-outils">
       @if (voix.possible()) { <button type="button" class="btn btn-secondary fam-petit" [attr.aria-pressed]="voix.parle()" (click)="ecouter()"><span aria-hidden="true">🔊</span> {{ (voix.parle() ? 'libelle.famille.action.arreter' : 'libelle.famille.conseil.ecouter') | texte }}</button> }
-      @if (peutAgrandir) { <button type="button" class="btn btn-secondary fam-petit" [attr.aria-pressed]="agrandi()" (click)="agrandir()"><span aria-hidden="true">📺</span> {{ (agrandi() ? 'libelle.site.calendar.reduire' : 'libelle.famille.conseil.agrandir') | texte }}</button> }
+      @if (peutAgrandir) { <button type="button" class="btn btn-secondary fam-petit fam-agrandir" [attr.aria-pressed]="agrandi()" (click)="agrandir()"><span aria-hidden="true">📺</span> {{ (agrandi() ? 'libelle.site.calendar.reduire' : 'libelle.famille.conseil.agrandir') | texte }}</button> }
     </div>
   </header>
   <div class="fam-scene-corps">

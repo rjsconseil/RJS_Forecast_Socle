@@ -1,9 +1,10 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { CentsPipe, ShortDatePipe } from '../../core/format';
+import { CentsPipe } from '../../core/format';
 import { TextePipe } from '../../core/textes';
 import { FamilleColonneBloc } from '../cadre/famille-colonne';
+import { FamilleConseilCarte } from '../composants/famille-conseil-carte';
 import { FamilleDelai } from '../composants/famille-delai';
 import { FamilleDodos } from '../composants/famille-dodos';
 import { FamilleEquipe } from '../composants/famille-equipe';
@@ -23,7 +24,7 @@ import { FamilleAccueil, FamilleFoyer, GestesMouvements, GestesProjets, HUMEURS,
   selector: 'famille-cockpit-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    NgTemplateOutlet, RouterLink, TextePipe, CentsPipe, ShortDatePipe, FamilleColonneBloc, FamilleAide, FamilleDelai, FamilleDodos, FamilleEquilibre, FamilleEquipe, FamilleEtapes, FamilleLecture, FamillePremiersPas,
+    NgTemplateOutlet, RouterLink, TextePipe, CentsPipe, FamilleColonneBloc, FamilleAide, FamilleConseilCarte, FamilleDelai, FamilleDodos, FamilleEquilibre, FamilleEquipe, FamilleEtapes, FamilleLecture, FamillePremiersPas,
     FamillePriorite, FamilleReglements, FamilleSection,
   ],
   templateUrl: './famille-cockpit.page.html',

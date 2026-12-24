@@ -7,7 +7,6 @@
       @if (d.presse; as e) { <a class="btn btn-primary" [routerLink]="e.lien" [queryParams]="e.requete">{{ e.agir }}</a> }
       @else { <a class="btn btn-primary" [routerLink]="url(d.detail ? 'recapitulatif' : 'projets')">{{ (d.detail ? 'libelle.famille.action.faire-le-point' : 'libelle.famille.agir.voir-les-projets') | texte }}</a> }
     </ng-template>
-    <ng-template familleColonne="etat">{{ 'libelle.famille.accueil.plus-que' | texte }} <b>{{ 'libelle.quotidien.indicateurs.jour-s' | texte: { nombre: c.joursRestants } }}</b></ng-template>
     @if (d.presse; as e) {
       <ng-template familleColonne="priorite"><famille-priorite [ton]="e.etat === 'a_faire' ? 'attente' : 'info'" [titre]="e.agir" [detail]="e.phrase" [lien]="e.lien" [requete]="e.requete" /></ng-template>
     }
@@ -23,7 +22,7 @@
     @if (depart().length) { <famille-premiers-pas [pas]="depart()" /> }
     <div class="fam-accueil">
       <div class="fam-pile">
-        <section class="astra-cycle fam-mois" aria-labelledby="fam-mois-titre">
+        <section class="astra-cycle" aria-labelledby="fam-mois-titre">
           <div class="astra-cycle-body">
             <div class="fam-mois-tete">
               <div>
@@ -105,11 +104,6 @@
         <famille-equipe [charges]="d.charges" />
       </famille-section>
     }
-    @if (d.conseil.dernier; as dernier) {
-      <famille-section titre="libelle.famille.accueil.dernier-conseil" icone="calendrier" [note]="dernier.jour | shortDate">
-        <a actions class="astra-text-link" [routerLink]="url('conseil')">{{ 'libelle.famille.page.conseil' | texte }} <span data-astra-icon="ouvrir" aria-hidden="true"></span></a>
-        <p>{{ dernier.note || dernier.titre }}</p>
-      </famille-section>
-    }
+    <famille-conseil-carte [conseil]="d.conseil" [humeur]="d.humeur" />
   }
 </div>

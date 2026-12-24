@@ -14,15 +14,15 @@ import { FamilleReglements } from './famille-reglements';
   template: `
     @if (c.donnees(); as d) {
       @if (d.detail) {
-        <div class="fam-deux">
+        <div class="fam-cote-a-cote">
           <div><h3>{{ 'libelle.famille.conseil.comptes.entre-nous' | texte }}</h3><famille-equilibre [equilibre]="d.equilibre" [gestes]="true" /></div>
           @if (contributions().length > 1) { <div><h3>{{ 'libelle.famille.conseil.comptes.parts' | texte }}</h3><famille-apports [comptes]="contributions()" /></div> }
         </div>
-        @if (d.reglements.nombre) { <h3>{{ 'libelle.famille.accueil.a-regler' | texte }}</h3><famille-reglements [reglements]="d.reglements" /> }
+        @if (d.reglements.nombre) { <div><h3>{{ 'libelle.famille.accueil.a-regler' | texte }}</h3><famille-reglements [reglements]="d.reglements" /></div> }
       }
       @if (poches().length) {
-        <h3>{{ 'libelle.famille.champ.argent-de-poche-active' | texte }}</h3>
-        <ul class="fam-poches">@for (p of poches(); track p.id) { <li><span>{{ p.nom }}</span><strong>{{ p.pocheResteCents | cents }}</strong><small>{{ 'libelle.famille.compte.poche-sur' | texte: { montant: p.pocheCents ?? 0 } }}</small></li> }</ul>
+        <div><h3>{{ 'libelle.famille.champ.argent-de-poche-active' | texte }}</h3>
+        <ul class="fam-poches">@for (p of poches(); track p.id) { <li><span>{{ p.nom }}</span><strong>{{ p.pocheResteCents | cents }}</strong><small>{{ 'libelle.famille.compte.poche-sur' | texte: { montant: p.pocheCents ?? 0 } }}</small></li> }</ul></div>
       } @else if (!d.detail) { <p class="fam-vide">{{ 'libelle.famille.conseil.comptes.parents' | texte }}</p> }
     }
   `,

@@ -9,7 +9,7 @@ import { FamilleAccueil } from './famille-accueil';
 import { HUMEURS } from './famille-etapes';
 import { FamilleFoyer } from './famille-foyer';
 import { FamilleGestes } from './famille-gestes';
-import type { Charge, SujetDeProjet, TempsDuConseil } from './famille-modeles';
+import type { Charge, Conseil, SujetDeProjet, TempsDuConseil } from './famille-modeles';
 import { FamillePortraits } from './famille-portraits';
 import { relaisLecture } from './famille-relais';
 
@@ -53,6 +53,12 @@ export interface TempsVu extends Decor { id: string; rang: number; nombre: numbe
 
 const dire = (d: Decor, nombre: number | null): string => texteDuSite(nombre ? d.phrase : d.aucun, { nombre: nombre ?? 0 });
 const present = (t: TempsDuConseil, absents: readonly string[]): string | null => [t.membreId, ...t.suppleants].find((id): id is string => id !== null && !absents.includes(id)) ?? null;
+/** Le programme du conseil : chaque temps, ce qu'on y verra et qui le présente parmi les personnes présentes. */
+export const programmeDuConseil = (conseil: Conseil, humeur: keyof typeof HUMEURS, absents: readonly string[] = []): TempsVu[] =>
+  conseil.ordreDuJour.filter((t) => DECORS[t.id]).map((t, i) => {
+    const decor = DECORS[t.id];
+    return { ...decor, id: t.id, rang: i + 1, nombre: t.nombre, qui: present(t, absents), dit: t.id === 'mois' ? texteDuSite(HUMEURS[humeur].phrase) : dire(decor, t.nombre) };
+  });
 
 /** Ce qu'une décision a donné : « Quel hôtel à Kyoto ? Ryokan ». */
 const decisionEnClair = (s: SujetDeProjet): string => {
@@ -81,14 +87,7 @@ export class FamilleConseil {
   private readonly etape = this.ctx.q('etape');
   readonly fini = computed(() => this.etape() === FIN);
   readonly presents = computed(() => this.foyer.membres().filter((m) => !this.absents().includes(m.id)));
-  readonly ordre = computed((): TempsVu[] => {
-    const lu = this.donnees();
-    return (lu?.conseil.ordreDuJour ?? []).filter((t) => DECORS[t.id]).map((t, i) => {
-      const decor = DECORS[t.id];
-      const dit = t.id === 'mois' && lu ? texteDuSite(HUMEURS[lu.humeur].phrase) : dire(decor, t.nombre);
-      return { ...decor, id: t.id, rang: i + 1, nombre: t.nombre, qui: present(t, this.absents()), dit };
-    });
-  });
+  readonly ordre = computed((): TempsVu[] => { const lu = this.donnees(); return lu ? programmeDuConseil(lu.conseil, lu.humeur, this.absents()) : []; });
   readonly temps = computed(() => this.ordre().find((t) => t.id === this.etape()) ?? null);
   readonly suivant = computed(() => this.ordre()[this.temps()?.rang ?? 0] ?? null);
   /** Ce que la personne connectée présente : elle peut le préparer. */

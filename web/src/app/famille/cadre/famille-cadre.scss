@@ -78,6 +78,7 @@
 
   @media (max-width: 760px) {
     .astra-titlebar-commands { flex: 1 1 100%; flex-wrap: wrap; }
+    .astra-bar-primary .btn { justify-content: center; text-align: center; }
     .fam-bandeau .is-current .astra-step-label { position: static; width: auto; height: auto; clip-path: none; }
     // Deux tuiles de chiffres par ligne sur un téléphone.
     .fam-page > rjs-metric-tiles:not(.fam-tuiles), famille-projet-entete rjs-metric-tiles { --dim-240: 140px; --ecart-20: 14px; --ecart-16: 10px; }

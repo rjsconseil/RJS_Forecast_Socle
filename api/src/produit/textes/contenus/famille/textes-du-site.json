@@ -27,11 +27,6 @@
       "texte": "C’est fait : {titre}"
     },
     {
-      "cle": "libelle.famille.accueil.dernier-conseil",
-      "famille": "Textes des écrans : Budget Famille",
-      "texte": "Ce qu’on s’est dit au dernier conseil"
-    },
-    {
       "cle": "libelle.famille.accueil.il-manquera",
       "famille": "Textes des écrans : Budget Famille",
       "texte": "À ce rythme, le mois finira à"
@@ -1982,6 +1977,11 @@
       "texte": "Noter une idée pour le compte rendu"
     },
     {
+      "cle": "libelle.famille.conseil.ouvrir",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Ouvrir le conseil"
+    },
+    {
       "cle": "libelle.famille.conseil.passes",
       "famille": "Textes des écrans : Budget Famille",
       "texte": "Ce qu’on avait retenu"
@@ -2195,6 +2195,36 @@
       "cle": "libelle.famille.conseil.trace.titre",
       "famille": "Textes des écrans : Budget Famille",
       "texte": "Conseil de famille du {date}"
+    },
+    {
+      "cle": "libelle.famille.conseil.vote.egalite",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Égalité : parlez-en encore un peu."
+    },
+    {
+      "cle": "libelle.famille.conseil.vote.on-attend",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "On attend encore :"
+    },
+    {
+      "cle": "libelle.famille.conseil.vote.personne",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Personne pour l’instant"
+    },
+    {
+      "cle": "libelle.famille.conseil.vote.ton-choix",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Ton choix"
+    },
+    {
+      "cle": "libelle.famille.conseil.vote.tout-le-monde",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Tout le monde a voté."
+    },
+    {
+      "cle": "libelle.famille.conseil.vote.trop-cher",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Dépasse ce qu’on avait prévu de {montant|montant}"
     },
     {
       "cle": "libelle.famille.cycle.avancement",

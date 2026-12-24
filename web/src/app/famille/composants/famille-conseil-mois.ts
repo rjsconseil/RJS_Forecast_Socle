@@ -1,14 +1,14 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { CentsPipe, ShortDatePipe } from '../../core/format';
 import { TextePipe } from '../../core/textes';
-import { FamilleConseil, HUMEURS } from '../tampon';
+import { FamilleConseil, FamilleTextePipe, HUMEURS } from '../tampon';
 import { FamilleEcart } from './famille-ecart';
 
 /** Le premier temps du conseil : le mois en un coup d'œil, où part l'argent, et ce qu'on avait retenu la fois d'avant. */
 @Component({
   selector: 'famille-conseil-mois',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TextePipe, CentsPipe, ShortDatePipe, FamilleEcart],
+  imports: [TextePipe, CentsPipe, ShortDatePipe, FamilleTextePipe, FamilleEcart],
   template: `
     @let d = c.donnees();
     @if (d) {
@@ -29,12 +29,12 @@ import { FamilleEcart } from './famille-ecart';
       }
       @if (c.depenses.vue().donnees; as groupes) {
         @if (groupes.length) {
-          <h3>{{ 'libelle.famille.conseil.mois.ou-va' | texte }}</h3>
-          <ul class="fam-barres">
+          <div><h3>{{ 'libelle.famille.conseil.mois.ou-va' | texte }}</h3>
+          <ul class="fam-ou-va">
             @for (g of groupes; track g.cle) {
-              <li><span>{{ g.libelle }}</span><progress class="fam-jauge" [value]="g.part ?? 0" max="100" aria-hidden="true"></progress><strong>{{ g.depensesTotalCents | cents: 'carte' }}</strong><famille-ecart [cents]="g.ecartCents" /></li>
+              <li><span>{{ g.cle | familleTexte: 'groupe' }}</span><progress class="fam-jauge" [value]="g.part ?? 0" max="100" aria-hidden="true"></progress><strong>{{ g.depensesTotalCents | cents: 'carte' }}</strong><famille-ecart [cents]="g.ecartCents" /></li>
             }
-          </ul>
+          </ul></div>
         }
       }
     }
