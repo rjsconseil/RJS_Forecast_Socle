@@ -6,7 +6,7 @@ import { FamilleFoyer } from '../famille-foyer';
 import type { Champ, Saisie } from '../famille-formulaire';
 import { FamilleGestes } from '../famille-gestes';
 import type { Depassement, Jalon, LectureProjet, Lot, Nomme, Projet, ProjetOuvert } from '../famille-modeles';
-import { champ, depuisListe, depuisNoms, depuisTitres, detacher, enEtape, enSaisie, enTexte } from './champs';
+import { champ, depuisListe, depuisNoms, depuisTitres, depuisVisages, detacher, enEtape, enSaisie, enTexte } from './champs';
 
 /** Un projet du foyer : son enveloppe, ses participants, ses lots, son programme et ses dépassements. */
 @Injectable({ providedIn: 'root' })
@@ -14,7 +14,7 @@ export class GestesProjets {
   private readonly acces = inject(FamilleAcces);
   private readonly gestes = inject(FamilleGestes);
   private readonly foyer = inject(FamilleFoyer);
-  private readonly membres = () => depuisNoms(this.foyer.membres());
+  private readonly membres = () => depuisVisages(this.foyer.membres());
 
   private champs(creation: boolean): Champ[] {
     return [

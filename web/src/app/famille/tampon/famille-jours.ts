@@ -40,5 +40,10 @@ export const moisDuCycle = (cle: string): string => dateEnClair(cle + '-01', 'mo
 /** « du 1 au 31 décembre » : un cycle se nomme par ses dates. */
 export const nomDuCycle = (cycle: Periode): string => plageDeDates(cycle.debut, cycle.fin, 'jourMoisAnnee');
 
+/** Combien de jours avant une date, depuis aujourd'hui : négatif si elle est passée, `null` sans date. */
+export function joursAvant(jour: string | null | undefined): number | null {
+  return jour ? Math.round((lire(jour).getTime() - lire(jourLocal()).getTime()) / 86_400_000) : null;
+}
+
 /** Une date déjà passée : une tâche qui la porte est en retard tant qu'elle n'est pas faite. */
 export const estPasse = (jour: string | null): boolean => jour !== null && jour < jourLocal();

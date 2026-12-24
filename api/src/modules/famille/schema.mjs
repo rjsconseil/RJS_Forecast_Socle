@@ -36,8 +36,11 @@ const table = (champs, { unicites = [], checks = [], index = [] } = {}) => ({
 });
 
 export const familleSchema = {
-  // Ce que l'application sait d'un participant au budget : son rôle, ce qu'il voit et le poids de sa voix.
-  membres: table({ participantId: 'fk!:budgetParticipants', role: `${parmi('familleRole')}!`, vueBudget: parmi('familleVueBudget'), poidsVote: 'int>=0' }, {
+  // Ce que l'application sait d'un participant au budget : son rôle, ce qu'il voit, le poids de sa voix et son visage.
+  membres: table({
+    participantId: 'fk!:budgetParticipants', role: `${parmi('familleRole')}!`, vueBudget: parmi('familleVueBudget'), poidsVote: 'int>=0',
+    couleur: parmi('familleCouleur'), embleme: parmi('familleEmbleme'),
+  }, {
     unicites: [['FB_membres_participant_uniq', ['user_id', 'participantId']]],
   }),
   projets: table({

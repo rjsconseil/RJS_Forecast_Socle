@@ -7,7 +7,7 @@ import type { Champ, Saisie } from '../famille-formulaire';
 import { FamilleGestes } from '../famille-gestes';
 import { jourLocal } from '../famille-jours';
 import type { ApercuMouvement, Ecarte, LectureFiche, Mouvement, PosteAuChoix, ProjetAuChoix } from '../famille-modeles';
-import { champ, depuisListe, depuisNoms, depuisTitres, enEtape, enSaisie, enTexte } from './champs';
+import { champ, depuisListe, depuisNoms, depuisTitres, depuisVisages, enEtape, enSaisie, enTexte } from './champs';
 
 export interface ChoixDuMouvement { postes: readonly PosteAuChoix[]; projets: readonly ProjetAuChoix[] }
 
@@ -17,7 +17,7 @@ export class GestesMouvements {
   private readonly acces = inject(FamilleAcces);
   private readonly gestes = inject(FamilleGestes);
   private readonly foyer = inject(FamilleFoyer);
-  private readonly membres = () => depuisNoms(this.foyer.membres());
+  private readonly membres = () => depuisVisages(this.foyer.membres());
   private readonly nomDe = (id: string) => this.foyer.membres().find((m) => m.id === id)?.nom ?? '';
   private readonly effets = (brut: ApercuMouvement) => effetsDuMouvement(brut, this.nomDe);
 

@@ -5,17 +5,15 @@
   .astra-titlebar-commands { display: flex; align-items: center; gap: 8px; }
   .fam-bandeau .astra-part-steps { gap: 10px; }
   .fam-bandeau .astra-step-label { position: static; width: auto; height: auto; clip-path: none; }
+  // Qui est là : la personne connectée, puis toute la famille.
+  .fam-bandeau-qui { display: flex; align-items: center; gap: 16px; min-width: 0; }
+  .fam-bandeau-foyer { display: inline-flex; flex: none; border-radius: 16px; }
+  .astra-new-button kbd { margin-left: 2px; border-color: transparent; background: var(--palette-blanc-a18); color: var(--white); }
   .astra-body.is-seul { grid-template-columns: minmax(0, 1fr); }
 
   .fam-choix-cycle select { height: 30px; min-height: 0; max-width: 220px; padding: 0 24px 0 8px; border: 0; border-radius: 7px; background-color: transparent; color: var(--bpm-text); font: 620 13px/1 var(--font-sans); cursor: pointer; }
 
   // ---------- colonne de droite ----------
-  .fam-priorite {
-    display: grid; gap: 3px; width: 100%; padding: 0; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; color: var(--bpm-text); text-decoration: none;
-    b { font-size: 13.5px; line-height: 1.35; overflow-wrap: anywhere; }
-    small { color: var(--bpm-muted); font-size: 12px; line-height: 1.4; }
-    &:hover b { color: var(--astra-link); text-decoration: underline; text-underline-offset: 3px; }
-  }
   .fam-actions { display: grid; gap: 6px; .btn { width: 100%; min-height: 34px; padding: 6px 12px; font-size: 12.5px; white-space: normal; } }
   .fam-affiner {
     display: grid; gap: 8px;
@@ -54,16 +52,13 @@
     width: 100%; min-width: 0; min-height: 38px; padding: 7px 10px; border: 1px solid var(--bpm-line); border-radius: 8px;
     background: var(--bpm-surface); color: var(--bpm-text); font: 400 14px/1.4 var(--font-sans);
   }
-  :is(.fam-champ-large, .fam-champs > .fam-case, .fam-plusieurs) { grid-column: 1 / -1; }
-  .fam-plusieurs { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0; padding: 10px 12px; border: 1px solid var(--bpm-line); border-radius: 8px; }
-  .fam-plusieurs legend { padding: 0 4px; font-size: 13px; font-weight: 600; }
-  .fam-plusieurs > small { flex-basis: 100%; color: var(--bpm-muted); font-size: 12px; }
+  :is(.fam-champ-large, .fam-champs > .fam-case) { grid-column: 1 / -1; }
   .fam-case {
     display: flex; align-items: center; gap: 8px; font-size: 14px; cursor: pointer;
     input { flex: none; width: 18px; height: 18px; min-height: 0; margin: 0; accent-color: var(--astra-iris); }
     small { display: block; color: var(--bpm-muted); font-size: 12px; }
   }
-  .fam-champ .fam-faute, .fam-plusieurs .fam-faute { color: var(--status-danger); }
+  :is(.fam-champ, .fam-choix) .fam-faute { color: var(--status-danger); }
   // Les boutons restent visibles en bas d'une longue fenêtre.
   .fam-geste-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px; margin-top: 10px; }
   .fam-geste > .fam-geste-actions { position: sticky; bottom: 0; z-index: 1; margin: 0; padding: 10px 0; background: var(--bpm-surface); }

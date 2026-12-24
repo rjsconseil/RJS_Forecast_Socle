@@ -1,7 +1,7 @@
 import { Directive, Injectable, TemplateRef, inject, input, signal, type OnDestroy, type OnInit } from '@angular/core';
 
-/** Où un écran range ses commandes dans le cadre : l'action principale et le cycle en haut, le reste dans la colonne de droite. */
-export type FamilleEmplacement = 'principale' | 'cycle' | 'priorite' | 'actions' | 'affiner';
+/** Où un écran range ses commandes dans le cadre : l'action principale et le cycle en haut, son état au bout des onglets, le reste dans la colonne de droite. */
+export type FamilleEmplacement = 'principale' | 'cycle' | 'etat' | 'priorite' | 'actions' | 'affiner';
 type Blocs = Partial<Record<FamilleEmplacement, TemplateRef<unknown>>>;
 
 /** Les commandes que l'écran affiché confie au cadre. */

@@ -5,11 +5,14 @@
 @let synthese = accueil.relais.vue().donnees;
 @let peutSaisir = droits.gerer || (droits.contribuer && !!foyer.foyer()?.argentDePoche);
 <div class="astra-part-band fam-bandeau">
+  <div class="fam-bandeau-qui">
   <a class="astra-part-id" [routerLink]="url('')">
-    <span class="astra-part-mark" data-astra-icon="famille" aria-hidden="true"></span>
+    @if (foyer.moi(); as moi) { <famille-visage [membre]="moi.id" taille="moyen" /> } @else { <span class="astra-part-mark" data-astra-icon="famille" aria-hidden="true"></span> }
     <span><b>{{ foyer.foyer()?.nom ?? ('libelle.famille.marque' | texte) }}</b>
       @if (foyer.moi(); as moi) { <small>{{ moi.nom }} · {{ moi.role | familleCode: 'familleRole' }}</small> }</span>
   </a>
+  @if (foyer.membres().length > 1) { <a class="fam-bandeau-foyer" [routerLink]="url('membres')" [attr.aria-label]="'libelle.famille.membres.titre' | texte"><famille-visages [membres]="presents()" [max]="6" /></a> }
+  </div>
   <ol class="astra-part-steps" [attr.aria-label]="'libelle.famille.cadre.rubriques' | texte">
     @for (autre of rubriques; track autre.cle) {
       <li [class.is-current]="autre.cle === r.cle">
@@ -27,10 +30,10 @@
       @if (blocs.principale; as bloc) { <div class="astra-bar-primary"><ng-container [ngTemplateOutlet]="bloc" /></div> }
       @if (foyer.foyer() && (peutSaisir || droits.contribuer)) {
         <div class="astra-new">
-          <button type="button" class="astra-new-button" aria-haspopup="menu" [attr.aria-expanded]="menu()" (click)="menu.set(!menu()); $event.stopPropagation()"><span data-astra-icon="plus" aria-hidden="true"></span>{{ 'libelle.navigation.cadre.nouveau' | texte }}</button>
+          <button type="button" class="astra-new-button" aria-haspopup="menu" [attr.aria-expanded]="menu()" (click)="menu.set(!menu()); $event.stopPropagation()"><span data-astra-icon="plus" aria-hidden="true"></span>{{ 'libelle.navigation.cadre.nouveau' | texte }}<kbd aria-hidden="true">+</kbd></button>
           @if (menu()) {
             <ul class="astra-new-menu" role="menu" [attr.aria-label]="'libelle.navigation.cadre.creer' | texte">
-              @for (c of creations(); track c.cle) { <li role="none"><button type="button" role="menuitem" [attr.data-to]="c.partie" (click)="c.faire()"><span class="astra-new-icon" [attr.data-astra-icon]="c.icone" aria-hidden="true"></span>{{ c.label | texte }}</button></li> }
+              @for (c of creations(); track c.cle) { <li role="none"><button type="button" role="menuitem" [attr.data-to]="c.partie" (click)="c.faire()"><span class="astra-new-icon" [attr.data-astra-icon]="c.icone" aria-hidden="true"></span>{{ c.label | texte }}<kbd aria-hidden="true">{{ c.touche }}</kbd></button></li> }
             </ul>
           }
         </div>
@@ -39,6 +42,7 @@
     </div></div>
   </div>
   <nav class="astra-tabs" [attr.aria-label]="'libelle.famille.cadre.pages' | texte: { rubrique: r.label | texte }">
+    <a class="astra-tab-step" [routerLink]="url(voisines().avant.slug)" [attr.aria-label]="'libelle.famille.cadre.page-avant' | texte: { page: voisines().avant.label | texte }" [attr.title]="voisines().avant.label | texte"><span data-astra-icon="precedent" aria-hidden="true"></span></a>
     @for (onglet of r.pages; track onglet.slug) {
       <a [routerLink]="url(onglet.slug)" [class.is-current]="estOuverte(onglet.slug)" [attr.aria-current]="estOuverte(onglet.slug) ? 'page' : null"><span [attr.data-astra-icon]="onglet.icone" aria-hidden="true"></span>{{ onglet.label | texte }}</a>
     }
@@ -46,6 +50,8 @@
     @for (autre of rubriques; track autre.cle) {
       @if (autre.cle !== r.cle) { <a [routerLink]="url(autre.pages[0].slug)" [attr.data-part]="autre.partie"><span class="astra-tab-part" [attr.data-astra-icon]="autre.pages[0].icone" aria-hidden="true"></span>{{ autre.label | texte }}</a> }
     }
+    <a class="astra-tab-step" [routerLink]="url(voisines().apres.slug)" [attr.aria-label]="'libelle.famille.cadre.page-apres' | texte: { page: voisines().apres.label | texte }" [attr.title]="voisines().apres.label | texte"><span data-astra-icon="suivant" aria-hidden="true"></span></a>
+    @if (blocs.etat; as bloc) { <span class="fam-etat-page" role="status"><ng-container [ngTemplateOutlet]="bloc" /></span> }
   </nav>
 </header>
 
@@ -61,9 +67,8 @@
     <aside class="astra-rail" id="astra-workspace-tools" tabindex="-1" [attr.aria-label]="'libelle.famille.cadre.outils' | texte: { page: titre() }">
       <section class="astra-mod" data-mod="focus"><h2 class="astra-rail-title">{{ 'libelle.commun.priorite' | texte }}</h2>
         @if (blocs.priorite; as bloc) { <ng-container [ngTemplateOutlet]="bloc" /> }
-        @else if (accueil.priorite().attente; as a) { <a class="fam-priorite" [routerLink]="a.lien" [queryParams]="a.requete"><b>{{ a.sujet }}</b><small>{{ (a.vote ? 'libelle.famille.cockpit.vote-attendu' : 'libelle.famille.cockpit.avis-attendu') | texte }} · {{ a.projet }}</small></a> }
-        @else if (accueil.priorite().alerte; as a) { <a class="fam-priorite" [routerLink]="a.lien" [queryParams]="a.requete"><b>{{ a.type === 'cloture' ? mois(a.libelle) : a.libelle }}</b><small>{{ a.type | familleTexte: 'alerte' }}@if (a.montantCents !== null) { · {{ a.montantCents | cents }} }</small></a> }
-        @else { <p>{{ 'libelle.famille.colonne.rien-ne-presse' | texte }}</p> }
+        @else if (accueil.priorite(); as p) { <famille-priorite [ton]="p.ton" [titre]="p.titre" [detail]="p.detail" [lien]="p.lien" [requete]="p.requete" /> }
+        @else { <famille-priorite ton="succes" [titre]="'libelle.famille.colonne.tout-est-a-jour' | texte" [detail]="'libelle.famille.colonne.rien-de-presse' | texte" /> }
       </section>
       @if (blocs.actions; as bloc) { <section class="astra-mod" data-mod="act"><h2 class="astra-rail-title">{{ 'libelle.commun.autres-actions' | texte }}</h2><div class="fam-actions"><ng-container [ngTemplateOutlet]="bloc" /></div></section> }
       @if (blocs.affiner; as bloc) { <section class="astra-mod" data-mod="refine"><h2 class="astra-rail-title">{{ 'libelle.navigation.cadre.affiner' | texte }}</h2><div class="fam-affiner"><ng-container [ngTemplateOutlet]="bloc" /></div></section> }
