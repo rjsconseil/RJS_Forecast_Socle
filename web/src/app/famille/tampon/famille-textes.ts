@@ -34,7 +34,28 @@ const CLES = {
   bloc: {
     revenus: 'libelle.budget.parametres.revenus', depenses: 'libelle.famille.bloc.depenses', solde: 'libelle.famille.bloc.solde', projets_cycle: 'libelle.famille.bloc.projets-du-cycle', poste: 'libelle.famille.bloc.poste',
     membre: 'libelle.famille.bloc.membre', equilibre: 'libelle.famille.bloc.equilibre', projet: 'libelle.commun.projet', patrimoine: 'libelle.bpm.posting-impact.axe-patrimoine',
+    epargne: 'libelle.famille.bloc.epargne', objectif: 'libelle.commun.objectif',
   },
+  // Épargne et bilans : l'état d'un objectif, une étape de la clôture, ce que la base a vérifié, et le sens d'un écart.
+  nature: { projets: 'libelle.famille.nature.projets' },
+  etatObjectif: {
+    en_bonne_voie: 'libelle.famille.objectif.etat.en-bonne-voie', a_surveiller: 'libelle.famille.objectif.etat.a-surveiller', en_retard: 'libelle.quotidien.gestion.en-retard',
+    atteint: 'libelle.famille.objectif.etat.atteint', abandonne: 'libelle.famille.objectif.etat.abandonne',
+  },
+  palier: { fragile: 'libelle.famille.palier.fragile', a_renforcer: 'libelle.famille.palier.a-renforcer', solide: 'libelle.famille.palier.solide' },
+  epargne: {
+    depart: 'libelle.famille.epargne.depart', apport: 'libelle.famille.epargne.apport', place: 'libelle.famille.epargne.place', cloture: 'libelle.famille.epargne.cloture',
+    retrait: 'libelle.famille.epargne.retrait', projet: 'libelle.famille.epargne.projet',
+  },
+  etape: {
+    verifier: 'libelle.famille.cloture.etape.verifier', regler: 'libelle.famille.cloture.etape.regler', partager: 'libelle.famille.cloture.etape.partager', epargner: 'libelle.famille.action.mettre-de-cote',
+    clore: 'libelle.famille.cloture.etape.clore',
+  },
+  etatEtape: {
+    a_jour: 'libelle.famille.cloture.etat.a-jour', a_surveiller: 'libelle.famille.objectif.etat.a-surveiller', a_faire: 'libelle.famille.cockpit.tache', en_attente: 'libelle.famille.cloture.etat.en-attente', a_venir: 'libelle.famille.cloture.etat.a-venir',
+  },
+  verification: { sans_poste: 'libelle.famille.cloture.verification.sans-poste', plafond: 'libelle.budget.plafonds.plafonds-depasses', doublon: 'libelle.famille.cloture.verification.doublon' },
+  sens: { mieux: 'libelle.famille.sens.mieux', moins_bien: 'libelle.famille.sens.moins-bien', egal: 'libelle.famille.sens.egal', neutre: 'libelle.famille.sens.neutre' },
 } as const;
 export type FamilleDeCodes = keyof typeof CLES;
 
