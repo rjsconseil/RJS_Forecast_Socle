@@ -1,9 +1,9 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ShortDatePipe } from '../../core/format';
 import { TextePipe } from '../../core/textes';
 import { familleUrl } from '../famille-parcours';
-import { FamilleFoyer, programmeDuConseil, type Conseil, type HUMEURS } from '../tampon';
+import { programmeDuConseil, type Conseil, type HUMEURS } from '../tampon';
 import { FamilleSection } from './famille-section';
 import { FamilleVisage } from './famille-visage';
 
