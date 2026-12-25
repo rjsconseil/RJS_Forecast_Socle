@@ -54,6 +54,11 @@ export function f_createChecks(fail) {
       return value;
     },
 
+    integer(field, value, { min = 1, max = 600 } = {}) {
+      if (!Number.isInteger(value) || value < min || value > max) fail('VALIDATION', 'field.integer', { field, min, max });
+      return value;
+    },
+
     revision(value) {
       if (!Number.isInteger(value) || value < 1) refuse('field.revision', 'expectedRevision');
       return value;

@@ -3,6 +3,13 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est
 [la Bible du socle](docs/socle/README.md).
 
+## Socle — Évolution métier paramétrable C : étalement et provisionnement multi-cycles (Lot 2) — 25 décembre 2026
+
+- **Réglage par application** : `financement.etalementActif` (`modulableParApplication: true`, défaut `false` sur BPM, Budget Famille et Financement). Tant qu'il reste à `false`, tout étalement sur `CHUB.PROJET.ENVELOPPE.ALLOUER` est refusé (`FORBIDDEN_BY_RULE`), et les directives comme les clôtures restent strictement inchangées.
+- **Schéma additif & moteur de Financement `F_` (`F7`)** : 4 colonnes optionnelles sur `M_envelopes` et `F_envelopes` (`provisionPeriods`, `provisionPerPeriodCents`, `provisionStartKey`, `provisionedCents`, toutes nulles par défaut), 4 formules administrées (`financement.provisionParPeriode`, `financement.epargneAffectee`, `financement.dotationDeLaPeriode`, `financement.provisionCumulee`) et 3 formules dans `f_moteur` (`envelopes.provisionPerPeriod`, `envelopes.earmarked`, `envelopes.periodProvision`), exposées en SQL par `M_EXT_2_enveloppes`, `FUNC_FN_enveloppes` et `F_EXT_4_envelopes` (`earmarkedCents`, `periodProvisionCents`).
+- **Directives & clôture (`M_snapshots`)** : une fois `financement.etalementActif` activé sur BPM, `CHUB.PROJET.ENVELOPPE.ALLOUER` accepte `spread: { periods, startKey?, perPeriod? } | null` ; `CHUB.PILOTAGE.DIRECTIVES.LIRE` intègre l'effort périodique des enveloppes actives dans les provisions (`spreadProvisions`) ; la clôture incrémente `provisionedCents` et consigne `epargneAffecteeProjetsCents` et `M_snapshot_items (kind = 'provision')` dans le bilan figé **sans jamais modifier `resultCents` ni `PT_capitalizations`**, l'épargne affectée se libérant automatiquement au fil des règlements réels.
+- Aucun changement de comportement par défaut sur les applications existantes. Mise à jour de la base demandée (4 colonnes nullables sur `M_envelopes`, 4 nouvelles formules, réglage `financement.etalementActif` dans `M_app_module_params`).
+
 ## Socle — Évolutions métier paramétrables D, B et E (Lot 1) — 25 décembre 2026
 
 - **Consolidation multi-budgets & contrôle `C05` (D)** : nouvelle procédure SQL `PROC_MB_impact_consolidation` (`impactConsolidation`) gouvernée par `budget.consolidationActive` (`false` par défaut). Une fois activée pour une application, `CHUB.PILOTAGE.IMPACT_BUDGETS.LIRE` publie deux consolidations explicites (`bankTreasury` à `realizedDate` et `cycleAccounting` à `accountingDate` avec `patrimoineWithdrawnCents` et le périmètre `excluded` isolés), et `C05` en vérifie la cohérence.

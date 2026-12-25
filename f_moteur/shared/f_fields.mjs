@@ -92,3 +92,6 @@ export function f_detailProblem(name, detail, value, vocabulary) {
 
 /** Quelques champs d'une ligne, dans l'ordre demandé. @returns {Record<string, any>} */
 export const f_pick = (row, names) => Object.fromEntries(names.map((name) => [name, row[name]]));
+
+/** Effort périodique d'étalement d'un montant en centimes sur `periods` périodes (arrondi au centime supérieur). */
+export const f_spreadPerPeriod = (amountCents, periods) => Math.ceil(amountCents / periods);

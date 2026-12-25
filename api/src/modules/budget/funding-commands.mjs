@@ -3,7 +3,11 @@
 // `financement` (`FN_*`) et le noyau `core` (`MP_core_projects`, `MP_tasks`) : zéro doublon sur `MB_budgets`.
 import { fail } from '../../moteur/m_erreurs.mjs';
 import { today } from '../../moteur/m_horloge.mjs';
-import { expectedRevisionOf, money, oneOf, text } from '../../moteur/m_validation.mjs';
+import { expectedRevisionOf, integer, money, oneOf, text } from '../../moteur/m_validation.mjs';
+import { limiteDeStructure } from '../../moteur/m_reglages/m_seuils.mjs';
+import { calcul } from '../../produit/calculs/index.mjs';
+
+const PERIODES_ETALEMENT = limiteDeStructure('objectif.periodesSurplus');
 import { isActiveReturn, isOverrunPending, isRequestPending } from '../financement/api.mjs';
 import { estTacheTerminee, taskAllocatedShareCentsOf } from '../core/api.mjs';
 import { ETATS, PREDICATS_ETATS } from '../../../../shared/produit/etats.mjs';
@@ -34,6 +38,47 @@ import { taskFunding, pendingOf } from './funding.mjs';
 import { createProjectCommands } from './funding-project.mjs';
 import { triggerReturn } from './funding-extensions.mjs';
 import { ensureEnvelopeOfBudget, syncTaskShareAndGauge, syncTasksGauges } from './funding-fn-bridge.mjs';
+
+/** Plan d'étalement multi-cycles d'une enveloppe (fonction pure sur les paramètres saisis). */
+function lireEtalement(spreadInput, cents, courant, cleDefaut) {
+  if (spreadInput === undefined) {
+    if (courant?.provisionPeriods && cents > 0 && cents !== courant.amountCents) {
+      return { provisionPerPeriodCents: calcul('financement.provisionParPeriode', { enveloppe: cents, periodes: courant.provisionPeriods }) };
+    }
+    return {};
+  }
+  if (spreadInput === null) {
+    return { provisionPeriods: null, provisionPerPeriodCents: null, provisionStartKey: null, provisionedCents: null };
+  }
+  if (typeof spreadInput !== 'object' || Array.isArray(spreadInput)) {
+    fail('VALIDATION', 'L’étalement doit être un objet { periods, startKey?, perPeriod? } ou null pour le retirer.', { field: 'spread' });
+  }
+  if (!(cents > 0)) {
+    fail('FORBIDDEN_BY_RULE', 'Une enveloppe doit avoir un montant positif pour être étalée sur plusieurs cycles.', { field: 'spread' });
+  }
+  const periods = integer('spread.periods', spreadInput.periods, { min: PERIODES_ETALEMENT.min, max: PERIODES_ETALEMENT.max });
+  const perPeriodCents = spreadInput.perPeriod !== undefined
+    ? money('spread.perPeriod', spreadInput.perPeriod, { positive: true })
+    : calcul('financement.provisionParPeriode', { enveloppe: cents, periodes: periods });
+  const startKey = spreadInput.startKey !== undefined
+    ? (text('spread.startKey', spreadInput.startKey, { max: 32 }) || null)
+    : (courant?.provisionStartKey ?? cleDefaut ?? null);
+  return {
+    provisionPeriods: periods,
+    provisionPerPeriodCents: perPeriodCents,
+    provisionStartKey: startKey,
+    provisionedCents: courant?.provisionedCents ?? 0,
+  };
+}
+
+/** Retourne uniquement les champs d'étalement qui diffèrent de l'enveloppe courante. */
+function diffEtalement(courant, patch) {
+  const out = {};
+  for (const [k, v] of Object.entries(patch)) {
+    if ((courant?.[k] ?? null) !== v) out[k] = v;
+  }
+  return out;
+}
 
 /**
  * Commandes du financement des projets. Elles délèguent les objets financiers à `financement` (`FN_*`) et rendent
@@ -213,18 +258,25 @@ export function createFunding(socle, { lifeBudgetOf }) {
         if (source !== curSource && fig.fundingSourceLocked) {
           fail('FORBIDDEN_BY_RULE', `L’enveloppe du projet « ${b.name} » a déjà servi à des règlements. Choisissez la source directement sur chaque nouveau mouvement.`, { field: 'fundingSource' });
         }
+        const avecEtalement = 'spread' in input && input.spread !== undefined;
+        if (avecEtalement && !socle.modules.financement.etalementActif(tx.draft)) {
+          fail('FORBIDDEN_BY_RULE', 'L’étalement d’enveloppe sur plusieurs cycles n’est pas activé pour cette application (réglage financement.etalementActif).', { field: 'spread', parameter: 'financement.etalementActif' });
+        }
+        const cleDefaut = avecEtalement ? (periodOf(tx.draft, tx.userId, today())?.key ?? null) : null;
+        const spreadPatch = diffEtalement(env, lireEtalement(input.spread, cents, env, cleDefaut));
+        const spreadChange = Object.keys(spreadPatch).length > 0;
         if (fig.regime) {
           const billed = fig.billedOverrunCents;
           if (cents < billed) fail('FORBIDDEN_BY_RULE', `L’enveloppe ne peut pas descendre sous les dépassements déjà facturés (${fmt(billed)}).`, { field: 'amount' });
-          const inchangee = cents === env.amountCents && source === curSource;
-          if (!inchangee) socle.modules.financement.patchEnvelope(tx, env.id, { amountCents: cents, fundingSource: source });
+          const inchangee = cents === env.amountCents && source === curSource && !spreadChange;
+          if (!inchangee) socle.modules.financement.patchEnvelope(tx, env.id, { amountCents: cents, fundingSource: source, ...spreadPatch });
           const apres = inchangee ? fig : fundingFigures(tx.draft, b);
           if (apres.guards.sharesOverCeilingCents > 0) fail('FORBIDDEN_BY_RULE', `Les parts des tâches (${fmt(apres.sharesCents)}) dépassent ${fmt(apres.ceilingCents)} : réduisez d’abord des parts, ou gardez une enveloppe d’au moins ${fmt(apres.guards.minAllocationForSharesCents)}.`, { field: 'amount', sharesCents: apres.sharesCents });
           if (apres.guards.paidOverCeilingCents > 0) fail('FORBIDDEN_BY_RULE', `Les dépenses déjà réglées sur l’enveloppe (${fmt(apres.paidCents)}) dépassent ${fmt(apres.ceilingCents)} : gardez une enveloppe d’au moins ${fmt(apres.guards.minAllocationForPaidCents)}.`, { field: 'amount', paidCents: apres.paidCents });
           if (inchangee) return false;
         } else {
           if (cents === 0) fail('FORBIDDEN_BY_RULE', `Une enveloppe de 0 € ne permettrait de régler aucune dépense du projet « ${b.name} » : indiquez le montant prévu, ou laissez le projet sans enveloppe tant qu’il n’a rien à payer.`, { field: 'amount' });
-          socle.modules.financement.patchEnvelope(tx, env.id, { amountCents: cents, allocationDate: today(), fundingSource: source });
+          socle.modules.financement.patchEnvelope(tx, env.id, { amountCents: cents, allocationDate: today(), fundingSource: source, ...spreadPatch });
           syncTasksGauges(tx, socle, budgetId, om.by(tx.draft, 'task', 'projectId', b.coreProjectId).map((t) => t.id));
         }
         return {};

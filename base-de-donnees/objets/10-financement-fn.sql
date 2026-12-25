@@ -94,7 +94,9 @@ CALL "M_PROC_declarer_traitement"(
            "minAllocationForPaidCents" bigint, "allocationAfterBillingCents" bigint,
            "allocationAfterAbandonCents" bigint, "abandonNeedCents" bigint, "releasedByAbandonCents" bigint,
            "gapCents" bigint, "keepCents" bigint, "giveBackCents" bigint,
-           "allSubItemsDone" boolean, "returnsCount" integer, "pendingOverrunCents" bigint, released boolean)$$,
+           "allSubItemsDone" boolean, "returnsCount" integer, "pendingOverrunCents" bigint, released boolean,
+           "provisionPeriods" integer, "provisionPerPeriodCents" bigint, "provisionStartKey" text,
+           "provisionedCents" bigint, "earmarkedCents" bigint, "periodProvisionCents" bigint)$$,
   $q$
     WITH m AS (
       SELECT x.* FROM "M_EXT_2_enveloppes"($1, $2, $3) x
@@ -140,8 +142,10 @@ CALL "M_PROC_declarer_traitement"(
              m."nextBillingDate" AS prochaine, coalesce(p.parts, 0)::bigint AS parts, coalesce(r.demandes, 0)::bigint AS demandes,
              m."paidCents" AS paye, m."engagedCents" AS engage,
              m."paidBeforeAllocationCents" AS avant, m."unsharedChargesCents" AS hors_parts,
-             m."hasPaid" AS regle, m."allSubItemsDone" AS finies, m."returnsCount" AS nb_retours
+             m."hasPaid" AS regle, m."allSubItemsDone" AS finies, m."returnsCount" AS nb_retours,
+             ev."provisionPeriods", ev."provisionPerPeriodCents", ev."provisionStartKey", ev."provisionedCents"
       FROM m
+      JOIN "M_envelopes" ev ON (ev.user_id, ev.id) = ($1, m.id)
       JOIN c ON c."envelopeId" = m.id
       LEFT JOIN d ON d."envelopeId" = m.id
       LEFT JOIN p ON p."envelopeId" = m.id
@@ -151,6 +155,7 @@ CALL "M_PROC_declarer_traitement"(
       SELECT f.id, f."targetType", f."funderType", f."funderId", f.regime, f.source, f.enveloppe, f.enveloppe_brute,
              f.attribution, f.accordes, f.factures, f.accordes_bruts, f.facturable, f.prochaine, f.parts, f.demandes,
              f.paye, f.engage, f.avant, f.hors_parts, f.regle, f.finies, f.nb_retours, f.couverte, f.facturee, f.arretee, f.attente,
+             f."provisionPeriods", f."provisionPerPeriodCents", f."provisionStartKey", f."provisionedCents",
              CASE WHEN f.regime AND f.arretee THEN f.paye
                   WHEN f.regime THEN (@formule(financement.plafond | enveloppe => f.enveloppe, accordes => f.accordes))::bigint END AS plafond,
              CASE WHEN f.regime THEN (@formule(financement.enveloppeApresAbandon | enveloppe => f.enveloppe, paye => f.paye, facture => f.factures))::bigint END AS apres_abandon
@@ -160,11 +165,15 @@ CALL "M_PROC_declarer_traitement"(
       SELECT g.id, g."targetType", g."funderType", g."funderId", g.regime, g.source, g.enveloppe, g.enveloppe_brute,
              g.attribution, g.accordes, g.factures, g.facturable, g.prochaine, g.parts, g.demandes, g.paye, g.engage,
              g.avant, g.hors_parts, g.regle, g.finies, g.nb_retours, g.plafond, g.apres_abandon, g.facturee, g.arretee, g.attente,
+             g."provisionPeriods", g."provisionPerPeriodCents", g."provisionStartKey", g."provisionedCents",
              CASE WHEN g.regime AND g.arretee THEN 0
                   WHEN g.regime THEN (@formule(financement.disponible | enveloppe => g.plafond, reserve => g.parts, horsLot => CASE WHEN g.couverte THEN g.hors_parts ELSE 0 END))::bigint END AS disponible,
              greatest(0, g.paye - g.apres_abandon) AS besoin,
              CASE WHEN g.regime THEN g.plafond ELSE 0 END AS plafond_avant,
-             CASE WHEN g.regime THEN g.apres_abandon + least(greatest(0, g.paye - g.apres_abandon), g.accordes_bruts) ELSE 0 END AS plafond_apres
+             CASE WHEN g.regime THEN g.apres_abandon + least(greatest(0, g.paye - g.apres_abandon), g.accordes_bruts) ELSE 0 END AS plafond_apres,
+             (CASE WHEN g.regime AND NOT g.arretee AND g."provisionPeriods" IS NOT NULL
+                   THEN @formule(financement.epargneAffectee | provisionne => coalesce(g."provisionedCents", 0), plafond => g.plafond, paye => g.paye)
+                   ELSE 0 END)::bigint AS epargne_affectee
       FROM g
     )
     SELECT h.id, h."targetType", h."funderType", h."funderId",
@@ -183,7 +192,12 @@ CALL "M_PROC_declarer_traitement"(
            h.disponible,
            greatest(h.paye - h.accordes, h.parts - h.accordes, h.factures, 0)::bigint,
            coalesce(h.enveloppe_brute - greatest(h.paye - h.accordes, h.parts - h.accordes, h.factures, 0), 0)::bigint,
-           h.finies, h.nb_retours, h.attente, h.arretee
+           h.finies, h.nb_retours, h.attente, h.arretee,
+           h."provisionPeriods", h."provisionPerPeriodCents", h."provisionStartKey", h."provisionedCents",
+           h.epargne_affectee,
+           (CASE WHEN h.regime AND NOT h.arretee AND h."provisionPeriods" IS NOT NULL
+                 THEN @formule(financement.dotationDeLaPeriode | parPeriode => coalesce(h."provisionPerPeriodCents", 0), plafond => h.plafond, paye => h.paye, affecte => h.epargne_affectee)
+                 ELSE 0 END)::bigint
     FROM h
     ORDER BY h.id
   $q$,

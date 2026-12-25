@@ -274,6 +274,14 @@ export function fundingFigures(state, b) {
     returns: returnsOf(state, b),
     abandoned: env.abandonedAt ? { at: env.abandonedAt, reason: env.abandonReason ?? null, ...(env.abandonment ?? {}) } : null,
     taskCost: taskCostOf(env),
+    spread: f.provisionPeriods ? {
+      periods: f.provisionPeriods,
+      perPeriodCents: f.provisionPerPeriodCents,
+      startKey: f.provisionStartKey ?? null,
+      provisionedCents: f.provisionedCents ?? 0,
+      earmarkedCents: f.earmarkedCents ?? 0,
+      periodProvisionCents: f.periodProvisionCents ?? 0,
+    } : null,
     life: null,
   };
   Object.defineProperty(fig, 'guards', {

@@ -819,6 +819,10 @@ M_envelopes,collection,BASE TABLE,13,status,text,status
 M_envelopes,collection,BASE TABLE,14,abandonedAt,date,abandonedAt
 M_envelopes,collection,BASE TABLE,15,abandonReason,text,abandonReason
 M_envelopes,collection,BASE TABLE,16,shared,boolean,shared
+M_envelopes,collection,BASE TABLE,17,provisionPerPeriodCents,bigint,provisionPerPeriodCents
+M_envelopes,collection,BASE TABLE,18,provisionPeriods,integer,provisionPeriods
+M_envelopes,collection,BASE TABLE,19,provisionStartKey,text,provisionStartKey
+M_envelopes,collection,BASE TABLE,20,provisionedCents,bigint,provisionedCents
 PT_capitalizations,collection,BASE TABLE,1,id,text,id
 PT_capitalizations,collection,BASE TABLE,2,user_id,text,userId
 PT_capitalizations,collection,BASE TABLE,3,revision,bigint,revision
@@ -1490,6 +1494,12 @@ FN_res_enveloppes,procedure_resultat,BASE TABLE,39,allSubItemsDone,boolean,
 FN_res_enveloppes,procedure_resultat,BASE TABLE,40,returnsCount,integer,
 FN_res_enveloppes,procedure_resultat,BASE TABLE,41,pendingOverrunCents,bigint,
 FN_res_enveloppes,procedure_resultat,BASE TABLE,42,released,boolean,
+FN_res_enveloppes,procedure_resultat,BASE TABLE,43,provisionPeriods,integer,
+FN_res_enveloppes,procedure_resultat,BASE TABLE,44,provisionPerPeriodCents,bigint,
+FN_res_enveloppes,procedure_resultat,BASE TABLE,45,provisionStartKey,text,
+FN_res_enveloppes,procedure_resultat,BASE TABLE,46,provisionedCents,bigint,
+FN_res_enveloppes,procedure_resultat,BASE TABLE,47,earmarkedCents,bigint,
+FN_res_enveloppes,procedure_resultat,BASE TABLE,48,periodProvisionCents,bigint,
 FN_res_reglements,procedure_resultat,BASE TABLE,1,user_id,text,
 FN_res_reglements,procedure_resultat,BASE TABLE,2,id,text,
 FN_res_reglements,procedure_resultat,BASE TABLE,3,envelopeId,text,

@@ -6,7 +6,7 @@ import { anneeDe, joursRestants } from '../../moteur/m_horloge.mjs';
 import { CADENCES, PER_YEAR, monthlyAverageCents } from '../budget/api.mjs';
 import { addDays, idCycleOf, today, periodContaining, periodByIndex } from '../budget/api.mjs';
 import { openingStockCentsOf, percent } from '../patrimoine/api.mjs';
-import { operationAccountingDateOf, operationRealizedDateOf, projectFundingSource } from '../budget/api.mjs';
+import { budgetOfEnvelope, operationAccountingDateOf, operationRealizedDateOf, projectFundingSource } from '../budget/api.mjs';
 import { ETATS, PREDICATS_ETATS } from '../../../../shared/produit/etats.mjs';
 import { cents, euros, plural } from './format.mjs';
 import { RESULT, queryMoney } from './reads-shared.mjs';
@@ -69,6 +69,9 @@ export const soldeMoyen = (entreesCents, chargesCents) => calcul('budget.solde',
 
 /** Estimation du patrimoine après la période : stock à date plus solde attendu (inconnue si l'un manque). */
 export const estimationDuStock = (stockCents, attenduCents) => (stockCents === null || attenduCents === null ? null : stockCents + attenduCents);
+
+/** Somme pure d'un champ entier sur une liste de lignes déjà calculées par la base. */
+const sommeChamp = (lignes, champ) => lignes.reduce((acc, r) => acc + (r[champ] ?? 0), 0);
 
 /** `h` : outils du module BPM ; `kit` : contexte commun des lectures (reads.mjs). */
 export function createOutlookReads(socle, h, kit) {
@@ -288,19 +291,52 @@ export function createOutlookReads(socle, h, kit) {
     const expected = s.figures['bpm.soldeAttendu'].valueCents;
     const savings = surplus ? surplus.perPeriodCents : v.savingsTargetCents;
     const refDay = periodKey && b.period && b.period.end < today() ? b.period.start : today();
-    const { provisions, disponible: available, semaines: weeks, parSemaine } = reperesDeDepense({ attendu: expected, epargneVisee: savings, objectifs: ev.rows, fin: s.context.period?.end, jour: refDay });
+    const etalementActif = socle.modules.financement.etalementActif(b.state);
+    let spreadProvisions = null;
+    let objectifsPourDirectives = ev.rows;
+    let provisionsAssumptions = ev.assumptions;
+    if (etalementActif) {
+      const clePeriode = b.period?.key ?? null;
+      const toutesEtalees = [...socle.lecture(b.state, 'fnEnveloppes').toutes().values()]
+        .filter((e) => e.provisionPeriods != null && e.regime && !e.released)
+        .map((e) => {
+          const proj = budgetOfEnvelope(b.state, e.id);
+          return {
+            envelopeId: e.id,
+            budgetId: proj?.id ?? null,
+            name: proj?.name ?? e.id,
+            fundingSource: e.fundingSource,
+            provisionPeriods: e.provisionPeriods,
+            provisionPerPeriodCents: e.provisionPerPeriodCents,
+            provisionStartKey: e.provisionStartKey ?? null,
+            provisionedCents: e.provisionedCents ?? 0,
+            earmarkedCents: e.earmarkedCents ?? 0,
+            periodProvisionCents: (!e.provisionStartKey || !clePeriode || e.provisionStartKey <= clePeriode) ? (e.periodProvisionCents ?? 0) : 0,
+          };
+        });
+      const actives = toutesEtalees.filter((e) => e.periodProvisionCents > 0);
+      const totalCents = sommeChamp(actives, 'periodProvisionCents');
+      const earmarkedTotalCents = sommeChamp(toutesEtalees, 'earmarkedCents');
+      spreadProvisions = { totalCents, earmarkedTotalCents, envelopes: actives };
+      if (actives.length) {
+        objectifsPourDirectives = [...ev.rows, ...actives.map((e) => ({ provisionPerPeriodCents: e.periodProvisionCents }))];
+        provisionsAssumptions = [...ev.assumptions, 'Inclut l’étalement multi-cycles des enveloppes actives'];
+      }
+    }
+    const { provisions, disponible: available, semaines: weeks, parSemaine } = reperesDeDepense({ attendu: expected, epargneVisee: savings, objectifs: objectifsPourDirectives, fin: s.context.period?.end, jour: refDay });
     const item = (key, label, value, reason, assumptions) => ({ key, label, valueCents: value, computable: value !== null, reason: value === null ? reason : null, assumptions });
     return {
       context: s.context,
       items: [
         item('savings', 'Épargne nécessaire par période', savings ?? null, 'Aucun objectif d’excédent ni épargne visée renseignés', surplus ? [`Objectif d’excédent ${euros(surplus.targetCents)} € sur ${surplus.periods} périodes`] : ['Épargne visée saisie']),
-        item('provisions', 'Provisions indicatives par période', provisions, null, ev.assumptions),
+        item('provisions', 'Provisions indicatives par période', provisions, null, provisionsAssumptions),
         item('cap', 'Plafond de dépenses (somme des plafonds)', p?.capsSumCents ?? null, 'Aucun plafond par centre renseigné', ['Plafonds facultatifs par centre']),
         item('available', 'Disponible sur la période', available, expected === null ? 'Solde attendu inconnu' : 'Épargne nécessaire inconnue', ['Disponible = solde attendu − épargne nécessaire − provisions']),
         item('weekly', 'Montant indicatif par semaine', parSemaine, 'Disponible non calculable', [weeks === null || weeks === undefined ? 'Semaines restantes inconnues' : `${plural(weeks, 'semaine restante', 'semaines restantes')} dans la période`]),
       ],
       // Le plan de l'objectif d'excédent est lu par la page projet de vie ; la page des directives garde sa forme.
       surplus: surplus && Object.fromEntries(Object.entries(surplus).filter(([k]) => k !== 'plan')),
+      ...(spreadProvisions ? { spreadProvisions } : {}),
     };
   }
 

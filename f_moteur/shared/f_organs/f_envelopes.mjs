@@ -21,6 +21,7 @@ export const F_ENVELOPES = {
         targetType: 'text', funderType: 'text', funderId: 'text', fundingSource: 'list:source',
         amountCents: 'bigint>=0', allocationDate: 'date', status: 'list:envelopeStatus',
         abandonedAt: 'date', abandonReason: 'text', shared: 'boolean',
+        provisionPerPeriodCents: 'bigint>=0', provisionPeriods: 'integer>0', provisionStartKey: 'text', provisionedCents: 'bigint>=0',
       },
       details: {
         // Les règles qu'une enveloppe reçoit à son ouverture et garde ensuite.
@@ -127,6 +128,24 @@ export const F_ENVELOPES = {
       label: { en: 'Available', fr: 'Disponible' }, purpose: { en: 'The ceiling minus what the items reserve and, if the envelope counts them, the charges outside any item.', fr: 'Le plafond moins ce que réservent les sous-éléments et, si l’enveloppe les compte, les charges hors sous-élément.' },
       example: { given: { ceiling: 6000, reserved: 4650, outsideItems: 0 }, gives: 1350 },
     },
+    'envelopes.provisionPerPeriod': {
+      expression: 'if(periods > 0, roundUp(amount / periods), unknown())',
+      label: { en: 'Periodic spread effort', fr: 'Effort périodique d’étalement' },
+      purpose: { en: 'The envelope amount spread over the chosen number of periods, rounded up to the cent.', fr: 'Le montant de l’enveloppe réparti sur le nombre de périodes choisi, arrondi au centime supérieur.' },
+      example: { given: { amount: 1200, periods: 6 }, gives: 200 },
+    },
+    'envelopes.earmarked': {
+      expression: 'min(provisioned, max(0, ceiling - paid))',
+      label: { en: 'Earmarked savings', fr: 'Épargne affectée' },
+      purpose: { en: 'Cumulative provisioned savings still earmarked for the spread envelope, released automatically as real expenses are settled.', fr: 'Épargne cumulée encore affectée à l’enveloppe étalée, libérée automatiquement au fil des règlements réels.' },
+      example: { given: { provisioned: 600, ceiling: 1200, paid: 200 }, gives: 600 },
+    },
+    'envelopes.periodProvision': {
+      expression: 'if(perPeriod > 0, min(perPeriod, max(0, ceiling - paid - earmarked)), 0)',
+      label: { en: 'Period provision', fr: 'Provision de la période' },
+      purpose: { en: 'Periodic effort remaining to set aside in the current period, capped at what is neither paid nor already earmarked.', fr: 'Effort périodique restant à provisionner sur la période en cours, plafonné à ce qui n’est ni payé ni déjà affecté.' },
+      example: { given: { perPeriod: 200, ceiling: 1200, paid: 200, earmarked: 400 }, gives: 200 },
+    },
   },
   buses: {
     // Le conteneur de l'hôte (budget, compte, dossier) dont les mouvements dépensent l'enveloppe. Une enveloppe peut en avoir plusieurs ;
@@ -159,6 +178,8 @@ export const F_ENVELOPES = {
     'envelope.underBilled': { en: 'The envelope cannot go below the overruns already billed ({billed}).', fr: 'L’enveloppe ne peut pas descendre sous les dépassements déjà facturés ({billed}).' },
     'envelope.sharesOverCeiling': { en: 'The allocated shares ({shares}) exceed {ceiling}: reduce some shares first, or keep an envelope of at least {minimum}.', fr: 'Les parts ventilées ({shares}) dépassent {ceiling} : réduisez d’abord des parts, ou gardez une enveloppe d’au moins {minimum}.' },
     'envelope.paidOverCeiling': { en: 'The expenses already settled on the envelope ({paid}) exceed {ceiling}: keep an envelope of at least {minimum}.', fr: 'Les dépenses déjà réglées sur l’enveloppe ({paid}) dépassent {ceiling} : gardez une enveloppe d’au moins {minimum}.' },
+    'envelope.spreadNeedsAmount': { en: 'An envelope needs a positive amount before it can be spread over several periods.', fr: 'Une enveloppe doit avoir un montant positif pour être étalée sur plusieurs périodes.' },
+    'envelope.spreadInvalid': { en: 'The spread plan must be an object with a positive number of periods, or null to remove it.', fr: 'L’étalement doit être un objet avec un nombre de périodes positif, ou null pour le retirer.' },
     'check.envelopes': { en: 'Consistency of envelopes, open requests and pending overruns', fr: 'Cohérence des enveloppes, des demandes ouvertes et des dépassements en attente' },
     'check.status': { en: 'Status “{status}” does not match abandonedAt ({date}).', fr: 'Statut « {status} » incohérent avec abandonedAt ({date}).' },
     'check.sources': { en: 'The sources of the envelope do not match its amount ({source}, number of sources written: {count}).', fr: 'Sources de l’enveloppe incohérentes avec son montant ({source}, nombre de sources écrites : {count}).' },

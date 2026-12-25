@@ -53,6 +53,7 @@ export const SAISIES_PRODUIT = avecLesApplications('saisies', {
   source: s('Source', 'D’où vient la valeur ou la ligne.'),
   sources: s('Sources de l’enveloppe', 'Ce que chaque source apporte à une enveloppe qui en réunit plusieurs, en euros.'),
   spentHours: s('Heures passées', 'Le temps déjà passé sur une tâche, en heures.'),
+  spread: s('Étalement d’enveloppe', 'Le plan de provisionnement d’une enveloppe sur plusieurs cycles (nombre de périodes, période de départ, effort périodique).'),
   startDate: s('Date de début', 'Le premier jour où l’élément s’applique.'),
   status: s('Statut', 'L’état d’avancement de l’élément.'),
   targetToday: s('Objectif en euros d’aujourd’hui', 'Le montant visé, exprimé en euros d’aujourd’hui (avant inflation).'),

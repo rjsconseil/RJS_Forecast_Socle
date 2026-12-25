@@ -118,6 +118,25 @@ declarerAgregat({ key: 'financement.regleHorsCycle', famille: F, label: 'Pris su
   description: 'Ce que les projets financés par le patrimoine (hors cycle) ont réglé.',
   regle: 'Somme du réglé des projets dont la source de financement est le patrimoine.', ligne: DEPENSE_FINANCEE, formule: 'si(financeParLePatrimoine, depense, 0)' });
 
+// ---------- étalement et provisionnement multi-cycles (Évolution C) ----------
+
+declarerCalcul({ key: 'financement.provisionParPeriode', famille: F, label: 'Effort périodique d’étalement', champs: ['provisionPerPeriodCents'],
+  description: 'Montant d’une enveloppe réparti sur le nombre de cycles choisi, arrondi au centime supérieur.',
+  entrees: { enveloppe: e('Enveloppe', 1200), periodes: e('Nombre de cycles', 6, 'nombre') },
+  formule: 'si(periodes > 0, arrondiSup(enveloppe / periodes), inconnu())' });
+declarerCalcul({ key: 'financement.epargneAffectee', famille: F, label: 'Épargne affectée à l’enveloppe', champs: ['earmarkedCents'],
+  description: 'Part des provisions cumulées encore immobilisée pour une enveloppe étalée (libérée automatiquement au fil des règlements réels).',
+  entrees: { provisionne: e('Provisionné cumulé', 600), plafond: e('Plafond de l’enveloppe', 1200), paye: e('Déjà réglé', 200) },
+  formule: 'min(provisionne, max(0, plafond - paye))' });
+declarerCalcul({ key: 'financement.dotationDeLaPeriode', famille: F, label: 'Provision à constituer sur le cycle', champs: ['periodProvisionCents'],
+  description: 'Effort périodique restant à provisionner sur le cycle en cours pour une enveloppe étalée (plafonné au reste non payé et non encore provisionné).',
+  entrees: { parPeriode: e('Effort par période', 200), plafond: e('Plafond de l’enveloppe', 1200), paye: e('Déjà réglé', 200), affecte: e('Déjà affecté', 400) },
+  formule: 'si(parPeriode > 0, min(parPeriode, max(0, plafond - paye - affecte)), 0)' });
+declarerCalcul({ key: 'financement.provisionCumulee', famille: F, label: 'Provision cumulée après dotation', champs: ['provisionedCents'],
+  description: 'Provision cumulée d’une enveloppe après la dotation de clôture d’un cycle, plafonnée au reste non payé.',
+  entrees: { provisionne: e('Provisionné avant clôture', 200), dotation: e('Dotation du cycle', 200), plafond: e('Plafond de l’enveloppe', 1200), paye: e('Déjà réglé', 0) },
+  formule: 'min(max(0, plafond - paye), siInconnu(provisionne, 0) + dotation)' });
+
 /** Liste canonique des 30 noms déplacés de `projets.*` vers `financement.*` (reprise automatique dans recharger.mjs). */
 export const CLES_FORMULES_MIGREES_DEPUIS_PROJETS = Object.freeze([
   'sommeDesEnveloppes', 'parts', 'partsDesProjets', 'depassementsAccordes', 'depassementsDesProjets',
