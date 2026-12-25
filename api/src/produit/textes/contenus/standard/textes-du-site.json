@@ -171,11 +171,6 @@
       "texte": "Toutes {terme:TS_Tache|les} datées sont dans les temps."
     },
     {
-      "cle": "aide.accueil.sansProfil",
-      "famille": "Aides : messages communs",
-      "texte": "Connectez-vous à votre profil, ou démarrez votre {terme:TS_ProjetDeVie} : chaque profil dispose de son {terme:TS_ProjetDeVie} et de son {terme:TS_Patrimoine} uniques."
-    },
-    {
       "cle": "aide.brouillonRepris",
       "famille": "Aides : messages communs",
       "texte": "Votre brouillon a été repris."
@@ -1634,21 +1629,6 @@
       "cle": "libelle.budget.poste.preciser-le-poste-ou-la-note-d-une-opera",
       "famille": "Libellés : budget, projets et clôture",
       "texte": "Préciser {terme:TS_Poste|le} ou la note d'une opération"
-    },
-    {
-      "cle": "libelle.bpm.dashboard-parts.vous-netes-pas-connecte",
-      "famille": "Libellés : budget, projets et clôture",
-      "texte": "Vous n’êtes pas connecté"
-    },
-    {
-      "cle": "libelle.bpm.dashboard-parts.espace-bpm-a-preparer",
-      "famille": "Libellés : budget, projets et clôture",
-      "texte": "Espace BPM à préparer"
-    },
-    {
-      "cle": "libelle.bpm.dashboard-parts.patrimoine-estime-en-fin-de-periode",
-      "famille": "Libellés : budget, projets et clôture",
-      "texte": "{Terme:TS_Patrimoine} estimé en fin {terme:TS_Periode|de}"
     },
     {
       "cle": "libelle.budget.mouvements.charges",
@@ -10646,31 +10626,6 @@
       "texte": "Ouvrir {terme:TS_Poste|le}"
     },
     {
-      "cle": "libelle.bpm.dashboard-parts.demarrer-mon-projet-de-vie",
-      "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "Démarrer mon {terme:TS_ProjetDeVie}"
-    },
-    {
-      "cle": "libelle.bpm.dashboard-parts.me-connecter",
-      "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "Me connecter"
-    },
-    {
-      "cle": "libelle.bpm.dashboard-parts.terminez-la-configuration-du-budget-du-p",
-      "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "Terminez la configuration du budget {terme:TS_ProjetDeVie|du} et {terme:TS_Patrimoine|du} pour retrouver vos chiffres ici."
-    },
-    {
-      "cle": "libelle.bpm.dashboard-parts.cap-patrimonial",
-      "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "{Terme:TS_Cap} patrimonial"
-    },
-    {
-      "cle": "libelle.bpm.dashboard-parts.objectif-de-stock-non-renseigne-aucun-ca",
-      "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "Objectif de stock non renseigné : aucun {terme:TS_Cap} à comparer."
-    },
-    {
       "cle": "libelle.bpm.dashboard-parts.objectif-de-stock",
       "famille": "Textes des écrans : budget, projets et clôture",
       "texte": "Objectif de stock"
@@ -10679,116 +10634,6 @@
       "cle": "libelle.bpm.dashboard-parts.stock-enregistre",
       "famille": "Textes des écrans : budget, projets et clôture",
       "texte": "Stock enregistré"
-    },
-    {
-      "cle": "libelle.bpm.dashboard-parts.estimation-hachuree",
-      "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "Estimation (hachurée)"
-    },
-    {
-      "cle": "libelle.bpm.dashboard-parts.stock-enregistre-a-renseigner",
-      "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "Stock enregistré : À renseigner."
-    },
-    {
-      "cle": "libelle.bpm.dashboard-parts.renseigner-le-stock",
-      "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "Renseigner le stock →"
-    },
-    {
-      "cle": "libelle.bpm.dashboard-parts.patrimoine-disponible",
-      "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "{Terme:TS_Patrimoine} disponible"
-    },
-    {
-      "cle": "libelle.bpm.dashboard-parts.stock-douverture-resultats-deja-capitali",
-      "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "Stock d’ouverture + {terme:TS_Resultat|pluriel} déjà capitalisés − flux nets {terme:TS_Tache|des} validés sur {terme:TS_Patrimoine|le}."
-    },
-    {
-      "cle": "libelle.bpm.dashboard-parts.effet-signe-de-la-periode",
-      "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "Effet signé {terme:TS_Periode|du}"
-    },
-    {
-      "cle": "libelle.bpm.dashboard-parts.reste-reel-recu-depense-a-date-de-reglem",
-      "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "Reste réel (reçu − dépensé à date de règlement) ; il peut être nul ou négatif."
-    },
-    {
-      "cle": "libelle.bpm.dashboard-parts.stock-enregistre-effet-de-la-periode-com",
-      "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "Stock enregistré + effet {terme:TS_Periode|du}, compté une seule fois."
-    },
-    {
-      "cle": "libelle.bpm.dashboard-parts.objectif-de-patrimoine",
-      "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "Objectif {terme:TS_Patrimoine|de}"
-    },
-    {
-      "cle": "libelle.bpm.dashboard-parts.de-lobjectif-stock-enregistre",
-      "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "de l’objectif (stock enregistré)"
-    },
-    {
-      "cle": "libelle.bpm.dashboard-parts.stock-a-renseigner-progression-non-calcu",
-      "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "Stock à renseigner : progression non calculable."
-    },
-    {
-      "cle": "libelle.bpm.dashboard-parts.modifier-lobjectif",
-      "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "Modifier l’objectif →"
-    },
-    {
-      "cle": "libelle.bpm.dashboard-parts.comprendre-ce-montant",
-      "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "Comprendre ce montant"
-    },
-    {
-      "cle": "libelle.bpm.dashboard-parts.patrimoine-disponible-apres-les-validati",
-      "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "{Terme:TS_Patrimoine} disponible après les validations"
-    },
-    {
-      "cle": "libelle.bpm.dashboard-parts.contribution-de-la-periode-affichee",
-      "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "Contribution {terme:TS_Periode|du} affichée"
-    },
-    {
-      "cle": "libelle.bpm.dashboard-parts.patrimoine-disponible-apres-les-validati-2",
-      "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "{Terme:TS_Patrimoine} disponible après les validations, puis estimation avec {terme:TS_Resultat|le} {terme:TS_Periode|du} affichée, sans double compte."
-    },
-    {
-      "cle": "libelle.bpm.dashboard-parts.stock-douverture-resultats-deja-capitali-2",
-      "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "= stock d’ouverture + {terme:TS_Resultat|pluriel} déjà capitalisés − {terme:TS_Depense|pluriel} nettes validées sur {terme:TS_Patrimoine|le}. {Terme:TS_Resultat|le} {terme:TS_Cycle|du} ouvert n’est pas encore capitalisé."
-    },
-    {
-      "cle": "libelle.bpm.dashboard-parts.reste-reel-recu-depense-a-date-de-reglem-2",
-      "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "= reste réel (reçu − dépensé à date de règlement). Il peut être nul ou négatif."
-    },
-    {
-      "cle": "libelle.bpm.dashboard-parts.estimation-apres-periode",
-      "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "Estimation après {terme:TS_Periode}"
-    },
-    {
-      "cle": "libelle.bpm.dashboard-parts.stock-enregistre-effet-de-la-periode-com-2",
-      "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "= stock enregistré + effet {terme:TS_Periode|du}, compté une seule fois : une capitalisation déjà incluse dans le stock n'est jamais ajoutée une seconde fois."
-    },
-    {
-      "cle": "libelle.bpm.dashboard-parts.a-la-cloture-le-resultat-signe-est-capit",
-      "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "{Terme:TS_Cloture|au}, {terme:TS_Resultat|le} signé est capitalisé une seule fois, y compris s'il est nul ou négatif. Un {Terme:TS_Patrimoine} négatif reste affiché tel quel."
-    },
-    {
-      "cle": "libelle.bpm.dashboard-parts.formule",
-      "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "Formule :"
     },
     {
       "cle": "libelle.budget.mouvements.revoir",
@@ -18639,46 +18484,6 @@
       "cle": "libelle.budget.poste.reste-montant-avec-le-prevu-plafond",
       "famille": "Textes des écrans : budget, projets et clôture",
       "texte": "Reste {montant} avec le prévu (plafond − payé − encore prévu)."
-    },
-    {
-      "cle": "libelle.bpm.dashboard-parts.par-rapport-au-stock-connu",
-      "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "Par rapport au stock connu"
-    },
-    {
-      "cle": "libelle.bpm.dashboard-parts.estimation-apres-periode-2",
-      "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "Estimation après période"
-    },
-    {
-      "cle": "libelle.bpm.dashboard-parts.apres-la-periode-estimation",
-      "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "Après la période (estimation)"
-    },
-    {
-      "cle": "libelle.bpm.dashboard-parts.non-calculable-valeur-inconnue",
-      "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "Non calculable : valeur inconnue"
-    },
-    {
-      "cle": "libelle.bpm.dashboard-parts.cap-atteint-exactement",
-      "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "Cap atteint exactement"
-    },
-    {
-      "cle": "libelle.bpm.dashboard-parts.depassement-de-montant",
-      "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "Dépassement de {montant}"
-    },
-    {
-      "cle": "libelle.bpm.dashboard-parts.chiffres-enregistres-a-la-cloture",
-      "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "Chiffres enregistrés à la clôture"
-    },
-    {
-      "cle": "libelle.bpm.dashboard-parts.estimation-au-nombre",
-      "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "Estimation au {nombre}"
     },
     {
       "cle": "libelle.budget.mouvements.fenetre-incomplete-renseignez-les-deux-dates",
