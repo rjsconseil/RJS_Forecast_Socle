@@ -6109,6 +6109,34 @@
    },
    "mots": {}
   },
+  "financement": {
+   "textes": {
+    "libelle.financer.titre": "Financement",
+    "libelle.financer.surtitre": "Le moteur de Financement",
+    "libelle.financer.sigle": "FIN",
+    "libelle.financer.section": "Le moteur",
+    "libelle.financer.intro": "Ce que le moteur de Financement sait faire, organe par organe, et les enveloppes qu’il tient pour vous.",
+    "libelle.financer.moteur": "Le moteur de Financement, version {version}",
+    "libelle.financer.enveloppes": "Vos enveloppes",
+    "libelle.financer.aucune-enveloppe": "Aucune enveloppe pour l’instant : elles s’ouvrent avec un projet de la vie ou un projet du foyer.",
+    "libelle.financer.colonne.cible": "Ce qu’elle finance",
+    "libelle.financer.colonne.etat": "État",
+    "libelle.financer.colonne.attribue": "Attribué",
+    "libelle.financer.colonne.plafond": "Plafond",
+    "libelle.financer.colonne.regle": "Réglé",
+    "libelle.financer.colonne.disponible": "Disponible",
+    "libelle.financer.colonne.detail": "Détail",
+    "libelle.financer.voir-detail": "Examiner",
+    "libelle.financer.detail.parts": "Parts réservées",
+    "libelle.financer.detail.engage": "Engagé",
+    "libelle.financer.detail.reste": "Reste à dépenser",
+    "libelle.financer.detail.depassements": "Dépassements ({nombre})",
+    "libelle.financer.detail.demandes": "Demandes ({nombre})",
+    "libelle.financer.detail.retours": "Retours ({nombre})",
+    "libelle.financer.detail.aucun": "Aucun élément."
+   },
+   "mots": {}
+  },
   "mon-projet-de-vie": {
    "textes": {
     "libelle.mpv.marque.aide": "Mon {terme:TS_ProjetDeVie} : revenir à Mon quotidien",

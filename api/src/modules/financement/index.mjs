@@ -12,10 +12,9 @@ import { check } from '../../moteur/m_objets/m_inspecteur.mjs';
 import { m_hoteDuSocle } from '../../moteur/m_objets/m_hote.mjs';
 import { euros as toEuros } from '../../moteur/m_horloge.mjs';
 import { centsTexte, date as jourTexte } from '../../moteur/m_reglages/m_format_chiffres.mjs';
-import { ETATS } from '../../../../shared/produit/etats.mjs';
 import { f_createEngine } from '../../../../f_moteur/api/f_engine.mjs';
 import { f_assemble } from '../../../../f_moteur/shared/f_assembly.mjs';
-import { envelopeRulesOf, isEnvelopeAbandoned, isMultiSource, isOpenRequest, isOverrunPending, totalDesSources } from './api.mjs';
+import { isEnvelopeAbandoned } from './api.mjs';
 import { financementLectures } from './lectures.mjs';
 import { financementParametres } from './parametres.mjs';
 import { ouvrirFinancementPartage } from './partage.mjs';
@@ -80,6 +79,17 @@ function brancherMoteur(socle) {
   return f_createEngine({ assembly: assemblage, context: socle });
 }
 
+/** Un moteur branché par socle, monté au premier geste et partagé entre le relais et son contrôle FN-01. */
+const moteurs = new WeakMap();
+const moteurDe = (socle) => {
+  let moteur = moteurs.get(socle);
+  if (!moteur) {
+    moteur = brancherMoteur(socle);
+    moteurs.set(socle, moteur);
+  }
+  return moteur;
+};
+
 export default {
   id: 'financement',
   lectures: financementLectures,
@@ -106,8 +116,7 @@ export default {
   },
 
   setup(socle) {
-    let moteur = null;
-    const m = () => (moteur ??= brancherMoteur(socle));
+    const m = () => moteurDe(socle);
     /** Relaie un geste à un organe du moteur, sous le même nom. */
     const relais = (organe, geste) => (...args) => m()[organe][geste](...args);
 
@@ -158,41 +167,14 @@ export default {
   },
 
   checks(state, scope) {
-    const { om } = scope;
-    const anomalies = [];
-    const envelopes = om.list(state, 'envelope');
-    for (const env of envelopes) {
-      if ((env.status === ETATS.statutEnveloppe.abandoned) !== Boolean(env.abandonedAt)) {
-        anomalies.push({ id: env.id, message: `Statut « ${env.status} » incohérent avec abandonedAt (${env.abandonedAt ?? 'null'}).` });
-      }
-      const pendingOverruns = om.by(state, 'envelopeOverrun', 'envelopeId', env.id).filter(isOverrunPending);
-      if (pendingOverruns.length > 1 && !envelopeRulesOf(env).allowMultiplePendingOverruns) {
-        anomalies.push({ id: env.id, message: `${pendingOverruns.length} dépassements en attente simultanés sur la même enveloppe.` });
-      }
-      const sources = Object.keys(env.sources ?? {});
-      if (isMultiSource(env) !== sources.length > 0 || (sources.length > 0 && totalDesSources(env.sources) !== env.amountCents)) {
-        anomalies.push({ id: env.id, message: `Sources de l'enveloppe incohérentes avec son montant (${env.fundingSource}, nombre de sources écrites : ${sources.length}).` });
-      }
-      const seenRequesters = new Set();
-      for (const req of om.by(state, 'envelopeRequest', 'envelopeId', env.id).filter(isOpenRequest)) {
-        const key = `${req.requesterType}:${req.requesterId}`;
-        if (seenRequesters.has(key)) anomalies.push({ id: req.id, message: `Double demande ouverte pour ${key} sur ${env.id}.` });
-        seenRequesters.add(key);
-        if (req.overrunId) {
-          const ovr = om.get(state, 'envelopeOverrun', req.overrunId);
-          if (!ovr || ovr.envelopeId !== env.id || (ovr.requestId && ovr.requestId !== req.id)) {
-            anomalies.push({ id: req.id, message: `Lien demande ↔ dépassement (${req.overrunId}) incohérent.` });
-          }
-        }
-      }
-    }
+    const { seen, anomalies } = moteurDe(scope).envelopes.probe(state);
     return [
       {
         ...check(
           'FN-01', 'integrity', 'financement',
           'Cohérence des enveloppes, demandes ouvertes et dépassements en attente (FN_)',
           '0 anomalie',
-          `${anomalies.length} ${anomalies.length > 1 ? 'anomalies' : 'anomalie'} sur ${envelopes.length} ${envelopes.length > 1 ? 'enveloppes' : 'enveloppe'}`,
+          `${anomalies.length} ${anomalies.length > 1 ? 'anomalies' : 'anomalie'} sur ${seen} ${seen > 1 ? 'enveloppes' : 'enveloppe'}`,
           anomalies.length ? 'failed' : 'passed',
           [...new Set(anomalies.map((a) => a.id))],
         ),

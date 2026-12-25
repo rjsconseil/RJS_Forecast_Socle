@@ -76,9 +76,10 @@ test('applications : chacune a sa signature et un profil complet sur chaque serv
   }
   const financement = await demander('CHUB.ADMIN.MODULE.LIRE', { moduleId: 'Financement' });
   assert.equal(financement.parametres.length, 6);
-  assert.deepEqual(financement.applications.map((a) => a.appId).sort(), ['bpm', 'famille']);
+  assert.deepEqual(financement.applications.map((a) => a.appId).sort(), ['bpm', 'famille', 'financer']);
   assert.deepEqual(valeursDe(profilDe(financement, 'bpm')), enLeviers(STRICT));
   assert.deepEqual(valeursDe(profilDe(financement, 'famille')), enLeviers(COLLABORATIF));
+  assert.deepEqual(valeursDe(profilDe(financement, 'financer')), enLeviers(STRICT));
   const mode = parametre(financement, 'famille', 'financement.overrunBillingMode');
   assert.deepEqual([mode.choices, Object.keys(mode.choiceLabels), mode.origin, mode.valeurDuModule], [['cycle', 'none'], ['cycle', 'none'], 'profil livré', 'cycle']);
 });
@@ -144,7 +145,7 @@ test('un service ne nomme aucune application', async () => {
   for (const fichier of await readdir(racine, { recursive: true })) {
     if (!fichier.endsWith('.mjs')) continue;
     const code = (await readFile(new URL(fichier, racine), 'utf8')).replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '');
-    assert.doesNotMatch(code, /['"`](?:sig:app:)?(?:bpm|famille)['"`]/, `financement/${fichier}`);
+    assert.doesNotMatch(code, /['"`](?:sig:app:)?(?:bpm|famille|financer)['"`]/, `financement/${fichier}`);
   }
 });
 

@@ -3,6 +3,7 @@
  "interfaces": [
   "bpm-astra",
   "famille",
+  "financement",
   "mon-projet-de-vie"
  ],
  "communs": [
@@ -49,6 +50,11 @@
   "libelle.famille.zone.mission",
   "libelle.famille.zone.sigle",
   "libelle.famille.zone.surtitre",
+  "libelle.financer.intro",
+  "libelle.financer.section",
+  "libelle.financer.sigle",
+  "libelle.financer.surtitre",
+  "libelle.financer.titre",
   "libelle.mpv.actions.cloturer-le-cycle",
   "libelle.mpv.actions.creer-une-tache",
   "libelle.mpv.actions.fixer-les-plafonds",
