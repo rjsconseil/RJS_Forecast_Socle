@@ -22,6 +22,7 @@ const d = (demande, domaine, acteur, methode, route, exposition, options = {}) =
   idempotence: Boolean(options.idempotence),
   idempotenceEtat: Boolean(options.idempotenceEtat),
   revision: Boolean(options.revision),
+  exigeUtilisateur: Boolean(options.exigeUtilisateur),
   exigerCleChub: Boolean(options.exigerCleChub),
   exigerRevisionChub: Boolean(options.exigerRevisionChub),
   parametresFixes: options.parametresFixes ? Object.freeze(options.parametresFixes) : null,

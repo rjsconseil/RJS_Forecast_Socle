@@ -100,5 +100,5 @@ test('carnet de santé · une application complète s’ajoute par sa seule fich
   for (const a of vu.anomalies) assert.match(a, /^Champs CHUB : CHUB\.CARNET\.|désynchronisé/);
   // Et le site reçoit sa déclaration, après celles des autres applications.
   assert.match(vu.site, /import \{ CARNET_APPLICATION \} from '\.\.\/carnet\/carnet\.application';/);
-  assert.match(vu.site, /FAMILLE_APPLICATION, CARNET_APPLICATION\];/);
+  assert.match(vu.site, /FINANCER_APPLICATION, CARNET_APPLICATION\];/);
 });

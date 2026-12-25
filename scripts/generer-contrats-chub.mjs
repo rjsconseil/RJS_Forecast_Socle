@@ -47,7 +47,7 @@ export function construireContratsTs() {
     idempotence: Boolean(e.idempotence),
     idempotenceEtat: Boolean(e.idempotenceEtat),
     revision: Boolean(e.revision),
-    exigeUtilisateur: exigeUtilisateurLecture(e.methode, e.route),
+    exigeUtilisateur: Boolean(e.exigeUtilisateur) || exigeUtilisateurLecture(e.methode, e.route),
     methode: e.methode,
     route: e.route,
     paramsChemin: [...e.paramsChemin],

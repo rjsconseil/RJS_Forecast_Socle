@@ -294,7 +294,10 @@ export type ChubDemande =
   | 'CHUB.FAMILLE.OBJECTIFS.CREER'
   | 'CHUB.FAMILLE.OBJECTIFS.APERCEVOIR'
   | 'CHUB.FAMILLE.OBJECTIFS.MODIFIER'
-  | 'CHUB.FAMILLE.CALENDRIER.LIRE';
+  | 'CHUB.FAMILLE.CALENDRIER.LIRE'
+  | 'CHUB.FINANCER.MOTEUR.LIRE'
+  | 'CHUB.FINANCER.ENVELOPPES.LISTER'
+  | 'CHUB.FINANCER.ENVELOPPES.LIRE';
 
 export interface ChubContratMeta {
   readonly demande: ChubDemande;
@@ -603,6 +606,9 @@ export const CHUB_CONTRATS: Readonly<Record<ChubDemande, ChubContratMeta>> = Obj
   'CHUB.FAMILLE.OBJECTIFS.APERCEVOIR': {"demande":"CHUB.FAMILLE.OBJECTIFS.APERCEVOIR","domaine":"famille","acteur":"famille","effet":"apercu","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":false,"methode":"POST","route":"/api/famille/objectifs/apercu","paramsChemin":[],"parametresFixes":null},
   'CHUB.FAMILLE.OBJECTIFS.MODIFIER': {"demande":"CHUB.FAMILLE.OBJECTIFS.MODIFIER","domaine":"famille","acteur":"famille","effet":"mutation","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":true,"exigeUtilisateur":false,"methode":"PUT","route":"/api/famille/objectifs/:id","paramsChemin":["id"],"parametresFixes":null},
   'CHUB.FAMILLE.CALENDRIER.LIRE': {"demande":"CHUB.FAMILLE.CALENDRIER.LIRE","domaine":"famille","acteur":"famille","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":false,"methode":"GET","route":"/api/famille/calendrier","paramsChemin":[],"parametresFixes":null},
+  'CHUB.FINANCER.MOTEUR.LIRE': {"demande":"CHUB.FINANCER.MOTEUR.LIRE","domaine":"financer","acteur":"financer","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":false,"methode":"GET","route":"/api/financer/moteur","paramsChemin":[],"parametresFixes":null},
+  'CHUB.FINANCER.ENVELOPPES.LISTER': {"demande":"CHUB.FINANCER.ENVELOPPES.LISTER","domaine":"financer","acteur":"financer","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/financer/enveloppes","paramsChemin":[],"parametresFixes":null},
+  'CHUB.FINANCER.ENVELOPPES.LIRE': {"demande":"CHUB.FINANCER.ENVELOPPES.LIRE","domaine":"financer","acteur":"financer","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/financer/enveloppes/:id","paramsChemin":["id"],"parametresFixes":null},
 });
 
 /** Retourne vrai si la demande CHUB est une lecture qui exige un profil utilisateur actif. */

@@ -6,12 +6,12 @@ Fichier généré par `npm run bible:chiffres -- --maj` : ne pas le modifier à 
 
 | Quoi | Combien | D'où ça vient |
 |---|---:|---|
-| Demandes CHUB | 289 | `api/src/produit/chub-catalogue.mjs` |
-| Routes déclarées par les modules N0 à N3 | 278 | `api/src/modules/` |
+| Demandes CHUB | 292 | `api/src/produit/chub-catalogue.mjs` |
+| Routes déclarées par les modules N0 à N3 | 281 | `api/src/modules/` |
 | Cibles HTTP particulières | 9 | `api/src/moteur/m_services/m_http.mjs` |
 | Demandes à clé fixe, sur une route déjà reliée | 2 | `api/src/produit/chub-catalogue.mjs` |
 | Demandes du cœur BPM et de l’interface (fiches du Tome 0) | 85 | `api/src/produit/chub-catalogue.mjs` |
-| Autres demandes : socle, administration, noyau, services, applications | 204 | `api/src/produit/chub-catalogue.mjs` |
+| Autres demandes : socle, administration, noyau, services, applications | 207 | `api/src/produit/chub-catalogue.mjs` |
 | Demandes du cœur en GET | 41 | `api/src/produit/chub-catalogue.mjs` |
 | Demandes du cœur en POST | 32 | `api/src/produit/chub-catalogue.mjs` |
 | Demandes du cœur en PUT | 12 | `api/src/produit/chub-catalogue.mjs` |
@@ -20,9 +20,9 @@ Fichier généré par `npm run bible:chiffres -- --maj` : ne pas le modifier à 
 | Demandes étiquetées BPM-Astra | 0 | `api/src/produit/chub-catalogue.mjs` |
 | Demandes étiquetées back-office BPM | 16 | `api/src/produit/chub-catalogue.mjs` |
 | Demandes BPM-Astra ou back-office | 16 | `api/src/produit/chub-catalogue.mjs` |
-| Interfaces enregistrées | 3 | `api/src/produit/chub-interfaces.mjs` |
-| Modules du serveur | 13 | `api/src/modules/index.mjs` |
-| Routes de l’API au contrat | 292 | `api/test/contrat/routes-api.json` |
+| Interfaces enregistrées | 4 | `api/src/produit/chub-interfaces.mjs` |
+| Modules du serveur | 14 | `api/src/modules/index.mjs` |
+| Routes de l’API au contrat | 295 | `api/test/contrat/routes-api.json` |
 | Exports du grand noyau au contrat | 347 | `api/test/contrat/interface-site.json` |
 | Codes d’erreur | 39 | `api/src/moteur/m_erreurs.mjs` |
 | Métriques bpm.* | 38 | `api/src/modules/bpm/metrics.mjs` |
@@ -52,7 +52,7 @@ Fichier généré par `npm run bible:chiffres -- --maj` : ne pas le modifier à 
 | Lectures nommées (M_lectures) | 72 | base neuve |
 | dont lectures sans procédure | 0 | base neuve |
 | Formules (M_formules) | 198 | base neuve |
-| Réglages (M_reglages) | 742 | base neuve |
+| Réglages (M_reglages) | 739 | base neuve |
 | Lignes de listes (M_listes) | 135 | base neuve |
 | États (M_etats) | 174 | base neuve |
 | Transitions (M_transitions) | 81 | base neuve |

@@ -47,7 +47,7 @@
 - [Chapitre 11 — Domaine 8 : Patrimoine, Vision, Projection & Objectifs datés `BPM` (8 appels)](#chapitre-11--domaine-8--patrimoine-vision-projection--objectifs-datés-bpm-8-appels)
 - [Chapitre 12 — Domaine 9 : Projets de la vie, Tâches & Financement `BPM` (20 appels)](#chapitre-12--domaine-9--projets-de-la-vie-tâches--financement-bpm-20-appels)
 - [Annexe 1 — Tableau Synthétique Complet du Contrat d'Interface `CHUB` (85 appels cœur BPM & exemples concrets)](#annexe-1--tableau-synthétique-complet-du-contrat-dinterface-chub-85-appels-cœur-bpm--exemples-concrets)
-- [Annexe 2 — Services transverses Socle (`N0`–`N2`) intégrés dans `CHUB` (204 demandes complémentaires)](#annexe-2--services-transverses-socle-n0n2-intégrés-dans-chub-133-demandes-complémentaires)
+- [Annexe 2 — Services transverses Socle (`N0`–`N2`) intégrés dans `CHUB` (207 demandes complémentaires)](#annexe-2--services-transverses-socle-n0n2-intégrés-dans-chub-133-demandes-complémentaires)
 - [Annexe 3 — Les 16 capacités Back-Office `BPM` prêtes mais non encore exposées dans « Mon projet de vie »](#annexe-3--les-16-capacités-back-office-bpm-prêtes-mais-non-encore-exposées-dans--mon-projet-de-vie-)
 
 ---
@@ -119,7 +119,7 @@ flowchart TB
 | :---: | --- | --- | --- |
 | **1 (`M`)** | **Cœur SQL** (la base du **Moteur**, préfixée `M_`, et les objets métier) | PostgreSQL installé (`base-de-donnees/moteur/*.sql`, `base-de-donnees/schema/`, `base-de-donnees/objets/*.sql`) | Stockage partitionné par `user_id`, contraintes natives (`CHECK`, 72 FK composites `DEFERRABLE`, index uniques partiels), majorité des calculs back-office (`PROC_*`, pré-compilateur `@formule`, DAG `M_EXT_{0..2}_*`, instantanés `M_snapshots`, invalidation O(1) `M_versions`), et table statique **`M_interfaces`**. |
 | **2 (`N-1`)** | **m_shell** (la couche JavaScript du Moteur, voir le [vocabulaire](./MOTEUR-M-EXT.md#vocabulaire--le-moteur-ses-deux-parties-et-le-m_shell)) | `base-de-donnees/moteur/*.mjs`, `shared/moteur/*.mjs`, `api/src/moteur/*.mjs` | Enrobe le Cœur SQL : installation/rechargement sans perte, gestionnaire de partitions/LRU, Object Management (`m_om.mjs`), pistons JS (`M_EXT_{C\|G\|H\|T\|L}_*`), couche HTTP/SSE (`m_http.mjs`), registre `m_chub.mjs` et bus générique `m_chub_bus.mjs`. **100 % agnostique des noms d'interfaces et du métier produit** (contrôlé par `controle:moteur`). Forme le **Socle Moteur `M_`** avec le Cœur SQL. |
-| **3 (`N0`–`N3`)** | **Modules Back-Office** | `api/src/modules/` (13 modules assemblés dans l'ordre `N0 → N1 → N2 → N3`) | Couche métier pure. **`BPM` (`N3`) est 100 % back-office (jamais de l'interface)** : compose `budget`, `patrimoine`, `financement`, `core`, `calendar` et `users`. Respecte strictement les principes P1–P6 (`m_portee.mjs` isole chaque module). |
+| **3 (`N0`–`N3`)** | **Modules Back-Office** | `api/src/modules/` (14 modules assemblés dans l'ordre `N0 → N1 → N2 → N3`) | Couche métier pure. **`BPM` (`N3`) est 100 % back-office (jamais de l'interface)** : compose `budget`, `patrimoine`, `financement`, `core`, `calendar` et `users`. Respecte strictement les principes P1–P6 (`m_portee.mjs` isole chaque module). |
 | **4 (Frontière)** | **`CHUB` (Central HUB)** | `api/src/produit/chub-catalogue.mjs`, `api/src/produit/chub-interfaces.mjs`, `api/src/moteur/m_services/m_chub_bus.mjs`, `shared/moteur/m_flux.mjs` | **Goulet d'étranglement bidirectionnel** reliant le back-office (`BPM` N3 + administration `CHUB`) à l'unique interface active branchée via le protocole normalisé en 4 classes. |
 | **5 (Coquille)** | **Coquille neutre (`/forecast`)** | `web/src/app/chub/`, `web/src/app/core/chub-interface.ts` | Porte d'entrée unique de l'application Forecast (`/forecast` et `/forecast/**`), client typé `ChubClient`, gardes de débranchement `chubInterfaceGuard` et `chubMiddlewareGuard`. **Zéro nom d'interface en dur** (contrôlé par `controle:chub`). |
 | **6 (Habitacle)** | **Interfaces actives** | `web/src/app/mon-projet-de-vie/` (`id = 2`), `web/src/app/astra/` + `bpm/` (`id = 1`, standard) | Expériences utilisateur complètes, indépendantes de BPM, dotées chacune de son fork de textes RJSF TM et de son adaptateur de cibles sémantiques `resolveTarget`. |
@@ -178,7 +178,7 @@ L'application **`BPM` (`N3`)** est un module **100 % back-office** qui orchestre
 2. **Absence de point d'entrée neutre et débranchable** : impossible de basculer d'une interface à l'autre par un simple identifiant en base ni de verrouiller les interfaces inactives et vues middleware sans modifier le code du site.
 
 **`CHUB` (Central HUB)** instaure une **architecture en sablier / entonnoir** :
-- **Côté ouvert (Back-Office)** : `CHUB` traduit chaque demande normalisée (`CHUB.<DOMAINE>.<ACTION>`) vers l'acteur compétent — l'application `N3` (**`BPM`**, 82 routes), et tous les modules `N0` à `N2` : session, réglages, administration, noyau, calendrier, financement, applications autonomes. Au total, **289 demandes au catalogue**. D'autres applications `N3` peuvent s'y ajouter sans casser le protocole des interfaces.
+- **Côté ouvert (Back-Office)** : `CHUB` traduit chaque demande normalisée (`CHUB.<DOMAINE>.<ACTION>`) vers l'acteur compétent — l'application `N3` (**`BPM`**, 82 routes), et tous les modules `N0` à `N2` : session, réglages, administration, noyau, calendrier, financement, applications autonomes. Au total, **292 demandes au catalogue**. D'autres applications `N3` peuvent s'y ajouter sans casser le protocole des interfaces.
 - **Côté resserré (Goulet d'étranglement)** : `CHUB` ne sert **qu'une seule interface active** désignée par la table SQL `M_interfaces`, chargée par la **coquille neutre `/forecast`**, et impose un **langage normalisé en 4 classes** dans les deux sens.
 
 ---
@@ -2042,7 +2042,7 @@ Le Domaine 8 gouverne la **trajectoire patrimoniale long terme** (stock, cap d'�
 # Chapitre 12 — Domaine 9 : Projets de la vie, Tâches & Financement `BPM` (20 appels)
 
 > **Périmètre** : `domaine: "projets"` · `acteur: "bpm"` · **20 demandes uniques** (`18 MPV + Astra`, `2 BO-BPM seul`) — le plus vaste domaine de `BPM`.
-> **Fichiers sources de référence** : `api/src/modules/bpm/projects.mjs`, `api/src/modules/bpm/project-figures.mjs`, `api/src/modules/financement/index.mjs`, `api/src/modules/financement/decisions.mjs`, `api/src/modules/budget/funding.mjs`, `base-de-donnees/objets/10-financement-fn.sql` (`PROC_FN_enveloppes`, `PROC_FN_ventilations`, `PROC_FN_abandon`, `PROC_FN_reglements`).
+> **Fichiers sources de référence** : `api/src/modules/bpm/projects.mjs`, `api/src/modules/bpm/project-figures.mjs`, `api/src/modules/financement/index.mjs`, `f_moteur/api/f_decisions/f_decisions.mjs`, `api/src/modules/budget/funding.mjs`, `base-de-donnees/objets/10-financement-fn.sql` (`PROC_FN_enveloppes`, `PROC_FN_ventilations`, `PROC_FN_abandon`, `PROC_FN_reglements`).
 
 ## 12.1 Tenants et aboutissants fonctionnels
 
@@ -2311,7 +2311,7 @@ flowchart LR
 
 ---
 
-> **Périmètre** : le catalogue exécutable `CHUB_CATALOGUE` (`api/src/produit/chub-catalogue.mjs`) couvre **289 demandes au catalogue** (100 % des **278 routes modules `N0`–`N3`** + **9 cibles HTTP spéciales** + **2 alias à clé fixe**) sur 3 transports (`POST /api/chub/demande`, `GET /api/chub/flux`, `POST /api/chub/telecharger`), avec **fermeture complète des routes HTTP directes en exploitation (`404 horsChub: true`)**. Les **85 fiches ci-dessous** conservent l'inventaire détaillé du cœur `BPM` (`N3`) et de la sélection d'interface (`Domaine 0`). Les **131 demandes `N0`–`N2` & transverses** complètes sont générées mécaniquement dans `web/src/app/chub/chub-contrats.gen.ts` (`npm run chub:contrats`) et vérifiées par la porte CI bloquante `npm run controle:chub -- --verifier`.
+> **Périmètre** : le catalogue exécutable `CHUB_CATALOGUE` (`api/src/produit/chub-catalogue.mjs`) couvre **292 demandes au catalogue** (100 % des **281 routes modules `N0`–`N3`** + **9 cibles HTTP spéciales** + **2 alias à clé fixe**) sur 3 transports (`POST /api/chub/demande`, `GET /api/chub/flux`, `POST /api/chub/telecharger`), avec **fermeture complète des routes HTTP directes en exploitation (`404 horsChub: true`)**. Les **85 fiches ci-dessous** conservent l'inventaire détaillé du cœur `BPM` (`N3`) et de la sélection d'interface (`Domaine 0`). Les **131 demandes `N0`–`N2` & transverses** complètes sont générées mécaniquement dans `web/src/app/chub/chub-contrats.gen.ts` (`npm run chub:contrats`) et vérifiées par la porte CI bloquante `npm run controle:chub -- --verifier`.
 
 # Annexe 1 — Tableau Synthétique Complet du Contrat d'Interface `CHUB` (85 appels cœur BPM & exemples concrets)
 
@@ -2491,7 +2491,7 @@ flowchart LR
 
 ---
 
-# Annexe 2 — Services transverses Socle (`N0`–`N2`) intégrés dans `CHUB` (204 demandes complémentaires)
+# Annexe 2 — Services transverses Socle (`N0`–`N2`) intégrés dans `CHUB` (207 demandes complémentaires)
 
 En complément des **85 demandes du cœur `BPM`**, toutes les familles de services transverses du socle (`N0` à `N2`, `AA_*`, OM binaires et SSE `N-1`) passent **exclusivement par `CHUB`** (les routes internes ci-dessous sont fermées en accès HTTP direct en exploitation, `404 horsChub: true`) :
 

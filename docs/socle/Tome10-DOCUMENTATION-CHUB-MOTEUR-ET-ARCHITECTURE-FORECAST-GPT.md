@@ -1,8 +1,8 @@
 # Forecast · Le moteur et CHUB, de la base de données au geste utilisateur
 
-**Tome 10 · Édition 2.1** · 23 décembre 2026 · Moteur `3.0.0` · Protocole CHUB `1.0.0` · **289 demandes au catalogue** · **7 portes CI bloquantes**
+**Tome 10 · Édition 2.1** · 23 décembre 2026 · Moteur `3.0.0` · Protocole CHUB `1.0.0` · **292 demandes au catalogue** · **7 portes CI bloquantes**
 
-> **État du code.** Toutes les lectures et toutes les commandes de Forecast passent par **CHUB** : **278 routes modules** `N0`–`N3`, **9 cibles HTTP** particulières et **2 alias** à clé fixe, soit **289 demandes au catalogue** (`POST /api/chub/demande`, `GET /api/chub/flux`, `POST /api/chub/telecharger`). Les routes HTTP directes sont fermées en exploitation (`404 horsChub: true`). Les uniformisations `U1` à `U6` et l'unification de `PT_life_goals` sont en place (§ 19). Les cinq choix métier `A` à `E` (§ 20.3) restent à décider. Les chiffres de ce tome sont comparés au code à chaque PR ([page des chiffres](./CHIFFRES-DE-LA-BIBLE.md)).
+> **État du code.** Toutes les lectures et toutes les commandes de Forecast passent par **CHUB** : **281 routes modules** `N0`–`N3`, **9 cibles HTTP** particulières et **2 alias** à clé fixe, soit **292 demandes au catalogue** (`POST /api/chub/demande`, `GET /api/chub/flux`, `POST /api/chub/telecharger`). Les routes HTTP directes sont fermées en exploitation (`404 horsChub: true`). Les uniformisations `U1` à `U6` et l'unification de `PT_life_goals` sont en place (§ 19). Les cinq choix métier `A` à `E` (§ 20.3) restent à décider. Les chiffres de ce tome sont comparés au code à chaque PR ([page des chiffres](./CHIFFRES-DE-LA-BIBLE.md)).
 
 > **Comment un achat de 60 € peut-il produire un résultat de cycle de −60 € dans un cas, de 0 € dans l’autre, et conduire au même patrimoine après clôture ?** Parce que Forecast distingue la date du paiement, la décision d’imputation, la source de financement et le moment où un résultat devient du patrimoine. On peut suivre ces quatre informations depuis un bouton jusqu’à PostgreSQL, puis les retrouver dans les chiffres affichés.
 
@@ -250,9 +250,9 @@ Prenons « reste de trésorerie d’une tâche ». Dans la [procédure de ventil
 | Répertoire observé | Nombre | Portée |
 |---|---:|---|
 | `M_tables` | 62 | Collections enregistrées, dont 18 `AA_MP_*`. Ce nombre ne dénombre pas toutes les tables physiques. |
-| `M_interfaces` | 3 | Deux interfaces de référence enregistrées |
+| `M_interfaces` | 4 | Deux interfaces de référence enregistrées |
 | `M_formules` | 198 | Expressions déclarées dans cette installation |
-| `M_reglages` | 742 | Définitions de réglages |
+| `M_reglages` | 739 | Définitions de réglages |
 | `M_listes` | 135 | Lignes de listes, plusieurs codes possibles par liste |
 | `M_etats` et `M_transitions` | 71 et 45 | Valeurs et transitions déclarées |
 | `M_diagnostics` | 111 | Entrées du catalogue de diagnostics |
@@ -558,7 +558,7 @@ La part encore non dépensée de la tâche appartient déjà aux moyens du proje
 
 ### 10.2 La naissance et le réglage d’une enveloppe
 
-Le [pont Budget–Financement](../../api/src/modules/budget/funding-fn-bridge.mjs) relie une cible du produit au mécanisme générique. Le noyau sait solliciter `provisionProjectEnvelope`. La racine du projet de vie choisit explicitement le chemin sans enveloppe. Un projet secondaire peut être préparé sans montant. [Financement](../../api/src/modules/financement/builders.mjs) vérifie la cible, le financeur, la source et les règles d’attribution. Le service générique possède également une route de création directe `/api/financement/envelopes` qui n’est pas une demande BPM.
+Le [pont Budget–Financement](../../api/src/modules/budget/funding-fn-bridge.mjs) relie une cible du produit au mécanisme générique. Le noyau sait solliciter `provisionProjectEnvelope`. La racine du projet de vie choisit explicitement le chemin sans enveloppe. Un projet secondaire peut être préparé sans montant. [Financement](../../f_moteur/api/f_envelopes/f_envelopes.mjs) vérifie la cible, le financeur, la source et les règles d’attribution. Le service générique possède également une route de création directe `/api/financement/envelopes` qui n’est pas une demande BPM.
 
 Le moteur reconnaît le régime financé lorsque montant et date d’attribution sont renseignés. La commande de création interdit une attribution nulle de 0 €. La valeur absente décrit un autre état. Une validation antérieure à l’attribution peut relever de l’historique hors enveloppe. Il faut examiner les règles de la branche avant d’appliquer au passé les contrôles d’un projet récent.
 
@@ -585,15 +585,15 @@ En mode `time-left`, le calcul utilise notamment `financement.resteSelonLeTemps`
 
 **Demande de part.** Une tâche demande un montant. Si le projet peut le financer dans ses moyens, le responsable arbitre la répartition. Lorsque l’accord dépend du niveau supérieur, la demande peut attendre le budget de vie, `awaiting-life` dans le produit et `awaiting-funder` dans le vocabulaire M8. La demande et la part acquise doivent rester discernables.
 
-**Dépassement.** Une autorisation approuvée mais non consolidée contribue au plafond effectif. Dans un exemple sans autre événement, 1 200 € alloués et 100 € accordés donnent 1 300 € de plafond. Lorsque les 100 € sont facturés au sens du module, ils sont intégrés au montant attribué et quittent le supplément approuvé. Le plafond reste 1 300 €. [La décision et sa consolidation](../../api/src/modules/financement/decisions.mjs) ne créent pas une deuxième dépense de 100 €.
+**Dépassement.** Une autorisation approuvée mais non consolidée contribue au plafond effectif. Dans un exemple sans autre événement, 1 200 € alloués et 100 € accordés donnent 1 300 € de plafond. Lorsque les 100 € sont facturés au sens du module, ils sont intégrés au montant attribué et quittent le supplément approuvé. Le plafond reste 1 300 €. [La décision et sa consolidation](../../f_moteur/api/f_decisions/f_decisions.mjs) ne créent pas une deuxième dépense de 100 €.
 
 **Règlement.** La [garde Budget](../../api/src/modules/budget/guards.mjs) fait évaluer le règlement dans le brouillon. Avec la règle de financement par tâche active, une charge exige le projet approprié, une tâche compatible et une part. Une insuffisance de part et une insuffisance d’enveloppe sont deux refus différents. Si `fund: true` est demandé, la procédure de financement peut régulariser les moyens et le règlement dans la même transaction. Une part déjà positive peut rester inchangée et le dépassement de tâche être accepté. Ne jamais envoyer cet accord silencieusement.
 
-**Retour.** Une tâche peut avoir un retour au budget de vie prévu à son achèvement. Le déclenchement conserve le lien avec l’entrée créée. Une seconde visite de l’écran ne doit rien créer. La [gestion des retours](../../api/src/modules/financement/returns.mjs) et la réaction à la fin de tâche expliquent à la fois le déclencheur et la protection contre une duplication.
+**Retour.** Une tâche peut avoir un retour au budget de vie prévu à son achèvement. Le déclenchement conserve le lien avec l’entrée créée. Une seconde visite de l’écran ne doit rien créer. La [gestion des retours](../../f_moteur/api/f_lifecycle/f_lifecycle.mjs) et la réaction à la fin de tâche expliquent à la fois le déclencheur et la protection contre une duplication.
 
 ### 10.6 Abandon, reprise et fermeture
 
-Le [plan d’abandon](../../api/src/modules/financement/commands.mjs) détermine ce qui doit rester couvert et ce qui peut être libéré. Le produit traite les prévisions encore ouvertes et les récurrences concernées. Les règlements passés restent explicables. Libérer des moyens inutilisés ne constitue pas une recette. Une reprise réactive le projet. On doit relire ses moyens et ses échéances avant de présumer que tous les anciens choix sont rétablis.
+Le [plan d’abandon](../../f_moteur/api/f_lifecycle/f_lifecycle.mjs) détermine ce qui doit rester couvert et ce qui peut être libéré. Le produit traite les prévisions encore ouvertes et les récurrences concernées. Les règlements passés restent explicables. Libérer des moyens inutilisés ne constitue pas une recette. Une reprise réactive le projet. On doit relire ses moyens et ses échéances avant de présumer que tous les anciens choix sont rétablis.
 
 La fermeture définitive de l’enveloppe est une autre décision. Un dépassement déjà accordé mais non facturé peut empêcher cette fermeture. Aucune de ces actions ne constitue la clôture du cycle de vie mensuel.
 
@@ -665,7 +665,7 @@ Le métier et les services partagés passent par la même entrée et gardent cha
 
 **État de l’intégration (`[En place]` · 100 % CHUB).** L’intégralité du navigateur (`Mon projet de vie`, `BPM-Astra`, les 5 applications autonomes, les réglages, l’administration, le calendrier, le noyau, l’authentification, les téléchargements OM et les abonnements SSE) passe exclusivement par [`ChubClient`](../../web/src/app/chub/chub-client.service.ts) et ses 5 primitives (`lire`, `apercevoir`, `executer`, `abonnerFlux`, `telecharger`), typées depuis [`chub-contrats.gen.ts`](../../web/src/app/chub/chub-contrats.gen.ts) (**216 demandes**). Les routes HTTP directes sont **fermées côté serveur** (`404 NOT_FOUND`, `horsChub: true`) et **0 appel direct** (`HttpClient`, `EventSource`, `fetch`, `XMLHttpRequest`, littéral `/api/`) n’est toléré hors `web/src/app/chub/` (porte CI n° 2).
 
-**Services communs.** Le noyau d’identité, les réglages, les projets et tâches, le calendrier, la navigation et le temps réel répondent à des besoins partagés par les applications. Avec l’administration, l’inspection, le financement et les applications autonomes, ils forment les **204 demandes transverses** du catalogue.
+**Services communs.** Le noyau d’identité, les réglages, les projets et tâches, le calendrier, la navigation et le temps réel répondent à des besoins partagés par les applications. Avec l’administration, l’inspection, le financement et les applications autonomes, ils forment les **207 demandes transverses** du catalogue.
 
 | Service | Cible interne | Sens pour l’utilisateur |
 |---|---|---|
@@ -1356,7 +1356,7 @@ Les règles des chapitres 17, 18 et 19 sont **protégées par 7 portes CI bloqua
 
 | Preuve / Porte CI | Implémentation vérifiée | Résultat |
 |---|---|---|
-| **Porte #1 · Contrat serveur 100 %** | [`controle-chub.mjs`](../../scripts/controle-chub.mjs) + [`chub-catalogue.mjs`](../../api/src/produit/chub-catalogue.mjs) + [`chub-contrats.gen.ts`](../../web/src/app/chub/chub-contrats.gen.ts) | **216/216 demandes** en bijection mécanique (278 routes modules N0–N3 + 9 spéciales + 2 alias), 0 orpheline |
+| **Porte #1 · Contrat serveur 100 %** | [`controle-chub.mjs`](../../scripts/controle-chub.mjs) + [`chub-catalogue.mjs`](../../api/src/produit/chub-catalogue.mjs) + [`chub-contrats.gen.ts`](../../web/src/app/chub/chub-contrats.gen.ts) | **216/216 demandes** en bijection mécanique (281 routes modules N0–N3 + 9 spéciales + 2 alias), 0 orpheline |
 | **Porte #2 · Zéro fuite front** | `scannerCodeFrontChub` dans `controle-chub.mjs` + test négatif dans [`chub-bus.test.mjs`](../../api/test/chub-bus.test.mjs) | Tout le code du site scanné, **0** `HttpClient` / `EventSource` / `fetch` / `XMLHttpRequest` / `/api/` hors `web/src/app/chub/` |
 | **Porte #3 · Fermeture routes directes** | [`m_http.mjs`](../../api/src/moteur/m_services/m_http.mjs) + [`chub-fermeture-routes.test.mjs`](../../api/test/chub-fermeture-routes.test.mjs) | **`404 horsChub: true`** sur 21 routes historiques testées en modes `local` et `required` (y compris admin) ; autonomie moteur `M1`–`M5` préservée |
 | **Porte #4 & #6 · E2E 100 % CHUB + panne 503** | [`chub-integral.e2e.mjs`](../../e2e/chub-integral.e2e.mjs) + espions réseau sur toute la suite E2E | **0 appel hors CHUB** sur `/forecast`, MPV, Astra, Réglages, exports `/api/chub/telecharger`, SSE 2ᵉ onglet `/api/chub/flux` ; brouillon préservé et reprise propre sur panne 503 |

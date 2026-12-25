@@ -1,6 +1,6 @@
 # Champs envoyés et reçus par chaque demande CHUB
 
-Les 289 demandes du catalogue, avec les champs à envoyer et les champs reçus au premier niveau.
+Les 292 demandes du catalogue, avec les champs à envoyer et les champs reçus au premier niveau.
 Le détail complet, sous-champs compris, est dans [`champs-chub.json`](../../api/test/contrat/champs-chub.json).
 
 - *facultatif* : le service lit ce champ, le scénario de relevé ne l'envoie pas. Son type n'est donc pas relevé.
@@ -412,3 +412,11 @@ Fichier généré par `npm run contrat -- --maj` : ne pas le modifier à la main
 | `CHUB.FAMILLE.OBJECTIFS.APERCEVOIR` | apercu | `cible` nombre<br>`echeance` date<br>`objectifId` *facultatif* | `cibleCents` nombre<br>`cyclesAuRythme` nombre<br>`cyclesAvantLaDate` nombre<br>`effortPresentCents` nombre<br>`effortTotalCents` nombre<br>`habitudeCents` nombre<br>`parCycleCents` nombre<br>`passee` oui-non<br>`placeCents` nombre<br>`resteCents` nombre |
 | `CHUB.FAMILLE.OBJECTIFS.MODIFIER` | mutation | `cible` nombre<br>`expectedRevision` nombre<br>`id` texte<br>`projetId` texte | `objectifId` texte<br>`revision` nombre<br>`written` oui-non |
 | `CHUB.FAMILLE.CALENDRIER.LIRE` | lecture | `debut` date<br>`fin` date | `aujourdhui` date<br>`debut` date<br>`evenements` liste<br>`evenements[]` objet<br>`fin` date<br>`periodes` liste<br>`periodes[]` objet |
+
+## financer
+
+| Demande | Effet | Champs envoyés | Champs reçus |
+|---|---|---|---|
+| `CHUB.FINANCER.MOTEUR.LIRE` | lecture | — | `organs` liste<br>`organs[]` objet<br>`parts` liste<br>`parts[]` objet<br>`plugged` objet<br>`version` texte |
+| `CHUB.FINANCER.ENVELOPPES.LISTER` | lecture | — | `enveloppes` liste<br>`enveloppes[]` objet |
+| `CHUB.FINANCER.ENVELOPPES.LIRE` | lecture | `id` texte | `abandonPreview` objet<br>`envelope` objet<br>`figures` objet<br>`overruns` liste<br>`requests` liste<br>`returns` liste<br>`sources` liste<br>`sources[]` objet<br>`target` vide |

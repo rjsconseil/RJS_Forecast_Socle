@@ -1,0 +1,18 @@
+{
+  "id": "financer",
+  "ordre": 3,
+  "libelle": "Financement",
+  "module": "api/src/modules/financer/index.mjs",
+  "interfaces": [
+    {
+      "id": 4, "code": "financement", "libelle": "Financement", "role": "specifique", "basePath": "/financement",
+      "description": "Vitrine du moteur de Financement : ses deux parties, ses organes et leurs pistons, et les enveloppes du compte.",
+      "site": "web/src/app/financement/financer.application.ts#FINANCER_APPLICATION"
+    }
+  ],
+  "demandes": "api/src/modules/financer/demandes.mjs",
+  "installation": ["api/src/modules/financer/index.mjs"],
+  "essais": {
+    "champs": "api/scripts/champs-chub-financer.mjs#scenarioFinancer"
+  }
+}

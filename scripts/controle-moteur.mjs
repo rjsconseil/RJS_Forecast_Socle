@@ -64,7 +64,9 @@ const PREFIXES_DE_FORECAST = ['[Mm]', 'CL', 'MP', 'MQ', 'MB', 'PT', 'FN', 'REG',
 /** Ce que Forecast dit au contrôle du moteur de Financement : où lire, qui parle à ce moteur, et les mots qui n'y entrent jamais. */
 export const CONTROLE_FINANCEMENT = {
   folders: DOSSIERS_SCANNES,
-  callers: ['scripts/controle-moteur.mjs', 'scripts/controle-calculs-js.mjs'],
+  // Le relais (module Financement de niveau 2) est le seul module qui parle au moteur ; les sauvegardes locales ne sont pas du code.
+  callers: ['scripts/controle-moteur.mjs', 'scripts/controle-calculs-js.mjs', 'api/src/modules/financement/index.mjs'],
+  ignored: ['sauvegardes'],
   hostWords: new RegExp(`(?<![\\w$])(?:${PREFIXES_DE_FORECAST.join('|')})_[A-Za-z]\\w*|/bpm-astra\\b|/mon-projet-de-vie\\b|\\brjs\\b`),
 };
 

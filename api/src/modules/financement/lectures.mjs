@@ -1,7 +1,5 @@
 // Lectures nommées du middleware transverse Financement (zone FN_).
-// Chacune est servie par une procédure PROC_FN_* (base-de-donnees/objets/10-financement-fn.sql). Aucun calcul en JavaScript : les chiffres viennent intégralement de PostgreSQL.
-import { DomainError } from '../../moteur/m_erreurs.mjs';
-import { lectureEnVigueur } from '../../moteur/m_lectures/m_lectures.mjs';
+// Chacune est servie par une procédure PROC_FN_* (base-de-donnees/objets/10-financement-fn.sql). Le moteur de Financement les lit comme ses propres lectures (index.mjs) : les chiffres viennent intégralement de PostgreSQL.
 
 // P1 : Financement ne déclare que sa propre route et les routes d'inspection N0 où il fournit ses contrôles/vues.
 // Les modules consommateurs (Budget N2, BPM N3…) déclarent leurs pages dans `consommationsLectures`.
@@ -44,49 +42,3 @@ export const financementLectures = [
     pages: [],
   },
 ];
-
-/** Ligne calculée par la base (`PROC_FN_enveloppes`) pour une enveloppe donnée. */
-export function envelopeRowOf(state, envelopeId) {
-  const row = lectureEnVigueur(state, 'fnEnveloppes').get(envelopeId);
-  if (!row) {
-    throw new DomainError(
-      'LOTS_ABSENTS',
-      `Le financement de l'enveloppe ${envelopeId} n'a pas été calculé par la base pour cet état.`,
-      { lecture: 'fnEnveloppes', envelopeId },
-    );
-  }
-  return row;
-}
-
-/** Toutes les lignes de ventilation (`PROC_FN_ventilations`) rattachées à une enveloppe. */
-export function ventilationsOfEnvelope(state, envelopeId) {
-  return lectureEnVigueur(state, 'fnVentilations').par('envelopeId', envelopeId);
-}
-
-/** Ligne de ventilation (`PROC_FN_ventilations`) d'un sous-élément d'enveloppe, ou `null`. */
-export function ventilationOf(state, envelopeId, requesterId) {
-  return lectureEnVigueur(state, 'fnVentilations').get(`${envelopeId}|${requesterId}`) ?? null;
-}
-
-/** Les sources d'une enveloppe (`PROC_FN_sources`), une ligne par source. */
-export function sourcesOfEnvelope(state, envelopeId) {
-  return lectureEnVigueur(state, 'fnSources').par('envelopeId', envelopeId);
-}
-
-/** Lignes du plan d'abandon (`PROC_FN_abandon`) pour les dépassements accordés d'une enveloppe. */
-export function abandonRowsOf(state, envelopeId) {
-  return lectureEnVigueur(state, 'fnAbandon').par('envelopeId', envelopeId);
-}
-
-/** Ligne de règlement validé (`PROC_FN_reglements`) relue par la base juste après écriture. */
-export function reglementFnOf(state, operationId) {
-  const row = lectureEnVigueur(state, 'fnReglements').get(operationId);
-  if (!row) {
-    throw new DomainError(
-      'LOTS_ABSENTS',
-      `Le règlement ${operationId} n'a pas été relu par la base pour cet état.`,
-      { lecture: 'fnReglements', operationId },
-    );
-  }
-  return row;
-}

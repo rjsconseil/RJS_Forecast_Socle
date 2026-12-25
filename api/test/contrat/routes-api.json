@@ -293,6 +293,11 @@
     "PUT /api/famille/series/:id",
     "PUT /api/famille/sujets/:id"
   ],
+  "financer": [
+    "GET /api/financer/enveloppes",
+    "GET /api/financer/enveloppes/:id",
+    "GET /api/financer/moteur"
+  ],
   "applications": [
     "GET /api/aa",
     "GET /api/aa/:app/:collection",

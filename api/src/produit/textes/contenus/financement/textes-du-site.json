@@ -1,0 +1,28 @@
+{
+  "$commentaire": "Textes propres à l’application « Financement ». Tout autre texte suit le contenu standard (contenus/standard/textes-du-site.json). Les différences se règlent ensuite dans Réglages › RJSF TM › Contenus des interfaces.",
+  "interface": "financement",
+  "label": "Financement",
+  "familles": [
+    "Textes des écrans : Financement"
+  ],
+  "textes": [
+    { "cle": "libelle.financer.titre", "famille": "Textes des écrans : Financement", "texte": "Financement" },
+    { "cle": "libelle.financer.surtitre", "famille": "Textes des écrans : Financement", "texte": "Le moteur de Financement" },
+    { "cle": "libelle.financer.sigle", "famille": "Textes des écrans : Financement", "texte": "FIN" },
+    { "cle": "libelle.financer.section", "famille": "Textes des écrans : Financement", "texte": "Le moteur" },
+    { "cle": "libelle.financer.intro", "famille": "Textes des écrans : Financement", "texte": "Ce que le moteur de Financement sait faire, organe par organe, et les enveloppes qu’il tient pour vous." },
+    { "cle": "libelle.financer.moteur", "famille": "Textes des écrans : Financement", "texte": "Le moteur de Financement, version {version}" },
+    { "cle": "libelle.financer.enveloppes", "famille": "Textes des écrans : Financement", "texte": "Vos enveloppes" },
+    { "cle": "libelle.financer.aucune-enveloppe", "famille": "Textes des écrans : Financement", "texte": "Aucune enveloppe pour l’instant : elles s’ouvrent avec un projet de la vie ou un projet du foyer." },
+    { "cle": "libelle.financer.colonne.cible", "famille": "Textes des écrans : Financement", "texte": "Ce qu’elle finance" },
+    { "cle": "libelle.financer.colonne.plafond", "famille": "Textes des écrans : Financement", "texte": "Plafond" },
+    { "cle": "libelle.financer.colonne.detail", "famille": "Textes des écrans : Financement", "texte": "Détail" },
+    { "cle": "libelle.financer.voir-detail", "famille": "Textes des écrans : Financement", "texte": "Examiner" },
+    { "cle": "libelle.financer.detail.parts", "famille": "Textes des écrans : Financement", "texte": "Parts réservées" },
+    { "cle": "libelle.financer.detail.reste", "famille": "Textes des écrans : Financement", "texte": "Reste à dépenser" },
+    { "cle": "libelle.financer.detail.depassements", "famille": "Textes des écrans : Financement", "texte": "Dépassements ({nombre})" },
+    { "cle": "libelle.financer.detail.demandes", "famille": "Textes des écrans : Financement", "texte": "Demandes ({nombre})" },
+    { "cle": "libelle.financer.detail.retours", "famille": "Textes des écrans : Financement", "texte": "Retours ({nombre})" },
+    { "cle": "libelle.financer.detail.aucun", "famille": "Textes des écrans : Financement", "texte": "Aucun élément." }
+  ]
+}

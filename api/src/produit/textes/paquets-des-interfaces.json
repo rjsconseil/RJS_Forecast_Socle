@@ -3,6 +3,7 @@
  "interfaces": [
   "bpm-astra",
   "famille",
+  "financement",
   "mon-projet-de-vie"
  ],
  "communs": [
@@ -49,6 +50,11 @@
   "libelle.famille.zone.mission",
   "libelle.famille.zone.sigle",
   "libelle.famille.zone.surtitre",
+  "libelle.financer.intro",
+  "libelle.financer.section",
+  "libelle.financer.sigle",
+  "libelle.financer.surtitre",
+  "libelle.financer.titre",
   "libelle.mpv.actions.cloturer-le-cycle",
   "libelle.mpv.actions.creer-une-tache",
   "libelle.mpv.actions.fixer-les-plafonds",
@@ -863,7 +869,6 @@
     "libelle.bpm.act-simulation.ecart",
     "libelle.navigation.cadre.affiner",
     "libelle.patrimoine.objectifs.par-mois",
-    "libelle.quotidien.apercu.disponible",
     "libelle.quotidien.gestion.a-payer",
     "libelle.quotidien.gestion.en-retard",
     "libelle.quotidien.gestion.en-retard-2",
@@ -878,6 +883,28 @@
     "libelle.quotidien.indicateurs.recu",
     "libelle.quotidien.vues.aucun-projet",
     "libelle.quotidien.vues.enveloppes-des-projets"
+   ]
+  },
+  {
+   "interfaces": [
+    "bpm-astra",
+    "famille",
+    "financement"
+   ],
+   "cles": [
+    "libelle.quotidien.apercu.disponible"
+   ]
+  },
+  {
+   "interfaces": [
+    "bpm-astra",
+    "famille",
+    "financement",
+    "mon-projet-de-vie"
+   ],
+   "cles": [
+    "libelle.calendrier.taches.engage",
+    "libelle.commun.etat"
    ]
   },
   {
@@ -907,8 +934,6 @@
     "libelle.budget.plafonds.moins-de-valeur",
     "libelle.budget.plafonds.plafonds-depasses",
     "libelle.calendrier.taches.deplacer-vers",
-    "libelle.calendrier.taches.engage",
-    "libelle.commun.etat",
     "libelle.commun.plafond-du-poste",
     "libelle.cycles.cloture.tout-deplier",
     "libelle.cycles.cloture.tout-replier",
@@ -935,6 +960,17 @@
     "libelle.projets.suivi.envoyer-la-demande",
     "libelle.projets.suivi.il-reste",
     "libelle.quotidien.apercu.en-retard"
+   ]
+  },
+  {
+   "interfaces": [
+    "bpm-astra",
+    "financement",
+    "mon-projet-de-vie"
+   ],
+   "cles": [
+    "libelle.projets.reglements.col-attribue",
+    "libelle.projets.reglements.col-regle"
    ]
   },
   {
@@ -2484,9 +2520,7 @@
     "libelle.projets.reglements.badge-depassement",
     "libelle.projets.reglements.badge-patrimoine",
     "libelle.projets.reglements.chiffres",
-    "libelle.projets.reglements.col-attribue",
     "libelle.projets.reglements.col-projet",
-    "libelle.projets.reglements.col-regle",
     "libelle.projets.reglements.col-reste",
     "libelle.projets.reglements.cycles-affiches",
     "libelle.projets.reglements.etat-prevu",
