@@ -45,7 +45,7 @@ Mes projets en sera la première source). Elle est alors documentée ici avec so
 - [RJSF Texte Management](rjsf-texte-management.md) : le moteur qui écrit les phrases du site (phrases à trous, dictionnaire du socle, accords, situations). Règles pour qui code incluses.
 
 ## Demandes CHUB
-- [Champs envoyés et reçus par chaque demande](CHAMPS-DES-DEMANDES.md) : généré en appelant les 218 demandes, vérifié par `npm run contrat`.
+- [Champs envoyés et reçus par chaque demande](CHAMPS-DES-DEMANDES.md) : généré en appelant les 299 demandes, vérifié par `npm run contrat`.
 
 ## Catalogue (à remplir)
 1. [Objets, registre des natures et intégrité des commandes](integrite-des-commandes.md)
@@ -64,6 +64,9 @@ Mes projets en sera la première source). Elle est alors documentée ici avec so
 ## Ajouts au socle
 | Date | Fonctionnalité | Origine (besoin transverse, ou fondation venue de telle section) | Effet sur les cinq sections | PR |
 |---|---|---|---|---|
+| 25/12/2026 | Évolutions métier paramétrables A à E : consolidation multi-budgets (`D`), réservation prévisionnelle (`B`), cadences multi-fréquences & catégories (`E`), étalement multi-cycles (`C`), actifs patrimoniaux, 3 modes & valorisation signée par type (`A`) | Arbitrages produit A–E (Tome 8 / Tome 10 §20.3) : tous activables par application dans `/admin/<Module>`, inactifs par défaut | Budget (`PROC_MB_impact_consolidation`, `MB_charge_categories`), Cycle (`M7` multi-fréquences), Financement (`M8`/`F7` réservation, étalement, `projectKind`), Patrimoine (`PT_assets`, `PT_asset_valuations`, `M_FUNC_valeur_actif`, `M10b` dual) | PR `#316`, `#317`, `#318` |
+| 25/12/2026 | Moteur de Financement autonome (`F_`, `F_EXT_`, dossier `f_moteur/`), relais N2 Financement, application vitrine N3 Financement (`4`) et [Tome 11](Tome11-DOCUMENTATION-MOTEUR-FINANCEMENT.md) | Extraction du Financement en second moteur autonome réutilisable hors Forecast | Remplace l'ancien module N2 Financement par un relais sans règle métier dupliquée ; BPM et Budget Famille consomment le moteur `F_` via leur signature | PR `#313`, `#315` |
+| 22/12/2026 | Bus CHUB intégral (`POST /api/chub/demande`, `GET /api/chub/flux`, `POST /api/chub/telecharger`), fermeture des routes HTTP directes, coquille `/forecast` et table `M_interfaces` | Alignement Tome 10 : point d'entrée unique et interfaces débranchables | Toutes les lectures, commandes, exports et SSE des 5 sections, applications N3 et applications autonomes passent à 100 % par CHUB | PR alignement Tome 10 |
 | 15/12/2026 | [Intégrité des commandes](integrite-des-commandes.md) | Sauvegarde du cap, fiabilité des bilans et isolation des extensions | Écritures suivies par propriétaire, sauvegarde commune du budget et du patrimoine, clôture et journal cohérents | Branche locale `codex/forecast-architecture` |
 | 27/11/2026 | Point d'inscription des applications autonomes (pages, gestes, jeux d'essai déclarés dans le dossier de l'application ; registre `web/src/app/sections/inscriptions.ts`) | Besoin transverse : ajouter une page à Mes projets obligeait à modifier le menu du socle | Chaque section (et chaque application hybride) ajoute ses pages après celles du socle dans sa partie de BPM-Astra, sans toucher au socle. Mes projets y inscrit Pilotage ; les quatre autres n'ont encore rien inscrit | PR « Le socle à l'abri » |
 | 27/11/2026 | Contrat figé du grand noyau (photo de l'interface du site et des routes de l'API), mode de chaque PR, poste de travail par application | Mise à l'abri du socle avant le développement des applications autonomes | Aucun effet fonctionnel ; toute évolution du grand noyau passe par une PR en mode socle qui met la photo à jour | PR « Le socle à l'abri » |

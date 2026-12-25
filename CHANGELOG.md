@@ -3,6 +3,11 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est
 [la Bible du socle](docs/socle/README.md).
 
+## Socle — Alignement intégral de la documentation après livraison des évolutions A à E — 25 décembre 2026
+
+- Suppression des dernières mentions datées (*« propositions en attente / non codées »*) dans [docs/FINANCEMENT-PROJETS.md](docs/FINANCEMENT-PROJETS.md), [Tome 0](docs/socle/Tome0-DOCUMENTATION-CHUB.md) (Annexe 3.2 + variations `frequency`, `spread`, `projectKind`, `consolidated`, `assetsAtHorizonCents`), [Tome 8](docs/socle/Tome8-DOCUMENTATION-CHUB-APPLICATIONS-ET-EVOLUTIONS.md) (encart §2.1 et Annexe B), [docs/COMPTABILITE-PROJET-DE-VIE.md](docs/COMPTABILITE-PROJET-DE-VIE.md), [docs/socle/README.md](docs/socle/README.md) et [docs/socle/APPLICATIONS-ET-SERVICES.md](docs/socle/APPLICATIONS-ET-SERVICES.md).
+- Documentation seule : aucun code ni aucune table ne change. Pas de mise à jour de la base.
+
 ## Socle — Évolution métier paramétrable A : actifs patrimoniaux, 3 modes de financement et valorisation par type (Lot 3) — 25 décembre 2026
 
 - **Réglages par application et par type d'actif** : `patrimoine.actifsActifs` (`/admin/Patrimoine`) et `financement.modeInvestissementActif` (`/admin/Financement`), tous deux à `false` par défaut pour préserver intégralement les applications existantes ; méthode par défaut (`patrimoine.methodeValorisationActifs`, `'compound'`) et 7 taux annuels signés standard `patrimoine.tauxActif.<type>` (positif = appréciation, négatif = dépréciation : immobilier `+2 %`, placement financier `+4 %`, objet de valeur `+1 %`, autre `0 %`, équipement de maison `−10 %`, véhicule `−15 %`, matériel informatique `−25 %`), surchargeables par actif.
