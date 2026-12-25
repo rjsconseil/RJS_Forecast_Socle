@@ -36,6 +36,14 @@ export function f_createFigures({ registry: { vocabulary }, calculations, rules,
       ]),
       byRequester: organs.allocation.byRequester(view, envelope.id),
       taskCost: { mode: inForce.taskCostMode, hourlyRateCents: inForce.hourlyRateCents },
+      spread: row.provisionPeriods ? {
+        periods: row.provisionPeriods,
+        perPeriodCents: row.provisionPerPeriodCents,
+        startKey: row.provisionStartKey ?? null,
+        provisionedCents: row.provisionedCents ?? 0,
+        earmarkedCents: row.earmarkedCents ?? 0,
+        periodProvisionCents: row.periodProvisionCents ?? 0,
+      } : null,
       abandoned: rules.isAbandoned(envelope) ? { at: envelope.abandonedAt ?? null, reason: envelope.abandonReason ?? null, ...envelope.abandonment } : null,
     };
     return Object.defineProperty(figures, 'guards', { value: Object.freeze(f_pick(row, F_GUARD_FIGURES)) });

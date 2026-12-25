@@ -47,6 +47,11 @@ export const financementOptionsModule = [
     label: 'Réserver le reliquat d’enveloppe sur le solde prévu',
     description: 'Oui : le reliquat non encore payé ni déjà saisi des enveloppes financées par le cycle est retranché du solde prévu de prudence (zéro double comptage, sans modifier le résultat réalisé ni la clôture). Non : seuls les achats saisis sur les tâches comptent dans le prévu.',
   }),
+  comportement({
+    key: 'financement.etalementActif', type: 'boolean', default: false,
+    label: 'Étalement et provisionnement multi-cycles d’enveloppe',
+    description: 'Oui : une enveloppe peut être étalée sur plusieurs périodes (effort périodique intégré aux directives, épargne affectée figée à la clôture sans modifier le résultat réalisé, et libérée automatiquement au fil des règlements). Non : l’étalement est refusé et les directives/clôtures restent inchangées.',
+  }),
 ];
 
 export const financementParametres = [

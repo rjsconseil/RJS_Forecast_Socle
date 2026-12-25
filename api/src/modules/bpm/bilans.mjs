@@ -110,14 +110,17 @@ export function createBilans(socle, h, reads) {
 
     // Patrimoine : stock avant la période, résultat versé (ou prévu), stock après, objectif.
     const pat = socle.om.get(state, 'patrimoine', comp.patrimoineId);
-    const patrimoine = patrimoineDuBilan({
-      stockBeforeCents: closureSnapshotOf(state, closure)?.stockBeforeCents ?? closure?.stockBeforeCents ?? fig('bpm.patrimoineConstitue'),
-      capitalizedCents: closure ? closure.resultCents : null,
-      flowCents: closure ? closure.resultCents : resultCents,
-      objectiveCents: pat?.objectiveCents ?? null,
-      projectsCents: row.projectsCents,
-      withdrawnCents: row.withdrawnCents,
-    });
+    const patrimoine = {
+      ...patrimoineDuBilan({
+        stockBeforeCents: closureSnapshotOf(state, closure)?.stockBeforeCents ?? closure?.stockBeforeCents ?? fig('bpm.patrimoineConstitue'),
+        capitalizedCents: closure ? closure.resultCents : null,
+        flowCents: closure ? closure.resultCents : resultCents,
+        objectiveCents: pat?.objectiveCents ?? null,
+        projectsCents: row.projectsCents,
+        withdrawnCents: row.withdrawnCents,
+      }),
+      ...(snapshot?.provisions ? snapshot.provisions : {}),
+    };
     // Cycle clos : l'épargne visée figée à sa clôture ; sinon celle en vigueur.
     const frozenTarget = frozenSavingsTargetOf(closure, state);
     const savingsTargetCents = frozenTarget !== undefined ? frozenTarget : socle.modules.budget.objectivesOf(state, comp.budgetId).savingsTargetCents ?? null;
@@ -195,6 +198,10 @@ export function createBilans(socle, h, reads) {
       const top = f.projects.filter((x) => x.fundingSource === ETATS.source.patrimoine).sort((x, y) => y.paidCents - x.paidCents)[0];
       add('withdrawal', 'neutral', 'Prélevé sur le patrimoine', `${eur(p.withdrawnCents)} réglés par vos projets hors cycle${top ? `, dont ${eur(top.paidCents)} pour « ${top.name} »` : ''} : ils ne touchent pas au résultat du cycle.`);
     }
+    if (p.epargneAffecteeProjetsCents > 0) {
+      const dot = p.provisionsDotationPeriodeCents > 0 ? `, dont ${eur(p.provisionsDotationPeriodeCents)} provisionnés sur ce cycle` : '';
+      add('provisions', 'neutral', 'Épargne affectée aux projets étalés', `${eur(p.epargneAffecteeProjetsCents)} réservés au sein du patrimoine pour vos enveloppes étalées${dot} (libérés automatiquement au fil des règlements).`);
+    }
     for (const x of f.projects.filter((x) => x.allocatedInPeriod)) add('allocation', 'neutral', 'Enveloppe attribuée', `${x.allocationCents !== null ? eur(x.allocationCents) : 'Une enveloppe'} réservés pour « ${x.name} »${x.allocationDate ? ` le ${x.allocationDate.split('-').reverse().join('/')}` : ''}.`);
     if (f.caps.overCount) {
       const n = f.caps.overCount;
@@ -247,8 +254,8 @@ export function createBilans(socle, h, reads) {
     build,
 
     /** Le bilan à enregistrer dans une clôture : le résultat est celui qui est versé au patrimoine. */
-    forClosure(tx, period, resultCents, figures) {
-      return build(tx, period, { state: tx.before, resultCents, figures });
+    forClosure(tx, period, resultCents, figures, provisions = null) {
+      return build(tx, period, { state: tx.before, resultCents, figures, provisions });
     },
 
     /** Tous les bilans, du plus récent au plus ancien, et ce que chaque projet a coûté à chaque cycle. */

@@ -6,7 +6,8 @@ import { BPM_VARIABLES } from './variables.mjs';
 import { bpmConsommationsLectures, bpmLectures } from './lectures.mjs';
 import { fail } from '../../moteur/m_erreurs.mjs';
 import { M_EXT_L_figer, m_lignesInstantane } from '../../moteur/m_cycles/m_snapshots.mjs';
-import { closuresOf, cyclePeriodsOf, exigerRelecture, today } from '../budget/api.mjs';
+import { budgetOfEnvelope, closuresOf, cyclePeriodsOf, exigerRelecture, today } from '../budget/api.mjs';
+import { calcul } from '../../produit/calculs/index.mjs';
 import { joursRestants } from '../../moteur/m_horloge.mjs';
 import { cents, euros } from './format.mjs';
 import { createReads } from './reads.mjs';
@@ -33,6 +34,28 @@ import { CODES_LISTES } from '../../../../shared/produit/listes.mjs';
 import { m_declarerParametreFamille } from '../../moteur/m_reglages/m_droits.mjs';
 
 m_declarerParametreFamille('bpm.chargesIndispensables', 'formats');
+
+/** Calcul pur de la dotation de clôture d'une enveloppe étalée (formules administrées Financement). */
+function dotationEtalement(ligne, doter) {
+  const periodDotationCents = doter ? (ligne.periodProvisionCents ?? 0) : 0;
+  const nextProvisionedCents = doter
+    ? calcul('financement.provisionCumulee', {
+      provisionne: ligne.provisionedCents ?? 0,
+      dotation: periodDotationCents,
+      plafond: ligne.ceilingCents ?? 0,
+      paye: ligne.paidCents ?? 0,
+    })
+    : (ligne.provisionedCents ?? 0);
+  const earmarkedAfterCents = calcul('financement.epargneAffectee', {
+    provisionne: nextProvisionedCents,
+    plafond: ligne.ceilingCents ?? 0,
+    paye: ligne.paidCents ?? 0,
+  });
+  return { periodDotationCents, nextProvisionedCents, earmarkedAfterCents };
+}
+
+/** Somme pure d'un champ entier sur une liste de lignes. */
+const sommeChamp = (lignes, champ) => lignes.reduce((acc, r) => acc + (r[champ] ?? 0), 0);
 
 export default {
   id: 'bpm',
@@ -322,7 +345,41 @@ export default {
       // Le montant confirmé doit être celui qui sera capitalisé : sinon relecture demandée (C02).
       exigerRelecture(input.expectedResultCents, resultCents, () => fail('CLOSING_PREVIEW_STALE', 'Les données ont changé depuis l’aperçu : relire le montant avant de confirmer.', { expectedResultCents: input.expectedResultCents, preview }));
       const figures = metrics.evaluateMany(mctx, [...metrics.metrics.keys()]);
-      const bilan = { ...bilans.forClosure(tx, period, resultCents, figures), recordedAt: journey?.finalizedAt ?? today() };
+      // Étalement multi-cycles (Évolution C, actif uniquement si financement.etalementActif = true) :
+      // dote les enveloppes étalées éligibles et consigne l'épargne affectée au patrimoine, sans toucher à resultCents.
+      let provisionsCloture = null;
+      if (socle.modules.financement.etalementActif(tx.before)) {
+        const details = [];
+        for (const e of socle.lecture(tx.before, 'fnEnveloppes').toutes().values()) {
+          if (e.provisionPeriods == null || !e.regime || e.released) continue;
+          const eligible = e.periodProvisionCents > 0 && (!e.provisionStartKey || e.provisionStartKey <= period.key);
+          const { periodDotationCents, nextProvisionedCents, earmarkedAfterCents } = dotationEtalement(e, eligible);
+          if (eligible && nextProvisionedCents !== (e.provisionedCents ?? 0)) {
+            socle.modules.financement.patchEnvelope(tx, e.id, { provisionedCents: nextProvisionedCents });
+          }
+          if (periodDotationCents > 0 || earmarkedAfterCents > 0) {
+            const proj = budgetOfEnvelope(tx.before, e.id);
+            details.push({
+              envelopeId: e.id,
+              budgetId: proj?.id ?? null,
+              name: proj?.name ?? e.id,
+              periodDotationCents,
+              provisionedCents: nextProvisionedCents,
+              earmarkedCents: earmarkedAfterCents,
+              ceilingCents: e.ceilingCents ?? 0,
+              paidCents: e.paidCents ?? 0,
+            });
+          }
+        }
+        if (details.length) {
+          provisionsCloture = {
+            epargneAffecteeProjetsCents: sommeChamp(details, 'earmarkedCents'),
+            provisionsDotationPeriodeCents: sommeChamp(details, 'periodDotationCents'),
+            epargneAffecteeDetails: details,
+          };
+        }
+      }
+      const bilan = { ...bilans.forClosure(tx, period, resultCents, figures, provisionsCloture), recordedAt: journey?.finalizedAt ?? today() };
       const sourceOperationIds = [...new Set(collectSources(result.inputs).filter((s) => s.kind === 'operation').map((s) => s.id))];
       // Le cycle clos et celui que sa clôture lance sont enregistrés avec leur ID_CYCLE (CL_cycles).
       const { cycles } = socle.modules.budget;
@@ -370,6 +427,10 @@ export default {
           stockAfterCents,
           projectsCents,
           withdrawnCents,
+          ...(provisionsCloture ? {
+            epargneAffecteeProjetsCents: provisionsCloture.epargneAffecteeProjetsCents,
+            provisionsDotationPeriodeCents: provisionsCloture.provisionsDotationPeriodeCents,
+          } : {}),
           calculation,
           figures,
           bilan,
@@ -398,6 +459,12 @@ export default {
               allocatedInPeriod: Boolean(p.allocatedInPeriod),
               paidToDateCents: p.paidToDateCents ?? 0,
             },
+          })),
+          ...(provisionsCloture?.epargneAffecteeDetails ?? []).map((pr, idx) => ({
+            kind: 'provision',
+            item_key: pr.envelopeId,
+            rang: idx + 1,
+            payload: pr,
           })),
         ],
       });

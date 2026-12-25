@@ -129,11 +129,16 @@ RETURNS TABLE (
   "allSubItemsDone" boolean,
   "returnsCount" integer,
   state text,
-  "pendingOverrunCents" bigint
+  "pendingOverrunCents" bigint,
+  "provisionPeriods" integer,
+  "provisionPerPeriodCents" bigint,
+  "provisionStartKey" text,
+  "provisionedCents" bigint
 ) LANGUAGE sql STABLE AS $$
   WITH e AS (
     SELECT e.id, e."targetType", e."funderType", e."funderId", e."fundingSource",
            e."amountCents", e."allocationDate",
+           e."provisionPeriods", e."provisionPerPeriodCents", e."provisionStartKey", e."provisionedCents",
            "M_FUNC_enveloppe_active"(e."amountCents", e."allocationDate") AS regime
     FROM "M_envelopes" e
     WHERE e.user_id = profil
@@ -213,7 +218,11 @@ RETURNS TABLE (
               WHEN coalesce(d.accordes, 0) > 0 THEN 'deficit'
               WHEN coalesce(l.engage, 0) > (e."amountCents" + coalesce(d.accordes, 0)) THEN 'at-risk'
               ELSE 'ok' END,
-         coalesce(d.demandes, 0)
+         coalesce(d.demandes, 0),
+         e."provisionPeriods",
+         e."provisionPerPeriodCents",
+         e."provisionStartKey",
+         e."provisionedCents"
   FROM e
   LEFT JOIN l ON l."envelopeId" = e.id
   LEFT JOIN d ON d."envelopeId" = e.id

@@ -25,6 +25,7 @@ export const F_REGISTRY = {
     'field.decimals': { en: 'The field {field} accepts two decimals at most.', fr: 'Le champ {field} accepte au plus deux décimales.' },
     'field.choice': { en: 'Invalid value for {field}.', fr: 'Valeur invalide pour {field}.' },
     'field.yesNo': { en: 'Choose yes or no.', fr: 'Choisissez oui ou non.' },
+    'field.integer': { en: 'The field {field} must be a whole number between {min} and {max}.', fr: 'Le champ {field} doit être un entier entre {min} et {max}.' },
     'field.revision': { en: 'The expected version (expectedRevision) is required.', fr: 'La version attendue (expectedRevision) est requise.' },
   },
 };

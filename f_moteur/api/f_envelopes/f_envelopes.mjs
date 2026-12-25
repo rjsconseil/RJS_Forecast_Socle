@@ -3,6 +3,7 @@
 // Une action (F_EXT_L_*) est une écriture complète. Un geste (`buildEnvelope`, `patchEnvelope`…) s'emploie dans l'écriture en cours (`tx`) :
 // l'hôte en compose autant qu'il veut avec les siens, et tout s'enregistre ensemble ou pas du tout.
 import { isDeepStrictEqual } from 'node:util';
+import { f_spreadPerPeriod } from '../../shared/f_fields.mjs';
 import { f_createFigures } from './f_figures.mjs';
 import { f_createProbe } from './f_probe.mjs';
 import { f_createRules, f_totalOf } from './f_rules.mjs';
@@ -72,6 +73,34 @@ export function f_mount(organs, { assembly, context }) {
 
   const singleSource = (value, fallback) => checks.choice('fundingSource', value, vocabulary.codesIn('source', 'single'), fallback);
 
+  /** Plan d'étalement optionnel d'une enveloppe (`spread: { periods, startKey?, perPeriod? } | null`). */
+  function readSpread(spreadInput, amountCents, current = null) {
+    if (spreadInput === undefined) {
+      if (current?.provisionPeriods && amountCents > 0 && amountCents !== current.amountCents) {
+        return { provisionPerPeriodCents: f_spreadPerPeriod(amountCents, current.provisionPeriods) };
+      }
+      return {};
+    }
+    if (spreadInput === null) {
+      return { provisionPeriods: null, provisionPerPeriodCents: null, provisionStartKey: null, provisionedCents: null };
+    }
+    if (typeof spreadInput !== 'object' || Array.isArray(spreadInput)) fail('VALIDATION', 'envelope.spreadInvalid', { field: 'spread' });
+    if (!(amountCents > 0)) fail('FORBIDDEN_BY_RULE', 'envelope.spreadNeedsAmount', { field: 'spread' });
+    const periods = checks.integer('spread.periods', spreadInput.periods, { min: 1, max: 600 });
+    const perPeriodCents = spreadInput.perPeriod !== undefined
+      ? checks.money('spread.perPeriod', spreadInput.perPeriod, { positive: true })
+      : f_spreadPerPeriod(amountCents, periods);
+    const startKey = spreadInput.startKey !== undefined
+      ? checks.optionalId('spread.startKey', spreadInput.startKey)
+      : (current?.provisionStartKey ?? null);
+    return {
+      provisionPeriods: periods,
+      provisionPerPeriodCents: perPeriodCents,
+      provisionStartKey: startKey,
+      provisionedCents: current?.provisionedCents ?? 0,
+    };
+  }
+
   // ---------- gestes, dans une écriture en cours ----------
 
   /**
@@ -89,9 +118,11 @@ export function f_mount(organs, { assembly, context }) {
     if (amountCents === 0 && !inForce.allowZeroAllocation) fail('FORBIDDEN_BY_RULE', 'envelope.zeroOpening', { field: 'amount' });
     const allocationDate = amountCents === null ? null : checks.date('allocationDate', input.allocationDate) ?? time.today();
     const fundingSource = sources ? codes.source.multiple : singleSource(input.fundingSource, codes.source.cycle);
+    const spread = readSpread(input.spread, amountCents);
     const envelope = objects.create(tx, 'envelope', {
       targetType, funderType: null, funderId: null, ...readFunder(input), fundingSource, amountCents, ...(sources ? { sources } : {}), allocationDate,
       status: codes.envelopeStatus.active, abandonedAt: null, abandonReason: null, abandonment: null,
+      ...spread,
       rules: readRules(input, inForce, { opening: true }), ...(shared ? { shared } : {}),
     });
     targets.tell(tx, envelope, 'syncEnvelope');
@@ -154,6 +185,10 @@ export function f_mount(organs, { assembly, context }) {
     const sources = 'sources' in input ? readSources(input.sources, envelope.sources) : null;
     if (sources && !sameSources(sources, envelope.sources)) patch.sources = sources;
     if (sources || 'amount' in input) Object.assign(patch, readAllocation(input, sources, envelope, row));
+    const nextAmountCents = 'amountCents' in patch ? patch.amountCents : envelope.amountCents;
+    for (const [k, v] of Object.entries(readSpread(input.spread, nextAmountCents, envelope))) {
+      if ((envelope[k] ?? null) !== v) patch[k] = v;
+    }
 
     if (!Object.keys(patch).length) return { envelope, changed: false };
     const updated = objects.update(tx, envelope, patch);

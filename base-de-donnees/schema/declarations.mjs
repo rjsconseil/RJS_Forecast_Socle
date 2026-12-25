@@ -362,6 +362,10 @@ const CORE_COLUMNS = Object.freeze({
     abandonedAt: 'date',
     abandonReason: 'text',
     shared: 'boolean',
+    provisionPerPeriodCents: 'bigint',
+    provisionPeriods: 'integer',
+    provisionStartKey: 'text',
+    provisionedCents: 'bigint',
   },
   envelopeOverruns: {
     ...OM_BASE,
@@ -572,7 +576,7 @@ const CORE_GARANTIES = Object.freeze({
   cycles: { positif: ['rank'], ordre: [['periodStart', 'periodEnd']] },
   closures: { positif: ['deferredCount'], ordre: [['periodStart', 'periodEnd']] },
   closingDecisions: { liste: { state: L.statutDecisionCloture } },
-  envelopes: { liste: { fundingSource: L.source, status: L.statutEnveloppe }, positif: ['amountCents'] },
+  envelopes: { liste: { fundingSource: L.source, status: L.statutEnveloppe }, positif: ['amountCents', 'provisionPerPeriodCents', 'provisionedCents'], plage: { provisionPeriods: [1, 600] } },
   envelopeOverruns: { liste: { status: L.statutDepassement, reason: L.raisonDepassement }, positif: ['amountCents'] },
   envelopeRequests: { liste: { status: L.statutDemande }, positif: ['amountCents'] },
   envelopeReturns: { liste: { cadence: L.cadenceRetour }, positif: ['amountCents'] },
@@ -604,7 +608,7 @@ const estChampDate = (champ, table = null) => champ === 'date' || /Date$/.test(c
  * champs gardent le type de leurs valeurs (text, numeric, boolean, jsonb).
  */
 /** Champs qui comptent des unités entières (jour du mois, rang, ordre d'affichage, années, compteurs) : type integer. */
-const CHAMPS_ENTIERS = new Set(['anchorDay', 'rank', 'rang', 'order', 'horizonYears', 'surplusPeriods', 'paymentCount', 'deferredCount']);
+const CHAMPS_ENTIERS = new Set(['anchorDay', 'rank', 'rang', 'order', 'horizonYears', 'surplusPeriods', 'provisionPeriods', 'paymentCount', 'deferredCount']);
 
 export function typeMetier(table, champ, type) {
   if (type === 'text') {

@@ -165,6 +165,8 @@ export default {
       decrireMoteur: () => ({ version: m().version, ...m().services.describe() }),
       /** Vrai si la réservation prévisionnelle du reliquat d'enveloppe sur le solde prévu est activée (Évolution B). */
       reservationSurPrevuActive: (etat) => socle.configService(etat)['financement.reserverEnveloppeSurPrevu'] === true,
+      /** Vrai si l'étalement et le provisionnement multi-cycles d'enveloppe sont activés (Évolution C). */
+      etalementActif: (etat) => socle.configService(etat)['financement.etalementActif'] === true,
     };
   },
 

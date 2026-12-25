@@ -12,7 +12,9 @@ RETURNS TABLE (id text, "targetType" text, "funderType" text, "funderId" text,
                "minAllocationForPaidCents" bigint, "allocationAfterBillingCents" bigint,
                "allocationAfterAbandonCents" bigint, "abandonNeedCents" bigint, "releasedByAbandonCents" bigint,
                "gapCents" bigint, "keepCents" bigint, "giveBackCents" bigint,
-               "allSubItemsDone" boolean, "returnsCount" integer, "pendingOverrunCents" bigint, released boolean) AS $$
+               "allSubItemsDone" boolean, "returnsCount" integer, "pendingOverrunCents" bigint, released boolean,
+               "provisionPeriods" integer, "provisionPerPeriodCents" bigint, "provisionStartKey" text,
+               "provisionedCents" bigint, "earmarkedCents" bigint, "periodProvisionCents" bigint) AS $$
   WITH totals AS (
     SELECT b.envelope_id, sum(b.engaged_cents) AS engaged, sum(b.paid_cents) AS paid, sum(b.before_cents) AS before,
            sum(b.engaged_cents) FILTER (WHERE b.item_id IS NULL) AS outside_items,
@@ -24,6 +26,7 @@ RETURNS TABLE (id text, "targetType" text, "funderType" text, "funderId" text,
   -- Les faits de chaque enveloppe, zéro quand rien ne s'y passe.
   facts AS (
     SELECT e.id, e."targetType", e."funderType", e."funderId", e."amountCents" AS amount,
+           e."provisionPeriods", e."provisionPerPeriodCents", e."provisionStartKey", e."provisionedCents",
            r.regime, r.since, r.source, r.covered, r.billed, r.stopped,
            CASE WHEN r.regime THEN e."amountCents" END AS allocation,
            coalesce(t.engaged, 0)::bigint AS engaged, coalesce(t.paid, 0)::bigint AS paid, coalesce(t.before, 0)::bigint AS before,
@@ -48,7 +51,9 @@ RETURNS TABLE (id text, "targetType" text, "funderType" text, "funderId" text,
          f.regime AND f.approved > 0 AND f.billed, f.next_billing_date, f.shares - l.ceiling, f.paid - l.ceiling,
          f.shares - f.approved, f.paid - f.approved, f.amount + f.billable, l.after_abandonment, CASE WHEN f.regime THEN g.needed END,
          (@formula(lifecycle.releasedByAbandonment | ceilingBefore => coalesce(l.ceiling, 0), ceilingAfter => coalesce(l.after_abandonment + least(g.needed, f.granted), 0)))::bigint,
-         g.available, g.kept, coalesce(f.amount - g.kept, 0), f.all_done, f.returns, f.pending, f.stopped
+         g.available, g.kept, coalesce(f.amount - g.kept, 0), f.all_done, f.returns, f.pending, f.stopped,
+         f."provisionPeriods", f."provisionPerPeriodCents", f."provisionStartKey", f."provisionedCents",
+         g.earmarked, s.period_provision
   FROM facts f
   -- Le plafond du jour, et l'enveloppe qui resterait après un abandon.
   CROSS JOIN LATERAL (
@@ -56,12 +61,20 @@ RETURNS TABLE (id text, "targetType" text, "funderType" text, "funderId" text,
                  WHEN f.regime THEN @formula(envelopes.ceiling | allocation => f.allocation, approved => f.approved) END)::bigint AS ceiling,
            (CASE WHEN f.regime THEN @formula(lifecycle.allocationAfterAbandonment | allocation => f.allocation, paid => f.paid, billed => f.already_billed) END)::bigint AS after_abandonment
   ) l
-  -- Ce qui reste disponible ; ce que les dépassements accordés devraient encore couvrir après un abandon ; le moins que l'enveloppe doive garder.
+  -- Ce qui reste disponible ; ce que les dépassements accordés devraient encore couvrir après un abandon ; le moins que l'enveloppe doive garder ; l'épargne affectée.
   CROSS JOIN LATERAL (
     SELECT (CASE WHEN f.regime AND f.stopped THEN 0
                  WHEN f.regime THEN @formula(envelopes.available | ceiling => l.ceiling, reserved => f.shares, outsideItems => CASE WHEN f.covered THEN f.outside_items ELSE 0 END) END)::bigint AS available,
            greatest(0, f.paid - l.after_abandonment) AS needed,
-           greatest(f.paid - f.approved, f.shares - f.approved, f.already_billed, 0) AS kept
+           greatest(f.paid - f.approved, f.shares - f.approved, f.already_billed, 0) AS kept,
+           (CASE WHEN f.regime AND NOT f.stopped AND f."provisionPeriods" IS NOT NULL
+                 THEN @formula(envelopes.earmarked | provisioned => coalesce(f."provisionedCents", 0), ceiling => l.ceiling, paid => f.paid)
+                 ELSE 0 END)::bigint AS earmarked
   ) g
+  CROSS JOIN LATERAL (
+    SELECT (CASE WHEN f.regime AND NOT f.stopped AND f."provisionPeriods" IS NOT NULL
+                 THEN @formula(envelopes.periodProvision | perPeriod => coalesce(f."provisionPerPeriodCents", (@formula(envelopes.provisionPerPeriod | amount => f.allocation, periods => f."provisionPeriods"))::bigint, 0), ceiling => l.ceiling, paid => f.paid, earmarked => g.earmarked)
+                 ELSE 0 END)::bigint AS period_provision
+  ) s
   ORDER BY f.id
 $$;
