@@ -55,7 +55,7 @@ try {
   assert.equal(anonApi.status(), 401, 'CHUB.PILOTAGE.SYNTHESE.LIRE doit renvoyer 401 sans session');
 
   // 2. Navigation sur une page protégée sans session → redirection automatique vers /connexion
-  await page.goto(`${base}/bpm-astra/tableau-de-bord`, { waitUntil: 'domcontentloaded' });
+  await page.goto(`${base}/mon-projet-de-vie`, { waitUntil: 'domcontentloaded' });
   await page.waitForURL((u) => u.pathname.startsWith('/connexion'), { timeout: 10000 });
 
   // 3. Inscription via CHUB.SESSION.INSCRIRE depuis le contexte navigateur (pose le cookie HttpOnly)
@@ -75,7 +75,7 @@ try {
   // 4. Accès à une page protégée avec la session → reste sur /bpm-astra et CHUB.PILOTAGE.SYNTHESE.LIRE répond 200
   const authApi = await chubPost('CHUB.PILOTAGE.SYNTHESE.LIRE');
   assert.equal(authApi.status(), 200);
-  await page.goto(`${base}/bpm-astra/tableau-de-bord`, { waitUntil: 'domcontentloaded' });
+  await page.goto(`${base}/mon-projet-de-vie`, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => !window.location.pathname.startsWith('/connexion'), { timeout: 10000 });
   await page.waitForLoadState('networkidle');
 
@@ -83,7 +83,7 @@ try {
   const out = await chubPost('CHUB.SESSION.DECONNECTER');
   assert.equal(out.status(), 200);
   assert.equal((await chubPost('CHUB.PILOTAGE.SYNTHESE.LIRE')).status(), 401);
-  await page.goto(`${base}/bpm-astra/tableau-de-bord`, { waitUntil: 'domcontentloaded' });
+  await page.goto(`${base}/mon-projet-de-vie`, { waitUntil: 'domcontentloaded' });
   await page.waitForURL((u) => u.pathname.startsWith('/connexion'), { timeout: 10000 });
 
   assert.deepEqual(horsChub, [], `Appels navigateur hors CHUB détectés : ${horsChub.join(', ')}`);

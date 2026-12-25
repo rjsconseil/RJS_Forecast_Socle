@@ -243,14 +243,6 @@
     > span { color: var(--bpm-muted); font-size: 11px; white-space: nowrap; }
     select { width: auto; min-width: min(100%, 24ch); max-width: 100%; padding: 5px 8px; color: var(--bpm-text); background: var(--bpm-surface); border: 1px solid var(--control-line); border-radius: 6px; font: 570 12px/1.4 var(--font-sans); }
   }
-  .page :is(.vision-panel, .mt-block, .bl-block, .objectives-panel, .bc-hero, .calendar-360-overview, .bpm-section) {
-    background-color: var(--bpm-surface); border: 1px solid var(--bpm-line); border-radius: var(--sober-radius);
-    padding: var(--astra-panel-pad); box-shadow: var(--bpm-shadow);
-  }
-  .page :is(.vision-panel, .mt-block, .bl-block, .objectives-panel, .bc-hero, .bpm-section) > header {
-    margin-bottom: 14px;
-    p:not(.eyebrow) { max-width: 78ch; line-height: 1.55; }
-  }
   .page :is(.bpm-table, .bl-table, .data-table) thead th {
     background: var(--bpm-soft); color: var(--bpm-muted); font-size: 12px; font-weight: 620;
     border-bottom: 1px solid var(--bpm-line);

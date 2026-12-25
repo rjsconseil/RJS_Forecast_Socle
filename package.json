@@ -33,7 +33,6 @@
     "check": "npm run api:check && npm run contrat && npm run bible:chiffres -- --verifier && npm run vocabulaire -- --verifier && npm run controle:moteur -- --verifier && npm run controle:chub -- --verifier && npm run controle:acces -- --verifier && npm run controle:etats -- --verifier && npm run controle:procedures -- --verifier && npm run controle:calculs -- --verifier && npm run controle:calculs-js -- --verifier && npm run controle:textes -- --verifier && npm run controle:mpv -- --verifier && npm run styles:audit && npm test",
     "test:app": "node scripts/test-app.mjs",
     "e2e:projets": "node e2e/projets.e2e.mjs",
-    "e2e:bpm": "node e2e/bpm-navigation.e2e.mjs",
     "e2e:navigation": "node e2e/navigation-system.e2e.mjs",
     "build": "npm --prefix web run build && npm run socle:manifest",
     "socle:manifest": "node scripts/socle-manifest.mjs",

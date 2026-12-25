@@ -5,13 +5,8 @@
   "module": "api/src/modules/bpm/index.mjs",
   "interfaces": [
     {
-      "id": 1, "code": "bpm-astra", "libelle": "BPM-Astra (interface standard)", "role": "standard", "basePath": "/bpm-astra",
-      "description": "Interface standard de RJS Forecast, sélectionnée automatiquement par le back-office si aucune interface n’est active.",
-      "site": "web/src/app/astra/astra.application.ts#ASTRA_APPLICATION"
-    },
-    {
-      "id": 2, "code": "mon-projet-de-vie", "libelle": "Mon projet de vie", "role": "specifique", "basePath": "/mon-projet-de-vie",
-      "description": "Interface guidée en parcours autour du quotidien, des projets de la vie, des cycles et du patrimoine.",
+      "id": 2, "code": "mon-projet-de-vie", "libelle": "Mon projet de vie", "role": "standard", "basePath": "/mon-projet-de-vie",
+      "description": "Interface standard de RJS Forecast : parcours guidé autour du quotidien, des projets de la vie, des cycles et du patrimoine.",
       "site": "web/src/app/mon-projet-de-vie/mpv.application.ts#MPV_APPLICATION"
     }
   ],

@@ -45,13 +45,13 @@ try {
   // L'aperçu de la navigation tourne dans un cadre isolé, sans stockage : le profil n'y est pas posé.
   await context.addInitScript(id => { try { localStorage.setItem('rjs.activeUserId', id); } catch { /* cadre isolé */ } }, userId);
 
-  // 1. L'arborescence montre les cinq parties d'Astra et leurs pages, dans l'ordre du menu.
+  // 1. L'arborescence montre les trois rubriques de Mon projet de vie et leurs pages, dans l'ordre du menu.
   await open('/navigation');
   await page.getByRole('heading', { name: 'Composez votre navigation.' }).waitFor();
   const tree = await page.evaluate(() => [...document.querySelectorAll('main button')].map(b => b.textContent.replace(/\s+/g, ' ').trim()).filter(t => /(Section|Page)$/.test(t)));
-  for (const part of ['Mon quotidien', 'Mes projets', 'Mon budget', 'Patrimoine', 'Cycles']) assert(tree.includes(part + 'Section'), `Arborescence : « ${part} » absent`);
-  assert(tree.indexOf('Mon quotidienSection') < tree.indexOf('MouvementsPage') && tree.indexOf('MouvementsPage') < tree.indexOf('Mes projetsSection'), 'Arborescence : ordre du menu');
-  check('Arborescence : les cinq parties d’Astra et leurs pages, dans l’ordre du menu');
+  for (const part of ['Quotidien', 'Mes projets', 'Cycles']) assert(tree.includes(part + 'Section'), `Arborescence : « ${part} » absent`);
+  assert(tree.indexOf('QuotidienSection') < tree.indexOf('MouvementsPage') && tree.indexOf('MouvementsPage') < tree.indexOf('Mes projetsSection'), 'Arborescence : ordre du menu');
+  check('Arborescence : les trois rubriques de Mon projet de vie et leurs pages, dans l’ordre du menu');
 
   // 2. Un libellé modifié dans le brouillon, puis annulé.
   const node = (name) => page.locator('main button', { hasText: new RegExp(`^\\s*${name}\\s*Page\\s*$`) }).first();
@@ -64,16 +64,16 @@ try {
   assert.equal(await label.inputValue(), '', 'Annuler : le libellé du brouillon reste');
   check('Brouillon : libellé modifié puis annulé');
 
-  // 3. Enregistré : la configuration est relue par l'API, et le menu d'Astra prend le nouveau libellé.
+  // 3. Enregistré : la configuration est relue par l'API, et le menu de Mon projet de vie prend le nouveau libellé.
   await label.fill(LABEL);
   await page.getByRole('button', { name: 'Enregistrer la configuration' }).click(); wrote = true;
   await page.getByRole('status').filter({ hasText: /enregistr/i }).first().waitFor();
   const saved = (await chub.demande('CHUB.NAVIGATION.REGLAGES.LIRE')).donnees;
   assert(JSON.stringify(saved.value).includes(LABEL), 'Le libellé n’est pas enregistré');
-  await open('/bpm-astra');
-  const menu = await page.getByRole('navigation', { name: 'Navigation BPM-Astra' }).innerText();
-  assert(menu.includes(LABEL), 'Le menu d’Astra ne reprend pas le libellé enregistré');
-  check('Enregistrement : relu par l’API et repris par le menu d’Astra');
+  await open('/mon-projet-de-vie');
+  const menu = await page.getByRole('navigation', { name: 'Mon projet de vie' }).innerText();
+  assert(menu.includes(LABEL), 'Le menu de Mon projet de vie ne reprend pas le libellé enregistré');
+  check('Enregistrement : relu par l’API et repris par le menu de Mon projet de vie');
 
   // 4. Simulation : l'aperçu tourne dans son cadre isolé, sous la CSP du site (script autorisé par son empreinte).
   await open('/navigation');

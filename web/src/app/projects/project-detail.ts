@@ -330,9 +330,9 @@ export class ProjectDetailPage implements OnInit {
   protected enrichmentLink(kind: string, projectId: string): string {
     const resolved = this.targets.resolve(
       kind === 'life' ? { kind: 'page', page: 'home' } : { kind: 'project', coreProjectId: projectId },
-      kind === 'life' ? '/bpm-astra' : `/bpm-astra/projets/${projectId}`,
+      kind === 'life' ? '/mon-projet-de-vie' : `/mon-projet-de-vie/projets/${projectId}`,
     );
-    return resolved?.link ?? (kind === 'life' ? '/bpm-astra' : `/bpm-astra/projets/${projectId}`);
+    return resolved?.link ?? (kind === 'life' ? '/mon-projet-de-vie' : `/mon-projet-de-vie/projets/${projectId}`);
   }
   protected columns = COLUMNS;
   protected priority = PRIORITY_LABEL;

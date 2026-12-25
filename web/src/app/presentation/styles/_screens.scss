@@ -22,12 +22,7 @@
     h3 { font-size: 14px; }
 
     /* Cadres de contenu : même marge intérieure, même écart entre eux.*/
-    :is(.bpm-section, .vision-panel, .mt-block, .bl-block, .objectives-panel, .bc-hero, .life-summary) {
-      padding: var(--a-pad-y) var(--a-pad-x);
-    }
-    :is(.bpm-section, .vision-panel, .mt-block, .bl-block, .objectives-panel) > header { margin-bottom: 10px; }
     /* Le titre d'un bloc suffit : la phrase d'explication dessous est retirée.*/
-    :is(.bpm-section, .vision-panel, .mt-block, .bl-block, .objectives-panel) > header > p:not(.eyebrow) { display: none; }
     .page > :is(.bpm-help, .bpm-note) { display: none; }
 
     /* Tuiles et listes de chiffres à fond propre : jamais de texte au ras du fond.*/
@@ -49,8 +44,6 @@
     table.bt-table tbody th { vertical-align: middle; }
     table.bt-table td:is(.num, :last-child) { white-space: nowrap; }
     @container budget-type (max-width: 700px) { table.bt-table { table-layout: auto; } }
-
-    :is(.metric-symbol, .mt-symbol) { font-size: 16px; }
     button > strong { font-size: 15px; }
 
     /* Rangées de cartes : elles finissent à la même ligne.*/

@@ -5,15 +5,15 @@ import { REDIRECTIONS_REGLAGES } from '../../platform/reglage-du-site';
 
 describe('Réglage du site › Calculs de base', () => {
   it('nomme les pages du site par le libellé de leur onglet', () => {
-    expect(pageName('/bpm-astra')).toBe('Mon projet de vie');
-    expect(pageName('/bpm-astra/cloture')).toBe('Clôture du cycle');
-    expect(pageName('/bpm-astra/plafonds/postes')).toBe('Postes et revenus');
-    expect(pageName('/bpm-astra/projets/:id')).toBe('Fiche d’un projet');
+    expect(pageName('/mon-projet-de-vie')).toBe('Mon quotidien');
+    expect(pageName('/mon-projet-de-vie/cloture')).toBe('Clôture du cycle');
+    expect(pageName('/mon-projet-de-vie/cloture/reglages')).toBe('Réglages du cycle');
+    expect(pageName('/mon-projet-de-vie/projets/:id')).toBe('Fiche d’un projet');
   });
 
   it('ne fait pas de lien vers une page à adresse variable', () => {
-    expect(pageLink('/bpm-astra/projets/:id')).toBeNull();
-    expect(pageLink('/bpm-astra/bilans')).toBe('/bpm-astra/bilans');
+    expect(pageLink('/mon-projet-de-vie/projets/:id')).toBeNull();
+    expect(pageLink('/mon-projet-de-vie/bilans')).toBe('/mon-projet-de-vie/bilans');
   });
 
   it('l’ancienne page Réglage du site mène aux pages de Réglages qui l’ont reprise', () => {

@@ -1,7 +1,6 @@
 import { contextActions } from '../plan/quick-nav';
 import { ESPACES_AUTONOMES } from './applications';
-import * as archive from '../astra/cadre';
-import { ASTRA_PARTS } from '../astra/astra-parts';
+import { SITE_SECTIONS } from './sections';
 import { applicationUrl, sectionHome, BpmPageContext, BpmRefresh, bpmLoader } from './cadre';
 
 describe('Cadre autonome', () => {
@@ -14,15 +13,15 @@ describe('Cadre autonome', () => {
       .map(e => ({ label: e.raccourciMpv, link: '/' + e.chemin, query: {} })));
   });
 
-  it('conserve les jetons Angular et le chargeur de l’archive', () => {
-    expect(archive.BpmPageContext).toBe(BpmPageContext);
-    expect(archive.BpmRefresh).toBe(BpmRefresh);
-    expect(archive.bpmLoader).toBe(bpmLoader);
+  it('expose les jetons Angular et le chargeur du socle', () => {
+    expect(BpmPageContext).toBeTruthy();
+    expect(BpmRefresh).toBeTruthy();
+    expect(bpmLoader).toBeTypeOf('function');
   });
 
-  it('conserve les adresses publiées des cinq sections', () => {
-    expect(applicationUrl('')).toBe('/bpm-astra');
-    expect(applicationUrl('taches')).toBe('/bpm-astra/taches');
-    for (const part of ASTRA_PARTS) expect(sectionHome(part.key)).toBe(archive.astraSectionHome(part.key));
+  it('construit les adresses publiées des cinq sections sous Mon projet de vie', () => {
+    expect(applicationUrl('')).toBe('/mon-projet-de-vie');
+    expect(applicationUrl('taches')).toBe('/mon-projet-de-vie/taches');
+    for (const s of SITE_SECTIONS) expect(sectionHome(s.key).startsWith('/mon-projet-de-vie')).toBe(true);
   });
 });

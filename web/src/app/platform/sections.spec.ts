@@ -1,7 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { describe, expect, it } from 'vitest';
-import { ASTRA_PARTS } from '../astra/astra-parts';
 import { SectionHome } from './section-home';
 import { flowsFrom, flowsInto, SECTION_FLOWS, sectionOf, SITE_SECTIONS } from './sections';
 import { kindOfId, sourceLink, sourceLinkOfId } from './source-link';
@@ -10,14 +9,6 @@ describe('catalogue des sections (lu dans api/src/socle/sections.json)', () => {
   it('donne les cinq sections du site dans l’ordre du menu, sans le système', () => {
     expect(SITE_SECTIONS.map((s) => s.key)).toEqual(['quotidien', 'projets', 'budget', 'patrimoine', 'cycles']);
     expect(SECTION_FLOWS).toHaveLength(9);
-  });
-
-  it('les parties d’Astra sont les sections : même ordre, même nom, même teinte', () => {
-    expect(ASTRA_PARTS.map((p) => p.key)).toEqual(SITE_SECTIONS.map((s) => s.key));
-    for (const p of ASTRA_PARTS) {
-      expect(p.label).toBe(sectionOf(p.key).label);
-      expect(p.tone).toBe(sectionOf(p.key).tone);
-    }
   });
 
   it('chaque section reçoit des autres et leur donne : autonomes et interdépendantes', () => {
@@ -34,10 +25,10 @@ describe('ouvrir un fait à sa source', () => {
   it('lit la nature dans l’ID et renvoie à la section qui la gère', () => {
     expect(kindOfId('prj_12')).toBe('coreProject');
     expect(kindOfId('xyz_1')).toBeNull();
-    expect(sourceLinkOfId('prj_12')).toEqual({ link: '/bpm-astra/projets/prj_12' });
-    expect(sourceLink('task', { id: 'tsk_1', projectId: 'prj_2' })).toEqual({ link: '/bpm-astra/projets/prj_2/taches' });
-    expect(sourceLink('task', 'tsk_1')).toEqual({ link: '/bpm-astra/taches' });
-    expect(sourceLink('lifeGoal', 'obj_1')?.link).toBe('/bpm-astra/objectif/echeances');
+    expect(sourceLinkOfId('prj_12')).toEqual({ link: '/mon-projet-de-vie/projets/prj_12' });
+    expect(sourceLink('task', { id: 'tsk_1', projectId: 'prj_2' })).toEqual({ link: '/mon-projet-de-vie/projets/prj_2/taches' });
+    expect(sourceLink('task', 'tsk_1')).toEqual({ link: '/mon-projet-de-vie/taches' });
+    expect(sourceLink('lifeGoal', 'obj_1')?.link).toBe('/mon-projet-de-vie/objectif/echeances');
     expect(sourceLink('inconnue', 'x_1')).toBeNull();
   });
 });

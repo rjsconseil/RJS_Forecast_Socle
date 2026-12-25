@@ -45,10 +45,6 @@
 .bc-loading {
   color: var(--muted);
 }
-.bc-page :is(.bc-hero, .bc-wealth, .bc-history, .bc-empty) {
-  display: grid;
-  gap: var(--ecart-16);
-}
 
 /* Liaisons */
 
@@ -92,40 +88,6 @@
 /* Passage de témoin */
 
 /* Patrimoine en valeur totale */
-.bc-wealth {
-  grid-template-columns: minmax(0, var(--fr-1)) minmax(0, var(--fr-1-5));
-  align-items: center;
-}
-.bc-wealth-main {
-  display: grid;
-  gap: var(--ecart-6);
-}
-.bc-wealth-main h2 {
-  margin: 0;
-  color: var(--ink);
-}
-.bc-wealth-parts {
-  display: grid;
-  grid-template-columns: repeat(var(--colonnes-2), minmax(0, var(--fr-1)));
-  margin: 0;
-}
-.bc-wealth-parts > div {
-  display: grid;
-  gap: var(--ecart-4);
-  padding: var(--ecart-14) var(--ecart-16);
-  border: var(--trait-1) solid var(--line);
-  border-radius: var(--rayon-10);
-  background: var(--soft);
-}
-.bc-wealth-parts dt {
-  color: var(--muted);
-  font-size: scaled(var(--fs-xs));
-  font-weight: var(--fw-bold);
-}
-.bc-wealth-parts dd {
-  margin: 0;
-  font-weight: var(--fw-bold);
-}
 
 /* Graphique */
 
@@ -194,58 +156,7 @@
 /* Mouvements, configuration et actions */
 
 /* État vide : expliquer le cycle avant de le configurer */
-.bc-empty h2 {
-  margin: 0;
-  color: var(--ink);
-  font-size: scaled(var(--fs-3xl));
-  line-height: var(--lh-tight);
-}
-.bc-empty > p {
-  max-width: var(--dim-75ch);
-  margin: 0;
-  color: var(--muted);
-  font-size: scaled(var(--fs-lg));
-}
-.bc-steps {
-  display: grid;
-  grid-template-columns: repeat(var(--colonnes-3), minmax(0, var(--fr-1)));
-  gap: var(--ecart-16);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.bc-steps li {
-  display: grid;
-  gap: var(--ecart-8);
-  padding: var(--ecart-20);
-  border: var(--trait-1) solid var(--app-accent-line);
-  border-radius: var(--rayon-12);
-  background: var(--app-accent-soft);
-}
-.bc-step-mark {
-  display: inline-grid;
-  place-items: center;
-  width: var(--dim-40);
-  height: var(--dim-40);
-  border-radius: var(--rayon-8);
-  color: var(--app-on-accent);
-  background: var(--app-accent);
-  font-family: var(--font-label);
-  font-weight: var(--fw-bold);
-}
-.bc-steps span:last-child {
-  color: var(--muted);
-}
-
-@media (max-width: $rupture-1000) {
-  .bc-wealth {
-    grid-template-columns: minmax(0, var(--fr-1));
-  }
-}
 @media (max-width: $rupture-640) {
-  .bc-wealth-parts, .bc-steps {
-    grid-template-columns: minmax(0, var(--fr-1));
-  }
   .bc-countdown {
     width: var(--part-100);
   }

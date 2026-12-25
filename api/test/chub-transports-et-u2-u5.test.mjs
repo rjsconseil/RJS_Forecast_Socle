@@ -258,7 +258,7 @@ test('CHUB P1.3 (U2) · séparation stricte entree/contexte et projection contex
   assert.equal(rIf.status, 200);
   const bIf = await rIf.json();
   assert.ok(Array.isArray(bIf.vueUtilisateur.interfaces) && bIf.vueUtilisateur.interfaces.length >= 2);
-  assert.equal(bIf.vueUtilisateur.interfaces[0].code, 'bpm-astra', 'interfaces[].code conservé en Classe 1');
+  assert.equal(bIf.vueUtilisateur.interfaces[0].code, 'mon-projet-de-vie', 'interfaces[].code conservé en Classe 1');
   assert.equal(bIf.pilotage['4f']?.interfaces, undefined, 'interfaces[].code ne pollue plus 4f DiagnosticErreur');
 
   // 4. Projection contextuelle capAlerts : présent à la fois en Classe 1 (affichage) et en 4f (diagnostic) sur CHUB.ENTREE.CREER.

@@ -14,8 +14,8 @@ const include = [source];
 // Les fonctionnalités de la section (une application hybride n'en a pas à elle).
 const fonctionnalites = source.replace(/\/application$/, '/fonctionnalites');
 if (fonctionnalites !== source && existsSync(join(root, 'web/src', fonctionnalites))) include.push(fonctionnalites);
-// L'inscription : menu, onglets et gestes de BPM-Astra.
-include.push('app/astra/astra-parts.spec.ts', 'app/navigation/navigation-engine.spec.ts');
+// L'inscription : menu, onglets et gestes.
+include.push('app/navigation/navigation-engine.spec.ts');
 
 const ng = join(root, 'web/node_modules/@angular/cli/bin/ng.js');
 if (!existsSync(ng)) { console.error('✖ Les dépendances du site manquent : npm install --prefix web'); process.exit(1); }

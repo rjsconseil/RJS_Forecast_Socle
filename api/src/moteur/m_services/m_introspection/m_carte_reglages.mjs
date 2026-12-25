@@ -201,7 +201,7 @@ function composantsImportes(from, spec, names, cache, depth = 0) {
   if (!target || depth > 3) return [];
   if (!cache.has(target)) cache.set(target, read(target));
   const src = cache.get(target);
-  if (/@(?:Component|Directive)\(/.test(src)) {
+  if (/@(?:Component|Directive)\(/.test(src) || /\.(?:controller|relais)\.ts$/.test(target)) {
     // À travers un index : seulement le fichier qui déclare un des noms importés.
     const declare = (n) => new RegExp(`export\\s+(?:abstract\\s+)?(?:class|const|function)\\s+${n}\\b`).test(src);
     return depth === 0 || !names.length || names.some(declare) ? [target] : [];

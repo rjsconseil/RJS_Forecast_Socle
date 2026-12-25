@@ -138,20 +138,20 @@ describe('déclaration d’application : une deuxième application sans toucher 
 
   it('refuse une déclaration incomplète ou en collision, sans rien installer', () => {
     const collision = sante();
-    collision.routes.push({ path: 'tableau-de-bord', loadComponent: ecran });
-    expect(checkApplication(collision)).toContain('L’adresse /tableau-de-bord est déjà prise.');
+    collision.routes.push({ path: 'mon-projet-de-vie', loadComponent: ecran });
+    expect(checkApplication(collision)).toContain('L’adresse /mon-projet-de-vie est déjà prise.');
 
     const incomplete = sante();
     incomplete.routes = incomplete.routes.filter((route) => route.path !== 'sante/traitements');
-    incomplete.actions!.push({ tab: '/bpm-astra/plafonds', label: 'Hors de l’application', query: {} });
+    incomplete.actions!.push({ tab: '/mon-projet-de-vie/budget', label: 'Hors de l’application', query: {} });
     const problems = checkApplication(incomplete);
     expect(problems).toContain('La page « Traitements » (/sante/traitements) n’a pas de route.');
-    expect(problems.some((problem) => problem.includes('/bpm-astra/plafonds'))).toBe(true);
+    expect(problems.some((problem) => problem.includes('/mon-projet-de-vie/budget'))).toBe(true);
     expect(() => installApplication(incomplete)).toThrow(/refusée/);
     expect(planZone('sante')).toBeNull();
 
     const doublon = sante();
-    doublon.id = doublon.zone.id = 'bpm-astra';
-    expect(checkApplication(doublon)).toContain('Une zone « bpm-astra » existe déjà.');
+    doublon.id = doublon.zone.id = 'mon-projet-de-vie';
+    expect(checkApplication(doublon)).toContain('Une zone « mon-projet-de-vie » existe déjà.');
   });
 });

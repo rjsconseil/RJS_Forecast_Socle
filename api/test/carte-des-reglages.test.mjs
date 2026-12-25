@@ -12,16 +12,15 @@ const page = (url) => carte.pages.find((p) => p.url === url);
 
 test('carte : chaque page du menu a son écran, nommé comme dans le menu', () => {
   assert.deepEqual(carte.pagesSansEcran, []);
-  for (const url of ['/bpm-astra', '/bpm-astra/mouvements', '/bpm-astra/calendrier', '/bpm-astra/projets', '/bpm-astra/bilans', '/reglages/formats']) {
+  for (const url of ['/mon-projet-de-vie', '/mon-projet-de-vie/mouvements', '/mon-projet-de-vie/calendrier', '/mon-projet-de-vie/projets', '/mon-projet-de-vie/bilans', '/reglages/formats']) {
     assert.ok(page(url), `page ${url} absente de la carte`);
   }
   const reglages = carte.pages.filter((p) => p.section === 'reglages');
   assert.ok(reglages.every((p) => p.url.startsWith('/reglages/') && p.ecran.startsWith('reglages/pages/')));
   assert.equal(page('/reglages/textes').label, 'RJSF TM');
-  assert.equal(page('/bpm-astra/bilans').label, 'Bilans');
-  assert.equal(page('/bpm-astra/bilans').section, 'cycles');
-  assert.equal(page('/bpm-astra/plafonds/postes').label, 'Plafonds', 'un écran secondaire porte le nom de sa page');
-  assert.equal(page('/bpm-astra/pilotage').application, true, 'les pages des applications autonomes sont comptées');
+  assert.equal(page('/mon-projet-de-vie/bilans').label, 'Bilans');
+  assert.equal(page('/mon-projet-de-vie/bilans').section, 'mon-projet-de-vie');
+  assert.equal(page('/mon-projet-de-vie/pilotage').application, true, 'les pages des applications autonomes sont comptées');
 });
 
 test('carte : les pages de Mon projet de vie, nommées par leurs clés de texte, avec leur écran propre ou partagé', () => {
@@ -53,13 +52,13 @@ test('carte : une route écrite sur plusieurs lignes est résolue', () => {
 });
 
 test('carte : les réglages employés par une page, et les pages de chaque réglage', () => {
-  const bilans = page('/bpm-astra/bilans');
+  const bilans = page('/mon-projet-de-vie/bilans');
   assert.ok(bilans.reglages.seuils.includes('seuil.epargne.atteinte'), 'Bilans juge l’épargne avec le seuil réglé');
   assert.ok(bilans.reglages.formats.includes('format.pourcentage.decimales'));
   assert.ok(bilans.reglages.textes.length > 10);
   assert.ok(bilans.reglages.termes.includes('TS_Cycle'), 'les termes du dictionnaire viennent des textes de la page');
   // Sens inverse : la carte dit où agit le réglage.
-  assert.ok(carte.reglages.seuils['seuil.epargne.atteinte'].includes('/bpm-astra/bilans'));
+  assert.ok(carte.reglages.seuils['seuil.epargne.atteinte'].includes('/mon-projet-de-vie/bilans'));
   for (const [fam, map] of Object.entries(carte.reglages)) {
     for (const [cle, urls] of Object.entries(map)) for (const url of urls) assert.ok(page(url).reglages[fam].includes(cle), `${fam} ${cle} ↔ ${url}`);
   }

@@ -25,10 +25,10 @@ export interface Apparence {
 
 const estStyle = (v: unknown): v is StyleDInterface => STYLES_D_INTERFACE.includes(v as StyleDInterface);
 
-/** Adresse de la page d'accueil choisie (un onglet de BPM-Astra), ou null pour l'accueil par défaut du site. */
+/** Adresse de la page d'accueil choisie (un onglet de l'interface standard), ou null pour l'accueil par défaut du site. */
 export function adresseDAccueil(accueil: string | null | undefined): string | null {
   if (!accueil || accueil === 'accueil') return null;
-  return /^[a-z][a-z0-9/-]*$/.test(accueil) ? `/bpm-astra/${accueil}` : null;
+  return /^[a-z][a-z0-9/-]*$/.test(accueil) ? `/mon-projet-de-vie/${accueil}` : null;
 }
 
 /**

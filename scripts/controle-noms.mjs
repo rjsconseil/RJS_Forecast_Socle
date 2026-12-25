@@ -23,7 +23,6 @@ const PIPE = /\|\s*(cents|signedCents|pct|euros|hours|plannedTotal|figureValue)\
  * Titres qui ressemblent au nom d'un chiffre du registre sans le désigner : ils restent écrits, avec leur raison.
  */
 export const EXCEPTIONS = [
-  { fichier: 'web/src/app/bpm/pages/act-simulation.ts', titre: 'Écart', raison: 'Colonne : écart entre deux scénarios de la simulation, pas l’écart à l’objectif.' },
   { fichier: 'web/src/app/shared/calc-trace.ts', titre: 'Résultat', raison: 'Trace d’un calcul quelconque : le résultat de la formule montrée, quel que soit le chiffre.' },
   { fichier: 'web/src/app/projects/project-detail.ts', titre: 'Prévu', raison: 'Temps prévu (heures), pas le montant prévu.' },
   { fichier: 'web/src/app/tasks/tasks-board.ts', titre: 'Prévu', raison: 'Temps prévu (heures), pas le montant prévu.' },

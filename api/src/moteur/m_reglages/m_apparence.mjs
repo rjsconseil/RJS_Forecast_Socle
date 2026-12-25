@@ -29,7 +29,7 @@ export const APPARENCE_PARAMETERS = [
     label: 'Style de l’interface', description: 'Classique (clair), sombre éditorial, contrasté (textes et traits renforcés pour une meilleure lisibilité), ou automatique : clair ou sombre selon le réglage de l’appareil.',
     validate: choixValide(STYLES, 'Style de l’interface') },
   { key: 'apparence.accueil', field: 'accueil', type: 'text', default: 'accueil', choix: accueilsPossibles,
-    label: 'Page d’accueil', description: 'La page de BPM-Astra ouverte à l’arrivée sur le site (adresse racine).',
+    label: 'Page d’accueil', description: 'La page de l’interface standard ouverte à l’arrivée sur le site (adresse racine).',
     validate: choixValide(accueilsPossibles, 'Page d’accueil') },
 ];
 

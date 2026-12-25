@@ -3292,18 +3292,18 @@
     "statut": "ideation",
     "votes": [
      {
-      "id": "fsu_006",
-      "titre": "Quel hôtel à Kyoto ?",
-      "votants": 4,
-      "ontVote": 1,
-      "joursRestants": 4
-     },
-     {
       "id": "fsu_008",
       "titre": "Quelles activités ?",
       "votants": 4,
       "ontVote": 0,
       "joursRestants": 9
+     },
+     {
+      "id": "fsu_006",
+      "titre": "Quel hôtel à Kyoto ?",
+      "votants": 4,
+      "ontVote": 1,
+      "joursRestants": 4
      }
     ]
    }
@@ -3828,16 +3828,6 @@
    },
    {
     "bloc": "poste",
-    "cle": "cc_011",
-    "libelle": "Courses",
-    "avantCents": 0,
-    "apresCents": 35000,
-    "tendance": "hausse",
-    "ecartCents": 35000,
-    "sens": "moins_bien"
-   },
-   {
-    "bloc": "poste",
     "cle": "cc_016",
     "libelle": "Salaires",
     "avantCents": 500000,
@@ -3857,14 +3847,14 @@
     "sens": "egal"
    },
    {
-    "bloc": "membre",
-    "cle": "bpa_003",
-    "libelle": "Bruno",
+    "bloc": "poste",
+    "cle": "cc_011",
+    "libelle": "Courses",
     "avantCents": 0,
-    "apresCents": 45000,
+    "apresCents": 35000,
     "tendance": "hausse",
-    "ecartCents": 45000,
-    "sens": "neutre"
+    "ecartCents": 35000,
+    "sens": "moins_bien"
    },
    {
     "bloc": "membre",
@@ -3885,6 +3875,16 @@
     "tendance": "stable",
     "ecartCents": 0,
     "sens": "egal"
+   },
+   {
+    "bloc": "membre",
+    "cle": "bpa_003",
+    "libelle": "Bruno",
+    "avantCents": 0,
+    "apresCents": 45000,
+    "tendance": "hausse",
+    "ecartCents": 45000,
+    "sens": "neutre"
    },
    {
     "bloc": "membre",
@@ -4728,16 +4728,16 @@
       },
       "sansAvis": [
        {
-        "id": "bpa_003",
-        "nom": "Bruno"
-       },
-       {
         "id": "bpa_002",
         "nom": "Alice"
        },
        {
         "id": "bpa_005",
         "nom": "Dany"
+       },
+       {
+        "id": "bpa_003",
+        "nom": "Bruno"
        },
        {
         "id": "bpa_004",
@@ -4839,16 +4839,16 @@
     "delaiPasse": false,
     "sansVote": [
      {
-      "id": "bpa_003",
-      "nom": "Bruno"
-     },
-     {
       "id": "bpa_002",
       "nom": "Alice"
      },
      {
       "id": "bpa_005",
       "nom": "Dany"
+     },
+     {
+      "id": "bpa_003",
+      "nom": "Bruno"
      },
      {
       "id": "bpa_004",
@@ -4895,16 +4895,16 @@
       },
       "sansAvis": [
        {
-        "id": "bpa_003",
-        "nom": "Bruno"
-       },
-       {
         "id": "bpa_002",
         "nom": "Alice"
        },
        {
         "id": "bpa_005",
         "nom": "Dany"
+       },
+       {
+        "id": "bpa_003",
+        "nom": "Bruno"
        },
        {
         "id": "bpa_004",
@@ -4948,16 +4948,16 @@
       },
       "sansAvis": [
        {
-        "id": "bpa_003",
-        "nom": "Bruno"
-       },
-       {
         "id": "bpa_002",
         "nom": "Alice"
        },
        {
         "id": "bpa_005",
         "nom": "Dany"
+       },
+       {
+        "id": "bpa_003",
+        "nom": "Bruno"
        },
        {
         "id": "bpa_004",
@@ -4995,12 +4995,12 @@
     "delaiPasse": false,
     "sansVote": [
      {
-      "id": "bpa_003",
-      "nom": "Bruno"
-     },
-     {
       "id": "bpa_005",
       "nom": "Dany"
+     },
+     {
+      "id": "bpa_003",
+      "nom": "Bruno"
      },
      {
       "id": "bpa_004",
@@ -5058,16 +5058,16 @@
       },
       "sansAvis": [
        {
-        "id": "bpa_003",
-        "nom": "Bruno"
-       },
-       {
         "id": "bpa_002",
         "nom": "Alice"
        },
        {
         "id": "bpa_005",
         "nom": "Dany"
+       },
+       {
+        "id": "bpa_003",
+        "nom": "Bruno"
        },
        {
         "id": "bpa_004",
@@ -5111,16 +5111,16 @@
       },
       "sansAvis": [
        {
-        "id": "bpa_003",
-        "nom": "Bruno"
-       },
-       {
         "id": "bpa_002",
         "nom": "Alice"
        },
        {
         "id": "bpa_005",
         "nom": "Dany"
+       },
+       {
+        "id": "bpa_003",
+        "nom": "Bruno"
        },
        {
         "id": "bpa_004",
@@ -5525,16 +5525,16 @@
       },
       "sansAvis": [
        {
-        "id": "bpa_003",
-        "nom": "Bruno"
-       },
-       {
         "id": "bpa_002",
         "nom": "Alice"
        },
        {
         "id": "bpa_005",
         "nom": "Dany"
+       },
+       {
+        "id": "bpa_003",
+        "nom": "Bruno"
        },
        {
         "id": "bpa_004",
@@ -5637,16 +5637,16 @@
     "delaiPasse": false,
     "sansVote": [
      {
-      "id": "bpa_003",
-      "nom": "Bruno"
-     },
-     {
       "id": "bpa_002",
       "nom": "Alice"
      },
      {
       "id": "bpa_005",
       "nom": "Dany"
+     },
+     {
+      "id": "bpa_003",
+      "nom": "Bruno"
      },
      {
       "id": "bpa_004",
@@ -5693,16 +5693,16 @@
       },
       "sansAvis": [
        {
-        "id": "bpa_003",
-        "nom": "Bruno"
-       },
-       {
         "id": "bpa_002",
         "nom": "Alice"
        },
        {
         "id": "bpa_005",
         "nom": "Dany"
+       },
+       {
+        "id": "bpa_003",
+        "nom": "Bruno"
        },
        {
         "id": "bpa_004",
@@ -5746,16 +5746,16 @@
       },
       "sansAvis": [
        {
-        "id": "bpa_003",
-        "nom": "Bruno"
-       },
-       {
         "id": "bpa_002",
         "nom": "Alice"
        },
        {
         "id": "bpa_005",
         "nom": "Dany"
+       },
+       {
+        "id": "bpa_003",
+        "nom": "Bruno"
        },
        {
         "id": "bpa_004",
@@ -5794,12 +5794,12 @@
     "delaiPasse": false,
     "sansVote": [
      {
-      "id": "bpa_003",
-      "nom": "Bruno"
-     },
-     {
       "id": "bpa_005",
       "nom": "Dany"
+     },
+     {
+      "id": "bpa_003",
+      "nom": "Bruno"
      },
      {
       "id": "bpa_004",
@@ -5857,16 +5857,16 @@
       },
       "sansAvis": [
        {
-        "id": "bpa_003",
-        "nom": "Bruno"
-       },
-       {
         "id": "bpa_002",
         "nom": "Alice"
        },
        {
         "id": "bpa_005",
         "nom": "Dany"
+       },
+       {
+        "id": "bpa_003",
+        "nom": "Bruno"
        },
        {
         "id": "bpa_004",
@@ -5910,16 +5910,16 @@
       },
       "sansAvis": [
        {
-        "id": "bpa_003",
-        "nom": "Bruno"
-       },
-       {
         "id": "bpa_002",
         "nom": "Alice"
        },
        {
         "id": "bpa_005",
         "nom": "Dany"
+       },
+       {
+        "id": "bpa_003",
+        "nom": "Bruno"
        },
        {
         "id": "bpa_004",
@@ -7182,24 +7182,6 @@
    },
    "membres": [
     {
-     "id": "2026-11|bpa_003",
-     "cycle": "2026-11",
-     "membreId": "bpa_003",
-     "attenduCents": 50000,
-     "attenduRegleCents": 14000,
-     "verseCents": 10000,
-     "payeCents": 35000,
-     "rembourseCents": 0,
-     "apporteCents": 45000,
-     "ecartCents": -5000,
-     "soldeCents": 31000,
-     "cumulCents": 31000,
-     "revenusCents": 200000,
-     "pocheCents": 0,
-     "pocheDepenseCents": 0,
-     "pocheResteCents": 0
-    },
-    {
      "id": "2026-11|bpa_002",
      "cycle": "2026-11",
      "membreId": "bpa_002",
@@ -7231,6 +7213,24 @@
      "soldeCents": 0,
      "cumulCents": 0,
      "revenusCents": 0,
+     "pocheCents": 0,
+     "pocheDepenseCents": 0,
+     "pocheResteCents": 0
+    },
+    {
+     "id": "2026-11|bpa_003",
+     "cycle": "2026-11",
+     "membreId": "bpa_003",
+     "attenduCents": 50000,
+     "attenduRegleCents": 14000,
+     "verseCents": 10000,
+     "payeCents": 35000,
+     "rembourseCents": 0,
+     "apporteCents": 45000,
+     "ecartCents": -5000,
+     "soldeCents": 31000,
+     "cumulCents": 31000,
+     "revenusCents": 200000,
      "pocheCents": 0,
      "pocheDepenseCents": 0,
      "pocheResteCents": 0
@@ -7363,24 +7363,6 @@
    },
    "membres": [
     {
-     "id": "2026-11|bpa_003",
-     "cycle": "2026-11",
-     "membreId": "bpa_003",
-     "attenduCents": 53600,
-     "attenduRegleCents": 14000,
-     "verseCents": 10000,
-     "payeCents": 35000,
-     "rembourseCents": 0,
-     "apporteCents": 45000,
-     "ecartCents": -8600,
-     "soldeCents": 31000,
-     "cumulCents": 31000,
-     "revenusCents": 200000,
-     "pocheCents": 0,
-     "pocheDepenseCents": 0,
-     "pocheResteCents": 0
-    },
-    {
      "id": "2026-11|bpa_002",
      "cycle": "2026-11",
      "membreId": "bpa_002",
@@ -7412,6 +7394,24 @@
      "soldeCents": 0,
      "cumulCents": 0,
      "revenusCents": 0,
+     "pocheCents": 0,
+     "pocheDepenseCents": 0,
+     "pocheResteCents": 0
+    },
+    {
+     "id": "2026-11|bpa_003",
+     "cycle": "2026-11",
+     "membreId": "bpa_003",
+     "attenduCents": 53600,
+     "attenduRegleCents": 14000,
+     "verseCents": 10000,
+     "payeCents": 35000,
+     "rembourseCents": 0,
+     "apporteCents": 45000,
+     "ecartCents": -8600,
+     "soldeCents": 31000,
+     "cumulCents": 31000,
+     "revenusCents": 200000,
      "pocheCents": 0,
      "pocheDepenseCents": 0,
      "pocheResteCents": 0
@@ -9872,16 +9872,16 @@
        },
        "sansAvis": [
         {
-         "id": "bpa_003",
-         "nom": "Bruno"
-        },
-        {
          "id": "bpa_002",
          "nom": "Alice"
         },
         {
          "id": "bpa_005",
          "nom": "Dany"
+        },
+        {
+         "id": "bpa_003",
+         "nom": "Bruno"
         },
         {
          "id": "bpa_004",
@@ -9983,16 +9983,16 @@
      "delaiPasse": false,
      "sansVote": [
       {
-       "id": "bpa_003",
-       "nom": "Bruno"
-      },
-      {
        "id": "bpa_002",
        "nom": "Alice"
       },
       {
        "id": "bpa_005",
        "nom": "Dany"
+      },
+      {
+       "id": "bpa_003",
+       "nom": "Bruno"
       },
       {
        "id": "bpa_004",
@@ -10039,16 +10039,16 @@
        },
        "sansAvis": [
         {
-         "id": "bpa_003",
-         "nom": "Bruno"
-        },
-        {
          "id": "bpa_002",
          "nom": "Alice"
         },
         {
          "id": "bpa_005",
          "nom": "Dany"
+        },
+        {
+         "id": "bpa_003",
+         "nom": "Bruno"
         },
         {
          "id": "bpa_004",
@@ -10092,16 +10092,16 @@
        },
        "sansAvis": [
         {
-         "id": "bpa_003",
-         "nom": "Bruno"
-        },
-        {
          "id": "bpa_002",
          "nom": "Alice"
         },
         {
          "id": "bpa_005",
          "nom": "Dany"
+        },
+        {
+         "id": "bpa_003",
+         "nom": "Bruno"
         },
         {
          "id": "bpa_004",
@@ -10139,12 +10139,12 @@
      "delaiPasse": false,
      "sansVote": [
       {
-       "id": "bpa_003",
-       "nom": "Bruno"
-      },
-      {
        "id": "bpa_005",
        "nom": "Dany"
+      },
+      {
+       "id": "bpa_003",
+       "nom": "Bruno"
       },
       {
        "id": "bpa_004",
@@ -10197,16 +10197,16 @@
        },
        "sansAvis": [
         {
-         "id": "bpa_003",
-         "nom": "Bruno"
-        },
-        {
          "id": "bpa_002",
          "nom": "Alice"
         },
         {
          "id": "bpa_005",
          "nom": "Dany"
+        },
+        {
+         "id": "bpa_003",
+         "nom": "Bruno"
         },
         {
          "id": "bpa_004",
@@ -10250,16 +10250,16 @@
        },
        "sansAvis": [
         {
-         "id": "bpa_003",
-         "nom": "Bruno"
-        },
-        {
          "id": "bpa_002",
          "nom": "Alice"
         },
         {
          "id": "bpa_005",
          "nom": "Dany"
+        },
+        {
+         "id": "bpa_003",
+         "nom": "Bruno"
         },
         {
          "id": "bpa_004",
@@ -10606,16 +10606,16 @@
        },
        "sansAvis": [
         {
-         "id": "bpa_003",
-         "nom": "Bruno"
-        },
-        {
          "id": "bpa_002",
          "nom": "Alice"
         },
         {
          "id": "bpa_005",
          "nom": "Dany"
+        },
+        {
+         "id": "bpa_003",
+         "nom": "Bruno"
         },
         {
          "id": "bpa_004",
@@ -10718,16 +10718,16 @@
      "delaiPasse": false,
      "sansVote": [
       {
-       "id": "bpa_003",
-       "nom": "Bruno"
-      },
-      {
        "id": "bpa_002",
        "nom": "Alice"
       },
       {
        "id": "bpa_005",
        "nom": "Dany"
+      },
+      {
+       "id": "bpa_003",
+       "nom": "Bruno"
       },
       {
        "id": "bpa_004",
@@ -10774,16 +10774,16 @@
        },
        "sansAvis": [
         {
-         "id": "bpa_003",
-         "nom": "Bruno"
-        },
-        {
          "id": "bpa_002",
          "nom": "Alice"
         },
         {
          "id": "bpa_005",
          "nom": "Dany"
+        },
+        {
+         "id": "bpa_003",
+         "nom": "Bruno"
         },
         {
          "id": "bpa_004",
@@ -10827,16 +10827,16 @@
        },
        "sansAvis": [
         {
-         "id": "bpa_003",
-         "nom": "Bruno"
-        },
-        {
          "id": "bpa_002",
          "nom": "Alice"
         },
         {
          "id": "bpa_005",
          "nom": "Dany"
+        },
+        {
+         "id": "bpa_003",
+         "nom": "Bruno"
         },
         {
          "id": "bpa_004",
@@ -10875,12 +10875,12 @@
      "delaiPasse": false,
      "sansVote": [
       {
-       "id": "bpa_003",
-       "nom": "Bruno"
-      },
-      {
        "id": "bpa_005",
        "nom": "Dany"
+      },
+      {
+       "id": "bpa_003",
+       "nom": "Bruno"
       },
       {
        "id": "bpa_004",
@@ -10933,16 +10933,16 @@
        },
        "sansAvis": [
         {
-         "id": "bpa_003",
-         "nom": "Bruno"
-        },
-        {
          "id": "bpa_002",
          "nom": "Alice"
         },
         {
          "id": "bpa_005",
          "nom": "Dany"
+        },
+        {
+         "id": "bpa_003",
+         "nom": "Bruno"
         },
         {
          "id": "bpa_004",
@@ -10986,16 +10986,16 @@
        },
        "sansAvis": [
         {
-         "id": "bpa_003",
-         "nom": "Bruno"
-        },
-        {
          "id": "bpa_002",
          "nom": "Alice"
         },
         {
          "id": "bpa_005",
          "nom": "Dany"
+        },
+        {
+         "id": "bpa_003",
+         "nom": "Bruno"
         },
         {
          "id": "bpa_004",

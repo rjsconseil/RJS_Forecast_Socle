@@ -49,8 +49,8 @@ function demandesChub(source) {
   return appels;
 }
 
-test('connecteur BPM (MPV & Astra) : chaque appel correspond à une demande CHUB publiée et d’effet conforme', needsTypeScript, async () => {
-  for (const chemin of ['web/src/app/platform/connexion/api.service.ts', 'web/src/app/bpm/data/bpm-api.service.ts']) {
+test('connecteur BPM (plateforme) : chaque appel correspond à une demande CHUB publiée et d’effet conforme', needsTypeScript, async () => {
+  for (const chemin of ['web/src/app/platform/connexion/api.service.ts']) {
     const appels = demandesChub(await lire(chemin));
     assert.ok(appels.length >= 60, `${chemin} doit émettre ses appels par CHUB (${appels.length} trouvés)`);
     for (const appel of appels) {

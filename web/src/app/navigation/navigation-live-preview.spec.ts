@@ -13,7 +13,7 @@ describe('simulation statique', () => {
     const previous = preview.document();
     fixture.componentRef.setInput('configuration', {
       version: 1,
-      scopes: { 'module:bpm-astra': { labels: { '/bpm-astra/mouvements': 'Nouvelle vision' } } },
+      scopes: { 'module:mon-projet-de-vie': { labels: { '/mon-projet-de-vie/mouvements': 'Nouvelle vision' } } },
     });
     expect(preview.document()).toBe(previous);
     await preview.simulate();

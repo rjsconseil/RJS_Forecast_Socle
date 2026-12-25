@@ -20,10 +20,10 @@ Fichier généré par `npm run bible:chiffres -- --maj` : ne pas le modifier à 
 | Demandes étiquetées BPM-Astra | 0 | `api/src/produit/chub-catalogue.mjs` |
 | Demandes étiquetées back-office BPM | 16 | `api/src/produit/chub-catalogue.mjs` |
 | Demandes BPM-Astra ou back-office | 16 | `api/src/produit/chub-catalogue.mjs` |
-| Interfaces enregistrées | 4 | `api/src/produit/chub-interfaces.mjs` |
+| Interfaces enregistrées | 3 | `api/src/produit/chub-interfaces.mjs` |
 | Modules du serveur | 14 | `api/src/modules/index.mjs` |
 | Routes de l’API au contrat | 302 | `api/test/contrat/routes-api.json` |
-| Exports du grand noyau au contrat | 348 | `api/test/contrat/interface-site.json` |
+| Exports du grand noyau au contrat | 179 | `api/test/contrat/interface-site.json` |
 | Codes d’erreur | 39 | `api/src/moteur/m_erreurs.mjs` |
 | Métriques bpm.* | 39 | `api/src/modules/bpm/metrics.mjs` |
 | Métriques du tableau de bord par défaut | 17 | `api/src/modules/bpm/metrics.mjs` |

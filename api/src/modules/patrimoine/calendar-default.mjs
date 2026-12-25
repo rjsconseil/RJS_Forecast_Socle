@@ -16,7 +16,7 @@ const VERSEMENT_PATRIMOINE = {
   statut: { texte: 'Capitalisé' },
   montant: { champ: 'amountCents', sens: { fixe: 'entree' } },
   groupe: { champ: 'patrimoineId', reference: { nature: 'patrimoine', champ: 'label' } },
-  lien: '/bpm-astra/patrimoine',
+  lien: '/mon-projet-de-vie/patrimoine',
   cible: { kind: 'page', page: 'patrimoine' },
   survol: [
     { libelle: 'Montant', champ: 'amountCents', format: 'montantSigne' },
@@ -46,7 +46,7 @@ export const CALENDAR_PATRIMOINE = {
       termine: {},
       statut: { texte: 'Ouvert' },
       montant: { champ: 'openingStockCents' },
-      lien: '/bpm-astra/patrimoine',
+      lien: '/mon-projet-de-vie/patrimoine',
       cible: { kind: 'page', page: 'patrimoine' },
       survol: [
         { libelle: 'Stock d’ouverture', champ: 'openingStockCents', format: 'montant', vide: 'Non renseigné' },
@@ -66,7 +66,7 @@ export const CALENDAR_PATRIMOINE = {
       couleur: 'ambre',
       affiche: true,
       statut: { champ: 'type', valeurs: TYPES_OBJECTIF },
-      lien: '/bpm-astra/objectif/echeances',
+      lien: '/mon-projet-de-vie/objectif/echeances',
       cible: { kind: 'goal', id: '{id}' },
       survol: [
         { libelle: 'Type', champ: 'type', valeurs: TYPES_OBJECTIF },

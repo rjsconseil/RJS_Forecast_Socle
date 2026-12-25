@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { NavigationNode, filterTree, moveItem, orderItems, orderedChildren, reorder } from './navigation-model';
 import { SITE_NAVIGATION } from '../plan/navigation-adapter';
-import { PLAN_ZONES, menuPages, orderedZones, pageChildren, planContext, planZone, sectionEntry, zoneSections } from '../plan/site-plan';
+import { PLAN_ZONES, menuPages, orderedZones, planContext, planZone, sectionEntry, zoneSections } from '../plan/site-plan';
 import { planOrder } from '../plan/plan-order';
 
 const leaf = (key: string, fixed = false): NavigationNode => ({ key, label: key, level: 'page', surfaces: ['primary'], fixed });
@@ -36,47 +36,41 @@ describe('ordre des liens de navigation', () => {
     for (const entry of SITE_NAVIGATION.entries) expect(keys.has(entry.key), entry.key).toBe(true);
     // Sous un même parent, chaque lien n'apparaît qu'une fois : sa clé suffit à le ranger.
     for (const node of walk(tree)) expect(new Set(node.children?.map(child => child.key)).size).toBe(node.children?.length ?? 0);
-    const bpm = tree.find(part => part.key === 'zone:bpm-astra')!;
-    const page = walk([bpm]).find(node => node.key === '/bpm-astra/projets')!;
+    const mpv = tree.find(part => part.key === 'zone:mon-projet-de-vie')!;
+    const page = walk([mpv]).find(node => node.key === '/mon-projet-de-vie/projets')!;
     expect(page.level).toBe('page');
-    expect(page.children?.find(child => child.key === '/bpm-astra/projets/:id')).toMatchObject({ fixed: true });
-    expect(page.children?.find(child => child.key === '/bpm-astra/projets/:id')?.children?.map(child => child.key)).toEqual(['/bpm-astra/projets/:id/budget', '/bpm-astra/projets/:id/taches']);
+    expect(page.children?.find(child => child.key === '/mon-projet-de-vie/projets/:id')).toMatchObject({ fixed: true });
+    expect(page.children?.find(child => child.key === '/mon-projet-de-vie/projets/:id')?.children?.map(child => child.key)).toEqual(['/mon-projet-de-vie/projets/:id/budget', '/mon-projet-de-vie/projets/:id/taches']);
   });
-  it('applique l’ordre aux parties, aux pages et aux onglets de BPM-Astra', () => {
-    const astra = planZone('bpm-astra')!;
-    const sections = zoneSections(astra, true).map(section => section.id);
-    const section = astra.sections[0];
-    const pages = menuPages(section).map(page => page.link);
+  it('applique l’ordre aux parties, aux pages et aux onglets de Mon projet de vie', () => {
+    const mpv = planZone('mon-projet-de-vie')!;
+    const sections = zoneSections(mpv, true).map(section => section.id);
+    const section = mpv.sections[0];
+    const topLevel = menuPages(section).filter(page => !page.menuParent).map(page => page.link);
     planOrder.set({
-      'zone:bpm-astra': [...sections].reverse().map(id => `section:bpm-astra:${id}`),
-      [`section:bpm-astra:${section.id}`]: [...pages].reverse(),
-      '/bpm-astra/cloture': ['/bpm-astra/cloture/reglages'],
-      '/bpm-astra/projets/:id': ['/bpm-astra/projets/:id/taches', '/bpm-astra/projets/:id/budget'],
+      'zone:mon-projet-de-vie': [...sections].reverse().map(id => `section:mon-projet-de-vie:${id}`),
+      [`section:mon-projet-de-vie:${section.id}`]: [...topLevel].reverse(),
+      '/mon-projet-de-vie/projets/:id': ['/mon-projet-de-vie/projets/:id/taches', '/mon-projet-de-vie/projets/:id/budget'],
       '/': ['anchor:portal:technical'],
     });
-    expect(zoneSections(astra, true).map(item => item.id)).toEqual([...sections].reverse());
-    expect(menuPages(section).map(page => page.link)).toEqual([...pages].reverse());
-    expect(sectionEntry(astra, section).link).toBe(menuPages(section)[0].link);
-    const closing = menuPages(astra.sections[4]).find(page => page.link === '/bpm-astra/cloture')!;
-    expect(pageChildren(closing).map(child => child.link)).toEqual(['/bpm-astra/cloture/reglages']);
-    expect(planContext('/bpm-astra/cloture').tabs.map(tab => tab.link)).toEqual(['/bpm-astra/cloture', '/bpm-astra/cloture/reglages']);
-    expect(planContext('/bpm-astra/projets/prj_1').tabs.map(tab => tab.id)).toEqual(['object', 'project-tasks', 'project-budget']);
+    expect(zoneSections(mpv, true).map(item => item.id)).toEqual([...sections].reverse());
+    expect(menuPages(section).filter(page => !page.menuParent).map(page => page.link)).toEqual([...topLevel].reverse());
+    expect(sectionEntry(mpv, section).link).toBe(menuPages(section)[0].link);
+    expect(planContext('/mon-projet-de-vie/projets/prj_1').tabs.map(tab => tab.id)).toEqual(['object', 'project-tasks', 'project-budget']);
     expect(orderedZones()[0].band).toBe('technical');
     expect(orderedZones()).toHaveLength(PLAN_ZONES.length);
   });
   it('donne à chaque onglet ses gestes, rangés dans l’ordre réglé, et les déclare dans l’arbre', () => {
     // N4 : l'accueil porte les actions de la page ; les autres sous-pages n'en ont pas.
-    const closing = planContext('/bpm-astra/cloture').tabs;
-    expect(closing[0].links.map(link => link.link)).toEqual(['/bpm-astra/cloture/reglages']);
+    const closing = planContext('/mon-projet-de-vie/cloture').tabs;
+    expect(closing[0].links.map(link => link.link)).toEqual(['/mon-projet-de-vie/cloture/reglages']);
     expect(closing.slice(1).every(tab => tab.links.length === 0)).toBe(true);
-    // Plafonds : une seule page pour fixer les plafonds, son seul geste mène aux postes.
-    expect(planContext('/bpm-astra/plafonds').tabs[0].links.map(link => link.link)).toEqual(['/bpm-astra/plafonds/postes']);
-    expect(planContext('/bpm-astra/mouvements?period=2026-10').tabs[0].links.map(link => link.query['entryDirection'])).toEqual(['charge', 'income']);
-    planOrder.set({ '/bpm-astra/mouvements#main': ['/bpm-astra/mouvements?entry=new&entryDirection=income'] });
-    expect(planContext('/bpm-astra/mouvements').tabs[0].links.map(link => link.query['entryDirection'])).toEqual(['income', 'charge']);
-    const astra = walk(SITE_NAVIGATION.tree.filter(part => part.key === 'zone:bpm-astra'));
-    expect(astra.find(node => node.key === '/bpm-astra/mouvements#main')).toMatchObject({ fixed: true });
-    expect(astra.find(node => node.key === '/bpm-astra/mouvements#main')?.children?.some(child => child.key === '/bpm-astra/mouvements?entry=new&entryDirection=charge')).toBe(true);
+    expect(planContext('/mon-projet-de-vie/mouvements?period=2026-10').tabs[0].links.slice(0, 2).map(link => link.query['entryDirection'])).toEqual(['charge', 'income']);
+    planOrder.set({ '/mon-projet-de-vie/mouvements#main': ['/mon-projet-de-vie/mouvements?entry=new&entryDirection=income'] });
+    expect(planContext('/mon-projet-de-vie/mouvements').tabs[0].links.slice(0, 2).map(link => link.query['entryDirection'])).toEqual(['income', 'charge']);
+    const mpv = walk(SITE_NAVIGATION.tree.filter(part => part.key === 'zone:mon-projet-de-vie'));
+    expect(mpv.find(node => node.key === '/mon-projet-de-vie/mouvements#main')).toMatchObject({ fixed: true });
+    expect(mpv.find(node => node.key === '/mon-projet-de-vie/mouvements#main')?.children?.some(child => child.key === '/mon-projet-de-vie/mouvements?entry=new&entryDirection=charge')).toBe(true);
   });
   it('sans réglage, garde l’ordre du plan', () => {
     expect(orderedZones()).toBe(PLAN_ZONES);

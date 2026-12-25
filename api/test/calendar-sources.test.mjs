@@ -25,9 +25,9 @@ test('natures fournies : BPM donne ses règlements, ses tâches et ses rendez-vo
   assert.ok(!socle.registry.modules.get('calendar').dependsOn.includes('bpm'), 'sens unique : le calendrier ignore BPM');
   const r = cal.read(ctx, 'budgetPatrimoine', WINDOW);
   const due = r.events.find((e) => e.element === 'tache-echeance');
-  assert.deepEqual([due.date, due.title, due.groupLabel, due.link], ['2026-11-20', 'Pose', 'Cuisine', `/bpm-astra/projets/${task.projectId}?task=${task.id}`]);
+  assert.deepEqual([due.date, due.title, due.groupLabel, due.link], ['2026-11-20', 'Pose', 'Cuisine', `/mon-projet-de-vie/projets/${task.projectId}?task=${task.id}`]);
   assert.deepEqual(due.reschedule, { method: 'PUT', url: `/api/tasks/${task.id}`, field: 'dueDate' });
-  assert.ok(r.events.some((e) => e.element === 'revenu' && e.title === 'Salaire' && e.link.startsWith('/bpm-astra/mouvements?ligne=')));
+  assert.ok(r.events.some((e) => e.element === 'revenu' && e.title === 'Salaire' && e.link.startsWith('/mon-projet-de-vie/mouvements?ligne=')));
   // Une source proposée (`branche: false`) n'est pas lue : elle attend dans la bibliothèque.
   assert.ok(!r.events.some((e) => e.element === 'tache-prevue'));
   assert.ok(r.library.some((s) => s.id === 'tache-prevue' && s.origin === null));

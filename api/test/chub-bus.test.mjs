@@ -61,18 +61,18 @@ test('CHUB Bus · exécution bout-en-bout via POST /api/chub/demande (interface,
     body: JSON.stringify(payload),
   });
 
-  // 1. Résolution & configuration d'interface via le bus CHUB.
+  // 1. Résolution & configuration d'interface via le bus CHUB (mon-projet-de-vie = id 2 standard, famille = id 3).
   const r1 = await call({ demande: 'CHUB.INTERFACE.RESOUDRE' });
   assert.equal(r1.status, 200);
   const b1 = await r1.json();
   assert.equal(b1.demande, 'CHUB.INTERFACE.RESOUDRE');
-  assert.equal(b1.donnees.activeId, 1);
+  assert.equal(b1.donnees.activeId, 2);
 
-  const rCfg = await call({ demande: 'CHUB.INTERFACE.CONFIGURER', entree: { value: 2 }, contexte: { expectedRevision: 0 } });
+  const rCfg = await call({ demande: 'CHUB.INTERFACE.CONFIGURER', entree: { value: 3 }, contexte: { expectedRevision: 0 } });
   assert.equal(rCfg.status, 200);
   const r1bis = await (await call({ demande: 'CHUB.INTERFACE.RESOUDRE' })).json();
-  assert.equal(r1bis.donnees.activeId, 2);
-  assert.equal(r1bis.donnees.active, 'mon-projet-de-vie');
+  assert.equal(r1bis.donnees.activeId, 3);
+  assert.equal(r1bis.donnees.active, 'famille');
 
   // 2. Création d'un profil utilisateur avec composition BPM + cycle actif via CHUB.PROFILS.CREER.
   const userRes = await call({

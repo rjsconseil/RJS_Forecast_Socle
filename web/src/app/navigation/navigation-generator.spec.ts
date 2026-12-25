@@ -9,25 +9,25 @@ import { NavigationConfiguration } from './navigation-model';
 import { staticNavigationPreview } from './navigation-static-preview';
 import { NAVIGATION_PREVIEW_SCRIPT, NAVIGATION_PREVIEW_SCRIPT_HASH } from './navigation-preview-script';
 
-const source = SITE_NAVIGATION.tree.find((node) => node.key === 'zone:bpm-astra')!;
+const source = SITE_NAVIGATION.tree.find((node) => node.key === 'zone:mon-projet-de-vie')!;
 const defaults: NavigationConfiguration = { version: 1, scopes: {} };
 describe('génération de la navigation BPM', () => {
   it('reconstruit le catalogue existant et résout les accueils successifs', () => {
     const graph = generateNavigation(source, defaults);
     expect(graph.errors).toEqual([]);
-    expect(navigationDestination(graph, '/bpm-astra/mouvements').key).toBe('/bpm-astra/mouvements#main');
-    expect(graph.nodes.get('/bpm-astra/mouvements')!.children[0].key).toBe('/bpm-astra/mouvements#main');
+    expect(navigationDestination(graph, '/mon-projet-de-vie/mouvements').key).toBe('/mon-projet-de-vie/mouvements#main');
+    expect(graph.nodes.get('/mon-projet-de-vie/mouvements')!.children[0].key).toBe('/mon-projet-de-vie/mouvements#main');
   });
   it('suit l’ordre réglé pour l’accueil d’une partie, et un choix explicite l’emporte en simulation', () => {
-    const configuration: NavigationConfiguration = { ...defaults, order: { 'section:bpm-astra:astra-0': ['/bpm-astra/mouvements', '/bpm-astra/plafonds', '/bpm-astra'] } };
-    expect(navigationDestination(generateNavigation(source, configuration), 'section:bpm-astra:astra-0').key).toBe('/bpm-astra/mouvements#main');
-    configuration.relations = { 'zone:bpm-astra': { 'section:bpm-astra:astra-0': { home: '/bpm-astra/calendrier' } } };
-    expect(navigationDestination(generateNavigation(source, configuration), 'section:bpm-astra:astra-0').key).toBe('/bpm-astra/calendrier#main');
+    const configuration: NavigationConfiguration = { ...defaults, order: { 'section:mon-projet-de-vie:mpv-quotidien': ['/mon-projet-de-vie/mouvements', '/mon-projet-de-vie/budget', '/mon-projet-de-vie'] } };
+    expect(navigationDestination(generateNavigation(source, configuration), 'section:mon-projet-de-vie:mpv-quotidien').key).toBe('/mon-projet-de-vie/mouvements#main');
+    configuration.relations = { 'zone:mon-projet-de-vie': { 'section:mon-projet-de-vie:mpv-quotidien': { home: '/mon-projet-de-vie/calendrier' } } };
+    expect(navigationDestination(generateNavigation(source, configuration), 'section:mon-projet-de-vie:mpv-quotidien').key).toBe('/mon-projet-de-vie/calendrier#main');
   });
   it('déplace une sous-page avec ses sections puis régénère les parents et les menus', () => {
     const initial = generateNavigation(source, defaults);
     const subpage = initial.nodes
-      .get('/bpm-astra/cloture')!
+      .get('/mon-projet-de-vie/projets/:id')!
       .children.find(
         (node) =>
           node.kind === 'subpage' && !node.key.endsWith('#main') && node.children.some((child) => child.kind === 'content'),
@@ -36,22 +36,22 @@ describe('génération de la navigation BPM', () => {
     const config: NavigationConfiguration = {
       ...defaults,
       relations: {
-        'zone:bpm-astra': {
-          [subpage.key]: { parent: '/bpm-astra/plafonds', surfaces: ['secondary'] },
-          '/bpm-astra/plafonds': { home: subpage.key },
+        'zone:mon-projet-de-vie': {
+          [subpage.key]: { parent: '/mon-projet-de-vie/bilans', surfaces: ['secondary'] },
+          '/mon-projet-de-vie/bilans': { home: subpage.key },
         },
       },
     };
     const graph = generateNavigation(source, config);
     expect(graph.errors).toEqual([]);
     expect(
-      graph.nodes.get('/bpm-astra/cloture')!.children.some((child) => child.key === subpage.key),
+      graph.nodes.get('/mon-projet-de-vie/projets/:id')!.children.some((child) => child.key === subpage.key),
     ).toBe(false);
-    expect(navigationDestination(graph, '/bpm-astra/plafonds').key).toBe(subpage.key);
+    expect(navigationDestination(graph, '/mon-projet-de-vie/bilans').key).toBe(subpage.key);
     expect(navigationAncestors(graph, subpage.children[0].key).map((node) => node.key)).toContain(
-      '/bpm-astra/plafonds',
+      '/mon-projet-de-vie/bilans',
     );
-    const html = staticNavigationPreview(config, '/bpm-astra/plafonds', {
+    const html = staticNavigationPreview(config, '/mon-projet-de-vie/bilans', {
       focus: false,
       density: 'comfortable',
       visualStyle: 'classic',
@@ -60,16 +60,16 @@ describe('génération de la navigation BPM', () => {
     expect(html).toContain('data-key=');
     expect(html).not.toContain('src="/');
     expect(source.children).toEqual(
-      SITE_NAVIGATION.tree.find((node) => node.key === 'zone:bpm-astra')!.children,
+      SITE_NAVIGATION.tree.find((node) => node.key === 'zone:mon-projet-de-vie')!.children,
     );
   });
   it('signale les relations inconnues, les niveaux incompatibles et les accueils hors parent', () => {
     const config: NavigationConfiguration = {
       ...defaults,
       relations: {
-        'zone:bpm-astra': {
-          '/bpm-astra/mouvements': { parent: '/bpm-astra/plafonds', home: '/bpm-astra/plafonds' },
-          '/inconnu': { parent: 'zone:bpm-astra' },
+        'zone:mon-projet-de-vie': {
+          '/mon-projet-de-vie/mouvements': { parent: '/mon-projet-de-vie/bilans', home: '/mon-projet-de-vie/bilans' },
+          '/inconnu': { parent: 'zone:mon-projet-de-vie' },
         },
       },
     };
@@ -89,19 +89,19 @@ describe('document statique régénéré', () => {
   it('navigue avec le nouveau parent et conserve les menus et ancres', async () => {
     const initial = generateNavigation(source, defaults);
     const moved = initial.nodes
-      .get('/bpm-astra/mouvements')!
+      .get('/mon-projet-de-vie/mouvements')!
       .children.find((node) => node.children.some((child) => child.kind === 'content'))!;
     const config: NavigationConfiguration = {
       version: 1,
       scopes: {},
       relations: {
-        'zone:bpm-astra': {
-          [moved.key]: { parent: '/bpm-astra/plafonds' },
-          '/bpm-astra/plafonds': { home: moved.key },
+        'zone:mon-projet-de-vie': {
+          [moved.key]: { parent: '/mon-projet-de-vie/bilans' },
+          '/mon-projet-de-vie/bilans': { home: moved.key },
         },
       },
     };
-    const html = staticNavigationPreview(config, '/bpm-astra/plafonds', {
+    const html = staticNavigationPreview(config, '/mon-projet-de-vie/bilans', {
       focus: false,
       density: 'comfortable',
       visualStyle: 'classic',
@@ -112,7 +112,7 @@ describe('document statique régénéré', () => {
     const script = document.querySelector('script:not([type])')!.textContent!;
     new Function('document', 'window', script)(document, { scrollTo() {} });
 
-    expect(document.querySelector('h1')?.textContent).toBe(initial.nodes.get('/bpm-astra/plafonds')!.label);
+    expect(document.querySelector('h1')?.textContent).toBe(initial.nodes.get('/mon-projet-de-vie/bilans')!.label);
     expect(document.querySelector('.current-title')?.textContent).toBe(moved.label);
     const anchor = moved.children.find((child) => child.kind === 'content')!;
     const button = [...document.querySelectorAll<HTMLAnchorElement>('a[data-key]')].find(
@@ -128,8 +128,8 @@ describe('document statique régénéré', () => {
 
 it('charge les feuilles réelles et expose les classes et variables de navigation communes', () => {
   const html = staticNavigationPreview({
-    version:1,scopes:{'module:bpm-astra':{styles:{secondary:{detail:{size:18,hoverColor:'#123456'}}}}},
-  }, '/bpm-astra/plafonds', {
+    version:1,scopes:{'module:mon-projet-de-vie':{styles:{secondary:{detail:{size:18,hoverColor:'#123456'}}}}},
+  }, '/mon-projet-de-vie/projets/:id', {
     focus:false,density:'compact',visualStyle:'editorial',touchTargets:true,
   }, ['http://localhost:4300/styles-ABC.css','http://localhost:4300/styles-rest-DEF.css']);
   const document = new DOMParser().parseFromString(html,'text/html');
@@ -141,7 +141,6 @@ it('charge les feuilles réelles et expose les classes et variables de navigatio
   expect(shell.classList.contains('editorial-style')).toBe(true);
   expect(shell.getAttribute('data-density')).toBe('compact');
   expect(document.querySelector('.sidebar .section-switch-entry')).not.toBeNull();
-  expect(document.querySelector('.section-subpages a[data-navigation-level="detail"]')).not.toBeNull();
   const tab=document.querySelector<HTMLElement>('.page-tab[data-navigation-size], .page-tab[data-navigation-detail-size]')!;
   expect(tab.style.getPropertyValue('--navigation-detail-size')).toBe('18px');
   expect(tab.hasAttribute('data-navigation-detail-hoverColor')).toBe(true);
@@ -154,7 +153,7 @@ describe('script de l’aperçu sous la CSP du site', () => {
     const hash = 'sha256-' + btoa(String.fromCharCode(...new Uint8Array(digest)));
     // En cas d'échec : recopier cette valeur dans navigation-preview-csp.json (lu par scripts/site-server.mjs).
     expect(NAVIGATION_PREVIEW_SCRIPT_HASH).toBe(hash);
-    const html = staticNavigationPreview(defaults, '/bpm-astra/plafonds', {
+    const html = staticNavigationPreview(defaults, '/mon-projet-de-vie/cloture', {
       focus: false, density: 'comfortable', visualStyle: 'classic', touchTargets: false,
     });
     const document = new DOMParser().parseFromString(html, 'text/html');
@@ -168,8 +167,8 @@ describe('script de l’aperçu sous la CSP du site', () => {
 it('recopie le nonce de la page sur sa feuille en ligne, dont la CSP du site hérite dans le cadre srcdoc', () => {
   const options = { focus: false, density: 'comfortable', visualStyle: 'classic', touchTargets: false };
   const withNonce = new DOMParser().parseFromString(
-    staticNavigationPreview(defaults, '/bpm-astra/plafonds', options, [], '', 'a"b<c'), 'text/html');
+    staticNavigationPreview(defaults, '/mon-projet-de-vie/cloture', options, [], '', 'a"b<c'), 'text/html');
   expect([...withNonce.querySelectorAll('style')].map((s) => s.getAttribute('nonce'))).toEqual(['a"b<c']);
-  const without = new DOMParser().parseFromString(staticNavigationPreview(defaults, '/bpm-astra/plafonds', options), 'text/html');
+  const without = new DOMParser().parseFromString(staticNavigationPreview(defaults, '/mon-projet-de-vie/cloture', options), 'text/html');
   expect(without.querySelector('style')!.hasAttribute('nonce')).toBe(false);
 });
