@@ -81,7 +81,7 @@ jobs:
             -c "SELECT pg_reload_conf()"
       - name: Tests API lot ${{ matrix.shard }}/3 (avec couverture LCOV)
         run: node scripts/api-coverage-threshold.mjs --shard ${{ matrix.shard }}/3 --lcov coverage-shards/shard-${{ matrix.shard }}.lcov
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: api-coverage-shard-${{ matrix.shard }}
           path: coverage-shards/shard-${{ matrix.shard }}.lcov
@@ -244,7 +244,7 @@ jobs:
         working-directory: web
       - name: Build de production
         run: npm run build
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: site
           path: |
@@ -354,7 +354,7 @@ jobs:
             -c "ALTER SYSTEM SET max_wal_size = '4GB'" \
             -c "SELECT pg_reload_conf()"
           npm run livrer:certifier-installation -- --sans-e2e --sortie .livraison
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: attestation-livraison
           path: |
