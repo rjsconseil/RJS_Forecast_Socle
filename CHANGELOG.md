@@ -3,6 +3,13 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est
 [la Bible du socle](docs/socle/README.md).
 
+## Socle — Évolutions métier paramétrables D, B et E (Lot 1) — 25 décembre 2026
+
+- **Consolidation multi-budgets & contrôle `C05` (D)** : nouvelle procédure SQL `PROC_MB_impact_consolidation` (`impactConsolidation`) gouvernée par `budget.consolidationActive` (`false` par défaut). Une fois activée pour une application, `CHUB.PILOTAGE.IMPACT_BUDGETS.LIRE` publie deux consolidations explicites (`bankTreasury` à `realizedDate` et `cycleAccounting` à `accountingDate` avec `patrimoineWithdrawnCents` et le périmètre `excluded` isolés), et `C05` en vérifie la cohérence.
+- **Réservation prévisionnelle d'enveloppe (B)** : nouveau réglage `financement.reserverEnveloppeSurPrevu` (`false` par défaut), nouvelle variable `projets.enveloppesReserveesCycle` et métrique `bpm.enveloppesReservees` calculées en SQL (`PROC_MB_sommes_periodes`, zéro double comptage entre enveloppe, reste à payer de période et payé ; aucun impact sur le résultat réalisé ni sur la clôture). Les métriques évaluées par une application N3 s'exécutent désormais sous sa signature (`api/src/moteur/m_portee.mjs`).
+- **Cadences de cycle multi-fréquences & `MB_charge_categories` (E)** : arithmétique `M7` SQL (`M_FUNC_periode_*`, `M_FUNC_cle_rang`, `M_FUNC_id_cycle`) et JS (`m_periodes.mjs`) étendue à `monthly`, `quarterly`, `weekly` et `biweekly`, gouvernée par `cycle.cadenceCycleDefaut` / `cycle.cadencesAutorisees` (`'monthly'` par défaut) avec gel dès la première clôture ; `MB_charge_categories` conservée et gouvernée par `budget.categoriesChargesActives` (`false` par défaut).
+- Aucun changement de comportement sur BPM, Budget Famille ou Financement tant que les options restent par défaut. Mise à jour de la base demandée (`PROC_MB_impact_consolidation`, `M_FUNC_periode_*`, nouveaux réglages dans `M_app_module_params`).
+
 ## Socle — Relais Financement N2, application Financement N3 et Tome 11 — 25 décembre 2026
 
 - Une prise générique d'Object Management (`api/src/moteur/m_objets/m_hote.mjs`) permet à un moteur externe de se brancher sur la base et les lectures de Forecast, sans nommer ni le moteur ni aucune application.

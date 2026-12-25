@@ -10,8 +10,8 @@ LANGUAGE sql STABLE AS $$
   FROM "FUNC_CL_liaisons_cadre"(profil, jour) c
   CROSS JOIN LATERAL "FUNC_MB_lignes_prevues_cadre"(
     profil, c.vie, c."cycleLinkId",
-    least("FUNC_CL_periode_debut"(c.premier, c.ancrage), c."ouvertDepuis"),
-    greatest("FUNC_CL_periode_fin"(c.courant, c.ancrage), c."ouvertJusqua"),
+    least("FUNC_CL_periode_debut"(c.premier, c.ancrage, c.frequence), c."ouvertDepuis"),
+    greatest("FUNC_CL_periode_fin"(c.courant, c.ancrage, c.frequence), c."ouvertJusqua"),
     jour, 'cycle') l $$;
 
 CREATE OR REPLACE FUNCTION "FUNC_CL_vie_cycle"(profil text, jour date)

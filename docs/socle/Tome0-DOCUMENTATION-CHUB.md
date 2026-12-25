@@ -39,7 +39,7 @@
 - [Chapitre 3 — Domaine 0 : Branchement d'Interface, Coquille neutre & Débranchement (3 appels)](#chapitre-3--domaine-0--branchement-dinterface-coquille-neutre--débranchement-3-appels)
 - [Chapitre 4 — Domaine 1 : Initialisation, Préparation & Composition `BPM` (4 appels)](#chapitre-4--domaine-1--initialisation-préparation--composition-bpm-4-appels)
 - [Chapitre 5 — Domaine 2 : Cycle, Horloge & Périodes `BPM` (5 appels)](#chapitre-5--domaine-2--cycle-horloge--périodes-bpm-5-appels)
-- [Chapitre 6 — Domaine 3 : Pilotage, Tableau de bord, Chiffres & Météo `BPM` (8 appels · 38 métriques · 25 variables)](#chapitre-6--domaine-3--pilotage-tableau-de-bord-chiffres--météo-bpm-8-appels--38-métriques--25-variables)
+- [Chapitre 6 — Domaine 3 : Pilotage, Tableau de bord, Chiffres & Météo `BPM` (8 appels · 39 métriques · 26 variables)](#chapitre-6--domaine-3--pilotage-tableau-de-bord-chiffres--météo-bpm-8-appels--38-métriques--25-variables)
 - [Chapitre 7 — Domaine 4 : Mouvements, Registre, Échéances & Budget type `BPM` (10 appels)](#chapitre-7--domaine-4--mouvements-registre-échéances--budget-type-bpm-10-appels)
 - [Chapitre 8 — Domaine 5 : Saisie & Cycle de vie des Opérations et Récurrences `BPM` (10 appels)](#chapitre-8--domaine-5--saisie--cycle-de-vie-des-opérations-et-récurrences-bpm-10-appels)
 - [Chapitre 9 — Domaine 6 : Postes & Plafonds de dépenses `BPM` (8 appels)](#chapitre-9--domaine-6--postes--plafonds-de-dépenses-bpm-8-appels)
@@ -894,7 +894,7 @@ stateDiagram-v2
 | `CHUB.CYCLE.PERIODES.LISTER` renvoie `periods: []` alors que `total > 0` | `before` a été passé au format `'2026-12'` au lieu de l'indice entier absolu `nextBefore` (`y * 12 + m - 1`). | Passer exclusivement le nombre `nextBefore` renvoyé par la page précédente (ou omettre `before`). |
 
 
-# Chapitre 6 — Domaine 3 : Pilotage, Tableau de bord, Chiffres & Météo `BPM` (8 appels · 38 métriques · 25 variables)
+# Chapitre 6 — Domaine 3 : Pilotage, Tableau de bord, Chiffres & Météo `BPM` (8 appels · 39 métriques · 26 variables)
 
 > **Périmètre** : `domaine: "pilotage"` · `acteur: "bpm"` · **8 demandes uniques** (`3 MPV + Astra`, `3 Astra seul`, `2 BO-BPM seul`).
 > **Fichiers sources de référence** : `api/src/modules/bpm/metrics.mjs`, `api/src/modules/bpm/variables.mjs`, `api/src/modules/bpm/index.mjs`, `api/src/modules/bpm/reads.mjs`, `api/src/modules/bpm/reads-shared.mjs`, `api/src/modules/bpm/reads-outlook.mjs`, `api/src/modules/bpm/life.mjs`, `api/src/modules/bpm/life-helpers.mjs`, `api/src/modules/bpm/meteo.mjs`, `api/src/modules/bpm/lectures.mjs`, `api/src/modules/budget/index.mjs`, `api/src/modules/budget/project-analysis.mjs`, `api/src/modules/patrimoine/index.mjs`.
@@ -903,13 +903,13 @@ stateDiagram-v2
 
 Le Domaine 3 rassemble **toutes les vues de synthèse, de décision et de diagnostic financier** de `BPM`. Il repose sur trois piliers fonctionnels fondamentaux ([`docs/COMPTABILITE-PROJET-DE-VIE.md`](../COMPTABILITE-PROJET-DE-VIE.md)) :
 
-1. **Zéro chiffre calculé en dur dans l'interface** : tous les indicateurs financiers passent par le moteur de formules administrables (**38 métriques `bpm.*`** construites sur **25 variables sources**). Une formule éditée dans Réglages › Calculs se propage immédiatement à tous les écrans via `CHUB`.
+1. **Zéro chiffre calculé en dur dans l'interface** : tous les indicateurs financiers passent par le moteur de formules administrables (**39 métriques `bpm.*`** construites sur **26 variables sources**). Une formule éditée dans Réglages › Calculs se propage immédiatement à tous les écrans via `CHUB`.
 2. **Règle « Live-or-Frozen » + Traçabilité des évolutions de formule (Contrat C01)** :
    - Sur un cycle **ouvert** (`open` / `ended`), `figuresFor()` évalue en direct chaque métrique à partir des lots SQL pré-calculés.
    - Sur un cycle **clos**, `figuresFor()` lit **en priorité la valeur figée** dans `M_snapshots` (`recorded: true`), puis recalcule en silence avec la formule courante ; en cas d'écart de valeur ou de formule, un tableau **`comparison[]`** expose côte à côte `{ key, label, recorded, recomputed, recordedFormula, currentFormula, currentParameter }`.
 3. **Propagation stricte de `null ≠ 0` (`status: 'unavailable'`)** : lorsqu'une variable source est inconnue (cycle non configuré, stock d'ouverture absent, objectif patrimonial non posé, division par zéro sur `pourcentage(a, 0)`), la métrique renvoie `{ value: null, status: 'unavailable', unavailableReason }`, jamais `0`.
 
-### Catalogue complet des 25 variables sources
+### Catalogue complet des 26 variables sources
 
 | # | Variable source | Module producteur | Unité | Définition exacte dans le code |
 | ---: | --- | :---: | :---: | --- |
@@ -938,8 +938,9 @@ Le Domaine 3 rassemble **toutes les vues de synthèse, de décision et de diagno
 | 23 | `projets.regleEnveloppes` | `bpm` (`variables.mjs`) | EUR | Somme des dépenses réglées sur les enveloppes des projets de la vie (`life.paidCents`). |
 | 24 | `projets.resteAPayer` | `budget` (`project-analysis`) | EUR | Achats de projet saisis (projets avec enveloppe), financés par le cycle et pas encore payés, dont la date prévue est dans la période (`PROC_MB_sommes_periodes`). |
 | 25 | `projets.resteARecevoir` | `budget` (`project-analysis`) | EUR | Entrées de projet saisies, imputées au cycle et pas encore reçues, dont la date prévue est dans la période. |
+| 26 | `projets.enveloppesReserveesCycle` | `budget` (`project-analysis`) | EUR | Reliquat non encore payé ni déjà saisi dans la période des enveloppes actives financées par le cycle (`PROC_MB_sommes_periodes` ; vaut `0` tant que `financement.reserverEnveloppeSurPrevu = false`). |
 
-### Catalogue complet des 38 métriques administrées `bpm.*` (`api/src/modules/bpm/metrics.mjs`)
+### Catalogue complet des 39 métriques administrées `bpm.*` (`api/src/modules/bpm/metrics.mjs`)
 
 | # | Clé métrique | Groupe | Unité | Formule par défaut exacte |
 | ---: | --- | --- | :---: | --- |
@@ -950,7 +951,7 @@ Le Domaine 3 rassemble **toutes les vues de synthèse, de décision et de diagno
 | 5 | `bpm.resultatPeriode` | Période | EUR | `bpm.revenus - bpm.charges` *(métrique `RESULT_METRIC` capitalisée à la clôture)* |
 | 6 | `bpm.resteARecevoir` | Période | EUR | `budget.resteARecevoir` |
 | 7 | `bpm.resteAPayer` | Période | EUR | `budget.resteAPayer` |
-| 8 | `bpm.soldeAttendu` | Période | EUR | `bpm.resultatPeriode + bpm.resteARecevoir - bpm.resteAPayer + bpm.resteARecevoirProjets - bpm.resteAPayerProjets` *(contrat C04)* |
+| 8 | `bpm.soldeAttendu` | Période | EUR | `bpm.resultatPeriode + bpm.resteARecevoir - bpm.resteAPayer + bpm.resteARecevoirProjets - bpm.resteAPayerProjets - bpm.enveloppesReservees` *(contrat C04)* |
 | 9 | `bpm.recuAvance` | Période | EUR | `budget.revenusAnticipes` |
 | 10 | `bpm.payeAvance` | Période | EUR | `budget.chargesAnticipees` |
 | 11 | `bpm.soldeAvecAvances` | Période | EUR | `bpm.soldeAttendu + bpm.recuAvance - bpm.payeAvance` |
@@ -981,6 +982,7 @@ Le Domaine 3 rassemble **toutes les vues de synthèse, de décision et de diagno
 | 36 | `bpm.resteObjectif` | Patrimoine | EUR | `max(patrimoine.objectif - bpm.patrimoineDisponible, 0)` |
 | 37 | `bpm.resteARecevoirProjets` | Période | EUR | `projets.resteARecevoir` |
 | 38 | `bpm.resteAPayerProjets` | Période | EUR | `projets.resteAPayer` |
+| 39 | `bpm.enveloppesReservees` | Période | EUR | `projets.enveloppesReserveesCycle` |
 
 ## 6.2 Contexte technique (lots SQL, `contextOf` partagé & `M_FUNC_tendance_glissante`)
 
@@ -1572,7 +1574,7 @@ Les **postes budgétaires** catégorisent chaque dépense et chaque revenu (`std
    - `removed` : plafond explicitement retiré par l'utilisateur (`amount: null | ''`). **Règle d'or** : un poste passé à `removed` n'est **JAMAIS** ré-initialisé automatiquement par `initRecurringCaps` !
 2. **Auto-initialisation bienveillante** : à la création de la première charge récurrente sur un poste jamais plafonné ni retiré, `initRecurringCaps` crée un plafond égal à `bpm.entreesType` (si `> 0`, état `'active'`, sinon `'pending'`).
 3. **Mode « Live-or-Frozen » natif en SQL** : sur un cycle **clos**, les plafonds lus proviennent des instantanés figés dans `M_snapshot_items` (`kind = 'cap'`) via le piston SQL **`M_EXT_2_plafonds(profil, vie, CASE WHEN capsFrozen THEN cloture END)`** (`16-postes.sql`). Modifier un plafond aujourd'hui ne réécrit donc jamais l'historique des cycles clos !
-4. **Indépendance vis-à-vis de `MB_charge_categories`** : BPM ignore totalement la table héritée `MB_charge_categories` pour les plafonds et alertes ; tout repose sur `costCenterRef` + `M_budget_caps`.
+4. **Gouvernance paramétrable de `MB_charge_categories`** : par défaut (`budget.categoriesChargesActives = false`), BPM ignore la table `MB_charge_categories` pour les plafonds et alertes ; tout repose sur `costCenterRef` + `M_budget_caps`. Une fois le réglage activé pour une application dans `/admin/Budget`, les catégories personnalisées deviennent utilisables et visibles dans `CHUB.PLAFONDS.LIRE`.
 5. **Non-blocage strict** : franchir un plafond génère une alerte informative (`capAlerts[]`, Classe `4f`) et des seuils de couleur (`levels`), mais n'empêche jamais une opération d'être enregistrée.
 
 ## 9.2 Contexte technique (SQL `16-postes.sql` & pistons)
@@ -2374,7 +2376,7 @@ flowchart LR
 | --- | --- | --- | --- |
 | **`CHUB.PILOTAGE.TABLEAU_BORD.LIRE`**<br>• **Var. 1** : `{}`<br>• **Var. 2** : `{ period: 'AAAA-MM' }` | **Générique** : `GET /api/bpm/dashboard` (`mpv+astra`)<br>**Ex.** : `{ "demande": "CHUB.PILOTAGE.TABLEAU_BORD.LIRE", "entree": { "period": "2026-12" } }` | 14 lots SQL. Évalue les sections de `bpm.tableauDeBord` (17 métriques défaut), opérations (dont annulées), projets et patrimoine (euros). | Affiche le tableau de bord complet d'une période : indicateurs configurés, cycle, opérations et patrimoine. |
 | **`CHUB.PILOTAGE.SYNTHESE.LIRE`**<br>• **Var. 1** : `{}`<br>• **Var. 2** : `{ period: 'AAAA-MM' }` | **Générique** : `GET /api/bpm/summary` (`mpv+astra`)<br>**Ex.** : `{ "demande": "CHUB.PILOTAGE.SYNTHESE.LIRE", "entree": { "period": "2026-11" } }` | 13 lots SQL. Évalue les 13 `SUMMARY_KEYS` (`valueCents`) en Live-or-Frozen (`M_snapshots` si clos) + `comparison[]`. | Fournit les 13 grands indicateurs de la période avec traçabilité des écarts de formule après clôture. |
-| **`CHUB.PILOTAGE.CHIFFRE.LIRE`**<br>• **Var. 1** : `{ key }`<br>• **Var. 2** : `{ key, period: 'AAAA-MM' }` | **Générique** : `GET /api/bpm/figures/:key` (`mpv+astra`)<br>**Ex.** : `{ "demande": "CHUB.PILOTAGE.CHIFFRE.LIRE", "entree": { "key": "bpm.soldeAttendu", "period": "2026-12" } }` | Évalue 1 des 38 métriques `bpm.*` avec provenance `inputs[]`, `formula`, `explanation`, `recorded` et `comparison`. | Explique un indicateur précis (formule active, composantes sources et valeur figée vs recalculée). |
+| **`CHUB.PILOTAGE.CHIFFRE.LIRE`**<br>• **Var. 1** : `{ key }`<br>• **Var. 2** : `{ key, period: 'AAAA-MM' }` | **Générique** : `GET /api/bpm/figures/:key` (`mpv+astra`)<br>**Ex.** : `{ "demande": "CHUB.PILOTAGE.CHIFFRE.LIRE", "entree": { "key": "bpm.soldeAttendu", "period": "2026-12" } }` | Évalue 1 des 39 métriques `bpm.*` avec provenance `inputs[]`, `formula`, `explanation`, `recorded` et `comparison`. | Explique un indicateur précis (formule active, composantes sources et valeur figée vs recalculée). |
 | **`CHUB.PILOTAGE.GESTION_VIE.LIRE`**<br>• **Var. 1** : `{}`<br>• **Var. 2** : `{ period: 'AAAA-MM' }` | **Générique** : `GET /api/bpm/life-management` (`mpv+astra`)<br>**Ex.** : `{ "demande": "CHUB.PILOTAGE.GESTION_VIE.LIRE", "entree": { "period": "2026-12" } }` | 24 lots SQL, 21 des métriques, 6 volets `sante` (46 règles), parcours 5 étapes (`parcoursOf`), `dueSoon` (`+7j`). | Alimente le cockpit « Mon quotidien » : parcours guidé, santé du cycle, charges par nature, projets et patrimoine. |
 | **`CHUB.PILOTAGE.METEO.LIRE`**<br>• **Var. 1** : `{}` | **Générique** : `GET /api/bpm/meteo` (`mpv+astra`)<br>**Ex.** : `{ "demande": "CHUB.PILOTAGE.METEO.LIRE", "entree": {} }` | 29 lots SQL. 4 temps (`soleil\|eclaircies\|nuages\|orage`), 15 signaux (3 sections), `forecast` (30j/365j), `trends` (`M_FUNC_tendance_glissante`). | Présente le bulletin météo financier global : alertes, vigilances, prévisions et tendances sur cycles clos. |
 | **`CHUB.PILOTAGE.DIRECTIVES.LIRE`**<br>• **Var. 1** : `{}`<br>• **Var. 2** : `{ period: 'AAAA-MM' }` | **Générique** : `GET /api/bpm/directives` (`mpv+astra`)<br>**Ex.** : `{ "demande": "CHUB.PILOTAGE.DIRECTIVES.LIRE", "entree": { "period": "2026-12" } }` | 9 lots SQL. Calcule 5 repères (`savings` avec priorité `surplus`, `provisions`, `cap`, `available`, `weekly`). | Traduit le budget de la période en repères d'action : combien épargner, provisionner et dépenser par semaine. |

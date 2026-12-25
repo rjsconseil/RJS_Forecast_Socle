@@ -587,6 +587,7 @@
     "entree": {
       "anchorDay": "nombre",
       "expectedRevision": "nombre",
+      "frequency": "facultatif",
       "requestKey": "facultatif",
       "startDate": "date"
     },
@@ -825,7 +826,8 @@
     "entree": {
       "amount": "texte",
       "anchorDay": "texte",
-      "date": "date"
+      "date": "date",
+      "frequency": "facultatif"
     },
     "sortie": {
       "anchorDay": "nombre",
@@ -843,6 +845,7 @@
       "current.label": "texte",
       "current.start": "date",
       "date": "date",
+      "frequency": "texte",
       "periods": "liste",
       "periods[]": "objet",
       "periods[].end": "date",
@@ -11314,6 +11317,7 @@
       "[].choiceLabels.aucun": "texte",
       "[].choiceLabels.auto": "texte",
       "[].choiceLabels.bilans": "texte",
+      "[].choiceLabels.biweekly": "texte",
       "[].choiceLabels.blocked": "texte",
       "[].choiceLabels.budget": "texte",
       "[].choiceLabels.cagnotte": "texte",
@@ -11342,6 +11346,7 @@
       "[].choiceLabels.point": "texte",
       "[].choiceLabels.projets": "texte",
       "[].choiceLabels.prorata": "texte",
+      "[].choiceLabels.quarterly": "texte",
       "[].choiceLabels.singulier": "texte",
       "[].choiceLabels.taches": "texte",
       "[].choiceLabels.todo": "texte",
@@ -16057,6 +16062,7 @@
       "parameters[].choiceLabels.aucun": "texte",
       "parameters[].choiceLabels.auto": "texte",
       "parameters[].choiceLabels.bilans": "texte",
+      "parameters[].choiceLabels.biweekly": "texte",
       "parameters[].choiceLabels.blocked": "texte",
       "parameters[].choiceLabels.budget": "texte",
       "parameters[].choiceLabels.cagnotte": "texte",
@@ -16085,6 +16091,7 @@
       "parameters[].choiceLabels.point": "texte",
       "parameters[].choiceLabels.projets": "texte",
       "parameters[].choiceLabels.prorata": "texte",
+      "parameters[].choiceLabels.quarterly": "texte",
       "parameters[].choiceLabels.singulier": "texte",
       "parameters[].choiceLabels.taches": "texte",
       "parameters[].choiceLabels.todo": "texte",

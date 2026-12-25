@@ -39,7 +39,7 @@ LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $$
 -- Moyenne mensuelle d'une récurrence : montant × occurrences par an ÷ 12, arrondi au centime.
 CREATE OR REPLACE FUNCTION "FUNC_MB_moyenne_mensuelle"(montant bigint, cadence text) RETURNS bigint
 LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $$
-  SELECT round(montant * CASE cadence WHEN 'monthly' THEN 12 WHEN 'weekly' THEN 52 WHEN 'yearly' THEN 1 END / 12.0)::bigint $$;
+  SELECT round(montant * CASE cadence WHEN 'monthly' THEN 12 WHEN 'quarterly' THEN 4 WHEN 'weekly' THEN 52 WHEN 'yearly' THEN 1 END / 12.0)::bigint $$;
 
 -- Source de financement d'une dépense de projet : celle figée sur le mouvement (réelle, sinon prévue),
 -- sinon celle du budget du projet ; « cycle » par défaut.

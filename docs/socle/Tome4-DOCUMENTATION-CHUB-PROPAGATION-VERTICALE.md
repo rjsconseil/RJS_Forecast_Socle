@@ -154,7 +154,7 @@ La finalisation (`A7`, protégée par `requestKey` et `expectedResultCents` → 
 1. Matérialisation de `M_cycles` jusqu'à `index + 1` (le cycle suivant est immédiatement prêt).
 2. Enregistrement définitif dans `M_closures` (24 colonnes scalaires + `sourceOperationIds text[]`), qui **fige irrévocablement** `M_cycle_links.anchorDay` et `startDate` (`assertCycleChange`).
 3. Création de l'unique ligne `PT_capitalizations` (`sourceKind = 'closure'`), y compris lorsque le résultat est nul ou négatif.
-4. Exécution du levier **`M_EXT_L_figer`** (`CALL "M_PROC_figer_instantane"`), qui persiste dans `M_snapshots` et `M_snapshot_items` (`kind = 'cap'` et `kind = 'project'`) l'instantané immuable des 38 métriques, du bilan complet et du parcours de clôture — faisant basculer la période en mode **Live-or-Frozen**.
+4. Exécution du levier **`M_EXT_L_figer`** (`CALL "M_PROC_figer_instantane"`), qui persiste dans `M_snapshots` et `M_snapshot_items` (`kind = 'cap'` et `kind = 'project'`) l'instantané immuable des 39 métriques, du bilan complet et du parcours de clôture — faisant basculer la période en mode **Live-or-Frozen**.
 5. Exécution du levier **`M_EXT_L_cloturer`**, qui crée les lignes reportées dans les cycles cibles (`carriedFrom*`, marquées `carried: true` pour franchir le verrou) et fait passer les décisions de `M_closing_decisions` à l'état `'applied'`.
 6. Levée automatique du verrou si aucune autre période antérieure terminée ne subsiste, suivie d'un SSE `change` qui fait disparaître le bandeau de clôture sur tous les onglets.
 

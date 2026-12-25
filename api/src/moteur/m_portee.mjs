@@ -3,7 +3,7 @@
 // compositions et résolveurs s'exécutent dedans. Elle lui rend : ses dépendances déclarées, un Object
 // Management limité à ses propres natures (P2) et un stockage en lecture seule.
 import { DomainError } from './m_erreurs.mjs';
-import { runWithModuleScope } from './m_contexte.mjs';
+import { appelSigne, runWithAppelSigne, runWithModuleScope } from './m_contexte.mjs';
 
 // Les modules peuvent consulter le registre des déclarations. Les portées elles-mêmes restent privées.
 const scopesByRegistry = new WeakMap();
@@ -78,6 +78,18 @@ function moduleScope(socle, mod) {
     }
     return signature;
   };
+  // Les métriques évaluées par une application N3 s'exécutent sous sa signature afin que les variables N2
+  // (budget, financement, patrimoine, cycle) lisent son profil `M_app_module_params`.
+  const metrics = mod.signature
+    ? new Proxy(socle.metrics, {
+        get(target, prop) {
+          const val = Reflect.get(target, prop);
+          if (typeof val !== 'function') return val;
+          const appel = Object.freeze({ signature: mod.signature, appId: mod.id, moduleId: mod.id });
+          return (...args) => (appelSigne() ? val.apply(target, args) : runWithAppelSigne(appel, () => val.apply(target, args)));
+        },
+      })
+    : socle.metrics;
   return Object.freeze({
     signature: mod.signature ?? null,
     /** Un service, ou une application du même groupe, appelé au nom de ce module. */
@@ -88,7 +100,7 @@ function moduleScope(socle, mod) {
     configService: (state, /** @type {any} */ ctx = null) => apps.configService(state, { signature: ctx?.callerSignature ?? null, moduleId: mod.id }),
     ...(mod.systemSettings && { servicesApps: apps }),
     moduleId: mod.id, lecture, lectureAu, modules, om: socle.om.for(mod.id), store, data: store,
-    registry: socle.registry, parameters: socle.parameters, metrics: socle.metrics, lecteurs: socle.lecteurs, aLOuverture: socle.aLOuverture,
+    registry: socle.registry, parameters: socle.parameters, metrics, lecteurs: socle.lecteurs, aLOuverture: socle.aLOuverture,
     inspector: socle.inspector, principles: socle.principles, stateOf: socle.stateOf,
     get state() { return socle.state; },
     get config() { return socle.config; },

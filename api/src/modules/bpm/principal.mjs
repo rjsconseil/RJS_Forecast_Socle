@@ -97,7 +97,8 @@ export function principalCommands(socle, kit) {
             }
             if (input.cycle) {
               const cycle = cycleOf(tx.draft, comp.id);
-              const next = cycleFields({ anchorDay: input.cycle.anchorDay, startDate: input.cycle.startDate ?? cycle.startDate }, 'cycle.startDate');
+              const defaultFrequency = socle.profilApplication(tx.draft).cycle['cycle.cadenceCycleDefaut'] ?? 'monthly';
+              const next = cycleFields({ anchorDay: input.cycle.anchorDay, startDate: input.cycle.startDate ?? cycle.startDate, frequency: input.cycle.frequency ?? cycle.frequency }, 'cycle.startDate', { defaultFrequency });
               budget.cycles.regler(tx, cycle, next, 'cycle.anchorDay');
               budget.cycles.ouvrirPeriodes(tx, cycle);
             }
@@ -250,7 +251,7 @@ export function principalCommands(socle, kit) {
       const { cycle } = requireComposition(state, ctx);
       const cs = cycleState(state, cycle);
       if (!cs) return { date: ymd, configured: false, inCycle: false, period: null };
-      const raw = periodContaining(ymd, cycle.anchorDay);
+      const raw = periodContaining(ymd, cycle.anchorDay, cycle.frequency);
       const period = cs.decorate(raw);
       return {
         date: ymd,
@@ -308,7 +309,8 @@ export function principalCommands(socle, kit) {
             created.push('bpmComposition');
           }
           if (!cycleOf(tx.draft, comp.id)) {
-            const cycle = budget.cycles.lier(tx, life.id, cycleFields({ anchorDay: input.anchorDay ?? null, startDate: input.cycleStartDate ?? null }));
+            const defaultFrequency = socle.profilApplication(tx.draft).cycle['cycle.cadenceCycleDefaut'] ?? 'monthly';
+            const cycle = budget.cycles.lier(tx, life.id, cycleFields({ anchorDay: input.anchorDay ?? null, startDate: input.cycleStartDate ?? null, frequency: input.frequency }, 'cycleStartDate', { defaultFrequency }));
             created.push('cycleLink');
             budget.cycles.ouvrirPeriodes(tx, cycle);
           }
@@ -327,7 +329,8 @@ export function principalCommands(socle, kit) {
         const cycle = cycleOf(tx.draft, comp.id);
         if (!cycle) fail('NOT_FOUND', 'Liaison de cycle introuvable.', { kind: 'cycleLink', id: null });
         om.checkRevision(cycle, expectedRevisionOf(input));
-        cycles.regler(tx, cycle, cycleFields({ anchorDay: input.anchorDay, startDate: input.startDate ?? cycle.startDate }, 'startDate'));
+        const defaultFrequency = socle.profilApplication(tx.draft).cycle['cycle.cadenceCycleDefaut'] ?? 'monthly';
+        cycles.regler(tx, cycle, cycleFields({ anchorDay: input.anchorDay, startDate: input.startDate ?? cycle.startDate, frequency: input.frequency ?? cycle.frequency }, 'startDate', { defaultFrequency }));
         cycles.ouvrirPeriodes(tx, cycle);
         return { cycleLinkId: cycle.id };
       });

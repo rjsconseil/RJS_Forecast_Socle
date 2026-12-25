@@ -360,7 +360,7 @@ export function createRegisterReads(socle, h, kit) {
     const canEdit = view.kind === 'occurrence' || !editClosure;
     const timingPeriod = (ymd) => {
       if (!ymd || !PREDICATS_ETATS.estCycleActif(b.cycle?.state)) return null;
-      const p = periodContaining(ymd, b.cycle.anchorDay);
+      const p = periodContaining(ymd, b.cycle.anchorDay, b.cycle.frequency);
       const status = closedPeriodOf(state, b.cycle, ymd) ? CODES_LISTES['bilans.statut'].closed : p.end < today() ? 'ended' : p.start > today() ? 'future' : 'current';
       return { key: p.key, label: p.label, start: p.start, end: p.end, status };
     };

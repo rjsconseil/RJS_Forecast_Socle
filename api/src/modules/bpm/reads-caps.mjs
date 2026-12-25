@@ -159,10 +159,12 @@ export function createCapsReads(socle, h, { budget, base, contextOf, statusOf, d
     // Sans chiffre du moteur : les totaux des postes plafonnés de la période (base), aucun sans période.
     const t = b.period ? totauxDe(socle, b) : { capTotalCents: 0, engagedTotalCents: 0 };
     const total = (key, field) => (figures[key]?.value == null ? t[field] : cents(figures[key].value));
+    const categoriesActives = socle.profilApplication(b.state).budget['budget.categoriesChargesActives'] === true;
     return {
       context: contextOf(b),
       lifeBudget: { budgetId: life.id, revision: life.revision, capsCents: budget().capsMapOf(b.state, life.id) },
       centers,
+      ...(categoriesActives ? { categories: budget().categoriesOf(b.state, b.userId).map((k) => budget().categoryView(b.state, k)) } : {}),
       overCount,
       alerts,
       // Seuils des niveaux de consommation (Budget, seule source) : la fenêtre du plafond colore avec eux.
@@ -182,7 +184,7 @@ export function createCapsReads(socle, h, { budget, base, contextOf, statusOf, d
     if (direction !== ETATS.sens.charge || !d) return [];
     const b = base(ctx);
     if (!b.cs) return [];
-    const period = periodContaining(d, b.cycle.anchorDay);
+    const period = periodContaining(d, b.cycle.anchorDay, b.cycle.frequency);
     if (period.index < b.cs.first.index) return [];
     const report = capsRead({ ...b, period });
     return report.alerts.filter((a) => a.ref === costCenterRef);
@@ -235,7 +237,7 @@ export function createCapsReads(socle, h, { budget, base, contextOf, statusOf, d
     }
     // Une définition récurrente passée est évaluée sur la période actuelle ; une saisie future sur sa première période.
     const effectiveDate = recurring ? (d > b.cs.current.start ? d : b.cs.current.start) : operationAccountingDateOf(item) ?? operationRealizedDateOf(item) ?? d;
-    const period = periodContaining(effectiveDate, b.cycle.anchorDay);
+    const period = periodContaining(effectiveDate, b.cycle.anchorDay, b.cycle.frequency);
     const table = recurring ? 'recurrences' : 'operations';
     const { draft: state } = await om.simulate('previewCaps', ctx, input, (tx) => { tx.draft[table][item.id] = item; });
     const before = capsRead({ ...b, period });

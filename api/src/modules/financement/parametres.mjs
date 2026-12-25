@@ -1,9 +1,11 @@
 // Les comportements du moteur de financement qui changent selon qui s'en sert. Chaque application les règle pour elle (page
-// d'administration de Financement) ; sans application, une enveloppe suit la valeur du module. Une enveloppe les reçoit à sa
-// création : régler un comportement ne change pas les enveloppes qui existent déjà.
+// d'administration de Financement) ; sans application, une enveloppe suit la valeur du module.
+//  · `financementReglesEnveloppe` : copiées dans `FN_envelope_rules` à la création de chaque enveloppe (elles ne changent pas
+//    les enveloppes déjà créées) ;
+//  · `financementOptionsModule` : leviers de module lus à chaud par application (projection, étalement, investissement).
 const comportement = (def) => ({ group: 'Financement', scope: 'global', modulableParApplication: true, ...def });
 
-export const financementParametres = [
+export const financementReglesEnveloppe = [
   comportement({
     key: 'financement.allowMultiplePendingOverruns', type: 'boolean', default: false,
     label: 'Plusieurs demandes de dépassement à la fois',
@@ -37,4 +39,17 @@ export const financementParametres = [
     label: 'Rendre l’argent non dépensé d’une enveloppe arrêtée',
     description: 'Oui : tant que l’enveloppe est arrêtée, son plafond est ce qui a été payé ; ses montants prévus reviennent à la reprise. Non : ils restent réservés.',
   }),
+];
+
+export const financementOptionsModule = [
+  comportement({
+    key: 'financement.reserverEnveloppeSurPrevu', type: 'boolean', default: false,
+    label: 'Réserver le reliquat d’enveloppe sur le solde prévu',
+    description: 'Oui : le reliquat non encore payé ni déjà saisi des enveloppes financées par le cycle est retranché du solde prévu de prudence (zéro double comptage, sans modifier le résultat réalisé ni la clôture). Non : seuls les achats saisis sur les tâches comptent dans le prévu.',
+  }),
+];
+
+export const financementParametres = [
+  ...financementReglesEnveloppe,
+  ...financementOptionsModule,
 ];

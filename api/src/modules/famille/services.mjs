@@ -5,8 +5,16 @@ export const familleServices = {
   signature: 'sig:app:famille',
   servicesAppeles: ['budget', 'patrimoine', 'financement', 'cycle'],
   profilServices: {
-    // Chaque application clôt ses cycles.
-    cycle: { 'cycle.gestionCycleActive': true },
+    // Chaque application clôt ses cycles, en cadence mensuelle par défaut.
+    cycle: {
+      'cycle.gestionCycleActive': true,
+      'cycle.cadenceCycleDefaut': 'monthly',
+      'cycle.cadencesAutorisees': 'monthly',
+    },
+    budget: {
+      'budget.consolidationActive': false,
+      'budget.categoriesChargesActives': false,
+    },
     // Un projet de famille se finance à plusieurs : chacun peut demander, un accord vaut tout de suite, une enveloppe peut
     // commencer à 0 €, et ce qu'un projet arrêté n'a pas dépensé redevient disponible.
     financement: {
@@ -16,6 +24,7 @@ export const familleServices = {
       'financement.allowZeroAllocation': true,
       'financement.subItemReservationMode': 'covered',
       'financement.releaseOnInactive': true,
+      'financement.reserverEnveloppeSurPrevu': false,
     },
   },
 };

@@ -15,8 +15,8 @@ import { CHUB_CATALOGUE } from '../src/produit/chub-catalogue.mjs';
 import { camille, makeSocle, socleEssai, sqlEssai } from './helpers.mjs';
 
 const refus = (code) => (error) => error.code === code;
-const STRICT = { allowMultiplePendingOverruns: false, overrunBillingMode: 'cycle', overrunFundingSource: 'cycle', allowZeroAllocation: false, subItemReservationMode: 'declared', releaseOnInactive: false };
-const COLLABORATIF = { allowMultiplePendingOverruns: true, overrunBillingMode: 'none', overrunFundingSource: 'cycle', allowZeroAllocation: true, subItemReservationMode: 'covered', releaseOnInactive: true };
+const STRICT = { allowMultiplePendingOverruns: false, overrunBillingMode: 'cycle', overrunFundingSource: 'cycle', allowZeroAllocation: false, subItemReservationMode: 'declared', releaseOnInactive: false, reserverEnveloppeSurPrevu: false };
+const COLLABORATIF = { allowMultiplePendingOverruns: true, overrunBillingMode: 'none', overrunFundingSource: 'cycle', allowZeroAllocation: true, subItemReservationMode: 'covered', releaseOnInactive: true, reserverEnveloppeSurPrevu: false };
 const enLeviers = (valeurs) => Object.fromEntries(Object.entries(valeurs).map(([k, v]) => ['financement.' + k, v]));
 const profilDe = (page, appId) => page.applications.find((a) => a.appId === appId);
 const valeursDe = (app) => Object.fromEntries(app.parametres.map((p) => [p.key, p.value]));
@@ -75,7 +75,7 @@ test('applications : chacune a sa signature et un profil complet sur chaque serv
     assert.ok(siennes.every((l) => l.isDefault && Number(l.revision) === 1));
   }
   const financement = await demander('CHUB.ADMIN.MODULE.LIRE', { moduleId: 'Financement' });
-  assert.equal(financement.parametres.length, 6);
+  assert.equal(financement.parametres.length, 7);
   assert.deepEqual(financement.applications.map((a) => a.appId).sort(), ['bpm', 'famille', 'financer']);
   assert.deepEqual(valeursDe(profilDe(financement, 'bpm')), enLeviers(STRICT));
   assert.deepEqual(valeursDe(profilDe(financement, 'famille')), enLeviers(COLLABORATIF));

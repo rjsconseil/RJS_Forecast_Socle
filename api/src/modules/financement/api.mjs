@@ -3,7 +3,7 @@
 // et les spécialisations consommatrices (Projets de la vie, Projet de vie, et tout futur domaine financé).
 import { listeSysteme } from '../../moteur/m_reglages/m_listes_systeme.mjs';
 import { codesDe, ETATS, estDansGroupe, libellesDe, PREDICATS_ETATS, valeursDeGroupe } from '../../../../shared/produit/etats.mjs';
-import { financementParametres } from './parametres.mjs';
+import { financementReglesEnveloppe } from './parametres.mjs';
 
 export const ENVELOPE_STATUSES = codesDe('statutEnveloppe');
 export const ENVELOPE_TARGET_TYPES = Object.freeze(['coreProject']);
@@ -36,8 +36,8 @@ export const isMultiSource = (envelope) => envelope?.fundingSource === ETATS.sou
 export const envelopeSourceOf = (envelope) =>
   (isMultiSource(envelope) || envelope?.fundingSource === ETATS.source.patrimoine ? envelope.fundingSource : ETATS.source.cycle);
 
-/** Les comportements d'une enveloppe et leur valeur quand elle n'en a pas reçu : ceux que le module déclare (`financement.*`). */
-export const ENVELOPE_BEHAVIOURS = Object.freeze(Object.fromEntries(financementParametres.map((p) => [p.key.slice('financement.'.length), p.default])));
+/** Les comportements d'une enveloppe et leur valeur quand elle n'en a pas reçu : les règles d'enveloppe (`FN_envelope_rules`). */
+export const ENVELOPE_BEHAVIOURS = Object.freeze(Object.fromEntries(financementReglesEnveloppe.map((p) => [p.key.slice('financement.'.length), p.default])));
 
 /** Règles d'une enveloppe (table détail N2 `FN_envelope_rules`, champ `envelope.rules`) : ses sous-éléments et ses comportements. */
 export function envelopeRulesOf(envelope) {

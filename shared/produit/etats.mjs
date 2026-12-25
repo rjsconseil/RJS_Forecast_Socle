@@ -278,6 +278,9 @@ const CATALOGUE_ETATS_PRODUIT = Object.freeze([
     tables: Object.freeze([{ table: 'M_cycle_links', champ: 'frequency' }]),
     valeurs: Object.freeze([
       etat('monthly', 'Mensuelle'),
+      etat('weekly', 'Hebdomadaire'),
+      etat('biweekly', 'Bimensuelle (14 jours)'),
+      etat('quarterly', 'Trimestrielle'),
     ]),
   }),
 ]);

@@ -77,30 +77,53 @@ CREATE OR REPLACE VIEW "M_VIEW_calendrier" AS
 SELECT user_id, id, sorte, date_evt, libelle, statut, conteneur_id, element_id, montant
 FROM "M_EXT_0_evenements";
 
--- Primitives pures d'arithmétique de périodes mensuelles ancrées (M6/M7, 100 % IMMUTABLE PARALLEL SAFE).
-CREATE OR REPLACE FUNCTION "M_FUNC_periode_rang"(jour date, ancrage integer) RETURNS integer
+-- Primitives pures d'arithmétique de périodes ancrées multi-cadences (M6/M7, 100 % IMMUTABLE PARALLEL SAFE).
+-- Cadences prises en charge : 'monthly' (défaut, clé AAAA-MM), 'quarterly' (AAAA-Q1..Q4), 'weekly' et 'biweekly' (AAAA-MM-JJ).
+CREATE OR REPLACE FUNCTION "M_FUNC_periode_rang"(jour date, ancrage integer, frequence text DEFAULT 'monthly') RETURNS integer
 LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $$
-  SELECT (extract(year FROM jour) * 12 + extract(month FROM jour) - 1)::integer
-       - CASE WHEN extract(day FROM jour) < ancrage THEN 1 ELSE 0 END $$;
+  SELECT CASE frequence
+    WHEN 'weekly' THEN floor((jour - (DATE '2000-01-03' + (((ancrage - 1) % 7)))) / 7.0)::integer
+    WHEN 'biweekly' THEN floor((jour - (DATE '2000-01-03' + (((ancrage - 1) % 7)))) / 14.0)::integer
+    WHEN 'quarterly' THEN floor(((extract(year FROM jour) * 12 + extract(month FROM jour) - 1)::integer
+      - CASE WHEN extract(day FROM jour) < ancrage THEN 1 ELSE 0 END) / 3.0)::integer
+    ELSE (extract(year FROM jour) * 12 + extract(month FROM jour) - 1)::integer
+      - CASE WHEN extract(day FROM jour) < ancrage THEN 1 ELSE 0 END
+  END $$;
 
-CREATE OR REPLACE FUNCTION "M_FUNC_periode_debut"(rang integer, ancrage integer) RETURNS date
+CREATE OR REPLACE FUNCTION "M_FUNC_periode_debut"(rang integer, ancrage integer, frequence text DEFAULT 'monthly') RETURNS date
 LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $$
-  SELECT make_date(floor(rang / 12.0)::integer, (rang - floor(rang / 12.0)::integer * 12) + 1, ancrage) $$;
+  SELECT CASE frequence
+    WHEN 'weekly' THEN (DATE '2000-01-03' + (((ancrage - 1) % 7)) + rang * 7)
+    WHEN 'biweekly' THEN (DATE '2000-01-03' + (((ancrage - 1) % 7)) + rang * 14)
+    WHEN 'quarterly' THEN make_date(floor((rang * 3) / 12.0)::integer, ((rang * 3) - floor((rang * 3) / 12.0)::integer * 12) + 1, ancrage)
+    ELSE make_date(floor(rang / 12.0)::integer, (rang - floor(rang / 12.0)::integer * 12) + 1, ancrage)
+  END $$;
 
-CREATE OR REPLACE FUNCTION "M_FUNC_periode_fin"(rang integer, ancrage integer) RETURNS date
+CREATE OR REPLACE FUNCTION "M_FUNC_periode_fin"(rang integer, ancrage integer, frequence text DEFAULT 'monthly') RETURNS date
 LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $$
-  SELECT "M_FUNC_periode_debut"(rang + 1, ancrage) - 1 $$;
+  SELECT "M_FUNC_periode_debut"(rang + 1, ancrage, frequence) - 1 $$;
 
-CREATE OR REPLACE FUNCTION "M_FUNC_periode_cle"(rang integer) RETURNS text
+CREATE OR REPLACE FUNCTION "M_FUNC_periode_cle"(rang integer, ancrage integer DEFAULT 1, frequence text DEFAULT 'monthly') RETURNS text
 LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $$
-  SELECT lpad(floor(rang / 12.0)::integer::text, 4, '0') || '-' || lpad(((rang - floor(rang / 12.0)::integer * 12) + 1)::text, 2, '0') $$;
+  SELECT CASE frequence
+    WHEN 'weekly' THEN to_char("M_FUNC_periode_debut"(rang, ancrage, 'weekly'), 'YYYY-MM-DD')
+    WHEN 'biweekly' THEN to_char("M_FUNC_periode_debut"(rang, ancrage, 'biweekly'), 'YYYY-MM-DD')
+    WHEN 'quarterly' THEN lpad(floor(rang / 4.0)::integer::text, 4, '0') || '-Q' || ((rang - floor(rang / 4.0)::integer * 4) + 1)::text
+    ELSE lpad(floor(rang / 12.0)::integer::text, 4, '0') || '-' || lpad(((rang - floor(rang / 12.0)::integer * 12) + 1)::text, 2, '0')
+  END $$;
 
-CREATE OR REPLACE FUNCTION "M_FUNC_cle_rang"(cle text) RETURNS integer
+CREATE OR REPLACE FUNCTION "M_FUNC_cle_rang"(cle text, ancrage integer DEFAULT 1, frequence text DEFAULT 'monthly') RETURNS integer
 LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $$
-  SELECT split_part(cle, '-', 1)::integer * 12 + split_part(cle, '-', 2)::integer - 1 $$;
+  SELECT CASE frequence
+    WHEN 'weekly' THEN "M_FUNC_periode_rang"(cle::date, ancrage, 'weekly')
+    WHEN 'biweekly' THEN "M_FUNC_periode_rang"(cle::date, ancrage, 'biweekly')
+    WHEN 'quarterly' THEN split_part(cle, '-Q', 1)::integer * 4 + split_part(cle, '-Q', 2)::integer - 1
+    ELSE split_part(cle, '-', 1)::integer * 12 + split_part(cle, '-', 2)::integer - 1
+  END $$;
 
-CREATE OR REPLACE FUNCTION "M_FUNC_id_cycle"(rang integer, premier_rang integer) RETURNS text
+CREATE OR REPLACE FUNCTION "M_FUNC_id_cycle"(rang integer, premier_rang integer, ancrage integer DEFAULT 1, frequence text DEFAULT 'monthly') RETURNS text
 LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $$
   SELECT CASE WHEN rang - premier_rang + 1 >= 1 THEN
-    (ARRAY['JAN','FEV','MAR','AVR','MAI','JUN','JUL','AOU','SEP','OCT','NOV','DEC'])[(rang - floor(rang / 12.0)::integer * 12) + 1]
-    || lpad((floor(rang / 12.0)::integer % 100)::text, 2, '0') || '_' || lpad((rang - premier_rang + 1)::text, 5, '0') END $$;
+    (ARRAY['JAN','FEV','MAR','AVR','MAI','JUN','JUL','AOU','SEP','OCT','NOV','DEC'])[extract(month FROM "M_FUNC_periode_debut"(rang, ancrage, frequence))::integer]
+    || lpad((extract(year FROM "M_FUNC_periode_debut"(rang, ancrage, frequence))::integer % 100)::text, 2, '0')
+    || '_' || lpad((rang - premier_rang + 1)::text, 5, '0') END $$;

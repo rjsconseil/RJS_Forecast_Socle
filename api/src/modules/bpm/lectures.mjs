@@ -177,6 +177,12 @@ export const bpmLectures = [
     pages: ['/api/bpm/impact'],
   },
   {
+    // Consolidation financière multi-budgets par période (Évolution D / C05) : trésorerie bancaire + comptable cycle + périmètre exclu.
+    nom: 'impactConsolidation',
+    cle: 'id',
+    pages: ['/api/bpm/impact', '/api/om/checks'],
+  },
+  {
     // Perspectives du budget de vie (id = budget de vie) : somme des plafonds, échéances à régler, cibles des objectifs.
     nom: 'perspectives',
     cle: 'id',

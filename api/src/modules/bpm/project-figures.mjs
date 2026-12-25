@@ -29,7 +29,7 @@ export function projectBudget(state, b, now = today()) {
   const fig = fundingFigures(state, b);
   const comp = compositionOf(state, b.userId);
   const cycle = comp ? cycleOf(state, comp.id) : null;
-  const period = PREDICATS_ETATS.estCycleActif(cycle?.state) ? periodContaining(now, cycle.anchorDay) : null;
+  const period = PREDICATS_ETATS.estCycleActif(cycle?.state) ? periodContaining(now, cycle.anchorDay, cycle.frequency) : null;
   return Object.assign(fig, { periodPaidCents: periodPaidCents(state, b, period) });
 }
 
@@ -38,12 +38,12 @@ export const projectExtensions = {
   fundingPeriod(state, userId, ymd) {
     const comp = compositionOf(state, userId);
     const cycle = comp ? cycleOf(state, comp.id) : null;
-    return PREDICATS_ETATS.estCycleActif(cycle?.state) ? periodContaining(ymd, cycle.anchorDay) : null;
+    return PREDICATS_ETATS.estCycleActif(cycle?.state) ? periodContaining(ymd, cycle.anchorDay, cycle.frequency) : null;
   },
   financementPeriod(state, userId, ymd) {
     const comp = compositionOf(state, userId);
     const cycle = comp ? cycleOf(state, comp.id) : null;
-    return PREDICATS_ETATS.estCycleActif(cycle?.state) ? periodContaining(ymd, cycle.anchorDay) : null;
+    return PREDICATS_ETATS.estCycleActif(cycle?.state) ? periodContaining(ymd, cycle.anchorDay, cycle.frequency) : null;
   },
 };
 
