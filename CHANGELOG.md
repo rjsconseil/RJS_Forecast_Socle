@@ -3,6 +3,13 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est
 [la Bible du socle](docs/socle/README.md).
 
+## Socle — Relais Financement N2, application Financement N3 et Tome 11 — 25 décembre 2026
+
+- Une prise générique d'Object Management (`api/src/moteur/m_objets/m_hote.mjs`) permet à un moteur externe de se brancher sur la base et les lectures de Forecast, sans nommer ni le moteur ni aucune application.
+- L'ancien module Financement (niveau 2) est remplacé par un relais sans règle métier ni contrôle dupliqué (`api/src/modules/financement/`, de 1 691 à 438 lignes) qui branche le moteur de Financement `F_` (`f_moteur/`) pour BPM, Budget, Budget Famille et la nouvelle application.
+- Nouvelle application de niveau 3 « Financement » inscrite par sa seule fiche (`shared/applications/financer.json`, interface `4` `/financement`, 3 demandes `CHUB.FINANCER.*`, paquet de textes propre de 258 Ko au démarrage) : vitrine minimale des deux parties du moteur, de ses 10 organes, de leurs pistons et des enveloppes du compte.
+- Documentation complète du moteur de Financement dans [Tome 11](docs/socle/Tome11-DOCUMENTATION-MOTEUR-FINANCEMENT.md), sur le modèle du Tome 5 ; [relevés complets](docs/releves/socle-relais-et-application-financement-2026-12-25.md). Mise à jour de la base demandée (nouvelle interface `4`, signature `sig:app:financer` et profil sur Financement ; aucune donnée existante modifiée).
+
 ## Socle — Le moteur de Financement est construit — 25 décembre 2026
 
 - Le financement devient un moteur à part, bâti sur les règles du moteur du site : préfixe `F_`, pistons `F_EXT_`, dix organes en deux parties. Le moteur général porte les fonctions de base ; le moteur orienté Forecast porte les enveloppes et tout ce qui vit autour d'elles.
