@@ -48,7 +48,7 @@ const SANS_PROJETS = Object.freeze({
   ligne: () => null,
 });
 
-export const ouvrirEpargnePartagee = (socle, gestes) => ({ nom, droits, cycleOuvert, projets = SANS_PROJETS, disponible = null }) => {
+export const ouvrirEpargnePartagee = (socle, gestes, assets) => ({ nom, droits, cycleOuvert, projets = SANS_PROJETS, disponible = null, depenseActif = null }) => {
   const { om } = socle;
   const lignes = (etat, lecture) => [...socle.lecture(etat, lecture).toutes().values()];
   const ligneObjectif = (etat, id) => socle.lecture(etat, 'partageObjectifs').get(id) ?? null;
@@ -147,5 +147,58 @@ export const ouvrirEpargnePartagee = (socle, gestes) => ({ nom, droits, cycleOuv
     return { objectifId, revision: vise.revision };
   });
 
-  return { ouvrir, verser, mouvementer, simuler, creerObjectif, modifierObjectif, ecritures, objectifs, objectif, ligneObjectif };
+  // ---------- actifs patrimoniaux partagés (Évolution A, conditionnel à patrimoine.actifsActifs) ----------
+
+  const actifsActifs = (etat) => assets.actifsActifs(etat);
+  const detailActifs = (etat, ctx) => (actifsActifs(etat) && patrimoineDe(etat, ctx) ? assets.readWealthDetailOf(etat, ctx.userId, true) : null);
+
+  function actifPartage(etat, ctx, id) {
+    const p = patrimoineDe(etat, ctx);
+    const a = om.owned(etat, 'asset', id, ctx.userId);
+    if (!p || a.patrimoineId !== p.id) fail('NOT_FOUND', 'Cet actif n’appartient pas au patrimoine du foyer.', { id });
+    return a;
+  }
+
+  async function creerActif(ctx, input = {}) {
+    const r = await om.command(`${nom}CreerActif`, ctx, input, (tx) => {
+      const auteur = droits.exiger(tx.draft, ctx, 'gerer');
+      const built = assets.buildAsset(tx, input, { shared: true, authorId: auteur.id });
+      if (built.patrimoineContributionCents > 0) cycleOuvert(tx.draft, built.asset.acquisitionDate, 'acquisitionDate');
+      let depenseId = null;
+      if (built.budgetContributionCents > 0 && depenseActif) {
+        depenseId = depenseActif(tx, ctx, { asset: built.asset, amountCents: built.budgetContributionCents, date: built.asset.acquisitionDate, auteur })?.id ?? null;
+      }
+      return { assetId: built.asset.id, capitalizationId: built.capitalization?.id ?? null, depenseId };
+    }, { creation: true });
+    const etat = socle.stateOf(ctx);
+    return { replayed: r.replayed, asset: assets.assetView(etat, om.owned(etat, 'asset', r.assetId, ctx.userId), { withValuations: true }) };
+  }
+
+  async function modifierActif(ctx, id, input = {}) {
+    const etat = socle.stateOf(ctx);
+    droits.exiger(etat, ctx, 'gerer');
+    actifPartage(etat, ctx, id);
+    return assets.updateAsset(ctx, id, input);
+  }
+
+  async function reevaluerActif(ctx, id, input = {}) {
+    const etat = socle.stateOf(ctx);
+    droits.exiger(etat, ctx, 'gerer');
+    actifPartage(etat, ctx, id);
+    return assets.revalueAsset(ctx, id, input);
+  }
+
+  async function cederActif(ctx, id, input = {}) {
+    const etat = socle.stateOf(ctx);
+    const auteur = droits.exiger(etat, ctx, 'gerer');
+    actifPartage(etat, ctx, id);
+    const jour = date('disposalDate', input.disposalDate, { required: true });
+    cycleOuvert(etat, jour, 'disposalDate');
+    return assets.disposeAsset(ctx, id, { ...input, _shared: true, _authorId: auteur.id });
+  }
+
+  return {
+    ouvrir, verser, mouvementer, simuler, creerObjectif, modifierObjectif, ecritures, objectifs, objectif, ligneObjectif,
+    actifsActifs, detailActifs, creerActif, modifierActif, reevaluerActif, cederActif,
+  };
 };

@@ -98,6 +98,8 @@ export const CHAMPS_PRODUIT = avecLesApplications('champs', {
   actifsEcartValeurCents: n('Évolution des actifs', 'registre'),
   patrimoineTotalCents: n('Patrimoine total', 'registre'),
   currentValueCents: n('Valeur actuelle de l’actif', 'registre'),
+  acquisitionValueCents: n('Valeur d’acquisition de l’actif', 'saisi'),
+  valueDeltaCents: n('Écart de valorisation de l’actif', 'registre'),
   capitalizedCents: n('Versé au patrimoine'),
   withdrawnCents: n('Prélevé par les projets'),
   wealthChargeCents: n('Dépenses prélevées'),

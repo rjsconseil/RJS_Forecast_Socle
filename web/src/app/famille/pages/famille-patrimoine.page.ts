@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 import { formatNumber } from '../../core/format';
 import { TextePipe } from '../../core/textes';
 import { FamilleColonneBloc } from '../cadre/famille-colonne';
+import { FamilleEpargneActifs } from '../composants/famille-epargne-actifs';
 import { FamilleEpargneChiffres } from '../composants/famille-epargne-chiffres';
 import { FamilleEpargneEvolution } from '../composants/famille-epargne-evolution';
 import { FamilleEpargneMouvements } from '../composants/famille-epargne-mouvements';
@@ -20,7 +21,7 @@ import { FamilleFoyer, GestesEpargne, invitationAClore, jourLocal, objectifQuiPr
   selector: 'famille-patrimoine-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    RouterLink, TextePipe, FamilleColonneBloc, FamilleEpargneChiffres, FamilleEpargneEvolution, FamilleEpargneMouvements, FamilleEpargneProchain, FamilleEpargneReperes, FamilleEpargneUsages, FamillePriorite,
+    RouterLink, TextePipe, FamilleColonneBloc, FamilleEpargneActifs, FamilleEpargneChiffres, FamilleEpargneEvolution, FamilleEpargneMouvements, FamilleEpargneProchain, FamilleEpargneReperes, FamilleEpargneUsages, FamillePriorite,
     FamilleReserve, FamilleVide,
   ],
   template: `
@@ -42,14 +43,26 @@ import { FamilleFoyer, GestesEpargne, invitationAClore, jourLocal, objectifQuiPr
             <button type="button" class="btn btn-secondary" (click)="gestes.creerObjectif(d)">{{ 'libelle.famille.geste.creer-un-objectif' | texte }}</button>
           </ng-template>
         }
-        @if (vide) {
+        @if (vide && !d.detailActifs) {
           <famille-vide icone="patrimoine" [titre]="'libelle.famille.patrimoine.vide.titre'" [texte]="'libelle.famille.patrimoine.vide.aide'">
             @if (droits().gerer) { <button type="button" class="btn btn-primary" (click)="gestes.mouvementer(d, jour, { source: 'depart' })">{{ 'libelle.famille.patrimoine.vide.commencer' | texte }}</button> }
           </famille-vide>
         } @else {
-          <famille-epargne-chiffres [lecture]="d" />
-          <div class="fam-deux"><famille-epargne-usages [lecture]="d" /><div class="fam-pile"><famille-epargne-reperes [lecture]="d" /><famille-epargne-prochain [lecture]="d" /></div></div>
-          @if (d.historique.length > 1) { <famille-epargne-evolution [etapes]="d.historique" /> }
+          @if (!vide) {
+            <famille-epargne-chiffres [lecture]="d" />
+            <div class="fam-deux"><famille-epargne-usages [lecture]="d" /><div class="fam-pile"><famille-epargne-reperes [lecture]="d" /><famille-epargne-prochain [lecture]="d" /></div></div>
+            @if (d.historique.length > 1) { <famille-epargne-evolution [etapes]="d.historique" /> }
+          }
+          @if (d.detailActifs; as actifs) {
+            <famille-epargne-actifs
+              [detail]="actifs"
+              [gerer]="droits().gerer"
+              (ajouter)="gestes.creerActif(actifs, jour)"
+              (modifier)="gestes.modifierActif($event, actifs)"
+              (reevaluer)="gestes.reevaluerActif($event, jour)"
+              (ceder)="gestes.cederActif($event, jour)"
+            />
+          }
           @if (d.mouvements.length) {
             <famille-epargne-mouvements [mouvements]="d.mouvements" [objectifs]="d.objectifs">
               @if (droits().gerer) { <div actions><button type="button" class="btn btn-secondary fam-petit" (click)="gestes.mouvementer(d, jour)">{{ 'libelle.famille.geste.mouvement-d-epargne' | texte }}</button></div> }

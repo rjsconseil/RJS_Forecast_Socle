@@ -131,7 +131,7 @@ test('cas témoin · Voyage au Japon en famille, de bout en bout par le CHUB', a
   await site.socle.store.within(Alice, () => {
     const etat = site.socle.stateOf({ userId: Alice });
     const noms = [...site.socle.lectures.keys()].filter((n) => /^(famille|partage)/.test(n));
-    assert.equal(noms.length, 32);
+    assert.equal(noms.length, 33);
     for (const nom of noms) {
       const enBase = screenData(etat)?.[nom];
       assert.ok(enBase?.size > 0, `aucune ligne pour ${nom}`);

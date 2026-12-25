@@ -14,6 +14,7 @@ import { euros as toEuros } from '../../moteur/m_horloge.mjs';
 import { centsTexte, date as jourTexte } from '../../moteur/m_reglages/m_format_chiffres.mjs';
 import { f_createEngine } from '../../../../f_moteur/api/f_engine.mjs';
 import { f_assemble } from '../../../../f_moteur/shared/f_assembly.mjs';
+import { f_spreadPerPeriod } from '../../../../f_moteur/shared/f_fields.mjs';
 import { isEnvelopeAbandoned } from './api.mjs';
 import { financementLectures } from './lectures.mjs';
 import { financementParametres } from './parametres.mjs';
@@ -122,7 +123,7 @@ export default {
 
     return {
       /** Les enveloppes qu'une application tient pour un groupe, dans ses propres gestes (voir `partage.mjs`). */
-      ouvrirPartage: ouvrirFinancementPartage(() => m().envelopes),
+      ouvrirPartage: ouvrirFinancementPartage(() => m().envelopes, { dotationParPeriode: f_spreadPerPeriod }),
 
       // ---------- Gestes : ils s'emploient dans l'écriture en cours d'un autre module (`tx`) ----------
       buildEnvelope: relais('envelopes', 'buildEnvelope'),

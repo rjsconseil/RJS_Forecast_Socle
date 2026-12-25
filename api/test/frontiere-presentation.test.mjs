@@ -213,6 +213,32 @@ test('Frontière #1 · Présentation pure MPV : 100 % des @Component respectent 
   assert.deepEqual(violations, []);
 });
 
+test('Frontière #1 · Présentation pure Famille : 100 % des @Component respectent la frontière hermétique', needsTypeScript, async () => {
+  const familleFiles = allTsFiles.filter((rel) => rel.startsWith('famille/') && !rel.startsWith('famille/tampon/'));
+  let inspectedComponents = 0;
+  const violations = [];
+  for (const rel of familleFiles) {
+    const res = inspectPresentationPure(rel, await read(rel));
+    if (res.isComponentFile) inspectedComponents++;
+    violations.push(...res.errors);
+  }
+  assert.ok(inspectedComponents >= 40, `au moins 40 composants Famille contrôlés (trouvés : ${inspectedComponents})`);
+  assert.deepEqual(violations, []);
+});
+
+test('Frontière #1 · Présentation pure Financement : 100 % des @Component respectent la frontière hermétique', needsTypeScript, async () => {
+  const financementFiles = allTsFiles.filter((rel) => rel.startsWith('financement/'));
+  let inspectedComponents = 0;
+  const violations = [];
+  for (const rel of financementFiles) {
+    const res = inspectPresentationPure(rel, await read(rel));
+    if (res.isComponentFile) inspectedComponents++;
+    violations.push(...res.errors);
+  }
+  assert.ok(inspectedComponents >= 1, `au moins 1 composant Financement contrôlé (trouvés : ${inspectedComponents})`);
+  assert.deepEqual(violations, []);
+});
+
 test('Frontière #1 · Calendrier : calendar.component.ts respecte la Présentation pure', needsTypeScript, async () => {
   const rel = 'calendar/calendar.component.ts';
   const res = inspectPresentationPure(rel, await read(rel));
@@ -223,10 +249,12 @@ test('Frontière #1 · Calendrier : calendar.component.ts respecte la Présentat
 test('Frontière #1 · Zone Tampon : aucun transport HTTP direct hors platform/connexion et core/api.service', needsTypeScript, async () => {
   const tamponFiles = allTsFiles.filter((rel) => (
     rel.startsWith('platform/tampon/')
+    || rel.startsWith('famille/tampon/')
+    || rel === 'financement/financer-acces.ts'
     || rel.endsWith('.relais.ts')
     || (rel.startsWith('mon-projet-de-vie/') && rel.endsWith('.controller.ts'))
   ));
-  assert.ok(tamponFiles.length >= 30, `au moins 30 fichiers de Zone Tampon contrôlés (trouvés : ${tamponFiles.length})`);
+  assert.ok(tamponFiles.length >= 45, `au moins 45 fichiers de Zone Tampon contrôlés (trouvés : ${tamponFiles.length})`);
   const violations = [];
   for (const rel of tamponFiles) {
     violations.push(...inspectZoneTampon(rel, await read(rel)));

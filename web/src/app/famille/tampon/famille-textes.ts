@@ -43,6 +43,10 @@ const CLES = {
     atteint: 'libelle.famille.objectif.etat.atteint', abandonne: 'libelle.famille.objectif.etat.abandonne',
   },
   palier: { fragile: 'libelle.famille.palier.fragile', a_renforcer: 'libelle.famille.palier.a-renforcer', solide: 'libelle.famille.palier.solide' },
+  cadence: {
+    monthly: 'libelle.mpv.cloturer.reglages.cadence-monthly', quarterly: 'libelle.mpv.cloturer.reglages.cadence-quarterly',
+    weekly: 'libelle.mpv.cloturer.reglages.cadence-weekly', biweekly: 'libelle.famille.cadence.biweekly',
+  },
   epargne: {
     depart: 'libelle.famille.epargne.depart', apport: 'libelle.famille.epargne.apport', place: 'libelle.famille.epargne.place', cloture: 'libelle.famille.epargne.cloture',
     retrait: 'libelle.famille.epargne.retrait', projet: 'libelle.famille.epargne.projet',

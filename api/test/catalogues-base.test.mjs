@@ -42,7 +42,7 @@ test('B.3 · installation modulaire fichier par fichier : un socle N1+N2 sans ap
   const lectures = (await sqlEssai(base.url, 'SELECT nom FROM "M_lectures" ORDER BY nom')).map((r) => r.nom);
   assert.deepEqual(lectures, [
     'echeances', 'fnAbandon', 'fnEnveloppes', 'fnReglements', 'fnSources', 'fnVentilations',
-    'partageAnnees', 'partageCycles', 'partageEcheances', 'partageEpargne', 'partageEquilibre', 'partageMembres', 'partageObjectifs', 'partagePostes',
+    'partageAnnees', 'partageCycles', 'partageDetail', 'partageEcheances', 'partageEpargne', 'partageEquilibre', 'partageMembres', 'partageObjectifs', 'partagePostes',
   ]);
 
   // Les fonctions de la boîte à outils et les filtres PARAM_etats répondent immédiatement sans BPM.

@@ -243,6 +243,8 @@ export const NOMS_D_ORIGINE: Readonly<Record<string, string>> = {
   'champ.actifsEcartValeurCents': 'Évolution des actifs',
   'champ.patrimoineTotalCents': 'Patrimoine total',
   'champ.currentValueCents': 'Valeur actuelle de l’actif',
+  'champ.acquisitionValueCents': 'Valeur d’acquisition de l’actif',
+  'champ.valueDeltaCents': 'Écart de valorisation de l’actif',
   'champ.capitalizedCents': 'Versé au patrimoine',
   'champ.withdrawnCents': 'Prélevé par les projets',
   'champ.wealthChargeCents': 'Dépenses prélevées',
@@ -416,4 +418,7 @@ export const NOMS_D_ORIGINE: Readonly<Record<string, string>> = {
   'champ.montantPrevuCents': 'Montant prévu',
   'champ.montant': 'Montant du groupe',
   'champ.avant': 'Avant',
+  'champ.parPeriodeCents': 'Dotation par cycle',
+  'champ.provisionneCents': 'Provisionné sur l’enveloppe',
+  'champ.epargneAffecteeCents': 'Épargne affectée par étalement',
 };

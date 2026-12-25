@@ -10,7 +10,7 @@ import type { Champ, ChoixDeChamp, Saisie } from '../famille-formulaire';
 import { FamilleGestes } from '../famille-gestes';
 import { moisDuCycle } from '../famille-jours';
 import { imageDuProjet } from '../famille-portraits';
-import type { ApercuEpargne, ApercuObjectif, ApercuPhoto, LectureCloture, LecturePatrimoine, Objectif, ProjetReserve } from '../famille-modeles';
+import type { ActifFamille, ApercuEpargne, ApercuObjectif, ApercuPhoto, DetailActifsFamille, LectureCloture, LecturePatrimoine, Objectif, ProjetReserve } from '../famille-modeles';
 import { champ, depuisListe, enEtape, enSaisie, enTexte } from './champs';
 
 const t = texteDuSite;
@@ -198,6 +198,102 @@ export class GestesEpargne {
       resume: () => resumeDeLaCloture(d),
       composer: ({ ranger: choisi, ...entree }) => { suite = choisi === true; return entree; },
       apres: () => { if (suite) void this.rangerDuLibre(jour); },
+    });
+  }
+
+  // ---------- actifs patrimoniaux (Évolution A, conditionnel à patrimoine.actifsActifs) ----------
+
+  private choixTypesActif(detail: DetailActifsFamille): ChoixDeChamp[] {
+    return Object.values(detail.standardRates).map((r) => ({ valeur: r.type, libelle: t('libelle.famille.actifs.type-taux', { type: r.label, taux: r.annualRatePct }) }));
+  }
+
+  private readonly choixMethodesActif = (): ChoixDeChamp[] => [
+    { valeur: 'compound', libelle: t('libelle.patrimoine.actifs.methode-composee') },
+    { valeur: 'linear', libelle: t('libelle.patrimoine.actifs.methode-lineaire') },
+  ];
+
+  creerActif(detail: DetailActifsFamille, jour: string): void {
+    const types = this.choixTypesActif(detail);
+    this.gestes.ouvrir({
+      cle: 'actif', titre: 'libelle.patrimoine.actifs.ajouter', demande: 'CHUB.FAMILLE.ACTIFS.CREER',
+      message: 'libelle.famille.actifs.message-ajoute',
+      valeurs: { assetType: types[0]?.valeur ?? 'immobilier', acquisitionDate: jour, fundingMode: 'patrimoine', valuationMethod: '' },
+      champs: [
+        champ('label', 'texte', 'libelle.famille.actifs.col-nom', { requis: true }),
+        champ('assetType', 'choix', 'libelle.famille.actifs.col-type', { requis: true, choix: () => types }),
+        champ('acquisitionDate', 'date', 'libelle.patrimoine.actifs.date-acquisition', { requis: true }),
+        champ('acquisitionValue', 'montant', 'libelle.famille.actifs.col-acquisition', { requis: true }),
+        champ('fundingMode', 'choix', 'libelle.famille.actifs.mode', {
+          requis: true, boutons: true,
+          choix: () => [
+            { valeur: 'patrimoine', libelle: t('libelle.famille.actifs.mode-patrimoine') },
+            { valeur: 'budget', libelle: t('libelle.famille.actifs.mode-budget') },
+            { valeur: 'mixed', libelle: t('libelle.famille.actifs.mode-mixte') },
+          ],
+        }),
+        champ('patrimoineContribution', 'montant', 'libelle.famille.actifs.part-patrimoine', { requis: true, visible: est('fundingMode', 'mixed') }),
+        champ('budgetContribution', 'montant', 'libelle.famille.actifs.part-budget', { requis: true, visible: est('fundingMode', 'mixed') }),
+        champ('annualRatePct', 'nombre', 'libelle.famille.actifs.taux-personnalise'),
+        champ('valuationMethod', 'choix', 'libelle.patrimoine.actifs.methode', { vide: 'libelle.famille.actifs.methode-defaut', choix: this.choixMethodesActif }),
+        champ('residualValue', 'montant', 'libelle.famille.actifs.valeur-residuelle'),
+      ],
+      composer: ({ fundingMode, patrimoineContribution, budgetContribution, ...reste }) => {
+        const acq = reste['acquisitionValue'];
+        if (fundingMode === 'budget') return { ...reste, patrimoineContribution: 0, budgetContribution: acq };
+        if (fundingMode === 'mixed') return { ...reste, patrimoineContribution, budgetContribution };
+        return { ...reste, patrimoineContribution: acq, budgetContribution: 0 };
+      },
+    });
+  }
+
+  modifierActif(a: ActifFamille, detail: DetailActifsFamille): void {
+    const types = this.choixTypesActif(detail);
+    this.gestes.ouvrir({
+      cle: 'actif', titre: 'libelle.famille.actifs.modifier', sujet: a.label, demande: 'CHUB.FAMILLE.ACTIFS.MODIFIER',
+      fixe: { id: a.id }, revision: a.revision, message: 'libelle.patrimoine.actifs.modifie',
+      champs: [
+        champ('label', 'texte', 'libelle.famille.actifs.col-nom', { requis: true }),
+        champ('assetType', 'choix', 'libelle.famille.actifs.col-type', { requis: true, choix: () => types }),
+        ...(a.status !== 'disposed' ? [
+          champ('annualRatePct', 'nombre', 'libelle.famille.actifs.taux-personnalise'),
+          champ('valuationMethod', 'choix', 'libelle.patrimoine.actifs.methode', { vide: 'libelle.famille.actifs.methode-defaut', choix: this.choixMethodesActif }),
+          champ('residualValue', 'montant', 'libelle.famille.actifs.valeur-residuelle'),
+        ] : []),
+      ],
+      valeurs: {
+        label: a.label, assetType: a.assetType,
+        ...(a.status !== 'disposed' ? {
+          annualRatePct: a.annualRatePct == null ? '' : String(a.annualRatePct),
+          valuationMethod: enTexte(a.valuationMethod),
+          residualValue: enSaisie(a.residualValueCents),
+        } : {}),
+      },
+    });
+  }
+
+  reevaluerActif(a: ActifFamille, jour: string): void {
+    this.gestes.ouvrir({
+      cle: 'actif-reeval', titre: 'libelle.patrimoine.actifs.reevaluer', sujet: a.label, demande: 'CHUB.FAMILLE.ACTIFS.REEVALUER',
+      fixe: { id: a.id }, revision: a.revision, complet: true, message: 'libelle.patrimoine.actifs.reevalue',
+      champs: [
+        champ('valuationDate', 'date', 'libelle.patrimoine.actifs.date-reevaluation', { requis: true }),
+        champ('value', 'montant', 'libelle.astra.calculs-saisis.nouvelle-valeur', { requis: true }),
+        champ('note', 'texte', 'libelle.astra.historique.note'),
+      ],
+      valeurs: { valuationDate: jour, value: enSaisie(a.currentValueCents), note: '' },
+    });
+  }
+
+  cederActif(a: ActifFamille, jour: string): void {
+    this.gestes.ouvrir({
+      cle: 'actif-cession', titre: 'libelle.patrimoine.actifs.ceder', sujet: a.label, demande: 'CHUB.FAMILLE.ACTIFS.CEDER',
+      fixe: { id: a.id }, revision: a.revision, complet: true, danger: true, message: 'libelle.famille.actifs.message-cede',
+      champs: [
+        champ('disposalDate', 'date', 'libelle.patrimoine.actifs.date-cession', { requis: true }),
+        champ('disposalValue', 'montant', 'libelle.famille.actifs.valeur-cession', { requis: true }),
+        champ('note', 'texte', 'libelle.astra.historique.note'),
+      ],
+      valeurs: { disposalDate: jour, disposalValue: enSaisie(a.currentValueCents), note: '' },
     });
   }
 }

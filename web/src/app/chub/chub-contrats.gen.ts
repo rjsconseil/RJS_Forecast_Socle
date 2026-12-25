@@ -298,6 +298,10 @@ export type ChubDemande =
   | 'CHUB.FAMILLE.PATRIMOINE.MOUVEMENTER'
   | 'CHUB.FAMILLE.PATRIMOINE.APERCEVOIR'
   | 'CHUB.FAMILLE.PATRIMOINE.SIMULER'
+  | 'CHUB.FAMILLE.ACTIFS.CREER'
+  | 'CHUB.FAMILLE.ACTIFS.MODIFIER'
+  | 'CHUB.FAMILLE.ACTIFS.REEVALUER'
+  | 'CHUB.FAMILLE.ACTIFS.CEDER'
   | 'CHUB.FAMILLE.OBJECTIFS.CREER'
   | 'CHUB.FAMILLE.OBJECTIFS.APERCEVOIR'
   | 'CHUB.FAMILLE.OBJECTIFS.MODIFIER'
@@ -616,6 +620,10 @@ export const CHUB_CONTRATS: Readonly<Record<ChubDemande, ChubContratMeta>> = Obj
   'CHUB.FAMILLE.PATRIMOINE.MOUVEMENTER': {"demande":"CHUB.FAMILLE.PATRIMOINE.MOUVEMENTER","domaine":"famille","acteur":"famille","effet":"mutation","transport":"json","publique":false,"idempotence":true,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":false,"methode":"POST","route":"/api/famille/patrimoine/mouvements","paramsChemin":[],"parametresFixes":null},
   'CHUB.FAMILLE.PATRIMOINE.APERCEVOIR': {"demande":"CHUB.FAMILLE.PATRIMOINE.APERCEVOIR","domaine":"famille","acteur":"famille","effet":"apercu","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":false,"methode":"POST","route":"/api/famille/patrimoine/apercu","paramsChemin":[],"parametresFixes":null},
   'CHUB.FAMILLE.PATRIMOINE.SIMULER': {"demande":"CHUB.FAMILLE.PATRIMOINE.SIMULER","domaine":"famille","acteur":"famille","effet":"apercu","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":false,"methode":"POST","route":"/api/famille/patrimoine/simulation","paramsChemin":[],"parametresFixes":null},
+  'CHUB.FAMILLE.ACTIFS.CREER': {"demande":"CHUB.FAMILLE.ACTIFS.CREER","domaine":"famille","acteur":"famille","effet":"mutation","transport":"json","publique":false,"idempotence":true,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":false,"methode":"POST","route":"/api/famille/patrimoine/actifs","paramsChemin":[],"parametresFixes":null},
+  'CHUB.FAMILLE.ACTIFS.MODIFIER': {"demande":"CHUB.FAMILLE.ACTIFS.MODIFIER","domaine":"famille","acteur":"famille","effet":"mutation","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":true,"exigeUtilisateur":false,"methode":"PUT","route":"/api/famille/patrimoine/actifs/:id","paramsChemin":["id"],"parametresFixes":null},
+  'CHUB.FAMILLE.ACTIFS.REEVALUER': {"demande":"CHUB.FAMILLE.ACTIFS.REEVALUER","domaine":"famille","acteur":"famille","effet":"mutation","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":true,"exigeUtilisateur":false,"methode":"POST","route":"/api/famille/patrimoine/actifs/:id/reevaluation","paramsChemin":["id"],"parametresFixes":null},
+  'CHUB.FAMILLE.ACTIFS.CEDER': {"demande":"CHUB.FAMILLE.ACTIFS.CEDER","domaine":"famille","acteur":"famille","effet":"mutation","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":true,"exigeUtilisateur":false,"methode":"POST","route":"/api/famille/patrimoine/actifs/:id/cession","paramsChemin":["id"],"parametresFixes":null},
   'CHUB.FAMILLE.OBJECTIFS.CREER': {"demande":"CHUB.FAMILLE.OBJECTIFS.CREER","domaine":"famille","acteur":"famille","effet":"mutation","transport":"json","publique":false,"idempotence":true,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":false,"methode":"POST","route":"/api/famille/objectifs","paramsChemin":[],"parametresFixes":null},
   'CHUB.FAMILLE.OBJECTIFS.APERCEVOIR': {"demande":"CHUB.FAMILLE.OBJECTIFS.APERCEVOIR","domaine":"famille","acteur":"famille","effet":"apercu","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":false,"methode":"POST","route":"/api/famille/objectifs/apercu","paramsChemin":[],"parametresFixes":null},
   'CHUB.FAMILLE.OBJECTIFS.MODIFIER': {"demande":"CHUB.FAMILLE.OBJECTIFS.MODIFIER","domaine":"famille","acteur":"famille","effet":"mutation","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":true,"exigeUtilisateur":false,"methode":"PUT","route":"/api/famille/objectifs/:id","paramsChemin":["id"],"parametresFixes":null},

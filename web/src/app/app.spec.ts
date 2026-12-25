@@ -108,7 +108,6 @@ describe('coquille du site', () => {
 
   it('un annuaire illisible affiche l’erreur', async () => {
     const { fixture } = await ouvrir('/modules', { annuaire: async () => { throw new Error('API arrêtée'); } });
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- signal protégé de la coquille
     expect((fixture.componentInstance as any).error()).toBeTruthy();
   });
 

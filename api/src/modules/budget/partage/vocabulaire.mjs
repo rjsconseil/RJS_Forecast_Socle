@@ -14,7 +14,7 @@ const lireSens = { lire: (o) => ({ sens: sensDe(o.direction) }), ecrire: (m) => 
 export const FOYER = traduire({ nom: 'name', devise: 'currency', cle: 'sharingRule', argentDePoche: 'pocketMoney' });
 
 /** Le cadre des cycles du budget (sa liaison de cycle). */
-export const CADRE = Object.freeze({ ancrage: 'anchorDay', demarrage: 'startDate' });
+export const CADRE = Object.freeze({ ancrage: 'anchorDay', demarrage: 'startDate', cadence: 'frequency' });
 
 export const PARTICIPANT = traduire({
   budgetId: 'budgetId', nom: 'label', statut: 'status', compteId: 'accountId', codeInvitation: 'invitationCode', contribue: 'contributes',

@@ -72,6 +72,21 @@ export async function scenarioFamille({ parler, cookie, cookieInvite, requestKey
   await hote('GET', `/photos/comparaison?a=${a.photoId}&b=${b.photoId}`);
   for (const lecture of ['', '/cockpit', '/membres?cycle=2026-12', '/budget?cycle=2026-12', `/postes/${courses.id}/explication?cycle=2026-12`, '/mouvements?cycle=2026-12', '/photos', '/projets', `/projets/${projetId}`, '/bilans', '/patrimoine', '/cloture',
     '/calendrier?debut=2026-11-01&fin=2027-05-31', '/recapitulatif', `/recapitulatif?jour=${date('07')}&perimetre=hors_projets&cycle=2026-12`, '/recapitulatif/export.html', '/recapitulatif/export.md', '/recapitulatif/export.csv']) await hote('GET', lecture);
+
+  // --- Actifs patrimoniaux familiaux (Évolution A, optionnel : activé le temps de photographier les 4 demandes) ---
+  const { applications: appsPat } = await parler(cookie)('GET', '/api/admin/modules/patrimoine');
+  const paramActifs = appsPat.find((x) => x.appId === 'famille').parametres.find((p) => p.key === 'patrimoine.actifsActifs');
+  const versActifs = '/api/admin/modules/patrimoine/apps/famille/parameters/patrimoine.actifsActifs';
+  const actifsOn = await parler(cookie)('PUT', versActifs, { expectedRevision: paramActifs.revision, value: true, note: 'Photo actifs famille' });
+  const { asset } = await creer('/patrimoine/actifs', {
+    label: 'Vélo familial', assetType: 'vehicule', acquisitionDate: date('02'), acquisitionValue: 800,
+    patrimoineContribution: 800, budgetContribution: 0, annualRatePct: -15, valuationMethod: 'compound', residualValue: 100, note: 'Contrat',
+  });
+  const mod = await hote('PUT', `/patrimoine/actifs/${asset.id}`, { expectedRevision: asset.revision, label: 'Vélo cargo familial', note: 'Mis à jour' });
+  const reev = await hote('POST', `/patrimoine/actifs/${asset.id}/reevaluation`, { expectedRevision: mod.asset.revision, valuationDate: date('05'), value: 760, note: 'Estimation' });
+  await hote('GET', '/patrimoine');
+  await hote('POST', `/patrimoine/actifs/${asset.id}/cession`, { expectedRevision: reev.asset.revision, disposalDate: date('06'), disposalValue: 740, note: 'Revente' });
+  await parler(cookie)('POST', `${versActifs}/reset`, { expectedRevision: actifsOn.parameter.revision, note: 'Retour défaut' });
 }
 
 /** Un projet mené jusqu'à une décision : lots, étapes, dépassement, option proposée, avis, votes et arbitrage. */

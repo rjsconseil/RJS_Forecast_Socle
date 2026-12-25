@@ -107,6 +107,9 @@ export const IMPORTS_INTERDITS_PRESENTATION_PURE = Object.freeze([
   'platform/connexion',
   'core/api.service',
   'core/data-changes',
+  'chub/chub-client.service',
+  'famille/tampon/famille-acces',
+  'financement/financer-acces',
 ]);
 
 // Les contrats réservés au tampon restent interdits même dans un import de types.
@@ -119,6 +122,9 @@ export const TYPES_INVISIBLES = Object.freeze([
 
 export const SYMBOLES_INTERDITS_PRESENTATION_PURE = Object.freeze([
   'HttpClient',
+  'ChubClient',
+  'FamilleAcces',
+  'FinancerAcces',
   'BpmApi',
   'Api',
   'DataChanges',

@@ -97,6 +97,121 @@
       "texte": "Toutes les tâches"
     },
     {
+      "cle": "libelle.famille.actifs.aucun",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Aucun actif enregistré pour l’instant."
+    },
+    {
+      "cle": "libelle.famille.actifs.cede",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Cédé"
+    },
+    {
+      "cle": "libelle.famille.actifs.col-acquisition",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Valeur d’acquisition"
+    },
+    {
+      "cle": "libelle.famille.actifs.col-nom",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Actif"
+    },
+    {
+      "cle": "libelle.famille.actifs.col-type",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Type et taux annuel"
+    },
+    {
+      "cle": "libelle.famille.actifs.col-valeur",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Valeur actuelle"
+    },
+    {
+      "cle": "libelle.famille.actifs.ecart",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Écart de valorisation"
+    },
+    {
+      "cle": "libelle.famille.actifs.message-ajoute",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Actif enregistré au patrimoine du foyer."
+    },
+    {
+      "cle": "libelle.famille.actifs.message-cede",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Cession enregistrée et produit versé aux liquidités."
+    },
+    {
+      "cle": "libelle.famille.actifs.methode-defaut",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Méthode par défaut"
+    },
+    {
+      "cle": "libelle.famille.actifs.mode",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Financement"
+    },
+    {
+      "cle": "libelle.famille.actifs.mode-budget",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Budget du cycle"
+    },
+    {
+      "cle": "libelle.famille.actifs.mode-mixte",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Mixte (épargne + budget)"
+    },
+    {
+      "cle": "libelle.famille.actifs.mode-patrimoine",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Épargne du foyer"
+    },
+    {
+      "cle": "libelle.famille.actifs.modifier",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Modifier l’actif"
+    },
+    {
+      "cle": "libelle.famille.actifs.part-budget",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Part financée par le budget"
+    },
+    {
+      "cle": "libelle.famille.actifs.part-patrimoine",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Part financée par l’épargne"
+    },
+    {
+      "cle": "libelle.famille.actifs.patrimoine-total",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Patrimoine total"
+    },
+    {
+      "cle": "libelle.famille.actifs.taux-personnalise",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Taux annuel personnalisé (%)"
+    },
+    {
+      "cle": "libelle.famille.actifs.titre",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Liquidités et actifs du foyer"
+    },
+    {
+      "cle": "libelle.famille.actifs.type-taux",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "{type} ({taux} % / an)"
+    },
+    {
+      "cle": "libelle.famille.actifs.valeur-cession",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Prix de cession"
+    },
+    {
+      "cle": "libelle.famille.actifs.valeur-residuelle",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Valeur résiduelle (plancher)"
+    },
+    {
       "cle": "libelle.famille.action.accorder",
       "famille": "Textes des écrans : Budget Famille",
       "texte": "Accorder"
@@ -1120,6 +1235,11 @@
       "cle": "libelle.famille.budget.vue-synthetique",
       "famille": "Textes des écrans : Budget Famille",
       "texte": "Tu vois l’essentiel du budget. Le détail est réservé aux parents."
+    },
+    {
+      "cle": "libelle.famille.cadence.biweekly",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Bimensuelle (14 jours)"
     },
     {
       "cle": "libelle.famille.cadre.outils",
@@ -3370,6 +3490,41 @@
       "cle": "libelle.famille.erreur.nombre-illisible",
       "famille": "Textes des écrans : Budget Famille",
       "texte": "Écris un nombre, par exemple 12,50."
+    },
+    {
+      "cle": "libelle.famille.etalement.activer",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Étaler cette enveloppe sur plusieurs cycles"
+    },
+    {
+      "cle": "libelle.famille.etalement.debut",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Cycle de départ (ex. 2026-12)"
+    },
+    {
+      "cle": "libelle.famille.etalement.epargne-affectee",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Épargne affectée"
+    },
+    {
+      "cle": "libelle.famille.etalement.par-cycle",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Dotation par cycle"
+    },
+    {
+      "cle": "libelle.famille.etalement.periodes",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Nombre de cycles"
+    },
+    {
+      "cle": "libelle.famille.etalement.provisionne",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Déjà provisionné"
+    },
+    {
+      "cle": "libelle.famille.etalement.titre",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Étalement multi-cycles"
     },
     {
       "cle": "libelle.famille.etape.a-faire",
@@ -6770,6 +6925,11 @@
       "cle": "libelle.famille.reglages.archives",
       "famille": "Textes des écrans : Budget Famille",
       "texte": "Archivés ({nombre})"
+    },
+    {
+      "cle": "libelle.famille.reglages.cadence",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Cadence des cycles"
     },
     {
       "cle": "libelle.famille.reglages.ce-mois-ci",
