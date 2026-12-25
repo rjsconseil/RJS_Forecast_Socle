@@ -3,7 +3,7 @@
 //   npm run controle:calculs-js -- --verifier   échoue si une famille dépasse son plafond (il ne peut que baisser)
 //   npm run controle:calculs-js -- --abaisser   abaisse les plafonds au compte actuel (PR en mode socle)
 //   npm run controle:calculs-js -- --json       relevé complet en JSON
-// Un calcul est repéré dans l'arbre syntaxique du code du site (api/src) : opération arithmétique (+ - * / %) entre
+// Un calcul est repéré dans l'arbre syntaxique du code du site (api/src) et du moteur de Financement (f_moteur) : opération arithmétique (+ - * / %) entre
 // valeurs (hors concaténation de textes, tri et index de boucle), affectation composée (+= -= …), Math.round/floor/…,
 // agrégat .reduce(), sum() ou agregat(), formule réglable calcul(). Appeler une fonction pure (dates, conversions) n'est pas un calcul de la fonction appelante. Les fichiers techniques (validation, formats,
 // serveur HTTP, sécurité, supervision, outils de contrôle) sont comptés à part : ils n'ont pas à passer en base.
@@ -19,9 +19,13 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { FICHES } from '../shared/moteur/m_inscriptions.mjs';
+import { F_FORECAST_ORGANS } from '../f_moteur/shared/f_manifest.mjs';
 
 const RACINE = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
-const SOURCES = path.join(RACINE, 'api/src');
+const SITE = path.join(RACINE, 'api/src');
+const SOURCES = [SITE, path.join(RACINE, 'f_moteur')];
+/** Chemin d'un fichier dans les familles : depuis api/src pour le site, depuis la racine pour le moteur. */
+const relatif = (chemin) => path.relative(chemin.startsWith(SITE + path.sep) ? SITE : RACINE, chemin).split(path.sep).join('/');
 export const CEILING_PATH = path.join(RACINE, 'scripts/controle-calculs-js-plafond.json');
 const ts = createRequire(path.join(RACINE, 'web/package.json'))('typescript');
 
@@ -30,6 +34,8 @@ export const FAMILLES = [
   ['technique', /^(http|server|socle\/(validation|format-chiffres|auth|metrics-prometheus|http|seuils|formats|journal|rjsf-texte|object-management|data|scope|applications|index)|socle\/calc\/(controle-ecrans|champs|sources))/],
   ['technique', /^modules\/(administration|users)\//],
   ['financement', /^modules\/(financement\/|budget\/funding)/],
+  // La partie du moteur de Financement orientée Forecast ; sa partie générale est technique, comme le moteur du site.
+  ['financement', new RegExp(`^f_moteur/api/f_(${F_FORECAST_ORGANS.map((organe) => organe.id).join('|')})/`)],
   ['budget', /^modules\/budget\//],
   ['cycle', /^modules\/(cycle\/|bpm\/(closing|bilans|meteo|cycle-state|parcours|composition))/],
   // Le calendrier est un module d'affichage des flux (Roosevelt, 18/12) : hors du programme, compté à part.
@@ -57,7 +63,7 @@ function technique(n) {
   return [n.left, n.right].some((x) => nom(x) === 'length' || COMPTEURS.test(nom(x)));
 }
 /** Accès aux données : l'état, le brouillon, une transaction, une collection ou un parcours du modèle. */
-const DONNEES_ID = /^(state|draft|tx|socle|om|store|ctx|tous|objectsWith|indexBy|byId|positions|memo|lecture|fullView)$/;
+const DONNEES_ID = /^(state|draft|view|tx|socle|om|store|ctx|tous|objectsWith|indexBy|byId|positions|memo|lecture|fullView)$/;
 const DONNEES_PROP = /^(state|draft|operations|recurrences|budgets|budgetCaps|tasks|coreProjects|closures|closureCaps|closureProjects|closingDecisions|cycles|cycleLinks|patrimoines|capitalizations|lifeGoals|bpmCompositions|envelopes|envelopeRequests|envelopeOverruns|envelopeReturns|costCenters|chargeCategories|creationRequests|journal)$/;
 function litDesDonnees(fn) {
   let trouve = false;
@@ -84,7 +90,7 @@ function nomDeFonction(n) {
 export function scan() {
   const fichiers = [];
   const walk = (d) => { for (const f of fs.readdirSync(d)) { const p = path.join(d, f); if (fs.statSync(p).isDirectory()) walk(p); else if (p.endsWith('.mjs')) fichiers.push(p); } };
-  walk(SOURCES);
+  SOURCES.forEach(walk);
   // Types déduits par TypeScript : un « + » entre textes est une concaténation, pas un calcul.
   const programme = ts.createProgram(fichiers, { allowJs: true, checkJs: false, noEmit: true, target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext, moduleResolution: ts.ModuleResolutionKind.Bundler });
   const checker = programme.getTypeChecker();
@@ -94,7 +100,7 @@ export function scan() {
   const fonctions = new Map();
   const types = [];
   for (const chemin of fichiers) {
-    const fichier = path.relative(SOURCES, chemin).split(path.sep).join('/');
+    const fichier = relatif(chemin);
     const src = programme.getSourceFile(chemin);
     const noter = (pile, sorte, n) => {
       const nom = pile.at(-1)?.nom ?? '(module)';

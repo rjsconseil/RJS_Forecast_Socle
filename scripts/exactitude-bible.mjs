@@ -100,6 +100,6 @@ export function motsConnus(nomsDeLaBase = []) {
       for (const [mot] of readFileSync(join(RACINE, suite), 'utf8').matchAll(/[A-Za-z_]\w*/g)) mots.add(mot);
     }
   };
-  for (const d of ['api', 'shared', 'base-de-donnees', 'scripts', 'web/src']) lire(d);
+  for (const d of ['api', 'shared', 'base-de-donnees', 'f_moteur', 'scripts', 'web/src']) lire(d);
   return (mot) => mots.has(mot);
 }
