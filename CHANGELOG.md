@@ -3,6 +3,11 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est
 [la Bible du socle](docs/socle/README.md).
 
+## Socle — Le vocabulaire du moteur est fixé — 25 décembre 2026
+
+- « Le Moteur » a deux couches : la partie de la base préfixée `M_`, et le « m_shell », la couche JavaScript qui l'entoure et permet de l'actionner. En base, il a deux parties : le Moteur Général, adaptable à toute application, et le Moteur Forecast, fait pour la prévision. Les cinq tables `REG_` et `SY_creation_requests` en sont le programme : elles enregistrent le comportement qu'il doit avoir. Les autres tables n'en font pas partie ([vocabulaire](docs/socle/MOTEUR-M-EXT.md#vocabulaire--le-moteur-ses-deux-parties-et-le-m_shell)).
+- Les tomes 0, 5, 9 et 10 suivent ces mots. Documentation seule : aucun code, aucun nom de table ni de fichier ne change. Pas de mise à jour de la base.
+
 ## Socle — La configuration du moteur est documentée — 25 décembre 2026
 
 - La référence du moteur explique, dans une nouvelle section, les tables qui gardent sa configuration : le rôle de chacune, l'ordre de lecture (profil, site, valeur d'origine) et ce qui se passe sans elles ([Configuration du moteur](docs/socle/MOTEUR-M-EXT.md#7-configuration-du-moteur--ce-quil-lit-pour-savoir-comment-se-comporter)).

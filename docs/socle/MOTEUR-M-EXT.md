@@ -2,10 +2,56 @@
 
 Ce document est la référence permanente des règles de nommage, d'isolation, de transmission et de compression du moteur
 technique de RJS Forecast (organes **`M1` à `M10`**, V2/V3). Pour la stratification officielle complète
-(**Cœur SQL**, **Enveloppe JS Moteur `N-1`**, **Modules `N0`–`N3` dont BPM**, **`CHUB`** et **Interfaces actives**),
+(**Cœur SQL**, **m_shell `N-1`**, **Modules `N0`–`N3` dont BPM**, **`CHUB`** et **Interfaces actives**),
 voir **[Tome0-DOCUMENTATION-CHUB.md](./Tome0-DOCUMENTATION-CHUB.md)** (Chapitres 1 et 2). Pour le fonctionnement interne détaillé (cache de plans
 `plancache.c`, protocole 2-RTT `M_PROC_ouvrir_lots`, file coalescente, profilage `EXPLAIN ANALYZE` et runbook
 d'exploitation), voir le **[Manuel Technique du Moteur](./MANUEL-TECHNIQUE-MOTEUR.md)**.
+
+---
+
+## Vocabulaire : le Moteur, ses deux parties et le m_shell
+
+Ces mots ont le même sens dans toute la documentation (Roosevelt, 25 décembre 2026).
+
+| Mot | Ce qu'il désigne |
+| --- | --- |
+| **Le Moteur** | Deux couches : la partie de la base de données de Forecast préfixée `M_`, et le m_shell qui l'entoure |
+| **La base du Moteur** | Tout ce qui porte `M_` dans PostgreSQL, tous niveaux compris : tables, fonctions, procédures, vues, déclencheurs, étages `M_EXT_0_*` à `M_EXT_2_*` |
+| **Le m_shell** | La couche JavaScript du Moteur, la plus englobante : tout le JavaScript préfixé `m_`. Ce sont les câbles qui permettent de l'actionner |
+| **Le programme du Moteur** | Les six tables qui enregistrent le comportement qu'il doit avoir (§ 7). Elles sont comprises dans le Moteur, sans préfixe `M_` |
+| **Le Moteur Général** | La fondation du Moteur, adaptable à toute application : elle prépare, exécute et garde les calculs. C'est le vrai moteur |
+| **Le Moteur Forecast** | L'autre partie du Moteur, faite pour la prévision : temps, cycles et clôtures, enveloppes, plafonds |
+
+**Ce qui sépare le Moteur Général du Moteur Forecast** est la portée, pas le fait de calculer. Le Moteur Forecast calcule
+aussi : les dates d'une dépense répétée, le solde d'une enveloppe, l'état d'un plafond. Il le fait avec des règles de
+prévision, en s'appuyant sur le Moteur Général. Le Moteur Général, lui, porte aussi ce dont tout calcul a besoin : réglages,
+formules, états permis, versions des données, journal.
+
+| Partie | Dans la base |
+| --- | --- |
+| **Moteur Général** (M1 à M5) | `m_noyau.sql` et les tables techniques de `m_tables.mjs`, sauf les instantanés |
+| **Moteur Forecast** (M6 à M9) | `m_temps.sql`, `m_cycles.sql`, `m_cycles_clotures.sql`, `m_enveloppes.sql`, `m_plafonds.sql`, `m_primitives.sql`, leurs tables et les instantanés |
+
+**Le m_shell** a deux faces, sans nom à part :
+
+- **Vers la base** : installation et mise à jour, accès à PostgreSQL et partitions en mémoire, assemblage et isolation des
+  modules, serveur HTTP, bus CHUB.
+- **Vers les modules**, les prises sur lesquelles ils se branchent : les leviers et traducteurs `M_EXT_` écrits en
+  JavaScript, les outils qu'ils importent (erreurs, validation, horloge, seuils, listes, textes, droits, calendrier, organe
+  M10) et les services que le socle leur remet (écriture des objets, lecture de l'état, réglages).
+
+**Ce qui est dans le Moteur, et ce qui n'y est pas** :
+
+- Les tables `M_` sont ses **pièces**.
+- Les six tables de la [§ 7](#7-configuration-du-moteur--ce-quil-lit-pour-savoir-comment-se-comporter) sont son
+  **programme** : elles enregistrent le comportement qu'il doit avoir. Elles sont comprises dans le Moteur sans être des
+  pièces, et c'est pourquoi elles ne portent pas `M_`.
+- Toutes les autres tables ont été créées à d'autres fins. Le m_shell les enregistre et les relit pour le compte des
+  modules, mais elles ne font pas partie du Moteur.
+
+« Organe M1 à M10 » reste le classement par fonction : un organe peut avoir une partie en base et une autre dans le m_shell.
+M10 (hiérarchie, simulateur, signaux) n'a rien en base. Le [§ 4](#4-cartographie-des-10-organes-du-moteur-m1--m10) sépare
+les deux par colonne.
 
 ---
 
@@ -132,8 +178,8 @@ les anciens blobs/colonnes de clôture (`calculation`, `figures`, `bilan`, `jour
 ## 7. Configuration du moteur : ce qu'il lit pour savoir comment se comporter
 
 Le moteur est livré avec ses **valeurs d'origine**, rangées dans ses propres tables (`M_reglages`, `M_formules`, `M_listes`).
-Ce qui est changé dans les pages Réglages va dans **cinq tables `REG_`**, à côté du moteur : elles gardent des données et
-n'exécutent rien.
+Ce qui est changé dans les pages Réglages va dans **cinq tables `REG_`**. Avec `SY_creation_requests`, décrite plus bas,
+elles forment le **programme du Moteur** : elles enregistrent le comportement qu'il doit avoir, et c'est lui qui l'exécute.
 
 | Table | Rôle |
 | --- | --- |
@@ -162,10 +208,11 @@ les calculs (§ 5, point 2).
   enveloppes (M8), car `m_enveloppes.sql` lit `REG_parameters` directement, et les fichiers métier qui en dépendent. Les deux
   installateurs du dépôt créent toujours ces tables.
 
-**À ne pas confondre avec un réglage** : `SY_creation_requests` est le registre des demandes de création déjà traitées. Une
+**La sixième table n'est pas un réglage** : `SY_creation_requests` est le registre des demandes de création déjà traitées,
+que le Moteur consulte pour savoir s'il doit agir ou rendre le résultat déjà obtenu. Personne ne la règle à la main. Une
 demande renvoyée avec la même clé et le même contenu reçoit le premier résultat, sans créer de doublon. Un reçu est gardé
 30 jours par défaut (`SOCLE_RECEIPT_TTL_DAYS`), puis effacé lors d'une création suivante.
 
-**Pourquoi `REG_` et `SY_`, et pas `M_`** : le préfixe d'une table dit sa section (`shared/sections.json`). Celles-ci
-appartiennent à Réglages et à Système ; le moteur s'en sert sans que ce soient ses organes. Elles gardent leur nom, même si
-les dossiers du moteur sont un jour regroupés (décision du 25 décembre 2026).
+**Pourquoi `REG_` et `SY_`, et pas `M_`** : `M_` marque les pièces du Moteur. Ces six tables n'en sont pas : elles sont son
+programme, immatériel. Leur préfixe dit la section qui les range (`shared/sections.json`) : Réglages ou Système. Elles gardent
+leur nom, même si les dossiers du moteur sont un jour regroupés (décision du 25 décembre 2026).

@@ -171,13 +171,13 @@ La base PostgreSQL est le cœur de cette organisation. Elle conserve les faits, 
 
 ### 1.1 Deux ensembles complémentaires dans une même exécution
 
-Le tome 5 appelle **moteur général** les capacités nécessaires à toute application structurée, et **moteur orienté Forecast** les capacités utiles à une application qui anticipe, finance et clôture. Cette distinction explique la réutilisation. Le dépôt les assemble dans le même processus et la même base. Découper leur documentation en deux ne crée ni deux serveurs ni deux transactions.
+**Le Moteur** a deux couches : la partie de la base préfixée `M_`, et le **m_shell**, la couche JavaScript qui l’entoure et permet de l’actionner. En base, il réunit le **Moteur Général**, adaptable à toute application, et le **Moteur Forecast**, utile à une application qui anticipe, finance et clôture. Six tables `REG_` et `SY_` en sont le programme : elles enregistrent le comportement qu’il doit avoir. Les autres tables ont été créées à d’autres fins et n’en font pas partie ([vocabulaire](./MOTEUR-M-EXT.md#vocabulaire--le-moteur-ses-deux-parties-et-le-m_shell)). Les organes M1 à M10 décrits ci-dessous sont un classement par fonction : ils couvrent la base et le code. Cette distinction explique la réutilisation. Le dépôt les assemble dans le même processus et la même base. Découper leur documentation en deux ne crée ni deux serveurs ni deux transactions.
 
 Une fonction mérite d’entrer dans le moteur si l’on peut remplacer les noms du produit par des entrées explicites et tester le comportement séparément. Répartir une enveloppe entre des éléments est réutilisable. Reconnaître qu’ici ces éléments sont des tâches d’un projet de la vie, et que le financeur est le budget de vie, relève de l’adaptation à Forecast.
 
 **Convention retenue.** Dans le [tome 5](./Tome5-DOCUMENTATION-CHUB-MOTEUR-ET-SECTIONS.md), le récit commence par le registre en M1 et traite les calculs en M4. Le [manifeste exécutable](../../api/src/moteur/m_manifeste_moteur.mjs) place le noyau SQL et la précompilation en M1, le registre et les réglages en M4. On conserve les deux ensembles du tome et les identifiants du manifeste. Une formule fait ainsi intervenir M4 pour sa définition et M1 pour son exécution SQL.
 
-### 1.2 Moteur général · M1 à M5
+### 1.2 Le Moteur Général et son code · M1 à M5
 
 **M1 · Qu’est-ce qui a changé et que faut-il calculer ?** Le [noyau SQL](../../base-de-donnees/moteur/m_noyau.sql) reçoit des modèles, des paramètres et les versions des données. Il prépare les calculs, compare les empreintes et ouvre les lectures de résultats. Si une formule de marge change, c’est ici qu’on cherche les traitements SQL qui l’utilisent.
 
@@ -189,7 +189,7 @@ Une fonction mérite d’entrer dans le moteur si l’on peut remplacer les noms
 
 **M5 · Comment l’extérieur accède-t-il au travail ?** Les [services](../../api/src/moteur/m_services/) accueillent les requêtes, appliquent les contrôles de transport et de session, construisent le bus générique et annoncent les changements. La liste des demandes Forecast leur est fournie par le produit. Cette injection rend possible un autre catalogue sans intégrer de règle « cuisine » ou « budget de vie » dans le transport.
 
-### 1.3 Moteur orienté Forecast · M6 à M10
+### 1.3 Le Moteur Forecast et son code · M6 à M10
 
 **M6 · Quand un fait doit-il apparaître ?** Le [temps civil](../../base-de-donnees/moteur/m_temps.sql) transforme une série et une fenêtre de dates en occurrences. La série « loyer mensuel » n’est créée qu’une fois. Une occurrence réglée ou écartée possède une trace spécifique. La clé de rapprochement doit rester celle de l’échéance, même quand le paiement est décalé. Générer douze lignes définitives à chaque affichage ferait perdre cette distinction.
 

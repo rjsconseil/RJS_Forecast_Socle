@@ -14,6 +14,10 @@
   `shared/moteur/`, `base-de-donnees/moteur/`), aucun nom custom ne peut commencer par `M_` ou `m_`, et le moteur n'importe
   jamais `modules/` ni `produit/`. Garde-fou : `npm run controle:moteur -- --verifier`. Voir
   [docs/socle/MOTEUR-M-EXT.md](docs/socle/MOTEUR-M-EXT.md).
+- **Vocabulaire du moteur** (Roosevelt) : « le Moteur » = deux couches, la partie de la base préfixée `M_` (étages
+  compris) et le « m_shell », toute sa couche JS `m_` ; « Moteur Général » = sa fondation de calcul, adaptable à toute application ;
+  « Moteur Forecast » = sa partie prévision. Son programme, compris dedans sans préfixe `M_` : les cinq tables
+  `REG_` et `SY_creation_requests`. Les autres tables n'en font pas partie. Voir [docs/socle/MOTEUR-M-EXT.md](docs/socle/MOTEUR-M-EXT.md).
 - **Appels signés** : une application (niveau 3) appelle ses services par `socle.modules`, le socle signe et contrôle. Un service
   ne nomme jamais une application : il lit `socle.configService(etat, ctx)`. Tout module a sa page `/admin/<Module>`. Voir
   [docs/socle/APPLICATIONS-ET-SERVICES.md](docs/socle/APPLICATIONS-ET-SERVICES.md).
