@@ -1,21 +1,36 @@
-import { Injectable, computed, inject } from '@angular/core';
+import { Injectable, computed, inject, signal } from '@angular/core';
+import { toApiError } from '../../../core/api.service';
 import { cents, percentText } from '../../../core/format';
-import { BpmApi } from '../../../platform/connexion';
+import { BpmApi, newRequestKey, type WealthAsset } from '../../../platform/connexion';
 import { champsVisibles, creerRelaisEcran } from '../../../platform/tampon';
 import { BpmPageContext } from '../../../platform/page-context';
 import type { PageFocus } from '../../../shared/page-toolbar.component';
 import { texteDuSite } from '../../../core/textes';
+import type { CreateAssetDraft, DisposeAssetDraft, RevalueAssetDraft, UpdateAssetDraft } from './patrimoine-assets-panel';
 
 /** Relais Zone Tampon de la page « Patrimoine ». */
 @Injectable()
 export class BpmPatrimoineOverviewRelais {
   readonly ctx = inject(BpmPageContext);
   private readonly api = inject(BpmApi);
+  private activeAssets: WealthAsset[] = [];
+
+  readonly assetBusy = signal(false);
+  readonly assetError = signal<string | null>(null);
+  readonly assetNotice = signal<string | null>(null);
+
   readonly life = creerRelaisEcran({
     cle: this.ctx.period,
-    charger: period => this.api.lifeManagement(period),
-    projeter: ({ patrimoine, cycle, results, projects }) => ({
+    charger: async (period) => {
+      const res = await this.api.lifeManagement(period);
+      this.activeAssets = res.patrimoine.detailActifs
+        ? res.patrimoine.detailActifs.assets.filter(a => a.status === 'active')
+        : [];
+      return res;
+    },
+    projeter: ({ context, patrimoine, cycle, results, projects }) => ({
       donnees: {
+        calculationDate: context?.calculationDate ?? '',
         patrimoine: {
           ...champsVisibles(patrimoine, 'stockCents', 'stockReason', 'openingStockCents', 'openingDate',
             'capitalizationCount', 'capitalizedCents', 'wealthChargeCents', 'expectedAfterCents',
@@ -24,8 +39,13 @@ export class BpmPatrimoineOverviewRelais {
             ? {
                 ...champsVisibles(patrimoine.detailActifs, 'liquiditesCents', 'actifsValeurActuelleCents',
                   'actifsEcartValeurCents', 'patrimoineTotalCents', 'activeAssetCount'),
+                standardRates: Object.values(patrimoine.detailActifs.standardRates ?? {}).map(r => ({
+                  type: r.type, label: r.label, annualRatePct: r.annualRatePct,
+                })),
                 assets: patrimoine.detailActifs.assets.filter(a => a.status === 'active').map(a =>
-                  champsVisibles(a, 'label', 'assetTypeLabel', 'effectiveAnnualRatePct', 'currentValueCents', 'valueDeltaCents')),
+                  champsVisibles(a, 'label', 'assetType', 'assetTypeLabel', 'effectiveAnnualRatePct',
+                    'annualRatePct', 'valuationMethod', 'effectiveValuationMethod', 'residualValueCents',
+                    'currentValueCents', 'valueDeltaCents', 'acquisitionDate', 'fundingMode')),
               }
             : null,
         },
@@ -49,6 +69,77 @@ export class BpmPatrimoineOverviewRelais {
       },
     }),
   }).lecture;
+
+  /** Exécute une mutation sur un actif patrimonial via CHUB puis recharge la vue Patrimoine. */
+  private async runAssetAction(action: () => Promise<unknown>, noticeKey: string) {
+    if (this.assetBusy()) return;
+    this.assetBusy.set(true);
+    this.assetError.set(null);
+    this.assetNotice.set(null);
+    try {
+      await action();
+      this.life.reload();
+      this.assetNotice.set(texteDuSite(noticeKey));
+    } catch (err) {
+      this.assetError.set(toApiError(err).message);
+    } finally {
+      this.assetBusy.set(false);
+    }
+  }
+
+  createAsset(draft: CreateAssetDraft) {
+    const contributions = draft.fundingMode === 'patrimoine'
+      ? { patrimoineContribution: draft.acquisitionValue, budgetContribution: 0 }
+      : draft.fundingMode === 'budget'
+        ? { patrimoineContribution: 0, budgetContribution: draft.acquisitionValue }
+        : { patrimoineContribution: draft.patrimoineContribution, budgetContribution: draft.budgetContribution };
+    return this.runAssetAction(() => this.api.createAsset({
+      requestKey: newRequestKey('asset'),
+      label: draft.label,
+      assetType: draft.assetType,
+      acquisitionDate: draft.acquisitionDate,
+      acquisitionValue: draft.acquisitionValue,
+      ...contributions,
+      ...(draft.annualRatePct != null ? { annualRatePct: draft.annualRatePct } : {}),
+      ...(draft.valuationMethod ? { valuationMethod: draft.valuationMethod } : {}),
+      ...(draft.residualValue ? { residualValue: draft.residualValue } : {}),
+    }), 'libelle.patrimoine.actifs.cree');
+  }
+
+  updateAsset(draft: UpdateAssetDraft) {
+    const target = this.activeAssets[draft.index];
+    if (!target) return Promise.resolve();
+    return this.runAssetAction(() => this.api.updateAsset(target.id, {
+      expectedRevision: target.revision,
+      label: draft.label,
+      assetType: draft.assetType,
+      annualRatePct: draft.annualRatePct,
+      valuationMethod: draft.valuationMethod,
+      residualValue: draft.residualValue,
+    }), 'libelle.patrimoine.actifs.modifie');
+  }
+
+  revalueAsset(draft: RevalueAssetDraft) {
+    const target = this.activeAssets[draft.index];
+    if (!target) return Promise.resolve();
+    return this.runAssetAction(() => this.api.revalueAsset(target.id, {
+      expectedRevision: target.revision,
+      valuationDate: draft.valuationDate,
+      value: draft.value,
+      ...(draft.note ? { note: draft.note } : {}),
+    }), 'libelle.patrimoine.actifs.reevalue');
+  }
+
+  disposeAsset(draft: DisposeAssetDraft) {
+    const target = this.activeAssets[draft.index];
+    if (!target) return Promise.resolve();
+    return this.runAssetAction(() => this.api.disposeAsset(target.id, {
+      expectedRevision: target.revision,
+      disposalDate: draft.disposalDate,
+      disposalValue: draft.disposalValue,
+      ...(draft.note ? { note: draft.note } : {}),
+    }), 'libelle.patrimoine.actifs.cede');
+  }
 
   /**
    * Barre de composition du patrimoine à date : le départ et les versements positifs des cycles remplissent la barre ;

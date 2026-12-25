@@ -1,6 +1,6 @@
 import { computed, DestroyRef, inject, OnInit, signal, Directive } from '@angular/core';
 import { ApiError, toApiError } from '../../../core/api.service';
-import { BpmDashboard, Closure } from '../../../core/models';
+import { BpmDashboard, Closure, type CycleFrequency } from '../../../core/models';
 import { euros } from '../../../core/format';
 import { texteDuSite } from '../../../core/textes';
 import { PageResult } from '../../../shared/page-toolbar.component';
@@ -11,8 +11,9 @@ import { inputValue } from '../../../shared/dom-events';
 /**
  * Mon projet de vie, étape 4 « Clôturer le cycle » › Réglages du cycle : copie de la vue « cycle » des réglages de BPM
  * (bpm/settings.*, vue `settings-cycle`), sans le patrimoine ni les postes, qui vivent dans leurs propres étapes. Le
- * cycle (jour d'ancrage, date de début, figés dès la première clôture) et l'historique des clôtures. Phrases entières à
- * trous (RJSF TM, clés libelle.mpv.cloturer.reglages.…) ; les données et leur enregistrement restent ceux de BPM-Astra.
+ * cycle (jour d'ancrage, date de début, cadence quand plusieurs sont autorisées, figés dès la première clôture) et
+ * l'historique des clôtures. Phrases entières à trous (RJSF TM, clés libelle.mpv.cloturer.reglages.…) ; les données et
+ * leur enregistrement restent ceux de BPM-Astra.
  */
 @Directive()
 export abstract class MpvCycleReglagesController implements OnInit {
@@ -29,22 +30,44 @@ export abstract class MpvCycleReglagesController implements OnInit {
 
   protected readonly cAnchor = signal('');
   protected readonly cStart = signal('');
+  protected readonly cFrequency = signal<CycleFrequency>('monthly');
   protected readonly cycleSaving = signal(false);
   protected readonly cycleSaved = signal(false);
   protected readonly cycleError = signal<ApiError | null>(null);
   private restoredCycle = false;
 
+  protected readonly multiFrequencies = computed(() => {
+    const f = this.dash()?.cycle?.availableFrequencies;
+    return f && f.length > 1 ? f : null;
+  });
+
   protected readonly cycleDirty = computed(() => {
     const cycle = this.dash()?.cycle;
-    return !!cycle && (this.cAnchor() !== (cycle.anchorDay == null ? '' : String(cycle.anchorDay)) || this.cStart() !== (cycle.startDate ?? ''));
+    return !!cycle && (
+      this.cAnchor() !== (cycle.anchorDay == null ? '' : String(cycle.anchorDay))
+      || this.cStart() !== (cycle.startDate ?? '')
+      || (!!this.multiFrequencies() && this.cFrequency() !== (cycle.frequency ?? 'monthly'))
+    );
   });
 
   constructor() {
     inject(BpmDrafts).connect('mpv-cycle-reglages', () => ({
-      cycle: this.cycleDirty() ? { anchor: this.cAnchor(), start: this.cStart() } : null,
+      cycle: this.cycleDirty() ? { anchor: this.cAnchor(), start: this.cStart(), frequency: this.cFrequency() } : null,
     }), draft => {
-      if (draft.cycle) { this.cAnchor.set(draft.cycle.anchor); this.cStart.set(draft.cycle.start); this.restoredCycle = true; }
+      if (draft.cycle) {
+        this.cAnchor.set(draft.cycle.anchor);
+        this.cStart.set(draft.cycle.start);
+        if (draft.cycle.frequency) this.cFrequency.set(draft.cycle.frequency as CycleFrequency);
+        this.restoredCycle = true;
+      }
     }, inject(DestroyRef));
+  }
+
+  protected frequencyLabel(freq: CycleFrequency): string {
+    if (freq === 'quarterly') return texteDuSite('libelle.mpv.cloturer.reglages.cadence-quarterly');
+    if (freq === 'weekly') return texteDuSite('libelle.mpv.cloturer.reglages.cadence-weekly');
+    if (freq === 'biweekly') return texteDuSite('libelle.mpv.cloturer.reglages.cadence-biweekly');
+    return texteDuSite('libelle.mpv.cloturer.reglages.cadence-monthly');
   }
 
   protected readonly result = computed<PageResult | null>(() => {
@@ -95,6 +118,7 @@ export abstract class MpvCycleReglagesController implements OnInit {
   private fillCycle(d: BpmDashboard) {
     this.cAnchor.set(d.cycle?.anchorDay != null ? String(d.cycle.anchorDay) : '');
     this.cStart.set(d.cycle?.startDate ?? '');
+    this.cFrequency.set(d.cycle?.frequency ?? 'monthly');
   }
 
   protected sign(v: number | null | undefined) {
@@ -125,7 +149,8 @@ export abstract class MpvCycleReglagesController implements OnInit {
     this.cycleSaving.set(true);
     this.cycleError.set(null);
     try {
-      const next = await this.bpmApi.configureCycle({ anchorDay, startDate: this.cStart() || null, expectedRevision: d.cycle.revision });
+      const freqPayload = this.multiFrequencies() ? { frequency: this.cFrequency() } : {};
+      const next = await this.bpmApi.configureCycle({ anchorDay, startDate: this.cStart() || null, ...freqPayload, expectedRevision: d.cycle.revision });
       this.dash.set(next);
       this.fillCycle(next);
       this.cycleSaved.set(true);

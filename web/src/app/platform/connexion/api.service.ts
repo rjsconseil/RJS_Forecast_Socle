@@ -289,10 +289,21 @@ export class BpmApi {
     const { entree, contexte } = separerEntreeContexte(body);
     return this.chub.executerDonnees<BpmProjectDetail>('CHUB.PROJET.REGLES_COUT.MODIFIER', { budgetId, ...(entree ?? {}) }, contexte, { autoKey: false });
   }
-  allocate(budgetId: string, amount: number, expectedRevision: number, fundingSource?: 'cycle' | 'patrimoine') {
+  allocate(
+    budgetId: string,
+    amount: number,
+    expectedRevision: number,
+    fundingSource?: 'cycle' | 'patrimoine',
+    spread?: { periods: number; startKey?: string | null } | null,
+  ) {
     return this.chub.executerDonnees<BpmProjectDetail>(
       'CHUB.PROJET.ENVELOPPE.ALLOUER',
-      { budgetId, amount, ...(fundingSource ? { fundingSource } : {}) },
+      {
+        budgetId,
+        amount,
+        ...(fundingSource ? { fundingSource } : {}),
+        ...(spread !== undefined ? { spread } : {}),
+      },
       { expectedRevision },
       { autoKey: false },
     );
@@ -353,7 +364,7 @@ export class BpmApi {
   figure(key: string, periodKey?: string) {
     return this.chub.lireDonnees<FigureEvaluation>('CHUB.PILOTAGE.CHIFFRE.LIRE', { key, ...(periodKey ? { period: periodKey } : {}) });
   }
-  configureCycle(body: { anchorDay: number | null; startDate?: string | null; expectedRevision: number }) {
+  configureCycle(body: { anchorDay: number | null; startDate?: string | null; frequency?: string; expectedRevision: number }) {
     const { entree, contexte } = separerEntreeContexte(body);
     return this.chub.executerDonnees<BpmDashboard>('CHUB.CYCLE.CONFIGURER', entree, contexte, { autoKey: false });
   }

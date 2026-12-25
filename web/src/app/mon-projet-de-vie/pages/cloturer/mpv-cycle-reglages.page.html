@@ -96,6 +96,16 @@
               <span>{{ 'libelle.budget.parametres.date-de-debut' | texte }}</span>
               <input type="date" [value]="cStart()" (input)="cStart.set(inputValue($event))" [disabled]="!!closures().length || cycleSaving()" />
             </label>
+            @if (multiFrequencies(); as freqs) {
+              <label>
+                <span>{{ 'libelle.mpv.cloturer.reglages.cadence' | texte }}</span>
+                <select id="mpv-cycle-frequency" [value]="cFrequency()" (change)="cFrequency.set($any(inputValue($event)))" [disabled]="!!closures().length || cycleSaving()">
+                  @for (freq of freqs; track freq) {
+                    <option [value]="freq">{{ frequencyLabel(freq) }}</option>
+                  }
+                </select>
+              </label>
+            }
             <button type="submit" class="btn btn-primary" [disabled]="cycleSaving() || !!closures().length || !cycleDirty()">
               {{ (cycleSaving() ? 'libelle.calendrier.taches.enregistrement' : 'libelle.mpv.cloturer.reglages.enregistrer') | texte }}
             </button>

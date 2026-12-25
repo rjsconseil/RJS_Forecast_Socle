@@ -97,4 +97,25 @@ describe('Mon projet de vie, Réglages du cycle', () => {
     expect(text('.bc-formula')).toContain('calcul.cycle.resultat révision 2 (site) · close le');
     expect(text('.bc-history .bc-state')).toContain('Budget remis à');
   });
+
+  it('masque le choix de cadence par défaut et l’affiche lorsque plusieurs cadences sont autorisées', async () => {
+    const page = await open();
+    expect(dom().querySelector('#mpv-cycle-frequency')).toBeNull();
+
+    dashboard = {
+      ...initial(),
+      cycle: { ...initial().cycle, frequency: 'monthly', availableFrequencies: ['monthly', 'quarterly', 'weekly'] } as any,
+    };
+    await page.load();
+    await settle();
+    const select = dom().querySelector<HTMLSelectElement>('#mpv-cycle-frequency')!;
+    expect(select).toBeTruthy();
+    expect([...select.options].map(o => o.value)).toEqual(['monthly', 'quarterly', 'weekly']);
+    select.value = 'quarterly';
+    select.dispatchEvent(new Event('change'));
+    await settle();
+    await page.saveCycle();
+    await settle();
+    expect(api['configureCycle']).toHaveBeenCalledWith({ anchorDay: 1, startDate: '2026-11-01', frequency: 'quarterly', expectedRevision: 4 });
+  });
 });

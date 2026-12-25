@@ -330,9 +330,13 @@ export interface PatrimoineRead {
 // Niveau 3 : application BPM
 // ---------------------------------------------------------------------------
 
+export type CycleFrequency = 'monthly' | 'quarterly' | 'weekly' | 'biweekly';
+
 export interface CycleLink extends ObjectMeta {
   bpmCompositionId: string;
-  frequency: 'monthly';
+  frequency: CycleFrequency;
+  /** Présent uniquement lorsque l’application autorise plusieurs cadences (`cycle.cadencesAutorisees`). */
+  availableFrequencies?: CycleFrequency[];
   anchorDay: number | null;
   startDate: string | null;
   state: 'active' | 'to_configure';

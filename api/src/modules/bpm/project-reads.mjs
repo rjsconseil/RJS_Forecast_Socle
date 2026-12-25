@@ -173,7 +173,7 @@ export function createProjectReads(socle, h) {
       context: contextOf(state, userId, comp),
       role: b ? ETATS.roleBudget.standard : ETATS.roleBudget.life,
       project: core().projectSummary(state, coreProjectId),
-      budget: fig,
+      budget: b && socle.modules.financement.etalementActif(state) ? { ...fig, etalementActif: true } : fig,
       tasks: tasks.map((t) => taskCard(state, t, figs)),
       attachable: om
         .list(state, 'task', (t) => t.userId === userId && !projectIds.has(t.projectId))

@@ -3,7 +3,7 @@ import type { FundingSource, ProjectBudget } from '../../../platform/connexion';
 import { calcul } from '../../../core/calculs-du-site';
 import { CentsPipe, enCentimes, parseAmount } from '../../../core/format';
 import { TextePipe } from '../../../core/textes';
-import { inputValue } from '../../../shared/dom-events';
+import { inputChecked, inputValue } from '../../../shared/dom-events';
 
 /** Formulaire intégré d'enveloppe d'un projet : Présentation pure. */
 @Component({
@@ -44,6 +44,40 @@ import { inputValue } from '../../../shared/dom-events';
         <option value="cycle">{{ 'libelle.commun.le-budget-du-quotidien-cycle-en-cours' | texte }}</option>
         <option value="patrimoine">{{ 'libelle.commun.le-patrimoine-hors-cycle' | texte }}</option>
       </select>
+      @if (b.etalementActif) {
+        <label for="project-envelope-spread">
+          <input
+            id="project-envelope-spread"
+            type="checkbox"
+            [checked]="spreadEnabled()"
+            [disabled]="busy()"
+            (change)="spreadEnabledChange.emit(inputChecked($event))"
+          />
+          {{ 'libelle.projets.fiche.etalement-activer' | texte }}
+        </label>
+        @if (spreadEnabled()) {
+          <label for="project-envelope-spread-periods">{{ 'libelle.projets.fiche.etalement-periodes' | texte }}</label>
+          <input
+            id="project-envelope-spread-periods"
+            type="number"
+            step="1"
+            inputmode="numeric"
+            [value]="spreadPeriods()"
+            [disabled]="busy()"
+            (input)="spreadPeriodsChange.emit(inputValue($event))"
+          />
+          <label for="project-envelope-spread-start">{{ 'libelle.projets.fiche.etalement-debut' | texte }}</label>
+          <input
+            id="project-envelope-spread-start"
+            type="text"
+            autocomplete="off"
+            [placeholder]="'libelle.projets.fiche.etalement-debut-exemple' | texte"
+            [value]="spreadStartKey()"
+            [disabled]="busy()"
+            (input)="spreadStartKeyChange.emit(inputValue($event))"
+          />
+        }
+      }
       <p id="envelope-help">
         {{ 'libelle.projets.fiche.les-depenses-et-gains-des-taches-sont-im' | texte }}
         @if (b.fundingSourceLocked) { {{ 'libelle.projets.fiche.la-source-est-fixee-des-reglements-y-son' | texte }} }
@@ -71,15 +105,22 @@ import { inputValue } from '../../../shared/dom-events';
 })
 export class BpmProjectEnvelopeForm {
   protected readonly inputValue = inputValue;
+  protected readonly inputChecked = inputChecked;
   readonly budget = input.required<ProjectBudget>();
   readonly mode = input.required<'total' | 'add'>();
   readonly allocation = input('');
   readonly source = input.required<FundingSource>();
+  readonly spreadEnabled = input(false);
+  readonly spreadPeriods = input('');
+  readonly spreadStartKey = input('');
   readonly error = input<string | null>(null);
   readonly busy = input(false);
   readonly modeChange = output<'total' | 'add'>();
   readonly allocationChange = output<string>();
   readonly sourceChange = output<FundingSource>();
+  readonly spreadEnabledChange = output<boolean>();
+  readonly spreadPeriodsChange = output<string>();
+  readonly spreadStartKeyChange = output<string>();
   readonly submitForm = output<void>();
   readonly cancelled = output<void>();
 
