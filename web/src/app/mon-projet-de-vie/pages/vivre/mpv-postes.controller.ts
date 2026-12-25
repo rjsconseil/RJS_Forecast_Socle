@@ -5,7 +5,7 @@ import { ApiError, newRequestKey, toApiError } from '../../../core/api.service';
 import { CostCenter, Direction } from '../../../core/models';
 import { injectPageWorkspace } from '../../../plan/page-workspace';
 import { PageResult } from '../../../shared/page-toolbar.component';
-import { BpmApi, bpmLoader, BpmDrafts } from '../../bpm/contrat-interface/connexion';
+import { BpmApi, creerLectureTampon, BpmDrafts } from '../../bpm/contrat-interface/connexion';
 import { BpmPageFocus } from '../../bpm/contrat-interface/vivre';
 import { inputValue } from '../../../shared/dom-events';
 
@@ -20,7 +20,7 @@ export abstract class MpvPostesController implements OnInit {
   protected readonly workspace = injectPageWorkspace();
   private readonly bpmApi = inject(BpmApi);
   /** Contexte du bandeau commun (utilisateur, périmètre, période, date de calcul), en lecture seule. */
-  protected readonly summary = bpmLoader(() => 0, () => this.bpmApi.summary());
+  protected readonly summary = creerLectureTampon(() => 0, () => this.bpmApi.summary());
 
   protected readonly centers = signal<CostCenter[]>([]);
   protected readonly loaded = signal(false);

@@ -112,7 +112,7 @@ Toute communication entre le navigateur et le serveur traverse l'un des **3 tran
 ## 5. Développer un écran Angular (`S5`–`S6`)
 
 ### 5.1 Frontière #1 : Présentation pure vs Zone Tampon
-- **Zone Tampon (`S5` · `*.relais.ts` / `*.controller.ts`)** : appelle `BpmApi` / `ChubClient`, conserve les identités internes et révisions, gère les erreurs (`traduireErreurTampon` / `toApiError`) et projette uniquement les champs visibles (`champsVisibles(...)`) vers le composant.
+- **Zone Tampon (`S5` · `*.relais.ts` / `*.controller.ts`)** : appelle `BpmApi` / `ChubClient`, passe toutes les lectures réactives par `creerRelaisEcran` ou `creerLectureTampon` (`platform/tampon/relais-ecran.ts` — `0` appel `bpmLoader` brut autorisé dans les interfaces actives, verrouillé par `api/test/application-isolation.test.mjs`), conserve les identités internes et révisions, traduit les erreurs (`traduireErreurTampon`) et projette uniquement les champs visibles (`champsVisibles(...)`) vers le composant.
 - **Présentation pure (`S6` · `*.page.ts`, `*.html`, sous-composants)** : `ChangeDetectionStrategy.OnPush`, **n'importe jamais `BpmApi` ni `HttpClient`**, reçoit des `input()` / signaux projetés et émet des `output()` métier.
 
 ### 5.2 Garde-fous front obligatoires (plafond `0`)

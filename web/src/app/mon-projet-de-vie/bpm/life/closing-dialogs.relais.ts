@@ -1,7 +1,7 @@
 import { Injectable, Injector, inject, runInInjectionContext } from '@angular/core';
-import { BpmApi, bpmLoader } from '../../../platform/connexion';
+import { BpmApi } from '../../../platform/connexion';
 import type { ProjectOverrun, TaskBudgetRequest } from '../../../platform/connexion';
-import { creerEcriture } from '../../../platform/tampon';
+import { creerEcriture, creerLectureTampon } from '../../../platform/tampon';
 import { ProjectFunding } from '../ui/project-funding';
 
 /** Relais Zone Tampon de la fenêtre de décision de financement en clôture (`bpm-closing-decision`). */
@@ -17,7 +17,7 @@ export class BpmClosingDecisionRelais {
 
   creerLecture(projectId: () => string | null) {
     return runInInjectionContext(this.injector, () =>
-      bpmLoader(projectId, (id) => (id ? this.bpm.projectDetail(id) : Promise.resolve(null))),
+      creerLectureTampon(projectId, (id) => (id ? this.bpm.projectDetail(id) : Promise.resolve(null))),
     );
   }
 
@@ -46,6 +46,6 @@ export class BpmClosingCapRelais {
   private readonly injector = inject(Injector);
 
   creerLecture(periodKey: () => string) {
-    return runInInjectionContext(this.injector, () => bpmLoader(periodKey, (period) => this.bpm.spendingCaps(period)));
+    return runInInjectionContext(this.injector, () => creerLectureTampon(periodKey, (period) => this.bpm.spendingCaps(period)));
   }
 }

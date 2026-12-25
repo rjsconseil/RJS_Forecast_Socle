@@ -3,7 +3,7 @@ import { ActivatedRoute } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { DataChanges } from '../../core/data-changes';
 import { texteDuSite } from '../../core/textes';
-import { BpmApi, BpmPageContext, BpmRefresh, bpmLoader } from '../bpm/contrat-interface/connexion';
+import { BpmApi, BpmPageContext, BpmRefresh, creerLectureTampon } from '../bpm/contrat-interface/connexion';
 import { shiftPeriod, type GoalTypeOption, projectLink } from '../bpm/contrat-interface/cadre';
 import type { Direction } from '../bpm/contrat-interface/connexion';
 import { PAGE_GUIDANCE } from '../../shared/page-guidance';
@@ -98,7 +98,7 @@ export abstract class MpvCadreController {
   private claimedActions: HTMLElement | null = null;
   private readonly marks = new MutationObserver(() => this.markTabLinks());
 
-  private readonly life = bpmLoader(this.ctx.period, period => this.api.lifeManagement(period));
+  private readonly life = creerLectureTampon(this.ctx.period, period => this.api.lifeManagement(period));
   /**
    * Ouverture du cycle courant : un cycle que le temps a ouvert reçoit son ID_CYCLE (CL_cycles) dès qu'une page le lit
    * sans qu'il soit encore enregistré. Une seule demande par cycle et par user ; un refus ne gêne pas la page.
@@ -132,7 +132,7 @@ export abstract class MpvCadreController {
    * que le cycle terminé attend sa clôture, un bandeau l'annonce.
    */
   private readonly changes = inject(DataChanges);
-  private readonly brief = bpmLoader(() => this.changes.localVersion(), () => Promise.resolve().then(() => this.api.closingBrief()).catch(() => null));
+  private readonly brief = creerLectureTampon(() => this.changes.localVersion(), () => Promise.resolve().then(() => this.api.closingBrief()).catch(() => null));
   protected readonly closingBanner = computed(() => {
     const b = this.brief.data();
     if (!b?.closingMode.active || !b.period || this.menuSlug() === 'cloture') return null;

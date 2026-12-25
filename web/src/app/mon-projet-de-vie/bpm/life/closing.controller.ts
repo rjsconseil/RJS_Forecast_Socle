@@ -6,7 +6,8 @@ import { cents, signedCents, percentText, dateEnClair, heure } from '../../../co
 import { localToday } from '../../../calendar/calendar-dates';
 import { BpmApi } from '../../../platform/connexion';
 import type { ClosingGroup, ClosingJourney, ClosingPoint, Bilan, EntryInput, RegisterLine } from '../../../platform/connexion';
-import { bpmLoader, bpmQueryState, BpmPageContext, BpmRefresh, newRequestKey } from '../../../platform/connexion';
+import { bpmQueryState, BpmPageContext, BpmRefresh, newRequestKey } from '../../../platform/connexion';
+import { creerLectureTampon } from '../../../platform/tampon';
 import type { BpmPageFocus, BpmPageResult } from '../ui/page-focus';
 import { type AlertTone } from './closing-kit';
 import { whenOf } from './closing-journal';
@@ -40,10 +41,10 @@ export class BpmClosingController {
   private readonly changes = inject(DataChanges);
 
   /** Relue à chaque écriture locale (immédiatement) et à chaque annonce SSE distante via BpmRefresh (débouncé + document.hidden). */
-  readonly read = bpmLoader(() => this.changes.localVersion(), () => this.bpm.closingJourney());
+  readonly read = creerLectureTampon(() => this.changes.localVersion(), () => this.bpm.closingJourney());
   readonly j = computed<ClosingJourney | null>(() => this.read.data());
   /** Bilan du cycle concerné : provisoire tant qu'il n'est pas clos. */
-  readonly bilanRead = bpmLoader(() => this.j()?.period?.key ?? null, (key) => (key ? this.bpm.bilan(key) : Promise.resolve(null)));
+  readonly bilanRead = creerLectureTampon(() => this.j()?.period?.key ?? null, (key) => (key ? this.bpm.bilan(key) : Promise.resolve(null)));
   readonly bilan = computed(() => this.bilanRead.data()?.bilan ?? null);
 
   /** Date du jour du serveur (celle qui fixe la phase), celle du navigateur en attendant la lecture. */

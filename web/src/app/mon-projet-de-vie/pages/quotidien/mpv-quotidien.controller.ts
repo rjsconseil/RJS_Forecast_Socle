@@ -1,6 +1,6 @@
 import { computed, inject, linkedSignal, signal, Directive } from '@angular/core';
 import { Router } from '@angular/router';
-import { BpmApi, BpmPageContext, bpmLoader } from '../../bpm/contrat-interface/connexion';
+import { BpmApi, BpmPageContext, creerLectureTampon } from '../../bpm/contrat-interface/connexion';
 import type { EtatDEtape, LifeEtape } from '../../bpm/contrat-interface/connexion';
 import { mpvEtape, mpvNomDEtape, mpvUrl } from '../../mpv-parcours';
 import { type PageFocus } from '../../../shared/page-toolbar.component';
@@ -33,10 +33,10 @@ export abstract class MpvQuotidienController {
   protected readonly ctx = inject(BpmPageContext);
   private readonly api = inject(BpmApi);
   private readonly router = inject(Router);
-  protected readonly life = bpmLoader(this.ctx.period, period => this.api.lifeManagement(period));
+  protected readonly life = creerLectureTampon(this.ctx.period, period => this.api.lifeManagement(period));
 
   /** La météo s'affiche dès qu'elle est lue ; son absence ne retient pas la page. */
-  protected readonly meteo = bpmLoader(() => 0, () => this.api.meteo());
+  protected readonly meteo = creerLectureTampon(() => 0, () => this.api.meteo());
 
   /** Les cinq étapes, dans l'ordre du parcours, avec ce que le serveur en dit. */
   protected readonly etapes = computed((): EtapeAffichee[] => {

@@ -33,6 +33,53 @@ export interface OptionsRelaisEcran<TCle, TBrut, TVue> {
   readonly projeter: (brut: TBrut, contexte: { readonly navigation: RelaisNavigation }) => ProjectionEcran<TVue>;
 }
 
+export interface ErreurLectureTampon {
+  readonly message: string;
+  readonly cycleAConfigurer: boolean;
+  readonly champ?: string | null;
+}
+
+export interface LectureTampon<T> {
+  readonly data: Signal<T | null>;
+  readonly loading: Signal<boolean>;
+  readonly error: Signal<ErreurLectureTampon | null>;
+  readonly erreurTraduite: Signal<ErreurTraduite | null>;
+  reload(): void;
+}
+
+function projeterErreurLecture(erreur: ErreurTraduite | null): ErreurLectureTampon | null {
+  if (!erreur) return null;
+  const { code, champ } = erreur.diagnostic;
+  return {
+    message: erreur.messageUtilisateur,
+    champ,
+    cycleAConfigurer: code === 'FORBIDDEN_BY_RULE' && champ === 'period',
+  };
+}
+
+/**
+ * Lecture réactive standardisée de la Zone Tampon (`S5`) : encapsule `bpmLoader` (anti-péremption,
+ * changement de compte, rafraîchissement SSE via `BpmRefresh`) et traduit systématiquement toute erreur HTTP
+ * via `traduireErreurTampon` sans exposer d'objet réseau brut aux composants de Présentation pure.
+ */
+export function creerLectureTampon<TCle, T>(
+  cle: () => TCle,
+  charger: (cle: TCle) => Promise<T>,
+): LectureTampon<T> {
+  const loader = bpmLoader(cle, charger);
+  const erreurTraduite = computed<ErreurTraduite | null>(() => {
+    const err = loader.error();
+    return err ? traduireErreurTampon(err) : null;
+  });
+  return {
+    data: computed(() => loader.data()),
+    loading: computed(() => loader.loading()),
+    error: computed(() => projeterErreurLecture(erreurTraduite())),
+    erreurTraduite,
+    reload: () => loader.reload(),
+  };
+}
+
 export interface RelaisEcran<TBrut, TVue> {
   /** Seul signal exposé à la Présentation pure (Classe 1 + directives neutres). */
   readonly vue: Signal<VueUtilisateur<TVue>>;
@@ -40,7 +87,7 @@ export interface RelaisEcran<TBrut, TVue> {
   readonly lecture: {
     readonly data: Signal<Readonly<TVue> | null>;
     readonly loading: Signal<boolean>;
-    readonly error: Signal<{ message: string; cycleAConfigurer: boolean; champ?: string | null } | null>;
+    readonly error: Signal<ErreurLectureTampon | null>;
     reload(): void;
   };
   /** Pilotage interne conservé dans la Zone Tampon (Classe 4a–4f) pour alimenter les actions et la concurrence. */
@@ -59,32 +106,27 @@ export function creerRelaisEcran<TCle, TBrut, TVue>(
 ): RelaisEcran<TBrut, TVue> {
   const refresh = inject(BpmRefresh);
   const navigation = creerRelaisNavigation();
-  const loader = bpmLoader(options.cle, options.charger);
-
-  const erreurTraduite = computed<ErreurTraduite | null>(() => {
-    const err = loader.error();
-    return err ? traduireErreurTampon(err) : null;
-  });
+  const lectureTampon = creerLectureTampon(options.cle, options.charger);
 
   const projete = computed<ProjectionEcran<TVue> | null>(() => {
-    const raw = loader.data();
+    const raw = lectureTampon.data();
     return raw === null ? null : options.projeter(raw, { navigation });
   });
 
   const vue = computed<VueUtilisateur<TVue>>(() => {
     const p = projete();
-    const err = erreurTraduite();
+    const err = lectureTampon.erreurTraduite();
     return {
       donnees: p ? p.donnees : null,
       directives: p?.directives ?? DIRECTIVES_VIDES,
-      chargement: loader.loading(),
+      chargement: lectureTampon.loading(),
       messageErreur: err ? err.messageUtilisateur : null,
     };
   });
 
   const pilotage = computed<PilotageInterface>(() => {
     const p = projete();
-    const err = erreurTraduite();
+    const err = lectureTampon.erreurTraduite();
     return {
       ...(p?.pilotage ?? {}),
       tempsReel: { versionLocale: refresh.version() },
@@ -92,23 +134,18 @@ export function creerRelaisEcran<TCle, TBrut, TVue>(
     };
   });
 
-  const rafraichir = () => loader.reload();
+  const rafraichir = () => lectureTampon.reload();
   return {
     vue,
     lecture: {
       data: computed(() => vue().donnees),
       loading: computed(() => vue().chargement),
-      error: computed(() => {
-        const erreur = erreurTraduite();
-        if (!erreur) return null;
-        const { code, champ } = erreur.diagnostic;
-        return { message: erreur.messageUtilisateur, champ, cycleAConfigurer: code === 'FORBIDDEN_BY_RULE' && champ === 'period' };
-      }),
+      error: lectureTampon.error,
       reload: rafraichir,
     },
     pilotage,
-    brut: computed(() => loader.data()),
-    erreurTraduite,
+    brut: lectureTampon.data,
+    erreurTraduite: lectureTampon.erreurTraduite,
     rafraichir,
   };
 }

@@ -44,7 +44,7 @@ Les 48 autres fichiers ne sont pas des écrans de la copie MPV. Ils restent inch
 - **admin** — `admin/admin.ts`, `admin/metric-editor.ts`, `admin/metrics.ts`
 - `app.ts` (racine Angular)
 - **astra** — `astra/astra-part.ts`, `astra/astra-profile.ts`, `astra/astra-reglements.page.ts`
-- **bpm** — `bpm/life/life-gauge.ts`, `bpm/meteo/meteo.page.ts`, `bpm/onboarding.ts`, `bpm/pages/dashboard-parts.ts`, `bpm/pages/start.ts`, `bpm/projects/reglements.page.ts`, `bpm/ui/metric.ts`, `bpm/ui/profile-picker.ts`
+- **bpm** — `bpm/life/life-gauge.ts`, `bpm/meteo/meteo.page.ts`, `bpm/onboarding.ts`, `bpm/pages/start.ts`, `bpm/projects/reglements.page.ts`, `bpm/ui/metric.ts`, `bpm/ui/profile-picker.ts` (`bpm/pages/dashboard-parts.ts` et sa feuille dédiée `bpm/ref-styles/bpm-dashboard-wealth.component.scss`, sans aucun consommateur dans l'application, ont été retirés)
 - **calendar** — `calendar/calendar-settings-editor.component.ts`, `calendar/mini-calendar.ts`
 - **core** — `core/account.page.ts`, `core/login.page.ts`, `core/preferences-du-profil.ts`, `core/reperes-des-textes.ts`
 - **home** — `home/home.ts`, `home/plan-cards.ts`, `home/section-landing.ts`, `home/zone-home.ts`

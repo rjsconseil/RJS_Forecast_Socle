@@ -4,7 +4,7 @@ import { BpmDashboard, Closure, type CycleFrequency } from '../../../core/models
 import { euros } from '../../../core/format';
 import { texteDuSite } from '../../../core/textes';
 import { PageResult } from '../../../shared/page-toolbar.component';
-import { BpmApi, bpmLoader, BpmDrafts } from '../../bpm/contrat-interface/connexion';
+import { BpmApi, creerLectureTampon, BpmDrafts } from '../../bpm/contrat-interface/connexion';
 import { BpmPageFocus, BPM_CORE_LINKS } from '../../bpm/contrat-interface/cycle-reglages';
 import { inputValue } from '../../../shared/dom-events';
 
@@ -21,7 +21,7 @@ export abstract class MpvCycleReglagesController implements OnInit {
   protected readonly coreLinks = inject(BPM_CORE_LINKS);
   private readonly bpmApi = inject(BpmApi);
   /** Contexte du bandeau commun (user, périmètre, période, date de calcul), en lecture seule. */
-  protected readonly summary = bpmLoader(() => 0, () => this.bpmApi.summary());
+  protected readonly summary = creerLectureTampon(() => 0, () => this.bpmApi.summary());
 
   protected readonly dash = signal<BpmDashboard | null>(null);
   protected readonly closures = signal<Closure[]>([]);

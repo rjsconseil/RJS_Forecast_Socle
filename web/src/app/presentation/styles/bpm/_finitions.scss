@@ -98,7 +98,7 @@
 
   /* Surfaces : cadres de page, cartes, panneaux et lignes de relevé. `[class][class]` donne à cette*/
   /* dernière couche le dernier mot sur les règles plus anciennes, sans `!important`.*/
-  :is(.rjs-page-banner, .bpm-section, .bpm-panel, .bpm-disclosure, .bm-statement, .expense-row, .expense-group, .expense-charge-summary, .life-summary, .life-financial-stat, .life-limit-strip, .dashboard-wealth, .objectives-panel, .objective-card, .objectives-summary-band, .summary-band, .metric-tile, .pm-budget, .section-page-group, .section-band, .zone-identity-head, .period-navigation, .calendar-agenda, .calendar-month-wrap, .calendar-grid-head, .calendar-360-project, .calendar-360-timeline, .calendar-360-heading, .calendar-control-row, .cal-personalization)[class][class][class] {
+  :is(.rjs-page-banner, .bpm-section, .bpm-panel, .bpm-disclosure, .bm-statement, .expense-row, .expense-group, .expense-charge-summary, .life-summary, .life-financial-stat, .life-limit-strip, .objectives-panel, .objective-card, .objectives-summary-band, .summary-band, .metric-tile, .pm-budget, .section-page-group, .section-band, .zone-identity-head, .period-navigation, .calendar-agenda, .calendar-month-wrap, .calendar-grid-head, .calendar-360-project, .calendar-360-timeline, .calendar-360-heading, .calendar-control-row, .cal-personalization)[class][class][class] {
     border-radius: var(--sober-radius);
   }
 

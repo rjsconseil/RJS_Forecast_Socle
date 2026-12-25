@@ -1,3 +1,4 @@
 /** Contrat de connexion, sans import de composant ni de catalogue d’écrans. */
-export { BpmApi, CHARGE_NATURE_LABEL, FUNDING_SOURCE_LABEL, BpmPageContext, BpmRefresh, bpmLoader, newRequestKey, bpmQueryState, BpmDrafts } from '../../../platform/connexion';
+export { BpmApi, CHARGE_NATURE_LABEL, FUNDING_SOURCE_LABEL, BpmPageContext, BpmRefresh, newRequestKey, bpmQueryState, BpmDrafts } from '../../../platform/connexion';
+export { creerLectureTampon } from '../../../platform/tampon';
 export type { MeteoSignal, SignalHealth, Bilan, BilanSource, BilanStatus, CenterCapRow, ClosingAction, ClosingActions, ClosingGroup, ClosingJourney, ClosingPoint, ReglementsCycle, BpmLifeManagement, EtatDEtape, LifeEtape, BpmBudgetRef, BpmRegister, ChargeNature, Direction, EntryInput, LifeGoal, LineStatus, RegisterLine, RegisterQuery, RegisterScope, SetupProfile, BpmProjectCard, BpmProjectDetail, BpmProjectsOverview, BpmTaskCard, BpmTasksOverview, FundingSource, ProjectBudget, ProjectChargeLine, ProjectOverrun, ReturnCadence, TaskBudgetRequest } from '../../../platform/connexion';

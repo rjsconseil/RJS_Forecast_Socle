@@ -1,5 +1,5 @@
 import { computed, Directive, inject, signal } from '@angular/core';
-import { BpmApi, BpmPageContext, bpmLoader } from '../../bpm/contrat-interface/connexion';
+import { BpmApi, BpmPageContext, creerLectureTampon } from '../../bpm/contrat-interface/connexion';
 import type { MeteoSignal, SignalHealth } from '../../bpm/contrat-interface/connexion';
 import { mpvUrl } from '../../mpv-parcours';
 import { TargetNavigation, type ResolvedTarget } from '../../../platform/target';
@@ -19,9 +19,9 @@ export abstract class MpvPrevisionsController {
   private readonly cibles = inject(TargetNavigation);
 
   protected readonly horizon = signal(3);
-  protected readonly meteo = bpmLoader(() => 0, () => this.api.meteo());
-  protected readonly tresorerie = bpmLoader(this.horizon, cycles => this.api.financialOutlook(cycles));
-  protected readonly directives = bpmLoader(() => 0, () => this.api.directives());
+  protected readonly meteo = creerLectureTampon(() => 0, () => this.api.meteo());
+  protected readonly tresorerie = creerLectureTampon(this.horizon, cycles => this.api.financialOutlook(cycles));
+  protected readonly directives = creerLectureTampon(() => 0, () => this.api.directives());
 
   private readonly signaux = computed(() => (this.meteo.data()?.sections ?? []).flatMap(section => section.signals));
   protected readonly aTraiter = computed(() => this.signaux().filter(s => s.health !== 'ok').sort((a, b) => RANG[a.health] - RANG[b.health]));

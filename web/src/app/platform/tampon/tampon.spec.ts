@@ -11,6 +11,7 @@ import {
   champsVisibles,
   classerChampReponse,
   creerCollecte,
+  creerLectureTampon,
   creerRelaisAction,
   creerRelaisEcran,
   projeterDirectivesNeutres,
@@ -308,5 +309,37 @@ describe('Zone Tampon · platform/tampon/ (contrats 4 flux et cadre relais uniqu
       const t = traduireErreurTampon(new ApiError(status, { code, action: null, message: `Err ${code}` }));
       expect(t.famille).toBe(famille);
     }
+  });
+
+  it('creerLectureTampon traduit les erreurs (dont cycleAConfigurer) et recharge sans fuite de type réseau', async () => {
+    const { injector } = setupEnv();
+    const cle = signal('2026-12');
+    let tentative = 0;
+    const lecture = runInInjectionContext(injector, () =>
+      creerLectureTampon(cle, async (p) => {
+        tentative += 1;
+        if (tentative === 1) {
+          throw new ApiError(409, { code: 'FORBIDDEN_BY_RULE', action: null, message: 'Cycle à configurer', details: { field: 'period' } });
+        }
+        return { periode: p, montant: 4200 };
+      }),
+    );
+
+    TestBed.tick();
+    await Promise.resolve();
+    await Promise.resolve();
+    TestBed.tick();
+    expect(lecture.loading()).toBe(false);
+    expect(lecture.data()).toBeNull();
+    expect(lecture.error()).toEqual({ message: 'Cycle à configurer', champ: 'period', cycleAConfigurer: true });
+    expect(lecture.erreurTraduite()?.famille).toBe('autorisation_metier');
+
+    lecture.reload();
+    TestBed.tick();
+    await Promise.resolve();
+    await Promise.resolve();
+    TestBed.tick();
+    expect(lecture.error()).toBeNull();
+    expect(lecture.data()).toEqual({ periode: '2026-12', montant: 4200 });
   });
 });

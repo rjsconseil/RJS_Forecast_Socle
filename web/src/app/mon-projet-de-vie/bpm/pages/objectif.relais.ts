@@ -1,9 +1,9 @@
 import { Injectable, computed, effect, inject, linkedSignal, signal, untracked } from '@angular/core';
 import { cents, eurosAbreges, parseAmount } from '../../../core/format';
-import { BpmApi, BpmRefresh, bpmLoader } from '../../../platform/connexion';
+import { BpmApi, BpmRefresh } from '../../../platform/connexion';
 import type { SetupProfile } from '../../../platform/connexion';
 import { BpmPageContext } from '../../../platform/page-context';
-import { creerEcriture } from '../../../platform/tampon';
+import { creerEcriture, creerLectureTampon } from '../../../platform/tampon';
 import { BPM_GOAL_CREATOR } from '../ui/bpm-page-path';
 import type { PageFocus } from '../../../shared/page-toolbar.component';
 import { seuils } from '../../../core/seuils';
@@ -34,8 +34,8 @@ export class BpmObjectifRelais {
   private readonly refresh = inject(BpmRefresh);
   private readonly openGoalCreator = inject(BPM_GOAL_CREATOR, { optional: true });
 
-  readonly profile = bpmLoader(() => 0, () => this.api.setupProfile());
-  readonly life = bpmLoader(this.ctx.period, period => this.api.lifeManagement(period));
+  readonly profile = creerLectureTampon(() => 0, () => this.api.setupProfile());
+  readonly life = creerLectureTampon(this.ctx.period, period => this.api.lifeManagement(period));
   private readonly saved = computed(() => draftOf(this.profile.data()));
   readonly draft = linkedSignal(() => this.saved());
   readonly dirty = computed(() => JSON.stringify(this.draft()) !== JSON.stringify(this.saved()));
@@ -83,7 +83,7 @@ export class BpmObjectifRelais {
     const extra = p.savings.value === null ? 0 : p.savings.value - base;
     return { basis: 'savings-goal' as const, horizon: p.horizon, rate: p.rate ?? undefined, inflation: p.inflation, extra: extra ? Math.round(extra * 100) / 100 : undefined };
   });
-  readonly projection = bpmLoader(this.query, q => this.api.projection(q));
+  readonly projection = creerLectureTampon(this.query, q => this.api.projection(q));
 
   readonly wealthTargetCents = computed(() => {
     const v = this.parsed().wealth.value;

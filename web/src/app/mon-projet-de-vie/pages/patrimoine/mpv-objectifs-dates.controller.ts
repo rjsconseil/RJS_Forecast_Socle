@@ -5,7 +5,7 @@ import { texteDuSite } from '../../../core/rjsf-texte/textes';
 import { Router } from '@angular/router';
 import { RecetteContext, toApiError } from '../../../core/api.service';
 import { shortDate } from '../../../core/format';
-import { BpmApi, BpmPageContext, BpmRefresh, bpmLoader, bpmQueryState } from '../../bpm/contrat-interface/connexion';
+import { BpmApi, BpmPageContext, BpmRefresh, creerLectureTampon, bpmQueryState } from '../../bpm/contrat-interface/connexion';
 import type { LifeGoal } from '../../bpm/contrat-interface/connexion';
 import { BpmPageFocus, BpmPageResult, normalizedSearch, objectiveRows } from '../../bpm/contrat-interface/objectifs-dates';
 
@@ -28,10 +28,10 @@ export abstract class MpvObjectifsDatesController {
   protected typeFilter = bpmQueryState('type', 'all', { replace: false });
   protected statusFilter = bpmQueryState('status', 'all', { replace: false });
   protected sort = bpmQueryState('sort', 'date', { replace: false });
-  protected profile = bpmLoader(() => 0, () => this.bpm.setupProfile());
-  protected summary = bpmLoader(() => 0, () => this.bpm.summary());
-  protected goals = bpmLoader(() => 0, () => this.bpm.goals());
-  protected projection = bpmLoader(() => 0, () => this.bpm.projection({ basis: 'savings-goal' }));
+  protected profile = creerLectureTampon(() => 0, () => this.bpm.setupProfile());
+  protected summary = creerLectureTampon(() => 0, () => this.bpm.summary());
+  protected goals = creerLectureTampon(() => 0, () => this.bpm.goals());
+  protected projection = creerLectureTampon(() => 0, () => this.bpm.projection({ basis: 'savings-goal' }));
   protected message = signal('');
 
   protected editing = computed(() => {
