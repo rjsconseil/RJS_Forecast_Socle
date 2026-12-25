@@ -2,10 +2,46 @@
 
 Ce document est la référence permanente des règles de nommage, d'isolation, de transmission et de compression du moteur
 technique de RJS Forecast (organes **`M1` à `M10`**, V2/V3). Pour la stratification officielle complète
-(**Cœur SQL**, **Enveloppe JS Moteur `N-1`**, **Modules `N0`–`N3` dont BPM**, **`CHUB`** et **Interfaces actives**),
+(**Cœur SQL**, **JavaScript du moteur `N-1`**, **Modules `N0`–`N3` dont BPM**, **`CHUB`** et **Interfaces actives**),
 voir **[Tome0-DOCUMENTATION-CHUB.md](./Tome0-DOCUMENTATION-CHUB.md)** (Chapitres 1 et 2). Pour le fonctionnement interne détaillé (cache de plans
 `plancache.c`, protocole 2-RTT `M_PROC_ouvrir_lots`, file coalescente, profilage `EXPLAIN ANALYZE` et runbook
 d'exploitation), voir le **[Manuel Technique du Moteur](./MANUEL-TECHNIQUE-MOTEUR.md)**.
+
+---
+
+## Vocabulaire : le Moteur, ses deux parties et le m_shell
+
+Ces mots ont le même sens dans toute la documentation (Roosevelt, 25 décembre 2026).
+
+| Mot | Ce qu'il désigne |
+| --- | --- |
+| **Le Moteur** | La partie de la base de données de Forecast préfixée `M_`, tous niveaux compris (tables, fonctions, procédures, vues, déclencheurs, étages `M_EXT_0_*` à `M_EXT_2_*`), et sa couche JavaScript, le m_shell |
+| **Le m_shell** | La couche JavaScript du Moteur : le code qui ne touche que lui, sans contact direct avec les modules. Ce sont les câbles qui permettent de l'actionner |
+| **Le Moteur Général** | La base du Moteur, adaptable à toute application : elle prépare, exécute et garde les calculs. C'est le vrai moteur |
+| **Le Moteur Forecast** | L'autre partie du Moteur, faite pour la prévision : temps, cycles et clôtures, enveloppes, plafonds |
+
+**Ce qui sépare le Moteur Général du Moteur Forecast** est la portée, pas le fait de calculer. Le Moteur Forecast calcule
+aussi : les dates d'une dépense répétée, le solde d'une enveloppe, l'état d'un plafond. Il le fait avec des règles de
+prévision, sur la base du Moteur Général. Le Moteur Général, lui, porte aussi ce dont tout calcul a besoin : réglages,
+formules, états permis, versions des données, journal.
+
+| Partie | Dans la base |
+| --- | --- |
+| **Moteur Général** (M1 à M5) | `m_noyau.sql` et les tables techniques de `m_tables.mjs`, sauf les instantanés |
+| **Moteur Forecast** (M6 à M9) | `m_temps.sql`, `m_cycles.sql`, `m_cycles_clotures.sql`, `m_enveloppes.sql`, `m_plafonds.sql`, `m_primitives.sql`, leurs tables et les instantanés |
+
+**Le JavaScript préfixé `m_`** se partage en deux :
+
+- **Le m_shell** : installation et mise à jour de la base, accès à PostgreSQL et partitions en mémoire, assemblage et
+  isolation des modules, serveur HTTP, bus CHUB.
+- **Le code en contact direct avec les modules** : les leviers et traducteurs `M_EXT_` écrits en JavaScript, les outils que
+  les modules importent (erreurs, validation, horloge, seuils, listes, textes, droits, calendrier, organe M10) et les
+  services que le socle leur remet (écriture des objets, lecture de l'état, réglages). Il vit dans les mêmes dossiers, mais
+  **il n'a pas encore de nom, et sa place, dans le Moteur ou à côté, reste à décider.**
+
+« Organe M1 à M10 » reste le classement par fonction : un organe peut réunir de la base, du m_shell et du code en contact
+avec les modules. M10 (hiérarchie, simulateur, signaux) n'a rien en base. Le
+[§ 4](#4-cartographie-des-10-organes-du-moteur-m1--m10) sépare la base et le JavaScript par colonne.
 
 ---
 

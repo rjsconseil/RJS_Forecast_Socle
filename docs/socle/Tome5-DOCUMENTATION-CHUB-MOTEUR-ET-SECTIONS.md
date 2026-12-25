@@ -1,11 +1,13 @@
 # Bible `CHUB` — Tome 5 : Les Deux Moteurs (`M_`), la Transmission Générale (`M_EXT_`) & l'Intégration des Sections
 
 > **Statut** : Pivot central de la Bible Forecast (Série B · Tome 5/9) — Complément du socle [Tome0-DOCUMENTATION-CHUB.md](./Tome0-DOCUMENTATION-CHUB.md) et de la spécification technique [MOTEUR-M-EXT.md](./MOTEUR-M-EXT.md).
-> **Strates couvertes** : **`S1` Cœur SQL `M_` · `S2` Enveloppe JS `N-1` · Transmission Générale `M_EXT_` · `S3` Modules `N0`–`N3` · Zones techniques & Sections métier**.
+> **Strates couvertes** : **`S1` Cœur SQL `M_` · `S2` JavaScript du moteur `N-1` · Transmission Générale `M_EXT_` · `S3` Modules `N0`–`N3` · Zones techniques & Sections métier**.
 > **Convention de vocabulaire officielle de ce tome** :
-> - **« Moteur Général »** désigne exclusivement les **5 premiers organes (`M1` à `M5`)**, 100 % génériques et réutilisables dans n'importe quel projet sans lien avec Forecast.
-> - **« Moteur Orienté Forecast »** désigne exclusivement les **5 derniers organes (`M6` à `M10`)**, spécialisés dans la prévision financière et temporelle, capables de porter toute une gamme de produits Forecast.
-> - **« Le Moteur »** (sans autre précision) désigne la **réunion des deux moteurs (`M1` à `M10`)**.
+> - **« Le Moteur »** désigne la partie de la base de données préfixée `M_`, tous niveaux compris, et sa couche JavaScript, le m_shell.
+> - **« Moteur Général »** désigne la base du Moteur, adaptable à toute application : la partie en base des organes `M1` à `M5`.
+> - **« Moteur Forecast »** désigne la partie du Moteur faite pour la prévision : la partie en base des organes `M6` à `M9`. `M10` n'a rien en base.
+> - **« m_shell »** désigne la couche JavaScript du Moteur : le code qui ne touche que lui, sans contact direct avec les modules. Ce sont les câbles qui permettent de l'actionner.
+> - **« Organe » (`M1` à `M10`)** est un classement par fonction, qui couvre la base et le code. Définitions complètes : [vocabulaire du moteur](./MOTEUR-M-EXT.md#vocabulaire--le-moteur-ses-deux-parties-et-le-m_shell).
 > - **« Transmission Générale (`M_EXT_`) »** désigne la technologie transverse et neutre qui relie le Moteur aux étages supérieurs et aux sections métier.
 
 ## Suivi des versions du Tome 5
@@ -17,6 +19,7 @@
 | **2.0** | 2026-12-22 | **Refonte conceptuelle et didactique majeure** : séparation explicite en **Deux Moteurs** (*Moteur Général* `M1`–`M5` + *Moteur Orienté Forecast* `M6`–`M10`), définition de la **Transmission Générale (`M_EXT_`)** comme technologie autonome à frontière hermétique, distinction entre principes génériques et implémentation Forecast, standardisation des principes d'intégration des sections (nombre accessoire), éclairage stratégique sur les **4 zones techniques** et la trajectoire d'extraction de **`FN_`** (financement → futur moteur de facturation), ajout de **7 schémas didactiques**. |
 | **2.1** | 2026-12-22 | **Ajout de 3 nouveaux chapitres autonomes et approfondis (sans modification des chapitres 1 à 4)** : **Chapitre 5** (*Les Sections métier* — origine historique `BPM-Astra`, symétrie de nommage `MQ_`/`MP_`/`MB_`/`PT_`/`CL_` de l'écran aux tables et aux procédures SQL, anatomie complète de chaque section), **Chapitre 6** (*Les 4 Zones techniques* — typologie radicalement différenciée de `M_`, `SY_`, `REG_`, `FN_`, 6 critères communs d'éligibilité, arbre de décision et processus d'homologation en 7 étapes pour créer une nouvelle zone technique), **Chapitre 7** (*Le Module Moteur de Financement `FN_`* — anatomie complète de bout en bout : modèle relationnel `M8` + `FN_`, naissance et régime des enveloppes, parts & modes de coût, workflow croisé demandes ↔ `awaiting-life` ↔ dépassements ↔ facturation, retours automatiques `M_EXT_H_RetourTacheTerminee`, protocole d'abandon `FUNC_FN_abandon`, 4 procédures `PROC_FN_*` et trajectoire vers un moteur autonome de facturation) + **14 nouveaux schémas Mermaid** (21 au total) et **Annexes F & G**. |
 | **2.2** | 2026-12-22 | **Alignement complet Tome 10 (Lots 1–5)** : numérotation `m_manifeste_moteur.mjs` alignée sur `M1`–`M5` du Moteur Général ; zone technique `SY_` marquée explicitement `technique: true` dans `shared/sections.json` ; unification `PT_life_goals` (`M_EXT_0_evenements` + `FUNC_PT_objectifs`) ; bus CHUB moteur (`m_chub_bus.mjs` + `m_http.mjs` à 3 transports et fermeture des routes HTTP directes lorsque `chubCatalogue` est monté, en préservant l'autonomie du moteur générique `M1`–`M5` seul) ; suite automatisée d'équivalence bit-à-bit de `planRelecture` (`api/test/plan-relecture-equivalence.test.mjs`) sur les 5 scénarios (§19.4). |
+| **2.3** | 2026-12-25 | **Vocabulaire fixé par Roosevelt** : « le Moteur » désigne la partie de la base préfixée `M_` et sa couche JavaScript, le « m_shell », qui ne touche que lui ; « Moteur Orienté Forecast » devient « Moteur Forecast » ; le code en contact direct avec les modules reste à nommer. Aucun code ne change. |
 
 ---
 
@@ -41,16 +44,16 @@ RJS Forecast n'a pas été bâti en partant d'un moteur abstrait conçu sur papi
 
 Pour éviter que ce Moteur ne redevienne un fourre-tout au fil des évolutions, une pièce (table SQL, fonction, procédure, fichier ou service) n'est qualifiée pour appartenir au Moteur que si elle obéit simultanément à **trois règles de qualification** :
 
-1. **Règle de marquage absolu (`M_` / `m_`)** : tout ce qui appartient au Moteur porte le préfixe `M_` en SQL (qui surpasse même les préfixes de sorte `FUNC_`, `PROC_`, `VIEW_`, `TRIG_`) et `m_` en JavaScript. Dans PostgreSQL, tous les objets cohabitent dans le schéma courant unique (`current_schema()`) : un simple tri alphabétique regroupe immédiatement 100 % du Moteur en un seul bloc visuel. Réciproquement, il est formellement interdit à tout objet produit ou métier de commencer par `M_` ou `m_`.
+1. **Règle de marquage absolu (`M_` / `m_`)** : tout ce qui appartient au Moteur porte le préfixe `M_` dans la base (qui surpasse même les préfixes de sorte `FUNC_`, `PROC_`, `VIEW_`, `TRIG_`) et `m_` en JavaScript. Dans PostgreSQL, tous les objets cohabitent dans le schéma courant unique (`current_schema()`) : un simple tri alphabétique regroupe immédiatement 100 % du Moteur en un seul bloc visuel. Réciproquement, il est formellement interdit à tout objet produit ou métier de commencer par `M_` ou `m_`.
 2. **Règle d'indépendance descendante totale** : le Moteur ne sait jamais quelle application ni quelle interface tourne au-dessus de lui. Il n'importe aucun module métier (`api/src/modules/`), aucun fichier produit (`api/src/produit/`), aucune table métier (`MQ_`, `MP_`, `MB_`, `PT_`, `CL_`, `FN_`) et aucun nom d'interface (`bpm-astra`, `mon-projet-de-vie`).
 3. **Règle d'extractibilité prouvée en boîte noire** : le Moteur n'est pas « théoriquement » isolé — il est **physiquement extractible**. Les tests automatisés copient les trois seuls dossiers moteur (`base-de-donnees/moteur/`, `shared/moteur/`, `api/src/moteur/`) hors du dépôt, sans aucun fichier produit, et prouvent qu'ils démarrent et font tourner une application tierce autonome (`M_ENGINE_VERSION = '3.0.0'`).
 
 ## 1.2 La coupure fondamentale : Deux Moteurs complémentaires
 
-En classant les **10 organes** qui composent aujourd'hui le Moteur en deux familles de cinq, une évidence architecturale saute aux yeux : **nous n'avons pas un seul moteur monolithique, mais bien Deux Moteurs empilés** qui servent deux ambitions stratégiques distinctes :
+En classant les **10 organes** du Moteur en deux familles de cinq, une évidence architecturale saute aux yeux : **le Moteur n'est pas monolithique : il a deux parties empilées**, que ce tome appelle les Deux Moteurs et qui servent deux ambitions stratégiques distinctes :
 
-- En bas, le **Moteur Général (`M1` à `M5`)** rassemble tout ce dont **n'importe quelle application moderne** a besoin (stockage multi-utilisateur ACID, cache O(1), gestion d'objets fiables, moteur de formules et de réglages, serveur HTTP/temps réel/textes). Il ne connaît rien à la finance ni au forecast : tu peux reprendre **100 % de ce travail** demain pour construire un logiciel qui n'a strictement rien à voir avec RJS Forecast (gestion médicale, logistique, CRM, plateforme collaborative…).
-- Juste au-dessus, posé sur le Moteur Général, le **Moteur Orienté Forecast (`M6` à `M10`)** apporte les cinq briques génériques de la **prévision temporelle et financière** (temps civil et récurrences, cycles et clôtures figées, enveloppes de financement génériques, taxonomie et plafonds, hiérarchie et simulateur de trajectoire). Il ne connaît pas encore l'application spécifique « Mon projet de vie » : il est suffisamment large pour soutenir **plusieurs produits Forecast différents**, chacun avec sa propre vision métier et ses propres écrans.
+- En bas, le **Moteur Général (`M1` à `M5`)** rassemble tout ce dont **n'importe quelle application moderne** a besoin (calculs, formules et réglages, versions des données, états permis, journal). Le JavaScript y ajoute la gestion des objets, le serveur HTTP, le temps réel et les textes. Il ne connaît rien à la finance ni au forecast : tu peux reprendre **100 % de ce travail** demain pour construire un logiciel qui n'a strictement rien à voir avec RJS Forecast (gestion médicale, logistique, CRM, plateforme collaborative…).
+- Juste au-dessus, posé sur le Moteur Général, le **Moteur Forecast (`M6` à `M9`)** apporte les briques génériques de la **prévision temporelle et financière** (temps civil et récurrences, cycles et clôtures figées, enveloppes de financement génériques, taxonomie et plafonds). L'organe `M10` (hiérarchie, simulateur de trajectoire, signaux) les complète en JavaScript seulement. Il ne connaît pas encore l'application spécifique « Mon projet de vie » : il est suffisamment large pour soutenir **plusieurs produits Forecast différents**, chacun avec sa propre vision métier et ses propres écrans.
 
 ```mermaid
 flowchart TB
@@ -62,25 +65,28 @@ flowchart TB
     TG["Interface hermétique (Étage 0) + Pipeline DAG (Étages 1..2) + 5 familles JS (C, G, H, T, L)"]
   end
 
-  subgraph MOTEUR["LE MOTEUR (M1 à M10 — Réunion des Deux Moteurs)"]
-    subgraph MF["MOTEUR ORIENTÉ FORECAST (M6 à M10) — Prévision financière & temporelle"]
-      M6_10["M6 Temps & Récurrences · M7 Cycles, Clôtures & Instantanés\nM8 Enveloppes génériques · M9 Taxonomie & Plafonds · M10 Hiérarchie & Simulateur"]
-    end
-    subgraph MG["MOTEUR GÉNÉRAL (M1 à M5) — Infrastructure 100 % universelle"]
-      M1_5["M1 Registre & Isolation · M2 Stockage PG & Cache O(1) · M3 Object Management & Flux\nM4 Calculs @formule & Réglages · M5 HTTP, SSE, CHUB & Textes"]
-    end
+  CONTACT["JavaScript en contact direct avec les modules (nom à choisir)\nerreurs, validation, écriture des objets, textes, M10"]
+
+  subgraph MOTEUR["LE MOTEUR (base M_ et sa couche JavaScript)"]
+    SHELL["m_shell · les câbles du Moteur\ninstallation, accès PostgreSQL,\nisolation des modules, HTTP, bus CHUB"]
+    MF["MOTEUR FORECAST\nM6 Temps · M7 Cycles et instantanés\nM8 Enveloppes · M9 Plafonds"]
+    MG["MOTEUR GÉNÉRAL (M1 à M5)\nCalculs @formule, réglages, versions O(1), états, journal"]
+    SHELL --> MF
+    SHELL --> MG
     MF --> MG
   end
 
   PROD <--> TRANS
+  PROD <--> CONTACT
   TRANS <--> MOTEUR
+  CONTACT <--> SHELL
 ```
 
-> **Convention de lecture** : dans toute la suite de la Bible, lorsque nous disons **« le Moteur »** sans autre précision, nous parlons du bloc complet réunissant le **Moteur Général (`M1`–`M5`)** et le **Moteur Orienté Forecast (`M6`–`M10`)**. Lorsque nous voulons isoler l'un des deux étages, nous le nommons explicitement.
+> **Convention de lecture** : **« le Moteur »** désigne la partie de la base préfixée `M_` et le m_shell. Les paragraphes 1.3 et 1.4 décrivent chaque **organe en entier**, base et code réunis, car c'est ainsi qu'on comprend son rôle. L'[Annexe A](#annexes) sépare, organe par organe, la base et le JavaScript.
 
 ## 1.3 Le Moteur Général (`M1` à `M5`) : le socle universel pour tout projet
 
-Le **Moteur Général** est le châssis industriel qui rend une application rapide, sûre, gouvernable et impossible à corrompre, **quel que soit son domaine métier**. Chaque organe y joue un rôle simple et irremplaçable :
+Le **Moteur Général**, avec son JavaScript, est le châssis industriel qui rend une application rapide, sûre, gouvernable et impossible à corrompre, **quel que soit son domaine métier**. Chaque organe y joue un rôle simple et irremplaçable :
 
 ### 1.3.1 `M1` — Le chef d'orchestre et le garde-frontière (Noyau, Registre & Isolation)
 Avant qu'une application ne s'exécute, `M1` enregistre tous ses modules dans l'ordre strict des niveaux (`N0 → N3`), vérifie qu'aucun module ne dépend d'un niveau supérieur et met en place la **portée d'isolation (`m_portee`)** qui interdit en direct toute lecture non déclarée ou toute écriture hors domaine. Il centralise aussi l'horloge système, les validations élémentaires et le catalogue normalisé des **39 codes d'erreur (`DomainError`)**.
@@ -97,9 +103,9 @@ Avant qu'une application ne s'exécute, `M1` enregistre tous ses modules dans l'
 ### 1.3.5 `M5` — La façade extérieure sécurisée (HTTP, Temps réel, `CHUB` générique & Textes)
 `M5` assure tout le dialogue avec le monde extérieur : sécurité HTTP (CSRF, hôtes autorisés, limitation de requêtes `M_limites`), sessions authentifiées, diffusion temps réel **SSE** relayée entre serveurs par PostgreSQL `LISTEN/NOTIFY`, moteur pur de gestion de textes à trous (sans texte codé en dur), chargeur générique d'applications autonomes, table statique **`M_interfaces`** et bus générique **`m_chub_bus`**, ainsi que l'outillage d'introspection dédié aux applications Angular.
 
-## 1.4 Le Moteur Orienté Forecast (`M6` à `M10`) : la mécanique de prévision financière
+## 1.4 Le Moteur Forecast (`M6` à `M9`) et l'organe `M10` : la mécanique de prévision financière
 
-Posé sur le Moteur Général, le **Moteur Orienté Forecast** assemble cinq organes dédiés à la maîtrise du temps, de l'argent engagé et des trajectoires. Aucun de ces cinq organes ne connaît l'interface « Mon projet de vie » : ils offrent des primitives universelles que n'importe quel produit Forecast (budget personnel, trésorerie d'entreprise, gestion associative, suivi de chantiers…) peut activer.
+Posé sur le Moteur Général, le **Moteur Forecast** assemble, avec `M10`, cinq organes dédiés à la maîtrise du temps, de l'argent engagé et des trajectoires. Aucun de ces cinq organes ne connaît l'interface « Mon projet de vie » : ils offrent des primitives universelles que n'importe quel produit Forecast (budget personnel, trésorerie d'entreprise, gestion associative, suivi de chantiers…) peut activer.
 
 ### 1.4.1 `M6` — Le temps civil et les répétitions (Récurrences O(1) & Calendrier)
 `M6` manipule le temps calendaire de manière exacte (UTC, fins de mois de 28/29/30/31 jours), déplie en O(1) n'importe quelle série récurrente (`M_FUNC_occurrences`), fusionne flux passés et échéances futures sans jamais compter deux fois une échéance déjà réglée (`M_EXT_1_flux`), et projette l'ensemble dans une vue calendrier paramétrable (`M_VIEW_calendrier`, `M_calendar_preferences`).
@@ -114,7 +120,7 @@ Posé sur le Moteur Général, le **Moteur Orienté Forecast** assemble cinq org
 `M9` permet de combiner des catégories standard fournies par le produit et des catégories créées par l'utilisateur (`M_EXT_1_taxonomie`), d'y attacher des plafonds à trois états (`active`, `pending`, `removed` dans `M_budget_caps`) qui passent automatiquement en mode Live-or-Frozen sur les cycles clos (`M_EXT_2_plafonds`), et d'évaluer des tendances glissantes (`M_FUNC_tendance_glissante`) et des jauges de grand livre.
 
 ### 1.4.5 `M10` — Hiérarchies, simulateur de trajectoire et signaux
-`M10` regroupe trois briques d'intelligence transverse : la gestion d'arbres parent ← enfants (`m_hierarchie`), le **simulateur pluriannuel composé (`M10b`, `m_simulateur`)** capable de projeter un stock sur plusieurs décennies en tenant compte d'inflation, de rendement, d'objectifs qui consomment le capital et d'objectifs qui réservent du capital (avec vérification arrière LIFO), et le moteur générique d'évaluation de signaux et de parcours (`m_signaux`).
+`M10` n'a aucun objet en base : c'est du JavaScript que les modules appellent directement. Il regroupe trois briques d'intelligence transverse : la gestion d'arbres parent ← enfants (`m_hierarchie`), le **simulateur pluriannuel composé (`M10b`, `m_simulateur`)** capable de projeter un stock sur plusieurs décennies en tenant compte d'inflation, de rendement, d'objectifs qui consomment le capital et d'objectifs qui réservent du capital (avec vérification arrière LIFO), et le moteur générique d'évaluation de signaux et de parcours (`m_signaux`).
 
 ## 1.5 Deux scénarios concrets de réutilisation boîte noire
 
@@ -123,16 +129,16 @@ Cette séparation en Deux Moteurs ouvre immédiatement deux niveaux de réutilis
 ```mermaid
 flowchart LR
   subgraph S_A["Scénario A · Projet hors finance (CRM, santé, logistique)"]
-    MG_A["Moteur Général\n(M1 à M5)"] --> TG_A["Transmission Générale\n(M_EXT_ · principes génériques)"] --> APP_A["Nouvelle application\n100 % hors Forecast"]
+    MG_A["Moteur Général\net son code (M1 à M5)"] --> TG_A["Transmission Générale\n(M_EXT_ · principes génériques)"] --> APP_A["Nouvelle application\n100 % hors Forecast"]
   end
 
   subgraph S_B["Scénario B · Autre produit Forecast (Pro, Association, Immobilier)"]
-    M_B["Moteur complet\n(M1..M5 + M6..M10)"] --> TG_B["Transmission Générale\n(M_EXT_ + pistons Forecast)"] --> APP_B["Nouveau produit Forecast\navec sa propre vision et ses écrans"]
+    M_B["Moteur complet\net son code (M1 à M10)"] --> TG_B["Transmission Générale\n(M_EXT_ + pistons Forecast)"] --> APP_B["Nouveau produit Forecast\navec sa propre vision et ses écrans"]
   end
 ```
 
-- **Scénario A (extraire le Moteur Général `M1`–`M5` seul)** : tu emportes tout le socle technique (PostgreSQL partitionné, cache O(1), OM, formules `@formule`, HTTP/SSE/RBAC/RJSF Texte/CHUB) et tu construis par-dessus un autre moteur métier avec la même Transmission Générale `M_EXT_`.
-- **Scénario B (extraire le Moteur complet `M1`–`M10`)** : tu emportes en plus toute la mécanique temporelle et financière (cycles, clôtures figées, enveloppes, plafonds, simulateur `M10b`) pour lancer un nouveau produit Forecast en quelques briques métier seulement.
+- **Scénario A (extraire le Moteur Général et son JavaScript, `M1`–`M5`)** : tu emportes tout le socle technique (PostgreSQL partitionné, cache O(1), OM, formules `@formule`, HTTP/SSE/RBAC/RJSF Texte/CHUB) et tu construis par-dessus un autre moteur métier avec la même Transmission Générale `M_EXT_`.
+- **Scénario B (extraire tout le Moteur et son JavaScript, `M1`–`M10`)** : tu emportes en plus toute la mécanique temporelle et financière (cycles, clôtures figées, enveloppes, plafonds, simulateur `M10b`) pour lancer un nouveau produit Forecast en quelques briques métier seulement.
 
 ---
 
@@ -142,7 +148,7 @@ flowchart LR
 
 Un moteur isolé, si puissant soit-il, ne sert à rien s'il ne peut pas transmettre son couple aux roues. Mais à l'inverse, si l'on soude directement les roues au vilebrequin, on détruit le moteur au premier virage et on ne peut plus le sortir du capot.
 
-C'est exactement la raison d'être de la **Transmission Générale (`M_EXT_`)**. Elle n'appartient ni à une section métier, ni à l'application `BPM`, ni même exclusivement au Moteur Orienté Forecast : c'est une **technologie d'interface et d'assemblage neutre**, conçue pour raccorder **n'importe quel moteur** (`M1`–`M5` seul, `M1`–`M10`, ou demain un tout autre moteur construit sur le Moteur Général) aux modules et sections qui consomment sa puissance.
+C'est exactement la raison d'être de la **Transmission Générale (`M_EXT_`)**. Elle n'appartient ni à une section métier, ni à l'application `BPM`, ni même exclusivement au Moteur Forecast : c'est une **technologie d'interface et d'assemblage neutre**, conçue pour raccorder **n'importe quel moteur** (`M1`–`M5` seul, `M1`–`M10`, ou demain un tout autre moteur construit sur le Moteur Général) aux modules et sections qui consomment sa puissance.
 
 ## 2.2 La frontière hermétique : « Bloc Moteur + Premier étage de transmission »
 
@@ -161,7 +167,7 @@ flowchart TB
 
   subgraph BLOC["ENTITÉ HERMÉTIQUE DÉPLAÇABLE EN BLOC"]
     FRONT["PREMIER ÉTAGE DE TRANSMISSION : Frontière pure M_EXT_\n(Contrats d'admission M_EXT_0_* + vues vides typées WHERE false si moteur nu)"]
-    MOT["LE MOTEUR (Moteur Général M1..M5 + Moteur Orienté Forecast M6..M10)"]
+    MOT["LE MOTEUR (Moteur Général + Moteur Forecast + m_shell)"]
     FRONT <--> MOT
   end
 
@@ -258,7 +264,7 @@ Concrètement, voici comment le mouvement s'opère dans RJS Forecast :
 
 ## 3.1 Principes standards d'intégration d'une section au Moteur (le nombre de sections est accessoire)
 
-Le fait que RJS Forecast soit aujourd'hui découpé en **5 sections métier** (`shared/sections.json`) est une **proposition d'organisation propre à cette application** — ce n'est pas une loi universelle du Moteur. Demain, une autre application construite sur le Moteur Général ou le Moteur Orienté Forecast pourra compter 3, 7 ou 12 sections sans rien changer au Moteur.
+Le fait que RJS Forecast soit aujourd'hui découpé en **5 sections métier** (`shared/sections.json`) est une **proposition d'organisation propre à cette application** — ce n'est pas une loi universelle du Moteur. Demain, une autre application construite sur le Moteur Général ou le Moteur Forecast pourra compter 3, 7 ou 12 sections sans rien changer au Moteur.
 
 Ce que la Bible standardise, ce sont **les 5 règles universelles d'intégration** que *n'importe quelle section* doit respecter pour recevoir la puissance du Moteur via la Transmission Générale :
 
@@ -303,7 +309,7 @@ On lit immédiatement la cohérence de toute la chaîne :
 ## 3.3 Les 4 zones techniques du socle (`M_`, `REG_`, `SY_`, `FN_`)
 
 En plus des sections métier, le socle s'appuie sur **4 zones techniques** clairement délimitées :
-- **`M_` (Le Moteur)** : regroupe le Moteur Général (`M1`–`M5`) et le Moteur Orienté Forecast (`M6`–`M10`) dans `current_schema()`. C'est le cœur technique pur.
+- **`M_` (Le Moteur)** : regroupe le Moteur Général (`M1`–`M5`) et le Moteur Forecast (`M6`–`M9`) dans `current_schema()`. C'est le cœur technique pur.
 - **`SY_` (Système — niveau `N0`)** : porte les fondations d'identité communes à tout le site — comptes utilisateurs (`SY_users`), identifiants d'authentification (`SY_credentials`) et reçus d'idempotence (`SY_creation_requests`).
 - **`REG_` (Réglages — niveau `N0`)** : constitue le poste de commande transverse — paramètres du site (`REG_parameters`), préférences par profil (`REG_profile_parameters`), journal d'audit (`REG_settings_journal`), instantanés de réglages et droits RBAC (`REG_settings_rights`). Toute modification dans `REG_` se propage globalement via `M4` et SSE (`userId: null`).
 - **`FN_` (Financement — middleware transverse `N2`)** : mérite un éclairage stratégique dédié ci-dessous, car son rôle est appelé à évoluer profondément.
@@ -311,7 +317,7 @@ En plus des sections métier, le socle s'appuie sur **4 zones techniques** clair
 ## 3.4 Focus stratégique sur la zone `FN_` : d'un middleware de financement vers un futur moteur autonome (financement → facturation)
 
 Aujourd'hui, le financement des projets est déjà proprement scindé en **deux étages complémentaires**, qui expliquent exactement comment `FN_` s'articule avec le Moteur sans le contaminer :
-- **Dans le Moteur Orienté Forecast (`M8`, préfixe `M_`)** vivent les structures génériques réutilisables : `M_envelopes`, `M_envelope_requests`, `M_envelope_overruns`, `M_envelope_returns` et `M_envelope_abandonments`.
+- **Dans le Moteur Forecast (`M8`, préfixe `M_`)** vivent les structures génériques réutilisables : `M_envelopes`, `M_envelope_requests`, `M_envelope_overruns`, `M_envelope_returns` et `M_envelope_abandonments`.
 - **Dans la zone `FN_` (Middleware `N2 financement`)** vivent la spécialisation métier « tâches et coûts horaires » — la table relationnelle 1-à-1 **`FN_envelope_rules`** (`taskFundingRequired`, `taskCostMode`, `hourlyRateCents`, `essential`, liée en `ON DELETE CASCADE` à `M_envelopes`) — ainsi que les **4 procédures et caches de calcul spécialisés** (`FN_res_enveloppes`, `FN_res_ventilations`, `FN_res_abandon`, `FN_res_reglements`).
 
 ```mermaid
@@ -348,7 +354,7 @@ Pour relier ce Tome 5 aux autres tomes de la Bible (notamment le **[Tome 0](./To
 ```mermaid
 flowchart TB
   MG["1 · MOTEUR GÉNÉRAL (M1..M5)\nStockage PG partitionné, M_versions O(1), OM, @formule, HTTP/SSE"]
-  MF["2 · MOTEUR ORIENTÉ FORECAST (M6..M10)\nTemps/Récurrences, Cycles/M_snapshots, Enveloppes, Plafonds, Simulateur M10b"]
+  MF["2 · MOTEUR FORECAST (M6..M10)\nTemps/Récurrences, Cycles/M_snapshots, Enveloppes, Plafonds, Simulateur M10b"]
   F0["3 · FRONTIÈRE HERMÉTIQUE (Premier étage M_EXT_0_*)\nPrise standard du Moteur · Vues vides typées si moteur nu"]
   TG["4 · TRANSMISSION GÉNÉRALE (M_EXT_1..2 & C/G/H/T/L)\nPipeline DAG SQL j < k + Contrats, Gardes, Hooks, Traducteurs, Leviers"]
   SEC["5 · ZONES TECHNIQUES (SY_, REG_, FN_) & 5 SECTIONS (MQ_, MP_, MB_, PT_, CL_)\nLogique métier N0 → N1 Core → N2 Middlewares → N3 BPM"]
@@ -370,12 +376,12 @@ Face à n'importe quelle règle ou nouvelle idée fonctionnelle (voir aussi le g
 - **Est-ce une règle métier propre à un domaine réutilisable** (règle de valorisation horaire `FN_envelope_rules`, règle d'accord unique par tâche, verrou de source de financement) ? → **`N2` Middleware**.
 - **Est-ce l'identité partagée d'un projet ou d'une tâche utilisée dans tout le site** ? → **`N1` Noyau (`core`)**.
 - **Est-ce un compte utilisateur, un droit RBAC, un paramètre global ou un texte RJSF TM** ? → **`N0` Socle système (`SY_` / `REG_`)**.
-- **Est-ce un mécanisme générique de prévision financière ou temporelle** (cycle, instantané, enveloppe abstraite, plafond, simulateur) ? → **Moteur Orienté Forecast (`M6`–`M10`)**.
-- **Est-ce un mécanisme technique valable pour n'importe quel logiciel hors finance** (transaction ACID, cache O(1), OM, pré-compilateur `@formule`, HTTP/SSE) ? → **Moteur Général (`M1`–`M5`)**.
+- **Est-ce un mécanisme générique de prévision financière ou temporelle** (cycle, instantané, enveloppe abstraite, plafond) ? → **Moteur Forecast (`M6`–`M9`)** en base ; le simulateur et les signaux sont en JavaScript (`M10`).
+- **Est-ce un mécanisme technique valable pour n'importe quel logiciel hors finance** (transaction ACID, cache O(1), OM, pré-compilateur `@formule`, HTTP/SSE) ? → **Moteur Général (`M1`–`M5`)** en base, ou son JavaScript.
 
 ## 4.3 Les 6 principes d'isolation (`P1` à `P6`) expliqués concrètement
 
-Pour que cette architecture tienne dans la durée sans jamais se fissurer, le **Moteur Général (`M1` `m_portee`)** impose **6 principes d'isolation vérifiés en direct à chaque exécution** (complétés par les **18 garde-fous automatisés** détaillés au [Tome 6](./Tome6-DOCUMENTATION-CHUB-DIAGNOSTICS-BOUT-EN-BOUT.md)) :
+Pour que cette architecture tienne dans la durée sans jamais se fissurer, le **m_shell (`M1`, `m_portee`)** impose **6 principes d'isolation vérifiés en direct à chaque exécution** (complétés par les **18 garde-fous automatisés** détaillés au [Tome 6](./Tome6-DOCUMENTATION-CHUB-DIAGNOSTICS-BOUT-EN-BOUT.md)) :
 
 1. **`P1` — On ne lit que ce qu'on a déclaré** : un module ne peut pas fouiller en douce dans les données d'un voisin ; il déclare explicitement ce qu'il lit (`reads` / `dependsOn`), sinon le Moteur coupe immédiatement (`500 LAYER_VIOLATION`).
 2. **`P2` — Seul le propriétaire écrit, et rien n'est détruit physiquement** : un seul module a le droit d'écrire dans ses tables via Object Management (`500 WRITE_OUTSIDE_DOMAIN` / `UNTRACKED_WRITE`). De plus, aucune donnée métier utilisateur n'est effacée physiquement par `DELETE` : elle est annulée ou retirée logiquement (`cancelled` / `removed`) pour préserver toute la traçabilité historique.
@@ -399,7 +405,7 @@ Le terme même de **« section métier »** ne vient pas d'une abstraction théo
 Avec la maturation du socle, cette découpe en cinq parties issues d'Astra a été hissée au rang de **contrat architectural unique dans `shared/sections.json`** (vérifié identique côté Angular par le test `web/src/app/platform/sections.spec.ts`). Même si l'interface active aujourd'hui est **« Mon projet de vie »** (`id = 2` dans `M_interfaces`, qui réorganise les écrans autour d'un parcours quotidien plus fluide), **les 5 sections d'origine Astra restent la grille de lecture directe de tout le back-office**.
 
 Pour situer exactement leur périmètre dans la plateforme :
-- **En dessous d'elles** vit le **Moteur** (`M_` : Moteur Général `M1`–`M5` + Moteur Orienté Forecast `M6`–`M10`) relié par la **Transmission Générale (`M_EXT_`)**, qui est 100 % agnostique du découpage en cinq sections.
+- **En dessous d'elles** vit le **Moteur** (`M_` : Moteur Général `M1`–`M5` + Moteur Forecast `M6`–`M9`) relié par la **Transmission Générale (`M_EXT_`)**, qui est 100 % agnostique du découpage en cinq sections.
 - **À côté d'elles** vivent les **4 Zones techniques** (`M_`, `SY_`, `REG_`, `FN_`, détaillées au Chapitre 6), qui portent les fondations transverses sans appartenir à aucune section métier particulière.
 - **Au-dessus d'elles** (en `S4`–`S6`) vivent le **goulet `CHUB`** (qui traduit les demandes d'interface vers le back-office), la **coquille neutre `/forecast`** et **l'interface active** (`Mon projet de vie` ou `BPM-Astra`).
 - **En prolongement hors-socle** peuvent se greffer jusqu'à **5 Applications Autonomes** (`AA_<SEC>_*`, une par section, comme *Mes projets PRINCE2* sur `MP_`), qui consomment le socle comme rampe de démarrage sans jamais le contaminer.
@@ -533,7 +539,7 @@ flowchart TB
 - **Origine Astra et écrans** : teinte `astra-cycles` ; regroupe `Clôture du cycle` (`/cloture`), `Bilans` (`/bilans`) et `Réglages du cycle` (`/cloture/reglages`).
 - **Modèle de données (`CL_*` + délégation `M7`)** :
   - **`CL_bpm_compositions`** : table pivot qui relie en un seul nœud le projet de vie complet d'un utilisateur (`budgetId`, `patrimoineId`, `coreProjectId`, `principalBudgetId`, `cycleId`).
-  - Toute la mécanique générique de périodes, décisions et photographies figées a été hissée dans le **Moteur Orienté Forecast `M7`** (`M_cycle_links`, `M_cycles`, `M_closures`, `M_closing_decisions`, `M_snapshots`, `M_snapshot_items`), pilotée par les leviers atomiques `M_EXT_L_reporter`, `M_EXT_L_cloturer` et `M_EXT_L_figer`.
+  - Toute la mécanique générique de périodes, décisions et photographies figées a été hissée dans le **Moteur Forecast `M7`** (`M_cycle_links`, `M_cycles`, `M_closures`, `M_closing_decisions`, `M_snapshots`, `M_snapshot_items`), pilotée par les leviers atomiques `M_EXT_L_reporter`, `M_EXT_L_cloturer` et `M_EXT_L_figer`.
 - **Traitements SQL et branchements Moteur** :
   - **`CL_` concentre à elle seule 14 des procédures à résultat gardé du socle** (et 4 lectures simples : `PROC_CL_cycles`, `PROC_CL_resultats`, `PROC_CL_clotures`, `PROC_CL_flux_cycle`) (avec leurs 14 caches `CL_res_*` et `PROC_CL_lot`) :
     - Périodes (`07-cycles.sql`) : `PROC_CL_periodes` ;
@@ -659,7 +665,7 @@ flowchart TB
   end
 
   subgraph Z_MOT["ZONE TECHNIQUE S1/S2 (N-1) · Le Moteur pur (order 70)"]
-    MOT["M_ · Le Moteur (M1–M5 Général + M6–M10 Forecast + M_EXT_)\n26 tables infra + 10 collections génériques · Extractible boîte noire"]
+    MOT["M_ · Le Moteur (M1–M5 Général + M6–M9 Forecast + M_EXT_)\n26 tables infra + 10 collections génériques · Extractible boîte noire"]
   end
 
   SEC --> FN
@@ -675,7 +681,7 @@ flowchart TB
 Un piège fréquent consiste à croire que toutes les zones techniques se ressemblent sous prétexte qu'elles portent toutes `"technique": true`. En réalité, **`M_`, `SY_`, `REG_` et `FN_` représentent quatre familles architecturales totalement distinctes** :
 
 ### 6.2.1 `M_` — Zone technique de type « Cœur Moteur extractible » (`S1/S2`, `N-1`, `order: 70`)
-- **Nature profonde** : ce n'est pas un module applicatif, c'est **la technologie centrale** qui fait tourner l'application (Moteur Général `M1`–`M5` + Moteur Orienté Forecast `M6`–`M10` + Transmission Générale `M_EXT_`).
+- **Nature profonde** : ce n'est pas un module applicatif, c'est **la technologie centrale** qui fait tourner l'application (Moteur Général `M1`–`M5` + Moteur Forecast `M6`–`M9` + Transmission Générale `M_EXT_`).
 - **Spécificités uniques** :
   - Seule zone autorisée à porter un **préfixe d'une seule lettre (`M_`)** qui surpasse tous les préfixes de sorte (`M_FUNC_*`, `M_PROC_*`, `M_VIEW_*`, `M_TRIG_*`, `M_EXT_*`) ;
   - Regroupe **26 tables d'infrastructure** (`M_tables`, `M_colonnes`, `M_versions`, `M_traitements`, `M_procedures`, `M_formules`, `M_reglages`, `M_listes`, `M_lectures`, `M_etats`, `M_transitions`, `M_snapshots`, `M_snapshot_items`, `M_interfaces`, `M_journal`, `M_limites`, …) et **10 collections génériques** (`M_envelopes*`, `M_cycle*`, `M_closures`, `M_closing_decisions`, `M_budget_caps`, `M_calendar_preferences`) ;
@@ -743,7 +749,7 @@ Dans la vie future de Forecast, de grands chantiers vont apparaître : gestion d
 ```mermaid
 flowchart TD
   Q0["Nouvelle capacité à introduire dans la plateforme"] --> Q1{"1. Est-ce une brique 100 % générique\nréutilisable hors Forecast (ou brique de\nprévision financière universelle) ?"}
-  Q1 -->|Oui| R_MOT["RANGER DANS LE MOTEUR (M_)\nM1–M5 (Moteur Général) ou M6–M10 (Moteur Forecast)\n+ raccordement via M_EXT_"]
+  Q1 -->|Oui| R_MOT["RANGER DANS LE MOTEUR\n(M_ en base, m_ en JavaScript)\nM1–M5 (général) ou M6–M10 (prévision)\n+ raccordement via M_EXT_"]
   Q1 -->|Non| Q2{"2. Est-ce un métier spécialisé hors du\ncœur du socle (ex. PRINCE2, outil expert) ?"}
   Q2 -->|Oui| R_AA["APPLICATION AUTONOME HORS-SOCLE (AA_{SEC}_)\nStockage isolé · Jonction E/S encadrée (Tome 8)"]
   Q2 -->|Non| Q3{"3. Sert-elle une seule section métier\nexistante (MQ_, MP_, MB_, PT_, CL_) ?"}
@@ -810,7 +816,7 @@ flowchart LR
 Le financement est l'un des mécanismes les plus puissants et les plus originaux de RJS Forecast : il permet de **donner un cadre financier vivant et gouverné à n'importe quel objet éligible** (aujourd'hui chaque *Projet de la vie*, demain potentiellement d'autres cibles), sans jamais mélanger les comptes du projet avec la trésorerie quotidienne ni perdre la maîtrise du budget global.
 
 Pour obtenir à la fois une **puissance maximale** et un **découplage total**, le financement est bâti sur une **architecture bicouche** :
-- **Couche basse — L'organe `M8` dans le Moteur Orienté Forecast (`M_`)** : fournit le stockage générique réutilisable (`M_envelopes`, `M_envelope_requests`, `M_envelope_overruns`, `M_envelope_returns`, `M_envelope_abandonments`), les primitives SQL pures (`M_FUNC_enveloppe_active`, `M_FUNC_enveloppe_flux`, étage 2 **`M_EXT_2_enveloppes`**) et l'adaptateur terminologique **`M_EXT_T_enveloppe`**. À cet étage, il n'existe aucun mot produit : ni « projet », ni « tâche », ni `'cycle'`, ni `'patrimoine'`, ni `'awaiting-life'`.
+- **Couche basse — L'organe `M8` dans le Moteur Forecast (`M_`)** : fournit le stockage générique réutilisable (`M_envelopes`, `M_envelope_requests`, `M_envelope_overruns`, `M_envelope_returns`, `M_envelope_abandonments`), les primitives SQL pures (`M_FUNC_enveloppe_active`, `M_FUNC_enveloppe_flux`, étage 2 **`M_EXT_2_enveloppes`**) et l'adaptateur terminologique **`M_EXT_T_enveloppe`**. À cet étage, il n'existe aucun mot produit : ni « projet », ni « tâche », ni `'cycle'`, ni `'patrimoine'`, ni `'awaiting-life'`.
 - **Couche haute — Le middleware transverse `FN_` (`api/src/modules/financement/`, niveau `N2`, `role: 'transverse'`)** : spécialise `M8` pour l'univers Forecast. Il ajoute la table détail 1-à-1 **`FN_envelope_rules`**, les **4 procédures pré-compilées** (`10-financement-fn.sql` → `PROC_FN_enveloppes`, `PROC_FN_ventilations`, `PROC_FN_abandon`, `PROC_FN_reglements` et leurs caches `FN_res_*`), **15 routes HTTP** propres (`/api/financement/*`) et la sonde d'intégrité permanente **`FN-01`**.
 
 Fait architectural capital : **`financement` ne dépend que d'un seul module : `users` (`dependsOn: ['users']`)**. Il n'importe ni `core`, ni `budget`, ni `patrimoine`, ni `cycle`, ni `bpm`. Tout dialogue avec les projets et les périodes passe par **deux points d'extension par inversion de contrôle** :
@@ -1109,15 +1115,15 @@ flowchart LR
 
 Parce que `FN_` est déjà rigoureusement isolé en deux étages (`M8` générique en bas, `FN_` spécialisé au-dessus), qu'il ne possède aucune dépendance vers `MP_`/`MB_`/`MQ_`/`PT_`/`CL_` et qu'il expose ses propres 15 routes `/api/financement/*`, son avenir est totalement ouvert :
 - **Aujourd'hui** : vivre dans le socle en middleware `N2` offre la performance absolue (0 latence réseau, même transaction `REPEATABLE READ` entre une dépense, sa jauge de tâche et son contrôle de dépassement).
-- **Demain (si `FN_` grandit vers la facturation complète)** : devis, bons de commande, factures légales numérotées séquentiellement, TVA, tiers/clients externes ou multi-consommateurs indépendants pourront amener à **extraire `FN_` dans son propre environnement autonome**. Grâce aux contrats déjà en place (`M_EXT_2_enveloppes`, `financementTargets`, `financementPeriod`, `M_EXT_T_enveloppe`), le Moteur Orienté Forecast conservera sa primitive `M8` intacte, tandis que le futur **Moteur de Financement / Facturation `FN_`** pourra déployer son propre cycle de vie sans remettre en cause le reste de RJS Forecast.
+- **Demain (si `FN_` grandit vers la facturation complète)** : devis, bons de commande, factures légales numérotées séquentiellement, TVA, tiers/clients externes ou multi-consommateurs indépendants pourront amener à **extraire `FN_` dans son propre environnement autonome**. Grâce aux contrats déjà en place (`M_EXT_2_enveloppes`, `financementTargets`, `financementPeriod`, `M_EXT_T_enveloppe`), le Moteur Forecast conservera sa primitive `M8` intacte, tandis que le futur **Moteur de Financement / Facturation `FN_`** pourra déployer son propre cycle de vie sans remettre en cause le reste de RJS Forecast.
 
 ---
 
 # Annexes
 
-## Annexe A — Cartographie des Deux Moteurs (`Moteur Général M1–M5` & `Moteur Orienté Forecast M6–M10`)
+## Annexe A — Cartographie des Deux Moteurs et de leur JavaScript (`M1`–`M10`)
 
-| Moteur | Organe | Service générique rendu | Objets SQL `M_` principaux (`S1`) | Services JS `N-1` (`S2`) | Reste hors moteur (`N0`–`N3`) |
+| Partie | Organe | Service générique rendu | **En base** : objets `M_` principaux (`S1`) | **En JavaScript** : code `m_` (`S2`) | Reste hors moteur (`N0`–`N3`) |
 | --- | :-: | --- | --- | --- | --- |
 | **Moteur Général** | **M1** | Registre, isolation `P1`–`P6`, 39 codes d'erreur, validation, horloge | `M_tables`, `M_colonnes` | `m_registre`, `m_portee`, `m_erreurs`, `m_validation` | Déclarations des modules métier |
 | **Moteur Général** | **M2** | Stockage partitionné PG, ACID, CoW, `M_versions` O(1), rechargement | `M_store`, `M_partitions`, `M_versions`, `M_empreintes`, `M_lancements` | `m_sgbd`, `m_gestionnaire`, `m_brouillon`, `m_changements` | Schémas métier `<SEC>_*` |
@@ -1128,7 +1134,7 @@ Parce que `FN_` est déjà rigoureusement isolé en deux étages (`M8` génériq
 | **Moteur Forecast** | **M7** | Cycles ancrés `1..28`, clôture atomique, reports, instantanés Live-or-Frozen | `M_cycle_links`, `M_cycles`, `M_closures`, `M_closing_decisions`, `M_snapshots`, `M_snapshot_items` | `m_periodes`, `m_snapshots`, `m_cloture` | `bpm.verrouCycleSuivant`, 6 `closingChecks`, bilans |
 | **Moteur Forecast** | **M8** | Enveloppes génériques, demandes, dépassements, retours, abandons | `M_envelopes`, `M_envelope_{requests,overruns,returns,abandonments}` | `m_enveloppes/m_regles` | `FN_envelope_rules`, `PROC_FN_*` |
 | **Moteur Forecast** | **M9** | Taxonomie hybride, plafonds Live-or-Frozen, grand livre & tendances | `M_budget_caps`, `M_EXT_1_taxonomie`, `M_EXT_2_plafonds`, `M_FUNC_tendance_glissante` | `m_plafonds` | Postes standard (`userType`), `withCapAlerts` |
-| **Moteur Forecast** | **M10** | Hiérarchie parent ← enfants, simulateur `M10b`, signaux & parcours | — | `m_hierarchie`, `m_simulateur`, `m_signaux` | Types d'objectifs, 6 volets `sante`, 15 signaux météo |
+| JavaScript seul | **M10** | Hiérarchie parent ← enfants, simulateur `M10b`, signaux & parcours | — | `m_hierarchie`, `m_simulateur`, `m_signaux` | Types d'objectifs, 6 volets `sante`, 15 signaux météo |
 
 ## Annexe B — Spécification des 12 pistons SQL (`M_EXT_0/1/2_*`)
 
