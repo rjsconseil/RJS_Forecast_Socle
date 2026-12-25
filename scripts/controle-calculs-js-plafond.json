@@ -1,20 +1,22 @@
 {
   "budget": 0,
   "financement": 0,
-  "cycle": 1,
+  "cycle": 0,
   "patrimoine": 0,
-  "famille": 7,
   "noyau": 0,
   "bpm": 0,
+  "famille": 0,
+  "financer": 0,
   "reglages": 0,
   "types": {
     "budget": 0,
     "financement": 0,
     "cycle": 0,
     "patrimoine": 0,
-    "famille": 12,
     "noyau": 0,
     "bpm": 0,
+    "famille": 0,
+    "financer": 0,
     "reglages": 0
   }
 }

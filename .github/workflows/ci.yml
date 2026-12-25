@@ -34,11 +34,62 @@ jobs:
           BASE_REF: ${{ github.base_ref }}
           MODE_TRANSITION: ${{ contains(github.event.pull_request.labels.*.name, 'transition-socle') && '1' || '' }}
 
-  api:
-    name: API (tests, contrôle statique)
+  api-tests:
+    name: Tests API (lot ${{ matrix.shard }}/3)
     runs-on: ubuntu-latest
-    timeout-minutes: 25
-    # PostgreSQL, seul moteur du socle : base de test qui reçoit les schémas d'essai.
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: rjs
+          POSTGRES_PASSWORD: rjs
+          POSTGRES_DB: socle_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U rjs -d socle_test"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      SOCLE_PG_URL_ESSAIS: postgres://rjs:rjs@localhost:5432/socle_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            web/package-lock.json
+      - run: npm ci
+      - run: npm ci --prefix web
+      - name: Réglage PostgreSQL pour essais rapides
+        run: |
+          PGPASSWORD=rjs psql -h localhost -U rjs -d socle_test \
+            -c "ALTER SYSTEM SET fsync = off" \
+            -c "ALTER SYSTEM SET synchronous_commit = off" \
+            -c "ALTER SYSTEM SET full_page_writes = off" \
+            -c "ALTER SYSTEM SET autovacuum = off" \
+            -c "ALTER SYSTEM SET jit = off" \
+            -c "ALTER SYSTEM SET checkpoint_timeout = '30min'" \
+            -c "ALTER SYSTEM SET max_wal_size = '4GB'" \
+            -c "SELECT pg_reload_conf()"
+      - name: Tests API lot ${{ matrix.shard }}/3 (avec couverture LCOV)
+        run: node scripts/api-coverage-threshold.mjs --shard ${{ matrix.shard }}/3 --lcov coverage-shards/shard-${{ matrix.shard }}.lcov
+      - uses: actions/upload-artifact@v4
+        with:
+          name: api-coverage-shard-${{ matrix.shard }}
+          path: coverage-shards/shard-${{ matrix.shard }}.lcov
+          if-no-files-found: error
+          retention-days: 1
+
+  api-controls:
+    name: Contrôles API (base, statique, bancs, jeux d'essai)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
     services:
       postgres:
         image: postgres:16
@@ -86,8 +137,6 @@ jobs:
           npm run base:installer -- --url postgres://rjs:rjs@localhost:5432/socle_installation
           npm run base:verifier -- --url postgres://rjs:rjs@localhost:5432/socle_installation
           npm run base:champs -- --verifier --url postgres://rjs:rjs@localhost:5432/socle_installation
-      - name: Tests de l'API (avec couverture)
-        run: npm run test:api:coverage
       - name: Contrôle statique de l'API
         run: npm run api:check
       # Photo de l'interface du grand noyau et des routes de l'API (aussi vérifiée par npm test) : message lisible.
@@ -150,6 +199,25 @@ jobs:
       # Les quatre jeux d'essai, de bout en bout, sur des bases d'essai (API de recette lancée par le script).
       - name: Jeux d'essai
         run: npm run seeds:check
+
+  # Travail d'agrégation conservant exactement le nom exigé par la protection de branche `main`.
+  api:
+    name: API (tests, contrôle statique)
+    needs: [api-tests, api-controls]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: api-coverage-shard-*
+          path: coverage-shards
+          merge-multiple: true
+      - name: Couverture globale API fusionnée (3 lots)
+        run: node scripts/api-coverage-threshold.mjs --fusion coverage-shards/shard-1.lcov coverage-shards/shard-2.lcov coverage-shards/shard-3.lcov
 
   web:
     name: Site (tests, build de production)

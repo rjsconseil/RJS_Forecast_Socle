@@ -72,6 +72,17 @@ export const weatherOf = (signals, orage = METEO_SEUILS.meteoOrage) =>
 const signal = (key, label, health, figure, text, link, action, extra = {}) => ({ key, label, health, healthLabel: HEALTH_LABEL[health], figure, text, link, action, ...extra });
 const worst = (...hs) => m_pireSante(hs);
 
+/** Résumé pur d'un horizon d'échéances déjà préparées par le calendrier (sans accès direct à l'état). */
+function resumerHorizon(items, lim, days) {
+  const xs = items.filter((x) => x.date <= lim && x.amountCents !== null && x.kind !== 'cycle' && !x.awaitingEnvelope);
+  return {
+    days,
+    incomingCents: agregat('budget.entreesAttendues', xs),
+    outgoingCents: agregat('budget.sortiesAttendues', xs),
+    tasks: items.filter((x) => x.kind === 'tache' && x.date <= lim).length,
+  };
+}
+
 /**
  * @param bpm les lectures du module BPM : life, projects, bilans, reads
  */
@@ -280,16 +291,7 @@ export function createMeteo({ life, projects, bilans, reads, calendar, seuils = 
       }
     }
     items.sort((a, b) => a.date.localeCompare(b.date) || a.label.localeCompare(b.label));
-    const horizon = (days) => {
-      const lim = addDays(now, days);
-      const xs = items.filter((x) => x.date <= lim && x.amountCents !== null && x.kind !== 'cycle' && !x.awaitingEnvelope);
-      return {
-        days,
-        incomingCents: agregat('budget.entreesAttendues', xs),
-        outgoingCents: agregat('budget.sortiesAttendues', xs),
-        tasks: items.filter((x) => x.kind === 'tache' && x.date <= lim).length,
-      };
-    };
+    const horizon = (days) => resumerHorizon(items, addDays(now, days), days);
     // Objectifs datés : les dates viennent du calendrier du patrimoine, les montants des lectures BPM.
     const goalsTo = addDays(now, s.horizonObjectifs);
     const dated = new Set(calendar().events(ctx, 'patrimoine', { from: addDays(goalsTo, -399), to: goalsTo })

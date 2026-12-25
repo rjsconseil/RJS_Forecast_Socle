@@ -3,6 +3,8 @@
 // calculée, et la première qui s'applique parle. Une personne qui ne voit pas le budget complet ne reçoit que les étapes où
 // elle a quelque chose à faire.
 
+import { anneeDe, moisDe } from '../../moteur/m_horloge.mjs';
+
 const A_JOUR = 'a_jour';
 const A_SURVEILLER = 'a_surveiller';
 const A_FAIRE = 'a_faire';
@@ -87,7 +89,7 @@ const ORDRE_DU_JOUR = Object.freeze([
  * (`nombres`, par temps). L'ordre tourne d'un cycle à l'autre, pour que chacun présente tour à tour.
  */
 export function ordreDuJour(membres, voitTout, debut, nombres) {
-  const tour = Number(debut.slice(0, 4)) * 12 + Number(debut.slice(5, 7));
+  const tour = anneeDe(debut) * 12 + moisDe(debut);
   return ORDRE_DU_JOUR.map(({ id, argent }, rang) => {
     const choix = (argent ? membres.filter(voitTout) : membres).map((m) => m.id);
     const premier = (tour + rang) % (choix.length || 1);

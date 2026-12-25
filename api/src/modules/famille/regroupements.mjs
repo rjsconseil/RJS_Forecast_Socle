@@ -8,6 +8,15 @@ const estDeNature = (e, groupe) => estDansGroupe('MQ_operations', 'nature', e.na
 /** Un mouvement payé, ou reçu. */
 export const estFait = (e) => e.etat === ETATS.partageStatutMouvement.regle;
 const parJour = (a, b) => a.dateCompte.localeCompare(b.dateCompte) || a.id.localeCompare(b.id);
+const comparerBool = (a, b) => (a === b ? 0 : a ? 1 : -1);
+/** Dans un groupe : ce qui reste à faire, du plus proche au plus lointain, puis ce qui est fait, du plus récent au plus ancien. */
+const dansLeGroupe = (a, b) => comparerBool(estFait(a), estFait(b)) || (estFait(a) ? parJour(b, a) : parJour(a, b));
+/** Les jours à venir d'abord, puis les jours passés en remontant. */
+const parDate = (jour) => (a, b) => comparerBool(a.cle < jour, b.cle < jour) || (a.cle < jour ? b.cle.localeCompare(a.cle) : a.cle.localeCompare(b.cle));
+/** Le plus lourd d'abord ; ce qui n'a ni poste, ni projet, ni personne à la fin. */
+const parPoids = (rang) => (a, b) => comparerBool(a.cle === null, b.cle === null) || Math.abs(b.chiffres?.soldeProjeteCents ?? 0) - Math.abs(a.chiffres?.soldeProjeteCents ?? 0) || rang(a) - rang(b);
+const rangDuMembre = (membres, id) => { const rang = membres.findIndex((m) => m.id === id); return rang < 0 ? membres.length : rang; };
+const parMembre = (membres) => (a, b) => rangDuMembre(membres, a.cle) - rangDuMembre(membres, b.cle);
 
 /** La personne d'un mouvement : celle qui reçoit un revenu, sinon celle qui paie (`null` : le pot commun). */
 export const personneDe = (e) => (estDeNature(e, 'revenu') ? e.beneficiaireId : e.payeurId);
@@ -47,13 +56,6 @@ export function createRegroupements(acces, { membresDe, titreDe }) {
     return null;
   }
 
-  /** Dans un groupe : ce qui reste à faire, du plus proche au plus lointain, puis ce qui est fait, du plus récent au plus ancien. */
-  const dansLeGroupe = (a, b) => Number(estFait(a)) - Number(estFait(b)) || (estFait(a) ? parJour(b, a) : parJour(a, b));
-  /** Les jours à venir d'abord, puis les jours passés en remontant. */
-  const parDate = (jour) => (a, b) => Number(a.cle < jour) - Number(b.cle < jour) || (a.cle < jour ? b.cle.localeCompare(a.cle) : a.cle.localeCompare(b.cle));
-  /** Le plus lourd d'abord ; ce qui n'a ni poste, ni projet, ni personne à la fin. */
-  const parPoids = (rang) => (a, b) => Number(a.cle === null) - Number(b.cle === null) || Math.abs(b.chiffres?.soldeProjeteCents ?? 0) - Math.abs(a.chiffres?.soldeProjeteCents ?? 0) || rang(a) - rang(b);
-
   /** Les groupes d'une liste, dans l'ordre où on les lit. Sans budget complet, on ne reçoit que le nombre de lignes. */
   function grouper(vue, ctx, { cycle, axe, lignes, criteres, jour }) {
     const { etat } = vue;
@@ -61,7 +63,7 @@ export function createRegroupements(acces, { membresDe, titreDe }) {
     for (const e of lignes.filter((l) => !l.prive)) reunis.set(AXES[axe](e), [...(reunis.get(AXES[axe](e)) ?? []), e]);
     const membres = membresDe(etat, ctx);
     const nommer = { date: () => null, poste: (cle) => acces.poste(etat, cle)?.nom, personne: (cle) => acces.participant(etat, cle)?.nom, projet: (cle) => titreDe(etat, cle) }[axe];
-    const ordre = { date: parDate(jour), poste: parPoids((g) => acces.poste(etat, g.cle)?.ordre ?? 0), projet: parPoids(() => 0), personne: (a, b) => rangDuMembre(membres, a.cle) - rangDuMembre(membres, b.cle) }[axe];
+    const ordre = { date: parDate(jour), poste: parPoids((g) => acces.poste(etat, g.cle)?.ordre ?? 0), projet: parPoids(() => 0), personne: parMembre(membres) }[axe];
     const groupes = [...reunis].map(([cle, siennes]) => groupe(axe, cle, siennes, {
       libelle: cle ? nommer(cle) ?? null : null, chiffres: vue.tout ? sousTotal(etat, cycle, axe, cle, criteres) : null, plafond: vue.tout && axe === 'poste' ? acces.ligne(etat, 'famillePlafonds', `${cycle}|${cle}`) : null,
     })).sort(ordre);
@@ -69,7 +71,6 @@ export function createRegroupements(acces, { membresDe, titreDe }) {
     return privees.length ? [...groupes, groupe('prive', vue.membre.id, privees, { libelle: null, chiffres: criteres.length ? null : mesure(etat, cycle, 'prive', vue.membre.id), plafond: null })] : groupes;
   }
   const groupe = (axe, cle, lignes, reste) => ({ id: `${axe}|${cle ?? '-'}`, axe, cle, nombre: lignes.length, lignes: [...lignes].sort(dansLeGroupe).map((e) => e.id), ...reste });
-  const rangDuMembre = (membres, id) => { const rang = membres.findIndex((m) => m.id === id); return rang < 0 ? membres.length : rang; };
 
   /** Ce qui presse dans un cycle, quels que soient les filtres : le plus ancien retard, le plus gros dépassement, le prochain règlement. */
   function priorite(vue, cycle, lignes, jour) {

@@ -166,7 +166,7 @@ export function createVuesProjets(socle, droits, acces, vues, financement) {
 
   const titre = (etat, kind, id, champ = 'titre') => (id ? om.get(etat, kind, id)?.[champ] ?? null : null);
   /** Les votes et les avis que la famille attend de la personne, les plus pressants d'abord. */
-  const attentesDe = ({ etat, membre }) => acces.lignes(etat, 'familleAttentes').filter((a) => a.membreId === membre.id).sort((a, b) => Number(b.relance) - Number(a.relance) || parDate('dateLimite')(a, b))
+  const attentesDe = ({ etat, membre }) => acces.lignes(etat, 'familleAttentes').filter((a) => a.membreId === membre.id).sort((a, b) => (b.relance === a.relance ? 0 : b.relance ? 1 : -1) || parDate('dateLimite')(a, b))
     .map((a) => ({ ...a, sujet: titre(etat, 'sujet', a.sujetId), projet: titre(etat, 'projet', a.projetId) }));
 
   const tacheVue = (etat, j) => ({ id: j.id, revision: j.revision, titre: j.titre, jour: j.jour, statut: j.statut, projetId: j.projetId, projet: titre(etat, 'projet', j.projetId) });
