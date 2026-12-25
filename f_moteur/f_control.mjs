@@ -40,12 +40,12 @@ function f_codeOf(path) {
 }
 
 /** Sources d'un dossier : `{ path, code }`, chemin depuis `root`, barres obliques partout. */
-function f_sourcesOf(root, folder, skip = '') {
+function f_sourcesOf(root, folder, skip = '', ignored = []) {
   const found = [];
   const walk = (dir) => {
     for (const entry of existsSync(dir) ? readdirSync(dir, { withFileTypes: true }) : []) {
       const full = join(dir, entry.name);
-      if (F_IGNORED.has(entry.name) || full === skip) continue;
+      if (F_IGNORED.has(entry.name) || ignored.includes(entry.name) || full === skip) continue;
       if (entry.isDirectory()) walk(full);
       else if (F_CODE.has(extname(entry.name))) found.push({ path: relative(root, full).split(sep).join('/'), code: f_codeOf(full) });
     }
@@ -130,16 +130,17 @@ function* f_assemblyProblems(sources) {
 
 /**
  * Contrôle un dépôt qui emploie le moteur.
- * @param {{ root: string, folders: string[], callers?: string[], hostWords?: RegExp | null, schema?: string, engine?: string }} options
+ * @param {{ root: string, folders: string[], callers?: string[], hostWords?: RegExp | null, schema?: string, engine?: string, ignored?: string[] }} options
  *   `folders`    les dossiers de l'hôte à lire, depuis `root`
  *   `callers`    ceux qui parlent au moteur : des fichiers, ou des dossiers (terminés par « / »)
  *   `hostWords`  ce qui ne doit jamais entrer dans le moteur : ses tables, ses pages, ses autres préfixes
  *   `engine`     le dossier du moteur, celui de ce fichier s'il n'est pas donné
+ *   `ignored`    les dossiers de l'hôte qui ne sont pas du code (ses sauvegardes), écartés où qu'ils soient
  * @returns {{ files: number, problems: string[] }}
  */
-export function f_controlSources({ root, folders, callers = [], hostWords = null, schema = F_DEFAULT_SCHEMA, engine = F_HOME }) {
+export function f_controlSources({ root, folders, callers = [], hostWords = null, schema = F_DEFAULT_SCHEMA, engine = F_HOME, ignored = [] }) {
   const own = f_sourcesOf(dirname(engine), basename(engine));
-  const host = folders.flatMap((folder) => f_sourcesOf(root, folder, engine));
+  const host = folders.flatMap((folder) => f_sourcesOf(root, folder, engine, ignored));
   const located = (rules, options) => (source) => [...rules(source, options)].map((problem) => `${source.path} : ${problem}`);
   return {
     files: own.length + host.length,
