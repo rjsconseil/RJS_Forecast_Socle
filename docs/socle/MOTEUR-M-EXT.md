@@ -18,6 +18,7 @@ Ces mots ont le même sens dans toute la documentation (Roosevelt, 25 décembre 
 | **Le Moteur** | Deux couches : la partie de la base de données de Forecast préfixée `M_`, et le m_shell qui l'entoure |
 | **La base du Moteur** | Tout ce qui porte `M_` dans PostgreSQL, tous niveaux compris : tables, fonctions, procédures, vues, déclencheurs, étages `M_EXT_0_*` à `M_EXT_2_*` |
 | **Le m_shell** | La couche JavaScript du Moteur, la plus englobante : tout le JavaScript préfixé `m_`. Ce sont les câbles qui permettent de l'actionner |
+| **Le programme du Moteur** | Les six tables qui enregistrent le comportement qu'il doit avoir (§ 7). Elles sont comprises dans le Moteur, sans préfixe `M_` |
 | **Le Moteur Général** | La fondation du Moteur, adaptable à toute application : elle prépare, exécute et garde les calculs. C'est le vrai moteur |
 | **Le Moteur Forecast** | L'autre partie du Moteur, faite pour la prévision : temps, cycles et clôtures, enveloppes, plafonds |
 
@@ -39,10 +40,14 @@ formules, états permis, versions des données, journal.
   JavaScript, les outils qu'ils importent (erreurs, validation, horloge, seuils, listes, textes, droits, calendrier, organe
   M10) et les services que le socle leur remet (écriture des objets, lecture de l'état, réglages).
 
-**Seules les tables `M_` sont dans le Moteur**, et c'est voulu : les autres ont été créées à d'autres fins. Le m_shell
-enregistre et relit aussi ces autres tables, pour le compte des modules, sans qu'elles deviennent des pièces du Moteur.
-C'est aussi le cas des six tables `REG_` et `SY_` de la
-[§ 7](#7-configuration-du-moteur--ce-quil-lit-pour-savoir-comment-se-comporter), dont le Moteur se sert pour lui-même.
+**Ce qui est dans le Moteur, et ce qui n'y est pas** :
+
+- Les tables `M_` sont ses **pièces**.
+- Les six tables de la [§ 7](#7-configuration-du-moteur--ce-quil-lit-pour-savoir-comment-se-comporter) sont son
+  **programme** : elles enregistrent le comportement qu'il doit avoir. Elles sont comprises dans le Moteur sans être des
+  pièces, et c'est pourquoi elles ne portent pas `M_`.
+- Toutes les autres tables ont été créées à d'autres fins. Le m_shell les enregistre et les relit pour le compte des
+  modules, mais elles ne font pas partie du Moteur.
 
 « Organe M1 à M10 » reste le classement par fonction : un organe peut avoir une partie en base et une autre dans le m_shell.
 M10 (hiérarchie, simulateur, signaux) n'a rien en base. Le [§ 4](#4-cartographie-des-10-organes-du-moteur-m1--m10) sépare
@@ -173,8 +178,8 @@ les anciens blobs/colonnes de clôture (`calculation`, `figures`, `bilan`, `jour
 ## 7. Configuration du moteur : ce qu'il lit pour savoir comment se comporter
 
 Le moteur est livré avec ses **valeurs d'origine**, rangées dans ses propres tables (`M_reglages`, `M_formules`, `M_listes`).
-Ce qui est changé dans les pages Réglages va dans **cinq tables `REG_`**, à côté du moteur : elles gardent des données et
-n'exécutent rien.
+Ce qui est changé dans les pages Réglages va dans **cinq tables `REG_`**. Avec `SY_creation_requests`, décrite plus bas,
+elles forment le **programme du Moteur** : elles enregistrent le comportement qu'il doit avoir, et c'est lui qui l'exécute.
 
 | Table | Rôle |
 | --- | --- |
@@ -203,10 +208,11 @@ les calculs (§ 5, point 2).
   enveloppes (M8), car `m_enveloppes.sql` lit `REG_parameters` directement, et les fichiers métier qui en dépendent. Les deux
   installateurs du dépôt créent toujours ces tables.
 
-**À ne pas confondre avec un réglage** : `SY_creation_requests` est le registre des demandes de création déjà traitées. Une
+**La sixième table n'est pas un réglage** : `SY_creation_requests` est le registre des demandes de création déjà traitées,
+que le Moteur consulte pour savoir s'il doit agir ou rendre le résultat déjà obtenu. Personne ne la règle à la main. Une
 demande renvoyée avec la même clé et le même contenu reçoit le premier résultat, sans créer de doublon. Un reçu est gardé
 30 jours par défaut (`SOCLE_RECEIPT_TTL_DAYS`), puis effacé lors d'une création suivante.
 
-**Pourquoi `REG_` et `SY_`, et pas `M_`** : le préfixe d'une table dit sa section (`shared/sections.json`). Celles-ci
-appartiennent à Réglages et à Système ; le moteur s'en sert sans que ce soient ses organes. Elles gardent leur nom, même si
-les dossiers du moteur sont un jour regroupés (décision du 25 décembre 2026).
+**Pourquoi `REG_` et `SY_`, et pas `M_`** : `M_` marque les pièces du Moteur. Ces six tables n'en sont pas : elles sont son
+programme, immatériel. Leur préfixe dit la section qui les range (`shared/sections.json`) : Réglages ou Système. Elles gardent
+leur nom, même si les dossiers du moteur sont un jour regroupés (décision du 25 décembre 2026).

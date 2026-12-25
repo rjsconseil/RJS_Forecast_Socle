@@ -3,7 +3,7 @@
 > **Statut** : Pivot central de la Bible Forecast (Série B · Tome 5/9) — Complément du socle [Tome0-DOCUMENTATION-CHUB.md](./Tome0-DOCUMENTATION-CHUB.md) et de la spécification technique [MOTEUR-M-EXT.md](./MOTEUR-M-EXT.md).
 > **Strates couvertes** : **`S1` Cœur SQL `M_` · `S2` m_shell `N-1` · Transmission Générale `M_EXT_` · `S3` Modules `N0`–`N3` · Zones techniques & Sections métier**.
 > **Convention de vocabulaire officielle de ce tome** :
-> - **« Le Moteur »** a deux couches : la partie de la base de données préfixée `M_`, tous niveaux compris, et le m_shell qui l'entoure.
+> - **« Le Moteur »** a deux couches : la partie de la base de données préfixée `M_`, tous niveaux compris, et le m_shell qui l'entoure. Il comprend aussi son **programme** : les six tables `REG_` et `SY_` qui enregistrent le comportement qu'il doit avoir ([configuration du moteur](./MOTEUR-M-EXT.md#7-configuration-du-moteur--ce-quil-lit-pour-savoir-comment-se-comporter)).
 > - **« Moteur Général »** désigne la fondation du Moteur, adaptable à toute application : la partie en base des organes `M1` à `M5`.
 > - **« Moteur Forecast »** désigne la partie du Moteur faite pour la prévision : la partie en base des organes `M6` à `M9`. `M10` n'a rien en base.
 > - **« m_shell »** désigne toute la couche JavaScript du Moteur, la plus englobante. Ce sont les câbles qui permettent de l'actionner.
