@@ -126,3 +126,46 @@ vérifiée (compte + empreinte MD5 + réécriture `M_objet_meta.table_name`) dep
 `CL_{cycle_links,cycles,closures,closing_decisions} → M_*` (`bpmCompositionId → budgetId`), `CL_closure_{caps,projects}` et
 les anciens blobs/colonnes de clôture (`calculation`, `figures`, `bilan`, `journey`, patrimoine) `→ M_snapshots / M_snapshot_items`,
 `MB_budget_caps → M_budget_caps`.
+
+---
+
+## 7. Configuration du moteur : ce qu'il lit pour savoir comment se comporter
+
+Le moteur est livré avec ses **valeurs d'origine**, rangées dans ses propres tables (`M_reglages`, `M_formules`, `M_listes`).
+Ce qui est changé dans les pages Réglages va dans **cinq tables `REG_`**, à côté du moteur : elles gardent des données et
+n'exécutent rien.
+
+| Table | Rôle |
+| --- | --- |
+| `REG_parameters` | **La configuration du site** : formules, seuils, listes, formats, textes. Une ligne par réglage changé |
+| `REG_profile_parameters` | **Les préférences d'un profil**, pour les seuls réglages de portée `profil`, avec leur propre historique |
+| `REG_settings_rights` | **Qui peut voir ou régler**, famille par famille (un administrateur règle tout) |
+| `REG_settings_journal` | **L'historique** des réglages du site : qui, quand, avant, après |
+| `REG_settings_snapshots` | **Les points de restauration**, pour revenir à une configuration passée |
+
+Seules les deux premières changent un résultat. Les trois autres protègent la configuration : droits, trace, retour arrière.
+
+**Ordre de lecture** (`M_FUNC_reglage` dans [m_noyau.sql](../../base-de-donnees/moteur/m_noyau.sql), même ordre côté serveur
+dans [m_parametres.mjs](../../api/src/moteur/m_reglages/m_parametres.mjs)) : la première valeur trouvée l'emporte.
+
+1. La valeur du **profil** (`REG_profile_parameters`), sauf si elle est vide : le profil suit alors le site.
+2. La valeur du **site** (`REG_parameters`), sauf si la ligne est revenue au défaut (`isDefault`).
+3. La **valeur d'origine** (`M_reglages`).
+
+Une formule n'a pas de valeur par profil : c'est celle du site, sinon celle d'origine (`M_formules`). La changer recompile
+les calculs (§ 5, point 2).
+
+**Sans configuration**, deux cas à ne pas confondre :
+
+- **Tables `REG_` vides** : tout fonctionne, avec les valeurs d'origine.
+- **Tables `REG_` absentes** : le noyau s'installe et lit les valeurs d'origine, mais l'installateur écarte l'organe des
+  enveloppes (M8), car `m_enveloppes.sql` lit `REG_parameters` directement, et les fichiers métier qui en dépendent. Les deux
+  installateurs du dépôt créent toujours ces tables.
+
+**À ne pas confondre avec un réglage** : `SY_creation_requests` est le registre des demandes de création déjà traitées. Une
+demande renvoyée avec la même clé et le même contenu reçoit le premier résultat, sans créer de doublon. Un reçu est gardé
+30 jours par défaut (`SOCLE_RECEIPT_TTL_DAYS`), puis effacé lors d'une création suivante.
+
+**Pourquoi `REG_` et `SY_`, et pas `M_`** : le préfixe d'une table dit sa section (`shared/sections.json`). Celles-ci
+appartiennent à Réglages et à Système ; le moteur s'en sert sans que ce soient ses organes. Elles gardent leur nom, même si
+les dossiers du moteur sont un jour regroupés (décision du 25 décembre 2026).
