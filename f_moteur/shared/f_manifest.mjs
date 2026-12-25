@@ -80,15 +80,28 @@ function f_compileFormula(key, formula) {
   return Object.freeze({ decimals: 0, unit: null, ...formula, tree, inputs, sql: f_formulaToSql(tree) });
 }
 
-/** Genre d'objet prêt à servir : champs et détails analysés une fois, colonnes ajoutées par l'hôte comprises (F_EXT_C_schema). */
-function f_compileKind(name, kind, added = {}) {
+/** Un champ qui porte l'état d'un objet commence, sauf indication contraire, au premier état de départ de sa liste. */
+const f_withInitialState = (kind, lists) => (field) => {
+  const list = field.list && field.initial === null ? lists[field.list] : null;
+  if (!list?.transitions || list.kind !== kind || list.field !== field.name) return field;
+  return Object.freeze({ ...field, initial: Object.keys(list.values).find((key) => list.values[key].initial) ?? null });
+};
+
+/**
+ * Genre d'objet prêt à servir : champs et détails analysés une fois, colonnes ajoutées par l'hôte comprises (F_EXT_C_schema).
+ * @param {string} name
+ * @param {any} kind
+ * @param {Record<string, any>} lists
+ * @param {{ fields?: Record<string, string>, details?: Record<string, Record<string, string>> }} [added]
+ */
+function f_compileKind(name, kind, lists, added = {}) {
   const details = Object.fromEntries(Object.entries(kind.details ?? {}).map(([field, detail]) => {
     if (detail.shape === 'map') return [field, Object.freeze({ ...detail, valueField: f_parseField(detail.value, detail.type) })];
     const fields = f_parseFields({ ...detail.fields, ...added.details?.[field] });
     return [field, Object.freeze({ ...detail, fields, fieldsByName: new Map(fields.map((f) => [f.name, f])) })];
   }));
   for (const field of Object.keys(added.details ?? {})) if (!details[field]) throw new Error(`F_EXT_C_schema : détail inconnu « ${name}.${field} ».`);
-  const fields = f_parseFields({ ...kind.fields, ...added.fields });
+  const fields = Object.freeze(f_parseFields({ ...kind.fields, ...added.fields }).map(f_withInitialState(name, lists)));
   return Object.freeze({
     ...kind, name, fields, details: Object.freeze(details), fieldsByName: new Map(fields.map((f) => [f.name, f])),
     references: Object.freeze(fields.filter((f) => f.ref)), indexes: kind.indexes ?? [], uniques: kind.uniques ?? [],
@@ -99,6 +112,7 @@ function f_compileKind(name, kind, added = {}) {
  * Réunit les fiches des organes en un catalogue vérifié : chaque entrée garde le code de son organe (`organ`).
  * @param {readonly any[]} organs
  * @param {{ schema?: Record<string, { fields?: Record<string, string>, details?: Record<string, Record<string, string>> }> }} [options]
+ * @returns {any}
  */
 export function f_assembleCatalog(organs = F_ENGINE_ORGANS, { schema = {} } = {}) {
   const known = new Map();
@@ -120,7 +134,7 @@ export function f_assembleCatalog(organs = F_ENGINE_ORGANS, { schema = {} } = {}
     if (missing.length) throw f_organError(organ, `se monte avec « ${missing.join(', ')} ».`);
   }
   for (const name of Object.keys(schema)) if (!catalog.kinds[name]) throw new Error(`F_EXT_C_schema : genre inconnu « ${name} ».`);
-  for (const [name, kind] of Object.entries(catalog.kinds)) catalog.kinds[name] = f_compileKind(name, kind, schema[name]);
+  for (const [name, kind] of Object.entries(catalog.kinds)) catalog.kinds[name] = f_compileKind(name, kind, catalog.lists, schema[name]);
   for (const [key, setting] of Object.entries(catalog.settings)) catalog.settings[key] = Object.freeze({ ...setting, field: f_parseField(key, setting.value) });
   for (const [key, formula] of Object.entries(catalog.formulas)) catalog.formulas[key] = f_compileFormula(key, formula);
   // Un champ ne cite que des listes et des genres de son organe, ou d'un organe monté avant lui.

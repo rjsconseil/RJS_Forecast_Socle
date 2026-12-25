@@ -90,5 +90,5 @@ export function f_detailProblem(name, detail, value, vocabulary) {
   return null;
 }
 
-/** Quelques champs d'une ligne, dans l'ordre demandé. */
+/** Quelques champs d'une ligne, dans l'ordre demandé. @returns {Record<string, any>} */
 export const f_pick = (row, names) => Object.fromEntries(names.map((name) => [name, row[name]]));

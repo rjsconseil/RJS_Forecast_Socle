@@ -48,7 +48,7 @@ function f_extractCalls(text, calls) {
     const bar = f_find(inside, 0, '|');
     const [key, condition] = f_split(inside.slice(0, bar), ';');
     if ((m[1] === 'sum_where') !== Boolean(condition)) throw new Error(`@${m[1]}(${key}) : ${condition ? 'pas de condition ici' : 'condition attendue après « ; »'}.`);
-    const call = { use: m[1], key, inputs: {} };
+    const call = { use: m[1], key, condition: null, inputs: {} };
     out += `${text.slice(at, m.index)}@{${calls.push(call) - 1}}`;
     for (const part of bar < inside.length ? f_split(inside.slice(bar + 1), ',') : []) {
       const [, name, expression] = /^(\w+)\s*=>\s*([\s\S]+)$/.exec(part) ?? [];

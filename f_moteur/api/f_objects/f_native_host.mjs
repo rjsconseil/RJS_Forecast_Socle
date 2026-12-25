@@ -37,6 +37,7 @@ export function f_createNativeHost({ registry: { fail, vocabulary }, storage: { 
 
   // ---------- le travail et ses reprises ----------
 
+  /** @returns {any} */
   const open = (client, userId, writable) => ({
     client, userId, writable, day: today(), now: new Date().toISOString(),
     loaded: new Map(), asked: new Map(), ids: [],

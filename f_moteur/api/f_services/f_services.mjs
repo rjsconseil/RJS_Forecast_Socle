@@ -41,7 +41,7 @@ export function f_mount({ registry, storage, objects }, { assembly, parts }) {
    * @param {{ userId: string }} ctx
    * @param {{ method: string, path: string, query?: Record<string, any>, body?: Record<string, any> }} request
    */
-  function handle(ctx, { method, path, query = {}, body = {} }) {
+  async function handle(ctx, { method, path, query = {}, body = {} }) {
     const segments = f_segments(path);
     for (const route of routes()) {
       const values = route.method === method ? match(route, segments) : null;

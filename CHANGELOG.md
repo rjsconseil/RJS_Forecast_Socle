@@ -3,6 +3,14 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est
 [la Bible du socle](docs/socle/README.md).
 
+## Socle — Le moteur de Financement est construit — 25 décembre 2026
+
+- Le financement devient un moteur à part, bâti sur les règles du moteur du site : préfixe `F_`, pistons `F_EXT_`, dix organes en deux parties. Le moteur général porte les fonctions de base ; le moteur orienté Forecast porte les enveloppes et tout ce qui vit autour d'elles.
+- Il tient dans un seul dossier, `f_moteur/`, et sa base vit dans son propre schéma, `Financement`. Copié ailleurs, il s'installe et sert seul : un essai le vérifie à chaque changement.
+- Aucun autre nom du dépôt ne peut commencer par `F_` : `npm run controle:moteur` le vérifie, comme pour `M_`.
+- Il rend les mêmes chiffres que le module Financement, environ cinq fois plus vite sur un gros volume ([relevés](docs/releves/socle-moteur-financement-2026-12-25.md)).
+- Rien ne l'emploie encore : le module Financement reste en place jusqu'à l'étape suivante. Aucun écran ni aucun chiffre ne change. Pas de mise à jour de la base.
+
 ## Socle — Le vocabulaire du moteur est fixé — 25 décembre 2026
 
 - « Le Moteur » a deux couches : la partie de la base préfixée `M_`, et le « m_shell », la couche JavaScript qui l'entoure et permet de l'actionner. En base, il a deux parties : le Moteur Général, adaptable à toute application, et le Moteur Forecast, fait pour la prévision. Les cinq tables `REG_` et `SY_creation_requests` en sont le programme : elles enregistrent le comportement qu'il doit avoir. Les autres tables n'en font pas partie ([vocabulaire](docs/socle/MOTEUR-M-EXT.md#vocabulaire--le-moteur-ses-deux-parties-et-le-m_shell)).

@@ -41,7 +41,10 @@ const F_MODES = {
   },
 };
 
-/** Ce que les fournisseurs branchent : une valeur par prise, et les gardes, suites et leviers dans l'ordre reçu. */
+/**
+ * Ce que les fournisseurs branchent : une valeur par prise, et les gardes, suites et leviers dans l'ordre reçu.
+ * @returns {{ plugs: Record<string, any>, guards: any[], hooks: any[], levers: any[] }}
+ */
 function f_collectPlugs(sockets, providers) {
   const plugs = {};
   const free = { guards: [], hooks: [], levers: [] };

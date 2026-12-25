@@ -10,15 +10,16 @@ import { f_assemble } from '../../f_moteur/shared/f_assembly.mjs';
 /** Clé de demande neuve, pour une création. */
 export const cle = () => randomUUID();
 
-/** Un schéma jetable, sans rien dedans : supprimé à la fin de l'essai. */
+/** Un schéma jetable pour le moteur, et le nom d'un autre pour l'hôte que l'essai lui invente ; supprimés à la fin. */
 export function ouvrirSchema(t) {
-  const schema = `essai_${randomUUID().slice(0, 8)}_Financement`;
+  const essai = `essai_${randomUUID().slice(0, 8)}`;
+  const [schema, hote] = [`${essai}_Financement`, `${essai}_hote`];
   const pool = new pg.Pool({ connectionString: adresseDesEssais(), max: 6, options: '-c search_path=' });
   t.after(async () => {
-    await pool.query(`DROP SCHEMA IF EXISTS "${schema}" CASCADE`);
+    await pool.query(`DROP SCHEMA IF EXISTS "${schema}", "${hote}" CASCADE`);
     await pool.end();
   });
-  return { schema, pool };
+  return { schema, hote, pool };
 }
 
 /** Installe un assemblage du moteur dans un schéma ; `avant` : ce que l'hôte pose d'abord dans la même transaction. */

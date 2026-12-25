@@ -83,7 +83,7 @@ function f_pistonsSql(names, { catalog, vocabulary }) {
     const piston = f_parsePiston(text, catalog.formulas);
     if (piston.name !== name) throw new Error(`${name} : le fichier crée « ${piston.name} ».`);
     const complete = (parts) => Object.fromEntries(Object.entries(parts).map(([key, expression]) => [key, names.sql(expression)]));
-    const calls = piston.calls.map((call) => ({ ...call, inputs: complete(call.inputs), ...(call.condition ? { condition: names.sql(call.condition) } : {}) }));
+    const calls = piston.calls.map((call) => ({ ...call, inputs: complete(call.inputs), condition: call.condition && names.sql(call.condition) }));
     return `CALL ${names.of('F_PROC_declare_treatment')}(${[name, piston.args, piston.returns, names.sql(piston.template), JSON.stringify(calls)].map(f_sqlText).join(', ')});`;
   }).join('\n');
 }

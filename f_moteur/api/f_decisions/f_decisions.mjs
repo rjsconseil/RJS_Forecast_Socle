@@ -17,8 +17,9 @@ export function f_mount({ registry, objects, calculations, time, envelopes, allo
   const isRequestPending = (request) => request?.status === requestStatus.pending;
   const isRequestAwaitingFunder = (request) => request?.status === requestStatus.awaitingFunder;
 
-  const askedOn = (object) => object.requestedAt ?? object.createdAt ?? '';
-  const oldestFirst = (a, b) => askedOn(a).localeCompare(askedOn(b)) || a.id.localeCompare(b.id);
+  // Le jour de la demande, puis l'heure où elle a été écrite : deux demandes du même jour gardent leur ordre.
+  const askedOn = ({ requestedAt, createdAt, id }) => [requestedAt ?? createdAt ?? '', createdAt ?? '', id];
+  const oldestFirst = (a, b) => askedOn(a).map((value, i) => value.localeCompare(askedOn(b)[i])).find(Boolean) ?? 0;
   const overrunsOf = (view, envelopeId) => [...objects.by(view, 'envelopeOverrun', 'envelopeId', envelopeId)].sort(oldestFirst);
   const requestsOf = (view, envelopeId) => [...objects.by(view, 'envelopeRequest', 'envelopeId', envelopeId)].sort(oldestFirst);
 

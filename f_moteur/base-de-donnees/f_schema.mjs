@@ -65,7 +65,10 @@ function f_intakeTable(bus, { intake, columns }, vocabulary) {
   };
 }
 
-/** Description des tables de données : une par genre d'objet, une par détail (`parent` : la table de l'objet), une par boîte d'entrée. */
+/**
+ * Description des tables de données : une par genre d'objet, une par détail (`parent` : la table de l'objet), une par boîte d'entrée.
+ * @returns {any[]}
+ */
 export function f_tablesOf({ catalog, vocabulary }) {
   return [
     ...Object.values(catalog.kinds).flatMap((kind) => f_kindTables(kind, { catalog, vocabulary })),
@@ -73,16 +76,41 @@ export function f_tablesOf({ catalog, vocabulary }) {
   ];
 }
 
+/** Une table d'une version d'avant prend la forme d'aujourd'hui : colonnes nouvelles, valeurs d'origine et champs obligatoires. */
+function f_alignSql(t) {
+  const table = f_quote(t.name);
+  const own = t.columns.filter((c) => !t.key.includes(c.name));
+  if (!own.length) return [];
+  const filled = own.filter((c) => c.required && c.initial !== null);
+  const alter = (changes) => `ALTER TABLE ${table} ${changes.join(', ')};`;
+  return [
+    alter(own.map((c) => `ADD COLUMN IF NOT EXISTS ${f_columnSql(c)}`)),
+    ...(filled.length ? [`UPDATE ${table} SET ${filled.map((c) => `${f_quote(c.name)} = coalesce(${f_quote(c.name)}, ${c.initial})`).join(', ')} WHERE ${filled.map((c) => `${f_quote(c.name)} IS NULL`).join(' OR ')};`] : []),
+    alter(own.flatMap((c) => [`ALTER COLUMN ${f_quote(c.name)} ${c.initial === null ? 'DROP DEFAULT' : `SET DEFAULT ${c.initial}`}`, `ALTER COLUMN ${f_quote(c.name)} ${c.required ? 'SET' : 'DROP'} NOT NULL`])),
+  ];
+}
+
+const f_columnSql = (c) => `${f_quote(c.name)} ${c.type}${c.required ? ' NOT NULL' : ''}${c.initial === null ? '' : ` DEFAULT ${c.initial}`}`;
+
+/** Un type ne se change pas en silence : l'installation s'arrête et nomme les colonnes qui n'ont pas celui qu'attend cette version. */
+const f_checkTypesSql = (tables) => `DO $types$
+DECLARE
+  v_wrong text;
+BEGIN
+  SELECT string_agg(format('%s.%s (%s au lieu de %s)', x.table_name, x.column_name, format_type(a.atttypid, NULL), x.type), ', ') INTO v_wrong
+  FROM (VALUES ${tables.flatMap((t) => t.columns.map((c) => `(${[t.name, c.name, c.type].map(f_sqlText).join(', ')})`)).join(', ')}) AS x(table_name, column_name, type)
+  JOIN pg_class c ON c.relnamespace = to_regnamespace(quote_ident(@schema)) AND c.relname = x.table_name
+  JOIN pg_attribute a ON a.attrelid = c.oid AND a.attname = x.column_name AND a.atttypid <> to_regtype(x.type);
+  IF v_wrong IS NOT NULL THEN RAISE EXCEPTION 'Colonnes d’un autre type que celui de cette version : %', v_wrong; END IF;
+END $types$;`;
+
 /** Script des tables de données. Les noms restent nus : l'installation les complète avec le schéma. */
 export function f_tablesSql(tables) {
-  const create = tables.map((t) => {
-    const table = f_quote(t.name);
-    const column = (c) => `${f_quote(c.name)} ${c.type}${c.required ? ' NOT NULL' : ''}${c.initial === null ? '' : ` DEFAULT ${c.initial}`}`;
-    return [
-      `CREATE TABLE IF NOT EXISTS ${table} (\n  ${t.columns.map(column).join(',\n  ')},\n  PRIMARY KEY (${t.key.map(f_quote).join(', ')})\n);`,
-      ...t.columns.filter((c) => !t.key.includes(c.name)).map((c) => `ALTER TABLE ${table} ADD COLUMN IF NOT EXISTS ${column(c)};`),
-    ].join('\n');
-  });
+  if (!tables.length) return '';
+  const create = tables.flatMap((t) => [
+    `CREATE TABLE IF NOT EXISTS ${f_quote(t.name)} (\n  ${t.columns.map(f_columnSql).join(',\n  ')},\n  PRIMARY KEY (${t.key.map(f_quote).join(', ')})\n);`,
+    ...f_alignSql(t),
+  ]);
   const guarantee = (table, name, definition) => `ALTER TABLE ${f_quote(table)} DROP CONSTRAINT IF EXISTS ${f_quote(name)}, ADD CONSTRAINT ${f_quote(name)} ${definition};`;
   // Une unicité partielle cite des codes de l'hôte : elle est refaite à chaque installation. Les autres ne changent pas.
   const uniques = tables.flatMap((t) => t.uniques.map((u) => {
@@ -95,5 +123,5 @@ export function f_tablesSql(tables) {
     ...(t.parent ? [guarantee(t.name, `${t.name}_parent`, `FOREIGN KEY (parent_id) REFERENCES ${f_quote(t.parent)} (id) ON DELETE CASCADE`)] : []),
     ...t.references.map((r) => guarantee(t.name, `${t.name}_${r.column}_link`, `FOREIGN KEY (user_id, ${f_quote(r.column)}) REFERENCES ${f_quote(r.table)} (user_id, id) DEFERRABLE INITIALLY DEFERRED`)),
   ]);
-  return [...create, ...uniques, ...guarantees].join('\n');
+  return [...create, f_checkTypesSql(tables), ...uniques, ...guarantees].join('\n');
 }

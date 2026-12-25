@@ -26,12 +26,17 @@
 //      - chaque étage SQL `M_EXT_<k>_*` (k >= 1) défini dans `base-de-donnees/moteur/*.sql` doit être référencé
 //        hors de son fichier de définition (par `base-de-donnees/objets/` ou un étage supérieur).
 //
+//
+// Le moteur de Financement (`F_` / `f_` / `F_EXT_`) suit les mêmes règles, avec son propre contrôle : `f_moteur/f_control.mjs`.
+//
 // Usage :
 //   node scripts/controle-moteur.mjs --verifier
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { RE_EXT_BUS, RE_EXT_ETAGE, RE_EXT_TYPED, estNomMExtValide } from '../shared/moteur/m_grammaire.mjs';
+import { FICHES } from '../shared/moteur/m_inscriptions.mjs';
+import { f_controlSources } from '../f_moteur/f_control.mjs';
 
 export { RE_EXT_BUS, RE_EXT_ETAGE, RE_EXT_TYPED, estNomMExtValide };
 
@@ -53,6 +58,15 @@ const DOSSIERS_IGNORES = new Set(['node_modules', 'dist', '.angular', 'sauvegard
 
 /** Identifiants/tables/chemins strictement spécifiques au produit RJS Forecast, interdits dans le moteur (Règle 5). */
 export const RE_FUITE_PRODUIT_MOTEUR = /\b(?:CL_bpm_compositions|bpmCompositionId|MP_core_projects|MP_tasks|PT_patrimoines|PT_capitalizations|PT_life_goals|MQ_operations|MB_recurrences|MB_cost_centers|MB_budgets|FN_abandons|FN_envelope_rules)\b|\/bpm-astra\b|\/mon-projet-de-vie\b|astra\/astra-parts\.ts/;
+
+const PREFIXES_DE_FORECAST = ['[Mm]', 'CL', 'MP', 'MQ', 'MB', 'PT', 'FN', 'REG', 'SY', 'AA', ...FICHES.flatMap((f) => (f.section ? [f.section.prefix] : []))];
+
+/** Ce que Forecast dit au contrôle du moteur de Financement : où lire, qui parle à ce moteur, et les mots qui n'y entrent jamais. */
+export const CONTROLE_FINANCEMENT = {
+  folders: DOSSIERS_SCANNES,
+  callers: ['scripts/controle-moteur.mjs', 'scripts/controle-calculs-js.mjs'],
+  hostWords: new RegExp(`(?<![\\w$])(?:${PREFIXES_DE_FORECAST.join('|')})_[A-Za-z]\\w*|/bpm-astra\\b|/mon-projet-de-vie\\b|\\brjs\\b`),
+};
 
 export function estDansPerimetreMoteur(relPath) {
   const norm = relPath.split(path.sep).join('/');
@@ -273,7 +287,10 @@ export function analyserMoteur(rootDir = ROOT, {
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
   const rapport = analyserMoteur(ROOT);
+  const financement = f_controlSources({ root: ROOT, ...CONTROLE_FINANCEMENT });
   console.log(`Contrôle moteur : ${rapport.fichiersScannes} fichiers scannés, ${rapport.extensions.length} identifiant(s) M_EXT_, ${rapport.problemes.length} anomalie(s).`);
-  for (const p of rapport.problemes) console.error(`✖ ${p}`);
-  if (rapport.problemes.length) process.exit(1);
+  console.log(`Contrôle du moteur de Financement : ${financement.files} fichiers lus, ${financement.problems.length} anomalie(s).`);
+  const problemes = [...rapport.problemes, ...financement.problems];
+  for (const p of problemes) console.error(`✖ ${p}`);
+  if (problemes.length) process.exit(1);
 }

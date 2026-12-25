@@ -25,7 +25,7 @@ async function f_exclusively(client, schema, transaction, work) {
 
 /**
  * Installe le moteur, ou le remet à niveau ; les données sont gardées. Une base déjà à la bonne version n'est pas touchée.
- * @param {import('pg').ClientBase} client
+ * @param {any} client
  * @param {{ assembly: any, schema?: string, sensors?: boolean, transaction?: boolean, force?: boolean }} options
  * @returns {Promise<{ schema: string, version: string, previous: string | null, changed: boolean }>}
  */

@@ -211,7 +211,12 @@ export function f_mount(organs, { assembly, context }) {
     return { replayed, ...await readEnvelope(ctx, envelopeId) };
   }
 
-  /** F_EXT_L_updateEnvelope */
+  /**
+   * F_EXT_L_updateEnvelope — `input.expectedRevision` : la version de l'enveloppe que l'appelant a lue.
+   * @param {{ userId: string }} ctx
+   * @param {string} id
+   * @param {Record<string, any>} [input]
+   */
   async function updateEnvelope(ctx, id, input = {}) {
     const { written } = await objects.command('updateEnvelope', ctx, input, (tx, userId) => {
       const envelope = ownedEnvelope(viewOf(tx), id, userId);

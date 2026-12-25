@@ -14,6 +14,10 @@
   `shared/moteur/`, `base-de-donnees/moteur/`), aucun nom custom ne peut commencer par `M_` ou `m_`, et le moteur n'importe
   jamais `modules/` ni `produit/`. Garde-fou : `npm run controle:moteur -- --verifier`. Voir
   [docs/socle/MOTEUR-M-EXT.md](docs/socle/MOTEUR-M-EXT.md).
+- **Moteur de Financement (`F_` / `f_`, pistons `F_EXT_`)** : mêmes règles, dans un seul dossier, `f_moteur/`, et un schéma PostgreSQL
+  à part, `Financement`. Hors de ce dossier, aucun nom ne commence par `F_` ou `f_`, en base comme dans le code ; seuls les
+  branchements `F_EXT_*` sont permis. Il n'importe que lui-même et Node : ni le moteur `M_`, ni le produit. Un organe de plus = sa fiche
+  dans `f_moteur/shared/f_organs/` et une ligne dans `f_manifest.mjs`. Garde-fou : `npm run controle:moteur -- --verifier`.
 - **Vocabulaire du moteur** (Roosevelt) : « le Moteur » = deux couches, la partie de la base préfixée `M_` (étages
   compris) et le « m_shell », toute sa couche JS `m_` ; « Moteur Général » = sa fondation de calcul, adaptable à toute application ;
   « Moteur Forecast » = sa partie prévision. Son programme, compris dedans sans préfixe `M_` : les cinq tables

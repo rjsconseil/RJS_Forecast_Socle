@@ -25,7 +25,7 @@ export function f_mount({ registry, objects, calculations, time, envelopes, deci
   }
 
   /** L'écriture qu'un retour a créée chez l'hôte. */
-  const triggeredFields = ({ createdEntryType, createdEntryId, triggeredAt }) => ({
+  const triggeredFields = (/** @type {Record<string, any>} */ { createdEntryType, createdEntryId, triggeredAt }) => ({
     createdEntryType: checks.requiredId('createdEntryType', createdEntryType),
     createdEntryId: checks.requiredId('createdEntryId', createdEntryId),
     triggeredAt: checks.date('triggeredAt', triggeredAt) ?? time.today(),

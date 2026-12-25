@@ -77,7 +77,6 @@ export function f_createVocabulary(lists, { overrides = {}, locale = 'en' } = {}
     return list;
   };
   const valueOf = (name, code) => listOf(name).byCode.get(code) ?? null;
-  const initialOf = (name) => Object.values(listOf(name).values).find((v) => v.initial)?.code ?? null;
 
   return Object.freeze({
     locale,
@@ -90,7 +89,6 @@ export function f_createVocabulary(lists, { overrides = {}, locale = 'en' } = {}
     has: (name, code) => listOf(name).byCode.has(code),
     is: (name, code, group) => Boolean(valueOf(name, code)?.groups.includes(group)),
     label: (name, code) => f_localized(valueOf(name, code)?.label ?? code, locale),
-    initial: initialOf,
     allows(name, from, to) {
       const { transitions } = listOf(name);
       if (from === to || !transitions) return true;
