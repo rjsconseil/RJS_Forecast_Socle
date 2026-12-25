@@ -1,0 +1,196 @@
+@let da = detail();
+<section class="astra-card" aria-labelledby="astra-assets-title">
+  <div class="astra-card-head">
+    <div class="astra-card-title">
+      <span class="astra-tile-icon" data-astra-icon="patrimoine" aria-hidden="true"></span>
+      <h2 id="astra-assets-title">{{ 'libelle.patrimoine.situation.detail-actifs' | texte }}</h2>
+    </div>
+    <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="adding() ? closeForms() : openAdd()">
+      {{ (adding() ? 'libelle.commun.annuler' : 'libelle.patrimoine.actifs.ajouter') | texte }}
+    </button>
+  </div>
+
+  <dl class="astra-marks">
+    <div><dt>{{ 'libelle.patrimoine.situation.liquidites' | texte }}</dt><dd [bpmAmount]="da.liquiditesCents">{{ da.liquiditesCents | cents:'carte' }}</dd></div>
+    <div><dt>{{ 'libelle.patrimoine.situation.valeur-actifs' | texte }}</dt><dd [bpmAmount]="da.actifsValeurActuelleCents">{{ da.actifsValeurActuelleCents | cents:'carte' }}</dd></div>
+    <div><dt>{{ 'libelle.patrimoine.situation.ecart-valorisation' | texte }}</dt><dd [bpmAmount]="da.actifsEcartValeurCents">{{ da.actifsEcartValeurCents | signedCents:'carte' }}</dd></div>
+    <div><dt>{{ 'libelle.patrimoine.situation.patrimoine-total' | texte }}</dt><dd [bpmAmount]="da.patrimoineTotalCents">{{ da.patrimoineTotalCents | cents:'carte' }}</dd></div>
+  </dl>
+
+  @if (notice()) {
+    <p class="asset-notice" role="status">{{ notice() }}</p>
+  }
+  @if (localError() || error()) {
+    <p class="asset-error" role="alert">{{ localError() || error() }}</p>
+  }
+
+  @if (adding()) {
+    <form class="asset-form" (submit)="$event.preventDefault(); submitCreate()" novalidate>
+      <div class="asset-form-grid">
+        <label>
+          <span>{{ 'libelle.patrimoine.actifs.libelle' | texte }}</span>
+          <input type="text" [value]="cLabel()" (input)="cLabel.set(inputValue($event))" [disabled]="busy()" />
+        </label>
+        <label>
+          <span>{{ 'libelle.patrimoine.actifs.type' | texte }}</span>
+          <select [value]="cType()" (change)="cType.set(inputValue($event))" [disabled]="busy()">
+            @for (opt of da.standardRates; track opt.type) {
+              <option [value]="opt.type">{{ 'libelle.patrimoine.situation.taux-annuel-actif' | texte: { type: opt.label, taux: opt.annualRatePct } }}</option>
+            }
+          </select>
+        </label>
+        <label>
+          <span>{{ 'libelle.patrimoine.actifs.date-acquisition' | texte }}</span>
+          <input type="date" [value]="cDate()" (input)="cDate.set(inputValue($event))" [disabled]="busy()" />
+        </label>
+        <label>
+          <span>{{ 'libelle.patrimoine.actifs.valeur-acquisition' | texte }}</span>
+          <input type="text" inputmode="decimal" [value]="cValue()" (input)="cValue.set(inputValue($event))" [disabled]="busy()" />
+        </label>
+        <label>
+          <span>{{ 'libelle.patrimoine.actifs.mode-financement' | texte }}</span>
+          <select [value]="cFundingMode()" (change)="cFundingMode.set($any(inputValue($event)))" [disabled]="busy()">
+            <option value="patrimoine">{{ 'libelle.patrimoine.actifs.mode-patrimoine' | texte }}</option>
+            <option value="budget">{{ 'libelle.patrimoine.actifs.mode-budget' | texte }}</option>
+            <option value="mixed">{{ 'libelle.patrimoine.actifs.mode-mixte' | texte }}</option>
+          </select>
+        </label>
+        @if (cFundingMode() === 'mixed') {
+          <label>
+            <span>{{ 'libelle.patrimoine.actifs.part-patrimoine' | texte }}</span>
+            <input type="text" inputmode="decimal" [value]="cPatPart()" (input)="cPatPart.set(inputValue($event))" [disabled]="busy()" />
+          </label>
+          <label>
+            <span>{{ 'libelle.patrimoine.actifs.part-budget' | texte }}</span>
+            <input type="text" inputmode="decimal" [value]="cBudPart()" (input)="cBudPart.set(inputValue($event))" [disabled]="busy()" />
+          </label>
+        }
+        <label>
+          <span>{{ 'libelle.patrimoine.actifs.taux-personnalise' | texte }}</span>
+          <input type="text" inputmode="decimal" [value]="cRate()" (input)="cRate.set(inputValue($event))" [disabled]="busy()" />
+        </label>
+        <label>
+          <span>{{ 'libelle.patrimoine.actifs.methode' | texte }}</span>
+          <select [value]="cMethod()" (change)="cMethod.set($any(inputValue($event)))" [disabled]="busy()">
+            <option value="">{{ 'libelle.patrimoine.actifs.methode-defaut' | texte }}</option>
+            <option value="compound">{{ 'libelle.patrimoine.actifs.methode-composee' | texte }}</option>
+            <option value="linear">{{ 'libelle.patrimoine.actifs.methode-lineaire' | texte }}</option>
+          </select>
+        </label>
+        <label>
+          <span>{{ 'libelle.patrimoine.actifs.valeur-residuelle' | texte }}</span>
+          <input type="text" inputmode="decimal" [value]="cResidual()" (input)="cResidual.set(inputValue($event))" [disabled]="busy()" />
+        </label>
+      </div>
+      <div class="asset-form-actions">
+        <button type="submit" class="btn btn-primary" [disabled]="busy()">{{ 'libelle.commun.enregistrer' | texte }}</button>
+        <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="closeForms()">{{ 'libelle.commun.annuler' | texte }}</button>
+      </div>
+    </form>
+  }
+
+  @if (da.assets.length) {
+    <ul class="asset-list">
+      @for (a of da.assets; track $index) {
+        <li class="asset-item">
+          <div class="asset-item-head">
+            <span>
+              <strong>{{ a.label }}</strong>
+              <small>{{ 'libelle.patrimoine.situation.taux-annuel-actif' | texte: { type: a.assetTypeLabel, taux: a.effectiveAnnualRatePct } }}</small>
+            </span>
+            <strong [bpmAmount]="a.currentValueCents">{{ a.currentValueCents | cents:'carte' }}</strong>
+          </div>
+          <div class="asset-item-actions">
+            <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="openAction($index, 'revalue', a)">{{ 'libelle.patrimoine.actifs.reevaluer' | texte }}</button>
+            <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="openAction($index, 'edit', a)">{{ 'libelle.patrimoine.actifs.modifier' | texte }}</button>
+            <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="openAction($index, 'dispose', a)">{{ 'libelle.patrimoine.actifs.ceder' | texte }}</button>
+          </div>
+          @if (activeRow()?.index === $index && activeRow()?.kind === 'revalue') {
+            <form class="asset-form" (submit)="$event.preventDefault(); submitRevalue($index)" novalidate>
+              <div class="asset-form-grid">
+                <label>
+                  <span>{{ 'libelle.patrimoine.actifs.date-reevaluation' | texte }}</span>
+                  <input type="date" [value]="aDate()" (input)="aDate.set(inputValue($event))" [disabled]="busy()" />
+                </label>
+                <label>
+                  <span>{{ 'libelle.patrimoine.actifs.nouvelle-valeur' | texte }}</span>
+                  <input type="text" inputmode="decimal" [value]="aValue()" (input)="aValue.set(inputValue($event))" [disabled]="busy()" />
+                </label>
+                <label>
+                  <span>{{ 'libelle.patrimoine.actifs.note' | texte }}</span>
+                  <input type="text" [value]="aNote()" (input)="aNote.set(inputValue($event))" [disabled]="busy()" />
+                </label>
+              </div>
+              <div class="asset-form-actions">
+                <button type="submit" class="btn btn-primary" [disabled]="busy()">{{ 'libelle.commun.enregistrer' | texte }}</button>
+                <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="closeForms()">{{ 'libelle.commun.annuler' | texte }}</button>
+              </div>
+            </form>
+          }
+          @if (activeRow()?.index === $index && activeRow()?.kind === 'edit') {
+            <form class="asset-form" (submit)="$event.preventDefault(); submitEdit($index)" novalidate>
+              <div class="asset-form-grid">
+                <label>
+                  <span>{{ 'libelle.patrimoine.actifs.libelle' | texte }}</span>
+                  <input type="text" [value]="eLabel()" (input)="eLabel.set(inputValue($event))" [disabled]="busy()" />
+                </label>
+                <label>
+                  <span>{{ 'libelle.patrimoine.actifs.type' | texte }}</span>
+                  <select [value]="eType()" (change)="eType.set(inputValue($event))" [disabled]="busy()">
+                    @for (opt of da.standardRates; track opt.type) {
+                      <option [value]="opt.type">{{ 'libelle.patrimoine.situation.taux-annuel-actif' | texte: { type: opt.label, taux: opt.annualRatePct } }}</option>
+                    }
+                  </select>
+                </label>
+                <label>
+                  <span>{{ 'libelle.patrimoine.actifs.taux-personnalise' | texte }}</span>
+                  <input type="text" inputmode="decimal" [value]="eRate()" (input)="eRate.set(inputValue($event))" [disabled]="busy()" />
+                </label>
+                <label>
+                  <span>{{ 'libelle.patrimoine.actifs.methode' | texte }}</span>
+                  <select [value]="eMethod()" (change)="eMethod.set($any(inputValue($event)))" [disabled]="busy()">
+                    <option value="">{{ 'libelle.patrimoine.actifs.methode-defaut' | texte }}</option>
+                    <option value="compound">{{ 'libelle.patrimoine.actifs.methode-composee' | texte }}</option>
+                    <option value="linear">{{ 'libelle.patrimoine.actifs.methode-lineaire' | texte }}</option>
+                  </select>
+                </label>
+                <label>
+                  <span>{{ 'libelle.patrimoine.actifs.valeur-residuelle' | texte }}</span>
+                  <input type="text" inputmode="decimal" [value]="eResidual()" (input)="eResidual.set(inputValue($event))" [disabled]="busy()" />
+                </label>
+              </div>
+              <div class="asset-form-actions">
+                <button type="submit" class="btn btn-primary" [disabled]="busy()">{{ 'libelle.commun.enregistrer' | texte }}</button>
+                <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="closeForms()">{{ 'libelle.commun.annuler' | texte }}</button>
+              </div>
+            </form>
+          }
+          @if (activeRow()?.index === $index && activeRow()?.kind === 'dispose') {
+            <form class="asset-form" (submit)="$event.preventDefault(); submitDispose($index)" novalidate>
+              <div class="asset-form-grid">
+                <label>
+                  <span>{{ 'libelle.patrimoine.actifs.date-cession' | texte }}</span>
+                  <input type="date" [value]="aDate()" (input)="aDate.set(inputValue($event))" [disabled]="busy()" />
+                </label>
+                <label>
+                  <span>{{ 'libelle.patrimoine.actifs.valeur-cession' | texte }}</span>
+                  <input type="text" inputmode="decimal" [value]="aValue()" (input)="aValue.set(inputValue($event))" [disabled]="busy()" />
+                </label>
+                <label>
+                  <span>{{ 'libelle.patrimoine.actifs.note' | texte }}</span>
+                  <input type="text" [value]="aNote()" (input)="aNote.set(inputValue($event))" [disabled]="busy()" />
+                </label>
+              </div>
+              <div class="asset-form-actions">
+                <button type="submit" class="btn btn-primary" [disabled]="busy()">{{ 'libelle.patrimoine.actifs.valider-cession' | texte }}</button>
+                <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="closeForms()">{{ 'libelle.commun.annuler' | texte }}</button>
+              </div>
+            </form>
+          }
+        </li>
+      }
+    </ul>
+  } @else {
+    <p class="astra-empty">{{ 'libelle.patrimoine.situation.aucun-actif' | texte }}</p>
+  }
+</section>

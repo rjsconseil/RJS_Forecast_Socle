@@ -183,6 +183,17 @@ export interface ProjectBudget {
   taskCost?: TaskCostSettings;
   /** Projet abandonné : quand, pourquoi, et ce que l'abandon a rendu au budget de vie. */
   abandoned: (ProjectAbandonPreview & { at: string; reason: string | null }) | null;
+  /** Présent uniquement lorsque `financement.etalementActif` est actif pour l’application. */
+  etalementActif?: boolean;
+  /** Étalement multi-cycles configuré sur l’enveloppe (Évolution C), sinon null. */
+  spread?: {
+    periods: number;
+    perPeriodCents: number;
+    startKey: string | null;
+    provisionedCents: number;
+    earmarkedCents: number;
+    periodProvisionCents: number;
+  } | null;
   life: LifeBudgetExtension | null;
 }
 

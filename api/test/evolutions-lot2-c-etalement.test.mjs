@@ -81,7 +81,11 @@ test('Évolution C · Étalement multi-cycles via CHUB : neutre par défaut, dir
   const projBudgetId = proj.budgetId;
   const projRev0 = proj.detail.budget.revision;
 
-  // 1. Par défaut (`financement.etalementActif = false`) : étalement refusé et directives inchangées.
+  // 1. Par défaut (`financement.etalementActif = false`) : étalement refusé, etalementActif absent sur la fiche projet et directives inchangées.
+  const detailAvant = await demander('CHUB.PROJETS.DETAIL.LIRE', { id: proj.coreProjectId }, { userId });
+  assert.equal(detailAvant.budget.etalementActif, undefined, 'etalementActif absent tant que le réglage est inactif');
+  const dashAvant = await demander('CHUB.PILOTAGE.TABLEAU_BORD.LIRE', {}, { userId });
+  assert.equal(dashAvant.cycle.availableFrequencies, undefined, 'availableFrequencies absent tant que seule la cadence mensuelle est autorisée');
   await assert.rejects(
     demander('CHUB.PROJET.ENVELOPPE.ALLOUER', {
       budgetId: projBudgetId, amount: 1200,
@@ -98,6 +102,14 @@ test('Évolution C · Étalement multi-cycles via CHUB : neutre par défaut, dir
   await reglerApp('financement', 'bpm', 'financement.etalementActif', true);
   const pageFin = await demander('CHUB.ADMIN.MODULE.LIRE', { moduleId: 'financement' });
   assert.equal(pageFin.applications.find((a) => a.appId === 'famille').parametres.find((p) => p.key === 'financement.etalementActif').value, false, 'Famille reste à false');
+  const detailActif = await demander('CHUB.PROJETS.DETAIL.LIRE', { id: proj.coreProjectId }, { userId });
+  assert.equal(detailActif.budget.etalementActif, true, 'etalementActif exposé sur la fiche projet une fois activé');
+
+  // Vérifier aussi que l'autorisation de plusieurs cadences expose availableFrequencies sur le tableau de bord BPM.
+  await reglerApp('cycle', 'bpm', 'cycle.cadencesAutorisees', 'monthly,quarterly');
+  const dashMulti = await demander('CHUB.PILOTAGE.TABLEAU_BORD.LIRE', {}, { userId });
+  assert.deepEqual(dashMulti.cycle.availableFrequencies, ['monthly', 'quarterly']);
+  await reglerApp('cycle', 'bpm', 'cycle.cadencesAutorisees', 'monthly');
 
   // 3. Allouer 1 200 € étalés sur 6 cycles à partir de 2026-10 (effort périodique = 200 €).
   const alloue = await demander('CHUB.PROJET.ENVELOPPE.ALLOUER', {

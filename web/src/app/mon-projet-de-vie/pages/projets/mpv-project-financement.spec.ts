@@ -117,6 +117,46 @@ describe('Mon projet de vie · financement et règlements du projet', () => {
     expect(page.windows.entryOpen()).toBe(false);
   });
 
+  it('masque l’étalement par défaut et transmet spread quand financement.etalementActif est actif', async () => {
+    const { fixture, page, bpm, state } = await setup();
+    page.envelope.edit();
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).querySelector('#project-envelope-spread')).toBeNull();
+    expect(page.budgetTiles().some((t: { id: string }) => t.id === 'spread')).toBe(false);
+
+    Object.assign(state.budget!, {
+      etalementActif: true,
+      spread: {
+        periods: 6,
+        perPeriodCents: 20000,
+        startKey: '2026-11',
+        provisionedCents: 40000,
+        earmarkedCents: 40000,
+        periodProvisionCents: 20000,
+      },
+    });
+    page.data.set({ ...state, budget: { ...state.budget! } });
+    page.envelope.edit();
+    fixture.detectChanges();
+    const root: HTMLElement = fixture.nativeElement;
+    expect(root.querySelector('#project-envelope-spread')).toBeTruthy();
+    expect(page.budgetTiles().find((t: { id: string; value: string }) => t.id === 'spread')?.value).toMatch(/400,00/);
+
+    page.envelope.amount.set('1200');
+    page.envelope.spreadEnabled.set(true);
+    page.envelope.spreadPeriods.set('6');
+    page.envelope.spreadStartKey.set('2026-12');
+    await page.envelope.save('bud_1', page.envelope.revision());
+    expect(bpm.allocate).toHaveBeenCalledWith('bud_1', 1200, 7, undefined, { periods: 6, startKey: '2026-12' });
+
+    // Retirer l'étalement envoie spread: null
+    bpm.allocate.mockClear();
+    page.envelope.edit();
+    page.envelope.spreadEnabled.set(false);
+    await page.envelope.save('bud_1', page.envelope.revision());
+    expect(bpm.allocate).toHaveBeenCalledWith('bud_1', 1200, 7, undefined, null);
+  });
+
   it('conserve la saisie et le formulaire en cas de conflit, avec la révision initiale', async () => {
     const { page, bpm, state } = await setup();
     page.envelope.edit();

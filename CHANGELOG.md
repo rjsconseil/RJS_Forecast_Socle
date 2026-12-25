@@ -3,6 +3,13 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est
 [la Bible du socle](docs/socle/README.md).
 
+## Socle — Parcours front conditionnels A, C et E dans Mon projet de vie — 25 décembre 2026
+
+- **Actifs patrimoniaux interactifs dans Patrimoine MPV (`Évolution A`)** : composant dédié `bpm-patrimoine-assets-panel` (Présentation pure) relié via `BpmPatrimoineOverviewRelais` (Zone Tampon) aux 4 commandes `CHUB.PATRIMOINE.ACTIFS.{CREER,MODIFIER,REEVALUER,CEDER}` (3 modes : patrimoine seul, budget seul ou mixte). Strictement masqué par défaut (`patrimoine.actifsActifs = false`).
+- **Étalement multi-cycles dans l'enveloppe projet MPV (`Évolution C`)** : drapeau conditionnel `budget.etalementActif` exposé uniquement lorsque `financement.etalementActif = true`, saisie `spread` (`periods`, `startKey`) dans `bpm-project-envelope-form`, retrait (`spread: null`) et tuile de synthèse « Provisionné (étalement) ». Strictement masqué par défaut.
+- **Cadence de cycle multi-fréquences dans Réglages du cycle MPV (`Évolution E`)** : champ conditionnel `cycle.availableFrequencies` exposé uniquement lorsque plusieurs cadences sont autorisées (`cycle.cadencesAutorisees`), sélecteur de cadence verrouillé dès la première clôture et transmis via `CHUB.CYCLE.CONFIGURER`. Strictement masqué par défaut.
+- **Zéro changement visible par défaut** : 100 % RJSF Texte (`controle:textes` 0/0), zéro calcul client, zéro couleur hors jeton, fichiers MPV sous 400 lignes (`controle:mpv`). Pas de mise à jour de la base.
+
 ## Socle — Zéro calcul métier JS résiduel (`0/0`) et sharding CI API en 3 lots — 25 décembre 2026
 
 - **Zéro calcul métier et zéro contrôle de type en JavaScript (`controle:calculs-js` abaissé à `0` partout)** : `ecartCents` calculé en SQL dans `FUNC_FB_repartition` (`20-famille.sql`), fonctions pures extraites dans `meteo.mjs` (`resumerHorizon`), `famille/vues-cycles.mjs` (`comparerValeursPhoto`), `famille/vues-epargne.mjs` (`simulerObjectif`), comparateurs purs dans `famille/regroupements.mjs` et `famille/vues-projets.mjs`, et `moisDe` centralisé dans `api/src/moteur/m_horloge.mjs`.

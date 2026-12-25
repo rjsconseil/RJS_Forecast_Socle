@@ -107,5 +107,21 @@ export function projectBudgetTiles(b: NonNullable<BpmProjectDetail['budget']>): 
       tone: 'warning',
       note: texteDuSite('libelle.bpm.project-budget-tiles.depenses-engagees-non-reglees'),
     },
+    ...(b.spread
+      ? [
+          {
+            id: 'spread',
+            label: texteDuSite('libelle.bpm.project-budget-tiles.etalement-titre'),
+            value: cents(b.spread.provisionedCents),
+            amountCents: b.spread.provisionedCents,
+            tone: 'accent' as const,
+            note: texteDuSite('libelle.bpm.project-budget-tiles.etalement-note', {
+              parCycle: cents(b.spread.periodProvisionCents),
+              reserve: cents(b.spread.earmarkedCents),
+              periodes: b.spread.periods,
+            }),
+          },
+        ]
+      : []),
   ];
 }

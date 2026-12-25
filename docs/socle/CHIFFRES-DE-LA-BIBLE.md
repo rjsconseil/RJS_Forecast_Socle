@@ -23,7 +23,7 @@ Fichier généré par `npm run bible:chiffres -- --maj` : ne pas le modifier à 
 | Interfaces enregistrées | 4 | `api/src/produit/chub-interfaces.mjs` |
 | Modules du serveur | 14 | `api/src/modules/index.mjs` |
 | Routes de l’API au contrat | 302 | `api/test/contrat/routes-api.json` |
-| Exports du grand noyau au contrat | 347 | `api/test/contrat/interface-site.json` |
+| Exports du grand noyau au contrat | 348 | `api/test/contrat/interface-site.json` |
 | Codes d’erreur | 39 | `api/src/moteur/m_erreurs.mjs` |
 | Métriques bpm.* | 39 | `api/src/modules/bpm/metrics.mjs` |
 | Métriques du tableau de bord par défaut | 17 | `api/src/modules/bpm/metrics.mjs` |
@@ -31,7 +31,7 @@ Fichier généré par `npm run bible:chiffres -- --maj` : ne pas le modifier à 
 | Pages sémantiques de /forecast | 19 | `shared/moteur/m_cibles.mjs` |
 | Champs de classe 3 | 9 | `shared/moteur/m_flux.mjs` |
 | Champs saisis | 116 | `api/src/produit/saisies.mjs` |
-| Champs affichés | 255 | `api/src/produit/champs.mjs` |
+| Champs affichés | 258 | `api/src/produit/champs.mjs` |
 | Identifiants M_EXT_ (bus M_EXT_sql compris) | 27 | `api/src`, `base-de-donnees`, `shared` |
 | Pistons SQL (familles 0, 1 et 2) | 12 | `api/src`, `base-de-donnees` |
 | Extensions JavaScript (familles C, G, H, T et L) | 14 | `api/src` |
@@ -52,7 +52,7 @@ Fichier généré par `npm run bible:chiffres -- --maj` : ne pas le modifier à 
 | Lectures nommées (M_lectures) | 75 | base neuve |
 | dont lectures sans procédure | 0 | base neuve |
 | Formules (M_formules) | 203 | base neuve |
-| Réglages (M_reglages) | 792 | base neuve |
+| Réglages (M_reglages) | 795 | base neuve |
 | Lignes de listes (M_listes) | 135 | base neuve |
 | États (M_etats) | 190 | base neuve |
 | Transitions (M_transitions) | 82 | base neuve |

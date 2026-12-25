@@ -274,10 +274,22 @@ export function principalCommands(socle, kit) {
       const page = cs ? cs.page({ limit: 24 }) : { periods: [], total: 0, nextBefore: null };
       if (period && !page.periods.some((p) => p.key === period.key)) page.periods.push(period);
       const pat = om.get(state, 'patrimoine', comp.patrimoineId);
+      const autorisees = String(socle.profilApplication(state).cycle['cycle.cadencesAutorisees'] ?? 'monthly')
+        .split(',').map((s) => s.trim()).filter(Boolean);
       return {
         user: { id: user.id, label: user.label, userType: user.userType, userTypeLabel: user.userTypeLabel },
         composition: { id: comp.id, budgetId: comp.budgetId, patrimoineId: comp.patrimoineId, coreProjectId: comp.coreProjectId },
-        cycle: cycle ? { ...cycleView(cycle, comp), periods: page.periods, periodsTotal: page.total, nextBefore: page.nextBefore, currentKey: cs?.current.key ?? null, firstOpenKey: cs?.firstOpen.key ?? null } : null,
+        cycle: cycle
+          ? {
+              ...cycleView(cycle, comp),
+              ...(autorisees.length > 1 ? { availableFrequencies: autorisees } : {}),
+              periods: page.periods,
+              periodsTotal: page.total,
+              nextBefore: page.nextBefore,
+              currentKey: cs?.current.key ?? null,
+              firstOpenKey: cs?.firstOpen.key ?? null,
+            }
+          : null,
         period,
         closure: closure ? closureView(closure, state) : null,
         closing: closingOf(state, userId, period, cs),

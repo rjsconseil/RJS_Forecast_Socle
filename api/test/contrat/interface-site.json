@@ -430,14 +430,18 @@
     "currentFormats": {
       "valeur": "() => NumberFormats"
     },
+    "CycleFrequency": {
+      "type": "CycleFrequency"
+    },
     "CycleLink": {
       "type": [
         "anchorDay: number | null",
+        "availableFrequencies?: CycleFrequency[] | undefined",
         "bpmCompositionId: string",
         "createdAt: string",
         "currentKey: string | null",
         "firstOpenKey: string | null",
-        "frequency: \"monthly\"",
+        "frequency: CycleFrequency",
         "id: string",
         "kind: string",
         "nextBefore: number | null",

@@ -4741,6 +4741,221 @@
       "texte": "{type} · {taux} % / an"
     },
     {
+      "cle": "libelle.patrimoine.actifs.ajouter",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Ajouter un actif"
+    },
+    {
+      "cle": "libelle.patrimoine.actifs.libelle",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Libellé"
+    },
+    {
+      "cle": "libelle.patrimoine.actifs.type",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Type d’actif"
+    },
+    {
+      "cle": "libelle.patrimoine.actifs.date-acquisition",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Date d’acquisition"
+    },
+    {
+      "cle": "libelle.patrimoine.actifs.valeur-acquisition",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Valeur d’acquisition (€)"
+    },
+    {
+      "cle": "libelle.patrimoine.actifs.mode-financement",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Provenance"
+    },
+    {
+      "cle": "libelle.patrimoine.actifs.mode-patrimoine",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Depuis {terme:TS_Patrimoine|le} seul"
+    },
+    {
+      "cle": "libelle.patrimoine.actifs.mode-budget",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Depuis le budget seul"
+    },
+    {
+      "cle": "libelle.patrimoine.actifs.mode-mixte",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Mixte ({terme:TS_Patrimoine} et budget)"
+    },
+    {
+      "cle": "libelle.patrimoine.actifs.part-patrimoine",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Part {terme:TS_Patrimoine} (€)"
+    },
+    {
+      "cle": "libelle.patrimoine.actifs.part-budget",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Part budget (€)"
+    },
+    {
+      "cle": "libelle.patrimoine.actifs.taux-personnalise",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Taux annuel personnalisé (% · facultatif)"
+    },
+    {
+      "cle": "libelle.patrimoine.actifs.methode",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Méthode de valorisation"
+    },
+    {
+      "cle": "libelle.patrimoine.actifs.methode-defaut",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Méthode par défaut du site"
+    },
+    {
+      "cle": "libelle.patrimoine.actifs.methode-composee",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Composée"
+    },
+    {
+      "cle": "libelle.patrimoine.actifs.methode-lineaire",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Linéaire"
+    },
+    {
+      "cle": "libelle.patrimoine.actifs.valeur-residuelle",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Valeur résiduelle (€ · facultatif)"
+    },
+    {
+      "cle": "libelle.patrimoine.actifs.reevaluer",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Réévaluer"
+    },
+    {
+      "cle": "libelle.patrimoine.actifs.modifier",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Modifier"
+    },
+    {
+      "cle": "libelle.patrimoine.actifs.ceder",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Céder"
+    },
+    {
+      "cle": "libelle.patrimoine.actifs.date-reevaluation",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Date de réévaluation"
+    },
+    {
+      "cle": "libelle.patrimoine.actifs.nouvelle-valeur",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Nouvelle valeur (€)"
+    },
+    {
+      "cle": "libelle.patrimoine.actifs.date-cession",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Date de cession"
+    },
+    {
+      "cle": "libelle.patrimoine.actifs.valeur-cession",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Prix de cession (€)"
+    },
+    {
+      "cle": "libelle.patrimoine.actifs.note",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Note (facultatif)"
+    },
+    {
+      "cle": "libelle.patrimoine.actifs.cree",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Actif enregistré."
+    },
+    {
+      "cle": "libelle.patrimoine.actifs.modifie",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Actif mis à jour."
+    },
+    {
+      "cle": "libelle.patrimoine.actifs.reevalue",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Réévaluation enregistrée."
+    },
+    {
+      "cle": "libelle.patrimoine.actifs.cede",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Actif cédé : le produit rejoint les liquidités."
+    },
+    {
+      "cle": "libelle.patrimoine.actifs.montant-invalide",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Indiquez un montant valide en euros."
+    },
+    {
+      "cle": "libelle.patrimoine.actifs.valider-cession",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Enregistrer la cession"
+    },
+    {
+      "cle": "libelle.projets.fiche.etalement-activer",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Étaler cette {terme:TS_Enveloppe} sur plusieurs {terme:TS_Cycle|pluriel}"
+    },
+    {
+      "cle": "libelle.projets.fiche.etalement-periodes",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Nombre de {terme:TS_Cycle|pluriel}"
+    },
+    {
+      "cle": "libelle.projets.fiche.etalement-debut",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "{Terme:TS_Cycle} de départ (facultatif)"
+    },
+    {
+      "cle": "libelle.projets.fiche.etalement-debut-exemple",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "ex. 2026-12"
+    },
+    {
+      "cle": "libelle.projets.fiche.etalement-periodes-invalide",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Indiquez un nombre entier de {terme:TS_Cycle|pluriel} pour étaler l’{terme:TS_Enveloppe}."
+    },
+    {
+      "cle": "libelle.bpm.project-budget-tiles.etalement-titre",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Provisionné (étalement)"
+    },
+    {
+      "cle": "libelle.bpm.project-budget-tiles.etalement-note",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "{parCycle} / {terme:TS_Cycle} · {reserve} réservé ({periodes} {terme:TS_Cycle|pluriel})"
+    },
+    {
+      "cle": "libelle.mpv.cloturer.reglages.cadence",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Cadence {terme:TS_Cycle|du}"
+    },
+    {
+      "cle": "libelle.mpv.cloturer.reglages.cadence-monthly",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Mensuelle"
+    },
+    {
+      "cle": "libelle.mpv.cloturer.reglages.cadence-quarterly",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Trimestrielle"
+    },
+    {
+      "cle": "libelle.mpv.cloturer.reglages.cadence-weekly",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Hebdomadaire"
+    },
+    {
+      "cle": "libelle.mpv.cloturer.reglages.cadence-biweekly",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Bi-hebdomadaire"
+    },
+    {
       "cle": "libelle.patrimoine.situation.cycle",
       "famille": "Textes des écrans : Astra et Réglages",
       "texte": "/ {terme:TS_Cycle}"

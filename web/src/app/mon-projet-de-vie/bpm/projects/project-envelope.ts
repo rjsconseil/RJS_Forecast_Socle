@@ -29,6 +29,9 @@ export class ProjectEnvelope {
   readonly mode = signal<'total' | 'add'>('total');
   readonly base = signal(0);
   readonly revision = signal(0);
+  readonly spreadEnabled = signal(false);
+  readonly spreadPeriods = signal('');
+  readonly spreadStartKey = signal('');
   readonly error = signal<string | null>(null);
   readonly increased = computed(() => {
     const amount = parseAmount(this.amount());
@@ -52,6 +55,9 @@ export class ProjectEnvelope {
     this.source.set(b.fundingSource ?? 'cycle');
     this.amount.set(saisie(b.allocationCents));
     this.revision.set(b.revision);
+    this.spreadEnabled.set(!!b.spread);
+    this.spreadPeriods.set(b.spread ? String(b.spread.periods) : '');
+    this.spreadStartKey.set(b.spread?.startKey ?? '');
     this.error.set(null);
     this.editing.set(true);
     this.host.reveal('project-envelope');
@@ -77,12 +83,30 @@ export class ProjectEnvelope {
       this.error.set(adding ? texteDuSite('libelle.projets.fiche.indiquez-le-montant-a-ajouter-en') : texteDuSite('libelle.projets.fiche.indiquez-le-montant-total-en-euros'));
       return;
     }
+    const currentBudget = this.host.data()?.budget;
+    let spread: { periods: number; startKey?: string | null } | null | undefined;
+    if (currentBudget?.etalementActif) {
+      if (this.spreadEnabled()) {
+        const rawPeriods = this.spreadPeriods().trim();
+        const periods = Number(rawPeriods);
+        if (!rawPeriods || !Number.isInteger(periods) || periods <= 0) {
+          this.error.set(texteDuSite('libelle.projets.fiche.etalement-periodes-invalide'));
+          return;
+        }
+        const startKey = this.spreadStartKey().trim();
+        spread = startKey ? { periods, startKey } : { periods };
+      } else if (currentBudget.spread) {
+        spread = null;
+      }
+    }
     this.host.busy.set(true);
     this.error.set(null);
     this.host.notice.set(null);
     try {
       const source = this.source();
-      if (source !== (this.host.data()?.budget?.fundingSource ?? 'cycle')) await this.host.bpm.allocate(budgetId, amount, revision, source);
+      const sourceChanged = source !== (currentBudget?.fundingSource ?? 'cycle');
+      if (spread !== undefined) await this.host.bpm.allocate(budgetId, amount, revision, sourceChanged ? source : undefined, spread);
+      else if (sourceChanged) await this.host.bpm.allocate(budgetId, amount, revision, source);
       else await this.host.bpm.allocate(budgetId, amount, revision);
       this.editing.set(false);
       await this.host.load();

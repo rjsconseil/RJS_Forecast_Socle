@@ -8,6 +8,7 @@ import { BpmRouterLink } from '../ui/bpm-router-link';
 import { PageToolbar } from '../../../shared/page-toolbar.component';
 import { TextePipe } from '../../../core/textes';
 import { BpmPatrimoineOverviewRelais } from './patrimoine-overview.relais';
+import { BpmPatrimoineAssetsPanel, type CreateAssetDraft, type DisposeAssetDraft, type RevalueAssetDraft, type UpdateAssetDraft } from './patrimoine-assets-panel';
 
 /**
  * Patrimoine : Présentation pure. Toutes les lectures et projections transitent par
@@ -16,7 +17,7 @@ import { BpmPatrimoineOverviewRelais } from './patrimoine-overview.relais';
 @Component({
   selector: 'bpm-patrimoine-overview',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TextePipe, FigureLabelPipe, BpmRouterLink, PageToolbar, BpmState, BpmAmount, CentsPipe, SignedCentsPipe, ShortDatePipe, PercentPipe],
+  imports: [TextePipe, FigureLabelPipe, BpmRouterLink, PageToolbar, BpmState, BpmAmount, BpmPatrimoineAssetsPanel, CentsPipe, SignedCentsPipe, ShortDatePipe, PercentPipe],
   providers: [BpmPageContext, BpmPatrimoineOverviewRelais],
   templateUrl: './patrimoine-overview.page.html',
 })
@@ -30,4 +31,12 @@ export class BpmPatrimoineOverviewPage {
   protected readonly closures = this.relais.closures;
   protected readonly maxResult = this.relais.maxResult;
   protected readonly offCycle = this.relais.offCycle;
+  protected readonly assetBusy = this.relais.assetBusy;
+  protected readonly assetError = this.relais.assetError;
+  protected readonly assetNotice = this.relais.assetNotice;
+
+  protected createAsset(draft: CreateAssetDraft) { return this.relais.createAsset(draft); }
+  protected updateAsset(draft: UpdateAssetDraft) { return this.relais.updateAsset(draft); }
+  protected revalueAsset(draft: RevalueAssetDraft) { return this.relais.revalueAsset(draft); }
+  protected disposeAsset(draft: DisposeAssetDraft) { return this.relais.disposeAsset(draft); }
 }
