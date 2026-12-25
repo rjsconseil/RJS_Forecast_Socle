@@ -210,7 +210,8 @@ test('P5 · Données gérées : un schéma par module, une base PostgreSQL rang�
   const { socle, pgUrl, reload } = await makeSocle();
   const { ctx, bundle } = await camille(socle);
   const described = await socle.data.describe();
-  assert.deepEqual(described.spaces, ['socle', ...APPLICATIONS.map((id) => `application.${id}`)]);
+  const avecDonnees = APPLICATIONS.filter((id) => Object.keys(byId[id]?.kinds ?? {}).length > 0);
+  assert.deepEqual(described.spaces, ['socle', ...avecDonnees.map((id) => `application.${id}`)]);
   assert.equal(described.engine.id, 'sgbd');
   const schema = (name) => described.schemas.find((s) => s.name === name);
   assert.equal(schema('application.bpm').space, 'application.bpm');

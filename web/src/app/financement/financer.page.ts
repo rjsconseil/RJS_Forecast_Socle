@@ -67,11 +67,11 @@ import { type DescriptionDuMoteur, type DetailEnveloppe, type EnveloppeVue, Fina
               <thead>
                 <tr>
                   <th scope="col">{{ 'libelle.financer.colonne.cible' | texte }}</th>
-                  <th scope="col">{{ 'libelle.financer.colonne.etat' | texte }}</th>
-                  <th scope="col">{{ 'libelle.financer.colonne.attribue' | texte }}</th>
+                  <th scope="col">{{ 'libelle.commun.etat' | texte }}</th>
+                  <th scope="col">{{ 'libelle.projets.reglements.col-attribue' | texte }}</th>
                   <th scope="col">{{ 'libelle.financer.colonne.plafond' | texte }}</th>
-                  <th scope="col">{{ 'libelle.financer.colonne.regle' | texte }}</th>
-                  <th scope="col">{{ 'libelle.financer.colonne.disponible' | texte }}</th>
+                  <th scope="col">{{ 'libelle.projets.reglements.col-regle' | texte }}</th>
+                  <th scope="col">{{ 'libelle.quotidien.apercu.disponible' | texte }}</th>
                   <th scope="col">{{ 'libelle.financer.colonne.detail' | texte }}</th>
                 </tr>
               </thead>
@@ -108,9 +108,9 @@ import { type DescriptionDuMoteur, type DetailEnveloppe, type EnveloppeVue, Fina
           <dl class="fin-chiffres">
             <div><dt>{{ 'libelle.financer.colonne.plafond' | texte }}</dt><dd>{{ d.figures.ceilingCents | cents }}</dd></div>
             <div><dt>{{ 'libelle.financer.detail.parts' | texte }}</dt><dd>{{ d.figures.sharesCents | cents }}</dd></div>
-            <div><dt>{{ 'libelle.financer.detail.engage' | texte }}</dt><dd>{{ d.figures.engagedCents | cents }}</dd></div>
-            <div><dt>{{ 'libelle.financer.colonne.regle' | texte }}</dt><dd>{{ d.figures.paidCents | cents }}</dd></div>
-            <div><dt>{{ 'libelle.financer.colonne.disponible' | texte }}</dt><dd>{{ d.figures.availableCents | cents }}</dd></div>
+            <div><dt>{{ 'libelle.calendrier.taches.engage' | texte }}</dt><dd>{{ d.figures.engagedCents | cents }}</dd></div>
+            <div><dt>{{ 'libelle.projets.reglements.col-regle' | texte }}</dt><dd>{{ d.figures.paidCents | cents }}</dd></div>
+            <div><dt>{{ 'libelle.quotidien.apercu.disponible' | texte }}</dt><dd>{{ d.figures.availableCents | cents }}</dd></div>
             <div><dt>{{ 'libelle.financer.detail.reste' | texte }}</dt><dd>{{ d.figures.remainingCents | cents }}</dd></div>
           </dl>
           <div class="fin-parties">

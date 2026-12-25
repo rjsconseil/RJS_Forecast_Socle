@@ -2,6 +2,6 @@
 // `CHUB.FINANCER.<code>` sur `/api/financer<route>` ; chaque route est servie par `index.mjs`.
 export default [
   ['MOTEUR.LIRE', 'GET', '/moteur'],
-  ['ENVELOPPES.LISTER', 'GET', '/enveloppes'],
-  ['ENVELOPPES.LIRE', 'GET', '/enveloppes/:id'],
+  ['ENVELOPPES.LISTER', 'GET', '/enveloppes', { exigeUtilisateur: true }],
+  ['ENVELOPPES.LIRE', 'GET', '/enveloppes/:id', { exigeUtilisateur: true }],
 ];

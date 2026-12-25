@@ -7,7 +7,7 @@
     {
       "id": 4, "code": "financement", "libelle": "Financement", "role": "specifique", "basePath": "/financement",
       "description": "Vitrine du moteur de Financement : ses deux parties, ses organes et leurs pistons, et les enveloppes du compte.",
-      "site": "web/src/app/financer/financer.application.ts#FINANCER_APPLICATION"
+      "site": "web/src/app/financement/financer.application.ts#FINANCER_APPLICATION"
     }
   ],
   "demandes": "api/src/modules/financer/demandes.mjs",
