@@ -3,6 +3,13 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est
 [la Bible du socle](docs/socle/README.md).
 
+## Socle — Rationalisation Front `S5`–`S6` : Zone Tampon unifiée (`0` `bpmLoader` brut) et purge de composants/CSS morts — 25 décembre 2026
+
+- **Zone Tampon `S5` unifiée (`creerLectureTampon`)** : nouvelle fabrique `creerLectureTampon<TCle, T>` dans `web/src/app/platform/tampon/relais-ecran.ts` (mutualisée avec `creerRelaisEcran` via `projeterErreurLecture`), traduisant systématiquement les erreurs réseau via `traduireErreurTampon` (`ErreurLectureTampon` + `cycleAConfigurer`, zéro fuite d'objet HTTP vers la Présentation pure).
+- **Migration intégrale de Mon projet de vie (`36` appels sur `18` contrôleurs/relais)** : `0` appel `bpmLoader` brut subsiste dans l'ensemble des interfaces spécifiques actives (`mon-projet-de-vie/`, `famille/`, `financement/`), `bpmLoader` retiré du contrat `mon-projet-de-vie/bpm/contrat-interface/connexion.ts`, et garde-fou permanent ajouté dans `api/test/application-isolation.test.mjs`.
+- **Purge de code, styles et textes prouvés morts (`−830` lignes TS/SCSS + `39` clés textes et `18` ambiguïtés mortes)** : retrait de `web/src/app/bpm/pages/dashboard-parts.ts`, `dashboard-parts.spec.ts`, de la feuille morte `web/src/app/bpm/ref-styles/bpm-dashboard-wealth.component.scss` (`446` lignes), des sélecteurs associés (`.bpm-empty`, `.dashboard-wealth`, `styles:audit` à `0` classe morte) et des 39 clés textes devenues orphelines (`npm run textes:site` régénéré).
+- Aucun changement fonctionnel visible ni de schéma PostgreSQL ; aucun fichier moteur touché.
+
 ## Socle — Sharding CI E2E Chromium en 2 lots et banc haute charge (100 profils / 10 000 opérations) — 25 décembre 2026
 
 - **Sharding CI E2E Chromium en 2 lots équilibrés en durée (~50/50)** : nouvelle table canonique `scripts/e2e-lots.mjs` (`lot 1/2` : `e2e:auth` + `navigation`, `ecrans`, `textes`, `gestes`, `mpv`, `chub`, `applications` ; `lot 2/2` : `projets` sur 7 mois, lancé directement sans pré-chargement redondant), option `--lot k/n` (`SOCLE_E2E_LOT`) dans `scripts/e2e-ci.mjs`, test de couverture intégrale `api/test/e2e-sharding.test.mjs`, et parallélisation dans `.github/workflows/ci.yml` (`e2e-tests` en 2 jobs + job agrégateur `e2e` conservant le nom de contrôle requis `Interface (site construit, Chromium)`).

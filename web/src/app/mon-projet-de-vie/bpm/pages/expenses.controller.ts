@@ -6,7 +6,8 @@ import { Api } from '../../../core/api.service';
 import { cents, shortDate } from '../../../core/format';
 import { listeDuSite } from '../../../core/listes';
 import { BpmApi, BpmRegister, CHARGE_NATURE_LABEL, ChargeNature, Direction, EntryInput, LineStatus, RegisterLine, RegisterQuery, RegisterScope } from '../../../platform/connexion';
-import { bpmLoader, BpmPageContext } from '../../../platform/connexion';
+import { BpmPageContext } from '../../../platform/connexion';
+import { creerLectureTampon } from '../../../platform/tampon';
 import type { BpmPageFocus } from '../ui/page-focus';
 import { overCapsOf } from '../ui/caps';
 import { nextOpenLine } from '../ui/line-priority';
@@ -103,9 +104,9 @@ export class BpmExpensesController {
 
   // ---------- lectures ----------
 
-  reg = bpmLoader(() => this.query(), (q) => this.bpm.register(q));
-  private centersRead = bpmLoader(() => 0, () => this.bpm.costCenters());
-  private tasksRead = bpmLoader(() => 0, () => this.api.tasks().catch(() => []));
+  reg = creerLectureTampon(() => this.query(), (q) => this.bpm.register(q));
+  private centersRead = creerLectureTampon(() => 0, () => this.bpm.costCenters());
+  private tasksRead = creerLectureTampon(() => 0, () => this.api.tasks().catch(() => []));
 
   focusLineDetail(line: RegisterLine): string {
     return texteDuSite('libelle.budget.mouvements.libelle-libelle2-montant-ouvrez-la-fiche', { libelle: line.statusLabel, libelleB: line.label, montant: cents(line.plannedCents) });
@@ -233,7 +234,7 @@ export class BpmExpensesController {
     if (!id || !r || this.reg.loading()) return false;
     return !r.lines.some((l) => this.isSelected(l));
   });
-  missingLine = bpmLoader(
+  missingLine = creerLectureTampon(
     () => (this.missing() ? { id: this.selectedId()!, period: this.ctx.period() } : null),
     (k) => (k ? this.bpm.line(k.id, k.period) : Promise.resolve(null)),
   );
@@ -350,7 +351,7 @@ export class BpmExpensesController {
     this.ctx.period();
     return null as string | null;
   });
-  readonly caps = bpmLoader(
+  readonly caps = creerLectureTampon(
     () => (this.capRef() ? { period: this.ctx.period() } : null),
     (key) => (key ? this.bpm.spendingCaps(key.period) : Promise.resolve(null)),
   );

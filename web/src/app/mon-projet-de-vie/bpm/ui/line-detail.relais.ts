@@ -1,7 +1,8 @@
 import { Injectable, Injector, computed, inject, runInInjectionContext, signal } from '@angular/core';
 import { texteDuSite } from '../../../core/rjsf-texte/textes';
-import { BpmApi, BpmRefresh, bpmLoader, newRequestKey } from '../../../platform/connexion';
-import type { LineDetail, Loader } from '../../../platform/connexion';
+import { BpmApi, BpmRefresh, newRequestKey } from '../../../platform/connexion';
+import type { LineDetail } from '../../../platform/connexion';
+import { creerLectureTampon, type LectureTampon } from '../../../platform/tampon';
 import { shortDate } from '../../../core/format';
 import { ProjectFunding } from './project-funding';
 import { FUNDING_RESULTS } from './project-funding.labels';
@@ -39,7 +40,7 @@ export class BpmLineDetailRelais {
   private readonly funding = inject(ProjectFunding);
   private readonly injector = inject(Injector);
 
-  loader!: Loader<LineDetail>;
+  loader!: LectureTampon<LineDetail>;
   private settlement!: Settlement;
 
   readonly decisionNotice = signal<string | null>(null);
@@ -49,7 +50,7 @@ export class BpmLineDetailRelais {
 
   attacher(lineId: () => string, period: () => string | undefined) {
     this.loader = runInInjectionContext(this.injector, () =>
-      bpmLoader(
+      creerLectureTampon(
         () => ({ id: lineId(), period: period() }),
         (k) => this.bpm.line(k.id, k.period),
       ),

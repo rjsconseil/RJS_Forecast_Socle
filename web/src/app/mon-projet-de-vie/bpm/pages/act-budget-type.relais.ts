@@ -1,8 +1,8 @@
 import { DestroyRef, Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 import { texteDuSite } from '../../../core/rjsf-texte/textes';
-import { BpmApi, BpmDrafts, BpmRefresh, bpmLoader, newRequestKey } from '../../../platform/connexion';
+import { BpmApi, BpmDrafts, BpmRefresh, newRequestKey } from '../../../platform/connexion';
 import type { Cadence, Direction, Recurrence, SettledInCycle } from '../../../platform/connexion';
-import { creerEcritureParLigne, traduireErreurTampon, type ErreurTraduite } from '../../../platform/tampon';
+import { creerEcritureParLigne, creerLectureTampon, traduireErreurTampon, type ErreurTraduite } from '../../../platform/tampon';
 import { cents, parseAmount, signedCents } from '../../../core/format';
 import type { MetricTile } from '../../../shared/metric-tiles.component';
 import { FigureLabels } from '../../../core/figure-labels';
@@ -60,8 +60,8 @@ export class BpmActBudgetTypeRelais {
   readonly cadences: RecCadence[] = ['weekly', 'monthly', 'yearly'];
   readonly cadenceLabel = CADENCE_LABEL;
 
-  readonly bt = bpmLoader(() => 0, () => this.bpm.budgetType());
-  private readonly centersRead = bpmLoader(() => 0, () => this.bpm.costCenters());
+  readonly bt = creerLectureTampon(() => 0, () => this.bpm.budgetType());
+  private readonly centersRead = creerLectureTampon(() => 0, () => this.bpm.costCenters());
   private readonly life = computed(() => this.bt.data()?.context.budgets.find((b) => b.role === 'life') ?? null);
 
   readonly tiles = computed<MetricTile[]>(() => {

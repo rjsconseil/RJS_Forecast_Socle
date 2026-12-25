@@ -6,7 +6,8 @@ import { epargneAtteinte } from '../../../core/seuils';
 import { listeDuSite } from '../../../core/listes';
 import { BpmApi } from '../../../platform/connexion';
 import type { Bilan, BilanSource, BilanStatus } from '../../../platform/connexion';
-import { bpmLoader, BpmPageContext } from '../../../platform/connexion';
+import { BpmPageContext } from '../../../platform/connexion';
+import { creerLectureTampon } from '../../../platform/tampon';
 
 const STATUS_LABEL = listeDuSite<BilanStatus>('bilans.statut');
 const DEFAULT_SOURCE_HINT: Record<BilanSource, string> = textesALaLecture({
@@ -33,11 +34,11 @@ const pct = (part: number | null | undefined, whole: number | null | undefined) 
 export class BpmBilansController {
   private readonly bpm = inject(BpmApi);
   readonly ctx = inject(BpmPageContext);
-  readonly results = bpmLoader(this.ctx.period, period => this.bpm.lifeManagement(period));
+  readonly results = creerLectureTampon(this.ctx.period, period => this.bpm.lifeManagement(period));
   readonly closures = computed(() => new Map(this.results.data()?.results.rows.map(row => [row.periodKey, row])));
   readonly statusLabel = STATUS_LABEL;
   readonly sourceHint: Record<BilanSource, string> = DEFAULT_SOURCE_HINT;
-  readonly list = bpmLoader(() => 0, () => this.bpm.bilans());
+  readonly list = creerLectureTampon(() => 0, () => this.bpm.bilans());
 
   readonly selectedKey = computed(() => {
     const asked = this.ctx.query().get('cycle') || this.ctx.period();
@@ -46,7 +47,7 @@ export class BpmBilansController {
     return (all.find((b) => b.status === 'closed') ?? all[0])?.period.key ?? null;
   });
   readonly current = computed(() => this.list.data()?.bilans.find((b) => b.status === 'current') ?? null);
-  readonly detail = bpmLoader(() => this.selectedKey(), (k) => (k ? this.bpm.bilan(k) : Promise.resolve(null)));
+  readonly detail = creerLectureTampon(() => this.selectedKey(), (k) => (k ? this.bpm.bilan(k) : Promise.resolve(null)));
 
   formatAnnouncementTrace(t: { label: string; plannedDate?: string | null; accountingDate?: string | null }): string {
     return texteDuSite('libelle.cycles.bilans.libelle-annonce-le-date-impute-le', { libelle: t.label, date: t.plannedDate, dateB: t.accountingDate });

@@ -233,3 +233,14 @@ test('feuilles de style : une interface spécifique ne lit aucune feuille de bpm
   }
   assert.deepEqual(violations, [], 'une interface spécifique emploie sa propre copie (web/src/app/<id>/bpm/)');
 });
+
+test('Zone Tampon S5 : aucune interface spécifique active n’emploie bpmLoader brut (passer par creerRelaisEcran ou creerLectureTampon)', async () => {
+  const violations = [];
+  for (const rel of files) {
+    const own = applicationOf(rel);
+    if (!INTERFACES_SPECIFIQUES.includes(own) || !rel.endsWith('.ts')) continue;
+    const text = await read(rel);
+    if (/\bbpmLoader\b/.test(text)) violations.push(rel);
+  }
+  assert.deepEqual(violations, [], 'les lectures réactives des interfaces actives passent exclusivement par platform/tampon/');
+});

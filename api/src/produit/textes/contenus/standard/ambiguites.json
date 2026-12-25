@@ -2,20 +2,6 @@
   "$commentaire": "Ambiguïtés relevées par npm run rjsf:termes, montrées dans Réglages › RJSF Texte Management › Débug. « affichage » : le texte s’affiche autrement qu’avant avec le dictionnaire d’origine ; « sens » : le mot a aussi un sens courant hors du socle ; « genre » : un mot écrit à côté du terme (article, « sa », « cette »…) ne suivra pas son genre s’il est renommé. À relire ; le terme se règle dans Réglages › Vocabulaire, le texte dans Textes de l’interface.",
   "ambiguites": [
     {
-      "cle": "aide.accueil.sansProfil",
-      "terme": "TS_ProjetDeVie",
-      "raison": "genre",
-      "detail": "« son projet de vie » : le mot qui précède reste écrit, il ne suivra pas le genre d’un terme renommé",
-      "avant": "Connectez-vous à votre profil, ou démarrez votre projet de vie : chaque profil dispose de son projet de vie et de son patrimoine uniques."
-    },
-    {
-      "cle": "aide.accueil.sansProfil",
-      "terme": "TS_Patrimoine",
-      "raison": "genre",
-      "detail": "« son patrimoine » : le mot qui précède reste écrit, il ne suivra pas le genre d’un terme renommé",
-      "avant": "Connectez-vous à votre profil, ou démarrez votre projet de vie : chaque profil dispose de son projet de vie et de son patrimoine uniques."
-    },
-    {
       "cle": "aide.directives.objectif",
       "terme": "TS_Patrimoine",
       "raison": "genre",
@@ -322,27 +308,6 @@
       "raison": "genre",
       "detail": "« seul cycle » : le mot qui précède reste écrit, il ne suivra pas le genre d’un terme renommé",
       "avant": "Montant, paiement et imputation : un seul cycle ou le patrimoine."
-    },
-    {
-      "cle": "libelle.bpm.dashboard-parts.a-la-cloture-le-resultat-signe-est-capit",
-      "terme": "TS_Patrimoine",
-      "raison": "genre",
-      "detail": "« Un Patrimoine » : le mot qui précède reste écrit, il ne suivra pas le genre d’un terme renommé",
-      "avant": "À la clôture, le résultat signé est capitalisé une seule fois, y compris s'il est nul ou négatif. Un Patrimoine négatif reste affiché tel quel."
-    },
-    {
-      "cle": "libelle.bpm.dashboard-parts.demarrer-mon-projet-de-vie",
-      "terme": "TS_ProjetDeVie",
-      "raison": "genre",
-      "detail": "« mon projet de vie » : le mot qui précède reste écrit, il ne suivra pas le genre d’un terme renommé",
-      "avant": "Démarrer mon projet de vie"
-    },
-    {
-      "cle": "libelle.bpm.dashboard-parts.objectif-de-stock-non-renseigne-aucun-ca",
-      "terme": "TS_Cap",
-      "raison": "genre",
-      "detail": "« aucun cap » : le mot qui précède reste écrit, il ne suivra pas le genre d’un terme renommé",
-      "avant": "Objectif de stock non renseigné : aucun cap à comparer."
     },
     {
       "cle": "libelle.budget.mouvements.regle-hors-de-cette-periode",
@@ -1757,97 +1722,6 @@
       "raison": "sens",
       "detail": "aussi le résultat d’une recherche ou d’un calcul",
       "avant": "Le résultat du cycle rejoint le patrimoine à sa clôture, une seule fois."
-    },
-    {
-      "cle": "libelle.bpm.dashboard-parts.a-la-cloture-le-resultat-signe-est-capit",
-      "terme": "TS_Resultat",
-      "raison": "sens",
-      "detail": "aussi le résultat d’une recherche ou d’un calcul",
-      "avant": "À la clôture, le résultat signé est capitalisé une seule fois, y compris s'il est nul ou négatif. Un Patrimoine négatif reste affiché tel quel."
-    },
-    {
-      "cle": "libelle.bpm.dashboard-parts.cap-patrimonial",
-      "terme": "TS_Cap",
-      "raison": "sens",
-      "detail": "aussi une direction, un seuil franchi",
-      "avant": "Cap patrimonial"
-    },
-    {
-      "cle": "libelle.bpm.dashboard-parts.contribution-de-la-periode-affichee",
-      "terme": "TS_Periode",
-      "raison": "sens",
-      "detail": "aussi une durée quelconque",
-      "avant": "Contribution de la période affichée"
-    },
-    {
-      "cle": "libelle.bpm.dashboard-parts.effet-signe-de-la-periode",
-      "terme": "TS_Periode",
-      "raison": "sens",
-      "detail": "aussi une durée quelconque",
-      "avant": "Effet signé de la période"
-    },
-    {
-      "cle": "libelle.bpm.dashboard-parts.estimation-apres-periode",
-      "terme": "TS_Periode",
-      "raison": "sens",
-      "detail": "aussi une durée quelconque",
-      "avant": "Estimation après période"
-    },
-    {
-      "cle": "libelle.bpm.dashboard-parts.objectif-de-stock-non-renseigne-aucun-ca",
-      "terme": "TS_Cap",
-      "raison": "sens",
-      "detail": "aussi une direction, un seuil franchi",
-      "avant": "Objectif de stock non renseigné : aucun cap à comparer."
-    },
-    {
-      "cle": "libelle.bpm.dashboard-parts.patrimoine-disponible-apres-les-validati-2",
-      "terme": "TS_Resultat",
-      "raison": "sens",
-      "detail": "aussi le résultat d’une recherche ou d’un calcul",
-      "avant": "Patrimoine disponible après les validations, puis estimation avec le résultat de la période affichée, sans double compte."
-    },
-    {
-      "cle": "libelle.bpm.dashboard-parts.patrimoine-disponible-apres-les-validati-2",
-      "terme": "TS_Periode",
-      "raison": "sens",
-      "detail": "aussi une durée quelconque",
-      "avant": "Patrimoine disponible après les validations, puis estimation avec le résultat de la période affichée, sans double compte."
-    },
-    {
-      "cle": "libelle.bpm.dashboard-parts.patrimoine-estime-en-fin-de-periode",
-      "terme": "TS_Periode",
-      "raison": "sens",
-      "detail": "aussi une durée quelconque",
-      "avant": "Patrimoine estimé en fin de période"
-    },
-    {
-      "cle": "libelle.bpm.dashboard-parts.stock-douverture-resultats-deja-capitali",
-      "terme": "TS_Resultat",
-      "raison": "sens",
-      "detail": "aussi le résultat d’une recherche ou d’un calcul",
-      "avant": "Stock d’ouverture + résultats déjà capitalisés − flux nets des tâches validés sur le patrimoine."
-    },
-    {
-      "cle": "libelle.bpm.dashboard-parts.stock-douverture-resultats-deja-capitali-2",
-      "terme": "TS_Resultat",
-      "raison": "sens",
-      "detail": "aussi le résultat d’une recherche ou d’un calcul",
-      "avant": "= stock d’ouverture + résultats déjà capitalisés − dépenses nettes validées sur le patrimoine. Le résultat du cycle ouvert n’est pas encore capitalisé."
-    },
-    {
-      "cle": "libelle.bpm.dashboard-parts.stock-enregistre-effet-de-la-periode-com",
-      "terme": "TS_Periode",
-      "raison": "sens",
-      "detail": "aussi une durée quelconque",
-      "avant": "Stock enregistré + effet de la période, compté une seule fois."
-    },
-    {
-      "cle": "libelle.bpm.dashboard-parts.stock-enregistre-effet-de-la-periode-com-2",
-      "terme": "TS_Periode",
-      "raison": "sens",
-      "detail": "aussi une durée quelconque",
-      "avant": "= stock enregistré + effet de la période, compté une seule fois : une capitalisation déjà incluse dans le stock n'est jamais ajoutée une seconde fois."
     },
     {
       "cle": "libelle.budget.mouvements.entrees",

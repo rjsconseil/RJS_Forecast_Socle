@@ -1,7 +1,7 @@
 import { Injectable, Injector, inject, runInInjectionContext } from '@angular/core';
 import type { FigureEvaluation } from '../../../core/models';
-import { BpmApi, bpmLoader } from '../../../platform/connexion';
-import type { Loader } from '../../../platform/connexion';
+import { BpmApi } from '../../../platform/connexion';
+import { creerLectureTampon, type LectureTampon } from '../../../platform/tampon';
 
 /**
  * Relais Zone Tampon (`S5`) de la fenêtre de traçabilité d'un chiffre (`bpm-figure-trace`) :
@@ -12,8 +12,8 @@ export class BpmFigureTraceRelais {
   private readonly bpm = inject(BpmApi);
   private readonly injector = inject(Injector);
 
-  attacher(figureKey: () => string, period: () => string | undefined): Loader<FigureEvaluation> {
+  attacher(figureKey: () => string, period: () => string | undefined): LectureTampon<FigureEvaluation> {
     return runInInjectionContext(this.injector, () =>
-      bpmLoader(() => ({ cle: figureKey(), periode: period() }), (k) => this.bpm.figure(k.cle, k.periode)));
+      creerLectureTampon(() => ({ cle: figureKey(), periode: period() }), (k) => this.bpm.figure(k.cle, k.periode)));
   }
 }

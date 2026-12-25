@@ -5,7 +5,8 @@ import type { MetricTile } from '../../../shared/metric-tiles.component';
 import { FigureLabels } from '../../../core/figure-labels';
 import { BpmApi } from '../../../platform/connexion';
 import type { CenterCapRow } from '../../../platform/connexion';
-import { bpmLoader, BpmPageContext } from '../../../platform/connexion';
+import { BpmPageContext } from '../../../platform/connexion';
+import { creerLectureTampon } from '../../../platform/tampon';
 import type { BpmPageFocus, BpmPageResult } from '../ui/page-focus';
 import { capLevelLegend } from '../ui/caps';
 
@@ -20,7 +21,7 @@ export class BpmCapsController {
   private readonly labels = inject(FigureLabels);
   readonly ctx = inject(BpmPageContext);
 
-  readonly read = bpmLoader(() => this.ctx.period(), (period) => this.bpm.spendingCaps(period));
+  readonly read = creerLectureTampon(() => this.ctx.period(), (period) => this.bpm.spendingCaps(period));
   readonly d = computed(() => this.read.data());
   readonly centers = computed(() => this.d()?.centers ?? []);
   readonly capped = computed(() => this.centers().filter((c) => c.capCents !== null).sort(byPressure));

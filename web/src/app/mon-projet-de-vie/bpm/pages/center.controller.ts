@@ -2,9 +2,9 @@ import { Injectable, Injector, computed, inject, runInInjectionContext, signal, 
 import { texteDuSite } from '../../../core/rjsf-texte/textes';
 import { cents, percentText } from '../../../core/format';
 import type { MetricTile } from '../../../shared/metric-tiles.component';
-import { BpmApi } from '../../../platform/connexion';
-import type { EntryInput, Loader, RegisterLine } from '../../../platform/connexion';
-import { bpmLoader, BpmPageContext } from '../../../platform/connexion';
+import { BpmApi, BpmPageContext } from '../../../platform/connexion';
+import type { EntryInput, RegisterLine } from '../../../platform/connexion';
+import { creerLectureTampon, type LectureTampon } from '../../../platform/tampon';
 import type { BpmPageFocus } from '../ui/page-focus';
 import type { CapRow } from '../ui/charts';
 import { nextOpenLine } from '../ui/line-priority';
@@ -20,14 +20,14 @@ export class BpmCenterController {
   private titleKeyFn: () => string = () => 'libelle.navigation.ecrans.detail-du-poste';
   private leadKeyFn: () => string = () => 'libelle.budget.poste.lecture-du-releve';
 
-  read!: Loader<Awaited<ReturnType<BpmApi['center']>>>;
+  read!: LectureTampon<Awaited<ReturnType<BpmApi['center']>>>;
 
   attacher(opts: { ref: Signal<string>; defaultTitleKey?: () => string; defaultLeadKey?: () => string }): void {
     this.refSource = opts.ref;
     if (opts.defaultTitleKey) this.titleKeyFn = opts.defaultTitleKey;
     if (opts.defaultLeadKey) this.leadKeyFn = opts.defaultLeadKey;
     this.read = runInInjectionContext(this.injector, () =>
-      bpmLoader(
+      creerLectureTampon(
         () => ({ ref: this.refSource(), period: this.ctx.period() }),
         (k) => this.bpm.center(k.ref, k.period),
       ),
