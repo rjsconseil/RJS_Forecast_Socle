@@ -22,15 +22,19 @@ export function fusionnerLcov(textes) {
   };
   for (const texte of textes) {
     let courant = null;
-    let fnParNom = new Map();
+    let fnListeParNom = new Map();
+    let fnParLigneNom = new Map();
     let fndaVu = new Map();
+    let brParLigne = new Map();
     for (const brute of texte.split(/\r?\n/)) {
       const ligne = brute.trim();
       if (!ligne) continue;
       if (ligne.startsWith('SF:')) {
         courant = obtenir(ligne.slice(3));
-        fnParNom = new Map();
+        fnListeParNom = new Map();
+        fnParLigneNom = new Map();
         fndaVu = new Map();
+        brParLigne = new Map();
       } else if (ligne === 'end_of_record') {
         courant = null;
       } else if (!courant) {
@@ -43,11 +47,14 @@ export function fusionnerLcov(textes) {
         const sep = ligne.indexOf(',', 3);
         const no = ligne.slice(3, sep);
         const nom = ligne.slice(sep + 1);
-        const liste = fnParNom.get(nom) ?? [];
-        const idx = liste.length;
-        liste.push(no);
-        fnParNom.set(nom, liste);
-        const cle = `${no}:${idx}:${nom}`;
+        // Position locale sur la ligne (et non globale au fichier) : une fonction non compilée plus haut dans un lot ne décale pas les suivantes.
+        const lnKey = `${no}:${nom}`;
+        const occLigne = fnParLigneNom.get(lnKey) ?? 0;
+        fnParLigneNom.set(lnKey, occLigne + 1);
+        const cle = `${no}:${occLigne}:${nom}`;
+        const liste = fnListeParNom.get(nom) ?? [];
+        liste.push(cle);
+        fnListeParNom.set(nom, liste);
         if (!courant.fonctions.has(cle)) courant.fonctions.set(cle, 0);
       } else if (ligne.startsWith('FNDA:')) {
         const sep = ligne.indexOf(',', 5);
@@ -55,12 +62,16 @@ export function fusionnerLcov(textes) {
         const nom = ligne.slice(sep + 1);
         const occ = fndaVu.get(nom) ?? 0;
         fndaVu.set(nom, occ + 1);
-        const no = fnParNom.get(nom)?.[occ] ?? `occ${occ}`;
-        const cle = `${no}:${occ}:${nom}`;
+        const cle = fnListeParNom.get(nom)?.[occ] ?? `occ${occ}:${nom}`;
         courant.fonctions.set(cle, (courant.fonctions.get(cle) ?? 0) + hits);
       } else if (ligne.startsWith('BRDA:')) {
-        const [no, bloc, branche, hits] = ligne.slice(5).split(',');
-        const cle = `${no}:${bloc}:${branche}`;
+        // L'indice `bloc` de Node/V8 est séquentiel par processus (décalé si une fonction en amont n'est pas compilée dans un lot).
+        // L'identité stable d'une branche est son rang sur sa ligne : `(no, rangSurLigne, branche)`.
+        const [no, _bloc, branche, hits] = ligne.slice(5).split(',');
+        const lbKey = `${no}:${branche}`;
+        const occ = brParLigne.get(lbKey) ?? 0;
+        brParLigne.set(lbKey, occ + 1);
+        const cle = `${no}:${occ}:${branche}`;
         const n = hits === '-' ? 0 : (Number(hits) || 0);
         courant.branches.set(cle, (courant.branches.get(cle) ?? 0) + n);
       }

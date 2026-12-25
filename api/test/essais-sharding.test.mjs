@@ -35,30 +35,38 @@ test('fusion LCOV · union exacte des compteurs (lignes, fonctions homonymes sur
     'DA:11,0',
     'BRDA:10,0,0,1',
     'BRDA:10,0,1,-',
+    'BRDA:51,6,0,4',
     'end_of_record',
   ].join('\n');
   const lot2 = [
     'TN:',
     'SF:api/src/ex.mjs',
+    'FN:5,(empty)',
     'FN:10,(empty)',
     'FN:10,(empty)',
+    'FNDA:1,(empty)',
     'FNDA:0,(empty)',
     'FNDA:1,(empty)',
+    'DA:5,1',
     'DA:10,0',
     'DA:11,3',
     'BRDA:10,0,0,0',
     'BRDA:10,0,1,2',
+    // Décalage d'indice bloc V8 (8 au lieu de 6 car une fonction amont a été compilée dans ce lot).
+    'BRDA:51,8,0,0',
     'end_of_record',
   ].join('\n');
   const m = fusionnerLcov([lot1, lot2]);
   assert.equal(m.files, 1);
+  assert.equal(m.totaux.fnf, 3, 'aucun doublon de fonction malgré une fonction amont en plus dans le lot 2');
+  assert.equal(m.totaux.brf, 3, 'aucun doublon de branche malgré le décalage d’indice bloc V8 (6 vs 8)');
   assert.equal(m.lines, 100);
   assert.equal(m.functions, 100);
   assert.equal(m.branches, 100);
   const seul = fusionnerLcov([lot1]);
   assert.equal(seul.lines, 50);
   assert.equal(seul.functions, 50);
-  assert.equal(seul.branches, 50);
+  assert.equal(seul.branches.toFixed(2), '66.67');
 });
 
 test('fusion LCOV · correspond exactement au rapport natif Node sur plusieurs fichiers de test', () => {
