@@ -23,6 +23,44 @@ test('sharding API · partitionne 100 % des fichiers sans doublon ni omission et
   assert.throws(() => lireShard('abc'));
 });
 
+test('fusion LCOV · union exacte des compteurs (lignes, fonctions homonymes sur même ligne, branches)', () => {
+  const lot1 = [
+    'TN:',
+    'SF:api/src/ex.mjs',
+    'FN:10,(empty)',
+    'FN:10,(empty)',
+    'FNDA:2,(empty)',
+    'FNDA:0,(empty)',
+    'DA:10,2',
+    'DA:11,0',
+    'BRDA:10,0,0,1',
+    'BRDA:10,0,1,-',
+    'end_of_record',
+  ].join('\n');
+  const lot2 = [
+    'TN:',
+    'SF:api/src/ex.mjs',
+    'FN:10,(empty)',
+    'FN:10,(empty)',
+    'FNDA:0,(empty)',
+    'FNDA:1,(empty)',
+    'DA:10,0',
+    'DA:11,3',
+    'BRDA:10,0,0,0',
+    'BRDA:10,0,1,2',
+    'end_of_record',
+  ].join('\n');
+  const m = fusionnerLcov([lot1, lot2]);
+  assert.equal(m.files, 1);
+  assert.equal(m.lines, 100);
+  assert.equal(m.functions, 100);
+  assert.equal(m.branches, 100);
+  const seul = fusionnerLcov([lot1]);
+  assert.equal(seul.lines, 50);
+  assert.equal(seul.functions, 50);
+  assert.equal(seul.branches, 50);
+});
+
 test('fusion LCOV · correspond exactement au rapport natif Node sur plusieurs fichiers de test', () => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'rjs-lcov-'));
   try {
@@ -36,9 +74,10 @@ test('fusion LCOV · correspond exactement au rapport natif Node sur plusieurs f
       '--test-reporter=lcov', `--test-reporter-destination=${out}`,
       ...tests,
     ], { stdio: 'pipe', env });
+    // Deux suites 100 % déterministes (sans pool PostgreSQL asynchrone) pour comparer les taux exacts.
     run(f1, ['api/test/mode-pr.test.mjs']);
-    run(f2, ['api/test/calculs-serveur.test.mjs']);
-    run(fAll, ['api/test/mode-pr.test.mjs', 'api/test/calculs-serveur.test.mjs']);
+    run(f2, ['api/test/controle-etats.test.mjs']);
+    run(fAll, ['api/test/mode-pr.test.mjs', 'api/test/controle-etats.test.mjs']);
 
     const separe = fusionnerLcov([fs.readFileSync(f1, 'utf8'), fs.readFileSync(f2, 'utf8')]);
     const ensemble = fusionnerLcov([fs.readFileSync(fAll, 'utf8')]);
