@@ -10,6 +10,7 @@ export const SAISIES_PRODUIT = avecLesApplications('saisies', {
   allocationDate: s('Date d’attribution', 'Le jour où le montant d’une enveloppe de financement est attribué et entre en régime.'),
   amount: s('Montant', 'Le montant d’une opération, en euros : ce qui est payé ou reçu.'),
   anchorDay: s('Jour d’ancrage du cycle', 'Le jour du mois où commence chaque cycle budgétaire.'),
+  frequency: s('Cadence du cycle', 'La durée d’une période du cycle budgétaire : mensuelle, trimestrielle, hebdomadaire ou bimensuelle.'),
   cadence: s('Cadence', 'Le rythme d’une opération qui revient : une fois, chaque mois, chaque trimestre…'),
   cap: s('Plafond', 'Le montant à ne pas dépasser sur un poste pendant le cycle.'),
   caps: s('Plafonds des postes', 'Les plafonds de plusieurs postes, saisis ensemble.'),

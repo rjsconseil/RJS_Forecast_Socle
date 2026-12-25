@@ -163,6 +163,8 @@ export default {
 
       /** Le moteur branché, pour l'application Financement qui le présente (organes, leviers, branchements). */
       decrireMoteur: () => ({ version: m().version, ...m().services.describe() }),
+      /** Vrai si la réservation prévisionnelle du reliquat d'enveloppe sur le solde prévu est activée (Évolution B). */
+      reservationSurPrevuActive: (etat) => socle.configService(etat)['financement.reserverEnveloppeSurPrevu'] === true,
     };
   },
 

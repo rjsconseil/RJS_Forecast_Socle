@@ -44,7 +44,7 @@ test('application Financement : ses appels sont signés, elle a son profil, et e
   const page = await demander('CHUB.ADMIN.MODULE.LIRE', { entree: { moduleId: 'financement' } });
   const profil = page.applications.find((a) => a.appId === 'financer');
   assert.ok(profil, 'le module Financement connaît l’application qui l’appelle');
-  assert.equal(profil.parametres.length, 6);
+  assert.equal(profil.parametres.length, page.parametres.length);
   assert.deepEqual((await demander('CHUB.ADMIN.MODULE.LIRE', { entree: { moduleId: 'financer' } })).module.level, 3);
 
   const { userId } = await demander('CHUB.PROFILS.CREER', { entree: { label: 'Nora', userType: 'individuel', openingStock: 1000, openingDate: '2026-11-01', anchorDay: 1, cycleStartDate: '2026-11-01' }, contexte: { requestKey: 'financer-profil-1' } });

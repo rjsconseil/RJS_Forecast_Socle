@@ -37,4 +37,9 @@ export const financementParametres = [
     label: 'Rendre l’argent non dépensé d’une enveloppe arrêtée',
     description: 'Oui : tant que l’enveloppe est arrêtée, son plafond est ce qui a été payé ; ses montants prévus reviennent à la reprise. Non : ils restent réservés.',
   }),
+  comportement({
+    key: 'financement.reserverEnveloppeSurPrevu', type: 'boolean', default: false,
+    label: 'Réserver le reliquat d’enveloppe sur le solde prévu',
+    description: 'Oui : le reliquat non encore payé ni déjà saisi des enveloppes financées par le cycle est retranché du solde prévu de prudence (zéro double comptage, sans modifier le résultat réalisé ni la clôture). Non : seuls les achats saisis sur les tâches comptent dans le prévu.',
+  }),
 ];

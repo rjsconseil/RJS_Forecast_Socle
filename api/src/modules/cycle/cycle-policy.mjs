@@ -1,18 +1,20 @@
 // Politique temporelle générique des cycles (niveau 2, middleware technique — agnostique du schéma métier Budget).
 import { fail } from '../../moteur/m_erreurs.mjs';
-import { date, integer } from '../../moteur/m_validation.mjs';
+import { date, integer, oneOf } from '../../moteur/m_validation.mjs';
 import { today } from './periods.mjs';
 import { limiteDeStructure } from '../../moteur/m_reglages/m_seuils.mjs';
 import { CODES_LISTES } from '../../../../shared/produit/listes.mjs';
-import { ETATS } from '../../../../shared/produit/etats.mjs';
+import { ETATS, codesDe } from '../../../../shared/produit/etats.mjs';
 
 const STATUTS_BILAN = CODES_LISTES['bilans.statut'];
+const FREQUENCES_CYCLE = codesDe('frequenceCycle');
 
 const ANCRAGE = limiteDeStructure('cycle.jourDAncrage');
 
 export function cycleFields(
-  { anchorDay, startDate },
+  { anchorDay, startDate, frequency },
   startField = 'cycleStartDate',
+  { defaultFrequency = ETATS.frequenceCycle.monthly } = {},
 ) {
   // Limite de structure (montrée dans Réglages) : un jour d'ancrage existe dans tous les mois.
   const day = integer('anchorDay', anchorDay, {
@@ -21,8 +23,11 @@ export function cycleFields(
     nullable: true,
   });
   const start = date(startField, startDate);
+  const freq = frequency === undefined || frequency === null || frequency === ''
+    ? defaultFrequency
+    : oneOf('frequency', frequency, FREQUENCES_CYCLE, defaultFrequency);
   return {
-    frequency: ETATS.frequenceCycle.monthly,
+    frequency: freq,
     anchorDay: day,
     startDate: day === null ? start : (start ?? today()),
     state: day === null ? ETATS.statutCycle.to_configure : ETATS.statutCycle.active,
@@ -35,12 +40,13 @@ export function assertCycleChange(
   next,
   closures,
   field = 'anchorDay',
-  message = 'Des périodes sont déjà closes : le jour d’ancrage et la date de début sont figés [P].',
+  message = 'Des périodes sont déjà closes : le jour d’ancrage, la cadence et la date de début sont figés [P].',
 ) {
   if (
     closures.length &&
     (next.anchorDay !== current.anchorDay ||
-      next.startDate !== current.startDate)
+      next.startDate !== current.startDate ||
+      (next.frequency ?? ETATS.frequenceCycle.monthly) !== (current.frequency ?? ETATS.frequenceCycle.monthly))
   ) {
     fail('FORBIDDEN_BY_RULE', message, { field });
   }

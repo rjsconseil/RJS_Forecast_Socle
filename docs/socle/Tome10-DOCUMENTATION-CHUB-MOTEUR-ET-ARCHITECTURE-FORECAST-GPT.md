@@ -2,7 +2,7 @@
 
 **Tome 10 · Édition 2.1** · 23 décembre 2026 · Moteur `3.0.0` · Protocole CHUB `1.0.0` · **292 demandes au catalogue** · **7 portes CI bloquantes**
 
-> **État du code.** Toutes les lectures et toutes les commandes de Forecast passent par **CHUB** : **281 routes modules** `N0`–`N3`, **9 cibles HTTP** particulières et **2 alias** à clé fixe, soit **292 demandes au catalogue** (`POST /api/chub/demande`, `GET /api/chub/flux`, `POST /api/chub/telecharger`). Les routes HTTP directes sont fermées en exploitation (`404 horsChub: true`). Les uniformisations `U1` à `U6` et l'unification de `PT_life_goals` sont en place (§ 19). Les cinq choix métier `A` à `E` (§ 20.3) restent à décider. Les chiffres de ce tome sont comparés au code à chaque PR ([page des chiffres](./CHIFFRES-DE-LA-BIBLE.md)).
+> **État du code.** Toutes les lectures et toutes les commandes de Forecast passent par **CHUB** : **281 routes modules** `N0`–`N3`, **9 cibles HTTP** particulières et **2 alias** à clé fixe, soit **292 demandes au catalogue** (`POST /api/chub/demande`, `GET /api/chub/flux`, `POST /api/chub/telecharger`). Les routes HTTP directes sont fermées en exploitation (`404 horsChub: true`). Les uniformisations `U1` à `U6`, l'unification de `PT_life_goals` (§ 19) et les mécanismes paramétrables **D**, **B** et **E** (§ 20.3, inactifs par défaut pour préserver l'existant) sont en place ; **C** et **A** suivent. Les chiffres de ce tome sont comparés au code à chaque PR ([page des chiffres](./CHIFFRES-DE-LA-BIBLE.md)).
 
 > **Comment un achat de 60 € peut-il produire un résultat de cycle de −60 € dans un cas, de 0 € dans l’autre, et conduire au même patrimoine après clôture ?** Parce que Forecast distingue la date du paiement, la décision d’imputation, la source de financement et le moment où un résultat devient du patrimoine. On peut suivre ces quatre informations depuis un bouton jusqu’à PostgreSQL, puis les retrouver dans les chiffres affichés.
 
@@ -251,13 +251,13 @@ Prenons « reste de trésorerie d’une tâche ». Dans la [procédure de ventil
 |---|---:|---|
 | `M_tables` | 62 | Collections enregistrées, dont 18 `AA_MP_*`. Ce nombre ne dénombre pas toutes les tables physiques. |
 | `M_interfaces` | 4 | Deux interfaces de référence enregistrées |
-| `M_formules` | 198 | Expressions déclarées dans cette installation |
-| `M_reglages` | 739 | Définitions de réglages |
+| `M_formules` | 199 | Expressions déclarées dans cette installation |
+| `M_reglages` | 747 | Définitions de réglages |
 | `M_listes` | 135 | Lignes de listes, plusieurs codes possibles par liste |
 | `M_etats` et `M_transitions` | 71 et 45 | Valeurs et transitions déclarées |
 | `M_diagnostics` | 111 | Entrées du catalogue de diagnostics |
 | `M_traitements` | 38 | Modèles de traitement enregistrés |
-| `M_lectures` | 72 | toutes rattachées à une procédure : 27 gardent leur résultat, 12 relisent leurs lignes |
+| `M_lectures` | 73 | toutes rattachées à une procédure : 27 gardent leur résultat, 12 relisent leurs lignes |
 
 On peut vérifier les deux derniers chemins avec cette requête de lecture, sur un schéma de recette déjà sélectionné. Les guillemets conservent la casse des noms PostgreSQL.
 
@@ -402,7 +402,7 @@ Le nombre de lignes SQL nécessaires à ces responsabilités varie selon le parc
 
 Le réglage effectif d’une préférence doit être recherché dans sa portée, globale ou individuelle. Une valeur de profil admise peut remplacer la valeur du site. Une réinitialisation supprime l’effet de la surcharge dans le circuit prévu. Une formule ou un seuil partagé peut avoir des conséquences au-delà de la page qui a déclenché le changement. Le [catalogue chargé à l’ouverture](../../api/src/moteur/m_stockage/m_catalogues.mjs) et le [paramètre résolu à l’usage](../../api/src/moteur/m_reglages/m_parametres.mjs) ne sont pas interchangeables. Ne pas supposer que toute modification SQL est observée à chaud.
 
-L’[inspecteur](../../api/src/moteur/m_objets/m_inspecteur.mjs) rassemble les contrôles fournis par les modules. Un contrôle non exécuté, une alerte et une erreur ne donnent pas la même assurance. La règle `C05` laissée ouverte dans [l’inspection BPM](../../api/src/modules/bpm/inspection.mjs) concerne la consolidation des projets sans montant attribué. Elle ne doit pas devenir implicitement une autorisation de cumuler tous les budgets.
+L’[inspecteur](../../api/src/moteur/m_objets/m_inspecteur.mjs) rassemble les contrôles fournis par les modules. Un contrôle non exécuté, une alerte et une erreur ne donnent pas la même assurance. La règle `C05` dans [l’inspection BPM](../../api/src/modules/bpm/inspection.mjs) reste `not-run` tant que `budget.consolidationActive` vaut `false` (défaut) ; une fois activée pour l'application, elle vérifie la cohérence des deux consolidations SQL (`PROC_MB_impact_consolidation`) et l'isolement explicite des projets sans enveloppe.
 
 **Vers N1 et CHUB.** N1 reçoit un titulaire et une portée. CHUB atteint N0 pour la sélection d’interface, et dépend des contrôles de N0 pour les autres demandes. Une connexion, une gestion des droits ou un chargement des textes reste accessible par les services de plateforme.
 
@@ -1340,15 +1340,15 @@ Le résultat utile est que la personne peut justifier une variation de 60 € en
 
 Ces liaisons indiquent le périmètre à garantir lorsqu’une fonction est proposée. Les espaces n’ont pas tous la même profondeur fonctionnelle. Les 18 collections `AA_MP_*` montrent le degré de spécialisation du dossier projets. Le [test d’isolation](../../api/test/application-isolation.test.mjs) doit rester compatible avec le client commun, sans import d’une page d’une autre application.
 
-### 20.3 Cinq choix métier à garder distincts de la refonte de CHUB
+### 20.3 Cinq mécanismes métier paramétrables (A à E)
 
-Ces propositions du tome 8 demandent chacune une décision métier et une preuve chiffrée. Leur mention dans ce guide ne vaut pas activation.
+Chaque mécanisme du tome 8 est gouverné par un ou plusieurs réglages explicites (`M_app_module_params`, administrables depuis `/admin/<Module>`), réglés par défaut pour laisser les applications existantes fonctionner exactement comme avant :
 
-- **D · Consolidation de plusieurs budgets.** L’intention 20 existe. Le [contrôle C05](../../api/src/modules/bpm/inspection.mjs) reste déclaré `not-run` pour les projets de la vie sans budget attribué par le budget de vie. Avant de publier un total consolidé, préciser quelle source porte chaque flux et comment éliminer les doubles comptes. Afficher le périmètre exclu tant que cette décision manque.
-- **B · Réservation prévisionnelle.** Si l’on souhaite montrer les moyens déjà promis, présenter une simulation distincte du disponible constaté. Attribuer une enveloppe ou une part ne doit jamais amputer le cycle ou le patrimoine. À mesure qu’un achat devient réel, déduire l’engagement correspondant de la prévision pour éviter de le compter deux fois.
-- **C · Étalement d’un gros projet.** Distinguer l’effort mensuel souhaité, la somme réellement mise de côté et les règlements. Un report déplace une prévision. La clôture fixe ce qui s’est réellement produit.
-- **A · Acquisition d’un actif.** Définir le passage entre argent disponible, prix payé et valeur de l’actif. L’achat réduit la liquidité une fois. Une réévaluation future de l’actif n’est pas une seconde recette du cycle.
-- **E · Fréquences de cycle et catégories.** Vérifier ancrages, bornes, échéances, clôtures et instantanés avant de généraliser les fréquences. Statuer séparément sur le rôle de `MB_charge_categories` en recherchant ses producteurs, lecteurs et données existantes.
+- **D · Consolidation de plusieurs budgets *(livré, `budget.consolidationActive = false` par défaut)*.** À `false`, `CHUB.PILOTAGE.IMPACT_BUDGETS.LIRE` rend `consolidated.status = 'not-defined'` et `C05` reste `not-run`. À `true`, `PROC_MB_impact_consolidation` (`impactConsolidation`) publie deux consolidations distinctes — `bankTreasury` (tous budgets à `realizedDate`, rapprochable du relevé) et `cycleAccounting` (budget de vie + projets `cycle` à `accountingDate`, égal à `bpm.resultatPeriode`, avec `patrimoineWithdrawnCents` isolé) — plus le périmètre `excluded` des projets sans enveloppe, vérifié par [le contrôle C05](../../api/src/modules/bpm/inspection.mjs).
+- **B · Réservation prévisionnelle d'enveloppe *(livré, `financement.reserverEnveloppeSurPrevu = false` par défaut)*.** À `false`, `bpm.enveloppesReservees` (`projets.enveloppesReserveesCycle`) vaut `0 €` et `bpm.soldeAttendu` reste inchangé. À `true`, `PROC_MB_sommes_periodes` calcule `projectEnvelopeReservedCents` — le seul reliquat non payé ni déjà engagé dans les achats à payer de la période sur chaque enveloppe active financée par le cycle — garantissant zéro double comptage à la saisie puis au règlement et aucun impact sur `bpm.resultatPeriode` ni sur la clôture.
+- **C · Étalement d’un gros projet *(lot suivant)*.** Distinguer l’effort mensuel souhaité, la somme réellement mise de côté et les règlements. Un report déplace une prévision. La clôture fixe ce qui s’est réellement produit.
+- **A · Acquisition d’un actif *(lot suivant)*.** Définir le passage entre argent disponible, prix payé (budget seul, patrimoine seul, ou mixte) et valeur de l’actif avec appréciation/dépréciation par type. L’achat réduit la liquidité une fois. Une réévaluation future de l’actif n’est pas une seconde recette du cycle.
+- **E · Fréquences de cycle et catégories *(livré : `cycle.cadenceCycleDefaut = 'monthly'`, `cycle.cadencesAutorisees = 'monthly'`, `budget.categoriesChargesActives = false`)*.** L'arithmétique `M7` SQL (`M_FUNC_periode_*`, `M_FUNC_cle_rang`, `M_FUNC_id_cycle`) et JS (`m_periodes.mjs`) prend en charge `monthly`, `quarterly`, `weekly` et `biweekly` avec gel irrévocable de la cadence dès la première clôture (`assertCycleChange`). Les catégories `MB_charge_categories` restent conservées derrière `budget.categoriesChargesActives` : inactives par défaut dans BPM/Famille, activables par application dans `/admin/Budget` (avec exposition dans `CHUB.PLAFONDS.LIRE` et garde `M_EXT_G_CategorieChargeValide`).
 
 ### 20.4 Ce qui est vérifié et verrouillé en CI
 

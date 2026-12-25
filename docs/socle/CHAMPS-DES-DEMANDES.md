@@ -50,10 +50,10 @@ Fichier généré par `npm run contrat -- --maj` : ne pas le modifier à la main
 |---|---|---|---|
 | `CHUB.CYCLE.HORLOGE.LIRE` | lecture | — | `current` objet<br>`daysLeft` nombre<br>`lock` objet<br>`period` objet<br>`phase` texte |
 | `CHUB.CYCLE.OUVRIR` | mutation | `requestKey` *facultatif* | `clock` objet<br>`opened` nombre |
-| `CHUB.CYCLE.CONFIGURER` | mutation | `anchorDay` nombre<br>`expectedRevision` nombre<br>`requestKey` *facultatif*<br>`startDate` date | `closing` objet<br>`closure` vide<br>`comparison` liste<br>`composition` objet<br>`cycle` objet<br>`figures` objet<br>`lifeProjects` liste<br>`operations` liste<br>`patrimoine` objet<br>`period` objet<br>`sections` liste<br>`sections[]` objet<br>`user` objet |
+| `CHUB.CYCLE.CONFIGURER` | mutation | `anchorDay` nombre<br>`expectedRevision` nombre<br>`frequency` *facultatif*<br>`requestKey` *facultatif*<br>`startDate` date | `closing` objet<br>`closure` vide<br>`comparison` liste<br>`composition` objet<br>`cycle` objet<br>`figures` objet<br>`lifeProjects` liste<br>`operations` liste<br>`patrimoine` objet<br>`period` objet<br>`sections` liste<br>`sections[]` objet<br>`user` objet |
 | `CHUB.CYCLE.PERIODES.LISTER` | lecture | `before` texte<br>`limit` texte | `nextBefore` vide<br>`periods` liste<br>`periods[]` objet<br>`total` nombre |
 | `CHUB.CYCLE.PERIODE_PAR_DATE.LIRE` | lecture | `date` date | `configured` oui-non<br>`date` date<br>`inCycle` oui-non<br>`period` objet |
-| `CHUB.CYCLE.MW.LIRE` | lecture | `amount` texte<br>`anchorDay` texte<br>`date` date | `anchorDay` nombre<br>`cadences` liste<br>`cadences[]` objet<br>`current` objet<br>`date` date<br>`periods` liste<br>`periods[]` objet<br>`today` date |
+| `CHUB.CYCLE.MW.LIRE` | lecture | `amount` texte<br>`anchorDay` texte<br>`date` date<br>`frequency` *facultatif* | `anchorDay` nombre<br>`cadences` liste<br>`cadences[]` objet<br>`current` objet<br>`date` date<br>`frequency` texte<br>`periods` liste<br>`periods[]` objet<br>`today` date |
 
 ## pilotage
 

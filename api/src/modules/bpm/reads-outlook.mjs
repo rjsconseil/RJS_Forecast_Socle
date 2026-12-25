@@ -152,10 +152,44 @@ export function createOutlookReads(socle, h, kit) {
       if (!r) fail('LOTS_ABSENTS', `L'impact du budget ${x.id} n'a pas été calculé par la base pour la période ${b.period.key}.`, { lecture: 'impactBudgets' });
       return { budgetId: x.id, name: x.name, role: x.role, receivedCents: r.receivedCents, spentCents: r.spentCents, netCents: r.netCents, toReceiveCents: r.toReceiveCents, toPayCents: r.toPayCents, expectedNetCents: r.expectedNetCents };
     });
+    const consolidationActive = socle.profilApplication(b.state).budget['budget.consolidationActive'] === true;
+    let consolidated = { status: 'not-defined', reason: 'Financement père/enfants non défini (choix ouvert) : chaque Budget est présenté une fois, sans total consolidé.' };
+    if (consolidationActive) {
+      const c = socle.lecture(b.state, 'impactConsolidation').get(b.period.key);
+      if (!c) fail('LOTS_ABSENTS', `La consolidation multi-budgets n'a pas été calculée par la base pour la période ${b.period.key}.`, { lecture: 'impactConsolidation' });
+      consolidated = {
+        status: 'defined',
+        bankTreasury: {
+          dateBasis: 'realizedDate',
+          receivedCents: c.bankReceivedCents,
+          spentCents: c.bankSpentCents,
+          netCents: c.bankNetCents,
+          toReceiveCents: c.bankToReceiveCents,
+          toPayCents: c.bankToPayCents,
+          expectedNetCents: c.bankExpectedNetCents,
+        },
+        cycleAccounting: {
+          dateBasis: 'accountingDate',
+          receivedCents: c.cycleReceivedCents,
+          spentCents: c.cycleSpentCents,
+          netCents: c.cycleNetCents,
+          toReceiveCents: c.cycleToReceiveCents,
+          toPayCents: c.cycleToPayCents,
+          expectedNetCents: c.cycleExpectedNetCents,
+          patrimoineWithdrawnCents: c.patrimoineWithdrawnCents,
+        },
+        excluded: {
+          count: c.excludedCount,
+          budgetIds: c.excludedBudgetIds ?? [],
+          netCents: c.excludedNetCents,
+          reason: 'Projets de la vie sans enveloppe attribuée (exclus de la consolidation comptable du cycle).',
+        },
+      };
+    }
     return {
       context: contextOf(b, 'consolidated'),
       rows,
-      consolidated: { status: 'not-defined', reason: 'Financement père/enfants non défini (choix ouvert) : chaque Budget est présenté une fois, sans total consolidé.' },
+      consolidated,
     };
   }
 
@@ -370,7 +404,7 @@ export function createOutlookReads(socle, h, kit) {
     const accountingDate = input.accountingDate || input.realizedDate || input.date || input.firstDate;
     // Une validation d'octobre doit montrer octobre, même si le formulaire est ouvert en novembre.
     if (cadence === ponctuelle && source === ETATS.source.cycle && PREDICATS_ETATS.estCycleActif(b.cycle?.state) && accountingDate && accountingDate <= today()) {
-      const target = periodContaining(accountingDate, b.cycle.anchorDay);
+      const target = periodContaining(accountingDate, b.cycle.anchorDay, b.cycle.frequency);
       if (b.cs.find(target.key)) b = base(ctx, { periodKey: target.key });
     }
     if (!b.period && source !== ETATS.source.patrimoine) fail('FORBIDDEN_BY_RULE', 'Cycle à configurer : aucune période pour l’aperçu.');

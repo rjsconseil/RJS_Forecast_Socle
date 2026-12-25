@@ -11,7 +11,7 @@ import { PREDICATS_ETATS } from '../../../../shared/produit/etats.mjs';
 const cloturesDuProfil = (state) => tous(state.closures).filter((c) => !c.shared);
 
 export const bpmInspection = {
-  checks(state) {
+  checks(state, scope) {
     const out = [];
     for (const u of tous(state.users)) {
       const prep = preparationOf(state, u.id);
@@ -49,8 +49,29 @@ export const bpmInspection = {
       const ok = unique && cap && cap.amountCents === c.resultCents;
       out.push(check('CLO-01', 'integrity', 'bpm', `Clôture ${c.periodLabel} : unique, résultat transféré une seule fois`, 'une capitalisation du même montant, une clôture par période', ok ? 'cohérent' : 'incohérent', ok ? 'passed' : 'failed', [c.id, cap?.id].filter(Boolean)));
     }
-    // Reste ouvert : les projets de la vie sans montant attribué ne sont pas consolidés dans le budget de vie.
-    out.push({ rule: 'C05', category: 'not-implemented', description: 'Consolidation des projets de la vie sans budget attribué par le budget de vie', expected: 'décision ouverte', observed: 'flux non consolidés (chaque Budget présenté séparément)', result: 'not-run', execution: 'not-run', ids: [] });
+    // C05 : consolidation multi-budgets (Évolution D, gouvernée par budget.consolidationActive).
+    const consolidationActive = scope?.profilApplication?.(state)?.budget?.['budget.consolidationActive'] === true;
+    if (!consolidationActive) {
+      out.push({ rule: 'C05', category: 'not-implemented', description: 'Consolidation des projets de la vie sans budget attribué par le budget de vie', expected: 'décision ouverte', observed: 'flux non consolidés (chaque Budget présenté séparément)', result: 'not-run', execution: 'not-run', ids: [] });
+    } else {
+      let lecture = null;
+      try { lecture = scope.lecture(state, 'impactConsolidation'); } catch { lecture = null; }
+      const lignes = lecture ? [...lecture.toutes().values()] : [];
+      if (!lignes.length) {
+        out.push({ rule: 'C05', category: 'integrity', description: 'Consolidation multi-budgets (trésorerie bancaire et comptable cycle)', expected: 'consolidation cohérente et projets hors enveloppe isolés', observed: 'aucune période consolidée dans cette vue', result: 'not-run', execution: 'not-run', ids: [] });
+      } else {
+        const hors = [...new Set(lignes.flatMap((l) => l.excludedBudgetIds ?? []))];
+        const ok = lignes.every((l) => l.coherent === true);
+        out.push(check(
+          'C05', 'integrity', 'bpm',
+          'Consolidation multi-budgets : trésorerie bancaire, comptable cycle et périmètre exclu',
+          'deux consolidations cohérentes, prélèvements patrimoine et projets sans enveloppe isolés',
+          `${lignes.length} période(s) consolidée(s), ${hors.length} projet(s) hors enveloppe isolé(s)`,
+          ok ? 'passed' : 'failed',
+          hors,
+        ));
+      }
+    }
     return out;
   },
 

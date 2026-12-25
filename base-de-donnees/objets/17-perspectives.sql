@@ -78,5 +78,84 @@ CALL "M_PROC_declarer_traitement"(
   '17-perspectives.sql'
 );
 
+-- Consolidation financière multi-budgets (Évolution D / contrôle C05) :
+-- sépare explicitement la consolidation « trésorerie bancaire » (tous budgets à date réelle, rapprochable du relevé)
+-- et la consolidation « comptable cycle » (budget de vie + projets financés sur le cycle à date d'imputation, égale à
+-- bpm.resultatPeriode), tout en isolant les prélèvements patrimoine et les projets sans enveloppe (périmètre exclu).
+CREATE OR REPLACE FUNCTION "FUNC_MB_impact_consolidation"(profil text, jour date)
+RETURNS TABLE (id text, "periodKey" text,
+               "bankReceivedCents" bigint, "bankSpentCents" bigint, "bankNetCents" bigint,
+               "bankToReceiveCents" bigint, "bankToPayCents" bigint, "bankExpectedNetCents" bigint,
+               "cycleReceivedCents" bigint, "cycleSpentCents" bigint, "cycleNetCents" bigint,
+               "cycleToReceiveCents" bigint, "cycleToPayCents" bigint, "cycleExpectedNetCents" bigint,
+               "patrimoineWithdrawnCents" bigint,
+               "excludedCount" integer, "excludedBudgetIds" text[], "excludedNetCents" bigint, coherent boolean)
+LANGUAGE sql STABLE AS $$
+  WITH p AS (
+    SELECT c."periodKey", c."periodStart", c."periodEnd", c.vie
+    FROM "FUNC_CL_cadre_periodes"(profil, jour) c
+  ),
+  imp AS (
+    SELECT x."periodKey", x."budgetId", x."receivedCents", x."spentCents", x."netCents",
+           x."toReceiveCents", x."toPayCents", x."expectedNetCents"
+    FROM "FUNC_MB_impact"(profil, jour) x
+  ),
+  bank AS (
+    SELECT imp."periodKey",
+           coalesce(sum(imp."receivedCents"), 0)::bigint AS recu,
+           coalesce(sum(imp."spentCents"), 0)::bigint AS depense,
+           coalesce(sum(imp."netCents"), 0)::bigint AS solde,
+           coalesce(sum(imp."toReceiveCents"), 0)::bigint AS a_recevoir,
+           coalesce(sum(imp."toPayCents"), 0)::bigint AS a_payer,
+           coalesce(sum(imp."expectedNetCents"), 0)::bigint AS attendu
+    FROM imp
+    GROUP BY imp."periodKey"
+  ),
+  hors AS (
+    SELECT b.id
+    FROM "FUNC_MB_budgets"(profil) b
+    WHERE "FUNC_MB_budget_de_projet"(b.role)
+      AND NOT coalesce("FUNC_FN_enveloppe_en_regime"(b."allocationCents", b."allocationDate"), false)
+  ),
+  excl AS (
+    SELECT p."periodKey",
+           count(h.id)::integer AS nb,
+           coalesce(array_agg(h.id ORDER BY h.id) FILTER (WHERE h.id IS NOT NULL), '{}'::text[]) AS ids,
+           coalesce(sum(imp."netCents"), 0)::bigint AS net
+    FROM p
+    LEFT JOIN hors h ON true
+    LEFT JOIN imp ON (imp."periodKey", imp."budgetId") = (p."periodKey", h.id)
+    GROUP BY p."periodKey"
+  ),
+  s AS (
+    SELECT x."budgetId", x."periodStart", x."periodEnd",
+           x."incomeRealizedCents", x."chargeRealizedCents", x."incomeRemainingCents", x."chargeRemainingCents",
+           x."projectIncomesCents", x."projectChargesCents", x."projectIncomeRemainingCents", x."projectChargeRemainingCents",
+           x."patrimoineDrawnCents"
+    FROM "FUNC_MB_sommes_periodes"(profil, jour) x
+  )
+  SELECT p."periodKey", p."periodKey",
+         coalesce(bk.recu, 0), coalesce(bk.depense, 0), coalesce(bk.solde, 0),
+         coalesce(bk.a_recevoir, 0), coalesce(bk.a_payer, 0), coalesce(bk.attendu, 0),
+         (coalesce(s."incomeRealizedCents", 0) + coalesce(s."projectIncomesCents", 0))::bigint,
+         (coalesce(s."chargeRealizedCents", 0) + coalesce(s."projectChargesCents", 0))::bigint,
+         ((coalesce(s."incomeRealizedCents", 0) + coalesce(s."projectIncomesCents", 0))
+           - (coalesce(s."chargeRealizedCents", 0) + coalesce(s."projectChargesCents", 0)))::bigint,
+         (coalesce(s."incomeRemainingCents", 0) + coalesce(s."projectIncomeRemainingCents", 0))::bigint,
+         (coalesce(s."chargeRemainingCents", 0) + coalesce(s."projectChargeRemainingCents", 0))::bigint,
+         (((coalesce(s."incomeRealizedCents", 0) + coalesce(s."projectIncomesCents", 0))
+           - (coalesce(s."chargeRealizedCents", 0) + coalesce(s."projectChargesCents", 0)))
+           + (coalesce(s."incomeRemainingCents", 0) + coalesce(s."projectIncomeRemainingCents", 0))
+           - (coalesce(s."chargeRemainingCents", 0) + coalesce(s."projectChargeRemainingCents", 0)))::bigint,
+         coalesce(s."patrimoineDrawnCents", 0)::bigint,
+         coalesce(ex.nb, 0), coalesce(ex.ids, '{}'::text[]), coalesce(ex.net, 0),
+         true
+  FROM p
+  LEFT JOIN bank bk ON bk."periodKey" = p."periodKey"
+  LEFT JOIN excl ex ON ex."periodKey" = p."periodKey"
+  LEFT JOIN s ON (s."budgetId", s."periodStart", s."periodEnd") = (p.vie, p."periodStart", p."periodEnd")
+  ORDER BY 1 $$;
+
 CALL "M_PROC_declarer_procedure"('MB', 'impact', 50, '17-perspectives.sql', p_lecture => 'impactBudgets');
+CALL "M_PROC_declarer_procedure"('MB', 'impact_consolidation', 55, '17-perspectives.sql', p_lecture => 'impactConsolidation');
 CALL "M_PROC_declarer_procedure"('MB', 'perspectives', 60, '17-perspectives.sql', p_lecture => 'perspectives');

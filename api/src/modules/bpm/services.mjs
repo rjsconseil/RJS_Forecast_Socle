@@ -5,8 +5,17 @@ export const bpmServices = {
   signature: 'sig:app:bpm',
   servicesAppeles: ['budget', 'patrimoine', 'financement', 'calendar', 'cycle'],
   profilServices: {
-    // Chaque application clôt ses cycles.
-    cycle: { 'cycle.gestionCycleActive': true },
+    // Chaque application clôt ses cycles, en cadence mensuelle par défaut.
+    cycle: {
+      'cycle.gestionCycleActive': true,
+      'cycle.cadenceCycleDefaut': 'monthly',
+      'cycle.cadencesAutorisees': 'monthly',
+    },
+    // Comportements actuels préservés par défaut (activables depuis /admin/Budget).
+    budget: {
+      'budget.consolidationActive': false,
+      'budget.categoriesChargesActives': false,
+    },
     // Un projet de la vie se finance sur le cycle : un seul dépassement à la fois, facturé en fin de cycle.
     financement: {
       'financement.allowMultiplePendingOverruns': false,
@@ -15,6 +24,7 @@ export const bpmServices = {
       'financement.allowZeroAllocation': false,
       'financement.subItemReservationMode': 'declared',
       'financement.releaseOnInactive': false,
+      'financement.reserverEnveloppeSurPrevu': false,
     },
   },
 };

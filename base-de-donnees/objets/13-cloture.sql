@@ -6,11 +6,14 @@ RETURNS TABLE (id text, vie text, ancrage integer, phase text, rang integer, "pe
                "reportNombre" integer, "reportCles" text[], retard integer)
 LANGUAGE sql STABLE AS $$
   SELECT p."cycleLinkId", p.vie, p.ancrage, p.phase, p."clotureRang",
-         "FUNC_CL_periode_cle"(p."clotureRang"), "FUNC_CL_periode_debut"(p."clotureRang", p.ancrage),
-         "FUNC_CL_periode_fin"(p."clotureRang", p.ancrage), "FUNC_CL_periode_cle"(p."clotureRang" + 1),
-         "FUNC_CL_periode_debut"(p."clotureRang" + 1, p.ancrage), "FUNC_CL_periode_fin"(p."clotureRang" + 1, p.ancrage),
+         "FUNC_CL_periode_cle"(p."clotureRang", p.ancrage, p.frequence),
+         "FUNC_CL_periode_debut"(p."clotureRang", p.ancrage, p.frequence),
+         "FUNC_CL_periode_fin"(p."clotureRang", p.ancrage, p.frequence),
+         "FUNC_CL_periode_cle"(p."clotureRang" + 1, p.ancrage, p.frequence),
+         "FUNC_CL_periode_debut"(p."clotureRang" + 1, p.ancrage, p.frequence),
+         "FUNC_CL_periode_fin"(p."clotureRang" + 1, p.ancrage, p.frequence),
          greatest(p."clotureRang" + 1, p.courant), "M_FUNC_reglage_entier"('seuil.report.cycles'),
-         ARRAY(SELECT "FUNC_CL_periode_cle"(g.rang)
+         ARRAY(SELECT "FUNC_CL_periode_cle"(g.rang, p.ancrage, p.frequence)
                FROM generate_series(greatest(p."clotureRang" + 1, p.courant),
                                     greatest(p."clotureRang" + 1, p.courant) + "M_FUNC_reglage_entier"('seuil.report.cycles') - 1) AS g(rang)
                ORDER BY g.rang),

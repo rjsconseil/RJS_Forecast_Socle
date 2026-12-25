@@ -272,6 +272,26 @@ export default {
         if (new Set(keys).size !== keys.length) fail('VALIDATION', 'Clés de centre en double.');
       },
     },
+    {
+      key: 'budget.consolidationActive',
+      label: 'Consolidation financière multi-budgets',
+      group: 'Budget',
+      type: 'boolean',
+      scope: 'global',
+      default: false,
+      modulableParApplication: true,
+      description: 'Oui : la vue d’impact publie deux consolidations distinctes (trésorerie bancaire à date réelle et comptable cycle à date d’imputation) et le contrôle C05 vérifie leur cohérence. Non : chaque budget reste présenté séparément sans total consolidé.',
+    },
+    {
+      key: 'budget.categoriesChargesActives',
+      label: 'Catégories de dépenses (sous-niveau de poste)',
+      group: 'Budget',
+      type: 'boolean',
+      scope: 'global',
+      default: false,
+      modulableParApplication: true,
+      description: 'Oui : active les catégories personnalisées (MB_charge_categories) comme sous-niveau optionnel des postes de charges dans les applications. Non : seuls les postes standards et personnalisés sont utilisés.',
+    },
   ],
 
   variables: [
@@ -336,6 +356,15 @@ export default {
     return {
       DIRECTIONS,
       cycles,
+      /** Vrai si la consolidation financière multi-budgets (Évolution D / C05) est activée pour l'appelant. */
+      consolidationActive: (etat) => socle.configService(etat)['budget.consolidationActive'] === true,
+      /** Vrai si les catégories de dépenses (MB_charge_categories, Évolution E) sont activées pour l'appelant. */
+      categoriesActives: (etat) => socle.configService(etat)['budget.categoriesChargesActives'] === true,
+      exigerCategoriesActives(etat) {
+        if (socle.configService(etat)['budget.categoriesChargesActives'] !== true) {
+          fail('FORBIDDEN_BY_RULE', 'Les catégories de dépenses (MB_charge_categories) sont désactivées pour cette application.', { parameter: 'budget.categoriesChargesActives' });
+        }
+      },
       /** Budget tenu à plusieurs, ouvert par une application (partage/index.mjs). */
       ouvrirPartage: ouvrirBudgetPartage(socle, { cycles, plafonds, gestes }),
       /** Financement des projets de la vie : règles et commandes (enveloppe, parts, retours, demandes, dépassements). */

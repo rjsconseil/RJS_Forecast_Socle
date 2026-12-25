@@ -65,8 +65,9 @@ export function cycleState(state, cycle, now = today(), { periodes = null } = {}
     const rec = opened.get(p.key);
     return { ...p, status: periodStatus(p, now, c), closureId: c?.id ?? null, idCycle: rec?.idCycle ?? cycleIdOf(p, bounds.first.index), opened: !!rec };
   };
+  const freq = cycle.frequency ?? 'monthly';
   const last = closures.at(-1);
-  const firstOpen = decorate(last ? periodAfterKey(last.periodKey, cycle.anchorDay) : bounds.first);
+  const firstOpen = decorate(last ? periodAfterKey(last.periodKey, cycle.anchorDay, freq) : bounds.first);
   return {
     ...bounds,
     current: decorate(bounds.current),
@@ -74,7 +75,7 @@ export function cycleState(state, cycle, now = today(), { periodes = null } = {}
     decorate,
     /** Période du cycle par clé, entre la première et la courante ; null sinon. */
     find(key) {
-      const p = periodByKey(key, cycle.anchorDay);
+      const p = periodByKey(key, cycle.anchorDay, freq);
       return p && p.index >= bounds.first.index && p.index <= bounds.current.index ? decorate(p) : null;
     },
     page: (opts) => {

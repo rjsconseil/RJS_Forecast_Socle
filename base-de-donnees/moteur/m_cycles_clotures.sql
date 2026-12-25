@@ -7,7 +7,8 @@ CREATE OR REPLACE FUNCTION "M_FUNC_cloture_reports"(profil text, jour date)
 RETURNS TABLE ("cycleLinkId" text, "pointId" text, "deferTo" text)
 LANGUAGE sql STABLE AS $$
   WITH c AS (
-    SELECT x."cycleLinkId" AS lien, x.phase, "M_FUNC_periode_cle"(x."clotureRang") AS cle,
+    SELECT x."cycleLinkId" AS lien, x.phase, x.ancrage, x.frequence,
+           "M_FUNC_periode_cle"(x."clotureRang", x.ancrage, x.frequence) AS cle,
            greatest(x."clotureRang" + 1, x.courant) AS report_debut,
            coalesce("M_FUNC_reglage_entier"('seuil.report.cycles'), 24) AS report_nb
     FROM "M_FUNC_cycle_cadre"(profil, jour) x
@@ -19,7 +20,7 @@ LANGUAGE sql STABLE AS $$
    AND d.state = 'active'
   WHERE c.phase = 'to_close'
     AND d."targetPeriodKey" IN (
-      SELECT "M_FUNC_periode_cle"(g.rang)
+      SELECT "M_FUNC_periode_cle"(g.rang, c.ancrage, c.frequence)
       FROM generate_series(c.report_debut, c.report_debut + c.report_nb - 1) AS g(rang)
     ) $$;
 
@@ -44,9 +45,9 @@ RETURNS TABLE (
 ) LANGUAGE sql STABLE AS $$
   WITH c AS (
     SELECT x."cycleLinkId" AS lien,
-           "M_FUNC_periode_cle"(x."clotureRang") AS cle,
-           "M_FUNC_periode_debut"(x."clotureRang", x.ancrage) AS debut,
-           "M_FUNC_periode_fin"(x."clotureRang", x.ancrage) AS fin
+           "M_FUNC_periode_cle"(x."clotureRang", x.ancrage, x.frequence) AS cle,
+           "M_FUNC_periode_debut"(x."clotureRang", x.ancrage, x.frequence) AS debut,
+           "M_FUNC_periode_fin"(x."clotureRang", x.ancrage, x.frequence) AS fin
     FROM "M_FUNC_cycle_cadre"(profil, jour) x
   ),
   cible AS (

@@ -1,5 +1,6 @@
 // Budget Management — structure du budget : plafonds par poste, postes personnels, catégories de dépenses, et lectures
 // d'interface de test (Budgets, postes, définitions).
+import { appelSigne } from '../../moteur/m_contexte.mjs';
 import { fail } from '../../moteur/m_erreurs.mjs';
 import { today } from '../../moteur/m_horloge.mjs';
 import { money, text } from '../../moteur/m_validation.mjs';
@@ -114,11 +115,13 @@ export function structureCommands(socle, kit) {
 
     categories(ctx, { archived = false } = {}) {
       const state = socle.stateOf(ctx);
+      if (appelSigne()) socle.modules.budget.exigerCategoriesActives(state);
       const userId = om.requireUser(state, ctx);
       return categoriesOf(state, userId, { archived }).map((k) => categoryView(state, k));
     },
 
     async createCategory(ctx, input = {}) {
+      if (appelSigne()) socle.modules.budget.exigerCategoriesActives(socle.stateOf(ctx));
       const r = await om.M_EXT_L_muter('createChargeCategory', ctx, input, {
         kind: 'chargeCategory',
         mode: 'create',
@@ -135,6 +138,7 @@ export function structureCommands(socle, kit) {
 
     /** Libellé, plafond (vide = sans plafond) ; `archived: true` retire la catégorie des choix sans toucher aux dépenses. */
     async updateCategory(ctx, id, input = {}) {
+      if (appelSigne()) socle.modules.budget.exigerCategoriesActives(socle.stateOf(ctx));
       await om.M_EXT_L_muter('updateChargeCategory', ctx, input, {
         kind: 'chargeCategory',
         mode: 'update',

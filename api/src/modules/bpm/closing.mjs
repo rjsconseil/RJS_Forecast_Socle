@@ -121,8 +121,9 @@ export function createClosing(socle, h, reads) {
   function pointsOf(b, { period, targets, rows }) {
     const { state, comp, cycle } = b;
     const window = { from: period.start, to: period.end, by: 'planned' };
-    const labelOf = (key) => (key ? periodByKey(key, cycle.anchorDay)?.label ?? key : null);
-    const targetOf = (key) => targets.find((t) => t.key === key) ?? (key ? { key, label: labelOf(key), start: periodByKey(key, cycle.anchorDay)?.start ?? null } : null);
+    const freq = cycle.frequency ?? 'monthly';
+    const labelOf = (key) => (key ? periodByKey(key, cycle.anchorDay, freq)?.label ?? key : null);
+    const targetOf = (key) => targets.find((t) => t.key === key) ?? (key ? { key, label: labelOf(key), start: periodByKey(key, cycle.anchorDay, freq)?.start ?? null } : null);
     const openedOf = (d) => (d && d > period.start ? d : period.start);
     const inheritedOf = (o) => (o?.carriedFromLineId || o?.carriedFromDate || o?.carriedFromPeriodKey
       ? { periodKey: o.carriedFromPeriodKey ?? null, label: labelOf(o.carriedFromPeriodKey), date: o.carriedFromDate ?? null }
@@ -272,10 +273,11 @@ export function createClosing(socle, h, reads) {
     const row = cs ? socle.lecture(state, 'cloture').get(cycle.id) : null;
     if (!row) return { comp, cycle, cs, lockEnabled, phase: 'to_configure', period: null };
     const { phase } = row;
+    const freq = cycle.frequency ?? 'monthly';
     const period = cs.find(row.periodKey);
-    const next = periodByKey(row.nextKey, cycle.anchorDay);
+    const next = periodByKey(row.nextKey, cycle.anchorDay, freq);
     // Cycles où un point peut se revoir : ceux qui ne sont pas encore terminés (la base en donne les clés).
-    const targets = row.reportCles.map((key) => periodByKey(key, cycle.anchorDay)).map((p) => ({ key: p.key, label: p.label, start: p.start }));
+    const targets = row.reportCles.map((key) => periodByKey(key, cycle.anchorDay, freq)).map((p) => ({ key: p.key, label: p.label, start: p.start }));
     const b = { state, userId, comp, cycle, cs };
     // Les décisions de clôture (reports) ne valent qu'une fois le cycle terminé.
     const plan = phase === 'to_close' ? planOf(state, cycle, period.key) : { defer: {} };

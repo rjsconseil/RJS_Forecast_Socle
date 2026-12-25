@@ -111,12 +111,9 @@ Sur cinq sujets précis, la modélisation actuelle de `BPM` / `Financement` / `P
   - **En `N3 bpm`, `M7` Bilans et `M10b` Projection** : distinguer dans chaque bilan **« Consommé »** et **« Investi »** ; à l'achèvement d'un projet d'investissement, permettre l'entrée de la valeur estimée dans `PT_assets` ; exposer deux courbes distinctes dans le simulateur (**Patrimoine liquide** vs **Patrimoine total actifs compris**).
   - **En `S4 CHUB`** : ouvrir (proposition) le sous-domaine `CHUB.PATRIMOINE.ACTIFS.{LISTER,CREER,EVALUER,CEDER}` (`A2`/`A5`).
 
-### 3.2 Évolution B — Réservation immédiate de l'enveloppe sur le solde prévu dès l'attribution
-- **Limite actuelle** : doter un projet financé sur le cycle d'une enveloppe de 3 000 € ne modifie pas le solde prévu (`bpm.soldeAttendu`) tant qu'aucune dépense n'est saisie sur une tâche. Dès qu'un achat est saisi, même pas encore payé, il compte dans le solde prévu (`projets.resteAPayer`). L'utilisateur peut donc surestimer sa marge réellement libre sur le cycle.
-- **Architecture fonctionnelle & technique proposée** :
-  - **En `N0 réglages`** : gouverner ce comportement par un paramètre opt-in (`financement.reserverEnveloppeSurPrevu = false` par défaut pour préserver l'existant).
-  - **En `S1 / M4 formules`** : introduire une variable source dédiée **`projets.enveloppesReserveesCycle`** égale au seul **reliquat non encore dépensé** (`max(enveloppe - depensesTachesCycle, 0)`), garantissant zéro double comptage au fur et à mesure que les dépenses réelles tombent.
-  - **En `N3 bpm`** : n'affecter que le solde prévisionnel de prudence (`bpm.soldeAttendu` si activé), **sans jamais altérer `bpm.resultatPeriode` ni la capitalisation de clôture** (qui restent strictement fondés sur le réel encaissé/payé).
+### 3.2 Évolution B — Réservation immédiate de l'enveloppe sur le solde prévu *(Implémentée — paramétrable)*
+- **Réglage** : `financement.reserverEnveloppeSurPrevu` (`modulableParApplication: true`, défaut `false` sur toutes les applications → comportement existant inchangé).
+- **Mécanisme livré** : `PROC_MB_sommes_periodes` calcule `projectEnvelopeReservedCents` (reliquat non payé ni déjà compté dans les achats à payer de la période, pour les enveloppes actives financées sur le cycle) ; la variable source `projets.enveloppesReserveesCycle` et la métrique `bpm.enveloppesReservees` valent `0` tant que le réglage est à `false`, et sont retranchées de `bpm.soldeAttendu` sans double comptage ni impact sur `bpm.resultatPeriode` ou la clôture une fois activé.
 
 ### 3.3 Évolution C — Étalement et provisionnement multi-cycles d'un gros projet
 - **Limite actuelle** : un projet pensé sur 12 mois mais payé en une seule fois provoque une chute brutale sur un seul bilan mensuel ou un prélèvement sec sur le patrimoine.
@@ -125,13 +122,13 @@ Sur cinq sujets précis, la modélisation actuelle de `BPM` / `Financement` / `P
   - **En `N3 bpm` & `M7` (`M_snapshots`)** : inscrire à chaque clôture dans le bilan une ligne dédiée **« Épargne affectée aux projets »** (sous-compartiment réservé au sein du patrimoine constitué, sans modifier le résultat réel du cycle), libérée progressivement au rythme des règlements effectifs.
   - **En `S4 CHUB`** : ajouter la variation optionnelle `spread: { periods, startKey }` sur `PROJET.ENVELOPPE.ALLOUER` et intégrer la provision dans `PILOTAGE.DIRECTIVES.LIRE`.
 
-### 3.4 Évolution D — Consolidation financière multi-budgets (`CHUB.PILOTAGE.IMPACT_BUDGETS.LIRE`)
-- **Limite actuelle** : `IMPACT_BUDGETS.LIRE` renvoie systématiquement `consolidated: { status: 'not-defined' }` car `PROC_MB_impact` lit les flux à la date bancaire (`realizedDate`) tandis que le résultat du cycle impute les projets à `accountingDate`.
-- **Architecture proposée** : remplacer `not-defined` par **deux consolidations explicites et complémentaires** dans `PROC_MB_impact` : une **Consolidation trésorerie bancaire** (somme brute à `realizedDate`, tous budgets confondus, directement rapprochable du relevé bancaire) et une **Consolidation comptable cycle** (budget de vie + projets `cycle` à `accountingDate`, strictement égale à `bpm.resultatPeriode`, avec les prélèvements `patrimoine` isolés à part).
+### 3.4 Évolution D — Consolidation financière multi-budgets (`CHUB.PILOTAGE.IMPACT_BUDGETS.LIRE`) *(Implémentée — paramétrable)*
+- **Réglage** : `budget.consolidationActive` (`modulableParApplication: true`, défaut `false` → `consolidated: { status: 'not-defined' }` et `C05 = not-run` conservés par défaut).
+- **Mécanisme livré** : une fois activé pour l'application dans `/admin/Budget`, `PROC_MB_impact_consolidation` (`impactConsolidation`) publie deux consolidations explicites (`bankTreasury` à `realizedDate` et `cycleAccounting` à `accountingDate` avec `patrimoineWithdrawnCents` isolé) ainsi que le périmètre `excluded` des projets sans enveloppe, et le contrôle `C05` vérifie leur cohérence.
 
-### 3.5 Évolution E — Cadence de cycle multi-fréquences & statut définitif de `MB_charge_categories`
-- **Cadence de cycle (`M7`)** : `frequenceCycle` est aujourd'hui figée à `'monthly'` (`anchorDay 1..28`). Pour qu'une future application `N3` puisse fonctionner à la semaine, à la quinzaine ou au trimestre, il suffira de généraliser `M_FUNC_periode_debut` et `M_FUNC_periode_fin` sur une stratégie portée par `M_cycle_links`, tout en conservant le gel irrévocable dès la 1re clôture.
-- **Catégories de charges (`MB_charge_categories`)** : entièrement câblées en `N2` (`M_EXT_G_CategorieChargeValide`) mais ignorées par `BPM` et absentes de `CHUB`. Deux issues propres sont documentées pour arbitrage ultérieur : soit **décommissionnement propre** pour alléger `N2`, soit **réactivation optionnelle** comme sous-niveau de `TS_Poste` pour les interfaces/applications avancées.
+### 3.5 Évolution E — Cadence de cycle multi-fréquences & `MB_charge_categories` *(Implémentée — paramétrable)*
+- **Cadence de cycle (`M7`)** : `cycle.cadenceCycleDefaut` (`'monthly'`) et `cycle.cadencesAutorisees` (`'monthly'` par défaut) gouvernent les fréquences `monthly`, `quarterly`, `weekly` et `biweekly` dans `M_FUNC_periode_*`, `M_FUNC_cle_rang`, `M_FUNC_id_cycle` et `m_periodes.mjs`, avec gel irrévocable dès la 1re clôture (`assertCycleChange`).
+- **Catégories de charges (`MB_charge_categories`)** : conservées derrière `budget.categoriesChargesActives` (`modulableParApplication: true`, défaut `false`). Inactives par défaut dans BPM et Budget Famille, activables par application dans `/admin/Budget` (avec garde `M_EXT_G_CategorieChargeValide` et exposition dans `CHUB.PLAFONDS.LIRE`).
 
 ---
 
@@ -173,8 +170,8 @@ Sur cinq sujets précis, la modélisation actuelle de `BPM` / `Financement` / `P
 
 | Évol. | Sujet | Strates impactées | Compatibilité | Ordre recommandé |
 | :-: | --- | --- | :-: | --- |
-| **D** | Consolidation multi-budgets (`IMPACT_BUDGETS`) | `S1` (`PROC_MB_impact`), `N3`, `S4` | 100 % additif | **1er** — aucun changement de schéma |
-| **B** | Réservation d'enveloppe sur solde prévu | `N0`, `S1` (`M4`), `N3` | 100 % additif (opt-in `false`) | **2e** — fort gain immédiat de prudence |
-| **C** | Étalement multi-cycles d'un gros projet | `S1` (`M8`), `M7` (`M_snapshots`), `N3`, `S4` | Additif (colonnes nulles) | **3e** — s'appuie sur `M_snapshots` et `DIRECTIVES` |
-| **A** | Projets d'investissement créant un Actif (`PT_assets`) | `S1`, `FN_`, `M10b`, `M7`, `N3`, `S4`, `S6` | Additif (`projectKind = 'consumption'`) | **4e** — chantier structurant patrimoine liquide vs actifs |
-| **E** | Cadence de cycle & `MB_charge_categories` | `S1` (`M7`), `N2`, `S4` | Migration douce (`'monthly'`) | **À la demande** — selon besoin d'une future app `N3` |
+| **D** | Consolidation multi-budgets (`IMPACT_BUDGETS` / `C05`) | `S1` (`PROC_MB_impact_consolidation`), `N2`, `N3` | 100 % additif (`budget.consolidationActive = false`) | **Livré (Lot 1)** |
+| **B** | Réservation d'enveloppe sur solde prévu | `N2`, `S1` (`PROC_MB_sommes_periodes`), `N3` | 100 % additif (`financement.reserverEnveloppeSurPrevu = false`) | **Livré (Lot 1)** |
+| **E** | Cadence de cycle & `MB_charge_categories` | `S1` (`M7`), `N2`, `N3` | 100 % additif (`'monthly'` / `false`) | **Livré (Lot 1)** |
+| **C** | Étalement multi-cycles d'un gros projet | `S1` (`M8`/`F_`), `M7` (`M_snapshots`), `N3`, `S4` | Additif (`financement.etalementActif = false`) | **Lot 2** |
+| **A** | Projets d'investissement créant un Actif (`PT_assets`) | `S1`, `FN_`/`F_`, `M10b`, `M7`, `N2`, `N3`, `S4`, `S6` | Additif (`patrimoine.actifsActifs = false`) | **Lot 3** |

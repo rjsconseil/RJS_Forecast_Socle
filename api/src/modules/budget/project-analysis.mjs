@@ -274,6 +274,27 @@ export const projectVariables = [
     description: 'Montants prévus des entrées de projet déjà saisies, imputées au cycle et pas encore reçues, dont la date prévue est dans la période.',
     resolve: ctx => cycleRemaining(ctx, 'income'),
   },
+  {
+    name: 'projets.enveloppesReserveesCycle', label: 'Enveloppes réservées sur le cycle (reliquat)', unit: 'EUR',
+    description: 'Reliquat non encore payé ni déjà engagé dans les achats à payer de la période des enveloppes actives financées par le cycle (actif uniquement quand financement.reserverEnveloppeSurPrevu vaut Oui).',
+    resolve(ctx, socle) {
+      if (!ctx.budgetId) return { value: null, sources: [], note: 'Aucun Budget dans le contexte' };
+      if (!ctx.period) return { value: null, sources: [], note: 'Aucune période : cycle à configurer' };
+      if (!socle.modules.financement.reservationSurPrevuActive(ctx.state)) {
+        return { value: 0, sources: [], note: 'Réservation prévisionnelle désactivée (financement.reserverEnveloppeSurPrevu = false)' };
+      }
+      const s = sommesDe(ctx.state, ctx.budgetId, ctx.period);
+      const reservedCents = s.projectEnvelopeReservedCents ?? 0;
+      const sources = linkedProjectBudgets(ctx.state, ctx.budgetId)
+        .filter((b) => inRegime(b, ctx.state))
+        .map((b) => ({ id: b.id, kind: 'budget', label: `Enveloppe · ${b.name}`, amount: null, date: null }));
+      return {
+        value: toEuros(reservedCents),
+        sources,
+        note: reservedCents ? null : 'Aucun reliquat d’enveloppe financée par le cycle à réserver',
+      };
+    },
+  },
 ];
 
 export function fundingChecks(state, periodOf = () => null) {

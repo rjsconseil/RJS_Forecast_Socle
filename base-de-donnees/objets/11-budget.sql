@@ -161,14 +161,18 @@ RETURNS TABLE (id text, "budgetId" text, "periodStart" date, "periodEnd" date,
                "incomeAdvanceCents" bigint, "chargeAdvanceCents" bigint, "projectChargesCents" bigint,
                "projectIncomesCents" bigint, "patrimoineDrawnCents" bigint, "patrimoineDrawnToEndCents" bigint,
                "patrimoineDrawnBeforeCents" bigint, "projectPaidCents" bigint, "unlinkedCount" integer,
-               "unlinkedCents" bigint, "projectIncomeRemainingCents" bigint, "projectChargeRemainingCents" bigint)
+               "unlinkedCents" bigint, "projectIncomeRemainingCents" bigint, "projectChargeRemainingCents" bigint,
+               "projectEnvelopeReservedCents" bigint)
 LANGUAGE sql STABLE SET jit = off AS $$
   WITH p AS (
-    SELECT DISTINCT "FUNC_CL_periode_debut"(g.rang, l."anchorDay") AS debut, "FUNC_CL_periode_fin"(g.rang, l."anchorDay") AS fin
+    SELECT DISTINCT "FUNC_CL_periode_debut"(g.rang, l."anchorDay", coalesce(l.frequency, 'monthly')) AS debut,
+                    "FUNC_CL_periode_fin"(g.rang, l."anchorDay", coalesce(l.frequency, 'monthly')) AS fin
     FROM "M_cycle_links" l
-    CROSS JOIN LATERAL generate_series("FUNC_CL_periode_rang"(l."startDate", l."anchorDay"),
-                                       greatest("FUNC_CL_periode_rang"(l."startDate", l."anchorDay"),
-                                                "FUNC_CL_periode_rang"("FUNC_MB_fenetre_fin"(jour), l."anchorDay"))) AS g(rang)
+    CROSS JOIN LATERAL generate_series(
+      "FUNC_CL_periode_rang"(l."startDate", l."anchorDay", coalesce(l.frequency, 'monthly')),
+      greatest("FUNC_CL_periode_rang"(l."startDate", l."anchorDay", coalesce(l.frequency, 'monthly')),
+               "FUNC_CL_periode_rang"("FUNC_MB_fenetre_fin"(jour), l."anchorDay", coalesce(l.frequency, 'monthly')))
+    ) AS g(rang)
     WHERE l.user_id = profil AND l.shared IS NOT TRUE AND "FUNC_CL_cycle_actif"(l.state)
     UNION ALL
     SELECT NULL::date, jour
@@ -206,8 +210,8 @@ LANGUAGE sql STABLE SET jit = off AS $$
   -- mouvement (occurrences à venir) ou sans récurrence sont gardées. Un projet sans enveloppe reste hors du budget de
   -- vie, avant comme après le paiement (même règle que "FUNC_MP_mouvement_valide") ; une entrée
   -- de projet, elle, compte toujours à sa réception, donc aussi avant.
-  a AS (
-    SELECT b."parentBudgetId" AS "budgetId", p.debut, p.fin,
+  a_budget AS (
+    SELECT b.id AS "childBudgetId", b."parentBudgetId" AS "budgetId", p.debut, p.fin,
            sum(f."plannedCents") FILTER (WHERE f.direction = 'income') AS recu_reste,
            sum(f."plannedCents") FILTER (WHERE f.direction = 'charge') AS paye_reste
     FROM f
@@ -221,7 +225,29 @@ LANGUAGE sql STABLE SET jit = off AS $$
       AND "FUNC_MP_source_financement"(o."fundingSource",
                                        CASE WHEN o.id IS NOT NULL THEN o."plannedFundingSource" ELSE r."plannedFundingSource" END,
                                        b."fundingSource") = 'cycle'
-    GROUP BY b."parentBudgetId", p.debut, p.fin
+    GROUP BY b.id, b."parentBudgetId", p.debut, p.fin
+  ),
+  a AS (
+    SELECT "budgetId", debut, fin,
+           sum(recu_reste) AS recu_reste,
+           sum(paye_reste) AS paye_reste
+    FROM a_budget
+    GROUP BY "budgetId", debut, fin
+  ),
+  -- Reliquat non encore payé ni déjà compté dans les achats à payer de la période sur chaque enveloppe active
+  -- financée par le cycle (Évolution B : zéro double comptage quand les achats sont saisis puis réglés).
+  rv AS (
+    SELECT pb."parentBudgetId" AS "budgetId", p.debut, p.fin,
+           sum(greatest(coalesce(src."remainingCents", 0) - coalesce(ab.paye_reste, 0), 0))::bigint AS reserve
+    FROM "FUNC_MB_budgets"(profil) pb
+    JOIN "M_envelopes" env ON (env.user_id, env.id) = (profil, pb."envelopeId")
+    JOIN "FUNC_FN_sources"(profil, jour) src ON src."envelopeId" = env.id AND src.source = 'cycle'
+    JOIN p ON p.debut IS NOT NULL AND env."allocationDate" <= p.fin
+    LEFT JOIN a_budget ab ON (ab."childBudgetId", ab.debut, ab.fin) = (pb.id, p.debut, p.fin)
+    WHERE pb."parentBudgetId" IS NOT NULL AND "FUNC_MB_budget_de_projet"(pb.role)
+      AND env.status = 'active'
+      AND "FUNC_FN_enveloppe_en_regime"(env."amountCents", env."allocationDate")
+    GROUP BY pb."parentBudgetId", p.debut, p.fin
   ),
   v AS (
     SELECT i."parentBudgetId" AS "budgetId", p.debut, p.fin,
@@ -255,12 +281,14 @@ LANGUAGE sql STABLE SET jit = off AS $$
          coalesce(e.recu_avance, 0)::bigint, coalesce(e.paye_avance, 0)::bigint, coalesce(v.charges_projets, 0)::bigint,
          coalesce(v.revenus_projets, 0)::bigint, coalesce(v.preleve, 0)::bigint, coalesce(v.preleve_fin, 0)::bigint,
          coalesce(v.preleve_avant, 0)::bigint, coalesce(m.regle, 0)::bigint, coalesce(m.sans_tache, 0),
-         coalesce(m.sans_tache_cents, 0)::bigint, coalesce(a.recu_reste, 0)::bigint, coalesce(a.paye_reste, 0)::bigint
+         coalesce(m.sans_tache_cents, 0)::bigint, coalesce(a.recu_reste, 0)::bigint, coalesce(a.paye_reste, 0)::bigint,
+         coalesce(rv.reserve, 0)::bigint
   FROM b
   CROSS JOIN p
   LEFT JOIN r ON (r."budgetId", r.debut, r.fin) IS NOT DISTINCT FROM (b.id, p.debut, p.fin)
   LEFT JOIN e ON (e."budgetId", e.debut, e.fin) IS NOT DISTINCT FROM (b.id, p.debut, p.fin)
   LEFT JOIN a ON (a."budgetId", a.debut, a.fin) IS NOT DISTINCT FROM (b.id, p.debut, p.fin)
+  LEFT JOIN rv ON (rv."budgetId", rv.debut, rv.fin) IS NOT DISTINCT FROM (b.id, p.debut, p.fin)
   LEFT JOIN v ON (v."budgetId", v.debut, v.fin) IS NOT DISTINCT FROM (b.id, p.debut, p.fin)
   LEFT JOIN m ON (m."budgetId", m.debut, m.fin) IS NOT DISTINCT FROM (b.id, p.debut, p.fin)
   ORDER BY 1 $$;

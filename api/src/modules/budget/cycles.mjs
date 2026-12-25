@@ -31,15 +31,20 @@ export function cycleCommands(socle) {
   const { om } = socle;
   return {
     /** Relie un budget à son cadre de cycle ; `champs` vient de `cycleFields` (middleware Cycle). */
-    lier: (tx, budgetId, champs, options) => om.create(tx, 'cycleLink', { budgetId, ...champs }, options),
+    lier(tx, budgetId, champs, options) {
+      const frequency = socle.modules.cycle.exigerCadenceAutorisee(tx.draft, champs.frequency);
+      return om.create(tx, 'cycleLink', { budgetId, ...champs, frequency }, options);
+    },
 
-    /** Refuse un autre jour d'ancrage ou une autre date de départ dès qu'une période est close. */
+    /** Refuse un autre jour d'ancrage, une autre cadence ou une autre date de départ dès qu'une période est close. */
     exigerReglable: (etat, cycle, champs, champ, message) => assertCycleChange(cycle, { ...cycle, ...champs }, closuresOf(etat, cycle.id), champ, message),
 
     /** Change le cadre d'un budget. */
     regler(tx, cycle, champs, champ, message) {
-      this.exigerReglable(tx.draft, cycle, champs, champ, message);
-      return om.update(tx, cycle, champs);
+      const frequency = socle.modules.cycle.exigerCadenceAutorisee(tx.draft, champs.frequency ?? cycle.frequency);
+      const next = { ...champs, frequency };
+      this.exigerReglable(tx.draft, cycle, next, champ, message);
+      return om.update(tx, cycle, next);
     },
 
     /** Fait avancer la version du cadre : une décision de l'application vient de s'y attacher. */
@@ -58,11 +63,12 @@ export function cycleCommands(socle) {
       const frozen = closuresOf(tx.draft, cycle.id).length > 0;
       // Chaque écriture (cycle renuméroté ou créé) est notée : leur nombre est rendu.
       const writes = [];
+      const freq = cycle.frequency ?? 'monthly';
       if (!frozen) {
         // Cycle reconfiguré avant toute clôture : chaque cycle enregistré prend le rang de sa nouvelle période.
         const byRank = [...stored.values()].sort((a, b) => a.rank - b.rank);
         for (const rec of byRank) {
-          const p = periodOfRank(bounds.first.index, rec.rank, cycle.anchorDay);
+          const p = periodOfRank(bounds.first.index, rec.rank, cycle.anchorDay, freq);
           const fields = { periodKey: p.key, periodStart: p.start, periodEnd: p.end, idCycle: cycleIdOf(p, bounds.first.index) };
           if (Object.entries(fields).some(([k, v]) => rec[k] !== v)) {
             const opened = om.get(tx.draft, 'cyclePeriod', rec.id);
@@ -74,7 +80,7 @@ export function cycleCommands(socle) {
       const known = new Set(cyclePeriodsOf(tx.draft, cycle.id).keys());
       // Jusqu'à la courante, ou jusqu'au cycle que lance une clôture s'il vient après.
       const upTo = upToIndex !== null && upToIndex > bounds.current.index ? upToIndex : bounds.current.index;
-      for (const p of periodsBetween(bounds.first.index, upTo, cycle.anchorDay)) {
+      for (const p of periodsBetween(bounds.first.index, upTo, cycle.anchorDay, freq)) {
         if (known.has(p.key)) continue;
         const created = om.create(tx, 'cyclePeriod', {
           cycleLinkId: cycle.id,
