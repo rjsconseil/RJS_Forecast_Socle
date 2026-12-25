@@ -3,6 +3,12 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est
 [la Bible du socle](docs/socle/README.md).
 
+## Socle — Guides opérationnels Phase 2 (`DEV-01`, `PAR-01`, `EXP-01`) et archivage des documents historiques — 25 décembre 2026
+
+- **Trois guides opérationnels standardisés (Phase 2)** : [Guide du Développeur (`DEV-01`)](docs/developpement/DEV-01-GUIDE-DEVELOPPEUR-SOCLE-ET-APPLICATIONS.md), [Guide de Paramétrage (`PAR-01`)](docs/parametrage/PAR-01-GUIDE-PARAMETRAGE-PLATEFORME.md) et [Guide d'Exploitation (`EXP-01`)](docs/exploitation/EXP-01-GUIDE-EXPLOITATION-ET-MAINTENANCE.md).
+- **Archivage propre des 6 documents historiques** de novembre / v4.0 dans `docs/archives/` (`ETUDE-ARCHITECTURE-COMPLETE-BASE-A-PRESENTATION-v4.0.md`, `LORE-BPM.md` et les 4 PDF fondateurs) avec bandeaux d'archive et mise à jour de tous les liens relatifs (`0` lien cassé).
+- **Indexation complète** : `docs/socle/README.md` (index vers les 3 guides + catalogue du socle §1–12), `docs/socle/Tome9-DOCUMENTATION-CHUB-GOUVERNANCE-BIBLE.md` et `README.md`. Documentation seule : aucun code ni aucune table ne change.
+
 ## Socle — Parcours front conditionnels A, C et E dans Mon projet de vie — 25 décembre 2026
 
 - **Actifs patrimoniaux interactifs dans Patrimoine MPV (`Évolution A`)** : composant dédié `bpm-patrimoine-assets-panel` (Présentation pure) relié via `BpmPatrimoineOverviewRelais` (Zone Tampon) aux 4 commandes `CHUB.PATRIMOINE.ACTIFS.{CREER,MODIFIER,REEVALUER,CEDER}` (3 modes : patrimoine seul, budget seul ou mixte). Strictement masqué par défaut (`patrimoine.actifsActifs = false`).

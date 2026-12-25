@@ -25,7 +25,7 @@
 > parsing JSONB métier dans les 20 fichiers SQL) et du **verrouillage intégral du cœur PostgreSQL** (38 clés
 > étrangères composites multi-tenant `DEFERRABLE`, 16 index uniques métier, 56 garanties `CHECK`, index partiels sur
 > les FK clairsemées et suppression des index redondants).
-> Voir l'étude complète de bout en bout dans [`ETUDE-ARCHITECTURE-COMPLETE-BASE-A-PRESENTATION.md`](ETUDE-ARCHITECTURE-COMPLETE-BASE-A-PRESENTATION.md).
+> Voir l'étude historique complète de bout en bout dans [`archives/etude-architecture/ETUDE-ARCHITECTURE-COMPLETE-BASE-A-PRESENTATION-v4.0.md`](archives/etude-architecture/ETUDE-ARCHITECTURE-COMPLETE-BASE-A-PRESENTATION-v4.0.md).
 
 Références historiques de conception : *Socle, règles et écrans v0.4* et *J1 v0.2*. Les comportements provisoires
 marqués **[P]** dans le code sont administrables ou réversibles.
@@ -258,7 +258,7 @@ membre ni style inemployé, aucun fichier de plus de 400 lignes (aucune exceptio
 ## 11. Documents complémentaires
 
 - [`socle/MOTEUR-M-EXT.md`](socle/MOTEUR-M-EXT.md) — architecture de référence du moteur unifié `M_`, transmission 3 niveaux `M_EXT_`, 10 organes `M1`→`M10` et règles d'isolation (décisions A1–A8).
-- [`ETUDE-ARCHITECTURE-COMPLETE-BASE-A-PRESENTATION.md`](ETUDE-ARCHITECTURE-COMPLETE-BASE-A-PRESENTATION.md) — étude d'architecture complète (v4.0) de la base PostgreSQL aux présentations, mesures et protocole de livraison.
+- [`archives/etude-architecture/ETUDE-ARCHITECTURE-COMPLETE-BASE-A-PRESENTATION-v4.0.md`](archives/etude-architecture/ETUDE-ARCHITECTURE-COMPLETE-BASE-A-PRESENTATION-v4.0.md) — étude d'architecture complète (v4.0, archivée) de la base PostgreSQL aux présentations, mesures et protocole de livraison.
 - [`PROCEDURES.md`](PROCEDURES.md) — règles et mécanisme commun des procédures de calcul en base.
 - [`FORECAST-SQL.md`](FORECAST-SQL.md) & [`FORECAST-CHAMPS.csv`](FORECAST-CHAMPS.csv) — guide SQL, contrôles DBeaver ([`FORECAST-CONTROLES.sql`](FORECAST-CONTROLES.sql)) et dictionnaire du schéma auto-généré (`npm run base:champs`).
 - [`bascule-des-calculs-en-base.md`](bascule-des-calculs-en-base.md) — bilan de la bascule des calculs métier en base (PR #180 à #208).

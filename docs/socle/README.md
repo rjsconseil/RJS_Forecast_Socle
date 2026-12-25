@@ -15,6 +15,9 @@
 | Concevoir une nouvelle fonction ou une application | [Tome 7 · Fabrique](Tome7-DOCUMENTATION-CHUB-FABRIQUE-FONCTIONNELLE.md), [Tome 8 · Applications et évolutions](Tome8-DOCUMENTATION-CHUB-APPLICATIONS-ET-EVOLUTIONS.md) |
 | Écrire dans la Bible | [Tome 9 · Gouvernance](Tome9-DOCUMENTATION-CHUB-GOUVERNANCE-BIBLE.md) |
 | Sauvegarder, restaurer ou revenir en arrière | [Guide de sauvegarde et de retour arrière](../SAUVEGARDE-ET-RETOUR-ARRIERE.md) |
+| Développer sur le socle, un moteur, CHUB ou une interface | [Guide Développeur (`DEV-01`)](../developpement/DEV-01-GUIDE-DEVELOPPEUR-SOCLE-ET-APPLICATIONS.md) |
+| Paramétrer les modules, A–E, formules, textes et interfaces | [Guide de Paramétrage (`PAR-01`)](../parametrage/PAR-01-GUIDE-PARAMETRAGE-PLATEFORME.md) |
+| Installer, déployer, superviser ou dépanner la plateforme | [Guide d'Exploitation (`EXP-01`)](../exploitation/EXP-01-GUIDE-EXPLOITATION-ET-MAINTENANCE.md) |
 
 ## Des chiffres tirés du code
 
@@ -47,23 +50,26 @@ Mes projets en sera la première source). Elle est alors documentée ici avec so
 ## Demandes CHUB
 - [Champs envoyés et reçus par chaque demande](CHAMPS-DES-DEMANDES.md) : généré en appelant les 299 demandes, vérifié par `npm run contrat`.
 
-## Catalogue (à remplir)
+## Catalogue du socle (renvois vers les tomes propriétaires)
 1. [Objets, registre des natures et intégrité des commandes](integrite-des-commandes.md)
-2. Utilisateurs, contexte et partitions
-3. Cycle : horloge, phases, verrou
-4. Budget de vie : enveloppes, plafonds, échéances
-5. Mouvements du quotidien
-6. Projets et tâches du noyau
-7. Clôture et bilans
-8. Patrimoine et objectifs
-9. Calendrier
-10. Navigation, sections, accueil de section, ouverture d'un fait à sa source
-11. Flux entre sections
-12. Authentification et stockage
+2. Utilisateurs, contexte et partitions — [Tome 0 · Domaine 1](Tome0-DOCUMENTATION-CHUB.md), [Tome 3](Tome3-DOCUMENTATION-CHUB-CANAL-ET-SERVICES-SOCLE.md)
+3. Cycle : horloge, phases, cadences multi-fréquences, verrou — [Tome 0 · Domaine 2](Tome0-DOCUMENTATION-CHUB.md), [Tome 5 · Organe M7](Tome5-DOCUMENTATION-CHUB-MOTEUR-ET-SECTIONS.md)
+4. Budget de vie : enveloppes, plafonds, échéances, consolidation — [Tome 0 · Domaines 4 à 6](Tome0-DOCUMENTATION-CHUB.md), [Tome 11 · Moteur `F_`](Tome11-DOCUMENTATION-MOTEUR-FINANCEMENT.md)
+5. Mouvements du quotidien — [Tome 0 · Domaines 4 et 5](Tome0-DOCUMENTATION-CHUB.md), [Tome 4](Tome4-DOCUMENTATION-CHUB-PROPAGATION-VERTICALE.md)
+6. Projets et tâches du noyau — [Tome 0 · Domaine 9](Tome0-DOCUMENTATION-CHUB.md), [Financement des projets](../FINANCEMENT-PROJETS.md)
+7. Clôture et bilans — [Tome 0 · Domaine 7](Tome0-DOCUMENTATION-CHUB.md), [Comptabilité du Projet de vie](../COMPTABILITE-PROJET-DE-VIE.md)
+8. Patrimoine, actifs, valorisation et objectifs — [Tome 0 · Domaine 8](Tome0-DOCUMENTATION-CHUB.md), [Guide `PAR-01`](../parametrage/PAR-01-GUIDE-PARAMETRAGE-PLATEFORME.md)
+9. Calendrier — [Calendrier](../calendar/INSTANCES.md), [Tome 5](Tome5-DOCUMENTATION-CHUB-MOTEUR-ET-SECTIONS.md)
+10. Navigation, sections, accueil de section, ouverture d'un fait à sa source — [Tome 1](Tome1-DOCUMENTATION-CHUB-INTERFACES-ET-EMETTEURS.md), [Tome 3](Tome3-DOCUMENTATION-CHUB-CANAL-ET-SERVICES-SOCLE.md)
+11. Flux entre sections et applications N3 — [Tome 5](Tome5-DOCUMENTATION-CHUB-MOTEUR-ET-SECTIONS.md), [Applications et services](APPLICATIONS-ET-SERVICES.md)
+12. Authentification, exploitation et stockage PostgreSQL — [Guide `EXP-01`](../exploitation/EXP-01-GUIDE-EXPLOITATION-ET-MAINTENANCE.md), [FORECAST-SQL](../FORECAST-SQL.md)
 
 ## Ajouts au socle
 | Date | Fonctionnalité | Origine (besoin transverse, ou fondation venue de telle section) | Effet sur les cinq sections | PR |
 |---|---|---|---|---|
+| 25/12/2026 | Corpus Phase 2 (`DEV-01`, `PAR-01`, `EXP-01`), archivage des anciens docs historiques (`docs/archives/`) et catalogue du socle renseigné | Industrialisation documentaire (Tome 9 + Feuille de route Phase 2) | Documentation transversale à jour sur les 5 sections, 0 lien mort | PR `#322` |
+| 25/12/2026 | Parcours front conditionnels des évolutions A (actifs Patrimoine), C (`spread` projet) et E (multi-cadences cycle) dans *Mon projet de vie* | Complément `S6` des arbitrages A–E : 100 % masqué par défaut, 100 % CHUB + RJSF Texte | Patrimoine, Projets et Cycle dans MPV activables à chaud par `/admin/<Module>` sans impact par défaut | PR `#321` |
+| 25/12/2026 | Zéro calcul métier JS résiduel (`controle:calculs-js` `0/0` sur toutes les familles) et sharding CI API en 3 lots parallèles + fusion LCOV exacte | Consolidation cœur SQL (`S1`) et accélération CI (×3 sur tests API) | `FUNC_FB_repartition` calcule `ecartCents` en SQL ; 0 calcul métier ni contrôle de type JS ; CI API sous 5 min | PR `#320` |
 | 25/12/2026 | Évolutions métier paramétrables A à E : consolidation multi-budgets (`D`), réservation prévisionnelle (`B`), cadences multi-fréquences & catégories (`E`), étalement multi-cycles (`C`), actifs patrimoniaux, 3 modes & valorisation signée par type (`A`) | Arbitrages produit A–E (Tome 8 / Tome 10 §20.3) : tous activables par application dans `/admin/<Module>`, inactifs par défaut | Budget (`PROC_MB_impact_consolidation`, `MB_charge_categories`), Cycle (`M7` multi-fréquences), Financement (`M8`/`F7` réservation, étalement, `projectKind`), Patrimoine (`PT_assets`, `PT_asset_valuations`, `M_FUNC_valeur_actif`, `M10b` dual) | PR `#316`, `#317`, `#318` |
 | 25/12/2026 | Moteur de Financement autonome (`F_`, `F_EXT_`, dossier `f_moteur/`), relais N2 Financement, application vitrine N3 Financement (`4`) et [Tome 11](Tome11-DOCUMENTATION-MOTEUR-FINANCEMENT.md) | Extraction du Financement en second moteur autonome réutilisable hors Forecast | Remplace l'ancien module N2 Financement par un relais sans règle métier dupliquée ; BPM et Budget Famille consomment le moteur `F_` via leur signature | PR `#313`, `#315` |
 | 22/12/2026 | Bus CHUB intégral (`POST /api/chub/demande`, `GET /api/chub/flux`, `POST /api/chub/telecharger`), fermeture des routes HTTP directes, coquille `/forecast` et table `M_interfaces` | Alignement Tome 10 : point d'entrée unique et interfaces débranchables | Toutes les lectures, commandes, exports et SSE des 5 sections, applications N3 et applications autonomes passent à 100 % par CHUB | PR alignement Tome 10 |

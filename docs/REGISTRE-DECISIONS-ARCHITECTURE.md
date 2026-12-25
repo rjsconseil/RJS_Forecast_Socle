@@ -7,7 +7,7 @@
 > **Références liées** :
 > - [ARCHITECTURE.md](ARCHITECTURE.md) — architecture de référence réconciliée (`DEC-01` à `DEC-07`) ;
 > - [DEPLOIEMENT.md](DEPLOIEMENT.md) — guide de mise en ligne ;
-> - [ETUDE-ARCHITECTURE-COMPLETE-BASE-A-PRESENTATION.md](ETUDE-ARCHITECTURE-COMPLETE-BASE-A-PRESENTATION.md) — étude d'architecture complète (v4.0) ;
+> - [ETUDE-ARCHITECTURE-COMPLETE-BASE-A-PRESENTATION-v4.0.md](archives/etude-architecture/ETUDE-ARCHITECTURE-COMPLETE-BASE-A-PRESENTATION-v4.0.md) — étude d'architecture complète (v4.0, archivée) ;
 > - [FORECAST-SQL.md](FORECAST-SQL.md) — schéma PostgreSQL, filtres, garanties et dictionnaire auto-généré.
 
 ---
