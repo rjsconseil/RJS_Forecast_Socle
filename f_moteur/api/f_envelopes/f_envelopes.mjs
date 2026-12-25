@@ -23,6 +23,7 @@ import { f_createTargets } from './f_targets.mjs';
  * @property {string} [taskCostMode]
  * @property {number | null} [hourlyRate]
  * @property {boolean} [essential]
+ * @property {{ periods: number, startKey?: string | null, perPeriod?: number } | null} [spread]
  */
 
 export function f_mount(organs, { assembly, context }) {
@@ -73,7 +74,12 @@ export function f_mount(organs, { assembly, context }) {
 
   const singleSource = (value, fallback) => checks.choice('fundingSource', value, vocabulary.codesIn('source', 'single'), fallback);
 
-  /** Plan d'étalement optionnel d'une enveloppe (`spread: { periods, startKey?, perPeriod? } | null`). */
+  /**
+   * Plan d'étalement optionnel d'une enveloppe (`spread: { periods, startKey?, perPeriod? } | null`).
+   * @param {any} spreadInput
+   * @param {number | null} amountCents
+   * @param {any} [current]
+   */
   function readSpread(spreadInput, amountCents, current = null) {
     if (spreadInput === undefined) {
       if (current?.provisionPeriods && amountCents > 0 && amountCents !== current.amountCents) {
