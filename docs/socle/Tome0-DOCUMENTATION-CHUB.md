@@ -56,7 +56,7 @@
 
 ## 1.1 Vision produit, Lore BPM et philosophie des interfaces
 
-L'architecture de **RJS Forecast** suit un modèle à deux dimensions complémentaires : un **moteur technique agnostique et surpuissant** en bas (Cœur SQL `M_` + JavaScript du moteur `N-1`), sur lequel reposent des **middlewares et une application back-office métier** (`BPM` N3), servis à **une seule interface active à la fois** par un goulet d'étranglement strict (**`CHUB`**).
+L'architecture de **RJS Forecast** suit un modèle à deux dimensions complémentaires : un **moteur technique agnostique et surpuissant** en bas (Cœur SQL `M_` + m_shell `N-1`), sur lequel reposent des **middlewares et une application back-office métier** (`BPM` N3), servis à **une seule interface active à la fois** par un goulet d'étranglement strict (**`CHUB`**).
 
 Côté fonctionnel, l'application back-office **`BPM` (Budget / Patrimoine Management)** porte une vision métier unifiée ([`docs/LORE-BPM.md`](../LORE-BPM.md), [`docs/MON-PROJET-DE-VIE.md`](../MON-PROJET-DE-VIE.md)) :
 
@@ -100,7 +100,7 @@ flowchart TB
     N3 --> N2 --> N1 --> N0
   end
 
-  subgraph S2["Strate 2 — JavaScript du moteur, dont le m_shell (N-1 · api/src/moteur/ & shared/moteur/)"]
+  subgraph S2["Strate 2 — m_shell, la couche JavaScript du Moteur (N-1 · api/src/moteur/ & shared/moteur/)"]
     MJS["m_om.mjs · m_sgbd.mjs · m_gestionnaire.mjs · m_http.mjs · m_chub.mjs · m_chub_bus.mjs\nPistons M_EXT_{C|G|H|T|L}_* · Cache LRU · Multi-passes SAVEPOINT · SSE/LISTEN · Garde P1–P6"]
   end
 
@@ -118,7 +118,7 @@ flowchart TB
 | Strate | Nom officiel | Emplacement exact dans le dépôt | Rôle & frontière stricte |
 | :---: | --- | --- | --- |
 | **1 (`M`)** | **Cœur SQL** (la base du **Moteur**, préfixée `M_`, et les objets métier) | PostgreSQL installé (`base-de-donnees/moteur/*.sql`, `base-de-donnees/schema/`, `base-de-donnees/objets/*.sql`) | Stockage partitionné par `user_id`, contraintes natives (`CHECK`, 72 FK composites `DEFERRABLE`, index uniques partiels), majorité des calculs back-office (`PROC_*`, pré-compilateur `@formule`, DAG `M_EXT_{0..2}_*`, instantanés `M_snapshots`, invalidation O(1) `M_versions`), et table statique **`M_interfaces`**. |
-| **2 (`N-1`)** | **JavaScript du moteur** (le **m_shell** et le code en contact avec les modules, voir le [vocabulaire](./MOTEUR-M-EXT.md#vocabulaire--le-moteur-ses-deux-parties-et-le-m_shell)) | `base-de-donnees/moteur/*.mjs`, `shared/moteur/*.mjs`, `api/src/moteur/*.mjs` | Enrobe le Cœur SQL : installation/rechargement sans perte, gestionnaire de partitions/LRU, Object Management (`m_om.mjs`), pistons JS (`M_EXT_{C\|G\|H\|T\|L}_*`), couche HTTP/SSE (`m_http.mjs`), registre `m_chub.mjs` et bus générique `m_chub_bus.mjs`. **100 % agnostique des noms d'interfaces et du métier produit** (contrôlé par `controle:moteur`). Forme le **Socle Moteur `M_`** avec le Cœur SQL. |
+| **2 (`N-1`)** | **m_shell** (la couche JavaScript du Moteur, voir le [vocabulaire](./MOTEUR-M-EXT.md#vocabulaire--le-moteur-ses-deux-parties-et-le-m_shell)) | `base-de-donnees/moteur/*.mjs`, `shared/moteur/*.mjs`, `api/src/moteur/*.mjs` | Enrobe le Cœur SQL : installation/rechargement sans perte, gestionnaire de partitions/LRU, Object Management (`m_om.mjs`), pistons JS (`M_EXT_{C\|G\|H\|T\|L}_*`), couche HTTP/SSE (`m_http.mjs`), registre `m_chub.mjs` et bus générique `m_chub_bus.mjs`. **100 % agnostique des noms d'interfaces et du métier produit** (contrôlé par `controle:moteur`). Forme le **Socle Moteur `M_`** avec le Cœur SQL. |
 | **3 (`N0`–`N3`)** | **Modules Back-Office** | `api/src/modules/` (13 modules assemblés dans l'ordre `N0 → N1 → N2 → N3`) | Couche métier pure. **`BPM` (`N3`) est 100 % back-office (jamais de l'interface)** : compose `budget`, `patrimoine`, `financement`, `core`, `calendar` et `users`. Respecte strictement les principes P1–P6 (`m_portee.mjs` isole chaque module). |
 | **4 (Frontière)** | **`CHUB` (Central HUB)** | `api/src/produit/chub-catalogue.mjs`, `api/src/produit/chub-interfaces.mjs`, `api/src/moteur/m_services/m_chub_bus.mjs`, `shared/moteur/m_flux.mjs` | **Goulet d'étranglement bidirectionnel** reliant le back-office (`BPM` N3 + administration `CHUB`) à l'unique interface active branchée via le protocole normalisé en 4 classes. |
 | **5 (Coquille)** | **Coquille neutre (`/forecast`)** | `web/src/app/chub/`, `web/src/app/core/chub-interface.ts` | Porte d'entrée unique de l'application Forecast (`/forecast` et `/forecast/**`), client typé `ChubClient`, gardes de débranchement `chubInterfaceGuard` et `chubMiddlewareGuard`. **Zéro nom d'interface en dur** (contrôlé par `controle:chub`). |
