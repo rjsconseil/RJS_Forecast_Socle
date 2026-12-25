@@ -28,6 +28,8 @@ export const KIND_OF_PREFIX: Readonly<Record<string, string>> = {
   obj: 'lifeGoal',
   pat: 'patrimoine',
   cap: 'capitalization',
+  ast: 'asset',
+  val: 'assetValuation',
   bpm: 'bpmComposition',
   cldc: 'closingDecision',
   fme: 'membre',

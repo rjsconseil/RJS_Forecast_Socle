@@ -117,7 +117,7 @@ Posé sur le Moteur Général, le **Moteur Forecast** assemble, avec `M10`, cinq
 `M9` permet de combiner des catégories standard fournies par le produit et des catégories créées par l'utilisateur (`M_EXT_1_taxonomie`), d'y attacher des plafonds à trois états (`active`, `pending`, `removed` dans `M_budget_caps`) qui passent automatiquement en mode Live-or-Frozen sur les cycles clos (`M_EXT_2_plafonds`), et d'évaluer des tendances glissantes (`M_FUNC_tendance_glissante`) et des jauges de grand livre.
 
 ### 1.4.5 `M10` — Hiérarchies, simulateur de trajectoire et signaux
-`M10` n'a aucun objet en base : il vit entièrement dans le m_shell. Il regroupe trois briques d'intelligence transverse : la gestion d'arbres parent ← enfants (`m_hierarchie`), le **simulateur pluriannuel composé (`M10b`, `m_simulateur`)** capable de projeter un stock sur plusieurs décennies en tenant compte d'inflation, de rendement, d'objectifs qui consomment le capital et d'objectifs qui réservent du capital (avec vérification arrière LIFO), et le moteur générique d'évaluation de signaux et de parcours (`m_signaux`).
+`M10` n'a aucun objet en base : il vit entièrement dans le m_shell. Il regroupe trois briques d'intelligence transverse : la gestion d'arbres parent ← enfants (`m_hierarchie`), le **simulateur pluriannuel composé (`M10b`, `m_simulateur`)** capable de projeter un stock sur plusieurs décennies en tenant compte d'inflation, de rendement, d'objectifs qui consomment le capital, d'objectifs qui réservent du capital (avec vérification arrière LIFO) et — lorsque `patrimoine.actifsActifs` est activé — de la valorisation signée des actifs (`m_valeurActifDate`, symétrique de `M_FUNC_valeur_actif` en SQL) pour exposer liquidités et patrimoine total, ainsi que le moteur générique d'évaluation de signaux et de parcours (`m_signaux`).
 
 ## 1.5 Deux scénarios concrets de réutilisation boîte noire
 
@@ -346,7 +346,7 @@ Tant que `FN_` reste au service direct de Forecast et de ses enveloppes `M8`, sa
 
 ## 4.1 Le voyage complet de la puissance : du Moteur jusqu'à l'écran
 
-Pour relier ce Tome 5 aux autres tomes de la Bible (notamment le **[Tome 0](./Tome0-DOCUMENTATION-CHUB.md)** qui détaille le goulet `CHUB` et les 85 appels du cœur `BPM`, et le **[Tome 4](./Tome4-DOCUMENTATION-CHUB-PROPAGATION-VERTICALE.md)** qui décrit les 8 archétypes de propagation de bout en bout), voici la vue synthétique complète du chemin que parcourt la puissance du Moteur jusqu'à l'utilisateur :
+Pour relier ce Tome 5 aux autres tomes de la Bible (notamment le **[Tome 0](./Tome0-DOCUMENTATION-CHUB.md)** qui détaille le goulet `CHUB` et les 92 appels du cœur `BPM`, et le **[Tome 4](./Tome4-DOCUMENTATION-CHUB-PROPAGATION-VERTICALE.md)** qui décrit les 8 archétypes de propagation de bout en bout), voici la vue synthétique complète du chemin que parcourt la puissance du Moteur jusqu'à l'utilisateur :
 
 ```mermaid
 flowchart TB
@@ -446,7 +446,7 @@ La grande force de l'architecture RJS Forecast — ce que nous appelons la **« 
 3. **Traitements SQL — Fonctions et Procédures (`FUNC_<SEC>_*`, `PROC_<SEC>_*`)** :
    - Les règles de calcul unitaires et filtres portent `FUNC_<SEC>_*` (ex. `FUNC_MQ_tresorerie`, `FUNC_MP_cout_projet`, `FUNC_MB_echeances`, `FUNC_PT_objectif_visible`, `FUNC_CL_cloture`) ;
    - Les relations communes à plusieurs calculs sont des fonctions qui prennent le profil (`FUNC_MB_budgets`, `FUNC_MB_plafonds`, `FUNC_MQ_flux_jour`, `FUNC_MP_imputations`) ; les sections n'ont aucune vue ;
-   - Les procédures de recalcul et leur lot groupé portent `PROC_<SEC>_<traitement>` et `PROC_<SEC>_lot` (soit **52 procédures sur les 5 sections**, auxquelles s'ajoutent les **5 procédures de la zone `FN_`** et les 13 `PROC_FB_*` de Budget Famille pour former les **81 procédures** actives de la base). 27 gardent leur résultat dans une table `<SEC>_res_*` ; 41 sont des lectures simples (`p_enregistrer => false`), relues à chaque appel.
+   - Les procédures de recalcul et leur lot groupé portent `PROC_<SEC>_<traitement>` et `PROC_<SEC>_lot` (soit **54 procédures sur les 5 sections**, auxquelles s'ajoutent les **5 procédures de la zone `FN_`** et les 13 `PROC_FB_*` de Budget Famille pour former les **83 procédures** actives de la base). 27 gardent leur résultat dans une table `<SEC>_res_*` ; 41 sont des lectures simples (`p_enregistrer => false`), relues à chaque appel.
 4. **Prolongement hors-socle (`AA_<SEC>_*`)** : lorsqu'une application autonome externe se branche sur une section (ex. *Mes projets PRINCE2* sur la section `MP`), le moteur préfixe automatiquement ses propres tables par `AA_` suivi du préfixe de section (`AA_MP_*`, 18 tables isolées). On reconnaît en un coup d'œil la section d'attache tout en gardant une étanchéité totale vis-à-vis du socle.
 
 ```mermaid
@@ -1176,7 +1176,7 @@ Parce que `FN_` est déjà rigoureusement isolé en deux étages (`M8` génériq
 | 1 · Mon quotidien | `MQ_` | Section métier | `MQ_operations` *(+ imports)* | Temps/occurrences `M6`, calendrier `M6`, OM `M3` |
 | 2 · Mes projets | `MP_` | Section métier | `MP_core_projects`, `MP_tasks` | Hiérarchie `M10`, enveloppes `M8`, hooks `M_EXT_H_*` |
 | 3 · Mon budget | `MB_` | Section métier | `MB_budgets`, `MB_recurrences`, `MB_cost_centers`, `MB_charge_categories` | Plafonds `M_budget_caps` (`M9`), occurrences (`M6`) |
-| 4 · Patrimoine | `PT_` | Section métier | `PT_patrimoines`, `PT_capitalizations`, `PT_corrections`, `PT_life_goals` | `M_EXT_G_PointDepartFige`, simulateur `M10b` |
+| 4 · Patrimoine | `PT_` | Section métier | `PT_patrimoines`, `PT_capitalizations`, `PT_corrections`, `PT_life_goals`, `PT_assets`, `PT_asset_valuations` | `M_EXT_G_PointDepartFige`, `M_FUNC_valeur_actif`, simulateur `M10b` |
 | 5 · Cycles | `CL_` | Section métier | `CL_bpm_compositions` | `M_cycle_links`, `M_cycles`, `M_closures`, `M_closing_decisions`, `M_snapshots*` (`M7`) |
 | 6 · Financement | `FN_` | Zone technique `N2` *(futur moteur extractible)* | `FN_envelope_rules`, `FN_res_{enveloppes,ventilations,abandon,reglements}` | Stockage générique `M_envelopes*` (`M8`) |
 | 7 · Moteur | `M_` | Zone technique `S1/S2` *(Moteur Général + Forecast)* | `M_interfaces`, `M_envelopes*`, `M_cycle*`, `M_closures`, `M_closing_decisions`, `M_budget_caps`, `M_snapshots*`, `M_versions`, `M_formules`, `M_traitements`, … | — *(est le Moteur)* |

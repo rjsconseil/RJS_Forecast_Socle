@@ -1929,6 +1929,7 @@
    "regime": true,
    "taskFundingRequired": true,
    "essential": false,
+   "projectKind": "consumption",
    "allocationCents": 120000,
    "allocationDate": "2026-09-05",
    "initialAllocationCents": 120000,

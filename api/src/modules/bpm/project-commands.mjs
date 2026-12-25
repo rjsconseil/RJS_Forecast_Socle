@@ -1,6 +1,7 @@
 // Création, rattachement et financement des projets et tâches via les commandes de leurs modules.
 import { fail } from '../../moteur/m_erreurs.mjs';
-import { money, text } from '../../moteur/m_validation.mjs';
+import { money, oneOf, text } from '../../moteur/m_validation.mjs';
+import { PROJECT_KINDS } from '../financement/api.mjs';
 import { isAbandoned, standardOfProject } from '../budget/api.mjs';
 import { compositionOf, projectBudget, cycleChecks } from './project-figures.mjs';
 import { ETATS, PREDICATS_ETATS } from '../../../../shared/produit/etats.mjs';
@@ -28,6 +29,10 @@ export function createProjectCommands(socle, projectDetail) {
     const r = await om.command('createBpmProject', ctx, input, (tx) => {
       const comp = compositionOf(tx.draft, tx.userId);
       if (!comp) fail('NOT_FOUND', 'Espace BPM à préparer avant de créer un projet.');
+      const projectKind = input.projectKind === undefined ? ETATS.natureProjet.consumption : oneOf('projectKind', input.projectKind, PROJECT_KINDS);
+      if (projectKind === ETATS.natureProjet.investment && !socle.modules.financement.modeInvestissementActif(tx.draft)) {
+        fail('FORBIDDEN_BY_RULE', 'Le mode investissement sur les projets n’est pas activé pour cette application (réglage financement.modeInvestissementActif).', { field: 'projectKind', parameter: 'financement.modeInvestissementActif' });
+      }
       const p = core().buildProject(tx, input, {
         envelope: {
           funderType: 'budget',
@@ -37,6 +42,7 @@ export function createProjectCommands(socle, projectDetail) {
           taskCostMode: input.taskCostMode ?? ETATS.modeCoutTache.timeLeft,
           hourlyRate: input.hourlyRate,
           essential: input.essential ?? false,
+          projectKind,
         },
       });
       // Taux horaire et calcul du budget des tâches, facultatifs dès la création (budget consommé = taux × heures).

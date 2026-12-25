@@ -112,5 +112,12 @@ export function bpmRoutes(socle) {
     ['POST', '/api/bpm/operations', async ({ ctx, body }) => withCapAlerts(ctx, await budget.createEntry(ctx, { ...body, budgetId: body?.budgetId || lifeBudgetId(ctx) }))],
     ['POST', '/api/bpm/operations/:id/realize', async ({ ctx, params, body }) => withCapAlerts(ctx, await budget.realizeOperation(ctx, params.id, body))],
     ['PUT', '/api/bpm/patrimoine', ({ ctx, body }) => patrimoine.updatePatrimoine(ctx, socle.modules.bpm.compositionOf(socle.stateOf(ctx), socle.om.requireUser(socle.stateOf(ctx), ctx))?.patrimoineId, body)],
+    ['GET', '/api/bpm/patrimoine/detail', ({ ctx }) => s.wealthDetail(ctx)],
+    ['GET', '/api/bpm/patrimoine/assets', ({ ctx }) => s.assets(ctx)],
+    ['GET', '/api/bpm/patrimoine/assets/:id', ({ ctx, params }) => s.readAsset(ctx, params.id)],
+    ['POST', '/api/bpm/patrimoine/assets', ({ ctx, body }) => s.createAsset(ctx, body)],
+    ['PUT', '/api/bpm/patrimoine/assets/:id', ({ ctx, params, body }) => s.updateAsset(ctx, params.id, body)],
+    ['POST', '/api/bpm/patrimoine/assets/:id/revalue', ({ ctx, params, body }) => s.revalueAsset(ctx, params.id, body)],
+    ['POST', '/api/bpm/patrimoine/assets/:id/dispose', ({ ctx, params, body }) => s.disposeAsset(ctx, params.id, body)],
   ];
 }

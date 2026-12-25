@@ -63,6 +63,13 @@ export interface Bilan {
     /** Dépenses des projets hors cycle, prélevées sur le patrimoine pendant la période. */
     withdrawnCents?: number;
   };
+  /** Contributions du cycle vers des actifs patrimoniaux (présent si le cycle porte des investissements). */
+  investments?: {
+    totalCents: number;
+    count: number;
+    consumedCents: number;
+    byAsset: { assetId: string; label: string; assetType: string; totalCents: number; count: number }[];
+  };
   paymentTrace?: RegisterLine[];
   announcementTrace?: RegisterLine[];
   highlights: BilanHighlight[];

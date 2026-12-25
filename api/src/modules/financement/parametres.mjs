@@ -52,6 +52,11 @@ export const financementOptionsModule = [
     label: 'Étalement et provisionnement multi-cycles d’enveloppe',
     description: 'Oui : une enveloppe peut être étalée sur plusieurs périodes (effort périodique intégré aux directives, épargne affectée figée à la clôture sans modifier le résultat réalisé, et libérée automatiquement au fil des règlements). Non : l’étalement est refusé et les directives/clôtures restent inchangées.',
   }),
+  comportement({
+    key: 'financement.modeInvestissementActif', type: 'boolean', default: false,
+    label: 'Mode investissement sur les enveloppes de projets',
+    description: 'Oui : un projet financé peut être qualifié en investissement (nature « investment ») en lien avec la création d’un actif au patrimoine. Non : tous les projets restent en mode consommation standard.',
+  }),
 ];
 
 export const financementParametres = [

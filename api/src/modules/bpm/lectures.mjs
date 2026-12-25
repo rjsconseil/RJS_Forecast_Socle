@@ -243,4 +243,6 @@ export const bpmConsommationsLectures = [
   { nom: 'progressionExcedent', pages: ['/api/bpm/directives', '/api/bpm/life-management', '/api/bpm/meteo'] },
   // patrimoine (N2 métier)
   { nom: 'running', pages: [...PAGES_BPM_BILANS, ...PAGES_BPM_CYCLE, ...PAGES_BPM_PILOTAGE, ...PAGES_BPM_PROJETS, '/api/bpm/reglements-par-cycle', '/api/bpm/directives', '/api/bpm/meteo', '/api/calendar'] },
+  { nom: 'assets', pages: ['/api/bpm/patrimoine/detail', '/api/bpm/patrimoine/assets', '/api/bpm/life-management', '/api/bpm/projection'] },
+  { nom: 'wealthDetail', pages: ['/api/bpm/patrimoine/detail', '/api/bpm/patrimoine/assets', '/api/bpm/life-management'] },
 ];

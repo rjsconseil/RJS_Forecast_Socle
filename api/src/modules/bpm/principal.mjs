@@ -59,6 +59,61 @@ export function principalCommands(socle, kit) {
     updateGoal: (ctx, id, input) => socle.modules.patrimoine.updateGoal(ctx, id, input),
     removeGoal: (ctx, id, input) => socle.modules.patrimoine.removeGoal(ctx, id, input),
 
+    // ---------- Actifs patrimoniaux et détail Liquidités vs Actifs (Évolution A) ----------
+    wealthDetail: (ctx) => socle.modules.patrimoine.readWealthDetail(ctx),
+    assets: (ctx) => socle.modules.patrimoine.listAssets(ctx),
+    readAsset: (ctx, id) => socle.modules.patrimoine.readAsset(ctx, id),
+    /**
+     * Crée un actif patrimonial en une transaction atomique selon l'un des 3 modes de financement :
+     *  - Patrimoine seul (`P > 0, B = 0`) : prélèvement liquidités `−P` + actif `+P` (opération blanche à `t0`).
+     *  - Budget seul (`P = 0, B > 0`) : dépense budgétaire `MQ_operations.assetId` de `B` + actif `+B`.
+     *  - Mixte (`P > 0, B > 0`) : prélèvement liquidités `−P` + dépense budgétaire `B` sur l'actif + actif `+(P + B)`.
+     */
+    async createAsset(ctx, input = {}) {
+      const r = await om.command('createBpmAsset', ctx, input, (tx) => {
+        const comp = compositionOf(tx.draft, tx.userId);
+        if (!comp) fail('NOT_FOUND', 'Espace BPM à préparer avant de créer un actif.');
+        const built = socle.modules.patrimoine.buildAsset(tx, input);
+        let operationId = null;
+        if (built.budgetContributionCents > 0) {
+          const targetBudgetId = input.budgetId || comp.budgetId;
+          const op = socle.modules.budget.buildOperation(tx, {
+            budgetId: targetBudgetId,
+            direction: ETATS.sens.charge,
+            label: `Contribution actif : ${built.asset.label}`,
+            amount: euros(built.budgetContributionCents),
+            date: built.asset.acquisitionDate,
+            realizedDate: built.asset.acquisitionDate,
+            realizedAmount: euros(built.budgetContributionCents),
+            status: ETATS.statutMouvement.realized,
+            costCenterRef: input.costCenterRef || 'std:divers',
+            assetId: built.asset.id,
+            ...(input.taskId ? { taskId: input.taskId } : {}),
+            ...(input.fund ? { fund: input.fund } : {}),
+            ...(input.note ? { note: input.note } : {}),
+          });
+          operationId = op.id;
+        }
+        return {
+          assetId: built.asset.id,
+          capitalizationId: built.capitalization?.id ?? null,
+          operationId,
+          fundingMode: built.fundingMode,
+        };
+      }, { creation: true });
+      const state = socle.stateOf(ctx);
+      return {
+        replayed: r.replayed,
+        fundingMode: r.fundingMode,
+        capitalizationId: r.capitalizationId,
+        operationId: r.operationId,
+        asset: socle.modules.patrimoine.assetView(state, om.owned(state, 'asset', r.assetId, ctx.userId), { withValuations: true }),
+      };
+    },
+    updateAsset: (ctx, id, input) => socle.modules.patrimoine.updateAsset(ctx, id, input),
+    revalueAsset: (ctx, id, input) => socle.modules.patrimoine.revalueAsset(ctx, id, input),
+    disposeAsset: (ctx, id, input) => socle.modules.patrimoine.disposeAsset(ctx, id, input),
+
     /**
      * Partir de zéro (assistant en 7 étapes), en UNE commande rejouable :
      * - `principal` configure l'ensemble existant (aucun deuxième projet de vie ni Patrimoine) ;

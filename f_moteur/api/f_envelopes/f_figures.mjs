@@ -28,6 +28,7 @@ export function f_createFigures({ registry: { vocabulary }, calculations, rules,
       ...f_pick(row, ['fundingSource', 'fundingSourceLocked', 'regime']),
       taskFundingRequired: inForce.taskFundingRequired,
       essential: inForce.essential,
+      projectKind: inForce.projectKind,
       ...f_pick(row, ['allocationCents', 'allocationDate', 'initialAllocationCents', 'approvedOverrunCents', 'billedOverrunCents']),
       pendingOverrun: organs.decisions.overrunView(pending),
       ...f_pick(row, [

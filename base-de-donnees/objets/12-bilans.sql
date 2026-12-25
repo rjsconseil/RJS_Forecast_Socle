@@ -159,7 +159,8 @@ CALL "M_PROC_declarer_traitement"(
            "openCents" bigint, "biggestLabel" text, "biggestCents" bigint, "biggestDate" date, "biggestProject" text,
            "sharesGranted" integer, "sharesGrantedCents" bigint, "sharesRefused" integer, "overrunsApproved" integer,
            "overrunsApprovedCents" bigint, "overrunsBilledCents" bigint, "otherClosedCount" integer,
-           "otherBestCents" bigint, "otherWorstCents" bigint, "closedCount" integer)$$,
+           "otherBestCents" bigint, "otherWorstCents" bigint, "closedCount" integer,
+           "investedCents" bigint, "investedCount" integer)$$,
   $q$
     WITH p AS (
       SELECT x."cycleLinkId", x."periodKey", x."periodStart", x."periodEnd", x."closureId", x.vie
@@ -253,6 +254,15 @@ CALL "M_PROC_declarer_traitement"(
       SELECT p."periodKey", count(k.id)::integer AS autres, max(k."resultCents") AS meilleur, min(k."resultCents") AS pire
       FROM p LEFT JOIN "M_closures" k ON k.user_id = $1 AND k."cycleLinkId" = p."cycleLinkId" AND k."periodKey" <> p."periodKey"
       GROUP BY p."periodKey"
+    ),
+    inv AS (
+      SELECT l."periodKey",
+             coalesce(sum(l."realizedCents"), 0)::bigint AS investi,
+             count(*)::integer AS n_investi
+      FROM lr l
+      JOIN "MQ_operations" o ON (o.user_id, o.id) = ($1, l.id)
+      WHERE l.direction = 'charge' AND o."assetId" IS NOT NULL
+      GROUP BY l."periodKey"
     )
     SELECT p."periodKey", p."cycleLinkId", p."periodKey", p."closureId", coalesce(r.recues, 0), coalesce(r.payees, 0),
            coalesce(r.indispensable, 0), coalesce(r.n_indispensable, 0), coalesce(r.courante, 0), coalesce(r.n_courante, 0),
@@ -262,7 +272,8 @@ CALL "M_PROC_declarer_traitement"(
            gros.label, gros."realizedCents", gros."realizedDate", gros.projet,
            coalesce(parts.accordees, 0), coalesce(parts.accordees_cents, 0), coalesce(refus.refusees, 0),
            coalesce(dep.accordes, 0), coalesce(dep.accordes_cents, 0), coalesce(dep.factures_cents, 0),
-           cl.autres, cl.meilleur, cl.pire, cl.autres + 1
+           cl.autres, cl.meilleur, cl.pire, cl.autres + 1,
+           coalesce(inv.investi, 0), coalesce(inv.n_investi, 0)
     FROM p
     LEFT JOIN r ON r."periodKey" = p."periodKey"
     LEFT JOIN gros ON gros."periodKey" = p."periodKey"
@@ -272,6 +283,7 @@ CALL "M_PROC_declarer_traitement"(
     LEFT JOIN dep ON dep."periodKey" = p."periodKey"
     LEFT JOIN pr ON pr."periodKey" = p."periodKey"
     LEFT JOIN pl ON pl."periodKey" = p."periodKey"
+    LEFT JOIN inv ON inv."periodKey" = p."periodKey"
     JOIN cl ON cl."periodKey" = p."periodKey"
     ORDER BY 1
   $q$,

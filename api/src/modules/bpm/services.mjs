@@ -16,6 +16,9 @@ export const bpmServices = {
       'budget.consolidationActive': false,
       'budget.categoriesChargesActives': false,
     },
+    patrimoine: {
+      'patrimoine.actifsActifs': false,
+    },
     // Un projet de la vie se finance sur le cycle : un seul dépassement à la fois, facturé en fin de cycle.
     financement: {
       'financement.allowMultiplePendingOverruns': false,
@@ -25,6 +28,8 @@ export const bpmServices = {
       'financement.subItemReservationMode': 'declared',
       'financement.releaseOnInactive': false,
       'financement.reserverEnveloppeSurPrevu': false,
+      'financement.etalementActif': false,
+      'financement.modeInvestissementActif': false,
     },
   },
 };

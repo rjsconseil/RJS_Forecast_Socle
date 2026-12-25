@@ -10,6 +10,7 @@ export const ENVELOPE_TARGET_TYPES = Object.freeze(['coreProject']);
 /** Les sources qu'une enveloppe peut avoir à elle seule ; `multi` se déduit des montants de `sources`. */
 export const FUNDING_SOURCES = valeursDeGroupe('M_envelopes', 'fundingSource', 'seule');
 export const TASK_COST_MODES = codesDe('modeCoutTache');
+export const PROJECT_KINDS = codesDe('natureProjet');
 export const OVERRUN_STATUSES = codesDe('statutDepassement');
 export const OVERRUN_REASONS = codesDe('raisonDepassement');
 export const REQUEST_STATUSES = codesDe('statutDemande');
@@ -47,6 +48,7 @@ export function envelopeRulesOf(envelope) {
     taskCostMode: TASK_COST_MODES.includes(src.taskCostMode) ? src.taskCostMode : ETATS.modeCoutTache.timeLeft,
     hourlyRateCents: src.hourlyRateCents ?? null,
     essential: src.essential === true,
+    projectKind: PROJECT_KINDS.includes(src.projectKind) ? src.projectKind : ETATS.natureProjet.consumption,
     ...Object.fromEntries(Object.entries(ENVELOPE_BEHAVIOURS).map(([nom, defaut]) => [nom, src[nom] ?? defaut])),
   };
 }

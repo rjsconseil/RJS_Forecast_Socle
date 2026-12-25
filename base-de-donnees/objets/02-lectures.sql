@@ -200,6 +200,109 @@ LANGUAGE sql STABLE AS $$
 CALL "M_PROC_declarer_procedure"('PT', 'objectifs', 30, '02-lectures.sql',
   p_enregistrer => false);
 
+-- Actifs patrimoniaux (Évolution A) : valorisation déterministe à la date lue à partir de la dernière réévaluation
+-- manuelle (<= jour) ou de la valeur d'acquisition, avec le taux annuel signé propre à l'actif ou le taux standard
+-- réglé par type (`patrimoine.tauxActif.<type>`), en méthode composée ou linéaire et plancher résiduel.
+CREATE OR REPLACE FUNCTION "FUNC_PT_actifs"(profil text, jour date)
+RETURNS TABLE (id text, "patrimoineId" text, label text, "assetType" text, status text, "acquisitionDate" date,
+               "acquisitionValueCents" bigint, "patrimoineContributionCents" bigint, "budgetContributionCents" bigint,
+               "effectiveAnnualRateBps" integer, "effectiveValuationMethod" text, "residualValueCents" bigint,
+               "lastValuationDate" date, "lastValuationCents" bigint, "valuationCount" integer,
+               "currentValueCents" bigint, "valueDeltaCents" bigint, "disposalDate" date, "disposalValueCents" bigint,
+               "coreProjectId" text)
+LANGUAGE sql STABLE AS $$
+  WITH val_stat AS (
+    SELECT v."assetId", count(*)::integer AS nb
+    FROM "PT_asset_valuations" v
+    WHERE v.user_id = profil
+    GROUP BY v."assetId"
+  ),
+  last_val AS (
+    SELECT DISTINCT ON (v."assetId") v."assetId", v."valuationDate", v."valueCents"
+    FROM "PT_asset_valuations" v
+    WHERE v.user_id = profil AND v."valuationDate" <= jour
+    ORDER BY v."assetId", v."valuationDate" DESC, v.ord DESC, v.id DESC
+  ),
+  base AS (
+    SELECT a.id, a."patrimoineId", a.label, a."assetType", a.status, a."acquisitionDate",
+           a."acquisitionValueCents", coalesce(a."patrimoineContributionCents", 0)::bigint AS part_pat,
+           coalesce(a."budgetContributionCents", 0)::bigint AS part_bud,
+           coalesce(
+             a."annualRateBps",
+             round("M_FUNC_reglage_nombre"('patrimoine.tauxActif.' || a."assetType") * 100)::integer,
+             0
+           ) AS taux_bps,
+           coalesce(
+             a."valuationMethod",
+             "M_FUNC_reglage"('patrimoine.methodeValorisationActifs') #>> '{}',
+             'compound'
+           ) AS methode,
+           coalesce(a."residualValueCents", 0)::bigint AS plancher,
+           lv."valuationDate" AS derniere_date,
+           lv."valueCents" AS derniere_valeur,
+           coalesce(vs.nb, 0)::integer AS nb_evals,
+           coalesce(lv."valueCents", a."acquisitionValueCents") AS val_base,
+           coalesce(lv."valuationDate", a."acquisitionDate") AS date_base,
+           a."disposalDate", a."disposalValueCents", a."coreProjectId"
+    FROM "PT_assets" a
+    LEFT JOIN last_val lv ON lv."assetId" = a.id
+    LEFT JOIN val_stat vs ON vs."assetId" = a.id
+    WHERE a.user_id = profil
+  ),
+  evalue AS (
+    SELECT b.*,
+           CASE WHEN b.status = 'disposed' THEN 0::bigint
+                ELSE "M_FUNC_valeur_actif"(b.val_base, b.date_base, jour, b.taux_bps, b.methode, b.plancher) END AS valeur_courante
+    FROM base b
+  )
+  SELECT e.id, e."patrimoineId", e.label, e."assetType", e.status, e."acquisitionDate",
+         e."acquisitionValueCents", e.part_pat, e.part_bud,
+         e.taux_bps, e.methode, e.plancher,
+         e.derniere_date, e.derniere_valeur, e.nb_evals,
+         e.valeur_courante,
+         CASE WHEN e.status = 'disposed' THEN coalesce(e."disposalValueCents", 0) - e."acquisitionValueCents"
+              ELSE e.valeur_courante - e."acquisitionValueCents" END,
+         e."disposalDate", e."disposalValueCents", e."coreProjectId"
+  FROM evalue e
+  ORDER BY e."acquisitionDate", e.id $$;
+
+CALL "M_PROC_declarer_procedure"('PT', 'actifs', 40, '02-lectures.sql', p_lecture => 'assets',
+  p_enregistrer => false);
+
+-- Détail du patrimoine (Évolution A) : sépare explicitement les liquidités (stock de départ + capitalisations)
+-- et la valeur des actifs (acquisition, valeur actuelle après appréciation/dépréciation, écart signé), pour donner
+-- le patrimoine total. Sans actif, actifsValeurActuelleCents = 0 et patrimoineTotalCents = liquiditesCents.
+CREATE OR REPLACE FUNCTION "FUNC_PT_detail"(profil text, jour date)
+RETURNS TABLE (id text, "liquiditesCents" bigint, "activeAssetCount" integer, "disposedAssetCount" integer,
+               "actifsAcquisitionCents" bigint, "actifsValeurActuelleCents" bigint, "actifsEcartValeurCents" bigint,
+               "actifsPartPatrimoineCents" bigint, "actifsPartBudgetCents" bigint, "patrimoineTotalCents" bigint)
+LANGUAGE sql STABLE AS $$
+  WITH a AS (
+    SELECT x."patrimoineId",
+           count(*) FILTER (WHERE x.status = 'active')::integer AS nb_actifs,
+           count(*) FILTER (WHERE x.status = 'disposed')::integer AS nb_cedes,
+           coalesce(sum(x."acquisitionValueCents") FILTER (WHERE x.status = 'active'), 0)::bigint AS acq,
+           coalesce(sum(x."currentValueCents") FILTER (WHERE x.status = 'active'), 0)::bigint AS val_act,
+           coalesce(sum(x."patrimoineContributionCents") FILTER (WHERE x.status = 'active'), 0)::bigint AS part_pat,
+           coalesce(sum(x."budgetContributionCents") FILTER (WHERE x.status = 'active'), 0)::bigint AS part_bud
+    FROM "FUNC_PT_actifs"(profil, jour) x
+    GROUP BY x."patrimoineId"
+  )
+  SELECT w.id, w."stockCents",
+         coalesce(a.nb_actifs, 0)::integer,
+         coalesce(a.nb_cedes, 0)::integer,
+         coalesce(a.acq, 0)::bigint,
+         coalesce(a.val_act, 0)::bigint,
+         (coalesce(a.val_act, 0) - coalesce(a.acq, 0))::bigint,
+         coalesce(a.part_pat, 0)::bigint,
+         coalesce(a.part_bud, 0)::bigint,
+         CASE WHEN w."stockCents" IS NULL THEN NULL ELSE (w."stockCents" + coalesce(a.val_act, 0))::bigint END
+  FROM "FUNC_PT_patrimoine"(profil, jour) w
+  LEFT JOIN a ON a."patrimoineId" = w.id $$;
+
+CALL "M_PROC_declarer_procedure"('PT', 'detail', 50, '02-lectures.sql', p_lecture => 'wealthDetail',
+  p_enregistrer => false);
+
 -- Cycles : chaque période enregistrée, avec le budget de vie et le patrimoine que suit sa liaison. Une période reste
 -- listée même si la chaîne est incomplète (cycle ouvert avant la composition, par exemple).
 CREATE OR REPLACE FUNCTION "FUNC_CL_cycles"(profil text, jour date)

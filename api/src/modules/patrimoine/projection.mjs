@@ -27,7 +27,7 @@ const FORMULES_PATRIMOINE = {
   couverture: (p) => calcul('patrimoine.couverture', p),
 };
 
-export function project({ startCents, startYear, horizonYears, ratePct, inflationPct, contributionCents, perYear, goals = [], timeline = null }) {
+export function project({ startCents, startYear, horizonYears, ratePct, inflationPct, contributionCents, perYear, goals = [], assets = [], timeline = null }) {
   return m_simulerTrajectoire({
     startCents,
     startYear,
@@ -37,6 +37,7 @@ export function project({ startCents, startYear, horizonYears, ratePct, inflatio
     contributionCents,
     perYear,
     goals,
+    assets,
     timeline,
     decrireType: (t) => GOAL_TYPES[t] ?? GOAL_TYPES.autre,
     formules: FORMULES_PATRIMOINE,

@@ -106,7 +106,7 @@ test('Pureté Moteur V3+ · migration sans perte V3 → V3+ (M_envelopes → FN_
     await socle.store.within('usr_1', () => {
       const state = socle.stateOf({ userId: 'usr_1' });
       const env = state.envelopes.env_1;
-      assert.deepEqual(env.rules, { taskFundingRequired: true, taskCostMode: 'time-spent', hourlyRateCents: 4500, essential: true, ...ENVELOPE_BEHAVIOURS });
+      assert.deepEqual(env.rules, { taskFundingRequired: true, taskCostMode: 'time-spent', hourlyRateCents: 4500, essential: true, projectKind: 'consumption', ...ENVELOPE_BEHAVIOURS });
       const view = socle.modules.financement.readEnvelope({ userId: 'usr_1' }, 'env_1');
       assert.equal(view.figures.taskFundingRequired, true);
       assert.equal(view.figures.essential, true);

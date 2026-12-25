@@ -1,8 +1,8 @@
 # Forecast · Le moteur et CHUB, de la base de données au geste utilisateur
 
-**Tome 10 · Édition 2.1** · 23 décembre 2026 · Moteur `3.0.0` · Protocole CHUB `1.0.0` · **292 demandes au catalogue** · **7 portes CI bloquantes**
+**Tome 10 · Édition 2.1** · 23 décembre 2026 · Moteur `3.0.0` · Protocole CHUB `1.0.0` · **299 demandes au catalogue** · **7 portes CI bloquantes**
 
-> **État du code.** Toutes les lectures et toutes les commandes de Forecast passent par **CHUB** : **281 routes modules** `N0`–`N3`, **9 cibles HTTP** particulières et **2 alias** à clé fixe, soit **292 demandes au catalogue** (`POST /api/chub/demande`, `GET /api/chub/flux`, `POST /api/chub/telecharger`). Les routes HTTP directes sont fermées en exploitation (`404 horsChub: true`). Les uniformisations `U1` à `U6`, l'unification de `PT_life_goals` (§ 19) et les mécanismes paramétrables **D**, **B** et **E** (§ 20.3, inactifs par défaut pour préserver l'existant) sont en place ; **C** et **A** suivent. Les chiffres de ce tome sont comparés au code à chaque PR ([page des chiffres](./CHIFFRES-DE-LA-BIBLE.md)).
+> **État du code.** Toutes les lectures et toutes les commandes de Forecast passent par **CHUB** : **288 routes modules** `N0`–`N3`, **9 cibles HTTP** particulières et **2 alias** à clé fixe, soit **299 demandes au catalogue** (`POST /api/chub/demande`, `GET /api/chub/flux`, `POST /api/chub/telecharger`). Les routes HTTP directes sont fermées en exploitation (`404 horsChub: true`). Les uniformisations `U1` à `U6`, l'unification de `PT_life_goals` (§ 19) et les **5 mécanismes métier paramétrables A à E** (§ 20.3, inactifs par défaut pour préserver l'existant) sont en place. Les chiffres de ce tome sont comparés au code à chaque PR ([page des chiffres](./CHIFFRES-DE-LA-BIBLE.md)).
 
 > **Comment un achat de 60 € peut-il produire un résultat de cycle de −60 € dans un cas, de 0 € dans l’autre, et conduire au même patrimoine après clôture ?** Parce que Forecast distingue la date du paiement, la décision d’imputation, la source de financement et le moment où un résultat devient du patrimoine. On peut suivre ces quatre informations depuis un bouton jusqu’à PostgreSQL, puis les retrouver dans les chiffres affichés.
 
@@ -249,15 +249,15 @@ Prenons « reste de trésorerie d’une tâche ». Dans la [procédure de ventil
 
 | Répertoire observé | Nombre | Portée |
 |---|---:|---|
-| `M_tables` | 62 | Collections enregistrées, dont 18 `AA_MP_*`. Ce nombre ne dénombre pas toutes les tables physiques. |
+| `M_tables` | 64 | Collections enregistrées, dont 18 `AA_MP_*`. Ce nombre ne dénombre pas toutes les tables physiques. |
 | `M_interfaces` | 4 | Deux interfaces de référence enregistrées |
 | `M_formules` | 203 | Expressions déclarées dans cette installation |
-| `M_reglages` | 752 | Définitions de réglages |
+| `M_reglages` | 792 | Définitions de réglages |
 | `M_listes` | 135 | Lignes de listes, plusieurs codes possibles par liste |
 | `M_etats` et `M_transitions` | 71 et 45 | Valeurs et transitions déclarées |
 | `M_diagnostics` | 111 | Entrées du catalogue de diagnostics |
 | `M_traitements` | 38 | Modèles de traitement enregistrés |
-| `M_lectures` | 73 | toutes rattachées à une procédure : 27 gardent leur résultat, 12 relisent leurs lignes |
+| `M_lectures` | 75 | toutes rattachées à une procédure : 27 gardent leur résultat, 12 relisent leurs lignes |
 
 On peut vérifier les deux derniers chemins avec cette requête de lecture, sur un schéma de recette déjà sélectionné. Les guillemets conservent la casse des noms PostgreSQL.
 
@@ -661,7 +661,7 @@ L’écran doit pouvoir expliquer ce qui a changé entre deux projections. A-t-o
 
 Le métier et les services partagés passent par la même entrée et gardent chacun leur propriétaire. Les adresses ci-dessous sont des cibles internes : elles servent à lire le code du serveur, et répondent `404` à un appel direct en exploitation. Aucune ne doit être recopiée dans une page.
 
-**Métier.** Le catalogue lie une demande à chacune des **82 routes BPM**, et ajoute les trois demandes `CHUB.INTERFACE.*` : ce sont les **85 demandes du cœur `BPM`**. Une demande logique de lecture peut donc voyager dans un POST.
+**Métier.** Le catalogue lie une demande à chacune des **89 routes BPM**, et ajoute les trois demandes `CHUB.INTERFACE.*` : ce sont les **92 demandes du cœur `BPM`**. Une demande logique de lecture peut donc voyager dans un POST.
 
 **État de l’intégration (`[En place]` · 100 % CHUB).** L’intégralité du navigateur (`Mon projet de vie`, `BPM-Astra`, les 5 applications autonomes, les réglages, l’administration, le calendrier, le noyau, l’authentification, les téléchargements OM et les abonnements SSE) passe exclusivement par [`ChubClient`](../../web/src/app/chub/chub-client.service.ts) et ses 5 primitives (`lire`, `apercevoir`, `executer`, `abonnerFlux`, `telecharger`), typées depuis [`chub-contrats.gen.ts`](../../web/src/app/chub/chub-contrats.gen.ts) (**216 demandes**). Les routes HTTP directes sont **fermées côté serveur** (`404 NOT_FOUND`, `horsChub: true`) et **0 appel direct** (`HttpClient`, `EventSource`, `fetch`, `XMLHttpRequest`, littéral `/api/`) n’est toléré hors `web/src/app/chub/` (porte CI n° 2).
 
@@ -940,7 +940,7 @@ Les seize gestes du tome 2 sont ici des points d’entrée dans le répertoire. 
 
 <a id="repertoire"></a>
 
-### 16.2 Les 85 demandes du cœur BPM, dans l’ordre du catalogue
+### 16.2 Les 92 demandes du cœur BPM, dans l’ordre du catalogue
 
 Chaque ligne donne le **nom complet**, la **cible logique du serveur**, la **famille de propagation** et ce que permet la réponse. La colonne de protection reprend les indicateurs du catalogue. **Clé** désigne l’idempotence déclarée, **Rév.** la vérification de version déclarée, **—** l’absence de ces deux indicateurs. Les contrôles d’identité, de rôle et de métier restent applicables. Pour le chemin de demande, le client envoie toujours un POST au bus.
 
@@ -1055,6 +1055,13 @@ Les mentions **commun**, **Astra**, **BO** et **hub** transcrivent respectivemen
 | 63 | `CHUB.OBJECTIFS.CREER` | `POST /api/bpm/goals` | A5 · Clé · commun | Créer un objectif daté. |
 | 64 | `CHUB.OBJECTIFS.MODIFIER` | `PUT /api/bpm/goals/:id` | A5 · Rév. · commun | Modifier une cible existante. |
 | 65 | `CHUB.OBJECTIFS.SUPPRIMER` | `POST /api/bpm/goals/:id/remove` | A5 · Rév. · commun | Retirer un objectif de la planification. |
+| 86 | `CHUB.PATRIMOINE.DETAIL.LIRE` | `GET /api/bpm/patrimoine/detail` | A2 · — · commun | Séparer liquidités, valeur des actifs et patrimoine total. |
+| 87 | `CHUB.PATRIMOINE.ACTIFS.LISTER` | `GET /api/bpm/patrimoine/assets` | A2 · — · commun | Lister les actifs patrimoniaux et les taux standard par type. |
+| 88 | `CHUB.PATRIMOINE.ACTIFS.LIRE` | `GET /api/bpm/patrimoine/assets/:id` | A2 · — · commun | Consulter un actif et son historique de réévaluations. |
+| 89 | `CHUB.PATRIMOINE.ACTIFS.CREER` | `POST /api/bpm/patrimoine/assets` | A5 · Clé · commun | Créer un actif (patrimoine seul, budget seul ou mixte). |
+| 90 | `CHUB.PATRIMOINE.ACTIFS.MODIFIER` | `PUT /api/bpm/patrimoine/assets/:id` | A5 · Rév. · commun | Ajuster le type, le taux personnalisé, la méthode ou le plancher d’un actif. |
+| 91 | `CHUB.PATRIMOINE.ACTIFS.REEVALUER` | `POST /api/bpm/patrimoine/assets/:id/revalue` | A5 · Rév. · commun | Réévaluer manuellement un actif sans créer de revenu de cycle. |
+| 92 | `CHUB.PATRIMOINE.ACTIFS.CEDER` | `POST /api/bpm/patrimoine/assets/:id/dispose` | A5 · Rév. · commun | Céder un actif et réintégrer le produit dans les liquidités. |
 
 #### Domaine 9 · Réaliser et financer les projets
 
@@ -1118,7 +1125,7 @@ Cette fiche correspond au moment qui suit le report de novembre. Avec la source 
 
 ### 17.2 Comment reconnaître une capacité encore mal exposée
 
-Pour le cœur BPM, le catalogue étiquette **66 demandes communes** à MPV et Astra, 5 Astra, 17 back-office BPM et 3 CHUB. L’étiquette date du premier branchement de chaque demande. Elle ne prouve pas l’absence d’un écran.
+Pour le cœur BPM, le catalogue étiquette **73 demandes communes** à MPV et Astra, 5 Astra, 17 back-office BPM et 3 CHUB. L’étiquette date du premier branchement de chaque demande. Elle ne prouve pas l’absence d’un écran.
 
 **Six de ces 22 entrées servent déjà dans Mon projet de vie.** Le chiffre et sa provenance (15), la météo (17), les directives (18) et la perspective de trésorerie (19) y sont affichés. Le patrimoine visé (58) et la vision (59) s’enregistrent par le geste `saveCap` du [relais Objectif](../../web/src/app/mon-projet-de-vie/bpm/pages/objectif.relais.ts). Avant d’ouvrir une entrée, chercher sa demande dans la [connexion du site](../../web/src/app/platform/connexion/api.service.ts), puis qui l’appelle.
 
@@ -1347,7 +1354,7 @@ Chaque mécanisme du tome 8 est gouverné par un ou plusieurs réglages explicit
 - **D · Consolidation de plusieurs budgets *(livré, `budget.consolidationActive = false` par défaut)*.** À `false`, `CHUB.PILOTAGE.IMPACT_BUDGETS.LIRE` rend `consolidated.status = 'not-defined'` et `C05` reste `not-run`. À `true`, `PROC_MB_impact_consolidation` (`impactConsolidation`) publie deux consolidations distinctes — `bankTreasury` (tous budgets à `realizedDate`, rapprochable du relevé) et `cycleAccounting` (budget de vie + projets `cycle` à `accountingDate`, égal à `bpm.resultatPeriode`, avec `patrimoineWithdrawnCents` isolé) — plus le périmètre `excluded` des projets sans enveloppe, vérifié par [le contrôle C05](../../api/src/modules/bpm/inspection.mjs).
 - **B · Réservation prévisionnelle d'enveloppe *(livré, `financement.reserverEnveloppeSurPrevu = false` par défaut)*.** À `false`, `bpm.enveloppesReservees` (`projets.enveloppesReserveesCycle`) vaut `0 €` et `bpm.soldeAttendu` reste inchangé. À `true`, `PROC_MB_sommes_periodes` calcule `projectEnvelopeReservedCents` — le seul reliquat non payé ni déjà engagé dans les achats à payer de la période sur chaque enveloppe active financée par le cycle — garantissant zéro double comptage à la saisie puis au règlement et aucun impact sur `bpm.resultatPeriode` ni sur la clôture.
 - **C · Étalement d’un gros projet *(livré, `financement.etalementActif = false` par défaut)*.** À `false`, tout étalement est refusé et directives/clôtures sont inchangées. À `true`, une enveloppe (`M_envelopes` / `F_envelopes`) peut être étalée sur `provisionPeriods` périodes (`spread: { periods, startKey?, perPeriod? }` sur `CHUB.PROJET.ENVELOPPE.ALLOUER`) : SQL (`FUNC_FN_enveloppes` et `F_EXT_4_envelopes`) distingue l'effort périodique souhaité (`periodProvisionCents`), l'épargne réellement affectée (`earmarkedCents`) et les règlements (`paidCents`) ; `CHUB.PILOTAGE.DIRECTIVES.LIRE` inclut cet effort dans `provisions` (`spreadProvisions`) ; la clôture consigne `epargneAffecteeProjetsCents` et `M_snapshot_items (kind = 'provision')` sans jamais déformer `resultCents` ni `PT_capitalizations`, et l'épargne affectée se libère automatiquement au fil des règlements réels.
-- **A · Acquisition d’un actif *(lot suivant)*.** Définir le passage entre argent disponible, prix payé (budget seul, patrimoine seul, ou mixte) et valeur de l’actif avec appréciation/dépréciation par type. L’achat réduit la liquidité une fois. Une réévaluation future de l’actif n’est pas une seconde recette du cycle.
+- **A · Actifs patrimoniaux, 3 modes de financement et valorisation signée par type *(livré, `patrimoine.actifsActifs = false` et `financement.modeInvestissementActif = false` par défaut)*.** Tant que les deux réglages restent à `false`, le patrimoine demeure en mode liquidités seul (`detailActifs` absent de `CHUB.PILOTAGE.GESTION_VIE.LIRE`, aucune série d'actifs dans `M10b`, création d'actif et `projectKind = 'investment'` refusés en `FORBIDDEN_BY_RULE`). Une fois activé sur une application dans `/admin/Patrimoine` (et `/admin/Financement`), `CHUB.PATRIMOINE.ACTIFS.CREER` gère en une transaction atomique les **3 modes** : (1) *patrimoine seul* (`−P` sur `PT_capitalizations`, `+P` en `PT_assets` → opération blanche à `t0` sur le patrimoine total), (2) *budget seul* (`MQ_operations.assetId` de `B` dans le cycle → bilan `investments`, moindre capitalisation de `B` à la clôture compensée par l'actif), (3) *mixte* (`−P` immédiat en liquidités + dépense budgétaire `B` liée à `assetId`, sans mécanisme parallèle). `FUNC_PT_actifs` / `FUNC_PT_detail` et la primitive `M_FUNC_valeur_actif` séparent **Liquidités**, **Valeur des actifs** et **Patrimoine total**, appliquent des taux annuels signés par type réglables dans `/admin/Patrimoine` (appréciation positive ou dépréciation négative, composé ou linéaire, plancher résiduel, surcharge par actif), ainsi que les réévaluations manuelles (`PT_asset_valuations`) et cessions (sans jamais créer de revenu de cycle) ; le simulateur `M10b` projette les deux courbes (liquidités et patrimoine total).
 - **E · Fréquences de cycle et catégories *(livré : `cycle.cadenceCycleDefaut = 'monthly'`, `cycle.cadencesAutorisees = 'monthly'`, `budget.categoriesChargesActives = false`)*.** L'arithmétique `M7` SQL (`M_FUNC_periode_*`, `M_FUNC_cle_rang`, `M_FUNC_id_cycle`) et JS (`m_periodes.mjs`) prend en charge `monthly`, `quarterly`, `weekly` et `biweekly` avec gel irrévocable de la cadence dès la première clôture (`assertCycleChange`). Les catégories `MB_charge_categories` restent conservées derrière `budget.categoriesChargesActives` : inactives par défaut dans BPM/Famille, activables par application dans `/admin/Budget` (avec exposition dans `CHUB.PLAFONDS.LIRE` et garde `M_EXT_G_CategorieChargeValide`).
 
 ### 20.4 Ce qui est vérifié et verrouillé en CI
@@ -1356,7 +1363,7 @@ Les règles des chapitres 17, 18 et 19 sont **protégées par 7 portes CI bloqua
 
 | Preuve / Porte CI | Implémentation vérifiée | Résultat |
 |---|---|---|
-| **Porte #1 · Contrat serveur 100 %** | [`controle-chub.mjs`](../../scripts/controle-chub.mjs) + [`chub-catalogue.mjs`](../../api/src/produit/chub-catalogue.mjs) + [`chub-contrats.gen.ts`](../../web/src/app/chub/chub-contrats.gen.ts) | **216/216 demandes** en bijection mécanique (281 routes modules N0–N3 + 9 spéciales + 2 alias), 0 orpheline |
+| **Porte #1 · Contrat serveur 100 %** | [`controle-chub.mjs`](../../scripts/controle-chub.mjs) + [`chub-catalogue.mjs`](../../api/src/produit/chub-catalogue.mjs) + [`chub-contrats.gen.ts`](../../web/src/app/chub/chub-contrats.gen.ts) | **216/216 demandes** en bijection mécanique (288 routes modules N0–N3 + 9 spéciales + 2 alias), 0 orpheline |
 | **Porte #2 · Zéro fuite front** | `scannerCodeFrontChub` dans `controle-chub.mjs` + test négatif dans [`chub-bus.test.mjs`](../../api/test/chub-bus.test.mjs) | Tout le code du site scanné, **0** `HttpClient` / `EventSource` / `fetch` / `XMLHttpRequest` / `/api/` hors `web/src/app/chub/` |
 | **Porte #3 · Fermeture routes directes** | [`m_http.mjs`](../../api/src/moteur/m_services/m_http.mjs) + [`chub-fermeture-routes.test.mjs`](../../api/test/chub-fermeture-routes.test.mjs) | **`404 horsChub: true`** sur 21 routes historiques testées en modes `local` et `required` (y compris admin) ; autonomie moteur `M1`–`M5` préservée |
 | **Porte #4 & #6 · E2E 100 % CHUB + panne 503** | [`chub-integral.e2e.mjs`](../../e2e/chub-integral.e2e.mjs) + espions réseau sur toute la suite E2E | **0 appel hors CHUB** sur `/forecast`, MPV, Astra, Réglages, exports `/api/chub/telecharger`, SSE 2ᵉ onglet `/api/chub/flux` ; brouillon préservé et reprise propre sur panne 503 |

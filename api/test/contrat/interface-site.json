@@ -1657,6 +1657,7 @@
         "decisions: { sharesGranted: number; sharesGrantedCents: number; sharesRefused: number; overrunsApproved: number; overrunsApprovedCents: number; overrunsBilledCents: number; }",
         "flows: { receivedCents: number | null; spentCents: number | null; resultCents: number | null; savingsRatePct: number | null; plannedResultCents: number | null; savingsTargetCents: number | null; receivedCount: number; paidCount: number; }",
         "highlights: BilanHighlight[]",
+        "investments?: { totalCents: number; count: number; consumedCents: number; byAsset: { assetId: string; label: string; assetType: string; totalCents: number; count: number; }[]; } | undefined",
         "natures: { key: \"indispensable\" | \"courante\" | \"projet\"; label: string; paidCents: number; count: number; sharePct: number | null; }[]",
         "patrimoine: { stockBeforeCents: number | null; capitalizedCents: number | null; stockAfterCents: number | null; objectiveCents: number | null; progressBeforePct: number | null; progressAfterPct: number | null; projectsCents: number; withdrawnCents?: number; }",
         "paymentTrace?: RegisterLine[] | undefined",

@@ -110,6 +110,31 @@
           <div><dt>{{ 'champ.savingsTargetCents' | chiffre }}</dt><dd>{{ d.results.savingsTargetCents | cents:'carte' }} {{ 'libelle.patrimoine.situation.cycle' | texte }}</dd></div>
         </dl>
       </section>
+      @if (p.detailActifs; as da) {
+        <section class="astra-card" aria-labelledby="astra-assets-title">
+          <div class="astra-card-head"><div class="astra-card-title"><span class="astra-tile-icon" data-astra-icon="patrimoine" aria-hidden="true"></span><h2 id="astra-assets-title">{{ 'libelle.patrimoine.situation.detail-actifs' | texte }}</h2></div></div>
+          <dl class="astra-marks">
+            <div><dt>{{ 'libelle.patrimoine.situation.liquidites' | texte }}</dt><dd [bpmAmount]="da.liquiditesCents">{{ da.liquiditesCents | cents:'carte' }}</dd></div>
+            <div><dt>{{ 'libelle.patrimoine.situation.valeur-actifs' | texte }}</dt><dd [bpmAmount]="da.actifsValeurActuelleCents">{{ da.actifsValeurActuelleCents | cents:'carte' }}</dd></div>
+            <div><dt>{{ 'libelle.patrimoine.situation.ecart-valorisation' | texte }}</dt><dd [bpmAmount]="da.actifsEcartValeurCents">{{ da.actifsEcartValeurCents | signedCents:'carte' }}</dd></div>
+            <div><dt>{{ 'libelle.patrimoine.situation.patrimoine-total' | texte }}</dt><dd [bpmAmount]="da.patrimoineTotalCents">{{ da.patrimoineTotalCents | cents:'carte' }}</dd></div>
+          </dl>
+          @if (da.assets.length) {
+            <ul class="astra-project-list">
+              @for (a of da.assets; track a.id) {
+                @if (a.status === 'active') {
+                  <li>
+                    <span><strong>{{ a.label }}</strong><small>{{ 'libelle.patrimoine.situation.taux-annuel-actif' | texte: { type: a.assetTypeLabel, taux: a.effectiveAnnualRatePct } }}</small></span>
+                    <strong [bpmAmount]="a.currentValueCents">{{ a.currentValueCents | cents:'carte' }}</strong>
+                  </li>
+                }
+              }
+            </ul>
+          } @else {
+            <p class="astra-empty">{{ 'libelle.patrimoine.situation.aucun-actif' | texte }}</p>
+          }
+        </section>
+      }
       </div>
     </div>
   }

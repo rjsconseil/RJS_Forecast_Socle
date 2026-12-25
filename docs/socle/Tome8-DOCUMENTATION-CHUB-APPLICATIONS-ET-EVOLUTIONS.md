@@ -19,7 +19,7 @@ Sans sur-architecturer aujourd'hui un module complexe de gestion des interfaces,
 Il suffit d'ajouter une colonne `application_id text NOT NULL DEFAULT 'bpm'` dans `"M_interfaces"` et de transformer l'index unique partiel global `ON "M_interfaces" ((1)) WHERE actif` en un index par application **`ON "M_interfaces" (application_id) WHERE actif`**. Chaque application `N3` dispose ainsi de son propre choix d'interface active, de son propre repli `role = 'standard'`, et de son propre espace d'options dans la colonne `parametres jsonb` déjà existante.
 
 #### 1.2.2 Espace de noms `CHUB` et coquille neutre par application (`S4` / `S5`)
-Pour préserver une non-régression totale, les 85 demandes du cœur `BPM` conservent leur nommage actuel `CHUB.<DOMAINE>.<ACTION>`. Toute nouvelle application `N3` parallèle inscrit ses demandes sous l'espace de noms **`CHUB.<APP>.<DOMAINE>.<ACTION>`**, assemblé automatiquement dans `CHUB_CATALOGUE`, et dispose de sa propre coquille neutre (ex. `/<app>/**` calquée sur `/forecast/**`) avec sa propre liste de pages sémantiques.
+Pour préserver une non-régression totale, les 92 demandes du cœur `BPM` conservent leur nommage actuel `CHUB.<DOMAINE>.<ACTION>`. Toute nouvelle application `N3` parallèle inscrit ses demandes sous l'espace de noms **`CHUB.<APP>.<DOMAINE>.<ACTION>`**, assemblé automatiquement dans `CHUB_CATALOGUE`, et dispose de sa propre coquille neutre (ex. `/<app>/**` calquée sur `/forecast/**`) avec sa propre liste de pages sémantiques.
 
 #### 1.2.3 Le paramétrage fixe déclaratif d'inscription en 8 rubriques
 Afin que le paramétrage d'une nouvelle application `N3` soit automatisable sans éditer manuellement une dizaine de fichiers centraux, chaque application déclare une **fiche d'inscription fixe** structurée en 8 rubriques invariantes (résumée en **Annexe A**) :
@@ -103,13 +103,13 @@ Face à tout nouveau besoin produit, l'architecture offre trois réponses nettes
 
 Sur cinq sujets précis, la modélisation actuelle de `BPM` / `Financement` / `Patrimoine` atteint ses limites fonctionnelles. Voici l'architecture cible proposée strate par strate pour chacun (synthèse comparée et ordre recommandé en **Annexe D**).
 
-### 3.1 Évolution A — Projets d'investissement créant un **Actif** au patrimoine
-- **Limite actuelle** : aujourd'hui, toute dépense réglée sur un projet (rénovation immobilière, achat d'un véhicule, matériel durable ou investissement) est comptabilisée à 100 % comme une consommation qui disparaît définitivement du résultat et du patrimoine.
-- **Architecture fonctionnelle & technique proposée** :
-  - **En `S1 / N2 patrimoine`** : introduire une entité distincte **`PT_assets` (Actifs)** rattachée au patrimoine — strictement séparée de la trésorerie/épargne liquide (`PT_patrimoines` + `PT_capitalizations`) afin de ne jamais fausser la liquidité disponible — portant valeur initiale estimée, date d'entrée, règle de dépréciation (ou revalorisation) et lien optionnel `coreProjectId`.
-  - **En `N2 financement`** : ajouter dans `FN_envelope_rules` un attribut `projectKind: 'consumption' | 'investment'` (défaut `'consumption'`, 100 % rétro-compatible).
-  - **En `N3 bpm`, `M7` Bilans et `M10b` Projection** : distinguer dans chaque bilan **« Consommé »** et **« Investi »** ; à l'achèvement d'un projet d'investissement, permettre l'entrée de la valeur estimée dans `PT_assets` ; exposer deux courbes distinctes dans le simulateur (**Patrimoine liquide** vs **Patrimoine total actifs compris**).
-  - **En `S4 CHUB`** : ouvrir (proposition) le sous-domaine `CHUB.PATRIMOINE.ACTIFS.{LISTER,CREER,EVALUER,CEDER}` (`A2`/`A5`).
+### 3.1 Évolution A — Actifs patrimoniaux, 3 modes de financement et valorisation signée par type *(Implémentée — paramétrable)*
+- **Réglages** : `patrimoine.actifsActifs` (`modulableParApplication: true`, défaut `false` dans `/admin/Patrimoine`), `financement.modeInvestissementActif` (`modulableParApplication: true`, défaut `false` dans `/admin/Financement`), `patrimoine.methodeValorisationActifs` (`'compound'` par défaut) et 7 taux annuels signés standard `patrimoine.tauxActif.<type>` (`immobilier +2 %`, `placement_financier +4 %`, `objet_valeur +1 %`, `autre 0 %`, `equipement_maison −10 %`, `vehicule −15 %`, `materiel_informatique −25 %`). Tant que `patrimoine.actifsActifs = false`, les écrans, bilans et projections restent strictement inchangés.
+- **Mécanisme livré** :
+  - **En `S1 / N2 patrimoine`** : tables `PT_assets` (`ast_`) et `PT_asset_valuations` (`val_`), primitive SQL `M_FUNC_valeur_actif` (`IMMUTABLE PARALLEL SAFE`, appréciation positive et dépréciation négative, composée ou linéaire, plancher `residualValueCents`), procédures `PROC_PT_actifs` (`assets`) et `PROC_PT_detail` (`wealthDetail`) séparant explicitement **Liquidités**, **Valeur des actifs** et **Patrimoine total**.
+  - **En `N2 financement` / moteur `F_`** : colonne `projectKind: 'consumption' | 'investment'` dans `FN_envelope_rules` (défaut `'consumption'`, 100 % rétro-compatible).
+  - **En `N3 bpm`, `M7` Bilans et `M10b` Projection** : 3 modes d'acquisition atomiques sur `CHUB.PATRIMOINE.ACTIFS.CREER` (*patrimoine seul* → opération blanche à `t0`, *budget seul* → dépense `MQ_operations.assetId`, *mixte* → prélèvement `−P` + dépense budgétaire `B` liée à `assetId`), bloc `investments` dans `FUNC_CL_bilans` / bilans, réévaluations manuelles et cessions (jamais comptées en revenu du cycle), courbe duale liquidités / patrimoine total dans `M10b`, et bloc conditionnel *Liquidités et actifs* sur les pages Patrimoine.
+  - **En `S4 CHUB`** : 7 demandes dans le Domaine 8 : `CHUB.PATRIMOINE.DETAIL.LIRE` et `CHUB.PATRIMOINE.ACTIFS.{LISTER,LIRE,CREER,MODIFIER,REEVALUER,CEDER}`.
 
 ### 3.2 Évolution B — Réservation immédiate de l'enveloppe sur le solde prévu *(Implémentée — paramétrable)*
 - **Réglage** : `financement.reserverEnveloppeSurPrevu` (`modulableParApplication: true`, défaut `false` sur toutes les applications → comportement existant inchangé).
@@ -174,4 +174,4 @@ Sur cinq sujets précis, la modélisation actuelle de `BPM` / `Financement` / `P
 | **B** | Réservation d'enveloppe sur solde prévu | `N2`, `S1` (`PROC_MB_sommes_periodes`), `N3` | 100 % additif (`financement.reserverEnveloppeSurPrevu = false`) | **Livré (Lot 1)** |
 | **E** | Cadence de cycle & `MB_charge_categories` | `S1` (`M7`), `N2`, `N3` | 100 % additif (`'monthly'` / `false`) | **Livré (Lot 1)** |
 | **C** | Étalement multi-cycles d'un gros projet | `S1` (`M8`/`F_`), `M7` (`M_snapshots`), `N3`, `S4` | 100 % additif (`financement.etalementActif = false`) | **Livré (Lot 2)** |
-| **A** | Projets d'investissement créant un Actif (`PT_assets`) | `S1`, `FN_`/`F_`, `M10b`, `M7`, `N2`, `N3`, `S4`, `S6` | Additif (`patrimoine.actifsActifs = false`) | **Lot 3** |
+| **A** | Actifs patrimoniaux, 3 modes de financement et valorisation signée (`PT_assets`) | `S1`, `FN_`/`F_`, `M10b`, `M7`, `N2`, `N3`, `S4`, `S6` | 100 % additif (`patrimoine.actifsActifs = false`) | **Livré (Lot 3)** |

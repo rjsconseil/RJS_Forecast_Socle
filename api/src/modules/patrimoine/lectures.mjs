@@ -16,6 +16,18 @@ export const patrimoineLectures = [
     cle: 'id',
     pages: ['/api/patrimoine'],
   },
+  {
+    // Actifs patrimoniaux valorisés à la date lue (appréciation/dépréciation signée par type).
+    nom: 'assets',
+    cle: 'id',
+    pages: ['/api/patrimoine'],
+  },
+  {
+    // Détail du patrimoine : liquidités, valeur actuelle des actifs et patrimoine total.
+    nom: 'wealthDetail',
+    cle: 'id',
+    pages: ['/api/patrimoine'],
+  },
   // Épargne partagée (partage.mjs) : son stock à la fin de chaque cycle, et l'avancement de ses objectifs.
   { nom: 'partageEpargne', cle: 'id', pages: [], reserve: 'seules' },
   { nom: 'partageObjectifs', cle: 'id', pages: [], reserve: 'seules' },

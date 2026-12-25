@@ -230,6 +230,54 @@ export interface LifeResults extends LifeHealthInfo {
   surplusUseNote: string;
 }
 
+export interface WealthAsset {
+  id: string;
+  patrimoineId: string;
+  revision: number;
+  label: string;
+  assetType: string;
+  assetTypeLabel: string;
+  status: 'active' | 'disposed';
+  acquisitionDate: string;
+  acquisitionValueCents: number;
+  patrimoineContributionCents: number;
+  budgetContributionCents: number;
+  fundingMode: 'patrimoine' | 'budget' | 'mixed';
+  annualRateBps: number | null;
+  annualRatePct: number | null;
+  effectiveAnnualRateBps: number;
+  effectiveAnnualRatePct: number;
+  valuationMethod: 'compound' | 'linear' | null;
+  effectiveValuationMethod: 'compound' | 'linear';
+  residualValueCents: number;
+  currentValueCents: number;
+  valueDeltaCents: number;
+  lastValuationDate: string | null;
+  lastValuationCents: number | null;
+  valuationCount: number;
+  disposalDate: string | null;
+  disposalValueCents: number | null;
+  coreProjectId: string | null;
+  note: string | null;
+}
+
+export interface WealthDetail {
+  patrimoineId: string;
+  actifsActifs: boolean;
+  liquiditesCents: number;
+  activeAssetCount: number;
+  disposedAssetCount: number;
+  actifsAcquisitionCents: number;
+  actifsValeurActuelleCents: number;
+  actifsEcartValeurCents: number;
+  actifsPartPatrimoineCents: number;
+  actifsPartBudgetCents: number;
+  patrimoineTotalCents: number;
+  valuationMethod: 'compound' | 'linear';
+  standardRates: Record<string, { type: string; label: string; annualRatePct: number; annualRateBps: number }>;
+  assets: WealthAsset[];
+}
+
 export interface LifePatrimoine extends LifeHealthInfo {
   key: 'patrimoine';
   label: string;
@@ -248,6 +296,8 @@ export interface LifePatrimoine extends LifeHealthInfo {
   capitalizationCount: number;
   /** Prélevé par les projets financés par le patrimoine (revenus de leurs tâches déduits). */
   wealthChargeCents: number | null;
+  /** Détail Liquidités vs Actifs (présent uniquement si `patrimoine.actifsActifs` est activé). */
+  detailActifs?: WealthDetail;
   surplusUseNote: string;
 }
 

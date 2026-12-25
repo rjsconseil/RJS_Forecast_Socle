@@ -73,6 +73,13 @@ export type ChubDemande =
   | 'CHUB.BILANS.LISTER'
   | 'CHUB.BILANS.DETAIL.LIRE'
   | 'CHUB.PATRIMOINE.MODIFIER'
+  | 'CHUB.PATRIMOINE.DETAIL.LIRE'
+  | 'CHUB.PATRIMOINE.ACTIFS.LISTER'
+  | 'CHUB.PATRIMOINE.ACTIFS.LIRE'
+  | 'CHUB.PATRIMOINE.ACTIFS.CREER'
+  | 'CHUB.PATRIMOINE.ACTIFS.MODIFIER'
+  | 'CHUB.PATRIMOINE.ACTIFS.REEVALUER'
+  | 'CHUB.PATRIMOINE.ACTIFS.CEDER'
   | 'CHUB.VISION.MODIFIER'
   | 'CHUB.PROJECTION.CALCULER'
   | 'CHUB.OBJECTIFS.PROVISIONS.LIRE'
@@ -384,6 +391,13 @@ export const CHUB_CONTRATS: Readonly<Record<ChubDemande, ChubContratMeta>> = Obj
   'CHUB.BILANS.LISTER': {"demande":"CHUB.BILANS.LISTER","domaine":"cloture","acteur":"bpm","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/bpm/bilans","paramsChemin":[],"parametresFixes":null},
   'CHUB.BILANS.DETAIL.LIRE': {"demande":"CHUB.BILANS.DETAIL.LIRE","domaine":"cloture","acteur":"bpm","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/bpm/bilans/:periodKey","paramsChemin":["periodKey"],"parametresFixes":null},
   'CHUB.PATRIMOINE.MODIFIER': {"demande":"CHUB.PATRIMOINE.MODIFIER","domaine":"patrimoine","acteur":"bpm","effet":"mutation","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":true,"exigeUtilisateur":false,"methode":"PUT","route":"/api/bpm/patrimoine","paramsChemin":[],"parametresFixes":null},
+  'CHUB.PATRIMOINE.DETAIL.LIRE': {"demande":"CHUB.PATRIMOINE.DETAIL.LIRE","domaine":"patrimoine","acteur":"bpm","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/bpm/patrimoine/detail","paramsChemin":[],"parametresFixes":null},
+  'CHUB.PATRIMOINE.ACTIFS.LISTER': {"demande":"CHUB.PATRIMOINE.ACTIFS.LISTER","domaine":"patrimoine","acteur":"bpm","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/bpm/patrimoine/assets","paramsChemin":[],"parametresFixes":null},
+  'CHUB.PATRIMOINE.ACTIFS.LIRE': {"demande":"CHUB.PATRIMOINE.ACTIFS.LIRE","domaine":"patrimoine","acteur":"bpm","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/bpm/patrimoine/assets/:id","paramsChemin":["id"],"parametresFixes":null},
+  'CHUB.PATRIMOINE.ACTIFS.CREER': {"demande":"CHUB.PATRIMOINE.ACTIFS.CREER","domaine":"patrimoine","acteur":"bpm","effet":"mutation","transport":"json","publique":false,"idempotence":true,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":false,"methode":"POST","route":"/api/bpm/patrimoine/assets","paramsChemin":[],"parametresFixes":null},
+  'CHUB.PATRIMOINE.ACTIFS.MODIFIER': {"demande":"CHUB.PATRIMOINE.ACTIFS.MODIFIER","domaine":"patrimoine","acteur":"bpm","effet":"mutation","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":true,"exigeUtilisateur":false,"methode":"PUT","route":"/api/bpm/patrimoine/assets/:id","paramsChemin":["id"],"parametresFixes":null},
+  'CHUB.PATRIMOINE.ACTIFS.REEVALUER': {"demande":"CHUB.PATRIMOINE.ACTIFS.REEVALUER","domaine":"patrimoine","acteur":"bpm","effet":"mutation","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":true,"exigeUtilisateur":false,"methode":"POST","route":"/api/bpm/patrimoine/assets/:id/revalue","paramsChemin":["id"],"parametresFixes":null},
+  'CHUB.PATRIMOINE.ACTIFS.CEDER': {"demande":"CHUB.PATRIMOINE.ACTIFS.CEDER","domaine":"patrimoine","acteur":"bpm","effet":"mutation","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":true,"exigeUtilisateur":false,"methode":"POST","route":"/api/bpm/patrimoine/assets/:id/dispose","paramsChemin":["id"],"parametresFixes":null},
   'CHUB.VISION.MODIFIER': {"demande":"CHUB.VISION.MODIFIER","domaine":"patrimoine","acteur":"bpm","effet":"mutation","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":true,"exigeUtilisateur":false,"methode":"PUT","route":"/api/bpm/vision","paramsChemin":[],"parametresFixes":null},
   'CHUB.PROJECTION.CALCULER': {"demande":"CHUB.PROJECTION.CALCULER","domaine":"patrimoine","acteur":"bpm","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/bpm/projection","paramsChemin":[],"parametresFixes":null},
   'CHUB.OBJECTIFS.PROVISIONS.LIRE': {"demande":"CHUB.OBJECTIFS.PROVISIONS.LIRE","domaine":"patrimoine","acteur":"bpm","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/bpm/events","paramsChemin":[],"parametresFixes":null},

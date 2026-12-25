@@ -72,7 +72,7 @@ Tout émetteur se décrit toujours selon cinq champs stables :
 ## 4. Organisation fonctionnelle des écrans & réservoir des capacités (`S6` / `N3`)
 
 ### 4.1 Logique d'enchaînement des écrans dans « Mon projet de vie »
-Les écrans de *Mon projet de vie* couvrent six moments de décision complémentaires, chacun s'appuyant sur un sous-ensemble dédié des 85 demandes du cœur `BPM` :
+Les écrans de *Mon projet de vie* couvrent six moments de décision complémentaires, chacun s'appuyant sur un sous-ensemble dédié des 92 demandes du cœur `BPM` :
 - **Piloter son quotidien (`home`)** : situer le cycle courant, repérer la prochaine étape prioritaire calculée par le serveur et pointer les échéances urgentes.
 - **Poser le socle structurel (`budget`)** : maintenir en lot les revenus et charges récurrents qui définissent l'équilibre naturel d'un mois type.
 - **Vivre le cycle (`mouvements`, `calendrier`, `taches`)** : filtrer et pointer le grand livre, ajuster les plafonds de vigilance au contact du réel, personnaliser ses postes, suivre son agenda et faire avancer ses tâches.
@@ -81,7 +81,7 @@ Les écrans de *Mon projet de vie* couvrent six moments de décision complément
 - **Construire sa trajectoire (`patrimoine`, `objectif`, `echeances-objectifs`)** : relier l'épargne de chaque cycle à l'accumulation long terme et vérifier la couverture des grands objectifs datés.
 
 ### 4.2 Le réservoir des 16 capacités Back-Office prêtes hors MPV
-En parallèle des 66 demandes déjà exposées dans *Mon projet de vie*, le back-office `BPM` met immédiatement à disposition **16 capacités opérationnelles** qui constituent un vivier directement activable pour de futures versions de MPV ou une nouvelle interface :
+En parallèle des 73 demandes déjà exposées dans *Mon projet de vie*, le back-office `BPM` met immédiatement à disposition **16 capacités opérationnelles** qui constituent un vivier directement activable pour de futures versions de MPV ou une nouvelle interface :
 - **16 capacités prêtes en back-office seul (`bo-bpm`)** : l'initialisation/préparation atomique (`PREPARATION.LIRE`, `PREPARER`, `DEMARRAGE.EXECUTER`), l'horloge et la pagination temporelle (`HORLOGE.LIRE`, `PERIODES.LISTER`, `PERIODE_PAR_DATE.LIRE`), 6 vues analytiques fines (impact comparé par budget `IMPACT_BUDGETS.LIRE`, revenus dédiés, échéances dues, récurrences brutes, revue causale des dépassements de plafonds `PLAFONDS.REVUE.LIRE`, provisions mensuelles d'objectifs `OBJECTIFS.PROVISIONS.LIRE`), ainsi que la clôture directe et les branches projet rapides.
 
 ---

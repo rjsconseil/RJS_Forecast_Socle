@@ -405,7 +405,8 @@ export function createOutlookReads(socle, h, kit) {
       return { context: contextOf(b), hypotheses: hy, status: 'missing-hypothesis', reason, reasonTarget: { kind: 'page', page: 'objectif' }, rows: [], goals: [], goalsTargetTodayCents };
     }
     const extraCents = q.extra !== undefined && q.extra !== '' ? queryMoney('extra', q.extra, { signed: true }) : 0;
-    const run = (contribution) => socle.modules.patrimoine.project({ startCents: hy.startCents, startYear, horizonYears: hy.horizonYears, ratePct: hy.ratePct, inflationPct: hy.inflationPct, contributionCents: contribution, perYear: hy.perYear, goals, timeline });
+    const assets = socle.modules.patrimoine.assetsForProjection(b.state, b.userId);
+    const run = (contribution) => socle.modules.patrimoine.project({ startCents: hy.startCents, startYear, horizonYears: hy.horizonYears, ratePct: hy.ratePct, inflationPct: hy.inflationPct, contributionCents: contribution, perYear: hy.perYear, goals, assets, timeline });
     const result = run(apportPropose(hy.contributionCents, extraCents));
     const out = { context: contextOf(b), hypotheses: { ...hy, extraCents, proposedContributionCents: apportPropose(hy.contributionCents, extraCents) }, label: 'Estimation', ...result, goalsTargetTodayCents };
     if (extraCents) {

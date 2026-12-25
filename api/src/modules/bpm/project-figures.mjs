@@ -101,6 +101,7 @@ export function lifeProjectBudget(state, comp, { figures, period, children, over
     taskFundingRequired: false,
     // Le budget de vie n'est pas un projet de la vie : ses charges sont essentielles selon leur poste.
     essential: false,
+    projectKind: ETATS.natureProjet.consumption,
     allocationCents: regime ? planned : null,
     allocationDate: period?.start ?? null,
     initialAllocationCents: regime ? planned : null,

@@ -4706,6 +4706,41 @@
       "texte": "Cumul versé"
     },
     {
+      "cle": "libelle.patrimoine.situation.detail-actifs",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Liquidités et actifs"
+    },
+    {
+      "cle": "libelle.patrimoine.situation.liquidites",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Liquidités"
+    },
+    {
+      "cle": "libelle.patrimoine.situation.valeur-actifs",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Valeur des actifs"
+    },
+    {
+      "cle": "libelle.patrimoine.situation.ecart-valorisation",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Évolution des actifs"
+    },
+    {
+      "cle": "libelle.patrimoine.situation.patrimoine-total",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "{Terme:TS_Patrimoine} total"
+    },
+    {
+      "cle": "libelle.patrimoine.situation.aucun-actif",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Aucun actif inscrit pour le moment."
+    },
+    {
+      "cle": "libelle.patrimoine.situation.taux-annuel-actif",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "{type} · {taux} % / an"
+    },
+    {
       "cle": "libelle.patrimoine.situation.cycle",
       "famille": "Textes des écrans : Astra et Réglages",
       "texte": "/ {terme:TS_Cycle}"

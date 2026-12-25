@@ -318,6 +318,29 @@ async function suiteDuScenario({ socle, base, cookie, userId, memberId, projectI
   const regle = await appeler('PUT', versComportement, { expectedRevision: reglable.revision, value: !reglable.value, note: 'Photo' });
   await appeler('POST', `${versComportement}/reset`, { expectedRevision: regle.parameter.revision, note: 'Photo' });
 
+  // Actifs patrimoniaux (Évolution A) : activer le réglage pour bpm, exercer les 7 demandes, puis rétablir la valeur livrée.
+  const { applications: appsPat } = await appeler('GET', '/api/admin/modules/patrimoine');
+  const paramActifs = appsPat.find((a) => a.appId === 'bpm').parametres.find((p) => p.key === 'patrimoine.actifsActifs');
+  const versActifs = '/api/admin/modules/patrimoine/apps/bpm/parameters/patrimoine.actifsActifs';
+  const actifsOn = await appeler('PUT', versActifs, { expectedRevision: paramActifs.revision, value: true, note: 'Photo actifs' });
+  const actifCree = await appeler('POST', '/api/bpm/patrimoine/assets', {
+    requestKey: requestKey(), label: 'Vélo électrique', assetType: 'vehicule', acquisitionDate: '2026-12-02',
+    acquisitionValue: 1800, patrimoineContribution: 1200, budgetContribution: 600, residualValue: 200, note: 'Photo',
+  });
+  await appeler('GET', '/api/bpm/patrimoine/detail');
+  await appeler('GET', '/api/bpm/patrimoine/assets');
+  const actifLu = await appeler('GET', `/api/bpm/patrimoine/assets/${actifCree.asset.id}`);
+  const actifMod = await appeler('PUT', `/api/bpm/patrimoine/assets/${actifCree.asset.id}`, {
+    expectedRevision: actifLu.asset.revision, label: 'Vélo électrique urbain', annualRatePct: -12, valuationMethod: 'compound', note: 'Ajusté',
+  });
+  const actifReeval = await appeler('POST', `/api/bpm/patrimoine/assets/${actifCree.asset.id}/revalue`, {
+    expectedRevision: actifMod.asset.revision, valuationDate: '2026-12-06', value: 1750, note: 'Estimation',
+  });
+  await appeler('POST', `/api/bpm/patrimoine/assets/${actifCree.asset.id}/dispose`, {
+    expectedRevision: actifReeval.asset.revision, disposalDate: '2026-12-09', disposalValue: 1700, note: 'Revente',
+  });
+  await appeler('POST', `${versActifs}/reset`, { expectedRevision: actifsOn.parameter.revision, note: 'Retour défaut' });
+
   await applicationAutonome({ appeler, requestKey, projectId, aaApp });
 
   // Le scénario de chaque application inscrite : le compte principal, et un second qui peut le rejoindre.
@@ -369,6 +392,7 @@ async function lireTout({ appeler, base, cookie, etat, noter, userId, projectId,
     '/api/bpm/closures/preview': [], // lu par le scénario juste avant la clôture (refusé pour un cycle déjà clos)
     '/api/bpm/bilans/:periodKey': [`/api/bpm/bilans/${bilan}`],
     '/api/bpm/projects/:id': [`/api/bpm/projects/${racine}`],
+    '/api/bpm/patrimoine/assets/:id': [], // exercé dans le bloc actifs de suiteDuScenario (nécessite patrimoine.actifsActifs)
     '/api/users': ['', '?limit=10&offset=0'],
     '/api/admin/modules/:moduleId': ['financement', ...AVEC_SCENARIO.map((f) => f.id)].map((id) => `/api/admin/modules/${id}`),
     '/api/admin/parameters/:key': ['/api/admin/parameters/bpm.verrouCycleSuivant'],

@@ -23,6 +23,7 @@ import { f_createTargets } from './f_targets.mjs';
  * @property {string} [taskCostMode]
  * @property {number | null} [hourlyRate]
  * @property {boolean} [essential]
+ * @property {string} [projectKind]
  * @property {{ periods: number, startKey?: string | null, perPeriod?: number } | null} [spread]
  */
 
@@ -69,6 +70,7 @@ export function f_mount(organs, { assembly, context }) {
     if ('taskCostMode' in input) next.taskCostMode = checks.choice('taskCostMode', input.taskCostMode, vocabulary.codes('costMode'), opening ? current.taskCostMode : undefined);
     if ('hourlyRate' in input) next.hourlyRateCents = checks.money('hourlyRate', input.hourlyRate, { nullable: true, positive: true });
     if ('essential' in input) next.essential = checks.yesNo('essential', input.essential, { message: 'envelope.essential' });
+    if ('projectKind' in input) next.projectKind = checks.choice('projectKind', input.projectKind, vocabulary.codes('projectKind'), opening ? current.projectKind : undefined);
     return next;
   }
 

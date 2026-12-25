@@ -247,6 +247,8 @@ export function fundingFigures(state, b) {
     taskFundingRequired: rules.taskFundingRequired,
     /** Projet essentiel (classement du budget : dépense essentielle ou non) ; non essentiel par défaut. */
     essential: rules.essential,
+    /** Nature du projet (consommation par défaut, ou investissement si financement.modeInvestissementActif). */
+    projectKind: rules.projectKind,
     allocationCents: f.allocationCents,
     allocationDate: f.allocationDate,
     /** Montant attribué hors dépassements déjà facturés (ligne « Budget attribué » du budget de vie). */

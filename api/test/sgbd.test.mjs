@@ -489,6 +489,17 @@ test('sgbd · lectures nommées : chaque lot est calculé par la base, règles e
       amount: 100,
       approve: true,
     });
+    // Un actif patrimonial, pour comparer les lots `assets` et `wealthDetail`.
+    await socle.modules.administration.setAppParameter(null, 'patrimoine', 'bpm', 'patrimoine.actifsActifs', { value: true, expectedRevision: 1, note: 'Tests' });
+    await socle.modules.bpm.createAsset(avecObjectif, {
+      requestKey: `sgbd-pt-asset-${premier.id}`,
+      label: 'Actif de contrôle',
+      assetType: 'immobilier',
+      acquisitionDate: '2026-10-01',
+      acquisitionValue: 1000,
+      patrimoineContribution: 1000,
+      budgetContribution: 0,
+    });
     const { enArrierePlan: enCours } = await import('../src/moteur/m_stockage/m_ecrans.mjs');
     await Promise.allSettled([...enCours]);
     let compared = 0;

@@ -52,8 +52,10 @@ export function porteePersonnelle(socle, kit) {
     const o = { budgetId: budget.id, direction, amountCents, date: jour };
     const regle = estMouvementRegle(status) ? reglement(tx, o, { ...input, realizedAmount: input.realizedAmount ?? input.amount }) : {};
     const classer = classement(tx, input, direction);
+    const assetId = input.assetId ? text('assetId', input.assetId, { required: true, max: 120 }) : null;
     return {
       ...o, note: note(input.note), taskId: taskFor(tx.draft, tx.userId, budget, input.taskId), label: libelle(input), status,
+      ...(assetId ? { assetId } : {}),
       ...plannedFunding(tx.draft, budget.id, input), ...regle, ...classer(),
     };
   }
@@ -69,6 +71,7 @@ export function porteePersonnelle(socle, kit) {
     if ('note' in input) patch.note = note(input.note);
     if (!estMouvementRegle(o.status)) Object.assign(patch, plannedFunding(tx.draft, o.budgetId, input));
     if ('taskId' in input) patch.taskId = tacheDe(tx, o.budgetId, input.taskId);
+    if ('assetId' in input) patch.assetId = input.assetId ? text('assetId', input.assetId, { required: true, max: 120 }) : null;
     if (o.recurrenceId && patch.date !== o.date) fail('FORBIDDEN_BY_RULE', "La date prévue d'une occurrence est fixée par sa définition récurrente.", { field: 'date' });
     if (estMouvementRegle(o.status) && direction !== o.direction) patch.independentIncome = postsProjectIncome(tx.draft, o.budgetId, direction);
     return patch;

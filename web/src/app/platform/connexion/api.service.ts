@@ -26,7 +26,7 @@ import {
   SetupResult,
   Vision,
 } from './models';
-import { BpmLifeManagement } from './life.models';
+import { BpmLifeManagement, WealthAsset, WealthDetail } from './life.models';
 import { BpmBilanDetail, BpmBilans } from './bilans.models';
 import { ClosingBrief, ClosingDecision, ClosingFinalized, ClosingJourney } from './closing.models';
 import { BpmMeteo } from './meteo.models';
@@ -381,5 +381,30 @@ export class BpmApi {
   updatePatrimoine(body: { expectedRevision: number; openingStock?: number | null; openingDate?: string | null; objective?: number | null }) {
     const { entree, contexte } = separerEntreeContexte(body);
     return this.chub.executerDonnees<PatrimoineRead>('CHUB.PATRIMOINE.MODIFIER', entree, contexte, { autoKey: false });
+  }
+  wealthDetail() {
+    return this.chub.lireDonnees<WealthDetail>('CHUB.PATRIMOINE.DETAIL.LIRE');
+  }
+  assets() {
+    return this.chub.lireDonnees<{ actifsActifs: boolean; assets: WealthAsset[]; valuationMethod: 'compound' | 'linear'; standardRates: WealthDetail['standardRates'] }>('CHUB.PATRIMOINE.ACTIFS.LISTER');
+  }
+  asset(id: string) {
+    return this.chub.lireDonnees<{ asset: WealthAsset }>('CHUB.PATRIMOINE.ACTIFS.LIRE', { id });
+  }
+  createAsset(body: Record<string, unknown>) {
+    const { entree, contexte } = separerEntreeContexte(body);
+    return this.chub.executerDonnees<{ asset: WealthAsset }>('CHUB.PATRIMOINE.ACTIFS.CREER', entree, contexte);
+  }
+  updateAsset(id: string, body: Record<string, unknown>) {
+    const { entree, contexte } = separerEntreeContexte(body);
+    return this.chub.executerDonnees<{ asset: WealthAsset }>('CHUB.PATRIMOINE.ACTIFS.MODIFIER', { ...entree, id }, contexte, { autoKey: false });
+  }
+  revalueAsset(id: string, body: Record<string, unknown>) {
+    const { entree, contexte } = separerEntreeContexte(body);
+    return this.chub.executerDonnees<{ valuationId: string; asset: WealthAsset }>('CHUB.PATRIMOINE.ACTIFS.REEVALUER', { ...entree, id }, contexte, { autoKey: false });
+  }
+  disposeAsset(id: string, body: Record<string, unknown>) {
+    const { entree, contexte } = separerEntreeContexte(body);
+    return this.chub.executerDonnees<{ capitalizationId: string | null; asset: WealthAsset }>('CHUB.PATRIMOINE.ACTIFS.CEDER', { ...entree, id }, contexte, { autoKey: false });
   }
 }
