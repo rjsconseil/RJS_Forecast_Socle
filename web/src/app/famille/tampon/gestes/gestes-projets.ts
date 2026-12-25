@@ -99,9 +99,34 @@ export class GestesProjets {
   /** L'enveloppe seule, sans rouvrir tout le projet : ce qui est déjà réglé, engagé ou réservé se lit à côté. */
   fixerEnveloppe(p: Projet): void {
     const c = p.chiffres;
+    const etalementActif = Boolean(p.etalementActif);
+    const champsEtalement: Champ[] = etalementActif ? [
+      champ('etalementActif', 'case', 'libelle.famille.etalement.activer'),
+      champ('etalementPeriodes', 'nombre', 'libelle.famille.etalement.periodes', { requis: true, visible: (s) => s['etalementActif'] === true }),
+      champ('etalementDebut', 'texte', 'libelle.famille.etalement.debut', { visible: (s) => s['etalementActif'] === true }),
+    ] : [];
     this.gestes.ouvrir({
-      cle: 'enveloppe', titre: 'libelle.famille.action.enveloppe', sujet: p.titre, demande: 'CHUB.FAMILLE.PROJETS.MODIFIER', fixe: { id: p.id }, revision: p.revision, champs: ENVELOPPE, message: 'libelle.famille.message.enveloppe',
-      valeurs: { enveloppeCycle: enSaisie(p.enveloppeCycleCents || null), enveloppePatrimoine: enSaisie(p.enveloppePatrimoineCents || null), enveloppeCagnotte: enSaisie(p.enveloppeCagnotteCents || null) },
+      cle: 'enveloppe', titre: 'libelle.famille.action.enveloppe', sujet: p.titre, demande: 'CHUB.FAMILLE.PROJETS.MODIFIER', fixe: { id: p.id }, revision: p.revision,
+      champs: [...ENVELOPPE, ...champsEtalement], message: 'libelle.famille.message.enveloppe',
+      valeurs: {
+        enveloppeCycle: enSaisie(p.enveloppeCycleCents || null), enveloppePatrimoine: enSaisie(p.enveloppePatrimoineCents || null), enveloppeCagnotte: enSaisie(p.enveloppeCagnotteCents || null),
+        ...(etalementActif ? {
+          etalementActif: Boolean(p.etalement),
+          etalementPeriodes: p.etalement ? String(p.etalement.periodes) : '',
+          etalementDebut: enTexte(p.etalement?.debut),
+        } : {}),
+      },
+      composer: (entree, saisie) => {
+        if (!etalementActif) return entree;
+        const { etalementActif: _a, etalementPeriodes: _p, etalementDebut: _d, ...reste } = entree;
+        if (saisie['etalementActif'] === true) {
+          const periodes = Number(String(saisie['etalementPeriodes'] ?? '').trim());
+          const debut = String(saisie['etalementDebut'] ?? '').trim();
+          return { ...reste, etalement: { periodes, ...(debut ? { debut } : { debut: null }) } };
+        }
+        if (p.etalement) return { ...reste, etalement: null };
+        return reste;
+      },
       resume: () => [
         { libelle: t('libelle.famille.resume.enveloppe-actuelle'), valeur: cents(c.enveloppeCents) },
         ...partsDeLEnveloppe(c).filter((part) => part.montantCents).map((part) => ({ libelle: part.libelle, valeur: cents(part.montantCents) })),

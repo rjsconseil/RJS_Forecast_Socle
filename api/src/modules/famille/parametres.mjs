@@ -17,6 +17,10 @@ export const clePourUnNouveauFoyer = (socle, etat) => socle.parameters.value(eta
 /** L'application clôt-elle ses cycles ? Réglé pour elle sur la page du module Cycle. */
 export const cloturesActives = (socle, etat) => socle.profilApplication(etat).cycle['cycle.gestionCycleActive'] !== false;
 
+/** Les cadences de cycle autorisées pour l'application (réglées sur la page du module Cycle). */
+export const cadencesAutoriseesDe = (socle, etat) => String(socle.profilApplication(etat).cycle['cycle.cadencesAutorisees'] ?? 'monthly')
+  .split(',').map((s) => s.trim()).filter(Boolean);
+
 const ALERTE_CLOTURE = 'cloture';
 /** Ce que la base signale pour le foyer, sans les clôtures quand l'application n'en tient pas. */
 export const alertesEnVigueur = (socle, etat, alertes) => (cloturesActives(socle, etat) ? alertes : alertes.filter((a) => a.type !== ALERTE_CLOTURE));

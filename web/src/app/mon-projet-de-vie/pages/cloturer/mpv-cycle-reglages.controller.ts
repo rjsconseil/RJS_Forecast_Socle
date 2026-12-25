@@ -4,7 +4,7 @@ import { BpmDashboard, Closure, type CycleFrequency } from '../../../core/models
 import { euros } from '../../../core/format';
 import { texteDuSite } from '../../../core/textes';
 import { PageResult } from '../../../shared/page-toolbar.component';
-import { BpmApi, creerLectureTampon, BpmDrafts } from '../../bpm/contrat-interface/connexion';
+import { BpmApi, creerEcriture, creerLectureTampon, BpmDrafts } from '../../bpm/contrat-interface/connexion';
 import { BpmPageFocus, BPM_CORE_LINKS } from '../../bpm/contrat-interface/cycle-reglages';
 import { inputValue } from '../../../shared/dom-events';
 
@@ -31,9 +31,10 @@ export abstract class MpvCycleReglagesController implements OnInit {
   protected readonly cAnchor = signal('');
   protected readonly cStart = signal('');
   protected readonly cFrequency = signal<CycleFrequency>('monthly');
-  protected readonly cycleSaving = signal(false);
+  private readonly enregistrement = creerEcriture<ApiError | null>(null, (_traduite, origine) => origine);
+  protected readonly cycleSaving = this.enregistrement.enCours;
   protected readonly cycleSaved = signal(false);
-  protected readonly cycleError = signal<ApiError | null>(null);
+  protected readonly cycleError = this.enregistrement.erreur;
   private restoredCycle = false;
 
   protected readonly multiFrequencies = computed(() => {
@@ -91,7 +92,7 @@ export abstract class MpvCycleReglagesController implements OnInit {
   protected resetCycle() {
     const d = this.dash();
     if (d) this.fillCycle(d);
-    this.cycleError.set(null);
+    this.enregistrement.signaler(null);
   }
 
   async ngOnInit() {
@@ -143,22 +144,17 @@ export abstract class MpvCycleReglagesController implements OnInit {
     const raw = this.cAnchor().trim();
     const anchorDay = Number(raw);
     if (!raw || !Number.isInteger(anchorDay) || anchorDay < 1 || anchorDay > 28) {
-      this.cycleError.set(new ApiError(400, { code: 'VALIDATION', action: null, message: texteDuSite('libelle.mpv.cloturer.reglages.jour-invalide'), details: { field: 'anchorDay' } }));
+      this.enregistrement.signaler(new ApiError(400, { code: 'VALIDATION', action: null, message: texteDuSite('libelle.mpv.cloturer.reglages.jour-invalide'), details: { field: 'anchorDay' } }));
       return;
     }
-    this.cycleSaving.set(true);
-    this.cycleError.set(null);
-    try {
-      const freqPayload = this.multiFrequencies() ? { frequency: this.cFrequency() } : {};
-      const next = await this.bpmApi.configureCycle({ anchorDay, startDate: this.cStart() || null, ...freqPayload, expectedRevision: d.cycle.revision });
+    const freqPayload = this.multiFrequencies() ? { frequency: this.cFrequency() } : {};
+    await this.enregistrement.lancer(async () => {
+      const next = await this.bpmApi.configureCycle({ anchorDay, startDate: this.cStart() || null, ...freqPayload, expectedRevision: d.cycle!.revision });
       this.dash.set(next);
       this.fillCycle(next);
       this.cycleSaved.set(true);
-    } catch (err) {
-      this.cycleError.set(toApiError(err));
-    } finally {
-      this.cycleSaving.set(false);
-    }
+      return next;
+    });
   }
 
   async reloadCycle() {
@@ -166,9 +162,9 @@ export abstract class MpvCycleReglagesController implements OnInit {
       const d = await this.bpmApi.dashboard();
       this.dash.set(d);
       this.fillCycle(d);
-      this.cycleError.set(null);
+      this.enregistrement.signaler(null);
     } catch (err) {
-      this.cycleError.set(toApiError(err));
+      this.enregistrement.signaler(toApiError(err));
     }
   }
 }

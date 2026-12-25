@@ -5,7 +5,7 @@ import { ApiError, newRequestKey, toApiError } from '../../../core/api.service';
 import { CostCenter, Direction } from '../../../core/models';
 import { injectPageWorkspace } from '../../../plan/page-workspace';
 import { PageResult } from '../../../shared/page-toolbar.component';
-import { BpmApi, creerLectureTampon, BpmDrafts } from '../../bpm/contrat-interface/connexion';
+import { BpmApi, creerEcriture, creerLectureTampon, BpmDrafts } from '../../bpm/contrat-interface/connexion';
 import { BpmPageFocus } from '../../bpm/contrat-interface/vivre';
 import { inputValue } from '../../../shared/dom-events';
 
@@ -31,8 +31,9 @@ export abstract class MpvPostesController implements OnInit {
 
   protected readonly ccLabel = signal('');
   protected readonly ccDirection = signal<Direction>('charge');
-  protected readonly ccSaving = signal(false);
-  protected readonly ccError = signal<ApiError | null>(null);
+  private readonly ajout = creerEcriture<ApiError | null>(null, (_traduite, origine) => origine);
+  protected readonly ccSaving = this.ajout.enCours;
+  protected readonly ccError = this.ajout.erreur;
   private ccRequestKey = newRequestKey();
   protected readonly pendingLabel = computed(() => this.ccLabel().trim());
 
@@ -78,24 +79,19 @@ export abstract class MpvPostesController implements OnInit {
   }
 
   private invalid(message: string) {
-    this.ccError.set(new ApiError(400, { code: 'VALIDATION', action: null, message, details: { field: 'label' } }));
+    this.ajout.signaler(new ApiError(400, { code: 'VALIDATION', action: null, message, details: { field: 'label' } }));
   }
 
   async addCenter() {
     if (this.ccSaving()) return;
     const label = this.pendingLabel();
     if (!label) return this.invalid(texteDuSite('libelle.budget.parametres.indiquez-le-nom-du-centre'));
-    this.ccSaving.set(true);
-    this.ccError.set(null);
-    try {
+    await this.ajout.lancer(async () => {
       const r = await this.bpmApi.addCostCenter({ requestKey: this.ccRequestKey, label, direction: this.ccDirection() });
       this.ccRequestKey = newRequestKey();
       this.centers.set(r.costCenters);
       this.ccLabel.set('');
-    } catch (err) {
-      this.ccError.set(toApiError(err));
-    } finally {
-      this.ccSaving.set(false);
-    }
+      return r;
+    });
   }
 }

@@ -3,6 +3,18 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est
 [la Bible du socle](docs/socle/README.md).
 
+## Socle — Parité Frontière #1 (`famille/` + `financement/` + `creerEcriture` MPV) et options conditionnelles A, C et E dans Budget Famille — 25 décembre 2026
+
+- **Parité hermétique de la Frontière #1 sur les 3 interfaces actives (`mon-projet-de-vie`, `famille`, `financement`)** :
+  - Extraction de `web/src/app/financement/financer.relais.ts` (Zone Tampon traduisant les erreurs via `traduireErreurTampon`) ; `FinancerPage` n'importe plus `FinancerAcces` au runtime.
+  - Renforcement de `shared/moteur/m_flux.mjs` (`ChubClient`, `FamilleAcces`, `FinancerAcces` interdits en Présentation pure) et extension de l'audit AST `api/test/frontiere-presentation.test.mjs` sur 100 % des `@Component` de `mon-projet-de-vie/`, `famille/`, `financement/` et `calendar/` ainsi que toute la Zone Tampon (`famille/tampon/`, `financement/financer.relais.ts`).
+  - Migration des 3 derniers contrôleurs MPV à gestion d'écriture manuelle (`mpv-postes.controller.ts`, `mpv-cycle-reglages.controller.ts`, `mpv-objectifs-dates.controller.ts`) sur `creerEcriture` / `creerEcritureParLigne` et retrait des 2 avertissements ESLint résiduels (`npm --prefix web run lint` : `0` erreur, `0` avertissement).
+- **Exposition conditionnelle des options A, C et E dans Budget Famille (strictement invisibles par défaut)** :
+  - **A · Actifs patrimoniaux (`patrimoine.actifsActifs = false` par défaut)** : procédure SQL `FUNC_PT_partage_detail` (`partageDetail`), extension de `patrimoine/partage.mjs` + `budget/partage/mouvements.mjs` (3 modes : épargne seule, budget seul, mixte), 4 nouvelles demandes additives `CHUB.FAMILLE.ACTIFS.{CREER,MODIFIER,REEVALUER,CEDER}` et panneau conditionnel `FamilleEpargneActifs` sur `/famille/patrimoine`.
+  - **C · Étalement multi-cycles d'enveloppe (`financement.etalementActif = false` par défaut)** : support `spread` / `etaler` dans le relais N2 `financement/partage.mjs`, exposition des 6 colonnes d'étalement dans `FUNC_FB_projets`, saisie et carte conditionnelles sur `/famille/projets/:id`.
+  - **E · Multi-cadences de cycle (`cycle.cadencesAutorisees = 'monthly'` par défaut)** : prise en charge native de `frequence` dans `FUNC_MB_partage_cadre`, `19-budget-partage.sql` et `20-famille.sql`, réglage de la cadence du foyer dans `budget/partage/participants.mjs` (figée dès la première clôture) et affichage conditionnel sur `/famille/reglages`.
+- Tests d'intégration dédiés (`api/test/famille-options-ace.test.mjs`) et tests Angular (`web/src/app/famille/famille-options-ace.spec.ts`), textes RJSF (`+51` clés `libelle.famille.*`), contrat additif (`303` demandes CHUB) et fixtures régénérés. Mise à jour mineure de la base (`FUNC_PT_partage_detail`, `FUNC_MB_partage_cadre`, `FUNC_FB_projets`).
+
 ## Socle — Suppression définitive de l'archive `bpm/` + `astra/` (`bpm-astra`) et bascule de `Mon projet de vie` en interface standard — 25 décembre 2026
 
 - **Suppression intégrale de l'archive `bpm-astra` (`−227` fichiers, `−36 772` lignes dans `web/src/app/bpm/` et `web/src/app/astra/`)** : `Mon projet de vie` (`id = 2`) devient l'interface standard de RJS Forecast (`role: 'standard'`, `CHUB_STANDARD_INTERFACE_ID = 2`, identifiants `2 = mon-projet-de-vie`, `3 = famille`, `4 = financement` inchangés en base `M_interfaces`). Les écrans de démarrage `/creer` et `/creer/projet-de-vie` sont rattachés à `MPV_APPLICATION`.

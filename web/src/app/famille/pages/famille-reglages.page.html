@@ -15,6 +15,9 @@
           <div><dt>{{ 'libelle.site.calendar-settings-editor.nom' | texte }}</dt><dd>{{ f.nom }}</dd></div>
           <div><dt>{{ 'libelle.famille.reglages.debut-du-mois' | texte }}<small>{{ 'libelle.famille.aide.ancrage' | texte }}</small></dt><dd>{{ 'libelle.famille.reglages.le-jour' | texte: { jour: f.ancrage } }}</dd></div>
           <div><dt>{{ 'libelle.famille.reglages.suivi-depuis' | texte }}</dt><dd>{{ f.demarrage | shortDate }}</dd></div>
+          @if ((f.cadencesAutorisees?.length ?? 0) > 1) {
+            <div data-famille-cadence><dt>{{ 'libelle.famille.reglages.cadence' | texte }}</dt><dd>{{ (f.cadence ?? 'monthly') | familleTexte: 'cadence' }}</dd></div>
+          }
           <div><dt>{{ 'libelle.famille.reglages.monnaie' | texte }}</dt><dd>{{ 'libelle.famille.reglages.euro' | texte }}</dd></div>
         </dl>
       </famille-section>

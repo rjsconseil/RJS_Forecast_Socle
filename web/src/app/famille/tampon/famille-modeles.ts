@@ -8,13 +8,13 @@ export interface Nomme { id: string; nom: string }
 /** Le visage d'un membre : sa couleur, et l'emblème qu'il a choisi. */
 export interface AvecVisage { couleur: string; embleme: string | null }
 
-export interface Foyer { id: string; revision: number; nom: string; devise: string; ancrage: number; demarrage: Jour; cle: string; argentDePoche: boolean }
+export interface Foyer { id: string; revision: number; nom: string; devise: string; ancrage: number; demarrage: Jour; cadence?: string; cadencesAutorisees?: string[]; cyclesClos?: boolean; cle: string; argentDePoche: boolean }
 export interface Droits { configurer: boolean; gerer: boolean; voirBudget: boolean; contribuer: boolean }
 export interface Membre extends AvecVisage {
   id: string; revision: number; nom: string; role: string; statut: string; contribue: boolean; vueBudget: string; poidsVote: number; moi: boolean;
   revenuMensuelCents: Centimes | null; contributionFixeCents: Centimes | null; argentDePocheCents: Centimes | null; codeInvitation: string | null;
 }
-export interface LectureFoyer { foyer: Foyer | null; moi: Membre | null; droits: Droits | null; membres: (Nomme & AvecVisage & { role: string })[]; listes: Record<string, ValeurDeListe[]>; cleProposee?: string }
+export interface LectureFoyer { foyer: Foyer | null; moi: Membre | null; droits: Droits | null; membres: (Nomme & AvecVisage & { role: string })[]; listes: Record<string, ValeurDeListe[]>; cleProposee?: string; cadencesAutorisees?: string[] }
 
 /** Un cycle. Hors budget complet, seuls ses dates et son solde prévu sont rendus. */
 export interface Cycle {
@@ -101,10 +101,13 @@ export interface Groupe {
 }
 /** Ce qu'il y a de plus utile à faire dans un projet : le nombre de cas, puis le plus pressant. */
 export interface ActionDeProjet { action: string; nombre: number; cibleId: string; libelle: string; date: Jour | null; montantCents: Centimes | null }
+export interface EtalementProjet {
+  periodes: number; parPeriodeCents: Centimes; debut: string | null; provisionneCents: Centimes; epargneAffecteeCents: Centimes; dotationPeriodeCents: Centimes;
+}
 export interface Projet {
   id: string; revision: number; titre: string; description: string | null; gabarit: string; statut: string; debut: Jour | null; fin: Jour | null; responsableId: string | null; responsable: string | null;
   enveloppeCycleCents: Centimes | null; enveloppePatrimoineCents: Centimes | null; enveloppeCagnotteCents: Centimes | null; chiffres: ChiffresProjet; statutsPossibles: string[];
-  participantIds: string[]; suivi: Groupe | null; actions: ActionDeProjet[];
+  participantIds: string[]; suivi: Groupe | null; actions: ActionDeProjet[]; etalementActif?: boolean; etalement?: EtalementProjet | null;
 }
 export interface SyntheseProjets {
   projets: number; enveloppeCents: Centimes; regleCents: Centimes; engageCents: Centimes; nonRegleCents: Centimes; disponibleCents: Centimes; etapesTotal: number; etapesFaites: number; avancement: number | null; partConsommee: number;
@@ -256,9 +259,22 @@ export interface ObjectifsVises {
 /** L'épargne à la fin d'un cycle ; `hauteur` est celle de sa barre, en %. */
 export interface EtapePatrimoine extends Patrimoine { debut: Jour | null; fin: Jour | null; clos: boolean; hauteur: number; meilleur: boolean; miseDeCoteCents: Centimes | null }
 export interface ProjetReserve { id: string; titre: string; gabarit: string; statut: string; restePatrimoineCents: Centimes; reglePatrimoineCents: Centimes }
+export interface TauxActifFamille { type: string; label: string; annualRatePct: number; annualRateBps: number }
+export interface ActifFamille {
+  id: string; patrimoineId: string; revision: number; label: string; assetType: string; assetTypeLabel: string; status: string; acquisitionDate: Jour;
+  acquisitionValueCents: Centimes; patrimoineContributionCents: Centimes; budgetContributionCents: Centimes; fundingMode: 'patrimoine' | 'budget' | 'mixed';
+  annualRatePct: number | null; effectiveAnnualRatePct: number; valuationMethod: 'compound' | 'linear' | null; effectiveValuationMethod: 'compound' | 'linear';
+  residualValueCents: Centimes; currentValueCents: Centimes; valueDeltaCents: Centimes; disposalDate: Jour | null; disposalValueCents: Centimes | null; note: string | null;
+}
+export interface DetailActifsFamille {
+  patrimoineId: string; actifsActifs: boolean; liquiditesCents: Centimes; activeAssetCount: number; disposedAssetCount: number;
+  actifsAcquisitionCents: Centimes; actifsValeurActuelleCents: Centimes; actifsEcartValeurCents: Centimes;
+  actifsPartPatrimoineCents: Centimes; actifsPartBudgetCents: Centimes; patrimoineTotalCents: Centimes;
+  valuationMethod: 'compound' | 'linear'; standardRates: Record<string, TauxActifFamille>; assets: ActifFamille[];
+}
 export interface LecturePatrimoine {
   cycle: Cycle; suivi: SuiviCycle; aClore: CycleAClore | null; courant: Patrimoine | null; historique: EtapePatrimoine[]; ecritures: Ecriture[]; mouvements: MouvementEpargne[]; visees: ObjectifsVises; effort: EffortDuCycle | null;
-  objectifs: Objectif[]; projets: ProjetReserve[];
+  objectifs: Objectif[]; projets: ProjetReserve[]; actifsActifs?: boolean; detailActifs?: DetailActifsFamille | null;
 }
 export interface Evenement {
   id: string; date: Jour; heure: string | null; type: string; libelle: string; montantCents: Centimes | null; etat: string; cibleId: string; projetId: string | null; projet: string | null; gabarit: string | null;

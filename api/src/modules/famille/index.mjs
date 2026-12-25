@@ -55,7 +55,10 @@ export default {
       lignes: (etat, nomDeLecture) => [...socle.lecture(etat, nomDeLecture).toutes().values()],
       ligne: (etat, nomDeLecture, id) => socle.lecture(etat, nomDeLecture).get(id) ?? null,
     };
-    const epargne = socle.modules.patrimoine.ouvrirPartage({ nom, droits, projets: liens, cycleOuvert: acces.cycleOuvert, disponible: liens.epargne });
+    const epargne = socle.modules.patrimoine.ouvrirPartage({
+      nom, droits, projets: liens, cycleOuvert: acces.cycleOuvert, disponible: liens.epargne,
+      depenseActif: (...args) => partage.mouvements.inscrireDepenseActif(...args),
+    });
     const photos = createPhotos(socle, droits, acces, epargne);
     const vues = createVues(socle, droits, acces);
     const projetsVus = createVuesProjets(socle, droits, acces, vues, financement);

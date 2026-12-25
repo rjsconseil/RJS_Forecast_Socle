@@ -40,8 +40,9 @@ export function createParticipants(socle, acces, { nom, droits, cycles, gestes, 
       ancrage: integer('ancrage', input.ancrage ?? 1, { min: 1, max: 28 }), demarrage: date('demarrage', input.demarrage) ?? today(),
       cle: oneOf('cle', input.cle, CLES_DU_BUDGET, C.parts_egales), argentDePoche: booleen('argentDePoche', input.argentDePoche),
     };
+    const cadence = socle.modules.cycle.exigerCadenceAutorisee(tx.draft, input.cadence);
     const budget = om.create(tx, 'budget', { shared: true, role: ETATS.roleBudget.shared, coreProjectId: null, parentBudgetId: null, ...FOYER.ecrire(lus) });
-    cycles.lier(tx, budget.id, { ...cycleFields({ anchorDay: lus.ancrage, startDate: lus.demarrage }), shared: true });
+    cycles.lier(tx, budget.id, { ...cycleFields({ anchorDay: lus.ancrage, startDate: lus.demarrage, frequency: cadence }), shared: true });
     return acces.foyerDe(tx.draft, ctx);
   }
   const ouvrirPostes = (tx, ctx) => POSTES_STANDARD.forEach((p, i) => gestes.saisirPoste(tx, porteeCatalogue(ctx), { ...p, ordre: i + 1 }));
@@ -58,7 +59,14 @@ export function createParticipants(socle, acces, { nom, droits, cycles, gestes, 
     const reglage = {};
     for (const [champ, colonne] of Object.entries(CADRE)) {
       if (!donne(input, champ) || input[champ] === cadre[colonne]) continue;
-      cycles.exigerReglable(tx.draft, cadre, { [colonne]: input[champ] }, champ, 'Un cycle est déjà clos : le début des cycles ne change plus.');
+      if (champ === 'cadence') {
+        const cadence = socle.modules.cycle.exigerCadenceAutorisee(tx.draft, input.cadence);
+        if (cadence === (cadre.frequency ?? 'monthly')) continue;
+        cycles.exigerReglable(tx.draft, cadre, { [colonne]: cadence }, champ, 'Un cycle est déjà clos : le début et la cadence des cycles ne changent plus.');
+        reglage[colonne] = cadence;
+        continue;
+      }
+      cycles.exigerReglable(tx.draft, cadre, { [colonne]: input[champ] }, champ, 'Un cycle est déjà clos : le début et la cadence des cycles ne changent plus.');
       // limite de structure : le jour existe dans tous les mois.
       reglage[colonne] = champ === 'ancrage' ? integer('ancrage', input.ancrage, { min: 1, max: 28 }) : date('demarrage', input.demarrage, { required: true });
     }

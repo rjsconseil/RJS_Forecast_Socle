@@ -75,7 +75,7 @@ Plusieurs documents antérieurs à la refonte Moteur V2/V3 et à la création de
 
 | # | Document (`docs/socle/...`) | Série | Strates | Sujet dont il est l'unique propriétaire |
 | :-: | --- | :-: | :-: | --- |
-| **`00`** | [Tome0-DOCUMENTATION-CHUB.md](./Tome0-DOCUMENTATION-CHUB.md) | **Socle** | `S1`–`S6` | Stratification 6 strates, protocole `CHUB` (`M_interfaces`, bus 3 transports, 4 classes), **299 demandes au catalogue** (dont 85 fiches détaillées cœur `BPM`), 39 métriques, 26 variables, 39 codes d'erreur, Annexes 1–3. |
+| **`00`** | [Tome0-DOCUMENTATION-CHUB.md](./Tome0-DOCUMENTATION-CHUB.md) | **Socle** | `S1`–`S6` | Stratification 6 strates, protocole `CHUB` (`M_interfaces`, bus 3 transports, 4 classes), **303 demandes au catalogue** (dont 85 fiches détaillées cœur `BPM`), 39 métriques, 26 variables, 39 codes d'erreur, Annexes 1–3. |
 | **`1`** | [Tome1-DOCUMENTATION-CHUB-INTERFACES-ET-EMETTEURS.md](./Tome1-DOCUMENTATION-CHUB-INTERFACES-ET-EMETTEURS.md) | **A** | `S6 → S4` | Positionnement MPV/Astra, ossature spatiale 3 niveaux, **grammaire standard Émetteur UI (`8` natures)**, écrans, réservoir des 16 capacités BO. |
 | **`2`** | [Tome2-DOCUMENTATION-CHUB-DONNEES-ET-FORMULAIRES.md](./Tome2-DOCUMENTATION-CHUB-DONNEES-ET-FORMULAIRES.md) | **A** | `S6 ↔ S1` | Les **16 gestes & formulaires**, 4 invariants de données, **table unique de traçabilité (`TS_* → SQL`)**, registre des points lexicaux ouverts. |
 | **`3`** | [Tome3-DOCUMENTATION-CHUB-CANAL-ET-SERVICES-SOCLE.md](./Tome3-DOCUMENTATION-CHUB-CANAL-ET-SERVICES-SOCLE.md) | **A** | `S5 ↔ S3` | Canal unique 100 % `CHUB` (3 transports, routes directes fermées), Zone Tampon, **services transverses `N0`–`N2` & SSE**, **6 uniformisations `U1`–`U6` livrées**. |

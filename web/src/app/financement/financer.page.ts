@@ -1,8 +1,8 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, inject } from '@angular/core';
 import { CentsPipe } from '../core/format';
 import { TextePipe } from '../core/textes';
 import { AppHeroComponent } from '../shared/app-hero.component';
-import { type DescriptionDuMoteur, type DetailEnveloppe, type EnveloppeVue, FinancerAcces } from './financer-acces';
+import { FinancerRelais } from './financer.relais';
 
 /**
  * Financement (`/financement`) : la vitrine du moteur de Financement. Ses deux parties et leurs organes, avec leurs pistons, puis
@@ -12,6 +12,7 @@ import { type DescriptionDuMoteur, type DetailEnveloppe, type EnveloppeVue, Fina
 @Component({
   selector: 'financer-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  providers: [FinancerRelais],
   imports: [TextePipe, CentsPipe, AppHeroComponent],
   styleUrls: ['./financer.page.scss'],
   template: `
@@ -103,7 +104,7 @@ import { type DescriptionDuMoteur, type DetailEnveloppe, type EnveloppeVue, Fina
         <section class="fin-panneau fin-detail" data-detail-enveloppe [attr.data-enveloppe-detail]="d.envelope.id" aria-labelledby="fin-detail-titre">
           <div class="fin-detail-entete">
             <h2 id="fin-detail-titre">{{ d.target?.title ?? d.target?.label ?? d.envelope.targetType }} · {{ d.figures.statusLabel }}</h2>
-            <button type="button" class="btn btn-secondary" (click)="detail.set(null)">{{ 'libelle.commun.fermer' | texte }}</button>
+            <button type="button" class="btn btn-secondary" (click)="relais.fermerDetail()">{{ 'libelle.commun.fermer' | texte }}</button>
           </div>
           <dl class="fin-chiffres">
             <div><dt>{{ 'libelle.financer.colonne.plafond' | texte }}</dt><dd>{{ d.figures.ceilingCents | cents }}</dd></div>
@@ -145,38 +146,25 @@ import { type DescriptionDuMoteur, type DetailEnveloppe, type EnveloppeVue, Fina
   `,
 })
 export class FinancerPage implements OnInit {
-  private readonly acces = inject(FinancerAcces);
-  protected readonly moteur = signal<DescriptionDuMoteur | null>(null);
-  protected readonly enveloppes = signal<EnveloppeVue[] | null>(null);
-  protected readonly detail = signal<DetailEnveloppe | null>(null);
-  protected readonly erreur = signal<string | null>(null);
-  private readonly organes = computed(() => this.moteur()?.organs ?? []);
+  protected readonly relais = inject(FinancerRelais);
+  protected readonly moteur = this.relais.moteur;
+  protected readonly enveloppes = this.relais.enveloppes;
+  protected readonly detail = this.relais.detail;
+  protected readonly erreur = this.relais.erreur;
 
   ngOnInit(): void {
     void this.lire();
   }
 
   protected organesDe(partie: string) {
-    return this.organes().filter((o) => o.part === partie);
+    return this.relais.organesDe(partie);
   }
 
-  protected async lire(): Promise<void> {
-    this.erreur.set(null);
-    try {
-      const [moteur, { enveloppes }] = await Promise.all([this.acces.moteur(), this.acces.enveloppes()]);
-      this.moteur.set(moteur);
-      this.enveloppes.set(enveloppes);
-    } catch (err) {
-      this.erreur.set(err instanceof Error ? err.message : String(err));
-    }
+  protected lire(): Promise<void> {
+    return this.relais.lire();
   }
 
-  protected async ouvrirDetail(id: string): Promise<void> {
-    this.erreur.set(null);
-    try {
-      this.detail.set(await this.acces.enveloppe(id));
-    } catch (err) {
-      this.erreur.set(err instanceof Error ? err.message : String(err));
-    }
+  protected ouvrirDetail(id: string): Promise<void> {
+    return this.relais.ouvrirDetail(id);
   }
 }

@@ -236,7 +236,7 @@ export default {
       ...assets,
       patrimoineOf,
       /** Épargne d'un budget tenu à plusieurs, ouverte par une application (partage.mjs). */
-      ouvrirPartage: ouvrirEpargnePartagee(socle, gestes),
+      ouvrirPartage: ouvrirEpargnePartagee(socle, gestes, assets),
 
       /** Patrimoine unique du user (PAT-01) : même racine noyau que le Budget « Projet de vie ». */
       buildPatrimoine(tx, { coreProjectId, principalBudgetId, openingStock, openingDate, objective }) {

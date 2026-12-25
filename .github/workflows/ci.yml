@@ -49,12 +49,14 @@ jobs:
           POSTGRES_USER: rjs
           POSTGRES_PASSWORD: rjs
           POSTGRES_DB: socle_test
+          TZ: Europe/Paris
         ports: ['5432:5432']
         options: >-
           --health-cmd "pg_isready -U rjs -d socle_test"
           --health-interval 5s --health-timeout 5s --health-retries 10
     env:
       SOCLE_PG_URL_ESSAIS: postgres://rjs:rjs@localhost:5432/socle_test
+      TZ: Europe/Paris
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -97,12 +99,14 @@ jobs:
           POSTGRES_USER: rjs
           POSTGRES_PASSWORD: rjs
           POSTGRES_DB: socle_test
+          TZ: Europe/Paris
         ports: ['5432:5432']
         options: >-
           --health-cmd "pg_isready -U rjs -d socle_test"
           --health-interval 5s --health-timeout 5s --health-retries 10
     env:
       SOCLE_PG_URL_ESSAIS: postgres://rjs:rjs@localhost:5432/socle_test
+      TZ: Europe/Paris
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -264,12 +268,14 @@ jobs:
           POSTGRES_USER: rjs
           POSTGRES_PASSWORD: rjs
           POSTGRES_DB: socle_test
+          TZ: Europe/Paris
         ports: ['5432:5432']
         options: >-
           --health-cmd "pg_isready -U rjs -d socle_test"
           --health-interval 5s --health-timeout 5s --health-retries 10
     env:
       SOCLE_PG_URL_ESSAIS: postgres://rjs:rjs@localhost:5432/socle_test
+      TZ: Europe/Paris
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -316,12 +322,14 @@ jobs:
           POSTGRES_USER: rjs
           POSTGRES_PASSWORD: rjs
           POSTGRES_DB: socle_test
+          TZ: Europe/Paris
         ports: ['5432:5432']
         options: >-
           --health-cmd "pg_isready -U rjs -d socle_test"
           --health-interval 5s --health-timeout 5s --health-retries 10
     env:
       SOCLE_PG_URL_ESSAIS: postgres://rjs:rjs@localhost:5432/socle_test
+      TZ: Europe/Paris
     steps:
       - uses: actions/checkout@v4
         with:

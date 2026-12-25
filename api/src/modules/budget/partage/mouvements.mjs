@@ -98,8 +98,32 @@ export function createMouvements(socle, acces, { nom, droits, projets, gestes, p
     for (const o of om.by(tx.draft, 'operation', 'projectRef', projetId).filter((x) => etatDe(x) === 'prevu')) om.update(tx, o, { ...mettreDeCote(o, motif), skipped: true, ...fermer(tx) });
   }
 
+  /** Inscrit la dépense budgétaire réglée correspondant à la contribution budget d'un actif patrimonial (mode budget ou mixte). */
+  function inscrireDepenseActif(tx, ctx, { asset, amountCents, date, auteur }) {
+    acces.cycleOuvert(tx.draft, date, 'acquisitionDate');
+    return om.create(tx, 'operation', {
+      shared: true,
+      budgetId: acces.budgetDe(tx.draft, ctx).id,
+      authorId: auteur.id,
+      direction: ETATS.sens.charge,
+      nature: ETATS.partageNature.depense,
+      label: `Acquisition actif : ${asset.label}`,
+      amountCents,
+      realizedAmountCents: amountCents,
+      date,
+      realizedDate: date,
+      accountingDate: date,
+      status: ETATS.statutMouvement.realized,
+      fundingSource: ETATS.partageSource.cycle,
+      plannedFundingSource: ETATS.partageSource.cycle,
+      assetId: asset.id,
+      private: false,
+      note: '',
+    });
+  }
+
   return {
-    creer, ecarter, joindre, apercevoir, ecarterDuProjet,
+    creer, ecarter, joindre, apercevoir, ecarterDuProjet, inscrireDepenseActif,
     regler: commande('ReglerMouvement', 'regler', { creation: true }), modifier: commande('ModifierMouvement', 'modifier'),
     annulerReglement: commande('AnnulerReglement', 'annulerReglement'), retablir: commande('RetablirMouvement', 'retablir'),
   };

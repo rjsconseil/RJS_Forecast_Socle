@@ -47,7 +47,9 @@ CALL "M_PROC_declarer_traitement"('FUNC_FB_projets', 'profil text, jour date',
                "restePatrimoineCents" bigint, "cagnotteVerseeCents" bigint, "cagnotteSoldeCents" bigint, "etapesTotal" integer, "etapesFaites" integer,
                avancement integer, "sujetsOuverts" integer, participants integer, "prochaineDate" date, "prochaineCents" bigint, "joursAvantDepart" integer,
                "partConsommee" double precision, niveau text, "resteReserveCents" bigint, "enveloppeSiAccordCents" bigint, "disponibleSiAccordCents" bigint,
-               "joursTotal" integer, "joursEcoules" integer, "resteCagnotteCents" bigint)$r$,
+               "joursTotal" integer, "joursEcoules" integer, "resteCagnotteCents" bigint,
+               "provisionPeriods" integer, "provisionPerPeriodCents" bigint, "provisionStartKey" text,
+               "provisionedCents" bigint, "earmarkedCents" bigint, "periodProvisionCents" bigint)$r$,
   $q$
   WITH sources AS (
     SELECT s."envelopeId" AS enveloppe,
@@ -75,7 +77,8 @@ CALL "M_PROC_declarer_traitement"('FUNC_FB_projets', 'profil text, jour date',
     SELECT p.id, p.ord, p.debut, p.fin, e.released AS libere, e."ceilingCents" AS enveloppe, e."approvedOverrunCents" AS accorde, e."pendingOverrunCents" AS demande,
            e."sharesCents" AS reserve, e."unsharedChargesCents" AS hors_lot, e."paidCents" AS regle, e."toPayCents" AS engage, e."engagedCents" AS total,
            e."availableCents" AS disponible, coalesce(t.total, 0) AS etapes, coalesce(t.faites, 0) AS faites, n.du, n.montant,
-           s.cycle, s.patrimoine, s.cagnotte, s.reste_cycle, s.reste_patrimoine, s.reste_cagnotte, s.verse, s.solde
+           s.cycle, s.patrimoine, s.cagnotte, s.reste_cycle, s.reste_patrimoine, s.reste_cagnotte, s.verse, s.solde,
+           e."provisionPeriods", e."provisionPerPeriodCents", e."provisionStartKey", e."provisionedCents", e."earmarkedCents", e."periodProvisionCents"
     FROM "FB_projets" p
     JOIN "FUNC_FN_enveloppes"(profil, jour, true) e ON e.id = p."envelopeId"
     JOIN sources s ON s.enveloppe = p."envelopeId"
@@ -95,7 +98,8 @@ CALL "M_PROC_declarer_traitement"('FUNC_FB_projets', 'profil text, jour date',
          CASE WHEN c.libere THEN 0 ELSE (@formule(famille.resteReserve | reserve => c.reserve, horsLot => c.hors_lot, regle => c.regle, engage => c.engage))::bigint END,
          (@formule(famille.siAccord | montant => c.enveloppe, demande => a.demande))::bigint,
          CASE WHEN c.libere THEN 0 ELSE (@formule(famille.siAccord | montant => c.disponible, demande => a.demande))::bigint END,
-         c.fin - c.debut + 1, CASE WHEN c.fin >= c.debut THEN greatest(0, least(c.fin, jour) - c.debut + 1) END, c.reste_cagnotte
+         c.fin - c.debut + 1, CASE WHEN c.fin >= c.debut THEN greatest(0, least(c.fin, jour) - c.debut + 1) END, c.reste_cagnotte,
+         c."provisionPeriods", c."provisionPerPeriodCents", c."provisionStartKey", c."provisionedCents", c."earmarkedCents", c."periodProvisionCents"
   FROM chiffres c
   CROSS JOIN LATERAL (SELECT CASE WHEN c.libere THEN 0 ELSE c.demande END AS demande) a
   CROSS JOIN LATERAL (
@@ -311,10 +315,10 @@ CALL "M_PROC_declarer_traitement"('FUNC_FB_objectifs', 'profil text, jour date',
   $r$TABLE (id text, etat text, raison text, "rythmeCents" bigint, tenue integer, "manqueCents" bigint, cycles integer, "atteintLe" date,
                "moisDeRetard" integer, "joursRestants" integer, "dernierLe" date)$r$,
   $q$
-  WITH c AS (SELECT k.ancrage, k.courant FROM "FUNC_MB_partage_cadre"(profil, jour) k),
+  WITH c AS (SELECT k.ancrage, k.frequence, k.courant FROM "FUNC_MB_partage_cadre"(profil, jour) k),
   versements AS (
     SELECT v.objectif, v.rang, sum(v.montant) AS montant, max(v.date) AS dernier, min(v.rang) OVER (PARTITION BY v.objectif) AS premier
-    FROM (SELECT e."goalId" AS objectif, "M_FUNC_periode_rang"(e.date, c.ancrage) AS rang, e."amountCents" AS montant, e.date
+    FROM (SELECT e."goalId" AS objectif, "M_FUNC_periode_rang"(e.date, c.ancrage, c.frequence) AS rang, e."amountCents" AS montant, e.date
           FROM "PT_capitalizations" e
           CROSS JOIN c
           WHERE e.user_id = profil AND e.shared AND e."goalId" IS NOT NULL AND e.date <= $2) v
@@ -403,12 +407,13 @@ CALL "M_PROC_declarer_traitement"('FUNC_FB_efforts', 'profil text, jour date',
   $r$TABLE (id text, cycle text, "objectifId" text, "viseeCents" bigint, "placeCents" bigint, "manqueCents" bigint, tenu boolean)$r$,
   $q$
   WITH cycles AS (
-    SELECT r.rang, "M_FUNC_periode_debut"(r.rang, k.ancrage) AS debut, "M_FUNC_periode_fin"(r.rang, k.ancrage) AS fin
+    SELECT r.rang, "M_FUNC_periode_cle"(r.rang, k.ancrage, k.frequence) AS cle,
+           "M_FUNC_periode_debut"(r.rang, k.ancrage, k.frequence) AS debut, "M_FUNC_periode_fin"(r.rang, k.ancrage, k.frequence) AS fin
     FROM "FUNC_MB_partage_cadre"(profil, jour) k
     CROSS JOIN LATERAL generate_series(k.ouvert, k.courant) AS r(rang)
   ),
   lignes AS (
-    SELECT y.rang, o.id AS objectif, v.place,
+    SELECT y.rang, y.cle, o.id AS objectif, v.place,
            CASE WHEN o.date IS NULL THEN 0
                 ELSE (@formule(famille.effortDuCycle | reste => o."targetTodayCents" - v.avant, cycles => "M_FUNC_mois_ecoules"(y.debut, o.date)))::bigint END AS visee
     FROM cycles y
@@ -418,10 +423,10 @@ CALL "M_PROC_declarer_traitement"('FUNC_FB_efforts', 'profil text, jour date',
                         FROM "PT_capitalizations" e
                         WHERE (e.user_id, e."goalId") = (profil, o.id) AND e.shared AND e.date <= least($2, y.fin)) v
   ),
-  manques AS (SELECT l.rang, l.objectif, l.visee, l.place, (@formule(famille.manqueParCycle | effort => l.visee, rythme => l.place))::bigint AS manque FROM lignes l)
-  SELECT concat_ws('|', "M_FUNC_periode_cle"(m.rang), m.objectif), "M_FUNC_periode_cle"(m.rang), m.objectif, sum(m.visee)::bigint, sum(m.place)::bigint, sum(m.manque)::bigint, sum(m.manque) = 0
+  manques AS (SELECT l.rang, l.cle, l.objectif, l.visee, l.place, (@formule(famille.manqueParCycle | effort => l.visee, rythme => l.place))::bigint AS manque FROM lignes l)
+  SELECT concat_ws('|', m.cle, m.objectif), m.cle, m.objectif, sum(m.visee)::bigint, sum(m.place)::bigint, sum(m.manque)::bigint, sum(m.manque) = 0
   FROM manques m
-  GROUP BY GROUPING SETS ((m.rang, m.objectif), (m.rang))
+  GROUP BY GROUPING SETS ((m.cle, m.objectif), (m.cle))
   $q$, '20-famille.sql');
 
 CALL "M_PROC_declarer_procedure"('FB', 'efforts', 63, '20-famille.sql', p_lecture => 'familleEfforts', p_enregistrer => false);
@@ -467,7 +472,7 @@ CALL "M_PROC_declarer_traitement"('FUNC_FB_cycles', 'profil text, jour date',
                "depensesMoyennesCents" bigint, "epargneMoyenneCents" bigint, "moisCouverts" double precision, palier text, hauteur integer, meilleur boolean,
                taches integer, votes integer)$r$,
   $q$
-  WITH c AS (SELECT k.ancrage, k.premier, k.courant, k.ouvert FROM "FUNC_MB_partage_cadre"(profil, jour) k),
+  WITH c AS (SELECT k.ancrage, k.frequence, k.premier, k.courant, k.ouvert FROM "FUNC_MB_partage_cadre"(profil, jour) k),
   flux AS (
     SELECT f.rang, f.etat = 'regle' AS fait, f.retard, f."montantCents" AS montant, f."posteId" IS NULL AND f."projetId" IS NULL AS sans_poste,
            "FUNC_MQ_paiement_cycle"(f.source) AS du_cycle, "FUNC_MQ_nature_revenu"(f.nature) AS revenu, "FUNC_MQ_nature_depense"(f.nature) AS depense
@@ -476,7 +481,8 @@ CALL "M_PROC_declarer_traitement"('FUNC_FB_cycles', 'profil text, jour date',
     WHERE NOT f.prive AND f.rang <= c.courant
   ),
   sommes AS (
-    SELECT r.rang, "M_FUNC_periode_debut"(r.rang, c.ancrage) AS debut, "M_FUNC_periode_fin"(r.rang, c.ancrage) AS fin, r.rang < c.ouvert AS clos, r.rang = c.courant AS courant,
+    SELECT r.rang, "M_FUNC_periode_cle"(r.rang, c.ancrage, c.frequence) AS cle,
+           "M_FUNC_periode_debut"(r.rang, c.ancrage, c.frequence) AS debut, "M_FUNC_periode_fin"(r.rang, c.ancrage, c.frequence) AS fin, r.rang < c.ouvert AS clos, r.rang = c.courant AS courant,
            count(f.rang)::integer AS points, (count(f.rang) FILTER (WHERE f.fait))::integer AS traites, (count(f.rang) FILTER (WHERE f.retard))::integer AS retards,
            (count(f.rang) FILTER (WHERE f.revenu))::integer AS recettes, (count(f.rang) FILTER (WHERE f.revenu AND f.fait))::integer AS recettes_faites,
            (count(f.rang) FILTER (WHERE f.depense))::integer AS depenses, (count(f.rang) FILTER (WHERE f.depense AND f.fait))::integer AS depenses_faites,
@@ -486,24 +492,24 @@ CALL "M_PROC_declarer_traitement"('FUNC_FB_cycles', 'profil text, jour date',
     FROM c
     CROSS JOIN LATERAL generate_series(c.premier, c.courant) AS r(rang)
     LEFT JOIN flux f ON f.rang = r.rang
-    GROUP BY r.rang, c.ancrage, c.ouvert, c.courant
+    GROUP BY r.rang, c.ancrage, c.frequence, c.ouvert, c.courant
   ),
   suivis AS (
-    SELECT s.rang, s.debut, s.fin, s.clos, s.courant, s.points, s.traites, s.retards, s.recettes, s.recettes_faites, s.depenses, s.depenses_faites, s.sans_poste, s.recu, s.paye,
+    SELECT s.rang, s.cle, s.debut, s.fin, s.clos, s.courant, s.points, s.traites, s.retards, s.recettes, s.recettes_faites, s.depenses, s.depenses_faites, s.sans_poste, s.recu, s.paye,
            x.solde, e."stockCents" AS stock, (@formule(famille.miseDeCoteDuCycle | epargne => e."epargneCents", resultat => CASE WHEN s.clos THEN 0 ELSE x.solde END))::bigint AS mise
     FROM sommes s
     CROSS JOIN LATERAL (SELECT (@formule(budget.solde | entrees => s.recu, charges => s.paye))::bigint AS solde) x
-    JOIN "FUNC_PT_partage_epargne"(profil, jour) e ON e.id = "M_FUNC_periode_cle"(s.rang)
+    JOIN "FUNC_PT_partage_epargne"(profil, jour) e ON e.id = s.cle
   ),
   compares AS (
-    SELECT s.rang, s.debut, s.fin, s.clos, s.courant, s.points, s.traites, s.retards, s.recettes, s.recettes_faites, s.depenses, s.depenses_faites, s.sans_poste, s.recu, s.paye, s.solde,
+    SELECT s.rang, s.cle, s.debut, s.fin, s.clos, s.courant, s.points, s.traites, s.retards, s.recettes, s.recettes_faites, s.depenses, s.depenses_faites, s.sans_poste, s.recu, s.paye, s.solde,
            s.stock, s.mise, lag(s.recu) OVER w AS recu_avant, lag(s.paye) OVER w AS paye_avant, lag(s.solde) OVER w AS solde_avant,
            round(avg(s.paye) OVER avant)::bigint AS paye_moyen, round(avg(s.mise) OVER avant)::bigint AS mise_moyenne, max(s.stock) OVER () AS plus_haut,
            max(s.stock) FILTER (WHERE s.courant) OVER () AS stock_du_jour, max(s.mise) FILTER (WHERE NOT s.courant) OVER () AS meilleure, count(s.rang) OVER () AS cycles
     FROM suivis s
     WINDOW w AS (ORDER BY s.rang), avant AS (ORDER BY s.rang ROWS BETWEEN 6 PRECEDING AND 1 PRECEDING)
   )
-  SELECT "M_FUNC_periode_cle"(s.rang), s.points, s.traites, s.points - s.traites, s.retards, (@formule(famille.avancementDeLaCloture | traites => s.traites, points => s.points))::integer,
+  SELECT s.cle, s.points, s.traites, s.points - s.traites, s.retards, (@formule(famille.avancementDeLaCloture | traites => s.traites, points => s.points))::integer,
          s.recettes, s.recettes_faites, s.depenses, s.depenses_faites, s.points - s.recettes - s.depenses, s.traites - s.recettes_faites - s.depenses_faites, s.sans_poste,
          (@formule(famille.partConservee | resultat => s.solde, recu => s.recu))::integer, (@formule(famille.ecart | avant => s.recu_avant, apres => s.recu))::bigint,
          (@formule(famille.ecart | avant => s.paye_avant, apres => s.paye))::bigint, (@formule(famille.ecart | avant => s.solde_avant, apres => s.solde))::bigint, s.mise,
@@ -547,15 +553,17 @@ CALL "M_PROC_declarer_traitement"('FUNC_FB_repartition', 'profil text, jour date
     WHERE f.projet IS NOT NULL
     GROUP BY f.rang, f.projet
   )
-  SELECT "M_FUNC_periode_cle"(n.rang) || '|nature|' || n.nature, "M_FUNC_periode_cle"(n.rang), 'nature', n.nature, n.montant,
+  SELECT "M_FUNC_periode_cle"(n.rang, k.ancrage, k.frequence) || '|nature|' || n.nature, "M_FUNC_periode_cle"(n.rang, k.ancrage, k.frequence), 'nature', n.nature, n.montant,
          (@formule(famille.partDesDepenses | montant => n.montant, total => n.total))::integer, coalesce(a.montant, 0),
          (@formule(famille.ecart | avant => coalesce(a.montant, 0), apres => n.montant))::bigint,
          NULL::bigint, NULL::bigint, NULL::bigint
   FROM natures n
+  CROSS JOIN "FUNC_MB_partage_cadre"(profil, jour) k
   LEFT JOIN natures a ON (a.rang, a.nature) = (n.rang - 1, n.nature)
   UNION ALL
-  SELECT "M_FUNC_periode_cle"(p.rang) || '|projet|' || p.projet, "M_FUNC_periode_cle"(p.rang), 'projet', p.projet, p.montant, NULL::integer, NULL::bigint, NULL::bigint, p.du_cycle, p.du_patrimoine, p.de_la_cagnotte
+  SELECT "M_FUNC_periode_cle"(p.rang, k.ancrage, k.frequence) || '|projet|' || p.projet, "M_FUNC_periode_cle"(p.rang, k.ancrage, k.frequence), 'projet', p.projet, p.montant, NULL::integer, NULL::bigint, NULL::bigint, p.du_cycle, p.du_patrimoine, p.de_la_cagnotte
   FROM projets p
+  CROSS JOIN "FUNC_MB_partage_cadre"(profil, jour) k
   $q$, '20-famille.sql');
 
 CALL "M_PROC_declarer_procedure"('FB', 'repartition', 66, '20-famille.sql', p_lecture => 'familleRepartition', p_enregistrer => false);
@@ -590,7 +598,7 @@ LANGUAGE sql STABLE AS $$
   SELECT 'plafond:' || p.id, 'plafond', CASE WHEN p."depassementCents" > 0 THEN 'rouge' ELSE 'orange' END, CASE WHEN p."depassementCents" > 0 THEN 2 ELSE 4 END,
          NULL, CASE WHEN p."depassementCents" > 0 THEN p."depassementCents" ELSE p."margeCents" END, p.nom, 'poste', p."posteId", NULL
   FROM "FUNC_MB_partage_postes"(profil, jour) p
-  JOIN "FUNC_MB_partage_cadre"(profil, jour) c ON p.cycle = "M_FUNC_periode_cle"(c.courant)
+  JOIN "FUNC_MB_partage_cadre"(profil, jour) c ON p.cycle = "M_FUNC_periode_cle"(c.courant, c.ancrage, c.frequence)
   WHERE p.sens = 'depense' AND p.niveau IN ('near', 'over')
   UNION ALL
   SELECT 'projet:' || p.id, 'projet', 'rouge', 2, NULL, p."depassementCents", b.titre, 'projet', p.id, p.id
@@ -693,7 +701,7 @@ CALL "M_PROC_declarer_traitement"('FUNC_FB_regroupements', 'profil text, jour da
                "ecartCents" bigint, part double precision)$r$,
   $q$
   WITH cycles AS MATERIALIZED (
-    SELECT g.rang, "M_FUNC_periode_cle"(g.rang) AS cle, g.rang > k.premier AS suit
+    SELECT g.rang, "M_FUNC_periode_cle"(g.rang, k.ancrage, k.frequence) AS cle, g.rang > k.premier AS suit
     FROM "FUNC_MB_partage_cadre"(profil, jour) k CROSS JOIN LATERAL generate_series(k.premier, k.courant + 1) AS g(rang)
   ),
   flux AS MATERIALIZED (

@@ -29,15 +29,21 @@ export class GestesFoyer {
   configurerFoyer(): void {
     const f = this.foyer.foyer();
     if (!f) return;
+    const cadences = f.cadencesAutorisees ?? [];
+    const multiCadences = cadences.length > 1 && !f.cyclesClos;
     this.gestes.ouvrir({
       cle: 'foyer', titre: 'libelle.famille.geste.regler-le-foyer', demande: 'CHUB.FAMILLE.FOYER.CONFIGURER', revision: f.revision,
       champs: [
         this.nom,
         champ('ancrage', 'nombre', 'libelle.famille.champ.ancrage', { requis: true, aide: 'libelle.famille.aide.ancrage' }),
         champ('demarrage', 'date', 'libelle.famille.champ.demarrage', { requis: true }),
+        ...(multiCadences ? [champ('cadence', 'choix', 'libelle.famille.reglages.cadence', {
+          requis: true, boutons: true,
+          choix: () => cadences.map((c) => ({ valeur: c, libelle: texteDuCode('cadence', c) })),
+        })] : []),
         champ('argentDePoche', 'case', 'libelle.famille.champ.argent-de-poche-active', { aide: 'libelle.famille.aide.argent-de-poche' }),
       ],
-      valeurs: { nom: f.nom, ancrage: String(f.ancrage), demarrage: f.demarrage, argentDePoche: f.argentDePoche },
+      valeurs: { nom: f.nom, ancrage: String(f.ancrage), demarrage: f.demarrage, ...(multiCadences ? { cadence: f.cadence ?? 'monthly' } : {}), argentDePoche: f.argentDePoche },
     });
   }
 

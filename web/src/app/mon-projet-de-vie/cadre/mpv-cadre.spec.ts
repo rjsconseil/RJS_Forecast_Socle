@@ -31,7 +31,6 @@ describe('cadre de Mon projet de vie', () => {
   const version = signal(0);
   const dom = () => harness.routeNativeElement!;
   const texte = (s: string) => dom().querySelector(s)?.textContent?.replace(/\s+/g, ' ').trim() ?? null;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- membres protégés du cadre
   const cadre = () => harness.routeDebugElement!.componentInstance as any;
   async function settle() {
     for (let i = 0; i < 4; i++) { harness.detectChanges(); await harness.fixture.whenStable(); await new Promise((r) => setTimeout(r)); }

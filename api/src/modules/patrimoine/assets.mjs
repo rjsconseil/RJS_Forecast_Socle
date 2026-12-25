@@ -126,8 +126,8 @@ export function createAssets(socle, gestes) {
     }
   }
 
-  const patrimoineFor = (state, userId) => {
-    const p = patrimoineDe(om, state, userId);
+  const patrimoineFor = (state, userId, shared = false) => {
+    const p = patrimoineDe(om, state, userId, shared);
     if (!p) fail('NOT_FOUND', 'Préparez votre patrimoine avant de gérer des actifs.');
     return p;
   };
@@ -192,8 +192,8 @@ export function createAssets(socle, gestes) {
     };
   }
 
-  function listAssetsOf(state, userId) {
-    const p = patrimoineFor(state, userId);
+  function listAssetsOf(state, userId, shared = false) {
+    const p = patrimoineFor(state, userId, shared);
     return om.by(state, 'asset', 'patrimoineId', p.id)
       .sort((a, b) => a.acquisitionDate.localeCompare(b.acquisitionDate) || a.id.localeCompare(b.id))
       .map((a) => assetView(state, a));
@@ -221,10 +221,11 @@ export function createAssets(socle, gestes) {
       });
   }
 
-  function readWealthDetailOf(state, userId) {
-    const p = patrimoineFor(state, userId);
-    const d = socle.lecture(state, 'wealthDetail').get(p.id);
-    if (!d) fail('LOTS_ABSENTS', `Le détail du patrimoine ${p.id} n'a pas été calculé par la base.`, { lecture: 'wealthDetail', patrimoineId: p.id });
+  function readWealthDetailOf(state, userId, shared = false) {
+    const p = patrimoineFor(state, userId, shared);
+    const lecture = shared ? 'partageDetail' : 'wealthDetail';
+    const d = socle.lecture(state, lecture).get(p.id);
+    if (!d) fail('LOTS_ABSENTS', `Le détail du patrimoine ${p.id} n'a pas été calculé par la base.`, { lecture, patrimoineId: p.id });
     return {
       patrimoineId: p.id,
       actifsActifs: actifsActifs(state),
@@ -239,17 +240,17 @@ export function createAssets(socle, gestes) {
       patrimoineTotalCents: d.patrimoineTotalCents,
       valuationMethod: defaultMethodOf(state),
       standardRates: standardRatesOf(state),
-      assets: listAssetsOf(state, userId),
+      assets: listAssetsOf(state, userId, shared),
     };
   }
 
   /**
    * Crée un actif et inscrit l'éventuel prélèvement immédiat sur les liquidités du patrimoine (`patrimoineContributionCents`).
-   * Utilisable seul (Patrimoine N2) ou composé avec une dépense budgétaire `MQ_operations.assetId` (BPM N3) dans la même transaction.
+   * Utilisable seul (Patrimoine N2), partagé (`shared: true`), ou composé avec une dépense budgétaire `MQ_operations.assetId` (N3).
    */
-  function buildAsset(tx, input = {}) {
+  function buildAsset(tx, input = {}, { shared = false, authorId = null } = {}) {
     exigerActifsActifs(tx.draft);
-    const p = patrimoineFor(tx.draft, tx.userId);
+    const p = patrimoineFor(tx.draft, tx.userId, shared);
     const label = text('label', input.label, { required: true, max: 200 });
     const assetType = oneOf('assetType', input.assetType, ASSET_TYPES);
     const acquisitionDate = date('acquisitionDate', input.acquisitionDate, { required: true });
@@ -293,6 +294,7 @@ export function createAssets(socle, gestes) {
     let capitalization = null;
     if (patrimoineContributionCents > 0) {
       capitalization = gestes.capitaliser(tx, p, {
+        ...(shared ? { shared: true, origin: ETATS.partageOrigine.retrait, goalId: null, authorId } : {}),
         amountCents: oppose(patrimoineContributionCents),
         date: acquisitionDate,
         label: `Acquisition actif : ${label}`,
@@ -441,8 +443,9 @@ export function createAssets(socle, gestes) {
           note,
         });
         if (disposalValueCents > 0) {
-          const p = om.owned(tx.draft, 'patrimoine', a.patrimoineId, tx.userId);
+          const p = om.owned(tx.draft, 'patrimoine', a.patrimoineId, tx.userId, input._shared ? { reserve: true } : {});
           const cap = gestes.capitaliser(tx, p, {
+            ...(p.shared ? { shared: true, origin: ETATS.partageOrigine.apport, goalId: null, authorId: input._authorId ?? null } : {}),
             amountCents: disposalValueCents,
             date: disposalDate,
             label: `Cession actif : ${a.label}`,

@@ -41,6 +41,20 @@ export function createProjets(socle, droits, liens, partage, financement) {
   const verifierDates = (projet) => {
     if (projet.debut && projet.fin && projet.fin < projet.debut) fail('VALIDATION', 'La fin ne peut pas venir avant le début.', { field: 'fin' });
   };
+  const lireEtalement = (etat, input) => {
+    if (!donne(input, 'etalement')) return undefined;
+    if (input.etalement === null) return null;
+    if (!socle.modules.financement.etalementActif(etat)) {
+      fail('FORBIDDEN_BY_RULE', 'L’étalement multi-cycles n’est pas activé pour cette application (réglage financement.etalementActif dans /admin/Financement).', { parameter: 'financement.etalementActif' });
+    }
+    if (typeof input.etalement !== 'object' || Array.isArray(input.etalement)) {
+      fail('VALIDATION', 'Indique un nombre de cycles pour l’étalement.', { field: 'etalement' });
+    }
+    return {
+      periods: input.etalement.periodes ?? input.etalement.periods,
+      ...(input.etalement.debut !== undefined || input.etalement.startKey !== undefined ? { startKey: input.etalement.debut ?? input.etalement.startKey } : {}),
+    };
+  };
 
   /** Les participants voulus deviennent ceux du projet ; un participant retiré garde ses avis et ses votes passés. */
   function enregistrerParticipants(tx, ctx, projetId, voulus) {
@@ -61,8 +75,9 @@ export function createProjets(socle, droits, liens, partage, financement) {
     const auteur = droits.exiger(tx.draft, ctx, 'gerer');
     const lus = champsDuProjet(tx.draft, ctx, input, true);
     const parts = partsDonnees(input, true);
+    const spread = lireEtalement(tx.draft, input);
     verifierDates(lus);
-    const envelopeId = financement.ouvrir(tx, { sources: parts }).id;
+    const envelopeId = financement.ouvrir(tx, { sources: parts, ...(spread !== undefined ? { spread } : {}) }).id;
     const projet = om.create(tx, 'projet', { ...lus, envelopeId, responsableId: lus.responsableId ?? auteur.id, statut: oneOf('statut', input.statut, [P.ideation, P.preparation, P.en_cours], P.ideation) });
     enregistrerParticipants(tx, ctx, projet.id, input.participants ?? droits.membresDe(tx.draft, ctx).filter(estActif).map((m) => m.id));
     return { projetId: projet.id };
@@ -74,10 +89,12 @@ export function createProjets(socle, droits, liens, partage, financement) {
     om.checkRevision(projet, expectedRevisionOf(input));
     const lus = champsDuProjet(tx.draft, ctx, input, false);
     const parts = partsDonnees(input, false);
+    const spread = lireEtalement(tx.draft, input);
     verifierDates({ ...projet, ...lus });
     const garde = liens.garde(tx.draft, projetId);
     om.update(tx, projet, lus);
     if (Object.keys(parts).length) financement.ajuster(tx, projet.envelopeId, parts);
+    if (spread !== undefined) financement.etaler(tx, projet.envelopeId, spread);
     if (donne(input, 'participants')) enregistrerParticipants(tx, ctx, projetId, input.participants);
     garde(tx.draft);
     return { projetId, revision: projet.revision };

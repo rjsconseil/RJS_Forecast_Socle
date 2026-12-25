@@ -81,6 +81,9 @@ export const champs = {
   montantPrevuCents: n('Montant prévu', 'saisi'),
   montant: n('Montant du groupe', 'ecran'),
   avant: n('Avant', 'ecran'),
+  parPeriodeCents: n('Dotation par cycle', 'registre'),
+  provisionneCents: n('Provisionné sur l’enveloppe', 'registre'),
+  epargneAffecteeCents: n('Épargne affectée par étalement', 'registre'),
 };
 
 export const saisies = {

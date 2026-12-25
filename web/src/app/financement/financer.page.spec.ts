@@ -86,4 +86,21 @@ describe('FinancerPage', () => {
     expect(html.querySelectorAll('tbody tr').length).toBe(0);
     expect(html.querySelector('[data-enveloppe="env_1"]')).toBeNull();
   });
+
+  it('traduit les erreurs de lecture via le relais tampon sans bloquer l’écran', async () => {
+    TestBed.configureTestingModule({
+      imports: [FinancerPage],
+      providers: [
+        provideRouter([]),
+        { provide: FinancerAcces, useValue: { moteur: () => Promise.reject(new Error('Service indisponible')), enveloppes: () => Promise.resolve({ enveloppes: [] }), enveloppe: () => Promise.resolve(DETAIL) } },
+      ],
+    });
+    const fixture = TestBed.createComponent(FinancerPage);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const html = fixture.nativeElement as HTMLElement;
+    expect(html.querySelector('.fin-erreur')?.textContent).toBeTruthy();
+  });
 });

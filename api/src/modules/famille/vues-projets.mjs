@@ -50,9 +50,19 @@ export function createVuesProjets(socle, droits, acces, vues, financement) {
   function enTete(vue, p) {
     const { etat, tout } = vue;
     const chiffres = acces.ligne(etat, 'familleProjets', p.id);
+    const etalementActif = socle.modules.financement.etalementActif(etat);
+    const etalement = tout && etalementActif && chiffres?.provisionPeriods != null ? {
+      periodes: chiffres.provisionPeriods,
+      parPeriodeCents: chiffres.provisionPerPeriodCents,
+      debut: chiffres.provisionStartKey ?? null,
+      provisionneCents: chiffres.provisionedCents ?? 0,
+      epargneAffecteeCents: chiffres.earmarkedCents ?? 0,
+      dotationPeriodeCents: chiffres.periodProvisionCents ?? 0,
+    } : null;
     return {
       id: p.id, revision: p.revision, titre: p.titre, description: p.description, gabarit: p.gabarit, statut: p.statut, debut: p.debut, fin: p.fin, responsableId: p.responsableId, responsable: nomDe(etat, p.responsableId),
       ...partsDe(vue, p), chiffres: tout ? chiffres : masquer(chiffres, PROJET_SANS_MONTANT),
+      etalementActif, etalement,
       statutsPossibles: codesDe('familleStatutProjet').filter((statut) => statut !== p.statut && transitionPermise('FB_projets', 'statut', p.statut, statut)),
       participantIds: participantsDe(etat, p.id).map((x) => x.membreId), suivi: suiviDe(vue, p.id), actions: actionsDe(vue, p.id),
     };

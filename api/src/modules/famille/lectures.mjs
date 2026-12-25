@@ -9,5 +9,5 @@ export const familleLectures = [
 ].map((nom) => ({ nom, cle: 'id', pages: PAGES, reserve: 'seules' }));
 
 export const familleConsommationsLectures = [
-  'partageEcheances', 'partageCycles', 'partagePostes', 'partageMembres', 'partageEquilibre', 'partageAnnees', 'partageEpargne', 'partageObjectifs',
+  'partageEcheances', 'partageCycles', 'partagePostes', 'partageMembres', 'partageEquilibre', 'partageAnnees', 'partageEpargne', 'partageObjectifs', 'assets', 'partageDetail',
 ].map((nom) => ({ nom, pages: PAGES }));

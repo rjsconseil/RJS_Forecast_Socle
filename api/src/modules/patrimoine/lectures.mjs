@@ -28,7 +28,8 @@ export const patrimoineLectures = [
     cle: 'id',
     pages: ['/api/patrimoine'],
   },
-  // Épargne partagée (partage.mjs) : son stock à la fin de chaque cycle, et l'avancement de ses objectifs.
+  // Épargne partagée (partage.mjs) : son stock à la fin de chaque cycle, ses objectifs et son détail liquidités + actifs.
   { nom: 'partageEpargne', cle: 'id', pages: [], reserve: 'seules' },
   { nom: 'partageObjectifs', cle: 'id', pages: [], reserve: 'seules' },
+  { nom: 'partageDetail', cle: 'id', pages: [], reserve: 'seules' },
 ];

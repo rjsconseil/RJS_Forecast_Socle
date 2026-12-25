@@ -98,6 +98,8 @@ export function createVuesEpargne(socle, { droits, acces, vues, projets, epargne
       visees: acces.ligne(etat, 'familleVisees', 'objectifs'), effort: acces.ligne(etat, 'familleEfforts', cycle.cle),
       objectifs: epargne.objectifs(etat, ctx).sort(parDate('echeance')).map((o) => objectifVu(vue, o, cycle)),
       projets: projets.lister(ctx).projets.map((p) => ({ id: p.id, titre: p.titre, gabarit: p.gabarit, statut: p.statut, restePatrimoineCents: p.chiffres.restePatrimoineCents, reglePatrimoineCents: p.chiffres.reglePatrimoineCents })),
+      actifsActifs: epargne.actifsActifs(etat),
+      detailActifs: epargne.detailActifs(etat, ctx),
     };
   }
 

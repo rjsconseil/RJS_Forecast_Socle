@@ -3,9 +3,9 @@ import { mpvUrl } from '../../mpv-parcours';
 import { computed, effect, inject, signal, untracked, Directive } from '@angular/core';
 import { texteDuSite } from '../../../core/rjsf-texte/textes';
 import { Router } from '@angular/router';
-import { RecetteContext, toApiError } from '../../../core/api.service';
+import { RecetteContext } from '../../../core/api.service';
 import { shortDate } from '../../../core/format';
-import { BpmApi, BpmPageContext, BpmRefresh, creerLectureTampon, bpmQueryState } from '../../bpm/contrat-interface/connexion';
+import { BpmApi, BpmPageContext, BpmRefresh, creerEcriture, creerEcritureParLigne, creerLectureTampon, bpmQueryState } from '../../bpm/contrat-interface/connexion';
 import type { LifeGoal } from '../../bpm/contrat-interface/connexion';
 import { BpmPageFocus, BpmPageResult, normalizedSearch, objectiveRows } from '../../bpm/contrat-interface/objectifs-dates';
 
@@ -43,9 +43,11 @@ export abstract class MpvObjectifsDatesController {
   protected editGoal(goal: LifeGoal | null) { void this.ctx.setQuery({ goal: goal?.id ?? 'new' }); }
   protected closeGoal() { void this.ctx.setQuery({ goal: null }, { replace: true }); }
   protected confirmGoal = signal<LifeGoal | null>(null);
-  protected removing = signal(false);
-  protected removeError = signal('');
-  protected postponing = signal<string | null>(null);
+  private readonly suppression = creerEcriture('', (e) => e.messageUtilisateur);
+  protected readonly removing = this.suppression.enCours;
+  protected readonly removeError = this.suppression.erreur;
+  private readonly report = creerEcritureParLigne((_id, e) => this.message.set(e.messageUtilisateur));
+  protected readonly postponing = this.report.ligne;
 
   protected today = computed(() => this.summary.data()?.context.calculationDate ?? '');
   protected goalRows = computed(() => objectiveRows(this.goals.data() ?? [],
@@ -131,7 +133,7 @@ export abstract class MpvObjectifsDatesController {
   }
 
   protected resetFilters() { this.search.set(''); this.typeFilter.set('all'); this.statusFilter.set('all'); }
-  protected requestRemoval(goal: LifeGoal) { this.removeError.set(''); this.confirmGoal.set(goal); }
+  protected requestRemoval(goal: LifeGoal) { this.suppression.signaler(''); this.confirmGoal.set(goal); }
   protected refreshAll() { this.refresh.bump(); }
   protected goalEffect(goal: LifeGoal) {
     const type = this.profile.data()?.goalTypes.find(t => t.key === goal.type);
@@ -145,18 +147,12 @@ export abstract class MpvObjectifsDatesController {
     this.message.set('');
     const g = this.confirmGoal();
     if (!g || this.removing()) return;
-    this.removing.set(true);
-    this.removeError.set('');
-    try {
+    await this.suppression.lancer(async () => {
       await this.bpm.removeGoal(g.id, g.revision);
       this.confirmGoal.set(null);
       this.message.set(`Objectif « ${g.label} » retiré.`);
       this.refresh.bump();
-    } catch (e) {
-      this.removeError.set(toApiError(e).message);
-    } finally {
-      this.removing.set(false);
-    }
+    });
   }
   /** Un objectif dont la date est passée se reporte d'un an d'un geste, sans ouvrir l'éditeur. */
   protected async postponeGoal(goal: LifeGoal) {
@@ -165,15 +161,10 @@ export abstract class MpvObjectifsDatesController {
     // Reporter jusqu'à une date à venir : un objectif très en retard ne reste pas dépassé après le geste.
     const next = Math.max(year + 1, new Date().getFullYear() + (`${new Date().getFullYear()}${rest}` > new Date().toISOString().slice(0, 10) ? 0 : 1));
     const date = `${next}${rest}`;
-    this.postponing.set(goal.id);
-    try {
+    await this.report.lancer(goal.id, async () => {
       await this.bpm.updateGoal(goal.id, { expectedRevision: goal.revision, date });
       this.message.set(texteDuSite('libelle.patrimoine.objectifs.objectif-libelle-reporte-au-date', { libelle: goal.label, date: shortDate(date) }));
       this.refresh.bump();
-    } catch (e) {
-      this.message.set(toApiError(e).message);
-    } finally {
-      this.postponing.set(null);
-    }
+    });
   }
 }

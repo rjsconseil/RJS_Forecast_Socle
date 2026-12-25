@@ -9,7 +9,7 @@ import { listePartage } from '../../../../shared/produit/etats-partage.mjs';
 import { estActif, estParent, estPilote, estPresent } from './droits.mjs';
 import { STATUTS_DEPASSEMENT } from './financement.mjs';
 import { axeDe, compter, createRegroupements, estFait, gardeLaVue, personneDe, vueDe } from './regroupements.mjs';
-import { clePourUnNouveauFoyer } from './parametres.mjs';
+import { cadencesAutoriseesDe, clePourUnNouveauFoyer } from './parametres.mjs';
 
 /** Listes du budget partagé, sous le nom que le contrat de l'application leur donne. */
 const LISTES_DU_PARTAGE = Object.freeze({
@@ -55,10 +55,15 @@ export function createVues(socle, droits, acces) {
   function foyer(ctx) {
     const etat = socle.stateOf(ctx);
     const membre = droits.acteurOuNul(etat, ctx);
-    if (!membre) return { foyer: null, moi: null, droits: null, membres: [], listes: LISTES, cleProposee: clePourUnNouveauFoyer(socle, etat) };
+    const cadencesAutorisees = cadencesAutoriseesDe(socle, etat);
+    if (!membre) return { foyer: null, moi: null, droits: null, membres: [], listes: LISTES, cleProposee: clePourUnNouveauFoyer(socle, etat), cadencesAutorisees };
     const f = droits.foyerDe(etat, ctx);
     return {
-      foyer: { id: f.id, revision: f.revision, nom: f.nom, devise: f.devise, ancrage: f.ancrage, demarrage: f.demarrage, cle: f.cle, argentDePoche: f.argentDePoche },
+      foyer: {
+        id: f.id, revision: f.revision, nom: f.nom, devise: f.devise, ancrage: f.ancrage, demarrage: f.demarrage,
+        cadence: f.cadence ?? 'monthly', cadencesAutorisees, cyclesClos: acces.clotures(etat, ctx).length > 0,
+        cle: f.cle, argentDePoche: f.argentDePoche,
+      },
       moi: membreVu(membre, membre), droits: droitsDe(membre, droits.voitTout(membre)), membres: droits.membresDe(etat, ctx).filter(estActif).map((m) => ({ id: m.id, nom: m.nom, role: m.role, couleur: m.couleur, embleme: m.embleme })), listes: LISTES,
     };
   }
