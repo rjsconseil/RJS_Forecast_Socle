@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { NavigationNode, filterTree, moveItem, orderItems, orderedChildren, reorder } from './navigation-model';
 import { SITE_NAVIGATION } from '../plan/navigation-adapter';
-import { PLAN_ZONES, menuPages, orderedZones, pageChildren, planContext, planZone, sectionEntry, zoneSections } from '../plan/site-plan';
+import { PLAN_ZONES, menuPages, orderedZones, planContext, planZone, sectionEntry, zoneSections } from '../plan/site-plan';
 import { planOrder } from '../plan/plan-order';
 
 const leaf = (key: string, fixed = false): NavigationNode => ({ key, label: key, level: 'page', surfaces: ['primary'], fixed });
