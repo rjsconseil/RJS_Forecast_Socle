@@ -72,7 +72,7 @@ Les **5 applications autonomes** attachées aux 5 sections (*Mon quotidien* `/mo
 
 En revanche, **le socle constitue leur rampe de démarrage officielle** : la responsabilité du socle s'arrête à offrir un **contrat propre d'Entrées** (ce que chaque application autonome peut consommer en sécurité pour démarrer) et un **contrat encadré de Sorties** (ce qu'elle peut restituer au socle sans briser l'isolation `P1`–`P6`). **Règle d'alignement Tome 10 (§19.1 & §20.2 · `[En place]`)** : l'ensemble des lectures et commandes réseau des applications autonomes, y compris celles portant sur leurs propres collections `AA_<SEC>_*`, transite désormais par le bus unique **`CHUB`** (`CHUB.AA.*`), sans modifier leur isolation propriétaire interne (`application-isolation.test.mjs`).
 
-> **Statut qualifié des capacités `53/55` et `70/71` (§17.2)** : la clôture directe (`53/55`, `CHUB.CLOTURE.DIRECTE.EXECUTER`) est protégée par la garde de cohérence serveur `closing.assertDirectClosureCoherence` (Lot 1) tout en gardant la clôture guidée comme parcours de référence dans *Mon projet de vie* ; les branches de vie (`70/71`, `CHUB.PROJETS.BRANCHES_VIE.*`) demeurent rattachées à l'unique composition active `CL_bpm_compositions` afin d'écarter toute double prise en compte. Les 5 propositions métier **`A`–`E`** ci-dessous restent volontairement distinctes et en attente d'arbitrage produit (`P7.2`).
+> **Statut qualifié des capacités `53/55` et `70/71` (§17.2)** : la clôture directe (`53/55`, `CHUB.CLOTURE.DIRECTE.EXECUTER`) est protégée par la garde de cohérence serveur `closing.assertDirectClosureCoherence` tout en gardant la clôture guidée comme parcours de référence dans *Mon projet de vie* ; les branches de vie (`70/71`, `CHUB.PROJETS.BRANCHES_VIE.*`) demeurent rattachées à l'unique composition active `CL_bpm_compositions` afin d'écarter toute double prise en compte. Les **5 mécanismes métier paramétrables `A`–`E`** détaillés en section 3 sont désormais **implémentés (Lots 1 à 3)** et tous inactifs par défaut pour préserver intégralement les applications existantes.
 
 ```mermaid
 flowchart LR
@@ -88,7 +88,7 @@ Chaque application autonome ne lit jamais directement les tables internes du soc
 - **Mon quotidien (`AA_MQ_*`)** : consomme en entrée la session `SY_users`, les mouvements `MQ_operations` et la vue calendrier `M_VIEW_calendrier` ; peut restituer en sortie des pointages ou créations de mouvements via les commandes officielles du socle.
 - **Mes projets PRINCE2 (`AA_MP_*`, 18 tables — développée)** : consomme en entrée les comptes `SY_users`, les projets et tâches du noyau `N1` (`MP_core_projects`, `MP_tasks`), les enveloppes/consommés `FN_` en lecture seule et ses réglages `aa.projets.*` ; restitue en sortie les mises à jour noyau (`N1 core` : statuts, dates, heures — déclenchant automatiquement `M_EXT_H_*`) ainsi que sa vue *Pilotage* (Portefeuille / Tableau / Planning) raccordable depuis le portail ou `⌘K`.
 - **Mon budget (`AA_MB_*`)** : consomme en entrée le patrimoine disponible (`bpm.patrimoineDisponible`), les budgets, postes et cycles ; restitue en sortie des propositions de lignes récurrentes, plafonds ou arbitrages par les commandes officielles.
-- **Mon patrimoine (`AA_PT_*`)** : consomme en entrée `PT_patrimoines`, `PT_capitalizations`, `PT_life_goals` et le simulateur `M10b` ; restitue en sortie des objectifs datés, des hypothèses de cap ou, à terme, des valorisations d'actifs (cf. Évolution A).
+- **Mon patrimoine (`AA_PT_*`)** : consomme en entrée `PT_patrimoines`, `PT_capitalizations`, `PT_life_goals`, `PT_assets` / `PT_asset_valuations` et le simulateur `M10b` ; restitue en sortie des objectifs datés, des hypothèses de cap et des valorisations d'actifs (cf. Évolution A).
 - **Mes cycles (`AA_CL_*`)** : consomme en entrée `M_closures`, les instantanés figés `M_snapshots` et les tendances `M_FUNC_tendance_glissante` ; produit une lecture analytique comportementale pure sans modifier l'historique clos.
 
 ### 2.3 Choisir entre les 3 formes d'extension dans Forecast
@@ -101,7 +101,7 @@ Face à tout nouveau besoin produit, l'architecture offre trois réponses nettes
 
 ## 3. Propositions d'évolution de la modélisation métier (`[Proposition d'évolution]` — Non codées)
 
-Sur cinq sujets précis, la modélisation actuelle de `BPM` / `Financement` / `Patrimoine` atteint ses limites fonctionnelles. Voici l'architecture cible proposée strate par strate pour chacun (synthèse comparée et ordre recommandé en **Annexe D**).
+Sur cinq sujets précis où la modélisation initiale de `BPM` / `Financement` / `Patrimoine` atteignait ses limites fonctionnelles, cinq mécanismes métier **100 % paramétrables** (inactifs par défaut) ont été livrés sur le socle en trois lots (synthèse comparée en **Annexe D**) :
 
 ### 3.1 Évolution A — Actifs patrimoniaux, 3 modes de financement et valorisation signée par type *(Implémentée — paramétrable)*
 - **Réglages** : `patrimoine.actifsActifs` (`modulableParApplication: true`, défaut `false` dans `/admin/Patrimoine`), `financement.modeInvestissementActif` (`modulableParApplication: true`, défaut `false` dans `/admin/Financement`), `patrimoine.methodeValorisationActifs` (`'compound'` par défaut) et 7 taux annuels signés standard `patrimoine.tauxActif.<type>` (`immobilier +2 %`, `placement_financier +4 %`, `objet_valeur +1 %`, `autre 0 %`, `equipement_maison −10 %`, `vehicule −15 %`, `materiel_informatique −25 %`). Tant que `patrimoine.actifsActifs = false`, les écrans, bilans et projections restent strictement inchangés.
@@ -154,7 +154,7 @@ Sur cinq sujets précis, la modélisation actuelle de `BPM` / `Financement` / `P
 | Mon quotidien (`/mon-quotidien`) | `AA_MQ_*` | `SY_users`, `MQ_operations`, `M_VIEW_calendrier`, préférences | Pointages / créations de mouvements via commandes officielles |
 | Mes projets PRINCE2 (`/mes-projets`) | `AA_MP_*` (`18`) | `SY_users`, `MP_core_projects`, `MP_tasks`, lecture `FN_`, `aa.projets.*` | Mises à jour `N1 core` (déclenchant `M_EXT_H_*`) + vue *Pilotage* / `⌘K` |
 | Mon budget (`/mon-budget`) | `AA_MB_*` | `bpm.patrimoineDisponible`, budgets, postes, cycles | Propositions récurrences/plafonds via commandes officielles |
-| Mon patrimoine (`/mon-patrimoine`) | `AA_PT_*` | `PT_patrimoines`, `PT_capitalizations`, `PT_life_goals`, `M10b` | Objectifs datés, hypothèses de cap, futurs actifs (Évol. A) |
+| Mon patrimoine (`/mon-patrimoine`) | `AA_PT_*` | `PT_patrimoines`, `PT_capitalizations`, `PT_life_goals`, `PT_assets`, `M10b` | Objectifs datés, hypothèses de cap, actifs & valorisations (Évol. A) |
 | Mes cycles (`/mes-cycles`) | `AA_CL_*` | `M_closures`, `M_snapshots`, `M_FUNC_tendance_glissante` | Analyse comportementale pure (0 écriture sur l'historique clos) |
 
 ## Annexe C — Matrice de décision entre les 3 formes d'extension

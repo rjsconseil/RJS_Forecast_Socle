@@ -91,3 +91,12 @@ sans enveloppe, les enveloppes et les parts n’y sont jamais comptés. Le résu
 
 Les lectures BPM utilisent les mêmes opérations et les mêmes dates. Les tests se font sur un stockage
 temporaire, notamment `api/test/funding-semantics.test.mjs` et `api/test/funding-source.test.mjs`.
+
+## Extensions comptables paramétrables (25 décembre 2026)
+
+Quatre comportements optionnels étendent les règles ci-dessus lorsqu'ils sont activés pour une application depuis `/admin/<Module>` (tous réglés à `false` par défaut pour conserver exactement le comportement de base) :
+
+- **Réservation prévisionnelle d'enveloppe (`financement.reserverEnveloppeSurPrevu`)** : retranche de `bpm.soldeAttendu` le seul reliquat non payé ni déjà compté dans `projets.resteAPayer` de chaque enveloppe active financée par le cycle (`bpm.enveloppesReservees`). Zéro double comptage et aucun impact sur `bpm.resultatPeriode` ni sur la clôture.
+- **Étalement multi-cycles (`financement.etalementActif`)** : permet d'étaler une enveloppe sur `N` cycles (`spread`), d'inclure l'effort périodique dans les provisions des directives et d'enregistrer `epargneAffecteeProjetsCents` à la clôture sans modifier `resultCents` ni `PT_capitalizations`. L'épargne affectée se libère automatiquement à mesure des règlements réels.
+- **Actifs patrimoniaux et valorisation signée par type (`patrimoine.actifsActifs`, `financement.modeInvestissementActif`)** : sépare **Liquidités**, **Valeur des actifs** (`PT_assets`, taux annuel positif ou négatif réglable par type via `M_FUNC_valeur_actif`) et **Patrimoine total**. Trois modes d'acquisition atomiques : *patrimoine seul* (`−P` en liquidités, `+P` en actif → opération blanche à `t0`), *budget seul* (dépense `MQ_operations.assetId` réduisant la capitalisation suivante de `B`, compensée par l'actif et isolée dans `bilan.investments`), et *mixte* (`−P` immédiat en liquidités + dépense budgétaire `B` sur l'actif). Réévaluations manuelles (`PT_asset_valuations`) et cessions réintégrées en liquidités ne créent jamais de revenu de cycle.
+- **Consolidation multi-budgets (`budget.consolidationActive`)** : publie sur `CHUB.PILOTAGE.IMPACT_BUDGETS.LIRE` deux consolidations SQL distinctes (`bankTreasury` à `realizedDate` et `cycleAccounting` à `accountingDate` avec `patrimoineWithdrawnCents` et `excluded` isolés), vérifiées par `C05`.

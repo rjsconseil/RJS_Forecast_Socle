@@ -28,22 +28,11 @@ et sur le patrimoine, et ce qui reste à décider._
   bilans, et le bloc « Financé par vos cycles » de l'onglet budget de chaque fiche projet.
 - **Le parcours du financement** en cinq étapes, avec les montants réels, en tête de « Financer et décider ».
 
-## Propositions à décider
+## Évolutions métier paramétrables (livrées le 25 décembre 2026, inactives par défaut)
 
-**A. Les projets qui créent un bien (recommandé à étudier).** Aujourd'hui toute dépense de projet est une
-consommation : elle sort du résultat et ne revient jamais au patrimoine. Une cuisine ou une voiture garde
-pourtant une valeur. Proposition : marquer un projet « d'investissement » ; à sa fin, sa valeur estimée
-entre au patrimoine comme un **actif** (ligne à part du stock, jamais confondue avec l'épargne), puis se
-déprécie selon une durée choisie. Effet : le bilan distingue « consommé » et « investi ».
+Les trois mécanismes suivants sont désormais **implémentés dans le socle** et **100 % paramétrables par application** depuis `/admin/Patrimoine` et `/admin/Financement` (tous réglés à `false` par défaut afin de laisser les applications existantes fonctionner exactement comme décrit ci-dessus ; voir aussi [Tome 8](socle/Tome8-DOCUMENTATION-CHUB-APPLICATIONS-ET-EVOLUTIONS.md#3-les-5-propositions-dévolution-structurantes-a--e) et [Tome 10 §20.3](socle/Tome10-DOCUMENTATION-CHUB-MOTEUR-ET-ARCHITECTURE-FORECAST-GPT.md#203-cinq-mécanismes-métier-paramétrables-a-à-e)) :
 
-**B. Réserver l'enveloppe dès l'attribution.** Aujourd'hui l'enveloppe ne pèse sur le cycle qu'au fil des
-dépenses. Variante : la réserver sur le solde prévu du cycle d'attribution (sans toucher au réalisé), pour
-voir tout de suite ce qu'un nouveau projet engage. Effet : un solde prévu plus prudent, un résultat inchangé.
-
-**Projets financés par le patrimoine (codé le 17 novembre 2026).** Voir docs/COMPTABILITE-PROJET-DE-VIE.md : un projet hors cycle a ses dépenses prélevées directement sur le patrimoine.
-
-**C. Étaler un gros projet sur plusieurs cycles.** Pour un projet payé en une fois mais pensé sur un an :
-une provision par cycle (part de l'enveloppe mise de côté chaque période), visible dans le bilan comme
-« épargne affectée au projet ». Effet : des cycles plus réguliers, un patrimoine qui ne chute pas d'un coup.
-
-Aucune de ces trois propositions n'est codée : elles changent une règle de calcul et demandent votre accord.
+- **A. Actifs patrimoniaux, 3 modes de financement et valorisation par type (Lot 3 · `patrimoine.actifsActifs`, `financement.modeInvestissementActif`)** : tables `PT_assets` et `PT_asset_valuations`, colonne `MQ_operations.assetId` et `FN_envelope_rules.projectKind` (`'consumption' | 'investment'`). Trois modes d'acquisition atomiques sur `CHUB.PATRIMOINE.ACTIFS.CREER` (*patrimoine seul* → opération blanche à `t0`, *budget seul* → dépense budgétaire tracée au bilan dans `investments`, *mixte* → prélèvement liquidités `−P` + dépense budgétaire `B`). Séparation **Liquidités / Valeur des actifs / Patrimoine total**, appréciation ou dépréciation signée par type réglable dans `/admin/Patrimoine` (`M_FUNC_valeur_actif`), réévaluation manuelle et cession (jamais comptées en revenu de cycle), projection duale dans `M10b`.
+- **B. Réservation prévisionnelle de l'enveloppe sur le solde prévu (Lot 1 · `financement.reserverEnveloppeSurPrevu`)** : `PROC_MB_sommes_periodes` calcule le seul reliquat non payé ni déjà engagé dans la période (`bpm.enveloppesReservees`) et le retranche de `bpm.soldeAttendu`, sans double comptage et sans impact sur le résultat réalisé ni la clôture.
+- **C. Étalement et provisionnement multi-cycles d'un gros projet (Lot 2 · `financement.etalementActif`)** : étalement sur `N` périodes (`spread: { periods, startKey?, perPeriod? }` sur `CHUB.PROJET.ENVELOPPE.ALLOUER`), intégré aux provisions de `CHUB.PILOTAGE.DIRECTIVES.LIRE` (`spreadProvisions`) et consigné en `epargneAffecteeProjetsCents` dans le bilan figé à la clôture **sans jamais modifier `resultCents` ni `PT_capitalizations`**, avec libération automatique au fil des règlements réels.
+- **Projets financés par le patrimoine (codé le 17 novembre 2026)** : voir [docs/COMPTABILITE-PROJET-DE-VIE.md](COMPTABILITE-PROJET-DE-VIE.md) : un projet hors cycle a ses dépenses prélevées directement sur les liquidités du patrimoine.

@@ -1,6 +1,6 @@
 # Applications et services : qui appelle qui, et avec quels réglages
 
-Une **application** (module de niveau 3 : BPM, Budget Famille) se sert de **services** (modules de niveau 2 : Budget,
+Une **application** (module de niveau 3 : BPM, Budget Famille, Financement) se sert de **services** (modules de niveau 2 : Budget,
 Patrimoine, Financement…). Un service ne connaît aucune application : il a des réglages, et chaque application a les siens.
 
 ## Le chemin d'un appel
@@ -58,9 +58,12 @@ Une application qui veut une autre valeur la donne dans `profilServices`. Puis `
 Exemple : `cycle.gestionCycleActive`. À « Non » pour Budget Famille, ses cycles terminés n'attendent plus de clôture et le
 socle refuse d'en clore un ; BPM garde les siennes. Le jour où commence un cycle reste une donnée de chaque foyer.
 
-Exemple : les six réglages du Financement. Une enveloppe les reçoit à sa création, de l'application qui l'ouvre
-(`financement.ouvrirPartage({ targetType })` pour un groupe), et les garde dans `FN_envelope_rules` : les changer ensuite ne
-touche que les enveloppes suivantes. Une enveloppe `shared` ne se voit ni ne se calcule avec celles d'une personne.
+Exemple : les 6 règles d'enveloppe du Financement (`FN_envelope_rules`, figées à l'ouverture de chaque enveloppe : `allowMultiplePendingOverruns`, `overrunBillingMode`, `overrunFundingSource`, `allowZeroAllocation`, `subItemReservationMode`, `releaseOnInactive`) complétées par 3 options de module lues à chaud par application (`financement.reserverEnveloppeSurPrevu`, `financement.etalementActif`, `financement.modeInvestissementActif`, toutes à `false` par défaut).
+
+De la même façon, les autres services exposent leurs propres réglages par application (tous neutres par défaut) :
+- **Cycle (`/admin/Cycle`)** : `cycle.gestionCycleActive`, `cycle.cadenceCycleDefaut` (`'monthly'`), `cycle.cadencesAutorisees` (`'monthly'`).
+- **Budget (`/admin/Budget`)** : `budget.consolidationActive` (`false`), `budget.categoriesChargesActives` (`false`).
+- **Patrimoine (`/admin/Patrimoine`)** : `patrimoine.actifsActifs` (`false`), ainsi que la méthode par défaut (`patrimoine.methodeValorisationActifs`) et les 7 taux annuels signés standard par type d'actif (`patrimoine.tauxActif.<type>`).
 
 Une application lit son profil avec `socle.profilApplication(etat).cycle` ; un service lit celui de son appelant avec
 `socle.configService(etat)`.

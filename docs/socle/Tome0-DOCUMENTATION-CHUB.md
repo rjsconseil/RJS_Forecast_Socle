@@ -840,7 +840,7 @@ stateDiagram-v2
 - **Cible Back-Office** : `PUT /api/bpm/cycle` · Handler : `bpm.configureCycle(ctx, body)` · **Exposition** : `mpv+astra`.
 - **Classe 3 requise** : `expectedRevision` entier **`>= 1`** (révision de **`M_cycle_links`**, obtenue via `dashboard.cycle.revision` ou `setup.principal.cycle.revision`).
 - **Entrées (Classe 2) & Variations** :
-  - *Var. 1 (Activer ou modifier l'ancrage)* : `{ anchorDay: 1..28, startDate?: 'AAAA-MM-JJ' }`
+  - *Var. 1 (Activer ou modifier l'ancrage)* : `{ anchorDay: 1..28, startDate?: 'AAAA-MM-JJ', frequency?: 'monthly' | 'quarterly' | 'weekly' | 'biweekly' }` *(une cadence autre que `'monthly'` exige d'être autorisée dans `cycle.cadencesAutorisees` — Évolution E ; gelée dès la 1re clôture)*
   - *Var. 2 (Désactiver le cycle)* : `{ anchorDay: null, startDate?: null }`
 - **Effets de bord** : `M_EXT_L_muter('configureCycle')` met à jour `M_cycle_links`, renumérote `M_cycles` (si 0 clôture), et **retourne la vue complète `dashboard(ctx)`** (et non un simple objet cycle !).
 - **Erreurs exactes** :
@@ -1085,7 +1085,7 @@ Le Domaine 3 rassemble **toutes les vues de synthèse, de décision et de diagno
 - **Entrées (Classe 2) & Variations** : `{}` ou `{ period: 'AAAA-MM' }`.
 - **Calculs exacts des 5 repères (`items`)** :
   1. `savings` : `surplus.perPeriodCents` (objectif d'excédent étalé) **prime** sur `savingsTargetCents` si les deux sont renseignés.
-  2. `provisions` : somme des provisions mensuelles des objectifs datés futurs.
+  2. `provisions` : somme des provisions mensuelles des objectifs datés futurs (augmentée de l'effort périodique des enveloppes étalées actives si `financement.etalementActif = true`, détaillé dans le bloc optionnel `spreadProvisions` — Évolution C).
   3. `cap` : reste cumulé sur les postes plafonnés.
   4. `available` : `expectedCents - savings - provisions`.
   5. `weekly` : `Math.floor(available / semaines restantes)`.
@@ -1110,9 +1110,9 @@ Le Domaine 3 rassemble **toutes les vues de synthèse, de décision et de diagno
 
 ### 6.3.8 `CHUB.PILOTAGE.IMPACT_BUDGETS.LIRE`
 - **Cible Back-Office** : `GET /api/bpm/impact` · Handler : `bpm.reads.impact(ctx, { period })` · **Exposition** : `bo-bpm`.
-- **Classe 3** : aucune · **Lots SQL** : 5 lots (`PROC_MB_impact` basé sur la date bancaire `realizedDate`).
+- **Classe 3** : aucune · **Lots SQL** : 5 lots (`PROC_MB_impact` basé sur la date bancaire `realizedDate`, complété par `PROC_MB_impact_consolidation` lorsque `budget.consolidationActive = true`).
 - **Entrées (Classe 2) & Variations** : `{}` ou `{ period: 'AAAA-MM' }`. **Exige un cycle actif (`422 FORBIDDEN_BY_RULE` sinon).**
-- **Sortie (`donnees`)** : `{ context, rows: Array<{ budgetId, name, role, receivedCents, spentCents, netCents, toReceiveCents, toPayCents, expectedNetCents }>, consolidated: { status: 'not-defined', reason } }` *(la consolidation brute entre budget vie et budgets projets est volontairement `not-defined` car les projets sur cycle sont déjà reflétés via `accountingDate`, évitant tout double comptage)*.
+- **Sortie (`donnees`)** : `{ context, rows: Array<{ budgetId, name, role, receivedCents, spentCents, netCents, toReceiveCents, toPayCents, expectedNetCents }>, consolidated }` *(par défaut `budget.consolidationActive = false` → `{ status: 'not-defined', reason }` ; une fois activé pour l'application dans `/admin/Budget` — Évolution D — retourne deux consolidations explicites `bankTreasury` sur `realizedDate` et `cycleAccounting` sur `accountingDate` avec `patrimoineWithdrawnCents` et le périmètre `excluded` isolés, vérifiés par `C05`)*.
 - **Exemple concret** :
 ```json
 { "demande": "CHUB.PILOTAGE.IMPACT_BUDGETS.LIRE", "entree": { "period": "2026-12" } }
@@ -1955,7 +1955,7 @@ Le Domaine 8 gouverne la **trajectoire patrimoniale long terme** (stock, cap d'�
   - *Var. 2 (Base objectif d'épargne depuis le dernier cycle clos)* : `{ basis: 'savings-goal' }` *(attention : dans ce mode, le paramètre `contribution` est ignoré !)*.
   - *Var. 3 (Simulation d'hypothèses)* : `{ basis?: 'savings-goal', horizon?: number (silencieusement borné 1..80 !), rate?: -50..50 (400 VALIDATION si hors bornes !), inflation?: -20..50, contribution?: number }`.
   - *Var. 4 (Simulation d'effort supplémentaire)* : `{ ..., extra: number }` (produit `baseline` et `difference[]` année par année).
-- **Sortie (`donnees`)** : `{ context, status: 'ok' | 'missing-hypothesis', hypotheses, rows: Array<{ year, n, nominalCents, realCents, reservedCents, priceIndex }>, keyFigures, realReturnPct, annualContributionCents, goals[] (status: funded|partial|unfunded|outOfHorizon|unknown), baseline?, difference[]?, comparison (actif dès closures.length >= 2 : compare à la moyenne réelle des clôtures) }`.
+- **Sortie (`donnees`)** : `{ context, status: 'ok' | 'missing-hypothesis', hypotheses, rows: Array<{ year, n, nominalCents, realCents, reservedCents, priceIndex }>, keyFigures, realReturnPct, annualContributionCents, goals[] (status: funded|partial|unfunded|outOfHorizon|unknown), baseline?, difference[]?, comparison (actif dès closures.length >= 2 : compare à la moyenne réelle des clôtures) }`. Lorsque `patrimoine.actifsActifs = true` et que le profil possède des actifs actifs (Évolution A), chaque ligne de `rows` et `keyFigures` ajoute en plus la série duale actifs + patrimoine total (`assetsValueCents`, `totalNominalCents`, `totalRealCents` et `assetsAtHorizonCents`, `totalNominalAtHorizonCents`, `totalRealAtHorizonCents`).
 - **Exemple concret** :
 ```json
 {
@@ -2158,7 +2158,7 @@ flowchart LR
 - **Entrées (Classe 2) & Variations** :
   - *Var. 1 (Minimal hors régime d'enveloppe)* : `{ title: string, description?, priority?, startDate?, dueDate? }` (`amount` omis ou `null` = hors régime OK ; **`amount: 0` est rejeté en `422 FORBIDDEN_BY_RULE`** !).
   - *Var. 2 (Avec enveloppe & source)* : `{ ..., amount: number (> 0), fundingSource?: 'cycle' | 'patrimoine' (défaut 'cycle') }`.
-  - *Var. 3 (Avec règles coût tâches & caractère essentiel)* : `{ ..., taskCostMode?: 'time-left' | 'time-spent', hourlyRate?: number | null, essential?: boolean }`.
+  - *Var. 3 (Avec règles coût tâches, caractère essentiel & nature)* : `{ ..., taskCostMode?: 'time-left' | 'time-spent', hourlyRate?: number | null, essential?: boolean, projectKind?: 'consumption' | 'investment' }` *(`projectKind: 'investment'` exige `financement.modeInvestissementActif = true` dans `/admin/Financement` — Évolution A)*.
 - **Effet exact** : crée atomiquement `MP_core_projects` + `M_envelopes` + `FN_envelope_rules` (`taskFundingRequired: true` !) + `MB_budgets` (`role = 'standard'`).
 - **Sortie (`donnees`)** : HTTP `201 Created` (`200 OK` si `replayed: true`) · `{ replayed, coreProjectId, budgetId, detail: BpmProjectDetail }`.
 - **Exemple concret** :
@@ -2218,7 +2218,7 @@ flowchart LR
 ### 12.3.9 `CHUB.PROJET.ENVELOPPE.ALLOUER`
 - **Cible** : `PUT /api/bpm/project-budgets/:id/allocation` (`aliasParams: { id: 'budgetId' }`) · Handler : `bpm.projects.allocate()` · **Exposition** : `mpv+astra`.
 - **Classe 3 requise** : `expectedRevision` entier `>= 1` (**`MB_budgets.revision`**).
-- **Entrées (Classe 2) & Variations** : `{ budgetId, amount: number }` ou `{ budgetId, amount: number, fundingSource: 'cycle' | 'patrimoine' }`.
+- **Entrées (Classe 2) & Variations** : `{ budgetId, amount: number }`, `{ budgetId, amount: number, fundingSource: 'cycle' | 'patrimoine' }`, ou avec étalement multi-cycles `{ ..., spread: { periods, startKey?, perPeriod? } | null }` *(exige `financement.etalementActif = true` dans `/admin/Financement` — Évolution C)*.
 - **Gardes stricts vérifiés** :
   - Refuse `amount === 0` lors de la première allocation (`422 FORBIDDEN_BY_RULE`).
   - Refuse de changer `fundingSource` dès que `fundingSourceLocked` (`regime && hasPaid` → `422 FORBIDDEN_BY_RULE`).
@@ -2229,7 +2229,7 @@ flowchart LR
 ### 12.3.10 `CHUB.PROJET.REGLES_COUT.MODIFIER`
 - **Cible** : `PUT /api/bpm/project-budgets/:id/task-cost` (`aliasParams: { id: 'budgetId' }`) · Handler : `bpm.projects.setTaskCost()` · **Exposition** : `mpv+astra`.
 - **Classe 3 requise** : `expectedRevision` entier `>= 1` (**`MB_budgets.revision`**).
-- **Entrées (Classe 2)** : `{ budgetId, mode?: 'time-left' | 'time-spent', hourlyRate?: number | null, essential?: boolean }` — **exige au moins 1 des 3 champs** (`400 VALIDATION` si aucun fourni).
+- **Entrées (Classe 2)** : `{ budgetId, mode?: 'time-left' | 'time-spent', hourlyRate?: number | null, essential?: boolean, projectKind?: 'consumption' | 'investment' }` — **exige au moins 1 champ** (`400 VALIDATION` si aucun fourni ; `projectKind: 'investment'` exige `financement.modeInvestissementActif = true`).
 - **Effet SQL** : écrit dans **`FN_envelope_rules`** via `PROC_FN_envelope_rules` (invalidation `M_versions` O(1) de `PROC_FN_ventilations`) sans toucher `M_envelopes`.
 - **Sortie (`donnees`)** : `BpmProjectDetail`.
 - **Exemple concret** : `{ "demande": "CHUB.PROJET.REGLES_COUT.MODIFIER", "entree": { "budgetId": "bdg_proj_01", "mode": "time-spent", "hourlyRate": 35, "essential": false }, "contexte": { "expectedRevision": 3 } }`
@@ -2426,7 +2426,7 @@ flowchart LR
 | **`CHUB.PILOTAGE.METEO.LIRE`**<br>• **Var. 1** : `{}` | **Générique** : `GET /api/bpm/meteo` (`mpv+astra`)<br>**Ex.** : `{ "demande": "CHUB.PILOTAGE.METEO.LIRE", "entree": {} }` | 29 lots SQL. 4 temps (`soleil\|eclaircies\|nuages\|orage`), 15 signaux (3 sections), `forecast` (30j/365j), `trends` (`M_FUNC_tendance_glissante`). | Présente le bulletin météo financier global : alertes, vigilances, prévisions et tendances sur cycles clos. |
 | **`CHUB.PILOTAGE.DIRECTIVES.LIRE`**<br>• **Var. 1** : `{}`<br>• **Var. 2** : `{ period: 'AAAA-MM' }` | **Générique** : `GET /api/bpm/directives` (`mpv+astra`)<br>**Ex.** : `{ "demande": "CHUB.PILOTAGE.DIRECTIVES.LIRE", "entree": { "period": "2026-12" } }` | 9 lots SQL. Calcule 5 repères (`savings` avec priorité `surplus`, `provisions`, `cap`, `available`, `weekly`). | Traduit le budget de la période en repères d'action : combien épargner, provisionner et dépenser par semaine. |
 | **`CHUB.PILOTAGE.PERSPECTIVE_TRESORERIE.LIRE`**<br>• **Var. 1** : `{}` (`horizon = 3`)<br>• **Var. 2** : `{ horizon: 1..12 }` | **Générique** : `GET /api/bpm/financial-outlook` (`mpv+astra`)<br>**Ex.** : `{ "demande": "CHUB.PILOTAGE.PERSPECTIVE_TRESORERIE.LIRE", "entree": { "horizon": 6 } }` | 11 lots SQL (tolère absence de cycle). Chaîne `waitingCents` + `horizon` cycles futurs et prélèvements patrimoine. | Anticipe les tensions de trésorerie cycle par cycle sur les prochains mois. |
-| **`CHUB.PILOTAGE.IMPACT_BUDGETS.LIRE`**<br>• **Var. 1** : `{}`<br>• **Var. 2** : `{ period: 'AAAA-MM' }` | **Générique** : `GET /api/bpm/impact` (`bo-bpm`)<br>**Ex.** : `{ "demande": "CHUB.PILOTAGE.IMPACT_BUDGETS.LIRE", "entree": { "period": "2026-12" } }` | 5 lots SQL (`PROC_MB_impact` sur `realizedDate`, cycle requis). `consolidated.status = 'not-defined'`. | Compare l'impact financier individuel du budget de vie et de chaque budget de projet sur une période. |
+| **`CHUB.PILOTAGE.IMPACT_BUDGETS.LIRE`**<br>• **Var. 1** : `{}`<br>• **Var. 2** : `{ period: 'AAAA-MM' }` | **Générique** : `GET /api/bpm/impact` (`bo-bpm`)<br>**Ex.** : `{ "demande": "CHUB.PILOTAGE.IMPACT_BUDGETS.LIRE", "entree": { "period": "2026-12" } }` | 5 lots SQL (`PROC_MB_impact` + `PROC_MB_impact_consolidation`, cycle requis). `not-defined` si `budget.consolidationActive = false`, sinon double consolidation `bankTreasury` + `cycleAccounting` vérifiée par `C05`. | Compare l'impact financier individuel du budget de vie et de chaque budget de projet (et consolide trésorerie/cycle si activé). |
 
 ---
 
@@ -2574,10 +2574,12 @@ Toutes portent l'exposition `bo-bpm` :
 - **Diagnostic fin & analyses dédiées (`6`)** : `CHUB.PILOTAGE.IMPACT_BUDGETS.LIRE`, `CHUB.MOUVEMENTS.REVENUS.LIRE`, `CHUB.MOUVEMENTS.ECHEANCES_DUES.LIRE`, `CHUB.BUDGET.RECURRENCES.LISTER`, `CHUB.PLAFONDS.REVUE.LIRE` (analyse causale des dépassements de plafonds), `CHUB.OBJECTIFS.PROVISIONS.LIRE` (provisions mensuelles par objectif ajustées de l'inflation).
 - **Clôture & branches rapides (`4`)** : `CHUB.CLOTURE.APERCU.LIRE`, `CHUB.CLOTURE.DIRECTE.EXECUTER`, `CHUB.PROJETS.BRANCHES_VIE.LISTER`, `CHUB.PROJETS.BRANCHE_VIE.CREER`.
 
-## A3.2 Distinction claire — Les 3 évolutions documentées NON encore codées (`docs/FINANCEMENT-PROJETS.md`)
+## A3.2 Les 5 évolutions métier paramétrables (A à E) — désormais livrées, inactives par défaut
 
-À ne pas confondre avec les 16 capacités prêtes ci-dessus : [`docs/FINANCEMENT-PROJETS.md`](../FINANCEMENT-PROJETS.md) recense **3 propositions d'évolution métier** qui modifieraient les règles de calcul et restent volontairement **en attente d'arbitrage produit (non implémentées)** :
+Les évolutions métier recensées dans [`docs/FINANCEMENT-PROJETS.md`](../FINANCEMENT-PROJETS.md) et le [Tome 8](./Tome8-DOCUMENTATION-CHUB-APPLICATIONS-ET-EVOLUTIONS.md) sont désormais **toutes implémentées dans le socle (Lots 1 à 3)** et **gouvernées par des réglages par application** dans `/admin/<Module>` (tous à `false` ou `'monthly'` par défaut pour préserver intégralement les comportements existants ; détail complet dans [Tome 10 §20.3](./Tome10-DOCUMENTATION-CHUB-MOTEUR-ET-ARCHITECTURE-FORECAST-GPT.md#203-cinq-mécanismes-métier-paramétrables-a-à-e)) :
 
-- **Proposition A — Projets d'investissement créant un actif** : marquer un projet comme « d'investissement » pour qu'à son achèvement sa valeur estimée entre au patrimoine comme actif distinct (avec dépréciation), distinguant « consommé » et « investi » au bilan.
-- **Proposition B — Réservation immédiate de l'enveloppe sur le solde prévu** : faire peser l'enveloppe attribuée sur le solde prévu du cycle dès l'attribution (sans toucher au réalisé ni au résultat capitalisé).
-- **Proposition C — Étalement d'un gros projet sur plusieurs cycles** : provision mensuelle par cycle (« épargne affectée au projet ») pour lisser l'impact sur les bilans et éviter une chute brutale du patrimoine sur un seul cycle.
+- **Évolution A — Actifs patrimoniaux, 3 modes de financement et valorisation signée par type (`patrimoine.actifsActifs`, `financement.modeInvestissementActif`)** : tables `PT_assets` / `PT_asset_valuations`, 7 demandes `CHUB.PATRIMOINE.{DETAIL,ACTIFS.*}`, séparation Liquidités / Valeur des actifs / Patrimoine total, appréciation ou dépréciation par type (`M_FUNC_valeur_actif`), bilans `investments` et projection duale `M10b`.
+- **Évolution B — Réservation prévisionnelle de l'enveloppe sur le solde prévu (`financement.reserverEnveloppeSurPrevu`)** : reliquat d'enveloppe non payé ni engagé (`bpm.enveloppesReservees`) retranché de `bpm.soldeAttendu` sans double comptage ni impact sur la clôture.
+- **Évolution C — Étalement multi-cycles d'un gros projet (`financement.etalementActif`)** : étalement `spread` sur `CHUB.PROJET.ENVELOPPE.ALLOUER`, provisions `spreadProvisions` dans les directives et `epargneAffecteeProjetsCents` dans le bilan figé à la clôture sans modifier `resultCents` ni `PT_capitalizations`.
+- **Évolution D — Consolidation multi-budgets (`budget.consolidationActive`)** : double consolidation `bankTreasury` + `cycleAccounting` + périmètre `excluded` dans `CHUB.PILOTAGE.IMPACT_BUDGETS.LIRE`, vérifiée par `C05`.
+- **Évolution E — Cadences de cycle multi-fréquences et catégories de charges (`cycle.cadenceCycleDefaut`, `cycle.cadencesAutorisees`, `budget.categoriesChargesActives`)** : support de `monthly`, `quarterly`, `weekly` et `biweekly` dans `M7` (gelé dès la 1re clôture) et activation optionnelle de `MB_charge_categories`.
