@@ -57,6 +57,7 @@
     "chub:contrats": "node scripts/generer-contrats-chub.mjs",
     "chub:bench": "node scripts/bench-chub.mjs",
     "charge": "node scripts/charge-simultanee.mjs",
+    "charge:haute": "node scripts/charge-simultanee.mjs --haute-charge",
     "controle:carte": "node scripts/controle-carte.mjs",
     "controle:couleurs": "node scripts/controle-couleurs.mjs",
     "controle:formats": "node scripts/controle-formats.mjs",

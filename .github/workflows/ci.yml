@@ -248,11 +248,15 @@ jobs:
             api/generated/socle-manifest.json
           retention-days: 3
 
-  e2e:
-    name: Interface (site construit, Chromium)
+  e2e-tests:
+    name: Interface lot ${{ matrix.lot }}/2 (Chromium)
     needs: web
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        lot: [1, 2]
     services:
       postgres:
         image: postgres:16
@@ -281,10 +285,25 @@ jobs:
       - name: Chromium
         run: npx playwright-core install --with-deps chromium
       # Site servi comme en production avec manifeste autonome (SOCLE_USE_MANIFEST=1).
-      - name: Tests d'interface (recette + auth obligatoire)
-        run: npm run e2e:auth && npm run e2e:ci
+      - name: Tests d'interface lot ${{ matrix.lot }}/2
+        run: |
+          if [ "${{ matrix.lot }}" = "1" ]; then
+            npm run e2e:auth && node scripts/e2e-ci.mjs --lot 1/2
+          else
+            node scripts/e2e-ci.mjs --lot 2/2
+          fi
         env:
           SOCLE_USE_MANIFEST: '1'
+
+  # Travail d'agrégation conservant exactement le nom exigé par la protection de branche `main`.
+  e2e:
+    name: Interface (site construit, Chromium)
+    needs: [e2e-tests]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Validation des 2 lots E2E Chromium
+        run: echo "✓ 2 lots E2E Chromium (auth, navigation, écrans, textes, gestes, MPV, CHUB, applications, projets) validés."
 
   clean-room:
     name: Certification boîte noire (clean-room + attestation)

@@ -20,6 +20,7 @@ import { checkChubIntegral } from '../e2e/chub-integral.e2e.mjs';
 import { checkTextes } from '../e2e/textes-par-interface.e2e.mjs';
 import { FICHES, chargerPiece } from '../shared/moteur/m_inscriptions.mjs';
 import { ouvrirBaseEssai } from '../base-de-donnees/moteur/m_base_essai.mjs';
+import { etapesDuLotE2e, lireLotE2e } from './e2e-lots.mjs';
 
 const root = resolve(import.meta.dirname, '..');
 assert(existsSync(join(root, 'web/dist/web/browser/index.html')), 'Site non construit : lancer d’abord npm run build.');
@@ -29,7 +30,6 @@ const chrome = process.env.CHROME_PATH ?? ['/opt/pw-browsers/chromium', '/Applic
 assert(chrome && existsSync(chrome), 'Navigateur introuvable : CHROME_PATH, ou npx playwright-core install chromium.');
 
 const dir = await mkdtemp(join(tmpdir(), 'socle-e2e-'));
-const essai = await ouvrirBaseEssai();
 const freePort = () => new Promise((res) => { const s = createServer().listen(0, '127.0.0.1', () => { const { port } = s.address(); s.close(() => res(port)); }); });
 const children = [];
 const start = (args, env) => {
@@ -50,7 +50,21 @@ async function waitFor(url, ms = 20000) {
   throw new Error(`Injoignable : ${url}`);
 }
 
+const AVEC_PARCOURS = FICHES.filter((f) => f.essais.ecrans);
+const parcoursDemande = AVEC_PARCOURS.find((f) => process.argv.includes(`--${f.id}`));
+const idxLot = process.argv.indexOf('--lot');
+const lotSpec = idxLot >= 0 ? process.argv[idxLot + 1] : process.env.SOCLE_E2E_LOT;
+const lot = lireLotE2e(lotSpec);
+const modeCible = process.argv.includes('--ecrans') || process.argv.includes('--gestes') || process.argv.includes('--mpv') || Boolean(parcoursDemande) || Boolean(process.env.E2E_APP);
+const etapes = new Set(lot ? etapesDuLotE2e(lot.index, lot.total) : etapesDuLotE2e(1, 1));
+const seulProjets = !modeCible && etapes.size === 1 && etapes.has('projets');
+const essai = seulProjets ? null : await ouvrirBaseEssai();
+
 try {
+  if (seulProjets) {
+    if (lot) console.log(`Lot E2E ${lot.index}/${lot.total} : projets (base et serveurs dédiés)`);
+    await run('Projets de la vie, de bout en bout', ['e2e/projets.e2e.mjs'], { CHROME_PATH: chrome, E2E_API_PORT: String(await freePort()), E2E_WEB_PORT: String(await freePort()) });
+  } else {
   const apiPort = await freePort();
   const sitePort = await freePort();
   const apiEnv = { J1_API_PORT: String(apiPort), J1_ENABLE_RECETTE_RESET: '1', SOCLE_PG_URL: essai.url, SOCLE_AUTH: 'local', SOCLE_HOST: '127.0.0.1' };
@@ -86,8 +100,6 @@ try {
   const browserEnv = { BPM_BASE_URL: site, CHROME_PATH: chrome };
   // npm run e2e:app -- <clé> : la seule application autonome demandée (E2E_APP), sans les autres parcours du socle.
   // Les parcours de chaque application inscrite : tous ensemble, ou une seule par `npm run e2e:ci -- --<id>`.
-  const AVEC_PARCOURS = FICHES.filter((f) => f.essais.ecrans);
-  const parcoursDemande = AVEC_PARCOURS.find((f) => process.argv.includes(`--${f.id}`));
   const parcourir = async (fiche) => (await chargerPiece(fiche.essais.ecrans))(site, chrome);
   if (process.argv.includes('--ecrans')) {
     await checkEcrans(site, chrome);
@@ -100,17 +112,23 @@ try {
   } else if (process.env.E2E_APP) {
     await run(`Tests d’interface de l’application ${process.env.E2E_APP}`, ['e2e/astra.e2e.mjs'], browserEnv);
   } else {
+    if (lot) console.log(`Lot E2E ${lot.index}/${lot.total} : ${[...etapes].join(', ')}`);
     // BPM-Astra est une archive (docs/ARCHITECTURE.md § 9, fronts spécialisés) : ses parcours (astra.e2e, bpm-navigation.e2e) ne tournent plus.
-    await run('Réglages de la navigation', ['e2e/navigation-system.e2e.mjs'], browserEnv);
+    if (etapes.has('navigation')) await run('Réglages de la navigation', ['e2e/navigation-system.e2e.mjs'], browserEnv);
     // Avant les parcours, qui écrivent : les écrans se mesurent sur le jeu d'essai tel quel.
-    await checkEcrans(site, chrome);
-    await checkTextes(site, chrome);
-    await checkGestes(site, chrome);
-    await checkMpv(site, chrome);
-    await checkChubIntegral(site, chrome);
-    for (const fiche of AVEC_PARCOURS) await parcourir(fiche);
+    if (etapes.has('ecrans')) await checkEcrans(site, chrome);
+    if (etapes.has('textes')) await checkTextes(site, chrome);
+    if (etapes.has('gestes')) await checkGestes(site, chrome);
+    if (etapes.has('mpv')) await checkMpv(site, chrome);
+    if (etapes.has('chub')) await checkChubIntegral(site, chrome);
+    if (etapes.has('applications')) {
+      for (const fiche of AVEC_PARCOURS) await parcourir(fiche);
+    }
     // Scénario des projets de mai à novembre : sa propre API et son propre site, sur d'autres ports.
-    await run('Projets de la vie, de bout en bout', ['e2e/projets.e2e.mjs'], { CHROME_PATH: chrome, E2E_API_PORT: String(await freePort()), E2E_WEB_PORT: String(await freePort()) });
+    if (etapes.has('projets')) {
+      await run('Projets de la vie, de bout en bout', ['e2e/projets.e2e.mjs'], { CHROME_PATH: chrome, E2E_API_PORT: String(await freePort()), E2E_WEB_PORT: String(await freePort()) });
+    }
+  }
   }
 } catch (err) {
   console.error(err.stack ?? err);
@@ -119,5 +137,5 @@ try {
   for (const c of children) c.kill('SIGTERM');
   await new Promise((r) => setTimeout(r, 500));
   await rm(dir, { recursive: true, force: true });
-  await essai.supprimer();
+  await essai?.supprimer();
 }
