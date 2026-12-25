@@ -734,20 +734,20 @@ test('sgbd · lectures nommées : chaque lot est calculé par la base, règles e
         );
       }
 
-      // Évolution 4 : préparation de nuit (base:preparer) — chauffe les 28 procédures actives (23 CL/MB/MP + 5 FN) pour une
-      // date donnée afin que la première lecture d'écran du matin réutilise 28/28 lectures actives sans recalculer.
+      // Évolution 4 : préparation de nuit (base:preparer) — chauffe les 29 procédures actives (24 CL/MB/MP + 5 FN) pour une
+      // date donnée afin que la première lecture d'écran du matin réutilise 29/29 lectures actives sans recalculer.
       await Promise.allSettled([...enArrierePlan]);
       await pool.query('DELETE FROM \"M_empreintes\"');
       await pool.query('DELETE FROM \"M_lancements\"');
       const prep = await preparer(url, { jour: '2026-12-20' });
       assert.ok(prep.profils >= 2);
-      assert.equal(prep.empreintes, prep.profils * 28);
+      assert.equal(prep.empreintes, prep.profils * 29);
       const { rows: [{ revision: revPrep }] } = await pool.query('SELECT revision FROM \"M_partitions\" WHERE user_id=$1', [profil]);
       await engine.readScreens(profil, Number(revPrep), '2026-12-20', null);
       await Promise.allSettled([...enArrierePlan]);
       const { rows: matinal } = await pool.query('SELECT procedure, mode, issue FROM \"M_lancements\" ORDER BY id');
-      assert.equal(matinal.length, 28);
-      assert.ok(matinal.every((r) => r.mode === 'total' && r.issue === 'reutilise'), 'après preparer(), 28/28 lectures actives réutilisées sans recalcul');
+      assert.equal(matinal.length, 29);
+      assert.ok(matinal.every((r) => r.mode === 'total' && r.issue === 'reutilise'), 'après preparer(), 29/29 lectures actives réutilisées sans recalcul');
 
       // Évolution 7 : nettoyage périodique du cache (journal + lignes orphelines d'un profil supprimé).
       await pool.query(`INSERT INTO \"M_empreintes\" (procedure, user_id, parametres, "empreinteEntrees", "empreinteResultat", lignes)
@@ -755,10 +755,10 @@ test('sgbd · lectures nommées : chaque lot est calculé par la base, règles e
       await pool.query(`INSERT INTO "CL_res_periodes" (user_id, id, "cycleLinkId", "periodKey", "periodStart", "periodEnd", rank, opened, "current")
         VALUES ('user_fantome', 'fantome@2026-12', 'fantome', '2026-12', '2026-12-01', '2026-12-31', 0, true, true)`);
       const net = await nettoyerCache(url, { retentionJours: 0 });
-      assert.ok(net.lancementsSupprimes >= 28, `journal purgé : ${net.lancementsSupprimes}`);
+      assert.ok(net.lancementsSupprimes >= 29, `journal purgé : ${net.lancementsSupprimes}`);
       assert.ok(net.orphelinsSupprimes >= 2, `orphelins purgés : ${net.orphelinsSupprimes}`);
       const { rows: [restEmp] } = await pool.query('SELECT count(*)::int AS n FROM \"M_empreintes\"');
-      assert.equal(restEmp.n, prep.profils * 28, 'les profils actifs gardent leurs empreintes');
+      assert.equal(restEmp.n, prep.profils * 29, 'les profils actifs gardent leurs empreintes');
 
       // Évolution 6 : préfixes resserrés — les écrans sans procédure ne déclenchent plus les 13 lots BPM.
       assert.deepEqual(socle.store.lotsDe('/api/bpm/cost-centers'), []);

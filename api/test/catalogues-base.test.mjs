@@ -1,5 +1,5 @@
-// Lots B.3 / B.5 / B.6 — Installation modulaire, unification des catalogues en base (PARAM_formules 140 = 104 calculs
-// + 38 métriques, PARAM_reglages, PARAM_listes) et pilotage effectif BDD → JS à l'ouverture (runtime.catalogues).
+// Lots B.3 / B.5 / B.6 — Installation modulaire, unification des catalogues en base (PARAM_formules : calculs
+// + 39 métriques, PARAM_reglages, PARAM_listes) et pilotage effectif BDD → JS à l'ouverture (runtime.catalogues).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import pg from 'pg';
@@ -65,7 +65,7 @@ test('B.5 · l’installateur peuple PARAM_formules (calculs + métriques), PARA
       (SELECT count(DISTINCT cle)::int FROM \"M_listes\" WHERE table_etat IS NOT NULL) AS listes_etats
   `);
   assert.equal(counts.calculs, calculsDeclares().length);
-  assert.equal(counts.metriques, 38);
+  assert.equal(counts.metriques, 39);
   assert.ok(counts.reglages > 100);
   assert.equal(counts.listes_socle, CATALOGUE_LISTES.length);
   assert.ok(counts.listes_apps >= 0);

@@ -12,7 +12,7 @@ const SANS_LECTURE = [
   'PROC_MQ_calendrier', 'PROC_PT_objectifs',
 ];
 
-test('M_procedures · catalogue exhaustif des 56 procédures du socle (28 à résultat gardé, 28 lectures simples), 22 traitements @formule, ceux des applications et dépendances O(1) M_versions', async () => {
+test('M_procedures · catalogue exhaustif des 57 procédures du socle (29 à résultat gardé, 28 lectures simples), 22 traitements @formule, ceux des applications et dépendances O(1) M_versions', async () => {
   const essai = await ouvrirBaseEssai();
   const c = new pg.Client({ connectionString: essai.url });
   await c.connect();
@@ -27,8 +27,8 @@ test('M_procedures · catalogue exhaustif des 56 procédures du socle (28 à ré
       FROM "M_procedures" ORDER BY section, ordre
     `);
     const duSocle = procs.filter((p) => !duneApplication(p));
-    assert.equal(duSocle.length, 56);
-    assert.equal(duSocle.filter((p) => p.tableResultat).length, 28);
+    assert.equal(duSocle.length, 57);
+    assert.equal(duSocle.filter((p) => p.tableResultat).length, 29);
 
     // Chaque procédure de calcul recensée dans M_objets_sql doit figurer dans M_procedures.
     const { rows: objs } = await c.query(`
@@ -64,7 +64,7 @@ test('M_procedures · catalogue exhaustif des 56 procédures du socle (28 à ré
       ORDER BY l.nom COLLATE "C"
     `);
     const graphe = Object.fromEntries(depRows.map((r) => [r.nom, r]));
-    assert.equal(Object.keys(graphe).length, 48 + procs.filter((p) => duneApplication(p) && p.lecture).length);
+    assert.equal(Object.keys(graphe).length, 49 + procs.filter((p) => duneApplication(p) && p.lecture).length);
     assert.deepEqual(Object.values(graphe).flatMap((d) => d.procedure ?? []).sort(), procs.filter((p) => p.lecture).map((p) => p.nom).sort());
     assert.deepEqual(graphe.tasks.tablesLues, ['MP_core_projects', 'MP_tasks']);
     assert.ok(graphe.cloture.reglagesLus.includes('bpm.chargesIndispensables'));
@@ -145,7 +145,7 @@ test('M_procedures · cadre unique M_PROC_executer_traitement : modes entrees, t
     }
     await c.query('COMMIT');
     const { rows: [cnt] } = await c.query('SELECT count(*)::int AS n FROM "M_empreintes" WHERE user_id = $1', [uid]);
-    assert.equal(cnt.n, 28);
+    assert.equal(cnt.n, 29);
   } finally {
     await c.end();
     await socle.close();
