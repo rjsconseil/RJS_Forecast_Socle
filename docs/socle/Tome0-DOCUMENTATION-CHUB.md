@@ -17,7 +17,7 @@
 > - [Spécification des pistons `M_EXT_`](./MOTEUR-M-EXT.md)
 > - [Intégrité des commandes Object Management](./integrite-des-commandes.md)
 > - [Procédures SQL et cache](../PROCEDURES.md)
-> - [Comptabilité du Projet de vie](../COMPTABILITE-PROJET-DE-VIE.md) · [Financement des projets](../FINANCEMENT-PROJETS.md) · [Lore BPM](../LORE-BPM.md) · [Mon projet de vie](../MON-PROJET-DE-VIE.md)
+> - [Comptabilité du Projet de vie](../COMPTABILITE-PROJET-DE-VIE.md) · [Financement des projets](../FINANCEMENT-PROJETS.md) · [Lore BPM (archive)](../archives/historique-2026-11/LORE-BPM.md) · [Mon projet de vie](../MON-PROJET-DE-VIE.md)
 
 ---
 
@@ -58,7 +58,7 @@
 
 L'architecture de **RJS Forecast** suit un modèle à deux dimensions complémentaires : un **moteur technique agnostique et surpuissant** en bas (Cœur SQL `M_` + m_shell `N-1`), sur lequel reposent des **middlewares et une application back-office métier** (`BPM` N3), servis à **une seule interface active à la fois** par un goulet d'étranglement strict (**`CHUB`**).
 
-Côté fonctionnel, l'application back-office **`BPM` (Budget / Patrimoine Management)** porte une vision métier unifiée ([`docs/LORE-BPM.md`](../LORE-BPM.md), [`docs/MON-PROJET-DE-VIE.md`](../MON-PROJET-DE-VIE.md)) :
+Côté fonctionnel, l'application back-office **`BPM` (Budget / Patrimoine Management)** porte une vision métier unifiée ([`LORE-BPM.md` (archive)](../archives/historique-2026-11/LORE-BPM.md), [`docs/MON-PROJET-DE-VIE.md`](../MON-PROJET-DE-VIE.md)) :
 
 1. **Unicité du projet de vie** : chaque utilisateur ou foyer possède **un seul projet de vie**. Il réunit son budget courant (`MB_budgets` `role = 'life'`), son patrimoine (`PT_patrimoines`), sa liaison de cycle (`M_cycle_links`) et sert de **père** à tous ses projets de la vie (`MB_budgets` `role = 'standard'`).
 2. **Fil conducteur unique — l'argent des projets** : une enveloppe attribuée à un projet devient des parts de tâches, puis des dépenses réglées (via le formulaire unique des flux) qui pèsent sur le cycle (ou directement sur le patrimoine), sur les postes budgétaires et leurs plafonds, sur les bilans de clôture et in fine sur la trajectoire patrimoniale.

@@ -1,5 +1,7 @@
 # Le lore de BPM
 
+> **Archive historique (17 novembre 2026).** Conservé pour la mémoire produit. Pour la spécification active et le vocabulaire vivant du socle, voir la [Bible du socle](../../socle/README.md) et le [Guide de paramétrage `PAR-01`](../../parametrage/PAR-01-GUIDE-PARAMETRAGE-PLATEFORME.md).
+
 _17 novembre 2026. La vision de Budget/Patrimoine Management racontée une fois, et le lexique qui en
 découle. Chaque écran, onglet, bouton et message emploie ces mots-là, avec ce sens-là, et pas d'autres._
 
