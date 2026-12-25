@@ -216,3 +216,47 @@ demande renvoyée avec la même clé et le même contenu reçoit le premier rés
 **Pourquoi `REG_` et `SY_`, et pas `M_`** : `M_` marque les pièces du Moteur. Ces six tables n'en sont pas : elles sont son
 programme, immatériel. Leur préfixe dit la section qui les range (`shared/sections.json`) : Réglages ou Système. Elles gardent
 leur nom, même si les dossiers du moteur sont un jour regroupés (décision du 25 décembre 2026).
+
+### L'image : un moteur et sa cartographie
+
+Un moteur de voiture moderne a une mécanique et une **cartographie**, enregistrée dans son calculateur. Deux mécaniques
+identiques se conduisent différemment quand leur cartographie change. Le Moteur suit la même idée (Roosevelt, 25 décembre 2026).
+
+**Les pièces, avec `M_`** (`m_` en JavaScript)
+
+| Dans le Moteur | Dans l'image |
+| --- | --- |
+| Moteur Général | Le bloc, qui se monterait dans n'importe quel véhicule |
+| Moteur Forecast | L'équipement ajouté pour la prévision : échéances, clôtures, enveloppes, plafonds |
+| Pistons `M_EXT_` | Les emplacements prévus pour brancher les modules |
+| `M_reglages`, `M_formules`, `M_listes` | Les réglages d'usine, livrés avec le bloc |
+| m_shell | L'enveloppe et les câbles qui actionnent le tout |
+
+**Le programme, sans `M_`**
+
+| Dans le Moteur | Dans l'image |
+| --- | --- |
+| `REG_parameters` | La cartographie commune à tout le site |
+| `REG_profile_parameters` | Les préférences du conducteur, qui passent avant la cartographie commune |
+| `REG_settings_journal` | Le carnet des reprogrammations |
+| `REG_settings_snapshots` | Les cartographies sauvegardées, pour revenir en arrière |
+| `REG_settings_rights` | Qui a accès à la prise de reprogrammation |
+| `SY_creation_requests` | Le carnet de reçus : il évite de faire deux fois la même opération |
+
+**Les nuances**
+
+- **Un programme vide n'arrête pas le Moteur** : il tourne avec ses réglages d'usine. Son support doit pourtant exister : sans
+  les tables elles-mêmes, les enveloppes et les calculs qui en dépendent ne s'installent pas.
+- **Le programme règle les pièces, il n'en fabrique pas.** Un seuil se règle, une formule existante se réécrit. Un calcul ou
+  une capacité qui n'existe pas encore demande du code.
+- **Une formule changée passe par l'atelier** : le choix est noté dans `REG_parameters`, et le m_shell en range la traduction
+  SQL dans `M_formules`, à côté de celle d'usine. Le programme garde la décision, la pièce garde de quoi l'exécuter.
+- **Le carnet de reçus n'est pas un réglage** : il est rangé avec le programme parce que le Moteur le consulte avant d'agir,
+  mais c'est le Moteur qui le remplit.
+
+**Où ranger une future table** : si elle fait partie du mécanisme, ou garde ce qu'il produit, c'est une pièce, donc `M_`. Si
+elle enregistre ce que le site a choisi sur la façon de travailler, c'est du programme, donc pas de `M_`.
+
+**Une exception existe déjà** : ce qu'une application attend de chaque service est réglable, mais gardé dans
+`M_app_module_params` (voir [APPLICATIONS-ET-SERVICES.md](./APPLICATIONS-ET-SERVICES.md)). Chaque changement est noté dans
+`REG_settings_journal`, puis reporté dans cette table au cours de la même transaction. Elle garde son nom.

@@ -11,6 +11,11 @@ Les PR du socle, de la plus récente à la plus ancienne. La référence de l'ar
 - Il rend les mêmes chiffres que le module Financement, environ cinq fois plus vite sur un gros volume ([relevés](docs/releves/socle-moteur-financement-2026-12-25.md)).
 - Rien ne l'emploie encore : le module Financement reste en place jusqu'à l'étape suivante. Aucun écran ni aucun chiffre ne change. Pas de mise à jour de la base.
 
+## Socle — L'image du moteur et de sa cartographie — 25 décembre 2026
+
+- La référence du moteur développe l'image du moteur programmé par ses tables : les pièces portent `M_`, le programme ne le porte pas. Elle dit aussi où ranger une future table ([l'image](docs/socle/MOTEUR-M-EXT.md#limage--un-moteur-et-sa-cartographie)).
+- Documentation seule : aucun code ni aucune table ne change. Pas de mise à jour de la base.
+
 ## Socle — Le vocabulaire du moteur est fixé — 25 décembre 2026
 
 - « Le Moteur » a deux couches : la partie de la base préfixée `M_`, et le « m_shell », la couche JavaScript qui l'entoure et permet de l'actionner. En base, il a deux parties : le Moteur Général, adaptable à toute application, et le Moteur Forecast, fait pour la prévision. Les cinq tables `REG_` et `SY_creation_requests` en sont le programme : elles enregistrent le comportement qu'il doit avoir. Les autres tables n'en font pas partie ([vocabulaire](docs/socle/MOTEUR-M-EXT.md#vocabulaire--le-moteur-ses-deux-parties-et-le-m_shell)).
