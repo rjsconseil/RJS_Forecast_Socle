@@ -143,8 +143,9 @@ CALL "M_PROC_declarer_traitement"(
              m."paidCents" AS paye, m."engagedCents" AS engage,
              m."paidBeforeAllocationCents" AS avant, m."unsharedChargesCents" AS hors_parts,
              m."hasPaid" AS regle, m."allSubItemsDone" AS finies, m."returnsCount" AS nb_retours,
-             m."provisionPeriods", m."provisionPerPeriodCents", m."provisionStartKey", m."provisionedCents"
+             ev."provisionPeriods", ev."provisionPerPeriodCents", ev."provisionStartKey", ev."provisionedCents"
       FROM m
+      JOIN "M_envelopes" ev ON (ev.user_id, ev.id) = ($1, m.id)
       JOIN c ON c."envelopeId" = m.id
       LEFT JOIN d ON d."envelopeId" = m.id
       LEFT JOIN p ON p."envelopeId" = m.id

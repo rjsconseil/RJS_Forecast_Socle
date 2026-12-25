@@ -6891,6 +6891,7 @@
       "lifeProject.budget.shares": "objet",
       "lifeProject.budget.shares.{id}": "nombre",
       "lifeProject.budget.sharesCents": "nombre",
+      "lifeProject.budget.spread": "vide",
       "lifeProject.budget.state": "texte",
       "lifeProject.budget.taskCost": "objet",
       "lifeProject.budget.taskCost.hourlyRateCents": "vide",

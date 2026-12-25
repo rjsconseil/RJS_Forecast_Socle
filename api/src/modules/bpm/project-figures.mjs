@@ -130,6 +130,7 @@ export function lifeProjectBudget(state, comp, { figures, period, children, over
     abandoned: null,
     // Ses tâches suivent le calcul par défaut du budget restant (selon le temps restant) : pas de taux horaire.
     taskCost: { mode: ETATS.modeCoutTache.timeLeft, hourlyRateCents: null },
+    spread: null,
     life: {
       unique: true,
       compositionId: comp.id,

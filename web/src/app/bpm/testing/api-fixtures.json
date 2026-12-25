@@ -1966,6 +1966,7 @@
     "mode": "time-left",
     "hourlyRateCents": null
    },
+   "spread": null,
    "life": null,
    "periodPaidCents": 0
   },

@@ -4,7 +4,10 @@
 import { fail } from '../../moteur/m_erreurs.mjs';
 import { today } from '../../moteur/m_horloge.mjs';
 import { expectedRevisionOf, integer, money, oneOf, text } from '../../moteur/m_validation.mjs';
+import { limiteDeStructure } from '../../moteur/m_reglages/m_seuils.mjs';
 import { calcul } from '../../produit/calculs/index.mjs';
+
+const PERIODES_ETALEMENT = limiteDeStructure('objectif.periodesSurplus');
 import { isActiveReturn, isOverrunPending, isRequestPending } from '../financement/api.mjs';
 import { estTacheTerminee, taskAllocatedShareCentsOf } from '../core/api.mjs';
 import { ETATS, PREDICATS_ETATS } from '../../../../shared/produit/etats.mjs';
@@ -53,7 +56,7 @@ function lireEtalement(spreadInput, cents, courant, cleDefaut) {
   if (!(cents > 0)) {
     fail('FORBIDDEN_BY_RULE', 'Une enveloppe doit avoir un montant positif pour être étalée sur plusieurs cycles.', { field: 'spread' });
   }
-  const periods = integer('spread.periods', spreadInput.periods, { min: 1, max: 600 });
+  const periods = integer('spread.periods', spreadInput.periods, { min: PERIODES_ETALEMENT.min, max: PERIODES_ETALEMENT.max });
   const perPeriodCents = spreadInput.perPeriod !== undefined
     ? money('spread.perPeriod', spreadInput.perPeriod, { positive: true })
     : calcul('financement.provisionParPeriode', { enveloppe: cents, periodes: periods });
