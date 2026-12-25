@@ -12,9 +12,9 @@ describe('Apparence du site (style de l’interface, page d’accueil)', () => {
     expect(typeof appareilEnModeSombre()()).toBe('boolean');
   });
 
-  it('mène à la page d’accueil choisie dans BPM-Astra, sinon à l’accueil par défaut', () => {
-    expect(adresseDAccueil('mouvements')).toBe('/bpm-astra/mouvements');
-    expect(adresseDAccueil('plafonds/postes')).toBe('/bpm-astra/plafonds/postes');
+  it('mène à la page d’accueil choisie dans l’interface standard, sinon à l’accueil par défaut', () => {
+    expect(adresseDAccueil('mouvements')).toBe('/mon-projet-de-vie/mouvements');
+    expect(adresseDAccueil('plafonds/postes')).toBe('/mon-projet-de-vie/plafonds/postes');
     expect(adresseDAccueil('accueil')).toBeNull();
     expect(adresseDAccueil(null)).toBeNull();
     expect(adresseDAccueil('https://ailleurs')).toBeNull();

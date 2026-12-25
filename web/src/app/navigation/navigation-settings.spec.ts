@@ -35,9 +35,9 @@ describe('atelier navigation BPM', () => {
     page = fixture.componentInstance;
     fixture.detectChanges();
   });
-  it('ne propose que BPM et conserve les paramètres des autres zones', () => {
-    expect(page.parts().map((p) => p.key)).toEqual(['zone:bpm-astra']);
-    expect(page.scope()).toBe('module:bpm-astra');
+  it('ne propose que l’application choisie et conserve les paramètres des autres zones', () => {
+    expect(page.parts().map((p) => p.key)).toEqual(['zone:mon-projet-de-vie']);
+    expect(page.scope()).toBe('module:mon-projet-de-vie');
     page.setStyle('section', 'size', 20);
     page.resetOrder();
     expect(page.draft().scopes['module:noyau']).toEqual(original.scopes['module:noyau']);
@@ -56,8 +56,8 @@ describe('atelier navigation BPM', () => {
   it('sépare les menus de contenu des onglets et présente les modifications', () => {
     page.chooseSurface('contents');
     page.preset('comfortable');
-    expect(page.draft().scopes['module:bpm-astra'].styles?.contents?.content?.minHeight).toBe(44);
-    expect(page.draft().scopes['module:bpm-astra'].styles?.secondary).toBeUndefined();
+    expect(page.draft().scopes['module:mon-projet-de-vie'].styles?.contents?.content?.minHeight).toBe(44);
+    expect(page.draft().scopes['module:mon-projet-de-vie'].styles?.secondary).toBeUndefined();
     expect(page.changeCount()).toBe(1);
     page.discard();
     expect(page.dirty()).toBe(false);
@@ -83,13 +83,13 @@ describe('protection du brouillon', () => {
     const clean = new Event('beforeunload', { cancelable: true }) as BeforeUnloadEvent;
     page.beforeUnload(clean);
     expect(clean.defaultPrevented).toBe(false);
-    page.setLabel('/bpm-astra/mouvements', 'Budget');
+    page.setLabel('/mon-projet-de-vie/mouvements', 'Budget');
     const dirty = new Event('beforeunload', { cancelable: true }) as BeforeUnloadEvent;
     page.beforeUnload(dirty);
     expect(dirty.defaultPrevented).toBe(true);
     page.busy.set(true);
-    page.setLabel('/bpm-astra/mouvements', 'Autre');
-    expect(page.settings().labels?.['/bpm-astra/mouvements']).toBe('Budget');
+    page.setLabel('/mon-projet-de-vie/mouvements', 'Autre');
+    expect(page.settings().labels?.['/mon-projet-de-vie/mouvements']).toBe('Budget');
   });
 });
 it('conserve les saisies de menu invalides pour les corriger avant enregistrement', () => {
@@ -117,7 +117,7 @@ it('conserve les saisies de menu invalides pour les corriger avant enregistremen
 it('sélectionne un élément puis réutilise son style sans modifier la source',()=>{
  TestBed.configureTestingModule({providers:[{provide:NavigationSystem,useValue:{catalog:SITE_NAVIGATION,configuration:signal({version:1,scopes:{}}),ready:signal(true),error:signal('')}}]});
  const page=TestBed.runInInjectionContext(()=>new NavigationSettingsPage());
- const root=SITE_NAVIGATION.tree.find(n=>n.key==='zone:bpm-astra')!;
+ const root=SITE_NAVIGATION.tree.find(n=>n.key==='zone:mon-projet-de-vie')!;
  page.selectNode(root.children![0]);expect(page.selected().key).toBe(root.children![0].key);
  page.chooseSurface('primary');page.setStyle('section','size',18);page.copyStyle();
  page.chooseSurface('contents');page.pasteStyle();expect(page.style('content').size).toBe(18);
@@ -129,25 +129,25 @@ it('édite les relations dans le brouillon, régénère l’arbre et annule le d
     catalog:SITE_NAVIGATION,configuration:signal({version:1,scopes:{}}),ready:signal(true),error:signal(''),
   }}]});
   const page=TestBed.runInInjectionContext(()=>new NavigationSettingsPage());
-  const original=page.generated().nodes.get('/bpm-astra/cloture')!.children.find(child=>child.kind==='subpage' && !child.key.endsWith('#main'))!;
+  const original=page.generated().nodes.get('/mon-projet-de-vie/projets/:id')!.children.find(child=>child.kind==='subpage' && !child.key.endsWith('#main'))!;
   page.selectNode(original);
-  page.setParent('/bpm-astra/plafonds');
-  expect(page.selectedRelation().parent).toBe('/bpm-astra/plafonds');
-  expect(page.generated().nodes.get('/bpm-astra/cloture')!.children.some(child=>child.key===original.key)).toBe(false);
+  page.setParent('/mon-projet-de-vie/bilans');
+  expect(page.selectedRelation().parent).toBe('/mon-projet-de-vie/bilans');
+  expect(page.generated().nodes.get('/mon-projet-de-vie/projets/:id')!.children.some(child=>child.key===original.key)).toBe(false);
   expect(page.changes().some(change=>change.key==='relations')).toBe(true);
   expect(page.validationErrors()).toEqual([]);
   page.undo();
-  expect(page.selectedRelation().parent).toBe('/bpm-astra/cloture');
+  expect(page.selectedRelation().parent).toBe('/mon-projet-de-vie/projets/:id');
   expect(page.dirty()).toBe(false);
 });
-it('permet de basculer sur une autre interface déclarée (Mon projet de vie) sans toucher aux autres portées', () => {
+it('permet de basculer sur une autre interface déclarée (Budget Famille) sans toucher aux autres portées', () => {
   TestBed.configureTestingModule({
     imports: [NavigationSettingsPage],
     providers: [{
       provide: NavigationSystem,
       useValue: {
         catalog: SITE_NAVIGATION,
-        configuration: signal({ version: 1, scopes: { 'module:bpm-astra': { labels: { '/bpm-astra': 'Astra' } } } }),
+        configuration: signal({ version: 1, scopes: { 'module:mon-projet-de-vie': { labels: { '/mon-projet-de-vie': 'MPV' } } } }),
         ready: signal(true),
         error: signal(''),
       },
@@ -156,14 +156,14 @@ it('permet de basculer sur une autre interface déclarée (Mon projet de vie) sa
   const fixture = TestBed.createComponent(NavigationSettingsPage);
   fixture.detectChanges();
   const page = fixture.componentInstance;
-  expect(page.applications().map((a) => a.id)).toContain('mon-projet-de-vie');
-  page.changeModule('mon-projet-de-vie');
+  expect(page.applications().map((a) => a.id)).toContain('famille');
+  page.changeModule('famille');
   fixture.detectChanges();
-  expect(page.moduleId()).toBe('mon-projet-de-vie');
-  expect(page.scope()).toBe('module:mon-projet-de-vie');
-  expect(page.parts().map((p) => p.key)).toEqual(['zone:mon-projet-de-vie']);
-  expect(page.pages().every((p) => p.link.startsWith('/mon-projet-de-vie'))).toBe(true);
+  expect(page.moduleId()).toBe('famille');
+  expect(page.scope()).toBe('module:famille');
+  expect(page.parts().map((p) => p.key)).toEqual(['zone:famille']);
+  expect(page.pages().every((p) => p.link.startsWith('/famille'))).toBe(true);
   page.setStyle('section', 'size', 19);
-  expect(page.draft().scopes['module:mon-projet-de-vie']?.styles?.primary?.section?.size).toBe(19);
-  expect(page.draft().scopes['module:bpm-astra']).toEqual({ labels: { '/bpm-astra': 'Astra' } });
+  expect(page.draft().scopes['module:famille']?.styles?.primary?.section?.size).toBe(19);
+  expect(page.draft().scopes['module:mon-projet-de-vie']).toEqual({ labels: { '/mon-projet-de-vie': 'MPV' } });
 });

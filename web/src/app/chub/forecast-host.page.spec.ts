@@ -12,8 +12,8 @@ import { ChubInterfaceService } from '../core/chub-interface';
 class BlankTarget {}
 
 const INTERFACES = [
-  { id: 1, code: 'bpm-astra', label: 'BPM-Astra', role: 'standard' as const, basePath: '/bpm-astra', description: '', actif: false },
-  { id: 2, code: 'mon-projet-de-vie', label: 'Mon projet de vie', role: 'specifique' as const, basePath: '/mon-projet-de-vie', description: '', actif: false },
+  { id: 2, code: 'mon-projet-de-vie', label: 'Mon projet de vie', role: 'standard' as const, basePath: '/mon-projet-de-vie', description: '', actif: false },
+  { id: 3, code: 'famille', label: 'Budget Famille', role: 'specifique' as const, basePath: '/famille', description: '', actif: false },
 ];
 
 describe('Coquille neutre CHUB (ForecastHostPage /forecast et /forecast/**)', () => {
@@ -27,12 +27,10 @@ describe('Coquille neutre CHUB (ForecastHostPage /forecast et /forecast/**)', ()
         provideHttpClientTesting(),
         provideRouter([
           { matcher: forecastMatcher, component: ForecastHostPage },
-          { path: 'bpm-astra', component: BlankTarget },
-          { path: 'bpm-astra/bilans', component: BlankTarget },
-          { path: 'bpm-astra/projets/:id', component: BlankTarget },
           { path: 'mon-projet-de-vie', component: BlankTarget },
           { path: 'mon-projet-de-vie/bilans', component: BlankTarget },
           { path: 'mon-projet-de-vie/projets/:id', component: BlankTarget },
+          { path: 'famille', component: BlankTarget },
         ]),
       ],
     });
@@ -42,17 +40,17 @@ describe('Coquille neutre CHUB (ForecastHostPage /forecast et /forecast/**)', ()
 
   afterEach(() => http.verify());
 
-  it('interroge le back-office et charge l’interface standard (id=1, bpm-astra) par défaut en gardant la lecture', async () => {
+  it('interroge le back-office et charge l’interface standard (id=2, mon-projet-de-vie) par défaut en gardant la lecture', async () => {
     await router.navigateByUrl('/forecast?period=2026-11#haut');
     const fixture = TestBed.createComponent(ForecastHostPage);
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('[data-chub-host="neutral"]')).toBeTruthy();
 
     flushChub(expectChub(http, 'CHUB.INTERFACE.RESOUDRE'), {
-      activeId: 1,
-      active: 'bpm-astra',
-      defaultId: 1,
-      default: 'bpm-astra',
+      activeId: 2,
+      active: 'mon-projet-de-vie',
+      defaultId: 2,
+      default: 'mon-projet-de-vie',
       origin: 'défaut du code',
       verrouillerInterfacesInactives: false,
       exposerVuesMiddleware: true,
@@ -61,29 +59,29 @@ describe('Coquille neutre CHUB (ForecastHostPage /forecast et /forecast/**)', ()
     await fixture.whenStable();
     await new Promise((r) => setTimeout(r, 0));
 
-    expect(router.url).toBe('/bpm-astra?period=2026-11#haut');
-    expect(TestBed.inject(ChubInterfaceService).activeNumericId()).toBe(1);
+    expect(router.url).toBe('/mon-projet-de-vie?period=2026-11#haut');
+    expect(TestBed.inject(ChubInterfaceService).activeNumericId()).toBe(2);
   });
 
-  it('charge l’interface configurée (id=2, mon-projet-de-vie) depuis la table M_interfaces', async () => {
+  it('charge l’interface configurée (id=3, famille) depuis la table M_interfaces', async () => {
     await router.navigateByUrl('/forecast?period=2026-12');
     const fixture = TestBed.createComponent(ForecastHostPage);
     fixture.detectChanges();
 
     flushChub(expectChub(http, 'CHUB.INTERFACE.RESOUDRE'), {
-      activeId: 2,
-      active: 'mon-projet-de-vie',
-      defaultId: 1,
-      default: 'bpm-astra',
+      activeId: 3,
+      active: 'famille',
+      defaultId: 2,
+      default: 'mon-projet-de-vie',
       origin: 'base',
-      interfaces: INTERFACES.map((i) => ({ ...i, actif: i.id === 2 })),
+      interfaces: INTERFACES.map((i) => ({ ...i, actif: i.id === 3 })),
     });
     await fixture.whenStable();
     await new Promise((r) => setTimeout(r, 0));
 
-    expect(router.url).toBe('/mon-projet-de-vie?period=2026-12');
-    expect(TestBed.inject(ChubInterfaceService).activeId()).toBe('mon-projet-de-vie');
-    expect(TestBed.inject(ChubInterfaceService).activeNumericId()).toBe(2);
+    expect(router.url).toBe('/famille?period=2026-12');
+    expect(TestBed.inject(ChubInterfaceService).activeId()).toBe('famille');
+    expect(TestBed.inject(ChubInterfaceService).activeNumericId()).toBe(3);
   });
 
   it('résout un sous-chemin neutre /forecast/bilans et /forecast/projets/:id vers l’interface active', async () => {
@@ -94,8 +92,8 @@ describe('Coquille neutre CHUB (ForecastHostPage /forecast et /forecast/**)', ()
     flushChub(expectChub(http, 'CHUB.INTERFACE.RESOUDRE'), {
       activeId: 2,
       active: 'mon-projet-de-vie',
-      defaultId: 1,
-      default: 'bpm-astra',
+      defaultId: 2,
+      default: 'mon-projet-de-vie',
       origin: 'base',
       interfaces: INTERFACES.map((i) => ({ ...i, actif: i.id === 2 })),
     });
@@ -111,8 +109,8 @@ describe('Coquille neutre CHUB (ForecastHostPage /forecast et /forecast/**)', ()
     flushChub(expectChub(http, 'CHUB.INTERFACE.RESOUDRE'), {
       activeId: 2,
       active: 'mon-projet-de-vie',
-      defaultId: 1,
-      default: 'bpm-astra',
+      defaultId: 2,
+      default: 'mon-projet-de-vie',
       origin: 'base',
       interfaces: INTERFACES.map((i) => ({ ...i, actif: i.id === 2 })),
     });
@@ -130,6 +128,6 @@ describe('Coquille neutre CHUB (ForecastHostPage /forecast et /forecast/**)', ()
     await fixture.whenStable();
     await new Promise((r) => setTimeout(r, 0));
 
-    expect(router.url).toBe('/bpm-astra');
+    expect(router.url).toBe('/mon-projet-de-vie');
   });
 });

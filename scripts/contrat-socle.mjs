@@ -1,8 +1,7 @@
 // Contrat figé du grand noyau (socle) : une photo de ce qu'il offre aux fonctionnalités par section et aux
 // applications autonomes. Trois parties :
-//   - l'interface côté site : chaque export de web/src/app/platform/grand-noyau.ts, du cadre BPM-Astra
-//     (web/src/app/astra/cadre.ts) et du contrat d'interface que l'interface standard donne aux interfaces
-//     spécifiques (dossier web/src/app/bpm/contrat-interface/), avec sa forme (propriétés, signatures), lue par le vérificateur TypeScript ;
+//   - l'interface côté site : chaque export de web/src/app/platform/grand-noyau.ts et du cadre autonome
+//     (web/src/app/platform/cadre.ts), avec sa forme (propriétés, signatures), lue par le vérificateur TypeScript ;
 //   - les routes de l'API : chaque « MÉTHODE /api/… » déclarée par un module ou par la couche HTTP ;
 //   - les champs des demandes CHUB : pour chaque demande du catalogue, ce qui s'envoie et ce qui se reçoit
 //     (champs-chub.json, relevé en appelant toutes les demandes ; version lisible : docs/socle/CHAMPS-DES-DEMANDES.md).
@@ -28,7 +27,7 @@ export const SNAPSHOTS = {
   documentation: join(root, 'docs/socle/CHAMPS-DES-DEMANDES.md'),
 };
 export { photoDesChampsChub };
-const ENTRIES = { 'platform/grand-noyau.ts': 'Grand noyau', 'platform/cadre.ts': 'Cadre autonome', 'astra/cadre.ts': 'Cadre BPM-Astra', 'bpm/contrat-interface/declaration.ts': 'Contrat d’interface : déclaration (interface standard)', 'bpm/contrat-interface/ecrans.ts': 'Contrat d’interface : écrans, lectures et commandes (interface standard)' };
+const ENTRIES = { 'platform/grand-noyau.ts': 'Grand noyau', 'platform/cadre.ts': 'Cadre autonome' };
 
 /** Forme de l'interface côté site : { fichier: { export: description } }. Exige les dépendances du site (typescript). */
 export function siteInterface() {

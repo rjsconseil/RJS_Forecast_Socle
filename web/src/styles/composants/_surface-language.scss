@@ -7,7 +7,7 @@
  * Les nouveaux composants utilisent section-heading ; les classes ci-dessous
  * sont les adaptateurs des écrans historiques, aussi déclarés dans cibles.csv.
  */
-$section-headings: '[data-ui-pattern~="section-heading"], .section-heading, .budget-section-head:not(:has(h1)), .bw-section-head, .bw-manager-detail-head, .cfg-panel-head, .calendar-agenda-heading, .calendar-grid-head, .psy-panel > header, .bm-head, .cfg-panel > h2, .us-section > h2, .management-panel > h2, .bv-card > h2, .us-section-head';
+$section-headings: '[data-ui-pattern~="section-heading"], .section-heading, .budget-section-head:not(:has(h1)), .bw-section-head, .bw-manager-detail-head, .cfg-panel-head, .calendar-agenda-heading, .calendar-grid-head, .psy-panel > header, .bm-head, .cfg-panel > h2, .us-section > h2, .management-panel > h2, .us-section-head';
 
 .app-shell main .page-heading {
   margin-block-end: var(--page-head-margin);
@@ -64,12 +64,6 @@ $section-headings: '[data-ui-pattern~="section-heading"], .section-heading, .bud
 }
 
 /* La même finition sur les panneaux des modules ; les données et alertes restent intactes. */
-.app-shell
-  main
-  :is(.bv-card, .psy-panel, .management-panel, .cfg-panel, .us-section) {
-  min-width: 0;
-  box-shadow: var(--card-shadow, var(--app-panel-shadow));
-}
 
 /* Les chiffres restent sur une surface de lecture calme : libellé discret, valeur forte. */
 .app-shell main .metric-label {
@@ -309,9 +303,6 @@ $section-headings: '[data-ui-pattern~="section-heading"], .section-heading, .bud
    un contour précis et une ombre de contact suffisent à séparer les blocs. */
 .app-shell .topbar {
   box-shadow: none;
-}
-.app-shell main :is(.plan-page-card, .plan-zone-card, .management-panel, .cfg-panel, .us-section, .bv-card) {
-  box-shadow: var(--card-shadow, var(--app-panel-shadow));
 }
 .app-shell main :is(.plan-page-head, .plan-zone-eyebrow, .cockpit-heading) {
   font-variant-numeric: tabular-nums;

@@ -107,7 +107,7 @@ La stabilité à haute vitesse du socle ne repose pas sur la discipline humaine 
 - **Ligne 1 — Cloisonnement des strates (`7` garde-fous)** : empêche toute fuite produit dans le moteur (`controle:moteur`), garantit la bijection 100 % `CHUB ↔ BPM` et la neutralité de `/forecast` (`controle:chub`), verrouille la Frontière #1 par analyse AST TypeScript (`frontiere-presentation`), applique `P1`–`P6` (`principles`, `application-isolation`), prouve l'extractibilité boîte noire hors dépôt (`moteur-autonome`, `moteur-extraction`), empêche le code mort et les gros fichiers dans « Mon projet de vie » (`controle:mpv`) et sépare strictement les PR socle vs applications autonomes (`mode-pr`).
 - **Ligne 2 — Vérité unique SQL et OM (`5` garde-fous)** : interdit tout calcul métier dupliqué en JS (`controle:calculs-js`) ou à l'écran (`controle:calculs`), impose le cadre unique de procédures sans DDL dans l'API (`controle:procedures`), interdit les accès hors OM et les comparaisons d'état en dur (`controle:acces`, `controle:etats`), et certifie octet pour octet le schéma PostgreSQL (`base:champs`, `garanties`).
 - **Ligne 3 — Gouvernance par Réglages (`4` garde-fous)** : ramène à zéro les textes en dur, phrases coupées, verbes écartés, formats, couleurs, listes, noms et seuils codés dans les écrans (`controle:textes`, `vocabulaire`, `controle:{formats,couleurs,listes,noms,seuils}`, `controle:pilotage`, `controle:carte`, `styles:audit`).
-- **Ligne 4 — Contrats additifs et livraison (`4` garde-fous)** : garantit la non-régression additive des 302 routes API et des 348 exports site (`contrat`), le typage strict du JavaScript du serveur (`api:check`, `seeds:check`), l'accord entre les chiffres de la Bible et le code (`bible:chiffres`), et la propreté documentaire & sécurité (`livrer:certifier` : 0 lien Markdown cassé, 0 secret, clean-room CI).
+- **Ligne 4 — Contrats additifs et livraison (`4` garde-fous)** : garantit la non-régression additive des 302 routes API et des 179 exports site (`contrat`), le typage strict du JavaScript du serveur (`api:check`, `seeds:check`), l'accord entre les chiffres de la Bible et le code (`bible:chiffres`), et la propreté documentaire & sécurité (`livrer:certifier` : 0 lien Markdown cassé, 0 secret, clean-room CI).
 
 ---
 
@@ -170,7 +170,7 @@ La stabilité à haute vitesse du socle ne repose pas sur la discipline humaine 
 | | `controle:{formats,couleurs,listes,noms,seuils}` | Plafonds à `0` sur toutes les constantes de présentation/seuils |
 | | `controle:pilotage` & `controle:carte` | Couverture complète de la carte des réglages et du pilotage |
 | | `styles:audit` & `styles:extract` | Zéro dérive CSS hors système de jetons |
-| Contrats & Livraison (`4`) | `npm run contrat` | Non-régression additive des 302 routes API et 348 exports site |
+| Contrats & Livraison (`4`) | `npm run contrat` | Non-régression additive des 302 routes API et 179 exports site |
 | | `api:check` & `seeds:check` | Typage strict du JavaScript du serveur + validité des jeux d'essai |
 | | `bible:chiffres -- --verifier` | Chiffres et inventaires de la Bible égaux à ceux du code ([page des chiffres](./CHIFFRES-DE-LA-BIBLE.md)) |
 | | `livrer:certifier` | 0 lien Markdown cassé, 0 secret, 0 vulnérabilité high/critical, clean-room CI |

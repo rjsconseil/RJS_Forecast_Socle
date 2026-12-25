@@ -92,18 +92,18 @@ describe('Réglages › Vue d’ensemble (écran)', () => {
   }
 
   it('montre une interface à la fois, et cherche dans toutes', async () => {
-    const carte = { ...CARTE, pages: [...CARTE.pages, page('/mon-projet-de-vie/bilans', 'Bilans', 'mon-projet-de-vie')] };
+    const carte = { ...CARTE, pages: [...CARTE.pages, page('/mon-projet-de-vie/bilans', 'Bilans', 'mon-projet-de-vie'), page('/famille/bilans', 'Bilans', 'famille')] };
     const f = await monter({ carteDesReglages: async () => carte });
     const el: HTMLElement = f.nativeElement;
     const adresses = () => [...el.querySelectorAll<HTMLElement>('tr[data-page]')].map((x) => x.dataset['page']);
     const bascule = [...el.querySelectorAll<HTMLButtonElement>('.astra-reglages-bascule button')];
-    expect(bascule.map((b) => b.textContent?.trim())).toEqual(['BPM-Astra', 'Mon projet de vie', 'Réglages']);
+    expect(bascule.map((b) => b.textContent?.trim())).toEqual(['Mon projet de vie', 'Budget Famille', 'Réglages']);
     bascule[1].click();
     f.detectChanges();
-    expect(adresses()).toEqual(['/mon-projet-de-vie/bilans']);
+    expect(adresses()).toEqual(['/famille/bilans']);
     f.componentInstance['recherche'].set('bilans');
     f.detectChanges();
-    expect(adresses()).toEqual(['/bpm-astra/bilans', '/mon-projet-de-vie/bilans']);
+    expect(adresses()).toEqual(['/bpm-astra/bilans', '/mon-projet-de-vie/bilans', '/famille/bilans']);
   });
 
   it('montre une table par section et déplie le détail d’une page', async () => {

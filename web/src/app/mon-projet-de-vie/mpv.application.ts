@@ -1,5 +1,6 @@
 import { inject } from '@angular/core';
-import { Router, type RedirectFunction, type Route } from '@angular/router';
+import { type CanActivateFn, Router, type RedirectFunction, type Route } from '@angular/router';
+import { RecetteContext } from '../core/api.service';
 import { openAction, type ApplicationActionContext, type ApplicationDeclaration } from '../platform/application';
 import type { ResolvedTarget, SemanticPage, SemanticTarget } from '../platform/target';
 import type { TabLink } from '../plan/tab-links';
@@ -185,9 +186,9 @@ export function resolveMpvTarget(target: SemanticTarget): ResolvedTarget | null 
 export const MPV_APPLICATION: ApplicationDeclaration = {
   id: MPV_ID,
   builtOn: 'bpm',
-  // Interface spécifique, avec sa propre copie de BPM (`./bpm/` : connexion au back office et écrans), copiée de
-  // BPM-Astra au commit noté ici ; elle n'atteint le back office que par l'API HTTP (/api/…), qui ne fait qu'ajouter.
-  role: 'specifique',
+  // Interface standard de RJS Forecast, avec ses propres écrans BPM (`./bpm/`), partie de l'ancienne interface
+  // BPM-Astra au commit noté ici ; elle n'atteint le back office que par CHUB (/api/chub/demande).
+  role: 'standard',
   origine: { interface: 'bpm-astra', commit: '4780bd1983d2' },
   presentation: 'forecast',
   menuReglages: 'detail',
@@ -213,6 +214,11 @@ export const MPV_APPLICATION: ApplicationDeclaration = {
     sections,
   }),
   routes: [
+    // Démarrer un projet : réservé au visiteur non connecté ; un profil actif retourne à la racine du site.
+    ...textesALaLecture([
+      { path: 'creer', title: 'libelle.bpm.bpm-screens.demarrer-un-projet-rjs-forecast', canActivate: [(() => !inject(RecetteContext).connected() || inject(Router).createUrlTree(['/'])) as CanActivateFn], loadComponent: () => import('./bpm/pages/start').then(m => m.BpmStartPage) },
+      { path: 'creer/projet-de-vie', title: 'libelle.navigation.ecrans.creer-mon-projet-de-vie-rjs', canActivate: [(() => !inject(RecetteContext).connected() || inject(Router).createUrlTree(['/'])) as CanActivateFn], loadComponent: () => import('../users/onboarding').then(m => m.UsersOnboarding) },
+    ]),
     // Anciens favoris, y compris les liens vers un poste précis avec un cycle sélectionné.
     { path: mpvUrl('plafonds').slice(1), pathMatch: 'full', redirectTo: ouvrir('mouvements', { volet: 'plafonds' }) },
     { path: mpvUrl('plafonds/postes').slice(1), pathMatch: 'full', redirectTo: ouvrir('mouvements', { volet: 'postes' }) },

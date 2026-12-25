@@ -46,18 +46,18 @@ export async function checkTextes(site, chrome) {
     assert.deepEqual(cout, [{ interface: 'mon-projet-de-vie' }], 'à l’ouverture, une seule lecture : les textes communs et ceux de l’interface');
     assert.deepEqual(await aller('/famille'), [{ interface: 'famille', deja: 'mon-projet-de-vie' }]);
     assert.deepEqual(await aller('/modules'), [], 'une page commune n’a rien à demander');
-    assert.deepEqual(await aller('/bpm-astra'), [{ interface: 'bpm-astra', deja: 'mon-projet-de-vie,famille' }]);
+    assert.deepEqual(await aller('/financement'), [{ interface: 'financement', deja: 'mon-projet-de-vie,famille' }]);
     assert.deepEqual(await aller('/mon-projet-de-vie'), [], 'textes déjà là');
     assert.deepEqual(await aller('/reglages/ensemble'), ['tout'], 'Réglages montre les textes de toutes les interfaces');
     await page.close();
 
-    // Un visiteur : « Démarrer un projet » est une page de BPM-Astra, hors de son adresse. Si la lecture échoue, les textes d'origine.
+    // Un visiteur : « Démarrer un projet » est une page de Mon projet de vie, hors de son adresse. Si la lecture échoue, les textes d'origine.
     const visiteur = await ouvrir('/famille');
     await visiteur.page.route('**/api/chub/demande', (route) => (route.request().postDataJSON().demande === 'CHUB.REGLAGES.TEXTES.LIRE' ? route.fulfill({ status: 503, json: {} }) : route.continue()));
-    assert.deepEqual(await visiteur.aller('/creer'), [{ interface: 'bpm-astra', deja: 'famille' }]);
+    assert.deepEqual(await visiteur.aller('/creer'), [{ interface: 'mon-projet-de-vie', deja: 'famille' }]);
     await visiteur.page.unrouteAll();
     await visiteur.aller('/modules');
-    assert.deepEqual(await visiteur.aller('/creer'), [{ interface: 'bpm-astra', deja: 'famille' }], 'la lecture manquée repart à l’ouverture suivante');
+    assert.deepEqual(await visiteur.aller('/creer'), [{ interface: 'mon-projet-de-vie', deja: 'famille' }], 'la lecture manquée repart à l’ouverture suivante');
     assert.deepEqual(erreurs, []);
     console.log('✓ Textes par interface : à chaque passage, seulement ce qui manque, une seule fois ; aucune clé affichée, même lecture en échec');
   } finally {

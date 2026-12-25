@@ -46,9 +46,6 @@
 }
 
 /* Les panneaux arrivent en douceur à l'ouverture d'une page ; l'ordre de lecture ne change pas. */
-.app-shell main :is([data-ui-pattern~='panel'], .bv-card, .plan-zone-card, .plan-page-card, .journey-resume) {
-  animation: surface-rise var(--duree-320) ease-out backwards;
-}
 @keyframes surface-rise {
   from { opacity: 0; transform: translateY(var(--ombre-8)); }
 }

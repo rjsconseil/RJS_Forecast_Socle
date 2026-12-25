@@ -4,11 +4,6 @@
 .app-shell[data-density][data-application] {
   .main-shell main {
     /* Data surfaces: the same geometry for the budget, life project, caps, objectives and tasks.*/
-    :is(.bpm-section, .bpm-card, .bc-hero, .life-summary, .life-project-card, .life-volet) {
-      border: 1px solid var(--bpm-line);
-      box-shadow: var(--bpm-shadow);
-      background: var(--bpm-surface);
-    }
     :is(.bc-kicker) {
       color: var(--bpm-muted);
       font-size: 10px;

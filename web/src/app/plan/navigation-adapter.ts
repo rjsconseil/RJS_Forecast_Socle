@@ -53,7 +53,7 @@ function pageNode(page: PlanPage, zone: PlanZone): NavigationNode {
   });
   const children = views.filter(view => !view.path.includes(':id') && view.menu !== false).map(view => tab(view, false));
   // Les vues ouvertes par un bouton ou un geste se nomment ici, mais n'ont pas de place dans le menu.
-  for (const view of views.filter(entry => entry.menu === false)) children.push({ key: '/' + view.path, label: view.label, link: '/' + view.path, level: 'detail', surfaces: ['tertiary'], role: 'Hors menu · ouverte par un bouton ou un geste', fixed: true });
+  for (const view of views.filter(entry => !entry.path.includes(':id') && entry.menu === false)) children.push({ key: '/' + view.path, label: view.label, link: '/' + view.path, level: 'detail', surfaces: ['tertiary'], role: 'Hors menu · ouverte par un bouton ou un geste', fixed: true });
   const objectViews = views.filter(view => view.path.includes(':id')).map(view => tab(view, true));
   // Les modèles de fiche et de détail suivent leur page : ils se nomment, mais leur place vient de l'objet ouvert.
   for (const [link, label] of TEMPLATES) {

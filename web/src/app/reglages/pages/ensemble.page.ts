@@ -30,7 +30,7 @@ export const FAMILLES_DE_LA_VUE: readonly { cle: FamilleDeLaCarte; page: PageReg
 
 /** Ordre des sections dans la vue : celui du menu, puis chaque interface spécifique inscrite, puis Réglages. */
 const ORDRE_DES_SECTIONS: readonly string[] = [
-  ...SITE_SECTIONS.map((s) => s.key), ...APPLICATIONS.filter((a) => a.role !== 'standard').map((a) => a.id), 'reglages',
+  ...SITE_SECTIONS.map((s) => s.key), ...APPLICATIONS.map((a) => a.id), 'reglages',
 ];
 
 /** L'interface d'une section : Réglages à part, une interface spécifique pour elle-même, le reste au standard. */

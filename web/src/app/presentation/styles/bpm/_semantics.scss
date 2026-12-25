@@ -105,24 +105,8 @@
     [data-health='ok'] { --bpm-health-ink: var(--status-success); --bpm-health-surface: var(--status-success-surface); }
     [data-health='watch'] { --bpm-health-ink: var(--status-warning); --bpm-health-surface: var(--status-warning-surface); }
     [data-health='unknown'] { --bpm-health-ink: var(--status-info); --bpm-health-surface: var(--status-info-surface); }
-    [data-health] .mt-figure { color: var(--bpm-health-ink); }
-    .pm-project-alert[data-health] { color: var(--bpm-health-ink); background: var(--bpm-health-surface); }
 
     // Les états inconnus, prévus ou en retard sont distincts d'un règlement réussi.
-    :is(.chip, .mt-chip, .pm-life-health, .life-line-status, .metric-check, .status-chip) {
-      &[data-health='ok'], &.ok, &.pos, &.settled, &[data-tone='success'], &[data-status='settled'] {
-        color: var(--status-success); background: var(--status-success-surface);
-      }
-      &[data-health='alert'], &.neg, &.late, &[data-tone='danger'], &[data-status='late'] {
-        color: var(--status-danger); background: var(--status-danger-surface);
-      }
-      &[data-health='watch'], &.warn, &.due, &.estimate, &[data-tone='warning'], &[data-status='due'], &[data-status='pending'] {
-        color: var(--status-warning); background: var(--status-warning-surface);
-      }
-      &[data-health='unknown'], &[data-tone='neutral'], &[data-tone='accent'], &[data-status='unrealized'] {
-        color: var(--status-info); background: var(--status-info-surface);
-      }
-    }
     .expense-row {
       &[data-status='recorded'] .expense-state { color: var(--status-success); background: var(--status-success-surface); }
       &[data-status='pending'] .expense-state { color: var(--status-warning); background: var(--status-warning-surface); }
@@ -133,10 +117,6 @@
     .status-dot[data-status='doing'] { background: var(--status-warning); }
     .status-dot[data-status='blocked'] { background: var(--status-danger); }
     .status-dot[data-status='done'] { background: var(--status-success); }
-    :is(.pm-budget, .pm-time)[data-tone='red'] { --pm-color: var(--status-danger); --pm-ink: var(--status-danger); }
-    :is(.pm-budget, .pm-time)[data-tone='green'] { --pm-color: var(--status-success); --pm-ink: var(--status-success); }
-    :is(.pm-budget, .pm-time):is([data-tone='yellow'], [data-tone='orange']) { --pm-color: var(--status-warning); --pm-ink: var(--status-warning); }
-    :is(.pm-budget, .pm-time):is([data-tone='blue'], [data-tone='unknown']) { --pm-color: var(--status-info); --pm-ink: var(--status-info); }
     .metric-tile[data-tone='warning'] .metric-value { color: var(--status-warning); }
     .metric-tile:is([data-tone='accent'], [data-tone='neutral']) .metric-value { color: var(--status-info); }
     .metric-tile .metric-value[data-value-tone='success'] { color: var(--status-success); }

@@ -3,6 +3,18 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est
 [la Bible du socle](docs/socle/README.md).
 
+## Socle — Suppression définitive de l'archive `bpm/` + `astra/` (`bpm-astra`) et bascule de `Mon projet de vie` en interface standard — 25 décembre 2026
+
+- **Suppression intégrale de l'archive `bpm-astra` (`−227` fichiers, `−36 772` lignes dans `web/src/app/bpm/` et `web/src/app/astra/`)** : `Mon projet de vie` (`id = 2`) devient l'interface standard de RJS Forecast (`role: 'standard'`, `CHUB_STANDARD_INTERFACE_ID = 2`, identifiants `2 = mon-projet-de-vie`, `3 = famille`, `4 = financement` inchangés en base `M_interfaces`). Les écrans de démarrage `/creer` et `/creer/projet-de-vie` sont rattachés à `MPV_APPLICATION`.
+- **Purge complète des résidus** : `−716` clés textes standard devenues orphelines (`−103` ambiguïtés), `−73` classes CSS mortes (`−742` lignes SCSS, `styles:audit` à `0` classe morte), retrait des exclusions `--coverage-exclude` de `web/package.json` (`940/940` tests Angular, `84,87 %` lignes).
+- **Corrections structurelles mises au jour par la suppression** :
+  - `base-de-donnees/moteur/m_installer.mjs` : nettoyage atomique dans `M_interfaces` des interfaces retirées du catalogue et remise au standard si `chub.interfaceActive` visait une interface supprimée.
+  - `api/src/moteur/m_services/m_introspection/m_carte_reglages.mjs` : suivi des fichiers `*.controller.ts` et `*.relais.ts` dans la carte des réglages (`listes` de nouveau tracées).
+  - `web/src/app/plan/navigation-adapter.ts` : suppression du doublon de nœuds `:id` quand `menu === false`.
+  - `web/src/app/reglages/pages/ensemble.page.ts` : inclusion de l'interface standard dans `ORDRE_DES_SECTIONS` de la Vue d'ensemble Réglages.
+  - `api/src/moteur/m_reglages/m_apparence.mjs` : libellé neutre sans référence à `BPM-Astra` (clôture du point `RJSF-MR-01 §25.3`).
+- Contrat du socle (`179` exports site, `302` routes API, `299` demandes CHUB), manifeste, fixtures et chiffres de la Bible régénérés (`0` anomalie sur tous les contrôles).
+
 ## Socle — Rationalisation Front `S5`–`S6` : Zone Tampon unifiée (`0` `bpmLoader` brut) et purge de composants/CSS morts — 25 décembre 2026
 
 - **Zone Tampon `S5` unifiée (`creerLectureTampon`)** : nouvelle fabrique `creerLectureTampon<TCle, T>` dans `web/src/app/platform/tampon/relais-ecran.ts` (mutualisée avec `creerRelaisEcran` via `projeterErreurLecture`), traduisant systématiquement les erreurs réseau via `traduireErreurTampon` (`ErreurLectureTampon` + `cycleAConfigurer`, zéro fuite d'objet HTTP vers la Présentation pure).

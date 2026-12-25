@@ -275,7 +275,7 @@ test('calculs de base : tous les calculs, avec occurrences, pages, reprises, sou
   const recu = r.calculs.find((c) => c.key === 'bpm.revenus');
   assert.equal(recu.source, 'donnees');
   assert.ok(recu.repris);
-  assert.ok(recu.usages.every((u) => u.page.startsWith('/bpm-astra') && u.label));
+  assert.ok(recu.usages.every((u) => u.page.startsWith('/mon-projet-de-vie') && u.label));
   assert.ok(recu.reusedBy.some((x) => x.key === 'bpm.resultatPeriode'));
   assert.equal(recu.evaluation.value, 3000);
   assert.deepEqual(recu.evaluation.inputs[0].sources.map((s) => s.id), [ids.salaire]);

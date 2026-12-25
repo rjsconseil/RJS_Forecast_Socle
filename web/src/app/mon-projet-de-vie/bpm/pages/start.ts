@@ -1,9 +1,9 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
-import { textesALaLecture } from '../../core/rjsf-texte/textes';
 import { RouterLink } from '@angular/router';
-import { LIFE_PROJECT_CHAIN } from '../onboarding';
-import { BpmPageFrame } from '../ui';
-import { TextePipe } from '../../core/textes';
+import { textesALaLecture } from '../../../core/rjsf-texte/textes';
+import { TextePipe } from '../../../core/textes';
+import { LIFE_PROJECT_CHAIN } from '../../../users/onboarding';
+import { BpmPageFrame } from '../ui/page-frame';
 
 const WHY = textesALaLecture([
   { title: 'libelle.bpm.start.il-porte-votre-budget', detail: 'libelle.bpm.start.vos-entrees-et-vos-sorties-vivent' },

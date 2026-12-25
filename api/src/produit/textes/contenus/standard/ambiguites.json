@@ -2,13 +2,6 @@
   "$commentaire": "Ambiguïtés relevées par npm run rjsf:termes, montrées dans Réglages › RJSF Texte Management › Débug. « affichage » : le texte s’affiche autrement qu’avant avec le dictionnaire d’origine ; « sens » : le mot a aussi un sens courant hors du socle ; « genre » : un mot écrit à côté du terme (article, « sa », « cette »…) ne suivra pas son genre s’il est renommé. À relire ; le terme se règle dans Réglages › Vocabulaire, le texte dans Textes de l’interface.",
   "ambiguites": [
     {
-      "cle": "aide.directives.objectif",
-      "terme": "TS_Patrimoine",
-      "raison": "genre",
-      "detail": "« du Patrimoine » : le mot qui précède reste écrit, il ne suivra pas le genre d’un terme renommé",
-      "avant": "Enregistrer cet objectif ne modifie pas le stock du Patrimoine : il fixe l'épargne nécessaire des directives. Le stock n'évolue qu'à la clôture, par la capitalisation du résultat réel."
-    },
-    {
       "cle": "libelle.patrimoine.projection.mon-cap",
       "terme": "TS_Cap",
       "raison": "genre",
@@ -35,27 +28,6 @@
       "raison": "genre",
       "detail": "« mon cycle » : le mot qui précède reste écrit, il ne suivra pas le genre d’un terme renommé",
       "avant": "Configurer mon cycle"
-    },
-    {
-      "cle": "libelle.quotidien.apercu.mes-projets-dans-ce-cycle",
-      "terme": "TS_Cycle",
-      "raison": "genre",
-      "detail": "« ce cycle » : le mot qui précède reste écrit, il ne suivra pas le genre d’un terme renommé",
-      "avant": "Mes projets dans ce cycle"
-    },
-    {
-      "cle": "libelle.quotidien.apercu.mon-projet-de-vie",
-      "terme": "TS_ProjetDeVie",
-      "raison": "genre",
-      "detail": "« Mon projet de vie » : le mot qui précède reste écrit, il ne suivra pas le genre d’un terme renommé",
-      "avant": "Mon projet de vie"
-    },
-    {
-      "cle": "libelle.quotidien.apercu.prochaine-entree",
-      "terme": "TS_Entree",
-      "raison": "genre",
-      "detail": "« Prochaine entrée » : le mot qui précède reste écrit, il ne suivra pas le genre d’un terme renommé",
-      "avant": "Prochaine entrée"
     },
     {
       "cle": "libelle.navigation.profil.creer-mon-projet-de-vie",
@@ -107,25 +79,11 @@
       "avant": "Sens du nouveau poste"
     },
     {
-      "cle": "libelle.bpm.act-budget-type.ce-cycle",
-      "terme": "TS_Cycle",
-      "raison": "genre",
-      "detail": "« ce cycle » : le mot qui précède reste écrit, il ne suivra pas le genre d’un terme renommé",
-      "avant": "ce cycle"
-    },
-    {
       "cle": "libelle.bpm.act-budget-type.retiree-derniere-echeance-le",
       "terme": "TS_Echeance",
       "raison": "genre",
       "detail": "« dernière échéance » : le mot qui précède reste écrit, il ne suivra pas le genre d’un terme renommé",
       "avant": "Retirée · dernière échéance le"
-    },
-    {
-      "cle": "libelle.bpm.act-simulation.saisissez-un-effort-par-periode-pour-com",
-      "terme": "TS_Patrimoine",
-      "raison": "genre",
-      "detail": "« le Patrimoine » : le mot qui précède reste écrit, il ne suivra pas le genre d’un terme renommé",
-      "avant": "Saisissez un effort par période pour comparer le Patrimoine futur au scénario de base."
     },
     {
       "cle": "libelle.cycles.bilans.aucun-cycle-encore-fixez-lancrage-du-cyc",
@@ -345,74 +303,11 @@
       "avant": "Enveloppe attribuée dans cette période"
     },
     {
-      "cle": "libelle.quotidien.gestion.aucun-projet-de-la-vie-nest-encore-finan",
-      "terme": "TS_ProjetDeLaVie",
-      "raison": "genre",
-      "detail": "« Aucun projet de la vie » : le mot qui précède reste écrit, il ne suivra pas le genre d’un terme renommé",
-      "avant": "Aucun projet de la vie n’est encore financé."
-    },
-    {
-      "cle": "libelle.quotidien.gestion.aucun-projet-de-la-vie-nest-rattache-auc",
-      "terme": "TS_ProjetDeLaVie",
-      "raison": "genre",
-      "detail": "« Aucun projet de la vie » : le mot qui précède reste écrit, il ne suivra pas le genre d’un terme renommé",
-      "avant": "Aucun projet de la vie n’est rattaché : aucune enveloppe à suivre ni décision attendue. Un projet de la vie finance une envie (voyage, travaux, formation…) par une enveloppe ; ses dépenses validées entrent alors dans le cycle."
-    },
-    {
-      "cle": "libelle.quotidien.gestion.aucun-projet-de-la-vie-nest-rattache-auc",
-      "terme": "TS_Enveloppe",
-      "raison": "genre",
-      "detail": "« aucune enveloppe » : le mot qui précède reste écrit, il ne suivra pas le genre d’un terme renommé",
-      "avant": "Aucun projet de la vie n’est rattaché : aucune enveloppe à suivre ni décision attendue. Un projet de la vie finance une envie (voyage, travaux, formation…) par une enveloppe ; ses dépenses validées entrent alors dans le cycle."
-    },
-    {
-      "cle": "libelle.quotidien.gestion.le-cycle-est-a-configurer-choisissez-son",
-      "terme": "TS_JourDAncrage",
-      "raison": "genre",
-      "detail": "« son jour d’ancrage » : le mot qui précède reste écrit, il ne suivra pas le genre d’un terme renommé",
-      "avant": "Le cycle est à configurer : choisissez son jour d’ancrage dans"
-    },
-    {
-      "cle": "libelle.quotidien.gestion.le-projet-de-vie-organise-les-enveloppes",
-      "terme": "TS_Enveloppe",
-      "raison": "genre",
-      "detail": "« son enveloppe » : le mot qui précède reste écrit, il ne suivra pas le genre d’un terme renommé",
-      "avant": "Le projet de vie organise les enveloppes et leur répartition entre les tâches. Ces attributions ne modifient ni le cycle ni le patrimoine : seuls les dépenses et gains des tâches validés y sont imputés. Pour chaque projet : son enveloppe, la période où elle a été attribuée, ses dépassements et ce qu’il a fait remonter au budget du projet de vie à chaque cycle."
-    },
-    {
-      "cle": "libelle.quotidien.gestion.les-reperes-montrent-cette-periode-les-e",
-      "terme": "TS_Periode",
-      "raison": "genre",
-      "detail": "« cette période » : le mot qui précède reste écrit, il ne suivra pas le genre d’un terme renommé",
-      "avant": ") : les repères montrent cette période. Les échéances à régler, les décisions et la clôture restent celles d’aujourd’hui."
-    },
-    {
-      "cle": "libelle.quotidien.gestion.non-validee-dans-un-cycle-cloture-elle-s",
-      "terme": "TS_Cycle",
-      "raison": "genre",
-      "detail": "« ce cycle » : le mot qui précède reste écrit, il ne suivra pas le genre d’un terme renommé",
-      "avant": "Non validée dans un cycle clôturé : elle se revoit dans ce cycle."
-    },
-    {
-      "cle": "libelle.quotidien.gestion.regle-ce-cycle",
-      "terme": "TS_Cycle",
-      "raison": "genre",
-      "detail": "« ce cycle » : le mot qui précède reste écrit, il ne suivra pas le genre d’un terme renommé",
-      "avant": "Réglé ce cycle"
-    },
-    {
       "cle": "libelle.bpm.life-project-cockpit.aucun-depassement-demande-par-ses-projet",
       "terme": "TS_Depassement",
       "raison": "genre",
       "detail": "« Aucun dépassement » : le mot qui précède reste écrit, il ne suivra pas le genre d’un terme renommé",
       "avant": "Aucun dépassement demandé par ses projets."
-    },
-    {
-      "cle": "libelle.bpm.life-projects-link.dans-vos-postes-ce-cycle",
-      "terme": "TS_Cycle",
-      "raison": "genre",
-      "detail": "« ce cycle » : le mot qui précède reste écrit, il ne suivra pas le genre d’un terme renommé",
-      "avant": "Dans vos postes ce cycle"
     },
     {
       "cle": "libelle.budget.operation.attend-deja-votre-decision-decidez-la-da",
@@ -476,41 +371,6 @@
       "raison": "genre",
       "detail": "« ce dépassement » : le mot qui précède reste écrit, il ne suivra pas le genre d’un terme renommé",
       "avant": "Vous décidez pour le projet de vie : autorisez ce dépassement de"
-    },
-    {
-      "cle": "libelle.quotidien.indicateurs.aucun-cycle-encore-fixez-lancrage-du-cyc",
-      "terme": "TS_Cycle",
-      "raison": "genre",
-      "detail": "« Aucun cycle » : le mot qui précède reste écrit, il ne suivra pas le genre d’un terme renommé",
-      "avant": "Aucun cycle encore : fixez l’ancrage du cycle pour commencer."
-    },
-    {
-      "cle": "libelle.quotidien.indicateurs.aucun-objectif-date-dans-les-douze-proch",
-      "terme": "TS_ObjectifDate",
-      "raison": "genre",
-      "detail": "« Aucun objectif daté » : le mot qui précède reste écrit, il ne suivra pas le genre d’un terme renommé",
-      "avant": "Aucun objectif daté dans les douze prochains mois."
-    },
-    {
-      "cle": "libelle.quotidien.indicateurs.aucun-projet-de-la-vie-pour-linstant",
-      "terme": "TS_ProjetDeLaVie",
-      "raison": "genre",
-      "detail": "« Aucun projet de la vie » : le mot qui précède reste écrit, il ne suivra pas le genre d’un terme renommé",
-      "avant": "Aucun projet de la vie pour l’instant."
-    },
-    {
-      "cle": "libelle.quotidien.indicateurs.ouvrir-mon-projet-de-vie",
-      "terme": "TS_ProjetDeVie",
-      "raison": "genre",
-      "detail": "« Mon projet de vie » : le mot qui précède reste écrit, il ne suivra pas le genre d’un terme renommé",
-      "avant": "Ouvrir Mon projet de vie"
-    },
-    {
-      "cle": "libelle.quotidien.indicateurs.un-cycle-est-ensoleille-quand-son-result",
-      "terme": "TS_Resultat",
-      "raison": "genre",
-      "detail": "« son résultat » : le mot qui précède reste écrit, il ne suivra pas le genre d’un terme renommé",
-      "avant": "Un cycle est ensoleillé quand son résultat est positif"
     },
     {
       "cle": "libelle.patrimoine.objectifs.prochaine-echeance",
@@ -581,13 +441,6 @@
       "raison": "genre",
       "detail": "« Nouveau poste » : le mot qui précède reste écrit, il ne suivra pas le genre d’un terme renommé",
       "avant": "＋ Nouveau poste personnel…"
-    },
-    {
-      "cle": "libelle.bpm.posting-impact.aucun-cycle-ne-porte-ce-montant-dans-ses",
-      "terme": "TS_Cycle",
-      "raison": "genre",
-      "detail": "« Aucun cycle » : le mot qui précède reste écrit, il ne suivra pas le genre d’un terme renommé",
-      "avant": ". Aucun cycle ne porte ce montant dans ses charges ou revenus."
     },
     {
       "cle": "libelle.bpm.project-charge-list.aucune-depense-sur-les-douze-derniers-et",
@@ -716,46 +569,11 @@
       "avant": "Aucune période n'est encore clôturée."
     },
     {
-      "cle": "libelle.budget.parametres.derniere-cloture",
-      "terme": "TS_Cloture",
-      "raison": "genre",
-      "detail": "« Dernière clôture » : le mot qui précède reste écrit, il ne suivra pas le genre d’un terme renommé",
-      "avant": "Dernière clôture"
-    },
-    {
-      "cle": "libelle.budget.parametres.les-entrees-et-sorties-de-la-periode-for",
-      "terme": "TS_Resultat",
-      "raison": "genre",
-      "detail": "« son résultat » : le mot qui précède reste écrit, il ne suivra pas le genre d’un terme renommé",
-      "avant": "Les entrées et sorties de la période forment son résultat."
-    },
-    {
       "cle": "libelle.budget.parametres.nouveau-poste-ou-source",
       "terme": "TS_Poste",
       "raison": "genre",
       "detail": "« Nouveau poste » : le mot qui précède reste écrit, il ne suivra pas le genre d’un terme renommé",
       "avant": "Nouveau poste ou source"
-    },
-    {
-      "cle": "libelle.budget.parametres.preparer-mon-epargne-et-mon-cap",
-      "terme": "TS_Cap",
-      "raison": "genre",
-      "detail": "« mon cap » : le mot qui précède reste écrit, il ne suivra pas le genre d’un terme renommé",
-      "avant": "Préparer mon épargne et mon cap"
-    },
-    {
-      "cle": "libelle.bpm.start.creer-mon-projet-de-vie",
-      "terme": "TS_ProjetDeVie",
-      "raison": "genre",
-      "detail": "« mon projet de vie » : le mot qui précède reste écrit, il ne suivra pas le genre d’un terme renommé",
-      "avant": "Créer mon projet de vie →"
-    },
-    {
-      "cle": "libelle.bpm.start.creer-mon-projet-de-vie-2",
-      "terme": "TS_ProjetDeVie",
-      "raison": "genre",
-      "detail": "« mon projet de vie » : le mot qui précède reste écrit, il ne suivra pas le genre d’un terme renommé",
-      "avant": "Créer mon projet de vie"
     },
     {
       "cle": "libelle.bpm.state.fixer-mon-cycle",
@@ -772,20 +590,6 @@
       "avant": "Aucune tâche ici"
     },
     {
-      "cle": "libelle.bpm.vision-objectives.objectif-de-stock-du-patrimoine-unique-a",
-      "terme": "TS_Patrimoine",
-      "raison": "genre",
-      "detail": "« du Patrimoine » : le mot qui précède reste écrit, il ne suivra pas le genre d’un terme renommé",
-      "avant": "Objectif de stock du Patrimoine unique. Atteindre le cap ne ferme ni le profil financier ni son projet de vie."
-    },
-    {
-      "cle": "libelle.bpm.vision-objectives.objectif-de-stock-du-patrimoine-unique-a",
-      "terme": "TS_ProjetDeVie",
-      "raison": "genre",
-      "detail": "« son projet de vie » : le mot qui précède reste écrit, il ne suivra pas le genre d’un terme renommé",
-      "avant": "Objectif de stock du Patrimoine unique. Atteindre le cap ne ferme ni le profil financier ni son projet de vie."
-    },
-    {
       "cle": "libelle.commun.fixer-mon-cycle",
       "terme": "TS_Cycle",
       "raison": "genre",
@@ -798,13 +602,6 @@
       "raison": "genre",
       "detail": "« son patrimoine » : le mot qui précède reste écrit, il ne suivra pas le genre d’un terme renommé",
       "avant": "Aucun utilisateur pour l’instant. Démarrez votre projet de vie : votre profil, son budget et son patrimoine seront créés en même temps."
-    },
-    {
-      "cle": "libelle.site.app.bpm-astra-mon-projet-de-vie",
-      "terme": "TS_ProjetDeVie",
-      "raison": "genre",
-      "detail": "« mon projet de vie » : le mot qui précède reste écrit, il ne suivra pas le genre d’un terme renommé",
-      "avant": "BPM-Astra, mon projet de vie"
     },
     {
       "cle": "libelle.site.budget-test.aucun-poste",
@@ -989,32 +786,11 @@
       "avant": "Une fenêtre de dates libre remplace la période pour la lecture ; elle ne change pas le cycle de clôture. Les deux dates sont nécessaires."
     },
     {
-      "cle": "aide.directives.objectif",
-      "terme": "TS_Resultat",
-      "raison": "sens",
-      "detail": "aussi le résultat d’une recherche ou d’un calcul",
-      "avant": "Enregistrer cet objectif ne modifie pas le stock du Patrimoine : il fixe l'épargne nécessaire des directives. Le stock n'évolue qu'à la clôture, par la capitalisation du résultat réel."
-    },
-    {
       "cle": "aide.ligne.reglementClos",
       "terme": "TS_Periode",
       "raison": "sens",
       "detail": "aussi une durée quelconque",
       "avant": "Règlement compris dans une période close : il n'est plus annulable."
-    },
-    {
-      "cle": "aide.objectifs.capOuvert",
-      "terme": "TS_Cap",
-      "raison": "sens",
-      "detail": "aussi une direction, un seuil franchi",
-      "avant": "Le cap patrimonial est ouvert dans le panneau de réglage."
-    },
-    {
-      "cle": "aide.objectifs.repereSolde",
-      "terme": "TS_Periode",
-      "raison": "sens",
-      "detail": "aussi une durée quelconque",
-      "avant": "Un repère pour le solde de chaque période, sans transfert automatique d’argent."
     },
     {
       "cle": "aide.poste.echeancesClose",
@@ -1113,13 +889,6 @@
       "raison": "sens",
       "detail": "aussi une direction, un seuil franchi",
       "avant": "Votre cap d’épargne et ce qu’il construit, à partir de votre patrimoine d’aujourd’hui."
-    },
-    {
-      "cle": "libelle.quotidien.apercu.prochaine-entree",
-      "terme": "TS_Entree",
-      "raison": "sens",
-      "detail": "aussi l’entrée d’un menu, d’une liste ou d’un champ",
-      "avant": "Prochaine entrée"
     },
     {
       "cle": "libelle.navigation.cadre.periode-budgetaire",
@@ -1400,104 +1169,6 @@
       "raison": "sens",
       "detail": "aussi un poste de travail, le courrier",
       "avant": "Poste"
-    },
-    {
-      "cle": "libelle.parcours.aide.d-excedent-par-periode-arrondi-au-centim",
-      "terme": "TS_Periode",
-      "raison": "sens",
-      "detail": "aussi une durée quelconque",
-      "avant": "d'excédent par période (arrondi au centime supérieur)."
-    },
-    {
-      "cle": "libelle.parcours.aide.directives-de-la-periode",
-      "terme": "TS_Periode",
-      "raison": "sens",
-      "detail": "aussi une durée quelconque",
-      "avant": "Directives de la période"
-    },
-    {
-      "cle": "libelle.parcours.aide.excedent-par-periode",
-      "terme": "TS_Periode",
-      "raison": "sens",
-      "detail": "aussi une durée quelconque",
-      "avant": "Excédent par période"
-    },
-    {
-      "cle": "libelle.parcours.aide.montant-cible-nombre-de-periodes-et-peri",
-      "terme": "TS_Periode",
-      "raison": "sens",
-      "detail": "aussi une durée quelconque",
-      "avant": "Montant cible, nombre de périodes et période de départ ; progression."
-    },
-    {
-      "cle": "libelle.parcours.aide.nombre-de-periodes",
-      "terme": "TS_Periode",
-      "raison": "sens",
-      "detail": "aussi une durée quelconque",
-      "avant": "Nombre de périodes"
-    },
-    {
-      "cle": "libelle.parcours.aide.par-periode",
-      "terme": "TS_Periode",
-      "raison": "sens",
-      "detail": "aussi une durée quelconque",
-      "avant": "par période"
-    },
-    {
-      "cle": "libelle.parcours.aide.periode-de-depart",
-      "terme": "TS_Periode",
-      "raison": "sens",
-      "detail": "aussi une durée quelconque",
-      "avant": "Période de départ"
-    },
-    {
-      "cle": "libelle.parcours.aide.seuls-les-resultats-enregistres-des-peri",
-      "terme": "TS_Resultat",
-      "raison": "sens",
-      "detail": "aussi le résultat d’une recherche ou d’un calcul",
-      "avant": "Seuls les résultats enregistrés des périodes closes à partir de"
-    },
-    {
-      "cle": "libelle.parcours.aide.seuls-les-resultats-enregistres-des-peri",
-      "terme": "TS_Periode",
-      "raison": "sens",
-      "detail": "aussi une durée quelconque",
-      "avant": "Seuls les résultats enregistrés des périodes closes à partir de"
-    },
-    {
-      "cle": "libelle.parcours.aide.sont-cumules-un-resultat-negatif-reduit",
-      "terme": "TS_Resultat",
-      "raison": "sens",
-      "detail": "aussi le résultat d’une recherche ou d’un calcul",
-      "avant": "sont cumulés. Un résultat négatif réduit le cumul."
-    },
-    {
-      "cle": "libelle.bpm.act-simulation.effort-supplementaire-par-periode",
-      "terme": "TS_Periode",
-      "raison": "sens",
-      "detail": "aussi une durée quelconque",
-      "avant": "Effort supplémentaire par période (€)"
-    },
-    {
-      "cle": "libelle.bpm.act-simulation.effort-supplementaire-par-periode-et-pat",
-      "terme": "TS_Periode",
-      "raison": "sens",
-      "detail": "aussi une durée quelconque",
-      "avant": "Effort supplémentaire par période et Patrimoine futur, sans écriture."
-    },
-    {
-      "cle": "libelle.bpm.act-simulation.periode-rythme-de-l-apport-de-projection",
-      "terme": "TS_Periode",
-      "raison": "sens",
-      "detail": "aussi une durée quelconque",
-      "avant": "Période = rythme de l'apport de projection"
-    },
-    {
-      "cle": "libelle.bpm.act-simulation.saisissez-un-effort-par-periode-pour-com",
-      "terme": "TS_Periode",
-      "raison": "sens",
-      "detail": "aussi une durée quelconque",
-      "avant": "Saisissez un effort par période pour comparer le Patrimoine futur au scénario de base."
     },
     {
       "cle": "libelle.cycles.bilans.aucun-poste-en-depassement-de-son-plafon",
@@ -1794,55 +1465,6 @@
       "avant": "sur la période :"
     },
     {
-      "cle": "libelle.bpm.financial-outlook.le-quotidien-et-les-taches-de-projets-su",
-      "terme": "TS_Part",
-      "raison": "sens",
-      "detail": "aussi « une partie de », « à part », « de part et d’autre »",
-      "avant": "Le quotidien et les tâches de projets, sur leurs dates annoncées. Les enveloppes, parts et objectifs ne sont pas déduits."
-    },
-    {
-      "cle": "libelle.bpm.financial-outlook.leurs-resultats-realises-sont-inclus-une",
-      "terme": "TS_Resultat",
-      "raison": "sens",
-      "detail": "aussi le résultat d’une recherche ou d’un calcul",
-      "avant": "Leurs résultats réalisés sont inclus une fois dans l’estimation future ; ils ne sont pas encore dans le stock disponible. Les opérations encore non réalisées de ces cycles restent à régulariser."
-    },
-    {
-      "cle": "libelle.bpm.financial-outlook.quotidien-restant-entrees-depenses",
-      "terme": "TS_Entree",
-      "raison": "sens",
-      "detail": "aussi l’entrée d’un menu, d’une liste ou d’un champ",
-      "avant": "Quotidien restant · entrées / dépenses"
-    },
-    {
-      "cle": "libelle.bpm.financial-outlook.resultat-deja-valide",
-      "terme": "TS_Resultat",
-      "raison": "sens",
-      "detail": "aussi le résultat d’une recherche ou d’un calcul",
-      "avant": "Résultat déjà validé"
-    },
-    {
-      "cle": "libelle.bpm.financial-outlook.resultat-du-cycle-gains-directs-depenses",
-      "terme": "TS_Resultat",
-      "raison": "sens",
-      "detail": "aussi le résultat d’une recherche ou d’un calcul",
-      "avant": "+ résultat du cycle + gains directs − dépenses directes. Un prélèvement déjà validé n’est pas déduit à nouveau."
-    },
-    {
-      "cle": "libelle.bpm.financial-outlook.resultat-prevu",
-      "terme": "TS_Resultat",
-      "raison": "sens",
-      "detail": "aussi le résultat d’une recherche ou d’un calcul",
-      "avant": "Résultat prévu"
-    },
-    {
-      "cle": "libelle.bpm.financial-outlook.resultat-prevu-du-cycle-courant",
-      "terme": "TS_Resultat",
-      "raison": "sens",
-      "detail": "aussi le résultat d’une recherche ou d’un calcul",
-      "avant": "Résultat prévu du cycle courant"
-    },
-    {
       "cle": "libelle.bpm.funding-dialogs.ce-montant-est-inferieur-aux-parts-deja",
       "terme": "TS_Part",
       "raison": "sens",
@@ -1892,27 +1514,6 @@
       "avant": ") : réduisez d’abord des parts."
     },
     {
-      "cle": "libelle.bpm.life-cycle-summary.entrees-du-cycle",
-      "terme": "TS_Entree",
-      "raison": "sens",
-      "detail": "aussi l’entrée d’un menu, d’une liste ou d’un champ",
-      "avant": "Entrées du cycle"
-    },
-    {
-      "cle": "libelle.bpm.life-cycle-summary.part-ecoulee-du-cycle",
-      "terme": "TS_Part",
-      "raison": "sens",
-      "detail": "aussi « une partie de », « à part », « de part et d’autre »",
-      "avant": "Part écoulée du cycle"
-    },
-    {
-      "cle": "libelle.bpm.life-cycle-summary.periode-ecoulee",
-      "terme": "TS_Periode",
-      "raison": "sens",
-      "detail": "aussi une durée quelconque",
-      "avant": "Période écoulée"
-    },
-    {
       "cle": "libelle.budget.financement.charges-validees-remontees-au-budget-du",
       "terme": "TS_Periode",
       "raison": "sens",
@@ -1948,32 +1549,11 @@
       "avant": "Financement des projets par période, défilement horizontal"
     },
     {
-      "cle": "libelle.budget.financement.periodes-affichees",
-      "terme": "TS_Periode",
-      "raison": "sens",
-      "detail": "aussi une durée quelconque",
-      "avant": "périodes affichées ·"
-    },
-    {
-      "cle": "libelle.budget.financement.periodes-autour-de-la-consultation",
-      "terme": "TS_Periode",
-      "raison": "sens",
-      "detail": "aussi une durée quelconque",
-      "avant": "périodes autour de la consultation"
-    },
-    {
       "cle": "libelle.budget.financement.toutes-periodes-du-cycle-depuis-chaque-a",
       "terme": "TS_Periode",
       "raison": "sens",
       "detail": "aussi une durée quelconque",
       "avant": "Toutes périodes du cycle · depuis chaque attribution"
-    },
-    {
-      "cle": "libelle.quotidien.gestion.aucune-charge-sur-ces-postes-pendant-le",
-      "terme": "TS_Poste",
-      "raison": "sens",
-      "detail": "aussi un poste de travail, le courrier",
-      "avant": "Aucune charge sur ces postes pendant le cycle."
     },
     {
       "cle": "libelle.quotidien.gestion.entree-recurrente",
@@ -1983,88 +1563,11 @@
       "avant": "＋ Entrée récurrente"
     },
     {
-      "cle": "libelle.quotidien.gestion.le-projet-de-vie-organise-les-enveloppes",
-      "terme": "TS_Periode",
-      "raison": "sens",
-      "detail": "aussi une durée quelconque",
-      "avant": "Le projet de vie organise les enveloppes et leur répartition entre les tâches. Ces attributions ne modifient ni le cycle ni le patrimoine : seuls les dépenses et gains des tâches validés y sont imputés. Pour chaque projet : son enveloppe, la période où elle a été attribuée, ses dépassements et ce qu’il a fait remonter au budget du projet de vie à chaque cycle."
-    },
-    {
-      "cle": "libelle.quotidien.gestion.les-projets-demandent-des-moyens-autoris",
-      "terme": "TS_Part",
-      "raison": "sens",
-      "detail": "aussi « une partie de », « à part », « de part et d’autre »",
-      "avant": "Les projets demandent des moyens : autoriser un dépassement d’enveloppe sans créer de charge et, dans chaque projet, accorder les parts demandées par les tâches."
-    },
-    {
-      "cle": "libelle.quotidien.gestion.les-reperes-montrent-cette-periode-les-e",
-      "terme": "TS_Periode",
-      "raison": "sens",
-      "detail": "aussi une durée quelconque",
-      "avant": ") : les repères montrent cette période. Les échéances à régler, les décisions et la clôture restent celles d’aujourd’hui."
-    },
-    {
-      "cle": "libelle.quotidien.gestion.libelle-projet-ou-poste",
-      "terme": "TS_Poste",
-      "raison": "sens",
-      "detail": "aussi un poste de travail, le courrier",
-      "avant": "Libellé, projet ou poste…"
-    },
-    {
-      "cle": "libelle.quotidien.gestion.par-poste",
-      "terme": "TS_Poste",
-      "raison": "sens",
-      "detail": "aussi un poste de travail, le courrier",
-      "avant": "par poste"
-    },
-    {
-      "cle": "libelle.quotidien.gestion.part-demandee-pour",
-      "terme": "TS_Part",
-      "raison": "sens",
-      "detail": "aussi « une partie de », « à part », « de part et d’autre »",
-      "avant": "Part demandée pour «"
-    },
-    {
-      "cle": "libelle.quotidien.gestion.plafonds-des-postes",
-      "terme": "TS_Poste",
-      "raison": "sens",
-      "detail": "aussi un poste de travail, le courrier",
-      "avant": "Plafonds des postes"
-    },
-    {
-      "cle": "libelle.quotidien.gestion.poste",
-      "terme": "TS_Poste",
-      "raison": "sens",
-      "detail": "aussi un poste de travail, le courrier",
-      "avant": "Poste"
-    },
-    {
-      "cle": "libelle.quotidien.gestion.postes-indispensables",
-      "terme": "TS_Poste",
-      "raison": "sens",
-      "detail": "aussi un poste de travail, le courrier",
-      "avant": "Postes indispensables ·"
-    },
-    {
-      "cle": "libelle.quotidien.gestion.postes-indispensables",
-      "terme": "TS_Indispensable",
-      "raison": "sens",
-      "detail": "aussi l’adjectif courant « nécessaire »",
-      "avant": "Postes indispensables ·"
-    },
-    {
       "cle": "libelle.quotidien.gestion.revenir-a-la-periode-en-cours",
       "terme": "TS_Periode",
       "raison": "sens",
       "detail": "aussi une durée quelconque",
       "avant": "Revenir à la période en cours →"
-    },
-    {
-      "cle": "libelle.quotidien.gestion.saisir-une-entree-ou-une-depense",
-      "terme": "TS_Entree",
-      "raison": "sens",
-      "detail": "aussi l’entrée d’un menu, d’une liste ou d’un champ",
-      "avant": "＋ Saisir une entrée ou une dépense"
     },
     {
       "cle": "libelle.bpm.life-project-cockpit.le-budget-du-projet-de-vie-ne-recoit-pas",
@@ -2081,55 +1584,6 @@
       "avant": "Le budget du projet de vie porte tous les projets de la vie qui lui sont rattachés : enveloppe de chacun, cycle où elle a été attribuée et montants remontés période par période."
     },
     {
-      "cle": "libelle.bpm.life-projects-link.comptes-dans-les-plafonds-des-postes-ou",
-      "terme": "TS_Poste",
-      "raison": "sens",
-      "detail": "aussi un poste de travail, le courrier",
-      "avant": "comptés dans les plafonds des postes où ils sont réglés"
-    },
-    {
-      "cle": "libelle.bpm.life-projects-link.dans-vos-postes-ce-cycle",
-      "terme": "TS_Poste",
-      "raison": "sens",
-      "detail": "aussi un poste de travail, le courrier",
-      "avant": "Dans vos postes ce cycle"
-    },
-    {
-      "cle": "libelle.bpm.life-projects-link.depenses-des-projets-par-poste",
-      "terme": "TS_Poste",
-      "raison": "sens",
-      "detail": "aussi un poste de travail, le courrier",
-      "avant": "Dépenses des projets par poste"
-    },
-    {
-      "cle": "libelle.bpm.life-projects-link.en-parts-de-taches",
-      "terme": "TS_Part",
-      "raison": "sens",
-      "detail": "aussi « une partie de », « à part », « de part et d’autre »",
-      "avant": "en parts de tâches ·"
-    },
-    {
-      "cle": "libelle.bpm.life-projects-link.preleves-hors-cycle",
-      "terme": "TS_Preleve",
-      "raison": "sens",
-      "detail": "aussi le participe « prélevé sur un compte »",
-      "avant": "prélevés hors cycle ·"
-    },
-    {
-      "cle": "libelle.bpm.life-projects-link.preleves-sur-le-patrimoine",
-      "terme": "TS_Preleve",
-      "raison": "sens",
-      "detail": "aussi le participe « prélevé sur un compte »",
-      "avant": "prélevés sur le patrimoine"
-    },
-    {
-      "cle": "libelle.bpm.life-projects-link.sans-les-projets-le-resultat-serait",
-      "terme": "TS_Resultat",
-      "raison": "sens",
-      "detail": "aussi le résultat d’une recherche ou d’un calcul",
-      "avant": "Sans les projets, le résultat serait"
-    },
-    {
       "cle": "libelle.budget.operation.hors-periode",
       "terme": "TS_Periode",
       "raison": "sens",
@@ -2142,83 +1596,6 @@
       "raison": "sens",
       "detail": "aussi « une partie de », « à part », « de part et d’autre »",
       "avant": "). L’autoriser accorde cette part et couvre ce règlement."
-    },
-    {
-      "cle": "libelle.quotidien.indicateurs.le-sens-des-resultats",
-      "terme": "TS_Resultat",
-      "raison": "sens",
-      "detail": "aussi le résultat d’une recherche ou d’un calcul",
-      "avant": "Le sens des résultats"
-    },
-    {
-      "cle": "libelle.quotidien.indicateurs.resultat",
-      "terme": "TS_Resultat",
-      "raison": "sens",
-      "detail": "aussi le résultat d’une recherche ou d’un calcul",
-      "avant": "Résultat"
-    },
-    {
-      "cle": "libelle.quotidien.indicateurs.stock-mouvements-et-cap",
-      "terme": "TS_Cap",
-      "raison": "sens",
-      "detail": "aussi une direction, un seuil franchi",
-      "avant": "Stock, mouvements et cap"
-    },
-    {
-      "cle": "libelle.quotidien.indicateurs.un-cycle-est-ensoleille-quand-son-result",
-      "terme": "TS_Resultat",
-      "raison": "sens",
-      "detail": "aussi le résultat d’une recherche ou d’un calcul",
-      "avant": "Un cycle est ensoleillé quand son résultat est positif"
-    },
-    {
-      "cle": "libelle.patrimoine.objectifs.cap-patrimonial",
-      "terme": "TS_Cap",
-      "raison": "sens",
-      "detail": "aussi une direction, un seuil franchi",
-      "avant": "Cap patrimonial"
-    },
-    {
-      "cle": "libelle.patrimoine.objectifs.cap-patrimonial-2",
-      "terme": "TS_Cap",
-      "raison": "sens",
-      "detail": "aussi une direction, un seuil franchi",
-      "avant": "Cap patrimonial (€)"
-    },
-    {
-      "cle": "libelle.patrimoine.objectifs.enregistrer-le-cap-patrimonial",
-      "terme": "TS_Cap",
-      "raison": "sens",
-      "detail": "aussi une direction, un seuil franchi",
-      "avant": "Enregistrer le cap patrimonial"
-    },
-    {
-      "cle": "libelle.patrimoine.objectifs.epargne-visee-par-periode",
-      "terme": "TS_Periode",
-      "raison": "sens",
-      "detail": "aussi une durée quelconque",
-      "avant": "Épargne visée par période"
-    },
-    {
-      "cle": "libelle.patrimoine.objectifs.epargne-visee-par-periode-2",
-      "terme": "TS_Periode",
-      "raison": "sens",
-      "detail": "aussi une durée quelconque",
-      "avant": "Épargne visée par période (€)"
-    },
-    {
-      "cle": "libelle.patrimoine.objectifs.lepargne-par-periode-lexcedent-cumule-et",
-      "terme": "TS_Periode",
-      "raison": "sens",
-      "detail": "aussi une durée quelconque",
-      "avant": "L’épargne par période, l’excédent cumulé et le patrimoine visé sont trois repères distincts."
-    },
-    {
-      "cle": "libelle.patrimoine.objectifs.preparer-un-excedent-sur-plusieurs-perio",
-      "terme": "TS_Periode",
-      "raison": "sens",
-      "detail": "aussi une durée quelconque",
-      "avant": "Préparer un excédent sur plusieurs périodes"
     },
     {
       "cle": "libelle.parcours.demarrage.jour-de-debut-de-periode",
@@ -2282,13 +1659,6 @@
       "raison": "sens",
       "detail": "aussi une durée quelconque",
       "avant": "Renseignez libellé, montant et date pour voir l'effet sur la période."
-    },
-    {
-      "cle": "libelle.bpm.posting-impact.les-autres-cycles-gardent-une-trace-sans",
-      "terme": "TS_Resultat",
-      "raison": "sens",
-      "detail": "aussi le résultat d’une recherche ou d’un calcul",
-      "avant": ". Les autres cycles gardent une trace, sans double compte. Le résultat rejoindra le patrimoine à la clôture."
     },
     {
       "cle": "libelle.bpm.project-charge-list.le-gain-recu-augmente-les-entrees-du-cyc",
@@ -2529,60 +1899,11 @@
       "avant": "Chaque période commence le jour d'ancrage et se termine la veille du même jour le mois suivant."
     },
     {
-      "cle": "libelle.budget.parametres.choisissez-le-jour-d-ancrage-de-votre-cy",
-      "terme": "TS_Periode",
-      "raison": "sens",
-      "detail": "aussi une durée quelconque",
-      "avant": "Choisissez le jour d'ancrage de votre cycle mensuel. À chaque fin de période, le résultat du budget rejoint le patrimoine ; le budget suivant repart à zéro."
-    },
-    {
-      "cle": "libelle.budget.parametres.choisissez-le-jour-d-ancrage-de-votre-cy",
-      "terme": "TS_Resultat",
-      "raison": "sens",
-      "detail": "aussi le résultat d’une recherche ou d’un calcul",
-      "avant": "Choisissez le jour d'ancrage de votre cycle mensuel. À chaque fin de période, le résultat du budget rejoint le patrimoine ; le budget suivant repart à zéro."
-    },
-    {
       "cle": "libelle.budget.parametres.fixer-un-plafond-sur-ces-postes",
       "terme": "TS_Poste",
       "raison": "sens",
       "detail": "aussi un poste de travail, le courrier",
       "avant": "Fixer un plafond sur ces postes"
-    },
-    {
-      "cle": "libelle.budget.parametres.la-periode",
-      "terme": "TS_Periode",
-      "raison": "sens",
-      "detail": "aussi une durée quelconque",
-      "avant": "La période"
-    },
-    {
-      "cle": "libelle.budget.parametres.la-periode-se-cloture-une-seule-fois-sa",
-      "terme": "TS_Periode",
-      "raison": "sens",
-      "detail": "aussi une durée quelconque",
-      "avant": "La période se clôture une seule fois ; sa formule et sa révision sont conservées."
-    },
-    {
-      "cle": "libelle.budget.parametres.les-entrees-et-sorties-de-la-periode-for",
-      "terme": "TS_Entree",
-      "raison": "sens",
-      "detail": "aussi l’entrée d’un menu, d’une liste ou d’un champ",
-      "avant": "Les entrées et sorties de la période forment son résultat."
-    },
-    {
-      "cle": "libelle.budget.parametres.les-entrees-et-sorties-de-la-periode-for",
-      "terme": "TS_Periode",
-      "raison": "sens",
-      "detail": "aussi une durée quelconque",
-      "avant": "Les entrées et sorties de la période forment son résultat."
-    },
-    {
-      "cle": "libelle.budget.parametres.les-entrees-et-sorties-de-la-periode-for",
-      "terme": "TS_Resultat",
-      "raison": "sens",
-      "detail": "aussi le résultat d’une recherche ou d’un calcul",
-      "avant": "Les entrées et sorties de la période forment son résultat."
     },
     {
       "cle": "libelle.budget.parametres.nouveau-poste-ou-source",
@@ -2599,13 +1920,6 @@
       "avant": "Période"
     },
     {
-      "cle": "libelle.budget.parametres.periodes-closes",
-      "terme": "TS_Periode",
-      "raison": "sens",
-      "detail": "aussi une durée quelconque",
-      "avant": "Périodes closes"
-    },
-    {
       "cle": "libelle.budget.parametres.poste-ou-source",
       "terme": "TS_Poste",
       "raison": "sens",
@@ -2618,20 +1932,6 @@
       "raison": "sens",
       "detail": "aussi un poste de travail, le courrier",
       "avant": "Postes et sources de revenus"
-    },
-    {
-      "cle": "libelle.budget.parametres.preparer-mon-epargne-et-mon-cap",
-      "terme": "TS_Cap",
-      "raison": "sens",
-      "detail": "aussi une direction, un seuil franchi",
-      "avant": "Préparer mon épargne et mon cap"
-    },
-    {
-      "cle": "libelle.budget.parametres.reglez-votre-cycle-budgetaire-le-montant",
-      "terme": "TS_Poste",
-      "raison": "sens",
-      "detail": "aussi un poste de travail, le courrier",
-      "avant": "Réglez votre cycle budgétaire, le montant initial de votre patrimoine et vos postes."
     },
     {
       "cle": "libelle.budget.parametres.vos-postes-personnels-appartiennent-uniq",
@@ -2660,69 +1960,6 @@
       "raison": "sens",
       "detail": "aussi « une partie de », « à part », « de part et d’autre »",
       "avant": "Sans part de budget"
-    },
-    {
-      "cle": "libelle.bpm.vision-objectives.a-chaque-periode",
-      "terme": "TS_Periode",
-      "raison": "sens",
-      "detail": "aussi une durée quelconque",
-      "avant": "À chaque période"
-    },
-    {
-      "cle": "libelle.bpm.vision-objectives.apport-par-periode-projection",
-      "terme": "TS_Periode",
-      "raison": "sens",
-      "detail": "aussi une durée quelconque",
-      "avant": "Apport par période (projection)"
-    },
-    {
-      "cle": "libelle.bpm.vision-objectives.cap-patrimonial",
-      "terme": "TS_Cap",
-      "raison": "sens",
-      "detail": "aussi une direction, un seuil franchi",
-      "avant": "Cap patrimonial"
-    },
-    {
-      "cle": "libelle.bpm.vision-objectives.epargne-et-excedent-par-periode-son-enre",
-      "terme": "TS_Periode",
-      "raison": "sens",
-      "detail": "aussi une durée quelconque",
-      "avant": "Épargne et excédent par période. Son enregistrement ne modifie pas directement le stock patrimonial."
-    },
-    {
-      "cle": "libelle.bpm.vision-objectives.nombre-de-periodes",
-      "terme": "TS_Periode",
-      "raison": "sens",
-      "detail": "aussi une durée quelconque",
-      "avant": "Nombre de périodes"
-    },
-    {
-      "cle": "libelle.bpm.vision-objectives.objectif-de-stock-du-patrimoine-unique-a",
-      "terme": "TS_Cap",
-      "raison": "sens",
-      "detail": "aussi une direction, un seuil franchi",
-      "avant": "Objectif de stock du Patrimoine unique. Atteindre le cap ne ferme ni le profil financier ni son projet de vie."
-    },
-    {
-      "cle": "libelle.bpm.vision-objectives.periode",
-      "terme": "TS_Periode",
-      "raison": "sens",
-      "detail": "aussi une durée quelconque",
-      "avant": "/ période"
-    },
-    {
-      "cle": "libelle.bpm.vision-objectives.periode-de-depart",
-      "terme": "TS_Periode",
-      "raison": "sens",
-      "detail": "aussi une durée quelconque",
-      "avant": "Période de départ"
-    },
-    {
-      "cle": "libelle.bpm.vision-objectives.periodes-des",
-      "terme": "TS_Periode",
-      "raison": "sens",
-      "detail": "aussi une durée quelconque",
-      "avant": "périodes dès"
     },
     {
       "cle": "libelle.commun.periode",
@@ -3066,6 +2303,20 @@
       "raison": "sens",
       "detail": "aussi le résultat d’une recherche ou d’un calcul",
       "avant": "Résultat moyen {montant} par cycle clos."
+    },
+    {
+      "cle": "libelle.bpm.start.creer-mon-projet-de-vie",
+      "terme": "TS_ProjetDeVie",
+      "raison": "genre",
+      "detail": "« mon projet de vie » : le mot qui précède reste écrit, il ne suivra pas le genre d’un terme renommé",
+      "avant": "Créer mon projet de vie →"
+    },
+    {
+      "cle": "libelle.bpm.start.creer-mon-projet-de-vie-2",
+      "terme": "TS_ProjetDeVie",
+      "raison": "genre",
+      "detail": "« mon projet de vie » : le mot qui précède reste écrit, il ne suivra pas le genre d’un terme renommé",
+      "avant": "Créer mon projet de vie"
     }
   ]
 }

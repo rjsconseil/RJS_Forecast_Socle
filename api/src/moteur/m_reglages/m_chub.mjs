@@ -56,7 +56,7 @@ export function registerChubInterface(parameters, { interfaces = [], defautId = 
     choiceLabels,
     readStored: (v) => resoudreInterfaceId(v, rows) ?? standard.id,
     label: 'Interface active (ID entier · table M_interfaces)',
-    description: 'Identifiant numérique de l’interface chargée par la page neutre /forecast (synchronisé avec M_interfaces.actif). Sans sélection, le back-office charge l’interface standard (id = 1).',
+    description: 'Identifiant numérique de l’interface chargée par la page neutre /forecast (synchronisé avec M_interfaces.actif). Sans sélection, le back-office charge l’interface standard.',
     validate: (v) => {
       if (!Number.isInteger(v) || !choices.includes(v)) {
         fail('VALIDATION', `Identifiant d’interface inconnu : choix admis (${rows.map((r) => `${r.id} = ${r.label}`).join(', ')}).`, { field: 'value' });

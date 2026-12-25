@@ -8,7 +8,7 @@
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
     "lint": "eslint src",
-    "test:coverage": "ng test --watch=false --coverage --coverage-include='src/app/**/*.ts' --coverage-exclude='src/app/**/*.spec.ts' --coverage-exclude='src/app/bpm/**' --coverage-exclude='src/app/astra/*.ts' --coverage-reporters=text-summary --coverage-reporters=json-summary && node ../scripts/coverage-threshold.mjs coverage/web/coverage-summary.json"
+    "test:coverage": "ng test --watch=false --coverage --coverage-include='src/app/**/*.ts' --coverage-exclude='src/app/**/*.spec.ts' --coverage-reporters=text-summary --coverage-reporters=json-summary && node ../scripts/coverage-threshold.mjs coverage/web/coverage-summary.json"
   },
   "private": true,
   "packageManager": "npm@11.19.1",

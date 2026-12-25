@@ -10,7 +10,7 @@
   --astra-summary-gap: 8px;
 
   .astra-screen {
-    :is(.vision-net, .expense-center-total, .has-late, .summary-band-total, .summary-band-stat, .metric-tile, .life-stat, .life-financial-stat, .summary-covered, .summary-attention) :is(strong, dd, .metric-value), .vision-metrics article > strong, .topic-summary dl.amounts dd, .objectives-summary-band dd, .bc-wealth-total, .bc-wealth-parts dd, .bc-countdown strong {
+    .vision-metrics article > strong, .objectives-summary-band dd, .bc-countdown strong {
       font-size: var(--astra-summary-size);
       line-height: var(--astra-summary-line);
       letter-spacing: -.02em;

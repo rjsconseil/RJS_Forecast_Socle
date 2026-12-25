@@ -99,7 +99,7 @@ try {
   const site = start('site', [ng, 'serve', '--port', String(webPort), '--proxy-config', proxy], { cwd: join(root, 'web'), env: { ...process.env, NG_CLI_ANALYTICS: 'false' } });
   site.keep = true;
   const first = app.pages[0]?.slug;
-  console.log(`\n✓ Prêt dans un instant : http://localhost:${webPort}/bpm-astra${first ? '/' + first : ''}`
+  console.log(`\n✓ Prêt dans un instant : http://localhost:${webPort}/mon-projet-de-vie${first ? '/' + first : ''}`
     + `\n  Pages de l'application : ${app.pages.map((p) => p.label).join(', ') || 'aucune'}`
     + `\n  Tests : npm run test:app -- ${app.cle}   ·   Parcours : npm run e2e:app -- ${app.cle}   ·   Arrêt : Ctrl+C\n`);
 } catch (err) {

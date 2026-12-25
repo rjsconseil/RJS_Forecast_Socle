@@ -1,5 +1,5 @@
 {
- "nombre": 4488,
+ "nombre": 3771,
  "textes": {
   "libelle.commun.x": "×",
   "libelle.site.app.bienvenue": "Bienvenue",
@@ -14,7 +14,6 @@
   "libelle.site.command-palette.raccourcis-clavier": "Raccourcis clavier",
   "libelle.commun.chargement": "Chargement…",
   "libelle.site.app.aller-au-contenu": "Aller au contenu",
-  "libelle.site.app.bpm-astra": "BPM-Astra",
   "libelle.site.app.r": "R",
   "libelle.site.app.forecast": "FORECAST",
   "libelle.site.app.menu": "Menu",
@@ -69,11 +68,9 @@
   "libelle.site.app.donnees-locales-montants-en-euros": "Données locales · montants en euros",
   "libelle.site.app.navigation-de-rjs-forecast": "Navigation de RJS Forecast",
   "libelle.site.app.accueil-rjs-forecast": "Accueil RJS Forecast",
-  "libelle.site.app.bpm-astra-mon-projet-de-vie": "BPM-Astra, mon {terme:TS_ProjetDeVie}",
   "libelle.site.app.budget-patrimoine-management": "Budget/Patrimoine Management",
   "libelle.site.app.accueil-rjs-forecast-toutes-les-zones": "Accueil RJS Forecast — toutes les zones",
   "libelle.site.app.choisir-une-section-ou-une-page": "Choisir une section ou une page",
-  "libelle.site.app.navigation-bpm-astra": "Navigation BPM-Astra",
   "libelle.site.app.pages-epinglees": "Pages épinglées",
   "libelle.site.app.retirer-lepingle": "Retirer l’épingle",
   "libelle.site.app.acces-a-tous-les-modules": "Accès à tous les modules",
@@ -132,7 +129,6 @@
   "libelle.navigation.ecrans.dans-le-temps": "dans le temps.",
   "libelle.navigation.ecrans.revenus-et-depenses-attendus-ou-regles": "Revenus et dépenses, attendus ou réglés, règlements et échéances des projets, fins de période et versements au patrimoine. Survolez un jour pour lire ses montants et ses repères.",
   "libelle.navigation.ecrans.budgets-et-projets-de-la-periode": "Budgets et projets de la période",
-  "libelle.navigation.ecrans.creer-mon-projet-de-vie-rjs": "Créer mon projet de vie — RJS Forecast",
   "libelle.navigation.ecrans.registre-de-flux": "Registre de flux",
   "libelle.navigation.ecrans.toutes-les-entrees-et-les-depenses": "Toutes les entrées et les dépenses : ce qui est réglé, ce qui reste à venir et les opérations à vérifier.",
   "libelle.navigation.ecrans.projets-de-la-vie": "Projets de la vie",
@@ -167,7 +163,6 @@
   "libelle.quotidien.indicateurs.lire-la-meteo-2": "Lire la météo",
   "libelle.cycles.synthese.budget-recurrent": "Budget récurrent",
   "libelle.quotidien.vues.historique-des-cycles": "Historique des cycles",
-  "libelle.bpm.bpm-screens.demarrer-un-projet-rjs-forecast": "Démarrer un projet — RJS Forecast",
   "libelle.bpm.bpm-screens.chaque-volet-du-projet-de-vie": "Chaque volet du projet de vie, son état et les actions à mener.",
   "libelle.bpm.bpm-screens.les-signaux-des-projets-leurs-taches": "Les signaux des projets, leurs tâches et leurs moyens.",
   "libelle.bpm.bpm-screens.le-stock-les-mouvements-des-projets": "Le stock, les mouvements des projets et votre cap patrimonial.",
@@ -180,8 +175,6 @@
   "libelle.bpm.bpm-screens.les-signaux": "Les signaux",
   "libelle.bpm.bpm-screens.la-meteo-de-chaque-projet": "La météo de chaque projet",
   "libelle.bpm.bpm-screens.stock-mouvements-et-cap": "Stock, mouvements et cap",
-  "libelle.bpm.bpm-screens.budget-et-patrimoine-previsionnels": "Budget et patrimoine prévisionnels",
-  "libelle.bpm.bpm-screens.les-evenements-a-venir": "Les événements à venir",
   "libelle.bpm.bpm-screens.objectifs-dates": "Objectifs datés",
   "libelle.bpm.bpm-screens.le-sens-des-resultats": "Le sens des résultats",
   "libelle.bpm.bpm-screens.la-meteo-de-chaque-cycle": "La météo de chaque cycle",
@@ -210,7 +203,9 @@
   "libelle.cycles.cloture.v2.cloturer-le-cycle": "Clôturer le cycle",
   "libelle.site.account-chip.type-et-changer": "{prefixe}Changer d’utilisateur",
   "libelle.bpm.posting-impact.axe-patrimoine": "Patrimoine",
-  "libelle.mpv.quotidien.voir-plafonds": "Plafonds"
+  "libelle.mpv.quotidien.voir-plafonds": "Plafonds",
+  "libelle.navigation.ecrans.creer-mon-projet-de-vie-rjs": "Créer mon projet de vie — RJS Forecast",
+  "libelle.bpm.bpm-screens.demarrer-un-projet-rjs-forecast": "Démarrer un projet — RJS Forecast"
  },
  "interfaces": {
   "famille": {

@@ -157,21 +157,11 @@
   .bc-hero {
     container-type: inline-size;
   }
-  .objectives-summary > div {
-    border: 1px solid var(--bpm-frame-line);
-    border-radius: var(--rayon-8);
-    padding: var(--ecart-12);
-    background: var(--soft);
-  }
   .expense-overview-card[data-status='recorded'] {
     border-block-start: 3px solid var(--status-danger);
   }
   .expense-overview-card[data-status='pending'] {
     border-block-start: 3px solid var(--status-warning);
-  }
-  :is(.bv-card) {
-    border-color: var(--bpm-frame-line);
-    border-radius: var(--bpm-frame-radius);
   }
 }
 

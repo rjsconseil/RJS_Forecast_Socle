@@ -42,12 +42,12 @@ export async function checkChubIntegral(site, chrome) {
 
     // 1. Porte #4 — Entrée neutre `/forecast` et lien profond `/forecast/bilans`
     await page.goto(`${site}/forecast`, { waitUntil: 'networkidle' });
-    await page.waitForFunction(() => location.pathname.startsWith('/bpm-astra') || location.pathname.startsWith('/mon-projet-de-vie'));
+    await page.waitForFunction(() => location.pathname.startsWith('/mon-projet-de-vie'));
     await page.goto(`${site}/forecast/bilans`, { waitUntil: 'networkidle' });
     await page.waitForFunction(() => location.pathname.endsWith('/bilans'));
 
-    // 2. Navigation sur MPV, Astra, Réglages et Object Management + téléchargement CSV binaire via POST /api/chub/telecharger
-    for (const chemin of ['/mon-projet-de-vie', '/mon-projet-de-vie/projets', '/bpm-astra/tableau-de-bord', '/reglages/parametres', '/object-management']) {
+    // 2. Navigation sur MPV, Famille, Financement, Réglages et Object Management + téléchargement CSV binaire via POST /api/chub/telecharger
+    for (const chemin of ['/mon-projet-de-vie', '/mon-projet-de-vie/projets', '/famille', '/financement', '/reglages/parametres', '/object-management']) {
       await page.goto(`${site}${chemin}`, { waitUntil: 'networkidle' });
     }
     const csvBtn = page.locator('button', { hasText: /\.csv/i }).first();

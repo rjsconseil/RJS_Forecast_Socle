@@ -33,11 +33,6 @@ const morceau = (nom, ...ancetres) => ({ template: `calendar/${nom}.html`, out: 
 
 export const EXTRACTS = [
   {
-    template: 'bpm/projects/project-task-panel.html',
-    out: 'bpm/projects/project-task-panel.host.scss',
-    sheets: ['bpm/projects/projects.page.scss', 'bpm/projects/project.page.scss'],
-  },
-  {
     template: 'calendar/calendar-personalization.html',
     out: 'calendar/calendar-personalization.host.scss',
     sheets: CALENDRIER,

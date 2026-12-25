@@ -452,8 +452,11 @@ async function installerCataloguesSocle(client, plan, { modules } = {}) {
   }
 
   // Table de paramétrage statique des interfaces CHUB (M_interfaces) : peuple/met à jour les descriptions
-  // sans jamais écraser le drapeau `actif` ni les `parametres` déjà réglés en base.
+  // et retire les interfaces supprimées du catalogue, sans jamais écraser le drapeau `actif` ni les `parametres`
+  // déjà réglés en base pour les interfaces conservées.
   if (CHUB_INTERFACES.length) {
+    const idsActifs = CHUB_INTERFACES.map(({ id }) => id);
+    await client.query(`DELETE FROM "M_interfaces" WHERE NOT (id = ANY($1::integer[]))`, [idsActifs]);
     await client.query(`INSERT INTO "M_interfaces" (id, code, libelle, role, "basePath", description)
       SELECT x.id, x.code, x.libelle, x.role, x."basePath", x.description
       FROM jsonb_to_recordset($1::jsonb) AS x(id integer, code text, libelle text, role text, "basePath" text, description text)
@@ -466,12 +469,13 @@ async function installerCataloguesSocle(client, plan, { modules } = {}) {
     [JSON.stringify(CHUB_INTERFACES.map(({ id, code, libelle, role, basePath, description }) => ({ id, code, libelle, role, basePath, description })))]);
   }
   await installerApplications(client, applicationsDeclarees(registre, parameters));
-  // Normalisation éventuelle d'un ancien paramètre texte (`chub.interfaceActive = "mon-projet-de-vie"`) vers son id entier.
-  if (hasRegParams) {
+  // Normalisation éventuelle d'un ancien paramètre texte (`chub.interfaceActive = "mon-projet-de-vie"`) ou d'un
+  // identifiant d'interface retiré du catalogue vers son état valide en base.
+  if (hasRegParams && CHUB_INTERFACES.length) {
     const { rows: [oldChub] } = await client.query(`SELECT value, "isDefault" FROM "REG_parameters" WHERE key = 'chub.interfaceActive' LIMIT 1`);
-    if (oldChub && !oldChub.isDefault) {
+    if (oldChub) {
       const match = CHUB_INTERFACES.find((i) => i.id === oldChub.value || i.code === oldChub.value);
-      if (match) {
+      if (match && !oldChub.isDefault) {
         if (typeof oldChub.value === 'string') {
           await client.query(`UPDATE "REG_parameters" SET value = to_jsonb($1::integer) WHERE key = 'chub.interfaceActive'`, [match.id]);
         }
@@ -479,6 +483,12 @@ async function installerCataloguesSocle(client, plan, { modules } = {}) {
         if (!dejaActif) {
           await client.query(`UPDATE "M_interfaces" SET actif = (id = $1::integer), "updatedAt" = now()`, [match.id]);
         }
+      } else if (!match) {
+        const standard = CHUB_INTERFACES.find((i) => i.role === 'standard') ?? CHUB_INTERFACES[0];
+        await client.query(
+          `UPDATE "REG_parameters" SET value = to_jsonb($1::integer), "isDefault" = true WHERE key = 'chub.interfaceActive'`,
+          [standard.id],
+        );
       }
     }
   }

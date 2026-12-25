@@ -28,7 +28,7 @@ function reglement(id, libelle, sens, couleur, { occurrence }) {
     statut: { champ: 'status', valeurs: statuts },
     montant: { champ: MONTANT_LIGNE, sens: { fixe: sens } },
     groupe: GROUPE_BUDGET,
-    lien: '/bpm-astra/mouvements?ligne={id}',
+    lien: '/mon-projet-de-vie/mouvements?ligne={id}',
     cible: { kind: 'line', id: '{id}', page: 'mouvements' },
     ...(occurrence ? {} : { replanifier: REPLANIFIER_LIGNE }),
     survol: [
@@ -57,7 +57,7 @@ const REGLEMENT_PROJET = {
   horsTotaux: { awaitingEnvelope: [true] },
   montant: { champ: MONTANT_LIGNE, sens: { champ: 'direction', valeurs: { income: 'entree', charge: 'sortie' } } },
   groupe: { champ: 'coreProjectId', texte: '{projectTitle}' },
-  lien: '/bpm-astra/projets/{coreProjectId}/budget?ligne={id}',
+  lien: '/mon-projet-de-vie/projets/{coreProjectId}/budget?ligne={id}',
   cible: { kind: 'project', coreProjectId: '{coreProjectId}', tab: 'budget', lineId: '{id}' },
   replanifier: REPLANIFIER_LIGNE,
   survol: [
@@ -86,7 +86,7 @@ function tacheDeProjet(id, libelle, champ, repere, couleur, branche) {
     termine: { status: ['done'] },
     statut: { champ: 'status', valeurs: STATUTS_TACHE },
     groupe: { champ: 'projectId', texte: '{projectTitle}' },
-    lien: '/bpm-astra/projets/{projectId}?task={id}',
+    lien: '/mon-projet-de-vie/projets/{projectId}?task={id}',
     cible: { kind: 'project', coreProjectId: '{projectId}', taskId: '{id}' },
     replanifier: { methode: 'PUT', route: '/api/tasks/{id}', champ },
     survol: [
@@ -111,7 +111,7 @@ const VERSEMENT = {
   statut: { texte: 'Capitalisé' },
   montant: { champ: 'amountCents' },
   groupe: { champ: 'patrimoineId', reference: { nature: 'patrimoine', champ: 'label' } },
-  lien: '/bpm-astra/patrimoine',
+  lien: '/mon-projet-de-vie/patrimoine',
   cible: { kind: 'page', page: 'patrimoine' },
   survol: [
     { libelle: 'Montant', champ: 'amountCents', format: 'montant' },
@@ -158,7 +158,7 @@ export const CALENDAR_BUDGET_PATRIMOINE = {
       affiche: true,
       urgence: true,
       statut: { texte: 'Clôture à faire' },
-      lien: '/bpm-astra/cloture',
+      lien: '/mon-projet-de-vie/cloture',
       cible: { kind: 'page', page: 'cloture' },
       survol: [
         { libelle: 'Jour de début des périodes', champ: 'anchorDay', format: 'nombre' },
@@ -177,7 +177,7 @@ export const CALENDAR_BUDGET_PATRIMOINE = {
       affiche: true,
       urgence: true,
       statut: { texte: 'À décider' },
-      lien: '/bpm-astra/projets',
+      lien: '/mon-projet-de-vie/projets',
       cible: { kind: 'decisions' },
       survol: [{ libelle: 'Décision', texte: 'Décision de moyens, sans charge sur le cycle ni prélèvement sur le patrimoine.' }],
     },

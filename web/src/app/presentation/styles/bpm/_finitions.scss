@@ -12,7 +12,7 @@
   .bpm-table-wrap { max-width: 100%; overflow: auto; }
   .bpm-actions { flex-wrap: wrap; gap: 10px; }
   @media (max-width: 700px) {
-    .bpm-section, .objectives-panel, .objective-card, .bc-hero, .bc-wealth, .bc-history, .bc-centers { padding: 16px; }
+    .bpm-section, .objectives-panel, .objective-card, .bc-hero, .bc-history, .bc-centers { padding: 16px; }
   }
 }
 
@@ -40,13 +40,13 @@
 
 .app-shell[data-density][data-module='bpm'] .main-shell main .bpm-objectives-workspace {
  gap:24px; min-width:0;
- .objectives-panel,.objective-card,.objectives-callout {padding:24px;border:1px solid var(--line);border-radius:14px;background:var(--raised-surface);} .objectives-panel {display:grid;gap:20px;} .objective-card {gap:20px;} .objective-identity {gap:10px;} .objective-note {font-size:13px;line-height:1.65;} .objective-big-number {font-size:clamp(26px,3vw,36px);letter-spacing:-.035em;font-variant-numeric:tabular-nums;} .life-objective-fields {gap:16px;} .objective-actions {display:flex;flex-wrap:wrap;gap:10px;}
+ .objectives-panel,.objective-card,.objectives-callout {padding:24px;border:1px solid var(--line);border-radius:14px;background:var(--raised-surface);} .objectives-panel {display:grid;gap:20px;} .objective-card {gap:20px;} .objective-identity {gap:10px;} .objective-note {font-size:13px;line-height:1.65;} .objective-actions {display:flex;flex-wrap:wrap;gap:10px;}
  @include page-rhythm;
 }
 
 .app-shell[data-density][data-module='bpm'] .main-shell main .bc-page {
  gap:24px; min-width:0;
- .bc-hero,.bc-wealth,.bc-history,.bc-centers {padding:24px;border:1px solid var(--line);border-radius:14px;background:var(--raised-surface);} .bc-hero-head {gap:20px;} .bc-form {gap:20px;} .bc-form label {display:grid;gap:8px;min-width:0;} .bc-note {font-size:13px;line-height:1.65;} .bc-actions {display:flex;flex-wrap:wrap;gap:12px;} .bc-wealth-parts {gap:16px;} .bc-table-wrap {max-width:100%;overflow:auto;border:1px solid var(--line);border-radius:10px;} .bc-table {width:100%;border-collapse:collapse;} .bc-table th,.bc-table td {padding:14px 16px;text-align:left;border-bottom:1px solid var(--line);} .bc-section-title {margin-bottom:20px;}
+ .bc-hero,.bc-history,.bc-centers {padding:24px;border:1px solid var(--line);border-radius:14px;background:var(--raised-surface);} .bc-hero-head {gap:20px;} .bc-form {gap:20px;} .bc-form label {display:grid;gap:8px;min-width:0;} .bc-note {font-size:13px;line-height:1.65;} .bc-table-wrap {max-width:100%;overflow:auto;border:1px solid var(--line);border-radius:10px;} .bc-table {width:100%;border-collapse:collapse;} .bc-table th,.bc-table td {padding:14px 16px;text-align:left;border-bottom:1px solid var(--line);} .bc-section-title {margin-bottom:20px;}
  @include page-rhythm;
 }
 
@@ -84,9 +84,6 @@
     justify-content: flex-end;
     gap: 8px;
   }
-  .life-line-action {
-    text-align: right;
-  }
 }
 
 /* ---------- 3. Présentation sobre ----------*/
@@ -98,14 +95,8 @@
 
   /* Surfaces : cadres de page, cartes, panneaux et lignes de relevé. `[class][class]` donne à cette*/
   /* dernière couche le dernier mot sur les règles plus anciennes, sans `!important`.*/
-  :is(.rjs-page-banner, .bpm-section, .bpm-panel, .bpm-disclosure, .bm-statement, .expense-row, .expense-group, .expense-charge-summary, .life-summary, .life-financial-stat, .life-limit-strip, .objectives-panel, .objective-card, .objectives-summary-band, .summary-band, .metric-tile, .pm-budget, .section-page-group, .section-band, .zone-identity-head, .period-navigation, .calendar-agenda, .calendar-month-wrap, .calendar-grid-head, .calendar-360-project, .calendar-360-timeline, .calendar-360-heading, .calendar-control-row, .cal-personalization)[class][class][class] {
-    border-radius: var(--sober-radius);
-  }
 
   /* Étiquettes d'état : rectangulaires plutôt qu'en pastille.*/
-  main :is(.status-chip, .result, .calendar-360-task)[class][class] {
-    border-radius: var(--sober-radius-small);
-  }
 
   /* Les montants s'alignent en colonnes partout.*/
   main {

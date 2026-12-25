@@ -250,7 +250,7 @@ Prenons « reste de trésorerie d’une tâche ». Dans la [procédure de ventil
 | Répertoire observé | Nombre | Portée |
 |---|---:|---|
 | `M_tables` | 64 | Collections enregistrées, dont 18 `AA_MP_*`. Ce nombre ne dénombre pas toutes les tables physiques. |
-| `M_interfaces` | 4 | Deux interfaces de référence enregistrées |
+| `M_interfaces` | 3 | Deux interfaces de référence enregistrées |
 | `M_formules` | 203 | Expressions déclarées dans cette installation |
 | `M_reglages` | 795 | Définitions de réglages |
 | `M_listes` | 135 | Lignes de listes, plusieurs codes possibles par liste |

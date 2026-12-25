@@ -27,7 +27,7 @@
      "coreProjectId": "prj_005",
      "fundingSource": "cycle",
      "capsCents": {},
-     "revision": 3
+     "revision": 1
     }
    ],
    "period": {
@@ -79,6 +79,7 @@
    "unrealizedCents": 0,
    "plannedCents": 384000,
    "specialCents": 0,
+   "awaitingEnvelopeCents": 0,
    "byDirection": {
     "income": {
      "settledCents": 0,
@@ -106,6 +107,7 @@
     "paidCents": 0,
     "toPayCents": 106000,
     "specialCents": 0,
+    "awaitingEnvelopeCents": 0,
     "unrealizedCents": 0,
     "lineIds": [
      "rec_006@2026-11-05",
@@ -119,6 +121,7 @@
     "paidCents": 18000,
     "toPayCents": 0,
     "specialCents": 0,
+    "awaitingEnvelopeCents": 0,
     "unrealizedCents": 0,
     "lineIds": [
      "op_008"
@@ -131,6 +134,7 @@
     "paidCents": 0,
     "toPayCents": 260000,
     "specialCents": 0,
+    "awaitingEnvelopeCents": 0,
     "unrealizedCents": 0,
     "lineIds": [
      "rec_009@2026-11-28"
@@ -469,7 +473,14 @@
     "spentHours": 0,
     "startDate": null,
     "dueDate": null,
-    "projectId": "prj_005"
+    "projectId": "prj_005",
+    "allocatedShareCents": 45000,
+    "lastChange": {
+     "command": "createOperation",
+     "at": "2026-11-20T09:00:00.000Z"
+    },
+    "budgetGaugeCents": 0,
+    "effectiveSpentCents": 45000
    },
    "projectTitle": "Cuisine",
    "qualification": {
@@ -510,7 +521,7 @@
      "coreProjectId": "prj_005",
      "fundingSource": "cycle",
      "capsCents": {},
-     "revision": 3
+     "revision": 1
     }
    ],
    "period": {
@@ -642,7 +653,7 @@
      "coreProjectId": "prj_005",
      "fundingSource": "cycle",
      "capsCents": {},
-     "revision": 3
+     "revision": 1
     }
    ],
    "period": {
@@ -1405,7 +1416,7 @@
      "coreProjectId": "prj_005",
      "fundingSource": "cycle",
      "capsCents": {},
-     "revision": 3
+     "revision": 1
     }
    ],
    "period": {
@@ -1464,7 +1475,7 @@
       "kind": "open",
       "tone": "warning",
       "title": "Échéances encore ouvertes",
-      "text": "3 échéance(s) à régler avant la clôture (+1 540,00 € au net)."
+      "text": "3 échéances à régler avant la clôture (+1 540,00 € au net)."
      }
     ],
     "highlightCount": 3
@@ -1503,7 +1514,7 @@
       "kind": "open",
       "tone": "warning",
       "title": "Échéances encore ouvertes",
-      "text": "2 échéance(s) à régler avant la clôture (+1 700,00 € au net)."
+      "text": "2 échéances à régler avant la clôture (+1 700,00 € au net)."
      }
     ],
     "highlightCount": 3
@@ -1636,7 +1647,7 @@
      "coreProjectId": "prj_005",
      "fundingSource": "cycle",
      "capsCents": {},
-     "revision": 3
+     "revision": 1
     }
    ],
    "period": {
@@ -1846,7 +1857,13 @@
     "description": "Refaire la cuisine",
     "priority": "medium",
     "startDate": null,
-    "dueDate": null
+    "dueDate": null,
+    "envelopeId": "env_015",
+    "envelopeAmountCents": 120000,
+    "lastChange": {
+     "command": "createBpmProject",
+     "at": "2026-11-20T09:00:00.000Z"
+    }
    },
    "view": {
     "projectId": "prj_005",
@@ -1902,15 +1919,17 @@
    "fundingSource": "cycle",
    "fundingSourceLocked": true,
    "budgetId": "bud_004",
+   "envelopeId": "env_015",
    "kind": "standard",
    "nonStandard": false,
    "name": "Cuisine",
    "coreProjectId": "prj_005",
    "parentBudgetId": "bud_002",
-   "revision": 3,
+   "revision": 1,
    "regime": true,
    "taskFundingRequired": true,
    "essential": false,
+   "projectKind": "consumption",
    "allocationCents": 120000,
    "allocationDate": "2026-09-05",
    "initialAllocationCents": 120000,
@@ -1948,6 +1967,7 @@
     "mode": "time-left",
     "hourlyRateCents": null
    },
+   "spread": null,
    "life": null,
    "periodPaidCents": 0
   },
@@ -1972,7 +1992,14 @@
      "spentHours": 0,
      "startDate": null,
      "dueDate": null,
-     "projectId": "prj_005"
+     "projectId": "prj_005",
+     "allocatedShareCents": 45000,
+     "lastChange": {
+      "command": "createOperation",
+      "at": "2026-11-20T09:00:00.000Z"
+     },
+     "budgetGaugeCents": 0,
+     "effectiveSpentCents": 45000
     },
     "projectTitle": "Cuisine",
     "qualification": {
@@ -2006,6 +2033,8 @@
      "unbounded": false,
      "paidBeforeCents": 0,
      "unusedCents": 0,
+     "budgetGaugeCents": 0,
+     "effectiveSpentCents": 45000,
      "return": null,
      "request": null
     }
@@ -2042,9 +2071,9 @@
   "requests": [],
   "charges": [
    {
-    "id": "op_015",
+    "id": "op_016",
     "kind": "operation",
-    "operationId": "op_015",
+    "operationId": "op_016",
     "recurrenceId": null,
     "occurrenceDate": null,
     "occurrenceKey": null,
@@ -2122,7 +2151,7 @@
      "coreProjectId": "prj_005",
      "fundingSource": "cycle",
      "capsCents": {},
-     "revision": 3
+     "revision": 1
     }
    ],
    "period": {
@@ -2278,7 +2307,7 @@
      "coreProjectId": "prj_005",
      "fundingSource": "cycle",
      "capsCents": {},
-     "revision": 3
+     "revision": 1
     }
    ],
    "period": {
@@ -2303,6 +2332,8 @@
    "unit": "centimes (EUR)"
   },
   "phase": "to_close",
+  "cycleLinkId": "cyc_017",
+  "cycleRevision": 1,
   "period": {
    "key": "2026-10",
    "label": "Octobre 2026",
@@ -2675,7 +2706,7 @@
        "verb": "Dépense payée saisie",
        "at": "2026-11-20T09:00:00.000Z",
        "source": "journal",
-       "objectId": "op_016",
+       "objectId": "op_018",
        "label": "Courses",
        "detail": "Alimentation · payée le 9 oct. 2026",
        "amountCents": 24000,
@@ -2683,7 +2714,7 @@
        "effect": "realized",
        "target": {
         "kind": "line",
-        "id": "op_016",
+        "id": "op_018",
         "coreProjectId": null
        },
        "count": 1,

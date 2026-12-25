@@ -1,10 +1,10 @@
 // Catalogue produit des interfaces RJS Forecast stocké dans la table statique `M_interfaces`.
 // Chaque interface est décrite dans la fiche de son application (`shared/applications/<id>.json`), sous un numéro entier
-// positif qui ne change plus : la base le garde. 1 est l'interface standard, ouverte par défaut.
+// positif qui ne change plus : la base le garde. L'interface portant `role: "standard"` s'ouvre par défaut.
 import { FICHES } from '../../../shared/moteur/m_inscriptions.mjs';
 
-export const CHUB_STANDARD_INTERFACE_ID = 1;
-export const CHUB_STANDARD_INTERFACE = 'bpm-astra';
+export const CHUB_STANDARD_INTERFACE_ID = 2;
+export const CHUB_STANDARD_INTERFACE = 'mon-projet-de-vie';
 
 /** Les interfaces de chaque application inscrite, par numéro. `actif` et `parametres` se règlent ensuite en base. */
 export const CHUB_INTERFACES = Object.freeze(FICHES.flatMap((f) => f.interfaces)

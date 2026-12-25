@@ -43,23 +43,23 @@ class Host {
 describe('bandeau commun et coordination', () => {
   it('présente l’intention spécialisée et retourne au projet parent sans reprendre une commande ouverte', async () => {
     TestBed.configureTestingModule({ providers: [provideRouter([
-      { path: 'bpm-astra/projets/:id/budget', component: Host, data: { workspace: {
-        key: 'project-budget', parent: '/bpm-astra/projets', title: 'Budget du projet', lead: 'Attribuez les moyens.'
+      { path: 'mon-projet-de-vie/projets/:id/budget', component: Host, data: { workspace: {
+        key: 'project-budget', parent: '/mon-projet-de-vie/projets', title: 'Budget du projet', lead: 'Attribuez les moyens.'
       } } },
     ])] });
-    const h = await RouterTestingHarness.create('/bpm-astra/projets/prj_42/budget?period=2026-10&q=travaux&entry=new&editTask=tsk_42');
+    const h = await RouterTestingHarness.create('/mon-projet-de-vie/projets/prj_42/budget?period=2026-10&q=travaux&entry=new&editTask=tsk_42');
     const banner = h.routeNativeElement!.querySelector('rjs-page-banner')!;
     // Une fiche garde son nom en titre ; la sous-page est l'onglet courant.
     expect(banner.querySelector('h1')?.textContent).toBe('Test du cadre');
     expect(banner.querySelector('.page-intro')?.textContent).toBe('Attribuez les moyens.');
     expect(banner.querySelector('.eyebrow')?.textContent).toBe('Mes projets · Projets de la vie');
     const back = banner.querySelector('.bpm-banner-back') as HTMLAnchorElement;
-    expect(back.getAttribute('href')).toBe('/bpm-astra/projets/prj_42?period=2026-10&q=travaux');
+    expect(back.getAttribute('href')).toBe('/mon-projet-de-vie/projets/prj_42?period=2026-10&q=travaux');
     expect(back.textContent).toContain('Fiche du projet');
     const tabs = [...banner.querySelectorAll('.page-tab')] as HTMLAnchorElement[];
     expect(tabs.map(t => t.textContent?.trim())).toEqual(['Vue d’ensemble', 'Budget et décisions', 'Tâches']);
     expect(banner.querySelector('.page-tab[aria-current="page"]')?.textContent).toContain('Budget et décisions');
-    expect(tabs[2].getAttribute('href')).toBe('/bpm-astra/projets/prj_42/taches?period=2026-10&q=travaux');
+    expect(tabs[2].getAttribute('href')).toBe('/mon-projet-de-vie/projets/prj_42/taches?period=2026-10&q=travaux');
   });
   it('projette actions et outils une seule fois et garde les saisies lors du repli', async () => {
     TestBed.configureTestingModule({

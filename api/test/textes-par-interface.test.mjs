@@ -48,7 +48,7 @@ test('paquets : d’une interface à l’autre, le site reçoit ce qui lui manqu
   assert.equal(tout.paquet, null);
   assert.equal(tout.nombre, TEXTES_ORIGINE.length);
   assert.equal(Object.keys(tout.textes).length, TEXTES_ORIGINE.length, 'sans interface demandée, tout le contenu (Réglages)');
-  for (const parcours of [['bpm-astra', 'mon-projet-de-vie', 'famille'], ['famille', 'bpm-astra', 'mon-projet-de-vie'], ['mon-projet-de-vie', 'famille', 'bpm-astra']]) {
+  for (const parcours of [['mon-projet-de-vie', 'famille', 'financement'], ['famille', 'financement', 'mon-projet-de-vie'], ['financement', 'mon-projet-de-vie', 'famille']]) {
     const lectures = parcours.map((id, i) => admin.textes({}, { interface: id, deja: parcours.slice(0, i) }));
     assert.deepEqual(lectures.map((r) => r.paquet), parcours);
     const cles = lectures.flatMap((r) => Object.keys(r.textes));
@@ -65,15 +65,15 @@ test('paquets : un texte réglé part avec l’interface qui l’affiche ; une i
   const { socle } = await makeSocle();
   const admin = socle.modules.administration;
   const seulement = (id) => TEXTES_ORIGINE.find((t) => !usages.communes.has(t.cle) && [...usages.interfaces].every(([i, cles]) => cles.has(t.cle) === (i === id)) && !t.texte.includes('{')).cle;
-  const deBpm = seulement('bpm-astra');
-  await admin.setParameter(TEXTES_PARAMETER, { value: TEXTES_ORIGINE.map(({ cle, texte }) => ({ cle, texte: cle === deBpm ? 'Texte réglé' : texte })), expectedRevision: 0 });
-  await admin.setParameter(parametreDesTextes('famille'), { value: [{ cle: deBpm, texte: 'Réécrit pour la famille' }], expectedRevision: 0 });
-  const bpm = admin.textes({}, { interface: 'bpm-astra' });
-  assert.equal(bpm.textes[deBpm], 'Texte réglé');
-  assert.ok(!(deBpm in bpm.interfaces.famille.textes), 'la version de la famille ne regarde pas BPM');
+  const deMpv = seulement('mon-projet-de-vie');
+  await admin.setParameter(TEXTES_PARAMETER, { value: TEXTES_ORIGINE.map(({ cle, texte }) => ({ cle, texte: cle === deMpv ? 'Texte réglé' : texte })), expectedRevision: 0 });
+  await admin.setParameter(parametreDesTextes('famille'), { value: [{ cle: deMpv, texte: 'Réécrit pour la famille' }], expectedRevision: 0 });
+  const mpv = admin.textes({}, { interface: 'mon-projet-de-vie' });
+  assert.equal(mpv.textes[deMpv], 'Texte réglé');
+  assert.ok(!(deMpv in mpv.interfaces.famille.textes), 'la version de la famille ne regarde pas MPV');
   const famille = admin.textes({}, { interface: 'famille' });
-  assert.ok(!(deBpm in famille.textes));
-  assert.equal(famille.interfaces.famille.textes[deBpm], 'Réécrit pour la famille');
+  assert.ok(!(deMpv in famille.textes));
+  assert.equal(famille.interfaces.famille.textes[deMpv], 'Réécrit pour la famille');
 });
 
 test('démarrage : les textes de l’interface demandée, sinon de l’en-tête, sinon de l’interface active', async (t) => {
@@ -85,22 +85,22 @@ test('démarrage : les textes de l’interface demandée, sinon de l’en-tête,
   const chub = createChubClient({ base: `http://127.0.0.1:${server.address().port}`, catalogue: CHUB_CATALOGUE });
   const demarrage = async (options) => (await chub.demande('CHUB.REGLAGES.BOOTSTRAP.LIRE', options)).donnees;
 
-  assert.equal((await demarrage()).textes.paquet, 'bpm-astra', 'aucune interface choisie : la standard');
-  assert.equal((await demarrage({ headers: { 'x-interface': 'mon-projet-de-vie' } })).textes.paquet, 'mon-projet-de-vie');
-  assert.equal((await demarrage({ entree: { interface: 'famille' }, headers: { 'x-interface': 'mon-projet-de-vie' } })).textes.paquet, 'famille');
+  assert.equal((await demarrage()).textes.paquet, 'mon-projet-de-vie', 'aucune interface choisie : la standard');
+  assert.equal((await demarrage({ headers: { 'x-interface': 'famille' } })).textes.paquet, 'famille');
+  assert.equal((await demarrage({ entree: { interface: 'financement' }, headers: { 'x-interface': 'mon-projet-de-vie' } })).textes.paquet, 'financement');
   await chub.demande('CHUB.INTERFACE.CONFIGURER', { entree: { value: 3 }, contexte: { expectedRevision: 0 } });
   const active = await demarrage();
   assert.equal(active.chub.active, 'famille');
   assert.equal(active.textes.paquet, 'famille');
-  assert.equal((await demarrage({ entree: { interface: 'bpm-astra' } })).textes.paquet, 'bpm-astra', 'une adresse de BPM ouverte directement');
+  assert.equal((await demarrage({ entree: { interface: 'mon-projet-de-vie' } })).textes.paquet, 'mon-projet-de-vie', 'une adresse de MPV ouverte directement');
   const inconnue = await demarrage({ entree: { interface: 'licorne' } });
   assert.equal(inconnue.textes.paquet, null);
   assert.equal(Object.keys(inconnue.textes.textes).length, TEXTES_ORIGINE.length, 'interface sans paquet : tout le contenu');
 
   // Un site qui a déjà les textes de deux interfaces ne reçoit que ceux de la troisième ; Réglages relit tout.
   const lire = async (entree) => (await chub.demande('CHUB.REGLAGES.TEXTES.LIRE', { entree, headers: { 'x-interface': 'famille' } })).donnees;
-  const manque = await lire({ interface: 'mon-projet-de-vie', deja: 'bpm-astra,famille' });
-  assert.equal(manque.paquet, 'mon-projet-de-vie');
+  const manque = await lire({ interface: 'financement', deja: 'mon-projet-de-vie,famille' });
+  assert.equal(manque.paquet, 'financement');
   assert.ok(Object.keys(manque.textes).length < 100 && !('libelle.commun.fermer' in manque.textes));
   assert.equal((await lire({})).paquet, null);
 });
