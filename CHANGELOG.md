@@ -3,6 +3,12 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est
 [la Bible du socle](docs/socle/README.md).
 
+## Socle — Zéro calcul métier JS résiduel (`0/0`) et sharding CI API en 3 lots — 25 décembre 2026
+
+- **Zéro calcul métier et zéro contrôle de type en JavaScript (`controle:calculs-js` abaissé à `0` partout)** : `ecartCents` calculé en SQL dans `FUNC_FB_repartition` (`20-famille.sql`), fonctions pures extraites dans `meteo.mjs` (`resumerHorizon`), `famille/vues-cycles.mjs` (`comparerValeursPhoto`), `famille/vues-epargne.mjs` (`simulerObjectif`), comparateurs purs dans `famille/regroupements.mjs` et `famille/vues-projets.mjs`, et `moisDe` centralisé dans `api/src/moteur/m_horloge.mjs`.
+- **Sharding CI API (×3 plus rapide)** : `scripts/essais-api.mjs` supporte `SOCLE_TEST_SHARD=k/n` et la sortie LCOV native ; `scripts/api-coverage-threshold.mjs --fusion` fusionne les 3 lots LCOV et vérifie les mêmes planchers globaux (`90 / 84 / 88 %`) ; `.github/workflows/ci.yml` parallélise `api-tests` (3 lots) et `api-controls` sous le même contrôle requis `API (tests, contrôle statique)`.
+- Aucun changement fonctionnel visible ; mise à jour mineure de `FUNC_FB_repartition` en base.
+
 ## Socle — Alignement intégral de la documentation après livraison des évolutions A à E — 25 décembre 2026
 
 - Suppression des dernières mentions datées (*« propositions en attente / non codées »*) dans [docs/FINANCEMENT-PROJETS.md](docs/FINANCEMENT-PROJETS.md), [Tome 0](docs/socle/Tome0-DOCUMENTATION-CHUB.md) (Annexe 3.2 + variations `frequency`, `spread`, `projectKind`, `consolidated`, `assetsAtHorizonCents`), [Tome 8](docs/socle/Tome8-DOCUMENTATION-CHUB-APPLICATIONS-ET-EVOLUTIONS.md) (encart §2.1 et Annexe B), [docs/COMPTABILITE-PROJET-DE-VIE.md](docs/COMPTABILITE-PROJET-DE-VIE.md), [docs/socle/README.md](docs/socle/README.md) et [docs/socle/APPLICATIONS-ET-SERVICES.md](docs/socle/APPLICATIONS-ET-SERVICES.md).

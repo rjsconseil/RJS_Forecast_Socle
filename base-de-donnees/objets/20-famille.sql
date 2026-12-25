@@ -522,7 +522,7 @@ CALL "M_PROC_declarer_procedure"('FB', 'cycles', 65, '20-famille.sql', p_lecture
 -- montant du cycle d'avant, et une ligne par projet (`cycle|projet|id`), avec ce que chaque source a payé. Une nature ne compte que ce
 -- que le cycle finance ; une dépense de projet sans poste est réunie sous « projets ». Rien de privé n'y entre.
 CALL "M_PROC_declarer_traitement"('FUNC_FB_repartition', 'profil text, jour date',
-  $r$TABLE (id text, cycle text, sorte text, cle text, "montantCents" bigint, "partDesDepenses" integer, "precedentCents" bigint, "regleCycleCents" bigint,
+  $r$TABLE (id text, cycle text, sorte text, cle text, "montantCents" bigint, "partDesDepenses" integer, "precedentCents" bigint, "ecartCents" bigint, "regleCycleCents" bigint,
                "reglePatrimoineCents" bigint, "regleCagnotteCents" bigint)$r$,
   $q$
   WITH flux AS (
@@ -548,11 +548,13 @@ CALL "M_PROC_declarer_traitement"('FUNC_FB_repartition', 'profil text, jour date
     GROUP BY f.rang, f.projet
   )
   SELECT "M_FUNC_periode_cle"(n.rang) || '|nature|' || n.nature, "M_FUNC_periode_cle"(n.rang), 'nature', n.nature, n.montant,
-         (@formule(famille.partDesDepenses | montant => n.montant, total => n.total))::integer, coalesce(a.montant, 0), NULL::bigint, NULL::bigint, NULL::bigint
+         (@formule(famille.partDesDepenses | montant => n.montant, total => n.total))::integer, coalesce(a.montant, 0),
+         (@formule(famille.ecart | avant => coalesce(a.montant, 0), apres => n.montant))::bigint,
+         NULL::bigint, NULL::bigint, NULL::bigint
   FROM natures n
   LEFT JOIN natures a ON (a.rang, a.nature) = (n.rang - 1, n.nature)
   UNION ALL
-  SELECT "M_FUNC_periode_cle"(p.rang) || '|projet|' || p.projet, "M_FUNC_periode_cle"(p.rang), 'projet', p.projet, p.montant, NULL::integer, NULL::bigint, p.du_cycle, p.du_patrimoine, p.de_la_cagnotte
+  SELECT "M_FUNC_periode_cle"(p.rang) || '|projet|' || p.projet, "M_FUNC_periode_cle"(p.rang), 'projet', p.projet, p.montant, NULL::integer, NULL::bigint, NULL::bigint, p.du_cycle, p.du_patrimoine, p.de_la_cagnotte
   FROM projets p
   $q$, '20-famille.sql');
 

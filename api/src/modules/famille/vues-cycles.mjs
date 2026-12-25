@@ -14,6 +14,14 @@ const HAUSSE = Object.freeze({ revenus: MIEUX, solde: MIEUX, patrimoine: MIEUX, 
 const estDepense = (e) => estDansGroupe('MQ_operations', 'nature', e.nature, 'depense');
 const parMontant = (a, b) => b.montantCents - a.montantCents;
 
+/** Écart pur entre deux lignes de photos déjà extraites (formule administrée `famille.ecart`). */
+function comparerValeursPhoto(avant, apres) {
+  const [x, y] = [avant, apres].map((l) => l?.regleCents ?? l?.soldeCents ?? null);
+  const tendance = x === null || y === null || x === y ? 'stable' : y > x ? 'hausse' : 'baisse';
+  const ecartCents = x === null || y === null ? null : calcul('famille.ecart', { avant: x, apres: y });
+  return { x, y, tendance, ecartCents };
+}
+
 export function createVuesCycles(socle, { acces, vues, photos: photosTenues, clotures, epargne }) {
   const { om } = socle;
   const { nomDe, parDate } = vues;
@@ -45,10 +53,9 @@ export function createVuesCycles(socle, { acces, vues, photos: photosTenues, clo
     return { a: photoVue(etat, a), b: photoVue(etat, b), lignes: cles.map((cle) => comparaison(etat, trouver(la, cle), trouver(lb, cle))) };
   }
   function comparaison(etat, avant, apres) {
-    const [x, y] = [avant, apres].map((l) => l?.regleCents ?? l?.soldeCents ?? null);
+    const { x, y, tendance, ecartCents } = comparerValeursPhoto(avant, apres);
     const { bloc, cle, libelle } = apres ?? avant;
-    const tendance = x === null || y === null || x === y ? 'stable' : y > x ? 'hausse' : 'baisse';
-    return { bloc, cle, libelle, avantCents: x, apresCents: y, tendance, ecartCents: x === null || y === null ? null : calcul('famille.ecart', { avant: x, apres: y }), sens: sensDe(etat, bloc, cle, tendance) };
+    return { bloc, cle, libelle, avantCents: x, apresCents: y, tendance, ecartCents, sens: sensDe(etat, bloc, cle, tendance) };
   }
   /** Une évolution est-elle bonne pour la famille ? Pour un poste, dépenser moins est mieux, gagner plus aussi. */
   function sensDe(etat, bloc, cle, tendance) {
@@ -113,7 +120,7 @@ export function createVuesCycles(socle, { acces, vues, photos: photosTenues, clo
     const projetDe = (id) => { const p = id ? om.get(etat, 'projet', id) : null; return { projetId: p?.id ?? null, projet: p?.titre ?? null, gabarit: p?.gabarit ?? null }; };
     return {
       cle: c.cle,
-      natures: lignes.filter((r) => r.sorte === 'nature').map(({ cle, montantCents, partDesDepenses, precedentCents }) => ({ cle, montantCents, partDesDepenses, precedentCents, ecartCents: calcul('famille.ecart', { avant: precedentCents, apres: montantCents }) })),
+      natures: lignes.filter((r) => r.sorte === 'nature').map(({ cle, montantCents, partDesDepenses, precedentCents, ecartCents }) => ({ cle, montantCents, partDesDepenses, precedentCents, ecartCents })),
       postes: postesDuBilan(etat, c, figees),
       projets: lignes.filter((r) => r.sorte === 'projet').map((r) => ({ ...projetDe(r.cle), montantCents: r.montantCents, regleCycleCents: r.regleCycleCents, reglePatrimoineCents: r.reglePatrimoineCents, regleCagnotteCents: r.regleCagnotteCents })),
       objectifs: objectifsDuCycle(etat, c.cle, figees),

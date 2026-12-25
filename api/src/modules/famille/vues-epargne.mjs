@@ -1,7 +1,7 @@
 // L'épargne du foyer et ses objectifs, pour les pages Patrimoine et Objectifs ; et ce qu'un geste changerait, montré avant de
 // l'écrire. Les chiffres viennent de la base : ici, on les réunit et on les nomme.
 import { fail } from '../../moteur/m_erreurs.mjs';
-import { today } from '../../moteur/m_horloge.mjs';
+import { anneeDe, moisDe, today } from '../../moteur/m_horloge.mjs';
 import { calcul } from '../../moteur/m_reglages/m_calculs.mjs';
 import { booleen, date, money, oneOf } from '../../moteur/m_validation.mjs';
 import { ETATS, estDansGroupe } from '../../../../shared/produit/etats.mjs';
@@ -9,8 +9,22 @@ import { exigerDetail } from './vues-suivi.mjs';
 
 const ORIGINE = ETATS.partageOrigine;
 const oppose = (montantCents) => -montantCents;
-/** L'année et le mois d'un jour, pour compter les cycles qui restent avant une date. */
-const [anneeDe, moisDe] = [(jour) => Number(jour.slice(0, 4)), (jour) => Number(jour.slice(5, 7))];
+
+/** Simulation pure d'un objectif d'épargne (formules administrées `famille.*`, sans accès aux données). */
+function simulerObjectif({ cibleCents, placeCents, echeance, jour, effortPresentCents, effortExistantCents, habitudeCents }) {
+  const resteCents = calcul('famille.manqueParCycle', { effort: cibleCents, rythme: placeCents });
+  const cyclesAvantLaDate = echeance && echeance >= jour
+    ? calcul('famille.cyclesAvantLaDate', { anneeVisee: anneeDe(echeance), moisVise: moisDe(echeance), annee: anneeDe(jour), mois: moisDe(jour) })
+    : null;
+  const parCycleCents = cyclesAvantLaDate ? calcul('famille.effortDuCycle', { reste: resteCents, cycles: cyclesAvantLaDate }) : null;
+  return {
+    cibleCents, placeCents, resteCents, cyclesAvantLaDate, parCycleCents, passee: !!echeance && echeance < jour,
+    effortPresentCents,
+    effortTotalCents: calcul('famille.effortTotal', { total: effortPresentCents, present: effortExistantCents, voulu: parCycleCents ?? 0 }),
+    habitudeCents,
+    cyclesAuRythme: calcul('famille.cyclesPourFinir', { reste: resteCents, rythme: habitudeCents ?? 0 }),
+  };
+}
 
 export function createVuesEpargne(socle, { droits, acces, vues, projets, epargne, cycles }) {
   const { om } = socle;
@@ -143,17 +157,15 @@ export function createVuesEpargne(socle, { droits, acces, vues, projets, epargne
     const visees = acces.ligne(etat, 'familleVisees', 'objectifs');
     const suivi = acces.ligne(etat, 'familleCycles', acces.cycleCourant(etat).cle);
     const placeCents = chiffres?.placeCents ?? 0;
-    const resteCents = calcul('famille.manqueParCycle', { effort: cibleCents, rythme: placeCents });
-    const jour = today();
-    const cyclesAvantLaDate = echeance && echeance >= jour ? calcul('famille.cyclesAvantLaDate', { anneeVisee: anneeDe(echeance), moisVise: moisDe(echeance), annee: anneeDe(jour), mois: moisDe(jour) }) : null;
-    const parCycleCents = cyclesAvantLaDate ? calcul('famille.effortDuCycle', { reste: resteCents, cycles: cyclesAvantLaDate }) : null;
-    const habitudeCents = suivi.epargneMoyenneCents;
-    return {
-      cibleCents, placeCents, resteCents, cyclesAvantLaDate, parCycleCents, passee: !!echeance && echeance < jour,
+    return simulerObjectif({
+      cibleCents,
+      placeCents,
+      echeance,
+      jour: today(),
       effortPresentCents: visees.effortMensuelCents,
-      effortTotalCents: calcul('famille.effortTotal', { total: visees.effortMensuelCents, present: chiffres?.effortMensuelCents ?? 0, voulu: parCycleCents ?? 0 }),
-      habitudeCents, cyclesAuRythme: calcul('famille.cyclesPourFinir', { reste: resteCents, rythme: habitudeCents ?? 0 }),
-    };
+      effortExistantCents: chiffres?.effortMensuelCents ?? 0,
+      habitudeCents: suivi.epargneMoyenneCents,
+    });
   }
 
   return { patrimoine, apercevoirMouvement, apercevoirObjectif };
