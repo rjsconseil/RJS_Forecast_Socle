@@ -43,9 +43,9 @@ test('une demande citée doit être au catalogue', () => {
     'docs/socle/Tome0-ESSAI.md:2 cite CHUB.AUTH.*, absente du catalogue', 'docs/socle/Tome0-ESSAI.md:2 cite CHUB.SESSION.OUVRIR, absente du catalogue']);
 });
 
-test('les onze tomes et les deux manuels sont contrôlés', () => {
+test('les douze tomes et les deux manuels sont contrôlés', () => {
   const fichiers = documentsDeLaBible().map((d) => d.fichier);
-  assert.equal(fichiers.filter((f) => /\/Tome\d+-/.test(f)).length, 11);
+  assert.equal(fichiers.filter((f) => /\/Tome\d+-/.test(f)).length, 12);
   assert.ok(fichiers.includes('docs/socle/MOTEUR-M-EXT.md') && fichiers.includes('docs/socle/MANUEL-TECHNIQUE-MOTEUR.md'));
 });
 
