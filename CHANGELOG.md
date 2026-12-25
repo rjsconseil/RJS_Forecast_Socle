@@ -3,6 +3,11 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est
 [la Bible du socle](docs/socle/README.md).
 
+## Socle — La configuration du moteur est documentée — 25 décembre 2026
+
+- La référence du moteur explique, dans une nouvelle section, les tables qui gardent sa configuration : le rôle de chacune, l'ordre de lecture (profil, site, valeur d'origine) et ce qui se passe sans elles ([Configuration du moteur](docs/socle/MOTEUR-M-EXT.md#7-configuration-du-moteur--ce-quil-lit-pour-savoir-comment-se-comporter)).
+- Documentation seule : aucun code ni aucune table ne change. Pas de mise à jour de la base.
+
 ## Socle — Chaque interface ne charge que ses propres textes — 24 décembre 2026
 
 - À l'ouverture, le site ne reçoit plus que les textes communs et ceux de l'interface ouverte. La première réponse du serveur est plus légère de 20 % pour BPM-Astra, de 30 % pour Mon projet de vie et de 41 % pour Budget Famille.
