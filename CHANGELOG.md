@@ -3,6 +3,12 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est
 [la Bible du socle](docs/socle/README.md).
 
+## Socle — Sharding CI E2E Chromium en 2 lots et banc haute charge (100 profils / 10 000 opérations) — 25 décembre 2026
+
+- **Sharding CI E2E Chromium en 2 lots équilibrés en durée (~50/50)** : nouvelle table canonique `scripts/e2e-lots.mjs` (`lot 1/2` : `e2e:auth` + `navigation`, `ecrans`, `textes`, `gestes`, `mpv`, `chub`, `applications` ; `lot 2/2` : `projets` sur 7 mois, lancé directement sans pré-chargement redondant), option `--lot k/n` (`SOCLE_E2E_LOT`) dans `scripts/e2e-ci.mjs`, test de couverture intégrale `api/test/e2e-sharding.test.mjs`, et parallélisation dans `.github/workflows/ci.yml` (`e2e-tests` en 2 jobs + job agrégateur `e2e` conservant le nom de contrôle requis `Interface (site construit, Chromium)`).
+- **Banc haute charge reproductible (`npm run charge:haute`)** : `scripts/charge-simultanee.mjs` supporte `--haute-charge` (`100` profils, `10 000` opérations réelles pré-chargées par transactions Object Management, vagues de `20` profils / `40` fenêtres sur `2` instances API partageant PostgreSQL, pression cache LRU `maxPartitions = 64`, télémétrie mémoire et `controlerIntegrite`). Relevé de référence consigné dans [EXP-01](docs/exploitation/EXP-01-GUIDE-EXPLOITATION-ET-MAINTENANCE.md) (`p95` lecture `641 ms`, `p95` écriture `979 ms`, `558` évictions LRU, `0` écart, `3 209` contrôles / `0` anomalie).
+- Aucun changement fonctionnel visible ni de schéma PostgreSQL ; aucun fichier moteur touché.
+
 ## Socle — Guides opérationnels Phase 2 (`DEV-01`, `PAR-01`, `EXP-01`) et archivage des documents historiques — 25 décembre 2026
 
 - **Trois guides opérationnels standardisés (Phase 2)** : [Guide du Développeur (`DEV-01`)](docs/developpement/DEV-01-GUIDE-DEVELOPPEUR-SOCLE-ET-APPLICATIONS.md), [Guide de Paramétrage (`PAR-01`)](docs/parametrage/PAR-01-GUIDE-PARAMETRAGE-PLATEFORME.md) et [Guide d'Exploitation (`EXP-01`)](docs/exploitation/EXP-01-GUIDE-EXPLOITATION-ET-MAINTENANCE.md).

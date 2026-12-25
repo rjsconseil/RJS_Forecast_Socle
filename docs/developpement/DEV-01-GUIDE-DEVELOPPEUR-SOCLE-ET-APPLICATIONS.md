@@ -145,9 +145,15 @@ node scripts/api-coverage-threshold.mjs --fusion /tmp/s1.lcov /tmp/s2.lcov /tmp/
 # Site Angular : lint, Vitest + couverture (84/80/75/72 %), build + manifeste
 npm run lint && npm run test:web && npm run build
 
-# Jeux d'essai + E2E Chromium (manifeste autonome)
+# Jeux d'essai + E2E Chromium (manifeste autonome — complet ou par lot identique à la CI shardée en 2 lots)
 npm run seeds:check
-SOCLE_USE_MANIFEST=1 npm run e2e:auth && SOCLE_USE_MANIFEST=1 npm run e2e:ci
+SOCLE_USE_MANIFEST=1 npm run e2e:auth
+SOCLE_USE_MANIFEST=1 node scripts/e2e-ci.mjs --lot 1/2
+SOCLE_USE_MANIFEST=1 node scripts/e2e-ci.mjs --lot 2/2
+
+# Bancs de charge multi-serveurs (standard CI 10 profils, ou haute charge 100 profils / 10 000 opérations)
+npm run charge -- --verifier
+npm run charge:haute -- --verifier
 ```
 
 ### 6.2 Checklist avant ouverture de PR (`Pass 1` vert exigé)
