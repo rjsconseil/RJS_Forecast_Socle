@@ -16,9 +16,19 @@ export class BpmPatrimoineOverviewRelais {
     charger: period => this.api.lifeManagement(period),
     projeter: ({ patrimoine, cycle, results, projects }) => ({
       donnees: {
-        patrimoine: champsVisibles(patrimoine, 'stockCents', 'stockReason', 'openingStockCents', 'openingDate',
-          'capitalizationCount', 'capitalizedCents', 'wealthChargeCents', 'expectedAfterCents',
-          'objectiveCents', 'progressPct', 'remainingCents'),
+        patrimoine: {
+          ...champsVisibles(patrimoine, 'stockCents', 'stockReason', 'openingStockCents', 'openingDate',
+            'capitalizationCount', 'capitalizedCents', 'wealthChargeCents', 'expectedAfterCents',
+            'objectiveCents', 'progressPct', 'remainingCents'),
+          detailActifs: patrimoine.detailActifs
+            ? {
+                ...champsVisibles(patrimoine.detailActifs, 'liquiditesCents', 'actifsValeurActuelleCents',
+                  'actifsEcartValeurCents', 'patrimoineTotalCents', 'activeAssetCount'),
+                assets: patrimoine.detailActifs.assets.filter(a => a.status === 'active').map(a =>
+                  champsVisibles(a, 'label', 'assetTypeLabel', 'effectiveAnnualRatePct', 'currentValueCents', 'valueDeltaCents')),
+              }
+            : null,
+        },
         cycle: {
           reading: cycle.reading,
           period: cycle.period && champsVisibles(cycle.period, 'label'),

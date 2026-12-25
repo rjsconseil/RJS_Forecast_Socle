@@ -8,7 +8,7 @@ import { limiteDeStructure } from '../../moteur/m_reglages/m_seuils.mjs';
 import { calcul } from '../../produit/calculs/index.mjs';
 
 const PERIODES_ETALEMENT = limiteDeStructure('objectif.periodesSurplus');
-import { isActiveReturn, isOverrunPending, isRequestPending } from '../financement/api.mjs';
+import { isActiveReturn, isOverrunPending, isRequestPending, PROJECT_KINDS } from '../financement/api.mjs';
 import { estTacheTerminee, taskAllocatedShareCentsOf } from '../core/api.mjs';
 import { ETATS, PREDICATS_ETATS } from '../../../../shared/produit/etats.mjs';
 import {
@@ -349,7 +349,14 @@ export function createFunding(socle, { lifeBudgetOf }) {
         if ('mode' in input) patch.taskCostMode = oneOf('mode', input.mode, TASK_COST_MODES);
         if ('hourlyRate' in input) patch.hourlyRateCents = money('hourlyRate', input.hourlyRate, { nullable: true, positive: input.hourlyRate !== null && input.hourlyRate !== undefined && input.hourlyRate !== '' });
         if ('essential' in input) patch.essential = essentielDe(input.essential);
-        if (!Object.keys(patch).length) fail('VALIDATION', 'Rien à changer : donnez le mode, le taux horaire ou le choix essentiel.', { field: 'mode' });
+        if ('projectKind' in input) {
+          const nature = oneOf('projectKind', input.projectKind, PROJECT_KINDS);
+          if (nature === ETATS.natureProjet.investment && !socle.modules.financement.modeInvestissementActif(tx.draft)) {
+            fail('FORBIDDEN_BY_RULE', 'Le mode investissement sur les projets n’est pas activé pour cette application (réglage financement.modeInvestissementActif).', { field: 'projectKind', parameter: 'financement.modeInvestissementActif' });
+          }
+          patch.projectKind = nature;
+        }
+        if (!Object.keys(patch).length) fail('VALIDATION', 'Rien à changer : donnez le mode, le taux horaire, la nature ou le choix essentiel.', { field: 'mode' });
         socle.modules.financement.patchEnvelope(tx, env.id, patch);
         return {};
       },

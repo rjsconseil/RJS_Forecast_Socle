@@ -9,6 +9,7 @@ import { ouvrirEpargnePartagee, partageSchema } from './partage.mjs';
 import { gestesDuPatrimoine, patrimoineDe } from './gestes.mjs';
 import { CADENCES, CADENCE_LABEL } from '../cycle/api.mjs';
 import { CADENCE_APPORT_PARAMETER, createObjectives, objectiveCents } from './objectives.mjs';
+import { ASSET_PARAMETERS, contributionsCoherentes, createAssets } from './assets.mjs';
 import { fail } from '../../moteur/m_erreurs.mjs';
 import { garderFige } from '../../moteur/m_reglages/m_champs_figes.mjs';
 import { check } from '../../moteur/m_objets/m_inspecteur.mjs';
@@ -36,7 +37,7 @@ export default {
   // Une épargne partagée s'ouvre au nom de l'application qui la demande : tous ses gestes gardent sa signature.
   facades: ['ouvrirPartage'],
   // P4 · Lecture déclarée.
-  reads: ['user'],
+  reads: ['user', 'coreProject'],
   parameters: [
     {
       // L'horizon et l'inflation proposés sont déjà des réglages du site (Réglages › Bornes de saisie).
@@ -45,6 +46,7 @@ export default {
       label: 'Rythme des versements proposé',
       description: 'Le rythme déjà choisi quand on simule des versements vers son patrimoine. Un rythme choisi par une personne reste le sien.',
     },
+    ...ASSET_PARAMETERS,
   ],
   M_EXT_sql: [
     {
@@ -86,6 +88,18 @@ export default {
       reserve: 'shared',
       label: 'Capitalisation',
       references: { patrimoineId: { kind: 'patrimoine', required: true }, goalId: { kind: 'lifeGoal' }, authorId: { kind: 'budgetParticipant' } },
+    },
+    asset: {
+      collection: 'assets',
+      prefix: 'ast',
+      label: 'Actif patrimonial',
+      references: { patrimoineId: { kind: 'patrimoine', required: true }, coreProjectId: { kind: 'coreProject' } },
+    },
+    assetValuation: {
+      collection: 'assetValuations',
+      prefix: 'val',
+      label: 'Réévaluation d’actif',
+      references: { assetId: { kind: 'asset', required: true } },
     },
   },
 
@@ -189,6 +203,7 @@ export default {
     const gestes = gestesDuPatrimoine(om);
 
     const objectives = createObjectives(socle, gestes);
+    const assets = createAssets(socle, gestes);
     const view = (state, p) => {
       const caps = capitalizationsOf(state, socle, p.id);
       const capitalizedCents = socle.lecture(state, 'wealth').get(p.id)?.capitalizedCents ?? 0;
@@ -218,6 +233,7 @@ export default {
 
     return {
       ...objectives,
+      ...assets,
       patrimoineOf,
       /** Épargne d'un budget tenu à plusieurs, ouverte par une application (partage.mjs). */
       ouvrirPartage: ouvrirEpargnePartagee(socle, gestes),
@@ -285,6 +301,11 @@ export default {
       const p = socle.om.get(state, 'patrimoine', g.patrimoineId);
       const linked = p && p.userId === g.userId && p.coreProjectId === g.coreProjectId;
       out.push(check('PAT-OBJ-01', 'integrity', 'patrimoine', `Objectif ${g.label} relié au patrimoine et à sa racine noyau`, 'même user et même racine', linked ? 'relié' : 'liaison incohérente', linked ? 'passed' : 'failed', [g.id, g.patrimoineId, g.coreProjectId].filter(Boolean)));
+    }
+    for (const a of tous(state.assets)) {
+      const p = socle.om.get(state, 'patrimoine', a.patrimoineId);
+      const ok = Boolean(p && p.userId === a.userId && contributionsCoherentes(a));
+      out.push(check('PAT-ACTIF-01', 'integrity', 'patrimoine', `Actif ${a.label} relié au patrimoine et contributions cohérentes`, 'patrimoine + budget = acquisition', ok ? 'cohérent' : 'écart détecté', ok ? 'passed' : 'failed', [a.id, a.patrimoineId].filter(Boolean)));
     }
     return out;
   },

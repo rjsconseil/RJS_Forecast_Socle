@@ -3,8 +3,8 @@
 > **Document maître unique (v2.0 — fusion complète)** : ce document unifie et remplace définitivement les anciens documents séparés (`ARCHITECTURE-COUCHES-ET-CHUB.md` et `CONTRAT-INTERFACE-CHUB.md`). Il constitue **l'unique source de vérité** couvrant :
 > 1. La **stratification officielle des 6 strates** de RJS Forecast et la convention de nommage `M_` / `FN_` / `<SEC>_`.
 > 2. La **raison d'être, l'architecture interne et le protocole exact** de **`CHUB` (Central HUB)** (`protocole: "1.0.0"`, table SQL statique `M_interfaces`, coquille neutre `/forecast` & `/forecast/**`, bus `POST /api/chub/demande` + `GET /api/chub/flux` + `POST /api/chub/telecharger`, 4 classes de flux, 39 codes d'erreur, client `ChubClient`, garde-fou `controle:chub`).
-> 3. **10 chapitres fleuves (Domaines 0 à 9)** couvrant l'intégralité des **85 demandes du cœur `BPM`** (`3 CHUB.INTERFACE.*` + bijection 100 % sur les **82 routes de l'application back-office `BPM` N3**) : pour chaque domaine, tous les tenants et aboutissants fonctionnels, tout le contexte technique SQL/JS/OM, une fiche détaillée appel par appel (entrées, sorties, validations, erreurs exactes, effets de bord) et un guide de diagnostic terrain pour les incidents réels.
-> 4. **L'Annexe 1** (tableau normatif complet des 85 appels du cœur `BPM` avec exemples concrets sur chaque ligne), **l'Annexe 2** (appels transverses Socle `N0`–`N2`) et **l'Annexe 3** (les 16 capacités `BPM` prêtes non encore exposées dans « Mon projet de vie »).
+> 3. **10 chapitres fleuves (Domaines 0 à 9)** couvrant l'intégralité des **92 demandes du cœur `BPM`** (`3 CHUB.INTERFACE.*` + bijection 100 % sur les **82 routes de l'application back-office `BPM` N3**) : pour chaque domaine, tous les tenants et aboutissants fonctionnels, tout le contexte technique SQL/JS/OM, une fiche détaillée appel par appel (entrées, sorties, validations, erreurs exactes, effets de bord) et un guide de diagnostic terrain pour les incidents réels.
+> 4. **L'Annexe 1** (tableau normatif complet des 92 appels du cœur `BPM` avec exemples concrets sur chaque ligne), **l'Annexe 2** (appels transverses Socle `N0`–`N2`) et **l'Annexe 3** (les 16 capacités `BPM` prêtes non encore exposées dans « Mon projet de vie »).
 >
 > **Bible complète `CHUB` (`1 socle + 9 tomes` — Symétrie `3 × 3`)** :
 > - **Série A (Ossature Utilisateur → Interface → CHUB)** : [Tome 1 · Interfaces & Émetteurs](./Tome1-DOCUMENTATION-CHUB-INTERFACES-ET-EMETTEURS.md) · [Tome 2 · Données & Formulaires](./Tome2-DOCUMENTATION-CHUB-DONNEES-ET-FORMULAIRES.md) · [Tome 3 · Canal & Services Socle](./Tome3-DOCUMENTATION-CHUB-CANAL-ET-SERVICES-SOCLE.md)
@@ -44,7 +44,7 @@
 - [Chapitre 8 — Domaine 5 : Saisie & Cycle de vie des Opérations et Récurrences `BPM` (10 appels)](#chapitre-8--domaine-5--saisie--cycle-de-vie-des-opérations-et-récurrences-bpm-10-appels)
 - [Chapitre 9 — Domaine 6 : Postes & Plafonds de dépenses `BPM` (8 appels)](#chapitre-9--domaine-6--postes--plafonds-de-dépenses-bpm-8-appels)
 - [Chapitre 10 — Domaine 7 : Clôture de cycle & Bilans historiques `BPM` (9 appels)](#chapitre-10--domaine-7--clôture-de-cycle--bilans-historiques-bpm-9-appels)
-- [Chapitre 11 — Domaine 8 : Patrimoine, Vision, Projection & Objectifs datés `BPM` (8 appels)](#chapitre-11--domaine-8--patrimoine-vision-projection--objectifs-datés-bpm-8-appels)
+- [Chapitre 11 — Domaine 8 : Patrimoine, Vision, Projection & Objectifs datés `BPM` (15 appels)](#chapitre-11--domaine-8--patrimoine-vision-projection--objectifs-datés-bpm-15-appels)
 - [Chapitre 12 — Domaine 9 : Projets de la vie, Tâches & Financement `BPM` (20 appels)](#chapitre-12--domaine-9--projets-de-la-vie-tâches--financement-bpm-20-appels)
 - [Annexe 1 — Tableau Synthétique Complet du Contrat d'Interface `CHUB` (85 appels cœur BPM & exemples concrets)](#annexe-1--tableau-synthétique-complet-du-contrat-dinterface-chub-85-appels-cœur-bpm--exemples-concrets)
 - [Annexe 2 — Services transverses Socle (`N0`–`N2`) intégrés dans `CHUB` (207 demandes complémentaires)](#annexe-2--services-transverses-socle-n0n2-intégrés-dans-chub-133-demandes-complémentaires)
@@ -93,7 +93,7 @@ flowchart TB
   end
 
   subgraph S3["Strate 3 — Modules Back-Office (N0 → N3 · api/src/modules/)"]
-    N3["N3 · Application Back-Office : BPM (82 routes métier · 100 % back-office)"]
+    N3["N3 · Application Back-Office : BPM (89 routes métier · 100 % back-office)"]
     N2["N2 · Middlewares : Métiers (budget, patrimoine) · Transverses (financement, calendar, navigation, applications) · Technique (cycle)"]
     N1["N1 · Noyau transverse : core (MP_core_projects, MP_tasks)"]
     N0["N0 · Socle système : users, administration, object-management"]
@@ -117,7 +117,7 @@ flowchart TB
 
 | Strate | Nom officiel | Emplacement exact dans le dépôt | Rôle & frontière stricte |
 | :---: | --- | --- | --- |
-| **1 (`M`)** | **Cœur SQL** (la base du **Moteur**, préfixée `M_`, et les objets métier) | PostgreSQL installé (`base-de-donnees/moteur/*.sql`, `base-de-donnees/schema/`, `base-de-donnees/objets/*.sql`) | Stockage partitionné par `user_id`, contraintes natives (`CHECK`, 72 FK composites `DEFERRABLE`, index uniques partiels), majorité des calculs back-office (`PROC_*`, pré-compilateur `@formule`, DAG `M_EXT_{0..2}_*`, instantanés `M_snapshots`, invalidation O(1) `M_versions`), et table statique **`M_interfaces`**. |
+| **1 (`M`)** | **Cœur SQL** (la base du **Moteur**, préfixée `M_`, et les objets métier) | PostgreSQL installé (`base-de-donnees/moteur/*.sql`, `base-de-donnees/schema/`, `base-de-donnees/objets/*.sql`) | Stockage partitionné par `user_id`, contraintes natives (`CHECK`, 76 FK composites `DEFERRABLE`, index uniques partiels), majorité des calculs back-office (`PROC_*`, pré-compilateur `@formule`, DAG `M_EXT_{0..2}_*`, instantanés `M_snapshots`, invalidation O(1) `M_versions`), et table statique **`M_interfaces`**. |
 | **2 (`N-1`)** | **m_shell** (la couche JavaScript du Moteur, voir le [vocabulaire](./MOTEUR-M-EXT.md#vocabulaire--le-moteur-ses-deux-parties-et-le-m_shell)) | `base-de-donnees/moteur/*.mjs`, `shared/moteur/*.mjs`, `api/src/moteur/*.mjs` | Enrobe le Cœur SQL : installation/rechargement sans perte, gestionnaire de partitions/LRU, Object Management (`m_om.mjs`), pistons JS (`M_EXT_{C\|G\|H\|T\|L}_*`), couche HTTP/SSE (`m_http.mjs`), registre `m_chub.mjs` et bus générique `m_chub_bus.mjs`. **100 % agnostique des noms d'interfaces et du métier produit** (contrôlé par `controle:moteur`). Forme le **Socle Moteur `M_`** avec le Cœur SQL. |
 | **3 (`N0`–`N3`)** | **Modules Back-Office** | `api/src/modules/` (14 modules assemblés dans l'ordre `N0 → N1 → N2 → N3`) | Couche métier pure. **`BPM` (`N3`) est 100 % back-office (jamais de l'interface)** : compose `budget`, `patrimoine`, `financement`, `core`, `calendar` et `users`. Respecte strictement les principes P1–P6 (`m_portee.mjs` isole chaque module). |
 | **4 (Frontière)** | **`CHUB` (Central HUB)** | `api/src/produit/chub-catalogue.mjs`, `api/src/produit/chub-interfaces.mjs`, `api/src/moteur/m_services/m_chub_bus.mjs`, `shared/moteur/m_flux.mjs` | **Goulet d'étranglement bidirectionnel** reliant le back-office (`BPM` N3 + administration `CHUB`) à l'unique interface active branchée via le protocole normalisé en 4 classes. |
@@ -178,7 +178,7 @@ L'application **`BPM` (`N3`)** est un module **100 % back-office** qui orchestre
 2. **Absence de point d'entrée neutre et débranchable** : impossible de basculer d'une interface à l'autre par un simple identifiant en base ni de verrouiller les interfaces inactives et vues middleware sans modifier le code du site.
 
 **`CHUB` (Central HUB)** instaure une **architecture en sablier / entonnoir** :
-- **Côté ouvert (Back-Office)** : `CHUB` traduit chaque demande normalisée (`CHUB.<DOMAINE>.<ACTION>`) vers l'acteur compétent — l'application `N3` (**`BPM`**, 82 routes), et tous les modules `N0` à `N2` : session, réglages, administration, noyau, calendrier, financement, applications autonomes. Au total, **292 demandes au catalogue**. D'autres applications `N3` peuvent s'y ajouter sans casser le protocole des interfaces.
+- **Côté ouvert (Back-Office)** : `CHUB` traduit chaque demande normalisée (`CHUB.<DOMAINE>.<ACTION>`) vers l'acteur compétent — l'application `N3` (**`BPM`**, 82 routes), et tous les modules `N0` à `N2` : session, réglages, administration, noyau, calendrier, financement, applications autonomes. Au total, **299 demandes au catalogue**. D'autres applications `N3` peuvent s'y ajouter sans casser le protocole des interfaces.
 - **Côté resserré (Goulet d'étranglement)** : `CHUB` ne sert **qu'une seule interface active** désignée par la table SQL `M_interfaces`, chargée par la **coquille neutre `/forecast`**, et impose un **langage normalisé en 4 classes** dans les deux sens.
 
 ---
@@ -1872,7 +1872,7 @@ La **Clôture de cycle** est la charnière comptable irréversible entre le flux
 | `CHUB.CLOTURE.FINALISER` renvoie `422 CLOSING_INCOHERENT` sur `integrity` | Un invariant OM/Financement échoue (ou lève une exception pendant la vérification). | Lire `error.details.blocking` pour identifier l'objet défaillant et lancer le diagnostic d'intégrité back-office. |
 
 
-# Chapitre 11 — Domaine 8 : Patrimoine, Vision, Projection & Objectifs datés `BPM` (8 appels)
+# Chapitre 11 — Domaine 8 : Patrimoine, Vision, Projection & Objectifs datés `BPM` (15 appels)
 
 > **Périmètre** : `domaine: "patrimoine"` · `acteur: "bpm"` · **8 demandes uniques** (`5 MPV + Astra`, `2 Astra seul`, `1 BO-BPM seul`).
 > **Fichiers sources de référence** : `api/src/modules/patrimoine/index.mjs`, `api/src/modules/patrimoine/projection.mjs`, `api/src/modules/patrimoine/objectives.mjs`, `api/src/moteur/m_services/m_simulateur.mjs` (organe `M10b`), `api/src/modules/bpm/index.mjs` (`updateVision`), `api/src/modules/bpm/reads.mjs` (`projection`, `events`).
@@ -1904,7 +1904,7 @@ Le Domaine 8 gouverne la **trajectoire patrimoniale long terme** (stock, cap d'�
 - **Verrou optimiste double sur `CHUB.VISION.MODIFIER`** : `contexte.expectedRevision` vérifie la révision de **`CL_bpm_compositions`**, et si l'objet optionnel `wealthTarget` est transmis dans `entree`, `wealthTarget.expectedRevision` vérifie séparément la révision de **`PT_patrimoines`** dans la même transaction !
 - **Note technique de diagnostic (dette SQL connue)** : dans `api/src/modules/patrimoine/index.mjs:39`, le piston `M_EXT_0_evenements` référence d'anciennes colonnes (`targetDate`, `title`, `status`, `targetCents`) tandis que `objectives.mjs` et `PT_life_goals` stockent `date`, `label`, `removed`, `targetTodayCents`. Les lectures `OBJECTIFS.LISTER`, `OBJECTIFS.PROVISIONS.LIRE` et `PROJECTION.CALCULER` lisent directement les colonnes actuelles de `PT_life_goals` et ne sont pas affectées, mais tout diagnostic touchant `M_EXT_0_evenements` doit tenir compte de cet écart.
 
-## 11.3 Fiches détaillées des 8 appels du Domaine 8
+## 11.3 Fiches détaillées des 15 appels du Domaine 8
 
 ### 11.3.1 `CHUB.PATRIMOINE.MODIFIER`
 - **Cible Back-Office** : `PUT /api/bpm/patrimoine` · Handler : `patrimoine.updatePatrimoine()` · **Exposition** : `mpv+astra`.
@@ -2029,6 +2029,51 @@ Le Domaine 8 gouverne la **trajectoire patrimoniale long terme** (stock, cap d'�
   "contexte": { "expectedRevision": 2 }
 }
 ```
+
+### 11.3.9 `CHUB.PATRIMOINE.DETAIL.LIRE`
+- **Cible Back-Office** : `GET /api/bpm/patrimoine/detail` · Handler : `bpm.wealthDetail(ctx)` · **Exposition** : `mpv+astra`.
+- **Entrées (Classe 2)** : `{}`.
+- **Effet exact** : lit `PROC_PT_detail` (`wealthDetail`) et `PROC_PT_actifs` (`assets`) ; sépare **Liquidités**, **Valeur des actifs** (après appréciation/dépréciation signée par type) et **Patrimoine total**.
+- **Sortie (`donnees`)** : `{ patrimoineId, actifsActifs, liquiditesCents, activeAssetCount, disposedAssetCount, actifsAcquisitionCents, actifsValeurActuelleCents, actifsEcartValeurCents, actifsPartPatrimoineCents, actifsPartBudgetCents, patrimoineTotalCents, valuationMethod, standardRates, assets[] }`.
+
+### 11.3.10 `CHUB.PATRIMOINE.ACTIFS.LISTER`
+- **Cible Back-Office** : `GET /api/bpm/patrimoine/assets` · Handler : `bpm.assets(ctx)` · **Exposition** : `mpv+astra`.
+- **Entrées (Classe 2)** : `{}`.
+- **Sortie (`donnees`)** : `{ actifsActifs, assets[], valuationMethod, standardRates }`.
+
+### 11.3.11 `CHUB.PATRIMOINE.ACTIFS.LIRE`
+- **Cible Back-Office** : `GET /api/bpm/patrimoine/assets/:id` · Handler : `bpm.readAsset(ctx, id)` · **Exposition** : `mpv+astra`.
+- **Entrées (Classe 2)** : `{ id: 'ast_...' }`.
+- **Erreurs exactes** : `404 NOT_FOUND`, `422 FORBIDDEN_BY_RULE` (`patrimoine.actifsActifs = false`).
+- **Sortie (`donnees`)** : `{ asset }` (avec historique `valuations[]`).
+
+### 11.3.12 `CHUB.PATRIMOINE.ACTIFS.CREER`
+- **Cible Back-Office** : `POST /api/bpm/patrimoine/assets` · Handler : `bpm.createAsset(ctx, body)` · **Exposition** : `mpv+astra`.
+- **Classe 3 requise** : `requestKey` (idempotence).
+- **Entrées (Classe 2)** : `{ label, assetType, acquisitionDate, acquisitionValue, patrimoineContribution?, budgetContribution?, annualRatePct?, valuationMethod?, residualValue?, coreProjectId?, budgetId?, costCenterRef?, taskId?, fund?, note? }`.
+- **Effet exact** : transaction atomique selon les 3 modes (*patrimoine seul* → `−P` sur `PT_capitalizations` + actif `+P` = opération blanche à `t0` ; *budget seul* → `MQ_operations.assetId` de `B` + actif `+B` ; *mixte* → `−P` + dépense `B` sur l'actif + actif `+(P+B)`).
+- **Erreurs exactes** : `400 VALIDATION`, `422 FORBIDDEN_BY_RULE` (`patrimoine.actifsActifs = false`).
+- **Sortie (`donnees`)** : `{ replayed, fundingMode, capitalizationId, operationId, asset }`.
+
+### 11.3.13 `CHUB.PATRIMOINE.ACTIFS.MODIFIER`
+- **Cible Back-Office** : `PUT /api/bpm/patrimoine/assets/:id` · Handler : `bpm.updateAsset(ctx, id, body)` · **Exposition** : `mpv+astra`.
+- **Classe 3 requise** : `expectedRevision` entier **`>= 1`** (`PT_assets.revision`).
+- **Entrées (Classe 2)** : `{ id: 'ast_...', label?, assetType?, annualRatePct?, valuationMethod?, residualValue?, note? }`.
+- **Sortie (`donnees`)** : `{ asset }`.
+
+### 11.3.14 `CHUB.PATRIMOINE.ACTIFS.REEVALUER`
+- **Cible Back-Office** : `POST /api/bpm/patrimoine/assets/:id/revalue` · Handler : `bpm.revalueAsset(ctx, id, body)` · **Exposition** : `mpv+astra`.
+- **Classe 3 requise** : `expectedRevision` entier **`>= 1`** (`PT_assets.revision`).
+- **Entrées (Classe 2)** : `{ id: 'ast_...', valuationDate, value, note? }`.
+- **Effet exact** : insère un point dans `PT_asset_valuations` qui devient la nouvelle base de valorisation ; ne crée jamais de revenu de cycle.
+- **Sortie (`donnees`)** : `{ valuationId, asset }`.
+
+### 11.3.15 `CHUB.PATRIMOINE.ACTIFS.CEDER`
+- **Cible Back-Office** : `POST /api/bpm/patrimoine/assets/:id/dispose` · Handler : `bpm.disposeAsset(ctx, id, body)` · **Exposition** : `mpv+astra`.
+- **Classe 3 requise** : `expectedRevision` entier **`>= 1`** (`PT_assets.revision`).
+- **Entrées (Classe 2)** : `{ id: 'ast_...', disposalDate, disposalValue, note? }`.
+- **Effet exact** : passe `PT_assets.status` à `'disposed'` et réintègre `disposalValue` dans les liquidités via `PT_capitalizations` (`sourceKind = 'asset_disposal'`), sans jamais créer de revenu de cycle.
+- **Sortie (`donnees`)** : `{ capitalizationId, asset }`.
 
 ## 11.4 Diagnostics terrain (Domaine 8)
 
@@ -2313,13 +2358,13 @@ flowchart LR
 
 ---
 
-> **Périmètre** : le catalogue exécutable `CHUB_CATALOGUE` (`api/src/produit/chub-catalogue.mjs`) couvre **292 demandes au catalogue** (100 % des **281 routes modules `N0`–`N3`** + **9 cibles HTTP spéciales** + **2 alias à clé fixe**) sur 3 transports (`POST /api/chub/demande`, `GET /api/chub/flux`, `POST /api/chub/telecharger`), avec **fermeture complète des routes HTTP directes en exploitation (`404 horsChub: true`)**. Les **85 fiches ci-dessous** conservent l'inventaire détaillé du cœur `BPM` (`N3`) et de la sélection d'interface (`Domaine 0`). Les **131 demandes `N0`–`N2` & transverses** complètes sont générées mécaniquement dans `web/src/app/chub/chub-contrats.gen.ts` (`npm run chub:contrats`) et vérifiées par la porte CI bloquante `npm run controle:chub -- --verifier`.
+> **Périmètre** : le catalogue exécutable `CHUB_CATALOGUE` (`api/src/produit/chub-catalogue.mjs`) couvre **299 demandes au catalogue** (100 % des **288 routes modules `N0`–`N3`** + **9 cibles HTTP spéciales** + **2 alias à clé fixe**) sur 3 transports (`POST /api/chub/demande`, `GET /api/chub/flux`, `POST /api/chub/telecharger`), avec **fermeture complète des routes HTTP directes en exploitation (`404 horsChub: true`)**. Les **85 fiches ci-dessous** conservent l'inventaire détaillé du cœur `BPM` (`N3`) et de la sélection d'interface (`Domaine 0`). Les **131 demandes `N0`–`N2` & transverses** complètes sont générées mécaniquement dans `web/src/app/chub/chub-contrats.gen.ts` (`npm run chub:contrats`) et vérifiées par la porte CI bloquante `npm run controle:chub -- --verifier`.
 
 # Annexe 1 — Tableau Synthétique Complet du Contrat d'Interface `CHUB` (85 appels cœur BPM & exemples concrets)
 
-> **Règle de lecture** : cette annexe absorbe et enrichit l'ancien document `CONTRAT-INTERFACE-CHUB.md`. Elle présente en un seul endroit les **85 demandes du cœur `BPM`** (`3 CHUB.INTERFACE.*` + **82 routes `BPM` N3**) réparties par domaine. Pour chaque ligne, la **colonne 2** donne à la fois l'**appel générique** (`CHUB → Back-Office`) **et un ou plusieurs exemples concrets significatifs** d'invocation via `POST /api/chub/demande`. Pour le détail intégral des entrées/sorties, validations, effets de bord et diagnostics d'incident, se reporter au chapitre correspondant (Chapitres 3 à 12).
+> **Règle de lecture** : cette annexe absorbe et enrichit l'ancien document `CONTRAT-INTERFACE-CHUB.md`. Elle présente en un seul endroit les **92 demandes du cœur `BPM`** (`3 CHUB.INTERFACE.*` + **89 routes `BPM` N3**) réparties par domaine. Pour chaque ligne, la **colonne 2** donne à la fois l'**appel générique** (`CHUB → Back-Office`) **et un ou plusieurs exemples concrets significatifs** d'invocation via `POST /api/chub/demande`. Pour le détail intégral des entrées/sorties, validations, effets de bord et diagnostics d'incident, se reporter au chapitre correspondant (Chapitres 3 à 12).
 
-## Synthèse chiffrée des 85 demandes du cœur `BPM`
+## Synthèse chiffrée des 92 demandes du cœur `BPM`
 
 | Domaine `CHUB` | Chapitre | Total appels | `chub` | `mpv+astra` | `astra` | `bo-bpm` |
 | --- | :---: | ---: | ---: | ---: | ---: | ---: |
@@ -2331,7 +2376,7 @@ flowchart LR
 | 5. Saisie & Cycle de vie Opérations / Récurrences (`BPM`) | [Ch. 8](#chapitre-8--domaine-5--saisie--cycle-de-vie-des-opérations-et-récurrences-bpm-10-appels) | **10** | 0 | 10 | 0 | 0 |
 | 6. Postes & Plafonds de dépenses (`BPM`) | [Ch. 9](#chapitre-9--domaine-6--postes--plafonds-de-dépenses-bpm-8-appels) | **8** | 0 | 7 | 0 | 1 |
 | 7. Clôture de cycle & Bilans historiques (`BPM`) | [Ch. 10](#chapitre-10--domaine-7--clôture-de-cycle--bilans-historiques-bpm-9-appels) | **9** | 0 | 7 | 0 | 2 |
-| 8. Patrimoine, Vision, Projection & Objectifs datés (`BPM`) | [Ch. 11](#chapitre-11--domaine-8--patrimoine-vision-projection--objectifs-datés-bpm-8-appels) | **8** | 0 | 7 | 0 | 1 |
+| 8. Patrimoine, Vision, Projection & Objectifs datés (`BPM`) | [Ch. 11](#chapitre-11--domaine-8--patrimoine-vision-projection--objectifs-datés-bpm-15-appels) | **15** | 0 | 14 | 0 | 1 |
 | 9. Projets de la vie, Tâches & Financement (`BPM`) | [Ch. 12](#chapitre-12--domaine-9--projets-de-la-vie-tâches--financement-bpm-20-appels) | **20** | 0 | 18 | 0 | 2 |
 | **Total du cœur `BPM`** | — | **85** | **3** | **60** | **5** | **17** |
 
@@ -2451,7 +2496,7 @@ flowchart LR
 
 ---
 
-### A1.8 Domaine 8 — Patrimoine, Vision, Projection & Objectifs datés `BPM` (8 appels)
+### A1.8 Domaine 8 — Patrimoine, Vision, Projection & Objectifs datés `BPM` (15 appels)
 
 | Demande unique `CHUB` & Entrée `Interface → CHUB` (variations) | Appel générique `CHUB → BPM (N3)` & Exemple(s) concret(s) | Description purement technique | Description purement fonctionnelle |
 | --- | --- | --- | --- |
@@ -2463,6 +2508,13 @@ flowchart LR
 | **`CHUB.OBJECTIFS.CREER`**<br>• **Var. 1** : `{ label, type: 'etudes'\|'retraite'\|'achat'\|'securite'\|'transmission'\|'autre', date, targetToday (> 0) }` *(+ Classe 3 `requestKey`)* | **Générique** : `POST /api/bpm/goals` (`mpv+astra`)<br>**Ex.** : `{ "demande": "CHUB.OBJECTIFS.CREER", "entree": { "label": "Apport résidence", "type": "achat", "date": "2030-06-01", "targetToday": 45000 }, "contexte": { "requestKey": "goal-apport-2030" } }` | Commande idempotente créant un objectif daté dans `PT_life_goals` (`targetTodayCents`). | Ajoute un nouvel objectif daté à la trajectoire patrimoniale. |
 | **`CHUB.OBJECTIFS.MODIFIER`**<br>• **Var. 1** : `{ id, label?, type?, date?, targetToday? }` *(+ Classe 3 `expectedRevision`)* | **Générique** : `PUT /api/bpm/goals/:id` (`mpv+astra`)<br>**Ex.** : `{ "demande": "CHUB.OBJECTIFS.MODIFIER", "entree": { "id": "gol_01J...", "targetToday": 50000 }, "contexte": { "expectedRevision": 1 } }` | Met à jour `PT_life_goals` avec verrou optimiste. | Modifie le libellé, le type, la date ou le montant d'un objectif de vie. |
 | **`CHUB.OBJECTIFS.SUPPRIMER`**<br>• **Var. 1** : `{ id }` *(+ Classe 3 `expectedRevision`)* | **Générique** : `POST /api/bpm/goals/:id/remove` (`mpv+astra`)<br>**Ex.** : `{ "demande": "CHUB.OBJECTIFS.SUPPRIMER", "entree": { "id": "gol_01J..." }, "contexte": { "expectedRevision": 2 } }` | Suppression logique `removed = true` dans `PT_life_goals`. | Retire un objectif daté de la liste et de la projection patrimoniale. |
+| **`CHUB.PATRIMOINE.DETAIL.LIRE`**<br>• **Var. 1** : `{}` | **Générique** : `GET /api/bpm/patrimoine/detail` (`mpv+astra`)<br>**Ex.** : `{ "demande": "CHUB.PATRIMOINE.DETAIL.LIRE", "entree": {} }` | Lit `PROC_PT_detail` (`wealthDetail`) et `PROC_PT_actifs` (`assets`) ; sépare liquidités, valeur actuelle des actifs (`M_FUNC_valeur_actif`) et patrimoine total. | Affiche le détail Liquidités vs Valeur des actifs et le patrimoine total à date. |
+| **`CHUB.PATRIMOINE.ACTIFS.LISTER`**<br>• **Var. 1** : `{}` | **Générique** : `GET /api/bpm/patrimoine/assets` (`mpv+astra`)<br>**Ex.** : `{ "demande": "CHUB.PATRIMOINE.ACTIFS.LISTER", "entree": {} }` | Liste `PT_assets` valorisés par `PROC_PT_actifs` avec taux standard `/admin/Patrimoine`. | Consulte la liste des actifs patrimoniaux et leurs règles d'appréciation/dépréciation. |
+| **`CHUB.PATRIMOINE.ACTIFS.LIRE`**<br>• **Var. 1** : `{ id }` | **Générique** : `GET /api/bpm/patrimoine/assets/:id` (`mpv+astra`)<br>**Ex.** : `{ "demande": "CHUB.PATRIMOINE.ACTIFS.LIRE", "entree": { "id": "ast_01J..." } }` | Lit un actif `PT_assets` et son historique `PT_asset_valuations` (exige `patrimoine.actifsActifs = true`). | Ouvre la fiche complète d'un actif (acquisition, taux signé, valeur actuelle, réévaluations). |
+| **`CHUB.PATRIMOINE.ACTIFS.CREER`**<br>• **Var. 1 (Patrimoine seul)** : `{ label, assetType, acquisitionDate, acquisitionValue, patrimoineContribution: P, budgetContribution: 0 }`<br>• **Var. 2 (Budget seul)** : `{ ..., patrimoineContribution: 0, budgetContribution: B, costCenterRef? }`<br>• **Var. 3 (Mixte)** : `{ ..., patrimoineContribution: P, budgetContribution: B }` *(+ Classe 3 `requestKey`)* | **Générique** : `POST /api/bpm/patrimoine/assets` (`mpv+astra`)<br>**Ex.** : `{ "demande": "CHUB.PATRIMOINE.ACTIFS.CREER", "entree": { "label": "Citadine", "assetType": "vehicule", "acquisitionDate": "2026-11-15", "acquisitionValue": 10000, "patrimoineContribution": 8000, "budgetContribution": 2000 }, "contexte": { "requestKey": "asset-auto-01" } }` | Transaction atomique : crée `PT_assets`, prélève `−P` sur `PT_capitalizations` si `P > 0`, crée `MQ_operations.assetId` de `B` si `B > 0`. | Enregistre un actif selon l'un des 3 modes (patrimoine seul = opération blanche à `t0`, budget seul, ou mixte). |
+| **`CHUB.PATRIMOINE.ACTIFS.MODIFIER`**<br>• **Var. 1** : `{ id, label?, assetType?, annualRatePct?, valuationMethod?, residualValue?, note? }` *(+ Classe 3 `expectedRevision`)* | **Générique** : `PUT /api/bpm/patrimoine/assets/:id` (`mpv+astra`)<br>**Ex.** : `{ "demande": "CHUB.PATRIMOINE.ACTIFS.MODIFIER", "entree": { "id": "ast_01J...", "annualRatePct": -12, "valuationMethod": "linear" }, "contexte": { "expectedRevision": 1 } }` | Met à jour `PT_assets` avec verrou optimiste (règles figées si `status = 'disposed'`). | Ajuste le libellé, le type, le taux personnalisé, la méthode ou le plancher résiduel d'un actif. |
+| **`CHUB.PATRIMOINE.ACTIFS.REEVALUER`**<br>• **Var. 1** : `{ id, valuationDate, value, note? }` *(+ Classe 3 `expectedRevision`)* | **Générique** : `POST /api/bpm/patrimoine/assets/:id/revalue` (`mpv+astra`)<br>**Ex.** : `{ "demande": "CHUB.PATRIMOINE.ACTIFS.REEVALUER", "entree": { "id": "ast_01J...", "valuationDate": "2026-12-05", "value": 22000 }, "contexte": { "expectedRevision": 1 } }` | Insère une entrée `PT_asset_valuations` (nouvelle base pour `M_FUNC_valeur_actif`), sans jamais impacter `MQ_operations`. | Actualise manuellement la valeur constatée d'un actif sans créer de revenu dans le cycle. |
+| **`CHUB.PATRIMOINE.ACTIFS.CEDER`**<br>• **Var. 1** : `{ id, disposalDate, disposalValue, note? }` *(+ Classe 3 `expectedRevision`)* | **Générique** : `POST /api/bpm/patrimoine/assets/:id/dispose` (`mpv+astra`)<br>**Ex.** : `{ "demande": "CHUB.PATRIMOINE.ACTIFS.CEDER", "entree": { "id": "ast_01J...", "disposalDate": "2026-12-05", "disposalValue": 900 }, "contexte": { "expectedRevision": 1 } }` | Transition `active → disposed` sur `PT_assets` + capitalisation liquidités `sourceKind = 'asset_disposal'`, sans jamais impacter `MQ_operations`. | Enregistre la revente ou cession d'un actif et réintègre le produit dans les liquidités du patrimoine. |
 
 ---
 
@@ -2495,7 +2547,7 @@ flowchart LR
 
 # Annexe 2 — Services transverses Socle (`N0`–`N2`) intégrés dans `CHUB` (207 demandes complémentaires)
 
-En complément des **85 demandes du cœur `BPM`**, toutes les familles de services transverses du socle (`N0` à `N2`, `AA_*`, OM binaires et SSE `N-1`) passent **exclusivement par `CHUB`** (les routes internes ci-dessous sont fermées en accès HTTP direct en exploitation, `404 horsChub: true`) :
+En complément des **92 demandes du cœur `BPM`**, toutes les familles de services transverses du socle (`N0` à `N2`, `AA_*`, OM binaires et SSE `N-1`) passent **exclusivement par `CHUB`** (les routes internes ci-dessous sont fermées en accès HTTP direct en exploitation, `404 horsChub: true`) :
 
 | Groupe Socle | Niveau | Cibles internes (exécutées via `CHUB`) | Rôle technique & fonctionnel |
 | --- | :---: | --- | --- |

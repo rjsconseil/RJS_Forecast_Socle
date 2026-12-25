@@ -15,6 +15,9 @@ export const familleServices = {
       'budget.consolidationActive': false,
       'budget.categoriesChargesActives': false,
     },
+    patrimoine: {
+      'patrimoine.actifsActifs': false,
+    },
     // Un projet de famille se finance à plusieurs : chacun peut demander, un accord vaut tout de suite, une enveloppe peut
     // commencer à 0 €, et ce qu'un projet arrêté n'a pas dépensé redevient disponible.
     financement: {
@@ -25,6 +28,8 @@ export const familleServices = {
       'financement.subItemReservationMode': 'covered',
       'financement.releaseOnInactive': true,
       'financement.reserverEnveloppeSurPrevu': false,
+      'financement.etalementActif': false,
+      'financement.modeInvestissementActif': false,
     },
   },
 };

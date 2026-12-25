@@ -33,6 +33,19 @@ const num = (v) => nombre(v, 3);
 const parRang = (x, y) => x.rang - y.rang;
 /** Ce qu'il a manqué pour atteindre l'épargne visée. */
 const manque = (vise, resultat) => vise - resultat;
+/** Part consommée pure sur les dépenses du cycle (dépenses totales moins contributions aux actifs). */
+const partConsommee = (depense, investi) => Math.max(0, depense - investi);
+/** Agrégation pure des contributions par actif. */
+function grouperContributionsActifs(lignes) {
+  const parActif = new Map();
+  for (const l of lignes) {
+    const cur = parActif.get(l.assetId) ?? { assetId: l.assetId, label: l.assetLabel, amountCents: 0, count: 0 };
+    cur.amountCents += l.amountCents;
+    cur.count += 1;
+    parActif.set(l.assetId, cur);
+  }
+  return [...parActif.values()].sort((a, b) => b.amountCents - a.amountCents || a.assetId.localeCompare(b.assetId));
+}
 
 /**
  * Patrimoine d'un bilan, d'après les chiffres administrés du cycle : stock après la période (formule
@@ -125,6 +138,26 @@ export function createBilans(socle, h, reads) {
     const frozenTarget = frozenSavingsTargetOf(closure, state);
     const savingsTargetCents = frozenTarget !== undefined ? frozenTarget : socle.modules.budget.objectivesOf(state, comp.budgetId).savingsTargetCents ?? null;
 
+    // Contributions aux actifs depuis le cycle (MQ_operations.assetId IS NOT NULL) : uniquement quand > 0.
+    let investments = null;
+    if (row.investedCents > 0) {
+      const lignesInvest = register.lines
+        .filter((l) => l.direction === ETATS.sens.charge && l.settled)
+        .map((l) => {
+          const op = l.operationId ? socle.om.get(state, 'operation', l.operationId) : null;
+          if (!op?.assetId) return null;
+          const ast = socle.om.get(state, 'asset', op.assetId);
+          return { assetId: op.assetId, assetLabel: ast?.label ?? op.label, amountCents: l.realizedCents ?? op.realizedAmountCents ?? 0 };
+        })
+        .filter(Boolean);
+      investments = {
+        totalCents: row.investedCents,
+        count: row.investedCount,
+        consumedCents: partConsommee(spentCents, row.investedCents),
+        byAsset: grouperContributionsActifs(lignesInvest),
+      };
+    }
+
     const facts = {
       version: BILAN_VERSION,
       period: { key, label: period.label, start: period.start, end: period.end },
@@ -138,6 +171,7 @@ export function createBilans(socle, h, reads) {
         receivedCount: row.receivedCount,
         paidCount: row.paidCount,
       },
+      ...(investments ? { investments } : {}),
       natures,
       projects,
       // Notification bancaire sans incidence sur le résultat de cette période.
@@ -201,6 +235,10 @@ export function createBilans(socle, h, reads) {
     if (p.epargneAffecteeProjetsCents > 0) {
       const dot = p.provisionsDotationPeriodeCents > 0 ? `, dont ${eur(p.provisionsDotationPeriodeCents)} provisionnés sur ce cycle` : '';
       add('provisions', 'neutral', 'Épargne affectée aux projets étalés', `${eur(p.epargneAffecteeProjetsCents)} réservés au sein du patrimoine pour vos enveloppes étalées${dot} (libérés automatiquement au fil des règlements).`);
+    }
+    if (f.investments?.totalCents > 0) {
+      const detail = f.investments.byAsset.map((a) => `${a.label} (${eur(a.amountCents)})`).join(', ');
+      add('investments', 'neutral', 'Contributions aux actifs patrimoniaux', `${eur(f.investments.totalCents)} investis depuis ce cycle${detail ? ` : ${detail}` : ''} (consommé hors actifs : ${eur(f.investments.consumedCents)}). Cette contribution réduit la capitalisation liquide et est compensée par la valeur des actifs au patrimoine.`);
     }
     for (const x of f.projects.filter((x) => x.allocatedInPeriod)) add('allocation', 'neutral', 'Enveloppe attribuée', `${x.allocationCents !== null ? eur(x.allocationCents) : 'Une enveloppe'} réservés pour « ${x.name} »${x.allocationDate ? ` le ${x.allocationDate.split('-').reverse().join('/')}` : ''}.`);
     if (f.caps.overCount) {

@@ -216,6 +216,7 @@ const CORE_COLUMNS = Object.freeze({
     standardCostCenter: 'text',
     costCenterId: 'text',
     categoryId: 'text',
+    assetId: 'text',
     fundingSource: 'text',
     note: 'text',
     periodKey: 'text',
@@ -286,6 +287,32 @@ const CORE_COLUMNS = Object.freeze({
     targetTodayCents: 'bigint',
     type: 'text',
     date: 'date',
+  },
+  assets: {
+    ...OM_BASE,
+    patrimoineId: 'text',
+    label: 'text',
+    assetType: 'text',
+    status: 'text',
+    acquisitionDate: 'date',
+    acquisitionValueCents: 'bigint',
+    patrimoineContributionCents: 'bigint',
+    budgetContributionCents: 'bigint',
+    annualRateBps: 'integer',
+    valuationMethod: 'text',
+    residualValueCents: 'bigint',
+    coreProjectId: 'text',
+    disposalDate: 'date',
+    disposalValueCents: 'bigint',
+    note: 'text',
+  },
+  assetValuations: {
+    ...OM_BASE,
+    assetId: 'text',
+    valuationDate: 'date',
+    valueCents: 'bigint',
+    source: 'text',
+    note: 'text',
   },
   cycles: {
     ...OM_BASE,
@@ -446,15 +473,18 @@ const CORE_INDEXES = Object.freeze({
       tasks: ['projectId'],
       capitalizations: ['patrimoineId'],
       lifeGoals: ['patrimoineId'],
+      assets: ['patrimoineId'],
+      assetValuations: ['assetId'],
       envelopes: ['targetType', 'funderId'],
       envelopeOverruns: ['envelopeId'],
       envelopeRequests: ['envelopeId'],
     }),
     liensPartiels({
-      operations: ['taskId', 'recurrenceId', 'costCenterId', 'categoryId'],
+      operations: ['taskId', 'recurrenceId', 'costCenterId', 'categoryId', 'assetId'],
       recurrences: ['costCenterId', 'categoryId', 'taskId'],
       budgets: ['parentBudgetId'],
       costCenters: ['budgetId'],
+      assets: ['coreProjectId'],
       envelopeOverruns: ['requestId'],
       envelopeRequests: ['overrunId'],
     }),
@@ -517,6 +547,9 @@ const CROSS_LAYER_FOREIGN_KEYS = Object.freeze({
   coreProjects: [
     { field: 'envelopeId', targetCollection: 'envelopes' },
   ],
+  operations: [
+    { field: 'assetId', targetCollection: 'assets' },
+  ],
 });
 
 /**
@@ -572,6 +605,13 @@ const CORE_GARANTIES = Object.freeze({
   // Note : openingStockCents et contributionCents sont volontairement signés (pas de borne basse).
   patrimoines: { liste: { contributionCadence: L.cadence }, positif: ['objectiveCents'] },
   lifeGoals: { liste: { type: L.typeObjectif }, positif: ['targetTodayCents'] },
+  assets: {
+    liste: { status: L.statutActif, assetType: L.typeActif, valuationMethod: L.methodeValorisationActif },
+    positif: ['acquisitionValueCents', 'patrimoineContributionCents', 'budgetContributionCents', 'residualValueCents', 'disposalValueCents'],
+    plage: { annualRateBps: [-5000, 5000] },
+    ordre: [['acquisitionDate', 'disposalDate']],
+  },
+  assetValuations: { positif: ['valueCents'] },
   cycleLinks: { liste: { state: L.statutCycle, frequency: L.frequenceCycle }, plage: { anchorDay: [1, 31] } },
   cycles: { positif: ['rank'], ordre: [['periodStart', 'periodEnd']] },
   closures: { positif: ['deferredCount'], ordre: [['periodStart', 'periodEnd']] },
@@ -608,7 +648,7 @@ const estChampDate = (champ, table = null) => champ === 'date' || /Date$/.test(c
  * champs gardent le type de leurs valeurs (text, numeric, boolean, jsonb).
  */
 /** Champs qui comptent des unités entières (jour du mois, rang, ordre d'affichage, années, compteurs) : type integer. */
-const CHAMPS_ENTIERS = new Set(['anchorDay', 'rank', 'rang', 'order', 'horizonYears', 'surplusPeriods', 'provisionPeriods', 'paymentCount', 'deferredCount']);
+const CHAMPS_ENTIERS = new Set(['anchorDay', 'rank', 'rang', 'order', 'horizonYears', 'surplusPeriods', 'provisionPeriods', 'annualRateBps', 'paymentCount', 'deferredCount']);
 
 export function typeMetier(table, champ, type) {
   if (type === 'text') {

@@ -23,8 +23,8 @@
     {
       "key": "patrimoine", "prefix": "PT", "order": 4, "label": "Patrimoine", "verb": "accumuler et fixer le cap", "tone": "astra-patrimoine",
       "promise": "Projeter son patrimoine à long terme et se fixer des objectifs d'accumulation.",
-      "decides": "Le point de départ, les hypothèses de projection, les objectifs datés.",
-      "collections": ["patrimoines", "capitalizations", "lifeGoals"]
+      "decides": "Le point de départ, les hypothèses de projection, les objectifs datés, les actifs et leur valorisation.",
+      "collections": ["patrimoines", "capitalizations", "lifeGoals", "assets", "assetValuations"]
     },
     {
       "key": "cycles", "prefix": "CL", "order": 5, "label": "Cycles", "verb": "valider et clôturer", "tone": "astra-cycles",

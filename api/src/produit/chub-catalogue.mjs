@@ -136,8 +136,15 @@ export const CHUB_CATALOGUE = Object.freeze([
   d('CHUB.BILANS.LISTER', 'cloture', 'bpm', 'GET', '/api/bpm/bilans', 'mpv+astra'),
   d('CHUB.BILANS.DETAIL.LIRE', 'cloture', 'bpm', 'GET', '/api/bpm/bilans/:periodKey', 'mpv+astra'),
 
-  // Domaine 8 — Patrimoine, Vision, Projection & Objectifs datés BPM N3 (8)
+  // Domaine 8 — Patrimoine, Vision, Projection, Objectifs datés & Actifs BPM N3 (15)
   d('CHUB.PATRIMOINE.MODIFIER', 'patrimoine', 'bpm', 'PUT', '/api/bpm/patrimoine', 'mpv+astra', { revision: true }),
+  d('CHUB.PATRIMOINE.DETAIL.LIRE', 'patrimoine', 'bpm', 'GET', '/api/bpm/patrimoine/detail', 'mpv+astra'),
+  d('CHUB.PATRIMOINE.ACTIFS.LISTER', 'patrimoine', 'bpm', 'GET', '/api/bpm/patrimoine/assets', 'mpv+astra'),
+  d('CHUB.PATRIMOINE.ACTIFS.LIRE', 'patrimoine', 'bpm', 'GET', '/api/bpm/patrimoine/assets/:id', 'mpv+astra', { aliasParams: { id: 'assetId' } }),
+  d('CHUB.PATRIMOINE.ACTIFS.CREER', 'patrimoine', 'bpm', 'POST', '/api/bpm/patrimoine/assets', 'mpv+astra', { idempotence: true }),
+  d('CHUB.PATRIMOINE.ACTIFS.MODIFIER', 'patrimoine', 'bpm', 'PUT', '/api/bpm/patrimoine/assets/:id', 'mpv+astra', { revision: true, aliasParams: { id: 'assetId' } }),
+  d('CHUB.PATRIMOINE.ACTIFS.REEVALUER', 'patrimoine', 'bpm', 'POST', '/api/bpm/patrimoine/assets/:id/revalue', 'mpv+astra', { revision: true, aliasParams: { id: 'assetId' } }),
+  d('CHUB.PATRIMOINE.ACTIFS.CEDER', 'patrimoine', 'bpm', 'POST', '/api/bpm/patrimoine/assets/:id/dispose', 'mpv+astra', { revision: true, aliasParams: { id: 'assetId' } }),
   d('CHUB.VISION.MODIFIER', 'patrimoine', 'bpm', 'PUT', '/api/bpm/vision', 'mpv+astra', { revision: true }),
   d('CHUB.PROJECTION.CALCULER', 'patrimoine', 'bpm', 'GET', '/api/bpm/projection', 'mpv+astra'),
   d('CHUB.OBJECTIFS.PROVISIONS.LIRE', 'patrimoine', 'bpm', 'GET', '/api/bpm/events', 'bo-bpm'),

@@ -101,6 +101,7 @@ async function peuplerFinancement(ancienne, neuve, plan, releve) {
       taskCostMode: e.taskCostMode === 'time-spent' ? 'time-spent' : 'time-left',
       hourlyRateCents: e.hourlyRateCents ?? null,
       essential: Boolean(e.essential),
+      projectKind: 'consumption',
       ...COMPORTEMENTS_PAR_DEFAUT,
     }));
     await neuve.query('CALL "PROC_FN_envelope_rules"($1::text[], $2::jsonb)', [envLot.map((e) => e.id), JSON.stringify(regles)]);

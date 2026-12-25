@@ -8,7 +8,7 @@
 
 ## 1. Principe fondateur : un univers fini de 8 archétypes de propagation
 
-Lorsqu'un utilisateur accomplit un geste sur l'interface, il ne déclenche pas une mécanique imprévisible ou spécifique à chaque écran. L'ensemble des **85 demandes du cœur `BPM`** (`41 GET`, `32 POST`, `12 PUT`) se réduit rigoureusement à **8 archétypes finis de propagation (`A1` à `A8`)**. Aucun 9e chemin caché n'existe dans le back-office : toute demande existante — et toute future fonctionnalité conçue selon le [Tome 7](./Tome7-DOCUMENTATION-CHUB-FABRIQUE-FONCTIONNELLE.md) — s'inscrit dans l'un de ces 8 schémas d'exécution.
+Lorsqu'un utilisateur accomplit un geste sur l'interface, il ne déclenche pas une mécanique imprévisible ou spécifique à chaque écran. L'ensemble des **92 demandes du cœur `BPM`** (`44 GET`, `35 POST`, `13 PUT`) se réduit rigoureusement à **8 archétypes finis de propagation (`A1` à `A8`)**. Aucun 9e chemin caché n'existe dans le back-office : toute demande existante — et toute future fonctionnalité conçue selon le [Tome 7](./Tome7-DOCUMENTATION-CHUB-FABRIQUE-FONCTIONNELLE.md) — s'inscrit dans l'un de ces 8 schémas d'exécution.
 
 ### 1.1 Archétype `A1` — Lecture système live publique (`1` demande)
 Cet archétype correspond à l'unique point d'entrée de résolution de la coquille neutre (`CHUB.INTERFACE.RESOUDRE`). Sa particularité architecturale est quadruple :
@@ -87,7 +87,7 @@ sequenceDiagram
     S2->>S3: Rejeu déterministe (mêmes IDs) · si fund:true → part/overrun + MP_tasks.budgetGaugeCents
   end
   S2->>S1: BEGIN REPEATABLE READ → INSERT MQ_operations (1000) / MB_recurrences + M_journal + SY_creation_requests
-  S1->>S1: Triggers M_TRIG_ver_* → M_versions O(1) + planRelecture sélectif 2-RTT + CHECK & 72 FK DEFERRABLE → COMMIT
+  S1->>S1: Triggers M_TRIG_ver_* → M_versions O(1) + planRelecture sélectif 2-RTT + CHECK & 76 FK DEFERRABLE → COMMIT
   S3->>S4: Post-commit : withCapAlerts → Classe 4f (jamais bloquant)
   S4-->>S5: 201 Created { vueUtilisateur (1), pilotage (4a/4d/4f) }
   S2-->>S5: SSE event:change (userId, revision, clientId) + pg_notify inter-instances
@@ -202,7 +202,7 @@ Toute demande mutante (`A5`–`A8`) traverse **exactement 7 barrières dans cet 
 3. **Barrière idempotence (`S2` `M3`)** : contrôle `requestKey` (`8..200`) et empreinte SHA-256 dans `SY_creation_requests` (`200 replayed: true` sur rejeu identique, `409 IDEMPOTENCY_CONFLICT` sur collision).
 4. **Barrière partition & concurrence optimiste (`S2` `M3`)** : isolation stricte `user_id` (`404 NOT_FOUND`) et comparaison `expectedRevision(s)` (`409 STALE_VERSION`).
 5. **Barrière gardes métier & transitions (`S3` / `M_EXT_G_*` / `M_transitions`)** : dates en période ouverte (`409 PERIOD_CLOSED`), verrou de clôture (`409 CYCLE_AWAITING_CLOSURE` / `CYCLE_IN_CLOSING`), non-futur (`422 FUTURE_REALIZATION`), champs figés (`409 FROZEN_FIELD`), déplacement de tâche financée (`422`), transitions légales OM (`422`), gardes financement multi-passes `SAVEPOINT` (`422 task-share` / `OVERRUN_AUTHORIZATION_REQUIRED`).
-6. **Barrière audit & intégrité relationnelle (`S2`/`S1`)** : vérification anti-mutation furtive `UNTRACKED_WRITE` (`500`), contrôle `P2`/`P5` (`500`), puis au `COMMIT` validation des **191 `CHECK`**, des index uniques partiels (`409 UNIQUENESS_VIOLATION`) et des **72 FK composites `DEFERRABLE INITIALLY DEFERRED`**.
+6. **Barrière audit & intégrité relationnelle (`S2`/`S1`)** : vérification anti-mutation furtive `UNTRACKED_WRITE` (`500`), contrôle `P2`/`P5` (`500`), puis au `COMMIT` validation des **203 `CHECK`**, des index uniques partiels (`409 UNIQUENESS_VIOLATION`) et des **76 FK composites `DEFERRABLE INITIALLY DEFERRED`**.
 7. **Post-commit non bloquant (`S3`/`S4`/`S2`)** : évaluation des alertes `withCapAlerts` (`4f`), file coalescente `apresLecture` (écriture différée de `<SEC>_res_*` / `M_empreintes` / `M_lancements`), et diffusion SSE + `pg_notify`.
 
 ### 4.2 Résilience transactionnelle (`UniteSql` & concurrence)
@@ -225,7 +225,7 @@ Chaque commit tourne en isolation **`REPEATABLE READ`**, acquiert un verrou part
 | **A7** · Orchestration atomique / gel | **6** | `POST` (`requestKey`: 4) / `PUT-POST` (`revision(s)`: 2) | Multi-tables : `M_EXT_L_figer` (`M_snapshots`), `M_EXT_L_cloturer`, `FUNC_FN_abandon`, double verrou | Large invalidation `M_versions` + 2-RTT | `change` (`userId`) |
 | **A8** · État sans verrou (3) & Admin global (2) | **5** | 3 `POST` d'état + 2 admin (`expectedRevision >= 0`, `SYSTEM_PARTITION`) | `M_cycles`/`M_closing_decisions`/`M_envelope_overruns` ; `REG_parameters` + `M_PROC_activer_interface` | User partition (3) ; `M_versions('*', ...)` (2) | `userId` (3) ; **`userId: null`** (2) |
 
-## Annexe B — Attribution exhaustive des 85 demandes du cœur `BPM` aux 8 archétypes
+## Annexe B — Attribution exhaustive des 92 demandes du cœur `BPM` aux 8 archétypes
 
 - **A1 (`1`)** : `INTERFACE.RESOUDRE`.
 - **A2 (`12`)** : `COMPOSITION.PREPARATION.LIRE`, `DEMARRAGE.PROFIL.LIRE`, `CYCLE.HORLOGE.LIRE`, `CYCLE.PERIODES.LISTER`, `CYCLE.PERIODE_PAR_DATE.LIRE`, `BUDGET.RECURRENCES.LISTER`, `POSTES.CATALOGUE.LIRE`, `CLOTURE.RESUME_CADRE.LIRE`, `CLOTURE.APERCU.LIRE`, `CLOTURES.LISTER`, `OBJECTIFS.LISTER`, `PROJETS.BRANCHES_VIE.LISTER`.

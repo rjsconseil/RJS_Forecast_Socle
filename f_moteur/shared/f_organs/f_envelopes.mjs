@@ -32,6 +32,7 @@ export const F_ENVELOPES = {
             taskCostMode: 'list:costMode=timeLeft',
             hourlyRateCents: 'bigint>=0',
             essential: 'boolean=false',
+            projectKind: 'list:projectKind=consumption',
             allowMultiplePendingOverruns: 'boolean=false',
             overrunBillingMode: 'list:billingMode=period',
             overrunFundingSource: 'text=@code(source.cycle)',
@@ -103,6 +104,12 @@ export const F_ENVELOPES = {
       values: {
         period: { code: 'cycle', label: { en: 'Billed at the end of the period', fr: 'Facturé en fin de période' } },
         none: { label: { en: 'Acquired at once, nothing to bill', fr: 'Acquis tout de suite, sans facturation' } },
+      },
+    },
+    projectKind: {
+      values: {
+        consumption: { label: { en: 'Consumption', fr: 'Consommation' } },
+        investment: { label: { en: 'Investment', fr: 'Investissement' } },
       },
     },
   },

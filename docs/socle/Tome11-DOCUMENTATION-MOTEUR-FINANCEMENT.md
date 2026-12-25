@@ -304,9 +304,10 @@ Ajouter une seule entrée dans `F_LETTERS` (`f_moteur/shared/f_grammar.mjs`) : l
 | `financement.subItemReservationMode` | `allocation.reservationMode` | `subItemReservationMode` | `'declared'` | `'covered'` | `'declared'` |
 | `financement.releaseOnInactive` | `lifecycle.releaseOnInactive` | `releaseOnInactive` | `false` | `true` | `false` |
 
-En complément des 6 règles copiées sur chaque enveloppe (`FN_envelope_rules`), le relais Financement expose 2 options de module lues à chaud par application dans `/admin/Financement` (`financementOptionsModule`, toutes deux à `false` par défaut) :
+En complément des 6 règles copiées sur chaque enveloppe (`FN_envelope_rules`, qui porte aussi `projectKind: 'consumption' | 'investment'`), le relais Financement expose 3 options de module lues à chaud par application dans `/admin/Financement` (`financementOptionsModule`, toutes trois à `false` par défaut) :
 
 | Option de module Forecast (`/admin/Financement`) | Portée | Profil `bpm` | Profil `famille` | Profil `financer` |
 | --- | --- | :-: | :-: | :-: |
 | `financement.reserverEnveloppeSurPrevu` | Réservation du reliquat d'enveloppe sur `bpm.soldeAttendu` (Évolution B) | `false` | `false` | `false` |
 | `financement.etalementActif` | Étalement multi-cycles d'enveloppe, directives et épargne affectée à la clôture (Évolution C) | `false` | `false` | `false` |
+| `financement.modeInvestissementActif` | Qualification d'un projet/enveloppe en investissement (`projectKind = 'investment'`, Évolution A) | `false` | `false` | `false` |

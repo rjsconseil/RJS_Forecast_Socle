@@ -147,7 +147,7 @@ export default {
   dependsOn: ['users', 'core', 'budget', 'patrimoine', 'calendar', 'financement'],
   ...bpmServices,
   // P4 · Lecture déclarée : l'application assemble ses pages en lisant ces natures des couches inférieures.
-  reads: ['user', 'coreProject', 'task', 'budget', 'cycleLink', 'cyclePeriod', 'closure', 'budgetCap', 'operation', 'recurrence', 'costCenter', 'envelope', 'envelopeOverrun', 'envelopeRequest', 'envelopeReturn', 'patrimoine', 'capitalization', 'lifeGoal'],
+  reads: ['user', 'coreProject', 'task', 'budget', 'cycleLink', 'cyclePeriod', 'closure', 'budgetCap', 'operation', 'recurrence', 'costCenter', 'envelope', 'envelopeOverrun', 'envelopeRequest', 'envelopeReturn', 'patrimoine', 'capitalization', 'lifeGoal', 'asset', 'assetValuation'],
   kinds: {
     bpmComposition: {
       collection: 'bpmCompositions',

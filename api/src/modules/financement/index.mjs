@@ -167,6 +167,8 @@ export default {
       reservationSurPrevuActive: (etat) => socle.configService(etat)['financement.reserverEnveloppeSurPrevu'] === true,
       /** Vrai si l'étalement et le provisionnement multi-cycles d'enveloppe sont activés (Évolution C). */
       etalementActif: (etat) => socle.configService(etat)['financement.etalementActif'] === true,
+      /** Vrai si la qualification en projet d'investissement est activée (Évolution A). */
+      modeInvestissementActif: (etat) => socle.configService(etat)['financement.modeInvestissementActif'] === true,
     };
   },
 

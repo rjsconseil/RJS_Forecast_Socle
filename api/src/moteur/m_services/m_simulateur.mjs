@@ -18,6 +18,23 @@ const M_FORMULES_SIMULATEUR_DEFAUT = Object.freeze({
 const m_statutCouverture = (couvert, cible) => (couvert >= cible ? 'funded' : couvert > 0 ? 'partial' : 'unfunded');
 
 /**
+ * Valorisation déterministe d'un actif à une date cible (miroir exact de `M_FUNC_valeur_actif` en SQL) :
+ * gère appréciation (`annualRateBps > 0`) et dépréciation (`annualRateBps < 0`), composée ou linéaire, avec plancher.
+ */
+export function m_valeurActifDate(actif, dateCible) {
+  const base = actif.baseValueCents ?? 0;
+  const plancher = actif.residualValueCents ?? 0;
+  const bps = actif.annualRateBps ?? 0;
+  if (!actif.baseDate || !dateCible || dateCible <= actif.baseDate || bps === 0) return Math.max(plancher, base);
+  const annees = (Date.parse(dateCible) - Date.parse(actif.baseDate)) / (365.2425 * 86_400_000);
+  const taux = bps / 10000;
+  const brut = actif.valuationMethod === 'linear'
+    ? Math.round(base * (1 + taux * annees))
+    : Math.round(base * (Math.max(0, 1 + taux) ** annees));
+  return Math.max(plancher, brut);
+}
+
+/**
  * Simule une trajectoire financière/patrimoniale sur un horizon annuel ou une chronologie fine par dates exactes.
  *
  * @param {{
@@ -29,6 +46,7 @@ const m_statutCouverture = (couvert, cible) => (couvert >= cible ? 'funded' : co
  *   contributionCents: number,
  *   perYear: number,
  *   goals?: any[],
+ *   assets?: Array<{ id: string, label?: string, assetType?: string, baseValueCents: number, baseDate: string, annualRateBps: number, valuationMethod?: string, residualValueCents?: number }>,
  *   timeline?: { startDate: string, cycleEnds: string[], checkpoints: string[] } | null,
  *   decrireType?: (type: string) => { label: string, consumes: boolean },
  *   raisonInconnu?: string,
@@ -44,6 +62,7 @@ export function m_simulerTrajectoire({
   contributionCents,
   perYear,
   goals = [],
+  assets = [],
   timeline = null,
   decrireType = (t) => ({ label: String(t ?? 'autre'), consumes: true }),
   raisonInconnu = 'Stock initial à renseigner : aucune projection fiable sans valeur de départ.',
@@ -86,14 +105,28 @@ export function m_simulerTrajectoire({
   let index = 1;
   const rows = [];
 
-  const rowOf = (year, n) => ({
-    year,
-    n,
-    nominalCents: capital,
-    realCents: f.valeurReelle({ capital, indice: index }),
-    priceIndex: Math.round(index * 1e6) / 1e6,
-    reservedCents: f.reserve(reservations),
-  });
+  const avecActifs = Array.isArray(assets) && assets.length > 0;
+  const valeurActifsAu = (dateCible) => assets.reduce((s, a) => s + m_valeurActifDate(a, dateCible), 0);
+
+  const rowOf = (year, n, dateCible = `${year}-12-31`) => {
+    const base = {
+      year,
+      n,
+      nominalCents: capital,
+      realCents: f.valeurReelle({ capital, indice: index }),
+      priceIndex: Math.round(index * 1e6) / 1e6,
+      reservedCents: f.reserve(reservations),
+    };
+    if (!avecActifs) return base;
+    const assetsValueCents = valeurActifsAu(dateCible);
+    const totalNominalCents = capital + assetsValueCents;
+    return {
+      ...base,
+      assetsValueCents,
+      totalNominalCents,
+      totalRealCents: f.valeurReelle({ capital: totalNominalCents, indice: index }),
+    };
+  };
 
   const applyGoals = (due) => {
     for (const g of due) {
@@ -152,7 +185,7 @@ export function m_simulerTrajectoire({
       if (contributions.has(date)) capital += contributionCents;
       applyGoals(due.get(date) ?? []);
       recheckReservations();
-      if (checkpointsByDate.has(date)) rows.push({ ...rowOf(anneeDe(date), checkpointsByDate.get(date)), date });
+      if (checkpointsByDate.has(date)) rows.push({ ...rowOf(anneeDe(date), checkpointsByDate.get(date), date), date });
       previous = date;
     }
   } else {
@@ -183,6 +216,11 @@ export function m_simulerTrajectoire({
       realAtHorizonCents: last.realCents,
       realReturnPct,
       erosionWithoutReturnCents: f.erosion({ depart: startCents, indice: last.priceIndex }),
+      ...(avecActifs && 'assetsValueCents' in last ? {
+        assetsAtHorizonCents: last.assetsValueCents,
+        totalNominalAtHorizonCents: last.totalNominalCents,
+        totalRealAtHorizonCents: last.totalRealCents,
+      } : {}),
     },
   };
 }

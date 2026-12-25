@@ -409,6 +409,7 @@ export function createLife(socle, h, reads, projects, calendar = () => socle.mod
       // Ce que les projets financés par le patrimoine ont prélevé (revenus de leurs tâches déduits) : l'entrée
       // `projets.prelevementsCumules` du patrimoine à date, lue telle que la formule l'a employée.
       wealthChargeCents: cents(figures['bpm.patrimoineDisponible']?.inputs?.find((i) => i.name === 'projets.prelevementsCumules')?.value ?? null),
+      ...(socle.modules.patrimoine.actifsActifs(state) ? { detailActifs: socle.modules.patrimoine.readWealthDetailOf(state, userId) } : {}),
       surplusUseNote: SURPLUS_USE_NOTE,
       ...santeDe('sante.patrimoine', [
         { cle: 'sante.patrimoine.sansStock', si: stock === null },

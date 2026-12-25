@@ -64,18 +64,20 @@ const details = [
       "taskCostMode" text NOT NULL DEFAULT 'time-left' CHECK ("taskCostMode" IN ('time-left', 'time-spent')),
       "hourlyRateCents" bigint CHECK ("hourlyRateCents" IS NULL OR "hourlyRateCents" >= 0),
       essential boolean NOT NULL DEFAULT false,
+      "projectKind" text NOT NULL DEFAULT 'consumption' CHECK ("projectKind" IN ('consumption', 'investment')),
       ${Object.entries(COMPORTEMENTS).map(([nom, c]) => q(nom) + ' ' + c.type + ' NOT NULL DEFAULT ' + c.defaut + (c.parmi ? ' CHECK (' + q(nom) + ' IN (' + c.parmi + '))' : '')).join(',\n      ')}`,
     lecture: `jsonb_build_object(
       'taskFundingRequired', d."taskFundingRequired",
       'taskCostMode', d."taskCostMode",
       'hourlyRateCents', d."hourlyRateCents",
       'essential', d.essential,
+      'projectKind', d."projectKind",
       ${Object.keys(COMPORTEMENTS).map((nom) => "'" + nom + "', d." + q(nom)).join(', ')}
     )`,
-    champs: `"taskFundingRequired", "taskCostMode", "hourlyRateCents", essential, ${Object.keys(COMPORTEMENTS).map(q).join(', ')}`,
-    valeurs: `coalesce(a."taskFundingRequired", false), coalesce(a."taskCostMode", 'time-left'), a."hourlyRateCents", coalesce(a.essential, false),
+    champs: `"taskFundingRequired", "taskCostMode", "hourlyRateCents", essential, "projectKind", ${Object.keys(COMPORTEMENTS).map(q).join(', ')}`,
+    valeurs: `coalesce(a."taskFundingRequired", false), coalesce(a."taskCostMode", 'time-left'), a."hourlyRateCents", coalesce(a.essential, false), coalesce(a."projectKind", 'consumption'),
       ${Object.entries(COMPORTEMENTS).map(([nom, c]) => 'coalesce(a.' + q(nom) + ', ' + c.defaut + ')').join(', ')}`,
-    lignes: `CROSS JOIN LATERAL jsonb_to_record(l.valeur) AS a("taskFundingRequired" boolean, "taskCostMode" text, "hourlyRateCents" bigint, essential boolean,
+    lignes: `CROSS JOIN LATERAL jsonb_to_record(l.valeur) AS a("taskFundingRequired" boolean, "taskCostMode" text, "hourlyRateCents" bigint, essential boolean, "projectKind" text,
       ${Object.entries(COMPORTEMENTS).map(([nom, c]) => q(nom) + ' ' + c.type).join(', ')})`,
   },
   // Une enveloppe qui réunit plusieurs sources : ce que chacune apporte. Son montant en est la somme ; une enveloppe à une

@@ -2,6 +2,7 @@
 // Montants en centimes (`…Cents`) ; null = inconnu ou non calculable.
 import { BpmContextInfo, ChargeNature } from './bpm-models';
 import { FundingSource, LifeFunding, ProjectOverrun } from './bpm-projects.models';
+import type { WealthDetail } from '../../platform/connexion/life.models';
 
 export type LifeHealth = 'ok' | 'watch' | 'alert' | 'unknown';
 export type LifeVoletKey = 'cycle' | 'indispensable' | 'courante' | 'projets' | 'resultats' | 'patrimoine';
@@ -248,6 +249,8 @@ export interface LifePatrimoine extends LifeHealthInfo {
   capitalizationCount: number;
   /** Prélevé par les projets financés par le patrimoine (revenus de leurs tâches déduits). */
   wealthChargeCents: number | null;
+  /** Détail Liquidités vs Actifs (présent uniquement si `patrimoine.actifsActifs` est activé). */
+  detailActifs?: WealthDetail;
   surplusUseNote: string;
 }
 

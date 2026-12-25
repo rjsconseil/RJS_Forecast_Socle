@@ -21,7 +21,7 @@ test('S5c · chaque lecture nommée est servie par une procédure ; les lectures
   await c.connect();
   try {
     const { rows: lectures } = await c.query('SELECT nom, procedure FROM "M_lectures" ORDER BY nom');
-    assert.equal(lectures.filter((l) => !auPrefixeDuneApplication(l.procedure ?? '')).length, 49);
+    assert.equal(lectures.filter((l) => !auPrefixeDuneApplication(l.procedure ?? '')).length, 51);
     assert.deepEqual(lectures.filter((l) => !l.procedure).map((l) => l.nom), []);
 
     const { rows: vues } = await c.query(`SELECT viewname FROM pg_views WHERE schemaname = current_schema() AND viewname NOT LIKE 'M\\_%'`);

@@ -46,6 +46,7 @@ async function executerPureteMoteur({ ancienne, neuve, plan, releve }) {
             taskCostMode: r.taskCostMode,
             hourlyRateCents: r.hourlyRateCents != null ? Number(r.hourlyRateCents) : null,
             essential: Boolean(r.essential),
+            projectKind: 'consumption',
             ...COMPORTEMENTS_PAR_DEFAUT,
           }));
           await neuve.query('CALL "PROC_FN_envelope_rules"($1::text[], $2::jsonb)', [ids, JSON.stringify(vals)]);

@@ -283,6 +283,51 @@ const CATALOGUE_ETATS_PRODUIT = Object.freeze([
       etat('quarterly', 'Trimestrielle'),
     ]),
   }),
+  Object.freeze({
+    cleListe: 'statutActif',
+    entite: 'asset',
+    listeSysteme: null,
+    tables: Object.freeze([{ table: 'PT_assets', champ: 'status' }]),
+    valeurs: Object.freeze([
+      etat('active', 'Actif', { groupes: ['actif'], initial: true }),
+      etat('disposed', 'Cédé', { groupes: ['cede'], terminal: true }),
+    ]),
+  }),
+  Object.freeze({
+    cleListe: 'typeActif',
+    entite: 'asset',
+    listeSysteme: null,
+    tables: Object.freeze([{ table: 'PT_assets', champ: 'assetType' }]),
+    valeurs: Object.freeze([
+      etat('immobilier', 'Immobilier'),
+      etat('placement_financier', 'Placement financier'),
+      etat('objet_valeur', 'Objet de valeur'),
+      etat('equipement_maison', 'Équipement de maison'),
+      etat('vehicule', 'Véhicule'),
+      etat('materiel_informatique', 'Matériel informatique'),
+      etat('autre', 'Autre'),
+    ]),
+  }),
+  Object.freeze({
+    cleListe: 'methodeValorisationActif',
+    entite: 'asset',
+    listeSysteme: null,
+    tables: Object.freeze([{ table: 'PT_assets', champ: 'valuationMethod' }]),
+    valeurs: Object.freeze([
+      etat('compound', 'Composée (taux annuel)'),
+      etat('linear', 'Linéaire (taux annuel)'),
+    ]),
+  }),
+  Object.freeze({
+    cleListe: 'natureProjet',
+    entite: 'envelope',
+    listeSysteme: null,
+    tables: Object.freeze([{ table: 'FN_envelope_rules', champ: 'projectKind' }]),
+    valeurs: Object.freeze([
+      etat('consumption', 'Consommation'),
+      etat('investment', 'Investissement'),
+    ]),
+  }),
 ]);
 
 /** Génère toutes les paires dirigées (a → b, a ≠ b) pour un graphe d'états librement commutables. */
@@ -348,6 +393,9 @@ const CATALOGUE_TRANSITIONS_PRODUIT = Object.freeze([
   Object.freeze({ table: 'M_closing_decisions', champ: 'state', depuis: 'active', vers: 'cancelled', condition: 'retrait d’un report' }),
   Object.freeze({ table: 'M_closing_decisions', champ: 'state', depuis: 'active', vers: 'applied', condition: 'finalisation de la clôture du cycle' }),
   Object.freeze({ table: 'M_closing_decisions', champ: 'state', depuis: 'cancelled', vers: 'active', condition: 'nouveau report du même point' }),
+
+  // Actifs patrimoniaux (PT_assets.status — `disposed` est terminal)
+  Object.freeze({ table: 'PT_assets', champ: 'status', depuis: 'active', vers: 'disposed', condition: 'cession ou revente de l’actif' }),
 ]);
 
 
@@ -390,4 +438,6 @@ export const PREDICATS_ETATS = Object.freeze({
   estDecisionClotureAppliquee: predicatDeGroupe('M_closing_decisions', 'state', 'applique'),
   estCycleActif: predicatDeGroupe('M_cycle_links', 'state', 'actif'),
   estCycleAConfigurer: predicatDeGroupe('M_cycle_links', 'state', 'a_configurer'),
+  estActifActif: predicatDeGroupe('PT_assets', 'status', 'actif'),
+  estActifCede: predicatDeGroupe('PT_assets', 'status', 'cede'),
 });

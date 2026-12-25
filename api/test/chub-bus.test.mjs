@@ -29,15 +29,15 @@ async function startTestServer(t, { authMode = 'local' } = {}) {
   return { socle, base };
 }
 
-test('CHUB Bus · bijection intégrale catalogue (222 demandes du socle et de BPM = 211 routes + 9 routes HTTP + 2 spécialisations, plus celles des autres applications)', async (t) => {
+test('CHUB Bus · bijection intégrale catalogue (229 demandes du socle et de BPM = 218 routes + 9 routes HTTP + 2 spécialisations, plus celles des autres applications)', async (t) => {
   const { socle, base } = await startTestServer(t);
   const bpmMod = socle.registry.modules.get('bpm');
   const bpmRoutes = socle.routesOf(bpmMod).map(([m, p]) => `${m} ${p}`).sort();
   const catalogueBpm = CHUB_CATALOGUE.filter((e) => e.acteur === 'bpm').map((e) => `${e.methode} ${e.route}`).sort();
 
-  assert.equal(bpmRoutes.length, 82, 'BPM N3 expose 82 routes');
+  assert.equal(bpmRoutes.length, 89, 'BPM N3 expose 89 routes');
   assert.deepEqual(catalogueBpm, bpmRoutes, 'chaque route BPM N3 correspond à exactement une demande CHUB');
-  assert.equal(CHUB_CATALOGUE.length, 222 + demandesDesApplications);
+  assert.equal(CHUB_CATALOGUE.length, 229 + demandesDesApplications);
 
   const res = await fetch(`${base}/api/chub/demande`, {
     method: 'POST',
@@ -184,10 +184,10 @@ test('CHUB · garde-fou statique controle:chub sans anomalie et test négatif Po
   const bilan = await auditerChub();
   assert.equal(bilan.interfaces, CHUB_INTERFACES.length);
   assert.equal(bilan.catalogue, CHUB_CATALOGUE.length);
-  assert.equal(bilan.moduleRoutes, 211 + demandesDesApplications);
+  assert.equal(bilan.moduleRoutes, 218 + demandesDesApplications);
   assert.equal(bilan.httpRoutes, 9);
-  assert.equal(bilan.routesParApplication.bpm, 82);
-  assert.equal(Object.values(bilan.routesParApplication).reduce((a, b) => a + b, 0), 82 + demandesDesApplications);
+  assert.equal(bilan.routesParApplication.bpm, 89);
+  assert.equal(Object.values(bilan.routesParApplication).reduce((a, b) => a + b, 0), 89 + demandesDesApplications);
   assert.ok(bilan.fichiersFrontScannes > 500);
   assert.deepEqual(bilan.anomalies, []);
 
