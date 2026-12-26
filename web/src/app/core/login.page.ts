@@ -29,6 +29,11 @@ import { TextePipe } from './textes';
             <input name="password" type="password" [(ngModel)]="password" required minlength="10" [attr.autocomplete]="mode() === 'login' ? 'current-password' : 'new-password'" />
             @if (mode() === 'register') { <small>{{ 'libelle.site.login.au-moins-10-caracteres' | texte }}</small> }
           </label>
+          @if (mode() === 'login' && totpRequired()) {
+            <label>{{ 'libelle.site.login.code-totp' | texte }}
+              <input name="totpCode" type="text" [(ngModel)]="totpCode" required autocomplete="one-time-code" inputmode="numeric" />
+            </label>
+          }
           @if (error()) { <p class="login-error" role="alert">{{ error() }}</p> }
           <button class="btn btn-primary" type="submit" [disabled]="busy() || f.invalid">{{ mode() === 'login' ? 'Se connecter' : 'Créer mon compte' }}</button>
         </form>
@@ -54,14 +59,18 @@ export class LoginPage {
   private readonly route = inject(ActivatedRoute);
   private readonly directory = inject(UserDirectory);
   readonly mode = signal<'login' | 'register'>('login');
+  readonly totpRequired = signal(false);
   readonly busy = signal(false);
   readonly error = signal<string | null>(null);
   email = '';
   password = '';
+  totpCode = '';
   label = '';
 
   toggle() {
     this.mode.update((m) => (m === 'login' ? 'register' : 'login'));
+    this.totpRequired.set(false);
+    this.totpCode = '';
     this.error.set(null);
   }
 
@@ -69,12 +78,20 @@ export class LoginPage {
     this.busy.set(true);
     this.error.set(null);
     try {
-      if (this.mode() === 'login') await this.auth.login(this.email, this.password);
-      else await this.auth.register({ email: this.email, password: this.password, label: this.label, requestKey: newRequestKey() });
+      if (this.mode() === 'login') {
+        const code = this.totpCode.trim();
+        if (code) await this.auth.login(this.email, this.password, code);
+        else await this.auth.login(this.email, this.password);
+      } else await this.auth.register({ email: this.email, password: this.password, label: this.label, requestKey: newRequestKey() });
       this.password = '';
+      this.totpCode = '';
+      this.totpRequired.set(false);
       await this.directory.refresh();
       await this.router.navigateByUrl(this.route.snapshot.queryParamMap.get('retour') || '/');
     } catch (err) {
+      if (err instanceof HttpErrorResponse && (err.error?.error?.code === 'TOTP_REQUIRED' || err.error?.error?.details?.totpRequired)) {
+        this.totpRequired.set(true);
+      }
       this.error.set(err instanceof HttpErrorResponse ? err.error?.error?.message ?? 'Connexion impossible pour le moment.' : 'Connexion impossible pour le moment.');
     } finally {
       this.busy.set(false);

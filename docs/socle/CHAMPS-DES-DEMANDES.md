@@ -1,6 +1,6 @@
 # Champs envoyés et reçus par chaque demande CHUB
 
-Les 311 demandes du catalogue, avec les champs à envoyer et les champs reçus au premier niveau.
+Les 314 demandes du catalogue, avec les champs à envoyer et les champs reçus au premier niveau.
 Le détail complet, sous-champs compris, est dans [`champs-chub.json`](../../api/test/contrat/champs-chub.json).
 
 - *facultatif* : le service lit ce champ, le scénario de relevé ne l'envoie pas. Son type n'est donc pas relevé.
@@ -30,6 +30,9 @@ Fichier généré par `npm run contrat -- --maj` : ne pas le modifier à la main
 | `CHUB.SESSION.DECONNECTER` | mutation | — | `mode` texte<br>`user` vide |
 | `CHUB.SESSION.DECONNECTER_PARTOUT` | mutation | — | `mode` texte<br>`user` vide |
 | `CHUB.SESSION.IDENTIFIANTS.MODIFIER` | mutation | `currentPassword` texte<br>`email` texte<br>`password` texte | `email` texte<br>`userId` texte<br>`written` oui-non |
+| `CHUB.SESSION.TOTP.PREPARER` | mutation | — | `alreadyEnabled` oui-non<br>`issuer` texte<br>`otpauthUri` texte<br>`secret` texte<br>`written` oui-non |
+| `CHUB.SESSION.TOTP.ACTIVER` | mutation | `code` texte | `backupCodes` liste<br>`backupCodes[]` texte<br>`totpEnabled` oui-non<br>`written` oui-non |
+| `CHUB.SESSION.TOTP.DESACTIVER` | mutation | `code` texte<br>`password` texte | `totpEnabled` oui-non<br>`written` oui-non |
 
 ## temps-reel
 

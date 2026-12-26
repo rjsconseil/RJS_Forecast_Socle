@@ -78,6 +78,30 @@ export const CHUB_CATALOGUE = Object.freeze([
   d('CHUB.SESSION.DECONNECTER', 'session', 'auth', 'POST', '/api/auth/logout', 'socle', { publique: true }),
   d('CHUB.SESSION.DECONNECTER_PARTOUT', 'session', 'auth', 'POST', '/api/auth/logout-all', 'socle'),
   d('CHUB.SESSION.IDENTIFIANTS.MODIFIER', 'session', 'auth', 'POST', '/api/auth/credentials', 'socle'),
+  d('CHUB.SESSION.TOTP.PREPARER', 'session', 'auth', 'POST', '/api/auth/totp/setup', 'socle'),
+  d('CHUB.SESSION.TOTP.ACTIVER', 'session', 'auth', 'POST', '/api/auth/totp/enable', 'socle', {
+    schema: {
+      entree: {
+        type: 'object',
+        required: ['code'],
+        additionalProperties: false,
+        properties: { code: { type: 'string', minLength: 6, maxLength: 16 } },
+      },
+    },
+  }),
+  d('CHUB.SESSION.TOTP.DESACTIVER', 'session', 'auth', 'POST', '/api/auth/totp/disable', 'socle', {
+    schema: {
+      entree: {
+        type: 'object',
+        required: ['password'],
+        additionalProperties: false,
+        properties: {
+          password: { type: 'string', minLength: 1, maxLength: 200 },
+          code: { type: 'string', maxLength: 32 },
+        },
+      },
+    },
+  }),
   d('CHUB.TEMPS_REEL.ABONNER', 'temps-reel', 'chub', 'GET', '/api/chub/flux', 'chub', { effet: 'flux', transport: 'flux' }),
 
   // Middleware Cycle N2 (`cycle`, 1)

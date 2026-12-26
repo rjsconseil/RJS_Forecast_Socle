@@ -18894,6 +18894,56 @@
       "cle": "libelle.site.preferences-du-profil.langue-en",
       "famille": "Libellés : autres écrans",
       "texte": "English (bêta)"
+    },
+    {
+      "cle": "libelle.site.login.code-totp",
+      "famille": "Libellés : autres écrans",
+      "texte": "Code de vérification (2FA ou code de secours)"
+    },
+    {
+      "cle": "libelle.site.account.totp-titre",
+      "famille": "Libellés : autres écrans",
+      "texte": "Double authentification (2FA TOTP)"
+    },
+    {
+      "cle": "libelle.site.account.totp-actif",
+      "famille": "Libellés : autres écrans",
+      "texte": "La double authentification est active sur ce compte."
+    },
+    {
+      "cle": "libelle.site.account.totp-inactif",
+      "famille": "Libellés : autres écrans",
+      "texte": "Ajoutez un code à 6 chiffres (application d’authentification RFC 6238) en plus de votre mot de passe."
+    },
+    {
+      "cle": "libelle.site.account.totp-configurer",
+      "famille": "Libellés : autres écrans",
+      "texte": "Préparer la 2FA"
+    },
+    {
+      "cle": "libelle.site.account.totp-cle-secrete",
+      "famille": "Libellés : autres écrans",
+      "texte": "Clé secrète (Base32)"
+    },
+    {
+      "cle": "libelle.site.account.totp-code-confirmation",
+      "famille": "Libellés : autres écrans",
+      "texte": "Code à 6 chiffres affiché par votre application"
+    },
+    {
+      "cle": "libelle.site.account.totp-activer",
+      "famille": "Libellés : autres écrans",
+      "texte": "Activer la 2FA"
+    },
+    {
+      "cle": "libelle.site.account.totp-codes-secours",
+      "famille": "Libellés : autres écrans",
+      "texte": "Codes de secours (à conserver en lieu sûr, affichés une seule fois)"
+    },
+    {
+      "cle": "libelle.site.account.totp-desactiver",
+      "famille": "Libellés : autres écrans",
+      "texte": "Désactiver la 2FA"
     }
   ]
 }

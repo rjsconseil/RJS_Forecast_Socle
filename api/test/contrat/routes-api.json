@@ -338,6 +338,9 @@
     "POST /api/auth/logout",
     "POST /api/auth/logout-all",
     "POST /api/auth/register",
+    "POST /api/auth/totp/disable",
+    "POST /api/auth/totp/enable",
+    "POST /api/auth/totp/setup",
     "POST /api/chub/demande",
     "POST /api/chub/telecharger"
   ]

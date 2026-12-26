@@ -1,0 +1,11 @@
+# Caddyfile Docker (TLS automatique Let's Encrypt) devant le conteneur `site:4300`.
+# Préserve les nonces CSP de site-server.mjs, propage X-Request-Id et désactive le buffering SSE (/api/chub/flux).
+
+{$DOMAIN} {
+    encode zstd gzip
+    reverse_proxy site:4300 {
+        flush_interval -1
+        header_up Host {host}
+        header_up X-Forwarded-Proto {scheme}
+    }
+}
