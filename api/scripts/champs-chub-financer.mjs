@@ -27,12 +27,12 @@ export async function scenarioFinancer({ parler, cookie, requestKey }) {
     amount: 15,
     reason: 'enveloppe',
   });
-  await dire('POST', `/api/financer/depassements/${overrun.id}/arbitrer`, {
+  const arbitre = await dire('POST', `/api/financer/depassements/${overrun.id}/arbitrer`, {
     decision: 'approve',
     expectedRevision: overrun.revision,
   });
   const prevToday = process.env.SOCLE_TODAY;
-  process.env.SOCLE_TODAY = '2099-01-15';
+  process.env.SOCLE_TODAY = arbitre.overrun?.billingDate || `${new Date().getUTCFullYear() + 1}-01-15`;
   try {
     await dire('POST', '/api/financer/depassements/facturer', {
       requestKey: requestKey(),

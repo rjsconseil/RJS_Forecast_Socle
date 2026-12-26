@@ -110,18 +110,21 @@ export default {
       cloturerEnveloppe: (ctx, id, body) => financement().closeEnvelope(ctx, id, body ?? {}),
     };
   },
-  routes: (socle) => [
-    ['GET', '/api/financer/moteur', ({ ctx }) => socle.modules.financer.moteur(ctx)],
-    ['GET', '/api/financer/regles', ({ ctx }) => socle.modules.financer.regles(ctx)],
-    ['GET', '/api/financer/enveloppes', ({ ctx, query }) => socle.modules.financer.enveloppes(ctx, Object.fromEntries(query))],
-    ['GET', '/api/financer/enveloppes/:id', ({ ctx, params }) => socle.modules.financer.enveloppe(ctx, params.id)],
-    ['POST', '/api/financer/enveloppes/:id/apercu-abandon', ({ ctx, params }) => socle.modules.financer.apercuAbandon(ctx, params.id)],
-    ['POST', '/api/financer/enveloppes/:id/liberer', ({ ctx, params, body }) => socle.modules.financer.libererEnveloppe(ctx, params.id, body)],
-    ['POST', '/api/financer/enveloppes/:id/reprendre', ({ ctx, params, body }) => socle.modules.financer.reprendreEnveloppe(ctx, params.id, body)],
-    ['POST', '/api/financer/enveloppes/:id/cloturer', ({ ctx, params, body }) => socle.modules.financer.cloturerEnveloppe(ctx, params.id, body)],
-    ['POST', '/api/financer/depassements/:id/arbitrer', ({ ctx, params, body }) => socle.modules.financer.arbitrerDepassement(ctx, params.id, body)],
-    ['POST', '/api/financer/depassements/facturer', ({ ctx, body }) => socle.modules.financer.facturerDepassements(ctx, body)],
-    ['POST', '/api/financer/demandes/:id/arbitrer', ({ ctx, params, body }) => socle.modules.financer.arbitrerDemande(ctx, params.id, body)],
-    ['POST', '/api/financer/retours/:id/declencher', ({ ctx, params, body }) => socle.modules.financer.declencherRetour(ctx, params.id, body)],
-  ],
+  routes: (socle) => {
+    const LOTS_FINANCER = { lotsApres: ['fnEnveloppes', 'fnVentilations', 'fnSources', 'fnAbandon'] };
+    return [
+      ['GET', '/api/financer/moteur', ({ ctx }) => socle.modules.financer.moteur(ctx)],
+      ['GET', '/api/financer/regles', ({ ctx }) => socle.modules.financer.regles(ctx)],
+      ['GET', '/api/financer/enveloppes', ({ ctx, query }) => socle.modules.financer.enveloppes(ctx, Object.fromEntries(query))],
+      ['GET', '/api/financer/enveloppes/:id', ({ ctx, params }) => socle.modules.financer.enveloppe(ctx, params.id)],
+      ['POST', '/api/financer/enveloppes/:id/apercu-abandon', ({ ctx, params }) => socle.modules.financer.apercuAbandon(ctx, params.id), LOTS_FINANCER],
+      ['POST', '/api/financer/enveloppes/:id/liberer', ({ ctx, params, body }) => socle.modules.financer.libererEnveloppe(ctx, params.id, body), LOTS_FINANCER],
+      ['POST', '/api/financer/enveloppes/:id/reprendre', ({ ctx, params, body }) => socle.modules.financer.reprendreEnveloppe(ctx, params.id, body), LOTS_FINANCER],
+      ['POST', '/api/financer/enveloppes/:id/cloturer', ({ ctx, params, body }) => socle.modules.financer.cloturerEnveloppe(ctx, params.id, body), LOTS_FINANCER],
+      ['POST', '/api/financer/depassements/:id/arbitrer', ({ ctx, params, body }) => socle.modules.financer.arbitrerDepassement(ctx, params.id, body), LOTS_FINANCER],
+      ['POST', '/api/financer/depassements/facturer', ({ ctx, body }) => socle.modules.financer.facturerDepassements(ctx, body), LOTS_FINANCER],
+      ['POST', '/api/financer/demandes/:id/arbitrer', ({ ctx, params, body }) => socle.modules.financer.arbitrerDemande(ctx, params.id, body), LOTS_FINANCER],
+      ['POST', '/api/financer/retours/:id/declencher', ({ ctx, params, body }) => socle.modules.financer.declencherRetour(ctx, params.id, body), LOTS_FINANCER],
+    ];
+  },
 };

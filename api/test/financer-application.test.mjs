@@ -70,9 +70,9 @@ test('application Financement : ses appels sont signés, elle a son profil, et e
   assert.equal(arbitre.overrun.status, 'approved');
   assert.equal(arbitre.overrun.amountCents, 4000);
 
-  // Facturation des dépassements accordés (idempotente, au jour de facturation)
+  // Facturation des dépassements accordés (idempotente, au jour exact de facturation)
   const prevToday = process.env.SOCLE_TODAY;
-  process.env.SOCLE_TODAY = '2099-01-15';
+  process.env.SOCLE_TODAY = arbitre.overrun?.billingDate || `${new Date().getUTCFullYear() + 1}-01-15`;
   let factures;
   try {
     factures = await demander('CHUB.FINANCER.DEPASSEMENTS.FACTURER', {
