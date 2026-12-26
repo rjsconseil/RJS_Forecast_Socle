@@ -332,6 +332,9 @@
           </div>
         </header>
 
+        @if (horsLigne()) {
+          <div class="offline-banner" role="status">{{ 'libelle.site.app.mode-hors-ligne' | texte }}</div>
+        }
         @if (location().zone?.band === 'assembled' || location().zone?.id === 'noyau') {
           <div class="recette-banner">{{ 'libelle.site.app.environnement-de-recette-donnees-fictive' | texte }}</div>
         }

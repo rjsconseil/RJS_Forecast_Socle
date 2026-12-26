@@ -1,5 +1,5 @@
 {
- "nombre": 3769,
+ "nombre": 3770,
  "textes": {
   "libelle.commun.x": "×",
   "libelle.site.app.bienvenue": "Bienvenue",
@@ -60,6 +60,7 @@
   "libelle.site.app.enregistre-sur-cet-ordinateur": "Enregistré sur cet ordinateur",
   "libelle.commun.rechercher": "Rechercher",
   "libelle.site.app.environnement-de-recette-donnees-fictive": "Environnement de recette — données fictives. Les interfaces middleware servent aux tests ; les actions métier passent par Budget/{Terme:TS_Patrimoine} Management.",
+  "libelle.site.app.mode-hors-ligne": "Connexion absente : consultation seule tant que le serveur est injoignable.",
   "libelle.site.app.aucun-utilisateur-pour-linstant-demarrez": "Aucun utilisateur pour l’instant. Démarrez votre {terme:TS_ProjetDeVie} : votre profil, son budget et son {terme:TS_Patrimoine} seront créés en même temps.",
   "libelle.site.app.demarrer-un-projet": "Démarrer un projet",
   "libelle.site.app.poursuivre": "Poursuivre",

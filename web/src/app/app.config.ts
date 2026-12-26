@@ -12,6 +12,7 @@ import { SiteBootstrapService } from './core/site-bootstrap';
 import { interfaceInterceptor } from './core/rjsf-texte';
 import { interfaceAuDemarrage, suivreLInterfaceDuContenu } from './plan/interface-du-contenu';
 import { recoverFromChunkError } from './core/chunk-recovery';
+import { PwaService } from './core/pwa';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -31,5 +32,7 @@ export const appConfig: ApplicationConfig = {
     provideAppInitializer(() => inject(SiteBootstrapService).load(interfaceAuDemarrage())),
     // Réglages des applications autonomes (paramètres aa.<appli>.<clé>), réglés dans Réglages › Paramètres du site.
     provideAppInitializer(() => inject(ReglagesApplicationsService).charger()),
+    // Service Worker statique (actifs hashés uniquement, jamais `/api/*`) et état réseau navigateur.
+    provideAppInitializer(() => inject(PwaService).enregistrerServiceWorker()),
   ],
 };

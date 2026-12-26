@@ -46,6 +46,7 @@ import { ApparenceService, appareilEnModeSombre, styleApplique, StyleDInterface,
 import { ChubInterfaceService } from './core/chub-interface';
 import { dateEnClair } from './core/format';
 import { TextePipe } from './core/textes';
+import { PwaService } from './core/pwa';
 import { inputValue } from './shared/dom-events';
 
 /**
@@ -86,6 +87,7 @@ export class App implements OnInit {
   protected readonly todayIso = new Date().toISOString().slice(0, 10);
   protected readonly todayLabel = dateEnClair(new Date(), 'dateLongue', { local: true });
   protected readonly showBackToTop = signal(false);
+  protected readonly horsLigne = inject(PwaService).horsLigne;
 
   private readonly navigation = viewChild(ResponsiveNavigationDirective);
 

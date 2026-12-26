@@ -1,0 +1,49 @@
+{
+  "name": "RJS Forecast",
+  "short_name": "Forecast",
+  "description": "Pilotage personnel, budget familial et moteur de financement local.",
+  "lang": "fr",
+  "start_url": "/forecast",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "theme_color": "#0f1220",
+  "background_color": "#0f1220",
+  "icons": [
+    {
+      "src": "/icons/forecast-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/forecast-maskable.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Nouvelle dépense",
+      "short_name": "Dépense",
+      "description": "Saisir rapidement une dépense dans Mon projet de vie",
+      "url": "/mon-projet-de-vie/mouvements?action=depense",
+      "icons": [{ "src": "/icons/forecast-icon.svg", "sizes": "any", "type": "image/svg+xml" }]
+    },
+    {
+      "name": "Avis et votes",
+      "short_name": "Votes",
+      "description": "Consulter et exprimer ses votes en attente dans Budget Famille",
+      "url": "/famille/votes",
+      "icons": [{ "src": "/icons/forecast-icon.svg", "sizes": "any", "type": "image/svg+xml" }]
+    },
+    {
+      "name": "Financement",
+      "short_name": "Financement",
+      "description": "Ouvrir le cockpit du moteur de Financement",
+      "url": "/financement",
+      "icons": [{ "src": "/icons/forecast-icon.svg", "sizes": "any", "type": "image/svg+xml" }]
+    }
+  ]
+}

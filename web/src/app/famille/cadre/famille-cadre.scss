@@ -88,5 +88,62 @@
     .fam-bandeau .astra-part-steps { justify-content: space-between; gap: 4px; }
     .fam-bandeau .astra-step-dot { display: none; }
   }
+  // Barre d'accès rapide mobile (votes en attente + saisie dépense en 2 taps, cibles >= 44 px, safe-area).
+  .fam-mobile-quickbar { display: none; }
+  @media (max-width: 768px) {
+    padding-bottom: calc(74px + env(safe-area-inset-bottom, 0px));
+    .fam-mobile-quickbar {
+      position: fixed;
+      inset-inline: 0;
+      bottom: 0;
+      z-index: 40;
+      display: grid;
+      grid-auto-flow: column;
+      grid-auto-columns: minmax(0, 1fr);
+      gap: 6px;
+      padding: 6px 10px calc(6px + env(safe-area-inset-bottom, 0px));
+      border-top: 1px solid var(--bpm-line);
+      background: var(--bpm-surface);
+      box-shadow: 0 -4px 16px var(--palette-noir-a12, transparent);
+    }
+    .fam-mobile-quickbar-item {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      min-height: 46px;
+      min-width: 44px;
+      padding: 6px 6px;
+      border: 1px solid var(--bpm-line);
+      border-radius: var(--a-radius-sm);
+      background: var(--bpm-soft);
+      color: var(--bpm-text);
+      font: 600 11.5px/1.15 var(--font-sans);
+      text-align: center;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .fam-mobile-quickbar-item.is-active {
+      border-color: var(--astra-iris);
+      color: var(--astra-link);
+    }
+    .fam-mobile-quickbar-primary {
+      border-color: var(--astra-iris);
+      background: var(--astra-iris);
+      color: var(--white);
+    }
+    .fam-mobile-quickbar-votes .fam-mobile-quickbar-badge {
+      display: inline-grid;
+      place-items: center;
+      min-width: 20px;
+      height: 20px;
+      padding-inline: 5px;
+      border-radius: 999px;
+      background: var(--astra-iris);
+      color: var(--white);
+      font-size: 11px;
+      font-weight: 700;
+    }
+  }
   @media (max-width: 480px) { .fam-champs { grid-template-columns: minmax(0, 1fr); } }
 }

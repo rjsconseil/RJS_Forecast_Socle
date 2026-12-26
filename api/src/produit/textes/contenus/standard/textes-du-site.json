@@ -3491,6 +3491,11 @@
       "texte": "Environnement de recette — données fictives. Les interfaces middleware servent aux tests ; les actions métier passent par Budget/{Terme:TS_Patrimoine} Management."
     },
     {
+      "cle": "libelle.site.app.mode-hors-ligne",
+      "famille": "Textes des écrans : autres écrans",
+      "texte": "Connexion absente : consultation seule tant que le serveur est injoignable."
+    },
+    {
       "cle": "libelle.site.app.aucun-utilisateur-pour-linstant-demarrez",
       "famille": "Textes des écrans : autres écrans",
       "texte": "Aucun utilisateur pour l’instant. Démarrez votre {terme:TS_ProjetDeVie} : votre profil, son budget et son {terme:TS_Patrimoine} seront créés en même temps."

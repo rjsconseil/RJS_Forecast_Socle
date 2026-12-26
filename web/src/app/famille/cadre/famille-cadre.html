@@ -102,3 +102,19 @@
 </div>
 <famille-dialogue />
 @if (!gestes.ouvert()) { <famille-annonce /> }
+@if (foyer.foyer()) {
+  <nav class="fam-mobile-quickbar" [attr.aria-label]="'libelle.famille.cadre.rubriques' | texte">
+    <a class="fam-mobile-quickbar-item" [routerLink]="url('')" [class.is-active]="slug() === ''">
+      <span data-astra-icon="maison" aria-hidden="true"></span><span>{{ 'libelle.famille.rubrique.foyer' | texte }}</span>
+    </a>
+    <a class="fam-mobile-quickbar-item fam-mobile-quickbar-votes" [routerLink]="url('votes')" [class.is-active]="estOuverte('votes')">
+      <span data-astra-icon="votes" aria-hidden="true"></span><span>{{ 'libelle.famille.page.votes' | texte }}</span>
+      @if (votesEnAttente() > 0) { <span class="fam-mobile-quickbar-badge">{{ votesEnAttente() }}</span> }
+    </a>
+    @if (peutSaisir) {
+      <button type="button" class="fam-mobile-quickbar-item fam-mobile-quickbar-primary" (click)="saisirDepenseRapide()">
+        <span data-astra-icon="depense" aria-hidden="true"></span><span>{{ 'libelle.famille.nouveau.depense' | texte }}</span>
+      </button>
+    }
+  </nav>
+}
