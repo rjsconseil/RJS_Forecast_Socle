@@ -41,7 +41,7 @@ Fichier généré par `npm run bible:chiffres -- --maj` : ne pas le modifier à 
 | Colonnes des tables et des vues | 1852 | `docs/FORECAST-CHAMPS.csv` |
 | Vues | 10 | base neuve |
 | Index | 295 | base neuve |
-| Fonctions et procédures stockées | 361 | base neuve |
+| Fonctions et procédures stockées | 362 | base neuve |
 | Clés étrangères | 93 | base neuve |
 | dont composites et DEFERRABLE | 76 | base neuve |
 | Garanties CHECK | 203 | base neuve |
@@ -52,7 +52,7 @@ Fichier généré par `npm run bible:chiffres -- --maj` : ne pas le modifier à 
 | Lectures nommées (M_lectures) | 76 | base neuve |
 | dont lectures sans procédure | 0 | base neuve |
 | Formules (M_formules) | 203 | base neuve |
-| Réglages (M_reglages) | 799 | base neuve |
+| Réglages (M_reglages) | 800 | base neuve |
 | Lignes de listes (M_listes) | 135 | base neuve |
 | États (M_etats) | 190 | base neuve |
 | Transitions (M_transitions) | 82 | base neuve |

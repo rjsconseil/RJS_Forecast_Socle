@@ -56,7 +56,8 @@ BEGIN
   RETURN NEW;
 END $$;
 
--- Attache un trigger BEFORE UPDATE sur chaque couple ("table", champ) présent dans `M_transitions`.
+-- Attache un trigger AFTER UPDATE sur chaque couple ("table", champ) présent dans `M_transitions`
+-- (AFTER laisse les contraintes CHECK de liste fermée s'exécuter en premier, puis contrôle le passage d'état).
 CREATE OR REPLACE PROCEDURE "M_PROC_attacher_triggers_transitions"(p_table text DEFAULT NULL)
 LANGUAGE plpgsql AS $$
 DECLARE
@@ -74,7 +75,7 @@ BEGIN
     trg := format('M_TRIG_transition_%s', r.champ);
     EXECUTE format('DROP TRIGGER IF EXISTS %I ON %I.%I', trg, sch, r.tab);
     EXECUTE format(
-      'CREATE TRIGGER %I BEFORE UPDATE OF %I ON %I.%I FOR EACH ROW WHEN (OLD.%I IS DISTINCT FROM NEW.%I) EXECUTE FUNCTION "M_FUNC_trig_transition_etat"(%L)',
+      'CREATE TRIGGER %I AFTER UPDATE OF %I ON %I.%I FOR EACH ROW WHEN (OLD.%I IS DISTINCT FROM NEW.%I) EXECUTE FUNCTION "M_FUNC_trig_transition_etat"(%L)',
       trg, r.champ, sch, r.tab, r.champ, r.champ, r.champ
     );
   END LOOP;
@@ -775,6 +776,37 @@ BEGIN
       orphelins_supprimes := orphelins_supprimes + n;
     END LOOP;
   END IF;
+END $$;
+
+-- Archivage / purge maîtrisée du journal des commandes M_journal.
+-- retention_jours = 0 (ou NULL) : désactivé (tout garder, 0 suppression) ; sinon exige >= 7 jours.
+CREATE OR REPLACE PROCEDURE "M_PROC_archiver_journal"(
+  retention_jours integer DEFAULT 365,
+  dry_run boolean DEFAULT false,
+  INOUT supprimees bigint DEFAULT 0
+)
+LANGUAGE plpgsql AS $$
+DECLARE
+  v_seuil timestamptz;
+BEGIN
+  supprimees := 0;
+  IF retention_jours IS NULL OR retention_jours = 0 THEN
+    RETURN;
+  END IF;
+  IF retention_jours < 7 THEN
+    RAISE EXCEPTION 'M_PROC_archiver_journal : retention_jours doit être 0 (désactivé) ou >= 7 (reçu : %).', retention_jours
+      USING ERRCODE = '22023';
+  END IF;
+  v_seuil := now() - make_interval(days => retention_jours);
+  IF coalesce(dry_run, false) THEN
+    SELECT count(*)::bigint INTO supprimees
+    FROM "M_journal"
+    WHERE at ~ '^\d{4}-\d{2}-\d{2}' AND at::timestamptz < v_seuil;
+    RETURN;
+  END IF;
+  DELETE FROM "M_journal"
+  WHERE at ~ '^\d{4}-\d{2}-\d{2}' AND at::timestamptz < v_seuil;
+  GET DIAGNOSTICS supprimees = ROW_COUNT;
 END $$;
 
 -- Graphe transitif des objets SQL du schéma courant et des schémas externes appelés (fonctions compilées, vues M_EXT_* et schémas compagnons).

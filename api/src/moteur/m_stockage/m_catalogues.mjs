@@ -1,4 +1,4 @@
-// Chargement unique des catalogues `PARAM_*` depuis PostgreSQL à l'ouverture (`SgbdEngine.open()`).
+// Chargement unique des catalogues `M_*` depuis PostgreSQL à l'ouverture (`SgbdEngine.open()`).
 // Inverse le sens de vérité (Lot B.6) : PostgreSQL est la source de vérité vivante lue au démarrage en une seule
 // transaction `REPEATABLE READ READ ONLY`, puis figée dans `runtime.catalogues` pour toute la durée de vie de
 // l'instance. Les fichiers `shared/` restent la source d'installation (`installer.mjs`) et le repli `sansBase`.
@@ -35,7 +35,7 @@ function indexerDependancesLectures(rows) {
 }
 
 /**
- * Charge l'ensemble des catalogues `PARAM_*` en un instantané cohérent (`REPEATABLE READ READ ONLY`).
+ * Charge l'ensemble des catalogues `M_*` en un instantané cohérent (`REPEATABLE READ READ ONLY`).
  * Tolère les bases partielles (ex. sous-ensemble de modules sans procédures ni lectures nommées).
  */
 export async function chargerCataloguesBase(pool) {

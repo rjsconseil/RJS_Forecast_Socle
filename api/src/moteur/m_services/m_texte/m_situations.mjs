@@ -1,7 +1,7 @@
 // RJSF Texte Management › situations : le contenu écrit SELON LA SITUATION.
 //
 // Source unique (Lot S3d) : l'inventaire `SITUATIONS` et ses tons `TONS` sont dérivés directement de
-// `shared/diagnostics.mjs` (le même catalogue qui peuple la table PostgreSQL `PARAM_diagnostics` et pilote le
+// `shared/produit/diagnostics.mjs` (le même catalogue qui peuple la table PostgreSQL `M_diagnostics` et pilote le
 // cadre unique `evaluerDiagnostic`). Zéro phrase écrite en dur dans le code (`enDur === 0`) : chaque cas non
 // silencieux pointe sur sa clé du catalogue RJSF TM, réglable dans Réglages.
 import { situationsDuCatalogue, TONS } from '../../../../../shared/moteur/m_diagnostics.mjs';
@@ -9,7 +9,7 @@ import { situationsDuCatalogue, TONS } from '../../../../../shared/moteur/m_diag
 export { TONS };
 export const SITUATIONS = situationsDuCatalogue();
 
-/** Inventaire lisible des situations : chaque cas avec sa phrase en clair (catalogue en vigueur, lu depuis PARAM_diagnostics). */
+/** Inventaire lisible des situations : chaque cas avec sa phrase en clair (catalogue en vigueur, lu depuis M_diagnostics). */
 export function situationsDeclarees(texteEnVigueur) {
   return situationsDuCatalogue().map((s) => {
     const lignes = (s.inventaire ?? []).map((c) => ({

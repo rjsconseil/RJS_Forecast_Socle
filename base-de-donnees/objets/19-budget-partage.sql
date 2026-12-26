@@ -263,9 +263,14 @@ CALL "M_PROC_declarer_traitement"('FUNC_MB_partage_postes', 'profil text, jour d
          s.prevu, s.engage, s.regle, s.total, s.plafond,
          (@formule(budget.marge | plafond => s.plafond, paye => s.regle, aPayer => s.engage + s.prevu))::bigint,
          (@formule(budget.depassementPaye | plafond => s.plafond, paye => s.total))::bigint,
-         "M_FUNC_jauge_niveau"(s.plafond, s.total), s.nombre, s.precedent
+         "M_FUNC_jauge_niveau"(s.plafond, s.total,
+           coalesce((jg.j ->> 'mid')::integer, 50),
+           coalesce((jg.j ->> 'high')::integer, 75),
+           coalesce((jg.j ->> 'near')::integer, 90)),
+         s.nombre, s.precedent
   FROM suivis s
   CROSS JOIN c
+  CROSS JOIN LATERAL (SELECT "M_FUNC_reglage"('seuil.jauges', profil) AS j) jg
   WHERE s.total > 0 OR coalesce(s.precedent, 0) > 0 OR s.plafond IS NOT NULL
   $q$, '19-budget-partage.sql');
 

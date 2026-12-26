@@ -40,7 +40,7 @@ export const PARAMETRES_DU_SITE: { famille: string; keys: string[]; colonne: 1 |
   { famille: 'Seuils et règles', keys: ['seuil.jauges', 'seuil.epargne.atteinte', 'seuil.meteo.orage'], colonne: 1 },
   { famille: 'Horizons et retards', keys: ['seuil.horizon.previsions', 'seuil.horizon.objectifs', 'seuil.retard.ecart', 'seuil.parcours.clotureProche'], colonne: 2 },
   { famille: 'Bornes de saisie', keys: ['borne.rendement', 'borne.inflation', 'borne.horizon', 'defaut.projection.horizon', 'defaut.projection.inflation'], colonne: 1 },
-  { famille: 'Horizons du calcul', keys: ['seuil.report.cycles', 'seuil.horizon.engage', 'seuil.calendrier.fenetre'], colonne: 2 },
+  { famille: 'Horizons du calcul', keys: ['seuil.report.cycles', 'seuil.horizon.engage', 'seuil.calendrier.fenetre', 'moteur.journalRetentionJours'], colonne: 2 },
   { famille: 'Couleurs des signaux et des jauges', keys: ['couleur.signaux', 'couleur.jauges'], colonne: 1 },
   { famille: 'Couleurs des sections et du calendrier', keys: ['couleur.sections', 'couleur.calendrier'], colonne: 2 },
   { famille: 'Palette du site', keys: [PALETTE_PARAMETER], colonne: 1 },
@@ -81,7 +81,7 @@ export function genreDuReglage(key: string): string {
   if (key === 'seuil.jauges') return 'jauges';
   if (key.startsWith('couleur.')) return 'couleurs';
   if (key.startsWith('borne.')) return 'bornes';
-  if (key.startsWith('seuil.') || key.startsWith('defaut.')) return 'entier';
+  if (key.startsWith('seuil.') || key.startsWith('defaut.') || key.startsWith('moteur.')) return 'entier';
   return key;
 }
 

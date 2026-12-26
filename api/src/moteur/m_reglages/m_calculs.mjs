@@ -27,7 +27,7 @@ import { currentRuntime, m_cacheParametre } from '../m_contexte.mjs';
 import { versSql } from '../../../../shared/moteur/m_formules_sql.mjs';
 
 export const CALCUL_PARAM_PREFIX = 'calcul.';
-/** Préfixe des paramètres administrés des métriques (MetricEngine), unifiées dans `PARAM_formules`. */
+/** Préfixe des paramètres administrés des métriques (MetricEngine), unifiées dans `M_formules`. */
 const METRIC_PARAM_PREFIX = 'metric.';
 /** Source des lignes d'un agrégat (forme de ligne choisie parmi celles qui lisent le même objet). */
 export const CALCUL_SOURCE_PREFIX = 'calcul-source.';
@@ -324,9 +324,9 @@ export function exempleDe(key, formule = null) {
 
 // ---------- Formules en base ----------
 // Les procédures de calcul en base appliquent les formules en vigueur, traduites en SQL (shared/calc/formula-sql.mjs).
-// Catalogue PARAM_formules (installé par base-de-donnees/) : une ligne par (calcul, texte de formule) avec sa
+// Catalogue M_formules (installé par base-de-donnees/) : une ligne par (calcul, texte de formule) avec sa
 // traduction ; `origine` marque la formule du code. La formule en vigueur se lit en base : celle réglée dans
-// REG_parameters (`calcul.<clé>`, hors défaut), sinon l'origine (outils."FUNC_formule"). Le site écrit les
+// REG_parameters (`calcul.<clé>`, hors défaut), sinon l'origine ("M_FUNC_formule_sql"). Le site écrit les
 // traductions : celles d'origine à l'ouverture, celle d'une formule réglée dans la transaction qui l'enregistre.
 
 const INSERER_FORMULE = `INSERT INTO "M_formules" (cle, formule, "sql", origine, sorte, decimales, entrees)
@@ -347,7 +347,7 @@ function objetDeFormule(d, formule, origine) {
   };
 }
 
-/** Ligne `PARAM_formules` pour une métrique déclarée dans `MetricEngine` (`sorte = 'metrique'`). */
+/** Ligne `M_formules` pour une métrique déclarée dans `MetricEngine` (`sorte = 'metrique'`). */
 export function objetDeMetrique(def, formule, origine) {
   const ast = parseFormula(formule);
   return {
@@ -373,7 +373,7 @@ function ligneDeMetrique(def, formule, origine) {
 
 /**
  * Traductions SQL des formules d'origine (`calcul.*` + `metric.*`) et des formules réglées `reglees`
- * (`[[clé, formule]]`) pour peupler `PARAM_formules` à l'installation / mise à jour.
+ * (`[[clé, formule]]`) pour peupler `M_formules` à l'installation / mise à jour.
  */
 export function requetesDesFormulesDOrigine(reglees = [], { calculs = calculsDeclares(), metriques = [] } = {}) {
   const parCle = new Map();
