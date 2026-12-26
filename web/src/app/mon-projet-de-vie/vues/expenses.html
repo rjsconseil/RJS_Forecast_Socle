@@ -15,6 +15,7 @@
       @if (ctrl.nextLine()) {
         <button actions type="button" class="btn btn-secondary" (click)="ctrl.openCreate()" [disabled]="!ctrl.budgets().length">＋ {{ ctrl.direction() === 'income' ? 'Saisir une entrée' : ctrl.direction() === 'all' ? 'Saisir une entrée ou une dépense' : 'Saisir une dépense' }}</button>
       }
+      <button actions type="button" class="btn btn-secondary" (click)="bankImport.open()" [disabled]="!ctrl.budgets().length">{{ 'libelle.mpv.import.ouvrir' | texte }}</button>
       @if (ctrl.activeRefine().length || ctrl.search()) {
         <button actions type="button" class="btn btn-secondary" (click)="ctrl.clearAll()">{{ ctrl.showsLifeProjects ? 'Réinitialiser la sélection' : 'Effacer les filtres et la recherche' }}</button>
       }
@@ -346,7 +347,9 @@
       </div>
     </bpm-page>
 
-    <bpm-entry-flow [budgets]="ctrl.budgets()" [defaults]="ctrl.createDefaults()" (saved)="ctrl.onSaved($event)" /> @if (ctrl.selectedId() && !ctx.q('entry')()) {
+    <bpm-entry-flow [budgets]="ctrl.budgets()" [defaults]="ctrl.createDefaults()" (saved)="ctrl.onSaved($event)" />
+    <bpm-bank-import-dialog #bankImport (imported)="ctrl.onSaved($event)" />
+    @if (ctrl.selectedId() && !ctx.q('entry')()) {
       <bpm-line-detail [lineId]="ctrl.selectedId()!" [period]="ctx.period()" (closed)="ctrl.closeDetail()" (edit)="ctrl.openEdit($event)" />
     }
 

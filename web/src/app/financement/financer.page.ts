@@ -1,19 +1,20 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { CentsPipe } from '../core/format';
 import { TextePipe } from '../core/textes';
 import { AppHeroComponent } from '../shared/app-hero.component';
 import { FinancerRelais } from './financer.relais';
 
 /**
- * Financement (`/financement`) : la vitrine du moteur de Financement. Ses deux parties et leurs organes, avec leurs pistons, puis
- * les enveloppes du compte telles que le moteur les lit (et le détail d'une enveloppe choisie). Aucune écriture : les enveloppes
- * s'ouvrent dans les applications qui financent.
+ * Financement (`/financement`) : cockpit du moteur de Financement `F_`.
+ * Ses deux parties, ses organes et pistons, ses leviers et cibles branchées par application N3,
+ * les enveloppes filtrables, leur détail multi-sources et la simulation d'abandon sans écriture.
  */
 @Component({
   selector: 'financer-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [FinancerRelais],
-  imports: [TextePipe, CentsPipe, AppHeroComponent],
+  imports: [FormsModule, TextePipe, CentsPipe, AppHeroComponent],
   styleUrls: ['./financer.page.scss'],
   template: `
     <section class="page fin-page" data-ui-pattern="page" aria-labelledby="fin-titre">
@@ -60,9 +61,71 @@ import { FinancerRelais } from './financer.relais';
         <p role="status">{{ 'libelle.commun.chargement' | texte }}</p>
       }
 
+      @if (regles(); as r) {
+        <section class="fin-panneau" data-regles-financement aria-labelledby="fin-regles">
+          <h2 id="fin-regles">{{ 'libelle.financer.regles.titre' | texte }}</h2>
+          @if (r.cibles.length) {
+            <p class="fin-cibles">
+              <strong>{{ 'libelle.financer.regles.cibles' | texte: { nombre: r.cibles.length } }}</strong>
+              @for (c of r.cibles; track c.targetType) {
+                <code class="fin-badge">{{ c.targetType }}</code>
+              }
+            </p>
+          }
+          @if (r.parametres.length) {
+            <table class="fin-tableau">
+              <thead>
+                <tr>
+                  <th scope="col">{{ 'libelle.financer.regles.col-levier' | texte }}</th>
+                  <th scope="col">{{ 'libelle.financer.regles.col-defaut' | texte }}</th>
+                  <th scope="col">{{ 'libelle.financer.regles.col-applications' | texte }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (p of r.parametres; track p.key) {
+                  <tr>
+                    <td><strong>{{ p.label }}</strong></td>
+                    <td>{{ relais.formaterLevier(p, p.valeurDefaut) }}</td>
+                    <td class="fin-apps">
+                      @for (a of p.parApplication; track a.appId) {
+                        <span class="fin-badge" [attr.data-surcharge]="a.surcharge ? 'oui' : null">{{ a.libelle }} : {{ relais.formaterLevier(p, a.valeur) }}</span>
+                      }
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          }
+        </section>
+      }
+
       <section class="fin-panneau" aria-labelledby="fin-enveloppes">
-        <h2 id="fin-enveloppes">{{ 'libelle.financer.enveloppes' | texte }}</h2>
-        @if (enveloppes(); as liste) {
+        <div class="fin-detail-entete">
+          <h2 id="fin-enveloppes">{{ 'libelle.financer.enveloppes' | texte }}</h2>
+          @if (enveloppes()?.length) {
+            <div class="fin-filtres">
+              <label class="fin-filtre">
+                <span>{{ 'libelle.financer.filtre.recherche' | texte }}</span>
+                <input
+                  type="search"
+                  name="recherche"
+                  [ngModel]="recherche()"
+                  (ngModelChange)="relais.definirRecherche($event)"
+                />
+              </label>
+              <label class="fin-filtre">
+                <span>{{ 'libelle.commun.etat' | texte }}</span>
+                <select name="statut" [ngModel]="filtreStatut()" (ngModelChange)="relais.definirStatut($event)">
+                  <option value="">{{ 'libelle.financer.filtre.tous' | texte }}</option>
+                  @for (s of statutsDisponibles(); track s.code) {
+                    <option [value]="s.code">{{ s.libelle }}</option>
+                  }
+                </select>
+              </label>
+            </div>
+          }
+        </div>
+        @if (enveloppesFiltrees(); as liste) {
           @if (liste.length) {
             <table class="fin-tableau">
               <thead>
@@ -104,7 +167,12 @@ import { FinancerRelais } from './financer.relais';
         <section class="fin-panneau fin-detail" data-detail-enveloppe [attr.data-enveloppe-detail]="d.envelope.id" aria-labelledby="fin-detail-titre">
           <div class="fin-detail-entete">
             <h2 id="fin-detail-titre">{{ d.target?.title ?? d.target?.label ?? d.envelope.targetType }} · {{ d.figures.statusLabel }}</h2>
-            <button type="button" class="btn btn-secondary" (click)="relais.fermerDetail()">{{ 'libelle.commun.fermer' | texte }}</button>
+            <div class="fin-detail-actions">
+              <button type="button" class="btn btn-secondary" data-simuler-abandon (click)="simulerAbandon(d.envelope.id)">
+                {{ 'libelle.financer.detail.simuler-abandon' | texte }}
+              </button>
+              <button type="button" class="btn btn-secondary" (click)="relais.fermerDetail()">{{ 'libelle.commun.fermer' | texte }}</button>
+            </div>
           </div>
           <dl class="fin-chiffres">
             <div><dt>{{ 'libelle.financer.colonne.plafond' | texte }}</dt><dd>{{ d.figures.ceilingCents | cents }}</dd></div>
@@ -114,6 +182,29 @@ import { FinancerRelais } from './financer.relais';
             <div><dt>{{ 'libelle.quotidien.apercu.disponible' | texte }}</dt><dd>{{ d.figures.availableCents | cents }}</dd></div>
             <div><dt>{{ 'libelle.financer.detail.reste' | texte }}</dt><dd>{{ d.figures.remainingCents | cents }}</dd></div>
           </dl>
+
+          @if (apercuAbandon(); as a) {
+            <article class="fin-partie" data-apercu-abandon>
+              <h3>{{ 'libelle.financer.detail.apercu-abandon' | texte }}</h3>
+              <dl class="fin-chiffres">
+                <div><dt>{{ 'libelle.financer.detail.libere' | texte }}</dt><dd>{{ a.abandonPreview.releasedCents | cents }}</dd></div>
+                <div><dt>{{ 'libelle.financer.detail.conserve' | texte }}</dt><dd>{{ a.abandonPreview.allocationAfterCents | cents }}</dd></div>
+                <div><dt>{{ 'libelle.financer.detail.depassements-impactes' | texte }}</dt><dd>{{ a.abandonPreview.cancelledOverrunCount }}</dd></div>
+              </dl>
+            </article>
+          }
+
+          @if (d.sources?.length) {
+            <article class="fin-partie" data-sources-enveloppe>
+              <h3>{{ 'libelle.financer.detail.sources' | texte: { nombre: d.sources!.length } }}</h3>
+              <dl class="fin-chiffres">
+                @for (src of d.sources!; track src.id) {
+                  <div><dt>{{ src.source }}</dt><dd>{{ src.allocatedCents | cents }} ({{ src.paidCents | cents }})</dd></div>
+                }
+              </dl>
+            </article>
+          }
+
           <div class="fin-parties">
             <article class="fin-partie">
               <h3>{{ 'libelle.financer.detail.depassements' | texte: { nombre: d.overruns.length } }}</h3>
@@ -148,8 +239,14 @@ import { FinancerRelais } from './financer.relais';
 export class FinancerPage implements OnInit {
   protected readonly relais = inject(FinancerRelais);
   protected readonly moteur = this.relais.moteur;
+  protected readonly regles = this.relais.regles;
   protected readonly enveloppes = this.relais.enveloppes;
+  protected readonly enveloppesFiltrees = this.relais.enveloppesFiltrees;
+  protected readonly statutsDisponibles = this.relais.statutsDisponibles;
+  protected readonly recherche = this.relais.recherche;
+  protected readonly filtreStatut = this.relais.filtreStatut;
   protected readonly detail = this.relais.detail;
+  protected readonly apercuAbandon = this.relais.apercuAbandon;
   protected readonly erreur = this.relais.erreur;
 
   ngOnInit(): void {
@@ -166,5 +263,9 @@ export class FinancerPage implements OnInit {
 
   protected ouvrirDetail(id: string): Promise<void> {
     return this.relais.ouvrirDetail(id);
+  }
+
+  protected simulerAbandon(id: string): Promise<void> {
+    return this.relais.simulerAbandon(id);
   }
 }

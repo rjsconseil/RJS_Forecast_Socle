@@ -8,7 +8,7 @@
 
 ## 1. Principe fondateur : un univers fini de 8 archétypes de propagation
 
-Lorsqu'un utilisateur accomplit un geste sur l'interface, il ne déclenche pas une mécanique imprévisible ou spécifique à chaque écran. L'ensemble des **92 demandes du cœur `BPM`** (`44 GET`, `35 POST`, `13 PUT`) se réduit rigoureusement à **8 archétypes finis de propagation (`A1` à `A8`)**. Aucun 9e chemin caché n'existe dans le back-office : toute demande existante — et toute future fonctionnalité conçue selon le [Tome 7](./Tome7-DOCUMENTATION-CHUB-FABRIQUE-FONCTIONNELLE.md) — s'inscrit dans l'un de ces 8 schémas d'exécution.
+Lorsqu'un utilisateur accomplit un geste sur l'interface, il ne déclenche pas une mécanique imprévisible ou spécifique à chaque écran. L'ensemble des **94 demandes du cœur `BPM`** (`44 GET`, `37 POST`, `13 PUT`) se réduit rigoureusement à **8 archétypes finis de propagation (`A1` à `A8`)**. Aucun 9e chemin caché n'existe dans le back-office : toute demande existante — et toute future fonctionnalité conçue selon le [Tome 7](./Tome7-DOCUMENTATION-CHUB-FABRIQUE-FONCTIONNELLE.md) — s'inscrit dans l'un de ces 8 schémas d'exécution.
 
 ### 1.1 Archétype `A1` — Lecture système live publique (`1` demande)
 Cet archétype correspond à l'unique point d'entrée de résolution de la coquille neutre (`CHUB.INTERFACE.RESOUDRE`). Sa particularité architecturale est quadruple :
@@ -225,7 +225,7 @@ Chaque commit tourne en isolation **`REPEATABLE READ`**, acquiert un verrou part
 | **A7** · Orchestration atomique / gel | **6** | `POST` (`requestKey`: 4) / `PUT-POST` (`revision(s)`: 2) | Multi-tables : `M_EXT_L_figer` (`M_snapshots`), `M_EXT_L_cloturer`, `FUNC_FN_abandon`, double verrou | Large invalidation `M_versions` + 2-RTT | `change` (`userId`) |
 | **A8** · État sans verrou (3) & Admin global (2) | **5** | 3 `POST` d'état + 2 admin (`expectedRevision >= 0`, `SYSTEM_PARTITION`) | `M_cycles`/`M_closing_decisions`/`M_envelope_overruns` ; `REG_parameters` + `M_PROC_activer_interface` | User partition (3) ; `M_versions('*', ...)` (2) | `userId` (3) ; **`userId: null`** (2) |
 
-## Annexe B — Attribution exhaustive des 92 demandes du cœur `BPM` aux 8 archétypes
+## Annexe B — Attribution exhaustive des 94 demandes du cœur `BPM` aux 8 archétypes
 
 - **A1 (`1`)** : `INTERFACE.RESOUDRE`.
 - **A2 (`12`)** : `COMPOSITION.PREPARATION.LIRE`, `DEMARRAGE.PROFIL.LIRE`, `CYCLE.HORLOGE.LIRE`, `CYCLE.PERIODES.LISTER`, `CYCLE.PERIODE_PAR_DATE.LIRE`, `BUDGET.RECURRENCES.LISTER`, `POSTES.CATALOGUE.LIRE`, `CLOTURE.RESUME_CADRE.LIRE`, `CLOTURE.APERCU.LIRE`, `CLOTURES.LISTER`, `OBJECTIFS.LISTER`, `PROJETS.BRANCHES_VIE.LISTER`.

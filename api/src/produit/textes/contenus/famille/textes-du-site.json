@@ -8285,6 +8285,11 @@
       "cle": "libelle.famille.zone.surtitre",
       "famille": "Textes des écrans : Budget Famille",
       "texte": "Application familiale"
+    },
+    {
+      "cle": "libelle.famille.projet.exporter-dossier",
+      "famille": "Textes des écrans : Budget Famille",
+      "texte": "Exporter le dossier (Markdown)"
     }
   ]
 }

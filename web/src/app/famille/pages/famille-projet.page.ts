@@ -14,7 +14,7 @@ import { FamilleSujets } from '../composants/famille-sujets';
 import { FamilleTaches } from '../composants/famille-taches';
 import { FamilleVide } from '../composants/famille-vide';
 import { familleProjetUrl } from '../famille-parcours';
-import { FamilleFoyer, GestesDecisions, GestesMouvements, GestesProjets, actionDuProjet, presse, relaisProjet, type AxeDeTaches, type ProjetDeLaTache, type ProjetVue, type VoteVu } from '../tampon';
+import { FamilleFoyer, FamilleGestes, GestesDecisions, GestesMouvements, GestesProjets, actionDuProjet, presse, relaisProjet, type AxeDeTaches, type ProjetDeLaTache, type ProjetVue, type VoteVu } from '../tampon';
 
 const DU_PROJET = 'libelle.navigation.ecrans.taches-du-projet';
 
@@ -31,6 +31,7 @@ export class FamilleProjetPage {
   protected readonly gestes = inject(GestesProjets);
   private readonly mouvements = inject(GestesMouvements);
   private readonly foyer = inject(FamilleFoyer);
+  private readonly telechargements = inject(FamilleGestes);
   private readonly ctx = inject(TamponContextePage);
   protected readonly droits = this.foyer.droits;
   protected readonly axes: readonly AxeDeTaches[] = ['statut', 'echeance', 'personne', 'lot'];
@@ -59,4 +60,5 @@ export class FamilleProjetPage {
   /** Ajouter une tâche ou ouvrir un vote : les parents partout, les autres dans les projets où ils participent. */
   protected peutAgir(d: ProjetVue): boolean { return d.actif && (this.droits().gerer || (d.participe && this.droits().contribuer)); }
   protected depenser(d: ProjetVue, lotId = ''): void { void this.mouvements.saisir({ projetId: d.projet.id, lotId, source: (d.projet.enveloppePatrimoineCents ?? 0) > (d.projet.enveloppeCycleCents ?? 0) ? 'patrimoine' : 'cycle' }); }
+  protected exporterDossier(id: string): void { void this.telechargements.telecharger('CHUB.FAMILLE.PROJETS.EXPORTER_MARKDOWN', { id }); }
 }

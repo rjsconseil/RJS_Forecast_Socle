@@ -3,7 +3,9 @@
 export async function scenarioFinancer({ parler, cookie, requestKey }) {
   const dire = parler(cookie);
   await dire('GET', '/api/financer/moteur');
+  await dire('GET', '/api/financer/regles');
   const { envelope } = await dire('POST', '/api/financement/envelopes', { requestKey: requestKey(), targetType: 'atelier', amount: 120 });
   await dire('GET', '/api/financer/enveloppes');
   await dire('GET', `/api/financer/enveloppes/${envelope.id}`);
+  await dire('POST', `/api/financer/enveloppes/${envelope.id}/apercu-abandon`, {});
 }

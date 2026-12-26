@@ -17,6 +17,7 @@
           <button type="button" class="btn btn-secondary" (click)="gestes.statuer(d.projet)">{{ 'libelle.famille.geste.changer-le-statut' | texte }}</button>
         }
         @if (d.actif && droits().contribuer) { <button type="button" class="btn btn-secondary" (click)="gestes.demanderDepassement(d.projet)">{{ 'libelle.famille.geste.demander-un-depassement' | texte }}</button> }
+        @if (droits().voirBudget) { <button type="button" class="btn btn-secondary" data-export-projet="markdown" (click)="exporterDossier(d.projet.id)">{{ 'libelle.famille.projet.exporter-dossier' | texte }}</button> }
       </ng-template>
     }
 

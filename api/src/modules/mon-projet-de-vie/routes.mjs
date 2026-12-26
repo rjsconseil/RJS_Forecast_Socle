@@ -46,6 +46,8 @@ export function bpmRoutes(socle) {
     ['GET', '/api/mon-projet-de-vie/life-management', ({ ctx, query }) => s.life.lifeManagement(ctx, { periodKey: query.get('period') || undefined })],
     ['POST', '/api/mon-projet-de-vie/caps/preview', ({ ctx, body }) => s.reads.previewCaps(ctx, body)],
     ['POST', '/api/mon-projet-de-vie/operations/preview', ({ ctx, body }) => s.reads.previewEntry(ctx, body)],
+    ['POST', '/api/mon-projet-de-vie/operations/import/preview', ({ ctx, body }) => s.importBancaire.preview(ctx, body)],
+    ['POST', '/api/mon-projet-de-vie/operations/import', ({ ctx, body }) => s.importBancaire.execute(ctx, body)],
     ['PUT', '/api/mon-projet-de-vie/vision', ({ ctx, body }) => s.updateVision(ctx, body)],
     ['GET', '/api/mon-projet-de-vie/goals', ({ ctx }) => s.goals(ctx)],
     ['POST', '/api/mon-projet-de-vie/goals', ({ ctx, body }) => s.createGoal(ctx, body)],

@@ -14,6 +14,7 @@ import { createReads } from './reads.mjs';
 import { createLife } from './life.mjs';
 import { createBilans } from './bilans.mjs';
 import { createMeteo } from './meteo.mjs';
+import { createImportBancaire } from './import-bancaire.mjs';
 import { seuilOf } from '../../moteur/m_reglages/m_seuils.mjs';
 import { createCalendarSources } from './calendar-sources.mjs';
 import { closureCapitalizationOf, closureSnapshotOf, compositionOf, cycleOf } from './composition.mjs';
@@ -522,6 +523,7 @@ export default {
     }
 
     const kit = { om, metrics, parameters, requireComposition, lifeProjects, closureView, figuresFor, evaluateFigure, closingOf, reads, projects, life, bilans, recordClosure, closing, calendarReads, meteo, applyVision };
+    const importBancaire = createImportBancaire(socle, kit);
     return {
       compositionOf,
       cycleClock,
@@ -532,6 +534,7 @@ export default {
       life,
       bilans,
       meteo,
+      importBancaire,
       calendarSources: calendarReads,
 
       ...principalCommands(socle, kit),

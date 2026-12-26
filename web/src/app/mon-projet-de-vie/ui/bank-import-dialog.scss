@@ -1,0 +1,88 @@
+.bank-import-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: color-mix(in srgb, var(--ink) 45%, transparent);
+  display: grid;
+  place-items: center;
+  padding: var(--ecart-16);
+}
+
+.bank-import-modal {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  width: min(880px, 100%);
+  max-height: 85vh;
+  overflow: auto;
+  padding: var(--ecart-20);
+  display: grid;
+  gap: var(--ecart-12);
+}
+
+.bank-import-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+  gap: var(--ecart-12);
+}
+
+.bank-import-intro {
+  margin: var(--ecart-4) 0 0;
+  color: var(--muted);
+}
+
+.bank-import-error {
+  color: var(--status-danger);
+  background: var(--status-danger-surface);
+  border-radius: var(--radius-sm);
+  padding: var(--ecart-10);
+  margin: 0;
+}
+
+.bank-import-source {
+  display: grid;
+  gap: var(--ecart-10);
+}
+
+.bank-import-field {
+  display: grid;
+  gap: var(--ecart-4);
+}
+
+.bank-import-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ecart-10);
+}
+
+.bank-import-summary {
+  margin: 0;
+  color: var(--muted);
+}
+
+.bank-import-table-wrap {
+  overflow-x: auto;
+}
+
+.bank-import-table {
+  width: 100%;
+  border-collapse: collapse;
+
+  th,
+  td {
+    border-bottom: 1px solid var(--line);
+    padding: var(--ecart-6);
+    text-align: left;
+  }
+
+  tr.is-duplicate {
+    opacity: 0.65;
+  }
+}
+
+.bank-import-dup {
+  margin-left: var(--ecart-6);
+  font-size: 0.85em;
+  color: var(--status-warning);
+}

@@ -349,7 +349,7 @@ Tant que `FN_` reste au service direct de Forecast et de ses enveloppes `M8`, sa
 
 ## 4.1 Le voyage complet de la puissance : du Moteur jusqu'à l'écran
 
-Pour relier ce Tome 5 aux autres tomes de la Bible (notamment le **[Tome 0](./Tome0-DOCUMENTATION-CHUB.md)** qui détaille le goulet `CHUB` et les 92 appels du cœur `BPM`, et le **[Tome 4](./Tome4-DOCUMENTATION-CHUB-PROPAGATION-VERTICALE.md)** qui décrit les 8 archétypes de propagation de bout en bout), voici la vue synthétique complète du chemin que parcourt la puissance du Moteur jusqu'à l'utilisateur :
+Pour relier ce Tome 5 aux autres tomes de la Bible (notamment le **[Tome 0](./Tome0-DOCUMENTATION-CHUB.md)** qui détaille le goulet `CHUB` et les 94 appels du cœur `BPM`, et le **[Tome 4](./Tome4-DOCUMENTATION-CHUB-PROPAGATION-VERTICALE.md)** qui décrit les 8 archétypes de propagation de bout en bout), voici la vue synthétique complète du chemin que parcourt la puissance du Moteur jusqu'à l'utilisateur :
 
 ```mermaid
 flowchart TB

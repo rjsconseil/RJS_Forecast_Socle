@@ -36,6 +36,38 @@
   color: var(--text-muted);
 }
 
+.fin-cibles {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2, 8px);
+  margin: 0;
+}
+
+.fin-apps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1, 4px);
+}
+
+.fin-badge {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm, 6px);
+  padding: 2px var(--space-2, 8px);
+  font-size: 0.85em;
+}
+
+.fin-filtres {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3, 12px);
+}
+
+.fin-filtre {
+  display: grid;
+  gap: var(--space-1, 4px);
+}
+
 .fin-tableau {
   border-collapse: collapse;
   width: 100%;
@@ -56,8 +88,15 @@
 .fin-detail-entete {
   align-items: center;
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   gap: var(--space-3, 12px);
+}
+
+.fin-detail-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2, 8px);
 }
 
 .fin-chiffres {

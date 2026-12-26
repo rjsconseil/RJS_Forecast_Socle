@@ -54,6 +54,8 @@
     "controle:calculs": "node scripts/controle-calculs.mjs",
     "controle:chub": "node scripts/controle-chub.mjs",
     "chub:contrats": "node scripts/generer-contrats-chub.mjs",
+    "chub:schemas": "node scripts/generer-schemas-chub.mjs",
+    "app:creer": "node scripts/creer-application.mjs",
     "chub:bench": "node scripts/bench-chub.mjs",
     "charge": "node scripts/charge-simultanee.mjs",
     "charge:haute": "node scripts/charge-simultanee.mjs --haute-charge",

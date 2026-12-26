@@ -5,12 +5,15 @@
 // (page /admin/Financement). Elle présente ce que le moteur sait faire : ses deux parties, ses organes, ses pistons et ses leviers,
 // puis les enveloppes du compte telles que le moteur les lit. Elle n'écrit rien : les enveloppes s'ouvrent dans les applications
 // qui financent quelque chose (un projet de la vie, un projet du foyer).
+import { FICHES } from '../../../../shared/moteur/m_inscriptions.mjs';
+
 const PAGES = ['/api/financer'];
 
 /** Une enveloppe vue par la vitrine : ce qu'elle finance, son état et ses chiffres principaux, tels que le moteur les rend. */
 const vueDEnveloppe = ({ envelope, figures, target }) => ({
   id: envelope.id, revision: envelope.revision, targetType: envelope.targetType, cible: target?.title ?? target?.label ?? null,
   status: envelope.status, statusLabel: figures.statusLabel, fundingSource: envelope.fundingSource, shared: Boolean(envelope.shared),
+  projectKind: figures.projectKind ?? 'consumption',
   amountCents: envelope.amountCents, ceilingCents: figures.ceilingCents, engagedCents: figures.engagedCents, paidCents: figures.paidCents,
   availableCents: figures.availableCents, state: figures.state,
 });
@@ -40,17 +43,64 @@ export default {
         const montrer = socle.parameters.value(socle.stateOf(ctx), 'financer.montrerPistons');
         return montrer ? description : { ...description, organs: description.organs.map(({ pistons: _pistons, ...organe }) => organe) };
       },
-      /** Les enveloppes personnelles du compte, avec les chiffres que la base calcule. */
-      async enveloppes(ctx) {
-        return { enveloppes: (await financement().listEnvelopes(ctx)).map(vueDEnveloppe) };
+      /** Les cibles branchées (`F_EXT_C_targets`) et les leviers du module Financement résolus par application N3. */
+      regles(ctx) {
+        const state = socle.stateOf(ctx);
+        const modFin = socle.registry.modules.get('financement');
+        const defs = (modFin?.parameters ?? []).filter((p) => p.modulableParApplication);
+        const applications = FICHES.map((f) => ({ id: f.id, libelle: f.libelle }));
+        const parametres = defs.map((def) => {
+          const eff = socle.parameters.effective(state, def.key);
+          const parApplication = applications.map((app) => {
+            const surcharge = state.appModuleParams?.[`${app.id}::financement::${def.key}`];
+            const valeur = surcharge ? surcharge.value : eff.value;
+            return { appId: app.id, libelle: app.libelle, valeur, surcharge: Boolean(surcharge) };
+          });
+          return {
+            key: def.key,
+            label: def.label,
+            description: def.description,
+            type: def.type,
+            valeurDefaut: eff.value,
+            choiceLabels: def.choiceLabels ?? null,
+            parApplication,
+          };
+        });
+        return { cibles: financement().listTargets(), parametres };
       },
-      /** Une enveloppe en entier : ses chiffres, ses sous-éléments, ses dépassements, ses demandes et ses retours. */
+      /** Les enveloppes personnelles du compte, filtrables par état, type de cible ou source, avec les chiffres de la base. */
+      async enveloppes(ctx, query = {}) {
+        const toutes = (await financement().listEnvelopes(ctx)).map(vueDEnveloppe);
+        const statut = query.status ? String(query.status).trim() : null;
+        const type = query.targetType ? String(query.targetType).trim() : null;
+        const source = query.fundingSource ? String(query.fundingSource).trim() : null;
+        const enveloppes = toutes.filter((e) => (
+          (!statut || e.status === statut)
+          && (!type || e.targetType === type)
+          && (!source || e.fundingSource === source)
+        ));
+        return { enveloppes };
+      },
+      /** Une enveloppe en entier : ses chiffres, ses sous-éléments, ses sources, ses dépassements, ses demandes et ses retours. */
       enveloppe: (ctx, id) => financement().readEnvelope(ctx, id),
+      /** Simulation sans écriture de l'abandon d'une enveloppe (reprise sur budget/patrimoine, sort des dépassements). */
+      async apercuAbandon(ctx, id) {
+        const detail = await financement().readEnvelope(ctx, id);
+        return {
+          envelopeId: detail.envelope.id,
+          status: detail.envelope.status,
+          statusLabel: detail.figures.statusLabel,
+          target: detail.target,
+          abandonPreview: detail.abandonPreview,
+        };
+      },
     };
   },
   routes: (socle) => [
     ['GET', '/api/financer/moteur', ({ ctx }) => socle.modules.financer.moteur(ctx)],
-    ['GET', '/api/financer/enveloppes', ({ ctx }) => socle.modules.financer.enveloppes(ctx)],
+    ['GET', '/api/financer/regles', ({ ctx }) => socle.modules.financer.regles(ctx)],
+    ['GET', '/api/financer/enveloppes', ({ ctx, query }) => socle.modules.financer.enveloppes(ctx, Object.fromEntries(query))],
     ['GET', '/api/financer/enveloppes/:id', ({ ctx, params }) => socle.modules.financer.enveloppe(ctx, params.id)],
+    ['POST', '/api/financer/enveloppes/:id/apercu-abandon', ({ ctx, params }) => socle.modules.financer.apercuAbandon(ctx, params.id)],
   ],
 };

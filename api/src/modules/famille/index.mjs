@@ -5,7 +5,7 @@
 import { createDecisions } from './decisions.mjs';
 import { createDroits } from './droits.mjs';
 import { PROJET_FINANCE, familleCibles, familleFinancementSql } from './financement.mjs';
-import { createExports } from './exports.mjs';
+import { createExportProjet, createExports } from './exports.mjs';
 import { createFoyer } from './foyer.mjs';
 import { familleConsommationsLectures, familleLectures } from './lectures.mjs';
 import { familleParametres } from './parametres.mjs';
@@ -67,7 +67,7 @@ export default {
     return {
       partage: partage.foyer, budget: partage.structure, mouvements: partage.mouvements, clotures: partage.clotures, patrimoine: epargne,
       foyer: createFoyer(socle, droits, partage, epargne), projets: createProjets(socle, droits, liens, partage, financement), decisions: createDecisions(socle, droits, liens, acces, financement),
-      photos, vues, projetsVus, suivi, cyclesVus: cycles, epargne: createVuesEpargne(socle, { droits, acces, vues, projets: projetsVus, epargne, cycles }), exporter: createExports(suivi, vues),
+      photos, vues, projetsVus, suivi, cyclesVus: cycles, epargne: createVuesEpargne(socle, { droits, acces, vues, projets: projetsVus, epargne, cycles }), exporter: createExports(suivi, vues), exporterProjet: createExportProjet(projetsVus, vues),
     };
   },
   routes: familleRoutes,

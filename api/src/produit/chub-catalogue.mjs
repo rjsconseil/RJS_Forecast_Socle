@@ -29,6 +29,7 @@ const d = (demande, domaine, acteur, methode, route, exposition, options = {}) =
   parametresFixes: options.parametresFixes ? Object.freeze(options.parametresFixes) : null,
   aliasParams: options.aliasParams ? Object.freeze(options.aliasParams) : null,
   projection: options.projection ? Object.freeze(options.projection) : null,
+  schema: options.schema ? Object.freeze(options.schema) : null,
 });
 
 /**
@@ -62,11 +63,13 @@ export const CHUB_EXPOSITIONS = Object.freeze([
 ]);
 
 export const CHUB_CATALOGUE = Object.freeze([
-  // Domaine 0 — Branchement, Coquille neutre & Introspection CHUB (4)
+  // Domaine 0 — Branchement, Coquille neutre & Introspection CHUB (6)
   d('CHUB.INTERFACE.RESOUDRE', 'interface', 'administration', 'GET', '/api/chub/interface', 'chub', { publique: true, projection: PROJECTION_INTERFACE }),
   d('CHUB.INTERFACE.CONFIGURER', 'interface', 'administration', 'PUT', '/api/admin/parameters/:key', 'chub', { revision: true, parametresFixes: { key: 'chub.interfaceActive' } }),
   d('CHUB.INTERFACE.REINITIALISER', 'interface', 'administration', 'POST', '/api/admin/parameters/:key/reset', 'chub', { revision: true, parametresFixes: { key: 'chub.interfaceActive' } }),
   d('CHUB.CATALOGUE.LIRE', 'interface', 'chub', 'GET', '/api/chub/catalogue', 'chub'),
+  d('CHUB.CATALOGUE.SCHEMAS.LIRE', 'interface', 'chub', 'GET', '/api/chub/schemas', 'chub'),
+  d('CHUB.CATALOGUE.OPENAPI.LIRE', 'interface', 'chub', 'GET', '/api/chub/openapi', 'chub'),
 
   // Domaine 0b — Session, Authentification & Temps réel SSE (7)
   d('CHUB.SESSION.ETAT.LIRE', 'session', 'auth', 'GET', '/api/auth/status', 'socle', { publique: true }),

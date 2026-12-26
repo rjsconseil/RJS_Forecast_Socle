@@ -2,6 +2,7 @@
 export { TamponContextePage, TamponRafraichissement, etatRequeteUrl, creerChargeurTampon, type ChargeurTampon, TamponBrouillons, type DraftHandle, creerEcriture, creerEcritureParLigne, creerLectureTampon } from '../../platform/tampon';
 export { newRequestKey } from '../../core/api-error';
 export * from './mpv-acces';
+export * from './mpv-import-acces';
 export * from './modeles/bilans.models';
 export * from './modeles/caps.models';
 export * from './modeles/closing.models';

@@ -23,12 +23,44 @@ export interface DescriptionDuMoteur {
   organs: OrganeDuMoteur[];
 }
 
+export interface RegleApplication {
+  appId: string;
+  libelle: string;
+  valeur: unknown;
+  surcharge: boolean;
+}
+
+export interface RegleFinancement {
+  key: string;
+  label: string;
+  description: string;
+  type: string;
+  valeurDefaut: unknown;
+  choiceLabels: Record<string, string> | null;
+  parApplication: RegleApplication[];
+}
+
+export interface ReglesFinancement {
+  cibles: { targetType: string; label?: string; module?: string }[];
+  parametres: RegleFinancement[];
+}
+
+export interface SourceEnveloppe {
+  id: string;
+  source: string;
+  allocatedCents: number;
+  paidCents: number;
+  remainingCents: number;
+}
+
 export interface EnveloppeVue {
   id: string;
   targetType: string;
   cible: string | null;
   status: string;
   statusLabel: string;
+  fundingSource?: string;
+  projectKind?: string;
   shared: boolean;
   amountCents: number | null;
   ceilingCents: number | null;
@@ -50,9 +82,26 @@ export interface DetailEnveloppe {
     availableCents: number | null;
     remainingCents: number | null;
   };
+  sources?: SourceEnveloppe[];
   overruns: { id: string; amountCents: number; statusLabel: string; reasonLabel: string }[];
   requests: { id: string; requesterId: string; amountCents: number; statusLabel: string }[];
   returns: { id: string; label: string; amountCents: number; active: boolean; triggered: boolean }[];
+}
+
+export interface ApercuAbandonEnveloppe {
+  envelopeId: string;
+  status: string;
+  statusLabel: string;
+  target: { title?: string; label?: string } | null;
+  abandonPreview: {
+    allocationBeforeCents: number | null;
+    allocationAfterCents: number | null;
+    releasedCents: number | null;
+    cancelledOverrunCount: number;
+    cancelledRequestCount: number;
+    refusedPendingOverrunCount: number;
+    cancelledReturnCount: number;
+  };
 }
 
 /** Le seul passage entre l'application Financement et le serveur : tout part au bus CHUB, sous une demande `CHUB.FINANCER.*`. */
@@ -64,11 +113,19 @@ export class FinancerAcces {
     return this.chub.lireDonnees<DescriptionDuMoteur>('CHUB.FINANCER.MOTEUR.LIRE');
   }
 
+  regles(): Promise<ReglesFinancement> {
+    return this.chub.lireDonnees<ReglesFinancement>('CHUB.FINANCER.REGLES.LIRE');
+  }
+
   enveloppes(): Promise<{ enveloppes: EnveloppeVue[] }> {
     return this.chub.lireDonnees<{ enveloppes: EnveloppeVue[] }>('CHUB.FINANCER.ENVELOPPES.LISTER');
   }
 
   enveloppe(id: string): Promise<DetailEnveloppe> {
     return this.chub.lireDonnees<DetailEnveloppe>('CHUB.FINANCER.ENVELOPPES.LIRE', { id });
+  }
+
+  apercuAbandon(id: string): Promise<ApercuAbandonEnveloppe> {
+    return this.chub.apercevoirDonnees<ApercuAbandonEnveloppe>('CHUB.FINANCER.ENVELOPPES.APERCU_ABANDON', { id });
   }
 }
