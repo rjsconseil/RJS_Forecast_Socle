@@ -18983,7 +18983,7 @@
     {
       "cle": "libelle.admin.chub-api.resultat",
       "famille": "Libellés : autres écrans",
-      "texte": "{nombre} demande(s) affichée(s) sur {total}."
+      "texte": "{nombre} {accord:nombre|demande affichée|demandes affichées} sur {total}."
     },
     {
       "cle": "libelle.admin.chub-api.ouvrir-schema",

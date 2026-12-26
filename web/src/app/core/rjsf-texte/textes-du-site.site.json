@@ -3791,7 +3791,7 @@
   "libelle.admin.chub-api.catalogue": "Demandes du catalogue CHUB",
   "libelle.admin.chub-api.domaine": "Domaine",
   "libelle.admin.chub-api.tous-domaines": "Tous les domaines",
-  "libelle.admin.chub-api.resultat": "{nombre} demande(s) affichée(s) sur {total}.",
+  "libelle.admin.chub-api.resultat": "{nombre} {accord:nombre|demande affichée|demandes affichées} sur {total}.",
   "libelle.admin.chub-api.ouvrir-schema": "Ouvrir les schémas entrée / contexte / sortie"
  },
  "interfaces": {
