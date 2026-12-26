@@ -332,8 +332,16 @@
           </div>
         </header>
 
-        @if (horsLigne()) {
-          <div class="offline-banner" role="status">{{ 'libelle.site.app.mode-hors-ligne' | texte }}</div>
+        @if (horsLigne() || mutationsEnAttente() > 0) {
+          <div class="offline-banner" role="status">
+            @if (horsLigne()) { <span>{{ 'libelle.site.app.mode-hors-ligne' | texte }}</span> }
+            @if (mutationsEnAttente() > 0) {
+              <span> {{ 'libelle.site.app.file-hors-ligne' | texte: { nombre: mutationsEnAttente() } }}</span>
+              @if (!horsLigne()) {
+                <button type="button" class="btn btn-secondary" (click)="synchroniserHorsLigne()">{{ 'libelle.site.app.synchroniser-file' | texte }}</button>
+              }
+            }
+          </div>
         }
         @if (location().zone?.band === 'assembled' || location().zone?.id === 'noyau') {
           <div class="recette-banner">{{ 'libelle.site.app.environnement-de-recette-donnees-fictive' | texte }}</div>

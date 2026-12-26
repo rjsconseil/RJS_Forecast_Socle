@@ -37,6 +37,7 @@ export interface ChubSchemasBundle {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [FormsModule, RouterLink, TextePipe, AppHeroComponent],
   styleUrls: ['./configuration.page.scss', './admin-pages.scss'],
+  styles: ['.chub-api-scroll { max-height: 70vh; overflow-y: auto; padding-right: 0.25rem; }'],
   template: `
     <section class="page cfg-page" data-ui-pattern="page" aria-labelledby="chub-api-title">
       <rjs-app-hero
@@ -79,7 +80,7 @@ export interface ChubSchemasBundle {
           <p class="cfg-notice" role="status">{{ 'libelle.commun.chargement' | texte }}</p>
         } @else {
           <p class="cfg-hint">{{ 'libelle.admin.chub-api.resultat' | texte: { nombre: filtrees().length, total: toutes().length } }}</p>
-          <div class="cfg-settings-grid">
+          <div class="cfg-settings-grid chub-api-scroll">
             @for (item of filtrees(); track item.demande) {
               <article class="cfg-setting" [attr.data-chub-demande]="item.demande">
                 <div class="cfg-setting-head">

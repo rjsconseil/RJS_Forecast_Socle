@@ -5,7 +5,7 @@ import { ChubClient, estUrlChub } from '../../chub/chub-client.service';
 import catalogue from './textes-initiaux.site.json';
 import dictionnaire from '../../../../../shared/rjsf-texte/dictionnaire-du-socle.json';
 import { composer, REGLAGES_DU_MOTEUR_ORIGINE, type FormatDeValeur, type OutilsDuMoteur, type ReglagesDuMoteur, type Termes, type TermeDuDictionnaire } from '../../../../../shared/moteur/m_texte.mjs';
-import { cents, euros, formatNumber, heure, percentText, shortDate } from '../format';
+import { appliquerLocaleFormat, cents, euros, formatNumber, heure, percentText, shortDate } from '../format';
 import { listeDuSite } from '../listes';
 import { NOMS_D_ORIGINE } from '../noms-des-chiffres';
 
@@ -95,6 +95,12 @@ const CLE_STOCKAGE_LANGUE = 'rjs.lang';
 export const langueActive = signal<LangueDuSite>('fr');
 let traductionsEn: Record<string, string> | null = null;
 let chargementEn: Promise<void> | null = null;
+const paquetsEnCharges = new Map<string, Promise<void>>();
+
+const CHARGEURS_PAQUETS_EN: Readonly<Record<string, () => Promise<{ default: Record<string, string> }>>> = {
+  'mon-projet-de-vie': () => import('./langues/mon-projet-de-vie.en.json'),
+  famille: () => import('./langues/famille.en.json'),
+};
 
 function lireLangueStockee(): LangueDuSite {
   try {
@@ -104,13 +110,26 @@ function lireLangueStockee(): LangueDuSite {
   }
 }
 
-/** Charge paresseusement le dictionnaire anglais (`langues/en.json`) sans alourdir le bundle initial. */
+/** Charge paresseusement le dictionnaire anglais commun (`langues/en.json`) sans alourdir le bundle initial. */
 function chargerTraductionsEn(): Promise<void> {
   if (traductionsEn) return Promise.resolve();
   return chargementEn ??= import('./langues/en.json').then(({ default: dict }) => {
-    traductionsEn = dict as Record<string, string>;
+    traductionsEn = { ...(dict as Record<string, string>), ...(traductionsEn ?? {}) };
     toucherVersionTextes();
   });
+}
+
+/** Charge à la demande le paquet anglais propre à une interface (MPV ou Budget Famille), 0 octet dans `main.js`. */
+export function chargerPaquetLangueEn(id: string | null | undefined): Promise<void> {
+  if (!id || !Object.hasOwn(CHARGEURS_PAQUETS_EN, id)) return Promise.resolve();
+  const deja = paquetsEnCharges.get(id);
+  if (deja) return deja;
+  const promesse = CHARGEURS_PAQUETS_EN[id]().then(({ default: dict }) => {
+    traductionsEn = { ...(traductionsEn ?? {}), ...(dict as Record<string, string>) };
+    toucherVersionTextes();
+  });
+  paquetsEnCharges.set(id, promesse);
+  return promesse;
 }
 
 /** Change la langue d'interface active (`fr` standard ou `en` opt-in), persiste dans `localStorage` et rafraîchit les vues. */
@@ -122,8 +141,12 @@ export async function choisirLangue(langue: LangueDuSite): Promise<void> {
   if (typeof document !== 'undefined' && document.documentElement) {
     document.documentElement.lang = cible;
   }
+  appliquerLocaleFormat(cible);
   langueActive.set(cible);
-  if (cible === 'en') await chargerTraductionsEn();
+  if (cible === 'en') {
+    await chargerTraductionsEn();
+    if (interfaceActive) await chargerPaquetLangueEn(interfaceActive);
+  }
   toucherVersionTextes();
 }
 
@@ -137,6 +160,7 @@ export function choisirInterface(id: string | null | undefined) {
   const next = id && Object.hasOwn(forks, id) ? id : null;
   if (next === interfaceActive) return;
   interfaceActive = next;
+  if (langueActive() === 'en' && next) void chargerPaquetLangueEn(next);
   toucherVersionTextes();
 }
 export const interfaceEnCours = (): string | null => interfaceActive;

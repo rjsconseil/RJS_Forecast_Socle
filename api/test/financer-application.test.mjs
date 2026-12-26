@@ -69,5 +69,65 @@ test('application Financement : ses appels sont signés, elle a son profil, et e
   });
   assert.equal(arbitre.overrun.status, 'approved');
   assert.equal(arbitre.overrun.amountCents, 4000);
+
+  // Facturation des dépassements accordés (idempotente, au jour exact de facturation)
+  const prevToday = process.env.SOCLE_TODAY;
+  process.env.SOCLE_TODAY = arbitre.overrun?.billingDate || `${new Date().getUTCFullYear() + 1}-01-15`;
+  let factures;
+  try {
+    factures = await demander('CHUB.FINANCER.DEPASSEMENTS.FACTURER', {
+      entree: { envelopeId: ouverte.envelope.id },
+      contexte: { requestKey: 'financer-bill-1' },
+      userId,
+    });
+  } finally {
+    if (prevToday === undefined) delete process.env.SOCLE_TODAY;
+    else process.env.SOCLE_TODAY = prevToday;
+  }
+  assert.ok(Array.isArray(factures.billedIds));
+  assert.equal(factures.billedIds.length, 1);
+
+  // Demande d'allocation + arbitrage depuis /financement
+  const reqCree = await demander('CHUB.FINANCEMENT.DEMANDES.CREER', {
+    entree: { id: ouverte.envelope.id, requesterType: 'lot', requesterId: 'lot-1', amount: 30, reason: 'Besoin lot' },
+    contexte: { requestKey: 'financer-req-1' },
+    userId,
+  });
+  const reqArbitree = await demander('CHUB.FINANCER.DEMANDES.ARBITRER', {
+    entree: { id: reqCree.request.id, decision: 'approve', expectedRevision: reqCree.request.revision },
+    userId,
+  });
+  assert.equal(reqArbitree.request.status, 'approved');
+
+  // Retour financé + déclenchement depuis /financement
+  const detailAvantRetour = await demander('CHUB.FINANCER.ENVELOPPES.LIRE', { entree: { id: ouverte.envelope.id }, userId });
+  const retCree = await demander('CHUB.FINANCEMENT.RETOURS.CONFIGURER', {
+    entree: { id: ouverte.envelope.id, sourceType: 'lot', sourceId: 'lot-1', amount: 25, label: 'Revente', expectedRevision: detailAvantRetour.envelope.revision },
+    userId,
+  });
+  const retDeclenche = await demander('CHUB.FINANCER.RETOURS.DECLENCHER', {
+    entree: { id: retCree.returnItem.id, createdEntryType: 'operation', createdEntryId: 'ext-1', expectedRevision: retCree.returnItem.revision },
+    userId,
+  });
+  assert.equal(retDeclenche.returnItem.triggered, true);
+
+  // Cycle de vie d'enveloppe complet : libérer -> reprendre -> clôturer
+  const detailAvantCycle = await demander('CHUB.FINANCER.ENVELOPPES.LIRE', { entree: { id: ouverte.envelope.id }, userId });
+  const liberee = await demander('CHUB.FINANCER.ENVELOPPES.LIBERER', {
+    entree: { id: ouverte.envelope.id, expectedRevision: detailAvantCycle.envelope.revision },
+    userId,
+  });
+  assert.equal(liberee.envelope.status, 'released');
+  const reprise = await demander('CHUB.FINANCER.ENVELOPPES.REPRENDRE', {
+    entree: { id: ouverte.envelope.id, expectedRevision: liberee.envelope.revision },
+    userId,
+  });
+  assert.equal(reprise.envelope.status, 'active');
+  const cloturee = await demander('CHUB.FINANCER.ENVELOPPES.CLOTURER', {
+    entree: { id: ouverte.envelope.id, expectedRevision: reprise.envelope.revision },
+    userId,
+  });
+  assert.equal(cloturee.envelope.status, 'closed');
+
   assert.ok(socle.modules.financer, 'module de niveau 3 monté');
 });

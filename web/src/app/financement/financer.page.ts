@@ -172,6 +172,21 @@ import { FinancerRelais } from './financer.relais';
           <div class="fin-detail-entete">
             <h2 id="fin-detail-titre">{{ d.target?.title ?? d.target?.label ?? d.envelope.targetType }} · {{ d.figures.statusLabel }}</h2>
             <div class="fin-detail-actions">
+              @if (d.envelope.status === 'active') {
+                <button type="button" class="btn btn-secondary" data-enveloppe-action="liberer" [disabled]="actionEnCours() === 'liberer'" (click)="libererEnveloppe()">
+                  {{ 'libelle.financer.detail.liberer' | texte }}
+                </button>
+              }
+              @if (d.envelope.status === 'released' || d.envelope.status === 'abandoned') {
+                <button type="button" class="btn btn-primary" data-enveloppe-action="reprendre" [disabled]="actionEnCours() === 'reprendre'" (click)="reprendreEnveloppe()">
+                  {{ 'libelle.financer.detail.reprendre' | texte }}
+                </button>
+              }
+              @if (d.envelope.status !== 'closed') {
+                <button type="button" class="btn btn-secondary" data-enveloppe-action="cloturer" [disabled]="actionEnCours() === 'cloturer'" (click)="cloturerEnveloppe()">
+                  {{ 'libelle.financer.detail.cloturer' | texte }}
+                </button>
+              }
               <button type="button" class="btn btn-secondary" data-simuler-abandon (click)="simulerAbandon(d.envelope.id)">
                 {{ 'libelle.financer.detail.simuler-abandon' | texte }}
               </button>
@@ -211,7 +226,14 @@ import { FinancerRelais } from './financer.relais';
 
           <div class="fin-parties">
             <article class="fin-partie">
-              <h3>{{ 'libelle.financer.detail.depassements' | texte: { nombre: d.overruns.length } }}</h3>
+              <div class="fin-detail-entete">
+                <h3>{{ 'libelle.financer.detail.depassements' | texte: { nombre: d.overruns.length } }}</h3>
+                @if (peutFacturerDepassements()) {
+                  <button type="button" class="btn btn-secondary" data-facturer-depassements [disabled]="actionEnCours() === 'facturer'" (click)="facturerDepassements()">
+                    {{ 'libelle.financer.detail.facturer' | texte }}
+                  </button>
+                }
+              </div>
               @for (o of d.overruns; track o.id) {
                 <div class="fin-overrun-row" [attr.data-depassement]="o.id">
                   <span>{{ o.reasonLabel }} · {{ o.amountCents | cents }} · {{ o.statusLabel }}</span>
@@ -245,7 +267,31 @@ import { FinancerRelais } from './financer.relais';
             <article class="fin-partie">
               <h3>{{ 'libelle.financer.detail.demandes' | texte: { nombre: d.requests.length } }}</h3>
               @for (r of d.requests; track r.id) {
-                <p>{{ r.requesterId }} · {{ r.amountCents | cents }} · {{ r.statusLabel }}</p>
+                <div class="fin-overrun-row" [attr.data-demande]="r.id">
+                  <span>{{ r.requesterId }} · {{ r.amountCents | cents }} · {{ r.statusLabel }}</span>
+                  @if (r.status === 'pending') {
+                    <span class="fin-detail-actions">
+                      <button
+                        type="button"
+                        class="btn btn-primary"
+                        data-arbitrer-demande="approve"
+                        [disabled]="actionEnCours() === r.id"
+                        (click)="arbitrerDemande(r.id, 'approve')"
+                      >
+                        {{ 'libelle.financer.detail.autoriser' | texte }}
+                      </button>
+                      <button
+                        type="button"
+                        class="btn btn-secondary"
+                        data-arbitrer-demande="refuse"
+                        [disabled]="actionEnCours() === r.id"
+                        (click)="arbitrerDemande(r.id, 'refuse')"
+                      >
+                        {{ 'libelle.financer.detail.refuser' | texte }}
+                      </button>
+                    </span>
+                  }
+                </div>
               } @empty {
                 <p>{{ 'libelle.financer.detail.aucun' | texte }}</p>
               }
@@ -253,7 +299,20 @@ import { FinancerRelais } from './financer.relais';
             <article class="fin-partie">
               <h3>{{ 'libelle.financer.detail.retours' | texte: { nombre: d.returns.length } }}</h3>
               @for (ret of d.returns; track ret.id) {
-                <p>{{ ret.label }} · {{ ret.amountCents | cents }}</p>
+                <div class="fin-overrun-row" [attr.data-retour]="ret.id">
+                  <span>{{ ret.label }} · {{ ret.amountCents | cents }}@if (ret.triggered) { · {{ 'libelle.financer.detail.retour-declenche' | texte }} }</span>
+                  @if (ret.active && !ret.triggered) {
+                    <button
+                      type="button"
+                      class="btn btn-secondary"
+                      data-declencher-retour
+                      [disabled]="actionEnCours() === ret.id"
+                      (click)="declencherRetour(ret.id)"
+                    >
+                      {{ 'libelle.financer.detail.declencher-retour' | texte }}
+                    </button>
+                  }
+                </div>
               } @empty {
                 <p>{{ 'libelle.financer.detail.aucun' | texte }}</p>
               }
@@ -276,6 +335,7 @@ export class FinancerPage implements OnInit {
   protected readonly detail = this.relais.detail;
   protected readonly apercuAbandon = this.relais.apercuAbandon;
   protected readonly actionEnCours = this.relais.actionEnCours;
+  protected readonly peutFacturerDepassements = this.relais.peutFacturerDepassements;
   protected readonly erreur = this.relais.erreur;
 
   ngOnInit(): void {
@@ -300,5 +360,29 @@ export class FinancerPage implements OnInit {
 
   protected arbitrerDepassement(id: string, decision: 'approve' | 'refuse'): Promise<void> {
     return this.relais.arbitrerDepassement(id, decision);
+  }
+
+  protected facturerDepassements(): Promise<void> {
+    return this.relais.facturerDepassements();
+  }
+
+  protected arbitrerDemande(id: string, decision: 'approve' | 'refuse'): Promise<void> {
+    return this.relais.arbitrerDemande(id, decision);
+  }
+
+  protected declencherRetour(id: string): Promise<void> {
+    return this.relais.declencherRetour(id);
+  }
+
+  protected libererEnveloppe(): Promise<void> {
+    return this.relais.libererEnveloppe();
+  }
+
+  protected reprendreEnveloppe(): Promise<void> {
+    return this.relais.reprendreEnveloppe();
+  }
+
+  protected cloturerEnveloppe(): Promise<void> {
+    return this.relais.cloturerEnveloppe();
   }
 }

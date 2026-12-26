@@ -44,6 +44,7 @@ import { DroitsReglagesService } from './core/droits-reglages';
 import { ReperesDesTextes } from './core/reperes-des-textes';
 import { ApparenceService, appareilEnModeSombre, styleApplique, StyleDInterface, STYLES_D_INTERFACE } from './core/apparence';
 import { ChubInterfaceService } from './core/chub-interface';
+import { ChubClient } from './chub/chub-client.service';
 import { dateEnClair } from './core/format';
 import { TextePipe } from './core/textes';
 import { PwaService } from './core/pwa';
@@ -78,6 +79,11 @@ export class App implements OnInit {
   protected readonly onLoginPage = computed(() => this.url().startsWith(LOGIN_PATH));
   protected error = signal<string | null>(null);
   private readonly chub = inject(ChubInterfaceService);
+  private readonly chubClient = inject(ChubClient);
+  protected readonly mutationsEnAttente = this.chubClient.mutationsEnAttente;
+  protected synchroniserHorsLigne(): void {
+    void this.chubClient.rejouerFileHorsLigne();
+  }
   protected readonly zones = computed(() => orderedZones());
   /** Zones hors bande phare : les interfaces Forecast s'ouvrent via `/forecast`, et celles que l'administration a fermées ne se montrent pas. */
   protected readonly nonFlagshipZones = computed(() => {

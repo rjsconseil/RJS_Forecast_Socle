@@ -2,6 +2,7 @@ import { HttpClient, HttpContext, HttpContextToken } from '@angular/common/http'
 import { Injectable, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { ApiError, newRequestKey, toApiError } from '../core/api-error';
+import { ChubFileHorsLigneService } from './chub-file-hors-ligne.service';
 
 /** Écriture qui ne change pas les données lues (lecture, aperçu, préférences déjà appliquées) : n'avance pas DataChanges. */
 export const SILENT_WRITE = new HttpContextToken<boolean>(() => false);
@@ -181,6 +182,7 @@ function nomFichierDisposition(disposition: string | null, secours: string): str
 @Injectable({ providedIn: 'root' })
 export class ChubClient {
   private readonly http = inject(HttpClient);
+  private readonly fileHorsLigne = inject(ChubFileHorsLigneService);
   private readonly effetsConnus = new Map<string, ChubEffet>();
   private readonly lecturesEnVol = new Map<string, Promise<unknown>>();
 
@@ -188,6 +190,25 @@ export class ChubClient {
   readonly indisponible = signal(false);
   /** Dernière erreur d'indisponibilité CHUB observée (pour bannière / reprise maîtrisée). */
   readonly derniereIndisponibilite = signal<ApiError | null>(null);
+  /** Nombre de mutations idempotentes mises en file hors-ligne dans IndexedDB. */
+  readonly mutationsEnAttente = this.fileHorsLigne.enAttente;
+  /** Vrai pendant la synchronisation FIFO des mutations hors-ligne. */
+  readonly synchronisationEnCours = this.fileHorsLigne.rejeuEnCours;
+
+  constructor() {
+    if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+      window.addEventListener('online', () => {
+        void this.rejouerFileHorsLigne();
+      });
+    }
+  }
+
+  /** Rejoue dans l'ordre FIFO les mutations idempotentes stockées hors-ligne dans IndexedDB. */
+  rejouerFileHorsLigne(): Promise<{ synchronisees: number; ecartees: number; restantes: number }> {
+    return this.fileHorsLigne.rejouer((item) =>
+      this.demander(item.demande, item.entree, item.contexte as ChubContexte, { silent: false }),
+    );
+  }
 
   /** Envoie une demande normalisée au bus CHUB (`POST /api/chub/demande`) et renvoie l'enveloppe complète. */
   async demander<T = unknown>(
@@ -267,14 +288,22 @@ export class ChubClient {
     demande: ChubDemande | string,
     entree?: Record<string, unknown>,
     contexte?: ChubContexte,
-    options?: { silent?: boolean; autoKey?: boolean },
+    options?: { silent?: boolean; autoKey?: boolean; enfilerSiHorsLigne?: boolean },
   ): Promise<ChubReponse<T>> {
     const meta = (CHUB_CONTRATS as Record<string, { idempotence?: boolean } | undefined>)[demande];
     const injectKey = options?.autoKey ?? (meta ? Boolean(meta.idempotence) : true);
     const ctx: ChubContexte | undefined = injectKey
       ? { requestKey: newRequestKey(), ...(contexte ?? {}) }
       : (contexte ? { ...contexte } : undefined);
-    return this.demander<T>(demande, entree, ctx, { silent: options?.silent ?? false });
+    return this.demander<T>(demande, entree, ctx, { silent: options?.silent ?? false }).catch(async (err) => {
+      const apiErr = toApiError(err);
+      const horsLigne = typeof navigator !== 'undefined' && navigator.onLine === false;
+      const eligible = Boolean(ctx?.requestKey) && !demande.startsWith('CHUB.SESSION.') && (options?.enfilerSiHorsLigne || horsLigne);
+      if (apiErr.isNetwork && eligible) {
+        await this.fileHorsLigne.enfiler({ demande, entree, contexte: ctx });
+      }
+      throw err;
+    });
   }
 
   /** Variante pratique d'exécution qui renvoie directement `donnees` et normalise les erreurs en `ApiError`. */

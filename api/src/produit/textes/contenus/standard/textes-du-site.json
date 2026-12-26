@@ -18989,6 +18989,46 @@
       "cle": "libelle.admin.chub-api.ouvrir-schema",
       "famille": "Libellés : autres écrans",
       "texte": "Ouvrir les schémas entrée / contexte / sortie"
+    },
+    {
+      "cle": "libelle.financer.detail.liberer",
+      "famille": "Libellés : autres écrans",
+      "texte": "Libérer l’enveloppe"
+    },
+    {
+      "cle": "libelle.financer.detail.reprendre",
+      "famille": "Libellés : autres écrans",
+      "texte": "Reprendre l’enveloppe"
+    },
+    {
+      "cle": "libelle.financer.detail.cloturer",
+      "famille": "Libellés : autres écrans",
+      "texte": "Clôturer l’enveloppe"
+    },
+    {
+      "cle": "libelle.financer.detail.facturer",
+      "famille": "Libellés : autres écrans",
+      "texte": "Facturer les dépassements accordés"
+    },
+    {
+      "cle": "libelle.financer.detail.declencher-retour",
+      "famille": "Libellés : autres écrans",
+      "texte": "Déclencher le retour"
+    },
+    {
+      "cle": "libelle.financer.detail.retour-declenche",
+      "famille": "Libellés : autres écrans",
+      "texte": "Déclenché"
+    },
+    {
+      "cle": "libelle.site.app.file-hors-ligne",
+      "famille": "Libellés : autres écrans",
+      "texte": "{nombre} {accord:nombre|écriture en attente de synchronisation|écritures en attente de synchronisation}."
+    },
+    {
+      "cle": "libelle.site.app.synchroniser-file",
+      "famille": "Libellés : autres écrans",
+      "texte": "Synchroniser maintenant"
     }
   ]
 }

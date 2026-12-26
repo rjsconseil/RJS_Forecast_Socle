@@ -43,6 +43,7 @@
     "e2e:ecrans": "node scripts/e2e-ci.mjs --ecrans",
     "e2e:gestes": "node scripts/e2e-ci.mjs --gestes",
     "e2e:famille": "node scripts/e2e-ci.mjs --famille",
+    "e2e:visuel": "node scripts/e2e-ci.mjs --ecrans",
     "e2e:ci": "node scripts/e2e-ci.mjs",
     "e2e:app": "node scripts/e2e-app.mjs",
     "styles:audit": "node scripts/styles-audit.mjs",

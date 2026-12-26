@@ -225,6 +225,19 @@
   },
   {
    "interfaces": [
+    "financement"
+   ],
+   "cles": [
+    "libelle.financer.detail.cloturer",
+    "libelle.financer.detail.declencher-retour",
+    "libelle.financer.detail.facturer",
+    "libelle.financer.detail.liberer",
+    "libelle.financer.detail.reprendre",
+    "libelle.financer.detail.retour-declenche"
+   ]
+  },
+  {
+   "interfaces": [
     "financement",
     "mon-projet-de-vie"
    ],
