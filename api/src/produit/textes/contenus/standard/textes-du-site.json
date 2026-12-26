@@ -18879,6 +18879,21 @@
       "cle": "libelle.bpm.bpm-screens.demarrer-un-projet-rjs-forecast",
       "famille": "Textes des écrans : budget, projets et clôture",
       "texte": "Démarrer un projet — RJS Forecast"
+    },
+    {
+      "cle": "libelle.site.preferences-du-profil.langue-interface",
+      "famille": "Libellés : autres écrans",
+      "texte": "Langue de l’interface"
+    },
+    {
+      "cle": "libelle.site.preferences-du-profil.langue-fr",
+      "famille": "Libellés : autres écrans",
+      "texte": "Français (standard)"
+    },
+    {
+      "cle": "libelle.site.preferences-du-profil.langue-en",
+      "famille": "Libellés : autres écrans",
+      "texte": "English (bêta)"
     }
   ]
 }

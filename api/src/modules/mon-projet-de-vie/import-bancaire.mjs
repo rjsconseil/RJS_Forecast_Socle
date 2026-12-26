@@ -27,7 +27,7 @@ export function createImportBancaire(socle, kit) {
     return budget.costCenters(ctx).map((c) => ({ ref: c.ref, label: c.label, direction: c.direction }));
   }
 
-  /** Aperçu sans écriture (`CHUB.MOUVEMENTS.IMPORT.APERCEVOIR`) : parse CSV/OFX et signale les doublons. */
+  /** Aperçu sans écriture (`CHUB.MOUVEMENTS.IMPORT.APERCEVOIR`) : parse CSV/OFX, auto-catégorise et signale les doublons. */
   function preview(ctx, input = {}) {
     const state = socle.stateOf(ctx);
     const { budgetId } = budgetCible(state, ctx, input.budgetId);
@@ -36,6 +36,7 @@ export function createImportBancaire(socle, kit) {
       format: input.format ?? 'auto',
       postes,
       defaultCostCenterRef: input.defaultCostCenterRef || 'std:divers',
+      reglesCategorisation: Array.isArray(input.reglesCategorisation) ? input.reglesCategorisation : [],
     });
     return {
       format: analyse.format,
@@ -50,7 +51,9 @@ export function createImportBancaire(socle, kit) {
   /** Exécution atomique idempotente (`CHUB.MOUVEMENTS.IMPORT.EXECUTER`) : crée toutes les lignes retenues en une transaction. */
   async function execute(ctx, input = {}) {
     const ignorerDoublons = input.ignorerDoublons !== false;
+    const ignorerDoublonsProbables = input.ignorerDoublonsProbables === true;
     const defaultCostCenterRef = input.defaultCostCenterRef || 'std:divers';
+    const reglesCategorisation = Array.isArray(input.reglesCategorisation) ? input.reglesCategorisation : [];
     const statutCible = input.status === ETATS.statutMouvement.planned
       ? ETATS.statutMouvement.planned
       : ETATS.statutMouvement.realized;
@@ -61,15 +64,17 @@ export function createImportBancaire(socle, kit) {
       const existantes = operationsDuBudget(tx.draft, budgetId);
 
       const preparees = Array.isArray(input.lignes) && input.lignes.length
-        ? enrichirLignesImport(input.lignes, existantes, { postes, defaultCostCenterRef }).lignes
+        ? enrichirLignesImport(input.lignes, existantes, { postes, defaultCostCenterRef, reglesCategorisation }).lignes
         : analyserImportBancaire(input.contenu, existantes, {
           format: input.format ?? 'auto',
           postes,
           defaultCostCenterRef,
+          reglesCategorisation,
         }).lignes;
 
-      const aCreer = ignorerDoublons ? preparees.filter((l) => !l.estDoublon) : preparees;
-      const ignores = ignorerDoublons ? preparees.filter((l) => l.estDoublon) : [];
+      const estEcartee = (l) => (ignorerDoublons && l.estDoublon) || (ignorerDoublonsProbables && l.doublonProbable);
+      const aCreer = preparees.filter((l) => !estEcartee(l));
+      const ignores = preparees.filter(estEcartee);
       const operationIds = [];
       const touches = [];
 

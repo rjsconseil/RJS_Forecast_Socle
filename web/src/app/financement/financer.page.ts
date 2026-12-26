@@ -213,7 +213,31 @@ import { FinancerRelais } from './financer.relais';
             <article class="fin-partie">
               <h3>{{ 'libelle.financer.detail.depassements' | texte: { nombre: d.overruns.length } }}</h3>
               @for (o of d.overruns; track o.id) {
-                <p>{{ o.reasonLabel }} · {{ o.amountCents | cents }} · {{ o.statusLabel }}</p>
+                <div class="fin-overrun-row" [attr.data-depassement]="o.id">
+                  <span>{{ o.reasonLabel }} · {{ o.amountCents | cents }} · {{ o.statusLabel }}</span>
+                  @if (o.status === 'pending') {
+                    <span class="fin-detail-actions">
+                      <button
+                        type="button"
+                        class="btn btn-primary"
+                        data-arbitrer="approve"
+                        [disabled]="actionEnCours() === o.id"
+                        (click)="arbitrerDepassement(o.id, 'approve')"
+                      >
+                        {{ 'libelle.financer.detail.autoriser' | texte }}
+                      </button>
+                      <button
+                        type="button"
+                        class="btn btn-secondary"
+                        data-arbitrer="refuse"
+                        [disabled]="actionEnCours() === o.id"
+                        (click)="arbitrerDepassement(o.id, 'refuse')"
+                      >
+                        {{ 'libelle.financer.detail.refuser' | texte }}
+                      </button>
+                    </span>
+                  }
+                </div>
               } @empty {
                 <p>{{ 'libelle.financer.detail.aucun' | texte }}</p>
               }
@@ -251,6 +275,7 @@ export class FinancerPage implements OnInit {
   protected readonly filtreStatut = this.relais.filtreStatut;
   protected readonly detail = this.relais.detail;
   protected readonly apercuAbandon = this.relais.apercuAbandon;
+  protected readonly actionEnCours = this.relais.actionEnCours;
   protected readonly erreur = this.relais.erreur;
 
   ngOnInit(): void {
@@ -271,5 +296,9 @@ export class FinancerPage implements OnInit {
 
   protected simulerAbandon(id: string): Promise<void> {
     return this.relais.simulerAbandon(id);
+  }
+
+  protected arbitrerDepassement(id: string, decision: 'approve' | 'refuse'): Promise<void> {
+    return this.relais.arbitrerDepassement(id, decision);
   }
 }

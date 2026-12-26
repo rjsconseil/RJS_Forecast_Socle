@@ -10,10 +10,15 @@ export interface LigneImportBancaire {
   amount: number;
   amountCents: number;
   costCenterRef: string | null;
+  categorieSource?: 'csv' | 'regle' | 'historique' | 'mot_cle' | 'defaut';
   fitId: string | null;
   fingerprint: string;
   estDoublon: boolean;
+  doublonType?: 'exact' | 'fitId' | 'lot' | 'flou' | null;
   doublonOperationId: string | null;
+  doublonProbable?: boolean;
+  doublonProbableOperationId?: string | null;
+  doublonEcartJours?: number | null;
   selectionnee: boolean;
 }
 
@@ -25,6 +30,8 @@ export interface ApercuImportBancaire {
     total: number;
     nouvelles: number;
     doublons: number;
+    doublonsProbables?: number;
+    autoCategorisees?: number;
     invalides: number;
     totalChargesCents: number;
     totalRevenusCents: number;

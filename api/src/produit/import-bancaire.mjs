@@ -257,45 +257,198 @@ export function parserOfxBancaire(contenu) {
   return { lignes, erreurs };
 }
 
-/** Construit l'index des empreintes existantes sur les opérations actives du budget cible. */
+/** Extrait un FITID bancaire déjà enregistré dans la note d'une opération (`Import bancaire (FITID)`). */
+function extraireFitIdNote(note) {
+  const m = /Import bancaire \(([^)]+)\)/.exec(String(note ?? ''));
+  return m ? m[1].trim() : null;
+}
+
+/** Nombre entier de jours calendaires entre deux dates ISO `YYYY-MM-DD`. */
+function ecartJoursIso(dateA, dateB) {
+  const a = Date.parse(`${dateA}T00:00:00Z`);
+  const b = Date.parse(`${dateB}T00:00:00Z`);
+  if (!Number.isFinite(a) || !Number.isFinite(b)) return Number.POSITIVE_INFINITY;
+  return Math.round(Math.abs(a - b) / 86_400_000);
+}
+
+const MOTS_BRUIT_BANCAIRE = new Set([
+  'carte', 'paiement', 'virement', 'prelevement', 'prlv', 'vir', 'sepa', 'cheque', 'retrait',
+  'ach', 'fac', 'facture', 'eur', 'fra', 'paris', 'france', 'mensuel', 'operation', 'importee',
+  'web', 'sarl', 'sas', 'eurl', 'pour', 'avec', 'dans', 'vers', 'chez',
+]);
+
+/** Extrait les jetons significatifs d'un libellé bancaire pour l'apprentissage sur historique. */
+export function extraireMotsSignificatifs(label) {
+  return normaliserTexteImport(label)
+    .split(' ')
+    .filter((mot) => mot.length >= 3 && !/^\d+$/.test(mot) && !MOTS_BRUIT_BANCAIRE.has(mot));
+}
+
+/** Dictionnaire standard de mots-clés marchands → poste standard Forecast (appliqué si le poste existe sur le compte). */
+const MOTS_CLES_POSTES = [
+  { direction: 'charge', ref: 'std:alimentation', motifs: ['carrefour', 'leclerc', 'auchan', 'lidl', 'monoprix', 'franprix', 'intermarche', 'super u', 'casino', 'biocoop', 'picard', 'boulangerie', 'supermarche', 'epicerie', 'restaurant', 'ubereats', 'deliveroo', 'alimentation'] },
+  { direction: 'charge', ref: 'std:logement', motifs: ['loyer', 'edf', 'engie', 'veolia', 'totalenergies', 'assurance habitation', 'syndic', 'copropriete', 'ikea', 'leroy merlin', 'castorama', 'bricorama', 'logement'] },
+  { direction: 'charge', ref: 'std:transport', motifs: ['sncf', 'ratp', 'navigo', 'uber', 'bolt', 'essence', 'carburant', 'peage', 'autoroute', 'vinci autoroute', 'sanef', 'blablacar', 'parking', 'garage', 'air france', 'easyjet', 'transport'] },
+  { direction: 'charge', ref: 'std:sante', motifs: ['pharmacie', 'doctolib', 'medecin', 'dentiste', 'mutuelle', 'alan', 'laboratoire', 'optique', 'hopital', 'clinique', 'sante'] },
+  { direction: 'charge', ref: 'std:loisirs', motifs: ['netflix', 'spotify', 'disney', 'cinema', 'ugc', 'pathe', 'fnac', 'cultura', 'decathlon', 'steam', 'playstation', 'nintendo', 'basic fit', 'booking', 'airbnb', 'hotel', 'loisir'] },
+  { direction: 'charge', ref: 'std:enfants', motifs: ['creche', 'cantine', 'ecole', 'garderie', 'scolarite', 'periscolaire', 'jouet', 'enfant'] },
+  { direction: 'income', ref: 'std:salaires', motifs: ['salaire', 'paie', 'remuneration', 'traitement', 'prime', 'employeur'] },
+  { direction: 'income', ref: 'std:allocations', motifs: ['caf', 'allocation', 'apl', 'france travail', 'pole emploi', 'cpam'] },
+];
+
+/** Construit les index des opérations existantes (empreintes exactes, FITID, détection floue ±2j et apprentissage postes). */
 function indexerExistantes(operationsExistantes) {
-  const index = new Map();
+  const empreintes = new Map();
+  const parFitId = new Map();
+  const parDirectionMontant = new Map();
+  const postesParLibelle = new Map();
+  const postesParMot = new Map();
+
   for (const op of operationsExistantes) {
     if (!op || op.status === 'cancelled') continue;
     const date = op.realizedDate ?? op.date;
     const amountCents = op.realizedAmountCents ?? op.amountCents ?? 0;
-    const key = empreinteOperation({ date, direction: op.direction, amountCents, label: op.label });
-    if (!index.has(key)) index.set(key, op.id);
+    const direction = op.direction === 'income' ? 'income' : 'charge';
+    const key = empreinteOperation({ date, direction, amountCents, label: op.label });
+    if (!empreintes.has(key)) empreintes.set(key, op.id);
+
+    const fitId = extraireFitIdNote(op.note);
+    if (fitId && !parFitId.has(fitId)) parFitId.set(fitId, op.id);
+
+    const cleMontant = `${direction}|${amountCents}`;
+    const liste = parDirectionMontant.get(cleMontant) ?? [];
+    liste.push({ id: op.id, date, normLabel: normaliserTexteImport(op.label) });
+    parDirectionMontant.set(cleMontant, liste);
+
+    const ref = op.costCenterRef
+      ?? op.costCenterId
+      ?? (op.standardCostCenter ? `std:${op.standardCostCenter}` : null);
+    if (ref) {
+      const cleLib = `${direction}|${normaliserTexteImport(op.label)}`;
+      if (cleLib.length > direction.length + 1) postesParLibelle.set(cleLib, ref);
+      for (const mot of extraireMotsSignificatifs(op.label)) {
+        const cleMot = `${direction}|${mot}`;
+        let comptes = postesParMot.get(cleMot);
+        if (!comptes) {
+          comptes = new Map();
+          postesParMot.set(cleMot, comptes);
+        }
+        comptes.set(ref, (comptes.get(ref) ?? 0) + 1);
+      }
+    }
   }
-  return index;
+  return { empreintes, parFitId, parDirectionMontant, postesParLibelle, postesParMot };
 }
 
-/** Résout un poste par référence exacte ou nom normalisé parmi les postes du même sens du compte. */
-function resoudrePoste(indice, direction, postes, defautCharge, defautRevenu) {
-  const candidats = postes.filter((p) => !p.direction || p.direction === direction);
-  const defaut = direction === 'income'
-    ? (candidats.find((p) => p.ref === defautRevenu)?.ref ?? candidats[0]?.ref ?? defautRevenu)
-    : (candidats.find((p) => p.ref === defautCharge)?.ref ?? candidats[0]?.ref ?? defautCharge);
-  if (!indice) return defaut;
+/** Résout un poste candidat par référence exacte ou nom normalisé parmi les postes du même sens. */
+function trouverPosteExact(indice, candidats) {
+  if (!indice) return null;
   const brut = String(indice).trim();
+  if (!brut) return null;
   const parRef = candidats.find((p) => p.ref === brut);
   if (parRef) return parRef.ref;
   const norm = normaliserTexteImport(brut);
   const parNom = candidats.find((p) => normaliserTexteImport(p.label) === norm);
-  return parNom ? parNom.ref : defaut;
+  return parNom ? parNom.ref : null;
 }
 
-/** Enrichit une liste de lignes avec empreinte, détection de doublons (base + intra-lot) et totaux d'aperçu. */
+/** Détermine le poste le plus pertinent et sa source (`csv` > `regle` > `historique` > `mot_cle` > `defaut`). */
+function suggererPoste({
+  indice,
+  label,
+  direction,
+  postes,
+  defautCharge,
+  defautRevenu,
+  reglesCategorisation,
+  indexHistorique,
+}) {
+  const candidats = postes.filter((p) => !p.direction || p.direction === direction);
+  const refsDisponibles = new Set(candidats.map((p) => p.ref));
+  const defaut = direction === 'income'
+    ? (candidats.find((p) => p.ref === defautRevenu)?.ref ?? candidats[0]?.ref ?? defautRevenu)
+    : (candidats.find((p) => p.ref === defautCharge)?.ref ?? candidats[0]?.ref ?? defautCharge);
+
+  // 1. Indice explicite (colonne CSV ou choix utilisateur)
+  const explicite = trouverPosteExact(indice, candidats);
+  if (explicite) return { costCenterRef: explicite, categorieSource: 'csv' };
+
+  const normLabel = normaliserTexteImport(label);
+
+  // 2. Règles personnalisées passées par l'appelant
+  if (Array.isArray(reglesCategorisation) && reglesCategorisation.length) {
+    for (const regle of reglesCategorisation) {
+      if (!regle?.motif || !regle?.costCenterRef) continue;
+      if (regle.direction && regle.direction !== direction) continue;
+      const motif = normaliserTexteImport(regle.motif);
+      if (!motif || !normLabel.includes(motif)) continue;
+      const cible = trouverPosteExact(regle.costCenterRef, candidats);
+      if (cible) return { costCenterRef: cible, categorieSource: 'regle' };
+    }
+  }
+
+  // 3. Apprentissage sur l'historique réel du budget (libellé exact puis jetons majoritaires)
+  if (indexHistorique) {
+    const exactHist = indexHistorique.postesParLibelle.get(`${direction}|${normLabel}`);
+    if (exactHist && refsDisponibles.has(exactHist)) {
+      return { costCenterRef: exactHist, categorieSource: 'historique' };
+    }
+    const votes = new Map();
+    for (const mot of extraireMotsSignificatifs(label)) {
+      const comptes = indexHistorique.postesParMot.get(`${direction}|${mot}`);
+      if (!comptes) continue;
+      for (const [ref, n] of comptes.entries()) {
+        if (!refsDisponibles.has(ref)) continue;
+        votes.set(ref, (votes.get(ref) ?? 0) + n);
+      }
+    }
+    if (votes.size) {
+      const [meilleurRef] = [...votes.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0];
+      return { costCenterRef: meilleurRef, categorieSource: 'historique' };
+    }
+  }
+
+  // 4. Dictionnaire standard de mots-clés marchands
+  for (const regle of MOTS_CLES_POSTES) {
+    if (regle.direction !== direction || !refsDisponibles.has(regle.ref)) continue;
+    if (regle.motifs.some((m) => normLabel.includes(m))) {
+      return { costCenterRef: regle.ref, categorieSource: 'mot_cle' };
+    }
+  }
+
+  // 5. Poste par défaut
+  return { costCenterRef: defaut, categorieSource: 'defaut' };
+}
+
+/** Cherche un doublon probable (même sens, même montant au centime près, date à ±2 jours calendaires). */
+function chercherDoublonProbable(indexExistantes, { date, direction, amountCents }, fenetreJours = 2) {
+  const candidats = indexExistantes.parDirectionMontant.get(`${direction}|${amountCents}`);
+  if (!candidats?.length) return null;
+  let meilleur = null;
+  for (const op of candidats) {
+    const ecart = ecartJoursIso(date, op.date);
+    if (ecart <= fenetreJours && (!meilleur || ecart < meilleur.ecart)) {
+      meilleur = { id: op.id, ecart };
+    }
+  }
+  return meilleur;
+}
+
+/** Enrichit une liste de lignes avec empreinte, auto-catégorisation intelligente, détection de doublons (exact, FITID, lot, flou ±2j) et totaux. */
 export function enrichirLignesImport(brutes, operationsExistantes, {
   postes = [],
   defaultCostCenterRef = DEFAUT_POSTE_CHARGE,
   defaultIncomeCostCenterRef = DEFAUT_POSTE_REVENU,
+  reglesCategorisation = [],
+  fenetreJoursFlou = 2,
 } = {}) {
   const existantes = indexerExistantes(operationsExistantes);
   const vuesDansLot = new Set();
   const lignes = [];
   let nouvelles = 0;
   let doublons = 0;
+  let doublonsProbables = 0;
+  let autoCategorisees = 0;
   let totalChargesCents = 0;
   let totalRevenusCents = 0;
 
@@ -308,21 +461,42 @@ export function enrichirLignesImport(brutes, operationsExistantes, {
     if (!date || amountCents <= 0) continue;
 
     const fingerprint = empreinteOperation({ date, direction, amountCents, label });
-    const doublonOperationId = existantes.get(fingerprint) ?? null;
+    const parEmpreinte = existantes.empreintes.get(fingerprint) ?? null;
+    const parFitId = !parEmpreinte && l.fitId ? (existantes.parFitId.get(l.fitId) ?? null) : null;
+    const doublonOperationId = parEmpreinte ?? parFitId;
     const doublonInterne = !doublonOperationId && vuesDansLot.has(fingerprint);
     const estDoublon = Boolean(doublonOperationId || doublonInterne);
     vuesDansLot.add(fingerprint);
 
-    const costCenterRef = resoudrePoste(
-      l.costCenterRef ?? l.costCenterHint,
+    const probable = !estDoublon
+      ? chercherDoublonProbable(existantes, { date, direction, amountCents }, fenetreJoursFlou)
+      : null;
+    const doublonProbable = Boolean(probable);
+    const doublonType = parEmpreinte
+      ? 'exact'
+      : parFitId
+        ? 'fitId'
+        : doublonInterne
+          ? 'lot'
+          : doublonProbable
+            ? 'flou'
+            : null;
+
+    const { costCenterRef, categorieSource } = suggererPoste({
+      indice: l.costCenterRef ?? l.costCenterHint,
+      label,
       direction,
       postes,
-      defaultCostCenterRef,
-      defaultIncomeCostCenterRef,
-    );
+      defautCharge: defaultCostCenterRef,
+      defautRevenu: defaultIncomeCostCenterRef,
+      reglesCategorisation,
+      indexHistorique: existantes,
+    });
 
     if (estDoublon) doublons += 1;
     else nouvelles += 1;
+    if (doublonProbable) doublonsProbables += 1;
+    if (categorieSource !== 'defaut' && categorieSource !== 'csv') autoCategorisees += 1;
     if (direction === 'charge') totalChargesCents += amountCents;
     else totalRevenusCents += amountCents;
 
@@ -334,10 +508,15 @@ export function enrichirLignesImport(brutes, operationsExistantes, {
       amount,
       amountCents,
       costCenterRef,
+      categorieSource,
       fitId: l.fitId ?? null,
       fingerprint,
       estDoublon,
+      doublonType,
       doublonOperationId,
+      doublonProbable,
+      doublonProbableOperationId: probable?.id ?? null,
+      doublonEcartJours: probable?.ecart ?? null,
       selectionnee: !estDoublon,
     });
   }
@@ -348,6 +527,8 @@ export function enrichirLignesImport(brutes, operationsExistantes, {
       total: lignes.length,
       nouvelles,
       doublons,
+      doublonsProbables,
+      autoCategorisees,
       totalChargesCents,
       totalRevenusCents,
     },
@@ -360,6 +541,8 @@ export function analyserImportBancaire(contenu, operationsExistantes, {
   postes = [],
   defaultCostCenterRef = DEFAUT_POSTE_CHARGE,
   defaultIncomeCostCenterRef = DEFAUT_POSTE_REVENU,
+  reglesCategorisation = [],
+  fenetreJoursFlou = 2,
 } = {}) {
   const fmt = detecterFormatBancaire(contenu, format);
   const { lignes: brutes, erreurs } = fmt === 'ofx' ? parserOfxBancaire(contenu) : parserCsvBancaire(contenu);
@@ -367,6 +550,8 @@ export function analyserImportBancaire(contenu, operationsExistantes, {
     postes,
     defaultCostCenterRef,
     defaultIncomeCostCenterRef,
+    reglesCategorisation,
+    fenetreJoursFlou,
   });
   return {
     format: fmt,

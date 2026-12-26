@@ -17,4 +17,19 @@ export default [
       },
     },
   }],
+  ['DEPASSEMENTS.ARBITRER', 'POST', '/depassements/:id/arbitrer', {
+    exigeUtilisateur: true,
+    schema: {
+      entree: {
+        type: 'object',
+        required: ['id', 'decision'],
+        additionalProperties: false,
+        properties: {
+          id: { type: 'string', minLength: 1 },
+          decision: { type: 'string', enum: ['approve', 'refuse', 'cancel'] },
+          expectedRevision: { type: 'integer', minimum: 1 },
+        },
+      },
+    },
+  }],
 ];

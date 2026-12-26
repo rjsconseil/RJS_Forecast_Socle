@@ -55,5 +55,19 @@ test('application Financement : ses appels sont signés, elle a son profil, et e
   assert.deepEqual([enveloppes[0].id, enveloppes[0].amountCents, enveloppes[0].ceilingCents, enveloppes[0].availableCents, enveloppes[0].shared], [ouverte.envelope.id, 25000, 25000, 25000, false]);
   const detail = await demander('CHUB.FINANCER.ENVELOPPES.LIRE', { entree: { id: ouverte.envelope.id }, userId });
   assert.equal(detail.figures.ceilingCents, 25000);
+
+  // Arbitrage opérationnel d'un dépassement en attente depuis l'application Financement (N3 → relais N2 → moteur F_)
+  const cree = await demander('CHUB.FINANCEMENT.DEPASSEMENTS.CREER', {
+    entree: { id: ouverte.envelope.id, amount: 40, reason: 'enveloppe' },
+    contexte: { requestKey: 'financer-overrun-1' },
+    userId,
+  });
+  assert.equal(cree.overrun.status, 'pending');
+  const arbitre = await demander('CHUB.FINANCER.DEPASSEMENTS.ARBITRER', {
+    entree: { id: cree.overrun.id, decision: 'approve', expectedRevision: cree.overrun.revision },
+    userId,
+  });
+  assert.equal(arbitre.overrun.status, 'approved');
+  assert.equal(arbitre.overrun.amountCents, 4000);
   assert.ok(socle.modules.financer, 'module de niveau 3 monté');
 });

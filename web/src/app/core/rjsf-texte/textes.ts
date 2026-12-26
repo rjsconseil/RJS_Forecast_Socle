@@ -82,9 +82,55 @@ export let TEXTES_DE_TOUT_LE_SITE: Readonly<Record<string, string>> = Object.fre
 let interfaceActive: string | null = null;
 const cacheDesTermes = new Map<string, { base: Termes; termes: Termes }>();
 
-/** Signal de version des textes/forks/dictionnaire : rend réactifs les `computed()` lisant `texteDuSite()`. */
+/** Signal de version des textes/forks/dictionnaire : rend réactifs les `computed()` et `TextePipe`. */
 export const versionDesTextes = signal(0);
 const toucherVersionTextes = () => versionDesTextes.update((n) => n + 1);
+
+/** Langues d'interface disponibles : `fr` reste la référence standard, `en` est chargée à la demande (opt-in). */
+export type LangueDuSite = 'fr' | 'en';
+export const LANGUES_DISPONIBLES: readonly LangueDuSite[] = Object.freeze(['fr', 'en']);
+const CLE_STOCKAGE_LANGUE = 'rjs.lang';
+
+/** Langue active de l'interface (français par défaut). */
+export const langueActive = signal<LangueDuSite>('fr');
+let traductionsEn: Record<string, string> | null = null;
+let chargementEn: Promise<void> | null = null;
+
+function lireLangueStockee(): LangueDuSite {
+  try {
+    return typeof localStorage !== 'undefined' && localStorage.getItem(CLE_STOCKAGE_LANGUE) === 'en' ? 'en' : 'fr';
+  } catch {
+    return 'fr';
+  }
+}
+
+/** Charge paresseusement le dictionnaire anglais (`langues/en.json`) sans alourdir le bundle initial. */
+function chargerTraductionsEn(): Promise<void> {
+  if (traductionsEn) return Promise.resolve();
+  return chargementEn ??= import('./langues/en.json').then(({ default: dict }) => {
+    traductionsEn = dict as Record<string, string>;
+    toucherVersionTextes();
+  });
+}
+
+/** Change la langue d'interface active (`fr` standard ou `en` opt-in), persiste dans `localStorage` et rafraîchit les vues. */
+export async function choisirLangue(langue: LangueDuSite): Promise<void> {
+  const cible: LangueDuSite = langue === 'en' ? 'en' : 'fr';
+  try {
+    if (typeof localStorage !== 'undefined') localStorage.setItem(CLE_STOCKAGE_LANGUE, cible);
+  } catch { /* navigation privée ou SSR */ }
+  if (typeof document !== 'undefined' && document.documentElement) {
+    document.documentElement.lang = cible;
+  }
+  langueActive.set(cible);
+  if (cible === 'en') await chargerTraductionsEn();
+  toucherVersionTextes();
+}
+
+/** Applique la préférence de langue stockée si l'utilisateur a choisi `en` précédemment. */
+export function initialiserLangue(): void {
+  if (lireLangueStockee() === 'en') void choisirLangue('en');
+}
 
 /** L'interface dont le contenu s'applique (une interface sans fork, comme BPM-Astra : le standard). */
 export function choisirInterface(id: string | null | undefined) {
@@ -185,6 +231,9 @@ export function chargerOriginaux(): Promise<void> {
 
 export function texteBrut(cle: string): string {
   versionDesTextes();
+  if (langueActive() === 'en' && traductionsEn && Object.hasOwn(traductionsEn, cle)) {
+    return traductionsEn[cle];
+  }
   const fork = interfaceActive ? forks[interfaceActive] : undefined;
   return fork?.textes[cle] ?? enVigueur[cle] ?? forkProprietaire(cle)?.textes[cle] ?? cle;
 }
@@ -198,10 +247,32 @@ export function texteDuSite(cle: string, valeurs: Record<string, string | number
 /** Compose un texte libre avec le dictionnaire et les réglages en vigueur (essai de la page de réglage). */
 export const composerEnVigueur = (texte: string, valeurs: Record<string, string | number | null | undefined> = {}): string => composer(texte, valeurs, termesDe(interfaceActive), reglages, OUTILS);
 
-@Pipe({ name: 'texte' })
+function memesValeurs(a: Record<string, string | number> | undefined, b: Record<string, string | number> | undefined): boolean {
+  if (a === b) return true;
+  if (!a || !b) return false;
+  const keysA = Object.keys(a);
+  const keysB = Object.keys(b);
+  if (keysA.length !== keysB.length) return false;
+  return keysA.every((k) => a[k] === b[k]);
+}
+
+@Pipe({ name: 'texte', pure: false })
 export class TextePipe implements PipeTransform {
+  private derniereVersion = -1;
+  private derniereCle = '';
+  private dernieresValeurs: Record<string, string | number> | undefined;
+  private dernierResultat = '';
+
   transform(cle: string, valeurs?: Record<string, string | number>): string {
-    return texteDuSite(cle, valeurs);
+    const version = versionDesTextes();
+    if (version === this.derniereVersion && cle === this.derniereCle && memesValeurs(valeurs, this.dernieresValeurs)) {
+      return this.dernierResultat;
+    }
+    this.derniereVersion = version;
+    this.derniereCle = cle;
+    this.dernieresValeurs = valeurs ? { ...valeurs } : undefined;
+    this.dernierResultat = texteDuSite(cle, valeurs);
+    return this.dernierResultat;
   }
 }
 
@@ -228,6 +299,10 @@ export class TextesDuSiteService {
   private readonly recues = new Set<string>();
   /** Tout le contenu en vigueur est là. */
   private complet = false;
+
+  constructor() {
+    initialiserLangue();
+  }
 
   async apply(r: ContenuDuSite): Promise<void> {
     const connus = r.nombre ?? Object.keys(r.textes ?? {}).length;

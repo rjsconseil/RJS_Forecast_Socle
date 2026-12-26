@@ -93,8 +93,93 @@ test('import-bancaire · parse OFX 1.x SGML et détecte automatiquement le forma
   assert.equal(analyse.totaux.doublons, 1);
   assert.equal(analyse.totaux.nouvelles, 1);
   assert.equal(analyse.lignes[0].estDoublon, true);
+  assert.equal(analyse.lignes[0].doublonType, 'exact');
   assert.equal(analyse.lignes[0].doublonOperationId, 'op-existant');
   assert.equal(analyse.lignes[1].estDoublon, false);
+});
+
+test('import-bancaire · auto-catégorisation (règle > historique > mot-clé) et doublon flou à ±2 jours + FITID', () => {
+  const postes = [
+    { ref: 'std:alimentation', label: 'Alimentation', direction: 'charge' },
+    { ref: 'std:transport', label: 'Transport', direction: 'charge' },
+    { ref: 'std:logement', label: 'Logement', direction: 'charge' },
+    { ref: 'std:loisirs', label: 'Loisirs', direction: 'charge' },
+    { ref: 'std:divers', label: 'Divers', direction: 'charge' },
+    { ref: 'std:salaires', label: 'Salaires', direction: 'income' },
+    { ref: 'std:autresRevenus', label: 'Autres revenus', direction: 'income' },
+  ];
+  const existantes = [
+    {
+      id: 'op-hist-1',
+      status: 'realized',
+      date: '2026-11-10',
+      realizedDate: '2026-11-10',
+      direction: 'charge',
+      amountCents: 3200,
+      realizedAmountCents: 3200,
+      label: 'CLUB ESCALADE NORD',
+      standardCostCenter: 'loisirs',
+      note: 'Import bancaire (FIT-HIST-9)',
+    },
+    {
+      id: 'op-flou-1',
+      status: 'realized',
+      date: '2026-12-10',
+      realizedDate: '2026-12-10',
+      direction: 'charge',
+      amountCents: 4590,
+      realizedAmountCents: 4590,
+      label: 'CB SUPERMARCHE',
+      standardCostCenter: 'alimentation',
+    },
+  ];
+  const csv = `Date;Libellé;Montant
+2026-12-11;CARREFOUR MARKET PARIS;-45,90
+2026-12-12;CLUB ESCALADE NORD;-18,00
+2026-12-13;SNCF VOYAGEURS;-79,00
+2026-12-14;MAISON SPECIAL;-25,00
+2026-12-15;VIREMENT SALAIRE;+2100,00
+`;
+  const res = analyserImportBancaire(csv, existantes, {
+    postes,
+    reglesCategorisation: [{ motif: 'maison special', costCenterRef: 'std:logement' }],
+  });
+
+  assert.equal(res.lignes.length, 5);
+  // 1. Doublon probable à +1 jour (même sens & même montant 45,90 €) + mot-clé Carrefour → std:alimentation
+  assert.equal(res.lignes[0].estDoublon, false);
+  assert.equal(res.lignes[0].doublonProbable, true);
+  assert.equal(res.lignes[0].doublonType, 'flou');
+  assert.equal(res.lignes[0].doublonProbableOperationId, 'op-flou-1');
+  assert.equal(res.lignes[0].doublonEcartJours, 1);
+  assert.equal(res.lignes[0].costCenterRef, 'std:alimentation');
+  assert.equal(res.lignes[0].categorieSource, 'mot_cle');
+
+  // 2. Historique appris sur CLUB ESCALADE NORD → std:loisirs
+  assert.equal(res.lignes[1].costCenterRef, 'std:loisirs');
+  assert.equal(res.lignes[1].categorieSource, 'historique');
+
+  // 3. Mot-clé SNCF → std:transport
+  assert.equal(res.lignes[2].costCenterRef, 'std:transport');
+  assert.equal(res.lignes[2].categorieSource, 'mot_cle');
+
+  // 4. Règle personnalisée prioritaire → std:logement
+  assert.equal(res.lignes[3].costCenterRef, 'std:logement');
+  assert.equal(res.lignes[3].categorieSource, 'regle');
+
+  // 5. Revenu salaire → std:salaires
+  assert.equal(res.lignes[4].costCenterRef, 'std:salaires');
+  assert.equal(res.lignes[4].categorieSource, 'mot_cle');
+
+  assert.equal(res.totaux.doublonsProbables, 1);
+  assert.equal(res.totaux.autoCategorisees, 5);
+
+  // Doublon par FITID même si le libellé change
+  const ofxFitId = `<OFX><BANKTRANLIST><STMTTRN><DTPOSTED>20261111<TRNAMT>-32.00<FITID>FIT-HIST-9<NAME>AUTRE LIBELLE</STMTTRN></BANKTRANLIST></OFX>`;
+  const resFit = analyserImportBancaire(ofxFitId, existantes, { postes });
+  assert.equal(resFit.lignes[0].estDoublon, true);
+  assert.equal(resFit.lignes[0].doublonType, 'fitId');
+  assert.equal(resFit.lignes[0].doublonOperationId, 'op-hist-1');
 });
 
 test('import-bancaire · bout-en-bout via CHUB (aperçu sans écriture, validation schéma, exécution atomique, rejeu idempotent et doublons)', async (t) => {
