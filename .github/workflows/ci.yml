@@ -168,6 +168,8 @@ jobs:
       # Bus CHUB intégral (Tome 10 §19.1 Portes 1 & 2) : bijection 100 %, contrats TS synchronisés, 0 appel front hors CHUB.
       - name: Bus CHUB intégral (bijection 100 %, contrats TS, 0 appel front hors CHUB)
         run: npm run controle:chub -- --verifier
+      - name: Schémas OpenAPI 3.1, SDK CHUB et isolation des paquets moteurs M_ / F_
+        run: npm run chub:schemas -- --verifier && npm run chub:sdk -- --verifier && npm run moteurs:empaqueter -- --verifier
       # Standard d'accès aux données : les modules lisent par Object Management, les index du socle ou socle.lecture.
       - name: Accès aux données (aucun parcours direct de l'état au-delà du plafond)
         run: npm run controle:acces -- --verifier

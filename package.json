@@ -56,6 +56,8 @@
     "controle:chub": "node scripts/controle-chub.mjs",
     "chub:contrats": "node scripts/generer-contrats-chub.mjs",
     "chub:schemas": "node scripts/generer-schemas-chub.mjs",
+    "chub:sdk": "node scripts/generer-sdk-chub.mjs",
+    "moteurs:empaqueter": "node scripts/empaqueter-moteurs.mjs",
     "app:creer": "node scripts/creer-application.mjs",
     "chub:bench": "node scripts/bench-chub.mjs",
     "charge": "node scripts/charge-simultanee.mjs",
