@@ -49,8 +49,8 @@ function demandesChub(source) {
   return appels;
 }
 
-test('connecteur BPM (plateforme) : chaque appel correspond à une demande CHUB publiée et d’effet conforme', needsTypeScript, async () => {
-  for (const chemin of ['web/src/app/platform/connexion/api.service.ts']) {
+test('connecteur Mon projet de vie (tampon/mpv-acces) : chaque appel correspond à une demande CHUB publiée et d’effet conforme', needsTypeScript, async () => {
+  for (const chemin of ['web/src/app/mon-projet-de-vie/tampon/mpv-acces.ts']) {
     const appels = demandesChub(await lire(chemin));
     assert.ok(appels.length >= 60, `${chemin} doit émettre ses appels par CHUB (${appels.length} trouvés)`);
     for (const appel of appels) {

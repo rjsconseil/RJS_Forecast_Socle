@@ -13,8 +13,8 @@ test('calculs JS : chaque famille métier reste sous son plafond', () => {
 test('calculs JS : familles des fichiers', () => {
   assert.equal(familleDe('modules/budget/funding-rules.mjs'), 'financement');
   assert.equal(familleDe('modules/budget/lines.mjs'), 'budget');
-  assert.equal(familleDe('modules/bpm/closing.mjs'), 'cycle');
-  assert.equal(familleDe('modules/bpm/life.mjs'), 'bpm');
+  assert.equal(familleDe('modules/mon-projet-de-vie/closing.mjs'), 'cycle');
+  assert.equal(familleDe('modules/mon-projet-de-vie/life.mjs'), 'mon-projet-de-vie');
   assert.equal(familleDe('socle/calc/formula.mjs'), 'reglages');
   assert.equal(familleDe('socle/validation.mjs'), 'technique');
 });

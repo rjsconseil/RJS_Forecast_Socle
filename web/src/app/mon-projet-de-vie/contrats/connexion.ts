@@ -1,0 +1,4 @@
+/** Contrat de connexion, sans import de composant ni de catalogue d’écrans. */
+export { MpvAcces, CHARGE_NATURE_LABEL, TamponContextePage, TamponRafraichissement, newRequestKey, etatRequeteUrl, TamponBrouillons } from '../tampon';
+export { creerEcriture, creerEcritureParLigne, creerLectureTampon } from '../../platform/tampon';
+export type { MeteoSignal, SignalHealth, Bilan, BilanSource, BilanStatus, CenterCapRow, ClosingAction, ClosingActions, ClosingGroup, ClosingJourney, ClosingPoint, ReglementsCycle, BpmLifeManagement, EtatDEtape, LifeEtape, BpmBudgetRef, BpmRegister, ChargeNature, Direction, EntryInput, LifeGoal, LineStatus, RegisterLine, RegisterQuery, RegisterScope, SetupProfile, BpmProjectCard, BpmProjectDetail, BpmProjectsOverview, BpmTaskCard, BpmTasksOverview, FundingSource, ProjectBudget, ProjectChargeLine, ProjectOverrun, ReturnCadence, TaskBudgetRequest } from '../tampon';

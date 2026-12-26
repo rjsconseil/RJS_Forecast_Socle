@@ -3,14 +3,14 @@ import { FormsModule } from '@angular/forms';
 import { CentsPipe, PercentPipe, ShortDatePipe } from '../../../core/format';
 import { FigureLabelPipe } from '../../../core/figure-labels';
 import { TextePipe } from '../../../core/textes';
-import { BpmPageContext } from '../../bpm/contrat-interface/connexion';
-import { BpmPageFrame, BpmState, BpmAmount, BpmRouterLink, BpmModal, BpmGoalEditor } from '../../bpm/contrat-interface/objectifs-dates';
+import { TamponContextePage } from '../../contrats/connexion';
+import { BpmPageFrame, BpmState, BpmAmount, BpmRouterLink, BpmModal, BpmGoalEditor } from '../../contrats/objectifs-dates';
 import { MpvObjectifsDatesController } from './mpv-objectifs-dates.controller';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'mpv-objectifs-dates',
-  providers: [BpmPageContext],
+  providers: [TamponContextePage],
   imports: [TextePipe, FigureLabelPipe, BpmAmount, FormsModule, BpmRouterLink, BpmPageFrame, CentsPipe, ShortDatePipe, PercentPipe,
     BpmGoalEditor, BpmState, BpmModal],
   styleUrl: './mpv-objectifs-dates.page.scss',

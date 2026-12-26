@@ -42,7 +42,7 @@ t = performance.now();
 const reads = 200;
 for (let k = 0; k < reads; k += 1) {
   const ctx = users[k % users.length];
-  await server.store.within(ctx.userId, () => server.modules.bpm.reads.register(ctx, { period: '2026-11' }));
+  await server.store.within(ctx.userId, () => server.modules['mon-projet-de-vie'].reads.register(ctx, { period: '2026-11' }));
 }
 console.log(`Lecture du registre (${reads} requêtes, ${Math.min(users.length, reads)} users différents, cache de 100) : ${ms((performance.now() - t) / reads)} par requête`);
 const mem = process.memoryUsage();

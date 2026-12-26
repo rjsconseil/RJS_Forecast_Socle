@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { CentsPipe, ShortDatePipe, SignedCentsPipe } from '../../core/format';
 import { TextePipe } from '../../core/textes';
-import { BpmPageContext } from '../../platform/page-context';
+import { TamponContextePage } from '../../platform/tampon/tampon-contexte';
 import { ModalComponent } from '../../shared/modal.component';
 import { groupesDeLaComparaison, imageDeLaPhoto, nomDeLaLigne, nomDeLaPhoto, relaisComparaison, relaisPhotos, sorteDePhoto, type Photo } from '../tampon';
 import { FamilleLecture } from './famille-lecture';
@@ -61,7 +61,7 @@ import { FamilleVisage } from './famille-visage';
 export class FamilleComparaison {
   protected readonly photos = relaisPhotos();
   protected readonly comparaison = relaisComparaison();
-  private readonly ctx = inject(BpmPageContext);
+  private readonly ctx = inject(TamponContextePage);
   protected readonly choisie = signal<string | null>(null);
   protected readonly nomChoisi = computed(() => { const p = this.photos.vue().donnees?.photos.find((x) => x.id === this.choisie()); return p ? nomDeLaPhoto(p) : ''; });
   protected readonly ouverte = computed(() => !!this.ctx.query().get('a') && !!this.ctx.query().get('b'));

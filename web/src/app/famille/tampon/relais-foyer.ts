@@ -1,5 +1,5 @@
 import { inject } from '@angular/core';
-import { BpmPageContext } from '../../platform/page-context';
+import { TamponContextePage } from '../../platform/tampon/tampon-contexte';
 import type { CompteMembre, Equilibre, LectureMembres, Membre } from './famille-modeles';
 import { relaisLecture, renseignes } from './famille-relais';
 
@@ -12,7 +12,7 @@ const membreVu = (membre: Membre, { comptes, equilibre }: LectureMembres): Membr
 export const voitToutLeBudget = (m: Membre): boolean => ['parent_pilote', 'co_pilote'].includes(m.role) || m.vueBudget === 'complete';
 
 export function relaisMembres() {
-  const cycle = inject(BpmPageContext).q('cycle');
+  const cycle = inject(TamponContextePage).q('cycle');
   return relaisLecture('CHUB.FAMILLE.MEMBRES.LIRE', () => renseignes({ cycle: cycle() }), (brut) => {
     const presents = brut.membres.filter((m) => m.statut !== 'retire');
     return {

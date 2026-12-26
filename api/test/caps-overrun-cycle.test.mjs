@@ -9,7 +9,7 @@ async function setup() {
   const { socle } = await makeSocle({ closingLock: true });
   const { ctx } = await makeUser(socle, { label: 'Plafonds', openingStock: 1000, anchorDay: 1, cycleStartDate: '2026-11-01' });
   const budget = socle.modules.budget;
-  const bpm = socle.modules.bpm;
+  const bpm = socle.modules['mon-projet-de-vie'];
   const lifeId = bpm.closingJourney(ctx).context.budgets.find((b) => b.role === 'life').id;
   const setCap = (amount) => budget.setCaps(ctx, lifeId, { expectedRevision: socle.state.budgets[lifeId].revision, caps: { 'std:divers': amount }, merge: true });
   await budget.createOperation(ctx, { requestKey: key('op'), status: 'realized', direction: 'income', label: 'Salaire', amount: 2000, date: '2026-11-01', costCenterRef: 'std:salaires' });

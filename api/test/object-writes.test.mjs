@@ -7,7 +7,7 @@ async function fixture(t) {
   const { socle } = await makeSocle();
   t.after(() => socle.close());
   const { ctx, bundle } = await camille(socle);
-  return { socle, ctx, id: bundle.budgetId, budget: socle.scopeOf('budget').om, bpm: socle.scopeOf('bpm').om };
+  return { socle, ctx, id: bundle.budgetId, budget: socle.scopeOf('budget').om, bpm: socle.scopeOf('mon-projet-de-vie').om };
 }
 
 const untracked = (err) => err.code === 'UNTRACKED_WRITE' && err.details?.principle === 'P2';
@@ -69,7 +69,7 @@ test('P2 · une commande composée autorise plusieurs modifications du même obj
 
 test('P2 · les portées des modules métier ne donnent ni écrivain brut ni changement de portée', async (t) => {
   const { socle, bpm } = await fixture(t);
-  const scope = socle.scopeOf('bpm');
+  const scope = socle.scopeOf('mon-projet-de-vie');
   assert.equal(scope.data, scope.store);
   assert.equal(scope.data.mutate, undefined);
   assert.equal(bpm.store, undefined);

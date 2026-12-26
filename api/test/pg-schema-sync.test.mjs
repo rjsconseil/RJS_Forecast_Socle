@@ -41,11 +41,11 @@ test('pg-schema : zéro colonne manquante ou type incompatible sur les collectio
     await call('POST', '/api/admin/reglages/points', { label: 'Point sync' }, cookie);
     await call('PUT', `/api/admin/reglages/droits/${reg.body.userId}`, { expectedRevision: 0, familles: { formats: 'voir' } }, cookie);
 
-    const summary = await call('GET', '/api/bpm/summary', undefined, cookie);
+    const summary = await call('GET', '/api/mon-projet-de-vie/summary', undefined, cookie);
     const budgetId = summary.body?.composition?.budgetId ?? summary.body?.budget?.id;
     const patId = summary.body?.composition?.patrimoineId ?? summary.body?.patrimoine?.id;
     if (budgetId) {
-      const cc = await call('POST', '/api/bpm/cost-centers', { requestKey: 'sync-cc-1', label: 'Poste Sync', direction: 'charge' }, cookie);
+      const cc = await call('POST', '/api/mon-projet-de-vie/cost-centers', { requestKey: 'sync-cc-1', label: 'Poste Sync', direction: 'charge' }, cookie);
       const ccRef = cc.body?.costCenter?.ref ?? 'std:divers';
       await call('POST', '/api/budget/operations', {
         requestKey: 'sync-op-1', budgetId, label: 'Op Sync', direction: 'charge', amount: 15,
@@ -61,7 +61,7 @@ test('pg-schema : zéro colonne manquante ou type incompatible sur les collectio
       await call('POST', '/api/tasks', { requestKey: 'sync-task-1', projectId: proj.body.project.id, title: 'Tâche Sync' }, cookie);
     }
     if (patId) {
-      await call('POST', '/api/bpm/goals', { requestKey: 'sync-goal-1', label: 'Objectif Sync', type: 'achat', targetToday: 2000, date: '2027-12-31' }, cookie);
+      await call('POST', '/api/mon-projet-de-vie/goals', { requestKey: 'sync-goal-1', label: 'Objectif Sync', type: 'achat', targetToday: 2000, date: '2027-12-31' }, cookie);
     }
 
     // 3. Vérifier chaque collection populée contre le plan installé (colonnes métier + métadonnées + détails normalisés)

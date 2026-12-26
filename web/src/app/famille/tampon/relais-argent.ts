@@ -1,5 +1,5 @@
 import { inject } from '@angular/core';
-import { BpmPageContext } from '../../platform/page-context';
+import { TamponContextePage } from '../../platform/tampon/tampon-contexte';
 import { FamilleFoyer } from './famille-foyer';
 import { codesDe } from './famille-textes';
 import type { AxeDesDepenses, ChiffresPoste, GroupeDeMouvements, LectureRecapitulatif, Membre, Mouvement, PartDuCycle, Poste } from './famille-modeles';
@@ -10,7 +10,7 @@ const parGroupe = <T extends { groupe: string }>(objets: readonly T[]) =>
 
 /** Le budget du foyer : ce qui revient, réuni par sens et rangé du plus gros au plus petit, et les postes. La base dit ce qui court encore. */
 export function relaisBudget() {
-  const cycle = inject(BpmPageContext).q('cycle');
+  const cycle = inject(TamponContextePage).q('cycle');
   return relaisLecture('CHUB.FAMILLE.BUDGET.LIRE', () => renseignes({ cycle: cycle() }), (brut) => {
     const utiles = (sens: string) => brut.postes.filter((p) => p.sens === sens && !p.archive);
     const enCours = brut.series.filter((s) => s.moyenneCents !== null).sort((a, b) => b.moyenneCents! - a.moyenneCents!);
@@ -35,17 +35,17 @@ function parUrgence(tous: readonly Poste[]): Record<UrgenceDePlafond, Poste[]> {
   return Object.fromEntries(URGENCES_DES_PLAFONDS.map((u) => [u, de(u)])) as Record<UrgenceDePlafond, Poste[]>;
 }
 export function relaisPlafonds() {
-  const cycle = inject(BpmPageContext).q('cycle');
+  const cycle = inject(TamponContextePage).q('cycle');
   return relaisLecture('CHUB.FAMILLE.BUDGET.LIRE', () => renseignes({ cycle: cycle() }), (brut) => ({ ...brut, urgences: parUrgence(brut.postes) }));
 }
 
 /** Un poste expliqué : son plafond, qui le paie et ses mouvements. Rien n'est lu tant qu'aucun poste n'est demandé. */
 export function relaisDuPoste(demande: () => string | null | undefined) {
-  const cycle = inject(BpmPageContext).q('cycle');
+  const cycle = inject(TamponContextePage).q('cycle');
   return relaisLecture('CHUB.FAMILLE.POSTES.EXPLIQUER', () => { const id = demande(); return id ? { id, ...renseignes({ cycle: cycle() }) } : null; });
 }
 /** « Pourquoi ce poste en est là ? » : le poste ouvert vient de l'adresse (`?poste=`). */
-export const relaisExplication = () => relaisDuPoste(inject(BpmPageContext).q('poste'));
+export const relaisExplication = () => relaisDuPoste(inject(TamponContextePage).q('poste'));
 
 /** Ce que l'adresse du registre retient : des critères, une sorte de lignes (`vue`) et ce qui les réunit (`groupe`). */
 export const FILTRES_DES_MOUVEMENTS = ['etat', 'nature', 'posteId', 'membreId', 'projetId', 'texte'] as const;
@@ -66,7 +66,7 @@ export const personnesDe = (lignes: readonly Mouvement[]): string[] => [...new S
 export type GroupeDeLignes = Omit<GroupeDeMouvements, 'lignes'> & { lignes: Mouvement[] };
 
 export function relaisMouvements() {
-  const ctx = inject(BpmPageContext), foyer = inject(FamilleFoyer);
+  const ctx = inject(TamponContextePage), foyer = inject(FamilleFoyer);
   return relaisLecture('CHUB.FAMILLE.MOUVEMENTS.LISTER', () => {
     const q = ctx.query();
     return {
@@ -79,14 +79,14 @@ export function relaisMouvements() {
   });
 }
 export function relaisFiche() {
-  const fiche = inject(BpmPageContext).q('fiche');
+  const fiche = inject(TamponContextePage).q('fiche');
   return relaisLecture('CHUB.FAMILLE.MOUVEMENTS.FICHE.LIRE', () => (fiche() ? { id: fiche() } : null));
 }
 
 /** Ce que l'adresse du récapitulatif choisit : une date de coupe, un cycle et les projets comptés. */
 export const lectureDuRecapitulatif = (q: { get(nom: string): string | null }) => renseignes({ jour: q.get('jour') ?? undefined, cycle: q.get('cycle') ?? undefined, perimetre: q.get('perimetre') ?? undefined });
 export function relaisRecapitulatif() {
-  const ctx = inject(BpmPageContext), foyer = inject(FamilleFoyer);
+  const ctx = inject(TamponContextePage), foyer = inject(FamilleFoyer);
   // Sans le budget complet, le serveur refuserait : on ne demande rien.
   return relaisLecture('CHUB.FAMILLE.RECAPITULATIF.LIRE', () => (foyer.droits().voirBudget ? lectureDuRecapitulatif(ctx.query()) : null), (brut) => ({
     ...brut, alertes: avecLien(brut.alertes),
@@ -103,7 +103,7 @@ export function depensesPar(d: LectureRecapitulatif, axe: AxeDesDepenses): PartD
 }
 export const relaisPhotos = () => relaisLecture('CHUB.FAMILLE.PHOTOS.LISTER');
 export function relaisComparaison() {
-  const ctx = inject(BpmPageContext);
+  const ctx = inject(TamponContextePage);
   const a = ctx.q('a'), b = ctx.q('b');
   return relaisLecture('CHUB.FAMILLE.PHOTOS.COMPARER', () => (a() && b() && a() !== b() ? { a: a(), b: b() } : null));
 }

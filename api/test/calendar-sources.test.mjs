@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { at, camille, key, makeSocle, operation } from './helpers.mjs';
 
 const WINDOW = { from: '2026-10-26', to: '2026-12-06' };
-const P = (s) => s.modules.bpm.projects;
+const P = (s) => s.modules['mon-projet-de-vie'].projects;
 const setCalendar = (socle, id, value) =>
   socle.modules.administration.setParameter(`calendrier.${id}`, { value, expectedRevision: socle.modules.administration.parameter(null, `calendrier.${id}`).revision });
 
@@ -21,8 +21,8 @@ async function setup() {
 test('natures fournies : BPM donne ses règlements, ses tâches et ses rendez-vous au calendrier, qui ne dépend pas de lui', async () => {
   const { socle, ctx, cal, task } = await setup();
   const provided = cal.catalog().natures.filter((n) => n.provided).map((n) => [n.nature, n.module]);
-  assert.deepEqual(provided, [['bpmReglement', 'bpm'], ['bpmTache', 'bpm'], ['bpmRendezVous', 'bpm']]);
-  assert.ok(!socle.registry.modules.get('calendar').dependsOn.includes('bpm'), 'sens unique : le calendrier ignore BPM');
+  assert.deepEqual(provided, [['bpmReglement', 'mon-projet-de-vie'], ['bpmTache', 'mon-projet-de-vie'], ['bpmRendezVous', 'mon-projet-de-vie']]);
+  assert.ok(!socle.registry.modules.get('calendar').dependsOn.includes('mon-projet-de-vie'), 'sens unique : le calendrier ignore BPM');
   const r = cal.read(ctx, 'budgetPatrimoine', WINDOW);
   const due = r.events.find((e) => e.element === 'tache-echeance');
   assert.deepEqual([due.date, due.title, due.groupLabel, due.link], ['2026-11-20', 'Pose', 'Cuisine', `/mon-projet-de-vie/projets/${task.projectId}?task=${task.id}`]);
@@ -75,7 +75,7 @@ test('formats d’affichage : trois livrés, ceux de la configuration appelés d
 
 test('Météo : ses prévisions sont les événements du calendrier, une source retirée du calendrier quitte la Météo', async () => {
   const { socle, ctx, cal } = await setup();
-  const meteo = () => socle.modules.bpm.meteo.report(ctx).forecast;
+  const meteo = () => socle.modules['mon-projet-de-vie'].meteo.report(ctx).forecast;
   const tasks = (f) => f.items.filter((x) => x.kind === 'tache').map((x) => [x.date, x.label, x.detail]);
   assert.deepEqual(tasks(meteo()), [['2026-11-20', 'Pose', 'Projet « Cuisine »']]);
   const config = structuredClone(socle.parameters.value(socle.state, 'calendrier.budgetPatrimoine'));
@@ -129,14 +129,14 @@ test('contrat des natures fournies : champs déclarés, configuration et objets 
 test('les autres modules lisent le calendrier de référence : échéances et Météo ignorent les choix personnels', async () => {
   const { socle, ctx, cal } = await setup();
   await operation(socle, ctx, { direction: 'charge', label: 'Plombier', amount: 120, date: '2026-11-06', status: 'planned', costCenterRef: 'std:logement' });
-  const due = () => socle.modules.bpm.life.lifeManagement(ctx, {}).dueSoon.lines.map((l) => l.label);
+  const due = () => socle.modules['mon-projet-de-vie'].life.lifeManagement(ctx, {}).dueSoon.lines.map((l) => l.label);
   const before = due();
   assert.ok(before.includes('Plombier'));
   // La personne débranche les dépenses de son calendrier : sa lecture change, pas celle des autres modules.
   await cal.savePreferences(ctx, 'budgetPatrimoine', { plugged: ['revenu', 'tache-echeance'] });
   assert.ok(!cal.read(ctx, 'budgetPatrimoine', WINDOW).events.some((e) => e.title === 'Plombier'));
   assert.deepEqual(due(), before);
-  assert.ok(socle.modules.bpm.meteo.report(ctx).forecast.items.some((x) => x.label === 'Plombier'));
+  assert.ok(socle.modules['mon-projet-de-vie'].meteo.report(ctx).forecast.items.some((x) => x.label === 'Plombier'));
   // Une période plus longue que la fenêtre maximale est lue par tranches, sans perte ni doublon.
   const all = cal.events(ctx, 'budgetPatrimoine', { from: '2026-01-01', to: '2027-06-30' });
   assert.equal(new Set(all.map((e) => e.key)).size, all.length);

@@ -99,17 +99,17 @@ test('Évolution C · Étalement multi-cycles via CHUB : neutre par défaut, dir
   assert.equal(dirAvant.items.find((i) => i.key === 'provisions').valueCents, 0);
 
   // 2. Activer `financement.etalementActif = true` sur BPM uniquement (via /admin/Financement).
-  await reglerApp('financement', 'bpm', 'financement.etalementActif', true);
+  await reglerApp('financement', 'mon-projet-de-vie', 'financement.etalementActif', true);
   const pageFin = await demander('CHUB.ADMIN.MODULE.LIRE', { moduleId: 'financement' });
   assert.equal(pageFin.applications.find((a) => a.appId === 'famille').parametres.find((p) => p.key === 'financement.etalementActif').value, false, 'Famille reste à false');
   const detailActif = await demander('CHUB.PROJETS.DETAIL.LIRE', { id: proj.coreProjectId }, { userId });
   assert.equal(detailActif.budget.etalementActif, true, 'etalementActif exposé sur la fiche projet une fois activé');
 
   // Vérifier aussi que l'autorisation de plusieurs cadences expose availableFrequencies sur le tableau de bord BPM.
-  await reglerApp('cycle', 'bpm', 'cycle.cadencesAutorisees', 'monthly,quarterly');
+  await reglerApp('cycle', 'mon-projet-de-vie', 'cycle.cadencesAutorisees', 'monthly,quarterly');
   const dashMulti = await demander('CHUB.PILOTAGE.TABLEAU_BORD.LIRE', {}, { userId });
   assert.deepEqual(dashMulti.cycle.availableFrequencies, ['monthly', 'quarterly']);
-  await reglerApp('cycle', 'bpm', 'cycle.cadencesAutorisees', 'monthly');
+  await reglerApp('cycle', 'mon-projet-de-vie', 'cycle.cadencesAutorisees', 'monthly');
 
   // 3. Allouer 1 200 € étalés sur 6 cycles à partir de 2026-10 (effort périodique = 200 €).
   const alloue = await demander('CHUB.PROJET.ENVELOPPE.ALLOUER', {

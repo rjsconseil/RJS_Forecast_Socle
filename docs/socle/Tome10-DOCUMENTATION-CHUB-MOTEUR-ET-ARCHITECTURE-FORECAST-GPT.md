@@ -235,7 +235,7 @@ Un changement de schéma passe par l’installation et la [reprise des données]
 
 Prenons « reste de trésorerie d’une tâche ». Dans la [procédure de ventilation](../../base-de-donnees/objets/10-financement-fn.sql), le modèle appelle `@formule(financement.tresorerieRestante | part => x.part, paye => x.paye)`. La ligne donne des valeurs à deux entrées nommées. Le sens du calcul reste décrit par la formule. Le modèle sait sur quelles lignes travailler.
 
-1. Le produit déclare ses [calculs](../../api/src/produit/calculs/) et ses [métriques BPM](../../api/src/modules/bpm/metrics.mjs). Le moteur distingue notamment un calcul sur des entrées, un agrégat sur des lignes et une métrique qui peut dépendre d’autres chiffres.
+1. Le produit déclare ses [calculs](../../api/src/produit/calculs/) et ses [métriques BPM](../../api/src/modules/mon-projet-de-vie/metrics.mjs). Le moteur distingue notamment un calcul sur des entrées, un agrégat sur des lignes et une métrique qui peut dépendre d’autres chiffres.
 2. L’[analyse de l’expression](../../shared/moteur/m_formules.mjs) et sa [traduction SQL](../../shared/moteur/m_formules_sql.mjs) structurent la règle. Le modèle réutilise les entrées autorisées. Le navigateur n’envoie pas de SQL.
 3. `M_PROC_declarer_traitement` enregistre le modèle. `M_FUNC_resoudre_macros_formule` remplace les appels par les expressions attendues. `M_PROC_compiler_calculs` prépare les fonctions de calcul. Les dépendances permettent de cibler les recompilations lorsqu’une formule évolue.
 4. `M_PROC_declarer_procedure` organise la lecture du résultat. Pour la ventilation, suivre `FUNC_FN_ventilations` → `FN_res_ventilations` lorsque le résultat est enregistré → `PROC_FN_ventilations` → lecture `fnVentilations`. La procédure peut aussi calculer et rendre un résultat sans le conserver. La table de résultat n’a pas vocation à recevoir une saisie utilisateur.
@@ -278,7 +278,7 @@ Une colonne `tableResultat` vide désigne une lecture simple, déclarée avec `p
 
 La lecture « Règlements par cycle » choisit le profil, la période et le nombre de cycles à présenter. `DataManager.within` vérifie les révisions pertinentes. Pour une route de lecture, la liste déclarée des jeux de données guide le chargement. Le serveur assemble ce qui est déjà prêt et ne prépare que ce qui manque. L’assemblage peut réclamer un complément contrôlé si un lot n’est pas encore chargé.
 
-Un **lot** est ici un ensemble nommé de lignes nécessaires au serveur. Les 13 lots déclarés pour `/api/bpm/reglements-par-cycle` ne représentent donc ni 13 clics, ni 13 requêtes HTTP, ni nécessairement 13 calculs relancés. On y trouve notamment `projects`, `fnEnveloppes`, `fnVentilations`, `operations`, `postings`, `periodes` et `reglementsCycles`. Ce dernier est calculé par [PROC_MP_reglements_cycles](../../base-de-donnees/objets/18-reglements-cycles.sql). [BPM](../../api/src/modules/bpm/reglements-par-cycle.mjs) range ensuite les lignes par projet, source et période.
+Un **lot** est ici un ensemble nommé de lignes nécessaires au serveur. Les 13 lots déclarés pour `/api/mon-projet-de-vie/reglements-par-cycle` ne représentent donc ni 13 clics, ni 13 requêtes HTTP, ni nécessairement 13 calculs relancés. On y trouve notamment `projects`, `fnEnveloppes`, `fnVentilations`, `operations`, `postings`, `periodes` et `reglementsCycles`. Ce dernier est calculé par [PROC_MP_reglements_cycles](../../base-de-donnees/objets/18-reglements-cycles.sql). [BPM](../../api/src/modules/mon-projet-de-vie/reglements-par-cycle.mjs) range ensuite les lignes par projet, source et période.
 
 Lorsque les lectures ne sont pas immédiatement disponibles, [le lecteur SQL](../../api/src/moteur/m_stockage/m_ecrans.mjs) vérifie la révision et travaille sur une image cohérente en `REPEATABLE READ READ ONLY`. `M_PROC_ouvrir_lots` groupe l’ouverture des procédures. Le client enchaîne ensuite les récupérations de curseurs et les fermetures. **Deux allers-retours** désignent le principe de regroupement de cette partie du protocole. Les contrôles de révision, les limites de transaction et le trajet navigateur–serveur s’ajoutent. Une lecture peut aussi laisser des traces techniques de cache ou de lancement sans modifier de fait financier.
 
@@ -382,7 +382,7 @@ La partition système porte notamment les informations communes. Une commande de
 
 ### 5.2 Ce que signifie « créer mon projet de vie »
 
-Le geste commence dans N0. Lorsqu’il trouve la composition `initialUserBundle`, le service `users` lui confie le travail spécialisé. [BPM la fournit](../../api/src/modules/bpm/extensions.mjs) dans sa propre portée. Le même brouillon rassemble, dans l’ordre métier,
+Le geste commence dans N0. Lorsqu’il trouve la composition `initialUserBundle`, le service `users` lui confie le travail spécialisé. [BPM la fournit](../../api/src/modules/mon-projet-de-vie/extensions.mjs) dans sa propre portée. Le même brouillon rassemble, dans l’ordre métier,
 
 1. la personne dans `SY_users`,
 2. le projet racine dans `MP_core_projects`, créé sans enveloppe de projet secondaire,
@@ -402,7 +402,7 @@ Le nombre de lignes SQL nécessaires à ces responsabilités varie selon le parc
 
 Le réglage effectif d’une préférence doit être recherché dans sa portée, globale ou individuelle. Une valeur de profil admise peut remplacer la valeur du site. Une réinitialisation supprime l’effet de la surcharge dans le circuit prévu. Une formule ou un seuil partagé peut avoir des conséquences au-delà de la page qui a déclenché le changement. Le [catalogue chargé à l’ouverture](../../api/src/moteur/m_stockage/m_catalogues.mjs) et le [paramètre résolu à l’usage](../../api/src/moteur/m_reglages/m_parametres.mjs) ne sont pas interchangeables. Ne pas supposer que toute modification SQL est observée à chaud.
 
-L’[inspecteur](../../api/src/moteur/m_objets/m_inspecteur.mjs) rassemble les contrôles fournis par les modules. Un contrôle non exécuté, une alerte et une erreur ne donnent pas la même assurance. La règle `C05` dans [l’inspection BPM](../../api/src/modules/bpm/inspection.mjs) reste `not-run` tant que `budget.consolidationActive` vaut `false` (défaut) ; une fois activée pour l'application, elle vérifie la cohérence des deux consolidations SQL (`PROC_MB_impact_consolidation`) et l'isolement explicite des projets sans enveloppe.
+L’[inspecteur](../../api/src/moteur/m_objets/m_inspecteur.mjs) rassemble les contrôles fournis par les modules. Un contrôle non exécuté, une alerte et une erreur ne donnent pas la même assurance. La règle `C05` dans [l’inspection BPM](../../api/src/modules/mon-projet-de-vie/inspection.mjs) reste `not-run` tant que `budget.consolidationActive` vaut `false` (défaut) ; une fois activée pour l'application, elle vérifie la cohérence des deux consolidations SQL (`PROC_MB_impact_consolidation`) et l'isolement explicite des projets sans enveloppe.
 
 **Vers N1 et CHUB.** N1 reçoit un titulaire et une portée. CHUB atteint N0 pour la sélection d’interface, et dépend des contrôles de N0 pour les autres demandes. Une connexion, une gestion des droits ou un chargement des textes reste accessible par les services de plateforme.
 
@@ -471,19 +471,19 @@ Le service est technique. Budget et Patrimoine utilisent ses règles, chacun dan
 
 **Question de départ.** Que faut-il montrer ou décider pour cette personne, à ce moment, en reliant ses projets à son projet de vie ? Un domaine isolé connaît son résultat. L’application connaît le parcours.
 
-**Lien avec N2.** [BPM](../../api/src/modules/bpm/index.mjs) déclare directement `users`, `core`, `budget`, `patrimoine`, `calendar` et `financement`. Il peut donc réunir la situation du jour, les engagements, les projets et leurs sources. Il possède aussi des objets de coordination, dont la composition, la liaison, les périodes, les clôtures et les décisions de clôture. Leur stockage peut porter le préfixe `M_`, même si la nature est enregistrée par BPM.
+**Lien avec N2.** [BPM](../../api/src/modules/mon-projet-de-vie/index.mjs) déclare directement `users`, `core`, `budget`, `patrimoine`, `calendar` et `financement`. Il peut donc réunir la situation du jour, les engagements, les projets et leurs sources. Il possède aussi des objets de coordination, dont la composition, la liaison, les périodes, les clôtures et les décisions de clôture. Leur stockage peut porter le préfixe `M_`, même si la nature est enregistrée par BPM.
 
 ### 8.1 Les trois travaux de BPM
 
-**Composer une lecture.** Le [tableau de bord et les commandes principales](../../api/src/modules/bpm/principal.mjs) s’appuient sur le contexte partagé du profil et de la période. [Les variables](../../api/src/modules/bpm/variables.mjs) apportent les valeurs d’origine. [Les métriques](../../api/src/modules/bpm/metrics.mjs) explicitent les relations entre chiffres. Le registre expose les lignes qui permettent de les expliquer. Une synthèse peut donc guider vers un sous-ensemble précis de mouvements.
+**Composer une lecture.** Le [tableau de bord et les commandes principales](../../api/src/modules/mon-projet-de-vie/principal.mjs) s’appuient sur le contexte partagé du profil et de la période. [Les variables](../../api/src/modules/mon-projet-de-vie/variables.mjs) apportent les valeurs d’origine. [Les métriques](../../api/src/modules/mon-projet-de-vie/metrics.mjs) explicitent les relations entre chiffres. Le registre expose les lignes qui permettent de les expliquer. Une synthèse peut donc guider vers un sous-ensemble précis de mouvements.
 
-**Coordonner une écriture.** [Créer un projet](../../api/src/modules/bpm/project-commands.mjs) demande au noyau de créer l’identité, à Budget d’établir la branche rattachée au budget de vie et au financement d’établir les moyens selon la demande. Sur la même logique, modifier ensemble l’objectif patrimonial et l’horizon requiert les références de deux objets. L’orchestrateur fait coopérer leurs propriétaires dans une unité atomique.
+**Coordonner une écriture.** [Créer un projet](../../api/src/modules/mon-projet-de-vie/project-commands.mjs) demande au noyau de créer l’identité, à Budget d’établir la branche rattachée au budget de vie et au financement d’établir les moyens selon la demande. Sur la même logique, modifier ensemble l’objectif patrimonial et l’horizon requiert les références de deux objets. L’orchestrateur fait coopérer leurs propriétaires dans une unité atomique.
 
-**Ordonner le travail restant.** Le [parcours](../../api/src/modules/bpm/parcours.mjs), la [météo](../../api/src/modules/bpm/meteo.mjs) et la [clôture](../../api/src/modules/bpm/closing.mjs) transforment des résultats en questions et en cibles. Une alerte peut suggérer de relever une part, relire une ligne ou reporter une échéance. L’écran doit distinguer le conseil, le blocage réel et le simple état informatif.
+**Ordonner le travail restant.** Le [parcours](../../api/src/modules/mon-projet-de-vie/parcours.mjs), la [météo](../../api/src/modules/mon-projet-de-vie/meteo.mjs) et la [clôture](../../api/src/modules/mon-projet-de-vie/closing.mjs) transforment des résultats en questions et en cibles. Une alerte peut suggérer de relever une part, relire une ligne ou reporter une échéance. L’écran doit distinguer le conseil, le blocage réel et le simple état informatif.
 
 ### 8.2 Le passage vers CHUB
 
-Le fichier [routes.mjs](../../api/src/modules/bpm/routes.mjs) donne le point de jonction. Une route peut appeler un service du module BPM, une commande Budget ou une composition. Le [catalogue CHUB](../../api/src/produit/chub-catalogue.mjs) associe à chaque couple méthode et chemin une intention stable. L’acteur annoncé est `bpm` pour les 82 routes de ce périmètre. L’auteur d’une écriture sous-jacente peut être Budget, le noyau ou Patrimoine.
+Le fichier [routes.mjs](../../api/src/modules/mon-projet-de-vie/routes.mjs) donne le point de jonction. Une route peut appeler un service du module BPM, une commande Budget ou une composition. Le [catalogue CHUB](../../api/src/produit/chub-catalogue.mjs) associe à chaque couple méthode et chemin une intention stable. L’acteur annoncé est `bpm` pour les 82 routes de ce périmètre. L’auteur d’une écriture sous-jacente peut être Budget, le noyau ou Patrimoine.
 
 **Exemple.** `CHUB.ENTREE.CREER` est le nom historique du contrat de création d’une ligne. Le champ `direction` peut indiquer une charge. Le serveur choisit le budget de vie si le corps ne désigne aucun budget. Dans notre cas, oublier le budget du projet changerait la destination demandée. Le relais doit le résoudre à partir du contexte de la tâche, puis le serveur vérifier la relation.
 
@@ -613,9 +613,9 @@ La source d’une opération de projet est résolue à partir de la saisie, de l
 
 Le parcours courant collecte les points, les décisions, leurs échéances et les conséquences. En mode clôture, le verrou peut empêcher d’engager la période suivante. Un point ouvert admissible se reporte vers une destination. Retirer le report avant la finalisation rouvre la décision. La prévision est effectivement déplacée lorsque la clôture applique le report.
 
-[`finalizeClosing`](../../api/src/modules/bpm/closing.mjs) vérifie l’avancement et les contrôles bloquants. Le [contrôle de cohérence](../../api/src/modules/bpm/closing-checks.mjs) distingue notamment les points traités, l’intégrité et la possibilité de retrouver le résultat. Un pourcentage de 100 % ne dispense pas d’examiner ces contrôles. [`recordClosure`](../../api/src/modules/bpm/index.mjs) recalcule la situation depuis l’état antérieur et compare le montant présenté si le client le fournit.
+[`finalizeClosing`](../../api/src/modules/mon-projet-de-vie/closing.mjs) vérifie l’avancement et les contrôles bloquants. Le [contrôle de cohérence](../../api/src/modules/mon-projet-de-vie/closing-checks.mjs) distingue notamment les points traités, l’intégrité et la possibilité de retrouver le résultat. Un pourcentage de 100 % ne dispense pas d’examiner ces contrôles. [`recordClosure`](../../api/src/modules/mon-projet-de-vie/index.mjs) recalcule la situation depuis l’état antérieur et compare le montant présenté si le client le fournit.
 
-En une même commande, le système lie la clôture à une capitalisation de même montant, conserve les données nécessaires à la relecture et applique les décisions prévues par le parcours. Les données de clôture et l’instantané portent notamment le détail des plafonds et des projets retenus. Les lectures de [bilans](../../api/src/modules/bpm/bilans.mjs) distinguent ce qui est disponible sous forme figée et ce qui peut encore être calculé, notamment pour l’historique. Déduire une règle passée du plafond courant serait incorrect.
+En une même commande, le système lie la clôture à une capitalisation de même montant, conserve les données nécessaires à la relecture et applique les décisions prévues par le parcours. Les données de clôture et l’instantané portent notamment le détail des plafonds et des projets retenus. Les lectures de [bilans](../../api/src/modules/mon-projet-de-vie/bilans.mjs) distinguent ce qui est disponible sous forme figée et ce qui peut encore être calculé, notamment pour l’historique. Déduire une règle passée du plafond courant serait incorrect.
 
 **Deux chemins existent.** `CLOTURE.FINALISER` suit le parcours guidé. `CLOTURE.DIRECTE.EXECUTER` appelle une commande distincte qui partage l’enregistrement de clôture. Le partage de cette fonction ne garantit pas l’identité des contrôles en amont. L’entrée directe exige une revue de parité avant toute mise en avant dans l’interface.
 
@@ -739,7 +739,7 @@ Toute commande suit ce chemin. Aucune ne passe à côté du bus.
 
 Le format externe est `{ demande, entree, contexte }`. L’objet `entree` porte les valeurs nécessaires au métier, y compris les références que le relais a résolues. `contexte` porte les informations techniques admises dans le corps. Une partie du contexte, telle la session et les en-têtes HTTP, voyage ailleurs.
 
-Pour `CHUB.TACHE.PART.DEFINIR`, la cible est `PUT /api/bpm/project-budgets/:id/shares/:taskId`. Le résolveur emploie la valeur fixe éventuelle, puis le nom du paramètre, puis son alias. Ici, `budgetId` peut fournir `id`. Le résolveur encode le segment et retire les paramètres consommés du corps. S’il manque `taskId`, la demande échoue avant l’appel métier.
+Pour `CHUB.TACHE.PART.DEFINIR`, la cible est `PUT /api/mon-projet-de-vie/project-budgets/:id/shares/:taskId`. Le résolveur emploie la valeur fixe éventuelle, puis le nom du paramètre, puis son alias. Ici, `budgetId` peut fournir `id`. Le résolveur encode le segment et retire les paramètres consommés du corps. S’il manque `taskId`, la demande échoue avant l’appel métier.
 
 Pour une cible `GET`, les entrées restantes deviennent des paramètres de requête, hors valeurs nulles ou vides. Pour une autre méthode, elles deviennent le corps. `contexte` n’admet que les champs de la classe 3 : une clé inconnue, ou présente aussi dans `entree`, est refusée en `400 VALIDATION`.
 
@@ -789,10 +789,10 @@ Le [relais d’écran](../../web/src/app/platform/tampon/relais-ecran.ts) associ
 
 Dans Mon projet de vie, les gestes d’écriture passent par ces fabriques, ou par [`creerEcriture` et `creerDerniereLecture`](../../web/src/app/mon-projet-de-vie/). Quatre exemples à relire avant d’en écrire un nouveau :
 
-- [Vue du patrimoine](../../web/src/app/mon-projet-de-vie/bpm/pages/patrimoine-overview.relais.ts) · lecture et présentation du stock.
-- [Règlements](../../web/src/app/mon-projet-de-vie/bpm/projects/reglements.relais.ts) · suivi des projets par cycle.
-- [Tâches](../../web/src/app/mon-projet-de-vie/bpm/projects/tasks.controller.ts) · interaction autour du contexte projet.
-- [Dialogues de financement](../../web/src/app/mon-projet-de-vie/bpm/projects/funding-dialogs.relais.ts) · commandes et réponses d’arbitrage.
+- [Vue du patrimoine](../../web/src/app/mon-projet-de-vie/vues/patrimoine-overview.relais.ts) · lecture et présentation du stock.
+- [Règlements](../../web/src/app/mon-projet-de-vie/projets/reglements.relais.ts) · suivi des projets par cycle.
+- [Tâches](../../web/src/app/mon-projet-de-vie/projets/tasks.controller.ts) · interaction autour du contexte projet.
+- [Dialogues de financement](../../web/src/app/mon-projet-de-vie/projets/funding-dialogs.relais.ts) · commandes et réponses d’arbitrage.
 
 `BpmApi` donne un nom métier à chaque demande et l’envoie par `ChubClient`. `demander` rend l’enveloppe complète, `lire` rend `donnees` et `executer` génère une clé par appel si le contexte n’en impose pas une. Une reprise réseau doit utiliser la clé conservée par le relais quand la demande est idempotente.
 
@@ -944,7 +944,7 @@ Les seize gestes du tome 2 sont ici des points d’entrée dans le répertoire. 
 
 Chaque ligne donne le **nom complet**, la **cible logique du serveur**, la **famille de propagation** et ce que permet la réponse. La colonne de protection reprend les indicateurs du catalogue. **Clé** désigne l’idempotence déclarée, **Rév.** la vérification de version déclarée, **—** l’absence de ces deux indicateurs. Les contrôles d’identité, de rôle et de métier restent applicables. Pour le chemin de demande, le client envoie toujours un POST au bus.
 
-Les mentions **commun**, **Astra**, **BO** et **hub** transcrivent respectivement `mpv+astra`, `astra`, `bo-bpm` et `chub`. Ce sont des étiquettes de catalogue. Elles ne prouvent ni la présence d’un bouton ni son absence. Le classement A1–A8 est la lecture fonctionnelle du tome 4. Les adresses internes sont ici des repères de vérification pour le développeur.
+Les mentions **commun**, **Astra**, **BO** et **hub** transcrivent respectivement `mon-projet-de-vie`, `astra`, `mon-projet-de-vie-bo` et `chub`. Ce sont des étiquettes de catalogue. Elles ne prouvent ni la présence d’un bouton ni son absence. Le classement A1–A8 est la lecture fonctionnelle du tome 4. Les adresses internes sont ici des repères de vérification pour le développeur.
 
 #### Domaine 0 · Choisir l’interface
 
@@ -958,135 +958,135 @@ Les mentions **commun**, **Astra**, **BO** et **hub** transcrivent respectivemen
 
 | N° | Demande | Cible logique | Famille · protection · exposition | Décision ou lecture |
 |---:|---|---|---|---|
-| 4 | `CHUB.COMPOSITION.PREPARATION.LIRE` | `GET /api/bpm/preparation` | A2 · — · BO | Repérer les éléments manquants d’une composition. |
-| 5 | `CHUB.COMPOSITION.PREPARER` | `POST /api/bpm/prepare` | A7 · Clé · BO | Préparer les liens manquants sans dupliquer la racine. |
-| 6 | `CHUB.DEMARRAGE.PROFIL.LIRE` | `GET /api/bpm/setup` | A2 · — · commun | Retrouver le budget, le patrimoine et leurs versions. |
-| 7 | `CHUB.DEMARRAGE.EXECUTER` | `POST /api/bpm/setup` | A7 · Clé · BO | Appliquer ensemble les choix initiaux validés. |
+| 4 | `CHUB.COMPOSITION.PREPARATION.LIRE` | `GET /api/mon-projet-de-vie/preparation` | A2 · — · BO | Repérer les éléments manquants d’une composition. |
+| 5 | `CHUB.COMPOSITION.PREPARER` | `POST /api/mon-projet-de-vie/prepare` | A7 · Clé · BO | Préparer les liens manquants sans dupliquer la racine. |
+| 6 | `CHUB.DEMARRAGE.PROFIL.LIRE` | `GET /api/mon-projet-de-vie/setup` | A2 · — · commun | Retrouver le budget, le patrimoine et leurs versions. |
+| 7 | `CHUB.DEMARRAGE.EXECUTER` | `POST /api/mon-projet-de-vie/setup` | A7 · Clé · BO | Appliquer ensemble les choix initiaux validés. |
 
 #### Domaine 2 · Situer le temps
 
 | N° | Demande | Cible logique | Famille · protection · exposition | Décision ou lecture |
 |---:|---|---|---|---|
-| 8 | `CHUB.CYCLE.HORLOGE.LIRE` | `GET /api/bpm/cycle/clock` | A2 · — · BO | Situer aujourd’hui par rapport à la période active. |
-| 9 | `CHUB.CYCLE.OUVRIR` | `POST /api/bpm/cycle/open` | A8 · — · commun | Matérialiser le cycle si nécessaire. |
-| 10 | `CHUB.CYCLE.CONFIGURER` | `PUT /api/bpm/cycle` | A5 · Rév. · commun | Définir ou corriger l’ancrage dans les limites autorisées. |
-| 11 | `CHUB.CYCLE.PERIODES.LISTER` | `GET /api/bpm/periods` | A2 · — · BO | Parcourir les périodes disponibles avant une date. |
-| 12 | `CHUB.CYCLE.PERIODE_PAR_DATE.LIRE` | `GET /api/bpm/periods/by-date` | A2 · — · BO | Trouver le cycle réel d’une date civile. |
+| 8 | `CHUB.CYCLE.HORLOGE.LIRE` | `GET /api/mon-projet-de-vie/cycle/clock` | A2 · — · BO | Situer aujourd’hui par rapport à la période active. |
+| 9 | `CHUB.CYCLE.OUVRIR` | `POST /api/mon-projet-de-vie/cycle/open` | A8 · — · commun | Matérialiser le cycle si nécessaire. |
+| 10 | `CHUB.CYCLE.CONFIGURER` | `PUT /api/mon-projet-de-vie/cycle` | A5 · Rév. · commun | Définir ou corriger l’ancrage dans les limites autorisées. |
+| 11 | `CHUB.CYCLE.PERIODES.LISTER` | `GET /api/mon-projet-de-vie/periods` | A2 · — · BO | Parcourir les périodes disponibles avant une date. |
+| 12 | `CHUB.CYCLE.PERIODE_PAR_DATE.LIRE` | `GET /api/mon-projet-de-vie/periods/by-date` | A2 · — · BO | Trouver le cycle réel d’une date civile. |
 
 #### Domaine 3 · Comprendre et anticiper
 
 | N° | Demande | Cible logique | Famille · protection · exposition | Décision ou lecture |
 |---:|---|---|---|---|
-| 13 | `CHUB.PILOTAGE.TABLEAU_BORD.LIRE` | `GET /api/bpm/dashboard` | A3 · — · commun | Lire les chiffres de la période choisie. |
-| 14 | `CHUB.PILOTAGE.SYNTHESE.LIRE` | `GET /api/bpm/summary` | A3 · — · commun | Obtenir une lecture synthétique du cycle. |
-| 15 | `CHUB.PILOTAGE.CHIFFRE.LIRE` | `GET /api/bpm/figures/:key` | A3 · — · commun | Expliquer une métrique avec sa clé et ses entrées. |
-| 16 | `CHUB.PILOTAGE.GESTION_VIE.LIRE` | `GET /api/bpm/life-management` | A3 · — · commun | Ordonner les décisions du projet de vie. |
-| 17 | `CHUB.PILOTAGE.METEO.LIRE` | `GET /api/bpm/meteo` | A3 · — · commun | Identifier les signaux prioritaires. |
-| 18 | `CHUB.PILOTAGE.DIRECTIVES.LIRE` | `GET /api/bpm/directives` | A3 · — · commun | Retrouver les actions conseillées et leurs cibles. |
-| 19 | `CHUB.PILOTAGE.PERSPECTIVE_TRESORERIE.LIRE` | `GET /api/bpm/financial-outlook` | A3 · — · commun | Examiner la trésorerie à venir sur un horizon. |
-| 20 | `CHUB.PILOTAGE.IMPACT_BUDGETS.LIRE` | `GET /api/bpm/impact` | A3 · — · BO | Examiner le périmètre et les effets par budget. |
+| 13 | `CHUB.PILOTAGE.TABLEAU_BORD.LIRE` | `GET /api/mon-projet-de-vie/dashboard` | A3 · — · commun | Lire les chiffres de la période choisie. |
+| 14 | `CHUB.PILOTAGE.SYNTHESE.LIRE` | `GET /api/mon-projet-de-vie/summary` | A3 · — · commun | Obtenir une lecture synthétique du cycle. |
+| 15 | `CHUB.PILOTAGE.CHIFFRE.LIRE` | `GET /api/mon-projet-de-vie/figures/:key` | A3 · — · commun | Expliquer une métrique avec sa clé et ses entrées. |
+| 16 | `CHUB.PILOTAGE.GESTION_VIE.LIRE` | `GET /api/mon-projet-de-vie/life-management` | A3 · — · commun | Ordonner les décisions du projet de vie. |
+| 17 | `CHUB.PILOTAGE.METEO.LIRE` | `GET /api/mon-projet-de-vie/meteo` | A3 · — · commun | Identifier les signaux prioritaires. |
+| 18 | `CHUB.PILOTAGE.DIRECTIVES.LIRE` | `GET /api/mon-projet-de-vie/directives` | A3 · — · commun | Retrouver les actions conseillées et leurs cibles. |
+| 19 | `CHUB.PILOTAGE.PERSPECTIVE_TRESORERIE.LIRE` | `GET /api/mon-projet-de-vie/financial-outlook` | A3 · — · commun | Examiner la trésorerie à venir sur un horizon. |
+| 20 | `CHUB.PILOTAGE.IMPACT_BUDGETS.LIRE` | `GET /api/mon-projet-de-vie/impact` | A3 · — · BO | Examiner le périmètre et les effets par budget. |
 
 #### Domaine 4 · Lire le quotidien
 
 | N° | Demande | Cible logique | Famille · protection · exposition | Décision ou lecture |
 |---:|---|---|---|---|
-| 21 | `CHUB.MOUVEMENTS.REGISTRE.LIRE` | `GET /api/bpm/register` | A3 · — · commun | Filtrer et rapprocher les mouvements. |
-| 22 | `CHUB.MOUVEMENTS.LIGNE.DETAIL` | `GET /api/bpm/lines/:id` | A3 · — · commun | Relire l’identité, la situation et le contexte d’une ligne. |
-| 23 | `CHUB.MOUVEMENTS.REVENUS.LIRE` | `GET /api/bpm/incomes` | A3 · — · BO | Distinguer les entrées du reste des mouvements. |
-| 24 | `CHUB.MOUVEMENTS.ECHEANCES_DUES.LIRE` | `GET /api/bpm/due` | A3 · — · BO | Traiter d’abord les échéances dues. |
-| 25 | `CHUB.BUDGET.TYPE.LIRE` | `GET /api/bpm/budget-type` | A3 · — · commun | Revoir le budget récurrent de référence. |
-| 26 | `CHUB.BUDGET.RECURRENCES.LISTER` | `GET /api/bpm/recurrences` | A2 · — · BO | Retrouver les définitions de série du budget. |
-| 27 | `CHUB.MOUVEMENTS.FLUX_PROJETS.LIRE` | `GET /api/bpm/project-flows` | A3 · — · commun | Distinguer les flux d’un projet par source. |
-| 28 | `CHUB.MOUVEMENTS.REGLEMENTS_PAR_CYCLE.LIRE` | `GET /api/bpm/reglements-par-cycle` | A3 · — · commun | Lire les cycles passés, courant et suivant par projet. |
-| 29 | `CHUB.MOUVEMENTS.HISTORIQUE.LIRE` | `GET /api/bpm/history` | A3 · — · commun | Remonter l’historique des mouvements. |
-| 30 | `CHUB.MOUVEMENTS.APERCU.SIMULER` | `POST /api/bpm/operations/preview` | A4 · — · commun | Mesurer les effets d’une saisie avant de l’enregistrer. |
+| 21 | `CHUB.MOUVEMENTS.REGISTRE.LIRE` | `GET /api/mon-projet-de-vie/register` | A3 · — · commun | Filtrer et rapprocher les mouvements. |
+| 22 | `CHUB.MOUVEMENTS.LIGNE.DETAIL` | `GET /api/mon-projet-de-vie/lines/:id` | A3 · — · commun | Relire l’identité, la situation et le contexte d’une ligne. |
+| 23 | `CHUB.MOUVEMENTS.REVENUS.LIRE` | `GET /api/mon-projet-de-vie/incomes` | A3 · — · BO | Distinguer les entrées du reste des mouvements. |
+| 24 | `CHUB.MOUVEMENTS.ECHEANCES_DUES.LIRE` | `GET /api/mon-projet-de-vie/due` | A3 · — · BO | Traiter d’abord les échéances dues. |
+| 25 | `CHUB.BUDGET.TYPE.LIRE` | `GET /api/mon-projet-de-vie/budget-type` | A3 · — · commun | Revoir le budget récurrent de référence. |
+| 26 | `CHUB.BUDGET.RECURRENCES.LISTER` | `GET /api/mon-projet-de-vie/recurrences` | A2 · — · BO | Retrouver les définitions de série du budget. |
+| 27 | `CHUB.MOUVEMENTS.FLUX_PROJETS.LIRE` | `GET /api/mon-projet-de-vie/project-flows` | A3 · — · commun | Distinguer les flux d’un projet par source. |
+| 28 | `CHUB.MOUVEMENTS.REGLEMENTS_PAR_CYCLE.LIRE` | `GET /api/mon-projet-de-vie/reglements-par-cycle` | A3 · — · commun | Lire les cycles passés, courant et suivant par projet. |
+| 29 | `CHUB.MOUVEMENTS.HISTORIQUE.LIRE` | `GET /api/mon-projet-de-vie/history` | A3 · — · commun | Remonter l’historique des mouvements. |
+| 30 | `CHUB.MOUVEMENTS.APERCU.SIMULER` | `POST /api/mon-projet-de-vie/operations/preview` | A4 · — · commun | Mesurer les effets d’une saisie avant de l’enregistrer. |
 
 #### Domaine 5 · Agir sur les lignes et séries
 
 | N° | Demande | Cible logique | Famille · protection · exposition | Décision ou lecture |
 |---:|---|---|---|---|
-| 31 | `CHUB.ENTREE.CREER` | `POST /api/bpm/operations` | A6 · Clé · commun | Créer une ligne ou une série selon la cadence. |
-| 32 | `CHUB.OPERATION.MODIFIER` | `PUT /api/bpm/operations/:id` | A6 · Rév. · commun | Corriger une opération ponctuelle. |
-| 33 | `CHUB.OPERATION.REGLER` | `POST /api/bpm/operations/:id/realize` | A6 · Rév. · commun | Valider le règlement de l’opération. |
-| 34 | `CHUB.OPERATION.ANNULER_REGLEMENT` | `POST /api/bpm/operations/:id/cancel-realization` | A5 · Rév. · commun | Retirer la réalisation et examiner le retour au prévu. |
-| 35 | `CHUB.OPERATION.ANNULER` | `POST /api/bpm/operations/:id/cancel` | A5 · Rév. · commun | Annuler l’opération concernée. |
-| 36 | `CHUB.RECURRENCE.MODIFIER` | `PUT /api/bpm/recurrences/:id` | A6 · Rév. · commun | Corriger la définition et examiner la portée temporelle. |
-| 37 | `CHUB.RECURRENCE.REGLER_ECHEANCE` | `POST /api/bpm/recurrences/:id/settle` · `recurrenceId → id` | A6 · Clé · commun | Matérialiser le règlement d’une échéance précise. |
-| 38 | `CHUB.RECURRENCE.ECARTER_ECHEANCE` | `POST /api/bpm/recurrences/:id/skip` · `recurrenceId → id` | A5 · Clé · commun | Écarter une occurrence sans éteindre toute la série. |
-| 39 | `CHUB.RECURRENCE.RETABLIR_ECHEANCE` | `POST /api/bpm/recurrences/:id/restore` · `recurrenceId → id` | A5 · Rév. · commun | Réintégrer l’occurrence avec la version du mouvement écarté. |
-| 40 | `CHUB.RECURRENCE.ANNULER` | `POST /api/bpm/recurrences/:id/cancel` | A5 · Rév. · commun | Annuler une série en explicitant le sort des règlements. |
+| 31 | `CHUB.ENTREE.CREER` | `POST /api/mon-projet-de-vie/operations` | A6 · Clé · commun | Créer une ligne ou une série selon la cadence. |
+| 32 | `CHUB.OPERATION.MODIFIER` | `PUT /api/mon-projet-de-vie/operations/:id` | A6 · Rév. · commun | Corriger une opération ponctuelle. |
+| 33 | `CHUB.OPERATION.REGLER` | `POST /api/mon-projet-de-vie/operations/:id/realize` | A6 · Rév. · commun | Valider le règlement de l’opération. |
+| 34 | `CHUB.OPERATION.ANNULER_REGLEMENT` | `POST /api/mon-projet-de-vie/operations/:id/cancel-realization` | A5 · Rév. · commun | Retirer la réalisation et examiner le retour au prévu. |
+| 35 | `CHUB.OPERATION.ANNULER` | `POST /api/mon-projet-de-vie/operations/:id/cancel` | A5 · Rév. · commun | Annuler l’opération concernée. |
+| 36 | `CHUB.RECURRENCE.MODIFIER` | `PUT /api/mon-projet-de-vie/recurrences/:id` | A6 · Rév. · commun | Corriger la définition et examiner la portée temporelle. |
+| 37 | `CHUB.RECURRENCE.REGLER_ECHEANCE` | `POST /api/mon-projet-de-vie/recurrences/:id/settle` · `recurrenceId → id` | A6 · Clé · commun | Matérialiser le règlement d’une échéance précise. |
+| 38 | `CHUB.RECURRENCE.ECARTER_ECHEANCE` | `POST /api/mon-projet-de-vie/recurrences/:id/skip` · `recurrenceId → id` | A5 · Clé · commun | Écarter une occurrence sans éteindre toute la série. |
+| 39 | `CHUB.RECURRENCE.RETABLIR_ECHEANCE` | `POST /api/mon-projet-de-vie/recurrences/:id/restore` · `recurrenceId → id` | A5 · Rév. · commun | Réintégrer l’occurrence avec la version du mouvement écarté. |
+| 40 | `CHUB.RECURRENCE.ANNULER` | `POST /api/mon-projet-de-vie/recurrences/:id/cancel` | A5 · Rév. · commun | Annuler une série en explicitant le sort des règlements. |
 
 #### Domaine 6 · Organiser les postes et les limites
 
 | N° | Demande | Cible logique | Famille · protection · exposition | Décision ou lecture |
 |---:|---|---|---|---|
-| 41 | `CHUB.POSTES.CATALOGUE.LIRE` | `GET /api/bpm/cost-centers` | A2 · — · commun | Proposer les postes utilisables. |
-| 42 | `CHUB.POSTES.CREER` | `POST /api/bpm/cost-centers` | A5 · Clé · commun | Créer une référence personnelle pour le sens choisi. |
-| 43 | `CHUB.POSTES.SYNTHESE.LIRE` | `GET /api/bpm/centers` | A3 · — · commun | Comparer les montants de chaque poste. |
-| 44 | `CHUB.POSTES.DETAIL.LIRE` | `GET /api/bpm/centers/:ref` | A3 · — · commun | Expliquer le montant d’un poste par ses lignes. |
-| 45 | `CHUB.PLAFONDS.LIRE` | `GET /api/bpm/spending-caps` | A3 · — · commun | Lire les limites applicables à la période. |
-| 46 | `CHUB.PLAFONDS.REVUE.LIRE` | `GET /api/bpm/caps-review` | A3 · — · BO | Repérer les plafonds à réexaminer. |
-| 47 | `CHUB.PLAFONDS.APERCU.SIMULER` | `POST /api/bpm/caps/preview` | A4 · — · commun | Mesurer le risque de franchissement avant la décision. |
-| 48 | `CHUB.PLAFONDS.DEFINIR` | `PUT /api/bpm/caps` | A5 · Rév. · commun | Modifier les limites du budget de vie. |
+| 41 | `CHUB.POSTES.CATALOGUE.LIRE` | `GET /api/mon-projet-de-vie/cost-centers` | A2 · — · commun | Proposer les postes utilisables. |
+| 42 | `CHUB.POSTES.CREER` | `POST /api/mon-projet-de-vie/cost-centers` | A5 · Clé · commun | Créer une référence personnelle pour le sens choisi. |
+| 43 | `CHUB.POSTES.SYNTHESE.LIRE` | `GET /api/mon-projet-de-vie/centers` | A3 · — · commun | Comparer les montants de chaque poste. |
+| 44 | `CHUB.POSTES.DETAIL.LIRE` | `GET /api/mon-projet-de-vie/centers/:ref` | A3 · — · commun | Expliquer le montant d’un poste par ses lignes. |
+| 45 | `CHUB.PLAFONDS.LIRE` | `GET /api/mon-projet-de-vie/spending-caps` | A3 · — · commun | Lire les limites applicables à la période. |
+| 46 | `CHUB.PLAFONDS.REVUE.LIRE` | `GET /api/mon-projet-de-vie/caps-review` | A3 · — · BO | Repérer les plafonds à réexaminer. |
+| 47 | `CHUB.PLAFONDS.APERCU.SIMULER` | `POST /api/mon-projet-de-vie/caps/preview` | A4 · — · commun | Mesurer le risque de franchissement avant la décision. |
+| 48 | `CHUB.PLAFONDS.DEFINIR` | `PUT /api/mon-projet-de-vie/caps` | A5 · Rév. · commun | Modifier les limites du budget de vie. |
 
 #### Domaine 7 · Clôturer et relire
 
 | N° | Demande | Cible logique | Famille · protection · exposition | Décision ou lecture |
 |---:|---|---|---|---|
-| 49 | `CHUB.CLOTURE.PARCOURS.LIRE` | `GET /api/bpm/closing` | A3 · — · commun | Examiner les points, contrôles et impacts. |
-| 50 | `CHUB.CLOTURE.RESUME_CADRE.LIRE` | `GET /api/bpm/closing/brief` | A2 · — · commun | Afficher l’état de clôture dans le cadre commun. |
-| 51 | `CHUB.CLOTURE.DECIDER` | `POST /api/bpm/closing/decisions` | A8 · — · commun | Reporter un point admissible ou retirer sa décision. |
-| 52 | `CHUB.CLOTURE.FINALISER` | `POST /api/bpm/closing/finalize` | A7 · Clé · commun | Confirmer le résultat et appliquer le parcours. |
-| 53 | `CHUB.CLOTURE.APERCU.LIRE` | `GET /api/bpm/closures/preview` | A2 · — · BO | Examiner le résultat d’une période terminée. |
-| 54 | `CHUB.CLOTURES.LISTER` | `GET /api/bpm/closures` | A2 · — · commun | Retrouver les clôtures enregistrées. |
-| 55 | `CHUB.CLOTURE.DIRECTE.EXECUTER` | `POST /api/bpm/closures` | A7 · Clé · BO | Enregistrer par le circuit direct soumis à son propre contrat. |
-| 56 | `CHUB.BILANS.LISTER` | `GET /api/bpm/bilans` | A3 · — · commun | Choisir une période à relire. |
-| 57 | `CHUB.BILANS.DETAIL.LIRE` | `GET /api/bpm/bilans/:periodKey` | A3 · — · commun | Expliquer un bilan par sa période et ses instantanés. |
+| 49 | `CHUB.CLOTURE.PARCOURS.LIRE` | `GET /api/mon-projet-de-vie/closing` | A3 · — · commun | Examiner les points, contrôles et impacts. |
+| 50 | `CHUB.CLOTURE.RESUME_CADRE.LIRE` | `GET /api/mon-projet-de-vie/closing/brief` | A2 · — · commun | Afficher l’état de clôture dans le cadre commun. |
+| 51 | `CHUB.CLOTURE.DECIDER` | `POST /api/mon-projet-de-vie/closing/decisions` | A8 · — · commun | Reporter un point admissible ou retirer sa décision. |
+| 52 | `CHUB.CLOTURE.FINALISER` | `POST /api/mon-projet-de-vie/closing/finalize` | A7 · Clé · commun | Confirmer le résultat et appliquer le parcours. |
+| 53 | `CHUB.CLOTURE.APERCU.LIRE` | `GET /api/mon-projet-de-vie/closures/preview` | A2 · — · BO | Examiner le résultat d’une période terminée. |
+| 54 | `CHUB.CLOTURES.LISTER` | `GET /api/mon-projet-de-vie/closures` | A2 · — · commun | Retrouver les clôtures enregistrées. |
+| 55 | `CHUB.CLOTURE.DIRECTE.EXECUTER` | `POST /api/mon-projet-de-vie/closures` | A7 · Clé · BO | Enregistrer par le circuit direct soumis à son propre contrat. |
+| 56 | `CHUB.BILANS.LISTER` | `GET /api/mon-projet-de-vie/bilans` | A3 · — · commun | Choisir une période à relire. |
+| 57 | `CHUB.BILANS.DETAIL.LIRE` | `GET /api/mon-projet-de-vie/bilans/:periodKey` | A3 · — · commun | Expliquer un bilan par sa période et ses instantanés. |
 
 #### Domaine 8 · Projeter et fixer des objectifs
 
 | N° | Demande | Cible logique | Famille · protection · exposition | Décision ou lecture |
 |---:|---|---|---|---|
-| 58 | `CHUB.PATRIMOINE.MODIFIER` | `PUT /api/bpm/patrimoine` | A5 · Rév. · commun | Gérer le patrimoine dans les limites des champs figés. |
-| 59 | `CHUB.VISION.MODIFIER` | `PUT /api/bpm/vision` | A7 · Rév. · commun | Ajuster la trajectoire et éventuellement l’objectif lié. |
-| 60 | `CHUB.PROJECTION.CALCULER` | `GET /api/bpm/projection` | A3 · — · commun | Explorer la trajectoire selon les hypothèses. |
-| 61 | `CHUB.OBJECTIFS.PROVISIONS.LIRE` | `GET /api/bpm/events` | A3 · — · BO | Mesurer les provisions pour les événements datés. |
-| 62 | `CHUB.OBJECTIFS.LISTER` | `GET /api/bpm/goals` | A2 · — · commun | Retrouver les objectifs et leurs montants de référence. |
-| 63 | `CHUB.OBJECTIFS.CREER` | `POST /api/bpm/goals` | A5 · Clé · commun | Créer un objectif daté. |
-| 64 | `CHUB.OBJECTIFS.MODIFIER` | `PUT /api/bpm/goals/:id` | A5 · Rév. · commun | Modifier une cible existante. |
-| 65 | `CHUB.OBJECTIFS.SUPPRIMER` | `POST /api/bpm/goals/:id/remove` | A5 · Rév. · commun | Retirer un objectif de la planification. |
-| 86 | `CHUB.PATRIMOINE.DETAIL.LIRE` | `GET /api/bpm/patrimoine/detail` | A2 · — · commun | Séparer liquidités, valeur des actifs et patrimoine total. |
-| 87 | `CHUB.PATRIMOINE.ACTIFS.LISTER` | `GET /api/bpm/patrimoine/assets` | A2 · — · commun | Lister les actifs patrimoniaux et les taux standard par type. |
-| 88 | `CHUB.PATRIMOINE.ACTIFS.LIRE` | `GET /api/bpm/patrimoine/assets/:id` | A2 · — · commun | Consulter un actif et son historique de réévaluations. |
-| 89 | `CHUB.PATRIMOINE.ACTIFS.CREER` | `POST /api/bpm/patrimoine/assets` | A5 · Clé · commun | Créer un actif (patrimoine seul, budget seul ou mixte). |
-| 90 | `CHUB.PATRIMOINE.ACTIFS.MODIFIER` | `PUT /api/bpm/patrimoine/assets/:id` | A5 · Rév. · commun | Ajuster le type, le taux personnalisé, la méthode ou le plancher d’un actif. |
-| 91 | `CHUB.PATRIMOINE.ACTIFS.REEVALUER` | `POST /api/bpm/patrimoine/assets/:id/revalue` | A5 · Rév. · commun | Réévaluer manuellement un actif sans créer de revenu de cycle. |
-| 92 | `CHUB.PATRIMOINE.ACTIFS.CEDER` | `POST /api/bpm/patrimoine/assets/:id/dispose` | A5 · Rév. · commun | Céder un actif et réintégrer le produit dans les liquidités. |
+| 58 | `CHUB.PATRIMOINE.MODIFIER` | `PUT /api/mon-projet-de-vie/patrimoine` | A5 · Rév. · commun | Gérer le patrimoine dans les limites des champs figés. |
+| 59 | `CHUB.VISION.MODIFIER` | `PUT /api/mon-projet-de-vie/vision` | A7 · Rév. · commun | Ajuster la trajectoire et éventuellement l’objectif lié. |
+| 60 | `CHUB.PROJECTION.CALCULER` | `GET /api/mon-projet-de-vie/projection` | A3 · — · commun | Explorer la trajectoire selon les hypothèses. |
+| 61 | `CHUB.OBJECTIFS.PROVISIONS.LIRE` | `GET /api/mon-projet-de-vie/events` | A3 · — · BO | Mesurer les provisions pour les événements datés. |
+| 62 | `CHUB.OBJECTIFS.LISTER` | `GET /api/mon-projet-de-vie/goals` | A2 · — · commun | Retrouver les objectifs et leurs montants de référence. |
+| 63 | `CHUB.OBJECTIFS.CREER` | `POST /api/mon-projet-de-vie/goals` | A5 · Clé · commun | Créer un objectif daté. |
+| 64 | `CHUB.OBJECTIFS.MODIFIER` | `PUT /api/mon-projet-de-vie/goals/:id` | A5 · Rév. · commun | Modifier une cible existante. |
+| 65 | `CHUB.OBJECTIFS.SUPPRIMER` | `POST /api/mon-projet-de-vie/goals/:id/remove` | A5 · Rév. · commun | Retirer un objectif de la planification. |
+| 86 | `CHUB.PATRIMOINE.DETAIL.LIRE` | `GET /api/mon-projet-de-vie/patrimoine/detail` | A2 · — · commun | Séparer liquidités, valeur des actifs et patrimoine total. |
+| 87 | `CHUB.PATRIMOINE.ACTIFS.LISTER` | `GET /api/mon-projet-de-vie/patrimoine/assets` | A2 · — · commun | Lister les actifs patrimoniaux et les taux standard par type. |
+| 88 | `CHUB.PATRIMOINE.ACTIFS.LIRE` | `GET /api/mon-projet-de-vie/patrimoine/assets/:id` | A2 · — · commun | Consulter un actif et son historique de réévaluations. |
+| 89 | `CHUB.PATRIMOINE.ACTIFS.CREER` | `POST /api/mon-projet-de-vie/patrimoine/assets` | A5 · Clé · commun | Créer un actif (patrimoine seul, budget seul ou mixte). |
+| 90 | `CHUB.PATRIMOINE.ACTIFS.MODIFIER` | `PUT /api/mon-projet-de-vie/patrimoine/assets/:id` | A5 · Rév. · commun | Ajuster le type, le taux personnalisé, la méthode ou le plancher d’un actif. |
+| 91 | `CHUB.PATRIMOINE.ACTIFS.REEVALUER` | `POST /api/mon-projet-de-vie/patrimoine/assets/:id/revalue` | A5 · Rév. · commun | Réévaluer manuellement un actif sans créer de revenu de cycle. |
+| 92 | `CHUB.PATRIMOINE.ACTIFS.CEDER` | `POST /api/mon-projet-de-vie/patrimoine/assets/:id/dispose` | A5 · Rév. · commun | Céder un actif et réintégrer le produit dans les liquidités. |
 
 #### Domaine 9 · Réaliser et financer les projets
 
 | N° | Demande | Cible logique | Famille · protection · exposition | Décision ou lecture |
 |---:|---|---|---|---|
-| 66 | `CHUB.PROJETS.VUE_ENSEMBLE.LIRE` | `GET /api/bpm/projects` | A3 · — · commun | Comparer les projets et leur financement. |
-| 67 | `CHUB.PROJETS.CREER` | `POST /api/bpm/projects` | A5 · Clé · commun | Créer un projet de la vie. |
-| 68 | `CHUB.PROJETS.ADOPTER_NOYAU` | `POST /api/bpm/projects/adopt` | A5 · Clé · commun | Rattacher un projet du noyau au parcours BPM. |
-| 69 | `CHUB.PROJETS.DETAIL.LIRE` | `GET /api/bpm/projects/:id` · `coreProjectId → id` | A3 · — · commun | Revoir le projet, ses moyens et ses tâches. |
-| 70 | `CHUB.PROJETS.BRANCHES_VIE.LISTER` | `GET /api/bpm/life-projects` | A2 · — · BO | Consulter les branches du projet de vie. |
-| 71 | `CHUB.PROJETS.BRANCHE_VIE.CREER` | `POST /api/bpm/life-projects` | A5 · Clé · BO | Créer une branche selon la composition autorisée. |
-| 72 | `CHUB.TACHES.VUE_ENSEMBLE.LIRE` | `GET /api/bpm/tasks` | A3 · — · commun | Retrouver les tâches de plusieurs projets. |
-| 73 | `CHUB.TACHES.CREER` | `POST /api/bpm/tasks` | A5 · Clé · commun | Créer une tâche libre ou rattachée. |
-| 74 | `CHUB.PROJET.ENVELOPPE.ALLOUER` | `PUT /api/bpm/project-budgets/:id/allocation` · `budgetId → id` | A5 · Rév. · commun | Attribuer ou réviser les moyens et leur source. |
-| 75 | `CHUB.PROJET.REGLES_COUT.MODIFIER` | `PUT /api/bpm/project-budgets/:id/task-cost` · `budgetId → id` | A5 · Rév. · commun | Choisir le mode de valorisation du travail. |
-| 76 | `CHUB.TACHE.PART.DEFINIR` | `PUT /api/bpm/project-budgets/:id/shares/:taskId` · `budgetId → id` | A5 · Rév. · commun | Fixer ou retirer la part d’une tâche. |
-| 77 | `CHUB.TACHE.PART.LIBERER` | `POST /api/bpm/project-budgets/:id/shares/:taskId/release` · `budgetId → id` | A5 · Rév. · commun | Libérer la part qui peut être rendue. |
-| 78 | `CHUB.TACHE.RETOUR.CONFIGURER` | `PUT /api/bpm/project-budgets/:id/returns/:taskId` · `budgetId → id` | A5 · Rév. · commun | Programmer le retour lié à la tâche. |
-| 79 | `CHUB.TACHE.BUDGET.DEMANDER` | `POST /api/bpm/project-budgets/:id/requests/:taskId` · `budgetId → id` | A5 · Clé · commun | Soumettre une demande de part. |
-| 80 | `CHUB.TACHE.BUDGET.DECIDER` | `POST /api/bpm/task-budget-requests/:id/decision` · `requestId → id` | A5 · Rév. · commun | Arbitrer la demande sur les objets concernés. |
-| 81 | `CHUB.PROJET.DEPASSEMENT.DEMANDER` | `POST /api/bpm/project-budgets/:id/overruns` · `budgetId → id` | A5 · Clé · commun | Demander l’autorisation de dépasser l’enveloppe. |
-| 82 | `CHUB.PROJET.DEPASSEMENT.DECIDER` | `POST /api/bpm/overruns/:id/decision` · `overrunId → id` | A5 · Rév. · commun | Accepter ou refuser le dépassement. |
-| 83 | `CHUB.PROJET.DEPASSEMENTS.FACTURER` | `POST /api/bpm/overruns/bill` | A8 · — · commun | Consolider les dépassements éligibles. |
-| 84 | `CHUB.PROJET.ABANDONNER` | `POST /api/bpm/project-budgets/:id/abandon` · `budgetId → id` | A7 · Rév. · commun | Abandonner en protégeant les dépenses déjà réglées. |
-| 85 | `CHUB.PROJET.REPRENDRE` | `POST /api/bpm/project-budgets/:id/resume` · `budgetId → id` | A5 · Rév. · commun | Rouvrir le projet et relire ses moyens. |
+| 66 | `CHUB.PROJETS.VUE_ENSEMBLE.LIRE` | `GET /api/mon-projet-de-vie/projects` | A3 · — · commun | Comparer les projets et leur financement. |
+| 67 | `CHUB.PROJETS.CREER` | `POST /api/mon-projet-de-vie/projects` | A5 · Clé · commun | Créer un projet de la vie. |
+| 68 | `CHUB.PROJETS.ADOPTER_NOYAU` | `POST /api/mon-projet-de-vie/projects/adopt` | A5 · Clé · commun | Rattacher un projet du noyau au parcours BPM. |
+| 69 | `CHUB.PROJETS.DETAIL.LIRE` | `GET /api/mon-projet-de-vie/projects/:id` · `coreProjectId → id` | A3 · — · commun | Revoir le projet, ses moyens et ses tâches. |
+| 70 | `CHUB.PROJETS.BRANCHES_VIE.LISTER` | `GET /api/mon-projet-de-vie/life-projects` | A2 · — · BO | Consulter les branches du projet de vie. |
+| 71 | `CHUB.PROJETS.BRANCHE_VIE.CREER` | `POST /api/mon-projet-de-vie/life-projects` | A5 · Clé · BO | Créer une branche selon la composition autorisée. |
+| 72 | `CHUB.TACHES.VUE_ENSEMBLE.LIRE` | `GET /api/mon-projet-de-vie/tasks` | A3 · — · commun | Retrouver les tâches de plusieurs projets. |
+| 73 | `CHUB.TACHES.CREER` | `POST /api/mon-projet-de-vie/tasks` | A5 · Clé · commun | Créer une tâche libre ou rattachée. |
+| 74 | `CHUB.PROJET.ENVELOPPE.ALLOUER` | `PUT /api/mon-projet-de-vie/project-budgets/:id/allocation` · `budgetId → id` | A5 · Rév. · commun | Attribuer ou réviser les moyens et leur source. |
+| 75 | `CHUB.PROJET.REGLES_COUT.MODIFIER` | `PUT /api/mon-projet-de-vie/project-budgets/:id/task-cost` · `budgetId → id` | A5 · Rév. · commun | Choisir le mode de valorisation du travail. |
+| 76 | `CHUB.TACHE.PART.DEFINIR` | `PUT /api/mon-projet-de-vie/project-budgets/:id/shares/:taskId` · `budgetId → id` | A5 · Rév. · commun | Fixer ou retirer la part d’une tâche. |
+| 77 | `CHUB.TACHE.PART.LIBERER` | `POST /api/mon-projet-de-vie/project-budgets/:id/shares/:taskId/release` · `budgetId → id` | A5 · Rév. · commun | Libérer la part qui peut être rendue. |
+| 78 | `CHUB.TACHE.RETOUR.CONFIGURER` | `PUT /api/mon-projet-de-vie/project-budgets/:id/returns/:taskId` · `budgetId → id` | A5 · Rév. · commun | Programmer le retour lié à la tâche. |
+| 79 | `CHUB.TACHE.BUDGET.DEMANDER` | `POST /api/mon-projet-de-vie/project-budgets/:id/requests/:taskId` · `budgetId → id` | A5 · Clé · commun | Soumettre une demande de part. |
+| 80 | `CHUB.TACHE.BUDGET.DECIDER` | `POST /api/mon-projet-de-vie/task-budget-requests/:id/decision` · `requestId → id` | A5 · Rév. · commun | Arbitrer la demande sur les objets concernés. |
+| 81 | `CHUB.PROJET.DEPASSEMENT.DEMANDER` | `POST /api/mon-projet-de-vie/project-budgets/:id/overruns` · `budgetId → id` | A5 · Clé · commun | Demander l’autorisation de dépasser l’enveloppe. |
+| 82 | `CHUB.PROJET.DEPASSEMENT.DECIDER` | `POST /api/mon-projet-de-vie/overruns/:id/decision` · `overrunId → id` | A5 · Rév. · commun | Accepter ou refuser le dépassement. |
+| 83 | `CHUB.PROJET.DEPASSEMENTS.FACTURER` | `POST /api/mon-projet-de-vie/overruns/bill` | A8 · — · commun | Consolider les dépassements éligibles. |
+| 84 | `CHUB.PROJET.ABANDONNER` | `POST /api/mon-projet-de-vie/project-budgets/:id/abandon` · `budgetId → id` | A7 · Rév. · commun | Abandonner en protégeant les dépenses déjà réglées. |
+| 85 | `CHUB.PROJET.REPRENDRE` | `POST /api/mon-projet-de-vie/project-budgets/:id/resume` · `budgetId → id` | A5 · Rév. · commun | Rouvrir le projet et relire ses moyens. |
 
 <a id="ouverture"></a>
 
@@ -1127,7 +1127,7 @@ Cette fiche correspond au moment qui suit le report de novembre. Avec la source 
 
 Pour le cœur BPM, le catalogue étiquette **73 demandes communes** à MPV et Astra, 5 Astra, 17 back-office BPM et 3 CHUB. L’étiquette date du premier branchement de chaque demande. Elle ne prouve pas l’absence d’un écran.
 
-**Six de ces 22 entrées servent déjà dans Mon projet de vie.** Le chiffre et sa provenance (15), la météo (17), les directives (18) et la perspective de trésorerie (19) y sont affichés. Le patrimoine visé (58) et la vision (59) s’enregistrent par le geste `saveCap` du [relais Objectif](../../web/src/app/mon-projet-de-vie/bpm/pages/objectif.relais.ts). Avant d’ouvrir une entrée, chercher sa demande dans la [connexion du site](../../web/src/app/platform/connexion/api.service.ts), puis qui l’appelle.
+**Six de ces 22 entrées servent déjà dans Mon projet de vie.** Le chiffre et sa provenance (15), la météo (17), les directives (18) et la perspective de trésorerie (19) y sont affichés. Le patrimoine visé (58) et la vision (59) s’enregistrent par le geste `saveCap` du [relais Objectif](../../web/src/app/mon-projet-de-vie/vues/objectif.relais.ts). Avant d’ouvrir une entrée, chercher sa demande dans la [connexion du site](../../web/src/app/mon-projet-de-vie/tampon/mpv-acces.ts), puis qui l’appelle.
 
 | Entrées à examiner | Décision proposée |
 |---|---|
@@ -1140,9 +1140,9 @@ Pour le cœur BPM, le catalogue étiquette **73 demandes communes** à MPV et As
 | 70, 71 · branches de vie | Établir d’abord la relation à l’unique composition active. Expliciter le résultat d’une création et écarter toute double prise en compte |
 
 **Preuve d’ouverture (`[En place]` · Lot 5 P5).**
-- **Fiche de confirmation 3 axes avant validation (`P5.1a`)** : [`BpmPostingImpact`](../../web/src/app/mon-projet-de-vie/bpm/ui/posting-impact.ts) est rendu dans [`line-detail.html`](../../web/src/app/mon-projet-de-vie/bpm/ui/line-detail.html) pour **toutes les lignes réglables** (budget de vie comme projets), avec synthèse serveur sans calcul client sur les 3 axes (**Cycle** + trace de paiement si cycle décalé ou reporté `8, 11, 12`, **Tâche & enveloppe** via `reads-register.mjs`, **Patrimoine** direct vs clôture). Vérifié par [`posting-impact.spec.ts`](../../web/src/app/mon-projet-de-vie/bpm/ui/posting-impact.spec.ts).
-- **Distinction des 3 soldes & 3 états (`P5.1b`)** : [`projectBudgetTiles`](../../web/src/app/mon-projet-de-vie/bpm/projects/project-budget-tiles.ts) expose une tuile dédiée `available` (*À répartir entre les tâches* = `availableCents`) distincte du *Non réglé de l'enveloppe* (`remainingCents`) et de la trésorerie de tâche ; [`MetricTilesComponent`](../../web/src/app/shared/metric-tiles.component.ts) distingue visuellement `unknown`, `zero` et `unavailable` via `data-value-state` et émet `(figureSelected)`. Vérifié par [`metric-tiles.component.spec.ts`](../../web/src/app/shared/metric-tiles.component.spec.ts).
-- **Traçabilité « du chiffre au fait » (`P5.2` · entrée 15)** : [`BpmFigureTrace`](../../web/src/app/mon-projet-de-vie/bpm/ui/figure-trace.ts) ouvre la provenance complète (`CHUB.PILOTAGE.CHIFFRE.LIRE`, statut figé/vivant, formule, arbre des faits sources) en fenêtre modale par-dessus [`Mon quotidien`](../../web/src/app/mon-projet-de-vie/pages/quotidien/mpv-quotidien.page.html) sans perdre la période ni les filtres. Vérifié par [`figure-trace.spec.ts`](../../web/src/app/mon-projet-de-vie/bpm/ui/figure-trace.spec.ts) et [`mpv-quotidien.page.spec.ts`](../../web/src/app/mon-projet-de-vie/pages/quotidien/mpv-quotidien.page.spec.ts).
+- **Fiche de confirmation 3 axes avant validation (`P5.1a`)** : [`BpmPostingImpact`](../../web/src/app/mon-projet-de-vie/ui/posting-impact.ts) est rendu dans [`line-detail.html`](../../web/src/app/mon-projet-de-vie/ui/line-detail.html) pour **toutes les lignes réglables** (budget de vie comme projets), avec synthèse serveur sans calcul client sur les 3 axes (**Cycle** + trace de paiement si cycle décalé ou reporté `8, 11, 12`, **Tâche & enveloppe** via `reads-register.mjs`, **Patrimoine** direct vs clôture). Vérifié par [`posting-impact.spec.ts`](../../web/src/app/mon-projet-de-vie/ui/posting-impact.spec.ts).
+- **Distinction des 3 soldes & 3 états (`P5.1b`)** : [`projectBudgetTiles`](../../web/src/app/mon-projet-de-vie/projets/project-budget-tiles.ts) expose une tuile dédiée `available` (*À répartir entre les tâches* = `availableCents`) distincte du *Non réglé de l'enveloppe* (`remainingCents`) et de la trésorerie de tâche ; [`MetricTilesComponent`](../../web/src/app/shared/metric-tiles.component.ts) distingue visuellement `unknown`, `zero` et `unavailable` via `data-value-state` et émet `(figureSelected)`. Vérifié par [`metric-tiles.component.spec.ts`](../../web/src/app/shared/metric-tiles.component.spec.ts).
+- **Traçabilité « du chiffre au fait » (`P5.2` · entrée 15)** : [`BpmFigureTrace`](../../web/src/app/mon-projet-de-vie/ui/figure-trace.ts) ouvre la provenance complète (`CHUB.PILOTAGE.CHIFFRE.LIRE`, statut figé/vivant, formule, arbre des faits sources) en fenêtre modale par-dessus [`Mon quotidien`](../../web/src/app/mon-projet-de-vie/pages/quotidien/mpv-quotidien.page.html) sans perdre la période ni les filtres. Vérifié par [`figure-trace.spec.ts`](../../web/src/app/mon-projet-de-vie/ui/figure-trace.spec.ts) et [`mpv-quotidien.page.spec.ts`](../../web/src/app/mon-projet-de-vie/pages/quotidien/mpv-quotidien.page.spec.ts).
 - **Entrées qualifiées (`P5.3` · §17.2)** : filtres préremplis en 1 clic depuis `Mon quotidien` (`direction=income` · 23, `status=due` · 24, `budget` récurrent · 26, `volet=plafonds` · 46) ; clôture directe (`53, 55`) verrouillée par `closing.assertDirectClosureCoherence` (Lot 1) en gardant la clôture guidée comme action de référence MPV ; branches de vie (`70, 71`) rattachées à l'unique composition active `CL_bpm_compositions`.
 
 
@@ -1250,7 +1250,7 @@ Un transport n’a pas de règles à lui. Les trois passent par la même sélect
 |---|---|
 | [Catalogue produit](../../api/src/produit/chub-catalogue.mjs) et [bus](../../api/src/moteur/m_services/m_chub_bus.mjs) | Nom, acteur, effet et transport de chaque demande. Un nom en double empêche le serveur de démarrer. Un client ne choisit jamais une adresse cible |
 | `executeModuleRoute` dans le [serveur HTTP](../../api/src/moteur/m_services/m_http.mjs) | Un seul traitement pour la session, les droits, le profil visé, l’exécution et l’avis de changement. Y compris les trois cas particuliers : annuaire limité au profil connecté quand la connexion est exigée, choix d’un autre profil réservé à l’administration, fichiers |
-| [Client CHUB](../../web/src/app/chub/chub-client.service.ts) et ses [types générés](../../web/src/app/chub/chub-contrats.gen.ts) | Seul transport du site. La [connexion BPM](../../web/src/app/platform/connexion/api.service.ts) et les [services communs](../../web/src/app/core/api.service.ts) l’appellent. Deux lectures identiques en cours n’en font qu’une |
+| [Client CHUB](../../web/src/app/chub/chub-client.service.ts) et ses [types générés](../../web/src/app/chub/chub-contrats.gen.ts) | Seul transport du site. La [connexion BPM](../../web/src/app/mon-projet-de-vie/tampon/mpv-acces.ts) et les [services communs](../../web/src/app/core/api.service.ts) l’appellent. Deux lectures identiques en cours n’en font qu’une |
 | [Démarrage](../../web/src/app/core/site-bootstrap.ts) et [session](../../web/src/app/core/auth-session.ts) | Un démarrage public ne charge aucun profil. Si CHUB ne répond pas, le site le dit et propose de réessayer, sans ancienne adresse de secours |
 
 #### Ce qui refuse une livraison incomplète
@@ -1351,7 +1351,7 @@ Ces liaisons indiquent le périmètre à garantir lorsqu’une fonction est prop
 
 Chaque mécanisme du tome 8 est gouverné par un ou plusieurs réglages explicites (`M_app_module_params`, administrables depuis `/admin/<Module>`), réglés par défaut pour laisser les applications existantes fonctionner exactement comme avant :
 
-- **D · Consolidation de plusieurs budgets *(livré, `budget.consolidationActive = false` par défaut)*.** À `false`, `CHUB.PILOTAGE.IMPACT_BUDGETS.LIRE` rend `consolidated.status = 'not-defined'` et `C05` reste `not-run`. À `true`, `PROC_MB_impact_consolidation` (`impactConsolidation`) publie deux consolidations distinctes — `bankTreasury` (tous budgets à `realizedDate`, rapprochable du relevé) et `cycleAccounting` (budget de vie + projets `cycle` à `accountingDate`, égal à `bpm.resultatPeriode`, avec `patrimoineWithdrawnCents` isolé) — plus le périmètre `excluded` des projets sans enveloppe, vérifié par [le contrôle C05](../../api/src/modules/bpm/inspection.mjs).
+- **D · Consolidation de plusieurs budgets *(livré, `budget.consolidationActive = false` par défaut)*.** À `false`, `CHUB.PILOTAGE.IMPACT_BUDGETS.LIRE` rend `consolidated.status = 'not-defined'` et `C05` reste `not-run`. À `true`, `PROC_MB_impact_consolidation` (`impactConsolidation`) publie deux consolidations distinctes — `bankTreasury` (tous budgets à `realizedDate`, rapprochable du relevé) et `cycleAccounting` (budget de vie + projets `cycle` à `accountingDate`, égal à `bpm.resultatPeriode`, avec `patrimoineWithdrawnCents` isolé) — plus le périmètre `excluded` des projets sans enveloppe, vérifié par [le contrôle C05](../../api/src/modules/mon-projet-de-vie/inspection.mjs).
 - **B · Réservation prévisionnelle d'enveloppe *(livré, `financement.reserverEnveloppeSurPrevu = false` par défaut)*.** À `false`, `bpm.enveloppesReservees` (`projets.enveloppesReserveesCycle`) vaut `0 €` et `bpm.soldeAttendu` reste inchangé. À `true`, `PROC_MB_sommes_periodes` calcule `projectEnvelopeReservedCents` — le seul reliquat non payé ni déjà engagé dans les achats à payer de la période sur chaque enveloppe active financée par le cycle — garantissant zéro double comptage à la saisie puis au règlement et aucun impact sur `bpm.resultatPeriode` ni sur la clôture.
 - **C · Étalement d’un gros projet *(livré, `financement.etalementActif = false` par défaut)*.** À `false`, tout étalement est refusé et directives/clôtures sont inchangées. À `true`, une enveloppe (`M_envelopes` / `F_envelopes`) peut être étalée sur `provisionPeriods` périodes (`spread: { periods, startKey?, perPeriod? }` sur `CHUB.PROJET.ENVELOPPE.ALLOUER`) : SQL (`FUNC_FN_enveloppes` et `F_EXT_4_envelopes`) distingue l'effort périodique souhaité (`periodProvisionCents`), l'épargne réellement affectée (`earmarkedCents`) et les règlements (`paidCents`) ; `CHUB.PILOTAGE.DIRECTIVES.LIRE` inclut cet effort dans `provisions` (`spreadProvisions`) ; la clôture consigne `epargneAffecteeProjetsCents` et `M_snapshot_items (kind = 'provision')` sans jamais déformer `resultCents` ni `PT_capitalizations`, et l'épargne affectée se libère automatiquement au fil des règlements réels.
 - **A · Actifs patrimoniaux, 3 modes de financement et valorisation signée par type *(livré, `patrimoine.actifsActifs = false` et `financement.modeInvestissementActif = false` par défaut)*.** Tant que les deux réglages restent à `false`, le patrimoine demeure en mode liquidités seul (`detailActifs` absent de `CHUB.PILOTAGE.GESTION_VIE.LIRE`, aucune série d'actifs dans `M10b`, création d'actif et `projectKind = 'investment'` refusés en `FORBIDDEN_BY_RULE`). Une fois activé sur une application dans `/admin/Patrimoine` (et `/admin/Financement`), `CHUB.PATRIMOINE.ACTIFS.CREER` gère en une transaction atomique les **3 modes** : (1) *patrimoine seul* (`−P` sur `PT_capitalizations`, `+P` en `PT_assets` → opération blanche à `t0` sur le patrimoine total), (2) *budget seul* (`MQ_operations.assetId` de `B` dans le cycle → bilan `investments`, moindre capitalisation de `B` à la clôture compensée par l'actif), (3) *mixte* (`−P` immédiat en liquidités + dépense budgétaire `B` liée à `assetId`, sans mécanisme parallèle). `FUNC_PT_actifs` / `FUNC_PT_detail` et la primitive `M_FUNC_valeur_actif` séparent **Liquidités**, **Valeur des actifs** et **Patrimoine total**, appliquent des taux annuels signés par type réglables dans `/admin/Patrimoine` (appréciation positive ou dépréciation négative, composé ou linéaire, plancher résiduel, surcharge par actif), ainsi que les réévaluations manuelles (`PT_asset_valuations`) et cessions (sans jamais créer de revenu de cycle) ; le simulateur `M10b` projette les deux courbes (liquidités et patrimoine total).

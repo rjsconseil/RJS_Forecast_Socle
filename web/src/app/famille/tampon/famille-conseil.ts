@@ -3,8 +3,8 @@
 import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
 import { dateEnClair, shortDate } from '../../core/format';
 import { texteDuSite } from '../../core/textes';
-import { BpmDrafts } from '../../platform/connexion';
-import { BpmPageContext } from '../../platform/page-context';
+import { TamponBrouillons } from '../../platform/tampon';
+import { TamponContextePage } from '../../platform/tampon/tampon-contexte';
 import { FamilleAccueil } from './famille-accueil';
 import { HUMEURS } from './famille-etapes';
 import { FamilleFoyer } from './famille-foyer';
@@ -73,7 +73,7 @@ const tacheEnClair = (c: Charge): string => (c.premiere?.jour
 /** La réunion en cours. Fournie par la page du conseil et partagée par ses écrans ; l'étape est dans l'adresse, les notes survivent à un rechargement. */
 @Injectable()
 export class FamilleConseil {
-  private readonly ctx = inject(BpmPageContext);
+  private readonly ctx = inject(TamponContextePage);
   private readonly gestes = inject(FamilleGestes);
   private readonly portraits = inject(FamillePortraits);
   readonly foyer = inject(FamilleFoyer);
@@ -83,7 +83,7 @@ export class FamilleConseil {
 
   readonly absents = signal<readonly string[]>([]);
   readonly notes = signal('');
-  private readonly brouillon = inject(BpmDrafts).fields('famille-conseil', this, ['absents', 'notes'], inject(DestroyRef));
+  private readonly brouillon = inject(TamponBrouillons).fields('famille-conseil', this, ['absents', 'notes'], inject(DestroyRef));
 
   private readonly etape = this.ctx.q('etape');
   readonly fini = computed(() => this.etape() === FIN);

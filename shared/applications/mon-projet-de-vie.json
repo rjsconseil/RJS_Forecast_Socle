@@ -1,0 +1,15 @@
+{
+  "id": "mon-projet-de-vie",
+  "ordre": 1,
+  "libelle": "Mon projet de vie",
+  "module": "api/src/modules/mon-projet-de-vie/index.mjs",
+  "interfaces": [
+    {
+      "id": 2, "code": "mon-projet-de-vie", "libelle": "Mon projet de vie", "role": "standard", "basePath": "/mon-projet-de-vie",
+      "description": "Interface standard de RJS Forecast : parcours guidé autour du quotidien, des projets de la vie, des cycles et du patrimoine.",
+      "site": "web/src/app/mon-projet-de-vie/mpv.application.ts#MPV_APPLICATION"
+    }
+  ],
+  "demandes": "api/src/modules/mon-projet-de-vie/demandes.mjs",
+  "installation": ["api/src/modules/mon-projet-de-vie/metrics.mjs", "api/src/modules/mon-projet-de-vie/services.mjs"]
+}

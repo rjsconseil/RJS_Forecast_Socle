@@ -8,7 +8,7 @@ import { SOCLE_MODULES } from '../src/modules/index.mjs';
 const fails = (code) => (error) => error.code === code;
 
 test('architecture : BPM écrit seulement ses objets de composition et de coordination', async () => {
-  const directory = new URL('../src/modules/bpm/', import.meta.url);
+  const directory = new URL('../src/modules/mon-projet-de-vie/', import.meta.url);
   for (const file of await readdir(directory)) {
     if (!file.endsWith('.mjs')) continue;
     const source = await readFile(new URL(file, directory), 'utf8');
@@ -52,7 +52,7 @@ test('architecture : BPM écrit seulement ses objets de composition et de coordi
   assert.equal(racine.condition, 'shared OR "coreProjectId" IS NOT NULL');
   assert.ok(patrimoine.kinds.lifeGoal.references.patrimoineId.required);
   assert.equal(
-    SOCLE_MODULES.find((m) => m.id === 'bpm').kinds.lifeGoal,
+    SOCLE_MODULES.find((m) => m.id === 'mon-projet-de-vie').kinds.lifeGoal,
     undefined,
   );
 });
@@ -61,7 +61,7 @@ test('objectifs : les middlewares stockent leurs réglages et les projets partag
   const { socle } = await makeSocle();
   try {
     const { ctx, bundle } = await camille(socle);
-    const bpm = socle.modules.bpm;
+    const bpm = socle.modules['mon-projet-de-vie'];
     const composition = bpm.compositionOf(socle.state, ctx.userId);
     await bpm.updateVision(ctx, {
       expectedRevision: composition.revision,
@@ -115,7 +115,7 @@ test('assistant BPM : plafonds invalides et modification de récurrence hors bud
   const { socle } = await makeSocle();
   try {
     const { ctx } = await camille(socle);
-    const bpm = socle.modules.bpm;
+    const bpm = socle.modules['mon-projet-de-vie'];
     const branch = await bpm.createLifeProject(ctx, {
       requestKey: key(),
       name: 'Voyage',
@@ -179,7 +179,7 @@ test('assistant BPM : plafonds invalides et modification de récurrence hors bud
 
 test('Budget et Patrimoine fonctionnent sans charger le module BPM', async () => {
   const { ouvrirBaseEssai } = await import('../../base-de-donnees/moteur/m_base_essai.mjs');
-  const modules = SOCLE_MODULES.filter((m) => m.id !== 'bpm');
+  const modules = SOCLE_MODULES.filter((m) => m.id !== 'mon-projet-de-vie');
   const socle = await createSocle({ pgUrl: (await ouvrirBaseEssai({ modules })).url, modules });
   try {
     const user = await socle.modules.users.createUser({
@@ -218,7 +218,7 @@ test('Budget et Patrimoine fonctionnent sans charger le module BPM', async () =>
       goals: [made.goal],
     });
     assert.equal(result.goals[0].status, 'funded');
-    assert.equal(socle.modules.bpm, undefined);
+    assert.equal(socle.modules['mon-projet-de-vie'], undefined);
     assert.equal(socle.modules.patrimoine.goals(ctx).length, 1);
   } finally {
     await socle.close();

@@ -7,7 +7,7 @@ async function setup(t, amount) {
   const { socle } = await makeSocle();
   t.after(() => socle.close());
   const { ctx } = await camille(socle);
-  const P = socle.modules.bpm.projects;
+  const P = socle.modules['mon-projet-de-vie'].projects;
   const p = await P.createProject(ctx, { requestKey: key(), title: "Cuisine", amount });
   const task = async (title) => (await P.createTask(ctx, { requestKey: key(), projectId: p.coreProjectId, title })).task;
   const budget = () => socle.state.budgets[p.budgetId];
@@ -18,7 +18,7 @@ async function setup(t, amount) {
 test("abandonner un projet : l'enveloppe non consommée revient au budget de vie, le prévu est annulé", async (t) => {
   const { socle, ctx, P, p, task, budget, detail } = await setup(t, 2400);
   const B = socle.modules.budget;
-  const reads = socle.modules.bpm.reads;
+  const reads = socle.modules['mon-projet-de-vie'].reads;
   const [works, tiles, extra] = [await task("Travaux"), await task("Carrelage"), await task("Électroménager")];
   await P.setTaskShare(ctx, p.budgetId, works.id, { expectedRevision: budget().revision, amount: 1500 });
   await P.setTaskShare(ctx, p.budgetId, tiles.id, { expectedRevision: budget().revision, amount: 300 });

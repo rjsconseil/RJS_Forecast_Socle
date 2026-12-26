@@ -30,7 +30,7 @@ const colocation = {
 
 const ouvrirColocation = async (modules = SOCLE_MODULES) => {
   // Le verrou de clôture est un réglage du projet de vie : il n'existe pas sans lui.
-  const { socle, pgUrl } = await makeSocle({ modules: [...modules, colocation], closingLock: !modules.some((m) => m.id === 'bpm') });
+  const { socle, pgUrl } = await makeSocle({ modules: [...modules, colocation], closingLock: !modules.some((m) => m.id === 'mon-projet-de-vie') });
   const { ctx } = await camille(socle);
   const c = socle.modules.colocation;
   const ids = await c.ouvrir(ctx, { requestKey: key('ouvrir'), nom: 'Rue des Lilas', demarrage: '2026-10-01', ancrage: 1, cle: 'parts_egales' });
@@ -39,7 +39,7 @@ const ouvrirColocation = async (modules = SOCLE_MODULES) => {
 };
 /** Ce que le compte voit de son budget de vie, sans le compteur de version. */
 const vieDe = (socle, ctx) => socle.store.within(ctx.userId, () => JSON.stringify([
-  socle.modules.budget.listBudgets(ctx), socle.modules.bpm.dashboard(ctx), socle.modules.patrimoine.read(ctx),
+  socle.modules.budget.listBudgets(ctx), socle.modules['mon-projet-de-vie'].dashboard(ctx), socle.modules.patrimoine.read(ctx),
 ], (cle, v) => (['revision', 'context', 'updatedAt'].includes(cle) ? undefined : v)));
 
 test('budget partagé : comptes entre participants, clôture versée à l’épargne, budget de vie inchangé', async () => {
@@ -68,8 +68,8 @@ test('budget partagé : comptes entre participants, clôture versée à l’épa
 });
 
 test('budget partagé : il se tient, se règle et se clôt sans le projet de vie, avec les seuls modules communs', async () => {
-  const { socle, pgUrl, ctx, c, ids, lignes } = await ouvrirColocation(SOCLE_MODULES.filter((m) => !['bpm', 'famille', 'applications'].includes(m.id)));
-  assert.equal(socle.modules.bpm, undefined);
+  const { socle, pgUrl, ctx, c, ids, lignes } = await ouvrirColocation(SOCLE_MODULES.filter((m) => !['mon-projet-de-vie', 'famille', 'applications'].includes(m.id)));
+  assert.equal(socle.modules['mon-projet-de-vie'], undefined);
   const [poste] = await sqlEssai(pgUrl, `SELECT id FROM "MB_cost_centers" WHERE shared AND direction = 'charge' ORDER BY "order" LIMIT 1`);
   await c.mouvements.creer(ctx, { requestKey: key('m'), statut: 'regle', libelle: 'Loyer', montant: 100, posteId: poste.id, payeurId: ids.hoteId, datePrevue: '2026-10-05', datePaiement: '2026-10-05' });
   await c.clotures.cloturer(ctx, { requestKey: key('clo'), cycle: '2026-10', expectedResultCents: -10000 });

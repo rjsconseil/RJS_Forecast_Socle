@@ -26,7 +26,7 @@ const scss = web('postcss-scss');
 
 export const LIGNES_MAX = 400;
 /** Réponses d'API générées par `npm run fixtures:web` : ni écrites ni relues à la main. */
-const GENERES = new Set(['bpm/testing/api-fixtures.json']);
+const GENERES = new Set(['testing/api-fixtures.json']);
 /** Taille admise des fichiers encore trop longs, en attendant leur découpage. */
 const PLAFONDS = JSON.parse(readFileSync(join(import.meta.dirname, 'controle-mpv-plafond.json'), 'utf8')).lignes;
 /** Méthodes appelées par Angular, jamais nommées dans le code. */

@@ -28,7 +28,7 @@ test('partitions · une requête ne voit que la partition de son user (et la par
   assert.deepEqual(seen.parameters, ['bpm.verrouCycleSuivant'], 'la partition système est visible de tous');
   assert.ok(seen.journal, 'le journal d’une partition ne porte que les commandes de son user');
   // Les lectures des modules suivent le contexte : la synthèse de Bruno ne connaît pas Camille.
-  const register = await socle.store.within(b.userId, () => socle.modules.bpm.reads.register(b, {}));
+  const register = await socle.store.within(b.userId, () => socle.modules['mon-projet-de-vie'].reads.register(b, {}));
   assert.equal(JSON.stringify(register).includes(a.userId), false);
   // Hors requête (scripts, tests, administration) : la vue complète réunit toutes les partitions.
   assert.equal(count(socle.state, 'operations'), 3);
@@ -81,7 +81,7 @@ test('partitions · plus de requêtes simultanées que de places en mémoire : a
   const lus = await Promise.all(users.map(({ ctx }) => small.store.within(ctx.userId, async () => {
     await new Promise((r) => setTimeout(r, 20)); // les autres requêtes chargent leur profil pendant ce temps
     return count(small.stateOf(ctx), 'operations');
-  }, { screens: '/api/bpm/life' })));
+  }, { screens: '/api/mon-projet-de-vie/life' })));
   assert.deepEqual(lus, [1, 1, 1, 1, 1, 1]);
   assert.ok(small.store.parts.size <= 3, `le cache revient à sa limite : ${small.store.parts.size}`);
   await small.close();

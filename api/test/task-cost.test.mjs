@@ -8,7 +8,7 @@ import { key, makeSocle, makeUser } from './helpers.mjs';
 async function setup() {
   const { socle } = await makeSocle();
   const { ctx } = await makeUser(socle, { label: 'Taux', openingStock: 5000, anchorDay: 1, cycleStartDate: '2026-11-01' });
-  const P = socle.modules.bpm.projects;
+  const P = socle.modules['mon-projet-de-vie'].projects;
   const p = await P.createProject(ctx, { requestKey: key(), title: 'Cuisine', amount: 2000 });
   const { task } = await P.createTask(ctx, { requestKey: key(), projectId: p.coreProjectId, title: 'Pose', plannedHours: 10 });
   await P.setTaskShare(ctx, p.budgetId, task.id, { expectedRevision: socle.state.budgets[p.budgetId].revision, amount: 500 });
@@ -55,7 +55,7 @@ test('réglage refusé : mode inconnu, taux négatif, rien à changer', async ()
 test('le taux horaire se définit dès la création du projet (facultatif, positif)', async () => {
   const { socle } = await makeSocle();
   const { ctx } = await makeUser(socle, { label: 'Création', openingStock: 5000, anchorDay: 1, cycleStartDate: '2026-11-01' });
-  const P = socle.modules.bpm.projects;
+  const P = socle.modules['mon-projet-de-vie'].projects;
   const p = await P.createProject(ctx, { requestKey: key(), title: 'Atelier', hourlyRate: 42.5 });
   assert.deepEqual(P.projectDetail(ctx, p.coreProjectId).budget.taskCost, { mode: 'time-left', hourlyRateCents: 4250 });
   const q = await P.createProject(ctx, { requestKey: key(), title: 'Sans taux' });

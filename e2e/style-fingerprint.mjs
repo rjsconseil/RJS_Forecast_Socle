@@ -31,7 +31,7 @@ try {
     // Toute violation de la CSP (feuille ou script refusés) fausserait la mesure : elle est relevée.
     page.on('console', m => { if (m.type() === 'error' && /Content Security Policy/i.test(m.text())) cspErrors.add(m.text().slice(0, 160)); });
     // Fiches (premier projet, premier poste plafonné) et fenêtres de saisie : mesurées comme les pages.
-    const life = await (await context.request.get(base + '/api/bpm/life-management', { headers: { 'x-user-id': userId } })).json().catch(() => null);
+    const life = await (await context.request.get(base + '/api/mon-projet-de-vie/life-management', { headers: { 'x-user-id': userId } })).json().catch(() => null);
     const project = life?.projects?.projects?.[0]?.coreProjectId;
     const fiches = project ? ['projets/' + project, 'projets/' + project + '/budget', 'projets/' + project + '/taches'] : [];
     // FP_PATHS=/calendrier,/modules : mesure ces adresses du site (hors Astra) au lieu des pages d'Astra.

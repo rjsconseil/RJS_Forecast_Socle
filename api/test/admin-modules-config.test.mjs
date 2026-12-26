@@ -51,7 +51,7 @@ test('page d’un module : tous les modules s’ouvrent par leur identifiant, le
     assert.ok(page.parametres.every((p) => p.module === m.id && p.type !== 'formula'));
     assert.equal(Boolean(page.application), m.level === 3, `${m.id} : seule une application a une signature`);
   }
-  for (const [nom, id] of [['Financement', 'financement'], ['ObjectManagement', 'object-management'], ['Calendrier', 'calendar'], ['Noyau', 'core'], ['Budget Famille', 'famille'], ['Utilisateurs', 'users'], ['BPM', 'bpm']]) {
+  for (const [nom, id] of [['Financement', 'financement'], ['ObjectManagement', 'object-management'], ['Calendrier', 'calendar'], ['Noyau', 'core'], ['Budget Famille', 'famille'], ['Utilisateurs', 'users'], ['Mon projet de vie', 'mon-projet-de-vie']]) {
     assert.equal((await demander('CHUB.ADMIN.MODULE.LIRE', { moduleId: nom })).module.id, id, nom);
   }
   await assert.rejects(demander('CHUB.ADMIN.MODULE.LIRE', { moduleId: 'inconnu' }), (e) => e.status === 404);
@@ -76,8 +76,8 @@ test('applications : chacune a sa signature et un profil complet sur chaque serv
   }
   const financement = await demander('CHUB.ADMIN.MODULE.LIRE', { moduleId: 'Financement' });
   assert.equal(financement.parametres.length, 9);
-  assert.deepEqual(financement.applications.map((a) => a.appId).sort(), ['bpm', 'famille', 'financer']);
-  assert.deepEqual(valeursDe(profilDe(financement, 'bpm')), enLeviers(STRICT));
+  assert.deepEqual(financement.applications.map((a) => a.appId).sort(), ['famille', 'financer', 'mon-projet-de-vie']);
+  assert.deepEqual(valeursDe(profilDe(financement, 'mon-projet-de-vie')), enLeviers(STRICT));
   assert.deepEqual(valeursDe(profilDe(financement, 'famille')), enLeviers(COLLABORATIF));
   assert.deepEqual(valeursDe(profilDe(financement, 'financer')), enLeviers(STRICT));
   const mode = parametre(financement, 'famille', 'financement.overrunBillingMode');
@@ -97,7 +97,7 @@ test('réglage d’une application : enregistré, tracé, visible tout de suite,
   assert.equal(enService('sig:app:famille'), 'cycle', 'le service suit la nouvelle valeur sans redémarrage');
   const relu = await lire();
   assert.deepEqual(relu.historique.map((h) => [h.revision, h.previous, h.value, h.note]), [[2, 'none', 'cycle', 'Essai']]);
-  assert.equal((await lire('bpm')).revision, 1, 'l’autre application garde son profil');
+  assert.equal((await lire('mon-projet-de-vie')).revision, 1, 'l’autre application garde son profil');
 
   await assert.rejects(definir('none', 1), (e) => e.status === 409);
   await assert.rejects(definir('jamais', 2), (e) => e.status === 400);
@@ -120,19 +120,19 @@ test('deux applications ne s’appellent que si elles partagent un groupe actif,
   const { socle, pgUrl } = await makeSocle();
   const { servicesApps } = socle;
   const { ctx } = await camille(socle);
-  const appeler = () => servicesApps.serviceSigne('sig:app:famille', 'bpm').dashboard(ctx, {});
+  const appeler = () => servicesApps.serviceSigne('sig:app:famille', 'mon-projet-de-vie').dashboard(ctx, {});
   assert.throws(appeler, refus('FORBIDDEN_BY_RULE'));
   assert.throws(() => servicesApps.serviceSigne('sig:app:inconnue', 'budget'), refus('FORBIDDEN_BY_RULE'));
   assert.throws(() => servicesApps.serviceSigne('sig:app:famille', 'calendar'), refus('FORBIDDEN_BY_RULE'), 'un service non déclaré');
 
   await sqlEssai(pgUrl, `INSERT INTO "M_app_groups" (id, libelle, actif) VALUES ('foyer', 'Foyer', false)`);
-  await sqlEssai(pgUrl, `INSERT INTO "M_app_group_members" ("groupId", "appId") VALUES ('foyer', 'bpm'), ('foyer', 'famille')`);
+  await sqlEssai(pgUrl, `INSERT INTO "M_app_group_members" ("groupId", "appId") VALUES ('foyer', 'mon-projet-de-vie'), ('foyer', 'famille')`);
   await servicesApps.recharger();
   assert.throws(appeler, refus('FORBIDDEN_BY_RULE'), 'groupe inactif');
   await sqlEssai(pgUrl, `UPDATE "M_app_groups" SET actif = true WHERE id = 'foyer'`);
   await servicesApps.recharger();
   assert.ok(await appeler());
-  assert.deepEqual(servicesApps.application('bpm').groupes.map((g) => g.membres), [['bpm', 'famille']]);
+  assert.deepEqual(servicesApps.application('mon-projet-de-vie').groupes.map((g) => g.membres), [['famille', 'mon-projet-de-vie']]);
 
   // Une application désactivée n'appelle plus rien.
   await sqlEssai(pgUrl, `UPDATE "M_app_signatures" SET actif = false WHERE "appId" = 'famille'`);
@@ -155,10 +155,10 @@ test('mise à jour de la base : signatures, groupes et profils réglés sont rep
   t.after(async () => { await ancienne.supprimer(); await neuve.supprimer(); });
   await installer(ancienne.url);
   const socle = await createSocle({ pgUrl: ancienne.url, modules: SOCLE_MODULES });
-  await socle.modules.administration.setAppParameter(null, 'financement', 'bpm', 'financement.allowZeroAllocation', { value: true, expectedRevision: 1, note: 'Réglé à la main' });
+  await socle.modules.administration.setAppParameter(null, 'financement', 'mon-projet-de-vie', 'financement.allowZeroAllocation', { value: true, expectedRevision: 1, note: 'Réglé à la main' });
   await socle.close();
   await sqlEssai(ancienne.url, `INSERT INTO "M_app_groups" (id, libelle, description) VALUES ('foyer', 'Foyer', 'Prévu pour plus tard')`);
-  await sqlEssai(ancienne.url, `INSERT INTO "M_app_group_members" ("groupId", "appId") VALUES ('foyer', 'bpm'), ('foyer', 'famille')`);
+  await sqlEssai(ancienne.url, `INSERT INTO "M_app_group_members" ("groupId", "appId") VALUES ('foyer', 'mon-projet-de-vie'), ('foyer', 'famille')`);
   // Un profil livré qui manque (application ou réglage ajoutés depuis) revient à l'installation.
   await sqlEssai(ancienne.url, `DELETE FROM "M_app_module_params" WHERE "appId" = 'famille' AND "paramKey" = 'financement.releaseOnInactive'`);
 
@@ -171,10 +171,40 @@ test('mise à jour de la base : signatures, groupes et profils réglés sont rep
   ]);
   const [avant, apres] = [await lire(ancienne.url), await lire(neuve.url)];
   assert.deepEqual(apres, avant);
-  const regle = apres[3].find((l) => l.appId === 'bpm' && l.paramKey === 'financement.allowZeroAllocation');
+  const regle = apres[3].find((l) => l.appId === 'mon-projet-de-vie' && l.paramKey === 'financement.allowZeroAllocation');
   assert.deepEqual([regle.value, regle.isDefault, Number(regle.revision), regle.note], [true, false, 2, 'Réglé à la main']);
   const [revenue] = await sqlEssai(neuve.url, `SELECT value, "isDefault" FROM "M_app_module_params" WHERE "appId" = 'famille' AND "paramKey" = 'financement.releaseOnInactive'`);
   assert.deepEqual(revenue, { value: true, isDefault: true });
+});
+
+test('migration Lot 1.1 : une base existante portant appId=bpm migre sans perte vers mon-projet-de-vie', async (t) => {
+  const ancienne = await ouvrirBaseEssai({ installer: false });
+  const neuve = await ouvrirBaseEssai({ installer: false });
+  t.after(async () => { await ancienne.supprimer(); await neuve.supprimer(); });
+  await installer(ancienne.url);
+  // Simuler l'état antérieur au Lot 1.1 : signature sig:app:bpm, réglage personnalisé, groupe et entrée de journal.
+  await sqlEssai(ancienne.url, `INSERT INTO "M_app_signatures" (signature, "appId", libelle, niveau, actif) VALUES ('sig:app:bpm', 'bpm', 'Budget/Patrimoine Management', 3, true)`);
+  await sqlEssai(ancienne.url, `UPDATE "M_app_module_params" SET "appId" = 'bpm', value = 'true'::jsonb, "isDefault" = false, revision = 3, note = 'Réglé avant Lot 1.1' WHERE "appId" = 'mon-projet-de-vie' AND "paramKey" = 'patrimoine.actifsActifs'`);
+  await sqlEssai(ancienne.url, `UPDATE "M_app_module_params" SET "appId" = 'bpm' WHERE "appId" = 'mon-projet-de-vie'`);
+  await sqlEssai(ancienne.url, `INSERT INTO "M_app_groups" (id, libelle, description) VALUES ('heritage', 'Héritage', 'Groupe historique')`);
+  await sqlEssai(ancienne.url, `INSERT INTO "M_app_group_members" ("groupId", "appId") VALUES ('heritage', 'bpm'), ('heritage', 'famille')`);
+  await sqlEssai(ancienne.url, `DELETE FROM "M_app_signatures" WHERE "appId" = 'mon-projet-de-vie'`);
+  await sqlEssai(ancienne.url, `INSERT INTO "REG_settings_journal" (id, key, famille, revision, value, previous, at, note, "isDefault") VALUES ('jrn_lot11', 'app:bpm/patrimoine/patrimoine.actifsActifs', 'parametres', 3, 'true'::jsonb, 'false'::jsonb, now(), 'Réglé avant Lot 1.1', false)`);
+
+  await installer(neuve.url, { recharger: (client, plan) => rechargerDepuis(ancienne.url, client, plan) });
+
+  const sigs = await sqlEssai(neuve.url, 'SELECT signature, "appId", libelle, actif FROM "M_app_signatures" ORDER BY "appId"');
+  assert.deepEqual(sigs.map((r) => [r.appId, r.signature]), [
+    ['famille', 'sig:app:famille'],
+    ['financer', 'sig:app:financer'],
+    ['mon-projet-de-vie', 'sig:app:mon-projet-de-vie'],
+  ]);
+  const [param] = await sqlEssai(neuve.url, `SELECT "appId", value, "isDefault", revision, note FROM "M_app_module_params" WHERE "paramKey" = 'patrimoine.actifsActifs' AND "appId" = 'mon-projet-de-vie'`);
+  assert.deepEqual([param.appId, param.value, param.isDefault, Number(param.revision), param.note], ['mon-projet-de-vie', true, false, 3, 'Réglé avant Lot 1.1']);
+  const membres = await sqlEssai(neuve.url, `SELECT "appId" FROM "M_app_group_members" WHERE "groupId" = 'heritage' ORDER BY 1`);
+  assert.deepEqual(membres.map((m) => m.appId), ['famille', 'mon-projet-de-vie']);
+  const [jrn] = await sqlEssai(neuve.url, `SELECT key FROM "REG_settings_journal" WHERE id = 'jrn_lot11'`);
+  assert.equal(jrn.key, 'app:mon-projet-de-vie/patrimoine/patrimoine.actifsActifs');
 });
 
 test('chaque module a au moins un réglage, avec de quoi le comprendre et le remettre', async (t) => {
@@ -245,10 +275,10 @@ test('clôture des cycles : une application peut s’en passer sans rien changer
   await assert.rejects(cloturer(), (e) => (assert.match(JSON.stringify(e.body ?? e.message), /désactivée/), true));
 
   // BPM garde son réglage, son horloge et son verrou, tant qu'on ne le change pas aussi pour lui.
-  const { cycleClock } = socle.modules.bpm;
+  const { cycleClock } = socle.modules['mon-projet-de-vie'];
   const aClore = cycleClock(ctx);
   assert.deepEqual([aClore.phase, aClore.lock.enabled], ['to_close', true]);
-  await demander('CHUB.ADMIN.MODULE.APP_PARAM.DEFINIR', { moduleId: 'cycle', appId: 'bpm', key: 'cycle.gestionCycleActive', value: false }, { contexte: { expectedRevision: 1 } });
+  await demander('CHUB.ADMIN.MODULE.APP_PARAM.DEFINIR', { moduleId: 'cycle', appId: 'mon-projet-de-vie', key: 'cycle.gestionCycleActive', value: false }, { contexte: { expectedRevision: 1 } });
   assert.deepEqual([cycleClock(ctx).phase, cycleClock(ctx).lock.enabled], ['running', false]);
-  await assert.rejects(async () => socle.modules.bpm.closePeriod(ctx, { requestKey: 'cloture-bpm-refusee', periodKey: aClore.period.key }), /désactivée/);
+  await assert.rejects(async () => socle.modules['mon-projet-de-vie'].closePeriod(ctx, { requestKey: 'cloture-bpm-refusee', periodKey: aClore.period.key }), /désactivée/);
 });

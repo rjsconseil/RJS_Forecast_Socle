@@ -12,7 +12,7 @@ import {
   TODAY,
 } from "./helpers.mjs";
 
-const P = (s) => s.modules.bpm.projects;
+const P = (s) => s.modules['mon-projet-de-vie'].projects;
 const B = (s) => s.modules.budget;
 const D = (s, ctx, p) => P(s).projectDetail(ctx, p.coreProjectId);
 const share = (s, ctx, p, t, amount) =>
@@ -59,7 +59,7 @@ test("projet sans enveloppe : préparer les demandes et les dépenses reste poss
     amount: 40,
   });
   assert.equal(request.request.status, "pending");
-  const detail = s.modules.bpm.reads.lineDetail(ctx, op.operation.id);
+  const detail = s.modules['mon-projet-de-vie'].reads.lineDetail(ctx, op.operation.id);
   assert.deepEqual(
     [
       detail.project.taskFundingRequired,
@@ -82,7 +82,7 @@ test("projet sans enveloppe : préparer les demandes et les dépenses reste poss
     expectedRevision: D(s, ctx, p).budget.revision,
   });
   assert.equal(
-    s.modules.bpm.reads.lineDetail(ctx, op.operation.id).actions.canSettle,
+    s.modules['mon-projet-de-vie'].reads.lineDetail(ctx, op.operation.id).actions.canSettle,
     true,
   );
 });
@@ -111,10 +111,10 @@ test("date réelle antérieure à l’enveloppe : historique autorisé, sans par
     [false, true],
   );
   assert.equal(
-    s.modules.bpm.figure(ctx, "bpm.charges", { periodKey: "2026-10" }).value,
+    s.modules['mon-projet-de-vie'].figure(ctx, "bpm.charges", { periodKey: "2026-10" }).value,
     0,
   );
-  assert.equal(s.modules.bpm.figure(ctx, "bpm.charges").value, 0);
+  assert.equal(s.modules['mon-projet-de-vie'].figure(ctx, "bpm.charges").value, 0);
 });
 
 test("attribution après des dépenses : conserve l’historique hors enveloppe, puis remonte les nouveaux règlements", async () => {
@@ -151,7 +151,7 @@ test("attribution après des dépenses : conserve l’historique hors enveloppe,
     ],
     [7000, 3000, 7000],
   );
-  assert.equal(s.modules.bpm.figure(ctx, "bpm.charges").value, 30);
+  assert.equal(s.modules['mon-projet-de-vie'].figure(ctx, "bpm.charges").value, 30);
 });
 
 test("dépense prévue trois cycles plus tard et réglée maintenant : seule la date réelle consomme le cycle", async () => {
@@ -177,8 +177,8 @@ test("dépense prévue trois cycles plus tard et réglée maintenant : seule la 
     [D(s, ctx, p).budget.paidCents, D(s, ctx, p).budget.toPayCents],
     [4200, 0],
   );
-  assert.equal(s.modules.bpm.figure(ctx, "bpm.charges").value, 42);
-  const reads = s.modules.bpm.reads;
+  assert.equal(s.modules['mon-projet-de-vie'].figure(ctx, "bpm.charges").value, 42);
+  const reads = s.modules['mon-projet-de-vie'].reads;
   const center = reads.centerDetail(ctx, "std:loisirs");
   assert.deepEqual(
     [center.center.paidCents, center.totals.paidCents],
@@ -199,7 +199,7 @@ test("règlement dans un cycle antérieur ouvert : détail du poste et gestion d
     expectedRevision: planned.operation.revision,
     realizedDate: "2026-10-28",
   });
-  const reads = s.modules.bpm.reads;
+  const reads = s.modules['mon-projet-de-vie'].reads;
   const oct = reads.centerDetail(ctx, "std:loisirs", { period: "2026-10" });
   const nov = reads.centerDetail(ctx, "std:loisirs");
   assert.deepEqual(
@@ -210,10 +210,10 @@ test("règlement dans un cycle antérieur ouvert : détail du poste et gestion d
     [nov.center.paidCents, nov.totals.paidCents, nov.lines.length],
     [0, 0, 0],
   );
-  const lifeOct = s.modules.bpm.life.lifeManagement(ctx, {
+  const lifeOct = s.modules['mon-projet-de-vie'].life.lifeManagement(ctx, {
     periodKey: "2026-10",
   }).projects;
-  const lifeNov = s.modules.bpm.life.lifeManagement(ctx).projects;
+  const lifeNov = s.modules['mon-projet-de-vie'].life.lifeManagement(ctx).projects;
   assert.deepEqual(
     [lifeOct.periodPaidCents, lifeOct.projects[0].periodPaidCents],
     [6000, 6000],
@@ -244,7 +244,7 @@ test("revenu prévu et revenu reçu dans deux cycles différents : listes et chi
     amount: 50,
     status: "planned",
   });
-  const read = s.modules.bpm.reads.incomes(ctx);
+  const read = s.modules['mon-projet-de-vie'].reads.incomes(ctx);
   assert.deepEqual([read.receivedCents, read.expectedCents], [15000, 5000]);
   assert.deepEqual(
     read.settledLines.map((l) => l.id),
@@ -276,7 +276,7 @@ test("le détail du Dépensé retrouve tous les règlements à leur date réelle
     fund: true,
   });
   await charge(s, ctx, p, t, { date: "2026-11-20", amount: 15 });
-  const reads = s.modules.bpm.reads;
+  const reads = s.modules['mon-projet-de-vie'].reads;
   const real = reads.register(ctx, {
     period: "2026-11",
     direction: "charge",
@@ -294,7 +294,7 @@ test("le détail du Dépensé retrouve tous les règlements à leur date réelle
   assert.equal(real.groups[0].key, TODAY);
   assert.equal(
     real.totals.paidCents / 100,
-    s.modules.bpm.figure(ctx, "bpm.charges").value,
+    s.modules['mon-projet-de-vie'].figure(ctx, "bpm.charges").value,
   );
   const planned = reads.register(ctx, {
     period: "2026-11",
@@ -384,7 +384,7 @@ test("baisse de part et d’enveloppe sous le réglé refusée sans modifier les
   await B(s).cancelRealization(ctx, paid.operation.id, {
     expectedRevision: paid.operation.revision,
   });
-  assert.equal(s.modules.bpm.figure(ctx, "bpm.charges").value, 0);
+  assert.equal(s.modules['mon-projet-de-vie'].figure(ctx, "bpm.charges").value, 0);
   assert.deepEqual(
     [
       D(s, ctx, p).budget.paidCents,
@@ -413,12 +413,12 @@ test("dépassement au centime : financement atomique puis clôture sans double c
   await P(s).billOverruns(ctx, { budgetId: p.budgetId });
   assert.equal(D(s, ctx, p).budget.allocationCents, 10001);
   for (const periodKey of ["2026-08", "2026-09", "2026-10"])
-    await s.modules.bpm.closePeriod(ctx, { requestKey: key(), periodKey });
+    await s.modules['mon-projet-de-vie'].closePeriod(ctx, { requestKey: key(), periodKey });
   assert.equal(
-    s.modules.bpm.figure(ctx, "bpm.charges", { periodKey: "2026-10" }).value,
+    s.modules['mon-projet-de-vie'].figure(ctx, "bpm.charges", { periodKey: "2026-10" }).value,
     100.01,
   );
-  assert.equal(s.modules.bpm.figure(ctx, "bpm.charges").value, 0);
+  assert.equal(s.modules['mon-projet-de-vie'].figure(ctx, "bpm.charges").value, 0);
 });
 
 test("échéance récurrente close réglée tardivement : le projet et le parent portent uniquement la date réelle", async () => {
@@ -440,22 +440,22 @@ test("échéance récurrente close réglée tardivement : le projet et le parent
     costCenterRef: "std:loisirs",
   });
   for (const periodKey of ["2026-08", "2026-09", "2026-10"])
-    await s.modules.bpm.closePeriod(ctx, { requestKey: key(), periodKey });
+    await s.modules['mon-projet-de-vie'].closePeriod(ctx, { requestKey: key(), periodKey });
   await B(s).settleOccurrence(ctx, recurrence.id, {
     requestKey: key(),
     occurrenceDate: "2026-09-03",
     realizedDate: TODAY,
   });
   assert.equal(
-    s.modules.bpm.figure(ctx, "bpm.charges", { periodKey: "2026-09" }).value,
+    s.modules['mon-projet-de-vie'].figure(ctx, "bpm.charges", { periodKey: "2026-09" }).value,
     0,
   );
-  assert.equal(s.modules.bpm.figure(ctx, "bpm.charges").value, 30);
+  assert.equal(s.modules['mon-projet-de-vie'].figure(ctx, "bpm.charges").value, 30);
   assert.equal(
-    s.modules.bpm.reads.centerDetail(ctx, "std:loisirs").settledLines.length,
+    s.modules['mon-projet-de-vie'].reads.centerDetail(ctx, "std:loisirs").settledLines.length,
     1,
   );
-  const real = s.modules.bpm.reads.register(ctx, {
+  const real = s.modules['mon-projet-de-vie'].reads.register(ctx, {
     dateBasis: "realized",
     direction: "charge",
     groupBy: "date",
@@ -485,8 +485,8 @@ test("action modifier : règlement clos à date réelle, même si sa date prévu
     status: "realized",
   });
   for (const periodKey of ["2026-08", "2026-09", "2026-10"])
-    await s.modules.bpm.closePeriod(ctx, { requestKey: key(), periodKey });
-  const d = s.modules.bpm.reads.lineDetail(ctx, paid.operation.id);
+    await s.modules['mon-projet-de-vie'].closePeriod(ctx, { requestKey: key(), periodKey });
+  const d = s.modules['mon-projet-de-vie'].reads.lineDetail(ctx, paid.operation.id);
   assert.deepEqual(
     [d.actions.canEdit, d.actions.canCancelSettlement],
     [false, false],

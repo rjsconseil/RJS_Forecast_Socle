@@ -53,7 +53,7 @@ describe('ChubClient et gardes de routage CHUB', () => {
       const req = http.expectOne('/api/chub/demande');
       expect(req.request.context.get(SILENT_WRITE)).toBe(true);
       req.flush({
-        protocole: '1.0.0', demande: 'CHUB.PILOTAGE.TABLEAU_BORD.LIRE', domaine: 'pilotage', acteur: 'bpm', exposition: 'mpv+astra',
+        protocole: '1.0.0', demande: 'CHUB.PILOTAGE.TABLEAU_BORD.LIRE', domaine: 'pilotage', acteur: 'mon-projet-de-vie', exposition: 'mon-projet-de-vie',
         effet: 'lecture', vueUtilisateur: {}, pilotage: { '4d': { ecritureEffective: false } }, donnees: { i },
       }, { headers: { 'x-chub-effect': 'lecture', 'x-chub-written': '0' } });
       await p;
@@ -63,7 +63,7 @@ describe('ChubClient et gardes de routage CHUB', () => {
       const req = http.expectOne('/api/chub/demande');
       expect(req.request.context.get(SILENT_WRITE)).toBe(true);
       req.flush({
-        protocole: '1.0.0', demande: d, domaine: 'mouvements', acteur: 'bpm', exposition: 'mpv+astra',
+        protocole: '1.0.0', demande: d, domaine: 'mouvements', acteur: 'mon-projet-de-vie', exposition: 'mon-projet-de-vie',
         effet: 'apercu', vueUtilisateur: {}, pilotage: { '4d': { ecritureEffective: false } }, donnees: { ok: true },
       }, { headers: { 'x-chub-effect': 'apercu', 'x-chub-written': '0' } });
       await p;
@@ -74,7 +74,7 @@ describe('ChubClient et gardes de routage CHUB', () => {
     const pDirect = client.demander('CHUB.PILOTAGE.SYNTHESE.LIRE');
     const reqDirect = http.expectOne('/api/chub/demande');
     reqDirect.flush({
-      protocole: '1.0.0', demande: 'CHUB.PILOTAGE.SYNTHESE.LIRE', domaine: 'pilotage', acteur: 'bpm', exposition: 'mpv+astra',
+      protocole: '1.0.0', demande: 'CHUB.PILOTAGE.SYNTHESE.LIRE', domaine: 'pilotage', acteur: 'mon-projet-de-vie', exposition: 'mon-projet-de-vie',
       effet: 'lecture', vueUtilisateur: {}, pilotage: { '4d': { ecritureEffective: false } }, donnees: {},
     }, { headers: { 'x-chub-effect': 'lecture', 'x-chub-written': '0' } });
     await pDirect;
@@ -85,7 +85,7 @@ describe('ChubClient et gardes de routage CHUB', () => {
     const reqMut = http.expectOne('/api/chub/demande');
     expect(reqMut.request.context.get(SILENT_WRITE)).toBe(false);
     reqMut.flush({
-      protocole: '1.0.0', demande: 'CHUB.ENTREE.CREER', domaine: 'operations', acteur: 'bpm', exposition: 'mpv+astra',
+      protocole: '1.0.0', demande: 'CHUB.ENTREE.CREER', domaine: 'operations', acteur: 'mon-projet-de-vie', exposition: 'mon-projet-de-vie',
       effet: 'mutation', vueUtilisateur: {}, pilotage: { '4d': { ecritureEffective: true } }, donnees: { replayed: false },
     }, { headers: { 'x-chub-effect': 'mutation', 'x-chub-written': '1' } });
     await pMut;
@@ -95,7 +95,7 @@ describe('ChubClient et gardes de routage CHUB', () => {
     const pReplay = client.executer('CHUB.ENTREE.CREER', { label: 'Colle', amount: 60 }, { requestKey: 'k-u1-1' });
     const reqReplay = http.expectOne('/api/chub/demande');
     reqReplay.flush({
-      protocole: '1.0.0', demande: 'CHUB.ENTREE.CREER', domaine: 'operations', acteur: 'bpm', exposition: 'mpv+astra',
+      protocole: '1.0.0', demande: 'CHUB.ENTREE.CREER', domaine: 'operations', acteur: 'mon-projet-de-vie', exposition: 'mon-projet-de-vie',
       effet: 'mutation', vueUtilisateur: {}, pilotage: { '4d': { ecritureEffective: false, replayed: true } }, donnees: { replayed: true },
     }, { headers: { 'x-chub-effect': 'mutation', 'x-chub-written': '0' } });
     await pReplay;
@@ -108,7 +108,7 @@ describe('ChubClient et gardes de routage CHUB', () => {
     expect(req.request.body.demande).toBe('CHUB.ENTREE.CREER');
     expect(req.request.body.entree).toEqual({ label: 'Test', amount: 12 });
     expect(typeof req.request.body.contexte.requestKey).toBe('string');
-    req.flush({ protocole: '1.0.0', demande: 'CHUB.ENTREE.CREER', domaine: 'operations', acteur: 'bpm', exposition: 'mpv+astra', effet: 'mutation', vueUtilisateur: {}, pilotage: { '4d': { ecritureEffective: true } }, donnees: { ok: true } });
+    req.flush({ protocole: '1.0.0', demande: 'CHUB.ENTREE.CREER', domaine: 'operations', acteur: 'mon-projet-de-vie', exposition: 'mon-projet-de-vie', effet: 'mutation', vueUtilisateur: {}, pilotage: { '4d': { ecritureEffective: true } }, donnees: { ok: true } });
     const res = await promise;
     expect(res.donnees).toEqual({ ok: true });
     expect(changes.version()).toBe(1);
@@ -132,7 +132,7 @@ describe('ChubClient et gardes de routage CHUB', () => {
     const p2 = client.lire<{ v: number }>('CHUB.PILOTAGE.SYNTHESE.LIRE', { period: '2026-12' });
     const req = http.expectOne('/api/chub/demande');
     req.flush({
-      protocole: '1.0.0', demande: 'CHUB.PILOTAGE.SYNTHESE.LIRE', domaine: 'pilotage', acteur: 'bpm', exposition: 'mpv+astra',
+      protocole: '1.0.0', demande: 'CHUB.PILOTAGE.SYNTHESE.LIRE', domaine: 'pilotage', acteur: 'mon-projet-de-vie', exposition: 'mon-projet-de-vie',
       effet: 'lecture', vueUtilisateur: {}, pilotage: { '4d': { ecritureEffective: false } }, donnees: { v: 42 },
     });
     expect(await Promise.all([p1, p2])).toEqual([{ v: 42 }, { v: 42 }]);
@@ -146,7 +146,7 @@ describe('ChubClient et gardes de routage CHUB', () => {
     // Reprise CHUB : remet indisponible à false.
     const pOk = client.lire('CHUB.PILOTAGE.SYNTHESE.LIRE', { period: '2026-11' });
     http.expectOne('/api/chub/demande').flush({
-      protocole: '1.0.0', demande: 'CHUB.PILOTAGE.SYNTHESE.LIRE', domaine: 'pilotage', acteur: 'bpm', exposition: 'mpv+astra',
+      protocole: '1.0.0', demande: 'CHUB.PILOTAGE.SYNTHESE.LIRE', domaine: 'pilotage', acteur: 'mon-projet-de-vie', exposition: 'mon-projet-de-vie',
       effet: 'lecture', vueUtilisateur: {}, pilotage: { '4d': { ecritureEffective: false } }, donnees: { ok: true },
     });
     await pOk;

@@ -14,6 +14,7 @@ import { MIGRATION_OBJECTIFS_PT } from './objectifs-pt.mjs';
 import { MIGRATION_BUDGET_PARTAGE } from './budget-partage.mjs';
 import { MIGRATION_DONNEES_UNIQUES } from './donnees-uniques.mjs';
 import { MIGRATION_FINANCEMENT_PARTAGE } from './financement-partage.mjs';
+import { MIGRATION_CONSOLIDATION_CHUB_MPV } from './consolidation-chub-mpv.mjs';
 
 export const MIGRATIONS = [
   MIGRATION_S5B_OBJETS,
@@ -24,6 +25,7 @@ export const MIGRATIONS = [
   MIGRATION_BUDGET_PARTAGE,
   MIGRATION_DONNEES_UNIQUES,
   MIGRATION_FINANCEMENT_PARTAGE,
+  MIGRATION_CONSOLIDATION_CHUB_MPV,
 ];
 
 /**

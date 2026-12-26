@@ -5,8 +5,8 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import { RecetteContext, toApiError } from '../../../core/api.service';
 import { creerDerniereLecture } from '../../../platform/tampon';
-import { BpmApi, BpmLifeManagement, BpmPageContext, BpmRefresh } from '../../bpm/contrat-interface/connexion';
-import { cycleReadingText, BpmActBudgetType, BpmPageFocus, BpmPageResult } from '../../bpm/contrat-interface/budget';
+import { MpvAcces, BpmLifeManagement, TamponContextePage, TamponRafraichissement } from '../../contrats/connexion';
+import { cycleReadingText, BpmActBudgetType, BpmPageFocus, BpmPageResult } from '../../contrats/budget';
 
 /**
  * Mon projet de vie › Préparer le cycle › Budget récurrent : copie de la vue « Budget type » (`life-budget`) de la gestion
@@ -17,10 +17,10 @@ import { cycleReadingText, BpmActBudgetType, BpmPageFocus, BpmPageResult } from 
 @Directive()
 export abstract class MpvBudgetController {
   protected readonly mouvements = mpvUrl('mouvements');
-  protected readonly ctx = inject(BpmPageContext);
-  private readonly bpm = inject(BpmApi);
+  protected readonly ctx = inject(TamponContextePage);
+  private readonly bpm = inject(MpvAcces);
   private readonly route = inject(ActivatedRoute);
-  private readonly refresh = inject(BpmRefresh);
+  private readonly refresh = inject(TamponRafraichissement);
   private readonly context = inject(RecetteContext);
   protected readonly budgetType = viewChild(BpmActBudgetType);
   private readonly lire = creerDerniereLecture();

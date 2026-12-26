@@ -404,10 +404,10 @@ test('V3-L2 · répétition générale de migration V2 (M_closures 35 cols + bpm
       assert.equal(snap.projectsCents, 15000);
       assert.equal(snap.withdrawnCents, 5000);
       // Lecture BPM end-to-end sur la base migrée (bilan figé + figures figées dans M_snapshots)
-      const fig = socle.modules.bpm.figure({ userId: 'usr_v2' }, 'bpm.resultatPeriode', { periodKey: '2026-10' });
+      const fig = socle.modules['mon-projet-de-vie'].figure({ userId: 'usr_v2' }, 'bpm.resultatPeriode', { periodKey: '2026-10' });
       assert.equal(fig.recorded, true);
       assert.equal(fig.value, 420);
-      const detail = socle.modules.bpm.bilans.detail({ userId: 'usr_v2' }, '2026-10').bilan;
+      const detail = socle.modules['mon-projet-de-vie'].bilans.detail({ userId: 'usr_v2' }, '2026-10').bilan;
       assert.equal(detail.source, 'enregistré');
       assert.equal(detail.flows.receivedCents, 200000);
     });

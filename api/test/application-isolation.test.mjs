@@ -13,17 +13,14 @@ const files = (await readdir(app, { recursive: true, withFileTypes: true }))
   .filter((f) => f.isFile() && /\.(ts|scss|html)$/.test(f.name) && !f.name.endsWith('.spec.ts'))
   .map((f) => join(f.parentPath, f.name).slice(app.length).split(sep).join('/')).sort();
 const read = (rel) => readFile(join(app, rel), 'utf8');
-const APPLICATIONS = ['bpm', 'astra', ...INTERFACES_SPECIFIQUES];
+const APPLICATIONS = [...INTERFACES_SPECIFIQUES];
 const REGISTRY = 'platform/applications.ts';
 // Tiré des fiches d'inscription : il importe la déclaration de chaque interface, et rien d'autre d'une application.
 const INTERFACES = 'platform/interfaces.gen.ts';
 const GRAND_NOYAU = 'platform/grand-noyau.ts';
 const REGISTRE = 'sections/inscriptions.ts';
 const CADRE = 'platform/cadre.ts';
-// La bascule du registre en 2b ferme simultanément l'ancien accès pour toutes les applications.
-const ancienRegistre = ts && sourceDependencies(await read(REGISTRE), REGISTRE)
-  .imports.some(({ spec }) => spec === '../astra/cadre');
-const cadreAutorise = (target) => target === CADRE || (ancienRegistre && target === 'astra/cadre.ts');
+const cadreAutorise = (target) => target === CADRE;
 const FONCTIONNALITES = /^sections\/[^/]+\/fonctionnalites\//;
 const APP_ROOT = (rel) => rel.match(/^(sections\/[^/]+\/application|hybrides\/[^/]+)\//)?.[1] ?? null;
 const INSCRIPTION = (rel) => /^(sections\/[^/]+\/application|hybrides\/[^/]+)\/inscription\.ts$/.test(rel);
@@ -47,15 +44,14 @@ function allowed(rel, target) {
   if (FONCTIONNALITES.test(rel)) return target === GRAND_NOYAU || FONCTIONNALITES.test(target);
   const root = APP_ROOT(rel);
   if (root) return target.startsWith(root + '/') || target === GRAND_NOYAU || cadreAutorise(target) || FONCTIONNALITES.test(target);
-  if (hosted(target)) return target === REGISTRE && (own === 'astra' || rel === REGISTRY);
+  if (hosted(target)) return target === REGISTRE && rel === REGISTRY;
   if (own && (target.startsWith('../') || target.startsWith('/'))) return false;
   if (!other || own === other) return true;
   if (rel === REGISTRY || rel === INTERFACES) return target.endsWith('.application.ts');
-  // Une interface spécifique a sa propre copie de BPM (<id>/bpm/) : elle ne lit ni bpm/ ni astra/ (archive BPM-Astra).
-  return other === 'bpm' && own === 'astra';
+  return false;
 }
 
-// Les interfaces spécifiques passent par BpmApi, les sections par le grand noyau. Pas de transport parallèle.
+// Les interfaces passent par leur Zone Tampon CHUB (`<app>/tampon/`), les sections par le grand noyau. Pas de transport parallèle.
 function directHttp(source) {
   function visit(node) {
     if ((ts.isStringLiteralLike(node) || ts.isTemplateHead(node)) && /^\/api(?:\/|$)/.test(node.text)) return true;
@@ -73,7 +69,7 @@ function inspect(rel, text) {
   const errors = [], registrations = [];
   // Dans MPV, même les briques de présentation passent par le connecteur de la plateforme.
   const own = applicationOf(rel);
-  const guarded = hosted(rel) || own === 'mon-projet-de-vie' || (INTERFACES_SPECIFIQUES.includes(own) && !rel.startsWith(own + '/bpm/'));
+  const guarded = hosted(rel) || INTERFACES_SPECIFIQUES.includes(own);
   if (guarded && directHttp(sourceFile)) errors.push(`${rel} : accès réseau direct`);
   if (FONCTIONNALITES.test(rel)) {
     for (const stmt of sourceFile.statements) {
@@ -106,7 +102,7 @@ test('MPV : les pages et le cadre délèguent les lectures et les commandes aux 
       if (controller || !ts.isImportDeclaration(statement)) continue;
       const bindings = statement.importClause?.namedBindings;
       if (!bindings || !ts.isNamedImports(bindings)) continue;
-      assert.ok(!bindings.elements.some(e => (e.propertyName ?? e.name).text === 'BpmApi'), rel);
+      assert.ok(!bindings.elements.some(e => (e.propertyName ?? e.name).text === 'MpvAcces'), rel);
     }
   }
 });
@@ -121,8 +117,7 @@ test('isolation : le code commun, les interfaces et les trois étages du site re
     registrations.push(...result.registrations);
   }
   assert.deepEqual(errors, []);
-  // Une régression isolée du registre ne doit pas réactiver la compatibilité après 2b.
-  assert.equal(legacy.length, ancienRegistre ? 12 : 0, legacy.join(', '));
+  assert.equal(legacy.length, 0, legacy.join(', '));
   assert.deepEqual(registrations.sort(), files.filter(INSCRIPTION), 'chaque application autonome a une ligne dans le registre');
 });
 
@@ -144,14 +139,10 @@ test('isolation : la création d’utilisateur est un écran du socle, sans appl
 test('contrat d’interface : chaque interface se déclare et présente ses écrans', async () => {
   assert.ok(INTERFACES_SPECIFIQUES.length > 0);
   for (const id of INTERFACES_SPECIFIQUES) {
-    const declaration = files.filter((f) => applicationOf(f) === id && f.endsWith('.application.ts') && !f.startsWith(id + '/bpm/'));
+    const declaration = files.filter((f) => applicationOf(f) === id && f.endsWith('.application.ts'));
     assert.equal(declaration.length, 1, `${id} : une déclaration d’application`);
     const text = await read(declaration[0]);
     assert.match(text, id === 'mon-projet-de-vie' ? /role: 'standard'/ : /role: 'specifique'/, id);
-    // Une application neuve sur son propre module (sans copie de bpm/) ne note pas d'origine.
-    if (!files.some((f) => f.startsWith(id + '/bpm/'))) continue;
-    assert.match(text, /builtOn: 'bpm'/, id);
-    assert.match(text, /origine: \{ interface: 'bpm-astra', commit: '[0-9a-f]{7,40}' \}/, `${id} note l’origine de sa copie`);
   }
 });
 
@@ -163,34 +154,34 @@ test('trois étages : chaque fichier de sections/ et hybrides/ est dans les fonc
 test('isolation : les imports indirects passent par les mêmes contrôles que les imports nommés', needsTypeScript, () => {
   const rel = 'mon-projet-de-vie/page.ts';
   for (const source of [
-    "import '../astra/cadre';",
-    'export * from "../bpm/contrat-interface/declaration";',
-    'export type { X } from "../bpm/contrat-interface/ecrans";',
-    'type X = import("../bpm/data/model").X;',
-    'const page = () => import( /* tardif */ `../astra/page`);',
+    "import '../famille/famille.application';",
+    'export * from "../famille/tampon/famille-acces";',
+    'export type { X } from "../famille/tampon/famille-acces";',
+    'type X = import("../financement/financer-acces").X;',
+    'const page = () => import( /* tardif */ `../famille/page`);',
     "const page = () => import('../' + chemin);",
-    "const x = require('../astra/cadre');",
+    "const x = require('../famille/famille.application');",
     "import { HttpClient as Client } from '@angular/common/http';",
     'window.fetch(url);',
   ]) assert.ok(inspect(rel, source).errors.length, source);
   assert.deepEqual(inspect(rel, `
-    // import '../astra/cadre';
-    const exemple = "import('../bpm/data/model')";
-    export type { LifeGoal } from './bpm/contrat-interface/ecrans';
+    // import '../famille/page';
+    const exemple = "import('../financement/financer-acces')";
+    export type { LifeGoal } from './contrats/ecrans';
     const page = () => import('./pages/accueil');
   `).errors, []);
 });
 
 test('trois étages : les applications restent indépendantes du socle et les unes des autres', needsTypeScript, () => {
   const checks = [
-    ['mon-projet-de-vie/bpm/pages/test.ts', "import { HttpClient } from '@angular/common/http';"],
-    [CADRE, "export * from '../astra/cadre';"],
-    ['sections/budget/application/page.ts', "import '../../../astra/astra-parts';"],
+    ['mon-projet-de-vie/vues/test.ts', "import { HttpClient } from '@angular/common/http';"],
+    [CADRE, "export * from '../mon-projet-de-vie/mpv.application';"],
+    ['sections/budget/application/page.ts', "import '../../../mon-projet-de-vie/mpv-ecrans';"],
     ['sections/budget/fonctionnalites/calcul.ts', "import '../../../platform/cadre';"],
     ['core/lecture.ts', "import '../sections/inscriptions';"],
-    [REGISTRY, "import '../astra/page';"],
-    ['astra/cadre.ts', "export * from '../sections/projets/application/page';"],
-    ['sections/budget/fonctionnalites/calcul.ts', "import '../../../astra/cadre';"],
+    [REGISTRY, "import '../mon-projet-de-vie/mpv-ecrans';"],
+    ['mon-projet-de-vie/vues/test.ts', "export * from '../../sections/projets/application/page';"],
+    ['sections/budget/fonctionnalites/calcul.ts', "import '../../../mon-projet-de-vie/mpv-ecrans';"],
     ['sections/budget/fonctionnalites/calcul.ts', '@Component({}) class Ecran {}'],
     ['sections/budget/application/inscription.ts', "  import { page } from './page';"],
     ['sections/budget/application/page.ts', "fetch(url);"],
@@ -217,7 +208,7 @@ test('découplage disque DEC-02 / REV-08 : aucun fichier de web/src/app ne peut 
   assert.deepEqual(violations, [], 'tout code partagé entre web/ et api/ doit vivre dans shared/');
 });
 
-test('feuilles de style : une interface spécifique ne lit aucune feuille de bpm/ ni d’astra/, seulement sa copie', async () => {
+test('feuilles de style : aucune interface ne lit la feuille de style d’une autre interface', async () => {
   const violations = [];
   for (const rel of files) {
     const own = applicationOf(rel);
@@ -228,19 +219,20 @@ test('feuilles de style : une interface spécifique ne lit aucune feuille de bpm
       : [...text.matchAll(/@(?:use|import|forward)\s+['"]([^'"]+)['"]/g)].map((m) => m[1]);
     for (const spec of specs.filter((x) => x.startsWith('.'))) {
       const target = posix.join(posix.dirname(rel), spec);
-      if (['bpm', 'astra'].includes(applicationOf(target))) violations.push(`${rel} → ${spec}`);
+      const other = applicationOf(target);
+      if (other && other !== own) violations.push(`${rel} → ${spec}`);
     }
   }
-  assert.deepEqual(violations, [], 'une interface spécifique emploie sa propre copie (web/src/app/<id>/bpm/)');
+  assert.deepEqual(violations, [], 'chaque interface emploie ses propres feuilles de style ou les styles communs');
 });
 
-test('Zone Tampon S5 : aucune interface spécifique active n’emploie bpmLoader brut (passer par creerRelaisEcran ou creerLectureTampon)', async () => {
+test('Zone Tampon S5 : aucune interface active n’emploie creerChargeurTampon/bpmLoader brut (passer par creerRelaisEcran ou creerLectureTampon)', async () => {
   const violations = [];
   for (const rel of files) {
     const own = applicationOf(rel);
-    if (!INTERFACES_SPECIFIQUES.includes(own) || !rel.endsWith('.ts')) continue;
+    if (!INTERFACES_SPECIFIQUES.includes(own) || !rel.endsWith('.ts') || rel.endsWith('/tampon/index.ts')) continue;
     const text = await read(rel);
-    if (/\bbpmLoader\b/.test(text)) violations.push(rel);
+    if (/\b(?:bpmLoader|creerChargeurTampon)\b/.test(text)) violations.push(rel);
   }
   assert.deepEqual(violations, [], 'les lectures réactives des interfaces actives passent exclusivement par platform/tampon/');
 });

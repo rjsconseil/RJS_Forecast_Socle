@@ -59,10 +59,10 @@ describe('Lectures nommées à froid (zéro LOTS_ABSENTS sur cache partition vid
       await socle.modules.budget.createRecurrence(ctx, {
         requestKey: key('rec'), budgetId: bundle.budgetId, direction: 'charge', label: 'Loyer', amount: 800, cadence: 'monthly', firstDate: '2026-11-01', costCenterRef: 'std:logement',
       });
-      const prj = await socle.modules.bpm.projects.createProject(ctx, { requestKey: key('prj'), title: 'Projet test', amount: 1000 });
-      await socle.modules.bpm.projects.createTask(ctx, { requestKey: key('tsk'), projectId: prj.coreProjectId, title: 'Tâche 1', plannedHours: 5 });
+      const prj = await socle.modules['mon-projet-de-vie'].projects.createProject(ctx, { requestKey: key('prj'), title: 'Projet test', amount: 1000 });
+      await socle.modules['mon-projet-de-vie'].projects.createTask(ctx, { requestKey: key('tsk'), projectId: prj.coreProjectId, title: 'Tâche 1', plannedHours: 5 });
       await socle.modules.patrimoine.createGoal(ctx, { requestKey: key('goal'), label: 'Réserve', type: 'securite', date: '2028-01-01', targetToday: 5000 });
-      await socle.modules.bpm.closePeriod(ctx, { requestKey: key('clo'), periodKey: '2026-08' });
+      await socle.modules['mon-projet-de-vie'].closePeriod(ctx, { requestKey: key('clo'), periodKey: '2026-08' });
 
       // Budget Famille : ses pages demandent un foyer, tenu ici par ce même profil.
       await socle.modules.famille.foyer.creer({ ...ctx, acteurId: ctx.userId }, {
@@ -73,28 +73,28 @@ describe('Lectures nommées à froid (zéro LOTS_ABSENTS sur cache partition vid
       for (const mod of socle.registry.modules.values()) {
         for (const [method, path] of socle.routesOf(mod)) {
           if (method !== 'GET' || path.includes(':')) continue;
-          if (path === '/api/om/export.zip' || path.includes('/export.') || path === '/api/bpm/closures/preview' || path === '/api/famille/photos/comparaison' || path === '/api/famille/calendrier') continue;
+          if (path === '/api/om/export.zip' || path.includes('/export.') || path === '/api/mon-projet-de-vie/closures/preview' || path === '/api/famille/photos/comparaison' || path === '/api/famille/calendrier') continue;
           routes.push(path);
         }
       }
       routes.push(
-        '/api/bpm/bilans/2026-08',
+        '/api/mon-projet-de-vie/bilans/2026-08',
         '/api/famille/calendrier?debut=2026-11-01&fin=2026-11-30',
-        '/api/bpm/bilans/current',
-        '/api/bpm/dashboard?period=2026-08',
-        '/api/bpm/dashboard?period=2026-11',
-        '/api/bpm/summary?period=2026-08',
-        '/api/bpm/register?period=2026-08',
-        '/api/bpm/register?period=2026-11',
-        '/api/bpm/events?period=2026-08',
-        '/api/bpm/directives?period=2026-08',
-        '/api/bpm/impact?period=2026-08',
-        '/api/bpm/closing?period=2026-09',
-        '/api/bpm/life-management?period=2026-08',
-        '/api/bpm/life-management?period=2026-11',
-        '/api/bpm/figures/bpm.resultatPeriode?period=2026-08',
-        '/api/bpm/centers/std%3Aalimentation?period=2026-11',
-        `/api/bpm/projects/${prj.coreProjectId}`,
+        '/api/mon-projet-de-vie/bilans/current',
+        '/api/mon-projet-de-vie/dashboard?period=2026-08',
+        '/api/mon-projet-de-vie/dashboard?period=2026-11',
+        '/api/mon-projet-de-vie/summary?period=2026-08',
+        '/api/mon-projet-de-vie/register?period=2026-08',
+        '/api/mon-projet-de-vie/register?period=2026-11',
+        '/api/mon-projet-de-vie/events?period=2026-08',
+        '/api/mon-projet-de-vie/directives?period=2026-08',
+        '/api/mon-projet-de-vie/impact?period=2026-08',
+        '/api/mon-projet-de-vie/closing?period=2026-09',
+        '/api/mon-projet-de-vie/life-management?period=2026-08',
+        '/api/mon-projet-de-vie/life-management?period=2026-11',
+        '/api/mon-projet-de-vie/figures/bpm.resultatPeriode?period=2026-08',
+        '/api/mon-projet-de-vie/centers/std%3Aalimentation?period=2026-11',
+        `/api/mon-projet-de-vie/projects/${prj.coreProjectId}`,
         '/api/calendar/budgetPatrimoine?from=2026-08-01&to=2026-11-30',
         '/api/calendar/noyau?from=2026-08-01&to=2026-11-30',
         '/api/calendar/patrimoine?from=2026-08-01&to=2026-11-30',
@@ -110,7 +110,7 @@ describe('Lectures nommées à froid (zéro LOTS_ABSENTS sur cache partition vid
 
       // Enchaînement mutation → lecture immédiate à froid sur les pages clés.
       await operation(socle, ctx, { budgetId: bundle.budgetId, direction: 'charge', label: 'Achat post-mutation', amount: 42, date: '2026-11-03', costCenterRef: 'std:alimentation' });
-      for (const url of ['/api/bpm/dashboard', '/api/bpm/life-management', '/api/bpm/bilans', '/api/bpm/meteo']) {
+      for (const url of ['/api/mon-projet-de-vie/dashboard', '/api/mon-projet-de-vie/life-management', '/api/mon-projet-de-vie/bilans', '/api/mon-projet-de-vie/meteo']) {
         socle.store.parts.clear();
         const res = await httpGet(handler, bundle.userId, url);
         assert.equal(res.status, 200, `Post-mutation à froid en échec sur ${url} : ${JSON.stringify(res.body)}`);

@@ -6,7 +6,7 @@ import { makeSocle, makeUser, rejects } from './helpers.mjs';
 import { DEFAULT_PROJECTION } from '../src/modules/patrimoine/objectives.mjs';
 import { jaugesOf } from '../src/moteur/m_reglages/m_seuils.mjs';
 import { capLevelOf, capReport, isNearCap } from '../src/modules/budget/lines.mjs';
-import { weatherOf, weatherRule } from '../src/modules/bpm/meteo.mjs';
+import { weatherOf, weatherRule } from '../src/modules/mon-projet-de-vie/meteo.mjs';
 
 test('seuils : valeurs d’origine, réglage global, garde-fous des jauges et retour à l’origine', async () => {
   const { socle, reload } = await makeSocle();
@@ -121,14 +121,14 @@ test('bornes de saisie : rendement, inflation et horizon réglés pour tout le s
   const { ctx } = await makeUser(socle, { anchorDay: 1, cycleStartDate: '2026-08-01' });
   const rev = (k) => admin.seuils({}).parameters.find((p) => p.key === k).revision;
 
-  await rejects(socle.modules.bpm.updateVision(ctx, { expectedRevision: 1, annualReturnPct: 60 }), 'VALIDATION');
+  await rejects(socle.modules['mon-projet-de-vie'].updateVision(ctx, { expectedRevision: 1, annualReturnPct: 60 }), 'VALIDATION');
   await rejects(admin.setParameter('borne.rendement', { value: { min: 10, max: 5 }, expectedRevision: 0 }), 'VALIDATION');
   await rejects(admin.setParameter('borne.rendement', { value: { min: -200, max: 5 }, expectedRevision: 0 }), 'VALIDATION');
   await admin.setParameter('borne.rendement', { value: { min: -50, max: 80 }, expectedRevision: rev('borne.rendement') });
   await admin.setParameter('borne.horizon', { value: { min: 1, max: 10 }, expectedRevision: rev('borne.horizon') });
   socle.stateOf({});
-  await socle.modules.bpm.updateVision(ctx, { expectedRevision: 1, annualReturnPct: 60 });
-  await rejects(socle.modules.bpm.updateVision(ctx, { expectedRevision: 2, horizonYears: 20 }), 'VALIDATION');
+  await socle.modules['mon-projet-de-vie'].updateVision(ctx, { expectedRevision: 1, annualReturnPct: 60 });
+  await rejects(socle.modules['mon-projet-de-vie'].updateVision(ctx, { expectedRevision: 2, horizonYears: 20 }), 'VALIDATION');
 
   // Valeurs par défaut des hypothèses : celles du réglage, lues à chaque usage.
   await admin.setParameter('defaut.projection.horizon', { value: 7, expectedRevision: 0 });

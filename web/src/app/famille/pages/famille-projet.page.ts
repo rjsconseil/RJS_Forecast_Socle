@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { PercentPipe } from '../../core/format';
 import { TextePipe, texteDuSite } from '../../core/textes';
 import { publishObjectLabel } from '../../plan/plan-context';
-import { BpmPageContext } from '../../platform/page-context';
+import { TamponContextePage } from '../../platform/tampon/tampon-contexte';
 import { FamilleColonneBloc } from '../cadre/famille-colonne';
 import { FamilleLecture } from '../composants/famille-lecture';
 import { FamilleProjetAction } from '../composants/famille-projet-action';
@@ -31,7 +31,7 @@ export class FamilleProjetPage {
   protected readonly gestes = inject(GestesProjets);
   private readonly mouvements = inject(GestesMouvements);
   private readonly foyer = inject(FamilleFoyer);
-  private readonly ctx = inject(BpmPageContext);
+  private readonly ctx = inject(TamponContextePage);
   protected readonly droits = this.foyer.droits;
   protected readonly axes: readonly AxeDeTaches[] = ['statut', 'echeance', 'personne', 'lot'];
   protected readonly titres: Record<AxeDeTaches, string> = { statut: DU_PROJET, echeance: DU_PROJET, personne: DU_PROJET, lot: DU_PROJET, projet: DU_PROJET };

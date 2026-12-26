@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
 import { TextePipe, texteDuSite } from '../../core/textes';
-import { BpmPageContext } from '../../platform/page-context';
+import { TamponContextePage } from '../../platform/tampon/tampon-contexte';
 import { FamilleColonneBloc } from '../cadre/famille-colonne';
 import { FamilleObjectifCarte } from '../composants/famille-objectif-carte';
 import { FamilleObjectifsChiffres } from '../composants/famille-objectifs-chiffres';
@@ -35,7 +35,7 @@ export class FamilleObjectifsPage {
   protected readonly relais = relaisPatrimoine();
   protected readonly gestes = inject(GestesEpargne);
   protected readonly droits = inject(FamilleFoyer).droits;
-  private readonly ctx = inject(BpmPageContext);
+  private readonly ctx = inject(TamponContextePage);
   protected readonly etat = this.ctx.q('etat');
   protected readonly tri = this.ctx.q('tri');
   protected readonly vise = this.ctx.q('objectif');

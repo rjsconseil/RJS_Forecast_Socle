@@ -104,7 +104,7 @@ export const CHAMPS_CLASSE_3 = Object.freeze([
 /** Modules et symboles strictement interdits dans tout fichier de Présentation pure (côté gauche de la Frontière #1). */
 export const IMPORTS_INTERDITS_PRESENTATION_PURE = Object.freeze([
   '@angular/common/http',
-  'platform/connexion',
+  'mon-projet-de-vie/tampon',
   'core/api.service',
   'core/data-changes',
   'chub/chub-client.service',
@@ -125,15 +125,15 @@ export const SYMBOLES_INTERDITS_PRESENTATION_PURE = Object.freeze([
   'ChubClient',
   'FamilleAcces',
   'FinancerAcces',
-  'BpmApi',
+  'MpvAcces',
   'Api',
   'DataChanges',
   'RecetteContext',
-  'BpmRefresh',
-  'bpmLoader',
+  'TamponRafraichissement',
+  'creerChargeurTampon',
   'newRequestKey',
   ...TYPES_INVISIBLES,
-  'BpmDrafts', 'toApiError', 'UserDirectory', 'Settlement', 'ProjectFunding', 'ProjectTaskFunding', 'ProjectWriteFlow',
+  'TamponBrouillons', 'toApiError', 'UserDirectory', 'Settlement', 'ProjectFunding', 'ProjectTaskFunding', 'ProjectWriteFlow',
   'creerRelaisEcran', 'creerRelaisAction', 'creerRelaisNavigation', 'traduireErreurTampon', 'separerFluxReponse', 'champsVisibles',
 ]);
 

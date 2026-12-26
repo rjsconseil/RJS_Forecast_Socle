@@ -2,8 +2,8 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { Api } from '../../../core/api.service';
-import { BpmApi } from '../../bpm/contrat-interface/connexion';
-import { apiFixtures } from '../../bpm/testing/api-fixtures';
+import { MpvAcces } from '../../contrats/connexion';
+import { apiFixtures } from '../../testing/api-fixtures';
 import { MpvObjectifPage } from './mpv-objectif.page';
 
 const profile = () => ({
@@ -43,7 +43,7 @@ describe('Mon projet de vie · Objectif et projection', () => {
     };
     TestBed.configureTestingModule({ providers: [
       provideRouter([{ path: 'mon-projet-de-vie/objectif', component: MpvObjectifPage }]),
-      { provide: Api, useValue: {} }, { provide: BpmApi, useValue: { ...bpm, saveCap: BpmApi.prototype.saveCap } },
+      { provide: Api, useValue: {} }, { provide: MpvAcces, useValue: { ...bpm, saveCap: MpvAcces.prototype.saveCap } },
     ] });
     harness = await RouterTestingHarness.create();
     await harness.navigateByUrl('/mon-projet-de-vie/objectif');

@@ -3,9 +3,9 @@ import { By } from '@angular/platform-browser';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { BehaviorSubject, of } from 'rxjs';
 import { Api } from '../../../core/api.service';
-import { BpmApi, BpmProjectDetail } from '../../../platform/connexion';
-import { apiFixtures } from '../../bpm/testing/api-fixtures';
-import { BpmProjectPage } from '../../bpm/contrat-interface/projet';
+import { MpvAcces, BpmProjectDetail } from '../../tampon';
+import { apiFixtures } from '../../testing/api-fixtures';
+import { BpmProjectPage } from '../../contrats/projet';
 import { MpvProjetPage } from './mpv-projet.page';
 import { PageTabsNote } from '../../../plan/plan-context';
 import { percentText } from '../../../core/format';
@@ -30,7 +30,7 @@ describe('Mon projet de vie · fiche du projet · contrat de l’API', () => {
       providers: [
         provideRouter([]),
         { provide: Api, useValue: {} },
-        { provide: BpmApi, useValue: bpm },
+        { provide: MpvAcces, useValue: bpm },
         {
           provide: ActivatedRoute,
           useValue: {

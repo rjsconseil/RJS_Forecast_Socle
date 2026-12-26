@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal } fr
 import { RouterLink } from '@angular/router';
 import { CentsPipe, SignedCentsPipe } from '../../core/format';
 import { TextePipe } from '../../core/textes';
-import { BpmPageContext } from '../../platform/page-context';
+import { TamponContextePage } from '../../platform/tampon/tampon-contexte';
 import { ModalComponent } from '../../shared/modal.component';
 import { familleUrl } from '../famille-parcours';
 import { FamilleFoyer, FamillePortraits, etatDuPlafond, partsDesPersonnes, relaisExplication, type Explication, type PosteAPlafonner } from '../tampon';
@@ -23,7 +23,7 @@ export class FamilleExplication {
   protected readonly relais = relaisExplication();
   protected readonly droits = inject(FamilleFoyer).droits;
   private readonly portraits = inject(FamillePortraits);
-  private readonly ctx = inject(BpmPageContext);
+  private readonly ctx = inject(TamponContextePage);
   protected readonly etatDe = etatDuPlafond;
   protected readonly mouvements = familleUrl('mouvements');
   /** La fenêtre du plafond prend la place de l'explication, puis la rend. */

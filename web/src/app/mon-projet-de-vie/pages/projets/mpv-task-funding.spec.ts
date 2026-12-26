@@ -3,9 +3,9 @@ import { By } from '@angular/platform-browser';
 import { ActivatedRoute, convertToParamMap } from '@angular/router';
 import { of } from 'rxjs';
 import { Api, ApiError } from '../../../core/api.service';
-import { BpmApi, BpmProjectDetail, BpmTaskCard, TaskBudgetRequest } from '../../../platform/connexion';
-import { BpmProjectPage } from '../../bpm/contrat-interface/projet';
-import type { BpmProjectController } from '../../bpm/projects/project.controller';
+import { MpvAcces, BpmProjectDetail, BpmTaskCard, TaskBudgetRequest } from '../../tampon';
+import { BpmProjectPage } from '../../contrats/projet';
+import type { BpmProjectController } from '../../projets/project.controller';
 import { MpvProjetPage } from './mpv-projet.page';
 
 const task = {
@@ -50,7 +50,7 @@ describe('Mon projet de vie · clés des demandes de montant depuis la fiche pro
       providers: [
         { provide: Api, useValue: {} },
         {
-          provide: BpmApi,
+          provide: MpvAcces,
           useValue: {
             projectDetail: async () =>
               ({
@@ -103,7 +103,7 @@ describe('Mon projet de vie · clés des demandes de montant depuis la fiche pro
     TestBed.configureTestingModule({
       providers: [
         { provide: Api, useValue: {} },
-        { provide: BpmApi, useValue: bpm },
+        { provide: MpvAcces, useValue: bpm },
         {
           provide: ActivatedRoute,
           useValue: { paramMap: of(convertToParamMap({ id: 'prj_1' })), fragment: of(null), queryParamMap: of(convertToParamMap({})) },

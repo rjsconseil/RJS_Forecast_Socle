@@ -172,7 +172,7 @@ Avant d'aborder le protocole `CHUB` et les 10 domaines, quatre invariants irrigu
 
 ## 2.1 Pourquoi `CHUB` existe (et pourquoi `CHUB ≠ BPM`)
 
-L'application **`BPM` (`N3`)** est un module **100 % back-office** qui orchestre les middlewares `N2` (`budget`, `patrimoine`, `financement`, `calendar`) et le noyau `N1` (`core`). Tant qu'une interface dialogue directement avec des URLs internes `/api/bpm/*` et cohabite sur le portail avec d'autres interfaces et des vues techniques de recette middleware, deux problèmes surviennent :
+L'application **`BPM` (`N3`)** est un module **100 % back-office** qui orchestre les middlewares `N2` (`budget`, `patrimoine`, `financement`, `calendar`) et le noyau `N1` (`core`). Tant qu'une interface dialogue directement avec des URLs internes `/api/mon-projet-de-vie/*` et cohabite sur le portail avec d'autres interfaces et des vues techniques de recette middleware, deux problèmes surviennent :
 
 1. **Couplage structurel de l'habitacle au moteur** : chaque nouvel écran doit connaître les routes internes, les révisions de chaque entité, les règles d'idempotence et les formats de paramètres du back-office.
 2. **Absence de point d'entrée neutre et débranchable** : impossible de basculer d'une interface à l'autre par un simple identifiant en base ni de verrouiller les interfaces inactives et vues middleware sans modifier le code du site.
@@ -459,7 +459,7 @@ const cat = await chub.catalogue(); // { protocole: '1.0.0', total: 216, ... }
 ### Garde-fou statique `npm run controle:chub -- --verifier` ([`scripts/controle-chub.mjs`](../../scripts/controle-chub.mjs))
 Exécuté dans `npm run check` et `npm run livrer:certifier` (sans ouvrir PostgreSQL) :
 1. Contrôle `CHUB_INTERFACES` : `id` entier positif unique (`1..N`), `code` unique, `actif: false` par défaut, exactement 1 interface `'standard'` alignée sur `CHUB_STANDARD_INTERFACE_ID`.
-2. Contrôle la **bijection 100 %** entre `CHUB_CATALOGUE` et les 82 routes de `api/src/modules/bpm/routes.mjs`, zéro doublon de `demande`, zéro route cible morte.
+2. Contrôle la **bijection 100 %** entre `CHUB_CATALOGUE` et les 82 routes de `api/src/modules/mon-projet-de-vie/routes.mjs`, zéro doublon de `demande`, zéro route cible morte.
 3. Contrôle la **neutralité absolue** de `web/src/app/chub/` (hors `.spec.ts`) et `web/src/app/core/chub-interface.ts` : zéro occurrence de `'bpm-astra'` / `'mon-projet-de-vie'`, zéro import depuis `astra/`, `mon-projet-de-vie/` ou `bpm/`.
 
 ### Guide de terrain — Arbre de diagnostic d'un incident réel
@@ -603,7 +603,7 @@ Le Domaine 0 gouverne **quelle interface visuelle** (« habitacle ») est branch
 # Chapitre 4 — Domaine 1 : Initialisation, Préparation & Composition `BPM` (4 appels)
 
 > **Périmètre** : `domaine: "composition"` · `acteur: "bpm"` · **4 demandes uniques** (`1 MPV + Astra`, `3 BO-BPM seul`).
-> **Fichiers sources de référence** : `api/src/modules/bpm/composition.mjs`, `api/src/modules/bpm/principal.mjs`, `api/src/modules/bpm/index.mjs`, `api/src/modules/users/index.mjs` (`initialUserBundle`), `api/src/modules/bpm/routes.mjs`.
+> **Fichiers sources de référence** : `api/src/modules/mon-projet-de-vie/composition.mjs`, `api/src/modules/mon-projet-de-vie/principal.mjs`, `api/src/modules/mon-projet-de-vie/index.mjs`, `api/src/modules/users/index.mjs` (`initialUserBundle`), `api/src/modules/mon-projet-de-vie/routes.mjs`.
 
 ## 4.1 Tenants et aboutissants fonctionnels
 
@@ -625,8 +625,8 @@ Lors d'une création normale via `users.createUser`, `initialUserBundle` crée c
 
 - **Tables SQL** : `"SY_users"`, `"MP_core_projects"`, `"MB_budgets"`, `"PT_patrimoines"`, `"CL_bpm_compositions"`, `"M_cycle_links"`, `"M_cycles"`, `"MB_cost_centers"`, `"MQ_operations"`, `"MB_recurrences"`, `"M_budget_caps"`, `"PT_life_goals"`, `"MP_tasks"`.
 - **Lectures SQL pré-chargées** :
-  - `GET /api/bpm/setup` déclenche `periodes` (`PROC_CL_periodes`) et `monthly` (`PROC_MB_lot`).
-  - `GET /api/bpm/preparation` lit directement l'état OM de la partition (0 procédure lourde).
+  - `GET /api/mon-projet-de-vie/setup` déclenche `periodes` (`PROC_CL_periodes`) et `monthly` (`PROC_MB_lot`).
+  - `GET /api/mon-projet-de-vie/preparation` lit directement l'état OM de la partition (0 procédure lourde).
 - **Mécanisme de références temporaires `new:<tempRef>`** dans `CHUB.DEMARRAGE.EXECUTER` : les postes personnalisés créés dans `customCenters[]` reçoivent une clé temporaire (`new:${c.tempRef}` ou `new:${index}` si `tempRef` est omis) résolue dynamiquement dans la même transaction pour `entries[].costCenterRef` et pour les clés de `caps{}`.
 - **Ordre exact d'exécution dans `setupProject` (`mode: 'principal'`)** :
   1. Validation des `expectedRevisions` (si fournis).
@@ -641,7 +641,7 @@ Lors d'une création normale via `users.createUser`, `initialUserBundle` crée c
 ## 4.3 Fiches détaillées des 4 appels du Domaine 1
 
 ### 4.3.1 `CHUB.COMPOSITION.PREPARATION.LIRE`
-- **Cible Back-Office** : `GET /api/bpm/preparation` · Handler : `bpm.preparation(ctx)` · **Exposition** : `bo-bpm`.
+- **Cible Back-Office** : `GET /api/mon-projet-de-vie/preparation` · Handler : `bpm.preparation(ctx)` · **Exposition** : `mon-projet-de-vie-bo`.
 - **Classe 3** : aucune (`idempotence: false`, `revision: false`).
 - **Entrées (Classe 2)** : `{}` (profil actif).
 - **Sortie (`donnees`) & Projection CHUB** :
@@ -671,7 +671,7 @@ Lors d'une création normale via `users.createUser`, `initialUserBundle` crée c
 ```
 
 ### 4.3.2 `CHUB.COMPOSITION.PREPARER`
-- **Cible Back-Office** : `POST /api/bpm/prepare` · Handler : `bpm.prepareComposition(ctx, body)` · **Exposition** : `bo-bpm`.
+- **Cible Back-Office** : `POST /api/mon-projet-de-vie/prepare` · Handler : `bpm.prepareComposition(ctx, body)` · **Exposition** : `mon-projet-de-vie-bo`.
 - **Classe 3 requise** : `requestKey` (`8..200` chars, `idempotence: true`).
 - **Entrées (Classe 2) & Variations** :
   - *Var. 1 (Minimale)* : `{}`
@@ -694,7 +694,7 @@ Lors d'une création normale via `users.createUser`, `initialUserBundle` crée c
 ```
 
 ### 4.3.3 `CHUB.DEMARRAGE.PROFIL.LIRE`
-- **Cible Back-Office** : `GET /api/bpm/setup` · Handler : `bpm.setupProfile(ctx)` · **Exposition** : `mpv+astra`.
+- **Cible Back-Office** : `GET /api/mon-projet-de-vie/setup` · Handler : `bpm.setupProfile(ctx)` · **Exposition** : `mon-projet-de-vie`.
 - **Classe 3** : aucune.
 - **Entrées (Classe 2)** : `{}`.
 - **Sortie (`donnees`)** :
@@ -708,7 +708,7 @@ Lors d'une création normale via `users.createUser`, `initialUserBundle` crée c
 ```
 
 ### 4.3.4 `CHUB.DEMARRAGE.EXECUTER`
-- **Cible Back-Office** : `POST /api/bpm/setup` · Handler : `bpm.setupProject(ctx, body)` · **Exposition** : `bo-bpm`.
+- **Cible Back-Office** : `POST /api/mon-projet-de-vie/setup` · Handler : `bpm.setupProject(ctx, body)` · **Exposition** : `mon-projet-de-vie-bo`.
 - **Classe 3 requise** : `requestKey` (`8..200` chars) + optionnel `expectedRevisions: Record<entityId, number>` (vérification optimiste multi-entités avant écriture).
 - **Entrées (Classe 2) & Variations** :
   - *Var. 1 (`mode: 'principal'`)* : `{ mode: 'principal', project?: { name?, description? }, patrimoine?: { openingStock?, openingDate?, objective? }, cycle?: { anchorDay: 1..28 | null, startDate?: 'AAAA-MM-JJ' | null }, customCenters?: Array<{ tempRef?, label, direction: 'charge' | 'income' }>, entries?: Array<{ recurrenceId?, expectedRevision?, label, amount, direction, cadence, costCenterRef, firstDate?, endDate?, taskIndex?, ... }>, caps?: Record<string, number | null>, vision?: { horizonYears?, annualReturnPct?, inflationPct?, inflationSource?, contribution?, contributionCadence?, savingsTarget?, surplus? }, goals?: Array<{ goalId?, label, type, date, targetToday }> }`.
@@ -755,7 +755,7 @@ Lors d'une création normale via `users.createUser`, `initialUserBundle` crée c
 # Chapitre 5 — Domaine 2 : Cycle, Horloge & Périodes `BPM` (5 appels)
 
 > **Périmètre** : `domaine: "cycle"` · `acteur: "bpm"` · **5 demandes uniques** (`2 MPV + Astra`, `3 BO-BPM seul`).
-> **Fichiers sources de référence** : `api/src/modules/cycle/index.mjs`, `api/src/modules/cycle/periods.mjs`, `api/src/modules/bpm/index.mjs`, `base-de-donnees/objets/07-cycles.sql` (`FUNC_CL_periodes`, `PROC_CL_periodes`).
+> **Fichiers sources de référence** : `api/src/modules/cycle/index.mjs`, `api/src/modules/cycle/periods.mjs`, `api/src/modules/mon-projet-de-vie/index.mjs`, `base-de-donnees/objets/07-cycles.sql` (`FUNC_CL_periodes`, `PROC_CL_periodes`).
 
 ## 5.1 Tenants et aboutissants fonctionnels
 
@@ -797,7 +797,7 @@ stateDiagram-v2
 ## 5.3 Fiches détaillées des 5 appels du Domaine 2
 
 ### 5.3.1 `CHUB.CYCLE.HORLOGE.LIRE`
-- **Cible Back-Office** : `GET /api/bpm/cycle/clock` · Handler : `bpm.cycleClock(ctx)` · **Exposition** : `bo-bpm`.
+- **Cible Back-Office** : `GET /api/mon-projet-de-vie/cycle/clock` · Handler : `bpm.cycleClock(ctx)` · **Exposition** : `mon-projet-de-vie-bo`.
 - **Classe 3** : aucune. **Ne requiert pas `requireComposition`** (retourne `phase: 'to_configure'` si profil non configuré).
 - **Entrées (Classe 2)** : `{}`.
 - **Sortie (`donnees`)** :
@@ -825,7 +825,7 @@ stateDiagram-v2
 ```
 
 ### 5.3.2 `CHUB.CYCLE.OUVRIR`
-- **Cible Back-Office** : `POST /api/bpm/cycle/open` · Handler : `bpm.openCycles(ctx, body)` · **Exposition** : `mpv+astra` (appelé au chargement de l'app pour matérialiser le nouveau cycle au changement de mois).
+- **Cible Back-Office** : `POST /api/mon-projet-de-vie/cycle/open` · Handler : `bpm.openCycles(ctx, body)` · **Exposition** : `mon-projet-de-vie` (appelé au chargement de l'app pour matérialiser le nouveau cycle au changement de mois).
 - **Classe 3** : aucune (`idempotence: false`, `revision: false` — opération naturellement idempotente par construction).
 - **Entrées (Classe 2)** : `{}`.
 - **Comportement exact** : appelle `ouvrirPeriodes` pour créer dans `M_cycles` toutes les périodes manquantes entre `first` et `current`. Si `opened === 0`, pose `tx.unchanged = true` (**0 écriture SQL, 0 diffusion SSE**). Retourne **toujours HTTP `200 OK`**.
@@ -837,7 +837,7 @@ stateDiagram-v2
 ```
 
 ### 5.3.3 `CHUB.CYCLE.CONFIGURER`
-- **Cible Back-Office** : `PUT /api/bpm/cycle` · Handler : `bpm.configureCycle(ctx, body)` · **Exposition** : `mpv+astra`.
+- **Cible Back-Office** : `PUT /api/mon-projet-de-vie/cycle` · Handler : `bpm.configureCycle(ctx, body)` · **Exposition** : `mon-projet-de-vie`.
 - **Classe 3 requise** : `expectedRevision` entier **`>= 1`** (révision de **`M_cycle_links`**, obtenue via `dashboard.cycle.revision` ou `setup.principal.cycle.revision`).
 - **Entrées (Classe 2) & Variations** :
   - *Var. 1 (Activer ou modifier l'ancrage)* : `{ anchorDay: 1..28, startDate?: 'AAAA-MM-JJ', frequency?: 'monthly' | 'quarterly' | 'weekly' | 'biweekly' }` *(une cadence autre que `'monthly'` exige d'être autorisée dans `cycle.cadencesAutorisees` — Évolution E ; gelée dès la 1re clôture)*
@@ -857,7 +857,7 @@ stateDiagram-v2
 ```
 
 ### 5.3.4 `CHUB.CYCLE.PERIODES.LISTER`
-- **Cible Back-Office** : `GET /api/bpm/periods` · Handler : `bpm.periods(ctx, q)` · **Exposition** : `bo-bpm`.
+- **Cible Back-Office** : `GET /api/mon-projet-de-vie/periods` · Handler : `bpm.periods(ctx, q)` · **Exposition** : `mon-projet-de-vie-bo`.
 - **Classe 3** : aucune.
 - **Entrées (Classe 2) & Variations** :
   - *Var. 1 (Défaut)* : `{}` (`limit = 24` dernières périodes, triées de la plus récente à la plus ancienne).
@@ -870,7 +870,7 @@ stateDiagram-v2
 ```
 
 ### 5.3.5 `CHUB.CYCLE.PERIODE_PAR_DATE.LIRE`
-- **Cible Back-Office** : `GET /api/bpm/periods/by-date` · Handler : `bpm.periodOfDate(ctx, date)` · **Exposition** : `bo-bpm`.
+- **Cible Back-Office** : `GET /api/mon-projet-de-vie/periods/by-date` · Handler : `bpm.periodOfDate(ctx, date)` · **Exposition** : `mon-projet-de-vie-bo`.
 - **Classe 3** : aucune.
 - **Entrées (Classe 2) & Variations** :
   - *Var. 1 (Date du jour)* : `{}` (`date` défaut = `today()`).
@@ -897,7 +897,7 @@ stateDiagram-v2
 # Chapitre 6 — Domaine 3 : Pilotage, Tableau de bord, Chiffres & Météo `BPM` (8 appels · 39 métriques · 26 variables)
 
 > **Périmètre** : `domaine: "pilotage"` · `acteur: "bpm"` · **8 demandes uniques** (`3 MPV + Astra`, `3 Astra seul`, `2 BO-BPM seul`).
-> **Fichiers sources de référence** : `api/src/modules/bpm/metrics.mjs`, `api/src/modules/bpm/variables.mjs`, `api/src/modules/bpm/index.mjs`, `api/src/modules/bpm/reads.mjs`, `api/src/modules/bpm/reads-shared.mjs`, `api/src/modules/bpm/reads-outlook.mjs`, `api/src/modules/bpm/life.mjs`, `api/src/modules/bpm/life-helpers.mjs`, `api/src/modules/bpm/meteo.mjs`, `api/src/modules/bpm/lectures.mjs`, `api/src/modules/budget/index.mjs`, `api/src/modules/budget/project-analysis.mjs`, `api/src/modules/patrimoine/index.mjs`.
+> **Fichiers sources de référence** : `api/src/modules/mon-projet-de-vie/metrics.mjs`, `api/src/modules/mon-projet-de-vie/variables.mjs`, `api/src/modules/mon-projet-de-vie/index.mjs`, `api/src/modules/mon-projet-de-vie/reads.mjs`, `api/src/modules/mon-projet-de-vie/reads-shared.mjs`, `api/src/modules/mon-projet-de-vie/reads-outlook.mjs`, `api/src/modules/mon-projet-de-vie/life.mjs`, `api/src/modules/mon-projet-de-vie/life-helpers.mjs`, `api/src/modules/mon-projet-de-vie/meteo.mjs`, `api/src/modules/mon-projet-de-vie/lectures.mjs`, `api/src/modules/budget/index.mjs`, `api/src/modules/budget/project-analysis.mjs`, `api/src/modules/patrimoine/index.mjs`.
 
 ## 6.1 Tenants et aboutissants fonctionnels
 
@@ -940,7 +940,7 @@ Le Domaine 3 rassemble **toutes les vues de synthèse, de décision et de diagno
 | 25 | `projets.resteARecevoir` | `budget` (`project-analysis`) | EUR | Entrées de projet saisies, imputées au cycle et pas encore reçues, dont la date prévue est dans la période. |
 | 26 | `projets.enveloppesReserveesCycle` | `budget` (`project-analysis`) | EUR | Reliquat non encore payé ni déjà saisi dans la période des enveloppes actives financées par le cycle (`PROC_MB_sommes_periodes` ; vaut `0` tant que `financement.reserverEnveloppeSurPrevu = false`). |
 
-### Catalogue complet des 39 métriques administrées `bpm.*` (`api/src/modules/bpm/metrics.mjs`)
+### Catalogue complet des 39 métriques administrées `bpm.*` (`api/src/modules/mon-projet-de-vie/metrics.mjs`)
 
 | # | Clé métrique | Groupe | Unité | Formule par défaut exacte |
 | ---: | --- | --- | :---: | --- |
@@ -1001,7 +1001,7 @@ Le Domaine 3 rassemble **toutes les vues de synthèse, de décision et de diagno
     "unit": "centimes (EUR)"
   }
   ```
-- **Pré-chargement SQL massif en 1 aller-retour** (`api/src/modules/bpm/lectures.mjs`) :
+- **Pré-chargement SQL massif en 1 aller-retour** (`api/src/modules/mon-projet-de-vie/lectures.mjs`) :
   - `TABLEAU_BORD.LIRE` : **14 lots SQL** (`periodes`, `vieSynthese`, `vieFinancement`, `postes`, `postesTotaux`, `projects`, `fnEnveloppes`, `fnVentilations`, `operations`, `postings`, `monthly`, `echeances`, `sommesPeriodes`, `running`).
   - `GESTION_VIE.LIRE` : **24 lots SQL** (dont les 5 lots dédiés `vieCycle`, `vieNatures`, `vieATraiter`, `vieResultats`, `vieProjets`, `cycles`, `perspectives`, `progressionExcedent`).
   - `METEO.LIRE` : **29 lots SQL** (le plus large écran de tout BPM, incluant `bilans*` et `M_FUNC_tendance_glissante` pour la comparaison 3 cycles clos vs 3 précédents).
@@ -1010,7 +1010,7 @@ Le Domaine 3 rassemble **toutes les vues de synthèse, de décision et de diagno
 ## 6.3 Fiches détaillées des 8 appels du Domaine 3
 
 ### 6.3.1 `CHUB.PILOTAGE.TABLEAU_BORD.LIRE`
-- **Cible Back-Office** : `GET /api/bpm/dashboard` · Handler : `bpm.dashboard(ctx, { periodKey })` · **Exposition** : `mpv+astra`.
+- **Cible Back-Office** : `GET /api/mon-projet-de-vie/dashboard` · Handler : `bpm.dashboard(ctx, { periodKey })` · **Exposition** : `mon-projet-de-vie`.
 - **Classe 3** : aucune.
 - **Entrées (Classe 2) & Variations** :
   - *Var. 1 (Période implicite)* : `{}` (`firstOpen` en phase `to_close`, sinon `current`).
@@ -1024,7 +1024,7 @@ Le Domaine 3 rassemble **toutes les vues de synthèse, de décision et de diagno
 ```
 
 ### 6.3.2 `CHUB.PILOTAGE.SYNTHESE.LIRE`
-- **Cible Back-Office** : `GET /api/bpm/summary` · Handler : `bpm.reads.summary(ctx, { periodKey })` · **Exposition** : `mpv+astra`.
+- **Cible Back-Office** : `GET /api/mon-projet-de-vie/summary` · Handler : `bpm.reads.summary(ctx, { periodKey })` · **Exposition** : `mon-projet-de-vie`.
 - **Classe 3** : aucune · **Lots SQL** : 13 lots.
 - **Entrées (Classe 2) & Variations** : `{}` ou `{ period: 'AAAA-MM' }`.
 - **Sortie (`donnees`)** : `{ context, closed: boolean, figures (les 13 SUMMARY_KEYS fixes enrichies de valueCents : bpm.revenus, bpm.charges, bpm.resultatPeriode, bpm.resteARecevoir, bpm.resteAPayer, bpm.soldeAttendu, bpm.resultatPrevu, bpm.tauxEpargne, bpm.patrimoineConstitue, bpm.patrimoineDisponible, bpm.patrimoineFinPeriode, bpm.progressionObjectif, bpm.resteObjectif), comparison[] }`.
@@ -1035,13 +1035,13 @@ Le Domaine 3 rassemble **toutes les vues de synthèse, de décision et de diagno
 ```
 
 ### 6.3.3 `CHUB.PILOTAGE.CHIFFRE.LIRE`
-- **Cible Back-Office** : `GET /api/bpm/figures/:key` · Handler : `bpm.figure(ctx, key, { periodKey })` · **Exposition** : `mpv+astra`.
+- **Cible Back-Office** : `GET /api/mon-projet-de-vie/figures/:key` · Handler : `bpm.figure(ctx, key, { periodKey })` · **Exposition** : `mon-projet-de-vie`.
 - **Classe 3** : aucune · **Ne requiert pas `requireComposition`** · **Lots SQL** : 13 lots.
 - **Entrées (Classe 2) & Variations** :
   - *Var. 1 (Période implicite)* : `{ key: 'bpm.soldeAttendu' }` (`:key` obligatoire).
   - *Var. 2 (Période ciblée)* : `{ key: 'bpm.resultatPeriode', period: '2026-11' }`.
 - **Sortie (`donnees`)** : `{ key, label, description, unit, decimals, module, value, status: 'ok' | 'unavailable', unavailableReason, period, formula, parameter: { key, origin, isDefault, revision, updatedAt }, explanation, inputs: Array<{ name, label, value, status, sources[] }>, comparison }`. `inputs[]` se déplie : une entrée elle-même calculée porte sa formule et ses propres `inputs`.
-- **Anomalie technique connue (à connaître en diagnostic)** : les quatre métriques projets (`bpm.enveloppes`, `bpm.partsAccordees`, `bpm.aRepartir`, `bpm.regleEnveloppes`) résolvent `projects.overview()`, qui lit les lots `projects` et `overruns`. Or `lectures.mjs` n'inclut pas ces 2 lots dans la liste de `/api/bpm/figures` : sur une partition froide, `guarded()` capture `LOTS_ABSENTS` et retourne `{ value: null, status: 'unavailable', unavailableReason: 'Projets illisibles : ...' }` alors que le même chiffre vaut une valeur réelle sur `/api/bpm/dashboard` !
+- **Anomalie technique connue (à connaître en diagnostic)** : les quatre métriques projets (`bpm.enveloppes`, `bpm.partsAccordees`, `bpm.aRepartir`, `bpm.regleEnveloppes`) résolvent `projects.overview()`, qui lit les lots `projects` et `overruns`. Or `lectures.mjs` n'inclut pas ces 2 lots dans la liste de `/api/mon-projet-de-vie/figures` : sur une partition froide, `guarded()` capture `LOTS_ABSENTS` et retourne `{ value: null, status: 'unavailable', unavailableReason: 'Projets illisibles : ...' }` alors que le même chiffre vaut une valeur réelle sur `/api/mon-projet-de-vie/dashboard` !
 - **Erreurs exactes** : `400 VALIDATION` (`key` manquant), `404 NOT_FOUND` (métrique inconnue ou période hors cycle).
 - **Exemple concret** :
 ```json
@@ -1049,7 +1049,7 @@ Le Domaine 3 rassemble **toutes les vues de synthèse, de décision et de diagno
 ```
 
 ### 6.3.4 `CHUB.PILOTAGE.GESTION_VIE.LIRE`
-- **Cible Back-Office** : `GET /api/bpm/life-management` · Handler : `bpm.life.lifeManagement(ctx, { periodKey })` · **Exposition** : `mpv+astra` (écran principal « Mon quotidien »).
+- **Cible Back-Office** : `GET /api/mon-projet-de-vie/life-management` · Handler : `bpm.life.lifeManagement(ctx, { periodKey })` · **Exposition** : `mon-projet-de-vie` (écran principal « Mon quotidien »).
 - **Classe 3** : aucune · **Lots SQL** : 24 lots.
 - **Entrées (Classe 2) & Variations** : `{}` ou `{ period: 'AAAA-MM' }`.
 - **Logique métier interne** :
@@ -1065,7 +1065,7 @@ Le Domaine 3 rassemble **toutes les vues de synthèse, de décision et de diagno
 ```
 
 ### 6.3.5 `CHUB.PILOTAGE.METEO.LIRE`
-- **Cible Back-Office** : `GET /api/bpm/meteo` · Handler : `bpm.meteo.report(ctx)` · **Exposition** : `mpv+astra`.
+- **Cible Back-Office** : `GET /api/mon-projet-de-vie/meteo` · Handler : `bpm.meteo.report(ctx)` · **Exposition** : `mon-projet-de-vie`.
 - **Classe 3** : aucune · **Lots SQL** : **29 lots** (le plus complet de BPM).
 - **Entrées (Classe 2)** : `{}`.
 - **Logique métier interne** :
@@ -1080,7 +1080,7 @@ Le Domaine 3 rassemble **toutes les vues de synthèse, de décision et de diagno
 ```
 
 ### 6.3.6 `CHUB.PILOTAGE.DIRECTIVES.LIRE`
-- **Cible Back-Office** : `GET /api/bpm/directives` · Handler : `bpm.reads.directives(ctx, { periodKey })` · **Exposition** : `mpv+astra`.
+- **Cible Back-Office** : `GET /api/mon-projet-de-vie/directives` · Handler : `bpm.reads.directives(ctx, { periodKey })` · **Exposition** : `mon-projet-de-vie`.
 - **Classe 3** : aucune · **Lots SQL** : 9 lots.
 - **Entrées (Classe 2) & Variations** : `{}` ou `{ period: 'AAAA-MM' }`.
 - **Calculs exacts des 5 repères (`items`)** :
@@ -1096,7 +1096,7 @@ Le Domaine 3 rassemble **toutes les vues de synthèse, de décision et de diagno
 ```
 
 ### 6.3.7 `CHUB.PILOTAGE.PERSPECTIVE_TRESORERIE.LIRE`
-- **Cible Back-Office** : `GET /api/bpm/financial-outlook` · Handler : `bpm.reads.financialOutlook(ctx, q)` · **Exposition** : `mpv+astra`.
+- **Cible Back-Office** : `GET /api/mon-projet-de-vie/financial-outlook` · Handler : `bpm.reads.financialOutlook(ctx, q)` · **Exposition** : `mon-projet-de-vie`.
 - **Classe 3** : aucune · **Lots SQL** : 11 lots. **Fonctionne même sans cycle configuré** (retourne alors `stockCents` + `reason` explicatif et tableaux vides).
 - **Entrées (Classe 2) & Variations** :
   - *Var. 1 (Défaut)* : `{}` (`horizon = 3` cycles).
@@ -1109,7 +1109,7 @@ Le Domaine 3 rassemble **toutes les vues de synthèse, de décision et de diagno
 ```
 
 ### 6.3.8 `CHUB.PILOTAGE.IMPACT_BUDGETS.LIRE`
-- **Cible Back-Office** : `GET /api/bpm/impact` · Handler : `bpm.reads.impact(ctx, { period })` · **Exposition** : `bo-bpm`.
+- **Cible Back-Office** : `GET /api/mon-projet-de-vie/impact` · Handler : `bpm.reads.impact(ctx, { period })` · **Exposition** : `mon-projet-de-vie-bo`.
 - **Classe 3** : aucune · **Lots SQL** : 5 lots (`PROC_MB_impact` basé sur la date bancaire `realizedDate`, complété par `PROC_MB_impact_consolidation` lorsque `budget.consolidationActive = true`).
 - **Entrées (Classe 2) & Variations** : `{}` ou `{ period: 'AAAA-MM' }`. **Exige un cycle actif (`422 FORBIDDEN_BY_RULE` sinon).**
 - **Sortie (`donnees`)** : `{ context, rows: Array<{ budgetId, name, role, receivedCents, spentCents, netCents, toReceiveCents, toPayCents, expectedNetCents }>, consolidated }` *(par défaut `budget.consolidationActive = false` → `{ status: 'not-defined', reason }` ; une fois activé pour l'application dans `/admin/Budget` — Évolution D — retourne deux consolidations explicites `bankTreasury` sur `realizedDate` et `cycleAccounting` sur `accountingDate` avec `patrimoineWithdrawnCents` et le périmètre `excluded` isolés, vérifiés par `C05`)*.
@@ -1122,7 +1122,7 @@ Le Domaine 3 rassemble **toutes les vues de synthèse, de décision et de diagno
 
 | Symptôme réel | Cause exacte | Contrôle SQL / Résolution |
 | --- | --- | --- |
-| `CHUB.PILOTAGE.CHIFFRE.LIRE` renvoie `status: 'unavailable'` sur `bpm.enveloppes`, `bpm.partsAccordees`, `bpm.aRepartir` ou `bpm.regleEnveloppes` | Les lots `projects` et `overruns` ne sont pas pré-chargés pour `/api/bpm/figures` dans `lectures.mjs` ; `guarded()` avale `LOTS_ABSENTS`. | Lire ces métriques via `TABLEAU_BORD.LIRE` ou `PROJETS.VUE_ENSEMBLE.LIRE`, ou ajouter `projects` et `overruns` à la déclaration `/api/bpm/figures` de `lectures.mjs`. |
+| `CHUB.PILOTAGE.CHIFFRE.LIRE` renvoie `status: 'unavailable'` sur `bpm.enveloppes`, `bpm.partsAccordees`, `bpm.aRepartir` ou `bpm.regleEnveloppes` | Les lots `projects` et `overruns` ne sont pas pré-chargés pour `/api/mon-projet-de-vie/figures` dans `lectures.mjs` ; `guarded()` avale `LOTS_ABSENTS`. | Lire ces métriques via `TABLEAU_BORD.LIRE` ou `PROJETS.VUE_ENSEMBLE.LIRE`, ou ajouter `projects` et `overruns` à la déclaration `/api/mon-projet-de-vie/figures` de `lectures.mjs`. |
 | Un chiffre de `SYNTHESE.LIRE` sur novembre diffère de la somme actuelle des opérations | Le cycle novembre est **clos** : `figuresFor()` lit `M_snapshots` (`recorded: true`). Si une formule a changé depuis la clôture, l'écart figure dans `comparison[]`. | Inspecter `SELECT * FROM "M_snapshots" WHERE user_id = '<usr_id>' AND "periodKey" = '2026-11';` et `donnees.comparison`. |
 | `TABLEAU_BORD.LIRE` ou `GESTION_VIE.LIRE` sans paramètre `period` affiche le mois précédent alors qu'on est le 15 du nouveau mois | Le mois précédent n'est pas clôturé (`phase === 'to_close'`) : `firstOpen` prime sur `current`. | Passer explicitement `period: '2026-12'` pour consulter le mois en cours, ou clôturer le mois précédent. |
 | `bpm.tauxEpargne` ou `bpm.progressionObjectif` vaut `null` | Division par zéro (`bpm.revenus === 0`) ou `patrimoine.objectif === null` (`null ≠ 0`). | Normal : lire `unavailableReason` et afficher `—` (jamais `0 %`). |
@@ -1132,7 +1132,7 @@ Le Domaine 3 rassemble **toutes les vues de synthèse, de décision et de diagno
 # Chapitre 7 — Domaine 4 : Mouvements, Registre, Échéances & Budget type `BPM` (10 appels)
 
 > **Périmètre** : `domaine: "mouvements"` · `acteur: "bpm"` · **10 demandes uniques** (`7 MPV + Astra`, `3 BO-BPM seul`).
-> **Fichiers sources de référence** : `api/src/modules/bpm/reads-register.mjs`, `api/src/modules/bpm/reads.mjs`, `api/src/modules/bpm/reglements-par-cycle.mjs`, `api/src/modules/budget/index.mjs`, `api/src/modules/budget/structure.mjs`, `base-de-donnees/objets/11-budget.sql`, `base-de-donnees/objets/18-reglements-cycles.sql`.
+> **Fichiers sources de référence** : `api/src/modules/mon-projet-de-vie/reads-register.mjs`, `api/src/modules/mon-projet-de-vie/reads.mjs`, `api/src/modules/mon-projet-de-vie/reglements-par-cycle.mjs`, `api/src/modules/budget/index.mjs`, `api/src/modules/budget/structure.mjs`, `base-de-donnees/objets/11-budget.sql`, `base-de-donnees/objets/18-reglements-cycles.sql`.
 
 ## 7.1 Tenants et aboutissants fonctionnels
 
@@ -1171,7 +1171,7 @@ Le Domaine 4 assure **toute la lecture, l'exploration, le filtrage et la simulat
 ## 7.3 Fiches détaillées des 10 appels du Domaine 4
 
 ### 7.3.1 `CHUB.MOUVEMENTS.REGISTRE.LIRE`
-- **Cible Back-Office** : `GET /api/bpm/register` · Handler : `bpm.reads.register(ctx, q)` · **Exposition** : `mpv+astra`.
+- **Cible Back-Office** : `GET /api/mon-projet-de-vie/register` · Handler : `bpm.reads.register(ctx, q)` · **Exposition** : `mon-projet-de-vie`.
 - **Classe 3** : aucune.
 - **Entrées (Classe 2) & Variations** (tous les filtres sont cumulables) :
   - *Fenêtre temporelle* : `{}` (période implicite) OU `{ period: 'AAAA-MM' }` OU `{ from: 'AAAA-MM-JJ', to: 'AAAA-MM-JJ' }` (`to >= from` exigé → `400 VALIDATION`).
@@ -1198,7 +1198,7 @@ Le Domaine 4 assure **toute la lecture, l'exploration, le filtrage et la simulat
 ```
 
 ### 7.3.2 `CHUB.MOUVEMENTS.LIGNE.DETAIL`
-- **Cible Back-Office** : `GET /api/bpm/lines/:id` · Handler : `bpm.reads.lineDetail(ctx, id, { periodKey })` · **Exposition** : `mpv+astra`.
+- **Cible Back-Office** : `GET /api/mon-projet-de-vie/lines/:id` · Handler : `bpm.reads.lineDetail(ctx, id, { periodKey })` · **Exposition** : `mon-projet-de-vie`.
 - **Classe 3** : aucune.
 - **Entrées (Classe 2) & Variations** :
   - *Var. 1 (Opération matérialisée)* : `{ id: 'op_01J...', period?: 'AAAA-MM' }`.
@@ -1213,7 +1213,7 @@ Le Domaine 4 assure **toute la lecture, l'exploration, le filtrage et la simulat
 ```
 
 ### 7.3.3 `CHUB.MOUVEMENTS.REVENUS.LIRE`
-- **Cible Back-Office** : `GET /api/bpm/incomes` · Handler : `bpm.reads.incomes(ctx, q)` · **Exposition** : `bo-bpm`.
+- **Cible Back-Office** : `GET /api/mon-projet-de-vie/incomes` · Handler : `bpm.reads.incomes(ctx, q)` · **Exposition** : `mon-projet-de-vie-bo`.
 - **Classe 3** : aucune.
 - **Entrées (Classe 2) & Variations** : `{}` ou `{ period: 'AAAA-MM' }`.
 - **Sortie (`donnees`)** : `{ context, receivedCents, expectedCents, sources: Array<{ ref, label, receivedCents, expectedCents, sharePct }>, lines[], settledLines[], pendingLines[], unrealizedLines[], selection, totals }`.
@@ -1223,7 +1223,7 @@ Le Domaine 4 assure **toute la lecture, l'exploration, le filtrage et la simulat
 ```
 
 ### 7.3.4 `CHUB.MOUVEMENTS.ECHEANCES_DUES.LIRE`
-- **Cible Back-Office** : `GET /api/bpm/due` · Handler : `bpm.reads.due(ctx)` · **Exposition** : `bo-bpm`.
+- **Cible Back-Office** : `GET /api/mon-projet-de-vie/due` · Handler : `bpm.reads.due(ctx)` · **Exposition** : `mon-projet-de-vie-bo`.
 - **Classe 3** : aucune · **Fenêtre de scan** : bornée au maximum à **`[-730 jours, today]`** sur les périodes ouvertes (`PROC_MB_perspectives`).
 - **Entrées (Classe 2)** : `{}`.
 - **Sortie (`donnees`)** : `{ context (scope: 'consolidated'), lines[], totalCents, unrealizedCount, unrealizedNetCents }`.
@@ -1233,7 +1233,7 @@ Le Domaine 4 assure **toute la lecture, l'exploration, le filtrage et la simulat
 ```
 
 ### 7.3.5 `CHUB.BUDGET.TYPE.LIRE`
-- **Cible Back-Office** : `GET /api/bpm/budget-type` · Handler : `bpm.reads.budgetType(ctx)` · **Exposition** : `mpv+astra`.
+- **Cible Back-Office** : `GET /api/mon-projet-de-vie/budget-type` · Handler : `bpm.reads.budgetType(ctx)` · **Exposition** : `mon-projet-de-vie`.
 - **Classe 3** : aucune.
 - **Entrées (Classe 2)** : `{}`.
 - **Logique exacte** : retourne uniquement les récurrences actives **non expirées (`endDate === null || endDate >= today()`)** du budget de vie, enrichies de `monthlyAverageCents` (`Math.round(amountCents * (12 | 52 | 1) / 12)`) et de `settledInCycle[]` (liste des échéances déjà réglées dans le cycle courant — utile pour proposer `alsoSettled` lors d'une modification). Les totaux `averageIncomeCents`, `averageChargeCents`, `averageNetCents` proviennent des métriques administrées `bpm.entreesType`, `bpm.chargesType`, `bpm.soldeType`.
@@ -1244,7 +1244,7 @@ Le Domaine 4 assure **toute la lecture, l'exploration, le filtrage et la simulat
 ```
 
 ### 7.3.6 `CHUB.BUDGET.RECURRENCES.LISTER`
-- **Cible Back-Office** : `GET /api/bpm/recurrences` · Handler : `budget.recurrences(ctx, { budgetId })` · **Exposition** : `bo-bpm`.
+- **Cible Back-Office** : `GET /api/mon-projet-de-vie/recurrences` · Handler : `budget.recurrences(ctx, { budgetId })` · **Exposition** : `mon-projet-de-vie-bo`.
 - **Classe 3** : aucune · **Ne requiert pas `requireComposition`**.
 - **Entrées (Classe 2) & Variations** : `{}` (tous budgets du profil) ou `{ budgetId: 'bdg_...' }`.
 - **Sortie (`donnees`)** : `RecurrenceView[]` (`!cancelledAt`, triées par `createdAt ASC`).
@@ -1254,7 +1254,7 @@ Le Domaine 4 assure **toute la lecture, l'exploration, le filtrage et la simulat
 ```
 
 ### 7.3.7 `CHUB.MOUVEMENTS.FLUX_PROJETS.LIRE`
-- **Cible Back-Office** : `GET /api/bpm/project-flows` · Handler : `bpm.reads.projectFlows(ctx, q)` · **Exposition** : `mpv+astra`.
+- **Cible Back-Office** : `GET /api/mon-projet-de-vie/project-flows` · Handler : `bpm.reads.projectFlows(ctx, q)` · **Exposition** : `mon-projet-de-vie`.
 - **Classe 3** : aucune.
 - **Entrées (Classe 2) & Variations** :
   - `{ source?: 'cycle' | 'patrimoine' | 'all', period?: 'AAAA-MM', projectId?: 'prj_...', until?: 'AAAA-MM-JJ' }`.
@@ -1266,7 +1266,7 @@ Le Domaine 4 assure **toute la lecture, l'exploration, le filtrage et la simulat
 ```
 
 ### 7.3.8 `CHUB.MOUVEMENTS.REGLEMENTS_PAR_CYCLE.LIRE`
-- **Cible Back-Office** : `GET /api/bpm/reglements-par-cycle` · Handler : `bpm.reglementsParCycle(ctx, q)` · **Exposition** : `mpv+astra`.
+- **Cible Back-Office** : `GET /api/mon-projet-de-vie/reglements-par-cycle` · Handler : `bpm.reglementsParCycle(ctx, q)` · **Exposition** : `mon-projet-de-vie`.
 - **Classe 3** : aucune.
 - **Entrées (Classe 2) & Variations** : `{}` (`cycles = 3`) ou `{ cycles: 1..12 }` (**`400 VALIDATION` si hors `[1..12]`**).
 - **Sortie (`donnees`)** : `{ context, cycles: Array<{ key, idCycle, etat: 'clos' | 'a-cloturer' | 'en-cours', ... }>, prochain: { ..., etat: 'prevu' }, sources: Array<{ source: 'cycle' | 'patrimoine', projets[], totaux }>, totaux, reason }` *(si aucun cycle configuré : tableaux vides + `reason`)*.
@@ -1276,7 +1276,7 @@ Le Domaine 4 assure **toute la lecture, l'exploration, le filtrage et la simulat
 ```
 
 ### 7.3.9 `CHUB.MOUVEMENTS.HISTORIQUE.LIRE`
-- **Cible Back-Office** : `GET /api/bpm/history` · Handler : `bpm.reads.history(ctx, q)` · **Exposition** : `mpv+astra`.
+- **Cible Back-Office** : `GET /api/mon-projet-de-vie/history` · Handler : `bpm.reads.history(ctx, q)` · **Exposition** : `mon-projet-de-vie`.
 - **Classe 3** : aucune.
 - **Entrées (Classe 2) & Variations** : `{ before?: number, limit?: 1..120, future?: 0..24 }` (défauts : `limit = 6`, `future = 0`).
 - **Sortie (`donnees`)** : `{ context, rows: Array<{ periodKey, index, label, start, end, status, recorded, receivedCents, spentCents, netCents, expectedCents (null si période close !), patrimoineCents, patrimoineKind, capitalizedCents, closureId }>, total, nextBefore, futureRows? }`.
@@ -1286,7 +1286,7 @@ Le Domaine 4 assure **toute la lecture, l'exploration, le filtrage et la simulat
 ```
 
 ### 7.3.10 `CHUB.MOUVEMENTS.APERCU.SIMULER`
-- **Cible Back-Office** : `POST /api/bpm/operations/preview` · Handler : `bpm.reads.previewEntry(ctx, body)` · **Exposition** : `mpv+astra`.
+- **Cible Back-Office** : `POST /api/mon-projet-de-vie/operations/preview` · Handler : `bpm.reads.previewEntry(ctx, body)` · **Exposition** : `mon-projet-de-vie`.
 - **Classe 3** : aucune (`mutation: false`, 0 écriture, 0 SSE).
 - **Entrées (Classe 2) & Variations** :
   - *Var. 1 (Ponctuelle)* : `{ direction: 'charge' | 'income', amount: number, costCenterRef, cadence: 'once', date?, status?, realizedDate?, accountingDate?, fundingSource?, budgetId?, taskId?, label? }`.
@@ -1321,7 +1321,7 @@ Le Domaine 4 assure **toute la lecture, l'exploration, le filtrage et la simulat
 # Chapitre 8 — Domaine 5 : Saisie & Cycle de vie des Opérations et Récurrences `BPM` (10 appels)
 
 > **Périmètre** : `domaine: "operations"` · `acteur: "bpm"` · **10 demandes uniques** (`10 MPV + Astra` — 100 % couverts dans les deux interfaces).
-> **Fichiers sources de référence** : `api/src/modules/budget/index.mjs`, `api/src/modules/budget/recurrence-commands.mjs`, `api/src/modules/budget/funding.mjs`, `api/src/modules/bpm/routes.mjs` (`withCapAlerts`), `api/src/modules/financement/index.mjs` (`settlementGuard`, `fundSettlement`).
+> **Fichiers sources de référence** : `api/src/modules/budget/index.mjs`, `api/src/modules/budget/recurrence-commands.mjs`, `api/src/modules/budget/funding.mjs`, `api/src/modules/mon-projet-de-vie/routes.mjs` (`withCapAlerts`), `api/src/modules/financement/index.mjs` (`settlementGuard`, `fundSettlement`).
 
 ## 8.1 Tenants et aboutissants fonctionnels
 
@@ -1364,7 +1364,7 @@ stateDiagram-v2
 ## 8.3 Fiches détaillées des 10 appels du Domaine 5
 
 ### 8.3.1 `CHUB.ENTREE.CREER`
-- **Cible Back-Office** : `POST /api/bpm/operations` · Handler : `budget.createEntry()` + `withCapAlerts` · **Exposition** : `mpv+astra`.
+- **Cible Back-Office** : `POST /api/mon-projet-de-vie/operations` · Handler : `budget.createEntry()` + `withCapAlerts` · **Exposition** : `mon-projet-de-vie`.
 - **Classe 3 requise** : `requestKey` (`8..200` chars, `idempotence: true`).
 - **Entrées (Classe 2) & Variations** :
   - *Règle stricte de vocabulaire* : `direction` vaut **`'charge'` ou `'income'`** (JAMAIS `'expense'` → `400 VALIDATION`). `cadence` vaut `'once' | 'weekly' | 'monthly' | 'yearly'` (défaut `'once'`).
@@ -1396,7 +1396,7 @@ stateDiagram-v2
 ```
 
 ### 8.3.2 `CHUB.OPERATION.MODIFIER`
-- **Cible Back-Office** : `PUT /api/bpm/operations/:id` · Handler : `budget.updateOperation()` + `withCapAlerts` · **Exposition** : `mpv+astra`.
+- **Cible Back-Office** : `PUT /api/mon-projet-de-vie/operations/:id` · Handler : `budget.updateOperation()` + `withCapAlerts` · **Exposition** : `mon-projet-de-vie`.
 - **Classe 3 requise** : `expectedRevision` entier `>= 1` (révision de `MQ_operations`).
 - **Entrées (Classe 2)** : `{ id, label?, amount?, date?, costCenterRef?, note?, taskId?, fundingSource?, realizedAmount?, realizedDate?, accountingDate? }`.
 - **Deux pièges majeurs vérifiés dans le code** :
@@ -1414,7 +1414,7 @@ stateDiagram-v2
 ```
 
 ### 8.3.3 `CHUB.OPERATION.REGLER`
-- **Cible Back-Office** : `POST /api/bpm/operations/:id/realize` · Handler : `budget.realizeOperation()` + `withCapAlerts` · **Exposition** : `mpv+astra`.
+- **Cible Back-Office** : `POST /api/mon-projet-de-vie/operations/:id/realize` · Handler : `budget.realizeOperation()` + `withCapAlerts` · **Exposition** : `mon-projet-de-vie`.
 - **Classe 3 requise** : `expectedRevision` entier `>= 1` (`MQ_operations`).
 - **Entrées (Classe 2) & Variations** :
   - *Var. 1 (Règlement standard)* : `{ id, realizedAmount?, realizedDate?, accountingDate?, fundingSource? }`.
@@ -1432,7 +1432,7 @@ stateDiagram-v2
 ```
 
 ### 8.3.4 `CHUB.OPERATION.ANNULER_REGLEMENT`
-- **Cible Back-Office** : `POST /api/bpm/operations/:id/cancel-realization` · Handler : `budget.cancelRealization()` (sans `withCapAlerts`) · **Exposition** : `mpv+astra`.
+- **Cible Back-Office** : `POST /api/mon-projet-de-vie/operations/:id/cancel-realization` · Handler : `budget.cancelRealization()` (sans `withCapAlerts`) · **Exposition** : `mon-projet-de-vie`.
 - **Classe 3 requise** : `expectedRevision` entier `>= 1`.
 - **Entrées (Classe 2)** : `{ id }`.
 - **Effets de bord importants vérifiés** :
@@ -1447,7 +1447,7 @@ stateDiagram-v2
 ```
 
 ### 8.3.5 `CHUB.OPERATION.ANNULER`
-- **Cible Back-Office** : `POST /api/bpm/operations/:id/cancel` · Handler : `budget.cancelOperation()` (sans `withCapAlerts`) · **Exposition** : `mpv+astra`.
+- **Cible Back-Office** : `POST /api/mon-projet-de-vie/operations/:id/cancel` · Handler : `budget.cancelOperation()` (sans `withCapAlerts`) · **Exposition** : `mon-projet-de-vie`.
 - **Classe 3 requise** : `expectedRevision` entier `>= 1`.
 - **Entrées (Classe 2) & Variations** : `{ id }` ou `{ id, reason: string }`.
 - **Règle stricte vérifiée** : **strictement interdit si `o.recurrenceId != null` (`422 FORBIDDEN_BY_RULE`)** — pour écarter une occurrence de récurrence, utiliser `CHUB.RECURRENCE.ECARTER_ECHEANCE`.
@@ -1459,7 +1459,7 @@ stateDiagram-v2
 ```
 
 ### 8.3.6 `CHUB.RECURRENCE.MODIFIER`
-- **Cible Back-Office** : `PUT /api/bpm/recurrences/:id` · Handler : `budget.updateRecurrence()` + `withCapAlerts` · **Exposition** : `mpv+astra`.
+- **Cible Back-Office** : `PUT /api/mon-projet-de-vie/recurrences/:id` · Handler : `budget.updateRecurrence()` + `withCapAlerts` · **Exposition** : `mon-projet-de-vie`.
 - **Classe 3 requise** : `expectedRevision` entier `>= 1` (`MB_recurrences`).
 - **Entrées (Classe 2) & Variations** :
   - *Var. 1 (Futur seul)* : `{ id, label?, amount?, cadence?, firstDate?, endDate?, costCenterRef?, note?, taskId?, fundingSource? }`.
@@ -1481,7 +1481,7 @@ stateDiagram-v2
 ```
 
 ### 8.3.7 `CHUB.RECURRENCE.REGLER_ECHEANCE`
-- **Cible Back-Office** : `POST /api/bpm/recurrences/:id/settle` (`aliasParams: { id: 'recurrenceId' }`) · Handler : `budget.settleOccurrence()` + `withCapAlerts` · **Exposition** : `mpv+astra`.
+- **Cible Back-Office** : `POST /api/mon-projet-de-vie/recurrences/:id/settle` (`aliasParams: { id: 'recurrenceId' }`) · Handler : `budget.settleOccurrence()` + `withCapAlerts` · **Exposition** : `mon-projet-de-vie`.
 - **Classe 3 requise** : `requestKey` (`8..200` chars, `idempotence: true`).
 - **Entrées (Classe 2) & Variations** :
   - *Var. 1 (Standard)* : `{ recurrenceId, occurrenceDate: 'AAAA-MM-JJ', realizedAmount?, realizedDate?, accountingDate?, fundingSource?, note? }`.
@@ -1500,7 +1500,7 @@ stateDiagram-v2
 ```
 
 ### 8.3.8 `CHUB.RECURRENCE.ECARTER_ECHEANCE`
-- **Cible Back-Office** : `POST /api/bpm/recurrences/:id/skip` (`aliasParams: { id: 'recurrenceId' }`) · Handler : `budget.skipOccurrence()` (sans `operationGuard`, sans `withCapAlerts`) · **Exposition** : `mpv+astra`.
+- **Cible Back-Office** : `POST /api/mon-projet-de-vie/recurrences/:id/skip` (`aliasParams: { id: 'recurrenceId' }`) · Handler : `budget.skipOccurrence()` (sans `operationGuard`, sans `withCapAlerts`) · **Exposition** : `mon-projet-de-vie`.
 - **Classe 3 requise** : `requestKey` (`8..200` chars, `idempotence: true`).
 - **Entrées (Classe 2) & Variations** : `{ recurrenceId, occurrenceDate }` ou `{ recurrenceId, occurrenceDate, reason: string }`.
 - **Validations exactes** : refuse si récurrence annulée (`cancelledAt != null` → `422 FORBIDDEN_BY_RULE`), si l'occurrence est déjà réglée (`409 ALREADY_SETTLED`), si elle est déjà écartée (`422 FORBIDDEN_BY_RULE`) ou si sa période est close (`409 PERIOD_CLOSED`).
@@ -1515,7 +1515,7 @@ stateDiagram-v2
 ```
 
 ### 8.3.9 `CHUB.RECURRENCE.RETABLIR_ECHEANCE`
-- **Cible Back-Office** : `POST /api/bpm/recurrences/:id/restore` (`aliasParams: { id: 'recurrenceId' }`) · Handler : `budget.restoreOccurrence()` · **Exposition** : `mpv+astra`.
+- **Cible Back-Office** : `POST /api/mon-projet-de-vie/recurrences/:id/restore` (`aliasParams: { id: 'recurrenceId' }`) · Handler : `budget.restoreOccurrence()` · **Exposition** : `mon-projet-de-vie`.
 - **Classe 3 requise — PIÈGE CRITIQUE** : `expectedRevision` entier `>= 1` est la **révision de l'OPÉRATION ÉCARTÉE (`skipped[i].revision` issue de `CHUB.MOUVEMENTS.LIGNE.DETAIL`), et JAMAIS `recurrence.revision` !**
 - **Entrées (Classe 2)** : `{ recurrenceId, occurrenceDate: 'AAAA-MM-JJ' }`.
 - **Effet exact** : repasse l'opération `cancelled` en `planned` (uniquement si période non close).
@@ -1531,7 +1531,7 @@ stateDiagram-v2
 ```
 
 ### 8.3.10 `CHUB.RECURRENCE.ANNULER`
-- **Cible Back-Office** : `POST /api/bpm/recurrences/:id/cancel` · Handler : `budget.cancelRecurrence()` · **Exposition** : `mpv+astra`.
+- **Cible Back-Office** : `POST /api/mon-projet-de-vie/recurrences/:id/cancel` · Handler : `budget.cancelRecurrence()` · **Exposition** : `mon-projet-de-vie`.
 - **Classe 3 requise** : `expectedRevision` entier `>= 1` (`MB_recurrences`).
 - **Entrées (Classe 2) & Variations** :
   - *Var. 1 (Sans suppression de règlements)* : `{ id, reason? }`.
@@ -1562,7 +1562,7 @@ stateDiagram-v2
 # Chapitre 9 — Domaine 6 : Postes & Plafonds de dépenses `BPM` (8 appels)
 
 > **Périmètre** : `domaine: "postes"` · `acteur: "bpm"` · **8 demandes uniques** (`7 MPV + Astra`, `1 BO-BPM seul`).
-> **Fichiers sources de référence** : `api/src/modules/bpm/reads-centers.mjs`, `api/src/modules/bpm/reads-caps.mjs`, `api/src/modules/budget/structure.mjs`, `base-de-donnees/objets/16-postes.sql` (`M_EXT_2_plafonds`, `PROC_MB_postes`, `PROC_MB_postes_totaux`).
+> **Fichiers sources de référence** : `api/src/modules/mon-projet-de-vie/reads-centers.mjs`, `api/src/modules/mon-projet-de-vie/reads-caps.mjs`, `api/src/modules/budget/structure.mjs`, `base-de-donnees/objets/16-postes.sql` (`M_EXT_2_plafonds`, `PROC_MB_postes`, `PROC_MB_postes_totaux`).
 
 ## 9.1 Tenants et aboutissants fonctionnels
 
@@ -1588,7 +1588,7 @@ Les **postes budgétaires** catégorisent chaque dépense et chaque revenu (`std
 ## 9.3 Fiches détaillées des 8 appels du Domaine 6
 
 ### 9.3.1 `CHUB.POSTES.CATALOGUE.LIRE`
-- **Cible Back-Office** : `GET /api/bpm/cost-centers` · Handler : `budget.costCenters(ctx)` · **Exposition** : `mpv+astra`.
+- **Cible Back-Office** : `GET /api/mon-projet-de-vie/cost-centers` · Handler : `budget.costCenters(ctx)` · **Exposition** : `mon-projet-de-vie`.
 - **Classe 3** : aucune.
 - **Entrées (Classe 2)** : `{}`.
 - **Sortie (`donnees`)** : `Array<{ ref: 'std:...' | 'cc_...', id, key, label, direction: 'charge' | 'income', directionLabel, standard: boolean }>` (fusion des postes standard adaptés au `userType` et des `MB_cost_centers` du profil).
@@ -1598,7 +1598,7 @@ Les **postes budgétaires** catégorisent chaque dépense et chaque revenu (`std
 ```
 
 ### 9.3.2 `CHUB.POSTES.CREER`
-- **Cible Back-Office** : `POST /api/bpm/cost-centers` · Handler : `budget.addCustomCostCenter()` · **Exposition** : `mpv+astra`.
+- **Cible Back-Office** : `POST /api/mon-projet-de-vie/cost-centers` · Handler : `budget.addCustomCostCenter()` · **Exposition** : `mon-projet-de-vie`.
 - **Classe 3 requise** : `requestKey` (`8..200` chars, `idempotence: true`).
 - **Entrées (Classe 2) & Variations** :
   - *Var. 1 (Poste de dépense)* : `{ label: string (1..120 chars), direction: 'charge' }`.
@@ -1615,7 +1615,7 @@ Les **postes budgétaires** catégorisent chaque dépense et chaque revenu (`std
 ```
 
 ### 9.3.3 `CHUB.POSTES.SYNTHESE.LIRE`
-- **Cible Back-Office** : `GET /api/bpm/centers` · Handler : `bpm.reads.centers(ctx, q)` · **Exposition** : `mpv+astra`.
+- **Cible Back-Office** : `GET /api/mon-projet-de-vie/centers` · Handler : `bpm.reads.centers(ctx, q)` · **Exposition** : `mon-projet-de-vie`.
 - **Classe 3** : aucune · **Exige un cycle actif (`422 FORBIDDEN_BY_RULE` sinon)**.
 - **Entrées (Classe 2) & Variations** :
   - `{ period?: 'AAAA-MM', direction?: 'charge' | 'income' (défaut 'charge'), all?: true | 'true' (inclut les postes à 0 €) }`.
@@ -1626,7 +1626,7 @@ Les **postes budgétaires** catégorisent chaque dépense et chaque revenu (`std
 ```
 
 ### 9.3.4 `CHUB.POSTES.DETAIL.LIRE`
-- **Cible Back-Office** : `GET /api/bpm/centers/:ref` · Handler : `bpm.reads.centerDetail(ctx, ref, q)` · **Exposition** : `mpv+astra`.
+- **Cible Back-Office** : `GET /api/mon-projet-de-vie/centers/:ref` · Handler : `bpm.reads.centerDetail(ctx, ref, q)` · **Exposition** : `mon-projet-de-vie`.
 - **Classe 3** : aucune.
 - **Entrées (Classe 2) & Variations** :
   - `{ ref: string, period?: 'AAAA-MM' }`.
@@ -1639,7 +1639,7 @@ Les **postes budgétaires** catégorisent chaque dépense et chaque revenu (`std
 ```
 
 ### 9.3.5 `CHUB.PLAFONDS.LIRE`
-- **Cible Back-Office** : `GET /api/bpm/spending-caps` · Handler : `bpm.reads.spendingCaps(ctx, q)` · **Exposition** : `mpv+astra`.
+- **Cible Back-Office** : `GET /api/mon-projet-de-vie/spending-caps` · Handler : `bpm.reads.spendingCaps(ctx, q)` · **Exposition** : `mon-projet-de-vie`.
 - **Classe 3** : aucune · **Fonctionne même sans cycle configuré** (retourne `centers: []`).
 - **Entrées (Classe 2) & Variations** : `{}` ou `{ period: 'AAAA-MM' }`.
 - **Sortie (`donnees`)** : `{ context, lifeBudget: { budgetId, revision, capsCents }, centers[], overCount, alerts[], levels, figures (bpm.plafondsTotal & bpm.plafondsEngage), capCents, engagedCents }`.
@@ -1649,7 +1649,7 @@ Les **postes budgétaires** catégorisent chaque dépense et chaque revenu (`std
 ```
 
 ### 9.3.6 `CHUB.PLAFONDS.REVUE.LIRE`
-- **Cible Back-Office** : `GET /api/bpm/caps-review` · Handler : `bpm.reads.capsReview(ctx, q)` · **Exposition** : `bo-bpm` (prêt mais pas encore exposé dans MPV ni Astra).
+- **Cible Back-Office** : `GET /api/mon-projet-de-vie/caps-review` · Handler : `bpm.reads.capsReview(ctx, q)` · **Exposition** : `mon-projet-de-vie-bo` (prêt mais pas encore exposé dans MPV ni Astra).
 - **Classe 3** : aucune · **Exige un cycle actif (`422 FORBIDDEN_BY_RULE` sinon)**.
 - **Entrées (Classe 2) & Variations** : `{}` ou `{ period: 'AAAA-MM' }`.
 - **Sortie (`donnees`)** : `{ context, lifeBudget, centers: Array<{ ..., chargeIds[] (triés par engagedCents DESC) }>, charges: Record<id, { origin, sinceMonths, newThisPeriod, rank, perYearCents, monthlyCents, ... }>, totals: { cappedCount, overCount, toCompensateCents, headroomCents, expectedCents, initialCents, reading, closedResultCents } }`.
@@ -1659,7 +1659,7 @@ Les **postes budgétaires** catégorisent chaque dépense et chaque revenu (`std
 ```
 
 ### 9.3.7 `CHUB.PLAFONDS.APERCU.SIMULER`
-- **Cible Back-Office** : `POST /api/bpm/caps/preview` · Handler : `bpm.reads.previewCaps(ctx, body)` · **Exposition** : `mpv+astra`.
+- **Cible Back-Office** : `POST /api/mon-projet-de-vie/caps/preview` · Handler : `bpm.reads.previewCaps(ctx, body)` · **Exposition** : `mon-projet-de-vie`.
 - **Classe 3** : aucune (`mutation: false`, 0 écriture, 0 SSE) · **Exige un cycle actif (`422`)**.
 - **Entrées (Classe 2) & Variations** :
   - *Var. 1 (Nouvelle saisie)* : `{ direction, amount, costCenterRef, cadence, date?, firstDate?, budgetId? }`.
@@ -1678,7 +1678,7 @@ Les **postes budgétaires** catégorisent chaque dépense et chaque revenu (`std
 ```
 
 ### 9.3.8 `CHUB.PLAFONDS.DEFINIR`
-- **Cible Back-Office** : `PUT /api/bpm/caps` · Handler : `budget.setCaps(ctx, lifeBudgetId, body)` · **Exposition** : `mpv+astra`.
+- **Cible Back-Office** : `PUT /api/mon-projet-de-vie/caps` · Handler : `budget.setCaps(ctx, lifeBudgetId, body)` · **Exposition** : `mon-projet-de-vie`.
 - **Classe 3 requise** : `expectedRevision` entier **`>= 1`** du **budget de vie (`MB_budgets.revision`)**, fourni dans `lifeBudget.revision` de `PLAFONDS.LIRE` ou `POSTES.DETAIL.LIRE`.
 - **Entrées (Classe 2) & Variations** :
   - *Var. 1 (Fusion partielle / ajout / suppression d'un seul poste)* : `{ merge: true, caps: { 'std:alimentation': 650, 'std:loisirs': null } }` (`null` ou `''` passe le plafond à `state = 'removed'`).
@@ -1707,7 +1707,7 @@ Les **postes budgétaires** catégorisent chaque dépense et chaque revenu (`std
 # Chapitre 10 — Domaine 7 : Clôture de cycle & Bilans historiques `BPM` (9 appels)
 
 > **Périmètre** : `domaine: "cloture"` · `acteur: "bpm"` · **9 demandes uniques** (`7 MPV + Astra`, `2 BO-BPM seul`).
-> **Fichiers sources de référence** : `api/src/modules/bpm/closing.mjs`, `api/src/modules/bpm/closing-checks.mjs`, `api/src/modules/bpm/cycle-actions.mjs`, `api/src/modules/bpm/bilans.mjs`, `api/src/modules/cycle/index.mjs` (`recordClosure`), `api/src/moteur/m_leviers/` (`M_EXT_L_reporter`, `M_EXT_L_figer`, `M_EXT_L_cloturer`), `base-de-donnees/objets/12-bilans.sql`, `base-de-donnees/objets/13-cloture.sql`.
+> **Fichiers sources de référence** : `api/src/modules/mon-projet-de-vie/closing.mjs`, `api/src/modules/mon-projet-de-vie/closing-checks.mjs`, `api/src/modules/mon-projet-de-vie/cycle-actions.mjs`, `api/src/modules/mon-projet-de-vie/bilans.mjs`, `api/src/modules/cycle/index.mjs` (`recordClosure`), `api/src/moteur/m_leviers/` (`M_EXT_L_reporter`, `M_EXT_L_figer`, `M_EXT_L_cloturer`), `base-de-donnees/objets/12-bilans.sql`, `base-de-donnees/objets/13-cloture.sql`.
 
 ## 10.1 Tenants et aboutissants fonctionnels
 
@@ -1745,7 +1745,7 @@ La **Clôture de cycle** est la charnière comptable irréversible entre le flux
 ## 10.3 Fiches détaillées des 9 appels du Domaine 7
 
 ### 10.3.1 `CHUB.CLOTURE.PARCOURS.LIRE`
-- **Cible Back-Office** : `GET /api/bpm/closing` · Handler : `bpm.closingJourney(ctx)` · **Exposition** : `mpv+astra`.
+- **Cible Back-Office** : `GET /api/mon-projet-de-vie/closing` · Handler : `bpm.closingJourney(ctx)` · **Exposition** : `mon-projet-de-vie`.
 - **Classe 3** : aucune.
 - **Entrées (Classe 2)** : `{}`.
 - **Sortie (`donnees`)** : `{ context, phase, cycleLinkId, cycleRevision, period, next, opensOn, days, backlog, percent (0..100), done, total, counts, criteria (4 groupes), points[], targets[] (jusqu'à 24 cycles cibles), remaining[], canClose: boolean, netCents, lock, closingMode, closing, impacts, actions: { entries, total, categories[], ... } (reconstituées depuis M_journal), checks: { items[], blocking[], ok, warn, fail, later, total }, lastClosure }`.
@@ -1755,7 +1755,7 @@ La **Clôture de cycle** est la charnière comptable irréversible entre le flux
 ```
 
 ### 10.3.2 `CHUB.CLOTURE.RESUME_CADRE.LIRE`
-- **Cible Back-Office** : `GET /api/bpm/closing/brief` · Handler : `bpm.closingBrief(ctx)` · **Exposition** : `mpv+astra` (bandeau global de navigation).
+- **Cible Back-Office** : `GET /api/mon-projet-de-vie/closing/brief` · Handler : `bpm.closingBrief(ctx)` · **Exposition** : `mon-projet-de-vie` (bandeau global de navigation).
 - **Classe 3** : aucune.
 - **Entrées (Classe 2)** : `{}`.
 - **Sortie (`donnees`)** : version légère (`full: false`) : `{ phase, period, next, opensOn, percent, closingMode, counts, points: Array<{ id, group, label, state }> }` — **sans `canClose`, `actions`, `checks` ni `impacts`**.
@@ -1765,7 +1765,7 @@ La **Clôture de cycle** est la charnière comptable irréversible entre le flux
 ```
 
 ### 10.3.3 `CHUB.CLOTURE.DECIDER`
-- **Cible Back-Office** : `POST /api/bpm/closing/decisions` · Handler : `bpm.closingDecision(ctx, body)` · **Exposition** : `mpv+astra`.
+- **Cible Back-Office** : `POST /api/mon-projet-de-vie/closing/decisions` · Handler : `bpm.closingDecision(ctx, body)` · **Exposition** : `mon-projet-de-vie`.
 - **Classe 3** : aucune (`idempotence: false`, `revision: false` — mise à jour directe dans `M_closing_decisions`).
 - **Entrées (Classe 2) & Variations** :
   - *Var. 1 (Reporter un point vers un cycle cible)* : `{ periodKey: 'AAAA-MM', defer: { pointId: string, toPeriodKey: 'AAAA-MM' } }`.
@@ -1786,7 +1786,7 @@ La **Clôture de cycle** est la charnière comptable irréversible entre le flux
 ```
 
 ### 10.3.4 `CHUB.CLOTURE.FINALISER`
-- **Cible Back-Office** : `POST /api/bpm/closing/finalize` · Handler : `bpm.finalizeClosing(ctx, body)` · **Exposition** : `mpv+astra`.
+- **Cible Back-Office** : `POST /api/mon-projet-de-vie/closing/finalize` · Handler : `bpm.finalizeClosing(ctx, body)` · **Exposition** : `mon-projet-de-vie`.
 - **Classe 3 requise** : `requestKey` (`8..200` chars, `idempotence: true`).
 - **Entrées (Classe 2)** : `{ periodKey: 'AAAA-MM', expectedResultCents?: number }` (`expectedResultCents` fortement recommandé pour détecter toute mutation concurrente entre l'affichage du parcours et le clic).
 - **Sortie (`donnees`)** : HTTP `201 Created` (`200 OK` si `replayed: true`) · `{ replayed: boolean, closure: ClosureView, carriedCount: number, deferredCount: number, journey: ClosingJourney }`.
@@ -1804,7 +1804,7 @@ La **Clôture de cycle** est la charnière comptable irréversible entre le flux
 ```
 
 ### 10.3.5 `CHUB.CLOTURE.APERCU.LIRE`
-- **Cible Back-Office** : `GET /api/bpm/closures/preview` · Handler : `bpm.closingPreview(ctx, period)` · **Exposition** : `bo-bpm`.
+- **Cible Back-Office** : `GET /api/mon-projet-de-vie/closures/preview` · Handler : `bpm.closingPreview(ctx, period)` · **Exposition** : `mon-projet-de-vie-bo`.
 - **Classe 3** : aucune.
 - **Entrées (Classe 2)** : `{ period: 'AAAA-MM' }` (ou `{}` pour la première période ouverte ; `period` hors cycle → `404 NOT_FOUND`).
 - **Différence subtile vérifiée avec le bilan** : `preview.stockAfter = stockBefore + resultCents / 100` — **ne soustrait PAS `withdrawnCents` (prélèvements patrimoine des projets)**, contrairement à `bilan.patrimoine.stockAfterCents` !
@@ -1815,7 +1815,7 @@ La **Clôture de cycle** est la charnière comptable irréversible entre le flux
 ```
 
 ### 10.3.6 `CHUB.CLOTURES.LISTER`
-- **Cible Back-Office** : `GET /api/bpm/closures` · Handler : `bpm.closures(ctx)` · **Exposition** : `mpv+astra`.
+- **Cible Back-Office** : `GET /api/mon-projet-de-vie/closures` · Handler : `bpm.closures(ctx)` · **Exposition** : `mon-projet-de-vie`.
 - **Classe 3** : aucune.
 - **Entrées (Classe 2)** : `{}`.
 - **Sortie (`donnees`)** : `ClosureView[]` trié par période décroissante (enrichi de `capitalizationId` et statut snapshot).
@@ -1825,7 +1825,7 @@ La **Clôture de cycle** est la charnière comptable irréversible entre le flux
 ```
 
 ### 10.3.7 `CHUB.CLOTURE.DIRECTE.EXECUTER`
-- **Cible Back-Office** : `POST /api/bpm/closures` · Handler : `bpm.closePeriod(ctx, body)` · **Exposition** : `bo-bpm`.
+- **Cible Back-Office** : `POST /api/mon-projet-de-vie/closures` · Handler : `bpm.closePeriod(ctx, body)` · **Exposition** : `mon-projet-de-vie-bo`.
 - **Classe 3 requise** : `requestKey` (`8..200` chars, `idempotence: true`).
 - **Entrées (Classe 2)** : `{ periodKey: 'AAAA-MM', expectedResultCents?: number }`.
 - **Différence exacte avec `CHUB.CLOTURE.FINALISER`** : court-circuite la checklist interactive (`percent === 100`), `closingChecks`, le report glissant `M_EXT_L_cloturer` et le snapshot `journey`, mais exécute tout le socle comptable `recordClosure` (`assertClosable`, `expectedResultCents`, `M_closures`, `PT_capitalizations`, `M_snapshots` + `bilan`). Utile pour des imports batch ou une interface simplifiée sans parcours de reports.
@@ -1840,7 +1840,7 @@ La **Clôture de cycle** est la charnière comptable irréversible entre le flux
 ```
 
 ### 10.3.8 `CHUB.BILANS.LISTER`
-- **Cible Back-Office** : `GET /api/bpm/bilans` · Handler : `bpm.bilans.list(ctx)` · **Exposition** : `mpv+astra`.
+- **Cible Back-Office** : `GET /api/mon-projet-de-vie/bilans` · Handler : `bpm.bilans.list(ctx)` · **Exposition** : `mon-projet-de-vie`.
 - **Classe 3** : aucune.
 - **Entrées (Classe 2)** : `{}`.
 - **Sortie (`donnees`)** : `{ context, bilans[] (max 36 périodes non futures, chacune avec source: 'enregistré' | 'recalculé' | 'provisoire'), totals (PROC_CL_bilans_totaux), projects (PROC_CL_bilans_registre) }`.
@@ -1850,7 +1850,7 @@ La **Clôture de cycle** est la charnière comptable irréversible entre le flux
 ```
 
 ### 10.3.9 `CHUB.BILANS.DETAIL.LIRE`
-- **Cible Back-Office** : `GET /api/bpm/bilans/:periodKey` · Handler : `bpm.bilans.detail(ctx, periodKey)` · **Exposition** : `mpv+astra`.
+- **Cible Back-Office** : `GET /api/mon-projet-de-vie/bilans/:periodKey` · Handler : `bpm.bilans.detail(ctx, periodKey)` · **Exposition** : `mon-projet-de-vie`.
 - **Classe 3** : aucune.
 - **Entrées (Classe 2) & Variations** :
   - *Var. 1 (Période nommée)* : `{ periodKey: '2026-11' }`.
@@ -1866,7 +1866,7 @@ La **Clôture de cycle** est la charnière comptable irréversible entre le flux
 
 | Symptôme réel | Cause exacte | Contrôle SQL / Résolution |
 | --- | --- | --- |
-| L'écran « Bilans » affiche une liste vide alors que des cycles clos existent | `PROC_CL_bilans` / `M_snapshots` n'est pas à jour ou `M_closures` / `M_cycles` est désynchronisé après une migration de schéma. | Vérifier `SELECT "periodKey", "resultCents", "closedAt" FROM "M_closures" WHERE user_id = '<usr_id>';` et `SELECT "periodKey", kind FROM "M_snapshots" WHERE user_id = '<usr_id>';`. Contrôler `GET /api/bpm/bilans` directement pour distinguer API vs front. |
+| L'écran « Bilans » affiche une liste vide alors que des cycles clos existent | `PROC_CL_bilans` / `M_snapshots` n'est pas à jour ou `M_closures` / `M_cycles` est désynchronisé après une migration de schéma. | Vérifier `SELECT "periodKey", "resultCents", "closedAt" FROM "M_closures" WHERE user_id = '<usr_id>';` et `SELECT "periodKey", kind FROM "M_snapshots" WHERE user_id = '<usr_id>';`. Contrôler `GET /api/mon-projet-de-vie/bilans` directement pour distinguer API vs front. |
 | `CHUB.CLOTURE.FINALISER` échoue en `409 CLOSING_PREVIEW_STALE` | Une opération a été ajoutée/pointée dans un autre onglet (ou en fond) depuis le chargement de la page Clôture. | Relire `CHUB.CLOTURE.PARCOURS.LIRE` (ou utiliser `error.details.preview.resultCents`), réafficher le nouveau résultat à l'utilisateur et relancer `FINALISER` avec une nouvelle `requestKey`. |
 | `CHUB.CLOTURE.DECIDER` renvoie `400 VALIDATION` en reportant une demande de budget à +2 mois | Les décisions de financement (`overrun`/`request`) ne peuvent être reportées qu'au cycle immédiatement suivant (`targets[0]`). | Proposer uniquement `targets[0]` dans le sélecteur de report pour les points de type financement. |
 | `CHUB.CLOTURE.FINALISER` renvoie `422 CLOSING_INCOHERENT` sur `integrity` | Un invariant OM/Financement échoue (ou lève une exception pendant la vérification). | Lire `error.details.blocking` pour identifier l'objet défaillant et lancer le diagnostic d'intégrité back-office. |
@@ -1875,7 +1875,7 @@ La **Clôture de cycle** est la charnière comptable irréversible entre le flux
 # Chapitre 11 — Domaine 8 : Patrimoine, Vision, Projection & Objectifs datés `BPM` (15 appels)
 
 > **Périmètre** : `domaine: "patrimoine"` · `acteur: "bpm"` · **8 demandes uniques** (`5 MPV + Astra`, `2 Astra seul`, `1 BO-BPM seul`).
-> **Fichiers sources de référence** : `api/src/modules/patrimoine/index.mjs`, `api/src/modules/patrimoine/projection.mjs`, `api/src/modules/patrimoine/objectives.mjs`, `api/src/moteur/m_services/m_simulateur.mjs` (organe `M10b`), `api/src/modules/bpm/index.mjs` (`updateVision`), `api/src/modules/bpm/reads.mjs` (`projection`, `events`).
+> **Fichiers sources de référence** : `api/src/modules/patrimoine/index.mjs`, `api/src/modules/patrimoine/projection.mjs`, `api/src/modules/patrimoine/objectives.mjs`, `api/src/moteur/m_services/m_simulateur.mjs` (organe `M10b`), `api/src/modules/mon-projet-de-vie/index.mjs` (`updateVision`), `api/src/modules/mon-projet-de-vie/reads.mjs` (`projection`, `events`).
 
 ## 11.1 Tenants et aboutissants fonctionnels
 
@@ -1907,7 +1907,7 @@ Le Domaine 8 gouverne la **trajectoire patrimoniale long terme** (stock, cap d'�
 ## 11.3 Fiches détaillées des 15 appels du Domaine 8
 
 ### 11.3.1 `CHUB.PATRIMOINE.MODIFIER`
-- **Cible Back-Office** : `PUT /api/bpm/patrimoine` · Handler : `patrimoine.updatePatrimoine()` · **Exposition** : `mpv+astra`.
+- **Cible Back-Office** : `PUT /api/mon-projet-de-vie/patrimoine` · Handler : `patrimoine.updatePatrimoine()` · **Exposition** : `mon-projet-de-vie`.
 - **Classe 3 requise** : `expectedRevision` entier **`>= 1`** (`PT_patrimoines.revision`).
 - **Entrées (Classe 2) & Variations** :
   - *Var. 1 (Objectif patrimonial seul)* : `{ objective: number | null }`.
@@ -1924,7 +1924,7 @@ Le Domaine 8 gouverne la **trajectoire patrimoniale long terme** (stock, cap d'�
 ```
 
 ### 11.3.2 `CHUB.VISION.MODIFIER`
-- **Cible Back-Office** : `PUT /api/bpm/vision` · Handler : `bpm.updateVision(ctx, body)` · **Exposition** : `mpv+astra`.
+- **Cible Back-Office** : `PUT /api/mon-projet-de-vie/vision` · Handler : `bpm.updateVision(ctx, body)` · **Exposition** : `mon-projet-de-vie`.
 - **Classe 3 requise** : `expectedRevision` entier **`>= 1`** (`CL_bpm_compositions.revision`) + `entree.wealthTarget.expectedRevision` (`PT_patrimoines.revision`) si `wealthTarget` est fourni.
 - **Entrées (Classe 2) & Variations** :
   - *Var. 1 (Hypothèses de projection)* : `{ horizonYears?: 1..80, annualReturnPct?: -50..50 | null, inflationPct?: -20..50, inflationSource?, contribution?: number | null, contributionCadence?: 'monthly' | 'yearly' }`.
@@ -1948,7 +1948,7 @@ Le Domaine 8 gouverne la **trajectoire patrimoniale long terme** (stock, cap d'�
 ```
 
 ### 11.3.3 `CHUB.PROJECTION.CALCULER`
-- **Cible Back-Office** : `GET /api/bpm/projection` · Handler : `bpm.reads.projection(ctx, q)` · **Exposition** : `mpv+astra`.
+- **Cible Back-Office** : `GET /api/mon-projet-de-vie/projection` · Handler : `bpm.reads.projection(ctx, q)` · **Exposition** : `mon-projet-de-vie`.
 - **Classe 3** : aucune (calcul pur sans écriture).
 - **Entrées (Classe 2) & Variations** :
   - *Var. 1 (Projection standard enregistrée)* : `{}`.
@@ -1965,7 +1965,7 @@ Le Domaine 8 gouverne la **trajectoire patrimoniale long terme** (stock, cap d'�
 ```
 
 ### 11.3.4 `CHUB.OBJECTIFS.PROVISIONS.LIRE`
-- **Cible Back-Office** : `GET /api/bpm/events` · Handler : `bpm.reads.events(ctx, { periodKey })` · **Exposition** : `bo-bpm`.
+- **Cible Back-Office** : `GET /api/mon-projet-de-vie/events` · Handler : `bpm.reads.events(ctx, { periodKey })` · **Exposition** : `mon-projet-de-vie-bo`.
 - **Classe 3** : aucune.
 - **Entrées (Classe 2) & Variations** : `{}` (à aujourd'hui) ou `{ period: 'AAAA-MM' }` (à la fin de la période).
 - **Logique exacte** : filtre les `PT_life_goals` actifs avec `date > asOf`, calcule `futureCostCents` (ajusté de l'inflation), `periodsAvailable` et `provisionPerPeriodCents` (**vaut `null` si `periodsAvailable === 0`**, par ex. un objectif dans le mois courant).
@@ -1976,7 +1976,7 @@ Le Domaine 8 gouverne la **trajectoire patrimoniale long terme** (stock, cap d'�
 ```
 
 ### 11.3.5 `CHUB.OBJECTIFS.LISTER`
-- **Cible Back-Office** : `GET /api/bpm/goals` · Handler : `bpm.goals(ctx)` · **Exposition** : `mpv+astra`.
+- **Cible Back-Office** : `GET /api/mon-projet-de-vie/goals` · Handler : `bpm.goals(ctx)` · **Exposition** : `mon-projet-de-vie`.
 - **Classe 3** : aucune · **Ne requiert pas `requireComposition`**.
 - **Entrées (Classe 2)** : `{}`.
 - **Sortie (`donnees`)** : `Array<{ id, label, type, typeLabel, date, targetTodayCents, revision, ... }>` (objectifs `!removed`, triés par `date ASC`).
@@ -1986,7 +1986,7 @@ Le Domaine 8 gouverne la **trajectoire patrimoniale long terme** (stock, cap d'�
 ```
 
 ### 11.3.6 `CHUB.OBJECTIFS.CREER`
-- **Cible Back-Office** : `POST /api/bpm/goals` · Handler : `bpm.createGoal(ctx, body)` · **Exposition** : `mpv+astra`.
+- **Cible Back-Office** : `POST /api/mon-projet-de-vie/goals` · Handler : `bpm.createGoal(ctx, body)` · **Exposition** : `mon-projet-de-vie`.
 - **Classe 3 requise** : `requestKey` (`8..200` chars, `idempotence: true`).
 - **Entrées (Classe 2)** : `{ label: string, type: 'etudes' | 'retraite' | 'achat' | 'securite' | 'transmission' | 'autre', date: 'AAAA-MM-JJ', targetToday: number (> 0) }`.
 - **Sortie (`donnees`)** : HTTP `201 Created` (`200 OK` si `replayed: true`) · `{ replayed: boolean, goal }` *(note mineure : `goal` retourné ici ne porte pas le champ dérivé `typeLabel`, présent uniquement dans `OBJECTIFS.LISTER`)*.
@@ -2001,7 +2001,7 @@ Le Domaine 8 gouverne la **trajectoire patrimoniale long terme** (stock, cap d'�
 ```
 
 ### 11.3.7 `CHUB.OBJECTIFS.MODIFIER`
-- **Cible Back-Office** : `PUT /api/bpm/goals/:id` · Handler : `bpm.updateGoal(ctx, id, body)` · **Exposition** : `mpv+astra`.
+- **Cible Back-Office** : `PUT /api/mon-projet-de-vie/goals/:id` · Handler : `bpm.updateGoal(ctx, id, body)` · **Exposition** : `mon-projet-de-vie`.
 - **Classe 3 requise** : `expectedRevision` entier **`>= 1`** (`PT_life_goals.revision`).
 - **Entrées (Classe 2)** : `{ id: 'gol_...', label?, type?, date?, targetToday? }`.
 - **Sortie (`donnees`)** : `{ goal }`.
@@ -2016,7 +2016,7 @@ Le Domaine 8 gouverne la **trajectoire patrimoniale long terme** (stock, cap d'�
 ```
 
 ### 11.3.8 `CHUB.OBJECTIFS.SUPPRIMER`
-- **Cible Back-Office** : `POST /api/bpm/goals/:id/remove` · Handler : `bpm.removeGoal(ctx, id, body)` · **Exposition** : `mpv+astra`.
+- **Cible Back-Office** : `POST /api/mon-projet-de-vie/goals/:id/remove` · Handler : `bpm.removeGoal(ctx, id, body)` · **Exposition** : `mon-projet-de-vie`.
 - **Classe 3 requise** : `expectedRevision` entier **`>= 1`** (`PT_life_goals.revision`).
 - **Entrées (Classe 2)** : `{ id: 'gol_...' }`.
 - **Effet exact** : suppression logique `removed = true` dans `PT_life_goals` (traçabilité OM conservée).
@@ -2031,24 +2031,24 @@ Le Domaine 8 gouverne la **trajectoire patrimoniale long terme** (stock, cap d'�
 ```
 
 ### 11.3.9 `CHUB.PATRIMOINE.DETAIL.LIRE`
-- **Cible Back-Office** : `GET /api/bpm/patrimoine/detail` · Handler : `bpm.wealthDetail(ctx)` · **Exposition** : `mpv+astra`.
+- **Cible Back-Office** : `GET /api/mon-projet-de-vie/patrimoine/detail` · Handler : `bpm.wealthDetail(ctx)` · **Exposition** : `mon-projet-de-vie`.
 - **Entrées (Classe 2)** : `{}`.
 - **Effet exact** : lit `PROC_PT_detail` (`wealthDetail`) et `PROC_PT_actifs` (`assets`) ; sépare **Liquidités**, **Valeur des actifs** (après appréciation/dépréciation signée par type) et **Patrimoine total**.
 - **Sortie (`donnees`)** : `{ patrimoineId, actifsActifs, liquiditesCents, activeAssetCount, disposedAssetCount, actifsAcquisitionCents, actifsValeurActuelleCents, actifsEcartValeurCents, actifsPartPatrimoineCents, actifsPartBudgetCents, patrimoineTotalCents, valuationMethod, standardRates, assets[] }`.
 
 ### 11.3.10 `CHUB.PATRIMOINE.ACTIFS.LISTER`
-- **Cible Back-Office** : `GET /api/bpm/patrimoine/assets` · Handler : `bpm.assets(ctx)` · **Exposition** : `mpv+astra`.
+- **Cible Back-Office** : `GET /api/mon-projet-de-vie/patrimoine/assets` · Handler : `bpm.assets(ctx)` · **Exposition** : `mon-projet-de-vie`.
 - **Entrées (Classe 2)** : `{}`.
 - **Sortie (`donnees`)** : `{ actifsActifs, assets[], valuationMethod, standardRates }`.
 
 ### 11.3.11 `CHUB.PATRIMOINE.ACTIFS.LIRE`
-- **Cible Back-Office** : `GET /api/bpm/patrimoine/assets/:id` · Handler : `bpm.readAsset(ctx, id)` · **Exposition** : `mpv+astra`.
+- **Cible Back-Office** : `GET /api/mon-projet-de-vie/patrimoine/assets/:id` · Handler : `bpm.readAsset(ctx, id)` · **Exposition** : `mon-projet-de-vie`.
 - **Entrées (Classe 2)** : `{ id: 'ast_...' }`.
 - **Erreurs exactes** : `404 NOT_FOUND`, `422 FORBIDDEN_BY_RULE` (`patrimoine.actifsActifs = false`).
 - **Sortie (`donnees`)** : `{ asset }` (avec historique `valuations[]`).
 
 ### 11.3.12 `CHUB.PATRIMOINE.ACTIFS.CREER`
-- **Cible Back-Office** : `POST /api/bpm/patrimoine/assets` · Handler : `bpm.createAsset(ctx, body)` · **Exposition** : `mpv+astra`.
+- **Cible Back-Office** : `POST /api/mon-projet-de-vie/patrimoine/assets` · Handler : `bpm.createAsset(ctx, body)` · **Exposition** : `mon-projet-de-vie`.
 - **Classe 3 requise** : `requestKey` (idempotence).
 - **Entrées (Classe 2)** : `{ label, assetType, acquisitionDate, acquisitionValue, patrimoineContribution?, budgetContribution?, annualRatePct?, valuationMethod?, residualValue?, coreProjectId?, budgetId?, costCenterRef?, taskId?, fund?, note? }`.
 - **Effet exact** : transaction atomique selon les 3 modes (*patrimoine seul* → `−P` sur `PT_capitalizations` + actif `+P` = opération blanche à `t0` ; *budget seul* → `MQ_operations.assetId` de `B` + actif `+B` ; *mixte* → `−P` + dépense `B` sur l'actif + actif `+(P+B)`).
@@ -2056,20 +2056,20 @@ Le Domaine 8 gouverne la **trajectoire patrimoniale long terme** (stock, cap d'�
 - **Sortie (`donnees`)** : `{ replayed, fundingMode, capitalizationId, operationId, asset }`.
 
 ### 11.3.13 `CHUB.PATRIMOINE.ACTIFS.MODIFIER`
-- **Cible Back-Office** : `PUT /api/bpm/patrimoine/assets/:id` · Handler : `bpm.updateAsset(ctx, id, body)` · **Exposition** : `mpv+astra`.
+- **Cible Back-Office** : `PUT /api/mon-projet-de-vie/patrimoine/assets/:id` · Handler : `bpm.updateAsset(ctx, id, body)` · **Exposition** : `mon-projet-de-vie`.
 - **Classe 3 requise** : `expectedRevision` entier **`>= 1`** (`PT_assets.revision`).
 - **Entrées (Classe 2)** : `{ id: 'ast_...', label?, assetType?, annualRatePct?, valuationMethod?, residualValue?, note? }`.
 - **Sortie (`donnees`)** : `{ asset }`.
 
 ### 11.3.14 `CHUB.PATRIMOINE.ACTIFS.REEVALUER`
-- **Cible Back-Office** : `POST /api/bpm/patrimoine/assets/:id/revalue` · Handler : `bpm.revalueAsset(ctx, id, body)` · **Exposition** : `mpv+astra`.
+- **Cible Back-Office** : `POST /api/mon-projet-de-vie/patrimoine/assets/:id/revalue` · Handler : `bpm.revalueAsset(ctx, id, body)` · **Exposition** : `mon-projet-de-vie`.
 - **Classe 3 requise** : `expectedRevision` entier **`>= 1`** (`PT_assets.revision`).
 - **Entrées (Classe 2)** : `{ id: 'ast_...', valuationDate, value, note? }`.
 - **Effet exact** : insère un point dans `PT_asset_valuations` qui devient la nouvelle base de valorisation ; ne crée jamais de revenu de cycle.
 - **Sortie (`donnees`)** : `{ valuationId, asset }`.
 
 ### 11.3.15 `CHUB.PATRIMOINE.ACTIFS.CEDER`
-- **Cible Back-Office** : `POST /api/bpm/patrimoine/assets/:id/dispose` · Handler : `bpm.disposeAsset(ctx, id, body)` · **Exposition** : `mpv+astra`.
+- **Cible Back-Office** : `POST /api/mon-projet-de-vie/patrimoine/assets/:id/dispose` · Handler : `bpm.disposeAsset(ctx, id, body)` · **Exposition** : `mon-projet-de-vie`.
 - **Classe 3 requise** : `expectedRevision` entier **`>= 1`** (`PT_assets.revision`).
 - **Entrées (Classe 2)** : `{ id: 'ast_...', disposalDate, disposalValue, note? }`.
 - **Effet exact** : passe `PT_assets.status` à `'disposed'` et réintègre `disposalValue` dans les liquidités via `PT_capitalizations` (`sourceKind = 'asset_disposal'`), sans jamais créer de revenu de cycle.
@@ -2089,7 +2089,7 @@ Le Domaine 8 gouverne la **trajectoire patrimoniale long terme** (stock, cap d'�
 # Chapitre 12 — Domaine 9 : Projets de la vie, Tâches & Financement `BPM` (20 appels)
 
 > **Périmètre** : `domaine: "projets"` · `acteur: "bpm"` · **20 demandes uniques** (`18 MPV + Astra`, `2 BO-BPM seul`) — le plus vaste domaine de `BPM`.
-> **Fichiers sources de référence** : `api/src/modules/bpm/projects.mjs`, `api/src/modules/bpm/project-figures.mjs`, `api/src/modules/financement/index.mjs`, `f_moteur/api/f_decisions/f_decisions.mjs`, `api/src/modules/budget/funding.mjs`, `base-de-donnees/objets/10-financement-fn.sql` (`PROC_FN_enveloppes`, `PROC_FN_ventilations`, `PROC_FN_abandon`, `PROC_FN_reglements`).
+> **Fichiers sources de référence** : `api/src/modules/mon-projet-de-vie/projects.mjs`, `api/src/modules/mon-projet-de-vie/project-figures.mjs`, `api/src/modules/financement/index.mjs`, `f_moteur/api/f_decisions/f_decisions.mjs`, `api/src/modules/budget/funding.mjs`, `base-de-donnees/objets/10-financement-fn.sql` (`PROC_FN_enveloppes`, `PROC_FN_ventilations`, `PROC_FN_abandon`, `PROC_FN_reglements`).
 
 ## 12.1 Tenants et aboutissants fonctionnels
 
@@ -2140,20 +2140,20 @@ flowchart LR
 
 - **Alias de paramètres de chemin acceptés par `CHUB` (`aliasParams`)** :
   - `CHUB.PROJETS.DETAIL.LIRE` : `coreProjectId` (ou `id`).
-  - Les 8 appels sur `/api/bpm/project-budgets/:id/...` : `budgetId` (ou `id`).
+  - Les 8 appels sur `/api/mon-projet-de-vie/project-budgets/:id/...` : `budgetId` (ou `id`).
   - `CHUB.TACHE.BUDGET.DECIDER` : `requestId` (ou `id`).
   - `CHUB.PROJET.DEPASSEMENT.DECIDER` : `overrunId` (ou `id`).
 
 ## 12.3 Fiches détaillées des 20 appels du Domaine 9
 
 ### 12.3.1 `CHUB.PROJETS.VUE_ENSEMBLE.LIRE`
-- **Cible** : `GET /api/bpm/projects` · Handler : `bpm.projects.overview(ctx)` · **Exposition** : `mpv+astra` · **Classe 3** : aucune.
+- **Cible** : `GET /api/mon-projet-de-vie/projects` · Handler : `bpm.projects.overview(ctx)` · **Exposition** : `mon-projet-de-vie` · **Classe 3** : aucune.
 - **Entrées (Classe 2)** : `{}`.
 - **Sortie (`donnees`)** : `{ context, lifeProject, life: { budgetId, projectCount, fundedCount, deficitCount, allocatedCents, sharesCents, availableCents, approvedOverrunCents, paidCents, periodPaidCents, remainingCents, billableCents, billable[], pendingRequests[], taskRequests[], nextBillingDate }, projects: Array<{ project, budget, view, role, pathways, enrichment }>, candidates: Array<CoreProject> (projets noyau non encore rattachés à un budget) }`.
 - **Exemple concret** : `{ "demande": "CHUB.PROJETS.VUE_ENSEMBLE.LIRE", "entree": {} }`
 
 ### 12.3.2 `CHUB.PROJETS.CREER`
-- **Cible** : `POST /api/bpm/projects` · Handler : `bpm.projects.createProject(ctx, body)` · **Exposition** : `mpv+astra`.
+- **Cible** : `POST /api/mon-projet-de-vie/projects` · Handler : `bpm.projects.createProject(ctx, body)` · **Exposition** : `mon-projet-de-vie`.
 - **Classe 3 requise** : `requestKey` (`8..200` chars, `idempotence: true`).
 - **Entrées (Classe 2) & Variations** :
   - *Var. 1 (Minimal hors régime d'enveloppe)* : `{ title: string, description?, priority?, startDate?, dueDate? }` (`amount` omis ou `null` = hors régime OK ; **`amount: 0` est rejeté en `422 FORBIDDEN_BY_RULE`** !).
@@ -2171,7 +2171,7 @@ flowchart LR
 ```
 
 ### 12.3.3 `CHUB.PROJETS.ADOPTER_NOYAU`
-- **Cible** : `POST /api/bpm/projects/adopt` · Handler : `bpm.projects.adoptProject(ctx, body)` · **Exposition** : `mpv+astra`.
+- **Cible** : `POST /api/mon-projet-de-vie/projects/adopt` · Handler : `bpm.projects.adoptProject(ctx, body)` · **Exposition** : `mon-projet-de-vie`.
 - **Classe 3 requise** : `requestKey` (`8..200` chars, `idempotence: true`).
 - **Entrées (Classe 2) & Variations** : `{ coreProjectId: 'prj_...' }` ou `{ coreProjectId: 'prj_...', name: string }`.
 - **Règles exactes** : crée un `MB_budgets` standard avec **`taskFundingRequired: false`** ; refuse d'adopter la racine vie ou la racine patrimoine (`422 FORBIDDEN_BY_RULE`) ou un projet déjà adopté (`409 UNIQUENESS_VIOLATION`).
@@ -2179,20 +2179,20 @@ flowchart LR
 - **Exemple concret** : `{ "demande": "CHUB.PROJETS.ADOPTER_NOYAU", "entree": { "coreProjectId": "prj_01J...", "name": "Projet Jardin" }, "contexte": { "requestKey": "adopt-jardin-01" } }`
 
 ### 12.3.4 `CHUB.PROJETS.DETAIL.LIRE`
-- **Cible** : `GET /api/bpm/projects/:id` (`aliasParams: { id: 'coreProjectId' }`) · Handler : `bpm.projects.projectDetail(ctx, id)` · **Exposition** : `mpv+astra` · **Classe 3** : aucune.
+- **Cible** : `GET /api/mon-projet-de-vie/projects/:id` (`aliasParams: { id: 'coreProjectId' }`) · Handler : `bpm.projects.projectDetail(ctx, id)` · **Exposition** : `mon-projet-de-vie` · **Classe 3** : aucune.
 - **Entrées (Classe 2)** : `{ coreProjectId: 'prj_...' }` *(accepte aussi bien un projet standard que la racine vie `comp.coreProjectId` !)*.
 - **Sortie (`donnees`)** : `{ context, role, project, budget (enveloppe et règles comprises), tasks[], attachable[] (tâches rattachables), overruns[], requests[], charges[] (fenêtre [-365j, +365j], remboursements marqués refund: true), checks[] (11 contrôles de cohérence), abandon (ce qu'un abandon changerait, ou null), life }`. Les restitutions sont dans `budget.returns`.
 - **Erreurs exactes** : `404 NOT_FOUND` (projet inconnu ou hors partition).
 - **Exemple concret** : `{ "demande": "CHUB.PROJETS.DETAIL.LIRE", "entree": { "coreProjectId": "prj_01J..." } }`
 
 ### 12.3.5 `CHUB.PROJETS.BRANCHES_VIE.LISTER`
-- **Cible** : `GET /api/bpm/life-projects` · Handler : `bpm.lifeProjects(ctx)` · **Exposition** : `bo-bpm` · **Classe 3** : aucune.
+- **Cible** : `GET /api/mon-projet-de-vie/life-projects` · Handler : `bpm.lifeProjects(ctx)` · **Exposition** : `mon-projet-de-vie-bo` · **Classe 3** : aucune.
 - **Entrées (Classe 2)** : `{}`.
 - **Sortie (`donnees`)** : vue allégée des budgets standards enfants de la composition BPM : `Array<{ budgetId, coreProjectId, name, project, view }>`.
 - **Exemple concret** : `{ "demande": "CHUB.PROJETS.BRANCHES_VIE.LISTER", "entree": {} }`
 
 ### 12.3.6 `CHUB.PROJETS.BRANCHE_VIE.CREER`
-- **Cible** : `POST /api/bpm/life-projects` · Handler : `bpm.createLifeProject(ctx, body)` · **Exposition** : `bo-bpm`.
+- **Cible** : `POST /api/mon-projet-de-vie/life-projects` · Handler : `bpm.createLifeProject(ctx, body)` · **Exposition** : `mon-projet-de-vie-bo`.
 - **Classe 3 requise** : `requestKey` (`8..200` chars, `idempotence: true`).
 - **Entrées (Classe 2)** : `{ name?, project?: { title?, description?, priority?, startDate?, dueDate? }, tasks: Array<{ title, description?, plannedHours? }> }`.
 - **Contraintes exactes** : `tasks.length >= 1` obligatoire, **`tasks[i].projectId` interdit (`400 VALIDATION`)**, n'accepte ni `amount` ni `fundingSource`, provisionne avec **`taskFundingRequired: false`**.
@@ -2200,13 +2200,13 @@ flowchart LR
 - **Exemple concret** : `{ "demande": "CHUB.PROJETS.BRANCHE_VIE.CREER", "entree": { "name": "Vacances été", "tasks": [{ "title": "Réserver billets" }] }, "contexte": { "requestKey": "branch-vac-2027" } }`
 
 ### 12.3.7 `CHUB.TACHES.VUE_ENSEMBLE.LIRE`
-- **Cible** : `GET /api/bpm/tasks` · Handler : `bpm.projects.tasksOverview(ctx)` · **Exposition** : `mpv+astra` · **Classe 3** : aucune.
+- **Cible** : `GET /api/mon-projet-de-vie/tasks` · Handler : `bpm.projects.tasksOverview(ctx)` · **Exposition** : `mon-projet-de-vie` · **Classe 3** : aucune.
 - **Entrées (Classe 2)** : `{}`.
 - **Sortie (`donnees`)** : `{ context, tasks[] (chaque tâche avec TaskBudget : part, engagé, payé, jauge temps & argent, retour, demande), attachable[] (tâches libres sans projet) }`.
 - **Exemple concret** : `{ "demande": "CHUB.TACHES.VUE_ENSEMBLE.LIRE", "entree": {} }`
 
 ### 12.3.8 `CHUB.TACHES.CREER`
-- **Cible** : `POST /api/bpm/tasks` · Handler : `bpm.projects.createTask(ctx, body)` · **Exposition** : `mpv+astra`.
+- **Cible** : `POST /api/mon-projet-de-vie/tasks` · Handler : `bpm.projects.createTask(ctx, body)` · **Exposition** : `mon-projet-de-vie`.
 - **Classe 3 requise** : `requestKey` (`8..200` chars, `idempotence: true`).
 - **Entrées (Classe 2) & Variations** :
   - *Var. 1 (Rattachée à un projet standard actif)* : `{ title: string, projectId: 'prj_...', description?, status?, plannedHours?, spentHours?, startDate?, dueDate? }`.
@@ -2216,7 +2216,7 @@ flowchart LR
 - **Exemple concret** : `{ "demande": "CHUB.TACHES.CREER", "entree": { "title": "Poser le carrelage", "projectId": "prj_01J...", "plannedHours": 16 }, "contexte": { "requestKey": "task-carrelage-01" } }`
 
 ### 12.3.9 `CHUB.PROJET.ENVELOPPE.ALLOUER`
-- **Cible** : `PUT /api/bpm/project-budgets/:id/allocation` (`aliasParams: { id: 'budgetId' }`) · Handler : `bpm.projects.allocate()` · **Exposition** : `mpv+astra`.
+- **Cible** : `PUT /api/mon-projet-de-vie/project-budgets/:id/allocation` (`aliasParams: { id: 'budgetId' }`) · Handler : `bpm.projects.allocate()` · **Exposition** : `mon-projet-de-vie`.
 - **Classe 3 requise** : `expectedRevision` entier `>= 1` (**`MB_budgets.revision`**).
 - **Entrées (Classe 2) & Variations** : `{ budgetId, amount: number }`, `{ budgetId, amount: number, fundingSource: 'cycle' | 'patrimoine' }`, ou avec étalement multi-cycles `{ ..., spread: { periods, startKey?, perPeriod? } | null }` *(exige `financement.etalementActif = true` dans `/admin/Financement` — Évolution C)*.
 - **Gardes stricts vérifiés** :
@@ -2227,7 +2227,7 @@ flowchart LR
 - **Exemple concret** : `{ "demande": "CHUB.PROJET.ENVELOPPE.ALLOUER", "entree": { "budgetId": "bdg_proj_01", "amount": 7500, "fundingSource": "patrimoine" }, "contexte": { "expectedRevision": 2 } }`
 
 ### 12.3.10 `CHUB.PROJET.REGLES_COUT.MODIFIER`
-- **Cible** : `PUT /api/bpm/project-budgets/:id/task-cost` (`aliasParams: { id: 'budgetId' }`) · Handler : `bpm.projects.setTaskCost()` · **Exposition** : `mpv+astra`.
+- **Cible** : `PUT /api/mon-projet-de-vie/project-budgets/:id/task-cost` (`aliasParams: { id: 'budgetId' }`) · Handler : `bpm.projects.setTaskCost()` · **Exposition** : `mon-projet-de-vie`.
 - **Classe 3 requise** : `expectedRevision` entier `>= 1` (**`MB_budgets.revision`**).
 - **Entrées (Classe 2)** : `{ budgetId, mode?: 'time-left' | 'time-spent', hourlyRate?: number | null, essential?: boolean, projectKind?: 'consumption' | 'investment' }` — **exige au moins 1 champ** (`400 VALIDATION` si aucun fourni ; `projectKind: 'investment'` exige `financement.modeInvestissementActif = true`).
 - **Effet SQL** : écrit dans **`FN_envelope_rules`** via `PROC_FN_envelope_rules` (invalidation `M_versions` O(1) de `PROC_FN_ventilations`) sans toucher `M_envelopes`.
@@ -2235,7 +2235,7 @@ flowchart LR
 - **Exemple concret** : `{ "demande": "CHUB.PROJET.REGLES_COUT.MODIFIER", "entree": { "budgetId": "bdg_proj_01", "mode": "time-spent", "hourlyRate": 35, "essential": false }, "contexte": { "expectedRevision": 3 } }`
 
 ### 12.3.11 `CHUB.TACHE.PART.DEFINIR`
-- **Cible** : `PUT /api/bpm/project-budgets/:id/shares/:taskId` (`aliasParams: { id: 'budgetId' }`) · Handler : `bpm.projects.setTaskShare()` · **Exposition** : `mpv+astra`.
+- **Cible** : `PUT /api/mon-projet-de-vie/project-budgets/:id/shares/:taskId` (`aliasParams: { id: 'budgetId' }`) · Handler : `bpm.projects.setTaskShare()` · **Exposition** : `mon-projet-de-vie`.
 - **Classe 3 requise** : `expectedRevision` entier `>= 1` (**`MB_budgets.revision`**).
 - **Entrées (Classe 2) & Variations** :
   - *Var. 1 (Allouer / ajuster)* : `{ budgetId, taskId, amount: number (> 0) }`.
@@ -2248,7 +2248,7 @@ flowchart LR
 - **Exemple concret** : `{ "demande": "CHUB.TACHE.PART.DEFINIR", "entree": { "budgetId": "bdg_proj_01", "taskId": "tsk_01", "amount": 1200, "authorizeOverrun": true, "note": "Surcoût matériau" }, "contexte": { "expectedRevision": 4 } }`
 
 ### 12.3.12 `CHUB.TACHE.PART.LIBERER`
-- **Cible** : `POST /api/bpm/project-budgets/:id/shares/:taskId/release` (`aliasParams: { id: 'budgetId' }`) · Handler : `bpm.projects.releaseTaskShare()` · **Exposition** : `mpv+astra`.
+- **Cible** : `POST /api/mon-projet-de-vie/project-budgets/:id/shares/:taskId/release` (`aliasParams: { id: 'budgetId' }`) · Handler : `bpm.projects.releaseTaskShare()` · **Exposition** : `mon-projet-de-vie`.
 - **Classe 3 requise** : `expectedRevision` entier `>= 1` (**`MB_budgets.revision`**).
 - **Entrées (Classe 2)** : `{ budgetId, taskId }`.
 - **Préconditions strictes** : `task.status === 'done'`, aucune opération `planned` ouverte (`openCents === 0`), et reliquat strictement positif (`unusedCents > 0`) — sinon `422 FORBIDDEN_BY_RULE`.
@@ -2257,7 +2257,7 @@ flowchart LR
 - **Exemple concret** : `{ "demande": "CHUB.TACHE.PART.LIBERER", "entree": { "budgetId": "bdg_proj_01", "taskId": "tsk_01" }, "contexte": { "expectedRevision": 5 } }`
 
 ### 12.3.13 `CHUB.TACHE.RETOUR.CONFIGURER`
-- **Cible** : `PUT /api/bpm/project-budgets/:id/returns/:taskId` (`aliasParams: { id: 'budgetId' }`) · Handler : `bpm.projects.setTaskReturn()` · **Exposition** : `mpv+astra`.
+- **Cible** : `PUT /api/mon-projet-de-vie/project-budgets/:id/returns/:taskId` (`aliasParams: { id: 'budgetId' }`) · Handler : `bpm.projects.setTaskReturn()` · **Exposition** : `mon-projet-de-vie`.
 - **Classe 3 requise** : `expectedRevision` entier `>= 1` (**`MB_budgets.revision`**).
 - **Entrées (Classe 2) & Variations** :
   - *Var. 1 (Définir / modifier)* : `{ budgetId, taskId, amount: number (> 0), label?, cadence?: 'once' | 'weekly' | 'monthly' | 'yearly' }`.
@@ -2269,7 +2269,7 @@ flowchart LR
 - **Exemple concret** : `{ "demande": "CHUB.TACHE.RETOUR.CONFIGURER", "entree": { "budgetId": "bdg_proj_01", "taskId": "tsk_02", "amount": 400, "label": "Revente ancien four", "cadence": "once" }, "contexte": { "expectedRevision": 5 } }`
 
 ### 12.3.14 `CHUB.TACHE.BUDGET.DEMANDER`
-- **Cible** : `POST /api/bpm/project-budgets/:id/requests/:taskId` (`aliasParams: { id: 'budgetId' }`) · Handler : `bpm.projects.requestTaskBudget()` · **Exposition** : `mpv+astra`.
+- **Cible** : `POST /api/mon-projet-de-vie/project-budgets/:id/requests/:taskId` (`aliasParams: { id: 'budgetId' }`) · Handler : `bpm.projects.requestTaskBudget()` · **Exposition** : `mon-projet-de-vie`.
 - **Classe 3 requise** : `requestKey` (`8..200` chars, `idempotence: true`).
 - **Entrées (Classe 2)** : `{ budgetId, taskId, amount: number (> 0), note?: string }`.
 - **Règles exactes** :
@@ -2280,7 +2280,7 @@ flowchart LR
 - **Exemple concret** : `{ "demande": "CHUB.TACHE.BUDGET.DEMANDER", "entree": { "budgetId": "bdg_proj_01", "taskId": "tsk_03", "amount": 850, "note": "Devis plombier" }, "contexte": { "requestKey": "req-plombier-01" } }`
 
 ### 12.3.15 `CHUB.TACHE.BUDGET.DECIDER`
-- **Cible** : `POST /api/bpm/task-budget-requests/:id/decision` (`aliasParams: { id: 'requestId' }`) · Handler : `bpm.projects.decideTaskBudget()` · **Exposition** : `mpv+astra`.
+- **Cible** : `POST /api/mon-projet-de-vie/task-budget-requests/:id/decision` (`aliasParams: { id: 'requestId' }`) · Handler : `bpm.projects.decideTaskBudget()` · **Exposition** : `mon-projet-de-vie`.
 - **Classe 3 requise — DOUBLE RÉVISION POSSIBLE** :
   - `expectedRevision` entier `>= 1` (**`M_envelope_requests.revision`**) toujours requis.
   - **`expectedBudgetRevision`** (**`MB_budgets.revision`**) requis/vérifié lorsque **`decision === 'approve'`** !
@@ -2292,7 +2292,7 @@ flowchart LR
 - **Exemple concret** : `{ "demande": "CHUB.TACHE.BUDGET.DECIDER", "entree": { "requestId": "req_01J...", "decision": "approve", "expectedBudgetRevision": 6 }, "contexte": { "expectedRevision": 1 } }`
 
 ### 12.3.16 `CHUB.PROJET.DEPASSEMENT.DEMANDER`
-- **Cible** : `POST /api/bpm/project-budgets/:id/overruns` (`aliasParams: { id: 'budgetId' }`) · Handler : `bpm.projects.requestOverrun()` · **Exposition** : `mpv+astra`.
+- **Cible** : `POST /api/mon-projet-de-vie/project-budgets/:id/overruns` (`aliasParams: { id: 'budgetId' }`) · Handler : `bpm.projects.requestOverrun()` · **Exposition** : `mon-projet-de-vie`.
 - **Classe 3 requise** : `requestKey` (`8..200` chars, `idempotence: true`).
 - **Entrées (Classe 2) & Variations** :
   - *Var. 1 (En attente d'arbitrage)* : `{ budgetId, reason: 'ventilation' | 'reglement', amount: number (> 0), taskId?: string | null, note?: string }`.
@@ -2302,7 +2302,7 @@ flowchart LR
 - **Exemple concret** : `{ "demande": "CHUB.PROJET.DEPASSEMENT.DEMANDER", "entree": { "budgetId": "bdg_proj_01", "reason": "ventilation", "amount": 500, "approve": true, "note": "Rallonge validée" }, "contexte": { "requestKey": "ovr-cuisine-500" } }`
 
 ### 12.3.17 `CHUB.PROJET.DEPASSEMENT.DECIDER`
-- **Cible** : `POST /api/bpm/overruns/:id/decision` (`aliasParams: { id: 'overrunId' }`) · Handler : `bpm.projects.decideOverrun()` · **Exposition** : `mpv+astra`.
+- **Cible** : `POST /api/mon-projet-de-vie/overruns/:id/decision` (`aliasParams: { id: 'overrunId' }`) · Handler : `bpm.projects.decideOverrun()` · **Exposition** : `mon-projet-de-vie`.
 - **Classe 3 requise** : `expectedRevision` entier `>= 1` (**`M_envelope_overruns.revision`**).
 - **Entrées (Classe 2) & Variations** : `{ overrunId, decision: 'approve' | 'refuse', note? }` (**UNIQUEMENT `'approve'` ou `'refuse'` — `'cancel'` est rejeté `400 VALIDATION` !**).
 - **Cas limite crucial en cas de concurrence sur `approve`** : si une demande de tâche liée était en `'awaiting-life'` et que d'autres parts ont entre-temps réduit le disponible si bien que `over > 0` subsiste même après hausse du plafond, le dépassement reste `'approved'`, et la demande de tâche **rebasculera en `'pending'` (`overrunId: null`) avec un champ `notice` explicatif** dans la réponse !
@@ -2310,7 +2310,7 @@ flowchart LR
 - **Exemple concret** : `{ "demande": "CHUB.PROJET.DEPASSEMENT.DECIDER", "entree": { "overrunId": "ovr_01J...", "decision": "approve" }, "contexte": { "expectedRevision": 1 } }`
 
 ### 12.3.18 `CHUB.PROJET.DEPASSEMENTS.FACTURER`
-- **Cible** : `POST /api/bpm/overruns/bill` · Handler : `bpm.projects.billOverruns()` · **Exposition** : `mpv+astra`.
+- **Cible** : `POST /api/mon-projet-de-vie/overruns/bill` · Handler : `bpm.projects.billOverruns()` · **Exposition** : `mon-projet-de-vie`.
 - **Classe 3** : aucune (`idempotence: false`, `revision: false`).
 - **Entrées (Classe 2) & Variations** : `{}` (tous les projets éligibles) ou `{ budgetId: 'bdg_...' }`.
 - **Règle d'échéance exacte** : ne facture que les dépassements `'approved'` dont `!billingDate || billingDate <= today()`. Si aucun dépassement n'est échu (tous ont `billingDate > today()`), renvoie **`422 FORBIDDEN_BY_RULE`** avec **`details.nextBillingDate`**.
@@ -2319,7 +2319,7 @@ flowchart LR
 - **Exemple concret** : `{ "demande": "CHUB.PROJET.DEPASSEMENTS.FACTURER", "entree": { "budgetId": "bdg_proj_01" } }`
 
 ### 12.3.19 `CHUB.PROJET.ABANDONNER`
-- **Cible** : `POST /api/bpm/project-budgets/:id/abandon` (`aliasParams: { id: 'budgetId' }`) · Handler : `bpm.projects.abandonProject()` · **Exposition** : `mpv+astra`.
+- **Cible** : `POST /api/mon-projet-de-vie/project-budgets/:id/abandon` (`aliasParams: { id: 'budgetId' }`) · Handler : `bpm.projects.abandonProject()` · **Exposition** : `mon-projet-de-vie`.
 - **Classe 3 requise** : `expectedRevision` entier `>= 1` (**`MB_budgets.revision`**).
 - **Entrées (Classe 2) & Variations** : `{ budgetId }` ou `{ budgetId, reason: string }`.
 - **Plan atomique en 8 étapes calculé par SQL `FUNC_FN_abandon`** :
@@ -2335,7 +2335,7 @@ flowchart LR
 - **Exemple concret** : `{ "demande": "CHUB.PROJET.ABANDONNER", "entree": { "budgetId": "bdg_proj_01", "reason": "Projet reporté sine die" }, "contexte": { "expectedRevision": 8 } }`
 
 ### 12.3.20 `CHUB.PROJET.REPRENDRE`
-- **Cible** : `POST /api/bpm/project-budgets/:id/resume` (`aliasParams: { id: 'budgetId' }`) · Handler : `bpm.projects.resumeProject()` · **Exposition** : `mpv+astra`.
+- **Cible** : `POST /api/mon-projet-de-vie/project-budgets/:id/resume` (`aliasParams: { id: 'budgetId' }`) · Handler : `bpm.projects.resumeProject()` · **Exposition** : `mon-projet-de-vie`.
 - **Classe 3 requise** : `expectedRevision` entier `>= 1` (**`MB_budgets.revision`**).
 - **Entrées (Classe 2)** : `{ budgetId }`.
 - **Comportement exact** : repasse `M_envelopes.status` de `'abandoned'` à `'active'` et rouvre le projet aux écritures — **ne restaure PAS** l'ancienne enveloppe, les anciennes parts ni les opérations/récurrences annulées lors de l'abandon (l'utilisateur réalloue proprement ce dont il a besoin).
@@ -2366,7 +2366,7 @@ flowchart LR
 
 ## Synthèse chiffrée des 92 demandes du cœur `BPM`
 
-| Domaine `CHUB` | Chapitre | Total appels | `chub` | `mpv+astra` | `astra` | `bo-bpm` |
+| Domaine `CHUB` | Chapitre | Total appels | `chub` | `mon-projet-de-vie` | `astra` | `mon-projet-de-vie-bo` |
 | --- | :---: | ---: | ---: | ---: | ---: | ---: |
 | 0. Branchement & Coquille neutre (`CHUB.INTERFACE.*`) | [Ch. 3](#chapitre-3--domaine-0--branchement-dinterface-coquille-neutre--débranchement-3-appels) | **3** | 3 | 0 | 0 | 0 |
 | 1. Initialisation, Préparation & Composition (`BPM`) | [Ch. 4](#chapitre-4--domaine-1--initialisation-préparation--composition-bpm-4-appels) | **4** | 0 | 1 | 0 | 3 |
@@ -2396,10 +2396,10 @@ flowchart LR
 
 | Demande unique `CHUB` & Entrée `Interface → CHUB` (variations) | Appel générique `CHUB → BPM (N3)` & Exemple(s) concret(s) | Description purement technique | Description purement fonctionnelle |
 | --- | --- | --- | --- |
-| **`CHUB.COMPOSITION.PREPARATION.LIRE`**<br>• **Var. 1** : `{}` | **Générique** : `GET /api/bpm/preparation` (`bo-bpm`)<br>**Ex.** : `{ "demande": "CHUB.COMPOSITION.PREPARATION.LIRE", "entree": {} }` | Inspecte la chaîne 7 objets (`MP_core_projects`, `MB_budgets`, `PT_patrimoines`, `CL_bpm_compositions`, `M_cycle_links`) et retourne `status: 'ready' \| 'to-prepare' \| 'inconsistent'`, `missing[]`, `duplicates[]`, `ids`. | Diagnostique si l'espace personnel BPM du profil est complet, incomplet ou incohérent avant démarrage. |
-| **`CHUB.COMPOSITION.PREPARER`**<br>• **Var. 1 (Minimale)** : `{}`<br>• **Var. 2 (Patrimoine)** : `{ openingStock, openingDate?, objective? }`<br>• **Var. 3 (Cycle)** : `{ anchorDay, cycleStartDate? }`<br>• **Var. 4 (Complète)** : combinaison *(+ Classe 3 `requestKey`)* | **Générique** : `POST /api/bpm/prepare` (`bo-bpm`)<br>**Ex. 1 (Minimale)** : `{ "demande": "CHUB.COMPOSITION.PREPARER", "entree": {}, "contexte": { "requestKey": "prep-min-01" } }`<br>**Ex. 2 (Complète)** : `{ "demande": "CHUB.COMPOSITION.PREPARER", "entree": { "openingStock": 12500, "openingDate": "2026-01-01", "anchorDay": 1 }, "contexte": { "requestKey": "prep-full-01" } }` | Commande idempotente `prepareComposition`. Complète uniquement les objets manquants sans écraser l'existant ; refuse `inconsistent` (`422`). | Initialise les briques de base d'un profil nouvellement raccordé à BPM sans perte de données. |
-| **`CHUB.DEMARRAGE.PROFIL.LIRE`**<br>• **Var. 1** : `{}` | **Générique** : `GET /api/bpm/setup` (`mpv+astra`)<br>**Ex.** : `{ "demande": "CHUB.DEMARRAGE.PROFIL.LIRE", "entree": {} }` | Consomme `periodes` + `monthly` ; agrège `user`, `cycleState`, `principal`, `budgetType`, `suggestions` (`amount: null`), `goals`, `goalTypes` (6 types), `centers`. | Alimente l'écran de configuration / démarrage du projet de vie et de son cap. |
-| **`CHUB.DEMARRAGE.EXECUTER`**<br>• **Var. 1 (`principal`)** : `{ mode: 'principal', project?, patrimoine?, cycle?, customCenters?, entries?, caps?, vision?, goals? }`<br>• **Var. 2 (`branch`)** : `{ mode: 'branch', project: { name }, tasks: [...], customCenters?, entries?, caps? }` *(+ Classe 3 `requestKey`, `expectedRevisions?`)* | **Générique** : `POST /api/bpm/setup` (`bo-bpm`)<br>**Ex. 1 (`principal`)** : `{ "demande": "CHUB.DEMARRAGE.EXECUTER", "entree": { "mode": "principal", "cycle": { "anchorDay": 1 }, "customCenters": [{ "tempRef": "sport", "label": "Sport", "direction": "charge" }], "caps": { "new:sport": 60 } }, "contexte": { "requestKey": "setup-princ-01" } }`<br>**Ex. 2 (`branch`)** : `{ "demande": "CHUB.DEMARRAGE.EXECUTER", "entree": { "mode": "branch", "project": { "name": "Cuisine" }, "tasks": [{ "title": "Peinture", "plannedHours": 8 }] }, "contexte": { "requestKey": "setup-br-01" } }` | Transaction atomique idempotente `setupProject` : crée/met à jour le projet principal ou une branche avec résolution `new:<tempRef>`, `initRecurringCaps`, `caps` (`merge: true`), `vision` et `goals`. | Enregistre tout un assistant multi-étapes (projet de vie ou branche projet avec tâches et lignes) en une seule validation atomique. |
+| **`CHUB.COMPOSITION.PREPARATION.LIRE`**<br>• **Var. 1** : `{}` | **Générique** : `GET /api/mon-projet-de-vie/preparation` (`mon-projet-de-vie-bo`)<br>**Ex.** : `{ "demande": "CHUB.COMPOSITION.PREPARATION.LIRE", "entree": {} }` | Inspecte la chaîne 7 objets (`MP_core_projects`, `MB_budgets`, `PT_patrimoines`, `CL_bpm_compositions`, `M_cycle_links`) et retourne `status: 'ready' \| 'to-prepare' \| 'inconsistent'`, `missing[]`, `duplicates[]`, `ids`. | Diagnostique si l'espace personnel BPM du profil est complet, incomplet ou incohérent avant démarrage. |
+| **`CHUB.COMPOSITION.PREPARER`**<br>• **Var. 1 (Minimale)** : `{}`<br>• **Var. 2 (Patrimoine)** : `{ openingStock, openingDate?, objective? }`<br>• **Var. 3 (Cycle)** : `{ anchorDay, cycleStartDate? }`<br>• **Var. 4 (Complète)** : combinaison *(+ Classe 3 `requestKey`)* | **Générique** : `POST /api/mon-projet-de-vie/prepare` (`mon-projet-de-vie-bo`)<br>**Ex. 1 (Minimale)** : `{ "demande": "CHUB.COMPOSITION.PREPARER", "entree": {}, "contexte": { "requestKey": "prep-min-01" } }`<br>**Ex. 2 (Complète)** : `{ "demande": "CHUB.COMPOSITION.PREPARER", "entree": { "openingStock": 12500, "openingDate": "2026-01-01", "anchorDay": 1 }, "contexte": { "requestKey": "prep-full-01" } }` | Commande idempotente `prepareComposition`. Complète uniquement les objets manquants sans écraser l'existant ; refuse `inconsistent` (`422`). | Initialise les briques de base d'un profil nouvellement raccordé à BPM sans perte de données. |
+| **`CHUB.DEMARRAGE.PROFIL.LIRE`**<br>• **Var. 1** : `{}` | **Générique** : `GET /api/mon-projet-de-vie/setup` (`mon-projet-de-vie`)<br>**Ex.** : `{ "demande": "CHUB.DEMARRAGE.PROFIL.LIRE", "entree": {} }` | Consomme `periodes` + `monthly` ; agrège `user`, `cycleState`, `principal`, `budgetType`, `suggestions` (`amount: null`), `goals`, `goalTypes` (6 types), `centers`. | Alimente l'écran de configuration / démarrage du projet de vie et de son cap. |
+| **`CHUB.DEMARRAGE.EXECUTER`**<br>• **Var. 1 (`principal`)** : `{ mode: 'principal', project?, patrimoine?, cycle?, customCenters?, entries?, caps?, vision?, goals? }`<br>• **Var. 2 (`branch`)** : `{ mode: 'branch', project: { name }, tasks: [...], customCenters?, entries?, caps? }` *(+ Classe 3 `requestKey`, `expectedRevisions?`)* | **Générique** : `POST /api/mon-projet-de-vie/setup` (`mon-projet-de-vie-bo`)<br>**Ex. 1 (`principal`)** : `{ "demande": "CHUB.DEMARRAGE.EXECUTER", "entree": { "mode": "principal", "cycle": { "anchorDay": 1 }, "customCenters": [{ "tempRef": "sport", "label": "Sport", "direction": "charge" }], "caps": { "new:sport": 60 } }, "contexte": { "requestKey": "setup-princ-01" } }`<br>**Ex. 2 (`branch`)** : `{ "demande": "CHUB.DEMARRAGE.EXECUTER", "entree": { "mode": "branch", "project": { "name": "Cuisine" }, "tasks": [{ "title": "Peinture", "plannedHours": 8 }] }, "contexte": { "requestKey": "setup-br-01" } }` | Transaction atomique idempotente `setupProject` : crée/met à jour le projet principal ou une branche avec résolution `new:<tempRef>`, `initRecurringCaps`, `caps` (`merge: true`), `vision` et `goals`. | Enregistre tout un assistant multi-étapes (projet de vie ou branche projet avec tâches et lignes) en une seule validation atomique. |
 
 ---
 
@@ -2407,11 +2407,11 @@ flowchart LR
 
 | Demande unique `CHUB` & Entrée `Interface → CHUB` (variations) | Appel générique `CHUB → BPM (N3)` & Exemple(s) concret(s) | Description purement technique | Description purement fonctionnelle |
 | --- | --- | --- | --- |
-| **`CHUB.CYCLE.HORLOGE.LIRE`**<br>• **Var. 1** : `{}` | **Générique** : `GET /api/bpm/cycle/clock` (`bo-bpm`)<br>**Ex.** : `{ "demande": "CHUB.CYCLE.HORLOGE.LIRE", "entree": {} }` | Lecture `periodes` (sans `requireComposition`). Retourne `phase` (`to_configure\|running\|to_close`), `period` (`firstOpen` si `to_close`), `current`, `daysLeft` (inclusif), `lock`. | Situe immédiatement le cycle courant, les jours restants et l'état du verrou de clôture. |
-| **`CHUB.CYCLE.OUVRIR`**<br>• **Var. 1** : `{}` | **Générique** : `POST /api/bpm/cycle/open` (`mpv+astra`)<br>**Ex.** : `{ "demande": "CHUB.CYCLE.OUVRIR", "entree": {} }` | Exécute `ouvrirPeriodes` sur `M_cycles` (`MMMAA_NNNNN`). `tx.unchanged = true` si `opened === 0`. Toujours HTTP `200`. | Matérialise officiellement les nouveaux cycles ouverts par le passage du temps avec leur identifiant comptable. |
-| **`CHUB.CYCLE.CONFIGURER`**<br>• **Var. 1 (Activer/modifier)** : `{ anchorDay: 1..28, startDate? }`<br>• **Var. 2 (Désactiver)** : `{ anchorDay: null, startDate?: null }` *(+ Classe 3 `expectedRevision >= 1`)* | **Générique** : `PUT /api/bpm/cycle` (`mpv+astra`)<br>**Ex. 1 (Ancrage)** : `{ "demande": "CHUB.CYCLE.CONFIGURER", "entree": { "anchorDay": 5, "startDate": "2026-11-05" }, "contexte": { "expectedRevision": 2 } }`<br>**Ex. 2 (Désactiver)** : `{ "demande": "CHUB.CYCLE.CONFIGURER", "entree": { "anchorDay": null }, "contexte": { "expectedRevision": 3 } }` | `M_EXT_L_muter` sur `M_cycle_links`, bloqué (`422`) dès la 1re clôture. Renumérote `M_cycles` (index déféré) et retourne le `dashboard` complet. | Fixe ou ajuste le jour de début de cycle (`1..28`) et la date de démarrage tant qu'aucun cycle n'est clos. |
-| **`CHUB.CYCLE.PERIODES.LISTER`**<br>• **Var. 1 (Défaut)** : `{}`<br>• **Var. 2 (Paginée)** : `{ before: number, limit?: 1..240 }` | **Générique** : `GET /api/bpm/periods` (`bo-bpm`)<br>**Ex. 1** : `{ "demande": "CHUB.CYCLE.PERIODES.LISTER", "entree": {} }`<br>**Ex. 2** : `{ "demande": "CHUB.CYCLE.PERIODES.LISTER", "entree": { "before": 24323, "limit": 12 } }` | Pagine `periodes` décroissant via l'indice absolu `before = y*12 + m - 1`. Retourne `{ periods[], total, nextBefore }`. | Alimente un sélecteur de périodes paginé sur tout l'historique du profil. |
-| **`CHUB.CYCLE.PERIODE_PAR_DATE.LIRE`**<br>• **Var. 1 (Aujourd'hui)** : `{}`<br>• **Var. 2 (Date précise)** : `{ date: 'AAAA-MM-JJ' }` | **Générique** : `GET /api/bpm/periods/by-date` (`bo-bpm`)<br>**Ex.** : `{ "demande": "CHUB.CYCLE.PERIODE_PAR_DATE.LIRE", "entree": { "date": "2027-03-15" } }` | Résout la période contenant une date civile valide (`400` si invalide) sans charger l'historique ; calcule `idCycle` en JS pour le futur. | Détermine à quel cycle comptable (clos, ouvert ou futur) appartient une date précise. |
+| **`CHUB.CYCLE.HORLOGE.LIRE`**<br>• **Var. 1** : `{}` | **Générique** : `GET /api/mon-projet-de-vie/cycle/clock` (`mon-projet-de-vie-bo`)<br>**Ex.** : `{ "demande": "CHUB.CYCLE.HORLOGE.LIRE", "entree": {} }` | Lecture `periodes` (sans `requireComposition`). Retourne `phase` (`to_configure\|running\|to_close`), `period` (`firstOpen` si `to_close`), `current`, `daysLeft` (inclusif), `lock`. | Situe immédiatement le cycle courant, les jours restants et l'état du verrou de clôture. |
+| **`CHUB.CYCLE.OUVRIR`**<br>• **Var. 1** : `{}` | **Générique** : `POST /api/mon-projet-de-vie/cycle/open` (`mon-projet-de-vie`)<br>**Ex.** : `{ "demande": "CHUB.CYCLE.OUVRIR", "entree": {} }` | Exécute `ouvrirPeriodes` sur `M_cycles` (`MMMAA_NNNNN`). `tx.unchanged = true` si `opened === 0`. Toujours HTTP `200`. | Matérialise officiellement les nouveaux cycles ouverts par le passage du temps avec leur identifiant comptable. |
+| **`CHUB.CYCLE.CONFIGURER`**<br>• **Var. 1 (Activer/modifier)** : `{ anchorDay: 1..28, startDate? }`<br>• **Var. 2 (Désactiver)** : `{ anchorDay: null, startDate?: null }` *(+ Classe 3 `expectedRevision >= 1`)* | **Générique** : `PUT /api/mon-projet-de-vie/cycle` (`mon-projet-de-vie`)<br>**Ex. 1 (Ancrage)** : `{ "demande": "CHUB.CYCLE.CONFIGURER", "entree": { "anchorDay": 5, "startDate": "2026-11-05" }, "contexte": { "expectedRevision": 2 } }`<br>**Ex. 2 (Désactiver)** : `{ "demande": "CHUB.CYCLE.CONFIGURER", "entree": { "anchorDay": null }, "contexte": { "expectedRevision": 3 } }` | `M_EXT_L_muter` sur `M_cycle_links`, bloqué (`422`) dès la 1re clôture. Renumérote `M_cycles` (index déféré) et retourne le `dashboard` complet. | Fixe ou ajuste le jour de début de cycle (`1..28`) et la date de démarrage tant qu'aucun cycle n'est clos. |
+| **`CHUB.CYCLE.PERIODES.LISTER`**<br>• **Var. 1 (Défaut)** : `{}`<br>• **Var. 2 (Paginée)** : `{ before: number, limit?: 1..240 }` | **Générique** : `GET /api/mon-projet-de-vie/periods` (`mon-projet-de-vie-bo`)<br>**Ex. 1** : `{ "demande": "CHUB.CYCLE.PERIODES.LISTER", "entree": {} }`<br>**Ex. 2** : `{ "demande": "CHUB.CYCLE.PERIODES.LISTER", "entree": { "before": 24323, "limit": 12 } }` | Pagine `periodes` décroissant via l'indice absolu `before = y*12 + m - 1`. Retourne `{ periods[], total, nextBefore }`. | Alimente un sélecteur de périodes paginé sur tout l'historique du profil. |
+| **`CHUB.CYCLE.PERIODE_PAR_DATE.LIRE`**<br>• **Var. 1 (Aujourd'hui)** : `{}`<br>• **Var. 2 (Date précise)** : `{ date: 'AAAA-MM-JJ' }` | **Générique** : `GET /api/mon-projet-de-vie/periods/by-date` (`mon-projet-de-vie-bo`)<br>**Ex.** : `{ "demande": "CHUB.CYCLE.PERIODE_PAR_DATE.LIRE", "entree": { "date": "2027-03-15" } }` | Résout la période contenant une date civile valide (`400` si invalide) sans charger l'historique ; calcule `idCycle` en JS pour le futur. | Détermine à quel cycle comptable (clos, ouvert ou futur) appartient une date précise. |
 
 ---
 
@@ -2419,14 +2419,14 @@ flowchart LR
 
 | Demande unique `CHUB` & Entrée `Interface → CHUB` (variations) | Appel générique `CHUB → BPM (N3)` & Exemple(s) concret(s) | Description purement technique | Description purement fonctionnelle |
 | --- | --- | --- | --- |
-| **`CHUB.PILOTAGE.TABLEAU_BORD.LIRE`**<br>• **Var. 1** : `{}`<br>• **Var. 2** : `{ period: 'AAAA-MM' }` | **Générique** : `GET /api/bpm/dashboard` (`mpv+astra`)<br>**Ex.** : `{ "demande": "CHUB.PILOTAGE.TABLEAU_BORD.LIRE", "entree": { "period": "2026-12" } }` | 14 lots SQL. Évalue les sections de `bpm.tableauDeBord` (17 métriques défaut), opérations (dont annulées), projets et patrimoine (euros). | Affiche le tableau de bord complet d'une période : indicateurs configurés, cycle, opérations et patrimoine. |
-| **`CHUB.PILOTAGE.SYNTHESE.LIRE`**<br>• **Var. 1** : `{}`<br>• **Var. 2** : `{ period: 'AAAA-MM' }` | **Générique** : `GET /api/bpm/summary` (`mpv+astra`)<br>**Ex.** : `{ "demande": "CHUB.PILOTAGE.SYNTHESE.LIRE", "entree": { "period": "2026-11" } }` | 13 lots SQL. Évalue les 13 `SUMMARY_KEYS` (`valueCents`) en Live-or-Frozen (`M_snapshots` si clos) + `comparison[]`. | Fournit les 13 grands indicateurs de la période avec traçabilité des écarts de formule après clôture. |
-| **`CHUB.PILOTAGE.CHIFFRE.LIRE`**<br>• **Var. 1** : `{ key }`<br>• **Var. 2** : `{ key, period: 'AAAA-MM' }` | **Générique** : `GET /api/bpm/figures/:key` (`mpv+astra`)<br>**Ex.** : `{ "demande": "CHUB.PILOTAGE.CHIFFRE.LIRE", "entree": { "key": "bpm.soldeAttendu", "period": "2026-12" } }` | Évalue 1 des 39 métriques `bpm.*` avec provenance `inputs[]`, `formula`, `explanation`, `recorded` et `comparison`. | Explique un indicateur précis (formule active, composantes sources et valeur figée vs recalculée). |
-| **`CHUB.PILOTAGE.GESTION_VIE.LIRE`**<br>• **Var. 1** : `{}`<br>• **Var. 2** : `{ period: 'AAAA-MM' }` | **Générique** : `GET /api/bpm/life-management` (`mpv+astra`)<br>**Ex.** : `{ "demande": "CHUB.PILOTAGE.GESTION_VIE.LIRE", "entree": { "period": "2026-12" } }` | 24 lots SQL, 21 des métriques, 6 volets `sante` (46 règles), parcours 5 étapes (`parcoursOf`), `dueSoon` (`+7j`). | Alimente le cockpit « Mon quotidien » : parcours guidé, santé du cycle, charges par nature, projets et patrimoine. |
-| **`CHUB.PILOTAGE.METEO.LIRE`**<br>• **Var. 1** : `{}` | **Générique** : `GET /api/bpm/meteo` (`mpv+astra`)<br>**Ex.** : `{ "demande": "CHUB.PILOTAGE.METEO.LIRE", "entree": {} }` | 29 lots SQL. 4 temps (`soleil\|eclaircies\|nuages\|orage`), 15 signaux (3 sections), `forecast` (30j/365j), `trends` (`M_FUNC_tendance_glissante`). | Présente le bulletin météo financier global : alertes, vigilances, prévisions et tendances sur cycles clos. |
-| **`CHUB.PILOTAGE.DIRECTIVES.LIRE`**<br>• **Var. 1** : `{}`<br>• **Var. 2** : `{ period: 'AAAA-MM' }` | **Générique** : `GET /api/bpm/directives` (`mpv+astra`)<br>**Ex.** : `{ "demande": "CHUB.PILOTAGE.DIRECTIVES.LIRE", "entree": { "period": "2026-12" } }` | 9 lots SQL. Calcule 5 repères (`savings` avec priorité `surplus`, `provisions`, `cap`, `available`, `weekly`). | Traduit le budget de la période en repères d'action : combien épargner, provisionner et dépenser par semaine. |
-| **`CHUB.PILOTAGE.PERSPECTIVE_TRESORERIE.LIRE`**<br>• **Var. 1** : `{}` (`horizon = 3`)<br>• **Var. 2** : `{ horizon: 1..12 }` | **Générique** : `GET /api/bpm/financial-outlook` (`mpv+astra`)<br>**Ex.** : `{ "demande": "CHUB.PILOTAGE.PERSPECTIVE_TRESORERIE.LIRE", "entree": { "horizon": 6 } }` | 11 lots SQL (tolère absence de cycle). Chaîne `waitingCents` + `horizon` cycles futurs et prélèvements patrimoine. | Anticipe les tensions de trésorerie cycle par cycle sur les prochains mois. |
-| **`CHUB.PILOTAGE.IMPACT_BUDGETS.LIRE`**<br>• **Var. 1** : `{}`<br>• **Var. 2** : `{ period: 'AAAA-MM' }` | **Générique** : `GET /api/bpm/impact` (`bo-bpm`)<br>**Ex.** : `{ "demande": "CHUB.PILOTAGE.IMPACT_BUDGETS.LIRE", "entree": { "period": "2026-12" } }` | 5 lots SQL (`PROC_MB_impact` + `PROC_MB_impact_consolidation`, cycle requis). `not-defined` si `budget.consolidationActive = false`, sinon double consolidation `bankTreasury` + `cycleAccounting` vérifiée par `C05`. | Compare l'impact financier individuel du budget de vie et de chaque budget de projet (et consolide trésorerie/cycle si activé). |
+| **`CHUB.PILOTAGE.TABLEAU_BORD.LIRE`**<br>• **Var. 1** : `{}`<br>• **Var. 2** : `{ period: 'AAAA-MM' }` | **Générique** : `GET /api/mon-projet-de-vie/dashboard` (`mon-projet-de-vie`)<br>**Ex.** : `{ "demande": "CHUB.PILOTAGE.TABLEAU_BORD.LIRE", "entree": { "period": "2026-12" } }` | 14 lots SQL. Évalue les sections de `bpm.tableauDeBord` (17 métriques défaut), opérations (dont annulées), projets et patrimoine (euros). | Affiche le tableau de bord complet d'une période : indicateurs configurés, cycle, opérations et patrimoine. |
+| **`CHUB.PILOTAGE.SYNTHESE.LIRE`**<br>• **Var. 1** : `{}`<br>• **Var. 2** : `{ period: 'AAAA-MM' }` | **Générique** : `GET /api/mon-projet-de-vie/summary` (`mon-projet-de-vie`)<br>**Ex.** : `{ "demande": "CHUB.PILOTAGE.SYNTHESE.LIRE", "entree": { "period": "2026-11" } }` | 13 lots SQL. Évalue les 13 `SUMMARY_KEYS` (`valueCents`) en Live-or-Frozen (`M_snapshots` si clos) + `comparison[]`. | Fournit les 13 grands indicateurs de la période avec traçabilité des écarts de formule après clôture. |
+| **`CHUB.PILOTAGE.CHIFFRE.LIRE`**<br>• **Var. 1** : `{ key }`<br>• **Var. 2** : `{ key, period: 'AAAA-MM' }` | **Générique** : `GET /api/mon-projet-de-vie/figures/:key` (`mon-projet-de-vie`)<br>**Ex.** : `{ "demande": "CHUB.PILOTAGE.CHIFFRE.LIRE", "entree": { "key": "bpm.soldeAttendu", "period": "2026-12" } }` | Évalue 1 des 39 métriques `bpm.*` avec provenance `inputs[]`, `formula`, `explanation`, `recorded` et `comparison`. | Explique un indicateur précis (formule active, composantes sources et valeur figée vs recalculée). |
+| **`CHUB.PILOTAGE.GESTION_VIE.LIRE`**<br>• **Var. 1** : `{}`<br>• **Var. 2** : `{ period: 'AAAA-MM' }` | **Générique** : `GET /api/mon-projet-de-vie/life-management` (`mon-projet-de-vie`)<br>**Ex.** : `{ "demande": "CHUB.PILOTAGE.GESTION_VIE.LIRE", "entree": { "period": "2026-12" } }` | 24 lots SQL, 21 des métriques, 6 volets `sante` (46 règles), parcours 5 étapes (`parcoursOf`), `dueSoon` (`+7j`). | Alimente le cockpit « Mon quotidien » : parcours guidé, santé du cycle, charges par nature, projets et patrimoine. |
+| **`CHUB.PILOTAGE.METEO.LIRE`**<br>• **Var. 1** : `{}` | **Générique** : `GET /api/mon-projet-de-vie/meteo` (`mon-projet-de-vie`)<br>**Ex.** : `{ "demande": "CHUB.PILOTAGE.METEO.LIRE", "entree": {} }` | 29 lots SQL. 4 temps (`soleil\|eclaircies\|nuages\|orage`), 15 signaux (3 sections), `forecast` (30j/365j), `trends` (`M_FUNC_tendance_glissante`). | Présente le bulletin météo financier global : alertes, vigilances, prévisions et tendances sur cycles clos. |
+| **`CHUB.PILOTAGE.DIRECTIVES.LIRE`**<br>• **Var. 1** : `{}`<br>• **Var. 2** : `{ period: 'AAAA-MM' }` | **Générique** : `GET /api/mon-projet-de-vie/directives` (`mon-projet-de-vie`)<br>**Ex.** : `{ "demande": "CHUB.PILOTAGE.DIRECTIVES.LIRE", "entree": { "period": "2026-12" } }` | 9 lots SQL. Calcule 5 repères (`savings` avec priorité `surplus`, `provisions`, `cap`, `available`, `weekly`). | Traduit le budget de la période en repères d'action : combien épargner, provisionner et dépenser par semaine. |
+| **`CHUB.PILOTAGE.PERSPECTIVE_TRESORERIE.LIRE`**<br>• **Var. 1** : `{}` (`horizon = 3`)<br>• **Var. 2** : `{ horizon: 1..12 }` | **Générique** : `GET /api/mon-projet-de-vie/financial-outlook` (`mon-projet-de-vie`)<br>**Ex.** : `{ "demande": "CHUB.PILOTAGE.PERSPECTIVE_TRESORERIE.LIRE", "entree": { "horizon": 6 } }` | 11 lots SQL (tolère absence de cycle). Chaîne `waitingCents` + `horizon` cycles futurs et prélèvements patrimoine. | Anticipe les tensions de trésorerie cycle par cycle sur les prochains mois. |
+| **`CHUB.PILOTAGE.IMPACT_BUDGETS.LIRE`**<br>• **Var. 1** : `{}`<br>• **Var. 2** : `{ period: 'AAAA-MM' }` | **Générique** : `GET /api/mon-projet-de-vie/impact` (`mon-projet-de-vie-bo`)<br>**Ex.** : `{ "demande": "CHUB.PILOTAGE.IMPACT_BUDGETS.LIRE", "entree": { "period": "2026-12" } }` | 5 lots SQL (`PROC_MB_impact` + `PROC_MB_impact_consolidation`, cycle requis). `not-defined` si `budget.consolidationActive = false`, sinon double consolidation `bankTreasury` + `cycleAccounting` vérifiée par `C05`. | Compare l'impact financier individuel du budget de vie et de chaque budget de projet (et consolide trésorerie/cycle si activé). |
 
 ---
 
@@ -2434,16 +2434,16 @@ flowchart LR
 
 | Demande unique `CHUB` & Entrée `Interface → CHUB` (variations) | Appel générique `CHUB → BPM (N3)` & Exemple(s) concret(s) | Description purement technique | Description purement fonctionnelle |
 | --- | --- | --- | --- |
-| **`CHUB.MOUVEMENTS.REGISTRE.LIRE`**<br>• **Var. 1–7** : `{ period? \| (from+to)?, scope? \| budgetId?, dateBasis?, direction?, status?, nature?, famille?, center?, taskId?, q?, groupBy? }` | **Générique** : `GET /api/bpm/register` (`mpv+astra`)<br>**Ex. 1 (Période + nature)** : `{ "demande": "CHUB.MOUVEMENTS.REGISTRE.LIRE", "entree": { "period": "2026-12", "scope": "life-with-projects", "nature": "indispensable", "groupBy": "center" } }`<br>**Ex. 2 (Fenêtre libre + recherche)** : `{ "demande": "CHUB.MOUVEMENTS.REGISTRE.LIRE", "entree": { "from": "2026-11-01", "to": "2026-12-31", "dateBasis": "realized", "q": "EDF" } }` | Agrège ponctuelles, occurrences et flux projets, filtre, regroupe, calcule `totals` (hors `paymentTrace`/`announcementTrace`) et `caps` (en mode `period`). | Affiche le grand livre filtrable, recherchable et regroupable des mouvements avec totaux synchronisés. |
-| **`CHUB.MOUVEMENTS.LIGNE.DETAIL`**<br>• **Var. 1 (Opération)** : `{ id: 'op_...', period? }`<br>• **Var. 2 (Occurrence)** : `{ id: 'rec_...@AAAA-MM-JJ', period? }` | **Générique** : `GET /api/bpm/lines/:id` (`mpv+astra`)<br>**Ex. 1** : `{ "demande": "CHUB.MOUVEMENTS.LIGNE.DETAIL", "entree": { "id": "op_01J..." } }`<br>**Ex. 2** : `{ "demande": "CHUB.MOUVEMENTS.LIGNE.DETAIL", "entree": { "id": "rec_01J...@2026-12-05", "period": "2026-12" } }` | Résout `op_` ou `rec_@date`, retourne `line`, `definition`, `settlements[]`, `skipped[]` (avec `revision`), `project.inclusion`, `timing` et matrice `actions` (`4c`). | Ouvre la fiche complète d'une ligne avec historique de règlements, écartements, lien projet et actions autorisées. |
-| **`CHUB.MOUVEMENTS.REVENUS.LIRE`**<br>• **Var. 1** : `{}`<br>• **Var. 2** : `{ period: 'AAAA-MM' }` | **Générique** : `GET /api/bpm/incomes` (`bo-bpm`)<br>**Ex.** : `{ "demande": "CHUB.MOUVEMENTS.REVENUS.LIRE", "entree": { "period": "2026-12" } }` | Agrège les entrées par poste source (`receivedCents`, `expectedCents`, `sharePct`) et partitionne `settledLines`/`pendingLines`/`unrealizedLines`. | Vue dédiée aux revenus de la période par source et statut d'encaissement. |
-| **`CHUB.MOUVEMENTS.ECHEANCES_DUES.LIRE`**<br>• **Var. 1** : `{}` | **Générique** : `GET /api/bpm/due` (`bo-bpm`)<br>**Ex.** : `{ "demande": "CHUB.MOUVEMENTS.ECHEANCES_DUES.LIRE", "entree": {} }` | Scanne `[-730j, today]` sur périodes ouvertes (`PROC_MB_perspectives`), retourne `lines[]`, `totalCents`, `unrealizedCount`/`unrealizedNetCents`. | Regroupe toutes les échéances arrivées à terme ou en retard à pointer. |
-| **`CHUB.BUDGET.TYPE.LIRE`**<br>• **Var. 1** : `{}` | **Générique** : `GET /api/bpm/budget-type` (`mpv+astra`)<br>**Ex.** : `{ "demande": "CHUB.BUDGET.TYPE.LIRE", "entree": {} }` | Récurrences actives non expirées du budget de vie + `monthlyAverageCents` + `settledInCycle[]` + métriques `bpm.*Type`. | Affiche le budget type mensuel (charges/revenus structurels et solde moyen). |
-| **`CHUB.BUDGET.RECURRENCES.LISTER`**<br>• **Var. 1 (Tous)** : `{}`<br>• **Var. 2 (Un budget)** : `{ budgetId }` | **Générique** : `GET /api/bpm/recurrences` (`bo-bpm`)<br>**Ex.** : `{ "demande": "CHUB.BUDGET.RECURRENCES.LISTER", "entree": { "budgetId": "bdg_01J..." } }` | Liste brute des `MB_recurrences` actives (`!cancelledAt`, tri `createdAt ASC`) enrichies de `monthlyAverageCents` (sans `requireComposition`). | Consulte tous les abonnements/récurrences configurés sur le budget de vie ou un projet. |
-| **`CHUB.MOUVEMENTS.FLUX_PROJETS.LIRE`**<br>• **Var. 1–3** : `{ source?: 'cycle' \| 'patrimoine' \| 'all', period?, projectId?, until? }` | **Générique** : `GET /api/bpm/project-flows` (`mpv+astra`)<br>**Ex. 1 (Cycle)** : `{ "demande": "CHUB.MOUVEMENTS.FLUX_PROJETS.LIRE", "entree": { "source": "cycle", "period": "2026-12" } }`<br>**Ex. 2 (Patrimoine)** : `{ "demande": "CHUB.MOUVEMENTS.FLUX_PROJETS.LIRE", "entree": { "source": "patrimoine" } }` | Filtre les flux projets par source (`cycle`/`patrimoine`/`all`), détaille `projects[]`, `lines[]`, `pending[]` et traces. | Distingue ce que les projets consomment sur le cycle vs ce qu'ils prélèvent sur le patrimoine. |
-| **`CHUB.MOUVEMENTS.REGLEMENTS_PAR_CYCLE.LIRE`**<br>• **Var. 1** : `{}` (`3`)<br>• **Var. 2** : `{ cycles: 1..12 }` | **Générique** : `GET /api/bpm/reglements-par-cycle` (`mpv+astra`)<br>**Ex.** : `{ "demande": "CHUB.MOUVEMENTS.REGLEMENTS_PAR_CYCLE.LIRE", "entree": { "cycles": 6 } }` | `PROC_MP_reglements_cycles` : matrice multi-cycles (`clos`/`a-cloturer`/`en-cours` + `prochain`) ventilée par source et projet. | Tableau historique multi-cycles des dépenses réellement réglées par projet. |
-| **`CHUB.MOUVEMENTS.HISTORIQUE.LIRE`**<br>• **Var. 1** : `{}` (`limit=6`)<br>• **Var. 2** : `{ before?, limit?: 1..120 }`<br>• **Var. 3** : `{ ..., future: 0..24 }` | **Générique** : `GET /api/bpm/history` (`mpv+astra`)<br>**Ex.** : `{ "demande": "CHUB.MOUVEMENTS.HISTORIQUE.LIRE", "entree": { "limit": 12, "future": 3 } }` | Synthèse paginée par période (`recorded`, `netCents`, `expectedCents` `null` si clos, `patrimoineCents`) + `futureRows[]`. | Suit l'évolution cycle par cycle des revenus, dépenses, soldes et patrimoine. |
-| **`CHUB.MOUVEMENTS.APERCU.SIMULER`**<br>• **Var. 1 (Ponctuelle)** : `{ direction, amount, costCenterRef, cadence: 'once', date?, status?, realizedDate?, accountingDate?, fundingSource?, budgetId?, taskId? }`<br>• **Var. 2 (Récurrence)** : `{ ..., cadence: 'weekly'\|'monthly'\|'yearly', firstDate, endDate? }` | **Générique** : `POST /api/bpm/operations/preview` (`mpv+astra`)<br>**Ex.** : `{ "demande": "CHUB.MOUVEMENTS.APERCU.SIMULER", "entree": { "direction": "charge", "amount": 250, "costCenterRef": "std:loisirs", "cadence": "once", "date": "2026-12-22" } }` | `om.simulate('previewEntry')` pur en mémoire (0 écriture, 0 SSE). Calcule `before`/`after` (`netCents`, `expectedCents`, `stockCents`, `stockEstimateCents`). | Montre instantanément l'impact d'une saisie sur le solde et le patrimoine avant validation. |
+| **`CHUB.MOUVEMENTS.REGISTRE.LIRE`**<br>• **Var. 1–7** : `{ period? \| (from+to)?, scope? \| budgetId?, dateBasis?, direction?, status?, nature?, famille?, center?, taskId?, q?, groupBy? }` | **Générique** : `GET /api/mon-projet-de-vie/register` (`mon-projet-de-vie`)<br>**Ex. 1 (Période + nature)** : `{ "demande": "CHUB.MOUVEMENTS.REGISTRE.LIRE", "entree": { "period": "2026-12", "scope": "life-with-projects", "nature": "indispensable", "groupBy": "center" } }`<br>**Ex. 2 (Fenêtre libre + recherche)** : `{ "demande": "CHUB.MOUVEMENTS.REGISTRE.LIRE", "entree": { "from": "2026-11-01", "to": "2026-12-31", "dateBasis": "realized", "q": "EDF" } }` | Agrège ponctuelles, occurrences et flux projets, filtre, regroupe, calcule `totals` (hors `paymentTrace`/`announcementTrace`) et `caps` (en mode `period`). | Affiche le grand livre filtrable, recherchable et regroupable des mouvements avec totaux synchronisés. |
+| **`CHUB.MOUVEMENTS.LIGNE.DETAIL`**<br>• **Var. 1 (Opération)** : `{ id: 'op_...', period? }`<br>• **Var. 2 (Occurrence)** : `{ id: 'rec_...@AAAA-MM-JJ', period? }` | **Générique** : `GET /api/mon-projet-de-vie/lines/:id` (`mon-projet-de-vie`)<br>**Ex. 1** : `{ "demande": "CHUB.MOUVEMENTS.LIGNE.DETAIL", "entree": { "id": "op_01J..." } }`<br>**Ex. 2** : `{ "demande": "CHUB.MOUVEMENTS.LIGNE.DETAIL", "entree": { "id": "rec_01J...@2026-12-05", "period": "2026-12" } }` | Résout `op_` ou `rec_@date`, retourne `line`, `definition`, `settlements[]`, `skipped[]` (avec `revision`), `project.inclusion`, `timing` et matrice `actions` (`4c`). | Ouvre la fiche complète d'une ligne avec historique de règlements, écartements, lien projet et actions autorisées. |
+| **`CHUB.MOUVEMENTS.REVENUS.LIRE`**<br>• **Var. 1** : `{}`<br>• **Var. 2** : `{ period: 'AAAA-MM' }` | **Générique** : `GET /api/mon-projet-de-vie/incomes` (`mon-projet-de-vie-bo`)<br>**Ex.** : `{ "demande": "CHUB.MOUVEMENTS.REVENUS.LIRE", "entree": { "period": "2026-12" } }` | Agrège les entrées par poste source (`receivedCents`, `expectedCents`, `sharePct`) et partitionne `settledLines`/`pendingLines`/`unrealizedLines`. | Vue dédiée aux revenus de la période par source et statut d'encaissement. |
+| **`CHUB.MOUVEMENTS.ECHEANCES_DUES.LIRE`**<br>• **Var. 1** : `{}` | **Générique** : `GET /api/mon-projet-de-vie/due` (`mon-projet-de-vie-bo`)<br>**Ex.** : `{ "demande": "CHUB.MOUVEMENTS.ECHEANCES_DUES.LIRE", "entree": {} }` | Scanne `[-730j, today]` sur périodes ouvertes (`PROC_MB_perspectives`), retourne `lines[]`, `totalCents`, `unrealizedCount`/`unrealizedNetCents`. | Regroupe toutes les échéances arrivées à terme ou en retard à pointer. |
+| **`CHUB.BUDGET.TYPE.LIRE`**<br>• **Var. 1** : `{}` | **Générique** : `GET /api/mon-projet-de-vie/budget-type` (`mon-projet-de-vie`)<br>**Ex.** : `{ "demande": "CHUB.BUDGET.TYPE.LIRE", "entree": {} }` | Récurrences actives non expirées du budget de vie + `monthlyAverageCents` + `settledInCycle[]` + métriques `bpm.*Type`. | Affiche le budget type mensuel (charges/revenus structurels et solde moyen). |
+| **`CHUB.BUDGET.RECURRENCES.LISTER`**<br>• **Var. 1 (Tous)** : `{}`<br>• **Var. 2 (Un budget)** : `{ budgetId }` | **Générique** : `GET /api/mon-projet-de-vie/recurrences` (`mon-projet-de-vie-bo`)<br>**Ex.** : `{ "demande": "CHUB.BUDGET.RECURRENCES.LISTER", "entree": { "budgetId": "bdg_01J..." } }` | Liste brute des `MB_recurrences` actives (`!cancelledAt`, tri `createdAt ASC`) enrichies de `monthlyAverageCents` (sans `requireComposition`). | Consulte tous les abonnements/récurrences configurés sur le budget de vie ou un projet. |
+| **`CHUB.MOUVEMENTS.FLUX_PROJETS.LIRE`**<br>• **Var. 1–3** : `{ source?: 'cycle' \| 'patrimoine' \| 'all', period?, projectId?, until? }` | **Générique** : `GET /api/mon-projet-de-vie/project-flows` (`mon-projet-de-vie`)<br>**Ex. 1 (Cycle)** : `{ "demande": "CHUB.MOUVEMENTS.FLUX_PROJETS.LIRE", "entree": { "source": "cycle", "period": "2026-12" } }`<br>**Ex. 2 (Patrimoine)** : `{ "demande": "CHUB.MOUVEMENTS.FLUX_PROJETS.LIRE", "entree": { "source": "patrimoine" } }` | Filtre les flux projets par source (`cycle`/`patrimoine`/`all`), détaille `projects[]`, `lines[]`, `pending[]` et traces. | Distingue ce que les projets consomment sur le cycle vs ce qu'ils prélèvent sur le patrimoine. |
+| **`CHUB.MOUVEMENTS.REGLEMENTS_PAR_CYCLE.LIRE`**<br>• **Var. 1** : `{}` (`3`)<br>• **Var. 2** : `{ cycles: 1..12 }` | **Générique** : `GET /api/mon-projet-de-vie/reglements-par-cycle` (`mon-projet-de-vie`)<br>**Ex.** : `{ "demande": "CHUB.MOUVEMENTS.REGLEMENTS_PAR_CYCLE.LIRE", "entree": { "cycles": 6 } }` | `PROC_MP_reglements_cycles` : matrice multi-cycles (`clos`/`a-cloturer`/`en-cours` + `prochain`) ventilée par source et projet. | Tableau historique multi-cycles des dépenses réellement réglées par projet. |
+| **`CHUB.MOUVEMENTS.HISTORIQUE.LIRE`**<br>• **Var. 1** : `{}` (`limit=6`)<br>• **Var. 2** : `{ before?, limit?: 1..120 }`<br>• **Var. 3** : `{ ..., future: 0..24 }` | **Générique** : `GET /api/mon-projet-de-vie/history` (`mon-projet-de-vie`)<br>**Ex.** : `{ "demande": "CHUB.MOUVEMENTS.HISTORIQUE.LIRE", "entree": { "limit": 12, "future": 3 } }` | Synthèse paginée par période (`recorded`, `netCents`, `expectedCents` `null` si clos, `patrimoineCents`) + `futureRows[]`. | Suit l'évolution cycle par cycle des revenus, dépenses, soldes et patrimoine. |
+| **`CHUB.MOUVEMENTS.APERCU.SIMULER`**<br>• **Var. 1 (Ponctuelle)** : `{ direction, amount, costCenterRef, cadence: 'once', date?, status?, realizedDate?, accountingDate?, fundingSource?, budgetId?, taskId? }`<br>• **Var. 2 (Récurrence)** : `{ ..., cadence: 'weekly'\|'monthly'\|'yearly', firstDate, endDate? }` | **Générique** : `POST /api/mon-projet-de-vie/operations/preview` (`mon-projet-de-vie`)<br>**Ex.** : `{ "demande": "CHUB.MOUVEMENTS.APERCU.SIMULER", "entree": { "direction": "charge", "amount": 250, "costCenterRef": "std:loisirs", "cadence": "once", "date": "2026-12-22" } }` | `om.simulate('previewEntry')` pur en mémoire (0 écriture, 0 SSE). Calcule `before`/`after` (`netCents`, `expectedCents`, `stockCents`, `stockEstimateCents`). | Montre instantanément l'impact d'une saisie sur le solde et le patrimoine avant validation. |
 
 ---
 
@@ -2451,16 +2451,16 @@ flowchart LR
 
 | Demande unique `CHUB` & Entrée `Interface → CHUB` (variations) | Appel générique `CHUB → BPM (N3)` & Exemple(s) concret(s) | Description purement technique | Description purement fonctionnelle |
 | --- | --- | --- | --- |
-| **`CHUB.ENTREE.CREER`**<br>• **Var. 1 (Ponctuelle prévue)** : `{ direction, label, amount, costCenterRef, cadence: 'once', date }`<br>• **Var. 2 (Réglée)** : `{ ..., status: 'realized', realizedDate?, accountingDate?, realizedAmount? }`<br>• **Var. 3 (Projet `fund: true`)** : `{ ..., budgetId, taskId, status: 'realized', fund: true }`<br>• **Var. 4 (Récurrence)** : `{ ..., cadence: 'weekly'\|'monthly'\|'yearly', firstDate, endDate? }` *(+ Classe 3 `requestKey`)* | **Générique** : `POST /api/bpm/operations` (`mpv+astra`)<br>**Ex. 1 (Ponctuelle réglée)** : `{ "demande": "CHUB.ENTREE.CREER", "entree": { "direction": "charge", "label": "Courses", "amount": 64.8, "costCenterRef": "std:alimentation", "cadence": "once", "date": "2026-12-18", "status": "realized", "realizedDate": "2026-12-18" }, "contexte": { "requestKey": "op-courses-1218" } }`<br>**Ex. 2 (Récurrence)** : `{ "demande": "CHUB.ENTREE.CREER", "entree": { "direction": "charge", "label": "Loyer", "amount": 950, "costCenterRef": "std:logement", "cadence": "monthly", "firstDate": "2026-12-05" }, "contexte": { "requestKey": "rec-loyer-1205" } }` | Commande idempotente sur `MQ_operations` ou `MB_recurrences` + `initRecurringCaps` + `fundSettlement` si `fund: true` + `withCapAlerts` (`4f`). | Enregistre une dépense/entrée ponctuelle (prévue ou réglée) ou une nouvelle série récurrente. |
-| **`CHUB.OPERATION.MODIFIER`**<br>• **Var. 1** : `{ id, label?, amount?, date?, costCenterRef?, note?, taskId?, fundingSource?, realizedAmount?, realizedDate?, accountingDate? }` *(+ Classe 3 `expectedRevision`)* | **Générique** : `PUT /api/bpm/operations/:id` (`mpv+astra`)<br>**Ex.** : `{ "demande": "CHUB.OPERATION.MODIFIER", "entree": { "id": "op_01J...", "label": "Courses bio", "realizedAmount": 68.5 }, "contexte": { "expectedRevision": 2 } }` | `M_EXT_L_muter` sur `MQ_operations` + garde clôture + recalcul jauge `MP_tasks` + `withCapAlerts`. (`amount` seul ne touche pas `realizedAmountCents`.) | Corrige les attributs d'une opération dans une période non close. |
-| **`CHUB.OPERATION.REGLER`**<br>• **Var. 1 (Simple)** : `{ id, realizedAmount?, realizedDate?, accountingDate?, fundingSource? }`<br>• **Var. 2 (Financé)** : `{ id, ..., fund: true }` *(+ Classe 3 `expectedRevision`)* | **Générique** : `POST /api/bpm/operations/:id/realize` (`mpv+astra`)<br>**Ex.** : `{ "demande": "CHUB.OPERATION.REGLER", "entree": { "id": "op_01J...", "realizedAmount": 82.4, "realizedDate": "2026-12-20" }, "contexte": { "expectedRevision": 1 } }` | Passe `planned → realized`, contrôle `realizedDate <= today()`, vérifie enveloppe/tâche (ou `fund: true`), maj jauge + `withCapAlerts`. | Pointe une échéance prévue comme effectivement payée ou encaissée. |
-| **`CHUB.OPERATION.ANNULER_REGLEMENT`**<br>• **Var. 1** : `{ id }` *(+ Classe 3 `expectedRevision`)* | **Générique** : `POST /api/bpm/operations/:id/cancel-realization` (`mpv+astra`)<br>**Ex.** : `{ "demande": "CHUB.OPERATION.ANNULER_REGLEMENT", "entree": { "id": "op_01J..." }, "contexte": { "expectedRevision": 3 } }` | Repasse `realized → planned`, efface dates/montants réels, maj jauge `MP_tasks` (sans supprimer `overruns`/`shares`). | Annule un pointage fait par erreur pour remettre l'opération en attente. |
-| **`CHUB.OPERATION.ANNULER`**<br>• **Var. 1** : `{ id }`<br>• **Var. 2** : `{ id, reason }` *(+ Classe 3 `expectedRevision`)* | **Générique** : `POST /api/bpm/operations/:id/cancel` (`mpv+astra`)<br>**Ex.** : `{ "demande": "CHUB.OPERATION.ANNULER", "entree": { "id": "op_01J...", "reason": "Doublon" }, "contexte": { "expectedRevision": 1 } }` | Soft-cancel irréversible (`status = 'cancelled'`, interdit si `recurrenceId != null`). Alimente `M_EXT_0_points` si `cancelledFrom = 'planned'`. | Retire fonctionnellement une opération ponctuelle des totaux tout en gardant sa trace. |
-| **`CHUB.RECURRENCE.MODIFIER`**<br>• **Var. 1 (Futur)** : `{ id, label?, amount?, endDate?, costCenterRef?, ... }`<br>• **Var. 2 (`alsoSettled`)** : `{ id, ..., alsoSettled: { from, to } }`<br>• **Var. 3 (`removeIn`)** : `{ id, endDate, removeIn: { from, to } }` *(+ Classe 3 `expectedRevision`)* | **Générique** : `PUT /api/bpm/recurrences/:id` (`mpv+astra`)<br>**Ex.** : `{ "demande": "CHUB.RECURRENCE.MODIFIER", "entree": { "id": "rec_01J...", "amount": 920, "alsoSettled": { "from": "2026-12-01", "to": "2026-12-31" } }, "contexte": { "expectedRevision": 2 } }` | Met à jour `MB_recurrences` (omettre `cadence`/`firstDate` dès qu'une opération liée existe !), répercute sur `alsoSettled`/`removeIn` + `withCapAlerts`. | Modifie une récurrence (montant, poste, fin) avec ou sans répercussion sur le cycle en cours. |
-| **`CHUB.RECURRENCE.REGLER_ECHEANCE`**<br>• **Var. 1** : `{ recurrenceId, occurrenceDate, realizedAmount?, realizedDate?, accountingDate?, fundingSource?, note? }`<br>• **Var. 2** : `{ ..., fund: true }` *(+ Classe 3 `requestKey`)* | **Générique** : `POST /api/bpm/recurrences/:id/settle` (`mpv+astra`)<br>**Ex.** : `{ "demande": "CHUB.RECURRENCE.REGLER_ECHEANCE", "entree": { "recurrenceId": "rec_01J...", "occurrenceDate": "2026-12-05", "realizedAmount": 890, "realizedDate": "2026-12-04" }, "contexte": { "requestKey": "settle-loyer-1205" } }` | Commande idempotente matérialisant `(recurrenceId, occurrenceDate)` en `realized` (interdit si écartée : rétablir d'abord) + `withCapAlerts`. | Valide le paiement/encaissement effectif d'une échéance précise d'une récurrence. |
-| **`CHUB.RECURRENCE.ECARTER_ECHEANCE`**<br>• **Var. 1** : `{ recurrenceId, occurrenceDate }`<br>• **Var. 2** : `{ recurrenceId, occurrenceDate, reason }` *(+ Classe 3 `requestKey`)* | **Générique** : `POST /api/bpm/recurrences/:id/skip` (`mpv+astra`)<br>**Ex.** : `{ "demande": "CHUB.RECURRENCE.ECARTER_ECHEANCE", "entree": { "recurrenceId": "rec_01J...", "occurrenceDate": "2026-12-15", "reason": "Mois offert" }, "contexte": { "requestKey": "skip-abo-1215" } }` | Commande idempotente créant une opération `cancelled` sur `(recurrenceId, occurrenceDate)` sans toucher les autres mois. | Écarte ponctuellement une occurrence qui n'aura pas lieu tout en gardant la série active. |
-| **`CHUB.RECURRENCE.RETABLIR_ECHEANCE`**<br>• **Var. 1** : `{ recurrenceId, occurrenceDate }` *(+ Classe 3 `expectedRevision` de **l'opération écartée** !)* | **Générique** : `POST /api/bpm/recurrences/:id/restore` (`mpv+astra`)<br>**Ex.** : `{ "demande": "CHUB.RECURRENCE.RETABLIR_ECHEANCE", "entree": { "recurrenceId": "rec_01J...", "occurrenceDate": "2026-12-15" }, "contexte": { "expectedRevision": 1 } }` | Repasse l'opération écartée `cancelled → planned` (`expectedRevision` = `skipped[i].revision`, PAS `recurrence.revision`). | Rétablit une échéance précédemment écartée pour qu'elle redevienne attendue. |
-| **`CHUB.RECURRENCE.ANNULER`**<br>• **Var. 1** : `{ id, reason? }`<br>• **Var. 2** : `{ id, reason?, removeIn: { from, to } }` *(+ Classe 3 `expectedRevision`)* | **Générique** : `POST /api/bpm/recurrences/:id/cancel` (`mpv+astra`)<br>**Ex.** : `{ "demande": "CHUB.RECURRENCE.ANNULER", "entree": { "id": "rec_01J...", "reason": "Contrat résilié", "removeIn": { "from": "2026-12-01", "to": "2026-12-31" } }, "contexte": { "expectedRevision": 4 } }` | Pose `cancelledAt = today()` sur `MB_recurrences` et annule les opérations matérialisées ouvertes de `removeIn`. | Supprime une définition récurrente (et optionnellement ses règlements sur le cycle ouvert). |
+| **`CHUB.ENTREE.CREER`**<br>• **Var. 1 (Ponctuelle prévue)** : `{ direction, label, amount, costCenterRef, cadence: 'once', date }`<br>• **Var. 2 (Réglée)** : `{ ..., status: 'realized', realizedDate?, accountingDate?, realizedAmount? }`<br>• **Var. 3 (Projet `fund: true`)** : `{ ..., budgetId, taskId, status: 'realized', fund: true }`<br>• **Var. 4 (Récurrence)** : `{ ..., cadence: 'weekly'\|'monthly'\|'yearly', firstDate, endDate? }` *(+ Classe 3 `requestKey`)* | **Générique** : `POST /api/mon-projet-de-vie/operations` (`mon-projet-de-vie`)<br>**Ex. 1 (Ponctuelle réglée)** : `{ "demande": "CHUB.ENTREE.CREER", "entree": { "direction": "charge", "label": "Courses", "amount": 64.8, "costCenterRef": "std:alimentation", "cadence": "once", "date": "2026-12-18", "status": "realized", "realizedDate": "2026-12-18" }, "contexte": { "requestKey": "op-courses-1218" } }`<br>**Ex. 2 (Récurrence)** : `{ "demande": "CHUB.ENTREE.CREER", "entree": { "direction": "charge", "label": "Loyer", "amount": 950, "costCenterRef": "std:logement", "cadence": "monthly", "firstDate": "2026-12-05" }, "contexte": { "requestKey": "rec-loyer-1205" } }` | Commande idempotente sur `MQ_operations` ou `MB_recurrences` + `initRecurringCaps` + `fundSettlement` si `fund: true` + `withCapAlerts` (`4f`). | Enregistre une dépense/entrée ponctuelle (prévue ou réglée) ou une nouvelle série récurrente. |
+| **`CHUB.OPERATION.MODIFIER`**<br>• **Var. 1** : `{ id, label?, amount?, date?, costCenterRef?, note?, taskId?, fundingSource?, realizedAmount?, realizedDate?, accountingDate? }` *(+ Classe 3 `expectedRevision`)* | **Générique** : `PUT /api/mon-projet-de-vie/operations/:id` (`mon-projet-de-vie`)<br>**Ex.** : `{ "demande": "CHUB.OPERATION.MODIFIER", "entree": { "id": "op_01J...", "label": "Courses bio", "realizedAmount": 68.5 }, "contexte": { "expectedRevision": 2 } }` | `M_EXT_L_muter` sur `MQ_operations` + garde clôture + recalcul jauge `MP_tasks` + `withCapAlerts`. (`amount` seul ne touche pas `realizedAmountCents`.) | Corrige les attributs d'une opération dans une période non close. |
+| **`CHUB.OPERATION.REGLER`**<br>• **Var. 1 (Simple)** : `{ id, realizedAmount?, realizedDate?, accountingDate?, fundingSource? }`<br>• **Var. 2 (Financé)** : `{ id, ..., fund: true }` *(+ Classe 3 `expectedRevision`)* | **Générique** : `POST /api/mon-projet-de-vie/operations/:id/realize` (`mon-projet-de-vie`)<br>**Ex.** : `{ "demande": "CHUB.OPERATION.REGLER", "entree": { "id": "op_01J...", "realizedAmount": 82.4, "realizedDate": "2026-12-20" }, "contexte": { "expectedRevision": 1 } }` | Passe `planned → realized`, contrôle `realizedDate <= today()`, vérifie enveloppe/tâche (ou `fund: true`), maj jauge + `withCapAlerts`. | Pointe une échéance prévue comme effectivement payée ou encaissée. |
+| **`CHUB.OPERATION.ANNULER_REGLEMENT`**<br>• **Var. 1** : `{ id }` *(+ Classe 3 `expectedRevision`)* | **Générique** : `POST /api/mon-projet-de-vie/operations/:id/cancel-realization` (`mon-projet-de-vie`)<br>**Ex.** : `{ "demande": "CHUB.OPERATION.ANNULER_REGLEMENT", "entree": { "id": "op_01J..." }, "contexte": { "expectedRevision": 3 } }` | Repasse `realized → planned`, efface dates/montants réels, maj jauge `MP_tasks` (sans supprimer `overruns`/`shares`). | Annule un pointage fait par erreur pour remettre l'opération en attente. |
+| **`CHUB.OPERATION.ANNULER`**<br>• **Var. 1** : `{ id }`<br>• **Var. 2** : `{ id, reason }` *(+ Classe 3 `expectedRevision`)* | **Générique** : `POST /api/mon-projet-de-vie/operations/:id/cancel` (`mon-projet-de-vie`)<br>**Ex.** : `{ "demande": "CHUB.OPERATION.ANNULER", "entree": { "id": "op_01J...", "reason": "Doublon" }, "contexte": { "expectedRevision": 1 } }` | Soft-cancel irréversible (`status = 'cancelled'`, interdit si `recurrenceId != null`). Alimente `M_EXT_0_points` si `cancelledFrom = 'planned'`. | Retire fonctionnellement une opération ponctuelle des totaux tout en gardant sa trace. |
+| **`CHUB.RECURRENCE.MODIFIER`**<br>• **Var. 1 (Futur)** : `{ id, label?, amount?, endDate?, costCenterRef?, ... }`<br>• **Var. 2 (`alsoSettled`)** : `{ id, ..., alsoSettled: { from, to } }`<br>• **Var. 3 (`removeIn`)** : `{ id, endDate, removeIn: { from, to } }` *(+ Classe 3 `expectedRevision`)* | **Générique** : `PUT /api/mon-projet-de-vie/recurrences/:id` (`mon-projet-de-vie`)<br>**Ex.** : `{ "demande": "CHUB.RECURRENCE.MODIFIER", "entree": { "id": "rec_01J...", "amount": 920, "alsoSettled": { "from": "2026-12-01", "to": "2026-12-31" } }, "contexte": { "expectedRevision": 2 } }` | Met à jour `MB_recurrences` (omettre `cadence`/`firstDate` dès qu'une opération liée existe !), répercute sur `alsoSettled`/`removeIn` + `withCapAlerts`. | Modifie une récurrence (montant, poste, fin) avec ou sans répercussion sur le cycle en cours. |
+| **`CHUB.RECURRENCE.REGLER_ECHEANCE`**<br>• **Var. 1** : `{ recurrenceId, occurrenceDate, realizedAmount?, realizedDate?, accountingDate?, fundingSource?, note? }`<br>• **Var. 2** : `{ ..., fund: true }` *(+ Classe 3 `requestKey`)* | **Générique** : `POST /api/mon-projet-de-vie/recurrences/:id/settle` (`mon-projet-de-vie`)<br>**Ex.** : `{ "demande": "CHUB.RECURRENCE.REGLER_ECHEANCE", "entree": { "recurrenceId": "rec_01J...", "occurrenceDate": "2026-12-05", "realizedAmount": 890, "realizedDate": "2026-12-04" }, "contexte": { "requestKey": "settle-loyer-1205" } }` | Commande idempotente matérialisant `(recurrenceId, occurrenceDate)` en `realized` (interdit si écartée : rétablir d'abord) + `withCapAlerts`. | Valide le paiement/encaissement effectif d'une échéance précise d'une récurrence. |
+| **`CHUB.RECURRENCE.ECARTER_ECHEANCE`**<br>• **Var. 1** : `{ recurrenceId, occurrenceDate }`<br>• **Var. 2** : `{ recurrenceId, occurrenceDate, reason }` *(+ Classe 3 `requestKey`)* | **Générique** : `POST /api/mon-projet-de-vie/recurrences/:id/skip` (`mon-projet-de-vie`)<br>**Ex.** : `{ "demande": "CHUB.RECURRENCE.ECARTER_ECHEANCE", "entree": { "recurrenceId": "rec_01J...", "occurrenceDate": "2026-12-15", "reason": "Mois offert" }, "contexte": { "requestKey": "skip-abo-1215" } }` | Commande idempotente créant une opération `cancelled` sur `(recurrenceId, occurrenceDate)` sans toucher les autres mois. | Écarte ponctuellement une occurrence qui n'aura pas lieu tout en gardant la série active. |
+| **`CHUB.RECURRENCE.RETABLIR_ECHEANCE`**<br>• **Var. 1** : `{ recurrenceId, occurrenceDate }` *(+ Classe 3 `expectedRevision` de **l'opération écartée** !)* | **Générique** : `POST /api/mon-projet-de-vie/recurrences/:id/restore` (`mon-projet-de-vie`)<br>**Ex.** : `{ "demande": "CHUB.RECURRENCE.RETABLIR_ECHEANCE", "entree": { "recurrenceId": "rec_01J...", "occurrenceDate": "2026-12-15" }, "contexte": { "expectedRevision": 1 } }` | Repasse l'opération écartée `cancelled → planned` (`expectedRevision` = `skipped[i].revision`, PAS `recurrence.revision`). | Rétablit une échéance précédemment écartée pour qu'elle redevienne attendue. |
+| **`CHUB.RECURRENCE.ANNULER`**<br>• **Var. 1** : `{ id, reason? }`<br>• **Var. 2** : `{ id, reason?, removeIn: { from, to } }` *(+ Classe 3 `expectedRevision`)* | **Générique** : `POST /api/mon-projet-de-vie/recurrences/:id/cancel` (`mon-projet-de-vie`)<br>**Ex.** : `{ "demande": "CHUB.RECURRENCE.ANNULER", "entree": { "id": "rec_01J...", "reason": "Contrat résilié", "removeIn": { "from": "2026-12-01", "to": "2026-12-31" } }, "contexte": { "expectedRevision": 4 } }` | Pose `cancelledAt = today()` sur `MB_recurrences` et annule les opérations matérialisées ouvertes de `removeIn`. | Supprime une définition récurrente (et optionnellement ses règlements sur le cycle ouvert). |
 
 
 ---
@@ -2469,14 +2469,14 @@ flowchart LR
 
 | Demande unique `CHUB` & Entrée `Interface → CHUB` (variations) | Appel générique `CHUB → BPM (N3)` & Exemple(s) concret(s) | Description purement technique | Description purement fonctionnelle |
 | --- | --- | --- | --- |
-| **`CHUB.POSTES.CATALOGUE.LIRE`**<br>• **Var. 1** : `{}` | **Générique** : `GET /api/bpm/cost-centers` (`mpv+astra`)<br>**Ex.** : `{ "demande": "CHUB.POSTES.CATALOGUE.LIRE", "entree": {} }` | Fusionne le catalogue standard (filtré par `userType`) et les `MB_cost_centers` personnalisés du profil. | Fournit tous les postes de dépenses/revenus utilisables dans les formulaires de saisie. |
-| **`CHUB.POSTES.CREER`**<br>• **Var. 1 (Charge)** : `{ label, direction: 'charge' }`<br>• **Var. 2 (Revenu)** : `{ label, direction: 'income' }` *(+ Classe 3 `requestKey`)* | **Générique** : `POST /api/bpm/cost-centers` (`mpv+astra`)<br>**Ex.** : `{ "demande": "CHUB.POSTES.CREER", "entree": { "label": "Animaux", "direction": "charge" }, "contexte": { "requestKey": "cc-animaux-01" } }` | Commande idempotente créant dans `MB_cost_centers` (`label` max 120 chars, unicité par sens). Retourne `{ replayed, costCenterId, costCenters[] }`. | Ajoute un poste budgétaire personnalisé au catalogue du profil. |
-| **`CHUB.POSTES.SYNTHESE.LIRE`**<br>• **Var. 1** : `{}`<br>• **Var. 2** : `{ period?, direction?: 'charge'\|'income' }`<br>• **Var. 3** : `{ ..., all: true }` | **Générique** : `GET /api/bpm/centers` (`mpv+astra`)<br>**Ex.** : `{ "demande": "CHUB.POSTES.SYNTHESE.LIRE", "entree": { "period": "2026-12", "direction": "charge", "all": true } }` | `PROC_MB_postes` + `PROC_MB_postes_totaux` (cycle requis `422`). Retourne `basis` et `rows[]` (payé, reste, engagé, plafond, marge, part %). | Donne la répartition du budget par poste et la consommation face aux plafonds. |
-| **`CHUB.POSTES.DETAIL.LIRE`**<br>• **Var. 1** : `{ ref }`<br>• **Var. 2** : `{ ref, period: 'AAAA-MM' }` | **Générique** : `GET /api/bpm/centers/:ref` (`mpv+astra`)<br>**Ex.** : `{ "demande": "CHUB.POSTES.DETAIL.LIRE", "entree": { "ref": "std:alimentation", "period": "2026-12" } }` | `:ref` accepte `std:...`, clé nue auto-préfixée (`alimentation`), ou `cc_...`. Retourne lignes partitionnées, `branches[]`, `cap`, `levels`, `lifeBudget`. | Ouvre la fiche détaillée d'un poste avec toutes ses lignes, les projets liés et sa jauge de plafond. |
-| **`CHUB.PLAFONDS.LIRE`**<br>• **Var. 1** : `{}`<br>• **Var. 2** : `{ period: 'AAAA-MM' }` | **Générique** : `GET /api/bpm/spending-caps` (`mpv+astra`)<br>**Ex.** : `{ "demande": "CHUB.PLAFONDS.LIRE", "entree": { "period": "2026-12" } }` | Lit `M_EXT_2_plafonds` (Live-or-Frozen `M_budget_caps` vs `M_snapshot_items` `'cap'`), tolère absence de cycle. Retourne `lifeBudget`, `centers[]`, `overCount`, `alerts[]`, `figures`. | Affiche le tableau des plafonds mensuels et leurs dépassements non bloquants. |
-| **`CHUB.PLAFONDS.REVUE.LIRE`**<br>• **Var. 1** : `{}`<br>• **Var. 2** : `{ period: 'AAAA-MM' }` | **Générique** : `GET /api/bpm/caps-review` (`bo-bpm`)<br>**Ex.** : `{ "demande": "CHUB.PLAFONDS.REVUE.LIRE", "entree": { "period": "2026-12" } }` | Cycle requis (`422`). Pour chaque poste, trie `chargeIds` par `engagedCents DESC`, détaille `charges` (`origin`, `sinceMonths`, `perYearCents`) et `totals`. | Explique précisément quelles dépenses sont à l'origine d'un dépassement de plafond. |
-| **`CHUB.PLAFONDS.APERCU.SIMULER`**<br>• **Var. 1 (Nouvelle)** : `{ direction, amount, costCenterRef, cadence, date?, firstDate?, budgetId? }`<br>• **Var. 2 (Modif)** : `{ ..., replaceId }`<br>• **Var. 3 (Règlement occ.)** : `{ ..., settle: true, recurrenceId, occurrenceDate }` | **Générique** : `POST /api/bpm/caps/preview` (`mpv+astra`)<br>**Ex.** : `{ "demande": "CHUB.PLAFONDS.APERCU.SIMULER", "entree": { "direction": "charge", "amount": 120, "costCenterRef": "std:loisirs", "cadence": "once", "date": "2026-12-21" } }` | `om.simulate` pur (0 écriture, 0 SSE, cycle requis). Retourne `{ mutation: false, before, after, alerts[], note }` (inchangé pour projets patrimoine). | Prévient en direct pendant la saisie si le montant franchit le plafond du poste. |
-| **`CHUB.PLAFONDS.DEFINIR`**<br>• **Var. 1 (Fusion/ajout/retrait)** : `{ merge: true, caps: { [ref]: number \| null } }`<br>• **Var. 2 (Remplacement complet)** : `{ merge: false, caps: { [ref]: number } }` *(+ Classe 3 `expectedRevision` de `MB_budgets`)* | **Générique** : `PUT /api/bpm/caps` (`mpv+astra`)<br>**Ex. 1 (Fusion)** : `{ "demande": "CHUB.PLAFONDS.DEFINIR", "entree": { "merge": true, "caps": { "std:alimentation": 600, "std:loisirs": null } }, "contexte": { "expectedRevision": 7 } }`<br>**Ex. 2 (Complet)** : `{ "demande": "CHUB.PLAFONDS.DEFINIR", "entree": { "merge": false, "caps": { "std:alimentation": 600, "std:logement": 1100 } }, "contexte": { "expectedRevision": 8 } }` | Met à jour `M_budget_caps` (`active` / `removed`), rejette postes inconnus/revenus (`422`), incrémente `MB_budgets.revision`. Retourne `budgetView`. | Fixe, ajuste ou retire les plafonds mensuels par poste de dépense. |
+| **`CHUB.POSTES.CATALOGUE.LIRE`**<br>• **Var. 1** : `{}` | **Générique** : `GET /api/mon-projet-de-vie/cost-centers` (`mon-projet-de-vie`)<br>**Ex.** : `{ "demande": "CHUB.POSTES.CATALOGUE.LIRE", "entree": {} }` | Fusionne le catalogue standard (filtré par `userType`) et les `MB_cost_centers` personnalisés du profil. | Fournit tous les postes de dépenses/revenus utilisables dans les formulaires de saisie. |
+| **`CHUB.POSTES.CREER`**<br>• **Var. 1 (Charge)** : `{ label, direction: 'charge' }`<br>• **Var. 2 (Revenu)** : `{ label, direction: 'income' }` *(+ Classe 3 `requestKey`)* | **Générique** : `POST /api/mon-projet-de-vie/cost-centers` (`mon-projet-de-vie`)<br>**Ex.** : `{ "demande": "CHUB.POSTES.CREER", "entree": { "label": "Animaux", "direction": "charge" }, "contexte": { "requestKey": "cc-animaux-01" } }` | Commande idempotente créant dans `MB_cost_centers` (`label` max 120 chars, unicité par sens). Retourne `{ replayed, costCenterId, costCenters[] }`. | Ajoute un poste budgétaire personnalisé au catalogue du profil. |
+| **`CHUB.POSTES.SYNTHESE.LIRE`**<br>• **Var. 1** : `{}`<br>• **Var. 2** : `{ period?, direction?: 'charge'\|'income' }`<br>• **Var. 3** : `{ ..., all: true }` | **Générique** : `GET /api/mon-projet-de-vie/centers` (`mon-projet-de-vie`)<br>**Ex.** : `{ "demande": "CHUB.POSTES.SYNTHESE.LIRE", "entree": { "period": "2026-12", "direction": "charge", "all": true } }` | `PROC_MB_postes` + `PROC_MB_postes_totaux` (cycle requis `422`). Retourne `basis` et `rows[]` (payé, reste, engagé, plafond, marge, part %). | Donne la répartition du budget par poste et la consommation face aux plafonds. |
+| **`CHUB.POSTES.DETAIL.LIRE`**<br>• **Var. 1** : `{ ref }`<br>• **Var. 2** : `{ ref, period: 'AAAA-MM' }` | **Générique** : `GET /api/mon-projet-de-vie/centers/:ref` (`mon-projet-de-vie`)<br>**Ex.** : `{ "demande": "CHUB.POSTES.DETAIL.LIRE", "entree": { "ref": "std:alimentation", "period": "2026-12" } }` | `:ref` accepte `std:...`, clé nue auto-préfixée (`alimentation`), ou `cc_...`. Retourne lignes partitionnées, `branches[]`, `cap`, `levels`, `lifeBudget`. | Ouvre la fiche détaillée d'un poste avec toutes ses lignes, les projets liés et sa jauge de plafond. |
+| **`CHUB.PLAFONDS.LIRE`**<br>• **Var. 1** : `{}`<br>• **Var. 2** : `{ period: 'AAAA-MM' }` | **Générique** : `GET /api/mon-projet-de-vie/spending-caps` (`mon-projet-de-vie`)<br>**Ex.** : `{ "demande": "CHUB.PLAFONDS.LIRE", "entree": { "period": "2026-12" } }` | Lit `M_EXT_2_plafonds` (Live-or-Frozen `M_budget_caps` vs `M_snapshot_items` `'cap'`), tolère absence de cycle. Retourne `lifeBudget`, `centers[]`, `overCount`, `alerts[]`, `figures`. | Affiche le tableau des plafonds mensuels et leurs dépassements non bloquants. |
+| **`CHUB.PLAFONDS.REVUE.LIRE`**<br>• **Var. 1** : `{}`<br>• **Var. 2** : `{ period: 'AAAA-MM' }` | **Générique** : `GET /api/mon-projet-de-vie/caps-review` (`mon-projet-de-vie-bo`)<br>**Ex.** : `{ "demande": "CHUB.PLAFONDS.REVUE.LIRE", "entree": { "period": "2026-12" } }` | Cycle requis (`422`). Pour chaque poste, trie `chargeIds` par `engagedCents DESC`, détaille `charges` (`origin`, `sinceMonths`, `perYearCents`) et `totals`. | Explique précisément quelles dépenses sont à l'origine d'un dépassement de plafond. |
+| **`CHUB.PLAFONDS.APERCU.SIMULER`**<br>• **Var. 1 (Nouvelle)** : `{ direction, amount, costCenterRef, cadence, date?, firstDate?, budgetId? }`<br>• **Var. 2 (Modif)** : `{ ..., replaceId }`<br>• **Var. 3 (Règlement occ.)** : `{ ..., settle: true, recurrenceId, occurrenceDate }` | **Générique** : `POST /api/mon-projet-de-vie/caps/preview` (`mon-projet-de-vie`)<br>**Ex.** : `{ "demande": "CHUB.PLAFONDS.APERCU.SIMULER", "entree": { "direction": "charge", "amount": 120, "costCenterRef": "std:loisirs", "cadence": "once", "date": "2026-12-21" } }` | `om.simulate` pur (0 écriture, 0 SSE, cycle requis). Retourne `{ mutation: false, before, after, alerts[], note }` (inchangé pour projets patrimoine). | Prévient en direct pendant la saisie si le montant franchit le plafond du poste. |
+| **`CHUB.PLAFONDS.DEFINIR`**<br>• **Var. 1 (Fusion/ajout/retrait)** : `{ merge: true, caps: { [ref]: number \| null } }`<br>• **Var. 2 (Remplacement complet)** : `{ merge: false, caps: { [ref]: number } }` *(+ Classe 3 `expectedRevision` de `MB_budgets`)* | **Générique** : `PUT /api/mon-projet-de-vie/caps` (`mon-projet-de-vie`)<br>**Ex. 1 (Fusion)** : `{ "demande": "CHUB.PLAFONDS.DEFINIR", "entree": { "merge": true, "caps": { "std:alimentation": 600, "std:loisirs": null } }, "contexte": { "expectedRevision": 7 } }`<br>**Ex. 2 (Complet)** : `{ "demande": "CHUB.PLAFONDS.DEFINIR", "entree": { "merge": false, "caps": { "std:alimentation": 600, "std:logement": 1100 } }, "contexte": { "expectedRevision": 8 } }` | Met à jour `M_budget_caps` (`active` / `removed`), rejette postes inconnus/revenus (`422`), incrémente `MB_budgets.revision`. Retourne `budgetView`. | Fixe, ajuste ou retire les plafonds mensuels par poste de dépense. |
 
 ---
 
@@ -2484,15 +2484,15 @@ flowchart LR
 
 | Demande unique `CHUB` & Entrée `Interface → CHUB` (variations) | Appel générique `CHUB → BPM (N3)` & Exemple(s) concret(s) | Description purement technique | Description purement fonctionnelle |
 | --- | --- | --- | --- |
-| **`CHUB.CLOTURE.PARCOURS.LIRE`**<br>• **Var. 1** : `{}` | **Générique** : `GET /api/bpm/closing` (`mpv+astra`)<br>**Ex.** : `{ "demande": "CHUB.CLOTURE.PARCOURS.LIRE", "entree": {} }` | DAG `M_EXT_0/2_points`, 6 `closingChecks` (3 bloquants), `targets[]` (24 cycles), `impacts`, `actions` (`M_journal`), `percent`, `canClose`. | Alimente l'écran complet « Clôture du cycle » : checklist, contrôles, reports et impacts. |
-| **`CHUB.CLOTURE.RESUME_CADRE.LIRE`**<br>• **Var. 1** : `{}` | **Générique** : `GET /api/bpm/closing/brief` (`mpv+astra`)<br>**Ex.** : `{ "demande": "CHUB.CLOTURE.RESUME_CADRE.LIRE", "entree": {} }` | Version allégée (`full: false`) sans `actions`/`checks`/`impacts`. | Alimente le bandeau permanent de clôture dans le cadre de navigation. |
-| **`CHUB.CLOTURE.DECIDER`**<br>• **Var. 1 (Reporter)** : `{ periodKey, defer: { pointId, toPeriodKey } }`<br>• **Var. 2 (Annuler report)** : `{ periodKey, defer: { pointId, toPeriodKey: null } }`<br>• **Var. 3 (Hérité)** : `{ periodKey, carry: { lineId, value? } }` | **Générique** : `POST /api/bpm/closing/decisions` (`mpv+astra`)<br>**Ex. 1 (Reporter)** : `{ "demande": "CHUB.CLOTURE.DECIDER", "entree": { "periodKey": "2026-11", "defer": { "pointId": "op_01J...", "toPeriodKey": "2026-12" } } }`<br>**Ex. 2 (Annuler)** : `{ "demande": "CHUB.CLOTURE.DECIDER", "entree": { "periodKey": "2026-11", "defer": { "pointId": "op_01J...", "toPeriodKey": null } } }` | `M_EXT_L_reporter` sur `M_closing_decisions` (`overrun`/`request` bornés à `targets[0]`, lignes jusqu'à 24 cycles). Retourne `ClosingJourney`. | Reporte une échéance ou décision en attente sur un cycle ultérieur (ou annule le report) avant clôture. |
-| **`CHUB.CLOTURE.FINALISER`**<br>• **Var. 1** : `{ periodKey, expectedResultCents? }` *(+ Classe 3 `requestKey`)* | **Générique** : `POST /api/bpm/closing/finalize` (`mpv+astra`)<br>**Ex.** : `{ "demande": "CHUB.CLOTURE.FINALISER", "entree": { "periodKey": "2026-11", "expectedResultCents": 45000 }, "contexte": { "requestKey": "finalize-2026-11-01" } }` | Exige `percent === 100` & 0 bloquant. Atomiquement : `M_cycles`, `M_closures`, `PT_capitalizations`, `M_EXT_L_figer` (`M_snapshots`), `M_EXT_L_cloturer` (reports). | Clôture définitivement le cycle terminé, verse le résultat au patrimoine, applique les reports et lève le verrou. |
-| **`CHUB.CLOTURE.APERCU.LIRE`**<br>• **Var. 1** : `{}`<br>• **Var. 2** : `{ period: 'AAAA-MM' }` | **Générique** : `GET /api/bpm/closures/preview` (`bo-bpm`)<br>**Ex.** : `{ "demande": "CHUB.CLOTURE.APERCU.LIRE", "entree": { "period": "2026-11" } }` | `closingContract()` : résultat à capitaliser, éligibilité, `stockBefore`, `stockAfter` (hors `withdrawnCents`). | Donne un aperçu rapide du résultat qui serait capitalisé sans charger tout le parcours. |
-| **`CHUB.CLOTURES.LISTER`**<br>• **Var. 1** : `{}` | **Générique** : `GET /api/bpm/closures` (`mpv+astra`)<br>**Ex.** : `{ "demande": "CHUB.CLOTURES.LISTER", "entree": {} }` | `M_closures` de la liaison active en ordre décroissant (`closureView[]`). | Liste l'historique des clôtures enregistrées et leurs résultats capitalisés. |
-| **`CHUB.CLOTURE.DIRECTE.EXECUTER`**<br>• **Var. 1** : `{ periodKey, expectedResultCents? }` *(+ Classe 3 `requestKey`)* | **Générique** : `POST /api/bpm/closures` (`bo-bpm`)<br>**Ex.** : `{ "demande": "CHUB.CLOTURE.DIRECTE.EXECUTER", "entree": { "periodKey": "2026-10", "expectedResultCents": 31200 }, "contexte": { "requestKey": "close-direct-2026-10" } }` | Appelle directement `recordClosure` (`M_closures` + `PT_capitalizations` + `M_snapshots` bilan), sans checklist/reports/journey. | Clôture comptablement un cycle directement (import ou interface simplifiée sans reports). |
-| **`CHUB.BILANS.LISTER`**<br>• **Var. 1** : `{}` | **Générique** : `GET /api/bpm/bilans` (`mpv+astra`)<br>**Ex.** : `{ "demande": "CHUB.BILANS.LISTER", "entree": {} }` | Max 36 périodes non futures (`source: 'enregistré'\|'recalculé'\|'provisoire'`), `totals` (`PROC_CL_bilans_totaux`), `projects` (`PROC_CL_bilans_registre`). | Affiche tous les bilans de cycles (figés et en cours) avec tendances et coût des projets. |
-| **`CHUB.BILANS.DETAIL.LIRE`**<br>• **Var. 1 (Période)** : `{ periodKey: 'AAAA-MM' }`<br>• **Var. 2 (Courant)** : `{ periodKey: 'current' }` | **Générique** : `GET /api/bpm/bilans/:periodKey` (`mpv+astra`)<br>**Ex. 1** : `{ "demande": "CHUB.BILANS.DETAIL.LIRE", "entree": { "periodKey": "2026-11" } }`<br>**Ex. 2** : `{ "demande": "CHUB.BILANS.DETAIL.LIRE", "entree": { "periodKey": "current" } }` | Live-or-Frozen : lit `M_snapshots` + `M_snapshot_items` si clos, sinon calcule en direct. Inclut jusqu'à 12 types de `highlights` (records, jalons). | Ouvre le bilan complet d'un cycle : flux, natures, top postes, projets, patrimoine et faits marquants. |
+| **`CHUB.CLOTURE.PARCOURS.LIRE`**<br>• **Var. 1** : `{}` | **Générique** : `GET /api/mon-projet-de-vie/closing` (`mon-projet-de-vie`)<br>**Ex.** : `{ "demande": "CHUB.CLOTURE.PARCOURS.LIRE", "entree": {} }` | DAG `M_EXT_0/2_points`, 6 `closingChecks` (3 bloquants), `targets[]` (24 cycles), `impacts`, `actions` (`M_journal`), `percent`, `canClose`. | Alimente l'écran complet « Clôture du cycle » : checklist, contrôles, reports et impacts. |
+| **`CHUB.CLOTURE.RESUME_CADRE.LIRE`**<br>• **Var. 1** : `{}` | **Générique** : `GET /api/mon-projet-de-vie/closing/brief` (`mon-projet-de-vie`)<br>**Ex.** : `{ "demande": "CHUB.CLOTURE.RESUME_CADRE.LIRE", "entree": {} }` | Version allégée (`full: false`) sans `actions`/`checks`/`impacts`. | Alimente le bandeau permanent de clôture dans le cadre de navigation. |
+| **`CHUB.CLOTURE.DECIDER`**<br>• **Var. 1 (Reporter)** : `{ periodKey, defer: { pointId, toPeriodKey } }`<br>• **Var. 2 (Annuler report)** : `{ periodKey, defer: { pointId, toPeriodKey: null } }`<br>• **Var. 3 (Hérité)** : `{ periodKey, carry: { lineId, value? } }` | **Générique** : `POST /api/mon-projet-de-vie/closing/decisions` (`mon-projet-de-vie`)<br>**Ex. 1 (Reporter)** : `{ "demande": "CHUB.CLOTURE.DECIDER", "entree": { "periodKey": "2026-11", "defer": { "pointId": "op_01J...", "toPeriodKey": "2026-12" } } }`<br>**Ex. 2 (Annuler)** : `{ "demande": "CHUB.CLOTURE.DECIDER", "entree": { "periodKey": "2026-11", "defer": { "pointId": "op_01J...", "toPeriodKey": null } } }` | `M_EXT_L_reporter` sur `M_closing_decisions` (`overrun`/`request` bornés à `targets[0]`, lignes jusqu'à 24 cycles). Retourne `ClosingJourney`. | Reporte une échéance ou décision en attente sur un cycle ultérieur (ou annule le report) avant clôture. |
+| **`CHUB.CLOTURE.FINALISER`**<br>• **Var. 1** : `{ periodKey, expectedResultCents? }` *(+ Classe 3 `requestKey`)* | **Générique** : `POST /api/mon-projet-de-vie/closing/finalize` (`mon-projet-de-vie`)<br>**Ex.** : `{ "demande": "CHUB.CLOTURE.FINALISER", "entree": { "periodKey": "2026-11", "expectedResultCents": 45000 }, "contexte": { "requestKey": "finalize-2026-11-01" } }` | Exige `percent === 100` & 0 bloquant. Atomiquement : `M_cycles`, `M_closures`, `PT_capitalizations`, `M_EXT_L_figer` (`M_snapshots`), `M_EXT_L_cloturer` (reports). | Clôture définitivement le cycle terminé, verse le résultat au patrimoine, applique les reports et lève le verrou. |
+| **`CHUB.CLOTURE.APERCU.LIRE`**<br>• **Var. 1** : `{}`<br>• **Var. 2** : `{ period: 'AAAA-MM' }` | **Générique** : `GET /api/mon-projet-de-vie/closures/preview` (`mon-projet-de-vie-bo`)<br>**Ex.** : `{ "demande": "CHUB.CLOTURE.APERCU.LIRE", "entree": { "period": "2026-11" } }` | `closingContract()` : résultat à capitaliser, éligibilité, `stockBefore`, `stockAfter` (hors `withdrawnCents`). | Donne un aperçu rapide du résultat qui serait capitalisé sans charger tout le parcours. |
+| **`CHUB.CLOTURES.LISTER`**<br>• **Var. 1** : `{}` | **Générique** : `GET /api/mon-projet-de-vie/closures` (`mon-projet-de-vie`)<br>**Ex.** : `{ "demande": "CHUB.CLOTURES.LISTER", "entree": {} }` | `M_closures` de la liaison active en ordre décroissant (`closureView[]`). | Liste l'historique des clôtures enregistrées et leurs résultats capitalisés. |
+| **`CHUB.CLOTURE.DIRECTE.EXECUTER`**<br>• **Var. 1** : `{ periodKey, expectedResultCents? }` *(+ Classe 3 `requestKey`)* | **Générique** : `POST /api/mon-projet-de-vie/closures` (`mon-projet-de-vie-bo`)<br>**Ex.** : `{ "demande": "CHUB.CLOTURE.DIRECTE.EXECUTER", "entree": { "periodKey": "2026-10", "expectedResultCents": 31200 }, "contexte": { "requestKey": "close-direct-2026-10" } }` | Appelle directement `recordClosure` (`M_closures` + `PT_capitalizations` + `M_snapshots` bilan), sans checklist/reports/journey. | Clôture comptablement un cycle directement (import ou interface simplifiée sans reports). |
+| **`CHUB.BILANS.LISTER`**<br>• **Var. 1** : `{}` | **Générique** : `GET /api/mon-projet-de-vie/bilans` (`mon-projet-de-vie`)<br>**Ex.** : `{ "demande": "CHUB.BILANS.LISTER", "entree": {} }` | Max 36 périodes non futures (`source: 'enregistré'\|'recalculé'\|'provisoire'`), `totals` (`PROC_CL_bilans_totaux`), `projects` (`PROC_CL_bilans_registre`). | Affiche tous les bilans de cycles (figés et en cours) avec tendances et coût des projets. |
+| **`CHUB.BILANS.DETAIL.LIRE`**<br>• **Var. 1 (Période)** : `{ periodKey: 'AAAA-MM' }`<br>• **Var. 2 (Courant)** : `{ periodKey: 'current' }` | **Générique** : `GET /api/mon-projet-de-vie/bilans/:periodKey` (`mon-projet-de-vie`)<br>**Ex. 1** : `{ "demande": "CHUB.BILANS.DETAIL.LIRE", "entree": { "periodKey": "2026-11" } }`<br>**Ex. 2** : `{ "demande": "CHUB.BILANS.DETAIL.LIRE", "entree": { "periodKey": "current" } }` | Live-or-Frozen : lit `M_snapshots` + `M_snapshot_items` si clos, sinon calcule en direct. Inclut jusqu'à 12 types de `highlights` (records, jalons). | Ouvre le bilan complet d'un cycle : flux, natures, top postes, projets, patrimoine et faits marquants. |
 
 ---
 
@@ -2500,21 +2500,21 @@ flowchart LR
 
 | Demande unique `CHUB` & Entrée `Interface → CHUB` (variations) | Appel générique `CHUB → BPM (N3)` & Exemple(s) concret(s) | Description purement technique | Description purement fonctionnelle |
 | --- | --- | --- | --- |
-| **`CHUB.PATRIMOINE.MODIFIER`**<br>• **Var. 1 (Objectif)** : `{ objective: number \| null }`<br>• **Var. 2 (Départ non figé)** : `{ openingStock?, openingDate?, objective? }` *(+ Classe 3 `expectedRevision`)* | **Générique** : `PUT /api/bpm/patrimoine` (`mpv+astra`)<br>**Ex.** : `{ "demande": "CHUB.PATRIMOINE.MODIFIER", "entree": { "objective": 150000 }, "contexte": { "expectedRevision": 3 } }` | Modifie `PT_patrimoines` ; garde `M_EXT_G_PointDepartFige` (`409 FROZEN_FIELD` si `openingStock`/`openingDate` déjà posés). | Définit le stock initial (à l'initialisation) ou ajuste l'objectif patrimonial cible. |
-| **`CHUB.VISION.MODIFIER`**<br>• **Var. 1 (Hypothèses)** : `{ horizonYears?, annualReturnPct?, inflationPct?, inflationSource?, contribution?, contributionCadence? }`<br>• **Var. 2 (Épargne/excédent)** : `{ savingsTarget?, surplus? }`<br>• **Var. 3 (Atomique)** : `{ ..., wealthTarget: { expectedRevision, objective } }` *(+ Classe 3 `expectedRevision`)* | **Générique** : `PUT /api/bpm/vision` (`mpv+astra`)<br>**Ex.** : `{ "demande": "CHUB.VISION.MODIFIER", "entree": { "horizonYears": 15, "annualReturnPct": 4.5, "savingsTarget": 500, "wealthTarget": { "expectedRevision": 3, "objective": 180000 } }, "contexte": { "expectedRevision": 2 } }` | Met à jour atomiquement `CL_bpm_compositions` + `MB_budgets` (`savingsTarget`, `surplus`) + `PT_patrimoines` (double verrou optimiste si `wealthTarget`). | Enregistre en une fois tout le cap financier : épargne visée, objectif patrimonial, horizon, rendement et inflation. |
-| **`CHUB.PROJECTION.CALCULER`**<br>• **Var. 1 (Standard)** : `{}`<br>• **Var. 2 (Objectif épargne)** : `{ basis: 'savings-goal' }`<br>• **Var. 3 (Simulation)** : `{ basis?, horizon?, rate?, inflation?, contribution? }`<br>• **Var. 4 (Surplus)** : `{ ..., extra: number }` | **Générique** : `GET /api/bpm/projection` (`mpv+astra`)<br>**Ex. 1 (Standard)** : `{ "demande": "CHUB.PROJECTION.CALCULER", "entree": {} }`<br>**Ex. 2 (Scénario +150 €)** : `{ "demande": "CHUB.PROJECTION.CALCULER", "entree": { "basis": "savings-goal", "horizon": 20, "rate": 4, "extra": 150 } }` | Simulateur `M10b` (`m_simulateur.mjs`) sans écriture. Consommateurs vs réservants LIFO (`revised`), `baseline`/`difference` si `extra`, `comparison` si ≥ 2 clôtures. | Projette le patrimoine année par année (nominal et réel) et simule la couverture des objectifs datés. |
-| **`CHUB.OBJECTIFS.PROVISIONS.LIRE`**<br>• **Var. 1** : `{}`<br>• **Var. 2** : `{ period: 'AAAA-MM' }` | **Générique** : `GET /api/bpm/events` (`bo-bpm`)<br>**Ex.** : `{ "demande": "CHUB.OBJECTIFS.PROVISIONS.LIRE", "entree": { "period": "2026-12" } }` | Pour chaque `PT_life_goals` actif (`date > asOf`), calcule `futureCostCents` (infl.), `periodsAvailable` et `provisionPerPeriodCents` (`null` si 0). | Indique combien provisionner chaque mois pour préparer chaque grand objectif daté. |
-| **`CHUB.OBJECTIFS.LISTER`**<br>• **Var. 1** : `{}` | **Générique** : `GET /api/bpm/goals` (`mpv+astra`)<br>**Ex.** : `{ "demande": "CHUB.OBJECTIFS.LISTER", "entree": {} }` | Liste les `PT_life_goals` actifs (`!removed`, tri `date ASC`, enrichis de `typeLabel`, sans `requireComposition`). | Affiche tous les grands objectifs de vie datés du profil. |
-| **`CHUB.OBJECTIFS.CREER`**<br>• **Var. 1** : `{ label, type: 'etudes'\|'retraite'\|'achat'\|'securite'\|'transmission'\|'autre', date, targetToday (> 0) }` *(+ Classe 3 `requestKey`)* | **Générique** : `POST /api/bpm/goals` (`mpv+astra`)<br>**Ex.** : `{ "demande": "CHUB.OBJECTIFS.CREER", "entree": { "label": "Apport résidence", "type": "achat", "date": "2030-06-01", "targetToday": 45000 }, "contexte": { "requestKey": "goal-apport-2030" } }` | Commande idempotente créant un objectif daté dans `PT_life_goals` (`targetTodayCents`). | Ajoute un nouvel objectif daté à la trajectoire patrimoniale. |
-| **`CHUB.OBJECTIFS.MODIFIER`**<br>• **Var. 1** : `{ id, label?, type?, date?, targetToday? }` *(+ Classe 3 `expectedRevision`)* | **Générique** : `PUT /api/bpm/goals/:id` (`mpv+astra`)<br>**Ex.** : `{ "demande": "CHUB.OBJECTIFS.MODIFIER", "entree": { "id": "gol_01J...", "targetToday": 50000 }, "contexte": { "expectedRevision": 1 } }` | Met à jour `PT_life_goals` avec verrou optimiste. | Modifie le libellé, le type, la date ou le montant d'un objectif de vie. |
-| **`CHUB.OBJECTIFS.SUPPRIMER`**<br>• **Var. 1** : `{ id }` *(+ Classe 3 `expectedRevision`)* | **Générique** : `POST /api/bpm/goals/:id/remove` (`mpv+astra`)<br>**Ex.** : `{ "demande": "CHUB.OBJECTIFS.SUPPRIMER", "entree": { "id": "gol_01J..." }, "contexte": { "expectedRevision": 2 } }` | Suppression logique `removed = true` dans `PT_life_goals`. | Retire un objectif daté de la liste et de la projection patrimoniale. |
-| **`CHUB.PATRIMOINE.DETAIL.LIRE`**<br>• **Var. 1** : `{}` | **Générique** : `GET /api/bpm/patrimoine/detail` (`mpv+astra`)<br>**Ex.** : `{ "demande": "CHUB.PATRIMOINE.DETAIL.LIRE", "entree": {} }` | Lit `PROC_PT_detail` (`wealthDetail`) et `PROC_PT_actifs` (`assets`) ; sépare liquidités, valeur actuelle des actifs (`M_FUNC_valeur_actif`) et patrimoine total. | Affiche le détail Liquidités vs Valeur des actifs et le patrimoine total à date. |
-| **`CHUB.PATRIMOINE.ACTIFS.LISTER`**<br>• **Var. 1** : `{}` | **Générique** : `GET /api/bpm/patrimoine/assets` (`mpv+astra`)<br>**Ex.** : `{ "demande": "CHUB.PATRIMOINE.ACTIFS.LISTER", "entree": {} }` | Liste `PT_assets` valorisés par `PROC_PT_actifs` avec taux standard `/admin/Patrimoine`. | Consulte la liste des actifs patrimoniaux et leurs règles d'appréciation/dépréciation. |
-| **`CHUB.PATRIMOINE.ACTIFS.LIRE`**<br>• **Var. 1** : `{ id }` | **Générique** : `GET /api/bpm/patrimoine/assets/:id` (`mpv+astra`)<br>**Ex.** : `{ "demande": "CHUB.PATRIMOINE.ACTIFS.LIRE", "entree": { "id": "ast_01J..." } }` | Lit un actif `PT_assets` et son historique `PT_asset_valuations` (exige `patrimoine.actifsActifs = true`). | Ouvre la fiche complète d'un actif (acquisition, taux signé, valeur actuelle, réévaluations). |
-| **`CHUB.PATRIMOINE.ACTIFS.CREER`**<br>• **Var. 1 (Patrimoine seul)** : `{ label, assetType, acquisitionDate, acquisitionValue, patrimoineContribution: P, budgetContribution: 0 }`<br>• **Var. 2 (Budget seul)** : `{ ..., patrimoineContribution: 0, budgetContribution: B, costCenterRef? }`<br>• **Var. 3 (Mixte)** : `{ ..., patrimoineContribution: P, budgetContribution: B }` *(+ Classe 3 `requestKey`)* | **Générique** : `POST /api/bpm/patrimoine/assets` (`mpv+astra`)<br>**Ex.** : `{ "demande": "CHUB.PATRIMOINE.ACTIFS.CREER", "entree": { "label": "Citadine", "assetType": "vehicule", "acquisitionDate": "2026-11-15", "acquisitionValue": 10000, "patrimoineContribution": 8000, "budgetContribution": 2000 }, "contexte": { "requestKey": "asset-auto-01" } }` | Transaction atomique : crée `PT_assets`, prélève `−P` sur `PT_capitalizations` si `P > 0`, crée `MQ_operations.assetId` de `B` si `B > 0`. | Enregistre un actif selon l'un des 3 modes (patrimoine seul = opération blanche à `t0`, budget seul, ou mixte). |
-| **`CHUB.PATRIMOINE.ACTIFS.MODIFIER`**<br>• **Var. 1** : `{ id, label?, assetType?, annualRatePct?, valuationMethod?, residualValue?, note? }` *(+ Classe 3 `expectedRevision`)* | **Générique** : `PUT /api/bpm/patrimoine/assets/:id` (`mpv+astra`)<br>**Ex.** : `{ "demande": "CHUB.PATRIMOINE.ACTIFS.MODIFIER", "entree": { "id": "ast_01J...", "annualRatePct": -12, "valuationMethod": "linear" }, "contexte": { "expectedRevision": 1 } }` | Met à jour `PT_assets` avec verrou optimiste (règles figées si `status = 'disposed'`). | Ajuste le libellé, le type, le taux personnalisé, la méthode ou le plancher résiduel d'un actif. |
-| **`CHUB.PATRIMOINE.ACTIFS.REEVALUER`**<br>• **Var. 1** : `{ id, valuationDate, value, note? }` *(+ Classe 3 `expectedRevision`)* | **Générique** : `POST /api/bpm/patrimoine/assets/:id/revalue` (`mpv+astra`)<br>**Ex.** : `{ "demande": "CHUB.PATRIMOINE.ACTIFS.REEVALUER", "entree": { "id": "ast_01J...", "valuationDate": "2026-12-05", "value": 22000 }, "contexte": { "expectedRevision": 1 } }` | Insère une entrée `PT_asset_valuations` (nouvelle base pour `M_FUNC_valeur_actif`), sans jamais impacter `MQ_operations`. | Actualise manuellement la valeur constatée d'un actif sans créer de revenu dans le cycle. |
-| **`CHUB.PATRIMOINE.ACTIFS.CEDER`**<br>• **Var. 1** : `{ id, disposalDate, disposalValue, note? }` *(+ Classe 3 `expectedRevision`)* | **Générique** : `POST /api/bpm/patrimoine/assets/:id/dispose` (`mpv+astra`)<br>**Ex.** : `{ "demande": "CHUB.PATRIMOINE.ACTIFS.CEDER", "entree": { "id": "ast_01J...", "disposalDate": "2026-12-05", "disposalValue": 900 }, "contexte": { "expectedRevision": 1 } }` | Transition `active → disposed` sur `PT_assets` + capitalisation liquidités `sourceKind = 'asset_disposal'`, sans jamais impacter `MQ_operations`. | Enregistre la revente ou cession d'un actif et réintègre le produit dans les liquidités du patrimoine. |
+| **`CHUB.PATRIMOINE.MODIFIER`**<br>• **Var. 1 (Objectif)** : `{ objective: number \| null }`<br>• **Var. 2 (Départ non figé)** : `{ openingStock?, openingDate?, objective? }` *(+ Classe 3 `expectedRevision`)* | **Générique** : `PUT /api/mon-projet-de-vie/patrimoine` (`mon-projet-de-vie`)<br>**Ex.** : `{ "demande": "CHUB.PATRIMOINE.MODIFIER", "entree": { "objective": 150000 }, "contexte": { "expectedRevision": 3 } }` | Modifie `PT_patrimoines` ; garde `M_EXT_G_PointDepartFige` (`409 FROZEN_FIELD` si `openingStock`/`openingDate` déjà posés). | Définit le stock initial (à l'initialisation) ou ajuste l'objectif patrimonial cible. |
+| **`CHUB.VISION.MODIFIER`**<br>• **Var. 1 (Hypothèses)** : `{ horizonYears?, annualReturnPct?, inflationPct?, inflationSource?, contribution?, contributionCadence? }`<br>• **Var. 2 (Épargne/excédent)** : `{ savingsTarget?, surplus? }`<br>• **Var. 3 (Atomique)** : `{ ..., wealthTarget: { expectedRevision, objective } }` *(+ Classe 3 `expectedRevision`)* | **Générique** : `PUT /api/mon-projet-de-vie/vision` (`mon-projet-de-vie`)<br>**Ex.** : `{ "demande": "CHUB.VISION.MODIFIER", "entree": { "horizonYears": 15, "annualReturnPct": 4.5, "savingsTarget": 500, "wealthTarget": { "expectedRevision": 3, "objective": 180000 } }, "contexte": { "expectedRevision": 2 } }` | Met à jour atomiquement `CL_bpm_compositions` + `MB_budgets` (`savingsTarget`, `surplus`) + `PT_patrimoines` (double verrou optimiste si `wealthTarget`). | Enregistre en une fois tout le cap financier : épargne visée, objectif patrimonial, horizon, rendement et inflation. |
+| **`CHUB.PROJECTION.CALCULER`**<br>• **Var. 1 (Standard)** : `{}`<br>• **Var. 2 (Objectif épargne)** : `{ basis: 'savings-goal' }`<br>• **Var. 3 (Simulation)** : `{ basis?, horizon?, rate?, inflation?, contribution? }`<br>• **Var. 4 (Surplus)** : `{ ..., extra: number }` | **Générique** : `GET /api/mon-projet-de-vie/projection` (`mon-projet-de-vie`)<br>**Ex. 1 (Standard)** : `{ "demande": "CHUB.PROJECTION.CALCULER", "entree": {} }`<br>**Ex. 2 (Scénario +150 €)** : `{ "demande": "CHUB.PROJECTION.CALCULER", "entree": { "basis": "savings-goal", "horizon": 20, "rate": 4, "extra": 150 } }` | Simulateur `M10b` (`m_simulateur.mjs`) sans écriture. Consommateurs vs réservants LIFO (`revised`), `baseline`/`difference` si `extra`, `comparison` si ≥ 2 clôtures. | Projette le patrimoine année par année (nominal et réel) et simule la couverture des objectifs datés. |
+| **`CHUB.OBJECTIFS.PROVISIONS.LIRE`**<br>• **Var. 1** : `{}`<br>• **Var. 2** : `{ period: 'AAAA-MM' }` | **Générique** : `GET /api/mon-projet-de-vie/events` (`mon-projet-de-vie-bo`)<br>**Ex.** : `{ "demande": "CHUB.OBJECTIFS.PROVISIONS.LIRE", "entree": { "period": "2026-12" } }` | Pour chaque `PT_life_goals` actif (`date > asOf`), calcule `futureCostCents` (infl.), `periodsAvailable` et `provisionPerPeriodCents` (`null` si 0). | Indique combien provisionner chaque mois pour préparer chaque grand objectif daté. |
+| **`CHUB.OBJECTIFS.LISTER`**<br>• **Var. 1** : `{}` | **Générique** : `GET /api/mon-projet-de-vie/goals` (`mon-projet-de-vie`)<br>**Ex.** : `{ "demande": "CHUB.OBJECTIFS.LISTER", "entree": {} }` | Liste les `PT_life_goals` actifs (`!removed`, tri `date ASC`, enrichis de `typeLabel`, sans `requireComposition`). | Affiche tous les grands objectifs de vie datés du profil. |
+| **`CHUB.OBJECTIFS.CREER`**<br>• **Var. 1** : `{ label, type: 'etudes'\|'retraite'\|'achat'\|'securite'\|'transmission'\|'autre', date, targetToday (> 0) }` *(+ Classe 3 `requestKey`)* | **Générique** : `POST /api/mon-projet-de-vie/goals` (`mon-projet-de-vie`)<br>**Ex.** : `{ "demande": "CHUB.OBJECTIFS.CREER", "entree": { "label": "Apport résidence", "type": "achat", "date": "2030-06-01", "targetToday": 45000 }, "contexte": { "requestKey": "goal-apport-2030" } }` | Commande idempotente créant un objectif daté dans `PT_life_goals` (`targetTodayCents`). | Ajoute un nouvel objectif daté à la trajectoire patrimoniale. |
+| **`CHUB.OBJECTIFS.MODIFIER`**<br>• **Var. 1** : `{ id, label?, type?, date?, targetToday? }` *(+ Classe 3 `expectedRevision`)* | **Générique** : `PUT /api/mon-projet-de-vie/goals/:id` (`mon-projet-de-vie`)<br>**Ex.** : `{ "demande": "CHUB.OBJECTIFS.MODIFIER", "entree": { "id": "gol_01J...", "targetToday": 50000 }, "contexte": { "expectedRevision": 1 } }` | Met à jour `PT_life_goals` avec verrou optimiste. | Modifie le libellé, le type, la date ou le montant d'un objectif de vie. |
+| **`CHUB.OBJECTIFS.SUPPRIMER`**<br>• **Var. 1** : `{ id }` *(+ Classe 3 `expectedRevision`)* | **Générique** : `POST /api/mon-projet-de-vie/goals/:id/remove` (`mon-projet-de-vie`)<br>**Ex.** : `{ "demande": "CHUB.OBJECTIFS.SUPPRIMER", "entree": { "id": "gol_01J..." }, "contexte": { "expectedRevision": 2 } }` | Suppression logique `removed = true` dans `PT_life_goals`. | Retire un objectif daté de la liste et de la projection patrimoniale. |
+| **`CHUB.PATRIMOINE.DETAIL.LIRE`**<br>• **Var. 1** : `{}` | **Générique** : `GET /api/mon-projet-de-vie/patrimoine/detail` (`mon-projet-de-vie`)<br>**Ex.** : `{ "demande": "CHUB.PATRIMOINE.DETAIL.LIRE", "entree": {} }` | Lit `PROC_PT_detail` (`wealthDetail`) et `PROC_PT_actifs` (`assets`) ; sépare liquidités, valeur actuelle des actifs (`M_FUNC_valeur_actif`) et patrimoine total. | Affiche le détail Liquidités vs Valeur des actifs et le patrimoine total à date. |
+| **`CHUB.PATRIMOINE.ACTIFS.LISTER`**<br>• **Var. 1** : `{}` | **Générique** : `GET /api/mon-projet-de-vie/patrimoine/assets` (`mon-projet-de-vie`)<br>**Ex.** : `{ "demande": "CHUB.PATRIMOINE.ACTIFS.LISTER", "entree": {} }` | Liste `PT_assets` valorisés par `PROC_PT_actifs` avec taux standard `/admin/Patrimoine`. | Consulte la liste des actifs patrimoniaux et leurs règles d'appréciation/dépréciation. |
+| **`CHUB.PATRIMOINE.ACTIFS.LIRE`**<br>• **Var. 1** : `{ id }` | **Générique** : `GET /api/mon-projet-de-vie/patrimoine/assets/:id` (`mon-projet-de-vie`)<br>**Ex.** : `{ "demande": "CHUB.PATRIMOINE.ACTIFS.LIRE", "entree": { "id": "ast_01J..." } }` | Lit un actif `PT_assets` et son historique `PT_asset_valuations` (exige `patrimoine.actifsActifs = true`). | Ouvre la fiche complète d'un actif (acquisition, taux signé, valeur actuelle, réévaluations). |
+| **`CHUB.PATRIMOINE.ACTIFS.CREER`**<br>• **Var. 1 (Patrimoine seul)** : `{ label, assetType, acquisitionDate, acquisitionValue, patrimoineContribution: P, budgetContribution: 0 }`<br>• **Var. 2 (Budget seul)** : `{ ..., patrimoineContribution: 0, budgetContribution: B, costCenterRef? }`<br>• **Var. 3 (Mixte)** : `{ ..., patrimoineContribution: P, budgetContribution: B }` *(+ Classe 3 `requestKey`)* | **Générique** : `POST /api/mon-projet-de-vie/patrimoine/assets` (`mon-projet-de-vie`)<br>**Ex.** : `{ "demande": "CHUB.PATRIMOINE.ACTIFS.CREER", "entree": { "label": "Citadine", "assetType": "vehicule", "acquisitionDate": "2026-11-15", "acquisitionValue": 10000, "patrimoineContribution": 8000, "budgetContribution": 2000 }, "contexte": { "requestKey": "asset-auto-01" } }` | Transaction atomique : crée `PT_assets`, prélève `−P` sur `PT_capitalizations` si `P > 0`, crée `MQ_operations.assetId` de `B` si `B > 0`. | Enregistre un actif selon l'un des 3 modes (patrimoine seul = opération blanche à `t0`, budget seul, ou mixte). |
+| **`CHUB.PATRIMOINE.ACTIFS.MODIFIER`**<br>• **Var. 1** : `{ id, label?, assetType?, annualRatePct?, valuationMethod?, residualValue?, note? }` *(+ Classe 3 `expectedRevision`)* | **Générique** : `PUT /api/mon-projet-de-vie/patrimoine/assets/:id` (`mon-projet-de-vie`)<br>**Ex.** : `{ "demande": "CHUB.PATRIMOINE.ACTIFS.MODIFIER", "entree": { "id": "ast_01J...", "annualRatePct": -12, "valuationMethod": "linear" }, "contexte": { "expectedRevision": 1 } }` | Met à jour `PT_assets` avec verrou optimiste (règles figées si `status = 'disposed'`). | Ajuste le libellé, le type, le taux personnalisé, la méthode ou le plancher résiduel d'un actif. |
+| **`CHUB.PATRIMOINE.ACTIFS.REEVALUER`**<br>• **Var. 1** : `{ id, valuationDate, value, note? }` *(+ Classe 3 `expectedRevision`)* | **Générique** : `POST /api/mon-projet-de-vie/patrimoine/assets/:id/revalue` (`mon-projet-de-vie`)<br>**Ex.** : `{ "demande": "CHUB.PATRIMOINE.ACTIFS.REEVALUER", "entree": { "id": "ast_01J...", "valuationDate": "2026-12-05", "value": 22000 }, "contexte": { "expectedRevision": 1 } }` | Insère une entrée `PT_asset_valuations` (nouvelle base pour `M_FUNC_valeur_actif`), sans jamais impacter `MQ_operations`. | Actualise manuellement la valeur constatée d'un actif sans créer de revenu dans le cycle. |
+| **`CHUB.PATRIMOINE.ACTIFS.CEDER`**<br>• **Var. 1** : `{ id, disposalDate, disposalValue, note? }` *(+ Classe 3 `expectedRevision`)* | **Générique** : `POST /api/mon-projet-de-vie/patrimoine/assets/:id/dispose` (`mon-projet-de-vie`)<br>**Ex.** : `{ "demande": "CHUB.PATRIMOINE.ACTIFS.CEDER", "entree": { "id": "ast_01J...", "disposalDate": "2026-12-05", "disposalValue": 900 }, "contexte": { "expectedRevision": 1 } }` | Transition `active → disposed` sur `PT_assets` + capitalisation liquidités `sourceKind = 'asset_disposal'`, sans jamais impacter `MQ_operations`. | Enregistre la revente ou cession d'un actif et réintègre le produit dans les liquidités du patrimoine. |
 
 ---
 
@@ -2522,26 +2522,26 @@ flowchart LR
 
 | Demande unique `CHUB` & Entrée `Interface → CHUB` (variations) | Appel générique `CHUB → BPM (N3)` & Exemple(s) concret(s) | Description purement technique | Description purement fonctionnelle |
 | --- | --- | --- | --- |
-| **`CHUB.PROJETS.VUE_ENSEMBLE.LIRE`**<br>• **Var. 1** : `{}` | **Générique** : `GET /api/bpm/projects` (`mpv+astra`)<br>**Ex.** : `{ "demande": "CHUB.PROJETS.VUE_ENSEMBLE.LIRE", "entree": {} }` | 11 lots SQL (`projects`, `tasks`, `fn*`, `overruns`). Retourne `lifeProject`, `life`, `projects[]` et `candidates[]`. | Tableau de bord de tous les projets de la vie : enveloppes, consommé, demandes et alertes. |
-| **`CHUB.PROJETS.CREER`**<br>• **Var. 1 (Minimal)** : `{ title, description?, priority?, startDate?, dueDate? }`<br>• **Var. 2 (Enveloppe)** : `{ ..., amount (>0), fundingSource?: 'cycle'\|'patrimoine' }`<br>• **Var. 3 (Règles coût)** : `{ ..., taskCostMode?, hourlyRate?, essential? }` *(+ Classe 3 `requestKey`)* | **Générique** : `POST /api/bpm/projects` (`mpv+astra`)<br>**Ex.** : `{ "demande": "CHUB.PROJETS.CREER", "entree": { "title": "Rénovation cuisine", "amount": 6000, "fundingSource": "patrimoine", "essential": true }, "contexte": { "requestKey": "proj-cuisine-01" } }` | Crée atomiquement `MP_core_projects` + `M_envelopes` + `FN_envelope_rules` (`taskFundingRequired: true`) + `MB_budgets` standard (`amount: 0` refusé `422`). | Crée un projet de la vie avec son enveloppe, sa source et ses règles de valorisation. |
-| **`CHUB.PROJETS.ADOPTER_NOYAU`**<br>• **Var. 1** : `{ coreProjectId }`<br>• **Var. 2** : `{ coreProjectId, name }` *(+ Classe 3 `requestKey`)* | **Générique** : `POST /api/bpm/projects/adopt` (`mpv+astra`)<br>**Ex.** : `{ "demande": "CHUB.PROJETS.ADOPTER_NOYAU", "entree": { "coreProjectId": "prj_01J...", "name": "Jardin" }, "contexte": { "requestKey": "adopt-jardin-01" } }` | Rattache un `MP_core_projects` (hors racine vie/patrimoine) à un `MB_budgets` standard (`taskFundingRequired: false`). | Intègre un projet noyau existant dans le suivi budgétaire des projets de la vie. |
-| **`CHUB.PROJETS.DETAIL.LIRE`**<br>• **Var. 1** : `{ coreProjectId }` | **Générique** : `GET /api/bpm/projects/:id` (`mpv+astra`)<br>**Ex.** : `{ "demande": "CHUB.PROJETS.DETAIL.LIRE", "entree": { "coreProjectId": "prj_01J..." } }` | Retourne projet, budget, enveloppe, `rules`, `tasks[]`, `attachableTasks[]`, `overruns[]`, `requests[]`, `returns[]`, `charges[]` (`[-365j,+365j]`), 11 `cycleChecks`, `abandonPreview`. | Ouvre la fiche complète d'un projet (jauge, tâches, parts, dépenses, demandes, dépassements, retours). |
-| **`CHUB.PROJETS.BRANCHES_VIE.LISTER`**<br>• **Var. 1** : `{}` | **Générique** : `GET /api/bpm/life-projects` (`bo-bpm`)<br>**Ex.** : `{ "demande": "CHUB.PROJETS.BRANCHES_VIE.LISTER", "entree": {} }` | Liste légère des budgets standards enfants de la composition BPM. | Retourne rapidement les projets rattachés au budget de vie sans charger le détail des tâches. |
-| **`CHUB.PROJETS.BRANCHE_VIE.CREER`**<br>• **Var. 1** : `{ name?, project?, tasks: [{ title, ... }, ...] }` *(+ Classe 3 `requestKey`)* | **Générique** : `POST /api/bpm/life-projects` (`bo-bpm`)<br>**Ex.** : `{ "demande": "CHUB.PROJETS.BRANCHE_VIE.CREER", "entree": { "name": "Vacances été", "tasks": [{ "title": "Réserver billets" }] }, "contexte": { "requestKey": "branch-vac-01" } }` | Crée racine + budget standard (`taskFundingRequired: false`) + ≥ 1 tâche (sans `amount`/`fundingSource`, `tasks[i].projectId` interdit). | Crée en un appel une branche projet avec ses tâches initiales. |
-| **`CHUB.TACHES.VUE_ENSEMBLE.LIRE`**<br>• **Var. 1** : `{}` | **Générique** : `GET /api/bpm/tasks` (`mpv+astra`)<br>**Ex.** : `{ "demande": "CHUB.TACHES.VUE_ENSEMBLE.LIRE", "entree": {} }` | Liste toutes les tâches budgétées (`TaskBudget`) et les tâches libres rattachables (`attachable[]`). | Tableau transversal de toutes les tâches des projets avec avancement temps et financier. |
-| **`CHUB.TACHES.CREER`**<br>• **Var. 1 (Rattachée)** : `{ title, projectId, description?, status?, plannedHours?, spentHours?, startDate?, dueDate? }`<br>• **Var. 2 (Libre)** : `{ title, projectId?: null, ... }` *(+ Classe 3 `requestKey`)* | **Générique** : `POST /api/bpm/tasks` (`mpv+astra`)<br>**Ex.** : `{ "demande": "CHUB.TACHES.CREER", "entree": { "title": "Poser le carrelage", "projectId": "prj_01J...", "plannedHours": 16 }, "contexte": { "requestKey": "task-carrelage-01" } }` | Crée `MP_tasks` ; vérifie si `projectId` fourni qu'il s'agit d'un projet standard non abandonné (hors racine vie). | Ajoute une tâche rattachée à un projet ou en attente de rattachement. |
-| **`CHUB.PROJET.ENVELOPPE.ALLOUER`**<br>• **Var. 1 (Montant)** : `{ budgetId, amount }`<br>• **Var. 2 (Montant + source)** : `{ budgetId, amount, fundingSource: 'cycle'\|'patrimoine' }` *(+ Classe 3 `expectedRevision` `MB_budgets`)* | **Générique** : `PUT /api/bpm/project-budgets/:id/allocation` (`mpv+astra`)<br>**Ex.** : `{ "demande": "CHUB.PROJET.ENVELOPPE.ALLOUER", "entree": { "budgetId": "bdg_proj_01", "amount": 7500, "fundingSource": "patrimoine" }, "contexte": { "expectedRevision": 2 } }` | Met à jour `M_envelopes` + sync `MP_core_projects` ; bloque changement `fundingSource` si `fundingSourceLocked`, et réduction sous `billed`/`shares`/`paid`. | Fixe ou ajuste l'enveloppe d'un projet (et sa source tant qu'aucune dépense n'est réglée). |
-| **`CHUB.PROJET.REGLES_COUT.MODIFIER`**<br>• **Var. 1–4** : `{ budgetId, mode?: 'time-left'\|'time-spent', hourlyRate?: number\|null, essential?: boolean }` (≥ 1 champ) *(+ Classe 3 `expectedRevision` `MB_budgets`)* | **Générique** : `PUT /api/bpm/project-budgets/:id/task-cost` (`mpv+astra`)<br>**Ex.** : `{ "demande": "CHUB.PROJET.REGLES_COUT.MODIFIER", "entree": { "budgetId": "bdg_proj_01", "mode": "time-spent", "hourlyRate": 35, "essential": false }, "contexte": { "expectedRevision": 3 } }` | Met à jour `FN_envelope_rules` via `PROC_FN_envelope_rules` (invalidation `M_versions` O(1) de `PROC_FN_ventilations`). | Configure la valorisation horaire des tâches et le caractère essentiel du projet. |
-| **`CHUB.TACHE.PART.DEFINIR`**<br>• **Var. 1 (Allouer)** : `{ budgetId, taskId, amount }`<br>• **Var. 2 (Retirer)** : `{ budgetId, taskId, amount: null }`<br>• **Var. 3 (Dépassement)** : `{ ..., authorizeOverrun: true, note? }` *(+ Classe 3 `expectedRevision` `MB_budgets`)* | **Générique** : `PUT /api/bpm/project-budgets/:id/shares/:taskId` (`mpv+astra`)<br>**Ex. 1** : `{ "demande": "CHUB.TACHE.PART.DEFINIR", "entree": { "budgetId": "bdg_proj_01", "taskId": "tsk_01", "amount": 1200 }, "contexte": { "expectedRevision": 4 } }`<br>**Ex. 2 (Dépassement)** : `{ "demande": "CHUB.TACHE.PART.DEFINIR", "entree": { "budgetId": "bdg_proj_01", "taskId": "tsk_01", "amount": 1800, "authorizeOverrun": true, "note": "Surcoût" }, "contexte": { "expectedRevision": 5 } }` | Écrit la part dans `MP_tasks.allocatedShareCents / FN_res_ventilations` / `M_envelopes` (`< paidCents` refusé), crée dépassement si `authorizeOverrun` (refusé `409` si `pending` existe), maj `MP_tasks`. | Ventile une part de l'enveloppe projet sur une tâche (avec autorisation de dépassement éventuelle). |
-| **`CHUB.TACHE.PART.LIBERER`**<br>• **Var. 1** : `{ budgetId, taskId }` *(+ Classe 3 `expectedRevision` `MB_budgets`)* | **Générique** : `POST /api/bpm/project-budgets/:id/shares/:taskId/release` (`mpv+astra`)<br>**Ex.** : `{ "demande": "CHUB.TACHE.PART.LIBERER", "entree": { "budgetId": "bdg_proj_01", "taskId": "tsk_01" }, "contexte": { "expectedRevision": 5 } }` | Exige `task.status === 'done'`, `openCents === 0`, `unusedCents > 0`. Ramène la part à `paidCents \|\| null`. | Restitue le reliquat non dépensé d'une tâche terminée à l'enveloppe du projet. |
-| **`CHUB.TACHE.RETOUR.CONFIGURER`**<br>• **Var. 1 (Configurer)** : `{ budgetId, taskId, amount, label?, cadence? }`<br>• **Var. 2 (Supprimer)** : `{ budgetId, taskId, amount: null }` *(+ Classe 3 `expectedRevision` `MB_budgets`)* | **Générique** : `PUT /api/bpm/project-budgets/:id/returns/:taskId` (`mpv+astra`)<br>**Ex.** : `{ "demande": "CHUB.TACHE.RETOUR.CONFIGURER", "entree": { "budgetId": "bdg_proj_01", "taskId": "tsk_02", "amount": 400, "label": "Revente four", "cadence": "once" }, "contexte": { "expectedRevision": 5 } }` | Écrit `M_envelope_returns` (verrouillé dès `entryId` posé). Déclenchement immédiat si tâche déjà `done`, sinon via hook `M_EXT_H_RetourTacheTerminee`. | Programme un revenu/remboursement attendu à l'achèvement d'une tâche. |
-| **`CHUB.TACHE.BUDGET.DEMANDER`**<br>• **Var. 1** : `{ budgetId, taskId, amount, note? }` *(+ Classe 3 `requestKey`)* | **Générique** : `POST /api/bpm/project-budgets/:id/requests/:taskId` (`mpv+astra`)<br>**Ex.** : `{ "demande": "CHUB.TACHE.BUDGET.DEMANDER", "entree": { "budgetId": "bdg_proj_01", "taskId": "tsk_03", "amount": 850, "note": "Devis plombier" }, "contexte": { "requestKey": "req-plombier-01" } }` | Crée `M_envelope_requests` (`ONE_ACCORD_PER_TASK` `422`, 1 demande ouverte max `409`, autorisé avant allocation d'enveloppe). | Soumet formellement une demande de financement pour une tâche. |
-| **`CHUB.TACHE.BUDGET.DECIDER`**<br>• **Var. 1 (Approuver)** : `{ requestId, decision: 'approve', expectedBudgetRevision, note? }`<br>• **Var. 2 (Refuser)** : `{ requestId, decision: 'refuse', note? }`<br>• **Var. 3 (Annuler)** : `{ requestId, decision: 'cancel', note? }` *(+ Classe 3 `expectedRevision` `M_envelope_requests`)* | **Générique** : `POST /api/bpm/task-budget-requests/:id/decision` (`mpv+astra`)<br>**Ex. 1 (Approuver)** : `{ "demande": "CHUB.TACHE.BUDGET.DECIDER", "entree": { "requestId": "req_01J...", "decision": "approve", "expectedBudgetRevision": 6 }, "contexte": { "expectedRevision": 1 } }`<br>**Ex. 2 (Refuser)** : `{ "demande": "CHUB.TACHE.BUDGET.DECIDER", "entree": { "requestId": "req_01J...", "decision": "refuse" }, "contexte": { "expectedRevision": 1 } }` | Si `approve` et `over > 0`, crée dépassement `ventilation` `pending` et passe en `awaiting-life` ; `refuse`/`cancel` refuse aussi le dépassement lié. | Approuve, refuse ou annule une demande de budget tâche. |
-| **`CHUB.PROJET.DEPASSEMENT.DEMANDER`**<br>• **Var. 1 (En attente)** : `{ budgetId, reason: 'ventilation'\|'reglement', amount, taskId?, note? }`<br>• **Var. 2 (Approbation directe)** : `{ ..., approve: true }` *(+ Classe 3 `requestKey`)* | **Générique** : `POST /api/bpm/project-budgets/:id/overruns` (`mpv+astra`)<br>**Ex.** : `{ "demande": "CHUB.PROJET.DEPASSEMENT.DEMANDER", "entree": { "budgetId": "bdg_proj_01", "reason": "ventilation", "amount": 500, "approve": true, "note": "Rallonge" }, "contexte": { "requestKey": "ovr-cuisine-500" } }` | Crée `M_envelope_overruns` (1 `pending` max/enveloppe `409`) ; si `approve: true`, calcule `billingDate = period.end`. | Demande (ou autorise immédiatement) un dépassement ponctuel d'enveloppe. |
-| **`CHUB.PROJET.DEPASSEMENT.DECIDER`**<br>• **Var. 1 (Approuver)** : `{ overrunId, decision: 'approve', note? }`<br>• **Var. 2 (Refuser)** : `{ overrunId, decision: 'refuse', note? }` *(+ Classe 3 `expectedRevision` `M_envelope_overruns`)* | **Générique** : `POST /api/bpm/overruns/:id/decision` (`mpv+astra`)<br>**Ex.** : `{ "demande": "CHUB.PROJET.DEPASSEMENT.DECIDER", "entree": { "overrunId": "ovr_01J...", "decision": "approve" }, "contexte": { "expectedRevision": 1 } }` | Valide/refuse un dépassement (`'cancel'` interdit `400`). Débloque `awaiting-life` (ou repasse en `'pending'` avec `notice` si concurrence de parts). | Arbitre côté budget de vie une demande de dépassement d'enveloppe. |
-| **`CHUB.PROJET.DEPASSEMENTS.FACTURER`**<br>• **Var. 1 (Tous)** : `{}`<br>• **Var. 2 (Un projet)** : `{ budgetId }` | **Générique** : `POST /api/bpm/overruns/bill` (`mpv+astra`)<br>**Ex.** : `{ "demande": "CHUB.PROJET.DEPASSEMENTS.FACTURER", "entree": { "budgetId": "bdg_proj_01" } }` | Passe en `'billed'` les dépassements `'approved'` dont `billingDate <= today()` (sinon `422` + `nextBillingDate`) ; consolide dans `M_envelopes` (0 flux). | Consolide en fin de cycle les dépassements autorisés dans l'enveloppe du projet. |
-| **`CHUB.PROJET.ABANDONNER`**<br>• **Var. 1** : `{ budgetId }`<br>• **Var. 2** : `{ budgetId, reason }` *(+ Classe 3 `expectedRevision` `MB_budgets`)* | **Générique** : `POST /api/bpm/project-budgets/:id/abandon` (`mpv+astra`)<br>**Ex.** : `{ "demande": "CHUB.PROJET.ABANDONNER", "entree": { "budgetId": "bdg_proj_01", "reason": "Projet reporté" }, "contexte": { "expectedRevision": 8 } }` | Plan atomique 8 étapes `FUNC_FN_abandon`, écrit `M_envelope_abandonments`, ramène l'enveloppe au réglé, annule prévus/demandes/retours, ferme aux écritures. | Clôt définitivement un projet abandonné et restitue toute l'enveloppe non consommée. |
-| **`CHUB.PROJET.REPRENDRE`**<br>• **Var. 1** : `{ budgetId }` *(+ Classe 3 `expectedRevision` `MB_budgets`)* | **Générique** : `POST /api/bpm/project-budgets/:id/resume` (`mpv+astra`)<br>**Ex.** : `{ "demande": "CHUB.PROJET.REPRENDRE", "entree": { "budgetId": "bdg_proj_01" }, "contexte": { "expectedRevision": 9 } }` | Passe `M_envelopes.status` `abandoned → active` sans restaurer l'ancienne enveloppe ni les lignes annulées. | Réactive un projet précédemment abandonné pour reprendre son suivi. |
+| **`CHUB.PROJETS.VUE_ENSEMBLE.LIRE`**<br>• **Var. 1** : `{}` | **Générique** : `GET /api/mon-projet-de-vie/projects` (`mon-projet-de-vie`)<br>**Ex.** : `{ "demande": "CHUB.PROJETS.VUE_ENSEMBLE.LIRE", "entree": {} }` | 11 lots SQL (`projects`, `tasks`, `fn*`, `overruns`). Retourne `lifeProject`, `life`, `projects[]` et `candidates[]`. | Tableau de bord de tous les projets de la vie : enveloppes, consommé, demandes et alertes. |
+| **`CHUB.PROJETS.CREER`**<br>• **Var. 1 (Minimal)** : `{ title, description?, priority?, startDate?, dueDate? }`<br>• **Var. 2 (Enveloppe)** : `{ ..., amount (>0), fundingSource?: 'cycle'\|'patrimoine' }`<br>• **Var. 3 (Règles coût)** : `{ ..., taskCostMode?, hourlyRate?, essential? }` *(+ Classe 3 `requestKey`)* | **Générique** : `POST /api/mon-projet-de-vie/projects` (`mon-projet-de-vie`)<br>**Ex.** : `{ "demande": "CHUB.PROJETS.CREER", "entree": { "title": "Rénovation cuisine", "amount": 6000, "fundingSource": "patrimoine", "essential": true }, "contexte": { "requestKey": "proj-cuisine-01" } }` | Crée atomiquement `MP_core_projects` + `M_envelopes` + `FN_envelope_rules` (`taskFundingRequired: true`) + `MB_budgets` standard (`amount: 0` refusé `422`). | Crée un projet de la vie avec son enveloppe, sa source et ses règles de valorisation. |
+| **`CHUB.PROJETS.ADOPTER_NOYAU`**<br>• **Var. 1** : `{ coreProjectId }`<br>• **Var. 2** : `{ coreProjectId, name }` *(+ Classe 3 `requestKey`)* | **Générique** : `POST /api/mon-projet-de-vie/projects/adopt` (`mon-projet-de-vie`)<br>**Ex.** : `{ "demande": "CHUB.PROJETS.ADOPTER_NOYAU", "entree": { "coreProjectId": "prj_01J...", "name": "Jardin" }, "contexte": { "requestKey": "adopt-jardin-01" } }` | Rattache un `MP_core_projects` (hors racine vie/patrimoine) à un `MB_budgets` standard (`taskFundingRequired: false`). | Intègre un projet noyau existant dans le suivi budgétaire des projets de la vie. |
+| **`CHUB.PROJETS.DETAIL.LIRE`**<br>• **Var. 1** : `{ coreProjectId }` | **Générique** : `GET /api/mon-projet-de-vie/projects/:id` (`mon-projet-de-vie`)<br>**Ex.** : `{ "demande": "CHUB.PROJETS.DETAIL.LIRE", "entree": { "coreProjectId": "prj_01J..." } }` | Retourne projet, budget, enveloppe, `rules`, `tasks[]`, `attachableTasks[]`, `overruns[]`, `requests[]`, `returns[]`, `charges[]` (`[-365j,+365j]`), 11 `cycleChecks`, `abandonPreview`. | Ouvre la fiche complète d'un projet (jauge, tâches, parts, dépenses, demandes, dépassements, retours). |
+| **`CHUB.PROJETS.BRANCHES_VIE.LISTER`**<br>• **Var. 1** : `{}` | **Générique** : `GET /api/mon-projet-de-vie/life-projects` (`mon-projet-de-vie-bo`)<br>**Ex.** : `{ "demande": "CHUB.PROJETS.BRANCHES_VIE.LISTER", "entree": {} }` | Liste légère des budgets standards enfants de la composition BPM. | Retourne rapidement les projets rattachés au budget de vie sans charger le détail des tâches. |
+| **`CHUB.PROJETS.BRANCHE_VIE.CREER`**<br>• **Var. 1** : `{ name?, project?, tasks: [{ title, ... }, ...] }` *(+ Classe 3 `requestKey`)* | **Générique** : `POST /api/mon-projet-de-vie/life-projects` (`mon-projet-de-vie-bo`)<br>**Ex.** : `{ "demande": "CHUB.PROJETS.BRANCHE_VIE.CREER", "entree": { "name": "Vacances été", "tasks": [{ "title": "Réserver billets" }] }, "contexte": { "requestKey": "branch-vac-01" } }` | Crée racine + budget standard (`taskFundingRequired: false`) + ≥ 1 tâche (sans `amount`/`fundingSource`, `tasks[i].projectId` interdit). | Crée en un appel une branche projet avec ses tâches initiales. |
+| **`CHUB.TACHES.VUE_ENSEMBLE.LIRE`**<br>• **Var. 1** : `{}` | **Générique** : `GET /api/mon-projet-de-vie/tasks` (`mon-projet-de-vie`)<br>**Ex.** : `{ "demande": "CHUB.TACHES.VUE_ENSEMBLE.LIRE", "entree": {} }` | Liste toutes les tâches budgétées (`TaskBudget`) et les tâches libres rattachables (`attachable[]`). | Tableau transversal de toutes les tâches des projets avec avancement temps et financier. |
+| **`CHUB.TACHES.CREER`**<br>• **Var. 1 (Rattachée)** : `{ title, projectId, description?, status?, plannedHours?, spentHours?, startDate?, dueDate? }`<br>• **Var. 2 (Libre)** : `{ title, projectId?: null, ... }` *(+ Classe 3 `requestKey`)* | **Générique** : `POST /api/mon-projet-de-vie/tasks` (`mon-projet-de-vie`)<br>**Ex.** : `{ "demande": "CHUB.TACHES.CREER", "entree": { "title": "Poser le carrelage", "projectId": "prj_01J...", "plannedHours": 16 }, "contexte": { "requestKey": "task-carrelage-01" } }` | Crée `MP_tasks` ; vérifie si `projectId` fourni qu'il s'agit d'un projet standard non abandonné (hors racine vie). | Ajoute une tâche rattachée à un projet ou en attente de rattachement. |
+| **`CHUB.PROJET.ENVELOPPE.ALLOUER`**<br>• **Var. 1 (Montant)** : `{ budgetId, amount }`<br>• **Var. 2 (Montant + source)** : `{ budgetId, amount, fundingSource: 'cycle'\|'patrimoine' }` *(+ Classe 3 `expectedRevision` `MB_budgets`)* | **Générique** : `PUT /api/mon-projet-de-vie/project-budgets/:id/allocation` (`mon-projet-de-vie`)<br>**Ex.** : `{ "demande": "CHUB.PROJET.ENVELOPPE.ALLOUER", "entree": { "budgetId": "bdg_proj_01", "amount": 7500, "fundingSource": "patrimoine" }, "contexte": { "expectedRevision": 2 } }` | Met à jour `M_envelopes` + sync `MP_core_projects` ; bloque changement `fundingSource` si `fundingSourceLocked`, et réduction sous `billed`/`shares`/`paid`. | Fixe ou ajuste l'enveloppe d'un projet (et sa source tant qu'aucune dépense n'est réglée). |
+| **`CHUB.PROJET.REGLES_COUT.MODIFIER`**<br>• **Var. 1–4** : `{ budgetId, mode?: 'time-left'\|'time-spent', hourlyRate?: number\|null, essential?: boolean }` (≥ 1 champ) *(+ Classe 3 `expectedRevision` `MB_budgets`)* | **Générique** : `PUT /api/mon-projet-de-vie/project-budgets/:id/task-cost` (`mon-projet-de-vie`)<br>**Ex.** : `{ "demande": "CHUB.PROJET.REGLES_COUT.MODIFIER", "entree": { "budgetId": "bdg_proj_01", "mode": "time-spent", "hourlyRate": 35, "essential": false }, "contexte": { "expectedRevision": 3 } }` | Met à jour `FN_envelope_rules` via `PROC_FN_envelope_rules` (invalidation `M_versions` O(1) de `PROC_FN_ventilations`). | Configure la valorisation horaire des tâches et le caractère essentiel du projet. |
+| **`CHUB.TACHE.PART.DEFINIR`**<br>• **Var. 1 (Allouer)** : `{ budgetId, taskId, amount }`<br>• **Var. 2 (Retirer)** : `{ budgetId, taskId, amount: null }`<br>• **Var. 3 (Dépassement)** : `{ ..., authorizeOverrun: true, note? }` *(+ Classe 3 `expectedRevision` `MB_budgets`)* | **Générique** : `PUT /api/mon-projet-de-vie/project-budgets/:id/shares/:taskId` (`mon-projet-de-vie`)<br>**Ex. 1** : `{ "demande": "CHUB.TACHE.PART.DEFINIR", "entree": { "budgetId": "bdg_proj_01", "taskId": "tsk_01", "amount": 1200 }, "contexte": { "expectedRevision": 4 } }`<br>**Ex. 2 (Dépassement)** : `{ "demande": "CHUB.TACHE.PART.DEFINIR", "entree": { "budgetId": "bdg_proj_01", "taskId": "tsk_01", "amount": 1800, "authorizeOverrun": true, "note": "Surcoût" }, "contexte": { "expectedRevision": 5 } }` | Écrit la part dans `MP_tasks.allocatedShareCents / FN_res_ventilations` / `M_envelopes` (`< paidCents` refusé), crée dépassement si `authorizeOverrun` (refusé `409` si `pending` existe), maj `MP_tasks`. | Ventile une part de l'enveloppe projet sur une tâche (avec autorisation de dépassement éventuelle). |
+| **`CHUB.TACHE.PART.LIBERER`**<br>• **Var. 1** : `{ budgetId, taskId }` *(+ Classe 3 `expectedRevision` `MB_budgets`)* | **Générique** : `POST /api/mon-projet-de-vie/project-budgets/:id/shares/:taskId/release` (`mon-projet-de-vie`)<br>**Ex.** : `{ "demande": "CHUB.TACHE.PART.LIBERER", "entree": { "budgetId": "bdg_proj_01", "taskId": "tsk_01" }, "contexte": { "expectedRevision": 5 } }` | Exige `task.status === 'done'`, `openCents === 0`, `unusedCents > 0`. Ramène la part à `paidCents \|\| null`. | Restitue le reliquat non dépensé d'une tâche terminée à l'enveloppe du projet. |
+| **`CHUB.TACHE.RETOUR.CONFIGURER`**<br>• **Var. 1 (Configurer)** : `{ budgetId, taskId, amount, label?, cadence? }`<br>• **Var. 2 (Supprimer)** : `{ budgetId, taskId, amount: null }` *(+ Classe 3 `expectedRevision` `MB_budgets`)* | **Générique** : `PUT /api/mon-projet-de-vie/project-budgets/:id/returns/:taskId` (`mon-projet-de-vie`)<br>**Ex.** : `{ "demande": "CHUB.TACHE.RETOUR.CONFIGURER", "entree": { "budgetId": "bdg_proj_01", "taskId": "tsk_02", "amount": 400, "label": "Revente four", "cadence": "once" }, "contexte": { "expectedRevision": 5 } }` | Écrit `M_envelope_returns` (verrouillé dès `entryId` posé). Déclenchement immédiat si tâche déjà `done`, sinon via hook `M_EXT_H_RetourTacheTerminee`. | Programme un revenu/remboursement attendu à l'achèvement d'une tâche. |
+| **`CHUB.TACHE.BUDGET.DEMANDER`**<br>• **Var. 1** : `{ budgetId, taskId, amount, note? }` *(+ Classe 3 `requestKey`)* | **Générique** : `POST /api/mon-projet-de-vie/project-budgets/:id/requests/:taskId` (`mon-projet-de-vie`)<br>**Ex.** : `{ "demande": "CHUB.TACHE.BUDGET.DEMANDER", "entree": { "budgetId": "bdg_proj_01", "taskId": "tsk_03", "amount": 850, "note": "Devis plombier" }, "contexte": { "requestKey": "req-plombier-01" } }` | Crée `M_envelope_requests` (`ONE_ACCORD_PER_TASK` `422`, 1 demande ouverte max `409`, autorisé avant allocation d'enveloppe). | Soumet formellement une demande de financement pour une tâche. |
+| **`CHUB.TACHE.BUDGET.DECIDER`**<br>• **Var. 1 (Approuver)** : `{ requestId, decision: 'approve', expectedBudgetRevision, note? }`<br>• **Var. 2 (Refuser)** : `{ requestId, decision: 'refuse', note? }`<br>• **Var. 3 (Annuler)** : `{ requestId, decision: 'cancel', note? }` *(+ Classe 3 `expectedRevision` `M_envelope_requests`)* | **Générique** : `POST /api/mon-projet-de-vie/task-budget-requests/:id/decision` (`mon-projet-de-vie`)<br>**Ex. 1 (Approuver)** : `{ "demande": "CHUB.TACHE.BUDGET.DECIDER", "entree": { "requestId": "req_01J...", "decision": "approve", "expectedBudgetRevision": 6 }, "contexte": { "expectedRevision": 1 } }`<br>**Ex. 2 (Refuser)** : `{ "demande": "CHUB.TACHE.BUDGET.DECIDER", "entree": { "requestId": "req_01J...", "decision": "refuse" }, "contexte": { "expectedRevision": 1 } }` | Si `approve` et `over > 0`, crée dépassement `ventilation` `pending` et passe en `awaiting-life` ; `refuse`/`cancel` refuse aussi le dépassement lié. | Approuve, refuse ou annule une demande de budget tâche. |
+| **`CHUB.PROJET.DEPASSEMENT.DEMANDER`**<br>• **Var. 1 (En attente)** : `{ budgetId, reason: 'ventilation'\|'reglement', amount, taskId?, note? }`<br>• **Var. 2 (Approbation directe)** : `{ ..., approve: true }` *(+ Classe 3 `requestKey`)* | **Générique** : `POST /api/mon-projet-de-vie/project-budgets/:id/overruns` (`mon-projet-de-vie`)<br>**Ex.** : `{ "demande": "CHUB.PROJET.DEPASSEMENT.DEMANDER", "entree": { "budgetId": "bdg_proj_01", "reason": "ventilation", "amount": 500, "approve": true, "note": "Rallonge" }, "contexte": { "requestKey": "ovr-cuisine-500" } }` | Crée `M_envelope_overruns` (1 `pending` max/enveloppe `409`) ; si `approve: true`, calcule `billingDate = period.end`. | Demande (ou autorise immédiatement) un dépassement ponctuel d'enveloppe. |
+| **`CHUB.PROJET.DEPASSEMENT.DECIDER`**<br>• **Var. 1 (Approuver)** : `{ overrunId, decision: 'approve', note? }`<br>• **Var. 2 (Refuser)** : `{ overrunId, decision: 'refuse', note? }` *(+ Classe 3 `expectedRevision` `M_envelope_overruns`)* | **Générique** : `POST /api/mon-projet-de-vie/overruns/:id/decision` (`mon-projet-de-vie`)<br>**Ex.** : `{ "demande": "CHUB.PROJET.DEPASSEMENT.DECIDER", "entree": { "overrunId": "ovr_01J...", "decision": "approve" }, "contexte": { "expectedRevision": 1 } }` | Valide/refuse un dépassement (`'cancel'` interdit `400`). Débloque `awaiting-life` (ou repasse en `'pending'` avec `notice` si concurrence de parts). | Arbitre côté budget de vie une demande de dépassement d'enveloppe. |
+| **`CHUB.PROJET.DEPASSEMENTS.FACTURER`**<br>• **Var. 1 (Tous)** : `{}`<br>• **Var. 2 (Un projet)** : `{ budgetId }` | **Générique** : `POST /api/mon-projet-de-vie/overruns/bill` (`mon-projet-de-vie`)<br>**Ex.** : `{ "demande": "CHUB.PROJET.DEPASSEMENTS.FACTURER", "entree": { "budgetId": "bdg_proj_01" } }` | Passe en `'billed'` les dépassements `'approved'` dont `billingDate <= today()` (sinon `422` + `nextBillingDate`) ; consolide dans `M_envelopes` (0 flux). | Consolide en fin de cycle les dépassements autorisés dans l'enveloppe du projet. |
+| **`CHUB.PROJET.ABANDONNER`**<br>• **Var. 1** : `{ budgetId }`<br>• **Var. 2** : `{ budgetId, reason }` *(+ Classe 3 `expectedRevision` `MB_budgets`)* | **Générique** : `POST /api/mon-projet-de-vie/project-budgets/:id/abandon` (`mon-projet-de-vie`)<br>**Ex.** : `{ "demande": "CHUB.PROJET.ABANDONNER", "entree": { "budgetId": "bdg_proj_01", "reason": "Projet reporté" }, "contexte": { "expectedRevision": 8 } }` | Plan atomique 8 étapes `FUNC_FN_abandon`, écrit `M_envelope_abandonments`, ramène l'enveloppe au réglé, annule prévus/demandes/retours, ferme aux écritures. | Clôt définitivement un projet abandonné et restitue toute l'enveloppe non consommée. |
+| **`CHUB.PROJET.REPRENDRE`**<br>• **Var. 1** : `{ budgetId }` *(+ Classe 3 `expectedRevision` `MB_budgets`)* | **Générique** : `POST /api/mon-projet-de-vie/project-budgets/:id/resume` (`mon-projet-de-vie`)<br>**Ex.** : `{ "demande": "CHUB.PROJET.REPRENDRE", "entree": { "budgetId": "bdg_proj_01" }, "contexte": { "expectedRevision": 9 } }` | Passe `M_envelopes.status` `abandoned → active` sans restaurer l'ancienne enveloppe ni les lignes annulées. | Réactive un projet précédemment abandonné pour reprendre son suivi. |
 
 ---
 
@@ -2563,11 +2563,11 @@ En complément des **92 demandes du cœur `BPM`**, toutes les familles de servic
 
 ## A3.1 Capacités déjà codées, testées et exécutables dès aujourd'hui via `CHUB` (16 appels)
 
-> Six autres capacités, autrefois rangées ici, servent dans « Mon projet de vie » et portent désormais l'étiquette `mpv+astra` : `PILOTAGE.CHIFFRE`, `PILOTAGE.METEO`, `PILOTAGE.DIRECTIVES`, `PILOTAGE.PERSPECTIVE_TRESORERIE`, `VISION.MODIFIER` et `PATRIMOINE.MODIFIER`.
+> Six autres capacités, autrefois rangées ici, servent dans « Mon projet de vie » et portent désormais l'étiquette `mon-projet-de-vie` : `PILOTAGE.CHIFFRE`, `PILOTAGE.METEO`, `PILOTAGE.DIRECTIVES`, `PILOTAGE.PERSPECTIVE_TRESORERIE`, `VISION.MODIFIER` et `PATRIMOINE.MODIFIER`.
 
 Ces **16 capacités** sont **100 % opérationnelles côté Back-Office `BPM` (`N3`)** et immédiatement invocables via `ChubClient` sans aucune ligne de back-office supplémentaire :
 
-Toutes portent l'exposition `bo-bpm` :
+Toutes portent l'exposition `mon-projet-de-vie-bo` :
 
 - **Composition & assistant atomique (`3`)** : `CHUB.COMPOSITION.PREPARATION.LIRE`, `CHUB.COMPOSITION.PREPARER`, `CHUB.DEMARRAGE.EXECUTER` (assistant multi-étapes atomique `principal` ou `branch` avec références temporaires `new:<tempRef>`).
 - **Horloge & navigation temporelle (`3`)** : `CHUB.CYCLE.HORLOGE.LIRE`, `CHUB.CYCLE.PERIODES.LISTER`, `CHUB.CYCLE.PERIODE_PAR_DATE.LIRE`.

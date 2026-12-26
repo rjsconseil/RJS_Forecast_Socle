@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { at, camille, key, makeSocle, makeUser, rejects, TODAY } from './helpers.mjs';
 
-const projects = (socle) => socle.modules.bpm.projects;
+const projects = (socle) => socle.modules['mon-projet-de-vie'].projects;
 const detail = (socle, ctx, p) => projects(socle).projectDetail(ctx, p.coreProjectId);
 async function task(socle, ctx, p, title = 'Travaux') {
   return projects(socle).createTask(ctx, { requestKey: key(), title, projectId: p?.coreProjectId, plannedHours: 12 });
@@ -80,7 +80,7 @@ test('BPM : préparer une tâche, la rattacher plus tard et financer ensuite le 
   const approved = await decide(socle, ctx, p, r);
   assert.equal(approved.request.status, 'approved');
   assert.deepEqual([approved.detail.budget.sharesCents, approved.detail.budget.availableCents], [6000, 4000]);
-  assert.equal(socle.modules.bpm.figure(ctx, 'bpm.charges').value, 0);
+  assert.equal(socle.modules['mon-projet-de-vie'].figure(ctx, 'bpm.charges').value, 0);
   assert.equal(d.budget.paidCents, 0);
 });
 
@@ -131,15 +131,15 @@ test('budget épuisé : seul le manque est soumis au parent ; son accord accorde
     [d.requests[0].status, d.budget.sharesCents, d.budget.ceilingCents, d.budget.state],
     ['approved', 15000, 15000, 'deficit'],
   );
-  assert.equal(loaded.modules.bpm.figure(ctx, 'bpm.charges').value, 0, 'autoriser un dépassement ne dépense rien');
+  assert.equal(loaded.modules['mon-projet-de-vie'].figure(ctx, 'bpm.charges').value, 0, 'autoriser un dépassement ne dépense rien');
   await operation(loaded, ctx, p, t, 140);
-  assert.equal(loaded.modules.bpm.figure(ctx, 'bpm.charges').value, 140);
+  assert.equal(loaded.modules['mon-projet-de-vie'].figure(ctx, 'bpm.charges').value, 140);
   assert.deepEqual([detail(loaded, ctx, p).budget.remainingCents, detail(loaded, ctx, p).budget.periodPaidCents], [1000, 14000]);
   await at('2026-11-30', async () => {
     await projects(loaded).billOverruns(ctx, {});
     assert.equal(detail(loaded, ctx, p).budget.allocationCents, 15000);
     assert.equal(detail(loaded, ctx, p).budget.approvedOverrunCents, 0);
-    assert.equal(loaded.modules.bpm.figure(ctx, 'bpm.charges').value, 140, 'la facturation ne compte pas deux fois le règlement');
+    assert.equal(loaded.modules['mon-projet-de-vie'].figure(ctx, 'bpm.charges').value, 140, 'la facturation ne compte pas deux fois le règlement');
     assert.equal(detail(loaded, ctx, p).checks.find((c) => c.code === 'paid-ceiling').level, 'ok');
     assert.equal(detail(loaded, ctx, p).checks.find((c) => c.code === 'period-reconciliation').level, 'ok');
   });
@@ -346,7 +346,7 @@ test('consommation au temps : même pourcentage de la part, règlements réels d
   const projection = detail(socle, ctx, p).tasks[0].budget;
   assert.deepEqual([projection.timeConsumptionPercent, projection.timeConsumedCents, projection.timeRemainingCents], [60, 30000, 20000]);
   assert.equal(projection.paidCents, 0);
-  assert.equal(socle.modules.bpm.figure(ctx, 'bpm.charges').value, 0, 'la saisie de temps ne crée pas de dépense');
+  assert.equal(socle.modules['mon-projet-de-vie'].figure(ctx, 'bpm.charges').value, 0, 'la saisie de temps ne crée pas de dépense');
   const over = await socle.modules.core.updateTask(ctx, t.task.id, { expectedRevision: updated.task.revision, spentHours: 12 });
   assert.equal(detail(socle, ctx, p).tasks[0].budget.timeRemainingCents, -10000, 'le dépassement de temps reste visible');
   await socle.modules.core.updateTask(ctx, t.task.id, { expectedRevision: over.task.revision, plannedHours: null });
@@ -427,7 +427,7 @@ test('règlement financé : réservation initiale groupée sans dépense supplé
   const d=detail(socle,ctx,p);
   assert.equal(d.budget.shares[t.task.id],3000);
   assert.equal(d.budget.paidCents,3000);
-  assert.equal(socle.modules.bpm.figure(ctx,'bpm.charges').value,30);
+  assert.equal(socle.modules['mon-projet-de-vie'].figure(ctx,'bpm.charges').value,30);
   assert.equal(Object.values(socle.state.operations).filter(o=>o.budgetId===p.budgetId).length,1);
 });
 
@@ -451,7 +451,7 @@ test('un seul accord par tâche : un deuxième accord est refusé, on supprime l
   await decide(socle, ctx, p, r2);
   assert.equal(socle.state.tasks[t.task.id].allocatedShareCents, 15000, 'la part est celle du nouvel accord');
   // Deux demandes approuvées dans le cycle, mais une seule part : Bilans compte 150 €, pas 250 €.
-  const d = socle.modules.bpm.bilans.detail(ctx, 'current').bilan.decisions;
+  const d = socle.modules['mon-projet-de-vie'].bilans.detail(ctx, 'current').bilan.decisions;
   assert.equal(d.sharesGranted, 1);
   assert.equal(d.sharesGrantedCents, 15000);
 });

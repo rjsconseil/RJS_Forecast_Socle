@@ -2,10 +2,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { at, camille, key, makeSocle, operation } from './helpers.mjs';
-import { weatherOf } from '../src/modules/bpm/meteo.mjs';
+import { weatherOf } from '../src/modules/mon-projet-de-vie/meteo.mjs';
 
-const P = (s) => s.modules.bpm.projects;
-const meteo = (s, ctx) => s.modules.bpm.meteo.report(ctx);
+const P = (s) => s.modules['mon-projet-de-vie'].projects;
+const meteo = (s, ctx) => s.modules['mon-projet-de-vie'].meteo.report(ctx);
 const sig = (...hs) => hs.map((health) => ({ health }));
 
 test('règle de la météo : deux alertes = orage, une = nuages, à surveiller = éclaircies, sinon soleil', () => {

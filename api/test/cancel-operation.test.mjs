@@ -8,7 +8,7 @@ test("annuler une saisie en double : elle sort des sommes, pas d'une période cl
   t.after(() => socle.close());
   const { ctx } = await camille(socle);
   const budget = socle.modules.budget;
-  const bpm = socle.modules.bpm;
+  const bpm = socle.modules['mon-projet-de-vie'];
   const spent = (periodKey) => bpm.reads.summary(ctx, { period: periodKey }).figures["bpm.charges"].valueCents;
 
   const { operation: old } = await operation(socle, ctx, { direction: "charge", label: "Pharmacie", amount: 30, date: "2026-09-10", costCenterRef: "std:sante" });
@@ -33,8 +33,8 @@ test("remboursement d'un projet : revenu du cycle et réduction du coût net de 
   const { socle } = await makeSocle();
   t.after(() => socle.close());
   const { ctx } = await camille(socle);
-  const P = socle.modules.bpm.projects;
-  const spent = () => socle.modules.bpm.life.lifeManagement(ctx, { periodKey: "2026-11" }).cycle.flows;
+  const P = socle.modules['mon-projet-de-vie'].projects;
+  const spent = () => socle.modules['mon-projet-de-vie'].life.lifeManagement(ctx, { periodKey: "2026-11" }).cycle.flows;
   const p = await P.createProject(ctx, { requestKey: key(), title: "Week-end", amount: 300 });
   const { task } = await P.createTask(ctx, { requestKey: key(), projectId: p.coreProjectId, title: "Sorties" });
   let b = socle.state.budgets[p.budgetId];
@@ -52,6 +52,6 @@ test("remboursement d'un projet : revenu du cycle et réduction du coût net de 
   const d = P.projectDetail(ctx, p.coreProjectId);
   assert.equal(d.budget.paidCents, 0);
   assert.equal(d.tasks.find((x) => (x.task?.id ?? x.id) === task.id).budget.paidCents, 0);
-  const loisirs = socle.modules.bpm.reads.capsReview(ctx, { period: "2026-11" }).centers.find((c) => c.ref === "std:loisirs");
+  const loisirs = socle.modules['mon-projet-de-vie'].reads.capsReview(ctx, { period: "2026-11" }).centers.find((c) => c.ref === "std:loisirs");
   assert.equal(loisirs?.engagedCents ?? 0, 9000, "un revenu est classé sur son poste de revenu, sans annuler la dépense du poste loisirs");
 });

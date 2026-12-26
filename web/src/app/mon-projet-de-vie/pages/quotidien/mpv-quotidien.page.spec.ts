@@ -2,9 +2,9 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { Api, RecetteContext } from '../../../core/api.service';
-import { BpmApi } from '../../../platform/connexion';
-import type { BpmLifeManagement } from '../../../platform/connexion';
-import { apiFixtures } from '../../bpm/testing/api-fixtures';
+import { MpvAcces } from '../../tampon';
+import type { BpmLifeManagement } from '../../tampon';
+import { apiFixtures } from '../../testing/api-fixtures';
 import { MpvQuotidienPage } from './mpv-quotidien.page';
 
 // Réponse réelle du serveur (profil de recette) : le parcours, les chiffres et les règlements tels qu'ils arrivent.
@@ -37,7 +37,7 @@ describe('Mon projet de vie · Mon quotidien', () => {
     }));
     TestBed.configureTestingModule({ providers: [
       provideRouter([{ path: 'mon-projet-de-vie', component: MpvQuotidienPage }, { path: '**', children: [] }]),
-      { provide: Api, useValue: {} }, { provide: BpmApi, useValue: { lifeManagement, figure, meteo } },
+      { provide: Api, useValue: {} }, { provide: MpvAcces, useValue: { lifeManagement, figure, meteo } },
     ] });
     TestBed.inject(RecetteContext).select('quotidien-test', { remember: false });
     harness = await RouterTestingHarness.create();

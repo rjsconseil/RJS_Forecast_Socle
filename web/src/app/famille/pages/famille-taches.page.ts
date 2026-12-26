@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { RouterLink } from '@angular/router';
 import { PercentPipe } from '../../core/format';
 import { TextePipe } from '../../core/textes';
-import { BpmPageContext } from '../../platform/page-context';
+import { TamponContextePage } from '../../platform/tampon/tampon-contexte';
 import { FamilleColonneBloc } from '../cadre/famille-colonne';
 import { FamilleLecture } from '../composants/famille-lecture';
 import { FamillePriorite } from '../composants/famille-priorite';
@@ -56,7 +56,7 @@ export class FamilleTachesPage {
   protected readonly gestes = inject(GestesProjets);
   protected readonly decisions = inject(GestesDecisions);
   private readonly foyer = inject(FamilleFoyer);
-  private readonly ctx = inject(BpmPageContext);
+  private readonly ctx = inject(TamponContextePage);
   protected readonly projets = familleUrl('projets');
   protected readonly axes: readonly AxeDeTaches[] = ['statut', 'echeance', 'personne', 'projet'];
   protected readonly titres: Record<AxeDeTaches, string> = {

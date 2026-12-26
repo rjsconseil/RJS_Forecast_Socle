@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { at, camille, key, makeSocle, operation, rejects } from './helpers.mjs';
 
 async function projectWithTask(s, ctx, input) {
-  const project = await s.modules.bpm.projects.createProject(ctx, { requestKey: key('projet'), ...input });
-  const { task } = await s.modules.bpm.projects.createTask(ctx, {
+  const project = await s.modules['mon-projet-de-vie'].projects.createProject(ctx, { requestKey: key('projet'), ...input });
+  const { task } = await s.modules['mon-projet-de-vie'].projects.createTask(ctx, {
     requestKey: key('tâche'), projectId: project.coreProjectId, title: input.title + ' · tâche',
   });
   return { ...project, taskId: task.id };
@@ -15,7 +15,7 @@ test('le registre quotidien et projets partage les postes et les lignes sans dou
   t.after(() => s.close());
   const { ctx } = await camille(s);
   const { ctx: other } = await camille(s, { label: 'Autre profil' });
-  const { budget, bpm } = s.modules;
+  const { budget, 'mon-projet-de-vie': bpm } = s.modules;
   const trip = await at('2026-10-01', () => projectWithTask(s, ctx, { title: 'Voyage au Japon', amount: 1500, fundingSource: 'cycle' }));
   const sale = await projectWithTask(s, ctx, { title: 'Vide-grenier' });
   const transport = { direction: 'charge', date: '2026-11-02', costCenterRef: 'std:transport' };
@@ -63,7 +63,7 @@ test('ajouter des moyens conserve les dates des flux et une révision périmée 
   const { socle: s } = await makeSocle();
   t.after(() => s.close());
   const { ctx } = await camille(s);
-  const { bpm } = s.modules;
+  const { 'mon-projet-de-vie': bpm } = s.modules;
   const p = await at('2026-09-01', () => projectWithTask(s, ctx, { title: 'Rénovation', amount: 8000, fundingSource: 'patrimoine' }));
   const read = () => bpm.projects.projectDetail(ctx, p.coreProjectId).budget;
   const { revision, allocationDate } = read();
@@ -78,7 +78,7 @@ test('projection Astra : dernier patrimoine clôturé, épargne par cycle, objec
   const { socle: s } = await makeSocle();
   t.after(() => s.close());
   const { ctx } = await camille(s, { openingDate: '2026-08-01' });
-  const { bpm } = s.modules;
+  const { 'mon-projet-de-vie': bpm } = s.modules;
   const basis = { basis: 'savings-goal' };
   assert.equal(bpm.reads.projection(ctx, basis).status, 'missing-hypothesis');
   await bpm.updateVision(ctx, { expectedRevision: 1, horizonYears: 2, savingsTarget: 100, contribution: 999, annualReturnPct: 0, inflationPct: 0 });
@@ -120,7 +120,7 @@ test('un gain sans enveloppe reste soumis à la clôture de son cycle d’imputa
   const { socle: s } = await makeSocle();
   t.after(() => s.close());
   const { ctx } = await camille(s);
-  const { bpm } = s.modules;
+  const { 'mon-projet-de-vie': bpm } = s.modules;
   const sale = await at('2026-08-01', () => projectWithTask(s, ctx, { title: 'Marché' }));
   const input = { direction: 'income', costCenterRef: 'std:autresRevenus', amount: 100, budgetId: sale.budgetId, taskId: sale.taskId, date: '2026-08-05' };
   const { operation: gain } = await operation(s, ctx, input);

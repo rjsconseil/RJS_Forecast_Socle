@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { ShortDatePipe } from '../../../core/format';
 import { TextePipe } from '../../../core/textes';
-import { BpmPageFrame, BpmAmount, BpmRouterLink } from '../../bpm/contrat-interface/cycle-reglages';
+import { BpmPageFrame, BpmAmount, BpmRouterLink } from '../../contrats/cycle-reglages';
 import { MpvCycleReglagesController } from './mpv-cycle-reglages.controller';
 
 @Component({

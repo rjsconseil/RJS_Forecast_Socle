@@ -2,7 +2,7 @@
 // tableau, et l'adresse garde les mêmes choix. Les sous-totaux viennent de la base : aucun montant ne se calcule ici.
 import { computed, inject, type Signal } from '@angular/core';
 import { texteDuSite } from '../../core/textes';
-import { BpmPageContext } from '../../platform/page-context';
+import { TamponContextePage } from '../../platform/tampon/tampon-contexte';
 import { familleUrl } from '../famille-parcours';
 import type { Groupe, Jalon, Nomme } from './famille-modeles';
 import type { ActionVue } from './projets-actions';
@@ -32,7 +32,7 @@ export function grouperTaches(taches: readonly TacheVue[], axe: AxeDeTaches, cle
 
 /** Les choix de l'adresse pour un tableau de tâches, et les tâches qu'ils gardent. */
 export function rangementDesTaches(taches: Signal<readonly TacheVue[]>, axes: Signal<readonly AxeDeTaches[]>) {
-  const ctx = inject(BpmPageContext);
+  const ctx = inject(TamponContextePage);
   const par = ctx.q('par'), membre = ctx.q('membre'), echeance = ctx.q('echeance'), vise = ctx.q('tache');
   const axe = computed(() => axes().find((a) => a === par()) ?? axes()[0]);
   /** Avant de choisir une échéance : ce que comptent les compteurs. */

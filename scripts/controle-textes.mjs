@@ -121,15 +121,13 @@ export function textesDuGabarit(src, a = 0, b = src.length) {
   return out;
 }
 
-// L'archive BPM-Astra (web/src/app/bpm/) n'évolue plus : Mon projet de vie en a sa propre copie, contrôlée à sa place.
-const ARCHIVE = `${path.sep}web${path.sep}src${path.sep}app${path.sep}bpm${path.sep}`;
 const walk = (d) => (fs.existsSync(d) ? fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)])) : []);
 
 /** Les textes d'aide écrits dans les écrans du grand noyau. */
 export function releveTextes() {
   const out = [];
   const app = path.join(root, 'web/src/app');
-  for (const file of walk(app).filter((f) => /\.(ts|html)$/.test(f) && !f.endsWith('.spec.ts') && !f.includes(`${path.sep}sections${path.sep}`) && !f.includes(ARCHIVE))) {
+  for (const file of walk(app).filter((f) => /\.(ts|html)$/.test(f) && !f.endsWith('.spec.ts') && !f.includes(`${path.sep}sections${path.sep}`))) {
     const rel = path.relative(root, file).split(path.sep).join('/');
     const src = fs.readFileSync(file, 'utf8');
     for (const m of src.matchAll(AIDE)) {
@@ -162,7 +160,7 @@ const COUPURE = new RegExp(`(?:${VALEUR_SEULE})(?:\\s|&nbsp;)*(?=${TEXTE_SEUL})|
 export function releveCoupures() {
   const out = [];
   const app = path.join(root, 'web/src/app');
-  for (const file of walk(app).filter((f) => /\.(ts|html)$/.test(f) && !f.endsWith('.spec.ts') && !f.includes(`${path.sep}sections${path.sep}`) && !f.includes(ARCHIVE))) {
+  for (const file of walk(app).filter((f) => /\.(ts|html)$/.test(f) && !f.endsWith('.spec.ts') && !f.includes(`${path.sep}sections${path.sep}`))) {
     const rel = path.relative(root, file).split(path.sep).join('/');
     const src = fs.readFileSync(file, 'utf8');
     for (const m of src.matchAll(COUPURE)) out.push({ fichier: rel, ligne: src.slice(0, m.index).split('\n').length, texte: m[0].trim() });

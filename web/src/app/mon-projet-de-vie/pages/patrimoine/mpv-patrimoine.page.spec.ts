@@ -2,8 +2,8 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { Api } from '../../../core/api.service';
-import { BpmApi, type BpmLifeManagement } from '../../../platform/connexion';
-import { apiFixtures } from '../../bpm/testing/api-fixtures';
+import { MpvAcces, type BpmLifeManagement } from '../../tampon';
+import { apiFixtures } from '../../testing/api-fixtures';
 import { MpvPatrimoinePage } from './mpv-patrimoine.page';
 
 describe('Mon projet de vie · Patrimoine', () => {
@@ -25,7 +25,7 @@ describe('Mon projet de vie · Patrimoine', () => {
     TestBed.configureTestingModule({ providers: [
       provideRouter([{ path: 'mon-projet-de-vie/patrimoine', component: MpvPatrimoinePage }]),
       { provide: Api, useValue: {} },
-      { provide: BpmApi, useValue: { lifeManagement, createAsset, updateAsset, revalueAsset, disposeAsset } },
+      { provide: MpvAcces, useValue: { lifeManagement, createAsset, updateAsset, revalueAsset, disposeAsset } },
     ] });
     harness = await RouterTestingHarness.create();
     await harness.navigateByUrl('/mon-projet-de-vie/patrimoine');

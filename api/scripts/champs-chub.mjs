@@ -197,8 +197,8 @@ async function suiteDuScenario({ socle, base, cookie, userId, memberId, projectI
   };
 
   // --- Composition, démarrage, cycles ---
-  await appeler('POST', '/api/bpm/prepare', { requestKey: requestKey(), openingStock: 10000, openingDate: '2026-10-01', objective: 25000 });
-  await appeler('POST', '/api/bpm/setup', {
+  await appeler('POST', '/api/mon-projet-de-vie/prepare', { requestKey: requestKey(), openingStock: 10000, openingDate: '2026-10-01', objective: 25000 });
+  await appeler('POST', '/api/mon-projet-de-vie/setup', {
     requestKey: requestKey(), mode: 'principal',
     project: { name: 'Projet de vie', description: 'Foyer de la photo' },
     patrimoine: { objective: 26000 }, vision: { savingsTargetPerCycle: 450 }, caps: { 'std:alimentation': 650 },
@@ -209,25 +209,25 @@ async function suiteDuScenario({ socle, base, cookie, userId, memberId, projectI
       { direction: 'charge', cadence: 'once', label: 'Révision du vélo', amount: 60, date: '2026-12-08', costCenterRef: 'new:velo' },
     ],
   });
-  await appeler('POST', '/api/bpm/cycle/open', {});
+  await appeler('POST', '/api/mon-projet-de-vie/cycle/open', {});
 
   // --- Mouvements et récurrences (projet de vie, puis middleware Budget) ---
   const mouvement = (label, date, plus = {}) => ({ requestKey: requestKey(), direction: 'charge', label, amount: 35, date, costCenterRef: 'std:alimentation', note: 'Photo', ...plus });
-  const annule = (await appeler('POST', '/api/bpm/operations', mouvement('À annuler', '2026-12-09'))).operation;
-  await appeler('POST', `/api/bpm/operations/${annule.id}/cancel`, { expectedRevision: annule.revision, reason: 'Doublon' });
-  await appeler('POST', '/api/bpm/operations', mouvement('Marché réglé', '2026-12-04', { settled: true, realizedDate: '2026-12-04', realizedAmount: 33 }));
-  await appeler('POST', '/api/bpm/operations', mouvement('Ancien point ouvert', '2026-11-20'));
+  const annule = (await appeler('POST', '/api/mon-projet-de-vie/operations', mouvement('À annuler', '2026-12-09'))).operation;
+  await appeler('POST', `/api/mon-projet-de-vie/operations/${annule.id}/cancel`, { expectedRevision: annule.revision, reason: 'Doublon' });
+  await appeler('POST', '/api/mon-projet-de-vie/operations', mouvement('Marché réglé', '2026-12-04', { settled: true, realizedDate: '2026-12-04', realizedAmount: 33 }));
+  await appeler('POST', '/api/mon-projet-de-vie/operations', mouvement('Ancien point ouvert', '2026-11-20'));
 
   const recurrence = { direction: 'charge', cadence: 'monthly', label: 'Abonnement', amount: 20, firstDate: '2026-10-03', endDate: '2027-10-03', costCenterRef: 'std:loisirs', note: 'Photo' };
   const abonnement = (await appeler('POST', '/api/budget/recurrences', { requestKey: requestKey(), budgetId: budgetVie, ...recurrence })).recurrence;
-  await appeler('POST', `/api/bpm/recurrences/${abonnement.id}/settle`, { requestKey: requestKey(), occurrenceDate: '2026-11-03', realizedAmount: 21, realizedDate: '2026-11-03', note: 'Réglé' });
+  await appeler('POST', `/api/mon-projet-de-vie/recurrences/${abonnement.id}/settle`, { requestKey: requestKey(), occurrenceDate: '2026-11-03', realizedAmount: 21, realizedDate: '2026-11-03', note: 'Réglé' });
   await appeler('POST', `/api/budget/recurrences/${abonnement.id}/settle`, { requestKey: requestKey(), occurrenceDate: '2026-12-03', realizedAmount: 20, realizedDate: '2026-12-03', note: 'Réglé' });
-  const ecartee = await appeler('POST', `/api/bpm/recurrences/${abonnement.id}/skip`, { requestKey: requestKey(), occurrenceDate: '2027-01-03', reason: 'Pause' });
-  await appeler('POST', `/api/bpm/recurrences/${abonnement.id}/restore`, { occurrenceDate: '2027-01-03', operationId: ecartee.operation.id, expectedRevision: ecartee.operation.revision });
-  await appeler('PUT', `/api/bpm/recurrences/${abonnement.id}`, { expectedRevision: await revision('recurrences', abonnement.id), label: 'Abonnement musique', amount: 22, alsoSettled: { from: '2026-12-01', to: '2026-12-31' } });
+  const ecartee = await appeler('POST', `/api/mon-projet-de-vie/recurrences/${abonnement.id}/skip`, { requestKey: requestKey(), occurrenceDate: '2027-01-03', reason: 'Pause' });
+  await appeler('POST', `/api/mon-projet-de-vie/recurrences/${abonnement.id}/restore`, { occurrenceDate: '2027-01-03', operationId: ecartee.operation.id, expectedRevision: ecartee.operation.revision });
+  await appeler('PUT', `/api/mon-projet-de-vie/recurrences/${abonnement.id}`, { expectedRevision: await revision('recurrences', abonnement.id), label: 'Abonnement musique', amount: 22, alsoSettled: { from: '2026-12-01', to: '2026-12-31' } });
   await appeler('PUT', `/api/budget/recurrences/${abonnement.id}`, { expectedRevision: await revision('recurrences', abonnement.id), endDate: '2027-12-03', note: 'Prolongé' });
   const arretee = (await appeler('POST', '/api/budget/recurrences', { requestKey: requestKey(), budgetId: budgetVie, ...recurrence, label: 'À arrêter' })).recurrence;
-  await appeler('POST', `/api/bpm/recurrences/${arretee.id}/cancel`, { expectedRevision: await revision('recurrences', arretee.id), reason: 'Arrêt' });
+  await appeler('POST', `/api/mon-projet-de-vie/recurrences/${arretee.id}/cancel`, { expectedRevision: await revision('recurrences', arretee.id), reason: 'Arrêt' });
 
   await appeler('POST', '/api/budget/cost-centers', { requestKey: requestKey(), label: 'Jardin', direction: 'charge' });
   const op = (await appeler('POST', '/api/budget/operations', { ...mouvement('Terreau', '2026-12-06'), budgetId: budgetVie })).operation;
@@ -241,12 +241,12 @@ async function suiteDuScenario({ socle, base, cookie, userId, memberId, projectI
   await appeler('PUT', `/api/patrimoine/${composition.patrimoineId}`, { expectedRevision: await revision('patrimoines', composition.patrimoineId), objective: 27000 });
 
   // --- Projets de la vie : financement complet d'une tâche, dépassement, abandon et reprise ---
-  const creerProjet = (titre, plus = {}) => appeler('POST', '/api/bpm/projects', {
+  const creerProjet = (titre, plus = {}) => appeler('POST', '/api/mon-projet-de-vie/projects', {
     requestKey: requestKey(), title: titre, description: 'Photo', priority: 'high', startDate: '2026-11-15', dueDate: '2027-03-31',
     amount: 2000, fundingSource: 'cycle', taskCostMode: 'time-left', hourlyRate: 15, essential: false, ...plus,
   });
   const projet = await creerProjet('Rénover la cuisine');
-  const tacheDe = async (titre, budget = projet) => (await appeler('POST', '/api/bpm/tasks', {
+  const tacheDe = async (titre, budget = projet) => (await appeler('POST', '/api/mon-projet-de-vie/tasks', {
     requestKey: requestKey(), title: titre, description: 'Photo', projectId: (await etat((s) => s.budgets[budget.budgetId].coreProjectId)),
     status: 'todo', priority: 'medium', startDate: '2026-12-01', dueDate: '2027-01-31', plannedHours: 10, spentHours: 0,
   })).task;
@@ -255,37 +255,37 @@ async function suiteDuScenario({ socle, base, cookie, userId, memberId, projectI
   const libre = await tacheDe('Choisir les poignées');
   const b = projet.budgetId;
   const revisionDuBudget = () => revision('budgets', b);
-  await appeler('PUT', `/api/bpm/project-budgets/${b}/task-cost`, { expectedRevision: await revisionDuBudget(), taskCostMode: 'time-left', hourlyRate: 18, essential: true });
-  await appeler('PUT', `/api/bpm/project-budgets/${b}/shares/${pose.id}`, { expectedRevision: await revisionDuBudget(), amount: 900 });
-  await appeler('PUT', `/api/bpm/project-budgets/${b}/shares/${libre.id}`, { expectedRevision: await revisionDuBudget(), amount: 50 });
+  await appeler('PUT', `/api/mon-projet-de-vie/project-budgets/${b}/task-cost`, { expectedRevision: await revisionDuBudget(), taskCostMode: 'time-left', hourlyRate: 18, essential: true });
+  await appeler('PUT', `/api/mon-projet-de-vie/project-budgets/${b}/shares/${pose.id}`, { expectedRevision: await revisionDuBudget(), amount: 900 });
+  await appeler('PUT', `/api/mon-projet-de-vie/project-budgets/${b}/shares/${libre.id}`, { expectedRevision: await revisionDuBudget(), amount: 50 });
   await appeler('POST', `/api/tasks/${libre.id}/status`, { expectedRevision: await revision('tasks', libre.id), status: 'done' });
-  await appeler('POST', `/api/bpm/project-budgets/${b}/shares/${libre.id}/release`, { expectedRevision: await revisionDuBudget() });
-  await appeler('PUT', `/api/bpm/project-budgets/${b}/returns/${pose.id}`, { expectedRevision: await revisionDuBudget(), amount: 25, label: 'Revente des anciens meubles', cadence: 'once' });
-  const demande = (await appeler('POST', `/api/bpm/project-budgets/${b}/requests/${peinture.id}`, { requestKey: requestKey(), amount: 150, note: 'Deux couches' })).request;
-  await appeler('POST', `/api/bpm/task-budget-requests/${demande.id}/decision`, { expectedRevision: demande.revision, expectedBudgetRevision: await revisionDuBudget(), decision: 'approve', note: 'Accordé' });
-  await appeler('POST', '/api/bpm/operations', { requestKey: requestKey(), budgetId: b, taskId: pose.id, direction: 'charge', label: 'Meubles', amount: 400, date: '2026-12-05', settled: true, realizedDate: '2026-12-05', costCenterRef: 'std:logement' });
-  await appeler('POST', '/api/bpm/operations', { requestKey: requestKey(), budgetId: b, taskId: pose.id, direction: 'charge', label: 'Plan de travail', amount: 200, date: '2026-12-20', costCenterRef: 'std:logement' });
-  const depassement = (await appeler('POST', `/api/bpm/project-budgets/${b}/overruns`, { requestKey: requestKey(), reason: 'reglement', amount: 100, note: 'Photo' })).overrun;
-  await appeler('POST', `/api/bpm/overruns/${depassement.id}/decision`, { expectedRevision: depassement.revision, decision: 'approve' });
-  await auJour('2027-02-02', () => appeler('POST', '/api/bpm/overruns/bill', { requestKey: requestKey() }));
+  await appeler('POST', `/api/mon-projet-de-vie/project-budgets/${b}/shares/${libre.id}/release`, { expectedRevision: await revisionDuBudget() });
+  await appeler('PUT', `/api/mon-projet-de-vie/project-budgets/${b}/returns/${pose.id}`, { expectedRevision: await revisionDuBudget(), amount: 25, label: 'Revente des anciens meubles', cadence: 'once' });
+  const demande = (await appeler('POST', `/api/mon-projet-de-vie/project-budgets/${b}/requests/${peinture.id}`, { requestKey: requestKey(), amount: 150, note: 'Deux couches' })).request;
+  await appeler('POST', `/api/mon-projet-de-vie/task-budget-requests/${demande.id}/decision`, { expectedRevision: demande.revision, expectedBudgetRevision: await revisionDuBudget(), decision: 'approve', note: 'Accordé' });
+  await appeler('POST', '/api/mon-projet-de-vie/operations', { requestKey: requestKey(), budgetId: b, taskId: pose.id, direction: 'charge', label: 'Meubles', amount: 400, date: '2026-12-05', settled: true, realizedDate: '2026-12-05', costCenterRef: 'std:logement' });
+  await appeler('POST', '/api/mon-projet-de-vie/operations', { requestKey: requestKey(), budgetId: b, taskId: pose.id, direction: 'charge', label: 'Plan de travail', amount: 200, date: '2026-12-20', costCenterRef: 'std:logement' });
+  const depassement = (await appeler('POST', `/api/mon-projet-de-vie/project-budgets/${b}/overruns`, { requestKey: requestKey(), reason: 'reglement', amount: 100, note: 'Photo' })).overrun;
+  await appeler('POST', `/api/mon-projet-de-vie/overruns/${depassement.id}/decision`, { expectedRevision: depassement.revision, decision: 'approve' });
+  await auJour('2027-02-02', () => appeler('POST', '/api/mon-projet-de-vie/overruns/bill', { requestKey: requestKey() }));
   await appeler('PUT', `/api/tasks/${pose.id}`, { expectedRevision: await revision('tasks', pose.id), status: 'done', spentHours: 9 });
 
   const essai = await creerProjet('Projet à abandonner', { amount: 500 });
-  await appeler('POST', `/api/bpm/project-budgets/${essai.budgetId}/abandon`, { expectedRevision: await revision('budgets', essai.budgetId), reason: 'Plus utile' });
-  await appeler('POST', `/api/bpm/project-budgets/${essai.budgetId}/resume`, { expectedRevision: await revision('budgets', essai.budgetId) });
-  await appeler('POST', '/api/bpm/projects/adopt', { requestKey: requestKey(), coreProjectId: projectId, name: 'Projet du noyau adopté' });
-  const objectif = (await appeler('POST', '/api/bpm/goals', { requestKey: requestKey(), label: 'À supprimer', type: 'achat', date: '2031-06-01', targetToday: 1000 })).goal;
-  await appeler('POST', `/api/bpm/goals/${objectif.id}/remove`, { expectedRevision: objectif.revision });
+  await appeler('POST', `/api/mon-projet-de-vie/project-budgets/${essai.budgetId}/abandon`, { expectedRevision: await revision('budgets', essai.budgetId), reason: 'Plus utile' });
+  await appeler('POST', `/api/mon-projet-de-vie/project-budgets/${essai.budgetId}/resume`, { expectedRevision: await revision('budgets', essai.budgetId) });
+  await appeler('POST', '/api/mon-projet-de-vie/projects/adopt', { requestKey: requestKey(), coreProjectId: projectId, name: 'Projet du noyau adopté' });
+  const objectif = (await appeler('POST', '/api/mon-projet-de-vie/goals', { requestKey: requestKey(), label: 'À supprimer', type: 'achat', date: '2031-06-01', targetToday: 1000 })).goal;
+  await appeler('POST', `/api/mon-projet-de-vie/goals/${objectif.id}/remove`, { expectedRevision: objectif.revision });
 
   // --- Clôture : un report décidé, puis la clôture directe du cycle de novembre ---
-  const parcours = await appeler('GET', '/api/bpm/closing');
+  const parcours = await appeler('GET', '/api/mon-projet-de-vie/closing');
   const point = parcours.points?.find((p) => !p.blocking && p.state !== 'closed');
-  await appeler('POST', '/api/bpm/closing/decisions', { expectedRevision: await etat((s) => Object.values(s.cycleLinks).find((c) => c.budgetId === budgetVie).revision), periodKey: parcours.period.key, defer: { pointId: point.id, toPeriodKey: parcours.targets[0].key } });
+  await appeler('POST', '/api/mon-projet-de-vie/closing/decisions', { expectedRevision: await etat((s) => Object.values(s.cycleLinks).find((c) => c.budgetId === budgetVie).revision), periodKey: parcours.period.key, defer: { pointId: point.id, toPeriodKey: parcours.targets[0].key } });
   const lectures = () => lireTout({ appeler, base, cookie, etat, noter, userId, projectId, taskId, fnEnvId, aaApp, budgetVie, projetId: b, abonnement });
   await lectures();
   const cle = parcours.period.key;
-  const apercu = await appeler('GET', `/api/bpm/closures/preview?period=${cle}`);
-  await appeler('POST', '/api/bpm/closures', { requestKey: requestKey(), periodKey: cle, expectedResultCents: apercu.resultCents });
+  const apercu = await appeler('GET', `/api/mon-projet-de-vie/closures/preview?period=${cle}`);
+  await appeler('POST', '/api/mon-projet-de-vie/closures', { requestKey: requestKey(), periodKey: cle, expectedResultCents: apercu.resultCents });
 
   // --- Administration, calendrier, applications ---
   const reglage = await appeler('GET', '/api/admin/reglages/export');
@@ -320,23 +320,23 @@ async function suiteDuScenario({ socle, base, cookie, userId, memberId, projectI
 
   // Actifs patrimoniaux (Évolution A) : activer le réglage pour bpm, exercer les 7 demandes, puis rétablir la valeur livrée.
   const { applications: appsPat } = await appeler('GET', '/api/admin/modules/patrimoine');
-  const paramActifs = appsPat.find((a) => a.appId === 'bpm').parametres.find((p) => p.key === 'patrimoine.actifsActifs');
-  const versActifs = '/api/admin/modules/patrimoine/apps/bpm/parameters/patrimoine.actifsActifs';
+  const paramActifs = appsPat.find((a) => a.appId === 'mon-projet-de-vie').parametres.find((p) => p.key === 'patrimoine.actifsActifs');
+  const versActifs = '/api/admin/modules/patrimoine/apps/mon-projet-de-vie/parameters/patrimoine.actifsActifs';
   const actifsOn = await appeler('PUT', versActifs, { expectedRevision: paramActifs.revision, value: true, note: 'Photo actifs' });
-  const actifCree = await appeler('POST', '/api/bpm/patrimoine/assets', {
+  const actifCree = await appeler('POST', '/api/mon-projet-de-vie/patrimoine/assets', {
     requestKey: requestKey(), label: 'Vélo électrique', assetType: 'vehicule', acquisitionDate: '2026-12-02',
     acquisitionValue: 1800, patrimoineContribution: 1200, budgetContribution: 600, residualValue: 200, note: 'Photo',
   });
-  await appeler('GET', '/api/bpm/patrimoine/detail');
-  await appeler('GET', '/api/bpm/patrimoine/assets');
-  const actifLu = await appeler('GET', `/api/bpm/patrimoine/assets/${actifCree.asset.id}`);
-  const actifMod = await appeler('PUT', `/api/bpm/patrimoine/assets/${actifCree.asset.id}`, {
+  await appeler('GET', '/api/mon-projet-de-vie/patrimoine/detail');
+  await appeler('GET', '/api/mon-projet-de-vie/patrimoine/assets');
+  const actifLu = await appeler('GET', `/api/mon-projet-de-vie/patrimoine/assets/${actifCree.asset.id}`);
+  const actifMod = await appeler('PUT', `/api/mon-projet-de-vie/patrimoine/assets/${actifCree.asset.id}`, {
     expectedRevision: actifLu.asset.revision, label: 'Vélo électrique urbain', annualRatePct: -12, valuationMethod: 'compound', note: 'Ajusté',
   });
-  const actifReeval = await appeler('POST', `/api/bpm/patrimoine/assets/${actifCree.asset.id}/revalue`, {
+  const actifReeval = await appeler('POST', `/api/mon-projet-de-vie/patrimoine/assets/${actifCree.asset.id}/revalue`, {
     expectedRevision: actifMod.asset.revision, valuationDate: '2026-12-06', value: 1750, note: 'Estimation',
   });
-  await appeler('POST', `/api/bpm/patrimoine/assets/${actifCree.asset.id}/dispose`, {
+  await appeler('POST', `/api/mon-projet-de-vie/patrimoine/assets/${actifCree.asset.id}/dispose`, {
     expectedRevision: actifReeval.asset.revision, disposalDate: '2026-12-09', disposalValue: 1700, note: 'Revente',
   });
   await appeler('POST', `${versActifs}/reset`, { expectedRevision: actifsOn.parameter.revision, note: 'Retour défaut' });
@@ -376,23 +376,23 @@ async function lireTout({ appeler, base, cookie, etat, noter, userId, projectId,
   const aa = (await appeler('GET', `/api/aa/${aaApp}/refThemes`)).items[0];
   const avecFiltres = {
     '/api/cycle': ['?anchorDay=5&date=2026-12-10&amount=100'],
-    '/api/bpm/periods/by-date': ['?date=2026-12-10'],
-    '/api/bpm/periods': ['', '?before=2026-12&limit=3'],
-    '/api/bpm/dashboard': ['?period=2026-12', ''],
-    '/api/bpm/figures/:key': ['/api/bpm/figures/bpm.resultatPeriode?period=2026-12'],
-    '/api/bpm/register': ['', '?period=2026-12&direction=charge&status=realized', '?period=2026-11'],
-    '/api/bpm/project-flows': ['', '?source=all&until=2027-03-31', '?period=2026-12'],
-    '/api/bpm/reglements-par-cycle': ['', '?period=2026-12'],
-    '/api/bpm/lines/:id': [`/api/bpm/lines/${operation}`, `/api/bpm/lines/${encodeURIComponent(occurrenceKey(abonnement.id, '2026-12-03'))}?period=2026-12`],
-    '/api/bpm/centers': ['', '?period=2026-12&direction=charge&all=true'],
-    '/api/bpm/centers/:ref': ['/api/bpm/centers/std:alimentation?period=2026-12', '/api/bpm/centers/std:logement'],
-    '/api/bpm/history': ['', '?limit=5'],
-    '/api/bpm/projection': ['', '?horizon=10&rate=2&inflation=2'],
-    '/api/bpm/recurrences': ['', `?budgetId=${budgetVie}`],
-    '/api/bpm/closures/preview': [], // lu par le scénario juste avant la clôture (refusé pour un cycle déjà clos)
-    '/api/bpm/bilans/:periodKey': [`/api/bpm/bilans/${bilan}`],
-    '/api/bpm/projects/:id': [`/api/bpm/projects/${racine}`],
-    '/api/bpm/patrimoine/assets/:id': [], // exercé dans le bloc actifs de suiteDuScenario (nécessite patrimoine.actifsActifs)
+    '/api/mon-projet-de-vie/periods/by-date': ['?date=2026-12-10'],
+    '/api/mon-projet-de-vie/periods': ['', '?before=2026-12&limit=3'],
+    '/api/mon-projet-de-vie/dashboard': ['?period=2026-12', ''],
+    '/api/mon-projet-de-vie/figures/:key': ['/api/mon-projet-de-vie/figures/bpm.resultatPeriode?period=2026-12'],
+    '/api/mon-projet-de-vie/register': ['', '?period=2026-12&direction=charge&status=realized', '?period=2026-11'],
+    '/api/mon-projet-de-vie/project-flows': ['', '?source=all&until=2027-03-31', '?period=2026-12'],
+    '/api/mon-projet-de-vie/reglements-par-cycle': ['', '?period=2026-12'],
+    '/api/mon-projet-de-vie/lines/:id': [`/api/mon-projet-de-vie/lines/${operation}`, `/api/mon-projet-de-vie/lines/${encodeURIComponent(occurrenceKey(abonnement.id, '2026-12-03'))}?period=2026-12`],
+    '/api/mon-projet-de-vie/centers': ['', '?period=2026-12&direction=charge&all=true'],
+    '/api/mon-projet-de-vie/centers/:ref': ['/api/mon-projet-de-vie/centers/std:alimentation?period=2026-12', '/api/mon-projet-de-vie/centers/std:logement'],
+    '/api/mon-projet-de-vie/history': ['', '?limit=5'],
+    '/api/mon-projet-de-vie/projection': ['', '?horizon=10&rate=2&inflation=2'],
+    '/api/mon-projet-de-vie/recurrences': ['', `?budgetId=${budgetVie}`],
+    '/api/mon-projet-de-vie/closures/preview': [], // lu par le scénario juste avant la clôture (refusé pour un cycle déjà clos)
+    '/api/mon-projet-de-vie/bilans/:periodKey': [`/api/mon-projet-de-vie/bilans/${bilan}`],
+    '/api/mon-projet-de-vie/projects/:id': [`/api/mon-projet-de-vie/projects/${racine}`],
+    '/api/mon-projet-de-vie/patrimoine/assets/:id': [], // exercé dans le bloc actifs de suiteDuScenario (nécessite patrimoine.actifsActifs)
     '/api/users': ['', '?limit=10&offset=0'],
     '/api/admin/modules/:moduleId': ['financement', ...AVEC_SCENARIO.map((f) => f.id)].map((id) => `/api/admin/modules/${id}`),
     '/api/admin/parameters/:key': ['/api/admin/parameters/bpm.verrouCycleSuivant'],

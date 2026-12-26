@@ -13,6 +13,6 @@ test('réponses de recette des écrans : à jour avec l’API', async () => {
   const out = join(await mkdtemp(join(tmpdir(), 'fixtures-')), 'api-fixtures.json');
   await promisify(execFile)(process.execPath, [new URL('../scripts/web-fixtures.mjs', import.meta.url).pathname], { env: { ...process.env, WEB_FIXTURES_OUT: out } });
   const fresh = await readFile(out, 'utf8');
-  const committed = await readFile(new URL('../../web/src/app/mon-projet-de-vie/bpm/testing/api-fixtures.json', import.meta.url), 'utf8');
+  const committed = await readFile(new URL('../../web/src/app/mon-projet-de-vie/testing/api-fixtures.json', import.meta.url), 'utf8');
   assert.equal(fresh, committed, 'contrat de l’API changé : lancer « npm run fixtures:web » et relire les tests des écrans');
 });

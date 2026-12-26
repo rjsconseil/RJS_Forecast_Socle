@@ -1,14 +1,14 @@
 // Cadre Relais unique de lecture d'écran (`creerRelaisEcran`) — Zone Tampon (`platform/tampon/`).
 //
 // Concentre en un seul endroit ce qui ne varie jamais entre les écrans :
-//   1. Lecture réactive protégée contre les réponses périmées + rafraîchissement SSE (Classe 4d via `bpmLoader` / `BpmRefresh`) ;
+//   1. Lecture réactive protégée contre les réponses périmées + rafraîchissement SSE (Classe 4d via `creerChargeurTampon` / `TamponRafraichissement`) ;
 //   2. Rétention interne de la Classe 4 (`PilotageInterface` : identités, révisions, cibles, capacités, diagnostic erreur) ;
 //   3. Traduction normalisée de la Classe 4f (`traduireErreurTampon`) ;
 //   4. Projection unique vers la Présentation pure via `vue: Signal<VueUtilisateur<TVue>>` (Classe 1 + directives neutres).
 //
 // Ce qui varie par écran se concentre dans 3 fonctions déclaratives : `cle`, `charger`, `projeter`.
 import { computed, inject, type Signal } from '@angular/core';
-import { bpmLoader, BpmRefresh } from '../page-context';
+import { creerChargeurTampon, TamponRafraichissement } from './tampon-contexte';
 import {
   DIRECTIVES_VIDES,
   type DirectivesNeutres,
@@ -27,7 +27,7 @@ export interface ProjectionEcran<TVue> {
 export interface OptionsRelaisEcran<TCle, TBrut, TVue> {
   /** Clé réactive de lecture (ex. période, identifiant de fiche, filtres de la Zone Tampon). */
   readonly cle: () => TCle;
-  /** Lecture back-office passant exclusivement par `platform/connexion/`. */
+  /** Lecture back-office passant exclusivement par le tampon de l'interface et CHUB. */
   readonly charger: (cle: TCle) => Promise<TBrut>;
   /** Sépare la réponse brute (Classe 1 + Classe 4) en `donnees` visibles, `directives` neutres et `pilotage` interne. */
   readonly projeter: (brut: TBrut, contexte: { readonly navigation: RelaisNavigation }) => ProjectionEcran<TVue>;
@@ -58,15 +58,15 @@ function projeterErreurLecture(erreur: ErreurTraduite | null): ErreurLectureTamp
 }
 
 /**
- * Lecture réactive standardisée de la Zone Tampon (`S5`) : encapsule `bpmLoader` (anti-péremption,
- * changement de compte, rafraîchissement SSE via `BpmRefresh`) et traduit systématiquement toute erreur HTTP
+ * Lecture réactive standardisée de la Zone Tampon (`S5`) : encapsule `creerChargeurTampon` (anti-péremption,
+ * changement de compte, rafraîchissement SSE via `TamponRafraichissement`) et traduit systématiquement toute erreur HTTP
  * via `traduireErreurTampon` sans exposer d'objet réseau brut aux composants de Présentation pure.
  */
 export function creerLectureTampon<TCle, T>(
   cle: () => TCle,
   charger: (cle: TCle) => Promise<T>,
 ): LectureTampon<T> {
-  const loader = bpmLoader(cle, charger);
+  const loader = creerChargeurTampon(cle, charger);
   const erreurTraduite = computed<ErreurTraduite | null>(() => {
     const err = loader.error();
     return err ? traduireErreurTampon(err) : null;
@@ -104,7 +104,7 @@ export interface RelaisEcran<TBrut, TVue> {
 export function creerRelaisEcran<TCle, TBrut, TVue>(
   options: OptionsRelaisEcran<TCle, TBrut, TVue>,
 ): RelaisEcran<TBrut, TVue> {
-  const refresh = inject(BpmRefresh);
+  const refresh = inject(TamponRafraichissement);
   const navigation = creerRelaisNavigation();
   const lectureTampon = creerLectureTampon(options.cle, options.charger);
 

@@ -62,8 +62,8 @@ SOCLE_PG_URL_ESSAIS=postgres://rjs:rjs@localhost:5544/socle_test npm test
 | **N0 · Socle** | `users`, `administration`, `object-management` + `api/src/moteur/` | Moteur `M_` (stockage par profil, commandes idempotentes, révisions, journal), CHUB, Réglages et droits, textes RJSF TM, connexion, temps réel. |
 | **N1 · Noyau** | `core` | Projets (`MP_core_projects`) et tâches (`MP_tasks`), extensible par hooks sans jamais connaître les niveaux supérieurs. |
 | **N2 · Middlewares** | `cycle` *(technique)* · `financement`, `calendar`, `navigation`, `applications` *(transverses)* · `budget`, `patrimoine` *(métier)* | Arithmétique des cycles ; zone Financement transverse (`FN_`, enveloppes/ventilations/dépassements/retours) ; calendrier multi-sources ; navigation ; moteur d’applications témoin ; budgets, opérations, récurrences, plafonds ; patrimoine, capitalisations et objectifs datés. |
-| **N3 · Applicatif** | `bpm` | Orchestration du projet de vie (compositions, liaisons de cycles, clôtures irréversibles, bilans, météo, parcours, métriques). |
-| **Présentations** | `web/src/app/` | Interface active **Mon projet de vie** (`/mon-projet-de-vie`), connecteur partagé `platform/connexion/` contrôlé contre le contrat additif, **Réglages** (`/reglages`), **Calendrier**, archive **BPM-Astra** (`/bpm-astra`). |
+| **N3 · Applicatif** | `mon-projet-de-vie`, `famille`, `financer` | Applications métiers N3 auto-inscrites via `shared/applications/*.json` (projet de vie, budget familial partagé, pilotage financement). |
+| **Présentations** | `web/src/app/` | Interface standard **Mon projet de vie** (`/mon-projet-de-vie`), **Budget Famille** (`/famille`), **Financement** (`/financement`), chacune avec sa Zone Tampon souveraine (`<app>/tampon/`) branchée sur le bus neutre **CHUB** (`chub/`), **Réglages** (`/reglages`), **Calendrier**. |
 
 ---
 

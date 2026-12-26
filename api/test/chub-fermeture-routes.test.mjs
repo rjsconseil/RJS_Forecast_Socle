@@ -15,9 +15,9 @@ import { SOCLE_MODULES } from '../src/modules/index.mjs';
 import { CHUB_CATALOGUE } from '../src/produit/chub-catalogue.mjs';
 
 const ROUTES_DIRECTES_FERMEES = [
-  ['GET', '/api/bpm/summary'],
-  ['GET', '/api/bpm/meteo'],
-  ['POST', '/api/bpm/operations'],
+  ['GET', '/api/mon-projet-de-vie/summary'],
+  ['GET', '/api/mon-projet-de-vie/meteo'],
+  ['POST', '/api/mon-projet-de-vie/operations'],
   ['GET', '/api/budget/cost-centers'],
   ['GET', '/api/projects'],
   ['GET', '/api/tasks'],
@@ -133,7 +133,7 @@ test('Porte #3 & #7 · fermeture stricte de 100 % des routes directes (même adm
   assert.equal(rt.donnees.chub.horsChubRejected, ROUTES_DIRECTES_FERMEES.length);
   assert.ok(rt.donnees.chub.demandes >= 6);
   assert.ok(rt.donnees.chub.erreurs >= 1);
-  assert.ok(rt.donnees.chub.parActeur.bpm >= 1);
+  assert.ok(rt.donnees.chub.parActeur['mon-projet-de-vie'] >= 1);
   assert.ok(rt.donnees.chub.parIssue.ok >= 4);
   assert.ok(rt.donnees.chub.parIssue.clientError >= 1);
 
@@ -147,7 +147,7 @@ test('Porte #3 & #7 · fermeture stricte de 100 % des routes directes (même adm
 
 test('Porte #3 · fermeture des routes directes active également en authMode=local', async (t) => {
   const { base } = await startServer(t, { authMode: 'local' });
-  for (const [method, path] of [['GET', '/api/users'], ['GET', '/api/bpm/summary'], ['GET', '/api/changes'], ['GET', '/api/chub/interface']]) {
+  for (const [method, path] of [['GET', '/api/users'], ['GET', '/api/mon-projet-de-vie/summary'], ['GET', '/api/changes'], ['GET', '/api/chub/interface']]) {
     const res = await fetch(`${base}${path}`, { method });
     assert.equal(res.status, 404, `En mode local, ${method} ${path} doit aussi répondre 404`);
   }

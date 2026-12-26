@@ -7,7 +7,7 @@ import { at, camille, key, makeSocle } from './helpers.mjs';
 async function fixture(t) {
   const { socle: s } = await makeSocle(); t.after(() => s.close());
   const { ctx } = await camille(s);
-  const projets = s.modules.bpm.projects;
+  const projets = s.modules['mon-projet-de-vie'].projects;
   const cuisine = await at('2026-09-01', () => projets.createProject(ctx, { requestKey: key(), title: 'Cuisine', amount: 1000, fundingSource: 'cycle' }));
   const voyage = await at('2026-09-01', () => projets.createProject(ctx, { requestKey: key(), title: 'Voyage', amount: 500, fundingSource: 'patrimoine' }));
   const tache = async (p, title, amount) => {
@@ -24,7 +24,7 @@ async function fixture(t) {
   await depense(cuisine, tc, 100, '2026-10-10');
   await depense(voyage, tv, 300, '2026-11-03');
   await depense(cuisine, tc, 40, '2026-12-15', 'planned');
-  return { s, ctx, lire: (q) => s.modules.bpm.reglementsParCycle(ctx, q) };
+  return { s, ctx, lire: (q) => s.modules['mon-projet-de-vie'].reglementsParCycle(ctx, q) };
 }
 
 test('règlements par cycle : projets séparés budget / patrimoine, réglé par cycle, prévu au cycle suivant', async (t) => {

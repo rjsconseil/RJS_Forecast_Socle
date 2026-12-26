@@ -17,7 +17,7 @@ async function contexte(t) {
     expectedRevision: composition.revision, horizonYears: 11, savingsTarget: 250,
     wealthTarget: { expectedRevision: patrimoine.revision, objective: 65000 },
   };
-  return { ctx, socle, lire, cap, enregistrer: (body) => socle.modules.bpm.updateVision(ctx, body) };
+  return { ctx, socle, lire, cap, enregistrer: (body) => socle.modules['mon-projet-de-vie'].updateVision(ctx, body) };
 }
 
 test('cap combiné · une révision par propriétaire, une commande et un seul enregistrement', async (t) => {

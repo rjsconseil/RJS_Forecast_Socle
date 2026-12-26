@@ -5,8 +5,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { at, camille, key, makeSocle, makeUser, rejects, throwsCode, TODAY, vue } from './helpers.mjs';
 
-const P = (socle) => socle.modules.bpm.projects;
-const value = (socle, ctx, k, periodKey) => socle.modules.bpm.figure(ctx, k, { periodKey }).value;
+const P = (socle) => socle.modules['mon-projet-de-vie'].projects;
+const value = (socle, ctx, k, periodKey) => socle.modules['mon-projet-de-vie'].figure(ctx, k, { periodKey }).value;
 
 /** Projet créé dans le noyau (avec ses tâches), puis budgété par le budget de vie, avec un montant éventuel. */
 async function fundedProject(socle, ctx, { title = 'Voyage au Japon', tasks = ['Vols', 'Hôtels', 'JR Pass'], amount } = {}) {
@@ -67,7 +67,7 @@ test('budget attribué : réserve sans flux dans le cycle ; ventilation des moye
   assert.deepEqual([p.detail.budget.allocationCents, p.detail.budget.allocationDate, p.detail.budget.availableCents, p.detail.budget.state], [370000, TODAY, 370000, 'ok']);
 
   // Une enveloppe réserve des moyens : elle ne constitue pas un flux bancaire.
-  const reg = socle.modules.bpm.reads.register(ctx, {});
+  const reg = socle.modules['mon-projet-de-vie'].reads.register(ctx, {});
   const alloc = reg.lines.find((l) => l.kind === 'projectAllocation');
   assert.equal(alloc, undefined);
   assert.deepEqual([reg.totals.plannedCents, reg.totals.toPayCents, reg.totals.specialCents], [0, 0, 0]);
@@ -112,9 +112,9 @@ test('règlement : une charge de projet compte dans le dépensé du budget de vi
 
   await socle.modules.budget.realizeOperation(ctx, planned.operation.id, { expectedRevision: 1, realizedDate: TODAY });
   assert.deepEqual([value(socle, ctx, 'bpm.charges'), value(socle, ctx, 'bpm.chargesProjets')], [600, 600]);
-  const fig = socle.modules.bpm.figure(ctx, 'bpm.chargesProjets');
+  const fig = socle.modules['mon-projet-de-vie'].figure(ctx, 'bpm.chargesProjets');
   assert.deepEqual(fig.inputs[0].sources.map((s) => s.id), [planned.operation.id]);
-  const reg = socle.modules.bpm.reads.register(ctx, {});
+  const reg = socle.modules['mon-projet-de-vie'].reads.register(ctx, {});
   assert.deepEqual(reg.lines.filter((l) => l.projectCharge).map((l) => [l.label, l.status]), [['Billets', 'settled']]);
   assert.equal(reg.totals.paidCents, 60000);
 
@@ -142,7 +142,7 @@ test('fin de cycle : le dépassement autorisé est facturé au budget de vie, le
   // Avant la fin du cycle : rien à facturer. La charge de dépassement figure à la fin de la période.
   const early = await rejects(P(socle).billOverruns(ctx, {}), 'FORBIDDEN_BY_RULE');
   assert.equal(early.details.nextBillingDate, '2026-11-30');
-  const line = socle.modules.bpm.reads.register(ctx, {}).lines.find((l) => l.kind === 'projectOverrun');
+  const line = socle.modules['mon-projet-de-vie'].reads.register(ctx, {}).lines.find((l) => l.kind === 'projectOverrun');
   assert.equal(line, undefined, 'autoriser des moyens ne crée aucune dépense');
 
   await at('2026-12-01', async () => {
@@ -156,7 +156,7 @@ test('fin de cycle : le dépassement autorisé est facturé au budget de vie, le
     const d = P(socle).projectDetail(ctx, p.projectId);
     assert.deepEqual([d.budget.deficit, d.budget.state, d.budget.ceilingCents, d.overruns[0].status], [false, 'ok', 125000, 'billed']);
     // Le budget attribué de la ligne spéciale reste le montant initial ; le dépassement facturé est sa propre ligne.
-    const nov = socle.modules.bpm.reads.register(ctx, { period: '2026-11' });
+    const nov = socle.modules['mon-projet-de-vie'].reads.register(ctx, { period: '2026-11' });
     assert.deepEqual(nov.lines.filter((l) => l.special), []);
     assert.equal(value(socle, ctx, 'bpm.charges'), 0, 'la consolidation des moyens ne crée pas de charge');
   });

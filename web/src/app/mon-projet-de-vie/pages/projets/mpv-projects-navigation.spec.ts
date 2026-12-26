@@ -4,12 +4,12 @@ import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/route
 import { BehaviorSubject, of } from 'rxjs';
 import { vi } from 'vitest';
 import { Api } from '../../../core/api.service';
-import { BpmApi } from '../../../platform/connexion';
-import { ProjectFunding } from '../../bpm/ui/project-funding';
-import { BpmProjectEditor, BpmTaskEditor } from '../../bpm/projects/project-editors';
-import { BPM_PAGE_PATH } from '../../bpm/ui/bpm-page-path';
+import { MpvAcces } from '../../tampon';
+import { ProjectFunding } from '../../ui/project-funding';
+import { BpmProjectEditor, BpmTaskEditor } from '../../projets/project-editors';
+import { BPM_PAGE_PATH } from '../../ui/bpm-page-path';
 import { mpvPagePath } from '../../mpv-parcours';
-import { BpmProjectsPage } from '../../bpm/contrat-interface/projets';
+import { BpmProjectsPage } from '../../contrats/projets';
 import { MpvProjetsPage } from './mpv-projets.page';
 
 function setup(query: Record<string, string> = {}, parcours = false) {
@@ -40,7 +40,7 @@ function setup(query: Record<string, string> = {}, parcours = false) {
     provideRouter([]),
     ...(parcours ? [{ provide: BPM_PAGE_PATH, useValue: mpvPagePath }] : []),
     { provide: Api, useValue: {} },
-    { provide: BpmApi, useValue: bpm },
+    { provide: MpvAcces, useValue: bpm },
     { provide: ProjectFunding, useValue: {} },
     { provide: ActivatedRoute, useValue: {
       data: of({ workspace }), queryParamMap: params, queryParams: of(query),

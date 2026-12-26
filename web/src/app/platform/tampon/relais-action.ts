@@ -7,11 +7,10 @@
 //      - `expectedRevision` / `expectedRevisions` lus depuis la Classe 4a conservée dans le tampon ;
 //   3. Empêche le double-clic concurrent (`enCours`) ;
 //   4. Traduit la Classe 4f (`traduireErreurTampon`) en `messageErreur` + `erreursChamps` neutres ;
-//   5. Notifie `BpmRefresh.bump()` (Classe 4d) en cas de succès.
+//   5. Notifie `TamponRafraichissement.bump()` (Classe 4d) en cas de succès.
 import { computed, inject, signal, type Signal } from '@angular/core';
-import { RecetteContext } from '../../core/api.service';
-import { BpmRefresh } from '../page-context';
-import { newRequestKey } from '../connexion';
+import { newRequestKey, RecetteContext } from '../../core/api.service';
+import { TamponRafraichissement } from './tampon-contexte';
 import type { CollecteUtilisateur, ContexteTechniqueEntrant, DiagnosticErreur } from './contrats-flux';
 import { traduireErreurTampon, type ErreurTraduite } from './relais-erreur';
 
@@ -22,11 +21,11 @@ export interface OptionsRelaisAction<TCollecte, TResultat> {
   readonly revision?: (saisie: TCollecte) => number | undefined;
   /** Carte de révisions optimistes multiples (ex. `setupProject` `expectedRevisions`). */
   readonly revisions?: (saisie: TCollecte) => Readonly<Record<string, number>> | undefined;
-  /** Appel de commande back-office (via `platform/connexion/`). */
+  /** Appel de commande back-office (via le tampon de l'interface et CHUB). */
   readonly executer: (saisie: TCollecte, technique: ContexteTechniqueEntrant) => Promise<TResultat>;
   /** Callback exécuté après succès, avant/avec le rafraîchissement des vues. */
   readonly apresSucces?: (resultat: TResultat, saisie: TCollecte) => void | Promise<void>;
-  /** Déclenche `BpmRefresh.bump()` après succès (vrai par défaut). */
+  /** Déclenche `TamponRafraichissement.bump()` après succès (vrai par défaut). */
   readonly rafraichirApresSucces?: boolean;
 }
 
@@ -69,7 +68,7 @@ function empreinteCommande(commande: unknown): string {
 export function creerRelaisAction<TCollecte, TResultat = unknown>(
   options: OptionsRelaisAction<TCollecte, TResultat>,
 ): RelaisAction<TCollecte, TResultat> {
-  const refresh = inject(BpmRefresh);
+  const refresh = inject(TamponRafraichissement);
   const utilisateur = inject(RecetteContext).userId;
   const compte = signal(utilisateur());
   const attente = signal(false);

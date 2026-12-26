@@ -7,13 +7,13 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { RecetteContext } from '../core/api.service';
 import { PageObjectLabels } from './plan-context';
 import { Journey } from './journey';
-import { BpmPageContext, bpmQueryState } from '../platform/connexion';
+import { TamponContextePage, etatRequeteUrl } from '../platform/tampon';
 
-@Component({ template: '', providers: [BpmPageContext] })
+@Component({ template: '', providers: [TamponContextePage] })
 class Page {
-  query = bpmQueryState('q', '', { replace: true });
-  filter = bpmQueryState('filter', 'all');
-  context = inject(BpmPageContext);
+  query = etatRequeteUrl('q', '', { replace: true });
+  filter = etatRequeteUrl('filter', 'all');
+  context = inject(TamponContextePage);
 }
 
 describe('coordination des pages BPM', () => {

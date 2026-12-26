@@ -102,7 +102,7 @@ async function scenario() {
   return { ...made, ctx, bundle, ids: { salaire: salaire.operation.id, loyer: loyer.operation.id, courses: courses.operation.id } };
 }
 
-const fig = (socle, ctx, k) => socle.modules.bpm.dashboard(ctx).figures[k];
+const fig = (socle, ctx, k) => socle.modules['mon-projet-de-vie'].dashboard(ctx).figures[k];
 
 test('métrique : explication substituée et objets sources des entrées', async () => {
   const { socle, ctx, ids } = await scenario();
@@ -120,10 +120,10 @@ test('métrique : explication substituée et objets sources des entrées', async
   assert.deepEqual(rev.inputs[0].sources.map((s) => s.id), [ids.salaire]);
   assert.deepEqual(chg.inputs[0].sources.map((s) => s.id).sort(), [ids.loyer, ids.courses].sort());
   assert.ok(chg.inputs[0].sources.every((s) => s.kind === 'operation' && s.status === 'realized' && typeof s.amount === 'number' && s.date));
-  const direct = socle.modules.bpm.figure(ctx, 'bpm.charges');
+  const direct = socle.modules['mon-projet-de-vie'].figure(ctx, 'bpm.charges');
   assert.equal(direct.inputs[0].type, 'variable');
   assert.deepEqual(direct.inputs[0].sources.map((s) => s.amount).sort((a, b) => a - b), [250, 1000]);
-  await rejects(async () => socle.modules.bpm.figure(ctx, 'bpm.inconnu'), 'NOT_FOUND');
+  await rejects(async () => socle.modules['mon-projet-de-vie'].figure(ctx, 'bpm.inconnu'), 'NOT_FOUND');
 });
 
 test('métrique administrée : la nouvelle formule change la valeur, la révision et l’origine', async () => {
@@ -242,7 +242,7 @@ test('valeur inconnue : null avec la raison, jamais 0', async () => {
   const { socle } = await makeSocle();
   const { ctx } = await camille(socle);
   await sansPointDeDepart(socle, ctx);
-  const f = socle.modules.bpm.dashboard(ctx).figures;
+  const f = socle.modules['mon-projet-de-vie'].dashboard(ctx).figures;
   assert.equal(f['bpm.patrimoineConstitue'].value, null);
   assert.equal(f['bpm.patrimoineConstitue'].status, 'unavailable');
   assert.match(f['bpm.patrimoineConstitue'].unavailableReason, /Stock d'ouverture non renseigné/);
@@ -256,7 +256,7 @@ test('valeur inconnue : null avec la raison, jamais 0', async () => {
   assert.ok(f['bpm.tauxEpargne'].unavailableReason);
   // Remplacement explicite par la formule administrée.
   await socle.modules.administration.setParameter('metric.bpm.patrimoineConstitue', { value: 'siInconnu(patrimoine.stockOuverture, 0) + patrimoine.resultatsCapitalises', expectedRevision: 0 });
-  assert.equal(socle.modules.bpm.dashboard(ctx).figures['bpm.patrimoineConstitue'].value, 0);
+  assert.equal(socle.modules['mon-projet-de-vie'].dashboard(ctx).figures['bpm.patrimoineConstitue'].value, 0);
 });
 
 test('calculs de base : tous les calculs, avec occurrences, pages, reprises, source et données sources', async () => {

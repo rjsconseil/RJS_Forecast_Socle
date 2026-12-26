@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { BpmPageContext } from '../../bpm/contrat-interface/connexion';
-import { BpmRouterLink } from '../../bpm/contrat-interface/vivre';
+import { TamponContextePage } from '../../contrats/connexion';
+import { BpmRouterLink } from '../../contrats/vivre';
 import { TextePipe } from '../../../core/textes';
 import { MpvPlafondsPage } from './mpv-plafonds.page';
 import { MpvPostePage } from './mpv-poste.page';
@@ -12,7 +12,7 @@ import { VOLETS, vueMouvements } from './mpv-volets';
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'mpv-mouvements',
-  providers: [BpmPageContext],
+  providers: [TamponContextePage],
   imports: [TextePipe, BpmRouterLink, MpvRegistre, MpvPlafondsPage, MpvPostesPage, MpvPostePage],
   template: `
     <nav class="mpv-volets" [attr.aria-label]="'libelle.mpv.vivre.mouvements.volets' | texte">
@@ -51,7 +51,7 @@ import { VOLETS, vueMouvements } from './mpv-volets';
   `,
 })
 export class MpvMouvementsPage {
-  private readonly ctx = inject(BpmPageContext);
+  private readonly ctx = inject(TamponContextePage);
   protected readonly volets = VOLETS.map(item => ({ ...item, query: vueMouvements(item.id) }));
   protected readonly vue = computed(() => {
     const id = this.ctx.query().get('volet');

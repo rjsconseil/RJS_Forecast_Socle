@@ -10,9 +10,9 @@ async function taskFigures(cases) {
   const { ctx } = await camille(s);
   const out = [];
   for (const [hours, paidCents = 0, share = 10000] of cases) {
-    const p = await s.modules.bpm.projects.createProject(ctx, { requestKey: key(), title: `Cuisine ${out.length}`, amount: 500 });
-    const t = await s.modules.bpm.projects.createTask(ctx, { requestKey: key(), title: 'Pose', projectId: p.coreProjectId, plannedHours: 10 });
-    await s.modules.bpm.projects.setTaskShare(ctx, p.budgetId, t.task.id, { amount: share / 100, expectedRevision: s.state.budgets[p.budgetId].revision });
+    const p = await s.modules['mon-projet-de-vie'].projects.createProject(ctx, { requestKey: key(), title: `Cuisine ${out.length}`, amount: 500 });
+    const t = await s.modules['mon-projet-de-vie'].projects.createTask(ctx, { requestKey: key(), title: 'Pose', projectId: p.coreProjectId, plannedHours: 10 });
+    await s.modules['mon-projet-de-vie'].projects.setTaskShare(ctx, p.budgetId, t.task.id, { amount: share / 100, expectedRevision: s.state.budgets[p.budgetId].revision });
     await s.modules.core.updateTask(ctx, t.task.id, { expectedRevision: s.state.tasks[t.task.id].revision, spentHours: hours });
     if (paidCents) await s.modules.budget.createOperation(ctx, { requestKey: key(), budgetId: p.budgetId, taskId: t.task.id, direction: 'charge', label: 'Achat', amount: paidCents / 100, date: TODAY, status: 'realized', costCenterRef: 'std:logement', fund: true });
     out.push(await s.store.within(ctx.userId, () => s.withRuntime(() => {
@@ -44,8 +44,8 @@ test('prélèvements cumulés du patrimoine : immédiats sans cycle, revenus dé
   // Sommes calculées par la base (lecture sommesPeriodes) ; la liste des mouvements reste le détail du chiffre.
   const { socle: s } = await makeSocle();
   const { ctx } = await camille(s);
-  const p = await at('2026-10-01', () => s.modules.bpm.projects.createProject(ctx, { requestKey: key(), title: 'Maison', amount: 1000, fundingSource: 'patrimoine' }));
-  const t = await s.modules.bpm.projects.createTask(ctx, { requestKey: key(), title: 'Toiture', projectId: p.coreProjectId });
+  const p = await at('2026-10-01', () => s.modules['mon-projet-de-vie'].projects.createProject(ctx, { requestKey: key(), title: 'Maison', amount: 1000, fundingSource: 'patrimoine' }));
+  const t = await s.modules['mon-projet-de-vie'].projects.createTask(ctx, { requestKey: key(), title: 'Toiture', projectId: p.coreProjectId });
   const op = (label, direction, amount, date, fundingSource = 'patrimoine') => at(date, () => s.modules.budget.createOperation(ctx, { requestKey: key(), budgetId: p.budgetId, taskId: t.task.id, direction, label, amount, date, status: 'realized', fundingSource, costCenterRef: direction === 'income' ? 'std:salaires' : 'std:logement', fund: true }));
   const ids = [
     (await op('Ancienne', 'charge', 200, '2026-10-10')).operation.id,
@@ -68,16 +68,16 @@ test('prélèvements cumulés du patrimoine : immédiats sans cycle, revenus dé
 test('réservations : enveloppe, parts et autorisations ne produisent ni flux, ni charge, ni prélèvement', async () => {
   const { socle:s } = await makeSocle();
   const { ctx } = await camille(s);
-  const p = await s.modules.bpm.projects.createProject(ctx,{requestKey:key(),title:'Cuisine',amount:100, fundingSource:'patrimoine'});
-  const t = await s.modules.bpm.projects.createTask(ctx,{requestKey:key(),title:'Pose',projectId:p.coreProjectId,plannedHours:10});
+  const p = await s.modules['mon-projet-de-vie'].projects.createProject(ctx,{requestKey:key(),title:'Cuisine',amount:100, fundingSource:'patrimoine'});
+  const t = await s.modules['mon-projet-de-vie'].projects.createTask(ctx,{requestKey:key(),title:'Pose',projectId:p.coreProjectId,plannedHours:10});
   const before=Object.keys(s.state.operations).length;
-  await s.modules.bpm.projects.setTaskShare(ctx,p.budgetId,t.task.id,{amount:150,authorizeOverrun:true,expectedRevision:s.state.budgets[p.budgetId].revision});
+  await s.modules['mon-projet-de-vie'].projects.setTaskShare(ctx,p.budgetId,t.task.id,{amount:150,authorizeOverrun:true,expectedRevision:s.state.budgets[p.budgetId].revision});
   const fig=fundingFigures(s.state,s.state.budgets[p.budgetId]);
   assert.deepEqual([fig.ceilingCents,fig.sharesCents,fig.paidCents],[15000,15000,0]);
   assert.equal(Object.keys(s.state.operations).length,before);
-  const value=k=>s.modules.bpm.figure(ctx,k).value;
+  const value=k=>s.modules['mon-projet-de-vie'].figure(ctx,k).value;
   assert.deepEqual([value('bpm.charges'),value('bpm.chargesProjets'),value('bpm.prelevementsProjets')],[0,0,0]);
-  await at('2026-11-30',()=>s.modules.bpm.projects.billOverruns(ctx,{}));
+  await at('2026-11-30',()=>s.modules['mon-projet-de-vie'].projects.billOverruns(ctx,{}));
   assert.equal(Object.keys(s.state.operations).length,before,'la consolidation administrative ne facture aucun flux');
   assert.deepEqual([value('bpm.charges'),value('bpm.chargesProjets'),value('bpm.prelevementsProjets')],[0,0,0]);
   assert.equal(process.env.SOCLE_TODAY,TODAY);

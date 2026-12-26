@@ -7,8 +7,8 @@ import { project } from '../src/modules/patrimoine/projection.mjs';
 import { camille, key, makeSocle, makeUser, operation, rejects, sansPointDeDepart } from './helpers.mjs';
 
 const recurrence = (socle, ctx, input) => socle.modules.budget.createRecurrence(ctx, { requestKey: key('rec'), costCenterRef: input.direction === 'income' ? 'std:salaires' : 'std:logement', label: 'Récurrence', ...input });
-const value = (socle, ctx, k, periodKey) => socle.modules.bpm.figure(ctx, k, { periodKey }).value;
-const reads = (socle) => socle.modules.bpm.reads;
+const value = (socle, ctx, k, periodKey) => socle.modules['mon-projet-de-vie'].figure(ctx, k, { periodKey }).value;
+const reads = (socle) => socle.modules['mon-projet-de-vie'].reads;
 
 // ---------- récurrences ----------
 
@@ -63,7 +63,7 @@ test('clôture protégée : occurrence d’une période close réglée plus tard
   const { socle } = await makeSocle();
   const { ctx } = await camille(socle);
   const rec = await recurrence(socle, ctx, { direction: 'charge', label: 'Assurance', amount: 60, cadence: 'monthly', firstDate: '2026-08-20' });
-  await socle.modules.bpm.closePeriod(ctx, { requestKey: key('c'), periodKey: '2026-08' });
+  await socle.modules['mon-projet-de-vie'].closePeriod(ctx, { requestKey: key('c'), periodKey: '2026-08' });
   const aug = reads(socle).register(ctx, { period: '2026-08' });
   assert.deepEqual(aug.lines.map((l) => l.status), ['unrealized']);
   assert.equal(aug.totals.unrealizedCents, 6000);
@@ -155,7 +155,7 @@ test('§15 stock 10 000 comprenant une clôture de 800 : la lecture de la clôtu
   const { socle } = await makeSocle();
   const { ctx } = await makeUser(socle, { openingStock: 9200, anchorDay: 1, cycleStartDate: '2026-08-01' });
   await operation(socle, ctx, { direction: 'income', amount: 800, date: '2026-08-10' });
-  await socle.modules.bpm.closePeriod(ctx, { requestKey: key('c'), periodKey: '2026-08' });
+  await socle.modules['mon-projet-de-vie'].closePeriod(ctx, { requestKey: key('c'), periodKey: '2026-08' });
   assert.equal(value(socle, ctx, 'bpm.patrimoineConstitue'), 10000);
   assert.equal(value(socle, ctx, 'bpm.patrimoineFinPeriode', '2026-08'), 10000);
   const h = reads(socle).history(ctx, { limit: 6 });
@@ -198,7 +198,7 @@ test('§15 stock inconnu : projection « à renseigner », jamais un faux zéro'
   const { socle } = await makeSocle();
   const { ctx } = await makeUser(socle, { anchorDay: 1, cycleStartDate: '2026-08-01' });
   await sansPointDeDepart(socle, ctx);
-  await socle.modules.bpm.updateVision(ctx, { expectedRevision: 1, annualReturnPct: 3 });
+  await socle.modules['mon-projet-de-vie'].updateVision(ctx, { expectedRevision: 1, annualReturnPct: 3 });
   const p = reads(socle).projection(ctx);
   assert.equal(p.status, 'unknown');
   assert.deepEqual(p.rows, []);
@@ -211,8 +211,8 @@ test('projection BPM : stock enregistré, apport du budget type, simulation sans
   const { ctx } = await camille(socle);
   await recurrence(socle, ctx, { direction: 'income', amount: 2000, cadence: 'monthly', firstDate: '2026-08-01' });
   await recurrence(socle, ctx, { direction: 'charge', amount: 1500, cadence: 'monthly', firstDate: '2026-08-02' });
-  await socle.modules.bpm.updateVision(ctx, { expectedRevision: 1, annualReturnPct: 0, inflationPct: 0, horizonYears: 2 });
-  await socle.modules.bpm.createGoal(ctx, { requestKey: key('g'), label: 'Études', type: 'etudes', date: '2027-09-01', targetToday: 5000 });
+  await socle.modules['mon-projet-de-vie'].updateVision(ctx, { expectedRevision: 1, annualReturnPct: 0, inflationPct: 0, horizonYears: 2 });
+  await socle.modules['mon-projet-de-vie'].createGoal(ctx, { requestKey: key('g'), label: 'Études', type: 'etudes', date: '2027-09-01', targetToday: 5000 });
   const rev = socle.state.revision;
   const p = reads(socle).projection(ctx);
   assert.deepEqual([p.hypotheses.startCents, p.hypotheses.contributionCents, p.hypotheses.contributionSource], [1200000, 50000, 'Moyenne mensuelle du budget type']);
@@ -239,8 +239,8 @@ test('aperçu d’une saisie : même effet que l’écriture, y compris dans un 
   const { socle } = await makeSocle();
   const { ctx } = await camille(socle);
   await operation(socle, ctx, { direction: 'income', amount: 1000, date: '2026-11-01' });
-  const unfunded = await socle.modules.bpm.projects.createProject(ctx, { requestKey: key(), title: 'Plus tard', amount: null });
-  const task = await socle.modules.bpm.projects.createTask(ctx, { requestKey: key(), projectId: unfunded.coreProjectId, title: 'Achats futurs' });
+  const unfunded = await socle.modules['mon-projet-de-vie'].projects.createProject(ctx, { requestKey: key(), title: 'Plus tard', amount: null });
+  const task = await socle.modules['mon-projet-de-vie'].projects.createTask(ctx, { requestKey: key(), projectId: unfunded.coreProjectId, title: 'Achats futurs' });
   const entries = [
     { direction: 'charge', label: 'Courses', amount: 80, date: '2026-11-10', costCenterRef: 'std:divers' },
     { direction: 'charge', label: 'Loyer', amount: 50, cadence: 'weekly', firstDate: '2026-11-02', costCenterRef: 'std:divers' },
@@ -264,7 +264,7 @@ test('directives : « non calculable » avec raison, puis épargne et disponible
   const item = (k) => d.items.find((i) => i.key === k);
   assert.deepEqual([item('savings').computable, item('available').computable], [false, false]);
   assert.match(item('savings').reason, /objectif/);
-  await socle.modules.bpm.updateVision(ctx, { expectedRevision: 1, surplus: { target: 1200, periods: 12, startKey: '2026-11' } });
+  await socle.modules['mon-projet-de-vie'].updateVision(ctx, { expectedRevision: 1, surplus: { target: 1200, periods: 12, startKey: '2026-11' } });
   d = reads(socle).directives(ctx);
   assert.deepEqual([item('savings').valueCents, item('available').valueCents], [10000, 90000]);
   assert.ok(item('weekly').valueCents > 0);
@@ -276,7 +276,7 @@ test('Partir de zéro (principal) : configuration en une commande rejouable, bud
   const { socle } = await makeSocle();
   // Le point de départ est posé à la création (obligatoire, puis figé) : le formulaire le renvoie tel quel.
   const { ctx, bundle } = await makeUser(socle, { label: 'Nouveau', openingStock: 5000 });
-  const bpm = socle.modules.bpm;
+  const bpm = socle.modules['mon-projet-de-vie'];
   const requestKey = key('setup');
   const input = {
     requestKey,
@@ -319,16 +319,16 @@ test('Partir de zéro : une révision périmée du formulaire refuse toute la co
   await sansPointDeDepart(socle, ctx);
   const { patrimoineId } = bundle;
   const seen = socle.state.patrimoines[patrimoineId].revision;
-  await socle.modules.bpm.setupProject(ctx, { requestKey: key('setup'), mode: 'principal', patrimoine: { openingStock: 5000 }, expectedRevisions: { [patrimoineId]: seen } });
+  await socle.modules['mon-projet-de-vie'].setupProject(ctx, { requestKey: key('setup'), mode: 'principal', patrimoine: { openingStock: 5000 }, expectedRevisions: { [patrimoineId]: seen } });
   const rev = socle.state.revision;
-  await rejects(socle.modules.bpm.setupProject(ctx, { requestKey: key('setup'), mode: 'principal', patrimoine: { openingStock: 9000 }, expectedRevisions: { [patrimoineId]: seen } }), 'STALE_VERSION');
+  await rejects(socle.modules['mon-projet-de-vie'].setupProject(ctx, { requestKey: key('setup'), mode: 'principal', patrimoine: { openingStock: 9000 }, expectedRevisions: { [patrimoineId]: seen } }), 'STALE_VERSION');
   assert.equal(socle.state.revision, rev, 'aucune écriture partielle');
 });
 
 test('Partir de zéro (branche) : Budget standard, racine propre, ≥ 1 tâche, aucun Patrimoine ; tout ou rien', async () => {
   const { socle } = await makeSocle();
   const { ctx, bundle } = await camille(socle);
-  const bpm = socle.modules.bpm;
+  const bpm = socle.modules['mon-projet-de-vie'];
   await rejects(bpm.setupProject(ctx, { requestKey: key('b'), mode: 'branch', project: { name: 'Cuisine' }, tasks: [] }), 'VALIDATION');
   const before = Object.keys(socle.state.coreProjects).length;
   await rejects(bpm.setupProject(ctx, { requestKey: key('b'), mode: 'branch', project: { name: 'Cuisine' }, tasks: [{ title: 'Devis' }], entries: [{ direction: 'charge', label: 'Acompte', amount: 500, date: '2026-02-30', costCenterRef: 'std:logement' }] }), 'VALIDATION');
@@ -363,7 +363,7 @@ test('lectures sans effet : synthèse, registre, centres, historique, échéance
 test('compléments de contrat : erreurs d’assistant sur entries[i], profil (libellé, cycle figé), totaux signés, objectif, index d’historique', async () => {
   const { socle } = await makeSocle();
   const { ctx } = await camille(socle);
-  const bpm = socle.modules.bpm;
+  const bpm = socle.modules['mon-projet-de-vie'];
   const err = await rejects(bpm.setupProject(ctx, { requestKey: key('b'), mode: 'branch', project: { name: 'Cuisine' }, tasks: [{ title: 'Devis' }], entries: [{ direction: 'charge', label: 'Ok', amount: 10, date: '2026-11-20', costCenterRef: 'std:logement' }, { direction: 'charge', label: 'Acompte', amount: 500, date: '2026-02-30', costCenterRef: 'std:logement' }] }), 'VALIDATION');
   assert.match(err.details.field, /^entries\[1\]\./);
   assert.equal(err.details.entryIndex, 1);

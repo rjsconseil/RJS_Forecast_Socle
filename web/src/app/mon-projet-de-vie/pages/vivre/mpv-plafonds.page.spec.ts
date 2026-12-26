@@ -1,9 +1,9 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { BpmApi, CenterCapRow, SpendingCaps } from '../../../platform/connexion';
+import { MpvAcces, CenterCapRow, SpendingCaps } from '../../tampon';
 import { MpvPlafondsPage } from './mpv-plafonds.page';
-import { capLevel } from '../../bpm/ui/caps';
+import { capLevel } from '../../ui/caps';
 
 /** Seuils rendus par Budget (`levels` des lectures). */
 const LEVELS = { mid: 50, high: 75, near: 90 };
@@ -85,7 +85,7 @@ describe('page Plafonds', () => {
       setCaps: vi.fn().mockResolvedValue({}),
     };
     TestBed.configureTestingModule({
-      providers: [provideRouter([{ path: 'mouvements', component: MpvPlafondsPage }]), { provide: BpmApi, useValue: api }],
+      providers: [provideRouter([{ path: 'mouvements', component: MpvPlafondsPage }]), { provide: MpvAcces, useValue: api }],
     });
     harness = await RouterTestingHarness.create();
     await harness.navigateByUrl('/mouvements?volet=plafonds', MpvPlafondsPage);

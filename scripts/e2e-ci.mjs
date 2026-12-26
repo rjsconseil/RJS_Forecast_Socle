@@ -95,7 +95,7 @@ try {
     body: JSON.stringify({ demande: 'CHUB.RECETTE.REINITIALISER' }),
   });
   assert.equal(evil.status, 403, 'une écriture d’un autre site doit être refusée');
-  assert.equal((await fetch(site + '/api/bpm/summary')).status, 404, 'route directe /api/bpm/summary doit être fermée en 404');
+  assert.equal((await fetch(site + '/api/mon-projet-de-vie/summary')).status, 404, 'route directe /api/mon-projet-de-vie/summary doit être fermée en 404');
   console.log('✓ En-têtes du site (nonce des styles) et refus des écritures d’un autre site');
   const browserEnv = { BPM_BASE_URL: site, CHROME_PATH: chrome };
   // npm run e2e:app -- <clé> : la seule application autonome demandée (E2E_APP), sans les autres parcours du socle.

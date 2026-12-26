@@ -9,6 +9,8 @@
  * `DirectivesNeutres`, `TonNeutre`) et de Classe 2 (`CollecteUtilisateur`, `creerCollecte`).
  */
 export * from './contrats-flux';
+export * from './tampon-contexte';
+export * from './tampon-brouillons';
 export * from './relais-erreur';
 export * from './relais-navigation';
 export * from './relais-ecran';

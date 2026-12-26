@@ -45,10 +45,10 @@ export class Case {
     this.spec = spec;
     this.prefix = prefix;
     this.report = report;
-    this.P = socle.modules.bpm.projects;
+    this.P = socle.modules['mon-projet-de-vie'].projects;
     this.B = socle.modules.budget;
     this.C = socle.modules.core;
-    this.bpm = socle.modules.bpm;
+    this.bpm = socle.modules['mon-projet-de-vie'];
     this.cycles = cyclesFor(spec.anchorDay ?? 1);
     this.events = [];
     this.ledger = {}; // clé de période -> { inCents, outCents, projectOutCents }

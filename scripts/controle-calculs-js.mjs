@@ -37,7 +37,7 @@ export const FAMILLES = [
   // La partie du moteur de Financement orientée Forecast ; sa partie générale est technique, comme le moteur du site.
   ['financement', new RegExp(`^f_moteur/api/f_(${F_FORECAST_ORGANS.map((organe) => organe.id).join('|')})/`)],
   ['budget', /^modules\/budget\//],
-  ['cycle', /^modules\/(cycle\/|bpm\/(closing|bilans|meteo|cycle-state|parcours|composition))/],
+  ['cycle', /^modules\/(cycle\/|mon-projet-de-vie\/(closing|bilans|meteo|cycle-state|parcours|composition))/],
   // Le calendrier est un module d'affichage des flux (Roosevelt, 18/12) : hors du programme, compté à part.
   ['affichage', /^modules\/calendar\//],
   ['patrimoine', /^modules\/patrimoine\//],

@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TextePipe, texteDuSite } from '../../core/textes';
-import { BpmPageContext } from '../../platform/page-context';
+import { TamponContextePage } from '../../platform/tampon/tampon-contexte';
 import { MetricTilesComponent } from '../../shared/metric-tiles.component';
 import { FamilleColonneBloc } from '../cadre/famille-colonne';
 import { FamilleCycles } from '../composants/famille-cycles';
@@ -33,7 +33,7 @@ export class FamilleBudgetPage {
   protected readonly gestes = inject(GestesFoyer);
   private readonly mouvements = inject(GestesMouvements);
   private readonly droits = inject(FamilleFoyer).droits;
-  private readonly ctx = inject(BpmPageContext);
+  private readonly ctx = inject(TamponContextePage);
   protected readonly tuiles = tuilesDuMoisType;
   protected readonly etat = etatDuPlafond;
   protected readonly plafonds = familleUrl('plafonds');

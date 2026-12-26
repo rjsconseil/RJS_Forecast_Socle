@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { VERBES_ORIGINE } from '../src/moteur/m_reglages/m_vocabulaire.mjs';
 
-const root = fileURLToPath(new URL('../../web/src/app/mon-projet-de-vie/bpm/', import.meta.url));
+const root = fileURLToPath(new URL('../../web/src/app/mon-projet-de-vie/', import.meta.url));
 const sources = async (dir) => (await Promise.all((await readdir(dir)).map(async (name) => {
   const path = join(dir, name);
   if ((await stat(path)).isDirectory()) return sources(path);

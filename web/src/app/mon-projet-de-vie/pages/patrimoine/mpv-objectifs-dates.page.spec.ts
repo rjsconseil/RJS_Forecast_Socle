@@ -3,8 +3,8 @@ import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { Component } from '@angular/core';
 import { Api } from '../../../core/api.service';
-import { BpmApi } from '../../../platform/connexion';
-import { BPM_PAGE_PATH } from '../../bpm/ui/bpm-page-path';
+import { MpvAcces } from '../../tampon';
+import { BPM_PAGE_PATH } from '../../ui/bpm-page-path';
 import { mpvPagePath } from '../../mpv-parcours';
 import { MpvObjectifsDatesPage } from './mpv-objectifs-dates.page';
 
@@ -49,7 +49,7 @@ describe('Mon projet de vie · Objectifs datés', () => {
         { path: 'mon-projet-de-vie/objectif', component: ObjectifStub },
       ]),
       { provide: BPM_PAGE_PATH, useValue: mpvPagePath },
-      { provide: BpmApi, useValue: bpm }, { provide: Api, useValue: {} },
+      { provide: MpvAcces, useValue: bpm }, { provide: Api, useValue: {} },
     ] });
     harness = await RouterTestingHarness.create();
     await harness.navigateByUrl('/mon-projet-de-vie/objectif/echeances');

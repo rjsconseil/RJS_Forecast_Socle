@@ -11,7 +11,7 @@ import {
   reglesDuDomaine,
 } from '../../shared/produit/diagnostics.mjs';
 import { SITUATIONS, situationsDeclarees, TEXTES_ORIGINE, texteDuSite } from '../src/moteur/m_services/m_texte/m_index.mjs';
-import { weatherRule } from '../src/modules/bpm/meteo.mjs';
+import { weatherRule } from '../src/modules/mon-projet-de-vie/meteo.mjs';
 import { camille, key, makeSocle, makeUser, operation, sqlEssai, TODAY } from './helpers.mjs';
 
 test('PARAM_diagnostics · table PostgreSQL alignée avec shared/diagnostics.mjs, TEXTES_ORIGINE, PARAM_reglages et PARAM_formules', async (t) => {
@@ -122,7 +122,7 @@ test('OM PRJ-01 · exécuté 100 % depuis PostgreSQL en vue globale multi-profil
   await makeUser(socle, { label: 'Profil sans projet' });
   await operation(socle, ctx, { direction: 'income', amount: 3000, date: '2026-11-01' });
 
-  const P = socle.modules.bpm.projects;
+  const P = socle.modules['mon-projet-de-vie'].projects;
   const p = await P.createProject(ctx, { requestKey: key('prj'), title: 'Rénovation', amount: 1200 });
   const task = await P.createTask(ctx, { requestKey: key('tsk'), title: 'Matériaux', projectId: p.coreProjectId });
   await P.setTaskShare(ctx, p.budgetId, task.task.id, { amount: 500, expectedRevision: p.detail.budget.revision });
@@ -172,7 +172,7 @@ test('Le moteur de diagnostic choisit seul la clé, le ton et les variables à i
 });
 
 test('Contrôles du budget de vie · les codes et niveaux historiques suivent la priorité de chaque groupe', async () => {
-  const { lifeChecks } = await import('../src/modules/bpm/projects.mjs');
+  const { lifeChecks } = await import('../src/modules/mon-projet-de-vie/projects.mjs');
   const controles = (fig, options) => lifeChecks({}, fig, options).map((x) => [x.code, x.level]);
   assert.deepEqual(controles({ regime: false }), [['cycle', 'warning']]);
   const fig = { regime: true, life: { children: [], fundedCount: 0, period: { label: 'Novembre' } }, sharesCents: 0 };

@@ -470,7 +470,7 @@ export default {
       formatsDuProfil: (ctx) => formatsOf(parameters, socle.stateOf(ctx), ctx?.userId ?? null),
       /** Apparence lue par le site (style de l'interface, page d'accueil) : celle du profil connecté, sinon celle du site. */
       apparence: (ctx) => apparenceOf(parameters, socle.stateOf(ctx), ctx?.userId ?? null),
-      /** Interface active CHUB résolue en direct depuis la table SQL `M_interfaces` (défaut garanti : id = 1, bpm-astra). */
+      /** Interface active CHUB résolue en direct depuis la table SQL `M_interfaces` (défaut garanti : id = 2, mon-projet-de-vie). */
       async chubInterface(ctx) {
         const state = socle.stateOf(ctx);
         const live = await socle.store.readChubInterfaces().catch(() => null);
@@ -617,7 +617,7 @@ export default {
       // Formats et noms des chiffres : lus au démarrage du site par tout profil connecté (pas seulement l'administration).
       ['GET', '/api/reglages/formats', ({ ctx }) => s.formatsDuProfil(ctx)],
       ['GET', '/api/reglages/apparence', ({ ctx }) => s.apparence(ctx)],
-      // Interface active CHUB : résolue côté back-office pour la page d'accueil neutre (défaut : bpm-astra).
+      // Interface active CHUB : résolue côté back-office pour la page d'accueil neutre (défaut : mon-projet-de-vie).
       ['GET', '/api/chub/interface', ({ ctx }) => s.chubInterface(ctx)],
       // Préférences du profil connecté (Mon compte) : ouvertes à tout profil, chacun ne règle que les siennes.
       ['GET', '/api/reglages/preferences', ({ ctx }) => s.preferences(ctx)],

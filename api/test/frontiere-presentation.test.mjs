@@ -3,10 +3,10 @@
 //   1. Aucun composant de Présentation pure (`@Component` dans `mon-projet-de-vie/` et `calendar/calendar.component.ts`)
 //      n'importe au runtime un module ou un symbole technique/réseau interdit (`shared/contrats-flux/index.mjs`),
 //      ni n'appelle directement HTTP/fetch/EventSource/WebSocket ou une route `/api/...`.
-//   2. Aucun `@Component` dans `mon-projet-de-vie/bpm/` n'hérite d'un contrôleur (`extends Bpm*Controller`) :
-//      la composition via `inject(...)` est obligatoire.
-//   3. La Zone Tampon (`platform/tampon/`, `*.relais.ts`, `*.controller.ts`) ne contient aucun transport HTTP direct
-//      (tout passe par `platform/connexion/` ou `core/api.service`).
+//   2. Aucun `@Component` dans les vues/composants métier de `mon-projet-de-vie/` (`vues/`, `vie/`, `projets/`,
+//      `objectifs/`, `ui/`) n'hérite d'un contrôleur (`extends *Controller`) : la composition via `inject(...)` est obligatoire.
+//   3. La Zone Tampon (`platform/tampon/`, `mon-projet-de-vie/tampon/`, `famille/tampon/`, `*.relais.ts`, `*.controller.ts`)
+//      ne contient aucun transport HTTP direct (tout passe par `chub/` ou `core/api.service`).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readdir, readFile } from 'node:fs/promises';
@@ -149,8 +149,8 @@ export function inspectPresentationPure(rel, text) {
   }
   verifier(sourceFile);
 
-  // 3. Zéro héritage `extends Bpm*Controller` dans `mon-projet-de-vie/bpm/`.
-  if (rel.startsWith('mon-projet-de-vie/bpm/')) {
+  // 3. Zéro héritage `extends *Controller` dans les vues/composants métier de `mon-projet-de-vie/`.
+  if (rel.startsWith('mon-projet-de-vie/') && !rel.startsWith('mon-projet-de-vie/pages/') && !rel.startsWith('mon-projet-de-vie/cadre/')) {
     for (const stmt of sourceFile.statements) {
       if (!hasComponentDecorator(stmt, sourceFile, aliases) || !stmt.heritageClauses) continue;
       for (const h of stmt.heritageClauses) {
@@ -200,7 +200,8 @@ const allTsFiles = (await readdir(appDir, { recursive: true, withFileTypes: true
 test('Frontière #1 · Présentation pure MPV : 100 % des @Component respectent la frontière hermétique', needsTypeScript, async () => {
   const mpvFiles = allTsFiles.filter((rel) => (
     rel.startsWith('mon-projet-de-vie/')
-    && !rel.startsWith('mon-projet-de-vie/bpm/contrat-interface/')
+    && !rel.startsWith('mon-projet-de-vie/contrats/')
+    && !rel.startsWith('mon-projet-de-vie/tampon/')
   ));
   let inspectedComponents = 0;
   const violations = [];
@@ -246,9 +247,10 @@ test('Frontière #1 · Calendrier : calendar.component.ts respecte la Présentat
   assert.deepEqual(res.errors, []);
 });
 
-test('Frontière #1 · Zone Tampon : aucun transport HTTP direct hors platform/connexion et core/api.service', needsTypeScript, async () => {
+test('Frontière #1 · Zone Tampon : aucun transport HTTP direct hors chub/ et core/api.service', needsTypeScript, async () => {
   const tamponFiles = allTsFiles.filter((rel) => (
     rel.startsWith('platform/tampon/')
+    || rel.startsWith('mon-projet-de-vie/tampon/')
     || rel.startsWith('famille/tampon/')
     || rel === 'financement/financer-acces.ts'
     || rel.endsWith('.relais.ts')
@@ -264,12 +266,12 @@ test('Frontière #1 · Zone Tampon : aucun transport HTTP direct hors platform/c
 
 test('Frontière #1 · contre-exemples : le garde-fou AST détecte chaque contournement', needsTypeScript, () => {
   const badComponents = [
-    ['mon-projet-de-vie/bpm/pages/ex.ts', `import { Component } from '@angular/core';\nimport { BpmApi } from '../../../platform/connexion';\n@Component({ template: '' }) export class X { api = BpmApi; }`],
-    ['mon-projet-de-vie/bpm/pages/ex.ts', `import { Component } from '@angular/core';\nimport { type Foo, newRequestKey } from '../../../platform/connexion';\n@Component({ template: '' }) export class X { k = newRequestKey(); }`],
-    ['mon-projet-de-vie/bpm/pages/ex.ts', `import { Component } from '@angular/core';\nimport { HttpClient } from '@angular/common/http';\n@Component({ template: '' }) export class X {}`],
-    ['mon-projet-de-vie/bpm/pages/ex.ts', `import { Component } from '@angular/core';\nimport { ProjectFunding } from '../ui/project-funding';\n@Component({ template: '' }) export class X {}`],
-    ['mon-projet-de-vie/bpm/pages/ex.ts', `import { Component } from '@angular/core';\nimport { BpmCapsController } from './caps.controller';\n@Component({ template: '' }) export class X extends BpmCapsController {}`],
-    ['mon-projet-de-vie/pages/quotidien/ex.ts', `import { Component } from '@angular/core';\n@Component({ template: '' }) export class X { load() { return fetch('/api/bpm/life-management'); } }`],
+    ['mon-projet-de-vie/vues/ex.ts', `import { Component } from '@angular/core';\nimport { MpvAcces } from '../tampon';\n@Component({ template: '' }) export class X { api = MpvAcces; }`],
+    ['mon-projet-de-vie/vues/ex.ts', `import { Component } from '@angular/core';\nimport { type Foo, newRequestKey } from '../tampon';\n@Component({ template: '' }) export class X { k = newRequestKey(); }`],
+    ['mon-projet-de-vie/vues/ex.ts', `import { Component } from '@angular/core';\nimport { HttpClient } from '@angular/common/http';\n@Component({ template: '' }) export class X {}`],
+    ['mon-projet-de-vie/vues/ex.ts', `import { Component } from '@angular/core';\nimport { ProjectFunding } from '../ui/project-funding';\n@Component({ template: '' }) export class X {}`],
+    ['mon-projet-de-vie/vues/ex.ts', `import { Component } from '@angular/core';\nimport { BpmCapsController } from './caps.controller';\n@Component({ template: '' }) export class X extends BpmCapsController {}`],
+    ['mon-projet-de-vie/pages/quotidien/ex.ts', `import { Component } from '@angular/core';\n@Component({ template: '' }) export class X { load() { return fetch('/api/mon-projet-de-vie/life-management'); } }`],
   ];
   for (const [rel, src] of badComponents) {
     const res = inspectPresentationPure(rel, src);
@@ -277,9 +279,9 @@ test('Frontière #1 · contre-exemples : le garde-fou AST détecte chaque contou
   }
 
   // Un composant propre (import type seul + injection d'un relais/contrôleur) doit passer à 0 violation.
-  const clean = inspectPresentationPure('mon-projet-de-vie/bpm/pages/propre.ts', `
+  const clean = inspectPresentationPure('mon-projet-de-vie/vues/propre.ts', `
     import { Component, inject } from '@angular/core';
-    import type { BpmApi, PeriodSummary } from '../../../platform/connexion';
+    import type { MpvAcces, PeriodSummary } from '../tampon';
     import { BpmCapsController } from './caps.controller';
     @Component({ template: '' })
     export class Propre {
@@ -289,24 +291,24 @@ test('Frontière #1 · contre-exemples : le garde-fou AST détecte chaque contou
   assert.deepEqual(clean.errors, []);
 
   // Zone Tampon : un appel fetch ou HttpClient direct doit être rejeté.
-  assert.ok(inspectZoneTampon('mon-projet-de-vie/bpm/ui/ex.relais.ts', `import { HttpClient } from '@angular/common/http';\nexport class R {}`).length > 0);
+  assert.ok(inspectZoneTampon('mon-projet-de-vie/ui/ex.relais.ts', `import { HttpClient } from '@angular/common/http';\nexport class R {}`).length > 0);
   assert.ok(inspectZoneTampon('platform/tampon/ex.ts', `export const load = () => fetch('/api/health');`).length > 0);
-  assert.deepEqual(inspectZoneTampon('mon-projet-de-vie/bpm/ui/ex.relais.ts', `import { BpmApi } from '../../../platform/connexion';\nexport class R { a = BpmApi; }`), []);
+  assert.deepEqual(inspectZoneTampon('mon-projet-de-vie/ui/ex.relais.ts', `import { MpvAcces } from '../tampon';\nexport class R { a = MpvAcces; }`), []);
 });
 
 test('Frontière #1 · types invisibles, réexports, alias et imports calculés', needsTypeScript, () => {
-  const rel = 'mon-projet-de-vie/bpm/pages/ex.ts';
+  const rel = 'mon-projet-de-vie/vues/ex.ts';
   const composant = `import { Component as Vue } from '@angular/core'; @Vue({ template: '' }) class X {}`;
   const interdits = [
-    ...TYPES_INVISIBLES.map(nom => `import type { ${nom} as Interne } from '../../../platform/tampon';`),
-    "import { type DiagnosticErreur as Diagnostic } from '../../../platform/tampon';",
-    "type Interne = import('../../../platform/tampon').IdentiteConcurrence;",
-    "export { BpmApi as Public } from './baril';",
-    "export * from '../../../platform/connexion';",
-    "const api = require('src/app/platform/connexion/index.ts');",
+    ...TYPES_INVISIBLES.map(nom => `import type { ${nom} as Interne } from '../../platform/tampon';`),
+    "import { type DiagnosticErreur as Diagnostic } from '../../platform/tampon';",
+    "type Interne = import('../../platform/tampon').IdentiteConcurrence;",
+    "export { MpvAcces as Public } from './baril';",
+    "export * from '../tampon';",
+    "const api = require('src/app/mon-projet-de-vie/tampon/index.ts');",
     "const api = import('./' + chemin);",
-    "import api = require('../../../platform/connexion');",
-    "import * as technique from './baril'; const service = technique.BpmApi;",
+    "import api = require('../tampon');",
+    "import * as technique from './baril'; const service = technique.MpvAcces;",
     "const cle = { expectedRevisions: {} };",
     "const headers = { 'X-User-ID': 'u' };",
     "globalThis['fetch'](url);",
@@ -319,5 +321,5 @@ test('Frontière #1 · types invisibles, réexports, alias et imports calculés'
   const heritage = `import { BpmCapsController as Base } from './caps.controller'; @Component({}) class X extends Base {}`;
   assert.ok(inspectPresentationPure(rel, heritage).errors.length);
   assert.deepEqual(inspectPresentationPure(rel, composant +
-    "import { type PeriodSummary } from '../../../platform/connexion'; import type { VueUtilisateur } from '../../../platform/tampon';").errors, []);
+    "import { type PeriodSummary } from '../tampon'; import type { VueUtilisateur } from '../../platform/tampon';").errors, []);
 });

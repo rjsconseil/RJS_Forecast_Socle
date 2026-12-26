@@ -5,8 +5,8 @@ import { ApiError, newRequestKey, toApiError } from '../../../core/api.service';
 import { CostCenter, Direction } from '../../../core/models';
 import { injectPageWorkspace } from '../../../plan/page-workspace';
 import { PageResult } from '../../../shared/page-toolbar.component';
-import { BpmApi, creerEcriture, creerLectureTampon, BpmDrafts } from '../../bpm/contrat-interface/connexion';
-import { BpmPageFocus } from '../../bpm/contrat-interface/vivre';
+import { MpvAcces, creerEcriture, creerLectureTampon, TamponBrouillons } from '../../contrats/connexion';
+import { BpmPageFocus } from '../../contrats/vivre';
 import { inputValue } from '../../../shared/dom-events';
 
 /**
@@ -18,7 +18,7 @@ export abstract class MpvPostesController implements OnInit {
   protected readonly inputValue = inputValue;
   protected readonly vue = vueMouvements;
   protected readonly workspace = injectPageWorkspace();
-  private readonly bpmApi = inject(BpmApi);
+  private readonly bpmApi = inject(MpvAcces);
   /** Contexte du bandeau commun (utilisateur, périmètre, période, date de calcul), en lecture seule. */
   protected readonly summary = creerLectureTampon(() => 0, () => this.bpmApi.summary());
 
@@ -39,7 +39,7 @@ export abstract class MpvPostesController implements OnInit {
 
   constructor() {
     // Brouillon propre à cette page : le nom et le sens d'un poste commencé se retrouvent après un rechargement.
-    inject(BpmDrafts).connect('mpv-postes', () => ({ label: this.ccLabel(), direction: this.ccDirection(), requestKey: this.ccRequestKey }), (draft) => {
+    inject(TamponBrouillons).connect('mpv-postes', () => ({ label: this.ccLabel(), direction: this.ccDirection(), requestKey: this.ccRequestKey }), (draft) => {
       this.ccLabel.set(draft.label); this.ccDirection.set(draft.direction); this.ccRequestKey = draft.requestKey;
     }, inject(DestroyRef));
   }

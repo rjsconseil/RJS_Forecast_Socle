@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, untracked
 import { RouterLink } from '@angular/router';
 import { PercentPipe, dateEnClair } from '../../core/format';
 import { TextePipe } from '../../core/textes';
-import { BpmPageContext } from '../../platform/page-context';
+import { TamponContextePage } from '../../platform/tampon/tampon-contexte';
 import { FamilleColonneBloc } from '../cadre/famille-colonne';
 import { FamilleClotureEpargne } from '../composants/famille-cloture-epargne';
 import { FamilleClotureEtape } from '../composants/famille-cloture-etape';
@@ -36,7 +36,7 @@ export class FamilleCloturePage {
   protected readonly gestes = inject(GestesEpargne);
   private readonly mouvementsGestes = inject(GestesMouvements);
   protected readonly droits = inject(FamilleFoyer).droits;
-  private readonly ctx = inject(BpmPageContext);
+  private readonly ctx = inject(TamponContextePage);
   protected readonly jour = jourLocal();
   protected readonly bilans = familleUrl('bilans');
   protected readonly mouvements = familleUrl('mouvements');

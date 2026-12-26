@@ -92,7 +92,7 @@ test('Évolution D · Consolidation multi-budgets & contrôle C05 : not-defined 
   assert.equal(listeChecks(checksAvant).find((c) => c.rule === 'C05').result, 'not-run');
 
   // Activation pour BPM.
-  await reglerApp('budget', 'bpm', 'budget.consolidationActive', true);
+  await reglerApp('budget', 'mon-projet-de-vie', 'budget.consolidationActive', true);
   const apres = await demander('CHUB.PILOTAGE.IMPACT_BUDGETS.LIRE', { period: '2027-01' }, { userId });
   assert.equal(apres.consolidated.status, 'defined');
   assert.equal(apres.consolidated.bankTreasury.receivedCents, 300000 + 7500);
@@ -149,7 +149,7 @@ test('Évolution B · Réservation prévisionnelle d’enveloppe : 0 par défaut
   assert.equal(f['bpm.resultatPeriode'].value, 5000);
 
   // 2) Activation : 3 000 € réservés sur le prévu, résultat réalisé intact (5 000 €).
-  await reglerApp('financement', 'bpm', 'financement.reserverEnveloppeSurPrevu', true);
+  await reglerApp('financement', 'mon-projet-de-vie', 'financement.reserverEnveloppeSurPrevu', true);
   f = await lireChiffres();
   assert.equal(f['bpm.enveloppesReservees'].value, 3000);
   assert.equal(f['bpm.soldeAttendu'].value, 2000);
@@ -214,7 +214,7 @@ test('Évolution E1 · Cadences de cycle multi-fréquences : équivalence SQL �
   );
 
   // 3) Une fois autorisée sur BPM : passage en trimestriel (2027-Q1 terminé, 2027-Q2 en cours), clôture de 2027-Q1 puis gel de la fréquence.
-  await reglerApp('cycle', 'bpm', 'cycle.cadencesAutorisees', 'monthly,quarterly');
+  await reglerApp('cycle', 'mon-projet-de-vie', 'cycle.cadencesAutorisees', 'monthly,quarterly');
   const dashQ = await demander('CHUB.CYCLE.CONFIGURER', { anchorDay: 1, startDate: '2027-01-01', frequency: 'quarterly' }, { userId, expectedRevision: dash0.cycle.revision });
   assert.equal(dashQ.cycle.frequency, 'quarterly');
   assert.equal(dashQ.period.key, '2027-Q2');
@@ -234,14 +234,14 @@ test('Évolution E2 · Catégories de charges (MB_charge_categories) : inactives
   // Par défaut (budget.categoriesChargesActives = false pour bpm) : absent de spending-caps et refusé sous signature bpm.
   const capsAvant = await demander('CHUB.PLAFONDS.LIRE', { period: '2027-01' }, { userId });
   assert.equal('categories' in capsAvant, false);
-  const budgetPourBpm = socle.servicesApps.serviceSigne('sig:app:bpm', 'budget');
+  const budgetPourBpm = socle.servicesApps.serviceSigne('sig:app:mon-projet-de-vie', 'budget');
   await assert.rejects(
     budgetPourBpm.createCategory({ userId }, { requestKey: rk('cat-refus'), costCenterRef: 'std:loisirs', label: 'Cinéma', cap: 60 }),
     (e) => e.code === 'FORBIDDEN_BY_RULE',
   );
 
   // Activation pour bpm : création sous signature autorisée + exposition dans CHUB.PLAFONDS.LIRE.
-  await reglerApp('budget', 'bpm', 'budget.categoriesChargesActives', true);
+  await reglerApp('budget', 'mon-projet-de-vie', 'budget.categoriesChargesActives', true);
   const { category } = await budgetPourBpm.createCategory({ userId }, { requestKey: rk('cat-ok'), costCenterRef: 'std:loisirs', label: 'Cinéma', cap: 60 });
   assert.equal(category.label, 'Cinéma');
   const capsApres = await demander('CHUB.PLAFONDS.LIRE', { period: '2027-01' }, { userId });

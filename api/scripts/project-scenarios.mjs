@@ -39,7 +39,7 @@ const cents = (e) => Math.round(e * 100);
 
 /** Pilote dans le processus : services du socle, date du jour par `SOCLE_TODAY`. */
 export function serviceDriver(socle) {
-  const { users, core, budget, bpm } = socle.modules;
+  const { users, core, budget, 'mon-projet-de-vie': bpm } = socle.modules;
   const P = bpm.projects;
   let ctx = null;
   let n = 0;
@@ -148,10 +148,10 @@ export function httpDriver(base) {
     }
     return json;
   }
-  const detail = (prj) => call('GET', `/api/bpm/projects/${prj.projectId}`);
+  const detail = (prj) => call('GET', `/api/mon-projet-de-vie/projects/${prj.projectId}`);
   const overrunFlow = async (budgetId, err, reason, decision) => {
-    const req = await call('POST', `/api/bpm/project-budgets/${budgetId}/overruns`, { requestKey: key('ovr'), taskId: err.details.taskId, reason, amount: err.details.overrunCents / 100 });
-    await call('POST', `/api/bpm/overruns/${req.overrunId}/decision`, { decision, expectedRevision: req.overrun.revision });
+    const req = await call('POST', `/api/mon-projet-de-vie/project-budgets/${budgetId}/overruns`, { requestKey: key('ovr'), taskId: err.details.taskId, reason, amount: err.details.overrunCents / 100 });
+    await call('POST', `/api/mon-projet-de-vie/overruns/${req.overrunId}/decision`, { decision, expectedRevision: req.overrun.revision });
   };
   const d = {
     name: 'http',
@@ -167,20 +167,20 @@ export function httpDriver(base) {
       return { userId: b.userId, budgetId: b.budgetId };
     },
     async createRecurrence(input) {
-      return (await call('POST', '/api/bpm/operations', { requestKey: key('rec'), cadence: 'monthly', ...input })).recurrence.id;
+      return (await call('POST', '/api/mon-projet-de-vie/operations', { requestKey: key('rec'), cadence: 'monthly', ...input })).recurrence.id;
     },
     async settle(recId, occurrenceDate, amount, date) {
-      await call('POST', `/api/bpm/recurrences/${recId}/settle`, { requestKey: key('settle'), occurrenceDate, realizedAmount: amount, realizedDate: date });
+      await call('POST', `/api/mon-projet-de-vie/recurrences/${recId}/settle`, { requestKey: key('settle'), occurrenceDate, realizedAmount: amount, realizedDate: date });
     },
     async createOperation(input) {
-      return (await call('POST', '/api/bpm/operations', { requestKey: key('op'), cadence: 'once', status: 'planned', ...input })).operation.id;
+      return (await call('POST', '/api/mon-projet-de-vie/operations', { requestKey: key('op'), cadence: 'once', status: 'planned', ...input })).operation.id;
     },
     async realize(opId, amount, date) {
-      const line = await call('GET', `/api/bpm/lines/${opId}`);
-      await call('POST', `/api/bpm/operations/${opId}/realize`, { expectedRevision: line.line.revision, realizedAmount: amount, realizedDate: date });
+      const line = await call('GET', `/api/mon-projet-de-vie/lines/${opId}`);
+      await call('POST', `/api/mon-projet-de-vie/operations/${opId}/realize`, { expectedRevision: line.line.revision, realizedAmount: amount, realizedDate: date });
     },
     async close(periodKey) {
-      return (await call('POST', '/api/bpm/closures', { requestKey: key('close'), periodKey })).closure;
+      return (await call('POST', '/api/mon-projet-de-vie/closures', { requestKey: key('close'), periodKey })).closure;
     },
     async createProject(title, tasks) {
       const p = await call('POST', '/api/projects', { requestKey: key('prj'), title, description: `Cas d'essai : ${title}.` });
@@ -189,13 +189,13 @@ export function httpDriver(base) {
       return { projectId: p.project.id, tasks: ids };
     },
     async adopt(prj) {
-      return (await call('POST', '/api/bpm/projects/adopt', { requestKey: key('adopt'), coreProjectId: prj.projectId })).budgetId;
+      return (await call('POST', '/api/mon-projet-de-vie/projects/adopt', { requestKey: key('adopt'), coreProjectId: prj.projectId })).budgetId;
     },
     async allocate(prj, amount) {
-      await call('PUT', `/api/bpm/project-budgets/${prj.budgetId}/allocation`, { amount, expectedRevision: (await detail(prj)).budget.revision });
+      await call('PUT', `/api/mon-projet-de-vie/project-budgets/${prj.budgetId}/allocation`, { amount, expectedRevision: (await detail(prj)).budget.revision });
     },
     async share(prj, task, amount, decision = 'approve') {
-      const set = async () => call('PUT', `/api/bpm/project-budgets/${prj.budgetId}/shares/${prj.tasks[task]}`, { amount, expectedRevision: (await detail(prj)).budget.revision });
+      const set = async () => call('PUT', `/api/mon-projet-de-vie/project-budgets/${prj.budgetId}/shares/${prj.tasks[task]}`, { amount, expectedRevision: (await detail(prj)).budget.revision });
       try {
         await set();
         return { saved: true, overrunCents: 0 };
@@ -207,7 +207,7 @@ export function httpDriver(base) {
       }
     },
     async setReturn(prj, task, input) {
-      await call('PUT', `/api/bpm/project-budgets/${prj.budgetId}/returns/${prj.tasks[task]}`, { ...input, expectedRevision: (await detail(prj)).budget.revision });
+      await call('PUT', `/api/mon-projet-de-vie/project-budgets/${prj.budgetId}/returns/${prj.tasks[task]}`, { ...input, expectedRevision: (await detail(prj)).budget.revision });
     },
     async pay(prj, opId, amount, date, decision = 'approve') {
       try {
@@ -226,10 +226,10 @@ export function httpDriver(base) {
       return (r.effects ?? []).map((e) => e.message);
     },
     async bill() {
-      return (await call('POST', '/api/bpm/overruns/bill', { requestKey: key('bill') })).projects;
+      return (await call('POST', '/api/mon-projet-de-vie/overruns/bill', { requestKey: key('bill') })).projects;
     },
-    closures: () => call('GET', '/api/bpm/closures'),
-    figure: async (k, periodKey) => (await call('GET', `/api/bpm/figures/${k}${periodKey ? `?period=${periodKey}` : ''}`)).value,
+    closures: () => call('GET', '/api/mon-projet-de-vie/closures'),
+    figure: async (k, periodKey) => (await call('GET', `/api/mon-projet-de-vie/figures/${k}${periodKey ? `?period=${periodKey}` : ''}`)).value,
     projectDetail: detail,
     async operations() {
       const budgets = await call('GET', '/api/budget/budgets');
@@ -237,7 +237,7 @@ export function httpDriver(base) {
       for (const b of budgets) all.push(...(await call('GET', `/api/budget/budgets/${b.id}`)).operations);
       return all;
     },
-    recurrences: () => call('GET', '/api/bpm/recurrences'),
+    recurrences: () => call('GET', '/api/mon-projet-de-vie/recurrences'),
     checks: () => call('GET', '/api/om/checks'),
   };
   return d;

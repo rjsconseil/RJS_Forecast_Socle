@@ -33,6 +33,8 @@ const INVENTAIRES = Object.freeze({
   'CHUB.OM.ARCHITECTURE.LIRE': /^data\.engine\.files\./,
   'CHUB.OM.DIAGNOSTIC.LIRE': /^objects\./,
   'CHUB.OM.NATURES.LISTER': /^\[\]\.references\./,
+  'CHUB.ADMIN.RUNTIME.LIRE': /^chub\.parActeur\./,
+  'CHUB.CATALOGUE.LIRE': /^par(?:Exposition|Domaine)\./,
 });
 
 /** Les champs des demandes CHUB présents avant et absents maintenant (`champs-chub.json`), demandes retirées comprises. */

@@ -26,7 +26,7 @@ export class DataChanges {
   readonly version = signal(0);
   /** Version avancée uniquement par les changements venus d'ailleurs (autre onglet, autre appareil, reconnexion). */
   readonly remoteVersion = signal(0);
-  /** Version des seules écritures locales de cet onglet (évite les doubles lectures sur les composants liés à BpmRefresh). */
+  /** Version des seules écritures locales de cet onglet (évite les doubles lectures sur les composants liés à TamponRafraichissement). */
   readonly localVersion = computed(() => this.version() - this.remoteVersion());
   /** Dernière origine d'un changement (intention écrite ou module annoncé), utile au diagnostic. */
   readonly lastWrite = signal<string | null>(null);

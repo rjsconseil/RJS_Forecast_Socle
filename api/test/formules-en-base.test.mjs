@@ -82,8 +82,8 @@ test('réglages lus en base : origine, valeur du site, valeur du profil, types f
 });
 
 test('Diagnostics de budget et patrimoine · les formules en vigueur pilotent la décision et les montants', async () => {
-  const { calculDiagnostic } = await import('../src/modules/bpm/diagnostic.mjs');
-  const { manqueSurLeBudgetInitial } = await import('../src/modules/bpm/life-helpers.mjs');
+  const { calculDiagnostic } = await import('../src/modules/mon-projet-de-vie/diagnostic.mjs');
+  const { manqueSurLeBudgetInitial } = await import('../src/modules/mon-projet-de-vie/life-helpers.mjs');
   const { socle, pgUrl } = await makeSocle();
   try {
     assert.equal(manqueSurLeBudgetInitial(-1000, null), null);

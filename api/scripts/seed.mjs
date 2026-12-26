@@ -69,7 +69,7 @@ const C = camille.userId;
 
 const op = (mo, day, direction, label, amount, costCenterRef, { planned = false } = {}) => {
   const date = dayOf(mo, day);
-  return call('POST', '/api/bpm/operations', { requestKey: key('op'), direction, label, amount, date, status: planned ? 'planned' : 'realized', costCenterRef }, C);
+  return call('POST', '/api/mon-projet-de-vie/operations', { requestKey: key('op'), direction, label, amount, date, status: planned ? 'planned' : 'realized', costCenterRef }, C);
 };
 
 // Trois mois terminés : salaire, loyer, courses, transport, loisirs.
@@ -110,10 +110,10 @@ await op(M0, later(28), 'charge', 'Révision de la voiture', 180, 'std:transport
 
 // Clôture des deux périodes terminées les plus anciennes ; la plus récente reste ouverte.
 const closures = [];
-for (const mo of [M3, M2]) closures.push((await call('POST', '/api/bpm/closures', { requestKey: key('clo'), periodKey: mo.key }, C)).closure);
+for (const mo of [M3, M2]) closures.push((await call('POST', '/api/mon-projet-de-vie/closures', { requestKey: key('clo'), periodKey: mo.key }, C)).closure);
 
 // Projets de la vie (Budget standard + projet noyau + tâches).
-const japon = await call('POST', '/api/bpm/life-projects', {
+const japon = await call('POST', '/api/mon-projet-de-vie/life-projects', {
   requestKey: key('japon'),
   name: 'Voyage au Japon',
   project: { title: 'Voyage au Japon', description: 'Trois semaines entre Tokyo, Kyoto et Hokkaido.', priority: 'high' },
@@ -123,7 +123,7 @@ const japon = await call('POST', '/api/bpm/life-projects', {
     { title: 'Demander le visa' },
   ],
 }, C);
-const cuisine = await call('POST', '/api/bpm/life-projects', {
+const cuisine = await call('POST', '/api/mon-projet-de-vie/life-projects', {
   requestKey: key('cuisine'),
   name: 'Rénovation de la cuisine',
   project: { title: 'Rénovation de la cuisine', description: 'Nouveaux meubles, plan de travail et électroménager.' },
@@ -189,10 +189,10 @@ const durand = await call('POST', '/api/users', {
   objective: 80000,
 });
 const D = durand.userId;
-const cantine = await call('POST', '/api/bpm/cost-centers', { requestKey: key('cc'), label: 'Cantine scolaire', direction: 'charge' }, D);
-await call('POST', '/api/bpm/operations', { requestKey: key('op'), direction: 'charge', label: 'Cantine du mois', amount: 96, date: dayOf(M0, later(15)), status: 'planned', costCenterRef: cantine.costCenterId }, D);
-await call('POST', '/api/bpm/operations', { requestKey: key('op'), direction: 'income', label: 'Allocations familiales', amount: 141.99, date: dayOf(M0, later(20)), status: 'planned', costCenterRef: 'std:allocations' }, D);
-await call('POST', '/api/bpm/operations', { requestKey: key('op'), direction: 'charge', label: 'Fournitures scolaires', amount: 64.5, date: dayOf(M0, later(12)), status: 'planned', costCenterRef: 'std:enfants' }, D);
+const cantine = await call('POST', '/api/mon-projet-de-vie/cost-centers', { requestKey: key('cc'), label: 'Cantine scolaire', direction: 'charge' }, D);
+await call('POST', '/api/mon-projet-de-vie/operations', { requestKey: key('op'), direction: 'charge', label: 'Cantine du mois', amount: 96, date: dayOf(M0, later(15)), status: 'planned', costCenterRef: cantine.costCenterId }, D);
+await call('POST', '/api/mon-projet-de-vie/operations', { requestKey: key('op'), direction: 'income', label: 'Allocations familiales', amount: 141.99, date: dayOf(M0, later(20)), status: 'planned', costCenterRef: 'std:allocations' }, D);
+await call('POST', '/api/mon-projet-de-vie/operations', { requestKey: key('op'), direction: 'charge', label: 'Fournitures scolaires', amount: 64.5, date: dayOf(M0, later(12)), status: 'planned', costCenterRef: 'std:enfants' }, D);
 
 // ---------- résumé ----------
 
@@ -201,7 +201,7 @@ await call('POST', '/api/bpm/operations', { requestKey: key('op'), direction: 'c
   await call('PUT', LOCK, { value: lockBefore.value, expectedRevision: lock.revision ?? 0, note: 'Jeux d’essai : règle rétablie' });
 }
 
-const dash = await call('GET', '/api/bpm/dashboard', null, C);
+const dash = await call('GET', '/api/mon-projet-de-vie/dashboard', null, C);
 const checks = await call('GET', '/api/om/checks');
 const count = (r) => checks.filter((c) => c.result === r).length;
 const fmt = (f) => (f.value === null ? `inconnu (${f.unavailableReason})` : `${f.value} ${f.unit === '%' ? '%' : '€'}`);

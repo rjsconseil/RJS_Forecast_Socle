@@ -31,7 +31,7 @@ test('contrats-flux · 4 classes normatives, 6 sous-types de Classe 4 (4a–4f) 
   assert.equal(estChampTechniqueEntrant('amount'), false);
   assert.ok(CHAMPS_CLASSE_3.length >= 8);
   assert.ok(IMPORTS_INTERDITS_PRESENTATION_PURE.includes('@angular/common/http'));
-  assert.ok(SYMBOLES_INTERDITS_PRESENTATION_PURE.includes('BpmApi'));
+  assert.ok(SYMBOLES_INTERDITS_PRESENTATION_PURE.includes('MpvAcces'));
 
   // Classification déterministe Classe 1 vs 4a–4f (y compris détection générique *Id / *Revision).
   assert.equal(classerChampReponse('label'), '1');
@@ -69,9 +69,9 @@ test('extensions API additives (4.2) · periods/by-date, directives/events ?peri
   const { socle } = await makeSocle();
   t.after(() => socle.close());
   const { ctx } = await camille(socle);
-  const bpm = socle.modules.bpm;
+  const bpm = socle.modules['mon-projet-de-vie'];
 
-  // 1. GET /api/bpm/periods/by-date : cycle configuré, hors cycle (futur), cycle non configuré et date invalide.
+  // 1. GET /api/mon-projet-de-vie/periods/by-date : cycle configuré, hors cycle (futur), cycle non configuré et date invalide.
   const dansCycle = bpm.periodOfDate(ctx, '2026-11-15');
   assert.equal(dansCycle.configured, true);
   assert.equal(dansCycle.inCycle, true);

@@ -1,7 +1,7 @@
 import { computed, inject, linkedSignal, signal, Directive } from '@angular/core';
 import { Router } from '@angular/router';
-import { BpmApi, BpmPageContext, creerLectureTampon } from '../../bpm/contrat-interface/connexion';
-import type { EtatDEtape, LifeEtape } from '../../bpm/contrat-interface/connexion';
+import { MpvAcces, TamponContextePage, creerLectureTampon } from '../../contrats/connexion';
+import type { EtatDEtape, LifeEtape } from '../../contrats/connexion';
 import { mpvEtape, mpvNomDEtape, mpvUrl } from '../../mpv-parcours';
 import { type PageFocus } from '../../../shared/page-toolbar.component';
 import { texteDuSite } from '../../../core/textes';
@@ -30,8 +30,8 @@ export interface EtapeAffichee extends LifeEtape {
 export abstract class MpvQuotidienController {
   /** Adresses de l'interface (`/mon-projet-de-vie/…`). */
   protected readonly url = mpvUrl;
-  protected readonly ctx = inject(BpmPageContext);
-  private readonly api = inject(BpmApi);
+  protected readonly ctx = inject(TamponContextePage);
+  private readonly api = inject(MpvAcces);
   private readonly router = inject(Router);
   protected readonly life = creerLectureTampon(this.ctx.period, period => this.api.lifeManagement(period));
 

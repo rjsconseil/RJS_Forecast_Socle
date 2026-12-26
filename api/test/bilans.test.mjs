@@ -2,9 +2,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { at, camille, key, makeSocle, operation, TODAY } from './helpers.mjs';
-import { closureSnapshotOf, frozenSavingsTargetOf } from '../src/modules/bpm/composition.mjs';
+import { closureSnapshotOf, frozenSavingsTargetOf } from '../src/modules/mon-projet-de-vie/composition.mjs';
 
-const P = (s) => s.modules.bpm.projects;
+const P = (s) => s.modules['mon-projet-de-vie'].projects;
 const B = (s) => s.modules.budget;
 
 async function fixture() {
@@ -21,7 +21,7 @@ async function fixture() {
 
 test('bilan : à la clôture, les faits et les faits marquants sont enregistrés, avec le coût des projets', async () => {
   const { s, ctx } = await fixture();
-  for (const periodKey of ['2026-08', '2026-09']) await s.modules.bpm.closePeriod(ctx, { requestKey: key(), periodKey });
+  for (const periodKey of ['2026-08', '2026-09']) await s.modules['mon-projet-de-vie'].closePeriod(ctx, { requestKey: key(), periodKey });
   const closure = Object.values(s.state.closures).find((c) => c.periodKey === '2026-09');
   assert.equal(closure.bilan, undefined, 'aucun blob JSONB bilan sur M_closures (figé dans M_snapshots)');
   const bilan = closureSnapshotOf(s.state, closure)?.bilan;
@@ -37,16 +37,16 @@ test('bilan : à la clôture, les faits et les faits marquants sont enregistrés
   assert.match(bilan.highlights.find((x) => x.kind === 'result').text, /versés au patrimoine/);
 
   // Le bilan enregistré ne change plus, même si les données bougent ensuite.
-  const detail = s.modules.bpm.bilans.detail(ctx, '2026-09').bilan;
+  const detail = s.modules['mon-projet-de-vie'].bilans.detail(ctx, '2026-09').bilan;
   assert.equal(detail.source, 'enregistré');
   assert.deepEqual(detail.flows, bilan.flows);
 });
 
 test('bilans : historique du plus récent au plus ancien, provisoire pour la période en cours, coût des projets par cycle', async () => {
   const { s, ctx } = await fixture();
-  await s.modules.bpm.closePeriod(ctx, { requestKey: key(), periodKey: '2026-08' });
-  await s.modules.bpm.closePeriod(ctx, { requestKey: key(), periodKey: '2026-09' });
-  const list = s.modules.bpm.bilans.list(ctx);
+  await s.modules['mon-projet-de-vie'].closePeriod(ctx, { requestKey: key(), periodKey: '2026-08' });
+  await s.modules['mon-projet-de-vie'].closePeriod(ctx, { requestKey: key(), periodKey: '2026-09' });
+  const list = s.modules['mon-projet-de-vie'].bilans.list(ctx);
   assert.deepEqual(list.bilans.map((x) => [x.period.key, x.status, x.source]), [
     ['2026-11', 'current', 'provisoire'],
     ['2026-10', 'ended', 'provisoire'],
@@ -58,12 +58,12 @@ test('bilans : historique du plus récent au plus ancien, provisoire pour la pé
   assert.deepEqual(cuisine.cycles.map((c) => [c.periodKey, c.paidCents]), [['2026-09', 45000]]);
   assert.equal(cuisine.closedCents, 45000);
   assert.equal(TODAY, '2026-11-03');
-  assert.equal(s.modules.bpm.bilans.detail(ctx, 'current').bilan.period.key, '2026-11');
+  assert.equal(s.modules['mon-projet-de-vie'].bilans.detail(ctx, 'current').bilan.period.key, '2026-11');
 });
 
 test('épargne visée figée : un cycle clos se juge partout sur l’épargne visée en vigueur à sa clôture', async () => {
   const { s, ctx } = await fixture();
-  const bpm = s.modules.bpm;
+  const bpm = s.modules['mon-projet-de-vie'];
   const vision = (savingsTarget) => bpm.updateVision(ctx, { expectedRevision: bpm.compositionOf(s.state, ctx.userId).revision, savingsTarget });
   await vision(500);
   for (const periodKey of ['2026-08', '2026-09']) await bpm.closePeriod(ctx, { requestKey: key(), periodKey });

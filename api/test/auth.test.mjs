@@ -64,8 +64,8 @@ test('auth · connexion exigée : inscription, profil à soi seul, déconnexion,
   const app = await serve('required');
   t.after(app.close);
   const anon = app.browser();
-  assert.equal((await anon('GET', '/api/bpm/summary')).body.error.code, 'AUTH_REQUIRED');
-  assert.equal((await anon('GET', '/api/bpm/summary', null, { 'x-user-id': 'usr_quelconque' })).status, 401, 'l’en-tête ne suffit plus');
+  assert.equal((await anon('GET', '/api/mon-projet-de-vie/summary')).body.error.code, 'AUTH_REQUIRED');
+  assert.equal((await anon('GET', '/api/mon-projet-de-vie/summary', null, { 'x-user-id': 'usr_quelconque' })).status, 401, 'l’en-tête ne suffit plus');
   assert.equal((await anon('POST', '/api/users', { requestKey: key(), label: 'X' })).status, 401);
 
   const camille = app.browser();
@@ -74,7 +74,7 @@ test('auth · connexion exigée : inscription, profil à soi seul, déconnexion,
   assert.match(created.setCookie, /HttpOnly; SameSite=Lax/);
   const status = await camille('GET', '/api/auth/status');
   assert.deepEqual([status.body.mode, status.body.user.label, status.body.account.email], ['required', 'Camille', 'camille@example.org']);
-  assert.equal((await camille('GET', '/api/bpm/summary')).status, 200);
+  assert.equal((await camille('GET', '/api/mon-projet-de-vie/summary')).status, 200);
 
   const bruno = app.browser();
   await signup(bruno, 'bruno@example.org', 'Bruno');
@@ -83,7 +83,7 @@ test('auth · connexion exigée : inscription, profil à soi seul, déconnexion,
   assert.ok(!JSON.stringify(list.body).includes('scrypt'), 'aucune empreinte dans les lectures');
   // Le profil de Camille n'est pas lisible par Bruno, même en le nommant.
   const camilleId = status.body.user.id;
-  const peek = await bruno('GET', '/api/bpm/summary', null, { 'x-user-id': camilleId });
+  const peek = await bruno('GET', '/api/mon-projet-de-vie/summary', null, { 'x-user-id': camilleId });
   assert.ok(!JSON.stringify(peek.body).includes('Camille'));
 
   // Même adresse : refusée. Administration : réservée.
@@ -91,7 +91,7 @@ test('auth · connexion exigée : inscription, profil à soi seul, déconnexion,
   assert.equal((await camille('GET', '/api/admin/journal')).status, 403);
 
   await camille('POST', '/api/auth/logout');
-  assert.equal((await camille('GET', '/api/bpm/summary')).status, 401);
+  assert.equal((await camille('GET', '/api/mon-projet-de-vie/summary')).status, 401);
 });
 
 test('auth · connexion exigée : le formulaire « Nouvel utilisateur » passe par l’inscription, avec toute sa composition', async (t) => {
@@ -133,7 +133,7 @@ test('auth · connexion, mauvais mot de passe sans indice, limitation des essais
   await new Promise((r) => setTimeout(r, 5));
   assert.equal((await laptop('POST', '/api/auth/login', { email: 'camille@example.org', password: 'mot de passe solide' })).status, 200);
   assert.equal((await laptop('POST', '/api/auth/logout-all')).status, 200);
-  assert.equal((await phone('GET', '/api/bpm/summary')).status, 401, 'les jetons émis avant sont refusés');
+  assert.equal((await phone('GET', '/api/mon-projet-de-vie/summary')).status, 401, 'les jetons émis avant sont refusés');
 
   // Huit échecs sur une adresse : les essais suivants sont refusés, même avec le bon mot de passe.
   for (let i = 0; i < 8; i += 1) await app.browser()('POST', '/api/auth/login', { email: 'camille@example.org', password: `faux ${i} mot de passe` });
@@ -147,7 +147,7 @@ test('auth · mode local (poste de travail) : le profil choisi suffit ; un profi
   t.after(app.close);
   const user = await app.socle.modules.users.createUser({ requestKey: key('user'), label: 'Sur le poste', userType: 'individuel', openingStock: 0, anchorDay: 1, cycleStartDate: '2026-08-01' });
   const call = app.browser();
-  assert.equal((await call('GET', '/api/bpm/summary', null, { 'x-user-id': user.userId })).status, 200, 'comme avant : aucun mot de passe sur le poste');
+  assert.equal((await call('GET', '/api/mon-projet-de-vie/summary', null, { 'x-user-id': user.userId })).status, 200, 'comme avant : aucun mot de passe sur le poste');
   const set = await call('POST', '/api/auth/credentials', { email: 'poste@example.org', password: 'mot de passe solide' }, { 'x-user-id': user.userId });
   assert.equal(set.status, 200);
   const status = await call('GET', '/api/auth/status');
@@ -168,9 +168,9 @@ test('auth · se déconnecter révoque le jeton de cet appareil, même copié ; 
   await laptop('POST', '/api/auth/login', { email: 'camille@example.org', password: 'mot de passe solide' });
   const stolen = login.setCookie.split(';')[0];
   assert.equal((await phone('POST', '/api/auth/logout')).status, 200);
-  const replay = await app.browser()('GET', '/api/bpm/summary', null, { cookie: stolen });
+  const replay = await app.browser()('GET', '/api/mon-projet-de-vie/summary', null, { cookie: stolen });
   assert.equal(replay.status, 401, 'le jeton copié avant la déconnexion est refusé');
-  assert.equal((await laptop('GET', '/api/bpm/summary')).status, 200, 'l’autre appareil reste connecté');
+  assert.equal((await laptop('GET', '/api/mon-projet-de-vie/summary')).status, 200, 'l’autre appareil reste connecté');
 });
 
 test('auth · limitation des essais : adresse réelle derrière le proxy du site, compteurs purgés, succès sans effacer l’adresse', async () => {

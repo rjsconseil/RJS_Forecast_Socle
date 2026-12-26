@@ -2,8 +2,8 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { Api } from '../../../core/api.service';
-import { BpmApi, RegisterLine } from '../../../platform/connexion';
-import { BPM_PAGE_PATH } from '../../bpm/ui/bpm-page-path';
+import { MpvAcces, RegisterLine } from '../../tampon';
+import { BPM_PAGE_PATH } from '../../ui/bpm-page-path';
 import { mpvPagePath } from '../../mpv-parcours';
 import { MpvPostePage } from './mpv-poste.page';
 
@@ -54,7 +54,7 @@ describe('Mon projet de vie › Détail du poste', () => {
       providers: [
         provideRouter([{ path: 'mon-projet-de-vie/mouvements', component: MpvPostePage }]),
         { provide: BPM_PAGE_PATH, useValue: mpvPagePath },
-        { provide: BpmApi, useValue: api },
+        { provide: MpvAcces, useValue: api },
         { provide: Api, useValue: { tasks: vi.fn().mockResolvedValue([]) } },
       ],
     });

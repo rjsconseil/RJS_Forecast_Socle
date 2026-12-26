@@ -149,7 +149,7 @@ async function executerSondesProduction(base) {
   }
 
   // 1. Routes directes historiques fermées (404 hors CHUB).
-  for (const directe of ['/api/bpm/summary', '/api/admin/runtime', '/api/changes', '/api/financement/envelopes', '/api/auth/status']) {
+  for (const directe of ['/api/mon-projet-de-vie/summary', '/api/admin/runtime', '/api/changes', '/api/financement/envelopes', '/api/auth/status']) {
     const r = await fetch(`${base}${directe}`);
     if (r.status !== 404) throw new Error(`Route directe ${directe} a répondu ${r.status} au lieu de 404 (fermeture CHUB)`);
   }
@@ -203,8 +203,8 @@ async function executerSondesProduction(base) {
     });
     if (r.status !== 200) throw new Error(`CHUB ${demande} authentifié a répondu ${r.status}`);
   }
-  const directAuth = await fetch(`${base}/api/bpm/summary`, { headers: { cookie } });
-  if (directAuth.status !== 404) throw new Error(`Route directe /api/bpm/summary même authentifiée doit répondre 404 (reçu ${directAuth.status})`);
+  const directAuth = await fetch(`${base}/api/mon-projet-de-vie/summary`, { headers: { cookie } });
+  if (directAuth.status !== 404) throw new Error(`Route directe /api/mon-projet-de-vie/summary même authentifiée doit répondre 404 (reçu ${directAuth.status})`);
 
   const out = await fetch(`${base}/api/chub/demande`, {
     method: 'POST',
@@ -361,7 +361,7 @@ export async function certifierInstallation(argv = process.argv.slice(2), { raci
           amount: 3200,
           date: jour,
         });
-        await socleTemoin.modules.bpm.setupProject(ctx, {
+        await socleTemoin.modules['mon-projet-de-vie'].setupProject(ctx, {
           requestKey: 'cleanroom-prj-1',
           mode: 'branch',
           project: { name: 'Projet témoin clean-room', allocation: 1500, allocationDate: jour },
