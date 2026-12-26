@@ -7,7 +7,7 @@
 // Chaque appel devient un repère @{n} : la base y écrit la formule en vigueur quand elle compile le piston (f_core.sql).
 
 const F_CALL = /@(formula_raw|formula|sum_where|sum_raw|sum)\(/g;
-const F_PISTON = /^\s*(?:--[^\n]*\n\s*)*CREATE FUNCTION "(\w+)"\(([\s\S]*?)\)\s*RETURNS (TABLE \([\s\S]*?\)|SETOF \w+)\s*AS \$\$([\s\S]*)\$\$;\s*$/;
+const F_PISTON = /^\s*(?:--[^\n]*\n\s*)*CREATE\s+FUNCTION\s+"(\w+)"\(([\s\S]*?)\)\s*RETURNS\s+(TABLE\s*\([\s\S]*?\)|SETOF\s+["\w.]+)\s*AS\s+\$\$([\s\S]*)\$\$;\s*$/;
 
 /** Position du premier signe cherché, hors parenthèses et hors textes ; la longueur du texte s'il n'y est pas. */
 function f_find(text, at, sign) {

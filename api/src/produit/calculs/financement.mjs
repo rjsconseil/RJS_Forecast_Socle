@@ -137,6 +137,35 @@ declarerCalcul({ key: 'financement.provisionCumulee', famille: F, label: 'Provis
   entrees: { provisionne: e('Provisionné avant clôture', 200), dotation: e('Dotation du cycle', 200), plafond: e('Plafond de l’enveloppe', 1200), paye: e('Déjà réglé', 0) },
   formule: 'min(max(0, plafond - paye), siInconnu(provisionne, 0) + dotation)' });
 
+/**
+ * Correspondance canonique des 22 formules Financement déléguées en SQL au moteur de Financement autonome
+ * (`[clé Forecast, clé moteur, [[varFr, varEn], ...]]`), source unique partagée par l'installation et le dictionnaire.
+ */
+export const FORMULES_DELEGUEES_FINANCEMENT = Object.freeze([
+  ['financement.parts', 'allocation.shares', [['montant', 'amount']]],
+  ['financement.complementDemande', 'allocation.requestTopUp', [['demande', 'requested'], ['part', 'share']]],
+  ['financement.reserveDuSousElement', 'allocation.reservedByItem', [['budget', 'share'], ['regle', 'paid'], ['engage', 'engaged']]],
+  ['financement.resteSelonLeTemps', 'allocation.restByUnits', [['part', 'share'], ['heuresPrevues', 'plannedUnits'], ['heuresPassees', 'spentUnits']]],
+  ['financement.coutDuTempsPasse', 'allocation.spentUnitsCost', [['tauxHoraire', 'unitRate'], ['heuresPassees', 'spentUnits']]],
+  ['financement.tempsRestant', 'allocation.unitsRemaining', [['heuresPrevues', 'plannedUnits'], ['heuresPassees', 'spentUnits']]],
+  ['financement.tempsConsomme', 'allocation.unitsConsumed', [['heuresPrevues', 'plannedUnits'], ['heuresPassees', 'spentUnits']]],
+  ['financement.valeurDuTempsConsomme', 'allocation.consumedValue', [['part', 'share'], ['reste', 'rest']]],
+  ['financement.consommationAchats', 'allocation.purchaseConsumption', [['paye', 'paid'], ['part', 'share']]],
+  ['financement.tresorerieRestante', 'allocation.cashRemaining', [['part', 'share'], ['paye', 'paid']]],
+  ['financement.partInutilisee', 'allocation.unusedShare', [['terminee', 'done'], ['ouvert', 'open'], ['part', 'share'], ['paye', 'paid']]],
+  ['financement.resteDeLaSource', 'allocation.sourceRemaining', [['prevu', 'planned'], ['regle', 'paid']]],
+  ['financement.plafond', 'envelopes.ceiling', [['enveloppe', 'allocation'], ['accordes', 'approved']]],
+  ['financement.disponible', 'envelopes.available', [['enveloppe', 'ceiling'], ['reserve', 'reserved'], ['horsLot', 'outsideItems']]],
+  ['financement.provisionParPeriode', 'envelopes.provisionPerPeriod', [['enveloppe', 'amount'], ['periodes', 'periods']]],
+  ['financement.epargneAffectee', 'envelopes.earmarked', [['provisionne', 'provisioned'], ['plafond', 'ceiling'], ['paye', 'paid']]],
+  ['financement.dotationDeLaPeriode', 'envelopes.periodProvision', [['parPeriode', 'perPeriod'], ['plafond', 'ceiling'], ['paye', 'paid'], ['affecte', 'earmarked']]],
+  ['financement.depassementsAccordes', 'decisions.approvedOverruns', [['montant', 'amount'], ['estAccorde', 'isApproved'], ['estFacture', 'isBilled']]],
+  ['financement.depassementsFactures', 'decisions.billedOverruns', [['montant', 'amount'], ['estAccorde', 'isApproved'], ['estFacture', 'isBilled']]],
+  ['financement.depassementDeLAccord', 'decisions.grantOverrun', [['besoin', 'needed'], ['part', 'share'], ['disponible', 'available']]],
+  ['financement.enveloppeApresAbandon', 'lifecycle.allocationAfterAbandonment', [['enveloppe', 'allocation'], ['paye', 'paid'], ['facture', 'billed']]],
+  ['financement.libereParAbandon', 'lifecycle.releasedByAbandonment', [['plafondAvant', 'ceilingBefore'], ['plafondApres', 'ceilingAfter']]],
+]);
+
 /** Liste canonique des 30 noms déplacés de `projets.*` vers `financement.*` (reprise automatique dans recharger.mjs). */
 export const CLES_FORMULES_MIGREES_DEPUIS_PROJETS = Object.freeze([
   'sommeDesEnveloppes', 'parts', 'partsDesProjets', 'depassementsAccordes', 'depassementsDesProjets',

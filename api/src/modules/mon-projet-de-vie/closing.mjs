@@ -213,7 +213,9 @@ export function createClosing(socle, h, reads) {
     // Décisions de financement des projets : en attente (ouvertes, même héritées), ou prises pendant le cycle.
     function decisionPoint(r) {
       const kind = r.decisionKind;
-      const x = objectsWith(kind === 'overrun' ? state.envelopeOverruns : state.envelopeRequests, 'id', r.decisionId)[0];
+      const x = kind === 'overrun'
+        ? socle.modules.financement.getOverrun(state, r.decisionId)
+        : socle.modules.financement.getRequest(state, r.decisionId);
       const pending = kind === 'overrun' ? isOverrunPending(x) : isRequestPending(x);
       const decidedHere = !pending;
       const id = r.id;

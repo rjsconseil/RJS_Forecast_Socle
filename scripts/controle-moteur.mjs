@@ -64,11 +64,21 @@ const PREFIXES_DE_FORECAST = ['[Mm]', 'CL', 'MP', 'MQ', 'MB', 'PT', 'FN', 'REG',
 /** Ce que Forecast dit au contrôle du moteur de Financement : où lire, qui parle à ce moteur, et les mots qui n'y entrent jamais. */
 export const CONTROLE_FINANCEMENT = {
   folders: DOSSIERS_SCANNES,
-  // Le relais (module Financement de niveau 2) est le seul module qui parle au moteur ; les sauvegardes locales ne sont pas du code.
-  callers: ['scripts/controle-moteur.mjs', 'scripts/controle-calculs-js.mjs', 'api/src/modules/financement/index.mjs'],
+  // Le relais N2, la prise d'installation SQL et le contrôle d'intégrité de base parlent au moteur `F_` ; aucun autre fichier Forecast.
+  callers: [
+    'scripts/controle-moteur.mjs',
+    'scripts/controle-calculs-js.mjs',
+    'api/src/modules/financement/index.mjs',
+    'base-de-donnees/installation/financement.mjs',
+    'base-de-donnees/objets/10-financement-fn.sql',
+    'base-de-donnees/scripts/verifier.mjs',
+  ],
   ignored: ['sauvegardes'],
   hostWords: new RegExp(`(?<![\\w$])(?:${PREFIXES_DE_FORECAST.join('|')})_[A-Za-z]\\w*|/bpm-astra\\b|/mon-projet-de-vie\\b|\\brjs\\b`),
 };
+
+/** Étages SQL autonomes de `M_` volontairement relayés dans Forecast par un moteur dédié (M8 → moteur `F_`), mais conservés pour l'extractibilité de `M_`. */
+const ETAGES_RELAYES_EXTERNE = new Set(['M_EXT_2_enveloppes']);
 
 export function estDansPerimetreMoteur(relPath) {
   const norm = relPath.split(path.sep).join('/');
@@ -272,6 +282,7 @@ export function analyserMoteur(rootDir = ROOT, {
       }
     }
     for (const [nom, defRel] of etagesSqlDefinis) {
+      if (ETAGES_RELAYES_EXTERNE.has(nom)) continue;
       const refs = etagesSqlReferences.get(nom) ?? new Set();
       const consommeHorsDef = [...refs].some((r) => r !== defRel);
       if (!consommeHorsDef) {

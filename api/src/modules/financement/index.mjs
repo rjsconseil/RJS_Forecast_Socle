@@ -2,9 +2,10 @@
 //
 // Ce module ne porte plus aucune règle de financement : il branche le moteur sur Forecast et lui relaie les demandes des
 // applications (BPM, Budget Famille, Financement) et des middlewares qui composent leurs gestes avec les siens (Budget).
-//   · les objets restent dans les tables de Forecast (`M_envelopes`, `M_envelope_*`) : le moteur les lit et les écrit par la prise
-//     d'Object Management (moteur/m_objets/m_hote.mjs), donc avec ses gardes, ses transitions, son journal et ses reçus ;
-//   · les chiffres sont ceux que la base de Forecast calcule déjà (`PROC_FN_*`, lectures `fn*`), servis au moteur comme ses lectures ;
+//   · les objets restent dans les tables de Forecast (`M_envelopes`, `M_envelope_*`), reflétés de façon synchrone dans le schéma
+//     isolé `"Financement"` (`F_envelopes`, `F_envelope_*`) dans la même transaction PostgreSQL ;
+//   · les chiffres sont calculés exclusivement par les 11 pistons SQL compilés du moteur `F_` (`"Financement"."F_EXT_*"`), exposés
+//     via l'adaptateur mince `PROC_FN_*` (`10-financement-fn.sql`) et les lectures nommées `fn*` ;
 //   · les comportements d'une enveloppe sont ceux que l'application qui appelle a réglés (`financement.*`, page /admin/Financement) ;
 //   · ce que finance une enveloppe vient des modules qui déclarent `financementTargets`, sa période de `financementPeriod`.
 // Le module garde ce que Forecast attend d'un module : ses natures, ses paramètres, ses lectures, son contrôle FN-01, ses routes.
@@ -161,6 +162,17 @@ export default {
       envelopeFigures: relais('envelopes', 'envelopeFigures'),
       abandonPlan: relais('lifecycle', 'abandonPlan'),
       abandonPreview: relais('lifecycle', 'abandonPreview'),
+
+      // ---------- Accesseurs de lecture N2 (évite tout accès OM direct aux natures Financement depuis d'autres modules) ----------
+      getEnvelope: (vue, id) => m().objects.get(vue, 'envelope', id),
+      getOverrun: (vue, id) => m().objects.get(vue, 'envelopeOverrun', id),
+      ownedOverrun: (vue, id, userId) => m().objects.owned(vue, 'envelopeOverrun', id, userId),
+      overrunsOf: (vue, envelopeId) => m().decisions.overrunsOf(vue, envelopeId),
+      listOverruns: (vue, predicate) => m().objects.list(vue, 'envelopeOverrun', predicate),
+      getRequest: (vue, id) => m().objects.get(vue, 'envelopeRequest', id),
+      ownedRequest: (vue, id, userId) => m().objects.owned(vue, 'envelopeRequest', id, userId),
+      requestsOf: (vue, envelopeId) => m().decisions.requestsOf(vue, envelopeId),
+      returnsOf: (vue, envelopeId) => m().lifecycle.returnsOf(vue, envelopeId),
 
       /** Le moteur branché, pour l'application Financement qui le présente (organes, leviers, branchements). */
       decrireMoteur: () => ({ version: m().version, ...m().services.describe() }),

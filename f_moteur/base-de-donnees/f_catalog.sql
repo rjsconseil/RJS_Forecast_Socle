@@ -17,6 +17,18 @@ CREATE TABLE IF NOT EXISTS "F_setting_values" (
   PRIMARY KEY (user_id, key)
 );
 
+-- Historique optionnel des changements de réglages (`changeSetting`) : conservé entre mises à niveau.
+CREATE TABLE IF NOT EXISTS "F_setting_history" (
+  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  user_id text NOT NULL,
+  key text NOT NULL,
+  previous_value jsonb,
+  new_value jsonb,
+  changed_by text,
+  changed_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS "F_setting_history_lookup" ON "F_setting_history" (user_id, key, id DESC);
+
 CREATE TABLE "F_formulas" (
   key text PRIMARY KEY,
   expression text NOT NULL,

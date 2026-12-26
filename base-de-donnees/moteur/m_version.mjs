@@ -8,7 +8,7 @@ import { FICHES, fichiersDInstallation } from '../../shared/moteur/m_inscription
 
 export const CLE_VERSION = '@installation';
 const RACINE = fileURLToPath(new URL('..', import.meta.url));
-const DOSSIERS = ['moteur', 'objets', 'schema', 'installation'];
+const DOSSIERS = ['moteur', 'objets', 'schema', 'installation', '../f_moteur/base-de-donnees', '../f_moteur/shared'];
 const FICHIERS_PARTAGES = [
   '../shared/sections.json',
   '../shared/moteur/m_etats.mjs',

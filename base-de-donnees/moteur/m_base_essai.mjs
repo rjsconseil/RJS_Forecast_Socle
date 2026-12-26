@@ -79,6 +79,7 @@ async function assurerTablePool(client) {
 }
 
 const CATALOGUES_SQL_ARRAY = [...M_TABLES_CATALOGUES, ...M_TABLES_ADMINISTREES].map((t) => `'${t}'`).join(', ');
+const schemaCompagnon = (schema) => (schema && schema !== 'public' ? `Financement_${schema}`.slice(0, 63) : null);
 
 async function reinitialiserSchema(url, version) {
   await avecClient(url, async (client) => {
@@ -201,6 +202,8 @@ async function libererVersPool(racineHref, urlHref, schema, version) {
     });
   } catch {
     await avecClient(racineHref, async (client) => {
+      const comp = schemaCompagnon(schema);
+      if (comp) await client.query(`DROP SCHEMA IF EXISTS "${comp}" CASCADE`).catch(() => {});
       await client.query(`DROP SCHEMA IF EXISTS "${schema}" CASCADE`).catch(() => {});
       await client.query('DELETE FROM public."M_essais_pool" WHERE schema_name = $1', [schema]).catch(() => {});
     }).catch(() => {});
@@ -221,6 +224,8 @@ export async function purgerPoolEssais(runId) {
       ['^essai_pool_' + runId + '_[a-f0-9]{12}$'],
     );
     for (const { nspname } of ns) {
+      const comp = schemaCompagnon(nspname);
+      if (comp) await client.query(`DROP SCHEMA IF EXISTS "${comp}" CASCADE`);
       await client.query(`DROP SCHEMA IF EXISTS "${nspname}" CASCADE`);
     }
     if (t.reg) await client.query('DELETE FROM public."M_essais_pool" WHERE run_id = $1', [runId]);
@@ -261,6 +266,8 @@ export async function ouvrirBaseEssai({ modules, collections, installer = true, 
         await installerBase(url.href);
         await enregistrerDansPool(racine.href, runId, schema, version);
       } catch (err) {
+        const comp = schemaCompagnon(schema);
+        if (comp) await executer(racine.href, `DROP SCHEMA IF EXISTS "${comp}" CASCADE`).catch(() => {});
         await executer(racine.href, `DROP SCHEMA IF EXISTS "${schema}" CASCADE`).catch(() => {});
         throw err;
       }
@@ -289,6 +296,8 @@ export async function ouvrirBaseEssai({ modules, collections, installer = true, 
     schema,
     async supprimer() {
       if (!OUVERTS.delete(essai)) return;
+      const comp = schemaCompagnon(schema);
+      if (comp) await executer(racine.href, `DROP SCHEMA IF EXISTS "${comp}" CASCADE`);
       await executer(racine.href, `DROP SCHEMA IF EXISTS "${schema}" CASCADE`);
     },
   };

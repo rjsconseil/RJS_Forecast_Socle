@@ -41,7 +41,7 @@ Fichier généré par `npm run bible:chiffres -- --maj` : ne pas le modifier à 
 | Colonnes des tables et des vues | 1852 | `docs/FORECAST-CHAMPS.csv` |
 | Vues | 10 | base neuve |
 | Index | 295 | base neuve |
-| Fonctions et procédures stockées | 356 | base neuve |
+| Fonctions et procédures stockées | 361 | base neuve |
 | Clés étrangères | 93 | base neuve |
 | dont composites et DEFERRABLE | 76 | base neuve |
 | Garanties CHECK | 203 | base neuve |
@@ -57,7 +57,7 @@ Fichier généré par `npm run bible:chiffres -- --maj` : ne pas le modifier à 
 | États (M_etats) | 190 | base neuve |
 | Transitions (M_transitions) | 82 | base neuve |
 | Diagnostics (M_diagnostics) | 111 | base neuve |
-| Modèles de traitement (M_traitements) | 38 | base neuve |
+| Modèles de traitement (M_traitements) | 33 | base neuve |
 | Champs de classe 4a | 25 | `shared/moteur/m_flux.mjs` |
 | Champs de classe 4b | 7 | `shared/moteur/m_flux.mjs` |
 | Champs de classe 4c | 14 | `shared/moteur/m_flux.mjs` |

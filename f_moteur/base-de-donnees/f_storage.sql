@@ -31,6 +31,17 @@ CREATE TABLE IF NOT EXISTS "F_journal" (
 );
 CREATE INDEX IF NOT EXISTS "F_journal_user" ON "F_journal" (user_id, id);
 
+-- Purge les entrées de F_journal plus anciennes que `p_retention_days` jours (aligné sur la rétention 30 jours de F_receipts).
+CREATE PROCEDURE "F_PROC_purge_journal"(p_retention_days integer DEFAULT 30, INOUT p_deleted bigint DEFAULT 0)
+LANGUAGE plpgsql AS $$
+BEGIN
+  IF p_retention_days IS NULL OR p_retention_days < 1 THEN
+    RAISE EXCEPTION 'F_PROC_purge_journal : p_retention_days doit être >= 1 (reçu : %).', p_retention_days;
+  END IF;
+  DELETE FROM "F_journal" WHERE at < now() - make_interval(days => p_retention_days);
+  GET DIAGNOSTICS p_deleted = ROW_COUNT;
+END $$;
+
 -- Fait avancer le compteur d'une table après chaque écriture, une fois par instruction et par profil touché.
 -- Arguments : nom du compteur, puis comment trouver le profil : `own` (colonne user_id), `parent` et la table parente, ou `all`.
 CREATE FUNCTION "F_FUNC_bump_versions"() RETURNS trigger

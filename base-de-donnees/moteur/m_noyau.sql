@@ -777,61 +777,113 @@ BEGIN
   END IF;
 END $$;
 
--- Graphe transitif des objets SQL du schéma courant (y compris les fonctions compilées de M_traitements et les vues M_EXT_*).
+-- Graphe transitif des objets SQL du schéma courant et des schémas externes appelés (fonctions compilées, vues M_EXT_* et schémas compagnons).
 CREATE OR REPLACE FUNCTION "M_FUNC_graphe_sql"(p_sql text,
   OUT tables_lues text[], OUT formules_lues text[], OUT reglages_lus text[])
 LANGUAGE plpgsql STABLE AS $$
 DECLARE
   corps text;
   noms_visites text[];
+  sch_courant constant text := current_schema();
+  exclues constant text[] := ARRAY[
+    'M_store', 'M_tables', 'M_entites', 'M_relations', 'M_journal', 'M_limites', 'M_partitions',
+    'M_colonnes', 'M_objet_meta', 'M_details', 'M_objets_sql', 'M_lectures', 'M_formules',
+    'M_reglages', 'M_etats', 'M_transitions', 'M_diagnostics', 'M_listes', 'M_versions', 'M_interfaces',
+    'M_app_signatures', 'M_app_groups', 'M_app_group_members', 'M_app_module_params',
+    'M_traitements', 'M_procedures', 'M_empreintes', 'M_lancements'
+  ];
 BEGIN
-  WITH RECURSIVE objets(nom, source) AS (
-    SELECT ''::text COLLATE "C", coalesce(p_sql, '') COLLATE "C"
+  WITH RECURSIVE objets(sch, nom, rel_oid, source) AS (
+    SELECT sch_courant COLLATE "C", ''::text COLLATE "C", NULL::oid, coalesce(p_sql, '') COLLATE "C"
     UNION
-    SELECT d.nom, d.source
+    SELECT d.sch, d.nom, d.rel_oid, d.source
     FROM objets o
-    CROSS JOIN LATERAL regexp_matches(o.source, '"((?:M_)?(?:FUNC|VIEW|EXT)_\w+)"', 'g') m
     CROSS JOIN LATERAL (
-      SELECT p.proname::text AS nom, p.prosrc AS source FROM pg_proc p
-      WHERE p.proname = m[1]::name AND p.pronamespace = current_schema()::regnamespace AND p.prokind = 'f'
+      -- Appels dans le schéma de l'objet courant (fonctions, vues, pistons)
+      SELECT o.sch AS cible_sch, m[1] AS cible_nom
+      FROM regexp_matches(o.source, '"((?:M_)?(?:FUNC|VIEW|EXT)_\w+)"', 'g') m
+      UNION
+      -- Appels qualifiés inter-schémas ("AutreSchema"."Objet")
+      SELECT m[1] AS cible_sch, m[2] AS cible_nom
+      FROM regexp_matches(o.source, '"([A-Za-z_]\w*)"\."([A-Za-z_]\w*)"', 'g') m
+    ) ref
+    CROSS JOIN LATERAL (
+      SELECT n.nspname::text AS sch, p.proname::text AS nom, NULL::oid AS rel_oid, p.prosrc AS source
+      FROM pg_proc p
+      JOIN pg_namespace n ON n.oid = p.pronamespace
+      WHERE n.nspname = ref.cible_sch AND p.proname = ref.cible_nom::name AND p.prokind = 'f'
       UNION ALL
-      SELECT v.relname::text, pg_get_viewdef(v.oid) FROM pg_class v
-      WHERE v.relname = m[1]::name AND v.relnamespace = current_schema()::regnamespace AND v.relkind IN ('v','m')
+      SELECT n.nspname::text, v.relname::text, v.oid, pg_get_viewdef(v.oid)
+      FROM pg_class v
+      JOIN pg_namespace n ON n.oid = v.relnamespace
+      WHERE n.nspname = ref.cible_sch AND v.relname = ref.cible_nom::name AND v.relkind IN ('v', 'm')
     ) d
-  )
-  SELECT string_agg(source, E'\n'), ARRAY(SELECT DISTINCT nom FROM objets WHERE nom <> '')
-    INTO corps, noms_visites
-  FROM objets;
-
-  -- Tables métier et tables de données (hors tables de cache *_res_* et catalogues internes du moteur).
-  SELECT coalesce(ARRAY(
-    SELECT DISTINCT m[1]
-    FROM regexp_matches(corps, '"([A-Z]+_\w+)"', 'g') m
+  ),
+  -- Dépendances SQL natives (pg_rewrite / pg_depend) des vues traversées, tous schémas confondus.
+  vues_dep(rel_oid) AS (
+    SELECT DISTINCT o.rel_oid FROM objets o WHERE o.rel_oid IS NOT NULL
+    UNION
+    SELECT d.refobjid
+    FROM vues_dep vd
+    JOIN pg_rewrite w ON w.ev_class = vd.rel_oid
+    JOIN pg_depend d ON (d.classid, d.objid, d.refclassid) = ('pg_rewrite'::regclass, w.oid, 'pg_class'::regclass)
+      AND d.refobjid <> vd.rel_oid
+  ),
+  tables_externes AS (
+    SELECT DISTINCT n.nspname::text AS ext_sch, c.relname::text AS ext_tab
+    FROM (
+      SELECT m[1] AS s, m[2] AS t
+      FROM objets o
+      CROSS JOIN LATERAL regexp_matches(o.source, '"([A-Za-z_]\w*)"\."([A-Za-z_]\w*)"', 'g') m
+      WHERE m[1] <> sch_courant
+    ) q
+    JOIN pg_namespace n ON n.nspname = q.s
+    JOIN pg_class c ON c.relnamespace = n.oid AND c.relname = q.t::name AND c.relkind IN ('r', 'p')
+  ),
+  tables_trouvees AS (
+    -- 1. Tables du schéma courant citées dans les corps SQL du schéma courant
+    SELECT DISTINCT t.relname::text AS nom
+    FROM objets o
+    CROSS JOIN LATERAL regexp_matches(o.source, '"([A-Z]+_\w+)"', 'g') m
     JOIN pg_class t ON t.relname = m[1]::name AND t.relnamespace = current_schema()::regnamespace
-    WHERE t.relkind IN ('r','p')
-      AND m[1] !~ '^[A-Z]+_(ent|res)_'
-      AND m[1] <> ALL(ARRAY[
-        'M_store', 'M_tables', 'M_entites', 'M_relations', 'M_journal', 'M_limites', 'M_partitions',
-        'M_colonnes', 'M_objet_meta', 'M_details', 'M_objets_sql', 'M_lectures', 'M_formules',
-        'M_reglages', 'M_etats', 'M_transitions', 'M_diagnostics', 'M_listes', 'M_versions', 'M_interfaces',
-        'M_app_signatures', 'M_app_groups', 'M_app_group_members', 'M_app_module_params',
-        'M_traitements', 'M_procedures', 'M_empreintes', 'M_lancements'
-      ])
-    ORDER BY 1
-  ), '{}'::text[]) INTO tables_lues;
+    WHERE o.sch = sch_courant AND t.relkind IN ('r', 'p')
+    UNION
+    -- 2. Tables du schéma courant atteintes via vues inter-schémas (pg_depend)
+    SELECT DISTINCT c.relname::text AS nom
+    FROM vues_dep vd
+    JOIN pg_class c ON c.oid = vd.rel_oid AND c.relnamespace = current_schema()::regnamespace AND c.relkind IN ('r', 'p')
+    UNION
+    -- 3. Tables du schéma courant alimentant une table externe par déclencheur synchrone
+    SELECT DISTINCT tc.relname::text AS nom
+    FROM tables_externes te
+    JOIN pg_trigger tg ON NOT tg.tgisinternal
+    JOIN pg_class tc ON tc.oid = tg.tgrelid AND tc.relnamespace = current_schema()::regnamespace AND tc.relkind IN ('r', 'p')
+    JOIN pg_proc tp ON tp.oid = tg.tgfoid
+    WHERE tp.prosrc LIKE '%' || quote_ident(te.ext_sch) || '.' || quote_ident(te.ext_tab) || '%'
+  )
+  SELECT string_agg(o.source, E'\n') FILTER (WHERE o.sch = sch_courant),
+         ARRAY(SELECT DISTINCT o.nom FROM objets o WHERE o.sch = sch_courant AND o.nom <> ''),
+         coalesce(ARRAY(
+           SELECT DISTINCT tt.nom
+           FROM tables_trouvees tt
+           WHERE tt.nom !~ '^[A-Z]+_(ent|res)_' AND tt.nom <> ALL(exclues)
+           ORDER BY 1
+         ), '{}'::text[])
+    INTO corps, noms_visites, tables_lues
+  FROM objets o;
 
   -- Formules (appels M_FUNC_formule/calcul + formules des traitements compilés M_traitements) et réglages.
   WITH cles(sorte, cle) AS (
-    SELECT m[1], m[2] FROM regexp_matches(corps,
+    SELECT m[1], m[2] FROM regexp_matches(coalesce(corps, ''),
       '"(?:M_)?FUNC_(formule|calcul|reglage)\w*"\s*\(\s*''([A-Za-z0-9_.-]+)''', 'g') m
     UNION
-    SELECT m[1], k[1] FROM regexp_matches(corps,
+    SELECT m[1], k[1] FROM regexp_matches(coalesce(corps, ''),
       '"(?:M_)?FUNC_(formule|reglage)\w*"\(\w+\.cle\)(?:::text)?\s+FROM\s+unnest\(ARRAY\[([^\]]+)\]', 'gi') m
     CROSS JOIN LATERAL regexp_matches(m[2], '''([A-Za-z0-9_.-]+)''', 'g') k
     UNION
     SELECT 'formule'::text, unnest(tr.formules)
     FROM "M_traitements" tr
-    WHERE tr.nom = ANY(noms_visites)
+    WHERE tr.nom = ANY(coalesce(noms_visites, '{}'::text[]))
   )
   SELECT coalesce(ARRAY(SELECT DISTINCT cle FROM cles WHERE sorte IN ('formule','calcul') ORDER BY cle), '{}'::text[]),
          coalesce(ARRAY(SELECT DISTINCT cle FROM cles WHERE sorte = 'reglage' ORDER BY cle), '{}'::text[])
@@ -952,7 +1004,7 @@ BEGIN
       UNION ALL
       SELECT 'M_snapshot_items' WHERE corps_complet LIKE '%"M_snapshot_items"%'
       UNION ALL
-      SELECT unnest(ARRAY['M_formules', 'REG_parameters']) WHERE cardinality(calc_dep.formules_lues) > 0
+      SELECT unnest(ARRAY['M_formules', 'REG_parameters']) WHERE cardinality(calc_dep.formules_lues) > 0 OR 'REG_parameters' = ANY(calc_dep.tables_lues)
       UNION ALL
       SELECT unnest(ARRAY['M_reglages', 'REG_parameters', 'REG_profile_parameters']) WHERE cardinality(calc_dep.reglages_lus) > 0
     ) u

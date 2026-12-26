@@ -185,13 +185,13 @@ export function createFunding(socle, { lifeBudgetOf }) {
       return { requestId: x.id };
     }, { creation: true });
     const state = socle.stateOf(ctx);
-    return { ...r, request: requestView(state, om.owned(state, 'envelopeRequest', r.requestId, ctx.userId)) };
+    return { ...r, request: requestView(state, socle.modules.financement.ownedRequest(state, r.requestId, ctx.userId)) };
   }
 
   /** Valider accorde la part, ou transmet le seul manque au budget du projet de vie, sans dépense. */
   async function decideTaskBudget(ctx, id, input = {}) {
     await om.command('decideTaskBudget', ctx, input, (tx) => {
-      const x = om.owned(tx.draft, 'envelopeRequest', id, tx.userId);
+      const x = socle.modules.financement.ownedRequest(tx.draft, id, tx.userId);
       // U5 : accepte la carte homogène expectedRevisions tout en conservant expectedRevision / expectedBudgetRevision.
       const reqRev = input.expectedRevision !== undefined ? input.expectedRevision : input.expectedRevisions?.[x.id];
       om.checkRevision(x, expectedRevisionOf({ expectedRevision: reqRev }));
@@ -203,7 +203,7 @@ export function createFunding(socle, { lifeBudgetOf }) {
       if (!openRequest(x)) fail('FORBIDDEN_BY_RULE', 'Cette demande est déjà traitée.');
       const decision = oneOf('decision', input.decision, ['approve', 'refuse', 'cancel']);
       if (decision !== 'approve') {
-        const overrun = x.overrunId ? om.get(tx.draft, 'envelopeOverrun', x.overrunId) : null;
+        const overrun = x.overrunId ? socle.modules.financement.getOverrun(tx.draft, x.overrunId) : null;
         const now = today();
         if (isOverrunPending(overrun)) {
           socle.modules.financement.updateOverrun(tx, overrun.id, { status: 'refused', decidedAt: now });
@@ -228,7 +228,7 @@ export function createFunding(socle, { lifeBudgetOf }) {
       return { requestId: id };
     });
     const state = socle.stateOf(ctx);
-    return { request: requestView(state, om.owned(state, 'envelopeRequest', id, ctx.userId)) };
+    return { request: requestView(state, socle.modules.financement.ownedRequest(state, id, ctx.userId)) };
   }
 
   function grantRequest(tx, b, x) {
@@ -380,7 +380,7 @@ export function createFunding(socle, { lifeBudgetOf }) {
         if (current?.entryId) fail('FORBIDDEN_BY_RULE', 'Ce retour est déjà enregistré dans le budget de vie : modifiez ou annulez le revenu depuis les entrées du budget de vie. Sa trace reste liée à la tâche pour éviter de le créer une seconde fois.', { field: 'amount', entryId: current.entryId });
         if (cents === null) {
           if (!current) return false;
-          const existing = om.by(tx.draft, 'envelopeReturn', 'envelopeId', env.id).find((x) => x.sourceType === 'task' && x.sourceId === taskId);
+          const existing = socle.modules.financement.returnsOf(tx.draft, env.id).find((x) => x.sourceType === 'task' && x.sourceId === taskId);
           if (existing && isActiveReturn(existing)) socle.modules.financement.cancelReturn(tx, existing.id, today());
           return {};
         }
