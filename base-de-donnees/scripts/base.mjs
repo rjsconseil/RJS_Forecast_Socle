@@ -18,7 +18,7 @@ import { fileURLToPath } from 'node:url';
 import { adresseDuSite, memeBase } from '../moteur/m_base_essai.mjs';
 import { installer } from '../moteur/m_installer.mjs';
 import { nettoyerCache, preparer } from '../moteur/m_preparer.mjs';
-import { rechargerDepuis } from '../moteur/m_recharger.mjs';
+import { rechargerDepuis } from '../installation/recharger.mjs';
 import { avecBase, avecClient, copierHorsDuPoste, eprouver, horodatage, nomDeBase, sauvegarder } from './sauvegarde.mjs';
 import { verifier } from './verifier.mjs';
 

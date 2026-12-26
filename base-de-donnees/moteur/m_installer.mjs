@@ -28,7 +28,7 @@ import { installerApplications } from './m_installer_applications.mjs';
 import { m_compilerSchemaSql } from './m_schema.mjs';
 import { CLE_VERSION, versionInstallation } from './m_version.mjs';
 import { proceduresDeclarees } from './m_procedures_declarees.mjs';
-export { m_installerAutonome } from './m_autonome.mjs';
+export { m_desinstaller, m_desinstallerAutonome, m_installerAutonome, m_rechargerDepuis } from './m_autonome.mjs';
 import { lignesParamEtats, lignesParamTransitions } from '../../shared/produit/etats.mjs';
 import { lignesParamDiagnostics } from '../../shared/produit/diagnostics.mjs';
 import { FICHES, lirePiece } from '../../shared/moteur/m_inscriptions.mjs';

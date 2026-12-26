@@ -3,6 +3,18 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est
 [la Bible du socle](docs/socle/README.md).
 
+## Socle — Autonomie complète du Moteur du site `M_` (rechargement découplé, installation déclarative, désinstallateur 2 temps et trigger `M_transitions`) — 26 décembre 2026
+
+- **Découplage intégral de `m_recharger.mjs` (`110/111` fichiers moteur 100 % autonomes)** :
+  - Extraction des primitives PostgreSQL dans `base-de-donnees/moteur/m_introspection.mjs` ; `base-de-donnees/moteur/m_recharger.mjs` (`m_rechargerDepuis`, `m_collecterAutorisationsMigrations`) n'importe plus aucun fichier produit (verrouillé par la règle 4 de `scripts/controle-moteur.mjs`).
+  - Ajout de la façade produit `base-de-donnees/installation/recharger.mjs` injectant `DETAILS` et `MIGRATIONS` pour les scripts et migrations du site Forecast.
+- **Options déclaratives complètes dans `m_installerAutonome`** (`base-de-donnees/moteur/m_autonome.mjs`) :
+  - Prise en charge native de `etats`, `transitions`, `diagnostics`, `listes`, `reglages` (fusionné avec les paramètres simples déclarés sur `modules`), `interfaces`, `applications` (auto-dérivées des modules signés), `groupesApplications`, `recharger` (couplé à `m_rechargerDepuis` + `ANALYZE`), `restaurerCode` et `verifierTransitionsSql`.
+- **Désinstallateur symétrique à `f_uninstall` et trigger SQL optionnel sur `M_transitions`** :
+  - Nouveau `base-de-donnees/moteur/m_desinstaller.mjs` (`m_desinstallerAutonome` / `m_desinstaller`, exporté par `m_manifeste_moteur.mjs`) : retrait en 2 temps (`data: false` préserve 100 % des données pour restauration par `restaurerCode: true` ; `data: true` supprime aussi les données et le schéma s'il est vide et ≠ `public`), verrou consultatif exclusif et protection anti-`CASCADE` (`SQLSTATE 2BP01`).
+  - Ajout dans `base-de-donnees/moteur/m_noyau.sql` du trigger optionnel `M_FUNC_trig_transition_etat` et des procédures `M_PROC_attacher_triggers_transitions` / `M_PROC_detacher_triggers_transitions` (`SQLSTATE 23514` sur passage interdit par `M_transitions`).
+- **Tests & Documentation** : nouvelle suite `api/test/moteur-autonome-complet.test.mjs` (incluant extraction boîte noire hors dépôt dans `/tmp`), mise à jour de `docs/socle/Tome5-DOCUMENTATION-CHUB-MOTEUR-ET-SECTIONS.md` (v2.5, note autonomie `M_` portée à `9,8 / 10`) et `docs/socle/CHIFFRES-DE-LA-BIBLE.md`.
+
 ## Socle — Bancs d'épreuve autonomes hors dépôt des moteurs `F_` et `M_` (`Lots 3 et 4`) — 26 décembre 2026
 
 - **Lot 3 · Banc d'épreuve autonome du Moteur de Financement (`F_`) sur base PostgreSQL 17.12 vierge hors dépôt** :

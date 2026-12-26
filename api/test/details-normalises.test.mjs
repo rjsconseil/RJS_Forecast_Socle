@@ -10,7 +10,7 @@ import assert from 'node:assert/strict';
 import pg from 'pg';
 import { ouvrirBaseEssai } from '../../base-de-donnees/moteur/m_base_essai.mjs';
 import { installer } from '../../base-de-donnees/moteur/m_installer.mjs';
-import { rechargerDepuis } from '../../base-de-donnees/moteur/m_recharger.mjs';
+import { rechargerDepuis } from '../../base-de-donnees/installation/recharger.mjs';
 import { SOCLE_MODULES } from '../src/modules/index.mjs';
 import { loadCatalogSchemas } from '../src/moteur/m_stockage/m_payload.mjs';
 import { createSocle } from '../src/moteur/m_index.mjs';

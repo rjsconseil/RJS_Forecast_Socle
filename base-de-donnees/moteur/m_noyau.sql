@@ -39,6 +39,68 @@ RETURNS boolean LANGUAGE sql STABLE PARALLEL SAFE AS $$
     WHERE t."table" = p_table AND t.champ = p_champ AND t.depuis = p_depuis AND t.vers = p_vers
   ) $$;
 
+-- Trigger optionnel de contrôle des transitions d'état directement en base (`M_transitions`).
+-- Activé à la demande via `M_PROC_attacher_triggers_transitions()` (ou `verifierTransitionsSql: true`).
+CREATE OR REPLACE FUNCTION "M_FUNC_trig_transition_etat"() RETURNS trigger
+LANGUAGE plpgsql AS $$
+DECLARE
+  v_champ constant text := TG_ARGV[0];
+  v_avant text := to_jsonb(OLD) ->> v_champ;
+  v_apres text := to_jsonb(NEW) ->> v_champ;
+BEGIN
+  IF NOT "M_FUNC_transition_permise"(TG_TABLE_NAME, v_champ, v_avant, v_apres) THEN
+    RAISE EXCEPTION 'M_transitions : passage d''état interdit sur %.% (% -> %).',
+      TG_TABLE_NAME, v_champ, coalesce(v_avant, 'NULL'), coalesce(v_apres, 'NULL')
+      USING ERRCODE = '23514';
+  END IF;
+  RETURN NEW;
+END $$;
+
+-- Attache un trigger BEFORE UPDATE sur chaque couple ("table", champ) présent dans `M_transitions`.
+CREATE OR REPLACE PROCEDURE "M_PROC_attacher_triggers_transitions"(p_table text DEFAULT NULL)
+LANGUAGE plpgsql AS $$
+DECLARE
+  r record;
+  sch constant text := current_schema();
+  trg text;
+BEGIN
+  FOR r IN
+    SELECT DISTINCT t."table" AS tab, t.champ
+    FROM "M_transitions" t
+    WHERE (p_table IS NULL OR t."table" = p_table)
+      AND to_regclass(format('%I.%I', sch, t."table")) IS NOT NULL
+    ORDER BY 1, 2
+  LOOP
+    trg := format('M_TRIG_transition_%s', r.champ);
+    EXECUTE format('DROP TRIGGER IF EXISTS %I ON %I.%I', trg, sch, r.tab);
+    EXECUTE format(
+      'CREATE TRIGGER %I BEFORE UPDATE OF %I ON %I.%I FOR EACH ROW WHEN (OLD.%I IS DISTINCT FROM NEW.%I) EXECUTE FUNCTION "M_FUNC_trig_transition_etat"(%L)',
+      trg, r.champ, sch, r.tab, r.champ, r.champ, r.champ
+    );
+  END LOOP;
+END $$;
+
+-- Détache les triggers optionnels `M_TRIG_transition_*` (toutes les tables ou une table ciblée).
+CREATE OR REPLACE PROCEDURE "M_PROC_detacher_triggers_transitions"(p_table text DEFAULT NULL)
+LANGUAGE plpgsql AS $$
+DECLARE
+  r record;
+  sch constant text := current_schema();
+BEGIN
+  FOR r IN
+    SELECT c.relname AS tab, tg.tgname AS trg
+    FROM pg_trigger tg
+    JOIN pg_class c ON c.oid = tg.tgrelid
+    JOIN pg_namespace n ON n.oid = c.relnamespace
+    WHERE n.nspname = sch AND NOT tg.tgisinternal
+      AND tg.tgname LIKE 'M\_TRIG\_transition\_%'
+      AND (p_table IS NULL OR c.relname = p_table)
+    ORDER BY 1, 2
+  LOOP
+    EXECUTE format('DROP TRIGGER IF EXISTS %I ON %I.%I', r.trg, sch, r.tab);
+  END LOOP;
+END $$;
+
 -- Compile un filtre IMMUTABLE PARALLEL SAFE directement depuis `M_etats` : zéro coût à l'exécution.
 CREATE OR REPLACE PROCEDURE "M_PROC_synchroniser_filtre_etat"(
   p_fonction text, p_param text, p_table text, p_champ text, p_groupe text)

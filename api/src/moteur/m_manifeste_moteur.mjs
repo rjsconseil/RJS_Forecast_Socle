@@ -16,8 +16,9 @@ export const M_ENGINE_ORGANS = Object.freeze([
   Object.freeze({ code: 'M10', nom: 'Hiérarchie parent←enfants, simulateur composé M10b & agrégateur de signaux', dossier: 'api/src/moteur/m_services/' }),
 ]);
 
-// Assemblage & HTTP
+// Assemblage, cycle de vie autonome & HTTP
 export { createSocle, m_creerMoteur } from './m_index.mjs';
+export { m_desinstaller, m_desinstallerAutonome, m_installerAutonome, m_rechargerDepuis } from '../../../base-de-donnees/moteur/m_autonome.mjs';
 export { M_Registry, Registry } from './m_registre.mjs';
 export { M_ObjectManager, ObjectManager } from './m_objets/m_om.mjs';
 export { createHttpHandler } from './m_services/m_http.mjs';

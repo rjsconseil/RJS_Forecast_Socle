@@ -1,11 +1,15 @@
 // MOTEUR AUTONOME (V3) — Installateur PostgreSQL 100 % autonome du moteur M_.
 // ZÉRO import hors du périmètre moteur (`base-de-donnees/moteur/`, `shared/moteur/`, `api/src/moteur/`).
-// Permet d'extraire les 3 dossiers moteur dans un dépôt tiers et d'installer sur un schéma PostgreSQL vierge :
-//   - tables techniques M_* (`M_TABLES_BASE`) + collections système (SY_creation_requests, REG_parameters, …) ;
+// Permet d'extraire les 3 dossiers moteur dans un dépôt tiers et d'installer, mettre à jour (rechargement
+// transactionnel `m_rechargerDepuis`), restaurer après retrait du code (`restaurerCode: true`) ou désinstaller
+// (`m_desinstallerAutonome`) sur un schéma PostgreSQL vierge :
+//   - tables techniques M_* (`M_TABLES_BASE`) + collections système (`SY_creation_requests`, `REG_*`) ;
 //   - collections applicatives déclarées par `modules` via `M_EXT_C_schema` (+ colonnes OM_BASE, index, CHECK, FK) ;
+//   - catalogues déclaratifs optionnels (`etats`, `transitions`, `diagnostics`, `listes`, `reglages`, `formules`,
+//     `interfaces`, `applications`, `groupesApplications`) ;
 //   - noyau SQL `m_noyau.sql` + bus d'extensions `M_EXT_sql` + organes SQL M6→M9 installables (`m_primitives`,
-//     `m_temps`, `m_enveloppes`, `m_cycles`, `m_cycles_clotures`, `m_plafonds`) + scripts `sqlScripts` + triggers O(1) `M_versions` ;
-//   - formules `@formule` pré-compilées (`M_formules`) et lectures nommées (`M_lectures`).
+//     `m_temps`, `m_enveloppes`, `m_cycles`, `m_cycles_clotures`, `m_plafonds`) + scripts `sqlScripts` ;
+//   - triggers O(1) `M_versions` et, sur option (`verifierTransitionsSql: true`), triggers SQL `M_TRIG_transition_*`.
 import pg from 'pg';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -13,16 +17,22 @@ import { buildCatalog, SYSTEM_COLLECTIONS } from '../../api/src/moteur/m_stockag
 import { Registry } from '../../api/src/moteur/m_registre.mjs';
 import { q, sectionPrefixOfTable, tableOf } from '../../api/src/moteur/m_stockage/m_tables_noms.mjs';
 import { lookupExpression } from '../../api/src/moteur/m_stockage/m_payload.mjs';
+import { Parameters } from '../../api/src/moteur/m_reglages/m_parametres.mjs';
+import { applicationsDeclarees } from '../../api/src/moteur/m_reglages/m_services_apps.mjs';
 import { M_COLONNES_TECHNIQUES, M_COLONNES_TECHNIQUES_JOURNAL, M_TABLES_BASE } from './m_tables.mjs';
 import { M_EXT_C_contratsEtage0, m_compilerExtensionsSql } from './m_extensions_sql.mjs';
+import { installerApplications } from './m_installer_applications.mjs';
 import { proceduresDeclarees } from './m_procedures_declarees.mjs';
 import { m_compilerSchemaSql } from './m_schema.mjs';
 import { CLE_VERSION, versionInstallation } from './m_version.mjs';
+export { m_desinstaller, m_desinstallerAutonome } from './m_desinstaller.mjs';
+export { m_collecterAutorisationsMigrations, m_rechargerDepuis } from './m_recharger.mjs';
 
 const MOTEUR_DIR = new URL('./', import.meta.url);
 const sqlMoteur = (nom) => readFileSync(new URL(`${nom}.sql`, MOTEUR_DIR), 'utf8');
 const litteral = (s) => "'" + String(s).replaceAll("'", "''") + "'";
 const RESERVES = new Set(['data', 'ctid', 'tableoid', 'xmin', 'cmin', 'xmax', 'cmax']);
+const TYPES_REGLAGES_SIMPLES = new Set(['integer', 'number', 'boolean', 'text', 'list']);
 
 /** Fichiers SQL du noyau et des organes moteur M6→M9. */
 export const M_FICHIERS_NOYAU = ['m_noyau'];
@@ -269,16 +279,218 @@ async function poserGarantiesAutonome(client, entites) {
   }
 }
 
+async function mesurerLesTables(client) {
+  const { rows: [r] } = await client.query(`SELECT string_agg(quote_ident(tablename), ', ') AS tables
+    FROM pg_tables WHERE schemaname = current_schema()`);
+  if (r?.tables) await client.query(`ANALYZE ${r.tables}`);
+}
+
+/** Installe les catalogues déclaratifs (états, transitions, diagnostics, listes, réglages, formules, interfaces, applications). */
+async function installerCataloguesDeclaratifs(client, {
+  registre,
+  etats = [],
+  transitions = [],
+  diagnostics = [],
+  listes = [],
+  reglages = [],
+  formules = [],
+  interfaces = [],
+  applications = undefined,
+  groupesApplications = [],
+}) {
+  if (etats.length) {
+    const lignes = etats.map((e, idx) => ({
+      entite: e.entite,
+      table: e.table,
+      champ: e.champ,
+      code: e.code,
+      cleListe: e.cleListe ?? `${e.entite}.${e.champ}`,
+      libelle: e.libelle ?? e.code,
+      groupes: Array.isArray(e.groupes) ? e.groupes : [],
+      ordre: e.ordre ?? idx + 1,
+      initial: Boolean(e.initial),
+      terminal: Boolean(e.terminal),
+    }));
+    await client.query(`INSERT INTO "M_etats" (entite, "table", champ, code, "cleListe", libelle, groupes, ordre, initial, terminal)
+      SELECT e.entite, e."table", e.champ, e.code, e."cleListe", e.libelle, e.groupes, e.ordre, e.initial, e.terminal
+      FROM jsonb_to_recordset($1::jsonb)
+        AS e(entite text, "table" text, champ text, code text, "cleListe" text, libelle text, groupes text[], ordre integer, initial boolean, terminal boolean)
+      ON CONFLICT ("table", champ, code) DO UPDATE SET
+        entite = EXCLUDED.entite, "cleListe" = EXCLUDED."cleListe", libelle = EXCLUDED.libelle,
+        groupes = EXCLUDED.groupes, ordre = EXCLUDED.ordre, initial = EXCLUDED.initial, terminal = EXCLUDED.terminal`,
+    [JSON.stringify(lignes)]);
+  }
+
+  if (transitions.length) {
+    const lignes = transitions.map((t) => ({
+      table: t.table,
+      champ: t.champ,
+      depuis: t.depuis,
+      vers: t.vers,
+      condition: t.condition ?? null,
+    }));
+    await client.query(`INSERT INTO "M_transitions" ("table", champ, depuis, vers, condition)
+      SELECT t."table", t.champ, t.depuis, t.vers, t.condition
+      FROM jsonb_to_recordset($1::jsonb) AS t("table" text, champ text, depuis text, vers text, condition text)
+      ON CONFLICT ("table", champ, depuis, vers) DO UPDATE SET condition = EXCLUDED.condition`,
+    [JSON.stringify(lignes)]);
+  }
+
+  if (diagnostics.length) {
+    const lignes = diagnostics.map((d) => ({
+      cle: d.cle,
+      domaine: d.domaine,
+      famille: d.famille,
+      titre: d.titre,
+      ou: d.ou,
+      priorite: d.priorite,
+      ton: d.ton,
+      cleTexte: d.cleTexte ?? null,
+      cible: d.cible ?? null,
+      quand: d.quand,
+      formule: d.formule ?? null,
+      reglage: d.reglage ?? null,
+      source: d.source ?? 'module',
+      actif: d.actif !== false,
+    }));
+    await client.query(`INSERT INTO "M_diagnostics" (cle, domaine, famille, titre, ou, priorite, ton, "cleTexte", cible, quand, formule, reglage, source, actif)
+      SELECT d.cle, d.domaine, d.famille, d.titre, d.ou, d.priorite, d.ton, d."cleTexte", d.cible, d.quand, d.formule, d.reglage, d.source, d.actif
+      FROM jsonb_to_recordset($1::jsonb)
+        AS d(cle text, domaine text, famille text, titre text, ou text, priorite integer, ton text, "cleTexte" text, cible text, quand text, formule text, reglage text, source text, actif boolean)
+      ON CONFLICT (cle) DO UPDATE SET
+        domaine = EXCLUDED.domaine, famille = EXCLUDED.famille, titre = EXCLUDED.titre, ou = EXCLUDED.ou,
+        priorite = EXCLUDED.priorite, ton = EXCLUDED.ton, "cleTexte" = EXCLUDED."cleTexte", cible = EXCLUDED.cible,
+        quand = EXCLUDED.quand, formule = EXCLUDED.formule, reglage = EXCLUDED.reglage, source = EXCLUDED.source, actif = EXCLUDED.actif`,
+    [JSON.stringify(lignes)]);
+  }
+
+  if (listes.length) {
+    const lignes = listes.map((l) => ({
+      cle: l.cle,
+      famille: l.famille ?? 'Général',
+      libelle_liste: l.libelle_liste ?? l.cle,
+      ordre_liste: l.ordre_liste ?? 1,
+      code: l.code,
+      libelle: l.libelle ?? l.code,
+      ordre: l.ordre ?? 1,
+      table_etat: l.table_etat ?? null,
+      champ_etat: l.champ_etat ?? null,
+      application: l.application ?? null,
+    }));
+    await client.query(`INSERT INTO "M_listes" (cle, famille, libelle_liste, ordre_liste, code, libelle, ordre, table_etat, champ_etat, application)
+      SELECT l.cle, l.famille, l.libelle_liste, l.ordre_liste, l.code, l.libelle, l.ordre, l.table_etat, l.champ_etat, l.application
+      FROM jsonb_to_recordset($1::jsonb)
+        AS l(cle text, famille text, libelle_liste text, ordre_liste integer, code text, libelle text, ordre integer, table_etat text, champ_etat text, application text)
+      ON CONFLICT (cle, code) DO UPDATE SET
+        famille = EXCLUDED.famille, libelle_liste = EXCLUDED.libelle_liste, ordre_liste = EXCLUDED.ordre_liste,
+        libelle = EXCLUDED.libelle, ordre = EXCLUDED.ordre, table_etat = EXCLUDED.table_etat,
+        champ_etat = EXCLUDED.champ_etat, application = EXCLUDED.application`,
+    [JSON.stringify(lignes)]);
+  }
+
+  // Réglages : fusionne les paramètres simples déclarés sur les modules avec `reglages` explicites (ceux-ci priment).
+  const parameters = new Parameters({ registry: registre });
+  for (const p of registre.collect('parameters')) parameters.register(p);
+  const mapReglages = new Map();
+  for (const d of parameters.defs.values()) {
+    if (!TYPES_REGLAGES_SIMPLES.has(d.type)) continue;
+    mapReglages.set(d.key, { cle: d.key, type: d.type, portee: d.scope ?? 'global', origine: d.default ?? null });
+  }
+  for (const r of reglages) {
+    mapReglages.set(r.cle, { cle: r.cle, type: r.type, portee: r.portee ?? 'global', origine: r.origine ?? null });
+  }
+  if (mapReglages.size) {
+    await client.query(`INSERT INTO "M_reglages" (cle, type, portee, origine)
+      SELECT r.cle, r.type, r.portee, r.origine
+      FROM jsonb_to_recordset($1::jsonb) AS r(cle text, type text, portee text, origine jsonb)
+      ON CONFLICT (cle) DO UPDATE SET type = EXCLUDED.type, portee = EXCLUDED.portee, origine = EXCLUDED.origine`,
+    [JSON.stringify([...mapReglages.values()])]);
+  }
+
+  if (formules.length) {
+    await client.query(`INSERT INTO "M_formules" (cle, formule, "sql", origine, sorte, decimales, entrees)
+      SELECT f.cle, f.formule, f."sql", coalesce(f.origine, true), f.sorte, f.decimales, f.entrees
+      FROM jsonb_to_recordset($1::jsonb)
+        AS f(cle text, formule text, "sql" text, origine boolean, sorte text, decimales integer, entrees text[])
+      ON CONFLICT (cle, formule) DO UPDATE SET "sql" = excluded."sql", origine = excluded.origine`,
+    [JSON.stringify(formules)]);
+  }
+
+  if (interfaces.length) {
+    const lignes = interfaces.map((i, idx) => ({
+      id: i.id,
+      code: i.code,
+      libelle: i.libelle,
+      role: i.role ?? (idx === 0 ? 'standard' : 'specifique'),
+      basePath: i.basePath,
+      description: i.description ?? '',
+      actif: Boolean(i.actif),
+      parametres: i.parametres ?? {},
+    }));
+    // Sur une base neuve, applique `actif` et `parametres` déclarés ; en rechargement ou restauration, préserve ce qui est déjà en base.
+    await client.query(`INSERT INTO "M_interfaces" (id, code, libelle, role, "basePath", description, actif, parametres)
+      SELECT x.id, x.code, x.libelle, x.role, x."basePath", x.description, x.actif, x.parametres
+      FROM jsonb_to_recordset($1::jsonb)
+        AS x(id integer, code text, libelle text, role text, "basePath" text, description text, actif boolean, parametres jsonb)
+      ON CONFLICT (id) DO UPDATE SET
+        code = EXCLUDED.code, libelle = EXCLUDED.libelle, role = EXCLUDED.role,
+        "basePath" = EXCLUDED."basePath", description = EXCLUDED.description`,
+    [JSON.stringify(lignes)]);
+  }
+
+  // Applications N3 (`M_app_signatures` + `M_app_module_params`) : explicite, sinon dérivée des modules signés (sauf `applications: false`).
+  if (applications !== false) {
+    const apps = Array.isArray(applications)
+      ? applications.map((a) => ({ niveau: 3, parametres: [], ...a }))
+      : applicationsDeclarees(registre, parameters);
+    if (apps.length) await installerApplications(client, apps);
+  }
+
+  if (groupesApplications.length) {
+    const groupes = groupesApplications.map((g) => ({
+      id: g.id,
+      libelle: g.libelle,
+      description: g.description ?? '',
+      actif: g.actif !== false,
+    }));
+    await client.query(`INSERT INTO "M_app_groups" (id, libelle, description, actif)
+      SELECT g.id, g.libelle, g.description, g.actif
+      FROM jsonb_to_recordset($1::jsonb) AS g(id text, libelle text, description text, actif boolean)
+      ON CONFLICT (id) DO UPDATE SET libelle = EXCLUDED.libelle, description = EXCLUDED.description`,
+    [JSON.stringify(groupes)]);
+    const membres = groupesApplications.flatMap((g) => (g.membres ?? []).map((appId) => ({ groupId: g.id, appId })));
+    if (membres.length) {
+      await client.query(`INSERT INTO "M_app_group_members" ("groupId", "appId")
+        SELECT m."groupId", m."appId"
+        FROM jsonb_to_recordset($1::jsonb) AS m("groupId" text, "appId" text)
+        ON CONFLICT ("groupId", "appId") DO NOTHING`,
+      [JSON.stringify(membres)]);
+    }
+  }
+}
+
 /**
- * Installe le moteur M_ à nu sur un schéma PostgreSQL vide, sans aucune dépendance au dépôt RJS Forecast.
+ * Installe le moteur M_ à nu sur un schéma PostgreSQL vide (ou réinstalle son code après un retrait `data: false`
+ * lorsque `restaurerCode: true`), sans aucune dépendance au dépôt RJS Forecast.
  *
- * @param {string} url URL PostgreSQL pointant sur un schéma vierge (`search_path=...`)
+ * @param {string} url URL PostgreSQL pointant sur le schéma cible (`search_path=...`)
  * @param {{
  *   modules?: any[],
  *   sqlScripts?: string[],
  *   lectures?: Array<{ nom: string, procedure?: string | null, parametres: string, texte: string }>,
  *   formules?: Array<{ cle: string, formule: string, sql: string, origine?: boolean, sorte: string, decimales?: number | null, entrees: string[] }>,
+ *   etats?: Array<{ entite: string, table: string, champ: string, code: string, cleListe?: string, libelle?: string, groupes?: string[], ordre?: number, initial?: boolean, terminal?: boolean }>,
+ *   transitions?: Array<{ table: string, champ: string, depuis: string, vers: string, condition?: string | null }>,
+ *   diagnostics?: Array<Record<string, any>>,
+ *   listes?: Array<Record<string, any>>,
+ *   reglages?: Array<{ cle: string, type: string, portee?: string, origine?: any }>,
+ *   interfaces?: Array<{ id: number, code: string, libelle: string, role?: 'standard' | 'specifique', basePath: string, description?: string, actif?: boolean, parametres?: Record<string, any> }>,
+ *   applications?: false | Array<{ signature: string, appId: string, libelle: string, niveau?: number, parametres?: Array<{ moduleId: string, paramKey: string, value: unknown }> }>,
+ *   groupesApplications?: Array<{ id: string, libelle: string, description?: string, actif?: boolean, membres?: string[] }>,
  *   extensionsSql?: Array<{ bus?: string, nom?: string, sql: string, tablesRequises?: string[], fichier?: string }>,
+ *   recharger?: null | ((client: pg.Client, plan: Array<Record<string, any>>) => Promise<Record<string, any>>),
+ *   restaurerCode?: boolean,
+ *   verifierTransitionsSql?: boolean,
  *   version?: string,
  * }} [options]
  */
@@ -287,7 +499,18 @@ export async function m_installerAutonome(url, {
   sqlScripts = [],
   lectures = [],
   formules = [],
+  etats = [],
+  transitions = [],
+  diagnostics = [],
+  listes = [],
+  reglages = [],
+  interfaces = [],
+  applications = undefined,
+  groupesApplications = [],
   extensionsSql = [],
+  recharger = null,
+  restaurerCode = false,
+  verifierTransitionsSql = false,
   version = versionInstallation(),
 } = {}) {
   const registre = new Registry();
@@ -336,61 +559,70 @@ export async function m_installerAutonome(url, {
 
   const client = new pg.Client({ connectionString: url });
   await client.connect();
+  let recharge = null;
   try {
     await client.query('BEGIN');
-    if (!(await schemaVide(client))) throw new Error('Installation autonome refusée : le schéma cible n’est pas vide.');
-    await client.query(M_TABLES_BASE);
+    const vide = await schemaVide(client);
+    if (!vide && !restaurerCode) {
+      throw new Error('Installation autonome refusée : le schéma cible n’est pas vide.');
+    }
 
-    const lignes = [];
-    const catCols = [];
-    for (const t of entites) {
-      const physiques = [...t.champs.values()].filter((c) => c.stockage === 'colonne');
-      const colonnes = physiques.map(({ col, type }) => `, ${q(col)} ${type}`).join('');
-      lignes.push(`CREATE TABLE ${q(t.table)} (id text PRIMARY KEY, user_id text, revision bigint, ord bigserial${colonnes});`);
-      lignes.push(`CREATE INDEX ${q(`${t.table}_user`)} ON ${q(t.table)} (user_id, ord);`);
-      if (t.uniqueTenant) lignes.push(`ALTER TABLE ${q(t.table)} ADD CONSTRAINT ${q(`u_${t.table}_user_id`)} UNIQUE (user_id, id);`);
-      for (const idx of t.index) {
-        const col = t.champs.get(idx.field);
-        lignes.push(`CREATE ${idx.unique ? 'UNIQUE ' : ''}INDEX ${q(`${t.table}_${idx.field}`)} ON ${q(t.table)} (${idx.parUtilisateur ? 'user_id, ' : ''}${lookupExpression(col)})${idx.where ? ` WHERE ${idx.where}` : ''};`);
-      }
-      for (const bidx of t.businessIndexes ?? []) {
-        const cols = bidx.columns.map((c) => q(t.champs.get(c)?.col ?? c)).join(', ');
-        if (bidx.deferrable) {
-          lignes.push(`ALTER TABLE ${q(t.table)} ADD CONSTRAINT ${q(bidx.name)} UNIQUE (${cols}) DEFERRABLE INITIALLY DEFERRED;`);
-        } else {
-          lignes.push(`CREATE ${bidx.unique ? 'UNIQUE ' : ''}INDEX ${q(bidx.name)} ON ${q(t.table)} (${cols})${bidx.where ? ` WHERE ${bidx.where}` : ''};`);
+    if (vide) {
+      await client.query(M_TABLES_BASE);
+      const lignes = [];
+      const catCols = [];
+      for (const t of entites) {
+        const physiques = [...t.champs.values()].filter((c) => c.stockage === 'colonne');
+        const colonnes = physiques.map(({ col, type }) => `, ${q(col)} ${type}`).join('');
+        lignes.push(`CREATE TABLE ${q(t.table)} (id text PRIMARY KEY, user_id text, revision bigint, ord bigserial${colonnes});`);
+        lignes.push(`CREATE INDEX ${q(`${t.table}_user`)} ON ${q(t.table)} (user_id, ord);`);
+        if (t.uniqueTenant) lignes.push(`ALTER TABLE ${q(t.table)} ADD CONSTRAINT ${q(`u_${t.table}_user_id`)} UNIQUE (user_id, id);`);
+        for (const idx of t.index) {
+          const col = t.champs.get(idx.field);
+          lignes.push(`CREATE ${idx.unique ? 'UNIQUE ' : ''}INDEX ${q(`${t.table}_${idx.field}`)} ON ${q(t.table)} (${idx.parUtilisateur ? 'user_id, ' : ''}${lookupExpression(col)})${idx.where ? ` WHERE ${idx.where}` : ''};`);
         }
+        for (const bidx of t.businessIndexes ?? []) {
+          const cols = bidx.columns.map((c) => q(t.champs.get(c)?.col ?? c)).join(', ');
+          if (bidx.deferrable) {
+            lignes.push(`ALTER TABLE ${q(t.table)} ADD CONSTRAINT ${q(bidx.name)} UNIQUE (${cols}) DEFERRABLE INITIALLY DEFERRED;`);
+          } else {
+            lignes.push(`CREATE ${bidx.unique ? 'UNIQUE ' : ''}INDEX ${q(bidx.name)} ON ${q(t.table)} (${cols})${bidx.where ? ` WHERE ${bidx.where}` : ''};`);
+          }
+        }
+        lignes.push(`INSERT INTO "M_tables" (collection, table_name, section, space, systeme, kind) VALUES (${litteral(t.collection)}, ${litteral(t.table)}, ${litteral(sectionPrefixOfTable(t.table))}, ${t.espace ? litteral(t.espace) : 'NULL'}, ${t.systeme}, ${t.kind ? litteral(t.kind) : 'NULL'});`);
+        for (const [champ, { col, type, stockage }] of t.champs) catCols.push([t.table, champ, col, type, stockage]);
       }
-      lignes.push(`INSERT INTO "M_tables" (collection, table_name, section, space, systeme, kind) VALUES (${litteral(t.collection)}, ${litteral(t.table)}, ${litteral(sectionPrefixOfTable(t.table))}, ${t.espace ? litteral(t.espace) : 'NULL'}, ${t.systeme}, ${t.kind ? litteral(t.kind) : 'NULL'});`);
-      for (const [champ, { col, type, stockage }] of t.champs) catCols.push([t.table, champ, col, type, stockage]);
+      for (const t of entites) {
+        const requis = t.obligatoires.map(litteral).join(', ');
+        lignes.push(`INSERT INTO "M_entites" (table_name, obligatoires, parent) VALUES (${litteral(t.table)}, ARRAY[${requis}]::text[], ${t.uniqueTenant});`);
+      }
+      for (const t of entites) for (const fk of t.foreignKeys) {
+        const vals = [fk.name, t.table, fk.field, fk.column, fk.targetTable].map(litteral).join(', ');
+        lignes.push(`INSERT INTO "M_relations" (nom, table_name, field_key, column_name, target_table) VALUES (${vals});`);
+      }
+      const journal = colonnesDe(new Map(Object.entries(M_COLONNES_DU_JOURNAL)), M_COLONNES_TECHNIQUES_JOURNAL, { entite: false });
+      for (const [champ, { col, type }] of journal) {
+        lignes.push(`ALTER TABLE "M_journal" ADD COLUMN ${q(col)} ${type};`);
+        catCols.push(['M_journal', champ, col, type, 'colonne']);
+      }
+      if (catCols.length) {
+        lignes.push(`INSERT INTO "M_colonnes" (table_name, field_key, column_name, column_type, stockage) VALUES\n${catCols.map((c) => `(${c.map(litteral).join(', ')})`).join(',\n')};`);
+      }
+      await client.query(lignes.join('\n'));
+      if (recharger) recharge = await recharger(client, entites);
+      await poserGarantiesAutonome(client, entites);
+    } else {
+      // Restauration du code/catalogues sur données conservées après `m_desinstallerAutonome({ data: false })`.
+      const tablesBaseIdempotentes = M_TABLES_BASE
+        .replaceAll('CREATE TABLE "', 'CREATE TABLE IF NOT EXISTS "')
+        .replaceAll('CREATE INDEX "', 'CREATE INDEX IF NOT EXISTS "')
+        .replaceAll('CREATE UNIQUE INDEX "', 'CREATE UNIQUE INDEX IF NOT EXISTS "');
+      await client.query(tablesBaseIdempotentes);
     }
-    for (const t of entites) {
-      const requis = t.obligatoires.map(litteral).join(', ');
-      lignes.push(`INSERT INTO "M_entites" (table_name, obligatoires, parent) VALUES (${litteral(t.table)}, ARRAY[${requis}]::text[], ${t.uniqueTenant});`);
-    }
-    for (const t of entites) for (const fk of t.foreignKeys) {
-      const vals = [fk.name, t.table, fk.field, fk.column, fk.targetTable].map(litteral).join(', ');
-      lignes.push(`INSERT INTO "M_relations" (nom, table_name, field_key, column_name, target_table) VALUES (${vals});`);
-    }
-    const journal = colonnesDe(new Map(Object.entries(M_COLONNES_DU_JOURNAL)), M_COLONNES_TECHNIQUES_JOURNAL, { entite: false });
-    for (const [champ, { col, type }] of journal) {
-      lignes.push(`ALTER TABLE "M_journal" ADD COLUMN ${q(col)} ${type};`);
-      catCols.push(['M_journal', champ, col, type, 'colonne']);
-    }
-    if (catCols.length) {
-      lignes.push(`INSERT INTO "M_colonnes" (table_name, field_key, column_name, column_type, stockage) VALUES\n${catCols.map((c) => `(${c.map(litteral).join(', ')})`).join(',\n')};`);
-    }
-    await client.query(lignes.join('\n'));
-    await poserGarantiesAutonome(client, entites);
 
-    if (formules.length) {
-      await client.query(`INSERT INTO "M_formules" (cle, formule, "sql", origine, sorte, decimales, entrees)
-        SELECT f.cle, f.formule, f."sql", coalesce(f.origine, true), f.sorte, f.decimales, f.entrees
-        FROM jsonb_to_recordset($1::jsonb)
-          AS f(cle text, formule text, "sql" text, origine boolean, sorte text, decimales integer, entrees text[])
-        ON CONFLICT (cle, formule) DO UPDATE SET "sql" = excluded."sql", origine = excluded.origine`,
-      [JSON.stringify(formules)]);
-    }
+    await installerCataloguesDeclaratifs(client, {
+      registre, etats, transitions, diagnostics, listes, reglages, formules, interfaces, applications, groupesApplications,
+    });
 
     const { rows: relations } = await client.query(`SELECT t.collection, r.table_name, r.field_key, r.column_name, r.target_table
       FROM "M_relations" r JOIN "M_tables" t USING (table_name) ORDER BY r.nom`);
@@ -420,6 +652,9 @@ ${ext.sql}
 ${organesRetenus.join('\n')}
 ${sqlScripts.join('\n')}`);
     await client.query('CALL "M_PROC_attacher_triggers_versions"()');
+    if (verifierTransitionsSql) {
+      await client.query('CALL "M_PROC_attacher_triggers_transitions"()');
+    }
     if (lectures.length) {
       await client.query(`INSERT INTO "M_lectures" (nom, procedure, parametres, texte, version, "installeLe")
         SELECT l.nom, l.procedure, l.parametres, l.texte, $2::text, now()
@@ -427,9 +662,31 @@ ${sqlScripts.join('\n')}`);
         ON CONFLICT (nom) DO UPDATE SET texte = EXCLUDED.texte`,
       [JSON.stringify(lectures), version]);
     }
-    await client.query('INSERT INTO "M_store" (key, value) VALUES ($1, $2)', [CLE_VERSION, JSON.stringify(version)]);
+    const objetsScripts = [];
+    for (const s of sqlScripts) {
+      const propre = sansCommentaires(s);
+      for (const [, nom] of propre.matchAll(/M_PROC_synchroniser_filtre_etat"\(\s*'(\w+)'/g)) {
+        objetsScripts.push({ nom, sorte: 'fonction', fichier: 'autonome.sql' });
+      }
+      for (const [, sorte, nom] of propre.matchAll(/CREATE (?:OR REPLACE |)(VIEW|FUNCTION|PROCEDURE) "(\w+)"/g)) {
+        const sMap = { VIEW: 'vue', FUNCTION: 'fonction', PROCEDURE: 'procedure' };
+        objetsScripts.push({ nom, sorte: sMap[sorte], fichier: 'autonome.sql' });
+      }
+    }
+    if (objetsScripts.length) {
+      await client.query(`INSERT INTO "M_objets_sql" (nom, sorte, fichier, version, "installeLe")
+        SELECT o.nom, o.sorte, o.fichier, $2::text, now()
+        FROM jsonb_to_recordset($1::jsonb) AS o(nom text, sorte text, fichier text)
+        ON CONFLICT (sorte, nom) DO NOTHING`,
+      [JSON.stringify(objetsScripts), version]);
+    }
+    await client.query(
+      `INSERT INTO "M_store" (key, value) VALUES ($1, $2) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`,
+      [CLE_VERSION, JSON.stringify(version)],
+    );
     await client.query('COMMIT');
-    return { version, tables: entites.length, organesSql: organesActifs };
+    if (recharge) await mesurerLesTables(client);
+    return { version, tables: entites.length, organesSql: organesActifs, ...(recharge ? { recharge } : {}), ...(restaurerCode && !vide ? { restaure: true } : {}) };
   } catch (err) {
     await client.query('ROLLBACK').catch(() => {});
     throw err;
