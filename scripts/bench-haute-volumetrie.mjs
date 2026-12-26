@@ -29,7 +29,7 @@ const PROFILS_ECHELLE = {
     iterationsEcritures: 5,
     seuils: {
       lectureP95Ms: 1200,
-      ecritureP95Ms: 1500,
+      ecritureP95Ms: 250,
       explainMaxMs: 80,
       exigerIndexSiLignesSup: 500,
     },
@@ -42,8 +42,21 @@ const PROFILS_ECHELLE = {
     iterationsEcritures: 8,
     seuils: {
       lectureP95Ms: 2500,
-      ecritureP95Ms: 3000,
+      ecritureP95Ms: 200,
       explainMaxMs: 120,
+      exigerIndexSiLignesSup: 1000,
+    },
+  },
+  '50k': {
+    mois: 120,
+    opsParMois: 420, // 50 400 opérations sur 10 ans (120 cycles mensuels)
+    utilisateursSecondaires: 2,
+    iterationsLectures: 8,
+    iterationsEcritures: 8,
+    seuils: {
+      lectureP95Ms: 4000,
+      ecritureP95Ms: 500,
+      explainMaxMs: 250,
       exigerIndexSiLignesSup: 1000,
     },
   },

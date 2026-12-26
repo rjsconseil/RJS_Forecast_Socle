@@ -5,7 +5,7 @@ import {
   brouillonModifie, deepFreeze, isCollection, lazyDraft, LOGS, own, settle, touchedIn,
 } from './m_brouillon.mjs';
 import { JOURNAL_WINDOW, partitionOf, SYSTEM_PARTITION } from './m_tables_noms.mjs';
-import { enregistrerBrouillon, screenData } from '../m_lectures/m_donnees_ecran.mjs';
+import { attacherLots, enregistrerBrouillon, screenData } from '../m_lectures/m_donnees_ecran.mjs';
 import { avecIdentifiants } from './m_gestionnaire.mjs';
 
 export const EMPTY = Object.freeze({});
@@ -160,20 +160,25 @@ function jouerPasse(base, fn, all, ctx, { notes = null, rejoue = null, points = 
   let rang = -1;
   let signature = null;
   enregistrerBrouillon(draft, (nom = null) => {
-    if (!brouillonModifie(draft, sameJson)) return screenData(base);
+    if (!brouillonModifie(draft, sameJson)) {
+      const sd = screenData(base);
+      if (sd && (!nom || sd[nom])) return sd;
+      passe.besoin ??= { changes: [], nom, rang: -1, surBase: true };
+      throw new RelectureNecessaire([], nom, -1);
+    }
     const changes = computeChanges(base, draft, all, ctx);
     const sig = signatureDe(changes);
     if (sig !== signature) { signature = sig; rang += 1; }
     const point = points[rang];
     if (point && (!nom || point[nom])) return point;
-    passe.besoin ??= { changes, nom, rang };
+    passe.besoin ??= { changes, nom, rang, surBase: false };
     throw new RelectureNecessaire(changes, nom, rang);
   });
   try {
     passe.result = avecIdentifiants({ notes, rejoue }, () => fn(draft));
   } catch (err) {
     if (!(err instanceof RelectureNecessaire)) throw err;
-    passe.besoin ??= { changes: err.changes, nom: err.nom, rang: err.rang };
+    passe.besoin ??= { changes: err.changes, nom: err.nom, rang: err.rang, surBase: err.rang < 0 };
     return passe;
   }
   if (passe.besoin) return passe;
@@ -182,14 +187,23 @@ function jouerPasse(base, fn, all, ctx, { notes = null, rejoue = null, points = 
 }
 
 /** Passes successives d'une commande jusqu'à disposer de tous les lots relus sur brouillon. */
-export async function executerPasses({ key, base, fn, all, jour, parts, keys, stats, screenCount, apercuDe }) {
+export async function executerPasses({ key, base, fn, all, jour, parts, keys, stats, screenCount, apercuDe, lireBase = null }) {
   const points = [];
   let relectures = 0;
   let passe = jouerPasse(base, fn, all, { parts, keys }, { notes: new Map(), points });
   while (passe.besoin) {
     if (relectures >= MAX_RELECTURES) throw new DomainError('PERSISTENCE_UNAVAILABLE', 'Trop de relectures pour une seule écriture.', { relectures });
     relectures += 1;
-    const { changes, nom, rang } = passe.besoin;
+    const { changes, nom, rang, surBase } = passe.besoin;
+    if (surBase && !all && lireBase) {
+      const noms = nom ? [nom] : null;
+      const relus = await lireBase(jour, noms);
+      attacherLots(base, jour, relus);
+      stats.relecturesBrouillon += 1;
+      stats.lotsRelusBrouillon += noms ? noms.length : screenCount;
+      passe = jouerPasse(base, fn, all, { parts, keys }, { notes: new Map(), rejoue: passe.notes, points });
+      continue;
+    }
     const noms = !all && nom ? [nom] : null;
     const { lots } = await apercuDe(changes, jour, noms);
     stats.relecturesBrouillon += 1;

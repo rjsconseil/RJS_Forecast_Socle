@@ -157,3 +157,47 @@ test('S5c · UniteSql : une seule transaction REPEATABLE READ, SAVEPOINT rjs_ape
   assert.equal(declenche, true, 'le changement concurrent de SYSTEM_PARTITION a bien eu lieu');
   assert.ok(one.store.stats.retries > retriesAvant, 'le verrou FOR SHARE a détecté le changement de réglages et déclenché un rejeu propre');
 });
+
+test('Point 1 · relecture ciblée post-écriture (lotsApres) évince les lots lourds invalidés et les recalcule à la demande', async (t) => {
+  const essai = await ouvrirBaseEssai();
+  const socle = await createSocle({ pgUrl: essai.url, modules: SOCLE_MODULES });
+  t.after(async () => { await socle.close(); await essai.supprimer(); });
+  await socle.modules.administration.setParameter('bpm.verrouCycleSuivant', { value: false, expectedRevision: 0, note: 'Tests' });
+
+  const { ctx } = await camille(socle);
+  // 1. Pré-charger tous les lots dans la vue de la partition.
+  await socle.store.within(ctx.userId, () => screenData(socle.stateOf(ctx)));
+
+  // 2. Écriture en mode ciblé (`lotsApres: ['periodes', 'echeances']`) : les lots lourds dépendant de MQ_operations
+  //    (`operations`, `postes`, `sommesPeriodes`, `bilans`) ne doivent pas être relus au COMMIT, tandis que `periodes`
+  //    est conservé et `echeances` reste présent.
+  const lotsCommit = [];
+  const origCommit = socle.store.engine.commit.bind(socle.store.engine);
+  socle.store.engine.commit = async (changes, catalog, opts) => {
+    if (!opts?.apercu) lotsCommit.push(opts?.noms ?? null);
+    return origCommit(changes, catalog, opts);
+  };
+
+  const cree = await socle.store.within(
+    ctx.userId,
+    () => operation(socle, ctx, { direction: 'charge', label: 'Achat ciblé', amount: 27.5, date: '2026-11-02', status: 'realized' }),
+    { lotsApres: ['periodes', 'echeances', 'fnEnveloppes'] },
+  );
+  assert.ok(cree.operation?.id);
+  assert.equal(lotsCommit.length, 1);
+  assert.ok(Array.isArray(lotsCommit[0]) && lotsCommit[0].length <= 3, `COMMIT ciblé ne doit relire que <= 3 lots (reçu : ${JSON.stringify(lotsCommit[0])})`);
+
+  const apresEcriture = screenData(socle.store.viewOf(ctx.userId));
+  assert.ok(apresEcriture?.periodes instanceof Map, 'lot non invalidé `periodes` conservé en cache');
+  assert.ok(apresEcriture?.echeances instanceof Map, 'lot ciblé `echeances` présent après écriture');
+  assert.equal(apresEcriture?.operations, undefined, 'lot lourd invalidé `operations` évincé (recalcul paresseux au prochain GET)');
+  assert.equal(apresEcriture?.postes, undefined, 'lot lourd invalidé `postes` évincé');
+
+  // 3. Le prochain écran GET (`/api/mon-projet-de-vie/register`) recharge uniquement ses lots à la demande et voit la nouvelle opération.
+  const registre = await socle.store.within(
+    ctx.userId,
+    () => socle.modules['mon-projet-de-vie'].reads.register(ctx, { period: '2026-11' }),
+    { screens: '/api/mon-projet-de-vie/register' },
+  );
+  assert.ok(registre.lines.some((l) => l.label === 'Achat ciblé'), 'la nouvelle opération est visible dès la première lecture GET paresseuse');
+});
