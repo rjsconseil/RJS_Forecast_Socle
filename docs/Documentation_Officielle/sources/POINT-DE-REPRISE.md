@@ -1,18 +1,21 @@
-# Point de reprise du corpus
+# Point de reprise du corpus officiel
 
-Mis à jour le 26 décembre 2026.
+Mis à jour le 26 décembre 2026 (Phase 2 — Corpus v1.0 officielle).
 
-## Fait
-- RJSF-MR-01, Moteur du site : version 0.10, mis à jour (Lot 2 : PG 17, purge `M_journal`, parité seuils SQL, 16 triggers `M_transitions` actifs), reconstruit (114 pages, 0 défaut).
-- RJSF-MR-02, Moteur de Financement : version 0.10, mis à jour (Lot 1 : autonomie 9,8/10, bascule réelle des enveloppes Forecast sur le schéma `"Financement"`, équivalence croisée 14 indicateurs), reconstruit (118 pages, 0 défaut).
+## Documents officiels livrés et suivis sur `main` (v1.0)
+- **RJSF-MR-01 — Moteur du site, Manuel de référence** : version **1.0 officielle** (114 pages, 50 figures, 134 pièces, 0 défaut).
+- **RJSF-MR-02 — Moteur de Financement, Manuel de référence** : version **1.0 officielle** (118 pages, 47 figures, 121 pièces, 0 défaut).
+- **RJSF-DA-01 — Plateforme Forecast, Dossier d'architecture** : version **1.0 officielle** (37 pages, 7 figures, 20 pièces, 0 défaut).
+- **RJSF-MD-01 — Développement et paramétrage, Guide pratique** : version **1.0 officielle** (36 pages, 5 figures, 17 pièces, 0 défaut).
 
-## À faire ensuite, au prochain accord de Roosevelt
-1. RJSF-DA-01 : rien n'est écrit. Commencer par lire `docs/socle/Tome10*`, `api/src/produit/chub-catalogue.mjs`, `chub-interfaces.mjs`, `web/src/app/platform/`, puis écrire en partant des racines (Moteur Général, puis partie Forecast, puis financement).
-2. La suite ci-dessous, dans l'ordre.
-3. Les deux manuels passent en version 1.0 quand Roosevelt les valide.
+## Suite optionnelle du corpus (selon les besoins)
+- RJSF-MC-01 (Manuel dédié du contrat CHUB), RJSF-ME-01 (Manuel d'exploitation complet), RJSF-RA-01 (Rapport d'audit formel), RJSF-RE-01 (Registre des écarts), classeurs RJSF-RP-01/02.
 
-## En pause, sur décision de Roosevelt
-- RJSF-DA-01 (plateforme), rapport d'audit, registre des écarts, manuel CHUB, classeurs, manuels d'exploitation et de développement.
+## Pour reconstruire les quatre manuels
+Depuis ce dossier :
+- `node outils/construire.mjs 1-moteur-du-site`
+- `node outils/construire.mjs 2-moteur-de-financement`
+- `node outils/construire.mjs 3-architecture-plateforme`
+- `node outils/construire.mjs 4-guide-developpeur-parametreur`
 
-## Pour reconstruire un manuel
-Depuis ce dossier : `node outils/construire.mjs 2-moteur-de-financement`. Le texte est dans `2-moteur-de-financement/*.md`, les schémas dans `schemas/financement.mjs`. La construction signale elle-même les défauts de mise en page.
+La construction vérifie automatiquement la géométrie des schémas, les renvois croisés entre documents (`{{MR-01 § ...}}`, `{{DA-01 § ...}}`) et les débordements de tableaux (`0 défaut(s)` exigé).
