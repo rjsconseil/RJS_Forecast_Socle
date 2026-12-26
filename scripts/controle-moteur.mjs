@@ -68,6 +68,7 @@ export const CONTROLE_FINANCEMENT = {
   callers: [
     'scripts/controle-moteur.mjs',
     'scripts/controle-calculs-js.mjs',
+    'scripts/empaqueter-moteurs.mjs',
     'api/src/modules/financement/index.mjs',
     'base-de-donnees/installation/financement.mjs',
     'base-de-donnees/objets/10-financement-fn.sql',
