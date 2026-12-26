@@ -28,3 +28,6 @@ base-de-donnees/sauvegardes/*
 
 # Paquets et attestations de livraison certifiés localement (hors Git).
 .livraison/
+
+# Notes et documents de travail locaux archivés (jamais versionnés).
+docs/archives/travaux-locaux/

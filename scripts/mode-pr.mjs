@@ -48,18 +48,26 @@ export function verdict(files, { transition = false } = {}) {
   return { mode, ok: !mixed || transition, mixed, transition: mixed && transition, socle, application, neutral, apps: [...apps].sort() };
 }
 
+/** Vrai uniquement si tous les fichiers modifiés relèvent de la documentation statique hors Bible/contrats. */
+export function estDocOfficielleSeulement(files) {
+  return files.length > 0 && files.every((f) => /^(?:docs\/Documentation_Officielle\/|docs\/archives\/|README\.md$|CLAUDE\.md$|CHANGELOG\.md$)/.test(f));
+}
+
 if (import.meta.url === `file://${process.argv[1]}`) {
   const git = (...args) => execFileSync('git', args, { encoding: 'utf8' }).trim();
   const files = git('diff', '--name-only', `${base}...HEAD`).split('\n').filter(Boolean);
   const v = verdict(files, { transition: process.env.MODE_TRANSITION === '1' });
+  const docsOnly = estDocOfficielleSeulement(files);
   const title = v.mode === 'socle' ? (v.transition ? 'Mode socle (transition : des déclarations passent aux applications)' : 'Mode socle')
     : v.mode === 'application' ? `Mode application (${v.apps.join(', ') || 'registre'})` : 'Aucun fichier du socle ni d’application';
   const list = (label, items) => (items.length ? `\n${label} (${items.length}) :\n${items.map((f) => '  - ' + f).join('\n')}` : '');
   const report = `${v.ok ? '✓' : '✗'} ${v.mixed && !v.transition ? 'PR mixte : elle touche le grand noyau ET une application autonome' : title}`
+    + (docsOnly ? '\nVoie rapide CI : documentation statique uniquement (aucun code, schéma, contrat ni chiffre de Bible modifié).' : '')
     + list('Grand noyau (socle)', v.socle) + list('Applications autonomes et fonctionnalités par section', v.application) + list('Sans mode', v.neutral)
-    + (v.mode === 'socle' ? '\nMode socle : non-régression complète exigée (API, site, bout en bout, jeux d’essai), et la photo du contrat à jour si l’interface change.' : '')
+    + (v.mode === 'socle' && !docsOnly ? '\nMode socle : non-régression complète exigée (API, site, bout en bout, jeux d’essai), et la photo du contrat à jour si l’interface change.' : '')
     + (v.ok ? '' : '\n\nUne PR ne mêle jamais les deux modes : séparer la fondation du socle (PR à part, fusionnée d’abord) et l’application (PR suivante).');
   console.log(report);
+  if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `docs_only=${docsOnly}\n`);
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, '```\n' + report + '\n```\n');
   if (!v.ok) process.exit(1);
 }

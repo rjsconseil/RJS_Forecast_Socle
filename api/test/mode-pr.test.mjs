@@ -1,7 +1,7 @@
 // Contrôle du mode de chaque PR (scripts/mode-pr.mjs) : le rangement des fichiers et le verdict.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { classify, verdict } from '../../scripts/mode-pr.mjs';
+import { classify, estDocOfficielleSeulement, verdict } from '../../scripts/mode-pr.mjs';
 
 test('mode des PR : chaque fichier est rangé dans le grand noyau, une application autonome, ou sans mode', () => {
   const mode = (p) => classify(p).mode;
@@ -11,8 +11,8 @@ test('mode des PR : chaque fichier est rangé dans le grand noyau, une applicati
   assert.equal(mode('web/src/app/hybrides/projets-budget/inscription.ts'), 'application');
   assert.equal(mode('docs/sections/projets.md'), 'application');
   assert.equal(classify('docs/sections/projets.md').app, 'projets');
-  for (const socle of ['docs/sections/README.md', 'docs/sections/_gabarit.md', 'web/src/app/platform/grand-noyau.ts', 'web/src/app/astra/cadre.ts',
-    'web/src/app/astra/astra-parts.ts', 'api/src/modules/core/index.mjs', 'api/test/contrat/routes-api.json', 'e2e/astra.e2e.mjs', '.github/workflows/ci.yml', 'package.json']) {
+  for (const socle of ['docs/sections/README.md', 'docs/sections/_gabarit.md', 'web/src/app/platform/grand-noyau.ts', 'web/src/app/mon-projet-de-vie/mpv-parcours.ts',
+    'api/src/modules/core/index.mjs', 'api/test/contrat/routes-api.json', 'e2e/app-autonome.e2e.mjs', '.github/workflows/ci.yml', 'package.json']) {
     assert.equal(mode(socle), 'socle', socle);
   }
   assert.equal(mode('CHANGELOG.md'), null);
@@ -27,4 +27,12 @@ test('mode des PR : une PR qui mêle le grand noyau et une application est refus
   const mixed = verdict([...app, ...socle]);
   assert.deepEqual([mixed.mixed, mixed.ok], [true, false]);
   assert.deepEqual([verdict([...app, ...socle], { transition: true }).ok, verdict([...app, ...socle], { transition: true }).mode], [true, 'socle']);
+});
+
+test('mode des PR : voie rapide documentation statique strictement cantonnée hors code et hors Bible vérifiée', () => {
+  assert.equal(estDocOfficielleSeulement(['docs/Documentation_Officielle/1_Documents_de_reference/RJSF-MR-01.pdf', 'README.md']), true);
+  assert.equal(estDocOfficielleSeulement(['docs/archives/note.md', 'CHANGELOG.md']), true);
+  assert.equal(estDocOfficielleSeulement([]), false);
+  assert.equal(estDocOfficielleSeulement(['docs/socle/Tome5-DOCUMENTATION-CHUB-MOTEUR-ET-SECTIONS.md']), false);
+  assert.equal(estDocOfficielleSeulement(['docs/Documentation_Officielle/sources/POINT-DE-REPRISE.md', 'api/src/server.mjs']), false);
 });

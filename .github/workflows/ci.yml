@@ -24,11 +24,14 @@ jobs:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    outputs:
+      docs_only: ${{ steps.verdict.outputs.docs_only }}
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: Fichiers modifiés et mode
+      - id: verdict
+        name: Fichiers modifiés et mode
         run: node scripts/mode-pr.mjs --base "origin/$BASE_REF"
         env:
           BASE_REF: ${{ github.base_ref }}
@@ -36,6 +39,8 @@ jobs:
 
   api-tests:
     name: Tests API (lot ${{ matrix.shard }}/3)
+    needs: [mode]
+    if: always() && (github.event_name != 'pull_request' || (needs.mode.result == 'success' && needs.mode.outputs.docs_only != 'true'))
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
@@ -90,6 +95,8 @@ jobs:
 
   api-controls:
     name: Contrôles API (base, statique, bancs, jeux d'essai)
+    needs: [mode]
+    if: always() && (github.event_name != 'pull_request' || (needs.mode.result == 'success' && needs.mode.outputs.docs_only != 'true'))
     runs-on: ubuntu-latest
     timeout-minutes: 15
     services:
@@ -207,7 +214,8 @@ jobs:
   # Travail d'agrégation conservant exactement le nom exigé par la protection de branche `main`.
   api:
     name: API (tests, contrôle statique)
-    needs: [api-tests, api-controls]
+    needs: [mode, api-tests, api-controls]
+    if: always() && (github.event_name != 'pull_request' || needs.mode.result == 'success')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -215,38 +223,66 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - name: Voie rapide documentation statique (sécurité & liens)
+        if: needs.mode.outputs.docs_only == 'true'
+        run: npm ci && npm run livrer:certifier -- --securite
+      - name: Vérification des lots API et contrôles statiques
+        if: needs.mode.outputs.docs_only != 'true'
+        run: |
+          if [ "${{ needs.api-tests.result }}" != "success" ] || [ "${{ needs.api-controls.result }}" != "success" ]; then
+            echo "✗ Échec amont : api-tests=${{ needs.api-tests.result }}, api-controls=${{ needs.api-controls.result }}"
+            exit 1
+          fi
       - uses: actions/download-artifact@v4
+        if: needs.mode.outputs.docs_only != 'true'
         with:
           pattern: api-coverage-shard-*
           path: coverage-shards
           merge-multiple: true
       - name: Couverture globale API fusionnée (3 lots)
+        if: needs.mode.outputs.docs_only != 'true'
         run: node scripts/api-coverage-threshold.mjs --fusion coverage-shards/shard-1.lcov coverage-shards/shard-2.lcov coverage-shards/shard-3.lcov
 
   web:
     name: Site (tests, build de production)
+    needs: [mode]
+    if: always() && (github.event_name != 'pull_request' || needs.mode.result == 'success')
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
+      - name: Voie rapide documentation statique
+        if: needs.mode.outputs.docs_only == 'true'
+        run: |
+          echo "✓ PR documentation statique uniquement — build Angular non requis."
       - uses: actions/checkout@v4
+        if: needs.mode.outputs.docs_only != 'true'
       - uses: actions/setup-node@v4
+        if: needs.mode.outputs.docs_only != 'true'
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: web/package-lock.json
-      - run: npm ci --prefix web
+      - if: needs.mode.outputs.docs_only != 'true'
+        run: npm ci --prefix web
       - name: Lint du site (TypeScript et gabarits Angular)
+        if: needs.mode.outputs.docs_only != 'true'
         run: npm run lint
         working-directory: web
       # Tests du site avec mesure de couverture : la CI échoue sous le plancher (scripts/coverage-threshold.mjs).
       - name: Tests du site et couverture
+        if: needs.mode.outputs.docs_only != 'true'
         run: npm run test:coverage
         working-directory: web
       - name: Build de production
+        if: needs.mode.outputs.docs_only != 'true'
         run: npm run build
       - name: Budgets de bundle et isolation paresseuse
+        if: needs.mode.outputs.docs_only != 'true'
         run: npm run build:budgets
       - uses: actions/upload-artifact@v4
+        if: needs.mode.outputs.docs_only != 'true'
         with:
           name: site
           path: |
@@ -256,7 +292,8 @@ jobs:
 
   e2e-tests:
     name: Interface lot ${{ matrix.lot }}/2 (Chromium)
-    needs: web
+    needs: [mode, web]
+    if: always() && needs.web.result == 'success' && (github.event_name != 'pull_request' || (needs.mode.result == 'success' && needs.mode.outputs.docs_only != 'true'))
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
@@ -290,8 +327,17 @@ jobs:
         with:
           name: site
           path: .
+      - id: pw-cache
+        name: Cache navigateur Playwright Chromium
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-${{ hashFiles('package-lock.json') }}
+      - name: Dépendances système Chromium
+        run: npx playwright-core install-deps chromium
       - name: Chromium
-        run: npx playwright-core install --with-deps chromium
+        if: steps.pw-cache.outputs.cache-hit != 'true'
+        run: npx playwright-core install chromium
       # Site servi comme en production avec manifeste autonome (SOCLE_USE_MANIFEST=1).
       - name: Tests d'interface lot ${{ matrix.lot }}/2
         run: |
@@ -306,15 +352,28 @@ jobs:
   # Travail d'agrégation conservant exactement le nom exigé par la protection de branche `main`.
   e2e:
     name: Interface (site construit, Chromium)
-    needs: [e2e-tests]
+    needs: [mode, e2e-tests]
+    if: always() && (github.event_name != 'pull_request' || needs.mode.result == 'success')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
+      - name: Voie rapide documentation statique
+        if: needs.mode.outputs.docs_only == 'true'
+        run: |
+          echo "✓ PR documentation statique uniquement — parcours Chromium non requis."
       - name: Validation des 2 lots E2E Chromium
-        run: echo "✓ 2 lots E2E Chromium (auth, navigation, écrans, a11y, textes, gestes, MPV, CHUB, applications, projets) validés."
+        if: needs.mode.outputs.docs_only != 'true'
+        run: |
+          if [ "${{ needs.e2e-tests.result }}" != "success" ]; then
+            echo "✗ Échec amont : e2e-tests=${{ needs.e2e-tests.result }}"
+            exit 1
+          fi
+          echo "✓ 2 lots E2E Chromium (auth, navigation, écrans, a11y, textes, gestes, MPV, CHUB, applications, projets) validés."
 
   clean-room:
     name: Certification boîte noire (clean-room + attestation)
+    needs: [mode]
+    if: always() && (github.event_name != 'pull_request' || (needs.mode.result == 'success' && needs.mode.outputs.docs_only != 'true'))
     runs-on: ubuntu-latest
     timeout-minutes: 15
     services:
