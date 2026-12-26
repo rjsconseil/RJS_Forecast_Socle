@@ -4,7 +4,8 @@
 /* Compléments de la coquille : la référence donne le menu (`_zones.scss`) et la barre (`_shell.scss`). */
 
 /* Bandeau des zones de recette (middlewares, noyau), sous la barre du site. */
-.recette-banner {
+.recette-banner,
+.offline-banner {
   padding: var(--ecart-8) var(--page-gutter);
   border-bottom: var(--trait-1) solid var(--line);
   color: var(--status-warning, var(--muted));

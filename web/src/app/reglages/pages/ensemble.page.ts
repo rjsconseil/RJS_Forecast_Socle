@@ -28,14 +28,14 @@ export const FAMILLES_DE_LA_VUE: readonly { cle: FamilleDeLaCarte; page: PageReg
   { cle: 'parametres', page: 'parametres' },
 ];
 
-/** Ordre des sections dans la vue : celui du menu, puis chaque interface spécifique inscrite, puis Réglages. */
+/** Ordre des sections dans la vue : celui du menu, puis chaque interface spécifique inscrite, puis Réglages et le socle système. */
 const ORDRE_DES_SECTIONS: readonly string[] = [
-  ...SITE_SECTIONS.map((s) => s.key), ...APPLICATIONS.map((a) => a.id), 'reglages',
+  ...SITE_SECTIONS.map((s) => s.key), ...APPLICATIONS.map((a) => a.id), 'reglages', 'systeme',
 ];
 
-/** L'interface d'une section : Réglages à part, une interface spécifique pour elle-même, le reste au standard. */
+/** L'interface d'une section : Réglages (et le socle système) à part, une interface spécifique pour elle-même, le reste au standard. */
 export const interfaceDeLaSection = (cle: string): string =>
-  cle === 'reglages' ? cle : applicationOf(cle)?.id ?? APPLICATIONS.find((a) => a.role === 'standard')?.id ?? '';
+  cle === 'reglages' || cle === 'systeme' ? 'reglages' : applicationOf(cle)?.id ?? APPLICATIONS.find((a) => a.role === 'standard')?.id ?? '';
 
 /** Nom d'une section de la carte (Réglages compris) ; une interface qui range toutes ses pages ensemble porte son nom. */
 export const nomDeSection = (cle: string | null): string =>

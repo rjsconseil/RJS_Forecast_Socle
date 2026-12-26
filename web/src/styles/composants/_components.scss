@@ -381,7 +381,7 @@
 /* Fenêtres et formulaires */
 .modal {
   width: min(var(--dim-640), calc(var(--part-100) - var(--dim-40)));
-  max-height: calc(var(--dim-100vh) - var(--dim-40));
+  max-height: calc(var(--dim-100dvh) - var(--dim-40));
   overflow: auto;
   margin: auto;
   padding: 0;

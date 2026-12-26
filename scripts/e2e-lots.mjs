@@ -4,6 +4,7 @@
 export const ETAPES_E2E = Object.freeze([
   'navigation',
   'ecrans',
+  'a11y',
   'textes',
   'gestes',
   'mpv',
@@ -19,7 +20,7 @@ export const ETAPES_E2E = Object.freeze([
  *  - Lot 2/2 : `projets` (scénario complet mai→novembre, lancé directement sur sa propre base/API sans pré-chargement redondant).
  */
 export const LOTS_E2E_2 = Object.freeze({
-  1: Object.freeze(['navigation', 'ecrans', 'textes', 'gestes', 'mpv', 'chub', 'applications']),
+  1: Object.freeze(['navigation', 'ecrans', 'a11y', 'textes', 'gestes', 'mpv', 'chub', 'applications']),
   2: Object.freeze(['projets']),
 });
 

@@ -149,6 +149,17 @@ import { MpvCadreController } from './mpv-cadre.controller';
         <button type="button" [attr.aria-label]="'libelle.navigation.cadre.fermer-le-message' | texte" (click)="actions.toast.set(null)">{{ 'libelle.commun.x' | texte }}</button>
       </div>
     }
+    <nav class="mpv-mobile-quickbar" [attr.aria-label]="'libelle.mpv.quotidien.acces-rapides' | texte">
+      <a class="mpv-mobile-quickbar-item" [routerLink]="url('')" [queryParams]="ctx.carry()" [class.is-active]="slug() === ''">
+        <span data-astra-icon="quotidien" aria-hidden="true"></span><span>{{ 'libelle.mpv.menu.quotidien' | texte }}</span>
+      </a>
+      <button type="button" class="mpv-mobile-quickbar-item mpv-mobile-quickbar-primary" (click)="create('charge')">
+        <span data-astra-icon="depense" aria-hidden="true"></span><span>{{ 'libelle.astra.listes-standard.depense' | texte }}</span>
+      </button>
+      <button type="button" class="mpv-mobile-quickbar-item" (click)="create('income')">
+        <span data-astra-icon="entree" aria-hidden="true"></span><span>{{ 'libelle.mpv.cadre.creer-entree' | texte }}</span>
+      </button>
+    </nav>
   `,
 })
 export class MpvCadre extends MpvCadreController {}

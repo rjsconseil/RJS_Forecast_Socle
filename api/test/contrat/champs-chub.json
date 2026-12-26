@@ -2898,7 +2898,6 @@
     "entree": {},
     "sortie": {
       "composantsHorsPages": "liste",
-      "composantsHorsPages[]": "texte",
       "familles": "liste",
       "familles[]": "objet",
       "familles[].cle": "texte",

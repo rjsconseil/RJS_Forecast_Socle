@@ -244,6 +244,8 @@ jobs:
         working-directory: web
       - name: Build de production
         run: npm run build
+      - name: Budgets de bundle et isolation paresseuse
+        run: npm run build:budgets
       - uses: actions/upload-artifact@v4
         with:
           name: site
@@ -309,7 +311,7 @@ jobs:
     timeout-minutes: 5
     steps:
       - name: Validation des 2 lots E2E Chromium
-        run: echo "✓ 2 lots E2E Chromium (auth, navigation, écrans, textes, gestes, MPV, CHUB, applications, projets) validés."
+        run: echo "✓ 2 lots E2E Chromium (auth, navigation, écrans, a11y, textes, gestes, MPV, CHUB, applications, projets) validés."
 
   clean-room:
     name: Certification boîte noire (clean-room + attestation)

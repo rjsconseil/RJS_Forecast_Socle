@@ -76,6 +76,51 @@
       }
     }
   }
+  // Barre d'accès rapide mobile (saisie d'une dépense en 2 taps, cibles tactiles >= 44 px, safe-area).
+  .mpv-mobile-quickbar { display: none; }
+  @media (max-width: 768px) {
+    padding-bottom: calc(74px + env(safe-area-inset-bottom, 0px));
+    .mpv-mobile-quickbar {
+      position: fixed;
+      inset-inline: 0;
+      bottom: 0;
+      z-index: 40;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+      padding: 6px 10px calc(6px + env(safe-area-inset-bottom, 0px));
+      border-top: 1px solid var(--bpm-line);
+      background: var(--bpm-surface);
+      box-shadow: 0 -4px 16px var(--palette-noir-a12, transparent);
+    }
+    .mpv-mobile-quickbar-item {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      min-height: 48px;
+      min-width: 44px;
+      padding: 6px 4px;
+      border: 1px solid var(--bpm-line);
+      border-radius: var(--a-radius-sm);
+      background: var(--bpm-soft);
+      color: var(--bpm-text);
+      font: 600 11px/1.15 var(--font-sans);
+      text-align: center;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .mpv-mobile-quickbar-item.is-active {
+      border-color: var(--astra-iris);
+      color: var(--astra-link);
+    }
+    .mpv-mobile-quickbar-primary {
+      border-color: var(--astra-iris);
+      background: var(--astra-iris);
+      color: var(--white);
+    }
+  }
   @media (max-width: 600px) {
     // Le menu et « Mon parcours » portent déjà les étapes : le bandeau laisse sa place au contenu.
     .astra-part-band { display: none; }

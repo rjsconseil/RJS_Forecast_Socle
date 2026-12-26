@@ -164,6 +164,15 @@ export abstract class MpvCadreController {
     effect(() => {
       if (this.actions.creating()?.kind === 'goal' && !untracked(this.goalTypes)) void this.api.setupProfile().then(p => this.goalTypes.set(p.goalTypes));
     });
+    // Raccourci PWA mobile (`?action=depense` ou `?action=revenu`) : ouvre directement la fenêtre de saisie.
+    effect(() => {
+      const action = this.ctx.query().get('action');
+      if (action !== 'depense' && action !== 'revenu') return;
+      untracked(() => {
+        this.create(action === 'revenu' ? 'income' : 'charge');
+        void this.ctx.setQuery({ action: null }, { replace: true });
+      });
+    });
     // Un point du cycle qui se clôt (règlement, écart, décision) est signalé à l'instant, sans attendre la clôture.
     effect(() => {
       const b = this.brief.data();
@@ -265,7 +274,7 @@ export abstract class MpvCadreController {
     if (event.metaKey || event.ctrlKey || event.altKey || this.actions.creating() || document.querySelector('dialog[open]')) return;
     if (target?.closest('input, textarea, select, [contenteditable], [role="textbox"], [role="combobox"]')) return;
     const key = event.key.toUpperCase();
-    if (event.key === 'Escape' && this.menu()) { this.menu.set(false); return; }
+    if (event.key === 'Escape' && this.menu()) { event.preventDefault(); this.menu.set(false); return; }
     if (this.menu()) {
       const item = MPV_CREATIONS.find(i => i.key === key);
       if (item) { event.preventDefault(); event.stopPropagation(); this.create(item.kind); }

@@ -183,4 +183,12 @@ describe('cadre de Mon projet de vie', () => {
     cadre().calendarLayout(new CustomEvent('calendarlayout', { detail: { toolsHeight: null } }));
     expect(harness.routeDebugElement!.nativeElement.hasAttribute('data-calendar-tools')).toBe(false);
   });
+
+  it('ouvre directement la saisie d’une dépense depuis le raccourci PWA (?action=depense) et la barre mobile', async () => {
+    await open({ query: '?action=depense' });
+    expect(cadre().actions.creating()).toEqual({ kind: 'charge', projectId: undefined });
+    const barre = dom().querySelector('.mpv-mobile-quickbar');
+    expect(barre).not.toBeNull();
+    expect(barre!.querySelectorAll('.mpv-mobile-quickbar-item').length).toBe(3);
+  });
 });

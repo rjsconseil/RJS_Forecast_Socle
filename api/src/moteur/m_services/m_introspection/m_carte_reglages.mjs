@@ -106,17 +106,25 @@ const SOURCES_CARTE = {
   /** @type {Array<{ base: string, section: string, parcours: string }>} */
   parcoursInterfaces: [],
   fichierReglages: 'platform/reglage-du-site.ts',
+  /** Pages complémentaires déclarées (administration, applications sans dossier parcours/, noyau, portail). */
+  /** @type {Array<{ url: string, label: string, section: string, ecran: string, source?: string | null, application?: boolean }>} */
+  pagesSupplementaires: [],
+  /** Composants de cadre/coquille rattachés à chaque section (ou '*' pour toutes les pages d'une section). */
+  /** @type {Record<string, string[]>} */
+  cadresParSection: {},
 };
 
 /**
  * Enregistre les points d'entrée d'interfaces Angular d'un produit pour le scanner moteur de carte des réglages (D1).
- * @param {{ basePrincipale?: string, fichierParties?: string | null, parcoursInterfaces?: Array<{ base: string, section: string, parcours: string }>, fichierReglages?: string }} [config]
+ * @param {{ basePrincipale?: string, fichierParties?: string | null, parcoursInterfaces?: Array<{ base: string, section: string, parcours: string }>, fichierReglages?: string, pagesSupplementaires?: Array<{ url: string, label: string, section: string, ecran: string, source?: string | null, application?: boolean }>, cadresParSection?: Record<string, string[]> }} [config]
  */
 export function m_enregistrerSourcesCarte(config = {}) {
   if (config.basePrincipale !== undefined) SOURCES_CARTE.basePrincipale = config.basePrincipale;
   if (config.fichierParties !== undefined) SOURCES_CARTE.fichierParties = config.fichierParties;
   if (Array.isArray(config.parcoursInterfaces)) SOURCES_CARTE.parcoursInterfaces = [...config.parcoursInterfaces];
   if (config.fichierReglages !== undefined) SOURCES_CARTE.fichierReglages = config.fichierReglages;
+  if (Array.isArray(config.pagesSupplementaires)) SOURCES_CARTE.pagesSupplementaires = [...config.pagesSupplementaires];
+  if (config.cadresParSection && typeof config.cadresParSection === 'object') SOURCES_CARTE.cadresParSection = { ...config.cadresParSection };
 }
 
 /**
@@ -190,6 +198,21 @@ export function pagesDuSite(routes, libelle = (cle) => cle) {
       const ecran = path.join(appDir, `reglages/pages/${m[1]}.page.ts`);
       pages.push({ url: '/reglages/' + m[1], label: m[2], section: 'reglages', ecran: fs.existsSync(ecran) ? ecran : null, source: null });
     }
+  }
+  // Pages complémentaires déclarées (administration, applications sans dossier parcours/, noyau, coquille).
+  const urlsDeja = new Set(pages.map((p) => p.url));
+  for (const extra of SOURCES_CARTE.pagesSupplementaires) {
+    if (urlsDeja.has(extra.url)) continue;
+    const ecran = extra.ecran ? path.join(appDir, extra.ecran) : null;
+    pages.push({
+      url: extra.url,
+      label: extra.label,
+      section: extra.section,
+      ecran: ecran && fs.existsSync(ecran) ? ecran : null,
+      source: extra.source ?? null,
+      application: Boolean(extra.application),
+    });
+    urlsDeja.add(extra.url);
   }
   for (const p of pages) if (!p.label) p.label = p.parentLabel;
   return pages;
@@ -272,7 +295,13 @@ export function carteDesReglages(cles, { fresh = false } = {}) {
   const reglagesDe = (f) => { if (!parFichier.has(f)) parFichier.set(f, reglagesDuFichier(f, cles)); return parFichier.get(f); };
   const parReglage = Object.fromEntries(FAMILLES_DE_LA_CARTE.map((f) => [f.cle, new Map()]));
   const pages = pagesDuSite(routes, cles.libelle).map((p) => {
-    const composants = p.ecran ? composantsDe(p.ecran, cache) : [];
+    const cadres = (SOURCES_CARTE.cadresParSection[p.section] ?? [])
+      .map((relPath) => path.join(appDir, relPath))
+      .filter((f) => fs.existsSync(f));
+    const composants = [...new Set([
+      ...(p.ecran ? composantsDe(p.ecran, cache) : []),
+      ...cadres.flatMap((c) => composantsDe(c, cache)),
+    ])];
     const reglages = Object.fromEntries(FAMILLES_DE_LA_CARTE.map((f) => [f.cle, new Set()]));
     for (const c of composants) for (const [fam, keys] of Object.entries(reglagesDe(c))) for (const k of keys) reglages[fam].add(k);
     for (const [fam, keys] of Object.entries(reglages)) for (const k of keys) ajoute(parReglage[fam], k, p.url);

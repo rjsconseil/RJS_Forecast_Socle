@@ -73,28 +73,30 @@ import { FinancerRelais } from './financer.relais';
             </p>
           }
           @if (r.parametres.length) {
-            <table class="fin-tableau">
-              <thead>
-                <tr>
-                  <th scope="col">{{ 'libelle.financer.regles.col-levier' | texte }}</th>
-                  <th scope="col">{{ 'libelle.financer.regles.col-defaut' | texte }}</th>
-                  <th scope="col">{{ 'libelle.financer.regles.col-applications' | texte }}</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (p of r.parametres; track p.key) {
+            <div class="fin-tableau-scroll">
+              <table class="fin-tableau">
+                <thead>
                   <tr>
-                    <td><strong>{{ p.label }}</strong></td>
-                    <td>{{ relais.formaterLevier(p, p.valeurDefaut) }}</td>
-                    <td class="fin-apps">
-                      @for (a of p.parApplication; track a.appId) {
-                        <span class="fin-badge" [attr.data-surcharge]="a.surcharge ? 'oui' : null">{{ a.libelle }} : {{ relais.formaterLevier(p, a.valeur) }}</span>
-                      }
-                    </td>
+                    <th scope="col">{{ 'libelle.financer.regles.col-levier' | texte }}</th>
+                    <th scope="col">{{ 'libelle.financer.regles.col-defaut' | texte }}</th>
+                    <th scope="col">{{ 'libelle.financer.regles.col-applications' | texte }}</th>
                   </tr>
-                }
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  @for (p of r.parametres; track p.key) {
+                    <tr>
+                      <td><strong>{{ p.label }}</strong></td>
+                      <td>{{ relais.formaterLevier(p, p.valeurDefaut) }}</td>
+                      <td class="fin-apps">
+                        @for (a of p.parApplication; track a.appId) {
+                          <span class="fin-badge" [attr.data-surcharge]="a.surcharge ? 'oui' : null">{{ a.libelle }} : {{ relais.formaterLevier(p, a.valeur) }}</span>
+                        }
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
           }
         </section>
       }
@@ -127,36 +129,38 @@ import { FinancerRelais } from './financer.relais';
         </div>
         @if (enveloppesFiltrees(); as liste) {
           @if (liste.length) {
-            <table class="fin-tableau">
-              <thead>
-                <tr>
-                  <th scope="col">{{ 'libelle.financer.colonne.cible' | texte }}</th>
-                  <th scope="col">{{ 'libelle.commun.etat' | texte }}</th>
-                  <th scope="col">{{ 'libelle.projets.reglements.col-attribue' | texte }}</th>
-                  <th scope="col">{{ 'libelle.financer.colonne.plafond' | texte }}</th>
-                  <th scope="col">{{ 'libelle.projets.reglements.col-regle' | texte }}</th>
-                  <th scope="col">{{ 'libelle.quotidien.apercu.disponible' | texte }}</th>
-                  <th scope="col">{{ 'libelle.financer.colonne.detail' | texte }}</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (e of liste; track e.id) {
-                  <tr [attr.data-enveloppe]="e.id">
-                    <td>{{ e.cible ?? e.targetType }}</td>
-                    <td>{{ e.statusLabel }}</td>
-                    <td>{{ e.amountCents | cents }}</td>
-                    <td>{{ e.ceilingCents | cents }}</td>
-                    <td>{{ e.paidCents | cents }}</td>
-                    <td>{{ e.availableCents | cents }}</td>
-                    <td>
-                      <button type="button" class="btn btn-secondary" (click)="ouvrirDetail(e.id)">
-                        {{ 'libelle.financer.voir-detail' | texte }}
-                      </button>
-                    </td>
+            <div class="fin-tableau-scroll">
+              <table class="fin-tableau">
+                <thead>
+                  <tr>
+                    <th scope="col">{{ 'libelle.financer.colonne.cible' | texte }}</th>
+                    <th scope="col">{{ 'libelle.commun.etat' | texte }}</th>
+                    <th scope="col">{{ 'libelle.projets.reglements.col-attribue' | texte }}</th>
+                    <th scope="col">{{ 'libelle.financer.colonne.plafond' | texte }}</th>
+                    <th scope="col">{{ 'libelle.projets.reglements.col-regle' | texte }}</th>
+                    <th scope="col">{{ 'libelle.quotidien.apercu.disponible' | texte }}</th>
+                    <th scope="col">{{ 'libelle.financer.colonne.detail' | texte }}</th>
                   </tr>
-                }
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  @for (e of liste; track e.id) {
+                    <tr [attr.data-enveloppe]="e.id">
+                      <td>{{ e.cible ?? e.targetType }}</td>
+                      <td>{{ e.statusLabel }}</td>
+                      <td>{{ e.amountCents | cents }}</td>
+                      <td>{{ e.ceilingCents | cents }}</td>
+                      <td>{{ e.paidCents | cents }}</td>
+                      <td>{{ e.availableCents | cents }}</td>
+                      <td>
+                        <button type="button" class="btn btn-secondary" (click)="ouvrirDetail(e.id)">
+                          {{ 'libelle.financer.voir-detail' | texte }}
+                        </button>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
           } @else {
             <p>{{ 'libelle.financer.aucune-enveloppe' | texte }}</p>
           }

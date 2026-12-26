@@ -34,6 +34,7 @@ const INVENTAIRES = Object.freeze({
   'CHUB.OM.DIAGNOSTIC.LIRE': /^objects\./,
   'CHUB.OM.NATURES.LISTER': /^\[\]\.references\./,
   'CHUB.ADMIN.RUNTIME.LIRE': /^chub\.parActeur\./,
+  'CHUB.ADMIN.REGLAGES.CARTE.LIRE': /^composantsHorsPages\[\]$/,
   'CHUB.CATALOGUE.LIRE': /^par(?:Exposition|Domaine)\./,
 });
 

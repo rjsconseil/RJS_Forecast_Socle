@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, effect, inject, input, NgZone, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, effect, inject, input, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { reglagesUrl } from '../platform/reglage-du-site';
 import { CarteDesReglagesService, pageDeLAdresse } from './carte-des-reglages';
@@ -84,7 +84,6 @@ export class ReperesDesTextes {
   readonly page = input.required<string>();
   protected readonly contenus = reglagesUrl('contenus');
   private readonly carte = inject(CarteDesReglagesService);
-  private readonly zone = inject(NgZone);
   protected readonly textes = signal<string[]>([]);
   private marques: Element[] = [];
   private observateur: MutationObserver | null = null;
@@ -115,13 +114,11 @@ export class ReperesDesTextes {
         if (!el.hasAttribute('title')) el.setAttribute('title', cle);
         this.marques.push(el);
       }
-      this.zone.run(() => this.textes.set([...new Set(trouves.map((t) => t.cle))]));
+      this.textes.set([...new Set(trouves.map((t) => t.cle))]);
       this.observateur?.observe(racine, { childList: true, subtree: true, characterData: true });
     };
-    this.zone.runOutsideAngular(() => {
-      this.observateur = new MutationObserver(() => { clearTimeout(this.minuterie); this.minuterie = setTimeout(relire, 250); });
-      relire();
-    });
+    this.observateur = new MutationObserver(() => { clearTimeout(this.minuterie); this.minuterie = setTimeout(relire, 250); });
+    relire();
   }
 
   protected montrer(cle: string | null) {

@@ -61,6 +61,9 @@ export class FamilleCadre {
   /** Les pages d'avant et d'après, pour feuilleter toute l'application avec les flèches des onglets. */
   protected readonly voisines = computed(() => voisinesDe(this.slug()));
   protected readonly presents = computed(() => this.foyer.membres().map((m) => m.id));
+  protected readonly votesEnAttente = computed(() =>
+    (this.accueil.relais.vue().donnees?.attentes ?? []).filter((a) => a.type === 'vote').length,
+  );
   protected readonly ecran = signal<Type<unknown> | null>(null);
   protected readonly menu = signal(false);
   /** Ce que la personne peut créer, selon ses droits ; la dépense d'abord, c'est la saisie de tous les jours. */
@@ -105,6 +108,8 @@ export class FamilleCadre {
     } else if (e.key === '+' && this.creations().length) { e.preventDefault(); this.menu.set(true); }
   }
   protected estOuverte(slug: string): boolean { return slug === this.slug() || (!!slug && this.slug().startsWith(slug + '/')); }
+  /** Saisie rapide mobile d'une dépense du foyer (2 taps). */
+  protected saisirDepenseRapide(): void { void this.mouvements.saisir(); }
   /** Sur un écran étroit, la colonne de droite passe sous la page : ce bouton y mène. */
   protected montrerColonne(): void {
     const colonne = this.element.nativeElement.querySelector<HTMLElement>('#astra-workspace-tools');

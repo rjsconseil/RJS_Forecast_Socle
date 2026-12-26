@@ -15,6 +15,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { checkMpv } from '../e2e/mon-projet-de-vie.e2e.mjs';
 import { checkEcrans } from '../e2e/ecrans.visuel.mjs';
+import { checkA11y } from '../e2e/a11y.e2e.mjs';
 import { checkGestes } from '../e2e/gestes.e2e.mjs';
 import { checkChubIntegral } from '../e2e/chub-integral.e2e.mjs';
 import { checkTextes } from '../e2e/textes-par-interface.e2e.mjs';
@@ -55,7 +56,7 @@ const parcoursDemande = AVEC_PARCOURS.find((f) => process.argv.includes(`--${f.i
 const idxLot = process.argv.indexOf('--lot');
 const lotSpec = idxLot >= 0 ? process.argv[idxLot + 1] : process.env.SOCLE_E2E_LOT;
 const lot = lireLotE2e(lotSpec);
-const modeCible = process.argv.includes('--ecrans') || process.argv.includes('--gestes') || process.argv.includes('--mpv') || Boolean(parcoursDemande) || Boolean(process.env.E2E_APP);
+const modeCible = process.argv.includes('--ecrans') || process.argv.includes('--a11y') || process.argv.includes('--gestes') || process.argv.includes('--mpv') || Boolean(parcoursDemande) || Boolean(process.env.E2E_APP);
 const etapes = new Set(lot ? etapesDuLotE2e(lot.index, lot.total) : etapesDuLotE2e(1, 1));
 const seulProjets = !modeCible && etapes.size === 1 && etapes.has('projets');
 const essai = seulProjets ? null : await ouvrirBaseEssai();
@@ -103,6 +104,8 @@ try {
   const parcourir = async (fiche) => (await chargerPiece(fiche.essais.ecrans))(site, chrome);
   if (process.argv.includes('--ecrans')) {
     await checkEcrans(site, chrome);
+  } else if (process.argv.includes('--a11y')) {
+    await checkA11y(site, chrome);
   } else if (process.argv.includes('--gestes')) {
     await checkGestes(site, chrome);
   } else if (process.argv.includes('--mpv')) {
@@ -117,6 +120,7 @@ try {
     if (etapes.has('navigation')) await run('Réglages de la navigation', ['e2e/navigation-system.e2e.mjs'], browserEnv);
     // Avant les parcours, qui écrivent : les écrans se mesurent sur le jeu d'essai tel quel.
     if (etapes.has('ecrans')) await checkEcrans(site, chrome);
+    if (etapes.has('a11y')) await checkA11y(site, chrome);
     if (etapes.has('textes')) await checkTextes(site, chrome);
     if (etapes.has('gestes')) await checkGestes(site, chrome);
     if (etapes.has('mpv')) await checkMpv(site, chrome);

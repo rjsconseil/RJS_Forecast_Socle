@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="RJS Forecast">
+  <rect width="512" height="512" fill="#0f1220"/>
+  <path d="M148 332 L218 244 L278 286 L364 176" fill="none" stroke="#7c7cf5" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="364" cy="176" r="22" fill="#a5a6ff"/>
+</svg>

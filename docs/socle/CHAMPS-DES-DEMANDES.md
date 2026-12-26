@@ -80,7 +80,7 @@ Fichier généré par `npm run contrat -- --maj` : ne pas le modifier à la main
 | `CHUB.ADMIN.CHAMPS_FIGES.LIRE` | lecture | — | `champs` liste<br>`champs[]` objet |
 | `CHUB.ADMIN.CHAMPS_FIGES.CORRIGER` | mutation | `champ` texte<br>`expectedRevision` nombre<br>`motif` texte<br>`requestKey` *facultatif*<br>`userId` texte<br>`valeur` nombre | `champ` texte<br>`corrections` liste<br>`corrections[]` objet<br>`recordId` texte<br>`renseigne` oui-non<br>`revision` nombre<br>`userId` texte<br>`valeur` nombre<br>`written` oui-non |
 | `CHUB.ADMIN.REGLAGES.SOURCES.LIRE` | lecture | — | `sources` liste<br>`sources[]` objet<br>`textes` liste<br>`textes[]` objet<br>`totaux` objet |
-| `CHUB.ADMIN.REGLAGES.CARTE.LIRE` | lecture | — | `composantsHorsPages` liste<br>`composantsHorsPages[]` texte<br>`familles` liste<br>`familles[]` objet<br>`pages` liste<br>`pagesSansEcran` liste<br>`pages[]` objet<br>`reglages` objet<br>`totaux` objet |
+| `CHUB.ADMIN.REGLAGES.CARTE.LIRE` | lecture | — | `composantsHorsPages` liste<br>`familles` liste<br>`familles[]` objet<br>`pages` liste<br>`pagesSansEcran` liste<br>`pages[]` objet<br>`reglages` objet<br>`totaux` objet |
 | `CHUB.ADMIN.FORMATS.LIRE` | lecture | — | `formats` objet<br>`parameters` liste<br>`parameters[]` objet |
 | `CHUB.ADMIN.METRIQUES.LIBELLES.LIRE` | lecture | — | `{cle}` texte |
 | `CHUB.ADMIN.METRIQUES.LISTER` | lecture | — | `functions` liste<br>`functions[]` texte<br>`metrics` liste<br>`metrics[]` objet<br>`references` liste<br>`references[]` objet |
