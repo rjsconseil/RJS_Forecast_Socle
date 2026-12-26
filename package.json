@@ -60,6 +60,7 @@
     "moteurs:empaqueter": "node scripts/empaqueter-moteurs.mjs",
     "app:creer": "node scripts/creer-application.mjs",
     "chub:bench": "node scripts/bench-chub.mjs",
+    "bench:volumetrie": "node scripts/bench-haute-volumetrie.mjs",
     "charge": "node scripts/charge-simultanee.mjs",
     "charge:haute": "node scripts/charge-simultanee.mjs --haute-charge",
     "controle:carte": "node scripts/controle-carte.mjs",
