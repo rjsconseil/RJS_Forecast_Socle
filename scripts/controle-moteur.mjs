@@ -203,13 +203,12 @@ export function analyserMoteur(rootDir = ROOT, {
       if (interdireOutils && rel !== 'scripts/controle-moteur.mjs' && rel !== 'scripts/controle-procedures.mjs' && /\boutils\."?(?:FUNC|PROC|PARAM)_/.test(sansCom)) {
         problemes.push(`${rel} : référence au schéma obsolète « outils. » (le moteur vit dans current_schema() sous M_*).`);
       }
-      // 4. Isolation stricte du moteur JS (`api/src/moteur/`, `shared/moteur/`, et noyau autonome `base-de-donnees/moteur/m_autonome.mjs` / `m_extensions_sql.mjs`) :
-      //    aucun import relatif vers `api/src/modules/`, `api/src/produit/`, `shared/produit/`, `base-de-donnees/schema/` ou `scripts/`.
+      // 4. Isolation stricte du moteur JS (`api/src/moteur/`, `shared/moteur/`, et noyau autonome `base-de-donnees/moteur/` hors `m_installer.mjs`) :
+      //    aucun import relatif vers `api/src/modules/`, `api/src/produit/`, `shared/produit/`, `base-de-donnees/schema/`, `base-de-donnees/installation/` ou `scripts/`.
       if (
         rel.startsWith('api/src/moteur/')
         || rel.startsWith('shared/moteur/')
-        || rel === 'base-de-donnees/moteur/m_autonome.mjs'
-        || rel === 'base-de-donnees/moteur/m_extensions_sql.mjs'
+        || (rel.startsWith('base-de-donnees/moteur/') && rel !== 'base-de-donnees/moteur/m_installer.mjs')
       ) {
         const reImp = /(?:from|import)\s*\(?\s*['"](\.\.?\/[^'"]+)['"]/g;
         for (const m of sansCom.matchAll(reImp)) {
@@ -219,6 +218,7 @@ export function analyserMoteur(rootDir = ROOT, {
             || cible.startsWith('api/src/produit/')
             || cible.startsWith('shared/produit/')
             || cible.startsWith('base-de-donnees/schema/')
+            || cible.startsWith('base-de-donnees/installation/')
             || cible.startsWith('scripts/')
           ) {
             problemes.push(`${rel} : violation d’isolation moteur — import interdit vers « ${cible} » (le moteur doit rester 100 % agnostique du métier).`);

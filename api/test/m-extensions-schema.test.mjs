@@ -8,7 +8,7 @@ import { m_compilerSchemaSql, m_parserChampSchema, m_validerParSchema } from '..
 import { m_compilerExtensionsSql, M_EXT_C_contratsEtage0 } from '../../base-de-donnees/moteur/m_extensions_sql.mjs';
 import { ouvrirBaseEssai } from '../../base-de-donnees/moteur/m_base_essai.mjs';
 import { installer } from '../../base-de-donnees/moteur/m_installer.mjs';
-import { rechargerDepuis } from '../../base-de-donnees/moteur/m_recharger.mjs';
+import { rechargerDepuis } from '../../base-de-donnees/installation/recharger.mjs';
 import { makeSocle, makeUser, sqlEssai } from './helpers.mjs';
 
 test('M_EXT_C_schema · micro-DSL génère DDL PostgreSQL et validation JS depuis une source unique', () => {

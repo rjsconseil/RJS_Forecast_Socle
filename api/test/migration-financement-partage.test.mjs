@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { installer } from '../../base-de-donnees/moteur/m_installer.mjs';
 import { ouvrirBaseEssai } from '../../base-de-donnees/moteur/m_base_essai.mjs';
-import { rechargerDepuis } from '../../base-de-donnees/moteur/m_recharger.mjs';
+import { rechargerDepuis } from '../../base-de-donnees/installation/recharger.mjs';
 import { createSocle } from '../src/moteur/m_index.mjs';
 import { SOCLE_MODULES } from '../src/modules/index.mjs';
 import { creerFoyer, servirSite } from './famille-support.mjs';

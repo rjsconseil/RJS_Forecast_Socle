@@ -1,20 +1,46 @@
 // CODE D'INSTALLATION DU MOTEUR — rechargement fidèle d'une ancienne base dans une base neuve (même transaction).
-// Supporte les renommages de tables (PARAM_* → M_*, puis FN_*/CL_*/MB_budget_caps/MQ_calendar_preferences → M_*)
-// avec réécriture automatique de M_objet_meta.table_name et comparaison ligne à ligne (compte + md5).
+// 100 % autonome (zéro import produit Forecast) : réutilisable tel quel hors du dépôt via `m_rechargerDepuis`
+// (ou `rechargerDepuis`), en injectant optionnellement des tables de détail (`details`), des migrations
+// déclaratives (`migrations`) et une table de renommages (`renommages`).
+// Supporte les renommages de tables avec réécriture automatique de `M_objet_meta.table_name` et comparaison
+// ligne à ligne (compte + md5) ainsi que le recalage des séquences (`setval`).
 import pg from 'pg';
 import { q } from '../../api/src/moteur/m_stockage/m_tables_noms.mjs';
-import { DETAILS } from '../schema/details.mjs';
-import { catalogue, clePrimaire, colonnes, empreinte, existe } from '../installation/migrations/introspection.mjs';
-import { collecterAutorisationsMigrations, MIGRATIONS } from '../installation/migrations/index.mjs';
+import { catalogue, clePrimaire, colonnes, empreinte, existe } from './m_introspection.mjs';
 import { M_RENOMMAGES_TABLES, M_TABLES_ADMINISTREES, M_TABLES_NON_REPRISES } from './m_tables.mjs';
 
 const CLES_DE_L_INSTALLATEUR = ['@installation', '@payloadSchemaVersion'];
 const PAQUET = 2000;
 
+/**
+ * Agrège les tables et colonnes historiques autorisées à disparaître pour un jeu de migrations actives
+ * dans le plan d'installation courant. Toute autre colonne portant une valeur continue d'arrêter le rechargement.
+ */
+export function m_collecterAutorisationsMigrations(migrations, tablesDuPlan) {
+  const tablesAutorisees = new Set();
+  const colonnesAutorisees = new Map();
+  for (const migration of migrations ?? []) {
+    if (migration.estActive && !migration.estActive(tablesDuPlan)) continue;
+    for (const t of migration.tablesMigrees ?? []) tablesAutorisees.add(t);
+    const decls = typeof migration.colonnesMigrees === 'function'
+      ? migration.colonnesMigrees(tablesDuPlan)
+      : migration.colonnesMigrees;
+    for (const [table, cols] of decls ?? []) {
+      let existantes = colonnesAutorisees.get(table);
+      if (!existantes) {
+        existantes = new Set();
+        colonnesAutorisees.set(table, existantes);
+      }
+      for (const c of cols) existantes.add(c);
+    }
+  }
+  return { tablesAutorisees, colonnesAutorisees };
+}
+
 /** Résout la table source dans l'ancienne base pour une table cible `cible`, en tenant compte des renommages. */
 async function resoudreSource(ancienne, cible, renommages = M_RENOMMAGES_TABLES) {
   if (await existe(ancienne, cible)) return cible;
-  for (const [ancienNom, nouveauNom] of Object.entries(renommages)) {
+  for (const [ancienNom, nouveauNom] of Object.entries(renommages ?? {})) {
     if (nouveauNom === cible && (await existe(ancienne, ancienNom))) return ancienNom;
   }
   return null;
@@ -22,8 +48,29 @@ async function resoudreSource(ancienne, cible, renommages = M_RENOMMAGES_TABLES)
 
 /**
  * Recharge dans `neuve` (connexion en transaction, base installée sans données) les données de l'ancienne base.
+ * 100 % autonome : sans options `details`/`migrations`, recharge fidèlement toutes les tables du plan et du moteur.
+ *
+ * @param {string} ancienneUrl
+ * @param {pg.Client} neuve
+ * @param {Array<{ table: string }>} plan
+ * @param {{
+ *   renommages?: Record<string, string>,
+ *   details?: Array<{ parent: string, table: string }>,
+ *   migrations?: Array<{
+ *     id?: string,
+ *     estActive?: (tablesDuPlan: Set<string>) => boolean,
+ *     tablesMigrees?: Iterable<string>,
+ *     colonnesMigrees?: Iterable<[string, Iterable<string>]> | ((tablesDuPlan: Set<string>) => Iterable<[string, Iterable<string>]>),
+ *     tablesReecrites?: (ancienne: pg.Client) => Promise<Iterable<string>> | Iterable<string>,
+ *     executer: (ctx: { ancienne: pg.Client, neuve: pg.Client, plan: Array<{ table: string }>, releve: object }) => Promise<object | void> | object | void,
+ *   }>,
+ * }} [options]
  */
-export async function rechargerDepuis(ancienneUrl, neuve, plan, { renommages = M_RENOMMAGES_TABLES } = {}) {
+export async function m_rechargerDepuis(ancienneUrl, neuve, plan, {
+  renommages = M_RENOMMAGES_TABLES,
+  details = [],
+  migrations = [],
+} = {}) {
   const ancienne = new pg.Client({ connectionString: ancienneUrl });
   await ancienne.connect();
   const releve = { tables: [], laissees: [], colonnesVidesAbandonnees: [] };
@@ -32,8 +79,8 @@ export async function rechargerDepuis(ancienneUrl, neuve, plan, { renommages = M
   try {
     await ancienne.query('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY');
     const tablesDuPlan = new Set(plan.map((t) => t.table));
-    const { tablesAutorisees, colonnesAutorisees } = collecterAutorisationsMigrations(tablesDuPlan);
-    const detailsDuPlan = DETAILS.filter((d) => tablesDuPlan.has(d.parent)).map((d) => d.table);
+    const { tablesAutorisees, colonnesAutorisees } = m_collecterAutorisationsMigrations(migrations, tablesDuPlan);
+    const detailsDuPlan = details.filter((d) => tablesDuPlan.has(d.parent)).map((d) => d.table);
     const aReprendre = [
       ...plan.map((t) => t.table),
       ...detailsDuPlan,
@@ -48,7 +95,7 @@ export async function rechargerDepuis(ancienneUrl, neuve, plan, { renommages = M
     const { rows: toutes } = await ancienne.query(`SELECT relname FROM pg_class
       WHERE relnamespace = current_schema()::regnamespace AND relkind = 'r' ORDER BY 1`);
     const anciensRepris = new Set(
-      Object.entries(renommages)
+      Object.entries(renommages ?? {})
         .filter(([, nouveau]) => aReprendre.includes(nouveau))
         .map(([ancien]) => ancien),
     );
@@ -66,8 +113,10 @@ export async function rechargerDepuis(ancienneUrl, neuve, plan, { renommages = M
 
     // Une table qui change de forme n'est pas copiée : la migration qui la revendique l'écrit en entier.
     const reecrites = new Set();
-    for (const m of MIGRATIONS) {
-      if (m.tablesReecrites && m.estActive(tablesDuPlan)) for (const t of await m.tablesReecrites(ancienne)) reecrites.add(t);
+    for (const m of migrations) {
+      if (m.tablesReecrites && (!m.estActive || m.estActive(tablesDuPlan))) {
+        for (const t of await m.tablesReecrites(ancienne)) reecrites.add(t);
+      }
     }
 
     const tablesRenommeesEffectives = new Map();
@@ -116,7 +165,7 @@ export async function rechargerDepuis(ancienneUrl, neuve, plan, { renommages = M
 
       // Pour M_objet_meta, réécrire table_name si des tables du plan ont changé de nom (ex. FN_* → M_*).
       const mapMeta = estMeta ? new Map(
-        Object.entries(renommages).filter(([, nouveau]) => tablesDuPlan.has(nouveau)),
+        Object.entries(renommages ?? {}).filter(([, nouveau]) => tablesDuPlan.has(nouveau)),
       ) : null;
 
       let lignes = 0;
@@ -160,8 +209,8 @@ export async function rechargerDepuis(ancienneUrl, neuve, plan, { renommages = M
     if (tablesMigrees.length) releve.tablesMigrees = tablesMigrees;
     if (colonnesMigrees.length) releve.colonnesMigrees = colonnesMigrees;
     if (tablesRenommeesEffectives.size) releve.tablesRenommees = Object.fromEntries(tablesRenommeesEffectives);
-    for (const migration of MIGRATIONS) {
-      if (!migration.estActive(tablesDuPlan)) continue;
+    for (const migration of migrations) {
+      if (migration.estActive && !migration.estActive(tablesDuPlan)) continue;
       const bilan = await migration.executer({ ancienne, neuve, plan, releve });
       if (bilan && typeof bilan === 'object') Object.assign(releve, bilan);
     }
@@ -171,3 +220,6 @@ export async function rechargerDepuis(ancienneUrl, neuve, plan, { renommages = M
     await ancienne.end();
   }
 }
+
+/** Alias conservé pour compatibilité : exécute `m_rechargerDepuis` (100 % autonome par défaut). */
+export const rechargerDepuis = m_rechargerDepuis;
