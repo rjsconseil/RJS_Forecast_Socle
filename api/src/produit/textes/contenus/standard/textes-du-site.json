@@ -1003,7 +1003,7 @@
     {
       "cle": "libelle.bpm.closing-resolution.voir-sur-cette-page",
       "famille": "Libellés : budget, projets et clôture",
-      "texte": "Voir sur cette page →"
+      "texte": "Ouvrir sur cette page →"
     },
     {
       "cle": "libelle.cycles.cloture.regler-le-probleme",
@@ -1773,7 +1773,7 @@
     {
       "cle": "libelle.bpm.operation-editor.financer-cette-depense-ici",
       "famille": "Libellés : budget, projets et clôture",
-      "texte": "Financer cette {terme:TS_Depense} ici"
+      "texte": "Attribuer cette {terme:TS_Depense} ici"
     },
     {
       "cle": "libelle.bpm.operation-editor.autoriser-et-enregistrer-le-paiement",
@@ -1908,7 +1908,7 @@
     {
       "cle": "libelle.site.mini-calendar.definir-le-creneau",
       "famille": "Libellés : autres écrans",
-      "texte": "Définir le créneau"
+      "texte": "Fixer le créneau"
     },
     {
       "cle": "libelle.site.mini-calendar.appliquer-le-creneau",
@@ -2978,7 +2978,7 @@
     {
       "cle": "libelle.admin.admin.consulter-le-catalogue-les-references-di",
       "famille": "Textes des écrans : administration",
-      "texte": "Consulter le catalogue, les références disponibles, éditer une formule avec aperçu sur les données du user actif."
+      "texte": "Ouvrir le catalogue, les références disponibles, éditer une formule avec aperçu sur les données du user actif."
     },
     {
       "cle": "libelle.admin.admin.ouvrir-les-calculs",
@@ -3298,7 +3298,7 @@
     {
       "cle": "libelle.site.reperes.voir-la-liste",
       "famille": "Textes des écrans : autres écrans",
-      "texte": "Voir la liste"
+      "texte": "Afficher la liste"
     },
     {
       "cle": "libelle.site.reperes.quitter",
@@ -3938,7 +3938,7 @@
     {
       "cle": "libelle.quotidien.apercu.configurer-mon-cycle",
       "famille": "Textes des écrans : Astra et Réglages",
-      "texte": "Configurer mon {terme:TS_Cycle}"
+      "texte": "Fixer mon {terme:TS_Cycle}"
     },
     {
       "cle": "libelle.quotidien.apercu.toutes-les-echeances",
@@ -5783,7 +5783,7 @@
     {
       "cle": "libelle.astra.droits.voir-la-page-souvre-en-lecture-seule-reg",
       "famille": "Textes des écrans : Astra et Réglages",
-      "texte": "Voir : la page s’ouvre en lecture seule. Régler : la page se modifie. Aucun accès : la page n’est pas proposée."
+      "texte": "Ouvrir : la page s’ouvre en lecture seule. Régler : la page se modifie. Aucun accès : la page n’est pas proposée."
     },
     {
       "cle": "libelle.astra.droits.le-serveur-applique-ces-droits-a-chaque",
@@ -6673,7 +6673,7 @@
     {
       "cle": "libelle.astra.contenus.voir-les-sources",
       "famille": "Textes des écrans : Astra et Réglages",
-      "texte": "Voir les sources"
+      "texte": "Ouvrir les sources"
     },
     {
       "cle": "libelle.astra.historique.ouvrir-le-reglage",
@@ -7138,32 +7138,32 @@
     {
       "cle": "libelle.astra.rjsf-tm.voir-la-generation",
       "famille": "Textes des écrans : Astra et Réglages",
-      "texte": "Voir la génération de texte"
+      "texte": "Ouvrir la génération de texte"
     },
     {
       "cle": "libelle.astra.rjsf-tm.voir-le-moteur",
       "famille": "Textes des écrans : Astra et Réglages",
-      "texte": "Voir le moteur"
+      "texte": "Ouvrir le moteur"
     },
     {
       "cle": "libelle.astra.rjsf-tm.voir-les-seuils",
       "famille": "Textes des écrans : Astra et Réglages",
-      "texte": "Voir les seuils"
+      "texte": "Ouvrir les seuils"
     },
     {
       "cle": "libelle.astra.rjsf-tm.voir-les-termes",
       "famille": "Textes des écrans : Astra et Réglages",
-      "texte": "Voir les termes"
+      "texte": "Ouvrir les termes"
     },
     {
       "cle": "libelle.astra.rjsf-tm.voir-les-zones",
       "famille": "Textes des écrans : Astra et Réglages",
-      "texte": "Voir les zones"
+      "texte": "Ouvrir les zones"
     },
     {
       "cle": "libelle.astra.rjsf-tm.voir-textes-des-pages",
       "famille": "Textes des écrans : Astra et Réglages",
-      "texte": "Voir Textes des pages"
+      "texte": "Ouvrir Textes des pages"
     },
     {
       "cle": "libelle.astra.rjsf-tm.zone",
@@ -7313,7 +7313,7 @@
     {
       "cle": "libelle.astra.rjsf-interfaces.voir-plus",
       "famille": "Textes des écrans : Astra et Réglages",
-      "texte": "Voir {nombre} de plus"
+      "texte": "Ouvrir {nombre} de plus"
     },
     {
       "cle": "libelle.astra.rjsf-interfaces.interface",
@@ -7618,7 +7618,7 @@
     {
       "cle": "libelle.astra.ensemble.voir-les",
       "famille": "Textes des écrans : Astra et Réglages",
-      "texte": "Voir les {nombre}"
+      "texte": "Ouvrir les {nombre}"
     },
     {
       "cle": "libelle.astra.ensemble.aucune-page-ne-correspond",
@@ -10373,7 +10373,7 @@
     {
       "cle": "libelle.projets.liste.financer-et-decider",
       "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "Financer et décider"
+      "texte": "Attribuer et décider"
     },
     {
       "cle": "libelle.projets.liste.projets-du-noyau",
@@ -11303,7 +11303,7 @@
     {
       "cle": "libelle.bpm.operation-editor.financer-et-enregistrer-le-reglement",
       "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "Financer et enregistrer le règlement"
+      "texte": "Attribuer et enregistrer le règlement"
     },
     {
       "cle": "libelle.bpm.operation-editor.sens-de-loperation",
@@ -12243,7 +12243,7 @@
     {
       "cle": "libelle.site.budget-test.gerer-les-operations",
       "famille": "Textes des écrans : autres écrans",
-      "texte": "Gérer les opérations"
+      "texte": "Ouvrir les opérations"
     },
     {
       "cle": "libelle.site.budget-test.choisir-un-user-de-test-dans-l-en-tete-l",
@@ -12603,7 +12603,7 @@
     {
       "cle": "libelle.site.patrimoine-test.examiner-les-capitalisations",
       "famille": "Textes des écrans : autres écrans",
-      "texte": "Examiner les capitalisations"
+      "texte": "Ouvrir les capitalisations"
     },
     {
       "cle": "libelle.site.patrimoine-test.choisir-un-user-de-test-dans-l-en-tete-l",
@@ -13928,7 +13928,7 @@
     {
       "cle": "libelle.site.calc-trace.voir-modifier-la-formule",
       "famille": "Textes des écrans : autres écrans",
-      "texte": "Voir / modifier la formule"
+      "texte": "Ouvrir / modifier la formule"
     },
     {
       "cle": "libelle.site.calc-trace.objets-sources-de",
@@ -14093,7 +14093,7 @@
     {
       "cle": "libelle.site.tasks-board.voir-la-fiche-du-projet",
       "famille": "Textes des écrans : autres écrans",
-      "texte": "Voir la fiche du projet ↗"
+      "texte": "Ouvrir la fiche du projet ↗"
     },
     {
       "cle": "libelle.site.tasks-board.ce-projet-nest-plus-disponible-choisisse",
@@ -14493,7 +14493,7 @@
     {
       "cle": "libelle.bpm.compass-model.ajuster-le-plafond",
       "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "Ajuster le plafond"
+      "texte": "Fixer le plafond"
     },
     {
       "cle": "libelle.budget.operation.libelle-na-pas-encore-denveloppe-ce",
@@ -16528,7 +16528,7 @@
     {
       "cle": "libelle.bpm.compass-model.ajuster-le-budget-type",
       "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "Ajuster le budget type"
+      "texte": "Fixer le budget type"
     },
     {
       "cle": "libelle.bpm.compass-model.une-regle-pour-toutes-les-sections",
@@ -16588,7 +16588,7 @@
     {
       "cle": "libelle.bpm.compass-model.ajuster-les-recurrences",
       "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "Ajuster les récurrences"
+      "texte": "Fixer les récurrences"
     },
     {
       "cle": "libelle.bpm.compass-model.budget-du-quotidien",
@@ -16603,7 +16603,7 @@
     {
       "cle": "libelle.bpm.compass-model.consulter-les-plafonds",
       "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "Consulter les plafonds"
+      "texte": "Ouvrir les plafonds"
     },
     {
       "cle": "libelle.bpm.compass-model.les-montants-regles-depuis-lattribution-et",
@@ -16623,7 +16623,7 @@
     {
       "cle": "libelle.bpm.compass-model.consulter-les-bilans",
       "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "Consulter les bilans"
+      "texte": "Ouvrir les bilans"
     },
     {
       "cle": "libelle.bpm.compass-model.paiements-et-encaissements-attendus",
@@ -17983,7 +17983,7 @@
     {
       "cle": "libelle.projets.commun.voir-l-accord",
       "famille": "Libellés : budget, projets et clôture",
-      "texte": "Voir l’accord"
+      "texte": "Ouvrir l’accord"
     },
     {
       "cle": "libelle.budget.mouvements.aide-liste-prevues",
@@ -18048,7 +18048,7 @@
     {
       "cle": "libelle.budget.mouvements.ouvrir-poste",
       "famille": "Libellés : budget, projets et clôture",
-      "texte": "Voir le détail de {nom}"
+      "texte": "Ouvrir le détail de {nom}"
     },
     {
       "cle": "libelle.budget.mouvements.note-selection",
@@ -18944,6 +18944,51 @@
       "cle": "libelle.site.account.totp-desactiver",
       "famille": "Libellés : autres écrans",
       "texte": "Désactiver la 2FA"
+    },
+    {
+      "cle": "libelle.admin.chub-api.titre",
+      "famille": "Libellés : autres écrans",
+      "texte": "Contrat CHUB (OpenAPI)"
+    },
+    {
+      "cle": "libelle.admin.chub-api.surtitre",
+      "famille": "Libellés : autres écrans",
+      "texte": "Goulet CHUB · JSON Schema 2020-12 & OpenAPI 3.1"
+    },
+    {
+      "cle": "libelle.admin.chub-api.intro",
+      "famille": "Libellés : autres écrans",
+      "texte": "Catalogue exécutoire des demandes CHUB, schémas d’entrée/sortie et export OpenAPI 3.1 hors-ligne."
+    },
+    {
+      "cle": "libelle.admin.chub-api.exporter",
+      "famille": "Libellés : autres écrans",
+      "texte": "Télécharger OpenAPI 3.1 (JSON)"
+    },
+    {
+      "cle": "libelle.admin.chub-api.catalogue",
+      "famille": "Libellés : autres écrans",
+      "texte": "Demandes du catalogue CHUB"
+    },
+    {
+      "cle": "libelle.admin.chub-api.domaine",
+      "famille": "Libellés : autres écrans",
+      "texte": "Domaine"
+    },
+    {
+      "cle": "libelle.admin.chub-api.tous-domaines",
+      "famille": "Libellés : autres écrans",
+      "texte": "Tous les domaines"
+    },
+    {
+      "cle": "libelle.admin.chub-api.resultat",
+      "famille": "Libellés : autres écrans",
+      "texte": "{nombre} {accord:nombre|demande affichée|demandes affichées} sur {total}."
+    },
+    {
+      "cle": "libelle.admin.chub-api.ouvrir-schema",
+      "famille": "Libellés : autres écrans",
+      "texte": "Ouvrir les schémas entrée / contexte / sortie"
     }
   ]
 }

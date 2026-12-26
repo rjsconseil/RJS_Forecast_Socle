@@ -117,11 +117,36 @@ export function createHttpHandler(socle, {
   maxSse = Number(process.env.SOCLE_MAX_SSE) || 1000,
   maxSsePerUser = Number(process.env.SOCLE_MAX_SSE_PER_USER) || 10,
   bodyLimit = Number(process.env.SOCLE_BODY_LIMIT) || BODY_LIMIT,
+  chubRateLimit = undefined,
+  chubRateWindowMs = Number(process.env.SOCLE_CHUB_RATE_WINDOW_MS) || 60_000,
   buildId = undefined,
 } = {}) {
   const activeBuildId = resolveBuildId(buildId);
   if (!AUTH_MODES.includes(authMode)) throw new Error(`SOCLE_AUTH inconnu : ${authMode} (attendu : ${AUTH_MODES.join(', ')})`);
   const required = authMode === 'required';
+  const envChubLimit = process.env.SOCLE_CHUB_RATE_LIMIT !== undefined ? Number(process.env.SOCLE_CHUB_RATE_LIMIT) : undefined;
+  const maxChubPerWindow = chubRateLimit !== undefined
+    ? Number(chubRateLimit)
+    : (envChubLimit !== undefined && Number.isFinite(envChubLimit) ? envChubLimit : (required ? 600 : 0));
+  const chubRateBuckets = new Map();
+  const checkChubRateLimit = (req, ctxFull) => {
+    if (!maxChubPerWindow || maxChubPerWindow <= 0) return;
+    const now = Date.now();
+    const since = now - chubRateWindowMs;
+    const key = ctxFull.userId ? `u:${ctxFull.userId}` : `ip:${clientAddress(req)}`;
+    const recent = (chubRateBuckets.get(key) ?? []).filter((t) => t > since);
+    if (recent.length >= maxChubPerWindow) {
+      chubRateBuckets.set(key, recent);
+      runtimeStats.chub.rateLimited += 1;
+      const retryAfterSeconds = Math.max(1, Math.ceil((recent[0] + chubRateWindowMs - now) / 1000));
+      fail('RATE_LIMITED', 'Trop de requêtes CHUB sur la fenêtre courante : réessayez dans un instant.', { retryAfterSeconds });
+    }
+    recent.push(now);
+    chubRateBuckets.set(key, recent);
+    if (chubRateBuckets.size > 4096) {
+      for (const [k, times] of chubRateBuckets) if (!times.some((t) => t > since)) chubRateBuckets.delete(k);
+    }
+  };
   const engine = socle.store.engine;
   const sessions = createSessions({ secret: authSecret({ shared: required }) });
   const throttle = createThrottle(engine.throttleStore ? { store: engine.throttleStore() } : {});
@@ -326,6 +351,7 @@ export function createHttpHandler(socle, {
       demandes: 0,
       erreurs: 0,
       horsChubRejected: 0,
+      rateLimited: 0,
       fermetureRoutesDirectes: fermerRoutesDirectes,
       parActeur: /** @type {Record<string, number>} */ ({}),
       parIssue: { ok: 0, clientError: 0, serverError: 0 },
@@ -700,6 +726,7 @@ export function createHttpHandler(socle, {
       // Transport CHUB #3 — Téléchargements binaires (CSV / ZIP) avec authentification, droits et ciblage SEC-07.
       if (req.method === 'POST' && url.pathname === '/api/chub/telecharger') {
         chubObs = { transport: 'telechargement', effet: 'telechargement', ecritureEffective: false };
+        checkChubRateLimit(req, ctxFull);
         const rawPayload = await readBody(req);
         if (typeof rawPayload?.demande === 'string') chubObs.demande = rawPayload.demande.trim();
         guardChubAuthGate(rawPayload, ctxFull);
@@ -741,6 +768,7 @@ export function createHttpHandler(socle, {
       // Transport CHUB #1 — Demandes JSON (lectures, aperçus, mutations, session/auth, runtime, catalogue).
       if (req.method === 'POST' && url.pathname === '/api/chub/demande') {
         chubObs = { transport: 'json', ecritureEffective: false };
+        checkChubRateLimit(req, ctxFull);
         const compacte = req.headers[CHUB_ENTETE_ENVELOPPE] === 'compacte';
         const rawPayload = await readBody(req);
         if (typeof rawPayload?.demande === 'string') chubObs.demande = rawPayload.demande.trim();
@@ -910,7 +938,13 @@ export function createHttpHandler(socle, {
       }
       return send(status, result ?? null);
     } catch (err) {
-      if (err instanceof DomainError) return send(ERROR_HTTP[err.code] ?? 400, { error: err.toJSON() });
+      if (err instanceof DomainError) {
+        const retryAfter = /** @type {Record<string, unknown>} */ (err.details ?? {}).retryAfterSeconds;
+        const extra = (err.code === 'RATE_LIMITED' || err.code === 'AUTH_THROTTLED') && retryAfter
+          ? { 'retry-after': String(retryAfter) }
+          : {};
+        return send(ERROR_HTTP[err.code] ?? 400, { error: err.toJSON() }, extra);
+      }
       logEvent('error', 'http.unhandled_error', { reqId, method: req.method, url: req.url, message: err instanceof Error ? err.message : String(err) });
       return send(500, { error: { code: 'INTERNAL', message: 'Erreur interne inattendue.' } });
     }

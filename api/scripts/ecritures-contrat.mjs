@@ -30,7 +30,7 @@ export async function apiWriteContracts(crochets = {}) {
   // Connexion exigée : un secret de jetons propre à cette photo s'il n'y en a pas.
   process.env.SOCLE_AUTH_SECRET ??= 'secret-de-la-photo-des-ecritures-'.padEnd(48, 'x');
   crochets.socle?.(socle);
-  const handler = createHttpHandler(socle, { authMode: 'required' });
+  const handler = createHttpHandler(socle, { authMode: 'required', chubRateLimit: 0 });
   const server = createServer(handler);
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   const base = `http://127.0.0.1:${server.address().port}`;

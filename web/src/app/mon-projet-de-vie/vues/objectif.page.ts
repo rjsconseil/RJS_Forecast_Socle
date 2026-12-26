@@ -21,6 +21,7 @@ import { BpmObjectifRelais, OBJECTIF_CHART_DIM, type ObjectifDraft } from './obj
   templateUrl: './objectif.page.html',
 })
 export class BpmObjectifPage {
+  protected readonly abs = Math.abs;
   protected readonly inputValue = inputValue;
   protected readonly ctx = inject(TamponContextePage);
   private readonly relais = inject(BpmObjectifRelais);

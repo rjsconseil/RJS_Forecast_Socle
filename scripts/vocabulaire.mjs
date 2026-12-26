@@ -16,8 +16,8 @@ const CATALOGUES_TEXTES = [
   'api/src/produit/textes/contenus/standard/textes-du-site.json',
   'api/src/produit/textes/contenus/mon-projet-de-vie/textes-du-site.json',
 ];
-// Plafond cliquet sur les verbes écartés historiques présents dans les catalogues JSON (ne peut que baisser).
-export const VERBES_CATALOGUE_PLAFOND = 30;
+// Plafond cliquet sur les verbes écartés historiques présents dans les catalogues JSON : verrouillé à 0.
+export const VERBES_CATALOGUE_PLAFOND = 0;
 
 const sources = async (dir) => (await Promise.all((await readdir(dir)).map(async (name) => {
   const path = join(dir, name);

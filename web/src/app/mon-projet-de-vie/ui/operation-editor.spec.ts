@@ -120,7 +120,7 @@ describe('éditeur d’opération partagé (MPV · 100 % CHUB)', () => {
     expect(req1.request.body.entree.fund).toBeUndefined();
     req1.flush({ error: { code: 'FORBIDDEN_BY_RULE', message: 'Part à accorder', details: { reason: 'task-share', budgetId: 'bud_project', taskId: 'tsk_project', neededCents: 9000, grantOverrunCents: 1000 } } }, { status: 409, statusText: 'Conflict' });
     await first; f.detectChanges();
-    expect(f.nativeElement.textContent).toContain('Financer cette dépense ici');
+    expect(f.nativeElement.textContent).toContain('Attribuer cette dépense ici');
     expect(f.nativeElement.textContent).toContain('Dépassement à autoriser');
     const second = ed.save(true);
     await verifyCaps();
@@ -160,11 +160,11 @@ describe('éditeur d’opération partagé (MPV · 100 % CHUB)', () => {
     refuseFunding();
     await first;
     f.detectChanges();
-    expect(f.nativeElement.textContent).toContain('Financer cette dépense ici');
+    expect(f.nativeElement.textContent).toContain('Attribuer cette dépense ici');
 
     ed[field].set(value);
     f.detectChanges();
-    expect(f.nativeElement.textContent).not.toContain('Financer cette dépense ici');
+    expect(f.nativeElement.textContent).not.toContain('Attribuer cette dépense ici');
     await ed.save(true);
     expectNoWrite();
     f.detectChanges();
@@ -188,7 +188,7 @@ describe('éditeur d’opération partagé (MPV · 100 % CHUB)', () => {
     expectNoWrite();
     f.detectChanges();
     expect(f.nativeElement.textContent).toContain('La saisie a changé pendant la vérification');
-    expect(f.nativeElement.textContent).not.toContain('Financer cette dépense ici');
+    expect(f.nativeElement.textContent).not.toContain('Attribuer cette dépense ici');
 
     const retry = ed.save();
     await verifyCaps();
@@ -210,7 +210,7 @@ describe('éditeur d’opération partagé (MPV · 100 % CHUB)', () => {
     refuseFunding();
     await first;
     f.detectChanges();
-    expect(f.nativeElement.textContent).not.toContain('Financer cette dépense ici');
+    expect(f.nativeElement.textContent).not.toContain('Attribuer cette dépense ici');
     await ed.save(true);
     expectNoWrite();
     http.match(() => true); f.destroy();
