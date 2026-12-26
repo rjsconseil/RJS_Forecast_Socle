@@ -50,7 +50,7 @@ Un signe de vie passe toutes les vingt-cinq secondes. Si la ligne est coupée, l
 
 ## Quand la réponse est non
 
-Une erreur a toujours la même forme : un code, une phrase pour la personne et des précisions pour l'écran. Il existe trente-neuf codes. En voici six, qui couvrent l'essentiel de ce qu'on rencontre.
+Une erreur a toujours la même forme : un code, une phrase pour la personne et des précisions pour l'écran. Il existe quarante-et-un codes (dont `RATE_LIMITED` en HTTP `429` avec en-tête `Retry-After` et `SCHEMA_VALIDATION` lorsque le JSON Schema 2020-12 compilé rejette un champ mal typé). En voici six, qui couvrent l'essentiel de ce qu'on rencontre.
 
 | Code | Ce qu'il veut dire | Que faire |
 |---|---|---|
@@ -67,7 +67,7 @@ CHUB est coupé en deux, et la coupure suit exactement la frontière du Moteur.
 
 **Le Moteur fournit le bus.** Il sait lire une demande, la contrôler, l'envoyer au bon module et ranger la réponse. Il ne connaît aucune demande en particulier. Une application étrangère qui reprendrait le Moteur aurait son propre CHUB sans rien réécrire.
 
-**Le site fournit le catalogue.** C'est la liste des 299 demandes que l'on a le droit de faire, avec pour chacune son nom, le module qui y répond, ce qu'elle exige et ce qu'elle rend. Ce catalogue est dans `api/src/produit/`, hors du Moteur.
+**Le site fournit le catalogue.** C'est la liste des 320 demandes que l'on a le droit de faire, avec pour chacune son nom, le module qui y répond, ce qu'elle exige (vérifié automatiquement contre JSON Schema 2020-12 sur 100 % des mutations) et ce qu'elle rend. Ce catalogue est dans `api/src/produit/`, hors du Moteur.
 
 CHUB a une importance qui dépasse le Moteur : c'est lui qui permet à plusieurs interfaces de coexister sur les mêmes données. Le dossier d'architecture explique pourquoi, et le manuel RJSF-MR-03 donne son interface complète.
 
@@ -80,5 +80,5 @@ Une porte, une forme de demande, un chemin. Le Moteur tient la porte, le site é
 :::
 
 :::detail
-**Dans le code :** `m_services/m_http.mjs` pour le serveur, `m_chub_bus.mjs` pour le bus, `m_auth.mjs` pour les sessions, `shared/moteur/m_flux.mjs` pour le rangement des réponses, `m_erreurs.mjs` pour les 39 codes. **Le catalogue :** RJSF-RP-04 donne les 299 demandes. **Les réglages du serveur :** RJSF-MX-01.
+**Dans le code :** `m_services/m_http.mjs` pour le serveur et la limitation de débit `429`, `m_chub_bus.mjs` et `m_chub_schemas.mjs` pour le bus et la validation structurelle, `m_auth.mjs` pour les sessions et la 2FA TOTP, `shared/moteur/m_flux.mjs` pour le rangement des réponses, `m_erreurs.mjs` pour les 41 codes. **Le catalogue :** 320 demandes exposées dans `/admin/chub-api` et `@rjs/forecast-chub-sdk`.
 :::

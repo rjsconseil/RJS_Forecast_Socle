@@ -4,7 +4,7 @@ chapeau: Les termes structurants de la plateforme RJS Forecast, définis simplem
 ---
 - **Application autonome (`AA_*`)** : espace fonctionnel hors socle reposant sur le noyau (`N1`) et des tables dédiées `AA_<SECTION>_*`, activable sans modifier le cœur.
 - **Application N3** : module applicatif souverain inscrit par sa seule fiche `shared/applications/<id>.json` (`Mon projet de vie`, `Budget Famille`, `Financement`).
-- **Bijection CHUB** : correspondance exacte à 100 % entre les routes déclarées par le serveur (`297` modules + `11` HTTP + `2` alias) et les `310` demandes du catalogue CHUB.
+- **Bijection CHUB** : correspondance exacte à 100 % entre les routes déclarées par le serveur (`304` modules + `14` HTTP + `2` alias) et les `320` demandes du catalogue CHUB.
 - **CHUB (Central HUB)** : goulet d'étranglement unique entre l'habitacle et le back-office, composé de trois transports (`demande`, `flux`, `telecharger`).
 - **Coquille neutre (`/forecast`)** : point d'entrée unique du site qui lit `M_interfaces` en base pour charger dynamiquement l'interface active.
 - **Frontière #1** : règle hermétique interdisant à tout composant de présentation Angular (`@Component`) d'effectuer un appel réseau direct ; seul son relais en Zone Tampon parle à `ChubClient`.

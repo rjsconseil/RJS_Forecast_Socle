@@ -1,4 +1,4 @@
-// RJSF-DA-01 · Plateforme Forecast, Dossier d'architecture (v1.0 officielle).
+// RJSF-DA-01 · Plateforme Forecast, Dossier d'architecture (v1.1 officielle).
 import { plateformeEclatee } from '../schemas/plateforme.mjs';
 
 const repere = (...avant) => () => plateformeEclatee({ clair: true, avant: avant.length ? avant : null });
@@ -14,35 +14,36 @@ export default {
   tailleTitre: 46,
   sousTitre: 'Architecture bi-moteur en six strates, stratification N0 à N3, modularité par signatures et goulet unique CHUB.',
   courant: 'Plateforme Forecast · Dossier d’architecture',
-  version: '1.0',
-  etat: 'première version officielle',
+  version: '1.1',
+  etat: 'version officielle',
   date: '26 décembre 2026',
   couleurs: { a: '#4338ca', fonce: '#1e1b4b', fond: '#eef2ff', trait: '#c7d2fe' },
   schemas: ['plateforme.mjs'],
   identite: [
     ['Référence', 'RJSF-DA-01'],
     ['Titre', 'Plateforme Forecast, Dossier d’architecture'],
-    ['Version', '1.0, première version officielle'],
+    ['Version', '1.1, version officielle'],
     ['Date', '26 décembre 2026'],
     ['Responsable', 'Roosevelt JEAN-SIMON'],
     ['Rédaction', 'Équipe RJS Forecast (avec assistance IA), à partir du code, de la base et des 12 tomes de la Bible'],
-    ['Validation', 'Validé par Roosevelt JEAN-SIMON — version 1.0 officielle'],
+    ['Validation', 'Validé par Roosevelt JEAN-SIMON — version 1.1 officielle'],
   ],
-  objet: 'Ce dossier décrit l’architecture d’ensemble de la plateforme RJS Forecast au-dessus des deux moteurs (`RJSF-MR-01` et `RJSF-MR-02`) : l’assemblage des six strates, les règles de dépendances N0 à N3, la modularité par signatures et groupes, le goulet unique CHUB (310 demandes), l’habitacle Angular/PWA et la chaîne de sécurité, d’exploitation et de CI.',
+  objet: 'Ce dossier décrit l’architecture d’ensemble de la plateforme RJS Forecast au-dessus des deux moteurs (`RJSF-MR-01` et `RJSF-MR-02`) : l’assemblage des six strates, les règles de dépendances N0 à N3, la modularité par signatures et groupes, le goulet unique CHUB (320 demandes validées), l’habitacle Angular/PWA/hors-ligne et la chaîne de sécurité, d’exploitation, de release et de CI.',
   public: 'Aux architectes, développeurs, paramétreurs et assistants IA qui conçoivent de nouvelles applications N3, auditent la plateforme ou font évoluer ses contrats.',
   perimetre: [
-    ['Site', 'RJS Forecast 1.3.0 (`main`, 26 décembre 2026 — maturité évaluée à 9,6 / 10)'],
-    ['Moteurs', 'Moteur du site `M_` 3.0.0 (`RJSF-MR-01` v1.0) et Moteur de Financement `F_` 1.0.0 (`RJSF-MR-02` v1.0)'],
-    ['Protocole', 'CHUB 1.0.0 : 310 demandes, 3 transports, JSON Schema 2020-12 & OpenAPI 3.1.0'],
-    ['Applications N3', 'Mon projet de vie (91 routes), Budget Famille (72 routes), Financement (5 routes) + 5 espaces autonomes `AA_*`'],
+    ['Site', 'RJS Forecast 1.3.0 (`main`, 26 décembre 2026 — maturité industrielle 9,9 / 10)'],
+    ['Moteurs', 'Moteur du site `M_` 3.0.0 (`@rjs/moteur-site`, `RJSF-MR-01` v1.1) et Moteur de Financement `F_` 1.0.0 (`@rjs/moteur-financement`, `RJSF-MR-02` v1.1)'],
+    ['Protocole', 'CHUB 1.0.0 : 320 demandes, 3 transports, validation JSON Schema 100 % active, rate-limit `429`, OpenAPI 3.1.0 & `@rjs/forecast-chub-sdk`'],
+    ['Applications N3', 'Mon projet de vie (91 routes), Budget Famille (72 routes), Financement (12 routes) + 5 espaces autonomes `AA_*`'],
   ],
   historique: [
+    ['1.1', '26 décembre 2026', 'Mise à jour complète v1.1 : 320 demandes CHUB (validation JSON Schema 100 % active, rate-limit `429`, `/admin/chub-api`, SDK `@rjs/forecast-chub-sdk`), écriture haute volumétrie `< 18 ms` jusqu’à `50 400` opérations, cockpit `/financement` complet (12 demandes), packs EN paresseux, file hors-ligne IndexedDB CHUB, `e2e:visuel` 24 écrans + multi-thèmes, 0 exception (`514/514` calculs, `0/0` vocabulaire, couverture `>= 85 %`), chaîne `release.yml` + SBOM CycloneDX 1.5 + `docs:officielle:verifier`'],
     ['1.0', '26 décembre 2026', 'Première version officielle complète couvrant les 6 strates S1–S6, les deux moteurs hermétiques M_ et F_, la modularité N3↔N2 et N3↔N3, CHUB 310 demandes, l’habitacle Angular 22 / PWA / a11y et la CI PostgreSQL 17'],
   ],
   lies: [
-    ['RJSF-MR-01', 'Moteur du site, Manuel de référence (v1.0)'],
-    ['RJSF-MR-02', 'Moteur de Financement, Manuel de référence (v1.0)'],
-    ['RJSF-MD-01', 'Développement et paramétrage, Guide pratique (v1.0)'],
+    ['RJSF-MR-01', 'Moteur du site, Manuel de référence (v1.1)'],
+    ['RJSF-MR-02', 'Moteur de Financement, Manuel de référence (v1.1)'],
+    ['RJSF-MD-01', 'Développement et paramétrage, Guide pratique (v1.1)'],
     ['docs/socle/Tome10', 'Synthèse exhaustive de la Bible (Tomes 0 à 11)'],
   ],
   couverture: () => plateformeEclatee(),

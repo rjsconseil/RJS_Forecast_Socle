@@ -4,7 +4,7 @@
  "reference": "RJSF-MD-01",
  "titre": "Développement et paramétrage",
  "genre": "Guide pratique",
- "version": "1.0",
+ "version": "1.1",
  "date": "26 décembre 2026",
  "fichier": "1_Documents_de_reference/RJSF-MD-01_Developpement-et-parametrage_Guide-pratique.pdf",
  "pages": 36,
@@ -208,7 +208,7 @@
   {
    "n": 9,
    "partie": "IV",
-   "titre": "Comprendre et passer les 30 portes CI",
+   "titre": "Comprendre et passer les 33 portes CI",
    "page": 28,
    "sections": [
     {
@@ -241,7 +241,7 @@
     },
     {
      "num": "10.3",
-     "titre": "Exploitation quotidienne et maintenance des manuels officiels",
+     "titre": "Exploitation quotidienne, releases `@rjs/*` et manuels officiels",
      "page": 31
     }
    ]

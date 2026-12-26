@@ -1,0 +1,61 @@
+{
+  "schema": "rjs-corpus-officiel-v1",
+  "manuels": [
+    {
+      "cle": "1-moteur-du-site",
+      "reference": "RJSF-MR-01",
+      "titre": "Moteur du site",
+      "version": "1.1",
+      "etat": "version officielle",
+      "date": "26 décembre 2026",
+      "pdf": "1_Documents_de_reference/RJSF-MR-01_Moteur-du-site_Manuel-de-reference.pdf",
+      "pages": 115,
+      "figures": 50,
+      "taillePdf": 4597136,
+      "empreinteSources": "c6224badc27e360e85905ca4feceff343457647675eabe0ebf265c68e3840e7c",
+      "empreintePdf": "2a9f08496658fefbd846ff2cef31f6210bcbff205244d632df5ec365b76e86e0"
+    },
+    {
+      "cle": "2-moteur-de-financement",
+      "reference": "RJSF-MR-02",
+      "titre": "Moteur de Financement",
+      "version": "1.1",
+      "etat": "version officielle",
+      "date": "26 décembre 2026",
+      "pdf": "1_Documents_de_reference/RJSF-MR-02_Moteur-de-Financement_Manuel-de-reference.pdf",
+      "pages": 118,
+      "figures": 47,
+      "taillePdf": 4683524,
+      "empreinteSources": "538db720688c7f60ec039f50add98a2523c26e47220fc655f0ab0104e4f57069",
+      "empreintePdf": "28773d1a272f5bdc34b87e77bd551be359263366a0acadc3a8230a35bc54303d"
+    },
+    {
+      "cle": "3-architecture-plateforme",
+      "reference": "RJSF-DA-01",
+      "titre": "Plateforme Forecast",
+      "version": "1.1",
+      "etat": "version officielle",
+      "date": "26 décembre 2026",
+      "pdf": "1_Documents_de_reference/RJSF-DA-01_Plateforme-Forecast_Dossier-architecture.pdf",
+      "pages": 38,
+      "figures": 7,
+      "taillePdf": 2032915,
+      "empreinteSources": "9ca809489b0cfab6c4ddda492dcd2cc5688574eb2689dddffca37644d9c1da3b",
+      "empreintePdf": "76056ee616b3185f3163c357013506ad68abe4ac0de28ef57844c062e0c49aaa"
+    },
+    {
+      "cle": "4-guide-developpeur-parametreur",
+      "reference": "RJSF-MD-01",
+      "titre": "Développement et paramétrage",
+      "version": "1.1",
+      "etat": "version officielle",
+      "date": "26 décembre 2026",
+      "pdf": "1_Documents_de_reference/RJSF-MD-01_Developpement-et-parametrage_Guide-pratique.pdf",
+      "pages": 36,
+      "figures": 5,
+      "taillePdf": 1645741,
+      "empreinteSources": "e70836828024b09b6ec93fb370ce7b82e521578c62a94b71a0e0504e7594a6f5",
+      "empreintePdf": "d10ff293fafc30cd4d4cff730334a493947d53d6b51fe9cae0bd6e91d69ed8d2"
+    }
+  ]
+}

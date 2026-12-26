@@ -18,6 +18,12 @@ import { dirname, join, relative, resolve } from 'node:path';
 import { M_ENGINE_VERSION } from '../api/src/moteur/m_manifeste_moteur.mjs';
 import { F_ENGINE_VERSION } from '../f_moteur/shared/f_manifest.mjs';
 
+/** Versions des deux moteurs autonomes, exposées pour l'inventaire SBOM sans multiplier les appelants directs. */
+export const VERSIONS_MOTEURS = Object.freeze({
+  site: M_ENGINE_VERSION,
+  financement: F_ENGINE_VERSION,
+});
+
 const ROOT = resolve(import.meta.dirname, '..');
 
 function lireVersionPg() {

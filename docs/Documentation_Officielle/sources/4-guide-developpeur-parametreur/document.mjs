@@ -1,4 +1,4 @@
-// RJSF-MD-01 · Développement et paramétrage, Guide pratique (v1.0 officielle).
+// RJSF-MD-01 · Développement et paramétrage, Guide pratique (v1.1 officielle).
 import { atelierEclate } from '../schemas/guide.mjs';
 
 const repere = (...avant) => () => atelierEclate({ clair: true, avant: avant.length ? avant : null });
@@ -14,35 +14,36 @@ export default {
   tailleTitre: 41,
   sousTitre: 'Mode d’emploi opérationnel pour développer sur RJS Forecast (applications N3, CHUB, SQL, Angular) et paramétrer la plateforme sans toucher au code.',
   courant: 'Développement et paramétrage · Guide pratique',
-  version: '1.0',
-  etat: 'première version officielle',
+  version: '1.1',
+  etat: 'version officielle',
   date: '26 décembre 2026',
   couleurs: { a: '#b45309', fonce: '#451a03', fond: '#fef6e7', trait: '#f3cfa0' },
   schemas: ['guide.mjs'],
   identite: [
     ['Référence', 'RJSF-MD-01'],
     ['Titre', 'Développement et paramétrage, Guide pratique'],
-    ['Version', '1.0, première version officielle'],
+    ['Version', '1.1, version officielle'],
     ['Date', '26 décembre 2026'],
     ['Responsable', 'Roosevelt JEAN-SIMON'],
     ['Rédaction', 'Équipe RJS Forecast (avec assistance IA), à partir du code, des scripts et des contrôles CI'],
-    ['Validation', 'Validé par Roosevelt JEAN-SIMON — version 1.0 officielle'],
+    ['Validation', 'Validé par Roosevelt JEAN-SIMON — version 1.1 officielle'],
   ],
   objet: 'Ce guide pratique accompagne deux profils complémentaires : le développeur (humain ou assistant IA) qui ajoute une application N3, une procédure SQL, une demande CHUB ou un écran Angular conforme ; et le paramétreur/administrateur qui adapte les modules N2, les textes RJSF TM, les seuils, les interfaces actives et les groupes N3 sans redéployer.',
   public: 'Aux développeurs full-stack, ingénieurs PostgreSQL/Angular, paramétreurs fonctionnels et assistants IA intervenant sur le dépôt RJS_Forecast_Socle.',
   perimetre: [
-    ['Plateforme', 'RJS Forecast 1.3.0 (`main`, 26 décembre 2026)'],
-    ['Outillage CLI', 'Usine `app:creer`, contrats `chub:contrats` et `chub:schemas`, textes `textes:site`, `contrat`, `build:budgets`, `e2e:a11y`, `livrer:deployer`'],
+    ['Plateforme', 'RJS Forecast 1.3.0 (`main`, 26 décembre 2026 — v1.1 officielle)'],
+    ['Outillage CLI', 'Usine `app:creer`, contrats `chub:contrats`, `chub:schemas`, `chub:sdk`, `moteurs:empaqueter`, `sbom:generer`, `docs:officielle:verifier`, `bench:volumetrie`, `e2e:visuel`, `e2e:a11y`, `livrer:deployer`'],
     ['Base & Runtime', 'Node 22+, PostgreSQL 17, Angular 22 (`OnPush` + Signals + Zoneless)'],
-    ['Références', 'S’appuie sur `RJSF-DA-01` (architecture), `RJSF-MR-01` (Moteur `M_`) et `RJSF-MR-02` (Moteur `F_`)'],
+    ['Références', 'S’appuie sur `RJSF-DA-01` (architecture v1.1), `RJSF-MR-01` (Moteur `M_` v1.1) et `RJSF-MR-02` (Moteur `F_` v1.1)'],
   ],
   historique: [
+    ['1.1', '26 décembre 2026', 'Ajout des nouvelles portes et commandes v1.1 : explorateur `/admin/chub-api`, SDK `@rjs/forecast-chub-sdk`, empaquetage `@rjs/moteur-*`, SBOM CycloneDX 1.5 (`sbom:generer`), garde-fou PDF (`docs:officielle:verifier`), workflow `release.yml`, banc `bench:volumetrie` (10k/50k) et `e2e:visuel` (24 écrans + multi-thèmes)'],
     ['1.0', '26 décembre 2026', 'Première version officielle complète : installation dev, règles d’or, usine CLI `app:creer`, ajout CHUB/SQL/Angular, paramétrage N2/RJSF TM/interfaces/groupes, matrice des 30 portes CI et rituel de livraison Mac'],
   ],
   lies: [
-    ['RJSF-DA-01', 'Plateforme Forecast, Dossier d’architecture (v1.0)'],
-    ['RJSF-MR-01', 'Moteur du site, Manuel de référence (v1.0)'],
-    ['RJSF-MR-02', 'Moteur de Financement, Manuel de référence (v1.0)'],
+    ['RJSF-DA-01', 'Plateforme Forecast, Dossier d’architecture (v1.1)'],
+    ['RJSF-MR-01', 'Moteur du site, Manuel de référence (v1.1)'],
+    ['RJSF-MR-02', 'Moteur de Financement, Manuel de référence (v1.1)'],
     ['docs/socle/Tome7', 'Fabrique fonctionnelle et patrons de développement'],
   ],
   couverture: () => atelierEclate(),
