@@ -20,6 +20,8 @@ export function bpmRoutes(socle) {
       return { ...r, capAlerts: [] };
     }
   };
+  const LOTS_ALERTES_PLAFOND = { lotsApres: ['periodes', 'echeances', 'fnEnveloppes'] };
+  const LOTS_SANS_RELECTURE = { lotsApres: [] };
   return [
     // Horloge commune des sections : période, phase et verrou du cycle.
     ['GET', '/api/mon-projet-de-vie/cycle/clock', ({ ctx }) => s.cycleClock(ctx)],
@@ -47,25 +49,25 @@ export function bpmRoutes(socle) {
     ['POST', '/api/mon-projet-de-vie/caps/preview', ({ ctx, body }) => s.reads.previewCaps(ctx, body)],
     ['POST', '/api/mon-projet-de-vie/operations/preview', ({ ctx, body }) => s.reads.previewEntry(ctx, body)],
     ['POST', '/api/mon-projet-de-vie/operations/import/preview', ({ ctx, body }) => s.importBancaire.preview(ctx, body)],
-    ['POST', '/api/mon-projet-de-vie/operations/import', ({ ctx, body }) => s.importBancaire.execute(ctx, body)],
-    ['PUT', '/api/mon-projet-de-vie/vision', ({ ctx, body }) => s.updateVision(ctx, body)],
+    ['POST', '/api/mon-projet-de-vie/operations/import', ({ ctx, body }) => s.importBancaire.execute(ctx, body), LOTS_ALERTES_PLAFOND],
+    ['PUT', '/api/mon-projet-de-vie/vision', ({ ctx, body }) => s.updateVision(ctx, body), LOTS_SANS_RELECTURE],
     ['GET', '/api/mon-projet-de-vie/goals', ({ ctx }) => s.goals(ctx)],
-    ['POST', '/api/mon-projet-de-vie/goals', ({ ctx, body }) => s.createGoal(ctx, body)],
-    ['PUT', '/api/mon-projet-de-vie/goals/:id', ({ ctx, params, body }) => s.updateGoal(ctx, params.id, body)],
-    ['POST', '/api/mon-projet-de-vie/goals/:id/remove', ({ ctx, params, body }) => s.removeGoal(ctx, params.id, body)],
+    ['POST', '/api/mon-projet-de-vie/goals', ({ ctx, body }) => s.createGoal(ctx, body), LOTS_SANS_RELECTURE],
+    ['PUT', '/api/mon-projet-de-vie/goals/:id', ({ ctx, params, body }) => s.updateGoal(ctx, params.id, body), LOTS_SANS_RELECTURE],
+    ['POST', '/api/mon-projet-de-vie/goals/:id/remove', ({ ctx, params, body }) => s.removeGoal(ctx, params.id, body), LOTS_SANS_RELECTURE],
     ['GET', '/api/mon-projet-de-vie/setup', ({ ctx }) => s.setupProfile(ctx)],
-    ['POST', '/api/mon-projet-de-vie/setup', ({ ctx, body }) => s.setupProject(ctx, body)],
+    ['POST', '/api/mon-projet-de-vie/setup', ({ ctx, body }) => s.setupProject(ctx, body), LOTS_SANS_RELECTURE],
     ['GET', '/api/mon-projet-de-vie/recurrences', ({ ctx, query }) => budget.recurrences(ctx, { budgetId: query.get('budgetId') || undefined })],
-    ['PUT', '/api/mon-projet-de-vie/recurrences/:id', async ({ ctx, params, body }) => withCapAlerts(ctx, await budget.updateRecurrence(ctx, params.id, body))],
-    ['POST', '/api/mon-projet-de-vie/recurrences/:id/settle', async ({ ctx, params, body }) => withCapAlerts(ctx, await budget.settleOccurrence(ctx, params.id, body))],
+    ['PUT', '/api/mon-projet-de-vie/recurrences/:id', async ({ ctx, params, body }) => withCapAlerts(ctx, await budget.updateRecurrence(ctx, params.id, body)), LOTS_ALERTES_PLAFOND],
+    ['POST', '/api/mon-projet-de-vie/recurrences/:id/settle', async ({ ctx, params, body }) => withCapAlerts(ctx, await budget.settleOccurrence(ctx, params.id, body)), LOTS_ALERTES_PLAFOND],
     // Une échéance qui n'aura pas lieu s'écarte (et se rétablit) ; une définition saisie par erreur se supprime.
-    ['POST', '/api/mon-projet-de-vie/recurrences/:id/skip', ({ ctx, params, body }) => budget.skipOccurrence(ctx, params.id, body)],
-    ['POST', '/api/mon-projet-de-vie/recurrences/:id/restore', ({ ctx, params, body }) => budget.restoreOccurrence(ctx, params.id, body)],
-    ['POST', '/api/mon-projet-de-vie/recurrences/:id/cancel', ({ ctx, params, body }) => budget.cancelRecurrence(ctx, params.id, body)],
-    ['PUT', '/api/mon-projet-de-vie/operations/:id', async ({ ctx, params, body }) => withCapAlerts(ctx, await budget.updateOperation(ctx, params.id, body))],
-    ['POST', '/api/mon-projet-de-vie/operations/:id/cancel-realization', ({ ctx, params, body }) => budget.cancelRealization(ctx, params.id, body)],
-    ['POST', '/api/mon-projet-de-vie/operations/:id/cancel', ({ ctx, params, body }) => budget.cancelOperation(ctx, params.id, body)],
-    ['PUT', '/api/mon-projet-de-vie/caps', ({ ctx, body }) => budget.setCaps(ctx, lifeBudgetId(ctx), body)],
+    ['POST', '/api/mon-projet-de-vie/recurrences/:id/skip', ({ ctx, params, body }) => budget.skipOccurrence(ctx, params.id, body), LOTS_SANS_RELECTURE],
+    ['POST', '/api/mon-projet-de-vie/recurrences/:id/restore', ({ ctx, params, body }) => budget.restoreOccurrence(ctx, params.id, body), LOTS_SANS_RELECTURE],
+    ['POST', '/api/mon-projet-de-vie/recurrences/:id/cancel', ({ ctx, params, body }) => budget.cancelRecurrence(ctx, params.id, body), LOTS_SANS_RELECTURE],
+    ['PUT', '/api/mon-projet-de-vie/operations/:id', async ({ ctx, params, body }) => withCapAlerts(ctx, await budget.updateOperation(ctx, params.id, body)), LOTS_ALERTES_PLAFOND],
+    ['POST', '/api/mon-projet-de-vie/operations/:id/cancel-realization', ({ ctx, params, body }) => budget.cancelRealization(ctx, params.id, body), LOTS_SANS_RELECTURE],
+    ['POST', '/api/mon-projet-de-vie/operations/:id/cancel', ({ ctx, params, body }) => budget.cancelOperation(ctx, params.id, body), LOTS_SANS_RELECTURE],
+    ['PUT', '/api/mon-projet-de-vie/caps', ({ ctx, body }) => budget.setCaps(ctx, lifeBudgetId(ctx), body), LOTS_SANS_RELECTURE],
     // Plafonds de dépenses : centres de coût et catégories personnalisées (jamais bloquants).
     ['GET', '/api/mon-projet-de-vie/spending-caps', ({ ctx, query }) => s.reads.spendingCaps(ctx, Object.fromEntries(query))],
     ['GET', '/api/mon-projet-de-vie/caps-review', ({ ctx, query }) => s.reads.capsReview(ctx, Object.fromEntries(query))],
@@ -109,11 +111,11 @@ export function bpmRoutes(socle) {
     ['POST', '/api/mon-projet-de-vie/overruns/:id/decision', ({ ctx, params, body }) => s.projects.decideOverrun(ctx, params.id, body)],
     ['POST', '/api/mon-projet-de-vie/life-projects', ({ ctx, body }) => s.createLifeProject(ctx, body)],
     ['GET', '/api/mon-projet-de-vie/cost-centers', ({ ctx }) => budget.costCenters(ctx)],
-    ['POST', '/api/mon-projet-de-vie/cost-centers', ({ ctx, body }) => budget.addCustomCostCenter(ctx, body)],
+    ['POST', '/api/mon-projet-de-vie/cost-centers', ({ ctx, body }) => budget.addCustomCostCenter(ctx, body), LOTS_SANS_RELECTURE],
     // Éditeur partagé : ponctuelle ou récurrente ; Budget du projet de vie par défaut, ou une branche du user.
-    ['POST', '/api/mon-projet-de-vie/operations', async ({ ctx, body }) => withCapAlerts(ctx, await budget.createEntry(ctx, { ...body, budgetId: body?.budgetId || lifeBudgetId(ctx) }))],
-    ['POST', '/api/mon-projet-de-vie/operations/:id/realize', async ({ ctx, params, body }) => withCapAlerts(ctx, await budget.realizeOperation(ctx, params.id, body))],
-    ['PUT', '/api/mon-projet-de-vie/patrimoine', ({ ctx, body }) => patrimoine.updatePatrimoine(ctx, s.compositionOf(socle.stateOf(ctx), socle.om.requireUser(socle.stateOf(ctx), ctx))?.patrimoineId, body)],
+    ['POST', '/api/mon-projet-de-vie/operations', async ({ ctx, body }) => withCapAlerts(ctx, await budget.createEntry(ctx, { ...body, budgetId: body?.budgetId || lifeBudgetId(ctx) })), LOTS_ALERTES_PLAFOND],
+    ['POST', '/api/mon-projet-de-vie/operations/:id/realize', async ({ ctx, params, body }) => withCapAlerts(ctx, await budget.realizeOperation(ctx, params.id, body)), LOTS_ALERTES_PLAFOND],
+    ['PUT', '/api/mon-projet-de-vie/patrimoine', ({ ctx, body }) => patrimoine.updatePatrimoine(ctx, s.compositionOf(socle.stateOf(ctx), socle.om.requireUser(socle.stateOf(ctx), ctx))?.patrimoineId, body), { lotsApres: ['wealth', 'running'] }],
     ['GET', '/api/mon-projet-de-vie/patrimoine/detail', ({ ctx }) => s.wealthDetail(ctx)],
     ['GET', '/api/mon-projet-de-vie/patrimoine/assets', ({ ctx }) => s.assets(ctx)],
     ['GET', '/api/mon-projet-de-vie/patrimoine/assets/:id', ({ ctx, params }) => s.readAsset(ctx, params.id)],

@@ -157,10 +157,18 @@ export function createHttpHandler(socle, {
 
   const routes = [];
   for (const m of socle.registry.modules.values()) {
-    for (const [method, pattern, handler] of socle.routesOf(m)) {
+    for (const [method, pattern, handler, meta] of socle.routesOf(m)) {
       const keys = [];
       const re = new RegExp(`^${pattern.replace(/:(\w+)/g, (_, k) => (keys.push(k), '([^/]+)'))}$`);
-      routes.push({ method, pattern, re, keys, handler, module: m.id });
+      routes.push({
+        method,
+        pattern,
+        re,
+        keys,
+        handler,
+        module: m.id,
+        lotsApres: Array.isArray(meta?.lotsApres) ? meta.lotsApres : null,
+      });
     }
   }
   const chubCatalogue = socle.registry.extensions('chubCatalogue').flatMap((fn) => fn());
@@ -574,6 +582,7 @@ export function createHttpHandler(socle, {
       ? socle.store.withinSystem(fn)
       : socle.store.within(targetUserId, fn, {
         screens: method === 'GET' && targetPath,
+        lotsApres: method !== 'GET' ? routeDef.lotsApres : null,
         skipRefresh: alreadyRefreshed && method === 'GET' && targetUserId === ctx.userId,
       }));
     // La révision annoncée est celle des données rendues, même si le profil vient de changer ailleurs.

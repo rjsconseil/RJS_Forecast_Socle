@@ -490,6 +490,14 @@ export class SgbdEngine {
     }
   }
 
+  /** Lecture ciblée de lots sur la transaction REPEATABLE READ déjà ouverte (aucune écriture, aucun SAVEPOINT). */
+  async lireLotsDansUnite(travail, userId, day, names) {
+    if (!this.readScreens || !userId || userId === SYSTEM_PARTITION || !names?.length) return {};
+    const client = await travail.ouvrir(false);
+    const lu = await lireLots(client, this.#lectures, userId, day, names, { mode: 'total' });
+    return lu.lots;
+  }
+
   /**
    * Changements de partitions en une transaction, tout ou rien, révisions attendues vérifiées.
    * `lots` (un jour) : APRÈS les écritures et AVANT le COMMIT, la base relit dans la même transaction les lots de

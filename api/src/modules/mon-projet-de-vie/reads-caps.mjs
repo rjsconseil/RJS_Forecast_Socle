@@ -186,6 +186,8 @@ export function createCapsReads(socle, h, { budget, base, contextOf, statusOf, d
     if (!b.cs) return [];
     const period = periodContaining(d, b.cycle.anchorDay, b.cycle.frequency);
     if (period.index < b.cs.first.index) return [];
+    // Aucun plafond posé sur ce poste dans la période : aucune alerte de dépassement possible (évite un scan O(N) inutile).
+    if (capsOfPeriod({ ...b, period })[costCenterRef] == null) return [];
     const report = capsRead({ ...b, period });
     return report.alerts.filter((a) => a.ref === costCenterRef);
   }

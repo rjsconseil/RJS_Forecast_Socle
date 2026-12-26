@@ -334,10 +334,11 @@ export class DataManager {
     }
   }
 
-  async #withinUser(userId, fn, { skipRefresh, screens }) {
-    const vue = await this.#vuePrete(userId, screens ? this.lotsDe?.(screens) ?? null : null, { skipRefresh });
+  async #withinUser(userId, fn, { skipRefresh, screens, lotsApres = null }) {
+    const initialLots = screens ? (this.lotsDe?.(screens) ?? null) : (Array.isArray(lotsApres) ? lotsApres : null);
+    const vue = await this.#vuePrete(userId, initialLots, { skipRefresh });
     // Une lecture d'écran garde la même vue du début à la fin ; une commande relit l'état qu'elle vient d'écrire.
-    const contexte = { userId, vue: screens ? vue : null };
+    const contexte = { userId, vue: screens ? vue : null, lotsApres: Array.isArray(lotsApres) ? lotsApres : null };
     const modeStrict = process.env.SOCLE_LOTS_STRICT === '1'
       || (process.env.SOCLE_LOTS_STRICT !== '0'
         && (Boolean(process.env.NODE_TEST_CONTEXT) || process.argv.some((a) => a.endsWith('.test.mjs'))));
@@ -357,8 +358,8 @@ export class DataManager {
     }
   }
 
-  async within(userId, fn, { skipRefresh = false, screens = false } = {}) {
-    if (userId) return this.#enGardant(userId, () => this.#withinUser(userId, fn, { skipRefresh, screens }));
+  async within(userId, fn, { skipRefresh = false, screens = false, lotsApres = null } = {}) {
+    if (userId) return this.#enGardant(userId, () => this.#withinUser(userId, fn, { skipRefresh, screens, lotsApres }));
     this.#fullDepth += 1;
     try {
       await this.#refreshAll();
@@ -443,18 +444,20 @@ export class DataManager {
 
   /**
    * @param {Function} fn
-   * @param {{partition?:string, beforeCommit?:Function}} [options]
+   * @param {{partition?:string, beforeCommit?:Function, lotsApres?:string[] | null}} [options]
    */
-  mutate(fn, { partition, beforeCommit } = {}) {
+  mutate(fn, { partition, beforeCommit, lotsApres = null } = {}) {
     const all = partition === undefined;
     const key = all ? null : partition || SYSTEM_PARTITION;
+    const contexteAppel = DATA_CONTEXT.getStore();
+    const cible = !all ? (Array.isArray(lotsApres) ? lotsApres : (contexteAppel?.lotsApres ?? null)) : null;
     const run = async () => {
       if (this.closed) throw new DomainError('PERSISTENCE_UNAVAILABLE', 'Stockage fermé.');
       for (let attempt = 1; ; attempt += 1) {
         if (all) await this.#refreshAll();
         else await this.#refresh(key === SYSTEM_PARTITION ? [SYSTEM_PARTITION] : [SYSTEM_PARTITION, key]);
         const base = all ? this.fullView() : this.viewOf(key === SYSTEM_PARTITION ? null : key);
-        if (!(await this.#lotsDeLaVue(key, base))) {
+        if (!(await this.#lotsDeLaVue(key, base, cible))) {
           if (attempt >= MAX_ATTEMPTS) fail('PERSISTENCE_CONFLICT', 'Les données de ce profil changent sans arrêt : rien n’est écrit.', { partition: key });
           this.stats.retries += 1;
           await backoff(attempt);
@@ -469,6 +472,7 @@ export class DataManager {
               key, base, fn, all, jour, parts: this.parts, keys: this.keys, stats: this.stats,
               screenCount: this.engine.screenNames?.length ?? 0,
               apercuDe: (ch, j, n) => this.#apercuDe(ch, j, n, travail, revisionSysteme),
+              lireBase: (j, n) => this.engine.lireLotsDansUnite(travail, key, j, n ?? this.engine.screenNames),
             });
             if (passe.result?.unchanged) return { unchanged: true, value: passe.result.value };
             if (beforeCommit) beforeCommit(passe.draft);
@@ -478,12 +482,13 @@ export class DataManager {
             if (!changes.length) return { unchanged: true, value: result?.value };
             if (!all) await this.#guardForeign(changes, key);
             const plan = all ? null : planRelecture({
-              changes, key, revision: this.parts.get(key)?.revision ?? null, jour, lots: screenData(base), engine: this.engine, base, reserves: this.reserves,
+              changes, key, revision: this.parts.get(key)?.revision ?? null, jour, lots: screenData(base), engine: this.engine, base, reserves: this.reserves, cible,
             });
+            const nomsCommit = plan ? plan.noms : (Array.isArray(cible) ? cible : null);
             let ecrit;
             try {
               ecrit = await this.engine.commit(changes, this.catalog, {
-                lots: jour, noms: plan?.noms ?? null, travail, revisionSysteme,
+                lots: jour, noms: nomsCommit, travail, revisionSysteme,
               });
             } catch (err) {
               if (err instanceof DomainError) throw err;
@@ -506,7 +511,10 @@ export class DataManager {
         this.stats.commits += 1;
         if (outcome.plan) {
           this.stats.relecturesSelectives += 1;
-          this.stats.lotsEpargnes += Object.keys(outcome.plan.conserves).length;
+          const nbTotal = this.engine.screenNames?.length ?? 0;
+          this.stats.lotsEpargnes += Array.isArray(cible)
+            ? Math.max(0, nbTotal - outcome.plan.noms.length)
+            : Object.keys(outcome.plan.conserves).length;
         }
         applyChanges(outcome.changes, { parts: this.parts, keys: this.keys, store: (d) => this.#store(d) });
         for (const [userId, lots] of outcome.ecrit?.lots ?? []) {
@@ -520,12 +528,12 @@ export class DataManager {
     return all ? this.#enqueueAll(run) : this.#enqueue(key, run);
   }
 
-  /** Prépare tous les lots de la vue d'une commande. Faux : la vue est dépassée par une écriture faite ailleurs. */
-  async #lotsDeLaVue(key, base) {
+  /** Prépare les lots de la vue d'une commande (`cible` restreint la préparation aux lots déclarés par la route). */
+  async #lotsDeLaVue(key, base, cible = null) {
     if (!key || key === SYSTEM_PARTITION || !this.engine.readScreens || !this.parts.has(key)) return true;
     const { revision } = this.#part(key);
-    await prepareScreens(this.engine, base, key, revision, null);
-    return revision == null || lotsPrets(this.engine, base, null);
+    await prepareScreens(this.engine, base, key, revision, cible);
+    return revision == null || lotsPrets(this.engine, base, cible);
   }
 
   async #apercuDe(changes, jour, noms = null, travail = null, revisionSysteme = null) {
