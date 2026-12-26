@@ -1,5 +1,5 @@
 {
- "nombre": 3792,
+ "nombre": 3800,
  "textes": {
   "libelle.commun.x": "×",
   "libelle.site.app.bienvenue": "Bienvenue",
@@ -206,7 +206,9 @@
   "libelle.bpm.posting-impact.axe-patrimoine": "Patrimoine",
   "libelle.mpv.quotidien.voir-plafonds": "Plafonds",
   "libelle.navigation.ecrans.creer-mon-projet-de-vie-rjs": "Créer mon projet de vie — RJS Forecast",
-  "libelle.bpm.bpm-screens.demarrer-un-projet-rjs-forecast": "Démarrer un projet — RJS Forecast"
+  "libelle.bpm.bpm-screens.demarrer-un-projet-rjs-forecast": "Démarrer un projet — RJS Forecast",
+  "libelle.site.app.file-hors-ligne": "{nombre} {accord:nombre|écriture en attente de synchronisation|écritures en attente de synchronisation}.",
+  "libelle.site.app.synchroniser-file": "Synchroniser maintenant"
  },
  "interfaces": {
   "famille": {

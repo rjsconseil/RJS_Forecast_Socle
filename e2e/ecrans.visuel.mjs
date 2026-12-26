@@ -60,10 +60,18 @@ export async function checkEcrans(site, chrome) {
   assert.ok(foyer, 'Foyer d’essai des projets absent');
   const dossier = process.env.E2E_SHOTS;
   if (dossier) mkdirSync(dossier, { recursive: true });
-  const ecrans = [
+const ecrans = [
     { chemin: '/mon-projet-de-vie', nom: 'choix du profil', sansProfil: true },
     ...MPV.map((slug) => ({ chemin: `/mon-projet-de-vie${slug ? '/' + slug : ''}`, nom: slug || 'Mon quotidien' })),
+    { chemin: '/financement', nom: 'Financement' },
+    { chemin: '/famille', nom: 'Budget Famille' },
+    { chemin: '/compte', nom: 'Mon compte' },
+    { chemin: '/admin/chub-api', nom: 'Explorateur OpenAPI CHUB', clesAdmises: true },
     ...['ensemble', 'droits', 'rjsf-interfaces'].map((slug) => ({ chemin: `/reglages/${slug}`, nom: `Réglages ${slug}`, clesAdmises: true })),
+  ];
+  const themes = [
+    { style: 'editorial', classe: 'editorial-style', chemin: '/mon-projet-de-vie', nom: 'Thème sombre · Mon quotidien' },
+    { style: 'contraste', classe: 'contrast-style', chemin: '/financement', nom: 'Thème contraste · Financement' },
   ];
   const browser = await chromium.launch({ executablePath: chrome, headless: true });
   const echecs = [];
@@ -85,9 +93,40 @@ export async function checkEcrans(site, chrome) {
         await context.close();
       }
     }));
+    // Vérification multi-thèmes (sombre éditorial + haut contraste) : sélection réelle dans la coquille, classe active, texte distinct du fond, zéro débordement.
+    for (const theme of themes) {
+      const context = await browser.newContext({ viewport: FORMATS[0].viewport, reducedMotion: 'reduce', locale: 'fr-FR', timezoneId: 'Europe/Paris' });
+      await context.addInitScript(({ style }) => {
+        localStorage.setItem('rjs-forecast-appearance', style);
+      }, { style: theme.style });
+      const page = await context.newPage();
+      const erreurs = [];
+      page.on('pageerror', (e) => erreurs.push(`erreur dans la page : ${e.message.slice(0, 160)}`));
+      await page.goto(site + theme.chemin, { waitUntil: 'networkidle' });
+      await page.locator('main h1').first().waitFor();
+      await page.evaluate(() => document.fonts.ready);
+      const defauts = [
+        ...await page.evaluate(mesurer, { hauteur: FORMATS[0].hauteur, clesAdmises: false }),
+        ...await page.evaluate((classe) => {
+          const out = [];
+          const shell = document.querySelector('.app-shell');
+          if (!shell?.classList.contains(classe)) out.push(`classe thème absente : .${classe}`);
+          const h1 = document.querySelector('main h1');
+          if (h1 && shell) {
+            const fg = getComputedStyle(h1).color;
+            const bg = getComputedStyle(shell).backgroundColor;
+            if (fg === bg) out.push(`texte titre illisible (color === backgroundColor : ${fg})`);
+          }
+          return out;
+        }, theme.classe),
+        ...erreurs,
+      ];
+      echecs.push(...defauts.map((d) => `${theme.nom} : ${d}`));
+      await context.close();
+    }
   } finally {
     await browser.close();
   }
   assert.deepEqual(echecs, [], `Contrôle visuel :\n  ${echecs.join('\n  ')}`);
-  console.log(`✓ Contrôle visuel : ${ecrans.length} écrans sur ordinateur et téléphone (titre, largeur, hauteur, textes, boutons, colonnes)`);
+  console.log(`✓ Contrôle visuel : ${ecrans.length} écrans (ordinateur + téléphone) et ${themes.length} thèmes vérifiés`);
 }

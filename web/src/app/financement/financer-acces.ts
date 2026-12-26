@@ -71,7 +71,7 @@ export interface EnveloppeVue {
 }
 
 export interface DetailEnveloppe {
-  envelope: { id: string; targetType: string; status: string; fundingSource: string; amountCents: number | null };
+  envelope: { id: string; revision?: number; targetType: string; status: string; fundingSource: string; amountCents: number | null };
   target: { title?: string; label?: string } | null;
   figures: {
     statusLabel: string;
@@ -84,14 +84,33 @@ export interface DetailEnveloppe {
   };
   sources?: SourceEnveloppe[];
   overruns: { id: string; status?: string; revision?: number; amountCents: number; statusLabel: string; reasonLabel: string }[];
-  requests: { id: string; requesterId: string; amountCents: number; statusLabel: string }[];
-  returns: { id: string; label: string; amountCents: number; active: boolean; triggered: boolean }[];
+  requests: { id: string; status?: string; revision?: number; requesterId: string; amountCents: number; statusLabel: string }[];
+  returns: { id: string; revision?: number; label: string; amountCents: number; active: boolean; triggered: boolean }[];
 }
 
 export interface ResultatArbitrageDepassement {
   overrun: { id: string; status: string; statusLabel: string; revision: number; amountCents: number };
   request: { id: string; status: string; statusLabel: string } | null;
   notice: string | null;
+}
+
+export interface ResultatArbitrageDemande {
+  request: { id: string; status: string; statusLabel: string; revision: number; amountCents: number };
+  overrun: { id: string; status: string; statusLabel: string } | null;
+}
+
+export interface ResultatFacturationDepassements {
+  billedIds: string[];
+  envelopeIds: string[];
+}
+
+export interface ResultatDeclenchementRetour {
+  returnItem: { id: string; triggered: boolean; revision: number };
+  effects: unknown[];
+}
+
+export interface ResultatCycleEnveloppe {
+  envelope: { id: string; status: string; revision: number };
 }
 
 export interface ApercuAbandonEnveloppe {
@@ -144,5 +163,54 @@ export class FinancerAcces {
       'CHUB.FINANCER.DEPASSEMENTS.ARBITRER',
       { id, decision, ...(expectedRevision ? { expectedRevision } : {}) },
     );
+  }
+
+  facturerDepassements(envelopeId?: string): Promise<ResultatFacturationDepassements> {
+    return this.chub.executerDonnees<ResultatFacturationDepassements>(
+      'CHUB.FINANCER.DEPASSEMENTS.FACTURER',
+      envelopeId ? { envelopeId } : {},
+    );
+  }
+
+  arbitrerDemande(
+    id: string,
+    decision: 'approve' | 'refuse' | 'cancel',
+    expectedRevision?: number,
+    expectedEnvelopeRevision?: number,
+  ): Promise<ResultatArbitrageDemande> {
+    return this.chub.executerDonnees<ResultatArbitrageDemande>('CHUB.FINANCER.DEMANDES.ARBITRER', {
+      id,
+      decision,
+      ...(expectedRevision ? { expectedRevision } : {}),
+      ...(expectedEnvelopeRevision ? { expectedEnvelopeRevision } : {}),
+    });
+  }
+
+  declencherRetour(id: string, expectedRevision?: number): Promise<ResultatDeclenchementRetour> {
+    return this.chub.executerDonnees<ResultatDeclenchementRetour>('CHUB.FINANCER.RETOURS.DECLENCHER', {
+      id,
+      ...(expectedRevision ? { expectedRevision } : {}),
+    });
+  }
+
+  libererEnveloppe(id: string, expectedRevision?: number): Promise<ResultatCycleEnveloppe> {
+    return this.chub.executerDonnees<ResultatCycleEnveloppe>('CHUB.FINANCER.ENVELOPPES.LIBERER', {
+      id,
+      ...(expectedRevision ? { expectedRevision } : {}),
+    });
+  }
+
+  reprendreEnveloppe(id: string, expectedRevision?: number): Promise<ResultatCycleEnveloppe> {
+    return this.chub.executerDonnees<ResultatCycleEnveloppe>('CHUB.FINANCER.ENVELOPPES.REPRENDRE', {
+      id,
+      ...(expectedRevision ? { expectedRevision } : {}),
+    });
+  }
+
+  cloturerEnveloppe(id: string, expectedRevision?: number): Promise<ResultatCycleEnveloppe> {
+    return this.chub.executerDonnees<ResultatCycleEnveloppe>('CHUB.FINANCER.ENVELOPPES.CLOTURER', {
+      id,
+      ...(expectedRevision ? { expectedRevision } : {}),
+    });
   }
 }

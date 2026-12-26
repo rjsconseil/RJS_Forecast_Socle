@@ -3792,7 +3792,15 @@
   "libelle.admin.chub-api.domaine": "Domaine",
   "libelle.admin.chub-api.tous-domaines": "Tous les domaines",
   "libelle.admin.chub-api.resultat": "{nombre} {accord:nombre|demande affichée|demandes affichées} sur {total}.",
-  "libelle.admin.chub-api.ouvrir-schema": "Ouvrir les schémas entrée / contexte / sortie"
+  "libelle.admin.chub-api.ouvrir-schema": "Ouvrir les schémas entrée / contexte / sortie",
+  "libelle.financer.detail.liberer": "Libérer l’enveloppe",
+  "libelle.financer.detail.reprendre": "Reprendre l’enveloppe",
+  "libelle.financer.detail.cloturer": "Clôturer l’enveloppe",
+  "libelle.financer.detail.facturer": "Facturer les dépassements accordés",
+  "libelle.financer.detail.declencher-retour": "Déclencher le retour",
+  "libelle.financer.detail.retour-declenche": "Déclenché",
+  "libelle.site.app.file-hors-ligne": "{nombre} {accord:nombre|écriture en attente de synchronisation|écritures en attente de synchronisation}.",
+  "libelle.site.app.synchroniser-file": "Synchroniser maintenant"
  },
  "interfaces": {
   "famille": {

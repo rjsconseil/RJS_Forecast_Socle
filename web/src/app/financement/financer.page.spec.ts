@@ -1,5 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { vi } from 'vitest';
+import { ChubClient } from '../chub/chub-client.service';
 import {
   type ApercuAbandonEnveloppe,
   type DescriptionDuMoteur,
@@ -52,13 +54,16 @@ const ENVELOPPES: EnveloppeVue[] = [{
 }];
 
 const DETAIL: DetailEnveloppe = {
-  envelope: { id: 'env_1', targetType: 'coreProject', status: 'active', fundingSource: 'cycle', amountCents: 300000 },
+  envelope: { id: 'env_1', revision: 3, targetType: 'coreProject', status: 'active', fundingSource: 'cycle', amountCents: 300000 },
   target: { title: 'Cuisine' },
   figures: { statusLabel: 'Active', ceilingCents: 300000, sharesCents: 80000, engagedCents: 60000, paidCents: 60000, availableCents: 220000, remainingCents: 240000 },
   sources: [{ id: 'src_1', source: 'cycle', allocatedCents: 300000, paidCents: 60000, remainingCents: 240000 }],
-  overruns: [{ id: 'fno_1', status: 'pending', revision: 1, amountCents: 5000, statusLabel: 'En attente', reasonLabel: 'Règlement' }],
-  requests: [],
-  returns: [{ id: 'fnx_1', label: 'Revente', amountCents: 10000, active: true, triggered: false }],
+  overruns: [
+    { id: 'fno_1', status: 'pending', revision: 1, amountCents: 5000, statusLabel: 'En attente', reasonLabel: 'Règlement' },
+    { id: 'fno_2', status: 'approved', revision: 2, amountCents: 3000, statusLabel: 'Autorisé', reasonLabel: 'Complément' },
+  ],
+  requests: [{ id: 'fnr_1', status: 'pending', revision: 1, requesterId: 'lot-1', amountCents: 2000, statusLabel: 'En attente' }],
+  returns: [{ id: 'fnx_1', revision: 1, label: 'Revente', amountCents: 10000, active: true, triggered: false }],
 };
 
 const APERCU_ABANDON: ApercuAbandonEnveloppe = {
@@ -78,8 +83,9 @@ const APERCU_ABANDON: ApercuAbandonEnveloppe = {
 };
 
 describe('FinancerPage', () => {
-  it('présente le moteur, les règles, les enveloppes, les sources, l’aperçu d’abandon et arbitre un dépassement en attente', async () => {
+  it('présente le moteur, les règles, les enveloppes, les sources, l’aperçu d’abandon et exécute tous les gestes opérationnels', async () => {
     const arbitrages: { id: string; decision: string; rev?: number }[] = [];
+    const appels: string[] = [];
     const acces = {
       moteur: () => Promise.resolve(MOTEUR),
       regles: () => Promise.resolve(REGLES),
@@ -93,6 +99,30 @@ describe('FinancerPage', () => {
           request: null,
           notice: null,
         });
+      },
+      facturerDepassements: (envId?: string) => {
+        appels.push(`facturer:${envId}`);
+        return Promise.resolve({ billedIds: [], envelopeIds: envId ? [envId] : [] });
+      },
+      arbitrerDemande: (id: string, decision: 'approve' | 'refuse', rev?: number, envRev?: number) => {
+        appels.push(`demande:${id}:${decision}:${rev}:${envRev}`);
+        return Promise.resolve({ request: { id, status: 'approved', statusLabel: 'Autorisée', revision: 2, amountCents: 2000 }, overrun: null });
+      },
+      declencherRetour: (id: string, rev?: number) => {
+        appels.push(`retour:${id}:${rev}`);
+        return Promise.resolve({ returnItem: { id, triggered: true, revision: 2 }, effects: [] });
+      },
+      libererEnveloppe: (id: string, rev?: number) => {
+        appels.push(`liberer:${id}:${rev}`);
+        return Promise.resolve({ envelope: { id, status: 'released', revision: 4 } });
+      },
+      reprendreEnveloppe: (id: string, rev?: number) => {
+        appels.push(`reprendre:${id}:${rev}`);
+        return Promise.resolve({ envelope: { id, status: 'active', revision: 5 } });
+      },
+      cloturerEnveloppe: (id: string, rev?: number) => {
+        appels.push(`cloturer:${id}:${rev}`);
+        return Promise.resolve({ envelope: { id, status: 'closed', revision: 6 } });
       },
     };
     TestBed.configureTestingModule({
@@ -121,6 +151,24 @@ describe('FinancerPage', () => {
     await fixture.whenStable();
     fixture.detectChanges();
     expect(arbitrages).toEqual([{ id: 'fno_1', decision: 'approve', rev: 1 }]);
+
+    html.querySelector<HTMLButtonElement>('[data-facturer-depassements]')?.click();
+    await fixture.whenStable();
+    html.querySelector<HTMLButtonElement>('[data-demande="fnr_1"] [data-arbitrer-demande="approve"]')?.click();
+    await fixture.whenStable();
+    html.querySelector<HTMLButtonElement>('[data-retour="fnx_1"] [data-declencher-retour]')?.click();
+    await fixture.whenStable();
+    html.querySelector<HTMLButtonElement>('[data-enveloppe-action="liberer"]')?.click();
+    await fixture.whenStable();
+    html.querySelector<HTMLButtonElement>('[data-enveloppe-action="cloturer"]')?.click();
+    await fixture.whenStable();
+    expect(appels).toEqual([
+      'facturer:env_1',
+      'demande:fnr_1:approve:1:3',
+      'retour:fnx_1:1',
+      'liberer:env_1:3',
+      'cloturer:env_1:3',
+    ]);
 
     html.querySelector<HTMLButtonElement>('[data-simuler-abandon]')?.click();
     await fixture.whenStable();
@@ -178,5 +226,62 @@ describe('FinancerPage', () => {
 
     const html = fixture.nativeElement as HTMLElement;
     expect(html.querySelector('.fin-erreur')?.textContent).toBeTruthy();
+  });
+
+  it('reprend une enveloppe libérée et relaie toutes les demandes CHUB via FinancerAcces', async () => {
+    const chub = {
+      lireDonnees: vi.fn(async () => ({})),
+      apercevoirDonnees: vi.fn(async () => ({})),
+      executerDonnees: vi.fn(async () => ({})),
+    };
+    TestBed.configureTestingModule({
+      providers: [{ provide: ChubClient, useValue: chub }],
+    });
+    const acces = TestBed.inject(FinancerAcces);
+    await acces.moteur();
+    await acces.regles();
+    await acces.enveloppes();
+    await acces.enveloppe('env_1');
+    await acces.apercuAbandon('env_1');
+    await acces.arbitrerDepassement('fno_1', 'approve', 1);
+    await acces.facturerDepassements('env_1');
+    await acces.arbitrerDemande('fnr_1', 'approve', 1, 3);
+    await acces.declencherRetour('fnx_1', 1);
+    await acces.libererEnveloppe('env_1', 3);
+    await acces.reprendreEnveloppe('env_1', 4);
+    await acces.cloturerEnveloppe('env_1', 5);
+    expect(chub.lireDonnees).toHaveBeenCalledTimes(4);
+    expect(chub.apercevoirDonnees).toHaveBeenCalledTimes(1);
+    expect(chub.executerDonnees).toHaveBeenCalledTimes(7);
+
+    TestBed.resetTestingModule();
+    let reprise = 0;
+    TestBed.configureTestingModule({
+      imports: [FinancerPage],
+      providers: [
+        provideRouter([]),
+        {
+          provide: FinancerAcces,
+          useValue: {
+            moteur: () => Promise.resolve(MOTEUR),
+            regles: () => Promise.resolve(REGLES),
+            enveloppes: () => Promise.resolve({ enveloppes: ENVELOPPES }),
+            enveloppe: () => Promise.resolve({ ...DETAIL, envelope: { ...DETAIL.envelope, status: 'released' } }),
+            apercuAbandon: () => Promise.resolve(APERCU_ABANDON),
+            reprendreEnveloppe: () => { reprise += 1; return Promise.resolve({ envelope: { id: 'env_1', status: 'active', revision: 4 } }); },
+          },
+        },
+      ],
+    });
+    const fixture = TestBed.createComponent(FinancerPage);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('[data-enveloppe="env_1"] button')?.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('[data-enveloppe-action="reprendre"]')?.click();
+    await fixture.whenStable();
+    expect(reprise).toBe(1);
   });
 });

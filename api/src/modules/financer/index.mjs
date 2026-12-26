@@ -96,6 +96,18 @@ export default {
       },
       /** Arbitrage opérationnel d'un dépassement en attente (`approve` / `refuse` / `cancel`) relayé au moteur `F_`. */
       arbitrerDepassement: (ctx, id, body) => financement().decideOverrun(ctx, id, body),
+      /** Facturation des dépassements accordés dans leur enveloppe (idempotent, relayé au moteur `F_`). */
+      facturerDepassements: (ctx, body) => financement().billOverruns(ctx, body ?? {}),
+      /** Arbitrage d'une demande d'allocation sur enveloppe (`approve` / `refuse` / `cancel`) relayé au moteur `F_`. */
+      arbitrerDemande: (ctx, id, body) => financement().decideRequest(ctx, id, body),
+      /** Déclenchement d'un retour financé programmé sur une enveloppe, relayé au moteur `F_`. */
+      declencherRetour: (ctx, id, body) => financement().triggerReturn(ctx, id, body ?? {}),
+      /** Libération d'une enveloppe active (réversible via reprise), relayée au moteur `F_`. */
+      libererEnveloppe: (ctx, id, body) => financement().releaseEnvelope(ctx, id, body ?? {}),
+      /** Reprise d'une enveloppe libérée ou abandonnée, relayée au moteur `F_`. */
+      reprendreEnveloppe: (ctx, id, body) => financement().resumeEnvelope(ctx, id, body ?? {}),
+      /** Clôture définitive d'une enveloppe, relayée au moteur `F_`. */
+      cloturerEnveloppe: (ctx, id, body) => financement().closeEnvelope(ctx, id, body ?? {}),
     };
   },
   routes: (socle) => [
@@ -104,6 +116,12 @@ export default {
     ['GET', '/api/financer/enveloppes', ({ ctx, query }) => socle.modules.financer.enveloppes(ctx, Object.fromEntries(query))],
     ['GET', '/api/financer/enveloppes/:id', ({ ctx, params }) => socle.modules.financer.enveloppe(ctx, params.id)],
     ['POST', '/api/financer/enveloppes/:id/apercu-abandon', ({ ctx, params }) => socle.modules.financer.apercuAbandon(ctx, params.id)],
+    ['POST', '/api/financer/enveloppes/:id/liberer', ({ ctx, params, body }) => socle.modules.financer.libererEnveloppe(ctx, params.id, body)],
+    ['POST', '/api/financer/enveloppes/:id/reprendre', ({ ctx, params, body }) => socle.modules.financer.reprendreEnveloppe(ctx, params.id, body)],
+    ['POST', '/api/financer/enveloppes/:id/cloturer', ({ ctx, params, body }) => socle.modules.financer.cloturerEnveloppe(ctx, params.id, body)],
     ['POST', '/api/financer/depassements/:id/arbitrer', ({ ctx, params, body }) => socle.modules.financer.arbitrerDepassement(ctx, params.id, body)],
+    ['POST', '/api/financer/depassements/facturer', ({ ctx, body }) => socle.modules.financer.facturerDepassements(ctx, body)],
+    ['POST', '/api/financer/demandes/:id/arbitrer', ({ ctx, params, body }) => socle.modules.financer.arbitrerDemande(ctx, params.id, body)],
+    ['POST', '/api/financer/retours/:id/declencher', ({ ctx, params, body }) => socle.modules.financer.declencherRetour(ctx, params.id, body)],
   ],
 };

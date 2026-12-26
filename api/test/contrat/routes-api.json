@@ -312,8 +312,14 @@
     "GET /api/financer/enveloppes/:id",
     "GET /api/financer/moteur",
     "GET /api/financer/regles",
+    "POST /api/financer/demandes/:id/arbitrer",
     "POST /api/financer/depassements/:id/arbitrer",
-    "POST /api/financer/enveloppes/:id/apercu-abandon"
+    "POST /api/financer/depassements/facturer",
+    "POST /api/financer/enveloppes/:id/apercu-abandon",
+    "POST /api/financer/enveloppes/:id/cloturer",
+    "POST /api/financer/enveloppes/:id/liberer",
+    "POST /api/financer/enveloppes/:id/reprendre",
+    "POST /api/financer/retours/:id/declencher"
   ],
   "applications": [
     "GET /api/aa",

@@ -2,9 +2,21 @@ import { Pipe, PipeTransform } from '@angular/core';
 import { TimeAggregates } from './models';
 
 const nf = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2 });
+let localeFormat: 'fr-FR' | 'en-US' = 'fr-FR';
+
+/** Active la locale de formatage des dates/libellés d'absence (`fr` par défaut, `en` sur choix explicite). */
+export function appliquerLocaleFormat(langue: 'fr' | 'en'): void {
+  localeFormat = langue === 'en' ? 'en-US' : 'fr-FR';
+}
+
+export function localeFormatActive(): 'fr-FR' | 'en-US' {
+  return localeFormat;
+}
+
+const inconnu = (): string => (localeFormat === 'en-US' ? 'Unknown' : 'Inconnu');
 
 export function hours(value: number | null | undefined): string {
-  return value === null || value === undefined ? 'Non renseigné' : `${nf.format(value)} h`;
+  return value === null || value === undefined ? (localeFormat === 'en-US' ? 'Not set' : 'Non renseigné') : `${nf.format(value)} h`;
 }
 
 /** Prévu agrégé : un total incomplet est présenté comme partiel, jamais comme certain. */
@@ -118,12 +130,12 @@ const eur = (decimals: number) => ({ format: (v: number) => `${formatNumber(v, d
 
 /** Montant en euros ; `null` est une donnée inconnue, jamais affichée comme 0. */
 export function euros(value: number | null | undefined, style?: AmountStyle): string {
-  return value === null || value === undefined ? 'Inconnu' : eur(decimalsOf(style)).format(value);
+  return value === null || value === undefined ? inconnu() : eur(decimalsOf(style)).format(value);
 }
 
 /** Valeur d'un chiffre selon son unité ('EUR' ou '%'). */
 export function figureValue(value: number | null | undefined, unit: string, style?: AmountStyle): string {
-  if (value === null || value === undefined) return 'Inconnu';
+  if (value === null || value === undefined) return inconnu();
   if (unit === '%') return percentText(value);
   // Calculs du serveur (Réglages › Calculs de base) : heures et nombres sans unité (indices, compteurs).
   if (unit === 'h') return hours(value);
@@ -133,12 +145,18 @@ export function figureValue(value: number | null | undefined, unit: string, styl
 
 const MOIS_COURTS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
 const MOIS_LONGS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+const MOIS_COURTS_EN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const MOIS_LONGS_EN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
-/** Date AAAA-MM-JJ selon le format réglé : « 3 nov. 2026 », « 3 novembre 2026 » ou « 03/11/2026 ». */
+/** Date AAAA-MM-JJ selon le format réglé et la locale active (`fr-FR` par défaut, `en-US` en anglais). */
 export function shortDate(value: string | null | undefined): string {
   if (!value) return '—';
   const [y, m, d] = value.slice(0, 10).split('-').map(Number);
   if (!y || !m || !d) return value;
+  if (localeFormat === 'en-US') {
+    if (formats.dateStyle === 'numerique') return `${String(m).padStart(2, '0')}/${String(d).padStart(2, '0')}/${y}`;
+    return `${(formats.dateStyle === 'long' ? MOIS_LONGS_EN : MOIS_COURTS_EN)[m - 1]} ${d}, ${y}`;
+  }
   if (formats.dateStyle === 'numerique') return `${String(d).padStart(2, '0')}/${String(m).padStart(2, '0')}/${y}`;
   return `${d} ${(formats.dateStyle === 'long' ? MOIS_LONGS : MOIS_COURTS)[m - 1]} ${y}`;
 }
@@ -160,10 +178,12 @@ export function heure(at: Date | string): string {
   return formats.heureStyle === 'deux-points' ? `${String(t.getHours()).padStart(2, '0')}:${mm}` : `${t.getHours()} h ${mm}`;
 }
 
-/** Mois d'une date AAAA-MM-JJ : « novembre 2026 » (long) ou « nov. 26 » (court, axes et plannings). */
+/** Mois d'une date AAAA-MM-JJ : « novembre 2026 » / « November 2026 » (long) ou « nov. 26 » / « Nov 26 » (court). */
 export function moisAnnee(ymd: string, long = true): string {
   const [y, m] = ymd.split('-').map(Number);
-  return long ? `${MOIS_LONGS[m - 1]} ${y}` : `${MOIS_COURTS[m - 1]} ${String(y).slice(-2)}`;
+  const courts = localeFormat === 'en-US' ? MOIS_COURTS_EN : MOIS_COURTS;
+  const longs = localeFormat === 'en-US' ? MOIS_LONGS_EN : MOIS_LONGS;
+  return long ? `${longs[m - 1]} ${y}` : `${courts[m - 1]} ${String(y).slice(-2)}`;
 }
 
 /**
@@ -195,10 +215,10 @@ const FORMES_NUMERIQUES: Partial<Record<FormeDeDate, Intl.DateTimeFormatOptions>
 const formateurs = new Map<string, Intl.DateTimeFormat>();
 function formateurDeDate(forme: FormeDeDate, utc: boolean): Intl.DateTimeFormat {
   const numerique = formats.dateStyle === 'numerique' && FORMES_NUMERIQUES[forme];
-  const cle = `${forme}|${utc}|${numerique ? 'n' : ''}`;
+  const cle = `${localeFormat}|${forme}|${utc}|${numerique ? 'n' : ''}`;
   let f = formateurs.get(cle);
   if (!f) {
-    f = new Intl.DateTimeFormat('fr-FR', { ...(numerique || FORMES_DE_DATE[forme]), ...(utc ? { timeZone: 'UTC' } : {}) });
+    f = new Intl.DateTimeFormat(localeFormat, { ...(numerique || FORMES_DE_DATE[forme]), ...(utc ? { timeZone: 'UTC' } : {}) });
     formateurs.set(cle, f);
   }
   return f;
@@ -264,12 +284,12 @@ export class ShortDatePipe implements PipeTransform {
 
 /** Centimes → « 1 234,56 € » ; `null` reste inconnu (jamais 0). */
 export function cents(value: number | null | undefined, style?: AmountStyle): string {
-  return value === null || value === undefined ? 'Inconnu' : eur(decimalsOf(style)).format(value / 100);
+  return value === null || value === undefined ? inconnu() : eur(decimalsOf(style)).format(value / 100);
 }
 
 /** Centimes signés → « +80,00 € » / « −20,00 € » ; le signe reste lisible sans couleur. */
 export function signedCents(value: number | null | undefined, style?: AmountStyle): string {
-  if (value === null || value === undefined) return 'Inconnu';
+  if (value === null || value === undefined) return inconnu();
   const d = decimalsOf(style);
   if (value === 0) return eur(d).format(0);
   return `${value > 0 ? '+' : '−'}${eur(d).format(Math.abs(value) / 100)}`;

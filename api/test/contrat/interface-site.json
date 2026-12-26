@@ -120,6 +120,9 @@
         "signature: string"
       ]
     },
+    "appliquerLocaleFormat": {
+      "valeur": "(langue: \"fr\" | \"en\") => void"
+    },
     "applyFormats": {
       "valeur": "(next: Partial<NumberFormats> | null | undefined) => void"
     },
@@ -754,6 +757,9 @@
     },
     "listeDuSite": {
       "valeur": "<K extends string = string>(key: string) => Record<K, string>"
+    },
+    "localeFormatActive": {
+      "valeur": "() => \"fr-FR\" | \"en-US\""
     },
     "MesDroitsReglages": {
       "type": [
