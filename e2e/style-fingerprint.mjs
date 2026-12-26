@@ -1,7 +1,7 @@
 // Empreinte des styles calculés de BPM-Astra : sert à nettoyer les feuilles de style sans changer le rendu.
 // 1. node e2e/style-fingerprint.mjs save avant.json   (avant de toucher aux styles)
 // 2. node e2e/style-fingerprint.mjs compare avant.json (après : liste les éléments dont le rendu a changé)
-// Lecture seule ; mêmes réglages que e2e/astra.e2e.mjs (BPM_BASE_URL, BPM_USER_ID, CHROME_PATH).
+// Lecture seule ; variables d'environnement : BPM_BASE_URL, BPM_USER_ID, CHROME_PATH.
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { chromium } from 'playwright-core';
 

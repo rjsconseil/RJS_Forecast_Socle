@@ -113,10 +113,9 @@ try {
   } else if (parcoursDemande) {
     await parcourir(parcoursDemande);
   } else if (process.env.E2E_APP) {
-    await run(`Tests d’interface de l’application ${process.env.E2E_APP}`, ['e2e/astra.e2e.mjs'], browserEnv);
+    await run(`Tests d’interface de l’application ${process.env.E2E_APP}`, ['e2e/app-autonome.e2e.mjs'], browserEnv);
   } else {
     if (lot) console.log(`Lot E2E ${lot.index}/${lot.total} : ${[...etapes].join(', ')}`);
-    // BPM-Astra est une archive (docs/ARCHITECTURE.md § 9, fronts spécialisés) : ses parcours (astra.e2e, bpm-navigation.e2e) ne tournent plus.
     if (etapes.has('navigation')) await run('Réglages de la navigation', ['e2e/navigation-system.e2e.mjs'], browserEnv);
     // Avant les parcours, qui écrivent : les écrans se mesurent sur le jeu d'essai tel quel.
     if (etapes.has('ecrans')) await checkEcrans(site, chrome);
