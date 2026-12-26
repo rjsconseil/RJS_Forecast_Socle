@@ -3,6 +3,15 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est
 [la Bible du socle](docs/socle/README.md).
 
+## Socle — Bancs d'épreuve autonomes hors dépôt des moteurs `F_` et `M_` (`Lots 3 et 4`) — 26 décembre 2026
+
+- **Lot 3 · Banc d'épreuve autonome du Moteur de Financement (`F_`) sur base PostgreSQL 17.12 vierge hors dépôt** :
+  - Extraction boîte noire du seul dossier `f_moteur/` (`65` fichiers, dépendance unique `pg`, `f_controlSources` à `0` anomalie), installation en `62,6 ms` (`124` objets dans `F_objects`, `0` anomalie `F_VIEW_integrity`) et exécution de **10 / 10 batteries PASS (`846,5 ms`)** sur 3 montages : moteur seul sans N2 (24 leviers dont 23 routés, `POST /feed`, étalement, investissement, 7 réglages, recompilation à chaud, cache 2-RTT `−38 %`, `STALE_VERSION`, charge `500` enveloppes / `1 000` mouvements en `380,7 ms`), branchement sur hôte étranger + mini-relais N2 (`F_EXT_sql`, `F_EXT_T_vocabulary`, capteurs sur table hôte), et moteur général `F1`–`F5` seul + organe tiers `F11` + protection anti-`CASCADE` (`SQLSTATE 2BP01`) + retrait `f_uninstall` en 2 temps sans résidu.
+  - Comparaison croisée chiffrée : `14 / 14` indicateurs clés concordants au centime près. Mise à jour de `docs/socle/Tome11-DOCUMENTATION-MOTEUR-FINANCEMENT.md` (chapitre 7 avant les Annexes, correction des 5 dérives `RJSF-MR-02 §25`, notation **9,4 / 10**).
+- **Lot 4 · Banc d'épreuve autonome du Moteur du site (`M_` + `m_shell`) sur base PostgreSQL 17.12 vierge hors dépôt** :
+  - Extraction boîte noire des 3 dossiers moteur (`109` fichiers, `107/109` 100 % autonomes, dépendance unique `pg`, repli `M_CATALOGUE_SECTIONS_AUTONOME`) et exécution de **11 / 11 batteries PASS (`693,36 ms`)** sur 3 montages : **Montage A** (Moteur Général `M1`–`M5` en `51,1 ms`, `181` objets, `0` table Forecast, `m_shell` complet, isolation `P1`–`P6`, 6 tables `REG_*`/`SY_*`, `M_interfaces`, appels signés `M_app_*` `N3 → N2` et groupes `N3 → N3`, recompilation `@formule` à chaud, cache 2-RTT `−42 %`, dual-mode `m_http` ouvert ↔ fermé par `m_chub_bus`), **Montage B** (Moteur Complet `M1`–`M10` en `60,3 ms`, `244` objets, **6/6 organes SQL** et **12/12 pistons `M_EXT_0/1/2_*`**, garde DAG, cycles/clôtures/instantanés Live-or-Frozen, enveloppes, taxonomie, plafonds, valorisation d'actifs et `M10`), et **Montage C** (charge `600` mouvements / `10` workers en `209,95 ms`, `p95` écriture `6,21 ms` / lecture `2,69 ms`, LRU serré à `12` avec `80` évictions sans perte et concurrence `STALE_VERSION`).
+  - Mise à jour de `docs/socle/Tome5-DOCUMENTATION-CHUB-MOTEUR-ET-SECTIONS.md` (chapitre 8 avant les Annexes, notation **9,5 / 10**).
+
 ## Socle — Consolidation de CHUB et absorption du reliquat `bpm` dans l'architecture souveraine — 26 décembre 2026
 
 - **Back-office N3 `mon-projet-de-vie` auto-inscrit à parité totale avec `famille` et `financer`** :
