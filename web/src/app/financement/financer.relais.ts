@@ -24,6 +24,7 @@ export class FinancerRelais {
   private readonly _enveloppes = signal<EnveloppeVue[] | null>(null);
   private readonly _detail = signal<DetailEnveloppe | null>(null);
   private readonly _apercuAbandon = signal<ApercuAbandonEnveloppe | null>(null);
+  private readonly _actionEnCours = signal<string | null>(null);
   private readonly _erreur = signal<string | null>(null);
   private readonly _recherche = signal('');
   private readonly _filtreStatut = signal('');
@@ -34,6 +35,7 @@ export class FinancerRelais {
   readonly enveloppes = this._enveloppes.asReadonly();
   readonly detail = this._detail.asReadonly();
   readonly apercuAbandon = this._apercuAbandon.asReadonly();
+  readonly actionEnCours = this._actionEnCours.asReadonly();
   readonly erreur = this._erreur.asReadonly();
   readonly recherche = this._recherche.asReadonly();
   readonly filtreStatut = this._filtreStatut.asReadonly();
@@ -113,6 +115,26 @@ export class FinancerRelais {
       this._apercuAbandon.set(await this.acces.apercuAbandon(id));
     } catch (err) {
       this._erreur.set(traduireErreurTampon(err).messageUtilisateur);
+    }
+  }
+
+  async arbitrerDepassement(
+    overrunId: string,
+    decision: 'approve' | 'refuse',
+  ): Promise<void> {
+    const detail = this._detail();
+    const enveloppeId = detail?.envelope.id;
+    const expectedRevision = detail?.overruns.find((o) => o.id === overrunId)?.revision;
+    this._erreur.set(null);
+    this._actionEnCours.set(overrunId);
+    try {
+      await this.acces.arbitrerDepassement(overrunId, decision, expectedRevision);
+      if (enveloppeId) await this.ouvrirDetail(enveloppeId);
+      await this.lire();
+    } catch (err) {
+      this._erreur.set(traduireErreurTampon(err).messageUtilisateur);
+    } finally {
+      this._actionEnCours.set(null);
     }
   }
 }

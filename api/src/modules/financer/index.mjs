@@ -94,6 +94,8 @@ export default {
           abandonPreview: detail.abandonPreview,
         };
       },
+      /** Arbitrage opérationnel d'un dépassement en attente (`approve` / `refuse` / `cancel`) relayé au moteur `F_`. */
+      arbitrerDepassement: (ctx, id, body) => financement().decideOverrun(ctx, id, body),
     };
   },
   routes: (socle) => [
@@ -102,5 +104,6 @@ export default {
     ['GET', '/api/financer/enveloppes', ({ ctx, query }) => socle.modules.financer.enveloppes(ctx, Object.fromEntries(query))],
     ['GET', '/api/financer/enveloppes/:id', ({ ctx, params }) => socle.modules.financer.enveloppe(ctx, params.id)],
     ['POST', '/api/financer/enveloppes/:id/apercu-abandon', ({ ctx, params }) => socle.modules.financer.apercuAbandon(ctx, params.id)],
+    ['POST', '/api/financer/depassements/:id/arbitrer', ({ ctx, params, body }) => socle.modules.financer.arbitrerDepassement(ctx, params.id, body)],
   ],
 };

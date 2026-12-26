@@ -4,7 +4,8 @@ import { toApiError } from './api-error';
 import { RecetteContext } from './api.service';
 import { AuthSession } from './auth-session';
 import { PreferencesDuProfil } from './preferences-du-profil';
-import { TextePipe } from './textes';
+import { choisirLangue, langueActive, type LangueDuSite, TextePipe } from './textes';
+import { inputValue } from '../shared/dom-events';
 
 /**
  * Mon compte : l'adresse e-mail et le mot de passe du profil actif. Sur le poste (mode local), c'est ainsi qu'un profil
@@ -48,6 +49,16 @@ import { TextePipe } from './textes';
           }
         }
       </section>
+      <section class="account-card" aria-labelledby="account-lang-title">
+        <h2 id="account-lang-title">{{ 'libelle.site.preferences-du-profil.langue-interface' | texte }}</h2>
+        <label>
+          <span>{{ 'libelle.site.preferences-du-profil.langue-interface' | texte }}</span>
+          <select [attr.aria-label]="'libelle.site.preferences-du-profil.langue-interface' | texte" [value]="langue()" (change)="changerLangue(inputValue($event))">
+            <option value="fr" [selected]="langue() === 'fr'">{{ 'libelle.site.preferences-du-profil.langue-fr' | texte }}</option>
+            <option value="en" [selected]="langue() === 'en'">{{ 'libelle.site.preferences-du-profil.langue-en' | texte }}</option>
+          </select>
+        </label>
+      </section>
       @if (context.userId()) {
         <section class="account-card"><rjs-preferences-du-profil /></section>
       }
@@ -57,10 +68,11 @@ import { TextePipe } from './textes';
     .account-page { display: grid; place-items: center; align-content: center; gap: 16px; min-height: 60vh; padding: 24px; }
     .account-card { display: grid; gap: 14px; width: 100%; max-width: 460px; box-sizing: border-box; padding: 28px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface, var(--white)); }
     h1 { margin: 0; font-size: 22px; }
+    h2 { margin: 0; font-size: 17px; }
     .account-lead { margin: 0; color: var(--muted); }
     form { display: grid; gap: 12px; }
     label { display: grid; gap: 4px; font-weight: 600; font-size: 13px; }
-    input { font: inherit; font-weight: 400; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; }
+    input, select { font: inherit; font-weight: 400; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; }
     small { color: var(--muted); font-weight: 400; }
     .account-ok { margin: 0; color: var(--status-success, var(--palette-vert-30)); }
     .account-error { margin: 0; color: var(--status-danger); }
@@ -69,6 +81,8 @@ import { TextePipe } from './textes';
 export class AccountPage {
   protected readonly auth = inject(AuthSession);
   protected readonly context = inject(RecetteContext);
+  protected readonly inputValue = inputValue;
+  protected readonly langue = langueActive;
   readonly busy = signal(false);
   readonly error = signal<string | null>(null);
   readonly message = signal<string | null>(null);
@@ -78,6 +92,10 @@ export class AccountPage {
 
   constructor() {
     void this.auth.refresh().then((s) => { if (s?.account?.email && !this.email) this.email = s.account.email; });
+  }
+
+  protected async changerLangue(valeur: string): Promise<void> {
+    await choisirLangue(valeur === 'en' ? 'en' : ('fr' as LangueDuSite));
   }
 
   async save() {

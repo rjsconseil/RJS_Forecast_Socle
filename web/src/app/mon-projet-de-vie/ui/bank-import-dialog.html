@@ -61,6 +61,8 @@
                       {{ l.label }}
                       @if (l.estDoublon) {
                         <span class="bank-import-dup">{{ 'libelle.mpv.import.badge-doublon' | texte }}</span>
+                      } @else if (l.doublonProbable) {
+                        <span class="bank-import-dup">{{ 'libelle.mpv.import.badge-doublon-probable' | texte: { jours: l.doublonEcartJours ?? 0 } }}</span>
                       }
                     </td>
                     <td>
@@ -71,6 +73,9 @@
                           }
                         }
                       </select>
+                      @if (l.categorieSource === 'historique' || l.categorieSource === 'mot_cle' || l.categorieSource === 'regle') {
+                        <span class="bank-import-auto">{{ 'libelle.mpv.import.source-auto' | texte }}</span>
+                      }
                     </td>
                     <td>{{ l.amountCents | cents }}</td>
                   </tr>

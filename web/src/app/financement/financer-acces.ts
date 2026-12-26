@@ -83,9 +83,15 @@ export interface DetailEnveloppe {
     remainingCents: number | null;
   };
   sources?: SourceEnveloppe[];
-  overruns: { id: string; amountCents: number; statusLabel: string; reasonLabel: string }[];
+  overruns: { id: string; status?: string; revision?: number; amountCents: number; statusLabel: string; reasonLabel: string }[];
   requests: { id: string; requesterId: string; amountCents: number; statusLabel: string }[];
   returns: { id: string; label: string; amountCents: number; active: boolean; triggered: boolean }[];
+}
+
+export interface ResultatArbitrageDepassement {
+  overrun: { id: string; status: string; statusLabel: string; revision: number; amountCents: number };
+  request: { id: string; status: string; statusLabel: string } | null;
+  notice: string | null;
 }
 
 export interface ApercuAbandonEnveloppe {
@@ -127,5 +133,16 @@ export class FinancerAcces {
 
   apercuAbandon(id: string): Promise<ApercuAbandonEnveloppe> {
     return this.chub.apercevoirDonnees<ApercuAbandonEnveloppe>('CHUB.FINANCER.ENVELOPPES.APERCU_ABANDON', { id });
+  }
+
+  arbitrerDepassement(
+    id: string,
+    decision: 'approve' | 'refuse' | 'cancel',
+    expectedRevision?: number,
+  ): Promise<ResultatArbitrageDepassement> {
+    return this.chub.executerDonnees<ResultatArbitrageDepassement>(
+      'CHUB.FINANCER.DEPASSEMENTS.ARBITRER',
+      { id, decision, ...(expectedRevision ? { expectedRevision } : {}) },
+    );
   }
 }

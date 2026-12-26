@@ -56,7 +56,7 @@ const DETAIL: DetailEnveloppe = {
   target: { title: 'Cuisine' },
   figures: { statusLabel: 'Active', ceilingCents: 300000, sharesCents: 80000, engagedCents: 60000, paidCents: 60000, availableCents: 220000, remainingCents: 240000 },
   sources: [{ id: 'src_1', source: 'cycle', allocatedCents: 300000, paidCents: 60000, remainingCents: 240000 }],
-  overruns: [{ id: 'fno_1', amountCents: 5000, statusLabel: 'Accordé', reasonLabel: 'Règlement' }],
+  overruns: [{ id: 'fno_1', status: 'pending', revision: 1, amountCents: 5000, statusLabel: 'En attente', reasonLabel: 'Règlement' }],
   requests: [],
   returns: [{ id: 'fnx_1', label: 'Revente', amountCents: 10000, active: true, triggered: false }],
 };
@@ -78,13 +78,22 @@ const APERCU_ABANDON: ApercuAbandonEnveloppe = {
 };
 
 describe('FinancerPage', () => {
-  it('présente le moteur, les règles, les enveloppes, les sources et l’aperçu d’abandon', async () => {
+  it('présente le moteur, les règles, les enveloppes, les sources, l’aperçu d’abandon et arbitre un dépassement en attente', async () => {
+    const arbitrages: { id: string; decision: string; rev?: number }[] = [];
     const acces = {
       moteur: () => Promise.resolve(MOTEUR),
       regles: () => Promise.resolve(REGLES),
       enveloppes: () => Promise.resolve({ enveloppes: ENVELOPPES }),
       enveloppe: () => Promise.resolve(DETAIL),
       apercuAbandon: () => Promise.resolve(APERCU_ABANDON),
+      arbitrerDepassement: (id: string, decision: 'approve' | 'refuse', rev?: number) => {
+        arbitrages.push({ id, decision, rev });
+        return Promise.resolve({
+          overrun: { id, status: 'approved', statusLabel: 'Autorisé', revision: 2, amountCents: 5000 },
+          request: null,
+          notice: null,
+        });
+      },
     };
     TestBed.configureTestingModule({
       imports: [FinancerPage],
@@ -107,6 +116,11 @@ describe('FinancerPage', () => {
     fixture.detectChanges();
     expect(html.querySelector('[data-enveloppe-detail="env_1"]')?.textContent).toContain('Revente');
     expect(html.querySelector('[data-sources-enveloppe]')?.textContent).toContain('cycle');
+
+    html.querySelector<HTMLButtonElement>('[data-depassement="fno_1"] [data-arbitrer="approve"]')?.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(arbitrages).toEqual([{ id: 'fno_1', decision: 'approve', rev: 1 }]);
 
     html.querySelector<HTMLButtonElement>('[data-simuler-abandon]')?.click();
     await fixture.whenStable();

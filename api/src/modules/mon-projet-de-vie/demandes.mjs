@@ -55,6 +55,20 @@ export default [
           format: { type: 'string', enum: ['auto', 'csv', 'ofx'] },
           budgetId: { type: ['string', 'null'] },
           defaultCostCenterRef: { type: ['string', 'null'] },
+          reglesCategorisation: {
+            type: 'array',
+            maxItems: 100,
+            items: {
+              type: 'object',
+              required: ['motif', 'costCenterRef'],
+              additionalProperties: false,
+              properties: {
+                motif: { type: 'string', minLength: 1, maxLength: 80 },
+                costCenterRef: { type: 'string', minLength: 1, maxLength: 80 },
+                direction: { type: 'string', enum: ['charge', 'income'] },
+              },
+            },
+          },
         },
       },
     },
@@ -81,6 +95,21 @@ export default [
           defaultCostCenterRef: { type: ['string', 'null'] },
           status: { type: 'string', enum: ['planned', 'realized'] },
           ignorerDoublons: { type: 'boolean' },
+          ignorerDoublonsProbables: { type: 'boolean' },
+          reglesCategorisation: {
+            type: 'array',
+            maxItems: 100,
+            items: {
+              type: 'object',
+              required: ['motif', 'costCenterRef'],
+              additionalProperties: false,
+              properties: {
+                motif: { type: 'string', minLength: 1, maxLength: 80 },
+                costCenterRef: { type: 'string', minLength: 1, maxLength: 80 },
+                direction: { type: 'string', enum: ['charge', 'income'] },
+              },
+            },
+          },
           lignes: {
             type: 'array',
             maxItems: 500,

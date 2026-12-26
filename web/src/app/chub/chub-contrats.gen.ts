@@ -315,7 +315,8 @@ export type ChubDemande =
   | 'CHUB.FINANCER.REGLES.LIRE'
   | 'CHUB.FINANCER.ENVELOPPES.LISTER'
   | 'CHUB.FINANCER.ENVELOPPES.LIRE'
-  | 'CHUB.FINANCER.ENVELOPPES.APERCU_ABANDON';
+  | 'CHUB.FINANCER.ENVELOPPES.APERCU_ABANDON'
+  | 'CHUB.FINANCER.DEPASSEMENTS.ARBITRER';
 
 export interface ChubContratMeta {
   readonly demande: ChubDemande;
@@ -645,6 +646,7 @@ export const CHUB_CONTRATS: Readonly<Record<ChubDemande, ChubContratMeta>> = Obj
   'CHUB.FINANCER.ENVELOPPES.LISTER': {"demande":"CHUB.FINANCER.ENVELOPPES.LISTER","domaine":"financer","acteur":"financer","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/financer/enveloppes","paramsChemin":[],"parametresFixes":null},
   'CHUB.FINANCER.ENVELOPPES.LIRE': {"demande":"CHUB.FINANCER.ENVELOPPES.LIRE","domaine":"financer","acteur":"financer","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/financer/enveloppes/:id","paramsChemin":["id"],"parametresFixes":null},
   'CHUB.FINANCER.ENVELOPPES.APERCU_ABANDON': {"demande":"CHUB.FINANCER.ENVELOPPES.APERCU_ABANDON","domaine":"financer","acteur":"financer","effet":"apercu","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"POST","route":"/api/financer/enveloppes/:id/apercu-abandon","paramsChemin":["id"],"parametresFixes":null},
+  'CHUB.FINANCER.DEPASSEMENTS.ARBITRER': {"demande":"CHUB.FINANCER.DEPASSEMENTS.ARBITRER","domaine":"financer","acteur":"financer","effet":"mutation","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"POST","route":"/api/financer/depassements/:id/arbitrer","paramsChemin":["id"],"parametresFixes":null},
 });
 
 /** Retourne vrai si la demande CHUB est une lecture qui exige un profil utilisateur actif. */

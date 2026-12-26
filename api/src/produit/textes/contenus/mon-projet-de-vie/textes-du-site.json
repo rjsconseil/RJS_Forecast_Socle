@@ -832,6 +832,16 @@
       "texte": "Doublon"
     },
     {
+      "cle": "libelle.mpv.import.badge-doublon-probable",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Doublon probable (±{jours} j)"
+    },
+    {
+      "cle": "libelle.mpv.import.source-auto",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Poste suggéré"
+    },
+    {
       "cle": "libelle.mpv.import.succes",
       "famille": "Textes des écrans : Mon projet de vie",
       "texte": "{crees} écriture(s) importée(s) ({doublons} doublon(s) écarté(s))."

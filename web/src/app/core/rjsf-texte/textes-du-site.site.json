@@ -3770,7 +3770,10 @@
   "libelle.bpm.start.un-voyage-un-equipement-une-formation": "Un voyage, un équipement, une formation : chacun reçoit une enveloppe prise sur ce budget.",
   "libelle.bpm.start.il-fait-grandir-votre-patrimoine": "Il fait grandir votre patrimoine",
   "libelle.bpm.start.le-resultat-de-chaque-periode-cloturee": "Le résultat de chaque période clôturée rejoint votre patrimoine unique.",
-  "libelle.bpm.bpm-screens.demarrer-un-projet-rjs-forecast": "Démarrer un projet — RJS Forecast"
+  "libelle.bpm.bpm-screens.demarrer-un-projet-rjs-forecast": "Démarrer un projet — RJS Forecast",
+  "libelle.site.preferences-du-profil.langue-interface": "Langue de l’interface",
+  "libelle.site.preferences-du-profil.langue-fr": "Français (standard)",
+  "libelle.site.preferences-du-profil.langue-en": "English (bêta)"
  },
  "interfaces": {
   "famille": {
@@ -5468,6 +5471,8 @@
     "libelle.financer.detail.libere": "Montant libéré",
     "libelle.financer.detail.conserve": "Montant conservé",
     "libelle.financer.detail.depassements-impactes": "Dépassements ajustés",
+    "libelle.financer.detail.autoriser": "Autoriser",
+    "libelle.financer.detail.refuser": "Refuser",
     "libelle.financer.oui": "Oui",
     "libelle.financer.non": "Non"
    },
@@ -5640,6 +5645,8 @@
     "libelle.mpv.import.col-inclure": "Inclure",
     "libelle.mpv.import.col-poste": "Poste",
     "libelle.mpv.import.badge-doublon": "Doublon",
+    "libelle.mpv.import.badge-doublon-probable": "Doublon probable (±{jours} j)",
+    "libelle.mpv.import.source-auto": "Poste suggéré",
     "libelle.mpv.import.succes": "{crees} écriture(s) importée(s) ({doublons} doublon(s) écarté(s))."
    },
    "mots": {}

@@ -312,6 +312,7 @@
     "GET /api/financer/enveloppes/:id",
     "GET /api/financer/moteur",
     "GET /api/financer/regles",
+    "POST /api/financer/depassements/:id/arbitrer",
     "POST /api/financer/enveloppes/:id/apercu-abandon"
   ],
   "applications": [

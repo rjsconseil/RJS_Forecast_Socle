@@ -37,6 +37,8 @@
     { "cle": "libelle.financer.detail.libere", "famille": "Textes des écrans : Financement", "texte": "Montant libéré" },
     { "cle": "libelle.financer.detail.conserve", "famille": "Textes des écrans : Financement", "texte": "Montant conservé" },
     { "cle": "libelle.financer.detail.depassements-impactes", "famille": "Textes des écrans : Financement", "texte": "Dépassements ajustés" },
+    { "cle": "libelle.financer.detail.autoriser", "famille": "Textes des écrans : Financement", "texte": "Autoriser" },
+    { "cle": "libelle.financer.detail.refuser", "famille": "Textes des écrans : Financement", "texte": "Refuser" },
     { "cle": "libelle.financer.oui", "famille": "Textes des écrans : Financement", "texte": "Oui" },
     { "cle": "libelle.financer.non", "famille": "Textes des écrans : Financement", "texte": "Non" }
   ]
