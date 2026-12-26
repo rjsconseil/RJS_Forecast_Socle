@@ -13,6 +13,7 @@ import { CHUB_CATALOGUE } from '../src/produit/chub-catalogue.mjs';
 import { occurrenceKey } from '../src/modules/budget/recurrence.mjs';
 import { FICHES, chargerPiece } from '../../shared/moteur/m_inscriptions.mjs';
 import { createChubClient } from '../src/moteur/m_services/m_chub_client.mjs';
+import { totpCode } from '../src/moteur/m_services/m_totp.mjs';
 
 /** Jour du scénario : fixe, pour que la photo ne dépende pas du jour où elle est prise. */
 const JOUR = '2026-12-10';
@@ -454,6 +455,9 @@ async function finDuScenario({ socle, base, call, identifiants }, noter) {
   };
   await appeler('POST', '/api/auth/logout-all', {}, (await appeler('POST', '/api/auth/login', identifiants)).cookie);
   const { cookie } = await appeler('POST', '/api/auth/login', identifiants);
+  const totpSetup = await appeler('POST', '/api/auth/totp/setup', {}, cookie);
+  await appeler('POST', '/api/auth/totp/enable', { code: totpCode(totpSetup.body.secret) }, cookie);
+  await appeler('POST', '/api/auth/totp/disable', { password: identifiants.password, code: totpCode(totpSetup.body.secret) }, cookie);
   const profil = { requestKey: 'champs-profil', label: 'Profil créé', userType: 'individuel', openingStock: 500, openingDate: '2026-12-01', anchorDay: 1, cycleStartDate: '2026-12-01' };
   const [, , creerProfil] = socle.routesOf(socle.registry.modules.get('users')).find(([methode, route]) => methode === 'POST' && route === '/api/users');
   noter('CHUB.PROFILS.CREER', profil, {}, { status: 201, body: await creerProfil({ body: profil }) });

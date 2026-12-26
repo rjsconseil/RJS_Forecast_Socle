@@ -5,6 +5,14 @@ import { fail } from '../../moteur/m_erreurs.mjs';
 import { tous } from '../../moteur/m_stockage/m_index_memoire.mjs';
 import { text } from '../../moteur/m_validation.mjs';
 import { hashPassword, normalizeLogin, verifyDecoy, verifyPassword } from '../../moteur/m_services/m_auth.mjs';
+import {
+  consumeBackupCode,
+  generateBackupCodes,
+  generateTotpSecret,
+  hashBackupCode,
+  otpauthUri,
+  verifyTotpCode,
+} from '../../moteur/m_services/m_totp.mjs';
 
 const userTypesOf = (socle, state) => socle.parameters.value(state, 'users.types');
 
@@ -136,10 +144,18 @@ export default {
 
       // ---------- comptes et connexion ----------
 
-      /** Les identifiants d'un user (dans sa partition), sans leur empreinte. */
+      /** Les identifiants d'un user (dans sa partition), sans leur empreinte ni le secret TOTP. */
       accountOf(userId) {
         const c = om.list(socle.store.viewOf(userId), 'credential', (x) => x.userId === userId)[0];
-        return c ? { email: c.login, role: c.role ?? 'member', sessionsFrom: c.sessionsFrom ?? 0, revokedSessions: Object.keys(c.revokedSessions ?? {}) } : null;
+        return c
+          ? {
+            email: c.login,
+            role: c.role ?? 'member',
+            totpEnabled: Boolean(c.auth?.totp?.enabled),
+            sessionsFrom: c.sessionsFrom ?? 0,
+            revokedSessions: Object.keys(c.revokedSessions ?? {}),
+          }
+          : null;
       },
 
       /**
@@ -190,20 +206,145 @@ export default {
           target: (tx) => om.list(tx.draft, 'credential', (c) => c.userId === tx.userId)[0] ?? null,
           fields: (_tx, current) => {
             if (current && current.auth?.hash !== before?.auth?.hash) fail('STALE_VERSION', 'Les identifiants ont changé entre-temps. Réessayez.');
-            return current ? { login, auth, sessionsFrom: Date.now() } : { login, auth, role: 'member', sessionsFrom: 0 };
+            const mergedAuth = current?.auth?.totp ? { ...auth, totp: current.auth.totp } : auth;
+            return current ? { login, auth: mergedAuth, sessionsFrom: Date.now() } : { login, auth, role: 'member', sessionsFrom: 0 };
           },
           apres: (tx) => ({ userId: tx.userId, email: login }),
         });
       },
 
-      /** Vérifie une adresse et un mot de passe ; rend le user, ou un refus identique quelle que soit l'erreur. */
-      async authenticate(email, password) {
+      /** Vérifie une adresse, un mot de passe et le second facteur TOTP si activé ; consomme un code de secours si employé. */
+      async authenticate(email, password, totpCode = null) {
         let login;
         try { login = normalizeLogin(email); } catch { await verifyDecoy(password); fail('AUTH_INVALID', 'Adresse e-mail ou mot de passe incorrect.'); }
         const [c] = await socle.store.findBy('credentials', 'login', login, { unique: true });
         if (!c) { await verifyDecoy(password); fail('AUTH_INVALID', 'Adresse e-mail ou mot de passe incorrect.'); }
         if (!(await verifyPassword(String(password ?? ''), c.auth))) fail('AUTH_INVALID', 'Adresse e-mail ou mot de passe incorrect.');
+
+        const totp = c.auth?.totp;
+        if (totp?.enabled && totp.secret) {
+          const code = typeof totpCode === 'string' ? totpCode.trim() : '';
+          if (!code) {
+            fail('TOTP_REQUIRED', 'Code de vérification à deux facteurs requis.', { totpRequired: true });
+          }
+          if (!verifyTotpCode(totp.secret, code)) {
+            const secours = consumeBackupCode(code, totp.backupHashes);
+            if (!secours.ok) {
+              fail('AUTH_INVALID', 'Code de vérification à deux facteurs incorrect.', { field: 'totpCode', totpRequired: true });
+            }
+            await socle.store.within(c.userId, () => om.M_EXT_L_muter('consumeTotpBackupCode', { userId: c.userId }, {}, {
+              kind: 'credential',
+              target: (tx) => om.list(tx.draft, 'credential', (x) => x.userId === tx.userId)[0],
+              fields: (_tx, current) => ({
+                auth: {
+                  ...current.auth,
+                  totp: { ...current.auth.totp, backupHashes: secours.remainingHashes },
+                },
+              }),
+              apres: (tx) => ({ userId: tx.userId }),
+            }));
+          }
+        }
         return { userId: c.userId, role: c.role ?? 'member' };
+      },
+
+      /** Prépare l'enrôlement 2FA TOTP (RFC 6238) : enregistre un secret en attente sans activer la 2FA tant qu'un code n'est pas confirmé. */
+      prepareTotp(ctx) {
+        const secret = generateTotpSecret();
+        let email = '';
+        let alreadyEnabled = false;
+        return om.M_EXT_L_muter('prepareTotp', ctx, {}, {
+          kind: 'credential',
+          target: (tx) => {
+            const c = om.list(tx.draft, 'credential', (x) => x.userId === tx.userId)[0];
+            if (!c) fail('FORBIDDEN_BY_RULE', 'Enregistrez d’abord une adresse e-mail et un mot de passe avant d’activer la double authentification.');
+            email = c.login;
+            alreadyEnabled = Boolean(c.auth?.totp?.enabled);
+            return c;
+          },
+          fields: (_tx, current) => ({
+            auth: {
+              ...current.auth,
+              totp: {
+                enabled: Boolean(current.auth?.totp?.enabled),
+                secret: current.auth?.totp?.secret ?? null,
+                backupHashes: current.auth?.totp?.backupHashes ?? [],
+                enabledAt: current.auth?.totp?.enabledAt ?? null,
+                pendingSecret: secret,
+              },
+            },
+          }),
+          apres: () => ({
+            secret,
+            issuer: 'RJS Forecast',
+            otpauthUri: otpauthUri({ secret, account: email, issuer: 'RJS Forecast' }),
+            alreadyEnabled,
+          }),
+        });
+      },
+
+      /** Confirme et active la 2FA TOTP après vérification d'un premier code à 6 chiffres ; rend 8 codes de secours (affichés une seule fois). */
+      enableTotp(ctx, input = {}) {
+        const code = typeof input?.code === 'string' ? input.code.trim() : '';
+        if (!code) fail('VALIDATION', 'Code de vérification à 6 chiffres requis.', { field: 'code' });
+        const backupCodes = generateBackupCodes();
+        const backupHashes = backupCodes.map(hashBackupCode);
+        return om.M_EXT_L_muter('enableTotp', ctx, {}, {
+          kind: 'credential',
+          target: (tx) => {
+            const c = om.list(tx.draft, 'credential', (x) => x.userId === tx.userId)[0];
+            if (!c) fail('NOT_FOUND', 'Ce profil n’a pas de compte de connexion.');
+            if (!c.auth?.totp?.pendingSecret) fail('FORBIDDEN_BY_RULE', 'Préparez d’abord la configuration de la double authentification.');
+            if (!verifyTotpCode(c.auth.totp.pendingSecret, code)) {
+              fail('AUTH_INVALID', 'Code de vérification TOTP incorrect.', { field: 'code' });
+            }
+            return c;
+          },
+          fields: (_tx, current) => ({
+            auth: {
+              ...current.auth,
+              totp: {
+                enabled: true,
+                secret: current.auth.totp.pendingSecret,
+                pendingSecret: null,
+                backupHashes,
+                enabledAt: new Date().toISOString(),
+              },
+            },
+          }),
+          apres: () => ({ totpEnabled: true, backupCodes }),
+        });
+      },
+
+      /** Désactive la 2FA TOTP après vérification du mot de passe actuel et d'un code TOTP (ou code de secours). */
+      async disableTotp(ctx, input = {}) {
+        const [before] = ctx?.userId ? await socle.store.findBy('credentials', 'userId', ctx.userId) : [];
+        if (!before) fail('NOT_FOUND', 'Ce profil n’a pas de compte de connexion.');
+        if (!(await verifyPassword(String(input?.password ?? ''), before.auth))) {
+          fail('AUTH_INVALID', 'Mot de passe actuel incorrect.', { field: 'password' });
+        }
+        const code = typeof input?.code === 'string' ? input.code.trim() : '';
+        if (before.auth?.totp?.enabled && before.auth.totp.secret) {
+          const okTotp = verifyTotpCode(before.auth.totp.secret, code);
+          const okSecours = !okTotp && consumeBackupCode(code, before.auth.totp.backupHashes).ok;
+          if (!okTotp && !okSecours) {
+            fail('AUTH_INVALID', 'Code de vérification à deux facteurs incorrect.', { field: 'code' });
+          }
+        }
+        return om.M_EXT_L_muter('disableTotp', ctx, {}, {
+          kind: 'credential',
+          target: (tx) => om.list(tx.draft, 'credential', (x) => x.userId === tx.userId)[0],
+          fields: (_tx, current) => {
+            if (current.auth?.hash !== before.auth?.hash) fail('STALE_VERSION', 'Les identifiants ont changé entre-temps. Réessayez.');
+            return {
+              auth: {
+                ...current.auth,
+                totp: { enabled: false, secret: null, pendingSecret: null, backupHashes: [], enabledAt: null },
+              },
+            };
+          },
+          apres: () => ({ totpEnabled: false }),
+        });
       },
 
       /**

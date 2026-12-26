@@ -14,7 +14,19 @@ import { RecetteContext } from './api.service';
 export interface AuthStatus {
   mode: 'local' | 'required';
   user: { id: string; label: string } | null;
-  account: { email: string; role: string } | null;
+  account: { email: string; role: string; totpEnabled?: boolean } | null;
+}
+
+export interface TotpSetupResult {
+  secret: string;
+  issuer: string;
+  otpauthUri: string;
+  alreadyEnabled: boolean;
+}
+
+export interface TotpEnableResult {
+  totpEnabled: boolean;
+  backupCodes: string[];
 }
 
 /**
@@ -60,8 +72,13 @@ export class AuthSession {
       return this.status(); // serveur injoignable : l'état reste celui connu
     }
   }
-  async login(email: string, password: string) {
-    await this.chub.executer('CHUB.SESSION.CONNECTER', { email, password }, undefined, { autoKey: false });
+  async login(email: string, password: string, totpCode?: string) {
+    await this.chub.executer(
+      'CHUB.SESSION.CONNECTER',
+      { email, password, ...(totpCode?.trim() ? { totpCode: totpCode.trim() } : {}) },
+      undefined,
+      { autoKey: false },
+    );
     return this.refresh();
   }
   async register(input: RegisterInput) {
@@ -80,6 +97,19 @@ export class AuthSession {
   }
   async setCredentials(body: { email: string; password: string; currentPassword?: string }) {
     await this.chub.executer('CHUB.SESSION.IDENTIFIANTS.MODIFIER', body, undefined, { autoKey: false });
+  }
+  prepareTotp(): Promise<TotpSetupResult> {
+    return this.chub.executerDonnees<TotpSetupResult>('CHUB.SESSION.TOTP.PREPARER', {}, undefined, { autoKey: false });
+  }
+  async enableTotp(code: string): Promise<TotpEnableResult> {
+    const res = await this.chub.executerDonnees<TotpEnableResult>('CHUB.SESSION.TOTP.ACTIVER', { code }, undefined, { autoKey: false });
+    await this.refresh();
+    return res;
+  }
+  async disableTotp(password: string, code: string): Promise<{ totpEnabled: boolean }> {
+    const res = await this.chub.executerDonnees<{ totpEnabled: boolean }>('CHUB.SESSION.TOTP.DESACTIVER', { password, code }, undefined, { autoKey: false });
+    await this.refresh();
+    return res;
   }
 
   /** Connexion exigée : le profil actif est celui du compte (jamais un profil choisi dans le navigateur). */

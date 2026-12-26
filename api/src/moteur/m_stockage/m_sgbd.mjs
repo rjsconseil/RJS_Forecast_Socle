@@ -15,6 +15,7 @@
 import { CLE_VERSION, versionInstallation } from '../../../../base-de-donnees/moteur/m_version.mjs';
 import { apresLecture, enArrierePlan, lireLots, readScreens } from './m_ecrans.mjs';
 import { DomainError, fail } from '../m_erreurs.mjs';
+import { pgApplicationName } from '../m_services/m_correlation.mjs';
 import { logEvent } from '../m_services/m_journal_log.mjs';
 import { JOURNAL_WINDOW, q, SECTIONS, SYSTEM_PARTITION } from './m_tables_noms.mjs';
 import { decodePayload, loadCatalogSchemas, lookupExpression, missingColumns, payloadProjection, payloadWrite, requiredFields } from './m_payload.mjs';
@@ -37,6 +38,12 @@ export function compareJournalEntries(a, b) {
   return left === right ? 0 : left < right ? -1 : 1;
 }
 
+/** Propage `x-request-id` dans `application_name` de la transaction PostgreSQL courante (corrélation `pg_stat_activity`). */
+async function marquerCorrelationPg(client) {
+  const appName = pgApplicationName();
+  if (appName) await client.query("SELECT set_config('application_name', $1, true)", [appName]);
+}
+
 /** Une tentative de commande possède au plus une connexion et une photo PostgreSQL (REPEATABLE READ + SAVEPOINT). */
 export class UniteSql {
   #pool;
@@ -52,6 +59,7 @@ export class UniteSql {
     if (!this.#client) {
       this.#client = await this.#pool.connect();
       await this.#client.query('BEGIN ISOLATION LEVEL REPEATABLE READ');
+      await marquerCorrelationPg(this.#client);
     }
     if (apercu) {
       await this.#client.query('SAVEPOINT rjs_apercu');
@@ -318,6 +326,7 @@ export class SgbdEngine {
     let rev, objects, journal, snaps, scalars, tables, collections;
     try {
       await client.query('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY');
+      await marquerCorrelationPg(client);
       // La révision d'abord : l'instantané est pris à la première requête, toutes les suivantes le voient.
       rev = await client.query('SELECT revision, updated_at, journal_from FROM "M_partitions" WHERE user_id = $1', [key]);
       if (this.afterRevisionRead) await this.afterRevisionRead(key);

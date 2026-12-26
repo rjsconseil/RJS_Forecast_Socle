@@ -496,6 +496,7 @@
       "account": "objet",
       "account.email": "texte",
       "account.role": "texte",
+      "account.totpEnabled": "oui-non",
       "mode": "texte",
       "user": "objet",
       "user.id": "texte",
@@ -527,6 +528,7 @@
       "account": "objet",
       "account.email": "texte",
       "account.role": "texte",
+      "account.totpEnabled": "oui-non",
       "mode": "texte",
       "user": "objet",
       "user.id": "texte",
@@ -556,6 +558,37 @@
     "sortie": {
       "email": "texte",
       "userId": "texte",
+      "written": "oui-non"
+    }
+  },
+  "CHUB.SESSION.TOTP.PREPARER": {
+    "entree": {},
+    "sortie": {
+      "alreadyEnabled": "oui-non",
+      "issuer": "texte",
+      "otpauthUri": "texte",
+      "secret": "texte",
+      "written": "oui-non"
+    }
+  },
+  "CHUB.SESSION.TOTP.ACTIVER": {
+    "entree": {
+      "code": "texte"
+    },
+    "sortie": {
+      "backupCodes": "liste",
+      "backupCodes[]": "texte",
+      "totpEnabled": "oui-non",
+      "written": "oui-non"
+    }
+  },
+  "CHUB.SESSION.TOTP.DESACTIVER": {
+    "entree": {
+      "code": "texte",
+      "password": "texte"
+    },
+    "sortie": {
+      "totpEnabled": "oui-non",
       "written": "oui-non"
     }
   },

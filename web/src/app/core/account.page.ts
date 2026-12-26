@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/cor
 import { FormsModule } from '@angular/forms';
 import { toApiError } from './api-error';
 import { RecetteContext } from './api.service';
-import { AuthSession } from './auth-session';
+import { AuthSession, type TotpSetupResult } from './auth-session';
 import { PreferencesDuProfil } from './preferences-du-profil';
 import { choisirLangue, langueActive, type LangueDuSite, TextePipe } from './textes';
 import { inputValue } from '../shared/dom-events';
@@ -49,6 +49,57 @@ import { inputValue } from '../shared/dom-events';
           }
         }
       </section>
+      @if (auth.status()?.account; as acct) {
+        <section class="account-card" aria-labelledby="account-totp-title">
+          <h2 id="account-totp-title">{{ 'libelle.site.account.totp-titre' | texte }}</h2>
+          <p class="account-lead">
+            {{ (acct.totpEnabled ? 'libelle.site.account.totp-actif' : 'libelle.site.account.totp-inactif') | texte }}
+          </p>
+          @if (!acct.totpEnabled && !totpSetup()) {
+            <button class="btn btn-secondary" type="button" (click)="prepareTotp()" [disabled]="busy()">
+              {{ 'libelle.site.account.totp-configurer' | texte }}
+            </button>
+          }
+          @if (totpSetup(); as setup) {
+            <div class="account-totp-box">
+              <small>{{ 'libelle.site.account.totp-cle-secrete' | texte }}</small>
+              <code>{{ setup.secret }}</code>
+              <code class="account-totp-uri">{{ setup.otpauthUri }}</code>
+            </div>
+            <form (ngSubmit)="enableTotp()">
+              <label>{{ 'libelle.site.account.totp-code-confirmation' | texte }}
+                <input name="totpConfirmCode" type="text" [(ngModel)]="totpConfirmCode" required minlength="6" autocomplete="one-time-code" inputmode="numeric" />
+              </label>
+              <button class="btn btn-primary" type="submit" [disabled]="busy() || totpConfirmCode.trim().length < 6">
+                {{ 'libelle.site.account.totp-activer' | texte }}
+              </button>
+            </form>
+          }
+          @if (backupCodes().length) {
+            <div class="account-totp-box" role="status">
+              <small>{{ 'libelle.site.account.totp-codes-secours' | texte }}</small>
+              <ul class="account-backup-list">
+                @for (c of backupCodes(); track c) {
+                  <li><code>{{ c }}</code></li>
+                }
+              </ul>
+            </div>
+          }
+          @if (acct.totpEnabled) {
+            <form (ngSubmit)="disableTotp()">
+              <label>{{ 'libelle.site.account.mot-de-passe-actuel' | texte }}
+                <input name="totpDisablePassword" type="password" [(ngModel)]="totpDisablePassword" required autocomplete="current-password" />
+              </label>
+              <label>{{ 'libelle.site.login.code-totp' | texte }}
+                <input name="totpDisableCode" type="text" [(ngModel)]="totpDisableCode" required autocomplete="one-time-code" />
+              </label>
+              <button class="btn btn-secondary" type="submit" [disabled]="busy() || !totpDisablePassword || !totpDisableCode.trim()">
+                {{ 'libelle.site.account.totp-desactiver' | texte }}
+              </button>
+            </form>
+          }
+        </section>
+      }
       <section class="account-card" aria-labelledby="account-lang-title">
         <h2 id="account-lang-title">{{ 'libelle.site.preferences-du-profil.langue-interface' | texte }}</h2>
         <label>
@@ -76,6 +127,9 @@ import { inputValue } from '../shared/dom-events';
     small { color: var(--muted); font-weight: 400; }
     .account-ok { margin: 0; color: var(--status-success, var(--palette-vert-30)); }
     .account-error { margin: 0; color: var(--status-danger); }
+    .account-totp-box { display: grid; gap: 6px; padding: 10px; border: 1px solid var(--line); border-radius: 8px; }
+    .account-totp-uri { font-size: 11px; overflow-wrap: anywhere; color: var(--muted); }
+    .account-backup-list { margin: 0; padding-left: 18px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
   `,
 })
 export class AccountPage {
@@ -86,9 +140,14 @@ export class AccountPage {
   readonly busy = signal(false);
   readonly error = signal<string | null>(null);
   readonly message = signal<string | null>(null);
+  readonly totpSetup = signal<TotpSetupResult | null>(null);
+  readonly backupCodes = signal<string[]>([]);
   email = this.auth.status()?.account?.email ?? '';
   password = '';
   currentPassword = '';
+  totpConfirmCode = '';
+  totpDisablePassword = '';
+  totpDisableCode = '';
 
   constructor() {
     void this.auth.refresh().then((s) => { if (s?.account?.email && !this.email) this.email = s.account.email; });
@@ -96,6 +155,31 @@ export class AccountPage {
 
   protected async changerLangue(valeur: string): Promise<void> {
     await choisirLangue(valeur === 'en' ? 'en' : ('fr' as LangueDuSite));
+  }
+
+  async prepareTotp() {
+    await this.run(async () => {
+      this.backupCodes.set([]);
+      this.totpSetup.set(await this.auth.prepareTotp());
+    });
+  }
+
+  async enableTotp() {
+    await this.run(async () => {
+      const res = await this.auth.enableTotp(this.totpConfirmCode);
+      this.totpConfirmCode = '';
+      this.totpSetup.set(null);
+      this.backupCodes.set(res.backupCodes);
+    });
+  }
+
+  async disableTotp() {
+    await this.run(async () => {
+      await this.auth.disableTotp(this.totpDisablePassword, this.totpDisableCode);
+      this.totpDisablePassword = '';
+      this.totpDisableCode = '';
+      this.backupCodes.set([]);
+    });
   }
 
   async save() {

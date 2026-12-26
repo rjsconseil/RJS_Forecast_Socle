@@ -79,6 +79,7 @@
       "account",
       "account.email",
       "account.role",
+      "account.totpEnabled",
       "mode",
       "user",
       "user.id",

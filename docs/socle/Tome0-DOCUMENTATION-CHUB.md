@@ -2,7 +2,7 @@
 
 > **Document maître unique (v2.0 — fusion complète)** : ce document unifie et remplace définitivement les anciens documents séparés (`ARCHITECTURE-COUCHES-ET-CHUB.md` et `CONTRAT-INTERFACE-CHUB.md`). Il constitue **l'unique source de vérité** couvrant :
 > 1. La **stratification officielle des 6 strates** de RJS Forecast et la convention de nommage `M_` / `FN_` / `<SEC>_`.
-> 2. La **raison d'être, l'architecture interne et le protocole exact** de **`CHUB` (Central HUB)** (`protocole: "1.0.0"`, table SQL statique `M_interfaces`, coquille neutre `/forecast` & `/forecast/**`, bus `POST /api/chub/demande` + `GET /api/chub/flux` + `POST /api/chub/telecharger`, 4 classes de flux, 39 codes d'erreur, client `ChubClient`, garde-fou `controle:chub`).
+> 2. La **raison d'être, l'architecture interne et le protocole exact** de **`CHUB` (Central HUB)** (`protocole: "1.0.0"`, table SQL statique `M_interfaces`, coquille neutre `/forecast` & `/forecast/**`, bus `POST /api/chub/demande` + `GET /api/chub/flux` + `POST /api/chub/telecharger`, 4 classes de flux, 40 codes d'erreur, client `ChubClient`, garde-fou `controle:chub`).
 > 3. **10 chapitres fleuves (Domaines 0 à 9)** couvrant l'intégralité des **94 demandes du cœur `BPM`** (`3 CHUB.INTERFACE.*` + bijection 100 % sur les **82 routes de l'application back-office `BPM` N3**) : pour chaque domaine, tous les tenants et aboutissants fonctionnels, tout le contexte technique SQL/JS/OM, une fiche détaillée appel par appel (entrées, sorties, validations, erreurs exactes, effets de bord) et un guide de diagnostic terrain pour les incidents réels.
 > 4. **L'Annexe 1** (tableau normatif complet des 94 appels du cœur `BPM` avec exemples concrets sur chaque ligne), **l'Annexe 2** (appels transverses Socle `N0`–`N2`) et **l'Annexe 3** (les 16 capacités `BPM` prêtes non encore exposées dans « Mon projet de vie »).
 >
@@ -34,7 +34,7 @@
   - [2.3 Table SQL statique `M_interfaces` et pilotage par identifiant entier (`1..N`)](#23-table-sql-statique-m_interfaces-et-pilotage-par-identifiant-entier-1n)
   - [2.4 Coquille neutre `/forecast` & `/forecast/**` et débranchement administrable](#24-coquille-neutre-forecast--forecast-et-débranchement-administrable)
   - [2.5 Mécanique interne du bus `POST /api/chub/demande`, HTTP, sécurité et SSE](#25-mécanique-interne-du-bus-post-apichubdemande-http-sécurité-et-sse)
-  - [2.6 Idempotence, concurrence optimiste et catalogue des 39 codes `DomainError`](#26-idempotence-concurrence-optimiste-et-catalogue-des-39-codes-domainerror)
+  - [2.6 Idempotence, concurrence optimiste et catalogue des 40 codes `DomainError`](#26-idempotence-concurrence-optimiste-et-catalogue-des-39-codes-domainerror)
   - [2.7 Consommation Angular (`ChubClient`), garde-fou `controle:chub` et guides de terrain](#27-consommation-angular-chubclient-garde-fou-controlechub-et-guides-de-terrain)
 - [Chapitre 3 — Domaine 0 : Branchement d'Interface, Coquille neutre & Débranchement (3 appels)](#chapitre-3--domaine-0--branchement-dinterface-coquille-neutre--débranchement-3-appels)
 - [Chapitre 4 — Domaine 1 : Initialisation, Préparation & Composition `BPM` (4 appels)](#chapitre-4--domaine-1--initialisation-préparation--composition-bpm-4-appels)
@@ -47,7 +47,7 @@
 - [Chapitre 11 — Domaine 8 : Patrimoine, Vision, Projection & Objectifs datés `BPM` (15 appels)](#chapitre-11--domaine-8--patrimoine-vision-projection--objectifs-datés-bpm-15-appels)
 - [Chapitre 12 — Domaine 9 : Projets de la vie, Tâches & Financement `BPM` (20 appels)](#chapitre-12--domaine-9--projets-de-la-vie-tâches--financement-bpm-20-appels)
 - [Annexe 1 — Tableau Synthétique Complet du Contrat d'Interface `CHUB` (85 appels cœur BPM & exemples concrets)](#annexe-1--tableau-synthétique-complet-du-contrat-dinterface-chub-85-appels-cœur-bpm--exemples-concrets)
-- [Annexe 2 — Services transverses Socle (`N0`–`N2`) intégrés dans `CHUB` (217 demandes complémentaires)](#annexe-2--services-transverses-socle-n0n2-intégrés-dans-chub-133-demandes-complémentaires)
+- [Annexe 2 — Services transverses Socle (`N0`–`N2`) intégrés dans `CHUB` (220 demandes complémentaires)](#annexe-2--services-transverses-socle-n0n2-intégrés-dans-chub-133-demandes-complémentaires)
 - [Annexe 3 — Les 16 capacités Back-Office `BPM` prêtes mais non encore exposées dans « Mon projet de vie »](#annexe-3--les-16-capacités-back-office-bpm-prêtes-mais-non-encore-exposées-dans--mon-projet-de-vie-)
 
 ---
@@ -178,7 +178,7 @@ L'application **`BPM` (`N3`)** est un module **100 % back-office** qui orchestre
 2. **Absence de point d'entrée neutre et débranchable** : impossible de basculer d'une interface à l'autre par un simple identifiant en base ni de verrouiller les interfaces inactives et vues middleware sans modifier le code du site.
 
 **`CHUB` (Central HUB)** instaure une **architecture en sablier / entonnoir** :
-- **Côté ouvert (Back-Office)** : `CHUB` traduit chaque demande normalisée (`CHUB.<DOMAINE>.<ACTION>`) vers l'acteur compétent — l'application `N3` (**`BPM`**, 82 routes), et tous les modules `N0` à `N2` : session, réglages, administration, noyau, calendrier, financement, applications autonomes. Au total, **311 demandes au catalogue**. D'autres applications `N3` peuvent s'y ajouter sans casser le protocole des interfaces.
+- **Côté ouvert (Back-Office)** : `CHUB` traduit chaque demande normalisée (`CHUB.<DOMAINE>.<ACTION>`) vers l'acteur compétent — l'application `N3` (**`BPM`**, 82 routes), et tous les modules `N0` à `N2` : session, réglages, administration, noyau, calendrier, financement, applications autonomes. Au total, **314 demandes au catalogue**. D'autres applications `N3` peuvent s'y ajouter sans casser le protocole des interfaces.
 - **Côté resserré (Goulet d'étranglement)** : `CHUB` ne sert **qu'une seule interface active** désignée par la table SQL `M_interfaces`, chargée par la **coquille neutre `/forecast`**, et impose un **langage normalisé en 4 classes** dans les deux sens.
 
 ---
@@ -368,7 +368,7 @@ sequenceDiagram
 
 ---
 
-## 2.6 Idempotence, concurrence optimiste et catalogue des 39 codes `DomainError`
+## 2.6 Idempotence, concurrence optimiste et catalogue des 40 codes `DomainError`
 
 - **Idempotence (`idempotence: true` → `om.command(..., { creation: true })`)** :
   - Exige `requestKey` (`string`, longueur `8..200`, Classe 3). Sinon `400 VALIDATION` (`{ field: 'requestKey' }`).
@@ -379,7 +379,7 @@ sequenceDiagram
   - Paramètres d'administration (`parameterRevisionOf`, Domaine 0) : `expectedRevision` entier **`>= 0`** (`0` pour un paramètre jamais administré).
 - **Enveloppe d'erreur HTTP standard** : `{ "error": { "code": "<CODE>", "action": "<commande|null>", "message": "<message FR>", "details": { ... } } }`.
 
-### Catalogue complet des 39 codes `ERROR_HTTP` (`api/src/moteur/m_erreurs.mjs`)
+### Catalogue complet des 40 codes `ERROR_HTTP` (`api/src/moteur/m_erreurs.mjs`)
 
 | Code `DomainError` | HTTP | Cause exacte | Conduite à tenir côté interface / diagnostic |
 | --- | :---: | --- | --- |
@@ -387,7 +387,8 @@ sequenceDiagram
 | `FORMULA_INVALID` | `400` | Erreur syntaxique dans une formule de métrique/calcul | Corriger la syntaxe de la formule dans Réglages › Calculs. |
 | `CONTEXT_REQUIRED` | `401` | `ctx.userId` absent ou utilisateur inconnu (`om.requireUser`) | Sélectionner un profil (mode `local`) ou ouvrir une session. |
 | `AUTH_REQUIRED` | `401` | Session absente/expirée/révoquée en `SOCLE_AUTH=required` | Rediriger vers `/connexion` avec paramètre `retour`. |
-| `AUTH_INVALID` | `401` | E-mail ou mot de passe incorrect | Afficher message d'erreur générique (attention au throttle `429`). |
+| `AUTH_INVALID` | `401` | E-mail, mot de passe ou code 2FA incorrect | Afficher message d'erreur générique (attention au throttle `429`). |
+| `TOTP_REQUIRED` | `401` | Second facteur 2FA TOTP exigé sur un compte protégé (`details: { totpRequired: true }`) | Afficher le champ de code 2FA (6 chiffres ou code de secours) et soumettre à nouveau `CHUB.SESSION.CONNECTER`. |
 | `FORBIDDEN` | `403` | Droit RBAC manquant (`details: { famille, niveau }`), route admin, ou garde CSRF/Host/Origin | Vérifier les droits dans Réglages › Droits ou l'en-tête `Host`/`Origin`. |
 | `NOT_FOUND` | `404` | Demande CHUB inconnue, objet absent ou appartenant à un autre `user_id` (isolation P4), `period` hors cycle | Rafraîchir la liste ; vérifier que l'ID appartient bien au profil actif. |
 | `IDEMPOTENCY_CONFLICT` | `409` | `requestKey` déjà utilisée pour un autre contenu ou une autre commande | Générer une nouvelle `requestKey` pour une nouvelle intention métier. |
@@ -463,7 +464,7 @@ Exécuté dans `npm run check` et `npm run livrer:certifier` (sans ouvrir Postgr
 3. Contrôle la **neutralité absolue** de `web/src/app/chub/` (hors `.spec.ts`) et `web/src/app/core/chub-interface.ts` : zéro occurrence de `'bpm-astra'` / `'mon-projet-de-vie'`, zéro import depuis `astra/`, `mon-projet-de-vie/` ou `bpm/`.
 
 ### Guide de terrain — Arbre de diagnostic d'un incident réel
-1. **Un appel échoue avec `4xx`/`5xx`** : noter le `x-request-id` de la réponse, lire `error.code`, `error.action`, `error.details`, puis ouvrir la table des 39 codes d'erreur (§2.6) et la section **Diagnostics terrain** du domaine concerné (Chapitres 3 à 12).
+1. **Un appel échoue avec `4xx`/`5xx`** : noter le `x-request-id` de la réponse, lire `error.code`, `error.action`, `error.details`, puis ouvrir la table des 40 codes d'erreur (§2.6) et la section **Diagnostics terrain** du domaine concerné (Chapitres 3 à 12).
 2. **Un chiffre paraît faux ou `null`** :
    - Vérifier si `status === 'unavailable'` + `unavailableReason` (`null ≠ 0`, §1.4).
    - Vérifier la période lue (`period` implicite = `firstOpen` en phase `to_close` !).
@@ -2370,7 +2371,7 @@ flowchart LR
 
 ---
 
-> **Périmètre** : le catalogue exécutable `CHUB_CATALOGUE` (`api/src/produit/chub-catalogue.mjs`) couvre **311 demandes au catalogue** (100 % des **298 routes modules `N0`–`N3`** + **11 cibles HTTP spéciales** + **2 alias à clé fixe**) sur 3 transports (`POST /api/chub/demande`, `GET /api/chub/flux`, `POST /api/chub/telecharger`), avec **fermeture complète des routes HTTP directes en exploitation (`404 horsChub: true`)**. Les **85 fiches ci-dessous** conservent l'inventaire détaillé du cœur `BPM` (`N3`) et de la sélection d'interface (`Domaine 0`). Les **131 demandes `N0`–`N2` & transverses** complètes sont générées mécaniquement dans `web/src/app/chub/chub-contrats.gen.ts` (`npm run chub:contrats`) et vérifiées par la porte CI bloquante `npm run controle:chub -- --verifier`.
+> **Périmètre** : le catalogue exécutable `CHUB_CATALOGUE` (`api/src/produit/chub-catalogue.mjs`) couvre **314 demandes au catalogue** (100 % des **298 routes modules `N0`–`N3`** + **14 cibles HTTP spéciales** + **2 alias à clé fixe**) sur 3 transports (`POST /api/chub/demande`, `GET /api/chub/flux`, `POST /api/chub/telecharger`), avec **fermeture complète des routes HTTP directes en exploitation (`404 horsChub: true`)**. Les **85 fiches ci-dessous** conservent l'inventaire détaillé du cœur `BPM` (`N3`) et de la sélection d'interface (`Domaine 0`). Les **131 demandes `N0`–`N2` & transverses** complètes sont générées mécaniquement dans `web/src/app/chub/chub-contrats.gen.ts` (`npm run chub:contrats`) et vérifiées par la porte CI bloquante `npm run controle:chub -- --verifier`.
 
 # Annexe 1 — Tableau Synthétique Complet du Contrat d'Interface `CHUB` (85 appels cœur BPM & exemples concrets)
 
@@ -2559,7 +2560,7 @@ flowchart LR
 
 ---
 
-# Annexe 2 — Services transverses Socle (`N0`–`N2`) intégrés dans `CHUB` (217 demandes complémentaires)
+# Annexe 2 — Services transverses Socle (`N0`–`N2`) intégrés dans `CHUB` (220 demandes complémentaires)
 
 En complément des **94 demandes du cœur `BPM`**, toutes les familles de services transverses du socle (`N0` à `N2`, `AA_*`, OM binaires et SSE `N-1`) passent **exclusivement par `CHUB`** (les routes internes ci-dessous sont fermées en accès HTTP direct en exploitation, `404 horsChub: true`) :
 

@@ -18,6 +18,9 @@ export type ChubDemande =
   | 'CHUB.SESSION.DECONNECTER'
   | 'CHUB.SESSION.DECONNECTER_PARTOUT'
   | 'CHUB.SESSION.IDENTIFIANTS.MODIFIER'
+  | 'CHUB.SESSION.TOTP.PREPARER'
+  | 'CHUB.SESSION.TOTP.ACTIVER'
+  | 'CHUB.SESSION.TOTP.DESACTIVER'
   | 'CHUB.TEMPS_REEL.ABONNER'
   | 'CHUB.CYCLE.MW.LIRE'
   | 'CHUB.PROFILS.LISTER'
@@ -348,6 +351,9 @@ export const CHUB_CONTRATS: Readonly<Record<ChubDemande, ChubContratMeta>> = Obj
   'CHUB.SESSION.DECONNECTER': {"demande":"CHUB.SESSION.DECONNECTER","domaine":"session","acteur":"auth","effet":"mutation","transport":"json","publique":true,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":false,"methode":"POST","route":"/api/auth/logout","paramsChemin":[],"parametresFixes":null},
   'CHUB.SESSION.DECONNECTER_PARTOUT': {"demande":"CHUB.SESSION.DECONNECTER_PARTOUT","domaine":"session","acteur":"auth","effet":"mutation","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":false,"methode":"POST","route":"/api/auth/logout-all","paramsChemin":[],"parametresFixes":null},
   'CHUB.SESSION.IDENTIFIANTS.MODIFIER': {"demande":"CHUB.SESSION.IDENTIFIANTS.MODIFIER","domaine":"session","acteur":"auth","effet":"mutation","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":false,"methode":"POST","route":"/api/auth/credentials","paramsChemin":[],"parametresFixes":null},
+  'CHUB.SESSION.TOTP.PREPARER': {"demande":"CHUB.SESSION.TOTP.PREPARER","domaine":"session","acteur":"auth","effet":"mutation","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":false,"methode":"POST","route":"/api/auth/totp/setup","paramsChemin":[],"parametresFixes":null},
+  'CHUB.SESSION.TOTP.ACTIVER': {"demande":"CHUB.SESSION.TOTP.ACTIVER","domaine":"session","acteur":"auth","effet":"mutation","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":false,"methode":"POST","route":"/api/auth/totp/enable","paramsChemin":[],"parametresFixes":null},
+  'CHUB.SESSION.TOTP.DESACTIVER': {"demande":"CHUB.SESSION.TOTP.DESACTIVER","domaine":"session","acteur":"auth","effet":"mutation","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":false,"methode":"POST","route":"/api/auth/totp/disable","paramsChemin":[],"parametresFixes":null},
   'CHUB.TEMPS_REEL.ABONNER': {"demande":"CHUB.TEMPS_REEL.ABONNER","domaine":"temps-reel","acteur":"chub","effet":"flux","transport":"flux","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":false,"methode":"GET","route":"/api/chub/flux","paramsChemin":[],"parametresFixes":null},
   'CHUB.CYCLE.MW.LIRE': {"demande":"CHUB.CYCLE.MW.LIRE","domaine":"cycle","acteur":"cycle","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":false,"methode":"GET","route":"/api/cycle","paramsChemin":[],"parametresFixes":null},
   'CHUB.PROFILS.LISTER': {"demande":"CHUB.PROFILS.LISTER","domaine":"profils","acteur":"users","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":false,"methode":"GET","route":"/api/users","paramsChemin":[],"parametresFixes":null},

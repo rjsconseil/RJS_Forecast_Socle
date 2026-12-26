@@ -6,12 +6,12 @@ Fichier généré par `npm run bible:chiffres -- --maj` : ne pas le modifier à 
 
 | Quoi | Combien | D'où ça vient |
 |---|---:|---|
-| Demandes CHUB | 311 | `api/src/produit/chub-catalogue.mjs` |
+| Demandes CHUB | 314 | `api/src/produit/chub-catalogue.mjs` |
 | Routes déclarées par les modules N0 à N3 | 298 | `api/src/modules/` |
-| Cibles HTTP particulières | 11 | `api/src/moteur/m_services/m_http.mjs` |
+| Cibles HTTP particulières | 14 | `api/src/moteur/m_services/m_http.mjs` |
 | Demandes à clé fixe, sur une route déjà reliée | 2 | `api/src/produit/chub-catalogue.mjs` |
 | Demandes du cœur BPM et de l’interface (fiches du Tome 0) | 94 | `api/src/produit/chub-catalogue.mjs` |
-| Autres demandes : socle, administration, noyau, services, applications | 217 | `api/src/produit/chub-catalogue.mjs` |
+| Autres demandes : socle, administration, noyau, services, applications | 220 | `api/src/produit/chub-catalogue.mjs` |
 | Demandes du cœur en GET | 44 | `api/src/produit/chub-catalogue.mjs` |
 | Demandes du cœur en POST | 37 | `api/src/produit/chub-catalogue.mjs` |
 | Demandes du cœur en PUT | 13 | `api/src/produit/chub-catalogue.mjs` |
@@ -22,9 +22,9 @@ Fichier généré par `npm run bible:chiffres -- --maj` : ne pas le modifier à 
 | Demandes back-office hors écran | 16 | `api/src/modules/mon-projet-de-vie/demandes.mjs` |
 | Interfaces enregistrées | 3 | `api/src/produit/chub-interfaces.mjs` |
 | Modules du serveur | 14 | `api/src/modules/index.mjs` |
-| Routes de l’API au contrat | 312 | `api/test/contrat/routes-api.json` |
+| Routes de l’API au contrat | 315 | `api/test/contrat/routes-api.json` |
 | Exports du grand noyau au contrat | 182 | `api/test/contrat/interface-site.json` |
-| Codes d’erreur | 39 | `api/src/moteur/m_erreurs.mjs` |
+| Codes d’erreur | 40 | `api/src/moteur/m_erreurs.mjs` |
 | Métriques bpm.* | 39 | `api/src/modules/mon-projet-de-vie/metrics.mjs` |
 | Métriques du tableau de bord par défaut | 17 | `api/src/modules/mon-projet-de-vie/metrics.mjs` |
 | Variables sources des métriques | 26 | `api/src/modules/` |

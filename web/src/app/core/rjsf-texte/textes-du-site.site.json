@@ -3773,7 +3773,17 @@
   "libelle.bpm.bpm-screens.demarrer-un-projet-rjs-forecast": "Démarrer un projet — RJS Forecast",
   "libelle.site.preferences-du-profil.langue-interface": "Langue de l’interface",
   "libelle.site.preferences-du-profil.langue-fr": "Français (standard)",
-  "libelle.site.preferences-du-profil.langue-en": "English (bêta)"
+  "libelle.site.preferences-du-profil.langue-en": "English (bêta)",
+  "libelle.site.login.code-totp": "Code de vérification (2FA ou code de secours)",
+  "libelle.site.account.totp-titre": "Double authentification (2FA TOTP)",
+  "libelle.site.account.totp-actif": "La double authentification est active sur ce compte.",
+  "libelle.site.account.totp-inactif": "Ajoutez un code à 6 chiffres (application d’authentification RFC 6238) en plus de votre mot de passe.",
+  "libelle.site.account.totp-configurer": "Préparer la 2FA",
+  "libelle.site.account.totp-cle-secrete": "Clé secrète (Base32)",
+  "libelle.site.account.totp-code-confirmation": "Code à 6 chiffres affiché par votre application",
+  "libelle.site.account.totp-activer": "Activer la 2FA",
+  "libelle.site.account.totp-codes-secours": "Codes de secours (à conserver en lieu sûr, affichés une seule fois)",
+  "libelle.site.account.totp-desactiver": "Désactiver la 2FA"
  },
  "interfaces": {
   "famille": {

@@ -43,9 +43,10 @@ export const ERROR_HTTP = {
   AMBIENT_STATE: 500,
   DATA_ENGINE_UNAVAILABLE: 503,
   BASE_NON_INSTALLEE: 503,
-  // Authentification (socle/auth.mjs) : connexion requise, identifiants refusés, trop d'essais, droit manquant.
+  // Authentification (socle/auth.mjs) : connexion requise, identifiants refusés, second facteur requis, trop d'essais, droit manquant.
   AUTH_REQUIRED: 401,
   AUTH_INVALID: 401,
+  TOTP_REQUIRED: 401,
   AUTH_THROTTLED: 429,
   FORBIDDEN: 403,
   WRITE_OUTSIDE_PARTITION: 500,

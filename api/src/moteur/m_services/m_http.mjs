@@ -5,6 +5,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { hostname } from 'node:os';
 import { DomainError, ERROR_HTTP, fail } from '../m_erreurs.mjs';
+import { withCorrelation } from './m_correlation.mjs';
 import { logEvent } from './m_journal_log.mjs';
 import { createMetricsCollector, resolveTrace } from './m_prometheus.mjs';
 import { familleDeLaRoute, permet } from '../m_reglages/m_droits.mjs';
@@ -39,6 +40,9 @@ export const CHUB_ROUTES_HTTP = Object.freeze([
   Object.freeze({ method: 'POST', pattern: '/api/auth/logout', module: 'auth', httpSpecial: 'auth' }),
   Object.freeze({ method: 'POST', pattern: '/api/auth/logout-all', module: 'auth', httpSpecial: 'auth' }),
   Object.freeze({ method: 'POST', pattern: '/api/auth/credentials', module: 'auth', httpSpecial: 'auth' }),
+  Object.freeze({ method: 'POST', pattern: '/api/auth/totp/setup', module: 'auth', httpSpecial: 'auth' }),
+  Object.freeze({ method: 'POST', pattern: '/api/auth/totp/enable', module: 'auth', httpSpecial: 'auth' }),
+  Object.freeze({ method: 'POST', pattern: '/api/auth/totp/disable', module: 'auth', httpSpecial: 'auth' }),
   Object.freeze({ method: 'GET', pattern: '/api/admin/runtime', module: 'administration', httpSpecial: 'runtime' }),
   Object.freeze({ method: 'GET', pattern: '/api/chub/catalogue', module: 'chub', httpSpecial: 'catalogue' }),
   Object.freeze({ method: 'GET', pattern: '/api/chub/schemas', module: 'chub', httpSpecial: 'schemas' }),
@@ -211,7 +215,11 @@ export function createHttpHandler(socle, {
     const status = (userId) => (!userId ? { mode: authMode, user: null, account: null } : socle.store.within(userId, () => {
       const u = socle.stateOf({ userId }).users[userId];
       const a = users.accountOf(userId);
-      return { mode: authMode, user: u ? { id: u.id, label: u.label } : null, account: a ? { email: a.email, role: a.role } : null };
+      return {
+        mode: authMode,
+        user: u ? { id: u.id, label: u.label } : null,
+        account: a ? { email: a.email, role: a.role, totpEnabled: Boolean(a.totpEnabled) } : null,
+      };
     }));
     switch (`${req.method} ${path}`) {
       case 'GET /api/auth/status':
@@ -233,7 +241,7 @@ export function createHttpHandler(socle, {
         const keys = [`login:${String(body.email ?? '').trim().toLowerCase()}`, `ip:${clientAddress(req)}`];
         await throttle.check(keys);
         try {
-          const { userId } = await users.authenticate(body.email, body.password);
+          const { userId } = await users.authenticate(body.email, body.password, body.totpCode);
           // Un succès ne remet à zéro que l'identifiant : l'adresse garde ses échecs (essais sur d'autres comptes).
           await throttle.succeeded(keys.slice(0, 1));
           return { payload: await status(userId), ...login(userId) };
@@ -266,6 +274,35 @@ export function createHttpHandler(socle, {
           return { payload: result, ...login(ctx.userId) };
         } catch (err) {
           if (err instanceof DomainError && err.code === 'AUTH_INVALID') await throttle.failed(credKeys);
+          throw err;
+        }
+      }
+      case 'POST /api/auth/totp/setup':
+        if (!ctx.userId) fail('AUTH_REQUIRED', 'Connexion requise.');
+        return { payload: await socle.store.within(ctx.userId, () => users.prepareTotp(ctx)) };
+      case 'POST /api/auth/totp/enable': {
+        if (!ctx.userId) fail('AUTH_REQUIRED', 'Connexion requise.');
+        const totpKeys = [`totp:${ctx.userId}`, `ip:${clientAddress(req)}`];
+        await throttle.check(totpKeys);
+        try {
+          const payload = await socle.store.within(ctx.userId, () => users.enableTotp(ctx, body));
+          await throttle.succeeded(totpKeys.slice(0, 1));
+          return { payload };
+        } catch (err) {
+          if (err instanceof DomainError && err.code === 'AUTH_INVALID') await throttle.failed(totpKeys);
+          throw err;
+        }
+      }
+      case 'POST /api/auth/totp/disable': {
+        if (!ctx.userId) fail('AUTH_REQUIRED', 'Connexion requise.');
+        const totpKeys = [`totp:${ctx.userId}`, `ip:${clientAddress(req)}`];
+        await throttle.check(totpKeys);
+        try {
+          const payload = await socle.store.within(ctx.userId, () => users.disableTotp(ctx, body));
+          await throttle.succeeded(totpKeys.slice(0, 1));
+          return { payload };
+        } catch (err) {
+          if (err instanceof DomainError && err.code === 'AUTH_INVALID') await throttle.failed(totpKeys);
           throw err;
         }
       }
@@ -562,6 +599,10 @@ export function createHttpHandler(socle, {
     res.setHeader('x-request-id', reqId);
     res.setHeader('traceparent', trace.traceparent);
     for (const [name, value] of Object.entries(SECURITY_HEADERS)) res.setHeader(name, value);
+    return withCorrelation({ reqId, traceId: trace.traceId }, () => handleCorrelated(req, res, { reqStart, reqId, trace }));
+  }
+
+  async function handleCorrelated(req, res, { reqStart, reqId, trace }) {
     /** @type {Record<string, any> | null} */
     let chubObs = null;
     const observeChub = (status, durationMs) => {
