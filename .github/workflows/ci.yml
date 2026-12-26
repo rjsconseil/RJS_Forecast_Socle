@@ -254,7 +254,8 @@ jobs:
     steps:
       - name: Voie rapide documentation statique
         if: needs.mode.outputs.docs_only == 'true'
-        run: echo "✓ PR documentation statique uniquement : build Angular non requis."
+        run: |
+          echo "✓ PR documentation statique uniquement — build Angular non requis."
       - uses: actions/checkout@v4
         if: needs.mode.outputs.docs_only != 'true'
       - uses: actions/setup-node@v4
@@ -358,7 +359,8 @@ jobs:
     steps:
       - name: Voie rapide documentation statique
         if: needs.mode.outputs.docs_only == 'true'
-        run: echo "✓ PR documentation statique uniquement : parcours Chromium non requis."
+        run: |
+          echo "✓ PR documentation statique uniquement — parcours Chromium non requis."
       - name: Validation des 2 lots E2E Chromium
         if: needs.mode.outputs.docs_only != 'true'
         run: |
