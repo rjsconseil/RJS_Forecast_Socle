@@ -19,15 +19,21 @@ import { f_createNativeHost } from './f_native_host.mjs';
 const F_HOST_CONTRACT = ['read', 'command', 'viewOf', 'userOf', 'get', 'by', 'list', 'create', 'update', 'today'];
 
 export function f_mount({ registry, storage }, { assembly, context, today, guardsOf, hooksOf }) {
-  const { fail, checks } = registry;
+  const { fail, hasMessage, errorOf, checks } = registry;
   const { kinds } = assembly.catalog;
   const host = assembly.plugs.F_EXT_C_host ?? f_createNativeHost({ registry, storage, kinds, today });
   const absent = F_HOST_CONTRACT.filter((name) => typeof host[name] !== 'function');
   if (absent.length) throw new Error(`F_EXT_C_host : fonctions attendues « ${absent.join(', ')} ».`);
 
+  /** Refus injecté dans les gardes externes (`F_EXT_G_*`) : accepte une clé du dictionnaire ou un message libre via `F_EXT_T_error`. */
+  const externalFail = (code, message, details = {}, values = {}) => {
+    if (typeof message === 'string' && hasMessage(message)) fail(code, message, details, values);
+    throw errorOf(code, message, details);
+  };
+
   /** Une écriture : les gardes, l'écriture elle-même, puis les suites. `before` : l'objet d'avant, si une suite le demande. */
   function write(tx, kind, mode, fields, object, save) {
-    const about = { kind, mode, context };
+    const about = { kind, mode, context, fail: externalFail, error: errorOf };
     for (const guard of guardsOf(kind, mode)) guard(tx, fields, object, about);
     const hooks = hooksOf(kind, mode);
     const before = object && hooks.length ? structuredClone(object) : null;

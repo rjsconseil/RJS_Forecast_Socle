@@ -94,11 +94,33 @@ function f_sortSqlPlugs(entries, catalog) {
   return { branches: Object.freeze(branches), pistons: Object.freeze(pistons), readings: Object.freeze(readings) };
 }
 
+export const F_DEFAULT_LOCALE = 'en';
+export const F_SUPPORTED_LOCALES = Object.freeze(['en', 'fr']);
+
+/**
+ * Normalise la langue demandée avec repli déterministe vers `F_DEFAULT_LOCALE` (`'en'`).
+ * Accepte les codes simples (`'fr'`, `'en'`) et les balises régionales (`'fr-FR'`, `'en-US'`).
+ * @param {string | null | undefined} requested
+ * @returns {{ locale: string, requestedLocale: string | null, localeFallback: boolean }}
+ */
+export function f_resolveLocale(requested) {
+  if (requested === undefined || requested === null || String(requested).trim() === '') {
+    return { locale: F_DEFAULT_LOCALE, requestedLocale: null, localeFallback: false };
+  }
+  const raw = String(requested).trim();
+  const base = raw.toLowerCase().split(/[-_]/)[0];
+  if (F_SUPPORTED_LOCALES.includes(base)) {
+    return { locale: base, requestedLocale: raw, localeFallback: false };
+  }
+  return { locale: F_DEFAULT_LOCALE, requestedLocale: raw, localeFallback: true };
+}
+
 /**
  * Le moteur assemblé : catalogue, mots, textes et branchements.
  * @param {{ organs?: readonly any[], providers?: readonly Record<string, any>[], locale?: string }} [options]
  */
-export function f_assemble({ organs = F_ENGINE_ORGANS, providers = [], locale = 'en' } = {}) {
+export function f_assemble({ organs = F_ENGINE_ORGANS, providers = [], locale = F_DEFAULT_LOCALE } = {}) {
+  const { locale: resolvedLocale, requestedLocale, localeFallback } = f_resolveLocale(locale);
   const sockets = Object.assign({}, ...organs.map((organ) => organ.sockets));
   const { plugs, guards, hooks, levers } = f_collectPlugs(sockets, providers);
   const catalog = f_assembleCatalog(organs, { schema: plugs.F_EXT_C_schema });
@@ -109,10 +131,12 @@ export function f_assemble({ organs = F_ENGINE_ORGANS, providers = [], locale = 
     names.add(name);
   }
   return Object.freeze({
-    locale,
+    locale: resolvedLocale,
+    requestedLocale,
+    localeFallback,
     catalog: Object.freeze({ ...catalog, pistons, readings }),
-    vocabulary: f_createVocabulary(catalog.lists, { overrides: plugs.F_EXT_T_vocabulary, locale }),
-    messages: f_createMessages(catalog.messages, { overrides: plugs.F_EXT_T_messages, locale }),
+    vocabulary: f_createVocabulary(catalog.lists, { overrides: plugs.F_EXT_T_vocabulary, locale: resolvedLocale }),
+    messages: f_createMessages(catalog.messages, { overrides: plugs.F_EXT_T_messages, locale: resolvedLocale }),
     plugs: Object.freeze(plugs),
     guards: Object.freeze(guards), hooks: Object.freeze(hooks), levers: Object.freeze(levers),
     branches,

@@ -3,7 +3,8 @@
 import './calculs/index.mjs';
 import './saisies.mjs';
 import './carte.mjs';
-import { CHAMPS, m_enregistrerChamps, m_enregistrerConstantesRegistre } from '../moteur/m_reglages/m_champs.mjs';
+import { CHAMPS, m_enregistrerChamps, m_enregistrerConstantesRegistre, m_enregistrerFormulesDeleguees } from '../moteur/m_reglages/m_champs.mjs';
+import { FORMULES_DELEGUEES_FINANCEMENT } from './calculs/financement.mjs';
 import { avecLesApplications } from './applications.mjs';
 
 const n = (nom, nature = null) => ({ nom, nature });
@@ -204,5 +205,6 @@ export const CHAMPS_PRODUIT = avecLesApplications('champs', {
 
 m_enregistrerChamps(CHAMPS_PRODUIT);
 m_enregistrerConstantesRegistre({ RESULT: 'bpm.resultatPeriode', RESULT_METRIC: 'bpm.resultatPeriode' });
+m_enregistrerFormulesDeleguees(FORMULES_DELEGUEES_FINANCEMENT.map(([cle]) => cle));
 
 export { CHAMPS };

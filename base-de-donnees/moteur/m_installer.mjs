@@ -10,6 +10,7 @@
 //   8. la version d'installation (moteur/m_version.mjs) dans M_store.
 import { decrireEntites, controlesRelations, imposerPresence } from '../schema/entites.mjs';
 import { DETAILS_PAR_PARENT, installerDetails } from '../schema/details.mjs';
+import { adapterSqlFinancement, installerFinancement } from '../installation/financement.mjs';
 import pg from 'pg';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
@@ -350,6 +351,7 @@ export function fichiersInstallables(tables) {
     ...Array.from(M_TABLES_BASE.matchAll(/CREATE TABLE "(\w+)"/g), (m) => m[1]),
     ...Object.keys(M_EXT_C_contratsEtage0),
     'M_FUNC_version_code',
+    ...(tables.includes('M_envelopes') ? ['Financement'] : []),
   ]);
   const retenus = [];
   for (const fichier of M_FICHIERS_NOYAU) {
@@ -495,21 +497,37 @@ async function installerCataloguesSocle(client, plan, { modules } = {}) {
 }
 
 /** Installe le noyau SQL M_ (current_schema(), zéro verrou global), les objets installables, les triggers O(1) et M_lectures. */
-export async function installerObjets(client, tables, version, { extensionsSql = [] } = {}) {
+export async function installerObjets(client, tables, version, { extensionsSql = [], libererVerrous = false } = {}) {
   const { fichiers, disponibles } = fichiersInstallables(tables);
   if (!fichiers.length) return;
+  const { rows: [schRow] } = await client.query('SELECT current_schema() AS sch');
+  const hostSchema = schRow?.sch || 'public';
   const { rows: relations } = await client.query(`SELECT t.collection, r.table_name, r.field_key, r.column_name, r.target_table
     FROM "M_relations" r JOIN "M_tables" t USING (table_name) ORDER BY r.nom`);
   const ext = m_compilerExtensionsSql(extensionsSql, disponibles);
   const noyauSql = fichiers.filter((f) => M_FICHIERS_NOYAU.includes(f)).map(sql).join('\n');
   const organesSql = fichiers.filter((f) => M_FICHIERS_ORGANES.includes(f)).map(sql).join('\n');
-  const metierSql = fichiers.filter((f) => !M_FICHIERS_NOYAU.includes(f) && !M_FICHIERS_ORGANES.includes(f)).map(sql).join('\n');
   await client.query(`
 CREATE OR REPLACE FUNCTION "M_FUNC_version_code"() RETURNS text LANGUAGE sql IMMUTABLE AS $$ SELECT ${litteral(version)}::text $$;
 ${noyauSql.replace('/* liens du catalogue */', () => controlesRelations(relations, litteral))}
 ${ext.sql}
-${organesSql}
-${metierSql}`);
+${organesSql}`);
+  // Libère les verrous DDL accumulés (tables, contraintes, index) avant de poser le schéma compagnon
+  // Financement, afin de rester très largement sous `max_locks_per_transaction` même sous forte concurrence.
+  if (libererVerrous) {
+    await client.query('COMMIT');
+    await client.query('BEGIN');
+  }
+  const fin = await installerFinancement(client, { hostSchema, tables });
+  if (libererVerrous && fin) {
+    await client.query('COMMIT');
+    await client.query('BEGIN');
+  }
+  const metierSql = fichiers
+    .filter((f) => !M_FICHIERS_NOYAU.includes(f) && !M_FICHIERS_ORGANES.includes(f))
+    .map((f) => adapterSqlFinancement(sql(f), fin?.schema))
+    .join('\n');
+  if (metierSql.trim()) await client.query(metierSql);
   await client.query('CALL "M_PROC_attacher_triggers_versions"()');
   // Autovacuum plus fréquent sur M_empreintes et M_versions (tables à fort renouvellement).
   await client.query('ALTER TABLE "M_empreintes" SET (autovacuum_vacuum_scale_factor = 0.05, autovacuum_vacuum_threshold = 20)');
@@ -518,6 +536,7 @@ ${metierSql}`);
     SELECT o.nom, o.sorte, o.fichier, $2::text, now() FROM jsonb_to_recordset($1::jsonb) AS o(nom text, sorte text, fichier text)
     ON CONFLICT (sorte, nom) DO NOTHING`,
   [JSON.stringify([...objetsSql(fichiers), ...ext.objets]), version]);
+  return fin;
 }
 
 /**
@@ -562,7 +581,7 @@ export async function installer(url, { modules, collections, recharger, extensio
     const recharge = recharger ? await recharger(client, plan) : null;
     const garantiesNonValidees = await poserGaranties(client, plan);
     await installerCataloguesSocle(client, plan, { modules });
-    await installerObjets(client, plan.map((t) => t.table), version, { extensionsSql: extModules });
+    await installerObjets(client, plan.map((t) => t.table), version, { extensionsSql: extModules, libererVerrous: true });
     await client.query('INSERT INTO "M_store" (key, value) VALUES ($1, $2)', [CLE_VERSION, JSON.stringify(version)]);
     await client.query('COMMIT');
     if (recharge) await mesurerLesTables(client);

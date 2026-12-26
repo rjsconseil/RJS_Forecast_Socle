@@ -53,7 +53,7 @@ export function createProjectCommands(socle, { lifeBudgetOf, standardOf, taskOf,
       { creation: true },
     );
     const state = socle.stateOf(ctx);
-    return { ...r, overrun: overrunView(state, om.owned(state, 'envelopeOverrun', r.overrunId, ctx.userId)) };
+    return { ...r, overrun: overrunView(state, socle.modules.financement.ownedOverrun(state, r.overrunId, ctx.userId)) };
   }
 
   /**
@@ -63,14 +63,14 @@ export function createProjectCommands(socle, { lifeBudgetOf, standardOf, taskOf,
   async function decideOverrun(ctx, id, input = {}) {
     let notice = null;
     await om.command('decideProjectOverrun', ctx, input, (tx) => {
-      const x = om.owned(tx.draft, 'envelopeOverrun', id, tx.userId);
+      const x = socle.modules.financement.ownedOverrun(tx.draft, id, tx.userId);
       om.checkRevision(x, expectedRevisionOf(input));
       if (!isOverrunPending(x)) fail('FORBIDDEN_BY_RULE', 'Cette demande a déjà reçu une décision.', { status: x.status });
       const decision = oneOf('decision', input.decision, ['approve', 'refuse']);
       const now = today();
       const ovrPatch = decision === 'refuse' ? { status: 'refused', decidedAt: now } : approval(tx.draft, tx.userId);
       socle.modules.financement.updateOverrun(tx, x.id, ovrPatch);
-      const request = x.requestId ? om.get(tx.draft, 'envelopeRequest', x.requestId) : null;
+      const request = x.requestId ? socle.modules.financement.getRequest(tx.draft, x.requestId) : null;
       if (isRequestAwaitingLife(request)) {
         const bRef = budgetOfEnvelope(tx.draft, x.envelopeId);
         const b = standardOf(tx.draft, tx.userId, bRef?.id);
@@ -93,7 +93,7 @@ export function createProjectCommands(socle, { lifeBudgetOf, standardOf, taskOf,
       return { overrunId: id };
     });
     const state = socle.stateOf(ctx);
-    const x = om.owned(state, 'envelopeOverrun', id, ctx.userId);
+    const x = socle.modules.financement.ownedOverrun(state, id, ctx.userId);
     return { overrun: overrunView(state, x), notice };
   }
 
@@ -111,8 +111,8 @@ export function createProjectCommands(socle, { lifeBudgetOf, standardOf, taskOf,
         if (!lifeBudgetOf(tx.draft, tx.userId)) fail('NOT_FOUND', 'Budget « Projet de vie » à préparer.');
         const now = today();
         const targetEnvId = input.budgetId ? envelopeIdOf(tx.draft, om.owned(tx.draft, 'budget', input.budgetId, tx.userId)) : null;
-        const due = om
-          .list(tx.draft, 'envelopeOverrun', (x) => x.userId === tx.userId && isOverrunApproved(x) && (!targetEnvId || x.envelopeId === targetEnvId))
+        const due = socle.modules.financement
+          .listOverruns(tx.draft, (x) => x.userId === tx.userId && isOverrunApproved(x) && (!targetEnvId || x.envelopeId === targetEnvId))
           .filter((x) => Boolean(budgetOfEnvelope(tx.draft, x.envelopeId)));
         const billable = due.filter((x) => !x.billingDate || x.billingDate <= now);
         if (!billable.length) {
@@ -159,7 +159,7 @@ export function createProjectCommands(socle, { lifeBudgetOf, standardOf, taskOf,
         for (const ovrId of plan.pendingOverrunIds) socle.modules.financement.updateOverrun(tx, ovrId, { status: 'refused', decidedAt: now });
         for (const ovrId of plan.cancelledOverrunIds) socle.modules.financement.updateOverrun(tx, ovrId, { status: 'cancelled', cancelledAt: now });
         if (plan.trimmedOverrun) socle.modules.financement.updateOverrun(tx, plan.trimmedOverrun.id, { amountCents: plan.trimmedOverrun.amountCents });
-        for (const ret of om.by(tx.draft, 'envelopeReturn', 'envelopeId', env.id).filter((x) => isActiveReturn(x) && !x.createdEntryId)) {
+        for (const ret of socle.modules.financement.returnsOf(tx.draft, env.id).filter((x) => isActiveReturn(x) && !x.createdEntryId)) {
           socle.modules.financement.cancelReturn(tx, ret.id, now);
         }
 

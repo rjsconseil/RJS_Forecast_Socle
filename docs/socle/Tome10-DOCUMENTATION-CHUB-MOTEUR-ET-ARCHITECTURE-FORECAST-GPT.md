@@ -256,7 +256,7 @@ Prenons « reste de trésorerie d’une tâche ». Dans la [procédure de ventil
 | `M_listes` | 135 | Lignes de listes, plusieurs codes possibles par liste |
 | `M_etats` et `M_transitions` | 71 et 45 | Valeurs et transitions déclarées |
 | `M_diagnostics` | 111 | Entrées du catalogue de diagnostics |
-| `M_traitements` | 38 | Modèles de traitement enregistrés |
+| `M_traitements` | 33 | Modèles de traitement enregistrés |
 | `M_lectures` | 76 | toutes rattachées à une procédure : 27 gardent leur résultat, 12 relisent leurs lignes |
 
 On peut vérifier les deux derniers chemins avec cette requête de lecture, sur un schéma de recette déjà sélectionné. Les guillemets conservent la casse des noms PostgreSQL.

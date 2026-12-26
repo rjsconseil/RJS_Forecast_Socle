@@ -77,7 +77,7 @@ export function reagirStatutTache(tx, task, avant, socle) {
   const b = standardOfProject(tx.draft, task.projectId);
   const envId = b ? envelopeIdOf(tx.draft, b) : null;
   if (!envId) return;
-  const fnRet = objectsWith(tx.draft.envelopeReturns, 'envelopeId', envId)
+  const fnRet = socle.modules.financement.returnsOf(tx.draft, envId)
     .find((r) => r.sourceType === 'task' && r.sourceId === task.id && isActiveReturn(r) && !isTriggeredReturn(r));
   if (!fnRet) return;
   tx.effects.push(triggerReturn(tx, socle, b, task, fnRet));

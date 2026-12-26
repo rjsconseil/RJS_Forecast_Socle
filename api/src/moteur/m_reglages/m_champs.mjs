@@ -43,6 +43,13 @@ export function m_enregistrerConstantesRegistre(map) {
   Object.assign(CONSTANTES_DU_REGISTRE, map);
 }
 
+/** Clés de formules déléguées en SQL à un moteur externe branché (ex. moteur de Financement). */
+const FORMULES_DELEGUEES = new Set();
+
+export function m_enregistrerFormulesDeleguees(cles) {
+  for (const cle of cles) FORMULES_DELEGUEES.add(cle);
+}
+
 const walk = (d) => (fs.existsSync(d) ? fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)])) : []);
 const REGISTRE_RE = /\b(?:f|c|fig|metric|figure|calcul|agregat)\(\s*['"]([a-z]+\.[A-Za-z]+)['"]|figures\[\s*['"]([a-z]+\.[A-Za-z]+)['"]\s*\]/g;
 
@@ -103,7 +110,8 @@ export function champsDesCalculsAppeles(apiDirs = API_DIRS, sqlDir = SQL_DIR) {
     + (fs.existsSync(sqlDir) ? fs.readdirSync(sqlDir).filter((f) => f.endsWith('.sql')).map((f) => fs.readFileSync(path.join(sqlDir, f), 'utf8')).join('\n') : '');
   const out = new Map();
   for (const d of calculsDeclares()) {
-    if (!new RegExp(`(?:\\b(?:calcul|agregat)\\(|"(?:M_)?FUNC_formule_(?:appliquee|arrondie)"\\(|@(?:formule|formule_brute|somme|somme_brute|somme_filtre)\\()\\s*['"]?${d.key.replace('.', '\\.')}['"]?\\b`).test(sources)) continue;
+    const appelee = FORMULES_DELEGUEES.has(d.key) || new RegExp(`(?:\\b(?:calcul|agregat)\\(|"(?:M_)?FUNC_formule_(?:appliquee|arrondie)"\\(|@(?:formule|formule_brute|somme|somme_brute|somme_filtre)\\()\\s*['"]?${d.key.replace('.', '\\.')}['"]?\\b`).test(sources);
+    if (!appelee) continue;
     for (const ch of d.champs) out.set(ch, [...(out.get(ch) ?? []), d.key]);
   }
   return out;

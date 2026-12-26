@@ -96,11 +96,40 @@ export function f_mount({ registry, storage, objects }, { assembly, keepResults 
     const expected = value === null ? null : f_fieldProblem(settings[key].field, value, vocabulary);
     if (expected) fail('VALIDATION', 'object.type', { field: key }, { expected: f_localized(expected, locale) });
     if (!ctx?.userId) fail('CONTEXT_REQUIRED', 'context.missing');
-    const target = [everyone ? '*' : ctx.userId, key];
-    await database.transaction((client) => (value === null
-      ? f_query(client, sql('DELETE FROM "F_setting_values" s WHERE (s.user_id, s.key) = ($1::text, $2::text)'), target)
-      : f_query(client, sql('INSERT INTO "F_setting_values" (user_id, key, value) VALUES ($1::text, $2::text, $3::jsonb) ON CONFLICT (user_id, key) DO UPDATE SET value = EXCLUDED.value'), [...target, JSON.stringify(value)])));
+    const targetUser = everyone ? '*' : ctx.userId;
+    await database.transaction(async (client) => {
+      const { rows: [existing] } = await f_query(client, sql('SELECT s.value FROM "F_setting_values" s WHERE (s.user_id, s.key) = ($1::text, $2::text)'), [targetUser, key]);
+      const previous = existing ? existing.value : null;
+      if (value === null) {
+        await f_query(client, sql('DELETE FROM "F_setting_values" s WHERE (s.user_id, s.key) = ($1::text, $2::text)'), [targetUser, key]);
+      } else {
+        await f_query(client, sql('INSERT INTO "F_setting_values" (user_id, key, value) VALUES ($1::text, $2::text, $3::jsonb) ON CONFLICT (user_id, key) DO UPDATE SET value = EXCLUDED.value'), [targetUser, key, JSON.stringify(value)]);
+      }
+      await f_query(
+        client,
+        sql('INSERT INTO "F_setting_history" (user_id, key, previous_value, new_value, changed_by) VALUES ($1::text, $2::text, $3::jsonb, $4::jsonb, $5::text)'),
+        [targetUser, key, previous === null ? null : JSON.stringify(previous), value === null ? null : JSON.stringify(value), ctx.userId],
+      );
+    });
     return objects.read(ctx, (view) => describeSetting(view, key));
+  }
+
+  /**
+   * Historique des changements de réglages (`F_setting_history`), du plus récent au plus ancien.
+   * @param {{ userId: string }} ctx
+   * @param {{ key?: string | null, everyone?: boolean, limit?: number }} [options]
+   */
+  async function listSettingHistory(ctx, { key = null, everyone = false, limit = 50 } = {}) {
+    if (!ctx?.userId) fail('CONTEXT_REQUIRED', 'context.missing');
+    if (key !== null && !Object.hasOwn(settings, key)) fail('NOT_FOUND', 'setting.unknown', { key });
+    const bounded = Math.max(1, Math.min(500, Math.trunc(Number(limit) || 50)));
+    const targetUser = everyone ? '*' : ctx.userId;
+    const { rows } = await database.transaction((client) => f_query(
+      client,
+      sql('SELECT h.id, h.user_id AS "userId", h.key, h.previous_value AS "previousValue", h.new_value AS "newValue", h.changed_by AS "changedBy", h.changed_at AS "changedAt" FROM "F_setting_history" h WHERE h.user_id = $1::text AND ($2::text IS NULL OR h.key = $2::text) ORDER BY h.id DESC LIMIT $3::integer'),
+      [targetUser, key, bounded],
+    ));
+    return rows;
   }
 
   // ---------- formules ----------
@@ -155,5 +184,5 @@ export function f_mount({ registry, storage, objects }, { assembly, keepResults 
   /** Les règles qu'un objet reçoit à sa naissance : une par réglage qui en nomme une (`rule`). */
   const rulesInForce = (view) => Object.fromEntries(Object.entries(settings).filter(([, { rule }]) => rule).map(([key, { rule }]) => [rule, setting(view, key)]));
 
-  return { reading, row, setting, rulesInForce, listSettings, changeSetting, listFormulas, changeFormula };
+  return { reading, row, setting, rulesInForce, listSettings, changeSetting, listSettingHistory, listFormulas, changeFormula };
 }

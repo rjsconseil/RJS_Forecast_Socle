@@ -30,7 +30,7 @@ export function ensureEnvelopeOfBudget(tx, socle, budget, init = {}) {
   const { om } = socle;
   const existingId = envelopeIdOfBudget(tx.draft, om, budget);
   if (existingId) {
-    const existing = om.get(tx.draft, 'envelope', existingId);
+    const existing = socle.modules.financement.getEnvelope(tx.draft, existingId);
     if (existing) return existing;
   }
   const env = socle.modules.financement.buildEnvelope(tx, {
