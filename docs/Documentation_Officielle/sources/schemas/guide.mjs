@@ -16,7 +16,7 @@ export function atelierEclate({ clair = false, avant = null } = {}) {
 
   // Socle CI & PostgreSQL 17.
   d.volume(-14, -14, -48, 348, 200, 18, ton('ci', ['#78350f', '#451a03', '#2e1102', '#f59e0b']), { epais: 1 });
-  d.texte('gauche', 160, 186, -38, 'CI PG 17 · 30 portes', { taille: 15 * f, graisse: 700, couleur: encre('ci', 0.94) });
+  d.texte('gauche', 160, 186, -38, 'CI PG 17 · 33 portes', { taille: 15 * f, graisse: 700, couleur: encre('ci', 0.94) });
 
   // Étage 1 : Paramétrage dynamique (RJSF TM + M_reglages + M_interfaces).
   d.volume(0, 6, 10, 320, 160, 56, ton('param', ['#fcd34d', '#d97706', '#b45309', '#fef3c7']), { epais: 1 });
@@ -46,7 +46,7 @@ export function atelierEclate({ clair = false, avant = null } = {}) {
       { pt: [316, 86, 230], y: 112, titre: 'Développer', sous: 'SQL PROC_*, module N3 signé, Angular Frontière #1' },
       { pt: [308, 86, 135], y: 222, titre: 'Générer & Contracter', sous: 'Usine app:creer, contrats TS, JSON Schema / OpenAPI' },
       { pt: [320, 86, 38], y: 332, titre: 'Paramétrer sans coder', sous: 'RJSF TM, profils N2 par app, interfaces & groupes N3' },
-      { pt: [334, 86, -38], y: 442, titre: 'Certifier & Livrer', sous: '30 portes CI, 1 782 tests, clean-room, déploiement Mac' },
+      { pt: [334, 86, -38], y: 442, titre: 'Certifier & Livrer', sous: '33 portes CI, SBOM, release.yml, déploiement Mac' },
     ];
     for (const lg of legendes) d.legende(lg.pt, 540, lg.y, lg.titre, lg.sous, { taille: 12.2 });
   }
@@ -104,7 +104,7 @@ export default () => ({
 
     s.zone(214, 0, 199, 234, '2. Textes & Seuils RJSF TM', { ton: 'p' });
     s.boite('p2a', 226, 36, 175, 58, '`/reglages/textes` & `/reglages/parametres`', 'Textes, termes, formats, seuils (`seuil.jauges`)', { ton: 'b', taille: 'mini' });
-    s.boite('p2b', 226, 114, 175, 102, 'Catalogues JSON & `M_reglages`', 'Propagation sur les 84 pages reliées par la carte (`0` orphelin)', { ton: 'p', plein: true, taille: 'mini' });
+    s.boite('p2b', 226, 114, 175, 102, 'Catalogues JSON & `M_reglages`', 'Propagation sur les 85 pages reliées par la carte (`0` orphelin)', { ton: 'p', plein: true, taille: 'mini' });
     s.fleche('p2a', 'p2b', { par: 'b h', ton: 'p' });
 
     s.zone(429, 0, 198, 234, '3. Interfaces & Groupes N3', { ton: 'v' });
@@ -118,11 +118,11 @@ export default () => ({
     const s = new Scene(627, 240);
     s.boite('m1', 0, 10, 144, 62, '1. Mode & Sécurité', '`mode-pr`, `certifier --securite`, `livrer:version`', { ton: 'p', taille: 'mini' });
     s.boite('m2', 161, 10, 144, 62, '2. Base PG 17', '`base:installer`, `base:verifier`, `base:champs`', { ton: 'm', taille: 'mini' });
-    s.boite('m3', 322, 10, 144, 62, '3. 20 Contrôles AST', '`moteur`, `chub`, `calculs`, `textes`, `carte`, `styles`', { ton: 'o', plein: true, taille: 'mini' });
-    s.boite('m4', 483, 10, 144, 62, '4. Tests API (3 lots)', '835 tests PG 17 · couverture LCOV fusionnée', { ton: 'm', taille: 'mini' });
+    s.boite('m3', 322, 10, 144, 62, '3. 23 Contrôles AST', '`moteur`, `chub`, `calculs`, `sbom`, `docs`, `styles`', { ton: 'o', plein: true, taille: 'mini' });
+    s.boite('m4', 483, 10, 144, 62, '4. Tests API (3 lots)', '180 suites PG 17 · couverture LCOV fusionnée', { ton: 'm', taille: 'mini' });
 
-    s.boite('m5', 483, 148, 144, 72, '5. Site & Budgets', '`lint`, 947 tests Angular (`84 %+`), `build`, `build:budgets`', { ton: 'v', taille: 'mini' });
-    s.boite('m6', 242, 148, 224, 72, '6. E2E Chromium (2 lots)', '`auth`, `ecrans` (20×2), `a11y` (13×2), `chub`, `famille`, `projets`', { ton: 'g', taille: 'mini' });
+    s.boite('m5', 483, 148, 144, 72, '5. Site & Budgets', '`lint`, 954 tests Angular (`85 %+`), `build`, `build:budgets`', { ton: 'v', taille: 'mini' });
+    s.boite('m6', 242, 148, 224, 72, '6. E2E Chromium (2 lots)', '`auth`, `ecrans` (24×2 + thèmes), `a11y` (13×2), `chub`, `famille`', { ton: 'g', taille: 'mini' });
     s.boite('m7', 0, 148, 224, 72, '7. Clean-room boîte noire', 'Archive Git vierge · migration témoin · boot `required` · attestation SHA-256', { ton: 'g', plein: true, taille: 'mini' });
 
     s.fleche('m1', 'm2', { par: 'd g', ton: 'p' });
@@ -138,7 +138,7 @@ export default () => ({
     const s = new Scene(627, 118);
     s.boite('l1', 0, 18, 110, 82, '1. Branche', 'Dédiée au lot (`socle/` ou `app/`)', { ton: 'n', taille: 'mini' });
     s.boite('l2', 129, 18, 110, 82, '2. Local 100 %', 'Portes + `lint` + `test:web` + `build` + `test`', { ton: 'p', taille: 'mini' });
-    s.boite('l3', 258, 18, 110, 82, '3. PR & CI', '11/11 checks verts sur PG 17', { ton: 'o', plein: true, taille: 'mini' });
+    s.boite('l3', 258, 18, 110, 82, '3. PR & CI', '12/12 checks verts sur PG 17', { ton: 'o', plein: true, taille: 'mini' });
     s.boite('l4', 387, 18, 110, 82, '4. Fusion', '`squash` sur `main` + `pull --ff-only`', { ton: 'm', taille: 'mini' });
     s.boite('l5', 516, 18, 111, 82, '5. Déploiement', '`livrer:deployer` + sonde santé & SQL', { ton: 'g', plein: true, taille: 'mini' });
 

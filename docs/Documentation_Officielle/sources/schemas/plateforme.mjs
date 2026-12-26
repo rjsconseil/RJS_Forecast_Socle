@@ -27,7 +27,7 @@ export function plateformeEclatee({ clair = false, avant = null } = {}) {
 
   // S4 : Goulet CHUB (collier étroit centré).
   d.volume(48, 28, 146, 224, 116, 42, ton('s4', ['#fdba74', '#ea580c', '#c2410c', '#ffedd5']), { epais: 1 });
-  d.texte('gauche', 160, 144, 167, 'CHUB · 310 demandes', { taille: 16.5 * f, graisse: 700, couleur: encre('s4', 0.98) });
+  d.texte('gauche', 160, 144, 167, 'CHUB · 320 demandes', { taille: 16.5 * f, graisse: 700, couleur: encre('s4', 0.98) });
 
   // S5 : Coquille neutre /forecast + Zone Tampon.
   d.volume(16, 14, 226, 288, 144, 34, ton('s5', ['#c4b5fd', '#7c3aed', '#6d28d9', '#ede9fe']), { epais: 1 });
@@ -54,7 +54,7 @@ export function plateformeEclatee({ clair = false, avant = null } = {}) {
     const legendes = [
       { pt: [316, 86, 312], y: 66, titre: 'S6 · Applications N3', sous: 'MPV, Budget Famille, Financement + 5 AA' },
       { pt: [304, 86, 243], y: 154, titre: 'S5 · Habitacle & Tampon', sous: 'Coquille /forecast et Frontière #1' },
-      { pt: [272, 86, 167], y: 244, titre: 'S4 · Goulet CHUB', sous: '3 transports, 310 demandes, 0 fuite' },
+      { pt: [272, 86, 167], y: 244, titre: 'S4 · Goulet CHUB', sous: '3 transports, 320 demandes, 0 fuite' },
       { pt: [320, 86, 85], y: 344, titre: 'S2–S3 · Serveur N0 → N3', sous: 'Enveloppes JS, relais N2 et signatures' },
       { pt: [320, 86, 2], y: 448, titre: 'S1 · Cœur PostgreSQL 17', sous: 'Moteur M_ (public) & Moteur F_ (Financement)' },
     ];
@@ -68,7 +68,7 @@ export default () => ({
     const s = new Scene(627, 376);
     s.boite('s6', 0, 0, 445, 48, 'S6 · Interfaces actives (Angular 22 · PWA)', 'Mon projet de vie · Budget Famille · Financement · 5 espaces autonomes', { ton: 'v' });
     s.boite('s5', 0, 64, 445, 48, 'S5 · Coquille neutre `/forecast` & Zone Tampon', 'Sélection en base (`M_interfaces`) · Frontière #1 (`*.relais.ts`) · 0 HTTP en vue', { ton: 'v', plein: true });
-    s.boite('s4', 44, 128, 357, 48, 'S4 · Goulet unique CHUB (310 demandes · 3 transports)', '`POST /api/chub/demande` · `GET /api/chub/flux` · `POST /api/chub/telecharger`', { ton: 'o', plein: true });
+    s.boite('s4', 44, 128, 357, 48, 'S4 · Goulet unique CHUB (320 demandes · 3 transports)', '`POST /api/chub/demande` · `GET /api/chub/flux` · `POST /api/chub/telecharger`', { ton: 'o', plein: true });
     s.boite('s3', 0, 192, 445, 48, 'S3 · Modules serveur N0 → N3 (14 modules)', 'Socle N0 · Noyau N1 · Middlewares N2 (dont relais Financement) · Applications N3', { ton: 'n' });
     s.boite('s2', 0, 256, 445, 48, 'S2 · Enveloppes JS Moteur (`m_shell` & `f_`)', 'Pistons `M_EXT_*` (27) et `F_EXT_*` · 0 calcul métier en JavaScript', { ton: 'm' });
     s.boite('s1m', 0, 320, 252, 56, 'S1 · Moteur `M_` (schéma `public`)', '128 tables · 84 `PROC_*` · 16 triggers', { ton: 'm', plein: true, forme: 'base' });
@@ -118,7 +118,7 @@ export default () => ({
     s.zone(0, 0, 422, 68, 'Niveau N3 · Applications souveraines (signent leurs appels)', { ton: 'v' });
     s.boite('mpv', 12, 26, 124, 34, 'Mon projet de vie', '91 routes', { ton: 'v', plein: true, taille: 'mini' });
     s.boite('fam', 148, 26, 124, 34, 'Budget Famille', '72 routes', { ton: 'v', plein: true, taille: 'mini' });
-    s.boite('finapp', 284, 26, 124, 34, 'Financement', '5 routes', { ton: 'v', plein: true, taille: 'mini' });
+    s.boite('finapp', 284, 26, 124, 34, 'Financement', '12 routes', { ton: 'v', plein: true, taille: 'mini' });
 
     s.zone(0, 88, 422, 64, 'Niveau N2 · Middlewares métier & transverses (services)', { ton: 'm' });
     s.boite('mw1', 12, 112, 92, 32, 'Budget', 'MB_*', { ton: 'b', taille: 'mini' });
@@ -149,18 +149,18 @@ export default () => ({
   'goulet-chub': () => {
     const s = new Scene(627, 240);
     s.zone(0, 0, 162, 240, 'Clients & Écrans', { ton: 'v' });
-    s.boite('cli1', 12, 36, 138, 44, '`ChubClient`', 'Angular (679 fichiers)', { ton: 'b', taille: 'mini' });
+    s.boite('cli1', 12, 36, 138, 44, '`ChubClient`', 'Angular (681 fichiers)', { ton: 'b', taille: 'mini' });
     s.boite('cli2', 12, 98, 138, 44, 'Tests & Bancs', '`m_chub_client.mjs`', { ton: 'b', taille: 'mini' });
-    s.boite('cli3', 12, 160, 138, 52, 'Clients OpenAPI', '`chub-openapi.json` (3.1)', { ton: 'b', taille: 'mini' });
+    s.boite('cli3', 12, 160, 138, 52, 'SDK & OpenAPI', '`chub-openapi.json` (3.1)', { ton: 'b', taille: 'mini' });
 
-    s.zone(202, 0, 224, 240, 'Goulet CHUB · 310 demandes', { ton: 'o' });
-    s.boite('t1', 214, 36, 200, 48, '`POST /api/chub/demande`', 'Lectures & commandes JSON', { ton: 'o', plein: true, taille: 'mini' });
+    s.zone(202, 0, 224, 240, 'Goulet CHUB · 320 demandes', { ton: 'o' });
+    s.boite('t1', 214, 36, 200, 48, '`POST /api/chub/demande`', 'JSON Schema · rate-limit `429`', { ton: 'o', plein: true, taille: 'mini' });
     s.boite('t2', 214, 100, 200, 48, '`GET /api/chub/flux`', 'SSE temps réel (`LISTEN/NOTIFY`)', { ton: 'b', taille: 'mini' });
     s.boite('t3', 214, 164, 200, 48, '`POST /api/chub/telecharger`', 'Exports binaires CSV / ZIP', { ton: 'b', taille: 'mini' });
 
     s.zone(466, 0, 161, 240, 'Back-office N0 → N3', { ton: 'm' });
-    s.boite('bo1', 478, 36, 137, 54, '297 routes modules', 'Résolution catalogue', { ton: 'b', taille: 'mini' });
-    s.boite('bo2', 478, 106, 137, 50, '11 routes HTTP', 'Auth, flux, santé', { ton: 'b', taille: 'mini' });
+    s.boite('bo1', 478, 36, 137, 54, '304 routes modules', 'Résolution catalogue', { ton: 'b', taille: 'mini' });
+    s.boite('bo2', 478, 106, 137, 50, '14 routes HTTP', 'Auth, 2FA, flux, santé', { ton: 'b', taille: 'mini' });
     s.boite('bo3', 478, 172, 137, 44, 'Directes `/api/*`', 'Fermées en `404`', { ton: 'r', taille: 'mini' });
 
     s.fleche('cli1', 't1', { par: 'd g', ton: 'o' });
@@ -178,7 +178,7 @@ export default () => ({
     s.zone(184, 0, 260, 232, 'Frontière #1 · Isolation stricte', { ton: 'm', tirets: true });
     s.boite('vue', 198, 32, 232, 48, 'Présentation pure (`@Component`)', '100 % `OnPush` · Signals · RJSF TM', { ton: 'b', taille: 'mini' });
     s.boite('relais', 198, 100, 232, 48, 'Zone Tampon (`*.relais.ts`)', 'Erreurs normalisées · états · zéro calcul', { ton: 'm', taille: 'mini' });
-    s.boite('chub', 198, 168, 232, 48, 'Connecteur `ChubClient`', 'Contrat TS généré (`310` demandes)', { ton: 'o', plein: true, taille: 'mini' });
+    s.boite('chub', 198, 168, 232, 48, 'Connecteur `ChubClient`', 'Contrat TS (`320` demandes) + file IDB', { ton: 'o', plein: true, taille: 'mini' });
 
     s.zone(476, 0, 151, 232, 'Chunks paresseux', { ton: 'g' });
     s.boite('c1', 488, 34, 127, 42, 'MPV', 'Routes chargées à la volée', { ton: 'b', taille: 'mini' });
@@ -227,7 +227,7 @@ export default () => ({
     s.boite('sec4', 14, 192, 272, 34, 'Base · 203 CHECK + 16 triggers `M_transitions`', '', { ton: 'r', plein: true, taille: 'mini' });
 
     s.zone(327, 0, 300, 238, 'Exploitation & Chaîne CI (PG 17)', { ton: 'g' });
-    s.boite('ops1', 341, 34, 272, 42, 'CI GitHub · 11 jobs bloquants sur PG 17', '30 portes statiques · 1 782 tests · E2E `a11y`', { ton: 'b', taille: 'mini' });
+    s.boite('ops1', 341, 34, 272, 42, 'CI GitHub · 12 jobs bloquants sur PG 17', '33 portes · SBOM · corpus PDF · E2E `a11y`', { ton: 'b', taille: 'mini' });
     s.boite('ops2', 341, 88, 272, 42, 'Certification clean-room boîte noire', 'Archive Git · base vierge · boot `required`', { ton: 'b', taille: 'mini' });
     s.boite('ops3', 341, 142, 272, 42, 'Déploiement Mac atomique (`livrer:deployer`)', 'Backup SQL préalable · sonde post-démarrage', { ton: 'b', taille: 'mini' });
     s.boite('ops4', 341, 192, 272, 34, 'Travail de nuit (`nuit.mjs`) & Prometheus', '', { ton: 'g', plein: true, taille: 'mini' });

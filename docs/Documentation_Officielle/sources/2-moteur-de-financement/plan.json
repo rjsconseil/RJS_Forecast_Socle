@@ -4,7 +4,7 @@
  "reference": "RJSF-MR-02",
  "titre": "Moteur de Financement",
  "genre": "Manuel de référence",
- "version": "1.0",
+ "version": "1.1",
  "date": "26 décembre 2026",
  "fichier": "1_Documents_de_reference/RJSF-MR-02_Moteur-de-Financement_Manuel-de-reference.pdf",
  "pages": 118,
@@ -1292,7 +1292,7 @@
   },
   {
    "num": "20.5",
-   "titre": "Où sont ces décisions aujourd'hui",
+   "titre": "Pilotage opérationnel dans Forecast (v1.1)",
    "page": 83
   },
   {

@@ -4,10 +4,10 @@
  "reference": "RJSF-DA-01",
  "titre": "Plateforme Forecast",
  "genre": "Dossier d’architecture",
- "version": "1.0",
+ "version": "1.1",
  "date": "26 décembre 2026",
  "fichier": "1_Documents_de_reference/RJSF-DA-01_Plateforme-Forecast_Dossier-architecture.pdf",
- "pages": 37,
+ "pages": 38,
  "chapitres": [
   {
    "n": null,
@@ -122,17 +122,22 @@
     {
      "num": "5.2",
      "titre": "Les trois transports exclusifs",
-     "page": 17
+     "page": 18
     },
     {
      "num": "5.3",
-     "titre": "Bijection intégrale : 310 demandes contrôlées",
+     "titre": "Bijection intégrale : 320 demandes contrôlées",
      "page": 18
     },
     {
      "num": "5.4",
-     "titre": "Cycle de vie complet d'une écriture",
+     "titre": "Performance soutenue à haute volumétrie",
      "page": 18
+    },
+    {
+     "num": "5.5",
+     "titre": "Cycle de vie complet d'une écriture",
+     "page": 19
     }
    ]
   },
@@ -140,22 +145,22 @@
    "n": 6,
    "partie": "II",
    "titre": "Contrats figés, JSON Schema 2020-12 et OpenAPI 3.1",
-   "page": 19,
+   "page": 20,
    "sections": [
     {
      "num": "6.1",
      "titre": "La règle « l'API ne fait qu'ajouter »",
-     "page": 19
+     "page": 20
     },
     {
      "num": "6.2",
-     "titre": "Auto-publication des contrats TypeScript et OpenAPI 3.1.0",
-     "page": 19
+     "titre": "Auto-publication, validation exécutoire et explorateur `/admin/chub-api`",
+     "page": 20
     },
     {
      "num": "6.3",
-     "titre": "39 codes d'erreur normalisés en 11 familles",
-     "page": 20
+     "titre": "41 codes d'erreur normalisés en 11 familles",
+     "page": 21
     }
    ]
   },
@@ -163,22 +168,22 @@
    "n": 7,
    "partie": "III",
    "titre": "Coquille neutre /forecast et Frontière #1",
-   "page": 22,
+   "page": 23,
    "sections": [
     {
      "num": "7.1",
      "titre": "La coquille neutre `/forecast`",
-     "page": 22
+     "page": 23
     },
     {
      "num": "7.2",
      "titre": "La Frontière #1 : Présentation pure vs Zone Tampon",
-     "page": 23
+     "page": 24
     },
     {
      "num": "7.3",
      "titre": "Budgets de bundle et isolation paresseuse",
-     "page": 23
+     "page": 24
     }
    ]
   },
@@ -186,27 +191,27 @@
    "n": 8,
    "partie": "III",
    "titre": "Applications N3 et espaces autonomes",
-   "page": 24,
+   "page": 25,
    "sections": [
     {
      "num": "8.1",
      "titre": "Inscription déclarative par fiche unique",
-     "page": 24
+     "page": 25
     },
     {
      "num": "8.2",
      "titre": "Les trois applications N3 livrées",
-     "page": 24
+     "page": 25
     },
     {
      "num": "8.3",
      "titre": "Les cinq espaces autonomes (`AA_*`)",
-     "page": 24
+     "page": 25
     },
     {
      "num": "8.4",
      "titre": "Les cinq arbitrages métier intégrés (`A`–`E`)",
-     "page": 25
+     "page": 26
     }
    ]
   },
@@ -214,22 +219,22 @@
    "n": 9,
    "partie": "III",
    "titre": "Expérience mobile, PWA, RJSF TM et accessibilité",
-   "page": 26,
+   "page": 27,
    "sections": [
     {
      "num": "9.1",
      "titre": "Zéro texte, couleur ou style mort",
-     "page": 26
+     "page": 27
     },
     {
      "num": "9.2",
-     "titre": "PWA installable et Service Worker statique sûr",
-     "page": 26
+     "titre": "PWA installable, Service Worker sûr et file hors-ligne CHUB",
+     "page": 27
     },
     {
      "num": "9.3",
-     "titre": "Ergonomie mobile (2 gestes) et audit E2E `a11y`",
-     "page": 27
+     "titre": "Ergonomie mobile (2 gestes) et audits E2E visuel & `a11y`",
+     "page": 28
     }
    ]
   },
@@ -237,17 +242,17 @@
    "n": 10,
    "partie": "IV",
    "titre": "Sécurité, intégrité des données et exploitation",
-   "page": 29,
+   "page": 30,
    "sections": [
     {
      "num": "10.1",
      "titre": "Défense en profondeur sur quatre étages",
-     "page": 29
+     "page": 30
     },
     {
      "num": "10.2",
      "titre": "Exploitation quotidienne : nuits automatisées et déploiement atomique",
-     "page": 30
+     "page": 31
     }
    ]
   },
@@ -255,17 +260,17 @@
    "n": 11,
    "partie": "IV",
    "titre": "Chaîne d'intégration continue et niveau de maturité",
-   "page": 31,
+   "page": 32,
    "sections": [
     {
      "num": "11.1",
-     "titre": "Protection de `main` et 11 jobs CI sur PostgreSQL 17",
-     "page": 31
+     "titre": "Protection de `main` et 12 jobs CI sur PostgreSQL 17",
+     "page": 32
     },
     {
      "num": "11.2",
-     "titre": "Synthèse de maturité de la plateforme (`9,6 / 10`)",
-     "page": 31
+     "titre": "Synthèse de maturité de la plateforme (`9,9 / 10`)",
+     "page": 32
     }
    ]
   },
@@ -273,28 +278,28 @@
    "n": "A",
    "partie": null,
    "titre": "Lexique d'architecture",
-   "page": 34,
+   "page": 35,
    "sections": []
   },
   {
    "n": "B",
    "partie": null,
    "titre": "Cartographie des 14 modules serveur",
-   "page": 35,
+   "page": 36,
    "sections": []
   },
   {
    "n": "C",
    "partie": null,
    "titre": "Table des figures",
-   "page": 36,
+   "page": 37,
    "sections": []
   },
   {
    "n": "D",
    "partie": null,
    "titre": "Index des pièces",
-   "page": 37,
+   "page": 38,
    "sections": []
   }
  ],
@@ -327,19 +332,19 @@
    "n": 5,
    "titre": "Trajet bout-en-bout d'une mutation utilisateur de l'interface jusqu'à la mise à jour temps réel des autres onglets.",
    "chapitre": 5,
-   "page": 18
+   "page": 19
   },
   {
    "n": 6,
    "titre": "Coquille neutre /forecast, Frontière #1 et chargement paresseux des interfaces.",
    "chapitre": 7,
-   "page": 22
+   "page": 23
   },
   {
    "n": 7,
    "titre": "Chaîne de défense en profondeur (à gauche) et chaîne d'exploitation / CI sur PostgreSQL 17 (à droite).",
    "chapitre": 10,
-   "page": 29
+   "page": 30
   }
  ],
  "branchements": [],
@@ -348,10 +353,6 @@
    {
     "num": "2.1",
     "page": 11
-   },
-   {
-    "num": "11.2",
-    "page": 31
    }
   ],
   "M_app_groups": [
@@ -369,7 +370,7 @@
    },
    {
     "num": "8",
-    "page": 24
+    "page": 25
    }
   ],
   "M_app_module_params": [
@@ -405,7 +406,7 @@
    },
    {
     "num": "8",
-    "page": 24
+    "page": 25
    }
   ],
   "m_chub_bus": [
@@ -420,10 +421,16 @@
     "page": 17
    }
   ],
+  "m_chub_schemas": [
+   {
+    "num": "6",
+    "page": 20
+   }
+  ],
   "M_diagnostics": [
    {
     "num": "10.2",
-    "page": 30
+    "page": 31
    }
   ],
   "m_http": [
@@ -439,24 +446,20 @@
    },
    {
     "num": "7",
-    "page": 22
+    "page": 23
    },
    {
     "num": "7.1",
-    "page": 22
+    "page": 23
    }
   ],
   "M_journal": [
    {
     "num": "10",
-    "page": 29
-   },
-   {
-    "num": "10.2",
     "page": 30
    },
    {
-    "num": "11.2",
+    "num": "10.2",
     "page": 31
    }
   ],
@@ -473,11 +476,11 @@
   "M_PROC_archiver_journal": [
    {
     "num": "10",
-    "page": 29
+    "page": 30
    },
    {
     "num": "10.2",
-    "page": 30
+    "page": 31
    }
   ],
   "M_procedures": [
@@ -519,7 +522,7 @@
    },
    {
     "num": "11.2",
-    "page": 31
+    "page": 33
    }
   ],
   "M_tables": [
@@ -535,11 +538,11 @@
    },
    {
     "num": "10",
-    "page": 29
+    "page": 30
    },
    {
     "num": "10.1",
-    "page": 29
+    "page": 30
    }
   ],
   "REG_parameters": [
@@ -553,31 +556,31 @@
    },
    {
     "num": "7",
-    "page": 22
+    "page": 23
    },
    {
     "num": "8.3",
-    "page": 25
+    "page": 26
    },
    {
     "num": "9",
-    "page": 26
+    "page": 27
    }
   ],
   "REG_settings_rights": [
    {
     "num": "10.1",
-    "page": 29
+    "page": 30
    }
   ],
   "SY_creation_requests": [
    {
     "num": "10",
-    "page": 29
+    "page": 30
    },
    {
     "num": "10.1",
-    "page": 30
+    "page": 31
    }
   ]
  }

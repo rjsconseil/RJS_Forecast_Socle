@@ -30,6 +30,18 @@ Une commande peut toucher dix tables. Si la dixième ligne est refusée, les neu
 
 Le point le plus remarquable est l'étape 6. Avant de confirmer, la base recalcule elle-même les lectures touchées par l'écriture, dans la même transaction. Quand la réponse revient à Léa, elle contient déjà les nouveaux totaux, et ce sont ceux de l'état qui vient d'être enregistré.
 
+## Relecture ciblée à haute volumétrie
+
+Une partition qui porte dix ans d'historique rassemble plusieurs dizaines de milliers d'opérations. Relire toute la partition après une seule écriture ferait croître le temps de réponse avec l'ancienneté du compte.
+
+Le m_shell résout ce problème de façon générique, sans aucune règle propre à Forecast :
+
+- une route d'écriture peut déclarer les lots dont elle a besoin juste après confirmation (`lotsApres`) ;
+- `planRelecture` (`m_relecture.mjs`) n'accepte alors de relire en base que ces lots précis et leurs dépendances dans le graphe vivant ;
+- `lireLotsDansUnite` (`m_sgbd.mjs`) ne rapatrie que les tables concernées, et `m_changements.mjs` charge la base de comparaison de manière paresseuse.
+
+Sur PostgreSQL 17, l'ajout d'une écriture (`CHUB.ENTREE.CREER`) descend ainsi à **9,03 ms** (médiane) sur **10 800 opérations** (10 ans) et **17,94 ms** sur **50 400 opérations**, avec un parcours d'index mesuré à `0,031 ms`. Le tout est empaquetable d'un seul bloc en `@rjs/moteur-site`.
+
 ## Quand deux écritures se croisent
 
 Léa enregistre une course depuis son téléphone pendant qu'un onglet ouvert sur son ordinateur valide une échéance. Les deux ont lu la même révision, et une seule peut passer la première.
@@ -61,5 +73,5 @@ La mémoire sert à lire vite, la base fait foi. Une écriture passe entière ou
 :::
 
 :::detail
-**Dans le code :** `api/src/moteur/m_stockage/`, en particulier `m_gestionnaire.mjs` (partitions, reprises, aperçus), `m_changements.mjs` (différences) et `m_sgbd.mjs` (la seule écriture en base du site). **Dans la base :** `M_partitions` garde une ligne par profil, avec sa révision. **Les réglages techniques** (nombre de partitions, taille du groupe de connexions) sont dans le Manuel d'exploitation, RJSF-MX-01.
+**Dans le code :** `api/src/moteur/m_stockage/`, en particulier `m_gestionnaire.mjs` (partitions, reprises, aperçus, `lotsApres`), `m_relecture.mjs` (`planRelecture`), `m_changements.mjs` (différences paresseuses) et `m_sgbd.mjs` (`lireLotsDansUnite`, la seule écriture en base du site). **Dans la base :** `M_partitions` garde une ligne par profil, avec sa révision. **Empaquetage :** `@rjs/moteur-site` (`npm run moteurs:empaqueter`).
 :::

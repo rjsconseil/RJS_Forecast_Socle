@@ -63,8 +63,8 @@ Un cas particulier : si la règle `lifecycle.releaseOnInactive` est active, l'en
 Léa renonce au vélo après avoir payé l'acompte de 200 €. Le plafond de l'enveloppe passe de 630 € à 200 €. Les 30 € accordés pour l'éclairage n'ont pas servi : ils sont annulés. En tout, 430 € redeviennent disponibles. Elle a vu ces chiffres avant de confirmer.
 :::
 
-:::branchement Où sont ces décisions aujourd'hui
-Dans Forecast, au 25 décembre 2026, demandes, dépassements, retours et abandons sont dans les tables `M_envelope_…`. Le bilan d'abandon contient six informations de plus, propres au site : le payé, le reste à payer, et le nombre d'écritures, de répétitions, de demandes et de dépassements arrêtés avec l'enveloppe.
+:::branchement Pilotage opérationnel dans Forecast (v1.1)
+Depuis la version 1.1, l'ensemble de ces gestes est directement pilotable depuis le cockpit `/financement` via **12 demandes CHUB dédiées** (`CHUB.FINANCER.*` : lecture du tableau de bord, détail d'enveloppe, aperçu d'abandon, arbitrage des demandes `DEMANDES.ARBITRER`, facturation des dépassements `DEPASSEMENTS.FACTURER`, déclenchement des retours `RETOURS.DECLENCHER`, ainsi que `ENVELOPPES.LIBERER`, `ENVELOPPES.REPRENDRE` et `ENVELOPPES.CLOTURER`). Chaque écriture bénéficie d'une relecture ciblée `lotsApres` sur les seuls lots de financement, et le moteur s'exporte de manière hermétique en `@rjs/moteur-financement`.
 :::
 
 :::retenir
@@ -72,5 +72,5 @@ Le moteur calcule ce qui manque, l'humain décide, et aucune demande ni aucun d�
 :::
 
 :::detail
-**Dans le code :** `f_moteur/api/f_decisions/f_decisions.mjs` et `f_moteur/api/f_lifecycle/f_lifecycle.mjs`. **Dans la base :** les pistons `F_EXT_3_decisions`, `F_EXT_3_returns`, `F_EXT_5_abandonment` et `F_EXT_5_settlements`. **La liste :** RJSF-RP-02, feuilles « États » et « Leviers ».
+**Dans le code :** `f_moteur/api/f_decisions/f_decisions.mjs` et `f_moteur/api/f_lifecycle/f_lifecycle.mjs`, relayés par `api/src/modules/financer/routes.mjs`. **Dans la base :** schéma `"Financement"`, pistons `F_EXT_3_decisions`, `F_EXT_3_returns`, `F_EXT_5_abandonment` et `F_EXT_5_settlements`. **Empaquetage :** `@rjs/moteur-financement` (`npm run moteurs:empaqueter`).
 :::

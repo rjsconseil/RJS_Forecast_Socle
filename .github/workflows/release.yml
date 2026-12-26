@@ -1,0 +1,103 @@
+# Chaîne de publication officielle (paquets @rjs/*, SDK CHUB, SBOM CycloneDX 1.5, validation Docker).
+# Déclenchée sur les étiquettes `v*` ou manuellement via workflow_dispatch (mode simulation sans publication GitHub).
+name: Publication artefacts et release
+
+permissions:
+  contents: read
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      publier_release:
+        description: 'Créer un brouillon de GitHub Release (uniquement sur étiquette ou test explicite)'
+        required: false
+        default: 'false'
+
+jobs:
+  artefacts:
+    name: Empaquetage @rjs/*, SBOM CycloneDX et vérification corpus
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            web/package-lock.json
+      - run: npm ci
+      - run: npm ci --prefix web
+
+      - name: Vérification sécurité, corpus officiel et contrats
+        run: |
+          npm run livrer:certifier -- --securite
+          npm run docs:officielle:verifier
+          npm run chub:schemas -- --verifier
+          npm run chub:sdk -- --verifier
+          npm run moteurs:empaqueter -- --verifier
+
+      - name: Génération des tarballs @rjs/moteur-site, @rjs/moteur-financement et @rjs/forecast-chub-sdk
+        run: |
+          mkdir -p .release-artefacts
+          npm run moteurs:empaqueter -- --tarballs --sortie .release-artefacts/moteurs
+          cp .release-artefacts/moteurs/tarballs/*.tgz .release-artefacts/
+          npm run chub:sdk -- --sortie .release-artefacts/chub-sdk
+          npm pack --pack-destination .release-artefacts .release-artefacts/chub-sdk
+
+      - name: Génération du SBOM CycloneDX 1.5 et empreintes SHA-256
+        run: |
+          npm run sbom:generer -- --sortie .release-artefacts/sbom-cyclonedx-1.5.json
+          npm run sbom:generer -- --verifier
+          cp api/generated/chub-openapi.json .release-artefacts/chub-openapi.json
+          cp api/generated/chub-schemas.json .release-artefacts/chub-schemas.json
+          (cd .release-artefacts && sha256sum *.tgz *.json > SHA256SUMS.txt)
+          cat .release-artefacts/SHA256SUMS.txt
+
+      - name: Validation de la construction image Docker (production)
+        run: |
+          docker build --tag "rjs-forecast:${GITHUB_REF_NAME}" .
+
+      - name: Téléversement des artefacts de workflow
+        uses: actions/upload-artifact@v4
+        with:
+          name: rjs-forecast-release-${{ github.ref_name }}
+          path: |
+            .release-artefacts/*.tgz
+            .release-artefacts/sbom-cyclonedx-1.5.json
+            .release-artefacts/chub-openapi.json
+            .release-artefacts/chub-schemas.json
+            .release-artefacts/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publication des pièces sur la GitHub Release de l'étiquette
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" \
+              .release-artefacts/*.tgz \
+              .release-artefacts/sbom-cyclonedx-1.5.json \
+              .release-artefacts/chub-openapi.json \
+              .release-artefacts/chub-schemas.json \
+              .release-artefacts/SHA256SUMS.txt \
+              --clobber
+          else
+            gh release create "$TAG" \
+              .release-artefacts/*.tgz \
+              .release-artefacts/sbom-cyclonedx-1.5.json \
+              .release-artefacts/chub-openapi.json \
+              .release-artefacts/chub-schemas.json \
+              .release-artefacts/SHA256SUMS.txt \
+              --title "RJS Forecast $TAG" \
+              --generate-notes
+          fi

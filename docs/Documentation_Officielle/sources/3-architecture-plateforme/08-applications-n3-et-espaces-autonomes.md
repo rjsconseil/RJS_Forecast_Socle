@@ -11,9 +11,9 @@ Toute application N3 de la plateforme s'inscrit par un seul fichier JSON dans `s
 
 | Application N3 | Fiche | Routes / Demandes | Périmètre fonctionnel principal |
 |---|---|---|---|
-| **Mon projet de vie (`MPV`)** | `mon-projet-de-vie.json` | `91` routes (`75` écran + `16` BO) | Budget quotidien, plafonds, mouvements, import bancaire CSV/OFX, projets financés par enveloppes, patrimoine (liquidités + actifs dépréciables/appréciables), clôture de cycle, bilans gelés et projection multi-cycles. |
+| **Mon projet de vie (`MPV`)** | `mon-projet-de-vie.json` | `91` routes (`75` écran + `16` BO) | Budget quotidien, plafonds, mouvements, import bancaire intelligent CSV/OFX (déduplication, catégorisation automatique, aperçu), projets financés par enveloppes, patrimoine (liquidités + actifs), clôture de cycle, bilans gelés et projection multi-cycles. |
 | **Budget Famille (`famille`)** | `famille.json` | `72` demandes (`FB_*`, `24` `PROC_FB_*`) | Foyer multi-utilisateurs (parents pilotes et membres contributeurs/enfants), clés de répartition (parts égales, pourcentages, prorata), conseil de famille, projets collaboratifs (lots, sujets, options, votes avec quorum), récapitulatif et suivi d'épargne. |
-| **Financement (`financer`)** | `financer.json` | `5` demandes dédiées | Cockpit natif du Moteur de Financement `F_` : inspection des deux parties (`F1`–`F5` général / `F6`–`F10` Forecast), leviers et profils par application N3, liste filtrable d'enveloppes, détail multi-sources et simulation d'abandon sans écriture. |
+| **Financement (`financer`)** | `financer.json` | `12` demandes dédiées | Cockpit opérationnel complet du Moteur de Financement `F_` : inspection `F1`–`F10`, profils par application N3, détail multi-sources, simulation d'abandon, arbitrage des demandes, facturation des dépassements, déclenchement des retours, libération, reprise et clôture d'enveloppe. |
 
 ## Les cinq espaces autonomes (`AA_*`)
 
