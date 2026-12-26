@@ -226,7 +226,7 @@ describe('Mon projet de vie · cockpit du projet', () => {
     fixture.detectChanges();
     expect(root.querySelector('dialog')).toBeNull();
     const ask = [...card.querySelectorAll('button')].find((b) =>
-      b.textContent?.includes('Voir l’accord'),
+      b.textContent?.includes('Ouvrir l’accord'),
     );
     ask!.click();
     fixture.detectChanges();

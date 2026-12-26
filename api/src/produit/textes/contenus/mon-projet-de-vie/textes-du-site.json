@@ -154,7 +154,7 @@
     {
       "cle": "libelle.mpv.vivre.role",
       "famille": "Textes des écrans : Mon projet de vie",
-      "texte": "Gérer {terme:TS_Cycle|le} au jour le jour : ce qui entre, ce qui sort et ce qui est prévu, projets compris."
+      "texte": "Ouvrir {terme:TS_Cycle|le} au jour le jour : ce qui entre, ce qui sort et ce qui est prévu, projets compris."
     },
     {
       "cle": "libelle.mpv.vivre.mouvements.aide",

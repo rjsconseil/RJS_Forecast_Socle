@@ -21,6 +21,7 @@ m_enregistrerSourcesCarte({
     { url: '/utilisateurs', label: 'Utilisateurs', section: 'systeme', ecran: 'users/onboarding.ts' },
     { url: '/admin', label: 'Administration', section: 'systeme', ecran: 'admin/admin.ts' },
     { url: '/admin/interfaces', label: 'Interfaces Forecast', section: 'systeme', ecran: 'admin/admin-interfaces.page.ts' },
+    { url: '/admin/chub-api', label: 'Contrat CHUB (OpenAPI)', section: 'systeme', ecran: 'admin/admin-chub-api.page.ts' },
     { url: '/admin/:module', label: 'Module', section: 'systeme', ecran: 'admin/admin-module.page.ts' },
     { url: '/admin/calculs', label: 'Calculs (Administration)', section: 'systeme', ecran: 'admin/metrics.ts' },
     { url: '/admin/calculs/:key', label: 'Formule (Administration)', section: 'systeme', ecran: 'admin/metric-editor.ts' },

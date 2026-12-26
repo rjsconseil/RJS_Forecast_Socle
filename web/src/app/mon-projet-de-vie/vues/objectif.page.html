@@ -72,7 +72,7 @@
           <p>{{ 'libelle.patrimoine.projection.soit' | texte }} <b>{{ k.realAtHorizonCents | cents:'carte' }}</b> {{ 'libelle.patrimoine.projection.en-euros-daujourdhui-3' | texte }}</p>
           @if (pr?.difference?.length) {
             @let gain = pr!.difference!.at(-1)!.nominalCents;
-            <p class="astra-cap-delta" [attr.data-sign]="gain >= 0 ? 'up' : 'down'">{{ gain >= 0 ? '+' : '−' }}{{ (gain >= 0 ? gain : -gain) | cents:'carte' }} {{ 'libelle.patrimoine.projection.par-rapport-a-lobjectif-enregistre' | texte }}</p>
+            <p class="astra-cap-delta" [attr.data-sign]="gain >= 0 ? 'up' : 'down'">{{ gain >= 0 ? '+' : '−' }}{{ abs(gain) | cents:'carte' }} {{ 'libelle.patrimoine.projection.par-rapport-a-lobjectif-enregistre' | texte }}</p>
           }
         } @else if (pr?.reason) {
           <p>{{ pr!.reason }}</p>

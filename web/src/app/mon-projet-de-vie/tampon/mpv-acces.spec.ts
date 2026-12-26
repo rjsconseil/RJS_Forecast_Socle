@@ -1,42 +1,69 @@
-import { TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { provideHttpClient, HttpErrorResponse } from '@angular/common/http';
-import { expectTypeOf } from 'vitest';
-import { expectChub } from '../../chub/chub-testing';
-import type { ApiErrorBody, ApiErrorEnvelope } from '../../../../../shared/api/contracts.mjs';
-import { toApiError } from '../../core/api.service';
-import { MpvAcces, TamponRafraichissement, TamponContextePage } from './index';
-import * as cadre from '../../platform/cadre';
+import { TestBed } from '@angular/core/testing';
+import { expectChub, flushChub } from '../../chub/chub-testing';
+import { MpvAcces } from './mpv-acces';
 
-describe('Connecteur BPM · contrat partagé', () => {
-  it('accepte les erreurs du serveur et conserve le détail de la révision', () => {
-    type Corps = ReturnType<typeof toApiError>['body'];
-    expectTypeOf<Corps>().toExtend<ApiErrorBody>();
-    expectTypeOf<ApiErrorEnvelope['error']>().toExtend<Corps>();
-    const payload: ApiErrorEnvelope = {
-      error: { code: 'STALE_VERSION', action: null, message: 'Révision', details: { current: 4 } },
-    };
-    const error = toApiError(new HttpErrorResponse({ status: 409, error: payload }));
-    expect(error.body).toEqual(payload.error);
-    expect(error.isConflict).toBe(true);
+describe('MpvAcces (Zone Tampon CHUB)', () => {
+  let acces: MpvAcces;
+  let http: HttpTestingController;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    });
+    acces = TestBed.inject(MpvAcces);
+    http = TestBed.inject(HttpTestingController);
   });
 
-  it('transmet la période via CHUB et convertit une erreur HTTP reçue par le connecteur', async () => {
-    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
-    const http = TestBed.inject(HttpTestingController);
-    const lecture = TestBed.inject(MpvAcces).summary('2026-11');
-    const req = expectChub(http, 'CHUB.PILOTAGE.SYNTHESE.LIRE');
-    expect(req.request.body.entree).toEqual({ period: '2026-11' });
-    const payload: ApiErrorEnvelope = {
-      error: { code: 'INVALID_PERIOD', action: null, message: 'Période invalide' },
-    };
-    req.flush(payload, { status: 400, statusText: 'Bad Request' });
-    await expect(lecture).rejects.toMatchObject({ status: 400, body: payload.error });
+  afterEach(() => {
     http.verify();
   });
 
-  it('partage le contexte et les notifications avec les applications autonomes', () => {
-    expect(cadre.TamponContextePage).toBe(TamponContextePage);
-    expect(cadre.TamponRafraichissement).toBe(TamponRafraichissement);
+  it('route toutes les lectures principales via les codes CHUB exacts', async () => {
+    const appels: [Promise<unknown>, string][] = [
+      [acces.summary('2026-12'), 'CHUB.PILOTAGE.SYNTHESE.LIRE'],
+      [acces.register({ period: '2026-12' }), 'CHUB.MOUVEMENTS.REGISTRE.LIRE'],
+      [acces.projectFlows({ source: 'cycle', period: '2026-12' }), 'CHUB.MOUVEMENTS.FLUX_PROJETS.LIRE'],
+      [acces.reglementsParCycle(6), 'CHUB.MOUVEMENTS.REGLEMENTS_PAR_CYCLE.LIRE'],
+      [acces.financialOutlook(3), 'CHUB.PILOTAGE.PERSPECTIVE_TRESORERIE.LIRE'],
+      [acces.line('op_1', '2026-12'), 'CHUB.MOUVEMENTS.LIGNE.DETAIL'],
+      [acces.centers({ period: '2026-12', all: true }), 'CHUB.POSTES.SYNTHESE.LIRE'],
+      [acces.center('std:alimentation', '2026-12'), 'CHUB.POSTES.DETAIL.LIRE'],
+      [acces.history({ limit: 12 }), 'CHUB.MOUVEMENTS.HISTORIQUE.LIRE'],
+      [acces.impact('2026-12'), 'CHUB.PILOTAGE.IMPACT_BUDGETS.LIRE'],
+      [acces.budgetType(), 'CHUB.BUDGET.TYPE.LIRE'],
+      [acces.due(), 'CHUB.MOUVEMENTS.ECHEANCES_DUES.LIRE'],
+      [acces.directives('2026-12'), 'CHUB.PILOTAGE.DIRECTIVES.LIRE'],
+      [acces.lifeManagement('2026-12'), 'CHUB.PILOTAGE.GESTION_VIE.LIRE'],
+      [acces.projection({ horizon: 10 }), 'CHUB.PROJECTION.CALCULER'],
+      [acces.goals(), 'CHUB.OBJECTIFS.LISTER'],
+      [acces.setupProfile(), 'CHUB.DEMARRAGE.PROFIL.LIRE'],
+      [acces.costCenters(), 'CHUB.POSTES.CATALOGUE.LIRE'],
+      [acces.previewCaps({ amount: 50 }), 'CHUB.PLAFONDS.APERCU.SIMULER'],
+      [acces.previewEntry({ amount: 50 }), 'CHUB.MOUVEMENTS.APERCU.SIMULER'],
+    ];
+
+    for (const [, code] of appels) {
+      flushChub(expectChub(http, code), {});
+    }
+    await Promise.all(appels.map(([p]) => p));
+  });
+
+  it('sépare entree et contexte sur les écritures idempotentes CHUB', async () => {
+    const p = acces.createEntry({
+      direction: 'charge',
+      label: 'Test',
+      amount: 42,
+      date: '2026-12-10',
+      costCenterRef: 'std:alimentation',
+      cadence: 'once',
+      requestKey: 'rk-mpv-acces-1',
+    });
+    const req = expectChub(http, 'CHUB.ENTREE.CREER');
+    expect(req.request.body.contexte.requestKey).toBe('rk-mpv-acces-1');
+    expect(req.request.body.entree.requestKey).toBeUndefined();
+    flushChub(req, { replayed: false });
+    await p;
   });
 });

@@ -1803,6 +1803,7 @@
       "chub.parIssue.clientError": "nombre",
       "chub.parIssue.ok": "nombre",
       "chub.parIssue.serverError": "nombre",
+      "chub.rateLimited": "nombre",
       "draining": "oui-non",
       "engine": "texte",
       "errors4xx": "nombre",

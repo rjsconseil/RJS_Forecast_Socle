@@ -4,7 +4,7 @@
 // et projette la réponse en flux normalisés (Classe 1 `vueUtilisateur` + Classe 4 `pilotage` 4a–4f).
 import { fail } from '../m_erreurs.mjs';
 import { separerFluxReponse } from '../../../../shared/moteur/m_flux.mjs';
-import { construireBundleSchemas, construireOpenApiChub, validerEntreeSchema } from './m_chub_schemas.mjs';
+import { construireBundleSchemas, construireOpenApiChub, construireSchemaAutoEntree, validerEntreeSchema } from './m_chub_schemas.mjs';
 
 export const CHUB_PROTOCOL_VERSION = '1.0.0';
 
@@ -44,12 +44,14 @@ export function createChubBus(routes, catalogue = [], { expositions = [], champs
       throw new Error(`CHUB : demande dupliquée dans le catalogue (${entry.demande}).`);
     }
     const cible = routeParCle.get(`${entry.methode} ${entry.route}`) ?? null;
+    const autoSchemaEntree = entry.schema?.entree ? null : construireSchemaAutoEntree(entry, champs);
     parDemande.set(entry.demande, {
       ...entry,
       transport: entry.transport ?? 'json',
       publique: Boolean(entry.publique),
       idempotenceEtat: Boolean(entry.idempotenceEtat),
       schema: entry.schema ?? null,
+      autoSchemaEntree,
       cible,
     });
   }
@@ -89,9 +91,11 @@ export function createChubBus(routes, catalogue = [], { expositions = [], champs
       }
     }
 
-    // Validation d'entrée déclarative JSON Schema (opt-in si la demande déclare `schema.entree`).
+    // Validation d'entrée JSON Schema active à 100 % : schéma déclaratif explicite prioritaire, sinon schéma structurel auto-compilé.
     if (entry.schema?.entree) {
       validerEntreeSchema(entree, entry.schema.entree, code);
+    } else if (entry.autoSchemaEntree) {
+      validerEntreeSchema(entree, entry.autoSchemaEntree, code);
     }
 
     const params = {};

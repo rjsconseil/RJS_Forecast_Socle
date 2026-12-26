@@ -1,5 +1,5 @@
 {
- "nombre": 3783,
+ "nombre": 3792,
  "textes": {
   "libelle.commun.x": "×",
   "libelle.site.app.bienvenue": "Bienvenue",
@@ -21,7 +21,7 @@
   "libelle.site.app.reglages-de-cette-page": "Réglages de cette page",
   "libelle.site.reperes.textes-reperes": "Textes réglables repérés sur cette page",
   "libelle.site.reperes.n-textes-reperes": "{nombre} {accord:nombre|texte réglable repéré|textes réglables repérés} sur cette page",
-  "libelle.site.reperes.voir-la-liste": "Voir la liste",
+  "libelle.site.reperes.voir-la-liste": "Afficher la liste",
   "libelle.site.reperes.quitter": "Quitter le repérage",
   "libelle.site.app.rjs": "RJS",
   "libelle.site.app.forecast-2": "Forecast",
@@ -281,7 +281,7 @@
     "libelle.mpv.preparer.role": "Poser le budget de chaque {terme:TS_Cycle} : les {terme:TS_Echeance|pluriel} récurrentes et les {terme:TS_Plafond|pluriel} des {terme:TS_Poste|pluriel}.",
     "libelle.mpv.preparer.budget.aide": "Les revenus et les charges qui reviennent. Ils forment le budget de référence de chaque {terme:TS_Cycle}.",
     "libelle.mpv.vivre": "Vivre {terme:TS_Cycle|le}",
-    "libelle.mpv.vivre.role": "Gérer {terme:TS_Cycle|le} au jour le jour : ce qui entre, ce qui sort et ce qui est prévu, projets compris.",
+    "libelle.mpv.vivre.role": "Ouvrir {terme:TS_Cycle|le} au jour le jour : ce qui entre, ce qui sort et ce qui est prévu, projets compris.",
     "libelle.mpv.vivre.mouvements.aide": "Le quotidien et les projets, ligne par ligne. Le salaire, les {terme:TS_Depense|pluriel} du quotidien et les règlements des projets sont rangés sous les mêmes {terme:TS_Poste|pluriel}. Ouvrez une ligne pour la régler ou la corriger.",
     "libelle.mpv.vivre.calendrier": "Calendrier",
     "libelle.mpv.vivre.calendrier.aide": "Ce qui entre et ce qui sort, jour par jour. Choisissez une date pour voir ensemble les rentrées attendues, les paiements et les {terme:TS_Echeance|pluriel} des projets.",

@@ -97,6 +97,7 @@ const mainRoutes: Routes = [
   { path: 'admin/calculs', title: 'Calculs — Administration', loadComponent: () => import('./admin/metrics').then((m) => m.AdminMetrics) },
   { path: 'admin/calculs/:key', title: 'Formule — Administration', loadComponent: () => import('./admin/metric-editor').then((m) => m.MetricEditor) },
   { path: 'admin/interfaces', title: 'Interfaces Forecast — Administration', loadComponent: () => import('./admin/admin-interfaces.page').then((m) => m.AdminInterfacesPage) },
+  { path: 'admin/chub-api', title: 'Contrat CHUB OpenAPI — Administration', loadComponent: () => import('./admin/admin-chub-api.page').then((m) => m.AdminChubApiPage) },
   // La page de chaque module, par son identifiant, son nom ou un alias : après toutes les autres adresses de /admin.
   { path: 'admin/:module', title: 'Module — Administration', loadComponent: () => import('./admin/admin-module.page').then((m) => m.AdminModulePage) },
   // ---------- Applications : chaque déclaration apporte ses adresses (`platform/applications.ts`) ----------

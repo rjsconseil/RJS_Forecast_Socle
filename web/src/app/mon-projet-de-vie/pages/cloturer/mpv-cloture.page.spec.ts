@@ -230,7 +230,7 @@ describe('page Clôture du cycle', () => {
     expect(cards.map((c) => c.getAttribute('data-tone'))).toEqual(['n4', 'n2']);
     expect(texts('.rs-problem')).toEqual(['2 points restent ouverts.', '1 poste dépasse son plafond.']);
     expect(texts('.rs-steps .rs-text', cards[0])).toEqual(['Validez chaque point ouvert dans « À valider ».', 'Réglez les échéances du cycle.']);
-    expect(texts('.rs-go', cards[0])).toEqual(['Voir sur cette page →', 'Y aller →']);
+    expect(texts('.rs-go', cards[0])).toEqual(['Ouvrir sur cette page →', 'Y aller →']);
     expect(cards[0].querySelector<HTMLAnchorElement>('a.rs-go')!.getAttribute('href')).toBe('/mon-projet-de-vie/mouvements');
     expect(cards[0].querySelector<HTMLAnchorElement>('.rs-items a')!.getAttribute('href')).toBe('/mon-projet-de-vie/mouvements?ligne=alim');
     expect(cards[1].querySelector<HTMLAnchorElement>('.rs-items a')!.getAttribute('href')).toBe('/mon-projet-de-vie/plafonds/alimentation?period=2026-11');
@@ -246,7 +246,7 @@ describe('page Clôture du cycle', () => {
     const card = (key: string) => dom().querySelector(`#closing-check-${key}`)!;
     const acts = (key: string, sel: string) => [...card(key).querySelectorAll(sel)].map((a) => [...a.children].map((e) => e.textContent!.trim()).join(' | '));
     // Chaque lien vers une page de correction a, à sa gauche, sa fenêtre quand le site a le formulaire.
-    expect(acts('points', '.rs-steps .rs-acts')).toEqual(['Voir sur cette page →', 'Régler le problème | Y aller →']);
+    expect(acts('points', '.rs-steps .rs-acts')).toEqual(['Ouvrir sur cette page →', 'Régler le problème | Y aller →']);
     expect(acts('points', '.rs-items .rs-acts')).toEqual(['Régler le problème | Corriger →']);
     expect(acts('caps', '.rs-steps .rs-acts')).toEqual(['Régler le problème | Y aller →']);
     expect(acts('caps', '.rs-items .rs-acts')).toEqual(['Régler le problème | Corriger →']);

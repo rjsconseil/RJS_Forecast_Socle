@@ -2,7 +2,7 @@
 
 > **Document maître unique (v2.0 — fusion complète)** : ce document unifie et remplace définitivement les anciens documents séparés (`ARCHITECTURE-COUCHES-ET-CHUB.md` et `CONTRAT-INTERFACE-CHUB.md`). Il constitue **l'unique source de vérité** couvrant :
 > 1. La **stratification officielle des 6 strates** de RJS Forecast et la convention de nommage `M_` / `FN_` / `<SEC>_`.
-> 2. La **raison d'être, l'architecture interne et le protocole exact** de **`CHUB` (Central HUB)** (`protocole: "1.0.0"`, table SQL statique `M_interfaces`, coquille neutre `/forecast` & `/forecast/**`, bus `POST /api/chub/demande` + `GET /api/chub/flux` + `POST /api/chub/telecharger`, 4 classes de flux, 40 codes d'erreur, client `ChubClient`, garde-fou `controle:chub`).
+> 2. La **raison d'être, l'architecture interne et le protocole exact** de **`CHUB` (Central HUB)** (`protocole: "1.0.0"`, table SQL statique `M_interfaces`, coquille neutre `/forecast` & `/forecast/**`, bus `POST /api/chub/demande` + `GET /api/chub/flux` + `POST /api/chub/telecharger`, 4 classes de flux, 41 codes d'erreur, client `ChubClient`, garde-fou `controle:chub`).
 > 3. **10 chapitres fleuves (Domaines 0 à 9)** couvrant l'intégralité des **94 demandes du cœur `BPM`** (`3 CHUB.INTERFACE.*` + bijection 100 % sur les **82 routes de l'application back-office `BPM` N3**) : pour chaque domaine, tous les tenants et aboutissants fonctionnels, tout le contexte technique SQL/JS/OM, une fiche détaillée appel par appel (entrées, sorties, validations, erreurs exactes, effets de bord) et un guide de diagnostic terrain pour les incidents réels.
 > 4. **L'Annexe 1** (tableau normatif complet des 94 appels du cœur `BPM` avec exemples concrets sur chaque ligne), **l'Annexe 2** (appels transverses Socle `N0`–`N2`) et **l'Annexe 3** (les 16 capacités `BPM` prêtes non encore exposées dans « Mon projet de vie »).
 >
@@ -34,7 +34,7 @@
   - [2.3 Table SQL statique `M_interfaces` et pilotage par identifiant entier (`1..N`)](#23-table-sql-statique-m_interfaces-et-pilotage-par-identifiant-entier-1n)
   - [2.4 Coquille neutre `/forecast` & `/forecast/**` et débranchement administrable](#24-coquille-neutre-forecast--forecast-et-débranchement-administrable)
   - [2.5 Mécanique interne du bus `POST /api/chub/demande`, HTTP, sécurité et SSE](#25-mécanique-interne-du-bus-post-apichubdemande-http-sécurité-et-sse)
-  - [2.6 Idempotence, concurrence optimiste et catalogue des 40 codes `DomainError`](#26-idempotence-concurrence-optimiste-et-catalogue-des-39-codes-domainerror)
+  - [2.6 Idempotence, concurrence optimiste et catalogue des 41 codes `DomainError`](#26-idempotence-concurrence-optimiste-et-catalogue-des-39-codes-domainerror)
   - [2.7 Consommation Angular (`ChubClient`), garde-fou `controle:chub` et guides de terrain](#27-consommation-angular-chubclient-garde-fou-controlechub-et-guides-de-terrain)
 - [Chapitre 3 — Domaine 0 : Branchement d'Interface, Coquille neutre & Débranchement (3 appels)](#chapitre-3--domaine-0--branchement-dinterface-coquille-neutre--débranchement-3-appels)
 - [Chapitre 4 — Domaine 1 : Initialisation, Préparation & Composition `BPM` (4 appels)](#chapitre-4--domaine-1--initialisation-préparation--composition-bpm-4-appels)
@@ -368,7 +368,7 @@ sequenceDiagram
 
 ---
 
-## 2.6 Idempotence, concurrence optimiste et catalogue des 40 codes `DomainError`
+## 2.6 Idempotence, concurrence optimiste et catalogue des 41 codes `DomainError`
 
 - **Idempotence (`idempotence: true` → `om.command(..., { creation: true })`)** :
   - Exige `requestKey` (`string`, longueur `8..200`, Classe 3). Sinon `400 VALIDATION` (`{ field: 'requestKey' }`).
@@ -379,7 +379,7 @@ sequenceDiagram
   - Paramètres d'administration (`parameterRevisionOf`, Domaine 0) : `expectedRevision` entier **`>= 0`** (`0` pour un paramètre jamais administré).
 - **Enveloppe d'erreur HTTP standard** : `{ "error": { "code": "<CODE>", "action": "<commande|null>", "message": "<message FR>", "details": { ... } } }`.
 
-### Catalogue complet des 40 codes `ERROR_HTTP` (`api/src/moteur/m_erreurs.mjs`)
+### Catalogue complet des 41 codes `ERROR_HTTP` (`api/src/moteur/m_erreurs.mjs`)
 
 | Code `DomainError` | HTTP | Cause exacte | Conduite à tenir côté interface / diagnostic |
 | --- | :---: | --- | --- |
@@ -412,6 +412,7 @@ sequenceDiagram
 | `CLOSING_INCOHERENT` | `422` | Contrôle bloquant de cohérence en échec (`points`, `integrity`, `result`) | Consulter `details.blocking` et corriger l'anomalie avant clôture. |
 | `OVERRUN_AUTHORIZATION_REQUIRED` | `422` | Dépassement du plafond d'enveloppe (`details: { reason: 'ventilation'|'reglement', overrunCents, ... }`) | Proposer à l'utilisateur d'autoriser le dépassement (`fund: true` ou `authorizeOverrun: true` ou demande). |
 | `AUTH_THROTTLED` | `429` | Trop de tentatives de connexion/inscription (`M_limites`) | Attendre l'expiration de la fenêtre de limitation. |
+| `RATE_LIMITED` | `429` | Quota de requêtes CHUB dépassé par IP/session (`SOCLE_CHUB_RATE_LIMIT`) | Temporiser selon `Retry-After` / `details.retryAfterSeconds`. |
 | `LAYER_VIOLATION` | `500` | Violation interne P1/P4 (module lisant une nature/lecture non déclarée) | Bug serveur à corriger (déclaration `reads` / `dependsOn`). |
 | `WRITE_OUTSIDE_DOMAIN` | `500` | Violation P2 : écriture sur une nature d'un autre module | Bug serveur : passer par le service propriétaire. |
 | `UNTRACKED_WRITE` | `500` | Mutation directe du brouillon hors `om.create`/`om.update` | Bug serveur : passer par Object Management. |
@@ -464,7 +465,7 @@ Exécuté dans `npm run check` et `npm run livrer:certifier` (sans ouvrir Postgr
 3. Contrôle la **neutralité absolue** de `web/src/app/chub/` (hors `.spec.ts`) et `web/src/app/core/chub-interface.ts` : zéro occurrence de `'bpm-astra'` / `'mon-projet-de-vie'`, zéro import depuis `astra/`, `mon-projet-de-vie/` ou `bpm/`.
 
 ### Guide de terrain — Arbre de diagnostic d'un incident réel
-1. **Un appel échoue avec `4xx`/`5xx`** : noter le `x-request-id` de la réponse, lire `error.code`, `error.action`, `error.details`, puis ouvrir la table des 40 codes d'erreur (§2.6) et la section **Diagnostics terrain** du domaine concerné (Chapitres 3 à 12).
+1. **Un appel échoue avec `4xx`/`5xx`** : noter le `x-request-id` de la réponse, lire `error.code`, `error.action`, `error.details`, puis ouvrir la table des 41 codes d'erreur (§2.6) et la section **Diagnostics terrain** du domaine concerné (Chapitres 3 à 12).
 2. **Un chiffre paraît faux ou `null`** :
    - Vérifier si `status === 'unavailable'` + `unavailableReason` (`null ≠ 0`, §1.4).
    - Vérifier la période lue (`period` implicite = `firstOpen` en phase `to_close` !).

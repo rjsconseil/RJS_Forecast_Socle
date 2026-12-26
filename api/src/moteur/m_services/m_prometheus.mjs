@@ -71,6 +71,9 @@ export function createMetricsCollector() {
           '# HELP rjs_chub_hors_chub_rejected_total Total direct legacy /api/* requests rejected (404) outside CHUB.',
           '# TYPE rjs_chub_hors_chub_rejected_total counter',
           `rjs_chub_hors_chub_rejected_total{${inst}} ${runtimeStats.chub.horsChubRejected ?? 0}`,
+          '# HELP rjs_chub_rate_limited_total Total CHUB requests rejected (429) by rate limiter.',
+          '# TYPE rjs_chub_rate_limited_total counter',
+          `rjs_chub_rate_limited_total{${inst}} ${runtimeStats.chub.rateLimited ?? 0}`,
         );
       }
       if (store) {

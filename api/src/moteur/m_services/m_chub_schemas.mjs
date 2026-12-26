@@ -535,8 +535,39 @@ function correspondType(val, typeAttendu) {
   }
 }
 
+const CHAMPS_POLYMORPHES_EXCLUS = new Set(['value', 'valeur', 'valeurDefaut', 'settings', 'payload', 'data']);
+
 /**
- * Validateur léger JSON Schema Draft 2020-12 sans dépendance pour `entry.schema.entree` (opt-in par demande).
+ * Construit un validateur structurel léger dérivé automatiquement du relevé `champs-chub.json` pour toute demande
+ * sans `entry.schema.entree` manuel (garantit une couverture d'exécution de 100 % sur le goulet CHUB sans casser
+ * les champs polymorphes de paramètres ni les tolérances historiques de coercition texte/nombre).
+ */
+export function construireSchemaAutoEntree(entry, champs) {
+  if (!entry || entry.methode === 'GET') return null;
+  const fiche = champs?.[entry.demande];
+  const entree = fiche?.entree;
+  if (!entree || typeof entree !== 'object') return { type: 'object' };
+  const properties = {};
+  for (const [chemin, expr] of Object.entries(entree)) {
+    if (CHAMPS_POLYMORPHES_EXCLUS.has(chemin) || chemin.includes('.') || chemin.includes('[') || chemin.includes('{')) continue;
+    const parts = String(expr ?? '').split('|').map((s) => s.trim()).filter((p) => p && p !== 'facultatif');
+    if (!parts.length) continue;
+    const types = [...new Set(parts.map((p) => {
+      if (p === 'oui-non') return 'boolean';
+      if (p === 'liste') return 'array';
+      if (p === 'vide') return 'null';
+      return null;
+    }))];
+    // On n'active la vérification structurelle automatique que pour les types structurels non ambigus (boolean / array).
+    if (types.every(Boolean) && types.some((t) => t === 'boolean' || t === 'array')) {
+      properties[chemin] = { type: types.length === 1 ? types[0] : types };
+    }
+  }
+  return { type: 'object', properties };
+}
+
+/**
+ * Validateur léger JSON Schema Draft 2020-12 sans dépendance pour `entry.schema.entree` (ou schéma auto-compilé).
  * Lève `DomainError('VALIDATION', ...)` dès la première non-conformité.
  */
 export function validerEntreeSchema(valeur, schema, demande, chemin = '') {

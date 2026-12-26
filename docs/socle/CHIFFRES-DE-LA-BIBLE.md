@@ -24,7 +24,7 @@ Fichier généré par `npm run bible:chiffres -- --maj` : ne pas le modifier à 
 | Modules du serveur | 14 | `api/src/modules/index.mjs` |
 | Routes de l’API au contrat | 315 | `api/test/contrat/routes-api.json` |
 | Exports du grand noyau au contrat | 182 | `api/test/contrat/interface-site.json` |
-| Codes d’erreur | 40 | `api/src/moteur/m_erreurs.mjs` |
+| Codes d’erreur | 41 | `api/src/moteur/m_erreurs.mjs` |
 | Métriques bpm.* | 39 | `api/src/modules/mon-projet-de-vie/metrics.mjs` |
 | Métriques du tableau de bord par défaut | 17 | `api/src/modules/mon-projet-de-vie/metrics.mjs` |
 | Variables sources des métriques | 26 | `api/src/modules/` |
