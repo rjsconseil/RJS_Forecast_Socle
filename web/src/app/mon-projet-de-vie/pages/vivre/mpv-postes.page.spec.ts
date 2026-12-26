@@ -2,8 +2,8 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { Api, RecetteContext } from '../../../core/api.service';
-import { BpmApi } from '../../../platform/connexion';
-import { BPM_PAGE_PATH } from '../../bpm/ui/bpm-page-path';
+import { MpvAcces } from '../../tampon';
+import { BPM_PAGE_PATH } from '../../ui/bpm-page-path';
 import { mpvPagePath } from '../../mpv-parcours';
 import { MpvPostesPage } from './mpv-postes.page';
 
@@ -27,7 +27,7 @@ describe('Mon projet de vie › Postes', () => {
     TestBed.configureTestingModule({ providers: [
       provideRouter([{ path: 'mon-projet-de-vie/mouvements', component: MpvPostesPage }]),
       { provide: BPM_PAGE_PATH, useValue: mpvPagePath },
-      { provide: Api, useValue: {} }, { provide: BpmApi, useValue: { ...api, summary: async () => ({ context }) } },
+      { provide: Api, useValue: {} }, { provide: MpvAcces, useValue: { ...api, summary: async () => ({ context }) } },
     ] });
     TestBed.inject(RecetteContext).select('mpv-postes-test', { remember: false });
     harness = await RouterTestingHarness.create();

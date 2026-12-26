@@ -3,8 +3,8 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { DataChanges } from '../../core/data-changes';
-import { BpmApi } from '../../platform/connexion';
-import { apiFixtures } from '../bpm/testing/api-fixtures';
+import { MpvAcces } from '../tampon';
+import { apiFixtures } from '../testing/api-fixtures';
 import { MpvCadre } from './mpv-cadre';
 
 /** Un écran du parcours réduit à ses liens : ceux qui créent, ceux qui naviguent. */
@@ -48,7 +48,7 @@ describe('cadre de Mon projet de vie', () => {
     TestBed.configureTestingModule({
       providers: [
         provideRouter([{ path: 'mon-projet-de-vie/' + slug, component: MpvCadre, data }, { path: '**', component: EcranEssai }]),
-        { provide: BpmApi, useValue: api },
+        { provide: MpvAcces, useValue: api },
         { provide: DataChanges, useValue: { localVersion: version, version, remoteVersion: signal(0) } },
       ],
     });

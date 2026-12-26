@@ -23,7 +23,7 @@ async function setup(options) {
   const groceries = await rec('Courses', 'charge', 300, '2026-11-20');
   const internet = await rec('Internet', 'charge', 30, '2026-11-28');
   const plumber = (await budget.createOperation(ctx, { requestKey: key('op'), status: 'planned', direction: 'charge', label: 'Plombier', amount: 120, date: '2026-11-25', costCenterRef: 'std:divers' })).operation;
-  return { socle, ctx, budget, bpm: socle.modules.bpm, salary, rent, groceries, internet, plumber };
+  return { socle, ctx, budget, bpm: socle.modules['mon-projet-de-vie'], salary, rent, groceries, internet, plumber };
 }
 const settle = (t, r, occurrenceDate, realizedDate = occurrenceDate, realizedAmount) =>
   t.budget.settleOccurrence(t.ctx, r.id, { requestKey: key('settle'), occurrenceDate, realizedDate, ...(realizedAmount ? { realizedAmount } : {}) });
@@ -257,9 +257,9 @@ test('report : seuls les points ouverts non bloquants, vers un cycle à venir ; 
 test('projets et décisions : flux à valider, décision prise à l’instant, décision reportée au cycle suivant', async () => {
   const { socle } = await makeSocle({ closingLock: true });
   const { ctx } = await makeUser(socle, { label: 'Projets', openingStock: 5000, anchorDay: 1, cycleStartDate: '2026-11-01' });
-  const P = socle.modules.bpm.projects;
+  const P = socle.modules['mon-projet-de-vie'].projects;
   const B = socle.modules.budget;
-  const bpm = socle.modules.bpm;
+  const bpm = socle.modules['mon-projet-de-vie'];
   const p = await P.createProject(ctx, { requestKey: key(), title: 'Cuisine', amount: 2000 });
   const task = async (title) => (await P.createTask(ctx, { requestKey: key(), projectId: p.coreProjectId, title })).task;
   const [works, extra] = [await task('Travaux'), await task('Électroménager')];

@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { Router } from '@angular/router';
 import { PercentPipe } from '../../core/format';
 import { TextePipe, texteDuSite } from '../../core/textes';
-import { BpmPageContext } from '../../platform/page-context';
+import { TamponContextePage } from '../../platform/tampon/tampon-contexte';
 import { FamilleColonneBloc } from '../cadre/famille-colonne';
 import { FamilleLecture } from '../composants/famille-lecture';
 import { FamillePriorite } from '../composants/famille-priorite';
@@ -35,7 +35,7 @@ export class FamilleProjetsPage {
   protected readonly gestes = inject(GestesProjets);
   protected readonly decisions = inject(GestesDecisions);
   private readonly foyer = inject(FamilleFoyer);
-  private readonly ctx = inject(BpmPageContext);
+  private readonly ctx = inject(TamponContextePage);
   private readonly routeur = inject(Router);
   protected readonly droits = this.foyer.droits;
   protected readonly quand = QUAND;

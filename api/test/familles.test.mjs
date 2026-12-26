@@ -4,9 +4,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { camille, key, makeSocle, operation, rejects, TODAY } from './helpers.mjs';
-import { FAMILLES, FAMILLES_DEPENSES, FAMILLES_REVENUS, FAMILLE_LABEL, familleOf } from '../src/modules/bpm/familles.mjs';
+import { FAMILLES, FAMILLES_DEPENSES, FAMILLES_REVENUS, FAMILLE_LABEL, familleOf } from '../src/modules/mon-projet-de-vie/familles.mjs';
 
-const P = (socle) => socle.modules.bpm.projects;
+const P = (socle) => socle.modules['mon-projet-de-vie'].projects;
 
 test('les cases du budget : 2 pour les revenus, 4 pour les dépenses, chacune nommée par la liste du site', () => {
   assert.deepEqual(FAMILLES_REVENUS, ['revenu.recurrent', 'revenu.ponctuel']);
@@ -43,7 +43,7 @@ test('registre du cycle : chaque élément a sa case, les cases couvrent tout le
   await operation(socle, ctx, { direction: 'charge', label: 'Cinéma', amount: 15, date: TODAY, costCenterRef: 'std:loisirs' });
   await operation(socle, ctx, { direction: 'income', label: 'Remboursement', amount: 40, date: TODAY });
 
-  const reg = socle.modules.bpm.reads.register(ctx, { period: '2026-11', groupBy: 'famille' });
+  const reg = socle.modules['mon-projet-de-vie'].reads.register(ctx, { period: '2026-11', groupBy: 'famille' });
   const parLibelle = Object.fromEntries(reg.lines.map((l) => [l.label, l.famille]));
   assert.deepEqual(parLibelle, {
     Salaire: 'revenu.recurrent', Remboursement: 'revenu.ponctuel',
@@ -58,10 +58,10 @@ test('registre du cycle : chaque élément a sa case, les cases couvrent tout le
   assert.deepEqual(reg.groups.map((g) => g.key), FAMILLES, 'dans l’ordre de la liste');
   assert.equal(reg.groups[0].label, FAMILLE_LABEL['revenu.recurrent']);
 
-  const filtre = socle.modules.bpm.reads.register(ctx, { period: '2026-11', famille: 'depense.recurrente.essentielle' });
+  const filtre = socle.modules['mon-projet-de-vie'].reads.register(ctx, { period: '2026-11', famille: 'depense.recurrente.essentielle' });
   assert.deepEqual(filtre.lines.map((l) => l.label), ['Loyer']);
   assert.equal(filtre.filters.famille, 'depense.recurrente.essentielle');
-  assert.throws(() => socle.modules.bpm.reads.register(ctx, { period: '2026-11', famille: 'autre' }), (e) => e.code === 'VALIDATION');
+  assert.throws(() => socle.modules['mon-projet-de-vie'].reads.register(ctx, { period: '2026-11', famille: 'autre' }), (e) => e.code === 'VALIDATION');
 });
 
 test('projet de la vie : non essentiel par défaut, essentiel s’il est choisi, et ses dépenses suivent ce choix', async () => {

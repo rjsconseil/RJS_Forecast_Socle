@@ -1,8 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { MetricTilesComponent, type MetricTile } from './metric-tiles.component';
-import { projectBudgetTiles } from '../mon-projet-de-vie/bpm/projects/project-budget-tiles';
-import type { BpmProjectDetail } from '../platform/connexion';
+import { projectBudgetTiles } from '../mon-projet-de-vie/projets/project-budget-tiles';
+import type { BpmProjectDetail } from '../mon-projet-de-vie/tampon';
 
 describe('MetricTilesComponent & projectBudgetTiles · 3 soldes et 3 états (Tome 10 §14.2 & §17)', () => {
   it('distingue visuellement les états inconnu, zéro et calcul impossible et émet figureSelected au clic', () => {

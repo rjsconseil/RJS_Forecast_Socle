@@ -26,7 +26,7 @@ test('textes de l’interface : valeurs remplies, garde-fous, réglage lu par la
 
   await rejects(admin.setParameter('vocabulaire.textes', { value: avec('meteo.cap.reste', '{x}'), expectedRevision: t().parameter.revision }), 'VALIDATION');
   await admin.setParameter('vocabulaire.textes', { value: avec('meteo.regle.soleil', 'Rien à signaler.'), expectedRevision: t().parameter.revision });
-  const regle = socle.modules.bpm.meteo.report(ctx).legend.rule;
+  const regle = socle.modules['mon-projet-de-vie'].meteo.report(ctx).legend.rule;
   assert.equal(regle.find((r) => r.weather === 'soleil').when, 'Rien à signaler.');
 
   // Réglage global : il survit au rechargement, puis on reprend les textes d'origine.

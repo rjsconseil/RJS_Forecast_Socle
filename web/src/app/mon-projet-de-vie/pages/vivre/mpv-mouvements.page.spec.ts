@@ -2,8 +2,8 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { Api } from '../../../core/api.service';
-import { BpmApi } from '../../../platform/connexion';
-import { apiFixtures } from '../../bpm/testing/api-fixtures';
+import { MpvAcces } from '../../tampon';
+import { apiFixtures } from '../../testing/api-fixtures';
 import { MpvMouvementsPage } from './mpv-mouvements.page';
 
 /** Écran Mouvements (registre de flux), sur les réponses de la vraie API (profil de recette, novembre 2026). */
@@ -35,7 +35,7 @@ describe('écran Mouvements (Mon projet de vie, étape Vivre le cycle)', () => {
     TestBed.configureTestingModule({
       providers: [
         provideRouter([{ path: 'mouvements', component: MpvMouvementsPage, data }]),
-        { provide: BpmApi, useValue: bpm },
+        { provide: MpvAcces, useValue: bpm },
         { provide: Api, useValue: { tasks: vi.fn().mockResolvedValue(f.tasks) } },
       ],
     });

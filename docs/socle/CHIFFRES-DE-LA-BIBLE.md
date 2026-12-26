@@ -15,18 +15,18 @@ Fichier généré par `npm run bible:chiffres -- --maj` : ne pas le modifier à 
 | Demandes du cœur en GET | 44 | `api/src/produit/chub-catalogue.mjs` |
 | Demandes du cœur en POST | 35 | `api/src/produit/chub-catalogue.mjs` |
 | Demandes du cœur en PUT | 13 | `api/src/produit/chub-catalogue.mjs` |
-| Routes du module BPM | 89 | `api/src/modules/bpm/routes.mjs` |
-| Demandes communes à Mon projet de vie et BPM-Astra | 73 | `api/src/produit/chub-catalogue.mjs` |
-| Demandes étiquetées BPM-Astra | 0 | `api/src/produit/chub-catalogue.mjs` |
-| Demandes étiquetées back-office BPM | 16 | `api/src/produit/chub-catalogue.mjs` |
-| Demandes BPM-Astra ou back-office | 16 | `api/src/produit/chub-catalogue.mjs` |
+| Routes du module Mon projet de vie | 89 | `api/src/modules/mon-projet-de-vie/routes.mjs` |
+| Demandes exposées à l’écran Mon projet de vie | 73 | `api/src/modules/mon-projet-de-vie/demandes.mjs` |
+| Demandes étiquetées BPM-Astra (supprimé) | 0 | `api/src/produit/chub-catalogue.mjs` |
+| Demandes back-office Mon projet de vie | 16 | `api/src/modules/mon-projet-de-vie/demandes.mjs` |
+| Demandes back-office hors écran | 16 | `api/src/modules/mon-projet-de-vie/demandes.mjs` |
 | Interfaces enregistrées | 3 | `api/src/produit/chub-interfaces.mjs` |
 | Modules du serveur | 14 | `api/src/modules/index.mjs` |
 | Routes de l’API au contrat | 306 | `api/test/contrat/routes-api.json` |
-| Exports du grand noyau au contrat | 179 | `api/test/contrat/interface-site.json` |
+| Exports du grand noyau au contrat | 182 | `api/test/contrat/interface-site.json` |
 | Codes d’erreur | 39 | `api/src/moteur/m_erreurs.mjs` |
-| Métriques bpm.* | 39 | `api/src/modules/bpm/metrics.mjs` |
-| Métriques du tableau de bord par défaut | 17 | `api/src/modules/bpm/metrics.mjs` |
+| Métriques bpm.* | 39 | `api/src/modules/mon-projet-de-vie/metrics.mjs` |
+| Métriques du tableau de bord par défaut | 17 | `api/src/modules/mon-projet-de-vie/metrics.mjs` |
 | Variables sources des métriques | 26 | `api/src/modules/` |
 | Pages sémantiques de /forecast | 19 | `shared/moteur/m_cibles.mjs` |
 | Champs de classe 3 | 9 | `shared/moteur/m_flux.mjs` |

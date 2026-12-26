@@ -49,7 +49,7 @@ test('deuxième application · serveur : un module de niveau 3 se branche à cô
   const scope = socle.scopeOf('sante');
   assert.ok(scope.modules.core);
   assert.throws(() => scope.modules.budget, fails('LAYER_VIOLATION'), 'elle ne voit que ce qu’elle déclare');
-  assert.throws(() => socle.scopeOf('bpm').modules.sante, fails('LAYER_VIOLATION'), 'BPM ne la voit pas');
+  assert.throws(() => socle.scopeOf('mon-projet-de-vie').modules.sante, fails('LAYER_VIOLATION'), 'BPM ne la voit pas');
   assert.throws(() => socle.scopeOf('budget').modules.sante, fails('LAYER_VIOLATION'), 'le dessous ignore le dessus');
   await assert.rejects(socle.modules.sante.renameUser(ctx), fails('WRITE_OUTSIDE_DOMAIN'));
 
@@ -57,7 +57,7 @@ test('deuxième application · serveur : un module de niveau 3 se branche à cô
   const schema = (await socle.data.describe()).schemas.find((entry) => entry.module === 'sante');
   assert.deepEqual([schema.name, schema.space, schema.collections.map((collection) => collection.name)], ['application.sante', 'application.sante', ['healthRecords']]);
   const spaces = await sqlEssai(pgUrl, 'SELECT collection, table_name, space FROM \"M_tables\"');
-  assert.ok(spaces.some((t) => t.space === 'application.bpm'));
+  assert.ok(spaces.some((t) => t.space === 'application.mon-projet-de-vie'));
   assert.deepEqual(spaces.filter((t) => t.space === 'application.sante').map((t) => [t.collection, t.table_name]), [['healthRecords', 'SY_health_records']], 'hors des cinq sections du site : table système');
 
   // Ses routes sont servies, et BPM fonctionne comme avant.
@@ -68,7 +68,7 @@ test('deuxième application · serveur : un module de niveau 3 se branche à cô
 
 test('deuxième application · CHUB : ses demandes sont contrôlées comme celles de BPM', async () => {
   const modules = [...SOCLE_MODULES, santeModule];
-  const demande = { ...CHUB_CATALOGUE.find((d) => d.methode === 'GET' && d.acteur === 'bpm'), demande: 'CHUB.SANTE.DOSSIERS.LISTER', acteur: 'sante', route: '/api/sante/dossiers' };
+  const demande = { ...CHUB_CATALOGUE.find((d) => d.methode === 'GET' && d.acteur === 'mon-projet-de-vie'), demande: 'CHUB.SANTE.DOSSIERS.LISTER', acteur: 'sante', route: '/api/sante/dossiers' };
 
   // Une route sans demande est refusée, pour elle comme pour toute application.
   const sans = await auditerChub({ modules });
@@ -80,8 +80,8 @@ test('deuxième application · CHUB : ses demandes sont contrôlées comme celle
   assert.deepEqual(avec.anomalies, ["Champs CHUB : CHUB.SANTE.DOSSIERS.LISTER n'est pas décrite dans api/test/contrat/champs-chub.json (npm run contrat -- --maj)."]);
 
   // Une demande au nom d'une application qui ne sert pas la route est refusée.
-  const orpheline = await auditerChub({ modules, catalogue: [...CHUB_CATALOGUE, { ...demande, acteur: 'bpm' }] });
-  assert.ok(orpheline.anomalies.some((a) => a.includes("demande de l'application bpm sans route")));
+  const orpheline = await auditerChub({ modules, catalogue: [...CHUB_CATALOGUE, { ...demande, acteur: 'mon-projet-de-vie' }] });
+  assert.ok(orpheline.anomalies.some((a) => a.includes("demande de l'application mon-projet-de-vie sans route")));
 });
 
 test('deuxième application · site : les fichiers centraux ne nomment plus aucune application', async () => {

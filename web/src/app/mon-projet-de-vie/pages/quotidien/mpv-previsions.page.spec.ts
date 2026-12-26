@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { Api, RecetteContext } from '../../../core/api.service';
-import { BpmApi } from '../../../platform/connexion';
+import { MpvAcces } from '../../tampon';
 import { MpvPrevisionsPage } from './mpv-previsions.page';
 
 const signalMeteo = (key: string, health: string, healthLabel: string) =>
@@ -36,7 +36,7 @@ describe('Mon projet de vie · Météo et prévisions', () => {
     api.directives.mockReset().mockResolvedValue(directives);
     TestBed.configureTestingModule({ providers: [
       provideRouter([{ path: 'mon-projet-de-vie/previsions', component: MpvPrevisionsPage }, { path: '**', children: [] }]),
-      { provide: Api, useValue: {} }, { provide: BpmApi, useValue: api },
+      { provide: Api, useValue: {} }, { provide: MpvAcces, useValue: api },
     ] });
     TestBed.inject(RecetteContext).select('previsions-test', { remember: false });
     harness = await RouterTestingHarness.create();

@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { ForecastStylesHost } from '../../presentation/forecast-styles';
-import { BpmProfilePicker } from '../bpm/contrat-interface/profil';
+import { BpmProfilePicker } from '../contrats/profil';
 
 @Component({
   selector: 'mpv-profil',

@@ -38,7 +38,7 @@ async function fixture(t) {
     endDate: "2026-09-05",
     costCenterRef: "std:loisirs",
   });
-  const reads = socle.modules.bpm.reads;
+  const reads = socle.modules['mon-projet-de-vie'].reads;
   assert.equal(
     reads
       .capsReview(ctx, { period: "2026-09" })
@@ -46,7 +46,7 @@ async function fixture(t) {
     10000,
   );
   for (const periodKey of ["2026-08", "2026-09", "2026-10"])
-    await socle.modules.bpm.closePeriod(ctx, { requestKey: key(), periodKey });
+    await socle.modules['mon-projet-de-vie'].closePeriod(ctx, { requestKey: key(), periodKey });
   return {
     socle,
     ctx,
@@ -63,7 +63,7 @@ async function fixture(t) {
 test("période close : poste et revue excluent les échéances non réalisées sans effacer leur historique", async (t) => {
   const f = await fixture(t);
   for (const socle of [f.socle, await f.reload()]) {
-    const reads = socle.modules.bpm.reads;
+    const reads = socle.modules['mon-projet-de-vie'].reads;
     const detail = reads.centerDetail(f.ctx, "std:loisirs", {
       period: "2026-09",
     });
@@ -112,7 +112,7 @@ test("période close : poste et revue excluent les échéances non réalisées s
 
 test("règlement tardif après clôture : les plafonds consomment uniquement la période réelle et gardent les prévisions ouvertes", async (t) => {
   const { socle, ctx, recurrence } = await fixture(t);
-  const reads = socle.modules.bpm.reads;
+  const reads = socle.modules['mon-projet-de-vie'].reads;
   const budget = socle.modules.budget;
   await operation(socle, ctx, {
     direction: "charge",
@@ -166,14 +166,14 @@ test("règlement tardif après clôture : les plafonds consomment uniquement la 
 
 test("aperçus de plafonds sur période close : ni le budget principal ni la branche projet ne réintroduisent les non-réalisés", async (t) => {
   const { socle, ctx } = await fixture(t);
-  const project = await socle.modules.bpm.projects.createProject(ctx, {
+  const project = await socle.modules['mon-projet-de-vie'].projects.createProject(ctx, {
     requestKey: key(),
     title: "Projet de simulation",
     amount: 100,
   });
   const snapshot = JSON.stringify(socle.state);
   for (const budgetId of [undefined, project.budgetId]) {
-    const preview = await socle.modules.bpm.reads.previewCaps(ctx, {
+    const preview = await socle.modules['mon-projet-de-vie'].reads.previewCaps(ctx, {
       budgetId,
       direction: "charge",
       amount: 15,

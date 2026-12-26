@@ -89,10 +89,11 @@ describe('Mon projet de vie · le parcours', () => {
 });
 
 describe('Mon projet de vie · la déclaration', () => {
-  it('est l’interface standard du site : bâtie sur BPM, présentation forecast, inscrite en premier', () => {
+  it('est l’interface standard du site : autonome, présentation forecast, inscrite en premier', () => {
     expect(APPLICATIONS[0]?.id).toBe('mon-projet-de-vie');
     expect(APPLICATIONS.map(a => a.id)).toEqual(INTERFACES_INSCRITES.map((a) => a.id));
-    expect(MPV_APPLICATION.builtOn).toBe('bpm');
+    expect(MPV_APPLICATION.builtOn).toBeUndefined();
+    expect(MPV_APPLICATION.zone.module).toBe('mon-projet-de-vie');
     expect(MPV_APPLICATION.presentation).toBe('forecast');
     expect(texteDuSite(MPV_APPLICATION.marque!.cle)).toBe('Mon projet de vie');
     expect(MPV_APPLICATION.zone.home).toBe(MPV_BASE);

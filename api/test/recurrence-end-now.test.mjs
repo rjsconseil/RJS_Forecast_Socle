@@ -9,7 +9,7 @@ async function setup() {
   const { ctx } = await makeUser(socle, { label: 'Fin immédiate', openingStock: 1000, anchorDay: 1, cycleStartDate: '2026-11-01' });
   const budget = socle.modules.budget;
   const { recurrence } = await budget.createRecurrence(ctx, { requestKey: key('rec'), label: 'Cours de piano', direction: 'charge', amount: 60, cadence: 'weekly', firstDate: '2026-11-02', costCenterRef: 'std:divers' });
-  return { socle, ctx, budget, bpm: socle.modules.bpm, rec: recurrence };
+  return { socle, ctx, budget, bpm: socle.modules['mon-projet-de-vie'], rec: recurrence };
 }
 const lineIds = (t) => t.bpm.closingJourney(t.ctx).points.filter((p) => p.recurrenceId === t.rec.id).map((p) => [p.occurrenceDate, p.state]).sort((a, b) => a[0].localeCompare(b[0]));
 

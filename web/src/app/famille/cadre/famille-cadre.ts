@@ -5,7 +5,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { CentsPipe } from '../../core/format';
 import { TextePipe, texteDuSite } from '../../core/textes';
 import { PageObjectLabels, injectCurrentUrl } from '../../plan/plan-context';
-import { BpmPageContext } from '../../platform/page-context';
+import { TamponContextePage } from '../../platform/tampon/tampon-contexte';
 import { ForecastStylesHost } from '../../presentation/forecast-styles';
 import { FamilleAnnonce } from '../composants/famille-annonce';
 import { FamilleBienvenue } from '../composants/famille-bienvenue';
@@ -31,7 +31,7 @@ interface Creation { cle: string; touche: string; label: string; icone: string; 
   changeDetection: ChangeDetectionStrategy.OnPush,
   encapsulation: ViewEncapsulation.None,
   imports: [NgComponentOutlet, NgTemplateOutlet, RouterLink, CentsPipe, TextePipe, FamilleCodePipe, ForecastStylesHost, FamilleAnnonce, FamilleBienvenue, FamilleDialogue, FamilleLecture, FamillePriorite, FamilleVisage, FamilleVisages],
-  providers: [BpmPageContext, FamilleAccueil],
+  providers: [TamponContextePage, FamilleAccueil],
   styleUrls: ['./famille-cadre.scss', './famille-commun.scss', './famille-pages.scss', './famille-accueil.scss', './famille-foyer.scss', './famille-conseil.scss', './famille-argent.scss', './famille-budget.scss', './famille-projets.scss', './famille-fiche-projet.scss', './famille-taches.scss', './famille-votes.scss', './famille-epargne.scss', './famille-objectifs.scss', './famille-cloture.scss', './famille-bilans.scss'],
   host: { 'data-interface-frame': '', '(document:click)': 'menu.set(false)', '(document:keydown)': 'raccourci($event)' },
   templateUrl: './famille-cadre.html',

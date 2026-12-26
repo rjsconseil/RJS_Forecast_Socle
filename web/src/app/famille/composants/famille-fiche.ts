@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { RouterLink } from '@angular/router';
 import { CentsPipe, ShortDatePipe, SignedCentsPipe, dateHeure } from '../../core/format';
 import { TextePipe } from '../../core/textes';
-import { BpmPageContext } from '../../platform/page-context';
+import { TamponContextePage } from '../../platform/tampon/tampon-contexte';
 import { ModalComponent } from '../../shared/modal.component';
 import { familleUrl } from '../famille-parcours';
 import { FamilleCodePipe, FamilleFoyer, GestesMouvements, jourLocal, relaisFiche } from '../tampon';
@@ -23,7 +23,7 @@ export class FamilleFiche {
   protected readonly relais = relaisFiche();
   protected readonly gestes = inject(GestesMouvements);
   private readonly foyer = inject(FamilleFoyer);
-  private readonly ctx = inject(BpmPageContext);
+  private readonly ctx = inject(TamponContextePage);
   protected readonly quand = dateHeure;
   protected readonly url = familleUrl;
   protected readonly aujourdhui = jourLocal();

@@ -26,7 +26,7 @@ for (const command of ['closePeriod', 'finalizeClosing']) {
     }, { times: 1 });
 
     const payload = input();
-    const { closure } = await s.modules.bpm[command](ctx, payload);
+    const { closure } = await s.modules['mon-projet-de-vie'][command](ctx, payload);
     assert.equal(s.store.stats.retries, 1);
     assert.equal(closure.resultCents, 0);
     assert.equal(closure.figures['bpm.revenus'].value, 120);
@@ -40,7 +40,7 @@ for (const command of ['closePeriod', 'finalizeClosing']) {
     if (closure.journey) assert.equal(closure.journey.finalizedAt, TODAY);
 
     // Un rejeu avec la même clé relit le premier bilan et conserve le jour d'enregistrement.
-    const replay = await at('2026-11-04', () => s.modules.bpm[command](ctx, payload));
+    const replay = await at('2026-11-04', () => s.modules['mon-projet-de-vie'][command](ctx, payload));
     assert.equal(replay.replayed, true);
     assert.deepEqual(replay.closure.bilan, closure.bilan);
     const [record] = Object.values(s.state.closures);
@@ -58,7 +58,7 @@ for (const command of ['closePeriod', 'finalizeClosing']) {
     t.after(() => s.close());
     const { ctx } = await camille(s);
     const payload = input();
-    const bpm = s.modules.bpm;
+    const bpm = s.modules['mon-projet-de-vie'];
     t.mock.method(bpm.bilans, 'forClosure', () => {
       throw Object.assign(new Error('Calcul impossible'), { code: 'FORMULA_INVALID' });
     }, { times: 1 });
@@ -73,7 +73,7 @@ test('clôture · sans contrôle d’intégrité, l’utilisateur voit le blocag
   const { socle: s } = await makeSocle();
   t.after(() => s.close());
   const { ctx } = await camille(s);
-  const bpm = s.modules.bpm;
+  const bpm = s.modules['mon-projet-de-vie'];
   t.mock.method(s.inspector, 'checks', () => { throw new Error('Contrôle interrompu'); });
   const journey = bpm.closingJourney(ctx);
   assert.equal(journey.canClose, false);

@@ -1,7 +1,7 @@
 import { contextActions } from '../plan/quick-nav';
 import { ESPACES_AUTONOMES } from './applications';
 import { SITE_SECTIONS } from './sections';
-import { applicationUrl, sectionHome, BpmPageContext, BpmRefresh, bpmLoader } from './cadre';
+import { applicationUrl, sectionHome, TamponContextePage, TamponRafraichissement, creerChargeurTampon } from './cadre';
 
 describe('Cadre autonome', () => {
   it('ne propose dans MPV que les raccourcis inscrits, uniquement en session ouverte', () => {
@@ -14,9 +14,9 @@ describe('Cadre autonome', () => {
   });
 
   it('expose les jetons Angular et le chargeur du socle', () => {
-    expect(BpmPageContext).toBeTruthy();
-    expect(BpmRefresh).toBeTruthy();
-    expect(bpmLoader).toBeTypeOf('function');
+    expect(TamponContextePage).toBeTruthy();
+    expect(TamponRafraichissement).toBeTruthy();
+    expect(creerChargeurTampon).toBeTypeOf('function');
   });
 
   it('construit les adresses publiées des cinq sections sous Mon projet de vie', () => {

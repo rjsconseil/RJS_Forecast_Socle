@@ -3,6 +3,18 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est
 [la Bible du socle](docs/socle/README.md).
 
+## Socle — Consolidation de CHUB et absorption du reliquat `bpm` dans l'architecture souveraine — 26 décembre 2026
+
+- **Back-office N3 `mon-projet-de-vie` auto-inscrit à parité totale avec `famille` et `financer`** :
+  - Renommage du module N3 `api/src/modules/bpm/` → `api/src/modules/mon-projet-de-vie/` (`id: 'mon-projet-de-vie'`, routes internes `/api/mon-projet-de-vie/*`, signature `'sig:app:mon-projet-de-vie'`, fiche `shared/applications/mon-projet-de-vie.json`).
+  - Extraction des 89 demandes CHUB dans `api/src/modules/mon-projet-de-vie/demandes.mjs` : `api/src/produit/chub-catalogue.mjs` ne code plus en dur une seule demande N3 et perd `−95` lignes. Suppression des expositions historiques mortes (`mpv+astra`, `astra`, `bo-bpm`) au profit de `mon-projet-de-vie` et `mon-projet-de-vie-bo`.
+  - Migration SQL idempotente et non destructive `base-de-donnees/installation/migrations/consolidation-chub-mpv.mjs` transférant `M_app_signatures`, `M_app_module_params`, `M_app_group_members` et `REG_settings_journal` (`app:bpm/*` → `app:mon-projet-de-vie/*`) tout en conservant `CL_bpm_compositions` et les clés historiques `bpm.*` sans perte de données.
+- **Consolidation CHUB / Zone Tampon et dissolution de `platform/connexion/` + `mon-projet-de-vie/bpm/`** :
+  - Promotion des primitives transverses neutres dans `web/src/app/platform/tampon/` (`tampon-contexte.ts` : `TamponContextePage`, `TamponRafraichissement`, `etatRequeteUrl`, `creerChargeurTampon` ; `tampon-brouillons.ts` : `TamponBrouillons` avec relecture transparente des brouillons `bpm-form:`).
+  - Suppression intégrale de `web/src/app/platform/connexion/` et `web/src/app/platform/page-context.ts` ; création de la Zone Tampon souveraine `web/src/app/mon-projet-de-vie/tampon/` (`MpvAcces` + `modeles/`) symétrique à `famille/tampon/`.
+  - Dissolution de l'ancien sous-dossier `web/src/app/mon-projet-de-vie/bpm/` : remontée directe des dossiers sous `mon-projet-de-vie/` (`vues/`, `vie/`, `projets/`, `objectifs/`, `ui/`, `contrats/`, `ref-styles/`, `testing/`, `mpv-ecrans.ts`) et retrait de `builtOn: 'bpm'` / `origine` dans `MPV_APPLICATION`.
+- **Garde-fous, contrats et Bible alignés** : `shared/moteur/m_flux.mjs` (`MpvAcces`, `TamponRafraichissement`, `creerChargeurTampon`, `TamponBrouillons`, `mon-projet-de-vie/tampon`), `frontiere-presentation.test.mjs`, `application-isolation.test.mjs`, contrat du socle (`182` exports site, `306` routes API, `303` demandes CHUB intactes), textes, fixtures et Bible (`58` chiffres, `0` anomalie).
+
 ## Socle — Parité Frontière #1 (`famille/` + `financement/` + `creerEcriture` MPV) et options conditionnelles A, C et E dans Budget Famille — 25 décembre 2026
 
 - **Parité hermétique de la Frontière #1 sur les 3 interfaces actives (`mon-projet-de-vie`, `famille`, `financement`)** :

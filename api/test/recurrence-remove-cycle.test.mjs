@@ -12,7 +12,7 @@ async function setup({ firstDate = '2026-11-01', cadence = 'monthly', amount = 9
   const budget = socle.modules.budget;
   const { recurrence } = await budget.createRecurrence(ctx, { requestKey: key('rec'), label: 'AAH', direction: 'income', amount, cadence, firstDate, costCenterRef: 'std:salaires' });
   const rev = () => socle.state.recurrences[recurrence.id].revision;
-  const flows = () => socle.modules.bpm.life.lifeManagement(ctx, {}).cycle.flows;
+  const flows = () => socle.modules['mon-projet-de-vie'].life.lifeManagement(ctx, {}).cycle.flows;
   return { socle, ctx, budget, rec: recurrence, rev, flows };
 }
 

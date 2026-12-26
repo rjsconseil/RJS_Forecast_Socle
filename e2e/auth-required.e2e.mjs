@@ -50,7 +50,7 @@ try {
   });
 
   // 1. Route directe historique fermée (404) et demande CHUB protégée sans session → 401
-  assert.equal((await page.request.get(`${base}/api/bpm/summary`)).status(), 404, 'Route directe /api/bpm/summary doit être fermée en 404');
+  assert.equal((await page.request.get(`${base}/api/mon-projet-de-vie/summary`)).status(), 404, 'Route directe /api/mon-projet-de-vie/summary doit être fermée en 404');
   const anonApi = await chubPost('CHUB.PILOTAGE.SYNTHESE.LIRE');
   assert.equal(anonApi.status(), 401, 'CHUB.PILOTAGE.SYNTHESE.LIRE doit renvoyer 401 sans session');
 

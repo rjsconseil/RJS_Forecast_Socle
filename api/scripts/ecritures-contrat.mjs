@@ -129,67 +129,67 @@ export async function apiWriteContracts(crochets = {}) {
     const comp = await socle.store.within(userId, () => Object.values(socle.stateOf({ userId }).bpmCompositions).find((c) => c.userId === userId));
     const cycleLink = await socle.store.within(userId, () => Object.values(socle.stateOf({ userId }).cycleLinks).find((c) => c.budgetId === comp.budgetId));
     const cycleBody = { expectedRevision: cycleLink.revision, anchorDay: 1, startDate: '2026-10-01' };
-    record('PUT /api/bpm/cycle', cycleBody, await call(base, 'PUT', '/api/bpm/cycle', cycleBody, cookie));
+    record('PUT /api/mon-projet-de-vie/cycle', cycleBody, await call(base, 'PUT', '/api/mon-projet-de-vie/cycle', cycleBody, cookie));
 
     // Désactiver temporairement le verrou du cycle suivant pour tester les opérations sur la période courante.
     const lockParam = (await call(base, 'GET', '/api/admin/parameters/bpm.verrouCycleSuivant', undefined, cookie)).body;
     await call(base, 'PUT', '/api/admin/parameters/bpm.verrouCycleSuivant', { expectedRevision: lockParam.revision, value: false, note: 'Contrat' }, cookie);
 
     const previewOpBody = { direction: 'charge', label: 'Aperçu', amount: 30, date: '2026-10-12', costCenterRef: 'std:alimentation', settled: false };
-    record('POST /api/bpm/operations/preview', previewOpBody, await call(base, 'POST', '/api/bpm/operations/preview', previewOpBody, cookie));
+    record('POST /api/mon-projet-de-vie/operations/preview', previewOpBody, await call(base, 'POST', '/api/mon-projet-de-vie/operations/preview', previewOpBody, cookie));
 
     const createOpBody = { requestKey: 'contrat-op-1', direction: 'charge', label: 'Courses contrat', amount: 42.5, date: '2026-10-10', costCenterRef: 'std:alimentation', settled: false };
-    const createdOp = record('POST /api/bpm/operations', createOpBody, await call(base, 'POST', '/api/bpm/operations', createOpBody, cookie));
+    const createdOp = record('POST /api/mon-projet-de-vie/operations', createOpBody, await call(base, 'POST', '/api/mon-projet-de-vie/operations', createOpBody, cookie));
     const opId = createdOp.body.operation.id;
 
     const updateOpBody = { expectedRevision: createdOp.body.operation.revision, label: 'Courses contrat maj', amount: 45, settled: true, realizedDate: '2026-10-10' };
-    const updatedOp = record('PUT /api/bpm/operations/:id', updateOpBody, await call(base, 'PUT', `/api/bpm/operations/${opId}`, updateOpBody, cookie));
+    const updatedOp = record('PUT /api/mon-projet-de-vie/operations/:id', updateOpBody, await call(base, 'PUT', `/api/mon-projet-de-vie/operations/${opId}`, updateOpBody, cookie));
 
     const realizeBody = { expectedRevision: updatedOp.body.operation.revision, realizedAmount: 45, realizedDate: '2026-10-10' };
-    const realized = record('POST /api/bpm/operations/:id/realize', realizeBody, await call(base, 'POST', `/api/bpm/operations/${opId}/realize`, realizeBody, cookie));
+    const realized = record('POST /api/mon-projet-de-vie/operations/:id/realize', realizeBody, await call(base, 'POST', `/api/mon-projet-de-vie/operations/${opId}/realize`, realizeBody, cookie));
 
     const cancelRealizeBody = { expectedRevision: realized.body.operation.revision };
-    const unRealized = record('POST /api/bpm/operations/:id/cancel-realization', cancelRealizeBody, await call(base, 'POST', `/api/bpm/operations/${opId}/cancel-realization`, cancelRealizeBody, cookie));
+    const unRealized = record('POST /api/mon-projet-de-vie/operations/:id/cancel-realization', cancelRealizeBody, await call(base, 'POST', `/api/mon-projet-de-vie/operations/${opId}/cancel-realization`, cancelRealizeBody, cookie));
 
-    await call(base, 'POST', `/api/bpm/operations/${opId}/realize`, { expectedRevision: unRealized.body.operation.revision, realizedAmount: 45, realizedDate: '2026-10-10' }, cookie);
+    await call(base, 'POST', `/api/mon-projet-de-vie/operations/${opId}/realize`, { expectedRevision: unRealized.body.operation.revision, realizedAmount: 45, realizedDate: '2026-10-10' }, cookie);
 
     // Poste personnalisé + plafonds
     const ccBody = { requestKey: 'contrat-cc-1', label: 'Poste contrat', direction: 'charge' };
-    record('POST /api/bpm/cost-centers', ccBody, await call(base, 'POST', '/api/bpm/cost-centers', ccBody, cookie));
+    record('POST /api/mon-projet-de-vie/cost-centers', ccBody, await call(base, 'POST', '/api/mon-projet-de-vie/cost-centers', ccBody, cookie));
 
     const capsPreviewBody = { direction: 'charge', cadence: 'once', amount: 50, date: '2026-10-12', costCenterRef: 'std:alimentation' };
-    record('POST /api/bpm/caps/preview', capsPreviewBody, await call(base, 'POST', '/api/bpm/caps/preview', capsPreviewBody, cookie));
+    record('POST /api/mon-projet-de-vie/caps/preview', capsPreviewBody, await call(base, 'POST', '/api/mon-projet-de-vie/caps/preview', capsPreviewBody, cookie));
 
     const budgetBefore = await socle.store.within(userId, () => socle.stateOf({ userId }).budgets[comp.budgetId]);
     const capsBody = { expectedRevision: budgetBefore.revision, caps: { 'std:alimentation': 600 } };
-    record('PUT /api/bpm/caps', capsBody, await call(base, 'PUT', '/api/bpm/caps', capsBody, cookie));
+    record('PUT /api/mon-projet-de-vie/caps', capsBody, await call(base, 'PUT', '/api/mon-projet-de-vie/caps', capsBody, cookie));
 
     // Patrimoine & cap combiné (vision)
     const patBefore = await socle.store.within(userId, () => socle.stateOf({ userId }).patrimoines[comp.patrimoineId]);
     const patBody = { expectedRevision: patBefore.revision, objective: 25000 };
-    record('PUT /api/bpm/patrimoine', patBody, await call(base, 'PUT', '/api/bpm/patrimoine', patBody, cookie));
+    record('PUT /api/mon-projet-de-vie/patrimoine', patBody, await call(base, 'PUT', '/api/mon-projet-de-vie/patrimoine', patBody, cookie));
 
     const visionBody = { expectedRevision: comp.revision, savingsTargetPerCycle: 500 };
-    record('PUT /api/bpm/vision', visionBody, await call(base, 'PUT', '/api/bpm/vision', visionBody, cookie));
+    record('PUT /api/mon-projet-de-vie/vision', visionBody, await call(base, 'PUT', '/api/mon-projet-de-vie/vision', visionBody, cookie));
 
     // Objectifs datés
     const createGoalBody = { requestKey: 'contrat-goal-1', label: 'Objectif contrat', type: 'achat', date: '2030-06-01', targetToday: 5000 };
-    const createdGoal = record('POST /api/bpm/goals', createGoalBody, await call(base, 'POST', '/api/bpm/goals', createGoalBody, cookie));
+    const createdGoal = record('POST /api/mon-projet-de-vie/goals', createGoalBody, await call(base, 'POST', '/api/mon-projet-de-vie/goals', createGoalBody, cookie));
     const goalId = createdGoal.body.goal.id;
     const updateGoalBody = { expectedRevision: createdGoal.body.goal.revision, label: 'Objectif contrat maj', targetToday: 5500 };
-    record('PUT /api/bpm/goals/:id', updateGoalBody, await call(base, 'PUT', `/api/bpm/goals/${goalId}`, updateGoalBody, cookie));
+    record('PUT /api/mon-projet-de-vie/goals/:id', updateGoalBody, await call(base, 'PUT', `/api/mon-projet-de-vie/goals/${goalId}`, updateGoalBody, cookie));
 
     // Projet de la vie + enveloppe
     const lpBody = { requestKey: 'contrat-lp-1', name: 'Voyage contrat', tasks: [{ title: 'Billets' }] };
-    const createdLp = record('POST /api/bpm/life-projects', lpBody, await call(base, 'POST', '/api/bpm/life-projects', lpBody, cookie));
+    const createdLp = record('POST /api/mon-projet-de-vie/life-projects', lpBody, await call(base, 'POST', '/api/mon-projet-de-vie/life-projects', lpBody, cookie));
     const lpBudgetId = createdLp.body.budgetId ?? createdLp.body.budget?.id;
     const lpBudget = await socle.store.within(userId, () => socle.stateOf({ userId }).budgets[lpBudgetId]);
     const allocBody = { expectedRevision: lpBudget.revision, amount: 1500, date: '2026-10-05' };
-    record('PUT /api/bpm/project-budgets/:id/allocation', allocBody, await call(base, 'PUT', `/api/bpm/project-budgets/${lpBudgetId}/allocation`, allocBody, cookie));
+    record('PUT /api/mon-projet-de-vie/project-budgets/:id/allocation', allocBody, await call(base, 'PUT', `/api/mon-projet-de-vie/project-budgets/${lpBudgetId}/allocation`, allocBody, cookie));
 
     // Clôture de la période 2026-10
     const closingBody = { periodKey: '2026-10', requestKey: 'contrat-close-2026-10' };
-    record('POST /api/bpm/closing/finalize', closingBody, await call(base, 'POST', '/api/bpm/closing/finalize', closingBody, cookie));
+    record('POST /api/mon-projet-de-vie/closing/finalize', closingBody, await call(base, 'POST', '/api/mon-projet-de-vie/closing/finalize', closingBody, cookie));
 
     // --- 4. Calendar ---
     const calPrefBody = { display: { view: 'month', perCell: 3 } };

@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { BpmApi, ClosingJourney } from '../../../platform/connexion';
+import { MpvAcces, ClosingJourney } from '../../tampon';
 import { MpvCloturePage } from './mpv-cloture.page';
 import { bilan, caps, checks, journey, overrun, point, targets } from '../../testing/cloture.testing';
 
@@ -33,7 +33,7 @@ describe('page Clôture du cycle', () => {
       decideOverrun: vi.fn().mockResolvedValue({ notice: null }),
       spendingCaps: vi.fn().mockResolvedValue(caps),
     };
-    TestBed.configureTestingModule({ providers: [provideRouter([{ path: 'projet-de-vie/cloture', component: MpvCloturePage }]), { provide: BpmApi, useValue: api }] });
+    TestBed.configureTestingModule({ providers: [provideRouter([{ path: 'projet-de-vie/cloture', component: MpvCloturePage }]), { provide: MpvAcces, useValue: api }] });
     harness = await RouterTestingHarness.create();
     await harness.navigateByUrl('/projet-de-vie/cloture', MpvCloturePage);
     await settle();

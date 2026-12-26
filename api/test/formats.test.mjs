@@ -31,7 +31,7 @@ test('formats des chiffres : le serveur écrit ses montants et ses dates selon l
   const { socle } = await makeSocle();
   const admin = socle.modules.administration;
   const { centsTexte, date, eurosAbreges, pourcentage, formatsEnVigueur } = await import('../src/moteur/m_reglages/m_format_chiffres.mjs');
-  const { fmt, frDate } = await import('../src/modules/bpm/format.mjs');
+  const { fmt, frDate } = await import('../src/modules/mon-projet-de-vie/format.mjs');
   // Formats d'origine : mêmes écritures qu'avant (espaces simples dans les phrases du serveur).
   assert.equal(fmt(123450), '1 234,50 €');
   assert.equal(fmt(-123450), '-1 234,50 €');
@@ -63,7 +63,7 @@ test('contrôle des formats : les écritures de chiffres hors des formats régl�
   assert.deepEqual(verifier(releve), []);
   assert.ok(releve.length <= plafond());
   assert.ok(!releve.some((r) => r.fichier === 'web/src/app/core/format.ts' || r.fichier === 'api/src/moteur/m_reglages/m_format_chiffres.mjs'), 'les deux formateurs réglés ne sont pas comptés');
-  assert.ok(!releve.some((r) => r.fichier.startsWith('api/src/modules/bpm/')), 'le serveur BPM écrit ses montants par les formats réglés');
+  assert.ok(!releve.some((r) => r.fichier.startsWith('api/src/modules/mon-projet-de-vie/')), 'le serveur BPM écrit ses montants par les formats réglés');
   assert.match(verifier([...releve, ...Array.from({ length: plafond() + 1 - releve.length }, () => ({}))])[0], /plus que le plafond/);
 });
 

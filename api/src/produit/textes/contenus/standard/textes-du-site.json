@@ -16986,16 +16986,6 @@
       "texte": "Bilan provisoire, figé à la clôture."
     },
     {
-      "cle": "libelle.bpm.bpm-projects-models.cycle-budgetaire",
-      "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "Cycle budgétaire"
-    },
-    {
-      "cle": "libelle.bpm.bpm-projects-models.patrimoine-hors-cycle",
-      "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "Patrimoine (hors cycle)"
-    },
-    {
       "cle": "libelle.cycles.synthese.apres-le-cycle",
       "famille": "Textes des écrans : budget, projets et clôture",
       "texte": "après le cycle"

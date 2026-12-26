@@ -17,7 +17,7 @@ export async function runBpmFunctionalScenarios(
     ok: false,
   };
   const key = () => `recette-bpm-${randomUUID()}`;
-  const P = socle.modules.bpm.projects,
+  const P = socle.modules['mon-projet-de-vie'].projects,
     B = socle.modules.budget,
     C = socle.modules.core;
   const at = async (date, action) => {
@@ -261,7 +261,7 @@ export async function runBpmFunctionalScenarios(
             until,
             { realizedAmount: 119.9 },
           );
-          const line = socle.modules.bpm.reads.lineDetail(
+          const line = socle.modules['mon-projet-de-vie'].reads.lineDetail(
             p.ctx,
             op.operation.id,
           );
@@ -276,7 +276,7 @@ export async function runBpmFunctionalScenarios(
           );
           check(
             "D02 Le poste explique le paiement anticipé",
-            socle.modules.bpm.reads
+            socle.modules['mon-projet-de-vie'].reads
               .centerDetail(p.ctx, "std:loisirs")
               .settledLines.some((l) => l.id === op.operation.id),
             true,
@@ -299,7 +299,7 @@ export async function runBpmFunctionalScenarios(
             [detail(p).budget.paidCents, detail(p).budget.periodPaidCents],
             [8000, 0],
           );
-          const oct = socle.modules.bpm.life.lifeManagement(p.ctx, {
+          const oct = socle.modules['mon-projet-de-vie'].life.lifeManagement(p.ctx, {
             periodKey: "2026-10",
           });
           check(
@@ -410,7 +410,7 @@ export async function runBpmFunctionalScenarios(
         );
         check(
           "D06 Fiche explique exclusion",
-          socle.modules.bpm.reads.lineDetail(p.ctx, op.operation.id).project
+          socle.modules['mon-projet-de-vie'].reads.lineDetail(p.ctx, op.operation.id).project
             .inclusion,
           "before-allocation",
         );
@@ -463,7 +463,7 @@ export async function runBpmFunctionalScenarios(
         );
         check(
           "D08 Entrée du projet distinguée du parent",
-          socle.modules.bpm.reads.lineDetail(p.ctx, income.operation.id).project
+          socle.modules['mon-projet-de-vie'].reads.lineDetail(p.ctx, income.operation.id).project
             .inclusion,
           "income",
         );
@@ -479,7 +479,7 @@ export async function runBpmFunctionalScenarios(
         });
         check(
           "D08 Revenus par date réelle",
-          socle.modules.bpm.reads
+          socle.modules['mon-projet-de-vie'].reads
             .incomes(p.ctx)
             .settledLines.some((l) => l.label.includes("Prime de décembre")),
           true,
@@ -743,7 +743,7 @@ export async function runBpmFunctionalScenarios(
           status: "realized",
           costCenterRef: "std:alimentation",
         });
-        const review = socle.modules.bpm.reads.capsReview(funding.ctx);
+        const review = socle.modules['mon-projet-de-vie'].reads.capsReview(funding.ctx);
         check(
           "F09 Poste dépassé, l'autre dans son plafond",
           [
@@ -768,10 +768,10 @@ export async function runBpmFunctionalScenarios(
           );
           await paid(p, "Réglé le 14 octobre", 14, "2026-10-20", "2026-10-14");
           await paid(p, "Réglé le 15 octobre", 15, "2026-10-20", "2026-10-15");
-          const a = socle.modules.bpm.life.lifeManagement(p.ctx, {
+          const a = socle.modules['mon-projet-de-vie'].life.lifeManagement(p.ctx, {
             periodKey: "2026-09",
           });
-          const b = socle.modules.bpm.life.lifeManagement(p.ctx, {
+          const b = socle.modules['mon-projet-de-vie'].life.lifeManagement(p.ctx, {
             periodKey: "2026-10",
           });
           check(
@@ -882,11 +882,11 @@ export async function runBpmFunctionalScenarios(
             costCenterRef: "std:loisirs",
           });
           for (const periodKey of ["2026-08", "2026-09"])
-            await socle.modules.bpm.closePeriod(p.ctx, {
+            await socle.modules['mon-projet-de-vie'].closePeriod(p.ctx, {
               requestKey: key(),
               periodKey,
             });
-          const before = socle.modules.bpm.figure(p.ctx, "bpm.charges", {
+          const before = socle.modules['mon-projet-de-vie'].figure(p.ctx, "bpm.charges", {
             periodKey: "2026-09",
           }).value;
           await B.settleOccurrence(p.ctx, r.recurrence.id, {
@@ -897,7 +897,7 @@ export async function runBpmFunctionalScenarios(
           });
           check(
             "C04 Chiffre de clôture inchangé",
-            socle.modules.bpm.figure(p.ctx, "bpm.charges", {
+            socle.modules['mon-projet-de-vie'].figure(p.ctx, "bpm.charges", {
               periodKey: "2026-09",
             }).value,
             before,

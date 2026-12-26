@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { METRICS } from '../src/modules/bpm/metrics.mjs';
+import { METRICS } from '../src/modules/mon-projet-de-vie/metrics.mjs';
 import { makeSocle } from './helpers.mjs';
 
 test('noms des chiffres : le site part des noms du moteur', async () => {

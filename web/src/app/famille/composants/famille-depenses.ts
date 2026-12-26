@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { CentsPipe } from '../../core/format';
 import { TextePipe } from '../../core/textes';
-import { BpmPageContext } from '../../platform/page-context';
+import { TamponContextePage } from '../../platform/tampon/tampon-contexte';
 import { FamillePortraits, TEINTES, depensesPar, teinteDe, type AxeDesDepenses, type LectureRecapitulatif, type PartDepensee, type TonDeRepartition } from '../tampon';
 import { FamilleDepensePart, nomDeLaPart } from './famille-depense-part';
 import { FamilleEcart } from './famille-ecart';
@@ -41,7 +41,7 @@ export class FamilleDepenses {
   readonly lecture = input.required<LectureRecapitulatif>();
   /** Les parts ouvertes appartiennent à la page, qui peut en ouvrir une depuis la priorité. */
   readonly replis = input.required<Replis>();
-  private readonly ctx = inject(BpmPageContext);
+  private readonly ctx = inject(TamponContextePage);
   private readonly portraits = inject(FamillePortraits);
   protected readonly axes = AXES;
   protected readonly axe = computed(() => AXES.find((a) => a.cle === this.ctx.query().get('par'))?.cle ?? 'poste');

@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { at, camille, makeSocle, vue } from './helpers.mjs';
 import { texteDuSite } from '../src/moteur/m_services/m_texte/m_index.mjs';
-import { ETAPES_DU_PARCOURS, PRIORITE_DU_PARCOURS, parcoursOf } from '../src/modules/bpm/parcours.mjs';
+import { ETAPES_DU_PARCOURS, PRIORITE_DU_PARCOURS, parcoursOf } from '../src/modules/mon-projet-de-vie/parcours.mjs';
 
 const etatDe = (p, cle) => p.etapes.find((e) => e.cle === cle);
 
@@ -72,7 +72,7 @@ test('parcours : la prochaine étape suit l’ordre de priorité (clôture d’a
 test('parcours : lu dans la gestion du projet de vie, le seuil réglé dans Réglages s’applique', async (t) => {
   const { socle: s } = await makeSocle(); t.after(() => s.close());
   const { ctx } = await camille(s);
-  const life = () => s.modules.bpm.life.lifeManagement(ctx);
+  const life = () => s.modules['mon-projet-de-vie'].life.lifeManagement(ctx);
   const p = life().parcours;
   assert.deepEqual(p.etapes.map((e) => e.cle), [...ETAPES_DU_PARCOURS]);
   assert.ok(ETAPES_DU_PARCOURS.includes(p.prochaine));
@@ -84,7 +84,7 @@ test('parcours : lu dans la gestion du projet de vie, le seuil réglé dans Rég
   // Un cycle terminé non clôturé passe la clôture en tête.
   await at('2027-01-15', async () => {
     await vue(s);
-    const q = s.modules.bpm.life.lifeManagement(ctx).parcours;
+    const q = s.modules['mon-projet-de-vie'].life.lifeManagement(ctx).parcours;
     assert.equal(etatDe(q, 'cloturer').etat, 'a-faire');
     assert.equal(q.prochaine, 'cloturer');
   });

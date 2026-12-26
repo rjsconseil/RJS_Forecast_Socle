@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TextePipe } from '../../core/textes';
-import { BpmPageContext } from '../../platform/page-context';
+import { TamponContextePage } from '../../platform/tampon/tampon-contexte';
 import { FamilleColonneBloc } from '../cadre/famille-colonne';
 import { FamilleBilanAnnee } from '../composants/famille-bilan-annee';
 import { FamilleBilanCycle } from '../composants/famille-bilan-cycle';
@@ -54,7 +54,7 @@ export class FamilleBilansPage {
   protected readonly relais = relaisBilans();
   protected readonly gestes = inject(GestesEpargne);
   protected readonly droits = inject(FamilleFoyer).droits;
-  private readonly ctx = inject(BpmPageContext);
+  private readonly ctx = inject(TamponContextePage);
   protected readonly jour = jourLocal();
   protected readonly cloture = familleUrl('cloture');
   protected readonly priorite = prioriteDesBilans;

@@ -24,9 +24,9 @@ async function deuxServeurs(t) {
   const ecran = (pendant = async () => {}) => un.store.within(ctx.userId, async () => {
     const avant = un.store.stateOf(ctx).revision;
     await pendant();
-    const { operations } = un.modules.bpm.dashboard(ctx);
+    const { operations } = un.modules['mon-projet-de-vie'].dashboard(ctx);
     return { avant, apres: un.store.stateOf(ctx).revision, libelles: operations.map((o) => o.label) };
-  }, { screens: '/api/bpm/dashboard' });
+  }, { screens: '/api/mon-projet-de-vie/dashboard' });
   return { un, deux, ctx, depenser, intercaler, ecran };
 }
 

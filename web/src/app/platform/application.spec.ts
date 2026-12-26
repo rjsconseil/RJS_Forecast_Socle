@@ -91,7 +91,7 @@ describe('déclaration d’application : une deuxième application sans toucher 
   });
 
   it('une application sur un autre sujet se branche par sa seule déclaration', () => {
-    const before = JSON.stringify(applicationNavigation('bpm'));
+    const before = JSON.stringify(applicationNavigation('mon-projet-de-vie'));
     const application = sante();
     expect(checkApplication(application)).toEqual([]);
     uninstall = installApplication(application);
@@ -123,8 +123,8 @@ describe('déclaration d’application : une deuxième application sans toucher 
     expect(contextActions('/sante/traitements', true).map((action) => action.label)).toContain('Prendre un rendez-vous');
     expect(auditApplication('sante').filter((finding) => finding.level === 'error')).toEqual([]);
 
-    // BPM n'a pas bougé.
-    expect(JSON.stringify(applicationNavigation('bpm'))).toBe(before);
+    // Mon projet de vie n'a pas bougé.
+    expect(JSON.stringify(applicationNavigation('mon-projet-de-vie'))).toBe(before);
   });
 
   it('se retire sans laisser de trace', () => {

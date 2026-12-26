@@ -2,8 +2,8 @@ import { TestBed } from '@angular/core/testing';
 import { convertToParamMap } from '@angular/router';
 import { vi } from 'vitest';
 import { Api } from '../../../core/api.service';
-import { BpmApi } from '../../../platform/connexion';
-import { BpmTaskEditor } from '../../bpm/projects/project-editors';
+import { MpvAcces } from '../../tampon';
+import { BpmTaskEditor } from '../../projets/project-editors';
 import { setup, task } from '../../testing/projet.testing';
 
 describe('Mon projet de vie · cockpit du projet', () => {
@@ -350,7 +350,7 @@ describe('création depuis un projet', () => {
     TestBed.configureTestingModule({
       providers: [
         { provide: Api, useValue: {} },
-        { provide: BpmApi, useValue: { createTask } },
+        { provide: MpvAcces, useValue: { createTask } },
       ],
     });
     TestBed.overrideComponent(BpmTaskEditor, { set: { template: '' } });

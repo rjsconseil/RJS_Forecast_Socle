@@ -4,11 +4,11 @@ import { readFileSync } from 'node:fs';
 import { champsChubRetires, champsRetires, cheminsDesChamps, contratsEcritureRetires, routesRetirees } from '../scripts/contrat-additif.mjs';
 
 test('l’API ne fait qu’ajouter : un retrait de route ou de champ est repéré, un ajout jamais', () => {
-  const avant = { bpm: ['GET /api/bpm/a', 'POST /api/bpm/b'], 'couche HTTP': ['GET /api/health'] };
-  assert.deepEqual(routesRetirees(avant, { bpm: ['GET /api/bpm/a', 'POST /api/bpm/b', 'GET /api/bpm/c'], 'couche HTTP': ['GET /api/health'] }), []);
-  assert.deepEqual(routesRetirees(avant, { bpm: ['GET /api/bpm/a', 'POST /api/bpm/b2'], 'couche HTTP': ['GET /api/health'] }), ['POST /api/bpm/b']);
+  const avant = { bpm: ['GET /api/mon-projet-de-vie/a', 'POST /api/mon-projet-de-vie/b'], 'couche HTTP': ['GET /api/health'] };
+  assert.deepEqual(routesRetirees(avant, { bpm: ['GET /api/mon-projet-de-vie/a', 'POST /api/mon-projet-de-vie/b', 'GET /api/mon-projet-de-vie/c'], 'couche HTTP': ['GET /api/health'] }), []);
+  assert.deepEqual(routesRetirees(avant, { bpm: ['GET /api/mon-projet-de-vie/a', 'POST /api/mon-projet-de-vie/b2'], 'couche HTTP': ['GET /api/health'] }), ['POST /api/mon-projet-de-vie/b']);
   // Une route qui change de module n'est pas un retrait.
-  assert.deepEqual(routesRetirees(avant, { budget: ['GET /api/bpm/a'], bpm: ['POST /api/bpm/b'], 'couche HTTP': ['GET /api/health'] }), []);
+  assert.deepEqual(routesRetirees(avant, { budget: ['GET /api/mon-projet-de-vie/a'], bpm: ['POST /api/mon-projet-de-vie/b'], 'couche HTTP': ['GET /api/health'] }), []);
   assert.deepEqual([...cheminsDesChamps({ a: { b: 1 }, l: [{ x: 1 }, { y: 2 }] })], ['a', 'a.b', 'l', 'l[].x', 'l[].y']);
   assert.deepEqual(champsRetires({ a: { b: 1, c: 2 } }, { a: { b: 1, d: 3 } }), ['a.c']);
   assert.deepEqual(champsRetires({ a: 1 }, { a: 1, z: 2 }), []);
@@ -38,6 +38,6 @@ test('la photo des routes, des écritures POST/PUT et les réponses de recette s
   assert.ok(Object.keys(ecritures).length >= 50, 'au moins 50 routes POST/PUT critiques figées (dont /api/financement/*)');
   assert.equal(Object.keys(ecritures).filter((r) => r.includes('/api/financement/')).length, 13, 'les 13 écritures /api/financement/* doivent être sous contrat');
   assert.deepEqual(contratsEcritureRetires(ecritures, ecritures), []);
-  const recette = JSON.parse(readFileSync(new URL('../../web/src/app/mon-projet-de-vie/bpm/testing/api-fixtures.json', import.meta.url), 'utf8'));
+  const recette = JSON.parse(readFileSync(new URL('../../web/src/app/mon-projet-de-vie/testing/api-fixtures.json', import.meta.url), 'utf8'));
   assert.ok(cheminsDesChamps(recette).size > 100, 'les réponses de recette décrivent les champs de l’API');
 });

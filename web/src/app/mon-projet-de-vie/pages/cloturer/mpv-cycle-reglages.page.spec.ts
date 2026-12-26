@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { Api, ApiError, RecetteContext } from '../../../core/api.service';
-import { BpmApi } from '../../../platform/connexion';
+import { MpvAcces } from '../../tampon';
 import { MpvCycleReglagesPage } from './mpv-cycle-reglages.page';
 
 const initial = () => ({
@@ -40,7 +40,7 @@ describe('Mon projet de vie, Réglages du cycle', () => {
     const context = { user: { label: 'Profil test' }, budgets: [], period: null, calculationDate: '2026-11-07' };
     TestBed.configureTestingModule({ providers: [
       provideRouter([{ path: 'cloture/reglages', component: MpvCycleReglagesPage }]),
-      { provide: Api, useValue: {} }, { provide: BpmApi, useValue: { ...api, summary: async () => ({ context }) } },
+      { provide: Api, useValue: {} }, { provide: MpvAcces, useValue: { ...api, summary: async () => ({ context }) } },
     ] });
     TestBed.inject(RecetteContext).select('mpv-cycle-reglages-test', { remember: false });
     harness = await RouterTestingHarness.create();

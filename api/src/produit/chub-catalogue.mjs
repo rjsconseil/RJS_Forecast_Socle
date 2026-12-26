@@ -1,9 +1,10 @@
-// Catalogue exécutable intégral des demandes uniques CHUB (Central HUB) — Tome 10 (Chantier P2).
+// Catalogue exécutable intégral des demandes uniques CHUB (Central HUB) — Tome 10 & Lot 1.1.
 // Aligne 100 % des capacités back-office du site sur des demandes normalisées `CHUB.<DOMAINE>.<ACTION>` :
 //   - 9 routes spéciales HTTP (Session/Auth × 6, Runtime admin, Catalogue CHUB, Flux SSE) ;
-//   - 278 routes de l'intégralité des 13 modules (N0 users/administration/object-management, N1 core,
-//     N2 cycle/calendar/navigation/financement/budget/patrimoine/applications, N3 bpm/famille) ;
-//   - + 2 spécialisations à paramètre fixe `CHUB.INTERFACE.{CONFIGURER,REINITIALISER}` = 289 demandes.
+//   - toutes les routes des modules socle (N0 users/administration/object-management, N1 core,
+//     N2 cycle/calendar/navigation/financement/budget/patrimoine/applications) ;
+//   - auto-assemblage 100 % symétrique de toutes les applications N3 inscrites (`shared/applications/*.json` :
+//     `mon-projet-de-vie`, `famille`, `financer`, et futures applications).
 // Vérifié mécaniquement à 100 % par `scripts/controle-chub.mjs` et `api/test/chub-bus.test.mjs`.
 
 import { FICHES, chargerPiece } from '../../../shared/moteur/m_inscriptions.mjs';
@@ -31,25 +32,34 @@ const d = (demande, domaine, acteur, methode, route, exposition, options = {}) =
 });
 
 /**
- * Les demandes d'une application : `[code, méthode, route, options]` devient `CHUB.<APPLICATION>.<code>` sur `/api/<application><route>`.
- * Le nom, l'adresse et l'exposition se déduisent de son identifiant.
+ * Les demandes d'une application inscrite (`shared/applications/<id>.json`) :
+ *   - forme concise `[code, méthode, route, options?]` → `CHUB.<APPLICATION>.<code>` sur `/api/<application><route>` ;
+ *   - forme déclarative `{ demande, domaine, methode, route, exposition?, ...options }` → conserve son nom canonique `CHUB.*` sur `/api/<application><route>`.
  */
-const demandesDe = (fiche, demandes) => demandes.map(([code, methode, route, options]) =>
-  d(`CHUB.${fiche.id.toUpperCase().replaceAll('-', '_')}.${code}`, fiche.id, fiche.id, methode, `/api/${fiche.id}${route}`, fiche.id, options));
+const demandesDe = (fiche, demandes) => demandes.map((entree) => {
+  if (Array.isArray(entree)) {
+    const [code, methode, route, options] = entree;
+    return d(`CHUB.${fiche.id.toUpperCase().replaceAll('-', '_')}.${code}`, fiche.id, fiche.id, methode, `/api/${fiche.id}${route}`, fiche.id, options);
+  }
+  const { demande, domaine, methode, route, exposition = fiche.id, ...options } = entree;
+  return d(demande, domaine ?? fiche.id, fiche.id, methode, `/api/${fiche.id}${route}`, exposition, options);
+});
 const AVEC_DEMANDES = FICHES.filter((f) => f.demandes);
 const demandesDesApplications = (await Promise.all(AVEC_DEMANDES.map(async (f) => demandesDe(f, await chargerPiece(f.demandes))))).flat();
 
-const PROJECTION_ALERTES_PLAFONDS = Object.freeze({ dupliquerClasse1: Object.freeze(['capAlerts']) });
 const PROJECTION_INTERFACE = Object.freeze({ conserverClasse1: Object.freeze(['interfaces[].code']) });
 const PROJECTION_AA_LISTE = Object.freeze({ conserverClasse1: Object.freeze(['items[].code']) });
 const PROJECTION_AA_ITEM = Object.freeze({ conserverClasse1: Object.freeze(['item.code']) });
 const PROJECTION_AA_DETAIL = Object.freeze({ conserverClasse1: Object.freeze(['code']) });
 
 /**
- * Étiquettes d'exposition : où une demande sert dans le site. Toutes sont comptées au catalogue, même celle
- * qu'aucune demande ne porte (`astra` depuis que « Mon projet de vie » emploie aussi ces six capacités).
+ * Étiquettes d'exposition : où une demande sert dans le site (CHUB, socle, administration, applications autonomes,
+ * middlewares N2 et chaque application N3 inscrite).
  */
-export const CHUB_EXPOSITIONS = Object.freeze(['chub', 'socle', 'admin', 'mpv+astra', 'astra', 'bo-bpm', 'aa', ...AVEC_DEMANDES.map((f) => f.id)]);
+export const CHUB_EXPOSITIONS = Object.freeze([
+  'chub', 'socle', 'admin', 'aa', 'mw-n2',
+  ...new Set(demandesDesApplications.map((e) => e.exposition)),
+]);
 
 export const CHUB_CATALOGUE = Object.freeze([
   // Domaine 0 — Branchement, Coquille neutre & Introspection CHUB (4)
@@ -67,113 +77,8 @@ export const CHUB_CATALOGUE = Object.freeze([
   d('CHUB.SESSION.IDENTIFIANTS.MODIFIER', 'session', 'auth', 'POST', '/api/auth/credentials', 'socle'),
   d('CHUB.TEMPS_REEL.ABONNER', 'temps-reel', 'chub', 'GET', '/api/chub/flux', 'chub', { effet: 'flux', transport: 'flux' }),
 
-  // Domaine 1 — Initialisation, Préparation & Composition BPM N3 (4)
-  d('CHUB.COMPOSITION.PREPARATION.LIRE', 'composition', 'bpm', 'GET', '/api/bpm/preparation', 'bo-bpm'),
-  d('CHUB.COMPOSITION.PREPARER', 'composition', 'bpm', 'POST', '/api/bpm/prepare', 'bo-bpm', { idempotence: true }),
-  d('CHUB.DEMARRAGE.PROFIL.LIRE', 'composition', 'bpm', 'GET', '/api/bpm/setup', 'mpv+astra'),
-  d('CHUB.DEMARRAGE.EXECUTER', 'composition', 'bpm', 'POST', '/api/bpm/setup', 'bo-bpm', { idempotence: true, revision: true }),
-
-  // Domaine 2 — Cycle, Horloge & Périodes BPM N3 + Middleware Cycle N2 (6)
-  d('CHUB.CYCLE.HORLOGE.LIRE', 'cycle', 'bpm', 'GET', '/api/bpm/cycle/clock', 'bo-bpm'),
-  d('CHUB.CYCLE.OUVRIR', 'cycle', 'bpm', 'POST', '/api/bpm/cycle/open', 'mpv+astra', { idempotenceEtat: true }),
-  d('CHUB.CYCLE.CONFIGURER', 'cycle', 'bpm', 'PUT', '/api/bpm/cycle', 'mpv+astra', { revision: true }),
-  d('CHUB.CYCLE.PERIODES.LISTER', 'cycle', 'bpm', 'GET', '/api/bpm/periods', 'bo-bpm'),
-  d('CHUB.CYCLE.PERIODE_PAR_DATE.LIRE', 'cycle', 'bpm', 'GET', '/api/bpm/periods/by-date', 'bo-bpm'),
+  // Middleware Cycle N2 (`cycle`, 1)
   d('CHUB.CYCLE.MW.LIRE', 'cycle', 'cycle', 'GET', '/api/cycle', 'mw-n2'),
-
-  // Domaine 3 — Pilotage, Tableau de bord, Chiffres & Météo BPM N3 (8)
-  d('CHUB.PILOTAGE.TABLEAU_BORD.LIRE', 'pilotage', 'bpm', 'GET', '/api/bpm/dashboard', 'mpv+astra'),
-  d('CHUB.PILOTAGE.SYNTHESE.LIRE', 'pilotage', 'bpm', 'GET', '/api/bpm/summary', 'mpv+astra'),
-  d('CHUB.PILOTAGE.CHIFFRE.LIRE', 'pilotage', 'bpm', 'GET', '/api/bpm/figures/:key', 'mpv+astra'),
-  d('CHUB.PILOTAGE.GESTION_VIE.LIRE', 'pilotage', 'bpm', 'GET', '/api/bpm/life-management', 'mpv+astra'),
-  d('CHUB.PILOTAGE.METEO.LIRE', 'pilotage', 'bpm', 'GET', '/api/bpm/meteo', 'mpv+astra'),
-  d('CHUB.PILOTAGE.DIRECTIVES.LIRE', 'pilotage', 'bpm', 'GET', '/api/bpm/directives', 'mpv+astra'),
-  d('CHUB.PILOTAGE.PERSPECTIVE_TRESORERIE.LIRE', 'pilotage', 'bpm', 'GET', '/api/bpm/financial-outlook', 'mpv+astra'),
-  d('CHUB.PILOTAGE.IMPACT_BUDGETS.LIRE', 'pilotage', 'bpm', 'GET', '/api/bpm/impact', 'bo-bpm'),
-
-  // Domaine 4 — Mouvements, Registre, Échéances & Budget type BPM N3 (10)
-  d('CHUB.MOUVEMENTS.REGISTRE.LIRE', 'mouvements', 'bpm', 'GET', '/api/bpm/register', 'mpv+astra'),
-  d('CHUB.MOUVEMENTS.LIGNE.DETAIL', 'mouvements', 'bpm', 'GET', '/api/bpm/lines/:id', 'mpv+astra'),
-  d('CHUB.MOUVEMENTS.REVENUS.LIRE', 'mouvements', 'bpm', 'GET', '/api/bpm/incomes', 'bo-bpm'),
-  d('CHUB.MOUVEMENTS.ECHEANCES_DUES.LIRE', 'mouvements', 'bpm', 'GET', '/api/bpm/due', 'bo-bpm'),
-  d('CHUB.BUDGET.TYPE.LIRE', 'mouvements', 'bpm', 'GET', '/api/bpm/budget-type', 'mpv+astra'),
-  d('CHUB.BUDGET.RECURRENCES.LISTER', 'mouvements', 'bpm', 'GET', '/api/bpm/recurrences', 'bo-bpm'),
-  d('CHUB.MOUVEMENTS.FLUX_PROJETS.LIRE', 'mouvements', 'bpm', 'GET', '/api/bpm/project-flows', 'mpv+astra'),
-  d('CHUB.MOUVEMENTS.REGLEMENTS_PAR_CYCLE.LIRE', 'mouvements', 'bpm', 'GET', '/api/bpm/reglements-par-cycle', 'mpv+astra'),
-  d('CHUB.MOUVEMENTS.HISTORIQUE.LIRE', 'mouvements', 'bpm', 'GET', '/api/bpm/history', 'mpv+astra'),
-  d('CHUB.MOUVEMENTS.APERCU.SIMULER', 'mouvements', 'bpm', 'POST', '/api/bpm/operations/preview', 'mpv+astra', { effet: 'apercu', projection: PROJECTION_ALERTES_PLAFONDS }),
-
-  // Domaine 5 — Saisie & Cycle de vie des Opérations et Récurrences BPM N3 (10)
-  d('CHUB.ENTREE.CREER', 'operations', 'bpm', 'POST', '/api/bpm/operations', 'mpv+astra', { idempotence: true, projection: PROJECTION_ALERTES_PLAFONDS }),
-  d('CHUB.OPERATION.MODIFIER', 'operations', 'bpm', 'PUT', '/api/bpm/operations/:id', 'mpv+astra', { revision: true, projection: PROJECTION_ALERTES_PLAFONDS }),
-  d('CHUB.OPERATION.REGLER', 'operations', 'bpm', 'POST', '/api/bpm/operations/:id/realize', 'mpv+astra', { revision: true, projection: PROJECTION_ALERTES_PLAFONDS }),
-  d('CHUB.OPERATION.ANNULER_REGLEMENT', 'operations', 'bpm', 'POST', '/api/bpm/operations/:id/cancel-realization', 'mpv+astra', { revision: true }),
-  d('CHUB.OPERATION.ANNULER', 'operations', 'bpm', 'POST', '/api/bpm/operations/:id/cancel', 'mpv+astra', { revision: true }),
-  d('CHUB.RECURRENCE.MODIFIER', 'operations', 'bpm', 'PUT', '/api/bpm/recurrences/:id', 'mpv+astra', { revision: true, projection: PROJECTION_ALERTES_PLAFONDS }),
-  d('CHUB.RECURRENCE.REGLER_ECHEANCE', 'operations', 'bpm', 'POST', '/api/bpm/recurrences/:id/settle', 'mpv+astra', { idempotence: true, aliasParams: { id: 'recurrenceId' }, projection: PROJECTION_ALERTES_PLAFONDS }),
-  d('CHUB.RECURRENCE.ECARTER_ECHEANCE', 'operations', 'bpm', 'POST', '/api/bpm/recurrences/:id/skip', 'mpv+astra', { idempotence: true, aliasParams: { id: 'recurrenceId' } }),
-  d('CHUB.RECURRENCE.RETABLIR_ECHEANCE', 'operations', 'bpm', 'POST', '/api/bpm/recurrences/:id/restore', 'mpv+astra', { revision: true, aliasParams: { id: 'recurrenceId' } }),
-  d('CHUB.RECURRENCE.ANNULER', 'operations', 'bpm', 'POST', '/api/bpm/recurrences/:id/cancel', 'mpv+astra', { revision: true }),
-
-  // Domaine 6 — Postes & Plafonds de dépenses BPM N3 (8)
-  d('CHUB.POSTES.CATALOGUE.LIRE', 'postes', 'bpm', 'GET', '/api/bpm/cost-centers', 'mpv+astra'),
-  d('CHUB.POSTES.CREER', 'postes', 'bpm', 'POST', '/api/bpm/cost-centers', 'mpv+astra', { idempotence: true }),
-  d('CHUB.POSTES.SYNTHESE.LIRE', 'postes', 'bpm', 'GET', '/api/bpm/centers', 'mpv+astra'),
-  d('CHUB.POSTES.DETAIL.LIRE', 'postes', 'bpm', 'GET', '/api/bpm/centers/:ref', 'mpv+astra'),
-  d('CHUB.PLAFONDS.LIRE', 'postes', 'bpm', 'GET', '/api/bpm/spending-caps', 'mpv+astra'),
-  d('CHUB.PLAFONDS.REVUE.LIRE', 'postes', 'bpm', 'GET', '/api/bpm/caps-review', 'bo-bpm'),
-  d('CHUB.PLAFONDS.APERCU.SIMULER', 'postes', 'bpm', 'POST', '/api/bpm/caps/preview', 'mpv+astra', { effet: 'apercu' }),
-  d('CHUB.PLAFONDS.DEFINIR', 'postes', 'bpm', 'PUT', '/api/bpm/caps', 'mpv+astra', { revision: true }),
-
-  // Domaine 7 — Clôture de cycle & Bilans historiques BPM N3 (9)
-  d('CHUB.CLOTURE.PARCOURS.LIRE', 'cloture', 'bpm', 'GET', '/api/bpm/closing', 'mpv+astra'),
-  d('CHUB.CLOTURE.RESUME_CADRE.LIRE', 'cloture', 'bpm', 'GET', '/api/bpm/closing/brief', 'mpv+astra'),
-  d('CHUB.CLOTURE.DECIDER', 'cloture', 'bpm', 'POST', '/api/bpm/closing/decisions', 'mpv+astra', { revision: true, exigerRevisionChub: true }),
-  d('CHUB.CLOTURE.FINALISER', 'cloture', 'bpm', 'POST', '/api/bpm/closing/finalize', 'mpv+astra', { idempotence: true }),
-  d('CHUB.CLOTURE.APERCU.LIRE', 'cloture', 'bpm', 'GET', '/api/bpm/closures/preview', 'bo-bpm'),
-  d('CHUB.CLOTURES.LISTER', 'cloture', 'bpm', 'GET', '/api/bpm/closures', 'mpv+astra'),
-  d('CHUB.CLOTURE.DIRECTE.EXECUTER', 'cloture', 'bpm', 'POST', '/api/bpm/closures', 'bo-bpm', { idempotence: true }),
-  d('CHUB.BILANS.LISTER', 'cloture', 'bpm', 'GET', '/api/bpm/bilans', 'mpv+astra'),
-  d('CHUB.BILANS.DETAIL.LIRE', 'cloture', 'bpm', 'GET', '/api/bpm/bilans/:periodKey', 'mpv+astra'),
-
-  // Domaine 8 — Patrimoine, Vision, Projection, Objectifs datés & Actifs BPM N3 (15)
-  d('CHUB.PATRIMOINE.MODIFIER', 'patrimoine', 'bpm', 'PUT', '/api/bpm/patrimoine', 'mpv+astra', { revision: true }),
-  d('CHUB.PATRIMOINE.DETAIL.LIRE', 'patrimoine', 'bpm', 'GET', '/api/bpm/patrimoine/detail', 'mpv+astra'),
-  d('CHUB.PATRIMOINE.ACTIFS.LISTER', 'patrimoine', 'bpm', 'GET', '/api/bpm/patrimoine/assets', 'mpv+astra'),
-  d('CHUB.PATRIMOINE.ACTIFS.LIRE', 'patrimoine', 'bpm', 'GET', '/api/bpm/patrimoine/assets/:id', 'mpv+astra', { aliasParams: { id: 'assetId' } }),
-  d('CHUB.PATRIMOINE.ACTIFS.CREER', 'patrimoine', 'bpm', 'POST', '/api/bpm/patrimoine/assets', 'mpv+astra', { idempotence: true }),
-  d('CHUB.PATRIMOINE.ACTIFS.MODIFIER', 'patrimoine', 'bpm', 'PUT', '/api/bpm/patrimoine/assets/:id', 'mpv+astra', { revision: true, aliasParams: { id: 'assetId' } }),
-  d('CHUB.PATRIMOINE.ACTIFS.REEVALUER', 'patrimoine', 'bpm', 'POST', '/api/bpm/patrimoine/assets/:id/revalue', 'mpv+astra', { revision: true, aliasParams: { id: 'assetId' } }),
-  d('CHUB.PATRIMOINE.ACTIFS.CEDER', 'patrimoine', 'bpm', 'POST', '/api/bpm/patrimoine/assets/:id/dispose', 'mpv+astra', { revision: true, aliasParams: { id: 'assetId' } }),
-  d('CHUB.VISION.MODIFIER', 'patrimoine', 'bpm', 'PUT', '/api/bpm/vision', 'mpv+astra', { revision: true }),
-  d('CHUB.PROJECTION.CALCULER', 'patrimoine', 'bpm', 'GET', '/api/bpm/projection', 'mpv+astra'),
-  d('CHUB.OBJECTIFS.PROVISIONS.LIRE', 'patrimoine', 'bpm', 'GET', '/api/bpm/events', 'bo-bpm'),
-  d('CHUB.OBJECTIFS.LISTER', 'patrimoine', 'bpm', 'GET', '/api/bpm/goals', 'mpv+astra'),
-  d('CHUB.OBJECTIFS.CREER', 'patrimoine', 'bpm', 'POST', '/api/bpm/goals', 'mpv+astra', { idempotence: true }),
-  d('CHUB.OBJECTIFS.MODIFIER', 'patrimoine', 'bpm', 'PUT', '/api/bpm/goals/:id', 'mpv+astra', { revision: true }),
-  d('CHUB.OBJECTIFS.SUPPRIMER', 'patrimoine', 'bpm', 'POST', '/api/bpm/goals/:id/remove', 'mpv+astra', { revision: true }),
-
-  // Domaine 9 — Projets de la vie, Tâches & Financement BPM N3 (20)
-  d('CHUB.PROJETS.VUE_ENSEMBLE.LIRE', 'projets', 'bpm', 'GET', '/api/bpm/projects', 'mpv+astra'),
-  d('CHUB.PROJETS.CREER', 'projets', 'bpm', 'POST', '/api/bpm/projects', 'mpv+astra', { idempotence: true }),
-  d('CHUB.PROJETS.ADOPTER_NOYAU', 'projets', 'bpm', 'POST', '/api/bpm/projects/adopt', 'mpv+astra', { idempotence: true }),
-  d('CHUB.PROJETS.DETAIL.LIRE', 'projets', 'bpm', 'GET', '/api/bpm/projects/:id', 'mpv+astra', { aliasParams: { id: 'coreProjectId' } }),
-  d('CHUB.PROJETS.BRANCHES_VIE.LISTER', 'projets', 'bpm', 'GET', '/api/bpm/life-projects', 'bo-bpm'),
-  d('CHUB.PROJETS.BRANCHE_VIE.CREER', 'projets', 'bpm', 'POST', '/api/bpm/life-projects', 'bo-bpm', { idempotence: true }),
-  d('CHUB.TACHES.VUE_ENSEMBLE.LIRE', 'projets', 'bpm', 'GET', '/api/bpm/tasks', 'mpv+astra'),
-  d('CHUB.TACHES.CREER', 'projets', 'bpm', 'POST', '/api/bpm/tasks', 'mpv+astra', { idempotence: true }),
-  d('CHUB.PROJET.ENVELOPPE.ALLOUER', 'projets', 'bpm', 'PUT', '/api/bpm/project-budgets/:id/allocation', 'mpv+astra', { revision: true, aliasParams: { id: 'budgetId' } }),
-  d('CHUB.PROJET.REGLES_COUT.MODIFIER', 'projets', 'bpm', 'PUT', '/api/bpm/project-budgets/:id/task-cost', 'mpv+astra', { revision: true, aliasParams: { id: 'budgetId' } }),
-  d('CHUB.TACHE.PART.DEFINIR', 'projets', 'bpm', 'PUT', '/api/bpm/project-budgets/:id/shares/:taskId', 'mpv+astra', { revision: true, aliasParams: { id: 'budgetId' } }),
-  d('CHUB.TACHE.PART.LIBERER', 'projets', 'bpm', 'POST', '/api/bpm/project-budgets/:id/shares/:taskId/release', 'mpv+astra', { revision: true, aliasParams: { id: 'budgetId' } }),
-  d('CHUB.TACHE.RETOUR.CONFIGURER', 'projets', 'bpm', 'PUT', '/api/bpm/project-budgets/:id/returns/:taskId', 'mpv+astra', { revision: true, aliasParams: { id: 'budgetId' } }),
-  d('CHUB.TACHE.BUDGET.DEMANDER', 'projets', 'bpm', 'POST', '/api/bpm/project-budgets/:id/requests/:taskId', 'mpv+astra', { idempotence: true, aliasParams: { id: 'budgetId' } }),
-  d('CHUB.TACHE.BUDGET.DECIDER', 'projets', 'bpm', 'POST', '/api/bpm/task-budget-requests/:id/decision', 'mpv+astra', { revision: true, aliasParams: { id: 'requestId' } }),
-  d('CHUB.PROJET.DEPASSEMENT.DEMANDER', 'projets', 'bpm', 'POST', '/api/bpm/project-budgets/:id/overruns', 'mpv+astra', { idempotence: true, aliasParams: { id: 'budgetId' } }),
-  d('CHUB.PROJET.DEPASSEMENT.DECIDER', 'projets', 'bpm', 'POST', '/api/bpm/overruns/:id/decision', 'mpv+astra', { revision: true, aliasParams: { id: 'overrunId' } }),
-  d('CHUB.PROJET.DEPASSEMENTS.FACTURER', 'projets', 'bpm', 'POST', '/api/bpm/overruns/bill', 'mpv+astra', { idempotence: true, exigerCleChub: true }),
-  d('CHUB.PROJET.ABANDONNER', 'projets', 'bpm', 'POST', '/api/bpm/project-budgets/:id/abandon', 'mpv+astra', { revision: true, aliasParams: { id: 'budgetId' } }),
-  d('CHUB.PROJET.REPRENDRE', 'projets', 'bpm', 'POST', '/api/bpm/project-budgets/:id/resume', 'mpv+astra', { revision: true, aliasParams: { id: 'budgetId' } }),
 
   // Domaine 10 — Profils utilisateurs N0 (`users`, 4)
   d('CHUB.PROFILS.LISTER', 'profils', 'users', 'GET', '/api/users', 'socle'),

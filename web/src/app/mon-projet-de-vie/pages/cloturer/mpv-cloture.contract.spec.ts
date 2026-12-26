@@ -1,9 +1,9 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { BpmApi, ClosingJourney } from '../../../platform/connexion';
-import { apiFixtures } from '../../bpm/testing/api-fixtures';
-import { STEP_LABEL } from '../../bpm/life/closing-boxes';
+import { MpvAcces, ClosingJourney } from '../../tampon';
+import { apiFixtures } from '../../testing/api-fixtures';
+import { STEP_LABEL } from '../../vie/closing-boxes';
 import { MpvCloturePage } from './mpv-cloture.page';
 
 /**
@@ -21,7 +21,7 @@ describe('écran Clôture, sur la réponse de l’API', () => {
   async function open() {
     const j = apiFixtures().closing as unknown as ClosingJourney;
     const bpm = { closingJourney: vi.fn().mockResolvedValue(j), bilan: vi.fn().mockResolvedValue({ bilan: null }), costCenters: vi.fn().mockResolvedValue([]) };
-    TestBed.configureTestingModule({ providers: [provideRouter([{ path: 'cloture', component: MpvCloturePage }]), { provide: BpmApi, useValue: bpm }] });
+    TestBed.configureTestingModule({ providers: [provideRouter([{ path: 'cloture', component: MpvCloturePage }]), { provide: MpvAcces, useValue: bpm }] });
     harness = await RouterTestingHarness.create();
     await harness.navigateByUrl('/cloture', MpvCloturePage);
     await settle();

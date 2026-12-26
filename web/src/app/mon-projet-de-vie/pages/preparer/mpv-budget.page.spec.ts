@@ -2,8 +2,8 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { Api, RecetteContext } from '../../../core/api.service';
-import { BpmApi } from '../../../platform/connexion';
-import { BPM_PAGE_PATH } from '../../bpm/ui/bpm-page-path';
+import { MpvAcces } from '../../tampon';
+import { BPM_PAGE_PATH } from '../../ui/bpm-page-path';
 import { mpvPagePath } from '../../mpv-parcours';
 import { MpvBudgetPage } from './mpv-budget.page';
 
@@ -46,7 +46,7 @@ describe('Mon projet de vie › Budget récurrent', () => {
     TestBed.configureTestingModule({ providers: [
       provideRouter([{ path: 'mon-projet-de-vie/budget', component: MpvBudgetPage }]),
       { provide: BPM_PAGE_PATH, useValue: mpvPagePath },
-      { provide: BpmApi, useValue: { projectFlows: async () => null, financialOutlook: async () => null, ...bpm } }, { provide: Api, useValue: {} },
+      { provide: MpvAcces, useValue: { projectFlows: async () => null, financialOutlook: async () => null, ...bpm } }, { provide: Api, useValue: {} },
     ] });
     TestBed.inject(RecetteContext).select('mpv-budget-test', { remember: false });
     harness = await RouterTestingHarness.create();

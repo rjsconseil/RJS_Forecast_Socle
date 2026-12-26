@@ -51,7 +51,7 @@ test('sgbd · inscription, écritures et lectures par partition, relecture aprè
     ...Array.from({ length: 5 }, (_, i) => op(socle, a, { direction: 'charge', amount: 10 + i, date: '2026-11-01' })),
     ...Array.from({ length: 3 }, (_, i) => op(socle, b, { direction: 'charge', amount: 20 + i, date: '2026-11-01' })),
   ]);
-  const seen = await socle.store.within(a.userId, () => ({ ops: count(socle.stateOf(a), 'operations'), register: socle.modules.bpm.reads.register(a, { period: '2026-11' }).lines.length }));
+  const seen = await socle.store.within(a.userId, () => ({ ops: count(socle.stateOf(a), 'operations'), register: socle.modules['mon-projet-de-vie'].reads.register(a, { period: '2026-11' }).lines.length }));
   assert.deepEqual(seen, { ops: 5, register: 5 });
   assert.deepEqual((await socle.modules.users.listUsers()).map((u) => u.label), ['Camille', 'Bruno']);
   await socle.close();
@@ -176,7 +176,7 @@ test('sgbd · un service appelé hors requête entre de lui-même dans la partit
   const created = await operation(socle, ctx, { direction: 'charge', amount: 12, date: '2026-11-01' });
   assert.ok(created);
   // Une lecture synchrone, elle, se fait dans la partition (comme le serveur le fait pour chaque requête).
-  const register = await socle.store.within(ctx.userId, () => socle.modules.bpm.reads.register(ctx, { period: '2026-11' }));
+  const register = await socle.store.within(ctx.userId, () => socle.modules['mon-projet-de-vie'].reads.register(ctx, { period: '2026-11' }));
   assert.equal(register.lines.length, 1);
   assert.equal((await socle.modules.users.listUsers()).length, 1);
   await socle.close();
@@ -218,7 +218,7 @@ test('sgbd · une révision de patrimoine périmée annule le cap complet, y com
   const one = await open();
   const two = await open();
   const { ctx, bundle } = await camille(one);
-  const read = (s) => inUser(s, ctx, () => s.modules.bpm.setupProfile(ctx).principal);
+  const read = (s) => inUser(s, ctx, () => s.modules['mon-projet-de-vie'].setupProfile(ctx).principal);
   let current;
   try {
     const before = await read(one);
@@ -227,13 +227,13 @@ test('sgbd · une révision de patrimoine périmée annule le cap complet, y com
     });
     const input = { expectedRevision: before.revision, horizonYears: 11, savingsTarget: 230,
       wealthTarget: { expectedRevision: before.patrimoine.revision, objective: 70000 } };
-    await rejects(one.modules.bpm.updateVision(ctx, input), 'STALE_VERSION');
+    await rejects(one.modules['mon-projet-de-vie'].updateVision(ctx, input), 'STALE_VERSION');
     const after = await read(one);
     assert.equal(after.patrimoine.objectiveCents, 5600000);
     assert.equal(after.revision, before.revision);
     assert.deepEqual(after.vision, before.vision);
     input.wealthTarget.expectedRevision = after.patrimoine.revision;
-    await one.modules.bpm.updateVision(ctx, input);
+    await one.modules['mon-projet-de-vie'].updateVision(ctx, input);
     current = await read(two);
     assert.equal(current.patrimoine.objectiveCents, 7000000);
     assert.equal(current.vision.horizonYears, 11);
@@ -409,13 +409,13 @@ test('sgbd · vues métier scalaires, concordance avec le moteur, périmètre et
       cadence: 'yearly', firstDate: '2026-11-02', costCenterRef: 'std:salaires',
     }));
     const read = () => {
-      const { bpm, core, patrimoine } = socle.modules;
+      const { 'mon-projet-de-vie': bpm, core, patrimoine } = socle.modules;
       return [bpm.reads.budgetType(ctx), bpm.reads.register(ctx, {}), bpm.reads.impact(ctx),
         bpm.life.lifeManagement(ctx), core.listProjects(ctx), patrimoine.read(ctx), bpm.bilans.detail(ctx, 'current')];
     };
     const before = await inUser(socle, ctx, read);
     const inspect = screens => socle.store.within(ctx.userId, () => screenData(socle.stateOf(ctx)), { screens });
-    const first = await inspect('/api/bpm/register');
+    const first = await inspect('/api/mon-projet-de-vie/register');
     assert.equal(first.operations.size, 1);
     // Les lots relus par la base juste après la dernière écriture sont déjà là, pas seulement ceux de la page.
     assert.equal([...first.monthly.values()][0].monthlyAverageCents, 10001);
@@ -429,14 +429,14 @@ test('sgbd · vues métier scalaires, concordance avec le moteur, périmètre et
       WHERE table_schema=current_schema() AND table_name LIKE 'VIEW\\_%' AND data_type IN ('ARRAY','json','jsonb')`);
     assert.deepEqual(rows, []);
     await op(socle, ctx, { direction: 'income', amount: 50, date: '2026-11-02' });
-    const next = await inspect('/api/bpm/register');
+    const next = await inspect('/api/mon-projet-de-vie/register');
     assert.notEqual(next, first);
     assert.equal(next.operations.size, 2);
-    const commands = socle.modules.bpm.projects;
+    const commands = socle.modules['mon-projet-de-vie'].projects;
     const project = await inUser(socle, ctx, () => commands.createProject(ctx, { requestKey: key(), title: 'Cuisine', description: 'Test SQL', amount: 1200 }));
     const task = await inUser(socle, ctx, () => commands.createTask(ctx, { requestKey: key(), title: 'Pose', projectId: project.coreProjectId, plannedHours: 6.25 }));
     await op(socle, ctx, { budgetId: project.budgetId, taskId: task.task.id, direction: 'charge', label: 'Pose', amount: 450, date: '2026-11-03', fund: true });
-    const compare = () => [read(), socle.modules.bpm.projects.overview(ctx), socle.modules.bpm.reads.projectFlows(ctx, { source: 'all' })];
+    const compare = () => [read(), socle.modules['mon-projet-de-vie'].projects.overview(ctx), socle.modules['mon-projet-de-vie'].reads.projectFlows(ctx, { source: 'all' })];
     const reference = await inUser(socle, ctx, compare);
     const rows2 = await inspect(true);
     assert.equal(rows2.projects.get(project.coreProjectId).plannedHundredths, 625);
@@ -469,7 +469,7 @@ test('sgbd · lectures nommées : chaque lot est calculé par la base, règles e
     const premier = (await socle.modules.users.listUsers()).at(-1);
     const avecObjectif = { userId: premier.id };
     const composition = await socle.store.within(premier.id, () => Object.values(socle.stateOf(avecObjectif).bpmCompositions).find((c) => c.userId === premier.id));
-    await socle.modules.bpm.updateVision(avecObjectif, { expectedRevision: composition.revision, surplus: { target: 1200, periods: 12, startKey: '2026-08' } });
+    await socle.modules['mon-projet-de-vie'].updateVision(avecObjectif, { expectedRevision: composition.revision, surplus: { target: 1200, periods: 12, startKey: '2026-08' } });
     // Une enveloppe FN_ avec une demande ouverte et un dépassement accordé, pour comparer fnEnveloppes, fnVentilations et fnAbandon.
     const envTest = await socle.modules.financement.createEnvelope(avecObjectif, {
       requestKey: `sgbd-fn-env-${premier.id}`,
@@ -490,8 +490,8 @@ test('sgbd · lectures nommées : chaque lot est calculé par la base, règles e
       approve: true,
     });
     // Un actif patrimonial, pour comparer les lots `assets` et `wealthDetail`.
-    await socle.modules.administration.setAppParameter(null, 'patrimoine', 'bpm', 'patrimoine.actifsActifs', { value: true, expectedRevision: 1, note: 'Tests' });
-    await socle.modules.bpm.createAsset(avecObjectif, {
+    await socle.modules.administration.setAppParameter(null, 'patrimoine', 'mon-projet-de-vie', 'patrimoine.actifsActifs', { value: true, expectedRevision: 1, note: 'Tests' });
+    await socle.modules['mon-projet-de-vie'].createAsset(avecObjectif, {
       requestKey: `sgbd-pt-asset-${premier.id}`,
       label: 'Actif de contrôle',
       assetType: 'immobilier',
@@ -522,7 +522,7 @@ test('sgbd · lectures nommées : chaque lot est calculé par la base, règles e
     }
     assert.ok(compared > 100, `trop peu de lignes comparées : ${compared}`);
     // Le scénario est celui de BPM : les lots des autres applications et du budget partagé sont comparés par leurs propres tests (famille-japon.test.mjs).
-    const autres = SOCLE_MODULES.filter((m) => m.id !== 'bpm' && APPLICATIONS.includes(m.id)).flatMap((m) => (m.lectures ?? []).map((l) => l.nom));
+    const autres = SOCLE_MODULES.filter((m) => m.id !== 'mon-projet-de-vie' && APPLICATIONS.includes(m.id)).flatMap((m) => (m.lectures ?? []).map((l) => l.nom));
     for (const nom of [...socle.lectures.keys()].filter((n) => !n.startsWith('partage') && !autres.includes(n))) assert.ok(sizes[nom] > 0, `aucune ligne comparée pour ${nom}`);
 
     // Règles en base : une fonction par règle, recopiée dans les vues ; liens indexés par utilisateur.
@@ -772,10 +772,10 @@ test('sgbd · lectures nommées : chaque lot est calculé par la base, règles e
       assert.equal(restEmp.n, prep.profils * 29, 'les profils actifs gardent leurs empreintes');
 
       // Évolution 6 : préfixes resserrés — les écrans sans procédure ne déclenchent plus les 13 lots BPM.
-      assert.deepEqual(socle.store.lotsDe('/api/bpm/cost-centers'), []);
-      assert.ok(socle.store.lotsDe('/api/bpm/setup').length <= 3, `setup lots : ${socle.store.lotsDe('/api/bpm/setup')}`);
-      assert.ok(!socle.store.lotsDe('/api/bpm/register').includes('fnAbandon'));
-      assert.ok(socle.store.lotsDe('/api/bpm/projects').includes('fnAbandon'));
+      assert.deepEqual(socle.store.lotsDe('/api/mon-projet-de-vie/cost-centers'), []);
+      assert.ok(socle.store.lotsDe('/api/mon-projet-de-vie/setup').length <= 3, `setup lots : ${socle.store.lotsDe('/api/mon-projet-de-vie/setup')}`);
+      assert.ok(!socle.store.lotsDe('/api/mon-projet-de-vie/register').includes('fnAbandon'));
+      assert.ok(socle.store.lotsDe('/api/mon-projet-de-vie/projects').includes('fnAbandon'));
     }
 
     // Les écrans lisent les échéances préparées par la base : budgetLines rend les mêmes lignes, dans le même ordre,

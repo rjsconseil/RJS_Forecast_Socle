@@ -114,7 +114,7 @@ test('Cadres SQL unifiés (S3b) · FUNC_CL_cadre_periodes (limites), FUNC_MB_sta
     costCenterRef: 'std:logement',
   });
 
-  const projCycle = await socle.modules.bpm.setupProject(ctx, {
+  const projCycle = await socle.modules['mon-projet-de-vie'].setupProject(ctx, {
     requestKey: key('proj-cycle'),
     mode: 'branch',
     project: { name: 'Projet Cycle' },
@@ -139,7 +139,7 @@ test('Cadres SQL unifiés (S3b) · FUNC_CL_cadre_periodes (limites), FUNC_MB_sta
     costCenterRef: 'std:divers',
   });
 
-  const projPat = await socle.modules.bpm.setupProject(ctx, {
+  const projPat = await socle.modules['mon-projet-de-vie'].setupProject(ctx, {
     requestKey: key('proj-pat'),
     mode: 'branch',
     project: { name: 'Projet Patrimoine' },

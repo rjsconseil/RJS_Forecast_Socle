@@ -40,8 +40,8 @@ test('P1 · Sens unique : un module ne voit que les modules qu’il déclare', a
   }
   // Le noyau ignore les middlewares et l'application ; un middleware ignore l'application.
   assert.throws(() => socle.scopeOf('core').modules.budget, fails('LAYER_VIOLATION'));
-  assert.throws(() => socle.scopeOf('core').modules.bpm, fails('LAYER_VIOLATION'));
-  assert.throws(() => socle.scopeOf('budget').modules.bpm, fails('LAYER_VIOLATION'));
+  assert.throws(() => socle.scopeOf('core').modules['mon-projet-de-vie'], fails('LAYER_VIOLATION'));
+  assert.throws(() => socle.scopeOf('budget').modules['mon-projet-de-vie'], fails('LAYER_VIOLATION'));
   assert.throws(() => socle.scopeOf('budget').modules.patrimoine, fails('LAYER_VIOLATION'));
   await socle.close();
 });
@@ -65,7 +65,7 @@ test('P1 · Sens unique sur les lectures : aucune route N3 dans N1/N2, consommat
       ...(mod.consommationsLectures ?? []).flatMap((l) => l.pages ?? []),
     ];
     for (const page of pages) {
-      assert.ok(!page.startsWith('/api/bpm'), `${mod.id} (N${mod.level}) cite la route applicative ${page} dans ses lectures`);
+      assert.ok(!page.startsWith('/api/mon-projet-de-vie'), `${mod.id} (N${mod.level}) cite la route applicative ${page} dans ses lectures`);
     }
   }
 
@@ -117,7 +117,7 @@ test('P2 · Écriture unique : l’état publié est gelé, hors transaction rie
 test('P2 · Écriture unique : seul le propriétaire d’une nature crée et modifie ses objets', async () => {
   const { socle } = await makeSocle();
   const { ctx, bundle } = await camille(socle);
-  const bpm = socle.scopeOf('bpm');
+  const bpm = socle.scopeOf('mon-projet-de-vie');
   const budget = socle.scopeOf('budget');
   // L'application ne crée ni ne modifie un objet d'un middleware ou du noyau.
   await assert.rejects(bpm.om.command('test', ctx, { requestKey: key() }, (tx) => bpm.om.create(tx, 'operation', {}), { creation: true }), fails('WRITE_OUTSIDE_DOMAIN'));
@@ -170,7 +170,7 @@ test('P1/P3 · le socle ignore ses modules, un module ne dépend que des façade
 });
 
 test('P1/P3 · imports indirects, chemins normalisés et réexports', needsTypeScript, () => {
-  const file = 'modules/bpm/lectures/fiche.mjs';
+  const file = 'modules/mon-projet-de-vie/lectures/fiche.mjs';
   assert.deepEqual(importErrors(file, 'export * from "../../budget/api.mjs";'), []);
   assert.deepEqual(importErrors(file, 'import "./outils.mjs"; // import "../../budget/index.mjs"'), []);
   for (const text of [
@@ -180,7 +180,7 @@ test('P1/P3 · imports indirects, chemins normalisés et réexports', needsTypeS
     'const a = import("../../cycle/api.mjs");',
     'const a = import(cible);',
   ]) assert.equal(importErrors(file, text).length, 1, text);
-  assert.equal(importErrors('socle/service.mjs', 'import "../modules/bpm/api.mjs";').length, 1);
+  assert.equal(importErrors('socle/service.mjs', 'import "../modules/mon-projet-de-vie/api.mjs";').length, 1);
 });
 
 test('P4 · Lecture déclarée : un module ne lit que ses natures et celles qu’il déclare', async () => {
@@ -214,7 +214,7 @@ test('P5 · Données gérées : un schéma par module, une base PostgreSQL rang�
   assert.deepEqual(described.spaces, ['socle', ...avecDonnees.map((id) => `application.${id}`)]);
   assert.equal(described.engine.id, 'sgbd');
   const schema = (name) => described.schemas.find((s) => s.name === name);
-  assert.equal(schema('application.bpm').space, 'application.bpm');
+  assert.equal(schema('application.mon-projet-de-vie').space, 'application.mon-projet-de-vie');
   for (const name of ['technique.socle', 'technique.users', 'noyau.core', 'middleware.financement', 'middleware.budget', 'middleware.patrimoine']) assert.equal(schema(name).space, 'socle', name);
   // Une table par collection, préfixée par la section du site qui la porte ; l'espace de stockage reste noté.
   const tables = Object.fromEntries((await sqlEssai(pgUrl, 'SELECT collection, table_name, section, space FROM \"M_tables\"')).map((t) => [t.collection, [t.table_name, t.section, t.space]]));
@@ -226,7 +226,7 @@ test('P5 · Données gérées : un schéma par module, une base PostgreSQL rang�
   assert.deepEqual(tables.envelopeOverruns, ['M_envelope_overruns', 'M', 'socle']);
   assert.deepEqual(tables.envelopeRequests, ['M_envelope_requests', 'M', 'socle']);
   assert.deepEqual(tables.envelopeReturns, ['M_envelope_returns', 'M', 'socle']);
-  assert.deepEqual(tables.bpmCompositions, ['CL_bpm_compositions', 'CL', 'application.bpm']);
+  assert.deepEqual(tables.bpmCompositions, ['CL_bpm_compositions', 'CL', 'application.mon-projet-de-vie']);
   assert.deepEqual(tables.users, ['SY_users', 'SY', 'socle']);
   const [row] = await sqlEssai(pgUrl, 'SELECT user_id, revision FROM "CL_bpm_compositions" WHERE id = $1', [bundle.bpmCompositionId]);
   assert.equal(row.user_id, ctx.userId);

@@ -8,8 +8,8 @@ import type { QuickLink } from '../plan/quick-nav';
 import type { PlanPage, PlanSection } from '../plan/site-plan';
 import { PAGE_GUIDANCE, type PageGuidance } from '../shared/page-guidance';
 import { texteDuSite, textesALaLecture } from '../core/textes';
-import { BPM_SCREEN_ROUTES, BPM_SCREEN_SECTIONS, BPM_SCREEN_WORKSPACES } from './bpm/contrat-interface/declaration';
-import { BPM_CORE_LINKS, BPM_PAGE_PATH } from './bpm/contrat-interface/declaration';
+import { BPM_SCREEN_ROUTES, BPM_SCREEN_SECTIONS, BPM_SCREEN_WORKSPACES } from './contrats/declaration';
+import { BPM_CORE_LINKS, BPM_PAGE_PATH } from './contrats/declaration';
 import { MPV_ECRANS, MPV_FICHES, MPV_ID, MPV_PAGES, MPV_RUBRIQUES, mpvAide, mpvEtapeOf, mpvLibelle, mpvOngletsDe, mpvPagePath, mpvTeinte, mpvUrl } from './mpv-parcours';
 import type { MpvEcranCharge } from './mpv-types';
 
@@ -185,11 +185,9 @@ export function resolveMpvTarget(target: SemanticTarget): ResolvedTarget | null 
 
 export const MPV_APPLICATION: ApplicationDeclaration = {
   id: MPV_ID,
-  builtOn: 'bpm',
-  // Interface standard de RJS Forecast, avec ses propres écrans BPM (`./bpm/`), partie de l'ancienne interface
-  // BPM-Astra au commit noté ici ; elle n'atteint le back office que par CHUB (/api/chub/demande).
+  // Interface standard de RJS Forecast : application souveraine dont toutes les vues et la Zone Tampon (`./tampon/`)
+  // passent exclusivement par le bus neutre CHUB (/api/chub/demande).
   role: 'standard',
-  origine: { interface: 'bpm-astra', commit: '4780bd1983d2' },
   presentation: 'forecast',
   menuReglages: 'detail',
   marque: { cle: 'libelle.navigation.profil.mon-projet-de-vie', aide: 'libelle.mpv.marque.aide' },
@@ -210,13 +208,13 @@ export const MPV_APPLICATION: ApplicationDeclaration = {
     band: 'flagship',
     size: 'feature',
     tone: 'budget',
-    module: 'bpm',
+    module: 'mon-projet-de-vie',
     sections,
   }),
   routes: [
     // Démarrer un projet : réservé au visiteur non connecté ; un profil actif retourne à la racine du site.
     ...textesALaLecture([
-      { path: 'creer', title: 'libelle.bpm.bpm-screens.demarrer-un-projet-rjs-forecast', canActivate: [(() => !inject(RecetteContext).connected() || inject(Router).createUrlTree(['/'])) as CanActivateFn], loadComponent: () => import('./bpm/pages/start').then(m => m.BpmStartPage) },
+      { path: 'creer', title: 'libelle.bpm.bpm-screens.demarrer-un-projet-rjs-forecast', canActivate: [(() => !inject(RecetteContext).connected() || inject(Router).createUrlTree(['/'])) as CanActivateFn], loadComponent: () => import('./vues/start').then(m => m.BpmStartPage) },
       { path: 'creer/projet-de-vie', title: 'libelle.navigation.ecrans.creer-mon-projet-de-vie-rjs', canActivate: [(() => !inject(RecetteContext).connected() || inject(Router).createUrlTree(['/'])) as CanActivateFn], loadComponent: () => import('../users/onboarding').then(m => m.UsersOnboarding) },
     ]),
     // Anciens favoris, y compris les liens vers un poste précis avec un cycle sélectionné.

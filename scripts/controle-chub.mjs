@@ -75,9 +75,7 @@ export function scannerCodeFrontChub(fichiers) {
     if (!isHtml && !FETCH_ASSET_ALLOWLIST.has(norm)) {
       const hasGlobalFetch = /\b(?:window|globalThis|self)\s*\.\s*fetch\s*\(/.test(code);
       const codeSansMethodeFetch = code.replace(/\b(?:private|public|protected|override|async)\s+(?:async\s+)?fetch\s*\(/g, 'method_decl(');
-      const isCallbackParamFile = norm === 'web/src/app/platform/page-context.ts' && /\bfetch\s*:\s*\(/.test(code);
-      const hasBareFetch = /(?<![.\w$])fetch\s*\(/.test(codeSansMethodeFetch)
-        && (!isCallbackParamFile || /(?<![.\w$])fetch\s*\(\s*['"`]/.test(codeSansMethodeFetch));
+      const hasBareFetch = /(?<![.\w$])fetch\s*\(/.test(codeSansMethodeFetch);
       if (hasGlobalFetch || hasBareFetch) {
         violations.push(`Porte #2 (hors CHUB) : appel direct fetch() interdit dans ${norm}.`);
       }

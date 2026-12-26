@@ -36,7 +36,7 @@ test('FN_ F4 · cycle 1-à-1 projet ↔ enveloppe, descente jauge négative en d
   assert.equal(freeEnvBefore.target.budgetId, null);
   assert.equal(freeEnvBefore.envelope.funderId, null);
 
-  const adopted = await socle.modules.bpm.projects.adoptProject(ctx, { requestKey: key(), coreProjectId: freePrj.project.id });
+  const adopted = await socle.modules['mon-projet-de-vie'].projects.adoptProject(ctx, { requestKey: key(), coreProjectId: freePrj.project.id });
   assert.equal(socle.state.coreProjects[freePrj.project.id].envelopeId, freePrj.project.envelopeId, 'adoption conserve la même enveloppe');
   const freeEnvAfter = await socle.store.within(ctx.userId, () => socle.modules.financement.readEnvelope(ctx, freePrj.project.envelopeId), { screens: '/api/financement' });
   assert.equal(freeEnvAfter.envelope.funderType, 'budget');
@@ -44,7 +44,7 @@ test('FN_ F4 · cycle 1-à-1 projet ↔ enveloppe, descente jauge négative en d
   assert.equal(freeEnvAfter.target.budgetId, adopted.budgetId);
 
   // 4. Un Projet de la vie créé via BPM naît avec son enveloppe, son montant et ses réglages en révision 1.
-  const created = await socle.modules.bpm.projects.createProject(ctx, {
+  const created = await socle.modules['mon-projet-de-vie'].projects.createProject(ctx, {
     requestKey: key(),
     title: 'Atelier bois',
     amount: 1200,
@@ -71,11 +71,11 @@ test('FN_ F4 · cycle 1-à-1 projet ↔ enveloppe, descente jauge négative en d
 
   // 5. Deux tâches : ventilation 500 € sur T1, dépenses effectives 300 € puis +450 € (jauge NÉGATIVE -250 € !),
   //    remboursement 100 € (-150 €), annulation puis transfert vers T2 → jauges synchronisées en direct.
-  const t1 = await socle.modules.bpm.projects.createTask(ctx, { requestKey: key(), projectId: prjId, title: 'Établi' });
-  const t2 = await socle.modules.bpm.projects.createTask(ctx, { requestKey: key(), projectId: prjId, title: 'Scie' });
+  const t1 = await socle.modules['mon-projet-de-vie'].projects.createTask(ctx, { requestKey: key(), projectId: prjId, title: 'Établi' });
+  const t2 = await socle.modules['mon-projet-de-vie'].projects.createTask(ctx, { requestKey: key(), projectId: prjId, title: 'Scie' });
   assert.equal(t1.task.revision, 1);
 
-  await socle.modules.bpm.projects.setTaskShare(ctx, budId, t1.task.id, {
+  await socle.modules['mon-projet-de-vie'].projects.setTaskShare(ctx, budId, t1.task.id, {
     expectedRevision: socle.state.budgets[budId].revision,
     amount: 500,
   });
@@ -149,7 +149,7 @@ test('FN_ F4 · cycle 1-à-1 projet ↔ enveloppe, descente jauge négative en d
   assert.equal(socle.state.tasks[t1.task.id].budgetGaugeCents, 20000);
 
   // Déplacement d'une opération réglée (op1, 300 €) de T1 vers T2 (qui reçoit une part de 400 €) → les deux jauges bougent.
-  await socle.modules.bpm.projects.setTaskShare(ctx, budId, t2.task.id, {
+  await socle.modules['mon-projet-de-vie'].projects.setTaskShare(ctx, budId, t2.task.id, {
     expectedRevision: socle.state.budgets[budId].revision,
     amount: 400,
   });
@@ -184,7 +184,7 @@ test('FN_ F4 · cycle 1-à-1 projet ↔ enveloppe, descente jauge négative en d
   assert.equal(ovrDirect.overrun.billingDate, '2026-11-30');
 
   // 7. Demande approuvée directement via Financement sur une nouvelle tâche T3 → part et jauge créées sur MP_tasks.
-  const t3 = await socle.modules.bpm.projects.createTask(ctx, { requestKey: key(), projectId: prjId, title: 'Vernis' });
+  const t3 = await socle.modules['mon-projet-de-vie'].projects.createTask(ctx, { requestKey: key(), projectId: prjId, title: 'Vernis' });
   const fnReq = await socle.modules.financement.createRequest(ctx, envId, {
     requestKey: key(),
     requesterType: 'task',
@@ -218,7 +218,7 @@ test('FN_ F4 · cycle 1-à-1 projet ↔ enveloppe, descente jauge négative en d
   assert.equal(socle.state.operations[triggered.returnItem.createdEntryId].budgetId, bundle.budgetId);
 
   // 9. Abandon puis reprise via BPM → enveloppe FN_, dépassements FN_ et tâches MP_ alignés.
-  await socle.modules.bpm.projects.abandonProject(ctx, budId, {
+  await socle.modules['mon-projet-de-vie'].projects.abandonProject(ctx, budId, {
     expectedRevision: socle.state.budgets[budId].revision,
     reason: 'Pause atelier',
   });
@@ -228,7 +228,7 @@ test('FN_ F4 · cycle 1-à-1 projet ↔ enveloppe, descente jauge négative en d
   assert.equal(socle.state.tasks[t2.task.id].allocatedShareCents, 30000, 'part de T2 ramenée à ses 300 € réglés');
   assert.equal(socle.state.tasks[t2.task.id].budgetGaugeCents, 0);
 
-  await socle.modules.bpm.projects.resumeProject(ctx, budId, {
+  await socle.modules['mon-projet-de-vie'].projects.resumeProject(ctx, budId, {
     expectedRevision: socle.state.budgets[budId].revision,
   });
   assert.equal(socle.state.envelopes[envId].status, 'active');

@@ -2,8 +2,8 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { Api, RecetteContext } from '../../../core/api.service';
-import { BpmApi } from '../../../platform/connexion';
-import type { BpmReglementsParCycle } from '../../../platform/connexion';
+import { MpvAcces } from '../../tampon';
+import type { BpmReglementsParCycle } from '../../tampon';
 import { MpvReglementsPage } from './mpv-reglements.page';
 
 const cycle = (key: string, idCycle: string, etat: 'clos' | 'a-cloturer' | 'en-cours' | 'prevu') => ({ key, idCycle, label: key, start: key + '-01', end: key + '-28', status: etat, etat });
@@ -34,7 +34,7 @@ describe('Mon projet de vie · Règlements par cycle', () => {
     reglementsParCycle = vi.fn(async () => lecture());
     TestBed.configureTestingModule({ providers: [
       provideRouter([{ path: 'mon-projet-de-vie/reglements', component: MpvReglementsPage }]),
-      { provide: Api, useValue: {} }, { provide: BpmApi, useValue: { reglementsParCycle } },
+      { provide: Api, useValue: {} }, { provide: MpvAcces, useValue: { reglementsParCycle } },
     ] });
     TestBed.inject(RecetteContext).select('reglements-test', { remember: false });
     harness = await RouterTestingHarness.create();

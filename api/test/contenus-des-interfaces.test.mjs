@@ -95,11 +95,11 @@ test('Mon projet de vie : aucun message écrit en dur dans le code de ses écran
   assert.deepEqual(trouves, [], 'passer par texteDuSite(clé) : le texte va dans contenus/mon-projet-de-vie/textes-du-site.json');
 });
 
-test('BPM (écrans de Mon projet de vie) : aucun message écrit en dur dans son code (tout passe par une clé de texte)', async () => {
+test('Mon projet de vie (vues et composants métier) : aucun message écrit en dur dans son code (tout passe par une clé de texte)', async () => {
   const { messagesEnDur } = await import('../../scripts/messages-en-dur.mjs');
-  const bpm = new URL('../../web/src/app/mon-projet-de-vie/bpm/', import.meta.url).pathname;
-  const horsAffichage = /\/(projects\/project-page-host|ui\/bpm-page-path)\.ts:/;
-  const trouves = messagesEnDur(bpm).filter((m) => !horsAffichage.test(String(m)));
+  const app = new URL('../../web/src/app/mon-projet-de-vie/', import.meta.url).pathname;
+  const horsAffichage = /\/(projets\/project-page-host|ui\/bpm-page-path)\.ts:/;
+  const trouves = ['vues', 'vie', 'projets', 'objectifs', 'ui'].flatMap((d) => messagesEnDur(app + d)).filter((m) => !horsAffichage.test(String(m)));
   assert.deepEqual(trouves, [], 'passer par texteDuSite(clé) : le texte va dans contenus/standard/textes-du-site.json');
 });
 

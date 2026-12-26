@@ -22,7 +22,7 @@ import { createSocle } from '../api/src/moteur/m_index.mjs';
 import { ERROR_HTTP } from '../api/src/moteur/m_erreurs.mjs';
 import { CHUB_ROUTES_HTTP } from '../api/src/moteur/m_services/m_http.mjs';
 import { SOCLE_MODULES } from '../api/src/modules/index.mjs';
-import { DEFAULT_DASHBOARD } from '../api/src/modules/bpm/metrics.mjs';
+import { DEFAULT_DASHBOARD } from '../api/src/modules/mon-projet-de-vie/metrics.mjs';
 import { CHAMPS_PRODUIT } from '../api/src/produit/champs.mjs';
 import { CHUB_CATALOGUE } from '../api/src/produit/chub-catalogue.mjs';
 import { CHUB_INTERFACES } from '../api/src/produit/chub-interfaces.mjs';
@@ -39,7 +39,7 @@ export const PAGE = join(DOSSIER, 'CHIFFRES-DE-LA-BIBLE.md');
 
 /** Les dix domaines du cœur BPM, dans l'ordre des chapitres 3 à 12 du Tome 0. */
 const DOMAINES = ['interface', 'composition', 'cycle', 'pilotage', 'mouvements', 'operations', 'postes', 'cloture', 'patrimoine', 'projets'];
-const estDuCoeur = (d) => d.demande.startsWith('CHUB.INTERFACE.') || d.acteur === 'bpm';
+const estDuCoeur = (d) => d.demande.startsWith('CHUB.INTERFACE.') || d.acteur === 'mon-projet-de-vie';
 
 /** Les applications qui ont leurs propres tables, et le nom du chiffre qui compte leurs procédures (`proceduresFb`…). */
 const AVEC_TABLES = FICHES.filter((f) => f.section);
@@ -127,7 +127,7 @@ export async function releverLeCode() {
   }
   const variables = SOCLE_MODULES.flatMap((m) => m.variables ?? []);
   const coeur = CHUB_CATALOGUE.filter(estDuCoeur);
-  const bpm = CHUB_CATALOGUE.filter((d) => d.acteur === 'bpm');
+  const bpm = CHUB_CATALOGUE.filter((d) => d.acteur === 'mon-projet-de-vie');
   const ext = identifiantsMExt();
   const { noms, ...base } = await compterLaBase();
   const compte = (liste, cle, valeur) => liste.filter((d) => d[cle] === valeur).length;
@@ -145,18 +145,18 @@ export async function releverLeCode() {
     coeurGet: [compte(coeur, 'methode', 'GET'), 'Demandes du cœur en GET', 'api/src/produit/chub-catalogue.mjs'],
     coeurPost: [compte(coeur, 'methode', 'POST'), 'Demandes du cœur en POST', 'api/src/produit/chub-catalogue.mjs'],
     coeurPut: [compte(coeur, 'methode', 'PUT'), 'Demandes du cœur en PUT', 'api/src/produit/chub-catalogue.mjs'],
-    routesBpm: [bpm.length, 'Routes du module BPM', 'api/src/modules/bpm/routes.mjs'],
-    communes: [compte(coeur, 'exposition', 'mpv+astra'), 'Demandes communes à Mon projet de vie et BPM-Astra', 'api/src/produit/chub-catalogue.mjs'],
-    astra: [compte(coeur, 'exposition', 'astra'), 'Demandes étiquetées BPM-Astra', 'api/src/produit/chub-catalogue.mjs'],
-    backOffice: [compte(coeur, 'exposition', 'bo-bpm'), 'Demandes étiquetées back-office BPM', 'api/src/produit/chub-catalogue.mjs'],
-    horsMpv: [compte(coeur, 'exposition', 'astra') + compte(coeur, 'exposition', 'bo-bpm'), 'Demandes BPM-Astra ou back-office', 'api/src/produit/chub-catalogue.mjs'],
+    routesBpm: [bpm.length, 'Routes du module Mon projet de vie', 'api/src/modules/mon-projet-de-vie/routes.mjs'],
+    communes: [compte(coeur, 'exposition', 'mon-projet-de-vie'), 'Demandes exposées à l’écran Mon projet de vie', 'api/src/modules/mon-projet-de-vie/demandes.mjs'],
+    astra: [0, 'Demandes étiquetées BPM-Astra (supprimé)', 'api/src/produit/chub-catalogue.mjs'],
+    backOffice: [compte(coeur, 'exposition', 'mon-projet-de-vie-bo'), 'Demandes back-office Mon projet de vie', 'api/src/modules/mon-projet-de-vie/demandes.mjs'],
+    horsMpv: [compte(coeur, 'exposition', 'mon-projet-de-vie-bo'), 'Demandes back-office hors écran', 'api/src/modules/mon-projet-de-vie/demandes.mjs'],
     interfaces: [CHUB_INTERFACES.length, 'Interfaces enregistrées', 'api/src/produit/chub-interfaces.mjs'],
     modules: [SOCLE_MODULES.length, 'Modules du serveur', 'api/src/modules/index.mjs'],
     routesApi: [Object.values(routesApi).reduce((n, l) => n + (Array.isArray(l) ? l.length : Object.keys(l).length), 0), 'Routes de l’API au contrat', 'api/test/contrat/routes-api.json'],
     exportsSite: [sommeDesTailles(contrat('interface-site.json')), 'Exports du grand noyau au contrat', 'api/test/contrat/interface-site.json'],
     erreurs: [Object.keys(ERROR_HTTP).length, 'Codes d’erreur', 'api/src/moteur/m_erreurs.mjs'],
-    metriques: [metriques.length, 'Métriques bpm.*', 'api/src/modules/bpm/metrics.mjs'],
-    metriquesParDefaut: [DEFAULT_DASHBOARD.flatMap((s) => s.metrics).length, 'Métriques du tableau de bord par défaut', 'api/src/modules/bpm/metrics.mjs'],
+    metriques: [metriques.length, 'Métriques bpm.*', 'api/src/modules/mon-projet-de-vie/metrics.mjs'],
+    metriquesParDefaut: [DEFAULT_DASHBOARD.flatMap((s) => s.metrics).length, 'Métriques du tableau de bord par défaut', 'api/src/modules/mon-projet-de-vie/metrics.mjs'],
     variables: [variables.length, 'Variables sources des métriques', 'api/src/modules/'],
     pages: [SEMANTIC_PAGES.length, 'Pages sémantiques de /forecast', 'shared/moteur/m_cibles.mjs'],
     classe3: [CHAMPS_CLASSE_3.length ?? CHAMPS_CLASSE_3.size, 'Champs de classe 3', 'shared/moteur/m_flux.mjs'],
@@ -336,7 +336,7 @@ export function comparerLesInventaires(documents, { coeur, inventaires }) {
   for (const m of t0.matchAll(/^#.*Domaine (\d) —.*\((\d+) appels/gm)) {
     if (parDomaine[m[1]].length !== Number(m[2])) ecarts.push(`Tome 0, « ${m[0]} » : le code en compte ${parDomaine[m[1]].length}`);
   }
-  const expositions = ['chub', 'mpv+astra', 'astra', 'bo-bpm'];
+  const expositions = ['chub', 'mon-projet-de-vie', 'astra', 'mon-projet-de-vie-bo'];
   for (const m of t0.matchAll(/^\| (\d)\. [^|]+\|[^|]+\| \*\*(\d+)\*\* \| (\d+) \| (\d+) \| (\d+) \| (\d+) \|/gm)) {
     const liste = parDomaine[m[1]];
     const attendu = [liste.length, ...expositions.map((e) => liste.filter((d) => d.exposition === e).length)];

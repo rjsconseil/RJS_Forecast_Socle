@@ -34,14 +34,14 @@ test('ouverture : le premier cycle reçoit son ID avec l\'utilisateur, les suiva
 
   // Le temps passe : la lecture donne déjà l'ID, l'ouverture l'enregistre une fois.
   await at('2027-01-10', async () => {
-    const clock = socle.modules.bpm.cycleClock(ctx);
+    const clock = socle.modules['mon-projet-de-vie'].cycleClock(ctx);
     assert.deepEqual([clock.current.idCycle, clock.current.opened], ['JAN27_00003', false]);
     const rev = socle.state.revision;
-    const r = await socle.modules.bpm.openCycles(ctx);
+    const r = await socle.modules['mon-projet-de-vie'].openCycles(ctx);
     assert.equal(r.opened, 2);
     assert.deepEqual([r.clock.current.idCycle, r.clock.current.opened], ['JAN27_00003', true]);
     assert.deepEqual(opened(socle, bundle.cycleLinkId), ['NOV26_00001', 'DEC26_00002', 'JAN27_00003']);
-    const again = await socle.modules.bpm.openCycles(ctx);
+    const again = await socle.modules['mon-projet-de-vie'].openCycles(ctx);
     assert.equal(again.opened, 0);
     assert.equal(socle.state.revision, rev + 1, 'aucune écriture quand tout est enregistré');
   });
@@ -51,11 +51,11 @@ test('clôture : elle garde l\'ID du cycle clos et ouvre le suivant ; l\'ID est 
   const { socle } = await makeSocle();
   const { ctx, bundle } = await at('2026-11-15', () => makeUser(socle, { openingStock: 1000, anchorDay: 1, cycleStartDate: '2026-11-01' }));
   await at('2026-12-02', async () => {
-    const r = await socle.modules.bpm.closePeriod(ctx, { requestKey: key('clo'), periodKey: '2026-11' });
+    const r = await socle.modules['mon-projet-de-vie'].closePeriod(ctx, { requestKey: key('clo'), periodKey: '2026-11' });
     assert.equal(r.closure.idCycle, 'NOV26_00001');
     assert.deepEqual(opened(socle, bundle.cycleLinkId), ['NOV26_00001', 'DEC26_00002']);
-    assert.equal(socle.modules.bpm.closures(ctx)[0].idCycle, 'NOV26_00001');
-    assert.equal(socle.modules.bpm.dashboard(ctx, { periodKey: '2026-11' }).period.idCycle, 'NOV26_00001');
+    assert.equal(socle.modules['mon-projet-de-vie'].closures(ctx)[0].idCycle, 'NOV26_00001');
+    assert.equal(socle.modules['mon-projet-de-vie'].dashboard(ctx, { periodKey: '2026-11' }).period.idCycle, 'NOV26_00001');
   });
 });
 
@@ -65,7 +65,7 @@ test('reconfiguration avant toute clôture : les cycles enregistrés sont renum�
   assert.deepEqual(opened(socle, bundle.cycleLinkId), ['NOV26_00001', 'DEC26_00002']);
   await at('2026-12-10', async () => {
     const cycle = socle.state.cycleLinks[bundle.cycleLinkId];
-    await socle.modules.bpm.configureCycle(ctx, { anchorDay: 1, startDate: '2026-12-01', expectedRevision: cycle.revision });
+    await socle.modules['mon-projet-de-vie'].configureCycle(ctx, { anchorDay: 1, startDate: '2026-12-01', expectedRevision: cycle.revision });
     const ids = opened(socle, bundle.cycleLinkId);
     assert.equal(ids[0], 'DEC26_00001');
     assert.equal(new Set(Object.values(socle.state.cycles).filter((c) => c.cycleLinkId === bundle.cycleLinkId).map((c) => c.periodKey)).size, ids.length);

@@ -1,6 +1,6 @@
 import { computed, Directive, inject, signal } from '@angular/core';
-import { BpmApi, BpmPageContext, creerLectureTampon } from '../../bpm/contrat-interface/connexion';
-import type { MeteoSignal, SignalHealth } from '../../bpm/contrat-interface/connexion';
+import { MpvAcces, TamponContextePage, creerLectureTampon } from '../../contrats/connexion';
+import type { MeteoSignal, SignalHealth } from '../../contrats/connexion';
 import { mpvUrl } from '../../mpv-parcours';
 import { TargetNavigation, type ResolvedTarget } from '../../../platform/target';
 
@@ -14,8 +14,8 @@ const RANG: Record<SignalHealth, number> = { alert: 0, watch: 1, unknown: 2, ok:
 @Directive()
 export abstract class MpvPrevisionsController {
   protected readonly url = mpvUrl;
-  protected readonly ctx = inject(BpmPageContext);
-  private readonly api = inject(BpmApi);
+  protected readonly ctx = inject(TamponContextePage);
+  private readonly api = inject(MpvAcces);
   private readonly cibles = inject(TargetNavigation);
 
   protected readonly horizon = signal(3);

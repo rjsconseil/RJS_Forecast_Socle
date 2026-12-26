@@ -109,8 +109,8 @@ test('Évolution A · Les 3 modes de financement (patrimoine seul, budget seul, 
   }, ctx());
 
   // Activer patrimoine.actifsActifs et financement.modeInvestissementActif sur BPM uniquement.
-  await reglerApp('patrimoine', 'bpm', 'patrimoine.actifsActifs', true);
-  await reglerApp('financement', 'bpm', 'financement.modeInvestissementActif', true);
+  await reglerApp('patrimoine', 'mon-projet-de-vie', 'patrimoine.actifsActifs', true);
+  await reglerApp('financement', 'mon-projet-de-vie', 'financement.modeInvestissementActif', true);
   const pagePat = await demander('CHUB.ADMIN.MODULE.LIRE', { moduleId: 'patrimoine' });
   assert.equal(pagePat.applications.find((a) => a.appId === 'famille').parametres.find((p) => p.key === 'patrimoine.actifsActifs').value, false, 'Famille reste neutre');
 
@@ -265,12 +265,12 @@ test('Évolution A · Moteur F_ autonome supporte projectKind et rechargement de
   const socle = await createSocle({ pgUrl: src.url, modules: SOCLE_MODULES });
   try {
     const u = await socle.modules.users.createUser({ requestKey: rk('r-u'), label: 'Reprise Actif', userType: 'individuel', openingStock: 30000, openingDate: '2026-01-01', anchorDay: 1, cycleStartDate: '2026-01-01' });
-    await socle.modules.administration.setAppParameter(null, 'patrimoine', 'bpm', 'patrimoine.actifsActifs', { value: true, expectedRevision: 1 });
-    const created = await socle.modules.bpm.createAsset({ userId: u.userId }, {
+    await socle.modules.administration.setAppParameter(null, 'patrimoine', 'mon-projet-de-vie', 'patrimoine.actifsActifs', { value: true, expectedRevision: 1 });
+    const created = await socle.modules['mon-projet-de-vie'].createAsset({ userId: u.userId }, {
       requestKey: rk('r-a'), label: 'ETF Monde', assetType: 'placement_financier',
       acquisitionDate: '2026-02-01', acquisitionValue: 10000, patrimoineContribution: 10000, budgetContribution: 0,
     });
-    await socle.modules.bpm.revalueAsset({ userId: u.userId }, created.asset.id, {
+    await socle.modules['mon-projet-de-vie'].revalueAsset({ userId: u.userId }, created.asset.id, {
       expectedRevision: created.asset.revision, valuationDate: '2026-06-01', value: 10500, note: 'Point semestriel',
     });
   } finally {

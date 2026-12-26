@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, untracked } from '@angular/core';
 import { CentsPipe, ShortDatePipe, shortDate } from '../../core/format';
 import { TextePipe, texteDuSite } from '../../core/textes';
-import { BpmPageContext } from '../../platform/page-context';
+import { TamponContextePage } from '../../platform/tampon/tampon-contexte';
 import { MetricTilesComponent } from '../../shared/metric-tiles.component';
 import { FamilleColonneBloc } from '../cadre/famille-colonne';
 import { FamilleCycles } from '../composants/famille-cycles';
@@ -37,7 +37,7 @@ export class FamilleMouvementsPage {
   protected readonly relais = relaisMouvements();
   protected readonly gestes = inject(GestesMouvements);
   protected readonly foyer = inject(FamilleFoyer);
-  protected readonly ctx = inject(BpmPageContext);
+  protected readonly ctx = inject(TamponContextePage);
   protected readonly vues = VUES;
   protected readonly axes = AXES;
   protected readonly replis = new Replis(false);

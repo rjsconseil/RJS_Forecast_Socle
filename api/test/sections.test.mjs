@@ -121,19 +121,19 @@ test('GET /api/navigation/sections : catalogue, natures de chaque section et flu
 test('horloge commune : phase, période, jours restants et verrou, la même pour toutes les sections', async () => {
   const { socle } = await makeSocle({ closingLock: true });
   const { ctx } = await makeUser(socle, { label: 'Horloge', anchorDay: 1, cycleStartDate: '2026-11-01' });
-  let c = socle.modules.bpm.cycleClock(ctx);
+  let c = socle.modules['mon-projet-de-vie'].cycleClock(ctx);
   assert.equal(c.phase, 'running');
   assert.equal(c.period.key, '2026-11');
   assert.equal(c.current.key, '2026-11');
   assert.equal(c.daysLeft, 28, 'du 3 au 30 novembre inclus');
   assert.equal(c.lock.active, false);
-  c = await at('2026-12-02', () => socle.modules.bpm.cycleClock(ctx));
+  c = await at('2026-12-02', () => socle.modules['mon-projet-de-vie'].cycleClock(ctx));
   assert.equal(c.phase, 'to_close');
   assert.equal(c.period.key, '2026-11', 'la période en clôture');
   assert.equal(c.current.key, '2026-12');
   assert.deepEqual([c.lock.enabled, c.lock.active, c.lock.from, c.lock.periodKey], [true, true, '2026-12-01', '2026-11']);
   const { ctx: bare } = await makeUser(socle, { label: 'Sans cycle' });
-  assert.equal(socle.modules.bpm.cycleClock(bare).phase, 'to_configure');
+  assert.equal(socle.modules['mon-projet-de-vie'].cycleClock(bare).phase, 'to_configure');
 });
 
 test('le site lit le même catalogue que le socle (aucune copie)', () => {

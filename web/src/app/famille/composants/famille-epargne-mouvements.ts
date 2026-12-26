@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, signal } f
 import { RouterLink } from '@angular/router';
 import { ShortDatePipe, SignedCentsPipe } from '../../core/format';
 import { TextePipe } from '../../core/textes';
-import { BpmPageContext } from '../../platform/page-context';
+import { TamponContextePage } from '../../platform/tampon/tampon-contexte';
 import { familleProjetUrl, familleUrl } from '../famille-parcours';
 import { FamilleTextePipe, codesDe, imageDeLObjectif, moisDuCycle, type MouvementEpargne, type Objectif } from '../tampon';
 import { FamilleSection } from './famille-section';
@@ -46,7 +46,7 @@ const MONTRES = 8;
 export class FamilleEpargneMouvements {
   readonly mouvements = input.required<readonly MouvementEpargne[]>();
   readonly objectifs = input.required<readonly Objectif[]>();
-  private readonly ctx = inject(BpmPageContext);
+  private readonly ctx = inject(TamponContextePage);
   protected readonly sorte = this.ctx.q('sorte');
   protected readonly qui = this.ctx.q('qui');
   protected readonly tout = signal(false);

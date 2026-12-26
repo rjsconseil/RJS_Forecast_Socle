@@ -64,7 +64,7 @@ for (const width of (process.env.WIDTHS ?? '1440,1024,768,375').split(',').map(N
   const users = await (await ctx.request.get(base + '/api/users')).json();
   const uid = (users.find(u => u.entryCount > 0) ?? users[0]).id;
   await ctx.addInitScript(id => localStorage.setItem('rjs.activeUserId', id), uid);
-  const life = await (await ctx.request.get(base + '/api/bpm/life-management', { headers: { 'x-user-id': uid } })).json().catch(() => null);
+  const life = await (await ctx.request.get(base + '/api/mon-projet-de-vie/life-management', { headers: { 'x-user-id': uid } })).json().catch(() => null);
   const project = life?.projects?.projects?.[0]?.coreProjectId;
   const page = await ctx.newPage();
   const list = [...SLUGS.map(s => ({ url: '/bpm-astra' + (s ? '/' + s : '') })),

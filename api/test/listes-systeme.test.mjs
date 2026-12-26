@@ -53,8 +53,8 @@ test('listes système : le site déclare les mêmes listes et les mêmes valeurs
 test('listes système : la météo et le suivi de clôture lisent leurs noms dans les listes réglées', async () => {
   const { socle } = await makeSocle();
   const admin = socle.modules.administration;
-  const { WEATHERS } = await import('../src/modules/bpm/meteo.mjs');
-  const { ACTION_CATEGORIES } = await import('../src/modules/bpm/cycle-actions.mjs');
+  const { WEATHERS } = await import('../src/modules/mon-projet-de-vie/meteo.mjs');
+  const { ACTION_CATEGORIES } = await import('../src/modules/mon-projet-de-vie/cycle-actions.mjs');
   assert.equal(WEATHERS.orage.label, 'Orageux');
   assert.equal(ACTION_CATEGORIES.find((c) => c.key === 'caps').label, 'Plafonds et postes');
   const temps = admin.listesSysteme({}).listes.find((l) => l.key === 'meteo.temps').valeurs.map((x) => (x.cle === 'orage' ? { ...x, libelle: 'Tempête' } : x));

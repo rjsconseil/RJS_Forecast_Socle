@@ -10,8 +10,8 @@ import { SOCLE_MODULES } from '../src/modules/index.mjs';
 import { at, camille, key, makeSocle, makeUser, operation, rejects, sansPointDeDepart, sqlEssai, vue } from './helpers.mjs';
 
 const RESULT = 'bpm.resultatPeriode';
-const close = (socle, ctx, periodKey, extra = {}) => socle.modules.bpm.closePeriod(ctx, { requestKey: key('clo'), periodKey, ...extra });
-const value = (socle, ctx, k, periodKey) => socle.modules.bpm.figure(ctx, k, { periodKey }).value;
+const close = (socle, ctx, periodKey, extra = {}) => socle.modules['mon-projet-de-vie'].closePeriod(ctx, { requestKey: key('clo'), periodKey, ...extra });
+const value = (socle, ctx, k, periodKey) => socle.modules['mon-projet-de-vie'].figure(ctx, k, { periodKey }).value;
 
 /** Lecture d'une archive ZIP « stored » (sans compression), telle que produite par zipStore. */
 function unzip(buf) {
@@ -39,17 +39,17 @@ test('C01 période close : chiffres enregistrés à la clôture, recalcul compar
   await close(socle, ctx, '2026-08');
   await socle.modules.administration.setParameter(`metric.${RESULT}`, { value: 'bpm.revenus - bpm.charges - 100', expectedRevision: 0 });
 
-  const d = socle.modules.bpm.dashboard(ctx, { periodKey: '2026-08' });
+  const d = socle.modules['mon-projet-de-vie'].dashboard(ctx, { periodKey: '2026-08' });
   assert.equal(d.figures[RESULT].value, 1750, 'valeur enregistrée, pas la formule courante');
   assert.equal(d.figures[RESULT].recorded, true);
   assert.equal(d.figures[RESULT].formula, 'bpm.revenus - bpm.charges');
   assert.equal(d.figures['bpm.revenus'].value, 3000);
   const cmp = d.comparison.find((c) => c.key === RESULT);
   assert.deepEqual([cmp.recorded, cmp.recomputed, cmp.currentFormula], [1750, 1650, 'bpm.revenus - bpm.charges - 100']);
-  const f = socle.modules.bpm.figure(ctx, RESULT, { periodKey: '2026-08' });
+  const f = socle.modules['mon-projet-de-vie'].figure(ctx, RESULT, { periodKey: '2026-08' });
   assert.deepEqual([f.value, f.recorded, f.comparison.recomputed], [1750, true, 1650]);
   // Une période ouverte suit la formule courante, sans comparaison.
-  const sept = socle.modules.bpm.dashboard(ctx, { periodKey: '2026-09' });
+  const sept = socle.modules['mon-projet-de-vie'].dashboard(ctx, { periodKey: '2026-09' });
   assert.equal(sept.figures[RESULT].recorded, undefined);
   assert.deepEqual(sept.comparison, []);
 });
@@ -59,7 +59,7 @@ test('C01 période close : chiffres enregistrés à la clôture, recalcul compar
 test('C02 confirmation de clôture : montant capitalisé indépendant de l’ordre des cartes, relecture si les données changent', async () => {
   const { socle } = await makeSocle();
   const { ctx } = await camille(socle);
-  const bpm = socle.modules.bpm;
+  const bpm = socle.modules['mon-projet-de-vie'];
   await operation(socle, ctx, { direction: 'income', amount: 3000, date: '2026-08-10' });
   await operation(socle, ctx, { direction: 'charge', amount: 1250, date: '2026-08-12' });
   const before = bpm.closingPreview(ctx, '2026-08');
@@ -146,7 +146,7 @@ test('§15 stock inconnu : chiffre « à renseigner » (inconnu), jamais 0', asy
   const { socle } = await makeSocle();
   const { ctx } = await makeUser(socle, { anchorDay: 1, cycleStartDate: '2026-08-01' });
   await sansPointDeDepart(socle, ctx);
-  const f = socle.modules.bpm.figure(ctx, 'bpm.patrimoineConstitue');
+  const f = socle.modules['mon-projet-de-vie'].figure(ctx, 'bpm.patrimoineConstitue');
   assert.deepEqual([f.value, f.status], [null, 'unavailable']);
 });
 
@@ -215,17 +215,17 @@ test('C06 user créé sans BPM puis BPM activé : diagnostic précis, aucune ini
   assert.equal(bpm01.preparation, 'to-prepare');
   assert.deepEqual(bpm01.anomalies.map((a) => a.field), ['lifeBudget', 'patrimoine', 'bpmComposition']);
   assert.match(bpm01.observed, /Budget « Projet de vie », Patrimoine, Composition BPM/);
-  const err = await rejects(async () => s2.modules.bpm.dashboard(ctx), 'FORBIDDEN_BY_RULE');
+  const err = await rejects(async () => s2.modules['mon-projet-de-vie'].dashboard(ctx), 'FORBIDDEN_BY_RULE');
   assert.equal(err.details.preparation.status, 'to-prepare');
   assert.equal((await s2.modules.users.listUsers())[0].bpmPreparation, 'to-prepare');
   assert.equal(s2.state.revision, rev, 'aucune écriture pendant le diagnostic');
 
   const requestKey = key('prep');
-  const r = await s2.modules.bpm.prepareComposition(ctx, { requestKey });
+  const r = await s2.modules['mon-projet-de-vie'].prepareComposition(ctx, { requestKey });
   assert.deepEqual(r.created, ['coreProject', 'lifeBudget', 'patrimoine', 'bpmComposition', 'cycleLink']);
   assert.equal(r.preparation.status, 'ready');
-  assert.equal((await s2.modules.bpm.prepareComposition(ctx, { requestKey })).replayed, true);
-  const again = await s2.modules.bpm.prepareComposition(ctx, { requestKey: key('prep') });
+  assert.equal((await s2.modules['mon-projet-de-vie'].prepareComposition(ctx, { requestKey })).replayed, true);
+  const again = await s2.modules['mon-projet-de-vie'].prepareComposition(ctx, { requestKey: key('prep') });
   assert.deepEqual(again.created, [], 'rien de recréé');
   assert.equal(s2.inspector.checks(s2.state).find((c) => c.rule === 'BPM-01').result, 'passed');
   await s2.close();
@@ -263,7 +263,7 @@ test('C07 export de preuve : JSON et CSV du même instantané (snapshotId, révi
 test('C08 vocabulaire : « tâche d’un projet budgétisé », Budget « Projet de vie » distinct des projets de la vie', async () => {
   const { socle } = await makeSocle();
   const { ctx, bundle } = await camille(socle);
-  const r = await socle.modules.bpm.createLifeProject(ctx, { requestKey: key('lp'), name: 'Voyage', tasks: [{ title: 'Réserver' }] });
+  const r = await socle.modules['mon-projet-de-vie'].createLifeProject(ctx, { requestKey: key('lp'), name: 'Voyage', tasks: [{ title: 'Réserver' }] });
   const task = socle.state.tasks[r.taskIds[0]];
   assert.equal(socle.modules.core.qualificationOf(socle.state, task).label, "Tâche d'un projet budgétisé");
   assert.deepEqual([socle.state.budgets[bundle.budgetId].role, socle.state.budgets[bundle.budgetId].name], ['life', 'Projet de vie']);
@@ -282,7 +282,7 @@ test('C09 dates civiles strictes (31 février refusé, années bissextiles), err
     () => operation(socle, ctx, { direction: 'charge', amount: 1, date: '2026-04-31', status: 'planned' }),
     () => socle.modules.core.createTask(ctx, { requestKey: key('t'), title: 'T', dueDate: '2026-06-31' }),
     () => socle.modules.core.createCoreProject(ctx, { requestKey: key('p'), title: 'P', startDate: '2026-13-01' }),
-    () => socle.modules.bpm.configureCycle(ctx, { anchorDay: 1, startDate: '2026-02-30', expectedRevision: 1 }),
+    () => socle.modules['mon-projet-de-vie'].configureCycle(ctx, { anchorDay: 1, startDate: '2026-02-30', expectedRevision: 1 }),
   ];
   const fields = [];
   for (const c of cases) fields.push((await rejects(c, 'VALIDATION')).details.field);
@@ -299,15 +299,15 @@ test('C10 cycle de janvier 2026 lu en janvier 2078 : période courante en 2078, 
   const { ctx } = await makeUser(socle, { anchorDay: 1, cycleStartDate: '2026-01-01' });
   // Lu en 2078 : la vue du user est relue à cette date (lots calculés par la base pour ce jour).
   await at('2078-01-15', () => socle.store.within(ctx.userId, () => {
-    const d = socle.modules.bpm.dashboard(ctx);
+    const d = socle.modules['mon-projet-de-vie'].dashboard(ctx);
     assert.equal(d.period.key, '2078-01');
     assert.equal(d.cycle.periodsTotal, 625);
     assert.equal(d.cycle.periods.length, 24);
     assert.equal(d.cycle.periods[0].key, '2078-01');
-    let page = socle.modules.bpm.periods(ctx, { limit: 240 });
+    let page = socle.modules['mon-projet-de-vie'].periods(ctx, { limit: 240 });
     const keys = [...page.periods.map((p) => p.key)];
     while (page.nextBefore !== null) {
-      page = socle.modules.bpm.periods(ctx, { before: page.nextBefore, limit: 240 });
+      page = socle.modules['mon-projet-de-vie'].periods(ctx, { before: page.nextBefore, limit: 240 });
       keys.push(...page.periods.map((p) => p.key));
     }
     assert.equal(keys.length, 625);

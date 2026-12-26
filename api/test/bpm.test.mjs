@@ -4,8 +4,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { at, camille, key, makeSocle, makeUser, operation, rejects, firstTaskOf, sansPointDeDepart } from './helpers.mjs';
 
-const close = (socle, ctx, periodKey, requestKey = key('clo')) => socle.modules.bpm.closePeriod(ctx, { requestKey, periodKey });
-const figure = (socle, ctx, k, periodKey) => socle.modules.bpm.figure(ctx, k, { periodKey });
+const close = (socle, ctx, periodKey, requestKey = key('clo')) => socle.modules['mon-projet-de-vie'].closePeriod(ctx, { requestKey, periodKey });
+const figure = (socle, ctx, k, periodKey) => socle.modules['mon-projet-de-vie'].figure(ctx, k, { periodKey });
 
 // ---------- composition initiale ----------
 
@@ -45,7 +45,7 @@ test('stock d’ouverture inconnu : chiffres du Patrimoine inconnus avec leur ra
   const { socle } = await makeSocle();
   const { ctx } = await makeUser(socle, { label: 'Durand', userType: 'famille', objective: 80000, anchorDay: 1, cycleStartDate: '2026-10-01' });
   await sansPointDeDepart(socle, ctx);
-  const d = socle.modules.bpm.dashboard(ctx);
+  const d = socle.modules['mon-projet-de-vie'].dashboard(ctx);
   assert.equal(d.patrimoine.openingStock, null);
   assert.equal(d.patrimoine.objective, 80000);
   for (const k of ['bpm.patrimoineConstitue', 'bpm.patrimoineFinPeriode', 'bpm.progressionObjectif', 'bpm.resteObjectif']) {
@@ -58,13 +58,13 @@ test('stock d’ouverture inconnu : chiffres du Patrimoine inconnus avec leur ra
   assert.equal(stock.sources[0].id, d.composition.patrimoineId);
   // Renseigner le stock rend le chiffre connu.
   await socle.modules.patrimoine.updatePatrimoine(ctx, d.composition.patrimoineId, { expectedRevision: d.patrimoine.revision, openingStock: -200 });
-  assert.equal(socle.modules.bpm.dashboard(ctx).figures['bpm.patrimoineConstitue'].value, -200);
+  assert.equal(socle.modules['mon-projet-de-vie'].dashboard(ctx).figures['bpm.patrimoineConstitue'].value, -200);
 });
 
 test('cycle à configurer : chiffres de période inconnus, puis configuration du cycle', async () => {
   const { socle } = await makeSocle();
   const { ctx, bundle } = await makeUser(socle, { label: 'Durand', userType: 'famille', openingStock: 500 });
-  const d = socle.modules.bpm.dashboard(ctx);
+  const d = socle.modules['mon-projet-de-vie'].dashboard(ctx);
   assert.equal(d.cycle.state, 'to_configure');
   assert.deepEqual(d.cycle.periods, []);
   assert.equal(d.period, null);
@@ -77,9 +77,9 @@ test('cycle à configurer : chiffres de période inconnus, puis configuration du
   assert.equal(d.figures['bpm.patrimoineConstitue'].value, 500, 'le Patrimoine connu reste calculé');
   await rejects(close(socle, ctx, '2026-10'), 'FORBIDDEN_BY_RULE');
 
-  await rejects(socle.modules.bpm.configureCycle(ctx, { anchorDay: 5, expectedRevision: 9 }), 'STALE_VERSION');
-  await rejects(socle.modules.bpm.configureCycle(ctx, { anchorDay: 29, expectedRevision: 1 }), 'VALIDATION');
-  const after = await socle.modules.bpm.configureCycle(ctx, { anchorDay: 5, startDate: '2026-09-10', expectedRevision: 1 });
+  await rejects(socle.modules['mon-projet-de-vie'].configureCycle(ctx, { anchorDay: 5, expectedRevision: 9 }), 'STALE_VERSION');
+  await rejects(socle.modules['mon-projet-de-vie'].configureCycle(ctx, { anchorDay: 29, expectedRevision: 1 }), 'VALIDATION');
+  const after = await socle.modules['mon-projet-de-vie'].configureCycle(ctx, { anchorDay: 5, startDate: '2026-09-10', expectedRevision: 1 });
   assert.equal(after.cycle.state, 'active');
   assert.equal(socle.state.cycleLinks[bundle.cycleLinkId].revision, 2);
   assert.deepEqual(after.cycle.periods.map((p) => p.key), ['2026-10', '2026-09']);
@@ -104,7 +104,7 @@ test('opérations réalisées et prévues par période : bornes incluses, jour d
   const realized = await socle.modules.budget.realizeOperation(ctx, decalee.operation.id, { expectedRevision: 1, realizedAmount: 120, realizedDate: '2026-10-06' });
   assert.deepEqual([realized.operation.status, realized.operation.realizedAmount, realized.operation.amount], ['realized', 120, 100]);
 
-  const d = socle.modules.bpm.dashboard(ctx);
+  const d = socle.modules['mon-projet-de-vie'].dashboard(ctx);
   assert.equal(d.period.key, '2026-10');
   const f = (k) => d.figures[k].value;
   assert.equal(f('bpm.revenus'), 1000);
@@ -134,14 +134,14 @@ test('opérations réalisées et prévues par période : bornes incluses, jour d
   assert.equal(sept('bpm.tauxEpargne').value, null, 'aucun revenu : taux inconnu, pas 0');
   assert.equal(sept('bpm.resultatPeriode').period.end, '2026-10-04');
   await rejects(async () => figure(socle, ctx, 'bpm.revenus', '2026-12'), 'NOT_FOUND');
-  assert.equal(socle.modules.bpm.dashboard(ctx, { periodKey: '2026-09' }).period.status, 'ended');
+  assert.equal(socle.modules['mon-projet-de-vie'].dashboard(ctx, { periodKey: '2026-09' }).period.status, 'ended');
 });
 
 // ---------- clôtures ----------
 
 test('clôture : périodes terminées, dans l’ordre, résultat nul ou négatif, capitalisation et formule enregistrées', async () => {
   const { socle } = await makeSocle();
-  const bpm = socle.modules.bpm;
+  const bpm = socle.modules['mon-projet-de-vie'];
   const { ctx, bundle } = await camille(socle);
   const sal = await operation(socle, ctx, { direction: 'income', label: 'Salaire', amount: 3000, date: '2026-08-01' });
   const loyer = await operation(socle, ctx, { direction: 'charge', label: 'Loyer', amount: 1250, date: '2026-08-31', costCenterRef: 'std:logement' });
@@ -239,13 +239,13 @@ test('période close : opération refusée en création, modification et réalis
   await budget.realizeOperation(ctx, planned.operation.id, { expectedRevision: 1 });
 
   // Budget standard (projet de la vie) : la garde ne porte que sur le Budget « Projet de vie ».
-  const life = await socle.modules.bpm.createLifeProject(ctx, { requestKey: key(), name: 'Voyage', tasks: [{ title: 'Billets' }] });
+  const life = await socle.modules['mon-projet-de-vie'].createLifeProject(ctx, { requestKey: key(), name: 'Voyage', tasks: [{ title: 'Billets' }] });
   const child = await budget.createOperation(ctx, { requestKey: key(), budgetId: life.budgetId, taskId: firstTaskOf(socle, life.budgetId), direction: 'charge', label: 'Acompte', amount: 300, date: '2026-08-15', status: 'realized', costCenterRef: 'std:loisirs' });
   assert.equal(child.operation.budgetId, life.budgetId);
   assert.equal(figure(socle, ctx, 'bpm.charges', '2026-08').value, 20, 'le Budget enfant n’entre pas dans le résultat du « Projet de vie »');
 
   // Projet financé : ses dépenses entrent dans les chiffres du budget de vie depuis l'attribution, la période close les protège aussi.
-  const funded = await socle.modules.bpm.createLifeProject(ctx, { requestKey: key(), name: 'Cuisine', tasks: [{ title: 'Devis' }] });
+  const funded = await socle.modules['mon-projet-de-vie'].createLifeProject(ctx, { requestKey: key(), name: 'Cuisine', tasks: [{ title: 'Devis' }] });
   // État posé par la voie d'administration du stockage : l'état publié est gelé (P2 · Écriture unique).
   await socle.store.mutate((d) => {
     const p = d.coreProjects[funded.coreProjectId];
@@ -263,9 +263,9 @@ test('cycle figé après une clôture', async () => {
   const { ctx, bundle } = await camille(socle);
   await close(socle, ctx, '2026-08');
   const rev = socle.state.cycleLinks[bundle.cycleLinkId].revision;
-  await rejects(socle.modules.bpm.configureCycle(ctx, { anchorDay: 5, expectedRevision: rev }), 'FORBIDDEN_BY_RULE');
-  await rejects(socle.modules.bpm.configureCycle(ctx, { anchorDay: 1, startDate: '2026-07-01', expectedRevision: rev }), 'FORBIDDEN_BY_RULE');
-  const same = await socle.modules.bpm.configureCycle(ctx, { anchorDay: 1, expectedRevision: rev });
+  await rejects(socle.modules['mon-projet-de-vie'].configureCycle(ctx, { anchorDay: 5, expectedRevision: rev }), 'FORBIDDEN_BY_RULE');
+  await rejects(socle.modules['mon-projet-de-vie'].configureCycle(ctx, { anchorDay: 1, startDate: '2026-07-01', expectedRevision: rev }), 'FORBIDDEN_BY_RULE');
+  const same = await socle.modules['mon-projet-de-vie'].configureCycle(ctx, { anchorDay: 1, expectedRevision: rev });
   assert.equal(same.cycle.anchorDay, 1);
 });
 
@@ -274,7 +274,7 @@ test('cycle figé après une clôture', async () => {
 test('tableau de bord : sections et chiffres suivent le paramètre bpm.tableauDeBord', async () => {
   const { socle } = await makeSocle();
   const { ctx } = await camille(socle);
-  const d0 = socle.modules.bpm.dashboard(ctx);
+  const d0 = socle.modules['mon-projet-de-vie'].dashboard(ctx);
   assert.deepEqual(d0.sections.map((s) => s.id), ['periode', 'initial', 'patrimoine']);
   assert.deepEqual(Object.keys(d0.figures).sort(), [...new Set(d0.sections.flatMap((s) => s.metrics))].sort());
   for (const f of Object.values(d0.figures)) {
@@ -282,7 +282,7 @@ test('tableau de bord : sections et chiffres suivent le paramètre bpm.tableauDe
   }
   const sections = [{ id: 'essentiel', title: 'Essentiel', metrics: ['bpm.patrimoineConstitue', 'bpm.resultatPeriode'] }];
   await socle.modules.administration.setParameter('bpm.tableauDeBord', { value: sections, expectedRevision: 0 });
-  const d1 = socle.modules.bpm.dashboard(ctx);
+  const d1 = socle.modules['mon-projet-de-vie'].dashboard(ctx);
   assert.deepEqual(d1.sections, sections);
   assert.deepEqual(Object.keys(d1.figures), ['bpm.patrimoineConstitue', 'bpm.resultatPeriode']);
   assert.equal(d1.figures['bpm.patrimoineConstitue'].value, 12000);

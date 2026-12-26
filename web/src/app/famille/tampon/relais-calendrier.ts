@@ -2,7 +2,7 @@
 import { computed, inject } from '@angular/core';
 import { dateEnClair } from '../../core/format';
 import { texteDuSite } from '../../core/textes';
-import { BpmPageContext } from '../../platform/page-context';
+import { TamponContextePage } from '../../platform/tampon/tampon-contexte';
 import { lienVers, type LienFamille } from '../famille-parcours';
 import { FamilleFoyer } from './famille-foyer';
 import { avancer, jourLocal, joursDe, periodeDe, titreDe, type VueDuCalendrier } from './famille-jours';
@@ -34,7 +34,7 @@ export interface JourDuCalendrier { jour: string; numero: string; horsMois: bool
 export interface MoisDuCalendrier { mois: string; nom: string; courant: boolean; avant: boolean; evenements: EvenementVue[]; total: PeriodeTotalisee | null }
 
 export function relaisCalendrier() {
-  const ctx = inject(BpmPageContext), foyer = inject(FamilleFoyer);
+  const ctx = inject(TamponContextePage), foyer = inject(FamilleFoyer);
   const lue = ctx.q('vue'), jourLu = ctx.q('jour'), genreLu = ctx.q('genre'), membre = ctx.q('membre');
   const vue = computed<VueDuCalendrier>(() => (lue() === 'semaine' || lue() === 'annee' ? lue() as VueDuCalendrier : 'mois'));
   const jour = computed(() => jourLu() || jourLocal());

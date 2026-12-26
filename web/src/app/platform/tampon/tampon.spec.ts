@@ -3,7 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { describe, expect, it, vi } from 'vitest';
 import { ApiError, RecetteContext } from '../../core/api.service';
-import { BpmRefresh } from '../page-context';
+import { TamponRafraichissement } from './tampon-contexte';
 import { TargetNavigation } from '../target';
 import {
   CLASSES_DE_FLUX,
@@ -33,7 +33,7 @@ describe('Zone Tampon · platform/tampon/ (contrats 4 flux et cadre relais uniqu
     });
     return {
       injector: TestBed.inject(EnvironmentInjector),
-      refresh: TestBed.inject(BpmRefresh),
+      refresh: TestBed.inject(TamponRafraichissement),
       router: TestBed.inject(Router),
       navigate,
     };
@@ -79,7 +79,7 @@ describe('Zone Tampon · platform/tampon/ (contrats 4 flux et cadre relais uniqu
     expect(overrun.depassementARequerir).toBe(true);
   });
 
-  it('creerRelaisEcran projette Classe 1 + directives neutres, retient Classe 4 et suit BpmRefresh (4d)', async () => {
+  it('creerRelaisEcran projette Classe 1 + directives neutres, retient Classe 4 et suit TamponRafraichissement (4d)', async () => {
     const { injector, refresh, navigate } = setupEnv();
     const periode = signal('2026-11');
     let appels = 0;
@@ -122,7 +122,7 @@ describe('Zone Tampon · platform/tampon/ (contrats 4 flux et cadre relais uniqu
     relais.vue().directives.actions?.['ouvrirCloture']();
     expect(navigate).toHaveBeenCalledWith({ kind: 'page', page: 'cloture' }, undefined, undefined);
 
-    // Changement SSE / BpmRefresh (Classe 4d) → rechargement automatique
+    // Changement SSE / TamponRafraichissement (Classe 4d) → rechargement automatique
     refresh.bump();
     TestBed.tick();
     await vi.waitFor(() => expect(relais.pilotage().identite?.revision).toBe(2));

@@ -8,7 +8,7 @@ test("écarter puis rétablir une échéance : elle sort des sommes, la définit
   t.after(() => socle.close());
   const { ctx } = await camille(socle);
   const budget = socle.modules.budget;
-  const reads = socle.modules.bpm.reads;
+  const reads = socle.modules['mon-projet-de-vie'].reads;
   const toPay = () => reads.summary(ctx, { period: "2026-11" }).figures["bpm.resteAPayer"].valueCents;
   const { recurrence } = await budget.createRecurrence(ctx, { requestKey: key(), direction: "charge", label: "Salle de sport", amount: 39, cadence: "monthly", firstDate: "2026-08-20", costCenterRef: "std:loisirs" });
   const before = toPay();
@@ -42,7 +42,7 @@ test("une échéance d'une période close s'écarte sans changer le résultat cl
   t.after(() => socle.close());
   const { ctx } = await camille(socle);
   const budget = socle.modules.budget;
-  const bpm = socle.modules.bpm;
+  const bpm = socle.modules['mon-projet-de-vie'];
   const { recurrence } = await budget.createRecurrence(ctx, { requestKey: key(), direction: "charge", label: "Cotisation club", amount: 25, cadence: "monthly", firstDate: "2026-08-12", costCenterRef: "std:loisirs" });
   for (const periodKey of ["2026-08", "2026-09"]) await bpm.closePeriod(ctx, { requestKey: key(), periodKey });
   const closed = bpm.closures(ctx).map((c) => [c.periodKey, c.resultCents]);
@@ -56,7 +56,7 @@ test("supprimer une définition saisie par erreur, refusé dès qu'une échéanc
   t.after(() => socle.close());
   const { ctx } = await camille(socle);
   const budget = socle.modules.budget;
-  const reads = socle.modules.bpm.reads;
+  const reads = socle.modules['mon-projet-de-vie'].reads;
   const income = () => reads.summary(ctx, { period: "2026-11" }).figures["bpm.resteARecevoir"].valueCents;
   const before = income();
   const { recurrence: twice } = await budget.createRecurrence(ctx, { requestKey: key(), direction: "income", label: "Salaire (doublon)", amount: 2500, cadence: "monthly", firstDate: "2026-08-28", costCenterRef: "std:salaires" });
@@ -78,14 +78,14 @@ test("renommer un projet de la vie renomme son budget dans les listes et le regi
   const { socle } = await makeSocle();
   t.after(() => socle.close());
   const { ctx } = await camille(socle);
-  const P = socle.modules.bpm.projects;
+  const P = socle.modules['mon-projet-de-vie'].projects;
   const p = await P.createProject(ctx, { requestKey: key(), title: "Salle de bain", amount: 500 });
   const { task } = await P.createTask(ctx, { requestKey: key(), title: 'Pose', projectId: p.coreProjectId });
   await socle.modules.budget.createOperation(ctx, { requestKey: key(), budgetId: p.budgetId, taskId: task.id, direction: 'charge', label: 'Matériaux', amount: 100, date: '2026-11-03', status: 'realized', costCenterRef: 'std:logement', fund: true });
   const project = socle.state.coreProjects[p.coreProjectId];
   await socle.modules.core.updateCoreProject(ctx, project.id, { expectedRevision: project.revision, title: "Rénovation de la cuisine" });
   assert.equal(socle.state.budgets[p.budgetId].name, "Rénovation de la cuisine");
-  const lines = socle.modules.bpm.reads.register(ctx, { period: "2026-11", groupBy: "none" }).lines;
+  const lines = socle.modules['mon-projet-de-vie'].reads.register(ctx, { period: "2026-11", groupBy: "none" }).lines;
   assert.ok(lines.some((l) => l.label === "Matériaux" && l.budgetName === "Rénovation de la cuisine"));
   assert.ok(!lines.some(l => l.special));
   assert.ok(!lines.some((l) => l.label.includes("Salle de bain")));

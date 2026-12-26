@@ -15,8 +15,10 @@ describe('Interface standard et interfaces spécifiques', () => {
     expect(Object.keys(FORKS_D_ORIGINE).sort()).toEqual(APPLICATIONS.map((a) => a.id).sort());
   });
 
-  it('une application neuve sans copie de BPM ne note pas d’origine ; l’interface standard garde son origine historique', () => {
-    for (const a of specifiques.filter((x) => !x.builtOn)) expect(a.origine, a.id).toBeUndefined();
-    expect(standard[0].origine?.commit).toMatch(/^[0-9a-f]{7,40}$/);
+  it('chaque application active est autonome (sans dépendance builtOn ni origine historique)', () => {
+    for (const a of APPLICATIONS) {
+      expect(a.builtOn, a.id).toBeUndefined();
+      expect(a.origine, a.id).toBeUndefined();
+    }
   });
 });

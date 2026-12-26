@@ -10,9 +10,9 @@ const get = async (userId, path) => {
 };
 for (const p of report.profiles) {
   console.log(`\n=== ${p.case} · ${p.label}`);
-  const periods = (await get(p.id, "/api/bpm/periods?limit=6")).periods.map((x) => x.key).reverse();
+  const periods = (await get(p.id, "/api/mon-projet-de-vie/periods?limit=6")).periods.map((x) => x.key).reverse();
   for (const key of periods) {
-    const d = await get(p.id, `/api/bpm/life-management?period=${key}`);
+    const d = await get(p.id, `/api/mon-projet-de-vie/life-management?period=${key}`);
     const line = (b) => `${b.key ?? ""}:${b.health}${b.alert ? ` « ${b.alert} »` : ""}`;
     console.log(`  ${key} ${d.cycle.label}`);
     for (const b of [d.cycle, d.natures.indispensable, d.natures.courante, d.projects, d.results, d.patrimoine]) console.log(`    ${line(b)}`);

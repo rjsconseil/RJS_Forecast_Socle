@@ -29,15 +29,15 @@ async function startTestServer(t, { authMode = 'local' } = {}) {
   return { socle, base };
 }
 
-test('CHUB Bus · bijection intégrale catalogue (229 demandes du socle et de BPM = 218 routes + 9 routes HTTP + 2 spécialisations, plus celles des autres applications)', async (t) => {
+test('CHUB Bus · bijection intégrale catalogue (140 demandes du socle + demandes auto-inscrites des applications N3)', async (t) => {
   const { socle, base } = await startTestServer(t);
-  const bpmMod = socle.registry.modules.get('bpm');
-  const bpmRoutes = socle.routesOf(bpmMod).map(([m, p]) => `${m} ${p}`).sort();
-  const catalogueBpm = CHUB_CATALOGUE.filter((e) => e.acteur === 'bpm').map((e) => `${e.methode} ${e.route}`).sort();
+  const mpvMod = socle.registry.modules.get('mon-projet-de-vie');
+  const mpvRoutes = socle.routesOf(mpvMod).map(([m, p]) => `${m} ${p}`).sort();
+  const catalogueMpv = CHUB_CATALOGUE.filter((e) => e.acteur === 'mon-projet-de-vie').map((e) => `${e.methode} ${e.route}`).sort();
 
-  assert.equal(bpmRoutes.length, 89, 'BPM N3 expose 89 routes');
-  assert.deepEqual(catalogueBpm, bpmRoutes, 'chaque route BPM N3 correspond à exactement une demande CHUB');
-  assert.equal(CHUB_CATALOGUE.length, 229 + demandesDesApplications);
+  assert.equal(mpvRoutes.length, 89, 'Mon projet de vie (N3) expose 89 routes');
+  assert.deepEqual(catalogueMpv, mpvRoutes, 'chaque route Mon projet de vie (N3) correspond à exactement une demande CHUB');
+  assert.equal(CHUB_CATALOGUE.length, 140 + demandesDesApplications);
 
   const res = await fetch(`${base}/api/chub/demande`, {
     method: 'POST',
@@ -97,7 +97,7 @@ test('CHUB Bus · exécution bout-en-bout via POST /api/chub/demande (interface,
   assert.equal(rDash.headers.get('x-chub-written'), '0');
   const bDash = await rDash.json();
   assert.equal(bDash.protocole, '1.0.0');
-  assert.equal(bDash.acteur, 'bpm');
+  assert.equal(bDash.acteur, 'mon-projet-de-vie');
   assert.equal(bDash.effet, 'lecture');
   assert.equal(bDash.pilotage['4d'].ecritureEffective, false);
   assert.equal(bDash.demande, 'CHUB.PILOTAGE.TABLEAU_BORD.LIRE');
@@ -184,22 +184,22 @@ test('CHUB · garde-fou statique controle:chub sans anomalie et test négatif Po
   const bilan = await auditerChub();
   assert.equal(bilan.interfaces, CHUB_INTERFACES.length);
   assert.equal(bilan.catalogue, CHUB_CATALOGUE.length);
-  assert.equal(bilan.moduleRoutes, 218 + demandesDesApplications);
+  assert.equal(bilan.moduleRoutes, 129 + demandesDesApplications);
   assert.equal(bilan.httpRoutes, 9);
-  assert.equal(bilan.routesParApplication.bpm, 89);
-  assert.equal(Object.values(bilan.routesParApplication).reduce((a, b) => a + b, 0), 89 + demandesDesApplications);
+  assert.equal(bilan.routesParApplication['mon-projet-de-vie'], 89);
+  assert.equal(Object.values(bilan.routesParApplication).reduce((a, b) => a + b, 0), demandesDesApplications);
   assert.ok(bilan.fichiersFrontScannes > 500);
   assert.deepEqual(bilan.anomalies, []);
 
   // Test négatif Porte #2 : toute réintroduction d'un appel hors CHUB dans web/src/app/** est immédiatement bloquée.
   const violations = scannerCodeFrontChub([
-    { path: 'web/src/app/mon-projet-de-vie/fuite-http.ts', content: `import { HttpClient } from '@angular/common/http';\nconst url = '/api/bpm/summary';` },
-    { path: 'web/src/app/mon-projet-de-vie/fuite-fetch.ts', content: `export const x = () => fetch('/api/bpm/meteo');` },
+    { path: 'web/src/app/mon-projet-de-vie/fuite-http.ts', content: `import { HttpClient } from '@angular/common/http';\nconst url = '/api/mon-projet-de-vie/summary';` },
+    { path: 'web/src/app/mon-projet-de-vie/fuite-fetch.ts', content: `export const x = () => fetch('/api/mon-projet-de-vie/meteo');` },
     { path: 'web/src/app/mon-projet-de-vie/fuite-sse.ts', content: `const s = new EventSource('/api/changes');` },
     { path: 'web/src/app/mon-projet-de-vie/fuite-xhr.ts', content: `const r = new XMLHttpRequest();` },
     { path: 'web/src/app/mon-projet-de-vie/fuite-template.html', content: `<a href="/api/om/csv/test.csv">Exporter</a>` },
     // Les commentaires et les fichiers à l'intérieur de web/src/app/chub/ ne doivent pas déclencher de faux positif.
-    { path: 'web/src/app/mon-projet-de-vie/propre.ts', content: `// Exemple historique : GET /api/bpm/summary\nexport const ok = 42;` },
+    { path: 'web/src/app/mon-projet-de-vie/propre.ts', content: `// Exemple historique : GET /api/mon-projet-de-vie/summary\nexport const ok = 42;` },
     { path: 'web/src/app/chub/interne.ts', content: `import { HttpClient } from '@angular/common/http';\nconst u = '/api/chub/demande';` },
   ]);
   assert.ok(violations.some((v) => v.includes('fuite-http.ts') && v.includes('HttpClient')));

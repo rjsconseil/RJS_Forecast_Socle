@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, signal } f
 import { RouterLink } from '@angular/router';
 import { CentsPipe, dateEnClair, plageDeDates } from '../../core/format';
 import { TextePipe } from '../../core/textes';
-import { BpmPageContext } from '../../platform/page-context';
+import { TamponContextePage } from '../../platform/tampon/tampon-contexte';
 import { familleUrl } from '../famille-parcours';
 import { FamilleFoyer, FamilleTextePipe, GestesProjets, groupeDe, jourLocal, programmeDuProjet, texteDuCode, type PeriodeDuProgramme, type ProjetVue } from '../tampon';
 import { FamilleCoche } from './famille-coche';
@@ -29,7 +29,7 @@ export class FamilleProjetProgramme {
   readonly vue = input.required<ProjetVue>();
   protected readonly gestes = inject(GestesProjets);
   protected readonly droits = inject(FamilleFoyer).droits;
-  private readonly ctx = inject(BpmPageContext);
+  private readonly ctx = inject(TamponContextePage);
   protected readonly registre = familleUrl('mouvements');
   protected readonly replis = new Replis();
   /** Le jour où l'on est en train d'ajouter quelque chose. */

@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
-import { BPM_CORE_LINKS, BPM_PAGE_PATH, BpmClosingPage } from '../../bpm/contrat-interface/cloture';
+import { BPM_CORE_LINKS, BPM_PAGE_PATH, BpmClosingPage } from '../../contrats/cloture';
 import { mpvPagePath, mpvUrl } from '../../mpv-parcours';
 
 @Component({

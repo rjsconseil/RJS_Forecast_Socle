@@ -4,8 +4,8 @@ import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/route
 import { BehaviorSubject, of } from 'rxjs';
 import { vi } from 'vitest';
 import { Api } from '../../core/api.service';
-import { BpmApi, BpmProjectDetail, BpmTaskCard } from '../../platform/connexion';
-import { BpmProjectPage } from '../bpm/contrat-interface/projet';
+import { MpvAcces, BpmProjectDetail, BpmTaskCard } from '../tampon';
+import { BpmProjectPage } from '../contrats/projet';
 import { MpvProjetPage } from '../pages/projets/mpv-projet.page';
 
 /** Une carte de tâche telle que la rend le serveur. */
@@ -94,7 +94,7 @@ export async function setup(workspaceKey?: string, initialQuery: Record<string, 
     providers: [
       provideRouter([]),
       { provide: Api, useValue: api },
-      { provide: BpmApi, useValue: bpm },
+      { provide: MpvAcces, useValue: bpm },
       {
         provide: ActivatedRoute,
         useValue: {

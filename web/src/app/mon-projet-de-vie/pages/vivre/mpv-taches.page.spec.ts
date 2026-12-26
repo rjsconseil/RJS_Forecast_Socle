@@ -4,8 +4,8 @@ import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/route
 import { BehaviorSubject, of } from 'rxjs';
 import { vi } from 'vitest';
 import { Api, ApiError } from '../../../core/api.service';
-import { BpmApi, BpmTaskCard, BpmTasksOverview } from '../../../platform/connexion';
-import { BpmTasksPage } from '../../bpm/contrat-interface/taches';
+import { MpvAcces, BpmTaskCard, BpmTasksOverview } from '../../tampon';
+import { BpmTasksPage } from '../../contrats/taches';
 import { MpvTachesPage } from './mpv-taches.page';
 
 const task = (
@@ -50,7 +50,7 @@ function setup(query: Record<string, string> = {}) {
     providers: [
       provideRouter([]),
       { provide: Api, useValue: api },
-      { provide: BpmApi, useValue: bpm },
+      { provide: MpvAcces, useValue: bpm },
       {
         provide: ActivatedRoute,
         useValue: {

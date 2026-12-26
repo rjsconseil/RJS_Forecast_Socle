@@ -1,0 +1,364 @@
+import { computed, Injectable, effect, inject, signal } from '@angular/core';
+import type { CdkDragDrop } from '@angular/cdk/drag-drop';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router } from '@angular/router';
+import { accord } from '../../core/rjsf-texte';
+import { texteDuSite } from '../../core/rjsf-texte/textes';
+import { Api, toApiError } from '../../core/api.service';
+import { COLUMNS, TASK_STATUS_LABEL, type TaskMutationResult, type TaskStatus } from '../../core/models';
+import {
+  displayDate,
+  dueTitle,
+  dueUrgency,
+  type FilterOption,
+  normalizeSearch,
+} from '../../projects/workspace-parts';
+import { creerDerniereLecture, creerRelaisAction } from '../../platform/tampon';
+import { MpvAcces } from '../tampon';
+import type { BpmTaskCard, BpmTasksOverview } from '../tampon';
+import { BPM_CORE_LINKS } from '../ui/bpm-page-path';
+import { TamponRafraichissement, etatRequeteUrl } from '../tampon';
+import type { BpmPageFocus } from '../ui/page-focus';
+import { isLate, needsAttention, needsFunding, tasksFocus } from './tasks-focus';
+import { creerColonneTerminee } from './colonne-terminee';
+
+/**
+ * Contrôleur headless du tableau des tâches BPM (DEC-04) : partagé par l'interface standard (BPM-Astra)
+ * et les interfaces spécifiques (Mon projet de vie), via `bpm/contrat-interface/`.
+ */
+@Injectable()
+export class BpmTasksController {
+  readonly coreLinks = inject(BPM_CORE_LINKS);
+  private api = inject(Api);
+  private bpm = inject(MpvAcces);
+  private route = inject(ActivatedRoute);
+  private router = inject(Router);
+  columns = COLUMNS;
+  statusLabel = TASK_STATUS_LABEL;
+  readonly date = displayDate;
+  readonly urgency = dueUrgency;
+  readonly dueTitle = dueTitle;
+  data = signal<BpmTasksOverview | null>(null);
+  loading = signal(true);
+  loadError = signal<string | null>(null);
+  pending = signal(new Set<string>());
+  notice = signal<{ text: string; error: boolean } | null>(null);
+  dragActive = signal(false);
+  dropTarget = signal<TaskStatus | null>(null);
+  private params = toSignal(this.route.queryParamMap, {
+    initialValue: this.route.snapshot.queryParamMap,
+  });
+  query = computed(() => this.params().get('q') ?? '');
+  filter = computed(() => this.params().get('project') || 'all');
+  /** Le projet dont on regarde les tâches, quand la page est ouverte depuis sa carte. */
+  projectFilterLabel = computed(() => (this.filter() === 'all' ? null : this.data()?.projects.find((p) => p.projectId === this.filter())?.title ?? null));
+  selectedProjectId = computed(() =>
+    this.data()?.projects.find((p) => p.projectId === this.filter())?.projectId ?? null,
+  );
+  attention = computed(() => this.params().get('attention') || 'all');
+  selectedStandardProject = computed(
+    () =>
+      this.standardProjects().find((p) => p.projectId === this.selectedProjectId())?.projectId ??
+      '',
+  );
+  taskEditor = etatRequeteUrl('editTask', '', { overlay: true });
+  taskProject = etatRequeteUrl('taskProject', '');
+  taskProjectOptions = computed(() =>
+    (this.data()?.projects ?? []).map((p) => ({ projectId: p.projectId, title: p.title })),
+  );
+  private availableTasks = computed(() =>
+    (this.data()?.attachable ?? []).filter((t) => t.pathways.canChangeProject),
+  );
+  attachableTasks = computed(() =>
+    this.availableTasks().filter((t) => this.matchesQuery(t) && this.matchesAttention(t)),
+  );
+  editingTask = computed(
+    () =>
+      [...this.tasks(), ...(this.data()?.attachable ?? [])].find(
+        (t) => t.task.id === this.taskEditor(),
+      ) ?? null,
+  );
+  nextTask = computed(() => {
+    const tasks = this.visible();
+    const blocked = tasks.find((t) => t.task.status === 'blocked');
+    if (blocked) return { kind: 'blocked', task: blocked };
+    const late = tasks.find((t) => isLate(t, this.today()));
+    if (late) return { kind: 'late', task: late };
+    const funding = tasks.find(needsFunding);
+    if (funding) return { kind: 'funding', task: funding };
+    const active = tasks.find((t) => t.task.status !== 'done');
+    return active ? { kind: 'active', task: active } : null;
+  });
+  toolbarScope = computed(() => {
+    const project = this.filter() === 'none' ? texteDuSite('libelle.site.tasks-board.sans-projet') : this.projectFilterLabel() ?? texteDuSite('libelle.projets.flux.tous-les-projets');
+    return `Sélection · ${project} · ${this.visible().length} / ${this.allTasks().length} ${accord(this.allTasks().length, 'tâche', 'tâches')}`;
+  });
+
+  createdInProjectNotice(title: string, projectTitle: string | null): string {
+    return texteDuSite('libelle.calendrier.taches.titre-creee-dans-titre2', { titre: title, titreB: projectTitle });
+  }
+  statusSavedMessage(r: TaskMutationResult): string {
+    return texteDuSite('libelle.projets.fiche.titre-enregistree-en-libelle', { titre: r.task.title, libelle: TASK_STATUS_LABEL[r.task.status] });
+  }
+
+  pageFocus = computed<BpmPageFocus>(() => tasksFocus({
+    error: this.loadError(),
+    loaded: !!this.data(),
+    visible: this.visible(),
+    today: this.today(),
+    attachable: this.attachableTasks().length,
+    narrowed: !!(this.query().trim() || this.attention() !== 'all' || this.selectedProjectId()),
+  }));
+  private today = computed(() => this.data()?.context.calculationDate ?? '');
+  private dragCancelled = false;
+  private dragging = false;
+
+  private tasks = computed(() => this.data()?.tasks ?? []);
+  standardProjects = computed(() =>
+    (this.data()?.projects ?? []).filter((p) => p.role === 'standard'),
+  );
+  /** Toutes les tâches de la vie : celles des projets de la vie, puis celles sans projet (pense-bête). */
+  private allTasks = computed(() => {
+    const seen = new Set(this.tasks().map((t) => t.task.id));
+    return [...this.tasks(), ...this.availableTasks().filter((t) => !seen.has(t.task.id))];
+  });
+  filterOptions = computed<FilterOption[]>(() => [
+    { value: 'all', label: texteDuSite('libelle.calendrier.taches.toutes-les-taches-de-la-vie', { nombre: this.allTasks().length }) },
+    { value: 'none', label: texteDuSite('libelle.calendrier.taches.sans-projet-pense-bete-nombre', { nombre: this.availableTasks().length }) },
+    ...(this.data()?.projects ?? []).map((p) => ({
+      value: p.projectId,
+      label: `${p.title} (${this.tasks().filter((t) => t.task.projectId === p.projectId).length})`,
+    })),
+  ]);
+  visible = computed(() => {
+    const f = this.filter();
+    if (f === 'none') return this.attachableTasks();
+    return this.allTasks().filter(
+      (t) =>
+        this.matchesQuery(t) && (f === 'all' || t.task.projectId === f) && this.matchesAttention(t),
+    );
+  });
+  byColumn = computed(() => {
+    const groups = Object.fromEntries(COLUMNS.map((c) => [c.id, [] as BpmTaskCard[]])) as Record<
+      TaskStatus,
+      BpmTaskCard[]
+    >;
+    for (const t of this.visible()) groups[t.task.status].push(t);
+    return groups;
+  });
+  readonly terminees = creerColonneTerminee(computed(() => this.byColumn().done), (t) => !!t.budget?.over);
+  remaining = computed(() => this.allTasks().filter((t) => t.task.status !== 'done').length);
+  progress = computed(() =>
+    this.allTasks().length
+      ? Math.round(
+          (100 * this.allTasks().filter((t) => t.task.status === 'done').length) / this.allTasks().length,
+        )
+      : 0,
+  );
+  counts = computed(
+    () =>
+      Object.fromEntries(
+        COLUMNS.map((c) => [c.id, this.allTasks().filter((t) => t.task.status === c.id).length]),
+      ) as Record<TaskStatus, number>,
+  );
+
+  private matchesQuery(t: BpmTaskCard): boolean {
+    const query = normalizeSearch(this.query().trim());
+    return (
+      !query ||
+      normalizeSearch(`${t.task.title} ${t.task.description} ${t.task.id}`).includes(query)
+    );
+  }
+  private matchesAttention(t: BpmTaskCard): boolean {
+    return needsAttention(t, this.attention(), this.today());
+  }
+  openEditor(task: BpmTaskCard | null = null) {
+    this.taskProject.set(task ? '' : this.selectedStandardProject());
+    this.taskEditor.set(task?.task.id ?? 'new');
+  }
+  async taskSaved(message: string) {
+    this.taskEditor.set('');
+    await this.load();
+    this.notice.set({ text: message, error: false });
+  }
+  private readonly noterTache = creerRelaisAction({
+    prefixeCle: 'task',
+    rafraichirApresSucces: false, // load() actualise explicitement cette liste après la création.
+    executer: async (saisie: { title: string; projectId: string | null }, { requestKey }) => {
+      await this.bpm.createTask({ requestKey, ...saisie });
+      return true;
+    },
+  });
+  readonly capturing = this.noterTache.enCours;
+  /** Le projet affiché, s'il en est un : une tâche notée ici y est créée directement. */
+  captureProjectTitle = computed(() => this.standardProjects().find((p) => p.projectId === this.filter())?.title ?? null);
+  async capture(input: HTMLInputElement) {
+    const title = input.value.trim();
+    if (!title || this.capturing()) return;
+    const projectId = this.standardProjects().some((p) => p.projectId === this.filter()) ? this.filter() : null;
+    try {
+      const enregistree = await this.noterTache.soumettre({ title, projectId });
+      if (!enregistree) {
+        const message = this.noterTache.messageErreur();
+        if (message) this.notice.set({ text: texteDuSite('libelle.calendrier.taches.non-enregistre-message', { message }), error: true });
+        return;
+      }
+      if (input.value.trim() === title) input.value = '';
+      await this.load();
+      this.notice.set({ text: projectId ? this.createdInProjectNotice(title, this.captureProjectTitle()) : texteDuSite('libelle.calendrier.taches.titre-notee-sans-projet-rattachez-la', { titre: title }), error: false });
+    } finally {
+      input.focus();
+    }
+  }
+
+  /** Projets proposés pour une tâche : les projets de la vie, et son projet actuel s'il est la racine du budget de vie. */
+  destinations(t: BpmTaskCard) {
+    return (this.data()?.projects ?? []).filter(
+      (p) => p.role === 'standard' || p.projectId === t.task.projectId,
+    );
+  }
+
+  private readonly bpmRefresh = inject(TamponRafraichissement);
+  private readonly lire = creerDerniereLecture();
+
+  constructor() {
+    // Rechargement temps réel (SSE / TamponRafraichissement) sans double lecture au montage (REV-05).
+    effect(() => {
+      const v = this.bpmRefresh.version();
+      if (v > 0) void this.load();
+    });
+  }
+
+  init() {
+    this.load();
+  }
+
+  load() {
+    return this.lire(() => this.bpm.tasksOverview(), {
+      recu: (taches) => {
+        this.data.set(taches);
+        this.loadError.set(null);
+      },
+      echec: (err) => {
+        const message = toApiError(err).message;
+        this.loadError.set(message);
+        this.notice.set({ text: message, error: true });
+      },
+      fin: () => this.loading.set(false),
+    });
+  }
+
+  setFilter(patch: {
+    project?: string | null;
+    q?: string | null;
+    attention?: string | null;
+  }) {
+    this.router.navigate([], {
+      queryParams: patch,
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
+  }
+
+  cancelDrag() {
+    if (!this.dragging) return;
+    this.dragCancelled = true;
+    this.notice.set({ text: texteDuSite('libelle.projets.fiche.deplacement-annule-la-tache-ne-sera'), error: false });
+  }
+
+  started() {
+    this.dragging = true;
+    this.dragActive.set(true);
+    this.dragCancelled = false;
+  }
+
+  dropped(e: CdkDragDrop<TaskStatus, TaskStatus, BpmTaskCard>) {
+    this.dragging = false;
+    this.dragActive.set(false);
+    this.dropTarget.set(null);
+    const cancelled = this.dragCancelled;
+    this.dragCancelled = false;
+    if (cancelled || e.previousContainer === e.container || !e.isPointerOverContainer) return;
+    this.changeStatus(e.item.data, e.container.data);
+  }
+
+  /** Commande du noyau `changeTaskStatus`, avec la version lue ; l'état du projet et les effets BPM sont annoncés. */
+  async changeStatus(t: BpmTaskCard, status: TaskStatus, select?: HTMLSelectElement) {
+    if (t.task.status === status || this.pending().has(t.task.id)) return;
+    await this.write(
+      t,
+      () => this.api.changeTaskStatus(t.task.id, status, t.task.revision),
+      (r) => this.statusSavedMessage(r),
+      () => select && (select.value = t.task.status),
+    );
+  }
+
+  /** Rattachement (ou détachement) par les commandes du noyau ; une tâche porteuse de données budgétaires est retenue. */
+  async move(t: BpmTaskCard, projectId: string, select?: HTMLSelectElement) {
+    if ((projectId || null) === t.task.projectId || this.pending().has(t.task.id)) return;
+    const restore = () =>
+      select && (select.value = this.isAttachable(t) ? '' : (t.task.projectId ?? ''));
+    const title = this.data()?.projects.find((p) => p.projectId === projectId)?.title;
+    await this.write(
+      t,
+      () =>
+        projectId
+          ? this.api.attachTask(t.task.id, projectId, t.task.revision)
+          : this.api.detachTask(t.task.id, t.task.revision),
+      (r) =>
+        projectId
+          ? `« ${r.task.title} » rattachée à « ${title} ».`
+          : texteDuSite('libelle.calendrier.taches.titre-detachee-elle-reste-dans-le', { titre: r.task.title }),
+      restore,
+    );
+  }
+
+  isAttachable(t: BpmTaskCard) {
+    return !!this.data()?.attachable.some((x) => x.task.id === t.task.id);
+  }
+
+  /** Écriture par une commande du noyau ; en cas de refus, le sélecteur reprend la valeur enregistrée. */
+  private async write(
+    t: BpmTaskCard,
+    call: () => Promise<TaskMutationResult>,
+    message: (r: TaskMutationResult) => string,
+    restore: () => unknown = () => undefined,
+  ) {
+    this.setPending(t.task.id, true);
+    try {
+      const r = await call();
+      const projects = (r.affectedProjects ?? [])
+        .map((p) => `« ${p.project.title} » : ${p.view.statusLabel}`)
+        .join(' · ');
+      const effects = (r.effects ?? []).map((x) => x.message).join(' ');
+      await this.load();
+      this.notice.set({
+        text: [message(r), projects ? `Projet ${projects}.` : '', effects]
+          .filter(Boolean)
+          .join(' '),
+        error: false,
+      });
+    } catch (err) {
+      const e = toApiError(err);
+      restore();
+      await this.load();
+      this.notice.set({
+        text: e.isConflict
+          ? 'Conflit : la tâche a été modifiée ailleurs. Le tableau a été relu ; réessayer si besoin.'
+          : texteDuSite('libelle.calendrier.taches.non-enregistre-message', { message: e.message }),
+        error: true,
+      });
+    } finally {
+      this.setPending(t.task.id, false);
+    }
+  }
+
+  private setPending(id: string, on: boolean) {
+    this.pending.update((s) => {
+      const next = new Set(s);
+      if (on) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+  }
+}

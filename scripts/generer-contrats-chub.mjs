@@ -20,7 +20,7 @@ const VERIFIER = process.argv.includes('--verifier');
 
 /** Même règle que `api/test/anonymous-reads.test.mjs` : lectures GET qui exigent un utilisateur actif. */
 const USER_BOUND_PREFIXES = [
-  '/api/bpm/',
+  '/api/mon-projet-de-vie/',
   '/api/budget/',
   '/api/financement/envelopes',
   '/api/patrimoine',

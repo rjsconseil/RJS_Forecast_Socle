@@ -1,8 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { BpmApi } from '../../../platform/connexion';
-import { apiFixtures } from '../../bpm/testing/api-fixtures';
+import { MpvAcces } from '../../tampon';
+import { apiFixtures } from '../../testing/api-fixtures';
 import { MpvBilansPage } from './mpv-bilans.page';
 
 /** Écran Bilans des cycles, sur les réponses de la vraie API (profil de recette : août et septembre clos). */
@@ -21,7 +21,7 @@ describe('écran Bilans', () => {
       bilans: vi.fn().mockResolvedValue(f.bilans),
       bilan: vi.fn().mockResolvedValue(f.bilan),
     };
-    TestBed.configureTestingModule({ providers: [provideRouter([{ path: 'bilans', component: MpvBilansPage }]), { provide: BpmApi, useValue: bpm }] });
+    TestBed.configureTestingModule({ providers: [provideRouter([{ path: 'bilans', component: MpvBilansPage }]), { provide: MpvAcces, useValue: bpm }] });
     harness = await RouterTestingHarness.create();
     await harness.navigateByUrl(url, MpvBilansPage);
     await settle();

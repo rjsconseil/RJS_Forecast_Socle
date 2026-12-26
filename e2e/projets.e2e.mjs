@@ -202,7 +202,7 @@ const ui = {
     if (decision !== 'approve') return http.pay(prj, opId, amount, date, decision);
     const approved = (d) => d.overruns.filter((o) => o.status === 'approved').reduce((sum, o) => sum + o.amountCents, 0);
     const before = approved(await http.projectDetail(prj));
-    const { line } = await http.call('GET', `/api/bpm/lines/${opId}`);
+    const { line } = await http.call('GET', `/api/mon-projet-de-vie/lines/${opId}`);
     // Une dépense de tâche se règle depuis la fenêtre de sa tâche ; les autres, depuis « Dépenses sans tâche ».
     const task = Object.entries(prj.tasks).find(([, id]) => id === line.taskId)?.[0];
     const scope = task ? await taskPanel(prj, task) : (await open(astra(`projets/${prj.projectId}/budget`)), page.locator('#charges-title'));
@@ -216,7 +216,7 @@ const ui = {
     // Dépassement : la fenêtre propose d'autoriser et de régler dans la même écriture. On attend l'une des deux
     // issues (encart de dépassement affiché, ou ligne réglée) : un simple isVisible() n'attend pas l'encart.
     const overrun = detail.locator('.bld-overrun .btn-primary').first();
-    const isSettled = async () => (await http.call('GET', `/api/bpm/lines/${opId}`)).line.settled;
+    const isSettled = async () => (await http.call('GET', `/api/mon-projet-de-vie/lines/${opId}`)).line.settled;
     for (let i = 0; i < 50 && !(await overrun.isVisible().catch(() => false)) && !(await isSettled()); i += 1) await page.waitForTimeout(100);
     if (await overrun.isVisible().catch(() => false)) {
       await overrun.click();
@@ -228,7 +228,7 @@ const ui = {
     // réglée (5 s au plus) avant de juger, sinon un règlement bien écrit serait compté comme non enregistré.
     for (let i = 0; i < 50 && !(await isSettled()); i += 1) await page.waitForTimeout(100);
     const after = await http.projectDetail(prj);
-    const settledLine = (await http.call('GET', `/api/bpm/lines/${opId}`)).line;
+    const settledLine = (await http.call('GET', `/api/mon-projet-de-vie/lines/${opId}`)).line;
     return { saved: settledLine.settled, overrunCents: approved(after) - before };
   },
   async status(prj, task, status) {
@@ -265,7 +265,7 @@ const ui = {
     return n !== before && n.includes('Retour au budget de vie') ? [n.slice(n.indexOf('Retour au budget de vie'))] : [];
   },
   async bill() {
-    const before = await http.call('GET', '/api/bpm/projects');
+    const before = await http.call('GET', '/api/mon-projet-de-vie/projects');
     // La fiche du projet de vie propose de facturer les dépassements autorisés, quand il y en a.
     const any = before.lifeProject?.project?.id;
     if (any) {
@@ -277,7 +277,7 @@ const ui = {
         gestures.ui += 1;
       }
     }
-    const after = await http.call('GET', '/api/bpm/projects');
+    const after = await http.call('GET', '/api/mon-projet-de-vie/projects');
     return after.projects
       .map((p) => ({ p, b: before.projects.find((x) => x.project.id === p.project.id) }))
       .filter(({ p, b }) => p.budget.billedOverrunCents > (b?.budget.billedOverrunCents ?? 0))

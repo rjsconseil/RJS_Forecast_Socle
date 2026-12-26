@@ -72,7 +72,7 @@ if (url) {
     check((await chub('CHUB.ADMIN.RUNTIME.LIRE')).status === 401, 'CHUB.ADMIN.RUNTIME.LIRE doit exiger l’authentification (401).');
     const navPut = await chub('CHUB.NAVIGATION.REGLAGES.MODIFIER', {});
     check(navPut.status === 401 || navPut.status === 403, 'CHUB.NAVIGATION.REGLAGES.MODIFIER doit être protégé (401/403).');
-    for (const directe of ['/api/bpm/summary', '/api/changes', '/api/admin/runtime', '/api/users/types']) {
+    for (const directe of ['/api/mon-projet-de-vie/summary', '/api/changes', '/api/admin/runtime', '/api/users/types']) {
       check((await get(directe)).status === 404, `Route directe ${directe} doit être fermée (404 hors CHUB).`);
     }
     const foreign = await get('/api/chub/demande', {

@@ -1,5 +1,5 @@
 import { computed, inject } from '@angular/core';
-import { BpmPageContext } from '../../platform/page-context';
+import { TamponContextePage } from '../../platform/tampon/tampon-contexte';
 import { jourLocal } from './famille-jours';
 import { FamilleFoyer } from './famille-foyer';
 import type { Groupe, Jalon, LectureProjet, Mouvement, Nomme, Projet, Sujet } from './famille-modeles';
@@ -30,7 +30,7 @@ const QUAND: Record<string, (p: Projet) => boolean> = {
 
 /** Tous les projets du foyer ; l'adresse garde le statut, la personne, la date et la façon de les montrer. */
 export function relaisProjets() {
-  const ctx = inject(BpmPageContext);
+  const ctx = inject(TamponContextePage);
   const statut = ctx.q('statut'), membre = ctx.q('membre'), quand = ctx.q('quand'), vueChoisie = ctx.q('vue');
   const relais = relaisLecture('CHUB.FAMILLE.PROJETS.LISTER');
   const vue = computed(() => {
@@ -86,13 +86,13 @@ const projeterProjet = (brut: LectureProjet) => ({
 });
 
 export function relaisProjet() {
-  const ctx = inject(BpmPageContext);
+  const ctx = inject(TamponContextePage);
   return relaisLecture('CHUB.FAMILLE.PROJETS.LIRE', () => { const id = ctx.params().get('id'); return id ? { id } : null; }, projeterProjet);
 }
 
 /** Les tâches de tous les projets en cours ; l'adresse choisit le projet et le texte cherché. */
 export function relaisTaches() {
-  const ctx = inject(BpmPageContext);
+  const ctx = inject(TamponContextePage);
   const projet = ctx.q('projet'), texte = ctx.q('texte');
   const relais = relaisLecture('CHUB.FAMILLE.JALONS.LISTER');
   const vue = computed(() => {
@@ -115,7 +115,7 @@ export const rangerLesVotes = (votes: readonly VoteVu[], parent: boolean) => {
 
 /** Tous les votes des projets en cours ; l'adresse garde le projet, le groupe et la question ouverte. */
 export function relaisVotes() {
-  const ctx = inject(BpmPageContext), foyer = inject(FamilleFoyer);
+  const ctx = inject(TamponContextePage), foyer = inject(FamilleFoyer);
   const projet = ctx.q('projet'), etat = ctx.q('etat'), sujet = ctx.q('sujet');
   const relais = relaisLecture('CHUB.FAMILLE.SUJETS.LISTER');
   const vue = computed(() => {

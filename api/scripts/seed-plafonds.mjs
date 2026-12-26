@@ -17,7 +17,7 @@ async function call(method, path, body, userId) {
 
 const users = await call('GET', '/api/users');
 const existing = users.find(u => u.label === label);
-const existingReview = existing ? await call('GET', '/api/bpm/caps-review', null, existing.id) : null;
+const existingReview = existing ? await call('GET', '/api/mon-projet-de-vie/caps-review', null, existing.id) : null;
 if (existingReview && (Object.keys(existingReview.charges).length || Object.keys(existingReview.lifeBudget.capsCents).length)) {
   console.log(`Le jeu « ${label} » existe déjà (${existing.id}). Ses données et vos modifications sont conservées.`);
 } else {
@@ -33,9 +33,9 @@ if (existingReview && (Object.keys(existingReview.charges).length || Object.keys
   const cycleStart = `${month}-01`;
   const u = existing ? { userId: existing.id } : await call('POST', '/api/users', { requestKey: key(), label, userType: 'individuel', anchorDay: 1, cycleStartDate: cycleStart, openingStock: 2000, objective: 5000 });
   const id = u.userId;
-  const caps = await call('GET', '/api/bpm/spending-caps', null, id);
-  await call('PUT', '/api/bpm/caps', { requestKey: key(), expectedRevision: caps.lifeBudget.revision, caps: { 'std:alimentation': 400, 'std:loisirs': 200, 'std:transport': 150, 'std:sante': 120, 'std:logement': 900 } }, id);
-  const op = (name, amount, center, planned = false, direction = 'charge') => call('POST', '/api/bpm/operations', {
+  const caps = await call('GET', '/api/mon-projet-de-vie/spending-caps', null, id);
+  await call('PUT', '/api/mon-projet-de-vie/caps', { requestKey: key(), expectedRevision: caps.lifeBudget.revision, caps: { 'std:alimentation': 400, 'std:loisirs': 200, 'std:transport': 150, 'std:sante': 120, 'std:logement': 900 } }, id);
+  const op = (name, amount, center, planned = false, direction = 'charge') => call('POST', '/api/mon-projet-de-vie/operations', {
     requestKey: key(), label: name, direction, amount, date: planned ? last : today,
     status: planned ? 'planned' : 'realized', costCenterRef: `std:${center}`,
     note: 'Donnée de démonstration persistante — revue des plafonds.',
@@ -53,7 +53,7 @@ if (existingReview && (Object.keys(existingReview.charges).length || Object.keys
   for (const [name, amount, center] of [['Abonnement vidéo mensuel', 15, 'loisirs'], ['Loyer mensuel', 700, 'logement']]) {
     await call('POST', '/api/budget/recurrences', { requestKey: key(), direction: 'charge', label: name, amount, cadence: 'monthly', firstDate: recurrenceStart, costCenterRef: `std:${center}` }, id);
   }
-  const review = await call('GET', `/api/bpm/caps-review?period=${month}`, null, id);
+  const review = await call('GET', `/api/mon-projet-de-vie/caps-review?period=${month}`, null, id);
   const center = name => review.centers.find(c => c.ref === `std:${name}`);
   assert.equal(center('alimentation').engagedCents, 43000);
   assert.equal(center('alimentation').marginCents, -3000);

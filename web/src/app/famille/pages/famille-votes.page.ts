@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { TextePipe, texteDuSite } from '../../core/textes';
-import { BpmPageContext } from '../../platform/page-context';
+import { TamponContextePage } from '../../platform/tampon/tampon-contexte';
 import { FamilleColonneBloc } from '../cadre/famille-colonne';
 import { FamilleCompteurs } from '../composants/famille-compteurs';
 import { FamilleLecture } from '../composants/famille-lecture';
@@ -46,7 +46,7 @@ export class FamilleVotesPage {
   protected readonly v = relaisVotes();
   protected readonly decisions = inject(GestesDecisions);
   private readonly foyer = inject(FamilleFoyer);
-  private readonly ctx = inject(BpmPageContext);
+  private readonly ctx = inject(TamponContextePage);
   /** Ouvrir un vote : dans tous les projets pour un parent, dans les siens pour les autres. */
   protected readonly peutOuvrir = computed(() => { const { gerer, contribuer } = this.foyer.droits(); return !!this.v.vue()?.projets.some((p) => gerer || (contribuer && p.participe)); });
   private readonly du = (cle: string) => this.v.vue()?.groupes.find((g) => g.cle === cle)?.votes ?? [];

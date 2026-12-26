@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { Router, RouterLink } from '@angular/router';
 import { CentsPipe, PercentPipe, ShortDatePipe } from '../../core/format';
 import { TextePipe, texteDuSite } from '../../core/textes';
-import { BpmPageContext } from '../../platform/page-context';
+import { TamponContextePage } from '../../platform/tampon/tampon-contexte';
 import { MetricTilesComponent } from '../../shared/metric-tiles.component';
 import { FamilleColonneBloc } from '../cadre/famille-colonne';
 import { FamilleComparaison } from '../composants/famille-comparaison';
@@ -34,7 +34,7 @@ export class FamilleRecapitulatifPage {
   protected readonly relais = relaisRecapitulatif();
   protected readonly epargne = inject(GestesEpargne);
   protected readonly droits = inject(FamilleFoyer).droits;
-  protected readonly ctx = inject(BpmPageContext);
+  protected readonly ctx = inject(TamponContextePage);
   protected readonly projetUrl = familleProjetUrl;
   protected readonly budget = familleUrl('budget');
   protected readonly tuiles = tuilesDuCycle;

@@ -3,9 +3,9 @@ import { ActivatedRoute } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { DataChanges } from '../../core/data-changes';
 import { texteDuSite } from '../../core/textes';
-import { BpmApi, BpmPageContext, BpmRefresh, creerLectureTampon } from '../bpm/contrat-interface/connexion';
-import { shiftPeriod, type GoalTypeOption, projectLink } from '../bpm/contrat-interface/cadre';
-import type { Direction } from '../bpm/contrat-interface/connexion';
+import { MpvAcces, TamponContextePage, TamponRafraichissement, creerLectureTampon } from '../contrats/connexion';
+import { shiftPeriod, type GoalTypeOption, projectLink } from '../contrats/cadre';
+import type { Direction } from '../contrats/connexion';
 import { PAGE_GUIDANCE } from '../../shared/page-guidance';
 import { type PageToolbarSlot } from '../../shared/page-toolbar.component';
 import { injectCurrentUrl, PageObjectLabels, PageTabsNote } from '../../plan/plan-context';
@@ -26,10 +26,10 @@ import { MPV_CREATIONS, MpvActions, mpvLienDoubleUnOnglet, type MpvCreation } fr
  */
 @Directive()
 export abstract class MpvCadreController {
-  protected readonly ctx = inject(BpmPageContext);
+  protected readonly ctx = inject(TamponContextePage);
   protected readonly actions = inject(MpvActions);
-  private readonly api = inject(BpmApi);
-  private readonly refresh = inject(BpmRefresh);
+  private readonly api = inject(MpvAcces);
+  private readonly refresh = inject(TamponRafraichissement);
   private readonly route = inject(ActivatedRoute);
   private readonly data = toSignal(this.route.data, { initialValue: this.route.snapshot.data });
 

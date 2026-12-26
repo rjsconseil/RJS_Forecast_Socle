@@ -82,7 +82,7 @@ Les écrans de *Mon projet de vie* couvrent six moments de décision complément
 
 ### 4.2 Le réservoir des 16 capacités Back-Office prêtes hors MPV
 En parallèle des 73 demandes déjà exposées dans *Mon projet de vie*, le back-office `BPM` met immédiatement à disposition **16 capacités opérationnelles** qui constituent un vivier directement activable pour de futures versions de MPV ou une nouvelle interface :
-- **16 capacités prêtes en back-office seul (`bo-bpm`)** : l'initialisation/préparation atomique (`PREPARATION.LIRE`, `PREPARER`, `DEMARRAGE.EXECUTER`), l'horloge et la pagination temporelle (`HORLOGE.LIRE`, `PERIODES.LISTER`, `PERIODE_PAR_DATE.LIRE`), 6 vues analytiques fines (impact comparé par budget `IMPACT_BUDGETS.LIRE`, revenus dédiés, échéances dues, récurrences brutes, revue causale des dépassements de plafonds `PLAFONDS.REVUE.LIRE`, provisions mensuelles d'objectifs `OBJECTIFS.PROVISIONS.LIRE`), ainsi que la clôture directe et les branches projet rapides.
+- **16 capacités prêtes en back-office seul (`mon-projet-de-vie-bo`)** : l'initialisation/préparation atomique (`PREPARATION.LIRE`, `PREPARER`, `DEMARRAGE.EXECUTER`), l'horloge et la pagination temporelle (`HORLOGE.LIRE`, `PERIODES.LISTER`, `PERIODE_PAR_DATE.LIRE`), 6 vues analytiques fines (impact comparé par budget `IMPACT_BUDGETS.LIRE`, revenus dédiés, échéances dues, récurrences brutes, revue causale des dépassements de plafonds `PLAFONDS.REVUE.LIRE`, provisions mensuelles d'objectifs `OBJECTIFS.PROVISIONS.LIRE`), ainsi que la clôture directe et les branches projet rapides.
 
 ---
 

@@ -4,8 +4,8 @@ import { BpmDashboard, Closure, type CycleFrequency } from '../../../core/models
 import { euros } from '../../../core/format';
 import { texteDuSite } from '../../../core/textes';
 import { PageResult } from '../../../shared/page-toolbar.component';
-import { BpmApi, creerEcriture, creerLectureTampon, BpmDrafts } from '../../bpm/contrat-interface/connexion';
-import { BpmPageFocus, BPM_CORE_LINKS } from '../../bpm/contrat-interface/cycle-reglages';
+import { MpvAcces, creerEcriture, creerLectureTampon, TamponBrouillons } from '../../contrats/connexion';
+import { BpmPageFocus, BPM_CORE_LINKS } from '../../contrats/cycle-reglages';
 import { inputValue } from '../../../shared/dom-events';
 
 /**
@@ -19,7 +19,7 @@ import { inputValue } from '../../../shared/dom-events';
 export abstract class MpvCycleReglagesController implements OnInit {
   protected readonly inputValue = inputValue;
   protected readonly coreLinks = inject(BPM_CORE_LINKS);
-  private readonly bpmApi = inject(BpmApi);
+  private readonly bpmApi = inject(MpvAcces);
   /** Contexte du bandeau commun (user, périmètre, période, date de calcul), en lecture seule. */
   protected readonly summary = creerLectureTampon(() => 0, () => this.bpmApi.summary());
 
@@ -52,7 +52,7 @@ export abstract class MpvCycleReglagesController implements OnInit {
   });
 
   constructor() {
-    inject(BpmDrafts).connect('mpv-cycle-reglages', () => ({
+    inject(TamponBrouillons).connect('mpv-cycle-reglages', () => ({
       cycle: this.cycleDirty() ? { anchor: this.cAnchor(), start: this.cStart(), frequency: this.cFrequency() } : null,
     }), draft => {
       if (draft.cycle) {

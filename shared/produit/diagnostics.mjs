@@ -68,7 +68,7 @@ const CATALOGUE_DIAGNOSTICS_PRODUIT = Object.freeze([
     famille: 'Santé du projet de vie',
     titre: 'Volet « Cycle en cours »',
     ou: 'Gestion du projet de vie, Météo',
-    source: 'api/src/modules/bpm/life.mjs',
+    source: 'api/src/modules/mon-projet-de-vie/life.mjs',
     regles: [
       r('sante.cycle.aConfigurer', 'unknown', 'message.sante.cycle.aConfigurer', 'Le cycle n’a pas de jour d’ancrage.', { cible: 'cloture' }),
       r('sante.cycle.negatif', 'watch', 'message.sante.cycle.negatif', 'Le cycle est clôturé avec un résultat négatif.', { cible: 'cloture' }),
@@ -90,7 +90,7 @@ const CATALOGUE_DIAGNOSTICS_PRODUIT = Object.freeze([
     famille: 'Santé du projet de vie',
     titre: 'Volet « Charges indispensables »',
     ou: 'Gestion du projet de vie, Météo',
-    source: 'api/src/modules/bpm/life.mjs',
+    source: 'api/src/modules/mon-projet-de-vie/life.mjs',
     regles: [
       r('sante.indispensables.sansPeriode', 'unknown', 'message.sante.indispensables.sansPeriode', 'Aucune période à lire.', { cible: 'budget' }),
       r('sante.indispensables.retard', 'alert', 'message.sante.indispensables.retard', 'Des charges indispensables sont en retard de paiement.', { cible: 'echeances' }),
@@ -107,7 +107,7 @@ const CATALOGUE_DIAGNOSTICS_PRODUIT = Object.freeze([
     famille: 'Santé du projet de vie',
     titre: 'Volet « Charges courantes »',
     ou: 'Gestion du projet de vie, Météo',
-    source: 'api/src/modules/bpm/life.mjs',
+    source: 'api/src/modules/mon-projet-de-vie/life.mjs',
     regles: [
       r('sante.courantes.sansPeriode', 'unknown', 'message.sante.indispensables.sansPeriode', 'Aucune période à lire.', { cible: 'plafonds' }),
       r('sante.courantes.plafondDepasse', 'alert', 'message.sante.courantes.plafondDepasse', 'Des postes courants sont au-delà de leur plafond sur le cycle en cours.', { cible: 'plafonds' }),
@@ -123,7 +123,7 @@ const CATALOGUE_DIAGNOSTICS_PRODUIT = Object.freeze([
     famille: 'Santé du projet de vie',
     titre: 'Volet « Projets de la vie »',
     ou: 'Gestion du projet de vie, Météo',
-    source: 'api/src/modules/bpm/life.mjs',
+    source: 'api/src/modules/mon-projet-de-vie/life.mjs',
     regles: [
       r('sante.projets.decisions', 'alert', 'message.sante.projets.decisions', 'Des dépassements ou des parts de tâches attendent une décision.', { cible: 'financement' }),
       r('sante.projets.aFacturer', 'watch', 'message.sante.projets.aFacturer', 'Des dépassements autorisés sont à facturer.', { cible: 'financement' }),
@@ -137,7 +137,7 @@ const CATALOGUE_DIAGNOSTICS_PRODUIT = Object.freeze([
     famille: 'Santé du projet de vie',
     titre: 'Volet « Résultats des cycles »',
     ou: 'Gestion du projet de vie, Météo',
-    source: 'api/src/modules/bpm/life.mjs',
+    source: 'api/src/modules/mon-projet-de-vie/life.mjs',
     regles: [
       r('sante.resultats.aCloturer', 'alert', 'message.sante.resultats.aCloturer', 'Des périodes terminées restent à clôturer.', { cible: 'cloture' }),
       r('sante.resultats.retard', 'watch', 'message.sante.resultats.retard', 'L’excédent cumulé est en retard sur l’objectif à date.', { cible: 'bilans', reglage: 'seuil.epargne.atteinte' }),
@@ -153,7 +153,7 @@ const CATALOGUE_DIAGNOSTICS_PRODUIT = Object.freeze([
     famille: 'Santé du projet de vie',
     titre: 'Volet « Patrimoine accumulé »',
     ou: 'Gestion du projet de vie, Météo',
-    source: 'api/src/modules/bpm/life.mjs',
+    source: 'api/src/modules/mon-projet-de-vie/life.mjs',
     regles: [
       r('sante.patrimoine.sansStock', 'unknown', 'message.sante.patrimoine.sansStock', 'Le stock d’ouverture n’est pas renseigné.', { cible: 'patrimoine' }),
       r('sante.patrimoine.negatif', 'watch', 'message.sante.patrimoine.negatif', 'Le patrimoine à date est négatif (simple information, jamais une alerte).', { cible: 'patrimoine' }),
@@ -168,7 +168,7 @@ const CATALOGUE_DIAGNOSTICS_PRODUIT = Object.freeze([
     famille: 'Météo',
     titre: 'Le temps du jour',
     ou: 'Météo (en-tête)',
-    source: 'api/src/modules/bpm/meteo.mjs',
+    source: 'api/src/modules/mon-projet-de-vie/meteo.mjs',
     regles: [
       r('meteo.temps.orageUn', 'alert', 'meteo.regle.orageUn', 'Un signal en alerte ou plus (seuil d’orage réglé à 1).', { reglage: 'seuil.meteo.orage' }),
       r('meteo.temps.oragePlusieurs', 'alert', 'meteo.regle.oragePlusieurs', 'Plusieurs signaux en alerte ou plus (seuil d’orage réglé).', { reglage: 'seuil.meteo.orage' }),
@@ -184,7 +184,7 @@ const CATALOGUE_DIAGNOSTICS_PRODUIT = Object.freeze([
     famille: 'Météo',
     titre: 'Signaux du projet de vie',
     ou: 'Météo › Projet de vie',
-    source: 'api/src/modules/bpm/meteo.mjs',
+    source: 'api/src/modules/mon-projet-de-vie/meteo.mjs',
     regles: [
       r('meteo.projet-de-vie.cycleEtat', 'ok', 'meteo.cycle.etat', 'Toujours : l’état du cycle en cours.', { cible: 'cloture' }),
       r('meteo.projet-de-vie.plafondMarge', 'ok', 'meteo.plafond.marge', 'Un poste a un plafond.', { cible: 'plafonds' }),
@@ -203,7 +203,7 @@ const CATALOGUE_DIAGNOSTICS_PRODUIT = Object.freeze([
     famille: 'Météo',
     titre: 'Signaux du patrimoine',
     ou: 'Météo › Patrimoine',
-    source: 'api/src/modules/bpm/meteo.mjs',
+    source: 'api/src/modules/mon-projet-de-vie/meteo.mjs',
     regles: [
       r('meteo.patrimoine.stock', 'ok', 'meteo.patrimoine.stock', 'Toujours : comment se lit le stock.', { cible: 'patrimoine' }),
       r('meteo.patrimoine.mouvements', 'watch', 'meteo.patrimoine.mouvements', 'Toujours : les achats et gains annoncés.', { formule: 'patrimoine.apresAnnonces', cible: 'patrimoine' }),
@@ -217,7 +217,7 @@ const CATALOGUE_DIAGNOSTICS_PRODUIT = Object.freeze([
     famille: 'Météo',
     titre: 'Signaux des projets de la vie',
     ou: 'Météo › Projets, fiche d’un projet',
-    source: 'api/src/modules/bpm/meteo.mjs',
+    source: 'api/src/modules/mon-projet-de-vie/meteo.mjs',
     regles: [
       r('meteo.projets.enveloppeDepassee', 'alert', 'meteo.projet.enveloppeDepassee', 'L’enveloppe du projet est dépassée.', { cible: 'financement' }),
       r('meteo.projets.depassementEnAttente', 'watch', 'meteo.projet.depassementEnAttente', 'Un dépassement attend une décision.', { cible: 'financement' }),
@@ -232,7 +232,7 @@ const CATALOGUE_DIAGNOSTICS_PRODUIT = Object.freeze([
     famille: 'Contrôles du budget de vie',
     titre: 'Contrôles du financement des projets',
     ou: 'Projets › Financement',
-    source: 'api/src/modules/bpm/project-figures.mjs',
+    source: 'api/src/modules/mon-projet-de-vie/project-figures.mjs',
     regles: [
       r('controles.budget-de-vie.cycleAConfigurer', 'watch', 'message.controle.cycle.aConfigurer', 'Le budget de vie n’a pas de ressources de cycle.', { code: 'cycle', cible: 'cloture' }),
       r('controles.budget-de-vie.cycleACloturer', 'watch', 'message.controle.cycle.aCloturer', 'Des périodes terminées restent à clôturer.', { code: 'cycle', cible: 'cloture' }),
@@ -252,7 +252,7 @@ const CATALOGUE_DIAGNOSTICS_PRODUIT = Object.freeze([
     famille: 'Verrou de la clôture',
     titre: 'Saisie refusée après un cycle non clôturé',
     ou: 'Saisie d’une opération',
-    source: 'api/src/modules/bpm/closing.mjs',
+    source: 'api/src/modules/mon-projet-de-vie/closing.mjs',
     regles: [
       r('cloture.verrou.attentePlusieurs', 'alert', 'message.cloture.attente.plusieurs', 'Plusieurs cycles terminés attendent leur clôture.', { cible: 'cloture' }),
       r('cloture.verrou.attenteUn', 'alert', 'message.cloture.attente.un', 'Un seul cycle terminé attend sa clôture.', { cible: 'cloture' }),
@@ -264,7 +264,7 @@ const CATALOGUE_DIAGNOSTICS_PRODUIT = Object.freeze([
     famille: 'Parcours du cycle',
     titre: 'Étape « Préparer le cycle »',
     ou: 'Mon projet de vie › Mon quotidien',
-    source: 'api/src/modules/bpm/parcours.mjs',
+    source: 'api/src/modules/mon-projet-de-vie/parcours.mjs',
     regles: [
       r('parcours.preparer.cycle', 'unknown', 'message.parcours.preparer.cycle', 'Le cycle n’a pas de jour d’ancrage.', { cible: 'cloture' }),
       r('parcours.preparer.budget', 'unknown', 'message.parcours.preparer.budget', 'Le budget récurrent est vide.', { cible: 'budget' }),
@@ -277,7 +277,7 @@ const CATALOGUE_DIAGNOSTICS_PRODUIT = Object.freeze([
     famille: 'Parcours du cycle',
     titre: 'Étape « Vivre le cycle »',
     ou: 'Mon projet de vie › Mon quotidien',
-    source: 'api/src/modules/bpm/parcours.mjs',
+    source: 'api/src/modules/mon-projet-de-vie/parcours.mjs',
     regles: [
       r('parcours.vivre.retards', 'alert', 'message.parcours.vivre.retards', 'Des règlements sont en retard.', { cible: 'echeances' }),
       r('parcours.vivre.aujourdhui', 'watch', 'message.parcours.vivre.aujourdhui', 'Des règlements sont prévus aujourd’hui.', { cible: 'echeances' }),
@@ -289,7 +289,7 @@ const CATALOGUE_DIAGNOSTICS_PRODUIT = Object.freeze([
     famille: 'Parcours du cycle',
     titre: 'Étape « Mener mes projets »',
     ou: 'Mon projet de vie › Mon quotidien',
-    source: 'api/src/modules/bpm/parcours.mjs',
+    source: 'api/src/modules/mon-projet-de-vie/parcours.mjs',
     regles: [
       r('parcours.projets.decisions', 'alert', 'message.parcours.projets.decisions', 'Des dépassements ou des parts de tâches attendent une décision.', { cible: 'financement' }),
       r('parcours.projets.deficit', 'watch', 'message.parcours.projets.deficit', 'Des projets sont en déficit.', { cible: 'projets' }),
@@ -301,7 +301,7 @@ const CATALOGUE_DIAGNOSTICS_PRODUIT = Object.freeze([
     famille: 'Parcours du cycle',
     titre: 'Étape « Clôturer le cycle »',
     ou: 'Mon projet de vie › Mon quotidien',
-    source: 'api/src/modules/bpm/parcours.mjs',
+    source: 'api/src/modules/mon-projet-de-vie/parcours.mjs',
     regles: [
       r('parcours.cloturer.aCloturer', 'alert', 'message.parcours.cloturer.aCloturer', 'Des cycles terminés attendent leur clôture.', { cible: 'cloture' }),
       r('parcours.cloturer.proche', 'watch', 'message.parcours.cloturer.proche', 'La fin du cycle en cours est dans le seuil réglé (Parcours : clôture proche).', { cible: 'cloture', reglage: 'seuil.parcours.clotureProche' }),
@@ -314,7 +314,7 @@ const CATALOGUE_DIAGNOSTICS_PRODUIT = Object.freeze([
     famille: 'Parcours du cycle',
     titre: 'Étape « Faire grandir mon patrimoine »',
     ou: 'Mon projet de vie › Mon quotidien',
-    source: 'api/src/modules/bpm/parcours.mjs',
+    source: 'api/src/modules/mon-projet-de-vie/parcours.mjs',
     regles: [
       r('parcours.patrimoine.pointDeDepart', 'unknown', 'message.parcours.patrimoine.pointDeDepart', 'Le point de départ du patrimoine n’est pas renseigné.', { cible: 'patrimoine' }),
       r('parcours.patrimoine.objectif', 'unknown', 'message.parcours.patrimoine.objectif', 'Le patrimoine visé n’est pas fixé.', { cible: 'objectif' }),
@@ -326,7 +326,7 @@ const CATALOGUE_DIAGNOSTICS_PRODUIT = Object.freeze([
     famille: 'Contrôles de clôture',
     titre: 'Contrôles de cohérence d’un cycle',
     ou: 'Clôture du cycle',
-    source: 'api/src/modules/bpm/closing-checks.mjs',
+    source: 'api/src/modules/mon-projet-de-vie/closing-checks.mjs',
     dansSituations: false,
     regles: [
       r('cloture.controles.points', 'blocking', null, 'Chaque point du cycle est clos ou reporté par décision avant clôture.', { code: 'points', libelle: 'Points du cycle traités', cible: 'closing-path-title' }),

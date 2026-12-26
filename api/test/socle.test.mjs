@@ -150,11 +150,11 @@ test('T-OM-03 interruption pendant un projet de la vie puis reprise idempotente'
   const { socle, reload } = await makeSocle();
   const { ctx } = await makeUser(socle);
   const input = { requestKey: key(), name: 'Installation', tasks: [{ title: 'Signer le bail' }] };
-  await rejects(socle.modules.bpm.createLifeProject(ctx, { ...input, _fault: 'before-commit' }), 'INJECTED_INTERRUPTION');
+  await rejects(socle.modules['mon-projet-de-vie'].createLifeProject(ctx, { ...input, _fault: 'before-commit' }), 'INJECTED_INTERRUPTION');
   const s2 = await reload();
   assert.equal(Object.values(s2.state.budgets).filter((b) => b.role === 'standard').length, 0);
-  await s2.modules.bpm.createLifeProject(ctx, input);
-  const again = await s2.modules.bpm.createLifeProject(ctx, input);
+  await s2.modules['mon-projet-de-vie'].createLifeProject(ctx, input);
+  const again = await s2.modules['mon-projet-de-vie'].createLifeProject(ctx, input);
   assert.equal(again.replayed, true);
   assert.equal(Object.values(s2.state.budgets).filter((b) => b.role === 'standard').length, 1);
   assert.equal(Object.keys(s2.state.tasks).length, 1);
@@ -210,7 +210,7 @@ test('composition atomique : un échec en cours de composition ne publie aucun o
 test('T-OM-02 J1-OM-07 deux projets de la vie : racines propres, même père, un seul Patrimoine', async () => {
   const { socle } = await makeSocle();
   const { ctx, bundle } = await makeUser(socle);
-  const mk = (name) => socle.modules.bpm.createLifeProject(ctx, { requestKey: key(), name, tasks: [{ title: `${name} - tâche` }] });
+  const mk = (name) => socle.modules['mon-projet-de-vie'].createLifeProject(ctx, { requestKey: key(), name, tasks: [{ title: `${name} - tâche` }] });
   const b2 = await mk('Installation');
   const b3 = await mk('Voyage');
   assert.notEqual(b2.coreProjectId, b3.coreProjectId);
@@ -228,10 +228,10 @@ test('T-OM-02 J1-OM-07 deux projets de la vie : racines propres, même père, un
 test('projet de la vie : au moins une tâche, père = Budget « Projet de vie »', async () => {
   const { socle } = await makeSocle();
   const { ctx } = await makeUser(socle);
-  await rejects(socle.modules.bpm.createLifeProject(ctx, { requestKey: key(), name: 'Vide', tasks: [] }), 'VALIDATION');
-  await rejects(socle.modules.bpm.createLifeProject(ctx, { requestKey: key(), name: 'Sans tâches' }), 'VALIDATION');
+  await rejects(socle.modules['mon-projet-de-vie'].createLifeProject(ctx, { requestKey: key(), name: 'Vide', tasks: [] }), 'VALIDATION');
+  await rejects(socle.modules['mon-projet-de-vie'].createLifeProject(ctx, { requestKey: key(), name: 'Sans tâches' }), 'VALIDATION');
   assert.equal(Object.values(socle.state.budgets).filter((b) => b.role === 'standard').length, 0);
-  const b2 = await socle.modules.bpm.createLifeProject(ctx, { requestKey: key(), name: 'B', tasks: [{ title: 't' }] });
+  const b2 = await socle.modules['mon-projet-de-vie'].createLifeProject(ctx, { requestKey: key(), name: 'B', tasks: [{ title: 't' }] });
   await rejects(
     socle.om.command('essai', ctx, {}, (tx) => {
       const root = socle.modules.core.buildProject(tx, { title: 'C' });
@@ -382,7 +382,7 @@ test('T-PARC-01 parcours : racine principale, branche budgétisée, projet gén�
   assert.equal(root.enrichment.kind, 'life');
   assert.equal(root.view.statusLabel, 'À faire');
 
-  const life = await socle.modules.bpm.createLifeProject(ctx, { requestKey: key(), name: 'Voyage', tasks: [{ title: 'Billets' }] });
+  const life = await socle.modules['mon-projet-de-vie'].createLifeProject(ctx, { requestKey: key(), name: 'Voyage', tasks: [{ title: 'Billets' }] });
   const branch = core.readProjectDetail(ctx, life.coreProjectId);
   assert.equal(branch.enrichment.kind, 'standard');
   assert.equal(branch.pathways.canAddTask, true);
@@ -413,7 +413,7 @@ test('fin d’un projet de la vie : racine Terminée, principal inchangé', asyn
   const { socle } = await makeSocle();
   const core = socle.modules.core;
   const { ctx, bundle } = await makeUser(socle);
-  const br = await socle.modules.bpm.createLifeProject(ctx, { requestKey: key(), name: 'B', tasks: [{ title: 't1' }, { title: 't2' }] });
+  const br = await socle.modules['mon-projet-de-vie'].createLifeProject(ctx, { requestKey: key(), name: 'B', tasks: [{ title: 't1' }, { title: 't2' }] });
   for (const id of br.taskIds) await core.changeTaskStatus(ctx, id, { expectedRevision: 1, status: 'done' });
   assert.equal(core.readProjectDetail(ctx, br.coreProjectId).view.statusLabel, 'Terminée');
   assert.equal(socle.state.budgets[bundle.budgetId].revision, 1);
@@ -433,8 +433,8 @@ async function seedLike() {
   await operation(socle, ctx, { direction: 'charge', label: 'Courses', amount: 120, date: '2026-11-20', status: 'planned', costCenterRef: 'std:alimentation' });
   const streaming = await socle.modules.budget.createCategory(ctx, { requestKey: key(), label: 'Streaming', costCenterRef: 'std:loisirs', cap: 20 });
   await socle.modules.budget.createRecurrence(ctx, { requestKey: key(), direction: 'charge', label: 'Abonnement', amount: 15, cadence: 'monthly', firstDate: '2026-09-10', costCenterRef: 'std:loisirs', categoryId: streaming.category.id });
-  await socle.modules.bpm.closePeriod(ctx, { requestKey: key(), periodKey: '2026-08' });
-  const life = await socle.modules.bpm.createLifeProject(ctx, { requestKey: key(), name: 'Voyage au Japon', tasks: [{ title: 'Réserver les vols', plannedHours: 3 }, { title: 'Demander le visa' }] });
+  await socle.modules['mon-projet-de-vie'].closePeriod(ctx, { requestKey: key(), periodKey: '2026-08' });
+  const life = await socle.modules['mon-projet-de-vie'].createLifeProject(ctx, { requestKey: key(), name: 'Voyage au Japon', tasks: [{ title: 'Réserver les vols', plannedHours: 3 }, { title: 'Demander le visa' }] });
   const generic = await project(socle, ctx, 'Exemple');
   await task(socle, ctx, { projectId: generic.project.id, plannedHours: 10, spentHours: 4, status: 'doing' });
   await task(socle, ctx, { title: 'Autonome' });

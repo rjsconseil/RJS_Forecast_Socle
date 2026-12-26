@@ -3,8 +3,8 @@ import { NgComponentOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { CentsPipe } from '../../core/format';
 import { TextePipe } from '../../core/textes';
-import { BpmPageContext } from '../bpm/contrat-interface/connexion';
-import { BPM_GOAL_CREATOR, BpmOperationEditor, BpmProjectEditor, BpmTaskEditor, BpmGoalEditor } from '../bpm/contrat-interface/cadre';
+import { TamponContextePage } from '../contrats/connexion';
+import { BPM_GOAL_CREATOR, BpmOperationEditor, BpmProjectEditor, BpmTaskEditor, BpmGoalEditor } from '../contrats/cadre';
 import { PAGE_TOOLBAR_SLOT } from '../../shared/page-toolbar.component';
 import { MpvActions } from './mpv-actions';
 import { ForecastStylesHost } from '../../presentation/forecast-styles';
@@ -15,7 +15,7 @@ import { MpvCadreController } from './mpv-cadre.controller';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [TextePipe, NgComponentOutlet, RouterLink, CentsPipe, BpmOperationEditor, BpmProjectEditor, BpmTaskEditor, BpmGoalEditor, ForecastStylesHost],
   providers: [
-    BpmPageContext, MpvActions,
+    TamponContextePage, MpvActions,
     { provide: PAGE_TOOLBAR_SLOT, useFactory: () => inject(MpvCadre).slot },
     { provide: BPM_GOAL_CREATOR, useFactory: () => { const a = inject(MpvActions); return () => a.create('goal'); } },
   ],

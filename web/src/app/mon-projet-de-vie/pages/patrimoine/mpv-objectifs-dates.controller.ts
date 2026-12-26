@@ -5,9 +5,9 @@ import { texteDuSite } from '../../../core/rjsf-texte/textes';
 import { Router } from '@angular/router';
 import { RecetteContext } from '../../../core/api.service';
 import { shortDate } from '../../../core/format';
-import { BpmApi, BpmPageContext, BpmRefresh, creerEcriture, creerEcritureParLigne, creerLectureTampon, bpmQueryState } from '../../bpm/contrat-interface/connexion';
-import type { LifeGoal } from '../../bpm/contrat-interface/connexion';
-import { BpmPageFocus, BpmPageResult, normalizedSearch, objectiveRows } from '../../bpm/contrat-interface/objectifs-dates';
+import { MpvAcces, TamponContextePage, TamponRafraichissement, creerEcriture, creerEcritureParLigne, creerLectureTampon, etatRequeteUrl } from '../../contrats/connexion';
+import type { LifeGoal } from '../../contrats/connexion';
+import { BpmPageFocus, BpmPageResult, normalizedSearch, objectiveRows } from '../../contrats/objectifs-dates';
 
 /**
  * Objectifs datés (étape 5 du parcours) : copie de l'écran BPM « Patrimoine et objectifs » (`bpm/objectives`),
@@ -17,17 +17,17 @@ import { BpmPageFocus, BpmPageResult, normalizedSearch, objectiveRows } from '..
  */
 @Directive()
 export abstract class MpvObjectifsDatesController {
-  private readonly ctx = inject(BpmPageContext);
-  private readonly bpm = inject(BpmApi);
-  private readonly refresh = inject(BpmRefresh);
+  private readonly ctx = inject(TamponContextePage);
+  private readonly bpm = inject(MpvAcces);
+  private readonly refresh = inject(TamponRafraichissement);
   private readonly router = inject(Router);
   private readonly user = inject(RecetteContext).userId;
   protected readonly carry = computed(() => Object.fromEntries(this.ctx.query().keys.map(key => [key, this.ctx.query().get(key)!])));
 
-  protected search = bpmQueryState('q', '', { replace: true });
-  protected typeFilter = bpmQueryState('type', 'all', { replace: false });
-  protected statusFilter = bpmQueryState('status', 'all', { replace: false });
-  protected sort = bpmQueryState('sort', 'date', { replace: false });
+  protected search = etatRequeteUrl('q', '', { replace: true });
+  protected typeFilter = etatRequeteUrl('type', 'all', { replace: false });
+  protected statusFilter = etatRequeteUrl('status', 'all', { replace: false });
+  protected sort = etatRequeteUrl('sort', 'date', { replace: false });
   protected profile = creerLectureTampon(() => 0, () => this.bpm.setupProfile());
   protected summary = creerLectureTampon(() => 0, () => this.bpm.summary());
   protected goals = creerLectureTampon(() => 0, () => this.bpm.goals());

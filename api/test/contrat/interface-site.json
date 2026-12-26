@@ -1497,7 +1497,7 @@
       "valeur": "(slug: string) => string"
     },
     "bpmLoader": {
-      "valeur": "<K, T>(key: () => K, fetch: (key: K) => Promise<T>) => Loader<T>"
+      "valeur": "<K, T>(key: () => K, charger: (key: K) => Promise<T>) => ChargeurTampon<T>"
     },
     "BpmPageContext": {
       "classe": [
@@ -1507,7 +1507,7 @@
         "period: Signal<string | undefined>",
         "q: (name: string) => Signal<string>",
         "query: Signal<ParamMap>",
-        "refresh: BpmRefresh",
+        "refresh: TamponRafraichissement",
         "setQuery: (patch: Params, opts?: { replace?: boolean; }) => Promise<boolean>",
         "userId: WritableSignal<string | null>"
       ],
@@ -1519,6 +1519,9 @@
         "version: WritableSignal<number>"
       ],
       "statique": []
+    },
+    "creerChargeurTampon": {
+      "valeur": "<K, T>(key: () => K, charger: (key: K) => Promise<T>) => ChargeurTampon<T>"
     },
     "EspaceInscrit": {
       "type": [
@@ -1551,6 +1554,27 @@
     },
     "sectionHome": {
       "valeur": "(key: SectionKey) => string"
+    },
+    "TamponContextePage": {
+      "classe": [
+        "carry: Signal<Params>",
+        "fragment: Signal<string | null>",
+        "params: Signal<ParamMap>",
+        "period: Signal<string | undefined>",
+        "q: (name: string) => Signal<string>",
+        "query: Signal<ParamMap>",
+        "refresh: TamponRafraichissement",
+        "setQuery: (patch: Params, opts?: { replace?: boolean; }) => Promise<boolean>",
+        "userId: WritableSignal<string | null>"
+      ],
+      "statique": []
+    },
+    "TamponRafraichissement": {
+      "classe": [
+        "bump: () => void",
+        "version: WritableSignal<number>"
+      ],
+      "statique": []
     }
   }
 }

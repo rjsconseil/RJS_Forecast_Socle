@@ -292,7 +292,7 @@ export class ChubClient {
     }
   }
 
-  /** Lecture avec normalisation `ApiError` (utilisée par les façades `Api` et `BpmApi`). */
+  /** Lecture avec normalisation `ApiError` (utilisée par les façades `Api` et `MpvAcces`). */
   async lireDonnees<T = unknown>(
     demande: ChubDemande | string,
     entree?: Record<string, unknown>,

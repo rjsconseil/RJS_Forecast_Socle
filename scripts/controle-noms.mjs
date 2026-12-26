@@ -12,7 +12,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CHAMPS } from '../api/src/produit/champs.mjs';
 import { calculsDeclares } from '../api/src/produit/calculs/index.mjs';
-import { METRICS } from '../api/src/modules/bpm/metrics.mjs';
+import { METRICS } from '../api/src/modules/mon-projet-de-vie/metrics.mjs';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const PLAFOND_PATH = path.join(root, 'scripts/controle-noms-plafond.json');

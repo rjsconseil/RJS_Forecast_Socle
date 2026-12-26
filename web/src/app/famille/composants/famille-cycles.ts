@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { TextePipe } from '../../core/textes';
-import { BpmPageContext } from '../../platform/page-context';
+import { TamponContextePage } from '../../platform/tampon/tampon-contexte';
 import { FamilleTextePipe, nomDuCycle, type CyclePropose } from '../tampon';
 
 /** Le cycle affiché : le précédent, le suivant, ou un choix parmi ceux du foyer. Le choix reste dans l'adresse. */
@@ -22,7 +22,7 @@ import { FamilleTextePipe, nomDuCycle, type CyclePropose } from '../tampon';
 export class FamilleCycles {
   readonly cycles = input.required<readonly CyclePropose[]>();
   readonly actuel = input.required<string>();
-  private readonly ctx = inject(BpmPageContext);
+  private readonly ctx = inject(TamponContextePage);
   protected readonly nom = nomDuCycle;
   /** Les cycles voisins, dans l'ordre du temps, quel que soit l'ordre de la liste. */
   protected readonly voisins = computed(() => {

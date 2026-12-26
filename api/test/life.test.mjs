@@ -4,17 +4,17 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { camille, key, makeSocle, makeUser, operation, rejects, TODAY, firstTaskOf, sansPointDeDepart } from './helpers.mjs';
-import { DEFAULT_ESSENTIALS } from '../src/modules/bpm/natures.mjs';
+import { DEFAULT_ESSENTIALS } from '../src/modules/mon-projet-de-vie/natures.mjs';
 
-const life = (socle, ctx, periodKey) => socle.modules.bpm.life.lifeManagement(ctx, { periodKey });
-const value = (socle, ctx, k, periodKey) => socle.modules.bpm.figure(ctx, k, { periodKey }).value;
+const life = (socle, ctx, periodKey) => socle.modules['mon-projet-de-vie'].life.lifeManagement(ctx, { periodKey });
+const value = (socle, ctx, k, periodKey) => socle.modules['mon-projet-de-vie'].figure(ctx, k, { periodKey }).value;
 const centsOf = (socle, ctx, k) => Math.round(value(socle, ctx, k) * 100);
-const close = (socle, ctx, periodKey) => socle.modules.bpm.closePeriod(ctx, { requestKey: key('clo'), periodKey });
+const close = (socle, ctx, periodKey) => socle.modules['mon-projet-de-vie'].closePeriod(ctx, { requestKey: key('clo'), periodKey });
 
 /** Projet de la vie financé par le budget de vie, avec une charge réglée validée (comptée dans le Dépensé). */
 async function fundedProjectWithCharge(socle, ctx, { amount = 1000, spent = 200 } = {}) {
   const core = socle.modules.core;
-  const P = socle.modules.bpm.projects;
+  const P = socle.modules['mon-projet-de-vie'].projects;
   const p = await core.createCoreProject(ctx, { requestKey: key('prj'), title: 'Voyage au Japon' });
   const task = await core.createTask(ctx, { requestKey: key('tsk'), title: 'Réserver les vols', projectId: p.project.id });
   const adopted = await P.adoptProject(ctx, { requestKey: key('adopt'), coreProjectId: p.project.id });
@@ -137,7 +137,7 @@ test('navigation de période : les mêmes volets pour la période choisie, les c
 test('objectif d’excédent : cumul des clôtures, retard ou avance à date, effort restant par période', async () => {
   const { socle } = await makeSocle();
   const { ctx } = await scenario(socle);
-  await socle.modules.bpm.updateVision(ctx, { expectedRevision: 1, surplus: { target: 1200, periods: 12, startKey: '2026-08' } });
+  await socle.modules['mon-projet-de-vie'].updateVision(ctx, { expectedRevision: 1, surplus: { target: 1200, periods: 12, startKey: '2026-08' } });
   const r = life(socle, ctx).results;
   assert.deepEqual([r.surplus.perPeriodCents, r.surplus.cumulatedCents, r.surplus.closedPeriods, r.surplus.endKey], [10000, 150000, 2, '2027-07']);
   assert.deepEqual([r.surplus.targetToDateCents, r.surplus.gapCents, r.surplus.onTrack, r.surplus.reached], [20000, 130000, true, true]);
@@ -155,7 +155,7 @@ test('objectif d’excédent : cumul des clôtures, retard ou avance à date, ef
 test('nature des charges : registre filtré et regroupé par nature, paramètre administrable des indispensables', async () => {
   const { socle } = await makeSocle();
   const { ctx } = await scenario(socle);
-  const reads = socle.modules.bpm.reads;
+  const reads = socle.modules['mon-projet-de-vie'].reads;
 
   const reg = reads.register(ctx, { groupBy: 'nature' });
   assert.deepEqual(reg.groups.map((g) => g.key), ['entrees', 'indispensable', 'courante', 'projet']);
@@ -195,7 +195,7 @@ test('cycle à configurer : la page se lit sans période, chaque volet dit ce qu
 test('budget de vie : même interface que le budget d’un projet standard, variante non standard', async () => {
   const { socle } = await makeSocle();
   const { ctx, bundle, projectBudgetId } = await scenario(socle);
-  const P = socle.modules.bpm.projects;
+  const P = socle.modules['mon-projet-de-vie'].projects;
   const d = P.projectDetail(ctx, bundle.coreProjectId);
   const fig = d.budget;
 

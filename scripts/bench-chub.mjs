@@ -232,13 +232,13 @@ async function run() {
     const { userId, sampleLineId } = await seedDataset(chub);
     const targets = [
       ...CHUB_INTERFACES.map(({ code }) => ({ demande: DEMARRAGE, interface: code, route: '/api/reglages/bootstrap', entree: { interface: code } })),
-      { demande: 'CHUB.PILOTAGE.METEO.LIRE', route: '/api/bpm/meteo', entree: {} },
-      { demande: 'CHUB.PILOTAGE.GESTION_VIE.LIRE', route: '/api/bpm/life-management', entree: { period: '2027-01' } },
-      { demande: 'CHUB.PILOTAGE.TABLEAU_BORD.LIRE', route: '/api/bpm/dashboard', entree: { period: '2027-01' } },
-      { demande: 'CHUB.MOUVEMENTS.REGLEMENTS_PAR_CYCLE.LIRE', route: '/api/bpm/reglements-par-cycle', entree: { cycles: 2 } },
-      { demande: 'CHUB.CLOTURE.PARCOURS.LIRE', route: '/api/bpm/closing', entree: { period: '2027-01' } },
-      { demande: 'CHUB.PILOTAGE.CHIFFRE.LIRE', route: '/api/bpm/figures', entree: { key: 'bpm.soldeAttendu', period: '2027-01' } },
-      { demande: 'CHUB.MOUVEMENTS.LIGNE.DETAIL', route: '/api/bpm/lines', entree: { id: sampleLineId, period: '2027-01' } },
+      { demande: 'CHUB.PILOTAGE.METEO.LIRE', route: '/api/mon-projet-de-vie/meteo', entree: {} },
+      { demande: 'CHUB.PILOTAGE.GESTION_VIE.LIRE', route: '/api/mon-projet-de-vie/life-management', entree: { period: '2027-01' } },
+      { demande: 'CHUB.PILOTAGE.TABLEAU_BORD.LIRE', route: '/api/mon-projet-de-vie/dashboard', entree: { period: '2027-01' } },
+      { demande: 'CHUB.MOUVEMENTS.REGLEMENTS_PAR_CYCLE.LIRE', route: '/api/mon-projet-de-vie/reglements-par-cycle', entree: { cycles: 2 } },
+      { demande: 'CHUB.CLOTURE.PARCOURS.LIRE', route: '/api/mon-projet-de-vie/closing', entree: { period: '2027-01' } },
+      { demande: 'CHUB.PILOTAGE.CHIFFRE.LIRE', route: '/api/mon-projet-de-vie/figures', entree: { key: 'bpm.soldeAttendu', period: '2027-01' } },
+      { demande: 'CHUB.MOUVEMENTS.LIGNE.DETAIL', route: '/api/mon-projet-de-vie/lines', entree: { id: sampleLineId, period: '2027-01' } },
     ];
 
     const results = [];

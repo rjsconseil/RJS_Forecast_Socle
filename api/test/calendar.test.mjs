@@ -132,7 +132,7 @@ test('calendrier Budget/Patrimoine : revenus réglés à leur date réelle, réc
   await operation(socle, ctx, { direction: 'charge', amount: 80, date: '2026-11-15', status: 'planned', label: 'Électricité' });
   const rec = (await recurrence(socle, ctx, { direction: 'charge', label: 'Loyer', amount: 900, cadence: 'monthly', firstDate: '2026-09-05' })).recurrence;
   await socle.modules.budget.settleOccurrence(ctx, rec.id, { requestKey: key('s'), occurrenceDate: '2026-10-05', realizedDate: '2026-10-06', realizedAmount: 910 });
-  await socle.modules.bpm.closePeriod(ctx, { requestKey: key('c'), periodKey: '2026-08' });
+  await socle.modules['mon-projet-de-vie'].closePeriod(ctx, { requestKey: key('c'), periodKey: '2026-08' });
   const r = cal.read(ctx, 'budgetPatrimoine', WINDOW);
   const pick = (el) => r.events.filter((e) => e.element === el).map((e) => [e.date, e.title, e.amountCents, e.done]);
   assert.deepEqual(pick('revenu'), [['2026-11-02', 'Salaire', 250000, true]]);
@@ -143,7 +143,7 @@ test('calendrier Budget/Patrimoine : revenus réglés à leur date réelle, réc
   assert.deepEqual(pick('versement-patrimoine').map((x) => [x[0], x[1]]), [['2026-08-31', 'Résultat Août 2026']]);
   const planned = r.events.find((e) => e.title === 'Électricité');
   assert.equal(planned.direction, 'sortie');
-  assert.ok(planned.reschedule?.url.startsWith('/api/bpm/operations/'));
+  assert.ok(planned.reschedule?.url.startsWith('/api/mon-projet-de-vie/operations/'));
   assert.equal(r.events.find((e) => e.title === 'Loyer' && e.element === 'depense').reschedule, null);
   assert.equal(r.events.find((e) => e.element === 'depense-recurrente').reschedule, null);
   assert.equal(r.events.find((e) => e.element === 'depense-recurrente').link, `/mon-projet-de-vie/mouvements?ligne=${encodeURIComponent(rec.id + '@2026-09-05')}`);

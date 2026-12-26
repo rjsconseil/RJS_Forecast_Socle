@@ -3,7 +3,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { RouterLink } from '@angular/router';
 import { CentsPipe, PercentPipe, SignedCentsPipe } from '../../core/format';
 import { TextePipe, texteDuSite } from '../../core/textes';
-import { BpmPageContext } from '../../platform/page-context';
+import { TamponContextePage } from '../../platform/tampon/tampon-contexte';
 import { MetricTilesComponent } from '../../shared/metric-tiles.component';
 import { FamilleColonneBloc } from '../cadre/famille-colonne';
 import { FamilleCycles } from '../composants/famille-cycles';
@@ -39,7 +39,7 @@ export class FamillePlafondsPage {
   protected readonly relais = relaisPlafonds();
   protected readonly gestes = inject(GestesFoyer);
   private readonly droits = inject(FamilleFoyer).droits;
-  private readonly ctx = inject(BpmPageContext);
+  private readonly ctx = inject(TamponContextePage);
   protected readonly legende = legendeDesNiveaux();
   protected readonly tuiles = tuilesDesPlafonds;
   protected readonly reglages = familleUrl('reglages');

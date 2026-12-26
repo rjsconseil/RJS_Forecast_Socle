@@ -150,8 +150,6 @@
     "mon-projet-de-vie"
    ],
    "cles": [
-    "libelle.bpm.bpm-projects-models.cycle-budgetaire",
-    "libelle.bpm.bpm-projects-models.patrimoine-hors-cycle",
     "libelle.calendrier.taches.engage",
     "libelle.commun.etat"
    ]
