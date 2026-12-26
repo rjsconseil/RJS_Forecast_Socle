@@ -3,7 +3,7 @@ import { applicationSectionOf, SECTION_LIST, sectionByKey } from '../m_services/
 // P5 · Données gérées — rangement des collections en tables, dans PostgreSQL.
 // Les tables sont rangées à l'image des cinq sections du site, par préfixe :
 //   MQ_ Mon quotidien · MP_ Mes projets · MB_ Mon budget · PT_ Patrimoine · CL_ Cycles · REG_ Réglages (section technique)
-//   · SY_ système (socle : comptes) · PARAM_ technique du site (catalogues, journal, partitions : tables-techniques.mjs).
+//   · SY_ système (socle : comptes) · M_ moteur du site (catalogues, journal, partitions : base-de-donnees/moteur/m_tables.mjs).
 // Les tables propres à une application autonome prennent en plus « AA_ » devant le préfixe de sa section
 // (AA_MP_ pour l'application Mes projets, AA_SY_ pour un système autonome), déclarées par l'application (applications.mjs).
 
@@ -26,7 +26,7 @@ export const tableOf = (collection) => {
   const app = applicationSectionOf(collection);
   return app ? tableName(sectionByKey(app).prefix, collection, { application: true }) : tableName(SECTION_OF.get(collection) ?? 'SY', collection);
 };
-/** Préfixe de section d'une table (« AA_MP_plan_items » → « MP », « REG_journal » → « REG »), tel que l'enregistre PARAM_tables. */
+/** Préfixe de section d'une table (« AA_MP_plan_items » → « MP », « REG_journal » → « REG »), tel que l'enregistre M_tables. */
 export const sectionPrefixOfTable = (table) => (table.startsWith(`${APPLICATION_PREFIX}_`) ? table.slice(APPLICATION_PREFIX.length + 1) : table).split('_')[0];
 /** Nom SQL entre guillemets. */
 export const q = (name) => `"${String(name).replace(/"/g, '""')}"`;

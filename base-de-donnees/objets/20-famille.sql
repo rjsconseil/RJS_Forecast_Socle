@@ -94,13 +94,17 @@ CALL "M_PROC_declarer_traitement"('FUNC_FB_projets', 'profil text, jour date',
          (SELECT count(t.id)::integer FROM "FB_participants" t WHERE (t.user_id, t."projetId") = (profil, c.id) AND t.actif IS TRUE),
          c.du, c.montant, c.debut - jour,
          (@formule(budget.consommationPlafond | engage => c.total, plafond => c.enveloppe))::double precision,
-         CASE WHEN d.montant > 0 THEN 'over' ELSE "M_FUNC_jauge_niveau"(c.enveloppe, c.total) END,
+         CASE WHEN d.montant > 0 THEN 'over' ELSE "M_FUNC_jauge_niveau"(c.enveloppe, c.total,
+           coalesce((jg.j ->> 'mid')::integer, 50),
+           coalesce((jg.j ->> 'high')::integer, 75),
+           coalesce((jg.j ->> 'near')::integer, 90)) END,
          CASE WHEN c.libere THEN 0 ELSE (@formule(famille.resteReserve | reserve => c.reserve, horsLot => c.hors_lot, regle => c.regle, engage => c.engage))::bigint END,
          (@formule(famille.siAccord | montant => c.enveloppe, demande => a.demande))::bigint,
          CASE WHEN c.libere THEN 0 ELSE (@formule(famille.siAccord | montant => c.disponible, demande => a.demande))::bigint END,
          c.fin - c.debut + 1, CASE WHEN c.fin >= c.debut THEN greatest(0, least(c.fin, jour) - c.debut + 1) END, c.reste_cagnotte,
          c."provisionPeriods", c."provisionPerPeriodCents", c."provisionStartKey", c."provisionedCents", c."earmarkedCents", c."periodProvisionCents"
   FROM chiffres c
+  CROSS JOIN LATERAL (SELECT "M_FUNC_reglage"('seuil.jauges', profil) AS j) jg
   CROSS JOIN LATERAL (SELECT CASE WHEN c.libere THEN 0 ELSE c.demande END AS demande) a
   CROSS JOIN LATERAL (
     SELECT CASE WHEN c.libere THEN 0 ELSE (@formule(budget.depassementPaye | plafond => c.enveloppe, paye => greatest(c.reserve + c.hors_lot, c.total)))::bigint END AS montant
@@ -680,9 +684,14 @@ CALL "M_PROC_declarer_traitement"('FUNC_FB_plafonds', 'profil text, jour date',
     GROUP BY GROUPING SETS ((p.cycle, p."posteId"), (p.cycle))
   )
   SELECT concat_ws('|', s.cycle, s.poste), s.cycle, s.poste, s.plafonnes, s.depasses, s.plafond, s.consomme, s.reste, s.depassement,
-         (@formule(budget.consommationPlafond | engage => s.consomme, plafond => s.plafond))::double precision, "M_FUNC_jauge_niveau"(s.plafond, s.consomme),
+         (@formule(budget.consommationPlafond | engage => s.consomme, plafond => s.plafond))::double precision,
+         "M_FUNC_jauge_niveau"(s.plafond, s.consomme,
+           coalesce((jg.j ->> 'mid')::integer, 50),
+           coalesce((jg.j ->> 'high')::integer, 75),
+           coalesce((jg.j ->> 'near')::integer, 90)),
          s.a_surveiller, s.regle, s.a_regler, s.precedent, (@formule(famille.ecartAvecAvant | depenses => s.consomme, precedent => s.precedent))::bigint
   FROM suivis s
+  CROSS JOIN LATERAL (SELECT "M_FUNC_reglage"('seuil.jauges', profil) AS j) jg
   $q$, '20-famille.sql');
 
 CALL "M_PROC_declarer_procedure"('FB', 'plafonds', 90, '20-famille.sql', p_lecture => 'famillePlafonds', p_enregistrer => false);

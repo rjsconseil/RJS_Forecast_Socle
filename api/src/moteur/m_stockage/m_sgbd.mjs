@@ -3,7 +3,7 @@
 // Le seul moteur du socle. Ses garanties :
 // - une table par collection, rangée par section du site (tables.mjs) : `id`, `user_id` (sa partition), `revision`,
 //   `ord` (ordre d’écriture) et une colonne SQL par champ métier ;
-// - PARAM_partitions : révision de chaque partition ; une écriture vérifie la révision attendue de chaque partition
+// - M_partitions : révision de chaque partition ; une écriture vérifie la révision attendue de chaque partition
 //   qu'elle touche, dans une transaction (UPDATE … WHERE revision = attendue) : écrite ailleurs entre-temps →
 //   PERSISTENCE_CONFLICT, la couche de gestion relit et rejoue ; rien n'est jamais écrasé ;
 // - une partition se lit en un seul aller-retour (UNION ALL de ses tables).
@@ -166,7 +166,7 @@ export class SgbdEngine {
     this.url = url;
     this.pool = null;
     this.tables = new Map();
-    /** Catalogues `PARAM_*` chargés en une passe lecture seule à l'ouverture (`chargerCataloguesBase`). */
+    /** Catalogues `M_*` chargés en une passe lecture seule à l'ouverture (`chargerCataloguesBase`). */
     this.catalogues = null;
     /** Tests seulement : appelé entre la lecture de la révision et celle des objets d'une partition. */
     this.afterRevisionRead = /** @type {null | ((key: string) => Promise<void>)} */ (null);
@@ -449,7 +449,7 @@ export class SgbdEngine {
   }
 
   /**
-   * Chaque champ écrit doit avoir sa colonne installée (catalogue PARAM_colonnes) :
+   * Chaque champ écrit doit avoir sa colonne installée (catalogue M_colonnes) :
    * sinon l'écriture est refusée avant d'avoir rien touché (le site ne crée jamais de colonne).
    */
   #verifierColonnes(changes) {

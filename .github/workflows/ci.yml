@@ -44,7 +44,7 @@ jobs:
         shard: [1, 2, 3]
     services:
       postgres:
-        image: postgres:16
+        image: postgres:17
         env:
           POSTGRES_USER: rjs
           POSTGRES_PASSWORD: rjs
@@ -94,7 +94,7 @@ jobs:
     timeout-minutes: 15
     services:
       postgres:
-        image: postgres:16
+        image: postgres:17
         env:
           POSTGRES_USER: rjs
           POSTGRES_PASSWORD: rjs
@@ -263,7 +263,7 @@ jobs:
         lot: [1, 2]
     services:
       postgres:
-        image: postgres:16
+        image: postgres:17
         env:
           POSTGRES_USER: rjs
           POSTGRES_PASSWORD: rjs
@@ -317,7 +317,7 @@ jobs:
     timeout-minutes: 15
     services:
       postgres:
-        image: postgres:16
+        image: postgres:17
         env:
           POSTGRES_USER: rjs
           POSTGRES_PASSWORD: rjs

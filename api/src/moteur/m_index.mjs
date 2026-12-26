@@ -20,7 +20,7 @@ import { enregistrerSourceEtats } from '../../../shared/moteur/m_etats.mjs';
 import { enregistrerSourceDiagnostics } from '../../../shared/moteur/m_diagnostics.mjs';
 
 // Branchement BDD → JS (Lot B.6) : les prédicats/transitions d'états et les diagnostics lisent les catalogues
-// PostgreSQL (`PARAM_etats`, `PARAM_transitions`, `PARAM_diagnostics`) chargés dans le contexte de l'instance active.
+// PostgreSQL (`M_etats`, `M_transitions`, `M_diagnostics`) chargés dans le contexte de l'instance active.
 enregistrerSourceEtats(() => currentRuntime()?.catalogues?.etats ?? null);
 enregistrerSourceDiagnostics(() => currentRuntime()?.catalogues?.diagnostics ?? null);
 
@@ -64,8 +64,8 @@ export async function createSocle({ pgUrl, modules, faultInjection = false, part
   socle.lecteurs = [];
   // À l'ouverture : ce qu'un module doit écrire dans la base installée avant de servir (catalogues tenus par le site).
   socle.aLOuverture = [];
-  // Formules de Réglages en base (PARAM_formules) : les origines (`calcul.*` et `metric.*`) ainsi que `PARAM_reglages`
-  // et `PARAM_listes` sont peuplés par l'installateur (`base-de-donnees/moteur/m_installer.mjs`) — zéro DELETE/INSERT
+  // Formules de Réglages en base (M_formules) : les origines (`calcul.*` et `metric.*`) ainsi que `M_reglages`
+  // et `M_listes` sont peuplés par l'installateur (`base-de-donnees/moteur/m_installer.mjs`) — zéro DELETE/INSERT
   // destructeur à l'ouverture Node. Toute formule réglée (`calcul.*` ou `metric.*`) reste traduite en SQL dans la
   // transaction qui enregistre le réglage.
   socle.store.engine.ecrituresDerivees.push((change) => requetesDesFormulesReglees(change, socle.metrics.metrics));

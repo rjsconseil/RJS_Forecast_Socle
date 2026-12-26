@@ -99,3 +99,36 @@ export async function nettoyerCache(url, { retentionJours = 30 } = {}) {
     await client.end();
   }
 }
+
+/**
+ * Archive / purge les anciennes entrées de `M_journal` selon `moteur.journalRetentionJours` (0 = tout garder, ou >= 7).
+ * @param {string} url
+ * @param {{ retentionJours?: number, dryRun?: boolean }} [options]
+ */
+export async function archiverJournal(url, { retentionJours, dryRun = false } = {}) {
+  const client = new pg.Client({ connectionString: url });
+  await client.connect();
+  try {
+    await verifierVersion(client);
+    let jours = retentionJours;
+    if (jours === undefined || jours === null) {
+      const { rows: [reg] } = await client.query(`SELECT coalesce("M_FUNC_reglage_entier"('moteur.journalRetentionJours'), 0) AS j`);
+      jours = Number(reg?.j ?? 0);
+    }
+    if (!Number.isInteger(jours) || jours < 0 || (jours > 0 && jours < 7)) {
+      throw new Error(`Rétention du journal invalide (0 ou entier >= 7) : ${jours}`);
+    }
+    if (jours === 0) return { retentionJours: 0, dryRun: Boolean(dryRun), supprimees: 0 };
+    const { rows: [r] } = await client.query(
+      'CALL "M_PROC_archiver_journal"($1::integer, $2::boolean, NULL)',
+      [jours, Boolean(dryRun)],
+    );
+    return {
+      retentionJours: jours,
+      dryRun: Boolean(dryRun),
+      supprimees: Number(r?.supprimees ?? 0),
+    };
+  } finally {
+    await client.end();
+  }
+}

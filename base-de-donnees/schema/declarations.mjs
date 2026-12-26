@@ -1,7 +1,7 @@
 // CODE D'INSTALLATION DE LA BASE — déclaration du schéma : pour chaque collection, ses colonnes métier et leur type,
 // ses index de recherche, ses garanties (CHECK) et si elle est purement système. L'installateur
 // (../moteur/m_installer.mjs) crée tout cela dans une base neuve ; le site (api/) ne fait jamais de DDL : il lit
-// le catalogue installé (PARAM_tables, PARAM_colonnes) et refuse une table ou une colonne qui n'y est pas.
+// le catalogue installé (M_tables, M_colonnes) et refuse une table ou une colonne qui n'y est pas.
 // Les collections des applications autonomes (tables AA_) viennent de leurs fichiers donnees.json.
 import { COMMON_FIELDS, readApplicationData } from '../../api/src/moteur/m_services/m_applications.mjs';
 import { q, tableOf } from '../../api/src/moteur/m_stockage/m_tables_noms.mjs';
@@ -581,8 +581,8 @@ function fusionnerLiens(...cartes) {
  * Garanties de la base (contrôles CHECK) sur les collections du grand noyau. Une règle = une contrainte
  * `g_<table>_<champ>_<sorte>`, posée NOT VALID puis validée quand les données existantes la respectent :
  * les nouvelles écritures sont contrôlées tout de suite, les anciennes lignes fautives restent visibles
- * dans `VIEW_PARAM_garanties` sans bloquer le rechargement. Les listes fermées viennent directement de la
- * source unique `shared/etats.mjs` (qui peuple aussi `PARAM_etats`, `00-filtres.sql`, les modules et les listes système).
+ * dans `M_VIEW_garanties` sans bloquer le rechargement. Les listes fermées viennent directement de la
+ * source unique `shared/produit/etats.mjs` (qui peuple aussi `M_etats`, `00-filtres.sql`, les modules et les listes système).
  */
 export const LISTES_GARANTIES = LISTES_ETATS;
 const L = LISTES_GARANTIES;
@@ -817,7 +817,7 @@ export function isSystemOnlyCollection(collection) {
 }
 
 
-/** Champs des entrées du journal des commandes (PARAM_journal), après ses colonnes techniques. */
+/** Champs des entrées du journal des commandes (M_journal), après ses colonnes techniques. */
 export const COLONNES_DU_JOURNAL = Object.freeze({
   at: 'timestamptz',
   command: 'text',

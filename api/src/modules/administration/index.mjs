@@ -79,6 +79,23 @@ export default {
     attacherTableVivante(null, (p) => registerChampsObligatoires(p, FORMULAIRES), null);
     attacherTableVivante(null, registerSeuils, synchroniserSeuils);
     attacherTableVivante(null, registerVocabulaire, null);
+    parameters.register({
+      key: 'moteur.journalRetentionJours',
+      module: 'administration',
+      group: 'Exploitation',
+      type: 'integer',
+      min: 0,
+      max: 3650,
+      default: 0,
+      unit: 'jours',
+      label: 'Rétention du journal des commandes',
+      description: 'Nombre de jours conservés dans le journal des commandes lors du travail de la nuit (0 : tout garder sans purge, ou au moins 7 jours).',
+      validate: (v) => {
+        if (!Number.isInteger(v) || v < 0 || v > 3650 || (v > 0 && v < 7)) {
+          fail('VALIDATION', 'Rétention du journal des commandes : 0 (tout garder) ou un entier entre 7 et 3650 jours.', { field: 'value' });
+        }
+      },
+    });
     // RJSF Texte Management, listes système et calculs du serveur : tables vivantes alignées à chaque lecture.
     attacherTableVivante(reinitialiserRjsfTexte, (p) => { registerTextes(p); registerRjsfTexte(p); }, synchroniserRjsfTexte);
     attacherTableVivante(reinitialiserListes, registerListesSysteme, synchroniserListes);

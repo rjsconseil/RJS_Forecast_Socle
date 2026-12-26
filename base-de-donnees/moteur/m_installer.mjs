@@ -529,6 +529,7 @@ ${organesSql}`);
     .join('\n');
   if (metierSql.trim()) await client.query(metierSql);
   await client.query('CALL "M_PROC_attacher_triggers_versions"()');
+  await client.query('CALL "M_PROC_attacher_triggers_transitions"()');
   // Autovacuum plus fréquent sur M_empreintes et M_versions (tables à fort renouvellement).
   await client.query('ALTER TABLE "M_empreintes" SET (autovacuum_vacuum_scale_factor = 0.05, autovacuum_vacuum_threshold = 20)');
   await client.query('ALTER TABLE "M_versions" SET (autovacuum_vacuum_scale_factor = 0.05, autovacuum_vacuum_threshold = 20)');

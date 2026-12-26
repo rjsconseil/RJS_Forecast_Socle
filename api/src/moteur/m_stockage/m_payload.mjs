@@ -1,11 +1,11 @@
 // Colonnes métier PostgreSQL, côté SITE (lecture et écriture des objets) :
-// - le catalogue "PARAM_colonnes" (table_name, field_key, column_name, column_type, stockage), écrit par l'installateur
+// - le catalogue "M_colonnes" (table_name, field_key, column_name, column_type, stockage), écrit par l'installateur
 //   de la base (base-de-donnees/), dit où vit chaque champ d'un objet :
 //     * 'colonne'   : colonne métier sur la table de l'entité ;
 //     * 'technique' : colonne technique portée par la table (id, user_id, revision) ;
-//     * 'constante' : nature fixe de l'entité portée par PARAM_tables.kind ;
-//     * 'meta'      : métadonnée Object Management portée par PARAM_objet_meta (provenance, lastChange) ;
-//     * 'detail'    : table enfant normalisée déclarée dans PARAM_details (lue par FUNC_*, écrite par PROC_*).
+//     * 'constante' : nature fixe de l'entité portée par M_tables.kind ;
+//     * 'meta'      : métadonnée Object Management portée par M_objet_meta (provenance, lastChange) ;
+//     * 'detail'    : table enfant normalisée déclarée dans M_details (lue par FUNC_*, écrite par PROC_*).
 // - le site ne crée ni ne modifie jamais une colonne : un champ absent du catalogue est refusé à l'écriture.
 import { DomainError } from '../m_erreurs.mjs';
 import { q } from './m_tables_noms.mjs';
@@ -33,7 +33,7 @@ const creerSchema = (table, kind = null) => ({
 });
 
 /**
- * Lecture rapide des catalogues ("PARAM_colonnes", "PARAM_tables", "PARAM_details"), sans accès à pg_class / pg_attribute.
+ * Lecture rapide des catalogues ("M_colonnes", "M_tables", "M_details"), sans accès à pg_class / pg_attribute.
  * Lue une fois à l’ouverture du moteur « sgbd » : le schéma ne change pas tant que le site tourne.
  */
 /** @param {string[]|null} [tables] */
@@ -141,7 +141,7 @@ export function decodePayload(row, schema) {
 }
 
 export function payloadWrite(schema, objects, ids = null, defaultRevision = null, { isUpdate = false } = {}) {
-  // Journal : structure autonome avec _forecast_json_nulls sur la table PARAM_journal.
+  // Journal : structure autonome avec _forecast_json_nulls sur la table M_journal.
   if (schema.isJournal) {
     const columns = [...schema.fields.values()].map(({ col, type }) => ({ col, type }));
     columns.push({ col: NULL_FIELDS, type: 'text[]' });

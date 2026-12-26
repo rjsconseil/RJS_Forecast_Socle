@@ -35,7 +35,7 @@ export class Parameters {
     return def;
   }
 
-  /** Valeur d'origine lue dans les catalogues PostgreSQL (`PARAM_listes`, `PARAM_formules`, `PARAM_reglages`), sinon code. */
+  /** Valeur d'origine lue dans les catalogues PostgreSQL (`M_listes`, `M_formules`, `M_reglages`), sinon code. */
   #defaultOf(key, def) {
     const catalogues = currentRuntime()?.catalogues;
     if (!catalogues) return def.default;

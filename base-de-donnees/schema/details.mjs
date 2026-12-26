@@ -199,7 +199,7 @@ function scriptDetail({ parent, champ, table, type, colonnes, lecture, champs, v
   `;
 }
 
-/** Crée les tables de détails normalisés, leurs fonctions/procédures et les inscrit dans PARAM_details. */
+/** Crée les tables de détails normalisés, leurs fonctions/procédures et les inscrit dans M_details. */
 export async function installerDetails(client, plan) {
   const parents = new Set(plan.map((t) => t.table));
   for (const detail of details) {
