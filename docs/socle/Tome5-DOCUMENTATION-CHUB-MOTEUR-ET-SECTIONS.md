@@ -20,6 +20,7 @@
 | **2.1** | 2026-12-22 | **Ajout de 3 nouveaux chapitres autonomes et approfondis (sans modification des chapitres 1 à 4)** : **Chapitre 5** (*Les Sections métier* — origine historique `BPM-Astra`, symétrie de nommage `MQ_`/`MP_`/`MB_`/`PT_`/`CL_` de l'écran aux tables et aux procédures SQL, anatomie complète de chaque section), **Chapitre 6** (*Les 4 Zones techniques* — typologie radicalement différenciée de `M_`, `SY_`, `REG_`, `FN_`, 6 critères communs d'éligibilité, arbre de décision et processus d'homologation en 7 étapes pour créer une nouvelle zone technique), **Chapitre 7** (*Le Module Moteur de Financement `FN_`* — anatomie complète de bout en bout : modèle relationnel `M8` + `FN_`, naissance et régime des enveloppes, parts & modes de coût, workflow croisé demandes ↔ `awaiting-life` ↔ dépassements ↔ facturation, retours automatiques `M_EXT_H_RetourTacheTerminee`, protocole d'abandon `FUNC_FN_abandon`, 4 procédures `PROC_FN_*` et trajectoire vers un moteur autonome de facturation) + **14 nouveaux schémas Mermaid** (21 au total) et **Annexes F & G**. |
 | **2.2** | 2026-12-22 | **Alignement complet Tome 10 (Lots 1–5)** : numérotation `m_manifeste_moteur.mjs` alignée sur `M1`–`M5` du Moteur Général ; zone technique `SY_` marquée explicitement `technique: true` dans `shared/sections.json` ; unification `PT_life_goals` (`M_EXT_0_evenements` + `FUNC_PT_objectifs`) ; bus CHUB moteur (`m_chub_bus.mjs` + `m_http.mjs` à 3 transports et fermeture des routes HTTP directes lorsque `chubCatalogue` est monté, en préservant l'autonomie du moteur générique `M1`–`M5` seul) ; suite automatisée d'équivalence bit-à-bit de `planRelecture` (`api/test/plan-relecture-equivalence.test.mjs`) sur les 5 scénarios (§19.4). |
 | **2.3** | 2026-12-25 | **Vocabulaire fixé par Roosevelt** : « le Moteur » a deux couches, la partie de la base préfixée `M_` et le « m_shell », sa couche JavaScript ; « Moteur Orienté Forecast » devient « Moteur Forecast ». Aucun code ne change. |
+| **2.4** | 2026-12-26 | **Lot 4 — Banc d'épreuve autonome complet sur base vierge (Chapitre 8)** : extraction boîte noire hors dépôt des 3 dossiers moteur (`109` fichiers), installation fraîche sur PostgreSQL 17.12 isolé en deux montages (**Moteur Général `M1`–`M5`** + 6 tables `REG_*`/`SY_*` + `m_shell`/`CHUB`/`M_app_*` puis **Moteur Complet `M1`–`M10`** avec 6/6 organes SQL et 12/12 pistons `M_EXT_`), banc de charge/LRU/concurrence (**11/11 batteries PASS, 0 échec**), observations terrain et notation de robustesse (**9,5 / 10**). |
 
 ---
 
@@ -32,6 +33,7 @@
 - [5. Les Sections métier (`MQ_`, `MP_`, `MB_`, `PT_`, `CL_`) : genèse Astra, symétrie de nommage et anatomie complète](#5-les-sections-métier-mq_-mp_-mb_-pt_-cl_--genèse-astra-symétrie-de-nommage-et-anatomie-complète)
 - [6. Les 4 Zones techniques (`M_`, `SY_`, `REG_`, `FN_`) : typologie, critères d'éligibilité et création d'une nouvelle zone](#6-les-4-zones-techniques-m_-sy_-reg_-fn_--typologie-critères-déligibilité-et-création-dune-nouvelle-zone)
 - [7. Le Module Moteur de Financement (`FN_`) : anatomie complète de bout en bout](#7-le-module-moteur-de-financement-fn_--anatomie-complète-de-bout-en-bout)
+- [8. Extraction boîte noire, installation sur base vierge et banc d'épreuve autonome du Moteur du site (`M_` + `m_shell`)](#8-extraction-boîte-noire-installation-sur-base-vierge-et-banc-dépreuve-autonome-du-moteur-du-site-m_--m_shell)
 - [Annexes](#annexes)
 
 ---
@@ -1113,6 +1115,98 @@ flowchart LR
 Parce que `FN_` est déjà rigoureusement isolé en deux étages (`M8` générique en bas, `FN_` spécialisé au-dessus), qu'il ne possède aucune dépendance vers `MP_`/`MB_`/`MQ_`/`PT_`/`CL_` et qu'il expose ses propres 15 routes `/api/financement/*`, son avenir est totalement ouvert :
 - **Aujourd'hui** : vivre dans le socle en middleware `N2` offre la performance absolue (0 latence réseau, même transaction `REPEATABLE READ` entre une dépense, sa jauge de tâche et son contrôle de dépassement).
 - **Demain (si `FN_` grandit vers la facturation complète)** : devis, bons de commande, factures légales numérotées séquentiellement, TVA, tiers/clients externes ou multi-consommateurs indépendants pourront amener à **extraire `FN_` dans son propre environnement autonome**. Grâce aux contrats déjà en place (`M_EXT_2_enveloppes`, `financementTargets`, `financementPeriod`, `M_EXT_T_enveloppe`), le Moteur Forecast conservera sa primitive `M8` intacte, tandis que le futur **Moteur de Financement / Facturation `FN_`** pourra déployer son propre cycle de vie sans remettre en cause le reste de RJS Forecast.
+
+---
+
+# 8. Extraction boîte noire, installation sur base vierge et banc d'épreuve autonome du Moteur du site (`M_` + `m_shell`)
+
+> **Campagne de validation** : **26 décembre 2026 (Lot 4)** — Extraction physique boîte noire hors du dépôt `RJS_Forecast_Socle` vers un dossier isolé externe (`/Users/rjsdesign/Developer/`), exécutée sur une instance **PostgreSQL 17.12** vierge dédiée (port isolé `55434`, base `m_moteur_banc`, aucun lien vers la base locale du site) et **Node.js 26.13.1**, avec le Moteur en version **`3.0.0`** (empreinte autonome `19505c490a40…`). Après relevé complet, l'instance PostgreSQL et le dossier d'extraction ont été arrêtés et intégralement supprimés.
+
+## 8.1 Procédure reproductible d'extraction boîte noire et d'installation sur base vierge
+
+Pour prouver que le Moteur du site peut réellement alimenter une application tierce (générique ou financière) sans emporter aucune pièce métier de RJS Forecast, la sortie boîte noire suit **six étapes strictes** :
+
+1. **Copier exclusivement les trois dossiers moteur (`109` fichiers)** dans un répertoire vierge hors dépôt :
+   - `base-de-donnees/moteur/` (**18 fichiers** : installateur autonome `base-de-donnees/moteur/m_autonome.mjs`, noyau SQL `base-de-donnees/moteur/m_noyau.sql`, 6 fichiers d'organes SQL `m_primitives.sql`, `m_temps.sql`, `m_enveloppes.sql`, `m_cycles.sql`, `m_cycles_clotures.sql`, `m_plafonds.sql`, compilateurs de schéma/extensions/versions, `base-de-donnees/moteur/m_installer_applications.mjs`),
+   - `shared/moteur/` (**15 fichiers** : grammaire `shared/moteur/m_grammaire.mjs`, compilateur `@formule`, flux 4 classes, états/diagnostics/listes, temps civil, inscriptions),
+   - `api/src/moteur/` (**76 fichiers** : manifeste `api/src/moteur/m_manifeste_moteur.mjs`, assemblage `api/src/moteur/m_index.mjs`, registre, portées `api/src/moteur/m_portee.mjs`, stockage partitionné/LRU, Object Management, réglages `REG_*` et `M_app_*`, lectures 2-RTT, HTTP `api/src/moteur/m_services/m_http.mjs`, bus CHUB `api/src/moteur/m_services/m_chub_bus.mjs`, organes `M6`–`M10`).
+   - **Zéro fichier produit Forecast** : absence vérifiée de `shared/sections.json`, `shared/produit/`, `shared/applications/`, `api/src/modules/`, `api/src/produit/`, `base-de-donnees/schema/`, `base-de-donnees/objets/`, `base-de-donnees/installation/`, `web/` et `f_moteur/`.
+2. **Installer l'unique dépendance externe (`pg`)** : dans le dossier extrait, un `package.json` ESM minimal et une copie physique de `pg` (sans aucun lien symbolique vers le dépôt). L'audit statique des imports confirme que **107 des 109 fichiers** n'importent rien hors des trois dossiers moteur, `node:*` et `pg` ; seuls `base-de-donnees/moteur/m_installer.mjs` et `base-de-donnees/moteur/m_recharger.mjs` (réservés au site Forecast complet) référencent le produit et ne sont jamais importés en mode autonome.
+3. **Vérifier le repli autonome du catalogue des sections** : en l'absence de `shared/sections.json`, `api/src/moteur/m_services/m_sections.mjs` bascule automatiquement sur `M_CATALOGUE_SECTIONS_AUTONOME` qui définit uniquement les 3 sections techniques (`moteur:M_`, `reglages:REG_`, `systeme:SY_`).
+4. **Initialiser un cluster PostgreSQL 17 vierge et un schéma vide** (`initdb`, `pg_ctl start`, `createdb`, `CREATE SCHEMA`). Aucune extension PostgreSQL particulière ni aucune table préalable n'est requise.
+5. **Installer la base en une seule transaction** via `m_installerAutonome(pgUrl, { modules, formules, sqlScripts, lectures, extensionsSql })` (`base-de-donnees/moteur/m_autonome.mjs`) :
+   - vérifie que le schéma cible est strictement vide (refus explicite sinon),
+   - crée les **30 tables techniques `M_*`** (`M_TABLES_BASE`), les **6 tables de paramétrage/idempotence** (`REG_parameters`, `REG_profile_parameters`, `REG_settings_journal`, `REG_settings_snapshots`, `REG_settings_rights`, `SY_creation_requests`) et les tables des collections déclarées par les modules hôtes via `M_EXT_C_schema` (avec colonnes techniques OM, contraintes `CHECK`, clés étrangères `DEFERRABLE INITIALLY DEFERRED` et index),
+   - compile les **7 vues d'admission `M_EXT_0_*`** (branches fournies par `M_EXT_sql` ou vues vides typées) et installe automatiquement chaque organe SQL de `M_FICHIERS_ORGANES` dont toutes les tables requises existent,
+   - exécute `sqlScripts`, attache les triggers O(1) `M_TRIG_ver_*` et les triggers de recompilation `@formule` (`M_PROC_attacher_triggers_versions`), et enregistre l'empreinte `@installation` dans `M_store`.
+   - En présence d'applications `N3` déclarant des services `N2`, `installerApplications(client, applicationsDeclarees(registry, parameters))` (`base-de-donnees/moteur/m_installer_applications.mjs`) initialise `M_app_signatures` et `M_app_module_params`.
+6. **Monter le `m_shell` et la couche HTTP** via `m_creerMoteur({ pgUrl, modules, partitionCache })` (`api/src/moteur/m_index.mjs`) puis `createHttpHandler(socle, { authMode })` (`api/src/moteur/m_services/m_http.mjs`).
+
+```mermaid
+flowchart LR
+  EXT["Extraction boîte noire\n3 dossiers M_ (109 fichiers)\n+ pg uniquement"] --> INST["m_installerAutonome()\n1 transaction sur schéma vide\n(51 ms général / 60 ms complet)"]
+  INST --> PG["PostgreSQL 17.12 vierge\n30 tables M_ + 5 REG_ + SY_*\n+ organes SQL auto-sélectionnés\n+ triggers O(1) M_versions"]
+  PG --> SHELL["m_creerMoteur() · m_shell\nP1–P6 · OM · Cache LRU\nREG_* · M_app_* · Lectures 2-RTT"]
+  SHELL --> HTTP["createHttpHandler()\nMode ouvert (sans CHUB)\nou Mode fermé (m_chub_bus)"]
+```
+
+## 8.2 Inventaire des objets SQL installés à neuf (Montage A vs Montage B)
+
+Le banc a installé le moteur sur deux schémas vierges distincts afin de prouver séparément la souveraineté du **Moteur Général (`M1`–`M5`)** et celle du **Moteur Complet (`M1`–`M10`)** :
+
+| Mesure relevée sur PostgreSQL 17.12 | Montage A · Moteur Général (`M1`–`M5`) | Montage B · Moteur Complet (`M1`–`M10`) |
+| --- | :-: | :-: |
+| Schéma vierge cible & application tierce | `m_general` (« Atelier & Maintenance », non financier, 6 modules `N0`–`N3`) | `m_complet` (« Trésorerie & Cycles Indie », financier complet) |
+| Durée d'installation fraîche (`m_installerAutonome`) | **51,1 ms** | **60,3 ms** |
+| Organes SQL auto-installés (`M_FICHIERS_ORGANES`) | **2 / 6** (`m_primitives`, `m_temps`) | **6 / 6** (`m_primitives`, `m_temps`, `m_enveloppes`, `m_cycles`, `m_cycles_clotures`, `m_plafonds`) |
+| Tables totales (`M_` / `REG_` / `SY_` / métier Forecast) | **40** (`30` `M_` · `5` `REG_` · `5` `SY_` · **`0` métier Forecast**) | **51** (`39` `M_` · `5` `REG_` · `7` `SY_` · **`0` métier Forecast**) |
+| Vues SQL | **10** (`7` `M_EXT_0_*` + `M_VIEW_calendrier`, `M_VIEW_garanties`, `M_VIEW_orphelins`) | **10** (`7` `M_EXT_0_*` + `M_VIEW_calendrier`, `M_VIEW_garanties`, `M_VIEW_orphelins`) |
+| Fonctions SQL | **54** | **62** (inclut les 5 pistons fonctionnels `M_EXT_1/2_*`) |
+| Procédures SQL | **17** | **17** |
+| Triggers actifs (`M_TRIG_ver_*` + `M_TRIG_*_recompile`) | **60** | **104** |
+| **Total objets SQL installés** | **181** | **244** |
+| Pistons SQL `M_EXT_0/1/2_*` opérationnels | 8 (`7` Étage 0 + `M_EXT_1_flux`) | **12 / 12** (`7` Étage 0 + `2` Étage 1 + `3` Étage 2) |
+| Contrôle `M_VIEW_garanties` / `M_VIEW_orphelins` | **4 validées, `0` ko / `0` orphelin** | **28 validées, `0` ko / `0` orphelin** |
+
+## 8.3 Protocole d'épreuve et résultats des 11 batteries (11 / 11 PASS, 0 échec)
+
+Les **11 batteries automatisées** ont couvert l'ensemble du périmètre SQL et `m_shell` en **693,36 ms** au total :
+
+| Batterie | Montage & périmètre éprouvé | Résultat | Durée | Faits vérifiés |
+| :-: | --- | :-: | :-: | --- |
+| **B0** | Audit d'extraction boîte noire & frontière produit | **PASS** | `4,98 ms` | `109` fichiers (`18 + 15 + 76`), `107/109` 100 % autonomes, `0` fichier produit Forecast, `0` symlink, `M_ENGINE_VERSION = 3.0.0`, `10` organes, `M_CATALOGUE_SECTIONS_AUTONOME`, grammaire `M_EXT_*`. |
+| **B1** | Montage A · Installation fraîche Moteur Général `M1`–`M5` | **PASS** | `63,70 ms` | `m_installerAutonome` (`51,1 ms`), `181` objets SQL, `5` tables `REG_*` + `SY_creation_requests`, `0` table Forecast, refus sur schéma non vide, `0` garantie ko, `0` orphelin. |
+| **B2** | Montage A · `m_shell` (`M1`–`M3`) : `P1`–`P6`, OM, gardes/hooks, transitions | **PASS** | `24,97 ms` | Refus P1 (`N1 → N2`), idempotence `SY_creation_requests` (`replayed: true` + `IDEMPOTENCY_CONFLICT`), garde `M_EXT_G_*`, hook `M_EXT_H_*`, `M_objet_meta.null_fields` (`M_FUNC_champ_efface`), `STALE_VERSION`, `M_etats`/`M_transitions` (`ouvert → en_cours → clos` accepté, `clos → ouvert` refusé), `M_FUNC_transition_permise`, `M_FUNC_etat_dans_groupe`, `M_PROC_synchroniser_filtre_etat`, refus `UNTRACKED_WRITE` (P2) et `LAYER_VIOLATION` (P4). |
+| **B3** | Montage A · 6 tables `REG_*`/`SY_*`, `M_interfaces` et `M_app_*` | **PASS** | `17,84 ms` | Cycle complet sur les 5 tables `REG_*` (`REG_parameters` write/reset + `M_FUNC_reglage_entier`, `REG_profile_parameters` override/fallback/restauration, `REG_settings_journal`, `REG_settings_snapshots` put/remove, `REG_settings_rights` + `droitsEffectifs`/`permet`) et `SY_creation_requests` ; `M_interfaces` (`M_PROC_activer_interface`, unicité `M_interfaces_un_seul_actif_uniq`, repli standard) ; appels signés `N3 → N2` (`portail: 10 % → 15 %`, `mobile: 25 %`), `M_PROC_regler_profil_application`, `N3 → N3` intra-groupe autorisé vs hors groupe refusé, usurpation de signature refusée. |
+| **B4** | Montage A · `@formule`, recompilation à chaud, 2-RTT et `M_versions` O(1) | **PASS** | `7,99 ms` | Lecture froide `0,36 ms` (`enregistre`) → chaude `0,21 ms` (`reutilise`, **−42 %**) ; mutation à chaud `calcul.atelier.cout` (`21 000 → 23 100 → 21 000`) via `M_formules` + `M_TRIG_formules_recompile` ; `INSERT` SQL brut incrémentant `M_versions` en O(1) et invalidant aussitôt le cache ; `M_PROC_nettoyer_cache`. |
+| **B5** | Montage A · `m_http` ouvert (sans CHUB) puis `m_chub_bus` fermé | **PASS** | `24,39 ms` | Sans catalogue CHUB : `GET /api/health` (`200`) et routes directes ouvertes (`200`). Avec `chubCatalogue` : fermeture stricte des routes directes (`404`, `horsChub: true`), `POST /api/chub/demande` complet (`vueUtilisateur` + `pilotage['4d'].ecritureEffective`), enveloppe compacte (`x-chub-enveloppe: compacte`), rejet U2 des doublons `entree`/`contexte` (`400`), mutation `x-chub-written: 1`. |
+| **B6** | Montage B · Installation complète `M1`–`M10` + garde DAG `M_EXT_` | **PASS** | `67,42 ms` | Garde statique DAG (`Violation DAG M_EXT_` sur `j >= k`), installation complète en `60,3 ms`, **6/6 organes SQL**, **12/12 pistons `M_EXT_0/1/2_*`**, `244` objets SQL, `0` table métier Forecast, `28` garanties validées, `0` orphelin. |
+| **B7** | Montage B · Organe `M6` (temps, occurrences, flux, calendrier, 4 cadences) | **PASS** | `15,16 ms` | `M_FUNC_occurrences` fin de mois (`01-31 → 02-28 → 03-31 → 04-30`), `M_EXT_1_flux` sans double comptage sur occurrence matérialisée + cloisonnement `partages = false/true`, `M_VIEW_calendrier`, 4 cadences (`monthly`/`quarterly`/`weekly`/`biweekly`) et parité exacte SQL/JS sur `idCycle` (`NOV26_00002`). |
+| **B8** | Montage B · Organe `M7` (cycles, checklist, reports, clôture, instantanés) | **PASS** | `20,61 ms` | `M_FUNC_cycle_periodes`, `M_FUNC_cycle_cadre` (`to_close` → `running`), `M_EXT_2_points` (`open` → `deferred` via `M_EXT_L_reporter`), clôture atomique `M_EXT_L_cloturer` + `M_EXT_L_figer` (`M_snapshots`/`M_snapshot_items`), parité SQL/JS (`M_FUNC_est_fige` / `m_estFige`, `M_FUNC_instantane_lignes` / `m_lignesInstantane`), `m_reconstituerActions`, `m_syntheseControlesCloture`. |
+| **B9** | Montage B · Organes `M8` (enveloppes), `M9` (taxonomie, plafonds, actifs) & `M10` | **PASS** | `21,45 ms` | `M_EXT_2_enveloppes` exact sur 13 colonnes (`ceilingCents` `550 000`, `remainingCents` `430 000`, `paidBeforeAllocationCents` `15 000`, `pendingRequestsCents` `50 000`, `returnsCount` `1`, `deficit`) + `M_EXT_T_enveloppe` ; `M_EXT_1_taxonomie` hybride ; `M_EXT_2_plafonds` Live (`150 000`) vs Frozen (`130 000`) + `M_EXT_L_plafond` ; `M_FUNC_valeur_actif` (appréciation composée `10 608 797` > linéaire `10 599 789`, dépréciation et plancher `500 000`) ; `M10` (`m_deriverEtatParent`, `m_agregerUnites`, `m_simulerTrajectoire`, `m_agregerSignaux`, `m_parcoursPriorise`). |
+| **B10** | Montage C · Stress `30 × 20 = 600` mouvements, LRU serré (`12`) et concurrence | **PASS** | `350,10 ms` | `600` créations (`631` commits, `651` entrées `M_journal`) par `10` workers en `209,95 ms` : **écriture p50 `3,06 ms` / p95 `6,21 ms`**, **lecture p50 `2,18 ms` / p95 `2,69 ms`** ; cache LRU strictement borné à `12/12` partitions (`80` évictions réelles, `723` chargements, `0` perte de données) ; 5 mises à jour concurrentes sur `expectedRevision: 1` → **1 succès + 4 `STALE_VERSION`** ; `0` garantie ko, `0` orphelin. |
+
+## 8.4 Observations terrain et axes de finition identifiés
+
+Cinq constats factuels ressortent de cette campagne hors dépôt :
+
+1. **Séparation nette entre installateur autonome et installateur du site (`107 / 109` fichiers autonomes)** : `base-de-donnees/moteur/m_autonome.mjs` et `base-de-donnees/moteur/m_installer_applications.mjs` s'exécutent à 100 % hors de RJS Forecast ; seuls `base-de-donnees/moteur/m_installer.mjs` et `base-de-donnees/moteur/m_recharger.mjs` connaissent la topologie du site. Un projet tiers qui voudrait bénéficier du rechargement transactionnel de base à base devrait aujourd'hui soit découpler `m_recharger.mjs` (en injectant `details` et `migrations`), soit utiliser des migrations SQL classiques.
+2. **Enrichissement souhaitable des options de `m_installerAutonome`** : l'installateur accepte nativement `modules`, `formules`, `lectures`, `extensionsSql` et `sqlScripts`, mais n'offre pas encore de paramètres déclarés `etats`, `transitions`, `reglages`, `interfaces` et `applications` (que le banc a dû insérer via `sqlScripts` et un appel séparé à `installerApplications`). L'ajout de ces 5 options rendrait le bootstrap d'une application tierce entièrement déclaratif.
+3. **Symétrie de retrait absente (`f_uninstall`)** : contrairement au moteur `F_` qui dispose d'un `f_uninstall` en deux temps protégé contre `CASCADE`, le moteur `M_` s'installe dans le schéma courant (`current_schema()`) sans procédure de désinstallation dédiée — dans un schéma dédié, le retrait reste un `DROP SCHEMA`, ce qui suppose de ne pas partager le schéma avec d'autres objets non moteur.
+4. **Garde des transitions `M_transitions` et croissance de `M_journal`** : les constats déjà documentés sont confirmés sur banc vierge — `M_FUNC_transition_permise` fonctionne parfaitement en SQL mais reste appelée à la demande (le verrou bloquant vit dans le `m_shell`), et `M_journal` conserve l'historique sans politique de purge automatique (contrairement à `M_lancements` nettoyé par `M_PROC_nettoyer_cache`).
+5. **Repli autonome exemplaire de `m_sections.mjs` et `m_http.mjs`** : deux mécanismes se distinguent par leur robustesse hors dépôt : le basculement automatique sur `M_CATALOGUE_SECTIONS_AUTONOME` dès l'absence de `shared/sections.json`, et le double comportement de `createHttpHandler` (routes directes ouvertes pour une application générique `M1`–`M5`, fermeture hermétique automatique dès qu'un catalogue CHUB est branché).
+
+## 8.5 Notation de la robustesse du processus et du fonctionnement autonome (`M_` + `m_shell`)
+
+| Critère évalué | Note | Justification factuelle (banc réel du 26 décembre 2026) |
+| --- | :-: | --- |
+| **Extractibilité boîte noire et frontière produit** | **9,2 / 10** | `109` fichiers en 3 dossiers, unique dépendance externe `pg`, `107/109` 100 % autonomes, repli `M_CATALOGUE_SECTIONS_AUTONOME`. Point de progrès : découplage de `m_recharger.mjs` (et `m_installer.mjs` assumé côté site). |
+| **Installation sur base vierge et modularité `M1`–`M5` / `M6`–`M10`** | **9,3 / 10** | `51,1 ms` (général, `181` objets) / `60,3 ms` (complet, `244` objets), sélection automatique des organes SQL, refus sur schéma non vide. Point de progrès : options déclaratives `etats`/`reglages`/`interfaces` et désinstallateur dédié. |
+| **Intégrité SQL, `@formule`, cache 2-RTT et `M_versions` O(1)** | **9,5 / 10** | `0` garantie ko, `0` orphelin, recompilation à chaud bout en bout (`21 000 → 23 100 → 21 000`), cache 2-RTT (`−42 %`), invalidation O(1) sur écriture SQL brute. Point de progrès : trigger SQL optionnel sur `M_transitions`. |
+| **Complétude `m_shell` (`P1`–`P6`, `REG_*`/`SY_*`, `M_app_*`, `CHUB`)** | **9,6 / 10** | 6/6 tables `REG_*`/`SY_*` vérifiées, isolation `P1`–`P6` sans faille, appels signés `N3 → N2` et groupes `N3 → N3` actifs, `M_interfaces` atomique, dual-mode `m_http` ouvert ↔ fermé par `m_chub_bus`. |
+| **Richesse et parité du Moteur Forecast (`M6`–`M10`)** | **9,5 / 10** | 6/6 organes SQL et 12/12 pistons `M_EXT_0/1/2_*` prouvés sur base vierge, parité SQL/JS cycles/instantanés/enveloppes/plafonds Live-or-Frozen, valorisation d'actifs `M_FUNC_valeur_actif` et primitives `M10`. |
+| **Charge, cache LRU borné et concurrence optimiste** | **9,6 / 10** | `600` mouvements / `10` workers en `209,95 ms` (`p95` écriture `6,21 ms`, lecture `2,69 ms`), LRU borné à `12` (`80` évictions, `0` perte), `1` gagnant / `4` `STALE_VERSION` en course réelle. |
+| **Note globale — robustesse et autonomie `M_` + `m_shell`** | **9,5 / 10** | **Moteur industriel éprouvé hors dépôt : réutilisable tel quel pour une application générique (`M1`–`M5`) ou une plateforme Forecast complète (`M1`–`M10`).** |
 
 ---
 

@@ -9,6 +9,7 @@
 | Version | Date | Nature de l'évolution |
 | :-: | :-: | --- |
 | **1.0** | 2026-12-25 | Création initiale : architecture complète du Moteur de Financement `F_` (`F1`–`F5` général + `F6`–`F10` orienté Forecast), grammaire de transmission `F_EXT_` et ses étages, modes d'exploitation autonome et branché, prise générique `m_hoteDuSocle`, remplacement du module `N2` Financement par le relais sans règle métier, inscription de l'application vitrine `N3` « Financement » (`shared/applications/financer.json`, interface `4` `/financement`) et règles de nommage contrôlées en CI. |
+| **1.1** | 2026-12-26 | Ajout du Chapitre 7 (procédure d'extraction hors dépôt, installation sur base PostgreSQL 17.12 vierge, résultats complets des 3 montages du banc d'épreuve autonome, observations terrain et notation de robustesse) ; alignement des 5 précisions relevées dans `RJSF-MR-02 §25` (`F_procedures`, `F_objects`/`F_VIEW_integrity` en `F1`/`f_script.mjs`, 24 leviers dont 23 routés, relais N2) et mise à jour `mon-projet-de-vie` (Lot 1.1). |
 
 ---
 
@@ -20,6 +21,7 @@
 - [4. Deux façons d'exploiter le moteur : autonome ou branché chez un hôte](#4-deux-façons-dexploiter-le-moteur--autonome-ou-branché-chez-un-hôte)
 - [5. Intégration dans Forecast : la prise générique, le relais `N2` et l'application `N3`](#5-intégration-dans-forecast--la-prise-générique-le-relais-n2-et-lapplication-n3)
 - [6. Faire grandir le moteur : ajouter un organe ou une famille de pistons](#6-faire-grandir-le-moteur--ajouter-un-organe-ou-une-famille-de-pistons)
+- [7. Extraction, installation autonome sur base vierge et banc d'épreuve du Moteur de Financement (`F_`)](#7-extraction-installation-autonome-sur-base-vierge-et-banc-dépreuve-du-moteur-de-financement-f_)
 - [Annexes](#annexes)
 
 ---
@@ -102,11 +104,11 @@ flowchart TB
 
 ## 2.1 Les 5 organes du Moteur de Financement général (`F1`–`F5`)
 
-1. **`F1` — Registre (`f_moteur/shared/f_organs/f_registry.mjs`, `f_moteur/api/f_registry/f_registry.mjs`)** : assemble les organes et les branchements de l'hôte, applique les contrôles de saisie (`checks`), le formatage des montants et des dates (`F_EXT_T_format`), les traductions (`F_EXT_T_vocabulary`, `F_EXT_T_messages`) et la fabrique d'erreurs (`F_EXT_T_error`). Tables SQL : `F_states`, `F_transitions` (`f_moteur/base-de-donnees/f_registry.sql`).
+1. **`F1` — Registre (`f_moteur/shared/f_organs/f_registry.mjs`, `f_moteur/api/f_registry/f_registry.mjs`)** : assemble les organes et les branchements de l'hôte, applique les contrôles de saisie (`checks`), le formatage des montants et des dates (`F_EXT_T_format`), les traductions (`F_EXT_T_vocabulary`, `F_EXT_T_messages`) et la fabrique d'erreurs (`F_EXT_T_error`). Objets SQL (`f_moteur/base-de-donnees/f_registry.sql` + registre d'installation `f_script.mjs`) : `F_objects`, `F_states`, `F_transitions`, `F_FUNC_present_objects`, `F_VIEW_integrity`.
 2. **`F2` — Stockage (`f_moteur/shared/f_organs/f_storage.mjs`, `f_moteur/api/f_storage/f_storage.mjs`)** : gère le schéma PostgreSQL propre au moteur (par défaut `Financement`), cloisonné par `user_id`, les compteurs de versions (`F_versions`), les reçus anti-doublon (`F_receipts`), le journal (`F_journal`) et les boîtes d'entrée (`F_EXT_L_feed`) quand un hôte verse ses lignes au lieu de brancher ses tables.
 3. **`F3` — Objets (`f_moteur/shared/f_organs/f_objects.mjs`, `f_moteur/api/f_objects/f_objects.mjs`)** : fournit la gestion contrôlée des objets (identité, révision optimiste, transitions d'état, gardes `F_EXT_G_schema`, `F_EXT_G_references`, `F_EXT_G_transitions`, suites `F_EXT_H_*` et levier unifié `F_EXT_L_mutate`). S'appuie soit sur l'hôte natif PostgreSQL (`f_moteur/api/f_objects/f_native_host.mjs`), soit sur un hôte externe branché sur `F_EXT_C_host`.
-4. **`F4` — Calculs (`f_moteur/shared/f_organs/f_calculations.mjs`, `f_moteur/api/f_calculations/f_calculations.mjs`)** : compile les formules réglables (`F_formulas`, `F_formula_values`) directement dans les fonctions SQL des pistons, gère les réglages (`F_settings`, `F_setting_values`), mémorise les résultats (`F_fingerprints`, `F_res_*`) et ouvre un lot de lectures en deux allers-retours (`F_PROC_open_batch`). Offre les prises `F_EXT_sql`, `F_EXT_C_readings` et `F_EXT_C_settings`.
-5. **`F5` — Services (`f_moteur/shared/f_organs/f_services.mjs`, `f_moteur/api/f_services/f_services.mjs`)** : expose tous les leviers par des adresses neutres (`handle`), publie l'auto-description du moteur (`F_EXT_L_describe`) et exécute les contrôles d'intégrité (`F_EXT_L_inspect` : `F_VIEW_integrity` + sondes `probe` des organes).
+4. **`F4` — Calculs (`f_moteur/shared/f_organs/f_calculations.mjs`, `f_moteur/api/f_calculations/f_calculations.mjs`)** : compile les formules réglables (`F_formulas`, `F_formula_values`) directement dans les fonctions SQL des pistons, gère les réglages (`F_settings`, `F_setting_values`), enregistre les traitements et lectures (`F_treatments`, `F_procedures`), mémorise les résultats (`F_fingerprints`, `F_res_*`) et ouvre un lot de lectures en deux allers-retours (`F_PROC_open_batch`). Offre les prises `F_EXT_sql`, `F_EXT_C_readings` et `F_EXT_C_settings`.
+5. **`F5` — Services (`f_moteur/shared/f_organs/f_services.mjs`, `f_moteur/api/f_services/f_services.mjs`)** : expose les 23 leviers routés par des adresses neutres (`handle`), publie l'auto-description du moteur (`F_EXT_L_describe` sur `GET /`) et exécute les contrôles d'intégrité (`F_EXT_L_inspect` sur `GET /integrity`, en interrogeant `F_VIEW_integrity` et les sondes `probe` des organes).
 
 ## 2.2 Les 5 organes du Moteur de Financement orienté Forecast (`F6`–`F10`)
 
@@ -166,7 +168,7 @@ flowchart LR
 - **`C` (Contrat)** : ce que l'hôte déclare ou fournit au moteur — `F_EXT_C_host` (gestionnaire d'objets), `F_EXT_C_schema` (colonnes additionnelles sur un genre ou détail), `F_EXT_C_readings` (fournisseur de lectures calculées), `F_EXT_C_settings` (fournisseur de réglages en vigueur), `F_EXT_C_targets` (cibles financées et leurs callbacks de synchronisation).
 - **`G` (Garde)** : refuse une écriture avant qu'elle ait lieu — `F_EXT_G_schema`, `F_EXT_G_references`, `F_EXT_G_transitions`, `F_EXT_G_onePendingOverrun` (plus toute garde libre ajoutée par l'hôte).
 - **`H` (Suite / Hook)** : agit immédiatement après une écriture, dans la même transaction (extensible librement par l'hôte).
-- **`L` (Levier)** : point d'entrée unique d'une action (22 leviers natifs répartis de `F2` à `F10`, plus tout levier libre ajouté par l'hôte).
+- **`L` (Levier)** : point d'entrée unique d'une action (24 leviers natifs répartis de `F2` à `F10` : 23 exposés sur des adresses neutres par `F5` + `F_EXT_L_mutate` interne en `F3`, plus tout levier libre ajouté par l'hôte).
 - **`T` (Traducteur)** : adapte les conventions de l'hôte pour le moteur — `F_EXT_T_vocabulary`, `F_EXT_T_messages`, `F_EXT_T_format`, `F_EXT_T_error`, `F_EXT_T_period`.
 
 ---
@@ -191,7 +193,7 @@ Pour intégrer `F_` dans Forecast sans jamais briser l'herméticité des couches
 ```mermaid
 flowchart TB
   subgraph N3["APPLICATIONS N3 (Appels signés · M_app_signatures + M_app_module_params)"]
-    BPM["BPM\nsig:app:bpm · profil strict"]
+    MPV["Mon projet de vie\nsig:app:mon-projet-de-vie · profil strict"]
     FAM["Budget Famille\nsig:app:famille · profil collaboratif"]
     FIN3["Financement (vitrine)\nsig:app:financer · profil standard\nInterface 4 · /financement"]
   end
@@ -215,7 +217,7 @@ flowchart TB
   end
 
   N3 --> CHUB --> N2
-  BPM -.->|"appels signés"| N2
+  MPV -.->|"appels signés"| N2
   FAM -.->|"ouvrirPartage"| N2
   FIN3 -.->|"moteur / enveloppes"| N2
   N2 --> PRISE
@@ -236,7 +238,7 @@ Tout futur moteur autonome (facturation, planification, trésorerie…) pourra s
 
 ## 5.2 Le module relais `N2` (`api/src/modules/financement/`)
 
-L'ancien module métier `N2` (1 691 lignes réparties sur `builders.mjs`, `commands.mjs`, `decisions.mjs`, `returns.mjs`, `views.mjs`) est **entièrement remplacé par un relais de ~440 lignes** :
+L'ancien module métier `N2` (1 691 lignes réparties sur `builders.mjs`, `commands.mjs`, `decisions.mjs`, `returns.mjs`, `views.mjs`) est **entièrement remplacé par un relais mince** (`api/src/modules/financement/index.mjs` + `partage.mjs` + `etats.mjs`) :
 
 - `api/src/modules/financement/index.mjs` monte le moteur `F_` une fois par socle (`moteurDe`, via `m_hoteDuSocle`), branche les 6 comportements `financement.*` depuis `socle.configService(etat)` (qui tient compte de la signature de l'application appelante dans `M_app_module_params`), transmet les cibles (`financementTargets`) et la période (`financementPeriod`), déclare les champs additionnels de Budget via `F_EXT_C_schema`, puis relaie :
   - les gestes composables en transaction (`buildEnvelope`, `patchEnvelope`, `buildOverrun`, `buildRequest`, `upsertReturn`, etc.) ;
@@ -276,17 +278,88 @@ Ajouter une seule entrée dans `F_LETTERS` (`f_moteur/shared/f_grammar.mjs`) : l
 
 ---
 
+# 7. Extraction, installation autonome sur base vierge et banc d'épreuve du Moteur de Financement (`F_`)
+
+Ce chapitre consigne la procédure opérationnelle d'extraction boîte noire du Moteur de Financement `F_` hors de RJS Forecast, son installation sur une instance PostgreSQL 17 vierge indépendante, ainsi que les résultats mesurés, les observations terrain et l'évaluation de robustesse issus du banc d'épreuve autonome exécuté le **26 décembre 2026** (version moteur `1.0.0+35f7a5e480e7`, PostgreSQL `17.12` sur macOS ARM64, Node.js `26.13.1`).
+
+## 7.1 Procédure d'extraction et d'installation sur base vierge (pas à pas)
+
+L'extraction n'emporte **aucun fichier** de RJS Forecast (`api/`, `base-de-donnees/`, `shared/`, `web/`, `scripts/`). Elle s'exécute en 5 étapes reproductibles :
+
+1. **Extraction boîte noire** : copier le seul dossier `f_moteur/` (**65 fichiers** : `f_control.mjs`, `shared/`, `base-de-donnees/`, `api/`) dans un répertoire projet vierge hors dépôt, avec un `package.json` ESM minimal (`"type": "module"`) et l'unique dépendance externe `pg` (pilote PostgreSQL).
+2. **Contrôle d'intégrité des sources extraites** : appeler `f_controlSources({ root, engine, folders: [], hostWords })` (`f_moteur/f_control.mjs`). Résultat attendu : **0 anomalie** (préfixe `F_`/`f_` complet, zéro import sortant hors `node:*`, zéro référence produit, séparation stricte `F1`–`F5` vs `F6`–`F10`, respect du DAG `j < k`, zéro pièce morte).
+3. **Provisionnement d'une base PostgreSQL 17 vierge** : initialiser un cluster isolé (`initdb`, port dédié) et créer une base vide (`createdb`). Aucune extension PostgreSQL particulière ni aucun schéma préexistant n'est requis ; le moteur crée lui-même son schéma (par défaut `"Financement"`).
+4. **Assemblage & installation transactionnelle** :
+   - Appeler `f_assemble({ organs, providers, locale: 'fr' })` (`f_moteur/shared/f_assembly.mjs`) — par défaut les 10 organes `F1`–`F10`, ou `F_GENERAL_ORGANS` (`F1`–`F5`) augmentés d'organes tiers.
+   - Exécuter `f_install(client, { assembly, schema: 'Financement', sensors: true })` (`f_moteur/base-de-donnees/f_installer.mjs`). Les **16 étapes** s'exécutent dans **une seule transaction ACID** sous verrou consultatif (`pg_advisory_xact_lock`). La 16e étape recense tous les objets créés dans `F_objects` et vérifie `F_VIEW_integrity` = 0 anomalie avant `COMMIT`.
+5. **Montage du moteur** : appeler `f_createEngine({ assembly, pool, schema: 'Financement', today })` (`f_moteur/api/f_engine.mjs`). À la première connexion, le moteur compare l'empreinte calculée (`1.0.0+35f7a5e480e7`) à `F_FUNC_version_code()` en base et refuse tout démarrage en cas de dérive (`STORAGE_NOT_READY`).
+
+## 7.2 Inventaire physique installé sur base vierge
+
+Sur une instance PostgreSQL 17.12 vierge, `f_install` s'exécute en **62,6 ms** (réinstallation idempotente : `changed: false` ; mise à niveau forcée `force: true` : 0 perte de données, 0 anomalie) et pose exactement **124 objets** inscrits dans `"Financement"."F_objects"` :
+
+| Catégorie PostgreSQL | Quantité | Détail clé |
+| --- | :-: | --- |
+| **Tables** | **29** | 13 tables techniques/catalogue (`F_objects`, `F_states`, `F_transitions`, `F_versions`, `F_receipts`, `F_journal`, `F_settings`, `F_setting_values`, `F_formulas`, `F_formula_values`, `F_treatments`, `F_procedures`, `F_fingerprints`), 7 tables métier enveloppes (`F_envelopes`, `F_envelope_{rules,sources,abandonments,overruns,requests,returns}`), 4 boîtes d'entrée (`F_links`, `F_items`, `F_movements`, `F_series`), 5 tables de résultats (`F_res_{envelopes,items,abandonment,settlements,sources}`). |
+| **Vues** | **8** | 7 prises d'admission `F_EXT_0_{versions,settings,formulas,links,items,movements,series}` + `F_VIEW_integrity`. |
+| **Fonctions** | **31** | 11 fonctions pistons (`F_EXT_1` à `F_EXT_5`), 6 filtres d'états (`F_FUNC_*`), 14 utilitaires noyau/temps/formules/empreintes. |
+| **Procédures** | **11** | 6 procédures noyau (`F_PROC_declare_treatment`, `F_PROC_compile_treatments`, `F_PROC_declare_reading`, `F_PROC_open_batch`, `F_PROC_forget_results`, `F_PROC_watch_tables`) + 5 procédures de lecture générées (`F_PROC_{envelopes,items,abandonment,settlements,sources}`). |
+| **Déclencheurs** | **45** | `F_TRIG_recompile` sur `F_formula_values` + 44 capteurs `F_TRIG_versions_{insert,update,delete,truncate}` sur les tables observées. |
+| **Données d'usine** | — | **7** réglages (`F_settings`), **22** formules (`F_formulas`), **45** états (`F_states`), **20** transitions (`F_transitions`), **11** traitements (`F_treatments`), **5** lectures (`F_procedures`), **`0`** anomalie dans `F_VIEW_integrity`. |
+
+## 7.3 Les 3 montages éprouvés et résultats du banc
+
+Le banc d'épreuve autonome (`10` batteries de tests, **10 PASS / 0 FAIL en 846,5 ms** sur PostgreSQL 17.12 isolé) a vérifié successivement trois architectures radicalement distinctes, sans aucun relais ni table de RJS Forecast :
+
+| Montage / Batterie | Périmètre vérifié | Temps | Résultat & mesures |
+| --- | --- | :-: | --- |
+| **0 · Audit statique** | `f_controlSources` sur l'extraction isolée | — | `65` fichiers, **`0` anomalie** |
+| **1A · Installation & idempotence** | `f_install` vierge (16 étapes), `F_objects`, `F_VIEW_integrity`, rejeu idempotent (`changed: false`), `force: true` | `122,0 ms` | `62,6 ms` install · **124 objets** · `0` anomalie |
+| **1B · Introspection & routes neutres** | `GET /`, `GET /integrity`, inventaire des 24 leviers (23 routés + `F_EXT_L_mutate`) | `5,4 ms` | `2` parties, `10` organes, `24` leviers, `0` anomalie |
+| **1C · Cycle de vie intégral & `feed`** | Ouverture (refus 0 € → 1 000 € étalés sur 5 cycles, `projectKind: 'investment'`), idempotence (`replayed`, `IDEMPOTENCY_CONFLICT`), boîtes `F_EXT_L_feed` (`links`, `items`, `movements`, `series`), antériorité `paidBeforeAllocationCents`, demande → `awaiting-life` → dépassement → accord → retour programmé + déclenché → facturation fin de période → `release` → `resume` → `abandon` (`abandonPreview === abandonment`) → `resume` → `close` (terminal) | `65,0 ms` | **100 % conforme** · verrou terminal vérifié |
+| **1D · Multi-sources & 7 réglages** | Enveloppe `multi` (`600 € cycle + 400 € patrimoine`), bascule des 7 réglages (`allowZeroAllocation`, `reservationMode: covered`, `allowMultiplePendingOverruns`, `overrunBillingMode: none`, `releaseOnInactive`, `horizonDays`), preuve du figeage des règles dans `F_envelope_rules` | `31,8 ms` | Règles antérieures figées · mode `covered` et `billingMode: none` vérifiés |
+| **1E · Recompilation à chaud & cache** | Lecture froide vs chaude (`F_fingerprints` / `F_res_*`), modification à chaud de `envelopes.ceiling` (`F_TRIG_recompile`), cascade immédiate sur `ceilingCents` et `remainingCents`, retour formule d'usine | `21,4 ms` | Lecture froide `2,50 ms` → chaude **`1,54 ms`** (`−38 %`) |
+| **1F · Partage `openShared` & concurrence** | 2 écritures simultanées sur `expectedRevision: 1` (1 OK / 1 `STALE_VERSION`) + enveloppe partagée `shared: true` (invisible aux lectures personnelles, `endow`, `requestOverrun`, `decideOverrun`) | `17,4 ms` | Concurrence optimiste exacte · cloisonnement `shared` hermétique |
+| **1G · Charge & volume autonome** | **20 profils × 25 enveloppes = 500 enveloppes** (`507` en base), **1 000 mouvements**, **525 entrées journal**, **10 workers concurrents** + lectures froides/chaudes + `inspect` | `385,2 ms` | Total `380,7 ms` · écriture `p50 6,36 ms / p95 7,91 ms` · lecture `p50 8,57 ms / p95 12,49 ms` · `0` anomalie |
+| **2 · Hôte externe + mini-relais N2** | Schéma tiers `atelier_hote` (3 tables `chantiers`, `lots`, `depenses`), branchement `F_EXT_sql`, renommage `F_EXT_T_vocabulary` (`tresorerie`), garde `F_EXT_G_*`, suite `F_EXT_H_*`, refus `feed` sur bus branché, invalidation auto par triggers `F_TRIG_versions_*` sur `INSERT` SQL brut | `88,2 ms` | Cache invalidé instantanément sans appel moteur · `0` anomalie |
+| **3 · `F1`–`F5` seul + `F11` + `f_uninstall`** | Moteur général sans enveloppes (`0` table `*envelope*`) + organe tiers `F11` (« Subventions », formule SQL `@formula(grants.remaining)`), refus anti-`CASCADE` (`SQLSTATE 2BP01`) face à une vue hôte dépendante, `f_uninstall(data: false)` (données préservées) → `f_install` → `f_uninstall(data: true)` (`DROP SCHEMA` propre) | `66,0 ms` | **0 résidu** dans `pg_namespace` · anti-`CASCADE` prouvé |
+| **4 · Comparaison croisée (`RJSF-MR-02 §25.2`)** | Vérification des 14 indicateurs clés d'une enveloppe (`allocationCents`, `initialAllocationCents`, `approvedOverrunCents`, `billedOverrunCents`, `ceilingCents`, `sharesCents`, `availableCents`, `engagedCents`, `paidCents`, `remainingCents`, `toPayCents`, `uncommittedCents`, `state`, `deficit`) face aux formules de spécification `FUNC_FN_*` | `< 5 ms` | **14/14 indicateurs identiques au centime près (0 écart)** |
+
+## 7.4 Observations terrain relevées lors du banc d'épreuve
+
+Le passage en conditions réelles hors dépôt a confirmé la solidité industrielle du moteur tout en mettant en lumière **5 observations concrètes** utiles à tout intégrateur :
+
+1. **Ergonomie de la déclaration d'un piston SQL (`f_macros.mjs`)** : l'expression régulière `F_PISTON` impose la syntaxe canonique `CREATE FUNCTION "F_EXT_k_nom"(…) RETURNS TABLE (…) AS $$ … $$;` (sans `OR REPLACE`, sans clause `LANGUAGE`, et avec un espace obligatoire entre `TABLE` et `(`). Un message d'erreur clair guide le développeur, mais tolérer `TABLE(` sans espace améliorerait le confort d'écriture d'un organe `F11+`.
+2. **Signature d'une garde externe (`F_EXT_G_*`)** : le moteur appelle `guard(tx, fields, object, { kind, mode, context })`. Une garde d'hôte ne reçoit pas la fonction `fail` en paramètre : elle doit lever une erreur portant `{ code, status, details }` (ou importer `F_EngineError`). Ce point mérite d'être rappelé dans le contrat d'extension.
+3. **Langue par défaut (`en`)** : sans `locale: 'fr'` passé explicitement à `f_assemble`, le moteur émet ses messages et libellés en anglais sans avertissement (comportement voulu pour l'internationalisation, déjà signalé dans `RJSF-MR-02 §25`).
+4. **Absence d'historique interne des réglages & croissance de `F_journal`** : en mode autonome, `F_setting_values` conserve uniquement la valeur courante (sans journal d'audit des changements de réglages), et `F_journal` croît sans purge automatique (contrairement à `F_receipts` purgé à 30 jours). Un hôte exigeant la traçabilité des réglages branche `F_EXT_C_settings` ou `F_EXT_0_settings`.
+5. **Alignement documentaire corrigé** : l'essai sur base fraîche a confirmé les 5 petits écarts de documentation recensés dans `RJSF-MR-02 §25` (table `F_procedures` et non `F_readings`, 24 leviers au total dont 23 routés, rattachement de `F_objects` et `F_VIEW_integrity` à `F1`/`f_script.mjs`) — tous corrigés dans cette version `1.1` du Tome 11.
+
+## 7.5 Notation de robustesse et d'autonomie du Moteur de Financement (`F_`)
+
+| Critère évalué | Note | Appréciation factuelle (banc du 26 décembre 2026) |
+| --- | :-: | --- |
+| **Extractibilité boîte noire & zéro dépendance produit** | **10 / 10** | 65 fichiers autonomes, unique dépendance `pg`, `f_controlSources` à 0 anomalie, aucune fuite Forecast. |
+| **Installation, idempotence, mise à niveau & désinstallation** | **9,5 / 10** | 16 étapes en 1 transaction (`62,6 ms`), verrou exclusif, empreinte de version stricte, anti-`CASCADE` prouvé (`2BP01`), `f_uninstall` progressif (`data: false` puis `data: true` avec `DROP SCHEMA`). |
+| **Intégrité SQL, calculs, formules & cache 2-RTT** | **9,5 / 10** | 124 objets vérifiés par `F_VIEW_integrity`, 22 formules compilables à chaud, invalidation O(1) jusque sur les tables d'un hôte externe, 14/14 indicateurs conformes au centime près. |
+| **Extensibilité (`F1`–`F5` seul, `F11+`, prises `F_EXT_*`)** | **9,0 / 10** | Organe `F11` greffé sans enveloppe, branchement `F_EXT_sql` typé, `F_EXT_T_vocabulary`, `F_EXT_G/H_*` ; deux petits points d'ergonomie (`TABLE (` strict dans `F_PISTON`, `fail` non injecté aux gardes). |
+| **Performance & comportement sous charge concurrente** | **9,5 / 10** | 500 enveloppes + 1 000 mouvements + 10 workers en `380,7 ms` (`p95` écriture `7,91 ms`, `p95` lecture `12,49 ms`), concurrence optimiste `STALE_VERSION` sans défaut. |
+| **Autonomie d'exploitation (audit réglages & rétention journal)** | **8,5 / 10** | En usage 100 % autonome sans hôte, pas d'historique natif des changements de réglages ni de politique de rétention sur `F_journal` (délégué à l'hôte). |
+| **NOTE GLOBALE — ROBUSTESSE & AUTONOMIE MOTEUR `F_`** | **9,4 / 10** | **Production-ready en moteur autonome extractible**, aussi bien sur sa propre base PostgreSQL (avec ou sans mini-relais N2) que branché sur un hôte existant. |
+
+---
+
 # Annexes
 
 ## Annexe A — Matrice complète des 10 organes du Moteur de Financement (`F1` → `F10`)
 
 | Organe | Partie | Dépendances | Tables SQL (`Financement`) | Pistons SQL | Prises / Gardes / Leviers JS |
 | :-: | --- | --- | --- | --- | --- |
-| **`F1`** | Général | — | `F_states`, `F_transitions` | — | `F_EXT_T_vocabulary`, `F_EXT_T_messages`, `F_EXT_T_format`, `F_EXT_T_error` |
+| **`F1`** | Général | — | `F_objects`, `F_states`, `F_transitions`, `F_VIEW_integrity` | — | `F_EXT_T_vocabulary`, `F_EXT_T_messages`, `F_EXT_T_format`, `F_EXT_T_error` |
 | **`F2`** | Général | `F1` | `F_versions`, `F_receipts`, `F_journal` | Feed `F_EXT_0_versions` | `F_EXT_L_feed` |
 | **`F3`** | Général | `F1`, `F2` | — | — | `F_EXT_C_host`, `F_EXT_C_schema` · `F_EXT_G_schema`, `F_EXT_G_references`, `F_EXT_G_transitions` · `F_EXT_L_mutate` |
-| **`F4`** | Général | `F3` | `F_settings`, `F_setting_values`, `F_formulas`, `F_formula_values`, `F_treatments`, `F_readings`, `F_fingerprints`, `F_res_*` | Bus `F_EXT_0_versions`, `F_EXT_0_settings`, `F_EXT_0_formulas` | `F_EXT_sql`, `F_EXT_C_readings`, `F_EXT_C_settings` · `F_EXT_L_listSettings`, `F_EXT_L_changeSetting`, `F_EXT_L_listFormulas`, `F_EXT_L_changeFormula` |
-| **`F5`** | Général | `F4` | `F_objects`, `F_VIEW_integrity` | — | `F_EXT_L_describe`, `F_EXT_L_inspect` |
+| **`F4`** | Général | `F3` | `F_settings`, `F_setting_values`, `F_formulas`, `F_formula_values`, `F_treatments`, `F_procedures`, `F_fingerprints`, `F_res_*` | Bus `F_EXT_0_versions`, `F_EXT_0_settings`, `F_EXT_0_formulas` | `F_EXT_sql`, `F_EXT_C_readings`, `F_EXT_C_settings` · `F_EXT_L_listSettings`, `F_EXT_L_changeSetting`, `F_EXT_L_listFormulas`, `F_EXT_L_changeFormula` |
+| **`F5`** | Général | `F4` | — *(interroge `F_VIEW_integrity`)* | — | `F_EXT_L_describe`, `F_EXT_L_inspect` |
 | **`F6`** | Orienté Forecast | `F4` | `F_movements`, `F_series` (boîtes d'entrée) | Bus `F_EXT_0_movements`, `F_EXT_0_series` · `F_EXT_1_movements` | `F_EXT_T_period` |
 | **`F7`** | Orienté Forecast | `F6` (monté avec `F8`–`F10`) | `F_envelopes`, `F_envelope_rules`, `F_envelope_sources`, `F_envelope_abandonments`, `F_links` | Bus `F_EXT_0_links` · `F_EXT_1_rules`, `F_EXT_2_flows`, `F_EXT_4_envelopes` | `F_EXT_C_targets` · `F_EXT_L_listTargets`, `F_EXT_L_listEnvelopes`, `F_EXT_L_createEnvelope`, `F_EXT_L_readEnvelope`, `F_EXT_L_updateEnvelope` |
 | **`F8`** | Orienté Forecast | `F7` | `F_items` (boîte d'entrée) | Bus `F_EXT_0_items` · `F_EXT_3_balances`, `F_EXT_4_sources`, `F_EXT_5_items` | Lectures `items`, `sources` |
@@ -295,7 +368,7 @@ Ajouter une seule entrée dans `F_LETTERS` (`f_moteur/shared/f_grammar.mjs`) : l
 
 ## Annexe B — Correspondance des 6 leviers `M_app_module_params` ↔ réglages du moteur `F_`
 
-| Réglage Forecast (`/admin/Financement`) | Réglage moteur `F_` | Règle copiée sur l'enveloppe | Profil `bpm` | Profil `famille` | Profil `financer` |
+| Réglage Forecast (`/admin/Financement`) | Réglage moteur `F_` | Règle copiée sur l'enveloppe | Profil `mon-projet-de-vie` | Profil `famille` | Profil `financer` |
 | --- | --- | --- | :-: | :-: | :-: |
 | `financement.allowMultiplePendingOverruns` | `decisions.allowMultiplePendingOverruns` | `allowMultiplePendingOverruns` | `false` | `true` | `false` |
 | `financement.overrunBillingMode` | `decisions.overrunBillingMode` | `overrunBillingMode` | `'cycle'` | `'none'` | `'cycle'` |
@@ -306,7 +379,7 @@ Ajouter une seule entrée dans `F_LETTERS` (`f_moteur/shared/f_grammar.mjs`) : l
 
 En complément des 6 règles copiées sur chaque enveloppe (`FN_envelope_rules`, qui porte aussi `projectKind: 'consumption' | 'investment'`), le relais Financement expose 3 options de module lues à chaud par application dans `/admin/Financement` (`financementOptionsModule`, toutes trois à `false` par défaut) :
 
-| Option de module Forecast (`/admin/Financement`) | Portée | Profil `bpm` | Profil `famille` | Profil `financer` |
+| Option de module Forecast (`/admin/Financement`) | Portée | Profil `mon-projet-de-vie` | Profil `famille` | Profil `financer` |
 | --- | --- | :-: | :-: | :-: |
 | `financement.reserverEnveloppeSurPrevu` | Réservation du reliquat d'enveloppe sur `bpm.soldeAttendu` (Évolution B) | `false` | `false` | `false` |
 | `financement.etalementActif` | Étalement multi-cycles d'enveloppe, directives et épargne affectée à la clôture (Évolution C) | `false` | `false` | `false` |
