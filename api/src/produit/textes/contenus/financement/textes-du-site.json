@@ -23,6 +23,21 @@
     { "cle": "libelle.financer.detail.depassements", "famille": "Textes des écrans : Financement", "texte": "Dépassements ({nombre})" },
     { "cle": "libelle.financer.detail.demandes", "famille": "Textes des écrans : Financement", "texte": "Demandes ({nombre})" },
     { "cle": "libelle.financer.detail.retours", "famille": "Textes des écrans : Financement", "texte": "Retours ({nombre})" },
-    { "cle": "libelle.financer.detail.aucun", "famille": "Textes des écrans : Financement", "texte": "Aucun élément." }
+    { "cle": "libelle.financer.detail.aucun", "famille": "Textes des écrans : Financement", "texte": "Aucun élément." },
+    { "cle": "libelle.financer.regles.titre", "famille": "Textes des écrans : Financement", "texte": "Leviers et cibles branchées" },
+    { "cle": "libelle.financer.regles.cibles", "famille": "Textes des écrans : Financement", "texte": "Cibles déclarées ({nombre})" },
+    { "cle": "libelle.financer.regles.col-levier", "famille": "Textes des écrans : Financement", "texte": "Levier" },
+    { "cle": "libelle.financer.regles.col-defaut", "famille": "Textes des écrans : Financement", "texte": "Défaut module" },
+    { "cle": "libelle.financer.regles.col-applications", "famille": "Textes des écrans : Financement", "texte": "Applications N3" },
+    { "cle": "libelle.financer.filtre.recherche", "famille": "Textes des écrans : Financement", "texte": "Filtrer par cible ou source" },
+    { "cle": "libelle.financer.filtre.tous", "famille": "Textes des écrans : Financement", "texte": "Tous" },
+    { "cle": "libelle.financer.detail.sources", "famille": "Textes des écrans : Financement", "texte": "Sources de financement ({nombre})" },
+    { "cle": "libelle.financer.detail.simuler-abandon", "famille": "Textes des écrans : Financement", "texte": "Simuler l’abandon (aperçu)" },
+    { "cle": "libelle.financer.detail.apercu-abandon", "famille": "Textes des écrans : Financement", "texte": "Aperçu d’abandon (sans écriture)" },
+    { "cle": "libelle.financer.detail.libere", "famille": "Textes des écrans : Financement", "texte": "Montant libéré" },
+    { "cle": "libelle.financer.detail.conserve", "famille": "Textes des écrans : Financement", "texte": "Montant conservé" },
+    { "cle": "libelle.financer.detail.depassements-impactes", "famille": "Textes des écrans : Financement", "texte": "Dépassements ajustés" },
+    { "cle": "libelle.financer.oui", "famille": "Textes des écrans : Financement", "texte": "Oui" },
+    { "cle": "libelle.financer.non", "famille": "Textes des écrans : Financement", "texte": "Non" }
   ]
 }

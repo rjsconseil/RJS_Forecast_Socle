@@ -775,6 +775,66 @@
       "cle": "libelle.mpv.vivre.mouvements.attend-son-enveloppe",
       "famille": "Textes des écrans : Mon projet de vie",
       "texte": "attend son enveloppe, non compté"
+    },
+    {
+      "cle": "libelle.mpv.import.ouvrir",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Importer un relevé (CSV / OFX)"
+    },
+    {
+      "cle": "libelle.mpv.import.titre",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Importer un relevé bancaire"
+    },
+    {
+      "cle": "libelle.mpv.import.intro",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Choisissez un fichier CSV ou OFX, ou collez son contenu. Les doublons sont repérés avant toute écriture."
+    },
+    {
+      "cle": "libelle.mpv.import.fichier",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Fichier CSV ou OFX"
+    },
+    {
+      "cle": "libelle.mpv.import.contenu",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Ou coller les lignes du relevé"
+    },
+    {
+      "cle": "libelle.mpv.import.analyser",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Analyser sans écrire"
+    },
+    {
+      "cle": "libelle.mpv.import.executer",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Importer {nombre} écriture(s)"
+    },
+    {
+      "cle": "libelle.mpv.import.resume",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Format {format} · {nouvelles} nouvelle(s) · {doublons} doublon(s) · {invalides} ignorée(s)"
+    },
+    {
+      "cle": "libelle.mpv.import.col-inclure",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Inclure"
+    },
+    {
+      "cle": "libelle.mpv.import.col-poste",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Poste"
+    },
+    {
+      "cle": "libelle.mpv.import.badge-doublon",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Doublon"
+    },
+    {
+      "cle": "libelle.mpv.import.succes",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{crees} écriture(s) importée(s) ({doublons} doublon(s) écarté(s))."
     }
   ]
 }

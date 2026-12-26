@@ -133,12 +133,12 @@ test('famille · montants : un aperçu ne dit que le solde prévu, et les autres
 
   // Les autres aperçus et les récapitulatifs à télécharger sont refusés, sans montant dans le refus.
   const reserves = Object.values(CHUB_CATALOGUE).filter((d) => d.domaine === 'famille' && d.demande !== 'CHUB.FAMILLE.MOUVEMENTS.APERCEVOIR' && (/\.(APERCEVOIR|SIMULER)$/.test(d.demande) || d.transport === 'telechargement'));
-  assert.equal(reserves.length, 8);
+  assert.equal(reserves.length, 9);
   const entree = { id: f.sujetId, projetId: f.projetId, montant: 1, origine: 'depart', jour: '2026-11-03', nom: 'Vélo', cible: 1 };
   for (const nom of ['Chloé', 'Dany']) for (const { demande, transport } of reserves) {
     const code = demande.replace('CHUB.FAMILLE.', '');
     const [statut, corps] = transport === 'telechargement'
-      ? await f.telecharger(compte[nom], code).then(async (r) => [r.status, await r.text()])
+      ? await f.telecharger(compte[nom], code, code === 'PROJETS.EXPORTER_MARKDOWN' ? { id: f.projetId } : undefined).then(async (r) => [r.status, await r.text()])
       : await demander(nom, code, entree).then((r) => [r.status, JSON.stringify(r.body)]);
     assert.equal(statut, 403, `${demande} pour ${nom}`);
     assert.doesNotMatch(corps, /Cents|€/, `${demande} pour ${nom}`);

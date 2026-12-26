@@ -37,6 +37,7 @@ export default [
   ['PHOTOS.APERCEVOIR', 'POST', '/photos/apercu', { effet: 'apercu' }],
   ['PROJETS.LISTER', 'GET', '/projets'],
   ['PROJETS.LIRE', 'GET', '/projets/:id'],
+  ['PROJETS.EXPORTER_MARKDOWN', 'GET', '/projets/:id/export.md', { effet: 'telechargement', transport: 'telechargement' }],
   ['PROJETS.CREER', 'POST', '/projets', { idempotence: true }],
   ['PROJETS.MODIFIER', 'PUT', '/projets/:id', { revision: true }],
   ['PROJETS.STATUER', 'POST', '/projets/:id/statut', { revision: true }],

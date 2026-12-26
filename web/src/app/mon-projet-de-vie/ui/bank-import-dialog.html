@@ -1,0 +1,85 @@
+@if (relais.ouvert()) {
+  <div class="bank-import-backdrop" role="dialog" aria-modal="true" aria-labelledby="bank-import-title">
+    <section class="bank-import-modal">
+      <header class="bank-import-header">
+        <div>
+          <h2 id="bank-import-title">{{ 'libelle.mpv.import.titre' | texte }}</h2>
+          <p class="bank-import-intro">{{ 'libelle.mpv.import.intro' | texte }}</p>
+        </div>
+        <button type="button" class="btn btn-secondary" (click)="relais.fermer()">{{ 'libelle.commun.fermer' | texte }}</button>
+      </header>
+
+      @if (relais.erreur()) {
+        <p class="bank-import-error" role="alert">{{ relais.erreur() }}</p>
+      }
+
+      <div class="bank-import-source">
+        <label class="bank-import-field">
+          <span>{{ 'libelle.mpv.import.fichier' | texte }}</span>
+          <input type="file" accept=".csv,.ofx,.qfx,.txt" (change)="relais.lireFichier($event)" />
+        </label>
+        <label class="bank-import-field">
+          <span>{{ 'libelle.mpv.import.contenu' | texte }}</span>
+          <textarea rows="4" [ngModel]="relais.contenu()" (ngModelChange)="relais.definirContenu($event)"></textarea>
+        </label>
+        <div class="bank-import-actions">
+          <button type="button" class="btn btn-secondary" [disabled]="relais.chargement() || !relais.contenu().trim()" (click)="relais.analyser()">
+            {{ 'libelle.mpv.import.analyser' | texte }}
+          </button>
+          @if (relais.nombreSelectionnees()) {
+            <button type="button" class="btn btn-primary" [disabled]="relais.chargement()" (click)="confirmer()">
+              {{ 'libelle.mpv.import.executer' | texte: { nombre: relais.nombreSelectionnees() } }}
+            </button>
+          }
+        </div>
+      </div>
+
+      @if (relais.apercu(); as a) {
+        <p class="bank-import-summary">
+          {{ 'libelle.mpv.import.resume' | texte: { format: a.format.toUpperCase(), nouvelles: a.totaux.nouvelles, doublons: a.totaux.doublons, invalides: a.totaux.invalides } }}
+        </p>
+        @if (relais.lignes().length) {
+          <div class="bank-import-table-wrap">
+            <table class="bank-import-table">
+              <thead>
+                <tr>
+                  <th scope="col">{{ 'libelle.mpv.import.col-inclure' | texte }}</th>
+                  <th scope="col">{{ 'libelle.site.budget-test.date' | texte }}</th>
+                  <th scope="col">{{ 'libelle.commun.libelle' | texte }}</th>
+                  <th scope="col">{{ 'libelle.mpv.import.col-poste' | texte }}</th>
+                  <th scope="col">{{ 'libelle.commun.montant' | texte }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (l of relais.lignes(); track l.fingerprint) {
+                  <tr [class.is-duplicate]="l.estDoublon">
+                    <td>
+                      <input type="checkbox" [checked]="l.selectionnee" (change)="relais.basculerLigne(l.fingerprint, $any($event.target).checked)" />
+                    </td>
+                    <td>{{ l.date | shortDate }}</td>
+                    <td>
+                      {{ l.label }}
+                      @if (l.estDoublon) {
+                        <span class="bank-import-dup">{{ 'libelle.mpv.import.badge-doublon' | texte }}</span>
+                      }
+                    </td>
+                    <td>
+                      <select [ngModel]="l.costCenterRef" (ngModelChange)="relais.changerPoste(l.fingerprint, $event)">
+                        @for (p of a.postes; track p.ref) {
+                          @if (p.direction === l.direction) {
+                            <option [value]="p.ref">{{ p.label }}</option>
+                          }
+                        }
+                      </select>
+                    </td>
+                    <td>{{ l.amountCents | cents }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      }
+    </section>
+  </div>
+}

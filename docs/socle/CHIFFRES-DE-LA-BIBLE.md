@@ -6,23 +6,23 @@ Fichier généré par `npm run bible:chiffres -- --maj` : ne pas le modifier à 
 
 | Quoi | Combien | D'où ça vient |
 |---|---:|---|
-| Demandes CHUB | 303 | `api/src/produit/chub-catalogue.mjs` |
-| Routes déclarées par les modules N0 à N3 | 292 | `api/src/modules/` |
-| Cibles HTTP particulières | 9 | `api/src/moteur/m_services/m_http.mjs` |
+| Demandes CHUB | 310 | `api/src/produit/chub-catalogue.mjs` |
+| Routes déclarées par les modules N0 à N3 | 297 | `api/src/modules/` |
+| Cibles HTTP particulières | 11 | `api/src/moteur/m_services/m_http.mjs` |
 | Demandes à clé fixe, sur une route déjà reliée | 2 | `api/src/produit/chub-catalogue.mjs` |
-| Demandes du cœur BPM et de l’interface (fiches du Tome 0) | 92 | `api/src/produit/chub-catalogue.mjs` |
-| Autres demandes : socle, administration, noyau, services, applications | 211 | `api/src/produit/chub-catalogue.mjs` |
+| Demandes du cœur BPM et de l’interface (fiches du Tome 0) | 94 | `api/src/produit/chub-catalogue.mjs` |
+| Autres demandes : socle, administration, noyau, services, applications | 216 | `api/src/produit/chub-catalogue.mjs` |
 | Demandes du cœur en GET | 44 | `api/src/produit/chub-catalogue.mjs` |
-| Demandes du cœur en POST | 35 | `api/src/produit/chub-catalogue.mjs` |
+| Demandes du cœur en POST | 37 | `api/src/produit/chub-catalogue.mjs` |
 | Demandes du cœur en PUT | 13 | `api/src/produit/chub-catalogue.mjs` |
-| Routes du module Mon projet de vie | 89 | `api/src/modules/mon-projet-de-vie/routes.mjs` |
-| Demandes exposées à l’écran Mon projet de vie | 73 | `api/src/modules/mon-projet-de-vie/demandes.mjs` |
+| Routes du module Mon projet de vie | 91 | `api/src/modules/mon-projet-de-vie/routes.mjs` |
+| Demandes exposées à l’écran Mon projet de vie | 75 | `api/src/modules/mon-projet-de-vie/demandes.mjs` |
 | Demandes étiquetées BPM-Astra (supprimé) | 0 | `api/src/produit/chub-catalogue.mjs` |
 | Demandes back-office Mon projet de vie | 16 | `api/src/modules/mon-projet-de-vie/demandes.mjs` |
 | Demandes back-office hors écran | 16 | `api/src/modules/mon-projet-de-vie/demandes.mjs` |
 | Interfaces enregistrées | 3 | `api/src/produit/chub-interfaces.mjs` |
 | Modules du serveur | 14 | `api/src/modules/index.mjs` |
-| Routes de l’API au contrat | 306 | `api/test/contrat/routes-api.json` |
+| Routes de l’API au contrat | 311 | `api/test/contrat/routes-api.json` |
 | Exports du grand noyau au contrat | 182 | `api/test/contrat/interface-site.json` |
 | Codes d’erreur | 39 | `api/src/moteur/m_erreurs.mjs` |
 | Métriques bpm.* | 39 | `api/src/modules/mon-projet-de-vie/metrics.mjs` |

@@ -39,9 +39,68 @@ export default [
   { demande: 'CHUB.MOUVEMENTS.REGLEMENTS_PAR_CYCLE.LIRE', domaine: 'mouvements', methode: 'GET', route: '/reglements-par-cycle' },
   { demande: 'CHUB.MOUVEMENTS.HISTORIQUE.LIRE', domaine: 'mouvements', methode: 'GET', route: '/history' },
   { demande: 'CHUB.MOUVEMENTS.APERCU.SIMULER', domaine: 'mouvements', methode: 'POST', route: '/operations/preview', effet: 'apercu', projection: PROJECTION_ALERTES_PLAFONDS },
+  {
+    demande: 'CHUB.MOUVEMENTS.IMPORT.APERCEVOIR',
+    domaine: 'mouvements',
+    methode: 'POST',
+    route: '/operations/import/preview',
+    effet: 'apercu',
+    schema: {
+      entree: {
+        type: 'object',
+        required: ['contenu'],
+        additionalProperties: false,
+        properties: {
+          contenu: { type: 'string', minLength: 1 },
+          format: { type: 'string', enum: ['auto', 'csv', 'ofx'] },
+          budgetId: { type: ['string', 'null'] },
+          defaultCostCenterRef: { type: ['string', 'null'] },
+        },
+      },
+    },
+  },
 
-  // Domaine 5 — Saisie & Cycle de vie des Opérations et Récurrences (10)
+  // Domaine 5 — Saisie & Cycle de vie des Opérations et Récurrences (11)
   { demande: 'CHUB.ENTREE.CREER', domaine: 'operations', methode: 'POST', route: '/operations', idempotence: true, projection: PROJECTION_ALERTES_PLAFONDS },
+  {
+    demande: 'CHUB.MOUVEMENTS.IMPORT.EXECUTER',
+    domaine: 'operations',
+    methode: 'POST',
+    route: '/operations/import',
+    idempotence: true,
+    exigerCleChub: true,
+    projection: PROJECTION_ALERTES_PLAFONDS,
+    schema: {
+      entree: {
+        type: 'object',
+        additionalProperties: false,
+        properties: {
+          contenu: { type: 'string', minLength: 1 },
+          format: { type: 'string', enum: ['auto', 'csv', 'ofx'] },
+          budgetId: { type: ['string', 'null'] },
+          defaultCostCenterRef: { type: ['string', 'null'] },
+          status: { type: 'string', enum: ['planned', 'realized'] },
+          ignorerDoublons: { type: 'boolean' },
+          lignes: {
+            type: 'array',
+            maxItems: 500,
+            items: {
+              type: 'object',
+              required: ['date', 'direction', 'label', 'amount'],
+              properties: {
+                date: { type: 'string', format: 'date' },
+                direction: { type: 'string', enum: ['charge', 'income'] },
+                label: { type: 'string', minLength: 1, maxLength: 140 },
+                amount: { type: 'number', minimum: 0.01 },
+                costCenterRef: { type: ['string', 'null'] },
+                fitId: { type: ['string', 'null'] },
+              },
+            },
+          },
+        },
+      },
+    },
+  },
   { demande: 'CHUB.OPERATION.MODIFIER', domaine: 'operations', methode: 'PUT', route: '/operations/:id', revision: true, projection: PROJECTION_ALERTES_PLAFONDS },
   { demande: 'CHUB.OPERATION.REGLER', domaine: 'operations', methode: 'POST', route: '/operations/:id/realize', revision: true, projection: PROJECTION_ALERTES_PLAFONDS },
   { demande: 'CHUB.OPERATION.ANNULER_REGLEMENT', domaine: 'operations', methode: 'POST', route: '/operations/:id/cancel-realization', revision: true },

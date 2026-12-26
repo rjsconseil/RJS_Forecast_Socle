@@ -1,5 +1,6 @@
 // Exports du récapitulatif à date : une page HTML à imprimer (ou à enregistrer en PDF), un texte Markdown et un tableau
 // CSV de tous les mouvements. Mêmes chiffres et mêmes droits que l'écran.
+import { fail } from '../../moteur/m_erreurs.mjs';
 import { centsTexte, date as jourTexte } from '../../moteur/m_reglages/m_format_chiffres.mjs';
 import { listePartage } from '../../../../shared/produit/etats-partage.mjs';
 
@@ -64,5 +65,73 @@ export function createExports(suivi, vues) {
     const titre = `Récapitulatif de ${vues.foyer(ctx).foyer.nom}`;
     const [type, corps] = format === 'html' ? ['text/html; charset=utf-8', enHtml(titre, r)] : format === 'md' ? ['text/markdown; charset=utf-8', enMarkdown(titre, r)] : ['text/csv; charset=utf-8', enCsv(r)];
     return { __download: `recapitulatif-famille-${r.jour}.${format}`, __type: type, __body: Buffer.from(corps, 'utf8') };
+  };
+}
+
+/** Exporte le dossier complet d'un projet familial en Markdown (mêmes droits de visibilité que la fiche projet). */
+export function createExportProjet(projetsVus, vues) {
+  return (ctx, projetId) => {
+    const vue = vues.ouvrir(ctx);
+    if (!vue.tout) fail('FORBIDDEN', 'Cet export est réservé aux membres ayant accès au budget complet.');
+    const d = projetsVus.lire(ctx, projetId);
+    const nomFoyer = vues.foyer(ctx).foyer.nom;
+    const p = d.projet;
+    const c = p.chiffres ?? {};
+    const blocs = [
+      `# ${p.titre}`,
+      `Foyer : ${nomFoyer} · Statut : ${p.statut}${p.debut ? ` · Du ${jour(p.debut)}` : ''}${p.fin ? ` au ${jour(p.fin)}` : ''}`,
+    ];
+    if (p.description) blocs.push(p.description);
+    if (c.enveloppeCents !== undefined && c.enveloppeCents !== null) {
+      blocs.push([
+        '## Enveloppe du projet',
+        '',
+        '| Indicateur | Montant |',
+        '|---|---|',
+        `| Enveloppe | ${euro(c.enveloppeCents)} |`,
+        `| Réglé | ${euro(c.regleCents)} |`,
+        `| Engagé | ${euro(c.engageCents)} |`,
+        `| Disponible à répartir | ${euro(c.disponibleCents)} |`,
+      ].join('\n'));
+    }
+    if (d.participants.length) {
+      blocs.push(['## Participants', '', ...d.participants.map((x) => `- ${x.nom}`)].join('\n'));
+    }
+    if (d.lots.length) {
+      blocs.push([
+        '## Lots budgétaires',
+        '',
+        '| Lot | Catégorie | Statut | Montant | Réglé |',
+        '|---|---|---|---|---|',
+        ...d.lots.map((l) => `| ${barrer(l.nom)} | ${barrer(l.categorie ?? '')} | ${l.statut} | ${euro(l.chiffres?.montantCents)} | ${euro(l.chiffres?.regleCents)} |`),
+      ].join('\n'));
+    }
+    if (d.sujets.length) {
+      blocs.push([
+        '## Votes et décisions',
+        '',
+        '| Sujet | Statut | Participation | Option retenue / en tête |',
+        '|---|---|---|---|',
+        ...d.sujets.map((s) => {
+          const gagnant = s.options.find((o) => o.id === s.gagnantId)?.titre ?? '—';
+          return `| ${barrer(s.titre)} | ${s.statut} | ${s.ontVote}/${s.votants} | ${barrer(gagnant)} |`;
+        }),
+      ].join('\n'));
+    }
+    if (d.jalons.length) {
+      blocs.push([
+        '## Étapes et tâches',
+        '',
+        '| Tâche | Échéance | Responsable | Statut | Coût |',
+        '|---|---|---|---|---|',
+        ...d.jalons.map((j) => `| ${barrer(j.titre)} | ${jour(j.jour)} | ${barrer(j.responsable ?? '')} | ${j.statut} | ${euro(j.coutCents)} |`),
+      ].join('\n'));
+    }
+    const slug = String(p.titre || p.id).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 48) || 'projet';
+    return {
+      __download: `projet-${slug}.md`,
+      __type: 'text/markdown; charset=utf-8',
+      __body: Buffer.from(blocs.join('\n\n') + '\n', 'utf8'),
+    };
   };
 }

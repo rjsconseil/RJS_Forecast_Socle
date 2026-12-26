@@ -5,6 +5,7 @@ import { CentsPipe, ShortDatePipe, SignedCentsPipe } from '../../core/format';
 import { TextePipe } from '../../core/textes';
 import { TamponContextePage } from '../../platform/tampon/tampon-contexte';
 import { BpmAmount } from '../ui/amount';
+import { BpmBankImportDialog } from '../ui/bank-import-dialog';
 import { BpmCapDialog } from '../ui/cap-dialog';
 import { BpmRouterLink } from '../ui/bpm-router-link';
 import { BpmCapGauge } from '../ui/caps';
@@ -23,7 +24,7 @@ import { BpmExpensesController } from './expenses.controller';
 @Component({
   selector: 'bpm-page-expenses',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TextePipe, FigureLabelPipe, BpmAmount, BpmQuickSettle, FormsModule, BpmRouterLink, BpmPageFrame, BpmState, BpmLineDetail, BpmEntryFlow, BpmCapGauge, BpmCapDialog, BpmExpenseFilters, BpmExpenseSynthesis, SignedCentsPipe, CentsPipe, ShortDatePipe],
+  imports: [TextePipe, FigureLabelPipe, BpmAmount, BpmBankImportDialog, BpmQuickSettle, FormsModule, BpmRouterLink, BpmPageFrame, BpmState, BpmLineDetail, BpmEntryFlow, BpmCapGauge, BpmCapDialog, BpmExpenseFilters, BpmExpenseSynthesis, SignedCentsPipe, CentsPipe, ShortDatePipe],
   providers: [TamponContextePage, BpmExpensesController],
   styleUrls: ['../ref-styles/bpm-pages.scss', '../ref-styles/bpm-money.scss', '../ref-styles/bpm-expenses.page.scss', '../ref-styles/bpm-expenses-list.scss', './bpm-money-page.scss', './vision-workspace.scss'],
   templateUrl: './expenses.html',

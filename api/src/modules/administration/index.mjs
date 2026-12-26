@@ -17,6 +17,7 @@ import { CALCUL_LABEL_PREFIX, CALCUL_PARAM_PREFIX, CALCUL_SOURCE_PREFIX, calculs
 import { apparenceOf, choixDApparence, registerApparence } from '../../moteur/m_reglages/m_apparence.mjs';
 import { CHUB_INTERFACE_PARAM, chubInterfaceOf, registerChubInterface } from '../../moteur/m_reglages/m_chub.mjs';
 import { CHUB_CATALOGUE, CHUB_EXPOSITIONS } from '../../produit/chub-catalogue.mjs';
+import { lireChampsChub } from '../../produit/chub-champs.mjs';
 import { FORMULAIRES } from '../../produit/champs-obligatoires.mjs';
 import { CHUB_INTERFACES, CHUB_STANDARD_INTERFACE_ID } from '../../produit/chub-interfaces.mjs';
 import { choixDuFormat, formatsOf, registerFormats, reinitialiserFormats, synchroniserFormats } from '../../moteur/m_reglages/m_formats.mjs';
@@ -61,6 +62,7 @@ export default {
   extensions: {
     chubCatalogue: () => CHUB_CATALOGUE,
     chubExpositions: () => CHUB_EXPOSITIONS,
+    chubChamps: () => lireChampsChub(),
     chubFormulaires: () => FORMULAIRES,
   },
 

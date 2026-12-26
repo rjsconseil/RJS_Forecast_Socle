@@ -39,6 +39,7 @@ export const familleRoutes = (socle) => {
     ['POST', '/api/famille/photos/apercu', ({ ctx, body }) => s.photos.apercevoir(ctx, body)],
     ['GET', '/api/famille/projets', ({ ctx }) => s.projetsVus.lister(ctx)],
     ['GET', '/api/famille/projets/:id', ({ ctx, params }) => s.projetsVus.lire(ctx, params.id)],
+    ['GET', '/api/famille/projets/:id/export.md', ({ ctx, params }) => s.exporterProjet(ctx, params.id)],
     ['POST', '/api/famille/projets', ({ ctx, body }) => s.projets.creer(ctx, body)],
     ['PUT', '/api/famille/projets/:id', ({ ctx, params, body }) => s.projets.modifier(ctx, params.id, body)],
     ['POST', '/api/famille/projets/:id/statut', ({ ctx, params, body }) => s.projets.statuer(ctx, params.id, body)],

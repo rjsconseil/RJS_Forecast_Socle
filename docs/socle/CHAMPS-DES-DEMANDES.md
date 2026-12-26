@@ -1,6 +1,6 @@
 # Champs envoyés et reçus par chaque demande CHUB
 
-Les 303 demandes du catalogue, avec les champs à envoyer et les champs reçus au premier niveau.
+Les 310 demandes du catalogue, avec les champs à envoyer et les champs reçus au premier niveau.
 Le détail complet, sous-champs compris, est dans [`champs-chub.json`](../../api/test/contrat/champs-chub.json).
 
 - *facultatif* : le service lit ce champ, le scénario de relevé ne l'envoie pas. Son type n'est donc pas relevé.
@@ -17,6 +17,8 @@ Fichier généré par `npm run contrat -- --maj` : ne pas le modifier à la main
 | `CHUB.INTERFACE.CONFIGURER` | mutation | `expectedRevision` nombre<br>`note` texte<br>`value` nombre | `parameter` objet<br>`written` oui-non |
 | `CHUB.INTERFACE.REINITIALISER` | mutation | `expectedRevision` nombre<br>`note` texte | `parameter` objet<br>`written` oui-non |
 | `CHUB.CATALOGUE.LIRE` | lecture | — | `demandes` liste<br>`demandes[]` objet<br>`parDomaine` objet<br>`parExposition` objet<br>`parTransport` objet<br>`protocole` texte<br>`total` nombre |
+| `CHUB.CATALOGUE.SCHEMAS.LIRE` | lecture | `demande` texte | `$schema` texte<br>`dialecte` texte<br>`enveloppe` objet<br>`erreur` objet<br>`filtre` objet<br>`protocole` texte<br>`schemas` objet<br>`total` nombre |
+| `CHUB.CATALOGUE.OPENAPI.LIRE` | lecture | `demande` texte | `components` objet<br>`info` objet<br>`jsonSchemaDialect` texte<br>`openapi` texte<br>`paths` objet<br>`{cle}` nombre ou objet ou texte |
 
 ## session
 
@@ -257,7 +259,7 @@ Fichier généré par `npm run contrat -- --maj` : ne pas le modifier à la main
 |---|---|---|---|
 | `CHUB.MOUVEMENTS.REGISTRE.LIRE` | lecture | `budgetId` *facultatif*<br>`center` *facultatif*<br>`dateBasis` *facultatif*<br>`direction` texte<br>`famille` *facultatif*<br>`from` *facultatif*<br>`groupBy` *facultatif*<br>`nature` *facultatif*<br>`period` texte<br>`q` *facultatif*<br>`scope` *facultatif*<br>`status` texte<br>`taskId` *facultatif*<br>`to` *facultatif* | `announcementTrace` liste<br>`caps` objet<br>`context` objet<br>`dateBasis` texte<br>`filters` objet<br>`groups` liste<br>`groups[]` objet<br>`lines` liste<br>`lines[]` objet<br>`paymentTrace` liste<br>`selection` texte<br>`totals` objet<br>`window` objet |
 | `CHUB.MOUVEMENTS.LIGNE.DETAIL` | lecture | `id` texte<br>`period` texte | `actions` objet<br>`context` objet<br>`definition` objet<br>`ids` objet<br>`line` objet<br>`project` vide<br>`settlements` liste<br>`settlements[]` objet<br>`skipped` liste<br>`timing` objet |
-| `CHUB.MOUVEMENTS.REVENUS.LIRE` | lecture | `period` *facultatif* | `context` objet<br>`expectedCents` nombre<br>`lines` liste<br>`lines[]` objet<br>`pendingLines` liste<br>`pendingLines[]` objet<br>`receivedCents` nombre<br>`selection` texte<br>`settledLines` liste<br>`sources` liste<br>`sources[]` objet<br>`totals` objet<br>`unrealizedLines` liste |
+| `CHUB.MOUVEMENTS.REVENUS.LIRE` | lecture | `period` *facultatif* | `context` objet<br>`expectedCents` nombre<br>`lines` liste<br>`lines[]` objet<br>`pendingLines` liste<br>`pendingLines[]` objet<br>`receivedCents` nombre<br>`selection` texte<br>`settledLines` liste<br>`settledLines[]` objet<br>`sources` liste<br>`sources[]` objet<br>`totals` objet<br>`unrealizedLines` liste |
 | `CHUB.MOUVEMENTS.ECHEANCES_DUES.LIRE` | lecture | — | `context` objet<br>`lines` liste<br>`lines[]` objet<br>`totalCents` nombre<br>`unrealizedCount` nombre<br>`unrealizedNetCents` nombre |
 | `CHUB.BUDGET.TYPE.LIRE` | lecture | — | `averageChargeCents` nombre<br>`averageIncomeCents` nombre<br>`averageNetCents` nombre<br>`context` objet<br>`empty` oui-non<br>`label` texte<br>`lines` liste<br>`lines[]` objet |
 | `CHUB.BUDGET.RECURRENCES.LISTER` | lecture | `budgetId` texte | `(réponse)` liste<br>`[]` objet<br>`[].amount` nombre<br>`[].amountCents` nombre<br>`[].budgetId` texte<br>`[].budgetName` texte<br>`[].cadence` texte<br>`[].cadenceLabel` texte<br>`[].categoryId` vide<br>`[].categoryLabel` vide<br>`[].costCenterId` vide<br>`[].costCenterLabel` texte<br>`[].costCenterRef` texte<br>`[].createdAt` horodatage<br>`[].direction` texte<br>`[].directionLabel` texte<br>`[].endDate` date<br>`[].enteredOn` date<br>`[].firstDate` date<br>`[].id` texte<br>`[].kind` texte<br>`[].label` texte<br>`[].lastChange` objet<br>`[].note` texte<br>`[].provenance` objet<br>`[].revision` nombre<br>`[].settlementIds` liste<br>`[].settlementIds[]` texte<br>`[].standardCostCenter` texte<br>`[].taskId` vide<br>`[].updatedAt` horodatage<br>`[].userId` texte |
@@ -265,12 +267,14 @@ Fichier généré par `npm run contrat -- --maj` : ne pas le modifier à la main
 | `CHUB.MOUVEMENTS.REGLEMENTS_PAR_CYCLE.LIRE` | lecture | `cycles` *facultatif*<br>`period` texte | `context` objet<br>`cycles` liste<br>`cycles[]` objet<br>`prochain` objet<br>`reason` vide<br>`sources` liste<br>`sources[]` objet<br>`totaux` objet |
 | `CHUB.MOUVEMENTS.HISTORIQUE.LIRE` | lecture | `before` *facultatif*<br>`future` *facultatif*<br>`limit` texte | `context` objet<br>`nextBefore` vide<br>`rows` liste<br>`rows[]` objet<br>`total` nombre |
 | `CHUB.MOUVEMENTS.APERCU.SIMULER` | apercu | `accountingDate` *facultatif*<br>`amount` nombre<br>`budgetId` *facultatif*<br>`cadence` *facultatif*<br>`costCenterRef` texte<br>`date` date<br>`direction` texte<br>`label` texte<br>`realizedDate` *facultatif*<br>`settled` oui-non | `accountingDate` date<br>`after` objet<br>`before` objet<br>`context` objet<br>`mutation` oui-non<br>`note` vide<br>`source` texte |
+| `CHUB.MOUVEMENTS.IMPORT.APERCEVOIR` | apercu | `budgetId` *facultatif*<br>`contenu` texte<br>`defaultCostCenterRef` *facultatif*<br>`format` texte | `budgetId` texte<br>`erreurs` liste<br>`format` texte<br>`lignes` liste<br>`lignes[]` objet<br>`postes` liste<br>`postes[]` objet<br>`totaux` objet |
 
 ## operations
 
 | Demande | Effet | Champs envoyés | Champs reçus |
 |---|---|---|---|
 | `CHUB.ENTREE.CREER` | mutation | `amount` nombre<br>`budgetId` texte<br>`costCenterRef` texte<br>`date` date<br>`direction` texte<br>`label` texte<br>`note` texte<br>`realizedAmount` nombre<br>`realizedDate` date<br>`requestKey` texte<br>`settled` oui-non<br>`taskId` texte | `capAlerts` liste<br>`operation` objet<br>`replayed` oui-non |
+| `CHUB.MOUVEMENTS.IMPORT.EXECUTER` | mutation | `budgetId` *facultatif*<br>`defaultCostCenterRef` *facultatif*<br>`ignorerDoublons` oui-non<br>`lignes` liste<br>`lignes[]` objet<br>`lignes[].amount` nombre<br>`lignes[].costCenterRef` texte<br>`lignes[].date` date<br>`lignes[].direction` texte<br>`lignes[].label` texte<br>`requestKey` texte<br>`status` *facultatif* | `budgetId` texte<br>`capAlerts` liste<br>`createdCount` nombre<br>`operationIds` liste<br>`operationIds[]` texte<br>`replayed` oui-non<br>`skippedDuplicatesCount` nombre |
 | `CHUB.OPERATION.MODIFIER` | mutation | `amount` nombre<br>`assetId` *facultatif*<br>`categoryId` *facultatif*<br>`costCenterRef` *facultatif*<br>`date` *facultatif*<br>`direction` *facultatif*<br>`expectedRevision` nombre<br>`id` texte<br>`label` texte<br>`note` *facultatif*<br>`realizedDate` date<br>`requestKey` *facultatif*<br>`settled` oui-non<br>`taskId` *facultatif* | `capAlerts` liste<br>`operation` objet |
 | `CHUB.OPERATION.REGLER` | mutation | `expectedRevision` nombre<br>`fund` *facultatif*<br>`id` texte<br>`realizedAmount` nombre<br>`realizedDate` date<br>`requestKey` *facultatif* | `capAlerts` liste<br>`operation` objet |
 | `CHUB.OPERATION.ANNULER_REGLEMENT` | mutation | `expectedRevision` nombre<br>`id` texte<br>`requestKey` *facultatif* | `operation` objet |
@@ -393,6 +397,7 @@ Fichier généré par `npm run contrat -- --maj` : ne pas le modifier à la main
 | `CHUB.FAMILLE.PHOTOS.APERCEVOIR` | apercu | `jour` date | `cycle` objet<br>`depensesCents` nombre<br>`jour` date<br>`membres` nombre<br>`objectifs` nombre<br>`postes` nombre<br>`projets` nombre<br>`revenusCents` nombre<br>`soldeCents` nombre<br>`stockCents` nombre |
 | `CHUB.FAMILLE.PROJETS.LISTER` | lecture | — | `groupes` liste<br>`groupes[]` objet<br>`membres` liste<br>`membres[]` objet<br>`projets` liste<br>`projets[]` objet<br>`synthese` objet |
 | `CHUB.FAMILLE.PROJETS.LIRE` | lecture | `id` texte | `depassements` liste<br>`depassements[]` objet<br>`groupes` liste<br>`groupes[]` objet<br>`jalons` liste<br>`jalons[]` objet<br>`lots` liste<br>`lots[]` objet<br>`mouvements` liste<br>`mouvements[]` objet<br>`participants` liste<br>`participants[]` objet<br>`participe` oui-non<br>`projet` objet<br>`sujets` liste<br>`sujets[]` objet |
+| `CHUB.FAMILLE.PROJETS.EXPORTER_MARKDOWN` | telechargement | `id` texte | `(fichier)` fichier |
 | `CHUB.FAMILLE.PROJETS.CREER` | mutation | `debut` date<br>`description` texte<br>`enveloppeCagnotte` nombre<br>`enveloppeCycle` nombre<br>`enveloppePatrimoine` nombre<br>`fin` date<br>`gabarit` texte<br>`participants` liste<br>`participants[]` objet<br>`participants[].cagnotteVisee` nombre<br>`participants[].membreId` texte<br>`requestKey` texte<br>`responsableId` texte<br>`statut` *facultatif*<br>`titre` texte | `projetId` texte<br>`replayed` oui-non |
 | `CHUB.FAMILLE.PROJETS.MODIFIER` | mutation | `description` texte<br>`expectedRevision` nombre<br>`id` texte | `projetId` texte<br>`revision` nombre<br>`written` oui-non |
 | `CHUB.FAMILLE.PROJETS.STATUER` | mutation | `expectedRevision` nombre<br>`id` texte<br>`statut` texte | `projetId` texte<br>`revision` nombre<br>`written` oui-non |
@@ -434,5 +439,7 @@ Fichier généré par `npm run contrat -- --maj` : ne pas le modifier à la main
 | Demande | Effet | Champs envoyés | Champs reçus |
 |---|---|---|---|
 | `CHUB.FINANCER.MOTEUR.LIRE` | lecture | — | `organs` liste<br>`organs[]` objet<br>`parts` liste<br>`parts[]` objet<br>`plugged` objet<br>`version` texte |
-| `CHUB.FINANCER.ENVELOPPES.LISTER` | lecture | — | `enveloppes` liste<br>`enveloppes[]` objet |
+| `CHUB.FINANCER.REGLES.LIRE` | lecture | — | `cibles` liste<br>`cibles[]` objet<br>`parametres` liste<br>`parametres[]` objet |
+| `CHUB.FINANCER.ENVELOPPES.LISTER` | lecture | `fundingSource` *facultatif*<br>`status` *facultatif*<br>`targetType` *facultatif* | `enveloppes` liste<br>`enveloppes[]` objet |
 | `CHUB.FINANCER.ENVELOPPES.LIRE` | lecture | `id` texte | `abandonPreview` objet<br>`envelope` objet<br>`figures` objet<br>`overruns` liste<br>`requests` liste<br>`returns` liste<br>`sources` liste<br>`sources[]` objet<br>`target` vide |
+| `CHUB.FINANCER.ENVELOPPES.APERCU_ABANDON` | apercu | `id` texte | `abandonPreview` objet<br>`envelopeId` texte<br>`status` texte<br>`statusLabel` texte<br>`target` vide |

@@ -341,6 +341,15 @@ async function suiteDuScenario({ socle, base, cookie, userId, memberId, projectI
   });
   await appeler('POST', `${versActifs}/reset`, { expectedRevision: actifsOn.parameter.revision, note: 'Retour défaut' });
 
+  // Import bancaire CSV / OFX : aperçu sans écriture puis exécution atomique idempotente.
+  const csvReleve = 'Date;Libellé;Montant\n2026-12-08;Boulangerie du coin;-14,50\n2026-12-09;Remboursement mutuelle;25,00\n';
+  const apercuImport = await appeler('POST', '/api/mon-projet-de-vie/operations/import/preview', { contenu: csvReleve, format: 'csv' });
+  await appeler('POST', '/api/mon-projet-de-vie/operations/import', {
+    requestKey: requestKey(),
+    ignorerDoublons: true,
+    lignes: apercuImport.lignes.map(({ date, direction, label, amount, costCenterRef }) => ({ date, direction, label, amount, costCenterRef })),
+  });
+
   await applicationAutonome({ appeler, requestKey, projectId, aaApp });
 
   // Le scénario de chaque application inscrite : le compte principal, et un second qui peut le rejoindre.
@@ -375,6 +384,8 @@ async function lireTout({ appeler, base, cookie, etat, noter, userId, projectId,
   const [fichier] = [await appeler('GET', '/api/om/csv')].flat();
   const aa = (await appeler('GET', `/api/aa/${aaApp}/refThemes`)).items[0];
   const avecFiltres = {
+    '/api/chub/schemas': ['?demande=CHUB.SESSION.DECONNECTER'],
+    '/api/chub/openapi': ['?demande=CHUB.SESSION.DECONNECTER'],
     '/api/cycle': ['?anchorDay=5&date=2026-12-10&amount=100'],
     '/api/mon-projet-de-vie/periods/by-date': ['?date=2026-12-10'],
     '/api/mon-projet-de-vie/periods': ['', '?before=2026-12&limit=3'],

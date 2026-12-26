@@ -4,6 +4,7 @@
 // et projette la réponse en flux normalisés (Classe 1 `vueUtilisateur` + Classe 4 `pilotage` 4a–4f).
 import { fail } from '../m_erreurs.mjs';
 import { separerFluxReponse } from '../../../../shared/moteur/m_flux.mjs';
+import { construireBundleSchemas, construireOpenApiChub, validerEntreeSchema } from './m_chub_schemas.mjs';
 
 export const CHUB_PROTOCOL_VERSION = '1.0.0';
 
@@ -33,7 +34,7 @@ const CONTEXTE_HORS_BODY = new Set(['targetUserId']);
  * @param {Array<{ method: string, pattern: string, re?: RegExp, keys?: string[], handler?: Function, module: string, httpSpecial?: string }>} routes
  * @param {readonly any[]} catalogue
  */
-export function createChubBus(routes, catalogue = [], { expositions = [] } = {}) {
+export function createChubBus(routes, catalogue = [], { expositions = [], champs = {}, info = {} } = {}) {
   const parDemande = new Map();
   const routeParCle = new Map();
   for (const r of routes) routeParCle.set(`${r.method} ${r.pattern}`, r);
@@ -48,6 +49,7 @@ export function createChubBus(routes, catalogue = [], { expositions = [] } = {})
       transport: entry.transport ?? 'json',
       publique: Boolean(entry.publique),
       idempotenceEtat: Boolean(entry.idempotenceEtat),
+      schema: entry.schema ?? null,
       cible,
     });
   }
@@ -85,6 +87,11 @@ export function createChubBus(routes, catalogue = [], { expositions = [] } = {})
           conflict: 'entree_contexte',
         });
       }
+    }
+
+    // Validation d'entrée déclarative JSON Schema (opt-in si la demande déclare `schema.entree`).
+    if (entry.schema?.entree) {
+      validerEntreeSchema(entree, entry.schema.entree, code);
     }
 
     const params = {};
@@ -210,7 +217,24 @@ export function createChubBus(routes, catalogue = [], { expositions = [] } = {})
     };
   }
 
+  const schemasPublic = (filtre = {}) => construireBundleSchemas({
+    entries: parDemande.values(),
+    champs,
+    clesAutorisees: CHUB_CONTEXTE_CLES_AUTORISEES,
+    protocole: CHUB_PROTOCOL_VERSION,
+    filtre,
+  });
+
+  const openApiPublic = (filtre = {}) => construireOpenApiChub({
+    entries: parDemande.values(),
+    champs,
+    clesAutorisees: CHUB_CONTEXTE_CLES_AUTORISEES,
+    protocole: CHUB_PROTOCOL_VERSION,
+    filtre,
+    info,
+  });
+
   const meta = (code) => (typeof code === 'string' ? parDemande.get(code.trim()) ?? null : null);
 
-  return { resoudre, projeter, cataloguePublic, meta, taille: parDemande.size };
+  return { resoudre, projeter, cataloguePublic, schemasPublic, openApiPublic, meta, taille: parDemande.size };
 }

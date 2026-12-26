@@ -10,6 +10,8 @@ export type ChubDemande =
   | 'CHUB.INTERFACE.CONFIGURER'
   | 'CHUB.INTERFACE.REINITIALISER'
   | 'CHUB.CATALOGUE.LIRE'
+  | 'CHUB.CATALOGUE.SCHEMAS.LIRE'
+  | 'CHUB.CATALOGUE.OPENAPI.LIRE'
   | 'CHUB.SESSION.ETAT.LIRE'
   | 'CHUB.SESSION.INSCRIRE'
   | 'CHUB.SESSION.CONNECTER'
@@ -173,7 +175,9 @@ export type ChubDemande =
   | 'CHUB.MOUVEMENTS.REGLEMENTS_PAR_CYCLE.LIRE'
   | 'CHUB.MOUVEMENTS.HISTORIQUE.LIRE'
   | 'CHUB.MOUVEMENTS.APERCU.SIMULER'
+  | 'CHUB.MOUVEMENTS.IMPORT.APERCEVOIR'
   | 'CHUB.ENTREE.CREER'
+  | 'CHUB.MOUVEMENTS.IMPORT.EXECUTER'
   | 'CHUB.OPERATION.MODIFIER'
   | 'CHUB.OPERATION.REGLER'
   | 'CHUB.OPERATION.ANNULER_REGLEMENT'
@@ -271,6 +275,7 @@ export type ChubDemande =
   | 'CHUB.FAMILLE.PHOTOS.APERCEVOIR'
   | 'CHUB.FAMILLE.PROJETS.LISTER'
   | 'CHUB.FAMILLE.PROJETS.LIRE'
+  | 'CHUB.FAMILLE.PROJETS.EXPORTER_MARKDOWN'
   | 'CHUB.FAMILLE.PROJETS.CREER'
   | 'CHUB.FAMILLE.PROJETS.MODIFIER'
   | 'CHUB.FAMILLE.PROJETS.STATUER'
@@ -307,8 +312,10 @@ export type ChubDemande =
   | 'CHUB.FAMILLE.OBJECTIFS.MODIFIER'
   | 'CHUB.FAMILLE.CALENDRIER.LIRE'
   | 'CHUB.FINANCER.MOTEUR.LIRE'
+  | 'CHUB.FINANCER.REGLES.LIRE'
   | 'CHUB.FINANCER.ENVELOPPES.LISTER'
-  | 'CHUB.FINANCER.ENVELOPPES.LIRE';
+  | 'CHUB.FINANCER.ENVELOPPES.LIRE'
+  | 'CHUB.FINANCER.ENVELOPPES.APERCU_ABANDON';
 
 export interface ChubContratMeta {
   readonly demande: ChubDemande;
@@ -332,6 +339,8 @@ export const CHUB_CONTRATS: Readonly<Record<ChubDemande, ChubContratMeta>> = Obj
   'CHUB.INTERFACE.CONFIGURER': {"demande":"CHUB.INTERFACE.CONFIGURER","domaine":"interface","acteur":"administration","effet":"mutation","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":true,"exigeUtilisateur":false,"methode":"PUT","route":"/api/admin/parameters/:key","paramsChemin":["key"],"parametresFixes":{"key":"chub.interfaceActive"}},
   'CHUB.INTERFACE.REINITIALISER': {"demande":"CHUB.INTERFACE.REINITIALISER","domaine":"interface","acteur":"administration","effet":"mutation","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":true,"exigeUtilisateur":false,"methode":"POST","route":"/api/admin/parameters/:key/reset","paramsChemin":["key"],"parametresFixes":{"key":"chub.interfaceActive"}},
   'CHUB.CATALOGUE.LIRE': {"demande":"CHUB.CATALOGUE.LIRE","domaine":"interface","acteur":"chub","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":false,"methode":"GET","route":"/api/chub/catalogue","paramsChemin":[],"parametresFixes":null},
+  'CHUB.CATALOGUE.SCHEMAS.LIRE': {"demande":"CHUB.CATALOGUE.SCHEMAS.LIRE","domaine":"interface","acteur":"chub","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":false,"methode":"GET","route":"/api/chub/schemas","paramsChemin":[],"parametresFixes":null},
+  'CHUB.CATALOGUE.OPENAPI.LIRE': {"demande":"CHUB.CATALOGUE.OPENAPI.LIRE","domaine":"interface","acteur":"chub","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":false,"methode":"GET","route":"/api/chub/openapi","paramsChemin":[],"parametresFixes":null},
   'CHUB.SESSION.ETAT.LIRE': {"demande":"CHUB.SESSION.ETAT.LIRE","domaine":"session","acteur":"auth","effet":"lecture","transport":"json","publique":true,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":false,"methode":"GET","route":"/api/auth/status","paramsChemin":[],"parametresFixes":null},
   'CHUB.SESSION.INSCRIRE': {"demande":"CHUB.SESSION.INSCRIRE","domaine":"session","acteur":"auth","effet":"mutation","transport":"json","publique":true,"idempotence":true,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":false,"methode":"POST","route":"/api/auth/register","paramsChemin":[],"parametresFixes":null},
   'CHUB.SESSION.CONNECTER': {"demande":"CHUB.SESSION.CONNECTER","domaine":"session","acteur":"auth","effet":"mutation","transport":"json","publique":true,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":false,"methode":"POST","route":"/api/auth/login","paramsChemin":[],"parametresFixes":null},
@@ -495,7 +504,9 @@ export const CHUB_CONTRATS: Readonly<Record<ChubDemande, ChubContratMeta>> = Obj
   'CHUB.MOUVEMENTS.REGLEMENTS_PAR_CYCLE.LIRE': {"demande":"CHUB.MOUVEMENTS.REGLEMENTS_PAR_CYCLE.LIRE","domaine":"mouvements","acteur":"mon-projet-de-vie","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/mon-projet-de-vie/reglements-par-cycle","paramsChemin":[],"parametresFixes":null},
   'CHUB.MOUVEMENTS.HISTORIQUE.LIRE': {"demande":"CHUB.MOUVEMENTS.HISTORIQUE.LIRE","domaine":"mouvements","acteur":"mon-projet-de-vie","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/mon-projet-de-vie/history","paramsChemin":[],"parametresFixes":null},
   'CHUB.MOUVEMENTS.APERCU.SIMULER': {"demande":"CHUB.MOUVEMENTS.APERCU.SIMULER","domaine":"mouvements","acteur":"mon-projet-de-vie","effet":"apercu","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":false,"methode":"POST","route":"/api/mon-projet-de-vie/operations/preview","paramsChemin":[],"parametresFixes":null},
+  'CHUB.MOUVEMENTS.IMPORT.APERCEVOIR': {"demande":"CHUB.MOUVEMENTS.IMPORT.APERCEVOIR","domaine":"mouvements","acteur":"mon-projet-de-vie","effet":"apercu","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":false,"methode":"POST","route":"/api/mon-projet-de-vie/operations/import/preview","paramsChemin":[],"parametresFixes":null},
   'CHUB.ENTREE.CREER': {"demande":"CHUB.ENTREE.CREER","domaine":"operations","acteur":"mon-projet-de-vie","effet":"mutation","transport":"json","publique":false,"idempotence":true,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":false,"methode":"POST","route":"/api/mon-projet-de-vie/operations","paramsChemin":[],"parametresFixes":null},
+  'CHUB.MOUVEMENTS.IMPORT.EXECUTER': {"demande":"CHUB.MOUVEMENTS.IMPORT.EXECUTER","domaine":"operations","acteur":"mon-projet-de-vie","effet":"mutation","transport":"json","publique":false,"idempotence":true,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":false,"methode":"POST","route":"/api/mon-projet-de-vie/operations/import","paramsChemin":[],"parametresFixes":null},
   'CHUB.OPERATION.MODIFIER': {"demande":"CHUB.OPERATION.MODIFIER","domaine":"operations","acteur":"mon-projet-de-vie","effet":"mutation","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":true,"exigeUtilisateur":false,"methode":"PUT","route":"/api/mon-projet-de-vie/operations/:id","paramsChemin":["id"],"parametresFixes":null},
   'CHUB.OPERATION.REGLER': {"demande":"CHUB.OPERATION.REGLER","domaine":"operations","acteur":"mon-projet-de-vie","effet":"mutation","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":true,"exigeUtilisateur":false,"methode":"POST","route":"/api/mon-projet-de-vie/operations/:id/realize","paramsChemin":["id"],"parametresFixes":null},
   'CHUB.OPERATION.ANNULER_REGLEMENT': {"demande":"CHUB.OPERATION.ANNULER_REGLEMENT","domaine":"operations","acteur":"mon-projet-de-vie","effet":"mutation","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":true,"exigeUtilisateur":false,"methode":"POST","route":"/api/mon-projet-de-vie/operations/:id/cancel-realization","paramsChemin":["id"],"parametresFixes":null},
@@ -593,6 +604,7 @@ export const CHUB_CONTRATS: Readonly<Record<ChubDemande, ChubContratMeta>> = Obj
   'CHUB.FAMILLE.PHOTOS.APERCEVOIR': {"demande":"CHUB.FAMILLE.PHOTOS.APERCEVOIR","domaine":"famille","acteur":"famille","effet":"apercu","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":false,"methode":"POST","route":"/api/famille/photos/apercu","paramsChemin":[],"parametresFixes":null},
   'CHUB.FAMILLE.PROJETS.LISTER': {"demande":"CHUB.FAMILLE.PROJETS.LISTER","domaine":"famille","acteur":"famille","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":false,"methode":"GET","route":"/api/famille/projets","paramsChemin":[],"parametresFixes":null},
   'CHUB.FAMILLE.PROJETS.LIRE': {"demande":"CHUB.FAMILLE.PROJETS.LIRE","domaine":"famille","acteur":"famille","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":false,"methode":"GET","route":"/api/famille/projets/:id","paramsChemin":["id"],"parametresFixes":null},
+  'CHUB.FAMILLE.PROJETS.EXPORTER_MARKDOWN': {"demande":"CHUB.FAMILLE.PROJETS.EXPORTER_MARKDOWN","domaine":"famille","acteur":"famille","effet":"telechargement","transport":"telechargement","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":false,"methode":"GET","route":"/api/famille/projets/:id/export.md","paramsChemin":["id"],"parametresFixes":null},
   'CHUB.FAMILLE.PROJETS.CREER': {"demande":"CHUB.FAMILLE.PROJETS.CREER","domaine":"famille","acteur":"famille","effet":"mutation","transport":"json","publique":false,"idempotence":true,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":false,"methode":"POST","route":"/api/famille/projets","paramsChemin":[],"parametresFixes":null},
   'CHUB.FAMILLE.PROJETS.MODIFIER': {"demande":"CHUB.FAMILLE.PROJETS.MODIFIER","domaine":"famille","acteur":"famille","effet":"mutation","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":true,"exigeUtilisateur":false,"methode":"PUT","route":"/api/famille/projets/:id","paramsChemin":["id"],"parametresFixes":null},
   'CHUB.FAMILLE.PROJETS.STATUER': {"demande":"CHUB.FAMILLE.PROJETS.STATUER","domaine":"famille","acteur":"famille","effet":"mutation","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":true,"exigeUtilisateur":false,"methode":"POST","route":"/api/famille/projets/:id/statut","paramsChemin":["id"],"parametresFixes":null},
@@ -629,8 +641,10 @@ export const CHUB_CONTRATS: Readonly<Record<ChubDemande, ChubContratMeta>> = Obj
   'CHUB.FAMILLE.OBJECTIFS.MODIFIER': {"demande":"CHUB.FAMILLE.OBJECTIFS.MODIFIER","domaine":"famille","acteur":"famille","effet":"mutation","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":true,"exigeUtilisateur":false,"methode":"PUT","route":"/api/famille/objectifs/:id","paramsChemin":["id"],"parametresFixes":null},
   'CHUB.FAMILLE.CALENDRIER.LIRE': {"demande":"CHUB.FAMILLE.CALENDRIER.LIRE","domaine":"famille","acteur":"famille","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":false,"methode":"GET","route":"/api/famille/calendrier","paramsChemin":[],"parametresFixes":null},
   'CHUB.FINANCER.MOTEUR.LIRE': {"demande":"CHUB.FINANCER.MOTEUR.LIRE","domaine":"financer","acteur":"financer","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":false,"methode":"GET","route":"/api/financer/moteur","paramsChemin":[],"parametresFixes":null},
+  'CHUB.FINANCER.REGLES.LIRE': {"demande":"CHUB.FINANCER.REGLES.LIRE","domaine":"financer","acteur":"financer","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":false,"methode":"GET","route":"/api/financer/regles","paramsChemin":[],"parametresFixes":null},
   'CHUB.FINANCER.ENVELOPPES.LISTER': {"demande":"CHUB.FINANCER.ENVELOPPES.LISTER","domaine":"financer","acteur":"financer","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/financer/enveloppes","paramsChemin":[],"parametresFixes":null},
   'CHUB.FINANCER.ENVELOPPES.LIRE': {"demande":"CHUB.FINANCER.ENVELOPPES.LIRE","domaine":"financer","acteur":"financer","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/financer/enveloppes/:id","paramsChemin":["id"],"parametresFixes":null},
+  'CHUB.FINANCER.ENVELOPPES.APERCU_ABANDON': {"demande":"CHUB.FINANCER.ENVELOPPES.APERCU_ABANDON","domaine":"financer","acteur":"financer","effet":"apercu","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"POST","route":"/api/financer/enveloppes/:id/apercu-abandon","paramsChemin":["id"],"parametresFixes":null},
 });
 
 /** Retourne vrai si la demande CHUB est une lecture qui exige un profil utilisateur actif. */

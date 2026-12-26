@@ -3,8 +3,8 @@
 > **Document maître unique (v2.0 — fusion complète)** : ce document unifie et remplace définitivement les anciens documents séparés (`ARCHITECTURE-COUCHES-ET-CHUB.md` et `CONTRAT-INTERFACE-CHUB.md`). Il constitue **l'unique source de vérité** couvrant :
 > 1. La **stratification officielle des 6 strates** de RJS Forecast et la convention de nommage `M_` / `FN_` / `<SEC>_`.
 > 2. La **raison d'être, l'architecture interne et le protocole exact** de **`CHUB` (Central HUB)** (`protocole: "1.0.0"`, table SQL statique `M_interfaces`, coquille neutre `/forecast` & `/forecast/**`, bus `POST /api/chub/demande` + `GET /api/chub/flux` + `POST /api/chub/telecharger`, 4 classes de flux, 39 codes d'erreur, client `ChubClient`, garde-fou `controle:chub`).
-> 3. **10 chapitres fleuves (Domaines 0 à 9)** couvrant l'intégralité des **92 demandes du cœur `BPM`** (`3 CHUB.INTERFACE.*` + bijection 100 % sur les **82 routes de l'application back-office `BPM` N3**) : pour chaque domaine, tous les tenants et aboutissants fonctionnels, tout le contexte technique SQL/JS/OM, une fiche détaillée appel par appel (entrées, sorties, validations, erreurs exactes, effets de bord) et un guide de diagnostic terrain pour les incidents réels.
-> 4. **L'Annexe 1** (tableau normatif complet des 92 appels du cœur `BPM` avec exemples concrets sur chaque ligne), **l'Annexe 2** (appels transverses Socle `N0`–`N2`) et **l'Annexe 3** (les 16 capacités `BPM` prêtes non encore exposées dans « Mon projet de vie »).
+> 3. **10 chapitres fleuves (Domaines 0 à 9)** couvrant l'intégralité des **94 demandes du cœur `BPM`** (`3 CHUB.INTERFACE.*` + bijection 100 % sur les **82 routes de l'application back-office `BPM` N3**) : pour chaque domaine, tous les tenants et aboutissants fonctionnels, tout le contexte technique SQL/JS/OM, une fiche détaillée appel par appel (entrées, sorties, validations, erreurs exactes, effets de bord) et un guide de diagnostic terrain pour les incidents réels.
+> 4. **L'Annexe 1** (tableau normatif complet des 94 appels du cœur `BPM` avec exemples concrets sur chaque ligne), **l'Annexe 2** (appels transverses Socle `N0`–`N2`) et **l'Annexe 3** (les 16 capacités `BPM` prêtes non encore exposées dans « Mon projet de vie »).
 >
 > **Bible complète `CHUB` (`1 socle + 9 tomes` — Symétrie `3 × 3`)** :
 > - **Série A (Ossature Utilisateur → Interface → CHUB)** : [Tome 1 · Interfaces & Émetteurs](./Tome1-DOCUMENTATION-CHUB-INTERFACES-ET-EMETTEURS.md) · [Tome 2 · Données & Formulaires](./Tome2-DOCUMENTATION-CHUB-DONNEES-ET-FORMULAIRES.md) · [Tome 3 · Canal & Services Socle](./Tome3-DOCUMENTATION-CHUB-CANAL-ET-SERVICES-SOCLE.md)
@@ -40,14 +40,14 @@
 - [Chapitre 4 — Domaine 1 : Initialisation, Préparation & Composition `BPM` (4 appels)](#chapitre-4--domaine-1--initialisation-préparation--composition-bpm-4-appels)
 - [Chapitre 5 — Domaine 2 : Cycle, Horloge & Périodes `BPM` (5 appels)](#chapitre-5--domaine-2--cycle-horloge--périodes-bpm-5-appels)
 - [Chapitre 6 — Domaine 3 : Pilotage, Tableau de bord, Chiffres & Météo `BPM` (8 appels · 39 métriques · 26 variables)](#chapitre-6--domaine-3--pilotage-tableau-de-bord-chiffres--météo-bpm-8-appels--38-métriques--25-variables)
-- [Chapitre 7 — Domaine 4 : Mouvements, Registre, Échéances & Budget type `BPM` (10 appels)](#chapitre-7--domaine-4--mouvements-registre-échéances--budget-type-bpm-10-appels)
-- [Chapitre 8 — Domaine 5 : Saisie & Cycle de vie des Opérations et Récurrences `BPM` (10 appels)](#chapitre-8--domaine-5--saisie--cycle-de-vie-des-opérations-et-récurrences-bpm-10-appels)
+- [Chapitre 7 — Domaine 4 : Mouvements, Registre, Échéances & Budget type `BPM` (11 appels)](#chapitre-7--domaine-4--mouvements-registre-échéances--budget-type-bpm-11-appels)
+- [Chapitre 8 — Domaine 5 : Saisie & Cycle de vie des Opérations et Récurrences `BPM` (11 appels)](#chapitre-8--domaine-5--saisie--cycle-de-vie-des-opérations-et-récurrences-bpm-11-appels)
 - [Chapitre 9 — Domaine 6 : Postes & Plafonds de dépenses `BPM` (8 appels)](#chapitre-9--domaine-6--postes--plafonds-de-dépenses-bpm-8-appels)
 - [Chapitre 10 — Domaine 7 : Clôture de cycle & Bilans historiques `BPM` (9 appels)](#chapitre-10--domaine-7--clôture-de-cycle--bilans-historiques-bpm-9-appels)
 - [Chapitre 11 — Domaine 8 : Patrimoine, Vision, Projection & Objectifs datés `BPM` (15 appels)](#chapitre-11--domaine-8--patrimoine-vision-projection--objectifs-datés-bpm-15-appels)
 - [Chapitre 12 — Domaine 9 : Projets de la vie, Tâches & Financement `BPM` (20 appels)](#chapitre-12--domaine-9--projets-de-la-vie-tâches--financement-bpm-20-appels)
 - [Annexe 1 — Tableau Synthétique Complet du Contrat d'Interface `CHUB` (85 appels cœur BPM & exemples concrets)](#annexe-1--tableau-synthétique-complet-du-contrat-dinterface-chub-85-appels-cœur-bpm--exemples-concrets)
-- [Annexe 2 — Services transverses Socle (`N0`–`N2`) intégrés dans `CHUB` (211 demandes complémentaires)](#annexe-2--services-transverses-socle-n0n2-intégrés-dans-chub-133-demandes-complémentaires)
+- [Annexe 2 — Services transverses Socle (`N0`–`N2`) intégrés dans `CHUB` (216 demandes complémentaires)](#annexe-2--services-transverses-socle-n0n2-intégrés-dans-chub-133-demandes-complémentaires)
 - [Annexe 3 — Les 16 capacités Back-Office `BPM` prêtes mais non encore exposées dans « Mon projet de vie »](#annexe-3--les-16-capacités-back-office-bpm-prêtes-mais-non-encore-exposées-dans--mon-projet-de-vie-)
 
 ---
@@ -93,7 +93,7 @@ flowchart TB
   end
 
   subgraph S3["Strate 3 — Modules Back-Office (N0 → N3 · api/src/modules/)"]
-    N3["N3 · Application Back-Office : BPM (89 routes métier · 100 % back-office)"]
+    N3["N3 · Application Back-Office : BPM (91 routes métier · 100 % back-office)"]
     N2["N2 · Middlewares : Métiers (budget, patrimoine) · Transverses (financement, calendar, navigation, applications) · Technique (cycle)"]
     N1["N1 · Noyau transverse : core (MP_core_projects, MP_tasks)"]
     N0["N0 · Socle système : users, administration, object-management"]
@@ -178,7 +178,7 @@ L'application **`BPM` (`N3`)** est un module **100 % back-office** qui orchestre
 2. **Absence de point d'entrée neutre et débranchable** : impossible de basculer d'une interface à l'autre par un simple identifiant en base ni de verrouiller les interfaces inactives et vues middleware sans modifier le code du site.
 
 **`CHUB` (Central HUB)** instaure une **architecture en sablier / entonnoir** :
-- **Côté ouvert (Back-Office)** : `CHUB` traduit chaque demande normalisée (`CHUB.<DOMAINE>.<ACTION>`) vers l'acteur compétent — l'application `N3` (**`BPM`**, 82 routes), et tous les modules `N0` à `N2` : session, réglages, administration, noyau, calendrier, financement, applications autonomes. Au total, **303 demandes au catalogue**. D'autres applications `N3` peuvent s'y ajouter sans casser le protocole des interfaces.
+- **Côté ouvert (Back-Office)** : `CHUB` traduit chaque demande normalisée (`CHUB.<DOMAINE>.<ACTION>`) vers l'acteur compétent — l'application `N3` (**`BPM`**, 82 routes), et tous les modules `N0` à `N2` : session, réglages, administration, noyau, calendrier, financement, applications autonomes. Au total, **310 demandes au catalogue**. D'autres applications `N3` peuvent s'y ajouter sans casser le protocole des interfaces.
 - **Côté resserré (Goulet d'étranglement)** : `CHUB` ne sert **qu'une seule interface active** désignée par la table SQL `M_interfaces`, chargée par la **coquille neutre `/forecast`**, et impose un **langage normalisé en 4 classes** dans les deux sens.
 
 ---
@@ -1129,7 +1129,7 @@ Le Domaine 3 rassemble **toutes les vues de synthèse, de décision et de diagno
 
 ---
 
-# Chapitre 7 — Domaine 4 : Mouvements, Registre, Échéances & Budget type `BPM` (10 appels)
+# Chapitre 7 — Domaine 4 : Mouvements, Registre, Échéances & Budget type `BPM` (11 appels)
 
 > **Périmètre** : `domaine: "mouvements"` · `acteur: "bpm"` · **10 demandes uniques** (`7 MPV + Astra`, `3 BO-BPM seul`).
 > **Fichiers sources de référence** : `api/src/modules/mon-projet-de-vie/reads-register.mjs`, `api/src/modules/mon-projet-de-vie/reads.mjs`, `api/src/modules/mon-projet-de-vie/reglements-par-cycle.mjs`, `api/src/modules/budget/index.mjs`, `api/src/modules/budget/structure.mjs`, `base-de-donnees/objets/11-budget.sql`, `base-de-donnees/objets/18-reglements-cycles.sql`.
@@ -1168,7 +1168,7 @@ Le Domaine 4 assure **toute la lecture, l'exploration, le filtrage et la simulat
   - `PROC_MP_reglements_cycles` (`15-reglements-cycles.sql`) pour la matrice multi-cycles des projets.
 - **Simulation pure** : `CHUB.MOUVEMENTS.APERCU.SIMULER` utilise `om.simulate('previewEntry')` qui clone le brouillon en mémoire, construit l'opération/récurrence sans toucher PostgreSQL, réévalue les métriques et jette le brouillon (0 écriture, 0 verrou, 0 SSE).
 
-## 7.3 Fiches détaillées des 10 appels du Domaine 4
+## 7.3 Fiches détaillées des 11 appels du Domaine 4
 
 ### 7.3.1 `CHUB.MOUVEMENTS.REGISTRE.LIRE`
 - **Cible Back-Office** : `GET /api/mon-projet-de-vie/register` · Handler : `bpm.reads.register(ctx, q)` · **Exposition** : `mon-projet-de-vie`.
@@ -1308,6 +1308,12 @@ Le Domaine 4 assure **toute la lecture, l'exploration, le filtrage et la simulat
 }
 ```
 
+### 7.3.11 `CHUB.MOUVEMENTS.IMPORT.APERCEVOIR`
+- **Cible Back-Office** : `POST /api/mon-projet-de-vie/operations/import/preview` · Handler : `importBancaire.preview(ctx, body)` · **Exposition** : `mon-projet-de-vie`.
+- **Classe 3** : aucune (`effet: 'apercu'`, 0 écriture, 0 SSE). Validation déclarative JSON Schema active sur `entree`.
+- **Entrées (Classe 2)** : `{ contenu: string, format?: 'auto' | 'csv' | 'ofx', budgetId?, defaultCostCenterRef? }`.
+- **Sortie (`donnees`)** : HTTP `200 OK` · `{ format, budgetId, lignes[], totaux: { total, nouvelles, doublons, invalides, totalChargesCents, totalRevenusCents }, erreurs[], postes[] }`.
+
 ## 7.4 Diagnostics terrain (Domaine 4)
 
 | Symptôme réel | Cause exacte | Contrôle SQL / Résolution |
@@ -1318,9 +1324,9 @@ Le Domaine 4 assure **toute la lecture, l'exploration, le filtrage et la simulat
 | `HISTORIQUE.LIRE` affiche `expectedCents: null` sur les anciens cycles | Sur une période **close**, le solde attendu n'a plus de sens (seul le net réalisé `netCents` fait foi) ; la règle `null ≠ 0` renvoie `null`. | Afficher `netCents` pour les cycles clos (`recorded: true`), et `expectedCents` pour les cycles ouverts. |
 
 
-# Chapitre 8 — Domaine 5 : Saisie & Cycle de vie des Opérations et Récurrences `BPM` (10 appels)
+# Chapitre 8 — Domaine 5 : Saisie & Cycle de vie des Opérations et Récurrences `BPM` (11 appels)
 
-> **Périmètre** : `domaine: "operations"` · `acteur: "bpm"` · **10 demandes uniques** (`10 MPV + Astra` — 100 % couverts dans les deux interfaces).
+> **Périmètre** : `domaine: "operations"` · `acteur: "bpm"` · **11 demandes uniques** (`11 MPV` — 100 % couverts).
 > **Fichiers sources de référence** : `api/src/modules/budget/index.mjs`, `api/src/modules/budget/recurrence-commands.mjs`, `api/src/modules/budget/funding.mjs`, `api/src/modules/mon-projet-de-vie/routes.mjs` (`withCapAlerts`), `api/src/modules/financement/index.mjs` (`settlementGuard`, `fundSettlement`).
 
 ## 8.1 Tenants et aboutissants fonctionnels
@@ -1361,7 +1367,7 @@ stateDiagram-v2
 - **Alimentation de `M_EXT_0_points`** : une opération ponctuelle annulée depuis `planned` (`cancelledFrom = 'planned'`) ou une occurrence écartée apparaît dans `M_EXT_0_points` (`statut = 'skipped'`).
 - **Piège d'optimistic concurrency silencieux** : créer une première récurrence de charge via `ENTREE.CREER` exécute `initRecurringCaps`, ce qui **incrémente `MB_budgets.revision` du budget de vie** en arrière-plan ! Un écran qui enchaîne immédiatement `CHUB.PLAFONDS.DEFINIR` avec l'ancienne révision du budget de vie prendra `409 STALE_VERSION`.
 
-## 8.3 Fiches détaillées des 10 appels du Domaine 5
+## 8.3 Fiches détaillées des 11 appels du Domaine 5
 
 ### 8.3.1 `CHUB.ENTREE.CREER`
 - **Cible Back-Office** : `POST /api/mon-projet-de-vie/operations` · Handler : `budget.createEntry()` + `withCapAlerts` · **Exposition** : `mon-projet-de-vie`.
@@ -1546,6 +1552,12 @@ stateDiagram-v2
   "contexte": { "expectedRevision": 4 }
 }
 ```
+
+### 8.3.11 `CHUB.MOUVEMENTS.IMPORT.EXECUTER`
+- **Cible Back-Office** : `POST /api/mon-projet-de-vie/operations/import` · Handler : `importBancaire.execute(ctx, body)` · **Exposition** : `mon-projet-de-vie`.
+- **Classe 3 requise** : `requestKey` obligatoire (`exigerCleChub: true`, commande atomique idempotente `importBankOperations`). Validation déclarative JSON Schema active sur `entree`.
+- **Entrées (Classe 2)** : `{ contenu?, format?, lignes?, budgetId?, defaultCostCenterRef?, status?: 'realized' | 'planned', ignorerDoublons?: boolean }`.
+- **Sortie (`donnees`)** : HTTP `200 OK` · `{ replayed, budgetId, createdCount, skippedDuplicatesCount, operationIds[], capAlerts[] }`.
 
 ## 8.4 Diagnostics terrain (Domaine 5)
 
@@ -2358,13 +2370,13 @@ flowchart LR
 
 ---
 
-> **Périmètre** : le catalogue exécutable `CHUB_CATALOGUE` (`api/src/produit/chub-catalogue.mjs`) couvre **303 demandes au catalogue** (100 % des **292 routes modules `N0`–`N3`** + **9 cibles HTTP spéciales** + **2 alias à clé fixe**) sur 3 transports (`POST /api/chub/demande`, `GET /api/chub/flux`, `POST /api/chub/telecharger`), avec **fermeture complète des routes HTTP directes en exploitation (`404 horsChub: true`)**. Les **85 fiches ci-dessous** conservent l'inventaire détaillé du cœur `BPM` (`N3`) et de la sélection d'interface (`Domaine 0`). Les **131 demandes `N0`–`N2` & transverses** complètes sont générées mécaniquement dans `web/src/app/chub/chub-contrats.gen.ts` (`npm run chub:contrats`) et vérifiées par la porte CI bloquante `npm run controle:chub -- --verifier`.
+> **Périmètre** : le catalogue exécutable `CHUB_CATALOGUE` (`api/src/produit/chub-catalogue.mjs`) couvre **310 demandes au catalogue** (100 % des **297 routes modules `N0`–`N3`** + **11 cibles HTTP spéciales** + **2 alias à clé fixe**) sur 3 transports (`POST /api/chub/demande`, `GET /api/chub/flux`, `POST /api/chub/telecharger`), avec **fermeture complète des routes HTTP directes en exploitation (`404 horsChub: true`)**. Les **85 fiches ci-dessous** conservent l'inventaire détaillé du cœur `BPM` (`N3`) et de la sélection d'interface (`Domaine 0`). Les **131 demandes `N0`–`N2` & transverses** complètes sont générées mécaniquement dans `web/src/app/chub/chub-contrats.gen.ts` (`npm run chub:contrats`) et vérifiées par la porte CI bloquante `npm run controle:chub -- --verifier`.
 
 # Annexe 1 — Tableau Synthétique Complet du Contrat d'Interface `CHUB` (85 appels cœur BPM & exemples concrets)
 
-> **Règle de lecture** : cette annexe absorbe et enrichit l'ancien document `CONTRAT-INTERFACE-CHUB.md`. Elle présente en un seul endroit les **92 demandes du cœur `BPM`** (`3 CHUB.INTERFACE.*` + **89 routes `BPM` N3**) réparties par domaine. Pour chaque ligne, la **colonne 2** donne à la fois l'**appel générique** (`CHUB → Back-Office`) **et un ou plusieurs exemples concrets significatifs** d'invocation via `POST /api/chub/demande`. Pour le détail intégral des entrées/sorties, validations, effets de bord et diagnostics d'incident, se reporter au chapitre correspondant (Chapitres 3 à 12).
+> **Règle de lecture** : cette annexe absorbe et enrichit l'ancien document `CONTRAT-INTERFACE-CHUB.md`. Elle présente en un seul endroit les **94 demandes du cœur `BPM`** (`3 CHUB.INTERFACE.*` + **91 routes `BPM` N3**) réparties par domaine. Pour chaque ligne, la **colonne 2** donne à la fois l'**appel générique** (`CHUB → Back-Office`) **et un ou plusieurs exemples concrets significatifs** d'invocation via `POST /api/chub/demande`. Pour le détail intégral des entrées/sorties, validations, effets de bord et diagnostics d'incident, se reporter au chapitre correspondant (Chapitres 3 à 12).
 
-## Synthèse chiffrée des 92 demandes du cœur `BPM`
+## Synthèse chiffrée des 94 demandes du cœur `BPM`
 
 | Domaine `CHUB` | Chapitre | Total appels | `chub` | `mon-projet-de-vie` | `astra` | `mon-projet-de-vie-bo` |
 | --- | :---: | ---: | ---: | ---: | ---: | ---: |
@@ -2372,8 +2384,8 @@ flowchart LR
 | 1. Initialisation, Préparation & Composition (`BPM`) | [Ch. 4](#chapitre-4--domaine-1--initialisation-préparation--composition-bpm-4-appels) | **4** | 0 | 1 | 0 | 3 |
 | 2. Cycle, Horloge & Périodes (`BPM`) | [Ch. 5](#chapitre-5--domaine-2--cycle-horloge--périodes-bpm-5-appels) | **5** | 0 | 2 | 0 | 3 |
 | 3. Pilotage, Tableau de bord, Chiffres & Météo (`BPM`) | [Ch. 6](#chapitre-6--domaine-3--pilotage-tableau-de-bord-chiffres--météo-bpm-8-appels--38-métriques--25-variables) | **8** | 0 | 7 | 0 | 1 |
-| 4. Mouvements, Registre, Échéances & Budget type (`BPM`) | [Ch. 7](#chapitre-7--domaine-4--mouvements-registre-échéances--budget-type-bpm-10-appels) | **10** | 0 | 7 | 0 | 3 |
-| 5. Saisie & Cycle de vie Opérations / Récurrences (`BPM`) | [Ch. 8](#chapitre-8--domaine-5--saisie--cycle-de-vie-des-opérations-et-récurrences-bpm-10-appels) | **10** | 0 | 10 | 0 | 0 |
+| 4. Mouvements, Registre, Échéances & Budget type (`BPM`) | [Ch. 7](#chapitre-7--domaine-4--mouvements-registre-échéances--budget-type-bpm-11-appels) | **11** | 0 | 8 | 0 | 3 |
+| 5. Saisie & Cycle de vie Opérations / Récurrences (`BPM`) | [Ch. 8](#chapitre-8--domaine-5--saisie--cycle-de-vie-des-opérations-et-récurrences-bpm-11-appels) | **11** | 0 | 11 | 0 | 0 |
 | 6. Postes & Plafonds de dépenses (`BPM`) | [Ch. 9](#chapitre-9--domaine-6--postes--plafonds-de-dépenses-bpm-8-appels) | **8** | 0 | 7 | 0 | 1 |
 | 7. Clôture de cycle & Bilans historiques (`BPM`) | [Ch. 10](#chapitre-10--domaine-7--clôture-de-cycle--bilans-historiques-bpm-9-appels) | **9** | 0 | 7 | 0 | 2 |
 | 8. Patrimoine, Vision, Projection & Objectifs datés (`BPM`) | [Ch. 11](#chapitre-11--domaine-8--patrimoine-vision-projection--objectifs-datés-bpm-15-appels) | **15** | 0 | 14 | 0 | 1 |
@@ -2430,7 +2442,7 @@ flowchart LR
 
 ---
 
-### A1.4 Domaine 4 — Mouvements, Registre, Échéances & Budget type `BPM` (10 appels)
+### A1.4 Domaine 4 — Mouvements, Registre, Échéances & Budget type `BPM` (11 appels)
 
 | Demande unique `CHUB` & Entrée `Interface → CHUB` (variations) | Appel générique `CHUB → BPM (N3)` & Exemple(s) concret(s) | Description purement technique | Description purement fonctionnelle |
 | --- | --- | --- | --- |
@@ -2444,10 +2456,11 @@ flowchart LR
 | **`CHUB.MOUVEMENTS.REGLEMENTS_PAR_CYCLE.LIRE`**<br>• **Var. 1** : `{}` (`3`)<br>• **Var. 2** : `{ cycles: 1..12 }` | **Générique** : `GET /api/mon-projet-de-vie/reglements-par-cycle` (`mon-projet-de-vie`)<br>**Ex.** : `{ "demande": "CHUB.MOUVEMENTS.REGLEMENTS_PAR_CYCLE.LIRE", "entree": { "cycles": 6 } }` | `PROC_MP_reglements_cycles` : matrice multi-cycles (`clos`/`a-cloturer`/`en-cours` + `prochain`) ventilée par source et projet. | Tableau historique multi-cycles des dépenses réellement réglées par projet. |
 | **`CHUB.MOUVEMENTS.HISTORIQUE.LIRE`**<br>• **Var. 1** : `{}` (`limit=6`)<br>• **Var. 2** : `{ before?, limit?: 1..120 }`<br>• **Var. 3** : `{ ..., future: 0..24 }` | **Générique** : `GET /api/mon-projet-de-vie/history` (`mon-projet-de-vie`)<br>**Ex.** : `{ "demande": "CHUB.MOUVEMENTS.HISTORIQUE.LIRE", "entree": { "limit": 12, "future": 3 } }` | Synthèse paginée par période (`recorded`, `netCents`, `expectedCents` `null` si clos, `patrimoineCents`) + `futureRows[]`. | Suit l'évolution cycle par cycle des revenus, dépenses, soldes et patrimoine. |
 | **`CHUB.MOUVEMENTS.APERCU.SIMULER`**<br>• **Var. 1 (Ponctuelle)** : `{ direction, amount, costCenterRef, cadence: 'once', date?, status?, realizedDate?, accountingDate?, fundingSource?, budgetId?, taskId? }`<br>• **Var. 2 (Récurrence)** : `{ ..., cadence: 'weekly'\|'monthly'\|'yearly', firstDate, endDate? }` | **Générique** : `POST /api/mon-projet-de-vie/operations/preview` (`mon-projet-de-vie`)<br>**Ex.** : `{ "demande": "CHUB.MOUVEMENTS.APERCU.SIMULER", "entree": { "direction": "charge", "amount": 250, "costCenterRef": "std:loisirs", "cadence": "once", "date": "2026-12-22" } }` | `om.simulate('previewEntry')` pur en mémoire (0 écriture, 0 SSE). Calcule `before`/`after` (`netCents`, `expectedCents`, `stockCents`, `stockEstimateCents`). | Montre instantanément l'impact d'une saisie sur le solde et le patrimoine avant validation. |
+| **`CHUB.MOUVEMENTS.IMPORT.APERCEVOIR`**<br>• **Var. 1** : `{ contenu, format?: 'auto'\|'csv'\|'ofx', budgetId?, defaultCostCenterRef? }` | **Générique** : `POST /api/mon-projet-de-vie/operations/import/preview` (`mon-projet-de-vie`)<br>**Ex.** : `{ "demande": "CHUB.MOUVEMENTS.IMPORT.APERCEVOIR", "entree": { "contenu": "Date;Libellé;Montant\n2026-12-08;Boulangerie;-14,50", "format": "auto" } }` | Analyse CSV/OFX sans écriture (`effet: 'apercu'`), validation JSON Schema, détection des doublons sur empreinte et résolution automatique des postes. | Prévisualise un relevé bancaire et signale les doublons avant tout enregistrement. |
 
 ---
 
-### A1.5 Domaine 5 — Saisie & Cycle de vie des Opérations et Récurrences `BPM` (10 appels)
+### A1.5 Domaine 5 — Saisie & Cycle de vie des Opérations et Récurrences `BPM` (11 appels)
 
 | Demande unique `CHUB` & Entrée `Interface → CHUB` (variations) | Appel générique `CHUB → BPM (N3)` & Exemple(s) concret(s) | Description purement technique | Description purement fonctionnelle |
 | --- | --- | --- | --- |
@@ -2461,6 +2474,7 @@ flowchart LR
 | **`CHUB.RECURRENCE.ECARTER_ECHEANCE`**<br>• **Var. 1** : `{ recurrenceId, occurrenceDate }`<br>• **Var. 2** : `{ recurrenceId, occurrenceDate, reason }` *(+ Classe 3 `requestKey`)* | **Générique** : `POST /api/mon-projet-de-vie/recurrences/:id/skip` (`mon-projet-de-vie`)<br>**Ex.** : `{ "demande": "CHUB.RECURRENCE.ECARTER_ECHEANCE", "entree": { "recurrenceId": "rec_01J...", "occurrenceDate": "2026-12-15", "reason": "Mois offert" }, "contexte": { "requestKey": "skip-abo-1215" } }` | Commande idempotente créant une opération `cancelled` sur `(recurrenceId, occurrenceDate)` sans toucher les autres mois. | Écarte ponctuellement une occurrence qui n'aura pas lieu tout en gardant la série active. |
 | **`CHUB.RECURRENCE.RETABLIR_ECHEANCE`**<br>• **Var. 1** : `{ recurrenceId, occurrenceDate }` *(+ Classe 3 `expectedRevision` de **l'opération écartée** !)* | **Générique** : `POST /api/mon-projet-de-vie/recurrences/:id/restore` (`mon-projet-de-vie`)<br>**Ex.** : `{ "demande": "CHUB.RECURRENCE.RETABLIR_ECHEANCE", "entree": { "recurrenceId": "rec_01J...", "occurrenceDate": "2026-12-15" }, "contexte": { "expectedRevision": 1 } }` | Repasse l'opération écartée `cancelled → planned` (`expectedRevision` = `skipped[i].revision`, PAS `recurrence.revision`). | Rétablit une échéance précédemment écartée pour qu'elle redevienne attendue. |
 | **`CHUB.RECURRENCE.ANNULER`**<br>• **Var. 1** : `{ id, reason? }`<br>• **Var. 2** : `{ id, reason?, removeIn: { from, to } }` *(+ Classe 3 `expectedRevision`)* | **Générique** : `POST /api/mon-projet-de-vie/recurrences/:id/cancel` (`mon-projet-de-vie`)<br>**Ex.** : `{ "demande": "CHUB.RECURRENCE.ANNULER", "entree": { "id": "rec_01J...", "reason": "Contrat résilié", "removeIn": { "from": "2026-12-01", "to": "2026-12-31" } }, "contexte": { "expectedRevision": 4 } }` | Pose `cancelledAt = today()` sur `MB_recurrences` et annule les opérations matérialisées ouvertes de `removeIn`. | Supprime une définition récurrente (et optionnellement ses règlements sur le cycle ouvert). |
+| **`CHUB.MOUVEMENTS.IMPORT.EXECUTER`**<br>• **Var. 1 (Texte)** : `{ contenu, format?, budgetId?, status?, ignorerDoublons? }`<br>• **Var. 2 (Lignes vérifiées)** : `{ lignes[], budgetId?, status?, ignorerDoublons? }` *(+ Classe 3 `requestKey`)* | **Générique** : `POST /api/mon-projet-de-vie/operations/import` (`mon-projet-de-vie`)<br>**Ex.** : `{ "demande": "CHUB.MOUVEMENTS.IMPORT.EXECUTER", "entree": { "lignes": [{ "date": "2026-12-08", "direction": "charge", "label": "Boulangerie", "amount": 14.5, "costCenterRef": "std:alimentation" }], "ignorerDoublons": true }, "contexte": { "requestKey": "import-20261208-1" } }` | Commande atomique idempotente `importBankOperations` (`exigerCleChub: true`, validation JSON Schema), dédoublonnage transactionnel + `budget.buildOperation` + `capAlerts`. | Importe en lot un relevé bancaire CSV ou OFX sans doublon et en une seule transaction. |
 
 
 ---
@@ -2545,9 +2559,9 @@ flowchart LR
 
 ---
 
-# Annexe 2 — Services transverses Socle (`N0`–`N2`) intégrés dans `CHUB` (211 demandes complémentaires)
+# Annexe 2 — Services transverses Socle (`N0`–`N2`) intégrés dans `CHUB` (216 demandes complémentaires)
 
-En complément des **92 demandes du cœur `BPM`**, toutes les familles de services transverses du socle (`N0` à `N2`, `AA_*`, OM binaires et SSE `N-1`) passent **exclusivement par `CHUB`** (les routes internes ci-dessous sont fermées en accès HTTP direct en exploitation, `404 horsChub: true`) :
+En complément des **94 demandes du cœur `BPM`**, toutes les familles de services transverses du socle (`N0` à `N2`, `AA_*`, OM binaires et SSE `N-1`) passent **exclusivement par `CHUB`** (les routes internes ci-dessous sont fermées en accès HTTP direct en exploitation, `404 horsChub: true`) :
 
 | Groupe Socle | Niveau | Cibles internes (exécutées via `CHUB`) | Rôle technique & fonctionnel |
 | --- | :---: | --- | --- |

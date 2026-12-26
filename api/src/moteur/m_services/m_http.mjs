@@ -41,6 +41,8 @@ export const CHUB_ROUTES_HTTP = Object.freeze([
   Object.freeze({ method: 'POST', pattern: '/api/auth/credentials', module: 'auth', httpSpecial: 'auth' }),
   Object.freeze({ method: 'GET', pattern: '/api/admin/runtime', module: 'administration', httpSpecial: 'runtime' }),
   Object.freeze({ method: 'GET', pattern: '/api/chub/catalogue', module: 'chub', httpSpecial: 'catalogue' }),
+  Object.freeze({ method: 'GET', pattern: '/api/chub/schemas', module: 'chub', httpSpecial: 'schemas' }),
+  Object.freeze({ method: 'GET', pattern: '/api/chub/openapi', module: 'chub', httpSpecial: 'openapi' }),
   Object.freeze({ method: 'GET', pattern: '/api/chub/flux', module: 'chub', httpSpecial: 'flux' }),
 ]);
 /** Méthodes sans effet : seules à échapper au contrôle de l'origine et du type de contenu. */
@@ -133,8 +135,10 @@ export function createHttpHandler(socle, {
     }
   }
   const chubCatalogue = socle.registry.extensions('chubCatalogue').flatMap((fn) => fn());
+  const chubChamps = Object.assign({}, ...socle.registry.extensions('chubChamps').map((fn) => fn()));
   const chubBus = createChubBus([...routes, ...CHUB_ROUTES_HTTP], chubCatalogue, {
     expositions: socle.registry.extensions('chubExpositions').flatMap((fn) => fn()),
+    champs: chubChamps,
   });
   // Champs rendus obligatoires dans Réglages : contrôlés ici, à l'entrée, pour toutes les demandes des formulaires déclarés.
   const champsObligatoires = createChampsObligatoires(socle.registry.extensions('chubFormulaires').flatMap((fn) => fn()));
@@ -747,6 +751,32 @@ export function createHttpHandler(socle, {
           return send(
             200,
             chubBus.projeter(entry, chubBus.cataloguePublic(), { ecritureEffective: false, compacte }),
+            { 'x-chub-effect': 'lecture', 'x-chub-written': '0' },
+          );
+        }
+        if (entry.cible.httpSpecial === 'schemas') {
+          guard('GET', '/api/chub/schemas', ctxFull);
+          const filtre = {
+            demande: query.get('demande') ?? undefined,
+            domaine: query.get('domaine') ?? undefined,
+            acteur: query.get('acteur') ?? undefined,
+          };
+          return send(
+            200,
+            chubBus.projeter(entry, chubBus.schemasPublic(filtre), { ecritureEffective: false, compacte }),
+            { 'x-chub-effect': 'lecture', 'x-chub-written': '0' },
+          );
+        }
+        if (entry.cible.httpSpecial === 'openapi') {
+          guard('GET', '/api/chub/openapi', ctxFull);
+          const filtre = {
+            demande: query.get('demande') ?? undefined,
+            domaine: query.get('domaine') ?? undefined,
+            acteur: query.get('acteur') ?? undefined,
+          };
+          return send(
+            200,
+            chubBus.projeter(entry, chubBus.openApiPublic(filtre), { ecritureEffective: false, compacte }),
             { 'x-chub-effect': 'lecture', 'x-chub-written': '0' },
           );
         }

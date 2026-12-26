@@ -35,9 +35,9 @@ test('CHUB Bus · bijection intégrale catalogue (140 demandes du socle + demand
   const mpvRoutes = socle.routesOf(mpvMod).map(([m, p]) => `${m} ${p}`).sort();
   const catalogueMpv = CHUB_CATALOGUE.filter((e) => e.acteur === 'mon-projet-de-vie').map((e) => `${e.methode} ${e.route}`).sort();
 
-  assert.equal(mpvRoutes.length, 89, 'Mon projet de vie (N3) expose 89 routes');
+  assert.equal(mpvRoutes.length, 91, 'Mon projet de vie (N3) expose 91 routes');
   assert.deepEqual(catalogueMpv, mpvRoutes, 'chaque route Mon projet de vie (N3) correspond à exactement une demande CHUB');
-  assert.equal(CHUB_CATALOGUE.length, 140 + demandesDesApplications);
+  assert.equal(CHUB_CATALOGUE.length, 142 + demandesDesApplications);
 
   const res = await fetch(`${base}/api/chub/demande`, {
     method: 'POST',
@@ -185,8 +185,8 @@ test('CHUB · garde-fou statique controle:chub sans anomalie et test négatif Po
   assert.equal(bilan.interfaces, CHUB_INTERFACES.length);
   assert.equal(bilan.catalogue, CHUB_CATALOGUE.length);
   assert.equal(bilan.moduleRoutes, 129 + demandesDesApplications);
-  assert.equal(bilan.httpRoutes, 9);
-  assert.equal(bilan.routesParApplication['mon-projet-de-vie'], 89);
+  assert.equal(bilan.httpRoutes, 11);
+  assert.equal(bilan.routesParApplication['mon-projet-de-vie'], 91);
   assert.equal(Object.values(bilan.routesParApplication).reduce((a, b) => a + b, 0), demandesDesApplications);
   assert.ok(bilan.fichiersFrontScannes > 500);
   assert.deepEqual(bilan.anomalies, []);

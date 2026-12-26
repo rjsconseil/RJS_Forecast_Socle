@@ -5429,7 +5429,8 @@
     "libelle.famille.vue.synthese": "Le solde du mois et ses propres comptes.",
     "libelle.famille.zone.mission": "Suivre l’argent du foyer et décider les projets ensemble.",
     "libelle.famille.zone.sigle": "BF",
-    "libelle.famille.zone.surtitre": "Application familiale"
+    "libelle.famille.zone.surtitre": "Application familiale",
+    "libelle.famille.projet.exporter-dossier": "Exporter le dossier (Markdown)"
    },
    "mots": {}
   },
@@ -5452,7 +5453,22 @@
     "libelle.financer.detail.depassements": "Dépassements ({nombre})",
     "libelle.financer.detail.demandes": "Demandes ({nombre})",
     "libelle.financer.detail.retours": "Retours ({nombre})",
-    "libelle.financer.detail.aucun": "Aucun élément."
+    "libelle.financer.detail.aucun": "Aucun élément.",
+    "libelle.financer.regles.titre": "Leviers et cibles branchées",
+    "libelle.financer.regles.cibles": "Cibles déclarées ({nombre})",
+    "libelle.financer.regles.col-levier": "Levier",
+    "libelle.financer.regles.col-defaut": "Défaut module",
+    "libelle.financer.regles.col-applications": "Applications N3",
+    "libelle.financer.filtre.recherche": "Filtrer par cible ou source",
+    "libelle.financer.filtre.tous": "Tous",
+    "libelle.financer.detail.sources": "Sources de financement ({nombre})",
+    "libelle.financer.detail.simuler-abandon": "Simuler l’abandon (aperçu)",
+    "libelle.financer.detail.apercu-abandon": "Aperçu d’abandon (sans écriture)",
+    "libelle.financer.detail.libere": "Montant libéré",
+    "libelle.financer.detail.conserve": "Montant conservé",
+    "libelle.financer.detail.depassements-impactes": "Dépassements ajustés",
+    "libelle.financer.oui": "Oui",
+    "libelle.financer.non": "Non"
    },
    "mots": {}
   },
@@ -5611,7 +5627,19 @@
     "libelle.mpv.vivre.mouvements.volets": "Vues des mouvements",
     "libelle.mpv.vivre.mouvements.postes": "Postes et sources",
     "libelle.mpv.vivre.mouvements.hors-enveloppe-total": "{montant} de projets sans enveloppe ne sont pas comptés",
-    "libelle.mpv.vivre.mouvements.attend-son-enveloppe": "attend son enveloppe, non compté"
+    "libelle.mpv.vivre.mouvements.attend-son-enveloppe": "attend son enveloppe, non compté",
+    "libelle.mpv.import.ouvrir": "Importer un relevé (CSV / OFX)",
+    "libelle.mpv.import.titre": "Importer un relevé bancaire",
+    "libelle.mpv.import.intro": "Choisissez un fichier CSV ou OFX, ou collez son contenu. Les doublons sont repérés avant toute écriture.",
+    "libelle.mpv.import.fichier": "Fichier CSV ou OFX",
+    "libelle.mpv.import.contenu": "Ou coller les lignes du relevé",
+    "libelle.mpv.import.analyser": "Analyser sans écrire",
+    "libelle.mpv.import.executer": "Importer {nombre} écriture(s)",
+    "libelle.mpv.import.resume": "Format {format} · {nouvelles} nouvelle(s) · {doublons} doublon(s) · {invalides} ignorée(s)",
+    "libelle.mpv.import.col-inclure": "Inclure",
+    "libelle.mpv.import.col-poste": "Poste",
+    "libelle.mpv.import.badge-doublon": "Doublon",
+    "libelle.mpv.import.succes": "{crees} écriture(s) importée(s) ({doublons} doublon(s) écarté(s))."
    },
    "mots": {}
   }
