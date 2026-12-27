@@ -87,40 +87,117 @@ test('Moteur #2 (Program + Operations) + Application N3 Pilotage Programme : cha
     const init1 = await chub('CHUB.PRG.EXPLOITATION.INITIALISER', {}, { idempotence: 'init-prg-1' });
     assert.equal(init1.status, 201);
     assert.equal(init1.body.donnees.dejaInitialise, false);
-    assert.equal(init1.body.donnees.counts.streams, 5);
-    assert.equal(init1.body.donnees.counts.projects, 21);
+    assert.equal(init1.body.donnees.counts.streams, 6);
+    assert.equal(init1.body.donnees.counts.projects, 25);
+    assert.equal(init1.body.donnees.counts.projectTasks, 6);
+    assert.equal(init1.body.donnees.counts.risks, 4);
     assert.equal(init1.body.donnees.counts.deliverables, 18);
     assert.equal(init1.body.donnees.counts.mcoTasks, 9);
-    assert.equal(init1.body.donnees.counts.tools, 7);
+    assert.equal(init1.body.donnees.counts.tools, 13);
     assert.equal(init1.body.donnees.counts.kbArticles, 3);
     const programId = init1.body.donnees.programId;
 
     const init2 = await chub('CHUB.PRG.EXPLOITATION.INITIALISER', {}, { idempotence: 'init-prg-2' });
     assert.equal(init2.body.donnees.dejaInitialise, true);
 
-    // 4. Procédures SQL PROC_PRG_* : cockpit, feuille de route, scores de livrables, auto-évolution.
+    // 4. Procédures SQL PROC_PRG_* (7 procédures dont chemin_critique et risques_matrice).
     const c1 = await chub('CHUB.PRG.COCKPIT.LIRE', { programId });
     assert.equal(c1.status, 200);
     assert.equal(c1.body.donnees.initialise, true);
-    assert.equal(c1.body.donnees.syntheseProgramme.vaguesTotal, 5);
-    assert.equal(c1.body.donnees.syntheseProgramme.projetsTotal, 21);
+    assert.equal(c1.body.donnees.syntheseProgramme.vaguesTotal, 6);
+    assert.equal(c1.body.donnees.syntheseProgramme.projetsTotal, 25);
     assert.equal(c1.body.donnees.syntheseProgramme.livrablesTotal, 18);
     assert.equal(c1.body.donnees.syntheseProgramme.decisionsEnAttente, 1);
-    assert.equal(c1.body.donnees.syntheseProgramme.decisionsValidees, 5);
+    assert.equal(c1.body.donnees.syntheseProgramme.decisionsValidees, 6);
     assert.equal(c1.body.donnees.statsExploitation.kbPublies, 3);
     assert.equal(c1.body.donnees.statsExploitation.mcoTachesActives, 9);
-    assert.equal(c1.body.donnees.statsExploitation.outilsTotal, 7);
+    assert.equal(c1.body.donnees.statsExploitation.outilsTotal, 13);
+    assert.equal(c1.body.donnees.risquesMatrice.risquesTotal, 4);
+    assert.equal(c1.body.donnees.risquesMatrice.risquesCritiques, 1);
+    assert.ok(c1.body.donnees.cheminCritique.length >= 25);
 
     // 4b. Création d'un chantier supplémentaire + Auto-évolution SQL dédiée (PROC_PRG_auto_evolution).
     const strNew = await chub('CHUB.PRG.CHANTIERS.CREER', {
       programId,
-      code: 'V5',
-      title: 'Vague 5 — Amélioration continue',
+      code: 'V6',
+      title: 'Vague 6 — Amélioration continue',
       nature: 'documentation',
-      waveOrder: 5,
+      waveOrder: 6,
     });
     assert.equal(strNew.status, 201);
-    assert.equal(strNew.body.donnees.stream.code, 'V5');
+    assert.equal(strNew.body.donnees.stream.code, 'V6');
+
+    // 4c. Chemin critique, Fiche Projet, Tâches/Jalons & M_transitions sur PRG_project_tasks + Risques 5×5 & M_transitions sur PRG_risks.
+    const prjs = await chub('CHUB.PRG.PROJETS.LISTER', { programId });
+    const prgV2 = prjs.body.donnees.items.find((p) => p.code === 'PRG-V2');
+    assert.ok(prgV2);
+    const detPrj = await chub('CHUB.PRG.PROJETS.DETAIL.LIRE', { id: prgV2.id });
+    assert.equal(detPrj.status, 200);
+    assert.equal(detPrj.body.donnees.tasks.length, 3);
+    assert.equal(detPrj.body.donnees.cheminCritique.avancementPonderePct, 80);
+
+    const tskCreer = await chub('CHUB.PRG.TACHES.CREER', {
+      projectId: prgV2.id,
+      title: 'Valider CI V2 complète',
+      owner: 'QA',
+      priority: 'P1',
+      weight: 2,
+      isMilestone: true,
+    });
+    assert.equal(tskCreer.status, 201);
+    const tskEnCours = await chub('CHUB.PRG.TACHES.TRANSITIONNER', {
+      id: tskCreer.body.donnees.taskId,
+      expectedRevision: tskCreer.body.donnees.task.revision,
+      status: 'en_cours',
+    });
+    assert.equal(tskEnCours.status, 200);
+    const tskAnnul = await chub('CHUB.PRG.TACHES.SUPPRIMER', {
+      id: tskCreer.body.donnees.taskId,
+      expectedRevision: tskEnCours.body.donnees.task.revision,
+    });
+    assert.equal(tskAnnul.status, 200);
+    // Transition illégale `annule` → `en_cours` rejetée en SQL par M_transitions !
+    const tskIllegal = await chub('CHUB.PRG.TACHES.TRANSITIONNER', {
+      id: tskCreer.body.donnees.taskId,
+      expectedRevision: tskAnnul.body.donnees.task.revision,
+      status: 'en_cours',
+    });
+    assert.ok(tskIllegal.status >= 400, 'La transition annule -> en_cours doit être bloquée en SQL par M_transitions');
+
+    const rskCreer = await chub('CHUB.PRG.RISQUES.CREER', {
+      programId,
+      projectId: prgV2.id,
+      title: 'Risque test SQL',
+      category: 'technique',
+      probability: 4,
+      impact: 5,
+      mitigationPlan: 'Tests automatisés',
+    });
+    assert.equal(rskCreer.status, 201);
+    const matAvant = await chub('CHUB.PRG.RISQUES.MATRICE.LIRE', { programId });
+    assert.equal(matAvant.body.donnees.synthese.risquesCritiques, 2);
+    const rskClos = await chub('CHUB.PRG.RISQUES.CLORE', {
+      id: rskCreer.body.donnees.riskId,
+      expectedRevision: rskCreer.body.donnees.risk.revision,
+    });
+    assert.equal(rskClos.status, 200);
+    // Transition illégale `clos` → `materialise` rejetée en SQL par M_transitions !
+    const rskIllegal = await chub('CHUB.PRG.RISQUES.MODIFIER', {
+      id: rskCreer.body.donnees.riskId,
+      expectedRevision: rskClos.body.donnees.risk.revision,
+      status: 'materialise',
+    });
+    assert.ok(rskIllegal.status >= 400, 'La transition clos -> materialise doit être bloquée en SQL par M_transitions');
+
+    // 4d. Catalogue 3 Familles & Synchronisation manifeste Outils.
+    const catFam = await chub('CHUB.PRG.OUTILS.CATALOGUE_FAMILLES');
+    assert.equal(catFam.status, 200);
+    assert.equal(catFam.body.donnees.familles.length, 4);
+    assert.equal(catFam.body.donnees.familles.find((f) => f.id === 'maintenance').outils.length, 3);
+    assert.equal(catFam.body.donnees.familles.find((f) => f.id === 'mco').outils.length, 3);
+    assert.equal(catFam.body.donnees.familles.find((f) => f.id === 'supervision').outils.length, 3);
+    const syncOut = await chub('CHUB.PRG.OUTILS.SYNCHRONISER_MANIFESTE');
+    assert.equal(syncOut.status, 200);
 
     const autoEv = await chub('CHUB.PRG.AUTO_EVOLUTION.LIRE', { programId });
     assert.equal(autoEv.status, 200);
@@ -240,9 +317,22 @@ test('Moteur #2 (Program + Operations) + Application N3 Pilotage Programme : cha
     assert.equal(kbExp.body.donnees.schema, 'rjs-forecast-kb/1.0');
     assert.ok(kbExp.body.donnees.articles.some((a) => a.id === kbId));
 
-    // 7. Ordonnanceur MCO : échec → ouverture automatique d'un ticket P1 lié dans Operations + recalcul SQL stats !
+    // 7. Ordonnanceur MCO : pause/reprise + échec → ouverture automatique d'un ticket P1 lié dans Operations + recalcul SQL stats !
     const mcoList = await chub('CHUB.PRG.MCO.TACHES.LISTER');
     const mco01 = mcoList.body.donnees.items.find((t) => t.code === 'MCO-01');
+    const mcoPause = await chub('CHUB.PRG.MCO.TACHES.MODIFIER', {
+      id: mco01.id,
+      expectedRevision: mco01.revision,
+      status: 'pause',
+    });
+    assert.equal(mcoPause.status, 200);
+    assert.equal(mcoPause.body.donnees.task.status, 'pause');
+    const mcoReprise = await chub('CHUB.PRG.MCO.TACHES.MODIFIER', {
+      id: mco01.id,
+      expectedRevision: mcoPause.body.donnees.task.revision,
+      status: 'active',
+    });
+    assert.equal(mcoReprise.status, 200);
     const runFail = await chub('CHUB.PRG.MCO.EXECUTER', {
       id: mco01.id,
       outcome: 'fail',

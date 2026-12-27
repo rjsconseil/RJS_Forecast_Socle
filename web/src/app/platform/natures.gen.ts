@@ -46,6 +46,8 @@ export const KIND_OF_PREFIX: Readonly<Record<string, string>> = {
   prg: 'program',
   str: 'stream',
   pjt: 'prgProject',
+  ptk: 'projectTask',
+  rsk: 'risk',
   dlv: 'deliverable',
   sec: 'deliverableSection',
   evd: 'evidence',

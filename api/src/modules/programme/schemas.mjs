@@ -1,6 +1,6 @@
 // Schémas déclaratifs M_EXT_C_schema du Moteur 2 :
-//   - 10 tables dans le schéma principal "Program" (PRG_*) : gouvernance, livrables, maturité, arbitrages, Base de Connaissance ;
-//   - 6 tables dans le schéma secondaire "Operations" (EXP_*) : tickets/incidents, ordonnanceur MCO, portail outils, supervision.
+//   - 12 tables dans le schéma principal "Program" (PRG_*) : gouvernance, livrables, tâches/jalons, risques, maturité, arbitrages, Base de Connaissance ;
+//   - 6 tables dans le schéma secondaire "Operations" (EXP_*) : tickets/incidents, ordonnanceur MCO, portail outils (3 familles), supervision.
 
 /** Collections résidant physiquement dans le schéma secondaire "Operations" (pilotées via M_tables.schema_name). */
 export const COLLECTIONS_OPERATIONS = Object.freeze([
@@ -24,6 +24,25 @@ export const KINDS_PROGRAMME = Object.freeze({
     references: {
       programId: { kind: 'program', required: true },
       streamId: { kind: 'stream', required: true },
+    },
+  },
+  projectTask: {
+    prefix: 'ptk',
+    collection: 'projectTasks',
+    label: 'Tâche ou jalon de projet',
+    references: {
+      programId: { kind: 'program', required: true },
+      projectId: { kind: 'prgProject', required: true },
+      dependsOnTaskId: { kind: 'projectTask', required: false },
+    },
+  },
+  risk: {
+    prefix: 'rsk',
+    collection: 'risks',
+    label: 'Risque programme ou projet',
+    references: {
+      programId: { kind: 'program', required: true },
+      projectId: { kind: 'prgProject', required: false },
     },
   },
   deliverable: {
@@ -163,6 +182,48 @@ export const SCHEMAS_PROGRAMME = Object.freeze({
       promptRef: 'text',
     },
     index: [{ field: 'programId', parUtilisateur: true }],
+  },
+  projectTasks: {
+    table: 'PRG_project_tasks',
+    champs: {
+      programId: 'fk!:programs',
+      projectId: 'fk!:prgProjects',
+      dependsOnTaskId: 'fk:projectTasks',
+      code: 'text!',
+      title: 'text!',
+      owner: 'text',
+      status: 'enum:a_faire|en_cours|bloque|termine|annule',
+      priority: 'enum:P1|P2|P3',
+      dueDate: 'date',
+      weight: 'int>=1',
+      isMilestone: 'boolean',
+      notes: 'text',
+      completedAt: 'timestamptz',
+    },
+    index: [
+      { field: 'projectId', parUtilisateur: true },
+      { field: 'programId', parUtilisateur: true },
+    ],
+  },
+  risks: {
+    table: 'PRG_risks',
+    champs: {
+      programId: 'fk!:programs',
+      projectId: 'fk:prgProjects',
+      code: 'text!',
+      title: 'text!',
+      category: 'enum:technique|exploitation|securite|planning|qualite',
+      probability: 'int>=1',
+      impact: 'int>=1',
+      status: 'enum:identifie|attenue|materialise|clos',
+      mitigationPlan: 'text',
+      owner: 'text',
+      closedAt: 'timestamptz',
+    },
+    index: [
+      { field: 'programId', parUtilisateur: true },
+      { field: 'projectId', parUtilisateur: true },
+    ],
   },
   deliverables: {
     table: 'PRG_deliverables',
@@ -340,6 +401,7 @@ export const SCHEMAS_PROGRAMME = Object.freeze({
       code: 'text!',
       title: 'text!',
       categorie: 'enum:metier|programme|exploitation',
+      familyCode: 'enum:maintenance|mco|supervision|metier|programme',
       moteur: 'text!',
       schemaName: 'text!',
       routePath: 'text!',
@@ -348,6 +410,13 @@ export const SCHEMAS_PROGRAMME = Object.freeze({
       status: 'enum:operationnel|en_cours|planifie',
       description: 'text',
       capabilities: 'text[]',
+      chubPrefix: 'text',
+      specFolder: 'text',
+      specPdfPath: 'text',
+      specSourcePath: 'text',
+      specVersion: 'text',
+      specShaStatus: 'enum:inconnu|synchronise|derive|pdf_manquant|absent_local',
+      specPages: 'int>=0',
     },
     index: [{ field: 'code', parUtilisateur: true }],
   },

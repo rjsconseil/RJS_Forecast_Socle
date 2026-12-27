@@ -22,63 +22,70 @@ import type { TicketDetailData, TicketRow } from '../tampon/programme.types';
   imports: [TextePipe, SuiteKpiStripComponent, SuiteToolbarComponent, SuiteBadgeComponent, SuiteDrawerComponent, SuiteTimelineComponent],
   styleUrls: ['../programme-ui.scss'],
   template: `
-    <rjs-suite-kpi-strip [items]="kpis()" />
+    <section class="prg-phase" data-cockpit-phase="state">
+      <p class="prg-phase-tag">{{ 'libelle.programme.phase.etat' | texte }}</p>
+      <rjs-suite-kpi-strip [items]="kpis()" />
+    </section>
 
-    <rjs-suite-toolbar
-      [search]="recherche()"
-      [searchPlaceholder]="'libelle.programme.cadre.filtrer' | texte"
-      (searchChange)="recherche.set($event)"
-    >
-      <select toolbarFilters class="prg-select" [value]="filtreStatut()" (change)="filtreStatut.set(inputValue($event))">
-        <option value="">{{ 'libelle.programme.cadre.tous' | texte }}</option>
-        @for (opt of statutsTicket; track opt) {
-          <option [value]="opt">{{ opt }}</option>
-        }
-      </select>
-      <select toolbarFilters class="prg-select" [value]="filtreSeverite()" (change)="filtreSeverite.set(inputValue($event))">
-        <option value="">{{ 'libelle.programme.cadre.tous' | texte }}</option>
-        @for (opt of severitesTicket; track opt) {
-          <option [value]="opt">{{ opt }}</option>
-        }
-      </select>
-      <button toolbarActions type="button" class="prg-btn prg-btn-primary" (click)="ouvrirCreation()">
-        {{ 'libelle.programme.tickets.creer' | texte }}
-      </button>
-    </rjs-suite-toolbar>
+    <section class="prg-phase" data-cockpit-phase="act">
+      <p class="prg-phase-tag">{{ 'libelle.programme.phase.agir' | texte }}</p>
 
-    <section class="prg-panel">
-      <div class="prg-table-wrap">
-        <table class="prg-table">
-          <thead>
-            <tr>
-              <th>{{ 'libelle.programme.col.code' | texte }}</th>
-              <th>{{ 'libelle.programme.col.titre' | texte }}</th>
-              <th>{{ 'libelle.programme.col.composant' | texte }}</th>
-              <th>{{ 'libelle.programme.col.severite' | texte }}</th>
-              <th>{{ 'libelle.programme.col.statut' | texte }}</th>
-              <th>{{ 'libelle.programme.nav.kb' | texte }}</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (t of ticketsFiltres(); track t.id) {
-              <tr class="prg-row-click" (click)="ouvrirDetail(t.id)">
-                <td><span class="prg-code">{{ t.code }}</span></td>
-                <td><strong>{{ t.title }}</strong></td>
-                <td>{{ t.component }}</td>
-                <td><rjs-suite-badge [label]="t.severity" [tone]="toneSeverite(t.severity)" /></td>
-                <td><rjs-suite-badge [label]="t.status" [tone]="toneStatut(t.status)" /></td>
-                <td>
-                  @if (t.kbArticleId) {
-                    <rjs-suite-badge [label]="'libelle.programme.tickets.badge-kb' | texte" tone="ok" />
-                  }
-                </td>
+      <rjs-suite-toolbar
+        [search]="recherche()"
+        [searchPlaceholder]="'libelle.programme.cadre.filtrer' | texte"
+        (searchChange)="recherche.set($event)"
+      >
+        <select toolbarFilters class="prg-select" [value]="filtreStatut()" (change)="filtreStatut.set(inputValue($event))">
+          <option value="">{{ 'libelle.programme.cadre.tous' | texte }}</option>
+          @for (opt of statutsTicket; track opt) {
+            <option [value]="opt">{{ opt }}</option>
+          }
+        </select>
+        <select toolbarFilters class="prg-select" [value]="filtreSeverite()" (change)="filtreSeverite.set(inputValue($event))">
+          <option value="">{{ 'libelle.programme.cadre.tous' | texte }}</option>
+          @for (opt of severitesTicket; track opt) {
+            <option [value]="opt">{{ opt }}</option>
+          }
+        </select>
+        <button toolbarActions type="button" class="prg-btn prg-btn-primary" (click)="ouvrirCreation()">
+          {{ 'libelle.programme.tickets.creer' | texte }}
+        </button>
+      </rjs-suite-toolbar>
+
+      <section class="prg-panel prg-panel-accent">
+        <div class="prg-table-wrap">
+          <table class="prg-table">
+            <thead>
+              <tr>
+                <th>{{ 'libelle.programme.col.code' | texte }}</th>
+                <th>{{ 'libelle.programme.col.titre' | texte }}</th>
+                <th>{{ 'libelle.programme.col.composant' | texte }}</th>
+                <th>{{ 'libelle.programme.col.severite' | texte }}</th>
+                <th>{{ 'libelle.programme.col.statut' | texte }}</th>
+                <th>{{ 'libelle.programme.nav.kb' | texte }}</th>
               </tr>
-            } @empty {
-              <tr><td colspan="6" class="prg-muted">{{ 'libelle.programme.cockpit.aucun-ticket' | texte }}</td></tr>
-            }
-          </tbody>
-        </table>
-      </div>
+            </thead>
+            <tbody>
+              @for (t of ticketsFiltres(); track t.id) {
+                <tr class="prg-row-click" (click)="ouvrirDetail(t.id)">
+                  <td><span class="prg-code">{{ t.code }}</span></td>
+                  <td><strong>{{ t.title }}</strong></td>
+                  <td>{{ t.component }}</td>
+                  <td><rjs-suite-badge [label]="t.severity" [tone]="toneSeverite(t.severity)" /></td>
+                  <td><rjs-suite-badge [label]="t.status" [tone]="toneStatut(t.status)" /></td>
+                  <td>
+                    @if (t.kbArticleId) {
+                      <rjs-suite-badge [label]="'libelle.programme.tickets.badge-kb' | texte" tone="ok" />
+                    }
+                  </td>
+                </tr>
+              } @empty {
+                <tr><td colspan="6" class="prg-muted">{{ 'libelle.programme.cockpit.aucun-ticket' | texte }}</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
     </section>
 
     <!-- Tiroir 2.2.1 : Détail ticket, workflow transitions SQL, fil chronologique et capitalisation KB -->

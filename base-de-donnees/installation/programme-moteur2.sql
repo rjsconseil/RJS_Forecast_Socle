@@ -1,7 +1,8 @@
 -- ===================================================================================================================
 -- MOTEUR 2 ("Program" + "Operations") — Procédures SQL de calcul de l'application Pilotage Programme & Exploitation.
--- 100 % des indicateurs (maturité /10, avancement vagues, stats tickets/MTTR, taux de capitalisation KB,
--- conformité MCO et disponibilité sondes) sont calculés en PostgreSQL 17 avec invalidation O(1) multi-schémas.
+-- 100 % des indicateurs (maturité /10, avancement vagues, chemin critique projets, matrice risques 5x5, stats
+-- tickets/MTTR, taux de capitalisation KB, conformité MCO et disponibilité sondes) sont calculés en PostgreSQL 17
+-- avec invalidation O(1) multi-schémas.
 -- ===================================================================================================================
 
 -- 1. Note de maturité /10 et synthèse détaillée de chaque livrable (PRG_deliverables).
@@ -66,7 +67,6 @@ RETURNS TABLE (
     b.chk_ok AS "criteresValides",
     (b.chk_tot >= 8 AND b.chk_ok = b.chk_tot AND b.gap_bloq = 0) AS "pretPromotion",
     LEAST(100, GREATEST(0, (
-      -- Base de stade (jusqu'à 40/100)
       CASE b."maturityStage"
         WHEN 'promu_officiel' THEN 40
         WHEN 'pret_promotion' THEN 35
@@ -75,14 +75,10 @@ RETURNS TABLE (
         WHEN 'ebauche_pdf' THEN 15
         ELSE 8
       END
-      -- Couverture des 8 critères de promotion (jusqu'à 32/100)
       + CASE WHEN b.chk_tot > 0 THEN round((b.chk_ok::numeric / b.chk_tot) * 32)::integer ELSE 0 END
-      -- Preuves terrain réussies (jusqu'à 16/100)
       + LEAST(16, b.evd_pass * 8)
-      -- Synchronisation & profondeur sections (jusqu'à 12/100)
       + CASE WHEN b."syncStatus" IN ('synchronise', 'promu') THEN 6 ELSE 0 END
       + CASE WHEN b.sec_tot > 0 THEN round((b.sec_det::numeric / b.sec_tot) * 6)::integer ELSE 3 END
-      -- Pénalité lacunes bloquantes
       - LEAST(25, b.gap_bloq * 10)
     )))::integer AS "scoreDixieme"
   FROM base b
@@ -332,3 +328,137 @@ RETURNS TABLE (
   ORDER BY p.id
 $$;
 CALL "M_PROC_declarer_procedure"('PRG', 'auto_evolution', 5, 'programme-moteur2.sql', 'prgAutoEvolution');
+
+-- 6. Chemin critique & santé projet (avancement pondéré par tâches/jalons, blocages amont et exposition risques).
+CREATE OR REPLACE FUNCTION "FUNC_PRG_chemin_critique"(profil text, jour date)
+RETURNS TABLE (
+  id text,
+  "programId" text,
+  "streamId" text,
+  code text,
+  title text,
+  status text,
+  priority text,
+  "tachesTotal" integer,
+  "tachesTerminees" integer,
+  "tachesEnCours" integer,
+  "tachesBloquees" integer,
+  "jalonsTotal" integer,
+  "jalonsEnRetard" integer,
+  "avancementPonderePct" integer,
+  "risquesOuverts" integer,
+  "risqueScoreMax" integer,
+  "dependancesBloquantes" integer,
+  "livrablesTotal" integer,
+  "santeProjet" text
+) LANGUAGE sql STABLE AS $$
+  WITH base AS (
+    SELECT
+      p.id,
+      p."programId",
+      p."streamId",
+      p.code,
+      p.title,
+      p.status,
+      p.priority,
+      coalesce((SELECT count(*)::integer FROM "PRG_project_tasks" t WHERE t.user_id = profil AND t."projectId" = p.id AND t.status <> 'annule'), 0) AS t_tot,
+      coalesce((SELECT count(*)::integer FROM "PRG_project_tasks" t WHERE t.user_id = profil AND t."projectId" = p.id AND t.status = 'termine'), 0) AS t_ok,
+      coalesce((SELECT count(*)::integer FROM "PRG_project_tasks" t WHERE t.user_id = profil AND t."projectId" = p.id AND t.status = 'en_cours'), 0) AS t_run,
+      coalesce((SELECT count(*)::integer FROM "PRG_project_tasks" t WHERE t.user_id = profil AND t."projectId" = p.id AND t.status = 'bloque'), 0) AS t_blq,
+      coalesce((SELECT count(*)::integer FROM "PRG_project_tasks" t WHERE t.user_id = profil AND t."projectId" = p.id AND coalesce(t."isMilestone", false) AND t.status <> 'annule'), 0) AS m_tot,
+      coalesce((SELECT count(*)::integer FROM "PRG_project_tasks" t WHERE t.user_id = profil AND t."projectId" = p.id AND coalesce(t."isMilestone", false) AND t.status NOT IN ('termine', 'annule') AND t."dueDate" IS NOT NULL AND t."dueDate" < jour), 0) AS m_ret,
+      coalesce((SELECT sum(coalesce(t.weight, 1))::numeric FROM "PRG_project_tasks" t WHERE t.user_id = profil AND t."projectId" = p.id AND t.status <> 'annule'), 0) AS w_tot,
+      coalesce((SELECT sum(CASE WHEN t.status = 'termine' THEN coalesce(t.weight, 1)::numeric WHEN t.status = 'en_cours' THEN coalesce(t.weight, 1)::numeric * 0.5 ELSE 0 END) FROM "PRG_project_tasks" t WHERE t.user_id = profil AND t."projectId" = p.id AND t.status <> 'annule'), 0) AS w_done,
+      coalesce((SELECT count(*)::integer FROM "PRG_risks" r WHERE r.user_id = profil AND r."projectId" = p.id AND r.status <> 'clos'), 0) AS r_ouv,
+      coalesce((SELECT max(coalesce(r.probability, 1) * coalesce(r.impact, 1))::integer FROM "PRG_risks" r WHERE r.user_id = profil AND r."projectId" = p.id AND r.status <> 'clos'), 0) AS r_max,
+      coalesce((
+        SELECT count(*)::integer
+        FROM unnest(coalesce(p."dependsOn", ARRAY[]::text[])) dep_code
+        JOIN "PRG_projects" up
+          ON up.user_id = profil
+         AND up."programId" = p."programId"
+         AND up.code = dep_code
+        WHERE up.status <> 'termine'
+      ), 0) AS dep_blq,
+      coalesce((SELECT count(*)::integer FROM "PRG_deliverables" d WHERE d.user_id = profil AND d."projectId" = p.id), 0) AS dlv_tot
+    FROM "PRG_projects" p
+    WHERE p.user_id = profil
+  )
+  SELECT
+    b.id,
+    b."programId",
+    b."streamId",
+    b.code,
+    b.title,
+    b.status,
+    b.priority,
+    b.t_tot AS "tachesTotal",
+    b.t_ok AS "tachesTerminees",
+    b.t_run AS "tachesEnCours",
+    b.t_blq AS "tachesBloquees",
+    b.m_tot AS "jalonsTotal",
+    b.m_ret AS "jalonsEnRetard",
+    CASE
+      WHEN b.w_tot > 0 THEN round((b.w_done / b.w_tot) * 100)::integer
+      WHEN b.status = 'termine' THEN 100
+      WHEN b.status = 'en_cours' THEN 50
+      ELSE 0
+    END AS "avancementPonderePct",
+    b.r_ouv AS "risquesOuverts",
+    b.r_max AS "risqueScoreMax",
+    b.dep_blq AS "dependancesBloquantes",
+    b.dlv_tot AS "livrablesTotal",
+    CASE
+      WHEN b.status = 'bloque' OR b.t_blq > 0 OR b.m_ret > 0 OR b.r_max >= 15 THEN 'critique'
+      WHEN b.dep_blq > 0 OR b.r_max >= 8 THEN 'vigilance'
+      ELSE 'sain'
+    END AS "santeProjet"
+  FROM base b
+  ORDER BY b.code, b.id
+$$;
+CALL "M_PROC_declarer_procedure"('PRG', 'chemin_critique', 6, 'programme-moteur2.sql', 'prgCheminCritique');
+
+-- 7. Matrice des risques 5x5 et synthèse d'exposition par programme (PRG_risks).
+CREATE OR REPLACE FUNCTION "FUNC_PRG_risques_matrice"(profil text, jour date)
+RETURNS TABLE (
+  id text,
+  "risquesTotal" integer,
+  "risquesOuverts" integer,
+  "risquesCritiques" integer,
+  "risquesMajeurs" integer,
+  "risquesModeres" integer,
+  "risquesMaterialises" integer,
+  "risquesClos" integer,
+  "risquesMitiges" integer,
+  "tauxMitigationPct" integer,
+  "scoreExpositionMax" integer,
+  "scoreExpositionMoyen" integer
+) LANGUAGE sql STABLE AS $$
+  SELECT
+    p.id,
+    count(r.id)::integer AS "risquesTotal",
+    count(r.id) FILTER (WHERE r.status <> 'clos')::integer AS "risquesOuverts",
+    count(r.id) FILTER (WHERE r.status <> 'clos' AND (coalesce(r.probability, 1) * coalesce(r.impact, 1)) >= 15)::integer AS "risquesCritiques",
+    count(r.id) FILTER (WHERE r.status <> 'clos' AND (coalesce(r.probability, 1) * coalesce(r.impact, 1)) BETWEEN 8 AND 14)::integer AS "risquesMajeurs",
+    count(r.id) FILTER (WHERE r.status <> 'clos' AND (coalesce(r.probability, 1) * coalesce(r.impact, 1)) < 8)::integer AS "risquesModeres",
+    count(r.id) FILTER (WHERE r.status = 'materialise')::integer AS "risquesMaterialises",
+    count(r.id) FILTER (WHERE r.status = 'clos')::integer AS "risquesClos",
+    count(r.id) FILTER (WHERE r.status <> 'clos' AND length(trim(coalesce(r."mitigationPlan", ''))) > 0)::integer AS "risquesMitiges",
+    CASE
+      WHEN count(r.id) FILTER (WHERE r.status <> 'clos') = 0 THEN 100
+      ELSE round((
+        count(r.id) FILTER (WHERE r.status <> 'clos' AND length(trim(coalesce(r."mitigationPlan", ''))) > 0)::numeric
+        / count(r.id) FILTER (WHERE r.status <> 'clos')::numeric
+      ) * 100)::integer
+    END AS "tauxMitigationPct",
+    coalesce(max(coalesce(r.probability, 1) * coalesce(r.impact, 1)) FILTER (WHERE r.status <> 'clos')::integer, 0) AS "scoreExpositionMax",
+    coalesce(round(avg(coalesce(r.probability, 1) * coalesce(r.impact, 1)) FILTER (WHERE r.status <> 'clos'))::integer, 0) AS "scoreExpositionMoyen"
+  FROM "PRG_programs" p
+  LEFT JOIN "PRG_risks" r
+    ON r.user_id = profil
+   AND r."programId" = p.id
+  WHERE p.user_id = profil
+  GROUP BY p.id
+  ORDER BY p.id
+$$;
+CALL "M_PROC_declarer_procedure"('PRG', 'risques_matrice', 7, 'programme-moteur2.sql', 'prgRisquesMatrice');

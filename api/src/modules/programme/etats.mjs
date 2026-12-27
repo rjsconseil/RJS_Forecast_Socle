@@ -16,6 +16,19 @@ export const ETATS_PROGRAMME = Object.freeze([
   { entite: 'deliverable', table: 'PRG_deliverables', champ: 'validationStatus', code: 'a_reprendre', libelle: 'À reprendre', groupes: ['ouvert'], ordre: 3, initial: false, terminal: false },
   { entite: 'deliverable', table: 'PRG_deliverables', champ: 'validationStatus', code: 'valide', libelle: 'Validé', groupes: ['valide'], ordre: 4, initial: false, terminal: true },
 
+  // Cycle de vie des tâches et jalons projet (PRG_project_tasks.status)
+  { entite: 'projectTask', table: 'PRG_project_tasks', champ: 'status', code: 'a_faire', libelle: 'À faire', groupes: ['ouvertes'], ordre: 1, initial: true, terminal: false },
+  { entite: 'projectTask', table: 'PRG_project_tasks', champ: 'status', code: 'en_cours', libelle: 'En cours', groupes: ['ouvertes'], ordre: 2, initial: false, terminal: false },
+  { entite: 'projectTask', table: 'PRG_project_tasks', champ: 'status', code: 'bloque', libelle: 'Bloquée', groupes: ['ouvertes'], ordre: 3, initial: false, terminal: false },
+  { entite: 'projectTask', table: 'PRG_project_tasks', champ: 'status', code: 'termine', libelle: 'Terminée', groupes: ['terminees'], ordre: 4, initial: false, terminal: false },
+  { entite: 'projectTask', table: 'PRG_project_tasks', champ: 'status', code: 'annule', libelle: 'Annulée', groupes: ['terminees'], ordre: 5, initial: false, terminal: true },
+
+  // Cycle de vie des risques programme/projet (PRG_risks.status)
+  { entite: 'risk', table: 'PRG_risks', champ: 'status', code: 'identifie', libelle: 'Identifié', groupes: ['ouverts'], ordre: 1, initial: true, terminal: false },
+  { entite: 'risk', table: 'PRG_risks', champ: 'status', code: 'attenue', libelle: 'Atténué', groupes: ['ouverts'], ordre: 2, initial: false, terminal: false },
+  { entite: 'risk', table: 'PRG_risks', champ: 'status', code: 'materialise', libelle: 'Matérialisé', groupes: ['ouverts'], ordre: 3, initial: false, terminal: false },
+  { entite: 'risk', table: 'PRG_risks', champ: 'status', code: 'clos', libelle: 'Clos', groupes: ['clos'], ordre: 4, initial: false, terminal: false },
+
   // Cycle de vie des tickets & incidents (Operations."EXP_tickets".status)
   { entite: 'ticket', table: 'EXP_tickets', champ: 'status', code: 'nouveau', libelle: 'Nouveau', groupes: ['ouverts'], ordre: 1, initial: true, terminal: false },
   { entite: 'ticket', table: 'EXP_tickets', champ: 'status', code: 'qualifie', libelle: 'Qualifié', groupes: ['ouverts'], ordre: 2, initial: false, terminal: false },
@@ -45,6 +58,31 @@ export const TRANSITIONS_PROGRAMME = Object.freeze([
   { table: 'PRG_deliverables', champ: 'validationStatus', depuis: 'soumis_validation', vers: 'a_reprendre' },
   { table: 'PRG_deliverables', champ: 'validationStatus', depuis: 'a_reprendre', vers: 'soumis_validation' },
 
+  // Tâches et jalons projet
+  { table: 'PRG_project_tasks', champ: 'status', depuis: 'a_faire', vers: 'en_cours' },
+  { table: 'PRG_project_tasks', champ: 'status', depuis: 'a_faire', vers: 'bloque' },
+  { table: 'PRG_project_tasks', champ: 'status', depuis: 'a_faire', vers: 'termine' },
+  { table: 'PRG_project_tasks', champ: 'status', depuis: 'a_faire', vers: 'annule' },
+  { table: 'PRG_project_tasks', champ: 'status', depuis: 'en_cours', vers: 'a_faire' },
+  { table: 'PRG_project_tasks', champ: 'status', depuis: 'en_cours', vers: 'bloque' },
+  { table: 'PRG_project_tasks', champ: 'status', depuis: 'en_cours', vers: 'termine' },
+  { table: 'PRG_project_tasks', champ: 'status', depuis: 'en_cours', vers: 'annule' },
+  { table: 'PRG_project_tasks', champ: 'status', depuis: 'bloque', vers: 'en_cours' },
+  { table: 'PRG_project_tasks', champ: 'status', depuis: 'bloque', vers: 'a_faire' },
+  { table: 'PRG_project_tasks', champ: 'status', depuis: 'bloque', vers: 'annule' },
+  { table: 'PRG_project_tasks', champ: 'status', depuis: 'termine', vers: 'en_cours' },
+
+  // Risques programme / projet
+  { table: 'PRG_risks', champ: 'status', depuis: 'identifie', vers: 'attenue' },
+  { table: 'PRG_risks', champ: 'status', depuis: 'identifie', vers: 'materialise' },
+  { table: 'PRG_risks', champ: 'status', depuis: 'identifie', vers: 'clos' },
+  { table: 'PRG_risks', champ: 'status', depuis: 'attenue', vers: 'identifie' },
+  { table: 'PRG_risks', champ: 'status', depuis: 'attenue', vers: 'materialise' },
+  { table: 'PRG_risks', champ: 'status', depuis: 'attenue', vers: 'clos' },
+  { table: 'PRG_risks', champ: 'status', depuis: 'materialise', vers: 'attenue' },
+  { table: 'PRG_risks', champ: 'status', depuis: 'materialise', vers: 'clos' },
+  { table: 'PRG_risks', champ: 'status', depuis: 'clos', vers: 'identifie' },
+
   // Tickets & Incidents (workflow strict jusqu'à résolution + réouverture possible)
   { table: 'EXP_tickets', champ: 'status', depuis: 'nouveau', vers: 'qualifie' },
   { table: 'EXP_tickets', champ: 'status', depuis: 'nouveau', vers: 'en_cours' },
@@ -61,6 +99,19 @@ export const TRANSITIONS_PROGRAMME = Object.freeze([
 
 /** Constantes nommées des états du Moteur #2 (zéro chaîne d'état répétée en dur dans la logique métier). */
 export const STATUTS_PRG = Object.freeze({
+  task: Object.freeze({
+    aFaire: 'a_faire',
+    enCours: 'en_cours',
+    bloque: 'bloque',
+    termine: 'termine',
+    annule: 'annule',
+  }),
+  risk: Object.freeze({
+    identifie: 'identifie',
+    attenue: 'attenue',
+    materialise: 'materialise',
+    clos: 'clos',
+  }),
   ticket: Object.freeze({
     nouveau: 'nouveau',
     qualifie: 'qualifie',

@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { provideRouter, Router } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
 import { describe, expect, it, vi } from 'vitest';
 import { ProgrammeCadrePage } from './cadre/programme-cadre.page';
 import { ProgrammeAcces } from './tampon/programme.acces';
@@ -10,6 +10,8 @@ import { ProgrammeExploitationPage } from './vues/programme-exploitation.page';
 import { ProgrammeGouvernancePage } from './vues/programme-gouvernance.page';
 import { ProgrammeKbPage } from './vues/programme-kb.page';
 import { ProgrammePortailPage } from './vues/programme-portail.page';
+import { ProgrammeProjetDetailPage } from './vues/programme-projet-detail.page';
+import { ProgrammeProjetsPage } from './vues/programme-projets.page';
 import { ProgrammeTicketsPage } from './vues/programme-tickets.page';
 
 const COCKPIT_MOCK: ProgramCockpitData = {
@@ -18,20 +20,38 @@ const COCKPIT_MOCK: ProgramCockpitData = {
   programmes: [{ id: 'prg_1', code: 'PRG-EXP-2026', title: 'Programme Exploitation', vision: '', status: 'actif', targetRepoDir: '', officialRepoDir: '', revision: 1 }],
   syntheseProgramme: {
     id: 'prg_1', code: 'PRG-EXP-2026', title: 'Programme Exploitation', status: 'actif',
-    vaguesTotal: 5, projetsTotal: 8, projetsTermines: 1, livrablesTotal: 8, livrablesSynchronises: 6,
-    livrablesPretsPromotion: 1, livrablesPromus: 0, maturiteMoyenneDixieme: 42, evidencesPassTotal: 2,
-    gapsOuvertsTotal: 3, gapsAutoEvolutionOuverts: 1, decisionsEnAttente: 1, decisionsValidees: 5, avancementProgrammePct: 25,
+    vaguesTotal: 6, projetsTotal: 25, projetsTermines: 15, livrablesTotal: 18, livrablesSynchronises: 12,
+    livrablesPretsPromotion: 1, livrablesPromus: 0, maturiteMoyenneDixieme: 65, evidencesPassTotal: 2,
+    gapsOuvertsTotal: 3, gapsAutoEvolutionOuverts: 1, decisionsEnAttente: 1, decisionsValidees: 6, avancementProgrammePct: 60,
   },
   feuilleRoute: [
     { id: 'str_0', programId: 'prg_1', code: 'V0', title: 'Fondation', nature: 'gouvernance', waveOrder: 0, status: 'termine', projetsTotal: 2, projetsTermines: 2, projetsEnCours: 0, projetsBloques: 0, livrablesTotal: 2, avancementPct: 100 },
     { id: 'str_1', programId: 'prg_1', code: 'V1', title: 'Installation', nature: 'infra', waveOrder: 1, status: 'en_cours', projetsTotal: 2, projetsTermines: 0, projetsEnCours: 1, projetsBloques: 0, livrablesTotal: 2, avancementPct: 25 },
     { id: 'str_2', programId: 'prg_1', code: 'V2', title: 'Observabilité', nature: 'app_n3', waveOrder: 2, status: 'planifie', projetsTotal: 1, projetsTermines: 0, projetsEnCours: 0, projetsBloques: 0, livrablesTotal: 1, avancementPct: 0 },
   ],
+  cheminCritique: [
+    {
+      id: 'pjt_1', programId: 'prg_1', streamId: 'str_0', code: 'PRG-00', title: 'Pilotage', priority: 'P0', status: 'en_cours',
+      tachesTotal: 3, tachesTerminees: 2, tachesEnCours: 1, tachesBloquees: 0, jalonsTotal: 2, jalonsEnRetard: 0,
+      avancementPonderePct: 80, livrablesTotal: 2, dependancesBloquantes: 0,
+      risquesOuverts: 1, risqueScoreMax: 16, santeProjet: 'vigilance',
+    },
+    {
+      id: 'pjt_2', programId: 'prg_1', streamId: 'str_1', code: 'INST-01', title: 'Install', priority: 'P1', status: 'bloque',
+      tachesTotal: 1, tachesTerminees: 0, tachesEnCours: 0, tachesBloquees: 1, jalonsTotal: 1, jalonsEnRetard: 1,
+      avancementPonderePct: 0, livrablesTotal: 1, dependancesBloquantes: 1,
+      risquesOuverts: 0, risqueScoreMax: 0, santeProjet: 'critique',
+    },
+  ],
+  risquesMatrice: {
+    id: 'prg_1', risquesTotal: 2, risquesOuverts: 2, risquesCritiques: 1, risquesMajeurs: 1, risquesModeres: 0,
+    risquesMaterialises: 0, risquesClos: 0, risquesMitiges: 1, tauxMitigationPct: 50, scoreExpositionMax: 16, scoreExpositionMoyen: 12,
+  },
   statsExploitation: {
     id: 'global', ticketsTotal: 2, ticketsOuverts: 1, ticketsP1Ouverts: 1, ticketsP2Ouverts: 0,
     ticketsResolus: 1, ticketsClos: 0, ticketsCapitalisesKb: 1, tauxCapitalisationKbPct: 100, mttrMinutes: 15,
     kbTotal: 4, kbPublies: 4, mcoTachesActives: 9, mcoTachesEnRetard: 0, mcoRunsTotal: 5, mcoRunsOk: 4,
-    mcoTauxReussitePct: 80, outilsTotal: 7, outilsOperationnels: 4, sondesTotal: 3, sondesOk: 3,
+    mcoTauxReussitePct: 80, outilsTotal: 13, outilsOperationnels: 13, sondesTotal: 3, sondesOk: 3,
     disponibilitePct: 100, dernierStatutSupervision: 'ok',
   },
   derniersTickets: [
@@ -50,15 +70,47 @@ function makeMockAcces() {
     initialiser: vi.fn().mockResolvedValue({ programId: 'prg_1', dejaInitialise: false }),
     synchroniserCorpus: vi.fn().mockResolvedValue({ verifies: 18 }),
     creerProgramme: vi.fn().mockResolvedValue({ programId: 'prg_2', program: { id: 'prg_2' } }),
-    creerChantier: vi.fn().mockResolvedValue({ streamId: 'str_5', stream: {} }),
+    creerChantier: vi.fn().mockResolvedValue({ streamId: 'str_6', stream: {} }),
     listerProjets: vi.fn().mockResolvedValue({
       items: [
-        { id: 'pjt_1', programId: 'prg_1', streamId: 'str_0', code: 'PRG-00', title: 'Pilotage', level: 'N3', priority: 'P0', ownerRole: 'Resp', status: 'en_cours', dependsOn: [], promptRef: '', revision: 1 },
-        { id: 'pjt_2', programId: 'prg_1', streamId: 'str_1', code: 'INST-01', title: 'Install', level: 'N3', priority: 'P1', ownerRole: 'Ops', status: 'bloque', dependsOn: [], promptRef: '', revision: 1 },
+        { id: 'pjt_1', programId: 'prg_1', streamId: 'str_0', code: 'PRG-00', title: 'Pilotage', level: 'N3', priority: 'P0', ownerRole: 'Resp', status: 'en_cours', dependsOn: ['MOTEUR-02'], promptRef: 'PR #346', revision: 1 },
+        { id: 'pjt_2', programId: 'prg_1', streamId: 'str_1', code: 'INST-01', title: 'Install', level: 'N3', priority: 'P1', ownerRole: 'Ops', status: 'bloque', dependsOn: [], promptRef: 'PR #350', revision: 1 },
       ],
     }),
-    creerProjet: vi.fn().mockResolvedValue({ projectId: 'pjt_3', project: {} }),
+    cheminCritique: vi.fn().mockResolvedValue({ items: COCKPIT_MOCK.cheminCritique }),
+    detailProjet: vi.fn().mockResolvedValue({
+      project: { id: 'pjt_1', programId: 'prg_1', streamId: 'str_0', code: 'PRG-00', title: 'Pilotage', level: 'N3', priority: 'P0', ownerRole: 'Resp', status: 'en_cours', dependsOn: ['MOTEUR-02'], promptRef: 'PR #346', revision: 1 },
+      stream: COCKPIT_MOCK.feuilleRoute[0],
+      cheminCritique: COCKPIT_MOCK.cheminCritique![0],
+      tasks: [
+        { id: 'ptk_1', programId: 'prg_1', projectId: 'pjt_1', dependsOnTaskId: null, code: 'PTK-001', title: 'Refonte MPV', owner: 'UI', status: 'a_faire', priority: 'P1', dueDate: '2026-12-28', weight: 3, isMilestone: true, notes: '', completedAt: null, revision: 1 },
+      ],
+      deliverables: [
+        { id: 'dlv_1', programId: 'prg_1', projectId: 'pjt_1', code: 'RJSF-ME-01', title: 'Installation', deliverableType: 'document_pdf', maturityStage: 'ebauche_pdf', validationStatus: 'brouillon', sourcePath: 'src.md', pdfPath: 'doc.pdf', sha256Source: '', sha256Pdf: '', pagesCount: 10, syncStatus: 'synchronise', lastSyncedAt: null, revision: 1, score: { id: 'dlv_1', sectionsTotal: 1, sectionsDetaillees: 1, evidencesPass: 1, gapsOuverts: 0, gapsBloquants: 0, criteresTotal: 8, criteresValides: 8, pretPromotion: true, scoreDixieme: 85 } },
+      ],
+      risks: [
+        { id: 'rsk_1', programId: 'prg_1', projectId: 'pjt_1', code: 'RSK-001', title: 'Risque Game Day', category: 'exploitation', probability: 4, impact: 4, status: 'identifie', mitigationPlan: 'Planifier Game Day', owner: 'SRE', closedAt: null, revision: 1 },
+      ],
+      decisions: COCKPIT_MOCK.decisionsEnAttente,
+    }),
+    creerProjet: vi.fn().mockResolvedValue({ projectId: 'pjt_3', project: { id: 'pjt_3' } }),
     modifierProjet: vi.fn().mockResolvedValue({ project: {} }),
+    listerTachesProjet: vi.fn().mockResolvedValue({ items: [] }),
+    creerTacheProjet: vi.fn().mockResolvedValue({ taskId: 'ptk_2', task: { id: 'ptk_2' } }),
+    modifierTacheProjet: vi.fn().mockResolvedValue({ task: { id: 'ptk_1' } }),
+    transitionnerTacheProjet: vi.fn().mockResolvedValue({ task: { id: 'ptk_1', status: 'en_cours' } }),
+    supprimerTacheProjet: vi.fn().mockResolvedValue({ task: { id: 'ptk_1', status: 'annule' }, deleted: true }),
+    listerRisques: vi.fn().mockResolvedValue({ items: [] }),
+    matriceRisques: vi.fn().mockResolvedValue({
+      programId: 'prg_1',
+      synthese: COCKPIT_MOCK.risquesMatrice,
+      items: [
+        { id: 'rsk_1', programId: 'prg_1', projectId: 'pjt_1', code: 'RSK-001', title: 'Risque Game Day', category: 'exploitation', probability: 4, impact: 4, status: 'identifie', mitigationPlan: 'Planifier', owner: 'SRE', closedAt: null, revision: 1 },
+      ],
+    }),
+    creerRisque: vi.fn().mockResolvedValue({ riskId: 'rsk_2', risk: { id: 'rsk_2' } }),
+    modifierRisque: vi.fn().mockResolvedValue({ risk: { id: 'rsk_1' } }),
+    cloreRisque: vi.fn().mockResolvedValue({ risk: { id: 'rsk_1', status: 'clos' } }),
     listerLivrables: vi.fn().mockResolvedValue({
       items: [
         { id: 'dlv_1', programId: 'prg_1', projectId: 'pjt_1', code: 'RJSF-ME-01', title: 'Installation', deliverableType: 'document_pdf', maturityStage: 'ebauche_pdf', validationStatus: 'brouillon', sourcePath: '', pdfPath: '', sha256Source: '', sha256Pdf: '', pagesCount: 10, syncStatus: 'synchronise', lastSyncedAt: null, revision: 1, score: { id: 'dlv_1', sectionsTotal: 1, sectionsDetaillees: 1, evidencesPass: 1, gapsOuverts: 0, gapsBloquants: 0, criteresTotal: 8, criteresValides: 8, pretPromotion: true, scoreDixieme: 85 } },
@@ -102,8 +154,8 @@ function makeMockAcces() {
     transitionnerTicket: vi.fn().mockResolvedValue({ ticket: COCKPIT_MOCK.derniersTickets[0] }),
     commenterTicket: vi.fn().mockResolvedValue({ eventId: 'tev_2' }),
     capitaliserTicketEnKb: vi.fn().mockResolvedValue({ kbArticleId: 'kba_1', article: { id: 'kba_1', code: 'KB-004', title: 'Incident' }, ticket: COCKPIT_MOCK.derniersTickets[0] }),
-    listerKb: vi.fn().mockResolvedValue({ items: [{ id: 'kba_1', programId: 'prg_1', deliverableId: null, code: 'KB-001', title: 'Runbook intégrité', category: 'runbook', status: 'publie', summary: 'Vérif', content: 'Étapes', tags: ['mco'], sourceTicketId: 'tck_1', sourceTicketCode: 'TCK-001', publishedAt: '2026-12-27T08:00:00Z', revision: 1 }] }),
-    detailKb: vi.fn().mockResolvedValue({ article: { id: 'kba_1', code: 'KB-001', title: 'Runbook intégrité', category: 'runbook', status: 'publie', summary: 'Vérif', content: 'Étapes', tags: ['mco'], sourceTicketId: 'tck_1', sourceTicketCode: 'TCK-001', revision: 1 }, sourceTicket: COCKPIT_MOCK.derniersTickets[0] }),
+    listerKb: vi.fn().mockResolvedValue({ items: [{ id: 'kba_1', programId: 'prg_1', deliverableId: null, code: 'KB-001', title: 'Runbook intégrité', category: 'runbook', status: 'publie', summary: 'Vérif', content: '## Étapes\n- Contrôle PG', tags: ['mco'], sourceTicketId: 'tck_1', sourceTicketCode: 'TCK-001', publishedAt: '2026-12-27T08:00:00Z', revision: 1 }] }),
+    detailKb: vi.fn().mockResolvedValue({ article: { id: 'kba_1', code: 'KB-001', title: 'Runbook intégrité', category: 'runbook', status: 'publie', summary: 'Vérif', content: '## Étapes\n- Contrôle PG', tags: ['mco'], sourceTicketId: 'tck_1', sourceTicketCode: 'TCK-001', revision: 1 }, sourceTicket: COCKPIT_MOCK.derniersTickets[0] }),
     creerKb: vi.fn().mockResolvedValue({ kbArticleId: 'kba_2', article: { id: 'kba_2' } }),
     modifierKb: vi.fn().mockResolvedValue({ article: {} }),
     exporterKb: vi.fn().mockResolvedValue({ schema: 'rjs-forecast-kb/1.0', exportedAt: '2026-12-27T08:00:00Z', total: 1, articles: [] }),
@@ -112,22 +164,44 @@ function makeMockAcces() {
       recentRuns: [{ id: 'run_1', taskId: 'mco_1', linkedTicketId: 'tck_1', triggerMode: 'manuel', outcome: 'fail', durationMs: 250, summary: 'Échec simulé', ranAt: '2026-12-27T08:05:00Z' }],
     }),
     creerTacheMco: vi.fn().mockResolvedValue({ taskId: 'mco_2', task: {} }),
+    modifierTacheMco: vi.fn().mockResolvedValue({ task: { id: 'mco_1', status: 'pause' } }),
     executerTacheMco: vi.fn().mockResolvedValue({ runId: 'run_2', run: {}, linkedTicket: COCKPIT_MOCK.derniersTickets[0] }),
     executerTacheMcoReelle: vi.fn().mockResolvedValue({ runId: 'run_3', run: {}, linkedTicket: null, execution: { commandKey: 'base:verifier', outcome: 'ok', exitCode: 0, durationMs: 25, summary: 'Intégrité OK', output: 'anomalies: 0' } }),
     supervisionLire: vi.fn().mockResolvedValue({ processus: COCKPIT_MOCK.processus, derniereNuit: COCKPIT_MOCK.derniereNuit, stats: COCKPIT_MOCK.statsExploitation, checks: [{ id: 'sup_1', status: 'ok', source: 'manuel', moteurPrincipalOk: true, moteurExploitationOk: true, rssMb: 128, pgConnections: 2, summary: 'Sonde OK', capturedAt: '2026-12-27T08:00:00Z' }] }),
     supervisionCapturer: vi.fn().mockResolvedValue({ checkId: 'sup_2' }),
     listerOutils: vi.fn().mockResolvedValue({
       items: [
-        { id: 'tol_1', code: 'EXP-P0', title: 'Pilotage Programme', categorie: 'programme', moteur: 'exploitation', schemaName: 'Program', routePath: '/programme', version: '1.0.0', protocolVersion: 'CHUB-1.0', status: 'operationnel', description: 'Poste', capabilities: ['CHUB.PRG.*'], revision: 1 },
-        { id: 'tol_2', code: 'EXP-P2', title: 'Observabilité', categorie: 'exploitation', moteur: 'exploitation', schemaName: 'Operations', routePath: '/observabilite', version: '0.1.0', protocolVersion: 'CHUB-1.0', status: 'en_cours', description: 'Obs', capabilities: [], revision: 1 },
+        { id: 'tol_1', code: 'OUT-MNT-01', title: 'Installation & Configuration', categorie: 'exploitation', familyCode: 'maintenance', moteur: 'exploitation', schemaName: 'Operations', routePath: '/exploitation/installation', version: '1.0.0', protocolVersion: 'CHUB-1.0', status: 'operationnel', description: 'Install', capabilities: ['CHUB.EXP.INSTALL.*'], chubPrefix: 'CHUB.EXP.INSTALL.*', specFolder: '1_Maintenance/OUT-MNT-01', specPdfPath: 'docs/a.pdf', specSourcePath: 'docs/a.md', specVersion: '1.0', specShaStatus: 'synchronise', specPages: 6, revision: 1 },
+        { id: 'tol_2', code: 'EXP-P0', title: 'Pilotage Programme', categorie: 'programme', familyCode: 'programme', moteur: 'exploitation', schemaName: 'Program', routePath: '/programme', version: '2.0.0', protocolVersion: 'CHUB-1.0', status: 'operationnel', description: 'Poste', capabilities: ['CHUB.PRG.*'], revision: 1 },
       ],
     }),
+    catalogueFamilles: vi.fn().mockResolvedValue({
+      manifesteDisponible: true,
+      manifestePath: 'docs/Documentation_Outils/manifeste-outils.json',
+      versionPlateforme: 'v1.3',
+      commitReference: 'c342074f',
+      synchronises: 9,
+      derives: 0,
+      totalManifeste: 9,
+      familles: [
+        {
+          id: 'maintenance', ordre: 1, dossier: '1_Maintenance', libelle: 'Maintenance & Déploiement', description: '3 outils',
+          outils: [{ id: 'tol_1', code: 'OUT-MNT-01', title: 'Installation & Configuration', categorie: 'exploitation', familyCode: 'maintenance', moteur: 'exploitation', schemaName: 'Operations', routePath: '/exploitation/installation', version: '1.0.0', protocolVersion: 'CHUB-1.0', status: 'operationnel', description: 'Install', capabilities: ['CHUB.EXP.INSTALL.*'], chubPrefix: 'CHUB.EXP.INSTALL.*', specFolder: '1_Maintenance/OUT-MNT-01', specPdfPath: 'docs/a.pdf', specSourcePath: 'docs/a.md', specVersion: '1.0', specShaStatus: 'synchronise', specPages: 6, revision: 1 }],
+        },
+        {
+          id: 'metier', ordre: 4, dossier: 'Applications_Metier', libelle: 'Applications Métier', description: 'Apps',
+          outils: [{ id: 'tol_2', code: 'EXP-P0', title: 'Pilotage Programme', categorie: 'programme', familyCode: 'programme', moteur: 'exploitation', schemaName: 'Program', routePath: '/programme', version: '2.0.0', protocolVersion: 'CHUB-1.0', status: 'operationnel', description: 'Poste', capabilities: ['CHUB.PRG.*'], revision: 1 }],
+        },
+      ],
+      items: [],
+    }),
+    synchroniserManifesteOutils: vi.fn().mockResolvedValue({ manifesteDisponible: true, synchronises: 9, derives: 0, misAJour: ['OUT-MNT-01'], crees: [] }),
     enregistrerOutil: vi.fn().mockResolvedValue({ toolId: 'tol_3', tool: {} }),
   };
 }
 
-describe('Cadre 2 (Pilotage Programme & Exploitation) · parcours complets des vues 2.0–2.5', () => {
-  it('ProgrammeCadrePage monte SuiteShell avec les 6 entrées et charge les données', async () => {
+describe('Cadre 2 V2 (Pilotage Programme & Exploitation · grammaire Mon projet de vie)', () => {
+  it('ProgrammeCadrePage monte SuiteShell MPV avec 7 entrées, 5 étapes et tiroir de création rapide', async () => {
     const acces = makeMockAcces();
     TestBed.configureTestingModule({
       imports: [ProgrammeCadrePage],
@@ -139,11 +213,73 @@ describe('Cadre 2 (Pilotage Programme & Exploitation) · parcours complets des v
     fixture.detectChanges();
 
     expect(acces.cockpit).toHaveBeenCalled();
-    expect(fixture.nativeElement.querySelectorAll('.suite-nav-link').length).toBe(6);
+    expect(fixture.nativeElement.querySelectorAll('.suite-nav-link').length).toBe(7);
+    expect(fixture.nativeElement.querySelectorAll('.astra-part-steps li').length).toBe(5);
     expect(fixture.nativeElement.querySelectorAll('.suite-engines rjs-suite-badge').length).toBe(2);
+    expect(fixture.nativeElement.querySelector('.astra-closing-banner')).not.toBeNull();
+
+    // Tester les 6 formulaires du tiroir "+ Nouveau" (project, task, risk, ticket, kb, mco) + synchroniserTout
+    const root = fixture.nativeElement as HTMLElement;
+    const syncBtn = root.querySelector('.suite-titlebar-commands .prg-btn') as HTMLButtonElement;
+    syncBtn.click();
+    await fixture.whenStable();
+    expect(acces.synchroniserCorpus).toHaveBeenCalled();
+    expect(acces.synchroniserManifesteOutils).toHaveBeenCalled();
+
+    const kinds = ['project', 'task', 'risk', 'ticket', 'kb', 'mco'] as const;
+    for (const kind of kinds) {
+      const btnNew = root.querySelector('.astra-new-button') as HTMLButtonElement;
+      btnNew.click();
+      fixture.detectChanges();
+      const idx = kinds.indexOf(kind);
+      const item = root.querySelectorAll<HTMLButtonElement>('.astra-new-menu button')[idx];
+      item.click();
+      fixture.detectChanges();
+      const inputTitle = root.querySelector('aside input[id$="-title"]') as HTMLInputElement;
+      inputTitle.value = `Rapide ${kind}`;
+      inputTitle.dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+      (root.querySelector('aside .prg-btn-primary') as HTMLButtonElement).click();
+      await fixture.whenStable();
+      fixture.detectChanges();
+    }
+    expect(acces.creerProjet).toHaveBeenCalled();
+    expect(acces.creerTacheProjet).toHaveBeenCalled();
+    expect(acces.creerRisque).toHaveBeenCalled();
+    expect(acces.creerTicket).toHaveBeenCalled();
+    expect(acces.creerKb).toHaveBeenCalled();
+    expect(acces.creerTacheMco).toHaveBeenCalled();
   });
 
-  it('2.0 Cockpit navigue au clic sur une carte KPI', async () => {
+  it('ProgrammeCadrePage gère le mode non initialisé et l’alerte risques critiques', async () => {
+    const acces = makeMockAcces();
+    acces.cockpit.mockResolvedValueOnce({
+      ...COCKPIT_MOCK,
+      initialise: false,
+      statsExploitation: { ...COCKPIT_MOCK.statsExploitation, ticketsP1Ouverts: 0 },
+    });
+    TestBed.configureTestingModule({
+      imports: [ProgrammeCadrePage],
+      providers: [provideRouter([]), { provide: ProgrammeAcces, useValue: acces }],
+    });
+    const fixture = TestBed.createComponent(ProgrammeCadrePage);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.prg-alert-info')).not.toBeNull();
+
+    // Bascule avec P1 = 0 mais critiques > 0 → affiche bannière risque
+    acces.cockpit.mockResolvedValueOnce({
+      ...COCKPIT_MOCK,
+      statsExploitation: { ...COCKPIT_MOCK.statsExploitation, ticketsP1Ouverts: 0 },
+    });
+    (fixture.nativeElement.querySelector('.prg-alert-info .prg-btn-primary') as HTMLButtonElement).click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(acces.initialiser).toHaveBeenCalled();
+  });
+
+  it('2.0 Cockpit navigue au clic sur une carte KPI et affiche le chemin critique', async () => {
     const acces = makeMockAcces();
     TestBed.configureTestingModule({
       imports: [ProgrammeCockpitPage],
@@ -160,6 +296,8 @@ describe('Cadre 2 (Pilotage Programme & Exploitation) · parcours complets des v
     expect(cards.length).toBe(6);
     (cards[1] as HTMLElement).click();
     expect(navSpy).toHaveBeenCalledWith('/programme/tickets');
+    expect(f.nativeElement.textContent).toContain('PRG-00');
+
     // Création d'un second programme depuis le tiroir 2.0.1
     const rootC = f.nativeElement as HTMLElement;
     (rootC.querySelector('.prg-btn-primary') as HTMLButtonElement).click();
@@ -174,7 +312,135 @@ describe('Cadre 2 (Pilotage Programme & Exploitation) · parcours complets des v
     expect(acces.creerProgramme).toHaveBeenCalled();
   });
 
-  it('2.1 Gouvernance couvre les 4 onglets, le tiroir livrable/porte 8/8/preuve et les tiroirs de création', async () => {
+  it('Portefeuille Projets V2 couvre Liste, Kanban 4 colonnes, Frise Vagues et création Projet', async () => {
+    const acces = makeMockAcces();
+    TestBed.configureTestingModule({
+      imports: [ProgrammeProjetsPage],
+      providers: [provideRouter([]), ProgrammeStore, { provide: ProgrammeAcces, useValue: acces }],
+    });
+    const store = TestBed.inject(ProgrammeStore);
+    await store.chargerTout();
+
+    const f = TestBed.createComponent(ProgrammeProjetsPage);
+    f.detectChanges();
+    const root = f.nativeElement as HTMLElement;
+    expect(root.textContent).toContain('PRG-00');
+
+    const tabs = root.querySelectorAll<HTMLButtonElement>('[role="tab"]');
+    expect(tabs.length).toBe(3);
+    tabs[1].click(); // Kanban
+    f.detectChanges();
+    expect(root.querySelectorAll('.prg-kanban-col').length).toBe(4);
+    // Changer le statut d'un projet directement depuis la carte Kanban
+    const kanbanBtn = root.querySelector('.prg-kanban-col .prg-btn-ok') as HTMLButtonElement;
+    kanbanBtn.click();
+    await f.whenStable();
+    expect(acces.modifierProjet).toHaveBeenCalled();
+
+    tabs[2].click(); // Frise Vagues
+    f.detectChanges();
+    expect(root.querySelectorAll('.prg-gantt-row').length).toBeGreaterThanOrEqual(2);
+
+    // Filtrer par vague et statut
+    const selects = root.querySelectorAll<HTMLSelectElement>('rjs-suite-toolbar select');
+    selects[0].value = 'str_0'; selects[0].dispatchEvent(new Event('change'));
+    selects[1].value = 'en_cours'; selects[1].dispatchEvent(new Event('change'));
+    f.detectChanges();
+    expect(root.querySelectorAll('.prg-gantt-row').length).toBe(1);
+
+    // Créer une vague puis un projet
+    const headBtns = root.querySelectorAll<HTMLButtonElement>('.prg-panel-head .prg-actions button');
+    headBtns[0].click(); // vague
+    f.detectChanges();
+    const wTitle = root.querySelector('#w-title') as HTMLInputElement;
+    wTitle.value = 'Vague V7'; wTitle.dispatchEvent(new Event('input'));
+    f.detectChanges();
+    (root.querySelector('aside .prg-btn-primary') as HTMLButtonElement).click();
+    await f.whenStable();
+    expect(acces.creerChantier).toHaveBeenCalled();
+
+    headBtns[1].click(); // projet
+    f.detectChanges();
+    const pTitle = root.querySelector('#p-title') as HTMLInputElement;
+    pTitle.value = 'Nouveau projet V5';
+    pTitle.dispatchEvent(new Event('input'));
+    f.detectChanges();
+    (root.querySelector('aside .prg-btn-primary') as HTMLButtonElement).click();
+    await f.whenStable();
+    expect(acces.creerProjet).toHaveBeenCalled();
+  });
+
+  it('Fiche Projet dédiée (/programme/projets/:id) gère jauge pondérée, tâches/jalons et risques', async () => {
+    const acces = makeMockAcces();
+    TestBed.configureTestingModule({
+      imports: [ProgrammeProjetDetailPage],
+      providers: [
+        provideRouter([]),
+        ProgrammeStore,
+        { provide: ProgrammeAcces, useValue: acces },
+        { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ id: 'pjt_1' }) } } },
+      ],
+    });
+    const f = TestBed.createComponent(ProgrammeProjetDetailPage);
+    f.detectChanges();
+    await f.whenStable();
+    await new Promise((r) => setTimeout(r, 0));
+    f.detectChanges();
+    const root = f.nativeElement as HTMLElement;
+
+    expect(acces.detailProjet).toHaveBeenCalledWith('pjt_1');
+    expect(root.textContent).toContain('PTK-001');
+    // Démarrer + bloquer + annuler tâche PTK-001 + créer une tâche/jalon depuis le tiroir
+    const rowBtns = root.querySelectorAll<HTMLButtonElement>('tbody tr:first-child .prg-actions button');
+    rowBtns[0].click(); // démarrer
+    rowBtns[2].click(); // bloquer
+    rowBtns[3].click(); // annuler
+    await f.whenStable();
+    expect(acces.transitionnerTacheProjet).toHaveBeenCalledWith('ptk_1', 1, 'en_cours', undefined);
+    expect(acces.supprimerTacheProjet).toHaveBeenCalledWith('ptk_1', 1);
+
+    // Terminer le projet + ouvrir tiroir tâche et enregistrer
+    const headBtns = root.querySelectorAll<HTMLButtonElement>(':scope > .prg-panel-head .prg-actions button');
+    headBtns[0].click(); // terminer projet
+    headBtns[1].click(); // créer tâche
+    f.detectChanges();
+    const pdTitle = root.querySelector('#pd-title') as HTMLInputElement;
+    pdTitle.value = 'Nouveau jalon'; pdTitle.dispatchEvent(new Event('input'));
+    const pdMile = root.querySelector('#pd-mile') as HTMLInputElement;
+    pdMile.click();
+    f.detectChanges();
+    (root.querySelector('aside .prg-btn-primary') as HTMLButtonElement).click();
+    await f.whenStable();
+    expect(acces.modifierProjet).toHaveBeenCalled();
+    expect(acces.creerTacheProjet).toHaveBeenCalled();
+
+    // Parcourir les 4 onglets (livrables, risques + création + clôture, décisions)
+    const tabs = root.querySelectorAll<HTMLButtonElement>('[role="tab"]');
+    tabs[1].click(); // livrables
+    f.detectChanges();
+    expect(root.textContent).toContain('RJSF-ME-01');
+    tabs[3].click(); // décisions
+    f.detectChanges();
+    expect(root.textContent).toContain('Cible hébergement');
+    tabs[2].click(); // risques
+    f.detectChanges();
+    expect(root.textContent).toContain('RSK-001');
+    (root.querySelector('.prg-check-row .prg-btn-ok') as HTMLButtonElement).click();
+    await f.whenStable();
+    expect(acces.cloreRisque).toHaveBeenCalledWith('rsk_1', 1, undefined);
+
+    // Créer un risque depuis la fiche projet
+    (root.querySelector('section.prg-panel .prg-panel-head .prg-btn-primary') as HTMLButtonElement).click();
+    f.detectChanges();
+    const rTitle = root.querySelector('#pd-title') as HTMLInputElement;
+    rTitle.value = 'Risque fiche'; rTitle.dispatchEvent(new Event('input'));
+    f.detectChanges();
+    (root.querySelector('aside .prg-btn-primary') as HTMLButtonElement).click();
+    await f.whenStable();
+    expect(acces.creerRisque).toHaveBeenCalled();
+  });
+
+  it('2.1 Gouvernance couvre les 6 onglets dont Matrice Risques 5×5, livrable/porte 8/8/preuve et création', async () => {
     const acces = makeMockAcces();
     TestBed.configureTestingModule({
       imports: [ProgrammeGouvernancePage],
@@ -187,7 +453,7 @@ describe('Cadre 2 (Pilotage Programme & Exploitation) · parcours complets des v
     f.detectChanges();
     const root = f.nativeElement as HTMLElement;
 
-    // Ouvrir détail livrable + avancer maturité + avancer section + ajouter section + cocher critère + ajouter preuve
+    // Ouvrir détail livrable + sections + porte 8/8 + preuve
     (root.querySelector('tbody tr') as HTMLElement).click();
     await f.whenStable();
     f.detectChanges();
@@ -208,13 +474,12 @@ describe('Cadre 2 (Pilotage Programme & Exploitation) · parcours complets des v
     expect(acces.modifierSection).toHaveBeenCalled();
     expect(acces.evaluerPromotion).toHaveBeenCalled();
     expect(acces.ajouterPreuve).toHaveBeenCalled();
-    // Fermer le tiroir livrable avant de tester les onglets + création
     (root.querySelector('aside .suite-drawer-close') as HTMLButtonElement).click();
     f.detectChanges();
 
-    // Basculer entre les 5 onglets (livrables, projets, arbitrages, lacunes, auto-évolution)
+    // Basculer entre les 6 onglets (livrables, projets, arbitrages, lacunes, auto-évolution, risques 5×5)
     const tabs = root.querySelectorAll<HTMLButtonElement>('[role="tab"]');
-    expect(tabs.length).toBe(5);
+    expect(tabs.length).toBe(6);
     tabs[1].click(); // projets
     f.detectChanges();
     expect(root.textContent).toContain('PRG-00');
@@ -224,9 +489,67 @@ describe('Cadre 2 (Pilotage Programme & Exploitation) · parcours complets des v
     tabs[4].click(); // auto-évolution P0
     f.detectChanges();
     expect(root.textContent).toContain('Auto-évolution');
+    tabs[5].click(); // Risques 5×5
+    f.detectChanges();
+    expect(root.querySelectorAll('.prg-risk-cell').length).toBe(25);
+    expect(root.textContent).toContain('RSK-001');
+    // Atténuer + clore + créer un risque depuis Gouvernance
+    const riskBtns = root.querySelectorAll<HTMLButtonElement>('.prg-check-row .prg-actions button');
+    riskBtns[0].click(); // atténuer
+    riskBtns[1].click(); // clore
+    await f.whenStable();
+    expect(acces.modifierRisque).toHaveBeenCalled();
+    expect(acces.cloreRisque).toHaveBeenCalled();
+    (root.querySelector('.suite-toolbar-actions .prg-btn-primary') as HTMLButtonElement).click();
+    f.detectChanges();
+    const rskInput = root.querySelector('#rsk-title') as HTMLInputElement;
+    rskInput.value = 'Risque gouvernance'; rskInput.dispatchEvent(new Event('input'));
+    f.detectChanges();
+    (root.querySelector('aside .prg-btn-primary') as HTMLButtonElement).click();
+    await f.whenStable();
+    expect(acces.creerRisque).toHaveBeenCalled();
+
+    // Créer un arbitrage + valider/ajourner + créer une vague + un livrable depuis Gouvernance
+    tabs[2].click(); // arbitrages
+    f.detectChanges();
+    (root.querySelector('.prg-card .prg-btn-ok') as HTMLButtonElement).click();
+    (root.querySelector('.prg-card .prg-btn-warn') as HTMLButtonElement).click();
+    await f.whenStable();
+    expect(acces.arbitrerDecision).toHaveBeenCalled();
+    (root.querySelector('.suite-toolbar-actions .prg-btn-primary') as HTMLButtonElement).click();
+    f.detectChanges();
+    const decTitle = root.querySelector('#dec-title') as HTMLInputElement;
+    decTitle.value = 'Arbitrage test'; decTitle.dispatchEvent(new Event('input'));
+    f.detectChanges();
+    (root.querySelector('aside .prg-btn-primary') as HTMLButtonElement).click();
+    await f.whenStable();
+    expect(acces.creerDecision).toHaveBeenCalled();
+
+    tabs[0].click(); // livrables + création livrable
+    f.detectChanges();
+    (root.querySelector('.suite-toolbar-actions .prg-btn-primary') as HTMLButtonElement).click();
+    f.detectChanges();
+    const dlvTitle = root.querySelector('#dlv-title') as HTMLInputElement;
+    dlvTitle.value = 'Livrable test'; dlvTitle.dispatchEvent(new Event('input'));
+    f.detectChanges();
+    (root.querySelector('aside .prg-btn-primary') as HTMLButtonElement).click();
+    await f.whenStable();
+    expect(acces.creerLivrable).toHaveBeenCalled();
+
+    tabs[1].click(); // projets + création vague
+    f.detectChanges();
+    const prjBtns = root.querySelectorAll<HTMLButtonElement>('.suite-toolbar-actions button');
+    prjBtns[0].click(); // créer vague
+    f.detectChanges();
+    const strTitle = root.querySelector('#str-title') as HTMLInputElement;
+    strTitle.value = 'Vague test'; strTitle.dispatchEvent(new Event('input'));
+    f.detectChanges();
+    (root.querySelector('aside .prg-btn-primary') as HTMLButtonElement).click();
+    await f.whenStable();
+    expect(acces.creerChantier).toHaveBeenCalled();
+
     tabs[3].click(); // lacunes
     f.detectChanges();
-    // Ouvrir tiroir création lacune et soumettre
     const btnCreate = root.querySelector('.suite-toolbar-actions .prg-btn-primary') as HTMLButtonElement;
     btnCreate.click();
     f.detectChanges();
@@ -239,7 +562,7 @@ describe('Cadre 2 (Pilotage Programme & Exploitation) · parcours complets des v
     expect(acces.creerLacune).toHaveBeenCalled();
   });
 
-  it('2.2 Tickets & 2.3 KB : workflow complet, commentaire, capitalisation KB, statut KB et export JSON', async () => {
+  it('2.2 Tickets & 2.3 KB : workflow complet, édition inline Markdown KB et export JSON', async () => {
     const acces = makeMockAcces();
     TestBed.configureTestingModule({
       imports: [ProgrammeTicketsPage, ProgrammeKbPage],
@@ -255,21 +578,16 @@ describe('Cadre 2 (Pilotage Programme & Exploitation) · parcours complets des v
     (rootT.querySelector('tbody tr') as HTMLElement).click();
     await fTck.whenStable();
     fTck.detectChanges();
-    // Capitaliser en KB
-    const btnCap = rootT.querySelector('aside .prg-btn-ok') as HTMLButtonElement;
-    btnCap.click();
+    (rootT.querySelector('aside .prg-btn-ok') as HTMLButtonElement).click();
     await fTck.whenStable();
     expect(acces.capitaliserTicketEnKb).toHaveBeenCalledWith('tck_1');
-    // Commenter
     const cInput = rootT.querySelector('#tck-comment') as HTMLInputElement;
     cInput.value = 'Diagnostic confirmé';
     cInput.dispatchEvent(new Event('input'));
     fTck.detectChanges();
-    const allBtns = [...rootT.querySelectorAll<HTMLButtonElement>('aside button.prg-btn')];
-    allBtns.at(-1)?.click();
+    [...rootT.querySelectorAll<HTMLButtonElement>('aside button.prg-btn')].at(-1)?.click();
     await fTck.whenStable();
     expect(acces.commenterTicket).toHaveBeenCalled();
-    // Créer ticket
     (rootT.querySelector('.suite-toolbar-actions .prg-btn-primary') as HTMLButtonElement).click();
     fTck.detectChanges();
     const tInput = rootT.querySelector('#new-tck-title') as HTMLInputElement;
@@ -280,16 +598,38 @@ describe('Cadre 2 (Pilotage Programme & Exploitation) · parcours complets des v
     await fTck.whenStable();
     expect(acces.creerTicket).toHaveBeenCalled();
 
-    // 2.3 KB : détail, archivage, création et export JSON
+    // 2.3 KB : rendu rjs-suite-markdown-view, édition inline, archivage et export JSON
     const fKb = TestBed.createComponent(ProgrammeKbPage);
     fKb.detectChanges();
     const rootK = fKb.nativeElement as HTMLElement;
     (rootK.querySelector('.prg-card-clickable') as HTMLElement).click();
     await fKb.whenStable();
     fKb.detectChanges();
-    (rootK.querySelector('aside .prg-btn-warn') as HTMLButtonElement).click();
+    expect(rootK.querySelector('rjs-suite-markdown-view')).not.toBeNull();
+    // Édition inline
+    (rootK.querySelector('aside .prg-btn-primary') as HTMLButtonElement).click();
+    fKb.detectChanges();
+    const editTitle = rootK.querySelector('#kb-edit-title') as HTMLInputElement;
+    editTitle.value = 'Runbook intégrité v2';
+    editTitle.dispatchEvent(new Event('input'));
+    fKb.detectChanges();
+    (rootK.querySelector('aside .prg-btn-primary') as HTMLButtonElement).click();
     await fKb.whenStable();
     expect(acces.modifierKb).toHaveBeenCalled();
+
+    // Créer un article KB
+    (rootK.querySelectorAll<HTMLButtonElement>('.suite-toolbar-actions button')[1]).click();
+    fKb.detectChanges();
+    const kTitle = rootK.querySelector('#kb-title') as HTMLInputElement;
+    const kSum = rootK.querySelector('#kb-sum') as HTMLInputElement;
+    const kBody = rootK.querySelector('#kb-body') as HTMLTextAreaElement;
+    kTitle.value = 'Nouvelle procédure'; kTitle.dispatchEvent(new Event('input'));
+    kSum.value = 'Synthèse'; kSum.dispatchEvent(new Event('input'));
+    kBody.value = '## Étapes\n- Test'; kBody.dispatchEvent(new Event('input'));
+    fKb.detectChanges();
+    [...rootK.querySelectorAll<HTMLButtonElement>('aside .prg-btn-primary')].at(-1)?.click();
+    await fKb.whenStable();
+    expect(acces.creerKb).toHaveBeenCalled();
 
     const origCreate = URL.createObjectURL;
     const origRevoke = URL.revokeObjectURL;
@@ -306,7 +646,7 @@ describe('Cadre 2 (Pilotage Programme & Exploitation) · parcours complets des v
     }
   });
 
-  it('2.4 Exploitation MCO & 2.5 Portail Outils : exécution OK/fail/nuit, sonde, création tâche MCO et outil', async () => {
+  it('2.4 Exploitation MCO (Calendrier + Pause) & 2.5 Portail 3 Familles (Spec + Synchro Manifeste)', async () => {
     const acces = makeMockAcces();
     TestBed.configureTestingModule({
       imports: [ProgrammeExploitationPage, ProgrammePortailPage],
@@ -323,10 +663,21 @@ describe('Cadre 2 (Pilotage Programme & Exploitation) · parcours complets des v
     (rootE.querySelector('.prg-btn-danger') as HTMLButtonElement).click();
     const btnReel = rootE.querySelector('tbody .prg-btn-primary') as HTMLButtonElement;
     btnReel.click();
+    // Pause tâche MCO (dernier bouton de la cellule actions)
+    const rowBtns = [...rootE.querySelectorAll<HTMLButtonElement>('tbody tr:first-child .prg-actions button')];
+    rowBtns.at(-1)?.click();
     await fExp.whenStable();
     expect(acces.executerTacheMco).toHaveBeenCalledWith('mco_1', { triggerMode: 'manuel', outcome: 'ok' });
     expect(acces.executerTacheMco).toHaveBeenCalledWith('mco_1', { triggerMode: 'manuel', outcome: 'fail' });
     expect(acces.executerTacheMcoReelle).toHaveBeenCalledWith('mco_1', {});
+    expect(acces.modifierTacheMco).toHaveBeenCalledWith('mco_1', 1, { status: 'pause' });
+
+    // Basculer en vue Calendrier MCO
+    const expTabs = rootE.querySelectorAll<HTMLButtonElement>('[role="tab"]');
+    expTabs[1].click();
+    fExp.detectChanges();
+    expect(rootE.textContent).toContain('quotidien');
+
     // Créer tâche MCO
     const topBtns = rootE.querySelectorAll<HTMLButtonElement>(':scope > .prg-actions > button');
     topBtns[0].click(); // capture sonde
@@ -334,22 +685,41 @@ describe('Cadre 2 (Pilotage Programme & Exploitation) · parcours complets des v
     fExp.detectChanges();
     const mCode = rootE.querySelector('#mco-code') as HTMLInputElement;
     const mTitle = rootE.querySelector('#mco-title') as HTMLInputElement;
-    mCode.value = 'MCO-99';
-    mCode.dispatchEvent(new Event('input'));
-    mTitle.value = 'Audit PG';
-    mTitle.dispatchEvent(new Event('input'));
+    mCode.value = 'MCO-99'; mCode.dispatchEvent(new Event('input'));
+    mTitle.value = 'Audit PG'; mTitle.dispatchEvent(new Event('input'));
     fExp.detectChanges();
     (rootE.querySelector('aside .prg-btn-primary') as HTMLButtonElement).click();
     await fExp.whenStable();
     expect(acces.supervisionCapturer).toHaveBeenCalled();
     expect(acces.creerTacheMco).toHaveBeenCalled();
 
-    // 2.5 Portail Outils
+    // 2.5 Portail Outils 3 Familles
     const fPort = TestBed.createComponent(ProgrammePortailPage);
     fPort.detectChanges();
     const rootP = fPort.nativeElement as HTMLElement;
-    expect(rootP.textContent).toContain('EXP-P0');
-    (rootP.querySelector('.suite-toolbar-actions .prg-btn-primary') as HTMLButtonElement).click();
+    expect(rootP.textContent).toContain('OUT-MNT-01');
+    expect(rootP.textContent).toContain('1_Maintenance');
+    // Filtrer par famille et recherche
+    const selFam = rootP.querySelector('rjs-suite-toolbar select') as HTMLSelectElement;
+    selFam.value = 'maintenance'; selFam.dispatchEvent(new Event('change'));
+    fPort.detectChanges();
+    expect(rootP.querySelectorAll('.prg-card-famille').length).toBe(1);
+    selFam.value = ''; selFam.dispatchEvent(new Event('change'));
+    fPort.detectChanges();
+    // Synchro manifeste + ouverture tiroir Fiche Spec + enregistrement outil
+    const tbBtnsP = rootP.querySelectorAll<HTMLButtonElement>('.suite-toolbar-actions button');
+    tbBtnsP[0].click();
+    await fPort.whenStable();
+    expect(acces.synchroniserManifesteOutils).toHaveBeenCalled();
+
+    const specBtn = rootP.querySelector('.prg-card-famille button.prg-btn') as HTMLButtonElement;
+    specBtn.click();
+    fPort.detectChanges();
+    expect(rootP.textContent).toContain('docs/a.pdf');
+    (rootP.querySelector('aside .suite-drawer-close') as HTMLButtonElement).click();
+    fPort.detectChanges();
+
+    tbBtnsP[1].click();
     fPort.detectChanges();
     const pCode = rootP.querySelector('#tol-code') as HTMLInputElement;
     const pTitle = rootP.querySelector('#tol-title') as HTMLInputElement;

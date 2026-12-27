@@ -7,14 +7,29 @@ export default [
   { demande: 'CHUB.PRG.EXPLOITATION.INITIALISER', domaine: 'programme', methode: 'POST', route: '/initialiser', idempotence: true, exigeUtilisateur: true },
   { demande: 'CHUB.PRG.CORPUS.SYNCHRONISER', domaine: 'programme', methode: 'POST', route: '/corpus/synchroniser', exigeUtilisateur: true },
 
-  // --- 2.1 Programmes, Chantiers, Projets, Livrables, Preuves, Lacunes, Porte 8/8 & Arbitrages ---
+  // --- 2.1 Programmes, Chantiers, Projets, Tâches/Jalons, Chemin Critique, Risques, Livrables, Porte 8/8 & Arbitrages ---
   { demande: 'CHUB.PRG.PROGRAMMES.LISTER', domaine: 'programme', methode: 'GET', route: '/programmes', exigeUtilisateur: true },
   { demande: 'CHUB.PRG.PROGRAMMES.CREER', domaine: 'programme', methode: 'POST', route: '/programmes', idempotence: true, exigeUtilisateur: true },
   { demande: 'CHUB.PRG.FEUILLE_ROUTE.LIRE', domaine: 'programme', methode: 'GET', route: '/feuille-route', exigeUtilisateur: true },
   { demande: 'CHUB.PRG.CHANTIERS.CREER', domaine: 'programme', methode: 'POST', route: '/chantiers', idempotence: true, exigeUtilisateur: true },
   { demande: 'CHUB.PRG.PROJETS.LISTER', domaine: 'programme', methode: 'GET', route: '/projets', exigeUtilisateur: true },
+  { demande: 'CHUB.PRG.PROJETS.CHEMIN_CRITIQUE', domaine: 'programme', methode: 'GET', route: '/projets/chemin-critique', exigeUtilisateur: true },
+  { demande: 'CHUB.PRG.PROJETS.DETAIL.LIRE', domaine: 'programme', methode: 'GET', route: '/projets/:id', exigeUtilisateur: true },
   { demande: 'CHUB.PRG.PROJETS.CREER', domaine: 'programme', methode: 'POST', route: '/projets', idempotence: true, exigeUtilisateur: true },
   { demande: 'CHUB.PRG.PROJETS.MODIFIER', domaine: 'programme', methode: 'PUT', route: '/projets/:id', revision: true, exigeUtilisateur: true },
+
+  { demande: 'CHUB.PRG.TACHES.LISTER', domaine: 'programme', methode: 'GET', route: '/taches', exigeUtilisateur: true },
+  { demande: 'CHUB.PRG.TACHES.CREER', domaine: 'programme', methode: 'POST', route: '/taches', idempotence: true, exigeUtilisateur: true },
+  { demande: 'CHUB.PRG.TACHES.MODIFIER', domaine: 'programme', methode: 'PUT', route: '/taches/:id', revision: true, exigeUtilisateur: true },
+  { demande: 'CHUB.PRG.TACHES.TRANSITIONNER', domaine: 'programme', methode: 'POST', route: '/taches/:id/statut', revision: true, exigeUtilisateur: true },
+  { demande: 'CHUB.PRG.TACHES.SUPPRIMER', domaine: 'programme', methode: 'POST', route: '/taches/:id/supprimer', revision: true, exigeUtilisateur: true },
+
+  { demande: 'CHUB.PRG.RISQUES.LISTER', domaine: 'programme', methode: 'GET', route: '/risques', exigeUtilisateur: true },
+  { demande: 'CHUB.PRG.RISQUES.MATRICE.LIRE', domaine: 'programme', methode: 'GET', route: '/risques/matrice', exigeUtilisateur: true },
+  { demande: 'CHUB.PRG.RISQUES.CREER', domaine: 'programme', methode: 'POST', route: '/risques', idempotence: true, exigeUtilisateur: true },
+  { demande: 'CHUB.PRG.RISQUES.MODIFIER', domaine: 'programme', methode: 'PUT', route: '/risques/:id', revision: true, exigeUtilisateur: true },
+  { demande: 'CHUB.PRG.RISQUES.CLORE', domaine: 'programme', methode: 'POST', route: '/risques/:id/clore', revision: true, exigeUtilisateur: true },
+
   { demande: 'CHUB.PRG.LIVRABLES.LISTER', domaine: 'programme', methode: 'GET', route: '/livrables', exigeUtilisateur: true },
   { demande: 'CHUB.PRG.LIVRABLES.DETAIL.LIRE', domaine: 'programme', methode: 'GET', route: '/livrables/:id', exigeUtilisateur: true },
   { demande: 'CHUB.PRG.LIVRABLES.CREER', domaine: 'programme', methode: 'POST', route: '/livrables', idempotence: true, exigeUtilisateur: true },
@@ -49,12 +64,15 @@ export default [
   // --- 2.4 Ordonnanceur MCO & Supervision live multi-moteurs ---
   { demande: 'CHUB.PRG.MCO.TACHES.LISTER', domaine: 'programme-mco', methode: 'GET', route: '/mco/taches', exigeUtilisateur: true },
   { demande: 'CHUB.PRG.MCO.TACHES.CREER', domaine: 'programme-mco', methode: 'POST', route: '/mco/taches', idempotence: true, exigeUtilisateur: true },
+  { demande: 'CHUB.PRG.MCO.TACHES.MODIFIER', domaine: 'programme-mco', methode: 'PUT', route: '/mco/taches/:id', revision: true, exigeUtilisateur: true },
   { demande: 'CHUB.PRG.MCO.EXECUTER', domaine: 'programme-mco', methode: 'POST', route: '/mco/taches/:id/executer', idempotence: true, exigeUtilisateur: true },
   { demande: 'CHUB.PRG.MCO.EXECUTER_REEL', domaine: 'programme-mco', methode: 'POST', route: '/mco/taches/:id/executer-reel', idempotence: true, exigeUtilisateur: true },
   { demande: 'CHUB.PRG.SUPERVISION.LIRE', domaine: 'programme-mco', methode: 'GET', route: '/supervision', exigeUtilisateur: true },
   { demande: 'CHUB.PRG.SUPERVISION.CAPTURER', domaine: 'programme-mco', methode: 'POST', route: '/supervision/capturer', idempotence: true, exigeUtilisateur: true },
 
-  // --- 2.5 Portail des Outils Autonomes & Catalogue N3 ---
+  // --- 2.5 Portail des Outils Autonomes & Catalogue 3 Familles ---
   { demande: 'CHUB.PRG.OUTILS.LISTER', domaine: 'programme-portail', methode: 'GET', route: '/outils', exigeUtilisateur: true },
+  { demande: 'CHUB.PRG.OUTILS.CATALOGUE_FAMILLES', domaine: 'programme-portail', methode: 'GET', route: '/outils/catalogue-familles', exigeUtilisateur: true },
+  { demande: 'CHUB.PRG.OUTILS.SYNCHRONISER_MANIFESTE', domaine: 'programme-portail', methode: 'POST', route: '/outils/synchroniser-manifeste', exigeUtilisateur: true },
   { demande: 'CHUB.PRG.OUTILS.ENREGISTRER', domaine: 'programme-portail', methode: 'POST', route: '/outils', idempotence: true, exigeUtilisateur: true },
 ];

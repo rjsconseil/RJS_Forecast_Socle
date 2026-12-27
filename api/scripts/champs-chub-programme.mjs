@@ -1,8 +1,37 @@
-// Photo des champs CHUB (npm run contrat) : exerce l'intégralité des 39 demandes `CHUB.PRG.*`
+// Photo des champs CHUB (npm run contrat) : exerce l'intégralité des 59 demandes `CHUB.PRG.*`
 // sur le Moteur #2 ("Program" + "Operations") derrière l'unique CHUB et le cookie SSO du compte principal.
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
 export async function scenarioProgramme({ parler, cookie, requestKey }) {
   const dire = parler(cookie);
+  // Fixture déterministe du manifeste Outils (identique sur Mac et en CI où docs/Documentation_Outils n'est pas suivi).
+  const dirOutils = mkdtempSync(join(tmpdir(), 'rjs-manifeste-outils-'));
+  const prevOutilsDir = process.env.SOCLE_MANIFESTE_OUTILS_DIR;
+  writeFileSync(join(dirOutils, 'a.md'), '# Spec contrat\n', 'utf8');
+  writeFileSync(join(dirOutils, 'a.pdf'), '%PDF-1.4\n', 'utf8');
+  writeFileSync(join(dirOutils, 'manifeste-outils.json'), JSON.stringify({
+    versionPlateforme: 'v1.3',
+    commitReference: 'contrat',
+    documents: [
+      {
+        cle: 'out-mnt-01', reference: 'OUT-MNT-01', famille: 'maintenance', dossierOutil: '1_Maintenance/OUT-MNT-01',
+        titre: 'Installation, Déploiement & Configuration', routeApp: '/exploitation/installation',
+        moteur: 'exploitation', schemaPg: 'Operations', chubPrefix: 'CHUB.EXP.INSTALL.*', statut: 'operationnel',
+        source: 'a.md', pdf: 'a.pdf', version: '1.0', pages: 6,
+      },
+      {
+        cle: 'out-ctr-new', reference: 'OUT-CTR-NEW', famille: 'supervision', dossierOutil: '3_Supervision/OUT-CTR-NEW',
+        titre: 'Outil manifeste contrat', routeApp: '/exploitation/supervision',
+        moteur: 'exploitation', schemaPg: 'Operations', chubPrefix: 'CHUB.EXP.SUPERVISION.*', statut: 'operationnel',
+        source: 'a.md', pdf: 'a.pdf', version: '1.0', pages: 3,
+      },
+    ],
+  }), 'utf8');
+  process.env.SOCLE_MANIFESTE_OUTILS_DIR = dirOutils;
 
+  try {
   // 1. Cockpit initial + initialisation 1-clic du Programme Exploitation.
   await dire('GET', '/api/programme/cockpit');
   const init = await dire('POST', '/api/programme/initialiser', { requestKey: requestKey() });
@@ -21,15 +50,16 @@ export async function scenarioProgramme({ parler, cookie, requestKey }) {
   await dire('POST', '/api/programme/chantiers', {
     requestKey: requestKey(),
     programId,
-    code: 'V5',
+    code: 'V6',
     title: 'Vague contrat',
     nature: 'documentation',
-    waveOrder: 5,
+    waveOrder: 6,
   });
   await dire('POST', '/api/programme/corpus/synchroniser', { programId });
 
-  // 3. Projets : lister, créer, modifier.
+  // 3. Projets : lister, chemin critique, créer, détail, modifier.
   await dire('GET', `/api/programme/projets?programId=${programId}`);
+  await dire('GET', `/api/programme/projets/chemin-critique?programId=${programId}`);
   const prjCree = await dire('POST', '/api/programme/projets', {
     requestKey: requestKey(),
     programId,
@@ -39,10 +69,63 @@ export async function scenarioProgramme({ parler, cookie, requestKey }) {
     priority: 'P1',
     dependsOn: ['MOTEUR-02'],
   });
+  await dire('GET', `/api/programme/projets/${prjCree.projectId}`);
   await dire('PUT', `/api/programme/projets/${prjCree.projectId}`, {
     expectedRevision: prjCree.project.revision,
     status: 'en_cours',
     title: 'Projet contrat maj',
+  });
+
+  // 3b. Tâches & Jalons projet : lister, créer, modifier, transitionner, supprimer.
+  await dire('GET', `/api/programme/taches?programId=${programId}`);
+  const tskCree = await dire('POST', '/api/programme/taches', {
+    requestKey: requestKey(),
+    projectId: prjCree.projectId,
+    title: 'Jalon contrat',
+    owner: 'Architecte',
+    priority: 'P1',
+    dueDate: '2026-12-31',
+    weight: 2,
+    isMilestone: true,
+    notes: 'Notes jalon contrat',
+  });
+  const tskMaj = await dire('PUT', `/api/programme/taches/${tskCree.taskId}`, {
+    expectedRevision: tskCree.task.revision,
+    title: 'Jalon contrat maj',
+    weight: 3,
+  });
+  const tskEnCours = await dire('POST', `/api/programme/taches/${tskCree.taskId}/statut`, {
+    expectedRevision: tskMaj.task.revision,
+    status: 'en_cours',
+    notes: 'Démarré en contrat',
+  });
+  await dire('POST', `/api/programme/taches/${tskCree.taskId}/supprimer`, {
+    expectedRevision: tskEnCours.task.revision,
+  });
+
+  // 3c. Risques & Matrice 5x5 : lister, matrice, créer, modifier, clore.
+  await dire('GET', `/api/programme/risques?programId=${programId}`);
+  await dire('GET', `/api/programme/risques/matrice?programId=${programId}`);
+  const rskCree = await dire('POST', '/api/programme/risques', {
+    requestKey: requestKey(),
+    programId,
+    projectId: prjCree.projectId,
+    title: 'Risque contrat',
+    category: 'technique',
+    probability: 3,
+    impact: 4,
+    mitigationPlan: 'Plan mitigation contrat',
+    owner: 'SRE',
+  });
+  const rskMaj = await dire('PUT', `/api/programme/risques/${rskCree.riskId}`, {
+    expectedRevision: rskCree.risk.revision,
+    probability: 2,
+    status: 'attenue',
+    mitigationPlan: 'Plan mitigation maj',
+  });
+  await dire('POST', `/api/programme/risques/${rskCree.riskId}/clore`, {
+    expectedRevision: rskMaj.risk.revision,
+    mitigationPlan: 'Clos en contrat',
   });
 
   // 4. Livrables : lister, créer, détail, modifier, preuve, promotion 8/8.
@@ -184,6 +267,11 @@ export async function scenarioProgramme({ parler, cookie, requestKey }) {
     commandHint: 'npm run base:verifier',
     autoOpenTicketOnFail: true,
   });
+  await dire('PUT', `/api/programme/mco/taches/${tacheCree.taskId}`, {
+    expectedRevision: tacheCree.task.revision,
+    status: 'pause',
+    title: 'Vérification contrat pause',
+  });
   await dire('POST', `/api/programme/mco/taches/${tacheCree.taskId}/executer`, {
     requestKey: requestKey(),
     triggerMode: 'manuel',
@@ -203,13 +291,16 @@ export async function scenarioProgramme({ parler, cookie, requestKey }) {
     summary: 'Capture contrat OK',
   });
 
-  // 9. Portail des outils autonomes ("Operations").
+  // 9. Portail des outils autonomes & Catalogue 3 Familles ("Operations").
   await dire('GET', '/api/programme/outils');
+  await dire('GET', '/api/programme/outils/catalogue-familles');
+  await dire('POST', '/api/programme/outils/synchroniser-manifeste', {});
   await dire('POST', '/api/programme/outils', {
     requestKey: requestKey(),
     code: 'OUTIL-CTR-1',
     title: 'Outil contrat',
     categorie: 'exploitation',
+    familyCode: 'maintenance',
     moteur: 'exploitation',
     schemaName: 'Operations',
     routePath: '/programme/portail',
@@ -223,4 +314,9 @@ export async function scenarioProgramme({ parler, cookie, requestKey }) {
   await dire('GET', `/api/programme/cockpit?programId=${programId}`);
   // Vérifie aussi que resolu est bien resté joignable.
   await dire('GET', `/api/programme/tickets/${resolu.ticket.id}`);
+  } finally {
+    if (prevOutilsDir === undefined) delete process.env.SOCLE_MANIFESTE_OUTILS_DIR;
+    else process.env.SOCLE_MANIFESTE_OUTILS_DIR = prevOutilsDir;
+    rmSync(dirOutils, { recursive: true, force: true });
+  }
 }

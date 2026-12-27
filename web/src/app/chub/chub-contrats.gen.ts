@@ -334,8 +334,20 @@ export type ChubDemande =
   | 'CHUB.PRG.FEUILLE_ROUTE.LIRE'
   | 'CHUB.PRG.CHANTIERS.CREER'
   | 'CHUB.PRG.PROJETS.LISTER'
+  | 'CHUB.PRG.PROJETS.CHEMIN_CRITIQUE'
+  | 'CHUB.PRG.PROJETS.DETAIL.LIRE'
   | 'CHUB.PRG.PROJETS.CREER'
   | 'CHUB.PRG.PROJETS.MODIFIER'
+  | 'CHUB.PRG.TACHES.LISTER'
+  | 'CHUB.PRG.TACHES.CREER'
+  | 'CHUB.PRG.TACHES.MODIFIER'
+  | 'CHUB.PRG.TACHES.TRANSITIONNER'
+  | 'CHUB.PRG.TACHES.SUPPRIMER'
+  | 'CHUB.PRG.RISQUES.LISTER'
+  | 'CHUB.PRG.RISQUES.MATRICE.LIRE'
+  | 'CHUB.PRG.RISQUES.CREER'
+  | 'CHUB.PRG.RISQUES.MODIFIER'
+  | 'CHUB.PRG.RISQUES.CLORE'
   | 'CHUB.PRG.LIVRABLES.LISTER'
   | 'CHUB.PRG.LIVRABLES.DETAIL.LIRE'
   | 'CHUB.PRG.LIVRABLES.CREER'
@@ -364,11 +376,14 @@ export type ChubDemande =
   | 'CHUB.PRG.KB.EXPORTER'
   | 'CHUB.PRG.MCO.TACHES.LISTER'
   | 'CHUB.PRG.MCO.TACHES.CREER'
+  | 'CHUB.PRG.MCO.TACHES.MODIFIER'
   | 'CHUB.PRG.MCO.EXECUTER'
   | 'CHUB.PRG.MCO.EXECUTER_REEL'
   | 'CHUB.PRG.SUPERVISION.LIRE'
   | 'CHUB.PRG.SUPERVISION.CAPTURER'
   | 'CHUB.PRG.OUTILS.LISTER'
+  | 'CHUB.PRG.OUTILS.CATALOGUE_FAMILLES'
+  | 'CHUB.PRG.OUTILS.SYNCHRONISER_MANIFESTE'
   | 'CHUB.PRG.OUTILS.ENREGISTRER'
   | 'CHUB.EXP.INITIALISER'
   | 'CHUB.EXP.CORE.INSTANCES.LISTER'
@@ -769,8 +784,20 @@ export const CHUB_CONTRATS: Readonly<Record<ChubDemande, ChubContratMeta>> = Obj
   'CHUB.PRG.FEUILLE_ROUTE.LIRE': {"demande":"CHUB.PRG.FEUILLE_ROUTE.LIRE","domaine":"programme","acteur":"programme","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/programme/feuille-route","paramsChemin":[],"parametresFixes":null},
   'CHUB.PRG.CHANTIERS.CREER': {"demande":"CHUB.PRG.CHANTIERS.CREER","domaine":"programme","acteur":"programme","effet":"mutation","transport":"json","publique":false,"idempotence":true,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"POST","route":"/api/programme/chantiers","paramsChemin":[],"parametresFixes":null},
   'CHUB.PRG.PROJETS.LISTER': {"demande":"CHUB.PRG.PROJETS.LISTER","domaine":"programme","acteur":"programme","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/programme/projets","paramsChemin":[],"parametresFixes":null},
+  'CHUB.PRG.PROJETS.CHEMIN_CRITIQUE': {"demande":"CHUB.PRG.PROJETS.CHEMIN_CRITIQUE","domaine":"programme","acteur":"programme","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/programme/projets/chemin-critique","paramsChemin":[],"parametresFixes":null},
+  'CHUB.PRG.PROJETS.DETAIL.LIRE': {"demande":"CHUB.PRG.PROJETS.DETAIL.LIRE","domaine":"programme","acteur":"programme","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/programme/projets/:id","paramsChemin":["id"],"parametresFixes":null},
   'CHUB.PRG.PROJETS.CREER': {"demande":"CHUB.PRG.PROJETS.CREER","domaine":"programme","acteur":"programme","effet":"mutation","transport":"json","publique":false,"idempotence":true,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"POST","route":"/api/programme/projets","paramsChemin":[],"parametresFixes":null},
   'CHUB.PRG.PROJETS.MODIFIER': {"demande":"CHUB.PRG.PROJETS.MODIFIER","domaine":"programme","acteur":"programme","effet":"mutation","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":true,"exigeUtilisateur":true,"methode":"PUT","route":"/api/programme/projets/:id","paramsChemin":["id"],"parametresFixes":null},
+  'CHUB.PRG.TACHES.LISTER': {"demande":"CHUB.PRG.TACHES.LISTER","domaine":"programme","acteur":"programme","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/programme/taches","paramsChemin":[],"parametresFixes":null},
+  'CHUB.PRG.TACHES.CREER': {"demande":"CHUB.PRG.TACHES.CREER","domaine":"programme","acteur":"programme","effet":"mutation","transport":"json","publique":false,"idempotence":true,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"POST","route":"/api/programme/taches","paramsChemin":[],"parametresFixes":null},
+  'CHUB.PRG.TACHES.MODIFIER': {"demande":"CHUB.PRG.TACHES.MODIFIER","domaine":"programme","acteur":"programme","effet":"mutation","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":true,"exigeUtilisateur":true,"methode":"PUT","route":"/api/programme/taches/:id","paramsChemin":["id"],"parametresFixes":null},
+  'CHUB.PRG.TACHES.TRANSITIONNER': {"demande":"CHUB.PRG.TACHES.TRANSITIONNER","domaine":"programme","acteur":"programme","effet":"mutation","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":true,"exigeUtilisateur":true,"methode":"POST","route":"/api/programme/taches/:id/statut","paramsChemin":["id"],"parametresFixes":null},
+  'CHUB.PRG.TACHES.SUPPRIMER': {"demande":"CHUB.PRG.TACHES.SUPPRIMER","domaine":"programme","acteur":"programme","effet":"mutation","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":true,"exigeUtilisateur":true,"methode":"POST","route":"/api/programme/taches/:id/supprimer","paramsChemin":["id"],"parametresFixes":null},
+  'CHUB.PRG.RISQUES.LISTER': {"demande":"CHUB.PRG.RISQUES.LISTER","domaine":"programme","acteur":"programme","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/programme/risques","paramsChemin":[],"parametresFixes":null},
+  'CHUB.PRG.RISQUES.MATRICE.LIRE': {"demande":"CHUB.PRG.RISQUES.MATRICE.LIRE","domaine":"programme","acteur":"programme","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/programme/risques/matrice","paramsChemin":[],"parametresFixes":null},
+  'CHUB.PRG.RISQUES.CREER': {"demande":"CHUB.PRG.RISQUES.CREER","domaine":"programme","acteur":"programme","effet":"mutation","transport":"json","publique":false,"idempotence":true,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"POST","route":"/api/programme/risques","paramsChemin":[],"parametresFixes":null},
+  'CHUB.PRG.RISQUES.MODIFIER': {"demande":"CHUB.PRG.RISQUES.MODIFIER","domaine":"programme","acteur":"programme","effet":"mutation","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":true,"exigeUtilisateur":true,"methode":"PUT","route":"/api/programme/risques/:id","paramsChemin":["id"],"parametresFixes":null},
+  'CHUB.PRG.RISQUES.CLORE': {"demande":"CHUB.PRG.RISQUES.CLORE","domaine":"programme","acteur":"programme","effet":"mutation","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":true,"exigeUtilisateur":true,"methode":"POST","route":"/api/programme/risques/:id/clore","paramsChemin":["id"],"parametresFixes":null},
   'CHUB.PRG.LIVRABLES.LISTER': {"demande":"CHUB.PRG.LIVRABLES.LISTER","domaine":"programme","acteur":"programme","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/programme/livrables","paramsChemin":[],"parametresFixes":null},
   'CHUB.PRG.LIVRABLES.DETAIL.LIRE': {"demande":"CHUB.PRG.LIVRABLES.DETAIL.LIRE","domaine":"programme","acteur":"programme","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/programme/livrables/:id","paramsChemin":["id"],"parametresFixes":null},
   'CHUB.PRG.LIVRABLES.CREER': {"demande":"CHUB.PRG.LIVRABLES.CREER","domaine":"programme","acteur":"programme","effet":"mutation","transport":"json","publique":false,"idempotence":true,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"POST","route":"/api/programme/livrables","paramsChemin":[],"parametresFixes":null},
@@ -799,11 +826,14 @@ export const CHUB_CONTRATS: Readonly<Record<ChubDemande, ChubContratMeta>> = Obj
   'CHUB.PRG.KB.EXPORTER': {"demande":"CHUB.PRG.KB.EXPORTER","domaine":"programme-kb","acteur":"programme","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/programme/kb-export","paramsChemin":[],"parametresFixes":null},
   'CHUB.PRG.MCO.TACHES.LISTER': {"demande":"CHUB.PRG.MCO.TACHES.LISTER","domaine":"programme-mco","acteur":"programme","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/programme/mco/taches","paramsChemin":[],"parametresFixes":null},
   'CHUB.PRG.MCO.TACHES.CREER': {"demande":"CHUB.PRG.MCO.TACHES.CREER","domaine":"programme-mco","acteur":"programme","effet":"mutation","transport":"json","publique":false,"idempotence":true,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"POST","route":"/api/programme/mco/taches","paramsChemin":[],"parametresFixes":null},
+  'CHUB.PRG.MCO.TACHES.MODIFIER': {"demande":"CHUB.PRG.MCO.TACHES.MODIFIER","domaine":"programme-mco","acteur":"programme","effet":"mutation","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":true,"exigeUtilisateur":true,"methode":"PUT","route":"/api/programme/mco/taches/:id","paramsChemin":["id"],"parametresFixes":null},
   'CHUB.PRG.MCO.EXECUTER': {"demande":"CHUB.PRG.MCO.EXECUTER","domaine":"programme-mco","acteur":"programme","effet":"mutation","transport":"json","publique":false,"idempotence":true,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"POST","route":"/api/programme/mco/taches/:id/executer","paramsChemin":["id"],"parametresFixes":null},
   'CHUB.PRG.MCO.EXECUTER_REEL': {"demande":"CHUB.PRG.MCO.EXECUTER_REEL","domaine":"programme-mco","acteur":"programme","effet":"mutation","transport":"json","publique":false,"idempotence":true,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"POST","route":"/api/programme/mco/taches/:id/executer-reel","paramsChemin":["id"],"parametresFixes":null},
   'CHUB.PRG.SUPERVISION.LIRE': {"demande":"CHUB.PRG.SUPERVISION.LIRE","domaine":"programme-mco","acteur":"programme","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/programme/supervision","paramsChemin":[],"parametresFixes":null},
   'CHUB.PRG.SUPERVISION.CAPTURER': {"demande":"CHUB.PRG.SUPERVISION.CAPTURER","domaine":"programme-mco","acteur":"programme","effet":"mutation","transport":"json","publique":false,"idempotence":true,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"POST","route":"/api/programme/supervision/capturer","paramsChemin":[],"parametresFixes":null},
   'CHUB.PRG.OUTILS.LISTER': {"demande":"CHUB.PRG.OUTILS.LISTER","domaine":"programme-portail","acteur":"programme","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/programme/outils","paramsChemin":[],"parametresFixes":null},
+  'CHUB.PRG.OUTILS.CATALOGUE_FAMILLES': {"demande":"CHUB.PRG.OUTILS.CATALOGUE_FAMILLES","domaine":"programme-portail","acteur":"programme","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/programme/outils/catalogue-familles","paramsChemin":[],"parametresFixes":null},
+  'CHUB.PRG.OUTILS.SYNCHRONISER_MANIFESTE': {"demande":"CHUB.PRG.OUTILS.SYNCHRONISER_MANIFESTE","domaine":"programme-portail","acteur":"programme","effet":"mutation","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"POST","route":"/api/programme/outils/synchroniser-manifeste","paramsChemin":[],"parametresFixes":null},
   'CHUB.PRG.OUTILS.ENREGISTRER': {"demande":"CHUB.PRG.OUTILS.ENREGISTRER","domaine":"programme-portail","acteur":"programme","effet":"mutation","transport":"json","publique":false,"idempotence":true,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"POST","route":"/api/programme/outils","paramsChemin":[],"parametresFixes":null},
   'CHUB.EXP.INITIALISER': {"demande":"CHUB.EXP.INITIALISER","domaine":"exp-core","acteur":"exp","effet":"mutation","transport":"json","publique":false,"idempotence":true,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"POST","route":"/api/exp/initialiser","paramsChemin":[],"parametresFixes":null},
   'CHUB.EXP.CORE.INSTANCES.LISTER': {"demande":"CHUB.EXP.CORE.INSTANCES.LISTER","domaine":"exp-core","acteur":"exp","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/exp/core/instances","paramsChemin":[],"parametresFixes":null},

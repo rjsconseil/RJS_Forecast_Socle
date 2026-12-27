@@ -7,3 +7,5 @@ export { SuiteTimelineComponent } from './suite-timeline.component';
 export { SuiteShellComponent } from './suite-shell.component';
 export { SuiteSparklineComponent } from './suite-sparkline.component';
 export { SuiteGaugeComponent } from './suite-gauge.component';
+export { SuiteUptimeBarComponent } from './suite-uptime-bar.component';
+export { SuiteMarkdownViewComponent } from './suite-markdown-view.component';

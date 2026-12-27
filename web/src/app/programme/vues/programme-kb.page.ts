@@ -1,77 +1,87 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { TextePipe } from '../../core/textes';
 import { inputValue } from '../../shared/dom-events';
-import { SuiteBadgeComponent, SuiteDrawerComponent, SuiteToolbarComponent, type SuiteTone } from '../../suite-cadre';
+import {
+  SuiteBadgeComponent,
+  SuiteDrawerComponent,
+  SuiteMarkdownViewComponent,
+  SuiteToolbarComponent,
+  type SuiteTone,
+} from '../../suite-cadre';
 import { ProgrammeStore } from '../tampon/programme.store';
 import type { KbArticleRow, KbDetailData } from '../tampon/programme.types';
 
-/** Vue 2.3 : Base de Connaissance vivante (reliée bidirectionnellement aux tickets résolus + Export JSON). */
+/** Vue 2.3 (V2) : Base de Connaissance vivante — rendu éditorial structuré + édition complète en ligne + Export JSON. */
 @Component({
   selector: 'programme-kb-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TextePipe, SuiteToolbarComponent, SuiteBadgeComponent, SuiteDrawerComponent],
+  imports: [TextePipe, SuiteToolbarComponent, SuiteBadgeComponent, SuiteDrawerComponent, SuiteMarkdownViewComponent],
   styleUrls: ['../programme-ui.scss'],
   template: `
-    <rjs-suite-toolbar
-      [search]="recherche()"
-      [searchPlaceholder]="'libelle.programme.kb.recherche' | texte"
-      (searchChange)="recherche.set($event)"
-    >
-      <select toolbarFilters class="prg-select" [value]="filtreCat()" (change)="filtreCat.set(inputValue($event))">
-        <option value="">{{ 'libelle.programme.cadre.tous' | texte }}</option>
-        @for (opt of categoriesKb; track opt) {
-          <option [value]="opt">{{ opt }}</option>
-        }
-      </select>
-      <button toolbarActions type="button" class="prg-btn" [disabled]="store.actionEnCours()" (click)="exporterJson()">
-        {{ 'libelle.programme.kb.exporter' | texte }}
-      </button>
-      <button toolbarActions type="button" class="prg-btn prg-btn-primary" (click)="ouvrirCreation()">
-        {{ 'libelle.programme.kb.creer' | texte }}
-      </button>
-    </rjs-suite-toolbar>
+    <section class="prg-phase" data-cockpit-phase="act">
+      <p class="prg-phase-tag">{{ 'libelle.programme.phase.agir' | texte }}</p>
 
-    <section class="prg-grid-cards">
-      @for (art of articlesFiltres(); track art.id) {
-        <article
-          class="prg-card prg-card-clickable"
-          tabindex="0"
-          role="button"
-          (click)="ouvrirDetail(art.id)"
-          (keydown.enter)="ouvrirDetail(art.id)"
-        >
-          <div class="prg-panel-head">
-            <span class="prg-code">{{ art.code }}</span>
-            <div class="prg-actions">
-              <rjs-suite-badge [label]="art.category" tone="info" />
-              <rjs-suite-badge [label]="art.status" [tone]="toneStatut(art.status)" />
-            </div>
-          </div>
-          <strong>{{ art.title }}</strong>
-          <p class="prg-muted">{{ art.summary }}</p>
-          @if (art.sourceTicketCode) {
-            <span class="prg-code">{{ 'libelle.programme.kb.source-ref' | texte: { code: art.sourceTicketCode } }}</span>
+      <rjs-suite-toolbar
+        [search]="recherche()"
+        [searchPlaceholder]="'libelle.programme.kb.recherche' | texte"
+        (searchChange)="recherche.set($event)"
+      >
+        <select toolbarFilters class="prg-select" [value]="filtreCat()" (change)="filtreCat.set(inputValue($event))">
+          <option value="">{{ 'libelle.programme.cadre.tous' | texte }}</option>
+          @for (opt of categoriesKb; track opt) {
+            <option [value]="opt">{{ opt }}</option>
           }
-          @if (art.tags.length) {
-            <div class="prg-actions">
-              @for (tag of art.tags; track tag) {
-                <rjs-suite-badge [label]="tag" tone="neutral" />
-              }
+        </select>
+        <button toolbarActions type="button" class="prg-btn" [disabled]="store.actionEnCours()" (click)="exporterJson()">
+          {{ 'libelle.programme.kb.exporter' | texte }}
+        </button>
+        <button toolbarActions type="button" class="prg-btn prg-btn-primary" (click)="ouvrirCreation()">
+          {{ 'libelle.programme.kb.creer' | texte }}
+        </button>
+      </rjs-suite-toolbar>
+
+      <section class="prg-grid-cards">
+        @for (art of articlesFiltres(); track art.id) {
+          <article
+            class="prg-card prg-card-clickable"
+            tabindex="0"
+            role="button"
+            (click)="ouvrirDetail(art.id)"
+            (keydown.enter)="ouvrirDetail(art.id)"
+          >
+            <div class="prg-panel-head">
+              <span class="prg-code">{{ art.code }}</span>
+              <div class="prg-actions">
+                <rjs-suite-badge [label]="art.category" tone="info" />
+                <rjs-suite-badge [label]="art.status" [tone]="toneStatut(art.status)" />
+              </div>
             </div>
-          }
-        </article>
-      } @empty {
-        <p class="prg-muted">{{ 'libelle.programme.kb.aucun' | texte }}</p>
-      }
+            <strong>{{ art.title }}</strong>
+            <p class="prg-muted">{{ art.summary }}</p>
+            @if (art.sourceTicketCode) {
+              <span class="prg-code">{{ 'libelle.programme.kb.source-ref' | texte: { code: art.sourceTicketCode } }}</span>
+            }
+            @if (art.tags.length) {
+              <div class="prg-actions">
+                @for (tag of art.tags; track tag) {
+                  <rjs-suite-badge [label]="tag" tone="neutral" />
+                }
+              </div>
+            }
+          </article>
+        } @empty {
+          <p class="prg-muted">{{ 'libelle.programme.kb.aucun' | texte }}</p>
+        }
+      </section>
     </section>
 
-    <!-- Tiroir 2.3.1 : Lecture / Édition article KB & lien vers le ticket source -->
+    <!-- Tiroir 2.3.1 : Lecture structurée Markdown + Édition complète en ligne -->
     <rjs-suite-drawer
       [open]="detail() !== null"
       [title]="detail()?.article?.title ?? ''"
       [subtitle]="detail()?.article?.code ?? ''"
       [closeLabel]="'libelle.commun.fermer' | texte"
-      (closed)="detail.set(null)"
+      (closed)="fermerDetail()"
     >
       @if (detail(); as det) {
         <div class="prg-actions">
@@ -81,20 +91,70 @@ import type { KbArticleRow, KbDetailData } from '../tampon/programme.types';
             <rjs-suite-badge [label]="'libelle.programme.kb.source-ref' | texte: { code: src.code }" tone="accent" />
           }
         </div>
-        <p class="prg-muted">{{ det.article.summary }}</p>
-        <pre class="prg-pre">{{ det.article.content }}</pre>
-        <div class="prg-actions">
-          @if (det.article.status !== 'publie') {
-            <button type="button" class="prg-btn prg-btn-ok" (click)="changerStatut(det.article, 'publie')">
-              {{ 'libelle.programme.kb.publier' | texte }}
+
+        @if (!editionActive()) {
+          <p class="prg-muted">{{ det.article.summary }}</p>
+          <rjs-suite-markdown-view
+            [content]="det.article.content"
+            [copyLabel]="'libelle.programme.kb.copier' | texte"
+            [copiedLabel]="'libelle.programme.kb.copie' | texte"
+          />
+          <div class="prg-actions">
+            <button type="button" class="prg-btn prg-btn-primary" (click)="demarrerEdition(det.article)">
+              {{ 'libelle.programme.kb.editer' | texte }}
             </button>
-          }
-          @if (det.article.status !== 'archive') {
-            <button type="button" class="prg-btn prg-btn-warn" (click)="changerStatut(det.article, 'archive')">
-              {{ 'libelle.programme.kb.archiver' | texte }}
-            </button>
-          }
-        </div>
+            @if (det.article.status !== 'publie') {
+              <button type="button" class="prg-btn prg-btn-ok" (click)="changerStatut(det.article, 'publie')">
+                {{ 'libelle.programme.kb.publier' | texte }}
+              </button>
+            }
+            @if (det.article.status !== 'archive') {
+              <button type="button" class="prg-btn prg-btn-warn" (click)="changerStatut(det.article, 'archive')">
+                {{ 'libelle.programme.kb.archiver' | texte }}
+              </button>
+            }
+          </div>
+        } @else {
+          <div class="prg-form">
+            <div class="prg-field">
+              <label class="prg-field-label" for="kb-edit-title">{{ 'libelle.programme.champ.titre' | texte }}</label>
+              <input id="kb-edit-title" class="prg-input" [value]="editTitre()" (input)="editTitre.set(inputValue($event))" />
+            </div>
+            <div class="prg-field">
+              <label class="prg-field-label" for="kb-edit-cat">{{ 'libelle.programme.col.categorie' | texte }}</label>
+              <select id="kb-edit-cat" class="prg-select" [value]="editCat()" (change)="editCat.set(inputValue($event))">
+                @for (opt of categoriesKb; track opt) {
+                  <option [value]="opt">{{ opt }}</option>
+                }
+              </select>
+            </div>
+            <div class="prg-field">
+              <label class="prg-field-label" for="kb-edit-sum">{{ 'libelle.programme.champ.resume' | texte }}</label>
+              <input id="kb-edit-sum" class="prg-input" [value]="editSummary()" (input)="editSummary.set(inputValue($event))" />
+            </div>
+            <div class="prg-field">
+              <label class="prg-field-label" for="kb-edit-body">{{ 'libelle.programme.champ.contenu' | texte }}</label>
+              <textarea id="kb-edit-body" class="prg-textarea" [value]="editContent()" (input)="editContent.set(inputValue($event))"></textarea>
+            </div>
+            <div class="prg-field">
+              <label class="prg-field-label" for="kb-edit-tags">{{ 'libelle.programme.champ.tags' | texte }}</label>
+              <input id="kb-edit-tags" class="prg-input" [value]="editTags()" (input)="editTags.set(inputValue($event))" />
+            </div>
+            <div class="prg-actions">
+              <button
+                type="button"
+                class="prg-btn prg-btn-primary"
+                [disabled]="!editTitre().trim() || !editSummary().trim() || !editContent().trim()"
+                (click)="enregistrerEdition(det.article)"
+              >
+                {{ 'libelle.commun.enregistrer' | texte }}
+              </button>
+              <button type="button" class="prg-btn" (click)="editionActive.set(false)">
+                {{ 'libelle.commun.annuler' | texte }}
+              </button>
+            </div>
+          </div>
+        }
       }
     </rjs-suite-drawer>
 
@@ -155,7 +215,14 @@ export class ProgrammeKbPage implements OnInit {
   protected readonly recherche = signal('');
   protected readonly filtreCat = signal('');
   protected readonly detail = signal<KbDetailData | null>(null);
+  protected readonly editionActive = signal(false);
   protected readonly creationOuverte = signal(false);
+
+  protected readonly editTitre = signal('');
+  protected readonly editCat = signal('procedure');
+  protected readonly editSummary = signal('');
+  protected readonly editContent = signal('');
+  protected readonly editTags = signal('');
 
   protected readonly newTitre = signal('');
   protected readonly newCat = signal('procedure');
@@ -182,9 +249,36 @@ export class ProgrammeKbPage implements OnInit {
     return 'warn';
   }
 
+  protected fermerDetail(): void {
+    this.editionActive.set(false);
+    this.detail.set(null);
+  }
+
   protected async ouvrirDetail(id: string): Promise<void> {
+    this.editionActive.set(false);
     const det = await this.store.lireDetailKb(id);
     if (det) this.detail.set(det);
+  }
+
+  protected demarrerEdition(art: KbArticleRow): void {
+    this.editTitre.set(art.title);
+    this.editCat.set(art.category);
+    this.editSummary.set(art.summary);
+    this.editContent.set(art.content);
+    this.editTags.set(art.tags.join(', '));
+    this.editionActive.set(true);
+  }
+
+  protected async enregistrerEdition(art: KbArticleRow): Promise<void> {
+    const tags = this.editTags().split(',').map((t) => t.trim()).filter(Boolean);
+    const ok = await this.store.modifierKb(art.id, art.revision, {
+      title: this.editTitre().trim(),
+      category: this.editCat() as KbArticleRow['category'],
+      summary: this.editSummary().trim(),
+      content: this.editContent().trim(),
+      tags,
+    });
+    if (ok) await this.ouvrirDetail(art.id);
   }
 
   protected async changerStatut(art: KbArticleRow, status: KbArticleRow['status']): Promise<void> {
