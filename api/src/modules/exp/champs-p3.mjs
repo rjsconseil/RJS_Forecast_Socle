@@ -12,4 +12,6 @@ export const SAISIES_EXP_P3 = {
   archiveName: s('Archive de distribution (.tgz)', 'Le nom du fichier d’archive portable contenant le paquet applicatif N3 et son manifeste SHA-256.'),
   releaseNotes: s('Notes de version', 'Le résumé des évolutions, prérequis et vérifications associés à une version d’application N3.'),
   backupRef: s('Référence de sauvegarde préalable', 'L’identifiant ou le fichier de sauvegarde vérifiée avant l’installation ou la mise à jour d’une application N3.'),
+  releaseId: s('Version cible (release)', 'L’identifiant de la version d’application N3 ciblée par un contrôle de compatibilité ou un plan d’installation.'),
+  sha256: s('Empreinte SHA-256', 'La somme de contrôle SHA-256 vérifiant l’intégrité de l’archive de sauvegarde ou du paquet .tgz.'),
 };
