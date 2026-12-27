@@ -7,6 +7,7 @@
 import { fail } from '../../moteur/m_erreurs.mjs';
 import { today } from '../../moteur/m_horloge.mjs';
 import { text } from '../../moteur/m_validation.mjs';
+import { PROTOCOLE_CHUB_COMPAT, PROTOCOLE_KB_SCHEMA } from '../../../../shared/produit/protocole-outils.mjs';
 import { CRITERES_PROMOTION_DEFAUT, STATUTS_PRG } from './etats.mjs';
 import { KINDS_PROGRAMME, SCHEMAS_PROGRAMME } from './schemas.mjs';
 import { PROGRAMME_EXPLOITATION_INITIAL } from './seed-exploitation.mjs';
@@ -805,7 +806,7 @@ export default {
           .filter((a) => a.status !== 'archive')
           .sort((a, b) => a.code.localeCompare(b.code));
         return {
-          schema: 'rjs-forecast-kb/1.0',
+          schema: PROTOCOLE_KB_SCHEMA,
           exportedAt: new Date().toISOString(),
           total: articles.length,
           articles,
@@ -966,7 +967,7 @@ export default {
             schemaName: text('schemaName', input.schemaName ?? 'Operations', { required: true }),
             routePath: text('routePath', input.routePath, { required: true }),
             version: text('version', input.version ?? '1.0.0', { required: true }),
-            protocolVersion: text('protocolVersion', input.protocolVersion ?? 'CHUB-1.0', { required: true }),
+            protocolVersion: text('protocolVersion', input.protocolVersion ?? PROTOCOLE_CHUB_COMPAT, { required: true }),
             status: input.status ?? 'planifie',
             description: texteOptionnel(input.description),
             capabilities: listeTextes(input.capabilities),
