@@ -73,12 +73,12 @@ export class DataManager {
   #relireLeSite = /** @type {null | (() => Promise<void>)} */ (null);
   #revisionDuSite = /** @type {number | null | undefined} */ (undefined);
 
-  /** `url` : adresse de la base PostgreSQL (par défaut `SOCLE_PG_URL`). */
-  /** @param {{url?:string, registry?:import("../m_registre.mjs").Registry, cacheSize?:number}} [options] */
-  constructor({ url, registry, cacheSize } = {}) {
+  /** `url` : adresse de la base PostgreSQL (par défaut `SOCLE_PG_URL`) ; `schema` : schéma cible optionnel (multi-moteur). */
+  /** @param {{url?:string, schema?:string|null, registry?:import("../m_registre.mjs").Registry, cacheSize?:number}} [options] */
+  constructor({ url, schema = null, registry, cacheSize } = {}) {
     this.catalog = buildCatalog(registry);
     this.collections = this.catalog.collections;
-    this.engine = new SgbdEngine({ url });
+    this.engine = new SgbdEngine({ url, schema });
     this.cacheSize = Math.max(1, Number(cacheSize ?? (Number(process.env.SOCLE_PARTITION_CACHE) || DEFAULT_PARTITION_CACHE)));
     this.closed = false;
     this.parts = new Map();
@@ -294,13 +294,21 @@ export class DataManager {
     if (Object.keys(reunis).length) attacherLots(view, jour, reunis);
   }
 
+  #emptyPartitionView() {
+    return composeView(this.#part(SYSTEM_PARTITION), [], [], STORE_SCHEMA);
+  }
+
   stateOf(ctx) {
     const userId = ctx?.userId || null;
     const current = DATA_CONTEXT.getStore();
     if (current && (current.userId || null) !== userId) {
       fail('AMBIENT_STATE', 'Le contexte lu n’est pas celui de la requête en cours.', { requestUserId: current.userId || null, userId });
     }
-    if (userId) return current?.vue ?? this.viewOf(userId);
+    if (userId) {
+      if (current?.vue) return current.vue;
+      if (!this.parts.has(userId) && current?.empty) return this.#emptyPartitionView();
+      return this.viewOf(userId);
+    }
     if (current?.systemOnly) return this.viewOf(null);
     return this.fullView();
   }
@@ -338,7 +346,10 @@ export class DataManager {
     const initialLots = screens ? (this.lotsDe?.(screens) ?? null) : (Array.isArray(lotsApres) ? lotsApres : null);
     const vue = await this.#vuePrete(userId, initialLots, { skipRefresh });
     // Une lecture d'écran garde la même vue du début à la fin ; une commande relit l'état qu'elle vient d'écrire.
-    const contexte = { userId, vue: screens ? vue : null, lotsApres: Array.isArray(lotsApres) ? lotsApres : null };
+    // Si la partition n'existe pas encore dans ce moteur (ex. premier accès SSO sur un moteur secondaire),
+    // le contexte marque `empty: true` pour exposer une vue vide propre sans échec PARTITION_NOT_LOADED.
+    const empty = !this.parts.has(userId);
+    const contexte = { userId, vue: screens ? (vue ?? this.#emptyPartitionView()) : null, empty, lotsApres: Array.isArray(lotsApres) ? lotsApres : null };
     const modeStrict = process.env.SOCLE_LOTS_STRICT === '1'
       || (process.env.SOCLE_LOTS_STRICT !== '0'
         && (Boolean(process.env.NODE_TEST_CONTEXT) || process.argv.some((a) => a.endsWith('.test.mjs'))));
@@ -456,7 +467,9 @@ export class DataManager {
       for (let attempt = 1; ; attempt += 1) {
         if (all) await this.#refreshAll();
         else await this.#refresh(key === SYSTEM_PARTITION ? [SYSTEM_PARTITION] : [SYSTEM_PARTITION, key]);
-        const base = all ? this.fullView() : this.viewOf(key === SYSTEM_PARTITION ? null : key);
+        const base = all
+          ? this.fullView()
+          : (key === SYSTEM_PARTITION ? this.viewOf(null) : (this.parts.has(key) ? this.viewOf(key) : this.#emptyPartitionView()));
         if (!(await this.#lotsDeLaVue(key, base, cible))) {
           if (attempt >= MAX_ATTEMPTS) fail('PERSISTENCE_CONFLICT', 'Les données de ce profil changent sans arrêt : rien n’est écrit.', { partition: key });
           this.stats.retries += 1;
@@ -551,7 +564,9 @@ export class DataManager {
     return this.#enqueue(key, async () => {
       for (let attempt = 1; ; attempt += 1) {
         await this.#refresh(userId ? [SYSTEM_PARTITION, userId] : [SYSTEM_PARTITION]);
-        const base = this.viewOf(userId || null);
+        const base = !userId
+          ? this.viewOf(null)
+          : (this.parts.has(userId) ? this.viewOf(userId) : this.#emptyPartitionView());
         if (!(await this.#lotsDeLaVue(key, base))) {
           if (attempt >= MAX_ATTEMPTS) fail('PERSISTENCE_CONFLICT', 'Les données de ce profil changent sans arrêt : rien n’est écrit.', { partition: key });
           this.stats.retries += 1;

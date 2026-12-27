@@ -37,11 +37,13 @@ export function m_collecterAutorisationsMigrations(migrations, tablesDuPlan) {
   return { tablesAutorisees, colonnesAutorisees };
 }
 
+const refSql = (table, schema = null) => (schema ? `${q(schema)}.${q(table)}` : q(table));
+
 /** Résout la table source dans l'ancienne base pour une table cible `cible`, en tenant compte des renommages. */
-async function resoudreSource(ancienne, cible, renommages = M_RENOMMAGES_TABLES) {
-  if (await existe(ancienne, cible)) return cible;
+async function resoudreSource(ancienne, cible, renommages = M_RENOMMAGES_TABLES, schema = null) {
+  if (await existe(ancienne, cible, schema)) return cible;
   for (const [ancienNom, nouveauNom] of Object.entries(renommages ?? {})) {
-    if (nouveauNom === cible && (await existe(ancienne, ancienNom))) return ancienNom;
+    if (nouveauNom === cible && (await existe(ancienne, ancienNom, schema))) return ancienNom;
   }
   return null;
 }
@@ -93,7 +95,7 @@ export async function m_rechargerDepuis(ancienneUrl, neuve, plan, {
       ...M_TABLES_ADMINISTREES,
     ];
     const { rows: toutes } = await ancienne.query(`SELECT relname FROM pg_class
-      WHERE relnamespace = current_schema()::regnamespace AND relkind = 'r' ORDER BY 1`);
+      WHERE relnamespace = quote_ident(current_schema())::regnamespace AND relkind = 'r' ORDER BY 1`);
     const anciensRepris = new Set(
       Object.entries(renommages ?? {})
         .filter(([, nouveau]) => aReprendre.includes(nouveau))
@@ -120,25 +122,29 @@ export async function m_rechargerDepuis(ancienneUrl, neuve, plan, {
     }
 
     const tablesRenommeesEffectives = new Map();
+    const schemaParTable = new Map(plan.map((t) => [t.table, t.schemaName ?? null]));
     for (const table of aReprendre) {
       if (reecrites.has(table)) {
         releve.tables.push({ table, lignes: 0, reecrite: true });
         continue;
       }
-      const source = await resoudreSource(ancienne, table, renommages);
+      const sch = schemaParTable.get(table) ?? null;
+      const source = await resoudreSource(ancienne, table, renommages, sch);
       if (!source) {
         releve.tables.push({ table, lignes: 0, absente: true });
         continue;
       }
+      const refSource = refSql(source, sch);
+      const refCible = refSql(table, sch);
       if (source !== table) tablesRenommeesEffectives.set(source, table);
-      const avant = await colonnes(ancienne, source);
+      const avant = await colonnes(ancienne, source, sch);
       const avantTypes = new Map(avant.map((c) => [c.col, c.type]));
-      const apres = new Map((await colonnes(neuve, table)).map((c) => [c.col, c.type]));
+      const apres = new Map((await colonnes(neuve, table, sch)).map((c) => [c.col, c.type]));
       const communes = avant.map((c) => c.col).filter((c) => apres.has(c));
       const autoriseesTable = colonnesAutorisees.get(source) ?? colonnesAutorisees.get(table);
       // Une colonne qui disparaît ne doit rien porter (sauf colonne revendiquée par une migration active).
       for (const { col } of avant.filter((c) => !apres.has(c.col))) {
-        const { rows: [{ n }] } = await ancienne.query(`SELECT count(*)::int AS n FROM ${q(source)} WHERE ${q(col)} IS NOT NULL`);
+        const { rows: [{ n }] } = await ancienne.query(`SELECT count(*)::int AS n FROM ${refSource} WHERE ${q(col)} IS NOT NULL`);
         if (n) {
           if (autoriseesTable?.has(col)) {
             colonnesMigrees.push(`${source}.${col}`);
@@ -155,7 +161,7 @@ export async function m_rechargerDepuis(ancienneUrl, neuve, plan, {
           throw new Error(`Rechargement arrêté : la colonne ${table}.${col} porte « ${champsAvant.get(col)} » dans l’ancienne base et « ${champsApres.get(col)} » dans la neuve.`);
         }
       }
-      const cle = await clePrimaire(neuve, table);
+      const cle = await clePrimaire(neuve, table, sch);
       const liste = communes.map(q).join(', ');
       const estStore = table === 'M_store';
       const estMeta = table === 'M_objet_meta';
@@ -171,7 +177,7 @@ export async function m_rechargerDepuis(ancienneUrl, neuve, plan, {
       let lignes = 0;
       for (let depuis = 0; ; depuis += PAQUET) {
         const { rows } = await ancienne.query(`SELECT count(*)::integer AS taille, jsonb_agg(to_jsonb(t))::text AS lot FROM (
-          SELECT ${liste} FROM ${q(source)} ${filtre} ORDER BY ${cle.map(q).join(', ')} LIMIT ${PAQUET} OFFSET ${depuis}) t`, params);
+          SELECT ${liste} FROM ${refSource} ${filtre} ORDER BY ${cle.map(q).join(', ')} LIMIT ${PAQUET} OFFSET ${depuis}) t`, params);
         const { lot, taille } = rows[0];
         if (!taille) break;
         let payloadLot = lot;
@@ -188,20 +194,20 @@ export async function m_rechargerDepuis(ancienneUrl, neuve, plan, {
         } else {
           lignes += taille;
         }
-        await neuve.query(`INSERT INTO ${q(table)} (${liste}) SELECT ${liste} FROM jsonb_populate_recordset(NULL::${q(table)}, $1::jsonb)`, [payloadLot]);
+        await neuve.query(`INSERT INTO ${refCible} (${liste}) SELECT ${liste} FROM jsonb_populate_recordset(NULL::${refCible}, $1::jsonb)`, [payloadLot]);
         if (taille < PAQUET) break;
       }
       // Compteurs (ord, seq…) : repartent après la plus grande valeur reprise.
       const { rows: compteurs } = await neuve.query(
         'SELECT col, pg_get_serial_sequence($1::text, col) AS seq FROM unnest($2::text[]) AS c(col)',
-        [q(table), communes],
+        [refCible, communes],
       );
       for (const { col, seq } of compteurs) {
-        if (seq) await neuve.query(`SELECT setval($1, coalesce((SELECT max(${q(col)}) FROM ${q(table)}), 0) + 1, false)`, [seq]);
+        if (seq) await neuve.query(`SELECT setval($1, coalesce((SELECT max(${q(col)}) FROM ${refCible}), 0) + 1, false)`, [seq]);
       }
       // Vérification : mêmes lignes, mêmes valeurs (hors M_store et hors M_objet_meta réécrit par renommage de tables).
       if (!estStore && !(estMeta && mapMeta?.size)) {
-        const [a, b] = [await empreinte(ancienne, source, communes, cle, apres, avantTypes), await empreinte(neuve, table, communes, cle, apres)];
+        const [a, b] = [await empreinte(ancienne, source, communes, cle, apres, avantTypes, sch), await empreinte(neuve, table, communes, cle, apres, null, sch)];
         if (a.n !== b.n || a.md5 !== b.md5) throw new Error(`Rechargement arrêté : ${table} diffère après la copie (${a.n} → ${b.n} lignes).`);
       }
       releve.tables.push({ table, ...(source !== table ? { source } : {}), lignes });

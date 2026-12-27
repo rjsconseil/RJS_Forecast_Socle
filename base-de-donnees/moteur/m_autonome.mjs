@@ -33,6 +33,27 @@ const sqlMoteur = (nom) => readFileSync(new URL(`${nom}.sql`, MOTEUR_DIR), 'utf8
 const litteral = (s) => "'" + String(s).replaceAll("'", "''") + "'";
 const RESERVES = new Set(['data', 'ctid', 'tableoid', 'xmin', 'cmin', 'xmax', 'cmax']);
 const TYPES_REGLAGES_SIMPLES = new Set(['integer', 'number', 'boolean', 'text', 'list']);
+const IDENT_SQL = /^[A-Za-z_][A-Za-z0-9_]*$/;
+
+function validerIdentSql(nom, quoi) {
+  if (typeof nom !== 'string' || !IDENT_SQL.test(nom)) {
+    throw new Error(`${quoi} invalide : « ${nom} » (attendu : identifiant SQL alphanumérique).`);
+  }
+  return nom;
+}
+
+/**
+ * Construit une URL PostgreSQL fixant le `search_path` sur le schéma demandé (`options=-c search_path="<schema>"`).
+ * Préserve l'hôte, le port, les identifiants et les autres paramètres de l'URL source.
+ */
+export function m_urlAvecSchema(url, schema) {
+  validerIdentSql(schema, 'Schéma PostgreSQL');
+  const u = new URL(url);
+  u.searchParams.set('options', `-c search_path=${q(schema)}`);
+  return u.href;
+}
+
+const refSql = (table, schema = null) => (schema ? `${q(schema)}.${q(table)}` : q(table));
 
 /** Fichiers SQL du noyau et des organes moteur M6→M9. */
 export const M_FICHIERS_NOYAU = ['m_noyau'];
@@ -207,13 +228,13 @@ function objetsRequisPar(script, propres = new Set()) {
 function controlesRelations(relations) {
   return relations.map((r) => `SELECT o.user_id, ${litteral(r.collection)}::text AS collection,
       ${litteral(r.field_key)}::text AS champ, o.id, o.${q(r.column_name)} AS cible
-    FROM ${q(r.table_name)} o WHERE o.${q(r.column_name)} IS NOT NULL
-      AND NOT EXISTS (SELECT 1 FROM ${q(r.target_table)} x
+    FROM ${refSql(r.table_name, r.schema_name)} o WHERE o.${q(r.column_name)} IS NOT NULL
+      AND NOT EXISTS (SELECT 1 FROM ${refSql(r.target_table, r.target_schema_name)} x
         WHERE (x.user_id, x.id) = (o.user_id, o.${q(r.column_name)}))`).join('\nUNION ALL\n')
     || 'SELECT NULL::text AS user_id, NULL::text AS collection, NULL::text AS champ, NULL::text AS id, NULL::text AS cible WHERE false';
 }
 
-function clesEtrangeresDeKind(collection, table, champs, kindDef, kindToCollection) {
+function clesEtrangeresDeKind(collection, table, champs, kindDef, kindToCollection, resolveTable = tableOf) {
   if (M_PURE_SYSTEM_COLLECTIONS.has(collection)) return [];
   const list = [];
   const seen = new Set();
@@ -227,7 +248,7 @@ function clesEtrangeresDeKind(collection, table, champs, kindDef, kindToCollecti
       field,
       column: champs.get(field).col,
       targetCollection,
-      targetTable: tableOf(targetCollection),
+      targetTable: resolveTable(targetCollection),
     });
   }
   return list;
@@ -259,30 +280,37 @@ function decrireEntitesAutonome(plan) {
 
 async function schemaVide(client) {
   const { rows: [r] } = await client.query(`SELECT count(*)::int AS n FROM pg_class
-    WHERE relnamespace = current_schema()::regnamespace AND relkind IN ('r', 'v', 'S', 'p', 'm')`);
+    WHERE relnamespace = quote_ident(current_schema())::regnamespace AND relkind IN ('r', 'v', 'S', 'p', 'm')`);
   return r.n === 0;
 }
 
 async function poserGarantiesAutonome(client, entites) {
+  const parTable = new Map(entites.map((t) => [t.table, t]));
   for (const t of entites) {
+    const refT = refSql(t.table, t.schemaName);
     for (const col of t.obligatoires) {
-      await client.query(`ALTER TABLE ${q(t.table)} ALTER COLUMN ${q(col)} SET NOT NULL`);
+      await client.query(`ALTER TABLE ${refT} ALTER COLUMN ${q(col)} SET NOT NULL`);
     }
     for (const g of t.dslChecks ?? []) {
-      await client.query(`ALTER TABLE ${q(t.table)} ADD CONSTRAINT ${q(g.name)} CHECK (${g.condition})`);
+      await client.query(`ALTER TABLE ${refT} ADD CONSTRAINT ${q(g.name)} CHECK (${g.condition})`);
     }
     for (const fk of t.foreignKeys ?? []) {
+      const cible = parTable.get(fk.targetTable);
+      const refCible = refSql(fk.targetTable, cible?.schemaName ?? null);
       await client.query(
-        `ALTER TABLE ${q(t.table)} ADD CONSTRAINT ${q(fk.name)} FOREIGN KEY (user_id, ${q(fk.column)}) REFERENCES ${q(fk.targetTable)} (user_id, id) DEFERRABLE INITIALLY DEFERRED`,
+        `ALTER TABLE ${refT} ADD CONSTRAINT ${q(fk.name)} FOREIGN KEY (user_id, ${q(fk.column)}) REFERENCES ${refCible} (user_id, id) DEFERRABLE INITIALLY DEFERRED`,
       );
     }
   }
 }
 
-async function mesurerLesTables(client) {
-  const { rows: [r] } = await client.query(`SELECT string_agg(quote_ident(tablename), ', ') AS tables
-    FROM pg_tables WHERE schemaname = current_schema()`);
-  if (r?.tables) await client.query(`ANALYZE ${r.tables}`);
+async function mesurerLesTables(client, entites = []) {
+  const { rows } = await client.query(`SELECT schemaname, tablename FROM pg_tables WHERE schemaname = current_schema()`);
+  const refs = new Set(rows.map((r) => refSql(r.tablename, r.schemaname)));
+  for (const t of entites) {
+    if (t.schemaName) refs.add(refSql(t.table, t.schemaName));
+  }
+  if (refs.size) await client.query(`ANALYZE ${[...refs].join(', ')}`);
 }
 
 /** Installe les catalogues déclaratifs (états, transitions, diagnostics, listes, réglages, formules, interfaces, applications). */
@@ -488,6 +516,8 @@ async function installerCataloguesDeclaratifs(client, {
  *   applications?: false | Array<{ signature: string, appId: string, libelle: string, niveau?: number, parametres?: Array<{ moduleId: string, paramKey: string, value: unknown }> }>,
  *   groupesApplications?: Array<{ id: string, libelle: string, description?: string, actif?: boolean, membres?: string[] }>,
  *   extensionsSql?: Array<{ bus?: string, nom?: string, sql: string, tablesRequises?: string[], fichier?: string }>,
+ *   schema?: string | null,
+ *   schemasCollections?: Record<string, string>,
  *   recharger?: null | ((client: pg.Client, plan: Array<Record<string, any>>) => Promise<Record<string, any>>),
  *   restaurerCode?: boolean,
  *   verifierTransitionsSql?: boolean,
@@ -508,39 +538,64 @@ export async function m_installerAutonome(url, {
   applications = undefined,
   groupesApplications = [],
   extensionsSql = [],
+  schema = null,
+  schemasCollections = {},
   recharger = null,
   restaurerCode = false,
   verifierTransitionsSql = false,
   version = versionInstallation(),
 } = {}) {
+  if (schema !== null && schema !== undefined) validerIdentSql(schema, 'Schéma moteur');
+  for (const [col, sch] of Object.entries(schemasCollections ?? {})) {
+    if (sch) validerIdentSql(sch, `Schéma de la collection ${col}`);
+  }
   const registre = new Registry();
   const schemasModules = new Map();
+  const tablesModules = new Map();
+  const moduleSchemaOf = new Map();
   const kindDe = new Map();
   const kindDefDe = new Map();
   const kindToCollection = new Map();
   for (const m of modules) {
     registre.register(m);
-    for (const [colName, schemaDsl] of Object.entries(m.M_EXT_C_schema ?? {})) schemasModules.set(colName, schemaDsl);
+    const modSch = m.schema ? validerIdentSql(m.schema, `Schéma du module ${m.id}`) : null;
+    for (const [colName, schemaDsl] of Object.entries(m.M_EXT_C_schema ?? {})) {
+      schemasModules.set(colName, schemaDsl);
+      if (schemaDsl?.table) tablesModules.set(colName, validerIdentSql(schemaDsl.table, `Table de la collection ${colName}`));
+      if (schemaDsl?.schema) moduleSchemaOf.set(colName, validerIdentSql(schemaDsl.schema, `Schéma de la collection ${colName}`));
+      else if (modSch) moduleSchemaOf.set(colName, modSch);
+    }
+    if (modSch) {
+      for (const def of Object.values(m.kinds ?? {})) {
+        if (def?.collection && !moduleSchemaOf.has(def.collection)) moduleSchemaOf.set(def.collection, modSch);
+      }
+      for (const colName of m.collections ?? []) {
+        if (!moduleSchemaOf.has(colName)) moduleSchemaOf.set(colName, modSch);
+      }
+    }
   }
+  const resolveTable = (collection) => tablesModules.get(collection) ?? tableOf(collection);
   for (const [k, def] of registre.kinds) {
     kindToCollection.set(k, def.collection);
     if (!kindDe.has(def.collection)) { kindDe.set(def.collection, k); kindDefDe.set(def.collection, def); }
   }
   const catalogue = buildCatalog(registre);
   const plan = [...new Set([...SYSTEM_COLLECTIONS, ...catalogue.collections])].map((collection) => {
-    const table = tableOf(collection);
+    const table = resolveTable(collection);
     const kind = kindDe.get(collection) ?? null;
     const kindDef = kindDefDe.get(collection) ?? null;
     const isSys = SYSTEM_COLLECTIONS.includes(collection);
     const declarees = new Map(Object.entries(isSys ? (M_COLONNES_SYSTEME[collection] ?? {}) : M_OM_BASE));
-    const dsl = schemasModules.get(collection) ? m_compilerSchemaSql(table, schemasModules.get(collection), { tableOf }) : null;
+    const dsl = schemasModules.get(collection) ? m_compilerSchemaSql(table, schemasModules.get(collection), { tableOf: resolveTable }) : null;
     if (dsl) for (const [champ, type] of dsl.colonnes) if (!declarees.has(champ)) declarees.set(champ, type);
     const index = dsl?.index ?? [];
     for (const idx of index) if (!declarees.has(idx.field)) declarees.set(idx.field, idx.type ?? 'text');
     const champs = colonnesDe(declarees, M_COLONNES_TECHNIQUES, { kind, entite: true });
+    const rawSchema = isSys ? null : (schemasCollections?.[collection] ?? dsl?.schema ?? moduleSchemaOf.get(collection) ?? null);
     return {
       collection,
       table,
+      schemaName: rawSchema,
       kind,
       espace: catalogue.spaceOf(collection),
       systeme: M_PURE_SYSTEM_COLLECTIONS.has(collection) || Boolean(dsl?.systeme),
@@ -549,7 +604,7 @@ export async function m_installerAutonome(url, {
       dslChecks: dsl?.checks ?? [],
       businessIndexes: dsl?.businessIndexes ?? [],
       foreignKeys: [
-        ...clesEtrangeresDeKind(collection, table, champs, kindDef, kindToCollection),
+        ...clesEtrangeresDeKind(collection, table, champs, kindDef, kindToCollection, resolveTable),
         ...(dsl?.foreignKeys ?? []),
       ],
     };
@@ -562,34 +617,56 @@ export async function m_installerAutonome(url, {
   let recharge = null;
   try {
     await client.query('BEGIN');
+    if (schema) {
+      await client.query(`CREATE SCHEMA IF NOT EXISTS ${q(schema)}`);
+      await client.query(`SET LOCAL search_path TO ${q(schema)}`);
+    }
+    const engineSchema = (await client.query('SELECT current_schema() AS s')).rows[0]?.s || 'public';
+    // Normalise : une table qui réside dans le schéma principal du moteur porte `schemaName = null` dans `M_tables`.
+    for (const t of entites) {
+      if (t.schemaName === engineSchema) t.schemaName = null;
+    }
+    const schemasSecondaires = [...new Set(entites.map((t) => t.schemaName).filter(Boolean))];
+
     const vide = await schemaVide(client);
     if (!vide && !restaurerCode) {
       throw new Error('Installation autonome refusée : le schéma cible n’est pas vide.');
     }
 
     if (vide) {
+      for (const sch of schemasSecondaires) {
+        await client.query(`CREATE SCHEMA IF NOT EXISTS ${q(sch)}`);
+      }
+      for (const t of entites) {
+        if (!t.schemaName) continue;
+        const { rows: [dej] } = await client.query('SELECT to_regclass($1) IS NOT NULL AS oui', [refSql(t.table, t.schemaName)]);
+        if (dej.oui) {
+          throw new Error(`Installation autonome refusée : la table secondaire ${refSql(t.table, t.schemaName)} existe déjà.`);
+        }
+      }
       await client.query(M_TABLES_BASE);
       const lignes = [];
       const catCols = [];
       for (const t of entites) {
+        const refT = refSql(t.table, t.schemaName);
         const physiques = [...t.champs.values()].filter((c) => c.stockage === 'colonne');
         const colonnes = physiques.map(({ col, type }) => `, ${q(col)} ${type}`).join('');
-        lignes.push(`CREATE TABLE ${q(t.table)} (id text PRIMARY KEY, user_id text, revision bigint, ord bigserial${colonnes});`);
-        lignes.push(`CREATE INDEX ${q(`${t.table}_user`)} ON ${q(t.table)} (user_id, ord);`);
-        if (t.uniqueTenant) lignes.push(`ALTER TABLE ${q(t.table)} ADD CONSTRAINT ${q(`u_${t.table}_user_id`)} UNIQUE (user_id, id);`);
+        lignes.push(`CREATE TABLE ${refT} (id text PRIMARY KEY, user_id text, revision bigint, ord bigserial${colonnes});`);
+        lignes.push(`CREATE INDEX ${q(`${t.table}_user`)} ON ${refT} (user_id, ord);`);
+        if (t.uniqueTenant) lignes.push(`ALTER TABLE ${refT} ADD CONSTRAINT ${q(`u_${t.table}_user_id`)} UNIQUE (user_id, id);`);
         for (const idx of t.index) {
           const col = t.champs.get(idx.field);
-          lignes.push(`CREATE ${idx.unique ? 'UNIQUE ' : ''}INDEX ${q(`${t.table}_${idx.field}`)} ON ${q(t.table)} (${idx.parUtilisateur ? 'user_id, ' : ''}${lookupExpression(col)})${idx.where ? ` WHERE ${idx.where}` : ''};`);
+          lignes.push(`CREATE ${idx.unique ? 'UNIQUE ' : ''}INDEX ${q(`${t.table}_${idx.field}`)} ON ${refT} (${idx.parUtilisateur ? 'user_id, ' : ''}${lookupExpression(col)})${idx.where ? ` WHERE ${idx.where}` : ''};`);
         }
         for (const bidx of t.businessIndexes ?? []) {
           const cols = bidx.columns.map((c) => q(t.champs.get(c)?.col ?? c)).join(', ');
           if (bidx.deferrable) {
-            lignes.push(`ALTER TABLE ${q(t.table)} ADD CONSTRAINT ${q(bidx.name)} UNIQUE (${cols}) DEFERRABLE INITIALLY DEFERRED;`);
+            lignes.push(`ALTER TABLE ${refT} ADD CONSTRAINT ${q(bidx.name)} UNIQUE (${cols}) DEFERRABLE INITIALLY DEFERRED;`);
           } else {
-            lignes.push(`CREATE ${bidx.unique ? 'UNIQUE ' : ''}INDEX ${q(bidx.name)} ON ${q(t.table)} (${cols})${bidx.where ? ` WHERE ${bidx.where}` : ''};`);
+            lignes.push(`CREATE ${bidx.unique ? 'UNIQUE ' : ''}INDEX ${q(bidx.name)} ON ${refT} (${cols})${bidx.where ? ` WHERE ${bidx.where}` : ''};`);
           }
         }
-        lignes.push(`INSERT INTO "M_tables" (collection, table_name, section, space, systeme, kind) VALUES (${litteral(t.collection)}, ${litteral(t.table)}, ${litteral(sectionPrefixOfTable(t.table))}, ${t.espace ? litteral(t.espace) : 'NULL'}, ${t.systeme}, ${t.kind ? litteral(t.kind) : 'NULL'});`);
+        lignes.push(`INSERT INTO "M_tables" (collection, table_name, section, space, systeme, kind, schema_name) VALUES (${litteral(t.collection)}, ${litteral(t.table)}, ${litteral(sectionPrefixOfTable(t.table))}, ${t.espace ? litteral(t.espace) : 'NULL'}, ${t.systeme}, ${t.kind ? litteral(t.kind) : 'NULL'}, ${t.schemaName ? litteral(t.schemaName) : 'NULL'});`);
         for (const [champ, { col, type, stockage }] of t.champs) catCols.push([t.table, champ, col, type, stockage]);
       }
       for (const t of entites) {
@@ -624,8 +701,11 @@ export async function m_installerAutonome(url, {
       registre, etats, transitions, diagnostics, listes, reglages, formules, interfaces, applications, groupesApplications,
     });
 
-    const { rows: relations } = await client.query(`SELECT t.collection, r.table_name, r.field_key, r.column_name, r.target_table
-      FROM "M_relations" r JOIN "M_tables" t USING (table_name) ORDER BY r.nom`);
+    const { rows: relations } = await client.query(`SELECT t.collection, r.table_name, t.schema_name, r.field_key, r.column_name, r.target_table, tt.schema_name AS target_schema_name
+      FROM "M_relations" r
+      JOIN "M_tables" t ON t.table_name = r.table_name
+      JOIN "M_tables" tt ON tt.table_name = r.target_table
+      ORDER BY r.nom`);
     const tablesDispo = new Set([
       ...entites.map((t) => t.table),
       ...Array.from(M_TABLES_BASE.matchAll(/CREATE TABLE "(\w+)"/g), (m) => m[1]),
@@ -685,8 +765,16 @@ ${sqlScripts.join('\n')}`);
       [CLE_VERSION, JSON.stringify(version)],
     );
     await client.query('COMMIT');
-    if (recharge) await mesurerLesTables(client);
-    return { version, tables: entites.length, organesSql: organesActifs, ...(recharge ? { recharge } : {}), ...(restaurerCode && !vide ? { restaure: true } : {}) };
+    if (recharge) await mesurerLesTables(client, entites);
+    return {
+      version,
+      schema: engineSchema,
+      ...(schemasSecondaires.length ? { schemasSecondaires } : {}),
+      tables: entites.length,
+      organesSql: organesActifs,
+      ...(recharge ? { recharge } : {}),
+      ...(restaurerCode && !vide ? { restaure: true } : {}),
+    };
   } catch (err) {
     await client.query('ROLLBACK').catch(() => {});
     throw err;

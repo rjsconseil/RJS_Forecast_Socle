@@ -34,7 +34,7 @@ const CONTEXTE_HORS_BODY = new Set(['targetUserId']);
  * @param {Array<{ method: string, pattern: string, re?: RegExp, keys?: string[], handler?: Function, module: string, httpSpecial?: string }>} routes
  * @param {readonly any[]} catalogue
  */
-export function createChubBus(routes, catalogue = [], { expositions = [], champs = {}, info = {} } = {}) {
+export function createChubBus(routes, catalogue = [], { expositions = [], champs = {}, info = {}, multiMoteur = false } = {}) {
   const parDemande = new Map();
   const routeParCle = new Map();
   for (const r of routes) routeParCle.set(`${r.method} ${r.pattern}`, r);
@@ -44,9 +44,14 @@ export function createChubBus(routes, catalogue = [], { expositions = [], champs
       throw new Error(`CHUB : demande dupliquée dans le catalogue (${entry.demande}).`);
     }
     const cible = routeParCle.get(`${entry.methode} ${entry.route}`) ?? null;
+    if (entry.moteur && cible?.moteur && entry.moteur !== cible.moteur) {
+      throw new Error(`CHUB : la demande ${entry.demande} déclare le moteur « ${entry.moteur} », mais sa route ${entry.methode} ${entry.route} appartient au moteur « ${cible.moteur} ».`);
+    }
+    const moteur = entry.moteur ?? cible?.moteur ?? 'principal';
     const autoSchemaEntree = entry.schema?.entree ? null : construireSchemaAutoEntree(entry, champs);
     parDemande.set(entry.demande, {
       ...entry,
+      moteur,
       transport: entry.transport ?? 'json',
       publique: Boolean(entry.publique),
       idempotenceEtat: Boolean(entry.idempotenceEtat),
@@ -188,12 +193,15 @@ export function createChubBus(routes, catalogue = [], { expositions = [], champs
     // Chaque étiquette déclarée est comptée, à zéro s'il le faut : une clé de la réponse ne disparaît jamais.
     const parExposition = Object.fromEntries(expositions.map((e) => [e, 0]));
     const parTransport = {};
+    const parMoteur = {};
     const demandes = [];
     for (const entry of parDemande.values()) {
       const transport = entry.transport ?? 'json';
+      const moteur = entry.moteur ?? 'principal';
       parDomaine[entry.domaine] = (parDomaine[entry.domaine] ?? 0) + 1;
       parExposition[entry.exposition] = (parExposition[entry.exposition] ?? 0) + 1;
       parTransport[transport] = (parTransport[transport] ?? 0) + 1;
+      parMoteur[moteur] = (parMoteur[moteur] ?? 0) + 1;
       demandes.push({
         demande: entry.demande,
         domaine: entry.domaine,
@@ -209,6 +217,7 @@ export function createChubBus(routes, catalogue = [], { expositions = [], champs
         idempotenceEtat: Boolean(entry.idempotenceEtat),
         revision: entry.revision,
         disponible: Boolean(entry.cible),
+        ...(multiMoteur ? { moteur } : {}),
       });
     }
     return {
@@ -217,6 +226,7 @@ export function createChubBus(routes, catalogue = [], { expositions = [], champs
       parDomaine,
       parExposition,
       parTransport,
+      ...(multiMoteur ? { parMoteur } : {}),
       demandes,
     };
   }

@@ -76,7 +76,7 @@ async function compterLaBase() {
   try {
     await client.connect();
     const { rows: [r] } = await client.query(`
-      WITH ici AS (SELECT current_schema()::regnamespace AS n)
+      WITH ici AS (SELECT quote_ident(current_schema())::regnamespace AS n)
       SELECT
         (SELECT count(*)::int FROM pg_class, ici WHERE relnamespace = n AND relkind = 'r') AS tables,
         (SELECT count(*)::int FROM pg_class, ici WHERE relnamespace = n AND relkind = 'v') AS vues,
@@ -102,7 +102,7 @@ async function compterLaBase() {
         (SELECT count(*)::int FROM information_schema.columns WHERE table_schema = current_schema()) AS "colonnesBrutes"`);
     // Les noms que l'installation fabrique (procédures, tables de résultats, colonnes) ne sont pas tous écrits dans le code.
     const { rows: noms } = await client.query(`
-      WITH ici AS (SELECT current_schema()::regnamespace AS n)
+      WITH ici AS (SELECT quote_ident(current_schema())::regnamespace AS n)
       SELECT p.proname::text AS nom FROM pg_proc p, ici WHERE p.pronamespace = n
       UNION SELECT c.relname::text FROM pg_class c, ici WHERE c.relnamespace = n
       UNION SELECT t.tgname::text FROM pg_trigger t JOIN pg_class c ON c.oid = t.tgrelid, ici WHERE c.relnamespace = n

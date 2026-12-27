@@ -330,7 +330,7 @@ export class ObjectManager {
     const def = this.registry.kind(obj.kind);
     checkFields(tx, def.collection, obj.id, patch);
     // Garde générique de cycle de vie (M_transitions / shared/produit/etats.mjs) : aucune transition interdite ne passe OM.
-    const table = tableOf(def.collection);
+    const table = this.store.engine?.tables?.get(def.collection) ?? tableOf(def.collection);
     for (const champ of champsTransitionDe(table)) {
       if (Object.hasOwn(patch, champ) && obj[champ] != null && patch[champ] != null && !transitionPermise(table, champ, obj[champ], patch[champ])) {
         fail('FORBIDDEN_BY_RULE', `Transition d’état interdite sur ${table}.${champ} : ${obj[champ]} → ${patch[champ]}.`, {

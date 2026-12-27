@@ -129,12 +129,17 @@ export class SgbdEngine {
   #closing = false;
   #changeHandler = null;
   #notifyChannel = 'rjs_changes';
+  #defaultSchema = 'public';
+  #tableSchemas = new Map();
   #schemas = new Map();
   #systeme = new Set();
   #lectures = [];
   #poolErrors = 0;
   #listenConnected = false;
   #listenAttempt = 0;
+
+  get defaultSchema() { return this.#defaultSchema; }
+  get notifyChannel() { return this.#notifyChannel; }
 
   poolStats() {
     return {
@@ -170,8 +175,12 @@ export class SgbdEngine {
     }
   }
 
-  constructor({ url = process.env.SOCLE_PG_URL } = {}) {
+  constructor({ url = process.env.SOCLE_PG_URL, schema = null } = {}) {
+    if (schema !== null && schema !== undefined && !/^[A-Za-z_][A-Za-z0-9_]*$/.test(schema)) {
+      throw new DomainError('VALIDATION', `Schéma PostgreSQL invalide : « ${schema} ».`, { schema });
+    }
     this.url = url;
+    this.schema = schema || null;
     this.pool = null;
     this.tables = new Map();
     /** Catalogues `M_*` chargés en une passe lecture seule à l'ouverture (`chargerCataloguesBase`). */
@@ -214,6 +223,20 @@ export class SgbdEngine {
   /** Base joignable ? (point de santé) */
   async ping() { await this.pool.query('SELECT 1'); }
 
+  /** URL de connexion effective, avec `search_path` forcé sur `this.schema` si précisé. */
+  #effectiveUrl() {
+    if (!this.schema || !this.url) return this.url;
+    const u = new URL(this.url);
+    u.searchParams.set('options', `-c search_path=${q(this.schema)}`);
+    return u.href;
+  }
+
+  /** Référence SQL qualifiée d'une table gérée (`"Schema"."Table"` si schéma secondaire, sinon `"Table"`). */
+  #tableRef(table) {
+    const sch = this.#tableSchemas.get(table);
+    return sch && sch !== this.#defaultSchema ? `${q(sch)}.${q(table)}` : q(table);
+  }
+
   async open() {
     if (!this.url) throw new DomainError('DATA_ENGINE_UNAVAILABLE', 'Moteur PostgreSQL : SOCLE_PG_URL manquante (adresse de la base).', { principle: 'P5', engine: SgbdEngine.id });
     let pg;
@@ -225,7 +248,7 @@ export class SgbdEngine {
     this.#pg = pg;
     this.#closing = false;
     this.pool = new pg.Pool({
-      connectionString: this.url,
+      connectionString: this.#effectiveUrl(),
       types: typeParsers(pg),
       max: Number(process.env.SOCLE_PG_POOL) || 10,
       connectionTimeoutMillis: Number(process.env.SOCLE_PG_CONNECT_TIMEOUT_MS) || 10000,
@@ -240,9 +263,11 @@ export class SgbdEngine {
     try {
       await this.#verifierInstallation();
       const schema = (await this.pool.query('SELECT current_schema() AS schema')).rows[0]?.schema || 'public';
+      this.#defaultSchema = schema;
       this.#notifyChannel = `rjs_changes_${schema.replace(/[^a-zA-Z0-9_]/g, '_')}`.slice(0, 63);
-      const { rows } = await this.pool.query('SELECT collection, table_name, systeme FROM "M_tables" ORDER BY ord');
+      const { rows } = await this.pool.query('SELECT collection, table_name, systeme, schema_name FROM "M_tables" ORDER BY ord');
       this.tables = new Map(rows.map((r) => [r.collection, r.table_name]));
+      this.#tableSchemas = new Map(rows.map((r) => [r.table_name, r.schema_name || null]));
       this.#systeme = new Set(rows.filter((r) => r.systeme).map((r) => r.collection));
       this.#schemas = await loadCatalogSchemas(this.pool);
       this.#lectures = (await this.pool.query('SELECT nom, texte FROM "M_lectures" ORDER BY nom')).rows.map((r) => [r.nom, r.texte]);
@@ -334,7 +359,7 @@ export class SgbdEngine {
       // Les tables catalogue (catalogue: true) et purement système (REG_*) ne portent jamais de lignes user.
       tables = new Map([...this.tables].filter(([c]) => user === null || !this.#systeme.has(c)));
       const union = [...tables].map(([c, t]) =>
-        `SELECT ${pgText(c)} AS c, t.id, t.ord, ${payloadProjection(schemas.get(t))} FROM ${q(t)} t LEFT JOIN "M_objet_meta" m ON m.table_name = ${pgText(t)} AND m.object_id = t.id WHERE ${where}`).join(' UNION ALL ');
+        `SELECT ${pgText(c)} AS c, t.id, t.ord, ${payloadProjection(schemas.get(t))} FROM ${this.#tableRef(t)} t LEFT JOIN "M_objet_meta" m ON m.table_name = ${pgText(t)} AND m.object_id = t.id WHERE ${where}`).join(' UNION ALL ');
       objects = union ? await client.query(`SELECT c, id, fields, null_fields FROM (${union}) x ORDER BY c, ord`, params) : { rows: [] };
       journal = await client.query(`SELECT seq, fields, null_fields FROM (
         SELECT t.seq, ${payloadProjection(schemas.get('M_journal'))} FROM "M_journal" t WHERE ${where}
@@ -365,7 +390,7 @@ export class SgbdEngine {
   }
 
   #fromAvecMeta(table) {
-    return `${q(table)} t LEFT JOIN "M_objet_meta" m ON m.table_name = ${pgText(table)} AND m.object_id = t.id`;
+    return `${this.#tableRef(table)} t LEFT JOIN "M_objet_meta" m ON m.table_name = ${pgText(table)} AND m.object_id = t.id`;
   }
 
   async #ecrireMetaEtDetails(client, table, user, fields) {
@@ -451,7 +476,7 @@ export class SgbdEngine {
     const entries = [...this.tables.entries()];
     if (!entries.length) return {};
     const sql = entries
-      .map(([c, t]) => `SELECT '${c.replaceAll("'", "''")}'::text AS c, COUNT(*)::bigint AS n FROM ${q(t)}`)
+      .map(([c, t]) => `SELECT '${c.replaceAll("'", "''")}'::text AS c, COUNT(*)::bigint AS n FROM ${this.#tableRef(t)}`)
       .join(' UNION ALL ');
     const { rows } = await this.pool.query(sql);
     return Object.fromEntries(rows.map((r) => [r.c, Number(r.n)]));
@@ -549,13 +574,14 @@ export class SgbdEngine {
         for (const [collection, id] of change.deletes ?? []) group(collection).deletes.push(id);
         for (const [table, g] of byTable) {
           const schema = schemas.get(table);
+          const tableSql = this.#tableRef(table);
           if (g.inserts.length) {
             const ids = g.inserts.map((x) => x[0]);
             const fields = payloadWrite(schema, g.inserts.map((x) => x[1]), ids, change.revision);
             const cols = fields.names.length ? `, ${fields.names.join(', ')}` : '';
             const sels = fields.select.length ? `, ${fields.select.join(', ')}` : '';
             const lateral = fields.record ? `CROSS JOIN LATERAL ${fields.record}` : '';
-            const done = await client.query(`INSERT INTO ${q(table)} (id, user_id, revision${cols})
+            const done = await client.query(`INSERT INTO ${tableSql} (id, user_id, revision${cols})
               SELECT v.id, $1, v.rev${sels}
               FROM unnest($2::text[], $3::bigint[], ARRAY(SELECT jsonb_array_elements($4::jsonb))) WITH ORDINALITY AS v(id, rev, payload, n)
               ${lateral} ORDER BY v.n
@@ -572,7 +598,7 @@ export class SgbdEngine {
             const fields = payloadWrite(schema, g.updates.map((x) => x[1]), ids, change.revision, { isUpdate: true });
             const assignments = ['revision = v.rev', ...fields.names.map((name, i) => `${name} = ${fields.select[i]}`)];
             const lateral = fields.record ? `CROSS JOIN LATERAL ${fields.record}` : '';
-            const done = await client.query(`UPDATE ${q(table)} AS t SET ${assignments.join(', ')}
+            const done = await client.query(`UPDATE ${tableSql} AS t SET ${assignments.join(', ')}
               FROM unnest($1::text[], $2::bigint[], ARRAY(SELECT jsonb_array_elements($3::jsonb))) AS v(id, rev, payload)
               ${lateral} WHERE t.id = v.id AND t.user_id IS NOT DISTINCT FROM $4 RETURNING t.id`,
             [ids, fields.revisions, fields.values, user]);
@@ -586,7 +612,7 @@ export class SgbdEngine {
           if (g.deletes.length) {
             // Seules les lignes effectivement retirées de cette partition autorisent le retrait de leurs métadonnées.
             const retrait = await client.query(`WITH supprimes AS (
-              DELETE FROM ${q(table)} WHERE id = ANY($1::text[]) AND user_id IS NOT DISTINCT FROM $2 RETURNING id
+              DELETE FROM ${tableSql} WHERE id = ANY($1::text[]) AND user_id IS NOT DISTINCT FROM $2 RETURNING id
             ), nettoyage AS (
               DELETE FROM "M_objet_meta" m USING supprimes s
               WHERE m.table_name = $3 AND m.object_id = s.id AND m.user_id IS NOT DISTINCT FROM $2
@@ -681,7 +707,7 @@ export class SgbdEngine {
   async #connectListener(isReconnect) {
     if (this.#closing || !this.#changeHandler || !this.#pg) return;
     const client = new this.#pg.Client({
-      connectionString: this.url,
+      connectionString: this.#effectiveUrl(),
       keepAlive: true,
       keepAliveInitialDelayMillis: 10000,
       connectionTimeoutMillis: Number(process.env.SOCLE_PG_CONNECT_TIMEOUT_MS) || 10000,
@@ -788,8 +814,11 @@ export class SgbdEngine {
   }
 
   describe() {
+    const schemasSecondaires = [...new Set([...this.#tableSchemas.values()].filter((s) => s && s !== this.#defaultSchema))];
     return {
       id: SgbdEngine.id, label: SgbdEngine.label, coded: true,
+      schema: this.#defaultSchema,
+      ...(schemasSecondaires.length ? { schemasSecondaires } : {}),
       url: this.url ? this.url.replace(/\/\/[^@/]*@/, '//***@') : null,
       sections: Object.fromEntries(Object.entries(SECTIONS).map(([prefix, s]) => [prefix, s.label])),
       files: Object.fromEntries(this.tables),

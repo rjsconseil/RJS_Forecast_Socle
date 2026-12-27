@@ -6554,6 +6554,7 @@
       "data.engine.files.votes": "texte",
       "data.engine.id": "texte",
       "data.engine.label": "texte",
+      "data.engine.schema": "texte",
       "data.engine.sections": "objet",
       "data.engine.sections.CL": "texte",
       "data.engine.sections.FB": "texte",

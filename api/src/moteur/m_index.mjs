@@ -31,7 +31,7 @@ enregistrerSourceDiagnostics(() => currentRuntime()?.catalogues?.diagnostics ?? 
  */
 export const m_creerMoteur = createSocle;
 
-export async function createSocle({ pgUrl, modules, faultInjection = false, partitionCache, sansBase = false }) {
+export async function createSocle({ pgUrl, schema = null, modules, faultInjection = false, partitionCache, sansBase = false }) {
   const registry = new Registry();
   for (const m of modules) registry.register(m);
 
@@ -46,8 +46,9 @@ export async function createSocle({ pgUrl, modules, faultInjection = false, part
 
   // P5 · Données gérées : la couche de gestion, au-dessus de PostgreSQL.
   // Données partitionnées par user : une requête ne charge que la partition de son user (voir data-manager.mjs).
-  const store = new DataManager({ url: pgUrl, registry, cacheSize: partitionCache });
+  const store = new DataManager({ url: pgUrl, schema, registry, cacheSize: partitionCache });
   socle.store = sansBase ? store : await store.load();
+  socle.schema = schema ?? socle.store.engine.defaultSchema ?? null;
   socle.runtime.catalogues = socle.store.engine.catalogues ?? null;
   const origWithin = socle.store.within.bind(socle.store);
   const origWithinSystem = socle.store.withinSystem.bind(socle.store);

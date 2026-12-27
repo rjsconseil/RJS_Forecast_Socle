@@ -113,6 +113,7 @@ function resolveBuildId(explicit) {
 }
 
 export function createHttpHandler(socle, {
+  moteurs = {},
   authMode = process.env.SOCLE_AUTH || 'local',
   maxSse = Number(process.env.SOCLE_MAX_SSE) || 1000,
   maxSsePerUser = Number(process.env.SOCLE_MAX_SSE_PER_USER) || 10,
@@ -123,6 +124,21 @@ export function createHttpHandler(socle, {
 } = {}) {
   const activeBuildId = resolveBuildId(buildId);
   if (!AUTH_MODES.includes(authMode)) throw new Error(`SOCLE_AUTH inconnu : ${authMode} (attendu : ${AUTH_MODES.join(', ')})`);
+  // Assemblage multi-moteur derrière l'unique goulet CHUB : 'principal' porte l'auth/SSO unique,
+  // les moteurs secondaires (ex. 'exploitation' sur schéma "Program") partagent le même bus CHUB et SSE.
+  const moteursMap = new Map([['principal', socle]]);
+  const entriesMoteurs = moteurs instanceof Map ? [...moteurs.entries()] : Object.entries(moteurs ?? {});
+  for (const [moteurId, cibleSocle] of entriesMoteurs) {
+    if (!cibleSocle) continue;
+    if (moteurId === 'principal' || !/^[a-z][a-z0-9_-]*$/.test(moteurId)) {
+      throw new Error(`CHUB multi-moteur : identifiant de moteur secondaire invalide « ${moteurId} ».`);
+    }
+    if (!cibleSocle.registry || !cibleSocle.store) {
+      throw new Error(`CHUB multi-moteur : le moteur « ${moteurId} » doit être une instance créée par createSocle().`);
+    }
+    moteursMap.set(moteurId, cibleSocle);
+  }
+  const multiMoteur = moteursMap.size > 1;
   const required = authMode === 'required';
   const envChubLimit = process.env.SOCLE_CHUB_RATE_LIMIT !== undefined ? Number(process.env.SOCLE_CHUB_RATE_LIMIT) : undefined;
   const maxChubPerWindow = chubRateLimit !== undefined
@@ -152,33 +168,56 @@ export function createHttpHandler(socle, {
   const throttle = createThrottle(engine.throttleStore ? { store: engine.throttleStore() } : {});
   const registerThrottle = createThrottle({ max: 20, windowMs: 15 * 60 * 1000, ...(engine.throttleStore ? { store: engine.throttleStore() } : {}) });
   const users = socle.modules.users ?? null;
-  const partages = createPartages(socle.registry, socle.store);
+  const partagesParMoteur = new Map([...moteursMap].map(([id, s]) => [id, createPartages(s.registry, s.store)]));
+  const partages = partagesParMoteur.get('principal');
   const checkRequest = createRequestGuard({ required });
 
   const routes = [];
-  for (const m of socle.registry.modules.values()) {
-    for (const [method, pattern, handler, meta] of socle.routesOf(m)) {
-      const keys = [];
-      const re = new RegExp(`^${pattern.replace(/:(\w+)/g, (_, k) => (keys.push(k), '([^/]+)'))}$`);
-      routes.push({
-        method,
-        pattern,
-        re,
-        keys,
-        handler,
-        module: m.id,
-        lotsApres: Array.isArray(meta?.lotsApres) ? meta.lotsApres : null,
-      });
+  const routesVues = new Map();
+  for (const [moteurId, cibleSocle] of moteursMap) {
+    for (const m of cibleSocle.registry.modules.values()) {
+      for (const [method, pattern, handler, meta] of cibleSocle.routesOf(m)) {
+        const cleRoute = `${method} ${pattern}`;
+        if (routesVues.has(cleRoute)) {
+          throw new Error(`CHUB multi-moteur : route en conflit ${cleRoute} (déclarée sur « ${routesVues.get(cleRoute)} » et « ${moteurId} »).`);
+        }
+        routesVues.set(cleRoute, moteurId);
+        const keys = [];
+        const re = new RegExp(`^${pattern.replace(/:(\w+)/g, (_, k) => (keys.push(k), '([^/]+)'))}$`);
+        routes.push({
+          method,
+          pattern,
+          re,
+          keys,
+          handler,
+          module: m.id,
+          moteur: moteurId,
+          socle: cibleSocle,
+          lotsApres: Array.isArray(meta?.lotsApres) ? meta.lotsApres : null,
+        });
+      }
     }
   }
-  const chubCatalogue = socle.registry.extensions('chubCatalogue').flatMap((fn) => fn());
-  const chubChamps = Object.assign({}, ...socle.registry.extensions('chubChamps').map((fn) => fn()));
+  const chubCatalogue = [];
+  const chubChampsList = [];
+  const chubExpositions = [];
+  const chubFormulaires = [];
+  for (const [moteurId, cibleSocle] of moteursMap) {
+    for (const fn of cibleSocle.registry.extensions('chubCatalogue')) {
+      for (const item of fn()) chubCatalogue.push(item.moteur ? item : { ...item, moteur: moteurId });
+    }
+    for (const fn of cibleSocle.registry.extensions('chubChamps')) chubChampsList.push(fn());
+    for (const fn of cibleSocle.registry.extensions('chubExpositions')) chubExpositions.push(...fn());
+    for (const fn of cibleSocle.registry.extensions('chubFormulaires')) chubFormulaires.push(...fn());
+  }
+  const chubChamps = Object.assign({}, ...chubChampsList);
   const chubBus = createChubBus([...routes, ...CHUB_ROUTES_HTTP], chubCatalogue, {
-    expositions: socle.registry.extensions('chubExpositions').flatMap((fn) => fn()),
+    expositions: [...new Set(chubExpositions)],
     champs: chubChamps,
+    multiMoteur,
   });
   // Champs rendus obligatoires dans Réglages : contrôlés ici, à l'entrée, pour toutes les demandes des formulaires déclarés.
-  const champsObligatoires = createChampsObligatoires(socle.registry.extensions('chubFormulaires').flatMap((fn) => fn()));
+  const champsObligatoires = createChampsObligatoires(chubFormulaires);
   // Tome 10 §19 (P4.1) : dès qu'un catalogue CHUB est installé (Forecast), toutes les routes HTTP directes
   // historiques sont fermées sans dérogation ; seuls les 3 transports CHUB + /api/health + /metrics restent ouverts.
   // Un moteur générique tiers (M1–M5 sans catalogue CHUB) conserve son exposition HTTP directe.
@@ -395,20 +434,30 @@ export function createHttpHandler(socle, {
       }
     }
   }
-  function announce(change) {
-    const payload = { ...change, clientId: cleanClientId(change.clientId) };
+  function announce(change, moteurId = 'principal') {
+    const payload = {
+      ...change,
+      clientId: cleanClientId(change.clientId),
+      ...(multiMoteur ? { moteur: moteurId } : {}),
+    };
     dispatch(payload);
-    if (typeof engine.publishChange === 'function') {
-      void engine.publishChange({ ...payload, serverId: SERVER_ID });
+    const cibleEngine = moteursMap.get(moteurId)?.store?.engine ?? engine;
+    if (typeof cibleEngine.publishChange === 'function') {
+      void cibleEngine.publishChange({ ...payload, serverId: SERVER_ID });
     }
   }
-  const unsubscribeChanges = typeof engine.subscribeChanges === 'function'
-    ? engine.subscribeChanges((msg) => {
-      if (!msg || msg.serverId === SERVER_ID) return;
-      const { serverId: _ignored, ...change } = msg;
-      dispatch(change);
-    })
-    : null;
+  const unsubscribesChanges = [];
+  for (const [moteurId, cibleSocle] of moteursMap) {
+    const cibleEngine = cibleSocle.store.engine;
+    if (typeof cibleEngine.subscribeChanges === 'function') {
+      const unsub = cibleEngine.subscribeChanges((msg) => {
+        if (!msg || msg.serverId === SERVER_ID) return;
+        const { serverId: _ignored, ...change } = msg;
+        dispatch({ ...change, ...(multiMoteur && !change.moteur ? { moteur: moteurId } : {}) });
+      });
+      unsubscribesChanges.push(unsub);
+    }
+  }
   async function openChanges(req, res, url, ctx) {
     const userId = required ? ctx.userId : url.searchParams.get('user') || ctx.userId || null;
     if (required && !userId) {
@@ -421,10 +470,19 @@ export function createHttpHandler(socle, {
     (req.once ?? req.on)?.call(req, 'close', () => { closedEarly = true; });
     // Lecture de la révision AVANT la réservation du slot : évite toute course sur maxSse/maxSsePerUser
     // et toute fuite de listener si le client coupe la connexion pendant l'await (REV-05).
-    const revisionDe = (id) => socle.store.within(id, () => socle.store.viewOf(id).revision).catch(() => null);
-    let revision = userId ? await revisionDe(userId) : null;
+    const revisionDe = (s, id) => s.store.within(id, () => (s.store.parts.has(id) ? s.store.viewOf(id).revision : null)).catch(() => null);
+    let revision = userId ? await revisionDe(socle, userId) : null;
     // Partitions partagées : une écriture d'un autre membre pendant une coupure doit aussi relire l'écran.
-    for (const hote of userId ? await partages.partitionsPartagees(userId).catch(() => []) : []) revision = (revision ?? 0) + (await revisionDe(hote) ?? 0);
+    for (const hote of userId ? await partages.partitionsPartagees(userId).catch(() => []) : []) revision = (revision ?? 0) + (await revisionDe(socle, hote) ?? 0);
+    /** @type {Record<string, number | null> | null} */
+    let revisionsMoteurs = null;
+    if (multiMoteur) {
+      revisionsMoteurs = { principal: revision };
+      for (const [moteurId, cibleSocle] of moteursMap) {
+        if (moteurId === 'principal') continue;
+        revisionsMoteurs[moteurId] = userId ? await revisionDe(cibleSocle, userId) : null;
+      }
+    }
     if (closedEarly || req.destroyed || res.destroyed) return;
     if (maxSsePerUser > 0) {
       const sameUser = [...listeners].filter((l) => l.bucketKey === bucketKey);
@@ -453,7 +511,11 @@ export function createHttpHandler(socle, {
     };
     listeners.add(listener);
     try {
-      res.write(`event: ready\ndata: ${JSON.stringify({ revision, ...(activeBuildId ? { buildId: activeBuildId } : {}) })}\n\n`);
+      res.write(`event: ready\ndata: ${JSON.stringify({
+        revision,
+        ...(revisionsMoteurs ? { revisionsMoteurs } : {}),
+        ...(activeBuildId ? { buildId: activeBuildId } : {}),
+      })}\n\n`);
     } catch {
       listener.close(false);
       return;
@@ -499,6 +561,21 @@ export function createHttpHandler(socle, {
         if (account && account.role !== 'admin') fail('FORBIDDEN', 'Réservé à l’administration.');
       });
     }
+    let moteursRuntime = null;
+    if (multiMoteur) {
+      moteursRuntime = {};
+      for (const [moteurId, cibleSocle] of moteursMap) {
+        if (moteurId === 'principal') continue;
+        const cibleEngine = cibleSocle.store.engine;
+        moteursRuntime[moteurId] = {
+          engine: cibleEngine.constructor.id,
+          schema: cibleSocle.schema ?? cibleEngine.defaultSchema ?? null,
+          store: cibleSocle.store.metrics(),
+          pg: typeof cibleEngine.poolStats === 'function' ? cibleEngine.poolStats() : null,
+          cacheSql: typeof cibleEngine.cacheStats === 'function' ? await cibleEngine.cacheStats() : null,
+        };
+      }
+    }
     return {
       status: draining ? 'draining' : 'ok',
       instanceId,
@@ -518,6 +595,7 @@ export function createHttpHandler(socle, {
       store: socle.store.metrics(),
       pg: typeof engine.poolStats === 'function' ? engine.poolStats() : null,
       cacheSql: typeof engine.cacheStats === 'function' ? await engine.cacheStats() : null,
+      ...(moteursRuntime ? { moteurs: moteursRuntime } : {}),
     };
   }
 
@@ -547,11 +625,14 @@ export function createHttpHandler(socle, {
   }) {
     guard(method, targetPath, ctxFull);
     const { isAdminUser, alreadyRefreshed } = await checkAdminRights(method, targetPath, ctxFull, ctx);
+    const targetSocle = routeDef.socle ?? socle;
+    const targetMoteur = routeDef.moteur ?? 'principal';
+    const targetPartages = partagesParMoteur.get(targetMoteur) ?? partages;
 
     // Parité authMode=required : l'annuaire ne retourne que son propre profil, même appelé par CHUB.
-    if (required && method === 'GET' && targetPath === '/api/users') {
+    if (required && targetMoteur === 'principal' && method === 'GET' && targetPath === '/api/users') {
       const own = [await socle.store.within(ctx.userId, () => users.userSummary(ctx.userId), { skipRefresh: alreadyRefreshed })].filter(Boolean);
-      return { result: own, ecritureEffective: false, status: 200 };
+      return { result: own, ecritureEffective: false, status: 200, moteur: targetMoteur };
     }
 
     // SEC-07 : ciblage de partition admin (`contexte.targetUserId` ou `?userId=`) sur /api/om/* et /api/admin/journal.
@@ -572,26 +653,30 @@ export function createHttpHandler(socle, {
     }
 
     // Partition partagée d'une application : la route s'exécute chez l'hôte, au nom de la personne connectée.
-    const partagee = Boolean(ctx.userId) && partages.concerne(routeDef.module);
-    if (partagee) targetUserId = await partages.partitionDe(routeDef.module, { method, pattern: routeDef.pattern, body, compteId: ctx.userId });
+    const partagee = Boolean(ctx.userId) && targetPartages.concerne(routeDef.module);
+    if (partagee) targetUserId = await targetPartages.partitionDe(routeDef.module, { method, pattern: routeDef.pattern, body, compteId: ctx.userId });
 
-    const routeCtx = partagee ? { userId: targetUserId, acteurId: ctx.userId } : { userId: targetUserId };
+    const routeCtx = {
+      userId: targetUserId,
+      ...(partagee ? { acteurId: ctx.userId } : {}),
+      ...(targetMoteur !== 'principal' && ctxFull.identity ? { identity: ctxFull.identity } : {}),
+    };
     // SEC-01 : les routes publiques sans user lisent uniquement la partition système.
     const systemOnly = !targetUserId && (publique || PUBLIC_PATHS.has(`${method} ${targetPath}`));
     const runInStore = (fn) => (systemOnly
-      ? socle.store.withinSystem(fn)
-      : socle.store.within(targetUserId, fn, {
+      ? targetSocle.store.withinSystem(fn)
+      : targetSocle.store.within(targetUserId, fn, {
         screens: method === 'GET' && targetPath,
         lotsApres: method !== 'GET' ? routeDef.lotsApres : null,
-        skipRefresh: alreadyRefreshed && method === 'GET' && targetUserId === ctx.userId,
+        skipRefresh: targetMoteur === 'principal' && alreadyRefreshed && method === 'GET' && targetUserId === ctx.userId,
       }));
     // La révision annoncée est celle des données rendues, même si le profil vient de changer ailleurs.
-    const revision = () => (targetUserId ? socle.store.stateOf({ userId: targetUserId }).revision : null);
-    const sysRevision = () => socle.store.viewOf(null).revision;
+    const revision = () => (targetUserId ? targetSocle.store.stateOf({ userId: targetUserId }).revision : null);
+    const sysRevision = () => targetSocle.store.viewOf(null).revision;
     const { result, before, after, sysBefore, sysAfter } = await runInStore(async () => {
       const before = revision();
       const sysBefore = sysRevision();
-      if (champsObligatoires.concerne(demande)) champsObligatoires.exiger(socle.parameters, socle.stateOf(routeCtx), demande, body);
+      if (champsObligatoires.concerne(demande)) champsObligatoires.exiger(targetSocle.parameters, targetSocle.stateOf(routeCtx), demande, body);
       const result = await dansLInterface(req.headers['x-interface'], () => routeDef.handler({ ctx: routeCtx, params, body, query }));
       return { result, before, after: revision(), sysBefore, sysAfter: sysRevision() };
     });
@@ -605,12 +690,13 @@ export function createHttpHandler(socle, {
     );
     if (ecritureEffective) {
       const announcedUser = systemChanged ? null : ((partagee ? targetUserId : ctx.userId) ?? (created ? result.userId : null));
-      const comptes = partagee && !systemChanged ? await partages.comptesDe(routeDef.module, targetUserId) : null;
-      announce({ revision: after, userId: announcedUser, clientId: req.headers['x-client-id'] || null, module: routeDef.module, ...(comptes ? { comptes } : {}) });
+      const comptes = partagee && !systemChanged ? await targetPartages.comptesDe(routeDef.module, targetUserId) : null;
+      announce({ revision: after, userId: announcedUser, clientId: req.headers['x-client-id'] || null, module: routeDef.module, ...(comptes ? { comptes } : {}) }, targetMoteur);
     }
     return {
       result,
       ecritureEffective,
+      moteur: targetMoteur,
       status: method === 'POST' && result?.replayed === false ? 201 : 200,
     };
   }
@@ -690,16 +776,32 @@ export function createHttpHandler(socle, {
       // Point de santé (sonde d'un hébergeur ou d'un proxy) : ouvert sans connexion, ne dit rien des données.
       // Pendant un arrêt progressif (rolling restart), renvoie 503 pour que le répartiteur cesse d'envoyer du trafic.
       if (req.method === 'GET' && url.pathname === '/api/health') {
-        const engine = socle.store.engine;
         if (draining) {
           return send(503, { status: 'draining', engine: engine.constructor.id, auth: authMode }, { 'x-socle-draining': '1' });
         }
-        try {
-          await engine.ping?.();
-          return send(200, { status: 'ok', engine: engine.constructor.id, auth: authMode });
-        } catch {
-          return send(503, { status: 'unavailable', engine: engine.constructor.id, auth: authMode });
+        if (!multiMoteur) {
+          try {
+            await engine.ping?.();
+            return send(200, { status: 'ok', engine: engine.constructor.id, auth: authMode });
+          } catch {
+            return send(503, { status: 'unavailable', engine: engine.constructor.id, auth: authMode });
+          }
         }
+        /** @type {Array<[string, { status: string, schema: string | null }]>} */
+        const etats = await Promise.all([...moteursMap].map(async ([moteurId, cibleSocle]) => {
+          const cibleEngine = cibleSocle.store.engine;
+          try {
+            await cibleEngine.ping?.();
+            return /** @type {[string, { status: string, schema: string | null }]} */ ([moteurId, { status: 'ok', schema: cibleSocle.schema ?? cibleEngine.defaultSchema ?? null }]);
+          } catch {
+            return /** @type {[string, { status: string, schema: string | null }]} */ ([moteurId, { status: 'unavailable', schema: cibleSocle.schema ?? cibleEngine.defaultSchema ?? null }]);
+          }
+        }));
+        const moteursHealth = Object.fromEntries(etats);
+        const principalOk = moteursHealth.principal?.status === 'ok';
+        const tousOk = etats.every(([, v]) => v.status === 'ok');
+        const statusLabel = tousOk ? 'ok' : (principalOk ? 'degraded' : 'unavailable');
+        return send(tousOk ? 200 : 503, { status: statusLabel, engine: engine.constructor.id, auth: authMode, moteurs: moteursHealth });
       }
       const ctxFull = await contextOf(req);
       const ctx = { userId: ctxFull.userId };
@@ -719,6 +821,16 @@ export function createHttpHandler(socle, {
             return send(ctxFull.identity ? 403 : 401, { error: { code: ctxFull.identity ? 'FORBIDDEN' : 'AUTH_REQUIRED', message: 'Accès métriques réservé.' } });
           }
         }
+        const moteursProm = multiMoteur
+          ? [...moteursMap]
+            .filter(([id]) => id !== 'principal')
+            .map(([id, cibleSocle]) => ({
+              id,
+              schema: cibleSocle.schema ?? cibleSocle.store.engine.defaultSchema ?? null,
+              store: cibleSocle.store.metrics(),
+              pg: typeof cibleSocle.store.engine.poolStats === 'function' ? cibleSocle.store.engine.poolStats() : null,
+            }))
+          : null;
         const body = promMetrics.format({
           instanceId,
           draining,
@@ -727,6 +839,7 @@ export function createHttpHandler(socle, {
           sseActive: listeners.size,
           store: socle.store.metrics(),
           pg: typeof engine.poolStats === 'function' ? engine.poolStats() : null,
+          moteurs: moteursProm,
         });
         res.writeHead(200, { 'content-type': 'text/plain; version=0.0.4; charset=utf-8', 'cache-control': 'no-store' });
         res.end(body);
@@ -744,7 +857,7 @@ export function createHttpHandler(socle, {
         if (entry.transport !== 'telechargement') {
           fail('VALIDATION', `La demande ${entry.demande} n'est pas un téléchargement binaire CHUB.`, { demande: entry.demande, transport: entry.transport });
         }
-        const { result } = await executeModuleRoute({
+        const { result, moteur } = await executeModuleRoute({
           req,
           method: entry.methode,
           targetPath,
@@ -771,6 +884,7 @@ export function createHttpHandler(socle, {
           'x-chub-demande': entry.demande,
           'x-chub-effect': 'telechargement',
           'x-chub-written': '0',
+          ...(multiMoteur ? { 'x-chub-moteur': moteur } : {}),
         });
         return res.end(result.__body);
       }
@@ -859,7 +973,7 @@ export function createHttpHandler(socle, {
           );
         }
 
-        const { result, ecritureEffective, status } = await executeModuleRoute({
+        const { result, ecritureEffective, status, moteur } = await executeModuleRoute({
           req,
           method: entry.methode,
           targetPath,
@@ -879,7 +993,11 @@ export function createHttpHandler(socle, {
         return send(
           status,
           chubBus.projeter(entry, result, { ecritureEffective, compacte }),
-          { 'x-chub-effect': effet, 'x-chub-written': ecritureEffective ? '1' : '0' },
+          {
+            'x-chub-effect': effet,
+            'x-chub-written': ecritureEffective ? '1' : '0',
+            ...(multiMoteur ? { 'x-chub-moteur': moteur } : {}),
+          },
         );
       }
       // Tome 10 §19 (P4.1) : fermeture stricte de toutes les routes HTTP directes quand CHUB est actif.
@@ -959,13 +1077,14 @@ export function createHttpHandler(socle, {
     }
   }
 
-  handle.ready = unsubscribeChanges?.ready ?? Promise.resolve();
+  handle.ready = Promise.all(unsubscribesChanges.map((u) => u.ready ?? Promise.resolve())).then(() => {});
   handle.setDraining = (value = true) => { draining = Boolean(value); };
   handle.instanceId = instanceId;
+  handle.moteurs = [...moteursMap.keys()];
   handle.close = async () => {
     draining = true;
     for (const l of [...listeners]) l.close(true);
-    await unsubscribeChanges?.();
+    await Promise.all(unsubscribesChanges.map((u) => u()));
   };
   return handle;
 }
