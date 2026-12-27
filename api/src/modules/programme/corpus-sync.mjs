@@ -10,13 +10,13 @@ const MANIFESTE_EXPLOITATION = join(RACINE, 'docs/Documentation_Exploitation/sou
 const MANIFESTE_OFFICIEL = join(RACINE, 'docs/Documentation_Officielle/sources/manifeste-corpus.json');
 
 function sha256Fichier(relPath) {
-  if (!relPath || typeof relPath !== 'string') return null;
+  if (!relPath || typeof relPath !== 'string') return '';
   const full = resolve(RACINE, relPath);
-  if (!full.startsWith(RACINE + '/') || !existsSync(full)) return null;
+  if (!full.startsWith(RACINE + '/') || !existsSync(full)) return '';
   try {
     return createHash('sha256').update(readFileSync(full)).digest('hex').slice(0, 16);
   } catch {
-    return null;
+    return '';
   }
 }
 
@@ -52,7 +52,7 @@ export function inspecterCorpusDisque(livrables) {
     let syncStatus = 'absent_local';
     if (estOfficiel) {
       syncStatus = 'promu';
-    } else if (liv.kind === 'document_pdf') {
+    } else if (liv.deliverableType === 'document_pdf') {
       if (shaSource && shaPdf) {
         const sourceChanged = Boolean(liv.sha256Source && liv.sha256Source !== shaSource);
         const pdfSame = Boolean(liv.sha256Pdf && liv.sha256Pdf === shaPdf);
