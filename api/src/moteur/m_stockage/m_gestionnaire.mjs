@@ -72,6 +72,8 @@ export class DataManager {
   /** Ce qui se relit quand la partition commune change de révision, et la dernière révision suivie. */
   #relireLeSite = /** @type {null | (() => Promise<void>)} */ (null);
   #revisionDuSite = /** @type {number | null | undefined} */ (undefined);
+  /** Compteurs OBS-03 des relectures de lots (exposés à Prometheus sans modifier le contrat JSON de `metrics()`). */
+  #relectures = { cible: 0, complet: 0 };
 
   /** `url` : adresse de la base PostgreSQL (par défaut `SOCLE_PG_URL`) ; `schema` : schéma cible optionnel (multi-moteur). */
   /** @param {{url?:string, schema?:string|null, registry?:import("../m_registre.mjs").Registry, cacheSize?:number}} [options] */
@@ -424,6 +426,10 @@ export class DataManager {
     return { loadedPartitions: this.parts.size, maxPartitions: this.cacheSize, fullMode: this.fullMode, stats: { ...this.stats } };
   }
 
+  relectureMetrics() {
+    return { relecturesCiblees: this.#relectures.cible, relecturesCompletes: this.#relectures.complet };
+  }
+
   async directory() { return deepFreeze(await this.engine.directory()); }
   async allOf(collection) { return deepFreeze(await this.engine.findAll(collection)); }
   async findBy(collection, field, value, { unique = false } = {}) {
@@ -532,10 +538,14 @@ export class DataManager {
         this.stats.commits += 1;
         if (outcome.plan) {
           this.stats.relecturesSelectives += 1;
+          this.#relectures.cible += 1;
           const nbTotal = this.engine.screenNames?.length ?? 0;
           this.stats.lotsEpargnes += Array.isArray(cible)
             ? Math.max(0, nbTotal - outcome.plan.noms.length)
             : Object.keys(outcome.plan.conserves).length;
+        } else if (outcome.ecrit?.lots?.size) {
+          if (Array.isArray(cible)) this.#relectures.cible += 1;
+          else this.#relectures.complet += 1;
         }
         applyChanges(outcome.changes, { parts: this.parts, keys: this.keys, store: (d) => this.#store(d) });
         for (const [userId, lots] of outcome.ecrit?.lots ?? []) {

@@ -1,9 +1,11 @@
 // Banc de test du protocole commun inter-outils et du cycle complet d'empaquetage / installation / désinstallation N3.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { randomBytes } from 'node:crypto';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import pg from 'pg';
 import {
   construireCarteOutilDepuisFiche,
   DEMANDES_PROTOCOLE_EXPLOITATION,
@@ -20,6 +22,7 @@ import { chargerFicheApplication, empaqueterApplication } from '../../scripts/em
 import {
   desinstallerApplication,
   installerApplication,
+  purgerDonneesApplication,
   verifierPaquetApplication,
 } from '../../scripts/installer-application.mjs';
 
@@ -202,5 +205,123 @@ test('empaquetage & sécurité : fonctionne aussi sur financer et interdit de d�
   } finally {
     rmSync(dirPaquets, { recursive: true, force: true });
     rmSync(dirCible, { recursive: true, force: true });
+  }
+});
+
+test('Lot D · manifeste enrichi (requires/database/chubPrefix/basePath) et installation directe depuis .tgz', () => {
+  const dirPaquets = dossierTemporaire('rjs-app-lotd-pkg-');
+  const dirCible = dossierTemporaire('rjs-app-lotd-cible-');
+  try {
+    // 1. Métadonnées Lot D sur `programme` (Moteur 2, Program)
+    const prg = empaqueterApplication({ id: 'programme', sortie: dirPaquets, tarball: true });
+    assert.deepEqual(prg.manifeste.requires, {
+      socle: '>=1.3.0 <2.0.0',
+      moteurSite: '>=3.0.0 <4.0.0',
+      moteurFinancement: '>=1.0.0 <2.0.0',
+      chubProtocol: '1.0.0',
+      servicesN2: [],
+      groupesN3Optionnels: [],
+    });
+    assert.deepEqual(prg.manifeste.database, {
+      schema: 'Program',
+      prefix: null,
+      proceduresPrefix: null,
+    });
+    assert.equal(prg.manifeste.chubPrefix, 'CHUB.PRG.');
+    assert.equal(prg.manifeste.basePath, '/programme');
+
+    // 2. Métadonnées Lot D sur `famille` (Moteur 1, public, section FB, services N2 déclarés)
+    const fam = empaqueterApplication({ id: 'famille', sortie: dirPaquets });
+    assert.deepEqual(fam.manifeste.requires.servicesN2, ['budget', 'patrimoine', 'financement', 'cycle']);
+    assert.deepEqual(fam.manifeste.database, {
+      schema: 'public',
+      prefix: 'FB',
+      proceduresPrefix: 'PROC_FB_',
+    });
+    assert.equal(fam.manifeste.chubPrefix, 'CHUB.FAMILLE.');
+    assert.equal(fam.manifeste.basePath, '/famille');
+
+    // 3. Métadonnées Lot D sur `financer` (service N2 financement)
+    const fin = empaqueterApplication({ id: 'financer', sortie: dirPaquets });
+    assert.deepEqual(fin.manifeste.requires.servicesN2, ['financement']);
+    assert.equal(fin.manifeste.chubPrefix, 'CHUB.FINANCER.');
+    assert.equal(fin.manifeste.basePath, '/financement');
+
+    // 4. Vérification SHA-256 + installation directe depuis l'archive `.tgz`
+    assert.ok(prg.archive && prg.archive.endsWith('.tgz'));
+    const verifTgz = verifierPaquetApplication(prg.archive);
+    assert.equal(verifTgz.ok, true, verifTgz.erreurs.join('\n'));
+
+    const instTgz = installerApplication({ paquet: prg.archive, cible: dirCible });
+    assert.equal(instTgz.id, 'programme');
+    assert.equal(instTgz.copies.length, prg.manifeste.fichiers.length);
+    assert.ok(existsSync(join(dirCible, 'shared/applications/programme.json')));
+    assert.ok(existsSync(join(dirCible, 'api/src/modules/programme/index.mjs')));
+  } finally {
+    rmSync(dirPaquets, { recursive: true, force: true });
+    rmSync(dirCible, { recursive: true, force: true });
+  }
+});
+
+test('Lot D · purge Temps 2 sans CASCADE sur PG 17 : SQLSTATE 2BP01 bloque sur dépendance étrangère puis DROP TABLE RESTRICT réussit', async () => {
+  const pgUrl = process.env.SOCLE_PG_URL_ESSAIS || 'postgres://rjsdesign@localhost:5432/socle_test';
+  const schemaTest = `purge_lotd_${Date.now().toString(36)}_${randomBytes(3).toString('hex')}`;
+  const client = new pg.Client({ connectionString: pgUrl });
+  await client.connect();
+
+  try {
+    await client.query(`CREATE SCHEMA "${schemaTest}"`);
+    await client.query(`CREATE TABLE "${schemaTest}"."APP_items" (id text PRIMARY KEY, label text NOT NULL)`);
+    await client.query(`INSERT INTO "${schemaTest}"."APP_items" (id, label) VALUES ('it_1', 'Donnée test')`);
+    // Objet étranger (vue + table FK tierce) dépendant de la table applicative
+    await client.query(`CREATE VIEW "${schemaTest}"."EXT_vue_dependante" AS SELECT id, label FROM "${schemaTest}"."APP_items"`);
+    await client.query(`CREATE TABLE "${schemaTest}"."EXT_liens" (id text PRIMARY KEY, item_id text REFERENCES "${schemaTest}"."APP_items"(id))`);
+
+    // 1. Sans confirmer: true → refus immédiat
+    await assert.rejects(
+      () => purgerDonneesApplication({ tables: ['APP_items'], schema: schemaTest, pgUrl, confirmer: false }),
+      /confirmer/i,
+    );
+
+    // 2. Table protégée du socle → refus immédiat
+    await assert.rejects(
+      () => purgerDonneesApplication({ tables: ['SY_users'], schema: schemaTest, pgUrl, confirmer: true }),
+      /socle protégé/i,
+    );
+
+    // 3. Avec confirmer: true mais vue/FK étrangères présentes → PostgreSQL lève SQLSTATE 2BP01 (aucun CASCADE)
+    await assert.rejects(
+      () => purgerDonneesApplication({ tables: ['APP_items'], schema: schemaTest, pgUrl, confirmer: true }),
+      (err) => err?.code === '2BP01',
+    );
+    // La table et ses données restent intactes après le ROLLBACK
+    const { rows: [encore] } = await client.query(`SELECT count(*)::int AS n FROM "${schemaTest}"."APP_items"`);
+    assert.equal(encore.n, 1);
+
+    // 4. Une fois les dépendances étrangères explicitement levées, la purge Temps 2 réussit proprement
+    await client.query(`DROP TABLE "${schemaTest}"."EXT_liens" RESTRICT`);
+    await client.query(`DROP VIEW "${schemaTest}"."EXT_vue_dependante" RESTRICT`);
+
+    const resPurge = await purgerDonneesApplication({
+      tables: ['APP_items', 'APP_absente'],
+      schema: schemaTest,
+      pgUrl,
+      confirmer: true,
+    });
+    assert.equal(resPurge.applique, true);
+    assert.deepEqual(resPurge.tablesSupprimees, ['APP_items']);
+    assert.deepEqual(resPurge.tablesAbsentes, ['APP_absente']);
+
+    const { rows: restants } = await client.query(
+      `SELECT tablename FROM pg_tables WHERE schemaname = $1 AND tablename = 'APP_items'`,
+      [schemaTest],
+    );
+    assert.equal(restants.length, 0);
+  } finally {
+    await client.query(`DROP TABLE IF EXISTS "${schemaTest}"."EXT_liens" RESTRICT`).catch(() => {});
+    await client.query(`DROP VIEW IF EXISTS "${schemaTest}"."EXT_vue_dependante" RESTRICT`).catch(() => {});
+    await client.query(`DROP TABLE IF EXISTS "${schemaTest}"."APP_items" RESTRICT`).catch(() => {});
+    await client.query(`DROP SCHEMA IF EXISTS "${schemaTest}" RESTRICT`).catch(() => {});
+    await client.end();
   }
 });
