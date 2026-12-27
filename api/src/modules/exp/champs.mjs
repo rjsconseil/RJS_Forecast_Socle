@@ -49,6 +49,7 @@ export const saisies = {
   replicas: s('Répliques API simulées', 'Le nombre de processus Node.js API envisagé dans le simulateur capacitaire T1–T4.'),
   runbookCode: s('Code de fiche runbook', 'Le code de la fiche d’intervention guidée associée (I-01 à I-12).'),
   deliverableCode: s('Code de livrable Programme', 'Le code du livrable ciblé dans Pilotage Programme pour rattacher une preuve terrain (ex. RJSF-ME-02).'),
+  severity: s('Gravité d’incident', 'Le niveau de gravité attribué à un incident ou exercice d’exploitation (P1, P2 ou P3).'),
   users: s('Utilisateurs actifs simulés', 'Le nombre d’utilisateurs simultanés saisi dans le simulateur capacitaire T1–T4.'),
   ...SAISIES_EXP_P3,
 };
