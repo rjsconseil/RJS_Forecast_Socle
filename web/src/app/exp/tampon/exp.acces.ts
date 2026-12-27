@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { ChubClient } from '../../chub/chub-client.service';
 import type {
+  ExpAlertEscaladeResult,
   ExpAlertEvalRow,
   ExpAlertRow,
   ExpAlertStatus,
@@ -20,6 +21,8 @@ import type {
   ExpDeploymentStatus,
   ExpEnvironment,
   ExpIncStatsRow,
+  ExpIncidentKbResult,
+  ExpIncidentPreuveResult,
   ExpIncidentRow,
   ExpIncidentStatus,
   ExpInstallMode,
@@ -42,13 +45,16 @@ import type {
   ExpRitualRow,
   ExpRunbookRow,
   ExpSecretCategory,
+  ExpSecretCloreResult,
   ExpSecretRotationRow,
   ExpSeverity,
   ExpSloData,
+  ExpSloParcData,
   ExpSloTargetRow,
   ExpSnapshotRow,
   ExpSqlHealthData,
   ExpSyntheseData,
+  ExpTopologieData,
   ExpUninstallPlan,
 } from './exp.types';
 
@@ -496,5 +502,40 @@ export class ExpAcces {
       opsTotal: input.opsTotal,
       ...(input.replicas !== undefined && input.replicas !== null ? { replicas: input.replicas } : {}),
     });
+  }
+
+  // --- V2 (T2A / T2B / T2C) : Topologie, Clôture Secret, Passerelles KB/Preuve, Escalade Alerte & SLO Parc ---
+  lireTopologie(): Promise<ExpTopologieData> {
+    return this.chub.lireDonnees('CHUB.EXP.CORE.TOPOLOGIE.LIRE', {});
+  }
+
+  cloreRotationSecret(id: string, expectedRevision: number, notes?: string): Promise<ExpSecretCloreResult> {
+    return this.chub.executerDonnees(
+      'CHUB.EXP.MCO.SECRETS.CLORE_ROTATION',
+      { id, ...(notes ? { notes } : {}) },
+      { expectedRevision },
+    );
+  }
+
+  capitaliserIncidentEnKb(id: string, input: { title?: string; category?: string } = {}): Promise<ExpIncidentKbResult> {
+    return this.chub.executerDonnees('CHUB.EXP.INCIDENTS.CAPITALISER_KB', { id, ...input });
+  }
+
+  enregistrerPreuveProgramme(
+    id: string,
+    input: { deliverableCode?: string; summary?: string } = {},
+  ): Promise<ExpIncidentPreuveResult> {
+    return this.chub.executerDonnees('CHUB.EXP.INCIDENTS.PREUVE_PROGRAMME', { id, ...input });
+  }
+
+  escaladerAlerteEnIncident(
+    id: string,
+    input: { severity?: ExpSeverity; title?: string } = {},
+  ): Promise<ExpAlertEscaladeResult> {
+    return this.chub.executerDonnees('CHUB.EXP.SUPERVISION.ALERTES.ESCALADER', { id, ...input });
+  }
+
+  lireSloParc(instanceId?: string | null): Promise<ExpSloParcData> {
+    return this.chub.lireDonnees('CHUB.EXP.SUPERVISION.SLO.PARC', instanceId ? { instanceId } : {});
   }
 }

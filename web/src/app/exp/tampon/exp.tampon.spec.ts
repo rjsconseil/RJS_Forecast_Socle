@@ -84,6 +84,39 @@ describe('Zone Tampon CHUB de Suite Exploitation (ExpAcces + ExpStore)', () => {
     await acces.simulerCapacite({ users: 20, opsTotal: 150000, replicas: 2 });
     await acces.simulerCapacite({ users: 3, opsTotal: 20000 });
 
+    // Extensions V2 : Topologie 4 schémas, Double-secret, KB, Preuve Programme, Escalade & SLO Parc
+    await acces.lireTopologie();
+    await acces.cloreRotationSecret('ems_1', 11, 'Retiré');
+    await acces.cloreRotationSecret('ems_1', 11);
+    await acces.capitaliserIncidentEnKb('eit_1', { category: 'postmortem', title: 'PM' });
+    await acces.capitaliserIncidentEnKb('eit_1');
+    await acces.enregistrerPreuveProgramme('eit_1', { deliverableCode: 'RJSF-ME-02', summary: 'Preuve' });
+    await acces.enregistrerPreuveProgramme('eit_1');
+    await acces.escaladerAlerteEnIncident('esa_1', { severity: 'P1', title: 'Escalade' });
+    await acces.escaladerAlerteEnIncident('esa_1');
+    await acces.lireSloParc('eci_1');
+    await acces.lireSloParc();
+
+    expect(chub.lireDonnees).toHaveBeenCalledWith('CHUB.EXP.CORE.TOPOLOGIE.LIRE', {});
+    expect(chub.executerDonnees).toHaveBeenCalledWith(
+      'CHUB.EXP.MCO.SECRETS.CLORE_ROTATION',
+      { id: 'ems_1', notes: 'Retiré' },
+      { expectedRevision: 11 },
+    );
+    expect(chub.executerDonnees).toHaveBeenCalledWith(
+      'CHUB.EXP.INCIDENTS.CAPITALISER_KB',
+      { id: 'eit_1', category: 'postmortem', title: 'PM' },
+    );
+    expect(chub.executerDonnees).toHaveBeenCalledWith(
+      'CHUB.EXP.INCIDENTS.PREUVE_PROGRAMME',
+      { id: 'eit_1', deliverableCode: 'RJSF-ME-02', summary: 'Preuve' },
+    );
+    expect(chub.executerDonnees).toHaveBeenCalledWith(
+      'CHUB.EXP.SUPERVISION.ALERTES.ESCALADER',
+      { id: 'esa_1', severity: 'P1', title: 'Escalade' },
+    );
+    expect(chub.lireDonnees).toHaveBeenCalledWith('CHUB.EXP.SUPERVISION.SLO.PARC', { instanceId: 'eci_1' });
+
     expect(chub.executerDonnees).toHaveBeenCalledWith(
       'CHUB.EXP.SUPERVISION.SEUILS.MODIFIER',
       { id: 'esm_1', warnThreshold: 200, critThreshold: 900, enabled: true },
@@ -176,6 +209,12 @@ describe('Zone Tampon CHUB de Suite Exploitation (ExpAcces + ExpStore)', () => {
       lireSqlSante: vi.fn().mockResolvedValue({ instanceId: 'eci_1', live: { cacheHitPctX100: 9990, cacheHitPct: 99.9, dbSizeMb: 42, activeConns: 2, maxConns: 100, deadTuplesTotal: 5, topBloat: [], topQueries: [] }, historique: [] }),
       rechercherReqId: vi.fn().mockResolvedValue({ reqId: 'r1', applicationNamePattern: 'rjs:r1', activitesPg: [], snapshotsCorrespondants: [] }),
       simulerCapacite: vi.fn().mockResolvedValue({ entree: { users: 20, opsTotal: 150000, replicas: 2 }, recommandation: { profil: 'T2', instancesApi: 2, soclePgPool: 10, soclePartitionCache: 64, sharedBuffersMb: 1024, workMemMb: 16, maxConnections: 100, ramTotaleGo: 4, pgBouncerRequis: false } }),
+      lireTopologie: vi.fn().mockResolvedValue({ pgVersion: 'PostgreSQL 17', nodeVersion: 'v26', moteurPrincipalOk: true, moteurExploitationOk: true, sbomPresent: false, sbomPath: '.livraison/sbom-cyclonedx-1.5.json', schemas: [], liensAdmin: [] }),
+      cloreRotationSecret: vi.fn().mockResolvedValue({ rotation: { id: 'ems_1', previousRemovedAt: '2026-12-27T12:00:00Z' } }),
+      capitaliserIncidentEnKb: vi.fn().mockResolvedValue({ kbArticleId: 'kba_1', articleCode: 'KB-001', title: 'INC-001', incidentId: 'eit_1' }),
+      enregistrerPreuveProgramme: vi.fn().mockResolvedValue({ evidenceId: 'evd_1', deliverableCode: 'RJSF-ME-02', summary: 'Preuve OK', incidentId: 'eit_1' }),
+      escaladerAlerteEnIncident: vi.fn().mockResolvedValue({ alert: { id: 'esa_1' }, incidentId: 'eit_9', incident: { id: 'eit_9', code: 'INC-009' } }),
+      lireSloParc: vi.fn().mockResolvedValue({ instanceId: 'eci_1', items: [], jours30: [] }),
     };
 
     TestBed.configureTestingModule({
@@ -212,6 +251,38 @@ describe('Zone Tampon CHUB de Suite Exploitation (ExpAcces + ExpStore)', () => {
     expect(await store.importerBanc({ benchKind: 'volumetrie_10k', measuredVal: 920 })).not.toBeNull();
     expect(await store.rechercherReqId('r1')).not.toBeNull();
     expect(await store.simulerCapacite({ users: 20, opsTotal: 150000, replicas: 2 })).not.toBeNull();
+
+    // Actions V2 : Topologie, SLO Parc, Double-secret, KB, Preuve, Escalade, Toast & Brouillon YAML
+    await store.chargerTopologie();
+    expect(store.topologie()?.pgVersion).toBe('PostgreSQL 17');
+    await store.chargerSloParc();
+    expect(store.sloParc()?.instanceId).toBe('eci_1');
+    expect(await store.cloreRotationSecret('ems_1', 1, 'Retiré')).toBe(true);
+    expect(await store.capitaliserIncidentEnKb('eit_1', { category: 'postmortem' })).not.toBeNull();
+    expect(await store.enregistrerPreuveProgramme('eit_1', { deliverableCode: 'RJSF-ME-02' })).not.toBeNull();
+    expect(await store.escaladerAlerteEnIncident('esa_1', { severity: 'P1' })).not.toBeNull();
+    store.notifier({ text: 'Action OK' });
+    expect(store.toast()?.text).toBe('Action OK');
+    store.effacerToast();
+    expect(store.toast()).toBeNull();
+    store.definirBrouillonYamlCapacite('apiVersion: forecast.rjs/v1');
+    expect(store.brouillonYamlCapacite()).toBe('apiVersion: forecast.rjs/v1');
+    store.definirBrouillonYamlCapacite(null);
+    expect(store.brouillonYamlCapacite()).toBeNull();
+
+    // Chemins d'erreur V2
+    mockAcces['lireTopologie'].mockRejectedValueOnce(new Error('panne topo'));
+    await store.chargerTopologie();
+    mockAcces['lireSloParc'].mockRejectedValueOnce(new Error('panne slo parc'));
+    await store.chargerSloParc();
+    mockAcces['cloreRotationSecret'].mockRejectedValueOnce(new Error('panne secret'));
+    expect(await store.cloreRotationSecret('ems_1', 1)).toBe(false);
+    mockAcces['capitaliserIncidentEnKb'].mockRejectedValueOnce(new Error('panne kb'));
+    expect(await store.capitaliserIncidentEnKb('eit_1')).toBeNull();
+    mockAcces['enregistrerPreuveProgramme'].mockRejectedValueOnce(new Error('panne preuve'));
+    expect(await store.enregistrerPreuveProgramme('eit_1')).toBeNull();
+    mockAcces['escaladerAlerteEnIncident'].mockRejectedValueOnce(new Error('panne escalade'));
+    expect(await store.escaladerAlerteEnIncident('esa_1')).toBeNull();
 
     // Chemins d'erreur
     mockAcces['lireSynthese'].mockRejectedValueOnce(new Error('panne synthese'));

@@ -717,3 +717,74 @@ export interface ExpCapacitySimResult {
   };
   recommandation: ExpCapacityRecommendation;
 }
+
+// ---------- V2 (T2A / T2B / T2C) : Topologie 4 schémas, Passerelles MCO/KB/Preuve & SLO Parc ----------
+export interface ExpTopologieSchemaRow {
+  nom: string;
+  role: string;
+  moteur: string;
+  present: boolean;
+  tablesCount: number;
+  status: 'ok' | 'warning' | 'missing';
+}
+
+export interface ExpTopologieData {
+  pgVersion: string;
+  nodeVersion: string;
+  moteurPrincipalOk: boolean;
+  moteurExploitationOk: boolean;
+  sbomPresent: boolean;
+  sbomPath: string;
+  schemas: ExpTopologieSchemaRow[];
+  liensAdmin: Array<{ code: string; label: string; route: string }>;
+}
+
+export interface ExpSecretCloreResult {
+  rotation: ExpSecretRotationRow;
+}
+
+export interface ExpIncidentKbResult {
+  kbArticleId: string;
+  articleCode: string;
+  title: string;
+  incidentId: string;
+}
+
+export interface ExpIncidentPreuveResult {
+  evidenceId: string;
+  deliverableCode: string;
+  summary: string;
+  incidentId: string;
+}
+
+export interface ExpAlertEscaladeResult {
+  alert: ExpAlertRow;
+  incidentId: string;
+  incident: ExpIncidentRow;
+}
+
+export interface ExpUptimeDayItem {
+  date: string;
+  status: 'ok' | 'degraded' | 'down' | 'empty';
+  label: string;
+}
+
+export interface ExpSloParcItem {
+  instanceId: string;
+  code: string;
+  label: string;
+  environment: ExpEnvironment;
+  disponibilite30jPct: number;
+  objectifDispoPct: number;
+  budgetConsommePct: number;
+  budgetRestantMin: number;
+  etatSlo: ExpSloState;
+  politiqueBudget: 'normal' | 'vigilance' | 'gel_recommande';
+  sondes30jTotal: number;
+}
+
+export interface ExpSloParcData {
+  instanceId: string | null;
+  items: ExpSloParcItem[];
+  jours30: ExpUptimeDayItem[];
+}

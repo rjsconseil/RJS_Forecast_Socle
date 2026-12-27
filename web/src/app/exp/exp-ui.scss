@@ -348,3 +348,58 @@
   color: var(--ink);
   font-variant-numeric: tabular-nums;
 }
+
+// ---------- V2 Mon projet de vie : phases 01/02, accents teintés, diff YAML, calendrier MCO & matrice ----------
+.exp-phase {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ecart-12);
+}
+
+.exp-phase-tag {
+  margin: 0;
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-bold);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--astra-iris, var(--identity-formation-site));
+}
+
+.exp-panel-accent {
+  border-top: var(--trait-2) solid var(--astra-iris, var(--identity-formation-site));
+}
+
+.exp-diff-list {
+  display: flex;
+  flex-direction: column;
+  border: var(--trait-1) solid var(--line);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+}
+
+.exp-diff-line {
+  padding: var(--ecart-4) var(--ecart-10);
+  white-space: pre-wrap;
+  word-break: break-word;
+  border-bottom: var(--trait-1) solid var(--line);
+  color: var(--ink);
+  background: var(--raised-surface);
+}
+
+.exp-diff-line[data-kind='add'] {
+  background: var(--status-success-surface);
+  color: var(--status-success);
+}
+
+.exp-diff-line[data-kind='del'] {
+  background: var(--status-danger-surface);
+  color: var(--status-danger);
+}
+
+.exp-btn-danger {
+  background: var(--status-danger-surface);
+  color: var(--status-danger);
+  border-color: var(--red-200);
+}

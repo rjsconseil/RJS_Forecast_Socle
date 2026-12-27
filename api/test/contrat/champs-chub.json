@@ -2840,7 +2840,7 @@
       "champs[].ecrans[].pages[].url": "texte",
       "champs[].ecrans[].titreCle": "texte | vide",
       "champs[].labelKey": "texte",
-      "champs[].labelParameter": "objet",
+      "champs[].labelParameter": "objet | vide",
       "champs[].labelParameter.key": "texte",
       "champs[].labelParameter.origin": "texte",
       "champs[].labelParameter.revision": "nombre",
@@ -2848,8 +2848,8 @@
       "champs[].labelParameter.value": "texte",
       "champs[].modules": "liste",
       "champs[].modules[]": "texte",
-      "champs[].nom": "texte",
-      "champs[].nomDOrigine": "texte",
+      "champs[].nom": "texte | vide",
+      "champs[].nomDOrigine": "texte | vide",
       "champs[].type": "texte",
       "champs[].typeLabel": "texte",
       "champs[].valeursPossibles": "texte",
@@ -31110,7 +31110,7 @@
       "rotation.nextDueAt": "date",
       "rotation.notes": "texte",
       "rotation.owner": "texte",
-      "rotation.previousRemovedAt": "horodatage",
+      "rotation.previousRemovedAt": "horodatage | vide",
       "rotation.provenance": "objet",
       "rotation.provenance.at": "horodatage",
       "rotation.provenance.command": "texte",
@@ -32757,6 +32757,183 @@
       "temps2.tables": "liste",
       "temps2.tables[]": "texte",
       "temps2.titre": "texte"
+    }
+  },
+  "CHUB.EXP.CORE.TOPOLOGIE.LIRE": {
+    "entree": {},
+    "sortie": {
+      "liensAdmin": "liste",
+      "liensAdmin[]": "objet",
+      "liensAdmin[].code": "texte",
+      "liensAdmin[].label": "texte",
+      "liensAdmin[].route": "texte",
+      "moteurExploitationOk": "oui-non",
+      "moteurPrincipalOk": "oui-non",
+      "nodeVersion": "texte",
+      "pgVersion": "texte",
+      "sbomPath": "texte",
+      "sbomPresent": "oui-non",
+      "schemas": "liste",
+      "schemas[]": "objet",
+      "schemas[].moteur": "texte",
+      "schemas[].nom": "texte",
+      "schemas[].present": "oui-non",
+      "schemas[].role": "texte",
+      "schemas[].status": "texte",
+      "schemas[].tablesCount": "nombre"
+    }
+  },
+  "CHUB.EXP.MCO.SECRETS.CLORE_ROTATION": {
+    "entree": {
+      "expectedRevision": "nombre",
+      "id": "texte",
+      "notes": "texte",
+      "requestKey": "facultatif",
+      "secret": "facultatif",
+      "secretValue": "facultatif",
+      "value": "facultatif"
+    },
+    "sortie": {
+      "rotation": "objet",
+      "rotation.createdAt": "horodatage",
+      "rotation.id": "texte",
+      "rotation.instanceId": "texte",
+      "rotation.kind": "texte",
+      "rotation.lastChange": "objet",
+      "rotation.lastChange.at": "horodatage",
+      "rotation.lastChange.command": "texte",
+      "rotation.nextDueAt": "date",
+      "rotation.notes": "texte",
+      "rotation.owner": "texte",
+      "rotation.previousRemovedAt": "horodatage",
+      "rotation.provenance": "objet",
+      "rotation.provenance.at": "horodatage",
+      "rotation.provenance.command": "texte",
+      "rotation.provenance.requestKey": "texte",
+      "rotation.revision": "nombre",
+      "rotation.rotatedAt": "horodatage",
+      "rotation.secretCategory": "texte",
+      "rotation.updatedAt": "horodatage",
+      "rotation.userId": "texte",
+      "written": "oui-non"
+    }
+  },
+  "CHUB.EXP.INCIDENTS.CAPITALISER_KB": {
+    "entree": {
+      "category": "texte",
+      "content": "facultatif",
+      "id": "texte",
+      "requestKey": "texte",
+      "summary": "facultatif",
+      "title": "facultatif"
+    },
+    "sortie": {
+      "articleCode": "texte",
+      "incidentId": "texte",
+      "kbArticleId": "texte",
+      "title": "texte"
+    }
+  },
+  "CHUB.EXP.INCIDENTS.PREUVE_PROGRAMME": {
+    "entree": {
+      "deliverableCode": "texte",
+      "id": "texte",
+      "requestKey": "texte",
+      "summary": "facultatif"
+    },
+    "sortie": {
+      "deliverableCode": "texte",
+      "evidenceId": "texte",
+      "incidentId": "texte",
+      "summary": "texte"
+    }
+  },
+  "CHUB.EXP.SUPERVISION.ALERTES.ESCALADER": {
+    "entree": {
+      "id": "texte",
+      "requestKey": "texte",
+      "severity": "texte",
+      "title": "facultatif"
+    },
+    "sortie": {
+      "alert": "objet",
+      "alert.axis": "texte",
+      "alert.createdAt": "horodatage",
+      "alert.firedAt": "horodatage",
+      "alert.id": "texte",
+      "alert.instanceId": "texte",
+      "alert.kind": "texte",
+      "alert.lastChange": "objet",
+      "alert.lastChange.at": "horodatage",
+      "alert.lastChange.command": "texte",
+      "alert.linkedTicketId": "texte",
+      "alert.metricValue": "nombre",
+      "alert.provenance": "objet",
+      "alert.provenance.at": "horodatage",
+      "alert.provenance.command": "texte",
+      "alert.provenance.requestKey": "texte",
+      "alert.resolvedAt": "vide",
+      "alert.revision": "nombre",
+      "alert.ruleCode": "texte",
+      "alert.runbookCode": "texte",
+      "alert.severity": "texte",
+      "alert.status": "texte",
+      "alert.summary": "texte",
+      "alert.threshold": "nombre",
+      "alert.updatedAt": "horodatage",
+      "alert.userId": "texte",
+      "incident": "objet",
+      "incident.closedAt": "vide",
+      "incident.code": "texte",
+      "incident.completedSteps": "liste",
+      "incident.createdAt": "horodatage",
+      "incident.id": "texte",
+      "incident.instanceId": "texte",
+      "incident.isDrill": "oui-non",
+      "incident.kind": "texte",
+      "incident.openedAt": "horodatage",
+      "incident.postmortem": "texte",
+      "incident.provenance": "objet",
+      "incident.provenance.at": "horodatage",
+      "incident.provenance.command": "texte",
+      "incident.provenance.requestKey": "texte",
+      "incident.resolvedAt": "vide",
+      "incident.revision": "nombre",
+      "incident.runbookCode": "texte",
+      "incident.severity": "texte",
+      "incident.status": "texte",
+      "incident.symptom": "texte",
+      "incident.title": "texte",
+      "incident.updatedAt": "horodatage",
+      "incident.userId": "texte",
+      "incidentId": "texte",
+      "replayed": "oui-non"
+    }
+  },
+  "CHUB.EXP.SUPERVISION.SLO.PARC": {
+    "entree": {
+      "instanceId": "texte"
+    },
+    "sortie": {
+      "instanceId": "texte",
+      "items": "liste",
+      "items[]": "objet",
+      "items[].budgetConsommePct": "nombre",
+      "items[].budgetRestantMin": "nombre",
+      "items[].code": "texte",
+      "items[].disponibilite30jPct": "nombre",
+      "items[].environment": "texte",
+      "items[].etatSlo": "texte",
+      "items[].instanceId": "texte",
+      "items[].label": "texte",
+      "items[].objectifDispoPct": "nombre",
+      "items[].politiqueBudget": "texte",
+      "items[].sondes30jTotal": "nombre",
+      "jours30": "liste",
+      "jours30[]": "objet",
+      "jours30[].date": "date",
+      "jours30[].label": "texte",
+      "jours30[].status": "texte"
     }
   }
 }

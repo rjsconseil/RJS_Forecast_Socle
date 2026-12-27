@@ -31,8 +31,9 @@ export async function scenarioExp({ parler, cookie, requestKey }) {
   const init = await dire('POST', '/api/exp/initialiser', { requestKey: requestKey() });
   const localId = init.instanceId;
 
-  // 2. EXP_C_ : Instances & Manifestes.
+  // 2. EXP_C_ : Instances, Topologie 4 schémas & Manifestes.
   await dire('GET', '/api/exp/core/instances');
+  await dire('GET', '/api/exp/core/topologie');
   const instCree = await dire('POST', '/api/exp/core/instances', {
     requestKey: requestKey(),
     code: 'STG-CTR-01',
@@ -126,6 +127,17 @@ export async function scenarioExp({ parler, cookie, requestKey }) {
     owner: 'admin',
     notes: 'Rotation trimestrielle sans déconnexion',
   });
+  const rotDouble = await dire('POST', '/api/exp/mco/secrets/rotations', {
+    requestKey: requestKey(),
+    instanceId: localId,
+    secretCategory: 'SOCLE_METRICS_TOKEN',
+    owner: 'admin',
+    notes: 'Fenêtre double-secret ouverte',
+  });
+  await dire('POST', `/api/exp/mco/secrets/rotations/${rotDouble.rotationId}/clore`, {
+    expectedRevision: rotDouble.rotation.revision,
+    notes: 'Ancien jeton métriques retiré',
+  });
   // Relit l'état MCO une fois peuplé (rpoEffectifHeures + nuits remplis).
   await dire('GET', `/api/exp/mco/etat?instanceId=${localId}`);
 
@@ -158,6 +170,14 @@ export async function scenarioExp({ parler, cookie, requestKey }) {
     postmortem: 'Exercice I-01 clôturé et archivé.',
   });
   await dire('GET', `/api/exp/incidents/tickets/${incCree.incidentId}/postmortem`);
+  await dire('POST', `/api/exp/incidents/tickets/${incCree.incidentId}/capitaliser-kb`, {
+    requestKey: requestKey(),
+    category: 'postmortem',
+  });
+  await dire('POST', `/api/exp/incidents/tickets/${incCree.incidentId}/preuve-programme`, {
+    requestKey: requestKey(),
+    deliverableCode: 'RJSF-ME-02',
+  });
   await dire('GET', `/api/exp/incidents/tickets?instanceId=${localId}`);
 
   // 6. EXP_S_ : Supervision 23+ métriques, Seuils, Capture, Alertes SQL, Config OBS-01, 5 Sondes & SLO.
@@ -199,6 +219,10 @@ export async function scenarioExp({ parler, cookie, requestKey }) {
       expectedRevision: alertes.items[0].revision,
       status: 'acknowledged',
     });
+    await dire('POST', `/api/exp/supervision/alertes/${alertes.items[0].id}/escalader`, {
+      requestKey: requestKey(),
+      severity: 'P2',
+    });
   }
   await dire('GET', `/api/exp/supervision/config-export?instanceId=${localId}`);
   await dire('POST', '/api/exp/supervision/sondes/executer', {
@@ -209,6 +233,7 @@ export async function scenarioExp({ parler, cookie, requestKey }) {
   });
   await dire('GET', `/api/exp/supervision/sondes?instanceId=${localId}`);
   await dire('GET', `/api/exp/supervision/slo?instanceId=${localId}`);
+  await dire('GET', `/api/exp/supervision/slo/parc?instanceId=${localId}`);
   await dire('PUT', '/api/exp/supervision/slo', {
     instanceId: localId,
     availabilityPctX100: 9990,

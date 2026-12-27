@@ -1,10 +1,13 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute } from '@angular/router';
 import { TextePipe, texteDuSite } from '../../core/textes';
 import { inputChecked, inputValue } from '../../shared/dom-events';
 import {
   SuiteBadgeComponent,
   SuiteDrawerComponent,
   SuiteKpiStripComponent,
+  SuiteMarkdownViewComponent,
   SuiteTimelineComponent,
   SuiteToolbarComponent,
   type SuiteKpi,
@@ -31,7 +34,7 @@ const BRANCHES_TRIAGE: readonly BrancheTriage[] = [
 
 const OPTIONS_GRAVITE: readonly ExpSeverity[] = ['P1', 'P2', 'P3'];
 
-/** Vue `/exploitation/incidents` : arbre de triage rapide, 12 runbooks I-01..I-12, suivi horodaté & post-mortem. */
+/** Vue `/exploitation/incidents` (OUT-MCO-02 & OUT-MCO-03 V2) : triage, 12 runbooks + `?runbook=I-xx`, post-mortem Markdown & pont EXP ↔ PRG. */
 @Component({
   selector: 'exp-incidents-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -42,126 +45,198 @@ const OPTIONS_GRAVITE: readonly ExpSeverity[] = ['P1', 'P2', 'P3'];
     SuiteBadgeComponent,
     SuiteDrawerComponent,
     SuiteTimelineComponent,
+    SuiteMarkdownViewComponent,
   ],
   styleUrls: ['../exp-ui.scss'],
   template: `
-    @if (store.incStats(); as st) {
-      <rjs-suite-kpi-strip [items]="kpis()" />
-    }
-
-    <section class="exp-panel" aria-labelledby="exp-triage-h">
-      <header class="exp-panel-head">
-        <h2 id="exp-triage-h" class="exp-panel-title">{{ 'libelle.exp.inc.triage-titre' | texte }}</h2>
-        <div class="exp-actions">
-          <button
-            type="button"
-            class="exp-btn exp-btn-primary"
-            [disabled]="!store.instanceId()"
-            (click)="ouvrirNouveauTicket(null, false)"
-          >
-            {{ 'libelle.exp.inc.ouvrir-incident' | texte }}
-          </button>
-          <button
-            type="button"
-            class="exp-btn exp-btn-warn"
-            [disabled]="!store.instanceId()"
-            (click)="ouvrirNouveauTicket(null, true)"
-          >
-            {{ 'libelle.exp.inc.lancer-exercice' | texte }}
-          </button>
-        </div>
-      </header>
-      <div class="exp-tabs" role="tablist">
-        @for (b of branchesTriage; track b.id) {
-          <button
-            type="button"
-            role="tab"
-            class="exp-tab"
-            [class.exp-tab-active]="brancheActive() === b.id"
-            [attr.aria-selected]="brancheActive() === b.id"
-            (click)="brancheActive.set(b.id)"
-          >
-            {{ b.key | texte }}
-          </button>
-        }
-      </div>
-    </section>
-
-    <section class="exp-panel" aria-labelledby="exp-tickets-h">
-      <header class="exp-panel-head">
-        <h2 id="exp-tickets-h" class="exp-panel-title">{{ 'libelle.exp.inc.tickets-titre' | texte }}</h2>
-      </header>
-      @if (store.incidents().length === 0) {
-        <p class="exp-muted">{{ 'libelle.exp.inc.aucun-ticket' | texte }}</p>
-      } @else {
-        @for (t of store.incidents(); track t.id) {
-          <div
-            class="exp-check-row exp-row-click"
-            role="button"
-            tabindex="0"
-            (click)="ouvrirDetailTicket(t)"
-            (keydown.enter)="ouvrirDetailTicket(t)"
-          >
-            <div>
-              <span class="exp-code">{{ t.code }}</span>
-              <strong>{{ t.title }}</strong>
-              <div class="exp-muted">{{ t.runbookCode ?? '—' }} · {{ t.openedAt ?? '—' }}</div>
-            </div>
-            <div class="exp-actions">
-              <rjs-suite-badge
-                [label]="t.isDrill ? ('libelle.exp.inc.badge-exercice' | texte) : ('libelle.exp.inc.badge-incident' | texte)"
-                [tone]="t.isDrill ? 'accent' : 'info'"
-              />
-              <rjs-suite-badge [label]="t.severity" [tone]="toneGravite(t.severity)" />
-              <rjs-suite-badge [label]="t.status" [tone]="toneStatut(t.status)" />
-            </div>
-          </div>
-        }
+    <section class="exp-phase" data-cockpit-phase="state">
+      <p class="exp-phase-tag">{{ 'libelle.exp.v2.mco.phase-etat' | texte }}</p>
+      @if (store.incStats(); as st) {
+        <rjs-suite-kpi-strip [items]="kpis()" />
       }
     </section>
 
-    <section class="exp-panel" aria-labelledby="exp-runbooks-h">
-      <header class="exp-panel-head">
-        <h2 id="exp-runbooks-h" class="exp-panel-title">{{ 'libelle.exp.inc.runbooks-titre' | texte }}</h2>
-      </header>
-      <rjs-suite-toolbar
-        [search]="rechercheRunbook()"
-        [searchPlaceholder]="'libelle.exp.inc.recherche-rb' | texte"
-        (searchChange)="rechercheRunbook.set($event)"
-      />
-      <div class="exp-grid-cards">
-        @for (rb of runbooksFiltres(); track rb.id) {
-          <article class="exp-card">
-            <div class="exp-panel-head">
-              <span class="exp-code">{{ rb.code }}</span>
-              <rjs-suite-badge [label]="rb.severity" [tone]="toneGravite(rb.severity)" />
+    <section class="exp-phase" data-cockpit-phase="act">
+      <p class="exp-phase-tag">{{ 'libelle.exp.v2.mco.phase-agir' | texte }}</p>
+
+      <section class="exp-panel exp-panel-accent" aria-labelledby="exp-triage-h">
+        <header class="exp-panel-head">
+          <h2 id="exp-triage-h" class="exp-panel-title">{{ 'libelle.exp.inc.triage-titre' | texte }}</h2>
+          <div class="exp-actions">
+            <button
+              type="button"
+              class="exp-btn exp-btn-primary"
+              [disabled]="!store.instanceId()"
+              (click)="ouvrirNouveauTicket(null, false)"
+            >
+              {{ 'libelle.exp.inc.ouvrir-incident' | texte }}
+            </button>
+            <button
+              type="button"
+              class="exp-btn exp-btn-warn"
+              [disabled]="!store.instanceId()"
+              (click)="ouvrirNouveauTicket(null, true)"
+            >
+              {{ 'libelle.exp.inc.lancer-exercice' | texte }}
+            </button>
+          </div>
+        </header>
+        <div class="exp-tabs" role="tablist">
+          @for (b of branchesTriage; track b.id) {
+            <button
+              type="button"
+              role="tab"
+              class="exp-tab"
+              [class.exp-tab-active]="brancheActive() === b.id"
+              [attr.aria-selected]="brancheActive() === b.id"
+              (click)="brancheActive.set(b.id)"
+            >
+              {{ b.key | texte }}
+            </button>
+          }
+        </div>
+      </section>
+
+      <section class="exp-panel" aria-labelledby="exp-tickets-h">
+        <header class="exp-panel-head">
+          <h2 id="exp-tickets-h" class="exp-panel-title">{{ 'libelle.exp.inc.tickets-titre' | texte }}</h2>
+        </header>
+        @if (store.incidents().length === 0) {
+          <p class="exp-muted">{{ 'libelle.exp.inc.aucun-ticket' | texte }}</p>
+        } @else {
+          @for (t of store.incidents(); track t.id) {
+            <div
+              class="exp-check-row exp-row-click"
+              role="button"
+              tabindex="0"
+              (click)="ouvrirDetailTicket(t)"
+              (keydown.enter)="ouvrirDetailTicket(t)"
+            >
+              <div>
+                <span class="exp-code">{{ t.code }}</span>
+                <strong>{{ t.title }}</strong>
+                <div class="exp-muted">{{ t.runbookCode ?? '—' }} · {{ t.openedAt ?? '—' }}</div>
+              </div>
+              <div class="exp-actions">
+                <rjs-suite-badge
+                  [label]="t.isDrill ? ('libelle.exp.inc.badge-exercice' | texte) : ('libelle.exp.inc.badge-incident' | texte)"
+                  [tone]="t.isDrill ? 'accent' : 'info'"
+                />
+                <rjs-suite-badge [label]="t.severity" [tone]="toneGravite(t.severity)" />
+                <rjs-suite-badge [label]="t.status" [tone]="toneStatut(t.status)" />
+              </div>
             </div>
-            <strong>{{ rb.symptom }}</strong>
-            <div class="exp-muted">{{ rb.category }}</div>
-            <p class="exp-muted">{{ rb.probableCause }}</p>
-            <pre class="exp-pre">{{ rb.diagnosticCmd }}</pre>
-            <div class="exp-actions">
-              <button
-                type="button"
-                class="exp-btn exp-btn-primary"
-                [disabled]="!store.instanceId()"
-                (click)="ouvrirNouveauTicket(rb, false)"
-              >
-                {{ 'libelle.exp.inc.ouvrir-incident' | texte }}
-              </button>
-              <button
-                type="button"
-                class="exp-btn"
-                [disabled]="!store.instanceId()"
-                (click)="ouvrirNouveauTicket(rb, true)"
-              >
-                {{ 'libelle.exp.inc.lancer-exercice' | texte }}
-              </button>
-            </div>
-          </article>
+          }
         }
-      </div>
+      </section>
+
+      <section class="exp-panel" aria-labelledby="exp-runbooks-h">
+        <header class="exp-panel-head">
+          <h2 id="exp-runbooks-h" class="exp-panel-title">{{ 'libelle.exp.inc.runbooks-titre' | texte }}</h2>
+        </header>
+        <rjs-suite-toolbar
+          [search]="rechercheRunbook()"
+          [searchPlaceholder]="'libelle.exp.inc.recherche-rb' | texte"
+          (searchChange)="rechercheRunbook.set($event)"
+        />
+        <div class="exp-grid-cards">
+          @for (rb of runbooksFiltres(); track rb.id) {
+            <article class="exp-card">
+              <div class="exp-panel-head">
+                <span class="exp-code">{{ rb.code }}</span>
+                <rjs-suite-badge [label]="rb.severity" [tone]="toneGravite(rb.severity)" />
+              </div>
+              <strong>{{ rb.symptom }}</strong>
+              <div class="exp-muted">{{ rb.category }}</div>
+              <p class="exp-muted">{{ rb.probableCause }}</p>
+              <pre class="exp-pre">{{ rb.diagnosticCmd }}</pre>
+              <div class="exp-actions">
+                <button
+                  type="button"
+                  class="exp-btn exp-btn-primary"
+                  [disabled]="!store.instanceId()"
+                  (click)="ouvrirNouveauTicket(rb, false)"
+                >
+                  {{ 'libelle.exp.inc.ouvrir-incident' | texte }}
+                </button>
+                <button
+                  type="button"
+                  class="exp-btn"
+                  [disabled]="!store.instanceId()"
+                  (click)="ouvrirNouveauTicket(rb, true)"
+                >
+                  {{ 'libelle.exp.inc.lancer-exercice' | texte }}
+                </button>
+                <button
+                  type="button"
+                  class="exp-btn"
+                  (click)="ouvrirDetailRunbook(rb)"
+                >
+                  {{ 'libelle.exp.v2.mco.rb-ouvrir-fiche' | texte }}
+                </button>
+              </div>
+            </article>
+          }
+        </div>
+      </section>
     </section>
+
+    <!-- Tiroir détail runbook (ouvert automatiquement via ?runbook=I-xx ou via « Ouvrir la fiche ») -->
+    <rjs-suite-drawer
+      [open]="runbookActif() !== null"
+      [title]="runbookActif()?.category ?? ''"
+      [subtitle]="runbookActif()?.code ?? ''"
+      [closeLabel]="'libelle.commun.fermer' | texte"
+      (closed)="runbookActifCode.set(null)"
+    >
+      @if (runbookActif(); as rb) {
+        <div class="exp-actions">
+          <rjs-suite-badge [label]="rb.code" tone="accent" />
+          <rjs-suite-badge [label]="rb.severity" [tone]="toneGravite(rb.severity)" />
+          <rjs-suite-badge [label]="rb.category" tone="info" />
+        </div>
+
+        <div class="exp-form">
+          <span class="exp-field-label">{{ 'libelle.exp.v2.mco.rb-symptome-label' | texte }}</span>
+          <strong>{{ rb.symptom }}</strong>
+          <span class="exp-field-label">{{ 'libelle.exp.inc.cause-label' | texte }}</span>
+          <p class="exp-muted">{{ rb.probableCause }}</p>
+          <span class="exp-field-label">{{ 'libelle.exp.inc.diagnostic-label' | texte }}</span>
+          <pre class="exp-pre">{{ rb.diagnosticCmd }}</pre>
+
+          <h3 class="exp-panel-title">{{ 'libelle.exp.inc.etapes-titre' | texte }}</h3>
+          @for (etape of rb.remediationSteps; track etape.stepIndex) {
+            <div class="exp-check-row">
+              <div>
+                <strong>{{ etape.stepIndex }}. {{ etape.label }}</strong>
+                @if (etape.commandHint) {
+                  <div class="exp-code">{{ etape.commandHint }}</div>
+                }
+              </div>
+            </div>
+          }
+
+          <div class="exp-actions">
+            <button
+              type="button"
+              class="exp-btn exp-btn-primary"
+              [disabled]="!store.instanceId()"
+              (click)="declarerDepuisRunbook(rb, false)"
+            >
+              {{ 'libelle.exp.v2.mco.rb-declarer-incident' | texte }}
+            </button>
+            <button
+              type="button"
+              class="exp-btn exp-btn-warn"
+              [disabled]="!store.instanceId()"
+              (click)="declarerDepuisRunbook(rb, true)"
+            >
+              {{ 'libelle.exp.inc.lancer-exercice' | texte }}
+            </button>
+          </div>
+        </div>
+      }
+    </rjs-suite-drawer>
 
     <!-- Tiroir création incident ou exercice Game Day -->
     <rjs-suite-drawer
@@ -215,7 +290,7 @@ const OPTIONS_GRAVITE: readonly ExpSeverity[] = ['P1', 'P2', 'P3'];
       </div>
     </rjs-suite-drawer>
 
-    <!-- Tiroir exécution guidée étape par étape + clôture + post-mortem -->
+    <!-- Tiroir exécution guidée étape par étape + clôture + post-mortem Markdown + pont EXP ↔ PRG -->
     <rjs-suite-drawer
       [open]="ticketActif() !== null"
       [title]="ticketActif()?.title ?? ''"
@@ -309,8 +384,50 @@ const OPTIONS_GRAVITE: readonly ExpSeverity[] = ['P1', 'P2', 'P3'];
           </div>
         </div>
 
+        @if (t.status === 'resolu' || t.status === 'clos') {
+          <section class="exp-panel exp-panel-accent" aria-labelledby="exp-inc-pont-prg-h">
+            <h3 id="exp-inc-pont-prg-h" class="exp-panel-title">{{ 'libelle.exp.v2.mco.pont-prg-titre' | texte }}</h3>
+            <p class="exp-muted">{{ 'libelle.exp.v2.mco.pont-prg-aide' | texte }}</p>
+            <div class="exp-actions">
+              <button
+                type="button"
+                class="exp-btn exp-btn-ok"
+                [disabled]="store.actionEnCours()"
+                (click)="capitaliserEnKb(t)"
+              >
+                {{ 'libelle.exp.v2.mco.capitaliser-kb' | texte }}
+              </button>
+              <button
+                type="button"
+                class="exp-btn"
+                [disabled]="store.actionEnCours()"
+                (click)="enregistrerPreuve(t)"
+              >
+                {{ 'libelle.exp.v2.mco.enregistrer-preuve' | texte }}
+              </button>
+            </div>
+          </section>
+        }
+
         @if (postmortemExport(); as md) {
-          <pre class="exp-pre">{{ md }}</pre>
+          <section class="exp-panel exp-panel-accent">
+            <header class="exp-panel-head">
+              <span class="exp-code">{{ premiereLigneMarkdown(md) }}</span>
+              <div class="exp-actions">
+                <button type="button" class="exp-btn" (click)="copierPostmortem(md)">
+                  {{ (postmortemCopie() ? 'libelle.exp.v2.mco.pm-copie' : 'libelle.exp.v2.mco.pm-copier') | texte }}
+                </button>
+                <button type="button" class="exp-btn" (click)="telechargerPostmortem(t.code, md)">
+                  {{ 'libelle.exp.v2.mco.pm-telecharger' | texte }}
+                </button>
+              </div>
+            </header>
+            <rjs-suite-markdown-view
+              [content]="md"
+              [copyLabel]="'libelle.exp.v2.mco.copier-bloc' | texte"
+              [copiedLabel]="'libelle.exp.v2.mco.copie-ok' | texte"
+            />
+          </section>
         }
       }
     </rjs-suite-drawer>
@@ -318,6 +435,7 @@ const OPTIONS_GRAVITE: readonly ExpSeverity[] = ['P1', 'P2', 'P3'];
 })
 export class ExpIncidentsPage {
   protected readonly store = inject(ExpStore);
+  private readonly route = inject(ActivatedRoute, { optional: true });
   protected readonly inputValue = inputValue;
   protected readonly inputChecked = inputChecked;
 
@@ -326,6 +444,12 @@ export class ExpIncidentsPage {
 
   protected readonly brancheActive = signal('tous');
   protected readonly rechercheRunbook = signal('');
+
+  protected readonly queryRunbookCode = signal<string | null>(
+    this.route?.snapshot.queryParamMap.get('runbook') ?? null,
+  );
+  protected readonly runbookActifCode = signal<string | null>(null);
+  private dernierRunbookAuto = '';
 
   protected readonly tiroirCreation = signal(false);
   protected readonly formTitle = signal('');
@@ -337,6 +461,12 @@ export class ExpIncidentsPage {
   protected readonly ticketActifId = signal<string | null>(null);
   protected readonly postmortemTexte = signal('');
   protected readonly postmortemExport = signal<string | null>(null);
+  protected readonly postmortemCopie = signal(false);
+
+  protected readonly runbookActif = computed<ExpRunbookRow | null>(() => {
+    const code = this.runbookActifCode();
+    return code ? (this.store.runbooks().find((r) => r.code === code) ?? null) : null;
+  });
 
   protected readonly ticketActif = computed<ExpIncidentRow | null>(() => {
     const id = this.ticketActifId();
@@ -405,8 +535,45 @@ export class ExpIncidentsPage {
     })),
   );
 
+  constructor() {
+    this.route?.queryParamMap
+      .pipe(takeUntilDestroyed())
+      .subscribe((params) => {
+        const next = params.get('runbook');
+        if (next !== this.queryRunbookCode()) {
+          this.dernierRunbookAuto = '';
+          this.queryRunbookCode.set(next);
+        }
+      });
+
+    effect(() => {
+      const code = this.queryRunbookCode();
+      const rbs = this.store.runbooks();
+      if (!code || !rbs.length || code === this.dernierRunbookAuto) return;
+      const cible = code.trim().toUpperCase();
+      const match = rbs.find((r) => r.code.toUpperCase() === cible);
+      if (match) {
+        this.dernierRunbookAuto = code;
+        this.runbookActifCode.set(match.code);
+      }
+    });
+  }
+
   protected estEtapeValidee(t: ExpIncidentRow, stepIndex: number): boolean {
     return (t.completedSteps ?? []).some((s) => s.stepIndex === stepIndex);
+  }
+
+  protected premiereLigneMarkdown(md: string): string {
+    return String(md ?? '').split('\n')[0] ?? '';
+  }
+
+  protected ouvrirDetailRunbook(rb: ExpRunbookRow): void {
+    this.runbookActifCode.set(rb.code);
+  }
+
+  protected declarerDepuisRunbook(rb: ExpRunbookRow, isDrill: boolean): void {
+    this.runbookActifCode.set(null);
+    this.ouvrirNouveauTicket(rb, isDrill);
   }
 
   protected ouvrirNouveauTicket(rb: ExpRunbookRow | null, isDrill: boolean): void {
@@ -439,11 +606,13 @@ export class ExpIncidentsPage {
     this.ticketActifId.set(t.id);
     this.postmortemTexte.set(t.postmortem ?? '');
     this.postmortemExport.set(null);
+    this.postmortemCopie.set(false);
   }
 
   protected fermerDetail(): void {
     this.ticketActifId.set(null);
     this.postmortemExport.set(null);
+    this.postmortemCopie.set(false);
   }
 
   protected async validerEtape(t: ExpIncidentRow, stepIndex: number, label: string): Promise<void> {
@@ -458,8 +627,53 @@ export class ExpIncidentsPage {
   }
 
   protected async exporterPm(id: string): Promise<void> {
+    this.postmortemCopie.set(false);
     const res = await this.store.exporterPostmortem(id);
     if (res) this.postmortemExport.set(res.markdown);
+  }
+
+  protected async copierPostmortem(md: string): Promise<void> {
+    try {
+      if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(md);
+      }
+      this.postmortemCopie.set(true);
+    } catch {
+      this.postmortemCopie.set(false);
+    }
+  }
+
+  protected telechargerPostmortem(code: string, md: string): void {
+    if (typeof document === 'undefined' || typeof URL === 'undefined' || typeof URL.createObjectURL !== 'function') {
+      return;
+    }
+    const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `postmortem-${code}.md`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  protected async capitaliserEnKb(t: ExpIncidentRow): Promise<void> {
+    const res = await this.store.capitaliserIncidentEnKb(t.id);
+    if (!res) return;
+    this.store.notifier({
+      text: texteDuSite('libelle.exp.v2.mco.toast-kb-cree', { code: res.articleCode, titre: res.title }),
+      link: '/programme/connaissance',
+      linkLabel: texteDuSite('libelle.exp.v2.mco.toast-ouvrir-kb'),
+    });
+  }
+
+  protected async enregistrerPreuve(t: ExpIncidentRow): Promise<void> {
+    const res = await this.store.enregistrerPreuveProgramme(t.id);
+    if (!res) return;
+    this.store.notifier({
+      text: texteDuSite('libelle.exp.v2.mco.toast-preuve-cree', { livrable: res.deliverableCode }),
+      link: '/programme/gouvernance',
+      linkLabel: texteDuSite('libelle.exp.v2.mco.toast-ouvrir-gouvernance'),
+    });
   }
 
   protected toneGravite(sev: string): SuiteTone {
