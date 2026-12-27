@@ -15,16 +15,20 @@ import { today } from '../../moteur/m_horloge.mjs';
 import { ETATS } from '../../../../shared/produit/etats.mjs';
 import { KINDS_EXP, SCHEMAS_EXP } from './schemas.mjs';
 import { EXP_INITIAL } from './seed-exp.mjs';
+import { peuplerCatalogueP3 } from './seed-exp-p3.mjs';
 import { prochaineEcheanceRituel, validerManifesteYaml } from './utilitaires.mjs';
 import { creerServiceCore } from './core/index.mjs';
 import { creerServiceInstall } from './install/index.mjs';
 import { creerServiceMco } from './mco/index.mjs';
 import { creerServiceIncidents } from './incidents/index.mjs';
+import { creerServiceDistrib } from './distrib/index.mjs';
 
 const LECTURES = [
   { nom: 'expSynthese', cle: 'id' },
   { nom: 'expEtatMco', cle: 'id' },
   { nom: 'expIncStats', cle: 'id' },
+  { nom: 'expCompatibilite', cle: 'id' },
+  { nom: 'expMatriceFlotte', cle: 'id' },
 ];
 const TOUS_LES_LOTS = LECTURES.map((l) => l.nom);
 const PAGES = ['/api/exp'];
@@ -70,6 +74,7 @@ export default {
     const install = creerServiceInstall({ om, stateOf, exige });
     const mco = creerServiceMco({ om, stateOf, lecture, exige });
     const incidents = creerServiceIncidents({ om, stateOf, lecture, exige });
+    const distrib = creerServiceDistrib({ om, stateOf, lecture, exige });
 
     return {
       // ---------- Initialisation idempotente 1-clic ----------
@@ -79,8 +84,20 @@ export default {
           const existantes = om.list(tx.draft, 'expInstance')
             .filter((i) => i.code === EXP_INITIAL.instanceLocale.code);
           if (existantes.length) {
-            tx.unchanged = true;
-            return { instanceId: existantes[0].id, dejaInitialise: true };
+            const p3 = peuplerCatalogueP3(om, tx, existantes[0].id);
+            if (!p3.packagesCreated && !p3.releasesCreated && !p3.installationsCreated) {
+              tx.unchanged = true;
+              return { instanceId: existantes[0].id, dejaInitialise: true };
+            }
+            return {
+              instanceId: existantes[0].id,
+              dejaInitialise: false,
+              counts: {
+                packages: p3.packagesCreated,
+                releases: p3.releasesCreated,
+                installations: p3.installationsCreated,
+              },
+            };
           }
           const jour = today();
           const inst = om.create(tx, 'expInstance', {
@@ -125,6 +142,8 @@ export default {
             });
           }
 
+          const p3 = peuplerCatalogueP3(om, tx, inst.id);
+
           return {
             instanceId: inst.id,
             dejaInitialise: false,
@@ -133,6 +152,9 @@ export default {
               manifests: 1,
               rituals: EXP_INITIAL.rituels.length,
               runbooks: EXP_INITIAL.runbooks.length,
+              packages: p3.packagesCreated,
+              releases: p3.releasesCreated,
+              installations: p3.installationsCreated,
             },
           };
         }, { creation: true });
@@ -146,6 +168,8 @@ export default {
       ...mco,
       // ---------- EXP_INC_ Incidents & Runbooks ----------
       ...incidents,
+      // ---------- EXP_D_ Distribution N3 (EXP-P3 / Lot D) ----------
+      ...distrib,
     };
   },
 
@@ -186,6 +210,16 @@ export default {
       ['POST', '/api/exp/incidents/tickets/:id/etapes', ({ ctx, params, body }) => s().avancerEtape(ctx, params.id, body), LOTS_APRES],
       ['POST', '/api/exp/incidents/tickets/:id/cloturer', ({ ctx, params, body }) => s().cloturerTicket(ctx, params.id, body), LOTS_APRES],
       ['GET', '/api/exp/incidents/tickets/:id/postmortem', ({ ctx, params }) => s().exporterPostmortem(ctx, params.id)],
+
+      // EXP_D_ Distribution N3 (EXP-P3 / Lot D)
+      ['GET', '/api/exp/distrib/catalogue', ({ ctx, query }) => s().lireCatalogueDistrib(ctx, Object.fromEntries(query))],
+      ['POST', '/api/exp/distrib/paquets', ({ ctx, body }) => s().publierPaquetDistrib(ctx, body), LOTS_APRES],
+      ['POST', '/api/exp/distrib/releases', ({ ctx, body }) => s().enregistrerReleaseDistrib(ctx, body), LOTS_APRES],
+      ['POST', '/api/exp/distrib/compatibilite', ({ ctx, body }) => s().verifierCompatibiliteDistrib(ctx, body), LOTS_APRES],
+      ['GET', '/api/exp/distrib/matrice', ({ ctx, query }) => s().lireMatriceFlotteDistrib(ctx, Object.fromEntries(query))],
+      ['POST', '/api/exp/distrib/installations/planifier', ({ ctx, body }) => s().planifierInstallationDistrib(ctx, body), LOTS_APRES],
+      ['POST', '/api/exp/distrib/installations', ({ ctx, body }) => s().enregistrerInstallationDistrib(ctx, body), LOTS_APRES],
+      ['POST', '/api/exp/distrib/desinstallations/planifier', ({ ctx, body }) => s().planifierDesinstallationDistrib(ctx, body), LOTS_APRES],
     ];
   },
 };

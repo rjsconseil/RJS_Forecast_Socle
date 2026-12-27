@@ -1,6 +1,6 @@
 # Champs envoyés et reçus par chaque demande CHUB
 
-Les 390 demandes du catalogue, avec les champs à envoyer et les champs reçus au premier niveau.
+Les 398 demandes du catalogue, avec les champs à envoyer et les champs reçus au premier niveau.
 Le détail complet, sous-champs compris, est dans [`champs-chub.json`](../../api/test/contrat/champs-chub.json).
 
 - *facultatif* : le service lit ce champ, le scénario de relevé ne l'envoie pas. Son type n'est donc pas relevé.
@@ -568,3 +568,16 @@ Fichier généré par `npm run contrat -- --maj` : ne pas le modifier à la main
 | `CHUB.EXP.INCIDENTS.TICKETS.AVANCER_ETAPE` | mutation | `expectedRevision` nombre<br>`id` texte<br>`label` texte<br>`note` texte<br>`requestKey` *facultatif*<br>`status` *facultatif*<br>`stepIndex` nombre | `incident` objet<br>`written` oui-non |
 | `CHUB.EXP.INCIDENTS.TICKETS.CLOTURER` | mutation | `expectedRevision` nombre<br>`id` texte<br>`postmortem` texte<br>`requestKey` *facultatif*<br>`status` texte | `incident` objet<br>`written` oui-non |
 | `CHUB.EXP.INCIDENTS.TICKETS.EXPORTER_POSTMORTEM` | lecture | `id` texte | `exportedAt` horodatage<br>`instance` objet<br>`markdown` texte<br>`runbook` objet<br>`schema` texte<br>`ticket` objet |
+
+## exp-distrib
+
+| Demande | Effet | Champs envoyés | Champs reçus |
+|---|---|---|---|
+| `CHUB.EXP.DISTRIB.CATALOGUE.LIRE` | lecture | `categorie` *facultatif*<br>`instanceId` texte<br>`q` *facultatif* | `compatChecks` liste<br>`installations` liste<br>`installations[]` objet<br>`items` liste<br>`items[]` objet |
+| `CHUB.EXP.DISTRIB.PAQUET.PUBLIER` | mutation | `appId` texte<br>`basePath` texte<br>`categorie` texte<br>`chubPrefix` texte<br>`description` texte<br>`label` texte<br>`latestVersion` texte<br>`requestKey` texte<br>`servicesN2` liste<br>`servicesN2[]` texte<br>`sqlPrefix` texte<br>`sqlSchema` texte | `packageId` texte<br>`paquet` objet<br>`replayed` oui-non |
+| `CHUB.EXP.DISTRIB.RELEASE.ENREGISTRER` | mutation | `archiveName` texte<br>`manifest` objet<br>`manifest.basePath` texte<br>`manifest.chubPrefix` texte<br>`manifest.database` objet<br>`manifest.database.prefix` texte<br>`manifest.database.schema` texte<br>`manifest.requires` objet<br>`manifest.requires.chubProtocol` texte<br>`manifest.requires.moteurFinancement` texte<br>`manifest.requires.moteurSite` texte<br>`manifest.requires.servicesN2` liste<br>`manifest.requires.servicesN2[]` texte<br>`manifest.requires.socle` texte<br>`packageId` texte<br>`publishedAt` *facultatif*<br>`releaseNotes` texte<br>`requestKey` texte<br>`sha256` texte<br>`sizeBytes` nombre<br>`version` texte | `paquet` objet<br>`release` objet<br>`releaseId` texte<br>`replayed` oui-non |
+| `CHUB.EXP.DISTRIB.COMPATIBILITE.VERIFIER` | mutation | `instanceId` texte<br>`releaseId` texte<br>`requestKey` *facultatif* | `check` objet<br>`checkId` texte<br>`compatible` oui-non<br>`conflicts` liste<br>`missingDeps` liste<br>`resume` texte<br>`written` oui-non |
+| `CHUB.EXP.DISTRIB.MATRICE.LIRE` | lecture | `categorie` *facultatif*<br>`instanceId` *facultatif* | `instances` liste<br>`instances[]` objet<br>`items` liste<br>`items[]` objet<br>`paquets` liste<br>`paquets[]` objet |
+| `CHUB.EXP.DISTRIB.INSTALLATION.PLANIFIER` | apercu | `cible` texte<br>`instanceId` texte<br>`releaseId` texte<br>`remplacer` *facultatif* | `appId` texte<br>`archiveName` texte<br>`commandes` objet<br>`compatible` oui-non<br>`conflicts` liste<br>`dryRunReport` objet<br>`etapesApres` liste<br>`etapesApres[]` texte<br>`instanceCode` texte<br>`instanceId` texte<br>`label` texte<br>`missingDeps` liste<br>`packageId` texte<br>`releaseId` texte<br>`resume` texte<br>`sha256` texte<br>`version` texte |
+| `CHUB.EXP.DISTRIB.INSTALLATION.ENREGISTRER` | mutation | `backupRef` texte<br>`dryRunReport` *facultatif*<br>`installedAt` *facultatif*<br>`instanceId` texte<br>`packageId` texte<br>`releaseId` texte<br>`requestKey` texte<br>`status` texte | `installation` objet<br>`installationId` texte<br>`replayed` oui-non |
+| `CHUB.EXP.DISTRIB.DESINSTALLATION.PLANIFIER` | apercu | `cible` texte<br>`instanceId` texte<br>`packageId` texte<br>`tables` liste<br>`tables[]` texte | `appId` texte<br>`etapesApres` liste<br>`etapesApres[]` texte<br>`instanceCode` texte<br>`instanceId` texte<br>`label` texte<br>`packageId` texte<br>`temps1` objet<br>`temps2` objet |

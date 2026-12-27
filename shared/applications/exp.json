@@ -21,14 +21,20 @@
   "installation": [
     "api/src/modules/exp/index.mjs",
     "api/src/modules/exp/schemas.mjs",
+    "api/src/modules/exp/schemas-p3.mjs",
+    "api/src/modules/exp/demandes-p3.mjs",
+    "api/src/modules/exp/champs-p3.mjs",
     "api/src/modules/exp/etats.mjs",
     "api/src/modules/exp/seed-exp.mjs",
+    "api/src/modules/exp/seed-exp-p3.mjs",
     "api/src/modules/exp/utilitaires.mjs",
     "api/src/modules/exp/core/index.mjs",
     "api/src/modules/exp/install/index.mjs",
     "api/src/modules/exp/mco/index.mjs",
     "api/src/modules/exp/incidents/index.mjs",
+    "api/src/modules/exp/distrib/index.mjs",
     "base-de-donnees/installation/exp-moteur2.sql",
+    "base-de-donnees/installation/exp-p3-moteur2.sql",
     "base-de-donnees/installation/programme-exploitation.mjs"
   ],
   "essais": {

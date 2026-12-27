@@ -5,18 +5,26 @@ import type {
   ExpBackupRow,
   ExpCheckRow,
   ExpCheckType,
+  ExpCompatCheckRow,
+  ExpCompatResult,
   ExpDeploymentRow,
   ExpIncStatsRow,
   ExpIncidentRow,
   ExpIncidentStatus,
+  ExpInstallPlan,
+  ExpInstallationRow,
   ExpInstanceRow,
   ExpManifestRow,
+  ExpMatriceFlotteRow,
   ExpMcoEtatData,
+  ExpPackageRow,
   ExpPostmortemExport,
+  ExpReleaseRow,
   ExpRitualRow,
   ExpRunbookRow,
   ExpSecretRotationRow,
   ExpSyntheseData,
+  ExpUninstallPlan,
 } from './exp.types';
 
 /**
@@ -40,6 +48,13 @@ export class ExpStore {
   readonly runbooks = signal<ExpRunbookRow[]>([]);
   readonly incidents = signal<ExpIncidentRow[]>([]);
   readonly incStats = signal<ExpIncStatsRow | null>(null);
+  readonly paquets = signal<ExpPackageRow[]>([]);
+  readonly installationsDistrib = signal<ExpInstallationRow[]>([]);
+  readonly compatChecks = signal<ExpCompatCheckRow[]>([]);
+  readonly matriceFlotte = signal<ExpMatriceFlotteRow[]>([]);
+  readonly dernierCompat = signal<ExpCompatResult | null>(null);
+  readonly planInstallation = signal<ExpInstallPlan | null>(null);
+  readonly planDesinstallation = signal<ExpUninstallPlan | null>(null);
 
   readonly chargement = signal(false);
   readonly actionEnCours = signal(false);
@@ -98,6 +113,7 @@ export class ExpStore {
       this.chargerInstallation(),
       this.chargerMco(),
       this.chargerIncidents(),
+      this.chargerDistribution(),
     ]);
   }
 
@@ -242,5 +258,67 @@ export class ExpStore {
 
   async exporterPostmortem(id: string): Promise<ExpPostmortemExport | null> {
     return this.executer(() => this.acces.exporterPostmortem(id));
+  }
+
+  // --- EXP_D_ : Catalogue & Distribution N3 (EXP-P3 / Lot D) ---
+  async chargerDistribution(): Promise<void> {
+    const iid = this.instanceId();
+    try {
+      const [cat, mat] = await Promise.all([
+        this.acces.lireCatalogueDistrib({ instanceId: iid }),
+        this.acces.lireMatriceFlotteDistrib(),
+      ]);
+      this.paquets.set(cat.items);
+      this.installationsDistrib.set(cat.installations);
+      this.compatChecks.set(cat.compatChecks);
+      this.matriceFlotte.set(mat.items);
+    } catch (e) {
+      this.erreur.set(traduireErreurTampon(e).messageUtilisateur);
+    }
+  }
+
+  async publierPaquet(input: Parameters<ExpAcces['publierPaquetDistrib']>[0]): Promise<ExpPackageRow | null> {
+    const res = await this.executer(() => this.acces.publierPaquetDistrib(input));
+    if (res) await this.chargerDistribution();
+    return res?.paquet ?? null;
+  }
+
+  async enregistrerRelease(input: Parameters<ExpAcces['enregistrerReleaseDistrib']>[0]): Promise<ExpReleaseRow | null> {
+    const res = await this.executer(() => this.acces.enregistrerReleaseDistrib(input));
+    if (res) await this.chargerDistribution();
+    return res?.release ?? null;
+  }
+
+  async verifierCompatibilite(instanceId: string, releaseId: string): Promise<ExpCompatResult | null> {
+    const res = await this.executer(() => this.acces.verifierCompatibiliteDistrib({ instanceId, releaseId }));
+    if (res) {
+      this.dernierCompat.set(res);
+      await this.chargerDistribution();
+    }
+    return res;
+  }
+
+  async planifierInstallation(input: Parameters<ExpAcces['planifierInstallationDistrib']>[0]): Promise<ExpInstallPlan | null> {
+    const res = await this.executer(() => this.acces.planifierInstallationDistrib(input));
+    if (res) {
+      this.planInstallation.set(res);
+      this.planDesinstallation.set(null);
+    }
+    return res;
+  }
+
+  async enregistrerInstallation(input: Parameters<ExpAcces['enregistrerInstallationDistrib']>[0]): Promise<ExpInstallationRow | null> {
+    const res = await this.executer(() => this.acces.enregistrerInstallationDistrib(input));
+    if (res) await this.chargerDistribution();
+    return res?.installation ?? null;
+  }
+
+  async planifierDesinstallation(input: Parameters<ExpAcces['planifierDesinstallationDistrib']>[0]): Promise<ExpUninstallPlan | null> {
+    const res = await this.executer(() => this.acces.planifierDesinstallationDistrib(input));
+    if (res) {
+      this.planDesinstallation.set(res);
+      this.planInstallation.set(null);
+    }
+    return res;
   }
 }

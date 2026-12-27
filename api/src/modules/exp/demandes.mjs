@@ -1,5 +1,6 @@
-// Demandes CHUB de l'application N3 « Suite Exploitation » (`exp`, Lot B / EXP-P1).
+// Demandes CHUB de l'application N3 « Suite Exploitation » (`exp`, Lot B / EXP-P1 + Lot D / EXP-P3).
 // Toutes les demandes sont exposées sous `CHUB.EXP.*` sur `/api/exp/*` (Moteur 2 : schéma "Operations").
+import { DEMANDES_EXP_P3 } from './demandes-p3.mjs';
 
 export default [
   // --- Initialisation idempotente ---
@@ -37,4 +38,7 @@ export default [
   { demande: 'CHUB.EXP.INCIDENTS.TICKETS.AVANCER_ETAPE', domaine: 'exp-incidents', methode: 'POST', route: '/incidents/tickets/:id/etapes', revision: true, exigeUtilisateur: true },
   { demande: 'CHUB.EXP.INCIDENTS.TICKETS.CLOTURER', domaine: 'exp-incidents', methode: 'POST', route: '/incidents/tickets/:id/cloturer', revision: true, exigeUtilisateur: true },
   { demande: 'CHUB.EXP.INCIDENTS.TICKETS.EXPORTER_POSTMORTEM', domaine: 'exp-incidents', methode: 'GET', route: '/incidents/tickets/:id/postmortem', exigeUtilisateur: true },
+
+  // --- EXP_D_ : Catalogue & Distribution d'Applications N3 (EXP-P3 / Lot D) ---
+  ...DEMANDES_EXP_P3,
 ];

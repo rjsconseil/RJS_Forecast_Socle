@@ -223,9 +223,11 @@
     "libelle.exp.nav.installation": "Installation & YAML",
     "libelle.exp.nav.mco": "MCO & Sauvegardes",
     "libelle.exp.nav.incidents": "Incidents & Runbooks",
+    "libelle.exp.nav.catalogue-n3": "Catalogue N3",
     "libelle.exp.inst.editeur-titre": "Éditeur & validateur forecast-instance.yaml",
     "libelle.exp.mco.nuits-titre": "Historique des travaux de nuit",
-    "libelle.exp.inc.runbooks-titre": "Catalogue des 12 runbooks guidés (I-01 à I-12)"
+    "libelle.exp.inc.runbooks-titre": "Catalogue des 12 runbooks guidés (I-01 à I-12)",
+    "libelle.exp.dist.intro": "Recensez les applications N3, vérifiez leur compatibilité en SQL, suivez la matrice flotte et préparez les installations à blanc ou désinstallations en 2 temps."
    },
    "mots": {}
   },

@@ -88,6 +88,17 @@ export async function checkExp(site, chrome) {
     await page.getByText(/# Post-mortem INC-001/).first().waitFor({ state: 'visible' });
     await page.locator('aside .suite-drawer-close').click();
 
+    // 5 bis. Vue /exploitation/catalogue-n3 (EXP-P3) : 5 applications N3, contrôle compatibilité SQL & Matrice Flotte.
+    await page.locator('.suite-nav-link[href="/exploitation/catalogue-n3"]').click();
+    await page.waitForURL('**/exploitation/catalogue-n3');
+    await page.locator('article.exp-card').first().waitFor({ state: 'visible' });
+    assert.equal(await page.locator('article.exp-card').count(), 5, 'Les 5 applications N3 du socle doivent être affichées');
+    await page.locator('article.exp-card').first().getByRole('button', { name: 'Vérifier compatibilité' }).click();
+    await page.getByText(/Compatible : 0 conflit/).first().waitFor({ state: 'visible' });
+    await page.getByRole('tab', { name: 'Matrice Flotte' }).click();
+    await page.locator('tbody').getByText('MAC-LOCAL').first().waitFor({ state: 'visible' });
+    await page.getByRole('tab', { name: 'Assistant install & désinstall 2 temps' }).click();
+
     // 6. Responsive mobile 390 px sans erreur ni débordement horizontal.
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(`${site}/exploitation`, { waitUntil: 'load' });
