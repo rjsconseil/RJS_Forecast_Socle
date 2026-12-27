@@ -73,6 +73,9 @@ export const STATUTS_PRG = Object.freeze({
     publie: 'publie',
     archive: 'archive',
   }),
+  role: Object.freeze({
+    admin: 'admin',
+  }),
 });
 
 /** Les 8 critères bloquants de la Porte de Promotion vers Documentation_Officielle. */

@@ -332,6 +332,7 @@
     "PUT /api/aa/:app/:collection/:id"
   ],
   "programme": [
+    "GET /api/programme/auto-evolution",
     "GET /api/programme/cockpit",
     "GET /api/programme/decisions",
     "GET /api/programme/feuille-route",
@@ -348,6 +349,7 @@
     "GET /api/programme/supervision",
     "GET /api/programme/tickets",
     "GET /api/programme/tickets/:id",
+    "POST /api/programme/chantiers",
     "POST /api/programme/corpus/synchroniser",
     "POST /api/programme/decisions",
     "POST /api/programme/decisions/:id/arbitrer",
@@ -358,8 +360,10 @@
     "POST /api/programme/livrables",
     "POST /api/programme/livrables/:id/preuves",
     "POST /api/programme/livrables/:id/promotion/:criterionCode",
+    "POST /api/programme/livrables/:id/sections",
     "POST /api/programme/mco/taches",
     "POST /api/programme/mco/taches/:id/executer",
+    "POST /api/programme/mco/taches/:id/executer-reel",
     "POST /api/programme/outils",
     "POST /api/programme/programmes",
     "POST /api/programme/projets",
@@ -370,7 +374,8 @@
     "POST /api/programme/tickets/:id/statut",
     "PUT /api/programme/kb/:id",
     "PUT /api/programme/livrables/:id",
-    "PUT /api/programme/projets/:id"
+    "PUT /api/programme/projets/:id",
+    "PUT /api/programme/sections/:id"
   ],
   "couche HTTP": [
     "GET /api/admin/runtime",

@@ -18,6 +18,14 @@ export async function scenarioProgramme({ parler, cookie, requestKey }) {
   });
   const fr = await dire('GET', `/api/programme/feuille-route?programId=${programId}`);
   const streamId = fr.items[0].id;
+  await dire('POST', '/api/programme/chantiers', {
+    requestKey: requestKey(),
+    programId,
+    code: 'V5',
+    title: 'Vague contrat',
+    nature: 'documentation',
+    waveOrder: 5,
+  });
   await dire('POST', '/api/programme/corpus/synchroniser', { programId });
 
   // 3. Projets : lister, créer, modifier.
@@ -47,6 +55,19 @@ export async function scenarioProgramme({ parler, cookie, requestKey }) {
     deliverableType: 'document_pdf',
   });
   const detailLiv = await dire('GET', `/api/programme/livrables/${livCree.deliverableId}`);
+  const secCree = await dire('POST', `/api/programme/livrables/${livCree.deliverableId}/sections`, {
+    requestKey: requestKey(),
+    sectionCode: 'S1',
+    title: 'Section contrat',
+    depthLevel: 'detaille',
+    isExtension: true,
+    notes: 'Notes contrat',
+  });
+  await dire('PUT', `/api/programme/sections/${secCree.sectionId}`, {
+    expectedRevision: secCree.section.revision,
+    depthLevel: 'eprouve',
+    notes: 'Éprouvé contrat',
+  });
   await dire('PUT', `/api/programme/livrables/${livCree.deliverableId}`, {
     expectedRevision: detailLiv.deliverable.revision,
     maturityStage: 'ebauche_pdf',
@@ -68,6 +89,7 @@ export async function scenarioProgramme({ parler, cookie, requestKey }) {
 
   // 5. Lacunes & Décisions.
   await dire('GET', `/api/programme/lacunes?programId=${programId}`);
+  await dire('GET', `/api/programme/auto-evolution?programId=${programId}`);
   const gapCree = await dire('POST', '/api/programme/lacunes', {
     requestKey: requestKey(),
     programId,
@@ -168,6 +190,10 @@ export async function scenarioProgramme({ parler, cookie, requestKey }) {
     outcome: 'ok',
     durationMs: 120,
     summary: 'Contrôle contrat réussi',
+  });
+  await dire('POST', `/api/programme/mco/taches/${tacheCree.taskId}/executer-reel`, {
+    requestKey: requestKey(),
+    dryRun: true,
   });
   await dire('GET', '/api/programme/supervision');
   await dire('POST', '/api/programme/supervision/capturer', {

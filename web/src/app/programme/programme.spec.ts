@@ -48,13 +48,16 @@ function makeMockAcces() {
   return {
     cockpit: vi.fn().mockResolvedValue(COCKPIT_MOCK),
     initialiser: vi.fn().mockResolvedValue({ programId: 'prg_1', dejaInitialise: false }),
-    synchroniserCorpus: vi.fn().mockResolvedValue({ verifies: 8 }),
+    synchroniserCorpus: vi.fn().mockResolvedValue({ verifies: 18 }),
+    creerProgramme: vi.fn().mockResolvedValue({ programId: 'prg_2', program: { id: 'prg_2' } }),
+    creerChantier: vi.fn().mockResolvedValue({ streamId: 'str_5', stream: {} }),
     listerProjets: vi.fn().mockResolvedValue({
       items: [
         { id: 'pjt_1', programId: 'prg_1', streamId: 'str_0', code: 'PRG-00', title: 'Pilotage', level: 'N3', priority: 'P0', ownerRole: 'Resp', status: 'en_cours', dependsOn: [], promptRef: '', revision: 1 },
         { id: 'pjt_2', programId: 'prg_1', streamId: 'str_1', code: 'INST-01', title: 'Install', level: 'N3', priority: 'P1', ownerRole: 'Ops', status: 'bloque', dependsOn: [], promptRef: '', revision: 1 },
       ],
     }),
+    creerProjet: vi.fn().mockResolvedValue({ projectId: 'pjt_3', project: {} }),
     modifierProjet: vi.fn().mockResolvedValue({ project: {} }),
     listerLivrables: vi.fn().mockResolvedValue({
       items: [
@@ -65,6 +68,7 @@ function makeMockAcces() {
     detailLivrable: vi.fn().mockResolvedValue({
       deliverable: { id: 'dlv_1', code: 'RJSF-ME-01', title: 'Installation', maturityStage: 'ebauche_pdf', syncStatus: 'synchronise', revision: 1 },
       score: null,
+      sections: [{ id: 'sec_1', deliverableId: 'dlv_1', sectionCode: 'S1', title: 'Installation Mac', depthLevel: 'contour', isExtension: true, notes: '', revision: 1 }],
       evidences: [{ id: 'evd_1', deliverableId: 'dlv_1', evidenceType: 'test_terrain', summary: 'Vérifié', commandOrRef: 'npm run base:verifier', result: 'pass', recordedAt: '2026-12-27T08:00:00Z' }],
       gaps: [],
       checks: [{ id: 'chk_1', deliverableId: 'dlv_1', criterionCode: 'C1', label: 'Périmètre', passed: false, checkedAt: null, comment: '', revision: 1 }],
@@ -73,8 +77,15 @@ function makeMockAcces() {
     }),
     creerLivrable: vi.fn().mockResolvedValue({ deliverableId: 'dlv_3', deliverable: { id: 'dlv_3' } }),
     modifierLivrable: vi.fn().mockResolvedValue({ deliverable: {} }),
+    creerSection: vi.fn().mockResolvedValue({ sectionId: 'sec_2', section: {} }),
+    modifierSection: vi.fn().mockResolvedValue({ section: {} }),
     ajouterPreuve: vi.fn().mockResolvedValue({ evidenceId: 'evd_2' }),
     evaluerPromotion: vi.fn().mockResolvedValue({}),
+    autoEvolutionLire: vi.fn().mockResolvedValue({
+      programId: 'prg_1',
+      stats: { id: 'prg_1', total: 1, ouverts: 1, enCours: 0, resolus: 0, bloquants: 1, majeurs: 0, mineurs: 0, tauxResolutionPct: 0 },
+      items: [{ id: 'gap_1', programId: 'prg_1', deliverableId: null, category: 'evolution_outil_prg', severity: 'bloquant', title: 'Auto-évolution', description: 'Détail', status: 'ouvert', resolvedAt: null, revision: 1 }],
+    }),
     listerLacunes: vi.fn().mockResolvedValue({ items: [{ id: 'gap_1', programId: 'prg_1', deliverableId: null, category: 'evolution_outil_prg', severity: 'bloquant', title: 'Auto-évolution', description: 'Détail', status: 'ouvert', resolvedAt: null, revision: 1 }] }),
     creerLacune: vi.fn().mockResolvedValue({ gapId: 'gap_2', gap: {} }),
     resoudreLacune: vi.fn().mockResolvedValue({ gap: {} }),
@@ -102,6 +113,7 @@ function makeMockAcces() {
     }),
     creerTacheMco: vi.fn().mockResolvedValue({ taskId: 'mco_2', task: {} }),
     executerTacheMco: vi.fn().mockResolvedValue({ runId: 'run_2', run: {}, linkedTicket: COCKPIT_MOCK.derniersTickets[0] }),
+    executerTacheMcoReelle: vi.fn().mockResolvedValue({ runId: 'run_3', run: {}, linkedTicket: null, execution: { commandKey: 'base:verifier', outcome: 'ok', exitCode: 0, durationMs: 25, summary: 'Intégrité OK', output: 'anomalies: 0' } }),
     supervisionLire: vi.fn().mockResolvedValue({ processus: COCKPIT_MOCK.processus, derniereNuit: COCKPIT_MOCK.derniereNuit, stats: COCKPIT_MOCK.statsExploitation, checks: [{ id: 'sup_1', status: 'ok', source: 'manuel', moteurPrincipalOk: true, moteurExploitationOk: true, rssMb: 128, pgConnections: 2, summary: 'Sonde OK', capturedAt: '2026-12-27T08:00:00Z' }] }),
     supervisionCapturer: vi.fn().mockResolvedValue({ checkId: 'sup_2' }),
     listerOutils: vi.fn().mockResolvedValue({
@@ -148,6 +160,18 @@ describe('Cadre 2 (Pilotage Programme & Exploitation) · parcours complets des v
     expect(cards.length).toBe(6);
     (cards[1] as HTMLElement).click();
     expect(navSpy).toHaveBeenCalledWith('/programme/tickets');
+    // Création d'un second programme depuis le tiroir 2.0.1
+    const rootC = f.nativeElement as HTMLElement;
+    (rootC.querySelector('.prg-btn-primary') as HTMLButtonElement).click();
+    f.detectChanges();
+    const pCode = rootC.querySelector('#new-prg-code') as HTMLInputElement;
+    const pTitle = rootC.querySelector('#new-prg-title') as HTMLInputElement;
+    pCode.value = 'PRG-02'; pCode.dispatchEvent(new Event('input'));
+    pTitle.value = 'Programme 2'; pTitle.dispatchEvent(new Event('input'));
+    f.detectChanges();
+    (rootC.querySelector('aside .prg-btn-primary') as HTMLButtonElement).click();
+    await f.whenStable();
+    expect(acces.creerProgramme).toHaveBeenCalled();
   });
 
   it('2.1 Gouvernance couvre les 4 onglets, le tiroir livrable/porte 8/8/preuve et les tiroirs de création', async () => {
@@ -163,37 +187,45 @@ describe('Cadre 2 (Pilotage Programme & Exploitation) · parcours complets des v
     f.detectChanges();
     const root = f.nativeElement as HTMLElement;
 
-    // Ouvrir détail livrable + cocher critère + avancer maturité + ajouter preuve
+    // Ouvrir détail livrable + avancer maturité + avancer section + ajouter section + cocher critère + ajouter preuve
     (root.querySelector('tbody tr') as HTMLElement).click();
     await f.whenStable();
     f.detectChanges();
     expect(acces.detailLivrable).toHaveBeenCalledWith('dlv_1');
-    const btnsDrawer = root.querySelectorAll('aside .prg-btn');
-    (btnsDrawer[0] as HTMLButtonElement).click(); // avancer maturité
-    (btnsDrawer[1] as HTMLButtonElement).click(); // basculer critère C1
+    const secCodeIn = root.querySelector('#sec-code') as HTMLInputElement;
+    const secTitleIn = root.querySelector('#sec-title') as HTMLInputElement;
+    secCodeIn.value = 'S2'; secCodeIn.dispatchEvent(new Event('input'));
+    secTitleIn.value = 'Section 2'; secTitleIn.dispatchEvent(new Event('input'));
     const evdInput = root.querySelector('#evd-summary') as HTMLInputElement;
     evdInput.value = 'Test terrain Mac';
     evdInput.dispatchEvent(new Event('input'));
     f.detectChanges();
-    (btnsDrawer[2] as HTMLButtonElement).click(); // ajouter preuve
+    for (const b of [...root.querySelectorAll<HTMLButtonElement>('aside .prg-btn')]) {
+      if (!b.disabled) b.click();
+    }
     await f.whenStable();
+    expect(acces.creerSection).toHaveBeenCalled();
+    expect(acces.modifierSection).toHaveBeenCalled();
     expect(acces.evaluerPromotion).toHaveBeenCalled();
     expect(acces.ajouterPreuve).toHaveBeenCalled();
-    // Fermer le tiroir livrable avant de tester la création de lacune
+    // Fermer le tiroir livrable avant de tester les onglets + création
     (root.querySelector('aside .suite-drawer-close') as HTMLButtonElement).click();
     f.detectChanges();
 
-    // Basculer entre les 4 onglets + création livrable / arbitrage / lacune
+    // Basculer entre les 5 onglets (livrables, projets, arbitrages, lacunes, auto-évolution)
     const tabs = root.querySelectorAll<HTMLButtonElement>('[role="tab"]');
+    expect(tabs.length).toBe(5);
     tabs[1].click(); // projets
     f.detectChanges();
     expect(root.textContent).toContain('PRG-00');
     tabs[2].click(); // arbitrages
     f.detectChanges();
     expect(root.textContent).toContain('Cible hébergement');
-    tabs[3].click(); // lacunes
+    tabs[4].click(); // auto-évolution P0
     f.detectChanges();
     expect(root.textContent).toContain('Auto-évolution');
+    tabs[3].click(); // lacunes
+    f.detectChanges();
     // Ouvrir tiroir création lacune et soumettre
     const btnCreate = root.querySelector('.suite-toolbar-actions .prg-btn-primary') as HTMLButtonElement;
     btnCreate.click();
@@ -289,9 +321,12 @@ describe('Cadre 2 (Pilotage Programme & Exploitation) · parcours complets des v
     const rootE = fExp.nativeElement as HTMLElement;
     (rootE.querySelector('.prg-btn-ok') as HTMLButtonElement).click();
     (rootE.querySelector('.prg-btn-danger') as HTMLButtonElement).click();
+    const btnReel = rootE.querySelector('tbody .prg-btn-primary') as HTMLButtonElement;
+    btnReel.click();
     await fExp.whenStable();
     expect(acces.executerTacheMco).toHaveBeenCalledWith('mco_1', { triggerMode: 'manuel', outcome: 'ok' });
     expect(acces.executerTacheMco).toHaveBeenCalledWith('mco_1', { triggerMode: 'manuel', outcome: 'fail' });
+    expect(acces.executerTacheMcoReelle).toHaveBeenCalledWith('mco_1', {});
     // Créer tâche MCO
     const topBtns = rootE.querySelectorAll<HTMLButtonElement>(':scope > .prg-actions > button');
     topBtns[0].click(); // capture sonde

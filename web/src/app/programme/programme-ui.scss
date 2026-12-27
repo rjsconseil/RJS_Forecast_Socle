@@ -26,7 +26,7 @@
 
 .prg-grid-2 {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
   gap: var(--ecart-16);
 }
 
@@ -165,6 +165,8 @@
 .prg-select,
 .prg-input,
 .prg-textarea {
+  max-width: 100%;
+  min-width: 0;
   height: var(--control-compact-height);
   padding: 0 var(--ecart-10);
   border-radius: var(--radius-md);
@@ -205,6 +207,8 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--ecart-8);
+  min-width: 0;
+  max-width: 100%;
 }
 
 .prg-tabs {

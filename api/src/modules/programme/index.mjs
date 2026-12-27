@@ -12,10 +12,13 @@ import { CRITERES_PROMOTION_DEFAUT, STATUTS_PRG } from './etats.mjs';
 import { KINDS_PROGRAMME, SCHEMAS_PROGRAMME } from './schemas.mjs';
 import { PROGRAMME_EXPLOITATION_INITIAL } from './seed-exploitation.mjs';
 import {
+  COMMANDES_MCO_AUTORISEES,
+  executerCommandeMcoWhitelist,
   inspecterCorpusDisque,
   lireDerniereNuit,
   mesurerProcessusLive,
   prochaineEcheanceMco,
+  resoudreCleCommandeMco,
 } from './corpus-sync.mjs';
 
 const LECTURES = [
@@ -23,6 +26,7 @@ const LECTURES = [
   { nom: 'prgLivrablesScores', cle: 'id' },
   { nom: 'prgFeuilleRoute', cle: 'id' },
   { nom: 'prgExploitationStats', cle: 'id' },
+  { nom: 'prgAutoEvolution', cle: 'id' },
 ];
 const TOUS_LES_LOTS = LECTURES.map((l) => l.nom);
 const PAGES = ['/api/programme'];
@@ -55,6 +59,15 @@ export default {
       label: 'Ouvrir automatiquement un ticket sur échec MCO',
       description: 'Oui : toute exécution MCO en échec crée immédiatement un ticket incident lié dans le schéma Operations.',
     },
+    {
+      key: 'programme.ordonnanceurActif',
+      group: 'Pilotage Programme',
+      type: 'boolean',
+      scope: 'global',
+      default: false,
+      label: 'Activer le suivi périodique des échéances MCO',
+      description: 'Oui : surveille les échéances MCO arrivées à terme et signale les tâches en retard.',
+    },
   ],
   setup(socle) {
     const { om, stateOf, lecture } = socle;
@@ -66,6 +79,7 @@ export default {
     const lireScoresMap = (state) => lecture(state, 'prgLivrablesScores').toutes();
     const lireCockpitMap = (state) => lecture(state, 'prgCockpit').toutes();
     const lireFeuilleRouteMap = (state) => lecture(state, 'prgFeuilleRoute').toutes();
+    const lireAutoEvolutionMap = (state) => lecture(state, 'prgAutoEvolution').toutes();
     const lireStatsExp = (state) => lecture(state, 'prgExploitationStats').get('global') ?? {
       id: 'global',
       ticketsTotal: 0,
@@ -337,6 +351,27 @@ export default {
         return { items };
       },
 
+      creerChantier(ctx, input) {
+        return om.M_EXT_L_muter('programme.chantier.creer', ctx, input, {
+          kind: 'stream',
+          mode: 'create',
+          fields: (tx) => {
+            const programId = text('programId', input.programId, { required: true });
+            om.owned(tx.draft, 'program', programId, tx.userId);
+            const existants = om.by(tx.draft, 'stream', 'programId', programId);
+            return {
+              programId,
+              code: text('code', input.code, { required: true }),
+              title: text('title', input.title, { required: true }),
+              nature: input.nature ?? 'gouvernance',
+              waveOrder: input.waveOrder ?? existants.length,
+              status: input.status ?? 'planifie',
+            };
+          },
+          apres: (_tx, obj) => ({ streamId: obj.id, stream: obj }),
+        });
+      },
+
       listerProjets(ctx, query = {}) {
         exige(ctx);
         const state = stateOf(ctx);
@@ -477,6 +512,58 @@ export default {
           });
           return { evidenceId: ev.id, evidence: ev };
         }, { creation: true });
+      },
+
+      creerSection(ctx, deliverableId, input) {
+        return om.command('programme.section.creer', ctx, input, (tx) => {
+          om.owned(tx.draft, 'deliverable', deliverableId, tx.userId);
+          const sec = om.create(tx, 'deliverableSection', {
+            deliverableId,
+            sectionCode: text('sectionCode', input.sectionCode, { required: true }),
+            title: text('title', input.title, { required: true }),
+            depthLevel: input.depthLevel ?? 'contour',
+            isExtension: booleenOptionnel(input.isExtension, false),
+            notes: texteOptionnel(input.notes),
+          });
+          return { sectionId: sec.id, section: sec };
+        }, { creation: true });
+      },
+
+      modifierSection(ctx, id, input) {
+        return om.M_EXT_L_muter('programme.section.modifier', ctx, input, {
+          kind: 'deliverableSection',
+          mode: 'update',
+          id,
+          expectedRevision: true,
+          fields: {
+            ...(input.title !== undefined ? { title: text('title', input.title, { required: true }) } : {}),
+            ...(input.depthLevel !== undefined ? { depthLevel: input.depthLevel } : {}),
+            ...(input.isExtension !== undefined ? { isExtension: booleenOptionnel(input.isExtension, false) } : {}),
+            ...(input.notes !== undefined ? { notes: texteOptionnel(input.notes) } : {}),
+          },
+          apres: (_tx, obj) => ({ section: obj }),
+        });
+      },
+
+      autoEvolutionLire(ctx, query = {}) {
+        exige(ctx);
+        const state = stateOf(ctx);
+        const programmes = om.list(state, 'program').sort((a, b) => a.code.localeCompare(b.code));
+        const programId = query.programId || programmes[0]?.id || null;
+        const stats = (programId ? lireAutoEvolutionMap(state).get(programId) : null) ?? {
+          id: programId ?? 'global',
+          total: 0,
+          ouverts: 0,
+          enCours: 0,
+          resolus: 0,
+          bloquants: 0,
+          majeurs: 0,
+          mineurs: 0,
+          tauxResolutionPct: 100,
+        };
+        const items = filtreProgramme(om.list(state, 'gap'), programId)
+          .filter((g) => g.category === 'evolution_outil_prg');
+        return { programId, stats, items };
       },
 
       evaluerPromotion(ctx, deliverableId, criterionCode, input) {
@@ -909,6 +996,34 @@ export default {
         }, { creation: true });
       },
 
+      /** Exécute réellement une tâche MCO via la liste blanche fermée (`COMMANDES_MCO_AUTORISEES`) et consigne le run. */
+      async executerTacheMcoReelle(ctx, taskId, input = {}) {
+        exige(ctx);
+        if (ctx.identity?.role && ctx.identity.role !== STATUTS_PRG.role.admin) {
+          fail('FORBIDDEN', 'L’exécution réelle de commandes MCO est réservée aux administrateurs.');
+        }
+        const state = stateOf(ctx);
+        const task = om.owned(state, 'mcoTask', taskId, ctx.userId);
+        const cleDemandee = input.commandKey ?? task.commandHint;
+        const cle = resoudreCleCommandeMco(cleDemandee);
+        if (!cle) {
+          fail('FORBIDDEN_BY_RULE', 'Commande MCO hors liste blanche autorisée.', {
+            commandHint: cleDemandee,
+            commandesAutorisees: Object.keys(COMMANDES_MCO_AUTORISEES),
+          });
+        }
+        const execRes = await executerCommandeMcoWhitelist(cle, { dryRun: Boolean(input.dryRun) });
+        const result = await socle.modules.programme.executerTacheMco(ctx, taskId, {
+          requestKey: input.requestKey,
+          triggerMode: input.triggerMode ?? 'manuel',
+          outcome: execRes.outcome,
+          durationMs: execRes.durationMs,
+          summary: execRes.summary,
+          details: { commandKey: execRes.commandKey, exitCode: execRes.exitCode, output: execRes.output },
+        });
+        return { ...result, execution: execRes };
+      },
+
       supervisionLire(ctx) {
         exige(ctx);
         const state = stateOf(ctx);
@@ -988,6 +1103,7 @@ export default {
       ['GET', '/api/programme/programmes', ({ ctx }) => s().listerProgrammes(ctx)],
       ['POST', '/api/programme/programmes', ({ ctx, body }) => s().creerProgramme(ctx, body), LOTS_APRES],
       ['GET', '/api/programme/feuille-route', ({ ctx, query }) => s().feuilleRoute(ctx, Object.fromEntries(query))],
+      ['POST', '/api/programme/chantiers', ({ ctx, body }) => s().creerChantier(ctx, body), LOTS_APRES],
       ['GET', '/api/programme/projets', ({ ctx, query }) => s().listerProjets(ctx, Object.fromEntries(query))],
       ['POST', '/api/programme/projets', ({ ctx, body }) => s().creerProjet(ctx, body), LOTS_APRES],
       ['PUT', '/api/programme/projets/:id', ({ ctx, params, body }) => s().modifierProjet(ctx, params.id, body), LOTS_APRES],
@@ -995,8 +1111,11 @@ export default {
       ['GET', '/api/programme/livrables/:id', ({ ctx, params }) => s().detailLivrable(ctx, params.id)],
       ['POST', '/api/programme/livrables', ({ ctx, body }) => s().creerLivrable(ctx, body), LOTS_APRES],
       ['PUT', '/api/programme/livrables/:id', ({ ctx, params, body }) => s().modifierLivrable(ctx, params.id, body), LOTS_APRES],
+      ['POST', '/api/programme/livrables/:id/sections', ({ ctx, params, body }) => s().creerSection(ctx, params.id, body), LOTS_APRES],
+      ['PUT', '/api/programme/sections/:id', ({ ctx, params, body }) => s().modifierSection(ctx, params.id, body), LOTS_APRES],
       ['POST', '/api/programme/livrables/:id/preuves', ({ ctx, params, body }) => s().ajouterPreuve(ctx, params.id, body), LOTS_APRES],
       ['POST', '/api/programme/livrables/:id/promotion/:criterionCode', ({ ctx, params, body }) => s().evaluerPromotion(ctx, params.id, params.criterionCode, body), LOTS_APRES],
+      ['GET', '/api/programme/auto-evolution', ({ ctx, query }) => s().autoEvolutionLire(ctx, Object.fromEntries(query))],
       ['GET', '/api/programme/lacunes', ({ ctx, query }) => s().listerLacunes(ctx, Object.fromEntries(query))],
       ['POST', '/api/programme/lacunes', ({ ctx, body }) => s().creerLacune(ctx, body), LOTS_APRES],
       ['POST', '/api/programme/lacunes/:id/resoudre', ({ ctx, params, body }) => s().resoudreLacune(ctx, params.id, body), LOTS_APRES],
@@ -1020,6 +1139,7 @@ export default {
       ['GET', '/api/programme/mco/taches', ({ ctx, query }) => s().listerTachesMco(ctx, Object.fromEntries(query))],
       ['POST', '/api/programme/mco/taches', ({ ctx, body }) => s().creerTacheMco(ctx, body), LOTS_APRES],
       ['POST', '/api/programme/mco/taches/:id/executer', ({ ctx, params, body }) => s().executerTacheMco(ctx, params.id, body), LOTS_APRES],
+      ['POST', '/api/programme/mco/taches/:id/executer-reel', ({ ctx, params, body }) => s().executerTacheMcoReelle(ctx, params.id, body), LOTS_APRES],
       ['GET', '/api/programme/supervision', ({ ctx }) => s().supervisionLire(ctx)],
       ['POST', '/api/programme/supervision/capturer', ({ ctx, body }) => s().supervisionCapturer(ctx, body), LOTS_APRES],
 

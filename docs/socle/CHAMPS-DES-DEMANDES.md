@@ -1,6 +1,6 @@
 # Champs envoyés et reçus par chaque demande CHUB
 
-Les 359 demandes du catalogue, avec les champs à envoyer et les champs reçus au premier niveau.
+Les 364 demandes du catalogue, avec les champs à envoyer et les champs reçus au premier niveau.
 Le détail complet, sous-champs compris, est dans [`champs-chub.json`](../../api/test/contrat/champs-chub.json).
 
 - *facultatif* : le service lit ce champ, le scénario de relevé ne l'envoie pas. Son type n'est donc pas relevé.
@@ -464,6 +464,7 @@ Fichier généré par `npm run contrat -- --maj` : ne pas le modifier à la main
 | `CHUB.PRG.PROGRAMMES.LISTER` | lecture | — | `items` liste<br>`items[]` objet |
 | `CHUB.PRG.PROGRAMMES.CREER` | mutation | `code` texte<br>`officialRepoDir` *facultatif*<br>`requestKey` texte<br>`status` *facultatif*<br>`targetRepoDir` *facultatif*<br>`title` texte<br>`vision` texte | `program` objet<br>`programId` texte<br>`replayed` oui-non |
 | `CHUB.PRG.FEUILLE_ROUTE.LIRE` | lecture | `programId` texte | `items` liste<br>`items[]` objet |
+| `CHUB.PRG.CHANTIERS.CREER` | mutation | `code` texte<br>`nature` texte<br>`programId` texte<br>`requestKey` texte<br>`status` *facultatif*<br>`title` texte<br>`waveOrder` nombre | `replayed` oui-non<br>`stream` objet<br>`streamId` texte |
 | `CHUB.PRG.PROJETS.LISTER` | lecture | `priority` *facultatif*<br>`programId` texte<br>`status` *facultatif*<br>`streamId` *facultatif* | `items` liste<br>`items[]` objet |
 | `CHUB.PRG.PROJETS.CREER` | mutation | `code` texte<br>`dependsOn` liste<br>`dependsOn[]` texte<br>`level` *facultatif*<br>`ownerRole` *facultatif*<br>`priority` texte<br>`programId` texte<br>`promptRef` *facultatif*<br>`requestKey` texte<br>`status` *facultatif*<br>`streamId` texte<br>`title` texte | `project` objet<br>`projectId` texte<br>`replayed` oui-non |
 | `CHUB.PRG.PROJETS.MODIFIER` | mutation | `dependsOn` *facultatif*<br>`expectedRevision` nombre<br>`id` texte<br>`level` *facultatif*<br>`ownerRole` *facultatif*<br>`priority` *facultatif*<br>`promptRef` *facultatif*<br>`requestKey` *facultatif*<br>`status` texte<br>`title` texte | `project` objet<br>`written` oui-non |
@@ -471,8 +472,11 @@ Fichier généré par `npm run contrat -- --maj` : ne pas le modifier à la main
 | `CHUB.PRG.LIVRABLES.DETAIL.LIRE` | lecture | `id` texte | `checks` liste<br>`checks[]` objet<br>`deliverable` objet<br>`evidences` liste<br>`gaps` liste<br>`kbArticles` liste<br>`score` objet<br>`sections` liste<br>`tickets` liste |
 | `CHUB.PRG.LIVRABLES.CREER` | mutation | `code` texte<br>`deliverableType` texte<br>`maturityStage` *facultatif*<br>`pdfPath` *facultatif*<br>`projectId` texte<br>`requestKey` texte<br>`sourcePath` *facultatif*<br>`title` texte | `deliverable` objet<br>`deliverableId` texte<br>`replayed` oui-non |
 | `CHUB.PRG.LIVRABLES.MODIFIER` | mutation | `expectedRevision` nombre<br>`id` texte<br>`maturityStage` texte<br>`pdfPath` *facultatif*<br>`requestKey` *facultatif*<br>`sourcePath` *facultatif*<br>`title` *facultatif*<br>`validationStatus` texte | `deliverable` objet<br>`written` oui-non |
+| `CHUB.PRG.SECTIONS.CREER` | mutation | `depthLevel` texte<br>`id` texte<br>`isExtension` oui-non<br>`notes` texte<br>`requestKey` texte<br>`sectionCode` texte<br>`title` texte | `replayed` oui-non<br>`section` objet<br>`sectionId` texte |
+| `CHUB.PRG.SECTIONS.MODIFIER` | mutation | `depthLevel` texte<br>`expectedRevision` nombre<br>`id` texte<br>`isExtension` *facultatif*<br>`notes` texte<br>`requestKey` *facultatif*<br>`title` *facultatif* | `section` objet<br>`written` oui-non |
 | `CHUB.PRG.PREUVES.AJOUTER` | mutation | `commandOrRef` texte<br>`evidenceType` texte<br>`id` texte<br>`requestKey` texte<br>`result` texte<br>`summary` texte | `evidence` objet<br>`evidenceId` texte<br>`replayed` oui-non |
 | `CHUB.PRG.PROMOTION.EVALUER` | mutation | `comment` texte<br>`criterionCode` texte<br>`expectedRevision` nombre<br>`id` texte<br>`passed` oui-non<br>`requestKey` *facultatif* | `check` objet<br>`written` oui-non |
+| `CHUB.PRG.AUTO_EVOLUTION.LIRE` | lecture | `programId` texte | `items` liste<br>`items[]` objet<br>`programId` texte<br>`stats` objet |
 | `CHUB.PRG.LACUNES.LISTER` | lecture | `category` *facultatif*<br>`programId` texte<br>`severity` *facultatif*<br>`status` *facultatif* | `items` liste<br>`items[]` objet |
 | `CHUB.PRG.LACUNES.CREER` | mutation | `category` texte<br>`deliverableId` texte<br>`description` texte<br>`programId` texte<br>`requestKey` texte<br>`severity` texte<br>`title` texte | `gap` objet<br>`gapId` texte<br>`replayed` oui-non |
 | `CHUB.PRG.LACUNES.RESOUDRE` | mutation | `description` texte<br>`expectedRevision` nombre<br>`id` texte<br>`requestKey` *facultatif* | `gap` objet<br>`written` oui-non |
@@ -508,6 +512,7 @@ Fichier généré par `npm run contrat -- --maj` : ne pas le modifier à la main
 | `CHUB.PRG.MCO.TACHES.LISTER` | lecture | `category` *facultatif*<br>`status` *facultatif* | `derniereNuit` objet<br>`items` liste<br>`items[]` objet<br>`recentRuns` liste<br>`stats` objet |
 | `CHUB.PRG.MCO.TACHES.CREER` | mutation | `autoOpenTicketOnFail` oui-non<br>`cadence` texte<br>`category` texte<br>`code` texte<br>`commandHint` texte<br>`nextDueAt` *facultatif*<br>`programId` texte<br>`requestKey` texte<br>`runbookCode` *facultatif*<br>`title` texte | `replayed` oui-non<br>`task` objet<br>`taskId` texte |
 | `CHUB.PRG.MCO.EXECUTER` | mutation | `details` *facultatif*<br>`durationMs` nombre<br>`id` texte<br>`outcome` texte<br>`requestKey` texte<br>`summary` texte<br>`triggerMode` texte | `linkedTicket` vide<br>`replayed` oui-non<br>`run` objet<br>`runId` texte<br>`task` objet |
+| `CHUB.PRG.MCO.EXECUTER_REEL` | mutation | `commandKey` *facultatif*<br>`dryRun` oui-non<br>`id` texte<br>`requestKey` texte<br>`triggerMode` *facultatif* | `execution` objet<br>`linkedTicket` vide<br>`replayed` oui-non<br>`run` objet<br>`runId` texte<br>`task` objet |
 | `CHUB.PRG.SUPERVISION.LIRE` | lecture | — | `checks` liste<br>`derniereNuit` objet<br>`processus` objet<br>`stats` objet |
 | `CHUB.PRG.SUPERVISION.CAPTURER` | mutation | `metrics` *facultatif*<br>`moteurExploitationOk` *facultatif*<br>`moteurPrincipalOk` *facultatif*<br>`pgConnections` nombre<br>`requestKey` texte<br>`source` texte<br>`status` *facultatif*<br>`summary` texte | `check` objet<br>`checkId` texte<br>`replayed` oui-non |
 

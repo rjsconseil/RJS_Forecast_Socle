@@ -2,6 +2,7 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { traduireErreurTampon } from '../../platform/tampon';
 import { ProgrammeAcces } from './programme.acces';
 import type {
+  AutoEvolutionData,
   DecisionRow,
   DeliverableDetailData,
   DeliverableRow,
@@ -13,6 +14,7 @@ import type {
   McoTaskRow,
   ProgramCockpitData,
   ProjectRow,
+  RealMcoExecution,
   SupervisionData,
   TicketDetailData,
   TicketRow,
@@ -28,14 +30,17 @@ export class ProgrammeStore {
   private readonly acces = inject(ProgrammeAcces);
 
   readonly cockpit = signal<ProgramCockpitData | null>(null);
+  readonly selectedProgramId = signal<string | null>(null);
   readonly projets = signal<ProjectRow[]>([]);
   readonly livrables = signal<DeliverableRow[]>([]);
   readonly lacunes = signal<GapRow[]>([]);
+  readonly autoEvolution = signal<AutoEvolutionData | null>(null);
   readonly decisions = signal<DecisionRow[]>([]);
   readonly tickets = signal<TicketRow[]>([]);
   readonly kbArticles = signal<KbArticleRow[]>([]);
   readonly mcoTasks = signal<McoTaskRow[]>([]);
   readonly mcoRuns = signal<McoRunRow[]>([]);
+  readonly derniereExecutionMco = signal<RealMcoExecution | null>(null);
   readonly supervision = signal<SupervisionData | null>(null);
   readonly outils = signal<ToolEntryRow[]>([]);
 
@@ -44,7 +49,7 @@ export class ProgrammeStore {
   readonly erreur = signal<string | null>(null);
   readonly notice = signal<string | null>(null);
 
-  readonly programId = computed(() => this.cockpit()?.programId ?? null);
+  readonly programId = computed(() => this.selectedProgramId() ?? this.cockpit()?.programId ?? null);
   readonly initialise = computed(() => Boolean(this.cockpit()?.initialise));
 
   private async executer<T>(fn: () => Promise<T>, messageSucces?: string): Promise<T | null> {
@@ -63,17 +68,44 @@ export class ProgrammeStore {
     }
   }
 
-  async chargerCockpit(): Promise<void> {
+  async chargerCockpit(programId?: string | null): Promise<void> {
     this.erreur.set(null);
     this.chargement.set(true);
     try {
-      const data = await this.acces.cockpit();
+      const target = programId !== undefined ? programId : this.selectedProgramId();
+      const data = await this.acces.cockpit(target);
       this.cockpit.set(data);
+      if (data.programId) this.selectedProgramId.set(data.programId);
     } catch (e) {
       this.erreur.set(traduireErreurTampon(e).messageUtilisateur);
     } finally {
       this.chargement.set(false);
     }
+  }
+
+  async selectionnerProgramme(programId: string): Promise<void> {
+    this.selectedProgramId.set(programId);
+    await this.chargerCockpit(programId);
+    await this.chargerGouvernance();
+  }
+
+  async creerProgramme(input: Parameters<ProgrammeAcces['creerProgramme']>[0]): Promise<boolean> {
+    const res = await this.executer(() => this.acces.creerProgramme(input));
+    if (!res) return false;
+    await this.selectionnerProgramme(res.programId);
+    return true;
+  }
+
+  async creerChantier(input: Parameters<ProgrammeAcces['creerChantier']>[0]): Promise<boolean> {
+    const res = await this.executer(() => this.acces.creerChantier(input));
+    if (res) await Promise.all([this.chargerCockpit(), this.chargerGouvernance()]);
+    return Boolean(res);
+  }
+
+  async creerProjet(input: Parameters<ProgrammeAcces['creerProjet']>[0]): Promise<boolean> {
+    const res = await this.executer(() => this.acces.creerProjet(input));
+    if (res) await Promise.all([this.chargerCockpit(), this.chargerGouvernance()]);
+    return Boolean(res);
   }
 
   async initialiserProgramme(): Promise<boolean> {
@@ -105,19 +137,33 @@ export class ProgrammeStore {
   async chargerGouvernance(): Promise<void> {
     const pid = this.programId();
     try {
-      const [p, l, g, d] = await Promise.all([
+      const [p, l, g, d, ae] = await Promise.all([
         this.acces.listerProjets(pid),
         this.acces.listerLivrables(pid),
         this.acces.listerLacunes(pid),
         this.acces.listerDecisions(pid),
+        this.acces.autoEvolutionLire(pid),
       ]);
       this.projets.set(p.items);
       this.livrables.set(l.items);
       this.lacunes.set(g.items);
       this.decisions.set(d.items);
+      this.autoEvolution.set(ae);
     } catch (e) {
       this.erreur.set(traduireErreurTampon(e).messageUtilisateur);
     }
+  }
+
+  async creerSection(deliverableId: string, input: Parameters<ProgrammeAcces['creerSection']>[1]): Promise<boolean> {
+    const res = await this.executer(() => this.acces.creerSection(deliverableId, input));
+    if (res) await Promise.all([this.chargerGouvernance(), this.chargerCockpit()]);
+    return Boolean(res);
+  }
+
+  async modifierSection(id: string, rev: number, patch: Parameters<ProgrammeAcces['modifierSection']>[2]): Promise<boolean> {
+    const res = await this.executer(() => this.acces.modifierSection(id, rev, patch));
+    if (res) await Promise.all([this.chargerGouvernance(), this.chargerCockpit()]);
+    return Boolean(res);
   }
 
   async lireDetailLivrable(id: string): Promise<DeliverableDetailData | null> {
@@ -279,6 +325,18 @@ export class ProgrammeStore {
     const res = await this.executer(() => this.acces.executerTacheMco(id, input));
     if (res) await Promise.all([this.chargerExploitation(), this.chargerTickets(), this.chargerCockpit()]);
     return res ? { linkedTicket: res.linkedTicket } : null;
+  }
+
+  async executerTacheMcoReelle(
+    id: string,
+    input: Parameters<ProgrammeAcces['executerTacheMcoReelle']>[1] = {},
+  ): Promise<RealMcoExecution | null> {
+    const res = await this.executer(() => this.acces.executerTacheMcoReelle(id, input));
+    if (res) {
+      this.derniereExecutionMco.set(res.execution);
+      await Promise.all([this.chargerExploitation(), this.chargerTickets(), this.chargerCockpit()]);
+    }
+    return res?.execution ?? null;
   }
 
   async capturerSupervision(summary?: string): Promise<boolean> {

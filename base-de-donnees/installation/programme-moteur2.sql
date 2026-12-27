@@ -295,3 +295,40 @@ RETURNS TABLE (
   ORDER BY p.code, p.id
 $$;
 CALL "M_PROC_declarer_procedure"('PRG', 'cockpit', 4, 'programme-moteur2.sql', 'prgCockpit');
+
+-- 5. Carnet dédié d'auto-évolution de l'outil Pilotage Programme (`category = 'evolution_outil_prg'`).
+CREATE OR REPLACE FUNCTION "FUNC_PRG_auto_evolution"(profil text, jour date)
+RETURNS TABLE (
+  id text,
+  total integer,
+  ouverts integer,
+  "enCours" integer,
+  resolus integer,
+  bloquants integer,
+  majeurs integer,
+  mineurs integer,
+  "tauxResolutionPct" integer
+) LANGUAGE sql STABLE AS $$
+  SELECT
+    p.id,
+    count(g.id)::integer AS total,
+    count(g.id) FILTER (WHERE g.status = 'ouvert')::integer AS ouverts,
+    count(g.id) FILTER (WHERE g.status = 'en_cours')::integer AS "enCours",
+    count(g.id) FILTER (WHERE g.status = 'resolu')::integer AS resolus,
+    count(g.id) FILTER (WHERE g.status <> 'resolu' AND g.severity = 'bloquant')::integer AS bloquants,
+    count(g.id) FILTER (WHERE g.status <> 'resolu' AND g.severity = 'majeur')::integer AS majeurs,
+    count(g.id) FILTER (WHERE g.status <> 'resolu' AND g.severity = 'mineur')::integer AS mineurs,
+    CASE
+      WHEN count(g.id) = 0 THEN 100
+      ELSE round((count(g.id) FILTER (WHERE g.status = 'resolu')::numeric / count(g.id)::numeric) * 100)::integer
+    END AS "tauxResolutionPct"
+  FROM "PRG_programs" p
+  LEFT JOIN "PRG_gaps" g
+    ON g.user_id = profil
+   AND g."programId" = p.id
+   AND g.category = 'evolution_outil_prg'
+  WHERE p.user_id = profil
+  GROUP BY p.id
+  ORDER BY p.id
+$$;
+CALL "M_PROC_declarer_procedure"('PRG', 'auto_evolution', 5, 'programme-moteur2.sql', 'prgAutoEvolution');
