@@ -22,11 +22,12 @@ if (process.env.J1_ENABLE_RECETTE_RESET === '1' && (!process.env.SOCLE_PG_URL ||
   process.exit(1);
 }
 
-const [{ createSocle }, { SOCLE_MODULES }, { createHttpHandler }, { logEvent }] = await Promise.all([
+const [{ createSocle }, { MOTEURS_SECONDAIRES_MODULES, SOCLE_MODULES }, { createHttpHandler }, { logEvent }, { schemasExploitationDe }] = await Promise.all([
   import('./moteur/m_index.mjs'),
   import('./modules/index.mjs'),
   import('./moteur/m_services/m_http.mjs'),
   import('./moteur/m_services/m_journal_log.mjs'),
+  import('../../base-de-donnees/installation/programme-exploitation.mjs'),
 ]);
 
 const PORT = Number(process.env.J1_API_PORT ?? 3410);
@@ -37,9 +38,27 @@ const socle = await createSocle({
 });
 socle.config = { recetteReset: process.env.J1_ENABLE_RECETTE_RESET === '1', startedAt: new Date().toISOString() };
 
+// Moteur #2 (Pilotage Programme & Exploitation sur "Program" + "Operations", ou URL dédiée SOCLE_PG_URL_EXP).
+const moteursSecondaires = {};
+const modulesExp = MOTEURS_SECONDAIRES_MODULES.exploitation ?? [];
+if (modulesExp.length) {
+  const { program: schemaProgram } = schemasExploitationDe(socle.schema || 'public');
+  const pgUrlExp = process.env.SOCLE_PG_URL_EXP || process.env.SOCLE_PG_URL;
+  try {
+    moteursSecondaires.exploitation = await createSocle({
+      pgUrl: pgUrlExp,
+      schema: schemaProgram,
+      modules: modulesExp,
+      faultInjection: process.env.J1_ENABLE_FAULT_INJECTION === '1',
+    });
+  } catch (err) {
+    logEvent('warn', 'server.moteur_secondaire_indisponible', { moteur: 'exploitation', schema: schemaProgram, message: err instanceof Error ? err.message : String(err) });
+  }
+}
+
 const authMode = process.env.SOCLE_AUTH || 'local';
 const HOST = process.env.SOCLE_HOST || (authMode === 'required' ? '0.0.0.0' : 'localhost');
-const handler = createHttpHandler(socle, { authMode });
+const handler = createHttpHandler(socle, { authMode, moteurs: moteursSecondaires });
 const server = createServer(handler);
 // Timeouts compatibles avec les proxys inverses (nginx/Caddy/ALB : keep-alive 60 s) pour éviter les 502 intermittents.
 server.keepAliveTimeout = Number(process.env.SOCLE_KEEP_ALIVE_MS) || 65000;
@@ -73,6 +92,7 @@ async function stop(signal) {
   await handler.close?.();
   server.closeIdleConnections?.();
   server.close(async () => {
+    for (const s of Object.values(moteursSecondaires)) await s.close().catch(() => {});
     await socle.close();
     process.exit(0);
   });

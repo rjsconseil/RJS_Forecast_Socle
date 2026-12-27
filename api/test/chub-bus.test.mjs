@@ -6,7 +6,8 @@ import { createServer } from 'node:http';
 import { ouvrirBaseEssai } from '../../base-de-donnees/moteur/m_base_essai.mjs';
 import { createSocle } from '../src/moteur/m_index.mjs';
 import { createHttpHandler } from '../src/moteur/m_services/m_http.mjs';
-import { SOCLE_MODULES } from '../src/modules/index.mjs';
+import { MOTEURS_SECONDAIRES_MODULES, SOCLE_MODULES } from '../src/modules/index.mjs';
+import { schemasExploitationDe } from '../../base-de-donnees/installation/programme-exploitation.mjs';
 import { CHUB_CATALOGUE } from '../src/produit/chub-catalogue.mjs';
 import { CHUB_INTERFACES } from '../src/produit/chub-interfaces.mjs';
 import { demandesDesApplications } from './helpers/applications.mjs';
@@ -15,7 +16,15 @@ import { auditerChub, scannerCodeFrontChub } from '../../scripts/controle-chub.m
 async function startTestServer(t, { authMode = 'local' } = {}) {
   const essai = await ouvrirBaseEssai();
   const socle = await createSocle({ pgUrl: essai.url, modules: SOCLE_MODULES });
-  const handler = createHttpHandler(socle, { authMode });
+  const moteurs = {};
+  const modulesExp = MOTEURS_SECONDAIRES_MODULES.exploitation ?? [];
+  if (modulesExp.length) {
+    const { program: schemaProgram } = schemasExploitationDe(essai.schema);
+    const racine = new URL(essai.url);
+    racine.searchParams.delete('options');
+    moteurs.exploitation = await createSocle({ pgUrl: racine.href, schema: schemaProgram, modules: modulesExp });
+  }
+  const handler = createHttpHandler(socle, { authMode, moteurs });
   const server = createServer(handler);
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   const base = `http://127.0.0.1:${server.address().port}`;
@@ -23,6 +32,7 @@ async function startTestServer(t, { authMode = 'local' } = {}) {
     await handler.close();
     server.closeAllConnections?.();
     await new Promise((r) => server.close(r));
+    for (const m of Object.values(moteurs)) await m.close();
     await socle.close();
     await essai.supprimer();
   });

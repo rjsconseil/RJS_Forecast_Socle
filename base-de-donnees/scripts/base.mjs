@@ -67,7 +67,10 @@ async function mettreAJour(url) {
   });
   let compteRendu;
   try {
-    compteRendu = await installer(avecBase(url, neuve), { recharger: (client, plan) => rechargerDepuis(url, client, plan) });
+    compteRendu = await installer(avecBase(url, neuve), {
+      ancienneUrl: url,
+      recharger: (client, plan) => rechargerDepuis(url, client, plan),
+    });
   } catch (err) {
     await avecClient(maintenance, (c) => c.query(`DROP DATABASE IF EXISTS ${qi(neuve)}`));
     throw err;

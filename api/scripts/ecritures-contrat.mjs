@@ -4,7 +4,8 @@
 import { createServer } from 'node:http';
 import { createSocle } from '../src/moteur/m_index.mjs';
 import { ouvrirBaseEssai } from '../../base-de-donnees/moteur/m_base_essai.mjs';
-import { SOCLE_MODULES } from '../src/modules/index.mjs';
+import { MOTEURS_SECONDAIRES_MODULES, SOCLE_MODULES } from '../src/modules/index.mjs';
+import { schemasExploitationDe } from '../../base-de-donnees/installation/programme-exploitation.mjs';
 import { createHttpHandler } from '../src/moteur/m_services/m_http.mjs';
 import { createChubClient } from '../src/moteur/m_services/m_chub_client.mjs';
 import { CHUB_CATALOGUE } from '../src/produit/chub-catalogue.mjs';
@@ -27,10 +28,24 @@ async function appeler(base, method, path, body, cookie) {
 export async function apiWriteContracts(crochets = {}) {
   const essai = await ouvrirBaseEssai();
   const socle = await createSocle({ pgUrl: essai.url, modules: SOCLE_MODULES, faultInjection: Boolean(crochets.avant) });
+  const moteurs = {};
+  const modulesExp = MOTEURS_SECONDAIRES_MODULES.exploitation ?? [];
+  if (modulesExp.length) {
+    const { program: schemaProgram } = schemasExploitationDe(essai.schema);
+    const racine = new URL(essai.url);
+    racine.searchParams.delete('options');
+    moteurs.exploitation = await createSocle({
+      pgUrl: racine.href,
+      schema: schemaProgram,
+      modules: modulesExp,
+      faultInjection: Boolean(crochets.avant),
+    });
+  }
   // Connexion exigée : un secret de jetons propre à cette photo s'il n'y en a pas.
   process.env.SOCLE_AUTH_SECRET ??= 'secret-de-la-photo-des-ecritures-'.padEnd(48, 'x');
   crochets.socle?.(socle);
-  const handler = createHttpHandler(socle, { authMode: 'required', chubRateLimit: 0 });
+  for (const s of Object.values(moteurs)) crochets.socle?.(s);
+  const handler = createHttpHandler(socle, { authMode: 'required', chubRateLimit: 0, moteurs });
   const server = createServer(handler);
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   const base = `http://127.0.0.1:${server.address().port}`;
@@ -300,6 +315,7 @@ export async function apiWriteContracts(crochets = {}) {
     server.closeIdleConnections?.();
     server.closeAllConnections?.();
     await new Promise((r) => server.close(r));
+    for (const s of Object.values(moteurs)) await s.close();
     await socle.close();
     await essai.supprimer();
   }

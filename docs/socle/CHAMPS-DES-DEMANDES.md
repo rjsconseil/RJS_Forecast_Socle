@@ -1,6 +1,6 @@
 # Champs envoyés et reçus par chaque demande CHUB
 
-Les 320 demandes du catalogue, avec les champs à envoyer et les champs reçus au premier niveau.
+Les 359 demandes du catalogue, avec les champs à envoyer et les champs reçus au premier niveau.
 Le détail complet, sous-champs compris, est dans [`champs-chub.json`](../../api/test/contrat/champs-chub.json).
 
 - *facultatif* : le service lit ce champ, le scénario de relevé ne l'envoie pas. Son type n'est donc pas relevé.
@@ -16,7 +16,7 @@ Fichier généré par `npm run contrat -- --maj` : ne pas le modifier à la main
 | `CHUB.INTERFACE.RESOUDRE` | lecture | — | `active` texte<br>`activeId` nombre<br>`default` texte<br>`defaultId` nombre<br>`exposerEspacesAutonomes` oui-non<br>`exposerVuesMiddleware` oui-non<br>`interfaces` liste<br>`interfaces[]` objet<br>`origin` texte<br>`verrouillerInterfacesInactives` oui-non |
 | `CHUB.INTERFACE.CONFIGURER` | mutation | `expectedRevision` nombre<br>`note` texte<br>`value` nombre | `parameter` objet<br>`written` oui-non |
 | `CHUB.INTERFACE.REINITIALISER` | mutation | `expectedRevision` nombre<br>`note` texte | `parameter` objet<br>`written` oui-non |
-| `CHUB.CATALOGUE.LIRE` | lecture | — | `demandes` liste<br>`demandes[]` objet<br>`parDomaine` objet<br>`parExposition` objet<br>`parTransport` objet<br>`protocole` texte<br>`total` nombre |
+| `CHUB.CATALOGUE.LIRE` | lecture | — | `demandes` liste<br>`demandes[]` objet<br>`parDomaine` objet<br>`parExposition` objet<br>`parMoteur` objet<br>`parTransport` objet<br>`protocole` texte<br>`total` nombre |
 | `CHUB.CATALOGUE.SCHEMAS.LIRE` | lecture | `demande` texte | `$schema` texte<br>`dialecte` texte<br>`enveloppe` objet<br>`erreur` objet<br>`filtre` objet<br>`protocole` texte<br>`schemas` objet<br>`total` nombre |
 | `CHUB.CATALOGUE.OPENAPI.LIRE` | lecture | `demande` texte | `components` objet<br>`info` objet<br>`jsonSchemaDialect` texte<br>`openapi` texte<br>`paths` objet<br>`{cle}` nombre ou objet ou texte |
 
@@ -59,7 +59,7 @@ Fichier généré par `npm run contrat -- --maj` : ne pas le modifier à la main
 
 | Demande | Effet | Champs envoyés | Champs reçus |
 |---|---|---|---|
-| `CHUB.ADMIN.MODULES.LISTER` | lecture | — | `(réponse)` liste<br>`[]` objet<br>`[].dependsOn` liste<br>`[].dependsOn[]` texte<br>`[].id` texte<br>`[].kinds` liste<br>`[].kinds[]` texte<br>`[].label` texte<br>`[].level` nombre<br>`[].levelLabel` texte<br>`[].metrics` nombre<br>`[].parameters` nombre<br>`[].reads` liste<br>`[].reads[]` texte<br>`[].role` texte<br>`[].roleLabel` texte<br>`[].sections` liste<br>`[].sections[]` texte<br>`[].servicesAppeles` liste<br>`[].servicesAppeles[]` texte<br>`[].signature` texte<br>`[].variables` nombre |
+| `CHUB.ADMIN.MODULES.LISTER` | lecture | — | `(réponse)` liste<br>`[]` objet<br>`[].dependsOn` liste<br>`[].dependsOn[]` texte<br>`[].id` texte<br>`[].kinds` liste<br>`[].kinds[]` texte<br>`[].label` texte<br>`[].level` nombre<br>`[].levelLabel` texte<br>`[].metrics` nombre<br>`[].moteur` texte<br>`[].parameters` nombre<br>`[].reads` liste<br>`[].reads[]` texte<br>`[].role` texte<br>`[].roleLabel` texte<br>`[].sections` liste<br>`[].sections[]` texte<br>`[].servicesAppeles` liste<br>`[].servicesAppeles[]` texte<br>`[].signature` texte<br>`[].variables` nombre |
 | `CHUB.ADMIN.MODULE.LIRE` | lecture | `moduleId` texte | `ailleurs` liste<br>`application` objet<br>`applications` liste<br>`applications[]` objet<br>`module` objet<br>`parametres` liste<br>`parametres[]` objet |
 | `CHUB.ADMIN.MODULE.APP_PARAM.DEFINIR` | mutation | `appId` texte<br>`expectedRevision` nombre<br>`key` texte<br>`moduleId` texte<br>`note` texte<br>`requestKey` *facultatif*<br>`value` oui-non | `parameter` objet<br>`written` oui-non |
 | `CHUB.ADMIN.MODULE.APP_PARAM.REINITIALISER` | mutation | `appId` texte<br>`expectedRevision` nombre<br>`key` texte<br>`moduleId` texte<br>`note` texte<br>`requestKey` *facultatif* | `parameter` objet<br>`written` oui-non |
@@ -67,7 +67,7 @@ Fichier généré par `npm run contrat -- --maj` : ne pas le modifier à la main
 | `CHUB.ADMIN.PARAMETRE.LIRE` | lecture | `key` texte | `choiceLabels` objet<br>`choices` liste<br>`choices[]` nombre<br>`defaultValue` nombre ou objet ou oui-non<br>`description` texte<br>`group` texte<br>`history` liste<br>`history[]` objet<br>`key` texte<br>`label` texte<br>`max` vide<br>`min` nombre<br>`module` texte<br>`origin` texte<br>`revision` nombre<br>`scope` texte<br>`type` texte<br>`unit` vide<br>`updatedAt` horodatage<br>`value` nombre ou objet ou oui-non |
 | `CHUB.ADMIN.PARAMETRE.MODIFIER` | mutation | `expectedRevision` nombre<br>`key` texte<br>`note` texte<br>`requestKey` *facultatif*<br>`value` nombre ou oui-non | `parameter` objet<br>`written` oui-non |
 | `CHUB.ADMIN.PARAMETRE.REINITIALISER` | mutation | `expectedRevision` nombre<br>`key` texte<br>`note` texte<br>`requestKey` *facultatif* | `parameter` objet<br>`written` oui-non |
-| `CHUB.ADMIN.RUNTIME.LIRE` | lecture | — | `auth` texte<br>`cacheSql` objet<br>`chub` objet<br>`draining` oui-non<br>`engine` texte<br>`errors4xx` nombre<br>`errors5xx` nombre<br>`instanceId` texte<br>`pg` objet<br>`requests` nombre<br>`sse` objet<br>`status` texte<br>`store` objet<br>`uptimeSeconds` nombre |
+| `CHUB.ADMIN.RUNTIME.LIRE` | lecture | — | `auth` texte<br>`cacheSql` objet<br>`chub` objet<br>`draining` oui-non<br>`engine` texte<br>`errors4xx` nombre<br>`errors5xx` nombre<br>`instanceId` texte<br>`moteurs` objet<br>`pg` objet<br>`requests` nombre<br>`sse` objet<br>`status` texte<br>`store` objet<br>`uptimeSeconds` nombre |
 | `CHUB.ADMIN.DROITS.LISTER` | lecture | — | `comptes` liste<br>`comptes[]` objet<br>`familles` liste<br>`familles[]` objet<br>`niveaux` liste<br>`niveaux[]` texte |
 | `CHUB.ADMIN.DROITS.MODIFIER` | mutation | `expectedRevision` nombre<br>`familles` objet<br>`familles.formats` texte<br>`requestKey` *facultatif*<br>`userId` texte | `droits` objet<br>`written` oui-non |
 | `CHUB.ADMIN.REGLAGES.JOURNAL.LIRE` | lecture | `limit` texte<br>`offset` texte | `entries` liste<br>`entries[]` objet<br>`offset` nombre<br>`parameters` nombre<br>`total` nombre |
@@ -83,7 +83,7 @@ Fichier généré par `npm run contrat -- --maj` : ne pas le modifier à la main
 | `CHUB.ADMIN.CHAMPS_FIGES.LIRE` | lecture | — | `champs` liste<br>`champs[]` objet |
 | `CHUB.ADMIN.CHAMPS_FIGES.CORRIGER` | mutation | `champ` texte<br>`expectedRevision` nombre<br>`motif` texte<br>`requestKey` *facultatif*<br>`userId` texte<br>`valeur` nombre | `champ` texte<br>`corrections` liste<br>`corrections[]` objet<br>`recordId` texte<br>`renseigne` oui-non<br>`revision` nombre<br>`userId` texte<br>`valeur` nombre<br>`written` oui-non |
 | `CHUB.ADMIN.REGLAGES.SOURCES.LIRE` | lecture | — | `sources` liste<br>`sources[]` objet<br>`textes` liste<br>`textes[]` objet<br>`totaux` objet |
-| `CHUB.ADMIN.REGLAGES.CARTE.LIRE` | lecture | — | `composantsHorsPages` liste<br>`familles` liste<br>`familles[]` objet<br>`pages` liste<br>`pagesSansEcran` liste<br>`pages[]` objet<br>`reglages` objet<br>`totaux` objet |
+| `CHUB.ADMIN.REGLAGES.CARTE.LIRE` | lecture | — | `composantsHorsPages` liste<br>`composantsHorsPages[]` texte<br>`familles` liste<br>`familles[]` objet<br>`pages` liste<br>`pagesSansEcran` liste<br>`pages[]` objet<br>`reglages` objet<br>`totaux` objet |
 | `CHUB.ADMIN.FORMATS.LIRE` | lecture | — | `formats` objet<br>`parameters` liste<br>`parameters[]` objet |
 | `CHUB.ADMIN.METRIQUES.LIBELLES.LIRE` | lecture | — | `{cle}` texte |
 | `CHUB.ADMIN.METRIQUES.LISTER` | lecture | — | `functions` liste<br>`functions[]` texte<br>`metrics` liste<br>`metrics[]` objet<br>`references` liste<br>`references[]` objet |
@@ -453,3 +453,67 @@ Fichier généré par `npm run contrat -- --maj` : ne pas le modifier à la main
 | `CHUB.FINANCER.DEPASSEMENTS.FACTURER` | mutation | `envelopeId` texte<br>`requestKey` texte | `billedIds` liste<br>`billedIds[]` texte<br>`envelopeIds` liste<br>`envelopeIds[]` texte<br>`replayed` oui-non |
 | `CHUB.FINANCER.DEMANDES.ARBITRER` | mutation | `decision` texte<br>`expectedEnvelopeRevision` nombre<br>`expectedRevision` nombre<br>`expectedRevisions` *facultatif*<br>`id` texte<br>`requestKey` *facultatif* | `overrun` vide<br>`request` objet |
 | `CHUB.FINANCER.RETOURS.DECLENCHER` | mutation | `createdEntryId` texte<br>`createdEntryType` texte<br>`expectedRevision` nombre<br>`id` texte<br>`requestKey` *facultatif*<br>`triggeredAt` *facultatif* | `effects` liste<br>`returnItem` objet |
+
+## programme
+
+| Demande | Effet | Champs envoyés | Champs reçus |
+|---|---|---|---|
+| `CHUB.PRG.COCKPIT.LIRE` | lecture | `programId` texte | `decisionsEnAttente` liste<br>`decisionsEnAttente[]` objet<br>`derniereNuit` objet<br>`derniersTickets` liste<br>`derniersTickets[]` objet<br>`feuilleRoute` liste<br>`feuilleRoute[]` objet<br>`initialise` oui-non<br>`processus` objet<br>`programId` texte<br>`programmes` liste<br>`programmes[]` objet<br>`statsExploitation` objet<br>`syntheseProgramme` objet |
+| `CHUB.PRG.EXPLOITATION.INITIALISER` | mutation | `requestKey` texte | `counts` objet<br>`dejaInitialise` oui-non<br>`programId` texte<br>`replayed` oui-non |
+| `CHUB.PRG.CORPUS.SYNCHRONISER` | mutation | `programId` texte<br>`requestKey` *facultatif* | `livrables` liste<br>`livrables[]` objet<br>`manifesteExploitationPresent` oui-non<br>`manifesteOfficielPresent` oui-non<br>`verifies` nombre<br>`written` oui-non |
+| `CHUB.PRG.PROGRAMMES.LISTER` | lecture | — | `items` liste<br>`items[]` objet |
+| `CHUB.PRG.PROGRAMMES.CREER` | mutation | `code` texte<br>`officialRepoDir` *facultatif*<br>`requestKey` texte<br>`status` *facultatif*<br>`targetRepoDir` *facultatif*<br>`title` texte<br>`vision` texte | `program` objet<br>`programId` texte<br>`replayed` oui-non |
+| `CHUB.PRG.FEUILLE_ROUTE.LIRE` | lecture | `programId` texte | `items` liste<br>`items[]` objet |
+| `CHUB.PRG.PROJETS.LISTER` | lecture | `priority` *facultatif*<br>`programId` texte<br>`status` *facultatif*<br>`streamId` *facultatif* | `items` liste<br>`items[]` objet |
+| `CHUB.PRG.PROJETS.CREER` | mutation | `code` texte<br>`dependsOn` liste<br>`dependsOn[]` texte<br>`level` *facultatif*<br>`ownerRole` *facultatif*<br>`priority` texte<br>`programId` texte<br>`promptRef` *facultatif*<br>`requestKey` texte<br>`status` *facultatif*<br>`streamId` texte<br>`title` texte | `project` objet<br>`projectId` texte<br>`replayed` oui-non |
+| `CHUB.PRG.PROJETS.MODIFIER` | mutation | `dependsOn` *facultatif*<br>`expectedRevision` nombre<br>`id` texte<br>`level` *facultatif*<br>`ownerRole` *facultatif*<br>`priority` *facultatif*<br>`promptRef` *facultatif*<br>`requestKey` *facultatif*<br>`status` texte<br>`title` texte | `project` objet<br>`written` oui-non |
+| `CHUB.PRG.LIVRABLES.LISTER` | lecture | `deliverableType` *facultatif*<br>`maturityStage` *facultatif*<br>`programId` texte<br>`projectId` *facultatif* | `items` liste<br>`items[]` objet |
+| `CHUB.PRG.LIVRABLES.DETAIL.LIRE` | lecture | `id` texte | `checks` liste<br>`checks[]` objet<br>`deliverable` objet<br>`evidences` liste<br>`gaps` liste<br>`kbArticles` liste<br>`score` objet<br>`sections` liste<br>`tickets` liste |
+| `CHUB.PRG.LIVRABLES.CREER` | mutation | `code` texte<br>`deliverableType` texte<br>`maturityStage` *facultatif*<br>`pdfPath` *facultatif*<br>`projectId` texte<br>`requestKey` texte<br>`sourcePath` *facultatif*<br>`title` texte | `deliverable` objet<br>`deliverableId` texte<br>`replayed` oui-non |
+| `CHUB.PRG.LIVRABLES.MODIFIER` | mutation | `expectedRevision` nombre<br>`id` texte<br>`maturityStage` texte<br>`pdfPath` *facultatif*<br>`requestKey` *facultatif*<br>`sourcePath` *facultatif*<br>`title` *facultatif*<br>`validationStatus` texte | `deliverable` objet<br>`written` oui-non |
+| `CHUB.PRG.PREUVES.AJOUTER` | mutation | `commandOrRef` texte<br>`evidenceType` texte<br>`id` texte<br>`requestKey` texte<br>`result` texte<br>`summary` texte | `evidence` objet<br>`evidenceId` texte<br>`replayed` oui-non |
+| `CHUB.PRG.PROMOTION.EVALUER` | mutation | `comment` texte<br>`criterionCode` texte<br>`expectedRevision` nombre<br>`id` texte<br>`passed` oui-non<br>`requestKey` *facultatif* | `check` objet<br>`written` oui-non |
+| `CHUB.PRG.LACUNES.LISTER` | lecture | `category` *facultatif*<br>`programId` texte<br>`severity` *facultatif*<br>`status` *facultatif* | `items` liste<br>`items[]` objet |
+| `CHUB.PRG.LACUNES.CREER` | mutation | `category` texte<br>`deliverableId` texte<br>`description` texte<br>`programId` texte<br>`requestKey` texte<br>`severity` texte<br>`title` texte | `gap` objet<br>`gapId` texte<br>`replayed` oui-non |
+| `CHUB.PRG.LACUNES.RESOUDRE` | mutation | `description` texte<br>`expectedRevision` nombre<br>`id` texte<br>`requestKey` *facultatif* | `gap` objet<br>`written` oui-non |
+| `CHUB.PRG.DECISIONS.LISTER` | lecture | `decisionStatus` *facultatif*<br>`programId` texte | `items` liste<br>`items[]` objet |
+| `CHUB.PRG.DECISIONS.CREER` | mutation | `code` texte<br>`programId` texte<br>`proposal` texte<br>`rationale` *facultatif*<br>`requestKey` texte<br>`title` texte | `decision` objet<br>`decisionId` texte<br>`replayed` oui-non |
+| `CHUB.PRG.DECISIONS.ARBITRER` | mutation | `decisionStatus` texte<br>`expectedRevision` nombre<br>`id` texte<br>`rationale` texte<br>`requestKey` *facultatif* | `decision` objet<br>`written` oui-non |
+
+## programme-tickets
+
+| Demande | Effet | Champs envoyés | Champs reçus |
+|---|---|---|---|
+| `CHUB.PRG.TICKETS.LISTER` | lecture | — | `items` liste<br>`stats` objet |
+| `CHUB.PRG.TICKETS.DETAIL.LIRE` | lecture | `id` texte | `events` liste<br>`events[]` objet<br>`kbArticle` objet<br>`ticket` objet |
+| `CHUB.PRG.TICKETS.CREER` | mutation | `code` *facultatif*<br>`component` texte<br>`deliverableId` texte<br>`description` texte<br>`programId` texte<br>`requestKey` texte<br>`runbookCode` texte<br>`severity` texte<br>`ticketType` texte<br>`title` texte | `replayed` oui-non<br>`ticket` objet<br>`ticketId` texte |
+| `CHUB.PRG.TICKETS.TRANSITIONNER` | mutation | `comment` texte<br>`expectedRevision` nombre<br>`id` texte<br>`requestKey` *facultatif*<br>`resolution` texte<br>`rootCause` texte<br>`status` texte | `ticket` objet<br>`written` oui-non |
+| `CHUB.PRG.TICKETS.COMMENTER` | mutation | `eventType` texte<br>`id` texte<br>`message` texte<br>`requestKey` texte | `event` objet<br>`eventId` texte<br>`replayed` oui-non |
+| `CHUB.PRG.TICKETS.CAPITALISER_KB` | mutation | `category` texte<br>`code` *facultatif*<br>`content` *facultatif*<br>`id` texte<br>`requestKey` texte<br>`summary` *facultatif*<br>`tags` *facultatif*<br>`title` *facultatif* | `article` objet<br>`kbArticleId` texte<br>`replayed` oui-non<br>`ticket` objet |
+
+## programme-kb
+
+| Demande | Effet | Champs envoyés | Champs reçus |
+|---|---|---|---|
+| `CHUB.PRG.KB.LISTER` | lecture | `category` *facultatif*<br>`q` *facultatif*<br>`status` *facultatif*<br>`tag` *facultatif* | `items` liste<br>`items[]` objet |
+| `CHUB.PRG.KB.DETAIL.LIRE` | lecture | `id` texte | `article` objet<br>`sourceTicket` vide |
+| `CHUB.PRG.KB.CREER` | mutation | `category` texte<br>`code` *facultatif*<br>`content` texte<br>`deliverableId` *facultatif*<br>`programId` texte<br>`requestKey` texte<br>`sourceTicketCode` *facultatif*<br>`sourceTicketId` *facultatif*<br>`status` *facultatif*<br>`summary` texte<br>`tags` liste<br>`tags[]` texte<br>`title` texte | `article` objet<br>`kbArticleId` texte<br>`replayed` oui-non |
+| `CHUB.PRG.KB.MODIFIER` | mutation | `category` *facultatif*<br>`content` *facultatif*<br>`expectedRevision` nombre<br>`id` texte<br>`requestKey` *facultatif*<br>`status` *facultatif*<br>`summary` texte<br>`tags` liste<br>`tags[]` texte<br>`title` *facultatif* | `article` objet<br>`written` oui-non |
+| `CHUB.PRG.KB.EXPORTER` | lecture | — | `articles` liste<br>`articles[]` objet<br>`exportedAt` horodatage<br>`schema` texte<br>`total` nombre |
+
+## programme-mco
+
+| Demande | Effet | Champs envoyés | Champs reçus |
+|---|---|---|---|
+| `CHUB.PRG.MCO.TACHES.LISTER` | lecture | `category` *facultatif*<br>`status` *facultatif* | `derniereNuit` objet<br>`items` liste<br>`items[]` objet<br>`recentRuns` liste<br>`stats` objet |
+| `CHUB.PRG.MCO.TACHES.CREER` | mutation | `autoOpenTicketOnFail` oui-non<br>`cadence` texte<br>`category` texte<br>`code` texte<br>`commandHint` texte<br>`nextDueAt` *facultatif*<br>`programId` texte<br>`requestKey` texte<br>`runbookCode` *facultatif*<br>`title` texte | `replayed` oui-non<br>`task` objet<br>`taskId` texte |
+| `CHUB.PRG.MCO.EXECUTER` | mutation | `details` *facultatif*<br>`durationMs` nombre<br>`id` texte<br>`outcome` texte<br>`requestKey` texte<br>`summary` texte<br>`triggerMode` texte | `linkedTicket` vide<br>`replayed` oui-non<br>`run` objet<br>`runId` texte<br>`task` objet |
+| `CHUB.PRG.SUPERVISION.LIRE` | lecture | — | `checks` liste<br>`derniereNuit` objet<br>`processus` objet<br>`stats` objet |
+| `CHUB.PRG.SUPERVISION.CAPTURER` | mutation | `metrics` *facultatif*<br>`moteurExploitationOk` *facultatif*<br>`moteurPrincipalOk` *facultatif*<br>`pgConnections` nombre<br>`requestKey` texte<br>`source` texte<br>`status` *facultatif*<br>`summary` texte | `check` objet<br>`checkId` texte<br>`replayed` oui-non |
+
+## programme-portail
+
+| Demande | Effet | Champs envoyés | Champs reçus |
+|---|---|---|---|
+| `CHUB.PRG.OUTILS.LISTER` | lecture | `categorie` *facultatif*<br>`status` *facultatif* | `items` liste<br>`items[]` objet |
+| `CHUB.PRG.OUTILS.ENREGISTRER` | mutation | `capabilities` liste<br>`capabilities[]` texte<br>`categorie` texte<br>`code` texte<br>`description` texte<br>`moteur` texte<br>`protocolVersion` texte<br>`requestKey` texte<br>`routePath` texte<br>`schemaName` texte<br>`status` texte<br>`title` texte<br>`version` texte | `replayed` oui-non<br>`tool` objet<br>`toolId` texte |

@@ -3,7 +3,8 @@
  "interfaces": [
   "famille",
   "financement",
-  "mon-projet-de-vie"
+  "mon-projet-de-vie",
+  "programme"
  ],
  "communs": [
   "libelle.famille.action.faire-le-point",
@@ -106,7 +107,13 @@
   "libelle.mpv.vivre.role",
   "libelle.mpv.zone.mission",
   "libelle.mpv.zone.sigle",
-  "libelle.mpv.zone.surtitre"
+  "libelle.mpv.zone.surtitre",
+  "libelle.programme.intro",
+  "libelle.programme.section",
+  "libelle.programme.sigle",
+  "libelle.programme.surtitre",
+  "libelle.programme.titre",
+  "libelle.programme.titre-court"
  ],
  "groupes": [
   {

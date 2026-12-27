@@ -52,7 +52,7 @@ export function applicationsDeclarees(registry, parameters) {
       appId: m.id,
       libelle: m.label,
       niveau: m.level,
-      parametres: m.servicesAppeles.flatMap((moduleId) => parametresModulables(parameters, moduleId).map((d) => {
+      parametres: (m.servicesAppeles ?? []).flatMap((moduleId) => parametresModulables(parameters, moduleId).map((d) => {
         const value = profil[moduleId]?.[d.key] ?? d.default;
         parameters.validate({ parameters: {} }, d.key, value);
         return { moduleId, paramKey: d.key, value };

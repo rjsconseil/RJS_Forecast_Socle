@@ -326,6 +326,17 @@
     "libelle.mpv.menu.cycles": "Cycles"
    },
    "mots": {}
+  },
+  "programme": {
+   "textes": {
+    "libelle.programme.titre": "Pilotage Programme & Exploitation",
+    "libelle.programme.titre-court": "Pilotage Programme",
+    "libelle.programme.surtitre": "Poste de commandement · Moteur 2",
+    "libelle.programme.sigle": "PRG",
+    "libelle.programme.section": "Poste de commandement",
+    "libelle.programme.intro": "Pilotez la feuille de route V0–V4, la maturation L0–L4, les tickets/incidents, la Base de Connaissance vivante, l’ordonnanceur MCO et le portail des outils autonomes."
+   },
+   "mots": {}
   }
  }
 }

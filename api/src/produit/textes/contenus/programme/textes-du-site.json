@@ -1,0 +1,22 @@
+{
+  "$commentaire": "Textes propres à l’application « Pilotage Programme & Exploitation ». Tout autre texte suit le contenu standard (contenus/standard/textes-du-site.json).",
+  "interface": "programme",
+  "label": "Pilotage Programme",
+  "familles": [
+    "Textes des écrans : Pilotage Programme"
+  ],
+  "textes": [
+    { "cle": "libelle.programme.titre", "famille": "Textes des écrans : Pilotage Programme", "texte": "Pilotage Programme & Exploitation" },
+    { "cle": "libelle.programme.titre-court", "famille": "Textes des écrans : Pilotage Programme", "texte": "Pilotage Programme" },
+    { "cle": "libelle.programme.surtitre", "famille": "Textes des écrans : Pilotage Programme", "texte": "Poste de commandement · Moteur 2" },
+    { "cle": "libelle.programme.sigle", "famille": "Textes des écrans : Pilotage Programme", "texte": "PRG" },
+    { "cle": "libelle.programme.section", "famille": "Textes des écrans : Pilotage Programme", "texte": "Poste de commandement" },
+    { "cle": "libelle.programme.intro", "famille": "Textes des écrans : Pilotage Programme", "texte": "Pilotez la feuille de route V0–V4, la maturation L0–L4, les tickets/incidents, la Base de Connaissance vivante, l’ordonnanceur MCO et le portail des outils autonomes." },
+    { "cle": "libelle.programme.initialiser", "famille": "Textes des écrans : Pilotage Programme", "texte": "Initialiser le Programme Exploitation" },
+    { "cle": "libelle.programme.initialiser-intro", "famille": "Textes des écrans : Pilotage Programme", "texte": "Le Moteur 2 est prêt mais vide : initialisez en un clic la feuille de route V0–V4, les 8 projets, les 8 livrables, les 6 arbitrages, les 9 tâches MCO, les 7 outils et les 3 articles de connaissance initiaux." },
+    { "cle": "libelle.programme.kpi.livrables", "famille": "Textes des écrans : Pilotage Programme", "texte": "Livrables suivis" },
+    { "cle": "libelle.programme.kpi.tickets-ouverts", "famille": "Textes des écrans : Pilotage Programme", "texte": "Tickets ouverts" },
+    { "cle": "libelle.programme.kpi.kb-publies", "famille": "Textes des écrans : Pilotage Programme", "texte": "Articles KB publiés" },
+    { "cle": "libelle.programme.kpi.outils", "famille": "Textes des écrans : Pilotage Programme", "texte": "Outils opérationnels" }
+  ]
+}
