@@ -1,6 +1,9 @@
-// Demandes CHUB de l'application N3 « Suite Exploitation » (`exp`, Lots B, C & D / EXP-P1 + EXP-P2 + EXP-P3).
+// Demandes CHUB de l'application N3 « Suite Exploitation » (`exp`, Lots B, C, D & V2 / EXP-P1..P3 + 3 Familles V2).
 // Toutes les demandes sont exposées sous `CHUB.EXP.*` sur `/api/exp/*` (Moteur 2 : schéma "Operations").
 import { DEMANDES_EXP_P3 } from './demandes-p3.mjs';
+import { DEMANDES_EXP_MAINTENANCE_V2 } from './demandes-maintenance-v2.mjs';
+import { DEMANDES_EXP_MCO_V2 } from './demandes-mco-v2.mjs';
+import { DEMANDES_EXP_SUPERVISION_V2 } from './demandes-supervision-v2.mjs';
 
 export default [
   // --- Initialisation idempotente ---
@@ -63,4 +66,9 @@ export default [
 
   // --- EXP_D_ : Catalogue & Distribution d'Applications N3 (EXP-P3 / Lot D) ---
   ...DEMANDES_EXP_P3,
+
+  // --- Extensions V2 (3 Familles : 1_Maintenance, 2_MCO, 3_Supervision) ---
+  ...DEMANDES_EXP_MAINTENANCE_V2,
+  ...DEMANDES_EXP_MCO_V2,
+  ...DEMANDES_EXP_SUPERVISION_V2,
 ];

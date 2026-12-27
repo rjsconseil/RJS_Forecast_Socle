@@ -51,14 +51,17 @@ export async function checkExp(site, chrome) {
     await page.waitForURL('**/exploitation');
     await page.locator('rjs-suite-shell').waitFor({ state: 'visible' });
 
-    // 2. Initialisation 1-clic + 6 KPIs SQL + instance MAC-LOCAL visible.
+    // 2. Initialisation 1-clic + 6 KPIs SQL + Topologie 4 schémas V2 + instance MAC-LOCAL visible.
     const btnInit = page.getByRole('button', { name: 'Initialiser la Suite Exploitation' });
     await btnInit.waitFor({ state: 'visible' });
     await btnInit.click();
     await btnInit.waitFor({ state: 'hidden' });
     await page.locator('.suite-kpi-card').first().waitFor({ state: 'visible' });
     assert.equal(await page.locator('.suite-kpi-card').count(), 6, 'La vue /exploitation doit afficher 6 KPIs SQL');
+    await page.getByText('Operations').first().waitFor({ state: 'visible' });
     await page.locator('tbody').getByText('MAC-LOCAL').first().waitFor({ state: 'visible' });
+    assert.equal(await page.locator('.astra-part-steps a').count(), 4, 'Le bandeau MPV doit afficher 4 rubriques');
+    assert.equal(await page.locator('.astra-bridge').count(), 4, 'Le rail doit afficher 4 ponts chiffrés');
 
     // 3. Vue /exploitation/installation : manifeste initial + exécution contrôle local lecture seule.
     await page.locator('.suite-nav-link[href="/exploitation/installation"]').click();
@@ -68,10 +71,13 @@ export async function checkExp(site, chrome) {
     await page.getByRole('tab', { name: 'Contrôles de réception' }).click();
     await page.getByText(/Contrôle local lecture seule/).first().waitFor({ state: 'visible' });
 
-    // 4. Vue /exploitation/mco : 6 rituels MCO + acquittement + enregistrement sauvegarde.
+    // 4. Vue /exploitation/mco : 6 rituels MCO + bascule Calendrier MCO V2 + acquittement.
     await page.locator('.suite-nav-link[href="/exploitation/mco"]').click();
     await page.waitForURL('**/exploitation/mco');
     await page.getByText('RIT-01').first().waitFor({ state: 'visible' });
+    await page.getByRole('tab', { name: 'Calendrier MCO' }).click();
+    await page.getByText('Cadence quotidienne').first().waitFor({ state: 'visible' });
+    await page.getByRole('tab', { name: 'Vue liste MCO' }).click();
     await page.getByRole('button', { name: 'Acquitter' }).first().click();
 
     // 5. Vue /exploitation/incidents : 12 runbooks I-01..I-12 + Game Day + étape + résolution + post-mortem.
@@ -93,14 +99,15 @@ export async function checkExp(site, chrome) {
     await page.waitForURL('**/exploitation/supervision');
     await page.locator('rjs-suite-sparkline').first().waitFor({ state: 'visible' });
     assert.equal(await page.locator('rjs-suite-sparkline').count(), 4, 'La vue /exploitation/supervision doit afficher 4 courbes sparkline SVG');
-    await page.getByRole('button', { name: 'Capturer les métriques' }).click();
+    await page.getByRole('button', { name: 'Capturer les métriques', exact: true }).click();
     await page.getByRole('button', { name: 'Exporter la configuration OBS-01' }).click();
     await page.getByText(/scrape_interval/).first().waitFor({ state: 'visible' });
     await page.locator('aside .suite-drawer-close').click();
 
-    // 5c. Vue /exploitation/disponibilite : jauges SVG SLO, budget d'erreur et exécution des 5 sondes synthétiques.
+    // 5c. Vue /exploitation/disponibilite : barre 30 j SVG V2, jauges SVG SLO, budget d'erreur et exécution des 5 sondes synthétiques.
     await page.locator('.suite-nav-link[href="/exploitation/disponibilite"]').click();
     await page.waitForURL('**/exploitation/disponibilite');
+    await page.locator('rjs-suite-uptime-bar').waitFor({ state: 'visible' });
     await page.locator('rjs-suite-gauge').first().waitFor({ state: 'visible' });
     await page.getByRole('button', { name: 'Lancer les 5 sondes' }).click();
     await page.getByText('csp_nonce_headers').first().waitFor({ state: 'visible' });

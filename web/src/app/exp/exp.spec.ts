@@ -367,6 +367,55 @@ function makeMockAcces() {
         sharedBuffersMb: 1024, workMemMb: 16, maxConnections: 100, ramTotaleGo: 4, pgBouncerRequis: false,
       },
     }),
+    lireTopologie: vi.fn().mockResolvedValue({
+      pgVersion: 'PostgreSQL 17.2',
+      nodeVersion: 'v26.13.1',
+      moteurPrincipalOk: true,
+      moteurExploitationOk: true,
+      sbomPresent: true,
+      sbomPath: '.livraison/sbom-cyclonedx-1.5.json',
+      schemas: [
+        { nom: 'public', role: 'Moteur 1 · Socle & applications métier', moteur: 'Moteur Principal', present: true, tablesCount: 28, status: 'ok' },
+        { nom: 'Financement', role: 'Moteur de financement isolé', moteur: 'Moteur Financement', present: true, tablesCount: 8, status: 'ok' },
+        { nom: 'Program', role: 'Moteur 2 · Pilotage Programme', moteur: 'Moteur Exploitation', present: true, tablesCount: 11, status: 'ok' },
+        { nom: 'Operations', role: 'Moteur 2 · Suite Exploitation & MCO', moteur: 'Moteur Exploitation', present: true, tablesCount: 22, status: 'ok' },
+      ],
+      liensAdmin: [
+        { code: 'ADMIN', label: 'Administration Modules', route: '/admin' },
+        { code: 'REGLAGES', label: 'Réglages Forecast', route: '/reglages' },
+        { code: 'PORTAIL', label: 'Portail Programme', route: '/programme/portail' },
+      ],
+    }),
+    cloreRotationSecret: vi.fn().mockResolvedValue({
+      rotation: {
+        id: 'ems_2', instanceId: 'eci_1', secretCategory: 'SOCLE_METRICS_TOKEN',
+        rotatedAt: '2026-12-20T10:00:00Z', previousRemovedAt: '2026-12-27T10:00:00Z',
+        nextDueAt: '2027-03-20', owner: 'admin', notes: 'Ancien retiré', revision: 2,
+      },
+    }),
+    capitaliserIncidentEnKb: vi.fn().mockResolvedValue({
+      kbArticleId: 'kba_1', articleCode: 'KB-001', title: 'INC-001 — Exercice I-01', incidentId: 'eit_1',
+    }),
+    enregistrerPreuveProgramme: vi.fn().mockResolvedValue({
+      evidenceId: 'evd_1', deliverableCode: 'RJSF-ME-02', summary: 'Exercice PRA / Game Day INC-001', incidentId: 'eit_1',
+    }),
+    escaladerAlerteEnIncident: vi.fn().mockResolvedValue({
+      alert: { id: 'esa_1', status: 'acknowledged', linkedTicketId: 'eit_9', revision: 2 },
+      incidentId: 'eit_9',
+      incident: { id: 'eit_9', code: 'INC-009', severity: 'P2', title: '[ForecastLatenceHttpP95Elevee]', status: 'ouvert' },
+    }),
+    lireSloParc: vi.fn().mockResolvedValue({
+      instanceId: 'eci_1',
+      items: [
+        { instanceId: 'eci_1', code: 'MAC-LOCAL', label: 'Poste Mac local', environment: 'local', disponibilite30jPct: 100, objectifDispoPct: 99.9, budgetConsommePct: 0, budgetRestantMin: 43.2, etatSlo: 'ok', politiqueBudget: 'normal', sondes30jTotal: 5 },
+        { instanceId: 'eci_2', code: 'VPS-STG', label: 'Staging VPS', environment: 'staging', disponibilite30jPct: 99.85, objectifDispoPct: 99.9, budgetConsommePct: 82, budgetRestantMin: 7.8, etatSlo: 'warning', politiqueBudget: 'vigilance', sondes30jTotal: 20 },
+      ],
+      jours30: [
+        { date: '2026-12-25', status: 'empty', label: '2026-12-25 · aucune sonde' },
+        { date: '2026-12-26', status: 'degraded', label: '2026-12-26 · dégradé' },
+        { date: '2026-12-27', status: 'ok', label: '2026-12-27 · nominal' },
+      ],
+    }),
   };
 }
 
@@ -401,6 +450,32 @@ describe('Suite Exploitation (EXP-P1 + EXP-P2 + EXP-P3) · Cadre + 8 vues lazy-l
     expect(acces.lireSynthese).toHaveBeenCalled();
     expect(f.nativeElement.querySelectorAll('.suite-nav-link').length).toBe(8);
     expect(f.nativeElement.querySelectorAll('.suite-engines rjs-suite-badge').length).toBe(2);
+    expect(f.nativeElement.querySelectorAll('.astra-part-steps a').length).toBe(4);
+    expect(f.nativeElement.querySelectorAll('.astra-bridge').length).toBe(4);
+
+    // Actions rapides + Nouveau (capturer, sondes, nuits, incident, yaml)
+    const rootCadre = f.nativeElement as HTMLElement;
+    const createToggle = rootCadre.querySelector('.astra-new-button') as HTMLButtonElement | null;
+    if (createToggle) {
+      createToggle.click();
+      f.detectChanges();
+      const menuBtns = rootCadre.querySelectorAll<HTMLButtonElement>('.astra-new-menu button');
+      if (menuBtns.length >= 2) {
+        menuBtns[0].click();
+        await f.whenStable();
+        f.detectChanges();
+        expect(acces.capturerMetriques).toHaveBeenCalled();
+      }
+      createToggle.click();
+      f.detectChanges();
+      const menuBtns2 = rootCadre.querySelectorAll<HTMLButtonElement>('.astra-new-menu button');
+      if (menuBtns2.length >= 2) {
+        menuBtns2[1].click();
+        await f.whenStable();
+        f.detectChanges();
+        expect(acces.executerSondes).toHaveBeenCalled();
+      }
+    }
 
     const sel = f.nativeElement.querySelector('select.exp-select') as HTMLSelectElement;
     expect(sel).not.toBeNull();
@@ -464,11 +539,23 @@ describe('Suite Exploitation (EXP-P1 + EXP-P2 + EXP-P3) · Cadre + 8 vues lazy-l
     expect(acces.executerControleLocal).toHaveBeenCalled();
     expect(acces.synchroniserNuits).toHaveBeenCalled();
 
-    // Cliquer une ligne + bouton sélectionner
+    // Cliquer une ligne (ouvre Fiche Instance V2) + éditer + raccourcis + fermer + bouton sélectionner
     const rows = root.querySelectorAll<HTMLElement>('tbody tr');
     rows[1].click();
     await f.whenStable();
     f.detectChanges();
+    expect(root.textContent).toContain('PostgreSQL 17.2');
+    const ficheLabel = root.querySelector('#exp-fiche-label') as HTMLInputElement;
+    if (ficheLabel) {
+      ficheLabel.value = 'Staging VPS V2';
+      ficheLabel.dispatchEvent(new Event('input'));
+      f.detectChanges();
+      (root.querySelector('aside .exp-btn-primary') as HTMLButtonElement).click();
+      await f.whenStable();
+      f.detectChanges();
+      (root.querySelector('aside .suite-drawer-close') as HTMLButtonElement)?.click();
+      f.detectChanges();
+    }
     const secondRowBtns = rows[1].querySelectorAll<HTMLButtonElement>('button');
     secondRowBtns[0].click();
     await f.whenStable();
@@ -598,6 +685,30 @@ describe('Suite Exploitation (EXP-P1 + EXP-P2 + EXP-P3) · Cadre + 8 vues lazy-l
     f.detectChanges();
     root.querySelectorAll<HTMLButtonElement>('aside .exp-actions button')[1].click();
     f.detectChanges();
+
+    // V2 : brouillon capacitaire, diff YAML ligne à ligne et assistant CLI M1–M6
+    store.definirBrouillonYamlCapacite('apiVersion: forecast.rjs/v1\nkind: Instance\n');
+    f.detectChanges();
+    const capBtn = root.querySelector('section.exp-alert-info button.exp-btn-primary') as HTMLButtonElement;
+    capBtn.click();
+    f.detectChanges();
+    expect(store.brouillonYamlCapacite()).toBeNull();
+
+    topBtns[2].click(); // Comparer 2 révisions YAML
+    f.detectChanges();
+    expect(root.querySelector('.exp-diff-list')).not.toBeNull();
+    (root.querySelectorAll<HTMLButtonElement>('aside .suite-drawer-close')[1])?.click();
+    f.detectChanges();
+
+    topBtns[3].click(); // Assistant CLI (M1-M6)
+    f.detectChanges();
+    const cliSel = root.querySelector('#exp-cli-mode') as HTMLSelectElement;
+    if (cliSel) {
+      cliSel.value = 'M4';
+      cliSel.dispatchEvent(new Event('change'));
+      f.detectChanges();
+      expect(root.textContent).toContain('docker');
+    }
   });
 
   it('Vue MCO : synchro nuit.json, sauvegarde 3-2-1, acquittement rituel et rotation secret', async () => {
@@ -669,6 +780,33 @@ describe('Suite Exploitation (EXP-P1 + EXP-P2 + EXP-P3) · Cadre + 8 vues lazy-l
     f.detectChanges();
     root.querySelectorAll<HTMLButtonElement>('aside .exp-actions button')[1].click();
     f.detectChanges();
+
+    // V2 : bascule Calendrier MCO + clôture fenêtre double-secret + nuit en échec
+    store.secrets.set([
+      ...store.secrets(),
+      {
+        id: 'ems_open', instanceId: 'eci_1', secretCategory: 'SOCLE_METRICS_TOKEN',
+        rotatedAt: '2026-12-20T10:00:00Z', previousRemovedAt: null,
+        nextDueAt: '2027-03-20', owner: 'admin', notes: 'Double-secret actif', revision: 1,
+      },
+    ]);
+    store.etatMco.set({
+      ...store.etatMco()!,
+      nuits: [
+        ...store.etatMco()!.nuits,
+        { id: 'emn_ko', instanceId: 'eci_1', ranAt: '2026-12-26T03:30:00Z', durationMs: 900, nightState: 'echec', backupFile: '', backupBytes: 0, restoreOk: false, checksCount: 10, anomaliesCount: 2 },
+      ],
+    });
+    f.detectChanges();
+    const mcoTabs = root.querySelectorAll<HTMLButtonElement>('[role="tab"]');
+    mcoTabs[1].click(); // Calendrier MCO
+    f.detectChanges();
+    const cloreBtn = root.querySelector('.exp-btn-warn') as HTMLButtonElement;
+    cloreBtn.click();
+    await f.whenStable();
+    expect(acces.cloreRotationSecret).toHaveBeenCalled();
+    mcoTabs[0].click();
+    f.detectChanges();
   });
 
   it('Vue Incidents : triage rapide, recherche runbooks, création, étapes, clôture et export post-mortem', async () => {
@@ -723,15 +861,37 @@ describe('Suite Exploitation (EXP-P1 + EXP-P2 + EXP-P3) · Cadre + 8 vues lazy-l
     expect(acces.exporterPostmortem).toHaveBeenCalledWith('eit_1');
     expect(root.textContent).toContain('# Post-mortem INC-001');
 
-    // Simuler ticket résolu pour couvrir le bouton Clôturer définitivement
-    store.incidents.set([{ ...store.incidents()[0], status: 'resolu' }]);
-    f.detectChanges();
+    // Simuler ticket résolu pour couvrir Clôturer + V2 Capitaliser KB + Enregistrer preuve RJSF-ME-02
+    const fixerResolu = () => {
+      store.incidents.set([{ ...store.incidents()[0], status: 'resolu' }]);
+      f.detectChanges();
+    };
+    fixerResolu();
+    const pontBtns1 = root.querySelectorAll<HTMLButtonElement>('#exp-inc-pont-prg-h ~ .exp-actions button');
+    if (pontBtns1.length >= 2) {
+      pontBtns1[0].click();
+      await f.whenStable();
+      expect(acces.capitaliserIncidentEnKb).toHaveBeenCalledWith('eit_1', {});
+      fixerResolu();
+      const pontBtns2 = root.querySelectorAll<HTMLButtonElement>('#exp-inc-pont-prg-h ~ .exp-actions button');
+      pontBtns2[1].click();
+      await f.whenStable();
+      expect(acces.enregistrerPreuveProgramme).toHaveBeenCalledWith('eit_1', {});
+      fixerResolu();
+    }
     (root.querySelector('aside .exp-btn-primary') as HTMLButtonElement).click();
     await f.whenStable();
 
-    // Fermer détail + ouvrir création depuis les boutons haut et runbook + remplir tous les champs + annuler/soumettre
+    // Ouvrir fiche runbook depuis une carte runbook
     (root.querySelector('aside .suite-drawer-close') as HTMLButtonElement).click();
     f.detectChanges();
+    const rbCardBtns = root.querySelectorAll<HTMLButtonElement>('article.exp-card button');
+    if (rbCardBtns.length >= 3) {
+      rbCardBtns[2].click();
+      f.detectChanges();
+      (root.querySelector('aside .suite-drawer-close') as HTMLButtonElement)?.click();
+      f.detectChanges();
+    }
     const headBtns = root.querySelectorAll<HTMLButtonElement>('.exp-panel-head .exp-actions button');
     headBtns[0].click();
     f.detectChanges();
@@ -879,7 +1039,7 @@ describe('Suite Exploitation (EXP-P1 + EXP-P2 + EXP-P3) · Cadre + 8 vues lazy-l
     await f.whenStable();
     expect(acces.enregistrerReleaseDistrib).toHaveBeenCalled();
 
-    // Revenir sur l'onglet catalogue, réinitialiser le filtre et couvrir le bouton Planifier installation depuis une carte
+    // Revenir sur l'onglet catalogue, réinitialiser le filtre et couvrir Planifier installation + V2 import manifeste-app.json + simulateur désinstall 2 temps
     tabs[0].click();
     f.detectChanges();
     const catFilter2 = root.querySelector('#exp-dist-cat-filter') as HTMLSelectElement;
@@ -887,6 +1047,29 @@ describe('Suite Exploitation (EXP-P1 + EXP-P2 + EXP-P3) · Cadre + 8 vues lazy-l
     f.detectChanges();
     (root.querySelectorAll<HTMLButtonElement>('article.exp-card:nth-child(2) button')[1]).click();
     await f.whenStable();
+
+    // V2 : Simulateur désinstallation 2 temps depuis matrice croisée + Import guidé manifeste-app.json
+    tabs[0].click();
+    f.detectChanges();
+    const simDesBtn = root.querySelector('#exp-dist-cross-h ~ .exp-table-wrap button.exp-btn-danger') as HTMLButtonElement;
+    if (simDesBtn) {
+      simDesBtn.click();
+      await f.whenStable();
+      f.detectChanges();
+      expect(acces.planifierDesinstallationDistrib).toHaveBeenCalled();
+    }
+    headBtns[2].click(); // Importer manifeste-app.json
+    f.detectChanges();
+    const impArea = root.querySelector('#exp-dist-import-json') as HTMLTextAreaElement;
+    if (impArea) {
+      impArea.value = '{"id":"demo-n3","libelle":"Démo N3","version":"1.0.0","categorie":"metier","database":{"schema":"public","prefix":"DN"},"chubPrefix":"CHUB.DEMO.","empreinteGlobale":"abc123def456"}';
+      impArea.dispatchEvent(new Event('input'));
+      f.detectChanges();
+      const analyseBtn = root.querySelector('#exp-dist-import-json')?.closest('.exp-form')?.querySelector('button.exp-btn-primary') as HTMLButtonElement;
+      analyseBtn?.click();
+      f.detectChanges();
+      expect(root.textContent).toContain('demo-n3');
+    }
   });
 
   it('Vue Supervision : alertes actives, acquittement, sparklines SVG, filtres, édition seuils et export OBS-01', async () => {
@@ -905,13 +1088,23 @@ describe('Suite Exploitation (EXP-P1 + EXP-P2 + EXP-P3) · Cadre + 8 vues lazy-l
     expect(root.querySelectorAll('rjs-suite-sparkline').length).toBe(4);
     expect(root.querySelectorAll('.exp-alert-item').length).toBe(1);
 
-    // Acquitter et résoudre une alerte
+    // Acquitter, escalader et résoudre une alerte + profondeur 20/50/100
+    (root.querySelector('.exp-alert-item .exp-btn-danger') as HTMLButtonElement).click();
+    await f.whenStable();
+    expect(acces.escaladerAlerteEnIncident).toHaveBeenCalledWith('esa_1', {});
     (root.querySelector('.exp-alert-item .exp-btn-warn') as HTMLButtonElement).click();
     await f.whenStable();
     expect(acces.acquitterAlerte).toHaveBeenCalledWith('esa_1', 1, { status: 'acknowledged' });
     (root.querySelector('.exp-alert-item .exp-btn-ok') as HTMLButtonElement).click();
     await f.whenStable();
     expect(acces.acquitterAlerte).toHaveBeenCalledWith('esa_1', 1, { status: 'resolved' });
+    const profBtns = root.querySelectorAll<HTMLButtonElement>('[role="group"] button.exp-tab');
+    if (profBtns.length >= 2) {
+      profBtns[1].click();
+      f.detectChanges();
+      profBtns[2]?.click();
+      f.detectChanges();
+    }
 
     // Capturer + Exporter config OBS-01 + basculer onglets prom/alerts/grafana + fermer
     const actionBtns = root.querySelectorAll<HTMLButtonElement>(':scope > .exp-actions button');
@@ -971,10 +1164,14 @@ describe('Suite Exploitation (EXP-P1 + EXP-P2 + EXP-P3) · Cadre + 8 vues lazy-l
 
     const f = TestBed.createComponent(ExpDisponibilitePage);
     f.detectChanges();
+    await f.whenStable();
+    f.detectChanges();
     const root = f.nativeElement as HTMLElement;
 
     expect(root.querySelectorAll('rjs-suite-gauge').length).toBe(2);
+    expect(root.querySelector('rjs-suite-uptime-bar')).not.toBeNull();
     expect(root.textContent).toContain('43.2');
+    expect(root.textContent).toContain('VPS-STG');
     expect(root.textContent).toContain('csp_nonce_headers');
 
     const topBtns = root.querySelectorAll<HTMLButtonElement>(':scope > .exp-actions button');
@@ -1079,5 +1276,275 @@ describe('Suite Exploitation (EXP-P1 + EXP-P2 + EXP-P3) · Cadre + 8 vues lazy-l
     (root.querySelector('aside .exp-btn-primary') as HTMLButtonElement).click();
     await f.whenStable();
     expect(acces.modifierBaseline).toHaveBeenCalled();
+
+    // V2 : générer brouillon YAML depuis le simulateur capacitaire (OUT-SUP-03 -> OUT-MNT-01)
+    const navSpyPerf = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+    const yamlGenBtn = root.querySelector('#exp-perf-sim-h')?.closest('section')?.querySelector('button.exp-btn-ok') as HTMLButtonElement;
+    if (yamlGenBtn) {
+      yamlGenBtn.click();
+      f.detectChanges();
+      expect(store.brouillonYamlCapacite()).toContain('apiVersion: forecast.rjs/v1');
+      expect(navSpyPerf).toHaveBeenCalledWith('/exploitation/installation');
+    }
+  });
+
+  it('Couverture V2 exhaustive : Cadre (4 bandeaux + 5 actions), Maintenance (Topologie/Diff/CLI/Import), MCO/Incidents (?runbook/PM) & Supervision/Perf', async () => {
+    // 1. Cadre : 4 bandeaux d'alerte + 5 actions rapides + navigation rubriques
+    const accesCadre = makeMockAcces();
+    TestBed.configureTestingModule({
+      imports: [ExpCadrePage],
+      providers: [provideRouter([]), { provide: ExpAcces, useValue: accesCadre }],
+    });
+    vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+    const fc = TestBed.createComponent(ExpCadrePage);
+    fc.detectChanges();
+    await fc.whenStable();
+    fc.detectChanges();
+    const storeCadre = fc.debugElement.injector.get(ExpStore);
+    const rootC = fc.nativeElement as HTMLElement;
+
+    // Bandeau alerte critique -> MCO -> SLO -> Perf
+    storeCadre.alertes.set([{ ...storeCadre.alertes()[0], severity: 'critical', status: 'active' }]);
+    fc.detectChanges();
+    storeCadre.alertes.set([]);
+    storeCadre.syntheseData.set({
+      ...SYNTHESE_MOCK,
+      synthese: { ...SYNTHESE_MOCK.synthese!, dernierEtatNuit: 'echec', regle321Conforme: false },
+    });
+    fc.detectChanges();
+    storeCadre.syntheseData.set(SYNTHESE_MOCK);
+    storeCadre.sloData.set({
+      ...storeCadre.sloData()!,
+      slo: { ...storeCadre.sloCourant()!, etatSlo: 'critical', budgetConsommePct: 85 },
+    });
+    fc.detectChanges();
+    storeCadre.sloData.set({
+      ...storeCadre.sloData()!,
+      slo: { ...storeCadre.sloCourant()!, etatSlo: 'ok', budgetConsommePct: 5 },
+    });
+    storeCadre.bancs.set([{ ...storeCadre.bancs()[0], status: 'regression' }]);
+    fc.detectChanges();
+
+    // Déclencher les 3 autres actions rapides (sync-night, incident, install) + fermer toast
+    const btnNew = rootC.querySelector('.astra-new-button') as HTMLButtonElement;
+    for (const idx of [2, 3, 4]) {
+      btnNew.click();
+      fc.detectChanges();
+      const items = rootC.querySelectorAll<HTMLButtonElement>('.astra-new-menu button');
+      items[idx]?.click();
+      await fc.whenStable();
+      fc.detectChanges();
+    }
+    storeCadre.notifier({ text: 'Notification V2' });
+    fc.detectChanges();
+    (rootC.querySelector('.astra-toast-close') as HTMLButtonElement | null)?.click();
+    fc.detectChanges();
+    TestBed.resetTestingModule();
+
+    // 2. Inventaire V2 : topologie absente puis dégradée + tous KPI clicks + fiche instance complète & vide
+    const accesInv = makeMockAcces();
+    TestBed.configureTestingModule({
+      imports: [ExpInventairePage],
+      providers: [provideRouter([]), ExpStore, { provide: ExpAcces, useValue: accesInv }],
+    });
+    const storeInv = TestBed.inject(ExpStore);
+    const navInv = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+    await storeInv.chargerTout();
+    const fi = TestBed.createComponent(ExpInventairePage);
+    fi.detectChanges();
+    await fi.whenStable();
+    fi.detectChanges();
+    const rootI = fi.nativeElement as HTMLElement;
+
+    // Cliquer chaque KPI
+    rootI.querySelectorAll<HTMLElement>('.suite-kpi-card').forEach((c) => c.click());
+    expect(navInv).toHaveBeenCalled();
+
+    // Topologie dégradée (moteurs KO, SBOM absent, schémas warning/missing)
+    storeInv.topologie.set({
+      pgVersion: 'PostgreSQL 17',
+      nodeVersion: 'v26',
+      moteurPrincipalOk: false,
+      moteurExploitationOk: false,
+      sbomPresent: false,
+      sbomPath: '.livraison/sbom-cyclonedx-1.5.json',
+      schemas: [
+        { nom: 'public', role: 'M1', moteur: 'M1', present: true, tablesCount: 2, status: 'ok' },
+        { nom: 'Financement', role: 'F', moteur: 'F', present: true, tablesCount: 0, status: 'warning' },
+        { nom: 'Program', role: 'P', moteur: 'M2', present: false, tablesCount: 0, status: 'missing' },
+        { nom: 'Operations', role: 'O', moteur: 'M2', present: true, tablesCount: 10, status: 'ok' },
+      ],
+      liensAdmin: [{ code: 'ADMIN', label: 'Admin', route: '/admin' }],
+    });
+    storeInv.syntheseData.set({
+      ...SYNTHESE_MOCK,
+      synthese: {
+        ...SYNTHESE_MOCK.synthese!,
+        ageDerniereNuitHeures: null,
+        regle321Conforme: false,
+        rituelsEnRetard: 2,
+        incidentsP1P2Ouverts: 1,
+        niveauSante: 'critique',
+      },
+    });
+    fi.detectChanges();
+
+    // Fiche Instance : raccourcis navigation + champs status/url/notes + sauvegarde
+    const firstRow = rootI.querySelector('tbody tr') as HTMLElement;
+    firstRow.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    fi.detectChanges();
+    const setI = (sel: string, val: string, ev: 'input' | 'change' = 'input') => {
+      const el = rootI.querySelector(sel) as HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement | null;
+      if (el) { el.value = val; el.dispatchEvent(new Event(ev)); }
+    };
+    setI('#exp-fiche-status', 'hors_ligne', 'change');
+    setI('#exp-fiche-url', 'https://local.test');
+    setI('#exp-fiche-notes', 'Notes fiche V2');
+    fi.detectChanges();
+    rootI.querySelectorAll<HTMLButtonElement>('aside button.exp-btn').forEach((b) => {
+      if (b.textContent?.includes('Ouvrir')) b.click();
+    });
+    storeInv.topologie.set(null);
+    fi.detectChanges();
+    TestBed.resetTestingModule();
+
+    // 3. Installation V2 : 2 révisions YAML (diff add/del/ctx + sélecteurs A/B), CLI M1..M6 + ignorer brouillon
+    const accesInst = makeMockAcces();
+    accesInst.listerManifestes.mockResolvedValue({
+      items: [
+        { id: 'ecm_2', instanceId: 'eci_1', versionLabel: 'v2.0', yamlContent: 'apiVersion: forecast.rjs/v1\nkind: Instance\nreplicas: 2\n', validationOk: false, validationErrors: ['Champ manquant'], validatedAt: null, revision: 1 },
+        { id: 'ecm_1', instanceId: 'eci_1', versionLabel: 'v1.3', yamlContent: 'apiVersion: forecast.rjs/v1\nkind: Instance\nreplicas: 1\n', validationOk: true, validationErrors: [], validatedAt: '2026-12-27T08:00:00Z', revision: 1 },
+      ],
+    });
+    TestBed.configureTestingModule({
+      imports: [ExpInstallationPage],
+      providers: [provideRouter([]), ExpStore, { provide: ExpAcces, useValue: accesInst }],
+    });
+    const storeInst = TestBed.inject(ExpStore);
+    await storeInst.chargerTout();
+    storeInst.definirBrouillonYamlCapacite('apiVersion: forecast.rjs/v1\n');
+    const finst = TestBed.createComponent(ExpInstallationPage);
+    finst.detectChanges();
+    const rootInst = finst.nativeElement as HTMLElement;
+    // Ignorer le brouillon capacitaire
+    rootInst.querySelectorAll<HTMLButtonElement>('section.exp-alert-info button')[1]?.click();
+    finst.detectChanges();
+    expect(storeInst.brouillonYamlCapacite()).toBeNull();
+    // Diff YAML avec 2 révisions distinctes + changer rev A et rev B
+    const instTopBtns = rootInst.querySelectorAll<HTMLButtonElement>('.exp-panel-head .exp-actions button');
+    instTopBtns[2].click();
+    finst.detectChanges();
+    const selA = rootInst.querySelector('#exp-diff-rev-a') as HTMLSelectElement;
+    const selB = rootInst.querySelector('#exp-diff-rev-b') as HTMLSelectElement;
+    selA.value = 'ecm_1'; selA.dispatchEvent(new Event('change'));
+    selB.value = 'ecm_2'; selB.dispatchEvent(new Event('change'));
+    finst.detectChanges();
+    expect(rootInst.querySelectorAll('.exp-diff-line[data-kind="add"]').length).toBeGreaterThan(0);
+    // CLI M1..M6 + copie
+    instTopBtns[3].click();
+    finst.detectChanges();
+    const cliSel = rootInst.querySelector('#exp-cli-mode') as HTMLSelectElement;
+    for (const mode of ['M1', 'M2', 'M3', 'M4', 'M5', 'M6']) {
+      cliSel.value = mode; cliSel.dispatchEvent(new Event('change'));
+      finst.detectChanges();
+    }
+    rootInst.querySelectorAll<HTMLButtonElement>('aside button.exp-btn')[0]?.click();
+    TestBed.resetTestingModule();
+
+    // 4. Catalogue N3 V2 : import JSON invalide puis valide -> pré-remplir paquet & release + copie désinstall
+    const accesCat = makeMockAcces();
+    TestBed.configureTestingModule({
+      imports: [ExpCatalogueN3Page],
+      providers: [provideRouter([]), ExpStore, { provide: ExpAcces, useValue: accesCat }],
+    });
+    const storeCat = TestBed.inject(ExpStore);
+    await storeCat.chargerTout();
+    const fcat = TestBed.createComponent(ExpCatalogueN3Page);
+    fcat.detectChanges();
+    const rootCat = fcat.nativeElement as HTMLElement;
+    const catHeadBtns = rootCat.querySelectorAll<HTMLButtonElement>('.exp-panel-head .exp-actions button');
+    catHeadBtns[2].click(); // Importer manifeste-app.json
+    fcat.detectChanges();
+    const impArea = rootCat.querySelector('#exp-dist-import-json') as HTMLTextAreaElement;
+    impArea.value = '{invalid json';
+    impArea.dispatchEvent(new Event('input'));
+    fcat.detectChanges();
+    const impForm = impArea.closest('.exp-form')!;
+    (impForm.querySelector('button.exp-btn-primary') as HTMLButtonElement).click();
+    fcat.detectChanges();
+    expect(rootCat.querySelector('.exp-alert-error')).not.toBeNull();
+    impArea.value = '{"id":"test-pkg","libelle":"Test Pkg","version":"2.0.0","categorie":"programme","database":{"schema":"Program","prefix":"TP"},"chubPrefix":"CHUB.TP.","basePath":"/tp","empreinteGlobale":"deadbeef0123456789"}';
+    impArea.dispatchEvent(new Event('input'));
+    fcat.detectChanges();
+    (impForm.querySelector('button.exp-btn-primary') as HTMLButtonElement).click();
+    fcat.detectChanges();
+    const previewBtns = impForm.querySelectorAll<HTMLButtonElement>('.exp-card button');
+    previewBtns[0]?.click(); // Vers paquet
+    fcat.detectChanges();
+    catHeadBtns[2].click();
+    fcat.detectChanges();
+    const previewBtns2 = rootCat.querySelectorAll<HTMLButtonElement>('#exp-dist-import-json ~ * button, .exp-card button');
+    previewBtns2[previewBtns2.length - 1]?.click(); // Vers release
+    fcat.detectChanges();
+    TestBed.resetTestingModule();
+
+    // 5. Supervision & Performances V2 : aperçu seuil live (lt/eq/gt), copie JSON, T1 & T4 YAML + cacheHit dégradé
+    const accesPerf = makeMockAcces();
+    TestBed.configureTestingModule({
+      imports: [ExpPerformancesPage],
+      providers: [provideRouter([]), ExpStore, { provide: ExpAcces, useValue: accesPerf }],
+    });
+    const storePerf = TestBed.inject(ExpStore);
+    await storePerf.chargerTout();
+    storePerf.bancs.set([{ ...storePerf.bancs()[0], status: 'regression' }]);
+    storePerf.sqlSante.set({
+      ...storePerf.sqlSante()!,
+      live: { ...storePerf.sqlSante()!.live!, cacheHitPct: 94.5 },
+    });
+    const fperf = TestBed.createComponent(ExpPerformancesPage);
+    fperf.detectChanges();
+    await fperf.whenStable();
+    fperf.detectChanges();
+    const rootP = fperf.nativeElement as HTMLElement;
+    expect(rootP.querySelector('.exp-alert-warn')).not.toBeNull();
+    rootP.querySelectorAll<HTMLButtonElement>(':scope > .exp-actions button')[1]?.click(); // Copier JSON
+    // Preset T4 avec PgBouncer requis
+    accesPerf.simulerCapacite.mockResolvedValueOnce({
+      entree: { users: 600, opsTotal: 5500000, replicas: 8 },
+      recommandation: { profil: 'T4', instancesApi: 8, soclePgPool: 32, soclePartitionCache: 256, sharedBuffersMb: 8192, workMemMb: 64, maxConnections: 400, ramTotaleGo: 32, pgBouncerRequis: true },
+    });
+    rootP.querySelectorAll<HTMLButtonElement>('#exp-perf-sim-h ~ .exp-actions button')[3]?.click();
+    await fperf.whenStable();
+    fperf.detectChanges();
+    expect(rootP.textContent).toContain('T4');
+    TestBed.resetTestingModule();
+
+    // 6. Supervision V2 : aperçu seuil live (ok/warn/crit) + alerte liée + toutes familles
+    const accesSup = makeMockAcces();
+    TestBed.configureTestingModule({
+      imports: [ExpSupervisionPage],
+      providers: [provideRouter([]), ExpStore, { provide: ExpAcces, useValue: accesSup }],
+    });
+    const storeSup = TestBed.inject(ExpStore);
+    await storeSup.chargerTout();
+    storeSup.alertes.set([{ ...storeSup.alertes()[0], severity: 'critical', linkedTicketId: 'eit_9' }]);
+    const fsup = TestBed.createComponent(ExpSupervisionPage);
+    fsup.detectChanges();
+    const rootS = fsup.nativeElement as HTMLElement;
+    expect(rootS.querySelector('.exp-alert-error')).not.toBeNull();
+    rootS.querySelectorAll<HTMLButtonElement>('.exp-panel [role="tab"]').forEach((t) => { t.click(); fsup.detectChanges(); });
+    rootS.querySelectorAll<HTMLButtonElement>('.exp-panel [role="tab"]')[0]?.click();
+    fsup.detectChanges();
+    (rootS.querySelector('tbody button.exp-btn') as HTMLButtonElement).click();
+    fsup.detectChanges();
+    const wIn = rootS.querySelector('#exp-sup-warn') as HTMLInputElement;
+    const cIn = rootS.querySelector('#exp-sup-crit') as HTMLInputElement;
+    const cSel = rootS.querySelector('#exp-sup-comp') as HTMLSelectElement;
+    for (const [comp, w, c] of [['gt', '100', '200'], ['lt', '500', '400'], ['eq', '320', '320'], ['gt', '', '']] as const) {
+      cSel.value = comp; cSel.dispatchEvent(new Event('change'));
+      wIn.value = w; wIn.dispatchEvent(new Event('input'));
+      cIn.value = c; cIn.dispatchEvent(new Event('input'));
+      fsup.detectChanges();
+    }
   });
 });

@@ -11,7 +11,7 @@ import {
   type SuiteTone,
 } from '../../suite-cadre';
 import { ExpStore } from '../tampon/exp.store';
-import type { ExpMetricComparator, ExpMetricDefRow } from '../tampon/exp.types';
+import type { ExpAlertRow, ExpMetricComparator, ExpMetricDefRow } from '../tampon/exp.types';
 
 const FAMILLES: readonly { id: string; key: string }[] = [
   { id: 'toutes', key: 'libelle.exp.sup.famille-toutes' },
@@ -22,11 +22,43 @@ const FAMILLES: readonly { id: string; key: string }[] = [
 ];
 
 const COMPARATEURS: readonly ExpMetricComparator[] = ['gt', 'lt', 'eq'];
+const PROFONDEURS: readonly (20 | 50 | 100)[] = [20, 50, 100];
+
+const GRAFANA_DASHBOARDS: readonly { id: string; uid: string; key: string }[] = [
+  { id: 'exec', uid: 'rjs-forecast-04-slo', key: 'libelle.exp.v2.sup.grafana-exec' },
+  { id: 'chub', uid: 'rjs-forecast-01-chub', key: 'libelle.exp.v2.sup.grafana-chub' },
+  { id: 'pg', uid: 'rjs-forecast-02-pg17-lru', key: 'libelle.exp.v2.sup.grafana-pg' },
+  { id: 'mco', uid: 'rjs-forecast-03-mco', key: 'libelle.exp.v2.sup.grafana-mco' },
+];
+
+function parseSeuilOptionnel(raw: string): number | null {
+  const propre = raw.trim();
+  if (propre === '') return null;
+  const val = +propre;
+  return val === val ? val : null;
+}
+
+function franchitSeuil(valeur: number, seuil: number, comparator: ExpMetricComparator): boolean {
+  if (comparator === 'lt') return valeur < seuil;
+  if (comparator === 'eq') return valeur === seuil;
+  return valeur > seuil;
+}
+
+function baseGrafanaPour(baseUrl: string | undefined): string {
+  const source = (baseUrl || 'http://127.0.0.1:4300').trim();
+  try {
+    const parsed = new URL(source);
+    return `${parsed.protocol}//${parsed.hostname}:3000`;
+  } catch {
+    return 'http://127.0.0.1:3000';
+  }
+}
 
 /**
- * Vue `/exploitation/supervision` : bandeau d'alertes actives (acquittement + lien runbook),
- * 4 courbes SVG `rjs-suite-sparkline`, catalogue des 23+ métriques avec éditeur de seuils
- * Warning/Critical et export config Prometheus / Alertmanager / Grafana (OBS-01).
+ * Vue `/exploitation/supervision` (OUT-SUP-01 V2 MPV) :
+ * Phase 01 · État des lieux (KPIs, bandeau d'alertes actives avec escalade 1-clic & runbook,
+ * 4 sparklines SVG avec seuils Warn/Crit & profondeur 20/50/100) ;
+ * Phase 02 · Agir (catalogue 29 métriques, tiroir seuils avec aperçu live, 4 liens Grafana OBS-01 & export config).
  */
 @Component({
   selector: 'exp-supervision-page',
@@ -41,61 +73,144 @@ const COMPARATEURS: readonly ExpMetricComparator[] = ['gt', 'lt', 'eq'];
   ],
   styleUrls: ['../exp-ui.scss'],
   template: `
-    <rjs-suite-kpi-strip [items]="kpis()" />
+    <section class="exp-phase" data-cockpit-phase="state">
+      <p class="exp-phase-tag">{{ 'libelle.exp.v2.sup.phase-etat' | texte }}</p>
 
-    @if (store.alertesOuvertes().length > 0) {
-      <section class="exp-alert-banner" aria-labelledby="exp-sup-alertes-h">
-        <header class="exp-panel-head">
-          <h2 id="exp-sup-alertes-h" class="exp-panel-title">{{ 'libelle.exp.sup.alertes-titre' | texte }}</h2>
-          <rjs-suite-badge
-            [label]="'' + store.alertesOuvertes().length"
-            [tone]="store.alertesCritiques().length > 0 ? 'danger' : 'warn'"
-          />
-        </header>
-        @for (al of store.alertesOuvertes(); track al.id) {
-          <div class="exp-alert-item">
-            <div>
-              <span class="exp-code">{{ al.ruleCode }}</span>
-              <strong> {{ al.summary }}</strong>
-              <div class="exp-muted">{{ al.firedAt ?? '—' }} · {{ al.axis }}</div>
-            </div>
-            <div class="exp-actions">
-              <rjs-suite-badge
-                [label]="libelleEtatAlerte(al.severity)"
-                [tone]="al.severity === 'critical' ? 'danger' : 'warn'"
-              />
-              <rjs-suite-badge
-                [label]="libelleStatutAlerte(al.status)"
-                [tone]="al.status === 'active' ? 'danger' : 'info'"
-              />
-              @if (al.runbookCode) {
-                <a class="exp-btn" [routerLink]="['/exploitation/incidents']">
-                  {{ 'libelle.exp.sup.ouvrir-runbook' | texte: { code: al.runbookCode } }}
-                </a>
-              }
-              @if (al.status === 'active') {
+      <rjs-suite-kpi-strip [items]="kpis()" />
+
+      @if (store.alertesCritiques().length > 0) {
+        <p class="exp-alert-error" role="alert">
+          {{ 'libelle.exp.v2.sup.alerte-critique-bandeau' | texte: { nombre: store.alertesCritiques().length } }}
+        </p>
+      }
+
+      @if (store.alertesOuvertes().length > 0) {
+        <section class="exp-alert-banner" aria-labelledby="exp-sup-alertes-h">
+          <header class="exp-panel-head">
+            <h2 id="exp-sup-alertes-h" class="exp-panel-title">{{ 'libelle.exp.sup.alertes-titre' | texte }}</h2>
+            <rjs-suite-badge
+              [label]="'' + store.alertesOuvertes().length"
+              [tone]="store.alertesCritiques().length > 0 ? 'danger' : 'warn'"
+            />
+          </header>
+          @for (al of store.alertesOuvertes(); track al.id) {
+            <div class="exp-alert-item">
+              <div>
+                <span class="exp-code">{{ al.ruleCode }}</span>
+                <strong> {{ al.summary }}</strong>
+                <div class="exp-muted">{{ al.firedAt ?? '—' }} · {{ al.axis }}</div>
+              </div>
+              <div class="exp-actions">
+                <rjs-suite-badge
+                  [label]="libelleEtatAlerte(al.severity)"
+                  [tone]="al.severity === 'critical' ? 'danger' : 'warn'"
+                />
+                <rjs-suite-badge
+                  [label]="libelleStatutAlerte(al.status)"
+                  [tone]="al.status === 'active' ? 'danger' : 'info'"
+                />
+                @if (al.runbookCode) {
+                  <a
+                    class="exp-btn"
+                    [routerLink]="['/exploitation/incidents']"
+                    [queryParams]="{ runbook: al.runbookCode }"
+                  >
+                    {{ 'libelle.exp.sup.ouvrir-runbook' | texte: { code: al.runbookCode } }}
+                  </a>
+                }
                 <button
                   type="button"
-                  class="exp-btn exp-btn-warn"
-                  [disabled]="store.actionEnCours()"
-                  (click)="store.acquitterAlerte(al.id, al.revision, 'acknowledged')"
+                  class="exp-btn exp-btn-danger"
+                  [disabled]="store.actionEnCours() || !!al.linkedTicketId"
+                  (click)="escaladerAlerte(al)"
                 >
-                  {{ 'libelle.exp.sup.acquitter' | texte }}
+                  {{ 'libelle.exp.v2.sup.escalader-incident' | texte }}
                 </button>
-              }
-              <button
-                type="button"
-                class="exp-btn exp-btn-ok"
-                [disabled]="store.actionEnCours()"
-                (click)="store.acquitterAlerte(al.id, al.revision, 'resolved')"
-              >
-                {{ 'libelle.exp.sup.resoudre' | texte }}
-              </button>
+                @if (al.linkedTicketId) {
+                  <a class="exp-btn" [routerLink]="['/exploitation/incidents']">
+                    {{ 'libelle.exp.v2.sup.voir-incident-lie' | texte }}
+                  </a>
+                }
+                @if (al.status === 'active') {
+                  <button
+                    type="button"
+                    class="exp-btn exp-btn-warn"
+                    [disabled]="store.actionEnCours()"
+                    (click)="store.acquitterAlerte(al.id, al.revision, 'acknowledged')"
+                  >
+                    {{ 'libelle.exp.sup.acquitter' | texte }}
+                  </button>
+                }
+                <button
+                  type="button"
+                  class="exp-btn exp-btn-ok"
+                  [disabled]="store.actionEnCours()"
+                  (click)="store.acquitterAlerte(al.id, al.revision, 'resolved')"
+                >
+                  {{ 'libelle.exp.sup.resoudre' | texte }}
+                </button>
+              </div>
             </div>
-          </div>
-        }
-      </section>
-    }
+          }
+        </section>
+      }
+
+      <div class="exp-panel-head">
+        <span class="exp-field-label">{{ 'libelle.exp.v2.sup.profondeur-titre' | texte }}</span>
+        <div
+          class="exp-tabs"
+          role="group"
+          [attr.aria-label]="'libelle.exp.v2.sup.profondeur-titre' | texte"
+        >
+          @for (prof of profondeurs; track prof) {
+            <button
+              type="button"
+              class="exp-tab"
+              [class.exp-tab-active]="profondeurSnapshots() === prof"
+              [attr.aria-pressed]="profondeurSnapshots() === prof"
+              (click)="profondeurSnapshots.set(prof)"
+            >
+              {{ 'libelle.exp.v2.sup.profondeur-val' | texte: { nombre: prof } }}
+            </button>
+          }
+        </div>
+      </div>
+
+      <div class="exp-grid-2">
+        <rjs-suite-sparkline
+          [label]="'libelle.exp.sup.spark-p95' | texte"
+          [points]="serieP95()"
+          [unit]="'ms'"
+          [tone]="toneSerie('rjs_http_request_duration_ms_p95', 'info')"
+          [thresholdWarn]="seuilDe('rjs_http_request_duration_ms_p95', 'warn')"
+          [thresholdCrit]="seuilDe('rjs_http_request_duration_ms_p95', 'crit')"
+        />
+        <rjs-suite-sparkline
+          [label]="'libelle.exp.sup.spark-rss' | texte"
+          [points]="serieRss()"
+          [unit]="'Mo'"
+          [tone]="toneSerie('rjs_process_resident_memory_mb', 'accent')"
+          [thresholdWarn]="seuilDe('rjs_process_resident_memory_mb', 'warn')"
+          [thresholdCrit]="seuilDe('rjs_process_resident_memory_mb', 'crit')"
+        />
+        <rjs-suite-sparkline
+          [label]="'libelle.exp.sup.spark-pg' | texte"
+          [points]="seriePgPool()"
+          [unit]="'conn'"
+          [tone]="toneSerie('rjs_pg_pool_total', 'ok')"
+          [thresholdWarn]="seuilDe('rjs_pg_pool_total', 'warn')"
+          [thresholdCrit]="seuilDe('rjs_pg_pool_total', 'crit')"
+        />
+        <rjs-suite-sparkline
+          [label]="'libelle.exp.sup.spark-err' | texte"
+          [points]="serieErreurs()"
+          [unit]="'err'"
+          [tone]="toneSerie('rjs_http_errors_5xx_total', 'warn')"
+          [thresholdWarn]="seuilDe('rjs_http_errors_5xx_total', 'warn')"
+          [thresholdCrit]="seuilDe('rjs_http_errors_5xx_total', 'crit')"
+        />
+      </div>
+    </section>
 
     <div class="exp-actions">
       <button
@@ -116,117 +231,111 @@ const COMPARATEURS: readonly ExpMetricComparator[] = ['gt', 'lt', 'eq'];
       </button>
     </div>
 
-    <div class="exp-grid-2">
-      <rjs-suite-sparkline
-        [label]="'libelle.exp.sup.spark-p95' | texte"
-        [points]="serieP95()"
-        [unit]="'ms'"
-        [tone]="toneSerie('rjs_http_request_duration_ms_p95', 'info')"
-        [thresholdWarn]="seuilDe('rjs_http_request_duration_ms_p95', 'warn')"
-        [thresholdCrit]="seuilDe('rjs_http_request_duration_ms_p95', 'crit')"
-      />
-      <rjs-suite-sparkline
-        [label]="'libelle.exp.sup.spark-rss' | texte"
-        [points]="serieRss()"
-        [unit]="'Mo'"
-        [tone]="toneSerie('rjs_process_resident_memory_mb', 'accent')"
-        [thresholdWarn]="seuilDe('rjs_process_resident_memory_mb', 'warn')"
-        [thresholdCrit]="seuilDe('rjs_process_resident_memory_mb', 'crit')"
-      />
-      <rjs-suite-sparkline
-        [label]="'libelle.exp.sup.spark-pg' | texte"
-        [points]="seriePgPool()"
-        [unit]="'conn'"
-        [tone]="toneSerie('rjs_pg_pool_total', 'ok')"
-        [thresholdWarn]="seuilDe('rjs_pg_pool_total', 'warn')"
-        [thresholdCrit]="seuilDe('rjs_pg_pool_total', 'crit')"
-      />
-      <rjs-suite-sparkline
-        [label]="'libelle.exp.sup.spark-err' | texte"
-        [points]="serieErreurs()"
-        [unit]="'err'"
-        [tone]="toneSerie('rjs_http_errors_5xx_total', 'warn')"
-        [thresholdWarn]="seuilDe('rjs_http_errors_5xx_total', 'warn')"
-        [thresholdCrit]="seuilDe('rjs_http_errors_5xx_total', 'crit')"
-      />
-    </div>
+    <section class="exp-phase" data-cockpit-phase="act">
+      <p class="exp-phase-tag">{{ 'libelle.exp.v2.sup.phase-agir' | texte }}</p>
 
-    <section class="exp-panel" aria-labelledby="exp-sup-cat-h">
-      <header class="exp-panel-head">
-        <h2 id="exp-sup-cat-h" class="exp-panel-title">{{ 'libelle.exp.sup.catalogue-titre' | texte }}</h2>
-        <div class="exp-tabs" role="tablist">
-          @for (f of familles; track f.id) {
-            <button
-              type="button"
-              role="tab"
-              class="exp-tab"
-              [class.exp-tab-active]="familleActive() === f.id"
-              [attr.aria-selected]="familleActive() === f.id"
-              (click)="familleActive.set(f.id)"
+      <section class="exp-panel exp-panel-accent" aria-labelledby="exp-sup-cat-h">
+        <header class="exp-panel-head">
+          <h2 id="exp-sup-cat-h" class="exp-panel-title">{{ 'libelle.exp.sup.catalogue-titre' | texte }}</h2>
+          <div class="exp-tabs" role="tablist">
+            @for (f of familles; track f.id) {
+              <button
+                type="button"
+                role="tab"
+                class="exp-tab"
+                [class.exp-tab-active]="familleActive() === f.id"
+                [attr.aria-selected]="familleActive() === f.id"
+                (click)="familleActive.set(f.id)"
+              >
+                {{ f.key | texte }}
+              </button>
+            }
+          </div>
+        </header>
+
+        <div class="exp-table-wrap">
+          <table class="exp-table">
+            <thead>
+              <tr>
+                <th>{{ 'libelle.exp.sup.col-metrique' | texte }}</th>
+                <th>{{ 'libelle.exp.sup.col-axe' | texte }}</th>
+                <th>{{ 'libelle.exp.sup.col-valeur' | texte }}</th>
+                <th>{{ 'libelle.exp.sup.col-seuils' | texte }}</th>
+                <th>{{ 'libelle.exp.sup.col-etat' | texte }}</th>
+                <th>{{ 'libelle.exp.sup.col-runbook' | texte }}</th>
+                <th>{{ 'libelle.exp.inv.col-actions' | texte }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (m of metriquesFiltrees(); track m.id) {
+                <tr>
+                  <td>
+                    <span class="exp-code">{{ m.metricName }}</span>
+                    <div class="exp-muted">{{ m.family }} · {{ m.comparator }}</div>
+                  </td>
+                  <td><rjs-suite-badge [label]="m.axis" tone="neutral" /></td>
+                  <td>
+                    <span class="exp-code">
+                      {{ m.evaluation?.metricValue ?? '—' }}
+                    </span>
+                  </td>
+                  <td>
+                    <span class="exp-muted">
+                      {{ 'libelle.exp.sup.seuil-paire' | texte: {
+                        warn: m.warnThreshold ?? '—',
+                        crit: m.critThreshold ?? '—'
+                      } }}
+                    </span>
+                  </td>
+                  <td>
+                    <rjs-suite-badge
+                      [label]="libelleEtatAlerte(m.evaluation?.etat ?? 'ok')"
+                      [tone]="toneEtat(m.evaluation?.etat ?? 'ok')"
+                    />
+                  </td>
+                  <td>
+                    @if (m.runbookCode) {
+                      <a
+                        class="exp-code"
+                        [routerLink]="['/exploitation/incidents']"
+                        [queryParams]="{ runbook: m.runbookCode }"
+                      >
+                        {{ m.runbookCode }}
+                      </a>
+                    } @else {
+                      <span class="exp-muted">—</span>
+                    }
+                  </td>
+                  <td>
+                    <button type="button" class="exp-btn" (click)="ouvrirEditionSeuil(m)">
+                      {{ 'libelle.exp.sup.modifier-seuils' | texte }}
+                    </button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="exp-panel" aria-labelledby="exp-sup-grafana-h">
+        <header class="exp-panel-head">
+          <h2 id="exp-sup-grafana-h" class="exp-panel-title">{{ 'libelle.exp.v2.sup.grafana-titre' | texte }}</h2>
+          <span class="exp-code">{{ grafanaBaseUrl() }}</span>
+        </header>
+        <div class="exp-actions">
+          @for (dash of liensGrafana(); track dash.id) {
+            <a
+              class="exp-btn"
+              [href]="dash.href"
+              target="_blank"
+              rel="noopener noreferrer"
             >
-              {{ f.key | texte }}
-            </button>
+              {{ dash.key | texte }}
+            </a>
           }
         </div>
-      </header>
-
-      <div class="exp-table-wrap">
-        <table class="exp-table">
-          <thead>
-            <tr>
-              <th>{{ 'libelle.exp.sup.col-metrique' | texte }}</th>
-              <th>{{ 'libelle.exp.sup.col-axe' | texte }}</th>
-              <th>{{ 'libelle.exp.sup.col-valeur' | texte }}</th>
-              <th>{{ 'libelle.exp.sup.col-seuils' | texte }}</th>
-              <th>{{ 'libelle.exp.sup.col-etat' | texte }}</th>
-              <th>{{ 'libelle.exp.sup.col-runbook' | texte }}</th>
-              <th>{{ 'libelle.exp.inv.col-actions' | texte }}</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (m of metriquesFiltrees(); track m.id) {
-              <tr>
-                <td>
-                  <span class="exp-code">{{ m.metricName }}</span>
-                  <div class="exp-muted">{{ m.family }} · {{ m.comparator }}</div>
-                </td>
-                <td><rjs-suite-badge [label]="m.axis" tone="neutral" /></td>
-                <td>
-                  <span class="exp-code">
-                    {{ m.evaluation?.metricValue ?? '—' }}
-                  </span>
-                </td>
-                <td>
-                  <span class="exp-muted">
-                    {{ 'libelle.exp.sup.seuil-paire' | texte: {
-                      warn: m.warnThreshold ?? '—',
-                      crit: m.critThreshold ?? '—'
-                    } }}
-                  </span>
-                </td>
-                <td>
-                  <rjs-suite-badge
-                    [label]="libelleEtatAlerte(m.evaluation?.etat ?? 'ok')"
-                    [tone]="toneEtat(m.evaluation?.etat ?? 'ok')"
-                  />
-                </td>
-                <td>
-                  @if (m.runbookCode) {
-                    <span class="exp-code">{{ m.runbookCode }}</span>
-                  } @else {
-                    <span class="exp-muted">—</span>
-                  }
-                </td>
-                <td>
-                  <button type="button" class="exp-btn" (click)="ouvrirEditionSeuil(m)">
-                    {{ 'libelle.exp.sup.modifier-seuils' | texte }}
-                  </button>
-                </td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      </div>
+      </section>
     </section>
 
     <rjs-suite-drawer
@@ -275,6 +384,14 @@ const COMPARATEURS: readonly ExpMetricComparator[] = ['gt', 'lt', 'eq'];
             <input type="checkbox" [checked]="editEnabled()" (change)="editEnabled.set(inputChecked($event))" />
             <span>{{ 'libelle.exp.sup.champ-active' | texte }}</span>
           </label>
+          <div class="exp-check-row" aria-live="polite">
+            <span class="exp-field-label">{{ 'libelle.exp.v2.sup.apercu-seuil' | texte }}</span>
+            @if (apercuSeuil(); as prev) {
+              <rjs-suite-badge [label]="libelleEtatAlerte(prev)" [tone]="toneEtat(prev)" />
+            } @else {
+              <span class="exp-muted">{{ 'libelle.exp.v2.sup.apercu-indisponible' | texte }}</span>
+            }
+          </div>
           <div class="exp-actions">
             <button
               type="button"
@@ -344,8 +461,10 @@ export class ExpSupervisionPage {
   protected readonly inputChecked = inputChecked;
   protected readonly familles = FAMILLES;
   protected readonly comparateurs = COMPARATEURS;
+  protected readonly profondeurs = PROFONDEURS;
 
   protected readonly familleActive = signal<string>('toutes');
+  protected readonly profondeurSnapshots = signal<20 | 50 | 100>(20);
   protected readonly metriqueEditee = signal<ExpMetricDefRow | null>(null);
   protected readonly editWarn = signal('');
   protected readonly editCrit = signal('');
@@ -355,11 +474,40 @@ export class ExpSupervisionPage {
   protected readonly tiroirExport = signal(false);
   protected readonly ongletExport = signal<'prom' | 'alerts' | 'grafana'>('prom');
 
-  protected readonly snapshotsChrono = computed(() => [...this.store.snapshots()].reverse());
+  protected readonly snapshotsChrono = computed(() =>
+    [...this.store.snapshots()].slice(0, this.profondeurSnapshots()).reverse(),
+  );
   protected readonly serieP95 = computed(() => this.snapshotsChrono().map((s) => s.p95Ms));
   protected readonly serieRss = computed(() => this.snapshotsChrono().map((s) => s.rssMb));
   protected readonly seriePgPool = computed(() => this.snapshotsChrono().map((s) => s.pgPoolTotal));
   protected readonly serieErreurs = computed(() => this.snapshotsChrono().map((s) => s.http5xxTotal));
+
+  protected readonly grafanaBaseUrl = computed(() =>
+    baseGrafanaPour(this.store.instanceCourante()?.baseUrl),
+  );
+
+  protected readonly liensGrafana = computed(() => {
+    const base = this.grafanaBaseUrl();
+    return GRAFANA_DASHBOARDS.map((d) => ({
+      id: d.id,
+      key: d.key,
+      href: `${base}/d/${d.uid}`,
+    }));
+  });
+
+  protected readonly apercuSeuil = computed<'ok' | 'warning' | 'critical' | null>(() => {
+    const met = this.metriqueEditee();
+    if (!met) return null;
+    if (!this.editEnabled()) return 'ok';
+    const val = met.evaluation?.metricValue ?? null;
+    if (val === null) return null;
+    const comp = this.editComp();
+    const crit = parseSeuilOptionnel(this.editCrit());
+    const warn = parseSeuilOptionnel(this.editWarn());
+    if (crit !== null && franchitSeuil(val, crit, comp)) return 'critical';
+    if (warn !== null && franchitSeuil(val, warn, comp)) return 'warning';
+    return 'ok';
+  });
 
   protected readonly metriquesFiltrees = computed(() => {
     const fam = this.familleActive();
@@ -455,14 +603,23 @@ export class ExpSupervisionPage {
     this.editEnabled.set(m.enabled);
   }
 
+  protected async escaladerAlerte(al: ExpAlertRow): Promise<void> {
+    const res = await this.store.escaladerAlerteEnIncident(al.id);
+    if (res) {
+      this.store.notifier({
+        text: texteDuSite('libelle.exp.v2.sup.escalade-ok', { code: res.incident.code }),
+        link: '/exploitation/incidents',
+        linkLabel: texteDuSite('libelle.exp.v2.sup.voir-incident-lie'),
+      });
+    }
+  }
+
   protected async enregistrerSeuil(): Promise<void> {
     const met = this.metriqueEditee();
     if (!met) return;
-    const w = this.editWarn().trim();
-    const c = this.editCrit().trim();
     const ok = await this.store.modifierSeuilsMetrique(met.id, met.revision, {
-      warnThreshold: w === '' ? null : Number(w),
-      critThreshold: c === '' ? null : Number(c),
+      warnThreshold: parseSeuilOptionnel(this.editWarn()),
+      critThreshold: parseSeuilOptionnel(this.editCrit()),
       comparator: this.editComp(),
       enabled: this.editEnabled(),
     });

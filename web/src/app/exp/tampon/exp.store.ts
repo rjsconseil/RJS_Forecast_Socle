@@ -1,7 +1,9 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { traduireErreurTampon } from '../../platform/tampon';
+import type { SuiteToastNotice } from '../../suite-cadre';
 import { ExpAcces } from './exp.acces';
 import type {
+  ExpAlertEscaladeResult,
   ExpAlertEvalRow,
   ExpAlertRow,
   ExpAlertStatus,
@@ -16,6 +18,8 @@ import type {
   ExpConfigExport,
   ExpDeploymentRow,
   ExpIncStatsRow,
+  ExpIncidentKbResult,
+  ExpIncidentPreuveResult,
   ExpIncidentRow,
   ExpIncidentStatus,
   ExpInstallPlan,
@@ -33,10 +37,13 @@ import type {
   ExpRitualRow,
   ExpRunbookRow,
   ExpSecretRotationRow,
+  ExpSeverity,
   ExpSloData,
+  ExpSloParcData,
   ExpSnapshotRow,
   ExpSqlHealthData,
   ExpSyntheseData,
+  ExpTopologieData,
   ExpUninstallPlan,
 } from './exp.types';
 
@@ -84,6 +91,10 @@ export class ExpStore {
   readonly sqlSante = signal<ExpSqlHealthData | null>(null);
   readonly reqIdResult = signal<ExpReqIdResult | null>(null);
   readonly capaciteResult = signal<ExpCapacitySimResult | null>(null);
+  readonly topologie = signal<ExpTopologieData | null>(null);
+  readonly sloParc = signal<ExpSloParcData | null>(null);
+  readonly toast = signal<SuiteToastNotice | null>(null);
+  readonly brouillonYamlCapacite = signal<string | null>(null);
 
   readonly chargement = signal(false);
   readonly actionEnCours = signal(false);
@@ -508,6 +519,67 @@ export class ExpStore {
   }): Promise<ExpCapacitySimResult | null> {
     const res = await this.executer(() => this.acces.simulerCapacite(input));
     if (res) this.capaciteResult.set(res);
+    return res;
+  }
+
+  // --- V2 : Topologie, Clôture Secret, Passerelles KB/Preuve, Escalade Alerte, SLO Parc & Toast ---
+  notifier(notice: SuiteToastNotice): void {
+    this.toast.set(notice);
+  }
+
+  effacerToast(): void {
+    this.toast.set(null);
+  }
+
+  definirBrouillonYamlCapacite(yaml: string | null): void {
+    this.brouillonYamlCapacite.set(yaml);
+  }
+
+  async chargerTopologie(): Promise<void> {
+    try {
+      const data = await this.acces.lireTopologie();
+      this.topologie.set(data);
+    } catch (e) {
+      this.erreur.set(traduireErreurTampon(e).messageUtilisateur);
+    }
+  }
+
+  async chargerSloParc(): Promise<void> {
+    try {
+      const data = await this.acces.lireSloParc(this.instanceId());
+      this.sloParc.set(data);
+    } catch (e) {
+      this.erreur.set(traduireErreurTampon(e).messageUtilisateur);
+    }
+  }
+
+  async cloreRotationSecret(id: string, rev: number, notes?: string): Promise<boolean> {
+    const res = await this.executer(() => this.acces.cloreRotationSecret(id, rev, notes));
+    if (res) await Promise.all([this.chargerMco(), this.chargerSynthese()]);
+    return Boolean(res);
+  }
+
+  async capitaliserIncidentEnKb(id: string, input: { title?: string; category?: string } = {}): Promise<ExpIncidentKbResult | null> {
+    const res = await this.executer(() => this.acces.capitaliserIncidentEnKb(id, input));
+    if (res) await this.chargerIncidents();
+    return res;
+  }
+
+  async enregistrerPreuveProgramme(
+    id: string,
+    input: { deliverableCode?: string; summary?: string } = {},
+  ): Promise<ExpIncidentPreuveResult | null> {
+    const res = await this.executer(() => this.acces.enregistrerPreuveProgramme(id, input));
+    if (res) await this.chargerIncidents();
+    return res;
+  }
+
+  async escaladerAlerteEnIncident(
+    id: string,
+    input: { severity?: ExpSeverity; title?: string } = {},
+  ): Promise<ExpAlertEscaladeResult | null> {
+    const res = await this.executer(() => this.acces.escaladerAlerteEnIncident(id, input));
+    if (res) await Promise.all([this.chargerSupervision(), this.chargerIncidents(), this.chargerSynthese()]);
     return res;
   }
 }

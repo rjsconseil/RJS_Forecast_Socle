@@ -436,7 +436,13 @@ export type ChubDemande =
   | 'CHUB.EXP.DISTRIB.MATRICE.LIRE'
   | 'CHUB.EXP.DISTRIB.INSTALLATION.PLANIFIER'
   | 'CHUB.EXP.DISTRIB.INSTALLATION.ENREGISTRER'
-  | 'CHUB.EXP.DISTRIB.DESINSTALLATION.PLANIFIER';
+  | 'CHUB.EXP.DISTRIB.DESINSTALLATION.PLANIFIER'
+  | 'CHUB.EXP.CORE.TOPOLOGIE.LIRE'
+  | 'CHUB.EXP.MCO.SECRETS.CLORE_ROTATION'
+  | 'CHUB.EXP.INCIDENTS.CAPITALISER_KB'
+  | 'CHUB.EXP.INCIDENTS.PREUVE_PROGRAMME'
+  | 'CHUB.EXP.SUPERVISION.ALERTES.ESCALADER'
+  | 'CHUB.EXP.SUPERVISION.SLO.PARC';
 
 export interface ChubContratMeta {
   readonly demande: ChubDemande;
@@ -887,6 +893,12 @@ export const CHUB_CONTRATS: Readonly<Record<ChubDemande, ChubContratMeta>> = Obj
   'CHUB.EXP.DISTRIB.INSTALLATION.PLANIFIER': {"demande":"CHUB.EXP.DISTRIB.INSTALLATION.PLANIFIER","domaine":"exp-distrib","acteur":"exp","effet":"apercu","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"POST","route":"/api/exp/distrib/installations/planifier","paramsChemin":[],"parametresFixes":null},
   'CHUB.EXP.DISTRIB.INSTALLATION.ENREGISTRER': {"demande":"CHUB.EXP.DISTRIB.INSTALLATION.ENREGISTRER","domaine":"exp-distrib","acteur":"exp","effet":"mutation","transport":"json","publique":false,"idempotence":true,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"POST","route":"/api/exp/distrib/installations","paramsChemin":[],"parametresFixes":null},
   'CHUB.EXP.DISTRIB.DESINSTALLATION.PLANIFIER': {"demande":"CHUB.EXP.DISTRIB.DESINSTALLATION.PLANIFIER","domaine":"exp-distrib","acteur":"exp","effet":"apercu","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"POST","route":"/api/exp/distrib/desinstallations/planifier","paramsChemin":[],"parametresFixes":null},
+  'CHUB.EXP.CORE.TOPOLOGIE.LIRE': {"demande":"CHUB.EXP.CORE.TOPOLOGIE.LIRE","domaine":"exp-core","acteur":"exp","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/exp/core/topologie","paramsChemin":[],"parametresFixes":null},
+  'CHUB.EXP.MCO.SECRETS.CLORE_ROTATION': {"demande":"CHUB.EXP.MCO.SECRETS.CLORE_ROTATION","domaine":"exp-mco","acteur":"exp","effet":"mutation","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":true,"exigeUtilisateur":true,"methode":"POST","route":"/api/exp/mco/secrets/rotations/:id/clore","paramsChemin":["id"],"parametresFixes":null},
+  'CHUB.EXP.INCIDENTS.CAPITALISER_KB': {"demande":"CHUB.EXP.INCIDENTS.CAPITALISER_KB","domaine":"exp-incidents","acteur":"exp","effet":"mutation","transport":"json","publique":false,"idempotence":true,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"POST","route":"/api/exp/incidents/tickets/:id/capitaliser-kb","paramsChemin":["id"],"parametresFixes":null},
+  'CHUB.EXP.INCIDENTS.PREUVE_PROGRAMME': {"demande":"CHUB.EXP.INCIDENTS.PREUVE_PROGRAMME","domaine":"exp-incidents","acteur":"exp","effet":"mutation","transport":"json","publique":false,"idempotence":true,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"POST","route":"/api/exp/incidents/tickets/:id/preuve-programme","paramsChemin":["id"],"parametresFixes":null},
+  'CHUB.EXP.SUPERVISION.ALERTES.ESCALADER': {"demande":"CHUB.EXP.SUPERVISION.ALERTES.ESCALADER","domaine":"exp-supervision","acteur":"exp","effet":"mutation","transport":"json","publique":false,"idempotence":true,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"POST","route":"/api/exp/supervision/alertes/:id/escalader","paramsChemin":["id"],"parametresFixes":null},
+  'CHUB.EXP.SUPERVISION.SLO.PARC': {"demande":"CHUB.EXP.SUPERVISION.SLO.PARC","domaine":"exp-supervision","acteur":"exp","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/exp/supervision/slo/parc","paramsChemin":[],"parametresFixes":null},
 });
 
 /** Retourne vrai si la demande CHUB est une lecture qui exige un profil utilisateur actif. */

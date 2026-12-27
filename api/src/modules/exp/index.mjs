@@ -27,6 +27,9 @@ import { creerServiceIncidents } from './incidents/index.mjs';
 import { creerServiceSupervision } from './supervision/index.mjs';
 import { creerServicePerf } from './perf/index.mjs';
 import { creerServiceDistrib } from './distrib/index.mjs';
+import { creerServiceMaintenanceV2, routesMaintenanceV2 } from './demandes-maintenance-v2.mjs';
+import { creerServiceMcoV2, routesMcoV2 } from './demandes-mco-v2.mjs';
+import { creerServiceSupervisionV2, routesSupervisionV2 } from './demandes-supervision-v2.mjs';
 
 const LECTURES = [
   { nom: 'expSynthese', cle: 'id' },
@@ -47,7 +50,7 @@ export default {
   id: 'exp',
   label: 'Suite Exploitation',
   level: 3,
-  dependsOn: [],
+  dependsOn: ['programme'],
   servicesAppeles: [],
   signature: 'sig:app:exp',
   observabiliteSql: true,
@@ -86,6 +89,9 @@ export default {
     const supervision = creerServiceSupervision({ om, stateOf, lecture, observabilite, exige });
     const perf = creerServicePerf({ om, stateOf, lecture, observabilite, exige });
     const distrib = creerServiceDistrib({ om, stateOf, lecture, exige });
+    const maintenanceV2 = creerServiceMaintenanceV2({ om, stateOf, observabilite, exige });
+    const mcoV2 = creerServiceMcoV2({ om, stateOf, modules: socle.modules, exige });
+    const supervisionV2 = creerServiceSupervisionV2({ om, stateOf, lecture, exige });
 
     return {
       // ---------- Initialisation idempotente 1-clic (P1 + P2) ----------
@@ -191,6 +197,10 @@ export default {
       ...perf,
       // ---------- EXP_D_ Distribution N3 (EXP-P3 / Lot D) ----------
       ...distrib,
+      // ---------- Extensions V2 (1_Maintenance, 2_MCO, 3_Supervision) ----------
+      ...maintenanceV2,
+      ...mcoV2,
+      ...supervisionV2,
     };
   },
 
@@ -263,6 +273,11 @@ export default {
       ['POST', '/api/exp/distrib/installations/planifier', ({ ctx, body }) => s().planifierInstallationDistrib(ctx, body), LOTS_APRES],
       ['POST', '/api/exp/distrib/installations', ({ ctx, body }) => s().enregistrerInstallationDistrib(ctx, body), LOTS_APRES],
       ['POST', '/api/exp/distrib/desinstallations/planifier', ({ ctx, body }) => s().planifierDesinstallationDistrib(ctx, body), LOTS_APRES],
+
+      // Extensions V2 (1_Maintenance, 2_MCO, 3_Supervision)
+      ...routesMaintenanceV2(s),
+      ...routesMcoV2(s, LOTS_APRES),
+      ...routesSupervisionV2(s, LOTS_APRES),
     ];
   },
 };

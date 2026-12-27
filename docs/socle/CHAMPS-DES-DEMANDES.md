@@ -1,6 +1,6 @@
 # Champs envoyés et reçus par chaque demande CHUB
 
-Les 431 demandes du catalogue, avec les champs à envoyer et les champs reçus au premier niveau.
+Les 437 demandes du catalogue, avec les champs à envoyer et les champs reçus au premier niveau.
 Le détail complet, sous-champs compris, est dans [`champs-chub.json`](../../api/test/contrat/champs-chub.json).
 
 - *facultatif* : le service lit ce champ, le scénario de relevé ne l'envoie pas. Son type n'est donc pas relevé.
@@ -624,3 +624,29 @@ Fichier généré par `npm run contrat -- --maj` : ne pas le modifier à la main
 | `CHUB.EXP.DISTRIB.INSTALLATION.PLANIFIER` | apercu | `cible` texte<br>`instanceId` texte<br>`releaseId` texte<br>`remplacer` *facultatif* | `appId` texte<br>`archiveName` texte<br>`commandes` objet<br>`compatible` oui-non<br>`conflicts` liste<br>`dryRunReport` objet<br>`etapesApres` liste<br>`etapesApres[]` texte<br>`instanceCode` texte<br>`instanceId` texte<br>`label` texte<br>`missingDeps` liste<br>`packageId` texte<br>`releaseId` texte<br>`resume` texte<br>`sha256` texte<br>`version` texte |
 | `CHUB.EXP.DISTRIB.INSTALLATION.ENREGISTRER` | mutation | `backupRef` texte<br>`dryRunReport` *facultatif*<br>`installedAt` *facultatif*<br>`instanceId` texte<br>`packageId` texte<br>`releaseId` texte<br>`requestKey` texte<br>`status` texte | `installation` objet<br>`installationId` texte<br>`replayed` oui-non |
 | `CHUB.EXP.DISTRIB.DESINSTALLATION.PLANIFIER` | apercu | `cible` texte<br>`instanceId` texte<br>`packageId` texte<br>`tables` liste<br>`tables[]` texte | `appId` texte<br>`etapesApres` liste<br>`etapesApres[]` texte<br>`instanceCode` texte<br>`instanceId` texte<br>`label` texte<br>`packageId` texte<br>`temps1` objet<br>`temps2` objet |
+
+## exp-core
+
+| Demande | Effet | Champs envoyés | Champs reçus |
+|---|---|---|---|
+| `CHUB.EXP.CORE.TOPOLOGIE.LIRE` | lecture | — | `liensAdmin` liste<br>`liensAdmin[]` objet<br>`moteurExploitationOk` oui-non<br>`moteurPrincipalOk` oui-non<br>`nodeVersion` texte<br>`pgVersion` texte<br>`sbomPath` texte<br>`sbomPresent` oui-non<br>`schemas` liste<br>`schemas[]` objet |
+
+## exp-mco
+
+| Demande | Effet | Champs envoyés | Champs reçus |
+|---|---|---|---|
+| `CHUB.EXP.MCO.SECRETS.CLORE_ROTATION` | mutation | `expectedRevision` nombre<br>`id` texte<br>`notes` texte<br>`requestKey` *facultatif*<br>`secret` *facultatif*<br>`secretValue` *facultatif*<br>`value` *facultatif* | `rotation` objet<br>`written` oui-non |
+
+## exp-incidents
+
+| Demande | Effet | Champs envoyés | Champs reçus |
+|---|---|---|---|
+| `CHUB.EXP.INCIDENTS.CAPITALISER_KB` | mutation | `category` texte<br>`content` *facultatif*<br>`id` texte<br>`requestKey` texte<br>`summary` *facultatif*<br>`title` *facultatif* | `articleCode` texte<br>`incidentId` texte<br>`kbArticleId` texte<br>`title` texte |
+| `CHUB.EXP.INCIDENTS.PREUVE_PROGRAMME` | mutation | `deliverableCode` texte<br>`id` texte<br>`requestKey` texte<br>`summary` *facultatif* | `deliverableCode` texte<br>`evidenceId` texte<br>`incidentId` texte<br>`summary` texte |
+
+## exp-supervision
+
+| Demande | Effet | Champs envoyés | Champs reçus |
+|---|---|---|---|
+| `CHUB.EXP.SUPERVISION.ALERTES.ESCALADER` | mutation | `id` texte<br>`requestKey` texte<br>`severity` texte<br>`title` *facultatif* | `alert` objet<br>`incident` objet<br>`incidentId` texte<br>`replayed` oui-non |
+| `CHUB.EXP.SUPERVISION.SLO.PARC` | lecture | `instanceId` texte | `instanceId` texte<br>`items` liste<br>`items[]` objet<br>`jours30` liste<br>`jours30[]` objet |
