@@ -395,7 +395,15 @@ export type ChubDemande =
   | 'CHUB.EXP.INCIDENTS.TICKETS.CREER'
   | 'CHUB.EXP.INCIDENTS.TICKETS.AVANCER_ETAPE'
   | 'CHUB.EXP.INCIDENTS.TICKETS.CLOTURER'
-  | 'CHUB.EXP.INCIDENTS.TICKETS.EXPORTER_POSTMORTEM';
+  | 'CHUB.EXP.INCIDENTS.TICKETS.EXPORTER_POSTMORTEM'
+  | 'CHUB.EXP.DISTRIB.CATALOGUE.LIRE'
+  | 'CHUB.EXP.DISTRIB.PAQUET.PUBLIER'
+  | 'CHUB.EXP.DISTRIB.RELEASE.ENREGISTRER'
+  | 'CHUB.EXP.DISTRIB.COMPATIBILITE.VERIFIER'
+  | 'CHUB.EXP.DISTRIB.MATRICE.LIRE'
+  | 'CHUB.EXP.DISTRIB.INSTALLATION.PLANIFIER'
+  | 'CHUB.EXP.DISTRIB.INSTALLATION.ENREGISTRER'
+  | 'CHUB.EXP.DISTRIB.DESINSTALLATION.PLANIFIER';
 
 export interface ChubContratMeta {
   readonly demande: ChubDemande;
@@ -805,6 +813,14 @@ export const CHUB_CONTRATS: Readonly<Record<ChubDemande, ChubContratMeta>> = Obj
   'CHUB.EXP.INCIDENTS.TICKETS.AVANCER_ETAPE': {"demande":"CHUB.EXP.INCIDENTS.TICKETS.AVANCER_ETAPE","domaine":"exp-incidents","acteur":"exp","effet":"mutation","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":true,"exigeUtilisateur":true,"methode":"POST","route":"/api/exp/incidents/tickets/:id/etapes","paramsChemin":["id"],"parametresFixes":null},
   'CHUB.EXP.INCIDENTS.TICKETS.CLOTURER': {"demande":"CHUB.EXP.INCIDENTS.TICKETS.CLOTURER","domaine":"exp-incidents","acteur":"exp","effet":"mutation","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":true,"exigeUtilisateur":true,"methode":"POST","route":"/api/exp/incidents/tickets/:id/cloturer","paramsChemin":["id"],"parametresFixes":null},
   'CHUB.EXP.INCIDENTS.TICKETS.EXPORTER_POSTMORTEM': {"demande":"CHUB.EXP.INCIDENTS.TICKETS.EXPORTER_POSTMORTEM","domaine":"exp-incidents","acteur":"exp","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/exp/incidents/tickets/:id/postmortem","paramsChemin":["id"],"parametresFixes":null},
+  'CHUB.EXP.DISTRIB.CATALOGUE.LIRE': {"demande":"CHUB.EXP.DISTRIB.CATALOGUE.LIRE","domaine":"exp-distrib","acteur":"exp","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/exp/distrib/catalogue","paramsChemin":[],"parametresFixes":null},
+  'CHUB.EXP.DISTRIB.PAQUET.PUBLIER': {"demande":"CHUB.EXP.DISTRIB.PAQUET.PUBLIER","domaine":"exp-distrib","acteur":"exp","effet":"mutation","transport":"json","publique":false,"idempotence":true,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"POST","route":"/api/exp/distrib/paquets","paramsChemin":[],"parametresFixes":null},
+  'CHUB.EXP.DISTRIB.RELEASE.ENREGISTRER': {"demande":"CHUB.EXP.DISTRIB.RELEASE.ENREGISTRER","domaine":"exp-distrib","acteur":"exp","effet":"mutation","transport":"json","publique":false,"idempotence":true,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"POST","route":"/api/exp/distrib/releases","paramsChemin":[],"parametresFixes":null},
+  'CHUB.EXP.DISTRIB.COMPATIBILITE.VERIFIER': {"demande":"CHUB.EXP.DISTRIB.COMPATIBILITE.VERIFIER","domaine":"exp-distrib","acteur":"exp","effet":"mutation","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"POST","route":"/api/exp/distrib/compatibilite","paramsChemin":[],"parametresFixes":null},
+  'CHUB.EXP.DISTRIB.MATRICE.LIRE': {"demande":"CHUB.EXP.DISTRIB.MATRICE.LIRE","domaine":"exp-distrib","acteur":"exp","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/exp/distrib/matrice","paramsChemin":[],"parametresFixes":null},
+  'CHUB.EXP.DISTRIB.INSTALLATION.PLANIFIER': {"demande":"CHUB.EXP.DISTRIB.INSTALLATION.PLANIFIER","domaine":"exp-distrib","acteur":"exp","effet":"apercu","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"POST","route":"/api/exp/distrib/installations/planifier","paramsChemin":[],"parametresFixes":null},
+  'CHUB.EXP.DISTRIB.INSTALLATION.ENREGISTRER': {"demande":"CHUB.EXP.DISTRIB.INSTALLATION.ENREGISTRER","domaine":"exp-distrib","acteur":"exp","effet":"mutation","transport":"json","publique":false,"idempotence":true,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"POST","route":"/api/exp/distrib/installations","paramsChemin":[],"parametresFixes":null},
+  'CHUB.EXP.DISTRIB.DESINSTALLATION.PLANIFIER': {"demande":"CHUB.EXP.DISTRIB.DESINSTALLATION.PLANIFIER","domaine":"exp-distrib","acteur":"exp","effet":"apercu","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"POST","route":"/api/exp/distrib/desinstallations/planifier","paramsChemin":[],"parametresFixes":null},
 });
 
 /** Retourne vrai si la demande CHUB est une lecture qui exige un profil utilisateur actif. */

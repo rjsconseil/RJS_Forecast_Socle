@@ -69,4 +69,8 @@ export const KIND_OF_PREFIX: Readonly<Record<string, string>> = {
   ems: 'expSecretRotation',
   eir: 'expRunbook',
   eit: 'expIncident',
+  edp: 'expPackage',
+  edr: 'expRelease',
+  edi: 'expInstallation',
+  edc: 'expCompatCheck',
 };

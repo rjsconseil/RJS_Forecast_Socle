@@ -3,8 +3,10 @@ import { ChubClient } from '../../chub/chub-client.service';
 import type {
   ExpBackupLocation,
   ExpBackupRow,
+  ExpCatalogueDistribData,
   ExpCheckRow,
   ExpCheckType,
+  ExpCompatResult,
   ExpDeploymentRow,
   ExpDeploymentStatus,
   ExpEnvironment,
@@ -12,17 +14,25 @@ import type {
   ExpIncidentRow,
   ExpIncidentStatus,
   ExpInstallMode,
+  ExpInstallPlan,
+  ExpInstallationRow,
+  ExpInstallationStatus,
   ExpInstanceRow,
   ExpInstanceStatus,
   ExpManifestRow,
+  ExpMatriceFlotteData,
   ExpMcoEtatData,
+  ExpPackageCategory,
+  ExpPackageRow,
   ExpPostmortemExport,
+  ExpReleaseRow,
   ExpRitualRow,
   ExpRunbookRow,
   ExpSecretCategory,
   ExpSecretRotationRow,
   ExpSeverity,
   ExpSyntheseData,
+  ExpUninstallPlan,
 } from './exp.types';
 
 /**
@@ -224,5 +234,86 @@ export class ExpAcces {
 
   exporterPostmortem(id: string): Promise<ExpPostmortemExport> {
     return this.chub.lireDonnees('CHUB.EXP.INCIDENTS.TICKETS.EXPORTER_POSTMORTEM', { id });
+  }
+
+  // --- EXP_D_ : Catalogue & Distribution d'Applications N3 (EXP-P3 / Lot D) ---
+  lireCatalogueDistrib(query?: { categorie?: string; q?: string; instanceId?: string | null }): Promise<ExpCatalogueDistribData> {
+    return this.chub.lireDonnees('CHUB.EXP.DISTRIB.CATALOGUE.LIRE', {
+      ...(query?.categorie ? { categorie: query.categorie } : {}),
+      ...(query?.q ? { q: query.q } : {}),
+      ...(query?.instanceId ? { instanceId: query.instanceId } : {}),
+    });
+  }
+
+  publierPaquetDistrib(input: {
+    appId: string;
+    label: string;
+    categorie: ExpPackageCategory;
+    description?: string;
+    sqlSchema?: string;
+    sqlPrefix?: string;
+    chubPrefix?: string;
+    basePath?: string;
+    latestVersion?: string;
+    servicesN2?: string[];
+  }): Promise<{ packageId: string; paquet: ExpPackageRow }> {
+    return this.chub.executerDonnees('CHUB.EXP.DISTRIB.PAQUET.PUBLIER', { ...input });
+  }
+
+  enregistrerReleaseDistrib(input: {
+    packageId?: string;
+    appId?: string;
+    version: string;
+    archiveName?: string;
+    sizeBytes?: number;
+    sha256: string;
+    manifest?: Record<string, unknown>;
+    releaseNotes?: string;
+  }): Promise<{ releaseId: string; release: ExpReleaseRow; paquet: ExpPackageRow }> {
+    return this.chub.executerDonnees('CHUB.EXP.DISTRIB.RELEASE.ENREGISTRER', { ...input });
+  }
+
+  verifierCompatibiliteDistrib(input: {
+    instanceId: string;
+    releaseId: string;
+  }): Promise<ExpCompatResult> {
+    return this.chub.executerDonnees('CHUB.EXP.DISTRIB.COMPATIBILITE.VERIFIER', { ...input });
+  }
+
+  lireMatriceFlotteDistrib(query?: { instanceId?: string | null; categorie?: string }): Promise<ExpMatriceFlotteData> {
+    return this.chub.lireDonnees('CHUB.EXP.DISTRIB.MATRICE.LIRE', {
+      ...(query?.instanceId ? { instanceId: query.instanceId } : {}),
+      ...(query?.categorie ? { categorie: query.categorie } : {}),
+    });
+  }
+
+  planifierInstallationDistrib(input: {
+    instanceId: string;
+    releaseId: string;
+    cible?: string;
+    remplacer?: boolean;
+  }): Promise<ExpInstallPlan> {
+    return this.chub.apercevoirDonnees('CHUB.EXP.DISTRIB.INSTALLATION.PLANIFIER', { ...input });
+  }
+
+  enregistrerInstallationDistrib(input: {
+    instanceId: string;
+    releaseId: string;
+    packageId?: string;
+    status?: ExpInstallationStatus;
+    backupRef?: string;
+    dryRunReport?: Record<string, unknown>;
+  }): Promise<{ installationId: string; installation: ExpInstallationRow }> {
+    return this.chub.executerDonnees('CHUB.EXP.DISTRIB.INSTALLATION.ENREGISTRER', { ...input });
+  }
+
+  planifierDesinstallationDistrib(input: {
+    instanceId: string;
+    packageId?: string;
+    appId?: string;
+    cible?: string;
+    tables?: string[];
+  }): Promise<ExpUninstallPlan> {
+    return this.chub.apercevoirDonnees('CHUB.EXP.DISTRIB.DESINSTALLATION.PLANIFIER', { ...input });
   }
 }

@@ -8,10 +8,12 @@
   "programme"
  ],
  "communs": [
+  "libelle.exp.dist.intro",
   "libelle.exp.inc.runbooks-titre",
   "libelle.exp.inst.editeur-titre",
   "libelle.exp.intro",
   "libelle.exp.mco.nuits-titre",
+  "libelle.exp.nav.catalogue-n3",
   "libelle.exp.nav.incidents",
   "libelle.exp.nav.installation",
   "libelle.exp.nav.inventaire",

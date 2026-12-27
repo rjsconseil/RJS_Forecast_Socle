@@ -1,4 +1,6 @@
-// Suite Exploitation (`exp`, EXP-P1) : indicateurs calculés par PROC_EXP_* (`champs`) et saisies opérateur (`saisies`).
+// Suite Exploitation (`exp`, EXP-P1 + EXP-P3) : indicateurs calculés par PROC_EXP_* (`champs`) et saisies opérateur (`saisies`).
+import { CHAMPS_EXP_P3, SAISIES_EXP_P3 } from './champs-p3.mjs';
+
 const n = (nom, nature = null) => ({ nom, nature });
 const s = (nom, description) => ({ nom, description });
 
@@ -6,6 +8,7 @@ export const champs = {
   scoreSante: n('Score de santé d’instance', 'registre'),
   tauxReussiteNuits30jPct: n('Taux de réussite des nuits (30 j)', 'registre'),
   couvertureRunbooksPct: n('Couverture des runbooks éprouvés', 'registre'),
+  ...CHAMPS_EXP_P3,
 };
 
 export const saisies = {
@@ -17,4 +20,5 @@ export const saisies = {
   fileName: s('Fichier de sauvegarde', 'Le nom de l’archive de sauvegarde PostgreSQL recensée pour la règle 3-2-1.'),
   secretCategory: s('Famille de secret', 'La catégorie du secret tourné (SOCLE_AUTH_SECRET, SOCLE_METRICS_TOKEN, TLS_CERT ou PG_PASSWORD), sans jamais stocker sa valeur.'),
   postmortem: s('Bilan post-mortem', 'L’analyse des causes, de l’impact et des actions préventives rédigée à la clôture d’un incident ou d’un exercice.'),
+  ...SAISIES_EXP_P3,
 };

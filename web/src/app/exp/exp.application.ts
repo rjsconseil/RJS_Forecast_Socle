@@ -57,6 +57,16 @@ const sections = textesALaLecture([{
       result: 'libelle.exp.nav.incidents',
       exact: true,
     },
+    {
+      id: 'exp-catalogue-n3',
+      label: 'libelle.exp.nav.catalogue-n3',
+      link: `${ACCUEIL}/catalogue-n3`,
+      symbol: '▤',
+      tone: 'nav-teal',
+      description: 'libelle.exp.dist.intro',
+      result: 'libelle.exp.nav.catalogue-n3',
+      exact: true,
+    },
   ],
 }] satisfies PlanSection[]);
 
@@ -85,6 +95,11 @@ const routes: Route[] = [{
       path: 'incidents',
       title: t('libelle.exp.nav.incidents'),
       loadComponent: () => import('./vues/exp-incidents.page').then((m) => m.ExpIncidentsPage),
+    },
+    {
+      path: 'catalogue-n3',
+      title: t('libelle.exp.nav.catalogue-n3'),
+      loadComponent: () => import('./vues/exp-catalogue-n3.page').then((m) => m.ExpCatalogueN3Page),
     },
   ],
 }];

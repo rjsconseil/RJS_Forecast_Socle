@@ -6,6 +6,7 @@ import { ExpCadrePage } from './cadre/exp-cadre.page';
 import { ExpAcces } from './tampon/exp.acces';
 import { ExpStore } from './tampon/exp.store';
 import type { ExpSyntheseData } from './tampon/exp.types';
+import { ExpCatalogueN3Page } from './vues/exp-catalogue-n3.page';
 import { ExpIncidentsPage } from './vues/exp-incidents.page';
 import { ExpInstallationPage } from './vues/exp-installation.page';
 import { ExpInventairePage } from './vues/exp-inventaire.page';
@@ -157,18 +158,83 @@ function makeMockAcces() {
     avancerEtape: vi.fn().mockResolvedValue({ incident: { id: 'eit_1' } }),
     cloturerTicket: vi.fn().mockResolvedValue({ incident: { id: 'eit_1' } }),
     exporterPostmortem: vi.fn().mockResolvedValue({ schema: 'rjs-forecast-postmortem/1.0', exportedAt: '2026-12-27', ticket: {}, runbook: null, instance: null, markdown: '# Post-mortem INC-001' }),
+    lireCatalogueDistrib: vi.fn().mockResolvedValue({
+      items: [
+        {
+          id: 'edp_1', appId: 'mon-projet-de-vie', label: 'Mon projet de vie', categorie: 'metier',
+          description: 'Interface standard', sqlSchema: 'public', sqlPrefix: 'MPV', chubPrefix: 'CHUB.MPV.',
+          basePath: '/mon-projet-de-vie', latestVersion: '1.3.0', servicesN2: ['budget'], revision: 1,
+          releases: [{ id: 'edr_1', packageId: 'edp_1', version: '1.3.0', archiveName: 'mon-projet-de-vie-1.3.0.tgz', sizeBytes: 180000, sha256: 'aaa', manifest: {}, releaseNotes: '', publishedAt: '2026-12-27T08:00:00Z', revision: 1 }],
+          latestRelease: { id: 'edr_1', packageId: 'edp_1', version: '1.3.0', archiveName: 'mon-projet-de-vie-1.3.0.tgz', sizeBytes: 180000, sha256: 'aaa', manifest: {}, releaseNotes: '', publishedAt: '2026-12-27T08:00:00Z', revision: 1 },
+        },
+        {
+          id: 'edp_2', appId: 'programme', label: 'Pilotage Programme', categorie: 'programme',
+          description: 'Poste de commandement', sqlSchema: 'Program', sqlPrefix: 'PRG', chubPrefix: 'CHUB.PRG.',
+          basePath: '/programme', latestVersion: '1.3.0', servicesN2: [], revision: 1,
+          releases: [{ id: 'edr_2', packageId: 'edp_2', version: '1.3.0', archiveName: 'programme-1.3.0.tgz', sizeBytes: 210000, sha256: 'bbb', manifest: {}, releaseNotes: '', publishedAt: '2026-12-27T08:00:00Z', revision: 1 }],
+          latestRelease: { id: 'edr_2', packageId: 'edp_2', version: '1.3.0', archiveName: 'programme-1.3.0.tgz', sizeBytes: 210000, sha256: 'bbb', manifest: {}, releaseNotes: '', publishedAt: '2026-12-27T08:00:00Z', revision: 1 },
+        },
+        {
+          id: 'edp_3', appId: 'exp', label: 'Suite Exploitation', categorie: 'exploitation',
+          description: 'Suite Operations', sqlSchema: 'Operations', sqlPrefix: 'EXP', chubPrefix: 'CHUB.EXP.',
+          basePath: '/exploitation', latestVersion: '1.3.0', servicesN2: [], revision: 1,
+          releases: [{ id: 'edr_3', packageId: 'edp_3', version: '1.3.0', archiveName: 'exp-1.3.0.tgz', sizeBytes: 190000, sha256: 'ccc', manifest: {}, releaseNotes: '', publishedAt: '2026-12-27T08:00:00Z', revision: 1 }],
+          latestRelease: { id: 'edr_3', packageId: 'edp_3', version: '1.3.0', archiveName: 'exp-1.3.0.tgz', sizeBytes: 190000, sha256: 'ccc', manifest: {}, releaseNotes: '', publishedAt: '2026-12-27T08:00:00Z', revision: 1 },
+        },
+      ],
+      installations: [{ id: 'edi_1', instanceId: 'eci_1', releaseId: 'edr_1', packageId: 'edp_1', status: 'installe', installedAt: '2026-12-27T08:00:00Z', backupRef: '', dryRunReport: {}, revision: 1 }],
+      compatChecks: [],
+    }),
+    lireMatriceFlotteDistrib: vi.fn().mockResolvedValue({
+      items: [
+        { id: 'eci_1:edp_1', instanceId: 'eci_1', instanceCode: 'MAC-LOCAL', packageId: 'edp_1', appId: 'mon-projet-de-vie', label: 'Mon projet de vie', categorie: 'metier', installedVersion: '1.3.0', latestVersion: '1.3.0', status: 'installe', aMettreAJour: false },
+        { id: 'eci_1:edp_2', instanceId: 'eci_1', instanceCode: 'MAC-LOCAL', packageId: 'edp_2', appId: 'programme', label: 'Pilotage Programme', categorie: 'programme', installedVersion: '1.2.0', latestVersion: '1.3.0', status: 'maj_dispo', aMettreAJour: true },
+        { id: 'eci_2:edp_3', instanceId: 'eci_2', instanceCode: 'VPS-STG', packageId: 'edp_3', appId: 'exp', label: 'Suite Exploitation', categorie: 'exploitation', installedVersion: null, latestVersion: '1.3.0', status: 'non_installe', aMettreAJour: false },
+      ],
+      instances: SYNTHESE_MOCK.instances,
+      paquets: [],
+    }),
+    publierPaquetDistrib: vi.fn().mockResolvedValue({ packageId: 'edp_4', paquet: { id: 'edp_4', appId: 'atelier', label: 'Atelier', categorie: 'metier', description: '', sqlSchema: 'public', sqlPrefix: 'AT', chubPrefix: 'CHUB.AT.', basePath: '/atelier', latestVersion: '', servicesN2: [], revision: 1 } }),
+    enregistrerReleaseDistrib: vi.fn().mockResolvedValue({ releaseId: 'edr_4', release: { id: 'edr_4', packageId: 'edp_2', version: '1.4.0', archiveName: 'programme-1.4.0.tgz', sizeBytes: 0, sha256: 'deadbeef', manifest: {}, releaseNotes: '', publishedAt: null, revision: 1 }, paquet: {} }),
+    verifierCompatibiliteDistrib: vi.fn().mockResolvedValue({
+      checkId: 'edc_1',
+      check: { id: 'edc_1', instanceId: 'eci_1', releaseId: 'edr_2', compatible: false, conflicts: [{ type: 'sqlPrefix', detail: 'Collision SQL PRG' }], missingDeps: [{ type: 'socleVersion', detail: 'Socle requis >=2.0.0' }], checkedAt: '2026-12-27T09:00:00Z', revision: 1 },
+      compatible: false,
+      conflicts: [{ type: 'sqlPrefix', detail: 'Collision SQL PRG' }],
+      missingDeps: [{ type: 'socleVersion', detail: 'Socle requis >=2.0.0' }],
+      resume: 'Incompatible : 1 conflit(s) et 1 prérequis manquant(s)',
+    }),
+    planifierInstallationDistrib: vi.fn().mockResolvedValue({
+      instanceId: 'eci_1', instanceCode: 'MAC-LOCAL', packageId: 'edp_2', appId: 'programme', label: 'Pilotage Programme',
+      releaseId: 'edr_2', version: '1.3.0', archiveName: 'programme-1.3.0.tgz', sha256: 'bbb',
+      compatible: true, conflicts: [], missingDeps: [], resume: 'Compatible : 0 conflit',
+      dryRunReport: {},
+      commandes: {
+        empaqueter: 'npm run app:empaqueter -- --id programme --tarball',
+        dryRun: 'npm run app:installer -- --paquet .livraison/applications/programme-1.3.0.tgz --dry-run',
+        installer: 'npm run app:installer -- --paquet .livraison/applications/programme-1.3.0.tgz',
+      },
+      etapesApres: ['npm run chub:contrats', 'npm run build'],
+    }),
+    enregistrerInstallationDistrib: vi.fn().mockResolvedValue({ installationId: 'edi_2', installation: { id: 'edi_2' } }),
+    planifierDesinstallationDistrib: vi.fn().mockResolvedValue({
+      instanceId: 'eci_1', instanceCode: 'MAC-LOCAL', packageId: 'edp_2', appId: 'programme', label: 'Pilotage Programme',
+      temps1: { titre: 'Temps 1', commandeSimulation: 'npm run app:desinstaller -- --id programme', commandeApplication: 'npm run app:desinstaller -- --id programme --confirmer', donneesPreservees: true },
+      temps2: { titre: 'Temps 2', schema: 'Program', sqlPrefix: 'PRG', tables: [], sansCascade: true, gardeSqlState: '2BP01', commandePurge: 'npm run app:desinstaller -- --id programme --purger-donnees --schema Program --confirmer' },
+      etapesApres: ['npm run chub:contrats', 'npm run build'],
+    }),
   };
 }
 
 describe('Suite Exploitation (EXP-P1) · Cadre + 4 vues lazy-loaded', () => {
-  it('EXP_APPLICATION charge paresseusement le cadre et les 4 vues /exploitation/*', async () => {
+  it('EXP_APPLICATION charge paresseusement le cadre et les 5 vues /exploitation/*', async () => {
     const rootRoute = EXP_APPLICATION.routes[0];
     expect(await rootRoute.loadComponent?.()).toBe(ExpCadrePage);
     const loaded = await Promise.all((rootRoute.children ?? []).map((c) => c.loadComponent?.()));
-    expect(loaded).toEqual([ExpInventairePage, ExpInstallationPage, ExpMcoPage, ExpIncidentsPage]);
+    expect(loaded).toEqual([ExpInventairePage, ExpInstallationPage, ExpMcoPage, ExpIncidentsPage, ExpCatalogueN3Page]);
   });
 
-  it('ExpCadrePage monte SuiteShell avec 4 onglets, sélecteur d’instance, relire, init et niveaux de santé', async () => {
+  it('ExpCadrePage monte SuiteShell avec 5 onglets, sélecteur d’instance, relire, init et niveaux de santé', async () => {
     const acces = makeMockAcces();
     TestBed.configureTestingModule({
       imports: [ExpCadrePage],
@@ -180,7 +246,7 @@ describe('Suite Exploitation (EXP-P1) · Cadre + 4 vues lazy-loaded', () => {
     f.detectChanges();
 
     expect(acces.lireSynthese).toHaveBeenCalled();
-    expect(f.nativeElement.querySelectorAll('.suite-nav-link').length).toBe(4);
+    expect(f.nativeElement.querySelectorAll('.suite-nav-link').length).toBe(5);
     expect(f.nativeElement.querySelectorAll('.suite-engines rjs-suite-badge').length).toBe(2);
 
     const sel = f.nativeElement.querySelector('select.exp-select') as HTMLSelectElement;
@@ -540,5 +606,133 @@ describe('Suite Exploitation (EXP-P1) · Cadre + 4 vues lazy-loaded', () => {
     (root.querySelector('aside .exp-btn-primary') as HTMLButtonElement).click();
     await f.whenStable();
     expect(acces.creerTicket).toHaveBeenCalled();
+  });
+
+  it('Vue Catalogue N3 (EXP-P3) : filtres, compatibilité SQL, matrice flotte, assistant install/désinstall 2 temps et tiroirs publication', async () => {
+    const acces = makeMockAcces();
+    TestBed.configureTestingModule({
+      imports: [ExpCatalogueN3Page],
+      providers: [provideRouter([]), ExpStore, { provide: ExpAcces, useValue: acces }],
+    });
+    const store = TestBed.inject(ExpStore);
+    await store.chargerTout();
+
+    const f = TestBed.createComponent(ExpCatalogueN3Page);
+    f.detectChanges();
+    const root = f.nativeElement as HTMLElement;
+
+    // 1. Catalogue des paquets N3 + filtres catégorie & recherche
+    expect(root.querySelectorAll('article.exp-card').length).toBe(3);
+    const catFilter = root.querySelector('#exp-dist-cat-filter') as HTMLSelectElement;
+    catFilter.value = 'programme'; catFilter.dispatchEvent(new Event('change'));
+    f.detectChanges();
+    expect(root.querySelectorAll('article.exp-card').length).toBe(1);
+    catFilter.value = ''; catFilter.dispatchEvent(new Event('change'));
+    const search = root.querySelector('.suite-search-input') as HTMLInputElement;
+    search.value = 'programme'; search.dispatchEvent(new Event('input'));
+    f.detectChanges();
+    expect(root.querySelectorAll('article.exp-card').length).toBe(1);
+    search.value = ''; search.dispatchEvent(new Event('input'));
+    f.detectChanges();
+
+    // 2. Vérifier compatibilité SQL depuis une carte + afficher bannière conflits & prérequis
+    const card2Btns = root.querySelectorAll<HTMLButtonElement>('article.exp-card:nth-child(2) button');
+    card2Btns[0].click();
+    await f.whenStable();
+    f.detectChanges();
+    expect(acces.verifierCompatibiliteDistrib).toHaveBeenCalled();
+    expect(root.textContent).toContain('Collision SQL PRG');
+    expect(root.textContent).toContain('Socle requis >=2.0.0');
+
+    // 3. Planifier désinstallation depuis la carte programme (bascule vers Assistant)
+    card2Btns[2].click();
+    await f.whenStable();
+    f.detectChanges();
+    expect(acces.planifierDesinstallationDistrib).toHaveBeenCalled();
+    expect(root.textContent).toContain('--purger-donnees');
+
+    // 4. Onglet Matrice Flotte + filtre catégorie + planifier depuis une ligne non installée
+    const tabs = root.querySelectorAll<HTMLButtonElement>('[role="tab"]');
+    tabs[1].click();
+    f.detectChanges();
+    expect(root.querySelectorAll('tbody tr').length).toBe(3);
+    const matCat = root.querySelector('#exp-dist-mat-cat') as HTMLSelectElement;
+    matCat.value = 'exploitation'; matCat.dispatchEvent(new Event('change'));
+    f.detectChanges();
+    expect(root.querySelectorAll('tbody tr').length).toBe(1);
+    (root.querySelector('tbody tr button') as HTMLButtonElement).click();
+    await f.whenStable();
+    f.detectChanges();
+    expect(acces.planifierInstallationDistrib).toHaveBeenCalled();
+
+    // 5. Assistant : changer instance, paquet, release, cible, remplacer, backupRef, tables + simuler/enregistrer/désinstaller
+    const setVal = (sel: string, v: string, ev: 'input' | 'change' = 'input') => {
+      const el = root.querySelector(sel) as HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
+      el.value = v; el.dispatchEvent(new Event(ev));
+    };
+    setVal('#exp-dist-ast-inst', 'eci_2', 'change');
+    setVal('#exp-dist-ast-pkg', 'edp_2', 'change');
+    setVal('#exp-dist-ast-rel', 'edr_2', 'change');
+    setVal('#exp-dist-ast-cible', '/tmp/cible-test');
+    setVal('#exp-dist-ast-backup', 'dump-test.dump');
+    setVal('#exp-dist-ast-tables', 'PRG_items');
+    const cbRemp = root.querySelector('#exp-dist-ast-remplacer') as HTMLInputElement;
+    cbRemp.checked = true; cbRemp.dispatchEvent(new Event('change'));
+    f.detectChanges();
+
+    const astBtns = root.querySelectorAll<HTMLButtonElement>('.exp-grid-2 .exp-actions button');
+    astBtns[0].click(); // compat
+    await f.whenStable();
+    astBtns[1].click(); // planifier install
+    await f.whenStable();
+    astBtns[3].click(); // planifier desinstall
+    await f.whenStable();
+    astBtns[2].click(); // enregistrer install (bascule matrice)
+    await f.whenStable();
+    f.detectChanges();
+    expect(acces.enregistrerInstallationDistrib).toHaveBeenCalled();
+
+    // 6. Tiroirs : Publier un paquet N3 + Enregistrer une version
+    const headBtns = root.querySelectorAll<HTMLButtonElement>('.exp-panel-head .exp-actions button');
+    headBtns[1].click(); // tiroir paquet
+    f.detectChanges();
+    setVal('#exp-dist-pkg-appid', 'atelier');
+    setVal('#exp-dist-pkg-label', 'Atelier N3');
+    setVal('#exp-dist-pkg-cat', 'metier', 'change');
+    setVal('#exp-dist-pkg-desc', 'Application de test');
+    setVal('#exp-dist-pkg-schema', 'public');
+    setVal('#exp-dist-pkg-sqlprefix', 'AT');
+    setVal('#exp-dist-pkg-chub', 'CHUB.AT.');
+    setVal('#exp-dist-pkg-path', '/atelier');
+    setVal('#exp-dist-pkg-n2', 'budget');
+    f.detectChanges();
+    (root.querySelector('aside .exp-btn-primary') as HTMLButtonElement).click();
+    await f.whenStable();
+    f.detectChanges();
+    expect(acces.publierPaquetDistrib).toHaveBeenCalled();
+
+    headBtns[0].click(); // tiroir release
+    f.detectChanges();
+    setVal('#exp-dist-rel-pkg', 'edp_2', 'change');
+    setVal('#exp-dist-rel-ver', '1.4.0');
+    setVal('#exp-dist-rel-archive', 'programme-1.4.0.tgz');
+    setVal('#exp-dist-rel-sha', 'deadbeef');
+    setVal('#exp-dist-rel-socle', '>=1.3.0 <2.0.0');
+    setVal('#exp-dist-rel-notes', 'Release test');
+    f.detectChanges();
+    const drawers = root.querySelectorAll<HTMLElement>('aside');
+    const relDrawer = drawers[drawers.length - 1];
+    (relDrawer.querySelector('.exp-btn-primary') as HTMLButtonElement).click();
+    await f.whenStable();
+    expect(acces.enregistrerReleaseDistrib).toHaveBeenCalled();
+
+    // Revenir sur l'onglet catalogue, réinitialiser le filtre et couvrir le bouton Planifier installation depuis une carte
+    tabs[0].click();
+    f.detectChanges();
+    const catFilter2 = root.querySelector('#exp-dist-cat-filter') as HTMLSelectElement;
+    catFilter2.value = ''; catFilter2.dispatchEvent(new Event('change'));
+    f.detectChanges();
+    (root.querySelectorAll<HTMLButtonElement>('article.exp-card:nth-child(2) button')[1]).click();
+    await f.whenStable();
   });
 });

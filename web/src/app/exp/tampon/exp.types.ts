@@ -263,3 +263,153 @@ export interface ExpPostmortemExport {
   instance: ExpInstanceRow | null;
   markdown: string;
 }
+
+// --- EXP_D_ : Catalogue & Distribution d'Applications N3 (EXP-P3 / Lot D) ---
+export type ExpPackageCategory = 'metier' | 'programme' | 'exploitation';
+export type ExpInstallationStatus = 'planifie' | 'installe' | 'maj_dispo' | 'desinstalle_code' | 'retire';
+export type ExpMatriceStatus = ExpInstallationStatus | 'non_installe';
+
+export interface ExpReleaseRow {
+  id: string;
+  packageId: string;
+  version: string;
+  archiveName: string;
+  sizeBytes: number;
+  sha256: string;
+  manifest: Record<string, unknown>;
+  releaseNotes: string;
+  publishedAt: string | null;
+  revision: number;
+}
+
+export interface ExpPackageRow {
+  id: string;
+  appId: string;
+  label: string;
+  categorie: ExpPackageCategory;
+  description: string;
+  sqlSchema: string;
+  sqlPrefix: string;
+  chubPrefix: string;
+  basePath: string;
+  latestVersion: string;
+  servicesN2: string[];
+  revision: number;
+  releases?: ExpReleaseRow[];
+  latestRelease?: ExpReleaseRow | null;
+}
+
+export interface ExpInstallationRow {
+  id: string;
+  instanceId: string;
+  releaseId: string;
+  packageId: string;
+  status: ExpInstallationStatus;
+  installedAt: string | null;
+  backupRef: string;
+  dryRunReport: Record<string, unknown>;
+  revision: number;
+}
+
+export interface ExpCompatIssue {
+  type: string;
+  value?: string | null;
+  required?: string | null;
+  actual?: string | null;
+  conflictingAppId?: string | null;
+  conflictingLabel?: string | null;
+  detail: string;
+}
+
+export interface ExpCompatCheckRow {
+  id: string;
+  instanceId: string;
+  releaseId: string;
+  compatible: boolean;
+  conflicts: ExpCompatIssue[];
+  missingDeps: ExpCompatIssue[];
+  checkedAt: string | null;
+  revision: number;
+}
+
+export interface ExpCompatResult {
+  checkId: string;
+  check: ExpCompatCheckRow;
+  compatible: boolean;
+  conflicts: ExpCompatIssue[];
+  missingDeps: ExpCompatIssue[];
+  resume: string;
+}
+
+export interface ExpCatalogueDistribData {
+  items: ExpPackageRow[];
+  installations: ExpInstallationRow[];
+  compatChecks: ExpCompatCheckRow[];
+}
+
+export interface ExpMatriceFlotteRow {
+  id: string;
+  instanceId: string;
+  instanceCode: string;
+  packageId: string;
+  appId: string;
+  label: string;
+  categorie: ExpPackageCategory;
+  installedVersion: string | null;
+  latestVersion: string;
+  status: ExpMatriceStatus;
+  aMettreAJour: boolean;
+}
+
+export interface ExpMatriceFlotteData {
+  items: ExpMatriceFlotteRow[];
+  instances: ExpInstanceRow[];
+  paquets: ExpPackageRow[];
+}
+
+export interface ExpInstallPlan {
+  instanceId: string;
+  instanceCode: string;
+  packageId: string;
+  appId: string;
+  label: string;
+  releaseId: string;
+  version: string;
+  archiveName: string;
+  sha256: string;
+  compatible: boolean;
+  conflicts: ExpCompatIssue[];
+  missingDeps: ExpCompatIssue[];
+  resume: string;
+  dryRunReport: Record<string, unknown>;
+  commandes: {
+    empaqueter: string;
+    dryRun: string;
+    installer: string;
+  };
+  etapesApres: string[];
+}
+
+export interface ExpUninstallPlan {
+  instanceId: string;
+  instanceCode: string;
+  packageId: string;
+  appId: string;
+  label: string;
+  temps1: {
+    titre: string;
+    commandeSimulation: string;
+    commandeApplication: string;
+    donneesPreservees: boolean;
+  };
+  temps2: {
+    titre: string;
+    schema: string;
+    sqlPrefix: string | null;
+    tables: string[];
+    sansCascade: boolean;
+    gardeSqlState: string;
+    commandePurge: string;
+  };
+  etapesApres: string[];
+}

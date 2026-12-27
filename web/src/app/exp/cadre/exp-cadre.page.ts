@@ -100,6 +100,8 @@ export class ExpCadrePage implements OnInit {
     const ritRetard = syn?.rituelsEnRetard ?? 0;
     const incOuv = inc?.incidentsOuverts ?? 0;
     const p1p2 = syn?.incidentsP1P2Ouverts ?? 0;
+    const nbPaquets = this.store.paquets().length;
+    const nbMaj = this.store.matriceFlotte().filter((m) => m.aMettreAJour).length;
 
     return [
       {
@@ -134,6 +136,14 @@ export class ExpCadrePage implements OnInit {
         link: '/exploitation/incidents',
         badge: incOuv > 0 ? incOuv : (inc?.runbooksTotal ? inc.runbooksTotal : null),
         badgeTone: p1p2 > 0 ? 'danger' : incOuv > 0 ? 'warn' : 'accent',
+      },
+      {
+        id: 'catalogue-n3',
+        label: texteDuSite('libelle.exp.nav.catalogue-n3'),
+        icon: '▤',
+        link: '/exploitation/catalogue-n3',
+        badge: nbMaj > 0 ? nbMaj : (nbPaquets > 0 ? nbPaquets : null),
+        badgeTone: nbMaj > 0 ? 'warn' : 'info',
       },
     ];
   });

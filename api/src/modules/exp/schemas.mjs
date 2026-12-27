@@ -5,6 +5,8 @@
 //   - Aucune colonne nommée `kind` (réservée à M_OM_BASE).
 //   - Aucune valeur de secret stockée en base (uniquement métadonnées/dates dans EXP_M_secret_rotations).
 
+import { COLLECTIONS_EXP_P3, KINDS_EXP_P3, SCHEMAS_EXP_P3 } from './schemas-p3.mjs';
+
 /** Collections de l'application `exp` résidant physiquement dans le schéma "Operations". */
 export const COLLECTIONS_EXP_OPERATIONS = Object.freeze([
   'expInstances',
@@ -17,6 +19,7 @@ export const COLLECTIONS_EXP_OPERATIONS = Object.freeze([
   'expSecretRotations',
   'expRunbooks',
   'expIncidents',
+  ...COLLECTIONS_EXP_P3,
 ]);
 
 /** Natures d'objets de la Suite Exploitation (`exp`) avec préfixes OM uniques. */
@@ -95,6 +98,7 @@ export const KINDS_EXP = Object.freeze({
       instanceId: { kind: 'expInstance', required: true },
     },
   },
+  ...KINDS_EXP_P3,
 });
 
 /** Schémas déclaratifs M_EXT_C_schema (10 tables dans "Operations"). */
@@ -252,4 +256,5 @@ export const SCHEMAS_EXP = Object.freeze({
     },
     index: [{ field: 'instanceId', parUtilisateur: true }],
   },
+  ...SCHEMAS_EXP_P3,
 });

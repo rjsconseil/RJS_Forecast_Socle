@@ -160,6 +160,67 @@ export async function scenarioExp({ parler, cookie, requestKey }) {
   await dire('GET', `/api/exp/incidents/tickets/${incCree.incidentId}/postmortem`);
   await dire('GET', `/api/exp/incidents/tickets?instanceId=${localId}`);
 
-  // 6. Relit synthèse finale avec toutes les données peuplées (ageDerniereNuitHeures, règle 3-2-1, etc.).
+  // 6. EXP_D_ : Catalogue & Distribution N3, Compatibilité SQL, Matrice Flotte & Plans install/uninstall (EXP-P3 / Lot D).
+  await dire('GET', `/api/exp/distrib/catalogue?instanceId=${localId}`);
+  const pkgCree = await dire('POST', '/api/exp/distrib/paquets', {
+    requestKey: requestKey(),
+    appId: 'atelier-contrat',
+    label: 'Atelier Contrat N3',
+    categorie: 'metier',
+    description: 'Application N3 de recette contrat',
+    sqlSchema: 'public',
+    sqlPrefix: 'ATC',
+    chubPrefix: 'CHUB.ATELIER_CONTRAT.',
+    basePath: '/atelier-contrat',
+    latestVersion: '1.0.0',
+    servicesN2: ['budget'],
+  });
+  const relCree = await dire('POST', '/api/exp/distrib/releases', {
+    requestKey: requestKey(),
+    packageId: pkgCree.packageId,
+    version: '1.0.0',
+    archiveName: 'atelier-contrat-1.0.0.tgz',
+    sizeBytes: 32768,
+    sha256: '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef',
+    manifest: {
+      requires: {
+        socle: '>=1.3.0 <2.0.0',
+        moteurSite: '>=3.0.0 <4.0.0',
+        moteurFinancement: '>=1.0.0 <2.0.0',
+        chubProtocol: '1.0.0',
+        servicesN2: ['budget'],
+      },
+      database: { schema: 'public', prefix: 'ATC' },
+      chubPrefix: 'CHUB.ATELIER_CONTRAT.',
+      basePath: '/atelier-contrat',
+    },
+    releaseNotes: 'Publication initiale contrat',
+  });
+  await dire('POST', '/api/exp/distrib/compatibilite', {
+    instanceId: instCree.instanceId,
+    releaseId: relCree.releaseId,
+  });
+  await dire('POST', '/api/exp/distrib/installations/planifier', {
+    instanceId: instCree.instanceId,
+    releaseId: relCree.releaseId,
+    cible: '/opt/forecast-staging',
+  });
+  await dire('POST', '/api/exp/distrib/installations', {
+    requestKey: requestKey(),
+    instanceId: instCree.instanceId,
+    releaseId: relCree.releaseId,
+    packageId: pkgCree.packageId,
+    status: 'installe',
+    backupRef: 'base-nuit-20261210_023000.dump',
+  });
+  await dire('GET', '/api/exp/distrib/matrice');
+  await dire('POST', '/api/exp/distrib/desinstallations/planifier', {
+    instanceId: instCree.instanceId,
+    packageId: pkgCree.packageId,
+    cible: '/opt/forecast-staging',
+    tables: ['ATC_items'],
+  });
+
+  // 7. Relit synthèse finale avec toutes les données peuplées (ageDerniereNuitHeures, règle 3-2-1, etc.).
   await dire('GET', `/api/exp/core/synthese?instanceId=${localId}`);
 }
