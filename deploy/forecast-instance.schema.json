@@ -1,0 +1,329 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://rjsconseil.fr/schemas/forecast-instance.schema.json",
+  "title": "Manifeste déclaratif d'instance RJS Forecast",
+  "description": "Décrit l'état cible d'une instance RJS Forecast (modes M1 à M6) sans jamais stocker de secret en clair : seules des références de variables d'environnement (*EnvRef) ou de fichiers (*File) sont autorisées.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "apiVersion",
+    "kind",
+    "instance",
+    "environment",
+    "installMode",
+    "domain",
+    "ports",
+    "postgresql",
+    "apiReplicas",
+    "backup321",
+    "monitoring",
+    "security"
+  ],
+  "properties": {
+    "apiVersion": {
+      "type": "string",
+      "const": "forecast.rjs/v1"
+    },
+    "kind": {
+      "type": "string",
+      "const": "ForecastInstance"
+    },
+    "instance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["code"],
+      "properties": {
+        "code": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]{1,47}$",
+          "description": "Identifiant unique kebab-case de l'instance (ex. forecast-mac-prod)."
+        },
+        "label": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "owner": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "release": {
+          "type": "string",
+          "pattern": "^(v?[0-9]+\\.[0-9]+\\.[0-9]+(-[a-zA-Z0-9.-]+)?|main|latest)$"
+        },
+        "installDir": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 256
+        }
+      }
+    },
+    "environment": {
+      "type": "string",
+      "enum": ["local", "staging", "prod"],
+      "description": "Environnement d'exploitation cible."
+    },
+    "installMode": {
+      "type": "string",
+      "enum": ["M1", "M2", "M3", "M4", "M5", "M6"],
+      "description": "Méthode d'installation RJSF-ME-01 : M1 dev, M2 Mac launchd, M3 Linux systemd, M4 Docker Compose, M5 Boîte noire, M6 Paquets autonomes."
+    },
+    "domain": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["host", "tls"],
+      "properties": {
+        "host": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 253,
+          "pattern": "^[a-zA-Z0-9.-]+$"
+        },
+        "tls": {
+          "type": "string",
+          "enum": ["none-local", "caddy-letsencrypt", "nginx-custom", "ingress-tls"]
+        },
+        "allowedHosts": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 253
+          }
+        },
+        "allowedOrigins": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^https?://[a-zA-Z0-9.:-]+$"
+          }
+        },
+        "trustProxy": {
+          "type": "boolean"
+        },
+        "trustedHops": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 5
+        }
+      }
+    },
+    "ports": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["apiStart", "site", "postgres"],
+      "properties": {
+        "apiStart": {
+          "type": "integer",
+          "minimum": 1024,
+          "maximum": 65500
+        },
+        "site": {
+          "type": "integer",
+          "minimum": 1024,
+          "maximum": 65535
+        },
+        "postgres": {
+          "type": "integer",
+          "minimum": 1024,
+          "maximum": 65535
+        },
+        "mcoExporter": {
+          "type": "integer",
+          "minimum": 1024,
+          "maximum": 65535
+        }
+      }
+    },
+    "postgresql": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["engine", "host", "database", "role", "sslMode", "poolSize", "partitionCache", "passwordEnvRef"],
+      "properties": {
+        "engine": {
+          "type": "string",
+          "enum": ["postgresql-17", "postgresql-16"]
+        },
+        "host": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 253,
+          "pattern": "^[a-zA-Z0-9.-]+$"
+        },
+        "database": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{1,62}$"
+        },
+        "role": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{1,62}$"
+        },
+        "sslMode": {
+          "type": "string",
+          "enum": ["disable", "prefer", "require", "verify-ca", "verify-full"]
+        },
+        "poolSize": {
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 100
+        },
+        "partitionCache": {
+          "type": "integer",
+          "minimum": 8,
+          "maximum": 1024
+        },
+        "passwordEnvRef": {
+          "type": "string",
+          "pattern": "^[A-Z][A-Z0-9_]{2,63}$",
+          "description": "Nom de la variable d'environnement portant le mot de passe PG (jamais le mot de passe lui-même)."
+        },
+        "urlEnvRef": {
+          "type": "string",
+          "pattern": "^[A-Z][A-Z0-9_]{2,63}$"
+        },
+        "dataDir": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 256
+        }
+      }
+    },
+    "apiReplicas": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["count", "drainMs"],
+      "properties": {
+        "count": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 16
+        },
+        "drainMs": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 60000
+        },
+        "chubRateLimitPerMin": {
+          "type": "integer",
+          "minimum": 60,
+          "maximum": 60000
+        },
+        "useManifest": {
+          "type": "boolean"
+        },
+        "logJson": {
+          "type": "boolean"
+        },
+        "logLevel": {
+          "type": "string",
+          "enum": ["debug", "info", "warn", "error"]
+        }
+      }
+    },
+    "backup321": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["enabled", "schedule", "retentionDays", "localDir", "verifyRestore"],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "schedule": {
+          "type": "string",
+          "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+        },
+        "retentionDays": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 365
+        },
+        "localDir": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 256
+        },
+        "offsiteTarget": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 256
+        },
+        "offsiteEncrypted": {
+          "type": "boolean"
+        },
+        "verifyRestore": {
+          "type": "boolean"
+        }
+      }
+    },
+    "monitoring": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["enabled", "prometheusScrape"],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "prometheusScrape": {
+          "type": "boolean"
+        },
+        "metricsTokenEnvRef": {
+          "type": "string",
+          "pattern": "^[A-Z][A-Z0-9_]{2,63}$"
+        },
+        "metricsTokenFile": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 256
+        },
+        "mcoExporterEnabled": {
+          "type": "boolean"
+        },
+        "lokiEnabled": {
+          "type": "boolean"
+        },
+        "alertChannels": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "enum": ["email", "slack", "ntfy", "webhook", "macos"]
+          }
+        }
+      }
+    },
+    "security": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["authMode", "authSecretEnvRef", "cookieSecure"],
+      "properties": {
+        "authMode": {
+          "type": "string",
+          "enum": ["local", "required"]
+        },
+        "authSecretEnvRef": {
+          "type": "string",
+          "pattern": "^[A-Z][A-Z0-9_]{2,63}$",
+          "description": "Nom de la variable d'environnement portant le secret HMAC-SHA256 (>= 32 caractères)."
+        },
+        "authSecretPreviousEnvRef": {
+          "type": "string",
+          "pattern": "^[A-Z][A-Z0-9_]{2,63}$"
+        },
+        "cookieSecure": {
+          "type": "boolean"
+        },
+        "totpRecommended": {
+          "type": "boolean"
+        },
+        "disableRecetteReset": {
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}

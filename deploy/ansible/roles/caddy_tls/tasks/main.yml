@@ -1,0 +1,51 @@
+---
+- name: Installer la clé GPG officielle Caddy
+  ansible.builtin.get_url:
+    url: https://dl.cloudsmith.io/public/caddy/stable/gpg.key
+    dest: /usr/share/keyrings/caddy-stable-archive-keyring.asc
+    mode: "0644"
+
+- name: Ajouter le dépôt APT officiel Caddy
+  ansible.builtin.apt_repository:
+    repo: "deb [signed-by=/usr/share/keyrings/caddy-stable-archive-keyring.asc] https://dl.cloudsmith.io/public/caddy/stable/deb/debian any-version main"
+    filename: caddy-stable
+    state: present
+
+- name: Installer Caddy
+  ansible.builtin.apt:
+    name: caddy
+    state: present
+    update_cache: true
+
+- name: Déployer /etc/caddy/Caddyfile (TLS auto, SSE flush_interval -1, /metrics bloqué)
+  ansible.builtin.copy:
+    dest: /etc/caddy/Caddyfile
+    owner: root
+    group: root
+    mode: "0644"
+    validate: "caddy validate --adapter caddyfile --config %s"
+    content: |
+      # Géré par Ansible (rôle caddy_tls) — Ne met jamais index.html en cache, préserve les nonces CSP et SSE.
+      {% if forecast_caddy_email | default('') | length > 0 %}
+      {
+          email {{ forecast_caddy_email }}
+      }
+      {% endif %}
+
+      {{ forecast_domain }} {
+          encode zstd gzip
+          @metrics path /metrics /metrics/*
+          respond @metrics 403
+          reverse_proxy 127.0.0.1:{{ forecast_site_port }} {
+              flush_interval -1
+              header_up Host {host}
+              header_up X-Forwarded-Proto {scheme}
+          }
+      }
+  notify: Recharger Caddy
+
+- name: Activer et démarrer Caddy
+  ansible.builtin.systemd:
+    name: caddy
+    state: started
+    enabled: true

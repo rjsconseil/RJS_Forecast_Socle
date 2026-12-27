@@ -1,0 +1,86 @@
+---
+- name: Installer les paquets socle de sécurité et d'exploitation
+  ansible.builtin.apt:
+    name:
+      - ca-certificates
+      - curl
+      - gnupg
+      - jq
+      - ufw
+      - fail2ban
+      - unattended-upgrades
+      - acl
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Créer le groupe système dédié rjs
+  ansible.builtin.group:
+    name: "{{ forecast_group }}"
+    system: true
+    state: present
+
+- name: Créer l'utilisateur système non privilégié rjs
+  ansible.builtin.user:
+    name: "{{ forecast_user }}"
+    group: "{{ forecast_group }}"
+    system: true
+    create_home: true
+    shell: /usr/sbin/nologin
+    state: present
+
+- name: Créer l'arborescence standard /opt/rjs-forecast et les dossiers de sauvegardes
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: directory
+    owner: "{{ forecast_user }}"
+    group: "{{ forecast_group }}"
+    mode: "{{ item.mode }}"
+  loop:
+    - { path: "{{ forecast_install_dir }}", mode: "0750" }
+    - { path: "{{ forecast_install_dir }}/releases", mode: "0750" }
+    - { path: "{{ forecast_install_dir }}/shared", mode: "0750" }
+    - { path: "{{ forecast_install_dir }}/shared/api/data", mode: "0700" }
+    - { path: "{{ forecast_backup_dir }}", mode: "0700" }
+    - { path: "/etc/rjs-forecast", mode: "0750" }
+
+- name: Configurer les limites descripteurs de fichiers (nofile) pour l'utilisateur rjs
+  ansible.builtin.copy:
+    dest: /etc/security/limits.d/99-rjs-forecast.conf
+    owner: root
+    group: root
+    mode: "0644"
+    content: |
+      {{ forecast_user }} soft nofile {{ forecast_nofile_limit }}
+      {{ forecast_user }} hard nofile {{ forecast_nofile_limit }}
+
+- name: Appliquer le profil sysctl réseau et mémoire pour Forecast
+  ansible.builtin.copy:
+    dest: /etc/sysctl.d/99-rjs-forecast.conf
+    owner: root
+    group: root
+    mode: "0644"
+    content: |
+      net.core.somaxconn = 1024
+      net.ipv4.tcp_keepalive_time = 60
+      vm.swappiness = 10
+  notify: Recharger sysctl
+
+- name: Autoriser strictement les ports entrants configurés (22, 80, 443)
+  community.general.ufw:
+    rule: allow
+    port: "{{ item.split('/')[0] }}"
+    proto: "{{ item.split('/')[1] }}"
+  loop: "{{ forecast_ufw_allowed_ports }}"
+
+- name: Activer le pare-feu UFW avec refus par défaut en entrée
+  community.general.ufw:
+    state: enabled
+    policy: deny
+    direction: incoming
+
+- name: Activer fail2ban
+  ansible.builtin.systemd:
+    name: fail2ban
+    state: started
+    enabled: true

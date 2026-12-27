@@ -1,0 +1,133 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "rjs-forecast.fullname" . }}-api
+  labels:
+    {{- include "rjs-forecast.labels" . | nindent 4 }}
+    app.kubernetes.io/component: api
+spec:
+  {{- if not .Values.hpa.enabled }}
+  replicas: {{ .Values.api.replicaCount }}
+  {{- end }}
+  selector:
+    matchLabels:
+      {{- include "rjs-forecast.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: api
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  template:
+    metadata:
+      labels:
+        {{- include "rjs-forecast.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: api
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: {{ .Values.api.port | quote }}
+        prometheus.io/path: "/metrics"
+    spec:
+      terminationGracePeriodSeconds: {{ .Values.api.terminationGracePeriodSeconds }}
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+      containers:
+        - name: api
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.api.port }}
+              protocol: TCP
+          env:
+            - name: NODE_ENV
+              value: "production"
+            - name: SOCLE_AUTH
+              value: "required"
+            - name: SOCLE_COOKIE_SECURE
+              value: "1"
+            - name: SOCLE_TRUST_PROXY
+              value: "1"
+            - name: SOCLE_TRUSTED_HOPS
+              value: {{ .Values.api.trustedHops | quote }}
+            - name: SOCLE_ALLOWED_HOSTS
+              value: {{ .Values.domain | quote }}
+            - name: SOCLE_ALLOWED_ORIGINS
+              value: {{ printf "https://%s" .Values.domain | quote }}
+            - name: SOCLE_HOST
+              value: "0.0.0.0"
+            - name: J1_API_PORT
+              value: {{ .Values.api.port | quote }}
+            - name: SOCLE_USE_MANIFEST
+              value: "1"
+            - name: SOCLE_LOG_JSON
+              value: "1"
+            - name: SOCLE_LOG_LEVEL
+              value: {{ .Values.api.logLevel | quote }}
+            - name: SOCLE_PG_POOL
+              value: {{ .Values.api.pgPool | quote }}
+            - name: SOCLE_PARTITION_CACHE
+              value: {{ .Values.api.partitionCache | quote }}
+            - name: SOCLE_DRAIN_MS
+              value: {{ .Values.api.drainMs | quote }}
+            - name: SOCLE_CHUB_RATE_LIMIT
+              value: {{ .Values.api.chubRateLimitPerMin | quote }}
+            - name: SOCLE_INSTANCE_ID
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+            - name: SOCLE_AUTH_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.secrets.existingSecret }}
+                  key: SOCLE_AUTH_SECRET
+            - name: SOCLE_PG_URL
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.secrets.existingSecret }}
+                  key: SOCLE_PG_URL
+            - name: SOCLE_METRICS_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.secrets.existingSecret }}
+                  key: SOCLE_METRICS_TOKEN
+                  optional: true
+          readinessProbe:
+            httpGet:
+              path: /api/health
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3
+          livenessProbe:
+            httpGet:
+              path: /api/health
+              port: http
+            initialDelaySeconds: 15
+            periodSeconds: 15
+            timeoutSeconds: 3
+            failureThreshold: 3
+          lifecycle:
+            preStop:
+              exec:
+                command:
+                  - /bin/sh
+                  - -c
+                  - "sleep {{ .Values.api.preStopSleepSeconds }}"
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+          resources:
+            {{- toYaml .Values.api.resources | nindent 12 }}
+      volumes:
+        - name: tmp
+          emptyDir: {}

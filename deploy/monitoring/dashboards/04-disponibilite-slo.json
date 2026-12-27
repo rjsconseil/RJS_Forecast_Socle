@@ -1,0 +1,90 @@
+{
+  "title": "04 — RJS Forecast · Disponibilité, SLO & Journaux Corrélés",
+  "uid": "rjs-forecast-04-slo",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "30s",
+  "timezone": "browser",
+  "tags": ["rjs-forecast", "slo", "disponibilite", "loki"],
+  "time": { "from": "now-24h", "to": "now" },
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Disponibilité Sondes 30 j (SLO >= 99.9 %)",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "x": 0, "y": 0, "w": 6, "h": 4 },
+      "targets": [
+        { "refId": "A", "expr": "100 * avg_over_time(probe_success{job=\"blackbox-exporter\"}[30d])", "legendFormat": "SLO Sondes %" }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Fiabilité API sans 5xx 30 j (SLO >= 99.95 %)",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "x": 6, "y": 0, "w": 6, "h": 4 },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "100 * (1 - sum(increase(rjs_http_errors_5xx_total[30d])) / clamp_min(sum(increase(rjs_http_requests_total[30d])), 1))",
+          "legendFormat": "SLO API %"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Instances en draining",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "x": 12, "y": 0, "w": 6, "h": 4 },
+      "targets": [
+        { "refId": "A", "expr": "sum(rjs_instance_draining)", "legendFormat": "Draining" }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Expiration certificat TLS (jours)",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "x": 18, "y": 0, "w": 6, "h": 4 },
+      "targets": [
+        { "refId": "A", "expr": "(min(probe_ssl_earliest_cert_expiry) - time()) / 86400", "legendFormat": "Jours TLS" }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Sondes Blackbox (Disponibilité & Étanchéité 404 hors-CHUB)",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "x": 0, "y": 4, "w": 12, "h": 7 },
+      "targets": [
+        { "refId": "A", "expr": "probe_success{job=~\"blackbox-.*\"}", "legendFormat": "{{job}} — {{instance}}" },
+        { "refId": "B", "expr": "probe_duration_seconds{job=\"blackbox-exporter\"} * 1000", "legendFormat": "Durée sonde ms ({{instance}})" }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "Uptime processus API (secondes)",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "x": 12, "y": 4, "w": 12, "h": 7 },
+      "targets": [
+        { "refId": "A", "expr": "rjs_process_uptime_seconds", "legendFormat": "{{instance}}" }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "logs",
+      "title": "Journaux d'erreurs & lenteurs API corrélés (Loki — reqId / traceId)",
+      "datasource": { "type": "loki", "uid": "loki" },
+      "gridPos": { "x": 0, "y": 11, "w": 24, "h": 8 },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "{service=\"api\"} | json | level=~\"warn|error\" or durationMs > 250"
+        }
+      ]
+    }
+  ]
+}

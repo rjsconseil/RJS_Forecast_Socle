@@ -1,0 +1,74 @@
+---
+- name: Installer la clé GPG officielle du dépôt PGDG
+  ansible.builtin.get_url:
+    url: https://www.postgresql.org/media/keys/ACCC4CF8.asc
+    dest: /usr/share/keyrings/postgresql-pgdg.asc
+    mode: "0644"
+
+- name: Ajouter le dépôt APT PGDG pour PostgreSQL {{ forecast_pg_version }}
+  ansible.builtin.apt_repository:
+    repo: "deb [signed-by=/usr/share/keyrings/postgresql-pgdg.asc] https://apt.postgresql.org/pub/repos/apt {{ ansible_distribution_release }}-pgdg main"
+    filename: pgdg
+    state: present
+
+- name: Installer PostgreSQL {{ forecast_pg_version }} et les bibliothèques clientes
+  ansible.builtin.apt:
+    name:
+      - "postgresql-{{ forecast_pg_version }}"
+      - "postgresql-client-{{ forecast_pg_version }}"
+      - "postgresql-contrib-{{ forecast_pg_version }}"
+      - python3-psycopg2
+    state: present
+    update_cache: true
+
+- name: Déployer la configuration optimisée RJS Forecast (corrélation x-request-id et pg_stat_statements)
+  ansible.builtin.copy:
+    dest: "/etc/postgresql/{{ forecast_pg_version }}/main/conf.d/99-rjs-forecast.conf"
+    owner: postgres
+    group: postgres
+    mode: "0640"
+    content: |
+      # Configuration RJS Forecast (INST-02 / OBS-05)
+      listen_addresses = '{{ forecast_pg_listen_addresses }}'
+      max_connections = {{ forecast_pg_max_connections }}
+      shared_buffers = '{{ forecast_pg_shared_buffers }}'
+      effective_cache_size = '{{ forecast_pg_effective_cache_size }}'
+      work_mem = '{{ forecast_pg_work_mem }}'
+      shared_preload_libraries = 'pg_stat_statements'
+      log_line_prefix = '%m [%p] app=%a user=%u db=%d '
+      log_min_duration_statement = {{ forecast_pg_log_min_duration_ms }}
+      log_checkpoints = on
+      log_lock_waits = on
+      ssl = on
+  notify: Redémarrer PostgreSQL 17
+
+- name: Démarrer et activer PostgreSQL {{ forecast_pg_version }}
+  ansible.builtin.systemd:
+    name: postgresql
+    state: started
+    enabled: true
+
+- name: Créer ou mettre à jour le rôle applicatif {{ forecast_pg_role }}
+  become_user: postgres
+  community.postgresql.postgresql_user:
+    name: "{{ forecast_pg_role }}"
+    password: "{{ vault_postgres_password }}"
+    role_attr_flags: LOGIN
+    state: present
+  no_log: true
+
+- name: Créer la base UTF-8 {{ forecast_pg_database }} détenue par {{ forecast_pg_role }}
+  become_user: postgres
+  community.postgresql.postgresql_db:
+    name: "{{ forecast_pg_database }}"
+    owner: "{{ forecast_pg_role }}"
+    encoding: UTF8
+    template: template0
+    state: present
+
+- name: Activer l'extension pg_stat_statements dans {{ forecast_pg_database }}
+  become_user: postgres
+  community.postgresql.postgresql_ext:
+    name: pg_stat_statements
+    db: "{{ forecast_pg_database }}"
+    state: present

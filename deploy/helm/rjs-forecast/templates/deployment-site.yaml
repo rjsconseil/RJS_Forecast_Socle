@@ -1,0 +1,79 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "rjs-forecast.fullname" . }}-site
+  labels:
+    {{- include "rjs-forecast.labels" . | nindent 4 }}
+    app.kubernetes.io/component: site
+spec:
+  replicas: {{ .Values.site.replicaCount }}
+  selector:
+    matchLabels:
+      {{- include "rjs-forecast.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: site
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  template:
+    metadata:
+      labels:
+        {{- include "rjs-forecast.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: site
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+      containers:
+        - name: site
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command: ["node", "scripts/site-server.mjs"]
+          ports:
+            - name: http
+              containerPort: {{ .Values.site.port }}
+              protocol: TCP
+          env:
+            - name: NODE_ENV
+              value: "production"
+            - name: SOCLE_SITE_HOST
+              value: "0.0.0.0"
+            - name: SOCLE_SITE_PORT
+              value: {{ .Values.site.port | quote }}
+            - name: SOCLE_DRAIN_MS
+              value: {{ .Values.site.drainMs | quote }}
+            - name: SOCLE_API_UPSTREAMS
+              value: {{ printf "http://%s-api:%d" (include "rjs-forecast.fullname" .) (int .Values.service.apiPort) | quote }}
+            - name: SOCLE_LOG_JSON
+              value: "1"
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 3
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 15
+            timeoutSeconds: 3
+            failureThreshold: 3
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+          resources:
+            {{- toYaml .Values.site.resources | nindent 12 }}
+      volumes:
+        - name: tmp
+          emptyDir: {}

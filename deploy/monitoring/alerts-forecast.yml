@@ -1,0 +1,166 @@
+# Règles d'alerte Prometheus officielles RJS Forecast (RJSF-PE-02 §4.3 — 12 règles sur 3 axes).
+# Axes couverts : Disponibilité (4), Performances (4), MCO & Sécurité (4).
+
+groups:
+  - name: rjs-forecast-disponibilite
+    rules:
+      - alert: ForecastApiDown
+        expr: up{job="rjs-forecast-api"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          priorite: P1
+          axe: disponibilite
+        annotations:
+          summary: "Instance API RJS Forecast injoignable ({{ $labels.instance }})"
+          description: "L'instance API {{ $labels.instance }} ne répond plus au scrape Prometheus depuis plus de 1 minute."
+          runbook: "RJSF-ME-03#I-01"
+
+      - alert: ForecastTauxErreurs5xxEleve
+        expr: |
+          100 * sum(rate(rjs_http_errors_5xx_total[5m]))
+          / clamp_min(sum(rate(rjs_http_requests_total[5m])), 1e-6) > 1
+        for: 3m
+        labels:
+          severity: critical
+          priorite: P1
+          axe: disponibilite
+        annotations:
+          summary: "Taux d'erreurs HTTP 5xx > 1 % sur 5 min"
+          description: "Le taux d'erreurs serveur 5xx dépasse le budget SLO sur les 5 dernières minutes."
+          runbook: "RJSF-ME-03#I-02"
+
+      - alert: ForecastPgListenDeconnecte
+        expr: min(rjs_pg_listen_connected) == 0
+        for: 2m
+        labels:
+          severity: critical
+          priorite: P1
+          axe: disponibilite
+        annotations:
+          summary: "Canal PostgreSQL LISTEN/NOTIFY déconnecté (SSE temps réel coupé)"
+          description: "Au moins une instance API n'est plus connectée au canal PostgreSQL LISTEN/NOTIFY depuis plus de 2 minutes."
+          runbook: "RJSF-ME-03#I-06"
+
+      - alert: ForecastInstanceDrainBloque
+        expr: max(rjs_instance_draining) == 1
+        for: 2m
+        labels:
+          severity: warning
+          priorite: P2
+          axe: disponibilite
+        annotations:
+          summary: "Instance bloquée en état draining depuis plus de 2 minutes"
+          description: "Une instance API reste en état rjs_instance_draining=1 au-delà du délai SOCLE_DRAIN_MS."
+          runbook: "RJSF-ME-03#I-03"
+
+  - name: rjs-forecast-performances
+    rules:
+      - alert: ForecastLatenceHttpP95Elevee
+        expr: |
+          histogram_quantile(0.95, sum(rate(rjs_http_request_duration_ms_bucket[5m])) by (le)) > 250
+        for: 5m
+        labels:
+          severity: warning
+          priorite: P2
+          axe: performance
+        annotations:
+          summary: "Latence HTTP p95 > 250 ms pendant 5 minutes"
+          description: "La latence p95 dépasse 250 ms ; investiguer via Loki (reqId) et pg_stat_statements."
+          runbook: "RJSF-ME-03#perf-latence"
+
+      - alert: ForecastPgPoolSature
+        expr: sum(rjs_pg_pool_waiting) > 0
+        for: 30s
+        labels:
+          severity: warning
+          priorite: P2
+          axe: performance
+        annotations:
+          summary: "Requêtes en attente de connexion dans le pool PostgreSQL"
+          description: "Des requêtes patientent dans le pool pg (rjs_pg_pool_waiting > 0) : vérifier verrous et SOCLE_PG_POOL."
+          runbook: "RJSF-ME-03#I-09"
+
+      - alert: ForecastThrashingCacheLru
+        expr: sum(rate(rjs_store_evictions_total[5m])) > 1
+        for: 5m
+        labels:
+          severity: warning
+          priorite: P2
+          axe: performance
+        annotations:
+          summary: "Évictions LRU continues (> 1/s) — augmenter SOCLE_PARTITION_CACHE"
+          description: "Le cache de partitions subit des évictions soutenues (> 1/s sur 5 min)."
+          runbook: "RJSF-ME-03#perf-lru"
+
+      - alert: ForecastMemoireRssElevee
+        expr: max(rjs_process_resident_memory_bytes) > 805306368
+        for: 10m
+        labels:
+          severity: warning
+          priorite: P2
+          axe: performance
+        annotations:
+          summary: "Mémoire RSS d'une instance API > 768 Mo"
+          description: "L'empreinte mémoire RSS dépasse 768 Mo pendant 10 minutes consécutives."
+          runbook: "RJSF-ME-03#perf-memoire"
+
+  - name: rjs-forecast-mco-et-securite
+    rules:
+      - alert: ForecastAppelHorsChubDetecte
+        expr: sum(increase(rjs_chub_hors_chub_rejected_total[15m])) > 0
+        for: 0m
+        labels:
+          severity: warning
+          priorite: P2
+          axe: mco
+        annotations:
+          summary: "Tentative(s) d'accès direct hors CHUB rejetées en 404"
+          description: "Un client ou un scanner a sollicité une ancienne route directe hors /api/chub/*."
+          runbook: "RJSF-ME-03#I-04"
+
+      - alert: ForecastRateLimitChubActif
+        expr: sum(increase(rjs_chub_rate_limited_total[5m])) > 10
+        for: 1m
+        labels:
+          severity: warning
+          priorite: P2
+          axe: mco
+        annotations:
+          summary: "Limitation de débit CHUB (429) déclenchée > 10 fois en 5 min"
+          description: "Vérifier une éventuelle boucle client front ou un trafic abusif."
+          runbook: "RJSF-ME-03#I-05"
+
+      - alert: ForecastNuitEnRetardOuEchec
+        expr: |
+          rjs_mco_nuit_age_heures > 26
+          or rjs_mco_nuit_age_heures < 0
+          or rjs_mco_nuit_ok == 0
+          or rjs_mco_restauration_ok == 0
+        for: 5m
+        labels:
+          severity: critical
+          priorite: P1
+          axe: mco
+        annotations:
+          summary: "Travail de nuit en retard (> 26 h), en échec ou sans preuve de restauration"
+          description: "La sauvegarde nocturne vérifiée est trop ancienne (> 26 h) ou en erreur ; bloquer toute migration jusqu'à rétablissement."
+          runbook: "RJSF-ME-03#mco-nuit"
+
+      - alert: ForecastIntegriteBaseAnomalie
+        expr: |
+          (rjs_mco_garanties_non_validees
+           + rjs_mco_liens_casses
+           + rjs_mco_financement_anomalies
+           + rjs_mco_exploitation_anomalies
+           + rjs_mco_anomalies_total) > 0
+          or rjs_mco_base_a_jour == 0
+        for: 0m
+        labels:
+          severity: critical
+          priorite: P1
+          axe: mco
+        annotations:
+          summary: "Anomalie d'intégrité SQL détectée (base, financement ou exploitation)"
+          description: "Une anomalie d'intégrité ou une dérive de version de base a été relevée par rjs-mco-exporter."
+          runbook: "RJSF-ME-03#mco-integrite"

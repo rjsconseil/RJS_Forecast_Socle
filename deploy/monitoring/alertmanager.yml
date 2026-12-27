@@ -1,0 +1,61 @@
+# Configuration Alertmanager RJS Forecast (OBS-01)
+# Routage strict par priorité : P1 Critical (immédiat), P2 Warning (ouvré), P3 Info (journal).
+# Zéro secret en dur : injecter les URL/mots de passe via fichiers montés (/run/secrets/*) ou relais interne.
+
+global:
+  resolve_timeout: 5m
+
+route:
+  receiver: p3-info
+  group_by: ["alertname", "axe", "instance"]
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 4h
+  routes:
+    - matchers:
+        - severity = "critical"
+      receiver: p1-critical
+      group_wait: 10s
+      group_interval: 2m
+      repeat_interval: 30m
+      continue: false
+
+    - matchers:
+        - severity = "warning"
+      receiver: p2-warning
+      group_wait: 1m
+      group_interval: 10m
+      repeat_interval: 4h
+      continue: false
+
+    - matchers:
+        - severity = "info"
+      receiver: p3-info
+      group_wait: 2m
+      group_interval: 30m
+      repeat_interval: 24h
+
+inhibit_rules:
+  - source_matchers:
+      - severity = "critical"
+    target_matchers:
+      - severity = "warning"
+    equal: ["instance", "axe"]
+
+receivers:
+  - name: p1-critical
+    webhook_configs:
+      - url: "http://alert-relay.interne:8080/hooks/p1-critical"
+        send_resolved: true
+        max_alerts: 20
+
+  - name: p2-warning
+    webhook_configs:
+      - url: "http://alert-relay.interne:8080/hooks/p2-warning"
+        send_resolved: true
+        max_alerts: 20
+
+  - name: p3-info
+    webhook_configs:
+      - url: "http://alert-relay.interne:8080/hooks/p3-info"
+        send_resolved: false

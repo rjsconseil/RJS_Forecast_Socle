@@ -1,0 +1,11 @@
+---
+- name: Redémarrer PostgreSQL 17
+  ansible.builtin.systemd:
+    name: postgresql
+    state: restarted
+    enabled: true
+
+- name: Recharger PostgreSQL 17
+  ansible.builtin.systemd:
+    name: postgresql
+    state: reloaded

@@ -1,0 +1,53 @@
+# INST-05 — Banc CI Install-Matrix (validation périodique et à la demande, sans ralentir les PR courantes).
+name: Install-Matrix (Installation & Observabilité)
+
+permissions:
+  contents: read
+
+on:
+  workflow_dispatch:
+    inputs:
+      clean_room:
+        description: "Exécuter la simulation clean-room isolée (Mac / Docker / Linux)"
+        required: false
+        type: boolean
+        default: true
+  schedule:
+    # Exécution hebdomadaire chaque lundi à 04h00 UTC
+    - cron: "0 4 * * 1"
+
+jobs:
+  install-matrix:
+    name: Matrice d'installation (M2/M3/M4, Ansible, OpenTofu, Helm, Observabilité)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Installer les dépendances racine
+        run: npm ci
+
+      - name: Vérifier la matrice d'installation et générer le rapport JSON
+        run: |
+          if [ "${{ github.event.inputs.clean_room }}" = "false" ]; then
+            npm run install:matrix -- --verifier --json > install-matrix-report.json
+          else
+            npm run install:matrix -- --verifier --clean-room --json > install-matrix-report.json
+          fi
+          cat install-matrix-report.json
+
+      - name: Exécuter les tests live Infrastructure & Observabilité
+        run: node --test api/test/infra-observabilite.test.mjs
+
+      - name: Archiver le rapport Install-Matrix
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: install-matrix-report-${{ github.run_number }}
+          path: install-matrix-report.json
+          retention-days: 30

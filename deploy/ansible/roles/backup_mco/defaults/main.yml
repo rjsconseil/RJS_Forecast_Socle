@@ -1,0 +1,8 @@
+---
+forecast_user: rjs
+forecast_group: rjs
+forecast_install_dir: /opt/rjs-forecast
+forecast_backup_dir: /var/backups/rjs-forecast
+forecast_backup_retention_days: 30
+forecast_nuit_schedule: "03:30:00"
+forecast_backup_offsite_target: ""

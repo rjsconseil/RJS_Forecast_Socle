@@ -1,0 +1,171 @@
+---
+- name: Synchroniser la release {{ forecast_release_version }} dans {{ forecast_install_dir }}/releases
+  become_user: "{{ forecast_user }}"
+  ansible.builtin.git:
+    repo: "{{ forecast_repo_url }}"
+    dest: "{{ forecast_install_dir }}/releases/{{ forecast_release_version }}"
+    version: "{{ forecast_release_version }}"
+    force: false
+    update: true
+  register: rjs_git_release
+
+- name: Installer les dépendances Node.js racine et Angular (npm ci)
+  become_user: "{{ forecast_user }}"
+  ansible.builtin.command:
+    cmd: "{{ item.cmd }}"
+    chdir: "{{ forecast_install_dir }}/releases/{{ forecast_release_version }}"
+  loop:
+    - { cmd: "npm ci --omit=dev" }
+    - { cmd: "npm ci --prefix web" }
+  when: rjs_git_release.changed
+
+- name: Construire le bundle Angular et le manifeste autonome
+  become_user: "{{ forecast_user }}"
+  ansible.builtin.command:
+    cmd: npm run build
+    chdir: "{{ forecast_install_dir }}/releases/{{ forecast_release_version }}"
+    creates: "{{ forecast_install_dir }}/releases/{{ forecast_release_version }}/api/generated/socle-manifest.json"
+
+- name: Écrire la configuration sécurisée site.env (chmod 0600, zéro secret en clair dans Git)
+  ansible.builtin.copy:
+    dest: "{{ forecast_install_dir }}/shared/api/data/site.env"
+    owner: "{{ forecast_user }}"
+    group: "{{ forecast_group }}"
+    mode: "0600"
+    content: |
+      NODE_ENV=production
+      SOCLE_INSTANCE_ID={{ forecast_instance_code | default('forecast-linux-prod') }}
+      SOCLE_AUTH=required
+      SOCLE_AUTH_SECRET={{ vault_socle_auth_secret }}
+      SOCLE_COOKIE_SECURE=1
+      SOCLE_ALLOWED_HOSTS={{ forecast_domain }}
+      SOCLE_ALLOWED_ORIGINS=https://{{ forecast_domain }}
+      SOCLE_TRUST_PROXY=1
+      SOCLE_TRUSTED_HOPS=2
+      SOCLE_PG_URL=postgres://{{ forecast_pg_role }}:{{ vault_postgres_password }}@{{ forecast_pg_host }}:{{ forecast_pg_port }}/{{ forecast_pg_database }}?sslmode={{ forecast_pg_sslmode }}
+      SOCLE_PG_POOL={{ forecast_pg_pool }}
+      SOCLE_PARTITION_CACHE={{ forecast_partition_cache }}
+      SOCLE_USE_MANIFEST=1
+      SOCLE_HOST=127.0.0.1
+      J1_API_PORT={{ forecast_api_ports[0] }}
+      SOCLE_DRAIN_MS={{ forecast_drain_ms }}
+      SOCLE_CHUB_RATE_LIMIT={{ forecast_chub_rate_limit }}
+      SOCLE_API_UPSTREAMS={{ forecast_api_ports | map('regex_replace', '^', 'http://127.0.0.1:') | join(',') }}
+      SOCLE_SITE_HOST=127.0.0.1
+      SOCLE_SITE_PORT={{ forecast_site_port }}
+      SOCLE_LOG_JSON=1
+      SOCLE_LOG_LEVEL=info
+      SOCLE_METRICS_TOKEN={{ vault_socle_metrics_token | default('') }}
+      SOCLE_MCO_EXPORTER_HOST=127.0.0.1
+      SOCLE_MCO_EXPORTER_PORT={{ forecast_mco_exporter_port }}
+  no_log: true
+  notify:
+    - Redémarrer le serveur site Forecast
+    - Redémarrer l'exporteur MCO
+
+- name: Relier api/data de la release vers shared/api/data
+  ansible.builtin.file:
+    src: "{{ forecast_install_dir }}/shared/api/data"
+    dest: "{{ forecast_install_dir }}/releases/{{ forecast_release_version }}/api/data"
+    state: link
+    force: true
+    owner: "{{ forecast_user }}"
+    group: "{{ forecast_group }}"
+
+- name: Vérifier si la base PostgreSQL 17 est déjà installée
+  become_user: "{{ forecast_user }}"
+  ansible.builtin.command:
+    cmd: npm run base:verifier
+    chdir: "{{ forecast_install_dir }}/releases/{{ forecast_release_version }}"
+  register: rjs_base_check
+  failed_when: false
+  changed_when: false
+
+- name: Initialiser la base si vierge (zéro DDL au démarrage API)
+  become_user: "{{ forecast_user }}"
+  ansible.builtin.command:
+    cmd: npm run base:installer
+    chdir: "{{ forecast_install_dir }}/releases/{{ forecast_release_version }}"
+  when: rjs_base_check.rc != 0
+
+- name: Mettre à jour atomiquement la base si déjà installée
+  become_user: "{{ forecast_user }}"
+  ansible.builtin.command:
+    cmd: npm run base:mettre-a-jour
+    chdir: "{{ forecast_install_dir }}/releases/{{ forecast_release_version }}"
+  when: rjs_base_check.rc == 0 and rjs_git_release.changed
+
+- name: Basculer atomiquement le lien symbolique current vers la nouvelle release
+  ansible.builtin.file:
+    src: "{{ forecast_install_dir }}/releases/{{ forecast_release_version }}"
+    dest: "{{ forecast_install_dir }}/current"
+    state: link
+    force: true
+    owner: "{{ forecast_user }}"
+    group: "{{ forecast_group }}"
+
+- name: Déployer les unités systemd API multi-instances et Site
+  ansible.builtin.copy:
+    remote_src: true
+    src: "{{ forecast_install_dir }}/current/deploy/{{ item }}"
+    dest: "/etc/systemd/system/{{ item }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop:
+    - rjs-forecast-api@.service
+    - rjs-forecast-site.service
+  notify: Recharger systemd
+
+- name: Déployer l'unité systemd de l'exporteur Prometheus MCO
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/rjs-mco-exporter.service
+    owner: root
+    group: root
+    mode: "0644"
+    content: |
+      [Unit]
+      Description=RJS Forecast — Exporteur Prometheus MCO
+      After=network-online.target
+
+      [Service]
+      Type=simple
+      User={{ forecast_user }}
+      Group={{ forecast_group }}
+      WorkingDirectory={{ forecast_install_dir }}/current
+      EnvironmentFile={{ forecast_install_dir }}/shared/api/data/site.env
+      ExecStart=/usr/bin/node {{ forecast_install_dir }}/current/scripts/exploitation/rjs-mco-exporter.mjs
+      Restart=on-failure
+      RestartSec=5
+      NoNewPrivileges=true
+      PrivateTmp=true
+      ProtectSystem=strict
+
+      [Install]
+      WantedBy=multi-user.target
+  when: forecast_mco_exporter_enabled | bool
+  notify:
+    - Recharger systemd
+    - Redémarrer l'exporteur MCO
+
+- name: Forcer la prise en compte des unités systemd avant le rolling restart
+  ansible.builtin.meta: flush_handlers
+
+- name: Activer et redémarrer séquentiellement chaque instance API avec contrôle /api/health
+  ansible.builtin.include_tasks: rolling_instance.yml
+  loop: "{{ forecast_api_ports }}"
+  loop_control:
+    loop_var: api_port
+
+- name: Activer et démarrer le serveur site Forecast
+  ansible.builtin.systemd:
+    name: rjs-forecast-site.service
+    state: started
+    enabled: true
+
+- name: Activer et démarrer l'exporteur MCO
+  ansible.builtin.systemd:
+    name: rjs-mco-exporter.service
+    state: started
+    enabled: true
+  when: forecast_mco_exporter_enabled | bool

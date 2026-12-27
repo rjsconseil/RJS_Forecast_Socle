@@ -1,0 +1,101 @@
+# Configuration Prometheus RJS Forecast (OBS-01)
+# Rétention TSDB configurée à 30 jours (--storage.tsdb.retention.time=30d dans docker-compose.monitoring.yml).
+# Authentification sécurisée vers /metrics via bearer_token_file (jamais de jeton en clair dans ce fichier).
+
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+  external_labels:
+    service: rjs-forecast
+
+rule_files:
+  - /etc/prometheus/alerts-forecast.yml
+
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets:
+            - alertmanager:9093
+
+scrape_configs:
+  # 1. API RJS Forecast — 23+ séries natives CHUB, HTTP, SSE, LRU, PG Pool & LISTEN/NOTIFY (scrape 15 s)
+  - job_name: rjs-forecast-api
+    scrape_interval: 15s
+    metrics_path: /metrics
+    bearer_token_file: /run/secrets/socle_metrics_token
+    static_configs:
+      - targets:
+          - api:3410
+        labels:
+          composant: api
+
+  # 2. Exporteur MCO & Intégrité autonome (nuit.json + base:verifier — scrape 60 s)
+  - job_name: rjs-mco-exporter
+    scrape_interval: 60s
+    metrics_path: /metrics
+    bearer_token_file: /run/secrets/socle_metrics_token
+    static_configs:
+      - targets:
+          - host.docker.internal:9410
+        labels:
+          composant: mco
+
+  # 3. Sondes synthétiques HTTP / TLS via blackbox_exporter (scrape 60 s)
+  - job_name: blackbox-exporter
+    scrape_interval: 60s
+    metrics_path: /probe
+    params:
+      module: [http_2xx]
+    static_configs:
+      - targets:
+          - http://site:4300/healthz
+          - http://api:3410/api/health
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: blackbox_exporter:9115
+
+  # 4. Sonde étanchéité hors-CHUB 404 via blackbox_exporter (scrape 60 s)
+  - job_name: blackbox-hors-chub-404
+    scrape_interval: 60s
+    metrics_path: /probe
+    params:
+      module: [http_404_hors_chub]
+    static_configs:
+      - targets:
+          - http://site:4300/api/mon-projet-de-vie/summary
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: blackbox_exporter:9115
+
+  # 5. PostgreSQL 17 (postgres_exporter — scrape 15 s)
+  - job_name: postgres-exporter
+    scrape_interval: 15s
+    static_configs:
+      - targets:
+          - postgres_exporter:9187
+        labels:
+          composant: postgresql17
+
+  # 6. Métriques système hôte (node_exporter — scrape 15 s)
+  - job_name: node-exporter
+    scrape_interval: 15s
+    static_configs:
+      - targets:
+          - node_exporter:9100
+        labels:
+          composant: systeme
+
+  # 7. Auto-supervision Prometheus
+  - job_name: prometheus
+    scrape_interval: 30s
+    static_configs:
+      - targets:
+          - 127.0.0.1:9090

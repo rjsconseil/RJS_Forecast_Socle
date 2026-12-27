@@ -1,0 +1,15 @@
+---
+- name: Activer et redémarrer l'instance API sur le port {{ api_port }}
+  ansible.builtin.systemd:
+    name: "rjs-forecast-api@{{ api_port }}.service"
+    state: "{{ 'restarted' if rjs_git_release.changed else 'started' }}"
+    enabled: true
+
+- name: Attendre que /api/health réponde 200 sur le port {{ api_port }} avant l'instance suivante
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ api_port }}/api/health"
+    status_code: 200
+  register: rjs_api_probe
+  retries: 10
+  delay: 2
+  until: rjs_api_probe.status == 200

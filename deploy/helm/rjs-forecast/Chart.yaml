@@ -1,0 +1,13 @@
+apiVersion: v2
+name: rjs-forecast
+description: Chart Helm haute disponibilité pour RJS Forecast (API CHUB multi-réplicas, Site Angular CSP nonce, CronJob Nuit MCO et CloudNativePG PostgreSQL 17).
+type: application
+version: 1.3.0
+appVersion: "1.3.0"
+keywords:
+  - rjs-forecast
+  - chub
+  - postgresql-17
+  - cnpg
+maintainers:
+  - name: RJS Conseil

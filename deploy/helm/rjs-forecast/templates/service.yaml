@@ -1,0 +1,35 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "rjs-forecast.fullname" . }}-api
+  labels:
+    {{- include "rjs-forecast.labels" . | nindent 4 }}
+    app.kubernetes.io/component: api
+spec:
+  type: {{ .Values.service.type }}
+  ports:
+    - name: http
+      port: {{ .Values.service.apiPort }}
+      targetPort: http
+      protocol: TCP
+  selector:
+    {{- include "rjs-forecast.selectorLabels" . | nindent 4 }}
+    app.kubernetes.io/component: api
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "rjs-forecast.fullname" . }}-site
+  labels:
+    {{- include "rjs-forecast.labels" . | nindent 4 }}
+    app.kubernetes.io/component: site
+spec:
+  type: {{ .Values.service.type }}
+  ports:
+    - name: http
+      port: {{ .Values.service.sitePort }}
+      targetPort: http
+      protocol: TCP
+  selector:
+    {{- include "rjs-forecast.selectorLabels" . | nindent 4 }}
+    app.kubernetes.io/component: site

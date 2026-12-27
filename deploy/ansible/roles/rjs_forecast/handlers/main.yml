@@ -1,0 +1,16 @@
+---
+- name: Recharger systemd
+  ansible.builtin.systemd:
+    daemon_reload: true
+
+- name: Redémarrer le serveur site Forecast
+  ansible.builtin.systemd:
+    name: rjs-forecast-site.service
+    state: restarted
+    enabled: true
+
+- name: Redémarrer l'exporteur MCO
+  ansible.builtin.systemd:
+    name: rjs-mco-exporter.service
+    state: restarted
+    enabled: true
