@@ -51,6 +51,10 @@ export interface ApplicationActionContext {
 export interface ApplicationDeclaration {
   /** Identifiant de l'application : celui de sa zone et de son module serveur. */
   id: string;
+  /** Univers fonctionnel sur l'accueil (`/modules`) : application métier, pilotage programme ou outil d'exploitation. */
+  categorie?: 'metier' | 'programme' | 'exploitation';
+  /** Moteur PostgreSQL cible déclaré dans la fiche (`principal` par défaut, ou `exploitation`). */
+  moteur?: string;
   /** La zone : identité, sections (niveau 1) et pages (niveau 2). `numbered: true` pour une application. */
   zone: PlanZone;
   /** Une bande d'accueil propre, si l'application ne rejoint pas une bande existante. */

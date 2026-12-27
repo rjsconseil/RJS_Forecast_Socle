@@ -1,0 +1,116 @@
+// Test E2E Chromium de « Pilotage Programme & Poste de Commandement Exploitation » (Cadre 0 + Cadre 1 + Cadre 2).
+// Prouve dans un vrai navigateur :
+//   1. Accès direct en 1 clic depuis `/modules` vers `/programme` (sans modifier l'interface par défaut `/forecast`) ;
+//   2. Zéro appel réseau `/api/*` hors du goulet unique CHUB (`/api/chub/demande`, `/api/chub/flux`, `/api/chub/telecharger`) ;
+//   3. Initialisation 1-clic du Moteur #2 ("Program" + "Operations") et affichage des 6 vues 2.0–2.5 ;
+//   4. Parcours réel : Gouvernance & Porte 8/8, Ticket → Résolution → Capitalisation KB, MCO échec → Ticket P1 auto, Portail outils ;
+//   5. Responsivité mobile 390 px sans erreur console ni débordement horizontal bloquant.
+import assert from 'node:assert/strict';
+import { chromium } from 'playwright-core';
+import { createChubClient } from '../api/src/moteur/m_services/m_chub_client.mjs';
+import { CHUB_CATALOGUE } from '../api/src/produit/chub-catalogue.mjs';
+
+const PORTES = ['/api/chub/demande', '/api/chub/flux', '/api/chub/telecharger'];
+
+export async function checkProgramme(site, chrome) {
+  const chub = createChubClient({ base: site, catalogue: CHUB_CATALOGUE });
+  const rUser = await chub.demande('CHUB.PROFILS.CREER', {
+    entree: { label: 'Opérateur E2E', userType: 'individuel', openingStock: 0, requestKey: `e2e-prg-usr-${Date.now()}` },
+  });
+  assert.ok(rUser.status < 400, `Création profil E2E échouée : ${JSON.stringify(rUser.body)}`);
+  const userId = rUser.donnees.userId;
+
+  const browser = await chromium.launch({ executablePath: chrome, headless: true });
+  const horsChub = [];
+  const passages = Object.fromEntries(PORTES.map((p) => [p, 0]));
+  const erreurs = [];
+
+  try {
+    const context = await browser.newContext({ viewport: { width: 1440, height: 960 } });
+    await context.addInitScript((id) => localStorage.setItem('rjs.activeUserId', id), userId);
+    const page = await context.newPage();
+    page.setDefaultTimeout(15000);
+    page.on('request', (r) => {
+      const pathname = new URL(r.url()).pathname;
+      if (PORTES.includes(pathname)) passages[pathname] += 1;
+      else if (pathname.startsWith('/api/')) horsChub.push(`${r.method()} ${pathname}`);
+    });
+    page.on('response', async (res) => {
+      if (res.status() >= 400 && new URL(res.url()).pathname.startsWith('/api/')) {
+        erreurs.push(`HTTP ${res.status()} ${res.url()} : ${await res.text().catch(() => '')}`);
+      }
+    });
+    page.on('pageerror', (e) => erreurs.push(e.message));
+
+    // 1. Cadre 0 : ouverture /modules et clic en 1 clic sur l'accès direct /programme.
+    await page.goto(`${site}/modules`, { waitUntil: 'load' });
+    const lienProgramme = page.locator('section[data-band="flagship"] a.plan-entry[href="/programme"]');
+    await lienProgramme.waitFor({ state: 'visible' });
+    await lienProgramme.click();
+    await page.waitForURL('**/programme');
+    await page.locator('rjs-suite-shell').waitFor({ state: 'visible' });
+
+    // 2. Initialisation 1-clic du Programme Exploitation sur Moteur #2.
+    const btnInit = page.getByRole('button', { name: 'Initialiser le Programme Exploitation' });
+    await btnInit.waitFor({ state: 'visible' });
+    await btnInit.click();
+    await btnInit.waitFor({ state: 'hidden' });
+    await page.locator('.suite-kpi-card').first().waitFor({ state: 'visible' });
+    const kpiCount = await page.locator('.suite-kpi-card').count();
+    assert.equal(kpiCount, 6, 'Le cockpit 2.0 doit afficher ses 6 cartes KPI SQL');
+
+    // 3. Vue 2.1 : Programme & Livrables (vérifier livrables + tiroir Porte 8/8).
+    await page.locator('.suite-nav-link[href="/programme/gouvernance"]').click();
+    await page.waitForURL('**/programme/gouvernance');
+    await page.locator('tbody tr.prg-row-click').first().waitFor({ state: 'visible' });
+    await page.locator('tbody tr.prg-row-click').first().click();
+    await page.locator('aside[role="dialog"]').waitFor({ state: 'visible' });
+    await page.locator('aside .suite-drawer-close').click();
+
+    // 4. Vue 2.2 : Tickets & Incidents → création + résolution + capitalisation KB.
+    await page.locator('.suite-nav-link[href="/programme/tickets"]').click();
+    await page.waitForURL('**/programme/tickets');
+    await page.getByRole('button', { name: 'Ouvrir un ticket' }).click();
+    await page.locator('#new-tck-title').fill('Incident E2E Moteur 2');
+    await page.locator('#new-tck-desc').fill('Vérification complète workflow ticket -> KB');
+    await page.locator('aside .prg-btn-primary').last().click();
+    await page.getByRole('button', { name: /en_cours/ }).click();
+    await page.locator('#tck-root').fill('Cause racine identifiée E2E');
+    await page.locator('#tck-res').fill('Correctif validé E2E');
+    await page.getByRole('button', { name: /resolu/ }).click();
+    await page.getByRole('button', { name: 'Capitaliser en Base de Connaissance' }).click();
+    await page.getByText('Déjà capitalisé dans la Base de Connaissance').waitFor({ state: 'visible' });
+    await page.locator('aside .suite-drawer-close').click();
+
+    // 5. Vue 2.3 : Base de Connaissance → vérifier l'article issu du ticket TCK-001.
+    await page.locator('.suite-nav-link[href="/programme/connaissance"]').click();
+    await page.waitForURL('**/programme/connaissance');
+    await page.getByText('Incident E2E Moteur 2').first().waitFor({ state: 'visible' });
+
+    // 6. Vue 2.4 : Supervision & Ordonnanceur MCO → capture sonde + échec simulé ouvrant ticket P1 auto.
+    await page.locator('.suite-nav-link[href="/programme/exploitation"]').click();
+    await page.waitForURL('**/programme/exploitation');
+    await page.getByRole('button', { name: 'Capturer une sonde live' }).click();
+    await page.locator('.prg-btn-danger').first().click();
+    await page.getByText('Ticket incident P1 ouvert automatiquement').first().waitFor({ state: 'visible' });
+
+    // 7. Vue 2.5 : Portail des Outils Autonomes.
+    await page.locator('.suite-nav-link[href="/programme/portail"]').click();
+    await page.waitForURL('**/programme/portail');
+    await page.getByText('EXP-P0').first().waitFor({ state: 'visible' });
+
+    // 8. Responsive mobile 390 px : rail horizontal sans erreur ni débordement de la page.
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(`${site}/programme`, { waitUntil: 'load' });
+    await page.locator('.suite-kpi-card').first().waitFor({ state: 'visible' });
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    assert.ok(overflow <= 2, `Débordement horizontal mobile sur /programme : ${overflow}px`);
+
+    assert.deepEqual(horsChub, [], `Appels hors CHUB détectés : ${horsChub.join(', ')}`);
+    assert.deepEqual(erreurs, [], `Erreurs JS navigateur : ${erreurs.join(' | ')}`);
+    assert.ok(passages['/api/chub/demande'] >= 15, `Attendu >= 15 appels CHUB, vu ${passages['/api/chub/demande']}`);
+    console.log(`✓ E2E Pilotage Programme (2.0–2.5 + mobile 390px) : ${passages['/api/chub/demande']} appels CHUB, 0 appel hors CHUB, 0 erreur.`);
+  } finally {
+    await browser.close();
+  }
+}

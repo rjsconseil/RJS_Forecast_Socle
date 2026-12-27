@@ -1,0 +1,222 @@
+.suite-shell {
+  display: grid;
+  grid-template-columns: 268px minmax(0, 1fr);
+  min-height: calc(100vh - 64px);
+  background: var(--app-canvas);
+  color: var(--ink);
+}
+
+.suite-rail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ecart-16);
+  padding: var(--ecart-18) var(--ecart-14);
+  background: var(--raised-surface);
+  border-right: var(--trait-1) solid var(--line);
+}
+
+.suite-brand {
+  display: flex;
+  align-items: center;
+  gap: var(--ecart-10);
+  padding: var(--ecart-8);
+}
+
+.suite-brand-mark {
+  width: 38px;
+  height: 38px;
+  border-radius: var(--radius-md);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--identity-formation-site);
+  color: var(--step-ink);
+  font-weight: var(--fw-bold);
+  font-size: var(--fs-md);
+  flex: 0 0 auto;
+}
+
+.suite-brand-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.suite-brand-title {
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-bold);
+  color: var(--ink);
+  line-height: var(--lh-snug);
+}
+
+.suite-brand-sub {
+  font-size: var(--fs-xs);
+  color: var(--board-card-muted);
+}
+
+.suite-nav {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ecart-4);
+  flex: 1 1 auto;
+}
+
+.suite-nav-link {
+  display: flex;
+  align-items: center;
+  gap: var(--ecart-10);
+  padding: var(--ecart-10) var(--ecart-12);
+  border-radius: var(--radius-md);
+  text-decoration: none;
+  color: var(--ink);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-medium);
+  transition: background var(--ease-fast), color var(--ease-fast);
+}
+
+.suite-nav-link:hover {
+  background: var(--nav-hover-surface);
+  color: var(--nav-hover-ink);
+}
+
+.suite-nav-active {
+  background: var(--cyan-50);
+  color: var(--cyan-800);
+  font-weight: var(--fw-semibold);
+}
+
+.suite-nav-icon {
+  width: 20px;
+  text-align: center;
+  flex: 0 0 auto;
+}
+
+.suite-nav-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.suite-rail-foot {
+  padding-top: var(--ecart-12);
+  border-top: var(--trait-1) solid var(--line);
+}
+
+.suite-back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ecart-6);
+  padding: var(--ecart-8) var(--ecart-10);
+  border-radius: var(--radius-md);
+  text-decoration: none;
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-semibold);
+  color: var(--board-card-muted);
+}
+
+.suite-back-link:hover {
+  background: var(--hover-surface);
+  color: var(--ink);
+}
+
+.suite-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.suite-topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ecart-12);
+  padding: var(--ecart-16) var(--ecart-24);
+  background: var(--raised-surface);
+  border-bottom: var(--trait-1) solid var(--line);
+}
+
+.suite-topbar-context {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ecart-2);
+}
+
+.suite-eyebrow {
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-semibold);
+  color: var(--identity-formation-site);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.suite-heading {
+  margin: 0;
+  font-size: var(--fs-xl);
+  font-weight: var(--fw-bold);
+  color: var(--ink);
+  line-height: var(--lh-tight);
+}
+
+.suite-topbar-right {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ecart-10);
+}
+
+.suite-engines {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ecart-6);
+}
+
+.suite-topbar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ecart-8);
+}
+
+.suite-banner-slot:empty {
+  display: none;
+}
+
+.suite-banner-slot {
+  padding: var(--ecart-14) var(--ecart-24) 0;
+}
+
+.suite-content {
+  padding: var(--ecart-20) var(--ecart-24) var(--ecart-40);
+  display: flex;
+  flex-direction: column;
+  gap: var(--ecart-20);
+  min-width: 0;
+}
+
+@media (max-width: 900px) {
+  .suite-shell {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .suite-rail {
+    border-right: none;
+    border-bottom: var(--trait-1) solid var(--line);
+    padding: var(--ecart-12);
+    gap: var(--ecart-10);
+  }
+  .suite-nav {
+    flex-direction: row;
+    overflow-x: auto;
+    padding-bottom: var(--ecart-4);
+  }
+  .suite-nav-link {
+    flex: 0 0 auto;
+  }
+  .suite-topbar,
+  .suite-content,
+  .suite-banner-slot {
+    padding-left: var(--ecart-14);
+    padding-right: var(--ecart-14);
+  }
+}

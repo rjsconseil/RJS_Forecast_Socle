@@ -1,7 +1,12 @@
-// Pilotage Programme & Poste Exploitation : champs saisis par les utilisateurs dans les formulaires CHUB.PRG.*.
+// Pilotage Programme & Poste Exploitation : chiffres calculés par PROC_PRG_* (`champs`) et champs saisis (`saisies`).
+const n = (nom, nature = null) => ({ nom, nature });
 const s = (nom, description) => ({ nom, description });
 
-export const champs = {};
+export const champs = {
+  avancementPct: n('Avancement de la vague', 'registre'),
+  disponibilitePct: n('Disponibilité des sondes', 'registre'),
+  mcoTauxReussitePct: n('Taux de réussite MCO', 'registre'),
+};
 
 export const saisies = {
   component: s('Composant concerné', 'La brique technique ou applicative touchée par le ticket (ex. moteur-2, chub, backup).'),
