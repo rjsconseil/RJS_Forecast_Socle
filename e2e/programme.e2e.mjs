@@ -59,13 +59,19 @@ export async function checkProgramme(site, chrome) {
     const kpiCount = await page.locator('.suite-kpi-card').count();
     assert.equal(kpiCount, 6, 'Le cockpit 2.0 doit afficher ses 6 cartes KPI SQL');
 
-    // 3. Vue 2.1 : Programme & Livrables (vérifier livrables + tiroir Porte 8/8).
+    // 3. Vue 2.1 : Programme & Livrables (vérifier livrables + tiroir sections & Porte 8/8 + onglet Auto-évolution P0).
     await page.locator('.suite-nav-link[href="/programme/gouvernance"]').click();
     await page.waitForURL('**/programme/gouvernance');
     await page.locator('tbody tr.prg-row-click').first().waitFor({ state: 'visible' });
     await page.locator('tbody tr.prg-row-click').first().click();
     await page.locator('aside[role="dialog"]').waitFor({ state: 'visible' });
+    await page.locator('#sec-code').fill('§1.1');
+    await page.locator('#sec-title').fill('Section E2E vérifiée');
+    await page.getByRole('button', { name: 'Ajouter une section' }).click();
+    await page.getByText('Section E2E vérifiée').waitFor({ state: 'visible' });
     await page.locator('aside .suite-drawer-close').click();
+    await page.getByRole('tab', { name: 'Auto-évolution P0' }).click();
+    await page.locator('.suite-kpi-card').first().waitFor({ state: 'visible' });
 
     // 4. Vue 2.2 : Tickets & Incidents → création + résolution + capitalisation KB.
     await page.locator('.suite-nav-link[href="/programme/tickets"]').click();

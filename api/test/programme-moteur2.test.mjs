@@ -88,7 +88,8 @@ test('Moteur #2 (Program + Operations) + Application N3 Pilotage Programme : cha
     assert.equal(init1.status, 201);
     assert.equal(init1.body.donnees.dejaInitialise, false);
     assert.equal(init1.body.donnees.counts.streams, 5);
-    assert.equal(init1.body.donnees.counts.deliverables, 8);
+    assert.equal(init1.body.donnees.counts.projects, 21);
+    assert.equal(init1.body.donnees.counts.deliverables, 18);
     assert.equal(init1.body.donnees.counts.mcoTasks, 9);
     assert.equal(init1.body.donnees.counts.tools, 7);
     assert.equal(init1.body.donnees.counts.kbArticles, 3);
@@ -97,18 +98,35 @@ test('Moteur #2 (Program + Operations) + Application N3 Pilotage Programme : cha
     const init2 = await chub('CHUB.PRG.EXPLOITATION.INITIALISER', {}, { idempotence: 'init-prg-2' });
     assert.equal(init2.body.donnees.dejaInitialise, true);
 
-    // 4. Procédures SQL PROC_PRG_* : cockpit, feuille de route, scores de livrables.
+    // 4. Procédures SQL PROC_PRG_* : cockpit, feuille de route, scores de livrables, auto-évolution.
     const c1 = await chub('CHUB.PRG.COCKPIT.LIRE', { programId });
     assert.equal(c1.status, 200);
     assert.equal(c1.body.donnees.initialise, true);
     assert.equal(c1.body.donnees.syntheseProgramme.vaguesTotal, 5);
-    assert.equal(c1.body.donnees.syntheseProgramme.projetsTotal, 8);
-    assert.equal(c1.body.donnees.syntheseProgramme.livrablesTotal, 8);
+    assert.equal(c1.body.donnees.syntheseProgramme.projetsTotal, 21);
+    assert.equal(c1.body.donnees.syntheseProgramme.livrablesTotal, 18);
     assert.equal(c1.body.donnees.syntheseProgramme.decisionsEnAttente, 1);
     assert.equal(c1.body.donnees.syntheseProgramme.decisionsValidees, 5);
     assert.equal(c1.body.donnees.statsExploitation.kbPublies, 3);
     assert.equal(c1.body.donnees.statsExploitation.mcoTachesActives, 9);
     assert.equal(c1.body.donnees.statsExploitation.outilsTotal, 7);
+
+    // 4b. Création d'un chantier supplémentaire + Auto-évolution SQL dédiée (PROC_PRG_auto_evolution).
+    const strNew = await chub('CHUB.PRG.CHANTIERS.CREER', {
+      programId,
+      code: 'V5',
+      title: 'Vague 5 — Amélioration continue',
+      nature: 'documentation',
+      waveOrder: 5,
+    });
+    assert.equal(strNew.status, 201);
+    assert.equal(strNew.body.donnees.stream.code, 'V5');
+
+    const autoEv = await chub('CHUB.PRG.AUTO_EVOLUTION.LIRE', { programId });
+    assert.equal(autoEv.status, 200);
+    assert.equal(autoEv.body.donnees.stats.total, 1);
+    assert.equal(autoEv.body.donnees.stats.ouverts, 1);
+    assert.equal(autoEv.body.donnees.stats.tauxResolutionPct, 0);
 
     // 5. Porte de promotion 8/8 + preuve terrain + transition SQL interdite (brouillon_md → promu_officiel = rejet 23514 !).
     const livs = await chub('CHUB.PRG.LIVRABLES.LISTER', { programId });
@@ -123,6 +141,23 @@ test('Moteur #2 (Program + Operations) + Application N3 Pilotage Programme : cha
     });
     assert.ok(illegalDlv.status >= 400, 'La transition directe ebauche_pdf -> promu_officiel doit être rejetée par M_transitions');
 
+    // Ajouter une section (extension) + la passer à 'eprouve' → vérifie l'impact SQL dans sectionsTotal/sectionsDetaillees !
+    const sec1 = await chub('CHUB.PRG.SECTIONS.CREER', {
+      id: dlv.id,
+      sectionCode: '§7.1',
+      title: 'Bascule physique SOCLE_PG_URL_EXP',
+      depthLevel: 'contour',
+      isExtension: true,
+    });
+    assert.equal(sec1.status, 201);
+    const secUp = await chub('CHUB.PRG.SECTIONS.MODIFIER', {
+      id: sec1.body.donnees.sectionId,
+      expectedRevision: sec1.body.donnees.section.revision,
+      depthLevel: 'eprouve',
+    });
+    assert.equal(secUp.status, 200);
+    assert.equal(secUp.body.donnees.section.depthLevel, 'eprouve');
+
     // Ajouter une preuve terrain et cocher les 8 critères C1..C8 → pretPromotion passe à true en SQL !
     await chub('CHUB.PRG.PREUVES.AJOUTER', {
       id: dlv.id,
@@ -132,6 +167,9 @@ test('Moteur #2 (Program + Operations) + Application N3 Pilotage Programme : cha
       result: 'pass',
     });
     const detailAvant = await chub('CHUB.PRG.LIVRABLES.DETAIL.LIRE', { id: dlv.id });
+    assert.equal(detailAvant.body.donnees.sections.length, 1);
+    assert.equal(detailAvant.body.donnees.score.sectionsTotal, 1);
+    assert.equal(detailAvant.body.donnees.score.sectionsDetaillees, 1);
     for (const chk of detailAvant.body.donnees.checks) {
       const ev = await chub('CHUB.PRG.PROMOTION.EVALUER', {
         id: dlv.id,
@@ -216,12 +254,21 @@ test('Moteur #2 (Program + Operations) + Application N3 Pilotage Programme : cha
     assert.equal(runFail.body.donnees.linkedTicket.severity, 'P1');
     assert.equal(runFail.body.donnees.run.linkedTicketId, runFail.body.donnees.linkedTicket.id);
 
+    // 7b. Exécution MCO réelle sur liste blanche : dryRun OK, commande hors liste blanche rejetée 422 !
+    const realOk = await chub('CHUB.PRG.MCO.EXECUTER_REEL', { id: mco01.id, dryRun: true }, { idempotence: rk() });
+    assert.equal(realOk.status, 201);
+    assert.equal(realOk.body.donnees.execution.commandKey, 'base:verifier');
+    assert.equal(realOk.body.donnees.execution.outcome, 'ok');
+
+    const realKo = await chub('CHUB.PRG.MCO.EXECUTER_REEL', { id: mco01.id, commandKey: 'rm -rf /' }, { idempotence: rk() });
+    assert.equal(realKo.status, 422, 'Toute commande hors liste blanche doit être refusée (422)');
+
     // 8. Capture supervision live + synchronisation corpus disque + vérification finale d'intégrité SQL.
     const sup = await chub('CHUB.PRG.SUPERVISION.CAPTURER', { source: 'sonde', pgConnections: 3 });
     assert.equal(sup.status, 201);
     const sync = await chub('CHUB.PRG.CORPUS.SYNCHRONISER', { programId });
     assert.equal(sync.status, 200);
-    assert.equal(sync.body.donnees.verifies, 8);
+    assert.equal(sync.body.donnees.verifies, 18);
 
     // Le cockpit SQL doit refléter O(1) le ticket P1 ouvert, le taux capitalisation KB 100 % et la sonde OK.
     const cFinal = await chub('CHUB.PRG.COCKPIT.LIRE', { programId });
@@ -238,12 +285,13 @@ test('Moteur #2 (Program + Operations) + Application N3 Pilotage Programme : cha
     const adminPrg = await chub('CHUB.ADMIN.MODULE.LIRE', { moduleId: 'programme' });
     assert.equal(adminPrg.status, 200, `Detail admin programme en échec : ${JSON.stringify(adminPrg.body)}`);
     assert.equal(adminPrg.body.donnees.module.id, 'programme');
-    assert.equal(adminPrg.body.donnees.parametres.length, 1);
-    assert.equal(adminPrg.body.donnees.parametres[0].key, 'programme.autoTicketSurEchecMco');
+    assert.equal(adminPrg.body.donnees.parametres.length, 2);
+    const paramAuto = adminPrg.body.donnees.parametres.find((p) => p.key === 'programme.autoTicketSurEchecMco');
+    assert.ok(paramAuto);
     const setParam = await chub('CHUB.ADMIN.PARAMETRE.MODIFIER', {
       key: 'programme.autoTicketSurEchecMco',
       value: false,
-      expectedRevision: adminPrg.body.donnees.parametres[0].revision,
+      expectedRevision: paramAuto.revision,
     });
     assert.equal(setParam.status, 200);
     assert.equal(setParam.body.donnees.parameter.value, false);

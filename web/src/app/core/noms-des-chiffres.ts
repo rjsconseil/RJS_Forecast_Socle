@@ -424,4 +424,5 @@ export const NOMS_D_ORIGINE: Readonly<Record<string, string>> = {
   'champ.avancementPct': 'Avancement de la vague',
   'champ.disponibilitePct': 'Disponibilité des sondes',
   'champ.mcoTauxReussitePct': 'Taux de réussite MCO',
+  'champ.tauxResolutionPct': 'Taux de résolution auto-évolution',
 };

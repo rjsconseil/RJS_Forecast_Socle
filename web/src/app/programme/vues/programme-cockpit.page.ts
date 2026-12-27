@@ -1,18 +1,40 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { PercentPipe } from '../../core/format';
 import { TextePipe, texteDuSite } from '../../core/textes';
-import { SuiteBadgeComponent, SuiteKpiStripComponent, type SuiteKpi, type SuiteTone } from '../../suite-cadre';
+import { inputValue } from '../../shared/dom-events';
+import { SuiteBadgeComponent, SuiteDrawerComponent, SuiteKpiStripComponent, type SuiteKpi, type SuiteTone } from '../../suite-cadre';
 import { ProgrammeStore } from '../tampon/programme.store';
 
 /** Vue 2.0 : Cockpit exécutif unifié (agrégats 100 % PostgreSQL PROC_PRG_cockpit & PROC_PRG_exploitation_stats). */
 @Component({
   selector: 'programme-cockpit-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, TextePipe, PercentPipe, SuiteKpiStripComponent, SuiteBadgeComponent],
+  imports: [RouterLink, TextePipe, PercentPipe, SuiteKpiStripComponent, SuiteBadgeComponent, SuiteDrawerComponent],
   styleUrls: ['../programme-ui.scss'],
   template: `
     @if (store.cockpit(); as c) {
+      <div class="prg-panel-head">
+        @if (c.programmes.length > 0) {
+          <label class="prg-actions" for="prg-selector">
+            <span class="prg-field-label">{{ 'libelle.programme.cockpit.programme-actif' | texte }}</span>
+            <select
+              id="prg-selector"
+              class="prg-select"
+              [value]="store.programId() ?? ''"
+              (change)="changerProgramme(inputValue($event))"
+            >
+              @for (p of c.programmes; track p.id) {
+                <option [value]="p.id">{{ p.code }} — {{ p.title }}</option>
+              }
+            </select>
+          </label>
+        }
+        <button type="button" class="prg-btn prg-btn-primary" (click)="ouvrirCreationProgramme()">
+          {{ 'libelle.programme.cockpit.creer-programme' | texte }}
+        </button>
+      </div>
+
       <rjs-suite-kpi-strip [items]="kpis()" (selectKpi)="onKpiClick($event)" />
 
       <div class="prg-grid-2">
@@ -133,11 +155,48 @@ import { ProgrammeStore } from '../tampon/programme.store';
         </section>
       </div>
     }
+
+    <!-- Tiroir 2.0.1 : Créer un nouveau programme piloté -->
+    <rjs-suite-drawer
+      [open]="creationProgrammeOuverte()"
+      [title]="'libelle.programme.cockpit.creer-programme' | texte"
+      [closeLabel]="'libelle.commun.fermer' | texte"
+      (closed)="creationProgrammeOuverte.set(false)"
+    >
+      <div class="prg-form">
+        <div class="prg-field">
+          <label class="prg-field-label" for="new-prg-code">{{ 'libelle.programme.champ.code' | texte }}</label>
+          <input id="new-prg-code" class="prg-input" [value]="newPrgCode()" (input)="newPrgCode.set(inputValue($event))" />
+        </div>
+        <div class="prg-field">
+          <label class="prg-field-label" for="new-prg-title">{{ 'libelle.programme.champ.titre' | texte }}</label>
+          <input id="new-prg-title" class="prg-input" [value]="newPrgTitre()" (input)="newPrgTitre.set(inputValue($event))" />
+        </div>
+        <div class="prg-field">
+          <label class="prg-field-label" for="new-prg-vision">{{ 'libelle.programme.cockpit.vision' | texte }}</label>
+          <textarea id="new-prg-vision" class="prg-textarea" [value]="newPrgVision()" (input)="newPrgVision.set(inputValue($event))"></textarea>
+        </div>
+        <div class="prg-actions">
+          <button type="button" class="prg-btn prg-btn-primary" [disabled]="!newPrgCode().trim() || !newPrgTitre().trim()" (click)="creerProgramme()">
+            {{ 'libelle.commun.enregistrer' | texte }}
+          </button>
+          <button type="button" class="prg-btn" (click)="creationProgrammeOuverte.set(false)">
+            {{ 'libelle.commun.annuler' | texte }}
+          </button>
+        </div>
+      </div>
+    </rjs-suite-drawer>
   `,
 })
 export class ProgrammeCockpitPage {
   protected readonly store = inject(ProgrammeStore);
+  protected readonly inputValue = inputValue;
   private readonly router = inject(Router);
+
+  protected readonly creationProgrammeOuverte = signal(false);
+  protected readonly newPrgCode = signal('');
+  protected readonly newPrgTitre = signal('');
+  protected readonly newPrgVision = signal('');
 
   protected readonly kpis = computed<SuiteKpi[]>(() => {
     const c = this.store.cockpit();
@@ -212,5 +271,25 @@ export class ProgrammeCockpitPage {
     };
     const target = routes[kpi.id];
     if (target) void this.router.navigateByUrl(target);
+  }
+
+  protected changerProgramme(id: string): void {
+    if (id) void this.store.selectionnerProgramme(id);
+  }
+
+  protected ouvrirCreationProgramme(): void {
+    this.newPrgCode.set('');
+    this.newPrgTitre.set('');
+    this.newPrgVision.set('');
+    this.creationProgrammeOuverte.set(true);
+  }
+
+  protected async creerProgramme(): Promise<void> {
+    const ok = await this.store.creerProgramme({
+      code: this.newPrgCode().trim(),
+      title: this.newPrgTitre().trim(),
+      vision: this.newPrgVision().trim(),
+    });
+    if (ok) this.creationProgrammeOuverte.set(false);
   }
 }

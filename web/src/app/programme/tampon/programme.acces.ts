@@ -1,9 +1,11 @@
 import { Injectable, inject } from '@angular/core';
 import { ChubClient } from '../../chub/chub-client.service';
 import type {
+  AutoEvolutionData,
   DecisionRow,
   DeliverableDetailData,
   DeliverableRow,
+  DeliverableSectionRow,
   GapRow,
   KbArticleRow,
   KbDetailData,
@@ -11,11 +13,14 @@ import type {
   McoRunRow,
   McoTaskRow,
   ProgramCockpitData,
+  ProgramItem,
   ProjectRow,
+  RealMcoExecution,
   SupervisionData,
   TicketDetailData,
   TicketRow,
   ToolEntryRow,
+  WaveRow,
 } from './programme.types';
 
 /**
@@ -40,8 +45,35 @@ export class ProgrammeAcces {
     return this.chub.executerDonnees('CHUB.PRG.CORPUS.SYNCHRONISER', programId ? { programId } : {});
   }
 
+  creerProgramme(input: { code: string; title: string; vision?: string }): Promise<{ programId: string; program: ProgramItem }> {
+    return this.chub.executerDonnees('CHUB.PRG.PROGRAMMES.CREER', { ...input });
+  }
+
+  creerChantier(input: {
+    programId: string;
+    code: string;
+    title: string;
+    nature: 'gouvernance' | 'app_n3' | 'infra' | 'documentation';
+    waveOrder?: number;
+  }): Promise<{ streamId: string; stream: WaveRow }> {
+    return this.chub.executerDonnees('CHUB.PRG.CHANTIERS.CREER', { ...input });
+  }
+
   listerProjets(programId?: string | null): Promise<{ items: ProjectRow[] }> {
     return this.chub.lireDonnees('CHUB.PRG.PROJETS.LISTER', programId ? { programId } : {});
+  }
+
+  creerProjet(input: {
+    programId: string;
+    streamId: string;
+    code: string;
+    title: string;
+    priority: ProjectRow['priority'];
+    level?: string;
+    ownerRole?: string;
+    promptRef?: string;
+  }): Promise<{ projectId: string; project: ProjectRow }> {
+    return this.chub.executerDonnees('CHUB.PRG.PROJETS.CREER', { ...input });
   }
 
   modifierProjet(id: string, expectedRevision: number, patch: Partial<ProjectRow>): Promise<{ project: ProjectRow }> {
@@ -80,6 +112,31 @@ export class ProgrammeAcces {
     input: { evidenceType: string; summary: string; commandOrRef?: string; result: 'pass' | 'partial' | 'fail' },
   ): Promise<{ evidenceId: string }> {
     return this.chub.executerDonnees('CHUB.PRG.PREUVES.AJOUTER', { id, ...input });
+  }
+
+  creerSection(
+    deliverableId: string,
+    input: {
+      sectionCode: string;
+      title: string;
+      depthLevel?: DeliverableSectionRow['depthLevel'];
+      isExtension?: boolean;
+      notes?: string;
+    },
+  ): Promise<{ sectionId: string; section: DeliverableSectionRow }> {
+    return this.chub.executerDonnees('CHUB.PRG.SECTIONS.CREER', { id: deliverableId, ...input });
+  }
+
+  modifierSection(
+    id: string,
+    expectedRevision: number,
+    patch: Partial<Pick<DeliverableSectionRow, 'title' | 'depthLevel' | 'isExtension' | 'notes'>>,
+  ): Promise<{ section: DeliverableSectionRow }> {
+    return this.chub.executerDonnees('CHUB.PRG.SECTIONS.MODIFIER', { id, ...patch }, { expectedRevision });
+  }
+
+  autoEvolutionLire(programId?: string | null): Promise<AutoEvolutionData> {
+    return this.chub.lireDonnees('CHUB.PRG.AUTO_EVOLUTION.LIRE', programId ? { programId } : {});
   }
 
   evaluerPromotion(
@@ -219,6 +276,13 @@ export class ProgrammeAcces {
     input: { triggerMode?: 'manuel' | 'planifie' | 'nuit'; outcome?: 'ok' | 'warning' | 'fail'; summary?: string },
   ): Promise<{ runId: string; run: McoRunRow; linkedTicket: TicketRow | null }> {
     return this.chub.executerDonnees('CHUB.PRG.MCO.EXECUTER', { id, ...input });
+  }
+
+  executerTacheMcoReelle(
+    id: string,
+    input: { commandKey?: string; dryRun?: boolean } = {},
+  ): Promise<{ runId: string; run: McoRunRow; linkedTicket: TicketRow | null; execution: RealMcoExecution }> {
+    return this.chub.executerDonnees('CHUB.PRG.MCO.EXECUTER_REEL', { id, ...input });
   }
 
   supervisionLire(): Promise<SupervisionData> {

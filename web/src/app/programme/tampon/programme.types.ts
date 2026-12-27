@@ -310,9 +310,48 @@ export interface ProgramCockpitData {
   processus: ProcessusLiveInfo;
 }
 
+export interface DeliverableSectionRow {
+  id: string;
+  deliverableId: string;
+  sectionCode: string;
+  title: string;
+  depthLevel: 'contour' | 'detaille' | 'exhaustif' | 'eprouve';
+  isExtension: boolean;
+  notes: string;
+  revision: number;
+}
+
+export interface AutoEvolutionStats {
+  id: string;
+  total: number;
+  ouverts: number;
+  enCours: number;
+  resolus: number;
+  bloquants: number;
+  majeurs: number;
+  mineurs: number;
+  tauxResolutionPct: number;
+}
+
+export interface AutoEvolutionData {
+  programId: string | null;
+  stats: AutoEvolutionStats;
+  items: GapRow[];
+}
+
+export interface RealMcoExecution {
+  commandKey: string;
+  outcome: 'ok' | 'fail';
+  exitCode: number;
+  durationMs: number;
+  summary: string;
+  output: string;
+}
+
 export interface DeliverableDetailData {
   deliverable: DeliverableRow;
   score: DeliverableScore | null;
+  sections: DeliverableSectionRow[];
   evidences: EvidenceRow[];
   gaps: GapRow[];
   checks: PromotionCheckRow[];

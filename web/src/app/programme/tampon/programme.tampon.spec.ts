@@ -19,14 +19,20 @@ describe('Zone Tampon CHUB de Pilotage Programme (ProgrammeAcces + ProgrammeStor
     await acces.cockpit('prg_1');
     await acces.initialiser();
     await acces.synchroniserCorpus('prg_1');
+    await acces.creerProgramme({ code: 'P2', title: 'Prog 2', vision: 'V' });
+    await acces.creerChantier({ programId: 'prg_1', code: 'V5', title: 'Vague 5', nature: 'infra' });
     await acces.listerProjets('prg_1');
+    await acces.creerProjet({ programId: 'prg_1', streamId: 'str_1', code: 'PRJ-1', title: 'P', priority: 'P1' });
     await acces.modifierProjet('pjt_1', 1, { status: 'termine' });
     await acces.listerLivrables('prg_1');
     await acces.detailLivrable('dlv_1');
     await acces.creerLivrable({ projectId: 'pjt_1', code: 'C1', title: 'T', deliverableType: 'document_pdf' });
     await acces.modifierLivrable('dlv_1', 1, { maturityStage: 'eprouve_terrain' });
+    await acces.creerSection('dlv_1', { sectionCode: 'S1', title: 'Sec', isExtension: true });
+    await acces.modifierSection('sec_1', 1, { depthLevel: 'eprouve' });
     await acces.ajouterPreuve('dlv_1', { evidenceType: 'test_terrain', summary: 'OK', result: 'pass' });
     await acces.evaluerPromotion('dlv_1', 'C1', 1, true, 'ok');
+    await acces.autoEvolutionLire('prg_1');
     await acces.listerLacunes('prg_1');
     await acces.creerLacune({ programId: 'prg_1', category: 'profondeur', severity: 'majeur', title: 'L' });
     await acces.resoudreLacune('gap_1', 1);
@@ -47,6 +53,7 @@ describe('Zone Tampon CHUB de Pilotage Programme (ProgrammeAcces + ProgrammeStor
     await acces.listerTachesMco();
     await acces.creerTacheMco({ code: 'MCO-9', title: 'T', category: 'integrite', cadence: 'quotidien' });
     await acces.executerTacheMco('mco_1', { triggerMode: 'manuel', outcome: 'ok' });
+    await acces.executerTacheMcoReelle('mco_1', { dryRun: true });
     await acces.supervisionLire();
     await acces.supervisionCapturer('check');
     await acces.listerOutils();
@@ -65,14 +72,20 @@ describe('Zone Tampon CHUB de Pilotage Programme (ProgrammeAcces + ProgrammeStor
       cockpit: vi.fn().mockResolvedValue({ initialise: false, programId: 'prg_1', programmes: [], syntheseProgramme: null, feuilleRoute: [], statsExploitation: {}, derniersTickets: [], decisionsEnAttente: [], derniereNuit: null, processus: { rssMb: 10, heapUsedMb: 5, uptimeSeconds: 1, nodeVersion: 'v26' } }),
       initialiser: vi.fn().mockResolvedValue({ programId: 'prg_1', dejaInitialise: false }),
       synchroniserCorpus: vi.fn().mockResolvedValue({ verifies: 2 }),
+      creerProgramme: vi.fn().mockResolvedValue({ programId: 'prg_2', program: { id: 'prg_2' } }),
+      creerChantier: vi.fn().mockResolvedValue({ streamId: 'str_5', stream: {} }),
       listerProjets: vi.fn().mockResolvedValue({ items: [] }),
+      creerProjet: vi.fn().mockResolvedValue({ projectId: 'pjt_2', project: {} }),
       modifierProjet: vi.fn().mockResolvedValue({ project: {} }),
       listerLivrables: vi.fn().mockResolvedValue({ items: [] }),
-      detailLivrable: vi.fn().mockResolvedValue({ deliverable: { id: 'dlv_1' } }),
+      detailLivrable: vi.fn().mockResolvedValue({ deliverable: { id: 'dlv_1' }, sections: [] }),
       creerLivrable: vi.fn().mockResolvedValue({ deliverableId: 'dlv_1', deliverable: { id: 'dlv_1' } }),
       modifierLivrable: vi.fn().mockResolvedValue({ deliverable: {} }),
+      creerSection: vi.fn().mockResolvedValue({ sectionId: 'sec_1', section: {} }),
+      modifierSection: vi.fn().mockResolvedValue({ section: {} }),
       ajouterPreuve: vi.fn().mockResolvedValue({ evidenceId: 'evd_1' }),
       evaluerPromotion: vi.fn().mockResolvedValue({}),
+      autoEvolutionLire: vi.fn().mockResolvedValue({ programId: 'prg_1', stats: { id: 'prg_1', total: 1, ouverts: 1, enCours: 0, resolus: 0, bloquants: 0, majeurs: 1, mineurs: 0, tauxResolutionPct: 0 }, items: [] }),
       listerLacunes: vi.fn().mockResolvedValue({ items: [] }),
       creerLacune: vi.fn().mockResolvedValue({ gapId: 'gap_1', gap: {} }),
       resoudreLacune: vi.fn().mockResolvedValue({ gap: {} }),
@@ -93,6 +106,7 @@ describe('Zone Tampon CHUB de Pilotage Programme (ProgrammeAcces + ProgrammeStor
       listerTachesMco: vi.fn().mockResolvedValue({ items: [], recentRuns: [] }),
       creerTacheMco: vi.fn().mockResolvedValue({ taskId: 'mco_1', task: {} }),
       executerTacheMco: vi.fn().mockResolvedValue({ runId: 'run_1', run: {}, linkedTicket: null }),
+      executerTacheMcoReelle: vi.fn().mockResolvedValue({ runId: 'run_2', run: {}, linkedTicket: null, execution: { commandKey: 'base:verifier', outcome: 'ok', exitCode: 0, durationMs: 10, summary: 'OK', output: '' } }),
       supervisionLire: vi.fn().mockResolvedValue({ processus: { rssMb: 10 }, derniereNuit: null, stats: {}, checks: [] }),
       supervisionCapturer: vi.fn().mockResolvedValue({ checkId: 'sup_1' }),
       listerOutils: vi.fn().mockResolvedValue({ items: [] }),
@@ -106,9 +120,14 @@ describe('Zone Tampon CHUB de Pilotage Programme (ProgrammeAcces + ProgrammeStor
 
     expect(await store.initialiserProgramme()).toBe(true);
     expect(await store.synchroniserCorpus()).toEqual({ verifies: 2 });
+    expect(await store.creerProgramme({ code: 'P2', title: 'Programme 2' })).toBe(true);
+    expect(await store.creerChantier({ programId: 'prg_1', code: 'V5', title: 'V5', nature: 'infra' })).toBe(true);
+    expect(await store.creerProjet({ programId: 'prg_1', streamId: 'str_5', code: 'PRJ-5', title: 'P5', priority: 'P1' })).toBe(true);
     expect(await store.lireDetailLivrable('dlv_1')).not.toBeNull();
     expect(await store.creerLivrable({ projectId: 'p1', code: 'C', title: 'T', deliverableType: 'document_pdf' })).not.toBeNull();
     expect(await store.modifierLivrable('dlv_1', 1, { title: 'T2' })).toBe(true);
+    expect(await store.creerSection('dlv_1', { sectionCode: 'S1', title: 'Sec', isExtension: true })).toBe(true);
+    expect(await store.modifierSection('sec_1', 1, { depthLevel: 'eprouve' })).toBe(true);
     expect(await store.ajouterPreuve('dlv_1', { evidenceType: 'test_terrain', summary: 'ok', result: 'pass' })).toBe(true);
     expect(await store.evaluerPromotion('dlv_1', 'C1', 1, true)).toBe(true);
     expect(await store.creerLacune({ programId: 'prg_1', category: 'profondeur', severity: 'majeur', title: 'G' })).toBe(true);
@@ -127,6 +146,7 @@ describe('Zone Tampon CHUB de Pilotage Programme (ProgrammeAcces + ProgrammeStor
     expect(await store.exporterKb()).not.toBeNull();
     expect(await store.creerTacheMco({ code: 'M', title: 'T', category: 'integrite', cadence: 'quotidien' })).toBe(true);
     expect(await store.executerTacheMco('mco_1', { outcome: 'ok' })).not.toBeNull();
+    expect(await store.executerTacheMcoReelle('mco_1', { dryRun: true })).not.toBeNull();
     expect(await store.capturerSupervision('test')).toBe(true);
     expect(await store.enregistrerOutil({
       code: 'X', title: 'T', categorie: 'exploitation', moteur: 'exploitation',
