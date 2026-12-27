@@ -100,6 +100,10 @@ export class ExpCadrePage implements OnInit {
     const ritRetard = syn?.rituelsEnRetard ?? 0;
     const incOuv = inc?.incidentsOuverts ?? 0;
     const p1p2 = syn?.incidentsP1P2Ouverts ?? 0;
+    const alertesOuv = this.store.alertesOuvertes().length;
+    const alertesCrit = this.store.alertesCritiques().length;
+    const slo = this.store.sloCourant();
+    const regCount = this.store.regressionsCount();
     const nbPaquets = this.store.paquets().length;
     const nbMaj = this.store.matriceFlotte().filter((m) => m.aMettreAJour).length;
 
@@ -136,6 +140,30 @@ export class ExpCadrePage implements OnInit {
         link: '/exploitation/incidents',
         badge: incOuv > 0 ? incOuv : (inc?.runbooksTotal ? inc.runbooksTotal : null),
         badgeTone: p1p2 > 0 ? 'danger' : incOuv > 0 ? 'warn' : 'accent',
+      },
+      {
+        id: 'supervision',
+        label: texteDuSite('libelle.exp.nav.supervision'),
+        icon: '◉',
+        link: '/exploitation/supervision',
+        badge: alertesOuv > 0 ? alertesOuv : null,
+        badgeTone: alertesCrit > 0 ? 'danger' : alertesOuv > 0 ? 'warn' : 'ok',
+      },
+      {
+        id: 'disponibilite',
+        label: texteDuSite('libelle.exp.nav.disponibilite'),
+        icon: '◎',
+        link: '/exploitation/disponibilite',
+        badge: slo && slo.sondes30jTotal > 0 ? `${slo.disponibilite30jPct}%` : null,
+        badgeTone: slo?.etatSlo === 'critical' ? 'danger' : slo?.etatSlo === 'warning' ? 'warn' : 'ok',
+      },
+      {
+        id: 'performances',
+        label: texteDuSite('libelle.exp.nav.performances'),
+        icon: '⚡',
+        link: '/exploitation/performances',
+        badge: regCount > 0 ? regCount : null,
+        badgeTone: regCount > 0 ? 'danger' : 'info',
       },
       {
         id: 'catalogue-n3',

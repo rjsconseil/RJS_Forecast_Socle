@@ -14,6 +14,11 @@ export const ETATS_EXP = Object.freeze([
   { entite: 'expIncident', table: 'EXP_INC_tickets', champ: 'status', code: 'remediation', libelle: 'Remédiation', groupes: ['ouverts'], ordre: 3, initial: false, terminal: false },
   { entite: 'expIncident', table: 'EXP_INC_tickets', champ: 'status', code: 'resolu', libelle: 'Résolu', groupes: ['resolus'], ordre: 4, initial: false, terminal: false },
   { entite: 'expIncident', table: 'EXP_INC_tickets', champ: 'status', code: 'clos', libelle: 'Clos', groupes: ['resolus', 'termines'], ordre: 5, initial: false, terminal: true },
+
+  // Cycle de vie d'une alerte de supervision (Operations."EXP_S_alerts".status)
+  { entite: 'expAlert', table: 'EXP_S_alerts', champ: 'status', code: 'active', libelle: 'Active', groupes: ['ouvertes'], ordre: 1, initial: true, terminal: false },
+  { entite: 'expAlert', table: 'EXP_S_alerts', champ: 'status', code: 'acknowledged', libelle: 'Acquittée', groupes: ['ouvertes'], ordre: 2, initial: false, terminal: false },
+  { entite: 'expAlert', table: 'EXP_S_alerts', champ: 'status', code: 'resolved', libelle: 'Résolue', groupes: ['resolues'], ordre: 3, initial: false, terminal: true },
 ]);
 
 export const TRANSITIONS_EXP = Object.freeze([
@@ -38,6 +43,11 @@ export const TRANSITIONS_EXP = Object.freeze([
   { table: 'EXP_INC_tickets', champ: 'status', depuis: 'remediation', vers: 'resolu' },
   { table: 'EXP_INC_tickets', champ: 'status', depuis: 'resolu', vers: 'clos' },
   { table: 'EXP_INC_tickets', champ: 'status', depuis: 'resolu', vers: 'remediation' },
+
+  // Alertes de supervision : une alerte résolue est terminale (verrouillée par M_transitions SQLSTATE 23514).
+  { table: 'EXP_S_alerts', champ: 'status', depuis: 'active', vers: 'acknowledged' },
+  { table: 'EXP_S_alerts', champ: 'status', depuis: 'active', vers: 'resolved' },
+  { table: 'EXP_S_alerts', champ: 'status', depuis: 'acknowledged', vers: 'resolved' },
 ]);
 
 /** Constantes nommées des états `exp` (zéro chaîne d'état répétée en dur dans la logique métier). */
@@ -72,5 +82,18 @@ export const STATUTS_EXP = Object.freeze({
     ok: 'ok',
     warning: 'warning',
     fail: 'fail',
+  }),
+  alerte: Object.freeze({
+    active: 'active',
+    acknowledged: 'acknowledged',
+    resolved: 'resolved',
+  }),
+  severiteAlerte: Object.freeze({
+    warning: 'warning',
+    critical: 'critical',
+  }),
+  benchmark: Object.freeze({
+    ok: 'ok',
+    regression: 'regression',
   }),
 });

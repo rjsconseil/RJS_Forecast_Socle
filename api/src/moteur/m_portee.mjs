@@ -106,6 +106,17 @@ function moduleScope(socle, mod) {
     get state() { return socle.state; },
     get config() { return socle.config; },
     ...(mod.canResetData && { resetData: socle.resetData }),
+    ...(mod.observabiliteSql && {
+      observabilite: Object.freeze({
+        appelerFonctionSql: (fnName, params = []) => socle.store.callReadOnlyFunction(fnName, params),
+        pgSante: () => socle.store.pgHealthStats(),
+        pgActivite: (reqId = '') => socle.store.pgActivitySearch(reqId),
+        metriquesLive: () => socle.runtime?.liveMetrics?.() ?? null,
+        storeMetrics: () => socle.store.metrics(),
+        poolStats: () => socle.store.engine?.poolStats?.() ?? null,
+        cacheStats: () => socle.store.engine?.cacheStats?.() ?? Promise.resolve(null),
+      }),
+    }),
   });
 }
 

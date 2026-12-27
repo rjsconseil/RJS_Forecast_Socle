@@ -1,4 +1,4 @@
-// Demandes CHUB de l'application N3 « Suite Exploitation » (`exp`, Lot B / EXP-P1 + Lot D / EXP-P3).
+// Demandes CHUB de l'application N3 « Suite Exploitation » (`exp`, Lots B, C & D / EXP-P1 + EXP-P2 + EXP-P3).
 // Toutes les demandes sont exposées sous `CHUB.EXP.*` sur `/api/exp/*` (Moteur 2 : schéma "Operations").
 import { DEMANDES_EXP_P3 } from './demandes-p3.mjs';
 
@@ -38,6 +38,28 @@ export default [
   { demande: 'CHUB.EXP.INCIDENTS.TICKETS.AVANCER_ETAPE', domaine: 'exp-incidents', methode: 'POST', route: '/incidents/tickets/:id/etapes', revision: true, exigeUtilisateur: true },
   { demande: 'CHUB.EXP.INCIDENTS.TICKETS.CLOTURER', domaine: 'exp-incidents', methode: 'POST', route: '/incidents/tickets/:id/cloturer', revision: true, exigeUtilisateur: true },
   { demande: 'CHUB.EXP.INCIDENTS.TICKETS.EXPORTER_POSTMORTEM', domaine: 'exp-incidents', methode: 'GET', route: '/incidents/tickets/:id/postmortem', exigeUtilisateur: true },
+
+  // --- EXP_S_ : Supervision 23+ métriques, Alertes SQL, Export OBS-01, 5 Sondes synthétiques & SLO ---
+  { demande: 'CHUB.EXP.SUPERVISION.CATALOGUE.LIRE', domaine: 'exp-supervision', methode: 'GET', route: '/supervision/catalogue', exigeUtilisateur: true },
+  { demande: 'CHUB.EXP.SUPERVISION.SEUILS.MODIFIER', domaine: 'exp-supervision', methode: 'PUT', route: '/supervision/catalogue/:id', revision: true, exigeUtilisateur: true },
+  { demande: 'CHUB.EXP.SUPERVISION.CAPTURER', domaine: 'exp-supervision', methode: 'POST', route: '/supervision/capturer', idempotence: true, exigeUtilisateur: true },
+  { demande: 'CHUB.EXP.SUPERVISION.SNAPSHOTS.LISTER', domaine: 'exp-supervision', methode: 'GET', route: '/supervision/snapshots', exigeUtilisateur: true },
+  { demande: 'CHUB.EXP.SUPERVISION.ALERTES.LISTER', domaine: 'exp-supervision', methode: 'GET', route: '/supervision/alertes', exigeUtilisateur: true },
+  { demande: 'CHUB.EXP.SUPERVISION.ALERTES.ACQUITTER', domaine: 'exp-supervision', methode: 'POST', route: '/supervision/alertes/:id/acquitter', revision: true, exigeUtilisateur: true },
+  { demande: 'CHUB.EXP.SUPERVISION.CONFIG_EXPORTER', domaine: 'exp-supervision', methode: 'GET', route: '/supervision/config-export', exigeUtilisateur: true },
+  { demande: 'CHUB.EXP.SUPERVISION.SONDES.EXECUTER', domaine: 'exp-supervision', methode: 'POST', route: '/supervision/sondes/executer', idempotence: true, exigeUtilisateur: true },
+  { demande: 'CHUB.EXP.SUPERVISION.SONDES.LISTER', domaine: 'exp-supervision', methode: 'GET', route: '/supervision/sondes', exigeUtilisateur: true },
+  { demande: 'CHUB.EXP.SUPERVISION.SLO.LIRE', domaine: 'exp-supervision', methode: 'GET', route: '/supervision/slo', exigeUtilisateur: true },
+  { demande: 'CHUB.EXP.SUPERVISION.SLO.MODIFIER', domaine: 'exp-supervision', methode: 'PUT', route: '/supervision/slo', exigeUtilisateur: true },
+
+  // --- EXP_P_ : Performances, Baselines officielles, Santé SQL PG 17, Corrélation x-request-id & Capacité T1–T4 ---
+  { demande: 'CHUB.EXP.PERF.BASELINES.LISTER', domaine: 'exp-perf', methode: 'GET', route: '/perf/baselines', exigeUtilisateur: true },
+  { demande: 'CHUB.EXP.PERF.BASELINES.MODIFIER', domaine: 'exp-perf', methode: 'PUT', route: '/perf/baselines/:id', revision: true, exigeUtilisateur: true },
+  { demande: 'CHUB.EXP.PERF.BANCS.LISTER', domaine: 'exp-perf', methode: 'GET', route: '/perf/bancs', exigeUtilisateur: true },
+  { demande: 'CHUB.EXP.PERF.BANCS.IMPORTER', domaine: 'exp-perf', methode: 'POST', route: '/perf/bancs/importer', idempotence: true, exigeUtilisateur: true },
+  { demande: 'CHUB.EXP.PERF.SQL_SANTE.LIRE', domaine: 'exp-perf', methode: 'GET', route: '/perf/sql-sante', exigeUtilisateur: true },
+  { demande: 'CHUB.EXP.PERF.REQID.RECHERCHER', domaine: 'exp-perf', methode: 'GET', route: '/perf/reqid', exigeUtilisateur: true },
+  { demande: 'CHUB.EXP.PERF.SIMULER_CAPACITE', domaine: 'exp-perf', methode: 'POST', route: '/perf/simuler-capacite', effet: 'apercu', exigeUtilisateur: true },
 
   // --- EXP_D_ : Catalogue & Distribution d'Applications N3 (EXP-P3 / Lot D) ---
   ...DEMANDES_EXP_P3,

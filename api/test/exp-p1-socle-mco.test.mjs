@@ -101,7 +101,7 @@ test('Suite Exploitation (EXP-P1) : chaîne complète PG 17 via CHUB (Core, Inst
 
       const verif = await verifierMoteurExploitation(c, base.schema);
       assert.equal(verif.installe, true);
-      assert.ok(verif.tablesOperations >= 16, `Attendu >= 16 tables Operations, vu ${verif.tablesOperations}`);
+      assert.ok(verif.tablesOperations >= 28, `Attendu au moins 28 tables dans Operations (${verif.tablesOperations})`);
       assert.equal(verif.anomalies, 0);
     } finally {
       await c.end();

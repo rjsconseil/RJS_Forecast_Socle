@@ -11,6 +11,9 @@ import { ExpIncidentsPage } from './vues/exp-incidents.page';
 import { ExpInstallationPage } from './vues/exp-installation.page';
 import { ExpInventairePage } from './vues/exp-inventaire.page';
 import { ExpMcoPage } from './vues/exp-mco.page';
+import { ExpSupervisionPage } from './vues/exp-supervision.page';
+import { ExpDisponibilitePage } from './vues/exp-disponibilite.page';
+import { ExpPerformancesPage } from './vues/exp-performances.page';
 
 const SYNTHESE_MOCK: ExpSyntheseData = {
   initialise: true,
@@ -223,18 +226,168 @@ function makeMockAcces() {
       temps2: { titre: 'Temps 2', schema: 'Program', sqlPrefix: 'PRG', tables: [], sansCascade: true, gardeSqlState: '2BP01', commandePurge: 'npm run app:desinstaller -- --id programme --purger-donnees --schema Program --confirmer' },
       etapesApres: ['npm run chub:contrats', 'npm run build'],
     }),
+    lireCatalogueMetriques: vi.fn().mockResolvedValue({
+      instanceId: 'eci_1',
+      items: [
+        {
+          id: 'esm_1', metricName: 'rjs_http_request_duration_ms_p95', family: 'http_chub', axis: 'perf',
+          unit: 'ms', warnThreshold: 250, critThreshold: 1000, comparator: 'gt', runbookCode: 'I-09',
+          enabled: true, revision: 1,
+          evaluation: {
+            id: 'eci_1:rjs_http_request_duration_ms_p95', instanceId: 'eci_1', metricName: 'rjs_http_request_duration_ms_p95',
+            ruleCode: 'ForecastLatenceHttpP95Elevee', family: 'http_chub', axis: 'perf', unit: 'ms',
+            comparator: 'gt', runbookCode: 'I-09', warnThreshold: 250, critThreshold: 1000,
+            metricValue: 320, seuilFranchi: 250, etat: 'warning', depassement: true, snapshotId: 'ess_1',
+          },
+        },
+        {
+          id: 'esm_2', metricName: 'rjs_process_resident_memory_mb', family: 'process_lru', axis: 'perf',
+          unit: 'Mo', warnThreshold: 768, critThreshold: 1024, comparator: 'gt', runbookCode: 'I-10',
+          enabled: true, revision: 1,
+          evaluation: {
+            id: 'eci_1:rjs_process_resident_memory_mb', instanceId: 'eci_1', metricName: 'rjs_process_resident_memory_mb',
+            ruleCode: 'ForecastMemoireRssElevee', family: 'process_lru', axis: 'perf', unit: 'Mo',
+            comparator: 'gt', runbookCode: 'I-10', warnThreshold: 768, critThreshold: 1024,
+            metricValue: 185, seuilFranchi: null, etat: 'ok', depassement: false, snapshotId: 'ess_1',
+          },
+        },
+      ],
+      evaluations: [],
+    }),
+    modifierSeuilsMetrique: vi.fn().mockResolvedValue({ metricDef: { id: 'esm_1', revision: 2 } }),
+    capturerMetriques: vi.fn().mockResolvedValue({
+      snapshotId: 'ess_2',
+      snapshot: { id: 'ess_2', instanceId: 'eci_1', capturedAt: '2026-12-27T10:00:00Z', p95Ms: 42 },
+      alertesDeclenchees: [],
+      alertesResolues: [],
+      evaluations: [],
+    }),
+    listerSnapshots: vi.fn().mockResolvedValue({
+      instanceId: 'eci_1',
+      items: [
+        {
+          id: 'ess_2', instanceId: 'eci_1', capturedAt: '2026-12-27T09:10:00Z', httpReqTotal: 150, http5xxTotal: 0,
+          p50Ms: 12, p95Ms: 48, p99Ms: 95, chubDemandes: 140, chubErreurs: 1, chub429: 0, horsChub404: 0,
+          sseActive: 2, draining: false, rssMb: 185, lruLoaded: 4, lruMax: 64, lruEvictions: 0,
+          pgPoolTotal: 4, pgPoolWaiting: 0, pgListenOk: true, sqlDeadTuples: 10, rawMetrics: {}, revision: 1,
+        },
+        {
+          id: 'ess_1', instanceId: 'eci_1', capturedAt: '2026-12-27T09:00:00Z', httpReqTotal: 100, http5xxTotal: 1,
+          p50Ms: 18, p95Ms: 320, p99Ms: 520, chubDemandes: 90, chubErreurs: 2, chub429: 0, horsChub404: 0,
+          sseActive: 2, draining: false, rssMb: 180, lruLoaded: 3, lruMax: 64, lruEvictions: 0,
+          pgPoolTotal: 5, pgPoolWaiting: 0, pgListenOk: true, sqlDeadTuples: 12, rawMetrics: {}, revision: 1,
+        },
+      ],
+      evaluations: [],
+    }),
+    listerAlertes: vi.fn().mockResolvedValue({
+      instanceId: 'eci_1',
+      items: [{
+        id: 'esa_1', instanceId: 'eci_1', ruleCode: 'ForecastLatenceHttpP95Elevee', axis: 'perf',
+        severity: 'warning', metricValue: 320, threshold: 250, status: 'active', runbookCode: 'I-09',
+        summary: 'ForecastLatenceHttpP95Elevee : p95 = 320 ms', firedAt: '2026-12-27T09:00:00Z',
+        resolvedAt: null, linkedTicketId: null, revision: 1,
+      }],
+      evaluations: [],
+    }),
+    acquitterAlerte: vi.fn().mockResolvedValue({ alert: { id: 'esa_1', status: 'acknowledged', revision: 2 } }),
+    exporterConfigMonitoring: vi.fn().mockResolvedValue({
+      schema: 'rjs-forecast-monitoring-config/1.0',
+      exportedAt: '2026-12-27T10:00:00Z',
+      instance: { id: 'eci_1', code: 'MAC-LOCAL', label: 'Poste Mac local', environment: 'local', baseUrl: 'http://127.0.0.1:4300' },
+      prometheusYml: 'global:\n  scrape_interval: 15s\n',
+      alertsForecastYml: 'groups:\n  - name: rjs-forecast-disponibilite\n',
+      grafanaDashboardJson: '{"title":"RJS Forecast"}',
+    }),
+    executerSondes: vi.fn().mockResolvedValue({ instanceId: 'eci_1', probedAt: '2026-12-27T10:00:00Z', ok: true, reussies: 5, total: 5, probes: [] }),
+    listerSondes: vi.fn().mockResolvedValue({
+      instanceId: 'eci_1',
+      items: [],
+      dernierLot: [
+        { id: 'esp_1', instanceId: 'eci_1', probedAt: '2026-12-27T09:00:00Z', probeType: 'healthz', httpStatus: 200, latencyMs: 4, ok: true, details: { message: 'OK' }, revision: 1 },
+        { id: 'esp_2', instanceId: 'eci_1', probedAt: '2026-12-27T09:00:00Z', probeType: 'api_health', httpStatus: 200, latencyMs: 5, ok: true, details: { message: 'OK' }, revision: 1 },
+        { id: 'esp_3', instanceId: 'eci_1', probedAt: '2026-12-27T09:00:00Z', probeType: 'chub_session_etat', httpStatus: 200, latencyMs: 7, ok: true, details: { message: 'OK' }, revision: 1 },
+        { id: 'esp_4', instanceId: 'eci_1', probedAt: '2026-12-27T09:00:00Z', probeType: 'etancheite_hors_chub_404', httpStatus: 404, latencyMs: 3, ok: true, details: { message: '404 OK' }, revision: 1 },
+        { id: 'esp_5', instanceId: 'eci_1', probedAt: '2026-12-27T09:00:00Z', probeType: 'csp_nonce_headers', httpStatus: 200, latencyMs: 6, ok: true, details: { message: 'CSP OK' }, revision: 1 },
+      ],
+    }),
+    lireSlo: vi.fn().mockResolvedValue({
+      instanceId: 'eci_1',
+      target: { id: 'est_1', instanceId: 'eci_1', availabilityPctX100: 9990, readP95Ms: 100, writeP95Ms: 250, maxNightAgeH: 26, revision: 1 },
+      slo: {
+        id: 'eci_1', availabilityPctX100: 9990, objectifDispoPct: 99.9, readP95Ms: 100, writeP95Ms: 250, maxNightAgeH: 26,
+        sondes1jTotal: 5, sondes1jOk: 5, disponibilite1jPct: 100,
+        sondes7jTotal: 5, sondes7jOk: 5, disponibilite7jPct: 100,
+        sondes30jTotal: 5, sondes30jOk: 5, disponibilite30jPct: 100,
+        sondes90jTotal: 5, sondes90jOk: 5, disponibilite90jPct: 100,
+        budgetTotalMin: 43.2, budgetConsommeMin: 0, budgetRestantMin: 43.2, budgetConsommePct: 0,
+        snapshots30jTotal: 2, snapshotsP95Conformes: 2, tauxConformiteLatencePct: 100, derniereLatenceP95Ms: 48,
+        etatSlo: 'ok',
+      },
+    }),
+    modifierSlo: vi.fn().mockResolvedValue({ target: { id: 'est_1', revision: 2 } }),
+    listerBaselines: vi.fn().mockResolvedValue({
+      items: [
+        { id: 'epb_1', benchKind: 'volumetrie_10k', metricKey: 'ecriture_p50_centiemes_ms', referenceVal: 903, regressionPctLimit: 25, unit: '0,01 ms', revision: 1 },
+        { id: 'epb_2', benchKind: 'build_budgets', metricKey: 'initial_js_gzip_kb', referenceVal: 197, regressionPctLimit: 12, unit: 'kB gzip', revision: 1 },
+      ],
+    }),
+    modifierBaseline: vi.fn().mockResolvedValue({ baseline: { id: 'epb_1', revision: 2 } }),
+    listerBancs: vi.fn().mockResolvedValue({
+      instanceId: 'eci_1',
+      items: [
+        {
+          id: 'epc_1', instanceId: 'eci_1', benchKind: 'volumetrie_10k', commitSha: '33396c0d',
+          ranAt: '2026-12-27T09:30:00Z', measuredVal: 920, metrics: {}, status: 'ok', notes: 'OK', revision: 1,
+          comparaison: { id: 'epc_1', instanceId: 'eci_1', benchKind: 'volumetrie_10k', commitSha: '33396c0d', ranAt: '2026-12-27T09:30:00Z', metricKey: 'ecriture_p50_centiemes_ms', unit: '0,01 ms', referenceVal: 903, measuredVal: 920, regressionPctLimit: 25, ecartPct: 1.88, verdict: 'ok' },
+        },
+      ],
+      comparaisons: [],
+    }),
+    importerBanc: vi.fn().mockResolvedValue({ benchmarkId: 'epc_2', benchmark: { id: 'epc_2', status: 'ok' }, comparaison: null }),
+    lireSqlSante: vi.fn().mockResolvedValue({
+      instanceId: 'eci_1',
+      live: {
+        cacheHitPctX100: 9992, cacheHitPct: 99.92, dbSizeMb: 48, activeConns: 3, maxConns: 100, deadTuplesTotal: 15,
+        topBloat: [{ schemaname: 'Operations', relname: 'EXP_S_snapshots', liveTuples: 10, deadTuples: 2, deadPctX100: 1667, totalSizeMb: 1, lastAutovacuum: null, lastAutoanalyze: null }],
+        topQueries: [{ calls: 5, meanMs: 1.2, maxMs: 3.4, queryPreview: 'SELECT 1' }],
+      },
+      historique: [],
+    }),
+    rechercherReqId: vi.fn().mockResolvedValue({
+      reqId: 'req-42',
+      applicationNamePattern: 'rjs:req-42',
+      activitesPg: [{ pid: 1234, applicationName: 'rjs:req-42', state: 'active', waitEventType: null, waitEvent: null, durationMs: 12, queryStart: '2026-12-27T09:00:00Z', queryPreview: 'SELECT * FROM "FUNC_EXP_S_slo"' }],
+      snapshotsCorrespondants: [],
+    }),
+    simulerCapacite: vi.fn().mockResolvedValue({
+      entree: { users: 20, opsTotal: 150000, replicas: 2 },
+      recommandation: {
+        profil: 'T2', instancesApi: 2, soclePgPool: 10, soclePartitionCache: 64,
+        sharedBuffersMb: 1024, workMemMb: 16, maxConnections: 100, ramTotaleGo: 4, pgBouncerRequis: false,
+      },
+    }),
   };
 }
 
-describe('Suite Exploitation (EXP-P1) · Cadre + 4 vues lazy-loaded', () => {
-  it('EXP_APPLICATION charge paresseusement le cadre et les 5 vues /exploitation/*', async () => {
+describe('Suite Exploitation (EXP-P1 + EXP-P2 + EXP-P3) · Cadre + 8 vues lazy-loaded', () => {
+  it('EXP_APPLICATION charge paresseusement le cadre et les 8 vues /exploitation/*', async () => {
     const rootRoute = EXP_APPLICATION.routes[0];
     expect(await rootRoute.loadComponent?.()).toBe(ExpCadrePage);
     const loaded = await Promise.all((rootRoute.children ?? []).map((c) => c.loadComponent?.()));
-    expect(loaded).toEqual([ExpInventairePage, ExpInstallationPage, ExpMcoPage, ExpIncidentsPage, ExpCatalogueN3Page]);
+    expect(loaded).toEqual([
+      ExpInventairePage,
+      ExpInstallationPage,
+      ExpMcoPage,
+      ExpIncidentsPage,
+      ExpSupervisionPage,
+      ExpDisponibilitePage,
+      ExpPerformancesPage,
+      ExpCatalogueN3Page,
+    ]);
   });
 
-  it('ExpCadrePage monte SuiteShell avec 5 onglets, sélecteur d’instance, relire, init et niveaux de santé', async () => {
+  it('ExpCadrePage monte SuiteShell avec 8 onglets, sélecteur d’instance, relire, init et niveaux de santé', async () => {
     const acces = makeMockAcces();
     TestBed.configureTestingModule({
       imports: [ExpCadrePage],
@@ -246,7 +399,7 @@ describe('Suite Exploitation (EXP-P1) · Cadre + 4 vues lazy-loaded', () => {
     f.detectChanges();
 
     expect(acces.lireSynthese).toHaveBeenCalled();
-    expect(f.nativeElement.querySelectorAll('.suite-nav-link').length).toBe(5);
+    expect(f.nativeElement.querySelectorAll('.suite-nav-link').length).toBe(8);
     expect(f.nativeElement.querySelectorAll('.suite-engines rjs-suite-badge').length).toBe(2);
 
     const sel = f.nativeElement.querySelector('select.exp-select') as HTMLSelectElement;
@@ -734,5 +887,197 @@ describe('Suite Exploitation (EXP-P1) · Cadre + 4 vues lazy-loaded', () => {
     f.detectChanges();
     (root.querySelectorAll<HTMLButtonElement>('article.exp-card:nth-child(2) button')[1]).click();
     await f.whenStable();
+  });
+
+  it('Vue Supervision : alertes actives, acquittement, sparklines SVG, filtres, édition seuils et export OBS-01', async () => {
+    const acces = makeMockAcces();
+    TestBed.configureTestingModule({
+      imports: [ExpSupervisionPage],
+      providers: [provideRouter([]), ExpStore, { provide: ExpAcces, useValue: acces }],
+    });
+    const store = TestBed.inject(ExpStore);
+    await store.chargerTout();
+
+    const f = TestBed.createComponent(ExpSupervisionPage);
+    f.detectChanges();
+    const root = f.nativeElement as HTMLElement;
+
+    expect(root.querySelectorAll('rjs-suite-sparkline').length).toBe(4);
+    expect(root.querySelectorAll('.exp-alert-item').length).toBe(1);
+
+    // Acquitter et résoudre une alerte
+    (root.querySelector('.exp-alert-item .exp-btn-warn') as HTMLButtonElement).click();
+    await f.whenStable();
+    expect(acces.acquitterAlerte).toHaveBeenCalledWith('esa_1', 1, { status: 'acknowledged' });
+    (root.querySelector('.exp-alert-item .exp-btn-ok') as HTMLButtonElement).click();
+    await f.whenStable();
+    expect(acces.acquitterAlerte).toHaveBeenCalledWith('esa_1', 1, { status: 'resolved' });
+
+    // Capturer + Exporter config OBS-01 + basculer onglets prom/alerts/grafana + fermer
+    const actionBtns = root.querySelectorAll<HTMLButtonElement>(':scope > .exp-actions button');
+    actionBtns[0].click();
+    await f.whenStable();
+    expect(acces.capturerMetriques).toHaveBeenCalled();
+
+    actionBtns[1].click();
+    await f.whenStable();
+    f.detectChanges();
+    expect(acces.exporterConfigMonitoring).toHaveBeenCalled();
+    const cfgTabs = root.querySelectorAll<HTMLButtonElement>('aside [role="tab"]');
+    cfgTabs[1].click();
+    f.detectChanges();
+    expect(root.textContent).toContain('rjs-forecast-disponibilite');
+    cfgTabs[2].click();
+    f.detectChanges();
+    expect(root.textContent).toContain('RJS Forecast');
+    cfgTabs[0].click();
+    f.detectChanges();
+    (root.querySelector('aside .suite-drawer-close') as HTMLButtonElement).click();
+    f.detectChanges();
+
+    // Filtrer famille + ouvrir édition seuils + modifier et enregistrer
+    const famTabs = root.querySelectorAll<HTMLButtonElement>('.exp-panel [role="tab"]');
+    famTabs[1].click();
+    f.detectChanges();
+    expect(root.querySelectorAll('tbody tr').length).toBe(1);
+    famTabs[0].click();
+    f.detectChanges();
+    expect(root.querySelectorAll('tbody tr').length).toBe(2);
+
+    (root.querySelector('tbody button.exp-btn') as HTMLButtonElement).click();
+    f.detectChanges();
+    const warnIn = root.querySelector('#exp-sup-warn') as HTMLInputElement;
+    warnIn.value = '220'; warnIn.dispatchEvent(new Event('input'));
+    const critIn = root.querySelector('#exp-sup-crit') as HTMLInputElement;
+    critIn.value = '950'; critIn.dispatchEvent(new Event('input'));
+    const compSel = root.querySelector('#exp-sup-comp') as HTMLSelectElement;
+    compSel.value = 'lt'; compSel.dispatchEvent(new Event('change'));
+    const cb = root.querySelector('aside input[type="checkbox"]') as HTMLInputElement;
+    cb.checked = false; cb.dispatchEvent(new Event('change'));
+    f.detectChanges();
+    (root.querySelector('aside .exp-btn-primary') as HTMLButtonElement).click();
+    await f.whenStable();
+    expect(acces.modifierSeuilsMetrique).toHaveBeenCalled();
+  });
+
+  it('Vue Disponibilité : jauges SVG SLO, budget d’erreur, 5 sondes synthétiques et édition cibles SLO', async () => {
+    const acces = makeMockAcces();
+    TestBed.configureTestingModule({
+      imports: [ExpDisponibilitePage],
+      providers: [provideRouter([]), ExpStore, { provide: ExpAcces, useValue: acces }],
+    });
+    const store = TestBed.inject(ExpStore);
+    await store.chargerTout();
+
+    const f = TestBed.createComponent(ExpDisponibilitePage);
+    f.detectChanges();
+    const root = f.nativeElement as HTMLElement;
+
+    expect(root.querySelectorAll('rjs-suite-gauge').length).toBe(2);
+    expect(root.textContent).toContain('43.2');
+    expect(root.textContent).toContain('csp_nonce_headers');
+
+    const topBtns = root.querySelectorAll<HTMLButtonElement>(':scope > .exp-actions button');
+    topBtns[0].click();
+    await f.whenStable();
+    expect(acces.executerSondes).toHaveBeenCalled();
+
+    topBtns[1].click();
+    f.detectChanges();
+    const setIn = (sel: string, val: string) => {
+      const el = root.querySelector(sel) as HTMLInputElement;
+      el.value = val; el.dispatchEvent(new Event('input'));
+    };
+    setIn('#exp-slo-avail', '9950');
+    setIn('#exp-slo-read', '120');
+    setIn('#exp-slo-write', '300');
+    setIn('#exp-slo-night', '24');
+    f.detectChanges();
+    (root.querySelector('aside .exp-btn-primary') as HTMLButtonElement).click();
+    await f.whenStable();
+    expect(acces.modifierSlo).toHaveBeenCalled();
+
+    // Couvrir états warning/critical
+    store.sloData.set({
+      ...store.sloData()!,
+      slo: { ...store.sloCourant()!, etatSlo: 'critical', budgetRestantMin: 0, budgetConsommePct: 100, tauxConformiteLatencePct: 70 },
+    });
+    f.detectChanges();
+    store.sloData.set({
+      ...store.sloData()!,
+      slo: { ...store.sloCourant()!, etatSlo: 'warning', budgetRestantMin: 10, budgetConsommePct: 60, tauxConformiteLatencePct: 90 },
+    });
+    f.detectChanges();
+  });
+
+  it('Vue Performances : baselines, import banc JSON, santé PG 17, recherche x-request-id et simulateur T1–T4 SQL', async () => {
+    const acces = makeMockAcces();
+    TestBed.configureTestingModule({
+      imports: [ExpPerformancesPage],
+      providers: [provideRouter([]), ExpStore, { provide: ExpAcces, useValue: acces }],
+    });
+    const store = TestBed.inject(ExpStore);
+    await store.chargerTout();
+
+    const f = TestBed.createComponent(ExpPerformancesPage);
+    f.detectChanges();
+    await f.whenStable();
+    f.detectChanges();
+    const root = f.nativeElement as HTMLElement;
+
+    expect(acces.simulerCapacite).toHaveBeenCalled();
+    expect(root.querySelectorAll('rjs-suite-gauge').length).toBe(1);
+    expect(root.textContent).toContain('volumetrie_10k');
+    expect(root.textContent).toContain('T2');
+
+    // Recherche x-request-id
+    const reqIn = root.querySelector('#exp-perf-reqid-input') as HTMLInputElement;
+    reqIn.value = 'req-42'; reqIn.dispatchEvent(new Event('input'));
+    f.detectChanges();
+    (root.querySelector('#exp-perf-reqid-h')!.closest('section')!.querySelector('button.exp-btn-primary') as HTMLButtonElement).click();
+    await f.whenStable();
+    f.detectChanges();
+    expect(acces.rechercherReqId).toHaveBeenCalledWith('req-42', 'eci_1');
+    expect(root.textContent).toContain('rjs:req-42');
+
+    // Simulateur presets T1..T4 + saisie manuelle
+    const presetBtns = root.querySelectorAll<HTMLButtonElement>('#exp-perf-sim-h ~ .exp-actions button');
+    presetBtns[3].click();
+    await f.whenStable();
+    const simReplicas = root.querySelector('#exp-sim-replicas') as HTMLInputElement;
+    simReplicas.value = ''; simReplicas.dispatchEvent(new Event('input'));
+    f.detectChanges();
+    (root.querySelector('#exp-perf-sim-h')!.closest('section')!.querySelector('button.exp-btn-primary') as HTMLButtonElement).click();
+    await f.whenStable();
+
+    // Importer un banc JSON
+    (root.querySelector(':scope > .exp-actions button') as HTMLButtonElement).click();
+    f.detectChanges();
+    const kindSel = root.querySelector('#exp-bench-kind') as HTMLSelectElement;
+    kindSel.value = 'volumetrie_50k'; kindSel.dispatchEvent(new Event('change'));
+    const shaIn = root.querySelector('#exp-bench-sha') as HTMLInputElement;
+    shaIn.value = 'abc123'; shaIn.dispatchEvent(new Event('input'));
+    const valIn = root.querySelector('#exp-bench-val') as HTMLInputElement;
+    valIn.value = '1820'; valIn.dispatchEvent(new Event('input'));
+    const jsonIn = root.querySelector('#exp-bench-json') as HTMLTextAreaElement;
+    jsonIn.value = '{"p50Ms":18.2}'; jsonIn.dispatchEvent(new Event('input'));
+    const notesIn = root.querySelector('#exp-bench-notes') as HTMLInputElement;
+    notesIn.value = 'Test unitaire'; notesIn.dispatchEvent(new Event('input'));
+    f.detectChanges();
+    (root.querySelector('aside .exp-btn-primary') as HTMLButtonElement).click();
+    await f.whenStable();
+    expect(acces.importerBanc).toHaveBeenCalled();
+
+    // Modifier une baseline
+    (root.querySelector('#exp-perf-bl-h')!.closest('section')!.querySelector('tbody button.exp-btn') as HTMLButtonElement).click();
+    f.detectChanges();
+    const blRef = root.querySelector('#exp-bl-ref') as HTMLInputElement;
+    blRef.value = '910'; blRef.dispatchEvent(new Event('input'));
+    const blLim = root.querySelector('#exp-bl-limit') as HTMLInputElement;
+    blLim.value = '20'; blLim.dispatchEvent(new Event('input'));
+    f.detectChanges();
+    (root.querySelector('aside .exp-btn-primary') as HTMLButtonElement).click();
+    await f.whenStable();
+    expect(acces.modifierBaseline).toHaveBeenCalled();
   });
 });

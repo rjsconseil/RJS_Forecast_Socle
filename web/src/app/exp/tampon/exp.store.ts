@@ -2,11 +2,18 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { traduireErreurTampon } from '../../platform/tampon';
 import { ExpAcces } from './exp.acces';
 import type {
+  ExpAlertEvalRow,
+  ExpAlertRow,
+  ExpAlertStatus,
   ExpBackupRow,
+  ExpBaselineRow,
+  ExpBenchmarkRow,
+  ExpCapacitySimResult,
   ExpCheckRow,
   ExpCheckType,
   ExpCompatCheckRow,
   ExpCompatResult,
+  ExpConfigExport,
   ExpDeploymentRow,
   ExpIncStatsRow,
   ExpIncidentRow,
@@ -17,24 +24,31 @@ import type {
   ExpManifestRow,
   ExpMatriceFlotteRow,
   ExpMcoEtatData,
+  ExpMetricDefRow,
   ExpPackageRow,
   ExpPostmortemExport,
+  ExpProbeRow,
   ExpReleaseRow,
+  ExpReqIdResult,
   ExpRitualRow,
   ExpRunbookRow,
   ExpSecretRotationRow,
+  ExpSloData,
+  ExpSnapshotRow,
+  ExpSqlHealthData,
   ExpSyntheseData,
   ExpUninstallPlan,
 } from './exp.types';
 
 /**
- * Zone Tampon réactive (Signals) partagée par le cadre `ExpCadrePage` et les 4 vues `/exploitation/*`.
- * Zéro calcul métier en TypeScript : tous les agrégats proviennent des procédures SQL `PROC_EXP_*`.
+ * Zone Tampon réactive (Signals) partagée par le cadre `ExpCadrePage` et les 7 vues `/exploitation/*`.
+ * Zéro calcul métier en TypeScript : tous les agrégats proviennent des procédures SQL `PROC_EXP_*` / `FUNC_EXP_*`.
  */
 @Injectable()
 export class ExpStore {
   private readonly acces = inject(ExpAcces);
 
+  // P1 : Inventaire, Installation, MCO & Incidents
   readonly syntheseData = signal<ExpSyntheseData | null>(null);
   readonly selectedInstanceId = signal<string | null>(null);
   readonly instances = signal<ExpInstanceRow[]>([]);
@@ -56,6 +70,21 @@ export class ExpStore {
   readonly planInstallation = signal<ExpInstallPlan | null>(null);
   readonly planDesinstallation = signal<ExpUninstallPlan | null>(null);
 
+  // P2 : Supervision, Alertes, Sondes synthétiques, SLO & Performances
+  readonly catalogueMetriques = signal<ExpMetricDefRow[]>([]);
+  readonly snapshots = signal<ExpSnapshotRow[]>([]);
+  readonly alertes = signal<ExpAlertRow[]>([]);
+  readonly evaluationsAlertes = signal<ExpAlertEvalRow[]>([]);
+  readonly configExport = signal<ExpConfigExport | null>(null);
+  readonly sondes = signal<ExpProbeRow[]>([]);
+  readonly dernierLotSondes = signal<ExpProbeRow[]>([]);
+  readonly sloData = signal<ExpSloData | null>(null);
+  readonly baselines = signal<ExpBaselineRow[]>([]);
+  readonly bancs = signal<ExpBenchmarkRow[]>([]);
+  readonly sqlSante = signal<ExpSqlHealthData | null>(null);
+  readonly reqIdResult = signal<ExpReqIdResult | null>(null);
+  readonly capaciteResult = signal<ExpCapacitySimResult | null>(null);
+
   readonly chargement = signal(false);
   readonly actionEnCours = signal(false);
   readonly erreur = signal<string | null>(null);
@@ -63,6 +92,20 @@ export class ExpStore {
   readonly initialise = computed(() => Boolean(this.syntheseData()?.initialise));
   readonly instanceId = computed(() => this.selectedInstanceId() ?? this.syntheseData()?.instanceId ?? null);
   readonly syntheseCourante = computed(() => this.syntheseData()?.synthese ?? null);
+  readonly instanceCourante = computed(() => {
+    const id = this.instanceId();
+    return this.instances().find((i) => i.id === id) ?? null;
+  });
+  readonly alertesOuvertes = computed(() =>
+    this.alertes().filter((a) => a.status === 'active' || a.status === 'acknowledged'),
+  );
+  readonly alertesCritiques = computed(() =>
+    this.alertesOuvertes().filter((a) => a.severity === 'critical'),
+  );
+  readonly sloCourant = computed(() => this.sloData()?.slo ?? null);
+  readonly regressionsCount = computed(() =>
+    this.bancs().filter((b) => b.status === 'regression').length,
+  );
 
   private async executer<T>(fn: () => Promise<T>): Promise<T | null> {
     this.erreur.set(null);
@@ -113,6 +156,9 @@ export class ExpStore {
       this.chargerInstallation(),
       this.chargerMco(),
       this.chargerIncidents(),
+      this.chargerSupervision(),
+      this.chargerDisponibilite(),
+      this.chargerPerformances(),
       this.chargerDistribution(),
     ]);
   }
@@ -161,6 +207,54 @@ export class ExpStore {
       this.runbooks.set(rbs.items);
       this.incidents.set(tcks.items);
       this.incStats.set(tcks.stats);
+    } catch (e) {
+      this.erreur.set(traduireErreurTampon(e).messageUtilisateur);
+    }
+  }
+
+  async chargerSupervision(): Promise<void> {
+    const iid = this.instanceId();
+    try {
+      const [cat, snaps, als] = await Promise.all([
+        this.acces.lireCatalogueMetriques(iid),
+        this.acces.listerSnapshots(iid),
+        this.acces.listerAlertes(iid),
+      ]);
+      this.catalogueMetriques.set(cat.items);
+      this.snapshots.set(snaps.items);
+      this.alertes.set(als.items);
+      this.evaluationsAlertes.set(cat.evaluations);
+    } catch (e) {
+      this.erreur.set(traduireErreurTampon(e).messageUtilisateur);
+    }
+  }
+
+  async chargerDisponibilite(): Promise<void> {
+    const iid = this.instanceId();
+    try {
+      const [slo, probes] = await Promise.all([
+        this.acces.lireSlo(iid),
+        this.acces.listerSondes(iid),
+      ]);
+      this.sloData.set(slo);
+      this.sondes.set(probes.items);
+      this.dernierLotSondes.set(probes.dernierLot);
+    } catch (e) {
+      this.erreur.set(traduireErreurTampon(e).messageUtilisateur);
+    }
+  }
+
+  async chargerPerformances(): Promise<void> {
+    const iid = this.instanceId();
+    try {
+      const [bls, bcs, sql] = await Promise.all([
+        this.acces.listerBaselines(),
+        this.acces.listerBancs(iid),
+        this.acces.lireSqlSante(iid),
+      ]);
+      this.baselines.set(bls.items);
+      this.bancs.set(bcs.items);
+      this.sqlSante.set(sql);
     } catch (e) {
       this.erreur.set(traduireErreurTampon(e).messageUtilisateur);
     }
@@ -319,6 +413,101 @@ export class ExpStore {
       this.planDesinstallation.set(res);
       this.planInstallation.set(null);
     }
+    return res;
+  }
+
+  // --- Mutations & Actions EXP_S_ (Supervision & Disponibilité) ---
+  async modifierSeuilsMetrique(
+    id: string,
+    rev: number,
+    patch: Parameters<ExpAcces['modifierSeuilsMetrique']>[2],
+  ): Promise<boolean> {
+    const res = await this.executer(() => this.acces.modifierSeuilsMetrique(id, rev, patch));
+    if (res) await this.chargerSupervision();
+    return Boolean(res);
+  }
+
+  async capturerMetriques(overrides: Record<string, unknown> = {}): Promise<ExpSnapshotRow | null> {
+    const res = await this.executer(() =>
+      this.acces.capturerMetriques({ instanceId: this.instanceId(), ...overrides }),
+    );
+    if (res) await Promise.all([this.chargerSupervision(), this.chargerDisponibilite(), this.chargerPerformances()]);
+    return res?.snapshot ?? null;
+  }
+
+  async acquitterAlerte(
+    id: string,
+    rev: number,
+    status: ExpAlertStatus = 'acknowledged',
+    linkedTicketId?: string | null,
+  ): Promise<boolean> {
+    const res = await this.executer(() =>
+      this.acces.acquitterAlerte(id, rev, {
+        status,
+        ...(linkedTicketId !== undefined ? { linkedTicketId } : {}),
+      }),
+    );
+    if (res) await this.chargerSupervision();
+    return Boolean(res);
+  }
+
+  async exporterConfigMonitoring(): Promise<ExpConfigExport | null> {
+    const res = await this.executer(() => this.acces.exporterConfigMonitoring(this.instanceId()));
+    if (res) this.configExport.set(res);
+    return res;
+  }
+
+  async executerSondes(options: { baseUrl?: string; mode?: 'reel' | 'simule' } = {}): Promise<boolean> {
+    const res = await this.executer(() =>
+      this.acces.executerSondes({ instanceId: this.instanceId(), ...options }),
+    );
+    if (res) await this.chargerDisponibilite();
+    return Boolean(res);
+  }
+
+  async modifierSlo(
+    patch: { availabilityPctX100?: number; readP95Ms?: number; writeP95Ms?: number; maxNightAgeH?: number },
+  ): Promise<boolean> {
+    const rev = this.sloData()?.target?.revision;
+    const res = await this.executer(() =>
+      this.acces.modifierSlo({ instanceId: this.instanceId(), ...patch }, rev),
+    );
+    if (res) await this.chargerDisponibilite();
+    return Boolean(res);
+  }
+
+  // --- Mutations & Actions EXP_P_ (Performances, Baselines & Capacité) ---
+  async modifierBaseline(
+    id: string,
+    rev: number,
+    patch: Parameters<ExpAcces['modifierBaseline']>[2],
+  ): Promise<boolean> {
+    const res = await this.executer(() => this.acces.modifierBaseline(id, rev, patch));
+    if (res) await this.chargerPerformances();
+    return Boolean(res);
+  }
+
+  async importerBanc(input: Parameters<ExpAcces['importerBanc']>[0]): Promise<ExpBenchmarkRow | null> {
+    const res = await this.executer(() =>
+      this.acces.importerBanc({ ...input, instanceId: input.instanceId ?? this.instanceId() }),
+    );
+    if (res) await this.chargerPerformances();
+    return res?.benchmark ?? null;
+  }
+
+  async rechercherReqId(reqId: string): Promise<ExpReqIdResult | null> {
+    const res = await this.executer(() => this.acces.rechercherReqId(reqId, this.instanceId()));
+    if (res) this.reqIdResult.set(res);
+    return res;
+  }
+
+  async simulerCapacite(input: {
+    users: number;
+    opsTotal: number;
+    replicas?: number | null;
+  }): Promise<ExpCapacitySimResult | null> {
+    const res = await this.executer(() => this.acces.simulerCapacite(input));
+    if (res) this.capaciteResult.set(res);
     return res;
   }
 }

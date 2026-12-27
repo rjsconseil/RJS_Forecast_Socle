@@ -223,11 +223,17 @@
     "libelle.exp.nav.installation": "Installation & YAML",
     "libelle.exp.nav.mco": "MCO & Sauvegardes",
     "libelle.exp.nav.incidents": "Incidents & Runbooks",
+    "libelle.exp.nav.supervision": "Supervision & Alertes",
+    "libelle.exp.nav.disponibilite": "Disponibilité & SLO",
+    "libelle.exp.nav.performances": "Performances & Capacité",
     "libelle.exp.nav.catalogue-n3": "Catalogue N3",
     "libelle.exp.inst.editeur-titre": "Éditeur & validateur forecast-instance.yaml",
     "libelle.exp.mco.nuits-titre": "Historique des travaux de nuit",
     "libelle.exp.inc.runbooks-titre": "Catalogue des 12 runbooks guidés (I-01 à I-12)",
-    "libelle.exp.dist.intro": "Recensez les applications N3, vérifiez leur compatibilité en SQL, suivez la matrice flotte et préparez les installations à blanc ou désinstallations en 2 temps."
+    "libelle.exp.dist.intro": "Recensez les applications N3, vérifiez leur compatibilité en SQL, suivez la matrice flotte et préparez les installations à blanc ou désinstallations en 2 temps.",
+    "libelle.exp.sup.titre": "Supervision temps réel (23+ métriques & 12 alertes)",
+    "libelle.exp.dispo.titre": "Disponibilité, 5 Sondes synthétiques & Budget d’erreur SLO",
+    "libelle.exp.perf.titre": "Performances, Baselines PG 17 & Simulateur capacitaire T1–T4"
    },
    "mots": {}
   },

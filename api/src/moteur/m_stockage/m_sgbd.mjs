@@ -175,6 +175,148 @@ export class SgbdEngine {
     }
   }
 
+  /** Appelle en transaction READ ONLY une fonction SQL pure nommée `FUNC_<SEC>_*` dans le schéma actif. */
+  async callReadOnlyFunction(fnName, params = []) {
+    if (!this.pool) throw new DomainError('DATA_ENGINE_UNAVAILABLE', 'Pool PostgreSQL indisponible.');
+    if (!/^FUNC_[A-Z]+_[a-zA-Z0-9_]+$/.test(String(fnName ?? ''))) {
+      throw new DomainError('VALIDATION', `Nom de fonction SQL lecture seule invalide : ${fnName}`);
+    }
+    const placeholders = params.map((_, i) => `$${i + 1}`).join(', ');
+    const client = await this.pool.connect();
+    try {
+      await client.query('BEGIN TRANSACTION READ ONLY');
+      await marquerCorrelationPg(client);
+      const { rows } = await client.query(`SELECT * FROM ${q(fnName)}(${placeholders})`, params);
+      await client.query('COMMIT');
+      return rows;
+    } catch (err) {
+      await client.query('ROLLBACK').catch(() => {});
+      throw err;
+    } finally {
+      client.release();
+    }
+  }
+
+  /** Relevé PostgreSQL 17 strictement lecture seule (`pg_stat_database`, `pg_stat_user_tables`, `pg_stat_activity`, `pg_stat_statements`). */
+  async pgHealthStats() {
+    if (!this.pool) return null;
+    const client = await this.pool.connect();
+    try {
+      await client.query('BEGIN TRANSACTION READ ONLY');
+      await marquerCorrelationPg(client);
+      const { rows: [summary] } = await client.query(`
+        SELECT
+          coalesce(round((d.blks_hit::numeric / NULLIF(d.blks_hit + d.blks_read, 0)) * 10000)::integer, 10000) AS "cacheHitPctX100",
+          coalesce(round((d.blks_hit::numeric / NULLIF(d.blks_hit + d.blks_read, 0)) * 100.0, 2)::double precision, 100.0) AS "cacheHitPct",
+          GREATEST(0, round(pg_database_size(current_database())::numeric / 1048576.0)::integer) AS "dbSizeMb",
+          coalesce((SELECT count(*)::integer FROM pg_stat_activity WHERE datname = current_database()), 0) AS "activeConns",
+          coalesce((SELECT setting::integer FROM pg_settings WHERE name = 'max_connections'), 100) AS "maxConns",
+          coalesce((SELECT sum(n_dead_tup)::integer FROM pg_stat_user_tables), 0) AS "deadTuplesTotal",
+          EXISTS (SELECT 1 FROM pg_extension WHERE extname = 'pg_stat_statements') AS "hasStatStatements"
+        FROM pg_stat_database d
+        WHERE d.datname = current_database()
+      `);
+      const { rows: topBloat } = await client.query(`
+        SELECT
+          schemaname,
+          relname,
+          coalesce(n_live_tup, 0)::integer AS "liveTuples",
+          coalesce(n_dead_tup, 0)::integer AS "deadTuples",
+          coalesce(round((n_dead_tup::numeric / NULLIF(n_live_tup + n_dead_tup, 0)) * 10000)::integer, 0) AS "deadPctX100",
+          GREATEST(0, round(pg_total_relation_size(relid)::numeric / 1048576.0)::integer) AS "totalSizeMb",
+          to_char(last_autovacuum AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS "lastAutovacuum",
+          to_char(last_autoanalyze AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS "lastAutoanalyze"
+        FROM pg_stat_user_tables
+        ORDER BY n_dead_tup DESC, pg_total_relation_size(relid) DESC, relname ASC
+        LIMIT 15
+      `);
+      let topQueries = [];
+      if (summary?.hasStatStatements) {
+        try {
+          const { rows } = await client.query(`
+            SELECT
+              calls::integer AS calls,
+              round(mean_exec_time::numeric, 2)::double precision AS "meanMs",
+              round(max_exec_time::numeric, 2)::double precision AS "maxMs",
+              left(regexp_replace(query, '\\s+', ' ', 'g'), 180) AS "queryPreview"
+            FROM pg_stat_statements
+            ORDER BY mean_exec_time DESC
+            LIMIT 10
+          `);
+          topQueries = rows;
+        } catch {
+          topQueries = [];
+        }
+      }
+      if (!topQueries.length) {
+        const { rows } = await client.query(`
+          SELECT
+            1::integer AS calls,
+            GREATEST(0, round((EXTRACT(EPOCH FROM (clock_timestamp() - query_start)) * 1000)::numeric, 2))::double precision AS "meanMs",
+            GREATEST(0, round((EXTRACT(EPOCH FROM (clock_timestamp() - query_start)) * 1000)::numeric, 2))::double precision AS "maxMs",
+            left(regexp_replace(coalesce(query, ''), '\\s+', ' ', 'g'), 180) AS "queryPreview"
+          FROM pg_stat_activity
+          WHERE datname = current_database() AND query IS NOT NULL AND state <> 'idle'
+          ORDER BY query_start ASC
+          LIMIT 10
+        `);
+        topQueries = rows;
+      }
+      await client.query('COMMIT');
+      return {
+        cacheHitPctX100: summary?.cacheHitPctX100 ?? 10000,
+        cacheHitPct: summary?.cacheHitPct ?? 100,
+        dbSizeMb: summary?.dbSizeMb ?? 0,
+        activeConns: summary?.activeConns ?? 0,
+        maxConns: summary?.maxConns ?? 100,
+        deadTuplesTotal: summary?.deadTuplesTotal ?? 0,
+        topBloat,
+        topQueries,
+        poolStats: this.poolStats(),
+      };
+    } catch (err) {
+      await client.query('ROLLBACK').catch(() => {});
+      throw err;
+    } finally {
+      client.release();
+    }
+  }
+
+  /** Recherche lecture seule dans `pg_stat_activity` par identifiant de corrélation (`application_name = rjs:<reqId>`). */
+  async pgActivitySearch(reqId = '') {
+    if (!this.pool) return [];
+    const propre = String(reqId ?? '').trim().replace(/^rjs:/i, '');
+    const pattern = propre ? `%${propre}%` : 'rjs:%';
+    const client = await this.pool.connect();
+    try {
+      await client.query('BEGIN TRANSACTION READ ONLY');
+      await marquerCorrelationPg(client);
+      const { rows } = await client.query(`
+        SELECT
+          pid::integer AS pid,
+          coalesce(application_name, '') AS "applicationName",
+          coalesce(state, 'unknown') AS state,
+          wait_event_type AS "waitEventType",
+          wait_event AS "waitEvent",
+          GREATEST(0, coalesce(round((EXTRACT(EPOCH FROM (clock_timestamp() - query_start)) * 1000)::numeric)::integer, 0)) AS "durationMs",
+          to_char(query_start AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS "queryStart",
+          left(regexp_replace(coalesce(query, ''), '\\s+', ' ', 'g'), 240) AS "queryPreview"
+        FROM pg_stat_activity
+        WHERE datname = current_database()
+          AND (application_name ILIKE $1 OR ($2 = '' AND state <> 'idle'))
+        ORDER BY query_start DESC NULLS LAST
+        LIMIT 25
+      `, [pattern, propre]);
+      await client.query('COMMIT');
+      return rows;
+    } catch (err) {
+      await client.query('ROLLBACK').catch(() => {});
+      throw err;
+    } finally {
+      client.release();
+    }
+  }
+
   constructor({ url = process.env.SOCLE_PG_URL, schema = null } = {}) {
     if (schema !== null && schema !== undefined && !/^[A-Za-z_][A-Za-z0-9_]*$/.test(schema)) {
       throw new DomainError('VALIDATION', `Schéma PostgreSQL invalide : « ${schema} ».`, { schema });

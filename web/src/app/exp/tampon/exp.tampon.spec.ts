@@ -5,10 +5,11 @@ import { ExpAcces } from './exp.acces';
 import { ExpStore } from './exp.store';
 
 describe('Zone Tampon CHUB de Suite Exploitation (ExpAcces + ExpStore)', () => {
-  it('ExpAcces route les 26 opérations CHUB.EXP.* via ChubClient avec séparation Classe 2 / Classe 3', async () => {
+  it('ExpAcces route les 44 opérations CHUB.EXP.* (P1 + P2) via ChubClient avec séparation Classe 2 / Classe 3', async () => {
     const chub = {
       lireDonnees: vi.fn().mockResolvedValue({ items: [], nuits: [], etat: {}, stats: {} }),
       executerDonnees: vi.fn().mockResolvedValue({ ok: true, instanceId: 'eci_1', importees: 1 }),
+      apercevoirDonnees: vi.fn().mockResolvedValue({ entree: {}, recommandation: { profil: 'T2' } }),
     };
     TestBed.configureTestingModule({
       providers: [ExpAcces, { provide: ChubClient, useValue: chub }],
@@ -48,6 +49,61 @@ describe('Zone Tampon CHUB de Suite Exploitation (ExpAcces + ExpStore)', () => {
     await acces.avancerEtape('eit_1', 5, { stepIndex: 1, label: 'Étape 1' });
     await acces.cloturerTicket('eit_1', 6, { status: 'resolu', postmortem: 'OK' });
     await acces.exporterPostmortem('eit_1');
+
+    // EXP-P2 : Supervision, Disponibilité SLO & Performances
+    await acces.lireCatalogueMetriques('eci_1', 'http_chub');
+    await acces.lireCatalogueMetriques();
+    await acces.modifierSeuilsMetrique('esm_1', 7, { warnThreshold: 200, critThreshold: 900, enabled: true });
+    await acces.capturerMetriques({ instanceId: 'eci_1', p95Ms: 42 });
+    await acces.capturerMetriques();
+    await acces.listerSnapshots('eci_1');
+    await acces.listerSnapshots();
+    await acces.listerAlertes('eci_1', 'active');
+    await acces.listerAlertes();
+    await acces.acquitterAlerte('esa_1', 8, { status: 'acknowledged' });
+    await acces.acquitterAlerte('esa_1', 8);
+    await acces.exporterConfigMonitoring('eci_1');
+    await acces.exporterConfigMonitoring();
+    await acces.executerSondes({ instanceId: 'eci_1', mode: 'simule' });
+    await acces.executerSondes();
+    await acces.listerSondes('eci_1');
+    await acces.listerSondes();
+    await acces.lireSlo('eci_1');
+    await acces.lireSlo();
+    await acces.modifierSlo({ instanceId: 'eci_1', availabilityPctX100: 9990 }, 9);
+    await acces.modifierSlo({ instanceId: 'eci_1', availabilityPctX100: 9990 });
+    await acces.listerBaselines();
+    await acces.modifierBaseline('epb_1', 10, { referenceVal: 903, regressionPctLimit: 20 });
+    await acces.listerBancs('eci_1');
+    await acces.listerBancs();
+    await acces.importerBanc({ instanceId: 'eci_1', benchKind: 'volumetrie_10k', measuredVal: 920 });
+    await acces.lireSqlSante('eci_1');
+    await acces.lireSqlSante();
+    await acces.rechercherReqId('req-1', 'eci_1');
+    await acces.rechercherReqId('req-1');
+    await acces.simulerCapacite({ users: 20, opsTotal: 150000, replicas: 2 });
+    await acces.simulerCapacite({ users: 3, opsTotal: 20000 });
+
+    expect(chub.executerDonnees).toHaveBeenCalledWith(
+      'CHUB.EXP.SUPERVISION.SEUILS.MODIFIER',
+      { id: 'esm_1', warnThreshold: 200, critThreshold: 900, enabled: true },
+      { expectedRevision: 7 },
+    );
+    expect(chub.executerDonnees).toHaveBeenCalledWith(
+      'CHUB.EXP.SUPERVISION.ALERTES.ACQUITTER',
+      { id: 'esa_1', status: 'acknowledged' },
+      { expectedRevision: 8 },
+    );
+    expect(chub.executerDonnees).toHaveBeenCalledWith(
+      'CHUB.EXP.PERF.BASELINES.MODIFIER',
+      { id: 'epb_1', referenceVal: 903, regressionPctLimit: 20 },
+      { expectedRevision: 10 },
+    );
+    expect(chub.apercevoirDonnees).toHaveBeenCalledWith('CHUB.EXP.PERF.SIMULER_CAPACITE', {
+      users: 20,
+      opsTotal: 150000,
+      replicas: 2,
+    });
 
     expect(chub.executerDonnees).toHaveBeenCalledWith(
       'CHUB.EXP.CORE.INSTANCES.MODIFIER',
@@ -102,6 +158,24 @@ describe('Zone Tampon CHUB de Suite Exploitation (ExpAcces + ExpStore)', () => {
       exporterPostmortem: vi.fn().mockResolvedValue({ schema: 'rjs-forecast-postmortem/1.0', exportedAt: '2026-12-27', ticket: {}, runbook: null, instance: null, markdown: '# PM' }),
       creerInstance: vi.fn().mockResolvedValue({ instanceId: 'eci_2', instance: { id: 'eci_2' } }),
       modifierInstance: vi.fn().mockResolvedValue({ instance: { id: 'eci_1' } }),
+      lireCatalogueMetriques: vi.fn().mockResolvedValue({ instanceId: 'eci_1', items: [], evaluations: [] }),
+      modifierSeuilsMetrique: vi.fn().mockResolvedValue({ metricDef: { id: 'esm_1' } }),
+      capturerMetriques: vi.fn().mockResolvedValue({ snapshotId: 'ess_1', snapshot: { id: 'ess_1' }, alertesDeclenchees: [], alertesResolues: [], evaluations: [] }),
+      listerSnapshots: vi.fn().mockResolvedValue({ instanceId: 'eci_1', items: [], evaluations: [] }),
+      listerAlertes: vi.fn().mockResolvedValue({ instanceId: 'eci_1', items: [], evaluations: [] }),
+      acquitterAlerte: vi.fn().mockResolvedValue({ alert: { id: 'esa_1', status: 'acknowledged' } }),
+      exporterConfigMonitoring: vi.fn().mockResolvedValue({ schema: 'rjs-forecast-monitoring-config/1.0', exportedAt: '2026-12-27', instance: { id: 'eci_1', code: 'MAC-LOCAL', label: 'Mac', environment: 'local', baseUrl: '' }, prometheusYml: 'global:', alertsForecastYml: 'groups:', grafanaDashboardJson: '{}' }),
+      executerSondes: vi.fn().mockResolvedValue({ instanceId: 'eci_1', probedAt: '2026-12-27', ok: true, reussies: 5, total: 5, probes: [] }),
+      listerSondes: vi.fn().mockResolvedValue({ instanceId: 'eci_1', items: [], dernierLot: [] }),
+      lireSlo: vi.fn().mockResolvedValue({ instanceId: 'eci_1', target: { id: 'est_1', instanceId: 'eci_1', availabilityPctX100: 9990, readP95Ms: 100, writeP95Ms: 250, maxNightAgeH: 26, revision: 1 }, slo: { id: 'eci_1', availabilityPctX100: 9990, objectifDispoPct: 99.9, readP95Ms: 100, writeP95Ms: 250, maxNightAgeH: 26, sondes1jTotal: 5, sondes1jOk: 5, disponibilite1jPct: 100, sondes7jTotal: 5, sondes7jOk: 5, disponibilite7jPct: 100, sondes30jTotal: 5, sondes30jOk: 5, disponibilite30jPct: 100, sondes90jTotal: 5, sondes90jOk: 5, disponibilite90jPct: 100, budgetTotalMin: 43.2, budgetConsommeMin: 0, budgetRestantMin: 43.2, budgetConsommePct: 0, snapshots30jTotal: 1, snapshotsP95Conformes: 1, tauxConformiteLatencePct: 100, derniereLatenceP95Ms: 15, etatSlo: 'ok' } }),
+      modifierSlo: vi.fn().mockResolvedValue({ target: { id: 'est_1', revision: 2 } }),
+      listerBaselines: vi.fn().mockResolvedValue({ items: [] }),
+      modifierBaseline: vi.fn().mockResolvedValue({ baseline: { id: 'epb_1' } }),
+      listerBancs: vi.fn().mockResolvedValue({ instanceId: 'eci_1', items: [], comparaisons: [] }),
+      importerBanc: vi.fn().mockResolvedValue({ benchmarkId: 'epc_1', benchmark: { id: 'epc_1', status: 'ok' }, comparaison: null }),
+      lireSqlSante: vi.fn().mockResolvedValue({ instanceId: 'eci_1', live: { cacheHitPctX100: 9990, cacheHitPct: 99.9, dbSizeMb: 42, activeConns: 2, maxConns: 100, deadTuplesTotal: 5, topBloat: [], topQueries: [] }, historique: [] }),
+      rechercherReqId: vi.fn().mockResolvedValue({ reqId: 'r1', applicationNamePattern: 'rjs:r1', activitesPg: [], snapshotsCorrespondants: [] }),
+      simulerCapacite: vi.fn().mockResolvedValue({ entree: { users: 20, opsTotal: 150000, replicas: 2 }, recommandation: { profil: 'T2', instancesApi: 2, soclePgPool: 10, soclePartitionCache: 64, sharedBuffersMb: 1024, workMemMb: 16, maxConnections: 100, ramTotaleGo: 4, pgBouncerRequis: false } }),
     };
 
     TestBed.configureTestingModule({
@@ -127,6 +201,18 @@ describe('Zone Tampon CHUB de Suite Exploitation (ExpAcces + ExpStore)', () => {
     expect(await store.cloturerIncident('eit_1', 2, { status: 'resolu' })).not.toBeNull();
     expect(await store.exporterPostmortem('eit_1')).not.toBeNull();
 
+    // Actions EXP-P2
+    expect(await store.modifierSeuilsMetrique('esm_1', 1, { warnThreshold: 200 })).toBe(true);
+    expect(await store.capturerMetriques({ p95Ms: 42 })).not.toBeNull();
+    expect(await store.acquitterAlerte('esa_1', 1, 'acknowledged', 'eit_1')).toBe(true);
+    expect(await store.exporterConfigMonitoring()).not.toBeNull();
+    expect(await store.executerSondes({ mode: 'simule' })).toBe(true);
+    expect(await store.modifierSlo({ availabilityPctX100: 9950 })).toBe(true);
+    expect(await store.modifierBaseline('epb_1', 1, { referenceVal: 903 })).toBe(true);
+    expect(await store.importerBanc({ benchKind: 'volumetrie_10k', measuredVal: 920 })).not.toBeNull();
+    expect(await store.rechercherReqId('r1')).not.toBeNull();
+    expect(await store.simulerCapacite({ users: 20, opsTotal: 150000, replicas: 2 })).not.toBeNull();
+
     // Chemins d'erreur
     mockAcces['lireSynthese'].mockRejectedValueOnce(new Error('panne synthese'));
     await store.chargerSynthese();
@@ -138,6 +224,12 @@ describe('Zone Tampon CHUB de Suite Exploitation (ExpAcces + ExpStore)', () => {
     await store.chargerMco();
     mockAcces['listerRunbooks'].mockRejectedValueOnce(new Error('panne incidents'));
     await store.chargerIncidents();
+    mockAcces['lireCatalogueMetriques'].mockRejectedValueOnce(new Error('panne supervision'));
+    await store.chargerSupervision();
+    mockAcces['lireSlo'].mockRejectedValueOnce(new Error('panne dispo'));
+    await store.chargerDisponibilite();
+    mockAcces['listerBaselines'].mockRejectedValueOnce(new Error('panne perf'));
+    await store.chargerPerformances();
     mockAcces['initialiser'].mockRejectedValueOnce(new Error('panne init'));
     expect(await store.initialiserSuite()).toBe(false);
   });

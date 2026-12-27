@@ -88,7 +88,31 @@ export async function checkExp(site, chrome) {
     await page.getByText(/# Post-mortem INC-001/).first().waitFor({ state: 'visible' });
     await page.locator('aside .suite-drawer-close').click();
 
-    // 5 bis. Vue /exploitation/catalogue-n3 (EXP-P3) : 5 applications N3, contrôle compatibilité SQL & Matrice Flotte.
+    // 5b. Vue /exploitation/supervision : 4 sparklines SVG, capture métriques et export config OBS-01.
+    await page.locator('.suite-nav-link[href="/exploitation/supervision"]').click();
+    await page.waitForURL('**/exploitation/supervision');
+    await page.locator('rjs-suite-sparkline').first().waitFor({ state: 'visible' });
+    assert.equal(await page.locator('rjs-suite-sparkline').count(), 4, 'La vue /exploitation/supervision doit afficher 4 courbes sparkline SVG');
+    await page.getByRole('button', { name: 'Capturer les métriques' }).click();
+    await page.getByRole('button', { name: 'Exporter la configuration OBS-01' }).click();
+    await page.getByText(/scrape_interval/).first().waitFor({ state: 'visible' });
+    await page.locator('aside .suite-drawer-close').click();
+
+    // 5c. Vue /exploitation/disponibilite : jauges SVG SLO, budget d'erreur et exécution des 5 sondes synthétiques.
+    await page.locator('.suite-nav-link[href="/exploitation/disponibilite"]').click();
+    await page.waitForURL('**/exploitation/disponibilite');
+    await page.locator('rjs-suite-gauge').first().waitFor({ state: 'visible' });
+    await page.getByRole('button', { name: 'Lancer les 5 sondes' }).click();
+    await page.getByText('csp_nonce_headers').first().waitFor({ state: 'visible' });
+
+    // 5d. Vue /exploitation/performances : baselines officielles, santé PG 17 et simulateur capacitaire SQL T1–T4.
+    await page.locator('.suite-nav-link[href="/exploitation/performances"]').click();
+    await page.waitForURL('**/exploitation/performances');
+    await page.getByText('volumetrie_10k').first().waitFor({ state: 'visible' });
+    await page.getByRole('button', { name: 'T4' }).click();
+    await page.locator('.exp-stat-value').getByText('T4').first().waitFor({ state: 'visible' });
+
+    // 5e. Vue /exploitation/catalogue-n3 (EXP-P3) : 5 applications N3, contrôle compatibilité SQL & Matrice Flotte.
     await page.locator('.suite-nav-link[href="/exploitation/catalogue-n3"]').click();
     await page.waitForURL('**/exploitation/catalogue-n3');
     await page.locator('article.exp-card').first().waitFor({ state: 'visible' });
@@ -108,8 +132,8 @@ export async function checkExp(site, chrome) {
 
     assert.deepEqual(horsChub, [], `Appels hors CHUB détectés : ${horsChub.join(', ')}`);
     assert.deepEqual(erreurs, [], `Erreurs JS navigateur : ${erreurs.join(' | ')}`);
-    assert.ok(passages['/api/chub/demande'] >= 12, `Attendu >= 12 appels CHUB, vu ${passages['/api/chub/demande']}`);
-    console.log(`✓ E2E Suite Exploitation (EXP-P1 + 12 runbooks + mobile 390px) : ${passages['/api/chub/demande']} appels CHUB, 0 appel hors CHUB, 0 erreur.`);
+    assert.ok(passages['/api/chub/demande'] >= 20, `Attendu >= 20 appels CHUB, vu ${passages['/api/chub/demande']}`);
+    console.log(`✓ E2E Suite Exploitation (EXP-P1 + EXP-P2 + EXP-P3 + mobile 390px) : ${passages['/api/chub/demande']} appels CHUB, 0 appel hors CHUB, 0 erreur.`);
   } finally {
     await browser.close();
   }

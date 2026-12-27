@@ -1,10 +1,12 @@
-// Schémas déclaratifs M_EXT_C_schema de la Suite Exploitation (`exp`, Lot B / EXP-P1) :
-//   - 10 tables dans le schéma isolé "Operations" sous les sous-préfixes exclusifs
-//     EXP_C_* (Core), EXP_I_* (Installation), EXP_M_* (MCO), EXP_INC_* (Incidents/Runbooks).
+// Schémas déclaratifs M_EXT_C_schema de la Suite Exploitation (`exp`, Lots B, C & D / EXP-P1 + EXP-P2 + EXP-P3) :
+//   - 22 tables dans le schéma isolé "Operations" sous les sous-préfixes exclusifs
+//     EXP_C_* (Core), EXP_I_* (Installation), EXP_M_* (MCO), EXP_INC_* (Incidents/Runbooks),
+//     EXP_S_* (Supervision, Alertes, Sondes & SLO), EXP_P_* (Performances, Baselines & Santé SQL),
+//     EXP_D_* (Catalogue & Distribution N3).
 //   - Zéro collision de table ni de préfixe OM avec `programme` ou le Moteur 1.
 //   - Aucune colonne nommée `kind` (réservée à M_OM_BASE).
 //   - Aucune valeur de secret stockée en base (uniquement métadonnées/dates dans EXP_M_secret_rotations).
-
+import { COLLECTIONS_EXP_P2_OPERATIONS, KINDS_EXP_P2, SCHEMAS_EXP_P2 } from './schemas-p2.mjs';
 import { COLLECTIONS_EXP_P3, KINDS_EXP_P3, SCHEMAS_EXP_P3 } from './schemas-p3.mjs';
 
 /** Collections de l'application `exp` résidant physiquement dans le schéma "Operations". */
@@ -19,6 +21,7 @@ export const COLLECTIONS_EXP_OPERATIONS = Object.freeze([
   'expSecretRotations',
   'expRunbooks',
   'expIncidents',
+  ...COLLECTIONS_EXP_P2_OPERATIONS,
   ...COLLECTIONS_EXP_P3,
 ]);
 
@@ -98,10 +101,11 @@ export const KINDS_EXP = Object.freeze({
       instanceId: { kind: 'expInstance', required: true },
     },
   },
+  ...KINDS_EXP_P2,
   ...KINDS_EXP_P3,
 });
 
-/** Schémas déclaratifs M_EXT_C_schema (10 tables dans "Operations"). */
+/** Schémas déclaratifs M_EXT_C_schema (22 tables dans "Operations"). */
 export const SCHEMAS_EXP = Object.freeze({
   expInstances: {
     table: 'EXP_C_instances',
@@ -256,5 +260,6 @@ export const SCHEMAS_EXP = Object.freeze({
     },
     index: [{ field: 'instanceId', parUtilisateur: true }],
   },
+  ...SCHEMAS_EXP_P2,
   ...SCHEMAS_EXP_P3,
 });

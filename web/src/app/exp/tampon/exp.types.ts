@@ -413,3 +413,307 @@ export interface ExpUninstallPlan {
   };
   etapesApres: string[];
 }
+
+// ---------- EXP-P2 : Supervision, Alertes, Sondes synthétiques, SLO & Performances ----------
+
+export type ExpMetricAxis = 'perf' | 'mco' | 'dispo';
+export type ExpMetricComparator = 'gt' | 'lt' | 'eq';
+export type ExpAlertSeverity = 'warning' | 'critical';
+export type ExpAlertStatus = 'active' | 'acknowledged' | 'resolved';
+export type ExpProbeType =
+  | 'healthz'
+  | 'api_health'
+  | 'chub_session_etat'
+  | 'etancheite_hors_chub_404'
+  | 'csp_nonce_headers';
+export type ExpBenchKind =
+  | 'volumetrie_10k'
+  | 'volumetrie_50k'
+  | 'chub_bench'
+  | 'charge_haute'
+  | 'build_budgets';
+export type ExpBenchStatus = 'ok' | 'regression';
+export type ExpSloState = 'ok' | 'warning' | 'critical';
+export type ExpCapacityProfile = 'T1' | 'T2' | 'T3' | 'T4';
+
+export interface ExpAlertEvalRow {
+  id: string;
+  instanceId: string;
+  metricName: string;
+  ruleCode: string;
+  family: string;
+  axis: ExpMetricAxis;
+  unit: string;
+  comparator: ExpMetricComparator;
+  runbookCode: string;
+  warnThreshold: number | null;
+  critThreshold: number | null;
+  metricValue: number | null;
+  seuilFranchi: number | null;
+  etat: ExpSloState;
+  depassement: boolean;
+  snapshotId: string | null;
+}
+
+export interface ExpMetricDefRow {
+  id: string;
+  metricName: string;
+  family: string;
+  axis: ExpMetricAxis;
+  unit: string;
+  warnThreshold: number | null;
+  critThreshold: number | null;
+  comparator: ExpMetricComparator;
+  runbookCode: string;
+  enabled: boolean;
+  revision: number;
+  evaluation?: ExpAlertEvalRow | null;
+}
+
+export interface ExpSnapshotRow {
+  id: string;
+  instanceId: string;
+  capturedAt: string | null;
+  httpReqTotal: number;
+  http5xxTotal: number;
+  p50Ms: number;
+  p95Ms: number;
+  p99Ms: number;
+  chubDemandes: number;
+  chubErreurs: number;
+  chub429: number;
+  horsChub404: number;
+  sseActive: number;
+  draining: boolean;
+  rssMb: number;
+  lruLoaded: number;
+  lruMax: number;
+  lruEvictions: number;
+  pgPoolTotal: number;
+  pgPoolWaiting: number;
+  pgListenOk: boolean;
+  sqlDeadTuples: number;
+  rawMetrics: Record<string, unknown>;
+  revision: number;
+}
+
+export interface ExpAlertRow {
+  id: string;
+  instanceId: string;
+  ruleCode: string;
+  axis: ExpMetricAxis;
+  severity: ExpAlertSeverity;
+  metricValue: number | null;
+  threshold: number | null;
+  status: ExpAlertStatus;
+  runbookCode: string | null;
+  summary: string;
+  firedAt: string | null;
+  resolvedAt: string | null;
+  linkedTicketId: string | null;
+  revision: number;
+}
+
+export interface ExpConfigExport {
+  schema: string;
+  exportedAt: string;
+  instance: {
+    id: string;
+    code: string;
+    label: string;
+    environment: ExpEnvironment;
+    baseUrl: string;
+  };
+  prometheusYml: string;
+  alertsForecastYml: string;
+  grafanaDashboardJson: string;
+}
+
+export interface ExpProbeRow {
+  id: string;
+  instanceId: string;
+  probedAt: string | null;
+  probeType: ExpProbeType;
+  httpStatus: number;
+  latencyMs: number;
+  ok: boolean;
+  details: {
+    mode?: string;
+    baseUrl?: string;
+    message?: string;
+    [k: string]: unknown;
+  };
+  revision: number;
+}
+
+export interface ExpSloTargetRow {
+  id: string;
+  instanceId: string;
+  availabilityPctX100: number;
+  readP95Ms: number;
+  writeP95Ms: number;
+  maxNightAgeH: number;
+  revision: number;
+}
+
+export interface ExpSloRow {
+  id: string;
+  availabilityPctX100: number;
+  objectifDispoPct: number;
+  readP95Ms: number;
+  writeP95Ms: number;
+  maxNightAgeH: number;
+  sondes1jTotal: number;
+  sondes1jOk: number;
+  disponibilite1jPct: number;
+  sondes7jTotal: number;
+  sondes7jOk: number;
+  disponibilite7jPct: number;
+  sondes30jTotal: number;
+  sondes30jOk: number;
+  disponibilite30jPct: number;
+  sondes90jTotal: number;
+  sondes90jOk: number;
+  disponibilite90jPct: number;
+  budgetTotalMin: number;
+  budgetConsommeMin: number;
+  budgetRestantMin: number;
+  budgetConsommePct: number;
+  snapshots30jTotal: number;
+  snapshotsP95Conformes: number;
+  tauxConformiteLatencePct: number;
+  derniereLatenceP95Ms: number;
+  etatSlo: ExpSloState;
+}
+
+export interface ExpSloData {
+  instanceId: string | null;
+  target: ExpSloTargetRow | null;
+  slo: ExpSloRow;
+}
+
+export interface ExpBaselineRow {
+  id: string;
+  benchKind: ExpBenchKind;
+  metricKey: string;
+  referenceVal: number;
+  regressionPctLimit: number;
+  unit: string;
+  revision: number;
+}
+
+export interface ExpBaselineCompRow {
+  id: string;
+  instanceId: string;
+  benchKind: ExpBenchKind;
+  commitSha: string;
+  ranAt: string | null;
+  metricKey: string;
+  unit: string;
+  referenceVal: number;
+  measuredVal: number;
+  regressionPctLimit: number;
+  ecartPct: number;
+  verdict: ExpBenchStatus;
+}
+
+export interface ExpBenchmarkRow {
+  id: string;
+  instanceId: string;
+  benchKind: ExpBenchKind;
+  commitSha: string;
+  ranAt: string | null;
+  measuredVal: number;
+  metrics: Record<string, unknown>;
+  status: ExpBenchStatus;
+  notes: string;
+  revision: number;
+  comparaison?: ExpBaselineCompRow | null;
+}
+
+export interface ExpSqlBloatRow {
+  schemaname: string;
+  relname: string;
+  liveTuples: number;
+  deadTuples: number;
+  deadPctX100: number;
+  totalSizeMb: number;
+  lastAutovacuum: string | null;
+  lastAutoanalyze: string | null;
+}
+
+export interface ExpSqlQueryRow {
+  calls: number;
+  meanMs: number;
+  maxMs: number;
+  queryPreview: string;
+}
+
+export interface ExpSqlHealthLive {
+  cacheHitPctX100: number;
+  cacheHitPct: number;
+  dbSizeMb: number;
+  activeConns: number;
+  maxConns: number;
+  deadTuplesTotal: number;
+  topBloat: ExpSqlBloatRow[];
+  topQueries: ExpSqlQueryRow[];
+}
+
+export interface ExpSqlHealthRow {
+  id: string;
+  instanceId: string;
+  capturedAt: string | null;
+  cacheHitPctX100: number;
+  dbSizeMb: number;
+  activeConns: number;
+  maxConns: number;
+  deadTuplesTotal: number;
+  topBloat: ExpSqlBloatRow[];
+  topQueries: ExpSqlQueryRow[];
+}
+
+export interface ExpSqlHealthData {
+  instanceId: string | null;
+  live: ExpSqlHealthLive | null;
+  historique: ExpSqlHealthRow[];
+}
+
+export interface ExpPgActivityRow {
+  pid: number;
+  applicationName: string;
+  state: string;
+  waitEventType: string | null;
+  waitEvent: string | null;
+  durationMs: number;
+  queryStart: string | null;
+  queryPreview: string;
+}
+
+export interface ExpReqIdResult {
+  reqId: string;
+  applicationNamePattern: string;
+  activitesPg: ExpPgActivityRow[];
+  snapshotsCorrespondants: ExpSnapshotRow[];
+}
+
+export interface ExpCapacityRecommendation {
+  profil: ExpCapacityProfile;
+  instancesApi: number;
+  soclePgPool: number;
+  soclePartitionCache: number;
+  sharedBuffersMb: number;
+  workMemMb: number;
+  maxConnections: number;
+  ramTotaleGo: number;
+  pgBouncerRequis: boolean;
+}
+
+export interface ExpCapacitySimResult {
+  entree: {
+    users: number;
+    opsTotal: number;
+    replicas: number | null;
+  };
+  recommandation: ExpCapacityRecommendation;
+}
