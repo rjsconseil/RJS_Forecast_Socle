@@ -1,5 +1,5 @@
 {
- "nombre": 3800,
+ "nombre": 3802,
  "textes": {
   "libelle.commun.x": "×",
   "libelle.site.app.bienvenue": "Bienvenue",
@@ -334,7 +334,14 @@
     "libelle.programme.surtitre": "Poste de commandement · Moteur 2",
     "libelle.programme.sigle": "PRG",
     "libelle.programme.section": "Poste de commandement",
-    "libelle.programme.intro": "Pilotez la feuille de route V0–V4, la maturation L0–L4, les tickets/incidents, la Base de Connaissance vivante, l’ordonnanceur MCO et le portail des outils autonomes."
+    "libelle.programme.intro": "Pilotez la feuille de route V0–V4, la maturation L0–L4, les tickets/incidents, la Base de Connaissance vivante, l’ordonnanceur MCO et le portail des outils autonomes.",
+    "libelle.programme.nav.cockpit": "Cockpit exécutif",
+    "libelle.programme.nav.gouvernance": "Programme & Livrables",
+    "libelle.programme.nav.tickets": "Tickets & Incidents",
+    "libelle.programme.nav.kb": "Base de Connaissance",
+    "libelle.programme.nav.exploitation": "Supervision & MCO",
+    "libelle.programme.nav.portail": "Portail des Outils",
+    "libelle.programme.gouv.onglet.livrables": "Livrables & Porte 8/8"
    },
    "mots": {}
   }

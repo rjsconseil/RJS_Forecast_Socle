@@ -1,0 +1,339 @@
+/** Contrats typés stricts (Frontière #1) de l'application N3 « Pilotage Programme & Exploitation ». */
+
+export interface ProgramSynthesis {
+  id: string;
+  code: string;
+  title: string;
+  status: string;
+  vaguesTotal: number;
+  projetsTotal: number;
+  projetsTermines: number;
+  livrablesTotal: number;
+  livrablesSynchronises: number;
+  livrablesPretsPromotion: number;
+  livrablesPromus: number;
+  maturiteMoyenneDixieme: number;
+  evidencesPassTotal: number;
+  gapsOuvertsTotal: number;
+  gapsAutoEvolutionOuverts: number;
+  decisionsEnAttente: number;
+  decisionsValidees: number;
+  avancementProgrammePct: number;
+}
+
+export interface ProgramItem {
+  id: string;
+  code: string;
+  title: string;
+  vision: string;
+  status: string;
+  targetRepoDir: string;
+  officialRepoDir: string;
+  revision: number;
+  synthese?: ProgramSynthesis | null;
+}
+
+export interface WaveRow {
+  id: string;
+  programId: string;
+  code: string;
+  title: string;
+  nature: string;
+  waveOrder: number;
+  status: string;
+  projetsTotal: number;
+  projetsTermines: number;
+  projetsEnCours: number;
+  projetsBloques: number;
+  livrablesTotal: number;
+  avancementPct: number;
+}
+
+export interface ProjectRow {
+  id: string;
+  programId: string;
+  streamId: string;
+  code: string;
+  title: string;
+  level: string;
+  priority: 'P0' | 'P1' | 'P2' | 'P3';
+  ownerRole: string;
+  status: 'planifie' | 'en_cours' | 'bloque' | 'termine';
+  dependsOn: string[];
+  promptRef: string;
+  revision: number;
+}
+
+export interface DeliverableScore {
+  id: string;
+  sectionsTotal: number;
+  sectionsDetaillees: number;
+  evidencesPass: number;
+  gapsOuverts: number;
+  gapsBloquants: number;
+  criteresTotal: number;
+  criteresValides: number;
+  pretPromotion: boolean;
+  scoreDixieme: number;
+}
+
+export interface DeliverableRow {
+  id: string;
+  programId: string;
+  projectId: string;
+  code: string;
+  title: string;
+  deliverableType: 'document_pdf' | 'app_n3' | 'outil_infra' | 'banc_test';
+  maturityStage: 'brouillon_md' | 'ebauche_pdf' | 'en_approfondissement' | 'eprouve_terrain' | 'pret_promotion' | 'promu_officiel';
+  validationStatus: 'brouillon' | 'soumis_validation' | 'a_reprendre' | 'valide';
+  sourcePath: string;
+  pdfPath: string;
+  sha256Source: string;
+  sha256Pdf: string;
+  pagesCount: number;
+  syncStatus: 'inconnu' | 'synchronise' | 'derive' | 'absent_local' | 'promu';
+  lastSyncedAt: string | null;
+  revision: number;
+  score?: DeliverableScore | null;
+}
+
+export interface PromotionCheckRow {
+  id: string;
+  deliverableId: string;
+  criterionCode: 'C1' | 'C2' | 'C3' | 'C4' | 'C5' | 'C6' | 'C7' | 'C8';
+  label: string;
+  passed: boolean;
+  checkedAt: string | null;
+  comment: string;
+  revision: number;
+}
+
+export interface EvidenceRow {
+  id: string;
+  deliverableId: string;
+  evidenceType: 'test_terrain' | 'pr_ci' | 'benchmark' | 'game_day' | 'audit';
+  summary: string;
+  commandOrRef: string;
+  result: 'pass' | 'partial' | 'fail';
+  recordedAt: string;
+}
+
+export interface GapRow {
+  id: string;
+  programId: string;
+  deliverableId: string | null;
+  category: 'profondeur' | 'cas_limite' | 'hors_perimetre' | 'evolution_outil_prg';
+  severity: 'bloquant' | 'majeur' | 'mineur';
+  title: string;
+  description: string;
+  status: 'ouvert' | 'en_cours' | 'resolu';
+  resolvedAt: string | null;
+  revision: number;
+}
+
+export interface DecisionRow {
+  id: string;
+  programId: string;
+  code: string;
+  title: string;
+  proposal: string;
+  decisionStatus: 'en_attente' | 'valide' | 'a_reprendre';
+  decidedAt: string | null;
+  rationale: string;
+  revision: number;
+}
+
+export interface TicketRow {
+  id: string;
+  programId: string | null;
+  deliverableId: string | null;
+  kbArticleId: string | null;
+  code: string;
+  ticketType: 'incident' | 'maintenance' | 'demande' | 'exercice';
+  severity: 'P1' | 'P2' | 'P3' | 'P4';
+  status: 'nouveau' | 'qualifie' | 'en_cours' | 'resolu' | 'clos';
+  component: string;
+  title: string;
+  description: string;
+  rootCause: string;
+  resolution: string;
+  runbookCode: string;
+  openedAt: string;
+  resolvedAt: string | null;
+  closedAt: string | null;
+  revision: number;
+}
+
+export interface TicketEventRow {
+  id: string;
+  ticketId: string;
+  eventType: string;
+  author: string;
+  message: string;
+  fromStatus: string | null;
+  toStatus: string | null;
+  at: string;
+}
+
+export interface KbArticleRow {
+  id: string;
+  programId: string | null;
+  deliverableId: string | null;
+  code: string;
+  title: string;
+  category: 'incident_resolu' | 'runbook' | 'architecture' | 'procedure' | 'postmortem';
+  status: 'brouillon' | 'publie' | 'archive';
+  summary: string;
+  content: string;
+  tags: string[];
+  sourceTicketId: string | null;
+  sourceTicketCode: string | null;
+  publishedAt: string | null;
+  revision: number;
+}
+
+export interface KbExportBundle {
+  schema: string;
+  exportedAt: string;
+  total: number;
+  articles: KbArticleRow[];
+}
+
+export interface McoTaskRow {
+  id: string;
+  programId: string | null;
+  code: string;
+  title: string;
+  category: 'sauvegarde' | 'integrite' | 'performance' | 'securite' | 'documentation' | 'supervision';
+  cadence: 'quotidien' | 'hebdomadaire' | 'mensuel' | 'trimestriel' | 'ponctuel';
+  commandHint: string;
+  runbookCode: string;
+  status: 'active' | 'pause' | 'archivee';
+  autoOpenTicketOnFail: boolean;
+  lastRunAt: string | null;
+  lastOutcome: 'ok' | 'warning' | 'fail' | 'never';
+  nextDueAt: string | null;
+  revision: number;
+}
+
+export interface McoRunRow {
+  id: string;
+  taskId: string;
+  linkedTicketId: string | null;
+  triggerMode: 'manuel' | 'planifie' | 'nuit';
+  outcome: 'ok' | 'warning' | 'fail';
+  durationMs: number;
+  summary: string;
+  ranAt: string;
+}
+
+export interface SupervisionCheckRow {
+  id: string;
+  status: 'ok' | 'degraded' | 'critical';
+  source: 'manuel' | 'sonde' | 'nuit';
+  moteurPrincipalOk: boolean;
+  moteurExploitationOk: boolean;
+  rssMb: number;
+  pgConnections: number;
+  summary: string;
+  capturedAt: string;
+}
+
+export interface ToolEntryRow {
+  id: string;
+  code: string;
+  title: string;
+  categorie: 'metier' | 'programme' | 'exploitation';
+  moteur: string;
+  schemaName: string;
+  routePath: string;
+  version: string;
+  protocolVersion: string;
+  status: 'operationnel' | 'en_cours' | 'planifie';
+  description: string;
+  capabilities: string[];
+  revision: number;
+}
+
+export interface ExploitationStats {
+  id: string;
+  ticketsTotal: number;
+  ticketsOuverts: number;
+  ticketsP1Ouverts: number;
+  ticketsP2Ouverts: number;
+  ticketsResolus: number;
+  ticketsClos: number;
+  ticketsCapitalisesKb: number;
+  tauxCapitalisationKbPct: number;
+  mttrMinutes: number;
+  kbTotal: number;
+  kbPublies: number;
+  mcoTachesActives: number;
+  mcoTachesEnRetard: number;
+  mcoRunsTotal: number;
+  mcoRunsOk: number;
+  mcoTauxReussitePct: number;
+  outilsTotal: number;
+  outilsOperationnels: number;
+  sondesTotal: number;
+  sondesOk: number;
+  disponibilitePct: number;
+  dernierStatutSupervision: string;
+}
+
+export interface DerniereNuitInfo {
+  le: string | null;
+  etat: string;
+  dureeMs: number;
+  anomalies: number;
+  sauvegarde: string | null;
+  restaurationReussie: boolean;
+}
+
+export interface ProcessusLiveInfo {
+  rssMb: number;
+  heapUsedMb: number;
+  uptimeSeconds: number;
+  nodeVersion: string;
+}
+
+export interface ProgramCockpitData {
+  initialise: boolean;
+  programId: string | null;
+  programmes: ProgramItem[];
+  syntheseProgramme: ProgramSynthesis | null;
+  feuilleRoute: WaveRow[];
+  statsExploitation: ExploitationStats;
+  derniersTickets: TicketRow[];
+  decisionsEnAttente: DecisionRow[];
+  derniereNuit: DerniereNuitInfo | null;
+  processus: ProcessusLiveInfo;
+}
+
+export interface DeliverableDetailData {
+  deliverable: DeliverableRow;
+  score: DeliverableScore | null;
+  evidences: EvidenceRow[];
+  gaps: GapRow[];
+  checks: PromotionCheckRow[];
+  tickets: TicketRow[];
+  kbArticles: KbArticleRow[];
+}
+
+export interface TicketDetailData {
+  ticket: TicketRow;
+  events: TicketEventRow[];
+  kbArticle: KbArticleRow | null;
+}
+
+export interface KbDetailData {
+  article: KbArticleRow;
+  sourceTicket: TicketRow | null;
+}
+
+export interface SupervisionData {
+  processus: ProcessusLiveInfo;
+  derniereNuit: DerniereNuitInfo | null;
+  stats: ExploitationStats;
+  checks: SupervisionCheckRow[];
+}

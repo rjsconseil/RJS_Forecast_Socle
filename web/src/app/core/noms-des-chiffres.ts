@@ -421,4 +421,7 @@ export const NOMS_D_ORIGINE: Readonly<Record<string, string>> = {
   'champ.parPeriodeCents': 'Dotation par cycle',
   'champ.provisionneCents': 'Provisionné sur l’enveloppe',
   'champ.epargneAffecteeCents': 'Épargne affectée par étalement',
+  'champ.avancementPct': 'Avancement de la vague',
+  'champ.disponibilitePct': 'Disponibilité des sondes',
+  'champ.mcoTauxReussitePct': 'Taux de réussite MCO',
 };

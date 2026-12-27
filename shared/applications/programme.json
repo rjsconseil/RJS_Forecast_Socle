@@ -26,6 +26,7 @@
     "base-de-donnees/installation/programme-exploitation.mjs"
   ],
   "essais": {
+    "ecrans": "e2e/programme.e2e.mjs#checkProgramme",
     "champs": "api/scripts/champs-chub-programme.mjs#scenarioProgramme"
   }
 }

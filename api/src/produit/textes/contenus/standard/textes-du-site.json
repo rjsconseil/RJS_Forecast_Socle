@@ -19029,6 +19029,16 @@
       "cle": "libelle.site.app.synchroniser-file",
       "famille": "Libellés : autres écrans",
       "texte": "Synchroniser maintenant"
+    },
+    {
+      "cle": "libelle.site.home.acces-direct-exploitation",
+      "famille": "Libellés : autres écrans",
+      "texte": "Basculer vers le pilotage et les outils d’exploitation"
+    },
+    {
+      "cle": "libelle.site.home.moteur-dedie",
+      "famille": "Libellés : autres écrans",
+      "texte": "Moteur dédié"
     }
   ]
 }

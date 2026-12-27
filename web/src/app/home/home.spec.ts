@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { HomePage } from './home';
 
-describe('Portail d’accueil (/modules) · entrée unique neutre RJS Forecast', () => {
+describe('Portail d’accueil (/modules) · entrée unique neutre RJS Forecast + bascule exploitation', () => {
   it('remplace les cartes d’interfaces individuelles de la bande phare par une unique porte d’entrée /forecast', () => {
     TestBed.configureTestingModule({
       imports: [HomePage],
@@ -18,5 +18,18 @@ describe('Portail d’accueil (/modules) · entrée unique neutre RJS Forecast',
     expect(link?.getAttribute('href')).toBe('/forecast');
     expect(flagshipCards[0].textContent).not.toContain('BPM-Astra');
     expect(flagshipCards[0].textContent).not.toContain('Mon projet de vie');
+  });
+
+  it('propose un accès direct en 1 clic vers les suites de pilotage et d’exploitation (Moteur dédié)', () => {
+    TestBed.configureTestingModule({
+      imports: [HomePage],
+      providers: [provideRouter([])],
+    });
+    const fixture = TestBed.createComponent(HomePage);
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+
+    const prgLink = root.querySelector<HTMLAnchorElement>('section[data-band="flagship"] a.plan-entry[href="/programme"]');
+    expect(prgLink).not.toBeNull();
   });
 });

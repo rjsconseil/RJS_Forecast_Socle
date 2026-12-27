@@ -6,6 +6,7 @@ import { JourneyResume } from '../plan/journey-resume';
 import { PLAN_OVERVIEW_TONE, orderedZones, PlanSection, PlanZone, planZone, portalBands, sectionEntry, sectionMark, zoneHomeLink, zoneSections } from '../plan/site-plan';
 import { TextePipe } from '../core/textes';
 import { ChubInterfaceService } from '../core/chub-interface';
+import { APPLICATIONS } from '../platform/applications';
 
 type PortalRow = ReturnType<typeof portalBands>[number];
 
@@ -67,6 +68,19 @@ type PortalRow = ReturnType<typeof portalBands>[number];
                         <p class="plan-mission">{{ 'libelle.site.home.votre-budget-au-quotidien-votre-patrimoi' | texte }}</p>
                       </div>
                     </header>
+                    @if (exploitationApps().length) {
+                      <nav class="plan-entries" [attr.aria-label]="'libelle.site.home.acces-direct-exploitation' | texte">
+                        @for (app of exploitationApps(); track app.id) {
+                          <a data-navigation-level="page" class="plan-entry" [attr.data-tone]="app.zone.tone" [routerLink]="app.zone.home">
+                            <span class="plan-entry-mark" aria-hidden="true">{{ app.zone.acronym }}</span>
+                            <span class="plan-entry-text">
+                              <strong>{{ app.zone.label }}</strong>
+                              <small>{{ app.zone.eyebrow }} · {{ 'libelle.site.home.moteur-dedie' | texte }}</small>
+                            </span>
+                          </a>
+                        }
+                      </nav>
+                    }
                   </article>
                 } @else {
                 @for (zone of row.zones; track zone.id) {
@@ -115,6 +129,10 @@ export class HomePage {
   private readonly chub = inject(ChubInterfaceService);
   protected readonly forecastMark = 'RF';
   protected readonly overviewTone = PLAN_OVERVIEW_TONE;
+  /** Applications d'exploitation / pilotage accessibles en 1 clic depuis l'accueil sans changer l'interface par défaut. */
+  protected readonly exploitationApps = computed(() =>
+    APPLICATIONS.filter((a) => a.categorie === 'programme' || a.categorie === 'exploitation'),
+  );
   /** Une rangée par bande déclarée, dans l'ordre du plan (sans celles que l'administration a fermées). */
   protected readonly rows = computed<PortalRow[]>(() => {
     return portalBands(orderedZones()).filter((row) => this.chub.bandeOuverte(row.band?.id));

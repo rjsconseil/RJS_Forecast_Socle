@@ -1,0 +1,154 @@
+import { TestBed } from '@angular/core/testing';
+import { describe, expect, it, vi } from 'vitest';
+import { ChubClient } from '../../chub/chub-client.service';
+import { ProgrammeAcces } from './programme.acces';
+import { ProgrammeStore } from './programme.store';
+
+describe('Zone Tampon CHUB de Pilotage Programme (ProgrammeAcces + ProgrammeStore)', () => {
+  it('ProgrammeAcces route les 34 opérations CHUB.PRG.* via ChubClient', async () => {
+    const chub = {
+      lireDonnees: vi.fn().mockResolvedValue({ items: [], recentRuns: [], checks: [], stats: {} }),
+      executerDonnees: vi.fn().mockResolvedValue({ ok: true, linkedTicket: null, article: {}, ticket: {}, deliverable: {} }),
+    };
+    TestBed.configureTestingModule({
+      providers: [ProgrammeAcces, { provide: ChubClient, useValue: chub }],
+    });
+    const acces = TestBed.inject(ProgrammeAcces);
+
+    await acces.cockpit();
+    await acces.cockpit('prg_1');
+    await acces.initialiser();
+    await acces.synchroniserCorpus('prg_1');
+    await acces.listerProjets('prg_1');
+    await acces.modifierProjet('pjt_1', 1, { status: 'termine' });
+    await acces.listerLivrables('prg_1');
+    await acces.detailLivrable('dlv_1');
+    await acces.creerLivrable({ projectId: 'pjt_1', code: 'C1', title: 'T', deliverableType: 'document_pdf' });
+    await acces.modifierLivrable('dlv_1', 1, { maturityStage: 'eprouve_terrain' });
+    await acces.ajouterPreuve('dlv_1', { evidenceType: 'test_terrain', summary: 'OK', result: 'pass' });
+    await acces.evaluerPromotion('dlv_1', 'C1', 1, true, 'ok');
+    await acces.listerLacunes('prg_1');
+    await acces.creerLacune({ programId: 'prg_1', category: 'profondeur', severity: 'majeur', title: 'L' });
+    await acces.resoudreLacune('gap_1', 1);
+    await acces.listerDecisions('prg_1');
+    await acces.creerDecision({ programId: 'prg_1', code: 'V7', title: 'D', proposal: 'P' });
+    await acces.arbitrerDecision('dec_1', 1, 'valide', 'OK');
+    await acces.listerTickets();
+    await acces.detailTicket('tck_1');
+    await acces.creerTicket({ ticketType: 'incident', severity: 'P1', component: 'api', title: 'Err' });
+    await acces.transitionnerTicket('tck_1', 1, 'resolu', { rootCause: 'R', resolution: 'Fix' });
+    await acces.commenterTicket('tck_1', 'Note');
+    await acces.capitaliserTicketEnKb('tck_1');
+    await acces.listerKb('mco');
+    await acces.detailKb('kba_1');
+    await acces.creerKb({ title: 'K', category: 'procedure', summary: 'S', content: 'C', tags: ['a'] });
+    await acces.modifierKb('kba_1', 1, { status: 'publie' });
+    await acces.exporterKb();
+    await acces.listerTachesMco();
+    await acces.creerTacheMco({ code: 'MCO-9', title: 'T', category: 'integrite', cadence: 'quotidien' });
+    await acces.executerTacheMco('mco_1', { triggerMode: 'manuel', outcome: 'ok' });
+    await acces.supervisionLire();
+    await acces.supervisionCapturer('check');
+    await acces.listerOutils();
+    await acces.enregistrerOutil({
+      code: 'EXP-P9', title: 'Outil', categorie: 'exploitation', moteur: 'exploitation',
+      schemaName: 'Operations', routePath: '/exp9', version: '1.0.0', protocolVersion: 'CHUB-1.0', status: 'planifie',
+    });
+
+    expect(chub.lireDonnees).toHaveBeenCalledWith('CHUB.PRG.COCKPIT.LIRE', { programId: 'prg_1' });
+    expect(chub.executerDonnees).toHaveBeenCalledWith('CHUB.PRG.TICKETS.CAPITALISER_KB', expect.objectContaining({ id: 'tck_1' }));
+    expect(chub.lireDonnees).toHaveBeenCalledWith('CHUB.PRG.KB.EXPORTER');
+  });
+
+  it('ProgrammeStore orchestre les actions et traduit les erreurs serveur sans crash', async () => {
+    const mockAcces: Record<string, ReturnType<typeof vi.fn>> = {
+      cockpit: vi.fn().mockResolvedValue({ initialise: false, programId: 'prg_1', programmes: [], syntheseProgramme: null, feuilleRoute: [], statsExploitation: {}, derniersTickets: [], decisionsEnAttente: [], derniereNuit: null, processus: { rssMb: 10, heapUsedMb: 5, uptimeSeconds: 1, nodeVersion: 'v26' } }),
+      initialiser: vi.fn().mockResolvedValue({ programId: 'prg_1', dejaInitialise: false }),
+      synchroniserCorpus: vi.fn().mockResolvedValue({ verifies: 2 }),
+      listerProjets: vi.fn().mockResolvedValue({ items: [] }),
+      modifierProjet: vi.fn().mockResolvedValue({ project: {} }),
+      listerLivrables: vi.fn().mockResolvedValue({ items: [] }),
+      detailLivrable: vi.fn().mockResolvedValue({ deliverable: { id: 'dlv_1' } }),
+      creerLivrable: vi.fn().mockResolvedValue({ deliverableId: 'dlv_1', deliverable: { id: 'dlv_1' } }),
+      modifierLivrable: vi.fn().mockResolvedValue({ deliverable: {} }),
+      ajouterPreuve: vi.fn().mockResolvedValue({ evidenceId: 'evd_1' }),
+      evaluerPromotion: vi.fn().mockResolvedValue({}),
+      listerLacunes: vi.fn().mockResolvedValue({ items: [] }),
+      creerLacune: vi.fn().mockResolvedValue({ gapId: 'gap_1', gap: {} }),
+      resoudreLacune: vi.fn().mockResolvedValue({ gap: {} }),
+      listerDecisions: vi.fn().mockResolvedValue({ items: [] }),
+      creerDecision: vi.fn().mockResolvedValue({ decisionId: 'dec_1' }),
+      arbitrerDecision: vi.fn().mockResolvedValue({ decision: {} }),
+      listerTickets: vi.fn().mockResolvedValue({ items: [] }),
+      detailTicket: vi.fn().mockResolvedValue({ ticket: { id: 'tck_1' }, events: [], kbArticle: null }),
+      creerTicket: vi.fn().mockResolvedValue({ ticketId: 'tck_1', ticket: { id: 'tck_1' } }),
+      transitionnerTicket: vi.fn().mockResolvedValue({ ticket: {} }),
+      commenterTicket: vi.fn().mockResolvedValue({ eventId: 'tev_1' }),
+      capitaliserTicketEnKb: vi.fn().mockResolvedValue({ kbArticleId: 'kba_1', article: { id: 'kba_1' }, ticket: {} }),
+      listerKb: vi.fn().mockResolvedValue({ items: [] }),
+      detailKb: vi.fn().mockResolvedValue({ article: { id: 'kba_1' }, sourceTicket: null }),
+      creerKb: vi.fn().mockResolvedValue({ kbArticleId: 'kba_1', article: { id: 'kba_1' } }),
+      modifierKb: vi.fn().mockResolvedValue({ article: {} }),
+      exporterKb: vi.fn().mockResolvedValue({ schema: 'rjs-forecast-kb/1.0', exportedAt: '2026-12-27', total: 0, articles: [] }),
+      listerTachesMco: vi.fn().mockResolvedValue({ items: [], recentRuns: [] }),
+      creerTacheMco: vi.fn().mockResolvedValue({ taskId: 'mco_1', task: {} }),
+      executerTacheMco: vi.fn().mockResolvedValue({ runId: 'run_1', run: {}, linkedTicket: null }),
+      supervisionLire: vi.fn().mockResolvedValue({ processus: { rssMb: 10 }, derniereNuit: null, stats: {}, checks: [] }),
+      supervisionCapturer: vi.fn().mockResolvedValue({ checkId: 'sup_1' }),
+      listerOutils: vi.fn().mockResolvedValue({ items: [] }),
+      enregistrerOutil: vi.fn().mockResolvedValue({ toolId: 'tol_1', tool: {} }),
+    };
+
+    TestBed.configureTestingModule({
+      providers: [ProgrammeStore, { provide: ProgrammeAcces, useValue: mockAcces }],
+    });
+    const store = TestBed.inject(ProgrammeStore);
+
+    expect(await store.initialiserProgramme()).toBe(true);
+    expect(await store.synchroniserCorpus()).toEqual({ verifies: 2 });
+    expect(await store.lireDetailLivrable('dlv_1')).not.toBeNull();
+    expect(await store.creerLivrable({ projectId: 'p1', code: 'C', title: 'T', deliverableType: 'document_pdf' })).not.toBeNull();
+    expect(await store.modifierLivrable('dlv_1', 1, { title: 'T2' })).toBe(true);
+    expect(await store.ajouterPreuve('dlv_1', { evidenceType: 'test_terrain', summary: 'ok', result: 'pass' })).toBe(true);
+    expect(await store.evaluerPromotion('dlv_1', 'C1', 1, true)).toBe(true);
+    expect(await store.creerLacune({ programId: 'prg_1', category: 'profondeur', severity: 'majeur', title: 'G' })).toBe(true);
+    expect(await store.resoudreLacune('gap_1', 1)).toBe(true);
+    expect(await store.creerDecision({ programId: 'prg_1', code: 'V7', title: 'D', proposal: 'P' })).toBe(true);
+    expect(await store.arbitrerDecision('dec_1', 1, 'valide', 'OK')).toBe(true);
+    expect(await store.modifierProjet('pjt_1', 1, { status: 'termine' })).toBe(true);
+    expect(await store.lireDetailTicket('tck_1')).not.toBeNull();
+    expect(await store.creerTicket({ ticketType: 'incident', severity: 'P2', component: 'db', title: 'T' })).not.toBeNull();
+    expect(await store.transitionnerTicket('tck_1', 1, 'resolu')).toBe(true);
+    expect(await store.commenterTicket('tck_1', 'hi')).toBe(true);
+    expect(await store.capitaliserTicketEnKb('tck_1')).not.toBeNull();
+    expect(await store.lireDetailKb('kba_1')).not.toBeNull();
+    expect(await store.creerKb({ title: 'K', category: 'runbook', summary: 'S', content: 'C' })).not.toBeNull();
+    expect(await store.modifierKb('kba_1', 1, { status: 'archive' })).toBe(true);
+    expect(await store.exporterKb()).not.toBeNull();
+    expect(await store.creerTacheMco({ code: 'M', title: 'T', category: 'integrite', cadence: 'quotidien' })).toBe(true);
+    expect(await store.executerTacheMco('mco_1', { outcome: 'ok' })).not.toBeNull();
+    expect(await store.capturerSupervision('test')).toBe(true);
+    expect(await store.enregistrerOutil({
+      code: 'X', title: 'T', categorie: 'exploitation', moteur: 'exploitation',
+      schemaName: 'Operations', routePath: '/x', version: '1.0.0', protocolVersion: 'CHUB-1.0', status: 'planifie',
+    })).toBe(true);
+
+    // Vérifier le chemin d'erreur sur chaque chargeur et exécuteur
+    mockAcces['cockpit'].mockRejectedValueOnce(new Error('panne cockpit'));
+    await store.chargerCockpit();
+    expect(store.erreur()).toBeTruthy();
+
+    mockAcces['listerTickets'].mockRejectedValueOnce(new Error('panne tickets'));
+    await store.chargerTickets();
+    mockAcces['listerKb'].mockRejectedValueOnce(new Error('panne kb'));
+    await store.chargerKb();
+    mockAcces['listerTachesMco'].mockRejectedValueOnce(new Error('panne mco'));
+    await store.chargerExploitation();
+    mockAcces['listerOutils'].mockRejectedValueOnce(new Error('panne outils'));
+    await store.chargerOutils();
+    mockAcces['listerProjets'].mockRejectedValueOnce(new Error('panne gouv'));
+    await store.chargerGouvernance();
+    mockAcces['initialiser'].mockRejectedValueOnce(new Error('panne init'));
+    expect(await store.initialiserProgramme()).toBe(false);
+  });
+});
