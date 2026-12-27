@@ -99,6 +99,7 @@ function moduleScope(socle, mod) {
     /** Les comportements de ce module pour celui qui l'appelle : le contexte signé, sinon l'appel en cours, sinon les réglages communs. */
     configService: (state, /** @type {any} */ ctx = null) => apps.configService(state, { signature: ctx?.callerSignature ?? null, moduleId: mod.id }),
     ...(mod.systemSettings && { servicesApps: apps }),
+    get moteursSecondaires() { return mod.systemSettings ? socle.moteursSecondaires : undefined; },
     moduleId: mod.id, lecture, lectureAu, modules, om: socle.om.for(mod.id), store, data: store,
     registry: socle.registry, parameters: socle.parameters, metrics, lecteurs: socle.lecteurs, aLOuverture: socle.aLOuverture,
     inspector: socle.inspector, principles: socle.principles, stateOf: socle.stateOf,

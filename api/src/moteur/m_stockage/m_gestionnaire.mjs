@@ -294,8 +294,16 @@ export class DataManager {
     if (Object.keys(reunis).length) attacherLots(view, jour, reunis);
   }
 
-  #emptyPartitionView() {
-    return composeView(this.#part(SYSTEM_PARTITION), [], [], STORE_SCHEMA);
+  /** @param {string[] | null} [lots] */
+  #emptyPartitionView(lots = null) {
+    const view = composeView(this.#part(SYSTEM_PARTITION), [], [], STORE_SCHEMA);
+    if (this.engine.readScreens) {
+      const names = lots ?? this.engine.screenNames;
+      if (names?.length) {
+        attacherLots(view, today(), Object.fromEntries(names.map((n) => [n, new Map()])));
+      }
+    }
+    return view;
   }
 
   stateOf(ctx) {
@@ -349,7 +357,7 @@ export class DataManager {
     // Si la partition n'existe pas encore dans ce moteur (ex. premier accès SSO sur un moteur secondaire),
     // le contexte marque `empty: true` pour exposer une vue vide propre sans échec PARTITION_NOT_LOADED.
     const empty = !this.parts.has(userId);
-    const contexte = { userId, vue: screens ? (vue ?? this.#emptyPartitionView()) : null, empty, lotsApres: Array.isArray(lotsApres) ? lotsApres : null };
+    const contexte = { userId, vue: screens ? (vue ?? this.#emptyPartitionView(initialLots)) : null, empty, lotsApres: Array.isArray(lotsApres) ? lotsApres : null };
     const modeStrict = process.env.SOCLE_LOTS_STRICT === '1'
       || (process.env.SOCLE_LOTS_STRICT !== '0'
         && (Boolean(process.env.NODE_TEST_CONTEXT) || process.argv.some((a) => a.endsWith('.test.mjs'))));

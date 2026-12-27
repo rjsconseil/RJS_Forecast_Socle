@@ -79,7 +79,17 @@ async function assurerTablePool(client) {
 }
 
 const CATALOGUES_SQL_ARRAY = [...M_TABLES_CATALOGUES, ...M_TABLES_ADMINISTREES].map((t) => `'${t}'`).join(', ');
-const schemaCompagnon = (schema) => (schema && schema !== 'public' ? `Financement_${schema}`.slice(0, 63) : null);
+const schemasCompagnons = (schema) => (schema && schema !== 'public'
+  ? [`Financement_${schema}`, `Program_${schema}`, `Operations_${schema}`].map((s) => s.slice(0, 63))
+  : []);
+
+async function supprimerCompagnons(clientOuExec, schema) {
+  for (const comp of schemasCompagnons(schema)) {
+    const sql = `DROP SCHEMA IF EXISTS "${comp}" CASCADE`;
+    if (typeof clientOuExec === 'function') await clientOuExec(sql).catch(() => {});
+    else await clientOuExec.query(sql).catch(() => {});
+  }
+}
 
 async function reinitialiserSchema(url, version) {
   await avecClient(url, async (client) => {
@@ -98,6 +108,8 @@ async function reinitialiserSchema(url, version) {
         DO $$
         DECLARE
           sch text := current_schema();
+          sch_prg text := left('Program_' || sch, 63);
+          sch_ops text := left('Operations_' || sch, 63);
           t record;
           s record;
           non_vide boolean;
@@ -123,6 +135,28 @@ async function reinitialiserSchema(url, version) {
           LOOP
             EXECUTE format('ALTER SEQUENCE %I.%I RESTART WITH 1', sch, s.sequencename);
           END LOOP;
+          -- Réinitialise aussi le Moteur #2 compagnon (Program_<sch> + Operations_<sch>) s'il est installé.
+          IF to_regclass(format('%I."M_store"', sch_prg)) IS NOT NULL THEN
+            FOR t IN
+              SELECT schemaname, tablename FROM pg_tables
+              WHERE (schemaname = sch_prg AND tablename <> ALL(ARRAY[${CATALOGUES_SQL_ARRAY}]))
+                 OR schemaname = sch_ops
+              ORDER BY schemaname DESC, tablename
+            LOOP
+              EXECUTE format('SELECT EXISTS (SELECT 1 FROM %I.%I LIMIT 1)', t.schemaname, t.tablename) INTO non_vide;
+              IF non_vide THEN
+                EXECUTE format('DELETE FROM %I.%I', t.schemaname, t.tablename);
+              END IF;
+            END LOOP;
+            EXECUTE format('DELETE FROM %I."M_versions"', sch_prg);
+            EXECUTE format('DELETE FROM %I."M_store" WHERE key <> %L', sch_prg, '${CLE_VERSION}');
+            FOR s IN
+              SELECT schemaname, sequencename FROM pg_sequences
+              WHERE schemaname IN (sch_prg, sch_ops) AND last_value IS NOT NULL
+            LOOP
+              EXECUTE format('ALTER SEQUENCE %I.%I RESTART WITH 1', s.schemaname, s.sequencename);
+            END LOOP;
+          END IF;
         END $$;
       `);
       await client.query('DELETE FROM "M_store" WHERE key <> $1', [CLE_VERSION]);
@@ -202,8 +236,7 @@ async function libererVersPool(racineHref, urlHref, schema, version) {
     });
   } catch {
     await avecClient(racineHref, async (client) => {
-      const comp = schemaCompagnon(schema);
-      if (comp) await client.query(`DROP SCHEMA IF EXISTS "${comp}" CASCADE`).catch(() => {});
+      await supprimerCompagnons(client, schema);
       await client.query(`DROP SCHEMA IF EXISTS "${schema}" CASCADE`).catch(() => {});
       await client.query('DELETE FROM public."M_essais_pool" WHERE schema_name = $1', [schema]).catch(() => {});
     }).catch(() => {});
@@ -224,8 +257,7 @@ export async function purgerPoolEssais(runId) {
       ['^essai_pool_' + runId + '_[a-f0-9]{12}$'],
     );
     for (const { nspname } of ns) {
-      const comp = schemaCompagnon(nspname);
-      if (comp) await client.query(`DROP SCHEMA IF EXISTS "${comp}" CASCADE`);
+      await supprimerCompagnons(client, nspname);
       await client.query(`DROP SCHEMA IF EXISTS "${nspname}" CASCADE`);
     }
     if (t.reg) await client.query('DELETE FROM public."M_essais_pool" WHERE run_id = $1', [runId]);
@@ -266,8 +298,7 @@ export async function ouvrirBaseEssai({ modules, collections, installer = true, 
         await installerBase(url.href);
         await enregistrerDansPool(racine.href, runId, schema, version);
       } catch (err) {
-        const comp = schemaCompagnon(schema);
-        if (comp) await executer(racine.href, `DROP SCHEMA IF EXISTS "${comp}" CASCADE`).catch(() => {});
+        await supprimerCompagnons((s) => executer(racine.href, s), schema);
         await executer(racine.href, `DROP SCHEMA IF EXISTS "${schema}" CASCADE`).catch(() => {});
         throw err;
       }
@@ -296,8 +327,7 @@ export async function ouvrirBaseEssai({ modules, collections, installer = true, 
     schema,
     async supprimer() {
       if (!OUVERTS.delete(essai)) return;
-      const comp = schemaCompagnon(schema);
-      if (comp) await executer(racine.href, `DROP SCHEMA IF EXISTS "${comp}" CASCADE`);
+      await supprimerCompagnons((s) => executer(racine.href, s), schema);
       await executer(racine.href, `DROP SCHEMA IF EXISTS "${schema}" CASCADE`);
     },
   };

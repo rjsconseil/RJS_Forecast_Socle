@@ -76,16 +76,21 @@ export function siteInterface() {
   return out;
 }
 
-/** Routes de l'API : celles des modules (déclarées), puis celles de la couche HTTP (santé, flux, connexion). */
+/** Routes de l'API : celles des modules (Moteur 1 + moteurs secondaires), puis celles de la couche HTTP (santé, flux, connexion). */
 export async function apiRoutes() {
   const { createSocle } = await import('../api/src/moteur/m_index.mjs');
-  const { SOCLE_MODULES } = await import('../api/src/modules/index.mjs');
+  const { MOTEURS_SECONDAIRES_MODULES, SOCLE_MODULES } = await import('../api/src/modules/index.mjs');
   const socle = await createSocle({ modules: SOCLE_MODULES, sansBase: true });
+  const secondaires = await Promise.all(
+    Object.values(MOTEURS_SECONDAIRES_MODULES).filter((mods) => mods?.length).map((mods) => createSocle({ modules: mods, sansBase: true })),
+  );
   try {
     const routes = {};
-    for (const m of socle.registry.modules.values()) {
-      const list = socle.routesOf(m).map(([method, path]) => `${method} ${path}`);
-      if (list.length) routes[m.id] = list.sort();
+    for (const cible of [socle, ...secondaires]) {
+      for (const m of cible.registry.modules.values()) {
+        const list = cible.routesOf(m).map(([method, path]) => `${method} ${path}`);
+        if (list.length) routes[m.id] = list.sort();
+      }
     }
     const http = readFileSync(join(root, 'api/src/moteur/m_services/m_http.mjs'), 'utf8');
     routes['couche HTTP'] = [
@@ -95,6 +100,7 @@ export async function apiRoutes() {
     return routes;
   } finally {
     await socle.close();
+    for (const s of secondaires) await s.close();
   }
 }
 

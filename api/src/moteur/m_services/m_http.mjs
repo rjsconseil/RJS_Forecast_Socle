@@ -138,6 +138,8 @@ export function createHttpHandler(socle, {
     }
     moteursMap.set(moteurId, cibleSocle);
   }
+  for (const k of Object.keys(socle.moteursSecondaires ?? {})) delete socle.moteursSecondaires[k];
+  Object.assign(socle.moteursSecondaires, Object.fromEntries([...moteursMap.entries()].filter(([k]) => k !== 'principal')));
   const multiMoteur = moteursMap.size > 1;
   const required = authMode === 'required';
   const envChubLimit = process.env.SOCLE_CHUB_RATE_LIMIT !== undefined ? Number(process.env.SOCLE_CHUB_RATE_LIMIT) : undefined;

@@ -255,10 +255,23 @@ export default {
     }
     const famillesVisibles = (ctx) => Object.entries(droitsDe(ctx)).filter(([, n]) => n !== 'aucun').map(([f]) => f);
 
+    /** Trouve le moteur propriétaire d'une clé de paramètre (principal par défaut, sinon moteur secondaire). */
+    const moteurDeParametre = (key) => {
+      if (parameters.defs.has(key)) return socle;
+      for (const autre of Object.values(socle.moteursSecondaires ?? {})) {
+        if (autre?.parameters?.defs?.has(key)) return autre;
+      }
+      return socle;
+    };
+
     return {
       metricContext,
       droitsDe,
-      modules: () => socle.registry.describe(),
+      modules: () => [
+        ...socle.registry.describe(),
+        ...Object.entries(socle.moteursSecondaires ?? {}).flatMap(([moteur, autre]) =>
+          autre.registry.describe().map((d) => ({ ...d, moteur }))),
+      ],
       ...createPageModule(socle, { auteur: (ctx) => authorOf(socle.stateOf, ctx), revisionAttendue: parameterRevisionOf }),
       // Les formules et les libellés des chiffres sont servis par le catalogue des métriques. Seuls les paramètres
       // des familles que le lecteur peut voir.
@@ -266,37 +279,43 @@ export default {
         const visibles = famillesVisibles(ctx);
         return parameters.effectiveList(socle.stateOf(ctx)).filter((p) => p.type !== 'formula' && !p.key.startsWith(METRIC_LABEL_PREFIX) && visibles.includes(familleDuParametre(p.key)));
       },
-      parameter: (ctx, key) => parameters.effective(socle.stateOf(ctx), key),
+      parameter: (ctx, key) => {
+        const cible = moteurDeParametre(key);
+        if (cible === socle) return parameters.effective(socle.stateOf(ctx), key);
+        return cible.store.withinSystem(() => cible.parameters.effective(cible.stateOf(null), key));
+      },
 
       /** `ctx` (facultatif) : l'auteur, noté dans l'historique du paramètre (journal des réglages). */
       async setParameter(key, input, ctx = null) {
-        parameters.definition(key);
+        const cible = moteurDeParametre(key);
+        cible.parameters.definition(key);
         const by = authorOf(socle.stateOf, ctx);
-        return om.command(
+        return cible.om.command(
           'setParameter',
           null,
           input,
-          (tx) => ({ parameter: parameters.write(tx, key, input?.value, { expectedRevision: parameterRevisionOf(input), note: input?.note, by }) }),
+          (tx) => ({ parameter: cible.parameters.write(tx, key, input?.value, { expectedRevision: parameterRevisionOf(input), note: input?.note, by }) }),
           { anonymous: true },
         );
       },
 
       async resetParameter(key, input, ctx = null) {
-        parameters.definition(key);
+        const cible = moteurDeParametre(key);
+        cible.parameters.definition(key);
         const by = authorOf(socle.stateOf, ctx);
         // U6 : si une sélection SQL directe existe dans M_interfaces sans surcharge du paramètre, forcer l'écriture
         // isDefault=true pour réinitialiser atomiquement M_interfaces.actif via M_PROC_activer_interface(NULL) et tracer le geste.
         let forceWrite = false;
-        if (key === CHUB_INTERFACE_PARAM) {
+        if (cible === socle && key === CHUB_INTERFACE_PARAM) {
           const live = await socle.store.readChubInterfaces().catch(() => null);
           forceWrite = Boolean(live?.interfaces?.some((r) => r.actif));
         }
-        return om.command(
+        return cible.om.command(
           'resetParameter',
           null,
           input,
           (tx) => ({
-            parameter: parameters.reset(tx, key, {
+            parameter: cible.parameters.reset(tx, key, {
               expectedRevision: parameterRevisionOf(input),
               by,
               forceWrite,

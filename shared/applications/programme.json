@@ -1,0 +1,31 @@
+{
+  "id": "programme",
+  "ordre": 4,
+  "libelle": "Pilotage Programme & Exploitation",
+  "categorie": "programme",
+  "moteur": "exploitation",
+  "module": "api/src/modules/programme/index.mjs",
+  "interfaces": [
+    {
+      "id": 5,
+      "code": "programme",
+      "libelle": "Pilotage Programme",
+      "role": "specifique",
+      "basePath": "/programme",
+      "description": "Poste de commandement du Programme Exploitation, des livrables L0–L4, des tickets/incidents, de la Base de Connaissance vivante, de l’ordonnanceur MCO et du portail des outils.",
+      "site": "web/src/app/programme/programme.application.ts#PROGRAMME_APPLICATION"
+    }
+  ],
+  "demandes": "api/src/modules/programme/demandes.mjs",
+  "champs": "api/src/modules/programme/champs.mjs",
+  "installation": [
+    "api/src/modules/programme/index.mjs",
+    "api/src/modules/programme/schemas.mjs",
+    "api/src/modules/programme/etats.mjs",
+    "base-de-donnees/installation/programme-moteur2.sql",
+    "base-de-donnees/installation/programme-exploitation.mjs"
+  ],
+  "essais": {
+    "champs": "api/scripts/champs-chub-programme.mjs#scenarioProgramme"
+  }
+}

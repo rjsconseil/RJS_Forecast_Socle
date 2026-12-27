@@ -103,6 +103,8 @@ export async function createSocle({ pgUrl, schema = null, modules, faultInjectio
   });
 
   socle.principles = PRINCIPLES;
+  /** @type {Record<string, any>} */
+  socle.moteursSecondaires = {};
   // P1 · Sens unique : chaque module travaille dans sa portée, jamais avec le socle entier.
   socle.scopeOf = installScopes(socle);
   for (const m of registry.modules.values()) {

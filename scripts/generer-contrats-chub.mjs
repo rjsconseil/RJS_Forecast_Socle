@@ -9,7 +9,7 @@
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { CHUB_CATALOGUE } from '../api/src/produit/chub-catalogue.mjs';
-import { SOCLE_MODULES } from '../api/src/modules/index.mjs';
+import { TOUS_LES_MODULES } from '../api/src/modules/index.mjs';
 import { FICHES, lirePiece } from '../shared/moteur/m_inscriptions.mjs';
 
 const ROOT = resolve(import.meta.dirname, '..');
@@ -154,7 +154,7 @@ export function resoudreDemandeDepuisRoute(
 
 /** Natures d'objet par préfixe d'identifiant, telles que chaque module les déclare (sans celles des applications autonomes). */
 export function construireNaturesTs() {
-  const lignes = SOCLE_MODULES.filter((m) => m.id !== 'applications').flatMap((m) => Object.entries(m.kinds ?? {}))
+  const lignes = TOUS_LES_MODULES.filter((m) => m.id !== 'applications').flatMap((m) => Object.entries(m.kinds ?? {}))
     .filter(([, def]) => def.prefix)
     .map(([nature, def]) => `  ${def.prefix}: '${nature}',`);
   return `// Fichier généré automatiquement par \`scripts/generer-contrats-chub.mjs\` depuis les natures déclarées par les modules.

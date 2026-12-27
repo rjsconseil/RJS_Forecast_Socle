@@ -28,6 +28,7 @@ const d = (demande, domaine, acteur, methode, route, exposition, options = {}) =
   exigerRevisionChub: Boolean(options.exigerRevisionChub),
   parametresFixes: options.parametresFixes ? Object.freeze(options.parametresFixes) : null,
   aliasParams: options.aliasParams ? Object.freeze(options.aliasParams) : null,
+  ...(options.moteur && options.moteur !== 'principal' ? { moteur: options.moteur } : {}),
   projection: options.projection ? Object.freeze(options.projection) : null,
   schema: options.schema ? Object.freeze(options.schema) : null,
 });
@@ -38,12 +39,13 @@ const d = (demande, domaine, acteur, methode, route, exposition, options = {}) =
  *   - forme déclarative `{ demande, domaine, methode, route, exposition?, ...options }` → conserve son nom canonique `CHUB.*` sur `/api/<application><route>`.
  */
 const demandesDe = (fiche, demandes) => demandes.map((entree) => {
+  const moteurOpt = fiche.moteur && fiche.moteur !== 'principal' ? { moteur: fiche.moteur } : {};
   if (Array.isArray(entree)) {
     const [code, methode, route, options] = entree;
-    return d(`CHUB.${fiche.id.toUpperCase().replaceAll('-', '_')}.${code}`, fiche.id, fiche.id, methode, `/api/${fiche.id}${route}`, fiche.id, options);
+    return d(`CHUB.${fiche.id.toUpperCase().replaceAll('-', '_')}.${code}`, fiche.id, fiche.id, methode, `/api/${fiche.id}${route}`, fiche.id, { ...moteurOpt, ...options });
   }
   const { demande, domaine, methode, route, exposition = fiche.id, ...options } = entree;
-  return d(demande, domaine ?? fiche.id, fiche.id, methode, `/api/${fiche.id}${route}`, exposition, options);
+  return d(demande, domaine ?? fiche.id, fiche.id, methode, `/api/${fiche.id}${route}`, exposition, { ...moteurOpt, ...options });
 });
 const AVEC_DEMANDES = FICHES.filter((f) => f.demandes);
 const demandesDesApplications = (await Promise.all(AVEC_DEMANDES.map(async (f) => demandesDe(f, await chargerPiece(f.demandes))))).flat();

@@ -6,6 +6,8 @@ import { CHUB_CATALOGUE } from '../../src/produit/chub-catalogue.mjs';
 import { FICHES, lirePiece } from '../../../shared/moteur/m_inscriptions.mjs';
 
 export const APPLICATIONS = FICHES.map((f) => f.id);
+/** Les applications N3 montées sur le moteur principal (schéma `public`). */
+export const APPLICATIONS_PRINCIPALES = FICHES.filter((f) => f.moteur === 'principal').map((f) => f.id);
 /** Les applications qui ont leur propre section de tables. */
 export const AVEC_SECTION = FICHES.filter((f) => f.section);
 const SCRIPTS = new Set(FICHES.flatMap((f) => f.sql).map((chemin) => basename(chemin)));

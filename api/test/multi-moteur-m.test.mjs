@@ -539,7 +539,9 @@ test('multi-moteur CHUB · Moteur 1 (Forecast réel + SSO) + Moteur 2 (Program +
     const cat = await chub('CHUB.CATALOGUE.LIRE', {}, undefined, cookie);
     assert.equal(cat.status, 200);
     assert.ok(cat.body.donnees.parMoteur.principal > 100);
-    assert.equal(cat.body.donnees.parMoteur.exploitation, 5);
+    assert.ok(cat.body.donnees.parMoteur.exploitation >= 5);
+    const demandesTestExp = cat.body.donnees.demandes.filter((d) => d.demande.startsWith('PROGRAMME.') || d.demande.startsWith('EXPLOITATION.'));
+    assert.equal(demandesTestExp.length, 5);
     const entryExp = cat.body.donnees.demandes.find((d) => d.demande === 'EXPLOITATION.INCIDENT.CREER');
     assert.equal(entryExp.moteur, 'exploitation');
 

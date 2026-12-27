@@ -3,8 +3,8 @@ import { hasPageMenu, hasSectionHome, locate, pageChildren, planContext, planTit
 import { PAGE_WORKSPACES } from './page-workspaces';
 
 describe('plan du site', () => {
-  it('range les zones : Mon projet de vie, Budget Famille et Financement d’abord, puis le socle et l’administration', () => {
-    expect(PLAN_ZONES.map((z) => z.label)).toEqual(['Mon projet de vie', 'Budget Famille', 'Financement', 'Budget management', 'Patrimoine Management', 'Cycle et temps', 'Noyau transverse', 'Applications autonomes', 'Administration du site', 'Navigation system']);
+  it('range les zones : Mon projet de vie, Budget Famille, Financement et Pilotage Programme d’abord, puis le socle et l’administration', () => {
+    expect(PLAN_ZONES.map((z) => z.label)).toEqual(['Mon projet de vie', 'Budget Famille', 'Financement', 'Pilotage Programme', 'Budget management', 'Patrimoine Management', 'Cycle et temps', 'Noyau transverse', 'Applications autonomes', 'Administration du site', 'Navigation system']);
     expect(planZone('bpm'), 'l’ancienne application BPM n’existe plus').toBeNull();
     expect(planZone('bpm-astra'), 'l’ancienne archive BPM-Astra n’existe plus').toBeNull();
   });

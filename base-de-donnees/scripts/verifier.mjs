@@ -3,6 +3,7 @@
 import { planDInstallation } from '../moteur/m_installer.mjs';
 import { CLE_VERSION, versionInstallation } from '../moteur/m_version.mjs';
 import { schemaFinancementDe } from '../installation/financement.mjs';
+import { verifierMoteurExploitation } from '../installation/programme-exploitation.mjs';
 import { avecClient } from './sauvegarde.mjs';
 
 const q = (nom) => `"${String(nom).replaceAll('"', '""')}"`;
@@ -33,6 +34,8 @@ export async function verifier(url) {
       }
     }
     const financementOk = !tables.has('M_envelopes') || (financement.installe && financement.anomalies === 0);
+    const exploitation = await verifierMoteurExploitation(c, schRow?.sch || 'public');
+    const exploitationOk = !exploitation.installe || exploitation.anomalies === 0;
     const { rows: [cacheStat] } = await c.query(`
       SELECT
         (SELECT count(*)::int FROM "${p}_empreintes") AS empreintes,
@@ -43,11 +46,12 @@ export async function verifier(url) {
           WHERE schemaname = current_schema() AND (relname ~ '^[A-Z]+_(ent|res)_' OR relname IN ('${p}_empreintes', '${p}_lancements', 'M_versions'))), 0) AS "tailleOctets"`);
     return {
       installee: true,
-      aJour: hasM && version ? JSON.parse(version) === attendu && financementOk : false,
+      aJour: hasM && version ? JSON.parse(version) === attendu && financementOk && exploitationOk : false,
       version: version ? JSON.parse(version) : null,
       versionDesScripts: attendu,
       tablesManquantes: manquantes,
       financement,
+      exploitation,
       colonnes: await compte(`SELECT count(*)::int AS n FROM "${p}_colonnes"`),
       objetsSql: await compte(`SELECT count(*)::int AS n FROM "${p}_objets_sql"`),
       lectures: await compte(`SELECT count(*)::int AS n FROM "${p}_lectures"`),

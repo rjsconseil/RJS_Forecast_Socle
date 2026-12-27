@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { promisify } from 'node:util';
-import { SOCLE_MODULES } from '../src/modules/index.mjs';
+import { TOUS_LES_MODULES } from '../src/modules/index.mjs';
 import { FICHES, chargerPiece, fichiersDInstallation, lirePiece, normaliserFiche, verifierEnsemble } from '../../shared/moteur/m_inscriptions.mjs';
 
 const RACINE = new URL('../../', import.meta.url);
@@ -18,7 +18,7 @@ const minimale = (plus = {}) => ({
 const SECTION = { prefix: 'NV', order: 99, verb: 'essayer', promise: 'Essayer.', decides: 'Rien.', collections: ['essais'] };
 
 test('fiches · chaque application du dépôt a une fiche complète, et tout ce qu’elle désigne existe', async () => {
-  const applications = SOCLE_MODULES.filter((m) => m.level === 3 && m.id !== 'applications');
+  const applications = TOUS_LES_MODULES.filter((m) => m.level === 3 && m.id !== 'applications');
   assert.deepEqual(applications.map((m) => m.id), FICHES.map((f) => f.id), 'un module d’application, une fiche');
   for (const fiche of FICHES) {
     const { default: module } = await import(new URL(fiche.module, RACINE).href);
@@ -100,5 +100,5 @@ test('carnet de santé · une application complète s’ajoute par sa seule fich
   for (const a of vu.anomalies) assert.match(a, /^Champs CHUB : CHUB\.CARNET\.|désynchronisé/);
   // Et le site reçoit sa déclaration, après celles des autres applications.
   assert.match(vu.site, /import \{ CARNET_APPLICATION \} from '\.\.\/carnet\/carnet\.application';/);
-  assert.match(vu.site, /FINANCER_APPLICATION, CARNET_APPLICATION\];/);
+  assert.match(vu.site, /PROGRAMME_APPLICATION, CARNET_APPLICATION\];/);
 });

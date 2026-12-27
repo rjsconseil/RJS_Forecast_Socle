@@ -11,6 +11,7 @@
 import { decrireEntites, controlesRelations, imposerPresence } from '../schema/entites.mjs';
 import { DETAILS_PAR_PARENT, installerDetails } from '../schema/details.mjs';
 import { adapterSqlFinancement, installerFinancement } from '../installation/financement.mjs';
+import { installerMoteurExploitation } from '../installation/programme-exploitation.mjs';
 import pg from 'pg';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
@@ -564,7 +565,7 @@ async function schemaVide(client) {
  * @param {string} url
  * @param {{ modules?: object[], collections?: string[], recharger?: (client: pg.Client, plan: object[]) => Promise<object> }} [options]
  */
-export async function installer(url, { modules, collections, recharger, extensionsSql = [] } = {}) {
+export async function installer(url, { modules, collections, recharger, extensionsSql = [], ancienneUrl = null } = {}) {
   const plan = await planDInstallation({ modules, collections });
   const version = versionInstallation();
   const installes = modules ?? (await import('../../api/src/modules/index.mjs')).SOCLE_MODULES;
@@ -574,11 +575,14 @@ export async function installer(url, { modules, collections, recharger, extensio
   ];
   const client = new pg.Client({ connectionString: url });
   await client.connect();
+  let hostSchema = 'public';
+  let result;
   try {
     await client.query('BEGIN');
     if (!(await schemaVide(client))) {
       throw new Error('Installation refusée : la base n’est pas vide. Une base existante se met à jour par « npm run base:mettre-a-jour » (réinstaller puis recharger).');
     }
+    hostSchema = (await client.query('SELECT current_schema() AS sch')).rows[0]?.sch || 'public';
     await client.query(M_TABLES_BASE);
     await client.query(scriptDesTables(plan));
     await installerDetails(client, plan);
@@ -590,14 +594,20 @@ export async function installer(url, { modules, collections, recharger, extensio
     await client.query('COMMIT');
     if (recharge) await mesurerLesTables(client);
     const { rows: [objets] } = await client.query('SELECT count(*)::int AS n FROM "M_objets_sql"');
-      return {
-        version, tables: plan.length, colonnes: plan.reduce((n, t) => n + t.champs.size, 0),
-        garantiesNonValidees, objets: objets.n, recharge,
-      };
+    result = {
+      version, tables: plan.length, colonnes: plan.reduce((n, t) => n + t.champs.size, 0),
+      garantiesNonValidees, objets: objets.n, recharge,
+    };
   } catch (err) {
     await client.query('ROLLBACK').catch(() => {});
     throw err;
   } finally {
     await client.end();
   }
+  // Installe le Moteur #2 ("Program" + "Operations") dans sa propre transaction sur installation complète du site.
+  if (!modules && !collections) {
+    const exploitation = await installerMoteurExploitation(url, { hostSchema, ancienneUrl, version });
+    if (exploitation) result.exploitation = exploitation;
+  }
+  return result;
 }

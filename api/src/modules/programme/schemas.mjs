@@ -1,0 +1,368 @@
+// Schémas déclaratifs M_EXT_C_schema du Moteur 2 :
+//   - 10 tables dans le schéma principal "Program" (PRG_*) : gouvernance, livrables, maturité, arbitrages, Base de Connaissance ;
+//   - 6 tables dans le schéma secondaire "Operations" (EXP_*) : tickets/incidents, ordonnanceur MCO, portail outils, supervision.
+
+/** Collections résidant physiquement dans le schéma secondaire "Operations" (pilotées via M_tables.schema_name). */
+export const COLLECTIONS_OPERATIONS = Object.freeze([
+  'tickets',
+  'ticketEvents',
+  'mcoTasks',
+  'mcoRuns',
+  'toolsRegistry',
+  'supervisionChecks',
+]);
+
+/** Natures d'objets du module Pilotage Programme & Exploitation (préfixes uniques sans collision avec le Moteur 1). */
+export const KINDS_PROGRAMME = Object.freeze({
+  // Schéma "Program" (PRG_*)
+  program: { prefix: 'prg', collection: 'programs', label: 'Programme' },
+  stream: { prefix: 'str', collection: 'streams', label: 'Chantier / Vague', references: { programId: { kind: 'program', required: true } } },
+  prgProject: {
+    prefix: 'pjt',
+    collection: 'prgProjects',
+    label: 'Projet de programme',
+    references: {
+      programId: { kind: 'program', required: true },
+      streamId: { kind: 'stream', required: true },
+    },
+  },
+  deliverable: {
+    prefix: 'dlv',
+    collection: 'deliverables',
+    label: 'Livrable',
+    references: {
+      programId: { kind: 'program', required: true },
+      projectId: { kind: 'prgProject', required: true },
+    },
+  },
+  deliverableSection: {
+    prefix: 'sec',
+    collection: 'deliverableSections',
+    label: 'Section de livrable',
+    references: { deliverableId: { kind: 'deliverable', required: true } },
+  },
+  evidence: {
+    prefix: 'evd',
+    collection: 'evidences',
+    label: 'Preuve terrain',
+    references: { deliverableId: { kind: 'deliverable', required: true } },
+  },
+  gap: {
+    prefix: 'gap',
+    collection: 'gaps',
+    label: 'Lacune ou évolution',
+    references: {
+      programId: { kind: 'program', required: true },
+      deliverableId: { kind: 'deliverable', required: false },
+    },
+  },
+  promotionCheck: {
+    prefix: 'chk',
+    collection: 'promotionChecks',
+    label: 'Critère de promotion',
+    references: { deliverableId: { kind: 'deliverable', required: true } },
+  },
+  decision: {
+    prefix: 'dec',
+    collection: 'decisions',
+    label: 'Arbitrage',
+    references: { programId: { kind: 'program', required: true } },
+  },
+  kbArticle: {
+    prefix: 'kba',
+    collection: 'kbArticles',
+    label: 'Article Base de Connaissance',
+    references: {
+      programId: { kind: 'program', required: false },
+      deliverableId: { kind: 'deliverable', required: false },
+    },
+  },
+
+  // Schéma "Operations" (EXP_*)
+  ticket: {
+    prefix: 'tck',
+    collection: 'tickets',
+    label: 'Ticket / Incident',
+    references: {
+      programId: { kind: 'program', required: false },
+      deliverableId: { kind: 'deliverable', required: false },
+      kbArticleId: { kind: 'kbArticle', required: false },
+    },
+  },
+  ticketEvent: {
+    prefix: 'tev',
+    collection: 'ticketEvents',
+    label: 'Événement de ticket',
+    references: { ticketId: { kind: 'ticket', required: true } },
+  },
+  mcoTask: {
+    prefix: 'mco',
+    collection: 'mcoTasks',
+    label: 'Tâche MCO planifiée',
+    references: { programId: { kind: 'program', required: false } },
+  },
+  mcoRun: {
+    prefix: 'run',
+    collection: 'mcoRuns',
+    label: 'Exécution MCO',
+    references: {
+      taskId: { kind: 'mcoTask', required: true },
+      linkedTicketId: { kind: 'ticket', required: false },
+    },
+  },
+  toolEntry: {
+    prefix: 'tol',
+    collection: 'toolsRegistry',
+    label: 'Outil plateforme',
+  },
+  supervisionCheck: {
+    prefix: 'sup',
+    collection: 'supervisionChecks',
+    label: 'Relevé supervision',
+  },
+});
+
+/** Schémas déclaratifs M_EXT_C_schema (tables, colonnes typées, contraintes CHECK, index). */
+export const SCHEMAS_PROGRAMME = Object.freeze({
+  programs: {
+    table: 'PRG_programs',
+    champs: {
+      code: 'text!',
+      title: 'text!',
+      vision: 'text',
+      status: 'enum:actif|en_pause|cloture',
+      targetRepoDir: 'text',
+      officialRepoDir: 'text',
+    },
+    index: [{ field: 'code', parUtilisateur: true, unique: true }],
+  },
+  streams: {
+    table: 'PRG_streams',
+    champs: {
+      programId: 'fk!:programs',
+      code: 'text!',
+      title: 'text!',
+      nature: 'enum:gouvernance|app_n3|infra|documentation',
+      waveOrder: 'int>=0',
+      status: 'enum:planifie|en_cours|termine',
+    },
+    index: [{ field: 'programId', parUtilisateur: true }],
+  },
+  prgProjects: {
+    table: 'PRG_projects',
+    champs: {
+      programId: 'fk!:programs',
+      streamId: 'fk!:streams',
+      code: 'text!',
+      title: 'text!',
+      level: 'text',
+      priority: 'enum:P0|P1|P2|P3',
+      ownerRole: 'text',
+      status: 'enum:planifie|en_cours|bloque|termine',
+      dependsOn: 'text[]',
+      promptRef: 'text',
+    },
+    index: [{ field: 'programId', parUtilisateur: true }],
+  },
+  deliverables: {
+    table: 'PRG_deliverables',
+    champs: {
+      programId: 'fk!:programs',
+      projectId: 'fk!:prgProjects',
+      code: 'text!',
+      title: 'text!',
+      deliverableType: 'enum:document_pdf|app_n3|outil_infra|banc_test',
+      maturityStage: 'enum:brouillon_md|ebauche_pdf|en_approfondissement|eprouve_terrain|pret_promotion|promu_officiel',
+      validationStatus: 'enum:brouillon|soumis_validation|a_reprendre|valide',
+      sourcePath: 'text',
+      pdfPath: 'text',
+      sha256Source: 'text',
+      sha256Pdf: 'text',
+      pagesCount: 'int>=0',
+      syncStatus: 'enum:inconnu|synchronise|derive|absent_local|promu',
+      lastSyncedAt: 'timestamptz',
+    },
+    index: [{ field: 'programId', parUtilisateur: true }],
+  },
+  deliverableSections: {
+    table: 'PRG_sections',
+    champs: {
+      deliverableId: 'fk!:deliverables',
+      sectionCode: 'text!',
+      title: 'text!',
+      depthLevel: 'enum:contour|detaille|exhaustif|eprouve',
+      isExtension: 'boolean',
+      notes: 'text',
+    },
+    index: [{ field: 'deliverableId', parUtilisateur: true }],
+  },
+  evidences: {
+    table: 'PRG_evidences',
+    champs: {
+      deliverableId: 'fk!:deliverables',
+      evidenceType: 'enum:test_terrain|pr_ci|benchmark|game_day|audit',
+      summary: 'text!',
+      commandOrRef: 'text',
+      result: 'enum:pass|partial|fail',
+      recordedAt: 'timestamptz',
+    },
+    index: [{ field: 'deliverableId', parUtilisateur: true }],
+  },
+  gaps: {
+    table: 'PRG_gaps',
+    champs: {
+      programId: 'fk!:programs',
+      deliverableId: 'fk:deliverables',
+      category: 'enum:profondeur|cas_limite|hors_perimetre|evolution_outil_prg',
+      severity: 'enum:bloquant|majeur|mineur',
+      title: 'text!',
+      description: 'text',
+      status: 'enum:ouvert|en_cours|resolu',
+      resolvedAt: 'timestamptz',
+    },
+    index: [{ field: 'programId', parUtilisateur: true }],
+  },
+  promotionChecks: {
+    table: 'PRG_promotion_checks',
+    champs: {
+      deliverableId: 'fk!:deliverables',
+      criterionCode: 'enum:C1|C2|C3|C4|C5|C6|C7|C8',
+      label: 'text!',
+      passed: 'boolean',
+      checkedAt: 'timestamptz',
+      comment: 'text',
+    },
+    index: [{ field: 'deliverableId', parUtilisateur: true }],
+  },
+  decisions: {
+    table: 'PRG_decisions',
+    champs: {
+      programId: 'fk!:programs',
+      code: 'text!',
+      title: 'text!',
+      proposal: 'text!',
+      decisionStatus: 'enum:en_attente|valide|a_reprendre',
+      decidedAt: 'timestamptz',
+      rationale: 'text',
+    },
+    index: [{ field: 'programId', parUtilisateur: true }],
+  },
+  kbArticles: {
+    table: 'PRG_kb_articles',
+    champs: {
+      programId: 'fk:programs',
+      deliverableId: 'fk:deliverables',
+      code: 'text!',
+      title: 'text!',
+      category: 'enum:incident_resolu|runbook|architecture|procedure|postmortem',
+      status: 'enum:brouillon|publie|archive',
+      summary: 'text!',
+      content: 'text!',
+      tags: 'text[]',
+      sourceTicketId: 'text',
+      sourceTicketCode: 'text',
+      publishedAt: 'timestamptz',
+    },
+    index: [{ field: 'code', parUtilisateur: true }],
+  },
+
+  // --- Schéma secondaire "Operations" (EXP_*) ---
+  tickets: {
+    table: 'EXP_tickets',
+    champs: {
+      programId: 'fk:programs',
+      deliverableId: 'fk:deliverables',
+      kbArticleId: 'fk:kbArticles',
+      code: 'text!',
+      ticketType: 'enum:incident|maintenance|demande|exercice',
+      severity: 'enum:P1|P2|P3|P4',
+      status: 'enum:nouveau|qualifie|en_cours|resolu|clos',
+      component: 'text!',
+      title: 'text!',
+      description: 'text',
+      rootCause: 'text',
+      resolution: 'text',
+      runbookCode: 'text',
+      openedAt: 'timestamptz',
+      resolvedAt: 'timestamptz',
+      closedAt: 'timestamptz',
+    },
+    index: [{ field: 'status', parUtilisateur: true }],
+  },
+  ticketEvents: {
+    table: 'EXP_ticket_events',
+    champs: {
+      ticketId: 'fk!:tickets',
+      eventType: 'enum:creation|commentaire|statut|diagnostic|capitalisation_kb',
+      author: 'text',
+      message: 'text!',
+      fromStatus: 'text',
+      toStatus: 'text',
+      at: 'timestamptz',
+    },
+    index: [{ field: 'ticketId', parUtilisateur: true }],
+  },
+  mcoTasks: {
+    table: 'EXP_mco_tasks',
+    champs: {
+      programId: 'fk:programs',
+      code: 'text!',
+      title: 'text!',
+      category: 'enum:sauvegarde|integrite|performance|securite|documentation|supervision',
+      cadence: 'enum:quotidien|hebdomadaire|mensuel|trimestriel|ponctuel',
+      commandHint: 'text',
+      runbookCode: 'text',
+      status: 'enum:active|pause|archivee',
+      autoOpenTicketOnFail: 'boolean',
+      lastRunAt: 'timestamptz',
+      lastOutcome: 'enum:ok|warning|fail|never',
+      nextDueAt: 'date',
+    },
+    index: [{ field: 'code', parUtilisateur: true }],
+  },
+  mcoRuns: {
+    table: 'EXP_mco_runs',
+    champs: {
+      taskId: 'fk!:mcoTasks',
+      linkedTicketId: 'fk:tickets',
+      triggerMode: 'enum:manuel|planifie|nuit',
+      outcome: 'enum:ok|warning|fail',
+      durationMs: 'int>=0',
+      summary: 'text!',
+      details: 'jsonb',
+      ranAt: 'timestamptz',
+    },
+    index: [{ field: 'taskId', parUtilisateur: true }],
+  },
+  toolsRegistry: {
+    table: 'EXP_tools',
+    champs: {
+      code: 'text!',
+      title: 'text!',
+      categorie: 'enum:metier|programme|exploitation',
+      moteur: 'text!',
+      schemaName: 'text!',
+      routePath: 'text!',
+      version: 'text!',
+      protocolVersion: 'text!',
+      status: 'enum:operationnel|en_cours|planifie',
+      description: 'text',
+      capabilities: 'text[]',
+    },
+    index: [{ field: 'code', parUtilisateur: true }],
+  },
+  supervisionChecks: {
+    table: 'EXP_supervision_checks',
+    champs: {
+      status: 'enum:ok|degraded|critical',
+      source: 'enum:manuel|sonde|nuit',
+      moteurPrincipalOk: 'boolean',
+      moteurExploitationOk: 'boolean',
+      rssMb: 'int>=0',
+      pgConnections: 'int>=0',
+      summary: 'text!',
+      metrics: 'jsonb',
+      capturedAt: 'timestamptz',
+    },
+  },
+});

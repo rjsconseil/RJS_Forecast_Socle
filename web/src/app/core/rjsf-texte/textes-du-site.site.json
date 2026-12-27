@@ -5677,6 +5677,23 @@
     "libelle.mpv.import.succes": "{crees} écriture(s) importée(s) ({doublons} doublon(s) écarté(s))."
    },
    "mots": {}
+  },
+  "programme": {
+   "textes": {
+    "libelle.programme.titre": "Pilotage Programme & Exploitation",
+    "libelle.programme.titre-court": "Pilotage Programme",
+    "libelle.programme.surtitre": "Poste de commandement · Moteur 2",
+    "libelle.programme.sigle": "PRG",
+    "libelle.programme.section": "Poste de commandement",
+    "libelle.programme.intro": "Pilotez la feuille de route V0–V4, la maturation L0–L4, les tickets/incidents, la Base de Connaissance vivante, l’ordonnanceur MCO et le portail des outils autonomes.",
+    "libelle.programme.initialiser": "Initialiser le Programme Exploitation",
+    "libelle.programme.initialiser-intro": "Le Moteur 2 est prêt mais vide : initialisez en un clic la feuille de route V0–V4, les 8 projets, les 8 livrables, les 6 arbitrages, les 9 tâches MCO, les 7 outils et les 3 articles de connaissance initiaux.",
+    "libelle.programme.kpi.livrables": "Livrables suivis",
+    "libelle.programme.kpi.tickets-ouverts": "Tickets ouverts",
+    "libelle.programme.kpi.kb-publies": "Articles KB publiés",
+    "libelle.programme.kpi.outils": "Outils opérationnels"
+   },
+   "mots": {}
   }
  }
 }

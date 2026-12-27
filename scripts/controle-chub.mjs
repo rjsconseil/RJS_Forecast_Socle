@@ -18,7 +18,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { createSocle } from '../api/src/moteur/m_index.mjs';
 import { CHUB_ROUTES_HTTP } from '../api/src/moteur/m_services/m_http.mjs';
-import { SOCLE_MODULES } from '../api/src/modules/index.mjs';
+import { MOTEURS_SECONDAIRES_MODULES, SOCLE_MODULES } from '../api/src/modules/index.mjs';
 import { CHUB_CATALOGUE } from '../api/src/produit/chub-catalogue.mjs';
 import { CHUB_INTERFACES, CHUB_STANDARD_INTERFACE_ID } from '../api/src/produit/chub-interfaces.mjs';
 import { FICHES } from '../shared/moteur/m_inscriptions.mjs';
@@ -89,7 +89,7 @@ export function scannerCodeFrontChub(fichiers) {
 
 /** @param {{ modules?: any[], catalogue?: readonly any[] }} [options] modules et catalogue à contrôler (essai d'une application de plus) */
 /** `modules` et `catalogue` : ceux du site ; un test y ajoute une application d'essai. */
-export async function auditerChub({ modules = SOCLE_MODULES, catalogue = CHUB_CATALOGUE } = {}) {
+export async function auditerChub({ modules = SOCLE_MODULES, moteursSecondaires = MOTEURS_SECONDAIRES_MODULES, catalogue = CHUB_CATALOGUE } = {}) {
   const anomalies = [];
 
   // 1. Cohérence du référentiel statique CHUB_INTERFACES (table M_interfaces).
@@ -118,21 +118,28 @@ export async function auditerChub({ modules = SOCLE_MODULES, catalogue = CHUB_CA
     anomalies.push(`CHUB_INTERFACES : CHUB_STANDARD_INTERFACE_ID (${CHUB_STANDARD_INTERFACE_ID}) ≠ id standard (${standards[0].id}).`);
   }
 
-  // 2. Porte #1 : Bijection 100 % entre CHUB_CATALOGUE et l'intégralité des routes de tous les modules + routes spéciales HTTP.
+  // 2. Porte #1 : Bijection 100 % entre CHUB_CATALOGUE et l'intégralité des routes de tous les modules (Moteur 1 + moteurs secondaires) + routes spéciales HTTP.
   const socle = await createSocle({ modules, sansBase: true });
+  const soclesSecondaires = await Promise.all(
+    Object.entries(moteursSecondaires ?? {})
+      .filter(([, mods]) => mods?.length)
+      .map(async ([id, mods]) => [id, await createSocle({ modules: mods, sansBase: true })]),
+  );
   /** Routes de chaque application (module de niveau 3) : leurs demandes portent l'identifiant du module en `acteur`. */
   const routesParApplication = new Map();
   let moduleRoutesCount = 0;
   const httpRoutesCount = CHUB_ROUTES_HTTP.length;
   try {
     const allTargets = new Map();
-    for (const m of socle.registry.modules.values()) {
-      if (m.level === 3) routesParApplication.set(m.id, new Set());
-      for (const [method, path] of socle.routesOf(m)) {
-        const key = `${method} ${path}`;
-        allTargets.set(key, m.id);
-        moduleRoutesCount += 1;
-        routesParApplication.get(m.id)?.add(key);
+    for (const cibleSocle of [socle, ...soclesSecondaires.map(([, s]) => s)]) {
+      for (const m of cibleSocle.registry.modules.values()) {
+        if (m.level === 3) routesParApplication.set(m.id, new Set());
+        for (const [method, path] of cibleSocle.routesOf(m)) {
+          const key = `${method} ${path}`;
+          allTargets.set(key, m.id);
+          moduleRoutesCount += 1;
+          routesParApplication.get(m.id)?.add(key);
+        }
       }
     }
     for (const r of CHUB_ROUTES_HTTP) {
@@ -184,6 +191,7 @@ export async function auditerChub({ modules = SOCLE_MODULES, catalogue = CHUB_CA
     }
   } finally {
     await socle.close();
+    for (const [, s] of soclesSecondaires) await s.close();
   }
 
   // 3. Neutralité de la coquille CHUB front (zéro code d'interface en dur ni import métier direct).

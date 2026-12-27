@@ -1,0 +1,297 @@
+-- ===================================================================================================================
+-- MOTEUR 2 ("Program" + "Operations") — Procédures SQL de calcul de l'application Pilotage Programme & Exploitation.
+-- 100 % des indicateurs (maturité /10, avancement vagues, stats tickets/MTTR, taux de capitalisation KB,
+-- conformité MCO et disponibilité sondes) sont calculés en PostgreSQL 17 avec invalidation O(1) multi-schémas.
+-- ===================================================================================================================
+
+-- 1. Note de maturité /10 et synthèse détaillée de chaque livrable (PRG_deliverables).
+CREATE OR REPLACE FUNCTION "FUNC_PRG_livrables_scores"(profil text, jour date)
+RETURNS TABLE (
+  id text,
+  "programId" text,
+  "projectId" text,
+  code text,
+  title text,
+  "deliverableType" text,
+  "maturityStage" text,
+  "validationStatus" text,
+  "syncStatus" text,
+  "sectionsTotal" integer,
+  "sectionsDetaillees" integer,
+  "evidencesPass" integer,
+  "gapsOuverts" integer,
+  "gapsBloquants" integer,
+  "criteresTotal" integer,
+  "criteresValides" integer,
+  "pretPromotion" boolean,
+  "scoreDixieme" integer
+) LANGUAGE sql STABLE AS $$
+  WITH base AS (
+    SELECT
+      d.id,
+      d."programId",
+      d."projectId",
+      d.code,
+      d.title,
+      d."deliverableType",
+      d."maturityStage",
+      d."validationStatus",
+      d."syncStatus",
+      coalesce((SELECT count(*)::integer FROM "PRG_sections" s WHERE s.user_id = profil AND s."deliverableId" = d.id), 0) AS sec_tot,
+      coalesce((SELECT count(*)::integer FROM "PRG_sections" s WHERE s.user_id = profil AND s."deliverableId" = d.id AND s."depthLevel" IN ('detaille', 'exhaustif', 'eprouve')), 0) AS sec_det,
+      coalesce((SELECT count(*)::integer FROM "PRG_evidences" e WHERE e.user_id = profil AND e."deliverableId" = d.id AND e.result = 'pass'), 0) AS evd_pass,
+      coalesce((SELECT count(*)::integer FROM "PRG_gaps" g WHERE g.user_id = profil AND g."deliverableId" = d.id AND g.status <> 'resolu'), 0) AS gap_ouv,
+      coalesce((SELECT count(*)::integer FROM "PRG_gaps" g WHERE g.user_id = profil AND g."deliverableId" = d.id AND g.status <> 'resolu' AND g.severity = 'bloquant'), 0) AS gap_bloq,
+      coalesce((SELECT count(*)::integer FROM "PRG_promotion_checks" c WHERE c.user_id = profil AND c."deliverableId" = d.id), 0) AS chk_tot,
+      coalesce((SELECT count(*)::integer FROM "PRG_promotion_checks" c WHERE c.user_id = profil AND c."deliverableId" = d.id AND coalesce(c.passed, false)), 0) AS chk_ok
+    FROM "PRG_deliverables" d
+    WHERE d.user_id = profil
+  )
+  SELECT
+    b.id,
+    b."programId",
+    b."projectId",
+    b.code,
+    b.title,
+    b."deliverableType",
+    b."maturityStage",
+    b."validationStatus",
+    b."syncStatus",
+    b.sec_tot AS "sectionsTotal",
+    b.sec_det AS "sectionsDetaillees",
+    b.evd_pass AS "evidencesPass",
+    b.gap_ouv AS "gapsOuverts",
+    b.gap_bloq AS "gapsBloquants",
+    b.chk_tot AS "criteresTotal",
+    b.chk_ok AS "criteresValides",
+    (b.chk_tot >= 8 AND b.chk_ok = b.chk_tot AND b.gap_bloq = 0) AS "pretPromotion",
+    LEAST(100, GREATEST(0, (
+      -- Base de stade (jusqu'à 40/100)
+      CASE b."maturityStage"
+        WHEN 'promu_officiel' THEN 40
+        WHEN 'pret_promotion' THEN 35
+        WHEN 'eprouve_terrain' THEN 30
+        WHEN 'en_approfondissement' THEN 22
+        WHEN 'ebauche_pdf' THEN 15
+        ELSE 8
+      END
+      -- Couverture des 8 critères de promotion (jusqu'à 32/100)
+      + CASE WHEN b.chk_tot > 0 THEN round((b.chk_ok::numeric / b.chk_tot) * 32)::integer ELSE 0 END
+      -- Preuves terrain réussies (jusqu'à 16/100)
+      + LEAST(16, b.evd_pass * 8)
+      -- Synchronisation & profondeur sections (jusqu'à 12/100)
+      + CASE WHEN b."syncStatus" IN ('synchronise', 'promu') THEN 6 ELSE 0 END
+      + CASE WHEN b.sec_tot > 0 THEN round((b.sec_det::numeric / b.sec_tot) * 6)::integer ELSE 3 END
+      -- Pénalité lacunes bloquantes
+      - LEAST(25, b.gap_bloq * 10)
+    )))::integer AS "scoreDixieme"
+  FROM base b
+  ORDER BY b.code, b.id
+$$;
+CALL "M_PROC_declarer_procedure"('PRG', 'livrables_scores', 1, 'programme-moteur2.sql', 'prgLivrablesScores');
+
+-- 2. Feuille de route par vague / chantier (avancement % et dépendances bloquantes).
+CREATE OR REPLACE FUNCTION "FUNC_PRG_feuille_route"(profil text, jour date)
+RETURNS TABLE (
+  id text,
+  "programId" text,
+  code text,
+  title text,
+  nature text,
+  "waveOrder" integer,
+  status text,
+  "projetsTotal" integer,
+  "projetsTermines" integer,
+  "projetsEnCours" integer,
+  "projetsBloques" integer,
+  "livrablesTotal" integer,
+  "avancementPct" integer
+) LANGUAGE sql STABLE AS $$
+  SELECT
+    s.id,
+    s."programId",
+    s.code,
+    s.title,
+    s.nature,
+    coalesce(s."waveOrder", 0)::integer AS "waveOrder",
+    s.status,
+    count(DISTINCT p.id)::integer AS "projetsTotal",
+    count(DISTINCT p.id) FILTER (WHERE p.status = 'termine')::integer AS "projetsTermines",
+    count(DISTINCT p.id) FILTER (WHERE p.status = 'en_cours')::integer AS "projetsEnCours",
+    count(DISTINCT p.id) FILTER (WHERE p.status = 'bloque')::integer AS "projetsBloques",
+    count(DISTINCT d.id)::integer AS "livrablesTotal",
+    CASE
+      WHEN count(DISTINCT p.id) = 0 THEN 0
+      ELSE round((
+        (count(DISTINCT p.id) FILTER (WHERE p.status = 'termine')::numeric
+         + 0.5 * count(DISTINCT p.id) FILTER (WHERE p.status = 'en_cours')::numeric)
+        / count(DISTINCT p.id)::numeric
+      ) * 100)::integer
+    END AS "avancementPct"
+  FROM "PRG_streams" s
+  LEFT JOIN "PRG_projects" p ON p.user_id = profil AND p."streamId" = s.id
+  LEFT JOIN "PRG_deliverables" d ON d.user_id = profil AND d."projectId" = p.id
+  WHERE s.user_id = profil
+  GROUP BY s.id, s."programId", s.code, s.title, s.nature, s."waveOrder", s.status
+  ORDER BY coalesce(s."waveOrder", 0), s.code
+$$;
+CALL "M_PROC_declarer_procedure"('PRG', 'feuille_route', 2, 'programme-moteur2.sql', 'prgFeuilleRoute');
+
+-- 3. Statistiques Exploitation, Tickets/Incidents, MCO, Base de Connaissance et Supervision (inter-schémas Program + Operations).
+CREATE OR REPLACE FUNCTION "FUNC_PRG_exploitation_stats"(profil text, jour date)
+RETURNS TABLE (
+  id text,
+  "ticketsTotal" integer,
+  "ticketsOuverts" integer,
+  "ticketsP1Ouverts" integer,
+  "ticketsP2Ouverts" integer,
+  "ticketsResolus" integer,
+  "ticketsClos" integer,
+  "ticketsCapitalisesKb" integer,
+  "tauxCapitalisationKbPct" integer,
+  "mttrMinutes" integer,
+  "kbTotal" integer,
+  "kbPublies" integer,
+  "mcoTachesActives" integer,
+  "mcoTachesEnRetard" integer,
+  "mcoRunsTotal" integer,
+  "mcoRunsOk" integer,
+  "mcoTauxReussitePct" integer,
+  "outilsTotal" integer,
+  "outilsOperationnels" integer,
+  "sondesTotal" integer,
+  "sondesOk" integer,
+  "disponibilitePct" integer,
+  "dernierStatutSupervision" text
+) LANGUAGE sql STABLE AS $$
+  WITH tck AS (
+    SELECT
+      count(*)::integer AS total,
+      count(*) FILTER (WHERE status IN ('nouveau', 'qualifie', 'en_cours'))::integer AS ouverts,
+      count(*) FILTER (WHERE status IN ('nouveau', 'qualifie', 'en_cours') AND severity = 'P1')::integer AS p1_ouv,
+      count(*) FILTER (WHERE status IN ('nouveau', 'qualifie', 'en_cours') AND severity = 'P2')::integer AS p2_ouv,
+      count(*) FILTER (WHERE status = 'resolu')::integer AS resolus,
+      count(*) FILTER (WHERE status = 'clos')::integer AS clos,
+      count(*) FILTER (WHERE "kbArticleId" IS NOT NULL)::integer AS cap_kb,
+      coalesce(round(avg(EXTRACT(EPOCH FROM ("resolvedAt" - "openedAt")) / 60.0) FILTER (WHERE "resolvedAt" IS NOT NULL AND "openedAt" IS NOT NULL))::integer, 0) AS mttr_min
+    FROM "Operations"."EXP_tickets"
+    WHERE user_id = profil
+  ),
+  kb AS (
+    SELECT
+      count(*)::integer AS total,
+      count(*) FILTER (WHERE status = 'publie')::integer AS publies
+    FROM "PRG_kb_articles"
+    WHERE user_id = profil
+  ),
+  mco_t AS (
+    SELECT
+      count(*) FILTER (WHERE status = 'active')::integer AS actives,
+      count(*) FILTER (WHERE status = 'active' AND "nextDueAt" IS NOT NULL AND "nextDueAt" < jour)::integer AS retard
+    FROM "Operations"."EXP_mco_tasks"
+    WHERE user_id = profil
+  ),
+  mco_r AS (
+    SELECT
+      count(*)::integer AS total,
+      count(*) FILTER (WHERE outcome = 'ok')::integer AS ok
+    FROM "Operations"."EXP_mco_runs"
+    WHERE user_id = profil
+  ),
+  tol AS (
+    SELECT
+      count(*)::integer AS total,
+      count(*) FILTER (WHERE status = 'operationnel')::integer AS op
+    FROM "Operations"."EXP_tools"
+    WHERE user_id = profil
+  ),
+  sup AS (
+    SELECT
+      count(*)::integer AS total,
+      count(*) FILTER (WHERE status = 'ok')::integer AS ok,
+      (SELECT s2.status FROM "Operations"."EXP_supervision_checks" s2 WHERE s2.user_id = profil ORDER BY s2."capturedAt" DESC NULLS LAST, s2.ord DESC LIMIT 1) AS dernier
+    FROM "Operations"."EXP_supervision_checks"
+    WHERE user_id = profil
+  )
+  SELECT
+    'global'::text AS id,
+    tck.total AS "ticketsTotal",
+    tck.ouverts AS "ticketsOuverts",
+    tck.p1_ouv AS "ticketsP1Ouverts",
+    tck.p2_ouv AS "ticketsP2Ouverts",
+    tck.resolus AS "ticketsResolus",
+    tck.clos AS "ticketsClos",
+    tck.cap_kb AS "ticketsCapitalisesKb",
+    CASE WHEN (tck.resolus + tck.clos) > 0 THEN round((tck.cap_kb::numeric / (tck.resolus + tck.clos)::numeric) * 100)::integer ELSE 0 END AS "tauxCapitalisationKbPct",
+    tck.mttr_min AS "mttrMinutes",
+    kb.total AS "kbTotal",
+    kb.publies AS "kbPublies",
+    mco_t.actives AS "mcoTachesActives",
+    mco_t.retard AS "mcoTachesEnRetard",
+    mco_r.total AS "mcoRunsTotal",
+    mco_r.ok AS "mcoRunsOk",
+    CASE WHEN mco_r.total > 0 THEN round((mco_r.ok::numeric / mco_r.total::numeric) * 100)::integer ELSE 100 END AS "mcoTauxReussitePct",
+    tol.total AS "outilsTotal",
+    tol.op AS "outilsOperationnels",
+    sup.total AS "sondesTotal",
+    sup.ok AS "sondesOk",
+    CASE WHEN sup.total > 0 THEN round((sup.ok::numeric / sup.total::numeric) * 100)::integer ELSE 100 END AS "disponibilitePct",
+    coalesce(sup.dernier, 'ok')::text AS "dernierStatutSupervision"
+  FROM tck, kb, mco_t, mco_r, tol, sup
+$$;
+CALL "M_PROC_declarer_procedure"('PRG', 'exploitation_stats', 3, 'programme-moteur2.sql', 'prgExploitationStats');
+
+-- 4. Synthèse Cockpit par programme (maturité globale, projets, livrables, arbitrages, lacunes et auto-évolution).
+CREATE OR REPLACE FUNCTION "FUNC_PRG_cockpit"(profil text, jour date)
+RETURNS TABLE (
+  id text,
+  code text,
+  title text,
+  status text,
+  "vaguesTotal" integer,
+  "projetsTotal" integer,
+  "projetsTermines" integer,
+  "livrablesTotal" integer,
+  "livrablesSynchronises" integer,
+  "livrablesPretsPromotion" integer,
+  "livrablesPromus" integer,
+  "maturiteMoyenneDixieme" integer,
+  "evidencesPassTotal" integer,
+  "gapsOuvertsTotal" integer,
+  "gapsAutoEvolutionOuverts" integer,
+  "decisionsEnAttente" integer,
+  "decisionsValidees" integer,
+  "avancementProgrammePct" integer
+) LANGUAGE sql STABLE AS $$
+  WITH scores AS (
+    SELECT * FROM "FUNC_PRG_livrables_scores"(profil, jour)
+  )
+  SELECT
+    p.id,
+    p.code,
+    p.title,
+    p.status,
+    coalesce((SELECT count(*)::integer FROM "PRG_streams" s WHERE s.user_id = profil AND s."programId" = p.id), 0) AS "vaguesTotal",
+    coalesce((SELECT count(*)::integer FROM "PRG_projects" pr WHERE pr.user_id = profil AND pr."programId" = p.id), 0) AS "projetsTotal",
+    coalesce((SELECT count(*)::integer FROM "PRG_projects" pr WHERE pr.user_id = profil AND pr."programId" = p.id AND pr.status = 'termine'), 0) AS "projetsTermines",
+    coalesce((SELECT count(*)::integer FROM scores sc WHERE sc."programId" = p.id), 0) AS "livrablesTotal",
+    coalesce((SELECT count(*)::integer FROM scores sc WHERE sc."programId" = p.id AND sc."syncStatus" IN ('synchronise', 'promu')), 0) AS "livrablesSynchronises",
+    coalesce((SELECT count(*)::integer FROM scores sc WHERE sc."programId" = p.id AND sc."pretPromotion"), 0) AS "livrablesPretsPromotion",
+    coalesce((SELECT count(*)::integer FROM scores sc WHERE sc."programId" = p.id AND sc."maturityStage" = 'promu_officiel'), 0) AS "livrablesPromus",
+    coalesce((SELECT round(avg(sc."scoreDixieme"))::integer FROM scores sc WHERE sc."programId" = p.id), 0) AS "maturiteMoyenneDixieme",
+    coalesce((SELECT sum(sc."evidencesPass")::integer FROM scores sc WHERE sc."programId" = p.id), 0) AS "evidencesPassTotal",
+    coalesce((SELECT count(*)::integer FROM "PRG_gaps" g WHERE g.user_id = profil AND g."programId" = p.id AND g.status <> 'resolu'), 0) AS "gapsOuvertsTotal",
+    coalesce((SELECT count(*)::integer FROM "PRG_gaps" g WHERE g.user_id = profil AND g."programId" = p.id AND g.status <> 'resolu' AND g.category = 'evolution_outil_prg'), 0) AS "gapsAutoEvolutionOuverts",
+    coalesce((SELECT count(*)::integer FROM "PRG_decisions" dec WHERE dec.user_id = profil AND dec."programId" = p.id AND dec."decisionStatus" = 'en_attente'), 0) AS "decisionsEnAttente",
+    coalesce((SELECT count(*)::integer FROM "PRG_decisions" dec WHERE dec.user_id = profil AND dec."programId" = p.id AND dec."decisionStatus" = 'valide'), 0) AS "decisionsValidees",
+    coalesce((
+      SELECT CASE WHEN count(*) = 0 THEN 0
+        ELSE round(((count(*) FILTER (WHERE pr.status = 'termine')::numeric + 0.5 * count(*) FILTER (WHERE pr.status = 'en_cours')::numeric) / count(*)::numeric) * 100)::integer
+      END
+      FROM "PRG_projects" pr WHERE pr.user_id = profil AND pr."programId" = p.id
+    ), 0) AS "avancementProgrammePct"
+  FROM "PRG_programs" p
+  WHERE p.user_id = profil
+  ORDER BY p.code, p.id
+$$;
+CALL "M_PROC_declarer_procedure"('PRG', 'cockpit', 4, 'programme-moteur2.sql', 'prgCockpit');
