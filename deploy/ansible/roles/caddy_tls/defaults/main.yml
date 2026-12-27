@@ -1,0 +1,4 @@
+---
+forecast_domain: forecast.exemple.fr
+forecast_site_port: 4300
+forecast_caddy_email: ""

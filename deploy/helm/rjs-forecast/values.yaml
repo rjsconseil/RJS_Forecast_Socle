@@ -1,0 +1,104 @@
+# Valeurs par défaut du Chart Helm RJS Forecast (INST-04).
+# Zéro secret en clair : référencer un Secret Kubernetes préexistant (ex. ExternalSecrets / SealedSecrets).
+
+nameOverride: ""
+fullnameOverride: ""
+
+image:
+  repository: ghcr.io/rjsconseil/rjs-forecast
+  tag: "v1.3.0"
+  pullPolicy: IfNotPresent
+
+domain: forecast.exemple.fr
+
+secrets:
+  # Nom du Secret Kubernetes existant contenant :
+  #   SOCLE_AUTH_SECRET, SOCLE_PG_URL, SOCLE_METRICS_TOKEN
+  existingSecret: rjs-forecast-secrets
+
+api:
+  replicaCount: 2
+  port: 3410
+  drainMs: 5000
+  preStopSleepSeconds: 5
+  terminationGracePeriodSeconds: 35
+  pgPool: 10
+  partitionCache: 64
+  chubRateLimitPerMin: 600
+  logLevel: info
+  trustedHops: 2
+  resources:
+    requests:
+      cpu: 200m
+      memory: 256Mi
+    limits:
+      cpu: 1000m
+      memory: 1Gi
+
+site:
+  replicaCount: 2
+  port: 4300
+  drainMs: 3000
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 500m
+      memory: 256Mi
+
+service:
+  type: ClusterIP
+  apiPort: 3410
+  sitePort: 4300
+
+ingress:
+  enabled: true
+  className: nginx
+  host: forecast.exemple.fr
+  tls:
+    enabled: true
+    secretName: rjs-forecast-tls
+  annotations:
+    nginx.ingress.kubernetes.io/proxy-buffering: "off"
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "3600"
+    nginx.ingress.kubernetes.io/configuration-snippet: |
+      location ^~ /metrics {
+        return 403;
+      }
+
+hpa:
+  enabled: true
+  minReplicas: 2
+  maxReplicas: 8
+  targetCPUUtilizationPercentage: 70
+  targetMemoryUtilizationPercentage: 80
+
+cronjobNuit:
+  enabled: true
+  schedule: "30 3 * * *"
+  retentionDays: 30
+  successfulJobsHistoryLimit: 7
+  failedJobsHistoryLimit: 5
+
+cnpg:
+  enabled: true
+  instances: 2
+  imageName: ghcr.io/cloudnative-pg/postgresql:17.2
+  database: rjs_forecast
+  owner: rjs_app
+  storage:
+    size: 50Gi
+    storageClass: ""
+  parameters:
+    shared_buffers: "256MB"
+    max_connections: "150"
+    log_line_prefix: "%m [%p] app=%a user=%u db=%d "
+    log_min_duration_statement: "250"
+    shared_preload_libraries: "pg_stat_statements"
+  backup:
+    enabled: true
+    destinationPath: "s3://backups-rjs/forecast-cnpg"
+    retentionPolicy: "30d"
+    s3CredentialsSecret: rjs-forecast-s3-backup-creds

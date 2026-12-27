@@ -1,0 +1,94 @@
+#cloud-config
+# INST-03 — Bootstrap idempotent d'un nœud Cloud RJS Forecast (Docker Compose + PG 17 sur volume chiffré + Caddy TLS).
+# Aucun secret en clair dans ce gabarit : les secrets sont générés localement en chmod 0600 si absents.
+
+package_update: true
+package_upgrade: true
+
+packages:
+  - ca-certificates
+  - curl
+  - git
+  - gnupg
+  - jq
+  - ufw
+  - fail2ban
+  - docker.io
+  - docker-compose-plugin
+  - postgresql-client
+
+users:
+  - name: rjs
+    system: true
+    groups: [docker]
+    shell: /usr/sbin/nologin
+    homedir: /opt/rjs-forecast
+
+write_files:
+  - path: /usr/local/sbin/bootstrap-rjs-forecast.sh
+    permissions: "0750"
+    owner: root:root
+    content: |
+      #!/usr/bin/env bash
+      set -euo pipefail
+
+      PG_DEV="${pg_device_name}"
+      PG_MOUNT="/var/lib/postgresql"
+      APP_DIR="/opt/rjs-forecast"
+      ENV_FILE="$${APP_DIR}/deploy/.env.prod"
+
+      # 1. Montage idempotent du volume chiffré PostgreSQL
+      if [ -b "$${PG_DEV}" ]; then
+        if ! blkid "$${PG_DEV}" >/dev/null 2>&1; then
+          mkfs.ext4 -L rjs-pg17 "$${PG_DEV}"
+        fi
+        mkdir -p "$${PG_MOUNT}"
+        grep -q "$${PG_MOUNT}" /etc/fstab || echo "LABEL=rjs-pg17 $${PG_MOUNT} ext4 defaults,nofail 0 2" >> /etc/fstab
+        mountpoint -q "$${PG_MOUNT}" || mount "$${PG_MOUNT}"
+      fi
+
+      # 2. Pare-feu local strict (80, 443, SSH)
+      ufw default deny incoming
+      ufw default allow outgoing
+      ufw allow 22/tcp
+      ufw allow 80/tcp
+      ufw allow 443/tcp
+      ufw --force enable
+
+      # 3. Récupération du dépôt à l'étiquette release demandée
+      mkdir -p "$${APP_DIR}" /var/backups/rjs-forecast
+      if [ ! -d "$${APP_DIR}/.git" ]; then
+        git clone --branch "${release_tag}" --depth 1 https://github.com/rjsconseil/RJS_Forecast_Socle.git "$${APP_DIR}"
+      fi
+
+      # 4. Génération locale unique des secrets (chmod 0600, idempotent)
+      if [ ! -f "$${ENV_FILE}" ]; then
+        umask 077
+        cat > "$${ENV_FILE}" <<EOF
+      DOMAIN=${domain}
+      SOCLE_INSTANCE_ID=${instance_code}
+      POSTGRES_DB=rjs_forecast
+      POSTGRES_USER=rjs_app
+      POSTGRES_PASSWORD=$(openssl rand -hex 24)
+      SOCLE_AUTH_SECRET=$(openssl rand -base64 32)
+      SOCLE_METRICS_TOKEN=$(openssl rand -hex 24)
+      SOCLE_PG_POOL=10
+      SOCLE_PARTITION_CACHE=64
+      SOCLE_DRAIN_MS=5000
+      SOCLE_LOG_JSON=1
+      SOCLE_SAUVEGARDE_EXTERNE=s3://${backup_bucket_name}/nuit
+      SOCLE_SAUVEGARDE_EXTERNE_CHIFFREE=1
+      SOCLE_NUIT_SAUVEGARDES=${backup_retention_days}
+      EOF
+        chmod 0600 "$${ENV_FILE}"
+      fi
+
+      chown -R rjs:rjs "$${APP_DIR}" /var/backups/rjs-forecast
+
+      # 5. Démarrage de la pile Docker production (API x${api_replicas} + Site + Caddy TLS + PG 17)
+      cd "$${APP_DIR}"
+      docker compose -f deploy/docker-compose.prod.yml --env-file "$${ENV_FILE}" up -d --build --scale api=${api_replicas}
+
+runcmd:
+  - systemctl enable --now docker fail2ban
+  - /usr/local/sbin/bootstrap-rjs-forecast.sh

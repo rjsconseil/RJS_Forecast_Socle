@@ -1,0 +1,77 @@
+# Manifeste d'instance RJS Forecast — Mode M4 (Docker Compose + Caddy TLS + PostgreSQL 17)
+# Aucun secret en clair : les valeurs sensibles sont injectées par deploy/.env.prod ou secrets Docker.
+apiVersion: forecast.rjs/v1
+kind: ForecastInstance
+
+instance:
+  code: forecast-docker-prod
+  label: RJS Forecast — Pile Docker Production
+  owner: ops-rjs
+  release: v1.3.0
+  installDir: /opt/rjs-forecast
+
+environment: prod
+installMode: M4
+
+domain:
+  host: forecast.exemple.fr
+  tls: caddy-letsencrypt
+  allowedHosts:
+    - forecast.exemple.fr
+  allowedOrigins:
+    - https://forecast.exemple.fr
+  trustProxy: true
+  trustedHops: 2
+
+ports:
+  apiStart: 3410
+  site: 4300
+  postgres: 5432
+  mcoExporter: 9410
+
+postgresql:
+  engine: postgresql-17
+  host: postgres
+  database: rjs_forecast
+  role: rjs_app
+  sslMode: prefer
+  poolSize: 10
+  partitionCache: 64
+  passwordEnvRef: POSTGRES_PASSWORD
+  urlEnvRef: SOCLE_PG_URL
+  dataDir: /var/lib/postgresql/data
+
+apiReplicas:
+  count: 2
+  drainMs: 5000
+  chubRateLimitPerMin: 600
+  useManifest: true
+  logJson: true
+  logLevel: info
+
+backup321:
+  enabled: true
+  schedule: "03:30"
+  retentionDays: 30
+  localDir: /var/backups/rjs-forecast
+  offsiteTarget: s3://backups-rjs/forecast
+  offsiteEncrypted: true
+  verifyRestore: true
+
+monitoring:
+  enabled: true
+  prometheusScrape: true
+  metricsTokenEnvRef: SOCLE_METRICS_TOKEN
+  metricsTokenFile: /run/secrets/socle_metrics_token
+  mcoExporterEnabled: true
+  lokiEnabled: true
+  alertChannels:
+    - email
+    - ntfy
+
+security:
+  authMode: required
+  authSecretEnvRef: SOCLE_AUTH_SECRET
+  cookieSecure: true
+  totpRecommended: true
+  disableRecetteReset: true

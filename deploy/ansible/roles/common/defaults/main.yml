@@ -1,0 +1,10 @@
+---
+forecast_user: rjs
+forecast_group: rjs
+forecast_install_dir: /opt/rjs-forecast
+forecast_backup_dir: /var/backups/rjs-forecast
+forecast_ufw_allowed_ports:
+  - "22/tcp"
+  - "80/tcp"
+  - "443/tcp"
+forecast_nofile_limit: 65536

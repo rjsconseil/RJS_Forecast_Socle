@@ -1,0 +1,10 @@
+---
+forecast_pg_version: 17
+forecast_pg_database: rjs_forecast
+forecast_pg_role: rjs_app
+forecast_pg_listen_addresses: "localhost"
+forecast_pg_max_connections: 100
+forecast_pg_shared_buffers: "256MB"
+forecast_pg_effective_cache_size: "1GB"
+forecast_pg_work_mem: "16MB"
+forecast_pg_log_min_duration_ms: 250

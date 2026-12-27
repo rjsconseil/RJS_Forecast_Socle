@@ -1,0 +1,105 @@
+{
+  "title": "03 — RJS Forecast · MCO, Nuits, Sauvegardes & Intégrité",
+  "uid": "rjs-forecast-03-mco",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "1m",
+  "timezone": "browser",
+  "tags": ["rjs-forecast", "mco", "backup", "integrite"],
+  "time": { "from": "now-7d", "to": "now" },
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "État dernière nuit (1 = OK)",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "x": 0, "y": 0, "w": 4, "h": 4 },
+      "targets": [
+        { "refId": "A", "expr": "min(rjs_mco_nuit_ok)", "legendFormat": "Nuit OK" }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Âge dernière nuit (heures)",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "x": 4, "y": 0, "w": 4, "h": 4 },
+      "targets": [
+        { "refId": "A", "expr": "max(rjs_mco_nuit_age_heures)", "legendFormat": "Âge (h)" }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Preuve restauration OK (1 = OK)",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "x": 8, "y": 0, "w": 4, "h": 4 },
+      "targets": [
+        { "refId": "A", "expr": "min(rjs_mco_restauration_ok)", "legendFormat": "Restauration" }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Base PostgreSQL à jour (1 = OK)",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "x": 12, "y": 0, "w": 4, "h": 4 },
+      "targets": [
+        { "refId": "A", "expr": "min(rjs_mco_base_a_jour)", "legendFormat": "Base à jour" }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "stat",
+      "title": "Taille dernière sauvegarde (Mo)",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "x": 16, "y": 0, "w": 4, "h": 4 },
+      "targets": [
+        { "refId": "A", "expr": "max(rjs_mco_sauvegarde_octets) / 1048576", "legendFormat": "Dump (Mo)" }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "stat",
+      "title": "Total anomalies MCO / Intégrité",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "x": 20, "y": 0, "w": 4, "h": 4 },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rjs_mco_anomalies_total + rjs_mco_garanties_non_validees + rjs_mco_liens_casses + rjs_mco_financement_anomalies + rjs_mco_exploitation_anomalies)",
+          "legendFormat": "Anomalies"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "Détail des anomalies d'intégrité (Nuit, Garanties, Liens, Financement, Exploitation)",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "x": 0, "y": 4, "w": 12, "h": 8 },
+      "targets": [
+        { "refId": "A", "expr": "sum(rjs_mco_anomalies_total)", "legendFormat": "Anomalies nuit" },
+        { "refId": "B", "expr": "sum(rjs_mco_garanties_non_validees)", "legendFormat": "Garanties KO" },
+        { "refId": "C", "expr": "sum(rjs_mco_liens_casses)", "legendFormat": "Liens cassés" },
+        { "refId": "D", "expr": "sum(rjs_mco_financement_anomalies)", "legendFormat": "Financement" },
+        { "refId": "E", "expr": "sum(rjs_mco_exploitation_anomalies)", "legendFormat": "Exploitation" }
+      ]
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "Évolution de la taille des dumps nocturnes & espace disque libre",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "x": 12, "y": 4, "w": 12, "h": 8 },
+      "targets": [
+        { "refId": "A", "expr": "max(rjs_mco_sauvegarde_octets) / 1048576", "legendFormat": "Sauvegarde (Mo)" },
+        {
+          "refId": "B",
+          "expr": "100 * (1 - node_filesystem_avail_bytes{mountpoint=\"/\"} / clamp_min(node_filesystem_size_bytes{mountpoint=\"/\"}, 1))",
+          "legendFormat": "Disque utilisé (%)"
+        }
+      ]
+    }
+  ]
+}

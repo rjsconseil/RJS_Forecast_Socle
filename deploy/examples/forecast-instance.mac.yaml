@@ -1,0 +1,77 @@
+# Manifeste d'instance RJS Forecast — Mode M2 (Production mono-poste macOS launchd)
+# Aucun secret en clair : les secrets résident exclusivement dans api/data/site.env (chmod 0600).
+apiVersion: forecast.rjs/v1
+kind: ForecastInstance
+
+instance:
+  code: forecast-mac-principal
+  label: RJS Forecast — Poste Mac Principal
+  owner: exploitation-rjs
+  release: v1.3.0
+  installDir: /Users/rjsdesign/Developer/RJS_Forecast_Socle
+
+environment: prod
+installMode: M2
+
+domain:
+  host: 127.0.0.1
+  tls: none-local
+  allowedHosts:
+    - 127.0.0.1
+    - localhost
+  allowedOrigins:
+    - http://127.0.0.1:4300
+    - http://localhost:4300
+  trustProxy: false
+  trustedHops: 0
+
+ports:
+  apiStart: 3410
+  site: 4300
+  postgres: 5432
+  mcoExporter: 9410
+
+postgresql:
+  engine: postgresql-17
+  host: 127.0.0.1
+  database: rjs_forecast
+  role: rjs_app
+  sslMode: prefer
+  poolSize: 10
+  partitionCache: 64
+  passwordEnvRef: POSTGRES_PASSWORD
+  urlEnvRef: SOCLE_PG_URL
+
+apiReplicas:
+  count: 1
+  drainMs: 3000
+  chubRateLimitPerMin: 600
+  useManifest: true
+  logJson: true
+  logLevel: info
+
+backup321:
+  enabled: true
+  schedule: "03:30"
+  retentionDays: 30
+  localDir: base-de-donnees/sauvegardes/nuit
+  offsiteTarget: /Volumes/DisqueChiffre/Forecast
+  offsiteEncrypted: true
+  verifyRestore: true
+
+monitoring:
+  enabled: true
+  prometheusScrape: true
+  metricsTokenEnvRef: SOCLE_METRICS_TOKEN
+  mcoExporterEnabled: true
+  lokiEnabled: false
+  alertChannels:
+    - macos
+    - email
+
+security:
+  authMode: required
+  authSecretEnvRef: SOCLE_AUTH_SECRET
+  cookieSecure: false
+  totpRecommended: true
+  disableRecetteReset: true

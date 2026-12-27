@@ -1,0 +1,56 @@
+{{- if .Values.cronjobNuit.enabled }}
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: {{ include "rjs-forecast.fullname" . }}-nuit
+  labels:
+    {{- include "rjs-forecast.labels" . | nindent 4 }}
+    app.kubernetes.io/component: mco-nuit
+spec:
+  schedule: {{ .Values.cronjobNuit.schedule | quote }}
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: {{ .Values.cronjobNuit.successfulJobsHistoryLimit }}
+  failedJobsHistoryLimit: {{ .Values.cronjobNuit.failedJobsHistoryLimit }}
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      template:
+        metadata:
+          labels:
+            {{- include "rjs-forecast.selectorLabels" . | nindent 12 }}
+            app.kubernetes.io/component: mco-nuit
+        spec:
+          restartPolicy: Never
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+          containers:
+            - name: nuit
+              image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+              imagePullPolicy: {{ .Values.image.pullPolicy }}
+              command: ["node", "scripts/exploitation/nuit.mjs"]
+              env:
+                - name: NODE_ENV
+                  value: "production"
+                - name: SOCLE_LOG_JSON
+                  value: "1"
+                - name: SOCLE_NUIT_SAUVEGARDES
+                  value: {{ .Values.cronjobNuit.retentionDays | quote }}
+                - name: SOCLE_PG_URL
+                  valueFrom:
+                    secretKeyRef:
+                      name: {{ .Values.secrets.existingSecret }}
+                      key: SOCLE_PG_URL
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+              volumeMounts:
+                - name: tmp
+                  mountPath: /tmp
+          volumes:
+            - name: tmp
+              emptyDir: {}
+{{- end }}

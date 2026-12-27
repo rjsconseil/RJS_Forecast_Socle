@@ -1,0 +1,4 @@
+---
+- name: Recharger systemd MCO
+  ansible.builtin.systemd:
+    daemon_reload: true

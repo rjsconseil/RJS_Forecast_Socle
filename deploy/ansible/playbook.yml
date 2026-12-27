@@ -1,0 +1,59 @@
+---
+# Playbook principal idempotent — Déploiement RJS Forecast (Mode M3 Linux systemd + PG 17 + Caddy TLS + MCO)
+# Usage :
+#   ansible-playbook -i inventory.prod.ini playbook.yml --ask-vault-pass
+#   ansible-playbook -i inventory.prod.ini playbook.yml --check --diff --ask-vault-pass
+- name: Déploiement et durcissement RJS Forecast (INST-02)
+  hosts: forecast
+  become: true
+  gather_facts: true
+
+  pre_tasks:
+    - name: Vérifier la compatibilité OS (Debian 12+ ou Ubuntu 22.04+)
+      ansible.builtin.assert:
+        that:
+          - ansible_os_family == "Debian"
+          - forecast_domain is defined and (forecast_domain | length > 2)
+        fail_msg: "Ce playbook cible Debian/Ubuntu avec forecast_domain défini."
+      tags: [always]
+
+    - name: Vérifier la présence des secrets Vault (jamais de défaut en clair)
+      ansible.builtin.assert:
+        that:
+          - vault_postgres_password is defined and (vault_postgres_password | length >= 16)
+          - vault_socle_auth_secret is defined and (vault_socle_auth_secret | length >= 32)
+        fail_msg: "Définir vault_postgres_password (>= 16 car.) et vault_socle_auth_secret (>= 32 car.) via Ansible Vault."
+      no_log: true
+      tags: [always]
+
+  roles:
+    - role: common
+      tags: [common, hardening]
+    - role: postgresql17
+      tags: [postgresql17, database]
+    - role: nodejs22
+      tags: [nodejs22, runtime]
+    - role: rjs_forecast
+      tags: [rjs_forecast, app]
+    - role: caddy_tls
+      tags: [caddy_tls, proxy]
+    - role: backup_mco
+      tags: [backup_mco, mco]
+
+  post_tasks:
+    - name: Vérifier la disponibilité du site local (/healthz)
+      ansible.builtin.uri:
+        url: "http://127.0.0.1:{{ forecast_site_port | default(4300) }}/healthz"
+        status_code: 200
+        return_content: true
+      register: rjs_healthz
+      retries: 5
+      delay: 3
+      until: rjs_healthz.status == 200
+      tags: [verify]
+
+    - name: Vérifier la fermeture des routes directes hors CHUB (404 strict)
+      ansible.builtin.uri:
+        url: "http://127.0.0.1:{{ forecast_site_port | default(4300) }}/api/mon-projet-de-vie/summary"
+        status_code: 404
+      tags: [verify]

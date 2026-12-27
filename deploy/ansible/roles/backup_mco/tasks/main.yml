@@ -1,0 +1,72 @@
+---
+- name: Installer les unités systemd de préparation nocturne (cache SQL & purge)
+  ansible.builtin.copy:
+    remote_src: true
+    src: "{{ forecast_install_dir }}/current/deploy/{{ item }}"
+    dest: "/etc/systemd/system/{{ item }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop:
+    - rjs-forecast-preparer-nuit.service
+    - rjs-forecast-preparer-nuit.timer
+  notify: Recharger systemd MCO
+
+- name: Déployer le service systemd du travail nocturne MCO (nuit.mjs + preuve de restauration)
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/rjs-forecast-nuit-mco.service
+    owner: root
+    group: root
+    mode: "0644"
+    content: |
+      [Unit]
+      Description=RJS Forecast — Sauvegarde 3-2-1, preuve de restauration et contrôle d'intégrité nocturne
+      After=network-online.target postgresql.service
+      Wants=postgresql.service
+
+      [Service]
+      Type=oneshot
+      User={{ forecast_user }}
+      Group={{ forecast_group }}
+      WorkingDirectory={{ forecast_install_dir }}/current
+      EnvironmentFile={{ forecast_install_dir }}/shared/api/data/site.env
+      Environment=BACKUP_DIR={{ forecast_backup_dir }}
+      Environment=RETENTION_DAYS={{ forecast_backup_retention_days }}
+      ExecStart=/usr/bin/node {{ forecast_install_dir }}/current/scripts/exploitation/nuit.mjs
+      ExecStartPost={{ forecast_install_dir }}/current/deploy/backup-pg.sh
+      NoNewPrivileges=true
+      PrivateTmp=true
+      ProtectSystem=strict
+      ReadWritePaths={{ forecast_install_dir }}/shared/api/data {{ forecast_backup_dir }}
+  notify: Recharger systemd MCO
+
+- name: Déployer le timer systemd quotidien pour le travail nocturne MCO
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/rjs-forecast-nuit-mco.timer
+    owner: root
+    group: root
+    mode: "0644"
+    content: |
+      [Unit]
+      Description=Planification quotidienne MCO & Sauvegarde 3-2-1 RJS Forecast
+
+      [Timer]
+      OnCalendar=*-*-* {{ forecast_nuit_schedule }}
+      RandomizedDelaySec=10m
+      Persistent=true
+
+      [Install]
+      WantedBy=timers.target
+  notify: Recharger systemd MCO
+
+- name: Appliquer le rechargement systemd avant d'activer les timers MCO
+  ansible.builtin.meta: flush_handlers
+
+- name: Activer et démarrer les timers systemd MCO
+  ansible.builtin.systemd:
+    name: "{{ item }}"
+    state: started
+    enabled: true
+  loop:
+    - rjs-forecast-preparer-nuit.timer
+    - rjs-forecast-nuit-mco.timer

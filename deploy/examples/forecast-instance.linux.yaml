@@ -1,0 +1,78 @@
+# Manifeste d'instance RJS Forecast — Mode M3 (Serveur Linux nu systemd multi-API + Caddy TLS)
+# Aucun secret en clair : les secrets sont déployés dans /opt/rjs-forecast/shared/api/data/site.env (0600).
+apiVersion: forecast.rjs/v1
+kind: ForecastInstance
+
+instance:
+  code: forecast-linux-prod
+  label: RJS Forecast — Serveur Linux systemd HA
+  owner: ops-rjs
+  release: v1.3.0
+  installDir: /opt/rjs-forecast
+
+environment: prod
+installMode: M3
+
+domain:
+  host: forecast.exemple.fr
+  tls: caddy-letsencrypt
+  allowedHosts:
+    - forecast.exemple.fr
+  allowedOrigins:
+    - https://forecast.exemple.fr
+  trustProxy: true
+  trustedHops: 2
+
+ports:
+  apiStart: 3410
+  site: 4300
+  postgres: 5432
+  mcoExporter: 9410
+
+postgresql:
+  engine: postgresql-17
+  host: 127.0.0.1
+  database: rjs_forecast
+  role: rjs_app
+  sslMode: require
+  poolSize: 10
+  partitionCache: 64
+  passwordEnvRef: POSTGRES_PASSWORD
+  urlEnvRef: SOCLE_PG_URL
+  dataDir: /var/lib/postgresql/17/main
+
+apiReplicas:
+  count: 2
+  drainMs: 5000
+  chubRateLimitPerMin: 600
+  useManifest: true
+  logJson: true
+  logLevel: info
+
+backup321:
+  enabled: true
+  schedule: "03:30"
+  retentionDays: 30
+  localDir: /var/backups/rjs-forecast
+  offsiteTarget: s3://backups-rjs/forecast
+  offsiteEncrypted: true
+  verifyRestore: true
+
+monitoring:
+  enabled: true
+  prometheusScrape: true
+  metricsTokenEnvRef: SOCLE_METRICS_TOKEN
+  metricsTokenFile: /etc/rjs-forecast/metrics.token
+  mcoExporterEnabled: true
+  lokiEnabled: true
+  alertChannels:
+    - email
+    - slack
+    - ntfy
+
+security:
+  authMode: required
+  authSecretEnvRef: SOCLE_AUTH_SECRET
+  cookieSecure: true
+  totpRecommended: true
+  disableRecetteReset: true

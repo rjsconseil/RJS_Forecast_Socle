@@ -1,0 +1,21 @@
+---
+forecast_user: rjs
+forecast_group: rjs
+forecast_install_dir: /opt/rjs-forecast
+forecast_repo_url: "https://github.com/rjsconseil/RJS_Forecast_Socle.git"
+forecast_release_version: v1.3.0
+forecast_api_ports:
+  - 3410
+  - 3411
+forecast_site_port: 4300
+forecast_pg_host: 127.0.0.1
+forecast_pg_port: 5432
+forecast_pg_database: rjs_forecast
+forecast_pg_role: rjs_app
+forecast_pg_sslmode: require
+forecast_pg_pool: 10
+forecast_partition_cache: 64
+forecast_drain_ms: 5000
+forecast_chub_rate_limit: 600
+forecast_mco_exporter_enabled: true
+forecast_mco_exporter_port: 9410

@@ -1,0 +1,115 @@
+// OBS-05 — Configuration Grafana Alloy (River) pour RJS Forecast.
+// Collecte les journaux JSON structurés (api, site, caddy) et PostgreSQL 17,
+// puis corrèle bout-en-bout `reqId` / `traceId` ↔ PostgreSQL `application_name = rjs:<reqId>`.
+// Masque tout secret éventuel (URL PostgreSQL avec mot de passe, jeton Bearer) avant envoi vers Loki.
+
+discovery.docker "rjs_containers" {
+  host             = "unix:///var/run/docker.sock"
+  refresh_interval = "15s"
+}
+
+discovery.relabel "rjs_logs" {
+  targets = discovery.docker.rjs_containers.targets
+
+  rule {
+    source_labels = ["__meta_docker_container_label_com_docker_compose_service"]
+    regex         = "(api|site|caddy|postgres)"
+    action        = "keep"
+  }
+
+  rule {
+    source_labels = ["__meta_docker_container_label_com_docker_compose_service"]
+    target_label  = "service"
+  }
+
+  rule {
+    source_labels = ["__meta_docker_container_name"]
+    regex         = "/(.*)"
+    target_label  = "container"
+  }
+
+  rule {
+    replacement  = "rjs-forecast"
+    target_label = "job"
+  }
+}
+
+loki.source.docker "rjs_docker" {
+  host             = "unix:///var/run/docker.sock"
+  targets          = discovery.relabel.rjs_logs.output
+  forward_to       = [loki.process.rjs_correlate.receiver]
+  relabel_rules    = discovery.relabel.rjs_logs.rules
+  refresh_interval = "15s"
+}
+
+loki.process "rjs_correlate" {
+  // 1. Assainissement strict : jamais de mot de passe PG ni de jeton Bearer dans Loki
+  stage.replace {
+    expression = "(postgres(?:ql)?://[^:\\s/]+:)([^@\\s]+)(@)"
+    replace    = "${1}[REDACTED]${3}"
+  }
+
+  stage.replace {
+    expression = "(Authorization[\"']?\\s*[:=]\\s*[\"']?Bearer\\s+)([^\"'\\s]+)"
+    replace    = "${1}[REDACTED]"
+  }
+
+  // 2. Journaux JSON structurés de l'API et du serveur Site (`SOCLE_LOG_JSON=1`)
+  stage.match {
+    selector = "{service=~\"api|site\"}"
+
+    stage.json {
+      expressions = {
+        level      = "level",
+        instance   = "instanceId",
+        reqId      = "reqId",
+        traceId    = "traceId",
+        demande    = "demande",
+        status     = "status",
+        durationMs = "durationMs",
+      }
+    }
+
+    // Labels indexés à faible cardinalité uniquement
+    stage.labels {
+      values = {
+        level    = "",
+        instance = "",
+        status   = "",
+      }
+    }
+
+    // Métadonnées structurées haute cardinalité pour corrélation instantanée reqId / traceId
+    stage.structured_metadata {
+      values = {
+        reqId   = "",
+        traceId = "",
+        demande = "",
+      }
+    }
+  }
+
+  // 3. Journaux PostgreSQL 17 (`log_line_prefix=%m [%p] app=%a user=%u db=%d`)
+  // Extrait `reqId` depuis `application_name = rjs:<reqId>` pour corrélation directe avec l'API.
+  stage.match {
+    selector = "{service=\"postgres\"}"
+
+    stage.regex {
+      expression = "app=rjs:(?P<reqId>[A-Za-z0-9._-]+)"
+    }
+
+    stage.structured_metadata {
+      values = {
+        reqId = "",
+      }
+    }
+  }
+
+  forward_to = [loki.write.local_loki.receiver]
+}
+
+loki.write "local_loki" {
+  endpoint {
+    url = "http://loki:3100/loki/api/v1/push"
+  }
+}
