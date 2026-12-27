@@ -59,7 +59,18 @@ export async function checkProgramme(site, chrome) {
     const kpiCount = await page.locator('.suite-kpi-card').count();
     assert.equal(kpiCount, 6, 'Le cockpit 2.0 doit afficher ses 6 cartes KPI SQL');
 
-    // 3. Vue 2.1 : Programme & Livrables (vérifier livrables + tiroir sections & Porte 8/8 + onglet Auto-évolution P0).
+    // 3. Vue Projets V2 (Liste / Kanban / Frise + Fiche Projet dédiée `/programme/projets/:id`).
+    await page.locator('.suite-nav-link[href="/programme/projets"]').click();
+    await page.waitForURL('**/programme/projets');
+    await page.locator('tbody tr.prg-row-click').first().waitFor({ state: 'visible' });
+    await page.getByRole('tab', { name: 'Kanban' }).click();
+    await page.locator('.prg-kanban-col').first().waitFor({ state: 'visible' });
+    await page.getByRole('tab', { name: 'Liste' }).click();
+    await page.locator('tbody tr.prg-row-click').first().click();
+    await page.waitForURL('**/programme/projets/**');
+    await page.locator('rjs-suite-gauge').waitFor({ state: 'visible' });
+
+    // 4. Vue 2.1 : Programme & Livrables (livrables + tiroir sections & Porte 8/8 + Auto-évolution P0 + Risques 5×5).
     await page.locator('.suite-nav-link[href="/programme/gouvernance"]').click();
     await page.waitForURL('**/programme/gouvernance');
     await page.locator('tbody tr.prg-row-click').first().waitFor({ state: 'visible' });
@@ -72,8 +83,10 @@ export async function checkProgramme(site, chrome) {
     await page.locator('aside .suite-drawer-close').click();
     await page.getByRole('tab', { name: 'Auto-évolution P0' }).click();
     await page.locator('.suite-kpi-card').first().waitFor({ state: 'visible' });
+    await page.getByRole('tab', { name: 'Risques 5×5' }).click();
+    await page.locator('.prg-risk-grid').waitFor({ state: 'visible' });
 
-    // 4. Vue 2.2 : Tickets & Incidents → création + résolution + capitalisation KB.
+    // 5. Vue 2.2 : Tickets & Incidents → création + résolution + capitalisation KB.
     await page.locator('.suite-nav-link[href="/programme/tickets"]').click();
     await page.waitForURL('**/programme/tickets');
     await page.getByRole('button', { name: 'Ouvrir un ticket' }).click();
@@ -88,22 +101,23 @@ export async function checkProgramme(site, chrome) {
     await page.getByText('Déjà capitalisé dans la Base de Connaissance').waitFor({ state: 'visible' });
     await page.locator('aside .suite-drawer-close').click();
 
-    // 5. Vue 2.3 : Base de Connaissance → vérifier l'article issu du ticket TCK-001.
+    // 6. Vue 2.3 : Base de Connaissance → vérifier l'article issu du ticket TCK-001.
     await page.locator('.suite-nav-link[href="/programme/connaissance"]').click();
     await page.waitForURL('**/programme/connaissance');
     await page.getByText('Incident E2E Moteur 2').first().waitFor({ state: 'visible' });
 
-    // 6. Vue 2.4 : Supervision & Ordonnanceur MCO → capture sonde + échec simulé ouvrant ticket P1 auto.
+    // 7. Vue 2.4 : Supervision & Ordonnanceur MCO → capture sonde + échec simulé ouvrant ticket P1 auto.
     await page.locator('.suite-nav-link[href="/programme/exploitation"]').click();
     await page.waitForURL('**/programme/exploitation');
     await page.getByRole('button', { name: 'Capturer une sonde live' }).click();
     await page.locator('.prg-btn-danger').first().click();
     await page.getByText('Ticket incident P1 ouvert automatiquement').first().waitFor({ state: 'visible' });
 
-    // 7. Vue 2.5 : Portail des Outils Autonomes.
+    // 8. Vue 2.5 : Portail des Outils 3 Familles (`1_Maintenance`, `2_MCO`, `3_Supervision`).
     await page.locator('.suite-nav-link[href="/programme/portail"]').click();
     await page.waitForURL('**/programme/portail');
-    await page.getByText('EXP-P0').first().waitFor({ state: 'visible' });
+    await page.getByText('OUT-MNT-01').first().waitFor({ state: 'visible' });
+    await page.getByText('1_Maintenance').first().waitFor({ state: 'visible' });
 
     // 8. Responsive mobile 390 px : rail horizontal sans erreur ni débordement de la page.
     await page.setViewportSize({ width: 390, height: 844 });

@@ -1,4 +1,4 @@
-/** Contrats typés stricts (Frontière #1) de l'application N3 « Pilotage Programme & Exploitation ». */
+/** Contrats typés stricts (Frontière #1) de l'application N3 « Pilotage Programme V2 & Exploitation ». */
 
 export interface ProgramSynthesis {
   id: string;
@@ -49,6 +49,28 @@ export interface WaveRow {
   avancementPct: number;
 }
 
+export interface CriticalPathRow {
+  id: string;
+  programId: string;
+  streamId: string;
+  code: string;
+  title: string;
+  status: 'planifie' | 'en_cours' | 'bloque' | 'termine';
+  priority: 'P0' | 'P1' | 'P2' | 'P3';
+  tachesTotal: number;
+  tachesTerminees: number;
+  tachesEnCours: number;
+  tachesBloquees: number;
+  jalonsTotal: number;
+  jalonsEnRetard: number;
+  avancementPonderePct: number;
+  risquesOuverts: number;
+  risqueScoreMax: number;
+  dependancesBloquantes: number;
+  livrablesTotal: number;
+  santeProjet: 'sain' | 'vigilance' | 'critique';
+}
+
 export interface ProjectRow {
   id: string;
   programId: string;
@@ -62,6 +84,72 @@ export interface ProjectRow {
   dependsOn: string[];
   promptRef: string;
   revision: number;
+  cheminCritique?: CriticalPathRow | null;
+}
+
+export interface ProjectTaskRow {
+  id: string;
+  programId: string;
+  projectId: string;
+  dependsOnTaskId: string | null;
+  code: string;
+  title: string;
+  owner: string;
+  status: 'a_faire' | 'en_cours' | 'bloque' | 'termine' | 'annule';
+  priority: 'P1' | 'P2' | 'P3';
+  dueDate: string | null;
+  weight: number;
+  isMilestone: boolean;
+  notes: string;
+  completedAt: string | null;
+  revision: number;
+}
+
+export interface RiskRow {
+  id: string;
+  programId: string;
+  projectId: string | null;
+  code: string;
+  title: string;
+  category: 'technique' | 'exploitation' | 'securite' | 'planning' | 'qualite';
+  probability: number;
+  impact: number;
+  status: 'identifie' | 'attenue' | 'materialise' | 'clos';
+  mitigationPlan: string;
+  owner: string;
+  closedAt: string | null;
+  revision: number;
+}
+
+export interface RiskMatrixSynthesis {
+  id: string;
+  risquesTotal: number;
+  risquesOuverts: number;
+  risquesCritiques: number;
+  risquesMajeurs: number;
+  risquesModeres: number;
+  risquesMaterialises: number;
+  risquesClos: number;
+  risquesMitiges: number;
+  tauxMitigationPct: number;
+  scoreExpositionMax: number;
+  scoreExpositionMoyen: number;
+}
+
+export interface RiskMatrixData {
+  programId: string | null;
+  synthese: RiskMatrixSynthesis;
+  items: RiskRow[];
+}
+
+export interface ProjectDetailData {
+  project: ProjectRow;
+  stream: WaveRow | null;
+  cheminCritique: CriticalPathRow | null;
+  tasks: ProjectTaskRow[];
+  deliverables: DeliverableRow[];
+  risks: RiskRow[];
+  decisions: DecisionRow[];
 }
 
 export interface DeliverableScore {
@@ -239,11 +327,14 @@ export interface SupervisionCheckRow {
   capturedAt: string;
 }
 
+export type ToolFamilyCode = 'maintenance' | 'mco' | 'supervision' | 'metier' | 'programme';
+
 export interface ToolEntryRow {
   id: string;
   code: string;
   title: string;
   categorie: 'metier' | 'programme' | 'exploitation';
+  familyCode?: ToolFamilyCode;
   moteur: string;
   schemaName: string;
   routePath: string;
@@ -252,7 +343,35 @@ export interface ToolEntryRow {
   status: 'operationnel' | 'en_cours' | 'planifie';
   description: string;
   capabilities: string[];
+  chubPrefix?: string;
+  specFolder?: string;
+  specPdfPath?: string;
+  specSourcePath?: string;
+  specVersion?: string;
+  specShaStatus?: 'inconnu' | 'synchronise' | 'derive' | 'pdf_manquant' | 'absent_local';
+  specPages?: number;
   revision: number;
+}
+
+export interface ToolFamilyGroup {
+  id: string;
+  ordre: number;
+  dossier: string;
+  libelle: string;
+  description: string;
+  outils: ToolEntryRow[];
+}
+
+export interface ToolCatalogueFamillesData {
+  manifesteDisponible: boolean;
+  manifestePath: string;
+  versionPlateforme: string | null;
+  commitReference: string | null;
+  synchronises: number;
+  derives: number;
+  totalManifeste: number;
+  familles: ToolFamilyGroup[];
+  items: ToolEntryRow[];
 }
 
 export interface ExploitationStats {
@@ -303,6 +422,8 @@ export interface ProgramCockpitData {
   programmes: ProgramItem[];
   syntheseProgramme: ProgramSynthesis | null;
   feuilleRoute: WaveRow[];
+  cheminCritique?: CriticalPathRow[];
+  risquesMatrice?: RiskMatrixSynthesis;
   statsExploitation: ExploitationStats;
   derniersTickets: TicketRow[];
   decisionsEnAttente: DecisionRow[];

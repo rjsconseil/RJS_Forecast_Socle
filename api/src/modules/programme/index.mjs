@@ -1,16 +1,17 @@
 // Application N3 « Pilotage Programme & Poste de Commandement Exploitation » (Moteur 2 : "Program" + "Operations").
 //
 // Règles absolues respectées :
-//   - Zéro calcul métier en JavaScript : 100 % des agrégats viennent des 4 procédures SQL `PROC_PRG_*` (invalidation O(1) multi-schémas).
+//   - Zéro calcul métier en JavaScript : 100 % des agrégats viennent des 7 procédures SQL `PROC_PRG_*` (invalidation O(1) multi-schémas).
 //   - 100 % Object Management (OM) + M_transitions contrôlées en base (SQLSTATE 23514).
 //   - Zéro dépendance aux modules métier du Moteur 1 (SSO propagé par le goulet CHUB).
 import { fail } from '../../moteur/m_erreurs.mjs';
 import { today } from '../../moteur/m_horloge.mjs';
-import { text } from '../../moteur/m_validation.mjs';
+import { integer, text } from '../../moteur/m_validation.mjs';
 import { PROTOCOLE_CHUB_COMPAT, PROTOCOLE_KB_SCHEMA } from '../../../../shared/produit/protocole-outils.mjs';
 import { CRITERES_PROMOTION_DEFAUT, STATUTS_PRG } from './etats.mjs';
 import { KINDS_PROGRAMME, SCHEMAS_PROGRAMME } from './schemas.mjs';
 import { PROGRAMME_EXPLOITATION_INITIAL } from './seed-exploitation.mjs';
+import { FAMILLES_OUTILS_DEFAUT, lireManifesteOutilsDisque } from './manifeste-outils-reader.mjs';
 import {
   COMMANDES_MCO_AUTORISEES,
   executerCommandeMcoWhitelist,
@@ -27,6 +28,8 @@ const LECTURES = [
   { nom: 'prgFeuilleRoute', cle: 'id' },
   { nom: 'prgExploitationStats', cle: 'id' },
   { nom: 'prgAutoEvolution', cle: 'id' },
+  { nom: 'prgCheminCritique', cle: 'id' },
+  { nom: 'prgRisquesMatrice', cle: 'id' },
 ];
 const TOUS_LES_LOTS = LECTURES.map((l) => l.nom);
 const PAGES = ['/api/programme'];
@@ -35,8 +38,21 @@ const LOTS_APRES = { lotsApres: TOUS_LES_LOTS };
 const texteOptionnel = (v, defaut = '') => (v === undefined || v === null ? defaut : String(v).trim());
 const listeTextes = (v) => (Array.isArray(v) ? v.map((x) => String(x).trim()).filter(Boolean) : []);
 const booleenOptionnel = (v, defaut = false) => (v === undefined || v === null ? defaut : Boolean(v));
+const entierBorne = (champ, v, min, max, defaut) => (v === undefined || v === null || v === '' ? defaut : integer(champ, v, { min, max }));
 const estIdentifiantTicket = (n) => `TCK-${String(n).padStart(3, '0')}`;
 const estIdentifiantKb = (n) => `KB-${String(n).padStart(3, '0')}`;
+const estIdentifiantTache = (n) => `PTK-${String(n).padStart(3, '0')}`;
+const estIdentifiantRisque = (n) => `RSK-${String(n).padStart(3, '0')}`;
+
+const familleDeOutil = (tool) => {
+  if (tool.familyCode) return tool.familyCode;
+  if (tool.categorie === 'metier') return 'metier';
+  if (tool.categorie === 'programme') return 'programme';
+  if (/MNT|CATALOGUE|INSTALL|ADMIN/i.test(tool.code)) return 'maintenance';
+  if (/MCO|INC/i.test(tool.code)) return 'mco';
+  if (/SUP|PERF|SLO|P2/i.test(tool.code)) return 'supervision';
+  return 'maintenance';
+};
 
 export default {
   id: 'programme',
@@ -80,6 +96,8 @@ export default {
     const lireCockpitMap = (state) => lecture(state, 'prgCockpit').toutes();
     const lireFeuilleRouteMap = (state) => lecture(state, 'prgFeuilleRoute').toutes();
     const lireAutoEvolutionMap = (state) => lecture(state, 'prgAutoEvolution').toutes();
+    const lireCheminCritiqueMap = (state) => lecture(state, 'prgCheminCritique').toutes();
+    const lireRisquesMatriceMap = (state) => lecture(state, 'prgRisquesMatrice').toutes();
     const lireStatsExp = (state) => lecture(state, 'prgExploitationStats').get('global') ?? {
       id: 'global',
       ticketsTotal: 0,
@@ -106,6 +124,21 @@ export default {
       dernierStatutSupervision: 'ok',
     };
 
+    const matriceRisquesVide = (programId) => ({
+      id: programId ?? 'global',
+      risquesTotal: 0,
+      risquesOuverts: 0,
+      risquesCritiques: 0,
+      risquesMajeurs: 0,
+      risquesModeres: 0,
+      risquesMaterialises: 0,
+      risquesClos: 0,
+      risquesMitiges: 0,
+      tauxMitigationPct: 100,
+      scoreExpositionMax: 0,
+      scoreExpositionMoyen: 0,
+    });
+
     const filtreProgramme = (items, programId) => (programId ? items.filter((x) => x.programId === programId) : items);
 
     return {
@@ -118,6 +151,8 @@ export default {
         const programId = query.programId || programmes[0]?.id || null;
         const syntheseProgramme = programId ? (cockpitMap.get(programId) ?? null) : null;
         const feuilleRoute = [...lireFeuilleRouteMap(state).values()].filter((v) => !programId || v.programId === programId);
+        const cheminCritique = [...lireCheminCritiqueMap(state).values()].filter((c) => !programId || c.programId === programId);
+        const risquesMatrice = (programId ? lireRisquesMatriceMap(state).get(programId) : null) ?? matriceRisquesVide(programId);
         const statsExploitation = lireStatsExp(state);
         const derniersTickets = om.list(state, 'ticket')
           .sort((a, b) => String(b.openedAt ?? '').localeCompare(String(a.openedAt ?? '')))
@@ -132,6 +167,8 @@ export default {
           programmes: programmes.map((p) => ({ ...p, synthese: cockpitMap.get(p.id) ?? null })),
           syntheseProgramme,
           feuilleRoute,
+          cheminCritique,
+          risquesMatrice,
           statsExploitation,
           derniersTickets,
           decisionsEnAttente,
@@ -174,6 +211,43 @@ export default {
               promptRef: p.promptRef,
             });
             projectsByCode.set(p.code, created);
+          }
+
+          for (const tk of seed.projectTasks ?? []) {
+            const proj = projectsByCode.get(tk.projectCode);
+            if (!proj) continue;
+            om.create(tx, 'projectTask', {
+              programId: prog.id,
+              projectId: proj.id,
+              dependsOnTaskId: null,
+              code: tk.code,
+              title: tk.title,
+              owner: tk.owner ?? '',
+              status: tk.status ?? STATUTS_PRG.task.aFaire,
+              priority: tk.priority ?? 'P2',
+              dueDate: tk.dueDate ?? null,
+              weight: tk.weight ?? 1,
+              isMilestone: Boolean(tk.isMilestone),
+              notes: tk.notes ?? '',
+              completedAt: tk.status === STATUTS_PRG.task.termine ? tx.now : null,
+            });
+          }
+
+          for (const r of seed.risks ?? []) {
+            const proj = r.projectCode ? projectsByCode.get(r.projectCode) : null;
+            om.create(tx, 'risk', {
+              programId: prog.id,
+              projectId: proj?.id ?? null,
+              code: r.code,
+              title: r.title,
+              category: r.category ?? 'technique',
+              probability: r.probability ?? 3,
+              impact: r.impact ?? 3,
+              status: r.status ?? STATUTS_PRG.risk.identifie,
+              mitigationPlan: r.mitigationPlan ?? '',
+              owner: r.owner ?? '',
+              closedAt: r.status === STATUTS_PRG.risk.clos ? tx.now : null,
+            });
           }
 
           const deliverablesByCode = new Map();
@@ -278,6 +352,8 @@ export default {
             counts: {
               streams: seed.streams.length,
               projects: seed.projects.length,
+              projectTasks: (seed.projectTasks ?? []).length,
+              risks: (seed.risks ?? []).length,
               deliverables: seed.deliverables.length,
               decisions: seed.decisions.length,
               mcoTasks: seed.mcoTasks.length,
@@ -315,7 +391,7 @@ export default {
         });
       },
 
-      // ---------- 2.1 Programmes, Feuille de route, Projets, Livrables, Preuves, Lacunes, Décisions ----------
+      // ---------- 2.1 Programmes, Feuille de route, Projets, Tâches/Jalons, Risques, Livrables, Porte 8/8 & Arbitrages ----------
       listerProgrammes(ctx) {
         exige(ctx);
         const state = stateOf(ctx);
@@ -375,12 +451,43 @@ export default {
       listerProjets(ctx, query = {}) {
         exige(ctx);
         const state = stateOf(ctx);
+        const ccMap = lireCheminCritiqueMap(state);
         const items = filtreProgramme(om.list(state, 'prgProject'), query.programId || null)
           .filter((p) => (!query.streamId || p.streamId === query.streamId)
             && (!query.status || p.status === query.status)
             && (!query.priority || p.priority === query.priority))
-          .sort((a, b) => a.code.localeCompare(b.code));
+          .sort((a, b) => a.code.localeCompare(b.code))
+          .map((p) => ({ ...p, cheminCritique: ccMap.get(p.id) ?? null }));
         return { items };
+      },
+
+      cheminCritique(ctx, query = {}) {
+        exige(ctx);
+        const state = stateOf(ctx);
+        const items = [...lireCheminCritiqueMap(state).values()]
+          .filter((c) => (!query.programId || c.programId === query.programId)
+            && (!query.streamId || c.streamId === query.streamId));
+        return { items };
+      },
+
+      detailProjet(ctx, id) {
+        exige(ctx);
+        const state = stateOf(ctx);
+        const project = om.owned(state, 'prgProject', id, ctx.userId);
+        const stream = om.get(state, 'stream', project.streamId);
+        const cheminCritique = lireCheminCritiqueMap(state).get(id) ?? null;
+        const scores = lireScoresMap(state);
+        const tasks = om.by(state, 'projectTask', 'projectId', id)
+          .filter((t) => t.status !== STATUTS_PRG.task.annule)
+          .sort((a, b) => a.code.localeCompare(b.code));
+        const deliverables = om.by(state, 'deliverable', 'projectId', id)
+          .sort((a, b) => a.code.localeCompare(b.code))
+          .map((d) => ({ ...d, score: scores.get(d.id) ?? null }));
+        const risks = om.by(state, 'risk', 'projectId', id)
+          .sort((a, b) => a.code.localeCompare(b.code));
+        const decisions = om.by(state, 'decision', 'programId', project.programId)
+          .sort((a, b) => a.code.localeCompare(b.code));
+        return { project, stream, cheminCritique, tasks, deliverables, risks, decisions };
       },
 
       creerProjet(ctx, input) {
@@ -416,9 +523,192 @@ export default {
             ...(input.ownerRole !== undefined ? { ownerRole: texteOptionnel(input.ownerRole) } : {}),
             ...(input.promptRef !== undefined ? { promptRef: texteOptionnel(input.promptRef) } : {}),
             ...(input.dependsOn !== undefined ? { dependsOn: listeTextes(input.dependsOn) } : {}),
+            ...(input.streamId !== undefined ? { streamId: text('streamId', input.streamId, { required: true }) } : {}),
             level: input.level !== undefined ? texteOptionnel(input.level) : cur.level,
           }),
           apres: (_tx, obj) => ({ project: obj }),
+        });
+      },
+
+      // ---------- Tâches & Jalons de projet (PRG_project_tasks) ----------
+      listerTachesProjet(ctx, query = {}) {
+        exige(ctx);
+        const state = stateOf(ctx);
+        const items = filtreProgramme(om.list(state, 'projectTask'), query.programId || null)
+          .filter((t) => (query.includeCancelled === 'true' || t.status !== STATUTS_PRG.task.annule)
+            && (!query.projectId || t.projectId === query.projectId)
+            && (!query.status || t.status === query.status)
+            && (!query.priority || t.priority === query.priority))
+          .sort((a, b) => a.code.localeCompare(b.code));
+        return { items };
+      },
+
+      creerTacheProjet(ctx, input) {
+        return om.command('programme.tache.creer', ctx, input, (tx) => {
+          const proj = om.owned(tx.draft, 'prgProject', text('projectId', input.projectId, { required: true }), tx.userId);
+          if (input.dependsOnTaskId) om.owned(tx.draft, 'projectTask', input.dependsOnTaskId, tx.userId);
+          const existantes = om.list(tx.draft, 'projectTask');
+          const code = input.code ? text('code', input.code, { required: true }) : estIdentifiantTache(existantes.length + 1);
+          const status = input.status ?? STATUTS_PRG.task.aFaire;
+          const task = om.create(tx, 'projectTask', {
+            programId: proj.programId,
+            projectId: proj.id,
+            dependsOnTaskId: input.dependsOnTaskId || null,
+            code,
+            title: text('title', input.title, { required: true }),
+            owner: texteOptionnel(input.owner),
+            status,
+            priority: input.priority ?? 'P2',
+            dueDate: input.dueDate || null,
+            weight: entierBorne('weight', input.weight, 1, 20, 1),
+            isMilestone: booleenOptionnel(input.isMilestone, false),
+            notes: texteOptionnel(input.notes),
+            completedAt: status === STATUTS_PRG.task.termine ? tx.now : null,
+          });
+          return { taskId: task.id, task };
+        }, { creation: true });
+      },
+
+      modifierTacheProjet(ctx, id, input) {
+        return om.M_EXT_L_muter('programme.tache.modifier', ctx, input, {
+          kind: 'projectTask',
+          mode: 'update',
+          id,
+          expectedRevision: true,
+          fields: (tx, cur) => {
+            if (input.dependsOnTaskId) {
+              if (input.dependsOnTaskId === id) fail('VALIDATION_ERROR', 'Une tâche ne peut pas dépendre d’elle-même.');
+              om.owned(tx.draft, 'projectTask', input.dependsOnTaskId, tx.userId);
+            }
+            const nextStatus = input.status ?? cur.status;
+            return {
+              ...(input.title !== undefined ? { title: text('title', input.title, { required: true }) } : {}),
+              ...(input.owner !== undefined ? { owner: texteOptionnel(input.owner) } : {}),
+              ...(input.priority !== undefined ? { priority: input.priority } : {}),
+              ...(input.dueDate !== undefined ? { dueDate: input.dueDate || null } : {}),
+              ...(input.weight !== undefined ? { weight: entierBorne('weight', input.weight, 1, 20, cur.weight) } : {}),
+              ...(input.isMilestone !== undefined ? { isMilestone: Boolean(input.isMilestone) } : {}),
+              ...(input.notes !== undefined ? { notes: texteOptionnel(input.notes) } : {}),
+              ...(input.dependsOnTaskId !== undefined ? { dependsOnTaskId: input.dependsOnTaskId || null } : {}),
+              ...(input.status !== undefined ? {
+                status: nextStatus,
+                completedAt: nextStatus === STATUTS_PRG.task.termine ? (cur.completedAt ?? tx.now) : null,
+              } : {}),
+            };
+          },
+          apres: (_tx, obj) => ({ task: obj }),
+        });
+      },
+
+      transitionnerTacheProjet(ctx, id, input) {
+        return om.M_EXT_L_muter('programme.tache.statut', ctx, input, {
+          kind: 'projectTask',
+          mode: 'update',
+          id,
+          expectedRevision: true,
+          fields: (tx, cur) => {
+            const nextStatus = text('status', input.status, { required: true });
+            return {
+              status: nextStatus,
+              completedAt: nextStatus === STATUTS_PRG.task.termine ? (cur.completedAt ?? tx.now) : null,
+              ...(input.notes !== undefined ? { notes: texteOptionnel(input.notes) } : {}),
+            };
+          },
+          apres: (_tx, obj) => ({ task: obj }),
+        });
+      },
+
+      supprimerTacheProjet(ctx, id, input = {}) {
+        return om.M_EXT_L_muter('programme.tache.supprimer', ctx, input, {
+          kind: 'projectTask',
+          mode: 'update',
+          id,
+          expectedRevision: true,
+          fields: { status: STATUTS_PRG.task.annule },
+          apres: (_tx, obj) => ({ task: obj, deleted: true }),
+        });
+      },
+
+      // ---------- Registre des risques (PRG_risks) ----------
+      listerRisques(ctx, query = {}) {
+        exige(ctx);
+        const state = stateOf(ctx);
+        const items = filtreProgramme(om.list(state, 'risk'), query.programId || null)
+          .filter((r) => (!query.projectId || r.projectId === query.projectId)
+            && (!query.status || r.status === query.status)
+            && (!query.category || r.category === query.category))
+          .sort((a, b) => a.code.localeCompare(b.code));
+        return { items };
+      },
+
+      matriceRisques(ctx, query = {}) {
+        exige(ctx);
+        const state = stateOf(ctx);
+        const programmes = om.list(state, 'program').sort((a, b) => a.code.localeCompare(b.code));
+        const programId = query.programId || programmes[0]?.id || null;
+        const synthese = (programId ? lireRisquesMatriceMap(state).get(programId) : null) ?? matriceRisquesVide(programId);
+        const items = filtreProgramme(om.list(state, 'risk'), programId).sort((a, b) => a.code.localeCompare(b.code));
+        return { programId, synthese, items };
+      },
+
+      creerRisque(ctx, input) {
+        return om.command('programme.risque.creer', ctx, input, (tx) => {
+          const programId = text('programId', input.programId, { required: true });
+          om.owned(tx.draft, 'program', programId, tx.userId);
+          if (input.projectId) om.owned(tx.draft, 'prgProject', input.projectId, tx.userId);
+          const existants = om.list(tx.draft, 'risk');
+          const code = input.code ? text('code', input.code, { required: true }) : estIdentifiantRisque(existants.length + 1);
+          const risk = om.create(tx, 'risk', {
+            programId,
+            projectId: input.projectId || null,
+            code,
+            title: text('title', input.title, { required: true }),
+            category: input.category ?? 'technique',
+            probability: entierBorne('probability', input.probability, 1, 5, 3),
+            impact: entierBorne('impact', input.impact, 1, 5, 3),
+            status: input.status ?? STATUTS_PRG.risk.identifie,
+            mitigationPlan: texteOptionnel(input.mitigationPlan),
+            owner: texteOptionnel(input.owner),
+            closedAt: null,
+          });
+          return { riskId: risk.id, risk };
+        }, { creation: true });
+      },
+
+      modifierRisque(ctx, id, input) {
+        return om.M_EXT_L_muter('programme.risque.modifier', ctx, input, {
+          kind: 'risk',
+          mode: 'update',
+          id,
+          expectedRevision: true,
+          fields: (tx, cur) => ({
+            ...(input.title !== undefined ? { title: text('title', input.title, { required: true }) } : {}),
+            ...(input.category !== undefined ? { category: input.category } : {}),
+            ...(input.probability !== undefined ? { probability: entierBorne('probability', input.probability, 1, 5, cur.probability) } : {}),
+            ...(input.impact !== undefined ? { impact: entierBorne('impact', input.impact, 1, 5, cur.impact) } : {}),
+            ...(input.mitigationPlan !== undefined ? { mitigationPlan: texteOptionnel(input.mitigationPlan) } : {}),
+            ...(input.owner !== undefined ? { owner: texteOptionnel(input.owner) } : {}),
+            ...(input.status !== undefined ? {
+              status: input.status,
+              closedAt: input.status === STATUTS_PRG.risk.clos ? (cur.closedAt ?? tx.now) : null,
+            } : {}),
+          }),
+          apres: (_tx, obj) => ({ risk: obj }),
+        });
+      },
+
+      cloreRisque(ctx, id, input = {}) {
+        return om.M_EXT_L_muter('programme.risque.clore', ctx, input, {
+          kind: 'risk',
+          mode: 'update',
+          id,
+          expectedRevision: true,
+          fields: (tx) => ({
+            status: STATUTS_PRG.risk.clos,
+            closedAt: tx.now,
+            ...(input.mitigationPlan !== undefined ? { mitigationPlan: texteOptionnel(input.mitigationPlan) } : {}),
+          }),
+          apres: (_tx, obj) => ({ risk: obj }),
         });
       },
 
@@ -699,7 +989,7 @@ export default {
             code,
             ticketType: input.ticketType ?? 'incident',
             severity: input.severity ?? 'P2',
-            status: 'nouveau',
+            status: STATUTS_PRG.ticket.nouveau,
             component: text('component', input.component ?? 'plateforme', { required: true }),
             title: text('title', input.title, { required: true }),
             description: texteOptionnel(input.description),
@@ -716,7 +1006,7 @@ export default {
             author: ctx.identity?.email ?? ctx.userId,
             message: ticket.description || ticket.title,
             fromStatus: null,
-            toStatus: 'nouveau',
+            toStatus: STATUTS_PRG.ticket.nouveau,
             at: tx.now,
           });
           return { ticketId: ticket.id, ticket };
@@ -733,8 +1023,8 @@ export default {
             status: nextStatus,
             ...(input.rootCause !== undefined ? { rootCause: texteOptionnel(input.rootCause) } : {}),
             ...(input.resolution !== undefined ? { resolution: texteOptionnel(input.resolution) } : {}),
-            ...(nextStatus === 'resolu' && !cur.resolvedAt ? { resolvedAt: tx.now } : {}),
-            ...(nextStatus === 'clos' ? { closedAt: tx.now, ...(cur.resolvedAt ? {} : { resolvedAt: tx.now }) } : {}),
+            ...(nextStatus === STATUTS_PRG.ticket.resolu && !cur.resolvedAt ? { resolvedAt: tx.now } : {}),
+            ...(nextStatus === STATUTS_PRG.ticket.clos ? { closedAt: tx.now, ...(cur.resolvedAt ? {} : { resolvedAt: tx.now }) } : {}),
           };
           const updated = om.update(tx, cur, patch);
           om.create(tx, 'ticketEvent', {
@@ -766,7 +1056,6 @@ export default {
         }, { creation: true });
       },
 
-      /** Capitalise un ticket résolu ou clos en article permanent de Base de Connaissance (lien bidirectionnel). */
       capitaliserTicketEnKb(ctx, id, input = {}) {
         return om.command('programme.ticket.capitaliser_kb', ctx, input, (tx) => {
           const ticket = om.owned(tx.draft, 'ticket', id, tx.userId);
@@ -793,7 +1082,7 @@ export default {
             '',
             '## Résolution validée',
             ticket.resolution || 'Résolution confirmée.',
-            ...(ticket.runbookCode ? ['', `## Runbook associé`, ticket.runbookCode] : []),
+            ...(ticket.runbookCode ? ['', '## Runbook associé', ticket.runbookCode] : []),
             ...(chronologie ? ['', '## Journal horodaté', chronologie] : []),
           ].join('\n');
           const article = om.create(tx, 'kbArticle', {
@@ -802,7 +1091,7 @@ export default {
             code: input.code ? text('code', input.code, { required: true }) : estIdentifiantKb(articles.length + 1),
             title: texteOptionnel(input.title, `${ticket.code} — ${ticket.title}`),
             category: input.category ?? 'incident_resolu',
-            status: 'publie',
+            status: STATUTS_PRG.kb.publie,
             summary: texteOptionnel(input.summary, ticket.resolution || ticket.title),
             content,
             tags: listeTextes(input.tags?.length ? input.tags : [ticket.component, ticket.severity, ticket.ticketType, ticket.runbookCode].filter(Boolean)),
@@ -849,7 +1138,7 @@ export default {
       creerKb(ctx, input) {
         return om.command('programme.kb.creer', ctx, input, (tx) => {
           const articles = om.list(tx.draft, 'kbArticle');
-          const status = input.status ?? 'publie';
+          const status = input.status ?? STATUTS_PRG.kb.publie;
           const article = om.create(tx, 'kbArticle', {
             programId: input.programId || null,
             deliverableId: input.deliverableId || null,
@@ -862,7 +1151,7 @@ export default {
             tags: listeTextes(input.tags),
             sourceTicketId: input.sourceTicketId || null,
             sourceTicketCode: input.sourceTicketCode || null,
-            publishedAt: status === 'publie' ? tx.now : null,
+            publishedAt: status === STATUTS_PRG.kb.publie ? tx.now : null,
           });
           return { kbArticleId: article.id, article };
         }, { creation: true });
@@ -879,7 +1168,7 @@ export default {
             ...(input.summary !== undefined ? { summary: text('summary', input.summary, { required: true }) } : {}),
             ...(input.content !== undefined ? { content: text('content', input.content, { required: true }) } : {}),
             ...(input.category !== undefined ? { category: input.category } : {}),
-            ...(input.status !== undefined ? { status: input.status, ...(input.status === 'publie' && !cur.publishedAt ? { publishedAt: tx.now } : {}) } : {}),
+            ...(input.status !== undefined ? { status: input.status, ...(input.status === STATUTS_PRG.kb.publie && !cur.publishedAt ? { publishedAt: tx.now } : {}) } : {}),
             ...(input.tags !== undefined ? { tags: listeTextes(input.tags) } : {}),
           }),
           apres: (_tx, obj) => ({ article: obj }),
@@ -890,7 +1179,7 @@ export default {
         exige(ctx);
         const state = stateOf(ctx);
         const articles = om.list(state, 'kbArticle')
-          .filter((a) => a.status !== 'archive')
+          .filter((a) => a.status !== STATUTS_PRG.kb.archive)
           .sort((a, b) => a.code.localeCompare(b.code));
         return {
           schema: PROTOCOLE_KB_SCHEMA,
@@ -936,7 +1225,26 @@ export default {
         });
       },
 
-      /** Enregistre ou exécute une tâche MCO ; ouvre automatiquement un ticket incident en cas d'échec si activé. */
+      modifierTacheMco(ctx, id, input) {
+        return om.M_EXT_L_muter('programme.mco.tache.modifier', ctx, input, {
+          kind: 'mcoTask',
+          mode: 'update',
+          id,
+          expectedRevision: true,
+          fields: {
+            ...(input.title !== undefined ? { title: text('title', input.title, { required: true }) } : {}),
+            ...(input.category !== undefined ? { category: input.category } : {}),
+            ...(input.cadence !== undefined ? { cadence: input.cadence } : {}),
+            ...(input.commandHint !== undefined ? { commandHint: texteOptionnel(input.commandHint) } : {}),
+            ...(input.runbookCode !== undefined ? { runbookCode: texteOptionnel(input.runbookCode) } : {}),
+            ...(input.status !== undefined ? { status: input.status } : {}),
+            ...(input.autoOpenTicketOnFail !== undefined ? { autoOpenTicketOnFail: Boolean(input.autoOpenTicketOnFail) } : {}),
+            ...(input.nextDueAt !== undefined ? { nextDueAt: input.nextDueAt || null } : {}),
+          },
+          apres: (_tx, obj) => ({ task: obj }),
+        });
+      },
+
       executerTacheMco(ctx, taskId, input = {}) {
         const nuitLocale = input.triggerMode === 'nuit' ? lireDerniereNuit() : null;
         return om.command('programme.mco.executer', ctx, input, (tx) => {
@@ -956,7 +1264,7 @@ export default {
               code: estIdentifiantTicket(existants.length + 1),
               ticketType: 'incident',
               severity: 'P1',
-              status: 'nouveau',
+              status: STATUTS_PRG.ticket.nouveau,
               component: task.category,
               title: `Échec tâche MCO ${task.code} — ${task.title}`,
               description: summary,
@@ -973,7 +1281,7 @@ export default {
               author: 'ordonnanceur-mco',
               message: `Ticket ouvert automatiquement suite à l’échec de ${task.code}.`,
               fromStatus: null,
-              toStatus: 'nouveau',
+              toStatus: STATUTS_PRG.ticket.nouveau,
               at: tx.now,
             });
           }
@@ -996,7 +1304,6 @@ export default {
         }, { creation: true });
       },
 
-      /** Exécute réellement une tâche MCO via la liste blanche fermée (`COMMANDES_MCO_AUTORISEES`) et consigne le run. */
       async executerTacheMcoReelle(ctx, taskId, input = {}) {
         exige(ctx);
         if (ctx.identity?.role && ctx.identity.role !== STATUTS_PRG.role.admin) {
@@ -1059,15 +1366,108 @@ export default {
         }, { creation: true });
       },
 
-      // ---------- 2.5 Portail des Outils Autonomes & Catalogue N3 ----------
+      // ---------- 2.5 Portail des Outils Autonomes & Catalogue 3 Familles ----------
       listerOutils(ctx, query = {}) {
         exige(ctx);
         const state = stateOf(ctx);
         const items = om.list(state, 'toolEntry')
           .filter((t) => (!query.categorie || t.categorie === query.categorie)
+            && (!query.familyCode || familleDeOutil(t) === query.familyCode)
             && (!query.status || t.status === query.status))
           .sort((a, b) => a.code.localeCompare(b.code));
         return { items };
+      },
+
+      catalogueFamilles(ctx) {
+        exige(ctx);
+        const state = stateOf(ctx);
+        const manifeste = lireManifesteOutilsDisque();
+        const parRef = new Map(manifeste.outils.map((d) => [d.reference, d]));
+        const items = om.list(state, 'toolEntry')
+          .map((t) => {
+            const fc = familleDeOutil(t);
+            const doc = parRef.get(t.code) ?? null;
+            return {
+              ...t,
+              familyCode: fc,
+              specFolder: doc?.dossierOutil || t.specFolder || '',
+              specPdfPath: doc?.pdf || t.specPdfPath || '',
+              specSourcePath: doc?.source || t.specSourcePath || '',
+              specVersion: doc?.version || t.specVersion || t.version,
+              specShaStatus: doc?.shaStatus || t.specShaStatus || 'inconnu',
+              specPages: doc?.pages ?? t.specPages ?? 0,
+              chubPrefix: doc?.chubPrefix || t.chubPrefix || (t.capabilities ?? []).join(', '),
+            };
+          })
+          .sort((a, b) => a.code.localeCompare(b.code));
+
+        const familles = FAMILLES_OUTILS_DEFAUT.map((f) => ({
+          ...f,
+          outils: items.filter((t) => (f.id === 'metier' ? (t.familyCode === 'metier' || t.familyCode === 'programme') : t.familyCode === f.id)),
+        }));
+        return {
+          manifesteDisponible: manifeste.disponible,
+          manifestePath: manifeste.manifestePath,
+          versionPlateforme: manifeste.versionPlateforme,
+          commitReference: manifeste.commitReference,
+          synchronises: manifeste.synchronises,
+          derives: manifeste.derives,
+          totalManifeste: manifeste.totalManifeste,
+          familles,
+          items,
+        };
+      },
+
+      synchroniserManifesteOutils(ctx, input = {}) {
+        const manifeste = lireManifesteOutilsDisque();
+        return om.command('programme.outils.synchroniser_manifeste', ctx, input, (tx) => {
+          const existants = om.list(tx.draft, 'toolEntry');
+          const parCode = new Map(existants.map((t) => [t.code, t]));
+          const misAJour = [];
+          const crees = [];
+
+          for (const doc of manifeste.outils) {
+            const cur = parCode.get(doc.reference);
+            const patch = {
+              title: doc.titre,
+              categorie: doc.routeApp.startsWith('/programme') ? 'programme' : 'exploitation',
+              familyCode: doc.famille,
+              moteur: doc.moteur,
+              schemaName: doc.schemaPg,
+              routePath: doc.routeApp,
+              version: doc.version,
+              protocolVersion: PROTOCOLE_CHUB_COMPAT,
+              status: doc.statut === 'operationnel' ? 'operationnel' : 'en_cours',
+              chubPrefix: doc.chubPrefix,
+              specFolder: doc.dossierOutil,
+              specPdfPath: doc.pdf,
+              specSourcePath: doc.source,
+              specVersion: doc.version,
+              specShaStatus: doc.shaStatus,
+              specPages: doc.pages,
+            };
+            if (cur) {
+              const updated = om.update(tx, cur, patch);
+              misAJour.push(updated.code);
+            } else {
+              const created = om.create(tx, 'toolEntry', {
+                code: doc.reference,
+                ...patch,
+                description: `Spécification ${doc.reference} (${doc.dossierOutil}).`,
+                capabilities: doc.chubPrefix ? doc.chubPrefix.split(',').map((s) => s.trim()).filter(Boolean) : [],
+              });
+              crees.push(created.code);
+            }
+          }
+
+          return {
+            manifesteDisponible: manifeste.disponible,
+            synchronises: manifeste.synchronises,
+            derives: manifeste.derives,
+            misAJour,
+            crees,
+          };
+        });
       },
 
       enregistrerOutil(ctx, input) {
@@ -1078,6 +1478,7 @@ export default {
             code: text('code', input.code, { required: true }),
             title: text('title', input.title, { required: true }),
             categorie: input.categorie ?? 'exploitation',
+            familyCode: input.familyCode ?? (input.categorie === 'metier' ? 'metier' : 'maintenance'),
             moteur: text('moteur', input.moteur ?? 'exploitation', { required: true }),
             schemaName: text('schemaName', input.schemaName ?? 'Operations', { required: true }),
             routePath: text('routePath', input.routePath, { required: true }),
@@ -1086,6 +1487,13 @@ export default {
             status: input.status ?? 'planifie',
             description: texteOptionnel(input.description),
             capabilities: listeTextes(input.capabilities),
+            chubPrefix: texteOptionnel(input.chubPrefix),
+            specFolder: texteOptionnel(input.specFolder),
+            specPdfPath: texteOptionnel(input.specPdfPath),
+            specSourcePath: texteOptionnel(input.specSourcePath),
+            specVersion: texteOptionnel(input.specVersion, '1.0'),
+            specShaStatus: input.specShaStatus ?? 'inconnu',
+            specPages: entierBorne('specPages', input.specPages, 0, 9999, 0),
           },
           apres: (_tx, obj) => ({ toolId: obj.id, tool: obj }),
         });
@@ -1105,8 +1513,23 @@ export default {
       ['GET', '/api/programme/feuille-route', ({ ctx, query }) => s().feuilleRoute(ctx, Object.fromEntries(query))],
       ['POST', '/api/programme/chantiers', ({ ctx, body }) => s().creerChantier(ctx, body), LOTS_APRES],
       ['GET', '/api/programme/projets', ({ ctx, query }) => s().listerProjets(ctx, Object.fromEntries(query))],
+      ['GET', '/api/programme/projets/chemin-critique', ({ ctx, query }) => s().cheminCritique(ctx, Object.fromEntries(query))],
+      ['GET', '/api/programme/projets/:id', ({ ctx, params }) => s().detailProjet(ctx, params.id)],
       ['POST', '/api/programme/projets', ({ ctx, body }) => s().creerProjet(ctx, body), LOTS_APRES],
       ['PUT', '/api/programme/projets/:id', ({ ctx, params, body }) => s().modifierProjet(ctx, params.id, body), LOTS_APRES],
+
+      ['GET', '/api/programme/taches', ({ ctx, query }) => s().listerTachesProjet(ctx, Object.fromEntries(query))],
+      ['POST', '/api/programme/taches', ({ ctx, body }) => s().creerTacheProjet(ctx, body), LOTS_APRES],
+      ['PUT', '/api/programme/taches/:id', ({ ctx, params, body }) => s().modifierTacheProjet(ctx, params.id, body), LOTS_APRES],
+      ['POST', '/api/programme/taches/:id/statut', ({ ctx, params, body }) => s().transitionnerTacheProjet(ctx, params.id, body), LOTS_APRES],
+      ['POST', '/api/programme/taches/:id/supprimer', ({ ctx, params, body }) => s().supprimerTacheProjet(ctx, params.id, body), LOTS_APRES],
+
+      ['GET', '/api/programme/risques', ({ ctx, query }) => s().listerRisques(ctx, Object.fromEntries(query))],
+      ['GET', '/api/programme/risques/matrice', ({ ctx, query }) => s().matriceRisques(ctx, Object.fromEntries(query))],
+      ['POST', '/api/programme/risques', ({ ctx, body }) => s().creerRisque(ctx, body), LOTS_APRES],
+      ['PUT', '/api/programme/risques/:id', ({ ctx, params, body }) => s().modifierRisque(ctx, params.id, body), LOTS_APRES],
+      ['POST', '/api/programme/risques/:id/clore', ({ ctx, params, body }) => s().cloreRisque(ctx, params.id, body), LOTS_APRES],
+
       ['GET', '/api/programme/livrables', ({ ctx, query }) => s().listerLivrables(ctx, Object.fromEntries(query))],
       ['GET', '/api/programme/livrables/:id', ({ ctx, params }) => s().detailLivrable(ctx, params.id)],
       ['POST', '/api/programme/livrables', ({ ctx, body }) => s().creerLivrable(ctx, body), LOTS_APRES],
@@ -1138,12 +1561,15 @@ export default {
 
       ['GET', '/api/programme/mco/taches', ({ ctx, query }) => s().listerTachesMco(ctx, Object.fromEntries(query))],
       ['POST', '/api/programme/mco/taches', ({ ctx, body }) => s().creerTacheMco(ctx, body), LOTS_APRES],
+      ['PUT', '/api/programme/mco/taches/:id', ({ ctx, params, body }) => s().modifierTacheMco(ctx, params.id, body), LOTS_APRES],
       ['POST', '/api/programme/mco/taches/:id/executer', ({ ctx, params, body }) => s().executerTacheMco(ctx, params.id, body), LOTS_APRES],
       ['POST', '/api/programme/mco/taches/:id/executer-reel', ({ ctx, params, body }) => s().executerTacheMcoReelle(ctx, params.id, body), LOTS_APRES],
       ['GET', '/api/programme/supervision', ({ ctx }) => s().supervisionLire(ctx)],
       ['POST', '/api/programme/supervision/capturer', ({ ctx, body }) => s().supervisionCapturer(ctx, body), LOTS_APRES],
 
       ['GET', '/api/programme/outils', ({ ctx, query }) => s().listerOutils(ctx, Object.fromEntries(query))],
+      ['GET', '/api/programme/outils/catalogue-familles', ({ ctx }) => s().catalogueFamilles(ctx)],
+      ['POST', '/api/programme/outils/synchroniser-manifeste', ({ ctx, body }) => s().synchroniserManifesteOutils(ctx, body), LOTS_APRES],
       ['POST', '/api/programme/outils', ({ ctx, body }) => s().enregistrerOutil(ctx, body), LOTS_APRES],
     ];
   },

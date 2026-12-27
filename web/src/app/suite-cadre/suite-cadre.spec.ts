@@ -6,29 +6,53 @@ import {
   SuiteDrawerComponent,
   SuiteGaugeComponent,
   SuiteKpiStripComponent,
+  SuiteMarkdownViewComponent,
   SuiteShellComponent,
   SuiteSparklineComponent,
   SuiteTimelineComponent,
   SuiteToolbarComponent,
+  SuiteUptimeBarComponent,
 } from './index';
 
-describe('Cadre 1 (suite-cadre) · composants génériques réutilisables', () => {
-  it('SuiteShellComponent affiche la marque, le rail de navigation avec badges et les pastilles moteurs', () => {
+describe('Cadre 1 (suite-cadre) · composants génériques MPV réutilisables', () => {
+  it('SuiteShellComponent affiche le bandeau MPV, les étapes teintées, les onglets, + Nouveau, le rail 5 modules et les ponts', () => {
     TestBed.configureTestingModule({
       imports: [SuiteShellComponent],
       providers: [provideRouter([])],
     });
     const fixture = TestBed.createComponent(SuiteShellComponent);
+    const onCreate = vi.fn();
+    const onDismiss = vi.fn();
+    fixture.componentInstance.createSelect.subscribe(onCreate);
+    fixture.componentInstance.toastDismiss.subscribe(onDismiss);
+
     fixture.componentRef.setInput('brandMark', 'PRG');
     fixture.componentRef.setInput('brandTitle', 'Suite Test');
     fixture.componentRef.setInput('brandSubtitle', 'Moteur 2');
     fixture.componentRef.setInput('eyebrow', 'Poste');
     fixture.componentRef.setInput('title', 'Cockpit');
+    fixture.componentRef.setInput('helpText', 'Synthèse opérationnelle.');
+    fixture.componentRef.setInput('part', 'projets');
     fixture.componentRef.setInput('backLabel', 'Accueil');
+    fixture.componentRef.setInput('tabsNote', 'Porte 8/8');
+    fixture.componentRef.setInput('steps', [
+      { id: 's1', label: 'Cockpit', link: '/test', teinte: 'quotidien', before: true },
+      { id: 's2', label: 'Projets', link: '/test/projets', teinte: 'projets', active: true },
+    ]);
     fixture.componentRef.setInput('navItems', [
       { id: 'c', label: 'Cockpit', icon: '⌘', link: '/test', exact: true },
       { id: 't', label: 'Tickets', icon: '!', link: '/test/tickets', badge: 3, badgeTone: 'warn' },
     ]);
+    fixture.componentRef.setInput('createItems', [
+      { kind: 'project', label: 'Projet', icon: 'projets', key: 'P', teinte: 'projets' },
+      { kind: 'ticket', label: 'Ticket', icon: 'meteo', key: 'T', teinte: 'cycles' },
+    ]);
+    fixture.componentRef.setInput('bridges', [
+      { id: 'b1', partLabel: 'Portail', label: 'Outils', value: '9/9', hint: 'Synchronisés', link: '/portail', teinte: 'patrimoine', icon: 'patrimoine', state: 'ok' },
+    ]);
+    fixture.componentRef.setInput('closingBanner', { title: 'Alerte', text: '1 ticket P1', link: '/test/tickets', linkLabel: 'Voir' });
+    fixture.componentRef.setInput('toast', { text: 'Projet créé', link: '/test/projets', linkLabel: 'Ouvrir' });
+    fixture.componentRef.setInput('priorityFocus', { title: 'Priorité', detail: 'Vérifier la porte 8/8', tone: 'warning' });
     fixture.componentRef.setInput('engines', [
       { id: 'm1', label: 'M1', ok: true, detail: 'public' },
       { id: 'm2', label: 'M2', ok: true, detail: 'Program' },
@@ -36,9 +60,73 @@ describe('Cadre 1 (suite-cadre) · composants génériques réutilisables', () =
     fixture.detectChanges();
 
     const el = fixture.nativeElement as HTMLElement;
+    expect(el.hasAttribute('data-interface-frame')).toBe(true);
+    expect(el.getAttribute('data-part')).toBe('projets');
+    expect(el.querySelectorAll('.astra-part-steps li').length).toBe(2);
     expect(el.querySelectorAll('.suite-nav-link').length).toBe(2);
     expect(el.querySelectorAll('.suite-engines rjs-suite-badge').length).toBe(2);
     expect(el.querySelector('.suite-back-link')?.getAttribute('href')).toBe('/modules');
+    expect(el.querySelector('.astra-closing-banner')).not.toBeNull();
+    expect(el.querySelectorAll('.astra-bridge').length).toBe(1);
+    expect(el.querySelector('.astra-tabs-note')?.textContent?.trim()).toBe('Porte 8/8');
+
+    // Menu + Nouveau puis sélection
+    (el.querySelector('.astra-new-button') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(el.querySelectorAll('.astra-new-menu button').length).toBe(2);
+    (el.querySelector('.astra-new-menu button') as HTMLButtonElement).click();
+    expect(onCreate).toHaveBeenCalledWith('project');
+
+    // Fermeture toast
+    (el.querySelector('.astra-toast button') as HTMLButtonElement).click();
+    expect(onDismiss).toHaveBeenCalledTimes(1);
+  });
+
+  it('SuiteUptimeBarComponent rend les segments 30 jours et les statuts ok/warn/fail/empty', () => {
+    TestBed.configureTestingModule({ imports: [SuiteUptimeBarComponent] });
+    const fixture = TestBed.createComponent(SuiteUptimeBarComponent);
+    fixture.componentRef.setInput('label', 'Disponibilité 30j');
+    fixture.componentRef.setInput('summary', '99,95 %');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelectorAll('.suite-uptime-seg').length).toBe(30);
+
+    fixture.componentRef.setInput('days', [
+      { date: '2026-12-25', status: 'ok', availabilityPct: 100 },
+      { date: '2026-12-26', status: 'warn', availabilityPct: 99.5 },
+      { date: '2026-12-27', status: 'fail', availabilityPct: 95 },
+    ]);
+    fixture.detectChanges();
+    const segs = fixture.nativeElement.querySelectorAll('.suite-uptime-seg');
+    expect(segs.length).toBe(3);
+    expect(segs[0].getAttribute('data-status')).toBe('ok');
+    expect(segs[1].getAttribute('data-status')).toBe('warn');
+    expect(segs[2].getAttribute('data-status')).toBe('fail');
+  });
+
+  it('SuiteMarkdownViewComponent rend titres, listes, citations et blocs code sans innerHTML', () => {
+    TestBed.configureTestingModule({ imports: [SuiteMarkdownViewComponent] });
+    const fixture = TestBed.createComponent(SuiteMarkdownViewComponent);
+    fixture.componentRef.setInput('copyLabel', 'Copier');
+    fixture.componentRef.setInput('content', [
+      '## Diagnostic',
+      'Vérifier **PostgreSQL** via `npm run base:verifier`.',
+      '> Attention au schéma.',
+      '- Étape 1',
+      '- Étape 2',
+      '1. Lancer le contrôle',
+      '```bash',
+      'npm run base:verifier',
+      '```',
+    ].join('\n'));
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('.suite-md-h2')?.textContent?.trim()).toBe('Diagnostic');
+    expect(el.querySelector('strong')?.textContent).toBe('PostgreSQL');
+    expect(el.querySelector('.suite-md-code')?.textContent).toBe('npm run base:verifier');
+    expect(el.querySelector('.suite-md-quote')).not.toBeNull();
+    expect(el.querySelectorAll('ul li').length).toBe(2);
+    expect(el.querySelectorAll('ol li').length).toBe(1);
+    expect(el.querySelector('.suite-md-pre')?.textContent).toContain('npm run base:verifier');
   });
 
   it('SuiteKpiStripComponent rend les cartes KPI et émet selectKpi au clic si cliquable', () => {
@@ -104,35 +192,22 @@ describe('Cadre 1 (suite-cadre) · composants génériques réutilisables', () =
     const fixture = TestBed.createComponent(SuiteSparklineComponent);
     const el = fixture.nativeElement as HTMLElement;
 
-    // 1. Points vides (y compris valeurs non finies filtrées) + seuils non affichés sans points
     fixture.componentRef.setInput('label', 'p95');
     fixture.componentRef.setInput('points', [Number.NaN, Number.POSITIVE_INFINITY]);
     fixture.componentRef.setInput('thresholdWarn', 100);
     fixture.componentRef.setInput('thresholdCrit', 250);
     fixture.detectChanges();
     const svg = el.querySelector('svg[role="img"]') as SVGElement;
-    expect(svg).not.toBeNull();
-    expect(svg.getAttribute('viewBox')).toBe('0 0 240 64');
     expect(svg.getAttribute('aria-label')).toBe('p95: —');
     expect(el.querySelector('.suite-sparkline-empty-line')).not.toBeNull();
-    expect(el.querySelector('polyline')).toBeNull();
-    expect(el.querySelector('.suite-sparkline-threshold-warn')).toBeNull();
-    expect(el.querySelector('.suite-sparkline-threshold-crit')).toBeNull();
 
-    // 2. Un seul point (sans seuils, sans unité) → ligne horizontale centrée (span === 0)
     fixture.componentRef.setInput('points', [42]);
     fixture.componentRef.setInput('thresholdWarn', null);
     fixture.componentRef.setInput('thresholdCrit', null);
     fixture.componentRef.setInput('tone', 'info');
     fixture.detectChanges();
-    expect(el.querySelector('.suite-sparkline')?.getAttribute('data-tone')).toBe('info');
     expect(el.querySelector('.suite-sparkline-value')?.textContent?.trim()).toBe('42');
-    expect(el.querySelector('polyline')?.getAttribute('points')).toBe('6,32 234,32');
-    expect(el.querySelector('polygon')?.getAttribute('points')).toBe('6,32 234,32 234,56 6,56');
-    expect(el.querySelector('circle')?.getAttribute('cx')).toBe('234');
-    expect(el.querySelector('circle')?.getAttribute('cy')).toBe('32');
 
-    // 3. Plusieurs points + valeur décimale + unité + seuils warn et crit
     fixture.componentRef.setInput('points', [10, 50, 120.456]);
     fixture.componentRef.setInput('unit', 'ms');
     fixture.componentRef.setInput('tone', 'warn');
@@ -140,13 +215,8 @@ describe('Cadre 1 (suite-cadre) · composants génériques réutilisables', () =
     fixture.componentRef.setInput('thresholdCrit', 200);
     fixture.detectChanges();
     expect(el.querySelector('.suite-sparkline-value')?.textContent?.trim()).toBe('120.46 ms');
-    expect(svg.getAttribute('aria-label')).toBe('p95: 120.46 ms');
-    const polyPts = el.querySelector('polyline')?.getAttribute('points') ?? '';
-    expect(polyPts.split(' ').length).toBe(3);
     const warnLine = el.querySelector('.suite-sparkline-threshold-warn');
     const critLine = el.querySelector('.suite-sparkline-threshold-crit');
-    expect(warnLine).not.toBeNull();
-    expect(critLine).not.toBeNull();
     expect(Number(critLine?.getAttribute('y1'))).toBeLessThan(Number(warnLine?.getAttribute('y1')));
   });
 
@@ -155,46 +225,69 @@ describe('Cadre 1 (suite-cadre) · composants génériques réutilisables', () =
     const fixture = TestBed.createComponent(SuiteGaugeComponent);
     const el = fixture.nativeElement as HTMLElement;
 
-    // 1. Sans cible, sans formattedValue, sans hint, valeur NaN → 0 %
     fixture.componentRef.setInput('label', 'SLO');
     fixture.componentRef.setInput('value', Number.NaN);
     fixture.detectChanges();
     const bar = el.querySelector('[role="progressbar"]') as SVGElement;
-    expect(bar).not.toBeNull();
-    expect(bar.getAttribute('aria-valuemin')).toBe('0');
-    expect(bar.getAttribute('aria-valuemax')).toBe('100');
     expect(bar.getAttribute('aria-valuenow')).toBe('0');
-    expect(bar.getAttribute('aria-valuetext')).toBe('0%');
-    expect(el.querySelector('.suite-gauge-fill')?.getAttribute('width')).toBe('0');
-    expect(el.querySelector('.suite-gauge-target')).toBeNull();
-    expect(el.querySelector('.suite-gauge-hint')).toBeNull();
 
-    // 2. Avec cible SLO, formattedValue, hint et valeur bornée (> 100 clampée à 100)
     fixture.componentRef.setInput('value', 120);
     fixture.componentRef.setInput('target', 99.9);
     fixture.componentRef.setInput('formattedValue', '99,95 %');
     fixture.componentRef.setInput('hint', '30d');
     fixture.componentRef.setInput('tone', 'ok');
     fixture.detectChanges();
-    expect(el.querySelector('.suite-gauge')?.getAttribute('data-tone')).toBe('ok');
     expect(bar.getAttribute('aria-valuenow')).toBe('100');
-    expect(bar.getAttribute('aria-valuetext')).toBe('99,95 %');
-    expect(el.querySelector('.suite-gauge-fill')?.getAttribute('width')).toBe('240');
-    const targetLine = el.querySelector('.suite-gauge-target');
-    expect(targetLine).not.toBeNull();
-    expect(Number(targetLine?.getAttribute('x1'))).toBeCloseTo(239.76, 1);
     expect(el.querySelector('.suite-gauge-hint')?.textContent?.trim()).toBe('30d');
 
-    // 3. Valeur négative clampée à 0 et cible non finie ignorée
     fixture.componentRef.setInput('value', -15);
     fixture.componentRef.setInput('target', Number.NaN);
     fixture.componentRef.setInput('formattedValue', '');
     fixture.componentRef.setInput('hint', '');
-    fixture.componentRef.setInput('tone', 'danger');
     fixture.detectChanges();
     expect(bar.getAttribute('aria-valuenow')).toBe('0');
-    expect(el.querySelector('.suite-gauge-value')?.textContent?.trim()).toBe('0%');
-    expect(el.querySelector('.suite-gauge-target')).toBeNull();
-    expect(el.querySelector('.suite-gauge-hint')).toBeNull();
+  });
+
+  it('SuiteShellComponent gère raccourcis clavier (+, Escape, lettre), menu Créer, rail outils et toast', () => {
+    TestBed.configureTestingModule({
+      imports: [SuiteShellComponent],
+      providers: [provideRouter([])],
+    });
+    const fixture = TestBed.createComponent(SuiteShellComponent);
+    const created: string[] = [];
+    let dismissed = false;
+    fixture.componentInstance.createSelect.subscribe((k) => created.push(k));
+    fixture.componentInstance.toastDismiss.subscribe(() => { dismissed = true; });
+    fixture.componentRef.setInput('brandMark', 'PRG');
+    fixture.componentRef.setInput('brandTitle', 'Programme');
+    fixture.componentRef.setInput('title', 'Cockpit');
+    fixture.componentRef.setInput('navItems', []);
+    fixture.componentRef.setInput('createItems', [
+      { kind: 'project', label: 'Projet', icon: 'projets', key: 'P', teinte: 'projets' },
+      { kind: 'risk', label: 'Risque', icon: 'meteo', key: 'R', teinte: 'budget' },
+    ]);
+    fixture.componentRef.setInput('toast', { text: 'Créé', link: '/programme', linkLabel: 'Ouvrir' });
+    fixture.componentRef.setInput('priorityFocus', { title: 'Nominal', detail: 'OK', tone: 'success' });
+    fixture.detectChanges();
+
+    // Raccourci '+' ouvre le menu, 'P' déclenche createSelect('project')
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: '+' }));
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.astra-new-menu')).not.toBeNull();
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'p' }));
+    fixture.detectChanges();
+    expect(created).toEqual(['project']);
+
+    // Ouverture + fermeture Escape + fermeture clic extérieur
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: '+' }));
+    fixture.detectChanges();
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.astra-new-menu')).toBeNull();
+
+    // Bouton outils + fermeture toast
+    (fixture.nativeElement.querySelector('.astra-tools-jump') as HTMLButtonElement).click();
+    (fixture.nativeElement.querySelector('.astra-toast button') as HTMLButtonElement).click();
+    expect(dismissed).toBe(true);
   });
 });

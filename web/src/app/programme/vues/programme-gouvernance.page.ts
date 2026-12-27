@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { TextePipe, texteDuSite } from '../../core/textes';
 import { inputValue } from '../../shared/dom-events';
 import {
@@ -18,16 +19,18 @@ import type {
   DeliverableSectionRow,
   GapRow,
   ProjectRow,
+  RiskRow,
 } from '../tampon/programme.types';
 
-type OngletGouv = 'livrables' | 'projets' | 'arbitrages' | 'lacunes' | 'auto_evolution';
-type ModeCreation = 'livrable' | 'projet' | 'vague' | 'arbitrage' | 'lacune' | 'evolution';
+type OngletGouv = 'livrables' | 'projets' | 'arbitrages' | 'lacunes' | 'auto_evolution' | 'risques';
+type ModeCreation = 'livrable' | 'projet' | 'vague' | 'arbitrage' | 'lacune' | 'evolution' | 'risque';
 
-/** Vue 2.1 : Gouvernance Programme (Livrables & Sections & Porte 8/8, Projets & Vagues V0–V4, Arbitrages, Lacunes, Auto-évolution P0). */
+/** Vue 2.1 (V2) : Gouvernance Programme (Livrables & Porte 8/8, Projets, Arbitrages, Lacunes, Auto-évolution P0, Matrice Risques 5×5). */
 @Component({
   selector: 'programme-gouvernance-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    RouterLink,
     TextePipe,
     SuiteBadgeComponent,
     SuiteKpiStripComponent,
@@ -53,6 +56,9 @@ type ModeCreation = 'livrable' | 'projet' | 'vague' | 'arbitrage' | 'lacune' | '
       <button type="button" role="tab" class="prg-tab" [class.prg-tab-active]="onglet() === 'auto_evolution'" (click)="onglet.set('auto_evolution')">
         {{ 'libelle.programme.gouv.onglet.auto-evolution' | texte }}
       </button>
+      <button type="button" role="tab" class="prg-tab" [class.prg-tab-active]="onglet() === 'risques'" (click)="onglet.set('risques')">
+        {{ 'libelle.programme.risques.onglet' | texte }}
+      </button>
     </div>
 
     <rjs-suite-toolbar
@@ -71,7 +77,7 @@ type ModeCreation = 'livrable' | 'projet' | 'vague' | 'arbitrage' | 'lacune' | '
     </rjs-suite-toolbar>
 
     @if (onglet() === 'livrables') {
-      <section class="prg-panel">
+      <section class="prg-panel prg-panel-accent">
         <div class="prg-table-wrap">
           <table class="prg-table">
             <thead>
@@ -107,7 +113,7 @@ type ModeCreation = 'livrable' | 'projet' | 'vague' | 'arbitrage' | 'lacune' | '
     }
 
     @if (onglet() === 'projets') {
-      <section class="prg-panel">
+      <section class="prg-panel prg-panel-accent">
         <div class="prg-table-wrap">
           <table class="prg-table">
             <thead>
@@ -122,7 +128,7 @@ type ModeCreation = 'livrable' | 'projet' | 'vague' | 'arbitrage' | 'lacune' | '
             <tbody>
               @for (p of projetsFiltres(); track p.id) {
                 <tr>
-                  <td><span class="prg-code">{{ p.code }}</span></td>
+                  <td><a class="prg-code" [routerLink]="['/programme/projets', p.id]">{{ p.code }}</a></td>
                   <td>
                     <strong>{{ p.title }}</strong>
                     <div class="prg-muted">{{ p.ownerRole }}</div>
@@ -131,6 +137,9 @@ type ModeCreation = 'livrable' | 'projet' | 'vague' | 'arbitrage' | 'lacune' | '
                   <td><rjs-suite-badge [label]="p.status" [tone]="toneProjet(p.status)" /></td>
                   <td>
                     <div class="prg-actions">
+                      <a class="prg-btn" [routerLink]="['/programme/projets', p.id]">
+                        {{ 'libelle.programme.projets.ouvrir-fiche' | texte }}
+                      </a>
                       @if (p.status !== 'en_cours') {
                         <button type="button" class="prg-btn" (click)="changerStatutProjet(p, 'en_cours')">
                           {{ 'libelle.programme.gouv.demarrer-projet' | texte }}
@@ -260,6 +269,59 @@ type ModeCreation = 'livrable' | 'projet' | 'vague' | 'arbitrage' | 'lacune' | '
       </section>
     }
 
+    @if (onglet() === 'risques') {
+      <rjs-suite-kpi-strip [items]="risquesKpis()" />
+      <div class="prg-grid-2">
+        <section class="prg-panel prg-panel-accent">
+          <h3 class="prg-panel-title">{{ 'libelle.programme.risques.matrice-titre' | texte }}</h3>
+          <div class="prg-risk-grid" role="grid">
+            <div class="prg-risk-axis">{{ 'libelle.programme.risques.axe-pi' | texte }}</div>
+            @for (imp of axes5; track imp) {
+              <div class="prg-risk-axis">{{ 'libelle.programme.risques.axe-i' | texte: { n: imp } }}</div>
+            }
+            @for (prob of axes5Desc; track prob) {
+              <div class="prg-risk-axis">{{ 'libelle.programme.risques.axe-p' | texte: { n: prob } }}</div>
+              @for (imp of axes5; track imp) {
+                @let cell = celluleRisque(prob, imp);
+                <div class="prg-risk-cell" [attr.data-level]="cell.level">
+                  <span>{{ cell.count }}</span>
+                </div>
+              }
+            }
+          </div>
+        </section>
+
+        <section class="prg-panel">
+          <h3 class="prg-panel-title">{{ 'libelle.programme.risques.onglet' | texte }}</h3>
+          @for (r of risquesFiltres(); track r.id) {
+            <div class="prg-check-row">
+              <div>
+                <span class="prg-code">{{ r.code }}</span>
+                <strong>{{ r.title }}</strong>
+                <div class="prg-muted">{{ r.category }} · {{ r.owner || '—' }} · {{ r.mitigationPlan }}</div>
+              </div>
+              <div class="prg-actions">
+                <rjs-suite-badge [label]="r.probability + '×' + r.impact" [tone]="toneRisque(r)" />
+                <rjs-suite-badge [label]="r.status" [tone]="r.status === 'clos' ? 'ok' : 'warn'" />
+                @if (r.status === 'identifie') {
+                  <button type="button" class="prg-btn" (click)="store.modifierRisque(r.id, r.revision, { status: 'attenue' })">
+                    {{ 'libelle.programme.risques.attenuer' | texte }}
+                  </button>
+                }
+                @if (r.status !== 'clos') {
+                  <button type="button" class="prg-btn prg-btn-ok" (click)="store.cloreRisque(r.id, r.revision)">
+                    {{ 'libelle.programme.risques.clore' | texte }}
+                  </button>
+                }
+              </div>
+            </div>
+          } @empty {
+            <p class="prg-muted">{{ 'libelle.programme.cadre.aucune-donnee' | texte }}</p>
+          }
+        </section>
+      </div>
+    }
+
     <!-- Tiroir 2.1.1 : Détail livrable, Sections (PRG_sections), Porte 8/8, progression maturité et Preuves terrain -->
     <rjs-suite-drawer
       [open]="detailLivrable() !== null"
@@ -362,7 +424,7 @@ type ModeCreation = 'livrable' | 'projet' | 'vague' | 'arbitrage' | 'lacune' | '
       }
     </rjs-suite-drawer>
 
-    <!-- Tiroir 2.1.2 : Création rapide Livrable / Projet / Vague / Lacune / Évolution P0 / Décision -->
+    <!-- Tiroir 2.1.2 : Création rapide Livrable / Projet / Vague / Lacune / Évolution P0 / Décision / Risque -->
     <rjs-suite-drawer
       [open]="creationOuverte()"
       [title]="titreCreation() | texte"
@@ -370,7 +432,34 @@ type ModeCreation = 'livrable' | 'projet' | 'vague' | 'arbitrage' | 'lacune' | '
       (closed)="creationOuverte.set(false)"
     >
       <div class="prg-form">
-        @if (modeCreation() === 'lacune' || modeCreation() === 'evolution') {
+        @if (modeCreation() === 'risque') {
+          <div class="prg-field">
+            <label class="prg-field-label" for="rsk-title">{{ 'libelle.programme.champ.titre' | texte }}</label>
+            <input id="rsk-title" class="prg-input" [value]="formTitre()" (input)="formTitre.set(inputValue($event))" />
+          </div>
+          <div class="prg-field">
+            <label class="prg-field-label" for="rsk-cat">{{ 'libelle.programme.col.categorie' | texte }}</label>
+            <select id="rsk-cat" class="prg-select" [value]="formRiskCat()" (change)="formRiskCat.set(inputValue($event))">
+              @for (opt of categoriesRisque; track opt) {
+                <option [value]="opt">{{ opt }}</option>
+              }
+            </select>
+          </div>
+          <div class="prg-grid-2">
+            <div class="prg-field">
+              <label class="prg-field-label" for="rsk-prob">{{ 'libelle.programme.risques.probabilite' | texte }}</label>
+              <input id="rsk-prob" type="number" min="1" max="5" class="prg-input" [value]="formProb()" (input)="formProb.set(Number(inputValue($event)) || 3)" />
+            </div>
+            <div class="prg-field">
+              <label class="prg-field-label" for="rsk-imp">{{ 'libelle.programme.risques.impact' | texte }}</label>
+              <input id="rsk-imp" type="number" min="1" max="5" class="prg-input" [value]="formImpact()" (input)="formImpact.set(Number(inputValue($event)) || 3)" />
+            </div>
+          </div>
+          <div class="prg-field">
+            <label class="prg-field-label" for="rsk-mit">{{ 'libelle.programme.risques.mitigation' | texte }}</label>
+            <textarea id="rsk-mit" class="prg-textarea" [value]="formDesc()" (input)="formDesc.set(inputValue($event))"></textarea>
+          </div>
+        } @else if (modeCreation() === 'lacune' || modeCreation() === 'evolution') {
           <div class="prg-field">
             <label class="prg-field-label" for="gap-title">{{ 'libelle.programme.champ.titre' | texte }}</label>
             <input id="gap-title" class="prg-input" [value]="formTitre()" (input)="formTitre.set(inputValue($event))" />
@@ -489,10 +578,14 @@ type ModeCreation = 'livrable' | 'projet' | 'vague' | 'arbitrage' | 'lacune' | '
 export class ProgrammeGouvernancePage implements OnInit {
   protected readonly store = inject(ProgrammeStore);
   protected readonly inputValue = inputValue;
+  protected readonly Number = Number;
   protected readonly categoriesLacune = ['profondeur', 'cas_limite', 'hors_perimetre', 'evolution_outil_prg'] as const;
   protected readonly severitesLacune = ['bloquant', 'majeur', 'mineur'] as const;
   protected readonly naturesVague = ['gouvernance', 'app_n3', 'infra', 'documentation'] as const;
   protected readonly prioritesProjet = ['P0', 'P1', 'P2', 'P3'] as const;
+  protected readonly categoriesRisque = ['technique', 'exploitation', 'securite', 'planning', 'qualite'] as const;
+  protected readonly axes5 = [1, 2, 3, 4, 5] as const;
+  protected readonly axes5Desc = [5, 4, 3, 2, 1] as const;
 
   protected readonly onglet = signal<OngletGouv>('livrables');
   protected readonly recherche = signal('');
@@ -515,6 +608,9 @@ export class ProgrammeGouvernancePage implements OnInit {
   protected readonly formPriorite = signal('P1');
   protected readonly formSource = signal('');
   protected readonly formPdf = signal('');
+  protected readonly formRiskCat = signal('technique');
+  protected readonly formProb = signal(3);
+  protected readonly formImpact = signal(3);
 
   protected readonly vaguesDisponibles = computed(() => this.store.cockpit()?.feuilleRoute ?? []);
 
@@ -524,6 +620,7 @@ export class ProgrammeGouvernancePage implements OnInit {
     if (o === 'lacunes') return 'libelle.programme.gouv.creer-lacune';
     if (o === 'auto_evolution') return 'libelle.programme.gouv.creer-evolution';
     if (o === 'arbitrages') return 'libelle.programme.gouv.creer-decision';
+    if (o === 'risques') return 'libelle.programme.risques.creer';
     return 'libelle.programme.gouv.creer-livrable';
   });
 
@@ -534,6 +631,7 @@ export class ProgrammeGouvernancePage implements OnInit {
     if (m === 'lacune') return 'libelle.programme.gouv.creer-lacune';
     if (m === 'evolution') return 'libelle.programme.gouv.creer-evolution';
     if (m === 'arbitrage') return 'libelle.programme.gouv.creer-decision';
+    if (m === 'risque') return 'libelle.programme.risques.creer';
     return 'libelle.programme.gouv.creer-livrable';
   });
 
@@ -564,6 +662,24 @@ export class ProgrammeGouvernancePage implements OnInit {
     return liste.filter((g) => !q || `${g.title} ${g.description} ${g.severity}`.toLowerCase().includes(q));
   });
 
+  protected readonly risquesFiltres = computed(() => {
+    const q = this.recherche().trim().toLowerCase();
+    return (this.store.risquesMatrice()?.items ?? []).filter(
+      (r) => !q || `${r.code} ${r.title} ${r.category} ${r.status}`.toLowerCase().includes(q),
+    );
+  });
+
+  protected readonly risquesKpis = computed<SuiteKpi[]>(() => {
+    const syn = this.store.risquesMatrice()?.synthese;
+    if (!syn) return [];
+    return [
+      { id: 'r-crit', label: texteDuSite('libelle.programme.kpi.risques-critiques'), value: syn.risquesCritiques, tone: syn.risquesCritiques > 0 ? 'danger' : 'ok' },
+      { id: 'r-ouv', label: texteDuSite('libelle.programme.risques.onglet'), value: syn.risquesOuverts, tone: 'warn' },
+      { id: 'r-mit', label: texteDuSite('libelle.programme.risques.mitigation'), value: `${syn.tauxMitigationPct} %`, tone: syn.tauxMitigationPct >= 80 ? 'ok' : 'warn' },
+      { id: 'r-max', label: texteDuSite('libelle.programme.risques.score'), value: syn.scoreExpositionMax, tone: syn.scoreExpositionMax >= 15 ? 'danger' : 'info' },
+    ];
+  });
+
   protected readonly autoEvolutionKpis = computed<SuiteKpi[]>(() => {
     const stats = this.store.autoEvolution()?.stats;
     if (!stats) return [];
@@ -588,6 +704,20 @@ export class ProgrammeGouvernancePage implements OnInit {
 
   ngOnInit(): void {
     void this.store.chargerGouvernance();
+  }
+
+  protected celluleRisque(prob: number, imp: number): { count: number; level: 'low' | 'med' | 'high' } {
+    const open = (this.store.risquesMatrice()?.items ?? []).filter(
+      (r) => r.status !== 'clos' && r.probability === prob && r.impact === imp,
+    );
+    const level: 'low' | 'med' | 'high' = prob >= 4 && imp >= 4 ? 'high' : prob >= 3 && imp >= 3 ? 'med' : 'low';
+    return { count: open.length, level };
+  }
+
+  protected toneRisque(r: RiskRow): SuiteTone {
+    if (r.probability >= 4 && r.impact >= 4) return 'danger';
+    if (r.probability >= 3 && r.impact >= 3) return 'warn';
+    return 'info';
   }
 
   protected toneMaturite(stage: string): SuiteTone {
@@ -685,6 +815,7 @@ export class ProgrammeGouvernancePage implements OnInit {
       arbitrages: 'arbitrage',
       lacunes: 'lacune',
       auto_evolution: 'evolution',
+      risques: 'risque',
     };
     this.ouvrirCreation(map[this.onglet()]);
   }
@@ -696,6 +827,8 @@ export class ProgrammeGouvernancePage implements OnInit {
     this.formDesc.set('');
     this.formSource.set('');
     this.formPdf.set('');
+    this.formProb.set(3);
+    this.formImpact.set(3);
     this.formStreamId.set(this.vaguesDisponibles()[0]?.id ?? '');
     this.creationOuverte.set(true);
   }
@@ -705,7 +838,17 @@ export class ProgrammeGouvernancePage implements OnInit {
     if (!pid) return;
     let ok = false;
     const mode = this.modeCreation();
-    if (mode === 'lacune' || mode === 'evolution') {
+    if (mode === 'risque') {
+      const created = await this.store.creerRisque({
+        programId: pid,
+        title: this.formTitre().trim(),
+        category: this.formRiskCat() as RiskRow['category'],
+        probability: this.formProb(),
+        impact: this.formImpact(),
+        mitigationPlan: this.formDesc().trim(),
+      });
+      ok = Boolean(created);
+    } else if (mode === 'lacune' || mode === 'evolution') {
       ok = await this.store.creerLacune({
         programId: pid,
         category: mode === 'evolution' ? 'evolution_outil_prg' : (this.formCat() as GapRow['category']),
@@ -730,7 +873,7 @@ export class ProgrammeGouvernancePage implements OnInit {
     } else if (mode === 'projet') {
       const streamId = this.formStreamId() || this.vaguesDisponibles()[0]?.id;
       if (!streamId) return;
-      ok = await this.store.creerProjet({
+      const created = await this.store.creerProjet({
         programId: pid,
         streamId,
         code: this.formCode().trim() || 'PRJ-NEW',
@@ -738,6 +881,7 @@ export class ProgrammeGouvernancePage implements OnInit {
         priority: this.formPriorite() as ProjectRow['priority'],
         promptRef: this.formSource().trim(),
       });
+      ok = Boolean(created);
     } else {
       const firstProj = this.store.projets()[0];
       if (!firstProj) return;

@@ -130,21 +130,58 @@
   "libelle.mpv.zone.mission",
   "libelle.mpv.zone.sigle",
   "libelle.mpv.zone.surtitre",
-  "libelle.programme.gouv.onglet.livrables",
+  "libelle.programme.aide.cockpit",
+  "libelle.programme.aide.gouvernance",
+  "libelle.programme.aide.operations",
+  "libelle.programme.aide.portail",
+  "libelle.programme.aide.projets",
+  "libelle.programme.etape.cockpit",
+  "libelle.programme.etape.gouvernance",
+  "libelle.programme.etape.operations",
+  "libelle.programme.etape.portail",
+  "libelle.programme.etape.projets",
   "libelle.programme.intro",
   "libelle.programme.nav.cockpit",
   "libelle.programme.nav.exploitation",
   "libelle.programme.nav.gouvernance",
   "libelle.programme.nav.kb",
   "libelle.programme.nav.portail",
+  "libelle.programme.nav.projet-detail",
+  "libelle.programme.nav.projets",
   "libelle.programme.nav.tickets",
-  "libelle.programme.section",
   "libelle.programme.sigle",
   "libelle.programme.surtitre",
   "libelle.programme.titre",
   "libelle.programme.titre-court"
  ],
  "groupes": [
+  {
+   "interfaces": [
+    "exploitation",
+    "famille",
+    "mon-projet-de-vie",
+    "programme"
+   ],
+   "cles": [
+    "libelle.navigation.cadre.aller-vers",
+    "libelle.navigation.cadre.creer",
+    "libelle.navigation.cadre.fermer-le-message",
+    "libelle.navigation.cadre.nouveau"
+   ]
+  },
+  {
+   "interfaces": [
+    "exploitation",
+    "mon-projet-de-vie",
+    "programme"
+   ],
+   "cles": [
+    "libelle.navigation.cadre.action-principale-de-la-page",
+    "libelle.navigation.cadre.commandes-de-la-page-et-liens-vers-les-a",
+    "libelle.navigation.cadre.filtres-et-outils-de-la-page",
+    "libelle.navigation.cadre.outils"
+   ]
+  },
   {
    "interfaces": [
     "famille"
@@ -222,10 +259,6 @@
     "libelle.mpv.cloturer.reglages.cadence-monthly",
     "libelle.mpv.cloturer.reglages.cadence-quarterly",
     "libelle.mpv.cloturer.reglages.cadence-weekly",
-    "libelle.navigation.cadre.aller-vers",
-    "libelle.navigation.cadre.creer",
-    "libelle.navigation.cadre.fermer-le-message",
-    "libelle.navigation.cadre.nouveau",
     "libelle.patrimoine.actifs.ajouter",
     "libelle.patrimoine.actifs.ceder",
     "libelle.patrimoine.actifs.date-acquisition",
@@ -1417,12 +1450,8 @@
     "libelle.mpv.quotidien.voir-budget-recurrent",
     "libelle.mpv.quotidien.voir-echeances-dues",
     "libelle.mpv.quotidien.voir-revenus",
-    "libelle.navigation.cadre.action-principale-de-la-page",
-    "libelle.navigation.cadre.commandes-de-la-page-et-liens-vers-les-a",
-    "libelle.navigation.cadre.filtres-et-outils-de-la-page",
     "libelle.navigation.cadre.finaliser-la-cloture",
     "libelle.navigation.cadre.id-cycle",
-    "libelle.navigation.cadre.outils",
     "libelle.navigation.cadre.periode-budgetaire",
     "libelle.navigation.cadre.periode-precedente",
     "libelle.navigation.cadre.periode-precedente-2",

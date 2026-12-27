@@ -2,6 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { ChubClient } from '../../chub/chub-client.service';
 import type {
   AutoEvolutionData,
+  CriticalPathRow,
   DecisionRow,
   DeliverableDetailData,
   DeliverableRow,
@@ -14,20 +15,23 @@ import type {
   McoTaskRow,
   ProgramCockpitData,
   ProgramItem,
+  ProjectDetailData,
   ProjectRow,
+  ProjectTaskRow,
   RealMcoExecution,
+  RiskMatrixData,
+  RiskRow,
   SupervisionData,
   TicketDetailData,
   TicketRow,
+  ToolCatalogueFamillesData,
   ToolEntryRow,
   WaveRow,
 } from './programme.types';
 
 /**
- * Passerelle CHUB unique de « Pilotage Programme & Exploitation » (Frontière #1).
- * 100 % des appels transitent par `ChubClient` sous des intentions `CHUB.PRG.*` :
- *   - `entree` (Classe 2) : données métier uniquement ;
- *   - `contexte` (Classe 3) : `expectedRevision` (et `requestKey` auto-injecté par `ChubClient`).
+ * Passerelle CHUB unique de « Pilotage Programme V2 & Exploitation » (Frontière #1).
+ * 100 % des appels transitent par `ChubClient` sous des intentions `CHUB.PRG.*`.
  */
 @Injectable({ providedIn: 'root' })
 export class ProgrammeAcces {
@@ -63,6 +67,14 @@ export class ProgrammeAcces {
     return this.chub.lireDonnees('CHUB.PRG.PROJETS.LISTER', programId ? { programId } : {});
   }
 
+  cheminCritique(programId?: string | null): Promise<{ items: CriticalPathRow[] }> {
+    return this.chub.lireDonnees('CHUB.PRG.PROJETS.CHEMIN_CRITIQUE', programId ? { programId } : {});
+  }
+
+  detailProjet(id: string): Promise<ProjectDetailData> {
+    return this.chub.lireDonnees('CHUB.PRG.PROJETS.DETAIL.LIRE', { id });
+  }
+
   creerProjet(input: {
     programId: string;
     streamId: string;
@@ -72,6 +84,7 @@ export class ProgrammeAcces {
     level?: string;
     ownerRole?: string;
     promptRef?: string;
+    dependsOn?: string[];
   }): Promise<{ projectId: string; project: ProjectRow }> {
     return this.chub.executerDonnees('CHUB.PRG.PROJETS.CREER', { ...input });
   }
@@ -80,6 +93,93 @@ export class ProgrammeAcces {
     return this.chub.executerDonnees('CHUB.PRG.PROJETS.MODIFIER', { id, ...patch }, { expectedRevision });
   }
 
+  // ---------- Tâches & Jalons Projet ----------
+  listerTachesProjet(query: { programId?: string | null; projectId?: string | null } = {}): Promise<{ items: ProjectTaskRow[] }> {
+    const params: Record<string, string> = {};
+    if (query.programId) params['programId'] = query.programId;
+    if (query.projectId) params['projectId'] = query.projectId;
+    return this.chub.lireDonnees('CHUB.PRG.TACHES.LISTER', params);
+  }
+
+  creerTacheProjet(input: {
+    projectId: string;
+    code?: string;
+    title: string;
+    owner?: string;
+    priority?: ProjectTaskRow['priority'];
+    dueDate?: string | null;
+    weight?: number;
+    isMilestone?: boolean;
+    dependsOnTaskId?: string | null;
+    notes?: string;
+  }): Promise<{ taskId: string; task: ProjectTaskRow }> {
+    return this.chub.executerDonnees('CHUB.PRG.TACHES.CREER', { ...input });
+  }
+
+  modifierTacheProjet(
+    id: string,
+    expectedRevision: number,
+    patch: Partial<Pick<ProjectTaskRow, 'title' | 'owner' | 'priority' | 'dueDate' | 'weight' | 'isMilestone' | 'notes' | 'status'>>,
+  ): Promise<{ task: ProjectTaskRow }> {
+    return this.chub.executerDonnees('CHUB.PRG.TACHES.MODIFIER', { id, ...patch }, { expectedRevision });
+  }
+
+  transitionnerTacheProjet(
+    id: string,
+    expectedRevision: number,
+    status: ProjectTaskRow['status'],
+    notes?: string,
+  ): Promise<{ task: ProjectTaskRow }> {
+    return this.chub.executerDonnees('CHUB.PRG.TACHES.TRANSITIONNER', { id, status, ...(notes !== undefined ? { notes } : {}) }, { expectedRevision });
+  }
+
+  supprimerTacheProjet(id: string, expectedRevision: number): Promise<{ task: ProjectTaskRow; deleted: boolean }> {
+    return this.chub.executerDonnees('CHUB.PRG.TACHES.SUPPRIMER', { id }, { expectedRevision });
+  }
+
+  // ---------- Risques & Matrice 5x5 ----------
+  listerRisques(query: { programId?: string | null; projectId?: string | null } = {}): Promise<{ items: RiskRow[] }> {
+    const params: Record<string, string> = {};
+    if (query.programId) params['programId'] = query.programId;
+    if (query.projectId) params['projectId'] = query.projectId;
+    return this.chub.lireDonnees('CHUB.PRG.RISQUES.LISTER', params);
+  }
+
+  matriceRisques(programId?: string | null): Promise<RiskMatrixData> {
+    return this.chub.lireDonnees('CHUB.PRG.RISQUES.MATRICE.LIRE', programId ? { programId } : {});
+  }
+
+  creerRisque(input: {
+    programId: string;
+    projectId?: string | null;
+    code?: string;
+    title: string;
+    category: RiskRow['category'];
+    probability: number;
+    impact: number;
+    mitigationPlan?: string;
+    owner?: string;
+  }): Promise<{ riskId: string; risk: RiskRow }> {
+    return this.chub.executerDonnees('CHUB.PRG.RISQUES.CREER', { ...input });
+  }
+
+  modifierRisque(
+    id: string,
+    expectedRevision: number,
+    patch: Partial<Pick<RiskRow, 'title' | 'category' | 'probability' | 'impact' | 'mitigationPlan' | 'owner' | 'status'>>,
+  ): Promise<{ risk: RiskRow }> {
+    return this.chub.executerDonnees('CHUB.PRG.RISQUES.MODIFIER', { id, ...patch }, { expectedRevision });
+  }
+
+  cloreRisque(id: string, expectedRevision: number, mitigationPlan?: string): Promise<{ risk: RiskRow }> {
+    return this.chub.executerDonnees(
+      'CHUB.PRG.RISQUES.CLORE',
+      { id, ...(mitigationPlan !== undefined ? { mitigationPlan } : {}) },
+      { expectedRevision },
+    );
+  }
+
+  // ---------- Livrables, Sections, Preuves, Porte 8/8, Lacunes & Décisions ----------
   listerLivrables(programId?: string | null): Promise<{ items: DeliverableRow[] }> {
     return this.chub.lireDonnees('CHUB.PRG.LIVRABLES.LISTER', programId ? { programId } : {});
   }
@@ -185,6 +285,7 @@ export class ProgrammeAcces {
     return this.chub.executerDonnees('CHUB.PRG.DECISIONS.ARBITRER', { id, decisionStatus, rationale }, { expectedRevision });
   }
 
+  // ---------- Tickets, KB, MCO & Supervision ----------
   listerTickets(): Promise<{ items: TicketRow[] }> {
     return this.chub.lireDonnees('CHUB.PRG.TICKETS.LISTER');
   }
@@ -271,6 +372,14 @@ export class ProgrammeAcces {
     return this.chub.executerDonnees('CHUB.PRG.MCO.TACHES.CREER', { ...input });
   }
 
+  modifierTacheMco(
+    id: string,
+    expectedRevision: number,
+    patch: Partial<Pick<McoTaskRow, 'title' | 'category' | 'cadence' | 'commandHint' | 'runbookCode' | 'status' | 'autoOpenTicketOnFail' | 'nextDueAt'>>,
+  ): Promise<{ task: McoTaskRow }> {
+    return this.chub.executerDonnees('CHUB.PRG.MCO.TACHES.MODIFIER', { id, ...patch }, { expectedRevision });
+  }
+
   executerTacheMco(
     id: string,
     input: { triggerMode?: 'manuel' | 'planifie' | 'nuit'; outcome?: 'ok' | 'warning' | 'fail'; summary?: string },
@@ -296,14 +405,24 @@ export class ProgrammeAcces {
     });
   }
 
+  // ---------- Portail des Outils & Manifeste 3 Familles ----------
   listerOutils(): Promise<{ items: ToolEntryRow[] }> {
     return this.chub.lireDonnees('CHUB.PRG.OUTILS.LISTER');
+  }
+
+  catalogueFamilles(): Promise<ToolCatalogueFamillesData> {
+    return this.chub.lireDonnees('CHUB.PRG.OUTILS.CATALOGUE_FAMILLES');
+  }
+
+  synchroniserManifesteOutils(): Promise<{ manifesteDisponible: boolean; synchronises: number; derives: number; misAJour: string[]; crees: string[] }> {
+    return this.chub.executerDonnees('CHUB.PRG.OUTILS.SYNCHRONISER_MANIFESTE', {});
   }
 
   enregistrerOutil(input: {
     code: string;
     title: string;
     categorie: ToolEntryRow['categorie'];
+    familyCode?: ToolEntryRow['familyCode'];
     moteur: string;
     schemaName: string;
     routePath: string;
