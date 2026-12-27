@@ -58,6 +58,7 @@ END $$;
 
 -- Attache un trigger AFTER UPDATE sur chaque couple ("table", champ) présent dans `M_transitions`
 -- (AFTER laisse les contraintes CHECK de liste fermée s'exécuter en premier, puis contrôle le passage d'état).
+-- Supporte les tables déclarées sur un schéma secondaire dans `M_tables.schema_name`.
 CREATE OR REPLACE PROCEDURE "M_PROC_attacher_triggers_transitions"(p_table text DEFAULT NULL)
 LANGUAGE plpgsql AS $$
 DECLARE
@@ -65,23 +66,25 @@ DECLARE
   sch constant text := current_schema();
   trg text;
 BEGIN
+  EXECUTE format('ALTER FUNCTION %I."M_FUNC_trig_transition_etat"() SET search_path = %I, pg_temp', sch, sch);
   FOR r IN
-    SELECT DISTINCT t."table" AS tab, t.champ
+    SELECT DISTINCT coalesce(mt.schema_name, sch) AS tab_sch, t."table" AS tab, t.champ
     FROM "M_transitions" t
+    LEFT JOIN "M_tables" mt ON mt.table_name = t."table"
     WHERE (p_table IS NULL OR t."table" = p_table)
-      AND to_regclass(format('%I.%I', sch, t."table")) IS NOT NULL
-    ORDER BY 1, 2
+      AND to_regclass(format('%I.%I', coalesce(mt.schema_name, sch), t."table")) IS NOT NULL
+    ORDER BY 1, 2, 3
   LOOP
     trg := format('M_TRIG_transition_%s', r.champ);
-    EXECUTE format('DROP TRIGGER IF EXISTS %I ON %I.%I', trg, sch, r.tab);
+    EXECUTE format('DROP TRIGGER IF EXISTS %I ON %I.%I', trg, r.tab_sch, r.tab);
     EXECUTE format(
-      'CREATE TRIGGER %I AFTER UPDATE OF %I ON %I.%I FOR EACH ROW WHEN (OLD.%I IS DISTINCT FROM NEW.%I) EXECUTE FUNCTION "M_FUNC_trig_transition_etat"(%L)',
-      trg, r.champ, sch, r.tab, r.champ, r.champ, r.champ
+      'CREATE TRIGGER %I AFTER UPDATE OF %I ON %I.%I FOR EACH ROW WHEN (OLD.%I IS DISTINCT FROM NEW.%I) EXECUTE FUNCTION %I."M_FUNC_trig_transition_etat"(%L)',
+      trg, r.champ, r.tab_sch, r.tab, r.champ, r.champ, sch, r.champ
     );
   END LOOP;
 END $$;
 
--- Détache les triggers optionnels `M_TRIG_transition_*` (toutes les tables ou une table ciblée).
+-- Détache les triggers optionnels `M_TRIG_transition_*` (toutes les tables gérées ou une table ciblée, tous schémas).
 CREATE OR REPLACE PROCEDURE "M_PROC_detacher_triggers_transitions"(p_table text DEFAULT NULL)
 LANGUAGE plpgsql AS $$
 DECLARE
@@ -89,16 +92,20 @@ DECLARE
   sch constant text := current_schema();
 BEGIN
   FOR r IN
-    SELECT c.relname AS tab, tg.tgname AS trg
+    SELECT n.nspname AS tab_sch, c.relname AS tab, tg.tgname AS trg
     FROM pg_trigger tg
     JOIN pg_class c ON c.oid = tg.tgrelid
     JOIN pg_namespace n ON n.oid = c.relnamespace
-    WHERE n.nspname = sch AND NOT tg.tgisinternal
+    WHERE (
+        n.nspname = sch
+        OR EXISTS (SELECT 1 FROM "M_tables" mt WHERE mt.schema_name = n.nspname AND mt.table_name = c.relname)
+      )
+      AND NOT tg.tgisinternal
       AND tg.tgname LIKE 'M\_TRIG\_transition\_%'
       AND (p_table IS NULL OR c.relname = p_table)
-    ORDER BY 1, 2
+    ORDER BY 1, 2, 3
   LOOP
-    EXECUTE format('DROP TRIGGER IF EXISTS %I ON %I.%I', r.trg, sch, r.tab);
+    EXECUTE format('DROP TRIGGER IF EXISTS %I ON %I.%I', r.trg, r.tab_sch, r.tab);
   END LOOP;
 END $$;
 
@@ -539,7 +546,7 @@ BEGIN
       -- Ne recompiler que si l'empreinte des formules en vigueur diffère de la fonction actuellement compilée.
       IF EXISTS (
         SELECT 1 FROM pg_proc p
-        WHERE p.proname = t.nom::name AND p.pronamespace = current_schema()::regnamespace
+        WHERE p.proname = t.nom::name AND p.pronamespace = quote_ident(current_schema())::regnamespace
           AND p.prosrc LIKE '/* m_hash:' || coalesce(v_hash, '') || ' */%'
       ) THEN
         CONTINUE;
@@ -607,54 +614,59 @@ BEGIN
   RETURN NULL;
 END $$;
 
--- Attache les triggers O(1) de versionnement à toutes les tables gérées + recompilation @formule.
+-- Attache les triggers O(1) de versionnement à toutes les tables gérées (y compris sur schémas secondaires M_tables.schema_name) + recompilation @formule.
 CREATE OR REPLACE PROCEDURE "M_PROC_attacher_triggers_versions"()
 LANGUAGE plpgsql AS $$
 DECLARE
-  t text;
+  r record;
   a_user_id boolean;
   sch constant text := current_schema();
 BEGIN
-  FOR t IN
-    SELECT DISTINCT x.nom FROM (
-      SELECT table_name AS nom FROM "M_tables"
+  EXECUTE format('ALTER FUNCTION %I."M_FUNC_trig_version_ins"() SET search_path = %I, pg_temp', sch, sch);
+  EXECUTE format('ALTER FUNCTION %I."M_FUNC_trig_version_upd"() SET search_path = %I, pg_temp', sch, sch);
+  EXECUTE format('ALTER FUNCTION %I."M_FUNC_trig_version_del"() SET search_path = %I, pg_temp', sch, sch);
+  EXECUTE format('ALTER FUNCTION %I."M_FUNC_trig_version_global"() SET search_path = %I, pg_temp', sch, sch);
+
+  FOR r IN
+    SELECT DISTINCT x.tab_sch, x.nom FROM (
+      SELECT coalesce(schema_name, sch) AS tab_sch, table_name AS nom FROM "M_tables"
       UNION
-      SELECT detail_table AS nom FROM "M_details"
+      SELECT sch AS tab_sch, detail_table AS nom FROM "M_details"
       UNION
-      SELECT unnest(ARRAY['M_objet_meta', 'M_snapshots', 'M_snapshot_items', 'M_formules', 'M_reglages', 'M_etats', 'M_transitions', 'M_listes', 'M_interfaces',
+      SELECT sch AS tab_sch, unnest(ARRAY['M_objet_meta', 'M_snapshots', 'M_snapshot_items', 'M_formules', 'M_reglages', 'M_etats', 'M_transitions', 'M_listes', 'M_interfaces',
                           'M_app_signatures', 'M_app_groups', 'M_app_group_members', 'M_app_module_params'])
     ) x
-    WHERE to_regclass(format('%I.%I', sch, x.nom)) IS NOT NULL
-    ORDER BY 1
+    WHERE to_regclass(format('%I.%I', x.tab_sch, x.nom)) IS NOT NULL
+    ORDER BY 1, 2
   LOOP
     SELECT EXISTS (
       SELECT 1 FROM pg_attribute a
-      WHERE a.attrelid = to_regclass(format('%I.%I', sch, t))
+      WHERE a.attrelid = to_regclass(format('%I.%I', r.tab_sch, r.nom))
         AND a.attname = 'user_id' AND NOT a.attisdropped
     ) INTO a_user_id;
 
-    EXECUTE format('DROP TRIGGER IF EXISTS "M_TRIG_ver_ins" ON %I.%I', sch, t);
-    EXECUTE format('DROP TRIGGER IF EXISTS "M_TRIG_ver_upd" ON %I.%I', sch, t);
-    EXECUTE format('DROP TRIGGER IF EXISTS "M_TRIG_ver_del" ON %I.%I', sch, t);
-    EXECUTE format('DROP TRIGGER IF EXISTS "M_TRIG_ver_trunc" ON %I.%I', sch, t);
-    EXECUTE format('DROP TRIGGER IF EXISTS "M_TRIG_ver_global" ON %I.%I', sch, t);
+    EXECUTE format('DROP TRIGGER IF EXISTS "M_TRIG_ver_ins" ON %I.%I', r.tab_sch, r.nom);
+    EXECUTE format('DROP TRIGGER IF EXISTS "M_TRIG_ver_upd" ON %I.%I', r.tab_sch, r.nom);
+    EXECUTE format('DROP TRIGGER IF EXISTS "M_TRIG_ver_del" ON %I.%I', r.tab_sch, r.nom);
+    EXECUTE format('DROP TRIGGER IF EXISTS "M_TRIG_ver_trunc" ON %I.%I', r.tab_sch, r.nom);
+    EXECUTE format('DROP TRIGGER IF EXISTS "M_TRIG_ver_global" ON %I.%I', r.tab_sch, r.nom);
 
     IF a_user_id THEN
-      EXECUTE format('CREATE TRIGGER "M_TRIG_ver_ins" AFTER INSERT ON %I.%I REFERENCING NEW TABLE AS _n FOR EACH STATEMENT EXECUTE FUNCTION "M_FUNC_trig_version_ins"()', sch, t);
-      EXECUTE format('CREATE TRIGGER "M_TRIG_ver_upd" AFTER UPDATE ON %I.%I REFERENCING OLD TABLE AS _o NEW TABLE AS _n FOR EACH STATEMENT EXECUTE FUNCTION "M_FUNC_trig_version_upd"()', sch, t);
-      EXECUTE format('CREATE TRIGGER "M_TRIG_ver_del" AFTER DELETE ON %I.%I REFERENCING OLD TABLE AS _o FOR EACH STATEMENT EXECUTE FUNCTION "M_FUNC_trig_version_del"()', sch, t);
-      EXECUTE format('CREATE TRIGGER "M_TRIG_ver_trunc" AFTER TRUNCATE ON %I.%I FOR EACH STATEMENT EXECUTE FUNCTION "M_FUNC_trig_version_global"()', sch, t);
+      EXECUTE format('CREATE TRIGGER "M_TRIG_ver_ins" AFTER INSERT ON %I.%I REFERENCING NEW TABLE AS _n FOR EACH STATEMENT EXECUTE FUNCTION %I."M_FUNC_trig_version_ins"()', r.tab_sch, r.nom, sch);
+      EXECUTE format('CREATE TRIGGER "M_TRIG_ver_upd" AFTER UPDATE ON %I.%I REFERENCING OLD TABLE AS _o NEW TABLE AS _n FOR EACH STATEMENT EXECUTE FUNCTION %I."M_FUNC_trig_version_upd"()', r.tab_sch, r.nom, sch);
+      EXECUTE format('CREATE TRIGGER "M_TRIG_ver_del" AFTER DELETE ON %I.%I REFERENCING OLD TABLE AS _o FOR EACH STATEMENT EXECUTE FUNCTION %I."M_FUNC_trig_version_del"()', r.tab_sch, r.nom, sch);
+      EXECUTE format('CREATE TRIGGER "M_TRIG_ver_trunc" AFTER TRUNCATE ON %I.%I FOR EACH STATEMENT EXECUTE FUNCTION %I."M_FUNC_trig_version_global"()', r.tab_sch, r.nom, sch);
     ELSE
-      EXECUTE format('CREATE TRIGGER "M_TRIG_ver_global" AFTER INSERT OR UPDATE OR DELETE OR TRUNCATE ON %I.%I FOR EACH STATEMENT EXECUTE FUNCTION "M_FUNC_trig_version_global"()', sch, t);
+      EXECUTE format('CREATE TRIGGER "M_TRIG_ver_global" AFTER INSERT OR UPDATE OR DELETE OR TRUNCATE ON %I.%I FOR EACH STATEMENT EXECUTE FUNCTION %I."M_FUNC_trig_version_global"()', r.tab_sch, r.nom, sch);
     END IF;
   END LOOP;
 
   -- Recompilation automatique des fonctions @formule sur modification de M_formules ou REG_parameters.
   EXECUTE format('DROP TRIGGER IF EXISTS "M_TRIG_formules_recompile" ON %I."M_formules"', sch);
-  EXECUTE format('CREATE TRIGGER "M_TRIG_formules_recompile" AFTER INSERT OR UPDATE OR DELETE ON %I."M_formules" FOR EACH STATEMENT EXECUTE FUNCTION "M_FUNC_trig_recompile_formules"()', sch);
+  EXECUTE format('CREATE TRIGGER "M_TRIG_formules_recompile" AFTER INSERT OR UPDATE OR DELETE ON %I."M_formules" FOR EACH STATEMENT EXECUTE FUNCTION %I."M_FUNC_trig_recompile_formules"()', sch, sch);
   IF to_regclass(format('%I."REG_parameters"', sch)) IS NOT NULL THEN
     EXECUTE format('DROP TRIGGER IF EXISTS "M_TRIG_reg_formules_recompile" ON %I."REG_parameters"', sch);
-    EXECUTE format('CREATE TRIGGER "M_TRIG_reg_formules_recompile" AFTER INSERT OR UPDATE OR DELETE ON %I."REG_parameters" FOR EACH STATEMENT EXECUTE FUNCTION "M_FUNC_trig_recompile_formules"()', sch);
+    EXECUTE format('CREATE TRIGGER "M_TRIG_reg_formules_recompile" AFTER INSERT OR UPDATE OR DELETE ON %I."REG_parameters" FOR EACH STATEMENT EXECUTE FUNCTION %I."M_FUNC_trig_recompile_formules"()', sch, sch);
   END IF;
 END $$;
 
@@ -877,21 +889,26 @@ BEGIN
     SELECT DISTINCT t.relname::text AS nom
     FROM objets o
     CROSS JOIN LATERAL regexp_matches(o.source, '"([A-Z]+_\w+)"', 'g') m
-    JOIN pg_class t ON t.relname = m[1]::name AND t.relnamespace = current_schema()::regnamespace
+    JOIN pg_class t ON t.relname = m[1]::name AND t.relnamespace = quote_ident(current_schema())::regnamespace
     WHERE o.sch = sch_courant AND t.relkind IN ('r', 'p')
     UNION
     -- 2. Tables du schéma courant atteintes via vues inter-schémas (pg_depend)
     SELECT DISTINCT c.relname::text AS nom
     FROM vues_dep vd
-    JOIN pg_class c ON c.oid = vd.rel_oid AND c.relnamespace = current_schema()::regnamespace AND c.relkind IN ('r', 'p')
+    JOIN pg_class c ON c.oid = vd.rel_oid AND c.relnamespace = quote_ident(current_schema())::regnamespace AND c.relkind IN ('r', 'p')
     UNION
     -- 3. Tables du schéma courant alimentant une table externe par déclencheur synchrone
     SELECT DISTINCT tc.relname::text AS nom
     FROM tables_externes te
     JOIN pg_trigger tg ON NOT tg.tgisinternal
-    JOIN pg_class tc ON tc.oid = tg.tgrelid AND tc.relnamespace = current_schema()::regnamespace AND tc.relkind IN ('r', 'p')
+    JOIN pg_class tc ON tc.oid = tg.tgrelid AND tc.relnamespace = quote_ident(current_schema())::regnamespace AND tc.relkind IN ('r', 'p')
     JOIN pg_proc tp ON tp.oid = tg.tgfoid
     WHERE tp.prosrc LIKE '%' || quote_ident(te.ext_sch) || '.' || quote_ident(te.ext_tab) || '%'
+    UNION
+    -- 4. Tables déclarées dans M_tables sur un schéma secondaire piloté par ce moteur
+    SELECT DISTINCT te.ext_tab AS nom
+    FROM tables_externes te
+    JOIN "M_tables" mt ON mt.table_name = te.ext_tab AND mt.schema_name = te.ext_sch
   )
   SELECT string_agg(o.source, E'\n') FILTER (WHERE o.sch = sch_courant),
          ARRAY(SELECT DISTINCT o.nom FROM objets o WHERE o.sch = sch_courant AND o.nom <> ''),
@@ -955,7 +972,7 @@ DECLARE
 BEGIN
   -- La fonction de calcul reçoit le profil et le jour ; ses autres paramètres, s'il y en a, ont une valeur par défaut.
   SELECT p.oid INTO fn_oid FROM pg_proc p
-  WHERE p.pronamespace = current_schema()::regnamespace AND p.proname = fn_calc AND p.pronargs - p.pronargdefaults = 2
+  WHERE p.pronamespace = quote_ident(current_schema())::regnamespace AND p.proname = fn_calc AND p.pronargs - p.pronargdefaults = 2
     AND p.proargtypes[0] = 'text'::regtype AND p.proargtypes[1] = 'date'::regtype;
   IF fn_oid IS NULL THEN
     RAISE EXCEPTION 'M_procedures (%) : fonction de calcul %(text, date) introuvable', p_nom, fn_calc;
@@ -1018,10 +1035,10 @@ BEGIN
     CROSS JOIN LATERAL regexp_matches(o.source, '"((?:M_)?(?:FUNC|VIEW|EXT)_\w+)"', 'g') m
     CROSS JOIN LATERAL (
       SELECT p.prosrc AS source FROM pg_proc p
-      WHERE p.proname = m[1]::name AND p.pronamespace = current_schema()::regnamespace AND p.prokind = 'f'
+      WHERE p.proname = m[1]::name AND p.pronamespace = quote_ident(current_schema())::regnamespace AND p.prokind = 'f'
       UNION ALL
       SELECT pg_get_viewdef(v.oid) FROM pg_class v
-      WHERE v.relname = m[1]::name AND v.relnamespace = current_schema()::regnamespace AND v.relkind IN ('v','m')
+      WHERE v.relname = m[1]::name AND v.relnamespace = quote_ident(current_schema())::regnamespace AND v.relkind IN ('v','m')
     ) d
   )
   SELECT string_agg(source, E'\n') INTO corps_complet FROM obj;
@@ -1422,4 +1439,8 @@ CREATE OR REPLACE VIEW "M_VIEW_orphelins" AS
 CREATE OR REPLACE VIEW "M_VIEW_garanties" AS
 SELECT t.relname::text AS "table", c.conname::text AS garantie, c.convalidated AS validee, pg_get_constraintdef(c.oid) AS regle
 FROM pg_constraint c JOIN pg_class t ON t.oid = c.conrelid JOIN pg_namespace n ON n.oid = t.relnamespace
-WHERE n.nspname = current_schema() AND ((c.contype = 'c' AND c.conname LIKE 'g\_%') OR (c.contype = 'f' AND c.conname LIKE 'fk\_%'));
+WHERE (
+    n.nspname = current_schema()
+    OR EXISTS (SELECT 1 FROM "M_tables" mt WHERE mt.schema_name = n.nspname AND mt.table_name = t.relname)
+  )
+  AND ((c.contype = 'c' AND c.conname LIKE 'g\_%') OR (c.contype = 'f' AND c.conname LIKE 'fk\_%'));

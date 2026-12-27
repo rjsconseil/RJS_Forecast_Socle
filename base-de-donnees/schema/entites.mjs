@@ -35,11 +35,13 @@ export function decrireEntites(plan) {
   return plan;
 }
 
+const refSql = (table, schema = null) => (schema ? `${q(schema)}.${q(table)}` : q(table));
+
 export function controlesRelations(relations, litteral) {
   return relations.map(r => `SELECT o.user_id, ${litteral(r.collection)}::text AS collection,
       ${litteral(r.field_key)}::text AS champ, o.id, o.${q(r.column_name)} AS cible
-    FROM ${q(r.table_name)} o WHERE o.${q(r.column_name)} IS NOT NULL
-      AND NOT EXISTS (SELECT 1 FROM ${q(r.target_table)} x
+    FROM ${refSql(r.table_name, r.schema_name)} o WHERE o.${q(r.column_name)} IS NOT NULL
+      AND NOT EXISTS (SELECT 1 FROM ${refSql(r.target_table, r.target_schema_name)} x
         WHERE (x.user_id, x.id) = (o.user_id, o.${q(r.column_name)}))`).join('\nUNION ALL\n')
     || 'SELECT NULL::text AS user_id, NULL::text AS collection, NULL::text AS champ, NULL::text AS id, NULL::text AS cible WHERE false';
 }

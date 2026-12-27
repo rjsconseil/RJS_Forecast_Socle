@@ -28,7 +28,8 @@ export function createMetricsCollector() {
       }
       counts[BUCKETS.length] += 1;
     },
-    format({ instanceId, draining, startedAt, runtimeStats, sseActive, store, pg }) {
+    /** @param {{ instanceId: string, draining: boolean, startedAt: number, runtimeStats: any, sseActive: number, store: any, pg: any, moteurs?: Array<{ id: string, schema?: string | null, store?: any, pg?: any }> | null }} opts */
+    format({ instanceId, draining, startedAt, runtimeStats, sseActive, store, pg, moteurs = null }) {
       const esc = (v) => String(v ?? '').replace(/\\/g, '\\\\').replace(/"/g, '\\"');
       const inst = `instance="${esc(instanceId)}"`;
       const lines = [
@@ -97,6 +98,33 @@ export function createMetricsCollector() {
           `rjs_pg_pool_errors_total{${inst}} ${pg.errors ?? 0}`,
           `rjs_pg_listen_connected{${inst}} ${pg.listenConnected ? 1 : 0}`,
         );
+      }
+      if (Array.isArray(moteurs) && moteurs.length) {
+        lines.push(
+          '# HELP rjs_moteur_store_partitions_loaded Partitions currently cached in a secondary engine LRU.',
+          '# TYPE rjs_moteur_store_partitions_loaded gauge',
+          '# HELP rjs_moteur_store_commits_total Total commits in a secondary engine.',
+          '# TYPE rjs_moteur_store_commits_total counter',
+          '# HELP rjs_moteur_pg_pool_total PostgreSQL pool connections of a secondary engine.',
+          '# TYPE rjs_moteur_pg_pool_total gauge',
+        );
+        for (const m of moteurs) {
+          const labels = `${inst},moteur="${esc(m.id)}",schema="${esc(m.schema ?? '')}"`;
+          if (m.store) {
+            lines.push(
+              `rjs_moteur_store_partitions_loaded{${labels}} ${m.store.loadedPartitions ?? 0}`,
+              `rjs_moteur_store_commits_total{${labels}} ${m.store.stats?.commits ?? 0}`,
+            );
+          }
+          if (m.pg) {
+            lines.push(
+              `rjs_moteur_pg_pool_total{${labels}} ${m.pg.total ?? 0}`,
+              `rjs_moteur_pg_pool_idle{${labels}} ${m.pg.idle ?? 0}`,
+              `rjs_moteur_pg_pool_waiting{${labels}} ${m.pg.waiting ?? 0}`,
+              `rjs_moteur_pg_listen_connected{${labels}} ${m.pg.listenConnected ? 1 : 0}`,
+            );
+          }
+        }
       }
       return `${lines.join('\n')}\n`;
     },

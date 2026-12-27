@@ -22,9 +22,10 @@ const ISO_UTC = `'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'`;
 /** Valeur d'une colonne telle que le code l'a écrite : un horodatage revient au format ISO de JavaScript (UTC). */
 const columnValue = (expr, type) => type === 'timestamptz' ? `to_char(${expr} AT TIME ZONE 'UTC', ${ISO_UTC})` : expr;
 
-const creerSchema = (table, kind = null) => ({
+const creerSchema = (table, kind = null, schemaName = null) => ({
   table,
   kind,
+  schemaName,
   isJournal: table === 'M_journal',
   names: new Set(),
   fields: new Map(),
@@ -45,7 +46,7 @@ export async function loadCatalogSchemas(client, tables = null) {
     params,
   );
   const { rows: tableRows } = await client.query(
-    `SELECT table_name, kind FROM "M_tables"${filtre}`,
+    `SELECT table_name, kind, schema_name FROM "M_tables"${filtre}`,
     params,
   );
   const { rows: detailRows } = await client.query(
@@ -53,15 +54,16 @@ export async function loadCatalogSchemas(client, tables = null) {
     params,
   );
   const kindByTable = new Map(tableRows.map((r) => [r.table_name, r.kind ?? null]));
+  const schemaByTable = new Map(tableRows.map((r) => [r.table_name, r.schema_name ?? null]));
   const detailsByKey = new Map(detailRows.map((r) => [
     `${r.table_name}:${r.field_key}`,
     { table: r.detail_table, readFn: r.read_fn, writeProc: r.write_proc, type: r.detail_type },
   ]));
-  const schemas = new Map((tables ?? []).map((table) => [table, creerSchema(table, kindByTable.get(table) ?? null)]));
+  const schemas = new Map((tables ?? []).map((table) => [table, creerSchema(table, kindByTable.get(table) ?? null, schemaByTable.get(table) ?? null)]));
   for (const { table_name: tbl, field_key: key, column_name: col, column_type: type, stockage } of cols) {
     let schema = schemas.get(tbl);
     if (!schema) {
-      schema = creerSchema(tbl, kindByTable.get(tbl) ?? null);
+      schema = creerSchema(tbl, kindByTable.get(tbl) ?? null, schemaByTable.get(tbl) ?? null);
       schemas.set(tbl, schema);
     }
     const detail = stockage === 'detail' ? (detailsByKey.get(`${tbl}:${key}`) ?? null) : null;

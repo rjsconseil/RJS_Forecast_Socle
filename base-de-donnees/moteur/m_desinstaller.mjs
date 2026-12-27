@@ -137,10 +137,22 @@ export async function m_desinstallerAutonome(urlOuClient, {
     const nomsFonctions = new Set();
     const nomsVues = new Set();
     const tablesCache = new Set();
-    const tablesEntites = new Set();
+    /** @type {Array<{ schema: string, table: string }>} */
+    const tablesEntites = [];
+    const schemaParTable = new Map();
+    const schemasSecondaires = new Set();
     const tablesDetails = new Set();
     const relationsFks = [];
 
+    if (await tableExisteDans(client, targetSchema, 'M_tables')) {
+      const { rows } = await client.query(`SELECT table_name, schema_name FROM ${qual(targetSchema, 'M_tables')}`);
+      for (const r of rows) {
+        const sch = r.schema_name || targetSchema;
+        schemaParTable.set(r.table_name, sch);
+        if (sch !== targetSchema) schemasSecondaires.add(sch);
+        if (data) tablesEntites.push({ schema: sch, table: r.table_name });
+      }
+    }
     if (await tableExisteDans(client, targetSchema, 'M_procedures')) {
       const { rows } = await client.query(`SELECT nom, section, "fonctionCalcul", "tableResultat" FROM ${qual(targetSchema, 'M_procedures')}`);
       for (const r of rows) {
@@ -166,30 +178,35 @@ export async function m_desinstallerAutonome(urlOuClient, {
     if (data) {
       if (await tableExisteDans(client, targetSchema, 'M_relations')) {
         const { rows } = await client.query(`SELECT nom, table_name FROM ${qual(targetSchema, 'M_relations')}`);
-        for (const r of rows) relationsFks.push(r);
+        for (const r of rows) relationsFks.push({ ...r, schema: schemaParTable.get(r.table_name) || targetSchema });
       }
       if (await tableExisteDans(client, targetSchema, 'M_details')) {
         const { rows } = await client.query(`SELECT detail_table FROM ${qual(targetSchema, 'M_details')}`);
         for (const r of rows) tablesDetails.add(r.detail_table);
       }
-      if (await tableExisteDans(client, targetSchema, 'M_tables')) {
-        const { rows } = await client.query(`SELECT table_name FROM ${qual(targetSchema, 'M_tables')}`);
-        for (const r of rows) tablesEntites.add(r.table_name);
-      }
     }
 
-    // 1. Retrait des triggers moteur (`M_TRIG_*`) sur toutes les tables du schéma.
+    // 1. Retrait des triggers moteur (`M_TRIG_*`) sur toutes les tables du schéma principal et des tables secondaires gérées.
+    const secondaryPairs = [...schemaParTable.entries()].filter(([, sch]) => sch !== targetSchema);
+    const secondarySchemasArr = secondaryPairs.map(([, sch]) => sch);
+    const secondaryTablesArr = secondaryPairs.map(([tab]) => tab);
     const { rows: trigs } = await client.query(
-      `SELECT c.relname AS tab, tg.tgname AS trg
+      `SELECT n.nspname AS sch, c.relname AS tab, tg.tgname AS trg
        FROM pg_trigger tg
        JOIN pg_class c ON c.oid = tg.tgrelid
        JOIN pg_namespace n ON n.oid = c.relnamespace
-       WHERE n.nspname = $1 AND NOT tg.tgisinternal AND tg.tgname LIKE 'M\\_TRIG\\_%'
-       ORDER BY c.relname, tg.tgname`,
-      [targetSchema],
+       WHERE NOT tg.tgisinternal AND tg.tgname LIKE 'M\\_TRIG\\_%'
+         AND (
+           n.nspname = $1
+           OR (n.nspname, c.relname) IN (
+             SELECT s, t FROM unnest($2::text[], $3::text[]) AS p(s, t)
+           )
+         )
+       ORDER BY n.nspname, c.relname, tg.tgname`,
+      [targetSchema, secondarySchemasArr, secondaryTablesArr],
     );
-    for (const { tab, trg } of trigs) {
-      await client.query(`DROP TRIGGER IF EXISTS ${q(trg)} ON ${qual(targetSchema, tab)}`);
+    for (const { sch, tab, trg } of trigs) {
+      await client.query(`DROP TRIGGER IF EXISTS ${q(trg)} ON ${qual(sch, tab)}`);
     }
 
     // 2. Retrait des procédures moteur et générées (sans CASCADE).
@@ -254,8 +271,8 @@ export async function m_desinstallerAutonome(urlOuClient, {
     } else {
       // Retirer les FK déclarées entre tables d'entités du moteur (les FK externes éventuelles continuent de bloquer en 2BP01).
       for (const fk of relationsFks) {
-        if (await tableExisteDans(client, targetSchema, fk.table_name)) {
-          await client.query(`ALTER TABLE ${qual(targetSchema, fk.table_name)} DROP CONSTRAINT IF EXISTS ${q(fk.nom)}`);
+        if (await tableExisteDans(client, fk.schema, fk.table_name)) {
+          await client.query(`ALTER TABLE ${qual(fk.schema, fk.table_name)} DROP CONSTRAINT IF EXISTS ${q(fk.nom)}`);
         }
       }
       const { rows: resExtra } = await client.query(
@@ -263,33 +280,43 @@ export async function m_desinstallerAutonome(urlOuClient, {
         [targetSchema],
       );
       for (const r of resExtra) tablesCache.add(r.tablename);
-      const aSupprimer = [...new Set([
-        ...tablesCache,
-        ...tablesDetails,
-        ...tablesEntites,
-        ...M_TABLES_TECHNIQUES_TOUTES,
-      ])];
+      const aSupprimerMap = new Map();
+      for (const nom of [...tablesCache, ...tablesDetails, ...M_TABLES_TECHNIQUES_TOUTES]) {
+        aSupprimerMap.set(`${targetSchema}.${nom}`, { schema: targetSchema, table: nom });
+      }
+      for (const t of tablesEntites) {
+        aSupprimerMap.set(`${t.schema}.${t.table}`, t);
+      }
       const existantes = [];
-      for (const nom of aSupprimer) {
-        if (await tableExisteDans(client, targetSchema, nom)) existantes.push({ sql: `DROP TABLE ${qual(targetSchema, nom)}` });
+      for (const { schema: sch, table: nom } of aSupprimerMap.values()) {
+        if (await tableExisteDans(client, sch, nom)) existantes.push({ sql: `DROP TABLE ${qual(sch, nom)}` });
       }
       tables = await supprimerSansCascade(client, existantes);
     }
 
-    // 5. Si `data: true` et schéma vide (hors `public`), suppression propre du schéma (sans CASCADE).
+    // 5. Si `data: true` et schéma vide (hors `public`), suppression propre du schéma principal et des schémas secondaires vides (sans CASCADE).
     let schemaSupprime = false;
-    if (data && supprimerSchema && targetSchema !== 'public') {
+    const schemasSecondairesSupprimes = [];
+    const supprimerSiVide = async (sch) => {
+      if (sch === 'public') return false;
       const { rows: [reste] } = await client.query(
         `SELECT (
            EXISTS (SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = $1)
            OR EXISTS (SELECT 1 FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname = $1)
          ) AS oui`,
-        [targetSchema],
+        [sch],
       );
       if (!reste.oui) {
-        await client.query(`DROP SCHEMA ${q(targetSchema)}`);
-        schemaSupprime = true;
+        await client.query(`DROP SCHEMA ${q(sch)}`);
+        return true;
       }
+      return false;
+    };
+    if (data && supprimerSchema) {
+      for (const sch of schemasSecondaires) {
+        if (await supprimerSiVide(sch)) schemasSecondairesSupprimes.push(sch);
+      }
+      schemaSupprime = await supprimerSiVide(targetSchema);
     }
 
     if (transaction) await client.query('COMMIT');
@@ -298,6 +325,7 @@ export async function m_desinstallerAutonome(urlOuClient, {
       schema: targetSchema,
       data,
       schemaSupprime,
+      ...(schemasSecondairesSupprimes.length ? { schemasSecondairesSupprimes } : {}),
       triggers: trigs.length,
       procedures,
       fonctions,

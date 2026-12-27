@@ -117,6 +117,7 @@ export function m_compilerSchemaSql(table, schema, { tableOf = null, listesEtats
 
   return {
     table,
+    schema: schema.schema ?? null,
     colonnes,
     champs: champsCompiles,
     obligatoires,

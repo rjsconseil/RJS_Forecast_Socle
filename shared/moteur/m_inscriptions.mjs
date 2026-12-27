@@ -11,10 +11,12 @@ const RACINE = new URL('../../', import.meta.url);
 const DOSSIER = 'shared/applications/';
 const ID = /^[a-z][a-z0-9-]*$/;
 const PREFIXE = /^[A-Z]{2,5}$/;
+const CATEGORIES_AUTORISEES = Object.freeze(['metier', 'exploitation', 'programme']);
 
 /** Les rubriques d'une fiche. Les autres clés sont refusées : une faute de frappe ne passe pas en silence. */
 const RUBRIQUES = {
   id: 'texte', ordre: 'nombre', libelle: 'texte', module: 'chemin',
+  categorie: 'texte', moteur: 'texte',
   section: 'objet', interfaces: 'liste', demandes: 'chemin', etats: 'chemin', calculs: 'objet', champs: 'chemin',
   sql: 'liste', installation: 'liste', essais: 'objet',
 };
@@ -44,6 +46,12 @@ export function normaliserFiche(fiche, nom = fiche?.id, source = null) {
   }
   if (!ID.test(fiche.id)) refuser(nom, `identifiant invalide (${fiche.id}).`);
   if (nom !== fiche.id) refuser(nom, `le fichier porte l'identifiant de l'application : ${fiche.id}.json.`);
+  if (fiche.categorie !== undefined && !CATEGORIES_AUTORISEES.includes(fiche.categorie)) {
+    refuser(nom, `catégorie invalide (${fiche.categorie}, attendu : ${CATEGORIES_AUTORISEES.join(', ')}).`);
+  }
+  if (fiche.moteur !== undefined && !ID.test(fiche.moteur)) {
+    refuser(nom, `identifiant de moteur invalide (${fiche.moteur}).`);
+  }
   for (const i of fiche.interfaces) verifierCles(nom, i, INTERFACE, `interface ${i.code ?? i.id}`);
   if (fiche.calculs) verifierCles(nom, fiche.calculs, ['famille', 'fichier'], 'calculs');
   let section = null;
@@ -52,7 +60,11 @@ export function normaliserFiche(fiche, nom = fiche?.id, source = null) {
     if (!PREFIXE.test(fiche.section.prefix)) refuser(nom, `préfixe de tables invalide (${fiche.section.prefix}).`);
     section = { key: fiche.id, label: fiche.libelle, tone: null, technique: true, ...fiche.section };
   }
-  return figer({ demandes: null, etats: null, calculs: null, champs: null, sql: [], installation: [], essais: {}, ...fiche, section, fiche: source });
+  return figer({
+    categorie: 'metier', moteur: 'principal',
+    demandes: null, etats: null, calculs: null, champs: null, sql: [], installation: [], essais: {},
+    ...fiche, section, fiche: source,
+  });
 }
 
 /** Vérifie que deux fiches ne se marchent pas dessus. */

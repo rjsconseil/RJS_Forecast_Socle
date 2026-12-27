@@ -38,7 +38,7 @@ Fichier généré par `npm run bible:chiffres -- --maj` : ne pas le modifier à 
 | Tables | 128 | base neuve |
 | Tables AA_MP_* de Mes projets | 18 | base neuve |
 | Collections enregistrées (M_tables) | 64 | base neuve |
-| Colonnes des tables et des vues | 1852 | `docs/FORECAST-CHAMPS.csv` |
+| Colonnes des tables et des vues | 1853 | `docs/FORECAST-CHAMPS.csv` |
 | Vues | 10 | base neuve |
 | Index | 295 | base neuve |
 | Fonctions et procédures stockées | 362 | base neuve |

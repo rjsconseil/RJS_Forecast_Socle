@@ -11,7 +11,7 @@ import { q } from '../../api/src/moteur/m_stockage/m_tables_noms.mjs';
 export const M_TABLES_BASE = `
 CREATE TABLE "M_store" (key text PRIMARY KEY, value text NOT NULL);
 CREATE TABLE "M_tables" (collection text PRIMARY KEY, table_name text NOT NULL UNIQUE, section text NOT NULL, space text,
-  systeme boolean NOT NULL DEFAULT false, kind text, ord bigserial);
+  systeme boolean NOT NULL DEFAULT false, kind text, schema_name text, ord bigserial);
 CREATE TABLE "M_entites" (
   table_name text PRIMARY KEY REFERENCES "M_tables"(table_name),
   obligatoires text[] NOT NULL, parent boolean NOT NULL);

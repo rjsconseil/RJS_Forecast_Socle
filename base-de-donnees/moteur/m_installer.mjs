@@ -29,7 +29,7 @@ import { installerApplications } from './m_installer_applications.mjs';
 import { m_compilerSchemaSql } from './m_schema.mjs';
 import { CLE_VERSION, versionInstallation } from './m_version.mjs';
 import { proceduresDeclarees } from './m_procedures_declarees.mjs';
-export { m_desinstaller, m_desinstallerAutonome, m_installerAutonome, m_rechargerDepuis } from './m_autonome.mjs';
+export { m_desinstaller, m_desinstallerAutonome, m_installerAutonome, m_rechargerDepuis, m_urlAvecSchema } from './m_autonome.mjs';
 import { lignesParamEtats, lignesParamTransitions } from '../../shared/produit/etats.mjs';
 import { lignesParamDiagnostics } from '../../shared/produit/diagnostics.mjs';
 import { FICHES, lirePiece } from '../../shared/moteur/m_inscriptions.mjs';
@@ -173,7 +173,7 @@ export function scriptDesTables(plan) {
         lignes.push(`CREATE ${bidx.unique ? 'UNIQUE ' : ''}INDEX ${q(bidx.name)} ON ${q(t.table)} (${cols})${bidx.where ? ` WHERE ${bidx.where}` : ''};`);
       }
     }
-    lignes.push(`INSERT INTO "M_tables" (collection, table_name, section, space, systeme, kind) VALUES (${litteral(t.collection)}, ${litteral(t.table)}, ${litteral(sectionPrefixOfTable(t.table))}, ${t.espace ? litteral(t.espace) : 'NULL'}, ${t.systeme}, ${t.kind ? litteral(t.kind) : 'NULL'});`);
+    lignes.push(`INSERT INTO "M_tables" (collection, table_name, section, space, systeme, kind, schema_name) VALUES (${litteral(t.collection)}, ${litteral(t.table)}, ${litteral(sectionPrefixOfTable(t.table))}, ${t.espace ? litteral(t.espace) : 'NULL'}, ${t.systeme}, ${t.kind ? litteral(t.kind) : 'NULL'}, ${t.schemaName ? litteral(t.schemaName) : 'NULL'});`);
     for (const [champ, { col, type, stockage }] of t.champs) catalogue.push([t.table, champ, col, type, stockage]);
   }
   for (const t of plan) {
@@ -502,8 +502,11 @@ export async function installerObjets(client, tables, version, { extensionsSql =
   if (!fichiers.length) return;
   const { rows: [schRow] } = await client.query('SELECT current_schema() AS sch');
   const hostSchema = schRow?.sch || 'public';
-  const { rows: relations } = await client.query(`SELECT t.collection, r.table_name, r.field_key, r.column_name, r.target_table
-    FROM "M_relations" r JOIN "M_tables" t USING (table_name) ORDER BY r.nom`);
+  const { rows: relations } = await client.query(`SELECT t.collection, r.table_name, t.schema_name, r.field_key, r.column_name, r.target_table, tt.schema_name AS target_schema_name
+    FROM "M_relations" r
+    JOIN "M_tables" t ON t.table_name = r.table_name
+    JOIN "M_tables" tt ON tt.table_name = r.target_table
+    ORDER BY r.nom`);
   const ext = m_compilerExtensionsSql(extensionsSql, disponibles);
   const noyauSql = fichiers.filter((f) => M_FICHIERS_NOYAU.includes(f)).map(sql).join('\n');
   const organesSql = fichiers.filter((f) => M_FICHIERS_ORGANES.includes(f)).map(sql).join('\n');
@@ -552,7 +555,7 @@ async function mesurerLesTables(client) {
 
 async function schemaVide(client) {
   const { rows: [r] } = await client.query(`SELECT count(*)::int AS n FROM pg_class
-    WHERE relnamespace = current_schema()::regnamespace AND relkind IN ('r', 'v', 'S', 'p', 'm')`);
+    WHERE relnamespace = quote_ident(current_schema())::regnamespace AND relkind IN ('r', 'v', 'S', 'p', 'm')`);
   return r.n === 0;
 }
 
