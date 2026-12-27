@@ -1,6 +1,6 @@
 # Champs envoyés et reçus par chaque demande CHUB
 
-Les 364 demandes du catalogue, avec les champs à envoyer et les champs reçus au premier niveau.
+Les 390 demandes du catalogue, avec les champs à envoyer et les champs reçus au premier niveau.
 Le détail complet, sous-champs compris, est dans [`champs-chub.json`](../../api/test/contrat/champs-chub.json).
 
 - *facultatif* : le service lit ce champ, le scénario de relevé ne l'envoie pas. Son type n'est donc pas relevé.
@@ -522,3 +522,49 @@ Fichier généré par `npm run contrat -- --maj` : ne pas le modifier à la main
 |---|---|---|---|
 | `CHUB.PRG.OUTILS.LISTER` | lecture | `categorie` *facultatif*<br>`status` *facultatif* | `items` liste<br>`items[]` objet |
 | `CHUB.PRG.OUTILS.ENREGISTRER` | mutation | `capabilities` liste<br>`capabilities[]` texte<br>`categorie` texte<br>`code` texte<br>`description` texte<br>`moteur` texte<br>`protocolVersion` texte<br>`requestKey` texte<br>`routePath` texte<br>`schemaName` texte<br>`status` texte<br>`title` texte<br>`version` texte | `replayed` oui-non<br>`tool` objet<br>`toolId` texte |
+
+## exp-core
+
+| Demande | Effet | Champs envoyés | Champs reçus |
+|---|---|---|---|
+| `CHUB.EXP.INITIALISER` | mutation | `requestKey` texte | `counts` objet<br>`dejaInitialise` oui-non<br>`instanceId` texte<br>`replayed` oui-non |
+| `CHUB.EXP.CORE.INSTANCES.LISTER` | lecture | `environment` *facultatif*<br>`status` *facultatif* | `items` liste<br>`items[]` objet |
+| `CHUB.EXP.CORE.INSTANCES.CREER` | mutation | `appVersion` texte<br>`baseUrl` texte<br>`code` texte<br>`environment` texte<br>`installMode` texte<br>`isLocal` *facultatif*<br>`label` texte<br>`nodeVersion` *facultatif*<br>`notes` texte<br>`pgVersion` texte<br>`requestKey` texte<br>`status` *facultatif* | `instance` objet<br>`instanceId` texte<br>`replayed` oui-non |
+| `CHUB.EXP.CORE.INSTANCES.MODIFIER` | mutation | `appVersion` *facultatif*<br>`baseUrl` *facultatif*<br>`environment` *facultatif*<br>`expectedRevision` nombre<br>`id` texte<br>`installMode` *facultatif*<br>`isLocal` *facultatif*<br>`label` texte<br>`nodeVersion` *facultatif*<br>`notes` texte<br>`pgVersion` *facultatif*<br>`requestKey` *facultatif*<br>`status` texte | `instance` objet<br>`written` oui-non |
+| `CHUB.EXP.CORE.SYNTHESE.LIRE` | lecture | `instanceId` texte | `etatMco` objet<br>`incStats` objet<br>`initialise` oui-non<br>`instanceId` texte<br>`instances` liste<br>`instances[]` objet<br>`synthese` objet<br>`syntheses` liste<br>`syntheses[]` objet |
+| `CHUB.EXP.CORE.MANIFESTES.LISTER` | lecture | `instanceId` texte | `items` liste<br>`items[]` objet |
+| `CHUB.EXP.CORE.MANIFESTES.ENREGISTRER` | mutation | `instanceId` texte<br>`requestKey` texte<br>`versionLabel` texte<br>`yamlContent` texte | `manifest` objet<br>`manifestId` texte<br>`replayed` oui-non<br>`validation` objet |
+| `CHUB.EXP.CORE.MANIFESTES.VALIDER` | mutation | `expectedRevision` nombre<br>`id` texte<br>`requestKey` *facultatif*<br>`versionLabel` *facultatif*<br>`yamlContent` texte | `manifest` objet<br>`validation` objet<br>`written` oui-non |
+
+## exp-install
+
+| Demande | Effet | Champs envoyés | Champs reçus |
+|---|---|---|---|
+| `CHUB.EXP.INSTALL.DEPLOIEMENTS.LISTER` | lecture | `instanceId` texte | `items` liste |
+| `CHUB.EXP.INSTALL.DEPLOIEMENTS.ENREGISTRER` | mutation | `commitSha` texte<br>`dbMigrated` oui-non<br>`details` *facultatif*<br>`dryRun` oui-non<br>`finishedAt` *facultatif*<br>`instanceId` texte<br>`requestKey` texte<br>`source` texte<br>`startedAt` *facultatif*<br>`status` texte<br>`summary` texte<br>`targetRef` texte | `deployment` objet<br>`deploymentId` texte<br>`replayed` oui-non |
+| `CHUB.EXP.INSTALL.CONTROLES.LISTER` | lecture | `instanceId` texte | `items` liste |
+| `CHUB.EXP.INSTALL.CONTROLES.EXECUTER_LOCAL` | mutation | `checkType` texte<br>`instanceId` texte<br>`requestKey` texte | `check` objet<br>`checkId` texte<br>`replayed` oui-non |
+
+## exp-mco
+
+| Demande | Effet | Champs envoyés | Champs reçus |
+|---|---|---|---|
+| `CHUB.EXP.MCO.ETAT.LIRE` | lecture | `instanceId` texte | `etat` objet<br>`instanceId` texte<br>`nuits` liste<br>`nuits[]` objet |
+| `CHUB.EXP.MCO.NUITS.SYNCHRONISER` | mutation | `instanceId` texte<br>`requestKey` texte | `fichierPresent` oui-non<br>`importees` nombre<br>`instanceId` texte<br>`nuits` liste<br>`nuits[]` objet<br>`replayed` oui-non |
+| `CHUB.EXP.MCO.SAUVEGARDES.LISTER` | lecture | `instanceId` texte | `items` liste |
+| `CHUB.EXP.MCO.SAUVEGARDES.ENREGISTRER` | mutation | `capturedAt` *facultatif*<br>`encrypted` oui-non<br>`fileName` texte<br>`instanceId` texte<br>`location` texte<br>`notes` texte<br>`requestKey` texte<br>`sha256` texte<br>`sizeBytes` nombre<br>`verifiedRestore` oui-non | `backup` objet<br>`backupId` texte<br>`replayed` oui-non |
+| `CHUB.EXP.MCO.RITUELS.LISTER` | lecture | `cadence` *facultatif*<br>`instanceId` texte | `items` liste<br>`items[]` objet |
+| `CHUB.EXP.MCO.RITUELS.ACQUITTER` | mutation | `expectedRevision` nombre<br>`id` texte<br>`nextDueAt` *facultatif*<br>`note` texte<br>`owner` *facultatif*<br>`requestKey` *facultatif* | `ritual` objet<br>`written` oui-non |
+| `CHUB.EXP.MCO.SECRETS.LISTER` | lecture | `instanceId` texte | `items` liste |
+| `CHUB.EXP.MCO.SECRETS.NOTER_ROTATION` | mutation | `instanceId` texte<br>`nextDueAt` *facultatif*<br>`notes` texte<br>`owner` texte<br>`previousRemovedAt` horodatage<br>`requestKey` texte<br>`rotatedAt` *facultatif*<br>`secret` *facultatif*<br>`secretCategory` texte<br>`secretValue` *facultatif*<br>`value` *facultatif* | `replayed` oui-non<br>`rotation` objet<br>`rotationId` texte |
+
+## exp-incidents
+
+| Demande | Effet | Champs envoyés | Champs reçus |
+|---|---|---|---|
+| `CHUB.EXP.INCIDENTS.RUNBOOKS.LISTER` | lecture | `q` *facultatif*<br>`severity` *facultatif* | `items` liste<br>`items[]` objet |
+| `CHUB.EXP.INCIDENTS.TICKETS.LISTER` | lecture | `instanceId` texte<br>`severity` *facultatif*<br>`status` *facultatif* | `items` liste<br>`items[]` objet<br>`stats` objet |
+| `CHUB.EXP.INCIDENTS.TICKETS.CREER` | mutation | `code` *facultatif*<br>`instanceId` texte<br>`isDrill` oui-non<br>`requestKey` texte<br>`runbookCode` texte<br>`severity` texte<br>`symptom` texte<br>`title` texte | `incident` objet<br>`incidentId` texte<br>`replayed` oui-non |
+| `CHUB.EXP.INCIDENTS.TICKETS.AVANCER_ETAPE` | mutation | `expectedRevision` nombre<br>`id` texte<br>`label` texte<br>`note` texte<br>`requestKey` *facultatif*<br>`status` *facultatif*<br>`stepIndex` nombre | `incident` objet<br>`written` oui-non |
+| `CHUB.EXP.INCIDENTS.TICKETS.CLOTURER` | mutation | `expectedRevision` nombre<br>`id` texte<br>`postmortem` texte<br>`requestKey` *facultatif*<br>`status` texte | `incident` objet<br>`written` oui-non |
+| `CHUB.EXP.INCIDENTS.TICKETS.EXPORTER_POSTMORTEM` | lecture | `id` texte | `exportedAt` horodatage<br>`instance` objet<br>`markdown` texte<br>`runbook` objet<br>`schema` texte<br>`ticket` objet |

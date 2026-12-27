@@ -1,0 +1,191 @@
+// Application N3 autonome « Suite Exploitation » (`exp`, Lot B / EXP-P1 — Moteur 2 : schéma "Operations").
+//
+// Architecture modulaire extensible prête pour P2 (Supervision/Perf) et P3 (Distribution N3) :
+//   - `core/`      (EXP_C_*)   : Inventaire instances, synthèse santé SQL, manifestes forecast-instance.yaml
+//   - `install/`   (EXP_I_*)   : Journal déploiements, contrôles de réception lecture seule sûre
+//   - `mco/`       (EXP_M_*)   : État MCO SQL, synchro nuit.json, sauvegardes 3-2-1, rituels, rotations de secrets
+//   - `incidents/` (EXP_INC_*) : 12 runbooks I-01..I-12, incidents/exercices Game Day, post-mortem exportable
+//
+// Règles absolues respectées :
+//   - Zéro calcul métier en JavaScript : 100 % des agrégats viennent des 3 procédures SQL `PROC_EXP_*`.
+//   - 100 % Object Management (OM) + M_transitions verrouillées en base (SQLSTATE 23514).
+//   - Aucune valeur de secret jamais stockée ; aucune exécution shell arbitraire.
+import { fail } from '../../moteur/m_erreurs.mjs';
+import { today } from '../../moteur/m_horloge.mjs';
+import { ETATS } from '../../../../shared/produit/etats.mjs';
+import { KINDS_EXP, SCHEMAS_EXP } from './schemas.mjs';
+import { EXP_INITIAL } from './seed-exp.mjs';
+import { prochaineEcheanceRituel, validerManifesteYaml } from './utilitaires.mjs';
+import { creerServiceCore } from './core/index.mjs';
+import { creerServiceInstall } from './install/index.mjs';
+import { creerServiceMco } from './mco/index.mjs';
+import { creerServiceIncidents } from './incidents/index.mjs';
+
+const LECTURES = [
+  { nom: 'expSynthese', cle: 'id' },
+  { nom: 'expEtatMco', cle: 'id' },
+  { nom: 'expIncStats', cle: 'id' },
+];
+const TOUS_LES_LOTS = LECTURES.map((l) => l.nom);
+const PAGES = ['/api/exp'];
+const LOTS_APRES = { lotsApres: TOUS_LES_LOTS };
+const ROLES_AUTORISES = new Set([ETATS.roleCompte.admin, 'exploitant', 'operator']);
+
+export default {
+  id: 'exp',
+  label: 'Suite Exploitation',
+  level: 3,
+  dependsOn: [],
+  servicesAppeles: [],
+  signature: 'sig:app:exp',
+  kinds: KINDS_EXP,
+  M_EXT_C_schema: SCHEMAS_EXP,
+  lectures: LECTURES,
+  consommationsLectures: TOUS_LES_LOTS.map((nom) => ({ nom, pages: PAGES })),
+  parameters: [
+    {
+      key: 'exp.delaiAlerteNuitHeures',
+      group: 'Suite Exploitation',
+      type: 'integer',
+      min: 12,
+      max: 168,
+      default: 36,
+      unit: 'heures',
+      label: 'Seuil de retard du travail de nuit',
+      description: 'Âge maximal en heures de la dernière nuit réussie avant passage de l’instance en vigilance (défaut 36 h).',
+    },
+  ],
+  setup(socle) {
+    const { om, stateOf, lecture } = socle;
+
+    const exige = (ctx) => {
+      if (!ctx?.userId) fail('CONTEXT_REQUIRED', 'Un utilisateur actif est requis pour la Suite Exploitation.');
+      if (ctx.identity?.role && !ROLES_AUTORISES.has(ctx.identity.role)) {
+        fail('FORBIDDEN', 'Accès réservé aux rôles administrateur ou exploitant.');
+      }
+      return ctx;
+    };
+
+    const core = creerServiceCore({ om, stateOf, lecture, exige });
+    const install = creerServiceInstall({ om, stateOf, exige });
+    const mco = creerServiceMco({ om, stateOf, lecture, exige });
+    const incidents = creerServiceIncidents({ om, stateOf, lecture, exige });
+
+    return {
+      // ---------- Initialisation idempotente 1-clic ----------
+      initialiser(ctx, input = {}) {
+        exige(ctx);
+        return om.command('exp.initialiser', ctx, input, (tx) => {
+          const existantes = om.list(tx.draft, 'expInstance')
+            .filter((i) => i.code === EXP_INITIAL.instanceLocale.code);
+          if (existantes.length) {
+            tx.unchanged = true;
+            return { instanceId: existantes[0].id, dejaInitialise: true };
+          }
+          const jour = today();
+          const inst = om.create(tx, 'expInstance', {
+            ...EXP_INITIAL.instanceLocale,
+            nodeVersion: process.version,
+          });
+
+          const checkYaml = validerManifesteYaml(EXP_INITIAL.manifesteInitial.yamlContent);
+          om.create(tx, 'expManifest', {
+            instanceId: inst.id,
+            versionLabel: EXP_INITIAL.manifesteInitial.versionLabel,
+            yamlContent: EXP_INITIAL.manifesteInitial.yamlContent,
+            validationOk: checkYaml.valid,
+            validationErrors: checkYaml.errors,
+            validatedAt: tx.now,
+          });
+
+          for (const rit of EXP_INITIAL.rituels) {
+            om.create(tx, 'expRitual', {
+              instanceId: inst.id,
+              code: rit.code,
+              cadence: rit.cadence,
+              title: rit.title,
+              commandHint: rit.commandHint,
+              owner: rit.owner,
+              status: 'actif',
+              lastDoneAt: null,
+              nextDueAt: prochaineEcheanceRituel(rit.cadence, jour),
+              lastNote: '',
+            });
+          }
+
+          for (const rb of EXP_INITIAL.runbooks) {
+            om.create(tx, 'expRunbook', {
+              code: rb.code,
+              severity: rb.severity,
+              category: rb.category,
+              symptom: rb.symptom,
+              probableCause: rb.probableCause,
+              diagnosticCmd: rb.diagnosticCmd,
+              remediationSteps: rb.remediationSteps,
+            });
+          }
+
+          return {
+            instanceId: inst.id,
+            dejaInitialise: false,
+            counts: {
+              instances: 1,
+              manifests: 1,
+              rituals: EXP_INITIAL.rituels.length,
+              runbooks: EXP_INITIAL.runbooks.length,
+            },
+          };
+        }, { creation: true });
+      },
+
+      // ---------- EXP_C_ Core ----------
+      ...core,
+      // ---------- EXP_I_ Install ----------
+      ...install,
+      // ---------- EXP_M_ MCO ----------
+      ...mco,
+      // ---------- EXP_INC_ Incidents & Runbooks ----------
+      ...incidents,
+    };
+  },
+
+  routes(socle) {
+    const s = () => socle.modules.exp;
+    return [
+      ['POST', '/api/exp/initialiser', ({ ctx, body }) => s().initialiser(ctx, body), LOTS_APRES],
+
+      // EXP_C_ Core
+      ['GET', '/api/exp/core/instances', ({ ctx, query }) => s().listerInstances(ctx, Object.fromEntries(query))],
+      ['POST', '/api/exp/core/instances', ({ ctx, body }) => s().creerInstance(ctx, body), LOTS_APRES],
+      ['PUT', '/api/exp/core/instances/:id', ({ ctx, params, body }) => s().modifierInstance(ctx, params.id, body), LOTS_APRES],
+      ['GET', '/api/exp/core/synthese', ({ ctx, query }) => s().lireSynthese(ctx, Object.fromEntries(query))],
+      ['GET', '/api/exp/core/manifestes', ({ ctx, query }) => s().listerManifestes(ctx, Object.fromEntries(query))],
+      ['POST', '/api/exp/core/manifestes', ({ ctx, body }) => s().enregistrerManifeste(ctx, body), LOTS_APRES],
+      ['POST', '/api/exp/core/manifestes/:id/valider', ({ ctx, params, body }) => s().validerManifeste(ctx, params.id, body), LOTS_APRES],
+
+      // EXP_I_ Install
+      ['GET', '/api/exp/install/deploiements', ({ ctx, query }) => s().listerDeploiements(ctx, Object.fromEntries(query))],
+      ['POST', '/api/exp/install/deploiements', ({ ctx, body }) => s().enregistrerDeploiement(ctx, body), LOTS_APRES],
+      ['GET', '/api/exp/install/controles', ({ ctx, query }) => s().listerControles(ctx, Object.fromEntries(query))],
+      ['POST', '/api/exp/install/controles/executer-local', ({ ctx, body }) => s().executerControleLocal(ctx, body), LOTS_APRES],
+
+      // EXP_M_ MCO
+      ['GET', '/api/exp/mco/etat', ({ ctx, query }) => s().lireEtatMco(ctx, Object.fromEntries(query))],
+      ['POST', '/api/exp/mco/nuits/synchroniser', ({ ctx, body }) => s().synchroniserNuits(ctx, body), LOTS_APRES],
+      ['GET', '/api/exp/mco/sauvegardes', ({ ctx, query }) => s().listerSauvegardes(ctx, Object.fromEntries(query))],
+      ['POST', '/api/exp/mco/sauvegardes', ({ ctx, body }) => s().enregistrerSauvegarde(ctx, body), LOTS_APRES],
+      ['GET', '/api/exp/mco/rituels', ({ ctx, query }) => s().listerRituels(ctx, Object.fromEntries(query))],
+      ['POST', '/api/exp/mco/rituels/:id/acquitter', ({ ctx, params, body }) => s().acquitterRituel(ctx, params.id, body), LOTS_APRES],
+      ['GET', '/api/exp/mco/secrets', ({ ctx, query }) => s().listerSecrets(ctx, Object.fromEntries(query))],
+      ['POST', '/api/exp/mco/secrets/rotations', ({ ctx, body }) => s().noterRotationSecret(ctx, body), LOTS_APRES],
+
+      // EXP_INC_ Incidents & Runbooks
+      ['GET', '/api/exp/incidents/runbooks', ({ ctx, query }) => s().listerRunbooks(ctx, Object.fromEntries(query))],
+      ['GET', '/api/exp/incidents/tickets', ({ ctx, query }) => s().listerTickets(ctx, Object.fromEntries(query))],
+      ['POST', '/api/exp/incidents/tickets', ({ ctx, body }) => s().creerTicket(ctx, body), LOTS_APRES],
+      ['POST', '/api/exp/incidents/tickets/:id/etapes', ({ ctx, params, body }) => s().avancerEtape(ctx, params.id, body), LOTS_APRES],
+      ['POST', '/api/exp/incidents/tickets/:id/cloturer', ({ ctx, params, body }) => s().cloturerTicket(ctx, params.id, body), LOTS_APRES],
+      ['GET', '/api/exp/incidents/tickets/:id/postmortem', ({ ctx, params }) => s().exporterPostmortem(ctx, params.id)],
+    ];
+  },
+};

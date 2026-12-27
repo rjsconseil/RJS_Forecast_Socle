@@ -24,6 +24,7 @@ const MARQUEURS_INTERDITS_DANS_INITIAL = Object.freeze([
   { nom: 'Budget Famille (cadre)', motif: /famille-cadre|fam-bandeau-foyer/ },
   { nom: 'Application Financement (page)', motif: /financer-page|fin-panneau/ },
   { nom: 'Pilotage Programme (Cadre 1 + Cadre 2)', motif: /programme-cadre|suite-shell/ },
+  { nom: 'Suite Exploitation (Cadre EXP)', motif: /exp-cadre/ },
   { nom: 'Administration (page modules)', motif: /app-admin-module/ },
   { nom: 'Administration (page interfaces)', motif: /app-admin-interfaces/ },
   { nom: 'Navigation system (atelier)', motif: /rjs-navigation-settings/ },

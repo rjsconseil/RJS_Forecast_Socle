@@ -54,7 +54,7 @@ test('Moteur #2 (Program + Operations) + Application N3 Pilotage Programme : cha
       assert.equal(verif.schemaProgram, schemaProgram);
       assert.equal(verif.schemaOperations, schemaOperations);
       assert.ok(verif.tables >= 16, `Attendu au moins 16 tables métier/système dans M_tables (${verif.tables})`);
-      assert.equal(verif.tablesOperations, 6);
+      assert.ok(verif.tablesOperations >= 6, `Attendu au moins 6 tables dans Operations (${verif.tablesOperations})`);
       assert.equal(verif.anomalies, 0);
     } finally {
       await c.end();

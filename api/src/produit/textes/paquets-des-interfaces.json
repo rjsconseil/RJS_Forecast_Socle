@@ -1,12 +1,26 @@
 {
  "$commentaire": "Généré par « npm run textes:site » depuis le code du site : ne pas modifier à la main. Un texte standard absent d’ici accompagne toutes les interfaces ; un texte propre à une interface ne part qu’avec elle, sauf s’il est noté ici (communs : le cadre ou une page commune le nomme).",
  "interfaces": [
+  "exploitation",
   "famille",
   "financement",
   "mon-projet-de-vie",
   "programme"
  ],
  "communs": [
+  "libelle.exp.inc.runbooks-titre",
+  "libelle.exp.inst.editeur-titre",
+  "libelle.exp.intro",
+  "libelle.exp.mco.nuits-titre",
+  "libelle.exp.nav.incidents",
+  "libelle.exp.nav.installation",
+  "libelle.exp.nav.inventaire",
+  "libelle.exp.nav.mco",
+  "libelle.exp.section",
+  "libelle.exp.sigle",
+  "libelle.exp.surtitre",
+  "libelle.exp.titre",
+  "libelle.exp.titre-court",
   "libelle.famille.action.faire-le-point",
   "libelle.famille.action.voir-les-mouvements",
   "libelle.famille.action.voir-tous-les-projets",

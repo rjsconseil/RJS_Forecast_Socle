@@ -6,6 +6,7 @@ import { readdir, readFile } from 'node:fs/promises';
 import { join, posix, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { INTERFACES_SPECIFIQUES } from '../src/moteur/m_services/m_texte/m_contenus.mjs';
+import { FICHES, lirePiece } from '../../shared/moteur/m_inscriptions.mjs';
 import { needsTypeScript, sourceDependencies, ts } from './helpers/source-dependencies.mjs';
 
 const app = fileURLToPath(new URL('../../web/src/app/', import.meta.url));
@@ -13,7 +14,14 @@ const files = (await readdir(app, { recursive: true, withFileTypes: true }))
   .filter((f) => f.isFile() && /\.(ts|scss|html)$/.test(f.name) && !f.name.endsWith('.spec.ts'))
   .map((f) => join(f.parentPath, f.name).slice(app.length).split(sep).join('/')).sort();
 const read = (rel) => readFile(join(app, rel), 'utf8');
-const APPLICATIONS = [...INTERFACES_SPECIFIQUES];
+const DOSSIER_PAR_INTERFACE = new Map(
+  FICHES.flatMap((f) => f.interfaces).map((i) => {
+    const chemin = lirePiece(i.site).chemin.replace(/^web\/src\/app\//, '');
+    return [i.code, chemin.split('/')[0]];
+  }),
+);
+const APPLICATIONS = [...new Set(INTERFACES_SPECIFIQUES.map((id) => DOSSIER_PAR_INTERFACE.get(id) ?? id))];
+const INTERFACE_PAR_DOSSIER = new Map(INTERFACES_SPECIFIQUES.map((id) => [DOSSIER_PAR_INTERFACE.get(id) ?? id, id]));
 const REGISTRY = 'platform/applications.ts';
 // Tiré des fiches d'inscription : il importe la déclaration de chaque interface, et rien d'autre d'une application.
 const INTERFACES = 'platform/interfaces.gen.ts';
@@ -25,7 +33,10 @@ const FONCTIONNALITES = /^sections\/[^/]+\/fonctionnalites\//;
 const APP_ROOT = (rel) => rel.match(/^(sections\/[^/]+\/application|hybrides\/[^/]+)\//)?.[1] ?? null;
 const INSCRIPTION = (rel) => /^(sections\/[^/]+\/application|hybrides\/[^/]+)\/inscription\.ts$/.test(rel);
 const hosted = (rel) => /^(sections|hybrides)\//.test(rel);
-const applicationOf = (rel) => APPLICATIONS.find((a) => rel.startsWith(a + '/')) ?? null;
+const applicationOf = (rel) => {
+  const dir = APPLICATIONS.find((a) => rel.startsWith(a + '/'));
+  return dir ? (INTERFACE_PAR_DOSSIER.get(dir) ?? dir) : null;
+};
 
 // Les imports du dépôt sont relatifs. Normaliser aussi les chemins racine et les extensions de sortie JS.
 function targetOf(rel, spec) {

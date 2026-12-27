@@ -1,0 +1,38 @@
+{
+  "id": "exp",
+  "ordre": 5,
+  "libelle": "Suite Exploitation",
+  "categorie": "exploitation",
+  "moteur": "exploitation",
+  "module": "api/src/modules/exp/index.mjs",
+  "interfaces": [
+    {
+      "id": 6,
+      "code": "exploitation",
+      "libelle": "Suite Exploitation",
+      "role": "specifique",
+      "basePath": "/exploitation",
+      "description": "Suite d’exploitation autonome Forecast : inventaire des instances, manifestes forecast-instance.yaml, déploiements et contrôles de réception, nuits & sauvegardes 3-2-1, calendrier MCO, rotations de secrets et 12 runbooks d’incidents guidés I-01 à I-12.",
+      "site": "web/src/app/exp/exp.application.ts#EXP_APPLICATION"
+    }
+  ],
+  "demandes": "api/src/modules/exp/demandes.mjs",
+  "champs": "api/src/modules/exp/champs.mjs",
+  "installation": [
+    "api/src/modules/exp/index.mjs",
+    "api/src/modules/exp/schemas.mjs",
+    "api/src/modules/exp/etats.mjs",
+    "api/src/modules/exp/seed-exp.mjs",
+    "api/src/modules/exp/utilitaires.mjs",
+    "api/src/modules/exp/core/index.mjs",
+    "api/src/modules/exp/install/index.mjs",
+    "api/src/modules/exp/mco/index.mjs",
+    "api/src/modules/exp/incidents/index.mjs",
+    "base-de-donnees/installation/exp-moteur2.sql",
+    "base-de-donnees/installation/programme-exploitation.mjs"
+  ],
+  "essais": {
+    "ecrans": "e2e/exp.e2e.mjs#checkExp",
+    "champs": "api/scripts/champs-chub-exp.mjs#scenarioExp"
+  }
+}

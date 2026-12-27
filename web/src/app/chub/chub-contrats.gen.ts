@@ -369,7 +369,33 @@ export type ChubDemande =
   | 'CHUB.PRG.SUPERVISION.LIRE'
   | 'CHUB.PRG.SUPERVISION.CAPTURER'
   | 'CHUB.PRG.OUTILS.LISTER'
-  | 'CHUB.PRG.OUTILS.ENREGISTRER';
+  | 'CHUB.PRG.OUTILS.ENREGISTRER'
+  | 'CHUB.EXP.INITIALISER'
+  | 'CHUB.EXP.CORE.INSTANCES.LISTER'
+  | 'CHUB.EXP.CORE.INSTANCES.CREER'
+  | 'CHUB.EXP.CORE.INSTANCES.MODIFIER'
+  | 'CHUB.EXP.CORE.SYNTHESE.LIRE'
+  | 'CHUB.EXP.CORE.MANIFESTES.LISTER'
+  | 'CHUB.EXP.CORE.MANIFESTES.ENREGISTRER'
+  | 'CHUB.EXP.CORE.MANIFESTES.VALIDER'
+  | 'CHUB.EXP.INSTALL.DEPLOIEMENTS.LISTER'
+  | 'CHUB.EXP.INSTALL.DEPLOIEMENTS.ENREGISTRER'
+  | 'CHUB.EXP.INSTALL.CONTROLES.LISTER'
+  | 'CHUB.EXP.INSTALL.CONTROLES.EXECUTER_LOCAL'
+  | 'CHUB.EXP.MCO.ETAT.LIRE'
+  | 'CHUB.EXP.MCO.NUITS.SYNCHRONISER'
+  | 'CHUB.EXP.MCO.SAUVEGARDES.LISTER'
+  | 'CHUB.EXP.MCO.SAUVEGARDES.ENREGISTRER'
+  | 'CHUB.EXP.MCO.RITUELS.LISTER'
+  | 'CHUB.EXP.MCO.RITUELS.ACQUITTER'
+  | 'CHUB.EXP.MCO.SECRETS.LISTER'
+  | 'CHUB.EXP.MCO.SECRETS.NOTER_ROTATION'
+  | 'CHUB.EXP.INCIDENTS.RUNBOOKS.LISTER'
+  | 'CHUB.EXP.INCIDENTS.TICKETS.LISTER'
+  | 'CHUB.EXP.INCIDENTS.TICKETS.CREER'
+  | 'CHUB.EXP.INCIDENTS.TICKETS.AVANCER_ETAPE'
+  | 'CHUB.EXP.INCIDENTS.TICKETS.CLOTURER'
+  | 'CHUB.EXP.INCIDENTS.TICKETS.EXPORTER_POSTMORTEM';
 
 export interface ChubContratMeta {
   readonly demande: ChubDemande;
@@ -753,6 +779,32 @@ export const CHUB_CONTRATS: Readonly<Record<ChubDemande, ChubContratMeta>> = Obj
   'CHUB.PRG.SUPERVISION.CAPTURER': {"demande":"CHUB.PRG.SUPERVISION.CAPTURER","domaine":"programme-mco","acteur":"programme","effet":"mutation","transport":"json","publique":false,"idempotence":true,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"POST","route":"/api/programme/supervision/capturer","paramsChemin":[],"parametresFixes":null},
   'CHUB.PRG.OUTILS.LISTER': {"demande":"CHUB.PRG.OUTILS.LISTER","domaine":"programme-portail","acteur":"programme","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/programme/outils","paramsChemin":[],"parametresFixes":null},
   'CHUB.PRG.OUTILS.ENREGISTRER': {"demande":"CHUB.PRG.OUTILS.ENREGISTRER","domaine":"programme-portail","acteur":"programme","effet":"mutation","transport":"json","publique":false,"idempotence":true,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"POST","route":"/api/programme/outils","paramsChemin":[],"parametresFixes":null},
+  'CHUB.EXP.INITIALISER': {"demande":"CHUB.EXP.INITIALISER","domaine":"exp-core","acteur":"exp","effet":"mutation","transport":"json","publique":false,"idempotence":true,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"POST","route":"/api/exp/initialiser","paramsChemin":[],"parametresFixes":null},
+  'CHUB.EXP.CORE.INSTANCES.LISTER': {"demande":"CHUB.EXP.CORE.INSTANCES.LISTER","domaine":"exp-core","acteur":"exp","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/exp/core/instances","paramsChemin":[],"parametresFixes":null},
+  'CHUB.EXP.CORE.INSTANCES.CREER': {"demande":"CHUB.EXP.CORE.INSTANCES.CREER","domaine":"exp-core","acteur":"exp","effet":"mutation","transport":"json","publique":false,"idempotence":true,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"POST","route":"/api/exp/core/instances","paramsChemin":[],"parametresFixes":null},
+  'CHUB.EXP.CORE.INSTANCES.MODIFIER': {"demande":"CHUB.EXP.CORE.INSTANCES.MODIFIER","domaine":"exp-core","acteur":"exp","effet":"mutation","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":true,"exigeUtilisateur":true,"methode":"PUT","route":"/api/exp/core/instances/:id","paramsChemin":["id"],"parametresFixes":null},
+  'CHUB.EXP.CORE.SYNTHESE.LIRE': {"demande":"CHUB.EXP.CORE.SYNTHESE.LIRE","domaine":"exp-core","acteur":"exp","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/exp/core/synthese","paramsChemin":[],"parametresFixes":null},
+  'CHUB.EXP.CORE.MANIFESTES.LISTER': {"demande":"CHUB.EXP.CORE.MANIFESTES.LISTER","domaine":"exp-core","acteur":"exp","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/exp/core/manifestes","paramsChemin":[],"parametresFixes":null},
+  'CHUB.EXP.CORE.MANIFESTES.ENREGISTRER': {"demande":"CHUB.EXP.CORE.MANIFESTES.ENREGISTRER","domaine":"exp-core","acteur":"exp","effet":"mutation","transport":"json","publique":false,"idempotence":true,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"POST","route":"/api/exp/core/manifestes","paramsChemin":[],"parametresFixes":null},
+  'CHUB.EXP.CORE.MANIFESTES.VALIDER': {"demande":"CHUB.EXP.CORE.MANIFESTES.VALIDER","domaine":"exp-core","acteur":"exp","effet":"mutation","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":true,"exigeUtilisateur":true,"methode":"POST","route":"/api/exp/core/manifestes/:id/valider","paramsChemin":["id"],"parametresFixes":null},
+  'CHUB.EXP.INSTALL.DEPLOIEMENTS.LISTER': {"demande":"CHUB.EXP.INSTALL.DEPLOIEMENTS.LISTER","domaine":"exp-install","acteur":"exp","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/exp/install/deploiements","paramsChemin":[],"parametresFixes":null},
+  'CHUB.EXP.INSTALL.DEPLOIEMENTS.ENREGISTRER': {"demande":"CHUB.EXP.INSTALL.DEPLOIEMENTS.ENREGISTRER","domaine":"exp-install","acteur":"exp","effet":"mutation","transport":"json","publique":false,"idempotence":true,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"POST","route":"/api/exp/install/deploiements","paramsChemin":[],"parametresFixes":null},
+  'CHUB.EXP.INSTALL.CONTROLES.LISTER': {"demande":"CHUB.EXP.INSTALL.CONTROLES.LISTER","domaine":"exp-install","acteur":"exp","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/exp/install/controles","paramsChemin":[],"parametresFixes":null},
+  'CHUB.EXP.INSTALL.CONTROLES.EXECUTER_LOCAL': {"demande":"CHUB.EXP.INSTALL.CONTROLES.EXECUTER_LOCAL","domaine":"exp-install","acteur":"exp","effet":"mutation","transport":"json","publique":false,"idempotence":true,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"POST","route":"/api/exp/install/controles/executer-local","paramsChemin":[],"parametresFixes":null},
+  'CHUB.EXP.MCO.ETAT.LIRE': {"demande":"CHUB.EXP.MCO.ETAT.LIRE","domaine":"exp-mco","acteur":"exp","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/exp/mco/etat","paramsChemin":[],"parametresFixes":null},
+  'CHUB.EXP.MCO.NUITS.SYNCHRONISER': {"demande":"CHUB.EXP.MCO.NUITS.SYNCHRONISER","domaine":"exp-mco","acteur":"exp","effet":"mutation","transport":"json","publique":false,"idempotence":true,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"POST","route":"/api/exp/mco/nuits/synchroniser","paramsChemin":[],"parametresFixes":null},
+  'CHUB.EXP.MCO.SAUVEGARDES.LISTER': {"demande":"CHUB.EXP.MCO.SAUVEGARDES.LISTER","domaine":"exp-mco","acteur":"exp","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/exp/mco/sauvegardes","paramsChemin":[],"parametresFixes":null},
+  'CHUB.EXP.MCO.SAUVEGARDES.ENREGISTRER': {"demande":"CHUB.EXP.MCO.SAUVEGARDES.ENREGISTRER","domaine":"exp-mco","acteur":"exp","effet":"mutation","transport":"json","publique":false,"idempotence":true,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"POST","route":"/api/exp/mco/sauvegardes","paramsChemin":[],"parametresFixes":null},
+  'CHUB.EXP.MCO.RITUELS.LISTER': {"demande":"CHUB.EXP.MCO.RITUELS.LISTER","domaine":"exp-mco","acteur":"exp","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/exp/mco/rituels","paramsChemin":[],"parametresFixes":null},
+  'CHUB.EXP.MCO.RITUELS.ACQUITTER': {"demande":"CHUB.EXP.MCO.RITUELS.ACQUITTER","domaine":"exp-mco","acteur":"exp","effet":"mutation","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":true,"exigeUtilisateur":true,"methode":"POST","route":"/api/exp/mco/rituels/:id/acquitter","paramsChemin":["id"],"parametresFixes":null},
+  'CHUB.EXP.MCO.SECRETS.LISTER': {"demande":"CHUB.EXP.MCO.SECRETS.LISTER","domaine":"exp-mco","acteur":"exp","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/exp/mco/secrets","paramsChemin":[],"parametresFixes":null},
+  'CHUB.EXP.MCO.SECRETS.NOTER_ROTATION': {"demande":"CHUB.EXP.MCO.SECRETS.NOTER_ROTATION","domaine":"exp-mco","acteur":"exp","effet":"mutation","transport":"json","publique":false,"idempotence":true,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"POST","route":"/api/exp/mco/secrets/rotations","paramsChemin":[],"parametresFixes":null},
+  'CHUB.EXP.INCIDENTS.RUNBOOKS.LISTER': {"demande":"CHUB.EXP.INCIDENTS.RUNBOOKS.LISTER","domaine":"exp-incidents","acteur":"exp","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/exp/incidents/runbooks","paramsChemin":[],"parametresFixes":null},
+  'CHUB.EXP.INCIDENTS.TICKETS.LISTER': {"demande":"CHUB.EXP.INCIDENTS.TICKETS.LISTER","domaine":"exp-incidents","acteur":"exp","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/exp/incidents/tickets","paramsChemin":[],"parametresFixes":null},
+  'CHUB.EXP.INCIDENTS.TICKETS.CREER': {"demande":"CHUB.EXP.INCIDENTS.TICKETS.CREER","domaine":"exp-incidents","acteur":"exp","effet":"mutation","transport":"json","publique":false,"idempotence":true,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"POST","route":"/api/exp/incidents/tickets","paramsChemin":[],"parametresFixes":null},
+  'CHUB.EXP.INCIDENTS.TICKETS.AVANCER_ETAPE': {"demande":"CHUB.EXP.INCIDENTS.TICKETS.AVANCER_ETAPE","domaine":"exp-incidents","acteur":"exp","effet":"mutation","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":true,"exigeUtilisateur":true,"methode":"POST","route":"/api/exp/incidents/tickets/:id/etapes","paramsChemin":["id"],"parametresFixes":null},
+  'CHUB.EXP.INCIDENTS.TICKETS.CLOTURER': {"demande":"CHUB.EXP.INCIDENTS.TICKETS.CLOTURER","domaine":"exp-incidents","acteur":"exp","effet":"mutation","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":true,"exigeUtilisateur":true,"methode":"POST","route":"/api/exp/incidents/tickets/:id/cloturer","paramsChemin":["id"],"parametresFixes":null},
+  'CHUB.EXP.INCIDENTS.TICKETS.EXPORTER_POSTMORTEM': {"demande":"CHUB.EXP.INCIDENTS.TICKETS.EXPORTER_POSTMORTEM","domaine":"exp-incidents","acteur":"exp","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/exp/incidents/tickets/:id/postmortem","paramsChemin":["id"],"parametresFixes":null},
 });
 
 /** Retourne vrai si la demande CHUB est une lecture qui exige un profil utilisateur actif. */

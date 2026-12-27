@@ -425,4 +425,7 @@ export const NOMS_D_ORIGINE: Readonly<Record<string, string>> = {
   'champ.disponibilitePct': 'Disponibilité des sondes',
   'champ.mcoTauxReussitePct': 'Taux de réussite MCO',
   'champ.tauxResolutionPct': 'Taux de résolution auto-évolution',
+  'champ.scoreSante': 'Score de santé d’instance',
+  'champ.tauxReussiteNuits30jPct': 'Taux de réussite des nuits (30 j)',
+  'champ.couvertureRunbooksPct': 'Couverture des runbooks éprouvés',
 };
