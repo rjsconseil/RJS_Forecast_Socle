@@ -211,6 +211,24 @@
   "libelle.site.app.synchroniser-file": "Synchroniser maintenant"
  },
  "interfaces": {
+  "exploitation": {
+   "textes": {
+    "libelle.exp.titre": "Suite Exploitation Forecast",
+    "libelle.exp.titre-court": "Suite Exploitation",
+    "libelle.exp.surtitre": "Opérations & MCO · Schéma Operations",
+    "libelle.exp.sigle": "EXP",
+    "libelle.exp.section": "Exploitation & MCO",
+    "libelle.exp.intro": "Supervisez les instances Forecast, validez forecast-instance.yaml, suivez les nuits et sauvegardes 3-2-1, les rituels MCO, les rotations de secrets et les 12 runbooks d’incidents I-01 à I-12.",
+    "libelle.exp.nav.inventaire": "Inventaire & Santé",
+    "libelle.exp.nav.installation": "Installation & YAML",
+    "libelle.exp.nav.mco": "MCO & Sauvegardes",
+    "libelle.exp.nav.incidents": "Incidents & Runbooks",
+    "libelle.exp.inst.editeur-titre": "Éditeur & validateur forecast-instance.yaml",
+    "libelle.exp.mco.nuits-titre": "Historique des travaux de nuit",
+    "libelle.exp.inc.runbooks-titre": "Catalogue des 12 runbooks guidés (I-01 à I-12)"
+   },
+   "mots": {}
+  },
   "famille": {
    "textes": {
     "libelle.famille.action.faire-le-point": "Faire le point",

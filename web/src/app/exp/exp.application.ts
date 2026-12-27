@@ -1,0 +1,117 @@
+import type { Route } from '@angular/router';
+import { texteDuSite, textesALaLecture } from '../core/textes';
+import type { PlanSection } from '../plan/site-plan';
+import type { ApplicationDeclaration } from '../platform/application';
+
+export const EXP_ID = 'exploitation';
+const ACCUEIL = '/exploitation';
+const t = texteDuSite;
+
+const sections = textesALaLecture([{
+  id: 'exp-suite',
+  acronym: '1',
+  label: 'libelle.exp.section',
+  intention: 'libelle.exp.intro',
+  description: 'libelle.exp.intro',
+  tone: 'nav-teal',
+  space: 'bpm-parcours',
+  home: 'direct',
+  pages: [
+    {
+      id: 'exp-inventaire',
+      label: 'libelle.exp.nav.inventaire',
+      link: ACCUEIL,
+      symbol: '◫',
+      tone: 'nav-teal',
+      description: 'libelle.exp.intro',
+      result: 'libelle.exp.titre',
+      exact: true,
+    },
+    {
+      id: 'exp-installation',
+      label: 'libelle.exp.nav.installation',
+      link: `${ACCUEIL}/installation`,
+      symbol: '⚙',
+      tone: 'nav-teal',
+      description: 'libelle.exp.inst.editeur-titre',
+      result: 'libelle.exp.nav.installation',
+      exact: true,
+    },
+    {
+      id: 'exp-mco',
+      label: 'libelle.exp.nav.mco',
+      link: `${ACCUEIL}/mco`,
+      symbol: '↻',
+      tone: 'nav-teal',
+      description: 'libelle.exp.mco.nuits-titre',
+      result: 'libelle.exp.nav.mco',
+      exact: true,
+    },
+    {
+      id: 'exp-incidents',
+      label: 'libelle.exp.nav.incidents',
+      link: `${ACCUEIL}/incidents`,
+      symbol: '⚑',
+      tone: 'nav-teal',
+      description: 'libelle.exp.inc.runbooks-titre',
+      result: 'libelle.exp.nav.incidents',
+      exact: true,
+    },
+  ],
+}] satisfies PlanSection[]);
+
+const routes: Route[] = [{
+  path: ACCUEIL.slice(1),
+  title: t('libelle.exp.titre'),
+  loadComponent: () => import('./cadre/exp-cadre.page').then((m) => m.ExpCadrePage),
+  children: [
+    {
+      path: '',
+      pathMatch: 'full',
+      title: t('libelle.exp.nav.inventaire'),
+      loadComponent: () => import('./vues/exp-inventaire.page').then((m) => m.ExpInventairePage),
+    },
+    {
+      path: 'installation',
+      title: t('libelle.exp.nav.installation'),
+      loadComponent: () => import('./vues/exp-installation.page').then((m) => m.ExpInstallationPage),
+    },
+    {
+      path: 'mco',
+      title: t('libelle.exp.nav.mco'),
+      loadComponent: () => import('./vues/exp-mco.page').then((m) => m.ExpMcoPage),
+    },
+    {
+      path: 'incidents',
+      title: t('libelle.exp.nav.incidents'),
+      loadComponent: () => import('./vues/exp-incidents.page').then((m) => m.ExpIncidentsPage),
+    },
+  ],
+}];
+
+/** Suite Exploitation : application N3 autonome sur le Moteur #2 (schéma "Operations", route /exploitation). */
+export const EXP_APPLICATION: ApplicationDeclaration = {
+  id: EXP_ID,
+  categorie: 'exploitation',
+  moteur: 'exploitation',
+  role: 'specifique',
+  presentation: 'forecast',
+  menuReglages: 'lien',
+  marque: { cle: 'libelle.exp.titre-court', aide: 'libelle.exp.intro' },
+  zone: textesALaLecture({
+    id: EXP_ID,
+    kind: 'zone',
+    numbered: true,
+    label: 'libelle.exp.titre-court',
+    acronym: 'libelle.exp.sigle',
+    eyebrow: 'libelle.exp.surtitre',
+    mission: 'libelle.exp.intro',
+    home: ACCUEIL,
+    band: 'flagship',
+    size: 'feature',
+    tone: 'nav-teal',
+    module: 'exp',
+    sections,
+  }),
+  routes,
+};
