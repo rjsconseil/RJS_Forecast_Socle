@@ -1,13 +1,15 @@
-// Application N3 autonome « Suite Exploitation » (`exp`, Lot B / EXP-P1 — Moteur 2 : schéma "Operations").
+// Application N3 autonome « Suite Exploitation » (`exp`, Lots B & C / EXP-P1 + EXP-P2 — Moteur 2 : schéma "Operations").
 //
-// Architecture modulaire extensible prête pour P2 (Supervision/Perf) et P3 (Distribution N3) :
-//   - `core/`      (EXP_C_*)   : Inventaire instances, synthèse santé SQL, manifestes forecast-instance.yaml
-//   - `install/`   (EXP_I_*)   : Journal déploiements, contrôles de réception lecture seule sûre
-//   - `mco/`       (EXP_M_*)   : État MCO SQL, synchro nuit.json, sauvegardes 3-2-1, rituels, rotations de secrets
-//   - `incidents/` (EXP_INC_*) : 12 runbooks I-01..I-12, incidents/exercices Game Day, post-mortem exportable
+// Architecture modulaire extensible prête pour P3 (Distribution N3) :
+//   - `core/`        (EXP_C_*)   : Inventaire instances, synthèse santé SQL, manifestes forecast-instance.yaml
+//   - `install/`     (EXP_I_*)   : Journal déploiements, contrôles de réception lecture seule sûre
+//   - `mco/`         (EXP_M_*)   : État MCO SQL, synchro nuit.json, sauvegardes 3-2-1, rituels, rotations de secrets
+//   - `incidents/`   (EXP_INC_*) : 12 runbooks I-01..I-12, incidents/exercices Game Day, post-mortem exportable
+//   - `supervision/` (EXP_S_*)   : 23+ métriques & 12 alertes SQL, config OBS-01, 5 sondes synthétiques, SLO/Error Budget SQL
+//   - `perf/`        (EXP_P_*)   : Baselines officielles, comparaison SQL, santé PG 17, x-request-id, simulateur T1–T4 SQL
 //
 // Règles absolues respectées :
-//   - Zéro calcul métier en JavaScript : 100 % des agrégats viennent des 3 procédures SQL `PROC_EXP_*`.
+//   - Zéro calcul métier en JavaScript : 100 % des agrégats viennent des procédures/fonctions SQL `PROC_EXP_*` / `FUNC_EXP_*`.
 //   - 100 % Object Management (OM) + M_transitions verrouillées en base (SQLSTATE 23514).
 //   - Aucune valeur de secret jamais stockée ; aucune exécution shell arbitraire.
 import { fail } from '../../moteur/m_erreurs.mjs';
@@ -15,18 +17,24 @@ import { today } from '../../moteur/m_horloge.mjs';
 import { ETATS } from '../../../../shared/produit/etats.mjs';
 import { KINDS_EXP, SCHEMAS_EXP } from './schemas.mjs';
 import { EXP_INITIAL } from './seed-exp.mjs';
+import { seederExpP2 } from './seed-exp-p2.mjs';
 import { peuplerCatalogueP3 } from './seed-exp-p3.mjs';
 import { prochaineEcheanceRituel, validerManifesteYaml } from './utilitaires.mjs';
 import { creerServiceCore } from './core/index.mjs';
 import { creerServiceInstall } from './install/index.mjs';
 import { creerServiceMco } from './mco/index.mjs';
 import { creerServiceIncidents } from './incidents/index.mjs';
+import { creerServiceSupervision } from './supervision/index.mjs';
+import { creerServicePerf } from './perf/index.mjs';
 import { creerServiceDistrib } from './distrib/index.mjs';
 
 const LECTURES = [
   { nom: 'expSynthese', cle: 'id' },
   { nom: 'expEtatMco', cle: 'id' },
   { nom: 'expIncStats', cle: 'id' },
+  { nom: 'expSlo', cle: 'id' },
+  { nom: 'expAlertesEval', cle: 'id' },
+  { nom: 'expBaselinesComp', cle: 'id' },
   { nom: 'expCompatibilite', cle: 'id' },
   { nom: 'expMatriceFlotte', cle: 'id' },
 ];
@@ -42,6 +50,7 @@ export default {
   dependsOn: [],
   servicesAppeles: [],
   signature: 'sig:app:exp',
+  observabiliteSql: true,
   kinds: KINDS_EXP,
   M_EXT_C_schema: SCHEMAS_EXP,
   lectures: LECTURES,
@@ -60,7 +69,7 @@ export default {
     },
   ],
   setup(socle) {
-    const { om, stateOf, lecture } = socle;
+    const { om, stateOf, lecture, observabilite } = socle;
 
     const exige = (ctx) => {
       if (!ctx?.userId) fail('CONTEXT_REQUIRED', 'Un utilisateur actif est requis pour la Suite Exploitation.');
@@ -74,18 +83,21 @@ export default {
     const install = creerServiceInstall({ om, stateOf, exige });
     const mco = creerServiceMco({ om, stateOf, lecture, exige });
     const incidents = creerServiceIncidents({ om, stateOf, lecture, exige });
+    const supervision = creerServiceSupervision({ om, stateOf, lecture, observabilite, exige });
+    const perf = creerServicePerf({ om, stateOf, lecture, observabilite, exige });
     const distrib = creerServiceDistrib({ om, stateOf, lecture, exige });
 
     return {
-      // ---------- Initialisation idempotente 1-clic ----------
+      // ---------- Initialisation idempotente 1-clic (P1 + P2) ----------
       initialiser(ctx, input = {}) {
         exige(ctx);
         return om.command('exp.initialiser', ctx, input, (tx) => {
           const existantes = om.list(tx.draft, 'expInstance')
             .filter((i) => i.code === EXP_INITIAL.instanceLocale.code);
           if (existantes.length) {
+            const p2 = seederExpP2(tx, om, existantes[0].id);
             const p3 = peuplerCatalogueP3(om, tx, existantes[0].id);
-            if (!p3.packagesCreated && !p3.releasesCreated && !p3.installationsCreated) {
+            if (!p2.modifie && !p3.packagesCreated && !p3.releasesCreated && !p3.installationsCreated) {
               tx.unchanged = true;
               return { instanceId: existantes[0].id, dejaInitialise: true };
             }
@@ -93,6 +105,8 @@ export default {
               instanceId: existantes[0].id,
               dejaInitialise: false,
               counts: {
+                metrics: p2.metricsAjoutees,
+                baselines: p2.baselinesAjoutees,
                 packages: p3.packagesCreated,
                 releases: p3.releasesCreated,
                 installations: p3.installationsCreated,
@@ -142,6 +156,7 @@ export default {
             });
           }
 
+          const p2 = seederExpP2(tx, om, inst.id);
           const p3 = peuplerCatalogueP3(om, tx, inst.id);
 
           return {
@@ -152,6 +167,8 @@ export default {
               manifests: 1,
               rituals: EXP_INITIAL.rituels.length,
               runbooks: EXP_INITIAL.runbooks.length,
+              metrics: p2.metricsAjoutees,
+              baselines: p2.baselinesAjoutees,
               packages: p3.packagesCreated,
               releases: p3.releasesCreated,
               installations: p3.installationsCreated,
@@ -168,6 +185,10 @@ export default {
       ...mco,
       // ---------- EXP_INC_ Incidents & Runbooks ----------
       ...incidents,
+      // ---------- EXP_S_ Supervision, Alertes, Sondes & SLO ----------
+      ...supervision,
+      // ---------- EXP_P_ Performances, Baselines & Simulateur Capacitaire ----------
+      ...perf,
       // ---------- EXP_D_ Distribution N3 (EXP-P3 / Lot D) ----------
       ...distrib,
     };
@@ -210,6 +231,28 @@ export default {
       ['POST', '/api/exp/incidents/tickets/:id/etapes', ({ ctx, params, body }) => s().avancerEtape(ctx, params.id, body), LOTS_APRES],
       ['POST', '/api/exp/incidents/tickets/:id/cloturer', ({ ctx, params, body }) => s().cloturerTicket(ctx, params.id, body), LOTS_APRES],
       ['GET', '/api/exp/incidents/tickets/:id/postmortem', ({ ctx, params }) => s().exporterPostmortem(ctx, params.id)],
+
+      // EXP_S_ Supervision, Alertes, Sondes & SLO
+      ['GET', '/api/exp/supervision/catalogue', ({ ctx, query }) => s().lireCatalogueMetriques(ctx, Object.fromEntries(query))],
+      ['PUT', '/api/exp/supervision/catalogue/:id', ({ ctx, params, body }) => s().modifierSeuilsMetrique(ctx, params.id, body), LOTS_APRES],
+      ['POST', '/api/exp/supervision/capturer', ({ ctx, body }) => s().capturerMetriques(ctx, body), LOTS_APRES],
+      ['GET', '/api/exp/supervision/snapshots', ({ ctx, query }) => s().listerSnapshots(ctx, Object.fromEntries(query))],
+      ['GET', '/api/exp/supervision/alertes', ({ ctx, query }) => s().listerAlertes(ctx, Object.fromEntries(query))],
+      ['POST', '/api/exp/supervision/alertes/:id/acquitter', ({ ctx, params, body }) => s().acquitterAlerte(ctx, params.id, body), LOTS_APRES],
+      ['GET', '/api/exp/supervision/config-export', ({ ctx, query }) => s().exporterConfigMonitoring(ctx, Object.fromEntries(query))],
+      ['POST', '/api/exp/supervision/sondes/executer', ({ ctx, body }) => s().executerSondes(ctx, body), LOTS_APRES],
+      ['GET', '/api/exp/supervision/sondes', ({ ctx, query }) => s().listerSondes(ctx, Object.fromEntries(query))],
+      ['GET', '/api/exp/supervision/slo', ({ ctx, query }) => s().lireSlo(ctx, Object.fromEntries(query))],
+      ['PUT', '/api/exp/supervision/slo', ({ ctx, body }) => s().modifierSlo(ctx, body), LOTS_APRES],
+
+      // EXP_P_ Performances, Baselines, Santé SQL & Simulateur Capacitaire
+      ['GET', '/api/exp/perf/baselines', ({ ctx }) => s().listerBaselines(ctx)],
+      ['PUT', '/api/exp/perf/baselines/:id', ({ ctx, params, body }) => s().modifierBaseline(ctx, params.id, body), LOTS_APRES],
+      ['GET', '/api/exp/perf/bancs', ({ ctx, query }) => s().listerBancs(ctx, Object.fromEntries(query))],
+      ['POST', '/api/exp/perf/bancs/importer', ({ ctx, body }) => s().importerBanc(ctx, body), LOTS_APRES],
+      ['GET', '/api/exp/perf/sql-sante', ({ ctx, query }) => s().lireSqlSante(ctx, Object.fromEntries(query))],
+      ['GET', '/api/exp/perf/reqid', ({ ctx, query }) => s().rechercherReqId(ctx, Object.fromEntries(query))],
+      ['POST', '/api/exp/perf/simuler-capacite', ({ ctx, body }) => s().simulerCapacite(ctx, body)],
 
       // EXP_D_ Distribution N3 (EXP-P3 / Lot D)
       ['GET', '/api/exp/distrib/catalogue', ({ ctx, query }) => s().lireCatalogueDistrib(ctx, Object.fromEntries(query))],

@@ -160,7 +160,92 @@ export async function scenarioExp({ parler, cookie, requestKey }) {
   await dire('GET', `/api/exp/incidents/tickets/${incCree.incidentId}/postmortem`);
   await dire('GET', `/api/exp/incidents/tickets?instanceId=${localId}`);
 
-  // 6. EXP_D_ : Catalogue & Distribution N3, Compatibilité SQL, Matrice Flotte & Plans install/uninstall (EXP-P3 / Lot D).
+  // 6. EXP_S_ : Supervision 23+ métriques, Seuils, Capture, Alertes SQL, Config OBS-01, 5 Sondes & SLO.
+  const cat = await dire('GET', `/api/exp/supervision/catalogue?instanceId=${localId}`);
+  const metP95 = cat.items.find((m) => m.metricName === 'rjs_http_request_duration_ms_p95') ?? cat.items[0];
+  await dire('PUT', `/api/exp/supervision/catalogue/${metP95.id}`, {
+    expectedRevision: metP95.revision,
+    warnThreshold: 250,
+    critThreshold: 1000,
+    enabled: true,
+  });
+  await dire('POST', '/api/exp/supervision/capturer', {
+    requestKey: requestKey(),
+    instanceId: localId,
+    httpReqTotal: 120,
+    http5xxTotal: 0,
+    p50Ms: 12,
+    p95Ms: 320,
+    p99Ms: 410,
+    chubDemandes: 110,
+    chubErreurs: 1,
+    chub429: 0,
+    horsChub404: 0,
+    sseActive: 2,
+    draining: false,
+    rssMb: 180,
+    lruLoaded: 4,
+    lruMax: 64,
+    lruEvictions: 0,
+    pgPoolTotal: 4,
+    pgPoolWaiting: 0,
+    pgListenOk: true,
+    sqlDeadTuples: 25,
+  });
+  await dire('GET', `/api/exp/supervision/snapshots?instanceId=${localId}`);
+  const alertes = await dire('GET', `/api/exp/supervision/alertes?instanceId=${localId}`);
+  if (alertes.items[0]) {
+    await dire('POST', `/api/exp/supervision/alertes/${alertes.items[0].id}/acquitter`, {
+      expectedRevision: alertes.items[0].revision,
+      status: 'acknowledged',
+    });
+  }
+  await dire('GET', `/api/exp/supervision/config-export?instanceId=${localId}`);
+  await dire('POST', '/api/exp/supervision/sondes/executer', {
+    requestKey: requestKey(),
+    instanceId: localId,
+    mode: 'simule',
+    probedAt: '2026-12-10T10:00:00.000Z',
+  });
+  await dire('GET', `/api/exp/supervision/sondes?instanceId=${localId}`);
+  await dire('GET', `/api/exp/supervision/slo?instanceId=${localId}`);
+  await dire('PUT', '/api/exp/supervision/slo', {
+    instanceId: localId,
+    availabilityPctX100: 9990,
+    readP95Ms: 100,
+    writeP95Ms: 250,
+    maxNightAgeH: 26,
+  });
+
+  // 7. EXP_P_ : Baselines officielles, Bancs comparés SQL, Santé PG 17, x-request-id & Simulateur T1–T4 SQL.
+  const baselines = await dire('GET', '/api/exp/perf/baselines');
+  if (baselines.items[0]) {
+    await dire('PUT', `/api/exp/perf/baselines/${baselines.items[0].id}`, {
+      expectedRevision: baselines.items[0].revision,
+      referenceVal: baselines.items[0].referenceVal,
+      regressionPctLimit: baselines.items[0].regressionPctLimit,
+    });
+  }
+  await dire('POST', '/api/exp/perf/bancs/importer', {
+    requestKey: requestKey(),
+    instanceId: localId,
+    benchKind: 'volumetrie_10k',
+    commitSha: 'db6dcb58',
+    ranAt: '2026-12-10T10:05:00.000Z',
+    measuredVal: 920,
+    metrics: { ecritureP50CentiemesMs: 920, ecritureP95CentiemesMs: 1050 },
+    notes: 'Banc 10k contrat nominal',
+  });
+  await dire('GET', `/api/exp/perf/bancs?instanceId=${localId}`);
+  await dire('GET', `/api/exp/perf/sql-sante?instanceId=${localId}`);
+  await dire('GET', `/api/exp/perf/reqid?instanceId=${localId}&reqId=contrat-001`);
+  await dire('POST', '/api/exp/perf/simuler-capacite', {
+    users: 25,
+    opsTotal: 200000,
+    replicas: 2,
+  });
+
+  // 8. EXP_D_ : Catalogue & Distribution N3, Compatibilité SQL, Matrice Flotte & Plans install/uninstall (EXP-P3 / Lot D).
   await dire('GET', `/api/exp/distrib/catalogue?instanceId=${localId}`);
   const pkgCree = await dire('POST', '/api/exp/distrib/paquets', {
     requestKey: requestKey(),
@@ -221,6 +306,6 @@ export async function scenarioExp({ parler, cookie, requestKey }) {
     tables: ['ATC_items'],
   });
 
-  // 7. Relit synthèse finale avec toutes les données peuplées (ageDerniereNuitHeures, règle 3-2-1, etc.).
+  // 9. Relit synthèse finale avec toutes les données peuplées (ageDerniereNuitHeures, règle 3-2-1, etc.).
   await dire('GET', `/api/exp/core/synthese?instanceId=${localId}`);
 }

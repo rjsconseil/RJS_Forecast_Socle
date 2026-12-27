@@ -1,12 +1,21 @@
 import { Injectable, inject } from '@angular/core';
 import { ChubClient } from '../../chub/chub-client.service';
 import type {
+  ExpAlertEvalRow,
+  ExpAlertRow,
+  ExpAlertStatus,
   ExpBackupLocation,
   ExpBackupRow,
+  ExpBaselineCompRow,
+  ExpBaselineRow,
+  ExpBenchKind,
+  ExpBenchmarkRow,
+  ExpCapacitySimResult,
   ExpCatalogueDistribData,
   ExpCheckRow,
   ExpCheckType,
   ExpCompatResult,
+  ExpConfigExport,
   ExpDeploymentRow,
   ExpDeploymentStatus,
   ExpEnvironment,
@@ -22,15 +31,23 @@ import type {
   ExpManifestRow,
   ExpMatriceFlotteData,
   ExpMcoEtatData,
+  ExpMetricComparator,
+  ExpMetricDefRow,
   ExpPackageCategory,
   ExpPackageRow,
   ExpPostmortemExport,
+  ExpProbeRow,
   ExpReleaseRow,
+  ExpReqIdResult,
   ExpRitualRow,
   ExpRunbookRow,
   ExpSecretCategory,
   ExpSecretRotationRow,
   ExpSeverity,
+  ExpSloData,
+  ExpSloTargetRow,
+  ExpSnapshotRow,
+  ExpSqlHealthData,
   ExpSyntheseData,
   ExpUninstallPlan,
 } from './exp.types';
@@ -315,5 +332,169 @@ export class ExpAcces {
     tables?: string[];
   }): Promise<ExpUninstallPlan> {
     return this.chub.apercevoirDonnees('CHUB.EXP.DISTRIB.DESINSTALLATION.PLANIFIER', { ...input });
+  }
+
+  // --- EXP_S_ : Supervision 23+ métriques, Alertes SQL, Config OBS-01, 5 Sondes & SLO ---
+  lireCatalogueMetriques(
+    instanceId?: string | null,
+    family?: string,
+  ): Promise<{ instanceId: string | null; items: ExpMetricDefRow[]; evaluations: ExpAlertEvalRow[] }> {
+    return this.chub.lireDonnees('CHUB.EXP.SUPERVISION.CATALOGUE.LIRE', {
+      ...(instanceId ? { instanceId } : {}),
+      ...(family ? { family } : {}),
+    });
+  }
+
+  modifierSeuilsMetrique(
+    id: string,
+    expectedRevision: number,
+    patch: Partial<{
+      warnThreshold: number | null;
+      critThreshold: number | null;
+      comparator: ExpMetricComparator;
+      runbookCode: string;
+      enabled: boolean;
+    }>,
+  ): Promise<{ metricDef: ExpMetricDefRow }> {
+    return this.chub.executerDonnees('CHUB.EXP.SUPERVISION.SEUILS.MODIFIER', { id, ...patch }, { expectedRevision });
+  }
+
+  capturerMetriques(
+    input: { instanceId?: string | null; [k: string]: unknown } = {},
+  ): Promise<{
+    snapshotId: string;
+    snapshot: ExpSnapshotRow;
+    alertesDeclenchees: ExpAlertRow[];
+    alertesResolues: ExpAlertRow[];
+    evaluations: ExpAlertEvalRow[];
+  }> {
+    return this.chub.executerDonnees('CHUB.EXP.SUPERVISION.CAPTURER', { ...input });
+  }
+
+  listerSnapshots(
+    instanceId?: string | null,
+  ): Promise<{ instanceId: string | null; items: ExpSnapshotRow[]; evaluations: ExpAlertEvalRow[] }> {
+    return this.chub.lireDonnees('CHUB.EXP.SUPERVISION.SNAPSHOTS.LISTER', instanceId ? { instanceId } : {});
+  }
+
+  listerAlertes(
+    instanceId?: string | null,
+    status?: ExpAlertStatus,
+  ): Promise<{ instanceId: string | null; items: ExpAlertRow[]; evaluations: ExpAlertEvalRow[] }> {
+    return this.chub.lireDonnees('CHUB.EXP.SUPERVISION.ALERTES.LISTER', {
+      ...(instanceId ? { instanceId } : {}),
+      ...(status ? { status } : {}),
+    });
+  }
+
+  acquitterAlerte(
+    id: string,
+    expectedRevision: number,
+    input: { status?: ExpAlertStatus; linkedTicketId?: string | null } = {},
+  ): Promise<{ alert: ExpAlertRow }> {
+    return this.chub.executerDonnees(
+      'CHUB.EXP.SUPERVISION.ALERTES.ACQUITTER',
+      { id, ...input },
+      { expectedRevision },
+    );
+  }
+
+  exporterConfigMonitoring(instanceId?: string | null): Promise<ExpConfigExport> {
+    return this.chub.lireDonnees('CHUB.EXP.SUPERVISION.CONFIG_EXPORTER', instanceId ? { instanceId } : {});
+  }
+
+  executerSondes(input: {
+    instanceId?: string | null;
+    baseUrl?: string;
+    mode?: 'reel' | 'simule';
+  } = {}): Promise<{
+    instanceId: string;
+    probedAt: string;
+    ok: boolean;
+    reussies: number;
+    total: number;
+    probes: ExpProbeRow[];
+  }> {
+    return this.chub.executerDonnees('CHUB.EXP.SUPERVISION.SONDES.EXECUTER', { ...input });
+  }
+
+  listerSondes(
+    instanceId?: string | null,
+  ): Promise<{ instanceId: string | null; items: ExpProbeRow[]; dernierLot: ExpProbeRow[] }> {
+    return this.chub.lireDonnees('CHUB.EXP.SUPERVISION.SONDES.LISTER', instanceId ? { instanceId } : {});
+  }
+
+  lireSlo(instanceId?: string | null): Promise<ExpSloData> {
+    return this.chub.lireDonnees('CHUB.EXP.SUPERVISION.SLO.LIRE', instanceId ? { instanceId } : {});
+  }
+
+  modifierSlo(
+    input: {
+      instanceId?: string | null;
+      availabilityPctX100?: number;
+      readP95Ms?: number;
+      writeP95Ms?: number;
+      maxNightAgeH?: number;
+    },
+    expectedRevision?: number,
+  ): Promise<{ target: ExpSloTargetRow }> {
+    return this.chub.executerDonnees(
+      'CHUB.EXP.SUPERVISION.SLO.MODIFIER',
+      { ...input },
+      expectedRevision !== undefined ? { expectedRevision } : undefined,
+    );
+  }
+
+  // --- EXP_P_ : Performances, Baselines officielles, Santé PG 17, x-request-id & Capacité T1–T4 ---
+  listerBaselines(): Promise<{ items: ExpBaselineRow[] }> {
+    return this.chub.lireDonnees('CHUB.EXP.PERF.BASELINES.LISTER', {});
+  }
+
+  modifierBaseline(
+    id: string,
+    expectedRevision: number,
+    patch: Partial<{ metricKey: string; referenceVal: number; regressionPctLimit: number; unit: string }>,
+  ): Promise<{ baseline: ExpBaselineRow }> {
+    return this.chub.executerDonnees('CHUB.EXP.PERF.BASELINES.MODIFIER', { id, ...patch }, { expectedRevision });
+  }
+
+  listerBancs(
+    instanceId?: string | null,
+  ): Promise<{ instanceId: string | null; items: ExpBenchmarkRow[]; comparaisons: ExpBaselineCompRow[] }> {
+    return this.chub.lireDonnees('CHUB.EXP.PERF.BANCS.LISTER', instanceId ? { instanceId } : {});
+  }
+
+  importerBanc(input: {
+    instanceId?: string | null;
+    benchKind: ExpBenchKind;
+    commitSha?: string;
+    measuredVal?: number;
+    metrics?: Record<string, unknown>;
+    notes?: string;
+  }): Promise<{ benchmarkId: string; benchmark: ExpBenchmarkRow; comparaison: ExpBaselineCompRow | null }> {
+    return this.chub.executerDonnees('CHUB.EXP.PERF.BANCS.IMPORTER', { ...input });
+  }
+
+  lireSqlSante(instanceId?: string | null): Promise<ExpSqlHealthData> {
+    return this.chub.lireDonnees('CHUB.EXP.PERF.SQL_SANTE.LIRE', instanceId ? { instanceId } : {});
+  }
+
+  rechercherReqId(reqId: string, instanceId?: string | null): Promise<ExpReqIdResult> {
+    return this.chub.lireDonnees('CHUB.EXP.PERF.REQID.RECHERCHER', {
+      reqId,
+      ...(instanceId ? { instanceId } : {}),
+    });
+  }
+
+  simulerCapacite(input: {
+    users: number;
+    opsTotal: number;
+    replicas?: number | null;
+  }): Promise<ExpCapacitySimResult> {
+    return this.chub.apercevoirDonnees('CHUB.EXP.PERF.SIMULER_CAPACITE', {
+      users: input.users,
+      opsTotal: input.opsTotal,
+      ...(input.replicas !== undefined && input.replicas !== null ? { replicas: input.replicas } : {}),
+    });
   }
 }

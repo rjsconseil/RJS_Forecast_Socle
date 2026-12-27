@@ -396,6 +396,24 @@ export type ChubDemande =
   | 'CHUB.EXP.INCIDENTS.TICKETS.AVANCER_ETAPE'
   | 'CHUB.EXP.INCIDENTS.TICKETS.CLOTURER'
   | 'CHUB.EXP.INCIDENTS.TICKETS.EXPORTER_POSTMORTEM'
+  | 'CHUB.EXP.SUPERVISION.CATALOGUE.LIRE'
+  | 'CHUB.EXP.SUPERVISION.SEUILS.MODIFIER'
+  | 'CHUB.EXP.SUPERVISION.CAPTURER'
+  | 'CHUB.EXP.SUPERVISION.SNAPSHOTS.LISTER'
+  | 'CHUB.EXP.SUPERVISION.ALERTES.LISTER'
+  | 'CHUB.EXP.SUPERVISION.ALERTES.ACQUITTER'
+  | 'CHUB.EXP.SUPERVISION.CONFIG_EXPORTER'
+  | 'CHUB.EXP.SUPERVISION.SONDES.EXECUTER'
+  | 'CHUB.EXP.SUPERVISION.SONDES.LISTER'
+  | 'CHUB.EXP.SUPERVISION.SLO.LIRE'
+  | 'CHUB.EXP.SUPERVISION.SLO.MODIFIER'
+  | 'CHUB.EXP.PERF.BASELINES.LISTER'
+  | 'CHUB.EXP.PERF.BASELINES.MODIFIER'
+  | 'CHUB.EXP.PERF.BANCS.LISTER'
+  | 'CHUB.EXP.PERF.BANCS.IMPORTER'
+  | 'CHUB.EXP.PERF.SQL_SANTE.LIRE'
+  | 'CHUB.EXP.PERF.REQID.RECHERCHER'
+  | 'CHUB.EXP.PERF.SIMULER_CAPACITE'
   | 'CHUB.EXP.DISTRIB.CATALOGUE.LIRE'
   | 'CHUB.EXP.DISTRIB.PAQUET.PUBLIER'
   | 'CHUB.EXP.DISTRIB.RELEASE.ENREGISTRER'
@@ -813,6 +831,24 @@ export const CHUB_CONTRATS: Readonly<Record<ChubDemande, ChubContratMeta>> = Obj
   'CHUB.EXP.INCIDENTS.TICKETS.AVANCER_ETAPE': {"demande":"CHUB.EXP.INCIDENTS.TICKETS.AVANCER_ETAPE","domaine":"exp-incidents","acteur":"exp","effet":"mutation","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":true,"exigeUtilisateur":true,"methode":"POST","route":"/api/exp/incidents/tickets/:id/etapes","paramsChemin":["id"],"parametresFixes":null},
   'CHUB.EXP.INCIDENTS.TICKETS.CLOTURER': {"demande":"CHUB.EXP.INCIDENTS.TICKETS.CLOTURER","domaine":"exp-incidents","acteur":"exp","effet":"mutation","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":true,"exigeUtilisateur":true,"methode":"POST","route":"/api/exp/incidents/tickets/:id/cloturer","paramsChemin":["id"],"parametresFixes":null},
   'CHUB.EXP.INCIDENTS.TICKETS.EXPORTER_POSTMORTEM': {"demande":"CHUB.EXP.INCIDENTS.TICKETS.EXPORTER_POSTMORTEM","domaine":"exp-incidents","acteur":"exp","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/exp/incidents/tickets/:id/postmortem","paramsChemin":["id"],"parametresFixes":null},
+  'CHUB.EXP.SUPERVISION.CATALOGUE.LIRE': {"demande":"CHUB.EXP.SUPERVISION.CATALOGUE.LIRE","domaine":"exp-supervision","acteur":"exp","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/exp/supervision/catalogue","paramsChemin":[],"parametresFixes":null},
+  'CHUB.EXP.SUPERVISION.SEUILS.MODIFIER': {"demande":"CHUB.EXP.SUPERVISION.SEUILS.MODIFIER","domaine":"exp-supervision","acteur":"exp","effet":"mutation","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":true,"exigeUtilisateur":true,"methode":"PUT","route":"/api/exp/supervision/catalogue/:id","paramsChemin":["id"],"parametresFixes":null},
+  'CHUB.EXP.SUPERVISION.CAPTURER': {"demande":"CHUB.EXP.SUPERVISION.CAPTURER","domaine":"exp-supervision","acteur":"exp","effet":"mutation","transport":"json","publique":false,"idempotence":true,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"POST","route":"/api/exp/supervision/capturer","paramsChemin":[],"parametresFixes":null},
+  'CHUB.EXP.SUPERVISION.SNAPSHOTS.LISTER': {"demande":"CHUB.EXP.SUPERVISION.SNAPSHOTS.LISTER","domaine":"exp-supervision","acteur":"exp","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/exp/supervision/snapshots","paramsChemin":[],"parametresFixes":null},
+  'CHUB.EXP.SUPERVISION.ALERTES.LISTER': {"demande":"CHUB.EXP.SUPERVISION.ALERTES.LISTER","domaine":"exp-supervision","acteur":"exp","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/exp/supervision/alertes","paramsChemin":[],"parametresFixes":null},
+  'CHUB.EXP.SUPERVISION.ALERTES.ACQUITTER': {"demande":"CHUB.EXP.SUPERVISION.ALERTES.ACQUITTER","domaine":"exp-supervision","acteur":"exp","effet":"mutation","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":true,"exigeUtilisateur":true,"methode":"POST","route":"/api/exp/supervision/alertes/:id/acquitter","paramsChemin":["id"],"parametresFixes":null},
+  'CHUB.EXP.SUPERVISION.CONFIG_EXPORTER': {"demande":"CHUB.EXP.SUPERVISION.CONFIG_EXPORTER","domaine":"exp-supervision","acteur":"exp","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/exp/supervision/config-export","paramsChemin":[],"parametresFixes":null},
+  'CHUB.EXP.SUPERVISION.SONDES.EXECUTER': {"demande":"CHUB.EXP.SUPERVISION.SONDES.EXECUTER","domaine":"exp-supervision","acteur":"exp","effet":"mutation","transport":"json","publique":false,"idempotence":true,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"POST","route":"/api/exp/supervision/sondes/executer","paramsChemin":[],"parametresFixes":null},
+  'CHUB.EXP.SUPERVISION.SONDES.LISTER': {"demande":"CHUB.EXP.SUPERVISION.SONDES.LISTER","domaine":"exp-supervision","acteur":"exp","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/exp/supervision/sondes","paramsChemin":[],"parametresFixes":null},
+  'CHUB.EXP.SUPERVISION.SLO.LIRE': {"demande":"CHUB.EXP.SUPERVISION.SLO.LIRE","domaine":"exp-supervision","acteur":"exp","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/exp/supervision/slo","paramsChemin":[],"parametresFixes":null},
+  'CHUB.EXP.SUPERVISION.SLO.MODIFIER': {"demande":"CHUB.EXP.SUPERVISION.SLO.MODIFIER","domaine":"exp-supervision","acteur":"exp","effet":"mutation","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"PUT","route":"/api/exp/supervision/slo","paramsChemin":[],"parametresFixes":null},
+  'CHUB.EXP.PERF.BASELINES.LISTER': {"demande":"CHUB.EXP.PERF.BASELINES.LISTER","domaine":"exp-perf","acteur":"exp","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/exp/perf/baselines","paramsChemin":[],"parametresFixes":null},
+  'CHUB.EXP.PERF.BASELINES.MODIFIER': {"demande":"CHUB.EXP.PERF.BASELINES.MODIFIER","domaine":"exp-perf","acteur":"exp","effet":"mutation","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":true,"exigeUtilisateur":true,"methode":"PUT","route":"/api/exp/perf/baselines/:id","paramsChemin":["id"],"parametresFixes":null},
+  'CHUB.EXP.PERF.BANCS.LISTER': {"demande":"CHUB.EXP.PERF.BANCS.LISTER","domaine":"exp-perf","acteur":"exp","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/exp/perf/bancs","paramsChemin":[],"parametresFixes":null},
+  'CHUB.EXP.PERF.BANCS.IMPORTER': {"demande":"CHUB.EXP.PERF.BANCS.IMPORTER","domaine":"exp-perf","acteur":"exp","effet":"mutation","transport":"json","publique":false,"idempotence":true,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"POST","route":"/api/exp/perf/bancs/importer","paramsChemin":[],"parametresFixes":null},
+  'CHUB.EXP.PERF.SQL_SANTE.LIRE': {"demande":"CHUB.EXP.PERF.SQL_SANTE.LIRE","domaine":"exp-perf","acteur":"exp","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/exp/perf/sql-sante","paramsChemin":[],"parametresFixes":null},
+  'CHUB.EXP.PERF.REQID.RECHERCHER': {"demande":"CHUB.EXP.PERF.REQID.RECHERCHER","domaine":"exp-perf","acteur":"exp","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/exp/perf/reqid","paramsChemin":[],"parametresFixes":null},
+  'CHUB.EXP.PERF.SIMULER_CAPACITE': {"demande":"CHUB.EXP.PERF.SIMULER_CAPACITE","domaine":"exp-perf","acteur":"exp","effet":"apercu","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"POST","route":"/api/exp/perf/simuler-capacite","paramsChemin":[],"parametresFixes":null},
   'CHUB.EXP.DISTRIB.CATALOGUE.LIRE': {"demande":"CHUB.EXP.DISTRIB.CATALOGUE.LIRE","domaine":"exp-distrib","acteur":"exp","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/exp/distrib/catalogue","paramsChemin":[],"parametresFixes":null},
   'CHUB.EXP.DISTRIB.PAQUET.PUBLIER': {"demande":"CHUB.EXP.DISTRIB.PAQUET.PUBLIER","domaine":"exp-distrib","acteur":"exp","effet":"mutation","transport":"json","publique":false,"idempotence":true,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"POST","route":"/api/exp/distrib/paquets","paramsChemin":[],"parametresFixes":null},
   'CHUB.EXP.DISTRIB.RELEASE.ENREGISTRER': {"demande":"CHUB.EXP.DISTRIB.RELEASE.ENREGISTRER","domaine":"exp-distrib","acteur":"exp","effet":"mutation","transport":"json","publique":false,"idempotence":true,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"POST","route":"/api/exp/distrib/releases","paramsChemin":[],"parametresFixes":null},

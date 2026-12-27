@@ -1,6 +1,7 @@
 // Sous-module EXP_I_ : Journal des déploiements & Contrôles de réception sûrs en lecture seule.
 import { text } from '../../../moteur/m_validation.mjs';
 import { STATUTS_EXP } from '../etats.mjs';
+import { COLLECTIONS_EXP_OPERATIONS } from '../schemas.mjs';
 import { executerVerificationsLocalesSures } from '../utilitaires.mjs';
 
 const texteOptionnel = (v, defaut = '') => (v === undefined || v === null ? defaut : String(v).trim());
@@ -68,7 +69,7 @@ export function creerServiceInstall({ om, stateOf, exige }) {
         const instance = om.owned(tx.draft, 'expInstance', cible?.id, tx.userId);
 
         const bilan = executerVerificationsLocalesSures({
-          tablesOperations: 10,
+          tablesOperations: COLLECTIONS_EXP_OPERATIONS.length,
           anomaliesDb: 0,
         });
         const check = om.create(tx, 'expCheck', {

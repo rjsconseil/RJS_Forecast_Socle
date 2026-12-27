@@ -1,6 +1,6 @@
 # Champs envoyés et reçus par chaque demande CHUB
 
-Les 398 demandes du catalogue, avec les champs à envoyer et les champs reçus au premier niveau.
+Les 416 demandes du catalogue, avec les champs à envoyer et les champs reçus au premier niveau.
 Le détail complet, sous-champs compris, est dans [`champs-chub.json`](../../api/test/contrat/champs-chub.json).
 
 - *facultatif* : le service lit ce champ, le scénario de relevé ne l'envoie pas. Son type n'est donc pas relevé.
@@ -568,6 +568,34 @@ Fichier généré par `npm run contrat -- --maj` : ne pas le modifier à la main
 | `CHUB.EXP.INCIDENTS.TICKETS.AVANCER_ETAPE` | mutation | `expectedRevision` nombre<br>`id` texte<br>`label` texte<br>`note` texte<br>`requestKey` *facultatif*<br>`status` *facultatif*<br>`stepIndex` nombre | `incident` objet<br>`written` oui-non |
 | `CHUB.EXP.INCIDENTS.TICKETS.CLOTURER` | mutation | `expectedRevision` nombre<br>`id` texte<br>`postmortem` texte<br>`requestKey` *facultatif*<br>`status` texte | `incident` objet<br>`written` oui-non |
 | `CHUB.EXP.INCIDENTS.TICKETS.EXPORTER_POSTMORTEM` | lecture | `id` texte | `exportedAt` horodatage<br>`instance` objet<br>`markdown` texte<br>`runbook` objet<br>`schema` texte<br>`ticket` objet |
+
+## exp-supervision
+
+| Demande | Effet | Champs envoyés | Champs reçus |
+|---|---|---|---|
+| `CHUB.EXP.SUPERVISION.CATALOGUE.LIRE` | lecture | `axis` *facultatif*<br>`enabled` *facultatif*<br>`family` *facultatif*<br>`instanceId` texte | `evaluations` liste<br>`evaluations[]` objet<br>`instanceId` texte<br>`items` liste<br>`items[]` objet |
+| `CHUB.EXP.SUPERVISION.SEUILS.MODIFIER` | mutation | `comparator` *facultatif*<br>`critThreshold` nombre<br>`enabled` oui-non<br>`expectedRevision` nombre<br>`id` texte<br>`requestKey` *facultatif*<br>`runbookCode` *facultatif*<br>`warnThreshold` nombre | `metricDef` objet<br>`written` oui-non |
+| `CHUB.EXP.SUPERVISION.CAPTURER` | mutation | `capturedAt` *facultatif*<br>`chub429` nombre<br>`chubDemandes` nombre<br>`chubErreurs` nombre<br>`draining` oui-non<br>`horsChub404` nombre<br>`http5xxTotal` nombre<br>`httpReqTotal` nombre<br>`instanceId` texte<br>`lruEvictions` nombre<br>`lruLoaded` nombre<br>`lruMax` nombre<br>`p50Ms` nombre<br>`p95Ms` nombre<br>`p99Ms` nombre<br>`pgListenOk` oui-non<br>`pgPoolTotal` nombre<br>`pgPoolWaiting` nombre<br>`rawMetrics` *facultatif*<br>`requestKey` texte<br>`rssMb` nombre<br>`sqlDeadTuples` nombre<br>`sseActive` nombre | `alertesDeclenchees` liste<br>`alertesDeclenchees[]` objet<br>`alertesResolues` liste<br>`evaluations` liste<br>`evaluations[]` objet<br>`replayed` oui-non<br>`snapshot` objet<br>`snapshotId` texte |
+| `CHUB.EXP.SUPERVISION.SNAPSHOTS.LISTER` | lecture | `instanceId` texte | `evaluations` liste<br>`evaluations[]` objet<br>`instanceId` texte<br>`items` liste<br>`items[]` objet |
+| `CHUB.EXP.SUPERVISION.ALERTES.LISTER` | lecture | `axis` *facultatif*<br>`instanceId` texte<br>`severity` *facultatif*<br>`status` *facultatif* | `evaluations` liste<br>`evaluations[]` objet<br>`instanceId` texte<br>`items` liste<br>`items[]` objet |
+| `CHUB.EXP.SUPERVISION.ALERTES.ACQUITTER` | mutation | `expectedRevision` nombre<br>`id` texte<br>`linkedTicketId` *facultatif*<br>`requestKey` *facultatif*<br>`status` texte | `alert` objet<br>`written` oui-non |
+| `CHUB.EXP.SUPERVISION.CONFIG_EXPORTER` | lecture | `instanceId` texte | `alertsForecastYml` texte<br>`exportedAt` horodatage<br>`grafanaDashboardJson` texte<br>`instance` objet<br>`prometheusYml` texte<br>`schema` texte |
+| `CHUB.EXP.SUPERVISION.SONDES.EXECUTER` | mutation | `baseUrl` *facultatif*<br>`instanceId` texte<br>`mode` texte<br>`probedAt` horodatage<br>`requestKey` texte<br>`resultats` *facultatif* | `instanceId` texte<br>`ok` oui-non<br>`probedAt` horodatage<br>`probes` liste<br>`probes[]` objet<br>`replayed` oui-non<br>`reussies` nombre<br>`total` nombre |
+| `CHUB.EXP.SUPERVISION.SONDES.LISTER` | lecture | `instanceId` texte<br>`probeType` *facultatif* | `dernierLot` liste<br>`dernierLot[]` objet<br>`instanceId` texte<br>`items` liste<br>`items[]` objet |
+| `CHUB.EXP.SUPERVISION.SLO.LIRE` | lecture | `instanceId` texte | `instanceId` texte<br>`slo` objet<br>`target` objet |
+| `CHUB.EXP.SUPERVISION.SLO.MODIFIER` | mutation | `availabilityPctX100` nombre<br>`expectedRevision` *facultatif*<br>`instanceId` texte<br>`maxNightAgeH` nombre<br>`readP95Ms` nombre<br>`requestKey` *facultatif*<br>`writeP95Ms` nombre | `target` objet<br>`written` oui-non |
+
+## exp-perf
+
+| Demande | Effet | Champs envoyés | Champs reçus |
+|---|---|---|---|
+| `CHUB.EXP.PERF.BASELINES.LISTER` | lecture | — | `items` liste<br>`items[]` objet |
+| `CHUB.EXP.PERF.BASELINES.MODIFIER` | mutation | `expectedRevision` nombre<br>`id` texte<br>`metricKey` *facultatif*<br>`referenceVal` nombre<br>`regressionPctLimit` nombre<br>`requestKey` *facultatif*<br>`unit` *facultatif* | `baseline` objet<br>`written` oui-non |
+| `CHUB.EXP.PERF.BANCS.LISTER` | lecture | `benchKind` *facultatif*<br>`instanceId` texte | `comparaisons` liste<br>`comparaisons[]` objet<br>`instanceId` texte<br>`items` liste<br>`items[]` objet |
+| `CHUB.EXP.PERF.BANCS.IMPORTER` | mutation | `benchKind` texte<br>`commitSha` texte<br>`instanceId` texte<br>`measuredVal` nombre<br>`metrics` objet<br>`metrics.ecritureP50CentiemesMs` nombre<br>`metrics.ecritureP95CentiemesMs` nombre<br>`notes` texte<br>`ranAt` horodatage<br>`requestKey` texte | `benchmark` objet<br>`benchmarkId` texte<br>`comparaison` objet<br>`replayed` oui-non |
+| `CHUB.EXP.PERF.SQL_SANTE.LIRE` | lecture | `instanceId` texte | `historique` liste<br>`historique[]` objet<br>`instanceId` texte<br>`live` objet |
+| `CHUB.EXP.PERF.REQID.RECHERCHER` | lecture | `instanceId` texte<br>`reqId` texte | `activitesPg` liste<br>`applicationNamePattern` texte<br>`reqId` texte<br>`snapshotsCorrespondants` liste |
+| `CHUB.EXP.PERF.SIMULER_CAPACITE` | apercu | `opsTotal` nombre<br>`replicas` nombre<br>`users` nombre | `entree` objet<br>`recommandation` objet |
 
 ## exp-distrib
 

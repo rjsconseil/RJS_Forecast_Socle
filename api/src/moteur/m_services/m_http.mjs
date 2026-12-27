@@ -413,6 +413,42 @@ export function createHttpHandler(socle, {
     return s ? s.slice(0, 128) : null;
   };
   const listeners = new Set();
+  const buildLiveMetrics = () => {
+    const hist = promMetrics.snapshot();
+    const storeMetrics = socle.store.metrics();
+    const pgStats = typeof engine.poolStats === 'function' ? engine.poolStats() : null;
+    const rssMb = Math.round(process.memoryUsage().rss / (1024 * 1024));
+    return {
+      instanceId,
+      draining,
+      uptimeSeconds: Math.floor((Date.now() - startedAt) / 1000),
+      httpReqTotal: runtimeStats.requests,
+      http4xxTotal: runtimeStats.errors4xx,
+      http5xxTotal: runtimeStats.errors5xx,
+      p50Ms: hist.p50Ms,
+      p95Ms: hist.p95Ms,
+      p99Ms: hist.p99Ms,
+      chubDemandes: runtimeStats.chub.demandes,
+      chubErreurs: runtimeStats.chub.erreurs,
+      chub429: runtimeStats.chub.rateLimited,
+      horsChub404: runtimeStats.chub.horsChubRejected,
+      sseActive: listeners.size,
+      rssMb,
+      lruLoaded: storeMetrics.loadedPartitions ?? 0,
+      lruMax: storeMetrics.maxPartitions ?? 0,
+      lruCommits: storeMetrics.stats?.commits ?? 0,
+      lruRetries: storeMetrics.stats?.retries ?? 0,
+      lruEvictions: storeMetrics.stats?.evictions ?? 0,
+      pgPoolTotal: pgStats?.total ?? 0,
+      pgPoolIdle: pgStats?.idle ?? 0,
+      pgPoolWaiting: pgStats?.waiting ?? 0,
+      pgPoolErrors: pgStats?.errors ?? 0,
+      pgListenOk: Boolean(pgStats?.listenConnected ?? true),
+    };
+  };
+  for (const [, cibleSocle] of moteursMap) {
+    if (cibleSocle?.runtime) cibleSocle.runtime.liveMetrics = buildLiveMetrics;
+  }
   function closeSseFor({ userId = null, sessionId = null } = {}) {
     for (const l of [...listeners]) {
       if ((sessionId && l.sessionId === sessionId) || (userId && l.userId === userId)) l.close(true);

@@ -430,6 +430,18 @@ export class DataManager {
     return { relecturesCiblees: this.#relectures.cible, relecturesCompletes: this.#relectures.complet };
   }
 
+  callReadOnlyFunction(fnName, params = []) {
+    return this.engine.callReadOnlyFunction(fnName, params);
+  }
+
+  pgHealthStats() {
+    return this.engine.pgHealthStats();
+  }
+
+  pgActivitySearch(reqId = '') {
+    return this.engine.pgActivitySearch(reqId);
+  }
+
   async directory() { return deepFreeze(await this.engine.directory()); }
   async allOf(collection) { return deepFreeze(await this.engine.findAll(collection)); }
   async findBy(collection, field, value, { unique = false } = {}) {

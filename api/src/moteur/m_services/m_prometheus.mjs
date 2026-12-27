@@ -77,7 +77,36 @@ export function createMetricsCollector() {
   const chubHistograms = new Map();
   const relectures = { cible: 0, complet: 0 };
 
+  const quantileMs = (q) => {
+    if (total <= 0) return 0;
+    const rank = total * q;
+    let prevBound = 0;
+    let prevCount = 0;
+    for (let i = 0; i < BUCKETS.length; i += 1) {
+      const c = counts[i];
+      if (c >= rank) {
+        const span = Math.max(1, c - prevCount);
+        const ratio = Math.max(0, Math.min(1, (rank - prevCount) / span));
+        return Math.round(prevBound + (BUCKETS[i] - prevBound) * ratio);
+      }
+      prevBound = BUCKETS[i];
+      prevCount = c;
+    }
+    return BUCKETS[BUCKETS.length - 1];
+  };
+
   return {
+    snapshot() {
+      return {
+        total,
+        sumMs: Math.round(sumMs * 100) / 100,
+        buckets: [...BUCKETS],
+        counts: [...counts],
+        p50Ms: quantileMs(0.5),
+        p95Ms: quantileMs(0.95),
+        p99Ms: quantileMs(0.99),
+      };
+    },
     observe(durationMs) {
       const ms = Math.max(0, Number(durationMs) || 0);
       total += 1;
