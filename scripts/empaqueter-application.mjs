@@ -175,6 +175,66 @@ export function detecterCadresPartages(fichiersRelatifs, { racine = ROOT } = {})
   return [...trouves].sort();
 }
 
+function plageSemver(version, defaut = '1.3.0') {
+  const propre = String(version ?? defaut).trim();
+  const match = /^(\d+)\.(\d+)\.(\d+)/.exec(propre);
+  if (!match) return `>=${defaut} <2.0.0`;
+  const major = Number(match[1]);
+  return `>=${match[1]}.${match[2]}.${match[3]} <${major + 1}.0.0`;
+}
+
+/**
+ * Lit statiquement les services N2 déclarés (`servicesAppeles: [...]`) dans les sources de l'application,
+ * sans jamais charger ni importer un module métier ou le moteur de Financement.
+ */
+function extraireServicesN2(fiche, fichiersRelatifs, { racine = ROOT } = {}) {
+  const candidats = [
+    fiche.module,
+    ...(fiche.installation ?? []),
+    ...fichiersRelatifs.filter((f) => f.startsWith('api/src/modules/') && f.endsWith('.mjs')),
+  ].map(cheminDepuisPiece).filter(Boolean);
+  const vus = new Set();
+  for (const rel of candidats) {
+    if (vus.has(rel)) continue;
+    vus.add(rel);
+    const abs = join(racine, rel);
+    if (!existsSync(abs) || !statSync(abs).isFile()) continue;
+    const src = readFileSync(abs, 'utf8')
+      .replace(/\/\*[\s\S]*?\*\//g, '')
+      .replace(/\/\/[^\n]*/g, '');
+    const m = /\bservicesAppeles\s*:\s*\[([^\]]*)\]/.exec(src);
+    if (m) {
+      const liste = [...m[1].matchAll(/['"]([^'"]+)['"]/g)].map((x) => x[1].trim()).filter(Boolean);
+      return [...new Set(liste)];
+    }
+  }
+  return [];
+}
+
+/** Déduit statiquement le préfixe CHUB canonique (`CHUB.<DOMAINE>.`) depuis le fichier `fiche.demandes`. */
+function deduireChubPrefix(fiche, { racine = ROOT } = {}) {
+  const rel = cheminDepuisPiece(fiche.demandes);
+  if (!rel) return null;
+  const abs = join(racine, rel);
+  if (existsSync(abs) && statSync(abs).isFile()) {
+    const src = readFileSync(abs, 'utf8')
+      .replace(/\/\*[\s\S]*?\*\//g, '')
+      .replace(/\/\/[^\n]*/g, '');
+    const explicites = [...src.matchAll(/\bdemande\s*:\s*['"](CHUB\.[^'"]+)['"]/g)].map((m) => m[1]);
+    if (explicites.length > 0) {
+      const prefixes = new Set(
+        explicites
+          .map((code) => {
+            const p = /^CHUB\.([^.]+)\./.exec(code);
+            return p ? `CHUB.${p[1]}.` : 'CHUB.';
+          }),
+      );
+      return prefixes.size === 1 ? [...prefixes][0] : 'CHUB.';
+    }
+  }
+  return `CHUB.${fiche.id.toUpperCase().replaceAll('-', '_')}.`;
+}
+
 /** Empaquète une application N3 dans `dest` (dossier autonome + manifeste SHA-256 + tarball optionnel). */
 export function empaqueterApplication({
   id,
@@ -219,6 +279,23 @@ export function empaqueterApplication({
     .update(entrees.map((e) => `${e.chemin}:${e.sha256}`).join('\n'))
     .digest('hex');
 
+  const servicesN2 = extraireServicesN2(fiche, fichiersRelatifs, { racine });
+  const requires = {
+    socle: plageSemver(pkgRacine.version ?? '1.3.0'),
+    moteurSite: '>=3.0.0 <4.0.0',
+    moteurFinancement: '>=1.0.0 <2.0.0',
+    chubProtocol: '1.0.0',
+    servicesN2,
+    groupesN3Optionnels: [],
+  };
+  const database = {
+    schema: fiche.moteur === 'principal' ? 'public' : (fiche.categorie === 'programme' ? 'Program' : 'Operations'),
+    prefix: fiche.section?.prefix ?? null,
+    proceduresPrefix: fiche.section?.prefix ? `PROC_${fiche.section.prefix}_` : null,
+  };
+  const chubPrefix = deduireChubPrefix(fiche, { racine });
+  const basePath = fiche.interfaces?.[0]?.basePath ?? carteOutil.routePath ?? `/${fiche.id}`;
+
   const manifeste = {
     schema: PROTOCOLE_PAQUET_APP_SCHEMA,
     protocoleOutils: PROTOCOLE_OUTILS_VERSION,
@@ -228,6 +305,10 @@ export function empaqueterApplication({
     socleVersion: pkgRacine.version ?? '1.0.0',
     categorie: fiche.categorie,
     moteur: fiche.moteur,
+    requires,
+    database,
+    chubPrefix,
+    basePath,
     cadresPartages,
     carteOutil,
     fiche: ficheBrute,

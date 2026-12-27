@@ -737,6 +737,7 @@ export function createHttpHandler(socle, {
       if (chubObs.acteur) {
         runtimeStats.chub.parActeur[chubObs.acteur] = (runtimeStats.chub.parActeur[chubObs.acteur] ?? 0) + 1;
       }
+      promMetrics.observeChub(chubObs.domaine, chubObs.effet, durationMs);
       if (status >= 500 || process.env.SOCLE_LOG_JSON === '1' || process.env.SOCLE_LOG === '1') {
         logEvent(status >= 500 ? 'error' : (status >= 400 ? 'warn' : 'info'), 'chub.demande', {
           instanceId,
@@ -833,13 +834,15 @@ export function createHttpHandler(socle, {
               pg: typeof cibleSocle.store.engine.poolStats === 'function' ? cibleSocle.store.engine.poolStats() : null,
             }))
           : null;
+        const storeMetrics = socle.store.metrics();
+        const relectureStats = typeof socle.store.relectureMetrics === 'function' ? socle.store.relectureMetrics() : null;
         const body = promMetrics.format({
           instanceId,
           draining,
           startedAt,
           runtimeStats,
           sseActive: listeners.size,
-          store: socle.store.metrics(),
+          store: relectureStats ? { ...storeMetrics, ...relectureStats } : storeMetrics,
           pg: typeof engine.poolStats === 'function' ? engine.poolStats() : null,
           moteurs: moteursProm,
         });

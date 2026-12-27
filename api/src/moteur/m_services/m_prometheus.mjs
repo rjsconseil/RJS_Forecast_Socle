@@ -1,10 +1,65 @@
-// Observabilité production (Palier 4A) :
+// Observabilité production (Palier 4A + enrichissement additif OBS-03) :
 // - propagation W3C Trace Context (`traceparent: 00-<32hex>-<16hex>-01`)
 // - exposition Prometheus (`GET /metrics`, format text/plain; version=0.0.4) sans dépendance externe.
 import { randomBytes } from 'node:crypto';
 
 const TRACEPARENT_RE = /^00-([0-9a-f]{32})-([0-9a-f]{16})-([0-9a-f]{2})$/i;
 const BUCKETS = [10, 50, 100, 250, 500, 1000, 5000];
+
+/** Les 8 domaines principaux CHUB retenus pour borner la cardinalité Prometheus (`autre` pour le reste). */
+export const CHUB_DOMAINES_PRINCIPAUX = Object.freeze([
+  'session',
+  'administration',
+  'noyau',
+  'operations',
+  'patrimoine',
+  'financement',
+  'programme',
+  'exploitation',
+]);
+
+const DOMAINES_SET = new Set(CHUB_DOMAINES_PRINCIPAUX);
+/** @type {Readonly<Record<string, string>>} */
+const DOMAINES_ALIASES = Object.freeze({
+  profils: 'session',
+  interface: 'session',
+  'temps-reel': 'session',
+  admin: 'administration',
+  reglages: 'administration',
+  inspection: 'administration',
+  navigation: 'administration',
+  projets: 'noyau',
+  cycle: 'noyau',
+  calendrier: 'noyau',
+  mouvements: 'operations',
+  pilotage: 'operations',
+  postes: 'operations',
+  cloture: 'operations',
+  composition: 'operations',
+  budget: 'operations',
+  'budget-mw': 'operations',
+  'patrimoine-mw': 'patrimoine',
+  financer: 'financement',
+});
+
+const EFFETS_SET = new Set(['lecture', 'apercu', 'mutation', 'flux', 'telechargement']);
+
+/** Normalise un domaine CHUB vers l'un des 8 domaines principaux ou `'autre'` (cardinalité bornée). */
+export function normaliserDomaineChub(domaine) {
+  const raw = String(domaine ?? '').trim().toLowerCase();
+  if (!raw) return 'autre';
+  if (DOMAINES_SET.has(raw)) return raw;
+  if (Object.hasOwn(DOMAINES_ALIASES, raw)) return DOMAINES_ALIASES[raw];
+  if (raw.startsWith('programme-')) return 'programme';
+  if (raw.startsWith('exploitation-') || raw.startsWith('exp-')) return 'exploitation';
+  return 'autre';
+}
+
+/** Normalise un effet CHUB vers la liste fermée des effets ou `'autre'`. */
+export function normaliserEffetChub(effet) {
+  const raw = String(effet ?? '').trim().toLowerCase();
+  return EFFETS_SET.has(raw) ? raw : 'autre';
+}
 
 export function resolveTrace(headerValue) {
   const m = TRACEPARENT_RE.exec(String(headerValue ?? '').trim());
@@ -18,6 +73,10 @@ export function createMetricsCollector() {
   const counts = new Array(BUCKETS.length + 1).fill(0);
   let sumMs = 0;
   let total = 0;
+  /** @type {Map<string, { domaine: string, effet: string, counts: number[], sumMs: number, total: number }>} */
+  const chubHistograms = new Map();
+  const relectures = { cible: 0, complet: 0 };
+
   return {
     observe(durationMs) {
       const ms = Math.max(0, Number(durationMs) || 0);
@@ -27,6 +86,29 @@ export function createMetricsCollector() {
         if (ms <= BUCKETS[i]) counts[i] += 1;
       }
       counts[BUCKETS.length] += 1;
+    },
+    /** Enregistre une latence CHUB par domaine normalisé (8 principaux ou `'autre'`) et effet (OBS-03). */
+    observeChub(domaine, effet, durationMs) {
+      const d = normaliserDomaineChub(domaine);
+      const e = normaliserEffetChub(effet);
+      const key = `${d}\0${e}`;
+      let entry = chubHistograms.get(key);
+      if (!entry) {
+        entry = { domaine: d, effet: e, counts: new Array(BUCKETS.length + 1).fill(0), sumMs: 0, total: 0 };
+        chubHistograms.set(key, entry);
+      }
+      const ms = Math.max(0, Number(durationMs) || 0);
+      entry.total += 1;
+      entry.sumMs += ms;
+      for (let i = 0; i < BUCKETS.length; i += 1) {
+        if (ms <= BUCKETS[i]) entry.counts[i] += 1;
+      }
+      entry.counts[BUCKETS.length] += 1;
+    },
+    /** Enregistre une relecture de lots SQL selon son mode (`'cible'` ou `'complet'`, OBS-03). */
+    observeRelecture(mode) {
+      if (mode === 'cible') relectures.cible += 1;
+      else if (mode === 'complet') relectures.complet += 1;
     },
     /** @param {{ instanceId: string, draining: boolean, startedAt: number, runtimeStats: any, sseActive: number, store: any, pg: any, moteurs?: Array<{ id: string, schema?: string | null, store?: any, pg?: any }> | null }} opts */
     format({ instanceId, draining, startedAt, runtimeStats, sseActive, store, pg, moteurs = null }) {
@@ -77,6 +159,24 @@ export function createMetricsCollector() {
           `rjs_chub_rate_limited_total{${inst}} ${runtimeStats.chub.rateLimited ?? 0}`,
         );
       }
+      if (chubHistograms.size > 0) {
+        lines.push(
+          '# HELP rjs_chub_request_duration_ms CHUB request duration in milliseconds by domain and effect.',
+          '# TYPE rjs_chub_request_duration_ms histogram',
+        );
+        const sorted = [...chubHistograms.entries()].sort(([a], [b]) => a.localeCompare(b, 'en'));
+        for (const [, entry] of sorted) {
+          const lbl = `${inst},domaine="${esc(entry.domaine)}",effet="${esc(entry.effet)}"`;
+          for (let i = 0; i < BUCKETS.length; i += 1) {
+            lines.push(`rjs_chub_request_duration_ms_bucket{${lbl},le="${BUCKETS[i]}"} ${entry.counts[i]}`);
+          }
+          lines.push(
+            `rjs_chub_request_duration_ms_bucket{${lbl},le="+Inf"} ${entry.counts[BUCKETS.length]}`,
+            `rjs_chub_request_duration_ms_sum{${lbl}} ${entry.sumMs.toFixed(2)}`,
+            `rjs_chub_request_duration_ms_count{${lbl}} ${entry.total}`,
+          );
+        }
+      }
       if (store) {
         lines.push(
           '# HELP rjs_store_partitions_loaded Partitions currently cached in LRU.',
@@ -86,6 +186,34 @@ export function createMetricsCollector() {
           `rjs_store_commits_total{${inst}} ${store.stats?.commits ?? 0}`,
           `rjs_store_retries_total{${inst}} ${store.stats?.retries ?? 0}`,
           `rjs_store_evictions_total{${inst}} ${store.stats?.evictions ?? 0}`,
+        );
+      }
+      const hasRelecture = Boolean(
+        store
+        || relectures.cible > 0
+        || relectures.complet > 0
+        || runtimeStats?.relecturesCiblees !== undefined
+        || runtimeStats?.relecturesCompletes !== undefined,
+      );
+      if (hasRelecture) {
+        const extCible = Number(
+          store?.relecturesCiblees
+          ?? store?.stats?.relecturesCiblees
+          ?? runtimeStats?.relecturesCiblees
+          ?? store?.stats?.relecturesSelectives
+          ?? 0,
+        ) || 0;
+        const extComplet = Number(
+          store?.relecturesCompletes
+          ?? store?.stats?.relecturesCompletes
+          ?? runtimeStats?.relecturesCompletes
+          ?? 0,
+        ) || 0;
+        lines.push(
+          '# HELP rjs_store_relecture_lots_total Total store lot re-reads by mode (cible or complet).',
+          '# TYPE rjs_store_relecture_lots_total counter',
+          `rjs_store_relecture_lots_total{${inst},mode="cible"} ${relectures.cible + extCible}`,
+          `rjs_store_relecture_lots_total{${inst},mode="complet"} ${relectures.complet + extComplet}`,
         );
       }
       if (pg) {
