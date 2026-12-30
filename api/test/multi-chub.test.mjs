@@ -16,7 +16,7 @@ import { demarrerServeurJambe2 } from '../../scripts/serveur-jambe2.mjs';
 import { cookiesForChub, doorResponse, resolveChub, setCookiesFromChub } from '../../shared/exploitation/chubs.mjs';
 import { createIdentityDirectory, createIdentityResponder, httpIdentitySource } from '../../shared/exploitation/identity-directory.mjs';
 import { topologiePublique, validerTopologie } from '../../shared/exploitation/topologie-plateforme.mjs';
-import { modulesForChub } from '../src/modules/chub-modules.mjs';
+import { modulesForChub } from '../../scripts/chub-modules.mjs';
 
 const topologyOf = (chubs, rest = {}) => validerTopologie({ mode: 'bi-jambe', chubs, ...rest });
 

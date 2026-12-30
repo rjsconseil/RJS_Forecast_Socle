@@ -4,7 +4,7 @@
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadSiteConfig } from '../api/src/config.mjs';
-import { modulesForChub } from '../api/src/modules/chub-modules.mjs';
+import { modulesForChub } from './chub-modules.mjs';
 import { chargerTopologie } from '../shared/exploitation/topologie-plateforme.mjs';
 import { demarrerServeurJambe1 } from './serveur-jambe1.mjs';
 
