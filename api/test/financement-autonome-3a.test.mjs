@@ -221,7 +221,7 @@ test('OPTION 3A-2 · Jambe 1 hermétique (boîtes F_* + F_res_*) & Exploitation 
   const authSecretTest = randomBytes(32).toString('hex');
   process.env.SOCLE_AUTH_SECRET = authSecretTest;
 
-  const base = await ouvrirBaseEssai();
+  const base = await ouvrirBaseEssai({ frais: true });
   const { program: schemaProgram } = schemasExploitationDe(base.schema);
   const schemaFin = schemaFinancementDe(base.schema);
   const schema2iam = schemaMoteur2iamDe(base.schema);

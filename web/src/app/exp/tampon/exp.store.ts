@@ -346,8 +346,11 @@ export class ExpStore {
     rev: number,
     input: { stepIndex?: number; label: string; note?: string },
   ): Promise<ExpIncidentRow | null> {
-    const res = await this.executer(() => this.acces.avancerEtape(id, rev, input));
-    if (res) await Promise.all([this.chargerIncidents(), this.chargerSynthese()]);
+    const res = await this.executer(async () => {
+      const r = await this.acces.avancerEtape(id, rev, input);
+      await Promise.all([this.chargerIncidents(), this.chargerSynthese()]);
+      return r;
+    });
     return res?.incident ?? null;
   }
 
@@ -356,8 +359,11 @@ export class ExpStore {
     rev: number,
     input: { status?: ExpIncidentStatus; postmortem?: string },
   ): Promise<ExpIncidentRow | null> {
-    const res = await this.executer(() => this.acces.cloturerTicket(id, rev, input));
-    if (res) await Promise.all([this.chargerIncidents(), this.chargerSynthese()]);
+    const res = await this.executer(async () => {
+      const r = await this.acces.cloturerTicket(id, rev, input);
+      await Promise.all([this.chargerIncidents(), this.chargerSynthese()]);
+      return r;
+    });
     return res?.incident ?? null;
   }
 

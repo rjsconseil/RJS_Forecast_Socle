@@ -35,7 +35,7 @@ const PG_URL = process.env.SOCLE_PG_URL_ESSAIS;
 const uniqueSchema = (tag) => `2IAM_l10_${tag}_${process.pid}_${Date.now().toString(36)}`;
 
 test('L10 — Raccordement Forecast Jambe 2, 94 IDs live Forge, Capture/Rejeu 100 % ISO amont CHUB & Preuve Shadow Option A', { skip: !PG_URL }, async (t) => {
-  const baseEssai = await ouvrirBaseEssai();
+  const baseEssai = await ouvrirBaseEssai({ frais: true });
   const { program: schemaProgram } = schemasExploitationDe(baseEssai.schema);
   const racine = new URL(baseEssai.url);
   racine.searchParams.delete('options');
