@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { PercentPipe } from '../../core/format';
+import { CentsPipe, PercentPipe } from '../../core/format';
 import { TextePipe, texteDuSite } from '../../core/textes';
 import { inputValue } from '../../shared/dom-events';
 import {
@@ -12,9 +12,9 @@ import {
   type SuiteTone,
 } from '../../suite-cadre';
 import { ProgrammeStore } from '../tampon/programme.store';
-import type { ProjectDetailData, ProjectRow, ProjectTaskRow, RiskRow } from '../tampon/programme.types';
+import type { ProjectBudgetData, ProjectDetailData, ProjectRow, ProjectTaskRow, RiskRow } from '../tampon/programme.types';
 
-type OngletFiche = 'taches' | 'livrables' | 'risques' | 'decisions';
+type OngletFiche = 'taches' | 'livrables' | 'risques' | 'decisions' | 'budget';
 
 /**
  * Fiche Projet dédiée (`/programme/projets/:id`, inspirée de `mpv-projet`) :
@@ -24,7 +24,7 @@ type OngletFiche = 'taches' | 'livrables' | 'risques' | 'decisions';
 @Component({
   selector: 'programme-projet-detail-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, TextePipe, PercentPipe, SuiteBadgeComponent, SuiteGaugeComponent, SuiteKpiStripComponent, SuiteDrawerComponent],
+  imports: [RouterLink, TextePipe, PercentPipe, CentsPipe, SuiteBadgeComponent, SuiteGaugeComponent, SuiteKpiStripComponent, SuiteDrawerComponent],
   styleUrls: ['../programme-ui.scss'],
   template: `
     <div class="prg-panel-head">
@@ -104,6 +104,9 @@ type OngletFiche = 'taches' | 'livrables' | 'risques' | 'decisions';
           </button>
           <button type="button" role="tab" class="prg-tab" [class.prg-tab-active]="onglet() === 'decisions'" (click)="onglet.set('decisions')">
             {{ 'libelle.programme.projets.onglet.decisions' | texte }}
+          </button>
+          <button type="button" role="tab" class="prg-tab" [class.prg-tab-active]="onglet() === 'budget'" (click)="ouvrirBudget()">
+            {{ 'libelle.programme.projets.onglet.budget' | texte }}
           </button>
         </div>
 
@@ -245,6 +248,64 @@ type OngletFiche = 'taches' | 'livrables' | 'risques' | 'decisions';
             }
           </section>
         }
+        @if (onglet() === 'budget') {
+          <section class="prg-panel prg-panel-accent">
+            @if (budget(); as b) {
+              @if (b.hasEnvelope && b.figures) {
+                <dl class="prg-dl">
+                  <div>
+                    <dt>{{ 'libelle.programme.budget.plafond' | texte }}</dt>
+                    <dd>{{ b.figures.ceilingCents | cents }}</dd>
+                  </div>
+                  <div>
+                    <dt>{{ 'libelle.calendrier.taches.engage' | texte }}</dt>
+                    <dd>{{ b.figures.engagedCents | cents }}</dd>
+                  </div>
+                  <div>
+                    <dt>{{ 'libelle.quotidien.apercu.disponible' | texte }}</dt>
+                    <dd>{{ b.figures.availableCents | cents }}</dd>
+                  </div>
+                  <div>
+                    <dt>{{ 'libelle.programme.budget.statut' | texte }}</dt>
+                    <dd><rjs-suite-badge [label]="b.figures.statusLabel" tone="ok" /></dd>
+                  </div>
+                </dl>
+              } @else {
+                <p class="prg-muted">{{ 'libelle.programme.budget.aucune' | texte }}</p>
+                <div class="prg-grid-2">
+                  <div class="prg-field">
+                    <label class="prg-field-label" for="env-amount">{{ 'libelle.programme.budget.montant' | texte }}</label>
+                    <input
+                      id="env-amount"
+                      type="number"
+                      min="1"
+                      class="prg-input"
+                      [value]="envAmount()"
+                      (input)="envAmount.set(Number(inputValue($event)) || 0)"
+                    />
+                  </div>
+                  <div class="prg-field">
+                    <label class="prg-field-label" for="env-source">{{ 'libelle.programme.budget.source' | texte }}</label>
+                    <select id="env-source" class="prg-select" [value]="envSource()" (change)="envSource.set(inputValue($event) === 'patrimoine' ? 'patrimoine' : 'cycle')">
+                      <option value="cycle">{{ 'libelle.programme.budget.source-cycle' | texte }}</option>
+                      <option value="patrimoine">{{ 'libelle.bpm.posting-impact.axe-patrimoine' | texte }}</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="prg-actions">
+                  <button
+                    type="button"
+                    class="prg-btn prg-btn-primary"
+                    [disabled]="envAmount() <= 0 || store.actionEnCours()"
+                    (click)="creerEnveloppe(det.project.id)"
+                  >
+                    {{ 'libelle.programme.budget.creer' | texte }}
+                  </button>
+                </div>
+              }
+            }
+          </section>
+        }
       </section>
     }
 
@@ -314,6 +375,9 @@ export class ProgrammeProjetDetailPage implements OnInit {
   private readonly route = inject(ActivatedRoute);
 
   protected readonly detail = signal<ProjectDetailData | null>(null);
+  protected readonly budget = signal<ProjectBudgetData | null>(null);
+  protected readonly envAmount = signal(1500);
+  protected readonly envSource = signal<'cycle' | 'patrimoine'>('cycle');
   protected readonly onglet = signal<OngletFiche>('taches');
   protected readonly drawerMode = signal<'tache' | 'risque' | null>(null);
 
@@ -345,6 +409,22 @@ export class ProgrammeProjetDetailPage implements OnInit {
   protected async recharger(id: string): Promise<void> {
     const det = await this.store.lireDetailProjet(id);
     if (det) this.detail.set(det);
+  }
+
+  protected async ouvrirBudget(): Promise<void> {
+    this.onglet.set('budget');
+    const id = this.detail()?.project.id;
+    if (!id) return;
+    const data = await this.store.lireBudgetProjet(id);
+    if (data) this.budget.set(data);
+  }
+
+  protected async creerEnveloppe(projectId: string): Promise<void> {
+    const data = await this.store.creerEnveloppeProjet(projectId, {
+      amount: this.envAmount(),
+      fundingSource: this.envSource(),
+    });
+    if (data) this.budget.set(data);
   }
 
   protected toneStatut(st: string): SuiteTone {

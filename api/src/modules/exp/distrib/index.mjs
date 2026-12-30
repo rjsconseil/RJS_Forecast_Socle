@@ -1,6 +1,6 @@
-// Sous-module EXP_D_ (EXP-P3 / Lot D) : Catalogue & Distribution d'Applications N3,
-// Compatibilité SQL (`FUNC_EXP_D_compatibilite` via `PROC_EXP_D_compatibilite`),
-// Matrice Flotte SQL (`PROC_EXP_D_matrice_flotte`) et Plans d'installation / désinstallation 2 temps.
+// Sous-module EP_DST_ (EXP-P3 / Lot D) : Catalogue & Distribution d'Applications N3,
+// Compatibilité SQL (`FUNC_EP_DST_compatibilite` via `PROC_EP_DST_compatibilite`),
+// Matrice Flotte SQL (`PROC_EP_DST_matrice_flotte`) et Plans d'installation / désinstallation 2 temps.
 //
 // Règles absolues respectées :
 //   - Zéro calcul métier en JavaScript : 100 % des contrôles de compatibilité et de matrice flotte viennent de PG 17.
@@ -8,7 +8,7 @@
 //   - Aucune exécution shell arbitraire : génère les commandes CLI exactes (`app:empaqueter`, `app:installer`, `app:desinstaller`).
 import { fail } from '../../../moteur/m_erreurs.mjs';
 import { text } from '../../../moteur/m_validation.mjs';
-import { STATUTS_EXP_P3 } from '../schemas-p3.mjs';
+import { EP_DST_STATUTS } from '../schemas-p3.mjs';
 
 const APP_STANDARD_PROTEGEE = 'mon-projet-de-vie';
 
@@ -77,9 +77,9 @@ function construirePlanDesinstallation(pkg, { cible = '', tables = [] } = {}) {
   };
 }
 
-export function creerServiceDistrib({ om, stateOf, lecture, exige }) {
+export function ep_dst_creerServiceDistrib({ om, stateOf, lecture, exige }) {
   const lireCompatSql = (state, instanceId, releaseId) => {
-    const row = lecture(state, 'expCompatibilite').get(`${instanceId}:${releaseId}`);
+    const row = lecture(state, 'epDstCompatibilite').get(`${instanceId}:${releaseId}`);
     if (!row) {
       return {
         compatible: false,
@@ -103,7 +103,7 @@ export function creerServiceDistrib({ om, stateOf, lecture, exige }) {
       const state = stateOf(ctx);
       const q = String(query.q ?? '').trim().toLowerCase();
       const releasesParPkg = new Map();
-      for (const rel of om.list(state, 'expRelease')) {
+      for (const rel of om.list(state, 'ep_dst_release')) {
         const arr = releasesParPkg.get(rel.packageId) ?? [];
         arr.push(rel);
         releasesParPkg.set(rel.packageId, arr);
@@ -112,7 +112,7 @@ export function creerServiceDistrib({ om, stateOf, lecture, exige }) {
         arr.sort((a, b) => String(b.publishedAt ?? '').localeCompare(String(a.publishedAt ?? '')) || b.version.localeCompare(a.version));
       }
 
-      const items = om.list(state, 'expPackage')
+      const items = om.list(state, 'ep_dst_package')
         .filter((p) => (!query.categorie || p.categorie === query.categorie)
           && (!q || `${p.appId} ${p.label} ${p.description} ${p.sqlPrefix} ${p.chubPrefix} ${p.basePath}`.toLowerCase().includes(q)))
         .sort((a, b) => a.categorie.localeCompare(b.categorie) || a.appId.localeCompare(b.appId))
@@ -125,11 +125,11 @@ export function creerServiceDistrib({ om, stateOf, lecture, exige }) {
           };
         });
 
-      const installations = om.list(state, 'expInstallation')
+      const installations = om.list(state, 'ep_dst_installation')
         .filter((ins) => !query.instanceId || ins.instanceId === query.instanceId)
         .sort((a, b) => String(b.installedAt ?? '').localeCompare(String(a.installedAt ?? '')));
 
-      const compatChecks = om.list(state, 'expCompatCheck')
+      const compatChecks = om.list(state, 'ep_dst_compat_check')
         .filter((chk) => !query.instanceId || chk.instanceId === query.instanceId)
         .sort((a, b) => String(b.checkedAt ?? '').localeCompare(String(a.checkedAt ?? '')));
 
@@ -140,10 +140,10 @@ export function creerServiceDistrib({ om, stateOf, lecture, exige }) {
     publierPaquetDistrib(ctx, input) {
       exige(ctx);
       return om.M_EXT_L_muter('exp.distrib.paquet.publier', ctx, input, {
-        kind: 'expPackage',
+        kind: 'ep_dst_package',
         mode: 'create',
         avant: (tx, donnees) => {
-          const doublon = om.list(tx.draft, 'expPackage').find((p) => p.appId === donnees.appId);
+          const doublon = om.list(tx.draft, 'ep_dst_package').find((p) => p.appId === donnees.appId);
           if (doublon) {
             fail('CONFLICT', `Un paquet N3 porte déjà l’identifiant « ${donnees.appId} ».`, { appId: donnees.appId });
           }
@@ -151,7 +151,7 @@ export function creerServiceDistrib({ om, stateOf, lecture, exige }) {
         fields: {
           appId: text('appId', input.appId, { required: true }).toLowerCase(),
           label: text('label', input.label, { required: true }),
-          categorie: input.categorie ?? STATUTS_EXP_P3.categorie.metier,
+          categorie: input.categorie ?? EP_DST_STATUTS.categorie.metier,
           description: texteOptionnel(input.description),
           sqlSchema: texteOptionnel(input.sqlSchema, 'public'),
           sqlPrefix: texteOptionnel(input.sqlPrefix),
@@ -170,10 +170,10 @@ export function creerServiceDistrib({ om, stateOf, lecture, exige }) {
       return om.command('exp.distrib.release.enregistrer', ctx, input, (tx) => {
         let pkg = null;
         if (input.packageId) {
-          pkg = om.owned(tx.draft, 'expPackage', input.packageId, tx.userId);
+          pkg = om.owned(tx.draft, 'ep_dst_package', input.packageId, tx.userId);
         } else if (input.appId) {
           const code = text('appId', input.appId, { required: true }).toLowerCase();
-          pkg = om.list(tx.draft, 'expPackage').find((p) => p.appId === code) ?? null;
+          pkg = om.list(tx.draft, 'ep_dst_package').find((p) => p.appId === code) ?? null;
           if (!pkg) fail('NOT_FOUND', `Paquet N3 introuvable : « ${code} ».`, { appId: code });
         } else {
           fail('VALIDATION', 'Le champ « packageId » (ou « appId ») est obligatoire.', { field: 'packageId' });
@@ -185,7 +185,7 @@ export function creerServiceDistrib({ om, stateOf, lecture, exige }) {
         const manifest = input.manifest && typeof input.manifest === 'object' && !Array.isArray(input.manifest)
           ? input.manifest
           : {};
-        const release = om.create(tx, 'expRelease', {
+        const release = om.create(tx, 'ep_dst_release', {
           packageId: pkg.id,
           version,
           archiveName,
@@ -200,14 +200,14 @@ export function creerServiceDistrib({ om, stateOf, lecture, exige }) {
       }, { creation: true });
     },
 
-    // 4. CHUB.EXP.DISTRIB.COMPATIBILITE.VERIFIER (appelle FUNC_EXP_D_compatibilite via PROC_EXP_D_compatibilite + persiste EXP_D_compat_checks)
+    // 4. CHUB.EXP.DISTRIB.COMPATIBILITE.VERIFIER (appelle FUNC_EP_DST_compatibilite via PROC_EP_DST_compatibilite + persiste EP_DST_compat_checks)
     verifierCompatibiliteDistrib(ctx, input) {
       exige(ctx);
       return om.command('exp.distrib.compatibilite.verifier', ctx, input, (tx) => {
-        const instance = om.owned(tx.draft, 'expInstance', text('instanceId', input.instanceId, { required: true }), tx.userId);
-        const release = om.owned(tx.draft, 'expRelease', text('releaseId', input.releaseId, { required: true }), tx.userId);
+        const instance = om.owned(tx.draft, 'ep_exp_instance', text('instanceId', input.instanceId, { required: true }), tx.userId);
+        const release = om.owned(tx.draft, 'ep_dst_release', text('releaseId', input.releaseId, { required: true }), tx.userId);
         const bilanSql = lireCompatSql(tx.before, instance.id, release.id);
-        const check = om.create(tx, 'expCompatCheck', {
+        const check = om.create(tx, 'ep_dst_compat_check', {
           instanceId: instance.id,
           releaseId: release.id,
           compatible: bilanSql.compatible,
@@ -226,17 +226,17 @@ export function creerServiceDistrib({ om, stateOf, lecture, exige }) {
       });
     },
 
-    // 5. CHUB.EXP.DISTRIB.MATRICE.LIRE (lecture SQL 100 % issue de PROC_EXP_D_matrice_flotte)
+    // 5. CHUB.EXP.DISTRIB.MATRICE.LIRE (lecture SQL 100 % issue de PROC_EP_DST_matrice_flotte)
     lireMatriceFlotteDistrib(ctx, query = {}) {
       exige(ctx);
       const state = stateOf(ctx);
-      const items = [...lecture(state, 'expMatriceFlotte').toutes().values()]
+      const items = [...lecture(state, 'epDstMatriceFlotte').toutes().values()]
         .filter((row) => (!query.instanceId || row.instanceId === query.instanceId)
           && (!query.categorie || row.categorie === query.categorie));
-      const instances = om.list(state, 'expInstance')
+      const instances = om.list(state, 'ep_exp_instance')
         .filter((i) => !query.instanceId || i.id === query.instanceId)
         .sort((a, b) => (b.isLocal ? 1 : 0) - (a.isLocal ? 1 : 0) || a.code.localeCompare(b.code));
-      const paquets = om.list(state, 'expPackage')
+      const paquets = om.list(state, 'ep_dst_package')
         .filter((p) => !query.categorie || p.categorie === query.categorie)
         .sort((a, b) => a.categorie.localeCompare(b.categorie) || a.appId.localeCompare(b.appId));
       return { items, instances, paquets };
@@ -246,9 +246,9 @@ export function creerServiceDistrib({ om, stateOf, lecture, exige }) {
     planifierInstallationDistrib(ctx, input) {
       exige(ctx);
       const state = stateOf(ctx);
-      const instance = om.owned(state, 'expInstance', text('instanceId', input.instanceId, { required: true }), ctx.userId);
-      const release = om.owned(state, 'expRelease', text('releaseId', input.releaseId, { required: true }), ctx.userId);
-      const pkg = om.owned(state, 'expPackage', release.packageId, ctx.userId);
+      const instance = om.owned(state, 'ep_exp_instance', text('instanceId', input.instanceId, { required: true }), ctx.userId);
+      const release = om.owned(state, 'ep_dst_release', text('releaseId', input.releaseId, { required: true }), ctx.userId);
+      const pkg = om.owned(state, 'ep_dst_package', release.packageId, ctx.userId);
       const bilanSql = lireCompatSql(state, instance.id, release.id);
       const cible = texteOptionnel(input.cible);
       const remplacer = booleenOptionnel(input.remplacer, false);
@@ -290,14 +290,14 @@ export function creerServiceDistrib({ om, stateOf, lecture, exige }) {
     enregistrerInstallationDistrib(ctx, input) {
       exige(ctx);
       return om.command('exp.distrib.installation.enregistrer', ctx, input, (tx) => {
-        const instance = om.owned(tx.draft, 'expInstance', text('instanceId', input.instanceId, { required: true }), tx.userId);
-        const release = om.owned(tx.draft, 'expRelease', text('releaseId', input.releaseId, { required: true }), tx.userId);
+        const instance = om.owned(tx.draft, 'ep_exp_instance', text('instanceId', input.instanceId, { required: true }), tx.userId);
+        const release = om.owned(tx.draft, 'ep_dst_release', text('releaseId', input.releaseId, { required: true }), tx.userId);
         const pkgId = input.packageId || release.packageId;
-        const pkg = om.owned(tx.draft, 'expPackage', pkgId, tx.userId);
+        const pkg = om.owned(tx.draft, 'ep_dst_package', pkgId, tx.userId);
         if (release.packageId !== pkg.id) {
           fail('VALIDATION', 'La release choisie n’appartient pas au paquet N3 indiqué.', { field: 'releaseId' });
         }
-        const status = input.status ?? STATUTS_EXP_P3.installation.installe;
+        const status = input.status ?? EP_DST_STATUTS.installation.installe;
         const bilanSql = lireCompatSql(tx.before, instance.id, release.id);
         const dryRunReport = input.dryRunReport && typeof input.dryRunReport === 'object'
           ? input.dryRunReport
@@ -307,7 +307,7 @@ export function creerServiceDistrib({ om, stateOf, lecture, exige }) {
               missingDeps: bilanSql.missingDeps,
               resume: bilanSql.resume,
             };
-        const installation = om.create(tx, 'expInstallation', {
+        const installation = om.create(tx, 'ep_dst_installation', {
           instanceId: instance.id,
           releaseId: release.id,
           packageId: pkg.id,
@@ -324,13 +324,13 @@ export function creerServiceDistrib({ om, stateOf, lecture, exige }) {
     planifierDesinstallationDistrib(ctx, input) {
       exige(ctx);
       const state = stateOf(ctx);
-      const instance = om.owned(state, 'expInstance', text('instanceId', input.instanceId, { required: true }), ctx.userId);
+      const instance = om.owned(state, 'ep_exp_instance', text('instanceId', input.instanceId, { required: true }), ctx.userId);
       let pkg = null;
       if (input.packageId) {
-        pkg = om.owned(state, 'expPackage', input.packageId, ctx.userId);
+        pkg = om.owned(state, 'ep_dst_package', input.packageId, ctx.userId);
       } else if (input.appId) {
         const code = text('appId', input.appId, { required: true }).toLowerCase();
-        pkg = om.list(state, 'expPackage').find((p) => p.appId === code) ?? null;
+        pkg = om.list(state, 'ep_dst_package').find((p) => p.appId === code) ?? null;
         if (!pkg) fail('NOT_FOUND', `Paquet N3 introuvable : « ${code} ».`, { appId: code });
       } else {
         fail('VALIDATION', 'Le champ « packageId » (ou « appId ») est obligatoire.', { field: 'packageId' });

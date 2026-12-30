@@ -1,0 +1,3697 @@
+{
+  "schema": "2iam-catalogue-projet-v2",
+  "idProjet": "forecast-bpm",
+  "nomProjet": "Mon projet de vie (BPM · Jambe 1)",
+  "trigramme": "BPM",
+  "totalSequences": 115,
+  "sommeSeq": 6670,
+  "totalEcrans": 18,
+  "ecrans": [
+    {
+      "seqCode": 1,
+      "codeEcran": "mpv-quotidien",
+      "etape": 0,
+      "route": "/mon-projet-de-vie",
+      "titre": "Mon quotidien",
+      "estPointEntree": true,
+      "parent": null,
+      "fichier": "web/src/app/mon-projet-de-vie/pages/quotidien/mpv-quotidien.page.html",
+      "resume": "Point d’entrée central du parcours : synthèse du cycle actif, prochaine action recommandée et ponts vers les 5 étapes.",
+      "id2iam": "N3BPM01END",
+      "clePivot": "PF-J1A-0546"
+    },
+    {
+      "seqCode": 2,
+      "codeEcran": "mpv-previsions",
+      "etape": 0,
+      "route": "/mon-projet-de-vie/previsions",
+      "titre": "Prévisions & Météo",
+      "estPointEntree": false,
+      "parent": "mpv-quotidien",
+      "fichier": "web/src/app/mon-projet-de-vie/pages/quotidien/mpv-previsions.page.html",
+      "resume": "Météo consolidée 3 sections, perspective de trésorerie 3/6/12 cycles et directives d’épargne.",
+      "id2iam": "N3BPM11END",
+      "clePivot": "PF-J1A-0542"
+    },
+    {
+      "seqCode": 3,
+      "codeEcran": "mpv-budget",
+      "etape": 1,
+      "route": "/mon-projet-de-vie/budget",
+      "titre": "Budget récurrent",
+      "estPointEntree": false,
+      "parent": "mpv-quotidien",
+      "fichier": "web/src/app/mon-projet-de-vie/pages/preparer/mpv-budget.page.html",
+      "resume": "Étape 1 : construction des revenus et charges récurrents qui structurent chaque cycle et initialisent les plafonds.",
+      "id2iam": "N3BPM21END",
+      "clePivot": "PF-J1A-0530"
+    },
+    {
+      "seqCode": 4,
+      "codeEcran": "mpv-patrimoine",
+      "etape": 5,
+      "route": "/mon-projet-de-vie/patrimoine",
+      "titre": "Patrimoine",
+      "estPointEntree": false,
+      "parent": "mpv-quotidien",
+      "fichier": "web/src/app/mon-projet-de-vie/vues/patrimoine-overview.page.html",
+      "resume": "Étape 5 : stock patrimonial constitué, liquidités, actifs patrimoniaux, capitalisations et mouvements de projets.",
+      "id2iam": "N3BPM31END",
+      "clePivot": "PF-J1A-0502"
+    },
+    {
+      "seqCode": 5,
+      "codeEcran": "mpv-objectifs-dates",
+      "etape": 5,
+      "route": "/mon-projet-de-vie/objectif/echeances",
+      "titre": "Objectifs datés",
+      "estPointEntree": false,
+      "parent": "mpv-objectif",
+      "fichier": "web/src/app/mon-projet-de-vie/pages/patrimoine/mpv-objectifs-dates.page.html",
+      "resume": "Fiche patrimoniale : création, filtrage et couverture des objectifs datés (achat, études, retraite, sécurité, transmission).",
+      "id2iam": "N3BPM41END",
+      "clePivot": "PF-J1A-0537"
+    },
+    {
+      "seqCode": 6,
+      "codeEcran": "mpv-objectif",
+      "etape": 5,
+      "route": "/mon-projet-de-vie/objectif",
+      "titre": "Objectif & Projection",
+      "estPointEntree": false,
+      "parent": "mpv-patrimoine",
+      "fichier": "web/src/app/mon-projet-de-vie/pages/patrimoine/mpv-objectif.page.ts",
+      "resume": "Étape 5 : réglage du cap patrimonial cible, rendement annuel, inflation, horizon et simulation de trajectoire.",
+      "id2iam": "N3BPM51END",
+      "clePivot": "PF-J1A-0536"
+    },
+    {
+      "seqCode": 7,
+      "codeEcran": "mpv-cloture",
+      "etape": 4,
+      "route": "/mon-projet-de-vie/cloture",
+      "titre": "Clôture du cycle",
+      "estPointEntree": false,
+      "parent": "mpv-quotidien",
+      "fichier": "web/src/app/mon-projet-de-vie/pages/cloturer/mpv-cloture.page.ts",
+      "resume": "Étape 4 : parcours en 4 sections (points à valider, contrôles de cohérence, synthèse provisoire, finalisation irréversible).",
+      "id2iam": "N3BPM61END",
+      "clePivot": "PF-J1A-0533"
+    },
+    {
+      "seqCode": 8,
+      "codeEcran": "mpv-projets",
+      "etape": 3,
+      "route": "/mon-projet-de-vie/projets",
+      "titre": "Projets de la vie",
+      "estPointEntree": false,
+      "parent": "mpv-quotidien",
+      "fichier": "web/src/app/mon-projet-de-vie/pages/projets/mpv-projets.page.ts",
+      "resume": "Étape 3 : création et suivi des projets de la vie, enveloppes réservées et financement Cycle vs Patrimoine.",
+      "id2iam": "N3BPM71END",
+      "clePivot": "PF-J1A-0545"
+    },
+    {
+      "seqCode": 9,
+      "codeEcran": "mpv-bilans",
+      "etape": 4,
+      "route": "/mon-projet-de-vie/bilans",
+      "titre": "Bilans des cycles",
+      "estPointEntree": false,
+      "parent": "mpv-cloture",
+      "fichier": "web/src/app/mon-projet-de-vie/pages/cloturer/mpv-bilans.page.ts",
+      "resume": "Étape 4 : historique figé de tous les cycles clos, résultats capitalisés et répartition des charges par nature.",
+      "id2iam": "N3BPM81END",
+      "clePivot": "PF-J1A-0529"
+    },
+    {
+      "seqCode": 52,
+      "codeEcran": "mpv-mouvements",
+      "etape": 2,
+      "route": "/mon-projet-de-vie/mouvements",
+      "titre": "Mouvements (Registre)",
+      "estPointEntree": false,
+      "parent": "mpv-quotidien",
+      "fichier": "web/src/app/mon-projet-de-vie/pages/vivre/mpv-mouvements.page.ts",
+      "resume": "Étape 2 : registre complet des entrées/dépenses du cycle, import bancaire CSV/OFX et onglets vers Plafonds/Postes.",
+      "id2iam": "N3BPM432END",
+      "clePivot": "PF-J1A-0535"
+    },
+    {
+      "seqCode": 53,
+      "codeEcran": "mpv-plafonds",
+      "etape": 2,
+      "route": "/mon-projet-de-vie/mouvements?volet=plafonds",
+      "titre": "Plafonds de dépenses",
+      "estPointEntree": false,
+      "parent": "mpv-mouvements",
+      "fichier": "web/src/app/mon-projet-de-vie/pages/vivre/mpv-plafonds.page.ts",
+      "resume": "Volet de Mouvements : jauges de consommation par poste, fixation, modification et retrait explicite des plafonds.",
+      "id2iam": "N3BPM442END",
+      "clePivot": "PF-J1A-0539"
+    },
+    {
+      "seqCode": 54,
+      "codeEcran": "mpv-postes",
+      "etape": 2,
+      "route": "/mon-projet-de-vie/mouvements?volet=postes",
+      "titre": "Postes et sources",
+      "estPointEntree": false,
+      "parent": "mpv-mouvements",
+      "fichier": "web/src/app/mon-projet-de-vie/pages/vivre/mpv-postes.page.html",
+      "resume": "Volet de Mouvements : catalogue des postes standards (`std:*`) et création de postes personnels (`pers:*`).",
+      "id2iam": "N3BPM452END",
+      "clePivot": "PF-J1A-0541"
+    },
+    {
+      "seqCode": 55,
+      "codeEcran": "mpv-poste",
+      "etape": 2,
+      "route": "/mon-projet-de-vie/mouvements?volet=poste",
+      "titre": "Détail d’un poste",
+      "estPointEntree": false,
+      "parent": "mpv-plafonds",
+      "fichier": "web/src/app/mon-projet-de-vie/pages/vivre/mpv-poste.page.ts",
+      "resume": "Volet de Mouvements : détail des flux et évolution d’un poste de dépenses ou de revenus spécifique.",
+      "id2iam": "N3BPM462END",
+      "clePivot": "PF-J1A-0540"
+    },
+    {
+      "seqCode": 56,
+      "codeEcran": "mpv-calendrier",
+      "etape": 2,
+      "route": "/mon-projet-de-vie/calendrier",
+      "titre": "Calendrier budgétaire",
+      "estPointEntree": false,
+      "parent": "mpv-quotidien",
+      "fichier": "web/src/app/mon-projet-de-vie/pages/vivre/mpv-calendrier.page.ts",
+      "resume": "Étape 2 : vue calendaire des échéances, événements patrimoniaux et jalons de projets (moteur Calendrier partagé).",
+      "id2iam": "N3BPM472END",
+      "clePivot": "PF-J1A-0532"
+    },
+    {
+      "seqCode": 57,
+      "codeEcran": "mpv-taches",
+      "etape": 2,
+      "route": "/mon-projet-de-vie/taches",
+      "titre": "Tâches par statut",
+      "estPointEntree": false,
+      "parent": "mpv-calendrier",
+      "fichier": "web/src/app/mon-projet-de-vie/pages/vivre/mpv-taches.page.ts",
+      "resume": "Étape 2 : tableau des tâches libres et de projets, suivi du temps saisi et rattachement à un projet.",
+      "id2iam": "N3BPM482END",
+      "clePivot": "PF-J1A-0549"
+    },
+    {
+      "seqCode": 58,
+      "codeEcran": "mpv-cycle-reglages",
+      "etape": 4,
+      "route": "/mon-projet-de-vie/cloture/reglages",
+      "titre": "Réglages du cycle",
+      "estPointEntree": false,
+      "parent": "mpv-cloture",
+      "fichier": "web/src/app/mon-projet-de-vie/pages/cloturer/mpv-cycle-reglages.page.html",
+      "resume": "Écran secondaire Clôture : configuration du jour d’ancrage (1..28), date de démarrage et historique des clôtures.",
+      "id2iam": "N3BPM492END",
+      "clePivot": "PF-J1A-0534"
+    },
+    {
+      "seqCode": 59,
+      "codeEcran": "mpv-reglements",
+      "etape": 3,
+      "route": "/mon-projet-de-vie/reglements",
+      "titre": "Règlements par cycle",
+      "estPointEntree": false,
+      "parent": "mpv-projets",
+      "fichier": "web/src/app/mon-projet-de-vie/pages/projets/mpv-reglements.page.ts",
+      "resume": "Fiche Projets : matrice par cycle des montants attribués et réellement payés sur chaque projet de la vie.",
+      "id2iam": "N3BPM502END",
+      "clePivot": "PF-J1A-0548"
+    },
+    {
+      "seqCode": 60,
+      "codeEcran": "mpv-projet",
+      "etape": 3,
+      "route": "/mon-projet-de-vie/projets/:id",
+      "titre": "Fiche du projet",
+      "estPointEntree": false,
+      "parent": "mpv-projets",
+      "fichier": "web/src/app/mon-projet-de-vie/pages/projets/mpv-projet.page.ts",
+      "resume": "Fiche détaillée d’un projet de la vie (3 vues : aperçu, budget/enveloppe/décisions, tâches et parts).",
+      "id2iam": "N3BPM512END",
+      "clePivot": "PF-J1A-0544"
+    }
+  ],
+  "elements": [
+    {
+      "seqCode": 10,
+      "espace": "N3",
+      "couche": "front",
+      "typeElement": "bouton_navigation",
+      "typeControle": "lien",
+      "attribut": "NAV_MPV_ACCUEIL",
+      "ecran": "mpv-quotidien",
+      "ecranArrivee": "mpv-quotidien",
+      "routeUi": "/mon-projet-de-vie",
+      "fichier": "web/src/app/mon-projet-de-vie/cadre/mpv-cadre.ts",
+      "libelle": "Retour Mon quotidien",
+      "incidenceBack": false,
+      "id2iam": "N3BPM91ANDNAV_MPV_ACCUEIL",
+      "clePivot": "PF-J1A-0531"
+    },
+    {
+      "seqCode": 11,
+      "espace": "N3",
+      "couche": "front",
+      "typeElement": "bouton_navigation",
+      "typeControle": "bouton",
+      "attribut": "ACT_MPV_PERIODE_PRECEDENTE",
+      "ecran": "mpv-quotidien",
+      "ecranArrivee": "mpv-quotidien",
+      "routeUi": "/mon-projet-de-vie",
+      "fichier": "web/src/app/mon-projet-de-vie/cadre/mpv-cadre.ts",
+      "libelle": "Période précédente",
+      "incidenceBack": false,
+      "id2iam": "N3BPM102ANDACT_MPV_PERIODE_PRECEDENTE",
+      "clePivot": "PF-J1A-0531"
+    },
+    {
+      "seqCode": 12,
+      "espace": "N3",
+      "couche": "front",
+      "typeElement": "bouton_navigation",
+      "typeControle": "bouton",
+      "attribut": "ACT_MPV_PERIODE_SUIVANTE",
+      "ecran": "mpv-quotidien",
+      "ecranArrivee": "mpv-quotidien",
+      "routeUi": "/mon-projet-de-vie",
+      "fichier": "web/src/app/mon-projet-de-vie/cadre/mpv-cadre.ts",
+      "libelle": "Période suivante",
+      "incidenceBack": false,
+      "id2iam": "N3BPM112ANDACT_MPV_PERIODE_SUIVANTE",
+      "clePivot": "PF-J1A-0531"
+    },
+    {
+      "seqCode": 13,
+      "espace": "N3",
+      "couche": "front",
+      "typeElement": "bouton_navigation",
+      "typeControle": "bouton",
+      "attribut": "ACT_MPV_PERIODE_AUJOURDHUI",
+      "ecran": "mpv-quotidien",
+      "ecranArrivee": "mpv-quotidien",
+      "routeUi": "/mon-projet-de-vie",
+      "fichier": "web/src/app/mon-projet-de-vie/cadre/mpv-cadre.ts",
+      "libelle": "Revenir à aujourd’hui",
+      "incidenceBack": false,
+      "id2iam": "N3BPM122ANDACT_MPV_PERIODE_AUJOURDHUI",
+      "clePivot": "PF-J1A-0531"
+    },
+    {
+      "seqCode": 14,
+      "espace": "N3",
+      "couche": "front",
+      "typeElement": "bouton_navigation",
+      "typeControle": "bouton",
+      "attribut": "NAV_MPV_MENU_NOUVEAU",
+      "ecran": "mpv-quotidien",
+      "ecranArrivee": "mpv-quotidien",
+      "routeUi": "/mon-projet-de-vie",
+      "fichier": "web/src/app/mon-projet-de-vie/cadre/mpv-cadre.ts",
+      "libelle": "Menu Nouveau",
+      "incidenceBack": false,
+      "id2iam": "N3BPM132ANDNAV_MPV_MENU_NOUVEAU",
+      "clePivot": "PF-J1A-0531"
+    },
+    {
+      "seqCode": 15,
+      "espace": "N3",
+      "couche": "front",
+      "typeElement": "bouton_navigation",
+      "typeControle": "bouton",
+      "attribut": "NAV_MPV_OUTILS_RAIL",
+      "ecran": "mpv-quotidien",
+      "ecranArrivee": "mpv-quotidien",
+      "routeUi": "/mon-projet-de-vie",
+      "fichier": "web/src/app/mon-projet-de-vie/cadre/mpv-cadre.ts",
+      "libelle": "Afficher les outils",
+      "incidenceBack": false,
+      "id2iam": "N3BPM142ANDNAV_MPV_OUTILS_RAIL",
+      "clePivot": "PF-J1A-0531"
+    },
+    {
+      "seqCode": 16,
+      "espace": "N3",
+      "couche": "front",
+      "typeElement": "bouton_navigation",
+      "typeControle": "lien",
+      "attribut": "NAV_MPV_PAGE_PRECEDENTE",
+      "ecran": "mpv-quotidien",
+      "ecranArrivee": "mpv-bilans",
+      "routeUi": "/mon-projet-de-vie/bilans",
+      "fichier": "web/src/app/mon-projet-de-vie/cadre/mpv-cadre.ts",
+      "libelle": "Page précédente du parcours",
+      "incidenceBack": false,
+      "id2iam": "N3BPM152ANDNAV_MPV_PAGE_PRECEDENTE",
+      "clePivot": "PF-J1A-0531"
+    },
+    {
+      "seqCode": 17,
+      "espace": "N3",
+      "couche": "front",
+      "typeElement": "bouton_navigation",
+      "typeControle": "lien",
+      "attribut": "NAV_MPV_PAGE_SUIVANTE",
+      "ecran": "mpv-quotidien",
+      "ecranArrivee": "mpv-previsions",
+      "routeUi": "/mon-projet-de-vie/previsions",
+      "fichier": "web/src/app/mon-projet-de-vie/cadre/mpv-cadre.ts",
+      "libelle": "Page suivante du parcours",
+      "incidenceBack": false,
+      "id2iam": "N3BPM162ANDNAV_MPV_PAGE_SUIVANTE",
+      "clePivot": "PF-J1A-0531"
+    },
+    {
+      "seqCode": 18,
+      "espace": "N3",
+      "couche": "front",
+      "typeElement": "bouton_navigation",
+      "typeControle": "lien",
+      "attribut": "NAV_MPV_FINALISER_CLOTURE",
+      "ecran": "mpv-quotidien",
+      "ecranArrivee": "mpv-cloture",
+      "routeUi": "/mon-projet-de-vie/cloture",
+      "fichier": "web/src/app/mon-projet-de-vie/cadre/mpv-cadre.ts",
+      "libelle": "Finaliser la clôture",
+      "incidenceBack": false,
+      "id2iam": "N3BPM172ANDNAV_MPV_FINALISER_CLOTURE",
+      "clePivot": "PF-J1A-0531"
+    },
+    {
+      "seqCode": 19,
+      "espace": "N3",
+      "couche": "front",
+      "typeElement": "bouton_action_back",
+      "typeControle": "bouton",
+      "attribut": "ACT_MPV_CREER_DEPENSE_RAPIDE",
+      "ecran": "mpv-quotidien",
+      "chubDemande": "CHUB.ENTREE.CREER",
+      "fichier": "web/src/app/mon-projet-de-vie/cadre/mpv-cadre.ts",
+      "libelle": "Créer une dépense rapide",
+      "incidenceBack": true,
+      "id2iam": "N3BPM182ANDACT_MPV_CREER_DEPENSE_RAPIDE",
+      "clePivot": "PF-J1A-0101",
+      "methodeHttp": "POST",
+      "routeChub": "/api/mon-projet-de-vie/operations",
+      "requeteModele": {
+        "direction": "charge",
+        "label": "Courses hebdomadaires",
+        "amount": 85,
+        "date": "2026-12-30",
+        "cadence": "once",
+        "costCenterRef": "std:divers",
+        "status": "planned",
+        "requestKey": "rk-entree-exemple"
+      },
+      "schemaEntree": {
+        "type": "object",
+        "required": [
+          "direction",
+          "label",
+          "amount",
+          "costCenterRef",
+          "requestKey"
+        ],
+        "properties": {
+          "direction": {
+            "type": "string",
+            "enum": [
+              "charge",
+              "income"
+            ]
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "amount": {
+            "type": "number",
+            "minimum": 0.01
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "firstDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "cadence": {
+            "type": "string",
+            "enum": [
+              "once",
+              "weekly",
+              "monthly",
+              "yearly"
+            ],
+            "default": "once"
+          },
+          "costCenterRef": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "planned",
+              "realized"
+            ],
+            "default": "planned"
+          },
+          "budgetId": {
+            "type": "string"
+          },
+          "taskId": {
+            "type": "string"
+          },
+          "requestKey": {
+            "type": "string",
+            "description": "Clé d’idempotence obligatoire."
+          }
+        }
+      },
+      "reglesMetier": [
+        "Crée une opération ponctuelle (`cadence: once`) ou une récurrence (`weekly/monthly/yearly`).",
+        "Une opération réalisée ne peut pas porter une date future (C03).",
+        "Initialise automatiquement un plafond au montant des entrées récurrentes si le poste n’en a pas encore."
+      ],
+      "erreursPossibles": [
+        "400 VALIDATION",
+        "409 CYCLE_AWAITING_CLOSURE",
+        "422 REFERENCE_NOT_FOUND"
+      ]
+    },
+    {
+      "seqCode": 20,
+      "espace": "N3",
+      "couche": "front",
+      "typeElement": "bouton_action_back",
+      "typeControle": "bouton",
+      "attribut": "ACT_MPV_CREER_ENTREE_RAPIDE",
+      "ecran": "mpv-quotidien",
+      "chubDemande": "CHUB.ENTREE.CREER",
+      "fichier": "web/src/app/mon-projet-de-vie/cadre/mpv-cadre.ts",
+      "libelle": "Créer une entrée rapide",
+      "incidenceBack": true,
+      "id2iam": "N3BPM192ANDACT_MPV_CREER_ENTREE_RAPIDE",
+      "clePivot": "PF-J1A-0101",
+      "methodeHttp": "POST",
+      "routeChub": "/api/mon-projet-de-vie/operations",
+      "requeteModele": {
+        "direction": "charge",
+        "label": "Courses hebdomadaires",
+        "amount": 85,
+        "date": "2026-12-30",
+        "cadence": "once",
+        "costCenterRef": "std:divers",
+        "status": "planned",
+        "requestKey": "rk-entree-exemple"
+      },
+      "schemaEntree": {
+        "type": "object",
+        "required": [
+          "direction",
+          "label",
+          "amount",
+          "costCenterRef",
+          "requestKey"
+        ],
+        "properties": {
+          "direction": {
+            "type": "string",
+            "enum": [
+              "charge",
+              "income"
+            ]
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "amount": {
+            "type": "number",
+            "minimum": 0.01
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "firstDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "cadence": {
+            "type": "string",
+            "enum": [
+              "once",
+              "weekly",
+              "monthly",
+              "yearly"
+            ],
+            "default": "once"
+          },
+          "costCenterRef": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "planned",
+              "realized"
+            ],
+            "default": "planned"
+          },
+          "budgetId": {
+            "type": "string"
+          },
+          "taskId": {
+            "type": "string"
+          },
+          "requestKey": {
+            "type": "string",
+            "description": "Clé d’idempotence obligatoire."
+          }
+        }
+      },
+      "reglesMetier": [
+        "Crée une opération ponctuelle (`cadence: once`) ou une récurrence (`weekly/monthly/yearly`).",
+        "Une opération réalisée ne peut pas porter une date future (C03).",
+        "Initialise automatiquement un plafond au montant des entrées récurrentes si le poste n’en a pas encore."
+      ],
+      "erreursPossibles": [
+        "400 VALIDATION",
+        "409 CYCLE_AWAITING_CLOSURE",
+        "422 REFERENCE_NOT_FOUND"
+      ]
+    },
+    {
+      "seqCode": 21,
+      "espace": "N3",
+      "couche": "front",
+      "typeElement": "bouton_navigation",
+      "typeControle": "lien",
+      "attribut": "NAV_MPV_PROCHAINE_ETAPE",
+      "ecran": "mpv-quotidien",
+      "ecranArrivee": "mpv-budget",
+      "routeUi": "/mon-projet-de-vie/budget",
+      "fichier": "web/src/app/mon-projet-de-vie/pages/quotidien/mpv-quotidien.page.html",
+      "libelle": "Aller à la prochaine étape",
+      "incidenceBack": false,
+      "id2iam": "N3BPM202ANDNAV_MPV_PROCHAINE_ETAPE",
+      "clePivot": "PF-J1A-0546"
+    },
+    {
+      "seqCode": 22,
+      "espace": "N3",
+      "couche": "front",
+      "typeElement": "bouton_navigation",
+      "typeControle": "lien",
+      "attribut": "NAV_MPV_REGLER_ECHEANCES",
+      "ecran": "mpv-quotidien",
+      "ecranArrivee": "mpv-budget",
+      "routeUi": "/mon-projet-de-vie/budget",
+      "fichier": "web/src/app/mon-projet-de-vie/pages/quotidien/mpv-quotidien.page.html",
+      "libelle": "Régler les échéances",
+      "incidenceBack": false,
+      "id2iam": "N3BPM212ANDNAV_MPV_REGLER_ECHEANCES",
+      "clePivot": "PF-J1A-0546"
+    },
+    {
+      "seqCode": 23,
+      "espace": "N3",
+      "couche": "front",
+      "typeElement": "zone_affichage",
+      "typeControle": "bouton",
+      "attribut": "ZONE_MPV_METEO",
+      "ecran": "mpv-previsions",
+      "chubDemande": "CHUB.PILOTAGE.METEO.LIRE",
+      "fichier": "web/src/app/mon-projet-de-vie/pages/quotidien/mpv-previsions.page.html",
+      "libelle": "Lire la météo BPM",
+      "incidenceBack": true,
+      "id2iam": "N3BPM222ANDZONE_MPV_METEO",
+      "clePivot": "PF-J1A-0133",
+      "methodeHttp": "GET",
+      "routeChub": "/api/mon-projet-de-vie/meteo",
+      "requeteModele": {},
+      "schemaEntree": {
+        "type": "object",
+        "properties": {}
+      },
+      "reglesMetier": [
+        "Calcule la météo consolidée des 3 sections (Mon projet de vie, Gestion de projet, Patrimoine) et la sévérité globale (soleil, eclaircies, nuages, orage)."
+      ],
+      "erreursPossibles": [
+        "401 AUTH_REQUIRED"
+      ]
+    },
+    {
+      "seqCode": 24,
+      "espace": "N3",
+      "couche": "front",
+      "typeElement": "liste_selection",
+      "typeControle": "liste",
+      "attribut": "CHAMP_MPV_HORIZON_CYCLES",
+      "ecran": "mpv-previsions",
+      "fichier": "web/src/app/mon-projet-de-vie/pages/quotidien/mpv-previsions.page.html",
+      "libelle": "Horizon de cycles (3/6/12)",
+      "incidenceBack": false,
+      "id2iam": "N3BPM232ANDCHAMP_MPV_HORIZON_CYCLES",
+      "clePivot": "PF-J1A-0542"
+    },
+    {
+      "seqCode": 25,
+      "espace": "N3",
+      "couche": "front",
+      "typeElement": "zone_affichage",
+      "typeControle": "bouton",
+      "attribut": "ZONE_MPV_TRESORERIE",
+      "ecran": "mpv-previsions",
+      "chubDemande": "CHUB.PILOTAGE.PERSPECTIVE_TRESORERIE.LIRE",
+      "fichier": "web/src/app/mon-projet-de-vie/pages/quotidien/mpv-previsions.page.html",
+      "libelle": "Lire la perspective trésorerie",
+      "incidenceBack": true,
+      "id2iam": "N3BPM242ANDZONE_MPV_TRESORERIE",
+      "clePivot": "PF-J1A-0134",
+      "methodeHttp": "GET",
+      "routeChub": "/api/mon-projet-de-vie/financial-outlook",
+      "requeteModele": {
+        "cycles": 6
+      },
+      "schemaEntree": {
+        "type": "object",
+        "properties": {
+          "cycles": {
+            "type": "integer",
+            "enum": [
+              3,
+              6,
+              12
+            ],
+            "default": 6,
+            "description": "Horizon en nombre de cycles."
+          }
+        }
+      },
+      "reglesMetier": [
+        "Projette la trésorerie et le stock patrimonial sur 3, 6 ou 12 cycles à partir des récurrences et échéances."
+      ],
+      "erreursPossibles": [
+        "401 AUTH_REQUIRED"
+      ]
+    },
+    {
+      "seqCode": 26,
+      "espace": "N3",
+      "couche": "front",
+      "typeElement": "bouton_navigation",
+      "typeControle": "lien",
+      "attribut": "NAV_MPV_REGLER_OBJECTIF",
+      "ecran": "mpv-previsions",
+      "ecranArrivee": "mpv-objectif",
+      "routeUi": "/mon-projet-de-vie/objectif",
+      "fichier": "web/src/app/mon-projet-de-vie/pages/quotidien/mpv-previsions.page.html",
+      "libelle": "Régler mon objectif",
+      "incidenceBack": false,
+      "id2iam": "N3BPM252ANDNAV_MPV_REGLER_OBJECTIF",
+      "clePivot": "PF-J1A-0542"
+    },
+    {
+      "seqCode": 27,
+      "espace": "N3",
+      "couche": "front",
+      "typeElement": "zone_affichage",
+      "typeControle": "bouton",
+      "attribut": "ZONE_MPV_DIRECTIVES",
+      "ecran": "mpv-previsions",
+      "chubDemande": "CHUB.PILOTAGE.DIRECTIVES.LIRE",
+      "fichier": "web/src/app/mon-projet-de-vie/pages/quotidien/mpv-previsions.page.html",
+      "libelle": "Lire les directives d’épargne",
+      "incidenceBack": true,
+      "id2iam": "N3BPM262ANDZONE_MPV_DIRECTIVES",
+      "clePivot": "PF-J1A-0130",
+      "methodeHttp": "GET",
+      "routeChub": "/api/mon-projet-de-vie/directives",
+      "requeteModele": {},
+      "schemaEntree": {
+        "type": "object",
+        "properties": {}
+      },
+      "reglesMetier": [
+        "Retourne les provisions mensuelles conseillées pour chaque objectif daté et les échéances à anticiper."
+      ],
+      "erreursPossibles": [
+        "401 AUTH_REQUIRED"
+      ]
+    },
+    {
+      "seqCode": 28,
+      "espace": "N3",
+      "couche": "front",
+      "typeElement": "bouton_action_back",
+      "typeControle": "bouton",
+      "attribut": "ACT_MPV_BUDGET_ACTION_PRIMAIRE",
+      "ecran": "mpv-budget",
+      "chubDemande": "CHUB.BUDGET.TYPE.LIRE",
+      "fichier": "web/src/app/mon-projet-de-vie/pages/preparer/mpv-budget.page.html",
+      "libelle": "Action primaire budget type",
+      "incidenceBack": true,
+      "id2iam": "N3BPM272ANDACT_MPV_BUDGET_ACTION_PRIMAIRE",
+      "clePivot": "PF-J1A-0084",
+      "methodeHttp": "GET",
+      "routeChub": "/api/mon-projet-de-vie/budget-type",
+      "requeteModele": {},
+      "schemaEntree": {
+        "type": "object",
+        "properties": {}
+      },
+      "reglesMetier": [
+        "Lit les revenus et charges récurrents actifs qui servent de référence au cycle et à l’initialisation automatique des plafonds."
+      ],
+      "erreursPossibles": [
+        "401 AUTH_REQUIRED"
+      ]
+    },
+    {
+      "seqCode": 29,
+      "espace": "N3",
+      "couche": "front",
+      "typeElement": "bouton_action_back",
+      "typeControle": "bouton",
+      "attribut": "ACT_MPV_AJOUTER_ENTREE_REC",
+      "ecran": "mpv-budget",
+      "chubDemande": "CHUB.ENTREE.CREER",
+      "fichier": "web/src/app/mon-projet-de-vie/pages/preparer/mpv-budget.page.html",
+      "libelle": "Ajouter une entrée récurrente",
+      "incidenceBack": true,
+      "id2iam": "N3BPM282ANDACT_MPV_AJOUTER_ENTREE_REC",
+      "clePivot": "PF-J1A-0101",
+      "methodeHttp": "POST",
+      "routeChub": "/api/mon-projet-de-vie/operations",
+      "requeteModele": {
+        "direction": "charge",
+        "label": "Courses hebdomadaires",
+        "amount": 85,
+        "date": "2026-12-30",
+        "cadence": "once",
+        "costCenterRef": "std:divers",
+        "status": "planned",
+        "requestKey": "rk-entree-exemple"
+      },
+      "schemaEntree": {
+        "type": "object",
+        "required": [
+          "direction",
+          "label",
+          "amount",
+          "costCenterRef",
+          "requestKey"
+        ],
+        "properties": {
+          "direction": {
+            "type": "string",
+            "enum": [
+              "charge",
+              "income"
+            ]
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "amount": {
+            "type": "number",
+            "minimum": 0.01
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "firstDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "cadence": {
+            "type": "string",
+            "enum": [
+              "once",
+              "weekly",
+              "monthly",
+              "yearly"
+            ],
+            "default": "once"
+          },
+          "costCenterRef": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "planned",
+              "realized"
+            ],
+            "default": "planned"
+          },
+          "budgetId": {
+            "type": "string"
+          },
+          "taskId": {
+            "type": "string"
+          },
+          "requestKey": {
+            "type": "string",
+            "description": "Clé d’idempotence obligatoire."
+          }
+        }
+      },
+      "reglesMetier": [
+        "Crée une opération ponctuelle (`cadence: once`) ou une récurrence (`weekly/monthly/yearly`).",
+        "Une opération réalisée ne peut pas porter une date future (C03).",
+        "Initialise automatiquement un plafond au montant des entrées récurrentes si le poste n’en a pas encore."
+      ],
+      "erreursPossibles": [
+        "400 VALIDATION",
+        "409 CYCLE_AWAITING_CLOSURE",
+        "422 REFERENCE_NOT_FOUND"
+      ]
+    },
+    {
+      "seqCode": 30,
+      "espace": "N3",
+      "couche": "front",
+      "typeElement": "bouton_action_back",
+      "typeControle": "bouton",
+      "attribut": "ACT_MPV_AJOUTER_DEPENSE_REC",
+      "ecran": "mpv-budget",
+      "chubDemande": "CHUB.ENTREE.CREER",
+      "fichier": "web/src/app/mon-projet-de-vie/pages/preparer/mpv-budget.page.html",
+      "libelle": "Ajouter une dépense récurrente",
+      "incidenceBack": true,
+      "id2iam": "N3BPM292ANDACT_MPV_AJOUTER_DEPENSE_REC",
+      "clePivot": "PF-J1A-0101",
+      "methodeHttp": "POST",
+      "routeChub": "/api/mon-projet-de-vie/operations",
+      "requeteModele": {
+        "direction": "charge",
+        "label": "Courses hebdomadaires",
+        "amount": 85,
+        "date": "2026-12-30",
+        "cadence": "once",
+        "costCenterRef": "std:divers",
+        "status": "planned",
+        "requestKey": "rk-entree-exemple"
+      },
+      "schemaEntree": {
+        "type": "object",
+        "required": [
+          "direction",
+          "label",
+          "amount",
+          "costCenterRef",
+          "requestKey"
+        ],
+        "properties": {
+          "direction": {
+            "type": "string",
+            "enum": [
+              "charge",
+              "income"
+            ]
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "amount": {
+            "type": "number",
+            "minimum": 0.01
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "firstDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "cadence": {
+            "type": "string",
+            "enum": [
+              "once",
+              "weekly",
+              "monthly",
+              "yearly"
+            ],
+            "default": "once"
+          },
+          "costCenterRef": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "planned",
+              "realized"
+            ],
+            "default": "planned"
+          },
+          "budgetId": {
+            "type": "string"
+          },
+          "taskId": {
+            "type": "string"
+          },
+          "requestKey": {
+            "type": "string",
+            "description": "Clé d’idempotence obligatoire."
+          }
+        }
+      },
+      "reglesMetier": [
+        "Crée une opération ponctuelle (`cadence: once`) ou une récurrence (`weekly/monthly/yearly`).",
+        "Une opération réalisée ne peut pas porter une date future (C03).",
+        "Initialise automatiquement un plafond au montant des entrées récurrentes si le poste n’en a pas encore."
+      ],
+      "erreursPossibles": [
+        "400 VALIDATION",
+        "409 CYCLE_AWAITING_CLOSURE",
+        "422 REFERENCE_NOT_FOUND"
+      ]
+    },
+    {
+      "seqCode": 31,
+      "espace": "N3",
+      "couche": "front",
+      "typeElement": "bouton_navigation",
+      "typeControle": "lien",
+      "attribut": "NAV_MPV_VERIFIER_ECHEANCES",
+      "ecran": "mpv-budget",
+      "ecranArrivee": "mpv-quotidien",
+      "routeUi": "/mon-projet-de-vie",
+      "fichier": "web/src/app/mon-projet-de-vie/pages/preparer/mpv-budget.page.html",
+      "libelle": "Vérifier les échéances à régler",
+      "incidenceBack": false,
+      "id2iam": "N3BPM302ANDNAV_MPV_VERIFIER_ECHEANCES",
+      "clePivot": "PF-J1A-0530"
+    },
+    {
+      "seqCode": 32,
+      "espace": "N3",
+      "couche": "front",
+      "typeElement": "bouton_navigation",
+      "typeControle": "lien",
+      "attribut": "NAV_MPV_FIXER_PLAFONDS",
+      "ecran": "mpv-budget",
+      "ecranArrivee": "mpv-plafonds",
+      "routeUi": "/mon-projet-de-vie/mouvements?volet=plafonds",
+      "fichier": "web/src/app/mon-projet-de-vie/pages/preparer/mpv-budget.page.html",
+      "libelle": "Fixer mes plafonds",
+      "incidenceBack": false,
+      "id2iam": "N3BPM312ANDNAV_MPV_FIXER_PLAFONDS",
+      "clePivot": "PF-J1A-0530"
+    },
+    {
+      "seqCode": 33,
+      "espace": "N3",
+      "couche": "front",
+      "typeElement": "bouton_navigation",
+      "typeControle": "lien",
+      "attribut": "NAV_MPV_PREPARER_CLOTURE",
+      "ecran": "mpv-patrimoine",
+      "ecranArrivee": "mpv-cloture",
+      "routeUi": "/mon-projet-de-vie/cloture",
+      "fichier": "web/src/app/mon-projet-de-vie/vues/patrimoine-overview.page.html",
+      "libelle": "Préparer la clôture du cycle",
+      "incidenceBack": false,
+      "id2iam": "N3BPM322ANDNAV_MPV_PREPARER_CLOTURE",
+      "clePivot": "PF-J1A-0502"
+    },
+    {
+      "seqCode": 34,
+      "espace": "N3",
+      "couche": "front",
+      "typeElement": "bouton_navigation",
+      "typeControle": "lien",
+      "attribut": "NAV_MPV_OBJECTIF_PROJECTION",
+      "ecran": "mpv-patrimoine",
+      "ecranArrivee": "mpv-objectif",
+      "routeUi": "/mon-projet-de-vie/objectif",
+      "fichier": "web/src/app/mon-projet-de-vie/vues/patrimoine-overview.page.html",
+      "libelle": "Régler objectif & projection",
+      "incidenceBack": false,
+      "id2iam": "N3BPM332ANDNAV_MPV_OBJECTIF_PROJECTION",
+      "clePivot": "PF-J1A-0502"
+    },
+    {
+      "seqCode": 35,
+      "espace": "N3",
+      "couche": "front",
+      "typeElement": "zone_affichage",
+      "typeControle": "bouton",
+      "attribut": "ZONE_MPV_STOCK_PATRIMOINE",
+      "ecran": "mpv-patrimoine",
+      "chubDemande": "CHUB.PATRIMOINE.DETAIL.LIRE",
+      "fichier": "web/src/app/mon-projet-de-vie/vues/patrimoine-overview.page.html",
+      "libelle": "Lire le stock patrimonial",
+      "incidenceBack": true,
+      "id2iam": "N3BPM342ANDZONE_MPV_STOCK_PATRIMOINE",
+      "clePivot": "PF-J1A-0127",
+      "methodeHttp": "GET",
+      "routeChub": "/api/mon-projet-de-vie/patrimoine/detail",
+      "requeteModele": {},
+      "schemaEntree": {
+        "type": "object",
+        "properties": {}
+      },
+      "reglesMetier": [
+        "Lit la décomposition complète : stock d’ouverture, résultats capitalisés, liquidités, valeur des actifs et patrimoine total."
+      ],
+      "erreursPossibles": [
+        "401 AUTH_REQUIRED"
+      ]
+    },
+    {
+      "seqCode": 36,
+      "espace": "N3",
+      "couche": "front",
+      "typeElement": "bouton_navigation",
+      "typeControle": "lien",
+      "attribut": "NAV_MPV_TOUS_LES_BILANS",
+      "ecran": "mpv-patrimoine",
+      "ecranArrivee": "mpv-bilans",
+      "routeUi": "/mon-projet-de-vie/bilans",
+      "fichier": "web/src/app/mon-projet-de-vie/vues/patrimoine-overview.page.html",
+      "libelle": "Tous les bilans",
+      "incidenceBack": false,
+      "id2iam": "N3BPM352ANDNAV_MPV_TOUS_LES_BILANS",
+      "clePivot": "PF-J1A-0502"
+    },
+    {
+      "seqCode": 37,
+      "espace": "N3",
+      "couche": "front",
+      "typeElement": "bouton_action_back",
+      "typeControle": "bouton",
+      "attribut": "ACT_MPV_OBJECTIF_PRIMAIRE",
+      "ecran": "mpv-objectifs-dates",
+      "chubDemande": "CHUB.OBJECTIFS.CREER",
+      "fichier": "web/src/app/mon-projet-de-vie/pages/patrimoine/mpv-objectifs-dates.page.html",
+      "libelle": "Créer un objectif daté",
+      "incidenceBack": true,
+      "id2iam": "N3BPM362ANDACT_MPV_OBJECTIF_PRIMAIRE",
+      "clePivot": "PF-J1A-0112",
+      "methodeHttp": "POST",
+      "routeChub": "/api/mon-projet-de-vie/goals",
+      "requeteModele": {
+        "label": "Apport résidence principale",
+        "type": "achat",
+        "date": "2030-06-01",
+        "targetToday": 25000,
+        "requestKey": "rk-objectif-exemple"
+      },
+      "schemaEntree": {
+        "type": "object",
+        "required": [
+          "label",
+          "type",
+          "date",
+          "targetToday",
+          "requestKey"
+        ],
+        "properties": {
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "etudes",
+              "retraite",
+              "achat",
+              "securite",
+              "transmission",
+              "autre"
+            ]
+          },
+          "date": {
+            "type": "string",
+            "format": "date",
+            "description": "Date cible YYYY-MM-DD."
+          },
+          "targetToday": {
+            "type": "number",
+            "minimum": 0.01,
+            "description": "Montant visé en euros d’aujourd’hui."
+          },
+          "requestKey": {
+            "type": "string",
+            "description": "Clé d’idempotence obligatoire."
+          }
+        }
+      },
+      "reglesMetier": [
+        "Crée un objectif daté rattaché au patrimoine de l’utilisateur (`201 Created` puis `200 OK replayed:true` sur même `requestKey`)."
+      ],
+      "erreursPossibles": [
+        "400 VALIDATION",
+        "404 NOT_FOUND"
+      ]
+    },
+    {
+      "seqCode": 38,
+      "espace": "N3",
+      "couche": "front",
+      "typeElement": "bouton_action_back",
+      "typeControle": "bouton",
+      "attribut": "ACT_MPV_OBJECTIFS_ACTUALISER",
+      "ecran": "mpv-objectifs-dates",
+      "chubDemande": "CHUB.OBJECTIFS.LISTER",
+      "fichier": "web/src/app/mon-projet-de-vie/pages/patrimoine/mpv-objectifs-dates.page.html",
+      "libelle": "Actualiser les objectifs datés",
+      "incidenceBack": true,
+      "id2iam": "N3BPM372ANDACT_MPV_OBJECTIFS_ACTUALISER",
+      "clePivot": "PF-J1A-0113",
+      "methodeHttp": "GET",
+      "routeChub": "/api/mon-projet-de-vie/goals",
+      "requeteModele": {},
+      "schemaEntree": {
+        "type": "object",
+        "properties": {}
+      },
+      "reglesMetier": [
+        "Retourne la liste triée par date des objectifs datés actifs (`PT_life_goals`) de l’utilisateur."
+      ],
+      "erreursPossibles": [
+        "401 AUTH_REQUIRED"
+      ]
+    },
+    {
+      "seqCode": 39,
+      "espace": "N3",
+      "couche": "front",
+      "typeElement": "champ_saisie",
+      "typeControle": "input",
+      "attribut": "CHAMP_MPV_RECHERCHE_OBJECTIF",
+      "ecran": "mpv-objectifs-dates",
+      "fichier": "web/src/app/mon-projet-de-vie/pages/patrimoine/mpv-objectifs-dates.page.html",
+      "libelle": "Rechercher un objectif",
+      "incidenceBack": false,
+      "id2iam": "N3BPM382ANDCHAMP_MPV_RECHERCHE_OBJECTIF",
+      "clePivot": "PF-J1A-0537"
+    },
+    {
+      "seqCode": 40,
+      "espace": "N3",
+      "couche": "front",
+      "typeElement": "liste_selection",
+      "typeControle": "liste",
+      "attribut": "CHAMP_MPV_FILTRE_TYPE_OBJECTIF",
+      "ecran": "mpv-objectifs-dates",
+      "fichier": "web/src/app/mon-projet-de-vie/pages/patrimoine/mpv-objectifs-dates.page.html",
+      "libelle": "Filtrer par type d’objectif",
+      "incidenceBack": false,
+      "id2iam": "N3BPM392ANDCHAMP_MPV_FILTRE_TYPE_OBJECTIF",
+      "clePivot": "PF-J1A-0537"
+    },
+    {
+      "seqCode": 41,
+      "espace": "N3",
+      "couche": "front",
+      "typeElement": "liste_selection",
+      "typeControle": "liste",
+      "attribut": "CHAMP_MPV_FILTRE_STATUT_OBJECTIF",
+      "ecran": "mpv-objectifs-dates",
+      "fichier": "web/src/app/mon-projet-de-vie/pages/patrimoine/mpv-objectifs-dates.page.html",
+      "libelle": "Filtrer par situation",
+      "incidenceBack": false,
+      "id2iam": "N3BPM402ANDCHAMP_MPV_FILTRE_STATUT_OBJECTIF",
+      "clePivot": "PF-J1A-0537"
+    },
+    {
+      "seqCode": 42,
+      "espace": "N3",
+      "couche": "front",
+      "typeElement": "liste_selection",
+      "typeControle": "liste",
+      "attribut": "CHAMP_MPV_TRI_OBJECTIF",
+      "ecran": "mpv-objectifs-dates",
+      "fichier": "web/src/app/mon-projet-de-vie/pages/patrimoine/mpv-objectifs-dates.page.html",
+      "libelle": "Trier les objectifs",
+      "incidenceBack": false,
+      "id2iam": "N3BPM412ANDCHAMP_MPV_TRI_OBJECTIF",
+      "clePivot": "PF-J1A-0537"
+    },
+    {
+      "seqCode": 43,
+      "espace": "N3",
+      "couche": "front",
+      "typeElement": "bouton_navigation",
+      "typeControle": "lien",
+      "attribut": "NAV_MPV_OUVRIR_PROJETS",
+      "ecran": "mpv-objectifs-dates",
+      "ecranArrivee": "mpv-projets",
+      "routeUi": "/mon-projet-de-vie/projets",
+      "fichier": "web/src/app/mon-projet-de-vie/pages/patrimoine/mpv-objectifs-dates.page.html",
+      "libelle": "Ouvrir mes projets de la vie",
+      "incidenceBack": false,
+      "id2iam": "N3BPM422ANDNAV_MPV_OUVRIR_PROJETS",
+      "clePivot": "PF-J1A-0537"
+    },
+    {
+      "seqCode": 44,
+      "espace": "N2",
+      "couche": "back",
+      "typeElement": "entree_passerelle",
+      "typeControle": "bouton",
+      "attribut": "BACK_MPV_SYNTHESE",
+      "ecran": "mpv-quotidien",
+      "chubDemande": "CHUB.PILOTAGE.SYNTHESE.LIRE",
+      "fichier": "api/src/modules/mon-projet-de-vie/demandes.mjs",
+      "libelle": "Lire synthèse BPM",
+      "incidenceBack": true,
+      "id2iam": "N2BPM01ANDBACK_MPV_SYNTHESE",
+      "clePivot": "PF-J1A-0135",
+      "methodeHttp": "GET",
+      "routeChub": "/api/mon-projet-de-vie/summary",
+      "requeteModele": {},
+      "schemaEntree": {
+        "type": "object",
+        "properties": {
+          "periodKey": {
+            "type": "string",
+            "description": "Clé de période YYYY-MM optionnelle."
+          }
+        }
+      },
+      "reglesMetier": [
+        "Retourne le contexte actif (profil, budgets, cycle courant) et les chiffres clés de synthèse."
+      ],
+      "erreursPossibles": [
+        "401 AUTH_REQUIRED"
+      ]
+    },
+    {
+      "seqCode": 45,
+      "espace": "N2",
+      "couche": "back",
+      "typeElement": "entree_passerelle",
+      "typeControle": "bouton",
+      "attribut": "BACK_MPV_PROJETS",
+      "ecran": "mpv-projets",
+      "chubDemande": "CHUB.PROJETS.VUE_ENSEMBLE.LIRE",
+      "fichier": "api/src/modules/mon-projet-de-vie/demandes.mjs",
+      "libelle": "Lire vue d’ensemble des projets",
+      "incidenceBack": true,
+      "id2iam": "N2BPM11ANDBACK_MPV_PROJETS",
+      "clePivot": "PF-J1A-0158",
+      "methodeHttp": "GET",
+      "routeChub": "/api/mon-projet-de-vie/projects",
+      "requeteModele": {},
+      "schemaEntree": {
+        "type": "object",
+        "properties": {}
+      },
+      "reglesMetier": [
+        "Retourne tous les projets de la vie, leurs enveloppes, leurs parts attribuées et leur avancement financier/temps."
+      ],
+      "erreursPossibles": [
+        "401 AUTH_REQUIRED"
+      ]
+    },
+    {
+      "seqCode": 46,
+      "espace": "N2",
+      "couche": "back",
+      "typeElement": "entree_passerelle",
+      "typeControle": "bouton",
+      "attribut": "BACK_MPV_PLAFONDS",
+      "ecran": "mpv-plafonds",
+      "chubDemande": "CHUB.PLAFONDS.LIRE",
+      "fichier": "api/src/modules/mon-projet-de-vie/demandes.mjs",
+      "libelle": "Lire plafonds de dépenses",
+      "incidenceBack": true,
+      "id2iam": "N2BPM21ANDBACK_MPV_PLAFONDS",
+      "clePivot": "PF-J1A-0139",
+      "methodeHttp": "GET",
+      "routeChub": "/api/mon-projet-de-vie/spending-caps",
+      "requeteModele": {},
+      "schemaEntree": {
+        "type": "object",
+        "properties": {
+          "periodKey": {
+            "type": "string"
+          }
+        }
+      },
+      "reglesMetier": [
+        "Lit les plafonds de dépenses par poste, leur consommation du cycle et les dépassements éventuels (informatifs, jamais bloquants)."
+      ],
+      "erreursPossibles": [
+        "401 AUTH_REQUIRED"
+      ]
+    },
+    {
+      "seqCode": 47,
+      "espace": "N2",
+      "couche": "back",
+      "typeElement": "entree_passerelle",
+      "typeControle": "bouton",
+      "attribut": "BACK_MPV_BILANS",
+      "ecran": "mpv-bilans",
+      "chubDemande": "CHUB.BILANS.LISTER",
+      "fichier": "api/src/modules/mon-projet-de-vie/demandes.mjs",
+      "libelle": "Lister les bilans des cycles",
+      "incidenceBack": true,
+      "id2iam": "N2BPM31ANDBACK_MPV_BILANS",
+      "clePivot": "PF-J1A-0082",
+      "methodeHttp": "GET",
+      "routeChub": "/api/mon-projet-de-vie/bilans",
+      "requeteModele": {},
+      "schemaEntree": {
+        "type": "object",
+        "properties": {}
+      },
+      "reglesMetier": [
+        "Liste l’historique de tous les bilans de cycles (clos figés et cycle en cours provisoire) et le cumul capitalisé."
+      ],
+      "erreursPossibles": [
+        "401 AUTH_REQUIRED"
+      ]
+    },
+    {
+      "seqCode": 48,
+      "espace": "N2",
+      "couche": "back",
+      "typeElement": "entree_passerelle",
+      "typeControle": "bouton",
+      "attribut": "BACK_MPV_BUDGET_TYPE",
+      "ecran": "mpv-budget",
+      "chubDemande": "CHUB.BUDGET.TYPE.LIRE",
+      "fichier": "api/src/modules/mon-projet-de-vie/demandes.mjs",
+      "libelle": "Lire le budget type",
+      "incidenceBack": true,
+      "id2iam": "N2BPM41ANDBACK_MPV_BUDGET_TYPE",
+      "clePivot": "PF-J1A-0084",
+      "methodeHttp": "GET",
+      "routeChub": "/api/mon-projet-de-vie/budget-type",
+      "requeteModele": {},
+      "schemaEntree": {
+        "type": "object",
+        "properties": {}
+      },
+      "reglesMetier": [
+        "Lit les revenus et charges récurrents actifs qui servent de référence au cycle et à l’initialisation automatique des plafonds."
+      ],
+      "erreursPossibles": [
+        "401 AUTH_REQUIRED"
+      ]
+    },
+    {
+      "seqCode": 49,
+      "espace": "N2",
+      "couche": "back",
+      "typeElement": "entree_passerelle",
+      "typeControle": "bouton",
+      "attribut": "BACK_MPV_SIMULER_OPERATION",
+      "ecran": "mpv-budget",
+      "chubDemande": "CHUB.MOUVEMENTS.APERCU.SIMULER",
+      "fichier": "api/src/modules/mon-projet-de-vie/demandes.mjs",
+      "libelle": "Simuler aperçu d’une opération",
+      "incidenceBack": true,
+      "id2iam": "N2BPM51ANDBACK_MPV_SIMULER_OPERATION",
+      "clePivot": "PF-J1A-0102",
+      "methodeHttp": "POST",
+      "routeChub": "/api/mon-projet-de-vie/operations/preview",
+      "requeteModele": {
+        "direction": "charge",
+        "label": "Aperçu dépense simulée",
+        "amount": 120,
+        "date": "2026-12-30",
+        "cadence": "once",
+        "costCenterRef": "std:divers"
+      },
+      "schemaEntree": {
+        "type": "object",
+        "required": [
+          "direction",
+          "amount",
+          "costCenterRef"
+        ],
+        "properties": {
+          "direction": {
+            "type": "string",
+            "enum": [
+              "charge",
+              "income"
+            ]
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "amount": {
+            "type": "number",
+            "minimum": 0.01,
+            "description": "Montant positif en euros."
+          },
+          "date": {
+            "type": "string",
+            "format": "date",
+            "description": "Date YYYY-MM-DD (obligatoire si cadence=once)."
+          },
+          "firstDate": {
+            "type": "string",
+            "format": "date",
+            "description": "Première date si cadence récurrente."
+          },
+          "cadence": {
+            "type": "string",
+            "enum": [
+              "once",
+              "weekly",
+              "monthly",
+              "yearly"
+            ],
+            "default": "once"
+          },
+          "costCenterRef": {
+            "type": "string",
+            "description": "Référence de poste (ex. std:divers ou pers:<id> via CHUB.POSTES.CATALOGUE.LIRE)."
+          },
+          "budgetId": {
+            "type": "string",
+            "description": "Optionnel : budget principal ou budget de projet."
+          },
+          "taskId": {
+            "type": "string",
+            "description": "Optionnel : tâche de projet porteuse du flux."
+          }
+        }
+      },
+      "reglesMetier": [
+        "Simulation pure sans écriture en base (`mutation: false`).",
+        "Retourne before/after du solde attendu, résultat net, stock estimé et alertes de plafonds (`capAlerts`).",
+        "La date doit appartenir au cycle ouvert ; les cycles antérieurs terminés doivent être clôturés d’abord."
+      ],
+      "erreursPossibles": [
+        "400 VALIDATION",
+        "409 CYCLE_AWAITING_CLOSURE",
+        "422 REFERENCE_NOT_FOUND"
+      ]
+    },
+    {
+      "seqCode": 50,
+      "espace": "N2",
+      "couche": "back",
+      "typeElement": "entree_passerelle",
+      "typeControle": "bouton",
+      "attribut": "BACK_MPV_SIMULER_PLAFONDS",
+      "ecran": "mpv-plafonds",
+      "chubDemande": "CHUB.PLAFONDS.APERCU.SIMULER",
+      "fichier": "api/src/modules/mon-projet-de-vie/demandes.mjs",
+      "libelle": "Simuler aperçu des plafonds",
+      "incidenceBack": true,
+      "id2iam": "N2BPM61ANDBACK_MPV_SIMULER_PLAFONDS",
+      "clePivot": "PF-J1A-0137",
+      "methodeHttp": "POST",
+      "routeChub": "/api/mon-projet-de-vie/caps/preview",
+      "requeteModele": {
+        "caps": {
+          "std:divers": 500
+        }
+      },
+      "schemaEntree": {
+        "type": "object",
+        "required": [
+          "caps"
+        ],
+        "properties": {
+          "caps": {
+            "type": "object",
+            "description": "Carte { costCenterRef: montantEuros | null }."
+          }
+        }
+      },
+      "reglesMetier": [
+        "Simule l’impact d’un ajustement de plafonds sans modifier la base."
+      ],
+      "erreursPossibles": [
+        "400 VALIDATION"
+      ]
+    },
+    {
+      "seqCode": 51,
+      "espace": "N2",
+      "couche": "back",
+      "typeElement": "entree_passerelle",
+      "typeControle": "bouton",
+      "attribut": "BACK_MPV_SUPPRIMER_OBJECTIF",
+      "ecran": "mpv-objectifs-dates",
+      "chubDemande": "CHUB.OBJECTIFS.SUPPRIMER",
+      "fichier": "api/src/modules/mon-projet-de-vie/demandes.mjs",
+      "libelle": "Retirer un objectif daté",
+      "incidenceBack": true,
+      "id2iam": "N2BPM71ANDBACK_MPV_SUPPRIMER_OBJECTIF",
+      "clePivot": "PF-J1A-0116",
+      "methodeHttp": "POST",
+      "routeChub": "/api/mon-projet-de-vie/goals/:id/remove",
+      "requeteModele": {
+        "id": "obj_xxx",
+        "expectedRevision": 1
+      },
+      "schemaEntree": {
+        "type": "object",
+        "required": [
+          "id",
+          "expectedRevision"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "expectedRevision": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      },
+      "reglesMetier": [
+        "Retrait logique d’un objectif daté (`removed = true`, historique conservé)."
+      ],
+      "erreursPossibles": [
+        "404 NOT_FOUND",
+        "409 STALE_VERSION"
+      ]
+    },
+    {
+      "seqCode": 61,
+      "espace": "N3",
+      "couche": "front",
+      "typeElement": "bouton_navigation",
+      "typeControle": "onglet",
+      "attribut": "NAV_MPV_VOLET_MOUVEMENTS",
+      "ecran": "mpv-mouvements",
+      "ecranArrivee": "mpv-plafonds",
+      "routeUi": "/mon-projet-de-vie/mouvements?volet=plafonds",
+      "fichier": "web/src/app/mon-projet-de-vie/pages/vivre/mpv-mouvements.page.ts",
+      "libelle": "Basculer de volet (Registre / Plafonds / Postes)",
+      "incidenceBack": false,
+      "id2iam": "N3BPM522ANDNAV_MPV_VOLET_MOUVEMENTS",
+      "clePivot": "PF-J1A-0535"
+    },
+    {
+      "seqCode": 62,
+      "espace": "N3",
+      "couche": "front",
+      "typeElement": "bouton_action_back",
+      "typeControle": "bouton",
+      "attribut": "ACT_MPV_SAISIR_OPERATION",
+      "ecran": "mpv-mouvements",
+      "chubDemande": "CHUB.ENTREE.CREER",
+      "fichier": "web/src/app/mon-projet-de-vie/vues/expenses.html",
+      "libelle": "Saisir ou régler une opération",
+      "incidenceBack": true,
+      "id2iam": "N3BPM532ANDACT_MPV_SAISIR_OPERATION",
+      "clePivot": "PF-J1A-0101",
+      "methodeHttp": "POST",
+      "routeChub": "/api/mon-projet-de-vie/operations",
+      "requeteModele": {
+        "direction": "charge",
+        "label": "Courses hebdomadaires",
+        "amount": 85,
+        "date": "2026-12-30",
+        "cadence": "once",
+        "costCenterRef": "std:divers",
+        "status": "planned",
+        "requestKey": "rk-entree-exemple"
+      },
+      "schemaEntree": {
+        "type": "object",
+        "required": [
+          "direction",
+          "label",
+          "amount",
+          "costCenterRef",
+          "requestKey"
+        ],
+        "properties": {
+          "direction": {
+            "type": "string",
+            "enum": [
+              "charge",
+              "income"
+            ]
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "amount": {
+            "type": "number",
+            "minimum": 0.01
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "firstDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "cadence": {
+            "type": "string",
+            "enum": [
+              "once",
+              "weekly",
+              "monthly",
+              "yearly"
+            ],
+            "default": "once"
+          },
+          "costCenterRef": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "planned",
+              "realized"
+            ],
+            "default": "planned"
+          },
+          "budgetId": {
+            "type": "string"
+          },
+          "taskId": {
+            "type": "string"
+          },
+          "requestKey": {
+            "type": "string",
+            "description": "Clé d’idempotence obligatoire."
+          }
+        }
+      },
+      "reglesMetier": [
+        "Crée une opération ponctuelle (`cadence: once`) ou une récurrence (`weekly/monthly/yearly`).",
+        "Une opération réalisée ne peut pas porter une date future (C03).",
+        "Initialise automatiquement un plafond au montant des entrées récurrentes si le poste n’en a pas encore."
+      ],
+      "erreursPossibles": [
+        "400 VALIDATION",
+        "409 CYCLE_AWAITING_CLOSURE",
+        "422 REFERENCE_NOT_FOUND"
+      ]
+    },
+    {
+      "seqCode": 63,
+      "espace": "N3",
+      "couche": "front",
+      "typeElement": "bouton_navigation",
+      "typeControle": "bouton",
+      "attribut": "NAV_MPV_IMPORT_BANCAIRE",
+      "ecran": "mpv-mouvements",
+      "ecranArrivee": "mpv-mouvements",
+      "routeUi": "/mon-projet-de-vie/mouvements",
+      "fichier": "web/src/app/mon-projet-de-vie/vues/expenses.html",
+      "libelle": "Ouvrir l’import bancaire CSV/OFX",
+      "incidenceBack": false,
+      "id2iam": "N3BPM542ANDNAV_MPV_IMPORT_BANCAIRE",
+      "clePivot": "PF-J1A-0486"
+    },
+    {
+      "seqCode": 64,
+      "espace": "N3",
+      "couche": "front",
+      "typeElement": "bouton_navigation",
+      "typeControle": "bouton",
+      "attribut": "ACT_MPV_REINIT_FILTRES_MOUV",
+      "ecran": "mpv-mouvements",
+      "ecranArrivee": "mpv-mouvements",
+      "routeUi": "/mon-projet-de-vie/mouvements",
+      "fichier": "web/src/app/mon-projet-de-vie/vues/expenses.html",
+      "libelle": "Effacer filtres et recherche du registre",
+      "incidenceBack": false,
+      "id2iam": "N3BPM552ANDACT_MPV_REINIT_FILTRES_MOUV",
+      "clePivot": "PF-J1A-0486"
+    },
+    {
+      "seqCode": 65,
+      "espace": "N3",
+      "couche": "front",
+      "typeElement": "bouton_navigation",
+      "typeControle": "lien",
+      "attribut": "NAV_MPV_REVOIR_PLAFONDS",
+      "ecran": "mpv-mouvements",
+      "ecranArrivee": "mpv-plafonds",
+      "routeUi": "/mon-projet-de-vie/mouvements?volet=plafonds",
+      "fichier": "web/src/app/mon-projet-de-vie/vues/expenses.html",
+      "libelle": "Revoir les plafonds dépassés",
+      "incidenceBack": false,
+      "id2iam": "N3BPM562ANDNAV_MPV_REVOIR_PLAFONDS",
+      "clePivot": "PF-J1A-0486"
+    },
+    {
+      "seqCode": 66,
+      "espace": "N3",
+      "couche": "front",
+      "typeElement": "bouton_action_back",
+      "typeControle": "bouton",
+      "attribut": "ACT_MPV_FIXER_PLAFOND",
+      "ecran": "mpv-plafonds",
+      "chubDemande": "CHUB.PLAFONDS.DEFINIR",
+      "fichier": "web/src/app/mon-projet-de-vie/vues/caps.html",
+      "libelle": "Fixer ou modifier un plafond de dépense",
+      "incidenceBack": true,
+      "id2iam": "N3BPM572ANDACT_MPV_FIXER_PLAFOND",
+      "clePivot": "PF-J1A-0138",
+      "methodeHttp": "PUT",
+      "routeChub": "/api/mon-projet-de-vie/caps",
+      "requeteModele": {
+        "expectedRevision": 1,
+        "caps": {
+          "std:divers": 500
+        }
+      },
+      "schemaEntree": {
+        "type": "object",
+        "required": [
+          "expectedRevision",
+          "caps"
+        ],
+        "properties": {
+          "expectedRevision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "caps": {
+            "type": "object",
+            "description": "Carte { costCenterRef: montantEuros | null (retrait explicite) }."
+          }
+        }
+      },
+      "reglesMetier": [
+        "Met à jour les plafonds du budget de vie ; passer `null` retire explicitement un plafond (`status = removed`)."
+      ],
+      "erreursPossibles": [
+        "409 STALE_VERSION",
+        "400 VALIDATION"
+      ]
+    },
+    {
+      "seqCode": 67,
+      "espace": "N3",
+      "couche": "front",
+      "typeElement": "bouton_navigation",
+      "typeControle": "lien",
+      "attribut": "NAV_MPV_AJOUTER_POSTE_PLAFOND",
+      "ecran": "mpv-plafonds",
+      "ecranArrivee": "mpv-postes",
+      "routeUi": "/mon-projet-de-vie/mouvements?volet=postes",
+      "fichier": "web/src/app/mon-projet-de-vie/vues/caps.html",
+      "libelle": "Ajouter un poste de dépenses",
+      "incidenceBack": false,
+      "id2iam": "N3BPM582ANDNAV_MPV_AJOUTER_POSTE_PLAFOND",
+      "clePivot": "PF-J1A-0472"
+    },
+    {
+      "seqCode": 68,
+      "espace": "N3",
+      "couche": "front",
+      "typeElement": "bouton_action_back",
+      "typeControle": "bouton",
+      "attribut": "ACT_MPV_CREER_POSTE",
+      "ecran": "mpv-postes",
+      "chubDemande": "CHUB.POSTES.CREER",
+      "fichier": "web/src/app/mon-projet-de-vie/pages/vivre/mpv-postes.page.html",
+      "libelle": "Ajouter un poste personnel",
+      "incidenceBack": true,
+      "id2iam": "N3BPM592ANDACT_MPV_CREER_POSTE",
+      "clePivot": "PF-J1A-0142",
+      "methodeHttp": "POST",
+      "routeChub": "/api/mon-projet-de-vie/cost-centers",
+      "requeteModele": {
+        "label": "Animaux",
+        "direction": "charge",
+        "requestKey": "rk-poste-exemple"
+      },
+      "schemaEntree": {
+        "type": "object",
+        "required": [
+          "label",
+          "direction",
+          "requestKey"
+        ],
+        "properties": {
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "charge",
+              "income"
+            ]
+          },
+          "requestKey": {
+            "type": "string"
+          }
+        }
+      },
+      "reglesMetier": [
+        "Crée un poste personnel isolé à l’utilisateur connecté (idempotent via `requestKey`)."
+      ],
+      "erreursPossibles": [
+        "400 VALIDATION",
+        "409 UNIQUENESS_VIOLATION"
+      ]
+    },
+    {
+      "seqCode": 69,
+      "espace": "N3",
+      "couche": "front",
+      "typeElement": "bouton_action_back",
+      "typeControle": "bouton",
+      "attribut": "ACT_MPV_ACTUALISER_POSTES",
+      "ecran": "mpv-postes",
+      "chubDemande": "CHUB.POSTES.CATALOGUE.LIRE",
+      "fichier": "web/src/app/mon-projet-de-vie/pages/vivre/mpv-postes.page.html",
+      "libelle": "Actualiser le catalogue des postes",
+      "incidenceBack": true,
+      "id2iam": "N3BPM602ANDACT_MPV_ACTUALISER_POSTES",
+      "clePivot": "PF-J1A-0141",
+      "methodeHttp": "GET",
+      "routeChub": "/api/mon-projet-de-vie/cost-centers",
+      "requeteModele": {},
+      "schemaEntree": {
+        "type": "object",
+        "properties": {}
+      },
+      "reglesMetier": [
+        "Liste tous les postes standards (`std:*`) et personnels (`pers:*`) utilisables comme `costCenterRef`."
+      ],
+      "erreursPossibles": [
+        "401 AUTH_REQUIRED"
+      ]
+    },
+    {
+      "seqCode": 70,
+      "espace": "N3",
+      "couche": "front",
+      "typeElement": "champ_saisie",
+      "typeControle": "input",
+      "attribut": "CHAMP_MPV_NOM_POSTE",
+      "ecran": "mpv-postes",
+      "fichier": "web/src/app/mon-projet-de-vie/pages/vivre/mpv-postes.page.html",
+      "libelle": "Libellé du nouveau poste ou source",
+      "incidenceBack": false,
+      "id2iam": "N3BPM612ANDCHAMP_MPV_NOM_POSTE",
+      "clePivot": "PF-J1A-0541"
+    },
+    {
+      "seqCode": 71,
+      "espace": "N3",
+      "couche": "front",
+      "typeElement": "liste_selection",
+      "typeControle": "liste",
+      "attribut": "CHAMP_MPV_SENS_POSTE",
+      "ecran": "mpv-postes",
+      "fichier": "web/src/app/mon-projet-de-vie/pages/vivre/mpv-postes.page.html",
+      "libelle": "Sens du poste (charge / revenu)",
+      "incidenceBack": false,
+      "id2iam": "N3BPM622ANDCHAMP_MPV_SENS_POSTE",
+      "clePivot": "PF-J1A-0541"
+    },
+    {
+      "seqCode": 72,
+      "espace": "N3",
+      "couche": "front",
+      "typeElement": "bouton_navigation",
+      "typeControle": "lien",
+      "attribut": "NAV_MPV_VERS_PLAFONDS",
+      "ecran": "mpv-postes",
+      "ecranArrivee": "mpv-plafonds",
+      "routeUi": "/mon-projet-de-vie/mouvements?volet=plafonds",
+      "fichier": "web/src/app/mon-projet-de-vie/pages/vivre/mpv-postes.page.html",
+      "libelle": "Fixer un plafond sur ces postes",
+      "incidenceBack": false,
+      "id2iam": "N3BPM632ANDNAV_MPV_VERS_PLAFONDS",
+      "clePivot": "PF-J1A-0541"
+    },
+    {
+      "seqCode": 73,
+      "espace": "N3",
+      "couche": "front",
+      "typeElement": "bouton_action_back",
+      "typeControle": "bouton",
+      "attribut": "ACT_MPV_ENREGISTRER_CAP",
+      "ecran": "mpv-objectif",
+      "chubDemande": "CHUB.VISION.MODIFIER",
+      "fichier": "web/src/app/mon-projet-de-vie/vues/objectif.page.html",
+      "libelle": "Enregistrer le cap patrimonial et les hypothèses",
+      "incidenceBack": true,
+      "id2iam": "N3BPM642ANDACT_MPV_ENREGISTRER_CAP",
+      "clePivot": "PF-J1A-0171",
+      "methodeHttp": "PUT",
+      "routeChub": "/api/mon-projet-de-vie/vision",
+      "requeteModele": {
+        "horizonYears": 15,
+        "annualReturnPct": 3.5,
+        "inflationPct": 2,
+        "contribution": 400,
+        "contributionCadence": "monthly",
+        "wealthTarget": {
+          "objective": 120000,
+          "expectedRevision": 1
+        }
+      },
+      "schemaEntree": {
+        "type": "object",
+        "properties": {
+          "horizonYears": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 60
+          },
+          "annualReturnPct": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "inflationPct": {
+            "type": "number"
+          },
+          "contribution": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "contributionCadence": {
+            "type": "string",
+            "enum": [
+              "weekly",
+              "monthly",
+              "yearly"
+            ]
+          },
+          "wealthTarget": {
+            "type": "object",
+            "properties": {
+              "objective": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "expectedRevision": {
+                "type": "integer"
+              }
+            }
+          }
+        }
+      },
+      "reglesMetier": [
+        "Met à jour en une seule écriture les hypothèses de projection et la cible patrimoniale (`expectedRevision` requis si `wealthTarget` présent)."
+      ],
+      "erreursPossibles": [
+        "400 VALIDATION",
+        "409 STALE_VERSION"
+      ]
+    },
+    {
+      "seqCode": 74,
+      "espace": "N3",
+      "couche": "front",
+      "typeElement": "bouton_action_back",
+      "typeControle": "bouton",
+      "attribut": "ACT_MPV_CREER_OBJECTIF_PROJ",
+      "ecran": "mpv-objectif",
+      "chubDemande": "CHUB.OBJECTIFS.CREER",
+      "fichier": "web/src/app/mon-projet-de-vie/vues/objectif.page.html",
+      "libelle": "Créer un objectif daté depuis Projection",
+      "incidenceBack": true,
+      "id2iam": "N3BPM652ANDACT_MPV_CREER_OBJECTIF_PROJ",
+      "clePivot": "PF-J1A-0112",
+      "methodeHttp": "POST",
+      "routeChub": "/api/mon-projet-de-vie/goals",
+      "requeteModele": {
+        "label": "Apport résidence principale",
+        "type": "achat",
+        "date": "2030-06-01",
+        "targetToday": 25000,
+        "requestKey": "rk-objectif-exemple"
+      },
+      "schemaEntree": {
+        "type": "object",
+        "required": [
+          "label",
+          "type",
+          "date",
+          "targetToday",
+          "requestKey"
+        ],
+        "properties": {
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "etudes",
+              "retraite",
+              "achat",
+              "securite",
+              "transmission",
+              "autre"
+            ]
+          },
+          "date": {
+            "type": "string",
+            "format": "date",
+            "description": "Date cible YYYY-MM-DD."
+          },
+          "targetToday": {
+            "type": "number",
+            "minimum": 0.01,
+            "description": "Montant visé en euros d’aujourd’hui."
+          },
+          "requestKey": {
+            "type": "string",
+            "description": "Clé d’idempotence obligatoire."
+          }
+        }
+      },
+      "reglesMetier": [
+        "Crée un objectif daté rattaché au patrimoine de l’utilisateur (`201 Created` puis `200 OK replayed:true` sur même `requestKey`)."
+      ],
+      "erreursPossibles": [
+        "400 VALIDATION",
+        "404 NOT_FOUND"
+      ]
+    },
+    {
+      "seqCode": 75,
+      "espace": "N3",
+      "couche": "front",
+      "typeElement": "bouton_navigation",
+      "typeControle": "bouton",
+      "attribut": "ACT_MPV_REINITIALISER_CAP",
+      "ecran": "mpv-objectif",
+      "ecranArrivee": "mpv-objectif",
+      "routeUi": "/mon-projet-de-vie/objectif",
+      "fichier": "web/src/app/mon-projet-de-vie/vues/objectif.page.html",
+      "libelle": "Revenir au cap enregistré",
+      "incidenceBack": false,
+      "id2iam": "N3BPM662ANDACT_MPV_REINITIALISER_CAP",
+      "clePivot": "PF-J1A-0497"
+    },
+    {
+      "seqCode": 76,
+      "espace": "N3",
+      "couche": "front",
+      "typeElement": "champ_saisie",
+      "typeControle": "input",
+      "attribut": "CHAMP_MPV_RENDEMENT_ANNUEL",
+      "ecran": "mpv-objectif",
+      "fichier": "web/src/app/mon-projet-de-vie/vues/objectif.page.html",
+      "libelle": "Hypothèse de rendement annuel (%)",
+      "incidenceBack": false,
+      "id2iam": "N3BPM672ANDCHAMP_MPV_RENDEMENT_ANNUEL",
+      "clePivot": "PF-J1A-0497"
+    },
+    {
+      "seqCode": 77,
+      "espace": "N3",
+      "couche": "front",
+      "typeElement": "bouton_navigation",
+      "typeControle": "bouton",
+      "attribut": "ACT_MPV_OUVRIR_AJOUT_ACTIF",
+      "ecran": "mpv-patrimoine",
+      "ecranArrivee": "mpv-patrimoine",
+      "routeUi": "/mon-projet-de-vie/patrimoine",
+      "fichier": "web/src/app/mon-projet-de-vie/vues/patrimoine-assets-panel.html",
+      "libelle": "Ouvrir ou fermer le formulaire d’actif patrimonial",
+      "incidenceBack": false,
+      "id2iam": "N3BPM682ANDACT_MPV_OUVRIR_AJOUT_ACTIF",
+      "clePivot": "PF-J1A-0501"
+    },
+    {
+      "seqCode": 78,
+      "espace": "N3",
+      "couche": "front",
+      "typeElement": "bouton_action_back",
+      "typeControle": "bouton",
+      "attribut": "ACT_MPV_CREER_ACTIF",
+      "ecran": "mpv-patrimoine",
+      "chubDemande": "CHUB.PATRIMOINE.ACTIFS.CREER",
+      "fichier": "web/src/app/mon-projet-de-vie/vues/patrimoine-assets-panel.html",
+      "libelle": "Enregistrer un actif patrimonial",
+      "incidenceBack": true,
+      "id2iam": "N3BPM692ANDACT_MPV_CREER_ACTIF",
+      "clePivot": "PF-J1A-0122",
+      "methodeHttp": "POST",
+      "routeChub": "/api/mon-projet-de-vie/patrimoine/assets",
+      "requeteModele": {
+        "label": "Livret épargne",
+        "assetType": "epargne",
+        "acquisitionDate": "2026-12-30",
+        "acquisitionValue": 5000,
+        "fundingMode": "patrimoine",
+        "requestKey": "rk-actif-exemple"
+      },
+      "schemaEntree": {
+        "type": "object",
+        "required": [
+          "label",
+          "assetType",
+          "acquisitionDate",
+          "acquisitionValue",
+          "fundingMode",
+          "requestKey"
+        ],
+        "properties": {
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "assetType": {
+            "type": "string"
+          },
+          "acquisitionDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "acquisitionValue": {
+            "type": "number",
+            "minimum": 0.01
+          },
+          "fundingMode": {
+            "type": "string",
+            "enum": [
+              "patrimoine",
+              "budget",
+              "mixed"
+            ]
+          },
+          "patrimoinePart": {
+            "type": "number"
+          },
+          "budgetPart": {
+            "type": "number"
+          },
+          "annualRatePct": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "valuationMethod": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "compound",
+              "linear",
+              null
+            ]
+          },
+          "requestKey": {
+            "type": "string"
+          }
+        }
+      },
+      "reglesMetier": [
+        "Crée un actif patrimonial en une transaction atomique (patrimoine seul = opération blanche à t0, budget seul ou mixte)."
+      ],
+      "erreursPossibles": [
+        "400 VALIDATION",
+        "409 FORBIDDEN_BY_RULE"
+      ]
+    },
+    {
+      "seqCode": 79,
+      "espace": "N3",
+      "couche": "front",
+      "typeElement": "champ_saisie",
+      "typeControle": "input",
+      "attribut": "CHAMP_MPV_LIBELLE_ACTIF",
+      "ecran": "mpv-patrimoine",
+      "fichier": "web/src/app/mon-projet-de-vie/vues/patrimoine-assets-panel.html",
+      "libelle": "Libellé de l’actif patrimonial",
+      "incidenceBack": false,
+      "id2iam": "N3BPM702ANDCHAMP_MPV_LIBELLE_ACTIF",
+      "clePivot": "PF-J1A-0501"
+    },
+    {
+      "seqCode": 80,
+      "espace": "N3",
+      "couche": "front",
+      "typeElement": "champ_saisie",
+      "typeControle": "input",
+      "attribut": "CHAMP_MPV_VALEUR_ACTIF",
+      "ecran": "mpv-patrimoine",
+      "fichier": "web/src/app/mon-projet-de-vie/vues/patrimoine-assets-panel.html",
+      "libelle": "Valeur d’acquisition de l’actif (€)",
+      "incidenceBack": false,
+      "id2iam": "N3BPM712ANDCHAMP_MPV_VALEUR_ACTIF",
+      "clePivot": "PF-J1A-0501"
+    },
+    {
+      "seqCode": 81,
+      "espace": "N3",
+      "couche": "front",
+      "typeElement": "liste_selection",
+      "typeControle": "liste",
+      "attribut": "CHAMP_MPV_FINANCEMENT_ACTIF",
+      "ecran": "mpv-patrimoine",
+      "fichier": "web/src/app/mon-projet-de-vie/vues/patrimoine-assets-panel.html",
+      "libelle": "Mode de financement de l’actif (patrimoine / budget / mixte)",
+      "incidenceBack": false,
+      "id2iam": "N3BPM722ANDCHAMP_MPV_FINANCEMENT_ACTIF",
+      "clePivot": "PF-J1A-0501"
+    },
+    {
+      "seqCode": 82,
+      "espace": "N3",
+      "couche": "front",
+      "typeElement": "bouton_navigation",
+      "typeControle": "bouton",
+      "attribut": "NAV_MPV_TOGGLE_POINTS_CLOTURE",
+      "ecran": "mpv-cloture",
+      "ecranArrivee": "mpv-cloture",
+      "routeUi": "/mon-projet-de-vie/cloture",
+      "fichier": "web/src/app/mon-projet-de-vie/vie/closing.page.html",
+      "libelle": "Déplier ou replier les points à valider",
+      "incidenceBack": false,
+      "id2iam": "N3BPM732ANDNAV_MPV_TOGGLE_POINTS_CLOTURE",
+      "clePivot": "PF-J1A-0478"
+    },
+    {
+      "seqCode": 83,
+      "espace": "N3",
+      "couche": "front",
+      "typeElement": "bouton_navigation",
+      "typeControle": "lien",
+      "attribut": "NAV_MPV_BILAN_DETAIL_CLOTURE",
+      "ecran": "mpv-cloture",
+      "ecranArrivee": "mpv-bilans",
+      "routeUi": "/mon-projet-de-vie/bilans",
+      "fichier": "web/src/app/mon-projet-de-vie/vie/closing.page.html",
+      "libelle": "Lire le bilan détaillé du cycle",
+      "incidenceBack": false,
+      "id2iam": "N3BPM742ANDNAV_MPV_BILAN_DETAIL_CLOTURE",
+      "clePivot": "PF-J1A-0478"
+    },
+    {
+      "seqCode": 84,
+      "espace": "N3",
+      "couche": "front",
+      "typeElement": "bouton_action_back",
+      "typeControle": "bouton",
+      "attribut": "ACT_MPV_OUVRIR_FINALISER_CLOTURE",
+      "ecran": "mpv-cloture",
+      "chubDemande": "CHUB.CLOTURE.FINALISER",
+      "fichier": "web/src/app/mon-projet-de-vie/vie/closing.page.html",
+      "libelle": "Clôturer définitivement le cycle et lancer le suivant",
+      "incidenceBack": true,
+      "id2iam": "N3BPM752ANDACT_MPV_OUVRIR_FINALISER_CLOTURE",
+      "clePivot": "PF-J1A-0088",
+      "methodeHttp": "POST",
+      "routeChub": "/api/mon-projet-de-vie/closing/finalize",
+      "requeteModele": {
+        "periodKey": "2026-11",
+        "requestKey": "rk-cloture-exemple"
+      },
+      "schemaEntree": {
+        "type": "object",
+        "required": [
+          "periodKey",
+          "requestKey"
+        ],
+        "properties": {
+          "periodKey": {
+            "type": "string"
+          },
+          "requestKey": {
+            "type": "string"
+          }
+        }
+      },
+      "reglesMetier": [
+        "Opération irréversible possible uniquement quand `canClose = true` : fige le bilan, transfère une seule fois le résultat signé au Patrimoine (`PT_capitalizations`) et débloque le cycle suivant."
+      ],
+      "erreursPossibles": [
+        "409 FORBIDDEN_BY_RULE",
+        "409 UNIQUENESS_VIOLATION"
+      ]
+    },
+    {
+      "seqCode": 85,
+      "espace": "N3",
+      "couche": "front",
+      "typeElement": "bouton_action_back",
+      "typeControle": "bouton",
+      "attribut": "ACT_MPV_ENREGISTRER_CYCLE",
+      "ecran": "mpv-cycle-reglages",
+      "chubDemande": "CHUB.CYCLE.CONFIGURER",
+      "fichier": "web/src/app/mon-projet-de-vie/pages/cloturer/mpv-cycle-reglages.page.html",
+      "libelle": "Enregistrer les réglages d’ancrage du cycle",
+      "incidenceBack": true,
+      "id2iam": "N3BPM762ANDACT_MPV_ENREGISTRER_CYCLE",
+      "clePivot": "PF-J1A-0094",
+      "methodeHttp": "PUT",
+      "routeChub": "/api/mon-projet-de-vie/cycle",
+      "requeteModele": {
+        "anchorDay": 1,
+        "startDate": "2026-12-01",
+        "expectedRevision": 1
+      },
+      "schemaEntree": {
+        "type": "object",
+        "required": [
+          "anchorDay",
+          "expectedRevision"
+        ],
+        "properties": {
+          "anchorDay": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 28,
+            "description": "Jour d’ancrage mensuel (1..28)."
+          },
+          "startDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "expectedRevision": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      },
+      "reglesMetier": [
+        "Configure le jour d’ancrage (1 à 28) et la date de démarrage du cycle mensuel."
+      ],
+      "erreursPossibles": [
+        "400 VALIDATION",
+        "409 STALE_VERSION"
+      ]
+    },
+    {
+      "seqCode": 86,
+      "espace": "N3",
+      "couche": "front",
+      "typeElement": "bouton_action_back",
+      "typeControle": "bouton",
+      "attribut": "ACT_MPV_ACTUALISER_CYCLE",
+      "ecran": "mpv-cycle-reglages",
+      "chubDemande": "CHUB.CLOTURE.PARCOURS.LIRE",
+      "fichier": "web/src/app/mon-projet-de-vie/pages/cloturer/mpv-cycle-reglages.page.html",
+      "libelle": "Actualiser les réglages et l’état du cycle",
+      "incidenceBack": true,
+      "id2iam": "N3BPM772ANDACT_MPV_ACTUALISER_CYCLE",
+      "clePivot": "PF-J1A-0089",
+      "methodeHttp": "GET",
+      "routeChub": "/api/mon-projet-de-vie/closing",
+      "requeteModele": {},
+      "schemaEntree": {
+        "type": "object",
+        "properties": {
+          "periodKey": {
+            "type": "string"
+          }
+        }
+      },
+      "reglesMetier": [
+        "Lit les 4 sections de clôture (points à valider, contrôles de cohérence, synthèse provisoire, verrou `canClose`)."
+      ],
+      "erreursPossibles": [
+        "401 AUTH_REQUIRED"
+      ]
+    },
+    {
+      "seqCode": 87,
+      "espace": "N3",
+      "couche": "front",
+      "typeElement": "bouton_navigation",
+      "typeControle": "lien",
+      "attribut": "NAV_MPV_VERS_CLOTURE",
+      "ecran": "mpv-cycle-reglages",
+      "ecranArrivee": "mpv-cloture",
+      "routeUi": "/mon-projet-de-vie/cloture",
+      "fichier": "web/src/app/mon-projet-de-vie/pages/cloturer/mpv-cycle-reglages.page.html",
+      "libelle": "Ouvrir les cycles à clôturer",
+      "incidenceBack": false,
+      "id2iam": "N3BPM782ANDNAV_MPV_VERS_CLOTURE",
+      "clePivot": "PF-J1A-0534"
+    },
+    {
+      "seqCode": 88,
+      "espace": "N3",
+      "couche": "front",
+      "typeElement": "bouton_navigation",
+      "typeControle": "lien",
+      "attribut": "NAV_MPV_LIRE_BILAN_EN_COURS",
+      "ecran": "mpv-bilans",
+      "ecranArrivee": "mpv-bilans",
+      "routeUi": "/mon-projet-de-vie/bilans",
+      "fichier": "web/src/app/mon-projet-de-vie/vie/bilans.page.html",
+      "libelle": "Lire le bilan du cycle en cours",
+      "incidenceBack": false,
+      "id2iam": "N3BPM792ANDNAV_MPV_LIRE_BILAN_EN_COURS",
+      "clePivot": "PF-J1A-0466"
+    },
+    {
+      "seqCode": 89,
+      "espace": "N3",
+      "couche": "front",
+      "typeElement": "bouton_navigation",
+      "typeControle": "lien",
+      "attribut": "NAV_MPV_CLOTURER_DEPUIS_BILANS",
+      "ecran": "mpv-bilans",
+      "ecranArrivee": "mpv-cloture",
+      "routeUi": "/mon-projet-de-vie/cloture",
+      "fichier": "web/src/app/mon-projet-de-vie/vie/bilans.page.html",
+      "libelle": "Clôturer un cycle depuis Bilans",
+      "incidenceBack": false,
+      "id2iam": "N3BPM802ANDNAV_MPV_CLOTURER_DEPUIS_BILANS",
+      "clePivot": "PF-J1A-0466"
+    },
+    {
+      "seqCode": 90,
+      "espace": "N3",
+      "couche": "front",
+      "typeElement": "bouton_action_back",
+      "typeControle": "bouton",
+      "attribut": "ACT_MPV_ANALYSER_IMPORT",
+      "ecran": "mpv-mouvements",
+      "chubDemande": "CHUB.MOUVEMENTS.IMPORT.APERCEVOIR",
+      "fichier": "web/src/app/mon-projet-de-vie/ui/bank-import-dialog.html",
+      "libelle": "Analyser un relevé bancaire CSV / OFX",
+      "incidenceBack": true,
+      "id2iam": "N3BPM812ANDACT_MPV_ANALYSER_IMPORT",
+      "clePivot": "PF-J1A-0106",
+      "methodeHttp": "POST",
+      "routeChub": "/api/mon-projet-de-vie/operations/import/preview",
+      "requeteModele": {
+        "contenu": "date;libelle;montant\n2026-12-15;Courses;-64.50",
+        "format": "auto",
+        "defaultCostCenterRef": "std:divers"
+      },
+      "schemaEntree": {
+        "type": "object",
+        "required": [
+          "contenu"
+        ],
+        "properties": {
+          "contenu": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Contenu brut CSV ou OFX."
+          },
+          "format": {
+            "type": "string",
+            "enum": [
+              "auto",
+              "csv",
+              "ofx"
+            ],
+            "default": "auto"
+          },
+          "budgetId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "defaultCostCenterRef": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "reglesCategorisation": {
+            "type": "array",
+            "maxItems": 100
+          }
+        }
+      },
+      "reglesMetier": [
+        "Analyse sans écriture les lignes CSV/OFX, détecte les doublons exacts ou probables et prépare la sélection."
+      ],
+      "erreursPossibles": [
+        "400 VALIDATION"
+      ]
+    },
+    {
+      "seqCode": 91,
+      "espace": "N3",
+      "couche": "front",
+      "typeElement": "bouton_action_back",
+      "typeControle": "bouton",
+      "attribut": "ACT_MPV_EXECUTER_IMPORT",
+      "ecran": "mpv-mouvements",
+      "chubDemande": "CHUB.MOUVEMENTS.IMPORT.EXECUTER",
+      "fichier": "web/src/app/mon-projet-de-vie/ui/bank-import-dialog.html",
+      "libelle": "Exécuter l’import bancaire sélectionné",
+      "incidenceBack": true,
+      "id2iam": "N3BPM822ANDACT_MPV_EXECUTER_IMPORT",
+      "clePivot": "PF-J1A-0107",
+      "methodeHttp": "POST",
+      "routeChub": "/api/mon-projet-de-vie/operations/import",
+      "requeteModele": {
+        "requestKey": "rk-import-exemple",
+        "lignes": [
+          {
+            "date": "2026-12-15",
+            "direction": "charge",
+            "label": "Courses",
+            "amount": 64.5,
+            "costCenterRef": "std:divers"
+          }
+        ],
+        "status": "realized",
+        "ignorerDoublons": true
+      },
+      "schemaEntree": {
+        "type": "object",
+        "required": [
+          "requestKey"
+        ],
+        "properties": {
+          "requestKey": {
+            "type": "string",
+            "description": "Clé d’idempotence obligatoire."
+          },
+          "contenu": {
+            "type": "string"
+          },
+          "lignes": {
+            "type": "array",
+            "maxItems": 500
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "planned",
+              "realized"
+            ],
+            "default": "realized"
+          },
+          "ignorerDoublons": {
+            "type": "boolean",
+            "default": true
+          },
+          "ignorerDoublonsProbables": {
+            "type": "boolean",
+            "default": false
+          }
+        }
+      },
+      "reglesMetier": [
+        "Exécution atomique et idempotente de l’import bancaire ; ne recrée jamais les doublons marqués."
+      ],
+      "erreursPossibles": [
+        "400 VALIDATION",
+        "409 CYCLE_AWAITING_CLOSURE"
+      ]
+    },
+    {
+      "seqCode": 92,
+      "espace": "N3",
+      "couche": "front",
+      "typeElement": "case_a_cocher",
+      "typeControle": "checkbox",
+      "attribut": "CHAMP_MPV_CADENCE_OPERATION",
+      "ecran": "mpv-mouvements",
+      "fichier": "web/src/app/mon-projet-de-vie/ui/operation-editor.html",
+      "libelle": "Basculer opération ponctuelle / récurrente",
+      "incidenceBack": false,
+      "id2iam": "N3BPM832ANDCHAMP_MPV_CADENCE_OPERATION",
+      "clePivot": "PF-J1A-0498"
+    },
+    {
+      "seqCode": 93,
+      "espace": "N3",
+      "couche": "front",
+      "typeElement": "champ_saisie",
+      "typeControle": "input",
+      "attribut": "CHAMP_MPV_MONTANT_OPERATION",
+      "ecran": "mpv-mouvements",
+      "fichier": "web/src/app/mon-projet-de-vie/ui/operation-editor.html",
+      "libelle": "Montant de l’opération (€)",
+      "incidenceBack": false,
+      "id2iam": "N3BPM842ANDCHAMP_MPV_MONTANT_OPERATION",
+      "clePivot": "PF-J1A-0498"
+    },
+    {
+      "seqCode": 94,
+      "espace": "N3",
+      "couche": "front",
+      "typeElement": "liste_selection",
+      "typeControle": "liste",
+      "attribut": "CHAMP_MPV_POSTE_OPERATION",
+      "ecran": "mpv-mouvements",
+      "fichier": "web/src/app/mon-projet-de-vie/ui/operation-editor.html",
+      "libelle": "Poste de dépense ou revenu (`costCenterRef`)",
+      "incidenceBack": false,
+      "id2iam": "N3BPM852ANDCHAMP_MPV_POSTE_OPERATION",
+      "clePivot": "PF-J1A-0498"
+    },
+    {
+      "seqCode": 95,
+      "espace": "N2",
+      "couche": "back",
+      "typeElement": "entree_passerelle",
+      "typeControle": "bouton",
+      "attribut": "BACK_MPV_TABLEAU_BORD",
+      "ecran": "mpv-quotidien",
+      "chubDemande": "CHUB.PILOTAGE.TABLEAU_BORD.LIRE",
+      "fichier": "api/src/modules/mon-projet-de-vie/demandes.mjs",
+      "libelle": "Lire le tableau de bord BPM complet",
+      "incidenceBack": true,
+      "id2iam": "N2BPM81ANDBACK_MPV_TABLEAU_BORD",
+      "clePivot": "PF-J1A-0136",
+      "methodeHttp": "GET",
+      "routeChub": "/api/mon-projet-de-vie/dashboard",
+      "requeteModele": {},
+      "schemaEntree": {
+        "type": "object",
+        "properties": {
+          "periodKey": {
+            "type": "string",
+            "description": "Période YYYY-MM optionnelle (défaut : cycle courant)."
+          }
+        }
+      },
+      "reglesMetier": [
+        "Lecture consolidée du tableau de bord, des métriques du cycle actif et du stock patrimonial."
+      ],
+      "erreursPossibles": [
+        "401 AUTH_REQUIRED"
+      ]
+    },
+    {
+      "seqCode": 96,
+      "espace": "N2",
+      "couche": "back",
+      "typeElement": "entree_passerelle",
+      "typeControle": "bouton",
+      "attribut": "BACK_MPV_REGISTRE",
+      "ecran": "mpv-mouvements",
+      "chubDemande": "CHUB.MOUVEMENTS.REGISTRE.LIRE",
+      "fichier": "api/src/modules/mon-projet-de-vie/demandes.mjs",
+      "libelle": "Lire le registre des flux du cycle",
+      "incidenceBack": true,
+      "id2iam": "N2BPM91ANDBACK_MPV_REGISTRE",
+      "clePivot": "PF-J1A-0109",
+      "methodeHttp": "GET",
+      "routeChub": "/api/mon-projet-de-vie/register",
+      "requeteModele": {
+        "direction": "all"
+      },
+      "schemaEntree": {
+        "type": "object",
+        "properties": {
+          "periodKey": {
+            "type": "string",
+            "description": "Cycle YYYY-MM (défaut : cycle courant)."
+          },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "all",
+              "charge",
+              "income"
+            ]
+          },
+          "scope": {
+            "type": "string",
+            "enum": [
+              "principal",
+              "life-with-projects",
+              "all"
+            ]
+          },
+          "search": {
+            "type": "string"
+          }
+        }
+      },
+      "reglesMetier": [
+        "Liste toutes les opérations ponctuelles et occurrences récurrentes du cycle avec leur état (planned, realized, late, due)."
+      ],
+      "erreursPossibles": [
+        "401 AUTH_REQUIRED"
+      ]
+    },
+    {
+      "seqCode": 97,
+      "espace": "N2",
+      "couche": "back",
+      "typeElement": "entree_passerelle",
+      "typeControle": "bouton",
+      "attribut": "BACK_MPV_MODIFIER_OPERATION",
+      "ecran": "mpv-mouvements",
+      "chubDemande": "CHUB.OPERATION.MODIFIER",
+      "fichier": "api/src/modules/mon-projet-de-vie/demandes.mjs",
+      "libelle": "Modifier une opération existante",
+      "incidenceBack": true,
+      "id2iam": "N2BPM102ANDBACK_MPV_MODIFIER_OPERATION",
+      "clePivot": "PF-J1A-0119",
+      "methodeHttp": "PUT",
+      "routeChub": "/api/mon-projet-de-vie/operations/:id",
+      "requeteModele": {
+        "id": "op_xxx",
+        "expectedRevision": 1,
+        "label": "Libellé corrigé",
+        "amount": 90
+      },
+      "schemaEntree": {
+        "type": "object",
+        "required": [
+          "id",
+          "expectedRevision"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "expectedRevision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "label": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "number",
+            "minimum": 0.01
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "costCenterRef": {
+            "type": "string"
+          }
+        }
+      },
+      "reglesMetier": [
+        "Protégé par verrou optimiste `expectedRevision` ; refusé sur un cycle déjà clos."
+      ],
+      "erreursPossibles": [
+        "404 NOT_FOUND",
+        "409 STALE_VERSION",
+        "409 FORBIDDEN_BY_RULE"
+      ]
+    },
+    {
+      "seqCode": 98,
+      "espace": "N2",
+      "couche": "back",
+      "typeElement": "entree_passerelle",
+      "typeControle": "bouton",
+      "attribut": "BACK_MPV_REGLER_OPERATION",
+      "ecran": "mpv-mouvements",
+      "chubDemande": "CHUB.OPERATION.REGLER",
+      "fichier": "api/src/modules/mon-projet-de-vie/demandes.mjs",
+      "libelle": "Valider / régler une opération prévue",
+      "incidenceBack": true,
+      "id2iam": "N2BPM112ANDBACK_MPV_REGLER_OPERATION",
+      "clePivot": "PF-J1A-0120",
+      "methodeHttp": "POST",
+      "routeChub": "/api/mon-projet-de-vie/operations/:id/realize",
+      "requeteModele": {
+        "id": "op_xxx",
+        "expectedRevision": 1,
+        "realizedAmount": 85,
+        "realizedDate": "2026-12-30"
+      },
+      "schemaEntree": {
+        "type": "object",
+        "required": [
+          "id",
+          "expectedRevision"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "expectedRevision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "realizedAmount": {
+            "type": "number",
+            "minimum": 0.01
+          },
+          "realizedDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "accountingDate": {
+            "type": "string",
+            "format": "date"
+          }
+        }
+      },
+      "reglesMetier": [
+        "Fait passer une opération prévue à l’état `realized` ; la date réelle ne peut dépasser la date du jour."
+      ],
+      "erreursPossibles": [
+        "404 NOT_FOUND",
+        "409 STALE_VERSION",
+        "400 VALIDATION"
+      ]
+    },
+    {
+      "seqCode": 99,
+      "espace": "N2",
+      "couche": "back",
+      "typeElement": "entree_passerelle",
+      "typeControle": "bouton",
+      "attribut": "BACK_MPV_ANNULER_OPERATION",
+      "ecran": "mpv-mouvements",
+      "chubDemande": "CHUB.OPERATION.ANNULER",
+      "fichier": "api/src/modules/mon-projet-de-vie/demandes.mjs",
+      "libelle": "Annuler logiquement une opération",
+      "incidenceBack": true,
+      "id2iam": "N2BPM122ANDBACK_MPV_ANNULER_OPERATION",
+      "clePivot": "PF-J1A-0117",
+      "methodeHttp": "POST",
+      "routeChub": "/api/mon-projet-de-vie/operations/:id/cancel",
+      "requeteModele": {
+        "id": "op_xxx",
+        "expectedRevision": 1
+      },
+      "schemaEntree": {
+        "type": "object",
+        "required": [
+          "id",
+          "expectedRevision"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "expectedRevision": {
+            "type": "integer"
+          }
+        }
+      },
+      "reglesMetier": [
+        "Annule logiquement une opération (sans suppression physique) et la retire des calculs du cycle."
+      ],
+      "erreursPossibles": [
+        "404 NOT_FOUND",
+        "409 STALE_VERSION"
+      ]
+    },
+    {
+      "seqCode": 100,
+      "espace": "N2",
+      "couche": "back",
+      "typeElement": "entree_passerelle",
+      "typeControle": "bouton",
+      "attribut": "BACK_MPV_REGLER_RECURRENCE",
+      "ecran": "mpv-budget",
+      "chubDemande": "CHUB.RECURRENCE.REGLER_ECHEANCE",
+      "fichier": "api/src/modules/mon-projet-de-vie/demandes.mjs",
+      "libelle": "Régler une échéance récurrente",
+      "incidenceBack": true,
+      "id2iam": "N2BPM132ANDBACK_MPV_REGLER_RECURRENCE",
+      "clePivot": "PF-J1A-0162",
+      "methodeHttp": "POST",
+      "routeChub": "/api/mon-projet-de-vie/recurrences/:id/settle",
+      "requeteModele": {
+        "id": "rec_xxx",
+        "occurrenceDate": "2026-12-05",
+        "realizedAmount": 850,
+        "realizedDate": "2026-12-05",
+        "requestKey": "rk-settle-exemple"
+      },
+      "schemaEntree": {
+        "type": "object",
+        "required": [
+          "id",
+          "occurrenceDate",
+          "requestKey"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Identifiant de la récurrence (`recurrenceId`)."
+          },
+          "occurrenceDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "realizedAmount": {
+            "type": "number",
+            "minimum": 0.01
+          },
+          "realizedDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "requestKey": {
+            "type": "string"
+          }
+        }
+      },
+      "reglesMetier": [
+        "Valide une échéance récurrente en opération réalisée idempotente."
+      ],
+      "erreursPossibles": [
+        "404 NOT_FOUND",
+        "409 FORBIDDEN_BY_RULE"
+      ]
+    },
+    {
+      "seqCode": 101,
+      "espace": "N2",
+      "couche": "back",
+      "typeElement": "entree_passerelle",
+      "typeControle": "bouton",
+      "attribut": "BACK_MPV_POSTES_LIRE",
+      "ecran": "mpv-postes",
+      "chubDemande": "CHUB.POSTES.CATALOGUE.LIRE",
+      "fichier": "api/src/modules/mon-projet-de-vie/demandes.mjs",
+      "libelle": "Lire le catalogue des postes standards et personnels",
+      "incidenceBack": true,
+      "id2iam": "N2BPM142ANDBACK_MPV_POSTES_LIRE",
+      "clePivot": "PF-J1A-0141",
+      "methodeHttp": "GET",
+      "routeChub": "/api/mon-projet-de-vie/cost-centers",
+      "requeteModele": {},
+      "schemaEntree": {
+        "type": "object",
+        "properties": {}
+      },
+      "reglesMetier": [
+        "Liste tous les postes standards (`std:*`) et personnels (`pers:*`) utilisables comme `costCenterRef`."
+      ],
+      "erreursPossibles": [
+        "401 AUTH_REQUIRED"
+      ]
+    },
+    {
+      "seqCode": 102,
+      "espace": "N2",
+      "couche": "back",
+      "typeElement": "entree_passerelle",
+      "typeControle": "bouton",
+      "attribut": "BACK_MPV_CREER_PROJET",
+      "ecran": "mpv-projets",
+      "chubDemande": "CHUB.PROJETS.CREER",
+      "fichier": "api/src/modules/mon-projet-de-vie/demandes.mjs",
+      "libelle": "Créer un projet de la vie",
+      "incidenceBack": true,
+      "id2iam": "N2BPM152ANDBACK_MPV_CREER_PROJET",
+      "clePivot": "PF-J1A-0156",
+      "methodeHttp": "POST",
+      "routeChub": "/api/mon-projet-de-vie/projects",
+      "requeteModele": {
+        "title": "Rénovation cuisine",
+        "fundingSource": "cycle",
+        "requestKey": "rk-projet-exemple"
+      },
+      "schemaEntree": {
+        "type": "object",
+        "required": [
+          "title",
+          "requestKey"
+        ],
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "fundingSource": {
+            "type": "string",
+            "enum": [
+              "cycle",
+              "patrimoine"
+            ],
+            "default": "cycle"
+          },
+          "requestKey": {
+            "type": "string"
+          }
+        }
+      },
+      "reglesMetier": [
+        "Crée un projet de la vie (projet noyau + budget de projet associé) sans créer de flux financier à la création."
+      ],
+      "erreursPossibles": [
+        "400 VALIDATION"
+      ]
+    },
+    {
+      "seqCode": 103,
+      "espace": "N2",
+      "couche": "back",
+      "typeElement": "entree_passerelle",
+      "typeControle": "bouton",
+      "attribut": "BACK_MPV_ALLOUER_ENVELOPPE",
+      "ecran": "mpv-projet",
+      "chubDemande": "CHUB.PROJET.ENVELOPPE.ALLOUER",
+      "fichier": "api/src/modules/mon-projet-de-vie/demandes.mjs",
+      "libelle": "Allouer une enveloppe à un projet",
+      "incidenceBack": true,
+      "id2iam": "N2BPM162ANDBACK_MPV_ALLOUER_ENVELOPPE",
+      "clePivot": "PF-J1A-0150",
+      "methodeHttp": "PUT",
+      "routeChub": "/api/mon-projet-de-vie/project-budgets/:id/allocation",
+      "requeteModele": {
+        "id": "bud_xxx",
+        "expectedRevision": 1,
+        "allocation": 4500,
+        "fundingSource": "cycle"
+      },
+      "schemaEntree": {
+        "type": "object",
+        "required": [
+          "id",
+          "expectedRevision",
+          "allocation"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Identifiant du budget de projet (`budgetId`)."
+          },
+          "expectedRevision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "allocation": {
+            "type": "number",
+            "minimum": 0
+          },
+          "fundingSource": {
+            "type": "string",
+            "enum": [
+              "cycle",
+              "patrimoine"
+            ]
+          }
+        }
+      },
+      "reglesMetier": [
+        "Réservation de moyens uniquement : ne crée ni dépense ni prélèvement sur le patrimoine."
+      ],
+      "erreursPossibles": [
+        "404 NOT_FOUND",
+        "409 STALE_VERSION"
+      ]
+    },
+    {
+      "seqCode": 104,
+      "espace": "N2",
+      "couche": "back",
+      "typeElement": "entree_passerelle",
+      "typeControle": "bouton",
+      "attribut": "BACK_MPV_TACHES_LIRE",
+      "ecran": "mpv-taches",
+      "chubDemande": "CHUB.TACHES.VUE_ENSEMBLE.LIRE",
+      "fichier": "api/src/modules/mon-projet-de-vie/demandes.mjs",
+      "libelle": "Lister les tâches par statut",
+      "incidenceBack": true,
+      "id2iam": "N2BPM172ANDBACK_MPV_TACHES_LIRE",
+      "clePivot": "PF-J1A-0170",
+      "methodeHttp": "GET",
+      "routeChub": "/api/mon-projet-de-vie/tasks",
+      "requeteModele": {},
+      "schemaEntree": {
+        "type": "object",
+        "properties": {
+          "project": {
+            "type": "string"
+          }
+        }
+      },
+      "reglesMetier": [
+        "Liste toutes les tâches de l’utilisateur (libres ou rattachées à un projet) groupées par statut."
+      ],
+      "erreursPossibles": [
+        "401 AUTH_REQUIRED"
+      ]
+    },
+    {
+      "seqCode": 105,
+      "espace": "N2",
+      "couche": "back",
+      "typeElement": "entree_passerelle",
+      "typeControle": "bouton",
+      "attribut": "BACK_MPV_CREER_TACHE",
+      "ecran": "mpv-taches",
+      "chubDemande": "CHUB.TACHES.CREER",
+      "fichier": "api/src/modules/mon-projet-de-vie/demandes.mjs",
+      "libelle": "Créer une tâche libre ou de projet",
+      "incidenceBack": true,
+      "id2iam": "N2BPM182ANDBACK_MPV_CREER_TACHE",
+      "clePivot": "PF-J1A-0169",
+      "methodeHttp": "POST",
+      "routeChub": "/api/mon-projet-de-vie/tasks",
+      "requeteModele": {
+        "title": "Commander plans de travail",
+        "coreProjectId": "prj_xxx",
+        "plannedHours": 8,
+        "requestKey": "rk-tache-exemple"
+      },
+      "schemaEntree": {
+        "type": "object",
+        "required": [
+          "title",
+          "requestKey"
+        ],
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "coreProjectId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "plannedHours": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "requestKey": {
+            "type": "string"
+          }
+        }
+      },
+      "reglesMetier": [
+        "Crée une tâche porteuse de temps prévu et de futurs flux d’achat/prestation."
+      ],
+      "erreursPossibles": [
+        "400 VALIDATION"
+      ]
+    },
+    {
+      "seqCode": 106,
+      "espace": "N2",
+      "couche": "back",
+      "typeElement": "entree_passerelle",
+      "typeControle": "bouton",
+      "attribut": "BACK_MPV_DEFINIR_PART_TACHE",
+      "ecran": "mpv-projet",
+      "chubDemande": "CHUB.TACHE.PART.DEFINIR",
+      "fichier": "api/src/modules/mon-projet-de-vie/demandes.mjs",
+      "libelle": "Attribuer une part d’enveloppe à une tâche",
+      "incidenceBack": true,
+      "id2iam": "N2BPM192ANDBACK_MPV_DEFINIR_PART_TACHE",
+      "clePivot": "PF-J1A-0166",
+      "methodeHttp": "PUT",
+      "routeChub": "/api/mon-projet-de-vie/project-budgets/:id/shares/:taskId",
+      "requeteModele": {
+        "id": "bud_xxx",
+        "taskId": "tsk_xxx",
+        "expectedRevision": 1,
+        "amount": 1200
+      },
+      "schemaEntree": {
+        "type": "object",
+        "required": [
+          "id",
+          "taskId",
+          "expectedRevision",
+          "amount"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "taskId": {
+            "type": "string"
+          },
+          "expectedRevision": {
+            "type": "integer"
+          },
+          "amount": {
+            "type": "number",
+            "minimum": 0
+          }
+        }
+      },
+      "reglesMetier": [
+        "Attribue une part de l’enveloppe à une tâche ; le budget restant de la tâche se calcule au prorata du temps restant."
+      ],
+      "erreursPossibles": [
+        "404 NOT_FOUND",
+        "409 STALE_VERSION",
+        "409 FORBIDDEN_BY_RULE"
+      ]
+    },
+    {
+      "seqCode": 107,
+      "espace": "N2",
+      "couche": "back",
+      "typeElement": "entree_passerelle",
+      "typeControle": "bouton",
+      "attribut": "BACK_MPV_CLOTURE_LIRE",
+      "ecran": "mpv-cloture",
+      "chubDemande": "CHUB.CLOTURE.PARCOURS.LIRE",
+      "fichier": "api/src/modules/mon-projet-de-vie/demandes.mjs",
+      "libelle": "Lire le parcours de clôture du cycle",
+      "incidenceBack": true,
+      "id2iam": "N2BPM202ANDBACK_MPV_CLOTURE_LIRE",
+      "clePivot": "PF-J1A-0089",
+      "methodeHttp": "GET",
+      "routeChub": "/api/mon-projet-de-vie/closing",
+      "requeteModele": {},
+      "schemaEntree": {
+        "type": "object",
+        "properties": {
+          "periodKey": {
+            "type": "string"
+          }
+        }
+      },
+      "reglesMetier": [
+        "Lit les 4 sections de clôture (points à valider, contrôles de cohérence, synthèse provisoire, verrou `canClose`)."
+      ],
+      "erreursPossibles": [
+        "401 AUTH_REQUIRED"
+      ]
+    },
+    {
+      "seqCode": 108,
+      "espace": "N2",
+      "couche": "back",
+      "typeElement": "entree_passerelle",
+      "typeControle": "bouton",
+      "attribut": "BACK_MPV_CLOTURE_DECIDER",
+      "ecran": "mpv-cloture",
+      "chubDemande": "CHUB.CLOTURE.DECIDER",
+      "fichier": "api/src/modules/mon-projet-de-vie/demandes.mjs",
+      "libelle": "Enregistrer une décision sur un point de clôture",
+      "incidenceBack": true,
+      "id2iam": "N2BPM212ANDBACK_MPV_CLOTURE_DECIDER",
+      "clePivot": "PF-J1A-0086",
+      "methodeHttp": "POST",
+      "routeChub": "/api/mon-projet-de-vie/closing/decisions",
+      "requeteModele": {
+        "periodKey": "2026-11",
+        "itemId": "op_xxx",
+        "action": "defer",
+        "targetPeriodKey": "2026-12",
+        "expectedRevision": 1
+      },
+      "schemaEntree": {
+        "type": "object",
+        "required": [
+          "periodKey",
+          "itemId",
+          "action",
+          "expectedRevision"
+        ],
+        "properties": {
+          "periodKey": {
+            "type": "string"
+          },
+          "itemId": {
+            "type": "string"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "defer",
+              "keep",
+              "cancel"
+            ]
+          },
+          "targetPeriodKey": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "expectedRevision": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      },
+      "reglesMetier": [
+        "Enregistre la décision de clôture sur un point ouvert (reporter, conserver ou annuler) afin de débloquer `canClose`."
+      ],
+      "erreursPossibles": [
+        "409 STALE_VERSION",
+        "409 FORBIDDEN_BY_RULE"
+      ]
+    },
+    {
+      "seqCode": 109,
+      "espace": "N2",
+      "couche": "back",
+      "typeElement": "entree_passerelle",
+      "typeControle": "bouton",
+      "attribut": "BACK_MPV_CLOTURE_FINALISER",
+      "ecran": "mpv-cloture",
+      "chubDemande": "CHUB.CLOTURE.FINALISER",
+      "fichier": "api/src/modules/mon-projet-de-vie/demandes.mjs",
+      "libelle": "Finaliser la clôture du cycle",
+      "incidenceBack": true,
+      "id2iam": "N2BPM222ANDBACK_MPV_CLOTURE_FINALISER",
+      "clePivot": "PF-J1A-0088",
+      "methodeHttp": "POST",
+      "routeChub": "/api/mon-projet-de-vie/closing/finalize",
+      "requeteModele": {
+        "periodKey": "2026-11",
+        "requestKey": "rk-cloture-exemple"
+      },
+      "schemaEntree": {
+        "type": "object",
+        "required": [
+          "periodKey",
+          "requestKey"
+        ],
+        "properties": {
+          "periodKey": {
+            "type": "string"
+          },
+          "requestKey": {
+            "type": "string"
+          }
+        }
+      },
+      "reglesMetier": [
+        "Opération irréversible possible uniquement quand `canClose = true` : fige le bilan, transfère une seule fois le résultat signé au Patrimoine (`PT_capitalizations`) et débloque le cycle suivant."
+      ],
+      "erreursPossibles": [
+        "409 FORBIDDEN_BY_RULE",
+        "409 UNIQUENESS_VIOLATION"
+      ]
+    },
+    {
+      "seqCode": 110,
+      "espace": "N2",
+      "couche": "back",
+      "typeElement": "entree_passerelle",
+      "typeControle": "bouton",
+      "attribut": "BACK_MPV_PROJECTION",
+      "ecran": "mpv-objectif",
+      "chubDemande": "CHUB.PROJECTION.CALCULER",
+      "fichier": "api/src/modules/mon-projet-de-vie/demandes.mjs",
+      "libelle": "Calculer la projection patrimoniale",
+      "incidenceBack": true,
+      "id2iam": "N2BPM232ANDBACK_MPV_PROJECTION",
+      "clePivot": "PF-J1A-0145",
+      "methodeHttp": "GET",
+      "routeChub": "/api/mon-projet-de-vie/projection",
+      "requeteModele": {},
+      "schemaEntree": {
+        "type": "object",
+        "properties": {
+          "horizonYears": {
+            "type": "integer"
+          },
+          "annualReturnPct": {
+            "type": "number"
+          },
+          "inflationPct": {
+            "type": "number"
+          }
+        }
+      },
+      "reglesMetier": [
+        "Simulation pure (`m_simulateur`) : projette la courbe du patrimoine en euros courants/constants et évalue la couverture de chaque objectif daté."
+      ],
+      "erreursPossibles": [
+        "401 AUTH_REQUIRED"
+      ]
+    },
+    {
+      "seqCode": 111,
+      "espace": "N2",
+      "couche": "back",
+      "typeElement": "entree_passerelle",
+      "typeControle": "bouton",
+      "attribut": "BACK_MPV_ACTIFS_LISTER",
+      "ecran": "mpv-patrimoine",
+      "chubDemande": "CHUB.PATRIMOINE.ACTIFS.LISTER",
+      "fichier": "api/src/modules/mon-projet-de-vie/demandes.mjs",
+      "libelle": "Lister les actifs patrimoniaux",
+      "incidenceBack": true,
+      "id2iam": "N2BPM242ANDBACK_MPV_ACTIFS_LISTER",
+      "clePivot": "PF-J1A-0124",
+      "methodeHttp": "GET",
+      "routeChub": "/api/mon-projet-de-vie/patrimoine/assets",
+      "requeteModele": {},
+      "schemaEntree": {
+        "type": "object",
+        "properties": {}
+      },
+      "reglesMetier": [
+        "Liste tous les actifs patrimoniaux (`PT_assets`) avec leur méthode de valorisation (composée/linéaire) et valeur courante."
+      ],
+      "erreursPossibles": [
+        "401 AUTH_REQUIRED"
+      ]
+    },
+    {
+      "seqCode": 112,
+      "espace": "N2",
+      "couche": "back",
+      "typeElement": "entree_passerelle",
+      "typeControle": "bouton",
+      "attribut": "BACK_MPV_ACTIFS_REEVALUER",
+      "ecran": "mpv-patrimoine",
+      "chubDemande": "CHUB.PATRIMOINE.ACTIFS.REEVALUER",
+      "fichier": "api/src/modules/mon-projet-de-vie/demandes.mjs",
+      "libelle": "Réévaluer un actif patrimonial",
+      "incidenceBack": true,
+      "id2iam": "N2BPM252ANDBACK_MPV_ACTIFS_REEVALUER",
+      "clePivot": "PF-J1A-0126",
+      "methodeHttp": "POST",
+      "routeChub": "/api/mon-projet-de-vie/patrimoine/assets/:id/revalue",
+      "requeteModele": {
+        "id": "ast_xxx",
+        "expectedRevision": 1,
+        "date": "2026-12-30",
+        "value": 5200,
+        "note": "Valorisation fin d’année"
+      },
+      "schemaEntree": {
+        "type": "object",
+        "required": [
+          "id",
+          "expectedRevision",
+          "date",
+          "value"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "expectedRevision": {
+            "type": "integer"
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "value": {
+            "type": "number",
+            "minimum": 0
+          },
+          "note": {
+            "type": "string"
+          }
+        }
+      },
+      "reglesMetier": [
+        "Enregistre une réévaluation manuelle (`PT_asset_valuations`) sans jamais créer de revenu de cycle."
+      ],
+      "erreursPossibles": [
+        "404 NOT_FOUND",
+        "409 STALE_VERSION"
+      ]
+    },
+    {
+      "seqCode": 113,
+      "espace": "N2",
+      "couche": "back",
+      "typeElement": "entree_passerelle",
+      "typeControle": "bouton",
+      "attribut": "BACK_MPV_ACTIFS_CEDER",
+      "ecran": "mpv-patrimoine",
+      "chubDemande": "CHUB.PATRIMOINE.ACTIFS.CEDER",
+      "fichier": "api/src/modules/mon-projet-de-vie/demandes.mjs",
+      "libelle": "Céder un actif patrimonial",
+      "incidenceBack": true,
+      "id2iam": "N2BPM262ANDBACK_MPV_ACTIFS_CEDER",
+      "clePivot": "PF-J1A-0121",
+      "methodeHttp": "POST",
+      "routeChub": "/api/mon-projet-de-vie/patrimoine/assets/:id/dispose",
+      "requeteModele": {
+        "id": "ast_xxx",
+        "expectedRevision": 1,
+        "disposalDate": "2026-12-30",
+        "disposalValue": 5100
+      },
+      "schemaEntree": {
+        "type": "object",
+        "required": [
+          "id",
+          "expectedRevision",
+          "disposalDate",
+          "disposalValue"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "expectedRevision": {
+            "type": "integer"
+          },
+          "disposalDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "disposalValue": {
+            "type": "number",
+            "minimum": 0
+          }
+        }
+      },
+      "reglesMetier": [
+        "Cède un actif et réintègre le produit dans les liquidités patrimoniales sans créer de revenu de cycle."
+      ],
+      "erreursPossibles": [
+        "404 NOT_FOUND",
+        "409 STALE_VERSION"
+      ]
+    },
+    {
+      "seqCode": 114,
+      "espace": "N2",
+      "couche": "back",
+      "typeElement": "entree_passerelle",
+      "typeControle": "bouton",
+      "attribut": "BACK_MPV_REGLEMENTS_CYCLE",
+      "ecran": "mpv-reglements",
+      "chubDemande": "CHUB.MOUVEMENTS.REGLEMENTS_PAR_CYCLE.LIRE",
+      "fichier": "api/src/modules/mon-projet-de-vie/demandes.mjs",
+      "libelle": "Lire les règlements de projets par cycle",
+      "incidenceBack": true,
+      "id2iam": "N2BPM272ANDBACK_MPV_REGLEMENTS_CYCLE",
+      "clePivot": "PF-J1A-0110",
+      "methodeHttp": "GET",
+      "routeChub": "/api/mon-projet-de-vie/reglements-par-cycle",
+      "requeteModele": {},
+      "schemaEntree": {
+        "type": "object",
+        "properties": {}
+      },
+      "reglesMetier": [
+        "Agrège par projet et par cycle les montants attribués et réellement réglés."
+      ],
+      "erreursPossibles": [
+        "401 AUTH_REQUIRED"
+      ]
+    },
+    {
+      "seqCode": 115,
+      "espace": "N2",
+      "couche": "back",
+      "typeElement": "entree_passerelle",
+      "typeControle": "bouton",
+      "attribut": "BACK_MPV_MODIFIER_OBJECTIF",
+      "ecran": "mpv-objectifs-dates",
+      "chubDemande": "CHUB.OBJECTIFS.MODIFIER",
+      "fichier": "api/src/modules/mon-projet-de-vie/demandes.mjs",
+      "libelle": "Modifier un objectif daté",
+      "incidenceBack": true,
+      "id2iam": "N2BPM282ANDBACK_MPV_MODIFIER_OBJECTIF",
+      "clePivot": "PF-J1A-0114",
+      "methodeHttp": "PUT",
+      "routeChub": "/api/mon-projet-de-vie/goals/:id",
+      "requeteModele": {
+        "id": "obj_xxx",
+        "expectedRevision": 1,
+        "label": "Apport révisé",
+        "targetToday": 30000
+      },
+      "schemaEntree": {
+        "type": "object",
+        "required": [
+          "id",
+          "expectedRevision"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "expectedRevision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "label": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "etudes",
+              "retraite",
+              "achat",
+              "securite",
+              "transmission",
+              "autre"
+            ]
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "targetToday": {
+            "type": "number",
+            "minimum": 0.01
+          }
+        }
+      },
+      "reglesMetier": [
+        "Mise à jour partielle d’un objectif daté protégée par `expectedRevision`."
+      ],
+      "erreursPossibles": [
+        "404 NOT_FOUND",
+        "409 STALE_VERSION"
+      ]
+    }
+  ]
+}

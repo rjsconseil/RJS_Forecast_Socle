@@ -9,3 +9,7 @@ export { SuiteSparklineComponent } from './suite-sparkline.component';
 export { SuiteGaugeComponent } from './suite-gauge.component';
 export { SuiteUptimeBarComponent } from './suite-uptime-bar.component';
 export { SuiteMarkdownViewComponent } from './suite-markdown-view.component';
+export { SuiteCommandPaletteComponent } from './suite-command-palette.component';
+export { SuiteOpsReportButtonComponent } from './suite-ops-report-button.component';
+export { SuiteGanttViewComponent } from './suite-gantt-view.component';
+export { Rjs2iamDirective, Rjs2iamStatusForDirective, type Rjs2iamActionResult } from './rjs-2iam.directive';

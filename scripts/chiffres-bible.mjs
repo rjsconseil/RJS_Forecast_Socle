@@ -32,6 +32,8 @@ import { FICHES } from '../shared/moteur/m_inscriptions.mjs';
 import { CHAMPS_CLASSE_3, SOUS_TYPES_PILOTAGE } from '../shared/moteur/m_flux.mjs';
 import { motsConnus, verifierLesNomsCites, verifierLesSorties } from './exactitude-bible.mjs';
 import { ouvrirBaseEssai } from '../base-de-donnees/moteur/m_base_essai.mjs';
+import { DEMANDES_AUTONOMES_2IAM } from '../shared/moteurs-autonomes/adaptateur-2iam.mjs';
+import { DEMANDES_AUTONOMES_FINANCEMENT } from '../shared/moteurs-autonomes/adaptateur-financement.mjs';
 
 const RACINE = resolve(import.meta.dirname, '..');
 const DOSSIER = join(RACINE, 'docs/socle');
@@ -195,7 +197,13 @@ export async function releverLeCode() {
   return {
     faits,
     coeur,
-    demandes: CHUB_CATALOGUE.map((d) => d.demande),
+    demandes: [
+      ...new Set([
+        ...CHUB_CATALOGUE.map((d) => d.demande),
+        ...Object.keys(DEMANDES_AUTONOMES_2IAM),
+        ...Object.keys(DEMANDES_AUTONOMES_FINANCEMENT),
+      ]),
+    ],
     champs: contrat('champs-chub.json'),
     connu: motsConnus(noms),
     inventaires: {

@@ -31,7 +31,7 @@ export async function scenarioExp({ parler, cookie, requestKey }) {
   const init = await dire('POST', '/api/exp/initialiser', { requestKey: requestKey() });
   const localId = init.instanceId;
 
-  // 2. EXP_C_ : Instances, Topologie 4 schémas & Manifestes.
+  // 2. EP_EXP_ : Instances, Topologie 4 schémas & Manifestes.
   await dire('GET', '/api/exp/core/instances');
   await dire('GET', '/api/exp/core/topologie');
   const instCree = await dire('POST', '/api/exp/core/instances', {
@@ -64,7 +64,7 @@ export async function scenarioExp({ parler, cookie, requestKey }) {
     yamlContent: MANIFESTE_STAGING,
   });
 
-  // 3. EXP_I_ : Déploiements & Contrôles de réception.
+  // 3. EP_INS_ : Déploiements & Contrôles de réception.
   await dire('GET', `/api/exp/install/deploiements?instanceId=${localId}`);
   await dire('POST', '/api/exp/install/deploiements', {
     requestKey: requestKey(),
@@ -84,7 +84,7 @@ export async function scenarioExp({ parler, cookie, requestKey }) {
     checkType: 'controle_local',
   });
 
-  // 4. EXP_M_ : MCO, Nuits, Sauvegardes 3-2-1, Rituels & Rotations de secrets.
+  // 4. EP_MCO_ : MCO, Nuits, Sauvegardes 3-2-1, Rituels & Rotations de secrets.
   await dire('GET', `/api/exp/mco/etat?instanceId=${localId}`);
   await dire('POST', '/api/exp/mco/nuits/synchroniser', {
     requestKey: requestKey(),
@@ -141,7 +141,7 @@ export async function scenarioExp({ parler, cookie, requestKey }) {
   // Relit l'état MCO une fois peuplé (rpoEffectifHeures + nuits remplis).
   await dire('GET', `/api/exp/mco/etat?instanceId=${localId}`);
 
-  // 5. EXP_INC_ : 12 Runbooks, Incidents, Avancement étape par étape, Clôture & Post-mortem.
+  // 5. EP_INC_ : 12 Runbooks, Incidents, Avancement étape par étape, Clôture & Post-mortem.
   await dire('GET', '/api/exp/incidents/runbooks');
   await dire('GET', `/api/exp/incidents/tickets?instanceId=${localId}`);
   const incCree = await dire('POST', '/api/exp/incidents/tickets', {
@@ -180,7 +180,7 @@ export async function scenarioExp({ parler, cookie, requestKey }) {
   });
   await dire('GET', `/api/exp/incidents/tickets?instanceId=${localId}`);
 
-  // 6. EXP_S_ : Supervision 23+ métriques, Seuils, Capture, Alertes SQL, Config OBS-01, 5 Sondes & SLO.
+  // 6. EP_SUP_ : Supervision 23+ métriques, Seuils, Capture, Alertes SQL, Config OBS-01, 5 Sondes & SLO.
   const cat = await dire('GET', `/api/exp/supervision/catalogue?instanceId=${localId}`);
   const metP95 = cat.items.find((m) => m.metricName === 'rjs_http_request_duration_ms_p95') ?? cat.items[0];
   await dire('PUT', `/api/exp/supervision/catalogue/${metP95.id}`, {
@@ -242,7 +242,7 @@ export async function scenarioExp({ parler, cookie, requestKey }) {
     maxNightAgeH: 26,
   });
 
-  // 7. EXP_P_ : Baselines officielles, Bancs comparés SQL, Santé PG 17, x-request-id & Simulateur T1–T4 SQL.
+  // 7. EP_PRF_ : Baselines officielles, Bancs comparés SQL, Santé PG 17, x-request-id & Simulateur T1–T4 SQL.
   const baselines = await dire('GET', '/api/exp/perf/baselines');
   if (baselines.items[0]) {
     await dire('PUT', `/api/exp/perf/baselines/${baselines.items[0].id}`, {
@@ -270,7 +270,7 @@ export async function scenarioExp({ parler, cookie, requestKey }) {
     replicas: 2,
   });
 
-  // 8. EXP_D_ : Catalogue & Distribution N3, Compatibilité SQL, Matrice Flotte & Plans install/uninstall (EXP-P3 / Lot D).
+  // 8. EP_DST_ : Catalogue & Distribution N3, Compatibilité SQL, Matrice Flotte & Plans install/uninstall (EXP-P3 / Lot D).
   await dire('GET', `/api/exp/distrib/catalogue?instanceId=${localId}`);
   const pkgCree = await dire('POST', '/api/exp/distrib/paquets', {
     requestKey: requestKey(),

@@ -1,0 +1,713 @@
+{
+  "schema": "2iam-mapping-lock-v1",
+  "idProjet": "forecast-bpm",
+  "nomProjet": "Mon projet de vie (BPM · Jambe 1)",
+  "modeAttribut": "sequence",
+  "prochainSeq": 116,
+  "checksum": {
+    "nbActifs": 115,
+    "nbArchives": 0,
+    "sommeSeq": 6670,
+    "minSeq": 1,
+    "maxSeq": 115,
+    "checksumSha256": "9e0d4860595ac601ace1bfa6c25033951f9a2b493e7d06b5237be3e954e57312"
+  },
+  "entries": [
+    {
+      "seqCode": 0,
+      "id2iam": "SENTINELLE_0",
+      "statut": "sentinelle",
+      "fichierSource": null
+    },
+    {
+      "seqCode": 1,
+      "id2iam": "N3BPM01END",
+      "statut": "actif",
+      "fichierSource": "web/src/app/mon-projet-de-vie/pages/quotidien/mpv-quotidien.page.html"
+    },
+    {
+      "seqCode": 2,
+      "id2iam": "N3BPM11END",
+      "statut": "actif",
+      "fichierSource": "web/src/app/mon-projet-de-vie/pages/quotidien/mpv-previsions.page.html"
+    },
+    {
+      "seqCode": 3,
+      "id2iam": "N3BPM21END",
+      "statut": "actif",
+      "fichierSource": "web/src/app/mon-projet-de-vie/pages/preparer/mpv-budget.page.html"
+    },
+    {
+      "seqCode": 4,
+      "id2iam": "N3BPM31END",
+      "statut": "actif",
+      "fichierSource": "web/src/app/mon-projet-de-vie/vues/patrimoine-overview.page.html"
+    },
+    {
+      "seqCode": 5,
+      "id2iam": "N3BPM41END",
+      "statut": "actif",
+      "fichierSource": "web/src/app/mon-projet-de-vie/pages/patrimoine/mpv-objectifs-dates.page.html"
+    },
+    {
+      "seqCode": 6,
+      "id2iam": "N3BPM51END",
+      "statut": "actif",
+      "fichierSource": "web/src/app/mon-projet-de-vie/pages/patrimoine/mpv-objectif.page.ts"
+    },
+    {
+      "seqCode": 7,
+      "id2iam": "N3BPM61END",
+      "statut": "actif",
+      "fichierSource": "web/src/app/mon-projet-de-vie/pages/cloturer/mpv-cloture.page.ts"
+    },
+    {
+      "seqCode": 8,
+      "id2iam": "N3BPM71END",
+      "statut": "actif",
+      "fichierSource": "web/src/app/mon-projet-de-vie/pages/projets/mpv-projets.page.ts"
+    },
+    {
+      "seqCode": 9,
+      "id2iam": "N3BPM81END",
+      "statut": "actif",
+      "fichierSource": "web/src/app/mon-projet-de-vie/pages/cloturer/mpv-bilans.page.ts"
+    },
+    {
+      "seqCode": 10,
+      "id2iam": "N3BPM91ANDNAV_MPV_ACCUEIL",
+      "statut": "actif",
+      "fichierSource": "web/src/app/mon-projet-de-vie/cadre/mpv-cadre.ts"
+    },
+    {
+      "seqCode": 11,
+      "id2iam": "N3BPM102ANDACT_MPV_PERIODE_PRECEDENTE",
+      "statut": "actif",
+      "fichierSource": "web/src/app/mon-projet-de-vie/cadre/mpv-cadre.ts"
+    },
+    {
+      "seqCode": 12,
+      "id2iam": "N3BPM112ANDACT_MPV_PERIODE_SUIVANTE",
+      "statut": "actif",
+      "fichierSource": "web/src/app/mon-projet-de-vie/cadre/mpv-cadre.ts"
+    },
+    {
+      "seqCode": 13,
+      "id2iam": "N3BPM122ANDACT_MPV_PERIODE_AUJOURDHUI",
+      "statut": "actif",
+      "fichierSource": "web/src/app/mon-projet-de-vie/cadre/mpv-cadre.ts"
+    },
+    {
+      "seqCode": 14,
+      "id2iam": "N3BPM132ANDNAV_MPV_MENU_NOUVEAU",
+      "statut": "actif",
+      "fichierSource": "web/src/app/mon-projet-de-vie/cadre/mpv-cadre.ts"
+    },
+    {
+      "seqCode": 15,
+      "id2iam": "N3BPM142ANDNAV_MPV_OUTILS_RAIL",
+      "statut": "actif",
+      "fichierSource": "web/src/app/mon-projet-de-vie/cadre/mpv-cadre.ts"
+    },
+    {
+      "seqCode": 16,
+      "id2iam": "N3BPM152ANDNAV_MPV_PAGE_PRECEDENTE",
+      "statut": "actif",
+      "fichierSource": "web/src/app/mon-projet-de-vie/cadre/mpv-cadre.ts"
+    },
+    {
+      "seqCode": 17,
+      "id2iam": "N3BPM162ANDNAV_MPV_PAGE_SUIVANTE",
+      "statut": "actif",
+      "fichierSource": "web/src/app/mon-projet-de-vie/cadre/mpv-cadre.ts"
+    },
+    {
+      "seqCode": 18,
+      "id2iam": "N3BPM172ANDNAV_MPV_FINALISER_CLOTURE",
+      "statut": "actif",
+      "fichierSource": "web/src/app/mon-projet-de-vie/cadre/mpv-cadre.ts"
+    },
+    {
+      "seqCode": 19,
+      "id2iam": "N3BPM182ANDACT_MPV_CREER_DEPENSE_RAPIDE",
+      "statut": "actif",
+      "fichierSource": "web/src/app/mon-projet-de-vie/cadre/mpv-cadre.ts"
+    },
+    {
+      "seqCode": 20,
+      "id2iam": "N3BPM192ANDACT_MPV_CREER_ENTREE_RAPIDE",
+      "statut": "actif",
+      "fichierSource": "web/src/app/mon-projet-de-vie/cadre/mpv-cadre.ts"
+    },
+    {
+      "seqCode": 21,
+      "id2iam": "N3BPM202ANDNAV_MPV_PROCHAINE_ETAPE",
+      "statut": "actif",
+      "fichierSource": "web/src/app/mon-projet-de-vie/pages/quotidien/mpv-quotidien.page.html"
+    },
+    {
+      "seqCode": 22,
+      "id2iam": "N3BPM212ANDNAV_MPV_REGLER_ECHEANCES",
+      "statut": "actif",
+      "fichierSource": "web/src/app/mon-projet-de-vie/pages/quotidien/mpv-quotidien.page.html"
+    },
+    {
+      "seqCode": 23,
+      "id2iam": "N3BPM222ANDZONE_MPV_METEO",
+      "statut": "actif",
+      "fichierSource": "web/src/app/mon-projet-de-vie/pages/quotidien/mpv-previsions.page.html"
+    },
+    {
+      "seqCode": 24,
+      "id2iam": "N3BPM232ANDCHAMP_MPV_HORIZON_CYCLES",
+      "statut": "actif",
+      "fichierSource": "web/src/app/mon-projet-de-vie/pages/quotidien/mpv-previsions.page.html"
+    },
+    {
+      "seqCode": 25,
+      "id2iam": "N3BPM242ANDZONE_MPV_TRESORERIE",
+      "statut": "actif",
+      "fichierSource": "web/src/app/mon-projet-de-vie/pages/quotidien/mpv-previsions.page.html"
+    },
+    {
+      "seqCode": 26,
+      "id2iam": "N3BPM252ANDNAV_MPV_REGLER_OBJECTIF",
+      "statut": "actif",
+      "fichierSource": "web/src/app/mon-projet-de-vie/pages/quotidien/mpv-previsions.page.html"
+    },
+    {
+      "seqCode": 27,
+      "id2iam": "N3BPM262ANDZONE_MPV_DIRECTIVES",
+      "statut": "actif",
+      "fichierSource": "web/src/app/mon-projet-de-vie/pages/quotidien/mpv-previsions.page.html"
+    },
+    {
+      "seqCode": 28,
+      "id2iam": "N3BPM272ANDACT_MPV_BUDGET_ACTION_PRIMAIRE",
+      "statut": "actif",
+      "fichierSource": "web/src/app/mon-projet-de-vie/pages/preparer/mpv-budget.page.html"
+    },
+    {
+      "seqCode": 29,
+      "id2iam": "N3BPM282ANDACT_MPV_AJOUTER_ENTREE_REC",
+      "statut": "actif",
+      "fichierSource": "web/src/app/mon-projet-de-vie/pages/preparer/mpv-budget.page.html"
+    },
+    {
+      "seqCode": 30,
+      "id2iam": "N3BPM292ANDACT_MPV_AJOUTER_DEPENSE_REC",
+      "statut": "actif",
+      "fichierSource": "web/src/app/mon-projet-de-vie/pages/preparer/mpv-budget.page.html"
+    },
+    {
+      "seqCode": 31,
+      "id2iam": "N3BPM302ANDNAV_MPV_VERIFIER_ECHEANCES",
+      "statut": "actif",
+      "fichierSource": "web/src/app/mon-projet-de-vie/pages/preparer/mpv-budget.page.html"
+    },
+    {
+      "seqCode": 32,
+      "id2iam": "N3BPM312ANDNAV_MPV_FIXER_PLAFONDS",
+      "statut": "actif",
+      "fichierSource": "web/src/app/mon-projet-de-vie/pages/preparer/mpv-budget.page.html"
+    },
+    {
+      "seqCode": 33,
+      "id2iam": "N3BPM322ANDNAV_MPV_PREPARER_CLOTURE",
+      "statut": "actif",
+      "fichierSource": "web/src/app/mon-projet-de-vie/vues/patrimoine-overview.page.html"
+    },
+    {
+      "seqCode": 34,
+      "id2iam": "N3BPM332ANDNAV_MPV_OBJECTIF_PROJECTION",
+      "statut": "actif",
+      "fichierSource": "web/src/app/mon-projet-de-vie/vues/patrimoine-overview.page.html"
+    },
+    {
+      "seqCode": 35,
+      "id2iam": "N3BPM342ANDZONE_MPV_STOCK_PATRIMOINE",
+      "statut": "actif",
+      "fichierSource": "web/src/app/mon-projet-de-vie/vues/patrimoine-overview.page.html"
+    },
+    {
+      "seqCode": 36,
+      "id2iam": "N3BPM352ANDNAV_MPV_TOUS_LES_BILANS",
+      "statut": "actif",
+      "fichierSource": "web/src/app/mon-projet-de-vie/vues/patrimoine-overview.page.html"
+    },
+    {
+      "seqCode": 37,
+      "id2iam": "N3BPM362ANDACT_MPV_OBJECTIF_PRIMAIRE",
+      "statut": "actif",
+      "fichierSource": "web/src/app/mon-projet-de-vie/pages/patrimoine/mpv-objectifs-dates.page.html"
+    },
+    {
+      "seqCode": 38,
+      "id2iam": "N3BPM372ANDACT_MPV_OBJECTIFS_ACTUALISER",
+      "statut": "actif",
+      "fichierSource": "web/src/app/mon-projet-de-vie/pages/patrimoine/mpv-objectifs-dates.page.html"
+    },
+    {
+      "seqCode": 39,
+      "id2iam": "N3BPM382ANDCHAMP_MPV_RECHERCHE_OBJECTIF",
+      "statut": "actif",
+      "fichierSource": "web/src/app/mon-projet-de-vie/pages/patrimoine/mpv-objectifs-dates.page.html"
+    },
+    {
+      "seqCode": 40,
+      "id2iam": "N3BPM392ANDCHAMP_MPV_FILTRE_TYPE_OBJECTIF",
+      "statut": "actif",
+      "fichierSource": "web/src/app/mon-projet-de-vie/pages/patrimoine/mpv-objectifs-dates.page.html"
+    },
+    {
+      "seqCode": 41,
+      "id2iam": "N3BPM402ANDCHAMP_MPV_FILTRE_STATUT_OBJECTIF",
+      "statut": "actif",
+      "fichierSource": "web/src/app/mon-projet-de-vie/pages/patrimoine/mpv-objectifs-dates.page.html"
+    },
+    {
+      "seqCode": 42,
+      "id2iam": "N3BPM412ANDCHAMP_MPV_TRI_OBJECTIF",
+      "statut": "actif",
+      "fichierSource": "web/src/app/mon-projet-de-vie/pages/patrimoine/mpv-objectifs-dates.page.html"
+    },
+    {
+      "seqCode": 43,
+      "id2iam": "N3BPM422ANDNAV_MPV_OUVRIR_PROJETS",
+      "statut": "actif",
+      "fichierSource": "web/src/app/mon-projet-de-vie/pages/patrimoine/mpv-objectifs-dates.page.html"
+    },
+    {
+      "seqCode": 44,
+      "id2iam": "N2BPM01ANDBACK_MPV_SYNTHESE",
+      "statut": "actif",
+      "fichierSource": "api/src/modules/mon-projet-de-vie/demandes.mjs"
+    },
+    {
+      "seqCode": 45,
+      "id2iam": "N2BPM11ANDBACK_MPV_PROJETS",
+      "statut": "actif",
+      "fichierSource": "api/src/modules/mon-projet-de-vie/demandes.mjs"
+    },
+    {
+      "seqCode": 46,
+      "id2iam": "N2BPM21ANDBACK_MPV_PLAFONDS",
+      "statut": "actif",
+      "fichierSource": "api/src/modules/mon-projet-de-vie/demandes.mjs"
+    },
+    {
+      "seqCode": 47,
+      "id2iam": "N2BPM31ANDBACK_MPV_BILANS",
+      "statut": "actif",
+      "fichierSource": "api/src/modules/mon-projet-de-vie/demandes.mjs"
+    },
+    {
+      "seqCode": 48,
+      "id2iam": "N2BPM41ANDBACK_MPV_BUDGET_TYPE",
+      "statut": "actif",
+      "fichierSource": "api/src/modules/mon-projet-de-vie/demandes.mjs"
+    },
+    {
+      "seqCode": 49,
+      "id2iam": "N2BPM51ANDBACK_MPV_SIMULER_OPERATION",
+      "statut": "actif",
+      "fichierSource": "api/src/modules/mon-projet-de-vie/demandes.mjs"
+    },
+    {
+      "seqCode": 50,
+      "id2iam": "N2BPM61ANDBACK_MPV_SIMULER_PLAFONDS",
+      "statut": "actif",
+      "fichierSource": "api/src/modules/mon-projet-de-vie/demandes.mjs"
+    },
+    {
+      "seqCode": 51,
+      "id2iam": "N2BPM71ANDBACK_MPV_SUPPRIMER_OBJECTIF",
+      "statut": "actif",
+      "fichierSource": "api/src/modules/mon-projet-de-vie/demandes.mjs"
+    },
+    {
+      "seqCode": 52,
+      "id2iam": "N3BPM432END",
+      "statut": "actif",
+      "fichierSource": "web/src/app/mon-projet-de-vie/pages/vivre/mpv-mouvements.page.ts"
+    },
+    {
+      "seqCode": 53,
+      "id2iam": "N3BPM442END",
+      "statut": "actif",
+      "fichierSource": "web/src/app/mon-projet-de-vie/pages/vivre/mpv-plafonds.page.ts"
+    },
+    {
+      "seqCode": 54,
+      "id2iam": "N3BPM452END",
+      "statut": "actif",
+      "fichierSource": "web/src/app/mon-projet-de-vie/pages/vivre/mpv-postes.page.html"
+    },
+    {
+      "seqCode": 55,
+      "id2iam": "N3BPM462END",
+      "statut": "actif",
+      "fichierSource": "web/src/app/mon-projet-de-vie/pages/vivre/mpv-poste.page.ts"
+    },
+    {
+      "seqCode": 56,
+      "id2iam": "N3BPM472END",
+      "statut": "actif",
+      "fichierSource": "web/src/app/mon-projet-de-vie/pages/vivre/mpv-calendrier.page.ts"
+    },
+    {
+      "seqCode": 57,
+      "id2iam": "N3BPM482END",
+      "statut": "actif",
+      "fichierSource": "web/src/app/mon-projet-de-vie/pages/vivre/mpv-taches.page.ts"
+    },
+    {
+      "seqCode": 58,
+      "id2iam": "N3BPM492END",
+      "statut": "actif",
+      "fichierSource": "web/src/app/mon-projet-de-vie/pages/cloturer/mpv-cycle-reglages.page.html"
+    },
+    {
+      "seqCode": 59,
+      "id2iam": "N3BPM502END",
+      "statut": "actif",
+      "fichierSource": "web/src/app/mon-projet-de-vie/pages/projets/mpv-reglements.page.ts"
+    },
+    {
+      "seqCode": 60,
+      "id2iam": "N3BPM512END",
+      "statut": "actif",
+      "fichierSource": "web/src/app/mon-projet-de-vie/pages/projets/mpv-projet.page.ts"
+    },
+    {
+      "seqCode": 61,
+      "id2iam": "N3BPM522ANDNAV_MPV_VOLET_MOUVEMENTS",
+      "statut": "actif",
+      "fichierSource": "web/src/app/mon-projet-de-vie/pages/vivre/mpv-mouvements.page.ts"
+    },
+    {
+      "seqCode": 62,
+      "id2iam": "N3BPM532ANDACT_MPV_SAISIR_OPERATION",
+      "statut": "actif",
+      "fichierSource": "web/src/app/mon-projet-de-vie/vues/expenses.html"
+    },
+    {
+      "seqCode": 63,
+      "id2iam": "N3BPM542ANDNAV_MPV_IMPORT_BANCAIRE",
+      "statut": "actif",
+      "fichierSource": "web/src/app/mon-projet-de-vie/vues/expenses.html"
+    },
+    {
+      "seqCode": 64,
+      "id2iam": "N3BPM552ANDACT_MPV_REINIT_FILTRES_MOUV",
+      "statut": "actif",
+      "fichierSource": "web/src/app/mon-projet-de-vie/vues/expenses.html"
+    },
+    {
+      "seqCode": 65,
+      "id2iam": "N3BPM562ANDNAV_MPV_REVOIR_PLAFONDS",
+      "statut": "actif",
+      "fichierSource": "web/src/app/mon-projet-de-vie/vues/expenses.html"
+    },
+    {
+      "seqCode": 66,
+      "id2iam": "N3BPM572ANDACT_MPV_FIXER_PLAFOND",
+      "statut": "actif",
+      "fichierSource": "web/src/app/mon-projet-de-vie/vues/caps.html"
+    },
+    {
+      "seqCode": 67,
+      "id2iam": "N3BPM582ANDNAV_MPV_AJOUTER_POSTE_PLAFOND",
+      "statut": "actif",
+      "fichierSource": "web/src/app/mon-projet-de-vie/vues/caps.html"
+    },
+    {
+      "seqCode": 68,
+      "id2iam": "N3BPM592ANDACT_MPV_CREER_POSTE",
+      "statut": "actif",
+      "fichierSource": "web/src/app/mon-projet-de-vie/pages/vivre/mpv-postes.page.html"
+    },
+    {
+      "seqCode": 69,
+      "id2iam": "N3BPM602ANDACT_MPV_ACTUALISER_POSTES",
+      "statut": "actif",
+      "fichierSource": "web/src/app/mon-projet-de-vie/pages/vivre/mpv-postes.page.html"
+    },
+    {
+      "seqCode": 70,
+      "id2iam": "N3BPM612ANDCHAMP_MPV_NOM_POSTE",
+      "statut": "actif",
+      "fichierSource": "web/src/app/mon-projet-de-vie/pages/vivre/mpv-postes.page.html"
+    },
+    {
+      "seqCode": 71,
+      "id2iam": "N3BPM622ANDCHAMP_MPV_SENS_POSTE",
+      "statut": "actif",
+      "fichierSource": "web/src/app/mon-projet-de-vie/pages/vivre/mpv-postes.page.html"
+    },
+    {
+      "seqCode": 72,
+      "id2iam": "N3BPM632ANDNAV_MPV_VERS_PLAFONDS",
+      "statut": "actif",
+      "fichierSource": "web/src/app/mon-projet-de-vie/pages/vivre/mpv-postes.page.html"
+    },
+    {
+      "seqCode": 73,
+      "id2iam": "N3BPM642ANDACT_MPV_ENREGISTRER_CAP",
+      "statut": "actif",
+      "fichierSource": "web/src/app/mon-projet-de-vie/vues/objectif.page.html"
+    },
+    {
+      "seqCode": 74,
+      "id2iam": "N3BPM652ANDACT_MPV_CREER_OBJECTIF_PROJ",
+      "statut": "actif",
+      "fichierSource": "web/src/app/mon-projet-de-vie/vues/objectif.page.html"
+    },
+    {
+      "seqCode": 75,
+      "id2iam": "N3BPM662ANDACT_MPV_REINITIALISER_CAP",
+      "statut": "actif",
+      "fichierSource": "web/src/app/mon-projet-de-vie/vues/objectif.page.html"
+    },
+    {
+      "seqCode": 76,
+      "id2iam": "N3BPM672ANDCHAMP_MPV_RENDEMENT_ANNUEL",
+      "statut": "actif",
+      "fichierSource": "web/src/app/mon-projet-de-vie/vues/objectif.page.html"
+    },
+    {
+      "seqCode": 77,
+      "id2iam": "N3BPM682ANDACT_MPV_OUVRIR_AJOUT_ACTIF",
+      "statut": "actif",
+      "fichierSource": "web/src/app/mon-projet-de-vie/vues/patrimoine-assets-panel.html"
+    },
+    {
+      "seqCode": 78,
+      "id2iam": "N3BPM692ANDACT_MPV_CREER_ACTIF",
+      "statut": "actif",
+      "fichierSource": "web/src/app/mon-projet-de-vie/vues/patrimoine-assets-panel.html"
+    },
+    {
+      "seqCode": 79,
+      "id2iam": "N3BPM702ANDCHAMP_MPV_LIBELLE_ACTIF",
+      "statut": "actif",
+      "fichierSource": "web/src/app/mon-projet-de-vie/vues/patrimoine-assets-panel.html"
+    },
+    {
+      "seqCode": 80,
+      "id2iam": "N3BPM712ANDCHAMP_MPV_VALEUR_ACTIF",
+      "statut": "actif",
+      "fichierSource": "web/src/app/mon-projet-de-vie/vues/patrimoine-assets-panel.html"
+    },
+    {
+      "seqCode": 81,
+      "id2iam": "N3BPM722ANDCHAMP_MPV_FINANCEMENT_ACTIF",
+      "statut": "actif",
+      "fichierSource": "web/src/app/mon-projet-de-vie/vues/patrimoine-assets-panel.html"
+    },
+    {
+      "seqCode": 82,
+      "id2iam": "N3BPM732ANDNAV_MPV_TOGGLE_POINTS_CLOTURE",
+      "statut": "actif",
+      "fichierSource": "web/src/app/mon-projet-de-vie/vie/closing.page.html"
+    },
+    {
+      "seqCode": 83,
+      "id2iam": "N3BPM742ANDNAV_MPV_BILAN_DETAIL_CLOTURE",
+      "statut": "actif",
+      "fichierSource": "web/src/app/mon-projet-de-vie/vie/closing.page.html"
+    },
+    {
+      "seqCode": 84,
+      "id2iam": "N3BPM752ANDACT_MPV_OUVRIR_FINALISER_CLOTURE",
+      "statut": "actif",
+      "fichierSource": "web/src/app/mon-projet-de-vie/vie/closing.page.html"
+    },
+    {
+      "seqCode": 85,
+      "id2iam": "N3BPM762ANDACT_MPV_ENREGISTRER_CYCLE",
+      "statut": "actif",
+      "fichierSource": "web/src/app/mon-projet-de-vie/pages/cloturer/mpv-cycle-reglages.page.html"
+    },
+    {
+      "seqCode": 86,
+      "id2iam": "N3BPM772ANDACT_MPV_ACTUALISER_CYCLE",
+      "statut": "actif",
+      "fichierSource": "web/src/app/mon-projet-de-vie/pages/cloturer/mpv-cycle-reglages.page.html"
+    },
+    {
+      "seqCode": 87,
+      "id2iam": "N3BPM782ANDNAV_MPV_VERS_CLOTURE",
+      "statut": "actif",
+      "fichierSource": "web/src/app/mon-projet-de-vie/pages/cloturer/mpv-cycle-reglages.page.html"
+    },
+    {
+      "seqCode": 88,
+      "id2iam": "N3BPM792ANDNAV_MPV_LIRE_BILAN_EN_COURS",
+      "statut": "actif",
+      "fichierSource": "web/src/app/mon-projet-de-vie/vie/bilans.page.html"
+    },
+    {
+      "seqCode": 89,
+      "id2iam": "N3BPM802ANDNAV_MPV_CLOTURER_DEPUIS_BILANS",
+      "statut": "actif",
+      "fichierSource": "web/src/app/mon-projet-de-vie/vie/bilans.page.html"
+    },
+    {
+      "seqCode": 90,
+      "id2iam": "N3BPM812ANDACT_MPV_ANALYSER_IMPORT",
+      "statut": "actif",
+      "fichierSource": "web/src/app/mon-projet-de-vie/ui/bank-import-dialog.html"
+    },
+    {
+      "seqCode": 91,
+      "id2iam": "N3BPM822ANDACT_MPV_EXECUTER_IMPORT",
+      "statut": "actif",
+      "fichierSource": "web/src/app/mon-projet-de-vie/ui/bank-import-dialog.html"
+    },
+    {
+      "seqCode": 92,
+      "id2iam": "N3BPM832ANDCHAMP_MPV_CADENCE_OPERATION",
+      "statut": "actif",
+      "fichierSource": "web/src/app/mon-projet-de-vie/ui/operation-editor.html"
+    },
+    {
+      "seqCode": 93,
+      "id2iam": "N3BPM842ANDCHAMP_MPV_MONTANT_OPERATION",
+      "statut": "actif",
+      "fichierSource": "web/src/app/mon-projet-de-vie/ui/operation-editor.html"
+    },
+    {
+      "seqCode": 94,
+      "id2iam": "N3BPM852ANDCHAMP_MPV_POSTE_OPERATION",
+      "statut": "actif",
+      "fichierSource": "web/src/app/mon-projet-de-vie/ui/operation-editor.html"
+    },
+    {
+      "seqCode": 95,
+      "id2iam": "N2BPM81ANDBACK_MPV_TABLEAU_BORD",
+      "statut": "actif",
+      "fichierSource": "api/src/modules/mon-projet-de-vie/demandes.mjs"
+    },
+    {
+      "seqCode": 96,
+      "id2iam": "N2BPM91ANDBACK_MPV_REGISTRE",
+      "statut": "actif",
+      "fichierSource": "api/src/modules/mon-projet-de-vie/demandes.mjs"
+    },
+    {
+      "seqCode": 97,
+      "id2iam": "N2BPM102ANDBACK_MPV_MODIFIER_OPERATION",
+      "statut": "actif",
+      "fichierSource": "api/src/modules/mon-projet-de-vie/demandes.mjs"
+    },
+    {
+      "seqCode": 98,
+      "id2iam": "N2BPM112ANDBACK_MPV_REGLER_OPERATION",
+      "statut": "actif",
+      "fichierSource": "api/src/modules/mon-projet-de-vie/demandes.mjs"
+    },
+    {
+      "seqCode": 99,
+      "id2iam": "N2BPM122ANDBACK_MPV_ANNULER_OPERATION",
+      "statut": "actif",
+      "fichierSource": "api/src/modules/mon-projet-de-vie/demandes.mjs"
+    },
+    {
+      "seqCode": 100,
+      "id2iam": "N2BPM132ANDBACK_MPV_REGLER_RECURRENCE",
+      "statut": "actif",
+      "fichierSource": "api/src/modules/mon-projet-de-vie/demandes.mjs"
+    },
+    {
+      "seqCode": 101,
+      "id2iam": "N2BPM142ANDBACK_MPV_POSTES_LIRE",
+      "statut": "actif",
+      "fichierSource": "api/src/modules/mon-projet-de-vie/demandes.mjs"
+    },
+    {
+      "seqCode": 102,
+      "id2iam": "N2BPM152ANDBACK_MPV_CREER_PROJET",
+      "statut": "actif",
+      "fichierSource": "api/src/modules/mon-projet-de-vie/demandes.mjs"
+    },
+    {
+      "seqCode": 103,
+      "id2iam": "N2BPM162ANDBACK_MPV_ALLOUER_ENVELOPPE",
+      "statut": "actif",
+      "fichierSource": "api/src/modules/mon-projet-de-vie/demandes.mjs"
+    },
+    {
+      "seqCode": 104,
+      "id2iam": "N2BPM172ANDBACK_MPV_TACHES_LIRE",
+      "statut": "actif",
+      "fichierSource": "api/src/modules/mon-projet-de-vie/demandes.mjs"
+    },
+    {
+      "seqCode": 105,
+      "id2iam": "N2BPM182ANDBACK_MPV_CREER_TACHE",
+      "statut": "actif",
+      "fichierSource": "api/src/modules/mon-projet-de-vie/demandes.mjs"
+    },
+    {
+      "seqCode": 106,
+      "id2iam": "N2BPM192ANDBACK_MPV_DEFINIR_PART_TACHE",
+      "statut": "actif",
+      "fichierSource": "api/src/modules/mon-projet-de-vie/demandes.mjs"
+    },
+    {
+      "seqCode": 107,
+      "id2iam": "N2BPM202ANDBACK_MPV_CLOTURE_LIRE",
+      "statut": "actif",
+      "fichierSource": "api/src/modules/mon-projet-de-vie/demandes.mjs"
+    },
+    {
+      "seqCode": 108,
+      "id2iam": "N2BPM212ANDBACK_MPV_CLOTURE_DECIDER",
+      "statut": "actif",
+      "fichierSource": "api/src/modules/mon-projet-de-vie/demandes.mjs"
+    },
+    {
+      "seqCode": 109,
+      "id2iam": "N2BPM222ANDBACK_MPV_CLOTURE_FINALISER",
+      "statut": "actif",
+      "fichierSource": "api/src/modules/mon-projet-de-vie/demandes.mjs"
+    },
+    {
+      "seqCode": 110,
+      "id2iam": "N2BPM232ANDBACK_MPV_PROJECTION",
+      "statut": "actif",
+      "fichierSource": "api/src/modules/mon-projet-de-vie/demandes.mjs"
+    },
+    {
+      "seqCode": 111,
+      "id2iam": "N2BPM242ANDBACK_MPV_ACTIFS_LISTER",
+      "statut": "actif",
+      "fichierSource": "api/src/modules/mon-projet-de-vie/demandes.mjs"
+    },
+    {
+      "seqCode": 112,
+      "id2iam": "N2BPM252ANDBACK_MPV_ACTIFS_REEVALUER",
+      "statut": "actif",
+      "fichierSource": "api/src/modules/mon-projet-de-vie/demandes.mjs"
+    },
+    {
+      "seqCode": 113,
+      "id2iam": "N2BPM262ANDBACK_MPV_ACTIFS_CEDER",
+      "statut": "actif",
+      "fichierSource": "api/src/modules/mon-projet-de-vie/demandes.mjs"
+    },
+    {
+      "seqCode": 114,
+      "id2iam": "N2BPM272ANDBACK_MPV_REGLEMENTS_CYCLE",
+      "statut": "actif",
+      "fichierSource": "api/src/modules/mon-projet-de-vie/demandes.mjs"
+    },
+    {
+      "seqCode": 115,
+      "id2iam": "N2BPM282ANDBACK_MPV_MODIFIER_OBJECTIF",
+      "statut": "actif",
+      "fichierSource": "api/src/modules/mon-projet-de-vie/demandes.mjs"
+    }
+  ]
+}

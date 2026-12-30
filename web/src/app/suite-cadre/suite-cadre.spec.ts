@@ -3,10 +3,13 @@ import { provideRouter } from '@angular/router';
 import { describe, expect, it, vi } from 'vitest';
 import {
   SuiteBadgeComponent,
+  SuiteCommandPaletteComponent,
   SuiteDrawerComponent,
+  SuiteGanttViewComponent,
   SuiteGaugeComponent,
   SuiteKpiStripComponent,
   SuiteMarkdownViewComponent,
+  SuiteOpsReportButtonComponent,
   SuiteShellComponent,
   SuiteSparklineComponent,
   SuiteTimelineComponent,
@@ -289,5 +292,86 @@ describe('Cadre 1 (suite-cadre) · composants génériques MPV réutilisables', 
     (fixture.nativeElement.querySelector('.astra-tools-jump') as HTMLButtonElement).click();
     (fixture.nativeElement.querySelector('.astra-toast button') as HTMLButtonElement).click();
     expect(dismissed).toBe(true);
+  });
+
+  it('SuiteCommandPaletteComponent gère ⌘K, la saisie de recherche, la sélection et Escape', () => {
+    TestBed.configureTestingModule({ imports: [SuiteCommandPaletteComponent] });
+    const fixture = TestBed.createComponent(SuiteCommandPaletteComponent);
+    const onOpen = vi.fn();
+    const onClose = vi.fn();
+    const onQuery = vi.fn();
+    const onSelect = vi.fn();
+    fixture.componentInstance.openRequested.subscribe(onOpen);
+    fixture.componentInstance.closed.subscribe(onClose);
+    fixture.componentInstance.queryChange.subscribe(onQuery);
+    fixture.componentInstance.selectItem.subscribe(onSelect);
+    fixture.componentRef.setInput('title', 'Recherche');
+    fixture.componentRef.setInput('closeLabel', 'Fermer');
+    fixture.detectChanges();
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', metaKey: true }));
+    expect(onOpen).toHaveBeenCalledTimes(1);
+
+    fixture.componentRef.setInput('open', true);
+    fixture.componentRef.setInput('results', [
+      { entityType: 'kb', id: 'kba_1', code: 'KB-001', title: 'Architecture', subtitle: 'doc', route: '/programme/connaissance', status: 'publie' },
+    ]);
+    fixture.detectChanges();
+
+    const input = fixture.nativeElement.querySelector('input') as HTMLInputElement;
+    input.value = 'arch';
+    input.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(onQuery).toHaveBeenCalledWith('arch');
+
+    (fixture.nativeElement.querySelector('.suite-cmdk-item') as HTMLButtonElement).click();
+    expect(onSelect).toHaveBeenCalledTimes(1);
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('SuiteOpsReportButtonComponent ouvre le tiroir et émet un événement OPS normalisé', () => {
+    TestBed.configureTestingModule({ imports: [SuiteOpsReportButtonComponent] });
+    const fixture = TestBed.createComponent(SuiteOpsReportButtonComponent);
+    const emitted: unknown[] = [];
+    fixture.componentInstance.submitted.subscribe((d) => emitted.push(d));
+    fixture.componentRef.setInput('buttonLabel', 'Signaler');
+    fixture.componentRef.setInput('submitLabel', 'Envoyer');
+    fixture.componentRef.setInput('defaultComponent', 'programme');
+    fixture.detectChanges();
+
+    (fixture.nativeElement.querySelector('.suite-ops-trigger') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    const titleInput = fixture.nativeElement.querySelector('#ops-ev-title') as HTMLInputElement;
+    titleInput.value = 'Bug détecté';
+    titleInput.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+
+    (fixture.nativeElement.querySelector('.suite-ops-btn-primary') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(emitted.length).toBe(1);
+  });
+
+  it('SuiteGanttViewComponent projette les barres, signale les cycles SQL et émet la sélection projet', () => {
+    TestBed.configureTestingModule({ imports: [SuiteGanttViewComponent] });
+    const fixture = TestBed.createComponent(SuiteGanttViewComponent);
+    const picked: string[] = [];
+    fixture.componentInstance.selectProject.subscribe((id) => picked.push(id));
+    fixture.componentRef.setInput('title', 'Gantt SQL');
+    fixture.componentRef.setInput('cycleAlertText', 'Cycle SQL détecté');
+    fixture.componentRef.setInput('items', [
+      {
+        id: 'ptk_1', programId: 'prg_1', projectId: 'pjt_1', projectCode: 'PRG-V2', projectTitle: 'V2',
+        streamCode: 'V5', code: 'PTK-001', title: 'Jalon 1', owner: 'Ops', status: 'en_cours', priority: 'P1',
+        weight: 3, isMilestone: true, dependsOnTaskId: null, dependsOnCode: '', depth: 0, hasCycle: true,
+        startDate: '2026-12-20', endDate: '2026-12-28', durationDays: 8, isOverdue: false, isCritical: true,
+      },
+    ]);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain('Cycle SQL détecté');
+    (fixture.nativeElement.querySelector('.suite-gantt-label') as HTMLButtonElement).click();
+    expect(picked).toEqual(['pjt_1']);
   });
 });

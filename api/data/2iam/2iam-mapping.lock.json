@@ -1,0 +1,587 @@
+{
+  "schema": "2iam-mapping-lock-v1",
+  "idProjet": "forecast-forge",
+  "nomProjet": "Forge Forecast — Usine d’Applications N3 & Modules N2",
+  "modeAttribut": "sequence",
+  "prochainSeq": 95,
+  "checksum": {
+    "nbActifs": 94,
+    "nbArchives": 0,
+    "sommeSeq": 4465,
+    "minSeq": 1,
+    "maxSeq": 94,
+    "checksumSha256": "8f20ee3d24bbcad40cb11f80cdc091ed220eead72c7abbf4b8a845d646af6c57"
+  },
+  "entries": [
+    {
+      "seqCode": 0,
+      "id2iam": "SENTINELLE_0",
+      "statut": "sentinelle",
+      "fichierSource": null
+    },
+    {
+      "seqCode": 1,
+      "id2iam": "N3FRG01END",
+      "statut": "actif",
+      "fichierSource": "web/src/app/forge/vues/forge-catalogue.page.ts"
+    },
+    {
+      "seqCode": 2,
+      "id2iam": "N3FRG11END",
+      "statut": "actif",
+      "fichierSource": "web/src/app/forge/vues/forge-formulaire.page.ts"
+    },
+    {
+      "seqCode": 3,
+      "id2iam": "N3FRG21END",
+      "statut": "actif",
+      "fichierSource": "web/src/app/forge/vues/forge-manuel.page.ts"
+    },
+    {
+      "seqCode": 4,
+      "id2iam": "N3FRG31END",
+      "statut": "actif",
+      "fichierSource": "web/src/app/forge/vues/forge-logs.page.ts"
+    },
+    {
+      "seqCode": 5,
+      "id2iam": "N3FRG41ANDNAV_NOUVELLE_APP",
+      "statut": "actif",
+      "fichierSource": "web/src/app/forge/vues/forge-catalogue.page.ts"
+    },
+    {
+      "seqCode": 6,
+      "id2iam": "N3FRG51ANDNAV_MODIFIER_APP",
+      "statut": "actif",
+      "fichierSource": "web/src/app/forge/vues/forge-catalogue.page.ts"
+    },
+    {
+      "seqCode": 7,
+      "id2iam": "N3FRG61ANDACT_RAFRAICHIR",
+      "statut": "actif",
+      "fichierSource": "web/src/app/forge/vues/forge-catalogue.page.ts"
+    },
+    {
+      "seqCode": 8,
+      "id2iam": "N3FRG71ANDACT_VERIFIER_CONFORMITE",
+      "statut": "actif",
+      "fichierSource": "web/src/app/forge/vues/forge-catalogue.page.ts"
+    },
+    {
+      "seqCode": 9,
+      "id2iam": "N3FRG81ANDCHAMP_CODE_N3",
+      "statut": "actif",
+      "fichierSource": "web/src/app/forge/vues/forge-formulaire.page.ts"
+    },
+    {
+      "seqCode": 10,
+      "id2iam": "N3FRG91ANDCHAMP_NOM_N3",
+      "statut": "actif",
+      "fichierSource": "web/src/app/forge/vues/forge-formulaire.page.ts"
+    },
+    {
+      "seqCode": 11,
+      "id2iam": "N3FRG102ANDCHAMP_DESC_N3",
+      "statut": "actif",
+      "fichierSource": "web/src/app/forge/vues/forge-formulaire.page.ts"
+    },
+    {
+      "seqCode": 12,
+      "id2iam": "N3FRG112ANDCHAMP_JAMBE_N3",
+      "statut": "actif",
+      "fichierSource": "web/src/app/forge/vues/forge-formulaire.page.ts"
+    },
+    {
+      "seqCode": 13,
+      "id2iam": "N3FRG122ANDNAV_AJOUTER_LIGNE",
+      "statut": "actif",
+      "fichierSource": "web/src/app/forge/vues/forge-formulaire.page.ts"
+    },
+    {
+      "seqCode": 14,
+      "id2iam": "N3FRG132ANDCHAMP_TRANSVERSES_N2",
+      "statut": "actif",
+      "fichierSource": "web/src/app/forge/vues/forge-formulaire.page.ts"
+    },
+    {
+      "seqCode": 15,
+      "id2iam": "N3FRG142ANDNAV_RETOUR_LISTE",
+      "statut": "actif",
+      "fichierSource": "web/src/app/forge/vues/forge-formulaire.page.ts"
+    },
+    {
+      "seqCode": 16,
+      "id2iam": "N3FRG152ANDACT_SIMULER_APP",
+      "statut": "actif",
+      "fichierSource": "web/src/app/forge/vues/forge-formulaire.page.ts"
+    },
+    {
+      "seqCode": 17,
+      "id2iam": "N3FRG162ANDACT_CREER_APP",
+      "statut": "actif",
+      "fichierSource": "web/src/app/forge/vues/forge-formulaire.page.ts"
+    },
+    {
+      "seqCode": 18,
+      "id2iam": "N3FRG172ANDACT_MODIFIER_APP",
+      "statut": "actif",
+      "fichierSource": "web/src/app/forge/vues/forge-formulaire.page.ts"
+    },
+    {
+      "seqCode": 19,
+      "id2iam": "N3FRG182ANDACT_RECHERCHER_LOGS",
+      "statut": "actif",
+      "fichierSource": "web/src/app/forge/vues/forge-logs.page.ts"
+    },
+    {
+      "seqCode": 20,
+      "id2iam": "N3FRG192ANDACT_SYNCHRO_IDS_JSON",
+      "statut": "actif",
+      "fichierSource": "web/src/app/forge/vues/forge-manuel.page.ts"
+    },
+    {
+      "seqCode": 21,
+      "id2iam": "N3FRG202ANDZONE_INSPECTEUR_2IAM",
+      "statut": "actif",
+      "fichierSource": "web/src/app/forge/cadre/forge-cadre.page.ts"
+    },
+    {
+      "seqCode": 22,
+      "id2iam": "N3FRG212ANDZONE_RESULTAT_SIMUL",
+      "statut": "actif",
+      "fichierSource": "web/src/app/forge/vues/forge-formulaire.page.ts"
+    },
+    {
+      "seqCode": 23,
+      "id2iam": "N3FRG222ANDZONE_STATUT_CONF",
+      "statut": "actif",
+      "fichierSource": "web/src/app/forge/vues/forge-catalogue.page.ts"
+    },
+    {
+      "seqCode": 24,
+      "id2iam": "N3FRG232ANDACT_MAJ_CODE_IDS",
+      "statut": "actif",
+      "fichierSource": "web/src/app/forge/vues/forge-manuel.page.ts"
+    },
+    {
+      "seqCode": 25,
+      "id2iam": "N3FRG242ANDACT_VERIFIER_COHERENCE_IDS",
+      "statut": "actif",
+      "fichierSource": "web/src/app/forge/vues/forge-manuel.page.ts"
+    },
+    {
+      "seqCode": 26,
+      "id2iam": "N3FRG252END",
+      "statut": "actif",
+      "fichierSource": "api/src/modules/forge/index.mjs"
+    },
+    {
+      "seqCode": 27,
+      "id2iam": "N3FRG262ANDROUTE_VUE",
+      "statut": "actif",
+      "fichierSource": "api/src/modules/forge/index.mjs"
+    },
+    {
+      "seqCode": 28,
+      "id2iam": "N3FRG272ANDROUTE_APPS_SIMULER",
+      "statut": "actif",
+      "fichierSource": "api/src/modules/forge/index.mjs"
+    },
+    {
+      "seqCode": 29,
+      "id2iam": "N3FRG282ANDROUTE_APPS_CREER",
+      "statut": "actif",
+      "fichierSource": "api/src/modules/forge/index.mjs"
+    },
+    {
+      "seqCode": 30,
+      "id2iam": "N3FRG292ANDROUTE_APPS_MODIFIER",
+      "statut": "actif",
+      "fichierSource": "api/src/modules/forge/index.mjs"
+    },
+    {
+      "seqCode": 31,
+      "id2iam": "N3FRG302ANDROUTE_CONFORMITE",
+      "statut": "actif",
+      "fichierSource": "api/src/modules/forge/index.mjs"
+    },
+    {
+      "seqCode": 32,
+      "id2iam": "N3FRG312ANDROUTE_IDS_GENERER",
+      "statut": "actif",
+      "fichierSource": "api/src/modules/forge/index.mjs"
+    },
+    {
+      "seqCode": 33,
+      "id2iam": "N3FRG322ANDROUTE_IDS_SYNCHRO",
+      "statut": "actif",
+      "fichierSource": "api/src/modules/forge/index.mjs"
+    },
+    {
+      "seqCode": 34,
+      "id2iam": "N3FRG332ANDROUTE_IDS_LISTER",
+      "statut": "actif",
+      "fichierSource": "api/src/modules/forge/index.mjs"
+    },
+    {
+      "seqCode": 35,
+      "id2iam": "N3FRG342ANDROUTE_IDS_STATUT",
+      "statut": "actif",
+      "fichierSource": "api/src/modules/forge/index.mjs"
+    },
+    {
+      "seqCode": 36,
+      "id2iam": "N3FRG352ANDROUTE_MAJ_IDS_REINIT",
+      "statut": "actif",
+      "fichierSource": "api/src/modules/forge/index.mjs"
+    },
+    {
+      "seqCode": 37,
+      "id2iam": "N3FRG362ANDROUTE_MAJ_IDS_SIMULER",
+      "statut": "actif",
+      "fichierSource": "api/src/modules/forge/index.mjs"
+    },
+    {
+      "seqCode": 38,
+      "id2iam": "N3FRG372ANDROUTE_MAJ_IDS_APPLIQUER",
+      "statut": "actif",
+      "fichierSource": "api/src/modules/forge/index.mjs"
+    },
+    {
+      "seqCode": 39,
+      "id2iam": "N3FRG382ANDROUTE_MAJ_IDS_COHERENCE",
+      "statut": "actif",
+      "fichierSource": "api/src/modules/forge/index.mjs"
+    },
+    {
+      "seqCode": 40,
+      "id2iam": "N3FRG392END",
+      "statut": "actif",
+      "fichierSource": "web/src/app/forge/vues/forge-chub.page.ts"
+    },
+    {
+      "seqCode": 41,
+      "id2iam": "N3FRG402ANDNAV_ONGLET_CHUB",
+      "statut": "actif",
+      "fichierSource": "web/src/app/forge/cadre/forge-cadre.page.ts"
+    },
+    {
+      "seqCode": 42,
+      "id2iam": "N3FRG412ANDCHAMP_CHUB_MODE",
+      "statut": "actif",
+      "fichierSource": "web/src/app/forge/vues/forge-chub.page.ts"
+    },
+    {
+      "seqCode": 43,
+      "id2iam": "N3FRG422ANDCHAMP_CHUB_MULTI_ACTIF",
+      "statut": "actif",
+      "fichierSource": "web/src/app/forge/vues/forge-chub.page.ts"
+    },
+    {
+      "seqCode": 44,
+      "id2iam": "N3FRG432ANDCHAMP_CHUB_NB_INSTANCES",
+      "statut": "actif",
+      "fichierSource": "web/src/app/forge/vues/forge-chub.page.ts"
+    },
+    {
+      "seqCode": 45,
+      "id2iam": "N3FRG442ANDCHAMP_CHUB_FILTRE",
+      "statut": "actif",
+      "fichierSource": "web/src/app/forge/vues/forge-chub.page.ts"
+    },
+    {
+      "seqCode": 46,
+      "id2iam": "N3FRG452ANDACT_CHUB_SIMULER",
+      "statut": "actif",
+      "fichierSource": "web/src/app/forge/vues/forge-chub.page.ts"
+    },
+    {
+      "seqCode": 47,
+      "id2iam": "N3FRG462ANDACT_CHUB_APPLIQUER",
+      "statut": "actif",
+      "fichierSource": "web/src/app/forge/vues/forge-chub.page.ts"
+    },
+    {
+      "seqCode": 48,
+      "id2iam": "N3FRG472ANDZONE_TABLE_CHUB",
+      "statut": "actif",
+      "fichierSource": "web/src/app/forge/vues/forge-chub.page.ts"
+    },
+    {
+      "seqCode": 49,
+      "id2iam": "N3FRG482ANDZONE_RESULTAT_CHUB",
+      "statut": "actif",
+      "fichierSource": "web/src/app/forge/vues/forge-chub.page.ts"
+    },
+    {
+      "seqCode": 50,
+      "id2iam": "N3FRG492ANDROUTE_CHUB_LIRE",
+      "statut": "actif",
+      "fichierSource": "api/src/modules/forge/index.mjs"
+    },
+    {
+      "seqCode": 51,
+      "id2iam": "N3FRG502ANDROUTE_CHUB_SIMULER",
+      "statut": "actif",
+      "fichierSource": "api/src/modules/forge/index.mjs"
+    },
+    {
+      "seqCode": 52,
+      "id2iam": "N3FRG512ANDROUTE_CHUB_APPLIQUER",
+      "statut": "actif",
+      "fichierSource": "api/src/modules/forge/index.mjs"
+    },
+    {
+      "seqCode": 53,
+      "id2iam": "N2FAP01ANDBACK_VUE_GLOBALE",
+      "statut": "actif",
+      "fichierSource": "api/src/modules/exploitation/dev-fab-applications/index.mjs"
+    },
+    {
+      "seqCode": 54,
+      "id2iam": "N2FAP11ANDBACK_LISTER_APPS",
+      "statut": "actif",
+      "fichierSource": "api/src/modules/exploitation/dev-fab-applications/index.mjs"
+    },
+    {
+      "seqCode": 55,
+      "id2iam": "N2FAP21ANDBACK_DETAIL_APP",
+      "statut": "actif",
+      "fichierSource": "api/src/modules/exploitation/dev-fab-applications/index.mjs"
+    },
+    {
+      "seqCode": 56,
+      "id2iam": "N2FAP31ANDBACK_SIMULER_APP",
+      "statut": "actif",
+      "fichierSource": "api/src/modules/exploitation/dev-fab-applications/index.mjs"
+    },
+    {
+      "seqCode": 57,
+      "id2iam": "N2FAP41ANDBACK_CREER_APP",
+      "statut": "actif",
+      "fichierSource": "api/src/modules/exploitation/dev-fab-applications/index.mjs"
+    },
+    {
+      "seqCode": 58,
+      "id2iam": "N2FAP51ANDBACK_MODIFIER_APP",
+      "statut": "actif",
+      "fichierSource": "api/src/modules/exploitation/dev-fab-applications/index.mjs"
+    },
+    {
+      "seqCode": 59,
+      "id2iam": "N2FAP61ANDBACK_LIRE_MANUEL_2IAM",
+      "statut": "actif",
+      "fichierSource": "api/src/modules/exploitation/dev-fab-applications/index.mjs"
+    },
+    {
+      "seqCode": 60,
+      "id2iam": "N2FAP71ANDBACK_LIRE_LOGS_2IAM",
+      "statut": "actif",
+      "fichierSource": "api/src/modules/exploitation/dev-fab-applications/index.mjs"
+    },
+    {
+      "seqCode": 61,
+      "id2iam": "N2FID81END",
+      "statut": "actif",
+      "fichierSource": "api/src/modules/exploitation/dev-fab-2iam-ids/index.mjs"
+    },
+    {
+      "seqCode": 62,
+      "id2iam": "N2FID91ANDBACK_GENERER_ID_2IAM",
+      "statut": "actif",
+      "fichierSource": "api/src/modules/exploitation/dev-fab-2iam-ids/index.mjs"
+    },
+    {
+      "seqCode": 63,
+      "id2iam": "N2FID102ANDBACK_SYNCHRO_IDS_JSON",
+      "statut": "actif",
+      "fichierSource": "api/src/modules/exploitation/dev-fab-2iam-ids/index.mjs"
+    },
+    {
+      "seqCode": 64,
+      "id2iam": "N2FID112ANDBACK_LISTER_IDS_2IAM",
+      "statut": "actif",
+      "fichierSource": "api/src/modules/exploitation/dev-fab-2iam-ids/index.mjs"
+    },
+    {
+      "seqCode": 65,
+      "id2iam": "N2FID122ANDBACK_CHANGER_STATUT_ID",
+      "statut": "actif",
+      "fichierSource": "api/src/modules/exploitation/dev-fab-2iam-ids/index.mjs"
+    },
+    {
+      "seqCode": 66,
+      "id2iam": "N2FID132ANDBACK_CATALOGUER_FORGE",
+      "statut": "actif",
+      "fichierSource": "api/src/modules/exploitation/dev-fab-2iam-ids/index.mjs"
+    },
+    {
+      "seqCode": 67,
+      "id2iam": "N2FLG142ANDBACK_LISTER_TRANSVERSES",
+      "statut": "actif",
+      "fichierSource": "api/src/modules/exploitation/dev-fab-lignes-n2/index.mjs"
+    },
+    {
+      "seqCode": 68,
+      "id2iam": "N2FLG152ANDBACK_SIMULER_LIGNE",
+      "statut": "actif",
+      "fichierSource": "api/src/modules/exploitation/dev-fab-lignes-n2/index.mjs"
+    },
+    {
+      "seqCode": 69,
+      "id2iam": "N2FLG162ANDBACK_APPLIQUER_LIGNE",
+      "statut": "actif",
+      "fichierSource": "api/src/modules/exploitation/dev-fab-lignes-n2/index.mjs"
+    },
+    {
+      "seqCode": 70,
+      "id2iam": "N2FLG172ANDBACK_VERIFIER_CONFORMITE",
+      "statut": "actif",
+      "fichierSource": "api/src/modules/exploitation/dev-fab-lignes-n2/index.mjs"
+    },
+    {
+      "seqCode": 71,
+      "id2iam": "N2FMI182END",
+      "statut": "actif",
+      "fichierSource": "api/src/modules/exploitation/dev-fab-maj-code-ids/index.mjs"
+    },
+    {
+      "seqCode": 72,
+      "id2iam": "N2FMI192ANDBACK_REINIT_SEQUENCES_IDS",
+      "statut": "actif",
+      "fichierSource": "api/src/modules/exploitation/dev-fab-maj-code-ids/index.mjs"
+    },
+    {
+      "seqCode": 73,
+      "id2iam": "N2FMI202ANDBACK_SIMULER_MAJ_CODE_IDS",
+      "statut": "actif",
+      "fichierSource": "api/src/modules/exploitation/dev-fab-maj-code-ids/index.mjs"
+    },
+    {
+      "seqCode": 74,
+      "id2iam": "N2FMI212ANDBACK_APPLIQUER_MAJ_CODE_IDS",
+      "statut": "actif",
+      "fichierSource": "api/src/modules/exploitation/dev-fab-maj-code-ids/index.mjs"
+    },
+    {
+      "seqCode": 75,
+      "id2iam": "N2FMI222ANDBACK_AUDITER_COHERENCE_IDS",
+      "statut": "actif",
+      "fichierSource": "api/src/modules/exploitation/dev-fab-maj-code-ids/index.mjs"
+    },
+    {
+      "seqCode": 76,
+      "id2iam": "N2GEN232END",
+      "statut": "actif",
+      "fichierSource": "api/src/modules/exploitation/dev-generateur/index.mjs"
+    },
+    {
+      "seqCode": 77,
+      "id2iam": "N2GEN242ANDBACK_SIMULER_PLAN",
+      "statut": "actif",
+      "fichierSource": "api/src/modules/exploitation/dev-generateur/index.mjs"
+    },
+    {
+      "seqCode": 78,
+      "id2iam": "N2GEN252ANDBACK_APPLIQUER_PLAN",
+      "statut": "actif",
+      "fichierSource": "api/src/modules/exploitation/dev-generateur/index.mjs"
+    },
+    {
+      "seqCode": 79,
+      "id2iam": "N2IAM262END",
+      "statut": "actif",
+      "fichierSource": "api/src/modules/exploitation/ops-2iam/index.mjs"
+    },
+    {
+      "seqCode": 80,
+      "id2iam": "N2IAM272ANDBACK_LIRE_MANUEL_RAM",
+      "statut": "actif",
+      "fichierSource": "api/src/modules/exploitation/ops-2iam/index.mjs"
+    },
+    {
+      "seqCode": 81,
+      "id2iam": "N2IAM282ANDBACK_LIRE_POOL_IDS_RAM",
+      "statut": "actif",
+      "fichierSource": "api/src/modules/exploitation/ops-2iam/index.mjs"
+    },
+    {
+      "seqCode": 82,
+      "id2iam": "N2IAM292ANDBACK_TRACER_ACTION",
+      "statut": "actif",
+      "fichierSource": "api/src/modules/exploitation/ops-2iam/index.mjs"
+    },
+    {
+      "seqCode": 83,
+      "id2iam": "N2IAM302ANDBACK_LIRE_LOGS_SQL",
+      "statut": "actif",
+      "fichierSource": "api/src/modules/exploitation/ops-2iam/index.mjs"
+    },
+    {
+      "seqCode": 84,
+      "id2iam": "N2INT312END",
+      "statut": "actif",
+      "fichierSource": "api/src/modules/exploitation/dev-introspection/index.mjs"
+    },
+    {
+      "seqCode": 85,
+      "id2iam": "N2INT322ANDBACK_INVENTAIRE_RAM",
+      "statut": "actif",
+      "fichierSource": "api/src/modules/exploitation/dev-introspection/index.mjs"
+    },
+    {
+      "seqCode": 86,
+      "id2iam": "N2INT332ANDBACK_AUDIT_LIVING_MIRROR",
+      "statut": "actif",
+      "fichierSource": "api/src/modules/exploitation/dev-introspection/index.mjs"
+    },
+    {
+      "seqCode": 87,
+      "id2iam": "N2VCI342END",
+      "statut": "actif",
+      "fichierSource": "api/src/modules/exploitation/dev-val-coherence-ids/index.mjs"
+    },
+    {
+      "seqCode": 88,
+      "id2iam": "N2VCI352ANDBACK_VERIFIER_COHERENCE_IDS",
+      "statut": "actif",
+      "fichierSource": "api/src/modules/exploitation/dev-val-coherence-ids/index.mjs"
+    },
+    {
+      "seqCode": 89,
+      "id2iam": "N2VCI362ANDBACK_SCANNER_IDS_CODE",
+      "statut": "actif",
+      "fichierSource": "api/src/modules/exploitation/dev-val-coherence-ids/index.mjs"
+    },
+    {
+      "seqCode": 90,
+      "id2iam": "N2VCI372ANDBACK_VERIFIER_SEQUENCES_ESPACE",
+      "statut": "actif",
+      "fichierSource": "api/src/modules/exploitation/dev-val-coherence-ids/index.mjs"
+    },
+    {
+      "seqCode": 91,
+      "id2iam": "N2FCH382END",
+      "statut": "actif",
+      "fichierSource": "api/src/modules/exploitation/dev-fab-chub/index.mjs"
+    },
+    {
+      "seqCode": 92,
+      "id2iam": "N2FCH392ANDBACK_LIRE_PARAMS_CHUB",
+      "statut": "actif",
+      "fichierSource": "api/src/modules/exploitation/dev-fab-chub/index.mjs"
+    },
+    {
+      "seqCode": 93,
+      "id2iam": "N2FCH402ANDBACK_SIMULER_PARAMS_CHUB",
+      "statut": "actif",
+      "fichierSource": "api/src/modules/exploitation/dev-fab-chub/index.mjs"
+    },
+    {
+      "seqCode": 94,
+      "id2iam": "N2FCH412ANDBACK_APPLIQUER_PARAMS_CHUB",
+      "statut": "actif",
+      "fichierSource": "api/src/modules/exploitation/dev-fab-chub/index.mjs"
+    }
+  ]
+}

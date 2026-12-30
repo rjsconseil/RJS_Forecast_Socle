@@ -1,20 +1,25 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { traduireErreurTampon } from '../../platform/tampon';
-import type { SuiteToastNotice } from '../../suite-cadre';
+import type { SuiteSearchResult, SuiteToastNotice } from '../../suite-cadre';
 import { ProgrammeAcces } from './programme.acces';
 import type {
   AutoEvolutionData,
   CriticalPathRow,
+  DecisionMarkdownExport,
   DecisionRow,
   DeliverableDetailData,
   DeliverableRow,
+  GanttData,
   GapRow,
   KbArticleRow,
   KbDetailData,
   KbExportBundle,
+  KbSuggestionItem,
   McoRunRow,
   McoTaskRow,
+  OpsEventEmissionResult,
   ProgramCockpitData,
+  ProjectBudgetData,
   ProjectDetailData,
   ProjectRow,
   ProjectTaskRow,
@@ -24,6 +29,7 @@ import type {
   SupervisionData,
   TicketDetailData,
   TicketRow,
+  TicketSlaData,
   ToolCatalogueFamillesData,
   ToolEntryRow,
 } from './programme.types';
@@ -54,6 +60,11 @@ export class ProgrammeStore {
   readonly supervision = signal<SupervisionData | null>(null);
   readonly outils = signal<ToolEntryRow[]>([]);
   readonly catalogueFamilles = signal<ToolCatalogueFamillesData | null>(null);
+  readonly gantt = signal<GanttData | null>(null);
+  readonly ticketsSla = signal<TicketSlaData | null>(null);
+  readonly rechercheGlobaleResultats = signal<SuiteSearchResult[]>([]);
+  readonly rechercheGlobaleEnCours = signal(false);
+  readonly kbSuggestions = signal<KbSuggestionItem[]>([]);
 
   readonly chargement = signal(false);
   readonly actionEnCours = signal(false);
@@ -455,5 +466,95 @@ export class ProgrammeStore {
     const res = await this.executer(() => this.acces.enregistrerOutil(input));
     if (res) await Promise.all([this.chargerOutils(), this.chargerCockpit()]);
     return Boolean(res);
+  }
+
+  // ---------- Middlewares N2 transverses (`CHUB.OPS.*`) & orchestrations N3 ----------
+  async chargerGantt(projectId?: string | null): Promise<void> {
+    try {
+      const data = await this.acces.ganttProjets({ programId: this.programId(), projectId });
+      this.gantt.set(data);
+    } catch (e) {
+      this.erreur.set(traduireErreurTampon(e).messageUtilisateur);
+    }
+  }
+
+  async chargerTicketsSla(): Promise<void> {
+    try {
+      const data = await this.acces.statistiquesSlaTickets();
+      this.ticketsSla.set(data);
+    } catch (e) {
+      this.erreur.set(traduireErreurTampon(e).messageUtilisateur);
+    }
+  }
+
+  async rechercherGlobal(q: string): Promise<void> {
+    const clean = q.trim();
+    if (!clean) {
+      this.rechercheGlobaleResultats.set([]);
+      return;
+    }
+    this.rechercheGlobaleEnCours.set(true);
+    try {
+      const res = await this.acces.rechercherGlobal(clean);
+      this.rechercheGlobaleResultats.set(res.items);
+    } catch (e) {
+      this.erreur.set(traduireErreurTampon(e).messageUtilisateur);
+    } finally {
+      this.rechercheGlobaleEnCours.set(false);
+    }
+  }
+
+  async suggererKb(q: string): Promise<void> {
+    const clean = q.trim();
+    if (clean.length < 3) {
+      this.kbSuggestions.set([]);
+      return;
+    }
+    try {
+      const res = await this.acces.suggererKb(clean, 4);
+      this.kbSuggestions.set(res.items);
+    } catch {
+      this.kbSuggestions.set([]);
+    }
+  }
+
+  async rechercherKbSql(query: { q?: string; category?: string }): Promise<void> {
+    try {
+      const res = await this.acces.rechercherKbSql(query);
+      this.kbArticles.set(res.items);
+    } catch (e) {
+      this.erreur.set(traduireErreurTampon(e).messageUtilisateur);
+    }
+  }
+
+  async emettreEvenementOps(input: Parameters<ProgrammeAcces['emettreEvenementOps']>[0]): Promise<OpsEventEmissionResult | null> {
+    const res = await this.executer(() => this.acces.emettreEvenementOps(input));
+    if (res) {
+      await Promise.all([this.chargerTickets(), this.chargerTicketsSla(), this.chargerCockpit(), this.chargerGouvernance()]);
+    }
+    return res;
+  }
+
+  async lireBudgetProjet(id: string): Promise<ProjectBudgetData | null> {
+    return this.executer(() => this.acces.budgetProjet(id));
+  }
+
+  async creerEnveloppeProjet(id: string, input: { amount: number; fundingSource: 'cycle' | 'patrimoine' }): Promise<ProjectBudgetData | null> {
+    const res = await this.executer(() => this.acces.creerEnveloppeProjet(id, input));
+    if (!res) return null;
+    await this.chargerGouvernance();
+    return this.acces.budgetProjet(id);
+  }
+
+  async escaladerRisque(id: string, input?: { severity?: 'P1' | 'P2' | 'P3' | 'P4'; note?: string }): Promise<{ ticket: TicketRow; deduplique: boolean } | null> {
+    const res = await this.executer(() => this.acces.escaladerRisque(id, input));
+    if (res) {
+      await Promise.all([this.chargerGouvernance(), this.chargerTickets(), this.chargerTicketsSla(), this.chargerCockpit()]);
+    }
+    return res ? { ticket: res.ticket, deduplique: res.deduplique } : null;
+  }
+
+  async exporterDecisionMarkdown(id: string): Promise<DecisionMarkdownExport | null> {
+    return this.executer(() => this.acces.exporterDecisionMarkdown(id));
   }
 }

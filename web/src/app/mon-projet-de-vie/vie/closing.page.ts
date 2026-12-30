@@ -14,6 +14,7 @@ import { BpmClosingJournal } from './closing-journal';
 import { BpmClosingResolution } from './closing-resolution';
 import { BpmClosingCap, BpmClosingDecision } from './closing-dialogs';
 import { BpmClosingController } from './closing.controller';
+import { Rjs2iamDirective } from '../../suite-cadre/rjs-2iam.directive';
 
 const STEP_TEXT: Record<ClosingGroup, string> = {
   income: 'libelle.cycles.validation.chaque-entree-prevue-du-cycle-est',
@@ -32,7 +33,7 @@ const STEP_TEXT: Record<ClosingGroup, string> = {
   imports: [
     TextePipe, BpmPageFrame, BpmState, BpmRouterLink, BpmAmount, BpmLineDetail, BpmEntryFlow,
     BpmClosingBoxes, BpmClosingTable, BpmClosingResolution, BpmClosingJournal, BpmClosingDecision, BpmClosingCap,
-    CentsPipe, SignedCentsPipe, PercentPipe,
+    CentsPipe, SignedCentsPipe, PercentPipe, Rjs2iamDirective,
   ],
   templateUrl: './closing.page.html',
   styleUrls: ['./closing.page.scss'],

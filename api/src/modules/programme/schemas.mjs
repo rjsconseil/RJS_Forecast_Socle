@@ -1,15 +1,15 @@
 // Schémas déclaratifs M_EXT_C_schema du Moteur 2 :
 //   - 12 tables dans le schéma principal "Program" (PRG_*) : gouvernance, livrables, tâches/jalons, risques, maturité, arbitrages, Base de Connaissance ;
-//   - 6 tables dans le schéma secondaire "Operations" (EXP_*) : tickets/incidents, ordonnanceur MCO, portail outils (3 familles), supervision.
+//   - 6 tables dans le schéma secondaire "Operations" (EP_*) : tickets/incidents, ordonnanceur MCO, portail outils (3 familles), supervision.
 
 /** Collections résidant physiquement dans le schéma secondaire "Operations" (pilotées via M_tables.schema_name). */
 export const COLLECTIONS_OPERATIONS = Object.freeze([
-  'tickets',
-  'ticketEvents',
-  'mcoTasks',
-  'mcoRuns',
-  'toolsRegistry',
-  'supervisionChecks',
+  'ep_tck_tickets',
+  'ep_tck_events',
+  'ep_mco_tasks',
+  'ep_mco_runs',
+  'ep_out_tools',
+  'ep_sup_checks',
 ]);
 
 /** Natures d'objets du module Pilotage Programme & Exploitation (préfixes uniques sans collision avec le Moteur 1). */
@@ -97,10 +97,10 @@ export const KINDS_PROGRAMME = Object.freeze({
     },
   },
 
-  // Schéma "Operations" (EXP_*)
-  ticket: {
+  // Schéma "Operations" (EP_*)
+  ep_tck_ticket: {
     prefix: 'tck',
-    collection: 'tickets',
+    collection: 'ep_tck_tickets',
     label: 'Ticket / Incident',
     references: {
       programId: { kind: 'program', required: false },
@@ -108,35 +108,35 @@ export const KINDS_PROGRAMME = Object.freeze({
       kbArticleId: { kind: 'kbArticle', required: false },
     },
   },
-  ticketEvent: {
+  ep_tck_event: {
     prefix: 'tev',
-    collection: 'ticketEvents',
+    collection: 'ep_tck_events',
     label: 'Événement de ticket',
-    references: { ticketId: { kind: 'ticket', required: true } },
+    references: { ticketId: { kind: 'ep_tck_ticket', required: true } },
   },
-  mcoTask: {
+  ep_mco_task: {
     prefix: 'mco',
-    collection: 'mcoTasks',
+    collection: 'ep_mco_tasks',
     label: 'Tâche MCO planifiée',
     references: { programId: { kind: 'program', required: false } },
   },
-  mcoRun: {
+  ep_mco_run: {
     prefix: 'run',
-    collection: 'mcoRuns',
+    collection: 'ep_mco_runs',
     label: 'Exécution MCO',
     references: {
-      taskId: { kind: 'mcoTask', required: true },
-      linkedTicketId: { kind: 'ticket', required: false },
+      taskId: { kind: 'ep_mco_task', required: true },
+      linkedTicketId: { kind: 'ep_tck_ticket', required: false },
     },
   },
-  toolEntry: {
+  ep_out_tool: {
     prefix: 'tol',
-    collection: 'toolsRegistry',
+    collection: 'ep_out_tools',
     label: 'Outil plateforme',
   },
-  supervisionCheck: {
+  ep_sup_check: {
     prefix: 'sup',
-    collection: 'supervisionChecks',
+    collection: 'ep_sup_checks',
     label: 'Relevé supervision',
   },
 });
@@ -180,6 +180,7 @@ export const SCHEMAS_PROGRAMME = Object.freeze({
       status: 'enum:planifie|en_cours|bloque|termine',
       dependsOn: 'text[]',
       promptRef: 'text',
+      envelopeId: 'text',
     },
     index: [{ field: 'programId', parUtilisateur: true }],
   },
@@ -327,9 +328,9 @@ export const SCHEMAS_PROGRAMME = Object.freeze({
     index: [{ field: 'code', parUtilisateur: true }],
   },
 
-  // --- Schéma secondaire "Operations" (EXP_*) ---
-  tickets: {
-    table: 'EXP_tickets',
+  // --- Schéma secondaire "Operations" (EP_*) ---
+  ep_tck_tickets: {
+    table: 'EP_TCK_tickets',
     champs: {
       programId: 'fk:programs',
       deliverableId: 'fk:deliverables',
@@ -350,10 +351,10 @@ export const SCHEMAS_PROGRAMME = Object.freeze({
     },
     index: [{ field: 'status', parUtilisateur: true }],
   },
-  ticketEvents: {
-    table: 'EXP_ticket_events',
+  ep_tck_events: {
+    table: 'EP_TCK_events',
     champs: {
-      ticketId: 'fk!:tickets',
+      ticketId: 'fk!:ep_tck_tickets',
       eventType: 'enum:creation|commentaire|statut|diagnostic|capitalisation_kb',
       author: 'text',
       message: 'text!',
@@ -363,8 +364,8 @@ export const SCHEMAS_PROGRAMME = Object.freeze({
     },
     index: [{ field: 'ticketId', parUtilisateur: true }],
   },
-  mcoTasks: {
-    table: 'EXP_mco_tasks',
+  ep_mco_tasks: {
+    table: 'EP_MCO_tasks',
     champs: {
       programId: 'fk:programs',
       code: 'text!',
@@ -381,11 +382,11 @@ export const SCHEMAS_PROGRAMME = Object.freeze({
     },
     index: [{ field: 'code', parUtilisateur: true }],
   },
-  mcoRuns: {
-    table: 'EXP_mco_runs',
+  ep_mco_runs: {
+    table: 'EP_MCO_runs',
     champs: {
-      taskId: 'fk!:mcoTasks',
-      linkedTicketId: 'fk:tickets',
+      taskId: 'fk!:ep_mco_tasks',
+      linkedTicketId: 'fk:ep_tck_tickets',
       triggerMode: 'enum:manuel|planifie|nuit',
       outcome: 'enum:ok|warning|fail',
       durationMs: 'int>=0',
@@ -395,8 +396,8 @@ export const SCHEMAS_PROGRAMME = Object.freeze({
     },
     index: [{ field: 'taskId', parUtilisateur: true }],
   },
-  toolsRegistry: {
-    table: 'EXP_tools',
+  ep_out_tools: {
+    table: 'EP_OUT_tools',
     champs: {
       code: 'text!',
       title: 'text!',
@@ -420,8 +421,8 @@ export const SCHEMAS_PROGRAMME = Object.freeze({
     },
     index: [{ field: 'code', parUtilisateur: true }],
   },
-  supervisionChecks: {
-    table: 'EXP_supervision_checks',
+  ep_sup_checks: {
+    table: 'EP_SUP_checks',
     champs: {
       status: 'enum:ok|degraded|critical',
       source: 'enum:manuel|sonde|nuit',

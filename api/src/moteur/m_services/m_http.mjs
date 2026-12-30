@@ -114,6 +114,7 @@ function resolveBuildId(explicit) {
 
 export function createHttpHandler(socle, {
   moteurs = {},
+  moteurUnique = null,
   authMode = process.env.SOCLE_AUTH || 'local',
   maxSse = Number(process.env.SOCLE_MAX_SSE) || 1000,
   maxSsePerUser = Number(process.env.SOCLE_MAX_SSE_PER_USER) || 10,
@@ -217,6 +218,7 @@ export function createHttpHandler(socle, {
     expositions: [...new Set(chubExpositions)],
     champs: chubChamps,
     multiMoteur,
+    moteurUnique,
   });
   // Champs rendus obligatoires dans Réglages : contrôlés ici, à l'entrée, pour toutes les demandes des formulaires déclarés.
   const champsObligatoires = createChampsObligatoires(chubFormulaires);
@@ -694,6 +696,24 @@ export function createHttpHandler(socle, {
     const partagee = Boolean(ctx.userId) && targetPartages.concerne(routeDef.module);
     if (partagee) targetUserId = await targetPartages.partitionDe(routeDef.module, { method, pattern: routeDef.pattern, body, compteId: ctx.userId });
 
+    // Projection SSO paresseuse vers un moteur secondaire doté du module `users` : l'authentification
+    // reste unique sur le Moteur #1, et seul le profil léger (id, label, userType — zéro secret) est
+    // projeté une fois dans le moteur cible pour satisfaire les clés étrangères et les middlewares N2.
+    if (targetMoteur !== 'principal' && targetUserId && targetSocle.modules.users?.assurerProfilSso) {
+      const existeDeja = await targetSocle.store.within(targetUserId, () => Boolean(targetSocle.om.get(targetSocle.stateOf({ userId: targetUserId }), 'user', targetUserId)));
+      if (!existeDeja) {
+        const srcUser = await socle.store.within(targetUserId, () => socle.om.get(socle.stateOf({ userId: targetUserId }), 'user', targetUserId));
+        if (srcUser) {
+          await targetSocle.modules.users.assurerProfilSso({
+            id: srcUser.id,
+            label: srcUser.label,
+            userType: srcUser.userType,
+            fictitious: srcUser.fictitious,
+          });
+        }
+      }
+    }
+
     const routeCtx = {
       userId: targetUserId,
       ...(partagee ? { acteurId: ctx.userId } : {}),
@@ -819,11 +839,14 @@ export function createHttpHandler(socle, {
           return send(503, { status: 'draining', engine: engine.constructor.id, auth: authMode }, { 'x-socle-draining': '1' });
         }
         if (!multiMoteur) {
+          const infosMode = moteurUnique
+            ? { mode: `${moteurUnique}-autonome`, schema: socle.schema ?? engine.defaultSchema ?? null }
+            : {};
           try {
             await engine.ping?.();
-            return send(200, { status: 'ok', engine: engine.constructor.id, auth: authMode });
+            return send(200, { status: 'ok', engine: engine.constructor.id, auth: authMode, ...infosMode });
           } catch {
-            return send(503, { status: 'unavailable', engine: engine.constructor.id, auth: authMode });
+            return send(503, { status: 'unavailable', engine: engine.constructor.id, auth: authMode, ...infosMode });
           }
         }
         /** @type {Array<[string, { status: string, schema: string | null }]>} */

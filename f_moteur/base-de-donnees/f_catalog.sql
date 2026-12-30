@@ -63,16 +63,18 @@ CREATE TABLE "F_procedures" (
   position integer NOT NULL,
   columns text[] NOT NULL,
   tables text[] NOT NULL,
-  treatments text[] NOT NULL
+  treatments text[] NOT NULL,
+  supports_shared boolean NOT NULL DEFAULT false
 );
 
--- L'empreinte sous laquelle les résultats d'une lecture sont gardés, par profil.
+-- L'empreinte sous laquelle les résultats d'une lecture sont gardés, par profil et mode partagé.
 CREATE TABLE "F_fingerprints" (
   procedure text NOT NULL,
   user_id text NOT NULL,
+  shared boolean NOT NULL DEFAULT false,
   day date NOT NULL,
   fingerprint text NOT NULL,
   rows integer NOT NULL,
   computed_at timestamptz NOT NULL DEFAULT now(),
-  PRIMARY KEY (procedure, user_id)
+  PRIMARY KEY (procedure, user_id, shared)
 );

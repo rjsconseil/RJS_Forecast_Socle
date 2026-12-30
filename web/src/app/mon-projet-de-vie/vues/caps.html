@@ -8,11 +8,11 @@
   [result]="result()"
   [toolsLabel]="'libelle.budget.plafonds.lire-les-plafonds' | texte"
 >
-  <button primary class="btn btn-primary" type="button" [disabled]="!centers().length" (click)="openChooser()">{{ primaryLabel() }}</button>
+  <button primary class="btn btn-primary" type="button" rjs2iam="66" attribut="ACT_MPV_FIXER_PLAFOND" [disabled]="!centers().length" (click)="openChooser()">{{ primaryLabel() }}</button>
   @if (postesQuery(); as q) {
-    <a actions class="btn btn-secondary" [routerLink]="[]" [queryParams]="q" queryParamsHandling="merge">{{ 'libelle.budget.plafonds.ajouter-un-poste-de-depenses' | texte }}</a>
+    <a actions class="btn btn-secondary" rjs2iam="67" attribut="NAV_MPV_AJOUTER_POSTE_PLAFOND" rjs2iamTarget="54" [routerLink]="[]" [queryParams]="q" queryParamsHandling="merge">{{ 'libelle.budget.plafonds.ajouter-un-poste-de-depenses' | texte }}</a>
   } @else {
-    <a actions class="btn btn-secondary" routerLink="/app/reglages/postes" [queryParams]="ctx.carry()">{{ 'libelle.budget.plafonds.ajouter-un-poste-de-depenses' | texte }}</a>
+    <a actions class="btn btn-secondary" rjs2iam="67" attribut="NAV_MPV_AJOUTER_POSTE_PLAFOND" rjs2iamTarget="54" routerLink="/app/reglages/postes" [queryParams]="ctx.carry()">{{ 'libelle.budget.plafonds.ajouter-un-poste-de-depenses' | texte }}</a>
   }
   <p tools class="caps-tools-note">{{ 'libelle.budget.plafonds.consomme-paye-a-payer-sur-le-cycle-un-po' | texte }}</p>
 

@@ -115,7 +115,7 @@ C'est le principal levier de performance de la V3 (gain mesuré **×2,7 à ×3,2
 
 ### 3.3. Protocole 2-RTT (`M_PROC_ouvrir_lots` + multi-fetch) et file coalescente
 
-Lorsqu'une lecture d'écran ou une relecture sélective (`planRelecture`) réclame $N$ procédures (jusqu'à 27) :
+Lorsqu'une lecture d'écran ou une relecture sélective (`planRelecture`) réclame $N$ procédures (sur les **84 procédures** enregistrées dans `M_procedures` en `public`, dont **29 procédures à résultat gardé**, et **91 `PROC_*`** en incluant les `7` lots `PROC_*_lot` — exemple illustré ci-dessous pour $N = 27$ au jalon V3) :
 
 | Étape | Avant V3 (boucle unitaire) | V3 (protocole 2-RTT) |
 | --- | --- | --- |
@@ -160,11 +160,11 @@ et les 5 étages dérivés (`M_EXT_1_*` / `M_EXT_2_*`) forment un DAG strict vé
 
 | Bus étage 0 | Alimenté par (RJS Forecast) | Consommé par (Moteur) | Étage dérivé consommé par `objets/` |
 | --- | --- | --- | --- |
-| `M_EXT_0_mouvements` | `budget` (`MQ_operations`) | `m_temps.sql`, `m_enveloppes.sql` | `M_EXT_1_flux` → `08-echeances.sql` |
-| `M_EXT_0_series` | `budget` (`MB_recurrences`) | `m_temps.sql`, `m_enveloppes.sql` | `M_EXT_1_flux` → `08-echeances.sql` |
-| `M_EXT_0_evenements` | `budget` (`MQ_operations`) | `m_temps.sql` (`M_VIEW_calendrier`) | `09-calendrier.sql` |
-| `M_EXT_0_liens_enveloppes` | `budget` (`M_envelopes`↔`MB_budgets`), `famille` (`M_envelopes`↔`FB_projets`, `partage`) | `m_enveloppes.sql` (`M_FUNC_enveloppe_flux`) | `M_EXT_2_enveloppes` → `10-financement-fn.sql` |
-| `M_EXT_0_elements` | `budget` (`MP_tasks`) | `m_enveloppes.sql` | `M_EXT_2_enveloppes` → `10-financement-fn.sql` |
+| `M_EXT_0_mouvements` | `budget` (`MQ_operations`) | `m_temps.sql`, `m_enveloppes.sql` | `M_EXT_1_flux` → `06-echeances.sql` |
+| `M_EXT_0_series` | `budget` (`MB_recurrences`) | `m_temps.sql`, `m_enveloppes.sql` | `M_EXT_1_flux` → `06-echeances.sql` |
+| `M_EXT_0_evenements` | `budget` (`MQ_operations`) | `m_temps.sql` (`M_VIEW_calendrier`) | `02-lectures.sql` (`FUNC_MQ_calendrier` / `PROC_MQ_calendrier`) |
+| `M_EXT_0_liens_enveloppes` | `budget` (`M_envelopes`↔`MB_budgets`), `famille` (`M_envelopes`↔`FB_projets`, `partage`) | `m_enveloppes.sql` (`M_FUNC_enveloppe_flux`) | `M_EXT_2_enveloppes` *(conservé pour l'extractibilité autonome de `M_`, exempté `ETAGES_RELAYES_EXTERNE` ; dans Forecast Option 3A, `10-financement-fn.sql` lit directement `"Financement"."F_res_*"` alimenté par `PROC_FN_sync_*`)* |
+| `M_EXT_0_elements` | `budget` (`MP_tasks`) | `m_enveloppes.sql` | `M_EXT_2_enveloppes` *(relayé en prod vers `"Financement"."F_res_*"`)* |
 | `M_EXT_0_points` | `bpm` (écartées, dépassements, demandes) | `m_cycles_clotures.sql` | `M_EXT_2_points` → `13-cloture.sql` |
 | `M_EXT_0_taxonomie` | `budget` (`MB_cost_centers`) | `m_plafonds.sql` | `M_EXT_1_taxonomie` → `11-budget.sql`, `M_EXT_2_plafonds` → `16-postes.sql` |
 
@@ -252,16 +252,17 @@ DEALLOCATE test_proc;
 
 ### 6.2. Métriques Prometheus & santé HTTP
 
-- `GET /healthz` : latence PG + état du pool.
-- `GET /metrics` (si activé) : histogrammes HTTP, `poolStats()` (`total`, `idle`, `waiting`, `errors`, `listenConnected`,
+- **`GET /api/health`** (serveur moteur `M_` dans `api/src/moteur/m_services/m_http.mjs`) : latence PostgreSQL et état du pool de l'instance (`:3410` Jambe 1 ou `:3420` Jambe 2).
+- **`GET /healthz`** (façade Bi-CHUB : `scripts/dispatcheur-bi-chub.mjs` `:3400` et `scripts/site-server.mjs` `:4300`) : sonde consolidée des `4` upstreams (`:3410` Jambe 1, `:3420` Jambe 2, `:3430` Moteur 2IAM, `:3440` Moteur Financement).
+- **`GET /metrics`** (si activé sur `m_http.mjs`) : histogrammes HTTP, `poolStats()` (`total`, `idle`, `waiting`, `errors`, `listenConnected`,
   `enArrierePlan`) et compteurs `DataManager.stats` (`commits`, `retries`, `relecturesSelectives`, `lotsEpargnes`).
 
-### 6.3. Benchmarks de référence V3 (sur Mac local, PostgreSQL 17)
+### 6.3. Benchmarks de référence V3 (jalon V3 initial sur Mac local, PostgreSQL 17)
 
 | Banc d'essai | Avant V2 | V2 (`M_versions` + `@formule`) | V3 (`plancache` + 2-RTT + coalescing) |
 | --- | --- | --- | --- |
 | `projects-cycles.test.mjs` (10 projets × 6 mois clos + en cours) | ~125 s | 62,16 s | **22,77 s** (**×2,73 vs V2 / ×5,5 vs V1**) |
-| `sgbd.test.mjs · lectures nommées` (39 lots complets + vérifications) | ~30 s | 21,89 s | **6,84 s** (**×3,20 vs V2**) |
+| `sgbd.test.mjs · lectures nommées` (`39` lots au jalon V3 ; `76` lectures nommées live dans `M_lectures`) | ~30 s | 21,89 s | **6,84 s** (**×3,20 vs V2**) |
 | `moteur-autonome.test.mjs` (moteur nu + HTTP + `@formule` + `M_snapshots`) | — | 239 ms | **169 ms** (**-29 %**) |
 | `moteur-extraction.test.mjs` (copie `/tmp` 3 dossiers moteur + processus Node isolé) | — | — | **~250 ms** (0 fichier RJS Forecast) |
 | Allers-retours PG pour ouvrir & lire les procédures à résultat gardé | 83 RTT | 83 RTT | **2 RTT** (**-97,6 %**) |
@@ -306,14 +307,14 @@ DEALLOCATE test_proc;
 ### 7.4. Maintenance périodique du cache
 - **Préchauffage matinal** : `npm run base:preparer` chauffe les procédures à résultat gardé, par profil, en 1 seul aller-retour
   `M_PROC_ouvrir_lots(..., 'enregistrer', true)`.
-- **Nettoyage du journal et orphelins** : `npm run base:nettoyer-cache` (délègue à `M_PROC_nettoyer_cache(retentionJours)`).
+- **Nettoyage du journal et orphelins** : `npm run base:nettoyer` (`node base-de-donnees/scripts/base.mjs nettoyer`, qui délègue à `M_PROC_nettoyer_cache(retentionJours)`).
 - **Autovacuum** : `M_empreintes`, `M_versions` et toutes les tables `<SEC>_res_*` sont réglées à
   `autovacuum_vacuum_scale_factor = 0.05, autovacuum_vacuum_threshold = 20` dès l'installation.
 
 ### 7.5. Extraire et embarquer le moteur dans une autre application
 
-Pour intégrer le moteur Ferrari V3 (`M_ENGINE_VERSION = '3.0.0'`) dans un projet tiers :
-1. Copier uniquement les 3 dossiers `base-de-donnees/moteur/`, `shared/moteur/` et `api/src/moteur/` (dépendance npm unique : `pg`).
+Pour intégrer le moteur Ferrari V3 (`M_ENGINE_VERSION = '3.0.0'`, **`79` fichiers API** dans `api/src/moteur/`, **`20` fichiers BDD** dans `base-de-donnees/moteur/`) dans un projet tiers :
+1. Copier uniquement les 3 dossiers `base-de-donnees/moteur/` (`20` fichiers), `shared/moteur/` et `api/src/moteur/` (`79` fichiers) — dépendance npm unique : `pg`.
 2. Installer le schéma PostgreSQL vierge via `m_installerAutonome` ([m_autonome.mjs](../../base-de-donnees/moteur/m_autonome.mjs)) :
    les organes SQL (`m_primitives`, `m_temps`, `m_enveloppes`, `m_cycles`, `m_cycles_clotures`, `m_plafonds`) s'activent automatiquement
    selon les tables `M_*` déclarées dans vos modules `M_EXT_C_schema`.

@@ -1,0 +1,66 @@
+{
+  "schema": "rjs-forge-lignes-service-v1",
+  "version": "1.1.0",
+  "code": "forge",
+  "trigramme": "FRG",
+  "nom": "Forge Forecast",
+  "description": "Atelier d’aide au développement de la plateforme Forecast sur la Jambe 2 : automatisation des applications N3, des Lignes de Service (1:1 N2), contrôle des transverses et génération/synchro des identifiants 2IAM.",
+  "jambe": "jambe2",
+  "groupe": "grp_exploitation",
+  "gereParForge": true,
+  "lignesService": [
+    {
+      "code": "applications",
+      "nom": "Fabrique d’Applications N3",
+      "description": "Pilote le catalogue, la simulation Dry-Run, la création et la modification des applications N3 et de leurs lignes de service, ainsi que la consultation du manuel et des logs 2IAM.",
+      "moduleN2": "dev-fab-applications",
+      "transverses": [
+        "dev-introspection",
+        "dev-generateur",
+        "ops-2iam"
+      ]
+    },
+    {
+      "code": "lignes-n2",
+      "nom": "Gestion des Modules N2 & Transverses",
+      "description": "Pilote le catalogue des modules N2 transverses avec classification et impact performance, l’ajout/édition des lignes de service (1:1 N2) et l’audit statique de conformité N3↔N2.",
+      "moduleN2": "dev-fab-lignes-n2",
+      "transverses": [
+        "dev-introspection",
+        "dev-generateur",
+        "ops-2iam"
+      ]
+    },
+    {
+      "code": "ids-2iam",
+      "nom": "Génération & Synchro Base→JSON des IDs 2IAM",
+      "description": "Génère les identifiants 2IAM N3/N2 via trigger post-INSERT et 2 tables de séquences par espace seul (EXP_2iam_seq_n3 / EXP_2iam_seq_n2, synchroniseJson = 0), puis les extrait vers le pool de fichiers JSON serveur (synchroniseJson = 1).",
+      "moduleN2": "dev-fab-2iam-ids",
+      "transverses": [
+        "dev-introspection",
+        "ops-2iam"
+      ]
+    },
+    {
+      "code": "maj-code-ids",
+      "nom": "Mise à jour du Code depuis Base IDs & Validation Cohérence",
+      "description": "Réinitialise les séquences par espace (N3/N2 seul), propage atomiquement tous les IDs de la table EXP_2iam_ids dans les fichiers source et certifie la cohérence Base ↔ Code ↔ Pool JSON via dev-val-coherence-ids (VCI).",
+      "moduleN2": "dev-fab-maj-code-ids",
+      "transverses": [
+        "dev-introspection",
+        "dev-val-coherence-ids",
+        "ops-2iam"
+      ]
+    },
+    {
+      "code": "chub-parametres",
+      "nom": "Console Paramètres & Multi-Instances CHUB",
+      "description": "Inventorie 100 % des paramètres techniques de CHUB et des paramètres routés vers les étages du dessous (Amont / Aval / Nom / Valeur) et pilote le comportement multi-instances et cellulaire en Dry-Run puis écriture atomique.",
+      "moduleN2": "dev-fab-chub",
+      "transverses": [
+        "dev-introspection",
+        "ops-2iam"
+      ]
+    }
+  ]
+}

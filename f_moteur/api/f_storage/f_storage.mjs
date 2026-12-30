@@ -9,7 +9,7 @@ export function f_mount({ registry }, { assembly, pool, schema, sensors }) {
   const names = f_createNames(schema);
   const expectedVersion = () => f_createScript({ assembly, schema, sensors }).version;
   const database = f_createDatabase({ pool, schema, expectedVersion, registry });
-  const { feed } = f_createIntake({ assembly, names, database, registry });
+  const { feed, feedBatch, applyBatchOnClient, intakeContract } = f_createIntake({ assembly, names, database, registry });
 
   /** Purge les entrées de `F_journal` au-delà de `retentionDays` jours (défaut : 30, garde-fou >= 1). */
   async function purgeJournal(retentionDays = 30) {
@@ -22,5 +22,5 @@ export function f_mount({ registry }, { assembly, pool, schema, sensors }) {
     return { deleted: Number(row?.p_deleted ?? 0), retentionDays: days };
   }
 
-  return { names, database, rows: f_createRows({ assembly, names }), feed, purgeJournal };
+  return { names, database, rows: f_createRows({ assembly, names }), feed, feedBatch, applyBatchOnClient, intakeContract, purgeJournal };
 }

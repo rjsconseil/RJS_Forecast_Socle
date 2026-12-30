@@ -173,16 +173,19 @@ type ModeCreation = 'livrable' | 'projet' | 'vague' | 'arbitrage' | 'lacune' | '
             @if (dec.rationale) {
               <p class="prg-pre">{{ dec.rationale }}</p>
             }
-            @if (dec.decisionStatus !== 'valide') {
-              <div class="prg-actions">
+            <div class="prg-actions">
+              @if (dec.decisionStatus !== 'valide') {
                 <button type="button" class="prg-btn prg-btn-ok" (click)="store.arbitrerDecision(dec.id, dec.revision, 'valide', dec.rationale || dec.proposal)">
                   {{ 'libelle.programme.gouv.valider-decision' | texte }}
                 </button>
                 <button type="button" class="prg-btn prg-btn-warn" (click)="store.arbitrerDecision(dec.id, dec.revision, 'a_reprendre', dec.rationale)">
                   {{ 'libelle.programme.gouv.ajourner-decision' | texte }}
                 </button>
-              </div>
-            }
+              }
+              <button type="button" class="prg-btn" [disabled]="store.actionEnCours()" (click)="exporterDecisionMd(dec.id)">
+                {{ 'libelle.programme.decisions.exporter-md' | texte }}
+              </button>
+            </div>
           </article>
         }
       </section>
@@ -309,6 +312,9 @@ type ModeCreation = 'livrable' | 'projet' | 'vague' | 'arbitrage' | 'lacune' | '
                   </button>
                 }
                 @if (r.status !== 'clos') {
+                  <button type="button" class="prg-btn prg-btn-warn" [disabled]="store.actionEnCours()" (click)="escaladerRisque(r)">
+                    {{ 'libelle.programme.risques.escalader' | texte }}
+                  </button>
                   <button type="button" class="prg-btn prg-btn-ok" (click)="store.cloreRisque(r.id, r.revision)">
                     {{ 'libelle.programme.risques.clore' | texte }}
                   </button>
@@ -806,6 +812,29 @@ export class ProgrammeGouvernancePage implements OnInit {
 
   protected changerStatutProjet(p: ProjectRow, status: ProjectRow['status']): void {
     void this.store.modifierProjet(p.id, p.revision, { status });
+  }
+
+  protected async escaladerRisque(r: RiskRow): Promise<void> {
+    const res = await this.store.escaladerRisque(r.id);
+    if (res) {
+      this.store.notifier({
+        text: texteDuSite('libelle.programme.risques.escalade-ok', { code: res.ticket.code }),
+        link: '/programme/tickets',
+        linkLabel: texteDuSite('libelle.programme.toast.ouvrir'),
+      });
+    }
+  }
+
+  protected async exporterDecisionMd(id: string): Promise<void> {
+    const exp = await this.store.exporterDecisionMarkdown(id);
+    if (!exp) return;
+    const blob = new Blob([exp.markdown], { type: 'text/markdown;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = exp.filename;
+    a.click();
+    URL.revokeObjectURL(url);
   }
 
   protected ouvrirCreationParOnglet(): void {

@@ -1,0 +1,150 @@
+{
+ "cle": "giam-fc-01",
+ "code": "FC-01",
+ "reference": "GIAM-FC-01",
+ "titre": "GIAM Forecast",
+ "genre": "Méthode d’architecture SI pour DSI — Premier héritage GIAM V6",
+ "version": "0.1",
+ "date": "30 décembre 2026",
+ "fichier": "98_Travail/GIAM_Forecast/GIAM-FC-01_GIAM-Forecast_Methode-Architecture-SI-DSI_v0.1.pdf",
+ "pages": 17,
+ "chapitres": [
+  {
+   "n": null,
+   "partie": null,
+   "titre": "Avant de commencer",
+   "page": 5,
+   "sections": []
+  },
+  {
+   "n": 1,
+   "partie": "I",
+   "titre": "Cadre GIAM V6 et mouvement bidirectionnel",
+   "page": 7,
+   "sections": [
+    {
+     "num": "1.1",
+     "titre": "Définition du Cadre (*Frame*) `GIAM Forecast` selon GIAM V6 (`E.2`)",
+     "page": 7
+    },
+    {
+     "num": "1.2",
+     "titre": "La boucle bidirectionnelle (mouvement descendant + mouvement ascendant)",
+     "page": 8
+    },
+    {
+     "num": "1.3",
+     "titre": "Un seul mécanisme lu selon trois axes (*The Three Faces*)",
+     "page": 8
+    }
+   ]
+  },
+  {
+   "n": 2,
+   "partie": "I",
+   "titre": "La Table des 12 Lois de GIAM Forecast",
+   "page": 10,
+   "sections": [
+    {
+     "num": "2.1",
+     "titre": "Axe I — Cohérence Verticale (Face 1 · Descente sans dérive)",
+     "page": 10
+    },
+    {
+     "num": "2.2",
+     "titre": "Axe II — Réplication par Moules Vivants (Face 2 · Scalabilité)",
+     "page": 11
+    },
+    {
+     "num": "2.3",
+     "titre": "Axe III — Communication par Miroir et Loi de Distance (Face 3 · Interopérabilité)",
+     "page": 11
+    },
+    {
+     "num": "2.4",
+     "titre": "Axe IV — Falsification, Réel et Liberté du Créateur (Pérennité)",
+     "page": 12
+    }
+   ]
+  },
+  {
+   "n": 3,
+   "partie": "II",
+   "titre": "Table de nettoyage et de nommage canonique",
+   "page": 14,
+   "sections": []
+  },
+  {
+   "n": 4,
+   "partie": "II",
+   "titre": "Discipline Living Mirror, Double Évaluation et Promotion v1.0",
+   "page": 16,
+   "sections": [
+    {
+     "num": "4.1",
+     "titre": "Les 4 contrôles du *Living Mirror* (`GIAM V6 · D.5`) dans un SI DSI",
+     "page": 16
+    },
+    {
+     "num": "4.2",
+     "titre": "Séparation stricte : Conformité CI vs Autorité du Réel (`GIAM V6 · G.1–G.3`)",
+     "page": 16
+    },
+    {
+     "num": "4.3",
+     "titre": "Grille de maturité et critères de promotion `v0.1` → `v1.0`",
+     "page": 17
+    }
+   ]
+  }
+ ],
+ "figures": [
+  {
+   "n": 1,
+   "titre": "Boucle récursive GIAM V6 ↔ GIAM Forecast ↔ RJS Forecast V2.0",
+   "chapitre": 1,
+   "page": null
+  },
+  {
+   "n": 2,
+   "titre": "Les Trois Faces de GIAM V6 incarnées dans GIAM Forecast",
+   "chapitre": 1,
+   "page": null
+  }
+ ],
+ "branchements": [],
+ "pieces": {
+  "M_app_groups": [
+   {
+    "num": "2.3",
+    "page": null
+   },
+   {
+    "num": "3",
+    "page": null
+   },
+   {
+    "num": "4.1",
+    "page": null
+   }
+  ],
+  "m_chub_bus": [
+   {
+    "num": "4.1",
+    "page": null
+   }
+  ],
+  "M_formules": [
+   {
+    "num": "4.1",
+    "page": null
+   }
+  ],
+  "M_transitions": [
+   {
+    "num": "3",
+    "page": null
+   }
+  ]
+ }
+}

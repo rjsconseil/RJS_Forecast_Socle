@@ -5,9 +5,9 @@
   [context]="ctrl.list.data()?.context"
 >
   @if (ctrl.current(); as c) {
-    <a primary class="btn btn-primary" [routerLink]="[]" queryParamsHandling="merge" [queryParams]="{ cycle: c.period.key }" [attr.aria-label]="'libelle.cycles.bilans.v2.lire-en-cours' | texte: { cycle: c.period.label }">{{ 'libelle.cycles.bilans.lire-le-bilan-en-cours' | texte }}</a>
+    <a primary class="btn btn-primary" rjs2iam="88" attribut="NAV_MPV_LIRE_BILAN_EN_COURS" [routerLink]="[]" queryParamsHandling="merge" [queryParams]="{ cycle: c.period.key }" [attr.aria-label]="'libelle.cycles.bilans.v2.lire-en-cours' | texte: { cycle: c.period.label }">{{ 'libelle.cycles.bilans.lire-le-bilan-en-cours' | texte }}</a>
   }
-  <a actions class="btn btn-secondary" routerLink="/projet-de-vie/cloture">{{ 'libelle.cycles.bilans.cloturer-un-cycle' | texte }}</a>
+  <a actions class="btn btn-secondary" rjs2iam="89" attribut="NAV_MPV_CLOTURER_DEPUIS_BILANS" rjs2iamTarget="7" routerLink="/projet-de-vie/cloture">{{ 'libelle.cycles.bilans.cloturer-un-cycle' | texte }}</a>
 
   <bpm-state [loading]="ctrl.list.loading() && !ctrl.list.data()" [error]="ctrl.list.error()" (retry)="ctrl.list.reload()" />
   @if (ctrl.list.data(); as l) {

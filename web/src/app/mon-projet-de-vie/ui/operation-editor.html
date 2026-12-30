@@ -51,6 +51,8 @@
           <div class="bp-flow-mode">
             <span [class.is-selected]="cadence() === 'once'">{{ 'libelle.bpm.operation-editor.ponctuel' | texte }}</span
             ><button
+              rjs2iam="92"
+              attribut="CHAMP_MPV_CADENCE_OPERATION"
               type="button"
               role="switch"
               class="bp-recurrence-switch"
@@ -91,7 +93,7 @@
           </label>
           <label
             >{{ cadence() === 'once' ? 'Montant prévu (€)' : 'Montant par échéance (€)' }}
-            <input name="amount" inputmode="decimal" [(ngModel)]="amount" [attr.aria-invalid]="fieldErr('amount') ? 'true' : null" />
+            <input rjs2iam="93" attribut="CHAMP_MPV_MONTANT_OPERATION" name="amount" inputmode="decimal" [(ngModel)]="amount" [attr.aria-invalid]="fieldErr('amount') ? 'true' : null" />
             @if (fieldErr('amount')) {
               <small class="fe-field-error">{{ fieldErr('amount') }}</small>
             }
@@ -115,7 +117,7 @@
           }
           <label
             >{{ 'libelle.bpm.operation-editor.poste' | texte }}
-            <select name="center" [(ngModel)]="center" [attr.aria-invalid]="fieldErr('costCenterRef') ? 'true' : null">
+            <select rjs2iam="94" attribut="CHAMP_MPV_POSTE_OPERATION" name="center" [(ngModel)]="center" [attr.aria-invalid]="fieldErr('costCenterRef') ? 'true' : null">
               @for (c of centerOptions(); track c.ref) {
                 <option [value]="c.ref">{{ c.label }}{{ c.standard ? '' : ' (personnel)' }}</option>
               }

@@ -3,7 +3,7 @@
 // leur version `1.3.0` avec manifeste structuré (`requires`/`database`/`chubPrefix`/`basePath`)
 // et leur installation active sur l'instance `MAC-LOCAL` lors de `CHUB.EXP.INITIALISER`.
 import { createHash } from 'node:crypto';
-import { STATUTS_EXP_P3 } from './schemas-p3.mjs';
+import { EP_DST_STATUTS } from './schemas-p3.mjs';
 
 const empreinteDeterministe = (appId, version) =>
   createHash('sha256').update(`rjs-forecast-n3:${appId}@${version}`).digest('hex');
@@ -33,11 +33,11 @@ const creerManifesteInitial = (app) => ({
   basePath: app.basePath,
 });
 
-export const EXP_P3_CATALOGUE_INITIAL = Object.freeze([
+export const EP_DST_CATALOGUE_INITIAL = Object.freeze([
   Object.freeze({
     appId: 'mon-projet-de-vie',
     label: 'Mon projet de vie',
-    categorie: STATUTS_EXP_P3.categorie.metier,
+    categorie: EP_DST_STATUTS.categorie.metier,
     description: 'Interface standard de RJS Forecast : parcours guidé autour du quotidien, des projets de la vie, des cycles et du patrimoine.',
     sqlSchema: 'public',
     sqlPrefix: 'MPV',
@@ -51,7 +51,7 @@ export const EXP_P3_CATALOGUE_INITIAL = Object.freeze([
   Object.freeze({
     appId: 'famille',
     label: 'Budget Famille',
-    categorie: STATUTS_EXP_P3.categorie.metier,
+    categorie: EP_DST_STATUTS.categorie.metier,
     description: 'Application du foyer : budget partagé, comptes de chacun, projets décidés ensemble et patrimoine commun.',
     sqlSchema: 'public',
     sqlPrefix: 'FB',
@@ -65,7 +65,7 @@ export const EXP_P3_CATALOGUE_INITIAL = Object.freeze([
   Object.freeze({
     appId: 'financer',
     label: 'Financement',
-    categorie: STATUTS_EXP_P3.categorie.metier,
+    categorie: EP_DST_STATUTS.categorie.metier,
     description: 'Vitrine du moteur de Financement : ses deux parties, ses organes, ses pistons et les enveloppes du compte.',
     sqlSchema: 'public',
     sqlPrefix: 'FIN',
@@ -79,7 +79,7 @@ export const EXP_P3_CATALOGUE_INITIAL = Object.freeze([
   Object.freeze({
     appId: 'programme',
     label: 'Pilotage Programme & Exploitation',
-    categorie: STATUTS_EXP_P3.categorie.programme,
+    categorie: EP_DST_STATUTS.categorie.programme,
     description: 'Poste de commandement du Programme Exploitation, livrables L0–L4, tickets/incidents, Base de Connaissance vivante et ordonnanceur MCO.',
     sqlSchema: 'Program',
     sqlPrefix: 'PRG',
@@ -93,10 +93,10 @@ export const EXP_P3_CATALOGUE_INITIAL = Object.freeze([
   Object.freeze({
     appId: 'exp',
     label: 'Suite Exploitation',
-    categorie: STATUTS_EXP_P3.categorie.exploitation,
+    categorie: EP_DST_STATUTS.categorie.exploitation,
     description: 'Suite d’exploitation autonome Forecast : inventaire, manifestes YAML, déploiements, MCO 3-2-1, 12 runbooks I-01 à I-12 et catalogue N3.',
     sqlSchema: 'Operations',
-    sqlPrefix: 'EXP',
+    sqlPrefix: 'EP',
     chubPrefix: 'CHUB.EXP.',
     basePath: '/exploitation',
     latestVersion: '1.3.0',
@@ -110,17 +110,17 @@ export const EXP_P3_CATALOGUE_INITIAL = Object.freeze([
  * Peuple de manière idempotente les 5 applications N3 du socle, leur version 1.3.0
  * et leur installation active sur l'instance cible (`MAC-LOCAL`).
  */
-export function peuplerCatalogueP3(om, tx, instanceId) {
-  const existants = om.list(tx.draft, 'expPackage');
+export function ep_dst_peuplerCatalogue(om, tx, instanceId) {
+  const existants = om.list(tx.draft, 'ep_dst_package');
   const parAppId = new Map(existants.map((p) => [p.appId, p]));
   const packagesCreated = [];
   const releasesCreated = [];
   const installationsCreated = [];
 
-  for (const app of EXP_P3_CATALOGUE_INITIAL) {
+  for (const app of EP_DST_CATALOGUE_INITIAL) {
     let pkg = parAppId.get(app.appId) ?? null;
     if (!pkg) {
-      pkg = om.create(tx, 'expPackage', {
+      pkg = om.create(tx, 'ep_dst_package', {
         appId: app.appId,
         label: app.label,
         categorie: app.categorie,
@@ -135,10 +135,10 @@ export function peuplerCatalogueP3(om, tx, instanceId) {
       packagesCreated.push(pkg.id);
     }
 
-    const existReleases = om.by(tx.draft, 'expRelease', 'packageId', pkg.id);
+    const existReleases = om.by(tx.draft, 'ep_dst_release', 'packageId', pkg.id);
     let rel = existReleases.find((r) => r.version === app.latestVersion) ?? null;
     if (!rel) {
-      rel = om.create(tx, 'expRelease', {
+      rel = om.create(tx, 'ep_dst_release', {
         packageId: pkg.id,
         version: app.latestVersion,
         archiveName: `${app.appId}-${app.latestVersion}.tgz`,
@@ -152,14 +152,14 @@ export function peuplerCatalogueP3(om, tx, instanceId) {
     }
 
     if (instanceId) {
-      const existInst = om.by(tx.draft, 'expInstallation', 'instanceId', instanceId)
+      const existInst = om.by(tx.draft, 'ep_dst_installation', 'instanceId', instanceId)
         .find((ins) => ins.packageId === pkg.id);
       if (!existInst) {
-        const instObj = om.create(tx, 'expInstallation', {
+        const instObj = om.create(tx, 'ep_dst_installation', {
           instanceId,
           releaseId: rel.id,
           packageId: pkg.id,
-          status: STATUTS_EXP_P3.installation.installe,
+          status: EP_DST_STATUTS.installation.installe,
           installedAt: tx.now,
           backupRef: 'socle-local-initial',
           dryRunReport: {

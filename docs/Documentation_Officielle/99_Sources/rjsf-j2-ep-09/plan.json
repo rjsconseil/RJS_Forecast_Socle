@@ -1,0 +1,140 @@
+{
+ "cle": "rjsf-j2-ep-09",
+ "code": "EP-09",
+ "reference": "RJSF-J2-EP-09",
+ "titre": "EP_OUT & NTF : Pivot & Notifs",
+ "genre": "Fiche Outil d’Exploitation — Trigrammes EP_OUT & EP_NTF (Transverses Pool N2 #1)",
+ "version": "0.1",
+ "date": "29 décembre 2026",
+ "fichier": "04_Forecast_Exploitation_v0.1/2_Suite_Outils_Exploitation/2_Fiches_Outils_Exploitation/RJSF-J2-EP-09_Outil-EP-OUT-NTF_Portail-Pivot-360-et-Notifications_v0.1.pdf",
+ "pages": 17,
+ "chapitres": [
+  {
+   "n": null,
+   "partie": null,
+   "titre": "Avant de commencer",
+   "page": 5,
+   "sections": []
+  },
+  {
+   "n": 1,
+   "partie": "I",
+   "titre": "Zone d’échange Pivot 360°, contrat v1.0 et règle *-sync",
+   "page": 7,
+   "sections": [
+    {
+     "num": "1.1",
+     "titre": "Anatomie de la zone d’échange (`ops-etats-outils`)",
+     "page": 7
+    },
+    {
+     "num": "1.2",
+     "titre": "Contrat canonique `RJSF-TOOL-EXCHANGE v1.0` et 48 `familyMetrics`",
+     "page": 8
+    },
+    {
+     "num": "1.3",
+     "titre": "La règle stricte : 1 unique transverse `*-sync` par famille",
+     "page": 8
+    }
+   ]
+  },
+  {
+   "n": 2,
+   "partie": "I",
+   "titre": "Cycle de vie, bascule simulé → réel et consolidation SQL",
+   "page": 10,
+   "sections": [
+    {
+     "num": "2.1",
+     "titre": "Cycle de vie verrouillé par `M_transitions` (`8` phases)",
+     "page": 10
+    },
+    {
+     "num": "2.2",
+     "titre": "Mode conception simulé et bascule protégée `simule → reel`",
+     "page": 10
+    },
+    {
+     "num": "2.3",
+     "titre": "Volet descendant (`programDirectives`) et détection d’écarts",
+     "page": 11
+    },
+    {
+     "num": "2.4",
+     "titre": "Les trois moteurs SQL de consolidation (`ops-n2-moteur2.sql`)",
+     "page": 11
+    }
+   ]
+  },
+  {
+   "n": 3,
+   "partie": "II",
+   "titre": "Portail météo live, recherche Cmd+K et notifications EP_NTF",
+   "page": 13,
+   "sections": [
+    {
+     "num": "3.1",
+     "titre": "Portail unifié et météo live (`EP_OUT_tools` & `FUNC_EP_OUT_sante_live`)",
+     "page": 13
+    },
+    {
+     "num": "3.2",
+     "titre": "Recherche fédérée `Cmd+K` (`FUNC_EP_SAV_recherche_globale`)",
+     "page": 13
+    },
+    {
+     "num": "3.3",
+     "titre": "Moteur de notifications externes (`EP_NTF_channels` & `EP_NTF_logs`)",
+     "page": 14
+    }
+   ]
+  },
+  {
+   "n": 4,
+   "partie": "II",
+   "titre": "Contrats CHUB, gouvernance RBAC et trajectoire V3",
+   "page": 16,
+   "sections": [
+    {
+     "num": "4.1",
+     "titre": "Catalogue des demandes CHUB (`EP_OUT` & `EP_NTF`)",
+     "page": 16
+    },
+    {
+     "num": "4.2",
+     "titre": "Gouvernance RBAC 5 rôles et paramètres dynamiques",
+     "page": 16
+    },
+    {
+     "num": "4.3",
+     "titre": "Trajectoire V2 → V3 (100 % `reel` et couplage `2IAM`)",
+     "page": 17
+    }
+   ]
+  }
+ ],
+ "figures": [
+  {
+   "n": 1,
+   "titre": "Zone d’échange Pivot 360° et règle du transverse unique *-sync",
+   "chapitre": 1,
+   "page": null
+  },
+  {
+   "n": 2,
+   "titre": "Portail météo live, recherche Cmd+K et chaîne EP_NTF",
+   "chapitre": 3,
+   "page": null
+  }
+ ],
+ "branchements": [],
+ "pieces": {
+  "M_transitions": [
+   {
+    "num": "2.1",
+    "page": null
+   }
+  ]
+ }
+}

@@ -4,7 +4,7 @@
 //   2. Isolation SSO : un utilisateur authentifié sur le Moteur #1 pilote le Moteur #2 via l'unique goulet CHUB sans double connexion.
 //   3. Initialisation 1-clic idempotente du Programme Exploitation (5 vagues V0..V4, 8 projets, 8 livrables, 6 arbitrages, 9 tâches MCO, 7 outils, 3 articles KB).
 //   4. 4 procédures SQL PROC_PRG_* (livrables_scores, feuille_route, exploitation_stats, cockpit) + invalidation O(1) multi-schémas.
-//   5. Transitions verrouillées en SQL par M_transitions (SQLSTATE 23514) sur PRG_deliverables et Operations."EXP_tickets".
+//   5. Transitions verrouillées en SQL par M_transitions (SQLSTATE 23514) sur PRG_deliverables et Operations."EP_TCK_tickets".
 //   6. Workflow complet Ticket → Résolution → Capitalisation bidirectionnelle en Base de Connaissance → Export JSON.
 //   7. Ordonnanceur MCO : échec d'une tâche → ouverture automatique d'un ticket incident P1 lié + capture supervision live.
 //   8. Synchronisation disque des manifestes + vérification d'intégrité `verifierMoteurExploitation` = 0 anomalie.
@@ -17,6 +17,7 @@ import { createHttpHandler } from '../src/moteur/m_services/m_http.mjs';
 import { createChubClient } from '../src/moteur/m_services/m_chub_client.mjs';
 import { CHUB_CATALOGUE } from '../src/produit/chub-catalogue.mjs';
 import { SOCLE_MODULES, MOTEURS_SECONDAIRES_MODULES } from '../src/modules/index.mjs';
+import { filtrerModulesJambe2 } from '../src/modules/exploitation/index.mjs';
 import { schemasExploitationDe, verifierMoteurExploitation } from '../../base-de-donnees/installation/programme-exploitation.mjs';
 import { ouvrirBaseEssai } from '../../base-de-donnees/moteur/m_base_essai.mjs';
 
@@ -28,7 +29,7 @@ test('Moteur #2 (Program + Operations) + Application N3 Pilotage Programme : cha
 
   const socle = await createSocle({ modules: SOCLE_MODULES, pgUrl: base.url, schema: base.schema });
   const expSocle = await createSocle({
-    modules: MOTEURS_SECONDAIRES_MODULES.exploitation,
+    modules: filtrerModulesJambe2(MOTEURS_SECONDAIRES_MODULES.exploitation),
     pgUrl: racine.href,
     schema: schemaProgram,
   });
@@ -39,15 +40,15 @@ test('Moteur #2 (Program + Operations) + Application N3 Pilotage Programme : cha
   const client = createChubClient({ base: baseUrl, catalogue: CHUB_CATALOGUE });
 
   try {
-    // 1. Vérifier l'isolation physique : aucune table PRG_ ou EXP_ dans le schéma principal ; 10 PRG_ dans Program, 6 EXP_ dans Operations.
+    // 1. Vérifier l'isolation physique : aucune table PRG_ ou EP_ dans le schéma principal ; 10 PRG_ dans Program, EP_* dans Operations.
     const c = new pg.Client({ connectionString: racine.href });
     await c.connect();
     try {
       const { rows: fuites } = await c.query(
-        `SELECT tablename FROM pg_tables WHERE schemaname = $1 AND (tablename LIKE 'PRG_%' OR tablename LIKE 'EXP_%')`,
+        `SELECT tablename FROM pg_tables WHERE schemaname = $1 AND (tablename LIKE 'PRG_%' OR tablename LIKE 'EP_%')`,
         [base.schema],
       );
-      assert.equal(fuites.length, 0, `Aucune table PRG_/EXP_ ne doit exister dans le schéma principal (${fuites.map((r) => r.tablename).join(', ')})`);
+      assert.equal(fuites.length, 0, `Aucune table PRG_/EP_ ne doit exister dans le schéma principal (${fuites.map((r) => r.tablename).join(', ')})`);
 
       const verif = await verifierMoteurExploitation(c, base.schema);
       assert.equal(verif.installe, true);

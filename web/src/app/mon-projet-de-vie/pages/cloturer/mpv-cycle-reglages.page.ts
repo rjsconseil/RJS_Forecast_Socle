@@ -2,12 +2,13 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { ShortDatePipe } from '../../../core/format';
 import { TextePipe } from '../../../core/textes';
 import { BpmPageFrame, BpmAmount, BpmRouterLink } from '../../contrats/cycle-reglages';
+import { Rjs2iamDirective } from '../../../suite-cadre/rjs-2iam.directive';
 import { MpvCycleReglagesController } from './mpv-cycle-reglages.controller';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'mpv-cycle-reglages',
-  imports: [TextePipe, BpmAmount, BpmRouterLink, ShortDatePipe, BpmPageFrame],
+  imports: [TextePipe, BpmAmount, BpmRouterLink, ShortDatePipe, BpmPageFrame, Rjs2iamDirective],
   templateUrl: './mpv-cycle-reglages.page.html',
   styles: `
     /* Compléments absents de _budget-cycle.scss (jetons source uniquement), repris des réglages de BPM. */

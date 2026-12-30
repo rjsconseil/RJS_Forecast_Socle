@@ -13,7 +13,7 @@
       "role": "specifique",
       "basePath": "/exploitation",
       "description": "Suite d’exploitation autonome Forecast : inventaire des instances, manifestes forecast-instance.yaml, déploiements et contrôles de réception, nuits & sauvegardes 3-2-1, rituels MCO, rotations de secrets, 12 runbooks I-01 à I-12, supervision 23+ métriques & 12 alertes, sondes synthétiques & SLO/Error Budget SQL, performances & simulateur capacitaire T1–T4, catalogue & distribution d’applications N3.",
-      "site": "web/src/app/exp/exp.application.ts#EXP_APPLICATION"
+      "site": "web/src/app/exp/exp.application.ts#EP_EXP_APPLICATION"
     }
   ],
   "demandes": "api/src/modules/exp/demandes.mjs",

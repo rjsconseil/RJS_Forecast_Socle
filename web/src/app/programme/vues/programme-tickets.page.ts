@@ -165,8 +165,25 @@ import type { TicketDetailData, TicketRow } from '../tampon/programme.types';
       <div class="prg-form">
         <div class="prg-field">
           <label class="prg-field-label" for="new-tck-title">{{ 'libelle.programme.champ.titre' | texte }}</label>
-          <input id="new-tck-title" class="prg-input" [value]="newTitre()" (input)="newTitre.set(inputValue($event))" />
+          <input id="new-tck-title" class="prg-input" [value]="newTitre()" (input)="onNouveauTitre(inputValue($event))" />
         </div>
+        @if (store.kbSuggestions().length) {
+          <section class="prg-card">
+            <span class="prg-field-label">{{ 'libelle.programme.ops.suggestions-kb' | texte }}</span>
+            @for (sug of store.kbSuggestions(); track sug.id) {
+              <div class="prg-check-row">
+                <div>
+                  <span class="prg-code">{{ sug.code }}</span>
+                  <strong>{{ sug.title }}</strong>
+                  <div class="prg-muted">{{ sug.summary }}</div>
+                </div>
+                <button type="button" class="prg-btn" (click)="ouvrirKb()">
+                  {{ 'libelle.programme.nav.kb' | texte }}
+                </button>
+              </div>
+            }
+          </section>
+        }
         <div class="prg-field">
           <label class="prg-field-label" for="new-tck-comp">{{ 'libelle.programme.champ.composant' | texte }}</label>
           <input id="new-tck-comp" class="prg-input" [value]="newComp()" (input)="newComp.set(inputValue($event))" />
@@ -219,13 +236,39 @@ export class ProgrammeTicketsPage implements OnInit {
 
   protected readonly kpis = computed<SuiteKpi[]>(() => {
     const exp = this.store.cockpit()?.statsExploitation;
-    if (!exp) return [];
-    return [
-      { id: 'ouv', label: texteDuSite('libelle.programme.kpi.tickets-ouverts'), value: exp.ticketsOuverts, tone: exp.ticketsP1Ouverts > 0 ? 'danger' : 'warn' },
-      { id: 'res', label: texteDuSite('libelle.programme.tickets.resolus-clos'), value: exp.ticketsResolus, tone: 'ok' },
-      { id: 'cap', label: texteDuSite('libelle.programme.kpi.capitalisation'), value: `${exp.tauxCapitalisationKbPct} %`, tone: 'info' },
-      { id: 'mttr', label: texteDuSite('libelle.programme.tickets.mttr'), value: texteDuSite('libelle.programme.unite.minutes', { valeur: exp.mttrMinutes }), tone: 'neutral' },
-    ];
+    const sla = this.store.ticketsSla()?.global;
+    if (!exp && !sla) return [];
+    const items: SuiteKpi[] = [];
+    if (exp) {
+      items.push(
+        { id: 'ouv', label: texteDuSite('libelle.programme.kpi.tickets-ouverts'), value: exp.ticketsOuverts, tone: exp.ticketsP1Ouverts > 0 ? 'danger' : 'warn' },
+        { id: 'cap', label: texteDuSite('libelle.programme.kpi.capitalisation'), value: `${exp.tauxCapitalisationKbPct} %`, tone: 'info' },
+        { id: 'mttr', label: texteDuSite('libelle.programme.tickets.mttr'), value: texteDuSite('libelle.programme.unite.minutes', { valeur: exp.mttrMinutes }), tone: 'neutral' },
+      );
+    }
+    if (sla) {
+      items.push(
+        {
+          id: 'sla',
+          label: texteDuSite('libelle.programme.tickets.sla-conformite'),
+          value: `${sla.conformiteSlaPct} %`,
+          hint: texteDuSite('libelle.programme.tickets.sla-hors', { n: sla.horsSlaOuverts }),
+          tone: sla.horsSlaOuverts > 0 ? 'danger' : 'ok',
+        },
+        {
+          id: 'ops',
+          label: texteDuSite('libelle.programme.tickets.ops-events'),
+          value: sla.evenementsOpsTotal,
+          hint: texteDuSite('libelle.programme.tickets.ops-hint', {
+            ia: sla.evenementsIa,
+            outil: sla.evenementsOutil,
+            humain: sla.evenementsHumain,
+          }),
+          tone: 'accent',
+        },
+      );
+    }
+    return items;
   });
 
   protected readonly ticketsFiltres = computed(() => {
@@ -252,6 +295,12 @@ export class ProgrammeTicketsPage implements OnInit {
 
   ngOnInit(): void {
     void this.store.chargerTickets();
+    void this.store.chargerTicketsSla();
+  }
+
+  protected onNouveauTitre(valeur: string): void {
+    this.newTitre.set(valeur);
+    void this.store.suggererKb(valeur);
   }
 
   protected toneSeverite(sev: string): SuiteTone {

@@ -295,6 +295,27 @@
    },
    "mots": {}
   },
+  "forge": {
+   "textes": {
+    "libelle.forge.titre": "Forge Forecast — Usine N3 & N2",
+    "libelle.forge.titre-court": "Forge Forecast",
+    "libelle.forge.sigle": "FG",
+    "libelle.forge.surtitre": "Jambe 2 · Atelier d’Ingénierie & 2IAM",
+    "libelle.forge.intro": "Construire et faire évoluer des applications N3 et leurs Lignes de Service (1:1 N2) avec contrôle d’impact performance des transverses et pilotage 2IAM.",
+    "libelle.forge.section": "Atelier Forge Forecast",
+    "libelle.forge.nav.catalogue": "Applications N3 & Lignes N2",
+    "libelle.forge.nav.creer": "Créer / Modifier N3 + N2",
+    "libelle.forge.nav.manuel": "Manuel & Carte 2IAM",
+    "libelle.forge.nav.chub": "Console Paramètres CHUB",
+    "libelle.forge.nav.logs": "Journal Back-Office 2IAM",
+    "libelle.forge.aide.catalogue": "Inventaire temps réel des applications N3, de leurs Lignes de Service (1:1 N2) et de leur conformité.",
+    "libelle.forge.aide.creer": "Le N3 pilote ses Lignes de Service (1 module N2 unique par ligne) et déclare les transverses avec budget performance.",
+    "libelle.forge.aide.manuel": "Source unique serveur (JSON RAM) partagée entre le manuel utilisateur, les routes et les identifiants 2IAM.",
+    "libelle.forge.aide.chub": "Pilotage multi-instances CHUB (Dry-Run → Appliquer) et inventaire complet Amont / Aval / Nom / Valeur de tous les paramètres CHUB.",
+    "libelle.forge.aide.logs": "Trace horodatée Back-Office (déclenchement, fin, durée SQL) filtrable par backendActionId, triggerUiId ou runId."
+   },
+   "mots": {}
+  },
   "mon-projet-de-vie": {
    "textes": {
     "libelle.mpv.marque.aide": "Mon {terme:TS_ProjetDeVie} : revenir à Mon quotidien",

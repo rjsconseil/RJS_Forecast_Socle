@@ -1,12 +1,12 @@
 // Preuve PG 17 bout-en-bout de la Suite Exploitation (`exp`, Lot B / EXP-P1) sur le Moteur #2 ("Program" + "Operations").
 // Vérifie :
-//   1. Isolation physique stricte : 0 table EXP_* dans le schéma principal ; 16 tables dans "Operations" (6 programme + 10 exp), 0 anomalie.
+//   1. Isolation physique stricte : 0 table EP_* dans le schéma principal ; 16 tables dans "Operations" (6 programme + 10 exp), 0 anomalie.
 //   2. Sécurité & Droits : refus sans utilisateur, refus 403 FORBIDDEN pour rôle `user` en mode auth required, autorisé pour `admin`,
-//      rejet de toute valeur de secret en clair dans EXP_M_secret_rotations et dans forecast-instance.yaml.
+//      rejet de toute valeur de secret en clair dans EP_MCO_secret_rotations et dans forecast-instance.yaml.
 //   3. Initialisation 1-clic idempotente : instance MAC-LOCAL (M2), manifeste initial, 6 rituels MCO et 12 runbooks complets I-01..I-12.
-//   4. 3 procédures SQL PROC_EXP_* (`expSynthese`, `expEtatMco`, `expIncStats`) + invalidation O(1) multi-schémas.
-//   5. Flux complets EXP_C_ (instances + manifestes), EXP_I_ (déploiements + contrôle local lecture seule),
-//      EXP_M_ (synchro nuit.json + règle 3-2-1 + rituels + rotations), EXP_INC_ (transitions SQL 23514, étapes horodatées, clôture, post-mortem).
+//   4. 3 procédures SQL PROC_EP_* (`epExpSynthese`, `epMcoEtat`, `epIncStatistiques`) + invalidation O(1) multi-schémas.
+//   5. Flux complets EP_EXP_ (instances + manifestes), EP_INS_ (déploiements + contrôle local lecture seule),
+//      EP_MCO_ (synchro nuit.json + règle 3-2-1 + rituels + rotations), EP_INC_ (transitions SQL 23514, étapes horodatées, clôture, post-mortem).
 //   6. Intégration admin multi-moteurs (`CHUB.ADMIN.MODULE.LIRE` sur `exp`).
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -20,6 +20,7 @@ import { createHttpHandler } from '../src/moteur/m_services/m_http.mjs';
 import { createChubClient } from '../src/moteur/m_services/m_chub_client.mjs';
 import { CHUB_CATALOGUE } from '../src/produit/chub-catalogue.mjs';
 import { SOCLE_MODULES, MOTEURS_SECONDAIRES_MODULES } from '../src/modules/index.mjs';
+import { filtrerModulesJambe2 } from '../src/modules/exploitation/index.mjs';
 import { schemasExploitationDe, verifierMoteurExploitation } from '../../base-de-donnees/installation/programme-exploitation.mjs';
 import { ouvrirBaseEssai } from '../../base-de-donnees/moteur/m_base_essai.mjs';
 
@@ -61,7 +62,7 @@ test('Suite Exploitation (EXP-P1) : chaîne complète PG 17 via CHUB (Core, Inst
 
   const socle = await createSocle({ modules: SOCLE_MODULES, pgUrl: base.url, schema: base.schema });
   const expSocle = await createSocle({
-    modules: MOTEURS_SECONDAIRES_MODULES.exploitation,
+    modules: filtrerModulesJambe2(MOTEURS_SECONDAIRES_MODULES.exploitation),
     pgUrl: racine.href,
     schema: schemaProgram,
   });
@@ -72,31 +73,33 @@ test('Suite Exploitation (EXP-P1) : chaîne complète PG 17 via CHUB (Core, Inst
   const client = createChubClient({ base: baseUrl, catalogue: CHUB_CATALOGUE });
 
   try {
-    // 1. Isolation physique : 0 table EXP_* dans le schéma principal ; 16 tables dans Operations (6 programme + 10 exp).
+    // 1. Isolation physique : 0 table EP_* dans le schéma principal ; 16 tables dans Operations (6 programme + 10 exp).
     const c = new pg.Client({ connectionString: racine.href });
     await c.connect();
     try {
       const { rows: fuites } = await c.query(
-        `SELECT tablename FROM pg_tables WHERE schemaname = $1 AND tablename LIKE 'EXP_%'`,
+        `SELECT tablename FROM pg_tables WHERE schemaname = $1 AND tablename LIKE 'EP_%'`,
         [base.schema],
       );
-      assert.equal(fuites.length, 0, `Aucune table EXP_* ne doit exister dans le schéma principal (${fuites.map((r) => r.tablename).join(', ')})`);
+      assert.equal(fuites.length, 0, `Aucune table EP_* ne doit exister dans le schéma principal (${fuites.map((r) => r.tablename).join(', ')})`);
 
       const { rows: expTables } = await c.query(
-        `SELECT tablename FROM pg_tables WHERE schemaname = $1 AND tablename ~ '^EXP_(C|I|M|INC)_' ORDER BY tablename`,
+        `SELECT tablename FROM pg_tables WHERE schemaname = $1 AND tablename ~ '^EP_(EXP|INS|MCO|INC)_' ORDER BY tablename`,
         [schemaOperations],
       );
       assert.deepEqual(expTables.map((r) => r.tablename), [
-        'EXP_C_instances',
-        'EXP_C_manifests',
-        'EXP_INC_runbooks',
-        'EXP_INC_tickets',
-        'EXP_I_checks',
-        'EXP_I_deployments',
-        'EXP_M_backups',
-        'EXP_M_nights',
-        'EXP_M_rituals',
-        'EXP_M_secret_rotations',
+        'EP_EXP_instances',
+        'EP_EXP_manifests',
+        'EP_INC_runbooks',
+        'EP_INC_tickets',
+        'EP_INS_checks',
+        'EP_INS_deployments',
+        'EP_MCO_backups',
+        'EP_MCO_nights',
+        'EP_MCO_rituals',
+        'EP_MCO_runs',
+        'EP_MCO_secret_rotations',
+        'EP_MCO_tasks',
       ]);
 
       const verif = await verifierMoteurExploitation(c, base.schema);
@@ -158,7 +161,7 @@ test('Suite Exploitation (EXP-P1) : chaîne complète PG 17 via CHUB (Core, Inst
       assert.ok(rb.diagnosticCmd.length > 0);
     }
 
-    // 5. EXP_C_ : Créer une instance staging + modifier + tester validation YAML (secret en clair refusé!).
+    // 5. EP_EXP_ : Créer une instance staging + modifier + tester validation YAML (secret en clair refusé!).
     const instStg = await chub('CHUB.EXP.CORE.INSTANCES.CREER', {
       code: 'VPS-STG-01',
       label: 'VPS Linux Staging',
@@ -193,7 +196,7 @@ test('Suite Exploitation (EXP-P1) : chaîne complète PG 17 via CHUB (Core, Inst
     assert.equal(manFix.status, 200);
     assert.equal(manFix.body.validation.valid, true);
 
-    // 6. EXP_I_ : Enregistrer un déploiement + exécuter le contrôle local sûr en lecture seule.
+    // 6. EP_INS_ : Enregistrer un déploiement + exécuter le contrôle local sûr en lecture seule.
     const dep = await chub('CHUB.EXP.INSTALL.DEPLOIEMENTS.ENREGISTRER', {
       instanceId: localId,
       source: 'github',
@@ -211,7 +214,7 @@ test('Suite Exploitation (EXP-P1) : chaîne complète PG 17 via CHUB (Core, Inst
     assert.equal(chk.body.check.failedCount, 0);
     assert.equal(chk.body.check.status, 'ok');
 
-    // 7. EXP_M_ : Synchroniser nuit.json, prouver la règle 3-2-1 en SQL, acquitter rituel, noter rotation (sans valeur de secret!).
+    // 7. EP_MCO_ : Synchroniser nuit.json, prouver la règle 3-2-1 en SQL, acquitter rituel, noter rotation (sans valeur de secret!).
     const syncNuits = await chub('CHUB.EXP.MCO.NUITS.SYNCHRONISER', { instanceId: localId });
     assert.equal(syncNuits.status, 201);
     assert.equal(syncNuits.body.importees, 2);
@@ -274,7 +277,7 @@ test('Suite Exploitation (EXP-P1) : chaîne complète PG 17 via CHUB (Core, Inst
     assert.equal(mcoApres.body.etat.rotationsTotal, 1);
     assert.equal(mcoApres.body.etat.secretsEnAttenteRetrait, 1);
 
-    // 8. EXP_INC_ : Transitions SQL verrouillées (ouvert -> clos interdit!), étapes horodatées, clôture, post-mortem, stats SQL.
+    // 8. EP_INC_ : Transitions SQL verrouillées (ouvert -> clos interdit!), étapes horodatées, clôture, post-mortem, stats SQL.
     const inc1 = await chub('CHUB.EXP.INCIDENTS.TICKETS.CREER', {
       instanceId: localId,
       runbookCode: 'I-02',
@@ -346,7 +349,7 @@ test('Suite Exploitation (EXP-P1) : chaîne complète PG 17 via CHUB (Core, Inst
     });
     assert.equal(drill.status, 201);
 
-    // Vérifier les 3 procédures SQL (PROC_EXP_C_synthese + PROC_EXP_INC_statistiques)
+    // Vérifier les 3 procédures SQL (PROC_EP_EXP_synthese + PROC_EP_INC_statistiques)
     const synFinal = await chub('CHUB.EXP.CORE.SYNTHESE.LIRE', { instanceId: localId });
     assert.equal(synFinal.status, 200);
     assert.equal(synFinal.body.synthese.regle321Conforme, true);

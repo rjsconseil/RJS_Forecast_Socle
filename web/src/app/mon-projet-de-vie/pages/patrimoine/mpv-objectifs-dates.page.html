@@ -1,23 +1,23 @@
-<bpm-page [title]="'libelle.patrimoine.objectifs.objectifs-dates' | texte" pageClass="bpm-objectives-workspace"
+<bpm-page rjs2iam="5" [title]="'libelle.patrimoine.objectifs.objectifs-dates' | texte" pageClass="bpm-objectives-workspace"
   [lead]="'libelle.mpv.patrimoine.objectifs-dates.aide' | texte"
   [context]="summary.data()?.context" [focus]="pageFocus()" [scope]="pageScope()" [result]="pageResult()" [toolsLabel]="'libelle.patrimoine.objectifs.preparer-mes-objectifs-et-mon-avenir' | texte">
-  <button primary class="btn btn-primary" type="button" [disabled]="!profile.data() || removing()" (click)="runPrimary()">{{ primaryLabel() }}</button>
+  <button primary class="btn btn-primary" type="button" rjs2iam="37" attribut="ACT_MPV_OBJECTIF_PRIMAIRE" rjs2iamKind="back_action" [disabled]="!profile.data() || removing()" (click)="runPrimary()">{{ primaryLabel() }}</button>
   @if (primaryKind() !== 'create') {
     <button actions class="btn btn-secondary" type="button" [disabled]="!profile.data()" (click)="editGoal(null)">{{ 'libelle.patrimoine.objectifs.creer-un-objectif-date' | texte }}</button>
   }
-  <button actions class="btn btn-secondary" type="button" (click)="refreshAll()" [disabled]="profile.loading() || goals.loading() || projection.loading() || removing()">{{ 'libelle.patrimoine.objectifs.actualiser' | texte }}</button>
+  <button actions class="btn btn-secondary" type="button" rjs2iam="38" attribut="ACT_MPV_OBJECTIFS_ACTUALISER" rjs2iamKind="back_action" (click)="refreshAll()" [disabled]="profile.loading() || goals.loading() || projection.loading() || removing()">{{ 'libelle.patrimoine.objectifs.actualiser' | texte }}</button>
   <a actions class="bpm-link" routerLink="/mon-projet-de-vie/objectif">{{ 'libelle.patrimoine.situation.regler-mon-objectif' | texte }}</a>
   <div tools class="objectives-toolbar">
     <div class="page-toolbar-search objectives-filters" role="search" [attr.aria-label]="'libelle.patrimoine.objectifs.rechercher-et-filtrer-les-objectifs' | texte">
-        <label>{{ 'libelle.commun.rechercher' | texte }}<input type="search" [placeholder]="'libelle.patrimoine.objectifs.nom-ou-type-dobjectif' | texte" [ngModel]="search()" (ngModelChange)="search.set($event)" /></label>
-        <label>{{ 'libelle.patrimoine.objectifs.type' | texte }}<select [ngModel]="typeFilter()" (ngModelChange)="typeFilter.set($event)"><option value="all">{{ 'libelle.patrimoine.objectifs.tous-les-types' | texte }}</option>
+        <label>{{ 'libelle.commun.rechercher' | texte }}<input type="search" rjs2iam="39" attribut="CHAMP_MPV_RECHERCHE_OBJECTIF" rjs2iamKind="ui_field" [placeholder]="'libelle.patrimoine.objectifs.nom-ou-type-dobjectif' | texte" [ngModel]="search()" (ngModelChange)="search.set($event)" /></label>
+        <label>{{ 'libelle.patrimoine.objectifs.type' | texte }}<select rjs2iam="40" attribut="CHAMP_MPV_FILTRE_TYPE_OBJECTIF" rjs2iamKind="ui_field" [ngModel]="typeFilter()" (ngModelChange)="typeFilter.set($event)"><option value="all">{{ 'libelle.patrimoine.objectifs.tous-les-types' | texte }}</option>
           @for (type of profile.data()?.goalTypes ?? []; track type.key) { <option [value]="type.key">{{ type.label }}</option> }
         </select></label>
-        <label>{{ 'libelle.patrimoine.objectifs.situation' | texte }}<select [ngModel]="statusFilter()" (ngModelChange)="statusFilter.set($event)">
+        <label>{{ 'libelle.patrimoine.objectifs.situation' | texte }}<select rjs2iam="41" attribut="CHAMP_MPV_FILTRE_STATUT_OBJECTIF" rjs2iamKind="ui_field" [ngModel]="statusFilter()" (ngModelChange)="statusFilter.set($event)">
           <option value="all">{{ 'libelle.patrimoine.objectifs.toutes-les-situations' | texte }}</option><option value="funded">{{ 'libelle.patrimoine.objectifs.couverts-dans-le-scenario' | texte }}</option><option value="partial">{{ 'libelle.patrimoine.objectifs.partiellement-couverts' | texte }}</option>
           <option value="unfunded">{{ 'libelle.patrimoine.objectifs.a-financer' | texte }}</option><option value="outOfHorizon">{{ 'libelle.patrimoine.objectifs.hors-horizon' | texte }}</option><option value="unknown">{{ 'libelle.patrimoine.objectifs.a-calculer' | texte }}</option><option value="overdue">{{ 'libelle.patrimoine.objectifs.date-depassee' | texte }}</option>
         </select></label>
-        <label>{{ 'libelle.patrimoine.objectifs.trier' | texte }}<select [ngModel]="sort()" (ngModelChange)="sort.set($event)"><option value="date">{{ 'libelle.patrimoine.objectifs.date-la-plus-proche' | texte }}</option><option value="amount">{{ 'libelle.patrimoine.objectifs.montant-decroissant' | texte }}</option><option value="gap">{{ 'libelle.patrimoine.objectifs.manque-estime-decroissant' | texte }}</option></select></label>
+        <label>{{ 'libelle.patrimoine.objectifs.trier' | texte }}<select rjs2iam="42" attribut="CHAMP_MPV_TRI_OBJECTIF" rjs2iamKind="ui_field" [ngModel]="sort()" (ngModelChange)="sort.set($event)"><option value="date">{{ 'libelle.patrimoine.objectifs.date-la-plus-proche' | texte }}</option><option value="amount">{{ 'libelle.patrimoine.objectifs.montant-decroissant' | texte }}</option><option value="gap">{{ 'libelle.patrimoine.objectifs.manque-estime-decroissant' | texte }}</option></select></label>
         @if (hasFilters()) { <button class="btn btn-secondary" type="button" (click)="resetFilters()">{{ 'libelle.commun.effacer-les-filtres' | texte }}</button> }
       </div>
   </div>
@@ -77,7 +77,7 @@
             @else { <button class="btn btn-primary" type="button" (click)="editGoal(null)">{{ 'libelle.patrimoine.objectifs.creer-un-objectif-date' | texte }}</button> }</li> }
         }
       </ul>
-      <aside class="objectives-handoff"><div><strong>{{ 'libelle.patrimoine.objectifs.pret-a-passer-a-laction' | texte }}</strong><p>{{ 'libelle.patrimoine.objectifs.un-objectif-prepare-une-intention-creez' | texte }}</p></div><a class="btn btn-secondary" routerLink="/mon-projet-de-vie/projets">{{ 'libelle.patrimoine.objectifs.ouvrir-mes-projets' | texte }}</a></aside>
+      <aside class="objectives-handoff"><div><strong>{{ 'libelle.patrimoine.objectifs.pret-a-passer-a-laction' | texte }}</strong><p>{{ 'libelle.patrimoine.objectifs.un-objectif-prepare-une-intention-creez' | texte }}</p></div><a class="btn btn-secondary" rjs2iam="43" attribut="NAV_MPV_OUVRIR_PROJETS" rjs2iamTarget="8" routerLink="/mon-projet-de-vie/projets">{{ 'libelle.patrimoine.objectifs.ouvrir-mes-projets' | texte }}</a></aside>
     </section>
   }
         @if (editing(); as ed) {

@@ -1,0 +1,3510 @@
+{
+ "cle": "rjsf-bpm-01",
+ "code": "PM-01",
+ "reference": "RJSF-BPM-01",
+ "titre": "Mon projet de vie (BPM)",
+ "genre": "Manuel Utilisateur, Guide IA-First 3D & Protocole 2IAM",
+ "version": "1.1",
+ "date": "30 décembre 2026",
+ "fichier": "RJSF-BPM-01_Mon-Projet-de-Vie_Manuel-Complet-et-Protocole-2IAM_v1.0.pdf",
+ "pages": 46,
+ "chapitres": [
+  {
+   "n": null,
+   "partie": null,
+   "titre": "Avant de commencer",
+   "page": 5,
+   "sections": []
+  },
+  {
+   "n": 1,
+   "partie": "I",
+   "titre": "Architecture de BPM : 6 Étapes, 18 Écrans & Inventaire PF-J1A-*",
+   "page": 8,
+   "sections": [
+    {
+     "num": "1.1",
+     "titre": "Ancrage de BPM dans la Jambe 1 de RJS Forecast",
+     "page": 8
+    },
+    {
+     "num": "1.2",
+     "titre": "Table exhaustive des 18 écrans BPM (Route · Pivot `PF-J1A-*` · `id2IAM / numSeq`)",
+     "page": 8
+    },
+    {
+     "num": "1.3",
+     "titre": "Organisation du cadre partagé (`mpv-cadre.ts` · `PF-J1A-0531`)",
+     "page": 10
+    }
+   ]
+  },
+  {
+   "n": 2,
+   "partie": "I",
+   "titre": "Règles Métier et Invariants Comptables de BPM",
+   "page": 11,
+   "sections": [
+    {
+     "num": "2.1",
+     "titre": "Principe fondamental : une seule vérité financière derrière `CHUB`",
+     "page": 11
+    },
+    {
+     "num": "2.2",
+     "titre": "Les sept invariants à connaître absolument (Humain & IA)",
+     "page": 12
+    }
+   ]
+  },
+  {
+   "n": 3,
+   "partie": "II",
+   "titre": "Guide Détaillé des Étapes 0, 1 et 2 (Quotidien, Budget & Vie du Cycle)",
+   "page": 15,
+   "sections": [
+    {
+     "num": "3.1",
+     "titre": "Étape 0 · Mon quotidien & Prévisions",
+     "page": 15
+    },
+    {
+     "num": "3.2",
+     "titre": "Étape 1 · Préparer le cycle (`mpv-budget` · `PF-J1A-0530` · `N3BPM21END / #3`)",
+     "page": 16
+    },
+    {
+     "num": "3.3",
+     "titre": "Étape 2 · Vivre le cycle (6 écrans opérationnels)",
+     "page": 16
+    }
+   ]
+  },
+  {
+   "n": 4,
+   "partie": "II",
+   "titre": "Guide Détaillé des Étapes 3, 4 et 5 (Projets, Clôture & Patrimoine)",
+   "page": 18,
+   "sections": [
+    {
+     "num": "4.1",
+     "titre": "Étape 3 · Mener mes projets de la vie (`#8`, `#60`, `#59`)",
+     "page": 18
+    },
+    {
+     "num": "4.2",
+     "titre": "Étape 4 · Clôturer le cycle (`#7`, `#58`, `#9`)",
+     "page": 19
+    },
+    {
+     "num": "4.3",
+     "titre": "Étape 5 · Faire grandir mon patrimoine (`#4`, `#6`, `#5`)",
+     "page": 19
+    }
+   ]
+  },
+  {
+   "n": 5,
+   "partie": "III",
+   "titre": "Les 8 Parcours Opérationnels — Double Lecture Humain ↔ IA (2IAM)",
+   "page": 22,
+   "sections": [
+    {
+     "num": "5.1",
+     "titre": "Principes d’exécution des parcours à la volée (`2M9`)",
+     "page": 22
+    },
+    {
+     "num": "5.2",
+     "titre": "Synthèse des 8 parcours guidés (Humain ↔ Séquences `2IAM` exactes)",
+     "page": 22
+    },
+    {
+     "num": "5.3",
+     "titre": "Exemple complet d’exécution IA via le Pivot Autonome `2IAM` (`P8` — Objectif daté)",
+     "page": 23
+    }
+   ]
+  },
+  {
+   "n": 6,
+   "partie": "III",
+   "titre": "Contrats CHUB, Récapitulatif Structuré Clés Pivots ↔ 2IAM & Index 3D",
+   "page": 25,
+   "sections": [
+    {
+     "num": "6.1",
+     "titre": "Comment l’IA sait exactement quels paramètres envoyer à `CHUB`",
+     "page": 25
+    },
+    {
+     "num": "6.2",
+     "titre": "Référentiel synthétique exact des 43 contrats `CHUB` BPM documentés",
+     "page": 25
+    },
+    {
+     "num": "6.3",
+     "titre": "Récapitulatif structuré des clés : Clé Pivot (`PF-J1A-*`) → ID `2IAM` (en propre) & Séquence (`#1..#115`) → Toutes commandes `CHUB`",
+     "page": 29
+    },
+    {
+     "num": "6.4",
+     "titre": "Preuves de réconciliation et de conformité certifiées",
+     "page": 42
+    },
+    {
+     "num": "6.5",
+     "titre": "Table des figures",
+     "page": 42
+    },
+    {
+     "num": "6.6",
+     "titre": "Index alphabétique des clés `PF-J1A-*`, identifiants `2IAM` et demandes `CHUB`",
+     "page": 43
+    }
+   ]
+  }
+ ],
+ "figures": [
+  {
+   "n": 1,
+   "titre": "Architecture fonctionnelle en 6 étapes et 18 écrans de Mon projet de vie (BPM) sur Jambe 1.",
+   "chapitre": 1,
+   "page": 10
+  },
+  {
+   "n": 2,
+   "titre": "Double destination comptable de BPM : séparation stricte entre imputation au Cycle mensuel (avec capitalisation lors de la clôture séquentielle) et imputation directe au Patrimoine (sans double comptage).",
+   "chapitre": 2,
+   "page": 11
+  },
+  {
+   "n": 3,
+   "titre": "Boucle 3D intégrale BPM ↔ Pivot Autonome 2IAM (:3430) : Axe X (Documentation PDF/MD 3D), Axe Y (Clés Pivots PF-J1A-* & Classeurs Excel), Axe Z (SSOT \"2IAM\" 115 séquences · 27 vues Anneau 1 pur · 43 contrats CHUB / 91 demandes BPM) et exécution 100 % ISO vers Jambe 1 (:3410).",
+   "chapitre": 6,
+   "page": 29
+  }
+ ],
+ "index": {
+  "PF-J1A-0081": [
+   {
+    "num": "1.1",
+    "page": 8
+   },
+   {
+    "num": "6.3",
+    "page": 39
+   }
+  ],
+  "PF-J1A-0171": [
+   {
+    "num": "1.1",
+    "page": 8
+   },
+   {
+    "num": "4.3",
+    "page": 20
+   },
+   {
+    "num": "6.2",
+    "page": 28
+   },
+   {
+    "num": "6.3",
+    "page": 36
+   }
+  ],
+  "PF-J1A-0531": [
+   {
+    "num": "1.1",
+    "page": 8
+   },
+   {
+    "num": "1.3",
+    "page": 10
+   },
+   {
+    "num": "6.3",
+    "page": 32
+   }
+  ],
+  "CHUB.2IAM.SITEMAP.LIRE": [
+   {
+    "num": "1.2",
+    "page": 8
+   },
+   {
+    "num": "6.1",
+    "page": 25
+   }
+  ],
+  "PF-J1A-0546": [
+   {
+    "num": "1.2",
+    "page": 9
+   },
+   {
+    "num": "3.1",
+    "page": 15
+   },
+   {
+    "num": "6.3",
+    "page": 29
+   }
+  ],
+  "N3BPM01END": [
+   {
+    "num": "1.2",
+    "page": 9
+   },
+   {
+    "num": "6.3",
+    "page": 29
+   }
+  ],
+  "PF-J1A-0542": [
+   {
+    "num": "1.2",
+    "page": 9
+   },
+   {
+    "num": "3.1",
+    "page": 15
+   },
+   {
+    "num": "6.3",
+    "page": 30
+   }
+  ],
+  "N3BPM11END": [
+   {
+    "num": "1.2",
+    "page": 9
+   },
+   {
+    "num": "6.3",
+    "page": 30
+   }
+  ],
+  "PF-J1A-0530": [
+   {
+    "num": "1.2",
+    "page": 9
+   },
+   {
+    "num": "3.2",
+    "page": 16
+   },
+   {
+    "num": "6.3",
+    "page": 30
+   }
+  ],
+  "N3BPM21END": [
+   {
+    "num": "1.2",
+    "page": 9
+   },
+   {
+    "num": "6.3",
+    "page": 30
+   }
+  ],
+  "PF-J1A-0535": [
+   {
+    "num": "1.2",
+    "page": 9
+   },
+   {
+    "num": "3.3",
+    "page": 16
+   },
+   {
+    "num": "6.3",
+    "page": 34
+   }
+  ],
+  "N3BPM432END": [
+   {
+    "num": "1.2",
+    "page": 9
+   },
+   {
+    "num": "6.3",
+    "page": 34
+   }
+  ],
+  "PF-J1A-0539": [
+   {
+    "num": "1.2",
+    "page": 9
+   },
+   {
+    "num": "2.2",
+    "page": 13
+   },
+   {
+    "num": "3.3",
+    "page": 17
+   },
+   {
+    "num": "6.3",
+    "page": 34
+   }
+  ],
+  "N3BPM442END": [
+   {
+    "num": "1.2",
+    "page": 9
+   },
+   {
+    "num": "6.3",
+    "page": 34
+   }
+  ],
+  "PF-J1A-0541": [
+   {
+    "num": "1.2",
+    "page": 9
+   },
+   {
+    "num": "3.3",
+    "page": 17
+   },
+   {
+    "num": "6.3",
+    "page": 34
+   }
+  ],
+  "N3BPM452END": [
+   {
+    "num": "1.2",
+    "page": 9
+   },
+   {
+    "num": "6.3",
+    "page": 34
+   }
+  ],
+  "PF-J1A-0540": [
+   {
+    "num": "1.2",
+    "page": 9
+   },
+   {
+    "num": "3.3",
+    "page": 17
+   },
+   {
+    "num": "6.3",
+    "page": 35
+   }
+  ],
+  "N3BPM462END": [
+   {
+    "num": "1.2",
+    "page": 9
+   },
+   {
+    "num": "6.3",
+    "page": 35
+   }
+  ],
+  "PF-J1A-0532": [
+   {
+    "num": "1.2",
+    "page": 9
+   },
+   {
+    "num": "3.3",
+    "page": 17
+   },
+   {
+    "num": "6.3",
+    "page": 35
+   }
+  ],
+  "N3BPM472END": [
+   {
+    "num": "1.2",
+    "page": 9
+   },
+   {
+    "num": "6.3",
+    "page": 35
+   }
+  ],
+  "PF-J1A-0549": [
+   {
+    "num": "1.2",
+    "page": 9
+   },
+   {
+    "num": "3.3",
+    "page": 17
+   },
+   {
+    "num": "6.3",
+    "page": 35
+   }
+  ],
+  "N3BPM482END": [
+   {
+    "num": "1.2",
+    "page": 9
+   },
+   {
+    "num": "6.3",
+    "page": 35
+   }
+  ],
+  "PF-J1A-0545": [
+   {
+    "num": "1.2",
+    "page": 9
+   },
+   {
+    "num": "2.2",
+    "page": 12
+   },
+   {
+    "num": "4.1",
+    "page": 18
+   },
+   {
+    "num": "6.3",
+    "page": 31
+   }
+  ],
+  "N3BPM71END": [
+   {
+    "num": "1.2",
+    "page": 9
+   },
+   {
+    "num": "6.3",
+    "page": 31
+   }
+  ],
+  "PF-J1A-0544": [
+   {
+    "num": "1.2",
+    "page": 9
+   },
+   {
+    "num": "4.1",
+    "page": 18
+   },
+   {
+    "num": "6.3",
+    "page": 35
+   }
+  ],
+  "N3BPM512END": [
+   {
+    "num": "1.2",
+    "page": 9
+   },
+   {
+    "num": "6.3",
+    "page": 35
+   }
+  ],
+  "PF-J1A-0548": [
+   {
+    "num": "1.2",
+    "page": 9
+   },
+   {
+    "num": "4.1",
+    "page": 18
+   },
+   {
+    "num": "6.3",
+    "page": 35
+   }
+  ],
+  "N3BPM502END": [
+   {
+    "num": "1.2",
+    "page": 9
+   },
+   {
+    "num": "6.3",
+    "page": 35
+   }
+  ],
+  "PF-J1A-0533": [
+   {
+    "num": "1.2",
+    "page": 9
+   },
+   {
+    "num": "4.2",
+    "page": 19
+   },
+   {
+    "num": "6.3",
+    "page": 31
+   }
+  ],
+  "N3BPM61END": [
+   {
+    "num": "1.2",
+    "page": 9
+   },
+   {
+    "num": "6.3",
+    "page": 31
+   }
+  ],
+  "PF-J1A-0534": [
+   {
+    "num": "1.2",
+    "page": 9
+   },
+   {
+    "num": "2.2",
+    "page": 12
+   },
+   {
+    "num": "4.2",
+    "page": 19
+   },
+   {
+    "num": "6.3",
+    "page": 35
+   }
+  ],
+  "N3BPM492END": [
+   {
+    "num": "1.2",
+    "page": 9
+   },
+   {
+    "num": "6.3",
+    "page": 35
+   }
+  ],
+  "PF-J1A-0529": [
+   {
+    "num": "1.2",
+    "page": 9
+   },
+   {
+    "num": "2.2",
+    "page": 12
+   },
+   {
+    "num": "4.2",
+    "page": 19
+   },
+   {
+    "num": "6.3",
+    "page": 32
+   }
+  ],
+  "N3BPM81END": [
+   {
+    "num": "1.2",
+    "page": 9
+   },
+   {
+    "num": "6.3",
+    "page": 32
+   }
+  ],
+  "PF-J1A-0502": [
+   {
+    "num": "1.2",
+    "page": 9
+   },
+   {
+    "num": "4.3",
+    "page": 19
+   },
+   {
+    "num": "6.3",
+    "page": 30
+   }
+  ],
+  "N3BPM31END": [
+   {
+    "num": "1.2",
+    "page": 9
+   },
+   {
+    "num": "6.3",
+    "page": 30
+   }
+  ],
+  "PF-J1A-0536": [
+   {
+    "num": "1.2",
+    "page": 9
+   },
+   {
+    "num": "4.3",
+    "page": 20
+   },
+   {
+    "num": "6.3",
+    "page": 31
+   }
+  ],
+  "N3BPM51END": [
+   {
+    "num": "1.2",
+    "page": 9
+   },
+   {
+    "num": "6.3",
+    "page": 31
+   }
+  ],
+  "PF-J1A-0537": [
+   {
+    "num": "1.2",
+    "page": 9
+   },
+   {
+    "num": "4.3",
+    "page": 20
+   },
+   {
+    "num": "6.3",
+    "page": 31
+   }
+  ],
+  "N3BPM41END": [
+   {
+    "num": "1.2",
+    "page": 9
+   },
+   {
+    "num": "6.3",
+    "page": 31
+   }
+  ],
+  "CHUB.CLOTURE.RESUME_CADRE.LIRE": [
+   {
+    "num": "1.3",
+    "page": 10
+   },
+   {
+    "num": "6.3",
+    "page": 32
+   }
+  ],
+  "CHUB.CYCLE.OUVRIR": [
+   {
+    "num": "1.3",
+    "page": 10
+   },
+   {
+    "num": "6.3",
+    "page": 32
+   }
+  ],
+  "CHUB.DEMARRAGE.PROFIL.LIRE": [
+   {
+    "num": "1.3",
+    "page": 10
+   },
+   {
+    "num": "6.3",
+    "page": 31
+   }
+  ],
+  "CHUB.PILOTAGE.GESTION_VIE.LIRE": [
+   {
+    "num": "1.3",
+    "page": 10
+   },
+   {
+    "num": "6.3",
+    "page": 29
+   }
+  ],
+  "CHUB.ENTREE.CREER": [
+   {
+    "num": "1.3",
+    "page": 10
+   },
+   {
+    "num": "2.2",
+    "page": 12
+   },
+   {
+    "num": "3.1",
+    "page": 15
+   },
+   {
+    "num": "3.2",
+    "page": 16
+   },
+   {
+    "num": "3.3",
+    "page": 16
+   },
+   {
+    "num": "5.2",
+    "page": 22
+   },
+   {
+    "num": "6.2",
+    "page": 26
+   },
+   {
+    "num": "6.3",
+    "page": 29
+   }
+  ],
+  "PF-J1A-0101": [
+   {
+    "num": "1.3",
+    "page": 10
+   },
+   {
+    "num": "2.2",
+    "page": 12
+   },
+   {
+    "num": "3.1",
+    "page": 15
+   },
+   {
+    "num": "3.2",
+    "page": 16
+   },
+   {
+    "num": "3.3",
+    "page": 16
+   },
+   {
+    "num": "6.2",
+    "page": 26
+   },
+   {
+    "num": "6.3",
+    "page": 32
+   }
+  ],
+  "CHUB.2IAM.PROTOCOLE.EXECUTER": [
+   {
+    "num": "2.1",
+    "page": 11
+   },
+   {
+    "num": "5.3",
+    "page": 24
+   }
+  ],
+  "CHUB.PATRIMOINE.ACTIFS.CREER": [
+   {
+    "num": "2.2",
+    "page": 12
+   },
+   {
+    "num": "4.3",
+    "page": 20
+   },
+   {
+    "num": "5.2",
+    "page": 23
+   },
+   {
+    "num": "6.2",
+    "page": 27
+   },
+   {
+    "num": "6.3",
+    "page": 30
+   }
+  ],
+  "PF-J1A-0122": [
+   {
+    "num": "2.2",
+    "page": 12
+   },
+   {
+    "num": "4.3",
+    "page": 20
+   },
+   {
+    "num": "6.2",
+    "page": 27
+   },
+   {
+    "num": "6.3",
+    "page": 37
+   }
+  ],
+  "CHUB.MOUVEMENTS.IMPORT.EXECUTER": [
+   {
+    "num": "2.2",
+    "page": 12
+   },
+   {
+    "num": "3.3",
+    "page": 17
+   },
+   {
+    "num": "5.2",
+    "page": 23
+   },
+   {
+    "num": "6.2",
+    "page": 26
+   },
+   {
+    "num": "6.3",
+    "page": 34
+   }
+  ],
+  "PF-J1A-0107": [
+   {
+    "num": "2.2",
+    "page": 12
+   },
+   {
+    "num": "3.3",
+    "page": 17
+   },
+   {
+    "num": "6.2",
+    "page": 26
+   },
+   {
+    "num": "6.3",
+    "page": 37
+   }
+  ],
+  "CHUB.CLOTURE.FINALISER": [
+   {
+    "num": "2.2",
+    "page": 12
+   },
+   {
+    "num": "4.2",
+    "page": 19
+   },
+   {
+    "num": "5.2",
+    "page": 23
+   },
+   {
+    "num": "6.2",
+    "page": 27
+   },
+   {
+    "num": "6.3",
+    "page": 31
+   }
+  ],
+  "PF-J1A-0088": [
+   {
+    "num": "2.2",
+    "page": 12
+   },
+   {
+    "num": "4.2",
+    "page": 19
+   },
+   {
+    "num": "6.2",
+    "page": 27
+   },
+   {
+    "num": "6.3",
+    "page": 37
+   }
+  ],
+  "CHUB.CYCLE.CONFIGURER": [
+   {
+    "num": "2.2",
+    "page": 12
+   },
+   {
+    "num": "4.2",
+    "page": 19
+   },
+   {
+    "num": "6.2",
+    "page": 27
+   },
+   {
+    "num": "6.3",
+    "page": 35
+   }
+  ],
+  "PF-J1A-0094": [
+   {
+    "num": "2.2",
+    "page": 12
+   },
+   {
+    "num": "4.2",
+    "page": 19
+   },
+   {
+    "num": "6.2",
+    "page": 27
+   },
+   {
+    "num": "6.3",
+    "page": 37
+   }
+  ],
+  "CHUB.CLOTURE.PARCOURS.LIRE": [
+   {
+    "num": "2.2",
+    "page": 12
+   },
+   {
+    "num": "4.2",
+    "page": 19
+   },
+   {
+    "num": "5.2",
+    "page": 23
+   },
+   {
+    "num": "6.2",
+    "page": 27
+   },
+   {
+    "num": "6.3",
+    "page": 31
+   }
+  ],
+  "PF-J1A-0089": [
+   {
+    "num": "2.2",
+    "page": 12
+   },
+   {
+    "num": "4.2",
+    "page": 19
+   },
+   {
+    "num": "6.2",
+    "page": 27
+   },
+   {
+    "num": "6.3",
+    "page": 37
+   }
+  ],
+  "CHUB.CLOTURE.DECIDER": [
+   {
+    "num": "2.2",
+    "page": 12
+   },
+   {
+    "num": "4.2",
+    "page": 19
+   },
+   {
+    "num": "5.2",
+    "page": 23
+   },
+   {
+    "num": "6.2",
+    "page": 27
+   },
+   {
+    "num": "6.3",
+    "page": 31
+   }
+  ],
+  "PF-J1A-0086": [
+   {
+    "num": "2.2",
+    "page": 12
+   },
+   {
+    "num": "4.2",
+    "page": 19
+   },
+   {
+    "num": "6.2",
+    "page": 27
+   },
+   {
+    "num": "6.3",
+    "page": 39
+   }
+  ],
+  "CHUB.BILANS.LISTER": [
+   {
+    "num": "2.2",
+    "page": 12
+   },
+   {
+    "num": "4.2",
+    "page": 19
+   },
+   {
+    "num": "6.2",
+    "page": 27
+   },
+   {
+    "num": "6.3",
+    "page": 32
+   }
+  ],
+  "CHUB.PROJET.ENVELOPPE.ALLOUER": [
+   {
+    "num": "2.2",
+    "page": 12
+   },
+   {
+    "num": "4.1",
+    "page": 18
+   },
+   {
+    "num": "5.2",
+    "page": 23
+   },
+   {
+    "num": "6.2",
+    "page": 28
+   },
+   {
+    "num": "6.3",
+    "page": 31
+   }
+  ],
+  "PF-J1A-0150": [
+   {
+    "num": "2.2",
+    "page": 12
+   },
+   {
+    "num": "4.1",
+    "page": 18
+   },
+   {
+    "num": "6.2",
+    "page": 28
+   },
+   {
+    "num": "6.3",
+    "page": 38
+   }
+  ],
+  "CHUB.TACHE.PART.DEFINIR": [
+   {
+    "num": "2.2",
+    "page": 12
+   },
+   {
+    "num": "4.1",
+    "page": 18
+   },
+   {
+    "num": "5.2",
+    "page": 23
+   },
+   {
+    "num": "6.2",
+    "page": 28
+   },
+   {
+    "num": "6.3",
+    "page": 31
+   }
+  ],
+  "PF-J1A-0166": [
+   {
+    "num": "2.2",
+    "page": 12
+   },
+   {
+    "num": "4.1",
+    "page": 18
+   },
+   {
+    "num": "6.2",
+    "page": 28
+   },
+   {
+    "num": "6.3",
+    "page": 39
+   }
+  ],
+  "CHUB.OPERATION.REGLER": [
+   {
+    "num": "2.2",
+    "page": 12
+   },
+   {
+    "num": "3.3",
+    "page": 16
+   },
+   {
+    "num": "6.2",
+    "page": 26
+   },
+   {
+    "num": "6.3",
+    "page": 29
+   }
+  ],
+  "CHUB.TACHES.CREER": [
+   {
+    "num": "2.2",
+    "page": 12
+   },
+   {
+    "num": "3.3",
+    "page": 17
+   },
+   {
+    "num": "5.2",
+    "page": 23
+   },
+   {
+    "num": "6.2",
+    "page": 28
+   },
+   {
+    "num": "6.3",
+    "page": 31
+   }
+  ],
+  "CHUB.PILOTAGE.PERSPECTIVE_TRESORERIE.LIRE": [
+   {
+    "num": "2.2",
+    "page": 12
+   },
+   {
+    "num": "3.1",
+    "page": 15
+   },
+   {
+    "num": "5.2",
+    "page": 22
+   },
+   {
+    "num": "6.2",
+    "page": 26
+   },
+   {
+    "num": "6.3",
+    "page": 30
+   }
+  ],
+  "PF-J1A-0134": [
+   {
+    "num": "2.2",
+    "page": 12
+   },
+   {
+    "num": "3.1",
+    "page": 15
+   },
+   {
+    "num": "6.2",
+    "page": 26
+   },
+   {
+    "num": "6.3",
+    "page": 33
+   }
+  ],
+  "CHUB.PLAFONDS.LIRE": [
+   {
+    "num": "2.2",
+    "page": 13
+   },
+   {
+    "num": "3.3",
+    "page": 17
+   },
+   {
+    "num": "6.2",
+    "page": 27
+   },
+   {
+    "num": "6.3",
+    "page": 31
+   }
+  ],
+  "PF-J1A-0139": [
+   {
+    "num": "2.2",
+    "page": 13
+   },
+   {
+    "num": "3.3",
+    "page": 17
+   },
+   {
+    "num": "6.2",
+    "page": 27
+   },
+   {
+    "num": "6.3",
+    "page": 33
+   }
+  ],
+  "CHUB.PLAFONDS.APERCU.SIMULER": [
+   {
+    "num": "2.2",
+    "page": 13
+   },
+   {
+    "num": "3.3",
+    "page": 17
+   },
+   {
+    "num": "6.2",
+    "page": 27
+   },
+   {
+    "num": "6.3",
+    "page": 29
+   }
+  ],
+  "PF-J1A-0137": [
+   {
+    "num": "2.2",
+    "page": 13
+   },
+   {
+    "num": "3.3",
+    "page": 17
+   },
+   {
+    "num": "6.2",
+    "page": 27
+   },
+   {
+    "num": "6.3",
+    "page": 34
+   }
+  ],
+  "CHUB.PLAFONDS.DEFINIR": [
+   {
+    "num": "2.2",
+    "page": 13
+   },
+   {
+    "num": "3.3",
+    "page": 17
+   },
+   {
+    "num": "5.2",
+    "page": 22
+   },
+   {
+    "num": "6.2",
+    "page": 27
+   },
+   {
+    "num": "6.3",
+    "page": 34
+   }
+  ],
+  "PF-J1A-0138": [
+   {
+    "num": "2.2",
+    "page": 13
+   },
+   {
+    "num": "3.3",
+    "page": 17
+   },
+   {
+    "num": "6.2",
+    "page": 27
+   },
+   {
+    "num": "6.3",
+    "page": 36
+   }
+  ],
+  "CHUB.RECURRENCE.REGLER_ECHEANCE": [
+   {
+    "num": "2.2",
+    "page": 13
+   },
+   {
+    "num": "3.2",
+    "page": 16
+   },
+   {
+    "num": "6.2",
+    "page": 27
+   },
+   {
+    "num": "6.3",
+    "page": 29
+   }
+  ],
+  "CHUB.POSTES.CREER": [
+   {
+    "num": "2.2",
+    "page": 13
+   },
+   {
+    "num": "3.3",
+    "page": 17
+   },
+   {
+    "num": "5.2",
+    "page": 22
+   },
+   {
+    "num": "6.2",
+    "page": 27
+   },
+   {
+    "num": "6.3",
+    "page": 34
+   }
+  ],
+  "CHUB.PROJETS.CREER": [
+   {
+    "num": "2.2",
+    "page": 13
+   },
+   {
+    "num": "4.1",
+    "page": 18
+   },
+   {
+    "num": "5.2",
+    "page": 23
+   },
+   {
+    "num": "6.2",
+    "page": 28
+   },
+   {
+    "num": "6.3",
+    "page": 31
+   }
+  ],
+  "CHUB.OBJECTIFS.CREER": [
+   {
+    "num": "2.2",
+    "page": 13
+   },
+   {
+    "num": "4.3",
+    "page": 20
+   },
+   {
+    "num": "5.2",
+    "page": 23
+   },
+   {
+    "num": "5.3",
+    "page": 24
+   },
+   {
+    "num": "6.2",
+    "page": 28
+   },
+   {
+    "num": "6.3",
+    "page": 31
+   }
+  ],
+  "CHUB.PILOTAGE.SYNTHESE.LIRE": [
+   {
+    "num": "3.1",
+    "page": 15
+   },
+   {
+    "num": "6.2",
+    "page": 26
+   },
+   {
+    "num": "6.3",
+    "page": 29
+   }
+  ],
+  "PF-J1A-0135": [
+   {
+    "num": "3.1",
+    "page": 15
+   },
+   {
+    "num": "6.2",
+    "page": 26
+   },
+   {
+    "num": "6.3",
+    "page": 33
+   }
+  ],
+  "CHUB.PILOTAGE.TABLEAU_BORD.LIRE": [
+   {
+    "num": "3.1",
+    "page": 15
+   },
+   {
+    "num": "6.2",
+    "page": 26
+   },
+   {
+    "num": "6.3",
+    "page": 29
+   }
+  ],
+  "PF-J1A-0136": [
+   {
+    "num": "3.1",
+    "page": 15
+   },
+   {
+    "num": "6.2",
+    "page": 26
+   },
+   {
+    "num": "6.3",
+    "page": 38
+   }
+  ],
+  "PF-J1A-0133": [
+   {
+    "num": "3.1",
+    "page": 15
+   },
+   {
+    "num": "6.2",
+    "page": 26
+   },
+   {
+    "num": "6.3",
+    "page": 33
+   }
+  ],
+  "CHUB.PILOTAGE.METEO.LIRE": [
+   {
+    "num": "3.1",
+    "page": 15
+   },
+   {
+    "num": "5.2",
+    "page": 22
+   },
+   {
+    "num": "6.2",
+    "page": 26
+   },
+   {
+    "num": "6.3",
+    "page": 29
+   }
+  ],
+  "PF-J1A-0130": [
+   {
+    "num": "3.1",
+    "page": 15
+   },
+   {
+    "num": "6.2",
+    "page": 26
+   },
+   {
+    "num": "6.3",
+    "page": 33
+   }
+  ],
+  "CHUB.PILOTAGE.DIRECTIVES.LIRE": [
+   {
+    "num": "3.1",
+    "page": 15
+   },
+   {
+    "num": "5.2",
+    "page": 22
+   },
+   {
+    "num": "6.2",
+    "page": 26
+   },
+   {
+    "num": "6.3",
+    "page": 30
+   }
+  ],
+  "PF-J1A-0084": [
+   {
+    "num": "3.2",
+    "page": 16
+   },
+   {
+    "num": "6.2",
+    "page": 26
+   },
+   {
+    "num": "6.3",
+    "page": 33
+   }
+  ],
+  "N3BPM272ANDACT_MPV_BUDGET_ACTION_PRIMAIRE": [
+   {
+    "num": "3.2",
+    "page": 16
+   },
+   {
+    "num": "6.3",
+    "page": 33
+   }
+  ],
+  "N2BPM41ANDBACK_MPV_BUDGET_TYPE": [
+   {
+    "num": "3.2",
+    "page": 16
+   },
+   {
+    "num": "6.3",
+    "page": 33
+   }
+  ],
+  "CHUB.BUDGET.TYPE.LIRE": [
+   {
+    "num": "3.2",
+    "page": 16
+   },
+   {
+    "num": "5.2",
+    "page": 22
+   },
+   {
+    "num": "6.2",
+    "page": 26
+   },
+   {
+    "num": "6.3",
+    "page": 30
+   }
+  ],
+  "N3BPM282ANDACT_MPV_AJOUTER_ENTREE_REC": [
+   {
+    "num": "3.2",
+    "page": 16
+   },
+   {
+    "num": "6.3",
+    "page": 32
+   }
+  ],
+  "N3BPM292ANDACT_MPV_AJOUTER_DEPENSE_REC": [
+   {
+    "num": "3.2",
+    "page": 16
+   },
+   {
+    "num": "6.3",
+    "page": 32
+   }
+  ],
+  "PF-J1A-0102": [
+   {
+    "num": "3.2",
+    "page": 16
+   },
+   {
+    "num": "6.2",
+    "page": 26
+   },
+   {
+    "num": "6.3",
+    "page": 34
+   }
+  ],
+  "N2BPM51ANDBACK_MPV_SIMULER_OPERATION": [
+   {
+    "num": "3.2",
+    "page": 16
+   },
+   {
+    "num": "6.3",
+    "page": 34
+   }
+  ],
+  "CHUB.MOUVEMENTS.APERCU.SIMULER": [
+   {
+    "num": "3.2",
+    "page": 16
+   },
+   {
+    "num": "5.2",
+    "page": 22
+   },
+   {
+    "num": "6.2",
+    "page": 26
+   },
+   {
+    "num": "6.3",
+    "page": 30
+   }
+  ],
+  "PF-J1A-0162": [
+   {
+    "num": "3.2",
+    "page": 16
+   },
+   {
+    "num": "6.2",
+    "page": 27
+   },
+   {
+    "num": "6.3",
+    "page": 38
+   }
+  ],
+  "N2BPM132ANDBACK_MPV_REGLER_RECURRENCE": [
+   {
+    "num": "3.2",
+    "page": 16
+   },
+   {
+    "num": "6.3",
+    "page": 38
+   }
+  ],
+  "N3BPM302ANDNAV_MPV_VERIFIER_ECHEANCES": [
+   {
+    "num": "3.2",
+    "page": 16
+   },
+   {
+    "num": "6.3",
+    "page": 30
+   }
+  ],
+  "N3BPM312ANDNAV_MPV_FIXER_PLAFONDS": [
+   {
+    "num": "3.2",
+    "page": 16
+   },
+   {
+    "num": "6.3",
+    "page": 30
+   }
+  ],
+  "CHUB.MOUVEMENTS.REGISTRE.LIRE": [
+   {
+    "num": "3.3",
+    "page": 16
+   },
+   {
+    "num": "6.2",
+    "page": 26
+   },
+   {
+    "num": "6.3",
+    "page": 32
+   }
+  ],
+  "PF-J1A-0109": [
+   {
+    "num": "3.3",
+    "page": 16
+   },
+   {
+    "num": "6.2",
+    "page": 26
+   },
+   {
+    "num": "6.3",
+    "page": 38
+   }
+  ],
+  "CHUB.OPERATION.MODIFIER": [
+   {
+    "num": "3.3",
+    "page": 16
+   },
+   {
+    "num": "6.2",
+    "page": 26
+   },
+   {
+    "num": "6.3",
+    "page": 34
+   }
+  ],
+  "PF-J1A-0119": [
+   {
+    "num": "3.3",
+    "page": 16
+   },
+   {
+    "num": "6.2",
+    "page": 26
+   },
+   {
+    "num": "6.3",
+    "page": 38
+   }
+  ],
+  "PF-J1A-0120": [
+   {
+    "num": "3.3",
+    "page": 16
+   },
+   {
+    "num": "6.2",
+    "page": 26
+   },
+   {
+    "num": "6.3",
+    "page": 38
+   }
+  ],
+  "CHUB.OPERATION.ANNULER": [
+   {
+    "num": "3.3",
+    "page": 16
+   },
+   {
+    "num": "6.2",
+    "page": 26
+   },
+   {
+    "num": "6.3",
+    "page": 34
+   }
+  ],
+  "PF-J1A-0117": [
+   {
+    "num": "3.3",
+    "page": 16
+   },
+   {
+    "num": "6.2",
+    "page": 26
+   },
+   {
+    "num": "6.3",
+    "page": 38
+   }
+  ],
+  "PF-J1A-0498": [
+   {
+    "num": "3.3",
+    "page": 16
+   },
+   {
+    "num": "6.3",
+    "page": 38
+   }
+  ],
+  "CHUB.MOUVEMENTS.IMPORT.APERCEVOIR": [
+   {
+    "num": "3.3",
+    "page": 16
+   },
+   {
+    "num": "5.2",
+    "page": 23
+   },
+   {
+    "num": "6.2",
+    "page": 26
+   },
+   {
+    "num": "6.3",
+    "page": 34
+   }
+  ],
+  "PF-J1A-0106": [
+   {
+    "num": "3.3",
+    "page": 16
+   },
+   {
+    "num": "6.2",
+    "page": 26
+   },
+   {
+    "num": "6.3",
+    "page": 37
+   }
+  ],
+  "CHUB.POSTES.CATALOGUE.LIRE": [
+   {
+    "num": "3.3",
+    "page": 17
+   },
+   {
+    "num": "6.2",
+    "page": 27
+   },
+   {
+    "num": "6.3",
+    "page": 30
+   }
+  ],
+  "PF-J1A-0141": [
+   {
+    "num": "3.3",
+    "page": 17
+   },
+   {
+    "num": "6.2",
+    "page": 27
+   },
+   {
+    "num": "6.3",
+    "page": 36
+   }
+  ],
+  "PF-J1A-0142": [
+   {
+    "num": "3.3",
+    "page": 17
+   },
+   {
+    "num": "6.2",
+    "page": 27
+   },
+   {
+    "num": "6.3",
+    "page": 36
+   }
+  ],
+  "CHUB.POSTES.DETAIL.LIRE": [
+   {
+    "num": "3.3",
+    "page": 17
+   },
+   {
+    "num": "6.3",
+    "page": 34
+   }
+  ],
+  "PF-J1A-0143": [
+   {
+    "num": "3.3",
+    "page": 17
+   },
+   {
+    "num": "6.3",
+    "page": 41
+   }
+  ],
+  "CHUB.CALENDRIER.LIRE": [
+   {
+    "num": "3.3",
+    "page": 17
+   },
+   {
+    "num": "6.3",
+    "page": 35
+   }
+  ],
+  "CHUB.CALENDRIER.LISTER": [
+   {
+    "num": "3.3",
+    "page": 17
+   },
+   {
+    "num": "6.3",
+    "page": 35
+   }
+  ],
+  "CHUB.CALENDRIER.APERCU.SIMULER": [
+   {
+    "num": "3.3",
+    "page": 17
+   },
+   {
+    "num": "6.3",
+    "page": 35
+   }
+  ],
+  "CHUB.CALENDRIER.FORMATS.MODIFIER": [
+   {
+    "num": "3.3",
+    "page": 17
+   },
+   {
+    "num": "6.3",
+    "page": 35
+   }
+  ],
+  "CHUB.CALENDRIER.PREFERENCES.MODIFIER": [
+   {
+    "num": "3.3",
+    "page": 17
+   },
+   {
+    "num": "6.3",
+    "page": 35
+   }
+  ],
+  "CHUB.TACHES.VUE_ENSEMBLE.LIRE": [
+   {
+    "num": "3.3",
+    "page": 17
+   },
+   {
+    "num": "6.2",
+    "page": 28
+   },
+   {
+    "num": "6.3",
+    "page": 35
+   }
+  ],
+  "PF-J1A-0170": [
+   {
+    "num": "3.3",
+    "page": 17
+   },
+   {
+    "num": "6.2",
+    "page": 28
+   },
+   {
+    "num": "6.3",
+    "page": 38
+   }
+  ],
+  "PF-J1A-0169": [
+   {
+    "num": "3.3",
+    "page": 17
+   },
+   {
+    "num": "6.2",
+    "page": 28
+   },
+   {
+    "num": "6.3",
+    "page": 38
+   }
+  ],
+  "CHUB.PROJETS.VUE_ENSEMBLE.LIRE": [
+   {
+    "num": "4.1",
+    "page": 18
+   },
+   {
+    "num": "6.2",
+    "page": 28
+   },
+   {
+    "num": "6.3",
+    "page": 31
+   }
+  ],
+  "PF-J1A-0158": [
+   {
+    "num": "4.1",
+    "page": 18
+   },
+   {
+    "num": "6.2",
+    "page": 28
+   },
+   {
+    "num": "6.3",
+    "page": 33
+   }
+  ],
+  "PF-J1A-0156": [
+   {
+    "num": "4.1",
+    "page": 18
+   },
+   {
+    "num": "6.2",
+    "page": 28
+   },
+   {
+    "num": "6.3",
+    "page": 38
+   }
+  ],
+  "CHUB.PROJETS.ADOPTER_NOYAU": [
+   {
+    "num": "4.1",
+    "page": 18
+   },
+   {
+    "num": "6.3",
+    "page": 31
+   }
+  ],
+  "CHUB.PROJET.REGLES_COUT.MODIFIER": [
+   {
+    "num": "4.1",
+    "page": 18
+   },
+   {
+    "num": "6.3",
+    "page": 31
+   }
+  ],
+  "CHUB.MOUVEMENTS.REGLEMENTS_PAR_CYCLE.LIRE": [
+   {
+    "num": "4.1",
+    "page": 18
+   },
+   {
+    "num": "6.2",
+    "page": 29
+   },
+   {
+    "num": "6.3",
+    "page": 35
+   }
+  ],
+  "PF-J1A-0110": [
+   {
+    "num": "4.1",
+    "page": 18
+   },
+   {
+    "num": "6.2",
+    "page": 29
+   },
+   {
+    "num": "6.3",
+    "page": 39
+   }
+  ],
+  "PF-J1A-0082": [
+   {
+    "num": "4.2",
+    "page": 19
+   },
+   {
+    "num": "6.2",
+    "page": 27
+   },
+   {
+    "num": "6.3",
+    "page": 33
+   }
+  ],
+  "PF-J1A-0501": [
+   {
+    "num": "4.3",
+    "page": 19
+   },
+   {
+    "num": "6.3",
+    "page": 36
+   }
+  ],
+  "CHUB.PATRIMOINE.DETAIL.LIRE": [
+   {
+    "num": "4.3",
+    "page": 19
+   },
+   {
+    "num": "5.2",
+    "page": 23
+   },
+   {
+    "num": "6.2",
+    "page": 27
+   },
+   {
+    "num": "6.3",
+    "page": 30
+   }
+  ],
+  "PF-J1A-0127": [
+   {
+    "num": "4.3",
+    "page": 19
+   },
+   {
+    "num": "6.2",
+    "page": 27
+   },
+   {
+    "num": "6.3",
+    "page": 33
+   }
+  ],
+  "CHUB.PATRIMOINE.ACTIFS.LISTER": [
+   {
+    "num": "4.3",
+    "page": 20
+   },
+   {
+    "num": "6.2",
+    "page": 27
+   },
+   {
+    "num": "6.3",
+    "page": 30
+   }
+  ],
+  "PF-J1A-0124": [
+   {
+    "num": "4.3",
+    "page": 20
+   },
+   {
+    "num": "6.2",
+    "page": 27
+   },
+   {
+    "num": "6.3",
+    "page": 39
+   }
+  ],
+  "CHUB.PATRIMOINE.ACTIFS.REEVALUER": [
+   {
+    "num": "4.3",
+    "page": 20
+   },
+   {
+    "num": "6.2",
+    "page": 28
+   },
+   {
+    "num": "6.3",
+    "page": 30
+   }
+  ],
+  "PF-J1A-0126": [
+   {
+    "num": "4.3",
+    "page": 20
+   },
+   {
+    "num": "6.2",
+    "page": 28
+   },
+   {
+    "num": "6.3",
+    "page": 39
+   }
+  ],
+  "CHUB.PATRIMOINE.ACTIFS.CEDER": [
+   {
+    "num": "4.3",
+    "page": 20
+   },
+   {
+    "num": "6.2",
+    "page": 28
+   },
+   {
+    "num": "6.3",
+    "page": 30
+   }
+  ],
+  "PF-J1A-0121": [
+   {
+    "num": "4.3",
+    "page": 20
+   },
+   {
+    "num": "6.2",
+    "page": 28
+   },
+   {
+    "num": "6.3",
+    "page": 39
+   }
+  ],
+  "PF-J1A-0497": [
+   {
+    "num": "4.3",
+    "page": 20
+   },
+   {
+    "num": "6.3",
+    "page": 36
+   }
+  ],
+  "CHUB.VISION.MODIFIER": [
+   {
+    "num": "4.3",
+    "page": 20
+   },
+   {
+    "num": "5.2",
+    "page": 23
+   },
+   {
+    "num": "6.2",
+    "page": 28
+   },
+   {
+    "num": "6.3",
+    "page": 31
+   }
+  ],
+  "CHUB.PROJECTION.CALCULER": [
+   {
+    "num": "4.3",
+    "page": 20
+   },
+   {
+    "num": "6.2",
+    "page": 28
+   },
+   {
+    "num": "6.3",
+    "page": 31
+   }
+  ],
+  "PF-J1A-0145": [
+   {
+    "num": "4.3",
+    "page": 20
+   },
+   {
+    "num": "6.2",
+    "page": 28
+   },
+   {
+    "num": "6.3",
+    "page": 39
+   }
+  ],
+  "PF-J1A-0112": [
+   {
+    "num": "4.3",
+    "page": 20
+   },
+   {
+    "num": "5.3",
+    "page": 23
+   },
+   {
+    "num": "6.1",
+    "page": 25
+   },
+   {
+    "num": "6.2",
+    "page": 28
+   },
+   {
+    "num": "6.3",
+    "page": 33
+   }
+  ],
+  "N3BPM362ANDACT_MPV_OBJECTIF_PRIMAIRE": [
+   {
+    "num": "4.3",
+    "page": 20
+   },
+   {
+    "num": "5.3",
+    "page": 24
+   },
+   {
+    "num": "6.1",
+    "page": 25
+   },
+   {
+    "num": "6.3",
+    "page": 33
+   }
+  ],
+  "PF-J1A-0113": [
+   {
+    "num": "4.3",
+    "page": 20
+   },
+   {
+    "num": "6.2",
+    "page": 28
+   },
+   {
+    "num": "6.3",
+    "page": 33
+   }
+  ],
+  "N3BPM372ANDACT_MPV_OBJECTIFS_ACTUALISER": [
+   {
+    "num": "4.3",
+    "page": 20
+   },
+   {
+    "num": "6.3",
+    "page": 33
+   }
+  ],
+  "CHUB.OBJECTIFS.LISTER": [
+   {
+    "num": "4.3",
+    "page": 20
+   },
+   {
+    "num": "5.2",
+    "page": 23
+   },
+   {
+    "num": "6.2",
+    "page": 28
+   },
+   {
+    "num": "6.3",
+    "page": 31
+   }
+  ],
+  "PF-J1A-0116": [
+   {
+    "num": "4.3",
+    "page": 20
+   },
+   {
+    "num": "6.2",
+    "page": 28
+   },
+   {
+    "num": "6.3",
+    "page": 34
+   }
+  ],
+  "N2BPM71ANDBACK_MPV_SUPPRIMER_OBJECTIF": [
+   {
+    "num": "4.3",
+    "page": 20
+   },
+   {
+    "num": "6.3",
+    "page": 34
+   }
+  ],
+  "CHUB.OBJECTIFS.SUPPRIMER": [
+   {
+    "num": "4.3",
+    "page": 20
+   },
+   {
+    "num": "6.2",
+    "page": 28
+   },
+   {
+    "num": "6.3",
+    "page": 31
+   }
+  ],
+  "PF-J1A-0114": [
+   {
+    "num": "4.3",
+    "page": 20
+   },
+   {
+    "num": "6.2",
+    "page": 28
+   },
+   {
+    "num": "6.3",
+    "page": 39
+   }
+  ],
+  "N2BPM282ANDBACK_MPV_MODIFIER_OBJECTIF": [
+   {
+    "num": "4.3",
+    "page": 20
+   },
+   {
+    "num": "6.3",
+    "page": 39
+   }
+  ],
+  "CHUB.OBJECTIFS.MODIFIER": [
+   {
+    "num": "4.3",
+    "page": 20
+   },
+   {
+    "num": "6.2",
+    "page": 28
+   },
+   {
+    "num": "6.3",
+    "page": 31
+   }
+  ],
+  "CHUB.2IAM.MANUEL.LIRE": [
+   {
+    "num": "5.1",
+    "page": 22
+   },
+   {
+    "num": "6.1",
+    "page": 25
+   }
+  ],
+  "CHUB.2IAM.ECRANS.LIRE": [
+   {
+    "num": "5.1",
+    "page": 22
+   },
+   {
+    "num": "6.1",
+    "page": 25
+   }
+  ],
+  "CHUB.PILOTAGE.CHIFFRE.LIRE": [
+   {
+    "num": "6.3",
+    "page": 29
+   }
+  ],
+  "CHUB.MOUVEMENTS.LIGNE.DETAIL": [
+   {
+    "num": "6.3",
+    "page": 29
+   }
+  ],
+  "N3BPM202ANDNAV_MPV_PROCHAINE_ETAPE": [
+   {
+    "num": "6.3",
+    "page": 30
+   }
+  ],
+  "N3BPM212ANDNAV_MPV_REGLER_ECHEANCES": [
+   {
+    "num": "6.3",
+    "page": 30
+   }
+  ],
+  "N3BPM232ANDCHAMP_MPV_HORIZON_CYCLES": [
+   {
+    "num": "6.3",
+    "page": 30
+   }
+  ],
+  "N3BPM252ANDNAV_MPV_REGLER_OBJECTIF": [
+   {
+    "num": "6.3",
+    "page": 30
+   }
+  ],
+  "CHUB.RECURRENCE.MODIFIER": [
+   {
+    "num": "6.3",
+    "page": 30
+   }
+  ],
+  "CHUB.RECURRENCE.ANNULER": [
+   {
+    "num": "6.3",
+    "page": 30
+   }
+  ],
+  "CHUB.PATRIMOINE.ACTIFS.LIRE": [
+   {
+    "num": "6.3",
+    "page": 30
+   }
+  ],
+  "CHUB.PATRIMOINE.ACTIFS.MODIFIER": [
+   {
+    "num": "6.3",
+    "page": 30
+   }
+  ],
+  "CHUB.CLOTURES.LISTER": [
+   {
+    "num": "6.3",
+    "page": 30
+   }
+  ],
+  "N3BPM322ANDNAV_MPV_PREPARER_CLOTURE": [
+   {
+    "num": "6.3",
+    "page": 30
+   }
+  ],
+  "N3BPM332ANDNAV_MPV_OBJECTIF_PROJECTION": [
+   {
+    "num": "6.3",
+    "page": 30
+   }
+  ],
+  "N3BPM352ANDNAV_MPV_TOUS_LES_BILANS": [
+   {
+    "num": "6.3",
+    "page": 31
+   }
+  ],
+  "N3BPM382ANDCHAMP_MPV_RECHERCHE_OBJECTIF": [
+   {
+    "num": "6.3",
+    "page": 31
+   }
+  ],
+  "N3BPM392ANDCHAMP_MPV_FILTRE_TYPE_OBJECTIF": [
+   {
+    "num": "6.3",
+    "page": 31
+   }
+  ],
+  "N3BPM402ANDCHAMP_MPV_FILTRE_STATUT_OBJECTIF": [
+   {
+    "num": "6.3",
+    "page": 31
+   }
+  ],
+  "N3BPM412ANDCHAMP_MPV_TRI_OBJECTIF": [
+   {
+    "num": "6.3",
+    "page": 31
+   }
+  ],
+  "N3BPM422ANDNAV_MPV_OUVRIR_PROJETS": [
+   {
+    "num": "6.3",
+    "page": 31
+   }
+  ],
+  "CHUB.PATRIMOINE.MODIFIER": [
+   {
+    "num": "6.3",
+    "page": 31
+   }
+  ],
+  "CHUB.BILANS.DETAIL.LIRE": [
+   {
+    "num": "6.3",
+    "page": 31
+   }
+  ],
+  "CHUB.PROJETS.DETAIL.LIRE": [
+   {
+    "num": "6.3",
+    "page": 31
+   }
+  ],
+  "CHUB.PROJET.DEPASSEMENT.DECIDER": [
+   {
+    "num": "6.3",
+    "page": 31
+   }
+  ],
+  "CHUB.TACHE.PART.LIBERER": [
+   {
+    "num": "6.3",
+    "page": 31
+   }
+  ],
+  "CHUB.TACHE.BUDGET.DECIDER": [
+   {
+    "num": "6.3",
+    "page": 31
+   }
+  ],
+  "CHUB.PROJET.DEPASSEMENT.DEMANDER": [
+   {
+    "num": "6.3",
+    "page": 31
+   }
+  ],
+  "CHUB.PROJET.DEPASSEMENTS.FACTURER": [
+   {
+    "num": "6.3",
+    "page": 31
+   }
+  ],
+  "N3BPM91ANDNAV_MPV_ACCUEIL": [
+   {
+    "num": "6.3",
+    "page": 32
+   }
+  ],
+  "N3BPM102ANDACT_MPV_PERIODE_PRECEDENTE": [
+   {
+    "num": "6.3",
+    "page": 32
+   }
+  ],
+  "N3BPM112ANDACT_MPV_PERIODE_SUIVANTE": [
+   {
+    "num": "6.3",
+    "page": 32
+   }
+  ],
+  "N3BPM122ANDACT_MPV_PERIODE_AUJOURDHUI": [
+   {
+    "num": "6.3",
+    "page": 32
+   }
+  ],
+  "N3BPM132ANDNAV_MPV_MENU_NOUVEAU": [
+   {
+    "num": "6.3",
+    "page": 32
+   }
+  ],
+  "N3BPM142ANDNAV_MPV_OUTILS_RAIL": [
+   {
+    "num": "6.3",
+    "page": 32
+   }
+  ],
+  "N3BPM152ANDNAV_MPV_PAGE_PRECEDENTE": [
+   {
+    "num": "6.3",
+    "page": 32
+   }
+  ],
+  "N3BPM162ANDNAV_MPV_PAGE_SUIVANTE": [
+   {
+    "num": "6.3",
+    "page": 32
+   }
+  ],
+  "N3BPM172ANDNAV_MPV_FINALISER_CLOTURE": [
+   {
+    "num": "6.3",
+    "page": 32
+   }
+  ],
+  "N3BPM182ANDACT_MPV_CREER_DEPENSE_RAPIDE": [
+   {
+    "num": "6.3",
+    "page": 32
+   }
+  ],
+  "N3BPM192ANDACT_MPV_CREER_ENTREE_RAPIDE": [
+   {
+    "num": "6.3",
+    "page": 32
+   }
+  ],
+  "N3BPM532ANDACT_MPV_SAISIR_OPERATION": [
+   {
+    "num": "6.3",
+    "page": 33
+   }
+  ],
+  "N3BPM222ANDZONE_MPV_METEO": [
+   {
+    "num": "6.3",
+    "page": 33
+   }
+  ],
+  "N3BPM242ANDZONE_MPV_TRESORERIE": [
+   {
+    "num": "6.3",
+    "page": 33
+   }
+  ],
+  "N3BPM262ANDZONE_MPV_DIRECTIVES": [
+   {
+    "num": "6.3",
+    "page": 33
+   }
+  ],
+  "N3BPM342ANDZONE_MPV_STOCK_PATRIMOINE": [
+   {
+    "num": "6.3",
+    "page": 33
+   }
+  ],
+  "N3BPM652ANDACT_MPV_CREER_OBJECTIF_PROJ": [
+   {
+    "num": "6.3",
+    "page": 33
+   }
+  ],
+  "N2BPM01ANDBACK_MPV_SYNTHESE": [
+   {
+    "num": "6.3",
+    "page": 33
+   }
+  ],
+  "N2BPM11ANDBACK_MPV_PROJETS": [
+   {
+    "num": "6.3",
+    "page": 33
+   }
+  ],
+  "N2BPM21ANDBACK_MPV_PLAFONDS": [
+   {
+    "num": "6.3",
+    "page": 33
+   }
+  ],
+  "N2BPM31ANDBACK_MPV_BILANS": [
+   {
+    "num": "6.3",
+    "page": 33
+   }
+  ],
+  "N2BPM61ANDBACK_MPV_SIMULER_PLAFONDS": [
+   {
+    "num": "6.3",
+    "page": 34
+   }
+  ],
+  "CHUB.OPERATION.ANNULER_REGLEMENT": [
+   {
+    "num": "6.3",
+    "page": 34
+   }
+  ],
+  "CHUB.RECURRENCE.ECARTER_ECHEANCE": [
+   {
+    "num": "6.3",
+    "page": 34
+   }
+  ],
+  "CHUB.RECURRENCE.RETABLIR_ECHEANCE": [
+   {
+    "num": "6.3",
+    "page": 34
+   }
+  ],
+  "N3BPM522ANDNAV_MPV_VOLET_MOUVEMENTS": [
+   {
+    "num": "6.3",
+    "page": 34
+   }
+  ],
+  "CHUB.POSTES.SYNTHESE.LIRE": [
+   {
+    "num": "6.3",
+    "page": 34
+   }
+  ],
+  "N3BPM612ANDCHAMP_MPV_NOM_POSTE": [
+   {
+    "num": "6.3",
+    "page": 34
+   }
+  ],
+  "N3BPM622ANDCHAMP_MPV_SENS_POSTE": [
+   {
+    "num": "6.3",
+    "page": 34
+   }
+  ],
+  "N3BPM632ANDNAV_MPV_VERS_PLAFONDS": [
+   {
+    "num": "6.3",
+    "page": 34
+   }
+  ],
+  "N3BPM782ANDNAV_MPV_VERS_CLOTURE": [
+   {
+    "num": "6.3",
+    "page": 35
+   }
+  ],
+  "CHUB.PROJET.ABANDONNER": [
+   {
+    "num": "6.3",
+    "page": 35
+   }
+  ],
+  "CHUB.PROJET.REPRENDRE": [
+   {
+    "num": "6.3",
+    "page": 35
+   }
+  ],
+  "CHUB.TACHE.RETOUR.CONFIGURER": [
+   {
+    "num": "6.3",
+    "page": 35
+   }
+  ],
+  "CHUB.TACHE.BUDGET.DEMANDER": [
+   {
+    "num": "6.3",
+    "page": 35
+   }
+  ],
+  "CHUB.MOUVEMENTS.FLUX_PROJETS.LIRE": [
+   {
+    "num": "6.3",
+    "page": 35
+   }
+  ],
+  "CHUB.MOUVEMENTS.HISTORIQUE.LIRE": [
+   {
+    "num": "6.3",
+    "page": 35
+   }
+  ],
+  "PF-J1A-0486": [
+   {
+    "num": "6.3",
+    "page": 35
+   }
+  ],
+  "N3BPM542ANDNAV_MPV_IMPORT_BANCAIRE": [
+   {
+    "num": "6.3",
+    "page": 35
+   }
+  ],
+  "N3BPM552ANDACT_MPV_REINIT_FILTRES_MOUV": [
+   {
+    "num": "6.3",
+    "page": 35
+   }
+  ],
+  "N3BPM562ANDNAV_MPV_REVOIR_PLAFONDS": [
+   {
+    "num": "6.3",
+    "page": 35
+   }
+  ],
+  "N3BPM572ANDACT_MPV_FIXER_PLAFOND": [
+   {
+    "num": "6.3",
+    "page": 36
+   }
+  ],
+  "PF-J1A-0472": [
+   {
+    "num": "6.3",
+    "page": 36
+   }
+  ],
+  "N3BPM582ANDNAV_MPV_AJOUTER_POSTE_PLAFOND": [
+   {
+    "num": "6.3",
+    "page": 36
+   }
+  ],
+  "N3BPM592ANDACT_MPV_CREER_POSTE": [
+   {
+    "num": "6.3",
+    "page": 36
+   }
+  ],
+  "N3BPM602ANDACT_MPV_ACTUALISER_POSTES": [
+   {
+    "num": "6.3",
+    "page": 36
+   }
+  ],
+  "N2BPM142ANDBACK_MPV_POSTES_LIRE": [
+   {
+    "num": "6.3",
+    "page": 36
+   }
+  ],
+  "N3BPM642ANDACT_MPV_ENREGISTRER_CAP": [
+   {
+    "num": "6.3",
+    "page": 36
+   }
+  ],
+  "N3BPM662ANDACT_MPV_REINITIALISER_CAP": [
+   {
+    "num": "6.3",
+    "page": 36
+   }
+  ],
+  "N3BPM672ANDCHAMP_MPV_RENDEMENT_ANNUEL": [
+   {
+    "num": "6.3",
+    "page": 36
+   }
+  ],
+  "N3BPM682ANDACT_MPV_OUVRIR_AJOUT_ACTIF": [
+   {
+    "num": "6.3",
+    "page": 36
+   }
+  ],
+  "N3BPM702ANDCHAMP_MPV_LIBELLE_ACTIF": [
+   {
+    "num": "6.3",
+    "page": 36
+   }
+  ],
+  "N3BPM712ANDCHAMP_MPV_VALEUR_ACTIF": [
+   {
+    "num": "6.3",
+    "page": 36
+   }
+  ],
+  "N3BPM722ANDCHAMP_MPV_FINANCEMENT_ACTIF": [
+   {
+    "num": "6.3",
+    "page": 36
+   }
+  ],
+  "N3BPM692ANDACT_MPV_CREER_ACTIF": [
+   {
+    "num": "6.3",
+    "page": 37
+   }
+  ],
+  "PF-J1A-0478": [
+   {
+    "num": "6.3",
+    "page": 37
+   }
+  ],
+  "N3BPM732ANDNAV_MPV_TOGGLE_POINTS_CLOTURE": [
+   {
+    "num": "6.3",
+    "page": 37
+   }
+  ],
+  "N3BPM742ANDNAV_MPV_BILAN_DETAIL_CLOTURE": [
+   {
+    "num": "6.3",
+    "page": 37
+   }
+  ],
+  "N3BPM752ANDACT_MPV_OUVRIR_FINALISER_CLOTURE": [
+   {
+    "num": "6.3",
+    "page": 37
+   }
+  ],
+  "N2BPM222ANDBACK_MPV_CLOTURE_FINALISER": [
+   {
+    "num": "6.3",
+    "page": 37
+   }
+  ],
+  "N3BPM762ANDACT_MPV_ENREGISTRER_CYCLE": [
+   {
+    "num": "6.3",
+    "page": 37
+   }
+  ],
+  "N3BPM772ANDACT_MPV_ACTUALISER_CYCLE": [
+   {
+    "num": "6.3",
+    "page": 37
+   }
+  ],
+  "N2BPM202ANDBACK_MPV_CLOTURE_LIRE": [
+   {
+    "num": "6.3",
+    "page": 37
+   }
+  ],
+  "PF-J1A-0466": [
+   {
+    "num": "6.3",
+    "page": 37
+   }
+  ],
+  "N3BPM792ANDNAV_MPV_LIRE_BILAN_EN_COURS": [
+   {
+    "num": "6.3",
+    "page": 37
+   }
+  ],
+  "N3BPM802ANDNAV_MPV_CLOTURER_DEPUIS_BILANS": [
+   {
+    "num": "6.3",
+    "page": 37
+   }
+  ],
+  "N3BPM812ANDACT_MPV_ANALYSER_IMPORT": [
+   {
+    "num": "6.3",
+    "page": 37
+   }
+  ],
+  "N3BPM822ANDACT_MPV_EXECUTER_IMPORT": [
+   {
+    "num": "6.3",
+    "page": 37
+   }
+  ],
+  "N3BPM832ANDCHAMP_MPV_CADENCE_OPERATION": [
+   {
+    "num": "6.3",
+    "page": 38
+   }
+  ],
+  "N3BPM842ANDCHAMP_MPV_MONTANT_OPERATION": [
+   {
+    "num": "6.3",
+    "page": 38
+   }
+  ],
+  "N3BPM852ANDCHAMP_MPV_POSTE_OPERATION": [
+   {
+    "num": "6.3",
+    "page": 38
+   }
+  ],
+  "N2BPM81ANDBACK_MPV_TABLEAU_BORD": [
+   {
+    "num": "6.3",
+    "page": 38
+   }
+  ],
+  "N2BPM91ANDBACK_MPV_REGISTRE": [
+   {
+    "num": "6.3",
+    "page": 38
+   }
+  ],
+  "N2BPM102ANDBACK_MPV_MODIFIER_OPERATION": [
+   {
+    "num": "6.3",
+    "page": 38
+   }
+  ],
+  "N2BPM112ANDBACK_MPV_REGLER_OPERATION": [
+   {
+    "num": "6.3",
+    "page": 38
+   }
+  ],
+  "N2BPM122ANDBACK_MPV_ANNULER_OPERATION": [
+   {
+    "num": "6.3",
+    "page": 38
+   }
+  ],
+  "N2BPM152ANDBACK_MPV_CREER_PROJET": [
+   {
+    "num": "6.3",
+    "page": 38
+   }
+  ],
+  "N2BPM162ANDBACK_MPV_ALLOUER_ENVELOPPE": [
+   {
+    "num": "6.3",
+    "page": 38
+   }
+  ],
+  "N2BPM172ANDBACK_MPV_TACHES_LIRE": [
+   {
+    "num": "6.3",
+    "page": 38
+   }
+  ],
+  "N2BPM182ANDBACK_MPV_CREER_TACHE": [
+   {
+    "num": "6.3",
+    "page": 38
+   }
+  ],
+  "N2BPM192ANDBACK_MPV_DEFINIR_PART_TACHE": [
+   {
+    "num": "6.3",
+    "page": 39
+   }
+  ],
+  "N2BPM212ANDBACK_MPV_CLOTURE_DECIDER": [
+   {
+    "num": "6.3",
+    "page": 39
+   }
+  ],
+  "N2BPM232ANDBACK_MPV_PROJECTION": [
+   {
+    "num": "6.3",
+    "page": 39
+   }
+  ],
+  "N2BPM242ANDBACK_MPV_ACTIFS_LISTER": [
+   {
+    "num": "6.3",
+    "page": 39
+   }
+  ],
+  "N2BPM252ANDBACK_MPV_ACTIFS_REEVALUER": [
+   {
+    "num": "6.3",
+    "page": 39
+   }
+  ],
+  "N2BPM262ANDBACK_MPV_ACTIFS_CEDER": [
+   {
+    "num": "6.3",
+    "page": 39
+   }
+  ],
+  "N2BPM272ANDBACK_MPV_REGLEMENTS_CYCLE": [
+   {
+    "num": "6.3",
+    "page": 39
+   }
+  ],
+  "PF-J1A-0083": [
+   {
+    "num": "6.3",
+    "page": 39
+   }
+  ],
+  "CHUB.BUDGET.RECURRENCES.LISTER": [
+   {
+    "num": "6.3",
+    "page": 39
+   }
+  ],
+  "PF-J1A-0085": [
+   {
+    "num": "6.3",
+    "page": 39
+   }
+  ],
+  "CHUB.CLOTURE.APERCU.LIRE": [
+   {
+    "num": "6.3",
+    "page": 39
+   }
+  ],
+  "PF-J1A-0087": [
+   {
+    "num": "6.3",
+    "page": 40
+   }
+  ],
+  "CHUB.CLOTURE.DIRECTE.EXECUTER": [
+   {
+    "num": "6.3",
+    "page": 40
+   }
+  ],
+  "PF-J1A-0090": [
+   {
+    "num": "6.3",
+    "page": 40
+   }
+  ],
+  "PF-J1A-0091": [
+   {
+    "num": "6.3",
+    "page": 40
+   }
+  ],
+  "PF-J1A-0092": [
+   {
+    "num": "6.3",
+    "page": 40
+   }
+  ],
+  "CHUB.COMPOSITION.PREPARATION.LIRE": [
+   {
+    "num": "6.3",
+    "page": 40
+   }
+  ],
+  "PF-J1A-0093": [
+   {
+    "num": "6.3",
+    "page": 40
+   }
+  ],
+  "CHUB.COMPOSITION.PREPARER": [
+   {
+    "num": "6.3",
+    "page": 40
+   }
+  ],
+  "PF-J1A-0095": [
+   {
+    "num": "6.3",
+    "page": 40
+   }
+  ],
+  "CHUB.CYCLE.HORLOGE.LIRE": [
+   {
+    "num": "6.3",
+    "page": 40
+   }
+  ],
+  "PF-J1A-0096": [
+   {
+    "num": "6.3",
+    "page": 40
+   }
+  ],
+  "PF-J1A-0097": [
+   {
+    "num": "6.3",
+    "page": 40
+   }
+  ],
+  "CHUB.CYCLE.PERIODE_PAR_DATE.LIRE": [
+   {
+    "num": "6.3",
+    "page": 40
+   }
+  ],
+  "PF-J1A-0098": [
+   {
+    "num": "6.3",
+    "page": 40
+   }
+  ],
+  "CHUB.CYCLE.PERIODES.LISTER": [
+   {
+    "num": "6.3",
+    "page": 40
+   }
+  ],
+  "PF-J1A-0099": [
+   {
+    "num": "6.3",
+    "page": 40
+   }
+  ],
+  "CHUB.DEMARRAGE.EXECUTER": [
+   {
+    "num": "6.3",
+    "page": 40
+   }
+  ],
+  "PF-J1A-0100": [
+   {
+    "num": "6.3",
+    "page": 40
+   }
+  ],
+  "PF-J1A-0103": [
+   {
+    "num": "6.3",
+    "page": 40
+   }
+  ],
+  "CHUB.MOUVEMENTS.ECHEANCES_DUES.LIRE": [
+   {
+    "num": "6.3",
+    "page": 40
+   }
+  ],
+  "PF-J1A-0104": [
+   {
+    "num": "6.3",
+    "page": 40
+   }
+  ],
+  "PF-J1A-0105": [
+   {
+    "num": "6.3",
+    "page": 40
+   }
+  ],
+  "PF-J1A-0108": [
+   {
+    "num": "6.3",
+    "page": 40
+   }
+  ],
+  "PF-J1A-0111": [
+   {
+    "num": "6.3",
+    "page": 40
+   }
+  ],
+  "CHUB.MOUVEMENTS.REVENUS.LIRE": [
+   {
+    "num": "6.3",
+    "page": 40
+   }
+  ],
+  "PF-J1A-0115": [
+   {
+    "num": "6.3",
+    "page": 40
+   }
+  ],
+  "CHUB.OBJECTIFS.PROVISIONS.LIRE": [
+   {
+    "num": "6.3",
+    "page": 40
+   }
+  ],
+  "PF-J1A-0118": [
+   {
+    "num": "6.3",
+    "page": 40
+   }
+  ],
+  "PF-J1A-0123": [
+   {
+    "num": "6.3",
+    "page": 40
+   }
+  ],
+  "PF-J1A-0125": [
+   {
+    "num": "6.3",
+    "page": 41
+   }
+  ],
+  "PF-J1A-0128": [
+   {
+    "num": "6.3",
+    "page": 41
+   }
+  ],
+  "PF-J1A-0129": [
+   {
+    "num": "6.3",
+    "page": 41
+   }
+  ],
+  "PF-J1A-0131": [
+   {
+    "num": "6.3",
+    "page": 41
+   }
+  ],
+  "PF-J1A-0132": [
+   {
+    "num": "6.3",
+    "page": 41
+   }
+  ],
+  "CHUB.PILOTAGE.IMPACT_BUDGETS.LIRE": [
+   {
+    "num": "6.3",
+    "page": 41
+   }
+  ],
+  "PF-J1A-0140": [
+   {
+    "num": "6.3",
+    "page": 41
+   }
+  ],
+  "CHUB.PLAFONDS.REVUE.LIRE": [
+   {
+    "num": "6.3",
+    "page": 41
+   }
+  ],
+  "PF-J1A-0144": [
+   {
+    "num": "6.3",
+    "page": 41
+   }
+  ],
+  "PF-J1A-0146": [
+   {
+    "num": "6.3",
+    "page": 41
+   }
+  ],
+  "PF-J1A-0147": [
+   {
+    "num": "6.3",
+    "page": 41
+   }
+  ],
+  "PF-J1A-0148": [
+   {
+    "num": "6.3",
+    "page": 41
+   }
+  ],
+  "PF-J1A-0149": [
+   {
+    "num": "6.3",
+    "page": 41
+   }
+  ],
+  "PF-J1A-0151": [
+   {
+    "num": "6.3",
+    "page": 41
+   }
+  ],
+  "PF-J1A-0152": [
+   {
+    "num": "6.3",
+    "page": 41
+   }
+  ],
+  "PF-J1A-0153": [
+   {
+    "num": "6.3",
+    "page": 41
+   }
+  ],
+  "PF-J1A-0154": [
+   {
+    "num": "6.3",
+    "page": 41
+   }
+  ],
+  "CHUB.PROJETS.BRANCHE_VIE.CREER": [
+   {
+    "num": "6.3",
+    "page": 41
+   }
+  ],
+  "PF-J1A-0155": [
+   {
+    "num": "6.3",
+    "page": 41
+   }
+  ],
+  "CHUB.PROJETS.BRANCHES_VIE.LISTER": [
+   {
+    "num": "6.3",
+    "page": 41
+   }
+  ],
+  "PF-J1A-0157": [
+   {
+    "num": "6.3",
+    "page": 41
+   }
+  ],
+  "PF-J1A-0159": [
+   {
+    "num": "6.3",
+    "page": 41
+   }
+  ],
+  "PF-J1A-0160": [
+   {
+    "num": "6.3",
+    "page": 42
+   }
+  ],
+  "PF-J1A-0161": [
+   {
+    "num": "6.3",
+    "page": 42
+   }
+  ],
+  "PF-J1A-0163": [
+   {
+    "num": "6.3",
+    "page": 42
+   }
+  ],
+  "PF-J1A-0164": [
+   {
+    "num": "6.3",
+    "page": 42
+   }
+  ],
+  "PF-J1A-0165": [
+   {
+    "num": "6.3",
+    "page": 42
+   }
+  ],
+  "PF-J1A-0167": [
+   {
+    "num": "6.3",
+    "page": 42
+   }
+  ],
+  "PF-J1A-0168": [
+   {
+    "num": "6.3",
+    "page": 42
+   }
+  ]
+ }
+}

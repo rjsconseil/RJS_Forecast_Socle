@@ -5,7 +5,7 @@
 | **Famille** | Développement (`docs/developpement/`) |
 | **Public cible** | Développeurs back-office, front Angular, SQL et agents IA |
 | **Strates couvertes** | `S1` (SQL `M_`/`F_`) · `S2` (`m_shell`/`f_shell`) · `S3` (`N0`–`N3`) · `S4` (`CHUB`) · `S5` (Zone Tampon) · `S6` (Interfaces) |
-| **Statut** | **Officiel V1.3** — Référence prescriptive alignée sur la Bible `0..11` |
+| **Statut** | **Officiel V2.0** — Référence prescriptive alignée sur la Bible `0..11` et la topologie Bi-Jambe |
 | **Documents liés** | [Tome 10](../socle/Tome10-DOCUMENTATION-CHUB-MOTEUR-ET-ARCHITECTURE-FORECAST-GPT.md) · [Tome 5](../socle/Tome5-DOCUMENTATION-CHUB-MOTEUR-ET-SECTIONS.md) · [Tome 11](../socle/Tome11-DOCUMENTATION-MOTEUR-FINANCEMENT.md) · [Tome 7](../socle/Tome7-DOCUMENTATION-CHUB-FABRIQUE-FONCTIONNELLE.md) · [Tome 0](../socle/Tome0-DOCUMENTATION-CHUB.md) |
 
 ---
@@ -13,22 +13,33 @@
 ## 1. Démarrer de zéro au premier commit vert
 
 ### 1.1 Prérequis et règle d'isolation des dossiers
-- **Outils requis** : Node.js `>= 22.22`, PostgreSQL `>= 16`, Git, et Playwright Chromium (`npx playwright-core install chromium`) pour les scénarios E2E.
+- **Outils requis** : Node.js `>= 22.22`, PostgreSQL `17` (local `17.x`, ou `>= 16` minimum), Git, et Playwright Chromium (`npx playwright-core install chromium`) pour les scénarios E2E.
 - **Règle d'or absolue** : **ne jamais lancer tests, jeux d'essai ou certification sur la base réelle du site** (`rjs_forecast`, pointée par `api/data/site.env`). Travailler dans un worktree dédié (`RJS_Forecast_Travail/`) ou avec `SOCLE_PG_URL_ESSAIS` pointant vers une base jetable dédiée (`socle_test`) où chaque test crée puis détruit son propre schéma `essai_<uuid>`.
+
+> **Architecture V2.0 Bi-Jambe PG 17 (6 ports & 3 moteurs)** : la plateforme complète tourne en mode `bi-jambe` (`api/data/plateforme-topologie.json`) avec 6 ports locaux :
+> - `:4300` : site Angular / `site-server.mjs` ;
+> - `:3400` : dispatcheur Bi-CHUB (`scripts/dispatcheur-bi-chub.mjs`) ;
+> - `:3410` : **Jambe 1** (`serveur-jambe1.mjs`, schéma `public`, **gelée** sous garde `npm run controle:gel-jambe1`) ;
+> - `:3420` : **Jambe 2 Exploitation** (`serveur-jambe2.mjs`, schémas `"Program"` + `"Operations"`, 14 middlewares N2 `ops-*`/`dev-*` + 3 apps N3 `programme`/`exp`/`forge`) ;
+> - `:3430` : **Moteur Autonome 2IAM** (`2m_moteur/`, `2M_*`, schéma `"2IAM"`, `serveur-2iam.mjs`) ;
+> - `:3440` : **Moteur Autonome de Financement** (`f_moteur/`, `F_*`, schéma `"Financement"`, `serveur-financement.mjs`, détaché de la Jambe 2 en Option 3A).
 
 ```bash
 # 1. Installer les dépendances (racine + site Angular)
 npm ci && npm ci --prefix web
 
-# 2. Démarrer une base PostgreSQL 16 jetable (ou utiliser votre instance locale socle_test)
+# 2. Démarrer une base PostgreSQL 17 jetable (ou utiliser votre instance locale socle_test)
 docker compose -f docker-compose.test.yml up -d --wait
 export SOCLE_PG_URL_ESSAIS=postgres://rjs:rjs@localhost:5544/socle_test
 
-# 3. Lancer l'environnement de développement local (API :3410 + Angular :4300)
+# 3. Lancer l'environnement de développement local (mono-jambe :3410 + :4300, ou Bi-Jambe 6 ports)
 npm start
+# ou topologie V2.0 complète :
+npm run start:bi-jambe
+npm run topologie:verifier
 
 # 4. Vérifier que votre poste est au vert avant toute modification
-npm run api:check && npm run lint && npm run contrat
+npm run api:check && npm run lint && npm run contrat && npm run controle:gel-jambe1
 ```
 
 ### 1.2 Ordre de lecture conseillé (30 minutes)
@@ -43,25 +54,26 @@ npm run api:check && npm run lint && npm run contrat
 
 ```mermaid
 flowchart TB
-  S6["S6 · Interfaces Angular (Présentation pure)\nmon-projet-de-vie/ · famille/ · financer/ · bpm/"]
+  S6["S6 · Interfaces Angular (Présentation pure)\nJ1 : mon-projet-de-vie/ · famille/ · financement/\nJ2 : programme/ · exp/ · forge/ · suite-cadre/"]
   S5["S5 · Coquille neutre (/forecast) & Zone Tampon\nplatform/tampon/ (creerRelaisEcran, champsVisibles)"]
-  S4["S4 · Goulet CHUB (protocole 1.0.0)\nPOST /api/chub/demande · GET /api/chub/flux · POST /api/chub/telecharger"]
-  S3["S3 · Modules Métier N0 → N3\nN3 (bpm, famille, financer) → N2 (budget, patrimoine, financement, cycle, calendar…) → N1 (core) → N0 (socle)"]
-  S2["S2 · Enveloppes Moteur N-1\napi/src/moteur/ (m_*, M_EXT_*) · f_moteur/ (f_*, F_EXT_*)"]
-  S1["S1 · Cœur SQL PostgreSQL 16\nbase-de-donnees/moteur/ (M_*) · base-de-donnees/objets/ (PROC_*) · f_moteur/base-de-donnees/ (F_*)"]
+  S4["S4 · Goulet Bi-CHUB V2.0 (protocole 1.0.0 · :3400 / :4300)\nPOST /api/chub/demande · GET /api/chub/flux · POST /api/chub/telecharger"]
+  S3["S3 · Modules Métier N0 → N3 (31 modules Bi-Jambe)\nJ1 (:3410 · 14 modules) · J2 (:3420 · 14 middlewares N2 ops-*/dev-* + 3 apps N3)"]
+  S2["S2 · Enveloppes Moteur N-1\napi/src/moteur/ (m_*) · f_moteur/ (:3440 · f_*) · 2m_moteur/ (:3430 · 2m_*)"]
+  S1["S1 · Cœur SQL PostgreSQL 17 (5 schémas)\npublic (M_*) · Program & Operations (PRG_*/EP_*) · Financement (F_*) · 2IAM (2M_*)"]
 
   S6 -->|"Props & événements (Frontière #1)"| S5
   S5 -->|"ChubClient uniquement (Porte #2)"| S4
-  S4 -->|"CHUB_CATALOGUE (bijection 100 %)"| S3
-  S3 -->|"Pistons M_EXT_* / F_EXT_*"| S2
+  S4 -->|"CHUB_CATALOGUE (563 + moteurs autonomes)"| S3
+  S3 -->|"Pistons M_EXT_* / F_EXT_* / 2M_EXT_*"| S2
   S2 -->|"2 RTT max (M_PROC_ouvrir_lots)"| S1
 ```
 
-### 2.1 Règles du Cœur SQL et des deux Moteurs (`M_` et `F_`)
-- **Préfixes réservés exclusifs (`controle:moteur` bloquant en CI)** :
+### 2.1 Règles du Cœur SQL et des trois Moteurs (`M_`, `F_` et `2M_`)
+- **Préfixes réservés exclusifs (`controle:moteur` et `controle:moteur2iam` bloquants en CI)** :
   - Tout objet SQL du moteur général commence par `M_` (`M_EXT_` pour la transmission, `M_EXT_{0,1,2}_` pour les pistons SQL, `M_EXT_{C,G,H,T,L}_` pour les extensions JS) ; en JavaScript, tout identifiant moteur (hors noms de classes) commence par `m_`.
-  - Tout objet SQL du **Moteur de Financement autonome** (`f_moteur/`) commence par `F_` (`F_EXT_`, `F_EXT_{0-9}_`, `F_EXT_{A-Z}_`) et en JS par `f_`.
-  - **Interdiction absolue** de nommer une table, colonne, fonction ou variable personnalisée en `M_`/`m_` ou `F_`/`f_` en dehors de son moteur respectif.
+  - Tout objet SQL du **Moteur de Financement autonome** (`f_moteur/`, `:3440`) commence par `F_` (`F_EXT_`, `F_EXT_{0-9}_`, `F_EXT_{A-Z}_`) et en JS par `f_`.
+  - Tout objet SQL du **Moteur Autonome 2IAM** (`2m_moteur/`, `:3430`, schéma `"2IAM"`) commence par `2M_` (`2M_EXT_*`) et est vérifié par `npm run controle:moteur2iam`.
+  - **Interdiction absolue** de nommer une table, colonne, fonction ou variable personnalisée en `M_`/`m_`, `F_`/`f_` ou `2M_` en dehors de son moteur respectif.
 - **Zéro DDL au démarrage** : toute création ou modification de table, colonne, contrainte `CHECK`, clé étrangère ou procédure vit dans `base-de-donnees/` (et `f_moteur/base-de-donnees/`). L'API vérifie la version d'installation au boot (`BASE_NON_INSTALLEE` sinon) et n'exécute jamais de `CREATE`/`ALTER`.
 - **Zéro calcul métier en JavaScript (`controle:calculs-js` verrouillé à `0 / 0`)** : toute règle arithmétique, agrégation, plafond, ventilation, valorisation d'actif ou projection s'exécute en PostgreSQL via les procédures `PROC_*` et le pré-compilateur `@formule(...)`. Les modules JS consomment exclusivement les lectures nommées (`socle.lecture(state, '<nom>')`) ; les fonctions utilitaires purement techniques ou de tri sans état sont déclarées en fonctions pures top-level.
 - **Mise à jour du dictionnaire** : après toute évolution de table ou de colonne SQL, exécuter `npm run base:champs -- --ecrire` puis vérifier `npm run base:champs -- --verifier`.
@@ -82,13 +94,13 @@ flowchart TB
 
 ### 3.2 Écritures atomiques, idempotence et concurrence optimiste
 - Toute mutation passe par `om.command(nom, ctx, input, (tx) => …, { creation })` ou `om.M_EXT_L_muter(...)`.
-- **Créations (`creation: true`)** : exigent une clé d'idempotence `requestKey` (`M_receipts`), garantissant qu'un rejeu réseau rend exactement le même objet (`replayed: true`) sans doublon.
+- **Créations (`creation: true`)** : exigent une clé d'idempotence `requestKey` stockée dans **`SY_creation_requests`** (côté moteur `M_` ; `F_receipts` côté moteur `F_` et `2M_recus` côté moteur `2IAM`), garantissant qu'un rejeu réseau rend exactement le même objet (`replayed: true`) sans doublon.
 - **Modifications / suppressions** : exigent `expectedRevision` (`om.checkRevision`), retournant `409 STALE_VERSION` en cas d'écriture concurrente.
-- **Modularité `N2 ↔ N3`** : un module `N2` ne nomme **jamais** une application `N3` dans son code. Il lit ses réglages modulables via `socle.configService(state)['<cle>']` (résolus automatiquement à partir de la signature de l'application appelante dans `M_app_service_params`). Un module `N3` déclare sa signature et ses valeurs par défaut dans son fichier `services.mjs` et peut lire ses propres paramètres via `socle.profilApplication(state)`.
+- **Modularité `N2 ↔ N3`** : un module `N2` ne nomme **jamais** une application `N3` dans son code. Il lit ses réglages modulables via `socle.configService(state)['<cle>']` (résolus automatiquement à partir de la signature de l'application appelante dans **`M_app_module_params`**). Un module `N3` déclare sa signature et ses valeurs par défaut dans son fichier `services.mjs` et peut lire ses propres paramètres via `socle.profilApplication(state)`.
 - **Appels entre applications `N3`** : une application `N3` n'appelle une autre application `N3` que si toutes deux appartiennent à un même groupe actif déclaré dans `M_app_groups` (voir [Applications et services](../socle/APPLICATIONS-ET-SERVICES.md)).
 
 ### 3.3 Ajouter une nouvelle application `N3` ou une application autonome (`AA_`)
-- **Nouvelle application `N3` du socle** : créer le dossier `api/src/modules/<app>/` (avec `index.mjs`, `services.mjs`, `routes.mjs`), sa fiche déclarative `shared/applications/<app>.json`, l'inscrire dans `api/src/modules/index.mjs` et dans `CHUB_CATALOGUE`, puis enregistrer son interface dans `M_interfaces`. Voir [Tome 8](../socle/Tome8-DOCUMENTATION-CHUB-APPLICATIONS-ET-EVOLUTIONS.md).
+- **Nouvelle application `N3` du socle** : créer le dossier `api/src/modules/<app>/` (avec `index.mjs`, `services.mjs`, `routes.mjs`, `demandes.mjs`) et poser sa **fiche déclarative unique** `shared/applications/<app>.json` (incluant `categorie` et `moteur: "principal" | "exploitation"`). L'assistant CLI `npm run app:creer` ou l'atelier `/forge` génèrent ce squelette ; `shared/moteur/m_inscriptions.mjs` alimente automatiquement `SOCLE_MODULES` / `MOTEURS_SECONDAIRES_MODULES`, `CHUB_CATALOGUE`, `CHUB_INTERFACES` et `M_interfaces` sans édition manuelle dispersée. Voir [docs/APPLICATIONS.md](../APPLICATIONS.md) et [Tome 8](../socle/Tome8-DOCUMENTATION-CHUB-APPLICATIONS-ET-EVOLUTIONS.md).
 - **Application autonome hors-socle (`AA_`)** : logée dans `web/src/app/sections/<section>/`, tables préfixées `AA_<PREFIXE>_*` déclarées dans `donnees.json`, accès au socle exclusivement via `CHUB.AA.*` et `platform/grand-noyau.ts`. Soumise à une PR dédiée en **mode application** (`node scripts/mode-pr.mjs`).
 
 ---
@@ -98,7 +110,7 @@ flowchart TB
 Toute communication entre le navigateur et le serveur traverse l'un des **3 transports uniques** (`POST /api/chub/demande`, `GET /api/chub/flux`, `POST /api/chub/telecharger`). Les routes HTTP directes sont fermées (`404 horsChub: true`).
 
 1. **Déclarer la route du module** dans `api/src/modules/<module>/routes.mjs`.
-2. **Inscrire la demande dans `CHUB_CATALOGUE`** (`api/src/chub/catalogue.mjs`) avec son code canonique (`CHUB.<DOMAINE>.<SUJET>.<VERBE>`), son acteur, son effet (`lecture` | `apercu` | `mutation`), son transport et sa cible.
+2. **Inscrire la demande dans `CHUB_CATALOGUE`** : dans `api/src/modules/<app>/demandes.mjs` pour une application N3 déclarée par fiche JSON, ou dans **`api/src/produit/chub-catalogue.mjs`** pour une demande socle/transverse, avec son code canonique (`CHUB.<DOMAINE>.<SUJET>.<VERBE>`), son acteur, son effet (`lecture` | `apercu` | `mutation`), son transport et sa cible.
 3. **Régénérer les contrats TypeScript** :
    ```bash
    npm run chub:contrats
@@ -158,6 +170,6 @@ npm run charge:haute -- --verifier
 
 ### 6.2 Checklist avant ouverture de PR (`Pass 1` vert exigé)
 1. **Mode de PR tranché** : `node scripts/mode-pr.mjs --base origin/main` affiche soit `Mode socle` soit `Mode application` (jamais un mélange).
-2. **Contrôles statiques complets à zéro anomalie** : `api:check`, `contrat`, `bible:chiffres -- --verifier`, `vocabulaire`, tous les `controle:*`, `styles:audit`, `styles:extract -- --check`, `base:champs -- --verifier`, `lint`.
+2. **Contrôles statiques complets à zéro anomalie** : `api:check`, `contrat`, `bible:chiffres -- --verifier`, `vocabulaire`, tous les `controle:*` (incluant **`controle:gel-jambe1`** qui verrouille le gel de la Jambe 1 et **`controle:moteur2iam`** pour `2m_moteur/`), `styles:audit`, `styles:extract -- --check`, `base:champs -- --verifier`, `lint`.
 3. **Couverture et build** : `test:web` au-dessus des 4 planchers, `npm run build` vert, suites API impactées vertes.
 4. **Documentation & Changelog** : mise à jour de `CHANGELOG.md`, `npm run bible:chiffres -- --maj` si un compteur a changé, et actualisation du tome propriétaire en cas de changement d'architecture ou de contrat.

@@ -1,7 +1,7 @@
 // Demandes CHUB de la brique EXP-P3 « Catalogue & Distribution d'Applications N3 » (Lot D).
 // Toutes les demandes sont exposées sous `CHUB.EXP.DISTRIB.*` sur `/api/exp/distrib/*` (Moteur 2 : schéma "Operations").
 
-export const DEMANDES_EXP_P3 = [
+export const EP_DST_DEMANDES = [
   { demande: 'CHUB.EXP.DISTRIB.CATALOGUE.LIRE', domaine: 'exp-distrib', methode: 'GET', route: '/distrib/catalogue', exigeUtilisateur: true },
   { demande: 'CHUB.EXP.DISTRIB.PAQUET.PUBLIER', domaine: 'exp-distrib', methode: 'POST', route: '/distrib/paquets', idempotence: true, exigeUtilisateur: true },
   { demande: 'CHUB.EXP.DISTRIB.RELEASE.ENREGISTRER', domaine: 'exp-distrib', methode: 'POST', route: '/distrib/releases', idempotence: true, exigeUtilisateur: true },

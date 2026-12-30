@@ -1,24 +1,31 @@
 # Bible `CHUB` — Tome 1 : Interfaces, Emplacements & Émetteurs UI (`S6 → S5 → S4`)
 
 > **Statut** : Ossature normative (Série A · Tome 1/9) — Complément de [Tome0-DOCUMENTATION-CHUB.md](./Tome0-DOCUMENTATION-CHUB.md) (Socle `00`).
-> **Strates couvertes** : **`S6` Interfaces actives** (`Mon projet de vie`, `BPM-Astra`) → **`S5` Coquille neutre & Zone Tampon** → **`S4` Goulet `CHUB`**.
+> **Strates couvertes** : **`S6` Interfaces actives** (`M_interfaces`, 6 interfaces `id = 2..7`, fil conducteur `Mon projet de vie`) → **`S5` Coquille neutre & Zone Tampon** → **`S4` Goulet `CHUB`**.
 > **Principe de rédaction** : le corps de ce tome pose l'ossature conceptuelle en sections et sous-sections (positionnement des interfaces, géographie spatiale, grammaire d'émetteur UI, structuration des écrans et réservoir de capacités). Toutes les matrices synthétiques figurent en **Annexes**.
 
 ---
 
-## 1. Positionnement des deux interfaces de référence (`S6`)
+## 1. Positionnement des interfaces de référence (`S6`)
 
-L'architecture `CHUB` sépare radicalement le **back-office métier `BPM` (`N3`)** de **l'habitacle visuel (`S6`)** qui le met en scène. Deux interfaces coexistent aujourd'hui derrière la coquille neutre `/forecast`, avec deux rôles volontairement distincts.
+L'architecture `CHUB` sépare radicalement les **back-offices métier (`N3`)** de **l'habitacle visuel (`S6`)** qui les met en scène. Six interfaces enregistrées (`id = 2..7` dans `M_interfaces`) coexistent aujourd'hui derrière la coquille neutre `/forecast`, avec une unique interface standard et cinq interfaces spécifiques dédiées.
 
-### 1.1 « Mon projet de vie » (`id = 2`) : l'orientation vie quotidienne
-**Mon projet de vie** (`mon-projet-de-vie`, `role: 'specifique'`, active en production) constitue le fil conducteur de la Bible. Elle traduit les capacités du socle en un parcours lisible tourné vers les gestes du quotidien. Son organisation repose sur un **double ordre assumé** :
+### 1.1 « Mon projet de vie » (`id = 2`) : interface standard et orientation vie quotidienne
+**Mon projet de vie** (`mon-projet-de-vie`, `role: 'standard'`, active par défaut et repli automatique garanti par le moteur si aucune ligne `M_interfaces.actif` n'est activée) constitue le fil conducteur de la Bible. Elle traduit les capacités du socle `BPM` en un parcours lisible tourné vers les gestes du quotidien. Son organisation repose sur un **double ordre assumé** :
 - Dans la barre latérale, **3 rubriques stables** (*Quotidien*, *Mes projets*, *Cycles*) gardent un menu court et hiérarchisé par relations parent/enfant.
 - Dans le bandeau supérieur et l'écran d'accueil, **5 étapes logiques de cycle** (*1. Préparer le cycle → 2. Vivre le cycle → 3. Mener mes projets → 4. Clôturer le cycle → 5. Faire grandir mon patrimoine*) guident l'utilisateur dans l'ordre naturel de sa comptabilité personnelle.
 
 Cette interface applique la règle **« Retirer pour préciser, au niveau de l'interface seulement »** : par exemple, les Plafonds et les Postes cessent d'être des pages isolées pour devenir des volets internes de l'écran *Mouvements*, avec des jauges directement cliquables au contact des dépenses.
 
-### 1.2 « BPM-Astra » (`id = 1`) : la démonstration exhaustive de l'existant
-**BPM-Astra** (`bpm-astra`, `role: 'standard'`, repli automatique garanti par le moteur si aucune ligne `M_interfaces.actif` n'est activée) joue le rôle de **vitrine complète de ce que le back-office sait faire**. Elle suit strictement le découpage en **5 parties** alignées sur `shared/sections.json` (*Mon quotidien*, *Mes projets*, *Mon budget*, *Patrimoine*, *Cycles*) et démontre des capacités supplémentaires déjà câblées côté serveur (Météo, Directives, Perspective de trésorerie, édition directe Vision/Patrimoine) qui restent disponibles pour de futures évolutions de *Mon projet de vie*.
+### 1.2 Les cinq autres interfaces spécifiques enregistrées (`id = 3..7`)
+Aux côtés de *Mon projet de vie*, cinq applications `N3` inscrites via `shared/applications/<app>.json` exposent chacune une interface spécifique (`role: 'specifique'`) dans `M_interfaces` :
+- **`id = 3` · Budget Famille (`/famille`)** : application du foyer sur partition partagée (budget commun, comptes individuels, projets et décisions familiales).
+- **`id = 4` · Financement (`/financement`)** : vitrine interactive du Moteur Autonome de Financement `F_` (organes, pistons et enveloppes du compte, [Tome 11](./Tome11-DOCUMENTATION-MOTEUR-FINANCEMENT.md)).
+- **`id = 5` · Pilotage Programme (`/programme`)** : poste de commandement du Programme Exploitation (livrables L0–L4, tickets/incidents, base de connaissance et ordonnanceur MCO sur Jambe 2).
+- **`id = 6` · Suite Exploitation (`/exploitation`)** : suite d'exploitation autonome (inventaire d'instances, manifestes, sauvegardes 3-2-1, runbooks `I-01..I-12`, supervision et SLO sur Jambe 2).
+- **`id = 7` · Forge Forecast (`/forge`)** : atelier de création et gouvernance d'applications `N3` et de leurs lignes de service `N2` sur Jambe 2.
+
+*(Note historique : l'ancienne vitrine `BPM-Astra` — autrefois `id = 1` — a été supprimée du dépôt et de `M_interfaces` après l'intégration complète des capacités dans Mon projet de vie.)*
 
 ---
 
@@ -33,7 +40,7 @@ La coquille globale enveloppe l'ensemble de l'application (y compris hors Foreca
 - **La zone de parcours et de continuité (`journey-dock`)** : bandeaux globaux d'alerte ou de recette, barre d'historique de session (`<rjs-journey>`) et dock contextuel *Poursuivre* reliant les pages voisines.
 
 ### 2.2 Niveau 2 — Le cadre d'interface Forecast (`S6` / `S5`)
-À l'intérieur de la coquille, le cadre Forecast (`MpvCadre` / `AstraPartFrame`) organise chaque page selon cinq repères invariants :
+À l'intérieur de la coquille, le cadre Forecast (`MpvCadre` et la coquille transverse `rjs-suite-shell` de `web/src/app/suite-cadre/`) organise chaque page selon cinq repères invariants :
 - **Le bandeau d'étape** situe immédiatement l'écran dans la progression du cycle.
 - **La barre de titre collante (`barre-titre`)** réunit le titre de la page, l'action principale de l'écran, le **sélecteur de période/cycle** (absent sur les pages « à date » comme *Patrimoine*, *Objectif*, *Clôture* ou *Calendrier*) et le **menu universel « Nouveau + »** donnant accès aux 5 créations rapides (*Dépense, Entrée, Projet, Tâche, Objectif*), l'action la plus proche de l'étape courante remontant automatiquement en tête.
 - **La barre d'onglets et le bandeau permanent de clôture** assurent la circulation intra-famille et maintiennent visible sur chaque page l'état d'un cycle terminé attendant sa clôture.
@@ -51,7 +58,7 @@ Pour relier proprement chaque geste utilisateur au goulet `CHUB` et permettre à
 
 ### 3.1 Structure du descripteur canonique
 Tout émetteur se décrit toujours selon cinq champs stables :
-- **`interface` (`S6`)** : l'habitacle actif (`mon-projet-de-vie`, `bpm-astra`, ou toute future interface `id = 3..N`).
+- **`interface` (`S6`)** : l'habitacle actif (`mon-projet-de-vie` `id = 2`, `famille` `3`, `financement` `4`, `programme` `5`, `exploitation` `6`, `forge` `7`, ou toute future interface `id = 8..N`).
 - **`page` (`S5`)** : l'identifiant neutre de page sémantique (parmi les 19 `SEMANTIC_PAGES`) ou de fiche paramétrée (projet, poste, ligne, tâche).
 - **`emplacement` (`S6`)** : la zone exacte d'origine (`coquille`, `bandeau`, `barre-titre`, `onglets`, `ecran`, `rail-droit:<module>`, ou `modale`).
 - **`nature` (`S6`)** : la nature technique du composant qui émet l'intention, choisie dans une liste fermée de **8 natures**.
@@ -88,12 +95,18 @@ En parallèle des 75 demandes déjà exposées dans *Mon projet de vie*, le back
 
 # Annexes
 
-## Annexe A — Synthèse des deux interfaces (`M_interfaces`)
+## Annexe A — Synthèse des six interfaces actives (`M_interfaces`)
 
-| Interface | `id` | Rôle | Statut Bible | Découpage mental |
+| Interface | `id` | Rôle | Statut Bible / Jambe | Découpage mental |
 | --- | :-: | --- | --- | --- |
-| `mon-projet-de-vie` | `2` | `specifique` (active) | Fil conducteur vie quotidienne | 3 rubriques menu + 5 étapes bandeau + volets dans *Mouvements* |
-| `bpm-astra` | `1` | `standard` (repli) | Démonstration de l'existant | 5 parties alignées sur `shared/sections.json` |
+| `mon-projet-de-vie` | `2` | `standard` (repli garanti) | Fil conducteur vie quotidienne (`BPM` · Jambe 1) | 3 rubriques menu + 5 étapes bandeau + volets dans *Mouvements* |
+| `famille` | `3` | `specifique` | Budget Famille sur partition partagée (Jambe 1) | Budget commun, comptes du foyer, projets et décisions partagées |
+| `financement` | `4` | `specifique` | Vitrine Moteur Financement `F_` (Option 3A `:3440`) | Organes `F1`–`F9`, pistons et gestion des enveloppes du compte |
+| `programme` | `5` | `specifique` | Pilotage Programme Exploitation (Jambe 2) | Livrables L0–L4, tickets/incidents, base de connaissance, MCO |
+| `exploitation` | `6` | `specifique` | Suite Exploitation autonome (Jambe 2) | Instances, sauvegardes 3-2-1, runbooks `I-01..I-12`, métriques & SLO |
+| `forge` | `7` | `specifique` | Forge Forecast (Jambe 2) | Atelier de création d'applications `N3`, lignes `N2`, manuel & 2IAM |
+
+*(L'ancienne interface `bpm-astra` — ancien `id = 1` — a été supprimée.)*
 
 ## Annexe B — Matrice des 8 natures d'Émetteurs UI
 
@@ -108,15 +121,15 @@ En parallèle des 75 demandes déjà exposées dans *Mon projet de vie*, le back
 | 7 | `edition-lot-inline` | Édition groupée dans l'écran | Sauvegarde unitaire/lot, suivi `dirty`, gestion `409 STALE_VERSION` |
 | 8 | `arbitrage-cloture` | Report, résolution sur place, finalisation | Garde `canClose` (`4c`), `expectedResultCents`, levée du verrou |
 
-## Annexe C — Carte synthétique des écrans MPV (avec correspondance Astra)
+## Annexe C — Carte synthétique des écrans « Mon projet de vie »
 
-| Étape / Rubrique MPV | Page sémantique (`S5`) | Écran MPV *(pendant Astra)* | Émetteurs dominants | Demandes `CHUB` clés |
+| Étape / Rubrique MPV | Page sémantique (`S5`) | Écran MPV | Émetteurs dominants | Demandes `CHUB` clés |
 | --- | --- | --- | --- | --- |
-| 0 · Mon quotidien | `home` | Mon quotidien *(Mon projet de vie)* | `declencheur-cadre`, `geste-rapide-1clic`, `formulaire-modal` | `PILOTAGE.GESTION_VIE.LIRE`, `OPERATION.REGLER`, `RECURRENCE.REGLER_ECHEANCE` |
+| 0 · Mon quotidien | `home` | Mon quotidien | `declencheur-cadre`, `geste-rapide-1clic`, `formulaire-modal` | `PILOTAGE.GESTION_VIE.LIRE`, `OPERATION.REGLER`, `RECURRENCE.REGLER_ECHEANCE` |
 | 1 · Préparer | `budget` | Budget récurrent | `edition-lot-inline`, `formulaire-modal` | `BUDGET.TYPE.LIRE`, `ENTREE.CREER`, `RECURRENCE.{MODIFIER,ANNULER}` |
-| 2 · Vivre | `mouvements` | Mouvements : 3 volets *(Astra : pages séparées)* | `selecteur-contexte`, `geste-rapide-1clic`, `jauge-interactive`, `formulaire-modal`, `edition-lot-inline` | `MOUVEMENTS.{REGISTRE,LIGNE.DETAIL}`, `PLAFONDS.*`, `POSTES.*`, `OPERATION.*`, `RECURRENCE.*` |
+| 2 · Vivre | `mouvements` | Mouvements : 3 volets (Registre / Plafonds / Postes) | `selecteur-contexte`, `geste-rapide-1clic`, `jauge-interactive`, `formulaire-modal`, `edition-lot-inline` | `MOUVEMENTS.{REGISTRE,LIGNE.DETAIL}`, `PLAFONDS.*`, `POSTES.*`, `OPERATION.*`, `RECURRENCE.*` |
 | 2 · Vivre | `calendrier` | Calendrier | `selecteur-contexte` | Service transverse `N2 calendar` ([Tome 3](./Tome3-DOCUMENTATION-CHUB-CANAL-ET-SERVICES-SOCLE.md)) |
-| 2 · Vivre | `taches` | Tâches *(Astra : dans Mes projets)* | `geste-rapide-1clic`, `jauge-interactive`, `formulaire-modal` | `TACHES.*`, `TACHE.PART.*` + `N1 core` |
+| 2 · Vivre | `taches` | Tâches | `geste-rapide-1clic`, `jauge-interactive`, `formulaire-modal` | `TACHES.*`, `TACHE.PART.*` + `N1 core` |
 | 3 · Projets | `projets`, `project`, `financement` | Projets de la vie, Fiche/Budget/Tâches, Règlements par cycle | `jauge-interactive`, `formulaire-modal`, `geste-rapide-1clic` | `PROJETS.*`, `PROJET.*`, `TACHE.*`, `MOUVEMENTS.{FLUX_PROJETS,REGLEMENTS_PAR_CYCLE}` |
-| 4 · Clôturer | `cloture`, `cloture-reglages`, `bilans` | Clôture du cycle, Réglages du cycle *(Ancrage)*, Bilans | `arbitrage-cloture`, `edition-lot-inline`, `formulaire-modal` | `CLOTURE.*`, `CLOTURES.LISTER`, `BILANS.*`, `CYCLE.CONFIGURER` |
+| 4 · Clôturer | `cloture`, `cloture-reglages`, `bilans` | Clôture du cycle, Réglages du cycle, Bilans | `arbitrage-cloture`, `edition-lot-inline`, `formulaire-modal` | `CLOTURE.*`, `CLOTURES.LISTER`, `BILANS.*`, `CYCLE.CONFIGURER` |
 | 5 · Patrimoine | `patrimoine`, `objectif`, `echeances-objectifs` | Patrimoine, Objectif & projection, Objectifs datés | `apercu-temps-reel`, `edition-lot-inline`, `formulaire-modal`, `geste-rapide-1clic` | `PILOTAGE.SYNTHESE.LIRE`, `MOUVEMENTS.HISTORIQUE.LIRE`, `PROJECTION.CALCULER`, `VISION.MODIFIER`, `PATRIMOINE.MODIFIER`, `OBJECTIFS.*` |

@@ -1,0 +1,95 @@
+{
+ "cle": "rjsf-st-00",
+ "code": "ST-00",
+ "reference": "RJSF-ST-00",
+ "titre": "Stratégie V2 vers V3",
+ "genre": "Document Chapeau de Stratégie — Fin de V2 et Cap V3",
+ "version": "2.0",
+ "date": "29 décembre 2026",
+ "fichier": "/RJSF-ST-00_Strategie-V2-vers-V3_Vue-Ensemble.pdf",
+ "pages": 13,
+ "chapitres": [
+  {
+   "n": null,
+   "partie": null,
+   "titre": "Avant de commencer",
+   "page": 5,
+   "sections": []
+  },
+  {
+   "n": 1,
+   "partie": "I",
+   "titre": "Frontière exacte entre la fin de V2 et l’objectif V3",
+   "page": 7,
+   "sections": [
+    {
+     "num": "1.1",
+     "titre": "Le but final de la V2 : Forge Forecast et V1 basiques de tous les outils",
+     "page": 7
+    },
+    {
+     "num": "1.2",
+     "titre": "L’objectif de la V3 : maturité industrielle et exécution 2IAM",
+     "page": 8
+    }
+   ]
+  },
+  {
+   "n": 2,
+   "partie": "I",
+   "titre": "La chaîne GIAM → 2IAM → Forge Forecast et le triptyque de pilotage",
+   "page": 9,
+   "sections": [
+    {
+     "num": "2.1",
+     "titre": "L’ordre exact de la fusion technologique",
+     "page": 9
+    },
+    {
+     "num": "2.2",
+     "titre": "La revue récursive : partir de la fin pour équilibrer le tout",
+     "page": 9
+    }
+   ]
+  },
+  {
+   "n": 3,
+   "partie": "II",
+   "titre": "Synthèse des trois volumes thématiques et boussole de pilotage",
+   "page": 12,
+   "sections": [
+    {
+     "num": "3.1",
+     "titre": "Articulation des trois volumes thématiques",
+     "page": 12
+    },
+    {
+     "num": "3.2",
+     "titre": "Règles de gouvernance quotidienne de la fin de V2",
+     "page": 12
+    },
+    {
+     "num": "3.3",
+     "titre": "Table de correspondance des Clés Pivots (`PF-*`)",
+     "page": 13
+    }
+   ]
+  }
+ ],
+ "figures": [
+  {
+   "n": 1,
+   "titre": "Partage clair des responsabilités entre l’objectif final de la V2 et l’objectif de la V3.",
+   "chapitre": 1,
+   "page": null
+  },
+  {
+   "n": 2,
+   "titre": "Chaîne directrice GIAM → 2IAM → Forge Forecast reliée au triptyque documentaire et à la table de mapping PF-* ↔ ID 2IAM.",
+   "chapitre": 2,
+   "page": null
+  }
+ ],
+ "branchements": [],
+ "pieces": {}
+}

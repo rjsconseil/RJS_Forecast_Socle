@@ -1,0 +1,140 @@
+{
+ "cle": "rjsf-j2-ep-04",
+ "code": "EP-04",
+ "reference": "RJSF-J2-EP-04",
+ "titre": "Outil EP-DST · Distribution N3",
+ "genre": "Fiche d’explication d’outil — Trigramme EP_DST_* / ep_dst_*",
+ "version": "0.1",
+ "date": "29 décembre 2026",
+ "fichier": "04_Forecast_Exploitation_v0.1/2_Suite_Outils_Exploitation/2_Fiches_Outils_Exploitation/RJSF-J2-EP-04_Outil-EP-DST_Catalogue-et-Distribution-N3_v0.1.pdf",
+ "pages": 18,
+ "chapitres": [
+  {
+   "n": null,
+   "partie": null,
+   "titre": "Avant de commencer",
+   "page": 5,
+   "sections": []
+  },
+  {
+   "n": 1,
+   "partie": "I",
+   "titre": "Mission, ancrage Jambe 2 et standard de paquet .rjs-app.tgz",
+   "page": 7,
+   "sections": [
+    {
+     "num": "1.1",
+     "titre": "Mission de l’outil `EP-DST` (`EXP-P3` / Lot D)",
+     "page": 7
+    },
+    {
+     "num": "1.2",
+     "titre": "Standard de paquet `.rjs-app.tgz` (`rjs-forecast-app-package/1.0`)",
+     "page": 7
+    },
+    {
+     "num": "1.3",
+     "titre": "Les 5 applications N3 socle peuplées à l’initialisation (`seed-exp-p3.mjs`)",
+     "page": 8
+    }
+   ]
+  },
+  {
+   "n": 2,
+   "partie": "I",
+   "titre": "Modèle de données EP-DST et objets JS Distribution",
+   "page": 9,
+   "sections": [
+    {
+     "num": "2.1",
+     "titre": "Les quatre tables `\"Operations\".\"EP_DST_*\"`",
+     "page": 9
+    },
+    {
+     "num": "2.2",
+     "titre": "Le service JavaScript `ep_dst_creerServiceDistrib`",
+     "page": 10
+    }
+   ]
+  },
+  {
+   "n": 3,
+   "partie": "II",
+   "titre": "Contrats CHUB, calculs SQL, désinstallation 2 temps et interface MPV",
+   "page": 12,
+   "sections": [
+    {
+     "num": "3.1",
+     "titre": "Catalogue des 8 contrats CHUB (`CHUB.EXP.DISTRIB.*`)",
+     "page": 12
+    },
+    {
+     "num": "3.2",
+     "titre": "Vérification 100 % SQL : `FUNC_EP_DST_compatibilite` et `FUNC_EP_DST_matrice_flotte`",
+     "page": 13
+    },
+    {
+     "num": "3.3",
+     "titre": "Installation et désinstallation symétrique en 2 temps (anti-CASCADE `2BP01`)",
+     "page": 14
+    },
+    {
+     "num": "3.4",
+     "titre": "Interface Cadre 1 MPV (`/exploitation/catalogue-n3`)",
+     "page": 15
+    }
+   ]
+  },
+  {
+   "n": 4,
+   "partie": "II",
+   "titre": "Flux inter-outils, pivot EP_OUT_tool_states, 2IAM et clés pivots PF-*",
+   "page": 16,
+   "sections": [
+    {
+     "num": "4.1",
+     "titre": "Flux inter-outils sur la Jambe 2",
+     "page": 16
+    },
+    {
+     "num": "4.2",
+     "titre": "Remontée vers le pivot 360° `EP_OUT_tool_states` (`mnt-sync`)",
+     "page": 16
+    },
+    {
+     "num": "4.3",
+     "titre": "Pré-structuration `2IAM` (`2M_*`)",
+     "page": 17
+    },
+    {
+     "num": "4.4",
+     "titre": "Récapitulatif des Clés Pivots `PF-*` vérifiées",
+     "page": 17
+    }
+   ]
+  }
+ ],
+ "figures": [
+  {
+   "n": 1,
+   "titre": "Moteur 100 % SQL de vérification de compatibilité N3 (FUNC_EP_DST_compatibilite)",
+   "chapitre": 3,
+   "page": null
+  },
+  {
+   "n": 2,
+   "titre": "Cycle d’empaquetage, distribution et désinstallation symétrique en 2 temps",
+   "chapitre": 3,
+   "page": null
+  }
+ ],
+ "branchements": [],
+ "pieces": {
+  "M_EXT_C_schema": [
+   {
+    "num": "2.1",
+    "page": null
+   }
+  ]
+ }
+}

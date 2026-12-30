@@ -32,6 +32,9 @@ import type { KbArticleRow, KbDetailData } from '../tampon/programme.types';
             <option [value]="opt">{{ opt }}</option>
           }
         </select>
+        <button toolbarActions type="button" class="prg-btn" (click)="rechercherSql()">
+          {{ 'libelle.programme.kb.chercher-sql' | texte }}
+        </button>
         <button toolbarActions type="button" class="prg-btn" [disabled]="store.actionEnCours()" (click)="exporterJson()">
           {{ 'libelle.programme.kb.exporter' | texte }}
         </button>
@@ -241,6 +244,10 @@ export class ProgrammeKbPage implements OnInit {
 
   ngOnInit(): void {
     void this.store.chargerKb();
+  }
+
+  protected rechercherSql(): void {
+    void this.store.rechercherKbSql({ q: this.recherche().trim(), category: this.filtreCat() || undefined });
   }
 
   protected toneStatut(st: string): SuiteTone {

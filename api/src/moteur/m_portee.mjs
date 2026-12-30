@@ -101,7 +101,7 @@ function moduleScope(socle, mod) {
     ...(mod.systemSettings && { servicesApps: apps }),
     get moteursSecondaires() { return mod.systemSettings ? socle.moteursSecondaires : undefined; },
     moduleId: mod.id, lecture, lectureAu, modules, om: socle.om.for(mod.id), store, data: store,
-    registry: socle.registry, parameters: socle.parameters, metrics, lecteurs: socle.lecteurs, aLOuverture: socle.aLOuverture,
+    registry: socle.registry, parameters: socle.parameters, metrics, lecteurs: socle.lecteurs, aLOuverture: socle.aLOuverture, avantLectures: socle.avantLectures,
     inspector: socle.inspector, principles: socle.principles, stateOf: socle.stateOf,
     get state() { return socle.state; },
     get config() { return socle.config; },

@@ -4,8 +4,8 @@
 -- officielles et de dimensionnement capacitaire T1–T4 (RJSF-ME-03 §4) s'exécutent en PostgreSQL 17.
 -- ===================================================================================================================
 
--- 4. Disponibilité & Budget d'erreur SLO par instance (fenêtres 1 j / 7 j / 30 j / 90 j sur EXP_S_probes + p95).
-CREATE OR REPLACE FUNCTION "FUNC_EXP_S_slo"(profil text, jour date)
+-- 4. Disponibilité & Budget d'erreur SLO par instance (fenêtres 1 j / 7 j / 30 j / 90 j sur EP_SUP_probes + p95).
+CREATE OR REPLACE FUNCTION "FUNC_EP_SUP_slo"(profil text, jour date)
 RETURNS TABLE (
   id text,
   "availabilityPctX100" integer,
@@ -51,64 +51,64 @@ RETURNS TABLE (
       coalesce(t."writeP95Ms", 250)::integer AS write_p95,
       coalesce(t."maxNightAgeH", 26)::integer AS max_night_h,
       coalesce((
-        SELECT count(*)::integer FROM "Operations"."EXP_S_probes" p, ref_ts
+        SELECT count(*)::integer FROM "Operations"."EP_SUP_probes" p, ref_ts
         WHERE p.user_id = profil AND p."instanceId" = inst.id AND p."probedAt" IS NOT NULL
           AND p."probedAt" >= ref_ts.f1j AND p."probedAt" <= ref_ts.borne
       ), 0) AS s1_tot,
       coalesce((
-        SELECT count(*)::integer FROM "Operations"."EXP_S_probes" p, ref_ts
+        SELECT count(*)::integer FROM "Operations"."EP_SUP_probes" p, ref_ts
         WHERE p.user_id = profil AND p."instanceId" = inst.id AND coalesce(p.ok, false) AND p."probedAt" IS NOT NULL
           AND p."probedAt" >= ref_ts.f1j AND p."probedAt" <= ref_ts.borne
       ), 0) AS s1_ok,
       coalesce((
-        SELECT count(*)::integer FROM "Operations"."EXP_S_probes" p, ref_ts
+        SELECT count(*)::integer FROM "Operations"."EP_SUP_probes" p, ref_ts
         WHERE p.user_id = profil AND p."instanceId" = inst.id AND p."probedAt" IS NOT NULL
           AND p."probedAt" >= ref_ts.f7j AND p."probedAt" <= ref_ts.borne
       ), 0) AS s7_tot,
       coalesce((
-        SELECT count(*)::integer FROM "Operations"."EXP_S_probes" p, ref_ts
+        SELECT count(*)::integer FROM "Operations"."EP_SUP_probes" p, ref_ts
         WHERE p.user_id = profil AND p."instanceId" = inst.id AND coalesce(p.ok, false) AND p."probedAt" IS NOT NULL
           AND p."probedAt" >= ref_ts.f7j AND p."probedAt" <= ref_ts.borne
       ), 0) AS s7_ok,
       coalesce((
-        SELECT count(*)::integer FROM "Operations"."EXP_S_probes" p, ref_ts
+        SELECT count(*)::integer FROM "Operations"."EP_SUP_probes" p, ref_ts
         WHERE p.user_id = profil AND p."instanceId" = inst.id AND p."probedAt" IS NOT NULL
           AND p."probedAt" >= ref_ts.f30j AND p."probedAt" <= ref_ts.borne
       ), 0) AS s30_tot,
       coalesce((
-        SELECT count(*)::integer FROM "Operations"."EXP_S_probes" p, ref_ts
+        SELECT count(*)::integer FROM "Operations"."EP_SUP_probes" p, ref_ts
         WHERE p.user_id = profil AND p."instanceId" = inst.id AND coalesce(p.ok, false) AND p."probedAt" IS NOT NULL
           AND p."probedAt" >= ref_ts.f30j AND p."probedAt" <= ref_ts.borne
       ), 0) AS s30_ok,
       coalesce((
-        SELECT count(*)::integer FROM "Operations"."EXP_S_probes" p, ref_ts
+        SELECT count(*)::integer FROM "Operations"."EP_SUP_probes" p, ref_ts
         WHERE p.user_id = profil AND p."instanceId" = inst.id AND p."probedAt" IS NOT NULL
           AND p."probedAt" >= ref_ts.f90j AND p."probedAt" <= ref_ts.borne
       ), 0) AS s90_tot,
       coalesce((
-        SELECT count(*)::integer FROM "Operations"."EXP_S_probes" p, ref_ts
+        SELECT count(*)::integer FROM "Operations"."EP_SUP_probes" p, ref_ts
         WHERE p.user_id = profil AND p."instanceId" = inst.id AND coalesce(p.ok, false) AND p."probedAt" IS NOT NULL
           AND p."probedAt" >= ref_ts.f90j AND p."probedAt" <= ref_ts.borne
       ), 0) AS s90_ok,
       coalesce((
-        SELECT count(*)::integer FROM "Operations"."EXP_S_snapshots" s, ref_ts
+        SELECT count(*)::integer FROM "Operations"."EP_SUP_snapshots" s, ref_ts
         WHERE s.user_id = profil AND s."instanceId" = inst.id AND s."capturedAt" IS NOT NULL
           AND s."capturedAt" >= ref_ts.f30j AND s."capturedAt" <= ref_ts.borne
       ), 0) AS snap30_tot,
       coalesce((
-        SELECT count(*)::integer FROM "Operations"."EXP_S_snapshots" s, ref_ts
+        SELECT count(*)::integer FROM "Operations"."EP_SUP_snapshots" s, ref_ts
         WHERE s.user_id = profil AND s."instanceId" = inst.id AND s."capturedAt" IS NOT NULL
           AND s."capturedAt" >= ref_ts.f30j AND s."capturedAt" <= ref_ts.borne
           AND coalesce(s."p95Ms", 0) <= coalesce(t."writeP95Ms", 250)
       ), 0) AS snap30_ok,
       coalesce((
-        SELECT s."p95Ms"::integer FROM "Operations"."EXP_S_snapshots" s
+        SELECT s."p95Ms"::integer FROM "Operations"."EP_SUP_snapshots" s
         WHERE s.user_id = profil AND s."instanceId" = inst.id
         ORDER BY s."capturedAt" DESC NULLS LAST, s.ord DESC
         LIMIT 1
       ), 0) AS dern_p95
-    FROM "Operations"."EXP_C_instances" inst
-    LEFT JOIN "Operations"."EXP_S_slo_targets" t
+    FROM "Operations"."EP_EXP_instances" inst
+    LEFT JOIN "Operations"."EP_SUP_slo_targets" t
       ON t.user_id = profil AND t."instanceId" = inst.id
     WHERE inst.user_id = profil
   ),
@@ -175,10 +175,10 @@ RETURNS TABLE (
   FROM calc c
   ORDER BY c.id
 $$;
-CALL "M_PROC_declarer_procedure"('EXP', 'S_slo', 4, 'exp-p2-moteur2.sql', 'expSlo');
+CALL "M_PROC_declarer_procedure"('EP', 'SUP_slo', 4, 'exp-p2-moteur2.sql', 'epSupSlo');
 
--- 5. Évaluation SQL des règles d'alerte : compare le dernier snapshot + état MCO + santé SQL à EXP_S_metric_catalog.
-CREATE OR REPLACE FUNCTION "FUNC_EXP_S_evaluer_alertes"(profil text, jour date)
+-- 5. Évaluation SQL des règles d'alerte : compare le dernier snapshot + état MCO + santé SQL à EP_SUP_metric_catalog.
+CREATE OR REPLACE FUNCTION "FUNC_EP_SUP_evaluer_alertes"(profil text, jour date)
 RETURNS TABLE (
   id text,
   "instanceId" text,
@@ -224,7 +224,7 @@ RETURNS TABLE (
       s."pgListenOk",
       s."sqlDeadTuples",
       s."rawMetrics"
-    FROM "Operations"."EXP_S_snapshots" s
+    FROM "Operations"."EP_SUP_snapshots" s
     WHERE s.user_id = profil
     ORDER BY s."instanceId", s."capturedAt" DESC NULLS LAST, s.ord DESC
   ),
@@ -234,7 +234,7 @@ RETURNS TABLE (
       n."ranAt",
       n."nightState",
       coalesce(n."anomaliesCount", 0)::integer AS anomalies_count
-    FROM "Operations"."EXP_M_nights" n
+    FROM "Operations"."EP_MCO_nights" n
     WHERE n.user_id = profil
     ORDER BY n."instanceId", n."ranAt" DESC NULLS LAST, n.ord DESC
   ),
@@ -243,7 +243,7 @@ RETURNS TABLE (
       h."instanceId",
       h."cacheHitPctX100",
       h."deadTuplesTotal"
-    FROM "Operations"."EXP_P_sql_health" h
+    FROM "Operations"."EP_PRF_sql_health" h
     WHERE h.user_id = profil
     ORDER BY h."instanceId", h."capturedAt" DESC NULLS LAST, h.ord DESC
   ),
@@ -322,8 +322,8 @@ RETURNS TABLE (
           THEN (ds."rawMetrics" ->> cat."metricName")::numeric
         ELSE NULL::numeric
       END AS val
-    FROM "Operations"."EXP_C_instances" inst
-    CROSS JOIN "Operations"."EXP_S_metric_catalog" cat
+    FROM "Operations"."EP_EXP_instances" inst
+    CROSS JOIN "Operations"."EP_SUP_metric_catalog" cat
     CROSS JOIN ref_ts
     LEFT JOIN dern_snap ds ON ds."instanceId" = inst.id
     LEFT JOIN dern_nuit dn ON dn."instanceId" = inst.id
@@ -371,10 +371,10 @@ RETURNS TABLE (
   FROM evalue e
   ORDER BY e.instance_id, e.family, e.metric_name
 $$;
-CALL "M_PROC_declarer_procedure"('EXP', 'S_evaluer_alertes', 5, 'exp-p2-moteur2.sql', 'expAlertesEval');
+CALL "M_PROC_declarer_procedure"('EP', 'SUP_evaluer_alertes', 5, 'exp-p2-moteur2.sql', 'epSupAlertesEval');
 
--- 6. Comparaison SQL des bancs de performance enregistrés (EXP_P_benchmarks) face aux baselines (EXP_P_baselines).
-CREATE OR REPLACE FUNCTION "FUNC_EXP_P_comparer_baselines"(profil text, jour date)
+-- 6. Comparaison SQL des bancs de performance enregistrés (EP_PRF_benchmarks) face aux baselines (EP_PRF_baselines).
+CREATE OR REPLACE FUNCTION "FUNC_EP_PRF_comparer_baselines"(profil text, jour date)
 RETURNS TABLE (
   id text,
   "instanceId" text,
@@ -397,7 +397,7 @@ RETURNS TABLE (
       bl."referenceVal",
       bl."regressionPctLimit",
       bl.unit
-    FROM "Operations"."EXP_P_baselines" bl
+    FROM "Operations"."EP_PRF_baselines" bl
     WHERE bl.user_id = profil
     ORDER BY bl."benchKind", bl.ord DESC
   ),
@@ -414,7 +414,7 @@ RETURNS TABLE (
       coalesce(b."measuredVal", 0)::numeric AS mes_val,
       coalesce(bl."regressionPctLimit", 20)::integer AS reg_limit,
       (bl.id IS NOT NULL) AS has_bl
-    FROM "Operations"."EXP_P_benchmarks" b
+    FROM "Operations"."EP_PRF_benchmarks" b
     LEFT JOIN bl_uniques bl ON bl."benchKind" = b."benchKind"
     WHERE b.user_id = profil
   )
@@ -440,10 +440,10 @@ RETURNS TABLE (
   FROM calc c
   ORDER BY c."ranAt" DESC NULLS LAST, c.id
 $$;
-CALL "M_PROC_declarer_procedure"('EXP', 'P_comparer_baselines', 6, 'exp-p2-moteur2.sql', 'expBaselinesComp');
+CALL "M_PROC_declarer_procedure"('EP', 'PRF_comparer_baselines', 6, 'exp-p2-moteur2.sql', 'epPrfBaselinesComp');
 
 -- 7. Simulateur capacitaire SQL pur selon les 4 abaques officiels RJSF-ME-03 §4 (T1, T2, T3, T4).
-CREATE OR REPLACE FUNCTION "FUNC_EXP_P_dimensionner"(
+CREATE OR REPLACE FUNCTION "FUNC_EP_PRF_dimensionner"(
   p_users integer,
   p_ops_total integer,
   p_replicas integer DEFAULT NULL

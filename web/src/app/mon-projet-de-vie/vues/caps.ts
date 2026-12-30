@@ -8,13 +8,14 @@ import { BpmRouterLink } from '../ui/bpm-router-link';
 import { BpmCapDialog } from '../ui/cap-dialog';
 import { TextePipe } from '../../core/textes';
 import { BpmCapsController } from './caps.controller';
+import { Rjs2iamDirective } from '../../suite-cadre/rjs-2iam.directive';
 
 /** Plafonds : Présentation pure composée avec `BpmCapsController` (Zone Tampon). */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-bpm-caps-page',
   providers: [TamponContextePage, BpmCapsController],
-  imports: [TextePipe, BpmPageFrame, BpmState, BpmRouterLink, MetricTilesComponent, BpmCapDialog, CentsPipe],
+  imports: [TextePipe, BpmPageFrame, BpmState, BpmRouterLink, MetricTilesComponent, BpmCapDialog, CentsPipe, Rjs2iamDirective],
   styleUrls: ['./caps.scss'],
   templateUrl: './caps.html',
 })

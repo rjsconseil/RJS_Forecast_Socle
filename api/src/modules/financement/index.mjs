@@ -13,9 +13,7 @@ import { check } from '../../moteur/m_objets/m_inspecteur.mjs';
 import { m_hoteDuSocle } from '../../moteur/m_objets/m_hote.mjs';
 import { euros as toEuros } from '../../moteur/m_horloge.mjs';
 import { centsTexte, date as jourTexte } from '../../moteur/m_reglages/m_format_chiffres.mjs';
-import { f_createEngine } from '../../../../f_moteur/api/f_engine.mjs';
-import { f_assemble } from '../../../../f_moteur/shared/f_assembly.mjs';
-import { f_spreadPerPeriod } from '../../../../f_moteur/shared/f_fields.mjs';
+import { f_assemble, f_createEngine, f_spreadPerPeriod } from '../../../../f_moteur/f_shell/f_shell.mjs';
 import { isEnvelopeAbandoned } from './api.mjs';
 import { financementLectures } from './lectures.mjs';
 import { financementParametres } from './parametres.mjs';
@@ -121,6 +119,15 @@ export default {
     const m = () => moteurDe(socle);
     /** Relaie un geste à un organe du moteur, sous le même nom. */
     const relais = (organe, geste) => (...args) => m()[organe][geste](...args);
+
+    // Avant lecture des lots et après écriture, déclenche le moteur autonome (F_PROC_open_batch 'store')
+    // pour matérialiser les 6 tables de résultats `"Financement"."F_res_*"` (no-op O(1) via F_fingerprints).
+    if (Array.isArray(socle.avantLectures)) {
+      socle.avantLectures.push(async (client, userId, day) => {
+        if (!userId || !day) return;
+        await client.query('CALL "PROC_FN_preparer_resultats"($1::text, $2::date)', [userId, day]);
+      });
+    }
 
     return {
       /** Les enveloppes qu'une application tient pour un groupe, dans ses propres gestes (voir `partage.mjs`). */

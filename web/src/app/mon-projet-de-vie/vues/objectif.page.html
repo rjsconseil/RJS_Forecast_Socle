@@ -13,18 +13,18 @@
     <rjs-page-toolbar [label]="'libelle.patrimoine.projection.outils-du-cap' | texte" [focus]="focus()">
       <div toolbarPrimary>
         @if (dirty()) {
-          <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="save()">{{ (busy() ? 'libelle.site.tasks-board.enregistrement' : 'libelle.patrimoine.projection.enregistrer-ce-cap') | texte }}</button>
+          <button type="button" class="btn btn-primary" rjs2iam="73" attribut="ACT_MPV_ENREGISTRER_CAP" [disabled]="busy()" (click)="save()">{{ (busy() ? 'libelle.site.tasks-board.enregistrement' : 'libelle.patrimoine.projection.enregistrer-ce-cap') | texte }}</button>
         } @else {
-          <button type="button" class="btn btn-primary" (click)="createGoal()">{{ 'libelle.patrimoine.projection.creer-un-objectif-date' | texte }}</button>
+          <button type="button" class="btn btn-primary" rjs2iam="74" attribut="ACT_MPV_CREER_OBJECTIF_PROJ" (click)="createGoal()">{{ 'libelle.patrimoine.projection.creer-un-objectif-date' | texte }}</button>
         }
       </div>
       <div toolbarActions>
-        @if (dirty()) { <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="reset()">{{ 'libelle.patrimoine.projection.revenir-a-mon-cap' | texte }}</button> }
+        @if (dirty()) { <button type="button" class="btn btn-secondary" rjs2iam="75" attribut="ACT_MPV_REINITIALISER_CAP" [disabled]="busy()" (click)="reset()">{{ 'libelle.patrimoine.projection.revenir-a-mon-cap' | texte }}</button> }
       </div>
       <div toolbarFilters class="astra-cap-refine">
         <p>{{ 'libelle.patrimoine.projection.hypotheses-de-la-projection' | texte }}</p>
         <div class="astra-cap-fields">
-            <label>{{ 'libelle.patrimoine.projection.rendement-annuel' | texte }}<span class="astra-cap-input small"><input inputmode="decimal" [value]="draft().rate" (change)="set('rate', inputValue($event))" /><span aria-hidden="true">%</span></span></label>
+            <label>{{ 'libelle.patrimoine.projection.rendement-annuel' | texte }}<span class="astra-cap-input small"><input rjs2iam="76" attribut="CHAMP_MPV_RENDEMENT_ANNUEL" inputmode="decimal" [value]="draft().rate" (change)="set('rate', inputValue($event))" /><span aria-hidden="true">%</span></span></label>
             <label>{{ 'libelle.patrimoine.projection.inflation-annuelle' | texte }}<span class="astra-cap-input small"><input inputmode="decimal" [value]="draft().inflation" (change)="set('inflation', inputValue($event))" /><span aria-hidden="true">%</span></span></label>
             <label>{{ 'libelle.commun.horizon' | texte }}<span class="astra-cap-input small"><input inputmode="numeric" [value]="draft().horizon" (change)="set('horizon', inputValue($event))" /><span aria-hidden="true">{{ 'libelle.patrimoine.projection.ans' | texte }}</span></span></label>
           </div>

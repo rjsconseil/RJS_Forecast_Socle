@@ -48,7 +48,7 @@ Mes projets en sera la première source). Elle est alors documentée ici avec so
 - [RJSF Texte Management](rjsf-texte-management.md) : le moteur qui écrit les phrases du site (phrases à trous, dictionnaire du socle, accords, situations). Règles pour qui code incluses.
 
 ## Demandes CHUB
-- [Champs envoyés et reçus par chaque demande](CHAMPS-DES-DEMANDES.md) : généré en appelant les 299 demandes, vérifié par `npm run contrat`.
+- [Champs envoyés et reçus par chaque demande](CHAMPS-DES-DEMANDES.md) : généré en appelant les 563 demandes au catalogue, vérifié par `npm run contrat`.
 
 ## Catalogue du socle (renvois vers les tomes propriétaires)
 1. [Objets, registre des natures et intégrité des commandes](integrite-des-commandes.md)
@@ -67,6 +67,7 @@ Mes projets en sera la première source). Elle est alors documentée ici avec so
 ## Ajouts au socle
 | Date | Fonctionnalité | Origine (besoin transverse, ou fondation venue de telle section) | Effet sur les cinq sections | PR |
 |---|---|---|---|---|
+| 26–30/12/2026 | Topologie V2.0 Bi-Jambe (dispatcheur Bi-CHUB `:3400`, Jambe 1 `:3410` gelée sous `controle:gel-jambe1`, Jambe 2 Exploitation `:3420` sur `"Program"` + `"Operations"` avec 14 middlewares N2 et les applications `programme`, `exp`, `forge`), Moteur Autonome 2IAM (`:3430`, schéma `"2IAM"`, `controle:moteur2iam`), et détachement Financement Jambe 2 / Moteur Autonome Financement (`:3440`, schéma `"Financement"`, Option 3A) | Industrialisation V2.0 Bi-Jambe & moteurs autonomes hors-jambe | Les 5 sections de la Jambe 1 restent isolées et gelées ; la Jambe 2 et les moteurs autonomes sont routés sans couplage par la façade Bi-CHUB (`api/data/plateforme-topologie.json`) | Vague V2.0 |
 | 25/12/2026 | Corpus Phase 2 (`DEV-01`, `PAR-01`, `EXP-01`), archivage des anciens docs historiques (`docs/archives/`) et catalogue du socle renseigné | Industrialisation documentaire (Tome 9 + Feuille de route Phase 2) | Documentation transversale à jour sur les 5 sections, 0 lien mort | PR `#322` |
 | 25/12/2026 | Parcours front conditionnels des évolutions A (actifs Patrimoine), C (`spread` projet) et E (multi-cadences cycle) dans *Mon projet de vie* | Complément `S6` des arbitrages A–E : 100 % masqué par défaut, 100 % CHUB + RJSF Texte | Patrimoine, Projets et Cycle dans MPV activables à chaud par `/admin/<Module>` sans impact par défaut | PR `#321` |
 | 25/12/2026 | Zéro calcul métier JS résiduel (`controle:calculs-js` `0/0` sur toutes les familles) et sharding CI API en 3 lots parallèles + fusion LCOV exacte | Consolidation cœur SQL (`S1`) et accélération CI (×3 sur tests API) | `FUNC_FB_repartition` calcule `ecartCents` en SQL ; 0 calcul métier ni contrôle de type JS ; CI API sous 5 min | PR `#320` |
@@ -82,6 +83,6 @@ Mes projets en sera la première source). Elle est alors documentée ici avec so
 
 ## Faire évoluer le grand noyau (mode socle)
 1. PR à part, sans aucun fichier d'application (le contrôle « Mode de la PR » le vérifie).
-2. Si l'interface `platform/grand-noyau.ts`, le cadre `astra/cadre.ts` ou les routes de l'API changent : `npm run contrat -- --maj`, et la photo `api/test/contrat/` modifiée fait partie de la PR.
-3. Non-régression complète : `npm test`, `npm run api:check`, `npm --prefix web run lint`, `npm --prefix web run test:coverage`, `npm run build`, `npm run seeds:check`, `npm run e2e:ci` (tout est rejoué sur GitHub).
+2. Si l'interface `platform/grand-noyau.ts`, le cadre `mon-projet-de-vie/cadre/mpv-cadre.ts` (ou `suite-cadre/`) ou les routes de l'API changent : `npm run contrat -- --maj`, et la photo `api/test/contrat/` modifiée fait partie de la PR.
+3. Non-régression complète : `npm run check` (qui inclut `controle:gel-jambe1`, `bible:chiffres`, `controle:chub`, `controle:moteur`, `npm test`), `npm run controle:moteur2iam`, `npm --prefix web run lint`, `npm --prefix web run test:coverage`, `npm run build`, `npm run seeds:check`, `npm run e2e:ci` (tout est rejoué sur GitHub).
 4. Une ligne dans « Ajouts au socle » ci-dessus, avec ses effets sur les cinq sections ; après la fusion, l'étiquette suivante (`socle-v1.1`…).

@@ -1,0 +1,110 @@
+{
+ "cle": "rjsf-st-02",
+ "code": "ST-02",
+ "reference": "RJSF-ST-02",
+ "titre": "Bascule V2 vers V3",
+ "genre": "Plan de Bascule Incrémentale — Paliers 2.1 à 2.7 vers V3",
+ "version": "2.1",
+ "date": "30 décembre 2026",
+ "fichier": "/RJSF-ST-02_Bascule-Incrementale-V2-Paliers-vers-V3.pdf",
+ "pages": 14,
+ "chapitres": [
+  {
+   "n": null,
+   "partie": null,
+   "titre": "Avant de commencer",
+   "page": 5,
+   "sections": []
+  },
+  {
+   "n": 1,
+   "partie": "I",
+   "titre": "Principes de bascule et mécanique des trois sous-étapes (.1 / .2 / .3)",
+   "page": 7,
+   "sections": [
+    {
+     "num": "1.1",
+     "titre": "Vue d’ensemble de la trajectoire en 7 paliers",
+     "page": 7
+    },
+    {
+     "num": "1.2",
+     "titre": "Anatomie invariante d’un palier : `2.x.1`, `2.x.2`, `2.x.3`",
+     "page": 7
+    }
+   ]
+  },
+  {
+   "n": 2,
+   "partie": "II",
+   "titre": "Paliers 2.1 à 2.3 — Normes, Forge Forecast V1 et Bootstrap Programme",
+   "page": 10,
+   "sections": [
+    {
+     "num": "2.1",
+     "titre": "Palier `2.1` — Arbitrage des normes, registre `PF-*` et table de mapping",
+     "page": 10
+    },
+    {
+     "num": "2.2",
+     "titre": "Palier `2.2` — Forge Forecast V1 complète (Point de Contrôle Ultime)",
+     "page": 10
+    },
+    {
+     "num": "2.3",
+     "titre": "Palier `2.3` — Bootstrap Famille 0 (`programme`) et Pool N2 #1 par la Forge",
+     "page": 11
+    }
+   ]
+  },
+  {
+   "n": 3,
+   "partie": "II",
+   "titre": "Paliers 2.4 à 2.7 — Bootstrap des 3 Familles d’Outils et Porte d’Ouverture V3",
+   "page": 12,
+   "sections": [
+    {
+     "num": "3.1",
+     "titre": "Palier `2.4` — Bootstrap Famille 1 (`Maintenance` : `OUT-MNT-01..03`)",
+     "page": 12
+    },
+    {
+     "num": "3.2",
+     "titre": "Palier `2.5` — Bootstrap Famille 2 (`MCO` : `OUT-MCO-01..03`)",
+     "page": 12
+    },
+    {
+     "num": "3.3",
+     "titre": "Palier `2.6` — Bootstrap Famille 3 (`Supervision` : `OUT-SUP-01..03`) & Validation Forge",
+     "page": 13
+    },
+    {
+     "num": "3.4",
+     "titre": "Palier `2.7` — Alignement Rétroactif, Synchro 3-Voies & Porte d’Ouverture V3",
+     "page": 13
+    },
+    {
+     "num": "3.5",
+     "titre": "Table de correspondance des Clés Pivots (`PF-*`)",
+     "page": 14
+    }
+   ]
+  }
+ ],
+ "figures": [
+  {
+   "n": 1,
+   "titre": "Trajectoire optimale en 7 paliers (2.1 à 2.7) avec 2 paliers de réserve (2.8–2.9) menant à la V3.",
+   "chapitre": 1,
+   "page": null
+  },
+  {
+   "n": 2,
+   "titre": "Décomposition réplicable de chaque palier en trois sous-étapes nommées .1, .2 et .3.",
+   "chapitre": 1,
+   "page": null
+  }
+ ],
+ "branchements": [],
+ "pieces": {}
+}

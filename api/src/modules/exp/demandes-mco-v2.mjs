@@ -9,7 +9,7 @@
 //   - Compatible avec délégation P1/P2 via `modules.programme` (quand `exp` déclare `dependsOn: ['programme']`)
 //     et avec exécution OM directe sur le Moteur #2 partagé ("Program" + "Operations").
 import { fail } from '../../moteur/m_erreurs.mjs';
-import { STATUTS_EXP } from './etats.mjs';
+import { EP_EXP_STATUTS } from './etats.mjs';
 import { genererPostmortemMarkdown } from './utilitaires.mjs';
 
 const CATEGORIES_KB_VALIDES = new Set([
@@ -23,14 +23,14 @@ const CATEGORIES_KB_VALIDES = new Set([
 const texteOptionnel = (v, defaut = '') => (v === undefined || v === null ? defaut : String(v).trim());
 const codeKb = (n) => `KB-${String(n).padStart(3, '0')}`;
 
-export const DEMANDES_EXP_MCO_V2 = [
+export const EP_MCO_DEMANDES_V2 = [
   { demande: 'CHUB.EXP.MCO.SECRETS.CLORE_ROTATION', domaine: 'exp-mco', methode: 'POST', route: '/mco/secrets/rotations/:id/clore', revision: true, exigeUtilisateur: true },
   { demande: 'CHUB.EXP.INCIDENTS.CAPITALISER_KB', domaine: 'exp-incidents', methode: 'POST', route: '/incidents/tickets/:id/capitaliser-kb', idempotence: true, exigeUtilisateur: true },
   { demande: 'CHUB.EXP.INCIDENTS.PREUVE_PROGRAMME', domaine: 'exp-incidents', methode: 'POST', route: '/incidents/tickets/:id/preuve-programme', idempotence: true, exigeUtilisateur: true },
 ];
 
 function construireChampsKb(inc, runbook, instance, input = {}) {
-  if (inc.status !== STATUTS_EXP.incident.resolu && inc.status !== STATUTS_EXP.incident.clos) {
+  if (inc.status !== EP_EXP_STATUTS.incident.resolu && inc.status !== EP_EXP_STATUTS.incident.clos) {
     fail('FORBIDDEN_BY_RULE', 'Seul un incident résolu ou clos peut être capitalisé dans la Base de Connaissance.', {
       status: inc.status,
     });
@@ -48,7 +48,7 @@ function construireChampsKb(inc, runbook, instance, input = {}) {
 }
 
 function construireChampsPreuve(inc, input = {}) {
-  const resoluOuClos = inc.status === STATUTS_EXP.incident.resolu || inc.status === STATUTS_EXP.incident.clos;
+  const resoluOuClos = inc.status === EP_EXP_STATUTS.incident.resolu || inc.status === EP_EXP_STATUTS.incident.clos;
   const prefixe = inc.isDrill ? 'Exercice PRA / Game Day' : 'Incident exploitation';
   const refRunbook = inc.runbookCode ? ` (${inc.runbookCode})` : '';
   const summary = texteOptionnel(input.summary)
@@ -62,7 +62,7 @@ function construireChampsPreuve(inc, input = {}) {
   };
 }
 
-export function creerServiceMcoV2({ om, exige, stateOf = null, modules = null }) {
+export function ep_mco_creerServiceMcoV2({ om, exige, stateOf = null, modules = null }) {
   return {
     cloreRotationSecret(ctx, id, input = {}) {
       exige(ctx);
@@ -70,7 +70,7 @@ export function creerServiceMcoV2({ om, exige, stateOf = null, modules = null })
         fail('VALIDATION', 'Sécurité : aucune valeur de secret ne peut être transmise ni stockée en base.');
       }
       return om.M_EXT_L_muter('exp.mco.secret.clore', ctx, input, {
-        kind: 'expSecretRotation',
+        kind: 'ep_mco_secret_rotation',
         mode: 'update',
         id,
         expectedRevision: true,
@@ -84,19 +84,24 @@ export function creerServiceMcoV2({ om, exige, stateOf = null, modules = null })
 
     async capitaliserIncidentEnKb(ctx, id, input = {}) {
       exige(ctx);
-      const prog = modules?.programme ?? null;
-      if (prog && stateOf) {
+      const savoir = modules?.['ops-savoir'] ?? null;
+      const gouv = modules?.['ops-gouvernance'] ?? null;
+      const prog = (!savoir && !gouv) ? (modules?.programme ?? null) : null;
+      if ((savoir || prog) && stateOf) {
         const state = stateOf(ctx);
-        const inc = om.owned(state, 'expIncident', id, ctx.userId);
+        const inc = om.owned(state, 'ep_inc_ticket', id, ctx.userId);
         const runbook = inc.runbookCode
-          ? om.list(state, 'expRunbook').find((r) => r.code === inc.runbookCode) ?? null
+          ? om.list(state, 'ep_inc_runbook').find((r) => r.code === inc.runbookCode) ?? null
           : null;
-        const instance = om.get(state, 'expInstance', inc.instanceId);
+        const instance = om.get(state, 'ep_exp_instance', inc.instanceId);
         const champs = construireChampsKb(inc, runbook, instance, input);
-        const progs = prog.listerProgrammes(ctx)?.items ?? [];
-        const res = await prog.creerKb(ctx, {
+        const programId = gouv?.resoudreProgrammeParDefaut?.(ctx)?.id
+          ?? prog?.listerProgrammes?.(ctx)?.items?.[0]?.id
+          ?? null;
+        const cibleKb = savoir ?? prog;
+        const res = await cibleKb.creerKb(ctx, {
           ...(input.requestKey !== undefined ? { requestKey: input.requestKey } : {}),
-          programId: progs[0]?.id ?? null,
+          programId,
           deliverableId: null,
           title: champs.title,
           category: champs.category,
@@ -106,6 +111,8 @@ export function creerServiceMcoV2({ om, exige, stateOf = null, modules = null })
           tags: champs.tags,
           sourceTicketId: null,
           sourceTicketCode: inc.code,
+          sourceToolCode: 'OUT-MCO-02',
+          runbookCode: inc.runbookCode || '',
         });
         return {
           kbArticleId: res.kbArticleId,
@@ -116,11 +123,11 @@ export function creerServiceMcoV2({ om, exige, stateOf = null, modules = null })
       }
 
       return om.command('exp.incident.capitaliser_kb', ctx, input, (tx) => {
-        const inc = om.owned(tx.draft, 'expIncident', id, tx.userId);
+        const inc = om.owned(tx.draft, 'ep_inc_ticket', id, tx.userId);
         const runbook = inc.runbookCode
-          ? om.list(tx.draft, 'expRunbook').find((r) => r.code === inc.runbookCode) ?? null
+          ? om.list(tx.draft, 'ep_inc_runbook').find((r) => r.code === inc.runbookCode) ?? null
           : null;
-        const instance = om.get(tx.draft, 'expInstance', inc.instanceId);
+        const instance = om.get(tx.draft, 'ep_exp_instance', inc.instanceId);
         const champs = construireChampsKb(inc, runbook, instance, input);
         const programmes = om.list(tx.draft, 'program');
         const articles = om.list(tx.draft, 'kbArticle');
@@ -150,19 +157,25 @@ export function creerServiceMcoV2({ om, exige, stateOf = null, modules = null })
     async enregistrerPreuveProgramme(ctx, id, input = {}) {
       exige(ctx);
       const codeCible = texteOptionnel(input.deliverableCode, 'RJSF-ME-02');
-      const prog = modules?.programme ?? null;
-      if (prog && stateOf) {
+      const gouv = modules?.['ops-gouvernance'] ?? null;
+      const prog = !gouv ? (modules?.programme ?? null) : null;
+      if ((gouv || prog) && stateOf) {
         const state = stateOf(ctx);
-        const inc = om.owned(state, 'expIncident', id, ctx.userId);
-        const livrables = prog.listerLivrables(ctx)?.items ?? [];
-        const dlv = livrables.find((d) => d.code === codeCible) ?? livrables[0] ?? null;
+        const inc = om.owned(state, 'ep_inc_ticket', id, ctx.userId);
+        const dlv = gouv?.trouverLivrableParCode
+          ? gouv.trouverLivrableParCode(ctx, codeCible)
+          : (() => {
+            const livrables = prog?.listerLivrables?.(ctx)?.items ?? [];
+            return livrables.find((d) => d.code === codeCible) ?? livrables[0] ?? null;
+          })();
         if (!dlv) {
           fail('NOT_FOUND', 'Initialisez d’abord Pilotage Programme pour enregistrer une preuve sur RJSF-ME-02.', {
             deliverableCode: codeCible,
           });
         }
         const champs = construireChampsPreuve(inc, input);
-        const res = await prog.ajouterPreuve(ctx, dlv.id, {
+        const cibleGouv = gouv ?? prog;
+        const res = await cibleGouv.ajouterPreuve(ctx, dlv.id, {
           ...(input.requestKey !== undefined ? { requestKey: input.requestKey } : {}),
           ...champs,
         });
@@ -175,7 +188,7 @@ export function creerServiceMcoV2({ om, exige, stateOf = null, modules = null })
       }
 
       return om.command('exp.incident.preuve_programme', ctx, input, (tx) => {
-        const inc = om.owned(tx.draft, 'expIncident', id, tx.userId);
+        const inc = om.owned(tx.draft, 'ep_inc_ticket', id, tx.userId);
         const livrables = om.list(tx.draft, 'deliverable');
         const dlv = livrables.find((d) => d.code === codeCible) ?? livrables[0] ?? null;
         if (!dlv) {
@@ -203,7 +216,7 @@ export function creerServiceMcoV2({ om, exige, stateOf = null, modules = null })
   };
 }
 
-export function routesMcoV2(s, LOTS_APRES) {
+export function ep_mco_routesMcoV2(s, LOTS_APRES) {
   const svc = () => (typeof s === 'function' ? s() : s);
   return [
     ['POST', '/api/exp/mco/secrets/rotations/:id/clore', ({ ctx, params, body }) => svc().cloreRotationSecret(ctx, params.id, body), LOTS_APRES],

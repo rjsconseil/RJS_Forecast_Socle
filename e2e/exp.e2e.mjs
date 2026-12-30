@@ -89,7 +89,9 @@ export async function checkExp(site, chrome) {
     await page.locator('article.exp-card').first().getByRole('button', { name: 'Lancer un exercice' }).click();
     await page.locator('aside .exp-btn-primary').last().click();
     await page.getByRole('button', { name: 'Valider l’étape' }).first().click();
+    await page.locator('aside').getByText('diagnostic').first().waitFor({ state: 'visible' });
     await page.getByRole('button', { name: 'Marquer résolu' }).click();
+    await page.locator('aside').getByText('resolu').first().waitFor({ state: 'visible' });
     await page.getByRole('button', { name: 'Exporter le post-mortem' }).click();
     await page.getByText(/# Post-mortem INC-001/).first().waitFor({ state: 'visible' });
     await page.locator('aside .suite-drawer-close').click();

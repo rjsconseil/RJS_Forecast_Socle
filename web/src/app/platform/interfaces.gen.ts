@@ -5,7 +5,8 @@ import { MPV_APPLICATION } from '../mon-projet-de-vie/mpv.application';
 import { FAMILLE_APPLICATION } from '../famille/famille.application';
 import { FINANCER_APPLICATION } from '../financement/financer.application';
 import { PROGRAMME_APPLICATION } from '../programme/programme.application';
-import { EXP_APPLICATION } from '../exp/exp.application';
+import { EP_EXP_APPLICATION } from '../exp/exp.application';
+import { FORGE_APPLICATION } from '../forge/forge.application';
 
 /** Les interfaces inscrites, dans l'ordre de leur numéro. */
-export const INTERFACES_INSCRITES: readonly ApplicationDeclaration[] = [MPV_APPLICATION, FAMILLE_APPLICATION, FINANCER_APPLICATION, PROGRAMME_APPLICATION, EXP_APPLICATION];
+export const INTERFACES_INSCRITES: readonly ApplicationDeclaration[] = [MPV_APPLICATION, FAMILLE_APPLICATION, FINANCER_APPLICATION, PROGRAMME_APPLICATION, EP_EXP_APPLICATION, FORGE_APPLICATION];

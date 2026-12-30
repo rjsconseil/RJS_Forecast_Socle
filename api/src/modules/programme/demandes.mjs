@@ -15,6 +15,8 @@ export default [
   { demande: 'CHUB.PRG.PROJETS.LISTER', domaine: 'programme', methode: 'GET', route: '/projets', exigeUtilisateur: true },
   { demande: 'CHUB.PRG.PROJETS.CHEMIN_CRITIQUE', domaine: 'programme', methode: 'GET', route: '/projets/chemin-critique', exigeUtilisateur: true },
   { demande: 'CHUB.PRG.PROJETS.DETAIL.LIRE', domaine: 'programme', methode: 'GET', route: '/projets/:id', exigeUtilisateur: true },
+  { demande: 'CHUB.PRG.PROJETS.BUDGET.LIRE', domaine: 'programme', methode: 'GET', route: '/projets/:id/budget', exigeUtilisateur: true },
+  { demande: 'CHUB.PRG.PROJETS.ENVELOPPE.CREER', domaine: 'programme', methode: 'POST', route: '/projets/:id/enveloppe', idempotence: true, exigeUtilisateur: true },
   { demande: 'CHUB.PRG.PROJETS.CREER', domaine: 'programme', methode: 'POST', route: '/projets', idempotence: true, exigeUtilisateur: true },
   { demande: 'CHUB.PRG.PROJETS.MODIFIER', domaine: 'programme', methode: 'PUT', route: '/projets/:id', revision: true, exigeUtilisateur: true },
 
@@ -29,6 +31,7 @@ export default [
   { demande: 'CHUB.PRG.RISQUES.CREER', domaine: 'programme', methode: 'POST', route: '/risques', idempotence: true, exigeUtilisateur: true },
   { demande: 'CHUB.PRG.RISQUES.MODIFIER', domaine: 'programme', methode: 'PUT', route: '/risques/:id', revision: true, exigeUtilisateur: true },
   { demande: 'CHUB.PRG.RISQUES.CLORE', domaine: 'programme', methode: 'POST', route: '/risques/:id/clore', revision: true, exigeUtilisateur: true },
+  { demande: 'CHUB.PRG.RISQUES.ESCALADER', domaine: 'programme', methode: 'POST', route: '/risques/:id/escalader', idempotence: true, exigeUtilisateur: true },
 
   { demande: 'CHUB.PRG.LIVRABLES.LISTER', domaine: 'programme', methode: 'GET', route: '/livrables', exigeUtilisateur: true },
   { demande: 'CHUB.PRG.LIVRABLES.DETAIL.LIRE', domaine: 'programme', methode: 'GET', route: '/livrables/:id', exigeUtilisateur: true },
@@ -45,6 +48,7 @@ export default [
   { demande: 'CHUB.PRG.DECISIONS.LISTER', domaine: 'programme', methode: 'GET', route: '/decisions', exigeUtilisateur: true },
   { demande: 'CHUB.PRG.DECISIONS.CREER', domaine: 'programme', methode: 'POST', route: '/decisions', idempotence: true, exigeUtilisateur: true },
   { demande: 'CHUB.PRG.DECISIONS.ARBITRER', domaine: 'programme', methode: 'POST', route: '/decisions/:id/arbitrer', revision: true, exigeUtilisateur: true },
+  { demande: 'CHUB.PRG.DECISIONS.MARKDOWN', domaine: 'programme', methode: 'GET', route: '/decisions/:id/markdown', exigeUtilisateur: true },
 
   // --- 2.2 Tickets & Incidents (workflow jusqu'à résolution + capitalisation KB) ---
   { demande: 'CHUB.PRG.TICKETS.LISTER', domaine: 'programme-tickets', methode: 'GET', route: '/tickets', exigeUtilisateur: true },

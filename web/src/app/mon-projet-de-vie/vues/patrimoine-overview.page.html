@@ -1,4 +1,4 @@
-<div class="astra-page astra-wealth-page">
+<div class="astra-page astra-wealth-page" rjs2iam="4">
   <header class="astra-heading">
     <div>
       <h1>{{ 'champ.stockCents' | chiffre }}</h1>
@@ -10,12 +10,12 @@
   @if (life.data(); as d) {
     @let p = d.patrimoine;
     <rjs-page-toolbar [label]="'libelle.patrimoine.situation.outils-du-patrimoine' | texte" [focus]="focus()">
-      <a toolbarPrimary class="btn btn-primary" routerLink="/projet-de-vie/cloture" [queryParams]="ctx.carry()">{{ 'libelle.patrimoine.situation.preparer-la-cloture-du-cycle' | texte }}</a>
+      <a toolbarPrimary class="btn btn-primary" rjs2iam="33" attribut="NAV_MPV_PREPARER_CLOTURE" rjs2iamTarget="7" routerLink="/projet-de-vie/cloture" [queryParams]="ctx.carry()">{{ 'libelle.patrimoine.situation.preparer-la-cloture-du-cycle' | texte }}</a>
       <div toolbarActions>
-        <a class="btn btn-secondary" routerLink="/vision/projection" [queryParams]="ctx.carry()">{{ 'libelle.patrimoine.situation.regler-mon-objectif' | texte }}</a>
+        <a class="btn btn-secondary" rjs2iam="34" attribut="NAV_MPV_OBJECTIF_PROJECTION" rjs2iamTarget="6" routerLink="/vision/projection" [queryParams]="ctx.carry()">{{ 'libelle.patrimoine.situation.regler-mon-objectif' | texte }}</a>
       </div>
     </rjs-page-toolbar>
-    <section class="astra-wealth-hero" aria-labelledby="astra-stock-title">
+    <section class="astra-wealth-hero" rjs2iam="35" attribut="ZONE_MPV_STOCK_PATRIMOINE" aria-labelledby="astra-stock-title">
       <div class="astra-wealth-now">
         <h2 id="astra-stock-title" class="astra-cap-kicker">{{ 'bpm.patrimoineDisponible' | chiffre }}</h2>
         <strong class="astra-cap-figure" [bpmAmount]="p.stockCents">{{ p.stockCents | cents:'carte' }}</strong>
@@ -57,7 +57,7 @@
       <section class="astra-card" aria-labelledby="astra-closures-title">
         <div class="astra-card-head">
           <div class="astra-card-title"><span class="astra-tile-icon" data-astra-icon="cloture" aria-hidden="true"></span><h2 id="astra-closures-title">{{ 'libelle.patrimoine.situation.versements-des-cycles' | texte }}</h2></div>
-          <a class="astra-text-link" routerLink="/projet-de-vie/bilans" [queryParams]="ctx.carry()">{{ 'libelle.patrimoine.situation.tous-les-bilans' | texte }} <span data-astra-icon="ouvrir" aria-hidden="true"></span></a>
+          <a class="astra-text-link" rjs2iam="36" attribut="NAV_MPV_TOUS_LES_BILANS" rjs2iamTarget="9" routerLink="/projet-de-vie/bilans" [queryParams]="ctx.carry()">{{ 'libelle.patrimoine.situation.tous-les-bilans' | texte }} <span data-astra-icon="ouvrir" aria-hidden="true"></span></a>
         </div>
         @if (closures().length) {
           <ul class="astra-closure-list">

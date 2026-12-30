@@ -1,12 +1,12 @@
-<div class="astra-page astra-dashboard mpv-quotidien">
+<div class="astra-page astra-dashboard mpv-quotidien" rjs2iam="1">
   <bpm-state [loading]="life.loading() && !life.data()" [error]="life.error()" (retry)="life.reload()" />
   @if (life.data(); as d) {
     <rjs-page-toolbar [label]="'libelle.quotidien.apercu.outils-du-cycle' | texte" [focus]="focus()">
       @if (prochaine(); as next) {
-        <a toolbarPrimary class="btn btn-primary" [routerLink]="next.lien" [queryParams]="ctx.carry()">{{ 'libelle.mpv.quotidien.y-aller' | texte: { etape: next.nom } }}</a>
+        <a toolbarPrimary class="btn btn-primary" rjs2iam="21" attribut="NAV_MPV_PROCHAINE_ETAPE" [routerLink]="next.lien" [queryParams]="ctx.carry()">{{ 'libelle.mpv.quotidien.y-aller' | texte: { etape: next.nom } }}</a>
       }
       <div toolbarActions>
-        <a class="btn btn-secondary" [routerLink]="url('mouvements')" [queryParams]="ctx.carry()">{{ 'libelle.quotidien.apercu.regler-les-echeances' | texte }}</a>
+        <a class="btn btn-secondary" rjs2iam="22" attribut="NAV_MPV_REGLER_ECHEANCES" rjs2iamTarget="3" [routerLink]="url('mouvements')" [queryParams]="ctx.carry()">{{ 'libelle.quotidien.apercu.regler-les-echeances' | texte }}</a>
       </div>
     </rjs-page-toolbar>
 

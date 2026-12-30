@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { TamponContextePage } from '../../contrats/connexion';
 import { BpmRouterLink } from '../../contrats/vivre';
 import { TextePipe } from '../../../core/textes';
+import { Rjs2iamDirective } from '../../../suite-cadre/rjs-2iam.directive';
 import { MpvPlafondsPage } from './mpv-plafonds.page';
 import { MpvPostePage } from './mpv-poste.page';
 import { MpvPostesPage } from './mpv-postes.page';
@@ -13,9 +14,10 @@ import { VOLETS, vueMouvements } from './mpv-volets';
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'mpv-mouvements',
   providers: [TamponContextePage],
-  imports: [TextePipe, BpmRouterLink, MpvRegistre, MpvPlafondsPage, MpvPostesPage, MpvPostePage],
+  imports: [TextePipe, BpmRouterLink, Rjs2iamDirective, MpvRegistre, MpvPlafondsPage, MpvPostesPage, MpvPostePage],
   template: `
-    <nav class="mpv-volets" [attr.aria-label]="'libelle.mpv.vivre.mouvements.volets' | texte">
+    <div rjs2iam="52">
+    <nav class="mpv-volets" rjs2iam="61" attribut="NAV_MPV_VOLET_MOUVEMENTS" [attr.aria-label]="'libelle.mpv.vivre.mouvements.volets' | texte">
       @for (item of volets; track item.id) {
         <a [routerLink]="[]" [queryParams]="item.query" queryParamsHandling="merge"
            [attr.data-volet]="item.id" [attr.aria-current]="actif() === item.id ? 'page' : null">
@@ -29,6 +31,7 @@ import { VOLETS, vueMouvements } from './mpv-volets';
       @case ('poste') { <mpv-poste /> }
       @default { <mpv-registre /> }
     }
+    </div>
   `,
   styles: `
     :host { display: grid; min-width: 0; gap: var(--ecart-12); grid-template-columns: minmax(0, 1fr); }

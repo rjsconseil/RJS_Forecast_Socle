@@ -1,0 +1,123 @@
+{
+ "cle": "rjsf-j2-2m-04",
+ "code": "2M-04",
+ "reference": "RJSF-J2-2M-04",
+ "titre": "2IAM Forecast & Forge",
+ "genre": "Spécification Technique d’Intégration — 2IAM Forecast (Jambe 2)",
+ "version": "0.3",
+ "date": "30 décembre 2026",
+ "fichier": "04_Forecast_Exploitation_v0.1/1_Technologie_2IAM/2_Specifications_2IAM/RJSF-J2-2M-04_2IAM_Integration-Forecast-CHUB-et-Forge_v0.3.pdf",
+ "pages": 20,
+ "chapitres": [
+  {
+   "n": null,
+   "partie": null,
+   "titre": "Avant de commencer",
+   "page": 5,
+   "sections": []
+  },
+  {
+   "n": 1,
+   "partie": "I",
+   "titre": "Frontière #1 Angular, Directives [rjs2iam] et Anneau 1 Pur (Lot 4A)",
+   "page": 7,
+   "sections": [
+    {
+     "num": "1.1",
+     "titre": "La directive `rjs-2iam.directive.ts` en mode séquence Anneau 1 pur",
+     "page": 7
+    },
+    {
+     "num": "1.2",
+     "titre": "Purge intégrale de `web/src/app/forge/` : `0` ID long et `69` séquences",
+     "page": 8
+    },
+    {
+     "num": "1.3",
+     "titre": "Double indexation `ForgeStore` et les quatre règles Front-End",
+     "page": 9
+    }
+   ]
+  },
+  {
+   "n": 2,
+   "partie": "I",
+   "titre": "Bus CHUB.2IAM.* (8 sur Pivot :3430 / 5 sur J2 :3420), 4 N2 et Relais 2m_moteur/",
+   "page": 11,
+   "sections": [
+    {
+     "num": "2.1",
+     "titre": "Répartition live des `13` demandes `CHUB.2IAM.*` : Pivot **`:3430` (`8/13`)** vs Jambe 2 **`:3420` (`5/13`)**",
+     "page": 11
+    },
+    {
+     "num": "2.2",
+     "titre": "Pivot Autonome **`rjs-moteur-autonome-v1`** (`:3430`), 4 N2 et 2 relais `2m_moteur/`",
+     "page": 12
+    },
+    {
+     "num": "2.3",
+     "titre": "Résolution RAM `O(1)` (`< 0,005 ms`) & purge définitive des reliquats",
+     "page": 13
+    }
+   ]
+  },
+  {
+   "n": 3,
+   "partie": "II",
+   "titre": "Projets Live Forge (94 IDs) & BPM (115 IDs) et Topologie Bi-CHUB 4/4",
+   "page": 16,
+   "sections": [
+    {
+     "num": "3.1",
+     "titre": "Inventaire live des `2` projets actifs dans le SSOT `\"2IAM\"` (`209` séquences)",
+     "page": 16
+    },
+    {
+     "num": "3.2",
+     "titre": "Trois parcours documentés exécutables à la volée par `2M9`",
+     "page": 16
+    },
+    {
+     "num": "3.3",
+     "titre": "Campagne `100 %` ISO & topologie Bi-CHUB live **`4/4`** (`:4300/:3400/:3410/:3420/:3430/:3440`)",
+     "page": 17
+    }
+   ]
+  },
+  {
+   "n": 4,
+   "partie": "II",
+   "titre": "Portes CI Bloquantes, Greffe BPM Livrée (Lot 7B) et Consolidation V3",
+   "page": 19,
+   "sections": [
+    {
+     "num": "4.1",
+     "titre": "Les portes CI bloquantes réelles (toutes vertes à `0` anomalie)",
+     "page": 19
+    },
+    {
+     "num": "4.2",
+     "titre": "Greffe BPM acquise (Lot 7B) & dernières consolidations V3",
+     "page": 20
+    }
+   ]
+  }
+ ],
+ "figures": [
+  {
+   "n": 1,
+   "titre": "Chaîne live complète de 2IAM Forecast (Lots 1–4) : Front Angular Anneau 1 pur (69 séquences, 0 ID long), Zone Tampon ForgeStore, Dispatcheur Bi-CHUB (:3400) & 13 demandes CHUB.2IAM.*, 4 modules N2, 2 relais 2m_shell autorisés et schéma SSOT PG 17 \"2IAM\" (31 tables).",
+   "chapitre": 1,
+   "page": null
+  },
+  {
+   "n": 2,
+   "titre": "Bilan livré du socle SSOT \"2IAM\" sur Forge (J2) et BPM mon-projet-de-vie (J1 · Lot 7B) via le Pivot Autonome :3430, et dernières finitions V3.",
+   "chapitre": 4,
+   "page": null
+  }
+ ],
+ "branchements": [],
+ "pieces": {}
+}

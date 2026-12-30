@@ -22,43 +22,69 @@ if (process.env.J1_ENABLE_RECETTE_RESET === '1' && (!process.env.SOCLE_PG_URL ||
   process.exit(1);
 }
 
-const [{ createSocle }, { MOTEURS_SECONDAIRES_MODULES, SOCLE_MODULES }, { createHttpHandler }, { logEvent }, { schemasExploitationDe }] = await Promise.all([
+const [{ createSocle }, { MOTEURS_SECONDAIRES_MODULES, SOCLE_MODULES, SOCLE_MODULES_JAMBE2_AUTONOME }, { filtrerModulesJambe2 }, { createHttpHandler }, { logEvent }, { schemasExploitationDe }] = await Promise.all([
   import('./moteur/m_index.mjs'),
   import('./modules/index.mjs'),
+  import('./modules/exploitation/index.mjs'),
   import('./moteur/m_services/m_http.mjs'),
   import('./moteur/m_services/m_journal_log.mjs'),
   import('../../base-de-donnees/installation/programme-exploitation.mjs'),
 ]);
 
 const PORT = Number(process.env.J1_API_PORT ?? 3410);
+const SOCLE_MODE = process.env.SOCLE_MODE || 'complet';
+if (!['complet', 'jambe2-seule'].includes(SOCLE_MODE)) {
+  console.error(`✖ SOCLE_MODE inconnu : « ${SOCLE_MODE} » (attendu : complet | jambe2-seule).`);
+  process.exit(1);
+}
+const jambe2Seule = SOCLE_MODE === 'jambe2-seule';
 
-const socle = await createSocle({
-  modules: SOCLE_MODULES,
-  faultInjection: process.env.J1_ENABLE_FAULT_INJECTION === '1',
-});
-socle.config = { recetteReset: process.env.J1_ENABLE_RECETTE_RESET === '1', startedAt: new Date().toISOString() };
-
-// Moteur #2 (Pilotage Programme & Exploitation sur "Program" + "Operations", ou URL dédiée SOCLE_PG_URL_EXP).
+let socle;
 const moteursSecondaires = {};
-const modulesExp = MOTEURS_SECONDAIRES_MODULES.exploitation ?? [];
-if (modulesExp.length) {
-  const { program: schemaProgram } = schemasExploitationDe(socle.schema || 'public');
+if (jambe2Seule) {
+  // Mode autonome Jambe 2 : la Jambe 1 est coupée temporairement ; seul le Moteur #2 ("Program" + "Operations"
+  // + lien fort vers l'unique Moteur de Financement F_ "Financement") est monté et sert 100 % du trafic.
+  const { program: schemaProgram } = schemasExploitationDe('public');
   const pgUrlExp = process.env.SOCLE_PG_URL_EXP || process.env.SOCLE_PG_URL;
-  try {
-    moteursSecondaires.exploitation = await createSocle({
-      pgUrl: pgUrlExp,
-      schema: schemaProgram,
-      modules: modulesExp,
-      faultInjection: process.env.J1_ENABLE_FAULT_INJECTION === '1',
-    });
-  } catch (err) {
-    logEvent('warn', 'server.moteur_secondaire_indisponible', { moteur: 'exploitation', schema: schemaProgram, message: err instanceof Error ? err.message : String(err) });
+  socle = await createSocle({
+    pgUrl: pgUrlExp,
+    schema: process.env.SOCLE_PG_SCHEMA_EXP || schemaProgram,
+    modules: filtrerModulesJambe2(SOCLE_MODULES_JAMBE2_AUTONOME),
+    faultInjection: process.env.J1_ENABLE_FAULT_INJECTION === '1',
+  });
+  socle.config = { recetteReset: process.env.J1_ENABLE_RECETTE_RESET === '1', startedAt: new Date().toISOString(), mode: SOCLE_MODE };
+} else {
+  socle = await createSocle({
+    modules: SOCLE_MODULES,
+    faultInjection: process.env.J1_ENABLE_FAULT_INJECTION === '1',
+  });
+  socle.config = { recetteReset: process.env.J1_ENABLE_RECETTE_RESET === '1', startedAt: new Date().toISOString(), mode: SOCLE_MODE };
+
+  // Moteur #2 (Pilotage Programme & Exploitation sur "Program" + "Operations", ou URL dédiée SOCLE_PG_URL_EXP).
+  const modulesExp = filtrerModulesJambe2(MOTEURS_SECONDAIRES_MODULES.exploitation ?? []);
+  if (modulesExp.length) {
+    const { program: schemaProgram } = schemasExploitationDe(socle.schema || 'public');
+    const pgUrlExp = process.env.SOCLE_PG_URL_EXP || process.env.SOCLE_PG_URL;
+    try {
+      moteursSecondaires.exploitation = await createSocle({
+        pgUrl: pgUrlExp,
+        schema: schemaProgram,
+        modules: modulesExp,
+        faultInjection: process.env.J1_ENABLE_FAULT_INJECTION === '1',
+      });
+    } catch (err) {
+      logEvent('warn', 'server.moteur_secondaire_indisponible', { moteur: 'exploitation', schema: schemaProgram, message: err instanceof Error ? err.message : String(err) });
+    }
   }
 }
 
 const authMode = process.env.SOCLE_AUTH || 'local';
 const HOST = process.env.SOCLE_HOST || (authMode === 'required' ? '0.0.0.0' : 'localhost');
-const handler = createHttpHandler(socle, { authMode, moteurs: moteursSecondaires });
+const handler = createHttpHandler(socle, {
+  authMode,
+  moteurs: moteursSecondaires,
+  ...(jambe2Seule ? { moteurUnique: 'exploitation' } : {}),
+});
 const server = createServer(handler);
 // Timeouts compatibles avec les proxys inverses (nginx/Caddy/ALB : keep-alive 60 s) pour éviter les 502 intermittents.
 server.keepAliveTimeout = Number(process.env.SOCLE_KEEP_ALIVE_MS) || 65000;

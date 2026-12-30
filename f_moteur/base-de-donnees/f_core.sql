@@ -162,15 +162,18 @@ LANGUAGE sql STABLE AS $$
   JOIN "F_treatments" t ON t.name = ANY (p.treatments)
   WHERE p.name = p_procedure $$;
 
-CREATE FUNCTION "F_FUNC_fingerprint"(p_procedure text, p_profile text, p_day date) RETURNS text
+CREATE FUNCTION "F_FUNC_fingerprint"(p_procedure text, p_profile text, p_day date, p_shared boolean DEFAULT false) RETURNS text
 LANGUAGE sql STABLE AS $$
-  SELECT md5("F_FUNC_version_code"() || '§' || p_day || '§'
+  SELECT md5("F_FUNC_version_code"() || '§' || p_day || '§' || coalesce(p_shared, false)::text || '§'
     || coalesce(string_agg(i.kind || '=' || i.name || ':' || i.value, '|' ORDER BY i.kind, i.name), ''))
   FROM "F_FUNC_inputs"(p_procedure, p_profile) i $$;
 
-CREATE FUNCTION "F_FUNC_is_current"(p_procedure text, p_profile text, p_fingerprint text) RETURNS boolean
+CREATE FUNCTION "F_FUNC_is_current"(p_procedure text, p_profile text, p_fingerprint text, p_shared boolean DEFAULT false) RETURNS boolean
 LANGUAGE sql STABLE AS $$
-  SELECT EXISTS (SELECT 1 FROM "F_fingerprints" f WHERE (f.procedure, f.user_id, f.fingerprint) = (p_procedure, p_profile, p_fingerprint)) $$;
+  SELECT EXISTS (
+    SELECT 1 FROM "F_fingerprints" f
+    WHERE (f.procedure, f.user_id, f.shared, f.fingerprint) = (p_procedure, p_profile, coalesce(p_shared, false), p_fingerprint)
+  ) $$;
 
 -- Oublie les résultats gardés d'un profil (profil supprimé, ou calcul à refaire).
 CREATE PROCEDURE "F_PROC_forget_results"(p_profile text)
@@ -200,6 +203,8 @@ DECLARE
   v_definition text;
   v_list text;
   v_graph record;
+  v_supports_shared boolean := false;
+  v_call_args text;
 BEGIN
   SELECT array_agg(a.name ORDER BY a.rank), string_agg(format('%I %s', a.name, format_type(a.type, NULL)), ', ' ORDER BY a.rank),
          string_agg(quote_ident(a.name), ', ' ORDER BY a.rank)
@@ -211,57 +216,69 @@ BEGIN
     RAISE EXCEPTION 'Lecture « % » : le piston % doit rendre des lignes avec une colonne id.', p_reading, p_treatment;
   END IF;
 
-  EXECUTE format('CREATE TABLE %I.%I (user_id text NOT NULL, result_rank bigint NOT NULL, %s, PRIMARY KEY (user_id, id)) WITH (autovacuum_vacuum_scale_factor = 0.05, autovacuum_vacuum_threshold = 20)',
+  SELECT EXISTS (
+    SELECT 1 FROM pg_proc p
+    CROSS JOIN LATERAL unnest(p.proargmodes, p.proargnames) AS a(mode, name)
+    WHERE p.pronamespace = to_regnamespace(quote_ident(@schema))
+      AND p.proname = p_treatment
+      AND a.mode = 'i'
+      AND a.name = 'p_shared'
+  ) INTO v_supports_shared;
+  v_call_args := CASE WHEN v_supports_shared THEN 'p_profile, p_day, v_shared' ELSE 'p_profile, p_day' END;
+
+  EXECUTE format('CREATE TABLE %I.%I (user_id text NOT NULL, shared boolean NOT NULL DEFAULT false, result_rank bigint NOT NULL, %s, PRIMARY KEY (user_id, shared, id)) WITH (autovacuum_vacuum_scale_factor = 0.05, autovacuum_vacuum_threshold = 20)',
     @schema, v_results, v_definition);
   SELECT g.tables, g.treatments INTO v_graph FROM "F_FUNC_graph"(ARRAY[p_treatment]) g;
-  INSERT INTO "F_procedures" (reading, name, treatment, position, columns, tables, treatments)
-  VALUES (p_reading, v_procedure, p_treatment, p_position, v_columns, v_graph.tables, v_graph.treatments);
+  INSERT INTO "F_procedures" (reading, name, treatment, position, columns, tables, treatments, supports_shared)
+  VALUES (p_reading, v_procedure, p_treatment, p_position, v_columns, v_graph.tables, v_graph.treatments, v_supports_shared);
 
   EXECUTE format($p$
 CREATE PROCEDURE %5$I.%1$I(p_profile text, p_day date, p_mode text,
-  INOUT p_cursor refcursor DEFAULT NULL, INOUT p_outcome text DEFAULT NULL, INOUT p_fingerprint text DEFAULT NULL)
+  INOUT p_cursor refcursor DEFAULT NULL, INOUT p_outcome text DEFAULT NULL, INOUT p_fingerprint text DEFAULT NULL,
+  p_shared boolean DEFAULT false)
 LANGUAGE plpgsql SET jit = off SET plan_cache_mode = force_generic_plan AS $body$
 DECLARE
   v_rows integer;
+  v_shared constant boolean := CASE WHEN %7$L::boolean THEN coalesce(p_shared, false) ELSE false END;
 BEGIN
-  IF p_mode = 'store' THEN PERFORM pg_advisory_xact_lock(hashtext(concat_ws(':', %5$L, %1$L, p_profile))); END IF;
-  p_fingerprint := "F_FUNC_fingerprint"(%1$L, p_profile, p_day);
+  IF p_mode = 'store' THEN PERFORM pg_advisory_xact_lock(hashtext(concat_ws(':', %5$L, %1$L, p_profile, v_shared::text))); END IF;
+  p_fingerprint := "F_FUNC_fingerprint"(%1$L, p_profile, p_day, v_shared);
   CASE p_mode
   WHEN 'inputs' THEN
     p_outcome := 'inputs';
     OPEN p_cursor FOR SELECT i.kind, i.name, i.value FROM "F_FUNC_inputs"(%1$L, p_profile) i ORDER BY i.kind, i.name;
   WHEN 'full' THEN
-    IF "F_FUNC_is_current"(%1$L, p_profile, p_fingerprint) THEN
+    IF "F_FUNC_is_current"(%1$L, p_profile, p_fingerprint, v_shared) THEN
       p_outcome := 'reused';
-      OPEN p_cursor FOR SELECT %4$s FROM %5$I.%2$I WHERE user_id = p_profile ORDER BY result_rank;
+      OPEN p_cursor FOR SELECT %4$s FROM %5$I.%2$I WHERE user_id = p_profile AND shared = v_shared ORDER BY result_rank;
     ELSE
       p_outcome := 'computed';
-      OPEN p_cursor FOR SELECT %4$s FROM %5$I.%3$I(p_profile, p_day);
+      OPEN p_cursor FOR SELECT %4$s FROM %5$I.%3$I(%6$s);
     END IF;
   WHEN 'store' THEN
-    IF "F_FUNC_is_current"(%1$L, p_profile, p_fingerprint) THEN
+    IF "F_FUNC_is_current"(%1$L, p_profile, p_fingerprint, v_shared) THEN
       p_outcome := 'already_stored';
     ELSE
       p_outcome := 'stored';
-      DELETE FROM %5$I.%2$I WHERE user_id = p_profile;
-      INSERT INTO %5$I.%2$I (user_id, result_rank, %4$s) SELECT p_profile, row_number() OVER (), %4$s FROM %5$I.%3$I(p_profile, p_day);
+      DELETE FROM %5$I.%2$I WHERE user_id = p_profile AND shared = v_shared;
+      INSERT INTO %5$I.%2$I (user_id, shared, result_rank, %4$s) SELECT p_profile, v_shared, row_number() OVER (), %4$s FROM %5$I.%3$I(%6$s);
       GET DIAGNOSTICS v_rows = ROW_COUNT;
-      INSERT INTO "F_fingerprints" (procedure, user_id, day, fingerprint, rows) VALUES (%1$L, p_profile, p_day, p_fingerprint, v_rows)
-      ON CONFLICT (procedure, user_id) DO UPDATE SET day = EXCLUDED.day, fingerprint = EXCLUDED.fingerprint, rows = EXCLUDED.rows, computed_at = now();
+      INSERT INTO "F_fingerprints" (procedure, user_id, shared, day, fingerprint, rows) VALUES (%1$L, p_profile, v_shared, p_day, p_fingerprint, v_rows)
+      ON CONFLICT (procedure, user_id, shared) DO UPDATE SET day = EXCLUDED.day, fingerprint = EXCLUDED.fingerprint, rows = EXCLUDED.rows, computed_at = now();
     END IF;
-    OPEN p_cursor FOR SELECT %4$s FROM %5$I.%2$I WHERE user_id = p_profile ORDER BY result_rank;
+    OPEN p_cursor FOR SELECT %4$s FROM %5$I.%2$I WHERE user_id = p_profile AND shared = v_shared ORDER BY result_rank;
   ELSE
     RAISE EXCEPTION 'Mode de lecture inconnu : %%', p_mode;
   END CASE;
 END $body$
-$p$, v_procedure, v_results, p_treatment, v_list, @schema);
+$p$, v_procedure, v_results, p_treatment, v_list, @schema, v_call_args, v_supports_shared);
 END $$;
 
 -- Ouvre plusieurs lectures en un aller-retour, toujours dans le même ordre (deux lots simultanés ne se bloquent pas). Sans liste, toutes.
 -- `p_opened` rend une entrée par lecture : { reading, cursor, outcome, fingerprint, ms }. `p_close` ferme les curseurs aussitôt : le lot ne
--- sert alors qu'à garder les résultats.
+-- sert alors qu'à garder les résultats. `p_shared` sélectionne les enveloppes partagées (foyer) ou individuelles.
 CREATE PROCEDURE "F_PROC_open_batch"(p_profile text, p_day date, p_readings text[] DEFAULT NULL, p_mode text DEFAULT 'full', p_close boolean DEFAULT false,
-  INOUT p_opened jsonb DEFAULT NULL)
+  INOUT p_opened jsonb DEFAULT NULL, p_shared boolean DEFAULT false)
 LANGUAGE plpgsql AS $$
 DECLARE
   p record;
@@ -269,13 +286,14 @@ DECLARE
   v_outcome text;
   v_fingerprint text;
   v_start timestamptz;
+  v_shared constant boolean := coalesce(p_shared, false);
 BEGIN
   p_opened := '[]';
   FOR p IN SELECT x.reading, x.name FROM "F_procedures" x WHERE p_readings IS NULL OR x.reading = ANY (p_readings) ORDER BY x.position, x.name LOOP
     v_start := clock_timestamp();
     v_cursor := NULL;
-    EXECUTE format('CALL %I.%I($1, $2, $3, $4, $5, $6)', @schema, p.name) INTO v_cursor, v_outcome, v_fingerprint
-      USING p_profile, p_day, p_mode, v_cursor, v_outcome, v_fingerprint;
+    EXECUTE format('CALL %I.%I($1, $2, $3, $4, $5, $6, $7)', @schema, p.name) INTO v_cursor, v_outcome, v_fingerprint
+      USING p_profile, p_day, p_mode, v_cursor, v_outcome, v_fingerprint, v_shared;
     IF p_close THEN CLOSE v_cursor; END IF;
     p_opened := p_opened || jsonb_build_object('reading', p.reading, 'cursor', CASE WHEN NOT p_close THEN v_cursor::text END, 'outcome', v_outcome,
       'fingerprint', v_fingerprint, 'ms', round((extract(epoch FROM clock_timestamp() - v_start) * 1000)::numeric, 3));

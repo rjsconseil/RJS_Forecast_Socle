@@ -1,0 +1,639 @@
+{
+  "interface": "forge",
+  "label": "Forge Forecast",
+  "familles": [
+    "navigation",
+    "catalogue",
+    "formulaire",
+    "chub",
+    "2iam",
+    "actions"
+  ],
+  "textes": [
+    {
+      "cle": "libelle.forge.titre",
+      "famille": "navigation",
+      "texte": "Forge Forecast — Usine N3 & N2"
+    },
+    {
+      "cle": "libelle.forge.titre-court",
+      "famille": "navigation",
+      "texte": "Forge Forecast"
+    },
+    {
+      "cle": "libelle.forge.sigle",
+      "famille": "navigation",
+      "texte": "FG"
+    },
+    {
+      "cle": "libelle.forge.surtitre",
+      "famille": "navigation",
+      "texte": "Jambe 2 · Atelier d’Ingénierie & 2IAM"
+    },
+    {
+      "cle": "libelle.forge.moteur-sous-titre",
+      "famille": "navigation",
+      "texte": "Moteur #2 · Règles N3 ↔ Lignes N2 · 2IAM natif"
+    },
+    {
+      "cle": "libelle.forge.intro",
+      "famille": "navigation",
+      "texte": "Construire et faire évoluer des applications N3 et leurs Lignes de Service (1:1 N2) avec contrôle d’impact performance des transverses et pilotage 2IAM."
+    },
+    {
+      "cle": "libelle.forge.section",
+      "famille": "navigation",
+      "texte": "Atelier Forge Forecast"
+    },
+    {
+      "cle": "libelle.forge.nav.catalogue",
+      "famille": "navigation",
+      "texte": "Applications N3 & Lignes N2"
+    },
+    {
+      "cle": "libelle.forge.nav.creer",
+      "famille": "navigation",
+      "texte": "Créer / Modifier N3 + N2"
+    },
+    {
+      "cle": "libelle.forge.nav.manuel",
+      "famille": "navigation",
+      "texte": "Manuel & Carte 2IAM"
+    },
+    {
+      "cle": "libelle.forge.nav.chub",
+      "famille": "navigation",
+      "texte": "Console Paramètres CHUB"
+    },
+    {
+      "cle": "libelle.forge.nav.logs",
+      "famille": "navigation",
+      "texte": "Journal Back-Office 2IAM"
+    },
+    {
+      "cle": "libelle.forge.aide.catalogue",
+      "famille": "navigation",
+      "texte": "Inventaire temps réel des applications N3, de leurs Lignes de Service (1:1 N2) et de leur conformité."
+    },
+    {
+      "cle": "libelle.forge.aide.creer",
+      "famille": "navigation",
+      "texte": "Le N3 pilote ses Lignes de Service (1 module N2 unique par ligne) et déclare les transverses avec budget performance."
+    },
+    {
+      "cle": "libelle.forge.aide.manuel",
+      "famille": "navigation",
+      "texte": "Source unique serveur (JSON RAM) partagée entre le manuel utilisateur, les routes et les identifiants 2IAM."
+    },
+    {
+      "cle": "libelle.forge.aide.chub",
+      "famille": "navigation",
+      "texte": "Pilotage multi-instances CHUB (Dry-Run → Appliquer) et inventaire complet Amont / Aval / Nom / Valeur de tous les paramètres CHUB."
+    },
+    {
+      "cle": "libelle.forge.aide.logs",
+      "famille": "navigation",
+      "texte": "Trace horodatée Back-Office (déclenchement, fin, durée SQL) filtrable par backendActionId, triggerUiId ou runId."
+    },
+    {
+      "cle": "libelle.forge.kpi.apps",
+      "famille": "catalogue",
+      "texte": "Applications N3"
+    },
+    {
+      "cle": "libelle.forge.kpi.transverses",
+      "famille": "catalogue",
+      "texte": "Transverses N2"
+    },
+    {
+      "cle": "libelle.forge.kpi.conformite",
+      "famille": "catalogue",
+      "texte": "Conformité N3 ↔ N2"
+    },
+    {
+      "cle": "libelle.forge.kpi.ids2iam",
+      "famille": "catalogue",
+      "texte": "Identifiants 2IAM"
+    },
+    {
+      "cle": "libelle.forge.cat.col.app",
+      "famille": "catalogue",
+      "texte": "Application N3"
+    },
+    {
+      "cle": "libelle.forge.cat.col.jambe",
+      "famille": "catalogue",
+      "texte": "Jambe"
+    },
+    {
+      "cle": "libelle.forge.cat.col.lignes",
+      "famille": "catalogue",
+      "texte": "Lignes de Service (1:1 N2)"
+    },
+    {
+      "cle": "libelle.forge.cat.col.transverses",
+      "famille": "catalogue",
+      "texte": "Transverses N2 & Perf"
+    },
+    {
+      "cle": "libelle.forge.cat.vide",
+      "famille": "catalogue",
+      "texte": "Aucune application chargée."
+    },
+    {
+      "cle": "libelle.forge.cat.gelee",
+      "famille": "catalogue",
+      "texte": "Jambe 1 gelée (lecture)"
+    },
+    {
+      "cle": "libelle.forge.cat.conforme",
+      "famille": "catalogue",
+      "texte": "Conforme"
+    },
+    {
+      "cle": "libelle.forge.btn.nouvelle",
+      "famille": "actions",
+      "texte": "Nouvelle application N3"
+    },
+    {
+      "cle": "libelle.forge.btn.rafraichir",
+      "famille": "actions",
+      "texte": "Rafraîchir"
+    },
+    {
+      "cle": "libelle.forge.btn.conformite",
+      "famille": "actions",
+      "texte": "Vérifier conformité N3 ↔ N2"
+    },
+    {
+      "cle": "libelle.forge.btn.ajouter-ligne",
+      "famille": "actions",
+      "texte": "Ajouter une Ligne de Service"
+    },
+    {
+      "cle": "libelle.forge.btn.simuler",
+      "famille": "actions",
+      "texte": "Simuler (Dry-Run & Perf)"
+    },
+    {
+      "cle": "libelle.forge.btn.creer",
+      "famille": "actions",
+      "texte": "Créer N3 + Lignes N2"
+    },
+    {
+      "cle": "libelle.forge.btn.enregistrer",
+      "famille": "actions",
+      "texte": "Enregistrer modifications"
+    },
+    {
+      "cle": "libelle.forge.btn.retour",
+      "famille": "actions",
+      "texte": "Retour à la liste"
+    },
+    {
+      "cle": "libelle.forge.btn.rechercher-logs",
+      "famille": "actions",
+      "texte": "Interroger le journal Back"
+    },
+    {
+      "cle": "libelle.forge.btn.voir-logs-action",
+      "famille": "actions",
+      "texte": "Voir le log Back"
+    },
+    {
+      "cle": "libelle.forge.btn.synchro-ids",
+      "famille": "actions",
+      "texte": "Synchroniser Base (0) → Pool JSON (1)"
+    },
+    {
+      "cle": "libelle.forge.btn.maj-code-ids",
+      "famille": "actions",
+      "texte": "Mettre à jour le code depuis la base IDs"
+    },
+    {
+      "cle": "libelle.forge.btn.verifier-coherence-ids",
+      "famille": "actions",
+      "texte": "Valider cohérence Base ↔ Code"
+    },
+    {
+      "cle": "libelle.forge.btn.chub-simuler",
+      "famille": "actions",
+      "texte": "Simuler topologie CHUB (Dry-Run)"
+    },
+    {
+      "cle": "libelle.forge.btn.chub-appliquer",
+      "famille": "actions",
+      "texte": "Appliquer topologie CHUB"
+    },
+    {
+      "cle": "libelle.forge.btn.chub-reinitialiser",
+      "famille": "actions",
+      "texte": "Recharger valeurs actives"
+    },
+    {
+      "cle": "libelle.forge.form.section-n3",
+      "famille": "formulaire",
+      "texte": "1. Identité de l’application N3 (Pilote)"
+    },
+    {
+      "cle": "libelle.forge.form.section-lignes",
+      "famille": "formulaire",
+      "texte": "2. Lignes de Service au démarrage (1 Ligne = 1 Module N2 métier unique)"
+    },
+    {
+      "cle": "libelle.forge.form.regle-lignes",
+      "famille": "formulaire",
+      "texte": "Règle stricte : le N3 n’appelle jamais un transverse directement ; chaque ligne porte son unique module N2 qui déclare ses transverses."
+    },
+    {
+      "cle": "libelle.forge.form.code",
+      "famille": "formulaire",
+      "texte": "Code technique N3"
+    },
+    {
+      "cle": "libelle.forge.form.nom",
+      "famille": "formulaire",
+      "texte": "Nom de l’application"
+    },
+    {
+      "cle": "libelle.forge.form.description",
+      "famille": "formulaire",
+      "texte": "Description fonctionnelle"
+    },
+    {
+      "cle": "libelle.forge.form.jambe",
+      "famille": "formulaire",
+      "texte": "Jambe cible"
+    },
+    {
+      "cle": "libelle.forge.form.jambe2",
+      "famille": "formulaire",
+      "texte": "Jambe 2 · Exploitation (active)"
+    },
+    {
+      "cle": "libelle.forge.form.jambe1",
+      "famille": "formulaire",
+      "texte": "Jambe 1 · Forecast (gelée)"
+    },
+    {
+      "cle": "libelle.forge.form.generer-code",
+      "famille": "formulaire",
+      "texte": "Générer aussi les fichiers code N2/N3"
+    },
+    {
+      "cle": "libelle.forge.form.ligne-code",
+      "famille": "formulaire",
+      "texte": "Code ligne"
+    },
+    {
+      "cle": "libelle.forge.form.ligne-nom",
+      "famille": "formulaire",
+      "texte": "Nom de la ligne"
+    },
+    {
+      "cle": "libelle.forge.form.ligne-n2",
+      "famille": "formulaire",
+      "texte": "Module N2 unique"
+    },
+    {
+      "cle": "libelle.forge.form.ligne-desc",
+      "famille": "formulaire",
+      "texte": "Mission de la ligne"
+    },
+    {
+      "cle": "libelle.forge.form.ligne-transverses",
+      "famille": "formulaire",
+      "texte": "Modules N2 transverses autorisés (impact performance affiché)"
+    },
+    {
+      "cle": "libelle.forge.form.perf-leger",
+      "famille": "formulaire",
+      "texte": "Léger"
+    },
+    {
+      "cle": "libelle.forge.form.perf-modere",
+      "famille": "formulaire",
+      "texte": "Modéré"
+    },
+    {
+      "cle": "libelle.forge.form.perf-lourd",
+      "famille": "formulaire",
+      "texte": "Lourd (coût ressource)"
+    },
+    {
+      "cle": "libelle.forge.form.resultat-titre",
+      "famille": "formulaire",
+      "texte": "Statut de sortie taggué 2IAM & Plan Dry-Run"
+    },
+    {
+      "cle": "libelle.forge.2iam.parcours",
+      "famille": "2iam",
+      "texte": "Parcours utilisateur documentés"
+    },
+    {
+      "cle": "libelle.forge.2iam.elements",
+      "famille": "2iam",
+      "texte": "Registre unique des identifiants 2IAM (UI ↔ Back)"
+    },
+    {
+      "cle": "libelle.forge.2iam.col.uiid",
+      "famille": "2iam",
+      "texte": "Identifiant unique UI"
+    },
+    {
+      "cle": "libelle.forge.2iam.col.classe",
+      "famille": "2iam",
+      "texte": "Classe"
+    },
+    {
+      "cle": "libelle.forge.2iam.col.cible",
+      "famille": "2iam",
+      "texte": "Point d’arrivée UI"
+    },
+    {
+      "cle": "libelle.forge.2iam.col.back",
+      "famille": "2iam",
+      "texte": "Élément Back-Office"
+    },
+    {
+      "cle": "libelle.forge.2iam.col.desc",
+      "famille": "2iam",
+      "texte": "Rôle dans le manuel"
+    },
+    {
+      "cle": "libelle.forge.2iam.filtre-back",
+      "famille": "2iam",
+      "texte": "Clé backendActionId"
+    },
+    {
+      "cle": "libelle.forge.2iam.filtre-ui",
+      "famille": "2iam",
+      "texte": "Élément triggerUiId"
+    },
+    {
+      "cle": "libelle.forge.2iam.filtre-run",
+      "famille": "2iam",
+      "texte": "Identifiant runId"
+    },
+    {
+      "cle": "libelle.forge.2iam.logs.vide",
+      "famille": "2iam",
+      "texte": "Aucune trace d’exécution enregistrée pour ce filtre."
+    },
+    {
+      "cle": "libelle.forge.2iam.col.horodatage",
+      "famille": "2iam",
+      "texte": "Déclenchement → Fin"
+    },
+    {
+      "cle": "libelle.forge.2iam.col.statut",
+      "famille": "2iam",
+      "texte": "Statut & Résumé"
+    },
+    {
+      "cle": "libelle.forge.2iam.inspecteur",
+      "famille": "2iam",
+      "texte": "Inspecteur 2IAM (statut taggué)"
+    },
+    {
+      "cle": "libelle.forge.chub.kpi.mode",
+      "famille": "chub",
+      "texte": "Mode topologique CHUB"
+    },
+    {
+      "cle": "libelle.forge.chub.kpi.instances",
+      "famille": "chub",
+      "texte": "Instances CHUB actives"
+    },
+    {
+      "cle": "libelle.forge.chub.kpi.parametres",
+      "famille": "chub",
+      "texte": "Paramètres CHUB inventoriés"
+    },
+    {
+      "cle": "libelle.forge.chub.kpi.secrets",
+      "famille": "chub",
+      "texte": "Secrets protégés (***)"
+    },
+    {
+      "cle": "libelle.forge.chub.volet1.titre",
+      "famille": "chub",
+      "texte": "1. Comportement Technique & Multi-Instances CHUB"
+    },
+    {
+      "cle": "libelle.forge.chub.volet1.desc",
+      "famille": "chub",
+      "texte": "Pilote le mode Bi-CHUB, l’activation du multi-instances, le nombre d’instances par jambe et les lots cellulaires (1 000 / 10 000 / 100 000) avec validation Dry-Run obligatoire."
+    },
+    {
+      "cle": "libelle.forge.chub.mode",
+      "famille": "chub",
+      "texte": "Mode topologique"
+    },
+    {
+      "cle": "libelle.forge.chub.mode.bi-jambe",
+      "famille": "chub",
+      "texte": "bi-jambe (Nominale : CHUB #1 + CHUB #2)"
+    },
+    {
+      "cle": "libelle.forge.chub.mode.jambe2-seule",
+      "famille": "chub",
+      "texte": "jambe2-seule (Exploitation & Forge autonomes)"
+    },
+    {
+      "cle": "libelle.forge.chub.mode.jambe1-seule",
+      "famille": "chub",
+      "texte": "jambe1-seule (Applications DSI seules)"
+    },
+    {
+      "cle": "libelle.forge.chub.mode.federe",
+      "famille": "chub",
+      "texte": "federe (Multi-cellules distribuées)"
+    },
+    {
+      "cle": "libelle.forge.chub.livraison",
+      "famille": "chub",
+      "texte": "Livraison Jambe 1"
+    },
+    {
+      "cle": "libelle.forge.chub.livraison.demo",
+      "famille": "chub",
+      "texte": "demo (3 applications de démonstration)"
+    },
+    {
+      "cle": "libelle.forge.chub.livraison.nue",
+      "famille": "chub",
+      "texte": "nue (Socle DSI nu sans app N3)"
+    },
+    {
+      "cle": "libelle.forge.chub.entete",
+      "famille": "chub",
+      "texte": "En-tête HTTP cible"
+    },
+    {
+      "cle": "libelle.forge.chub.multi-actif",
+      "famille": "chub",
+      "texte": "Activer le comportement Multi-Instances CHUB"
+    },
+    {
+      "cle": "libelle.forge.chub.mco-actif",
+      "famille": "chub",
+      "texte": "Ordonnanceur MCO actif (Jambe 2)"
+    },
+    {
+      "cle": "libelle.forge.chub.nb-instances-j1",
+      "famille": "chub",
+      "texte": "Nombre d’instances CHUB · Jambe 1"
+    },
+    {
+      "cle": "libelle.forge.chub.nb-instances-j2",
+      "famille": "chub",
+      "texte": "Nombre d’instances CHUB · Jambe 2"
+    },
+    {
+      "cle": "libelle.forge.chub.cellules.titre",
+      "famille": "chub",
+      "texte": "Cellules dédiées par lots d’utilisateurs (sharding CHUB + PG 17)"
+    },
+    {
+      "cle": "libelle.forge.chub.cellules.desc",
+      "famille": "chub",
+      "texte": "Prépare à l’avance des instances CHUB isolées pour des paquets de 1 000, 10 000 ou 100 000 utilisateurs sur leur base dédiée."
+    },
+    {
+      "cle": "libelle.forge.chub.cellules.vide",
+      "famille": "chub",
+      "texte": "Aucune cellule dédiée déclarée (les instances principales Jambe 1 / Jambe 2 servent tout le trafic)."
+    },
+    {
+      "cle": "libelle.forge.chub.btn.ajouter-cellule",
+      "famille": "chub",
+      "texte": "Ajouter une cellule CHUB"
+    },
+    {
+      "cle": "libelle.forge.chub.cellule.id",
+      "famille": "chub",
+      "texte": "Identifiant cellule"
+    },
+    {
+      "cle": "libelle.forge.chub.cellule.capacite",
+      "famille": "chub",
+      "texte": "Capacité cible"
+    },
+    {
+      "cle": "libelle.forge.chub.cellule.strategie",
+      "famille": "chub",
+      "texte": "Stratégie"
+    },
+    {
+      "cle": "libelle.forge.chub.cellule.strategie.chaude",
+      "famille": "chub",
+      "texte": "Chaude (toujours prête)"
+    },
+    {
+      "cle": "libelle.forge.chub.cellule.strategie.tiede",
+      "famille": "chub",
+      "texte": "Tiède (veille rapide)"
+    },
+    {
+      "cle": "libelle.forge.chub.cellule.strategie.reveil",
+      "famille": "chub",
+      "texte": "Réveil à la demande"
+    },
+    {
+      "cle": "libelle.forge.chub.cellule.port",
+      "famille": "chub",
+      "texte": "Port TCP"
+    },
+    {
+      "cle": "libelle.forge.chub.cellule.pg-env",
+      "famille": "chub",
+      "texte": "Variable PG 17"
+    },
+    {
+      "cle": "libelle.forge.chub.dryrun-requis",
+      "famille": "chub",
+      "texte": "Lancez d’abord une simulation Dry-Run valide pour déverrouiller Appliquer."
+    },
+    {
+      "cle": "libelle.forge.chub.resultat.titre",
+      "famille": "chub",
+      "texte": "Verdict Dry-Run CHUB & Diff de topologie"
+    },
+    {
+      "cle": "libelle.forge.chub.resultat.applique",
+      "famille": "chub",
+      "texte": "Topologie CHUB appliquée atomiquement"
+    },
+    {
+      "cle": "libelle.forge.chub.table-titre",
+      "famille": "chub",
+      "texte": "2. Registre complet des Paramètres CHUB (Amont → Aval)"
+    },
+    {
+      "cle": "libelle.forge.chub.table-desc",
+      "famille": "chub",
+      "texte": "Tous les paramètres techniques de CHUB et tous les paramètres routés vers les étages du dessous (moteurs, PostgreSQL 17, Financement et REG_parameters)."
+    },
+    {
+      "cle": "libelle.forge.chub.filtre.recherche",
+      "famille": "chub",
+      "texte": "Recherche libre"
+    },
+    {
+      "cle": "libelle.forge.chub.filtre.tous",
+      "famille": "chub",
+      "texte": "Tous"
+    },
+    {
+      "cle": "libelle.forge.chub.filtre.effacer",
+      "famille": "chub",
+      "texte": "Effacer filtres"
+    },
+    {
+      "cle": "libelle.forge.chub.table.vide",
+      "famille": "chub",
+      "texte": "Aucun paramètre CHUB ne correspond aux filtres sélectionnés."
+    },
+    {
+      "cle": "libelle.forge.chub.col.amont",
+      "famille": "chub",
+      "texte": "Amont"
+    },
+    {
+      "cle": "libelle.forge.chub.col.aval",
+      "famille": "chub",
+      "texte": "Aval"
+    },
+    {
+      "cle": "libelle.forge.chub.col.nom",
+      "famille": "chub",
+      "texte": "Nom du paramètre"
+    },
+    {
+      "cle": "libelle.forge.chub.badge.pilotable",
+      "famille": "chub",
+      "texte": "Pilotable UI"
+    },
+    {
+      "cle": "libelle.forge.chub.badge.masque",
+      "famille": "chub",
+      "texte": "Secret masqué"
+    },
+    {
+      "cle": "libelle.forge.chub.origine.json",
+      "famille": "chub",
+      "texte": "Topologie JSON"
+    },
+    {
+      "cle": "libelle.forge.chub.origine.env",
+      "famille": "chub",
+      "texte": "Environnement serveur"
+    },
+    {
+      "cle": "libelle.forge.chub.origine.bdd",
+      "famille": "chub",
+      "texte": "Base PG 17 (REG)"
+    }
+  ]
+}

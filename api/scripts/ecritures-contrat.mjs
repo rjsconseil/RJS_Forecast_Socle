@@ -2,10 +2,20 @@
 // exécute les routes d'écriture critiques de tous les modules contre un socle éphémère afin de vérifier
 // qu'aucun champ accepté en entrée (`requestFields`) ni aucun champ renvoyé (`responseFields`) n'est retiré ou renommé.
 import { createServer } from 'node:http';
+import pg from 'pg';
 import { createSocle } from '../src/moteur/m_index.mjs';
 import { ouvrirBaseEssai } from '../../base-de-donnees/moteur/m_base_essai.mjs';
 import { MOTEURS_SECONDAIRES_MODULES, SOCLE_MODULES } from '../src/modules/index.mjs';
+import { filtrerModulesJambe2 } from '../src/modules/exploitation/index.mjs';
 import { schemasExploitationDe } from '../../base-de-donnees/installation/programme-exploitation.mjs';
+import { schemaMoteur2iamDe } from '../../base-de-donnees/installation/moteur-2iam.mjs';
+import {
+  executerDansContexteHttp2iam,
+  fermerPontsLive2iam,
+  importerCatalogueForgeDans2iam,
+  installerContratsForecastDans2iam,
+  monterMoteur2iamForecast,
+} from '../src/modules/exploitation/ops-2iam/pont-moteur-2iam.mjs';
 import { createHttpHandler } from '../src/moteur/m_services/m_http.mjs';
 import { createChubClient } from '../src/moteur/m_services/m_chub_client.mjs';
 import { CHUB_CATALOGUE } from '../src/produit/chub-catalogue.mjs';
@@ -29,7 +39,10 @@ export async function apiWriteContracts(crochets = {}) {
   const essai = await ouvrirBaseEssai();
   const socle = await createSocle({ pgUrl: essai.url, modules: SOCLE_MODULES, faultInjection: Boolean(crochets.avant) });
   const moteurs = {};
-  const modulesExp = MOTEURS_SECONDAIRES_MODULES.exploitation ?? [];
+  const modulesExp = filtrerModulesJambe2(MOTEURS_SECONDAIRES_MODULES.exploitation ?? []);
+  let pool2iam = null;
+  let schema2iam = null;
+  let base = '';
   if (modulesExp.length) {
     const { program: schemaProgram } = schemasExploitationDe(essai.schema);
     const racine = new URL(essai.url);
@@ -40,15 +53,29 @@ export async function apiWriteContracts(crochets = {}) {
       modules: modulesExp,
       faultInjection: Boolean(crochets.avant),
     });
+    schema2iam = schemaMoteur2iamDe(essai.schema);
+    pool2iam = new pg.Pool({ connectionString: racine.href, max: 4, options: '-c search_path=' });
+    const pontInit = monterMoteur2iamForecast({ pool: pool2iam, schema: schema2iam });
+    await pontInit.installer();
+    await installerContratsForecastDans2iam({ engine: pontInit.engine });
+    await importerCatalogueForgeDans2iam({ engine: pontInit.engine });
+    moteurs.exploitation.config = {
+      ...moteurs.exploitation.config,
+      moteur2iam: { pool: pool2iam, schema: schema2iam, getGatewayUrl: () => base },
+    };
   }
   // Connexion exigée : un secret de jetons propre à cette photo s'il n'y en a pas.
   process.env.SOCLE_AUTH_SECRET ??= 'secret-de-la-photo-des-ecritures-'.padEnd(48, 'x');
   crochets.socle?.(socle);
   for (const s of Object.values(moteurs)) crochets.socle?.(s);
   const handler = createHttpHandler(socle, { authMode: 'required', chubRateLimit: 0, moteurs });
-  const server = createServer(handler);
+  const server = createServer((req, res) => executerDansContexteHttp2iam({
+    cookie: req.headers.cookie,
+    authorization: req.headers.authorization,
+    hop: req.headers['x-rjs-2iam-hop'],
+  }, () => handler(req, res)));
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
-  const base = `http://127.0.0.1:${server.address().port}`;
+  base = `http://127.0.0.1:${server.address().port}`;
 
   const call = async (adresse, method, path, body, cookie) => {
     await crochets.avant?.(method, path, body, (corps) => appeler(adresse, method, path, corps, cookie));
@@ -315,6 +342,11 @@ export async function apiWriteContracts(crochets = {}) {
     server.closeIdleConnections?.();
     server.closeAllConnections?.();
     await new Promise((r) => server.close(r));
+    await fermerPontsLive2iam();
+    if (pool2iam && schema2iam) {
+      await pool2iam.query(`DROP SCHEMA IF EXISTS "${schema2iam}" CASCADE`).catch(() => {});
+      await pool2iam.end().catch(() => {});
+    }
     for (const s of Object.values(moteurs)) await s.close();
     await socle.close();
     await essai.supprimer();

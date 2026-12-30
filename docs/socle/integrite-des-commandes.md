@@ -8,7 +8,7 @@ Un utilisateur peut modifier son épargne mensuelle, son objectif de patrimoine 
 
 | Couche | Responsabilité dans cet exemple |
 |---|---|
-| Astra et Mon projet de vie | Montrer les valeurs, vérifier la saisie et exprimer les changements. La présentation spécifique passe par le contrat d’interface. |
+| Mon projet de vie | Montrer les valeurs, vérifier la saisie et exprimer les changements. La présentation spécifique passe par le contrat d’interface. |
 | `BpmApi.saveCap` | Construire une seule requête avec les champs modifiés et les révisions du profil affiché. |
 | BPM | Composer les opérations métier dans une transaction et vérifier la révision de la composition. |
 | Budget et Patrimoine | Appliquer chacun les règles de leurs propres objets. Patrimoine vérifie la version de la cible et traite ensemble l’objectif et les hypothèses. |
@@ -17,7 +17,7 @@ Un utilisateur peut modifier son épargne mensuelle, son objectif de patrimoine 
 
 ### Contrat de sauvegarde
 
-Un changement de cible seul conserve la route de mise à jour du patrimoine. Un changement de vision seul conserve le corps historique de `PUT /api/bpm/vision`. Pour combiner les deux, la même route accepte un objet facultatif `wealthTarget`.
+Un changement de cible seul conserve la demande de mise à jour du patrimoine. Un changement de vision seul passe par la demande **`CHUB.VISION.MODIFIER`** (via `POST /api/chub/demande` ; la route interne `PUT /api/mon-projet-de-vie/vision` est fermée hors CHUB). Pour combiner les deux, la même demande accepte un objet facultatif `wealthTarget` (ainsi que `contexte.expectedRevisions` dans l’enveloppe CHUB unifiée U5).
 
 ```json
 {
@@ -66,7 +66,7 @@ Supposons que deux mouvements de 120 € de sens opposés arrivent pendant une c
 
 Le contrôle des écritures compare les objets destinés au moteur à une copie de la dernière version autorisée pour chaque objet écrit. Son coût dépend notamment de la taille des objets modifiés. Il réutilise la liste des changements calculée par `DataManager`. Les collections système, scripts d’administration et migrations ont leurs propres règles.
 
-Le journal général départage les dates identiques par la séquence existante de `PARAM_journal` dans PostgreSQL. Ce numéro technique reste interne. La garantie couvre la réouverture d’une même base. Un import dans une autre base peut réattribuer les numéros.
+Le journal général départage les dates identiques par la séquence existante de `M_journal` dans PostgreSQL. Ce numéro technique reste interne. La garantie couvre la réouverture d’une même base. Un import dans une autre base peut réattribuer les numéros.
 
 Les contrôles de dépendances préviennent les erreurs d’intégration dans du code de confiance. Les tests analysent les imports, réexports et chargements différés. Les lectures directes par des alias calculés nécessitent aussi une revue humaine.
 

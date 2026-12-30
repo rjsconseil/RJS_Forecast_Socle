@@ -5,7 +5,7 @@
       <span class="astra-tile-icon" data-astra-icon="patrimoine" aria-hidden="true"></span>
       <h2 id="astra-assets-title">{{ 'libelle.patrimoine.situation.detail-actifs' | texte }}</h2>
     </div>
-    <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="adding() ? closeForms() : openAdd()">
+    <button type="button" class="btn btn-secondary" rjs2iam="77" attribut="ACT_MPV_OUVRIR_AJOUT_ACTIF" [disabled]="busy()" (click)="adding() ? closeForms() : openAdd()">
       {{ (adding() ? 'libelle.commun.annuler' : 'libelle.patrimoine.actifs.ajouter') | texte }}
     </button>
   </div>
@@ -29,7 +29,7 @@
       <div class="asset-form-grid">
         <label>
           <span>{{ 'libelle.patrimoine.actifs.libelle' | texte }}</span>
-          <input type="text" [value]="cLabel()" (input)="cLabel.set(inputValue($event))" [disabled]="busy()" />
+          <input rjs2iam="79" attribut="CHAMP_MPV_LIBELLE_ACTIF" type="text" [value]="cLabel()" (input)="cLabel.set(inputValue($event))" [disabled]="busy()" />
         </label>
         <label>
           <span>{{ 'libelle.patrimoine.actifs.type' | texte }}</span>
@@ -45,11 +45,11 @@
         </label>
         <label>
           <span>{{ 'libelle.patrimoine.actifs.valeur-acquisition' | texte }}</span>
-          <input type="text" inputmode="decimal" [value]="cValue()" (input)="cValue.set(inputValue($event))" [disabled]="busy()" />
+          <input rjs2iam="80" attribut="CHAMP_MPV_VALEUR_ACTIF" type="text" inputmode="decimal" [value]="cValue()" (input)="cValue.set(inputValue($event))" [disabled]="busy()" />
         </label>
         <label>
           <span>{{ 'libelle.patrimoine.actifs.mode-financement' | texte }}</span>
-          <select [value]="cFundingMode()" (change)="cFundingMode.set($any(inputValue($event)))" [disabled]="busy()">
+          <select rjs2iam="81" attribut="CHAMP_MPV_FINANCEMENT_ACTIF" [value]="cFundingMode()" (change)="cFundingMode.set($any(inputValue($event)))" [disabled]="busy()">
             <option value="patrimoine">{{ 'libelle.patrimoine.actifs.mode-patrimoine' | texte }}</option>
             <option value="budget">{{ 'libelle.patrimoine.actifs.mode-budget' | texte }}</option>
             <option value="mixed">{{ 'libelle.patrimoine.actifs.mode-mixte' | texte }}</option>
@@ -83,7 +83,7 @@
         </label>
       </div>
       <div class="asset-form-actions">
-        <button type="submit" class="btn btn-primary" [disabled]="busy()">{{ 'libelle.commun.enregistrer' | texte }}</button>
+        <button type="submit" class="btn btn-primary" rjs2iam="78" attribut="ACT_MPV_CREER_ACTIF" [disabled]="busy()">{{ 'libelle.commun.enregistrer' | texte }}</button>
         <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="closeForms()">{{ 'libelle.commun.annuler' | texte }}</button>
       </div>
     </form>

@@ -1,6 +1,6 @@
 # Sauvegarder, restaurer, revenir en arrière
 
-Ce guide sert le jour où quelque chose va mal : une donnée perdue, une mise à jour à annuler. Toutes les commandes se lancent dans le dossier du site. Chacune a été essayée le 23 décembre 2026 sur une base d'essai, avec des données, y compris depuis une sauvegarde d'une version plus ancienne.
+Ce guide sert le jour où quelque chose va mal : une donnée perdue, une mise à jour à annuler. Toutes les commandes se lancent dans le dossier du site. Le socle a été éprouvé le 23 décembre 2026 sur une base d'essai (y compris depuis une sauvegarde plus ancienne) et actualisé le 30 décembre 2026 pour la topologie V2.0 bi-jambe + moteurs autonomes (`6` ports `:4300`, `:3400`, `:3410`, `:3420`, `:3430`, `:3440` et `5` schémas PostgreSQL 17 : `public`, `Program`, `Operations`, `Financement`, `2IAM`).
 
 **La règle : rien n'est effacé.** On restaure toujours à côté, on compare, puis on échange les noms des bases. La base écartée reste disponible.
 
@@ -20,7 +20,9 @@ Chaque nuit à 3 h 30, le Mac fait seul ce travail, sans arrêter le site :
 2. il restaure cette sauvegarde dans une base jetable et compare toutes les tables avec l'original ;
 3. il contrôle les données de tous les profils sur cette copie, et refait les calculs gardés pour les comparer (si la base vient d'être réinstallée, il les prépare d'abord sur la copie) ;
 4. il garde les 30 dernières sauvegardes de la nuit et retire les plus anciennes ;
-5. il prépare les calculs du jour.
+5. il prépare les calculs du jour, nettoie le cache expiré (`nettoyerCache` / `M_PROC_nettoyer_cache`) et archive le journal (`archiverJournal` / `M_PROC_archiver_journal`, rétention `moteur.journalRetentionJours`).
+
+> **Périmètre V2.0 de `npm run nuit`** : `scripts/exploitation/nuit.mjs` contrôle et sauvegarde la base principale `SOCLE_PG_URL` (`rjs_forecast`, qui contient les `5` schémas `public`, `Program`, `Operations`, `Financement`, `2IAM` en montage unifié, avec contrôle applicatif `public` + `Financement` via `verifier(url)`). Les contrôles spécifiques Jambe 2 / `2IAM` s'exécutent via `npm run base:verifier:jambe2` (et l'ordonnanceur MCO Jambe 2) ; si `SOCLE_PG_URL_EXP` ou `SOCLE_PG_URL_FINANCEMENT` pointent vers des bases PostgreSQL distinctes, elles doivent être sauvegardées et vérifiées séparément.
 
 En veille, le Mac fait ce travail au réveil. Éteint, il le fait à l'ouverture de session suivante. Le résultat se lit dans **Réglages › Contrôle › État du site**. Un problème s'affiche aussi en notification sur le Mac et en tête de Réglages.
 
@@ -71,17 +73,21 @@ La commande fait une sauvegarde, la restaure dans une base jetable, compare tout
 Les étapes 3 et 4 utilisent trois valeurs. À lancer une fois, dans le même terminal que la suite. Rien ne s'affiche : l'adresse peut contenir un mot de passe.
 
 ```sh
-SITE=$(sed -n 's/^SOCLE_PG_URL=//p' api/data/site.env)      # adresse de la base du site
+SITE=$(sed -n 's/^SOCLE_PG_URL=//p' api/data/site.env)      # adresse de la base principale (rjs_forecast : public, Program, Operations, Financement, 2IAM)
 BASE=$(node -p 'new URL(process.argv[1]).pathname.slice(1)' "$SITE")
 adresse() { node -p 'const u = new URL(process.argv[1]); u.pathname = "/" + process.argv[2]; u.href' "$SITE" "$1"; }
 ```
 
-Pour arrêter le site, puis le relancer :
+> **Bases dédiées optionnelles (V2.0)** : si `api/data/site.env` définit `SOCLE_PG_URL_EXP` (base Jambe 2 dédiée : `Program` + `Operations`) ou `SOCLE_PG_URL_FINANCEMENT` (base dédiée au Moteur Autonome de Financement : `"Financement"`), répéter les étapes de sauvegarde, restauration et bascule sur chacune de ces URL.
+
+Pour arrêter l'ensemble de la plateforme V2.0 (façade `:4300`, dispatcheur Bi-CHUB `:3400`, Jambe 1 `:3410`, Jambe 2 `:3420`, Moteur Autonome 2IAM `:3430`, Moteur Autonome Financement `:3440`), puis la relancer :
 
 ```sh
-kill $(lsof -t -iTCP:3410 -iTCP:4300 -sTCP:LISTEN)
+kill $(lsof -t -iTCP:3400 -iTCP:3410 -iTCP:3420 -iTCP:3430 -iTCP:3440 -iTCP:4300 -sTCP:LISTEN)
 npm run start:production
 ```
+
+> **Important** : arrêter uniquement `:3410` et `:4300` ne suffit plus en V2.0 — laisser `:3400`, `:3420`, `:3430` ou `:3440` actifs maintient des connexions ouvertes sur PostgreSQL et fait échouer `ALTER DATABASE ... RENAME` (`database is being accessed by other users`).
 
 Pour voir les bases présentes :
 
@@ -110,24 +116,38 @@ Si elle dit que la base **ne correspond pas aux scripts d'installation**, les do
 npm run base:mettre-a-jour -- --url "$(adresse ${BASE}_restauree)"
 ```
 
-**b. Regarder avant d'échanger.** Par exemple, comparer le nombre de mouvements :
+**b. Regarder avant d'échanger.** Comparer le nombre de mouvements et vérifier les `5` schémas PostgreSQL 17 (`public`, `Program`, `Operations`, `Financement`, `2IAM`) :
 
 ```sh
-for b in "$BASE" "${BASE}_restauree"; do psql "$(adresse $b)" -Atc "SELECT '$b', count(*) FROM \"MQ_operations\""; done
+for b in "$BASE" "${BASE}_restauree"; do
+  psql "$(adresse $b)" -Atc "
+    SELECT '$b', 'public.MQ_operations', count(*) FROM public.\"MQ_operations\"
+    UNION ALL SELECT '$b', 'Financement.F_envelopes', count(*) FROM \"Financement\".\"F_envelopes\"
+    UNION ALL SELECT '$b', '2IAM.2M_seq_mapping', count(*) FROM \"2IAM\".\"2M_seq_mapping\"
+    UNION ALL SELECT '$b', 'Program.PRG_projects', count(*) FROM \"Program\".\"PRG_projects\"
+    UNION ALL SELECT '$b', 'Operations.EP_OUT_tool_states', count(*) FROM \"Operations\".\"EP_OUT_tool_states\"
+  "
+done
 ```
 
 Tout ce qui a été saisi après la sauvegarde manque dans la base restaurée. S'il y a peu à reprendre, note-le maintenant : tu pourras le ressaisir après l'échange, et la base écartée le garde.
 
-**c. Arrêter le site, puis échanger les noms.** PostgreSQL refuse l'échange si le site est encore ouvert.
+**c. Arrêter tous les ports de la plateforme (`:3400/:3410/:3420/:3430/:3440/:4300`), puis échanger les noms.** PostgreSQL refuse l'échange si un processus (Jambe 1, Jambe 2, 2IAM ou Financement) garde une connexion ouverte.
 
 ```sh
 psql "$(adresse postgres)" -v ON_ERROR_STOP=1 --single-transaction \
   -c "ALTER DATABASE \"$BASE\" RENAME TO \"${BASE}_ecartee_$(date +%Y%m%d_%H%M)\"" \
   -c "ALTER DATABASE \"${BASE}_restauree\" RENAME TO \"$BASE\""
 npm run base:verifier
+npm run base:verifier:jambe2
+npm run topologie:verifier
 ```
 
-`base:verifier` doit afficher `"aJour": true`. Relance ensuite le site.
+`base:verifier` doit afficher `"aJour": true`. Relance ensuite la plateforme (`npm run start:production`), puis vérifie la sonde consolidée (`4/4` upstreams healthy : `:3410`, `:3420`, `:3430`, `:3440`) :
+
+```sh
+curl -sf http://127.0.0.1:4300/healthz
+```
 
 **Une ancienne sauvegarde `.sql`** se relit autrement, sur une base vide, puis se met à niveau comme ci-dessus :
 
@@ -166,7 +186,7 @@ Le code et la base vont ensemble : le site refuse de s'ouvrir si leurs versions 
        -c "ALTER DATABASE \"LA_BASE_AVANT\" RENAME TO \"$BASE\""
      ```
 
-4. `npm run base:verifier` doit afficher `"aJour": true`. Relance le site (`npm run start:production`).
+4. `npm run base:verifier`, `npm run base:verifier:jambe2` et `npm run topologie:verifier` doivent confirmer l'état sain (`"aJour": true`). Relance le site (`npm run start:production`) et vérifie `curl -sf http://127.0.0.1:4300/healthz` (`4/4` upstreams healthy).
 
 La mise à jour suivante repart de là : `livrer:deployer` ramène le code et la base à la dernière version.
 

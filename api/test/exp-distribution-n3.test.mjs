@@ -1,9 +1,9 @@
 // Épreuve boîte noire complète EXP-P3 (Lot D) sur PostgreSQL 17 :
 //   1. Empaquetage réel en `.tgz` de `programme` et `financer` avec contrôle SHA-256 et métadonnées
 //      `requires` / `database` / `chubPrefix` / `basePath` ;
-//   2. Isolation physique des 4 tables `EXP_D_*` dans `"Operations"` (0 fuite dans le schéma principal) ;
-//   3. Publication dans `EXP_D_packages` / `EXP_D_releases` et contrôle 100 % SQL `FUNC_EXP_D_compatibilite`
-//      (direct en SQL + via CHUB `CHUB.EXP.DISTRIB.COMPATIBILITE.VERIFIER` persisté dans `EXP_D_compat_checks`) :
+//   2. Isolation physique des 4 tables `EP_DST_*` dans `"Operations"` (0 fuite dans le schéma principal) ;
+//   3. Publication dans `EP_DST_packages` / `EP_DST_releases` et contrôle 100 % SQL `FUNC_EP_DST_compatibilite`
+//      (direct en SQL + via CHUB `CHUB.EXP.DISTRIB.COMPATIBILITE.VERIFIER` persisté dans `EP_DST_compat_checks`) :
 //        - compatible = true sur instance B vierge ;
 //        - compatible = false avec collisions exactes (`sqlPrefix`, `chubPrefix`, `basePath`) sur instance C occupée ;
 //        - compatible = false avec `missingDeps` exactes sur version socle / service N2 incompatible ;
@@ -14,7 +14,7 @@
 //        - Temps 1 : retrait complet du code seul, données PG et autres apps préservées ;
 //        - Temps 2 (`--purger-donnees --confirmer` sans CASCADE) : blocage `SQLSTATE 2BP01` prouvé
 //          sur objet étranger dépendant, puis suppression propre `DROP TABLE RESTRICT` une fois levé ;
-//   6. Matrice Flotte SQL (`PROC_EXP_D_matrice_flotte` / `CHUB.EXP.DISTRIB.MATRICE.LIRE`) avec détection
+//   6. Matrice Flotte SQL (`PROC_EP_DST_matrice_flotte` / `CHUB.EXP.DISTRIB.MATRICE.LIRE`) avec détection
 //      automatique `aMettreAJour = true` / `status = 'maj_dispo'`, et plans dry-run install/uninstall.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -29,6 +29,7 @@ import { createHttpHandler } from '../src/moteur/m_services/m_http.mjs';
 import { createChubClient } from '../src/moteur/m_services/m_chub_client.mjs';
 import { CHUB_CATALOGUE } from '../src/produit/chub-catalogue.mjs';
 import { SOCLE_MODULES, MOTEURS_SECONDAIRES_MODULES } from '../src/modules/index.mjs';
+import { filtrerModulesJambe2 } from '../src/modules/exploitation/index.mjs';
 import { schemasExploitationDe, verifierMoteurExploitation } from '../../base-de-donnees/installation/programme-exploitation.mjs';
 import { ouvrirBaseEssai } from '../../base-de-donnees/moteur/m_base_essai.mjs';
 import { empaqueterApplication } from '../../scripts/empaqueter-application.mjs';
@@ -52,7 +53,7 @@ test('EXP-P3 (Lot D) · Épreuve boîte noire multi-instances B/C, compatibilit�
 
   const socle = await createSocle({ modules: SOCLE_MODULES, pgUrl: base.url, schema: base.schema });
   const expSocle = await createSocle({
-    modules: MOTEURS_SECONDAIRES_MODULES.exploitation,
+    modules: filtrerModulesJambe2(MOTEURS_SECONDAIRES_MODULES.exploitation),
     pgUrl: racine.href,
     schema: schemaProgram,
   });
@@ -67,23 +68,23 @@ test('EXP-P3 (Lot D) · Épreuve boîte noire multi-instances B/C, compatibilit�
 
   try {
     // =========================================================================
-    // 1. Isolation physique PG 17 des 4 tables EXP_D_* dans "Operations"
+    // 1. Isolation physique PG 17 des 4 tables EP_DST_* dans "Operations"
     // =========================================================================
     const { rows: fuites } = await pgAdmin.query(
-      `SELECT tablename FROM pg_tables WHERE schemaname = $1 AND tablename LIKE 'EXP_%'`,
+      `SELECT tablename FROM pg_tables WHERE schemaname = $1 AND tablename LIKE 'EP_%'`,
       [base.schema],
     );
-    assert.equal(fuites.length, 0, 'Aucune table EXP_* ne doit exister dans le schéma principal');
+    assert.equal(fuites.length, 0, 'Aucune table EP_* ne doit exister dans le schéma principal');
 
     const { rows: dTables } = await pgAdmin.query(
-      `SELECT tablename FROM pg_tables WHERE schemaname = $1 AND tablename LIKE 'EXP_D_%' ORDER BY tablename`,
+      `SELECT tablename FROM pg_tables WHERE schemaname = $1 AND tablename LIKE 'EP_DST_%' ORDER BY tablename`,
       [schemaOperations],
     );
     assert.deepEqual(dTables.map((r) => r.tablename), [
-      'EXP_D_compat_checks',
-      'EXP_D_installations',
-      'EXP_D_packages',
-      'EXP_D_releases',
+      'EP_DST_compat_checks',
+      'EP_DST_installations',
+      'EP_DST_packages',
+      'EP_DST_releases',
     ]);
 
     const verif0 = await verifierMoteurExploitation(pgAdmin, base.schema);
@@ -275,18 +276,18 @@ test('EXP-P3 (Lot D) · Épreuve boîte noire multi-instances B/C, compatibilit�
     assert.equal(relFutur.status, 201);
 
     // =========================================================================
-    // 5. Contrôle 100 % SQL `FUNC_EXP_D_compatibilite` (direct PG 17 + via CHUB)
+    // 5. Contrôle 100 % SQL `FUNC_EP_DST_compatibilite` (direct PG 17 + via CHUB)
     // =========================================================================
     // 5a. Appel direct SQL PG 17 : Instance B vierge → compatible = true
     const { rows: [sqlOkB] } = await pgAdmin.query(
-      `SELECT * FROM "${schemaProgram}"."FUNC_EXP_D_compatibilite"($1, $2, $3)`,
+      `SELECT * FROM "${schemaProgram}"."FUNC_EP_DST_compatibilite"($1, $2, $3)`,
       [userId, instBId, relPrgReal.body.releaseId],
     );
     assert.equal(sqlOkB.compatible, true);
     assert.deepEqual(sqlOkB.conflicts, []);
     assert.deepEqual(sqlOkB.missingDeps, []);
 
-    // 5b. Appel CHUB : `programme` sur Instance B vierge → compatible = true + persisté dans EXP_D_compat_checks
+    // 5b. Appel CHUB : `programme` sur Instance B vierge → compatible = true + persisté dans EP_DST_compat_checks
     const chkBPrg = await chub('CHUB.EXP.DISTRIB.COMPATIBILITE.VERIFIER', {
       instanceId: instBId,
       releaseId: relPrgReal.body.releaseId,
@@ -374,7 +375,7 @@ test('EXP-P3 (Lot D) · Épreuve boîte noire multi-instances B/C, compatibilit�
     assert.ok(existsSync(join(dirCibleC, 'shared/applications/financer.json')));
     assert.ok(existsSync(join(dirCibleC, 'shared/applications/famille.json')));
 
-    // Enregistrer dans le registre flotte EXP_D_installations
+    // Enregistrer dans le registre flotte EP_DST_installations
     await chub('CHUB.EXP.DISTRIB.INSTALLATION.ENREGISTRER', {
       instanceId: instBId,
       releaseId: relPrgReal.body.releaseId,
@@ -464,7 +465,7 @@ test('EXP-P3 (Lot D) · Épreuve boîte noire multi-instances B/C, compatibilit�
     assert.deepEqual(purgeOk.tablesSupprimees, ['FIN_demo_data']);
 
     // =========================================================================
-    // 8. Matrice Flotte SQL (`PROC_EXP_D_matrice_flotte` / `CHUB.EXP.DISTRIB.MATRICE.LIRE`)
+    // 8. Matrice Flotte SQL (`PROC_EP_DST_matrice_flotte` / `CHUB.EXP.DISTRIB.MATRICE.LIRE`)
     // =========================================================================
     const mat1 = await chub('CHUB.EXP.DISTRIB.MATRICE.LIRE');
     assert.equal(mat1.status, 200);

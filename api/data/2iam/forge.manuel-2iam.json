@@ -1,0 +1,544 @@
+{
+  "schema": "rjs-2iam-manuel-v2",
+  "version": "2.0.0",
+  "grammaireVersion": "1.0.0",
+  "appCode": "forge",
+  "trigramme": "FRG",
+  "appLabel": "Forge Forecast — Usine d’Applications N3 & Modules N2",
+  "namespace": "forge",
+  "jambe": "jambe2",
+  "description": "Manuel Utilisateur vivant généré automatiquement depuis la table EP_FID_ids (synchroniseJson = 1) par la Ligne de Service N2 dev-fab-2iam-ids (N2FID).",
+  "parcours": [
+    {
+      "id": "forge.parcours.creer-app",
+      "titre": "Créer une application N3 avec ses Lignes de Service (1:1 N2)",
+      "objectif": "Piloter la création complète N3 + N2 + contrôle performance transverses avec identifiants 2IAM officiels.",
+      "etapes": [
+        {
+          "ordre": 1,
+          "uiId": "N3FRG41ANDNAV_NOUVELLE_APP",
+          "explication": "Ouvrir le formulaire de création N3 + Lignes N2 (navigation pure).",
+          "seqCode": 5
+        },
+        {
+          "ordre": 2,
+          "uiId": "N3FRG81ANDCHAMP_CODE_N3",
+          "explication": "Renseigner le code technique unique de l’application N3.",
+          "seqCode": 9
+        },
+        {
+          "ordre": 3,
+          "uiId": "N3FRG91ANDCHAMP_NOM_N3",
+          "explication": "Renseigner le libellé métier affiché dans Forecast.",
+          "seqCode": 10
+        },
+        {
+          "ordre": 4,
+          "uiId": "N3FRG102ANDCHAMP_DESC_N3",
+          "explication": "Décrire la mission fonctionnelle de l’application N3.",
+          "seqCode": 11
+        },
+        {
+          "ordre": 5,
+          "uiId": "N3FRG122ANDNAV_AJOUTER_LIGNE",
+          "explication": "Déclarer au moins une Ligne de Service (1 module N2 unique par ligne).",
+          "seqCode": 13
+        },
+        {
+          "ordre": 6,
+          "uiId": "N3FRG132ANDCHAMP_TRANSVERSES_N2",
+          "explication": "Sélectionner uniquement les transverses nécessaires en tenant compte du badge performance.",
+          "seqCode": 14
+        },
+        {
+          "ordre": 7,
+          "uiId": "N3FRG152ANDACT_SIMULER_APP",
+          "explication": "Exécuter le Dry-Run et lire le verdict taggué sur N3FRG212ANDZONE_RESULTAT_SIMUL.",
+          "seqCode": 16
+        },
+        {
+          "ordre": 8,
+          "uiId": "N3FRG162ANDACT_CREER_APP",
+          "explication": "Exécuter la création atomique et consulter au besoin le log Back via N2FAP41ANDBACK_CREER_APP.",
+          "seqCode": 17
+        }
+      ]
+    },
+    {
+      "id": "forge.parcours.ids-2iam",
+      "titre": "Générer et synchroniser les IDs 2IAM (Base 0 → Pool JSON 1)",
+      "objectif": "Produire les IDs dans EP_FID_ids via trigger post-INSERT (tables de séquences N3/N2, synchroniseJson = 0), les extraire dans le pool JSON serveur (synchroniseJson = 1) et vérifier la conformité.",
+      "etapes": [
+        {
+          "ordre": 1,
+          "uiId": "N3FRG71ANDACT_VERIFIER_CONFORMITE",
+          "explication": "Auditer la conformité N3 ↔ Lignes N2 ↔ Transverses.",
+          "seqCode": 8
+        },
+        {
+          "ordre": 2,
+          "uiId": "N3FRG192ANDACT_SYNCHRO_IDS_JSON",
+          "explication": "Extraire les IDs en base (0) vers le pool JSON serveur (1).",
+          "seqCode": 20
+        },
+        {
+          "ordre": 3,
+          "uiId": "N3FRG182ANDACT_RECHERCHER_LOGS",
+          "explication": "Consulter l’horodatage début/fin/durée dans le journal Back-Office.",
+          "seqCode": 19
+        }
+      ]
+    },
+    {
+      "id": "forge.parcours.piloter-chub",
+      "titre": "Consulter et piloter la Console Paramètres & Multi-Instances CHUB",
+      "objectif": "Inspecter 100 % des paramètres techniques et routés de CHUB (Amont / Aval / Nom / Valeur) et régler le mode multi-instances en Dry-Run avant application atomique.",
+      "etapes": [
+        {
+          "ordre": 1,
+          "uiId": "N3FRG402ANDNAV_ONGLET_CHUB",
+          "explication": "Ouvrir l’écran Console Paramètres CHUB (/forge/chub).",
+          "seqCode": 41
+        },
+        {
+          "ordre": 2,
+          "uiId": "N3FRG442ANDCHAMP_CHUB_FILTRE",
+          "explication": "Filtrer les paramètres par Catégorie, Origine, Amont ou Aval.",
+          "seqCode": 45
+        },
+        {
+          "ordre": 3,
+          "uiId": "N3FRG412ANDCHAMP_CHUB_MODE",
+          "explication": "Choisir le mode topologique (bi-jambe, jambe2-seule, jambe1-seule, federe).",
+          "seqCode": 42
+        },
+        {
+          "ordre": 4,
+          "uiId": "N3FRG422ANDCHAMP_CHUB_MULTI_ACTIF",
+          "explication": "Activer ou désactiver le lancement multi-instances CHUB.",
+          "seqCode": 43
+        },
+        {
+          "ordre": 5,
+          "uiId": "N3FRG432ANDCHAMP_CHUB_NB_INSTANCES",
+          "explication": "Définir le nombre d’instances par jambe et les cellules éventuelles (1k/10k/100k).",
+          "seqCode": 44
+        },
+        {
+          "ordre": 6,
+          "uiId": "N3FRG452ANDACT_CHUB_SIMULER",
+          "explication": "Exécuter le Dry-Run anti-conflit de ports (N2FCH402ANDBACK_SIMULER_PARAMS_CHUB).",
+          "seqCode": 46
+        },
+        {
+          "ordre": 7,
+          "uiId": "N3FRG462ANDACT_CHUB_APPLIQUER",
+          "explication": "Appliquer atomiquement la topologie validée (N2FCH412ANDBACK_APPLIQUER_PARAMS_CHUB).",
+          "seqCode": 47
+        }
+      ]
+    }
+  ],
+  "ecrans": [
+    {
+      "seqCode": 1,
+      "uiId": "N3FRG01END",
+      "route": "/forge",
+      "titre": "Applications N3 & Lignes de Service N2",
+      "description": "Écran principal listant les applications N3, leurs Lignes de Service (1:1 N2) et leur conformité."
+    },
+    {
+      "seqCode": 2,
+      "uiId": "N3FRG11END",
+      "route": "/forge/creer",
+      "titre": "Créer ou modifier une application N3 et ses Lignes N2",
+      "description": "Formulaire pilote N3 gérant identité, Lignes de Service (1:1 N2) et sélection des N2 transverses avec impact perf."
+    },
+    {
+      "seqCode": 3,
+      "uiId": "N3FRG21END",
+      "route": "/forge/manuel",
+      "titre": "Manuel Utilisateur Vivant & Registre IDs 2IAM",
+      "description": "Écran présentant le manuel généré depuis le pool JSON serveur, la synchro 0→1, la MAJ du code et la cohérence VCI."
+    },
+    {
+      "seqCode": 4,
+      "uiId": "N3FRG31END",
+      "route": "/forge/journal-2iam",
+      "titre": "Journal & Diagnostic Back-Office 2IAM",
+      "description": "Consultation horodatée (déclenchement, fin, durée SQL) des actions Back-Office par backendActionId ou runId."
+    },
+    {
+      "seqCode": 40,
+      "uiId": "N3FRG392END",
+      "route": "/forge/chub",
+      "titre": "Console Paramètres & Multi-Instances CHUB",
+      "description": "Pilotage du mode multi-instances CHUB (Dry-Run → Appliquer) et table canonique 4 colonnes Amont / Aval / Nom / Valeur."
+    }
+  ],
+  "elements": [
+    {
+      "seqCode": 5,
+      "uiId": "N3FRG41ANDNAV_NOUVELLE_APP",
+      "attribut": "NAV_NOUVELLE_APP",
+      "ecranUiId": "N3FRG01END",
+      "role": "navigation",
+      "kind": "ui_navigation",
+      "libelle": "Créer une application N3",
+      "description": "Navigation pure (Classe A) vers le formulaire vierge de création N3 + Lignes N2.",
+      "targetUiId": "N3FRG11END",
+      "route": "/forge/creer",
+      "ecranSeqCode": 1,
+      "targetSeqCode": 2
+    },
+    {
+      "seqCode": 6,
+      "uiId": "N3FRG51ANDNAV_MODIFIER_APP",
+      "attribut": "NAV_MODIFIER_APP",
+      "ecranUiId": "N3FRG01END",
+      "role": "navigation",
+      "kind": "ui_navigation",
+      "libelle": "Modifier l’application N3",
+      "description": "Navigation pure (Classe A) vers le formulaire de modification de l’application sélectionnée.",
+      "targetUiId": "N3FRG11END",
+      "route": "/forge/modifier/:code",
+      "ecranSeqCode": 1,
+      "targetSeqCode": 2
+    },
+    {
+      "seqCode": 7,
+      "uiId": "N3FRG61ANDACT_RAFRAICHIR",
+      "attribut": "ACT_RAFRAICHIR",
+      "ecranUiId": "N3FRG01END",
+      "role": "action",
+      "kind": "back_action",
+      "libelle": "Rafraîchir l’introspection",
+      "description": "Relit l’inventaire N3/N2/Transverses côté serveur (Classe B) et remonte un statut taggué.",
+      "targetUiId": "N3FRG01END",
+      "backendActionId": "N2FAP01ANDBACK_VUE_GLOBALE",
+      "chubDemande": "CHUB.DEV.VUE.LIRE",
+      "ecranSeqCode": 1,
+      "targetSeqCode": 1,
+      "backendSeqCode": 53
+    },
+    {
+      "seqCode": 8,
+      "uiId": "N3FRG71ANDACT_VERIFIER_CONFORMITE",
+      "attribut": "ACT_VERIFIER_CONFORMITE",
+      "ecranUiId": "N3FRG01END",
+      "role": "action",
+      "kind": "back_action",
+      "libelle": "Vérifier la conformité N3 ↔ N2",
+      "description": "Déclenche l’audit Living Mirror R1/R2/R3 sur toutes les applications déclarées (Classe B).",
+      "targetUiId": "N3FRG01END",
+      "backendActionId": "N2FLG172ANDBACK_VERIFIER_CONFORMITE",
+      "chubDemande": "CHUB.DEV.CONFORMITE.VERIFIER",
+      "ecranSeqCode": 1,
+      "targetSeqCode": 1,
+      "backendSeqCode": 70
+    },
+    {
+      "seqCode": 9,
+      "uiId": "N3FRG81ANDCHAMP_CODE_N3",
+      "attribut": "CHAMP_CODE_N3",
+      "ecranUiId": "N3FRG11END",
+      "role": "field",
+      "kind": "ui_field",
+      "libelle": "Code technique de l’application N3",
+      "description": "Champ de saisie du code technique unique en minuscules.",
+      "targetUiId": "N3FRG11END",
+      "ecranSeqCode": 2,
+      "targetSeqCode": 2
+    },
+    {
+      "seqCode": 10,
+      "uiId": "N3FRG91ANDCHAMP_NOM_N3",
+      "attribut": "CHAMP_NOM_N3",
+      "ecranUiId": "N3FRG11END",
+      "role": "field",
+      "kind": "ui_field",
+      "libelle": "Nom de l’application N3",
+      "description": "Champ de saisie du libellé métier de l’application.",
+      "targetUiId": "N3FRG11END",
+      "ecranSeqCode": 2,
+      "targetSeqCode": 2
+    },
+    {
+      "seqCode": 11,
+      "uiId": "N3FRG102ANDCHAMP_DESC_N3",
+      "attribut": "CHAMP_DESC_N3",
+      "ecranUiId": "N3FRG11END",
+      "role": "field",
+      "kind": "ui_field",
+      "libelle": "Description de l’application N3",
+      "description": "Champ texte décrivant la mission fonctionnelle de l’application N3.",
+      "targetUiId": "N3FRG11END",
+      "ecranSeqCode": 2,
+      "targetSeqCode": 2
+    },
+    {
+      "seqCode": 12,
+      "uiId": "N3FRG112ANDCHAMP_JAMBE_N3",
+      "attribut": "CHAMP_JAMBE_N3",
+      "ecranUiId": "N3FRG11END",
+      "role": "field",
+      "kind": "ui_field",
+      "libelle": "Jambe cible",
+      "description": "Liste déroulante de la jambe cible (jambe2 active ; jambe1 gelée).",
+      "targetUiId": "N3FRG11END",
+      "ecranSeqCode": 2,
+      "targetSeqCode": 2
+    },
+    {
+      "seqCode": 13,
+      "uiId": "N3FRG122ANDNAV_AJOUTER_LIGNE",
+      "attribut": "NAV_AJOUTER_LIGNE",
+      "ecranUiId": "N3FRG11END",
+      "role": "navigation",
+      "kind": "ui_navigation",
+      "libelle": "Ajouter une Ligne de Service",
+      "description": "Ajoute localement une Ligne de Service (1:1 N2) dans le formulaire (Classe A).",
+      "targetUiId": "N3FRG11END",
+      "route": "/forge/creer",
+      "ecranSeqCode": 2,
+      "targetSeqCode": 2
+    },
+    {
+      "seqCode": 14,
+      "uiId": "N3FRG132ANDCHAMP_TRANSVERSES_N2",
+      "attribut": "CHAMP_TRANSVERSES_N2",
+      "ecranUiId": "N3FRG11END",
+      "role": "field",
+      "kind": "ui_field",
+      "libelle": "Modules N2 transverses consommés par la ligne",
+      "description": "Zone de sélection des N2 transverses avec badges de portée et d’impact performance.",
+      "targetUiId": "N3FRG11END",
+      "ecranSeqCode": 2,
+      "targetSeqCode": 2
+    },
+    {
+      "seqCode": 15,
+      "uiId": "N3FRG142ANDNAV_RETOUR_LISTE",
+      "attribut": "NAV_RETOUR_LISTE",
+      "ecranUiId": "N3FRG11END",
+      "role": "navigation",
+      "kind": "ui_navigation",
+      "libelle": "Retour à la liste",
+      "description": "Navigation pure (Classe A) de retour au catalogue des applications N3.",
+      "targetUiId": "N3FRG01END",
+      "route": "/forge",
+      "ecranSeqCode": 2,
+      "targetSeqCode": 1
+    },
+    {
+      "seqCode": 16,
+      "uiId": "N3FRG152ANDACT_SIMULER_APP",
+      "attribut": "ACT_SIMULER_APP",
+      "ecranUiId": "N3FRG11END",
+      "role": "action",
+      "kind": "back_action",
+      "libelle": "Simuler (Dry-Run & Performance)",
+      "description": "Lance le Dry-Run sans écriture disque (Classe B) et taggue la zone résultat.",
+      "targetUiId": "N3FRG11END",
+      "backendActionId": "N2FAP31ANDBACK_SIMULER_APP",
+      "chubDemande": "CHUB.DEV.APPS.SIMULER",
+      "ecranSeqCode": 2,
+      "targetSeqCode": 2,
+      "backendSeqCode": 56
+    },
+    {
+      "seqCode": 17,
+      "uiId": "N3FRG162ANDACT_CREER_APP",
+      "attribut": "ACT_CREER_APP",
+      "ecranUiId": "N3FRG11END",
+      "role": "action",
+      "kind": "back_action",
+      "libelle": "Créer l’application N3 + Lignes N2",
+      "description": "Crée l’application N3, ses Lignes de Service N2 et son Manuel 2IAM (Classe B).",
+      "targetUiId": "N3FRG01END",
+      "backendActionId": "N2FAP41ANDBACK_CREER_APP",
+      "chubDemande": "CHUB.DEV.APPS.CREER",
+      "ecranSeqCode": 2,
+      "targetSeqCode": 1,
+      "backendSeqCode": 57
+    },
+    {
+      "seqCode": 18,
+      "uiId": "N3FRG172ANDACT_MODIFIER_APP",
+      "attribut": "ACT_MODIFIER_APP",
+      "ecranUiId": "N3FRG11END",
+      "role": "action",
+      "kind": "back_action",
+      "libelle": "Enregistrer les modifications N3 + Lignes N2",
+      "description": "Met à jour une application N3 et ses Lignes de Service (Classe B).",
+      "targetUiId": "N3FRG01END",
+      "backendActionId": "N2FAP51ANDBACK_MODIFIER_APP",
+      "chubDemande": "CHUB.DEV.APPS.MODIFIER",
+      "ecranSeqCode": 2,
+      "targetSeqCode": 1,
+      "backendSeqCode": 58
+    },
+    {
+      "seqCode": 19,
+      "uiId": "N3FRG182ANDACT_RECHERCHER_LOGS",
+      "attribut": "ACT_RECHERCHER_LOGS",
+      "ecranUiId": "N3FRG31END",
+      "role": "action",
+      "kind": "back_action",
+      "libelle": "Interroger les logs Back-Office 2IAM",
+      "description": "Filtre les traces horodatées Back-Office par backendActionId, triggerUiId ou runId (Classe B).",
+      "targetUiId": "N3FRG31END",
+      "backendActionId": "N2FAP71ANDBACK_LIRE_LOGS_2IAM",
+      "chubDemande": "CHUB.DEV.LOGS_2IAM.LIRE",
+      "ecranSeqCode": 4,
+      "targetSeqCode": 4,
+      "backendSeqCode": 60
+    },
+    {
+      "seqCode": 20,
+      "uiId": "N3FRG192ANDACT_SYNCHRO_IDS_JSON",
+      "attribut": "ACT_SYNCHRO_IDS_JSON",
+      "ecranUiId": "N3FRG21END",
+      "role": "action",
+      "kind": "back_action",
+      "libelle": "Synchroniser IDs Base (0) → Pool JSON (1)",
+      "description": "Déclenche le traitement d’extraction des IDs en base vers le pool de fichiers JSON serveur (Classe B).",
+      "targetUiId": "N3FRG21END",
+      "backendActionId": "N2FID102ANDBACK_SYNCHRO_IDS_JSON",
+      "chubDemande": "CHUB.DEV.IDS.SYNCHRONISER_JSON",
+      "ecranSeqCode": 3,
+      "targetSeqCode": 3,
+      "backendSeqCode": 63
+    },
+    {
+      "seqCode": 24,
+      "uiId": "N3FRG232ANDACT_MAJ_CODE_IDS",
+      "attribut": "ACT_MAJ_CODE_IDS",
+      "ecranUiId": "N3FRG21END",
+      "role": "action",
+      "kind": "back_action",
+      "libelle": "Mettre à jour les IDs du code depuis la base",
+      "description": "Déclenche la Ligne de Service #4 (dev-fab-maj-code-ids) pour propager les IDs de EP_FID_ids dans le code (Classe B).",
+      "targetUiId": "N3FRG21END",
+      "backendActionId": "N2FMI212ANDBACK_APPLIQUER_MAJ_CODE_IDS",
+      "chubDemande": "CHUB.DEV.MAJ_IDS.APPLIQUER",
+      "ecranSeqCode": 3,
+      "targetSeqCode": 3,
+      "backendSeqCode": 74
+    },
+    {
+      "seqCode": 25,
+      "uiId": "N3FRG242ANDACT_VERIFIER_COHERENCE_IDS",
+      "attribut": "ACT_VERIFIER_COHERENCE_IDS",
+      "ecranUiId": "N3FRG21END",
+      "role": "action",
+      "kind": "back_action",
+      "libelle": "Valider la cohérence Base ↔ Code des IDs",
+      "description": "Déclenche le contrôle Base ↔ Code ↔ Pool JSON + continuité séquences N3/N2 via dev-val-coherence-ids (Classe B).",
+      "targetUiId": "N3FRG21END",
+      "backendActionId": "N2FMI222ANDBACK_AUDITER_COHERENCE_IDS",
+      "chubDemande": "CHUB.DEV.MAJ_IDS.VERIFIER_COHERENCE",
+      "ecranSeqCode": 3,
+      "targetSeqCode": 3,
+      "backendSeqCode": 75
+    },
+    {
+      "seqCode": 41,
+      "uiId": "N3FRG402ANDNAV_ONGLET_CHUB",
+      "attribut": "NAV_ONGLET_CHUB",
+      "ecranUiId": "N3FRG01END",
+      "role": "navigation",
+      "kind": "ui_navigation",
+      "libelle": "Ouvrir la Console Paramètres CHUB",
+      "description": "Navigation pure (Classe A) vers l’écran de pilotage CHUB & Multi-Instances (`/forge/chub`).",
+      "targetUiId": "N3FRG392END",
+      "route": "/forge/chub",
+      "ecranSeqCode": 1,
+      "targetSeqCode": 40
+    },
+    {
+      "seqCode": 42,
+      "uiId": "N3FRG412ANDCHAMP_CHUB_MODE",
+      "attribut": "CHAMP_CHUB_MODE",
+      "ecranUiId": "N3FRG392END",
+      "role": "field",
+      "kind": "ui_field",
+      "libelle": "Mode topologique Bi-CHUB",
+      "description": "Sélecteur du mode de plateforme (bi-jambe, jambe2-seule, jambe1-seule, federe).",
+      "targetUiId": "N3FRG392END",
+      "ecranSeqCode": 40,
+      "targetSeqCode": 40
+    },
+    {
+      "seqCode": 43,
+      "uiId": "N3FRG422ANDCHAMP_CHUB_MULTI_ACTIF",
+      "attribut": "CHAMP_CHUB_MULTI_ACTIF",
+      "ecranUiId": "N3FRG392END",
+      "role": "field",
+      "kind": "ui_field",
+      "libelle": "Activer le mode Multi-Instances CHUB",
+      "description": "Interrupteur activant ou désactivant le lancement de plusieurs instances CHUB et cellules dédiées.",
+      "targetUiId": "N3FRG392END",
+      "ecranSeqCode": 40,
+      "targetSeqCode": 40
+    },
+    {
+      "seqCode": 44,
+      "uiId": "N3FRG432ANDCHAMP_CHUB_NB_INSTANCES",
+      "attribut": "CHAMP_CHUB_NB_INSTANCES",
+      "ecranUiId": "N3FRG392END",
+      "role": "field",
+      "kind": "ui_field",
+      "libelle": "Nombre d’instances CHUB & Cellules",
+      "description": "Réglage du nombre d’instances CHUB (Jambe 1 & Jambe 2) et des lots cellulaires (1 000 / 10 000 / 100 000 utilisateurs).",
+      "targetUiId": "N3FRG392END",
+      "ecranSeqCode": 40,
+      "targetSeqCode": 40
+    },
+    {
+      "seqCode": 45,
+      "uiId": "N3FRG442ANDCHAMP_CHUB_FILTRE",
+      "attribut": "CHAMP_CHUB_FILTRE",
+      "ecranUiId": "N3FRG392END",
+      "role": "field",
+      "kind": "ui_field",
+      "libelle": "Filtres du registre des paramètres CHUB",
+      "description": "Filtres temps réel par Catégorie, Origine (json/env/bdd), Amont, Aval et recherche texte.",
+      "targetUiId": "N3FRG392END",
+      "ecranSeqCode": 40,
+      "targetSeqCode": 40
+    },
+    {
+      "seqCode": 46,
+      "uiId": "N3FRG452ANDACT_CHUB_SIMULER",
+      "attribut": "ACT_CHUB_SIMULER",
+      "ecranUiId": "N3FRG392END",
+      "role": "action",
+      "kind": "back_action",
+      "libelle": "Simuler la topologie CHUB (Dry-Run)",
+      "description": "Valide les ports, le schéma JSON et calcule le diff sans écriture disque (Classe B).",
+      "targetUiId": "N3FRG392END",
+      "backendActionId": "N2FCH402ANDBACK_SIMULER_PARAMS_CHUB",
+      "chubDemande": "CHUB.DEV.CHUB.PARAMETRES.SIMULER",
+      "ecranSeqCode": 40,
+      "targetSeqCode": 40,
+      "backendSeqCode": 93
+    },
+    {
+      "seqCode": 47,
+      "uiId": "N3FRG462ANDACT_CHUB_APPLIQUER",
+      "attribut": "ACT_CHUB_APPLIQUER",
+      "ecranUiId": "N3FRG392END",
+      "role": "action",
+      "kind": "back_action",
+      "libelle": "Appliquer la topologie CHUB",
+      "description": "Persiste atomiquement la configuration CHUB validée dans plateforme-topologie.json (Classe B).",
+      "targetUiId": "N3FRG392END",
+      "backendActionId": "N2FCH412ANDBACK_APPLIQUER_PARAMS_CHUB",
+      "chubDemande": "CHUB.DEV.CHUB.PARAMETRES.APPLIQUER",
+      "ecranSeqCode": 40,
+      "targetSeqCode": 40,
+      "backendSeqCode": 94
+    }
+  ]
+}

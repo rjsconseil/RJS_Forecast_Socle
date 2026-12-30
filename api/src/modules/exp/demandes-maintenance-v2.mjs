@@ -3,7 +3,7 @@
 // Zéro commande shell, zéro secret, zéro calcul métier ni contrôle de type JavaScript.
 import { existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { COLLECTIONS_EXP_OPERATIONS } from './schemas.mjs';
+import { EP_EXP_COLLECTIONS_OPERATIONS } from './schemas.mjs';
 
 const RACINE_PROJET = resolve(import.meta.dirname, '../../../..');
 
@@ -42,7 +42,7 @@ const LIENS_ADMIN = Object.freeze([
   Object.freeze({ code: 'PORTAIL', label: 'Portail Programme', route: '/programme/portail' }),
 ]);
 
-export const DEMANDES_EXP_MAINTENANCE_V2 = Object.freeze([
+export const EP_INS_DEMANDES_V2 = Object.freeze([
   Object.freeze({
     demande: 'CHUB.EXP.CORE.TOPOLOGIE.LIRE',
     domaine: 'exp-core',
@@ -124,7 +124,7 @@ function statutSchema(present, tablesCount, explicite) {
   return tablesCount > 0 ? 'ok' : 'warning';
 }
 
-export function creerServiceMaintenanceV2({ om, stateOf, observabilite, exige, racine = RACINE_PROJET } = {}) {
+export function ep_ins_creerServiceMaintenanceV2({ om, stateOf, observabilite, exige, racine = RACINE_PROJET } = {}) {
   return {
     async lireTopologie(ctx) {
       exige(ctx);
@@ -143,7 +143,7 @@ export function creerServiceMaintenanceV2({ om, stateOf, observabilite, exige, r
       if (om && stateOf) {
         try {
           const state = stateOf(ctx);
-          instances = om.list(state, 'expInstance') ?? [];
+          instances = om.list(state, 'ep_exp_instance') ?? [];
         } catch {
           instances = [];
         }
@@ -153,7 +153,7 @@ export function creerServiceMaintenanceV2({ om, stateOf, observabilite, exige, r
       const pgVersion = formaterVersionPg(santeSql?.pgVersion ?? instanceReference?.pgVersion);
       const { sbomPresent, sbomPath } = detecterSbom(racine);
       const infosSql = extraireInfosSchemas(santeSql);
-      const tablesOperationsConnues = COLLECTIONS_EXP_OPERATIONS.length;
+      const tablesOperationsConnues = EP_EXP_COLLECTIONS_OPERATIONS.length;
 
       const schemas = SCHEMAS_FORECAST.map((def) => {
         const releve = infosSql.get(def.nom);
@@ -188,7 +188,7 @@ export function creerServiceMaintenanceV2({ om, stateOf, observabilite, exige, r
   };
 }
 
-export function routesMaintenanceV2(s) {
+export function ep_ins_routesMaintenanceV2(s) {
   return [
     ['GET', '/api/exp/core/topologie', ({ ctx }) => s().lireTopologie(ctx)],
   ];

@@ -1,7 +1,7 @@
 # Bible `CHUB` — Tome 8 : Ouverture Multi-Applications `N3`, Jonction Applications Autonomes & Évolutions de Modélisation
 
 > **Statut** : Référence d'extension & propositions d'évolution (Série C · Tome 8/9) — Complément de [Tome0-DOCUMENTATION-CHUB.md](./Tome0-DOCUMENTATION-CHUB.md) (Socle `00`) et du [Tome 7](./Tome7-DOCUMENTATION-CHUB-FABRIQUE-FONCTIONNELLE.md).
-> **Périmètre** : **100 % architecture fonctionnelle et technique — zéro code**. Distingue explicitement ce qui est **`[En place]`**, les évolutions simples prêtes pour accueillir d'autres applications `N3` et raccorder les 5 applications autonomes hors-socle, et les **`[Propositions d'évolution]`** là où la modélisation actuelle n'est pas encore au niveau. Toutes les matrices synthétiques figurent en **Annexes**.
+> **Périmètre** : **100 % architecture fonctionnelle et technique — zéro code**. Distingue explicitement ce qui est **`[En place]`** (inscription déclarative multi-applications `N3`, jonction `CHUB` des 5 applications autonomes hors-socle, moteurs autonomes hors-jambe V2.0 et **5 évolutions métier paramétrables `A`–`E` désormais livrées**) des options futures additives. Toutes les matrices synthétiques figurent en **Annexes**.
 
 ---
 
@@ -15,8 +15,8 @@ Le socle possède déjà presque toutes les fondations nécessaires pour faire t
 ### 1.2 Proposition minimale avant un futur module dédié de gestion des interfaces
 Sans sur-architecturer aujourd'hui un module complexe de gestion des interfaces, **trois évolutions simples et additives** suffisent le jour où une deuxième application `N3` (`<APP>`) s'inscrira en parallèle de `BPM` :
 
-#### 1.2.1 Rattachement de `M_interfaces` à son application `N3` (`S1`)
-Il suffit d'ajouter une colonne `application_id text NOT NULL DEFAULT 'bpm'` dans `"M_interfaces"` et de transformer l'index unique partiel global `ON "M_interfaces" ((1)) WHERE actif` en un index par application **`ON "M_interfaces" (application_id) WHERE actif`**. Chaque application `N3` dispose ainsi de son propre choix d'interface active, de son propre repli `role = 'standard'`, et de son propre espace d'options dans la colonne `parametres jsonb` déjà existante.
+#### 1.2.1 Rattachement éventuel de `M_interfaces` à son application `N3` (`S1` — option future non activée)
+Si un jour plusieurs applications `N3` devaient chacune gouverner indépendamment leur propre porte racine, il suffirait d'ajouter une colonne `application_id text NOT NULL DEFAULT 'bpm'` dans `"M_interfaces"` et de transformer l'index unique partiel global `ON "M_interfaces" ((1)) WHERE actif` en un index par application **`ON "M_interfaces" (application_id) WHERE actif`**. Aujourd'hui (voir §1.3), la règle d'une unique interface active par défaut pour `/` parmi les 6 interfaces `id = 2..7` est volontairement conservée.
 
 #### 1.2.2 Espace de noms `CHUB` et coquille neutre par application (`S4` / `S5`)
 Pour préserver une non-régression totale, les 94 demandes du cœur `BPM` conservent leur nommage actuel `CHUB.<DOMAINE>.<ACTION>`. Toute nouvelle application `N3` parallèle inscrit ses demandes sous l'espace de noms **`CHUB.<APP>.<DOMAINE>.<ACTION>`**, assemblé automatiquement dans `CHUB_CATALOGUE`, et dispose de sa propre coquille neutre (ex. `/<app>/**` calquée sur `/forecast/**`) avec sa propre liste de pages sémantiques.
@@ -48,7 +48,7 @@ L'audit du dépôt avait trouvé **7 points centrés sur la seule application `B
 | Une seule interface active à la fois (`M_interfaces`, index `WHERE actif`) | **Règle gardée** : elle dit ce qu'ouvre l'adresse `/`. Plusieurs applications peuvent coexister, une seule s'ouvre par défaut. |
 | Deux modes de PR (`scripts/mode-pr.mjs`) | **Règle gardée** : une application `N3` apporte des tables et des demandes CHUB ; elle se livre donc en mode socle, avec la non-régression complète. |
 
-**Première application réelle inscrite ainsi : [Budget Famille](../applications/budget-famille.md)** (`famille`, version 1.2.0). Sa fiche en huit rubriques sert d'exemple. Depuis la version 1.3.0, elle tient son budget et son épargne avec les middlewares Budget et Patrimoine (`ouvrirPartage`), sans copie.
+**Six applications `N3` réelles sont inscrites selon ce mécanisme (`shared/applications/<app>.json`, avec ciblage `moteur`: `principal` Jambe 1 vs `exploitation` Jambe 2)** : `mon-projet-de-vie` (`id = 2`, standard), **[Budget Famille](../applications/budget-famille.md)** (`famille`, `id = 3`, première application tierce inscrite utilisant les middlewares Budget et Patrimoine via `ouvrirPartage`), `financer` (`id = 4`), `programme` (`id = 5`), `exp` (`id = 6`) et `forge` (`id = 7`).
 
 L'écran de création d'utilisateur n'est plus un point d'extension : aucune application ne l'employait. C'est un écran du socle, le même pour toutes.
 
@@ -91,15 +91,16 @@ Chaque application autonome ne lit jamais directement les tables internes du soc
 - **Mon patrimoine (`AA_PT_*`)** : consomme en entrée `PT_patrimoines`, `PT_capitalizations`, `PT_life_goals`, `PT_assets` / `PT_asset_valuations` et le simulateur `M10b` ; restitue en sortie des objectifs datés, des hypothèses de cap et des valorisations d'actifs (cf. Évolution A).
 - **Mes cycles (`AA_CL_*`)** : consomme en entrée `M_closures`, les instantanés figés `M_snapshots` et les tendances `M_FUNC_tendance_glissante` ; produit une lecture analytique comportementale pure sans modifier l'historique clos.
 
-### 2.3 Choisir entre les 3 formes d'extension dans Forecast
-Face à tout nouveau besoin produit, l'architecture offre trois réponses nettes (comparées en **Annexe C**) :
-- **Nouvelle Interface (`id = 3..N`) sur `BPM`** : à privilégier dès que le moteur métier est identique à `BPM` et que seule l'expérience ou le parcours utilisateur change (`0` table SQL ajoutée, débranchable en 1 SQL).
+### 2.3 Choisir entre les 4 formes d'extension dans Forecast
+Face à tout nouveau besoin produit, l'architecture offre quatre réponses nettes (comparées en **Annexe C**) :
+- **Nouvelle Interface (`id = 8..N`) sur `BPM`** : à privilégier dès que le moteur métier est identique à `BPM` et que seule l'expérience ou le parcours utilisateur change (`0` table SQL ajoutée, débranchable en 1 SQL).
 - **Nouvelle Application `N3` parallèle (`<APP>`)** : à choisir pour un nouveau métier complet qui capitalise sur les middlewares `N2` et le moteur `M_` (tables propres `<APP>_*`, demandes `CHUB.<APP>.*`, voir §1.3).
 - **Application Autonome hors-socle (`AA_<SEC>_*`)** : à choisir pour un métier pro ou semi-pro prolongeant l'une des 5 sections sans jamais contraindre le socle (jonction E/S pure).
+- **Moteur Autonome Hors-Jambe (V2.0)** : à choisir pour un cœur transverse extractible doté de son propre schéma PostgreSQL et de son processus dédié derrière le dispatcheur Bi-CHUB `:3400` — à l'image du **Moteur Autonome de Financement `F_`** (`f_moteur/`, `:3440`, schéma `"Financement"`, [Tome 11](./Tome11-DOCUMENTATION-MOTEUR-FINANCEMENT.md)) et du **Moteur 2IAM** (`2m_moteur/`, `:3430`, schéma `"2IAM"`).
 
 ---
 
-## 3. Propositions d'évolution de la modélisation métier (`[Proposition d'évolution]` — Non codées)
+## 3. Les 5 évolutions de modélisation métier livrées et paramétrables (A à E — `[En place]`)
 
 Sur cinq sujets précis où la modélisation initiale de `BPM` / `Financement` / `Patrimoine` atteignait ses limites fonctionnelles, cinq mécanismes métier **100 % paramétrables** (inactifs par défaut) ont été livrés sur le socle en trois lots (synthèse comparée en **Annexe D**) :
 
@@ -143,7 +144,7 @@ Sur cinq sujets précis où la modélisation initiale de `BPM` / `Financement` /
 | 3 | Schéma, États & Pistons | `M_EXT_C_schema`, états/transitions, gardes/hooks `M_EXT_{G,H}` | Tables, FK composites `DEFERRABLE`, `CHECK`, triggers `M_versions` |
 | 4 | Calculs & Lectures | `@formule`, `PROC_<APP>_*`, lots par écran | Pré-compilation PL/pgSQL, 2-RTT, graphe `M_FUNC_graphe_sql` |
 | 5 | Catalogue `CHUB` | Demandes `CHUB.<APP>.*`, archétypes `A1`–`A8`, Classe `3` | Routage bus `CHUB`, introspection, bijection `controle:chub` |
-| 6 | Cibles & Interfaces | Pages/fiches sémantiques + `1 standard` / `0..N specifique` | Peuplement `M_interfaces(application_id)`, résolution coquille |
+| 6 | Cibles & Interfaces | Pages/fiches sémantiques + `1 standard` / `0..N specifique` | Peuplement `M_interfaces` (`application_id` en option future), résolution coquille |
 | 7 | Réglages, RBAC & Textes | Paramètres par défaut, droits par famille, fork `RJSF TM` | Exposition Administration › Réglages & bootstrap |
 | 8 | Activation & Débranchement | Interrupteurs administrables (interface active, verrouillage, portail) | Développement et recette en parallèle sans exposition prématurée |
 
@@ -157,16 +158,16 @@ Sur cinq sujets précis où la modélisation initiale de `BPM` / `Financement` /
 | Mon patrimoine (`/mon-patrimoine`) | `AA_PT_*` | `PT_patrimoines`, `PT_capitalizations`, `PT_life_goals`, `PT_assets`, `M10b` | Objectifs datés, hypothèses de cap, actifs & valorisations (Évol. A) |
 | Mes cycles (`/mes-cycles`) | `AA_CL_*` | `M_closures`, `M_snapshots`, `M_FUNC_tendance_glissante` | Analyse comportementale pure (0 écriture sur l'historique clos) |
 
-## Annexe C — Matrice de décision entre les 3 formes d'extension
+## Annexe C — Matrice de décision entre les 4 formes d'extension
 
-| Critère | 1 · Nouvelle Interface (`id = 3..N`) sur `BPM` | 2 · Nouvelle Application `N3` parallèle | 3 · Application Autonome hors-socle (`AA_`) |
-| --- | --- | --- | --- |
-| Cas d'usage | Même métier `BPM`, nouvel habitacle / parcours | Nouveau métier capitalisant sur `N2` + `M_` | Métier spécialisé/pro prolongeant une section |
-| Stockage SQL | 0 nouvelle table | Tables propres `<APP>_*` + `M_*` | Tables isolées `AA_<SEC>_*` |
-| Passage par `CHUB` | 100 % des 216 demandes existantes | Demandes `CHUB.<APP>.*` | 100 % via `CHUB.AA.*` (isolation propriétaire conservée, §2.1) |
-| Impact sur le socle | Nul (1 SQL `M_PROC_activer_interface`) | Additif voir §1.3 | Nul (code interne non harmonisé) |
+| Critère | 1 · Nouvelle Interface (`id = 8..N`) sur `BPM` | 2 · Nouvelle Application `N3` parallèle | 3 · Application Autonome hors-socle (`AA_`) | 4 · Moteur Autonome Hors-Jambe (V2.0) |
+| --- | --- | --- | --- | --- |
+| Cas d'usage | Même métier `BPM`, nouvel habitacle / parcours | Nouveau métier capitalisant sur `N2` + `M_` | Métier spécialisé/pro prolongeant une section | Cœur transverse extractible (`f_moteur/` `:3440`, `2m_moteur/` `:3430`) |
+| Stockage SQL | 0 nouvelle table | Tables propres `<APP>_*` + `M_*` | Tables isolées `AA_<SEC>_*` | Schéma PostgreSQL dédié (`"Financement"`, `"2IAM"`) |
+| Passage par `CHUB` | 94 demandes du cœur `BPM` (parmi les 563 demandes au catalogue) | Demandes `CHUB.<APP>.*` | 100 % via `CHUB.AA.*` (isolation propriétaire conservée, §2.1) | Processus HTTP autonome derrière le dispatcheur Bi-CHUB `:3400` |
+| Impact sur le socle | Nul (1 SQL `M_PROC_activer_interface`) | Additif voir §1.3 | Nul (code interne non harmonisé) | Nul (extractible boîte noire, zéro couplage Jambe 1) |
 
-## Annexe D — Synthèse comparée des 5 Propositions d'Évolution (`A` → `E`)
+## Annexe D — Synthèse comparée des 5 Évolutions de Modélisation Livrées (`A` → `E`)
 
 | Évol. | Sujet | Strates impactées | Compatibilité | Ordre recommandé |
 | :-: | --- | --- | :-: | --- |

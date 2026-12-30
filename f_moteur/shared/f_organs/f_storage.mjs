@@ -17,6 +17,7 @@ export const F_STORAGE = {
   },
   levers: {
     F_EXT_L_feed: { method: 'POST', path: '/feed', label: { en: 'Feed the engine with host rows', fr: 'Verser au moteur des lignes de l’hôte' } },
+    F_EXT_L_feedBatch: { method: 'POST', path: '/feed/batch', label: { en: 'Feed several intake tables atomically', fr: 'Alimenter plusieurs boîtes d’entrée atomiquement' } },
   },
   messages: {
     'storage.missing': { en: 'No database is connected to the financing engine.', fr: 'Aucune base de données n’est branchée au moteur de financement.' },
@@ -31,5 +32,6 @@ export const F_STORAGE = {
     'intake.rows': { en: 'A list of rows is expected in “{field}”.', fr: 'Une liste de lignes est attendue dans « {field} ».' },
     'intake.column': { en: '“{into}” has no column “{column}”.', fr: '« {into} » n’a pas de colonne « {column} ».' },
     'intake.missing': { en: '“{into}” needs the column “{column}”.', fr: '« {into} » attend la colonne « {column} ».' },
+    'intake.batch': { en: 'An object mapping intake names to row payloads is expected in “entries”.', fr: 'Un objet associant chaque boîte d’entrée à ses lignes est attendu dans « entries ».' },
   },
 };

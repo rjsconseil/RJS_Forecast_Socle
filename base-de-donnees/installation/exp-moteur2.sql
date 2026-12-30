@@ -2,11 +2,11 @@
 -- MOTEUR 2 ("Program" + "Operations") — Procédures SQL de calcul de l'application Suite Exploitation (`exp`, EXP-P1).
 -- 100 % des indicateurs (santé globale par instance, âge dernière nuit, règle 3-2-1, RPO effectif, taux réussite
 -- nuits 30 j, rituels MCO en retard, rotations de secrets dues, MTTR et couverture des 12 runbooks I-01 à I-12)
--- sont calculés en PostgreSQL 17 avec invalidation O(1) multi-schémas sur "Operations"."EXP_*".
+-- sont calculés en PostgreSQL 17 avec invalidation O(1) multi-schémas sur "Operations"."EP_*".
 -- ===================================================================================================================
 
--- 1. Synthèse globale de santé par instance Forecast (EXP_C_instances + EXP_I_* + EXP_M_* + EXP_INC_*).
-CREATE OR REPLACE FUNCTION "FUNC_EXP_C_synthese"(profil text, jour date)
+-- 1. Synthèse globale de santé par instance Forecast (EP_EXP_instances + EP_INS_* + EP_MCO_* + EP_INC_*).
+CREATE OR REPLACE FUNCTION "FUNC_EP_EXP_synthese"(profil text, jour date)
 RETURNS TABLE (
   id text,
   code text,
@@ -44,70 +44,70 @@ RETURNS TABLE (
       inst."installMode",
       inst.status,
       coalesce(inst."isLocal", false) AS is_local,
-      coalesce((SELECT count(*)::integer FROM "Operations"."EXP_M_nights" n WHERE n.user_id = profil AND n."instanceId" = inst.id), 0) AS nuits_tot,
-      (SELECT max(n."ranAt") FROM "Operations"."EXP_M_nights" n WHERE n.user_id = profil AND n."instanceId" = inst.id) AS dern_nuit_at,
+      coalesce((SELECT count(*)::integer FROM "Operations"."EP_MCO_nights" n WHERE n.user_id = profil AND n."instanceId" = inst.id), 0) AS nuits_tot,
+      (SELECT max(n."ranAt") FROM "Operations"."EP_MCO_nights" n WHERE n.user_id = profil AND n."instanceId" = inst.id) AS dern_nuit_at,
       coalesce((
         SELECT n."nightState"
-        FROM "Operations"."EXP_M_nights" n
+        FROM "Operations"."EP_MCO_nights" n
         WHERE n.user_id = profil AND n."instanceId" = inst.id
         ORDER BY n."ranAt" DESC NULLS LAST, n.ord DESC
         LIMIT 1
       ), 'aucune') AS dern_nuit_etat,
       coalesce((
         SELECT count(*)::integer
-        FROM "Operations"."EXP_M_backups" b
+        FROM "Operations"."EP_MCO_backups" b
         WHERE b.user_id = profil AND b."instanceId" = inst.id AND b.location = 'local'
       ), 0) AS bkp_loc,
       coalesce((
         SELECT count(*)::integer
-        FROM "Operations"."EXP_M_backups" b
+        FROM "Operations"."EP_MCO_backups" b
         WHERE b.user_id = profil AND b."instanceId" = inst.id AND b.location IN ('external_disk', 's3') AND coalesce(b.encrypted, false)
       ), 0) AS bkp_ext_enc,
       coalesce((
         SELECT count(*)::integer
-        FROM "Operations"."EXP_M_backups" b
+        FROM "Operations"."EP_MCO_backups" b
         WHERE b.user_id = profil AND b."instanceId" = inst.id AND coalesce(b."verifiedRestore", false)
       ), 0) AS bkp_verif,
       coalesce((
         SELECT count(*)::integer
-        FROM "Operations"."EXP_M_rituals" r
+        FROM "Operations"."EP_MCO_rituals" r
         WHERE r.user_id = profil AND r."instanceId" = inst.id AND r.status = 'actif'
       ), 0) AS rit_actifs,
       coalesce((
         SELECT count(*)::integer
-        FROM "Operations"."EXP_M_rituals" r
+        FROM "Operations"."EP_MCO_rituals" r
         WHERE r.user_id = profil AND r."instanceId" = inst.id AND r.status = 'actif' AND r."nextDueAt" IS NOT NULL AND r."nextDueAt" < jour
       ), 0) AS rit_retard,
       coalesce((
         SELECT count(*)::integer
-        FROM "Operations"."EXP_INC_tickets" t
+        FROM "Operations"."EP_INC_tickets" t
         WHERE t.user_id = profil AND t."instanceId" = inst.id AND t.status IN ('ouvert', 'diagnostic', 'remediation')
       ), 0) AS inc_ouv,
       coalesce((
         SELECT count(*)::integer
-        FROM "Operations"."EXP_INC_tickets" t
+        FROM "Operations"."EP_INC_tickets" t
         WHERE t.user_id = profil AND t."instanceId" = inst.id AND t.status IN ('ouvert', 'diagnostic', 'remediation') AND t.severity IN ('P1', 'P2')
       ), 0) AS inc_p1p2,
       coalesce((
         SELECT d.status
-        FROM "Operations"."EXP_I_deployments" d
+        FROM "Operations"."EP_INS_deployments" d
         WHERE d.user_id = profil AND d."instanceId" = inst.id
         ORDER BY d."startedAt" DESC NULLS LAST, d.ord DESC
         LIMIT 1
       ), 'aucun') AS dern_dep,
       coalesce((
         SELECT c.status
-        FROM "Operations"."EXP_I_checks" c
+        FROM "Operations"."EP_INS_checks" c
         WHERE c.user_id = profil AND c."instanceId" = inst.id
         ORDER BY c."checkedAt" DESC NULLS LAST, c.ord DESC
         LIMIT 1
       ), 'aucun') AS dern_chk,
       coalesce((
         SELECT count(*)::integer
-        FROM "Operations"."EXP_C_manifests" m
+        FROM "Operations"."EP_EXP_manifests" m
         WHERE m.user_id = profil AND m."instanceId" = inst.id AND coalesce(m."validationOk", false)
       ), 0) AS man_ok
-    FROM "Operations"."EXP_C_instances" inst
+    FROM "Operations"."EP_EXP_instances" inst
     WHERE inst.user_id = profil
   ),
   calc AS (
@@ -166,10 +166,10 @@ RETURNS TABLE (
   FROM note n
   ORDER BY n.is_local DESC, n.code, n.id
 $$;
-CALL "M_PROC_declarer_procedure"('EXP', 'C_synthese', 1, 'exp-moteur2.sql', 'expSynthese');
+CALL "M_PROC_declarer_procedure"('EP', 'EXP_synthese', 1, 'exp-moteur2.sql', 'epExpSynthese');
 
 -- 2. État MCO détaillé par instance : RPO effectif (heures), taux de réussite des nuits sur 30 j, rituels & rotations de secrets.
-CREATE OR REPLACE FUNCTION "FUNC_EXP_M_etat_mco"(profil text, jour date)
+CREATE OR REPLACE FUNCTION "FUNC_EP_MCO_etat"(profil text, jour date)
 RETURNS TABLE (
   id text,
   "rpoEffectifHeures" integer,
@@ -194,32 +194,32 @@ RETURNS TABLE (
     SELECT
       inst.id,
       GREATEST(
-        (SELECT max(n."ranAt") FROM "Operations"."EXP_M_nights" n WHERE n.user_id = profil AND n."instanceId" = inst.id AND coalesce(n."restoreOk", false)),
-        (SELECT max(b."capturedAt") FROM "Operations"."EXP_M_backups" b WHERE b.user_id = profil AND b."instanceId" = inst.id AND coalesce(b."verifiedRestore", false))
+        (SELECT max(n."ranAt") FROM "Operations"."EP_MCO_nights" n WHERE n.user_id = profil AND n."instanceId" = inst.id AND coalesce(n."restoreOk", false)),
+        (SELECT max(b."capturedAt") FROM "Operations"."EP_MCO_backups" b WHERE b.user_id = profil AND b."instanceId" = inst.id AND coalesce(b."verifiedRestore", false))
       ) AS dern_point_sain,
       coalesce((
         SELECT count(*)::integer
-        FROM "Operations"."EXP_M_nights" n, ref_ts
+        FROM "Operations"."EP_MCO_nights" n, ref_ts
         WHERE n.user_id = profil AND n."instanceId" = inst.id AND n."ranAt" IS NOT NULL AND n."ranAt" >= ref_ts.fenetre_30j AND n."ranAt" <= ref_ts.borne
       ), 0) AS nuits_30j,
       coalesce((
         SELECT count(*)::integer
-        FROM "Operations"."EXP_M_nights" n, ref_ts
+        FROM "Operations"."EP_MCO_nights" n, ref_ts
         WHERE n.user_id = profil AND n."instanceId" = inst.id AND n."nightState" = 'ok' AND n."ranAt" IS NOT NULL AND n."ranAt" >= ref_ts.fenetre_30j AND n."ranAt" <= ref_ts.borne
       ), 0) AS nuits_ok_30j,
-      coalesce((SELECT count(*)::integer FROM "Operations"."EXP_M_backups" b WHERE b.user_id = profil AND b."instanceId" = inst.id), 0) AS bkp_tot,
-      coalesce((SELECT count(*)::integer FROM "Operations"."EXP_M_backups" b WHERE b.user_id = profil AND b."instanceId" = inst.id AND coalesce(b."verifiedRestore", false)), 0) AS bkp_verif,
+      coalesce((SELECT count(*)::integer FROM "Operations"."EP_MCO_backups" b WHERE b.user_id = profil AND b."instanceId" = inst.id), 0) AS bkp_tot,
+      coalesce((SELECT count(*)::integer FROM "Operations"."EP_MCO_backups" b WHERE b.user_id = profil AND b."instanceId" = inst.id AND coalesce(b."verifiedRestore", false)), 0) AS bkp_verif,
       (
-        EXISTS (SELECT 1 FROM "Operations"."EXP_M_backups" b WHERE b.user_id = profil AND b."instanceId" = inst.id AND b.location = 'local')
-        AND EXISTS (SELECT 1 FROM "Operations"."EXP_M_backups" b WHERE b.user_id = profil AND b."instanceId" = inst.id AND b.location IN ('external_disk', 's3') AND coalesce(b.encrypted, false))
-        AND EXISTS (SELECT 1 FROM "Operations"."EXP_M_backups" b WHERE b.user_id = profil AND b."instanceId" = inst.id AND coalesce(b."verifiedRestore", false))
+        EXISTS (SELECT 1 FROM "Operations"."EP_MCO_backups" b WHERE b.user_id = profil AND b."instanceId" = inst.id AND b.location = 'local')
+        AND EXISTS (SELECT 1 FROM "Operations"."EP_MCO_backups" b WHERE b.user_id = profil AND b."instanceId" = inst.id AND b.location IN ('external_disk', 's3') AND coalesce(b.encrypted, false))
+        AND EXISTS (SELECT 1 FROM "Operations"."EP_MCO_backups" b WHERE b.user_id = profil AND b."instanceId" = inst.id AND coalesce(b."verifiedRestore", false))
       ) AS conforme_321,
-      coalesce((SELECT count(*)::integer FROM "Operations"."EXP_M_rituals" r WHERE r.user_id = profil AND r."instanceId" = inst.id AND r.status = 'actif'), 0) AS rit_tot,
-      coalesce((SELECT count(*)::integer FROM "Operations"."EXP_M_rituals" r WHERE r.user_id = profil AND r."instanceId" = inst.id AND r.status = 'actif' AND r."nextDueAt" IS NOT NULL AND r."nextDueAt" < jour), 0) AS rit_ret,
-      coalesce((SELECT count(*)::integer FROM "Operations"."EXP_M_secret_rotations" s WHERE s.user_id = profil AND s."instanceId" = inst.id), 0) AS rot_tot,
-      coalesce((SELECT count(*)::integer FROM "Operations"."EXP_M_secret_rotations" s WHERE s.user_id = profil AND s."instanceId" = inst.id AND s."nextDueAt" IS NOT NULL AND s."nextDueAt" <= jour), 0) AS rot_dues,
-      coalesce((SELECT count(*)::integer FROM "Operations"."EXP_M_secret_rotations" s WHERE s.user_id = profil AND s."instanceId" = inst.id AND s."previousRemovedAt" IS NULL), 0) AS rot_prev_actif
-    FROM "Operations"."EXP_C_instances" inst
+      coalesce((SELECT count(*)::integer FROM "Operations"."EP_MCO_rituals" r WHERE r.user_id = profil AND r."instanceId" = inst.id AND r.status = 'actif'), 0) AS rit_tot,
+      coalesce((SELECT count(*)::integer FROM "Operations"."EP_MCO_rituals" r WHERE r.user_id = profil AND r."instanceId" = inst.id AND r.status = 'actif' AND r."nextDueAt" IS NOT NULL AND r."nextDueAt" < jour), 0) AS rit_ret,
+      coalesce((SELECT count(*)::integer FROM "Operations"."EP_MCO_secret_rotations" s WHERE s.user_id = profil AND s."instanceId" = inst.id), 0) AS rot_tot,
+      coalesce((SELECT count(*)::integer FROM "Operations"."EP_MCO_secret_rotations" s WHERE s.user_id = profil AND s."instanceId" = inst.id AND s."nextDueAt" IS NOT NULL AND s."nextDueAt" <= jour), 0) AS rot_dues,
+      coalesce((SELECT count(*)::integer FROM "Operations"."EP_MCO_secret_rotations" s WHERE s.user_id = profil AND s."instanceId" = inst.id AND s."previousRemovedAt" IS NULL), 0) AS rot_prev_actif
+    FROM "Operations"."EP_EXP_instances" inst
     WHERE inst.user_id = profil
   )
   SELECT
@@ -245,10 +245,10 @@ RETURNS TABLE (
   FROM base b, ref_ts
   ORDER BY b.id
 $$;
-CALL "M_PROC_declarer_procedure"('EXP', 'M_etat_mco', 2, 'exp-moteur2.sql', 'expEtatMco');
+CALL "M_PROC_declarer_procedure"('EP', 'MCO_etat', 2, 'exp-moteur2.sql', 'epMcoEtat');
 
 -- 3. Statistiques Incidents & Couverture des 12 runbooks I-01 à I-12 (par instance + agrégat 'global').
-CREATE OR REPLACE FUNCTION "FUNC_EXP_INC_statistiques"(profil text, jour date)
+CREATE OR REPLACE FUNCTION "FUNC_EP_INC_statistiques"(profil text, jour date)
 RETURNS TABLE (
   id text,
   "ticketsTotal" integer,
@@ -266,7 +266,7 @@ RETURNS TABLE (
 ) LANGUAGE sql STABLE AS $$
   WITH rb AS (
     SELECT count(*)::integer AS total
-    FROM "Operations"."EXP_INC_runbooks"
+    FROM "Operations"."EP_INC_runbooks"
     WHERE user_id = profil
   ),
   par_instance AS (
@@ -284,12 +284,12 @@ RETURNS TABLE (
       rb.total AS rb_tot,
       count(DISTINCT t."runbookCode") FILTER (
         WHERE t."runbookCode" IS NOT NULL AND EXISTS (
-          SELECT 1 FROM "Operations"."EXP_INC_runbooks" r WHERE r.user_id = profil AND r.code = t."runbookCode"
+          SELECT 1 FROM "Operations"."EP_INC_runbooks" r WHERE r.user_id = profil AND r.code = t."runbookCode"
         )
       )::integer AS rb_epr
-    FROM "Operations"."EXP_C_instances" inst
+    FROM "Operations"."EP_EXP_instances" inst
     CROSS JOIN rb
-    LEFT JOIN "Operations"."EXP_INC_tickets" t ON t.user_id = profil AND t."instanceId" = inst.id
+    LEFT JOIN "Operations"."EP_INC_tickets" t ON t.user_id = profil AND t."instanceId" = inst.id
     WHERE inst.user_id = profil
     GROUP BY inst.id, rb.total
   ),
@@ -308,11 +308,11 @@ RETURNS TABLE (
       rb.total AS rb_tot,
       count(DISTINCT t."runbookCode") FILTER (
         WHERE t."runbookCode" IS NOT NULL AND EXISTS (
-          SELECT 1 FROM "Operations"."EXP_INC_runbooks" r WHERE r.user_id = profil AND r.code = t."runbookCode"
+          SELECT 1 FROM "Operations"."EP_INC_runbooks" r WHERE r.user_id = profil AND r.code = t."runbookCode"
         )
       )::integer AS rb_epr
     FROM rb
-    LEFT JOIN "Operations"."EXP_INC_tickets" t ON t.user_id = profil
+    LEFT JOIN "Operations"."EP_INC_tickets" t ON t.user_id = profil
     GROUP BY rb.total
   ),
   tous AS (
@@ -340,4 +340,4 @@ RETURNS TABLE (
   FROM tous x
   ORDER BY x.id
 $$;
-CALL "M_PROC_declarer_procedure"('EXP', 'INC_statistiques', 3, 'exp-moteur2.sql', 'expIncStats');
+CALL "M_PROC_declarer_procedure"('EP', 'INC_statistiques', 3, 'exp-moteur2.sql', 'epIncStatistiques');

@@ -42,7 +42,7 @@
                 <p>{{ (v.phase === 'to_close' ? 'libelle.cycles.cloture.v2.finaliser.aide' : 'libelle.cycles.cloture.v2.a-valider.aide') | texte: { cycle: v.period.label } }}</p>
               }
             </div>
-            <button type="button" class="btn btn-secondary small closing-fold" [attr.aria-expanded]="!ctrl.folded().path" (click)="ctrl.toggle('path')">{{ (ctrl.folded().path ? 'libelle.cycles.cloture.v2.deplier' : 'libelle.cycles.cloture.v2.replier') | texte }}</button>
+            <button type="button" class="btn btn-secondary small closing-fold" rjs2iam="82" attribut="NAV_MPV_TOGGLE_POINTS_CLOTURE" [attr.aria-expanded]="!ctrl.folded().path" (click)="ctrl.toggle('path')">{{ (ctrl.folded().path ? 'libelle.cycles.cloture.v2.deplier' : 'libelle.cycles.cloture.v2.replier') | texte }}</button>
           </header>
           <bpm-closing-boxes [boxes]="ctrl.pathBoxes()" />
           <bpm-closing-table class="closing-table" [columns]="ctrl.pathColumns()" [caption]="'libelle.cycles.cloture.points-par-etape-faits-sur-a-faire' | texte" />
@@ -179,7 +179,7 @@
               <h2 id="closing-result-title">{{ 'libelle.cycles.cloture.v2.resultat-titre' | texte: { cycle: v.period.label } }}</h2>
               <p>{{ (ctrl.bilan()?.source === 'provisoire' || !ctrl.bilan() ? 'libelle.cycles.cloture.v2.synthese-provisoire' : 'libelle.cycles.cloture.v2.synthese-figee') | texte }}</p>
             </div>
-            <a class="bpm-link" routerLink="/projet-de-vie/bilans" [queryParams]="{ period: v.period.key }">{{ 'libelle.cycles.cloture.lire-le-bilan-detaille' | texte }}</a>
+            <a class="bpm-link" rjs2iam="83" attribut="NAV_MPV_BILAN_DETAIL_CLOTURE" rjs2iamTarget="9" routerLink="/projet-de-vie/bilans" [queryParams]="{ period: v.period.key }">{{ 'libelle.cycles.cloture.lire-le-bilan-detaille' | texte }}</a>
           </header>
           <bpm-state [loading]="ctrl.bilanRead.loading() && !ctrl.bilan()" [error]="ctrl.bilanRead.error()" (retry)="ctrl.bilanRead.reload()" />
           @if (ctrl.verdict(); as h) {
@@ -231,7 +231,7 @@
               <p>{{ 'libelle.cycles.cloture.une-seule-operation-possible-a-100-une-f' | texte }}</p>
             </div>
             <!-- « Clôturer le cycle » s'ouvre seulement quand la clôture est débloquée (tous ses critères réunis). -->
-            <button type="button" class="btn btn-secondary small closing-fold closing-open-close" [disabled]="!v.canClose" [attr.aria-expanded]="!ctrl.folded().close" [attr.title]="v.canClose ? null : ('libelle.cycles.cloture.v2.se-debloque' | texte)" (click)="ctrl.toggle('close')">{{ (ctrl.folded().close ? 'libelle.cycles.cloture.v2.cloturer-le-cycle' : 'libelle.cycles.cloture.v2.replier') | texte }}</button>
+            <button type="button" class="btn btn-secondary small closing-fold closing-open-close" rjs2iam="84" attribut="ACT_MPV_OUVRIR_FINALISER_CLOTURE" [disabled]="!v.canClose" [attr.aria-expanded]="!ctrl.folded().close" [attr.title]="v.canClose ? null : ('libelle.cycles.cloture.v2.se-debloque' | texte)" (click)="ctrl.toggle('close')">{{ (ctrl.folded().close ? 'libelle.cycles.cloture.v2.cloturer-le-cycle' : 'libelle.cycles.cloture.v2.replier') | texte }}</button>
           </header>
           @if (v.closingMode.active && (v.backlog ?? 1) <= 1) {
             <p class="closing-lock" role="status"><span class="closing-lock-icon" data-astra-icon="cloture" aria-hidden="true"></span><span>{{ 'libelle.cycles.cloture.v2.en-cloture' | texte: { cycle: v.period!.label, suivant: v.next?.label ?? '', date: v.lock.from ?? '' } }}</span></p>

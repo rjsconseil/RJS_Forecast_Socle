@@ -1,14 +1,14 @@
 // Preuve PG 17 bout-en-bout de la Suite Exploitation Lot C (`exp`, EXP-P2 — Supervision, Disponibilité SLO & Performances).
 // Vérifie sur une vraie base PostgreSQL 17 isolée :
-//   1. Isolation physique : 0 table EXP_* dans le schéma principal ; 24 tables dans "Operations" (dont les 8 EXP_S_* / EXP_P_*), 0 anomalie.
+//   1. Isolation physique : 0 table EP_* dans le schéma principal ; 24 tables dans "Operations" (dont les 8 EP_SUP_* / EP_PRF_*), 0 anomalie.
 //   2. Initialisation idempotente P2 : 29 métriques (23+ natives + PG 17 + MCO), cible SLO (99,90 %) et 5 baselines officielles.
-//   3. Supervision live + évaluation SQL `PROC_EXP_S_evaluer_alertes` : capture nominale (0 alerte), dépassement de seuils
+//   3. Supervision live + évaluation SQL `PROC_EP_SUP_evaluer_alertes` : capture nominale (0 alerte), dépassement de seuils
 //      (déclenchement d'alertes avec runbook I-06/I-09), modification seuils, acquittement/résolution verrouillés par M_transitions (23514),
 //      auto-résolution au retour nominal et export config Prometheus / Alertmanager / Grafana sans secret.
-//   4. 5 sondes synthétiques (réelles contre un serveur HTTP local + mode contrôlé) et calcul SQL exact `PROC_EXP_S_slo`
+//   4. 5 sondes synthétiques (réelles contre un serveur HTTP local + mode contrôlé) et calcul SQL exact `PROC_EP_SUP_slo`
 //      sur fenêtres 1 j / 7 j / 30 j / 90 j + budget d'erreur en minutes (`43.2 min` à 99,90 %, `216 min` à 99,50 %).
-//   5. Performances : comparaison SQL `PROC_EXP_P_comparer_baselines` (`ok` vs `regression` + `ecartPct`), santé PG 17 live + historique,
-//      recherche `x-request-id` (`rjs:<reqId>`) et simulateur capacitaire SQL pur `"FUNC_EXP_P_dimensionner"` sur T1, T2, T3 et T4.
+//   5. Performances : comparaison SQL `PROC_EP_PRF_comparer_baselines` (`ok` vs `regression` + `ecartPct`), santé PG 17 live + historique,
+//      recherche `x-request-id` (`rjs:<reqId>`) et simulateur capacitaire SQL pur `"FUNC_EP_PRF_dimensionner"` sur T1, T2, T3 et T4.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
@@ -18,6 +18,7 @@ import { createHttpHandler } from '../src/moteur/m_services/m_http.mjs';
 import { createChubClient } from '../src/moteur/m_services/m_chub_client.mjs';
 import { CHUB_CATALOGUE } from '../src/produit/chub-catalogue.mjs';
 import { SOCLE_MODULES, MOTEURS_SECONDAIRES_MODULES } from '../src/modules/index.mjs';
+import { filtrerModulesJambe2 } from '../src/modules/exploitation/index.mjs';
 import { schemasExploitationDe, verifierMoteurExploitation } from '../../base-de-donnees/installation/programme-exploitation.mjs';
 import { ouvrirBaseEssai } from '../../base-de-donnees/moteur/m_base_essai.mjs';
 
@@ -82,7 +83,7 @@ test('Suite Exploitation (EXP-P2) : Supervision 23+ métriques, Alertes SQL, 5 S
 
   const socle = await createSocle({ modules: SOCLE_MODULES, pgUrl: base.url, schema: base.schema });
   const expSocle = await createSocle({
-    modules: MOTEURS_SECONDAIRES_MODULES.exploitation,
+    modules: filtrerModulesJambe2(MOTEURS_SECONDAIRES_MODULES.exploitation),
     pgUrl: racine.href,
     schema: schemaProgram,
   });
@@ -94,29 +95,30 @@ test('Suite Exploitation (EXP-P2) : Supervision 23+ métriques, Alertes SQL, 5 S
   const temoin = await demarrerServeurSondesTemoin();
 
   try {
-    // 1. Isolation physique : 0 table EXP_* dans schéma principal ; 24 tables dans Operations dont les 8 EXP_S_* / EXP_P_*.
+    // 1. Isolation physique : 0 table EP_* dans schéma principal ; 24 tables dans Operations dont les 8 EP_SUP_* / EP_PRF_*.
     const c = new pg.Client({ connectionString: racine.href });
     await c.connect();
     try {
       const { rows: fuites } = await c.query(
-        `SELECT tablename FROM pg_tables WHERE schemaname = $1 AND tablename LIKE 'EXP_%'`,
+        `SELECT tablename FROM pg_tables WHERE schemaname = $1 AND tablename LIKE 'EP_%'`,
         [base.schema],
       );
       assert.equal(fuites.length, 0);
 
       const { rows: p2Tables } = await c.query(
-        `SELECT tablename FROM pg_tables WHERE schemaname = $1 AND tablename ~ '^EXP_(S|P)_' ORDER BY tablename`,
+        `SELECT tablename FROM pg_tables WHERE schemaname = $1 AND tablename ~ '^EP_(SUP|PRF)_' ORDER BY tablename`,
         [schemaOperations],
       );
       assert.deepEqual(p2Tables.map((r) => r.tablename), [
-        'EXP_P_baselines',
-        'EXP_P_benchmarks',
-        'EXP_P_sql_health',
-        'EXP_S_alerts',
-        'EXP_S_metric_catalog',
-        'EXP_S_probes',
-        'EXP_S_slo_targets',
-        'EXP_S_snapshots',
+        'EP_PRF_baselines',
+        'EP_PRF_benchmarks',
+        'EP_PRF_sql_health',
+        'EP_SUP_alerts',
+        'EP_SUP_checks',
+        'EP_SUP_metric_catalog',
+        'EP_SUP_probes',
+        'EP_SUP_slo_targets',
+        'EP_SUP_snapshots',
       ]);
 
       const verif = await verifierMoteurExploitation(c, base.schema);
@@ -188,12 +190,18 @@ test('Suite Exploitation (EXP-P2) : Supervision 23+ métriques, Alertes SQL, 5 S
       pgPoolWaiting: 0,
       pgListenOk: true,
       sqlDeadTuples: 10,
-      rawMetrics: { rjs_pg_cache_hit_pct: 99.8, reqTrace: 'rjs:req-p2-trace-42' },
+      rawMetrics: {
+        rjs_pg_cache_hit_pct: 99.8,
+        rjs_mco_nuit_age_heures: 2,
+        rjs_mco_anomalies_total: 0,
+        rjs_mco_base_a_jour: 1,
+        reqTrace: 'rjs:req-p2-trace-42',
+      },
     });
     assert.equal(capOk.status, 201);
     assert.equal(capOk.body.alertesDeclenchees.length, 0);
 
-    // 5. Capture en dépassement de seuil -> alertes déclenchées automatiquement par SQL PROC_EXP_S_evaluer_alertes !
+    // 5. Capture en dépassement de seuil -> alertes déclenchées automatiquement par SQL PROC_EP_SUP_evaluer_alertes !
     const capFail = await chub('CHUB.EXP.SUPERVISION.CAPTURER', {
       instanceId: localId,
       capturedAt: '2026-12-27T08:05:00.000Z',
@@ -400,7 +408,7 @@ test('Suite Exploitation (EXP-P2) : Supervision 23+ métriques, Alertes SQL, 5 S
     assert.ok(sqlSante.body.live.maxConns >= 10);
     assert.ok(sqlSante.body.live.cacheHitPctX100 >= 0 && sqlSante.body.live.cacheHitPctX100 <= 10000);
     assert.ok(Array.isArray(sqlSante.body.live.topBloat));
-    assert.ok(sqlSante.body.historique.length >= 1, 'EXP_P_sql_health doit conserver les relevés historisés');
+    assert.ok(sqlSante.body.historique.length >= 1, 'EP_PRF_sql_health doit conserver les relevés historisés');
 
     const reqSearch = await chub('CHUB.EXP.PERF.REQID.RECHERCHER', {
       instanceId: localId,
@@ -411,7 +419,7 @@ test('Suite Exploitation (EXP-P2) : Supervision 23+ métriques, Alertes SQL, 5 S
     assert.ok(Array.isArray(reqSearch.body.activitesPg));
     assert.equal(reqSearch.body.snapshotsCorrespondants.length, 1);
 
-    // 9. Simulateur capacitaire SQL pur `"FUNC_EXP_P_dimensionner"($1, $2, $3)` sur les 4 profils T1..T4 !
+    // 9. Simulateur capacitaire SQL pur `"FUNC_EP_PRF_dimensionner"($1, $2, $3)` sur les 4 profils T1..T4 !
     const simT1 = await chub('CHUB.EXP.PERF.SIMULER_CAPACITE', { users: 3, opsTotal: 20000 });
     assert.equal(simT1.status, 200);
     assert.equal(simT1.body.recommandation.profil, 'T1');

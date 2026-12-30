@@ -19,6 +19,10 @@ import { adresseDuSite, memeBase } from '../moteur/m_base_essai.mjs';
 import { installer } from '../moteur/m_installer.mjs';
 import { nettoyerCache, preparer } from '../moteur/m_preparer.mjs';
 import { rechargerDepuis } from '../installation/recharger.mjs';
+import { installerMoteurExploitation, verifierMoteurExploitation } from '../installation/programme-exploitation.mjs';
+import { installerMoteur2iam, verifierMoteur2iam } from '../installation/moteur-2iam.mjs';
+import { detacherHoteSecondaireFinancement, installerFinancementAutonome, verifierIntegriteFinancement } from '../installation/financement.mjs';
+import { CLE_VERSION, versionInstallation } from '../moteur/m_version.mjs';
 import { avecBase, avecClient, copierHorsDuPoste, eprouver, horodatage, nomDeBase, sauvegarder } from './sauvegarde.mjs';
 import { verifier } from './verifier.mjs';
 
@@ -92,6 +96,52 @@ try {
   const url = adresse();
   let resultat;
   if (commande === 'installer') resultat = await installer(url);
+  else if (commande === 'installer-jambe2') resultat = await installerMoteurExploitation(url, { hostSchema: 'public' });
+  else if (commande === 'installer-2iam') {
+    const ver = versionInstallation();
+    const lit = `'${ver.replaceAll("'", "''")}'`;
+    resultat = await avecClient(url, async (c) => {
+      const inst = await installerMoteur2iam(c, { hostSchema: 'public', force: Boolean(option('force')) });
+      for (const sch of ['public', 'Program']) {
+        const hasStore = Boolean((await c.query('SELECT to_regclass($1) IS NOT NULL AS ok', [`${qi(sch)}."M_store"`])).rows[0]?.ok);
+        if (!hasStore) continue;
+        await c.query(`INSERT INTO ${qi(sch)}."M_store" (key, value) VALUES ($1, $2) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`, [CLE_VERSION, JSON.stringify(ver)]);
+        await c.query(`CREATE OR REPLACE FUNCTION ${qi(sch)}."M_FUNC_version_code"() RETURNS text LANGUAGE sql IMMUTABLE AS $$ SELECT ${lit}::text $$`);
+      }
+      const verif = await verifierMoteur2iam(c, 'public');
+      return { version: ver, installation: inst, verification: verif };
+    });
+  }
+  else if (commande === 'installer-financement') {
+    const schemaCible = option('schema') || 'Financement';
+    resultat = await avecClient(url, async (c) => {
+      const inst = await installerFinancementAutonome(c, {
+        schema: schemaCible,
+        force: Boolean(option('force')),
+        hostSchema: option('host-schema') || 'public',
+        synchroniserHote: !option('sans-synchro'),
+      });
+      return inst;
+    });
+  }
+  else if (commande === 'detacher-financement-jambe2') {
+    resultat = await avecClient(url, async (c) => {
+      const detache = await detacherHoteSecondaireFinancement(c, { primarySchema: 'public', secondarySchema: 'Program' });
+      return detache;
+    });
+  }
+  else if (commande === 'verifier-jambe2') {
+    resultat = await avecClient(url, async (c) => {
+      const m2 = await verifierMoteurExploitation(c, 'public');
+      const fin = await verifierIntegriteFinancement(c, 'public');
+      return {
+        ...m2,
+        financementJambe1: { schema: fin.schema, anomalies: fin.anomalies },
+        aJour: Boolean(m2.installe && m2.anomalies === 0 && m2.financementDetache && fin.anomalies === 0),
+      };
+    });
+    if (!resultat.aJour) process.exitCode = 1;
+  }
   else if (commande === 'mettre-a-jour') resultat = await mettreAJour(url);
   else if (commande === 'sauvegarder') resultat = await sauvegarderEtCopier(url);
   else if (commande === 'copier') {

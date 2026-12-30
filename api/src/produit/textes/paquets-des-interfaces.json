@@ -4,6 +4,7 @@
   "exploitation",
   "famille",
   "financement",
+  "forge",
   "mon-projet-de-vie",
   "programme"
  ],
@@ -77,6 +78,22 @@
   "libelle.financer.sigle",
   "libelle.financer.surtitre",
   "libelle.financer.titre",
+  "libelle.forge.aide.catalogue",
+  "libelle.forge.aide.chub",
+  "libelle.forge.aide.creer",
+  "libelle.forge.aide.logs",
+  "libelle.forge.aide.manuel",
+  "libelle.forge.intro",
+  "libelle.forge.nav.catalogue",
+  "libelle.forge.nav.chub",
+  "libelle.forge.nav.creer",
+  "libelle.forge.nav.logs",
+  "libelle.forge.nav.manuel",
+  "libelle.forge.section",
+  "libelle.forge.sigle",
+  "libelle.forge.surtitre",
+  "libelle.forge.titre",
+  "libelle.forge.titre-court",
   "libelle.mpv.actions.cloturer-le-cycle",
   "libelle.mpv.actions.creer-une-tache",
   "libelle.mpv.actions.fixer-les-plafonds",
@@ -159,6 +176,7 @@
    "interfaces": [
     "exploitation",
     "famille",
+    "forge",
     "mon-projet-de-vie",
     "programme"
    ],
@@ -172,6 +190,7 @@
   {
    "interfaces": [
     "exploitation",
+    "forge",
     "mon-projet-de-vie",
     "programme"
    ],
@@ -210,21 +229,32 @@
   {
    "interfaces": [
     "famille",
-    "financement"
+    "financement",
+    "mon-projet-de-vie"
    ],
    "cles": [
-    "libelle.quotidien.apercu.disponible"
+    "libelle.commun.etat"
    ]
   },
   {
    "interfaces": [
     "famille",
     "financement",
-    "mon-projet-de-vie"
+    "mon-projet-de-vie",
+    "programme"
    ],
    "cles": [
-    "libelle.calendrier.taches.engage",
-    "libelle.commun.etat"
+    "libelle.calendrier.taches.engage"
+   ]
+  },
+  {
+   "interfaces": [
+    "famille",
+    "financement",
+    "programme"
+   ],
+   "cles": [
+    "libelle.quotidien.apercu.disponible"
    ]
   },
   {

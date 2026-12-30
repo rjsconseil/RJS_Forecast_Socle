@@ -4,6 +4,15 @@ api/data/**
 !api/data/imports/**/*.json
 !api/data/recettes/
 !api/data/recettes/*.json
+!api/data/2iam/
+!api/data/2iam/*.json
+!api/data/2iam/ids/
+!api/data/2iam/ids/*.json
+!api/data/forge/
+!api/data/forge/lignes-service/
+!api/data/forge/lignes-service/*.json
+!api/data/plateforme-topologie.json
+!api/data/plateforme-topologie.exemple.json
 api/data/store.before-*.json
 api/data/recettes/parcours/
 node_modules/

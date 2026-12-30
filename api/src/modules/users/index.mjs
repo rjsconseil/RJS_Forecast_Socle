@@ -103,6 +103,46 @@ export default {
       buildUser,
 
       /**
+       * Projection SSO légère d'un profil authentifié sur le Moteur #1 vers un moteur secondaire (Jambe 2) :
+       * crée la ligne `SY_users` sous le même identifiant sans aucun secret ni identifiant de connexion.
+       * Idempotent : sans effet si le profil est déjà présent dans le moteur cible.
+       */
+      async assurerProfilSso(profil) {
+        const id = typeof profil?.id === 'string' ? profil.id.trim() : '';
+        if (!id || !id.startsWith('usr_')) fail('VALIDATION', 'Identifiant utilisateur SSO invalide.', { field: 'id' });
+        return socle.store.within(id, async () => {
+          // Vérifie dans la partition du user (et non dans la partition système) avant toute écriture anonyme.
+          if (om.get(socle.stateOf({ userId: id }), 'user', id)) {
+            return { userId: id, created: false, written: false };
+          }
+          try {
+            return await om.command(
+              'syncSsoUser',
+              null,
+              { id, label: profil?.label ?? id, userType: profil?.userType ?? null },
+              (tx) => {
+                const types = userTypesOf(socle, tx.draft);
+                const fallback = types[0]?.key ?? 'individuel';
+                const userType = types.some((t) => t.key === profil?.userType) ? profil.userType : fallback;
+                const user = om.create(tx, 'user', {
+                  label: text('label', profil?.label || id, { required: true, max: 120 }),
+                  userType,
+                  fictitious: profil?.fictitious !== false,
+                }, { id });
+                return { userId: user.id, created: true };
+              },
+              { anonymous: true },
+            );
+          } catch (err) {
+            if (err?.code === 'WRITE_OUTSIDE_PARTITION') {
+              return { userId: id, created: false, written: false };
+            }
+            throw err;
+          }
+        });
+      },
+
+      /**
        * Création d'un user ; la composition initiale (si un module la fournit : le projet de vie BPM) s'exécute
        * dans la même écriture. Le projet de vie naît donc une seule fois, avec son user, et ne disparaît qu'avec lui.
        * Commande anonyme : aujourd'hui seul un visiteur crée son propre user. Point d'extension prévu (non codé) :

@@ -6,6 +6,7 @@ import { inputValue } from '../../shared/dom-events';
 import {
   SuiteBadgeComponent,
   SuiteDrawerComponent,
+  SuiteGanttViewComponent,
   SuiteKpiStripComponent,
   SuiteToolbarComponent,
   type SuiteKpi,
@@ -14,7 +15,7 @@ import {
 import { ProgrammeStore } from '../tampon/programme.store';
 import type { CriticalPathRow, ProjectRow } from '../tampon/programme.types';
 
-type ModeVueProjets = 'liste' | 'kanban' | 'frise';
+type ModeVueProjets = 'liste' | 'kanban' | 'frise' | 'gantt';
 
 /**
  * Vue V2 : Portefeuille Projets & Feuille de route (Liste, Kanban 4 colonnes, Frise Vagues V0–V5).
@@ -23,7 +24,16 @@ type ModeVueProjets = 'liste' | 'kanban' | 'frise';
 @Component({
   selector: 'programme-projets-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, TextePipe, PercentPipe, SuiteKpiStripComponent, SuiteToolbarComponent, SuiteBadgeComponent, SuiteDrawerComponent],
+  imports: [
+    RouterLink,
+    TextePipe,
+    PercentPipe,
+    SuiteKpiStripComponent,
+    SuiteToolbarComponent,
+    SuiteBadgeComponent,
+    SuiteDrawerComponent,
+    SuiteGanttViewComponent,
+  ],
   styleUrls: ['../programme-ui.scss'],
   template: `
     <section class="prg-phase" data-cockpit-phase="state">
@@ -44,6 +54,9 @@ type ModeVueProjets = 'liste' | 'kanban' | 'frise';
           </button>
           <button type="button" role="tab" class="prg-tab" [class.prg-tab-active]="modeVue() === 'frise'" (click)="modeVue.set('frise')">
             {{ 'libelle.programme.projets.vue.frise' | texte }}
+          </button>
+          <button type="button" role="tab" class="prg-tab" [class.prg-tab-active]="modeVue() === 'gantt'" (click)="ouvrirGantt()">
+            {{ 'libelle.programme.projets.vue.gantt' | texte }}
           </button>
         </div>
 
@@ -208,6 +221,19 @@ type ModeVueProjets = 'liste' | 'kanban' | 'frise';
             }
           </section>
         }
+      }
+      <!-- Mode 4 : Gantt SQL (FUNC_PRG_projets_gantt + détection récursive des cycles) -->
+      @if (modeVue() === 'gantt') {
+        <section class="prg-panel prg-panel-accent">
+          <rjs-suite-gantt-view
+            [items]="store.gantt()?.items ?? []"
+            [title]="'libelle.programme.gantt.titre' | texte"
+            [cycleAlertText]="'libelle.programme.gantt.alerte-cycle' | texte"
+            [criticalLabel]="'libelle.programme.gantt.critiques' | texte: { n: store.gantt()?.criticalTasks ?? 0 }"
+            [emptyText]="'libelle.programme.gantt.vide' | texte"
+            (selectProject)="ouvrirFiche($event)"
+          />
+        </section>
       }
     </section>
 
@@ -375,6 +401,11 @@ export class ProgrammeProjetsPage implements OnInit {
 
   ngOnInit(): void {
     void this.store.chargerGouvernance();
+  }
+
+  protected ouvrirGantt(): void {
+    this.modeVue.set('gantt');
+    void this.store.chargerGantt();
   }
 
   protected cheminDe(id: string): CriticalPathRow | null {

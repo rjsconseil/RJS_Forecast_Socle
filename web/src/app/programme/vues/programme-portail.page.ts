@@ -170,7 +170,7 @@ import type { ToolEntryRow, ToolFamilyCode } from '../tampon/programme.types';
       }
     </rjs-suite-drawer>
 
-    <!-- Tiroir 2.5.1 : Référencer un nouvel outil autonome dans le registre Operations.EXP_tools -->
+    <!-- Tiroir 2.5.1 : Référencer un nouvel outil autonome dans le registre Operations.EP_OUT_tools -->
     <rjs-suite-drawer
       [open]="creationOuverte()"
       [title]="'libelle.programme.portail.enregistrer' | texte"

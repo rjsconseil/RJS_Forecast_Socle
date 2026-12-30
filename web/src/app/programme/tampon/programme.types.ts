@@ -83,6 +83,7 @@ export interface ProjectRow {
   status: 'planifie' | 'en_cours' | 'bloque' | 'termine';
   dependsOn: string[];
   promptRef: string;
+  envelopeId?: string | null;
   revision: number;
   cheminCritique?: CriticalPathRow | null;
 }
@@ -496,4 +497,82 @@ export interface SupervisionData {
   derniereNuit: DerniereNuitInfo | null;
   stats: ExploitationStats;
   checks: SupervisionCheckRow[];
+}
+
+export interface ProjectEnvelopeFigures {
+  ceilingCents: number;
+  engagedCents: number;
+  paidCents: number;
+  availableCents: number;
+  remainingCents: number;
+  state: string;
+  statusLabel: string;
+}
+
+export interface ProjectBudgetData {
+  projectId: string;
+  projectCode: string;
+  hasEnvelope: boolean;
+  envelopeId?: string | null;
+  envelope: {
+    id: string;
+    status: string;
+    fundingSource: string;
+    amountCents: number;
+    revision: number;
+  } | null;
+  figures: ProjectEnvelopeFigures | null;
+}
+
+export interface TicketSlaRow {
+  id: string;
+  severity: string;
+  slaCibleHeures: number;
+  total: number;
+  ouverts: number;
+  resolus: number;
+  horsSlaOuverts: number;
+  conformiteSlaPct: number;
+  mttrMinutes: number;
+  evenementsOpsTotal: number;
+  evenementsIa: number;
+  evenementsOutil: number;
+  evenementsHumain: number;
+}
+
+export interface TicketSlaData {
+  global: TicketSlaRow;
+  severites: TicketSlaRow[];
+}
+
+export interface KbSuggestionItem {
+  id: string;
+  code: string;
+  title: string;
+  category: string;
+  summary: string;
+  tags: string[];
+  score: number;
+}
+
+export interface OpsEventEmissionResult {
+  schema: string;
+  deduplique: boolean;
+  ticketId: string;
+  ticket: TicketRow;
+  suggestionsKb: KbSuggestionItem[];
+}
+
+export interface DecisionMarkdownExport {
+  decisionId: string;
+  code: string;
+  filename: string;
+  markdown: string;
+}
+
+export interface GanttData {
+  items: import('../../suite-cadre').SuiteGanttItem[];
+  total: number;
+  hasAnyCycle: boolean;
+  criticalTasks: number;
 }

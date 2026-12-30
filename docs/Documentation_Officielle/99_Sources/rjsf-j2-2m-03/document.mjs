@@ -1,0 +1,66 @@
+// RJSF-J2-2M-03 · 2IAM — Protocole Deux Versants, Exécution O(1), Parcours à la Volée, Preuve 100 % ISO & Gouvernance 3 Crans (v0.3).
+import { coverProtocole2iam } from './schemas.mjs';
+
+export default {
+  cle: 'rjsf-j2-2m-03',
+  dossier: '04_Forecast_Exploitation_v0.1/1_Technologie_2IAM/2_Specifications_2IAM',
+  fichier: 'RJSF-J2-2M-03_2IAM_Protocole-Deux-Versants-et-Preuve-ISO_v0.3',
+  serie: 'RJS Forecast d’Exploitation (Jambe 2) · Base v0.1 · Spécifications 2IAM',
+  reference: 'RJSF-J2-2M-03',
+  genre: 'Spécification Protocole, Exécution O(1) & Preuve ISO — Technologie 2IAM',
+  titre: 'Protocole 2IAM',
+  tailleTitre: 44,
+  sousTitre: 'Les Deux Versants indissociables de 2IAM : (1) Auto-instruction IA par architecture 3D, Plan du Site et Écrans Annotés ; (2) Actionnement amont O(1), Parcours guidés à la volée, Preuve 100 % ISO & Gouvernance 3 crans.',
+  courant: '2IAM · Protocole Deux Versants & Preuve ISO (RJSF-J2-2M-03 v0.3)',
+  version: '0.3',
+  etat: 'aligné code livré v2.0.0 (2M8 Cartographie · 2M9 Protocole O(1) · 0 Bassine · 0 Modes stockés)',
+  date: '30 décembre 2026',
+  couleurs: { a: '#0369a1', fonce: '#0c1b2a', fond: '#f0f9ff', trait: '#7dd3fc' },
+  schemas: ['../rjsf-j2-2m-03/schemas.mjs'],
+  identite: [
+    ['Référence', 'RJSF-J2-2M-03'],
+    ['Titre', 'Protocole `2IAM` — Deux Versants, Exécution `O(1)`, Parcours à la Volée, Preuve `100 % ISO` & Gouvernance 3 Crans'],
+    ['Position', 'Pilier 1 (`1_Technologie_2IAM/2_Specifications_2IAM/`) de la base intermédiaire **v0.1** Jambe 2'],
+    ['Étymologie officielle', '**`2IAM`** = **Interface IA Machine** (les 2 « I » d’*Interface* et *IA* fusionnés en `2I`, en préservant `IA` au centre ; préfixe moteur **`2M_`**)'],
+    ['Sources live code', '`2m_moteur/api/{2m_cartographie,2m_protocole,2m_coherence}/` (`2M8–2M10`) · `ops-2iam/pont-moteur-2iam.mjs` · `SKILL-2IAM-FORECAST.md` (hors code)'],
+    ['Ancrage GIAM', 'Modèle de continuité d’intermédiaire (**`GIAM V6 · C.4`**) & Loi `L10` (Continuité Humain–Machine)'],
+    ['Version', '0.3 (aligné code livré `2m_moteur/` v2.0.0 · Forecast Lot 1–4)'],
+    ['Date', '30 décembre 2026'],
+    ['Responsable', 'Roosevelt JEAN-SIMON'],
+  ],
+  objet: 'Cette spécification formalise la technologie **`2IAM` (Interface IA Machine)** en version **`2.0.0`** — un protocole pur, minimal et universel, libéré de toute Bassine d’intentions (`2M_BAS_*`) et de tout catalogue de Modes stockés (`2M_MOD_*`) — articulé autour de ses **deux versants indissociables** : **(1) Versant 1 — Auto-instruction & Cartographie 3D (`2M8`)** (documentation hôte et corpus IA-First ancrés paragraphe par paragraphe sur les Clés Pivots `PF-*` et `id2IAM / numSeq`, Plan du Site BFS `#2`, Écrans Annotés JSON/MD/SVG et maïeutique utilisateur jusqu’à l’essence pure du besoin métier) ; **(2) Versant 2 — Protocole Amont `O(1)` & Preuve `100 % ISO` (`2M9`)** (hot path indexé `2M_EXT_4_surface_execution` mesuré à `1,79 ms` médiane / `2,93 ms` P95, symétrie stricte de la case inactive refusée en `422`, parcours guidés à la volée avec branches `$etapes.*`, preuve `100 % ISO` sur 4 classes `#19`, couverture 2-RTT `2M_EXT_5_couverture_iso`, verrou production `protocole.iso_strict`, double garde anti-boucle `CHUB ↔ 2IAM` et gouvernance **3 crans**).',
+  public: 'Aux architectes produit, responsables sécurité/DSI, équipes IA et développeurs des organes `2M7`, `2M8`, `2M9` et `2M10` du Moteur `2IAM` ainsi qu’aux intégrateurs hôtes.',
+  perimetre: [
+    ['Versant 1 (`2M8`)', 'Modélisation 3D (`2M_DOC_sections_ia`, `corpus-3d.json`), Plan du Site (`2M_sitemap_*`, BFS `#2`, `sitemap-2iam.json`), Écrans Annotés (`2M_ecrans_elements`, JSON/MD/SVG) et maïeutique utilisateur'],
+    ['Versant 2 (`2M9`)', 'Hot path `O(1)` via `2M_EXT_4_surface_execution` (`1,79 ms` méd. / `2,93 ms` P95 sur 40 écrans / 200 contrôles), case inactive (`422`), parcours guidés à la volée (`$etapes.*`, `autoNaviguer`, `maxEtapes`)'],
+    ['Preuve ISO & v2.0', 'Campagne 4 classes `#19` (`capturerInteraction`, `verifierIso`, `executerCampagneIso`), 2-RTT `2M_EXT_5_couverture_iso`, verrou `protocole.iso_strict`, retrait définitif Bassine & Catalogue de Modes'],
+    ['Sécurité & 3 crans', 'Continuité `GIAM V6 C.4`, 5 acteurs, **3 crans** (`lecture_seule`, `simulation_proposition`, `execution_validee`), anti-boucle `422`, RBAC `AsyncLocalStorage`, verrou `reconciliation.auto_allouer` et `SKILL-2IAM-FORECAST.md`'],
+  ],
+  historique: [
+    ['0.3', '30 décembre 2026', 'Renommage officiel (`Protocole-Deux-Versants-et-Preuve-ISO`) et refonte complète alignée code livré `2m_moteur/` **v2.0.0** & Forecast Lot 1–4 : hot path `O(1)` `2M_EXT_4_surface_execution` (`1,79 ms` méd. / `2,93 ms` P95), parcours guidés à la volée sans catalogue de Modes, campagne & couverture `100 % ISO` (`2M_EXT_5_couverture_iso`, verrou `protocole.iso_strict`), décision d’architecture de retrait définitif de la Bassine et du Catalogue de Modes, gouvernance **3 crans** (retrait `autonomie_modes`) et double garde anti-boucle `CHUB ↔ 2IAM`'],
+    ['0.2', '30 décembre 2026', 'Alignement intermédiaire `L01–L12` sur le client protocole amont (`2m_client_protocole.mjs`, prérequis `#2`, branches `#8`, refus `422` case inactive) et le gabarit externe `SKILL-2IAM-FORECAST.md`'],
+    ['0.1', '29 décembre 2026', 'Spécification fondatrice des Deux Versants de `2IAM` dans `04_Forecast_Exploitation_v0.1`'],
+  ],
+  lies: [
+    ['RJSF-J2-2M-01', 'Architecture du Moteur `2IAM` (`2M_`), 10 Organes & Pistons `2M_EXT_{0-9}_` / `2M_EXT_{A-Z}_` (v0.3)'],
+    ['RJSF-J2-2M-02', 'Modèle de Données `2M_*` (SSOT `"2IAM"`), Contrats *de facto*, Codage par Exception & Boucle 360° (v0.3)'],
+    ['RJSF-J2-2M-04', 'Intégration `2IAM Forecast` — Zone Tampon Angular, `CHUB.2IAM.*`, Relais N2 & Forge (v0.3)'],
+    ['GIAM-FC-01', 'Méthode d’architecture SI DSI `GIAM Forecast` (Continuité `C.4` & Loi `L10`)'],
+  ],
+  couverture: () => coverProtocole2iam(),
+  parties: [
+    { hors: true, liminaire: true, chapitres: ['00-avant-de-commencer'] },
+    {
+      rang: 'I',
+      titre: 'Deux Versants et Protocole en 5 Temps',
+      texte: 'Comment 2IAM rend la demande utilisateur totalement indépendante de l’application hôte : Versant 1 (Cartographie 3D 2M8 : doc ancrée ↔ code certifié, Plan du Site, Écrans Annotés & Maïeutique) et Versant 2 (Protocole Amont 2M9 en 5 temps).',
+      chapitres: ['01-definition-acteurs-et-continuite', '02-protocole-4-temps-et-regle-indisponibilite'],
+    },
+    {
+      rang: 'II',
+      titre: 'Preuve 100 % ISO, O(1) et Gouvernance',
+      texte: 'Exécution O(1) par surface indexée (1,79 ms méd.), parcours guidés à la volée, certification 100 % ISO et verrou protocole.iso_strict, retrait définitif de la Bassine & des Modes stockés, gouvernance 3 crans et double garde anti-boucle.',
+      chapitres: ['03-execution-o1-parcours-volee-et-preuve-iso', '04-latitude-securite-et-criteres-maturite'],
+    },
+  ],
+};

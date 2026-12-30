@@ -28,7 +28,7 @@ interface ExpRubriqueInfo {
   readonly ordre: number;
 }
 
-const EXP_RUBRIQUES: readonly ExpRubriqueInfo[] = [
+const EP_EXP_RUBRIQUES: readonly ExpRubriqueInfo[] = [
   { id: 'parc', teinte: 'quotidien', icon: 'quotidien', titreCle: 'libelle.exp.nav.inventaire', aideCle: 'libelle.exp.intro', lien: '/exploitation', ordre: 1 },
   { id: 'maintenance', teinte: 'projets', icon: 'projets', titreCle: 'libelle.exp.v2.cadre.rubrique-maintenance', aideCle: 'libelle.exp.v2.cadre.aide-maintenance', lien: '/exploitation/installation', ordre: 2 },
   { id: 'mco', teinte: 'cycles', icon: 'cycle', titreCle: 'libelle.exp.v2.cadre.rubrique-mco', aideCle: 'libelle.exp.v2.cadre.aide-mco', lien: '/exploitation/mco', ordre: 3 },
@@ -134,10 +134,10 @@ export class ExpCadrePage implements OnInit {
 
   protected readonly rubriqueActive = computed<ExpRubriqueInfo>(() => {
     const url = this.currentUrl();
-    if (url.startsWith('/exploitation/installation') || url.startsWith('/exploitation/catalogue-n3')) return EXP_RUBRIQUES[1];
-    if (url.startsWith('/exploitation/mco') || url.startsWith('/exploitation/incidents')) return EXP_RUBRIQUES[2];
-    if (url.startsWith('/exploitation/supervision') || url.startsWith('/exploitation/disponibilite') || url.startsWith('/exploitation/performances')) return EXP_RUBRIQUES[3];
-    return EXP_RUBRIQUES[0];
+    if (url.startsWith('/exploitation/installation') || url.startsWith('/exploitation/catalogue-n3')) return EP_EXP_RUBRIQUES[1];
+    if (url.startsWith('/exploitation/mco') || url.startsWith('/exploitation/incidents')) return EP_EXP_RUBRIQUES[2];
+    if (url.startsWith('/exploitation/supervision') || url.startsWith('/exploitation/disponibilite') || url.startsWith('/exploitation/performances')) return EP_EXP_RUBRIQUES[3];
+    return EP_EXP_RUBRIQUES[0];
   });
 
   protected readonly titrePage = computed(() => texteDuSite(this.rubriqueActive().titreCle));
@@ -145,7 +145,7 @@ export class ExpCadrePage implements OnInit {
 
   protected readonly steps = computed<SuiteStepItem[]>(() => {
     const cur = this.rubriqueActive();
-    return EXP_RUBRIQUES.map((r) => ({
+    return EP_EXP_RUBRIQUES.map((r) => ({
       id: r.id,
       label: texteDuSite(r.titreCle),
       link: r.lien,

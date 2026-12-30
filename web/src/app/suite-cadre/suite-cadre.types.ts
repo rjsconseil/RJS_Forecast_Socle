@@ -101,3 +101,48 @@ export interface SuiteUptimeDay {
   readonly availabilityPct?: number | null;
   readonly detail?: string;
 }
+
+export interface SuiteSearchResult {
+  readonly entityType: string;
+  readonly id: string;
+  readonly code: string;
+  readonly title: string;
+  readonly subtitle: string;
+  readonly route: string;
+  readonly status: string;
+  readonly rank?: number;
+}
+
+export interface SuiteGanttItem {
+  readonly id: string;
+  readonly programId: string;
+  readonly projectId: string;
+  readonly projectCode: string;
+  readonly projectTitle: string;
+  readonly streamCode: string;
+  readonly code: string;
+  readonly title: string;
+  readonly owner: string;
+  readonly status: string;
+  readonly priority: string;
+  readonly weight: number;
+  readonly isMilestone: boolean;
+  readonly dependsOnTaskId: string | null;
+  readonly dependsOnCode: string;
+  readonly depth: number;
+  readonly hasCycle: boolean;
+  readonly startDate: string;
+  readonly endDate: string;
+  readonly durationDays: number;
+  readonly isOverdue: boolean;
+  readonly isCritical: boolean;
+}
+
+export interface SuiteOpsEventDraft {
+  readonly categorie: 'bug' | 'incident' | 'evolution' | 'preuve_terrain' | 'alerte_mco' | 'demande';
+  readonly severite: 'P1' | 'P2' | 'P3' | 'P4';
+  readonly titre: string;
+  readonly description: string;
+  readonly composant: string;
+  readonly cleDeduplication: string;
+}

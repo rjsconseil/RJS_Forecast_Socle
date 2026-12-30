@@ -1,0 +1,121 @@
+{
+  "schema": "rjs-plateforme-topologie-v2",
+  "versionPlateforme": "2.0.0",
+  "mode": "bi-jambe",
+  "facade": {
+    "host": "127.0.0.1",
+    "portSite": 4300,
+    "portDevDispatcheur": 3400
+  },
+  "jambe1": {
+    "actif": true,
+    "nom": "Plateforme Forecast (Jambe 1)",
+    "host": "127.0.0.1",
+    "port": 3410,
+    "url": "http://127.0.0.1:3410",
+    "schema": "public",
+    "modeLivraison": "demo",
+    "chubId": "chub-jambe1"
+  },
+  "jambe2": {
+    "actif": true,
+    "nom": "Plateforme Forecast d’Exploitation (Jambe 2)",
+    "host": "127.0.0.1",
+    "port": 3420,
+    "url": "http://127.0.0.1:3420",
+    "schemaProgram": "Program",
+    "schemaOperations": "Operations",
+    "pgUrlEnv": "SOCLE_PG_URL_EXP",
+    "chubId": "chub-jambe2",
+    "ordonnanceurMcoActif": true
+  },
+  "financement": {
+    "schema": "Financement",
+    "rattachement": "jambe1",
+    "partage": false,
+    "symetrique": false,
+    "jambe2Detachee": true,
+    "cibleAutonome": true,
+    "prefixeJambe2": null
+  },
+  "moteursAutonomes": {
+    "2iam": {
+      "actif": true,
+      "nom": "Moteur Autonome 2IAM (Protocole & 3D · Hors-Jambe)",
+      "host": "127.0.0.1",
+      "port": 3430,
+      "url": "http://127.0.0.1:3430",
+      "schema": "2IAM",
+      "moteurId": "moteur-2iam",
+      "demandes": [
+        "CHUB.2IAM.PROJECTION.LIRE",
+        "CHUB.2IAM.SITEMAP.LIRE",
+        "CHUB.2IAM.ECRANS.LIRE",
+        "CHUB.2IAM.COUVERTURE_ISO.LIRE",
+        "CHUB.2IAM.COHERENCE.AUDITER",
+        "CHUB.2IAM.PROTOCOLE.EXECUTER",
+        "CHUB.2IAM.MANUEL.LIRE",
+        "CHUB.2IAM.IDS.POOL.LIRE"
+      ],
+      "prefixesDemandes": [],
+      "prefixesRoutes": [
+        "/api/moteurs/2iam"
+      ]
+    },
+    "financement": {
+      "actif": true,
+      "nom": "Moteur Autonome de Financement (Entrées → Calculs → Résultats · Hors-Jambe)",
+      "host": "127.0.0.1",
+      "port": 3440,
+      "url": "http://127.0.0.1:3440",
+      "schema": "Financement",
+      "moteurId": "moteur-financement",
+      "demandes": [
+        "CHUB.MOTEUR_FINANCEMENT.CONTRAT.LIRE",
+        "CHUB.MOTEUR_FINANCEMENT.SANTE.LIRE",
+        "CHUB.MOTEUR_FINANCEMENT.ENTREES.ALIMENTER",
+        "CHUB.MOTEUR_FINANCEMENT.CALCULER",
+        "CHUB.MOTEUR_FINANCEMENT.RESULTATS.LIRE",
+        "CHUB.MOTEUR_FINANCEMENT.LEVIER.EXECUTER"
+      ],
+      "prefixesDemandes": [
+        "CHUB.MOTEUR_FINANCEMENT."
+      ],
+      "prefixesRoutes": [
+        "/api/moteurs/financement"
+      ]
+    }
+  },
+  "sso": {
+    "actif": true,
+    "sourceIdentite": "jambe1",
+    "projectionZeroSecret": true,
+    "ttlSyncSecondes": 30
+  },
+  "routageChub": {
+    "enteteCible": "x-rjs-jambe",
+    "prefixesDemandesJambe2": [
+      "CHUB.OPS.",
+      "CHUB.PRG.",
+      "CHUB.EXP.",
+      "CHUB.MNT.",
+      "CHUB.MCO.",
+      "CHUB.SUP.",
+      "CHUB.DEV.",
+      "CHUB.2IAM."
+    ],
+    "prefixesRoutesJambe2": [
+      "/api/programme",
+      "/api/exp",
+      "/api/ops",
+      "/api/forge"
+    ],
+    "jambeParDefaut": "jambe1"
+  },
+  "multiInstances": {
+    "actif": true,
+    "jambe1NbInstances": 1,
+    "jambe2NbInstances": 1,
+    "cellules": []
+  }
+}

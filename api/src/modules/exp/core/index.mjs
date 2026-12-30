@@ -1,20 +1,20 @@
-// Sous-module EXP_C_ : Core, Inventaire des instances Forecast, Synthèse SQL et Manifestes forecast-instance.yaml.
+// Sous-module EP_EXP_ : Core, Inventaire des instances Forecast, Synthèse SQL et Manifestes forecast-instance.yaml.
 import { text } from '../../../moteur/m_validation.mjs';
-import { STATUTS_EXP } from '../etats.mjs';
+import { EP_EXP_STATUTS } from '../etats.mjs';
 import { validerManifesteYaml } from '../utilitaires.mjs';
 
 const texteOptionnel = (v, defaut = '') => (v === undefined || v === null ? defaut : String(v).trim());
 const booleenOptionnel = (v, defaut = false) => (v === undefined || v === null ? defaut : Boolean(v));
 
-export function creerServiceCore({ om, stateOf, lecture, exige }) {
-  const lireSyntheseMap = (state) => lecture(state, 'expSynthese').toutes();
+export function ep_exp_creerServiceCore({ om, stateOf, lecture, exige }) {
+  const lireSyntheseMap = (state) => lecture(state, 'epExpSynthese').toutes();
 
   return {
     listerInstances(ctx, query = {}) {
       exige(ctx);
       const state = stateOf(ctx);
       const synMap = lireSyntheseMap(state);
-      const items = om.list(state, 'expInstance')
+      const items = om.list(state, 'ep_exp_instance')
         .filter((i) => (!query.environment || i.environment === query.environment)
           && (!query.status || i.status === query.status))
         .sort((a, b) => (b.isLocal ? 1 : 0) - (a.isLocal ? 1 : 0) || a.code.localeCompare(b.code))
@@ -25,7 +25,7 @@ export function creerServiceCore({ om, stateOf, lecture, exige }) {
     creerInstance(ctx, input) {
       exige(ctx);
       return om.M_EXT_L_muter('exp.core.instance.creer', ctx, input, {
-        kind: 'expInstance',
+        kind: 'ep_exp_instance',
         mode: 'create',
         fields: {
           code: text('code', input.code, { required: true }),
@@ -36,7 +36,7 @@ export function creerServiceCore({ om, stateOf, lecture, exige }) {
           pgVersion: texteOptionnel(input.pgVersion, '17'),
           nodeVersion: texteOptionnel(input.nodeVersion, process.version),
           appVersion: texteOptionnel(input.appVersion, '1.3.0'),
-          status: input.status ?? STATUTS_EXP.instance.actif,
+          status: input.status ?? EP_EXP_STATUTS.instance.actif,
           isLocal: booleenOptionnel(input.isLocal, false),
           notes: texteOptionnel(input.notes),
         },
@@ -47,7 +47,7 @@ export function creerServiceCore({ om, stateOf, lecture, exige }) {
     modifierInstance(ctx, id, input) {
       exige(ctx);
       return om.M_EXT_L_muter('exp.core.instance.modifier', ctx, input, {
-        kind: 'expInstance',
+        kind: 'ep_exp_instance',
         mode: 'update',
         id,
         expectedRevision: true,
@@ -70,11 +70,11 @@ export function creerServiceCore({ om, stateOf, lecture, exige }) {
     lireSynthese(ctx, query = {}) {
       exige(ctx);
       const state = stateOf(ctx);
-      const instances = om.list(state, 'expInstance')
+      const instances = om.list(state, 'ep_exp_instance')
         .sort((a, b) => (b.isLocal ? 1 : 0) - (a.isLocal ? 1 : 0) || a.code.localeCompare(b.code));
       const synMap = lireSyntheseMap(state);
-      const etatMcoMap = lecture(state, 'expEtatMco').toutes();
-      const incStatsMap = lecture(state, 'expIncStats').toutes();
+      const etatMcoMap = lecture(state, 'epMcoEtat').toutes();
+      const incStatsMap = lecture(state, 'epIncStatistiques').toutes();
       const instanceId = query.instanceId || instances[0]?.id || null;
       const synthese = instanceId ? (synMap.get(instanceId) ?? null) : null;
       const etatMco = instanceId ? (etatMcoMap.get(instanceId) ?? null) : null;
@@ -94,7 +94,7 @@ export function creerServiceCore({ om, stateOf, lecture, exige }) {
     listerManifestes(ctx, query = {}) {
       exige(ctx);
       const state = stateOf(ctx);
-      const items = om.list(state, 'expManifest')
+      const items = om.list(state, 'ep_exp_manifest')
         .filter((m) => !query.instanceId || m.instanceId === query.instanceId)
         .sort((a, b) => String(b.validatedAt ?? b.updatedAt ?? '').localeCompare(String(a.validatedAt ?? a.updatedAt ?? '')));
       return { items };
@@ -105,8 +105,8 @@ export function creerServiceCore({ om, stateOf, lecture, exige }) {
       const yamlContent = text('yamlContent', input.yamlContent, { required: true });
       const resultat = validerManifesteYaml(yamlContent);
       return om.command('exp.core.manifeste.enregistrer', ctx, input, (tx) => {
-        const instance = om.owned(tx.draft, 'expInstance', input.instanceId, tx.userId);
-        const manifest = om.create(tx, 'expManifest', {
+        const instance = om.owned(tx.draft, 'ep_exp_instance', input.instanceId, tx.userId);
+        const manifest = om.create(tx, 'ep_exp_manifest', {
           instanceId: instance.id,
           versionLabel: text('versionLabel', input.versionLabel, { required: true }),
           yamlContent,
@@ -121,7 +121,7 @@ export function creerServiceCore({ om, stateOf, lecture, exige }) {
     validerManifeste(ctx, id, input = {}) {
       exige(ctx);
       return om.M_EXT_L_muter('exp.core.manifeste.valider', ctx, input, {
-        kind: 'expManifest',
+        kind: 'ep_exp_manifest',
         mode: 'update',
         id,
         expectedRevision: true,

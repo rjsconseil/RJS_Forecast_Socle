@@ -15,6 +15,7 @@
 import { CLE_VERSION, versionInstallation } from '../../../../base-de-donnees/moteur/m_version.mjs';
 import { apresLecture, enArrierePlan, lireLots, readScreens } from './m_ecrans.mjs';
 import { DomainError, fail } from '../m_erreurs.mjs';
+import { today } from '../m_horloge.mjs';
 import { pgApplicationName } from '../m_services/m_correlation.mjs';
 import { logEvent } from '../m_services/m_journal_log.mjs';
 import { JOURNAL_WINDOW, q, SECTIONS, SYSTEM_PARTITION } from './m_tables_noms.mjs';
@@ -335,6 +336,7 @@ export class SgbdEngine {
      * @type {Array<(change: object) => Array<{ text: string, values: unknown[] }>>}
      */
     this.ecrituresDerivees = [];
+    this.avantLectures = [];
   }
 
   /** Requêtes jouées ensemble, tout ou rien (catalogues que le site tient à jour à l'ouverture). */
@@ -453,7 +455,7 @@ export class SgbdEngine {
     }
     if (this.#lectures.length) {
       this.screenNames = this.#lectures.map(([nom]) => nom);
-      this.readScreens = (userId, revision, day, names) => readScreens(this.pool, this.#lectures, userId, revision, day, names);
+      this.readScreens = (userId, revision, day, names) => readScreens(this.pool, this.#lectures, userId, revision, day, names, this.avantLectures);
     }
   }
 
@@ -661,6 +663,7 @@ export class SgbdEngine {
   async lireLotsDansUnite(travail, userId, day, names) {
     if (!this.readScreens || !userId || userId === SYSTEM_PARTITION || !names?.length) return {};
     const client = await travail.ouvrir(false);
+    for (const preparer of this.avantLectures) await preparer(client, userId, day);
     const lu = await lireLots(client, this.#lectures, userId, day, names, { mode: 'total' });
     return lu.lots;
   }
@@ -787,13 +790,23 @@ export class SgbdEngine {
           if (!apercu) journal.forEach((entry, i) => journalEntry(entry, sequences[i]));
         }
       }
-      // Après écriture : les lots des profils écrits, relus dans la transaction (voir l'en-tête).
+      // Après écriture : prépare les moteurs autonomes branchés (ex. F_res_*) puis relit les lots demandés dans la transaction.
       const relus = new Map();
       const lancementsParUser = new Map();
       const aLire = noms ?? this.screenNames;
+      if (!apercu && this.avantLectures.length) {
+        const jourPreparation = lots || today();
+        for (const change of ordered) {
+          if (change.key === SYSTEM_PARTITION) continue;
+          for (const preparer of this.avantLectures) await preparer(client, change.key, jourPreparation);
+        }
+      }
       if (lots && this.readScreens) {
         for (const change of ordered) {
           if (change.key === SYSTEM_PARTITION) continue;
+          if (apercu) {
+            for (const preparer of this.avantLectures) await preparer(client, change.key, lots);
+          }
           const lu = await lireLots(client, this.#lectures, change.key, lots, aLire);
           relus.set(change.key, lu.lots);
           if (lu.lancements.length) lancementsParUser.set(change.key, lu.lancements);
@@ -804,7 +817,7 @@ export class SgbdEngine {
         return { lots: relus };
       }
       await unite.valider();
-      for (const [userId, lancements] of lancementsParUser) apresLecture(this.pool, userId, lots, lancements);
+      for (const [userId, lancements] of lancementsParUser) apresLecture(this.pool, userId, lots, lancements, this.avantLectures);
       return { lots: relus };
     } catch (err) {
       if (err instanceof DomainError) throw err;

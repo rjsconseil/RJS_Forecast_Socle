@@ -1,4 +1,4 @@
-<div class="page page-wide bpm-projects bpm-project-page bpm-management bpm-life-management">
+<div class="page page-wide bpm-projects bpm-project-page bpm-management bpm-life-management" rjs2iam="3">
   <rjs-page-banner
     [title]="'libelle.cycles.synthese.budget-recurrent' | texte"
     [lead]="'libelle.mpv.preparer.budget.aide' | texte"
@@ -9,12 +9,12 @@
     [result]="pageResult()"
     [toolsLabel]="'libelle.cycles.synthese.budget-recurrent' | texte"
   >
-    <button primary class="btn btn-primary" type="button" [disabled]="!data() || mutationBlocked() || !budgetType()?.ready() || budgetType()?.saving()" (click)="runPriority()">{{ priorityLabel() }}</button>
+    <button primary class="btn btn-primary" type="button" rjs2iam="28" attribut="ACT_MPV_BUDGET_ACTION_PRIMAIRE" rjs2iamKind="back_action" [disabled]="!data() || mutationBlocked() || !budgetType()?.ready() || budgetType()?.saving()" (click)="runPriority()">{{ priorityLabel() }}</button>
     <ng-container actions>
-      <button actions class="btn btn-secondary" type="button" [disabled]="!budgetType()?.ready() || budgetType()?.saving()" (click)="budgetType()?.addRecurring('income')">{{ 'libelle.quotidien.gestion.entree-recurrente' | texte }}</button>
-      @if (budgetType()?.pendingChanges()) { <button actions class="btn btn-secondary" type="button" [disabled]="budgetType()?.saving()" (click)="budgetType()?.addRecurring('charge')">{{ 'libelle.quotidien.gestion.depense-recurrente' | texte }}</button> }
-      <a actions class="bpm-link" [routerLink]="mouvements" [queryParams]="ctx.carry()">{{ 'libelle.quotidien.gestion.verifier-les-echeances-a-regler' | texte }}</a>
-      <a actions class="bpm-link" [routerLink]="mouvements" [queryParams]="{ volet: 'plafonds', period: ctx.period() }">{{ 'libelle.quotidien.gestion.fixer-mes-plafonds' | texte }}</a>
+      <button actions class="btn btn-secondary" type="button" rjs2iam="29" attribut="ACT_MPV_AJOUTER_ENTREE_REC" rjs2iamKind="back_action" [disabled]="!budgetType()?.ready() || budgetType()?.saving()" (click)="budgetType()?.addRecurring('income')">{{ 'libelle.quotidien.gestion.entree-recurrente' | texte }}</button>
+      @if (budgetType()?.pendingChanges()) { <button actions class="btn btn-secondary" type="button" rjs2iam="30" attribut="ACT_MPV_AJOUTER_DEPENSE_REC" rjs2iamKind="back_action" [disabled]="budgetType()?.saving()" (click)="budgetType()?.addRecurring('charge')">{{ 'libelle.quotidien.gestion.depense-recurrente' | texte }}</button> }
+      <a actions class="bpm-link" rjs2iam="31" attribut="NAV_MPV_VERIFIER_ECHEANCES" [routerLink]="mouvements" [queryParams]="ctx.carry()">{{ 'libelle.quotidien.gestion.verifier-les-echeances-a-regler' | texte }}</a>
+      <a actions class="bpm-link" rjs2iam="32" attribut="NAV_MPV_FIXER_PLAFONDS" [routerLink]="mouvements" [queryParams]="{ volet: 'plafonds', period: ctx.period() }">{{ 'libelle.quotidien.gestion.fixer-mes-plafonds' | texte }}</a>
     </ng-container>
     <div tools class="life-context-tools">
       @if (budgetType()?.editing()) { <p>{{ 'libelle.quotidien.gestion.modification-s-a-enregistrer' | texte: { nombre: budgetType()?.pendingChanges() ?? 0 } }}</p> }

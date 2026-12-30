@@ -7,6 +7,7 @@ import { ouvrirBaseEssai } from '../../base-de-donnees/moteur/m_base_essai.mjs';
 import { createSocle } from '../src/moteur/m_index.mjs';
 import { createHttpHandler } from '../src/moteur/m_services/m_http.mjs';
 import { MOTEURS_SECONDAIRES_MODULES, SOCLE_MODULES } from '../src/modules/index.mjs';
+import { DEMANDES_MIDDLEWARES_EXPLOITATION_N2, filtrerModulesJambe2 } from '../src/modules/exploitation/index.mjs';
 import { schemasExploitationDe } from '../../base-de-donnees/installation/programme-exploitation.mjs';
 import { CHUB_CATALOGUE } from '../src/produit/chub-catalogue.mjs';
 import { CHUB_INTERFACES } from '../src/produit/chub-interfaces.mjs';
@@ -17,7 +18,7 @@ async function startTestServer(t, { authMode = 'local' } = {}) {
   const essai = await ouvrirBaseEssai();
   const socle = await createSocle({ pgUrl: essai.url, modules: SOCLE_MODULES });
   const moteurs = {};
-  const modulesExp = MOTEURS_SECONDAIRES_MODULES.exploitation ?? [];
+  const modulesExp = filtrerModulesJambe2(MOTEURS_SECONDAIRES_MODULES.exploitation ?? []);
   if (modulesExp.length) {
     const { program: schemaProgram } = schemasExploitationDe(essai.schema);
     const racine = new URL(essai.url);
@@ -47,7 +48,7 @@ test('CHUB Bus · bijection intégrale catalogue (145 demandes du socle + demand
 
   assert.equal(mpvRoutes.length, 91, 'Mon projet de vie (N3) expose 91 routes');
   assert.deepEqual(catalogueMpv, mpvRoutes, 'chaque route Mon projet de vie (N3) correspond à exactement une demande CHUB');
-  assert.equal(CHUB_CATALOGUE.length, 145 + demandesDesApplications);
+  assert.equal(CHUB_CATALOGUE.length, 145 + DEMANDES_MIDDLEWARES_EXPLOITATION_N2.length + demandesDesApplications);
 
   const res = await fetch(`${base}/api/chub/demande`, {
     method: 'POST',
@@ -194,7 +195,7 @@ test('CHUB · garde-fou statique controle:chub sans anomalie et test négatif Po
   const bilan = await auditerChub();
   assert.equal(bilan.interfaces, CHUB_INTERFACES.length);
   assert.equal(bilan.catalogue, CHUB_CATALOGUE.length);
-  assert.equal(bilan.moduleRoutes, 129 + demandesDesApplications);
+  assert.equal(bilan.moduleRoutes, 129 + DEMANDES_MIDDLEWARES_EXPLOITATION_N2.length + demandesDesApplications);
   assert.equal(bilan.httpRoutes, 14);
   assert.equal(bilan.routesParApplication['mon-projet-de-vie'], 91);
   assert.equal(Object.values(bilan.routesParApplication).reduce((a, b) => a + b, 0), demandesDesApplications);

@@ -1,6 +1,6 @@
 # Mon projet de vie — navigation et budget récurrent
 
-Mise à jour du 15 décembre 2026. Les changements de navigation concernent `/mon-projet-de-vie`. BPM-Astra conserve son parcours. Les deux interfaces s'appuient sur les mêmes commandes du serveur.
+Mise à jour du 15 décembre 2026 (actualisée V2.0). Les changements de navigation concernent `/mon-projet-de-vie`, devenue l'interface standard de la plateforme (BPM-Astra ayant été retirée). Toutes les interfaces s'appuient sur les commandes CHUB du serveur.
 
 ## Où se trouve chaque fonction
 
@@ -32,7 +32,7 @@ Le [middleware Budget](../api/src/modules/budget/structure.mjs) applique la règ
 
 - À la création, le montant initial reprend le total « Entrées » du budget récurrent, en centimes. Le serveur utilise la formule réglée `bpm.entreesType` et, à défaut, la somme des moyennes mensuelles des revenus récurrents actifs. Les encaissements ponctuels et les règlements sont exclus.
 - Pour une entrée mensuelle de 2 350 € et une première charge de 42 €, le poste reçoit un plafond de 2 350 €. Avec 42 € engagés, il reste 2 308 €.
-- Si les entrées sont nulles, le poste attend la première entrée positive : la ligne correspondante dans `MB_budget_caps` passe en état `pending`. Un retrait explicite la passe en état `removed` (sans suppression physique, jamais réinitialisée automatiquement).
+- Si les entrées sont nulles, le poste attend la première entrée positive : la ligne correspondante dans `M_budget_caps` passe en état `pending`. Un retrait explicite la passe en état `removed` (sans suppression physique, jamais réinitialisée automatiquement).
 - Une nouvelle charge conserve un plafond existant et respecte un retrait explicite. Un changement de revenus ne recalcule pas les plafonds déjà fixés. Aucun traitement rétroactif n'est lancé sur les charges existantes.
 - L'assistant calcule le total après les lignes du lot puis applique les choix explicites. L'éditeur qui envoie des lignes individuelles enregistre les nouveaux revenus en premier.
 
@@ -40,7 +40,7 @@ Le [middleware Budget](../api/src/modules/budget/structure.mjs) applique la règ
 
 Le menu principal reste au-dessus des réglages et de RJSF TM. Il reprend la dernière interface Forecast ouverte dans l’onglet. Sans historique, il affiche Mon projet de vie.
 
-La zone [Réglages](../web/src/app/reglages/reglages.routes.ts) est servie sous `/reglages`, avec les droits de l'utilisateur. Les liens historiques sous `/bpm-astra/reglages` restent utilisables. La [présentation commune](../web/src/app/presentation/styles) s'applique via `data-presentation="forecast"`. Les classes CSS internes compatibles avec Astra restent utilisables.
+La zone [Réglages](../web/src/app/reglages/reglages.routes.ts) est servie sous `/reglages`, avec les droits de l'utilisateur. La [présentation commune](../web/src/app/presentation/styles) s'applique via `data-presentation="forecast"`. Les classes CSS internes compatibles avec Astra restent utilisables.
 
 Les clés de texte communes aux écrans ont été regroupées par fonction. Les [anciens préfixes](../api/src/moteur/m_services/m_texte/m_cles_historiques.mjs) sont convertis à la lecture des personnalisations, sans réécrire leur historique. La clé publique `libelle.bpm.bilans.enveloppe-attribuee` reste stable pour le contrat des enveloppes. Les textes partagés restent dans le standard. Les différences propres à l'interface sont dans le catalogue de Mon projet de vie.
 
@@ -49,5 +49,5 @@ Après modification des textes ou des déclarations de page, lancer `npm run tex
 ## Vérification sur une copie de travail
 
 - `npm run build && npm run e2e:mpv` exerce le parcours autonome dans Chromium sur une base temporaire. Il couvre le cap patrimonial, le menu, les favoris, un poste personnel, une entrée, une charge, le plafond automatique, sa modification et son retrait, puis les trois volets sur écran étroit.
-- `npm run e2e:ci` exécute le Navigation system, Mon projet de vie et le scénario des projets sur plusieurs cycles (BPM-Astra est archivé et exclu de `e2e:ci`).
+- `npm run e2e:ci` exécute le Navigation system, Mon projet de vie, Budget Famille, Programme, Exploitation et le scénario des projets sur plusieurs cycles (BPM-Astra ayant été supprimée du dépôt).
 - [Tests de plafonds](../api/test/caps.test.mjs) et [tests du registre](../web/src/app/mon-projet-de-vie/pages/vivre/mpv-mouvements.page.spec.ts) couvrent notamment les charges multiples, l'absence de revenus et les filtres.

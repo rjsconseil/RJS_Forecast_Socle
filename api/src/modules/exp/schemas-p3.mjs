@@ -1,18 +1,18 @@
 // Schémas déclaratifs M_EXT_C_schema de la brique EXP-P3 (Catalogue & Distribution d'Applications N3 — Lot D) :
-//   - 4 tables isolées dans le schéma "Operations" sous le sous-préfixe exclusif `EXP_D_*` ;
+//   - 4 tables isolées dans le schéma "Operations" sous le sous-préfixe exclusif `EP_DST_*` ;
 //   - Préfixes OM uniques `edp`, `edr`, `edi`, `edc` (zéro collision avec P1/P2/programme/socle) ;
 //   - Aucune colonne nommée `kind` (réservée à M_OM_BASE).
 
 /** Collections EXP-P3 résidant physiquement dans le schéma "Operations". */
-export const COLLECTIONS_EXP_P3 = Object.freeze([
-  'expPackages',
-  'expReleases',
-  'expInstallations',
-  'expCompatChecks',
+export const EP_DST_COLLECTIONS = Object.freeze([
+  'ep_dst_packages',
+  'ep_dst_releases',
+  'ep_dst_installations',
+  'ep_dst_compat_checks',
 ]);
 
 /** Constantes nommées des catégories et statuts de distribution N3 (zéro chaîne répétée en dur). */
-export const STATUTS_EXP_P3 = Object.freeze({
+export const EP_DST_STATUTS = Object.freeze({
   categorie: Object.freeze({
     metier: 'metier',
     programme: 'programme',
@@ -29,45 +29,45 @@ export const STATUTS_EXP_P3 = Object.freeze({
 });
 
 /** Natures d'objets EXP-P3 avec préfixes OM uniques (`edp`, `edr`, `edi`, `edc`). */
-export const KINDS_EXP_P3 = Object.freeze({
-  expPackage: {
+export const EP_DST_KINDS = Object.freeze({
+  ep_dst_package: {
     prefix: 'edp',
-    collection: 'expPackages',
+    collection: 'ep_dst_packages',
     label: 'Paquet applicatif N3',
   },
-  expRelease: {
+  ep_dst_release: {
     prefix: 'edr',
-    collection: 'expReleases',
+    collection: 'ep_dst_releases',
     label: 'Version de paquet N3',
     references: {
-      packageId: { kind: 'expPackage', required: true },
+      packageId: { kind: 'ep_dst_package', required: true },
     },
   },
-  expInstallation: {
+  ep_dst_installation: {
     prefix: 'edi',
-    collection: 'expInstallations',
+    collection: 'ep_dst_installations',
     label: 'Installation applicative N3',
     references: {
-      instanceId: { kind: 'expInstance', required: true },
-      releaseId: { kind: 'expRelease', required: true },
-      packageId: { kind: 'expPackage', required: true },
+      instanceId: { kind: 'ep_exp_instance', required: true },
+      releaseId: { kind: 'ep_dst_release', required: true },
+      packageId: { kind: 'ep_dst_package', required: true },
     },
   },
-  expCompatCheck: {
+  ep_dst_compat_check: {
     prefix: 'edc',
-    collection: 'expCompatChecks',
+    collection: 'ep_dst_compat_checks',
     label: 'Contrôle de compatibilité N3',
     references: {
-      instanceId: { kind: 'expInstance', required: true },
-      releaseId: { kind: 'expRelease', required: true },
+      instanceId: { kind: 'ep_exp_instance', required: true },
+      releaseId: { kind: 'ep_dst_release', required: true },
     },
   },
 });
 
-/** Schémas déclaratifs M_EXT_C_schema (4 tables `EXP_D_*` dans `"Operations"`). */
-export const SCHEMAS_EXP_P3 = Object.freeze({
-  expPackages: {
-    table: 'EXP_D_packages',
+/** Schémas déclaratifs M_EXT_C_schema (4 tables `EP_DST_*` dans `"Operations"`). */
+export const EP_DST_SCHEMAS = Object.freeze({
+  ep_dst_packages: {
+    table: 'EP_DST_packages',
     champs: {
       appId: 'text!',
       label: 'text!',
@@ -82,10 +82,10 @@ export const SCHEMAS_EXP_P3 = Object.freeze({
     },
     index: [{ field: 'appId', parUtilisateur: true, unique: true }],
   },
-  expReleases: {
-    table: 'EXP_D_releases',
+  ep_dst_releases: {
+    table: 'EP_DST_releases',
     champs: {
-      packageId: 'fk!:expPackages',
+      packageId: 'fk!:ep_dst_packages',
       version: 'text!',
       archiveName: 'text!',
       sizeBytes: 'int>=0',
@@ -96,12 +96,12 @@ export const SCHEMAS_EXP_P3 = Object.freeze({
     },
     index: [{ field: 'packageId', parUtilisateur: true }],
   },
-  expInstallations: {
-    table: 'EXP_D_installations',
+  ep_dst_installations: {
+    table: 'EP_DST_installations',
     champs: {
-      instanceId: 'fk!:expInstances',
-      releaseId: 'fk!:expReleases',
-      packageId: 'fk!:expPackages',
+      instanceId: 'fk!:ep_exp_instances',
+      releaseId: 'fk!:ep_dst_releases',
+      packageId: 'fk!:ep_dst_packages',
       status: 'enum:planifie|installe|maj_dispo|desinstalle_code|retire',
       installedAt: 'timestamptz',
       backupRef: 'text',
@@ -112,11 +112,11 @@ export const SCHEMAS_EXP_P3 = Object.freeze({
       { field: 'packageId', parUtilisateur: true },
     ],
   },
-  expCompatChecks: {
-    table: 'EXP_D_compat_checks',
+  ep_dst_compat_checks: {
+    table: 'EP_DST_compat_checks',
     champs: {
-      instanceId: 'fk!:expInstances',
-      releaseId: 'fk!:expReleases',
+      instanceId: 'fk!:ep_exp_instances',
+      releaseId: 'fk!:ep_dst_releases',
       compatible: 'boolean',
       conflicts: 'jsonb',
       missingDeps: 'jsonb',
