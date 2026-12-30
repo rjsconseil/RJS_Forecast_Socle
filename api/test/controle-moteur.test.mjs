@@ -49,7 +49,7 @@ test('controle:moteur · bloque M_/m_ hors moteur, M_EXT_ malformé et violation
     ].join('\n'));
     // Fichier moteur légitime + violation d'isolation moteur vers modules/
     fs.writeFileSync(path.join(tmp, 'm_moteur/api/m_core.mjs'), 'export class M_Core {}\nexport function m_run() {}\n');
-    fs.writeFileSync(path.join(tmp, 'm_moteur/api/m_fuite.mjs'), "import '../modules/demo/service.mjs';\n");
+    fs.writeFileSync(path.join(tmp, 'm_moteur/api/m_fuite.mjs'), "import '../../api/src/modules/demo/service.mjs';\n");
     // Objet SQL M_* déclaré hors m_moteur/base-de-donnees/
     fs.writeFileSync(path.join(tmp, 'base-de-donnees/objets/99-test.sql'), 'CREATE TABLE "M_pirate" (id text);\n');
     // DAG M_EXT_ : un étage valide (2 -> 1, 0) et deux étages invalides (1 -> 2, 1 -> 1)
